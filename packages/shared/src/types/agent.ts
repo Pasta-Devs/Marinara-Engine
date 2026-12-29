@@ -404,6 +404,11 @@ export interface AgentContext {
     /** When the message was sent; Conversation history shows it as the main prompt's `[DD.MM HH:MM]`. */
     createdAt?: string;
   }>;
+  /**
+   * The reply a re-run is for, which `recentMessages` leaves out: agents read it as `mainResponse`. Beholder is sent no
+   * response and reads it here.
+   */
+  retriedReply?: AgentContext["recentMessages"][number];
   /** The main response text (available for post-processing agents) */
   mainResponse: string | null;
   /** Speaker-attributed response segments when Roleplay Name Prefix is enabled. */

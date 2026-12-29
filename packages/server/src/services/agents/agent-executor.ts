@@ -2471,7 +2471,8 @@ function buildCustomAgentCapabilityBlock(config: AgentExecConfig, context: Agent
  */
 function beholderNarration(config: AgentExecConfig, context: AgentContext): string {
   const contextSize = normalizeAgentContextSize(config.settings.contextSize);
-  const recent = contextSize > 0 ? context.recentMessages.slice(-contextSize) : [];
+  const messages = context.retriedReply ? [...context.recentMessages, context.retriedReply] : context.recentMessages;
+  const recent = contextSize > 0 ? messages.slice(-contextSize) : [];
   return recent
     .map((message) => normalizeBeholderProse(message.content))
     .filter((text) => text.length > 0)
