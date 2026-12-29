@@ -732,7 +732,7 @@
   "chat.advancedMemory.reason.openScenePrefixSummary": "The older part of the ongoing scene was summarized.",
   "chat.advancedMemory.reason.preparationNeeded": "Memory needs preparation.",
   "chat.advancedMemory.reason.recallOmitted": "Recalled memories were left out because the full request had no room for them.",
-  "chat.advancedMemory.reason.reusedSwipeMemory": "This swipe uses the same memories as the one before it.",
+  "chat.advancedMemory.reason.reusedSwipeMemory": "This swipe reuses the memories chosen for an earlier one.",
   "chat.advancedMemory.reason.sceneBoundaryRollover": "Earlier complete scenes moved out of live context.",
   "chat.advancedMemory.reason.unverifiedSummaryOmitted": "An unverified summary was omitted.",
   "chat.advancedMemory.recalledMessageIds": "Recalled source message IDs",

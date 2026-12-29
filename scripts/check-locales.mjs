@@ -108,9 +108,10 @@ async function findMissingUsedKeys(keys) {
     const file = join(entry.parentPath, entry.name);
     // Skip comment lines, which show example keys.
     const source = (await readFile(file, "utf8")).replace(/^\s*(?:\*|\/\/).*$/gmu, "");
-    // The first argument up to a call inside it, and whether another argument follows.
-    for (const [, argument, alone] of source.matchAll(/(?<![\w.$])(?:t|localizeUi)\(([^(),]*)(,?\s*\))?/gu)) {
-      for (const [, key, value] of argument.matchAll(/["'`]([a-z]\w*(?:\.\w*)+)(?:["'`]|(\$\{.*))/gsu)) {
+    // The first argument up to a call inside it, which is looked at on its own, and whether another argument follows. A
+    // text that is only compared (mode === "chat.game" ? …) is no key.
+    for (const [, argument, alone] of source.matchAll(/(?<![\w.$])(?:t|localizeUi)\((?=([^(),]*)(,?\s*\))?)/gu)) {
+      for (const [, key, value] of argument.matchAll(/(?<![!=]=\s*)["'`]([a-z]\w*(?:\.\w*)+)(?:["'`]|(\$\{.*))/gsu)) {
         const found = value
           ? keys.some((known) => known.startsWith(key))
           : exact.has(key) || (!alone && withNumberForms.has(key));

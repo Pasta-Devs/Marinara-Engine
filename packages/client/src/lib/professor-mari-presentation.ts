@@ -126,6 +126,8 @@ export type ProfessorMariContextFacetKind = "resource" | "chat" | "field" | "set
 export interface ProfessorMariContextFacet {
   kind: ProfessorMariContextFacetKind;
   text: string;
+  /** The text key of a settings page's name, which `text` holds in English. */
+  textKey?: string;
   /** What the resource, chat or settings page is, so its chip shows that kind's icon. */
   type?: ResultType;
 }
@@ -148,9 +150,13 @@ export function professorMariContextFacets(
     facets.push({ kind: "chat", text: context.activeChat.label, type: chatResultType(context.activeChat.mode) });
   if (context.field) facets.push({ kind: "field", text: context.field });
   if (context.settingsLocation?.tab) {
-    const tabLabel =
-      SETTINGS_TABS.find((tab) => tab.id === context.settingsLocation!.tab)?.label ?? context.settingsLocation.tab;
-    facets.push({ kind: "settings", text: tabLabel, type: "setting" });
+    const tabId = context.settingsLocation.tab;
+    facets.push({
+      kind: "settings",
+      text: SETTINGS_TABS.find((tab) => tab.id === tabId)?.label ?? tabId,
+      textKey: `settings.tabs.${tabId === "import" ? "imports" : tabId}.label`,
+      type: "setting",
+    });
   }
   if (context.error?.message) facets.push({ kind: "error", text: context.error.message });
   if (context.asideAnswer?.answer) facets.push({ kind: "asideAnswer", text: context.asideAnswer.answer });

@@ -1161,7 +1161,7 @@ assert.deepEqual(
     { kind: "resource", text: "Luna", type: "character" },
     { kind: "chat", text: "Moonlit room", type: "roleplay" },
     { kind: "field", text: "Greeting" },
-    { kind: "settings", text: "Appearance", type: "setting" },
+    { kind: "settings", text: "Appearance", textKey: "settings.tabs.appearance.label", type: "setting" },
     { kind: "error", text: "Generation failed" },
     { kind: "asideAnswer", text: "Answer text" },
   ],
