@@ -40,6 +40,7 @@ Roleplay and Conversation keep their own choice. It applies to every chat in tha
 | **Change speaker** | Group chats only. Gives an AI message to another character, or to the Narrator in Roleplay. See [Change who said a message](#change-who-said-a-message). |
 | **Hide from AI** / **Unhide from AI** | Stops or resumes sending this message to the model. In a Roleplay group chat, opens a character chooser. |
 | **Bookmark, pin or note** | Bookmarks the message, pins it so it stays in the prompt past the history limit (up to 10 per chat), or adds a **Private note**. The model never sees a note unless you turn on **Show the note to the narrator character**, which works in one-character chats and in group chats with individual replies. |
+| **Masks** | Roleplay only, while the **Masks** command is on. Shows the truth behind the message's masked phrases, so you can read, change or remove it. See [Hide a truth behind a phrase](../roleplay/commands.md#hide-a-truth-behind-a-phrase). |
 | **Branch from here** | Copies the chat up to this message into a new branch. Not in scene chats. |
 | **Clone from here** | Copies a scene chat up to this message into a new Roleplay. Scene chats only. |
 | **Peek prompt** | Shows the exact prompt for this reply. Latest AI message only. |
@@ -78,13 +79,11 @@ Two settings in **Settings → General → Input & Editing** start an edit faste
 | **Select more messages…** | Selects this message and every message below it and opens the selection bar. |
 | **Cancel** | Closes the dialog. |
 
-In the selection bar, click messages to add them. **Select all messages above** and **Select all messages below** extend the selection, **Unselect all** clears it, and **Delete selected** removes the rest. The bar shows how many are selected.
-
-System messages, such as a "joined the chat" line, delete with one click and no dialog.
+In the selection bar, click messages to add them. **Select all messages above** and **Select all messages below** extend the selection, **Unselect all** clears it, and **Delete selected** deletes the selected messages. The bar shows how many are selected.
 
 ## Swipes: alternate replies
 
-A swipe is one version of an AI reply. One message can hold several, so you can compare answers and keep the one you like. A swipe control appears once a message has two or more. It shows the active swipe and the total, such as "2/4".
+A swipe is one version of an AI reply. One message can hold several, so you can compare answers and keep the one you like. In Conversation and Roleplay, AI replies have a swipe control that shows the active swipe and the total, such as "2/4". To show it only once a message has two or more swipes, turn off **Always show swipe controls** in **Settings → Appearance**.
 
 - **Previous swipe** and **Next swipe** step through the swipes.
 - The number box jumps to a swipe. Type a number and press <kbd>Enter</kbd>. Its label is **Jump to swipe 1-N**.

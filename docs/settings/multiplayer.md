@@ -54,7 +54,7 @@ Invitations expire after 30 minutes. **Replace invitation** and **Revoke invitat
 3. Enter the room password and review the display name and persona text you share.
 4. Select **Request to join**. The room opens when the host approves you.
 
-If the invitation fails, check the [room address and certificate](../TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems). The native Android app cannot join as a guest.
+If the invitation fails, check the [room address and certificate](../TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems). The Termux APK cannot join as a guest, and Marinara on the phone itself has no multiplayer.
 
 ## Play Game Mode as a party
 

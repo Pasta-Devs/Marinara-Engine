@@ -8,16 +8,17 @@ The Illustrator is a post-processing agent, so it runs after the AI finishes eac
 
 It does not draw every message. After it makes an image, it waits for 5 accepted user and assistant messages by default before it can make another. Each Roleplay chat can change that number. Swiping or regenerating a reply does not advance the count. If it decides a moment is not worth a picture, it skips it.
 
-It works in Roleplay and Game Mode chats. Installing it also adds Conversation selfies and [video messages](../conversation/selfies.md#video-messages). The setup in this guide is for Roleplay. Game Mode uses one switch (see [Game Mode](#game-mode-the-game-illustrator-toggle)).
+It works in Roleplay and Game Mode chats. Installing it also adds Conversation selfies and [video messages](../conversation/selfies.md#video-messages). The setup in this guide is for Roleplay. Game Mode has its own switch and options (see [Game Mode](#game-mode-the-game-illustrator-toggle)).
 
 ## Before you start
 
 The Illustrator writes the prompt, but a separate image model draws the picture. You need one. See [Image Generation Providers and Setup](image-providers.md).
 
-Give it an image model one of two ways.
+Give it an image model one of these ways.
 
 1. Set the **Images** job on the **Jobs** tab in the **Connections** panel.
 2. Or give the Illustrator its own image model on its **Open Setup** screen.
+3. Or choose one for this chat in the **Image model** list on the Illustrator card in **Chat Settings**.
 
 If no image model can be found, the picture fails and the app asks you to choose one.
 
@@ -34,11 +35,11 @@ An **Illustrator** card with its own options appears. Agents use extra tokens an
 
 ### Game Mode: the Game Illustrator toggle
 
-Game Mode has no **Prompt Mode** or **Prompt Model** options. Open the game's **Chat Settings** and turn on **Game Illustrator** ("Auto-generate scene illustrations, NPC portraits, and location backgrounds during gameplay").
+Game Mode has no **Prompt Mode** picker. Open the game's **Chat Settings**, find **Illustrator** under **Agents** and turn on **Game Illustrator**. It makes scene illustrations, character portraits and location backgrounds while you play. Its other options, such as **Automatic Visuals** and **Prompt Model**, then appear below it.
 
 ## Pick an art style
 
-The **Prompt Mode** picker (labeled **Prompt** on the card) sets the art style for every prompt the Illustrator writes. A new Illustrator starts on **Background**.
+The **Prompt Mode** picker (labeled **Prompt** on the card) sets the art style for every prompt the Illustrator writes. A new Illustrator starts on **Illustration**.
 
 | Style | What it draws |
 | --- | --- |

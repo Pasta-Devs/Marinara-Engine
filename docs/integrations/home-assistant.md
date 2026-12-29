@@ -158,7 +158,7 @@ Make sure Marinara is running and that **Host** and **Port** match where it list
 
 The webhook call is probably blocked. Add `WEBHOOK_LOCAL_URLS_ENABLED=true` to `.env` and save. Without it, tool calls can fail with a message about `http` not being allowed or a private address being refused. If Marinara and Home Assistant are on the same machine, the integration uses the internal address automatically. If Marinara is on a different device, make sure Home Assistant's local address is reachable from it.
 
-### The tools do not appear in Functions
+### The tools do not appear on the Tools tab
 
 Press **Marinara Sync HA Tools**, or restart Home Assistant, then check the **Tools** tab of the Presets panel.
 

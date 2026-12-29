@@ -69,6 +69,8 @@ Guidelines:
 - `packages/server/` — Fastify API, file-native storage, importers, and AI agents
 - `packages/shared/` — Shared types, schemas, constants, and `APP_VERSION`
 - `android/` — Android WebView wrapper for the Termux-served local app
+- `mobile/` — the Android app and the iPhone and iPad app
+- `desktop/` — the desktop app for Windows, macOS and Linux
 - `win/` — Windows installer sources and helper scripts
 - `docs/` — Docs and repo media assets
 - `start.bat`, `start.sh`, `start-termux.sh` — platform launchers
@@ -105,7 +107,7 @@ pnpm check
 
 This runs the Impeccable project-context guard and localization checks, builds the shared package, then runs side by side: Prettier verification, client ESLint, the type checks the builds do not cover, and the server and client production builds. The builds type-check shared and the server, so `pnpm check` skips the separate `tsc --noEmit` passes that `pnpm lint` (still available) runs for them; a low-memory build (`MARINARA_LOW_MEMORY_BUILD=1`, Android) does not type-check, so there `pnpm check` runs those passes first. Each output line names its lane, and every failed lane is listed at the end. On a machine with little memory (8 GB), set `MARINARA_CHECK_JOBS=1` to run one lane at a time.
 
-`pnpm check` also runs `pnpm node-imports:check`. The client and shared packages may not import Node's built-in modules, and they compile without Node's types, so `process`, `Buffer` and other Node globals fail their type check. Shared code also compiles without the browser's types, so it may use only the globals declared in `packages/shared/src/web-globals.d.ts`: web standards that browsers and Node both have, and that the planned phone app will have to provide. A server file may only when `scripts/server-node-imports.txt` lists it, and it writes the `node:` prefix (`node:fs`, not `fs`). The list is meant to shrink, so call a helper in a listed file before you add a path to it, and give the reason in the pull request when you do add one (#10605).
+`pnpm check` also runs `pnpm node-imports:check`. The client and shared packages may not import Node's built-in modules, and they compile without Node's types, so `process`, `Buffer` and other Node globals fail their type check. Shared code also compiles without the browser's types, so it may use only the globals declared in `packages/shared/src/web-globals.d.ts`: web standards that browsers and Node both have, and that the phone apps provide. A server file may only when `scripts/server-node-imports.txt` lists it, and it writes the `node:` prefix (`node:fs`, not `fs`). The list is meant to shrink, so call a helper in a listed file before you add a path to it, and give the reason in the pull request when you do add one (#10605).
 
 `pnpm check` also runs `pnpm helper-copies:check`. It fails when a file under `packages/*/src` declares its own copy of a helper that the shared package, the server or the client already exports: `isRecord` (`isJsonRecord` in shared), `recordOrEmpty` and `recordOrNull`, `parseJsonRecord`, `trimmedStringOrNull` and `trimmedStringOrEmpty`, `stringOrEmpty`, `finiteNumberOrNull`, `isTrueFlag`, `errorMessage`, `clamp`, `escapeRegExp`, `escapeXmlAttribute`, `sleep`, or the CRC-32 function. A wrapper around `Object.prototype.hasOwnProperty.call` fails too: call `Object.hasOwn` instead. It compares what a short top-level function does, not its name, so a copy under another name fails too, and the message names the helper to import. `scripts/helper-copies.txt` lists the copies that were already there, each with the reason it stays. That list is also meant to shrink: add a line only when your function has to behave differently from the helper, and give the reason in the pull request.
 
@@ -184,7 +186,7 @@ To run the full hosted matrix on the current staging candidate, use `gh workflow
 
 ### Where a Node regression goes
 
-The Node lane has grown past 1,700 files, most of them in one flat folder and many repeating the same setup. To keep new ones findable, fast and worth running:
+The Node lane has grown past 2,100 files, many of them repeating the same setup. To keep new ones findable, fast and worth running:
 
 - Put a new regression in the folder for the part of the app it covers, such as `scripts/regressions/chat/` or `scripts/regressions/game-ruleset/`. `REGRESSION_AREAS` in `scripts/check-regression-layout.mjs` lists the folders and what each one covers. Add a folder there when none fits.
 - When a regression fits a feature's folder and also `decision`, `security`, `server` or `ui`, put it in the feature's folder: an extension sandbox check goes in `extensions/`, and a lorebook entry that a Decision question activates goes in `lorebook/`. Those four folders hold what no one feature owns: the Decision model itself, app-wide access checks, the server process and shared storage, and the client shell. `pnpm regression:security` runs every file in `security/` and any other file with `security` in its path, so keep the word in the name of a security check that goes in a feature's folder.
@@ -257,7 +259,7 @@ All server-side logging goes through a shared [Pino](https://getpino.io/) logger
   logger.error(err, "Import failed");
   ```
 
-- **Client-side code (`packages/client/`) should keep using `console.*`** — the browser has no Pino. Production builds automatically strip `console.log` via the Vite esbuild `pure` option; only `console.warn` and `console.error` survive.
+- **Client-side code (`packages/client/`) should keep using `console.*`** — the browser has no Pino. Production builds automatically strip `console.log` via Vite's `manualPureFunctions` option; only `console.warn` and `console.error` survive.
 
 - **Route handlers** that already have access to `app.log` or `req.log` may use those instead of the shared logger — they are child loggers of the same Pino instance and inherit the same level.
 
@@ -307,7 +309,7 @@ The overlay is not a substitute for this guide. When instructions conflict, foll
 - Update documentation in the same PR when behavior changes affect installation, updates, release flow, launchers, or platform-specific behavior.
 - Include screenshots or short recordings for UI changes.
 - Call out manual validation clearly, especially for launcher, installer, or Android wrapper changes.
-- Don't add or edit `CHANGELOG.md` entries. When every PR added one under `[Unreleased]`, each merge made the other open PRs conflict on that file, and resolving the conflict reran all their checks. Release notes are now compiled from the merged PRs before each main release (see [Standard release flow](#standard-release-flow)).
+- Don't add or edit `CHANGELOG.md` entries. When every PR added one under `[Unreleased]`, each merge made the other open PRs conflict on that file, and resolving the conflict reran all their checks. Release notes are now compiled from the merged PRs before each main release (see [Versioning and Releases](#versioning-and-releases)).
 - Describe every user-visible fix, behavior change or feature under "What changed" in the PR description, written last from the final diff, not from the issue or plan; the release notes are written from it. If the change makes something stop working that worked before, say so in plain user words at the top of "What changed".
 - Avoid version drift. If your PR intentionally bumps a release, update every version-bearing file in one pass.
 
@@ -397,6 +399,7 @@ Current version touchpoints:
 | `packages/client/package.json`                 | Derived workspace version                                                    |
 | `packages/server/package.json`                 | Derived workspace version                                                    |
 | `packages/shared/package.json`                 | Derived workspace version                                                    |
+| `packages/client/public/manifest.json`         | Web app manifest version                                                     |
 | `packages/shared/src/constants/defaults.ts`    | Shared `APP_VERSION` used by the app and update checks                       |
 | `win/installer/installer.nsi`                  | Windows installer output version and version resource                        |
 | `android/app/build.gradle`                     | Termux APK's `versionName` and `versionCode`                                 |
@@ -411,7 +414,7 @@ Android and iPhone policy:
 
 Release-related behavior already in the repo:
 
-- Docker publishing is triggered by `v*` tags.
+- Docker images are published from `v*` tags and from pushes to `staging` and `main`; the lite image only from `v*` tags.
 - Tagged releases are published from `CHANGELOG.md` by the GitHub release workflow, with a named versioned source ZIP and a temporary Android APK notice prepended so release-page downloaders know which Android file is the app that runs the Engine by itself and which one requires Termux. Android releases attach both the versioned APK and the stable `marinara-engine-android.apk` alias used by the one-click latest-download link. They also attach the Android app's APK, signed with the same key, as `marinara-engine-<version>-android-app.apk` and `marinara-engine-android-app.apk` (see [The release APK](mobile/README.md#the-release-apk)).
 - A `v*` tag also starts **Desktop Installers**, which attaches the desktop app's installers and the update files its installed copies read. Linux's AppImage and deb always go up. The macOS dmg and zip for both processors go up while the repository variable `MACOS_RELEASE_SIGNING` is `true`, and the Windows installer while `SIGNPATH_RELEASE_SIGNING` is `true`. Either one is left off the release while its variable is not `true`, because an unsigned Windows or macOS installer of the desktop app never goes on a release. With the Linux and Windows installers goes `Marinara-Engine-<version>-spelling-dictionaries-source.zip`, the source of the spelling dictionaries they carry. See [Updates](desktop/README.md#updates).
 - A tag with a pre-release part, such as `v2.6.0-beta.1`, is published as a GitHub pre-release, which GitHub never shows as the newest release. Its container images get only their own version's tags (`2.6.0-beta.1` and `2.6.0-beta.1-lite`), so `latest`, `lite`, `X.Y` and `X` stay on the last ordinary release. Git installs follow the `main` branch, not releases, so they get whatever is merged there.
@@ -421,13 +424,6 @@ Release-related behavior already in the repo:
 - Built installer binaries belong on GitHub Releases and should not be committed back into the repository.
 
 Standard release flow:
-
-For the next main release after v2.4.6, also complete the coordinated
-[Quartermaster and Relationship Tracker catalog promotion](https://github.com/Pasta-Devs/Marinara-Agents/issues/1091).
-In Marinara-Agents, remove these two IDs from `STAGING_ONLY_PACKAGE_IDS`, rebuild their packages,
-and update the published catalog counts and documentation before promoting Agents `staging` to `main`
-alongside this Engine release. Copying the preview catalog to `main` alone keeps both packages hidden
-from stable Engine users. Leave other staging-only packages at their existing release tier.
 
 1. Bump the canonical version in root `package.json`.
 2. Run `pnpm version:sync -- --android-version-code <next-code>` to sync all derived version fields and give the Termux APK and both phone apps the next build number.
@@ -528,5 +524,4 @@ dismissed it, give it a new `id`. Remove expired entries now and then so the fil
 
 ## Immediate Way Forward
 
-- Add launcher and installer smoke tests so startup parity is exercised automatically, not just by manual verification.
 - Consider a release wrapper script that bumps the root version, prompts for `versionCode`, runs `pnpm version:sync`, and opens the changelog entry for editing.

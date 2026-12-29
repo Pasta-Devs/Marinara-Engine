@@ -4,11 +4,7 @@ AI-generated scene backgrounds are backdrop images Marinara Engine makes from th
 
 ## Where scene backgrounds work
 
-Scene backgrounds work in Roleplay and Game modes. They are not available in Conversation mode. If you try to generate one in Conversation mode, the app shows this message:
-
-```
-Scene background generation is available in Roleplay and Game modes.
-```
+Scene backgrounds work in Roleplay and Game modes. They are not available in Conversation mode, so its Gallery has no **Background** button.
 
 Before you start: you need an image model. Set one up first if you have not already. See [Image Generation Providers and Setup](image-providers.md).
 
@@ -28,13 +24,13 @@ To generate a background:
 
 The background is built from your current scene. In a game, this includes the genre, setting, location, weather, and time of day. Generated backgrounds use the **Backgrounds** canvas size, which is 1280 by 720 pixels by default. You can change that size under **Settings**, then **Images & Video**, then **Canvases**.
 
-If it did not work: if Marinara finds no image model to use, the step fails with this message:
+If it did not work: if Marinara finds no image model to use, the step fails with this message in Roleplay:
 
 ```
-Choose an image generation connection for the Illustrator agent, or mark one as the default image connection.
+No image model is set for Illustrator or as the Images default in the Connections sidebar.
 ```
 
-Marinara uses the **Illustrator** agent's own image model first, then the **Images** job. To fix it, set the **Images** job on the **Jobs** tab in the **Connections** panel, or give the **Illustrator** agent its own image model.
+Marinara uses the chat's own **Image model** first, then the **Illustrator** agent's, then the **Images** job. To fix it, set the **Images** job on the **Jobs** tab in the **Connections** panel, or give the **Illustrator** agent its own image model. A game does not use the **Images** job here: turn on **Game Illustrator** and pick its **Image model** in the game's **Chat Settings**.
 
 ## The Gallery section
 
@@ -49,10 +45,9 @@ At the top of the section, action buttons appear only when the matching feature 
 - **Background**: generates and applies a scene background, as described above.
 - **Video**: makes a scene video from the latest illustration. In Conversation mode, it sends a video message from a character instead; see [Video messages](../conversation/selfies.md#video-messages).
 - **Create storyboard**: generates keyframes for the latest Game Mode turn or completed Roleplay episode when Storyboard is active.
-- **Browse Images**: opens a browser of saved images to insert.
 - **View storyboard**: opens the latest Game Mode storyboard.
 
-Below the buttons is the **Upload Images** dropzone. Drag images onto it to add your own pictures to this chat's Gallery.
+Below the buttons is a search box for chat, character, persona and sprite images. Click a result to add it to your message. The **Images** tab has the **Upload Images** dropzone. Drag images onto it to add your own pictures to this chat's Gallery.
 
 ### Per-image actions
 

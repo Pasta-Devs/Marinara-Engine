@@ -64,7 +64,7 @@ To protect your data, a fresh Marinara install refuses connections from other de
 2. Tailscale devices in your tailnet. Tailscale is a private network tool, and its addresses use the `100.64.0.0/10` range.
 3. Docker clients on the same host. Marinara recognizes the container's own networks and its exact default gateway, which also covers Docker Desktop and custom address pools, and only while no login, `IP_ALLOWLIST` or `TRUSTED_AUTH_PROXY` is set. With `BYPASS_AUTH_DOCKER=true` it also trusts the whole `172.16.0.0/12` bridge range, even after a login is set; see [Access control](CONFIGURATION.md#access-control).
 
-Everything else, such as your phone on the same Wi-Fi or a public-internet client, is blocked until you set a login. A blocked device that opens Marinara in a browser sees a dark setup page. Its title reads **This Marinara Engine install needs a login before remote devices can connect.** The page has a form for the one-time setup code from the server log, so you can set the login from that device.
+Everything else, such as your phone on the same Wi-Fi or a public-internet client, is blocked until you set a login. A blocked device that opens Marinara in a browser sees a setup page. Its title reads **This Marinara Engine install needs a login before remote devices can connect.** The page has a form for the one-time setup code from the server log, so you can set the login from that device.
 
 If you do nothing and never set a password, Marinara accepts only those three trusted sources. That is the safe default.
 
@@ -108,7 +108,7 @@ A login is the most flexible choice. It works from any IP, needs no per-device s
 A login is a username and password that every remote device needs. You can set it in three ways:
 
 - **In Settings.** In a browser that is already signed in, or on the computer that runs Marinara (open `http://localhost:7860`), go to **Settings → Advanced → Access**. Set a username and password under **Remote login**. While no login exists, a device that Marinara refuses, such as the browser on a Docker host, can type the setup code from the server log in the same place.
-- **With the setup code, from any device.** While no login is set and the server listens beyond loopback, it prints a one-time setup code in its log. The log line starts with `[login] One-time setup code:`. Find it in the terminal that runs Marinara. In Docker, run `docker logs <container> 2>&1 | grep "setup code"`. The refusal warning in the log repeats the code while no login exists. Then open Marinara on any device. The page that blocks the device has a form for the setup code, a username, and a password. The code looks like `XXXX-XXXX-XXXX-XXXX`. Capital letters, spaces, and dashes do not matter. Each code works once; a restart or a reset prints a new one. In Docker, the page also shows how to set the login in the `.env` file in the data folder (`/app/data/.env`) or in the `environment:` list of your compose file (then run `docker compose up -d`). Use this way for Docker and NAS installs with no browser on the host. Marinara shows a banner about the missing login to local visitors and signed-in sessions, as a card at the bottom of the screen.
+- **With the setup code, from any device.** While no login is set and the server listens beyond loopback, it prints a one-time setup code in its log. The log line starts with `[login] One-time setup code:`. Find it in the terminal that runs Marinara. In Docker, run `docker logs <container> 2>&1 | grep "setup code"`. The refusal warning in the log repeats the code while no login exists. Then open Marinara on any device. The page that blocks the device has a form for the setup code, a username, and a password. The code looks like `XXXX-XXXX-XXXX-XXXX`. Capital letters, spaces, and dashes do not matter. Each code works once; a restart or a reset prints a new one. In Docker, the page also shows how to set the login in the `.env` file in the data folder (`/app/data/.env`) or in the `environment:` list of your compose file (then run `docker compose up -d`). Use this way for Docker and NAS installs with no browser on the host. When Marinara turns a device away, the banner **A device tried to connect** shows at the top of the app on the computer that runs Marinara and in signed-in browsers.
 - **In `.env`.** Add two lines:
 
 ```env
@@ -130,13 +130,13 @@ Then follow these steps from the remote device.
 2. Sign in on the sign-in page with your username and password.
 3. You should see the app load. The browser stays signed in for up to a year, until you sign it out. Scripts and API clients send the username and password with every request (Basic Auth).
 
-To sign in another device without typing the password, use a pairing code. On a device that is signed in, open **Settings → Advanced → Access** and choose **Add a device**. Then type the code on the sign-in page of the new device. The code works once, for a few minutes. If the code has expired, you see a message that says so. Make a new code. Under **Signed-in devices**, you see each device with its sign-in method and the date it first signed in. You can sign out any device, including the one you use. You can also change or remove the password. For that, Marinara asks for the current password, unless you work on the computer that runs Marinara or have set `ADMIN_SECRET`.
+To sign in another device without typing the password, use a pairing code. On a device that is signed in, open **Settings → Advanced → Access** and choose **Add a device**. Then type the code on the sign-in page of the new device. The code works once, for a few minutes. If the code has expired, you see a message that says so. Make a new code. Under **Signed-in devices**, you see each device with its sign-in method and the date it first signed in. You can sign out any device, including the one you use. You can also change or remove the password. For that, Marinara asks for the current password, unless you work on the computer that runs Marinara or use a browser with saved [admin access](#admin-access-and-privileged-actions).
 
 If you forget the password, run `node scripts/reset-login.mjs` in the Marinara folder on the computer that runs Marinara. In Docker, run `docker exec <container> node scripts/reset-login.mjs`. It removes the login set in the app and signs out every browser. If the server listens beyond loopback, it then prints a new setup code. Only if that command does not work, delete `.remote-login.json` and `.remote-sessions.json` from the data folder instead. With the default `/app/data`, run `docker exec <container> rm -f /app/data/.remote-login.json /app/data/.remote-sessions.json`; if you changed `DATA_DIR`, use that folder. To change a login set in `.env`, edit `.env`.
 
-**Headless server with no browser?** A native install on a headless server listens on loopback only and prints no setup code. On your own computer, run `ssh -L 7860:127.0.0.1:7860 user@server`. Then open `http://localhost:7860` there and use **Settings**.
+**Headless server with no browser?** With `pnpm start`, a server listens on loopback only and prints no setup code, unless you set `HOST`. On your own computer, run `ssh -L 7860:127.0.0.1:7860 user@server`. Then open `http://localhost:7860` there and use **Settings**.
 
-After 10 different wrong passwords or codes within 15 minutes, Marinara refuses sign-ins from that address with **429 Too Many Requests** until the 15 minutes are up. A correct password before then clears the count. Visitors that a reverse proxy or tunnel on the host forwards share one count, and one of them signing in does not clear it. Restarting the server also clears it. A browser that has signed in before still gets in with the correct password, so other people's wrong passwords cannot lock you out of a device you already use. The sign-in page tells you how many minutes to wait. If you forget the password, the sign-in page has a **Forgot the password?** hint.
+After 10 different wrong passwords or codes within 15 minutes, Marinara refuses sign-ins from that address with **429 Too Many Requests** until the 15 minutes are up. A correct password before then clears the count. Behind a reverse proxy or tunnel on the host, each browser has its own count, and all visitors together are refused after 50 wrong tries. A sign-in does not clear that shared count. Restarting the server also clears it. A browser that is still signed in keeps working, so other people's wrong passwords cannot lock you out of a device you already use. The sign-in page tells you how many minutes to wait. If you forget the password, the sign-in page has a **Forgot the password?** hint.
 
 Browsers sign in on the `/login` page. `BASIC_AUTH_REALM` changes the realm in the Basic Auth challenge for scripts and API clients; it does not change the sign-in page.
 
@@ -250,7 +250,7 @@ Before you set it:
 - **List only the proxy's own address.** A range must stay inside private address space; Marinara ignores other ranges. It logs a warning for every range, because every device in a range skips the login.
 - **Add the public name like for any other proxy.** Put the hostname in `TRUSTED_HOSTS` and the origin in `CSRF_TRUSTED_ORIGINS` (see [Why is my save blocked (CSRF)](#why-is-my-save-blocked-csrf)).
 
-When `TRUSTED_AUTH_PROXY` is set, Marinara also stops the automatic Docker trust. Direct visitors who are not the proxy need the Marinara login or the IP allowlist. Marinara then also shows no "no login yet" banner.
+When `TRUSTED_AUTH_PROXY` is set, Marinara also stops the automatic Docker trust. Direct visitors who are not the proxy need the Marinara login or the IP allowlist.
 
 If the proxy runs on the same computer as Marinara, use `TRUSTED_AUTH_PROXY=127.0.0.1` and point the proxy at `127.0.0.1:7860`, not `localhost:7860`. A proxy that dials `localhost` can connect from `::1`, which does not match `127.0.0.1`. Then every other proxy or tunnel on that computer is trusted too, so use it only when the login proxy is the only one. This does not give proxied visitors the local machine's access.
 
@@ -328,14 +328,14 @@ ADMIN_SECRET=some-long-random-string
 
 2. On the remote device, open **Settings** → **Advanced** → **Server & Updates** → **Admin Access**.
 3. Paste the same value into the box (its placeholder reads **ADMIN_SECRET**), then click **Save**.
-4. You should see the message **Admin secret saved for this browser**.
+4. You should see the message **Admin access saved for this browser**.
 
 `ADMIN_SECRET` in `.env` takes priority over a secret made in the app. While it is set, **Admin Access** says so and you change the secret in `.env` only.
 
 ### Good to know
 
-- Each browser keeps its own copy. It does not sync across devices.
-- Clicking **Save** with the box empty clears it and shows **Admin secret cleared**.
+- Each browser keeps its own admin access. It does not sync across devices.
+- Clicking **Save** with the box empty clears it and shows **Admin access cleared for this browser**.
 - If the server operator sets `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`, even the loopback machine needs the secret. Then you need the current secret to make, replace or remove it in the app, so set the first one in `.env`.
 - After 10 different wrong admin secrets within 15 minutes, Marinara refuses admin access from that address with **429 Too Many Requests** until the 15 minutes are up, even with the right secret. Restarting the server also clears it.
 - This is separate from Basic Auth. You can use both. Basic Auth protects the whole app, and the admin secret protects the dangerous actions.
@@ -369,7 +369,7 @@ Loopback, normal LAN addresses, Tailscale (`100.64.0.0/10`), and Docker bridge (
 
 ## A note on blocked local providers
 
-Say you connect Marinara to a local AI provider, for example one running on your own machine. The request may be refused with a message about a "private, loopback, metadata, or reserved IP range". That is a different safety check called SSRF protection. SSRF stands for server-side request forgery. It stops the server from calling private addresses unless you allow it. The error names the exact `.env` variable to set, such as `PROVIDER_LOCAL_URLS_ENABLED`. See [Server Configuration Reference](CONFIGURATION.md) for the full list.
+Say you connect Marinara to a local AI provider, for example one running on another computer in your network. The request may be refused with a message about a "private, loopback, metadata, or reserved IP range". That is a different safety check called SSRF protection. SSRF stands for server-side request forgery. It stops the server from calling private addresses unless you allow it. The error names the exact `.env` variable to set, such as `PROVIDER_LOCAL_URLS_ENABLED`. See [Server Configuration Reference](CONFIGURATION.md) for the full list.
 
 ## Locked out after updating
 
