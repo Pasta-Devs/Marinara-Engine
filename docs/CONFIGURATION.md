@@ -301,7 +301,7 @@ Video accounts are set up in the app. These settings only tune the jobs. Values 
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS` | `10000` | How often the server checks a Google Veo job. |
+| `GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS` | `10000` | How often the server checks a Google video job. |
 | `XAI_VIDEO_POLL_INTERVAL_MS` | `5000` | How often it checks an xAI Imagine job. |
 | `OPENROUTER_VIDEO_POLL_INTERVAL_MS` | `10000` | How often it checks an OpenRouter video job. |
 | `SEEDANCE_VIDEO_POLL_INTERVAL_MS` | `10000` | How often it checks a Seedance job. |

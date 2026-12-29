@@ -8,13 +8,16 @@ import { bytesToBase64, finiteNumberOrNull, fitResolution } from "@marinara-engi
 /**
  * Atlas Cloud publishes one OpenAPI document per model. Its `Input` schema is the only
  * authoritative list of the fields a model accepts, so video requests are shaped from it
- * instead of assuming every model takes the same body.
+ * instead of assuming every model takes the same body. Picture requests read their shape,
+ * resolution and reference pictures from it too.
  */
 export interface AtlasCloudSchemaProperty {
   type: string | null;
   enum: Array<string | number> | null;
   minimum: number | null;
   maximum: number | null;
+  /** The most entries a list input takes. */
+  maxItems: number | null;
   default: unknown;
   description: string | null;
 }
@@ -89,6 +92,7 @@ export function parseAtlasCloudModelSchema(document: unknown): AtlasCloudModelIn
       enum: rawEnum.length > 0 ? rawEnum : null,
       minimum: finiteNumberOrNull(rawProperty.minimum),
       maximum: finiteNumberOrNull(rawProperty.maximum),
+      maxItems: finiteNumberOrNull(rawProperty.maxItems),
       default: rawProperty.default,
       description:
         typeof rawProperty.description === "string" && rawProperty.description.trim()

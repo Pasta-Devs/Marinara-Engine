@@ -1171,6 +1171,8 @@ export interface ImageGenSource {
   requiresApiKey: boolean;
   /** The company's own privacy policy, unless its entry in PROVIDERS has it. */
   privacyUrl?: string;
+  /** The last day (YYYY-MM-DD) the company itself makes pictures, and the domains it does that on. */
+  picturesEnd?: { date: string; domains: string[] };
 }
 
 export interface VideoGenSource {
@@ -1282,6 +1284,8 @@ export const IMAGE_GENERATION_SOURCES: ImageGenSource[] = [
     defaultBaseUrl: "https://api.stability.ai/v2beta",
     requiresApiKey: true,
     privacyUrl: "https://stability.ai/privacypolicy",
+    // https://docs.stability.ai/release-notes.md
+    picturesEnd: { date: "2026-12-10", domains: ["stability.ai"] },
   },
   {
     id: "togetherai",
@@ -1290,6 +1294,8 @@ export const IMAGE_GENERATION_SOURCES: ImageGenSource[] = [
     defaultBaseUrl: "https://api.together.xyz/v1",
     requiresApiKey: true,
     privacyUrl: "https://www.together.ai/privacy",
+    // https://docs.together.ai/docs/deprecations.md
+    picturesEnd: { date: "2027-01-04", domains: ["together.ai", "together.xyz"] },
   },
   {
     id: "arli",
@@ -1447,6 +1453,10 @@ export const ZAI_IMAGE_MODELS: KnownModel[] = [
 export const FAL_IMAGE_MODELS: KnownModel[] = [
   { id: "fal-ai/flux/schnell", name: "FLUX.1 Schnell (fal.ai)", context: 0, maxOutput: 0 },
   { id: "fal-ai/flux/dev", name: "FLUX.1 Dev (fal.ai)", context: 0, maxOutput: 0 },
+  { id: "blackforestlabs/flux-3.1/text-to-image", name: "FLUX 3.1 (fal.ai)", context: 0, maxOutput: 0 },
+  { id: "blackforestlabs/flux-3.1/fast/text-to-image", name: "FLUX 3.1 Fast (fal.ai)", context: 0, maxOutput: 0 },
+  { id: "google/nano-banana-3", name: "Nano Banana 3 (fal.ai)", context: 0, maxOutput: 0 },
+  { id: "meta/muse-image-2", name: "Muse Image 2 (fal.ai)", context: 0, maxOutput: 0 },
 ];
 
 export const SPICYAPI_IMAGE_MODELS: KnownModel[] = [
@@ -1502,21 +1512,11 @@ const IMAGE_GEN_MODELS: KnownModel[] = [
   { id: "stabilityai/stable-diffusion-xl-base-1.0", name: "SDXL Base 1.0", context: 0, maxOutput: 0 },
   // OpenRouter image output models
   { id: "google/gemini-2.5-flash-image", name: "Gemini 2.5 Flash Image (OpenRouter)", context: 0, maxOutput: 0 },
-  {
-    id: "google/gemini-3.1-flash-image-preview",
-    name: "Gemini 3.1 Flash Image Preview (OpenRouter)",
-    context: 0,
-    maxOutput: 0,
-  },
+  { id: "google/gemini-3.1-flash-image", name: "Gemini 3.1 Flash Image (OpenRouter)", context: 0, maxOutput: 0 },
   { id: "google/gemini-nano-banana-3", name: "Nano Banana 3 (OpenRouter)", context: 0, maxOutput: 0 },
   { id: "black-forest-labs/flux.2-pro", name: "FLUX 2 Pro (OpenRouter)", context: 0, maxOutput: 0 },
   { id: "black-forest-labs/flux.2-flex", name: "FLUX 2 Flex (OpenRouter)", context: 0, maxOutput: 0 },
-  {
-    id: "sourceful/riverflow-v2-standard-preview",
-    name: "RiverFlow V2 Standard Preview (OpenRouter)",
-    context: 0,
-    maxOutput: 0,
-  },
+  { id: "sourceful/riverflow-v2.7-pro", name: "Riverflow V2.7 Pro (OpenRouter)", context: 0, maxOutput: 0 },
   {
     id: "bytedance-seed/seedream-4.5",
     name: "Seedream 4.5 (OpenRouter)",
@@ -1542,6 +1542,7 @@ const IMAGE_GEN_MODELS: KnownModel[] = [
   { id: "nai-diffusion-4-5-full", name: "NAI Diffusion 4.5 Full", context: 0, maxOutput: 0 },
   { id: "nai-diffusion-5-curated", name: "NAI Diffusion 5 Curated", context: 0, maxOutput: 0 },
   { id: "nai-diffusion-5-full", name: "NAI Diffusion 5 Full", context: 0, maxOutput: 0 },
+  { id: "nai-diffusion-5-full-medium", name: "NAI Diffusion 5 Full (Medium effort)", context: 0, maxOutput: 0 },
   // Pollinations (model-free, but include as placeholder)
   { id: "pollinations", name: "Pollinations (Auto)", context: 0, maxOutput: 0 },
 ];
@@ -1588,6 +1589,35 @@ export function isProviderAddress(baseUrl: string, domain: string): boolean {
   } catch {
     return false;
   }
+}
+
+export interface ImageServiceEnd {
+  name: string;
+  /** The last day, YYYY-MM-DD. */
+  date: string;
+  /** False while that day is still to come. */
+  ended: boolean;
+}
+
+/**
+ * When the image service at this address stopped or will stop making pictures; null for a service that goes on. Only
+ * the service's own address counts, or a blank one that stands for it: a server that speaks the same API at an address
+ * of its own keeps working.
+ */
+export function imageServiceEnd(source: string, baseUrl: string, now = Date.now()): ImageServiceEnd | null {
+  const service = IMAGE_GENERATION_SOURCES.find(({ id, picturesEnd }) =>
+    baseUrl.trim() ? picturesEnd?.domains.some((domain) => isProviderAddress(baseUrl, domain)) : id === source,
+  );
+  if (!service?.picturesEnd) return null;
+  const { date } = service.picturesEnd;
+  return { name: service.name, date, ended: now >= Date.parse(date) + 24 * 60 * 60_000 };
+}
+
+export function imageServiceEndMessage({ name, date, ended }: ImageServiceEnd): string {
+  const day = new Date(date).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" });
+  return ended
+    ? `${name} ended its image service on ${day}. Add a connection to another image service to keep making pictures.`
+    : `${name} ends its image service on ${day}. Add a connection to another image service before then.`;
 }
 
 export function inferVideoSource(model: string, baseUrl: string): string {
@@ -1668,7 +1698,7 @@ export function inferImageSource(model: string, baseUrl: string): string {
   if (isProviderHost(hostname, "api.z.ai")) return "zai";
   if (isProviderHost(hostname, "atlascloud.ai")) return "atlas";
   if (isProviderHost(hostname, "arliai.com")) return "arli";
-  if (m.startsWith("fal-ai/")) return "fal";
+  if (m.startsWith("fal-ai/") || m.startsWith("blackforestlabs/")) return "fal";
   if (m === "glm-image" || m.startsWith("cogview")) return "zai";
   if (m.startsWith("grok-") && m.includes("image")) return "xai";
   if (m.includes("grok") && m.includes("imagine")) return "xai";
@@ -1684,7 +1714,7 @@ export function inferImageSource(model: string, baseUrl: string): string {
   if (isProviderHost(hostname, "runpod.ai")) return "runpod_comfyui";
   if (u.includes(":7860") && !u.includes("drawthings")) return "automatic1111";
   // Gemini image models generate via chat completions (native or proxy)
-  if (m.includes("gemini") && m.includes("image")) return "gemini_image";
+  if (m.includes("gemini") && (m.includes("image") || m.includes("nano-banana"))) return "gemini_image";
   if (m.includes("imagen")) return "gemini_image";
   // OpenAI-compatible fallback (works for most proxies)
   return "openai";

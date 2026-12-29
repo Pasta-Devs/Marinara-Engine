@@ -23,6 +23,8 @@ import {
   mergePromptPrefix,
   imageConnectionMakesAnimatedGif,
   imageEditValidationError,
+  imageServiceEnd,
+  imageServiceEndMessage,
   isOpenAIGptImageModel,
   isOpenAIGptImage2Model,
   isOpenAIGptImage25Model,
@@ -104,6 +106,7 @@ import {
   buildAtlasCloudImageRequest,
   runAtlasCloudPrediction,
 } from "../media/atlas-cloud.js";
+import { fetchAtlasCloudModelSchema } from "../media/atlas-cloud-video-schema.js";
 import { generateToAPIsImage, isToAPIsMediaUrl, ToAPIsSubmittedTaskError } from "../media/toapis-media.js";
 import { formatGeneratedImageForStorage } from "./generated-image-format.js";
 import { galleryImageDestination, type SavedImageGenResult } from "./generated-image-files.js";
@@ -591,6 +594,11 @@ async function generateImageResult(
               toAPIsSubmissionStarted = true;
             });
         }
+      }).catch((error: unknown) => {
+        // What a service that ended still answers says little about why, so the error does.
+        const serviceEnd = imageServiceEnd(resolvedSource, normalizedBaseUrl);
+        if (!serviceEnd?.ended || request.signal?.aborted) throw error;
+        throw new Error(imageServiceEndMessage(serviceEnd), { cause: error });
       });
     // Admit on the resolved endpoint rather than a connection id: every caller reaches this
     // function, but only some have a connection row in scope, and foreground work that
@@ -2110,18 +2118,29 @@ async function generateZai(baseUrl: string, apiKey: string, request: ImageGenReq
   return downloadImageUrl(parseZaiImageUrl(response), request.privateImageResultOrigin, request.signal);
 }
 
+const FAL_TIERED_ASPECT_RATIOS = ["21:9", "16:9", "3:2", "4:3", "5:4", "1:1", "4:5", "3:4", "2:3", "9:16"];
+
 async function generateFal(baseUrl: string, apiKey: string, request: ImageGenRequest): Promise<ImageGenResult> {
   if (!apiKey.trim()) throw new Error("fal.ai requires an API key");
   const numImages = request.imageDefaults?.customParameters?.num_images;
   if (numImages !== undefined && numImages !== 1) {
     throw new Error("fal.ai image generation supports exactly one output per request");
   }
+  const width = request.width || 1024;
+  const height = request.height || 1024;
+  // FLUX 3.1 and Nano Banana 3 have no `image_size` input: they take a shape and a size name, spelled 2k and 2K.
+  const tieredModel = /^(blackforestlabs\/flux-3\.1|google\/nano-banana-3)(?:\/|$)/i.exec(request.model?.trim() ?? "");
+  const tier = requestedImageTier(width, height);
   const body = withImageCustomParameters(request, {
     prompt: request.negativePrompt?.trim()
       ? `${request.prompt.trim()}\n\nDo not include: ${request.negativePrompt.trim()}.`
       : request.prompt.trim(),
-    image_size: { width: request.width ?? 1024, height: request.height ?? 1024 },
-    num_images: 1,
+    ...(tieredModel
+      ? {
+          aspect_ratio: closestShape(FAL_TIERED_ASPECT_RATIOS, width, height),
+          resolution: /^google/i.test(tieredModel[1]!) ? tier : tier.toLowerCase(),
+        }
+      : { image_size: { width, height }, num_images: 1 }),
   });
   logDebugOverride(
     request.debugMode === true,
@@ -2328,16 +2347,19 @@ async function generateAtlasCloudImage(
   apiKey: string,
   request: ImageGenRequest,
 ): Promise<ImageGenResult> {
-  const reference = openAIReferenceImages(request)[0];
+  const model = request.model ?? "";
   const body = withImageCustomParameters(
     request,
-    buildAtlasCloudImageRequest({
-      model: request.model ?? "",
-      prompt: request.prompt,
-      width: request.width,
-      height: request.height,
-      referenceImageDataUrl: reference ? imageDataUrlFromReference(reference) : undefined,
-    }),
+    buildAtlasCloudImageRequest(
+      {
+        model,
+        prompt: request.prompt,
+        width: request.width,
+        height: request.height,
+        referenceImages: openAIReferenceImages(request).map(imageDataUrlFromReference),
+      },
+      await fetchAtlasCloudModelSchema(model, request.signal),
+    ),
   );
   logDebugOverride(
     request.debugMode === true,
@@ -3153,13 +3175,13 @@ export function resolveNovelAiInpaintingModel(model: string): string {
 }
 
 function isNovelAiV4Model(model: string): boolean {
-  return /^nai-diffusion-(?:4(?:-(?:curated-preview|curated|full))?|4-5(?:-(?:curated|full))?|5(?:-(?:curated|full))?)(?:-inpainting)?$/i.test(
+  return /^nai-diffusion-(?:4(?:-(?:curated-preview|curated|full))?|4-5(?:-(?:curated|full))?|5(?:-(?:curated|full(?:-medium)?))?)(?:-inpainting)?$/i.test(
     model.trim(),
   );
 }
 
 function isNovelAiV5Model(model: string): boolean {
-  return /^nai-diffusion-5(?:-(?:curated|full))?(?:-inpainting)?$/i.test(model.trim());
+  return /^nai-diffusion-5(?:-(?:curated|full(?:-medium)?))?(?:-inpainting)?$/i.test(model.trim());
 }
 
 /**
@@ -3199,7 +3221,7 @@ export function withNovelAiBackgroundDataset(
   if (
     !sceneBackground ||
     !enabled ||
-    !/^nai-diffusion-(?:4-5|5)(?:-(?:curated|full))?(?:-inpainting)?$/i.test(model.trim())
+    !/^nai-diffusion-(?:4-5|5)(?:-(?:curated|full(?:-medium)?))?(?:-inpainting)?$/i.test(model.trim())
   ) {
     return prompt;
   }
@@ -3210,7 +3232,7 @@ export function withNovelAiBackgroundDataset(
 
 /** Precise Reference ships on V4.5 and V5. */
 function isNovelAiPreciseReferenceModel(model: string): boolean {
-  return /^nai-diffusion-(?:4-5|5)(?:-(?:curated|full))?(?:-inpainting)?$/i.test(model.trim());
+  return /^nai-diffusion-(?:4-5|5)(?:-(?:curated|full(?:-medium)?))?(?:-inpainting)?$/i.test(model.trim());
 }
 
 /** The connection's style picture, when this model takes one and the reference budget leaves it room. */
@@ -3705,7 +3727,13 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
   const requestModel = editMode === "infill" ? resolveNovelAiInpaintingModel(baseModel) : baseModel;
   const isV4 = isNovelAiV4Model(baseModel);
   const isV5 = isNovelAiV5Model(baseModel);
-  const defaults = resolveNovelAiDefaults(request);
+  const settings = resolveNovelAiDefaults(request);
+  // NovelAI fixes these settings for Medium effort and takes no Undesired Content of one's own with it.
+  const isMediumEffort = /^nai-diffusion-5-full-medium(?:-inpainting)?$/i.test(baseModel.trim());
+  const { sampler, noiseSchedule, promptGuidanceRescale, undesiredContentPreset } = DEFAULT_NOVELAI_DEFAULTS;
+  const defaults = isMediumEffort
+    ? { ...settings, steps: null, sampler, noiseSchedule, promptGuidanceRescale, undesiredContentPreset }
+    : settings;
   const transparency = withNovelAiTransparencyTags(
     withNovelAiBackgroundDataset(
       mergePromptPrefix(defaults.promptPrefix, request.prompt),
@@ -3713,7 +3741,7 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
       request.sceneBackground,
       defaults.backgroundDataset,
     ),
-    mergeNegativePrompt(defaults.negativePromptPrefix, request.negativePrompt),
+    isMediumEffort ? "" : mergeNegativePrompt(defaults.negativePromptPrefix, request.negativePrompt),
     baseModel,
     request.transparentBackground,
   );
@@ -3773,7 +3801,12 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
     directorReferenceImages = await prepareNovelAiDirectorReferenceImages(referenceImages, isV5);
   }
 
-  const characterPromptPayload = buildNovelAiV4CharacterPromptPayload(request.characterPrompts, baseModel);
+  const characterPromptPayload = buildNovelAiV4CharacterPromptPayload(
+    isMediumEffort
+      ? request.characterPrompts?.map((character) => ({ ...character, negativePrompt: "" }))
+      : request.characterPrompts,
+    baseModel,
+  );
   const size = editInputs
     ? { width: editInputs.width, height: editInputs.height }
     : resolveNovelAiRequestSize(request, defaults);

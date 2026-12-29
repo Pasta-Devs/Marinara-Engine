@@ -100,9 +100,9 @@ export function imageConnectionMakesTransparentPicture(connection: {
   return false;
 }
 
-/** NovelAI V5 Full or Curated. */
+/** NovelAI V5 Full, at either effort, or Curated. */
 export function isNovelAiV5ImageModel(model?: string | null): boolean {
-  return /^nai-diffusion-5(?:-(?:curated|full))?$/i.test(model?.trim() ?? "");
+  return /^nai-diffusion-5(?:-(?:curated|full(?:-medium)?))?$/i.test(model?.trim() ?? "");
 }
 
 function isNativeNovelAiImageUrl(baseUrl: string): boolean {

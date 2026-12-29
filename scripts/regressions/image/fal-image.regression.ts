@@ -78,6 +78,22 @@ try {
     num_images: 1,
   });
   assert.equal(requests[1]!.authorization, undefined, "Image downloads must not receive the API key");
+  // FLUX 3.1 and Nano Banana 3 take a shape and a size name instead of pixels, each in its own spelling.
+  for (const [model, resolution] of [
+    ["blackforestlabs/flux-3.1/fast/text-to-image", "2k"],
+    ["google/nano-banana-3", "2K"],
+  ] as const) {
+    requests.length = 0;
+    await generateImage("fal", baseUrl, "fixture-key", "fal", {
+      prompt: "moonlit laboratory",
+      width: 1920,
+      height: 1080,
+      model,
+      allowLocalUrls: true,
+    });
+    assert.equal(requests[0]!.url, `/${model}`);
+    assert.deepEqual(requests[0]!.body, { prompt: "moonlit laboratory", aspect_ratio: "16:9", resolution });
+  }
   assert.equal((await generate("")).base64, png, "Blank models use the starter endpoint");
   const beforeInvalid = requests.length;
   for (const model of ["flux", "../admin", "fal-ai/../admin", "fal-ai/flux?token=x", "fal-ai/%2e%2e/admin"]) {

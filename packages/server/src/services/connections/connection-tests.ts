@@ -12,6 +12,8 @@ import {
   chatRequestBaseUrl,
   createDefaultVideoGenerationProfile,
   decisionTestTimeoutMs,
+  imageServiceEnd,
+  imageServiceEndMessage,
   inferVideoSource,
   isGeminiArgonOrCarbonModel,
   supportsGeminiXhighThinking,
@@ -334,6 +336,16 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
     const headers = await providerKeyHeaders(conn.provider, conn.apiKey);
 
     const imageSource = conn.provider === "image_generation" ? resolveImageGenerationSource(conn as any, baseUrl) : "";
+    // A service that ended still answers the key check below.
+    const serviceEnd = conn.provider === "image_generation" ? imageServiceEnd(imageSource, baseUrl) : null;
+    if (serviceEnd?.ended) {
+      return {
+        success: false,
+        message: imageServiceEndMessage(serviceEnd),
+        latencyMs: Date.now() - start,
+        modelName: null,
+      };
+    }
     if (conn.provider === "video_generation") {
       return {
         success: true,
@@ -442,7 +454,10 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
     const latencyMs = Date.now() - start;
 
     if (res.ok) {
-      return { success: true, message: "Connection successful", latencyMs, modelName: conn.model };
+      const message = ["Connection successful", serviceEnd && imageServiceEndMessage(serviceEnd)]
+        .filter(Boolean)
+        .join(". ");
+      return { success: true, message, latencyMs, modelName: conn.model };
     } else {
       const body = await res.text();
       const detail = formatProviderErrorBody(body);

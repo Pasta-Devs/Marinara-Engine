@@ -54,10 +54,9 @@ for (const [model, transparent] of [
   assert.equal(imageConnectionMakesTransparentPicture(row(model, "https://openrouter.ai/api/v1")), transparent, model);
 }
 assert.equal(imageConnectionMakesTransparentPicture(row("", "", "codex_chatgpt")), false, "Codex draws GPT Image 2");
-assert.equal(
-  imageConnectionMakesTransparentPicture(row("nai-diffusion-5-full", "https://image.novelai.net", "novelai")),
-  true,
-);
+for (const model of ["nai-diffusion-5-full", "nai-diffusion-5-full-medium"]) {
+  assert.equal(imageConnectionMakesTransparentPicture(row(model, "https://image.novelai.net", "novelai")), true, model);
+}
 assert.equal(
   imageConnectionMakesTransparentPicture(row("nai-diffusion-4-5-full", "https://image.novelai.net", "novelai")),
   false,

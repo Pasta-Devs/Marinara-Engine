@@ -83,6 +83,7 @@ import { groupModelsByAccount } from "../../lib/connection-groups";
 import { BrandMark, ProviderIcon } from "./ProviderIcon";
 import { useBuiltinEmbeddingOption } from "./BuiltinEmbeddingDetail";
 import { SubscriptionUsageWidget } from "./SubscriptionUsageWidget";
+import { ImageServiceEndLine } from "./AccessCheck";
 import { ClaudeCodeNotice } from "./ClaudeCodeNotice";
 import { priceBadge } from "./CostBadge";
 import { ProviderPermissionLines } from "./ProviderPermission";
@@ -112,6 +113,7 @@ import {
   ZAI_IMAGE_MODELS,
   SPICYAPI_IMAGE_MODELS,
   VIDEO_GENERATION_SOURCES,
+  imageServiceEnd,
   inferImageSource,
   imageConnectionMakesTransparentPicture,
   isOpenAIGptImageModel,
@@ -966,8 +968,11 @@ export function ConnectionEditor({
   const imageLocked = !!(savedRow?.imageGenerationSource || savedRow?.imageService);
   const videoLocked = !!(savedRow?.videoGenerationSource || savedRow?.videoService);
   // A phone has no program to sign a plan in with, so those providers are offered only where one is already saved.
+  // The same goes for a service that ended or is about to.
   const imageSources = IMAGE_GENERATION_SOURCES.filter(
-    (src) => src.id === selectedImageService || (!imageLocked && !(RUNS_ON_PHONE && src.id === "codex_chatgpt")),
+    (src) =>
+      src.id === selectedImageService ||
+      (!imageLocked && !imageServiceEnd(src.id, "") && !(RUNS_ON_PHONE && src.id === "codex_chatgpt")),
   );
   const providerChoices = (Object.keys(PROVIDERS) as APIProvider[]).filter(
     (key) => key === localProvider || !(RUNS_ON_PHONE && isLocalAuthConnectionProvider(key)),
@@ -3130,6 +3135,10 @@ export function ConnectionEditor({
                 ))}
               </div>
             </FieldGroup>
+          )}
+
+          {localProvider === "image_generation" && (
+            <ImageServiceEndLine source={selectedImageService} baseUrl={localBaseUrl} />
           )}
 
           {/* Claude (Subscription) — prerequisites notice */}
