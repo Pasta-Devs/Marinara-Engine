@@ -105,6 +105,15 @@ assert.deepEqual(
   },
 );
 
+// Kling 4.5 Preview has a 480p draft and 1080p: 720p becomes 1080p, not the draft.
+assert.equal(
+  adaptAtlasCloudVideoRequest(
+    { ...common, model: "kwaivgi/kling-v4.5-preview/text-to-video" },
+    inputSchema(["prompt"], { resolution: { type: "string", enum: ["480p", "1080p"] } }),
+  ).body.resolution,
+  "1080p",
+);
+
 // `image_url`, no duration or resolution field at all: undeclared fields are left to the model.
 const imageUrl = inputSchema(["model", "prompt", "image_url"], {
   model: { type: "string" },

@@ -35,6 +35,12 @@ export interface OpenRouterVideoDefaults {
   resolution: VideoResolution;
 }
 
+/** What one video model takes, as its provider lists it: lengths in seconds, shortest first, and size names. */
+export interface VideoModelLimits {
+  durations: number[];
+  resolutions: string[];
+}
+
 /** A value for one model-specific Atlas Cloud input, as declared by that model's published schema. */
 export type AtlasCloudModelOptionValue = string | number | boolean | unknown[] | Record<string, unknown>;
 export type AtlasCloudModelOptions = Record<string, AtlasCloudModelOptionValue>;

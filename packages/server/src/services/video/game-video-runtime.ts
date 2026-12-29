@@ -4,7 +4,6 @@ import {
   VIDEO_DEFAULTS_STORAGE_KEY,
   createDefaultVideoGenerationProfile,
   inferVideoSource,
-  getOpenRouterVideoModelLimits,
   resolveOpenRouterVideoModelDefaults,
   normalizeVideoGenerationProfile,
   type VideoAspectRatio,
@@ -12,6 +11,7 @@ import {
   type VideoResolution,
 } from "@marinara-engine/shared";
 import {
+  openRouterVideoLimits,
   resolveVideoReferencePublicUploadOptions,
   type VideoReferencePublicUploadOptions,
 } from "./video-generation.js";
@@ -100,11 +100,17 @@ export function resolveGameVideoRuntime(connection: VideoRuntimeConnection): Gam
   const isSeedance = source === "seedance" || serviceHint === "seedance";
   const isSwarmUi = source === "swarmui" || serviceHint === "swarmui";
   const isComfyUi = source === "comfyui" || serviceHint === "comfyui" || isSwarmUi;
-  const openRouterLimits = isOpenRouter ? getOpenRouterVideoModelLimits(connection.model ?? "") : null;
+  const openRouterLimits = isOpenRouter
+    ? openRouterVideoLimits(
+        connection.baseUrl || DEFAULT_OPENROUTER_VIDEO_BASE_URL,
+        connection.model || DEFAULT_OPENROUTER_VIDEO_MODEL,
+      )
+    : null;
   if (isOpenRouter || isNanoGpt) {
     videoDefaults.openrouter = resolveOpenRouterVideoModelDefaults(
       isNanoGpt ? "" : (connection.model ?? ""),
       videoDefaults.openrouter,
+      openRouterLimits,
     );
   }
   const activeDefaults = isXai
@@ -188,10 +194,10 @@ export function resolveGameVideoRuntime(connection: VideoRuntimeConnection): Gam
     resolution,
     promptLimits: getSceneVideoPromptLimits(isXai, isGeminiOmni),
     minDurationSeconds:
-      openRouterLimits?.minDurationSeconds ??
+      openRouterLimits?.durations[0] ??
       (isGoogleVeo || isSeedance ? 4 : activeDefaults === videoDefaults.geminiOmni ? 3 : 1),
     maxDurationSeconds:
-      openRouterLimits?.maxDurationSeconds ??
+      openRouterLimits?.durations.at(-1) ??
       (isXai || isSeedance || activeDefaults === videoDefaults.geminiOmni ? 15 : isGoogleVeo ? 8 : 60),
     publicReferenceUpload: resolveVideoReferencePublicUploadOptions(isSeedance, videoDefaults.seedance),
     activeDefaults,

@@ -141,7 +141,9 @@ const cases: RegressionCase[] = [
         const clipUrl = `${CDN}/clips/fixture.mp4`;
         serve(provider, clipUrl, () => new Response(MP4));
         assert.equal((await generate(provider)).base64, MP4.toString("base64"), provider.name);
-        const calls = sent.filter((request) => request.url !== clipUrl && !request.url.endsWith(".json"));
+        const calls = sent.filter(
+          (request) => request.url !== clipUrl && !/\.json$|\/video-models\?/.test(request.url),
+        );
         assert.ok(calls.length > 0, `${provider.name} made API calls`);
         for (const call of calls) {
           const label = `${provider.name} ${call.method} ${call.url}`;
@@ -188,6 +190,41 @@ const cases: RegressionCase[] = [
         serve(provider, plainHttp, () => new Response(MP4));
         await assert.rejects(generate(provider));
         assert.ok(!sent.some((request) => request.url === plainHttp), `${provider.name} never fetches plain HTTP`);
+      }
+    },
+  },
+  {
+    name: "NanoGPT gets the next size up when its list has not got the chosen one",
+    async run() {
+      const nanoGpt = providers.find((provider) => provider.service === "nanogpt")!;
+      // A path of its own, so the list the cases above failed to read is not the one kept for it.
+      const root = "https://nano-gpt.com/listed/api";
+      const parameters = (resolution: object) => ({ supported_parameters: { parameters: { resolution } } });
+      const list = [
+        { id: "kling/v4.5-preview", ...parameters({ enum: ["480p", "1080p"] }) },
+        { id: "vidu/q3", ...parameters({ options: [{ value: "540p" }, { value: "720p" }] }) },
+        { id: "sizes-in-pixels", ...parameters({ enum: ["1280x720"] }) },
+      ];
+      for (const [model, chosen, expected] of [
+        ["kling/v4.5-preview", "720p", "1080p"],
+        ["kling/v4.5-preview", "480p", "480p"],
+        ["vidu/q3", "1080p", "720p"],
+        ["sizes-in-pixels", "768p", "720p"],
+        ["not-listed", "1080p", "1080p"],
+      ] as const) {
+        serve(nanoGpt, `${CDN}/clip.mp4`, () => new Response(MP4));
+        for (const [route, reply] of [...replies])
+          replies.set(route.replace("nano-gpt.com/api", "nano-gpt.com/listed/api"), reply);
+        replies.set(`GET ${root}/v1/video-models?detailed=true`, () => Response.json({ data: list }));
+        await generateVideo("nanogpt", root, KEY, "nanogpt", {
+          model,
+          prompt: "A banner moving in the wind",
+          durationSeconds: 5,
+          aspectRatio: "16:9",
+          resolution: chosen,
+        });
+        const start = sent.find((call) => call.method === "POST")!;
+        assert.equal((JSON.parse(start.body) as { resolution: string }).resolution, expected, `${model} ${chosen}`);
       }
     },
   },

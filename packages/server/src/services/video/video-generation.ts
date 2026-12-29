@@ -26,13 +26,20 @@ import {
 } from "../image/comfyui-reference-placeholders.js";
 import { buildAtlasCloudVideoRequest, runAtlasCloudPrediction } from "../media/atlas-cloud.js";
 import { adaptAtlasCloudVideoRequest, fetchAtlasCloudModelSchema } from "../media/atlas-cloud-video-schema.js";
+import {
+  keptModelList,
+  MODEL_LIST_MAX_BYTES,
+  MODEL_LIST_TIMEOUT_MS,
+  modelListEntries,
+} from "../media/kept-model-list.js";
 import { generateToAPIsVideo, isToAPIsMediaUrl, ToAPIsSubmittedTaskError } from "../media/toapis-media.js";
 import {
   buildComfyUiLoraWorkflowReplacements,
   DEFAULT_GOOGLE_VIDEO_MODEL,
+  fitVideoDuration,
+  fitVideoResolution,
   getOpenRouterVideoModelLimits,
   isProviderAddress,
-  resolveOpenRouterVideoModelDefaults,
   recordOrEmpty as asRecord,
 } from "@marinara-engine/shared";
 
@@ -43,6 +50,7 @@ import type {
   LtxDirectorPromptInput,
   VideoGenerationRequest,
   VideoGenerationResult,
+  VideoModelLimits,
 } from "@marinara-engine/shared";
 import { requireProviderPermission } from "../connections/provider-permission.js";
 import { requestEndpoint } from "../storage/connection-accounts.storage.js";
@@ -1117,6 +1125,83 @@ async function generateXaiVideo(
   }
 }
 
+interface OpenRouterVideoModel {
+  id: string;
+  name: string;
+  limits: VideoModelLimits;
+  aspectRatios: string[];
+  /** How the model takes a picture: as the first (and last) frame, only as a reference, or not at all. */
+  pictures: "first_frame" | "first_and_last_frame" | "reference" | "none";
+  /** Whether sound can be switched off. A model without the switch refuses a request that has it. */
+  soundSwitch: boolean;
+}
+
+const readStrings = (value: unknown) =>
+  Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+
+/** Null for a model that works on a clip or a voice recording of the person's own, which a scene has not got. */
+function readOpenRouterVideoModel(entry: Record<string, unknown>): OpenRouterVideoModel | null {
+  const id = readString(entry.id);
+  if (!id || readStrings(entry.required_input_modalities).some((input) => input !== "text" && input !== "image")) {
+    return null;
+  }
+  const modality = (list: unknown, type: string) =>
+    Array.isArray(list) ? list.map(asRecord).find((item) => item.type === type) : undefined;
+  const frames = readStrings(entry.supported_frame_images);
+  const output = modality(entry.output_modalities, "video");
+  return {
+    id,
+    name: readString(entry.name) ?? id,
+    limits: {
+      durations: (Array.isArray(entry.supported_durations) ? entry.supported_durations : [])
+        // -1 lets the model choose.
+        .filter((seconds): seconds is number => typeof seconds === "number" && seconds > 0)
+        .sort((a, b) => a - b),
+      resolutions: readStrings(entry.supported_resolutions),
+    },
+    aspectRatios: readStrings(entry.supported_aspect_ratios),
+    pictures: frames.includes("first_frame")
+      ? frames.includes("last_frame")
+        ? "first_and_last_frame"
+        : "first_frame"
+      : modality(entry.input_modalities, "image")
+        ? "reference"
+        : "none",
+    soundSwitch: !output || "generate_audio" in asRecord(output.supported_parameters),
+  };
+}
+
+const openRouterVideoModels = keptModelList("video-gen/openrouter", readOpenRouterVideoModel);
+const openRouterVideoListUrl = (baseUrl: string) => buildOpenRouterVideosUrl(baseUrl, "videos/models");
+
+/** OpenRouter's own list of video models, or null when it can't be read. */
+export async function fetchOpenRouterVideoModels(
+  baseUrl: string,
+  apiKey: string,
+  refresh = false,
+): Promise<Map<string, OpenRouterVideoModel> | null> {
+  return openRouterVideoModels.load(
+    openRouterVideoListUrl(baseUrl),
+    (url) =>
+      publicHttpsFetch(
+        url,
+        {
+          method: "GET",
+          headers: hostedVideoJsonHeaders("Authorization", apiKey),
+          signal: AbortSignal.timeout(MODEL_LIST_TIMEOUT_MS),
+        },
+        MODEL_LIST_MAX_BYTES,
+      ),
+    refresh,
+  );
+}
+
+/** The lengths and sizes of an OpenRouter video model: from its list once that has been read, else the built-in ones. */
+export function openRouterVideoLimits(baseUrl: string, model: string): VideoModelLimits | null {
+  const listed = openRouterVideoModels.kept(openRouterVideoListUrl(baseUrl))?.get(model.trim().toLowerCase());
+  return listed?.limits ?? getOpenRouterVideoModelLimits(model);
+}
+
 async function generateOpenRouterVideo(
   baseUrl: string,
   apiKey: string,
@@ -1124,47 +1209,53 @@ async function generateOpenRouterVideo(
 ): Promise<VideoGenerationResult> {
   if (!apiKey.trim()) throw new Error("OpenRouter video generation requires an OpenRouter API key");
   const model = request.model?.trim() || DEFAULT_OPENROUTER_VIDEO_MODEL;
-  if (getOpenRouterVideoModelLimits(model) || request.resolution === "768p") {
-    request = {
-      ...request,
-      ...resolveOpenRouterVideoModelDefaults(model, {
-        durationSeconds: request.durationSeconds,
-        aspectRatio: request.aspectRatio,
-        resolution: request.resolution ?? "720p",
-      }),
-    };
-  }
+  const listed = (await fetchOpenRouterVideoModels(baseUrl, apiKey))?.get(model.toLowerCase());
+  request.signal?.throwIfAborted();
+  const limits = listed?.limits ?? getOpenRouterVideoModelLimits(model);
   const startUrl = buildOpenRouterVideosUrl(baseUrl, "videos");
   const body: Record<string, unknown> = {
     model,
     prompt: request.prompt,
-    duration: Math.max(1, Math.trunc(request.durationSeconds)),
-    aspect_ratio: request.aspectRatio,
-    generate_audio: false,
+    duration: fitVideoDuration(Math.max(1, Math.trunc(request.durationSeconds)), limits?.durations ?? []),
   };
-  if (request.resolution) body.resolution = request.resolution;
-  if (request.referenceImage) {
-    const frameImages = [
-      {
-        type: "image_url",
-        image_url: { url: referenceImageToDataUri(request.referenceImage) },
-        frame_type: "first_frame",
-      },
+  if (!listed?.aspectRatios.length || listed.aspectRatios.includes(request.aspectRatio)) {
+    body.aspect_ratio = request.aspectRatio;
+  }
+  if (!listed || listed.soundSwitch) body.generate_audio = false;
+  const resolution = request.resolution ?? (limits ? "720p" : undefined);
+  if (resolution) {
+    // Only MiniMax takes 768p, and its list says so.
+    body.resolution = fitVideoResolution(
+      resolution,
+      limits?.resolutions ?? (resolution === "768p" ? ["720p"] : [resolution]),
+    );
+  }
+  const pictures = listed?.pictures ?? "first_and_last_frame";
+  const picture = (image: VideoReferenceImage) => ({
+    type: "image_url",
+    image_url: { url: referenceImageToDataUri(image) },
+  });
+  if (request.referenceImage && pictures === "reference") {
+    body.input_references = [picture(request.referenceImage)];
+  } else if (request.referenceImage && pictures !== "none") {
+    body.frame_images = [
+      { ...picture(request.referenceImage), frame_type: "first_frame" },
+      ...(request.lastFrameImage && pictures === "first_and_last_frame"
+        ? [{ ...picture(request.lastFrameImage), frame_type: "last_frame" }]
+        : []),
     ];
-    if (request.lastFrameImage) {
-      frameImages.push({
-        type: "image_url",
-        image_url: { url: referenceImageToDataUri(request.lastFrameImage) },
-        frame_type: "last_frame",
-      });
-    }
-    body.frame_images = frameImages;
+  } else if (request.referenceImage) {
+    logger.warn("[video-gen/openrouter] %s takes no picture; making the clip from the prompt alone", model);
   }
 
   logDebugOverride(
     request.debugMode === true || isDebugAgentsEnabled(),
     "[video-gen/openrouter] final request payload:\n%s",
-    debugJson(body.frame_images ? { ...body, frame_images: "[redacted reference images]" } : body),
+    debugJson({
+      ...body,
+      ...(body.frame_images ? { frame_images: "[redacted reference images]" } : {}),
+      ...(body.input_references ? { input_references: "[redacted reference images]" } : {}),
+    }),
   );
 
   const started = await publicHttpsFetch(
@@ -1243,18 +1334,9 @@ async function generateOpenRouterVideo(
 }
 
 export function parseNanoGptVideoModels(value: unknown): Array<{ id: string; name: string }> {
-  const root = asRecord(value);
-  const candidates = Array.isArray(value)
-    ? value
-    : Array.isArray(root.data)
-      ? root.data
-      : Array.isArray(root.models)
-        ? root.models
-        : [];
   const seen = new Set<string>();
   const models: Array<{ id: string; name: string }> = [];
-  for (const candidate of candidates) {
-    const record = asRecord(candidate);
+  for (const record of modelListEntries(value) ?? []) {
     const id = readString(record.id) ?? readString(record.model);
     if (!id || seen.has(id)) continue;
     seen.add(id);
@@ -1263,24 +1345,39 @@ export function parseNanoGptVideoModels(value: unknown): Array<{ id: string; nam
   return models;
 }
 
-export async function fetchNanoGptVideoModels(
-  baseUrl: string,
-  apiKey: string,
-  signal?: AbortSignal,
-): Promise<Array<{ id: string; name: string }>> {
-  const url = new URL(buildNanoGptVideoUrl(baseUrl, "v1/video-models"));
-  url.searchParams.set("detailed", "true");
+function requestNanoGptVideoModels(baseUrl: string, apiKey: string, signal?: AbortSignal): Promise<Response> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (apiKey.trim()) headers["x-api-key"] = apiKey.trim();
-  const response = await publicHttpsFetch(
-    url.toString(),
+  return publicHttpsFetch(
+    nanoGptVideoListUrl(baseUrl),
     {
       method: "GET",
       headers,
       signal,
     },
-    5 * 1024 * 1024,
+    MODEL_LIST_MAX_BYTES,
   );
+}
+
+function nanoGptVideoListUrl(baseUrl: string): string {
+  const url = new URL(buildNanoGptVideoUrl(baseUrl, "v1/video-models"));
+  url.searchParams.set("detailed", "true");
+  return url.toString();
+}
+
+/** The sizes NanoGPT lists for each video model, as plain values or as the options of a menu. */
+const nanoGptVideoResolutions = keptModelList("video-gen/nanogpt", (entry) => {
+  const { resolution } = asRecord(asRecord(entry.supported_parameters).parameters);
+  const { enum: values, options } = asRecord(resolution);
+  return readStrings(values ?? (Array.isArray(options) ? options.map((option) => asRecord(option).value) : []));
+});
+
+export async function fetchNanoGptVideoModels(
+  baseUrl: string,
+  apiKey: string,
+  signal?: AbortSignal,
+): Promise<Array<{ id: string; name: string }>> {
+  const response = await requestNanoGptVideoModels(baseUrl, apiKey, signal);
   const text = await response.text();
   if (!response.ok) {
     throw new Error(`NanoGPT video model discovery returned ${response.status}: ${formatProviderError(text)}`);
@@ -1309,7 +1406,15 @@ async function generateNanoGptVideo(
     duration: `${Math.max(1, Math.trunc(request.durationSeconds))}s`,
     aspect_ratio: request.aspectRatio,
   };
-  if (request.resolution) body.resolution = request.resolution === "768p" ? "720p" : request.resolution;
+  if (request.resolution) {
+    const listed = await nanoGptVideoResolutions.load(nanoGptVideoListUrl(baseUrl), () =>
+      requestNanoGptVideoModels(baseUrl, apiKey, AbortSignal.timeout(MODEL_LIST_TIMEOUT_MS)),
+    );
+    request.signal?.throwIfAborted();
+    body.resolution =
+      fitVideoResolution(request.resolution, listed?.get(model.toLowerCase()) ?? []) ??
+      (request.resolution === "768p" ? "720p" : request.resolution);
+  }
   if (request.referenceImage) body.imageDataUrl = referenceImageToDataUri(request.referenceImage);
   const debugBody = request.referenceImage ? { ...body, imageDataUrl: "[redacted reference image]" } : body;
   logDebugOverride(

@@ -14,10 +14,41 @@ const originalFetch = globalThis.fetch;
 const originalLookup = dns.lookup;
 dns.lookup = (async () => [{ address: "8.8.8.8", family: 4 }]) as typeof dns.lookup;
 const requests: Array<{ url: URL; body: Record<string, unknown> | null }> = [];
+// The shape of https://openrouter.ai/api/v1/videos/models on 2026-12-29, one entry per way a model differs.
+const seconds = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, index) => from + index);
+const listed = (
+  id: string,
+  durations: number[] | null,
+  resolutions: string[] | null,
+  frames: string[],
+  soundSwitch: boolean,
+  extra: object = {},
+) => ({
+  id,
+  name: `Listed ${id}`,
+  supported_durations: durations,
+  supported_resolutions: resolutions,
+  supported_aspect_ratios: ["16:9", "9:16"],
+  supported_frame_images: frames,
+  required_input_modalities: ["text"],
+  input_modalities: [{ type: "text" }, { type: "image" }],
+  output_modalities: [
+    { type: "video", supported_parameters: soundSwitch ? { generate_audio: { type: "boolean" } } : {} },
+  ],
+  ...extra,
+});
+const both = ["first_frame", "last_frame"];
 const models = [
-  { id: "minimax/hailuo-3-max", name: "MiniMax: H3 Max", supported_resolutions: ["480p", "768p"] },
-  { id: "bytedance/seedance-2.5", name: "ByteDance: Seedance 2.5", supported_resolutions: ["480p", "720p"] },
+  listed("minimax/hailuo-3-max", seconds(5, 15), ["768p", "480p"], both, false),
+  listed("bytedance/seedance-2.6", [-1, ...seconds(4, 30)], ["720p", "1080p", "4K"], both, true),
+  listed("black-forest-labs/flux-3-1-video", seconds(5, 20), ["720p", "1080p", "2K", "4K"], ["first_frame"], false),
+  listed("meta/muse-video-2", seconds(4, 30), ["720p"], [], false),
+  listed("tbc/mischief-2", [5, 10, 15], ["768p"], both, true),
+  listed("minimax/hailuo-3", seconds(5, 15), ["2K"], both, true),
+  listed("google/veo-3.1", [4, 6, 8], ["720p", "1080p", "4K"], both, true),
+  listed("minimax/hailuo-2.3", [6, 10], ["1080p"], ["first_frame"], false, { supported_aspect_ratios: ["16:9"] }),
 ];
+const needsAClip = listed("runway/aleph-2", null, null, both, false, { required_input_modalities: ["video"] });
 const mp4 = Buffer.from("000000186674797069736f6d0000020069736f6d6d703432", "hex");
 const json = (value: unknown, status = 200) =>
   new Response(JSON.stringify(value), {
@@ -30,6 +61,8 @@ globalThis.fetch = async (input, init) => {
   const body = typeof init?.body === "string" ? (JSON.parse(init.body) as Record<string, unknown>) : null;
   requests.push({ url, body });
   assert.equal(new Headers(init?.headers).get("Authorization"), "Bearer fixture-key");
+  if (url.pathname === "/api/v1/videos/models") return json({ data: [...models, needsAClip] });
+  if (url.pathname.endsWith("/videos/models")) return json({ error: { message: "down" } }, 503);
   if (url.pathname.endsWith("/content")) return new Response(mp4, { headers: { "content-type": "video/mp4" } });
   if (init?.method === "POST") return json({ id: "fixture-job" });
   return json({ id: "fixture-job", status: "completed" });
@@ -46,29 +79,47 @@ const app = Fastify();
 app.decorate("db", await getDB());
 try {
   await app.register(connectionsRoutes, { prefix: "/connections" });
-  for (const model of models) {
-    assert.ok(MODEL_LISTS.video_generation.some((entry) => entry.id === model.id));
-    assert.equal(inferVideoSource(model.id, ""), "openrouter");
-  }
-  const created = await app.inject({
-    method: "POST",
-    url: "/connections",
-    payload: {
-      name: "Video models fixture",
-      provider: "video_generation",
-      videoGenerationSource: "openrouter",
-      videoService: "openrouter",
-      model: "minimax/hailuo-3-max",
-      baseUrl: "https://openrouter.ai/api/v1",
-      apiKey: "fixture-key",
-    },
-  });
-  assert.equal(created.statusCode, 200, created.body);
-  const id = created.json().id as string;
+  for (const model of models) assert.equal(inferVideoSource(model.id, ""), "openrouter");
+  assert.equal(inferVideoSource("models/gemini-omni-1.2-flash", ""), "gemini_omni", "Google's own names stay Google's");
+  const create = async (baseUrl: string) => {
+    const created = await app.inject({
+      method: "POST",
+      url: "/connections",
+      payload: {
+        name: `Video models fixture ${baseUrl}`,
+        provider: "video_generation",
+        videoGenerationSource: "openrouter",
+        videoService: "openrouter",
+        model: "minimax/hailuo-3-max",
+        baseUrl,
+        apiKey: "fixture-key",
+      },
+    });
+    assert.equal(created.statusCode, 200, created.body);
+    return created.json().id as string;
+  };
+  const id = await create("https://openrouter.ai/api/v1");
   const discovery = await app.inject({ method: "GET", url: `/connections/${id}/models?refresh=true` });
   assert.equal(discovery.statusCode, 200, discovery.body);
-  for (const model of models) assert.ok(discovery.json().models.some((entry: { id: string }) => entry.id === model.id));
-  assert.equal(requests.length, 0, "curated discovery adds no network request or unknown model capability contract");
+  assert.deepEqual(
+    discovery.json().models.map((entry: { id: string }) => entry.id),
+    models.map((model) => model.id),
+    "the picker shows OpenRouter's own list without the models that work on somebody's own clip",
+  );
+  assert.deepEqual(discovery.json().models[1], {
+    id: "bytedance/seedance-2.6",
+    name: "Listed bytedance/seedance-2.6",
+    videoLimits: { durations: seconds(4, 30), resolutions: ["720p", "1080p", "4K"] },
+  });
+  assert.equal(requests.length, 1);
+  const unreadable = "https://openrouter.ai/unreadable/v1";
+  const withoutList = await create(unreadable);
+  const builtIn = await app.inject({ method: "GET", url: `/connections/${withoutList}/models` });
+  assert.deepEqual(
+    builtIn.json().models.map((entry: { id: string }) => entry.id),
+    MODEL_LISTS.video_generation.map((entry: { id: string }) => entry.id),
+    "without the list the built-in models are offered",
+  );
 
   const profile = normalizeVideoGenerationProfile({
     service: "openrouter",
@@ -100,36 +151,69 @@ try {
     "NanoGPT's shared defaults never inherit H3 Max's 768p resolution",
   );
 
-  const generate = (model: string, durationSeconds: number, resolution: "480p" | "720p" | "768p" | "1080p") =>
-    generateVideo("openrouter", "https://openrouter.ai/api/v1", "fixture-key", "openrouter", {
+  const seedance = resolveGameVideoRuntime({ ...reloaded, model: "bytedance/seedance-2.6" });
+  assert.deepEqual([seedance.minDurationSeconds, seedance.maxDurationSeconds], [4, 30], "the list also sets the range");
+
+  type Request = Parameters<typeof generateVideo>[4];
+  const generate = (baseUrl: string, model: string, durationSeconds: number, resolution: Request["resolution"]) =>
+    generateVideo("openrouter", baseUrl, "fixture-key", "openrouter", {
       model,
       prompt: "rain above a forest",
       durationSeconds,
-      aspectRatio: "16:9",
+      aspectRatio: "9:16",
       resolution,
       referenceImage: { base64: "iVBORw0KGgo=", mimeType: "image/png" },
       lastFrameImage: { base64: "iVBORw0KGgo=", mimeType: "image/png" },
     });
+  const sentRequest = async (...args: Parameters<typeof generate>) => {
+    const result = await generate(...args);
+    assert.equal(result.base64, mp4.toString("base64"));
+    return requests.filter((entry) => entry.body).at(-1)!.body!;
+  };
+  const frameTypes = (body: Record<string, unknown>) =>
+    (body.frame_images as Array<{ frame_type: string }> | undefined)?.map((frame) => frame.frame_type);
+  // The list decides the length, the size (the next one up when the chosen one is missing), the picture and the sound.
+  for (const [model, duration, resolution, expectedDuration, expectedResolution, frames, sound] of [
+    ["minimax/hailuo-3-max", 1, "720p", 5, "768p", both, undefined],
+    ["minimax/hailuo-3-max", 60, "480p", 15, "480p", both, undefined],
+    ["bytedance/seedance-2.6", 60, "480p", 30, "720p", both, false],
+    ["black-forest-labs/flux-3-1-video", 3, "1080p", 5, "1080p", ["first_frame"], undefined],
+    ["meta/muse-video-2", 10, "1080p", 10, "720p", undefined, undefined],
+    ["tbc/mischief-2", 8, "720p", 10, "768p", both, false],
+    ["minimax/hailuo-3", 8, "720p", 8, "2K", both, false],
+    ["google/veo-3.1", 10, "768p", 8, "720p", both, false],
+    ["google/veo-3.1", 5, "1080p", 4, "1080p", both, false],
+    ["future/video", 25, "1080p", 25, "1080p", both, false],
+  ] as const) {
+    const body = await sentRequest("https://openrouter.ai/api/v1", model, duration, resolution);
+    assert.equal(body.model, model);
+    assert.equal(body.duration, expectedDuration, model);
+    assert.equal(body.resolution, expectedResolution, model);
+    assert.equal(body.aspect_ratio, "9:16");
+    assert.equal(body.generate_audio, sound, model);
+    assert.deepEqual(frameTypes(body), frames, model);
+    // Muse Video takes a picture only as a reference.
+    assert.equal((body.input_references as unknown[] | undefined)?.length, frames ? undefined : 1, model);
+  }
+  const landscapeOnly = await sentRequest("https://openrouter.ai/api/v1", "minimax/hailuo-2.3", 8, "720p");
+  assert.ok(!("aspect_ratio" in landscapeOnly), "a shape the model has not got is left out");
+  // Without the list, requests go out with the built-in values.
   for (const [model, duration, resolution, expectedDuration, expectedResolution] of [
     ["minimax/hailuo-3-max", 1, "720p", 5, "768p"],
-    ["minimax/hailuo-3-max", 60, "480p", 15, "480p"],
-    ["bytedance/seedance-2.5", 60, "1080p", 30, "720p"],
-    ["bytedance/seedance-2.5", 4, "480p", 4, "480p"],
-    ["future/video", 25, "1080p", 25, "1080p"],
+    ["bytedance/seedance-2.5", 60, "1080p", 30, "1080p"],
     ["google/veo-3.1", 8, "768p", 8, "720p"],
+    ["future/video", 25, "1080p", 25, "1080p"],
   ] as const) {
-    const result = await generate(model, duration, resolution);
-    assert.equal(result.base64, mp4.toString("base64"));
-    const body = requests.filter((entry) => entry.body).at(-1)!.body!;
-    assert.equal(body.model, model);
-    assert.equal(body.duration, expectedDuration);
-    assert.equal(body.resolution, expectedResolution);
+    const body = await sentRequest(unreadable, model, duration, resolution);
+    assert.deepEqual([body.duration, body.resolution], [expectedDuration, expectedResolution], model);
     assert.equal(body.generate_audio, false);
-    assert.deepEqual(
-      (body.frame_images as Array<{ frame_type: string }>).map((frame) => frame.frame_type),
-      ["first_frame", "last_frame"],
-    );
+    assert.deepEqual(frameTypes(body), both);
   }
+  assert.equal(
+    requests.filter((entry) => entry.url.pathname === "/api/v1/videos/models").length,
+    1,
+    "requests reuse the list the picker read",
+  );
 } finally {
   globalThis.fetch = originalFetch;
   dns.lookup = originalLookup;

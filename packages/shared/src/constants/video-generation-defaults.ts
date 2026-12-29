@@ -10,6 +10,7 @@ import type {
   VideoAspectRatio,
   VideoDefaultsService,
   VideoGenerationDefaultsProfile,
+  VideoModelLimits,
   VideoReferenceUploadExpiry,
   VideoResolution,
   XaiVideoDefaults,
@@ -20,6 +21,9 @@ import { isJsonRecord } from "../utils/json-record.js";
 
 export const VIDEO_DEFAULTS_STORAGE_KEY = "videoGeneration";
 export const VIDEO_GENERATION_DEFAULTS_VERSION = 1 as const;
+
+/** The sizes the app offers, smallest first. */
+export const VIDEO_RESOLUTIONS: VideoResolution[] = ["480p", "720p", "768p", "1080p"];
 
 export const VIDEO_DEFAULTS_SERVICES: VideoDefaultsService[] = [
   "gemini_omni",
@@ -58,36 +62,61 @@ export const DEFAULT_OPENROUTER_VIDEO_DEFAULTS: OpenRouterVideoDefaults = {
   resolution: "720p",
 };
 
-// Published by https://openrouter.ai/api/v1/videos/models. Other models retain their existing defaults.
-export function getOpenRouterVideoModelLimits(model: string): {
-  minDurationSeconds: number;
-  maxDurationSeconds: number;
-  resolutions: VideoResolution[];
-  defaultResolution: VideoResolution;
-} | null {
-  if (model === "minimax/hailuo-3-max") {
-    return { minDurationSeconds: 5, maxDurationSeconds: 15, resolutions: ["480p", "768p"], defaultResolution: "768p" };
-  }
+const secondsBetween = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, index) => from + index);
+
+/** Built-in values for when https://openrouter.ai/api/v1/videos/models can't be read. */
+export function getOpenRouterVideoModelLimits(model: string): VideoModelLimits | null {
+  if (model === "minimax/hailuo-3-max") return { durations: secondsBetween(5, 15), resolutions: ["480p", "768p"] };
   if (model === "bytedance/seedance-2.5") {
-    return { minDurationSeconds: 4, maxDurationSeconds: 30, resolutions: ["480p", "720p"], defaultResolution: "720p" };
+    return { durations: secondsBetween(4, 30), resolutions: ["480p", "720p", "1080p"] };
   }
   return null;
 }
 
+/** Ranks a size name such as "720p" or "4K"; null for anything else a list may hold. */
+function videoResolutionRank(name: string): number | null {
+  const size = /^(\d+(?:\.\d+)?)([pk])$/i.exec(name.trim());
+  return size ? Number(size[1]) * (size[2]!.toLowerCase() === "k" ? 720 : 1) : null;
+}
+
+/** The listed size to use for the chosen one: the same, else the next one up, else the largest. Undefined if none is a size. */
+export function fitVideoResolution(chosen: string, listed: readonly string[]): string | undefined {
+  const same = listed.find((name) => name.toLowerCase() === chosen.toLowerCase());
+  if (same) return same;
+  // 768p is how MiniMax spells 720p, so a model without it gets 720p rather than 1080p.
+  const wanted = chosen === "768p" ? 720 : (videoResolutionRank(chosen) ?? 0);
+  const sizes = listed
+    .map((name) => ({ name, rank: videoResolutionRank(name) ?? 0 }))
+    .filter((size) => size.rank > 0)
+    .sort((a, b) => a.rank - b.rank);
+  return (sizes.find((size) => size.rank >= wanted) ?? sizes[sizes.length - 1])?.name;
+}
+
+/** The listed length closest to the chosen one, the shorter of two that are equally close. */
+export function fitVideoDuration(chosen: number, listed: readonly number[]): number {
+  return listed.reduce(
+    (best, seconds) => (Math.abs(seconds - chosen) < Math.abs(best - chosen) ? seconds : best),
+    listed[0] ?? chosen,
+  );
+}
+
+/** Fits saved OpenRouter defaults to one model, for as far as the app's own sizes go. */
 export function resolveOpenRouterVideoModelDefaults(
   model: string,
   defaults: OpenRouterVideoDefaults,
+  limits = getOpenRouterVideoModelLimits(model),
 ): OpenRouterVideoDefaults {
-  const limits = getOpenRouterVideoModelLimits(model);
   if (!limits) {
     return defaults.resolution === "768p"
       ? { ...defaults, resolution: DEFAULT_OPENROUTER_VIDEO_DEFAULTS.resolution }
       : defaults;
   }
+  const offered = limits.resolutions.filter((name) => VIDEO_RESOLUTIONS.includes(name as VideoResolution));
   return {
     ...defaults,
-    durationSeconds: Math.max(limits.minDurationSeconds, Math.min(limits.maxDurationSeconds, defaults.durationSeconds)),
-    resolution: limits.resolutions.includes(defaults.resolution) ? defaults.resolution : limits.defaultResolution,
+    durationSeconds: fitVideoDuration(defaults.durationSeconds, limits.durations),
+    resolution:
+      (fitVideoResolution(defaults.resolution, offered) as VideoResolution | undefined) ?? defaults.resolution,
   };
 }
 

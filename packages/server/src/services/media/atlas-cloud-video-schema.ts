@@ -3,7 +3,7 @@ import { logger } from "../../lib/logger.js";
 import { getSharp } from "../image/sharp-runtime.js";
 import type { AtlasCloudModelLimits, AtlasCloudModelOptionField } from "@marinara-engine/shared";
 import { isRecord } from "../../utils/large-json.js";
-import { bytesToBase64, finiteNumberOrNull } from "@marinara-engine/shared";
+import { bytesToBase64, finiteNumberOrNull, fitVideoResolution } from "@marinara-engine/shared";
 
 /**
  * Atlas Cloud publishes one OpenAPI document per model. Its `Input` schema is the only
@@ -179,22 +179,11 @@ function resolutionHeight(value: string): number | null {
   return match ? Number(match[1]) : null;
 }
 
-/** Picks the model's own spelling of the requested resolution, or its nearest plain `<height>p` tier. */
+/** Picks the model's own spelling of the requested resolution, or the one that stands in for it. */
 function snapResolution(requested: string, property: AtlasCloudSchemaProperty): string | null {
   const allowed = (property.enum ?? []).filter((entry): entry is string => typeof entry === "string");
   if (allowed.length === 0) return requested;
-  const exact = allowed.find((entry) => entry.toLowerCase() === requested.toLowerCase());
-  if (exact) return exact;
-  const requestedHeight = resolutionHeight(requested);
-  if (requestedHeight === null) return null;
-  let best: { value: string; distance: number } | null = null;
-  for (const entry of allowed) {
-    const height = resolutionHeight(entry);
-    if (height === null) continue;
-    const distance = Math.abs(height - requestedHeight);
-    if (!best || distance < best.distance) best = { value: entry, distance };
-  }
-  return best?.value ?? null;
+  return fitVideoResolution(requested, allowed) ?? null;
 }
 
 /** Chooses a `width*height` entry by orientation first, then aspect ratio, then the requested height tier. */

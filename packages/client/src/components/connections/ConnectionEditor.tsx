@@ -135,6 +135,8 @@ import {
   createDefaultImageGenerationProfile,
   createDefaultVideoGenerationProfile,
   DEFAULT_GOOGLE_VIDEO_MODEL,
+  fitVideoDuration,
+  fitVideoResolution,
   getOpenRouterVideoModelLimits,
   resolveOpenRouterVideoModelDefaults,
   imageSourceToDefaultsService,
@@ -147,6 +149,7 @@ import {
   MAX_IMAGE_PROMPT_INSTRUCTIONS_LENGTH,
   normalizeImagePromptInstructions,
   normalizeVideoPromptInstructions,
+  VIDEO_RESOLUTIONS,
   parseConnectionImageCaptioningDefaults,
   type APIProvider,
   type GenerativeAudioSource,
@@ -159,6 +162,7 @@ import {
   type ImageStyleProfileSettings,
   type VideoDefaultsService,
   type VideoGenerationDefaultsProfile,
+  type VideoModelLimits,
   type VideoReferenceUploadExpiry,
   type VideoResolution,
 } from "@marinara-engine/shared";
@@ -188,12 +192,6 @@ const DEFAULT_VIDEO_MODELS: Record<VideoDefaultsService, string> = {
   seedance: "seedance-2-0",
   comfyui: "",
 };
-const VIDEO_RESOLUTION_OPTIONS: Array<{ value: VideoResolution; label: string }> = [
-  { value: "480p", label: "480p" },
-  { value: "720p", label: "720p" },
-  { value: "768p", label: "768p" },
-  { value: "1080p", label: "1080p" },
-];
 const VIDEO_REFERENCE_UPLOAD_EXPIRY_OPTIONS: Array<{ value: VideoReferenceUploadExpiry; label: string }> = [
   { value: "1h", label: "1 hour" },
   { value: "12h", label: "12 hours" },
@@ -1058,25 +1056,19 @@ export function ConnectionEditor({
       return;
     }
     setLocalVideoDefaults((current) => {
-      const next = current
+      return current
         ? sanitizeVideoGenerationProfile({ ...current, service: selectedVideoDefaultsService })
         : createDefaultVideoGenerationProfile(selectedVideoDefaultsService);
-      if (selectedVideoDefaultsService === "openrouter") {
-        next.openrouter = resolveOpenRouterVideoModelDefaults(
-          effectiveVideoGenerationSource === "nanogpt" ? "" : localModel,
-          next.openrouter,
-        );
-      }
-      return next;
     });
-  }, [localProvider, selectedVideoDefaultsService, effectiveVideoGenerationSource, localModel]);
+  }, [localProvider, selectedVideoDefaultsService]);
 
   const providerModels = useMemo(() => {
     if (localProvider === "audio_generation")
       return localAudioGenerationSource === "elevenlabs"
         ? [{ id: "music_v2_5", name: t("connections.audioGeneration.elevenMusicV25"), context: 0, maxOutput: 0 }]
         : [];
-    if (localProvider === "video_generation" && selectedVideoProvider === "nanogpt") return [];
+    // Their own lists are read live; OpenRouter's falls back to the built-in one on the server.
+    if (localProvider === "video_generation" && ["nanogpt", "openrouter"].includes(selectedVideoProvider)) return [];
     if (localProvider === "image_generation" && selectedImageService === "novelai")
       return (MODEL_LISTS[localProvider] ?? []).filter((m) => m.id.startsWith("nai-"));
     return MODEL_LISTS[localProvider] ?? [];
@@ -4106,6 +4098,10 @@ export function ConnectionEditor({
               value={localVideoDefaults}
               source={selectedVideoProvider}
               model={localModel}
+              listedLimits={
+                remoteModels.find((entry) => entry.id === (localModel.trim() || DEFAULT_VIDEO_MODELS.openrouter))
+                  ?.videoLimits
+              }
               remoteLoras={remoteLoras}
               expanded={videoDefaultsExpanded}
               onExpandedChange={setVideoDefaultsExpanded}
@@ -4114,12 +4110,7 @@ export function ConnectionEditor({
                 markDirty();
               }}
               onReset={() => {
-                // Reset keeps the picked OpenRouter model's own defaults, as the model-change effect above does.
-                const defaults = createDefaultVideoGenerationProfile(selectedVideoDefaultsService);
-                if (selectedVideoDefaultsService === "openrouter" && effectiveVideoGenerationSource !== "nanogpt") {
-                  defaults.openrouter = resolveOpenRouterVideoModelDefaults(localModel, defaults.openrouter);
-                }
-                setLocalVideoDefaults(defaults);
+                setLocalVideoDefaults(createDefaultVideoGenerationProfile(selectedVideoDefaultsService));
                 markDirty();
               }}
             />
@@ -5157,9 +5148,10 @@ function TextSetting({
 }
 
 function VideoGenerationDefaultsPanel({
-  value,
+  value: saved,
   source,
   model,
+  listedLimits,
   remoteLoras,
   expanded,
   onExpandedChange,
@@ -5170,6 +5162,8 @@ function VideoGenerationDefaultsPanel({
   source: string;
   /** The connection's model field; Atlas Cloud options are stored per model. */
   model: string;
+  /** What OpenRouter's own list says the model takes. */
+  listedLimits: VideoModelLimits | undefined;
   remoteLoras: RemoteConnectionModel[];
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
@@ -5180,15 +5174,35 @@ function VideoGenerationDefaultsPanel({
   const { t } = useTranslation();
   const isNanoGpt = source === "nanogpt";
   const service =
-    value.service === "xai" ||
-    value.service === "openrouter" ||
-    value.service === "atlas" ||
-    value.service === "seedance" ||
-    value.service === "comfyui" ||
-    value.service === "google_veo"
-      ? value.service
+    saved.service === "xai" ||
+    saved.service === "openrouter" ||
+    saved.service === "atlas" ||
+    saved.service === "seedance" ||
+    saved.service === "comfyui" ||
+    saved.service === "google_veo"
+      ? saved.service
       : "gemini_omni";
-  const openRouterLimits = service === "openrouter" && !isNanoGpt ? getOpenRouterVideoModelLimits(model) : null;
+  const openRouterLimits =
+    service === "openrouter" && !isNanoGpt ? (listedLimits ?? getOpenRouterVideoModelLimits(model)) : null;
+  // Shows what the model makes of the saved values, as the server does. They stay as they are until one is changed.
+  const value =
+    service === "openrouter"
+      ? { ...saved, openrouter: resolveOpenRouterVideoModelDefaults(model, saved.openrouter, openRouterLimits) }
+      : saved;
+  const resolutionOptions = VIDEO_RESOLUTIONS.filter(
+    (name) =>
+      (service !== "google_veo" || name !== "480p") &&
+      (service !== "comfyui" || name !== "1080p") &&
+      (openRouterLimits ? openRouterLimits.resolutions.includes(name) : name !== "768p"),
+  ).map((name) => ({ value: name as string, label: name as string }));
+  // A model that only makes another size, such as 2K, shows that one.
+  if (openRouterLimits && resolutionOptions.length === 0) {
+    const chosen = value.openrouter.resolution;
+    resolutionOptions.push({
+      value: chosen,
+      label: fitVideoResolution(chosen, openRouterLimits.resolutions) ?? chosen,
+    });
+  }
   const summary =
     service === "xai"
       ? `${value.xai.durationSeconds}s, ${value.xai.aspectRatio}, ${value.xai.resolution}`
@@ -5340,14 +5354,9 @@ function VideoGenerationDefaultsPanel({
                                 ? value.comfyui.durationSeconds
                                 : value.openrouter.durationSeconds
                     }
-                    min={
-                      openRouterLimits?.minDurationSeconds ??
-                      (service === "google_veo" || service === "seedance" ? 4 : 1)
-                    }
-                    max={
-                      openRouterLimits?.maxDurationSeconds ??
-                      (service === "xai" || service === "seedance" ? 15 : service === "google_veo" ? 8 : 60)
-                    }
+                    min={service === "google_veo" || service === "seedance" ? 4 : 1}
+                    max={service === "xai" || service === "seedance" ? 15 : service === "google_veo" ? 8 : 60}
+                    allowed={openRouterLimits?.durations}
                     onCommit={(durationSeconds) => {
                       if (service === "xai") updateXai({ durationSeconds });
                       else if (service === "google_veo") {
@@ -5434,13 +5443,7 @@ function VideoGenerationDefaultsPanel({
                         else updateOpenRouter({ resolution });
                       }}
                       className="mari-chrome-field mt-1 h-11 w-full px-3 text-xs md:h-9"
-                      options={VIDEO_RESOLUTION_OPTIONS.filter(
-                        (option) =>
-                          (service !== "google_veo" || option.value !== "480p") &&
-                          (service !== "comfyui" || option.value !== "1080p") &&
-                          (option.value !== "768p" || !!openRouterLimits?.resolutions.includes("768p")) &&
-                          (!openRouterLimits || openRouterLimits.resolutions.includes(option.value)),
-                      )}
+                      options={resolutionOptions}
                     />
                   </div>
                 </div>
@@ -5691,8 +5694,9 @@ function ChoiceSetting({
 function NumberSetting({
   label,
   value,
-  min,
-  max,
+  min: lowest,
+  max: highest,
+  allowed = [],
   integer = true,
   placeholder,
   onClear,
@@ -5703,6 +5707,8 @@ function NumberSetting({
   value: number | null;
   min: number;
   max: number;
+  /** The only values there are, smallest first, instead of all from `min` to `max`. */
+  allowed?: readonly number[];
   integer?: boolean;
   placeholder?: string;
   /** Given, an emptied field is committed as unset rather than reset. */
@@ -5710,6 +5716,8 @@ function NumberSetting({
   onCommit: (value: number) => void;
 }) {
   const shown = value === null ? "" : String(value);
+  const min = allowed[0] ?? lowest;
+  const max = allowed[allowed.length - 1] ?? highest;
   const [draft, setDraft] = useState(shown);
 
   useEffect(() => {
@@ -5726,7 +5734,7 @@ function NumberSetting({
       setDraft(shown);
       return;
     }
-    const clamped = Math.min(max, Math.max(min, integer ? Math.trunc(parsed) : parsed));
+    const clamped = fitVideoDuration(Math.min(max, Math.max(min, integer ? Math.trunc(parsed) : parsed)), allowed);
     setDraft(String(clamped));
     onCommit(clamped);
   };
