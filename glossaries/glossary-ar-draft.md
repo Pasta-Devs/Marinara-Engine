@@ -72,3 +72,80 @@ actually built.
 ## Agent Organizer
 
 Use the English UI label **Agent Organizer** for the renamed official agent store.
+
+## Interface texts for 3.0.0 (2026-12-29)
+
+Terms chosen for the interface texts that had no translation yet:
+
+- Backfill Trackers = استكمال المتتبعات
+- Scene Summary = ملخص المشهد
+- Masks = الأقنعة
+- masked phrase = عبارة مقنعة
+- Quick Access = الوصول السريع
+- Out of character = خارج الشخصية
+- Text a character = مراسلة شخصية
+- Speak as = التحدث بلسان شخصية
+- Guide the reply = توجيه الرد
+- Random event = حدث عشوائي
+- Source mode = وضع المصدر
+- Weather effects = تأثيرات الطقس
+- More = المزيد
+- Reduce motion and effects = تقليل الحركة والمؤثرات
+- Player Setup = إعداد اللاعب
+- Icon packs = حزم الأيقونات
+- influence (linked chat) = تأثير
+- Pending Influences = التأثيرات المعلقة
+- Story phone = هاتف القصة
+- Shared time = الوقت المشترك
+- Follows / Leads / Together = تتبع / تقود / معا
+- Redraft = إعادة الصياغة
+- Out of date = قديم
+- Voice script & takes = النص الصوتي والتسجيلات
+- take = تسجيل
+- Re-summarize = إعادة التلخيص
+- Private notes = الملاحظات الخاصة
+- Get reply now = الحصول على رد الآن
+- Float {{panel}} = فتح {{panel}} في نافذة عائمة
+- Background Requests = طلبات الخلفية
+- Marinara notices = تنبيهات Marinara
+- Engine (this app) = المحرك
+- Report a problem = الإبلاغ عن مشكلة
+- Image appearance = المظهر في الصور
+- GM voice = صوت مدير اللعبة
+- Older Summaries = الملخصات الأقدم
+- Recent History = السجل الحديث
+- Others' Public Faces = الصور العلنية للآخرين
+- Negative tags = الوسوم السلبية
+- Professor Mari presets = إعدادات Professor Mari المسبقة
+- Office Mari = Mari المكتبية
+- Classic Mari = Mari الكلاسيكية
+- Golden Chad Mari = Mari الذهبية الجبارة
+- After-Party Mari = Mari بعد الحفلة
+- Party Mari = Mari في الحفلة
+- Feral Raccoon Mari = Mari الراكون المتوحش
+- Safari Mari = Mari السفاري
+- Backup & Restore = النسخ الاحتياطي والاستعادة
+- Server & Updates = الخادم والتحديثات
+- Custom Script Tools = أدوات النصوص البرمجية المخصصة
+- Guided re-roll = إعادة رمي بتوجيه
+- dice (few) = أحجار نرد
+- Settings paths (A → B) = «أ» ← «ب»
+
+Places that a native reader should look at first:
+
+- ui.agents.agenteditor.connectionOverride: out of date. English now says "Model override", the Arabic still says connection override (تجاوز الاتصال).
+- omnibar.aside.downloadAgents, ui.agents.agentcatalogview.downloadAgents: out of date. English now says "Agent Organizer", the Arabic still says "Download agents" (تنزيل الوكلاء).
+- omnibar.categories.connection, ui.chat.homeprofessormarichat.connection, ui.connections.connectioneditor.embeddingConnection, ui.chat.chatsettingsdrawer.selfieConnection: English moved to provider/model, the Arabic still says connection (اتصال).
+- ui.panels.functionssection.*: English says "tools", the present Arabic still says functions (الدوال), while the new texts use أدوات.
+- Existing _other forms with a plural noun after the number (for example the models_other text in the connections list, "{{count}} نماذج", and similar ones for accounts, agents and sources): they read wrong for 100 and above. They were not in my list, so I left them.
+- Existing pack, general: it mixes texts with and without vowel marks, صورة ذاتية and سيلفي for selfie, الإدخالات and المدخلات for entries, and الشخصية and السمات الشخصية for Personality. I followed the more common form near each text.
+- Texts naming the agent "World State": the name stays in Latin letters because the agents list shows it that way, while the label in the game display is حالة العالم. A native speaker may prefer one name.
+- Help texts for avatar style, chat list background, game dialogue display, thought bubbles and tracker panel size: they name options in English inside «…», because the app shows those options in English only (see englishProblems). They need new wording once the options are localized.
+- ui.modals.whatsnewmodal.release254.*: outfit, item and chat names (Midnight masquerade, House uniform, Moonlit compass, Night Shift, The Last Departure, The Lantern Ball) stay in English because the screenshots show them so.
+- Professor Mari preset names and jokes (Golden Chad, Feral Raccoon, After-Party): humour carried over freely, a native speaker should check the tone.
+- ui.cards.appearanceImageTags.negativeTagsPlaceholder: kept as English tags, since image models expect English.
+- kindPlural.*_two: worded "من الوكلاء" and so on, which is right only inside the sentence "created {{count}} {{things}}". If the word is ever shown elsewhere, it needs a plain dual.
+- Dual forms without a number (for example starred_two, اثنان): correct Arabic, but shorter than the neighbouring counts, so worth a look in place.
+- multiplayer.host.tailscaleCommand: left in English, it is a command.
+
+These are translation choices, not a native-reader review.
