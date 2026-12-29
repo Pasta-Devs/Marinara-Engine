@@ -1,35 +1,71 @@
 // The grid view of the sidebar libraries: the same rows, drawn as tiles.
-import type { ComponentProps } from "react";
+import { useCallback, useRef, type ComponentProps } from "react";
 import type { LucideIcon } from "lucide-react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { useUIStore, type CardLibraryKind } from "../../stores/ui.store";
+import { findScrollParent, readingPlace, returnToPlace, type ReadingPlace } from "../../lib/panel-virtual-list";
+import { LIBRARY_GRID_SIZE, useUIStore, type CardLibraryKind } from "../../stores/ui.store";
 import { usePanelListColumns } from "../layout/panel-layout";
-import { PanelVirtualList } from "../panels/PanelVirtualList";
+import { PanelVirtualList, type GridTiles } from "../panels/PanelVirtualList";
+import { cn } from "../../lib/utils";
 import { ListGridSwitch } from "./ListGridSwitch";
+import { Slider } from "./Slider";
 
 /** As many tiles as fit at about this width: two in a narrow sidebar, four in a wide one, more in a floating window. */
 const GRID_TILE_PX = 110;
-const libraryGridColumns = (width: number) => Math.max(2, Math.floor(width / GRID_TILE_PX));
+const GRID_GAP_PX = 8;
 /** A folder's list is this much narrower than the sidebar's. It counts the same columns, so its tiles match. */
 const FOLDER_INDENT_PX = 22;
-const folderGridColumns = (width: number) => libraryGridColumns(width + FOLDER_INDENT_PX);
+/** Under this width a name and its details no longer fit below the picture. */
+const CAPTION_MIN_REM = 5.5;
 
-/** A sidebar collection, as list rows or as grid tiles. In the grid, style each row with the classes below. */
+/** A library's tiles for its list's width. Sized 50%, a tile is half as wide as at 100%; none is wider than the list. */
+function libraryTiles(width: number, size: number, indent: number, rem: number): GridTiles {
+  const room = width + indent;
+  const columns = Math.max(2, Math.floor(room / GRID_TILE_PX));
+  if (size === 100) return { perRow: columns, height: 130, columnGap: GRID_GAP_PX, rowGap: GRID_GAP_PX };
+  const standard = (room - GRID_GAP_PX * (columns - 1)) / columns;
+  const wanted = Math.max(1, Math.min(room, (standard * size) / 100));
+  const columnGap = Math.min(GRID_GAP_PX, Math.max(2, (GRID_GAP_PX * size) / 100));
+  // The hundredth of a pixel is for rounding, where the tiles fill the row exactly.
+  const perRow = Math.max(1, Math.floor((room + columnGap + 0.01) / (wanted + columnGap)));
+  // A folder keeps the sidebar's columns, and its tiles shrink only where they would not fit.
+  const tile = Math.max(1, Math.min(wanted, (width - columnGap * (perRow - 1)) / perRow));
+  const spare = (width - perRow * tile - (perRow - 1) * columnGap) / (perRow + 1);
+  const pictureOnly = wanted < CAPTION_MIN_REM * rem;
+  return {
+    perRow,
+    width: tile,
+    // The caption is its padding and a line each for the name and the details.
+    height: pictureOnly ? tile : tile * 1.1 + 2 * rem,
+    columnGap,
+    rowGap: Math.min(GRID_GAP_PX, columnGap + Math.max(0, spare)),
+    pictureOnly,
+    sharpPx: size > 100 ? tile * window.devicePixelRatio : undefined,
+  };
+}
+
+/**
+ * A sidebar collection, as list rows or as grid tiles. In the grid, style each row with the classes below. `renderRow`
+ * gets the grid's tiles.
+ */
 export function LibraryList({
   grid,
   listKey,
-  estimateSize,
   ...props
-}: Omit<ComponentProps<typeof PanelVirtualList>, "columns"> & { grid: boolean }) {
+}: Omit<ComponentProps<typeof PanelVirtualList>, "columns" | "tiles"> & { grid: boolean }) {
   const listColumns = usePanelListColumns();
+  const size = useUIStore((s) => s.libraryGridSize[listKey.split(":")[0] as CardLibraryKind] ?? 100);
+  const rem = useUIStore((s) => s.fontSize);
+  const indent = listKey.includes(":folder:") ? FOLDER_INDENT_PX : 0;
+  const tiles = useCallback((width: number) => libraryTiles(width, size, indent, rem), [size, indent, rem]);
   return (
     <PanelVirtualList
       {...props}
-      columns={grid ? (listKey.includes(":folder:") ? folderGridColumns : libraryGridColumns) : listColumns}
-      // Tiles and rows differ in height, so each view remembers its own measurements.
-      listKey={grid ? `grid:${listKey}` : listKey}
-      estimateSize={grid ? 130 : estimateSize}
-      gap={grid ? 8 : props.gap}
+      columns={listColumns}
+      tiles={grid ? tiles : undefined}
+      // Tiles and rows differ in height, and so do tiles of another size: each remembers its own measurements.
+      listKey={grid ? `grid${size}:${listKey}` : listKey}
     />
   );
 }
@@ -42,12 +78,34 @@ export const GRID_ROW_CLASS =
   "h-full min-h-0 min-w-0 flex-col items-stretch justify-start gap-0 overflow-hidden rounded-xl border border-[var(--border)] p-0 [container-type:inline-size]";
 /** A corner badge on the picture. */
 export const GRID_BADGE_CLASS =
-  "right-[5cqw] top-[5cqw] h-[15cqw] w-[15cqw] rounded-[4cqw] [&_svg]:h-[9cqw] [&_svg]:w-[9cqw]";
+  "right-[min(5cqw,10px)] top-[min(5cqw,10px)] h-[min(15cqw,30px)] w-[min(15cqw,30px)] rounded-[min(4cqw,8px)] [&_svg]:h-3/5 [&_svg]:w-3/5";
 /** The row's picture, filling the top of the card. Merge it after the picture's own classes. */
 export const GRID_ART_CLASS =
   "aspect-square h-auto w-full rounded-none text-[36cqw] shadow-none [&_img]:rounded-none [&>*:not([data-character-favorite-indicator])]:rounded-none";
 /** The selection box, which sits on the picture in a tile. */
 export const GRID_CHECKBOX_CLASS = "absolute left-2 top-2 z-10";
+
+/**
+ * What a card needs once its tile is only the picture, or null while it has room for text. The name is its tooltip and
+ * its accessible name. A favorite wears a ring in the star's color. In selection mode the selected cards wear one and
+ * the others fade, so nothing covers the picture. `note` is what the card would otherwise mark in another way.
+ */
+export function pictureOnlyCard(
+  tiles: GridTiles | undefined,
+  card: { name: string; note?: string | false; favorite?: boolean; selected?: boolean },
+) {
+  if (!tiles?.pictureOnly) return null;
+  const { name, note, favorite, selected } = card;
+  const label = note ? `${name} · ${note}` : name;
+  return {
+    props: { title: label, "aria-label": label, "aria-pressed": selected },
+    className: cn(
+      "h-auto self-start max-md:min-h-0 rounded-[10%] border-0 [container-type:normal] [&_.mari-avatar-placeholder]:shadow-none! [&_svg]:h-1/2 [&_svg]:w-1/2",
+      selected === false && "opacity-40",
+      (selected || (favorite && selected === undefined)) && "ring-2 ring-[var(--marinara-chat-chrome-accent)]",
+    ),
+  };
+}
 
 /** The text under a card's picture. A long name takes a second line. */
 export function GridCaption({ name, detail }: { name: string; detail?: string | null }) {
@@ -69,7 +127,48 @@ export function GridCaption({ name, detail }: { name: string; detail?: string | 
   );
 }
 
-/** The heading above a sidebar's items: what they are, how many, and the list/grid switch. */
+/** Steps of the size slider closer together than this are one move. */
+const SLIDER_MOVE_MS = 1000;
+
+/** The grid's picture size. Moving it leaves the reader where they are in the lists. */
+function GridSizeSlider({ kind }: { kind: CardLibraryKind }) {
+  const { t } = useTranslation();
+  const size = useUIStore((s) => s.libraryGridSize[kind] ?? 100);
+  const setSize = useUIStore((s) => s.setLibraryGridSize);
+  const ref = useRef<HTMLInputElement>(null);
+  // The steps of one move go back to the same place, so that they do not add up to a drift.
+  const lastStep = useRef<{ place: ReadingPlace; at: number; scrollTop: number } | null>(null);
+  return (
+    <Slider
+      ref={ref}
+      value={size}
+      min={LIBRARY_GRID_SIZE.min}
+      max={LIBRARY_GRID_SIZE.max}
+      step={LIBRARY_GRID_SIZE.step}
+      onChange={(next) => {
+        const slider = ref.current;
+        const scroller = slider && findScrollParent(slider);
+        if (!scroller) return setSize(kind, next);
+        const last = lastStep.current;
+        const sameMove =
+          last && performance.now() - last.at < SLIDER_MOVE_MS && Math.abs(last.scrollTop - scroller.scrollTop) < 50;
+        const place = sameMove ? last.place : readingPlace(scroller, slider);
+        // At once, so that the lists are drawn at the new size before the scroll position is set for it.
+        flushSync(() => setSize(kind, next));
+        returnToPlace(scroller, place);
+        lastStep.current = { place, at: performance.now(), scrollTop: scroller.scrollTop };
+      }}
+      aria-label={t("ui.libraryGrid.pictureSize")}
+      aria-valuetext={`${size}%`}
+      title={t("ui.libraryGrid.pictureSize")}
+      readout={`${size}%`}
+      rowClassName="ml-auto mt-1 max-w-sm px-1"
+      className="min-w-0 flex-1 [@media(pointer:coarse)]:h-11!"
+    />
+  );
+}
+
+/** The heading above a sidebar's items: what they are, how many, the list/grid switch and the grid's picture size. */
 export function LibrarySectionHeader({
   kind,
   icon: Icon,
@@ -89,24 +188,27 @@ export function LibrarySectionHeader({
   const grid = useUIStore((s) => !!s.libraryGridView[kind]);
   const toggle = useUIStore((s) => s.toggleLibraryGridView);
   return (
-    <div className="flex items-center gap-1.5 px-1 pt-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-      <Icon size="0.6875rem" />
-      <span>
-        {label} ({count})
-      </span>
-      {selected !== undefined && (
-        <span className="text-[0.625rem] font-normal normal-case">
-          · {t("ui.selection.selectedCount", { count: selected })}
+    <div>
+      <div className="flex items-center gap-1.5 px-1 pt-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+        <Icon size="0.6875rem" />
+        <span>
+          {label} ({count})
         </span>
-      )}
-      <span className="ml-auto">
-        <ListGridSwitch
-          grid={grid}
-          onChange={(next) => {
-            if (next !== grid) toggle(kind);
-          }}
-        />
-      </span>
+        {selected !== undefined && (
+          <span className="text-[0.625rem] font-normal normal-case">
+            · {t("ui.selection.selectedCount", { count: selected })}
+          </span>
+        )}
+        <span className="ml-auto">
+          <ListGridSwitch
+            grid={grid}
+            onChange={(next) => {
+              if (next !== grid) toggle(kind);
+            }}
+          />
+        </span>
+      </div>
+      {grid && <GridSizeSlider kind={kind} />}
     </div>
   );
 }

@@ -90,12 +90,14 @@ import {
   GridCaption,
   LibrarySectionHeader,
   LibraryList,
+  pictureOnlyCard,
 } from "../ui/library-grid";
 import { CardPreviewModal } from "../characters/CardPreviewModal";
 import { LorebookSelectionEnableActions } from "./library/LorebookSelectionEnableActions";
 import { LorebookSetsSection } from "./library/LorebookSetsSection";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { PanelLoadMoreBar } from "./PanelLoadMoreBar";
+import type { GridTiles } from "./PanelVirtualList";
 import { PanelListSkeleton } from "../ui/PanelStates";
 import { EmptyState } from "../ui/EmptyState";
 import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../../lib/chat-resource-drag";
@@ -831,7 +833,7 @@ export function LorebooksPanel() {
   });
 
   const renderLorebookRow = useCallback(
-    (lb: LorebookListItem) => {
+    (lb: LorebookListItem, tiles?: GridTiles) => {
       const combinedNames = [...getCharacterNames(lb), ...getPersonaNames(lb)].join(", ") || undefined;
       return (
         <LorebookRow
@@ -862,6 +864,7 @@ export function LorebooksPanel() {
             lorebookContextMenu.open(event, lb);
           }}
           grid={grid}
+          tiles={tiles}
           selectionMode={selectionMode}
           isSelected={selectedLorebookIds.has(lb.id)}
           onToggleSelect={() => toggleSelection(lb.id)}
@@ -988,7 +991,7 @@ export function LorebooksPanel() {
               estimateSize={64}
               gap={2}
               pinnedIndex={folderItems.findIndex((lb) => lb.id === draggedLorebookId)}
-              renderRow={(index) => renderLorebookRow(folderItems[index]!)}
+              renderRow={(index, tiles) => renderLorebookRow(folderItems[index]!, tiles)}
             />
           )}
         </SmoothFolderContent>
@@ -1209,7 +1212,7 @@ export function LorebooksPanel() {
               onNearEnd: () => void lorebookPages.fetchNextPage(),
             }}
             className="min-h-8 rounded-xl transition-colors"
-            renderRow={(index) => renderLorebookRow(rootLorebooks[index]!)}
+            renderRow={(index, tiles) => renderLorebookRow(rootLorebooks[index]!, tiles)}
           />
         </>
       )}
@@ -1416,6 +1419,7 @@ function LorebookRow({
   characterName,
   onClick,
   grid,
+  tiles,
   onDelete,
   onDuplicate,
   onImagePick,
@@ -1433,6 +1437,7 @@ function LorebookRow({
   characterName?: string;
   onClick: () => void;
   grid?: boolean;
+  tiles?: GridTiles;
   onDelete: () => void;
   onDuplicate: () => void;
   onImagePick: () => void;
@@ -1463,6 +1468,11 @@ function LorebookRow({
     lorebook.imagePath ? "bg-[var(--muted)]" : `bg-gradient-to-br ${gradient}`,
     grid && GRID_ART_CLASS,
   );
+  const small = pictureOnlyCard(tiles, {
+    name: lorebook.name,
+    note: !lorebook.enabled && localizeUi("ui.panels.lorebookrow.off"),
+    selected: selectionMode ? isSelected : undefined,
+  });
 
   return (
     <div
@@ -1482,7 +1492,9 @@ function LorebookRow({
           "bg-[var(--marinara-chat-chrome-highlight-bg)] ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]",
         isDragging && "opacity-50",
         grid && GRID_ROW_CLASS,
+        small?.className,
       )}
+      {...small?.props}
       onClick={onClick}
       onKeyDown={(event) => activateRowFromKey(event, onClick)}
       role="button"
@@ -1492,7 +1504,7 @@ function LorebookRow({
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
     >
-      {selectionMode && (
+      {selectionMode && !small && (
         <button
           type="button"
           onClick={(e) => {
@@ -1546,7 +1558,7 @@ function LorebookRow({
           </span>
         </button>
       )}
-      {grid ? (
+      {small ? null : grid ? (
         <GridCaption
           name={lorebook.name}
           detail={[

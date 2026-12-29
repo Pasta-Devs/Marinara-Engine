@@ -68,6 +68,7 @@ import {
   GridCaption,
   LibrarySectionHeader,
   LibraryList,
+  pictureOnlyCard,
 } from "../ui/library-grid";
 import { CardPreviewModal } from "../characters/CardPreviewModal";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -89,7 +90,7 @@ import {
   isTokenSort,
   type Persona,
 } from "@marinara-engine/shared";
-import { avatarPreviewSrc } from "../../lib/avatar-preview";
+import { avatarSrcFor } from "../../lib/avatar-preview";
 import { readBlobAsDataUrl } from "../../lib/read-file";
 import { COARSE_POINTER_QUERY, PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { Button } from "../ui/Button";
@@ -857,11 +858,15 @@ export function PersonasPanel() {
               estimateSize={56}
               gap={2}
               pinnedIndex={draggedPersonaId ? renderableMemberIds.indexOf(draggedPersonaId) : -1}
-              renderRow={(index) => {
+              renderRow={(index, tiles) => {
                 const pid = renderableMemberIds[index]!;
                 const p = personaMap.get(pid)!;
                 const isBulkSelected = selectedPersonaIds.has(pid);
                 const personaMetadata = getPersonaPreviewMetadata(p);
+                const small = pictureOnlyCard(tiles, {
+                  name: p.name,
+                  selected: selectionMode ? isBulkSelected : undefined,
+                });
                 return (
                   <div
                     data-touch-drag-card="persona"
@@ -930,9 +935,11 @@ export function PersonasPanel() {
                         "bg-[var(--marinara-chat-chrome-highlight-bg)] ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]",
                       draggedPersonaId === pid && "opacity-50",
                       grid && GRID_ROW_CLASS,
+                      small?.className,
                     )}
+                    {...small?.props}
                   >
-                    {selectionMode && (
+                    {selectionMode && !small && (
                       <button
                         type="button"
                         onClick={(e) => {
@@ -964,7 +971,7 @@ export function PersonasPanel() {
                     >
                       {p.avatarPath ? (
                         <AvatarImage
-                          src={avatarPreviewSrc(p.avatarPath)}
+                          src={avatarSrcFor(p.avatarPath, p.avatarCrop ?? null, tiles?.sharpPx)}
                           alt=""
                           iconSize="0.625rem"
                           className="h-full w-full rounded-lg object-cover"
@@ -974,7 +981,7 @@ export function PersonasPanel() {
                         <User size="0.625rem" />
                       )}
                     </div>
-                    {grid ? (
+                    {small ? null : grid ? (
                       <GridCaption name={p.name} detail={formatEstimatedTokens(estimatePersonaTokens(p), localizeUi)} />
                     ) : (
                       <div
@@ -1186,10 +1193,14 @@ export function PersonasPanel() {
               }
         }
         className="min-h-8 rounded-xl transition-colors"
-        renderRow={(index) => {
+        renderRow={(index, tiles) => {
           const persona = visibleRootPersonas[index]!;
           const isBulkSelected = selectedPersonaIds.has(persona.id);
           const personaMetadata = getPersonaPreviewMetadata(persona);
+          const small = pictureOnlyCard(tiles, {
+            name: persona.name,
+            selected: selectionMode ? isBulkSelected : undefined,
+          });
 
           return (
             <div
@@ -1227,7 +1238,9 @@ export function PersonasPanel() {
                 draggedPersonaId === persona.id && "opacity-50",
                 touchSafePersonaDragMode && "select-none",
                 grid && GRID_ROW_CLASS,
+                small?.className,
               )}
+              {...small?.props}
               onClick={() => {
                 if (suppressPersonaClickRef.current) return;
                 if (selectionMode) {
@@ -1271,7 +1284,7 @@ export function PersonasPanel() {
                 clearActiveChatResourceDrag();
               }}
             >
-              {selectionMode && (
+              {selectionMode && !small && (
                 <button
                   type="button"
                   onClick={(e) => {
@@ -1314,7 +1327,7 @@ export function PersonasPanel() {
                 <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-xl">
                   {persona.avatarPath ? (
                     <AvatarImage
-                      src={avatarPreviewSrc(persona.avatarPath)}
+                      src={avatarSrcFor(persona.avatarPath, persona.avatarCrop ?? null, tiles?.sharpPx)}
                       alt=""
                       iconSize="1rem"
                       loading="lazy"
@@ -1331,7 +1344,7 @@ export function PersonasPanel() {
               </button>
 
               {/* Info */}
-              {grid ? (
+              {small ? null : grid ? (
                 <GridCaption
                   name={persona.name}
                   detail={formatEstimatedTokens(estimatePersonaTokens(persona), localizeUi)}

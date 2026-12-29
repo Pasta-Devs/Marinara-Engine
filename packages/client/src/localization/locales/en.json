@@ -18761,6 +18761,7 @@
   "ui.lib.decisionimportnotice.noModel": "This import uses decisions, but you haven't picked a decision model. Until you do, every decision counts as no: prompts use their else part, entries that need a decision won't activate, and agents run on their keywords and Trigger cadence alone. Choose a decision model in Connections.",
   "ui.lib.decisionimportnotice.openGuide": "Open guide",
   "ui.lib.decisionimportnotice.usesDecisions": "This import asks yes/no questions about the recent chat. On an online decision provider, these cost money. You can cap prompt and lorebook questions with Decision statements per turn in Connections → Jobs → Decision settings (agent questions don't count toward it).",
+  "ui.libraryGrid.pictureSize": "Picture size",
   "ui.librarytoolbar.add": "Add",
   "ui.librarytoolbar.done": "Done",
   "ui.librarytoolbar.foldAllFolders": "Fold all folders",
