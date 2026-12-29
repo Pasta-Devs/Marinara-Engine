@@ -50,6 +50,7 @@ import {
   type OmnibarResult,
 } from "../../packages/client/src/lib/omnibar-search.js";
 import { resolveChatResourceDropAction } from "../../packages/client/src/lib/chat-resource-drop-capabilities.js";
+import { readHomeFaq, type HomeFaqEntry } from "../../packages/client/src/lib/home-faq.js";
 import { extractDocsSearchQuery } from "../../packages/client/src/lib/docs-command-search.js";
 import { resolveRunAnchorMs, resolveRunSeconds } from "../../packages/client/src/lib/mari-work-card-timing.js";
 import { resolveMariEdgeGlow, type MariRunState } from "../../packages/client/src/lib/mari-presence-seen.js";
@@ -1489,6 +1490,7 @@ assert.ok(!("mariDetailId" in mariSession));
   assert.equal(matchesAtWordStart("Use the (beta) mode", "beta"), true, "after punctuation");
   assert.equal(matchesAtWordStart("a+b costs", "a+b"), true, "regex characters are literal");
   assert.equal(matchesAtWordStart("Éclair", "écl"), true, "letters beyond ASCII");
+  assert.equal(matchesAtWordStart("メッセージを非表示にする", "非表示"), true, "a script without spaces between words");
 }
 
 {
@@ -1764,10 +1766,70 @@ assert.ok(!("mariDetailId" in mariSession));
   }
 }
 
+/** An entry of the FAQ as `readHomeFaq` returns it, for a list with one question in it. */
+function faqEntry(id: string, question: string, answer: string, bullets: string[] = []): HomeFaqEntry {
+  return {
+    id,
+    category: "other",
+    categoryLabel: "Other",
+    question,
+    answer,
+    bullets,
+    docsAccess: false,
+    englishQuestion: question,
+    searchQuestion: question.toLowerCase(),
+    searchText: `${question} ${answer}`.toLowerCase(),
+  };
+}
+
+// Search finds an FAQ entry by its words in the language of the interface and by the English ones, and shows it
+// in the language of the interface. Every key an entry names is in the catalogue.
+{
+  const en: Record<string, string> = JSON.parse(
+    readFileSync(new URL("../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
+  );
+  const pretend: Record<string, string> = {
+    ...en,
+    "ui.faq.sprites.question": "Wie erzeuge ich Bilder einer Figur?",
+    "ui.faq.sprites.expression": "Im Rollenspiel zeigt ein Agent den Gesichtsausdruck.",
+    "ui.faq.hideMessage.question": "メッセージを削除せずに非表示にするには?",
+  };
+  const faqItems = readHomeFaq((key, options) => {
+    const text = (options?.lng === "en" ? en : pretend)[key];
+    assert.ok(text, `${key} is in en.json`);
+    return text;
+  });
+  const search = (deferredQuery: string) =>
+    buildOmnibarSearchResults({
+      chatControls: [],
+      contextLabels: {},
+      controls: [],
+      data: { commands: [], chats: [], resources: [], connections: [], askProfessorTitle: "Ask" },
+      deferredQuery,
+      docsResults: [],
+      faqItems,
+      omnibarContext: {
+        surface: "home",
+        surfaceResultIds: [],
+        editorDirty: false,
+        recentResultIds: [],
+        setupResultIds: [],
+      } as never,
+      t: ((_key: string, fallback?: string) => fallback ?? _key) as never,
+    });
+  for (const query of ["erzeuge", "Gesichtsausdruck", "generate character sprites", "Expression Engine"]) {
+    const row = search(query).find((result) => result.id === "faq:character-sprites");
+    assert.equal(row?.title, "Wie erzeuge ich Bilder einer Figur?", `"${query}" finds the FAQ entry`);
+  }
+  assert.ok(
+    search("非表示").some((result) => result.id === "faq:hide-message-from-prompt"),
+    "a word in the middle of a Japanese question finds it",
+  );
+}
+
 {
   // The expanded row shows FAQ steps as a short list and no doc fact that
   // repeats the description.
-  const identity = (text: string) => text;
   const results = buildOmnibarSearchResults({
     chatControls: [],
     contextLabels: {},
@@ -1785,16 +1847,14 @@ assert.ok(!("mariDetailId" in mariSession));
       } as never,
     ],
     faqItems: [
-      {
-        id: "backups",
-        category: "data",
-        question: "How do backups work?",
-        answer: "Automatic backups run daily.",
-        bullets: ["One", "Two", "Three", "Four", "Five"],
-      },
+      faqEntry("backups", "How do backups work?", "Automatic backups run daily.", [
+        "One",
+        "Two",
+        "Three",
+        "Four",
+        "Five",
+      ]),
     ],
-    getFaqSearchText: (item) => `${item.question} ${item.answer}`,
-    localize: identity,
     omnibarContext: {
       surface: "home",
       surfaceResultIds: [],
@@ -1876,8 +1936,6 @@ assert.ok(!("mariDetailId" in mariSession));
     deferredQuery,
     docsResults: [],
     faqItems: [],
-    getFaqSearchText: () => "",
-    localize: (text: string) => text,
     omnibarContext: {
       surface: "home",
       surfaceResultIds: [],
@@ -1913,7 +1971,6 @@ assert.ok(!("mariDetailId" in mariSession));
 
 // A direct message/entry hit must outrank the Mari fallback promotion.
 {
-  const identity = (text: string) => text;
   const baseSearchInput = {
     chatControls: [],
     contextLabels: {},
@@ -1922,8 +1979,6 @@ assert.ok(!("mariDetailId" in mariSession));
     deferredQuery: "silver compass",
     docsResults: [],
     faqItems: [],
-    getFaqSearchText: () => "",
-    localize: identity,
     omnibarContext: {
       surface: "home",
       surfaceResultIds: [],
@@ -1951,7 +2006,6 @@ assert.ok(!("mariDetailId" in mariSession));
 
 // With no model, a question no longer lifts "Ask Prof. Mari" above docs/FAQ rows; a dead end still does.
 {
-  const identity = (text: string) => text;
   const input = {
     chatControls: [],
     contextLabels: {},
@@ -1960,8 +2014,6 @@ assert.ok(!("mariDetailId" in mariSession));
     deferredQuery: "how do lorebooks work?",
     docsResults: [],
     faqItems: [],
-    getFaqSearchText: () => "",
-    localize: identity,
     omnibarContext: {
       surface: "home",
       surfaceResultIds: [],
@@ -1990,8 +2042,7 @@ assert.ok(!("mariDetailId" in mariSession));
       buildOmnibarSearchResults({
         ...input,
         mariHasModel: false,
-        faqItems: [{ id: "lb", category: "data", question: "How do lorebooks work?", answer: "Entries." }],
-        getFaqSearchText: (item) => item.question,
+        faqItems: [faqEntry("lb", "How do lorebooks work?", "Entries.")],
       }),
     ),
     "professor-suggested",

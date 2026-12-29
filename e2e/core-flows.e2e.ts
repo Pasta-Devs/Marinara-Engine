@@ -21786,8 +21786,6 @@ test("home browser hub scales cleanly and opens FAQ as a bookmark window", async
   await expect(page.locator('.mari-home-hero [data-chat-mode-icon="roleplay"]')).toHaveClass(/lucide-theater/);
   await expect(page.locator('.mari-home-hero [data-chat-mode-icon="game"]')).toHaveClass(/lucide-gamepad-2/);
 
-  await expect(page.locator('[data-component="HomeFaq.Compact"]')).toHaveCount(0);
-  await expect(page.locator('[data-component="HomeFaq.MobileLauncher"]')).toHaveCount(0);
   await expect(page.getByRole("tab", { name: "FAQ", exact: true })).toHaveCount(0);
   await openHomeBookmark(page, "FAQ");
   const faqWindow = page.getByRole("dialog", { name: "Professor Mari's FAQ" });
