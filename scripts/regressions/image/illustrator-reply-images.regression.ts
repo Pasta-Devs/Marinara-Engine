@@ -797,6 +797,19 @@ try {
     ["an A1111 fallback", await modelPictures(novelAiV5, { fallback: a1111 }), null],
     ["a fallback without pictures", await modelPictures(novelAiV5, { fallback: dropped }), null],
     ["a fallback that takes them, but no style picture", await modelPictures(novelAiV5, { fallback: gpt }), both],
+    [
+      "a fallback with a budget of two sends the first two",
+      await modelPictures(gpt, { ...withPersona, fallback: novelAiWith({ referenceBudget: 2 }) }),
+      both,
+    ],
+    [
+      "a fallback that takes one picture, which may be the Maps location's",
+      await modelPictures(novelAiWith({ referenceBudget: 2 }), {
+        mapsLocation: true,
+        fallback: service("openrouter", "https://openrouter.ai/api/v1", "krea/krea-2-medium"),
+      }),
+      null,
+    ],
     ["a clip that doesn't start from the picture", await modelPictures(novelAiV5, { describesClip: true }), null],
   ];
   for (const [label, pictures, names, stylePicture = false] of cases) {

@@ -523,7 +523,10 @@ async function collectImageModelPictures(args: IllustratorPictureArgs): Promise<
     cast: [...characterPictures, ...personaPicture],
     room,
   });
-  const pictured = picturedPeople(references, support.likenesses, {
+  // A fallback sends the first pictures of the same list. A location the budget drops here stays in a smaller scene, and
+  // goes before the people.
+  const locationKept = references.locationKept || (args.mapsLocation && support.likenesses !== room);
+  const pictured = picturedPeople({ cast: references.cast, locationKept }, support.likenesses, {
     characters: activeCharacters,
     persona: args.cast.persona,
   });
