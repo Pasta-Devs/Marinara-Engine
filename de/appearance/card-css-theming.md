@@ -162,7 +162,7 @@ Eine gestaltete Bubble:
 
 ### Tipp-Anzeige
 
-Im Conversation-Layout **Linear** erscheint eine Zeile „(name) is typing...“, während ein Charakter schreibt.
+Im Conversation-Layout **Linear** erscheint eine Zeile „(name) is typing…“, während ein Charakter schreibt.
 
 | Selektor | Worauf er wirkt |
 | --- | --- |

@@ -205,9 +205,9 @@ Você pode mover os seus dados, por exemplo para uma segunda unidade.
 1. Escolha **Move data folder…** no menu do ícone da bandeja.
 2. Escolha uma pasta vazia, ou então uma unidade ou uma pasta que já tenha outros arquivos. No segundo caso, o aplicativo oferece criar ali uma pasta nova chamada `Marinara Engine Data`. Clique em **Make the folder** (criar a pasta).
 3. Confira as duas pastas e clique em **Move** (mover). Marinara para, o que interrompe qualquer resposta que ele esteja escrevendo. O aplicativo copia os seus dados, confere a cópia e inicia de novo com a pasta nova.
-4. O aplicativo pergunta **Do you want to remove the old folder?** (Quer remover a pasta antiga?) Clique em **No** (não) para mantê-la. Você pode excluí-la por conta própria mais tarde.
+4. O aplicativo pergunta **Do you want to remove the old folder?** (Quer remover a pasta antiga?) Clique em **Keep old folder** (manter a pasta antiga) para mantê-la. Você pode excluí-la por conta própria mais tarde.
 
-> **Aviso:** **Yes** (sim) exclui a pasta antiga e tudo o que há nela.
+> **Aviso:** **Remove old folder** (remover a pasta antiga) exclui essa pasta e tudo o que há nela.
 
 Se não der para mover os dados, ou se você cancelar, o aplicativo continua usando a pasta antiga.
 

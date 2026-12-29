@@ -41,7 +41,7 @@ In einer Szene steuern die Schaltflächen in der Leiste über dem Nachrichtenfel
 | --- | --- |
 | **Zurück zur Unterhaltung** | Bringt dich zurück in den Conversation-Chat, der die Szene gestartet hat. Die Szene bleibt offen. Erscheint nur, wenn die Szene aus einem Conversation-Chat gestartet wurde. |
 | **End Scene** (Szene beenden) | Speichert eine Zusammenfassung und schließt die Szene ab. Öffnet zuerst das Fenster **End Scene**. |
-| **Discard** (verwerfen) | Löscht die Szene und speichert nichts. Klick bei **Discard scene?** auf **Yes**. |
+| **Discard** (verwerfen) | Löscht die Szene und speichert nichts. Klick zum Bestätigen auf **Discard scene** (Szene verwerfen). |
 | **Convert** (umwandeln) | Macht aus der Szene ein eigenständiges Roleplay. Siehe unten. |
 
 Um die Szene zu beenden, klick im Fenster **End Scene** auf **End Scene**. Die Schaltfläche zeigt **Saving...**, während Marinara eine kurze Zusammenfassung als Erinnerung in die Conversation schreibt. Danach bringt Marinara dich dorthin zurück. **Cancel** lässt die Szene offen. **Discard** behält nichts. Beenden und Verwerfen entfernen die Szene beide aus deiner Conversation.

@@ -162,7 +162,7 @@ Roleplay 和 Conversation 使用相同的结构。请只用下表里的 `mari-*`
 
 ### 正在输入提示
 
-在 Conversation 的 **Linear** 布局中，角色写回复时会显示“(name) is typing...”这一行。
+在 Conversation 的 **Linear** 布局中，角色写回复时会显示“(name) is typing…”这一行。
 
 | 选择器 | 作用对象 |
 | --- | --- |

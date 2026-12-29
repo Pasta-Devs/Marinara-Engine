@@ -34,21 +34,21 @@ Agenten in der Phase **Post-Processing** bekommen zusätzlich den Bereich **Turn
 
 Fähigkeiten sind Befugnisse, die du bewusst freischaltest. Jede bleibt gesperrt, bis du ihren Schalter einschaltest.
 
-- **Create lorebooks**: ein neues, vom Agenten erzeugtes Lorebook anlegen, wenn seine Lore-Ausgabe kein Ziel hat.
-- **Edit lorebooks**: Lorebook-Einträge schreiben oder Lorebook-Aktualisierungen als Ergebnis liefern.
-- **Edit messages**: den generierten Nachrichtentext ersetzen oder ihm Auswahlmöglichkeiten zum Weitermachen anhängen.
-- **Edit trackers**: den Zustand von Spiel-, Charakter-, Persona- oder eigenen Trackern aktualisieren.
-- **Frontend styling**: während der Generierung einen zeitweiligen visuellen Stil anwenden.
-- **Change chat backgrounds**: den Hintergrund eines Chats ändern und speichern.
-- **Change character sprites**: die im Chat gezeigten Gesichtsausdrücke von Charakteren und Personas ändern.
-- **Control media playback**: Spotify, YouTube oder lokale Musik steuern.
-- **Control haptic devices**: begrenzte Befehle an ein verbundenes haptisches Gerät schicken.
-- **Edit About Me details**: den chatspezifischen About-Me-Text ändern. Änderungen an der öffentlichen Karte brauchen weiterhin deine Freigabe.
-- **Image generation**: einen Bild-Prompt an die Bildgenerierung schicken.
-- **Vectors/embeddings**: Vektor-Kontext nutzen. Mit Vektoren kann Marinara Text nach seiner Bedeutung durchsuchen.
-- **Main prompt edits**: den Prompt bearbeiten, der an das Hauptmodell geht.
-- **Create character cards**: eine neue Charakterkarte vorschlagen. Sie wird erst gespeichert, wenn du sie geprüft und angenommen hast.
-- **Choose active chat characters**: auswählen, welche angehängten Charaktere für die aktuelle Antwort in Conversation oder Roleplay aktiv sind.
+- **Create lorebooks** (Lorebooks erstellen): ein neues, vom Agenten erzeugtes Lorebook anlegen, wenn seine Lore-Ausgabe kein Ziel hat.
+- **Edit lorebooks** (Lorebooks bearbeiten): Lorebook-Einträge schreiben oder Lorebook-Aktualisierungen als Ergebnis liefern.
+- **Edit chat messages** (Chat-Nachrichten bearbeiten): den generierten Nachrichtentext ersetzen oder ihm Auswahlmöglichkeiten zum Weitermachen anhängen.
+- **Edit trackers** (Tracker bearbeiten): den Zustand von Spiel-, Charakter-, Persona- oder eigenen Trackern aktualisieren.
+- **Change frontend styling** (Gestaltung der Oberfläche ändern): während der Generierung einen zeitweiligen visuellen Stil anwenden.
+- **Change chat backgrounds** (Chat-Hintergründe ändern): den Hintergrund eines Chats ändern und speichern.
+- **Change character sprites** (Charakter-Sprites ändern): die im Chat gezeigten Gesichtsausdrücke von Charakteren und Personas ändern.
+- **Control media playback** (Medienwiedergabe steuern): Spotify, YouTube oder lokale Musik steuern.
+- **Control haptic devices** (Haptische Geräte steuern): begrenzte Befehle an ein verbundenes haptisches Gerät schicken.
+- **Edit About Me details** („Über mich“-Details bearbeiten): den chatspezifischen About-Me-Text ändern. Änderungen an der öffentlichen Karte brauchen weiterhin deine Freigabe.
+- **Trigger image generation** (Bildgenerierung auslösen): einen Bild-Prompt an die Bildgenerierung schicken.
+- **Access vectors and embeddings** (Auf Vektoren und Embeddings zugreifen): Vektor-Kontext nutzen. Mit Vektoren kann Marinara Text nach seiner Bedeutung durchsuchen.
+- **Edit the main prompt** (Haupt-Prompt bearbeiten): den Prompt bearbeiten, der an das Hauptmodell geht.
+- **Create character cards** (Charakterkarten erstellen): eine neue Charakterkarte vorschlagen. Sie wird erst gespeichert, wenn du sie geprüft und angenommen hast.
+- **Choose active chat characters** (Aktive Chat-Charaktere wählen): auswählen, welche angehängten Charaktere für die aktuelle Antwort in Conversation oder Roleplay aktiv sind.
 
 Schaltest du **Edit lorebooks** ein, erscheint der Bereich **Lorebook Writer**. Schalte dort **Allow lorebook entry writes** ein und wähle unter **Target lorebook** ein Lorebook aus. Der Agent darf nur in dieses Lorebook schreiben.
 
@@ -60,7 +60,7 @@ Typen, die keine Fähigkeit brauchen:
 
 - **Context Injection**: fügt vor der Generierung Text ein oder hält danach eine Notiz fest. Der einfachste Einstieg.
 
-Typen, die **Edit messages** brauchen:
+Typen, die **Edit chat messages** brauchen:
 
 - **Text Rewrite**: ersetzt nach der Antwort den Nachrichtentext.
 - **Interactive Choices**: hängt der Nachricht Auswahlmöglichkeiten zum Weitermachen an.
@@ -76,9 +76,9 @@ Typen, die **Edit trackers** brauchen (das genaue Format steht unter [Was ein Tr
 Weitere Typen, jeweils mit eigener Fähigkeit:
 
 - **Lorebook Update** (Edit lorebooks oder Create lorebooks): erstellt oder aktualisiert Lorebook-Einträge.
-- **Image Prompt** (Image generation): lässt die Bildgenerierung eine Szene zeichnen.
-- **Prompt Patch** (Main prompt edits): ergänzt Prompt-Abschnitte, stellt sie voran oder ersetzt sie.
-- **Frontend Style** (Frontend styling): wendet einen zeitweiligen Stileffekt an.
+- **Image Prompt** (Trigger image generation): lässt die Bildgenerierung eine Szene zeichnen.
+- **Prompt Patch** (Edit the main prompt): ergänzt Prompt-Abschnitte, stellt sie voran oder ersetzt sie.
+- **Frontend Style** (Change frontend styling): wendet einen zeitweiligen Stileffekt an.
 - **Background Change** (Change chat backgrounds): wählt einen verfügbaren Hintergrund aus und speichert ihn.
 - **Sprite Change** (Change character sprites): ändert die im Chat gezeigten Gesichtsausdrücke.
 - **Spotify Control**, **YouTube Control**, **Local Music Control** (Control media playback): steuern die Wiedergabe.
@@ -165,7 +165,7 @@ Ein neuer eigener Agent sieht die Tracker nicht. Stell unter **Context Sources**
 
 ### Steuerelemente für Bildagenten in einem Chat
 
-Ein Agent mit der Fähigkeit **Image generation** erhält unter **Chat Settings → Agents → Custom Agents** zwei zusätzliche Steuerelemente.
+Ein Agent mit der Fähigkeit **Trigger image generation** erhält unter **Chat Settings → Agents → Custom Agents** zwei zusätzliche Steuerelemente.
 
 - **Image model** (Bildmodell): überschreibt nur für diesen Agenten in diesem Chat die Bildverbindung. Belass es auf **Agent default** (Agent-Standard), um die eigene Einstellung des Agenten zu behalten. Der **Image Style** des Chats gilt auch für Bilder eigener Agenten.
 - **Camera button**: erzeugt sofort ein Bild, ohne auf Aktivierungs-Schlüsselwörter zu warten. Lehnt die Vorlage des Agenten es ab, einen Prompt zu schreiben, erhältst du statt eines Bildes eine Fehlermeldung.
@@ -219,7 +219,7 @@ Makros wie `{{user}}` und `{{char}}` funktionieren in der **Prompt Template**. S
 Dieser Agent schreibt jede Antwort in britisches Englisch um.
 
 1. Nenn ihn `British English Editor`.
-2. Schalte unter **Custom Agent Abilities** die Fähigkeit **Edit messages** ein.
+2. Schalte unter **Custom Agent Abilities** die Fähigkeit **Edit chat messages** ein.
 3. Wähle unter **Result Type** den Typ **Text Rewrite**. Die Phase springt auf **Post-Processing**.
 4. Füge das hier in die **Prompt Template** ein:
 

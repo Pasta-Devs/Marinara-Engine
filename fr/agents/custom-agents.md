@@ -34,21 +34,21 @@ Les agents en Post-Processing disposent aussi d'une section **Turn Data Access**
 
 Les capacités sont des pouvoirs que tu actives toi-même. Chacune reste bloquée tant que tu n'as pas activé son interrupteur.
 
-- **Create lorebooks** : créer un nouveau lorebook produit par l'agent quand sa sortie de lore n'a pas de cible.
-- **Edit lorebooks** : écrire des entrées de lorebook ou renvoyer des résultats de mise à jour de lorebook.
-- **Edit messages** : remplacer le texte du message généré, ou y ajouter des choix de continuation.
-- **Edit trackers** : mettre à jour l'état des trackers de jeu, de personnage, de persona ou personnalisés.
-- **Frontend styling** : appliquer un style visuel temporaire pendant la génération.
-- **Change chat backgrounds** : changer et enregistrer l'arrière-plan d'un chat.
-- **Change character sprites** : changer les expressions des personnages et des personas affichées dans le chat.
-- **Control media playback** : piloter Spotify, YouTube ou la musique locale.
-- **Control haptic devices** : envoyer des commandes encadrées à un appareil haptique connecté.
-- **Edit About Me details** : modifier le texte About Me propre au chat. Les modifications de la fiche publique demandent toujours ton approbation.
-- **Image generation** : envoyer un prompt d'image au générateur d'images.
-- **Vectors/embeddings** : utiliser un contexte vectoriel. Les vecteurs permettent à Marinara de rechercher du texte par le sens.
-- **Main prompt edits** : modifier le prompt envoyé au modèle principal.
-- **Create character cards** : proposer une nouvelle fiche de personnage. Elle n'est enregistrée qu'après que tu l'as examinée et acceptée.
-- **Choose active chat characters** : choisir lesquels des personnages rattachés au chat sont activés pour la réponse en cours, en Conversation ou en Roleplay.
+- **Create lorebooks** (Créer des lorebooks) : créer un nouveau lorebook produit par l'agent quand sa sortie de lore n'a pas de cible.
+- **Edit lorebooks** (Modifier les lorebooks) : écrire des entrées de lorebook ou renvoyer des résultats de mise à jour de lorebook.
+- **Edit chat messages** (Modifier les messages du chat) : remplacer le texte du message généré, ou y ajouter des choix de continuation.
+- **Edit trackers** (Modifier les trackers) : mettre à jour l'état des trackers de jeu, de personnage, de persona ou personnalisés.
+- **Change frontend styling** (Modifier le style de l'interface) : appliquer un style visuel temporaire pendant la génération.
+- **Change chat backgrounds** (Changer les arrière-plans du chat) : changer et enregistrer l'arrière-plan d'un chat.
+- **Change character sprites** (Changer les sprites des personnages) : changer les expressions des personnages et des personas affichées dans le chat.
+- **Control media playback** (Contrôler la lecture des médias) : piloter Spotify, YouTube ou la musique locale.
+- **Control haptic devices** (Contrôler les appareils haptiques) : envoyer des commandes encadrées à un appareil haptique connecté.
+- **Edit About Me details** (Modifier les détails About Me) : modifier le texte About Me propre au chat. Les modifications de la fiche publique demandent toujours ton approbation.
+- **Trigger image generation** (Déclencher la génération d'images) : envoyer un prompt d'image au générateur d'images.
+- **Access vectors and embeddings** (Accéder aux vecteurs et aux embeddings) : utiliser un contexte vectoriel. Les vecteurs permettent à Marinara de rechercher du texte par le sens.
+- **Edit the main prompt** (Modifier le prompt principal) : modifier le prompt envoyé au modèle principal.
+- **Create character cards** (Créer des fiches de personnage) : proposer une nouvelle fiche de personnage. Elle n'est enregistrée qu'après que tu l'as examinée et acceptée.
+- **Choose active chat characters** (Choisir les personnages actifs du chat) : choisir lesquels des personnages rattachés au chat sont activés pour la réponse en cours, en Conversation ou en Roleplay.
 
 Si tu actives **Edit lorebooks**, une section **Lorebook Writer** (rédacteur de lorebook) apparaît. Active **Allow lorebook entry writes** (autoriser l'écriture d'entrées de lorebook) et choisis un lorebook dans **Target lorebook** (lorebook cible). L'agent ne peut écrire que dans ce lorebook.
 
@@ -60,7 +60,7 @@ Types qui ne demandent aucune capacité :
 
 - **Context Injection** : ajoute du texte avant la génération, ou enregistre une note après. Le plus simple pour commencer.
 
-Types qui demandent **Edit messages** :
+Types qui demandent **Edit chat messages** :
 
 - **Text Rewrite** : remplace le texte du message après la réponse.
 - **Interactive Choices** : ajoute des choix de continuation au message.
@@ -76,9 +76,9 @@ Types qui demandent **Edit trackers** (pour le format exact, voir [Ce qu'un agen
 Autres types, chacun avec sa propre capacité :
 
 - **Lorebook Update** (Edit lorebooks ou Create lorebooks) : crée ou met à jour des entrées de lorebook.
-- **Image Prompt** (Image generation) : demande au générateur d'images de dessiner une scène.
-- **Prompt Patch** (Main prompt edits) : ajoute, préfixe ou remplace des sections de prompt.
-- **Frontend Style** (Frontend styling) : applique un effet de style temporaire.
+- **Image Prompt** (Trigger image generation) : demande au générateur d'images de dessiner une scène.
+- **Prompt Patch** (Edit the main prompt) : ajoute, préfixe ou remplace des sections de prompt.
+- **Frontend Style** (Change frontend styling) : applique un effet de style temporaire.
 - **Background Change** (Change chat backgrounds) : choisit et enregistre un arrière-plan disponible.
 - **Sprite Change** (Change character sprites) : change les expressions affichées dans le chat.
 - **Spotify Control**, **YouTube Control**, **Local Music Control** (Control media playback) : pilotent la lecture.
@@ -165,7 +165,7 @@ Un nouvel agent personnalisé ne voit pas les trackers. Sous **Context Sources**
 
 ### Contrôles des agents d'image dans un chat
 
-Un agent doté de la capacité **Image generation** reçoit deux contrôles supplémentaires dans **Chat Settings → Agents → Custom Agents** (réglages du chat → Agents → agents personnalisés).
+Un agent doté de la capacité **Trigger image generation** reçoit deux contrôles supplémentaires dans **Chat Settings → Agents → Custom Agents** (réglages du chat → Agents → agents personnalisés).
 
 - **Image model** (modèle d'image) : remplace la connexion d'image de cet agent, dans ce chat uniquement. Laisse-le sur **Agent default** (valeur par défaut de l'agent) pour garder le réglage propre à l'agent. Le réglage **Image Style** (style d'image) du chat s'applique aussi aux images des agents personnalisés.
 - **Camera button** (bouton appareil photo) : crée une image tout de suite, sans attendre les mots-clés d'activation. Si le modèle de prompt de l'agent renonce à écrire un prompt, tu reçois une notification d'erreur au lieu d'une image.
@@ -219,7 +219,7 @@ Les macros comme `{{user}}` et `{{char}}` fonctionnent dans **Prompt Template**.
 Cet agent réécrit chaque réponse en anglais britannique.
 
 1. Nomme-le `British English Editor`.
-2. Sous **Custom Agent Abilities**, active **Edit messages**.
+2. Sous **Custom Agent Abilities**, active **Edit chat messages**.
 3. Sous **Result Type**, choisis **Text Rewrite**. La phase bascule sur **Post-Processing**.
 4. Colle ceci dans **Prompt Template** :
 

@@ -31,7 +31,7 @@ Zanim zaczniesz: zainstaluj agenta z sekcji **Agent Organizer** (organizowanie a
 3. Rozwiń grupę **Writer Agents** i kliknij **Knowledge Retrieval** albo **Knowledge Router**.
 4. W oknie konfiguracji wybierz źródła (opis niżej), a potem kliknij **Dodaj agenta**.
 
-Karta ustawień agenta pojawia się wtedy w sekcji **Agents**, a agent uruchamia się w każdej nowej turze. Kiedy pracuje Knowledge Retrieval, wskaźnik postępu może pokazywać **Retrieving knowledge...**.
+Karta ustawień agenta pojawia się wtedy w sekcji **Agents**, a agent uruchamia się w każdej nowej turze. Kiedy pracuje Knowledge Retrieval, wskaźnik postępu może pokazywać **Retrieving knowledge…**.
 
 > **Uwaga:** Ci agenci działają tylko w nowych turach. Nie uruchamiają się ponownie, gdy generujesz odpowiedź jeszcze raz.
 

@@ -94,7 +94,7 @@ Memory Recall은 프롬프트에 더 이상 없는 메시지만 다시 가져옵
 
 ### Memory Recall의 동작 방식
 
-- **Enable Memory Recall**이 켜져 있는 동안 Marinara는 답변이 끝날 때마다 백그라운드에서 조각을 만듭니다. 꺼져 있으면 **Vectors/embeddings**와 **Recalled memories**(회상된 기억) 소스를 모두 가진 [사용자 지정 에이전트](custom-agents.md)를 채팅에서 사용할 때만 만듭니다.
+- **Enable Memory Recall**이 켜져 있는 동안 Marinara는 답변이 끝날 때마다 백그라운드에서 조각을 만듭니다. 꺼져 있으면 **Access vectors and embeddings**(벡터 및 임베딩 접근)와 **Recalled memories**(회상된 기억) 소스를 모두 가진 [사용자 지정 에이전트](custom-agents.md)를 채팅에서 사용할 때만 만듭니다.
 - 조각 하나가 만들어지려면 새 메시지가 5개 이상 있어야 합니다.
 - 약하게 일치하는 조각은 건너뛰므로, 기억이 있어도 아무것도 불러오지 않을 수 있습니다. 회상된 기억에는 프롬프트의 작은 부분만 쓰입니다.
 - 임베딩 모델을 바꾸면 예전 조각은 더 이상 맞지 않습니다. 조각을 다시 만드세요.

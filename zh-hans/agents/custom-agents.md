@@ -36,19 +36,19 @@ Post-Processing 智能体还会多出一个 **Turn Data Access**(回合数据访
 
 - **Create lorebooks**(创建世界书)：世界书类输出没有指定目标时，新建一本由智能体生成的世界书。
 - **Edit lorebooks**(编辑世界书)：写入世界书条目，或返回世界书更新结果。
-- **Edit messages**(编辑消息)：替换生成的消息文本，或给消息添加续写选项。
+- **Edit chat messages**(编辑聊天消息)：替换生成的消息文本，或给消息添加续写选项。
 - **Edit trackers**(编辑追踪器)：更新游戏、角色、用户角色或自定义追踪器的状态。
-- **Frontend styling**(前端样式)：在生成过程中应用临时的视觉样式。
-- **Change chat backgrounds**(更换聊天背景)：更改并保存某个聊天的背景。
-- **Change character sprites**(更换角色立绘)：更改聊天中显示的角色和用户角色表情。
+- **Change frontend styling**(更改前端样式)：在生成过程中应用临时的视觉样式。
+- **Change chat backgrounds**(更改聊天背景)：更改并保存某个聊天的背景。
+- **Change character sprites**(更改角色立绘)：更改聊天中显示的角色和用户角色表情。
 - **Control media playback**(控制媒体播放)：控制 Spotify、YouTube 或本地音乐。
 - **Control haptic devices**(控制触觉设备)：向已连接的触觉设备发送受限指令。
-- **Edit About Me details**(编辑 About Me 信息)：修改聊天专属的 About Me 文本。改动公开卡片仍需你批准。
-- **Image generation**(图像生成)：把一段图像提示词发给图像生成器。
-- **Vectors/embeddings**(向量/嵌入)：使用向量上下文。向量能让 Marinara 按含义搜索文本。
-- **Main prompt edits**(修改主提示词)：修改发给主模型的提示词。
+- **Edit About Me details**(编辑“关于我”信息)：修改聊天专属的 About Me 文本。改动公开卡片仍需你批准。
+- **Trigger image generation**(触发图像生成)：把一段图像提示词发给图像生成器。
+- **Access vectors and embeddings**(访问向量和嵌入)：使用向量上下文。向量能让 Marinara 按含义搜索文本。
+- **Edit the main prompt**(编辑主提示词)：修改发给主模型的提示词。
 - **Create character cards**(创建角色卡)：提议一张新的角色卡。只有在你审阅并接受之后，它才会被保存。
-- **Choose active chat characters**(选择聊天中的活跃角色)：为当前的 Conversation(对话模式) 或 Roleplay(角色扮演) 回复，选择启用聊天里已加入的哪些角色。
+- **Choose active chat characters**(选择聊天中活跃的角色)：为当前的 Conversation(对话模式) 或 Roleplay(角色扮演) 回复，选择启用聊天里已加入的哪些角色。
 
 如果开启了 **Edit lorebooks**，会出现 **Lorebook Writer**(世界书写入) 区域。打开 **Allow lorebook entry writes**(允许写入世界书条目)，再在 **Target lorebook**(目标世界书) 里选一本世界书。智能体只能写入这一本。
 
@@ -60,7 +60,7 @@ Post-Processing 智能体还会多出一个 **Turn Data Access**(回合数据访
 
 - **Context Injection**：在生成前添加文本，或在生成后记录一条备注。最容易上手。
 
-需要 **Edit messages** 的类型：
+需要 **Edit chat messages** 的类型：
 
 - **Text Rewrite**：在回复之后替换消息文本。
 - **Interactive Choices**(互动选项)：给消息添加续写选项。
@@ -76,9 +76,9 @@ Post-Processing 智能体还会多出一个 **Turn Data Access**(回合数据访
 其他类型各自需要一项对应的能力：
 
 - **Lorebook Update**(世界书更新)：创建或更新世界书条目（Edit lorebooks 或 Create lorebooks）。
-- **Image Prompt**(图像提示词)：让图像生成器画出一个场景（Image generation）。
-- **Prompt Patch**：添加、前置或替换提示词段落（Main prompt edits）。
-- **Frontend Style**(前端样式)：应用临时的样式效果（Frontend styling）。
+- **Image Prompt**(图像提示词)：让图像生成器画出一个场景（Trigger image generation）。
+- **Prompt Patch**：添加、前置或替换提示词段落（Edit the main prompt）。
+- **Frontend Style**(前端样式)：应用临时的样式效果（Change frontend styling）。
 - **Background Change**(更换背景)：选定并保存一张可用的背景（Change chat backgrounds）。
 - **Sprite Change**(更换立绘)：更改聊天中显示的表情（Change character sprites）。
 - **Spotify Control**(Spotify 控制)、**YouTube Control**(YouTube 控制)、**Local Music Control**(本地音乐控制)：控制播放（Control media playback）。
@@ -165,7 +165,7 @@ Post-Processing 智能体还会多出一个 **Turn Data Access**(回合数据访
 
 ### 图像智能体在聊天中的控制项
 
-拥有 **Image generation** 能力的智能体会在 **Chat Settings → Agents → Custom Agents**(聊天设置 → 智能体 → 自定义智能体) 里多出两个控制项。
+拥有 **Trigger image generation** 能力的智能体会在 **Chat Settings → Agents → Custom Agents**(聊天设置 → 智能体 → 自定义智能体) 里多出两个控制项。
 
 - **Image model**(图像模型)：只在这个聊天里为这个智能体覆盖图像连接。保持 **Agent default**(智能体默认值) 就会沿用智能体自己的设置。聊天的 **Image Style**(图像风格) 也会作用于自定义智能体生成的图像。
 - **Camera button**(相机按钮)：立即生成一张图像，不等激活关键词。如果智能体的模板决定不写提示词，你会看到一条错误通知，而不是图像。
@@ -219,7 +219,7 @@ Post-Processing 智能体还会多出一个 **Turn Data Access**(回合数据访
 这个智能体会把每条回复改写成英式英语。
 
 1. 命名为 `British English Editor`。
-2. 在 **Custom Agent Abilities** 下开启 **Edit messages**。
+2. 在 **Custom Agent Abilities** 下开启 **Edit chat messages**。
 3. 在 **Result Type** 下选 **Text Rewrite**。阶段会切换到 **Post-Processing**。
 4. 把下面这段粘贴进 **Prompt Template**：
 

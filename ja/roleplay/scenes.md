@@ -41,7 +41,7 @@ Conversationに十分な履歴があれば、`/scene`だけでも使えます。
 | --- | --- |
 | **Back to conversation** | シーンを始めたConversationのチャットに戻ります。シーンは開いたまま残ります。シーンがConversationのチャットから始まった場合だけ表示されます。 |
 | **End Scene** | 要約を保存して、シーンを終えます。最初に**End Scene**ウィンドウが開きます。 |
-| **Discard** | シーンを削除し、何も保存しません。**Discard scene?**で**Yes**をクリックします。 |
+| **Discard** | シーンを削除し、何も保存しません。**Discard scene**(シーンを破棄)をクリックして確定します。 |
 | **Convert** | シーンを独立したRoleplayに変えます。後述します。 |
 
 シーンを終えるには、**End Scene**ウィンドウで**End Scene**をクリックします。Marinaraが短い要約を記憶としてConversationに書き込む間、ボタンには**Saving...**と表示され、書き込みが終わるとConversationに戻ります。**Cancel**をクリックすると、シーンは開いたまま残ります。**Discard**は何も残しません。終了しても破棄しても、Conversationからシーンが取り除かれます。
