@@ -1,9 +1,17 @@
 // What a custom tool's script runs in, on a computer and on a phone alike (#11602): QuickJS compiled to WebAssembly, which
-// gives the script its arguments, the hidden context and a console that writes nowhere, and no network, file or page.
-// Its limits are here too. Each platform runs this off its main thread, in a worker it also ends from outside at the
-// deadline (custom-tool-script-deadline.ts): platform/custom-tool-script.worker.ts on a computer,
+// gives the script its arguments, the hidden context and a console (custom-tool-script-console.ts), and no network, file
+// or page. Its limits are here too. Each platform runs this off its main thread, in a worker it also ends from outside
+// soon after the deadline (custom-tool-script-deadline.ts): platform/custom-tool-script.worker.ts on a computer,
 // platform-web/custom-tool-script.worker.ts on a phone.
-import { getQuickJS, shouldInterruptAfterDeadline, type QuickJSWASMModule } from "quickjs-emscripten";
+import {
+  getQuickJS,
+  Scope,
+  shouldInterruptAfterDeadline,
+  type QuickJSContext,
+  type QuickJSHandle,
+  type QuickJSWASMModule,
+} from "quickjs-emscripten";
+import { SCRIPT_CONSOLE, type ScriptConsole } from "./custom-tool-script-console.js";
 
 export const MEMORY_LIMIT_BYTES = 32 * 1024 * 1024;
 const STACK_LIMIT_BYTES = 2 * 1024 * 1024;
@@ -13,10 +21,14 @@ export type ScriptInput = {
   argsJson: string;
   contextJson: string;
   timeoutMs: number;
+  /** When that time is over, on the clock of Date.now(). */
+  deadline: number;
 };
 
 /** `reason` is for the server's log alone: why the interpreter did not load, which names the Engine's own files. */
-export type ScriptAnswer = { ok: true; value: unknown } | { ok: false; error: string; reason?: string };
+export type ScriptAnswer = ({ ok: true; value: unknown } | { ok: false; error: string; reason?: string }) & {
+  console?: ScriptConsole;
+};
 
 const OUT_OF_MEMORY = "The script ran out of memory";
 const NO_ERROR = "an object that is not an error";
@@ -71,6 +83,17 @@ function describeThrown(thrown: unknown, input: ScriptInput, linesBefore: number
     : said;
 }
 
+/** What the script wrote to its console, from the object that SCRIPT_CONSOLE keeps it in. */
+function readConsole(vm: QuickJSContext, written: QuickJSHandle): ScriptConsole | undefined {
+  const read = (name: string) => vm.getProp(written, name).consume(vm.dump);
+  try {
+    return { entries: JSON.parse(`[${read("entries")}]`), leftOut: { debug: read("debug"), warn: read("warn") } };
+  } catch {
+    // A script that filled the memory can leave no room to read it.
+    return undefined;
+  }
+}
+
 /**
  * `interpreter` loads QuickJS: from the package's own files, or as a phone's worker does it. `isFull` says whether the
  * interpreter has no memory left, not even for the error that says so: it throws null or an empty text in its place.
@@ -84,7 +107,6 @@ export async function runScriptInSandbox(
     `"use strict";`,
     `const args = JSON.parse(${JSON.stringify(input.argsJson)});`,
     `const context = JSON.parse(${JSON.stringify(input.contextJson)});`,
-    `const console = Object.freeze({ log() {} });`,
     `JSON.stringify((function() {`,
   ];
   let quickJs: QuickJSWASMModule;
@@ -94,18 +116,36 @@ export async function runScriptInSandbox(
     const reason = (error instanceof Error && error.stack) || String(error);
     return { ok: false, error: "The script interpreter did not load", reason };
   }
+  let console: ScriptConsole | undefined;
+  let full = false;
   try {
     const source = [...before, input.scriptBody, `}).call(undefined));`].join("\n");
-    const serialized = quickJs.evalCode(source, {
-      memoryLimitBytes: MEMORY_LIMIT_BYTES,
-      maxStackSizeBytes: STACK_LIMIT_BYTES,
-      shouldInterrupt: shouldInterruptAfterDeadline(Date.now() + input.timeoutMs),
+    const serialized = Scope.withScope((scope) => {
+      const vm = scope.manage(quickJs.newContext());
+      const written = scope.manage(vm.newObject(vm.null));
+      vm.setProp(written, "entries", scope.manage(vm.newString("")));
+      for (const level of ["debug", "warn"]) vm.setProp(written, level, scope.manage(vm.newNumber(0)));
+      vm.setProp(vm.global, "written", written);
+      vm.unwrapResult(vm.evalCode(SCRIPT_CONSOLE, "console.js")).dispose();
+      vm.runtime.setInterruptHandler(shouldInterruptAfterDeadline(input.deadline));
+      vm.runtime.setMemoryLimit(MEMORY_LIMIT_BYTES);
+      vm.runtime.setMaxStackSize(STACK_LIMIT_BYTES);
+      try {
+        const result = vm.evalCode(source, "eval.js");
+        // Without the limit, so that copying what came of it does not go over it.
+        vm.runtime.setMemoryLimit(-1);
+        if (result.error) throw vm.dump(scope.manage(result.error));
+        return vm.dump(scope.manage(result.value));
+      } finally {
+        full = isFull();
+        console = readConsole(vm, written);
+      }
     });
-    return { ok: true, value: typeof serialized === "string" ? JSON.parse(serialized) : { result: "OK" } };
+    return { ok: true, value: typeof serialized === "string" ? JSON.parse(serialized) : { result: "OK" }, console };
   } catch (error) {
     // The interpreter's own error, such as too many calls inside each other. Its other lines are about its files.
-    if (error instanceof Error) return { ok: false, error: error.message.split("\n", 1)[0]! };
-    const noRoomForError = (error === null || error === "") && isFull();
-    return { ok: false, error: noRoomForError ? OUT_OF_MEMORY : describeThrown(error, input, before.length) };
+    if (error instanceof Error) return { ok: false, error: error.message.split("\n", 1)[0]!, console };
+    const noRoomForError = (error === null || error === "") && full;
+    return { ok: false, error: noRoomForError ? OUT_OF_MEMORY : describeThrown(error, input, before.length), console };
   }
 }

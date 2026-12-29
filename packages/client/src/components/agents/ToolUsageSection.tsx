@@ -72,6 +72,11 @@ export function ToolUsageSection({ toolId }: { toolId: string }) {
                     <p className="font-mono text-[0.6875rem] whitespace-pre-wrap text-[var(--muted-foreground)] [overflow-wrap:anywhere]">
                       {t("ui.agents.toolUsage.arguments", { arguments: failure.arguments })}
                     </p>
+                    {failure.console && (
+                      <p className="max-h-48 overflow-y-auto font-mono text-[0.6875rem] whitespace-pre-wrap text-[var(--muted-foreground)] [overflow-wrap:anywhere]">
+                        {t("ui.agents.toolUsage.console", { console: failure.console })}
+                      </p>
+                    )}
                   </li>
                 ))}
               </ul>

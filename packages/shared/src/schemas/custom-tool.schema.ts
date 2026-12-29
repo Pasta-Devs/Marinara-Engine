@@ -40,6 +40,8 @@ export interface CustomToolFailure {
   error: string;
   /** What the model sent, as it wrote it, cut when long. It need not be valid JSON. */
   arguments: string;
+  /** What a script wrote to its console before it failed, an entry a line. */
+  console?: string;
 }
 
 /** What a custom tool's calls came to while the "usageAndActivationStats" switch was on. */
