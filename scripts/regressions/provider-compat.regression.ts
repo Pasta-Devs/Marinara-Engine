@@ -2620,6 +2620,12 @@ try {
 // request must ask for image alone; the handful that also return text opt in.
 const openRouterModalityRequests: Array<{ url: string | undefined; model: unknown; modalities: unknown }> = [];
 const openRouterModalityServer = createServer(async (request, response) => {
+  // OpenRouter's image list, read before the first request; this fixture has none.
+  if (request.url === "/api/v1/images/models") {
+    response.writeHead(404);
+    response.end();
+    return;
+  }
   const chunks: Buffer[] = [];
   for await (const chunk of request) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
   const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as Record<string, unknown>;
