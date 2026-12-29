@@ -80,7 +80,7 @@ Marinara Engine 是一个 AI 聊天应用，提供 Conversation(对话模式)、
 - 流式输出：`enableStreaming` 和 `streamingSpeed`。
 - Conversation 主题：消息气泡的渐变色。
 - 声音：`convoNotificationSound` 和 `rpNotificationSound`。
-- 行为：`confirmBeforeDelete`、`enterToSendRP`、`enterToSendConvo`、`weatherEffects` 和 `guideGenerations`。
+- 行为：`enterToSendRP`、`enterToSendConvo`、`weatherEffects` 和 `guideGenerations`。
 - 导航：`rightPanel`、`rightPanelOpen`、`sidebarOpen`、`settingsTab`、全部 `*DetailId` 字段和 `modal`。
 - 侧边栏布局：`sidebarSide`（`"right"` 或 `"left"`，默认为 `"right"`，跨设备同步，`resetAppearanceSettings` 会将它重置为 `"right"`），以及 `sidebarWidth` / `rightPanelWidth`（保持相等；用 `selectSharedSidebarWidth` 读取）。
 

@@ -166,7 +166,7 @@ pnpm localization:ui-check
 `packages/client/src/lib/settings-registry.ts`. У каждого элемента управления там есть `labelKey` и `descriptionKey`
 рядом с английскими `label` и `description`. Если английский текст элемента совпадает, используйте его существующий
 ключ; иначе добавьте в `en.json` ключ `settings.search.<id>.label` или `.description`, где id элемента записан в
-camelCase (например, `settings.search.hideChatHelpButton.description`). `pnpm localization:check` завершается ошибкой,
+camelCase (например, `settings.search.musicPlayer.description`). `pnpm localization:check` завершается ошибкой,
 если у элемента нет ключа, если ключа нет в `en.json` или если английский текст в реестре больше не совпадает с
 текстом в `en.json`.
 

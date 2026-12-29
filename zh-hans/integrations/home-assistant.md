@@ -29,6 +29,7 @@ WEBHOOK_LOCAL_URLS_ENABLED=true
 
 - 同一台机器：连接开箱即用。
 - 另一台设备：Marinara 默认会拦截。把那台设备的 IP 地址（它在网络中的编号地址）加进 `.env` 里的 `IP_ALLOWLIST`。如果家里的网络完全可信，也可以改为设置 `ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK=true`。
+- 另一台设备：创建和修改工具还需要 Marinara 的管理员密钥，也就是用于高风险操作的第二个密码。先[生成管理员密钥](../REMOTE_ACCESS.md#admin-access-and-privileged-actions)，再在设置集成时把它填进 **Admin Secret**。
 - 如果 Marinara 设置了 `BASIC_AUTH_USER` 和 `BASIC_AUTH_PASS`(也就是登录)，集成无法登录。这时它只能在同一台机器上工作，或者从 `IP_ALLOWLIST` 里的设备工作。
 
 该选哪种做法，见[远程访问](../REMOTE_ACCESS.md)。
@@ -48,7 +49,7 @@ WEBHOOK_LOCAL_URLS_ENABLED=true
 
 1. 打开 **Settings → Devices & Services**(设置 → 设备与服务)，点击 **Add Integration**(添加集成)。
 2. 搜索 **Marinara Engine**。
-3. 填入 Marinara 运行所在的 **Host**(主机) 和 **Port**(端口)。默认是 `localhost` 和 `7860`。
+3. 填入 Marinara 运行所在的 **Host**(主机) 和 **Port**(端口)。默认是 `localhost` 和 `7860`。如果 Home Assistant 运行在另一台设备上，还要填写 **Admin Secret**(管理员密钥)。
 4. 点击 **Submit**(提交)。
 
 如果没有成功：Home Assistant 访问不到 Marinara 时会报错。见[故障排查](#troubleshooting)。
@@ -74,10 +75,11 @@ WEBHOOK_LOCAL_URLS_ENABLED=true
 
 ## 选择 AI 可以使用哪些工具
 
-工具分成八类。要选择 Marinara 可以使用哪几类，打开 **Settings → Devices & Services**，点击 **Marinara Engine**，再点击 **Configure**(配置)。这里有两个选项：
+工具分成八类。要选择 Marinara 可以使用哪几类，打开 **Settings → Devices & Services**，点击 **Marinara Engine**，再点击 **Configure**(配置)。这里有三个选项：
 
 - **Primary Chat**(主聊天)：Home Assistant 服务默认作用的聊天。
 - **Exposed Tool Categories**(开放的工具类别)：允许 Marinara 使用的类别。
+- **Admin Secret**(管理员密钥)：Marinara 的管理员密钥，只有 Home Assistant 运行在另一台设备上时才需要。清空输入框即可移除。
 
 | 类别 | 默认 | 工具 |
 | --- | --- | --- |
@@ -92,7 +94,7 @@ WEBHOOK_LOCAL_URLS_ENABLED=true
 
 > **警告：** **Generic Service Calls (Advanced)** 允许 AI 调用任意 Home Assistant 服务。**Locks** 允许它给门上锁和解锁。两者默认都是关闭的，确实需要时再开启。
 
-多数工具既接受单个设备，也接受房间名。给的是房间名时，工具会作用于那个房间里所有匹配的设备。类别的改动要等你按下 **Marinara Sync HA Tools** 或重启 Home Assistant 之后才生效。
+多数工具既接受单个设备，也接受房间名。给的是房间名时，工具会作用于那个房间里所有匹配的设备。类别或管理员密钥的改动要等你按下 **Marinara Sync HA Tools** 或重启 Home Assistant 之后才生效。
 
 ## Home Assistant 里的实体
 
@@ -160,6 +162,8 @@ automation:
 ### Tools 里看不到这些工具
 
 按一下 **Marinara Sync HA Tools**，或者重启 Home Assistant，然后到 Presets 面板的 **Tools** 选项卡里查看。
+
+如果 Home Assistant 运行在另一台设备上，没有正确的管理员密钥，Marinara 会拒绝这些工具。这时 Home Assistant 的 **Settings → System → Repairs** 里会显示 Marinara 的答复。点击该集成的 **Configure**，在 **Admin Secret** 里填入密钥，然后再按一次 **Marinara Sync HA Tools**。
 
 ### 聊天里没有 Home Assistant 智能体
 

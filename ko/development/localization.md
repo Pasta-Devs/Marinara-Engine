@@ -158,7 +158,7 @@ pnpm localization:ui-check
 설정 검색, 옴니바, Professor Mari는 `packages/client/src/lib/settings-registry.ts`의 `SETTINGS_SEARCHABLE_CONTROLS`에서
 설정 이름을 읽습니다. 그곳의 각 컨트롤에는 영어 `label`, `description`과 함께 `labelKey`, `descriptionKey`가 붙어 있습니다.
 영어 텍스트가 같으면 컨트롤의 기존 키를 재사용하세요. 그렇지 않으면 컨트롤 ID를 camelCase로 써서
-`settings.search.<id>.label` 또는 `.description`을 `en.json`에 추가하세요(예: `settings.search.hideChatHelpButton.description`).
+`settings.search.<id>.label` 또는 `.description`을 `en.json`에 추가하세요(예: `settings.search.musicPlayer.description`).
 컨트롤에 키가 없거나, 키가 `en.json`에 없거나, 레지스트리의 영어가 `en.json` 텍스트와 더 이상 일치하지 않으면
 `pnpm localization:check`가 실패합니다.
 

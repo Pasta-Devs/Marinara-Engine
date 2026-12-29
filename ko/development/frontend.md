@@ -80,7 +80,7 @@ Chats와 패널은 사이드바를 공유하므로 모든 화면 크기에서 �
 - 스트리밍: `enableStreaming`, `streamingSpeed`.
 - Conversation 테마: 메시지 말풍선의 그라데이션 색상.
 - 소리: `convoNotificationSound`, `rpNotificationSound`.
-- 동작: `confirmBeforeDelete`, `enterToSendRP`, `enterToSendConvo`, `weatherEffects`, `guideGenerations`.
+- 동작: `enterToSendRP`, `enterToSendConvo`, `weatherEffects`, `guideGenerations`.
 - 화면 이동: `rightPanel`, `rightPanelOpen`, `sidebarOpen`, `settingsTab`, `*DetailId` 필드 전부, `modal`.
 - 사이드바 레이아웃: `sidebarSide`(`"right"` 또는 `"left"`, 기본값은 `"right"`, 기기 간 동기화되며 `resetAppearanceSettings`가 `"right"`로 초기화), `sidebarWidth` / `rightPanelWidth`(같게 유지하며 `selectSharedSidebarWidth`로 읽음).
 

@@ -64,7 +64,7 @@ Fordert dein Gerät reduzierte Bewegung an, entfallen beide Animationen.
 - **Position der Seitenleiste** dockt die Seitenleiste **Rechts** (Standard) oder **Links** im Fenster an. Bei **Links** wird die obere Leiste gespiegelt: **Chats** und die Panel-Schaltflächen wandern nach links, **Startseite** nach rechts. Auf Smartphones und Tablets wird die obere Leiste ebenfalls gespiegelt: Auf einem Smartphone im Hochformat wandert die Schaltfläche **Mehr** nach links, und ihr Menü öffnet sich von dort. Die Panels öffnen sich dort weiterhin im Vollbild.
 - **Compact app header** fasst die obere Leiste und die Tabs der **Startseite** in einer Zeile zusammen. Bei wenig Platz haben angeheftete Apps Vorrang.
 - **Full-width top bar** platziert die Desktop-Seitenleiste und angedockte Fenster unter der oberen Leiste, damit deren Schaltflächen an ihrem Platz bleiben.
-- **Saisonale ME-Themes deaktivieren** schaltet Feiertagsdekorationen und automatische Mari-Wechsel aus. Wann Feiertags-Maris freigeschaltet werden, ändert sich dadurch nicht.
+- **Seasonal themes** (Saisonale Themes, standardmäßig an) schmückt Marinara an Feiertagen und wechselt Mari automatisch. Feiertags-Maris werden an denselben Tagen freigeschaltet, auch wenn der Schalter aus ist.
 - **Chat Settings in the top bar** (Chat-Einstellungen in der oberen Leiste, standardmäßig aus) verschiebt die Schaltfläche **Chat Settings** am Telefon oder in einem schmalen Fenster (unter 768 Pixeln) in die obere Leiste neben **More**, statt sie über dem Chat schweben zu lassen. Das gilt in jedem Chat-Modus. In breiteren Fenstern schwebt die Schaltfläche weiterhin.
 
 ### App icon

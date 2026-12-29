@@ -80,7 +80,7 @@ A store persistida (em localStorage, pelo middleware `persist` do Zustand); toda
 - Streaming (o texto aparece conforme é escrito): `enableStreaming` e `streamingSpeed`.
 - Tema do Conversation: cores de gradiente dos balões de mensagem.
 - Som: `convoNotificationSound` e `rpNotificationSound`.
-- Comportamento: `confirmBeforeDelete`, `enterToSendRP`, `enterToSendConvo`, `weatherEffects` e `guideGenerations`.
+- Comportamento: `enterToSendRP`, `enterToSendConvo`, `weatherEffects` e `guideGenerations`.
 - Navegação: `rightPanel`, `rightPanelOpen`, `sidebarOpen`, `settingsTab`, todos os campos `*DetailId` e `modal`.
 - Layout da barra lateral: `sidebarSide` (`"right"` ou `"left"`, padrão `"right"`, sincronizado entre dispositivos e redefinido para `"right"` por `resetAppearanceSettings`) e `sidebarWidth` / `rightPanelWidth` (mantidos iguais; leia os valores com `selectSharedSidebarWidth`).
 

@@ -54,8 +54,6 @@ A exclusão é definitiva. Ela também interrompe qualquer resposta que ainda es
 
 Se o chat tiver várias ramificações, a janela informa quantas e oferece **Delete This Branch Only** (excluir só esta ramificação) ou **Delete All N branches** (excluir todas as N ramificações). Para gerenciar ramificações sem excluir o chat, veja [Excluir uma ramificação](branches.md#delete-a-branch).
 
-A configuração geral do aplicativo **Confirm before deleting** (confirmar antes de excluir) controla essas caixas de diálogo. Ela vem ativada por padrão e fica em **Settings → General** (Configurações → Geral).
-
 ## Pastas de chats
 
 As pastas agrupam chats dentro de uma aba de modo.

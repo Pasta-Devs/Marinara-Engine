@@ -1,6 +1,6 @@
 {
   "language": "pt-br",
-  "sourceCommit": "63166bd90065952603dc0b0ab1025d200de7545e",
+  "sourceCommit": "f26da92c0b092b9aba0a0ff792277cb8eb76d0e7",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -94,8 +94,8 @@
     },
     {
       "path": "appearance/appearance-settings.md",
-      "sha256": "f193afa3aaaf824280904c5a25e9c742979b0eca57fc91b3f6078dec46d2331c",
-      "bytes": 22700
+      "sha256": "5bf3c0da39add63f8975eb522fd71d94401bc76198f9a01a577f241bada24463",
+      "bytes": 22703
     },
     {
       "path": "appearance/card-css-theming.md",
@@ -179,8 +179,8 @@
     },
     {
       "path": "chats/chat-settings.md",
-      "sha256": "9831f825ed2be45a2066f58a338cb81b3af0277f5760d94c24e56ec799cc7120",
-      "bytes": 15839
+      "sha256": "2cfce939f097aedb8f417f647dff2d28a905d35a8b37c4cda03607bd35b71bb7",
+      "bytes": 15831
     },
     {
       "path": "chats/connected-chats.md",
@@ -204,8 +204,8 @@
     },
     {
       "path": "chats/managing-chats.md",
-      "sha256": "d1be5ee544427a6eb4a73bf888df9943cdb1e3043cf0684a65ee8194fa86965f",
-      "bytes": 11038
+      "sha256": "71de6d2b455ae0b8afcb700c69adc8d840ca80f809eba430b46eb3ca35ab2983",
+      "bytes": 10816
     },
     {
       "path": "chats/messages.md",
@@ -219,7 +219,7 @@
     },
     {
       "path": "chats/sending-and-streaming.md",
-      "sha256": "ef1665aed922501a8501e4332e95a1d8a0f7846da363067e6d9c15595d78cd64",
+      "sha256": "c5fc2c61e78cdf78444ea0768c1cf1de8b9be5f152190593380c5bba6819f838",
       "bytes": 21107
     },
     {
@@ -339,8 +339,8 @@
     },
     {
       "path": "development/frontend.md",
-      "sha256": "646c38d76b6cc0b544215fa327bdea7fc1f1a2eb398b6546ab313a9cc9255f1b",
-      "bytes": 71884
+      "sha256": "2e21d3c447fb7251de62d4b2480dd3a3ede6d240c696b2af30aedc1d67b6c0e9",
+      "bytes": 71861
     },
     {
       "path": "development/game-combat-ai.md",
@@ -359,8 +359,8 @@
     },
     {
       "path": "development/localization.md",
-      "sha256": "82939a6c57b89337168cb819f66a92202c0be69eeed57a0b97adc0e9534d7883",
-      "bytes": 12634
+      "sha256": "5ee7b9e47caf8c188e626551ac8fa2c4746642f621ba9a79e05a0de689513292",
+      "bytes": 12627
     },
     {
       "path": "development/logging.md",
@@ -544,8 +544,8 @@
     },
     {
       "path": "home/professor-mari.md",
-      "sha256": "52b944d99bd2c609cc788d17799b571206f037abe715f97bdae674684354bccb",
-      "bytes": 35185
+      "sha256": "0bd56183f6d16add5277e0abc8e69b901d87436c14631f9b07ad386427cf7a05",
+      "bytes": 35160
     },
     {
       "path": "home/tutorial.md",
@@ -609,8 +609,8 @@
     },
     {
       "path": "integrations/home-assistant.md",
-      "sha256": "75eff462868f4b1d8cda2761483f3543609d16571615f3124c37054c8d9c143c",
-      "bytes": 11634
+      "sha256": "1aa9628316a9feff8a6b81c2edd23737566ad828cc468d1bc80e10e4fb4793dc",
+      "bytes": 12557
     },
     {
       "path": "integrations/message-translation.md",
@@ -689,8 +689,8 @@
     },
     {
       "path": "media/scene-video.md",
-      "sha256": "03dfe9d69136eaa425d2915d63d8b3ebc6c8cb3bfb491d097a3710e8f4c46608",
-      "bytes": 20907
+      "sha256": "e2f343cdc543b9445f2270c02636a3efaaa1542698ce8a2bc25797be791b85c3",
+      "bytes": 21371
     },
     {
       "path": "media/style-profiles.md",
@@ -779,8 +779,8 @@
     },
     {
       "path": "settings/settings-overview.md",
-      "sha256": "d0bb0375a50ea62362ded029ae67acbae643c5a2a9efe979f9e14d7558ffa743",
-      "bytes": 21616
+      "sha256": "dd4b82e261b5d35331a60c16e90a4b43ee5a3539a8284bb71769b33b33c4f7d2",
+      "bytes": 21460
     }
   ]
 }

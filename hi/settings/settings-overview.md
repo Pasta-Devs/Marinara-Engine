@@ -42,7 +42,7 @@
 
 | सेक्शन | क्या कंट्रोल करता है |
 | --- | --- |
-| **App Behavior** | भाषा, डिलीट की सुरक्षा, दिखाने और छिपाने वाले स्विच। [App Behavior](#app-behavior) देखें। |
+| **App Behavior** | भाषा, चैट का **Help** बटन, अचीवमेंट और **Music Player**। [App Behavior](#app-behavior) देखें। |
 | **Notifications** | नोटिफ़िकेशन की आवाज़ें, ब्राउज़र और Android के नोटिफ़िकेशन, और ntfy के ज़रिए पुश नोटिफ़िकेशन। [Notifications](#notifications) देखें। |
 | **Responses** | स्ट्रीमिंग, ट्रिमिंग और **Messages per page**। [संदेश भेजना और स्ट्रीमिंग](../chats/sending-and-streaming.md) देखें। |
 | **Input & Editing** | **Send on Enter**, **Quick replies**, स्वाइप और एडिट के शॉर्टकट। [Input and Editing](#input-and-editing) देखें। |
@@ -54,8 +54,7 @@
 | --- | --- |
 | **Language** | इंटरफ़ेस की भाषा तय करती है। यह मॉडल के प्रॉम्प्ट या चैट का कंटेंट नहीं बदलती। जिस टेक्स्ट का अनुवाद अभी नहीं हुआ, वह अंग्रेज़ी में दिखता है। अरबी में लेआउट दाएँ से बाएँ चलता है। नया इंस्टॉल सबसे पहले भाषा पूछता है। डिफ़ॉल्ट: English। |
 | **Documentation Language** | बिल्ट-इन गाइड की भाषा तय करती है। नीचे देखें। डिफ़ॉल्ट: English। |
-| **Confirm before deleting** | Marinara किसी चैट, कैरेक्टर या दूसरी चीज़ को हमेशा के लिए मिटाए, उससे पहले पूछती है। डिफ़ॉल्ट: चालू। |
-| **Hide chat Help button** | Conversation, Roleplay और Game चैट से **Help** बटन छिपाती है। डिफ़ॉल्ट: बंद। |
+| **Chat Help button** | Conversation, Roleplay और Game चैट में **Help** बटन दिखाती है। डिफ़ॉल्ट: चालू। |
 | **Show Android status bar** | समय, बैटरी और नोटिफ़िकेशन के आइकन Marinara के ऊपर दिखते रखती है। सिर्फ़ Android ऐप में काम करती है। डिफ़ॉल्ट: बंद। |
 | **Achievements** | अचीवमेंट गिनती है, अनलॉक की सूचनाएँ दिखाती है, और Home का बुकमार्क और विजेट दिखाती है। [अचीवमेंट](../home/achievements.md) देखें। डिफ़ॉल्ट: चालू। |
 | **Music Player** | छोटा Music Player दिखाती है। इसके लिए **Agents → Agent Organizer** से **Music DJ** एजेंट चाहिए, और उसे इंस्टॉल करने तक यह स्विच धूसर रहता है। [Music DJ: Spotify, YouTube और लोकल म्यूज़िक](../media/music.md) देखें। डिफ़ॉल्ट: चालू। |
@@ -119,7 +118,7 @@ Marinara नोटिफ़िकेशन के लिए एक बिल्�
 | **Up arrow edits last message** | खाली इनपुट में Up Arrow दबाने पर आपका पिछला संदेश एडिट होता है। |
 | **Double-click edits messages in Roleplay** (डबल-क्लिक से संदेश एडिट हों) | Roleplay के संदेश पर डबल-क्लिक करने से वह एडिट होता है। |
 
-**Responses** सेक्शन में **Enable streaming**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (डिफ़ॉल्ट रूप से चालू) और **Messages per page** हैं। [संदेश भेजना और स्ट्रीमिंग](../chats/sending-and-streaming.md) देखें। संदेश की क्रियाओं के लिए [संदेश की क्रियाएँ: एडिट, डिलीट, स्वाइप, दोबारा जेनरेट](../chats/messages.md) देखें।
+**Responses** सेक्शन में **Stream responses**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (डिफ़ॉल्ट रूप से चालू) और **Messages per page** हैं। [संदेश भेजना और स्ट्रीमिंग](../chats/sending-and-streaming.md) देखें। संदेश की क्रियाओं के लिए [संदेश की क्रियाएँ: एडिट, डिलीट, स्वाइप, दोबारा जेनरेट](../chats/messages.md) देखें।
 
 ### Text Rules
 

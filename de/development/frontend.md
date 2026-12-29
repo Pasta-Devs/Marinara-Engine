@@ -80,7 +80,7 @@ Der persistierte Store (localStorage über die Zustand-`persist`-Middleware); je
 - Streaming: `enableStreaming` und `streamingSpeed`.
 - Conversation-Theme: Verlaufsfarben der Nachrichtenblasen.
 - Ton: `convoNotificationSound` und `rpNotificationSound`.
-- Verhalten: `confirmBeforeDelete`, `enterToSendRP`, `enterToSendConvo`, `weatherEffects` und `guideGenerations`.
+- Verhalten: `enterToSendRP`, `enterToSendConvo`, `weatherEffects` und `guideGenerations`.
 - Navigation: `rightPanel`, `rightPanelOpen`, `sidebarOpen`, `settingsTab`, sämtliche `*DetailId`-Felder und `modal`.
 - Seitenleistenlayout: `sidebarSide` (`"right"` oder `"left"`, Standard `"right"`, geräteübergreifend synchronisiert und durch `resetAppearanceSettings` auf `"right"` zurückgesetzt) sowie `sidebarWidth` / `rightPanelWidth` (werden gleich gehalten; lies sie mit `selectSharedSidebarWidth`).
 

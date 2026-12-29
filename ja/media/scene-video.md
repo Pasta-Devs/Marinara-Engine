@@ -89,6 +89,8 @@ Gallery上部の操作列にある**Video**は、`/video`と同じく、最新�
 
 ### Game Modeの場合
 
+始める前に: **Chat Settings → Agents → Illustrator**(チャット設定 → エージェント → Illustrator)で**Enable Scene Videos**をオンにしてください。新しいゲームではオフになっていて、オフの間はGalleryに動画のボタンが表示されません。
+
 1. **Images**に画像が1枚以上あることを確かめます。**Illustrate**を使うか、画像をアップロードします。
 2. Gallery上部の操作列で**Video**をクリックします。
 3. **Settings → Images & Video → Overall Generations**(設定 → 画像と動画 → 生成全般)で**Review image and video prompts**(送信前にメディアのプロンプトを表示)がオンになっている場合は、プロンプトを確認または編集し、**Generate**をクリックします。キャンセルした場合、リクエストは送られません。
@@ -154,7 +156,7 @@ Game Modeには、シーン動画を作る2つ目の場所として**Game Assets
 2. **Generate video**(「Generate a scene video from the latest illustration」)をクリックします。
 3. 完成すると、いちばん新しいクリップがそこで再生されます。
 
-**Generate video**は、ゲームに動画モデルとシーンのイラストの両方がそろうまで押せません。早すぎるタイミングでクリックすると、「Choose a Video Generation connection in Game Settings first.」(ゲームに動画モデルを設定してください)や、「Generate a scene illustration before generating a scene video.」と表示されることがあります。クリップの生成に失敗すると、パネルに「Scene video generation failed.」と表示されます。もう一度試し、それでも失敗が続く場合はキーを確認してください。
+**Generate video**は、**Enable Scene Videos**がオンのときに表示されます。シーンのイラストと動画モデル(ゲーム独自のもの、またはデフォルトの**Video**モデル)がそろうまで押せません。Galleryでは、「Choose a Video Generation connection in Game Settings first.」(ゲームの動画モデルを選ぶか、デフォルトを設定してください)や、「Generate a scene illustration before generating a scene video.」と表示されることがあります。クリップの生成に失敗すると、パネルに「Scene video generation failed.」と表示されます。もう一度試し、それでも失敗が続く場合はキーを確認してください。
 
 ## チャットで使う動画モデルを選ぶ
 
@@ -184,7 +186,7 @@ Game Modeのチャットを作成するとき、ビジュアル生成をオン�
 
 ### 「Choose a Video Generation connection」と表示される
 
-チャットに動画モデルがありません。**Chat Settings → Agents → Scene Videos**(チャット設定 → エージェント → シーン動画)を開いて選んでください。一覧が空の場合は、**Connections**(接続)で追加します。
+チャットに動画モデルがなく、デフォルトもありません。**Chat Settings → Agents → Scene Videos**(チャット設定 → エージェント → シーン動画)を開いて選ぶか、[デフォルトを設定](#make-it-the-default-video-model)してください。一覧が空の場合は、**Connections**(接続)で追加します。
 
 ### 「Add or generate a gallery image before generating a scene video」と表示される
 

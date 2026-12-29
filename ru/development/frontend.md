@@ -80,7 +80,7 @@ Marinara Engine – это приложение для чата с ИИ, в ко
 - Стриминг: `enableStreaming` и `streamingSpeed`.
 - Тема оформления режима Conversation: цвета градиента для пузырьков сообщений.
 - Звук: `convoNotificationSound` и `rpNotificationSound`.
-- Поведение: `confirmBeforeDelete`, `enterToSendRP`, `enterToSendConvo`, `weatherEffects` и `guideGenerations`.
+- Поведение: `enterToSendRP`, `enterToSendConvo`, `weatherEffects` и `guideGenerations`.
 - Навигация: `rightPanel`, `rightPanelOpen`, `sidebarOpen`, `settingsTab`, все поля `*DetailId` и `modal`.
 - Компоновка боковой панели: `sidebarSide` (`"right"` или `"left"`, по умолчанию `"right"`, синхронизируется между устройствами и сбрасывается в `"right"` через `resetAppearanceSettings`) и `sidebarWidth` / `rightPanelWidth` (поддерживаются равными; читайте их через `selectSharedSidebarWidth`).
 

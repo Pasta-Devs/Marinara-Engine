@@ -89,6 +89,8 @@ Gotowy klip odtwarza się bezpośrednio w czacie, pod najnowszą odpowiedzią, n
 
 ### W trybie Game Mode
 
+Zanim zaczniesz: włącz **Enable Scene Videos** w **Chat Settings → Agents → Illustrator** (ustawienia czatu, agenci, Illustrator). W nowej grze ta opcja jest wyłączona, a dopóki jest wyłączona, galeria nie pokazuje przycisków wideo.
+
 1. Sprawdź, czy w zakładce **Images** jest przynajmniej jeden obraz. Użyj przycisku **Illustrate** albo wgraj obraz.
 2. Kliknij przycisk **Video** w rzędzie akcji na górze galerii.
 3. Jeśli opcja **Pokazuj polecenia mediów przed wysłaniem** jest włączona (**Ustawienia → Obrazy i wideo → Ogólne generowanie**), przejrzyj lub popraw prompt i kliknij **Generate**. Anulowanie nie wysyła żadnego żądania.
@@ -154,7 +156,7 @@ Tryb Game Mode ma drugie miejsce do tworzenia wideo sceny: **Game Assets**. Klik
 2. Kliknij **Generate video** ("Generate a scene video from the latest illustration").
 3. Gotowy najnowszy klip odtwarza się w tym miejscu.
 
-Przycisk **Generate video** pozostaje nieaktywny, dopóki gra nie ma zarówno modelu wideo, jak i ilustracji sceny. Po zbyt wczesnym kliknięciu może pojawić się komunikat "Choose a Video Generation connection in Game Settings first." (ustaw model wideo dla gry) albo "Generate a scene illustration before generating a scene video." Gdy klip się nie uda, panel pokazuje "Scene video generation failed." Spróbuj ponownie, a przy powtarzających się błędach sprawdź klucz.
+Przycisk **Generate video** pojawia się, gdy opcja **Enable Scene Videos** jest włączona. Pozostaje nieaktywny, dopóki nie ma ilustracji sceny i modelu wideo, własnego modelu gry albo domyślnego modelu **Video**. W galerii może pojawić się komunikat "Choose a Video Generation connection in Game Settings first." (wybierz model wideo dla gry albo ustaw domyślny) albo "Generate a scene illustration before generating a scene video." Gdy klip się nie uda, panel pokazuje "Scene video generation failed." Spróbuj ponownie, a przy powtarzających się błędach sprawdź klucz.
 
 ## Wybór modelu wideo dla czatu
 
@@ -184,7 +186,7 @@ Agent Storyboard do pobrania zamienia scenę w uporządkowane obrazy klatek kluc
 
 ### "Choose a Video Generation connection"
 
-Czat nie ma modelu wideo. Otwórz **Chat Settings → Agents → Scene Videos** i wybierz model. Jeśli lista jest pusta, dodaj go w panelu **Connections**.
+Czat nie ma modelu wideo i nie ma modelu domyślnego. Otwórz **Chat Settings → Agents → Scene Videos** i wybierz model albo [ustaw domyślny](#make-it-the-default-video-model). Jeśli lista jest pusta, dodaj go w panelu **Connections**.
 
 ### "Add or generate a gallery image before generating a scene video"
 

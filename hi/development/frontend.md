@@ -80,7 +80,7 @@ UI और रनटाइम स्टेट के लिए क्लाइं
 - स्ट्रीमिंग: `enableStreaming` और `streamingSpeed`।
 - Conversation थीम: संदेश बबल के ग्रेडिएंट रंग।
 - ध्वनि: `convoNotificationSound` और `rpNotificationSound`।
-- व्यवहार: `confirmBeforeDelete`, `enterToSendRP`, `enterToSendConvo`, `weatherEffects`, और `guideGenerations`।
+- व्यवहार: `enterToSendRP`, `enterToSendConvo`, `weatherEffects`, और `guideGenerations`।
 - नेविगेशन: `rightPanel`, `rightPanelOpen`, `sidebarOpen`, `settingsTab`, सारे `*DetailId` फ़ील्ड, और `modal`।
 - साइडबार लेआउट: `sidebarSide` (`"right"` या `"left"`, डिफ़ॉल्ट `"right"`, डिवाइस के बीच सिंक होता है और `resetAppearanceSettings` इसे फिर `"right"` पर सेट करता है), और `sidebarWidth` / `rightPanelWidth` (बराबर रखे जाते हैं; इन्हें `selectSharedSidebarWidth` से पढ़ें)।
 
