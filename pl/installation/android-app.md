@@ -110,6 +110,8 @@ Gdy aplikacja jest połączona z innym urządzeniem, dostajesz to powiadomienie 
 
 Nie zamykaj aplikacji przesunięciem na liście ostatnich aplikacji i nie dotykaj **Stop** (zatrzymaj) na liście aktywnych aplikacji systemu Android. Niedokończona odpowiedź by przepadła. Odpowiedź może się też urwać, gdy w ustawieniach systemu Android zużycie baterii przez aplikację jest ustawione na **Restricted** (z ograniczeniami).
 
+<a id="update-the-app"></a>
+
 ## Aktualizacja aplikacji
 
 Aplikacja nie szuka nowych wersji sama. Swoją wersję sprawdzisz w **Settings → Advanced → App version** (ustawienia, zaawansowane, wersja aplikacji).
@@ -124,6 +126,39 @@ Czaty i ustawienia zostają.
 > **Ostrzeżenie:** Nie usuwaj aplikacji, żeby ją zaktualizować. Razem z nią Android usuwa twoje czaty i postacie.
 
 Jeśli aplikacja jest połączona z innym urządzeniem, zaktualizuj aplikację Marinara także na nim. Zobacz [Aktualizacja aplikacji Marinara Engine](../UPGRADING.md).
+
+<a id="switch-to-a-pre-release-channel"></a>
+
+## Przełączanie na kanał przedpremierowy
+
+Kanał wydań to wersja Marinara, którą uruchamia aplikacja. **Latest Stable** jest dołączona do aplikacji. Pozostałe kanały, na przykład **Staging/UAT**, to wersje, które są jeszcze testowane: dostają nowe funkcje jako pierwsze i mogą mieć błędy.
+
+Kanały wydań są tylko w aplikacji z GitHuba. Kopia z Google Play dostaje wersje z Google Play i nie ma **Release Channel**.
+
+1. Otwórz **Settings → Advanced → App Version** (Ustawienia → Zaawansowane → Serwer i aktualizacje) i znajdź **Release Channel** (kanał wydań).
+2. Wybierz kanał. Wiersz pod nim mówi, czym jest ten kanał.
+3. Stuknij **Switch channel** (Zmień kanał). Aplikacja pobiera kanał i pokazuje postęp.
+4. Stuknij **Restart now** (Uruchom ponownie teraz). Marinara uruchamia się ponownie na nowym kanale.
+
+Pobieranie wymaga połączenia z internetem i trochę wolnego miejsca. Aplikacja sprawdza każde pobranie, zanim go użyje. Jeśli kanał dwa razy zatrzyma się podczas uruchamiania, aplikacja wraca do **Latest Stable** i pod **Release Channel** podaje powód. Jeśli twoje dane są już w formacie, którego **Latest Stable** nie potrafi otworzyć, aplikacja zostaje na kanale.
+
+Gdy kanał zapisuje twoje dane w nowszym formacie przechowywania niż obecny, aplikacja najpierw kopiuje dane do kopii zapasowej w swojej prywatnej pamięci. **Latest Stable** w twojej aplikacji może nie otworzyć danych w nowszym formacie. Aby mieć kopię, którą przywrócisz w dowolnym miejscu, [pobierz kopię zapasową](#keep-a-copy-of-your-data) przed zmianą.
+
+<a id="update-a-pre-release-channel"></a>
+
+### Aktualizowanie kanału przedpremierowego
+
+Gdy kanał ma nowszą wersję, Marinara pyta o to przy uruchomieniu. Stuknij **Download update** (Pobierz aktualizację), a gdy będzie gotowa, **Restart now**. Po wybraniu **Later** (Później) Marinara zapyta ponownie następnym razem.
+
+Niektóre wersje kanału wymagają nowszej wersji samej aplikacji. **Release Channel** mówi wtedy, żeby najpierw zaktualizować aplikację: zobacz [Aktualizacja aplikacji](#update-the-app).
+
+<a id="go-back-to-latest-stable"></a>
+
+### Powrót do Latest Stable
+
+Wybierz **Latest Stable** pod **Release Channel**, stuknij **Switch channel**, a potem **Restart now**. Jeśli twoje dane są w formacie przechowywania nowszym, niż potrafi otworzyć **Latest Stable** aplikacji, aplikacja nie pozwoli wrócić. Zostań na kanale, aż aktualizacja aplikacji przyniesie **Latest Stable**, które go otworzy, albo przywróć kopię zapasową sprzed zmiany.
+
+<a id="keep-a-copy-of-your-data"></a>
 
 ## Kopia twoich danych
 

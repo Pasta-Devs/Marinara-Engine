@@ -135,6 +135,25 @@ L'application ne cherche pas les nouvelles versions toute seule. Une fois qu'ell
 
 Si l'application affiche un Marinara qui tourne sur un autre appareil, mets aussi Marinara à jour là-bas. Voir [Mettre à jour Marinara Engine](../UPGRADING.md).
 
+<a id="try-a-pre-release-version"></a>
+
+## Essayer une préversion
+
+Un canal de publication est la version de Marinara que l'app fait tourner. L'app de l'App Store, une fois approuvée par Apple, suit **Latest Stable**. Sur iPhone, les autres canaux arrivent sous forme de builds TestFlight, car une app de l'App Store ne peut pas télécharger une nouvelle version d'elle-même. TestFlight est l'app d'Apple pour tester des apps avant leur arrivée sur l'App Store.
+
+| Canal | Ce que c'est | Rejoindre |
+| --- | --- | --- |
+| **Staging/UAT** | La prochaine version, pendant ses tests | [Staging/UAT sur TestFlight](https://testflight.apple.com/join/j5NWcw7e) |
+| **ui/kolacheee** | Une version avec une autre mise en page et un autre design. Elle reçoit chaque jour les changements de **Staging/UAT**, plus ses propres changements. | [ui/kolacheee sur TestFlight](https://testflight.apple.com/join/dQFpkG5g) |
+
+1. Installe **TestFlight** depuis l'App Store.
+2. Ouvre sur ton iPhone le lien du canal voulu et touche **Accept** (accepter).
+3. Touche **Install** (installer) dans TestFlight. Le build TestFlight remplace l'app que tu as, et tes données restent.
+
+Rejoins un seul canal. Avec deux, TestFlight installe le build le plus récent. Pour voir quel canal tu utilises, ouvre **Settings → Advanced → App Version** (paramètres → avancé → serveur et mises à jour) et trouve **Release Channel** (canal de publication). Pour revenir à **Latest Stable**, installe Marinara Engine depuis l'App Store quand il y sera.
+
+> **Avertissement :** Un canal peut enregistrer tes données dans un format de stockage plus récent, que la version de l'App Store ne peut pas ouvrir. [Garde une copie de tes données](#keep-a-copy-of-your-data) avant de rejoindre un canal.
+
 <a id="keep-a-copy-of-your-data"></a>
 
 ## Garder une copie de tes données

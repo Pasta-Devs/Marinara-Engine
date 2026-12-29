@@ -135,6 +135,25 @@ YouTube की कुकी iPhone पर सेव नहीं होतीं
 
 अगर ऐप किसी दूसरे डिवाइस का Marinara दिखाता है, तो वहाँ भी Marinara अपडेट करें। [Marinara Engine को अपडेट करना](../UPGRADING.md) देखें।
 
+<a id="try-a-pre-release-version"></a>
+
+## कोई प्री-रिलीज़ वर्शन आज़माएँ
+
+रिलीज़ चैनल Marinara का वह वर्शन है जिसे ऐप चलाता है। App Store वाला ऐप, Apple की मंज़ूरी मिलने के बाद, **Latest Stable** को फ़ॉलो करता है। iPhone पर बाकी चैनल TestFlight बिल्ड के रूप में आते हैं, क्योंकि App Store का कोई ऐप अपना नया वर्शन ख़ुद डाउनलोड नहीं कर सकता। TestFlight, Apple का ऐप है जिससे ऐप को App Store में आने से पहले टेस्ट किया जाता है।
+
+| चैनल | यह क्या है | जुड़ें |
+| --- | --- | --- |
+| **Staging/UAT** | अगली रिलीज़, जब उसकी टेस्टिंग चल रही हो | [TestFlight पर Staging/UAT](https://testflight.apple.com/join/j5NWcw7e) |
+| **ui/kolacheee** | अलग लेआउट और डिज़ाइन वाला वर्शन। इसे हर दिन **Staging/UAT** के बदलाव मिलते हैं, और इसके अपने बदलाव भी हैं। | [TestFlight पर ui/kolacheee](https://testflight.apple.com/join/dQFpkG5g) |
+
+1. App Store से **TestFlight** इंस्टॉल करें।
+2. अपने iPhone पर जिस चैनल को चाहते हैं उसका लिंक खोलें, और **Accept** (स्वीकार करें) पर टैप करें।
+3. TestFlight में **Install** (इंस्टॉल करें) पर टैप करें। TestFlight बिल्ड आपके मौजूदा ऐप की जगह ले लेता है, और आपका डेटा बना रहता है।
+
+सिर्फ़ एक चैनल से जुड़ें। दो से जुड़ने पर TestFlight उसी बिल्ड को इंस्टॉल करता है जो सबसे नया हो। आप कौन-सा चैनल चला रहे हैं, यह देखने के लिए **Settings → Advanced → App Version** (सेटिंग्स → एडवांस्ड → सर्वर और अपडेट) खोलें और **Release Channel** (रिलीज़ चैनल) ढूँढें। **Latest Stable** पर लौटने के लिए, Marinara Engine के App Store में आने के बाद उसे वहाँ से इंस्टॉल करें।
+
+> **Warning:** कोई चैनल आपका डेटा ऐसे नए स्टोरेज फ़ॉर्मैट में सहेज सकता है जिसे App Store वाला वर्शन नहीं खोल सकता। जुड़ने से पहले [अपने डेटा की एक कॉपी रखें](#keep-a-copy-of-your-data)।
+
 <a id="keep-a-copy-of-your-data"></a>
 
 ## अपने डेटा की एक कॉपी रखना

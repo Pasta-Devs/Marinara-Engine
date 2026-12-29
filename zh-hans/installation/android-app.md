@@ -110,6 +110,8 @@ Marinara 写回复时，你可以使用其他应用，也可以锁定手机。�
 
 不要在最近任务列表里划掉这个应用，也不要在 Android 正在运行的应用列表里点击 **Stop**(停止)。否则，没写完的回复会丢失。如果在 Android 的设置里把这个应用的电池用量设为 **Restricted**(受限)，回复也可能会中断。
 
+<a id="update-the-app"></a>
+
 ## 更新应用
 
 应用不会自己检查有没有新版本。要查看你现在的版本，打开 **Settings → Advanced → App version**(设置 → 高级 → 应用版本)。
@@ -124,6 +126,39 @@ Marinara 写回复时，你可以使用其他应用，也可以锁定手机。�
 > **警告：** 不要为了更新而卸载应用。Android 会把你的聊天和角色连同应用一起删除。
 
 如果应用显示的是另一台设备上的 Marinara，也要更新那台设备上的 Marinara。见[升级 Marinara Engine](../UPGRADING.md)。
+
+<a id="switch-to-a-pre-release-channel"></a>
+
+## 切换到预发布通道
+
+发布通道就是应用运行的 Marinara 版本。**Latest Stable** 随应用附带。其他通道，比如 **Staging/UAT**，是仍在测试中的版本：它们最先获得新功能，也可能有 bug。
+
+发布通道只在 GitHub 版应用中提供。从 Google Play 安装的应用通过 Google Play 获取版本，没有 **Release Channel**。
+
+1. 打开 **Settings → Advanced → App Version**(设置 → 高级 → 服务器与更新)，找到 **Release Channel**(发布通道)。
+2. 选择一个通道。下面那一行会说明这是什么通道。
+3. 点按 **Switch channel**(切换通道)。应用会下载该通道并显示进度。
+4. 点按 **Restart now**(立即重启)。Marinara 会在新通道上重新启动。
+
+下载需要网络连接和一些可用存储空间。应用在使用每次下载的内容之前都会先检查。如果某个通道在启动时停止了两次，应用会回到 **Latest Stable**，并在 **Release Channel** 下说明原因。如果你的数据已经是 **Latest Stable** 无法打开的格式，应用会留在该通道上。
+
+当某个通道以比你现有数据更新的存储格式保存数据时，应用会先把你的数据备份到它的私有存储中。应用里的 **Latest Stable** 可能无法打开更新格式的数据。如果想要一份在任何地方都能恢复的副本，请在切换前[下载备份](#keep-a-copy-of-your-data)。
+
+<a id="update-a-pre-release-channel"></a>
+
+### 更新预发布通道
+
+当通道有更新的版本时，Marinara 会在启动时询问。点按 **Download update**(下载更新)，准备好后再点按 **Restart now**。选择 **Later**(稍后)，Marinara 下次会再问。
+
+某些通道版本需要更新版本的应用本身。这时 **Release Channel** 会提示你先更新应用：请参阅[更新应用](#update-the-app)。
+
+<a id="go-back-to-latest-stable"></a>
+
+### 回到 Latest Stable
+
+在 **Release Channel** 下选择 **Latest Stable**，点按 **Switch channel**，再点按 **Restart now**。如果你的数据所用的存储格式比应用自带的 **Latest Stable** 能打开的更新，应用会拒绝切换回去。请留在该通道上，直到应用更新带来能打开它的 **Latest Stable**，或者恢复切换前的备份。
+
+<a id="keep-a-copy-of-your-data"></a>
 
 ## 给数据留一份副本
 

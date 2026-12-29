@@ -1,6 +1,6 @@
 {
   "language": "ru",
-  "sourceCommit": "e2224da31fa7ea43ae3db8c5278843d26833a330",
+  "sourceCommit": "33ba5f72a",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -559,8 +559,8 @@
     },
     {
       "path": "installation/android-app.md",
-      "sha256": "d0896e32f7af5d98cd4cf28f11c8f7d4dc7166cb1f2fdefd245d21bc024d6452",
-      "bytes": 29234
+      "sha256": "f4a8baffaa1e724cc451d17a65690ca9ef72413e9ee886dc8ab44645f1ef33a2",
+      "bytes": 33577
     },
     {
       "path": "installation/android-termux.md",
@@ -584,8 +584,8 @@
     },
     {
       "path": "installation/iphone-app.md",
-      "sha256": "98a6e5c1438971bf04532adb94ae411aefb56ca3bf24652703965f838667510f",
-      "bytes": 32500
+      "sha256": "cd761103cb856a6f1a82bcc27dc5f1d8895174131bb610be4ccef6804a50a14f",
+      "bytes": 35072
     },
     {
       "path": "installation/macos-linux.md",
