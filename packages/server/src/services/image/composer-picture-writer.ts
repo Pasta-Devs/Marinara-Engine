@@ -13,6 +13,7 @@ import type { ChatMessage } from "../llm/base-provider.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { NOVELAI_CHARACTER_PROMPT_RULES, sanitizeCharacterPrompts } from "./character-prompts.js";
+import { buildReferencePictureLine } from "./writer-reference-pictures.js";
 
 /** A writer failure the route sends as is: 400 when no Prompt Model can be found, 502 when the one found failed. */
 export class ComposerPictureWriterError extends Error {
@@ -51,6 +52,8 @@ export async function writeComposerPicturePrompt(args: {
   metadata: Record<string, unknown>;
   description: string;
   people: ComposerPictureWriterPerson[];
+  /** The people above without looks whose picture the image model gets, so none are made up for them. */
+  picturedNames: string[];
   /** The chat's style profile text, handed over as guidance, not pasted into the prompt. */
   styleGuidance: string;
   artStyle?: string | null;
@@ -119,6 +122,7 @@ export async function writeComposerPicturePrompt(args: {
             'Return only JSON in the format {"prompt":"…","negativePrompt":"…"}.',
           ]),
       "Use an empty string for a negative prompt that should be blank.",
+      ...(args.picturedNames.length > 0 ? [buildReferencePictureLine(args.picturedNames)] : []),
       ...styleLines,
     ].join("\n") + (args.styleGuidance ? formatImageStylePromptGuidance(args.styleGuidance) : ""),
     args.imagePromptInstructions,

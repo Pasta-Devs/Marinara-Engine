@@ -14,6 +14,7 @@ const { installUIPack, readUIPack, uiPackManifestFile, uiPackPath } =
 const { uiLanguagesRoutes } = await import("../../../packages/server/src/routes/ui-languages.routes.ts");
 const { normalizeLocaleResource, normalizeUILanguage, UI_LANGUAGE_CODES } =
   await import("../../../packages/shared/src/utils/ui-locales.ts");
+const { i18n } = await import("../../../packages/client/src/localization/engine-i18n.ts");
 const originalFetch = globalThis.fetch;
 const app = Fastify();
 await app.register(uiLanguagesRoutes, { prefix: "/api/ui-languages" });
@@ -99,11 +100,36 @@ try {
       .messages["ui.noodle.stageprofileview.s"],
     "",
   );
+  // A pack with only "one" and "other" still counts in its own language: Polish has "few" and "many" as well.
+  const counted = i18n.createInstance();
+  const english = { "chats.count_one": "{{count}} chat", "chats.count_other": "{{count}} chats" };
+  await counted.init({ fallbackLng: "en", keySeparator: false, resources: { en: { translation: english } } });
+  const polish = { _meta: { locale: "pl", direction: "ltr" }, "chats.count_one": "{{count}} czat" };
+  const countIn = async (messages: Record<string, unknown>) => {
+    counted.removeResourceBundle("pl", "translation");
+    counted.addResourceBundle("pl", "translation", normalizeLocaleResource("pl", messages).messages);
+    await counted.changeLanguage("pl");
+    return [1, 2, 5].map((count) => counted.t("chats.count", { count }));
+  };
+  assert.deepEqual(await countIn({ ...polish, "chats.count_other": "{{count}} czatu" }), [
+    "1 czat",
+    "2 czatu",
+    "5 czatu",
+  ]);
+  assert.deepEqual(
+    await countIn({
+      ...polish,
+      "chats.count_few": "{{count}} czaty",
+      "chats.count_many": "{{count}} czatów",
+      "chats.count_other": "{{count}} czatu",
+    }),
+    ["1 czat", "2 czaty", "5 czatów"],
+    "a form that the pack has is kept",
+  );
   await writeFile(uiPackPath("pl"), "broken");
   assert.equal(await readUIPack("pl"), null, "corrupt local packs also fall back cleanly");
 
   // The client shows numbers and dates in the UI language, not the browser's (#9399), and follows a switch.
-  const { i18n } = await import("../../../packages/client/src/localization/engine-i18n.ts");
   const { formatDate, formatNumber } = await import("../../../packages/client/src/lib/format.ts");
   const localNoon = new Date(2026, 4, 10, 12).toISOString();
   await i18n.init({ lng: "de", resources: {} });

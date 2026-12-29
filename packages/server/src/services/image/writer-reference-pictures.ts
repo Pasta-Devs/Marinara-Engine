@@ -16,7 +16,17 @@ import {
   bytesToBase64,
 } from "@marinara-engine/shared";
 import { avatarImageService } from "../avatars/generation/generation-context.js";
-import { imageConnectionTakesReferencePicture } from "./image-generation.js";
+import {
+  imageConnectionSendsStylePicture,
+  imageConnectionTakesReferencePicture,
+  likenessPictureLimit,
+} from "./image-generation.js";
+import { resolveConnectionImageDefaults } from "./image-generation-defaults.js";
+import {
+  assembleReferencePictures,
+  referencePictureRoom,
+  type AssembledReferencePictures,
+} from "./reference-budget.js";
 import {
   resolveIllustratorCharacterReferences,
   type ReferencePictureInclusion,
@@ -25,6 +35,7 @@ import {
 } from "./illustrator-references.js";
 import { logger } from "../../lib/logger.js";
 import { readLorebookReferenceImages, type LorebookImageEntry } from "../generation/lorebook-image-prompt.js";
+import { resolveImageConnectionFallback } from "../generation/media-connection-fallback.js";
 import type { BaseLLMProvider, ChatMessage } from "../llm/base-provider.js";
 import { withLorebookImageCompatibility } from "../llm/lorebook-image-provider.js";
 import { getSharp } from "../../utils/sharp.js";
@@ -34,6 +45,8 @@ import { isAllowedImageBuffer } from "../../utils/security.js";
 export const WRITER_REFERENCE_MEMORY_KEY = "_writerReferencePictures";
 /** Names from `[illustrate: characters="…"]`, so the writer gets exactly those cards. */
 export const WRITER_REFERENCE_NAMES_MEMORY_KEY = "_writerReferenceNames";
+/** What the image model gets as pictures (`ImageModelPictures`), so the writer leaves it out of the prompt. */
+export const IMAGE_MODEL_PICTURES_MEMORY_KEY = "_imageModelPictures";
 
 export const WRITER_REFERENCE_MAX_PICTURES = 4;
 const WRITER_REFERENCE_MAX_SIDE = 1568;
@@ -260,6 +273,22 @@ export async function collectWriterReferencePictures(
   }
 }
 
+/** Whose pictures a run may use: the named cards, else the chat's active characters and the persona. */
+function referenceCast(args: Pick<CollectWriterReferenceArgs, "chatMeta" | "cast" | "namedCards">) {
+  const inactiveIds = new Set(
+    Array.isArray(args.chatMeta.inactiveCharacterIds) ? (args.chatMeta.inactiveCharacterIds as unknown[]) : [],
+  );
+  const activeCharacters = args.cast.chatCharacters.filter((character) => !inactiveIds.has(character.id));
+  const everyone = [...activeCharacters, ...(args.cast.persona ? [args.cast.persona] : [])];
+  const namedCards = args.namedCards.filter((name) => name.trim().length > 0);
+  return {
+    activeCharacters,
+    everyone,
+    namedCards,
+    requestedNames: namedCards.length ? namedCards : everyone.map((person) => person.name),
+  };
+}
+
 async function collectWriterReferencePicturesOrThrow(
   args: CollectWriterReferenceArgs,
 ): Promise<WriterReferencePayload | null> {
@@ -277,14 +306,7 @@ async function collectWriterReferencePicturesOrThrow(
     logSkip("[writer-references] Skipped: the Illustrator's writer (%s) does not read images", args.writer.visionKey);
     return null;
   }
-  const inactiveIds = new Set(
-    Array.isArray(args.chatMeta.inactiveCharacterIds) ? (args.chatMeta.inactiveCharacterIds as unknown[]) : [],
-  );
-  const activeCharacters = args.cast.chatCharacters.filter((character) => !inactiveIds.has(character.id));
-  const namedCards = args.namedCards.filter((name) => name.trim().length > 0);
-  const requestedNames = namedCards.length
-    ? namedCards
-    : [...activeCharacters.map((character) => character.name), ...(args.cast.persona ? [args.cast.persona.name] : [])];
+  const { activeCharacters, requestedNames } = referenceCast(args);
   const resolution = await resolveIllustratorCharacterReferences({
     ...args.references,
     chatCharacters: activeCharacters,
@@ -370,3 +392,164 @@ function imageModelGetsReferencePictures(
   const target = resolveReferencePictureTarget(chatMeta.illustratorReferencePictureTarget, agentSettings);
   return routeReferencePictures(target, imageConnectionTakesReferences(imageConnection)).toImageModel;
 }
+
+/** What the image model is sent itself (#11992). The writer can't know, and makes up looks that go against it. */
+export interface ImageModelPictures {
+  /** Whose likeness the model gets from a picture. */
+  names: string[];
+  /** The connection's NovelAI style picture goes along, with or without people. */
+  stylePicture: boolean;
+}
+
+type ImageDefaultsConnection = Parameters<typeof resolveConnectionImageDefaults>[0];
+type ImageFallback = Awaited<ReturnType<typeof resolveImageConnectionFallback>>;
+
+/**
+ * What both the image connection and its fallback do with pictures, since either draws from the same prompt: how many
+ * of a request's first pictures show who is who, and whether a style picture goes along. One that takes none would draw
+ * a stranger from a prompt without looks.
+ */
+export function imageModelPictureSupport(
+  imageConnection: ImageConnectionLike & ImageDefaultsConnection,
+  fallback: ImageFallback,
+): { likenesses: number; stylePicture: boolean } {
+  const requests = [
+    {
+      service: avatarImageService(imageConnection as AvatarConnection),
+      defaults: resolveConnectionImageDefaults(imageConnection),
+    },
+    ...(fallback ? [{ service: fallback, defaults: fallback.imageDefaults }] : []),
+  ];
+  return {
+    likenesses: Math.min(
+      ...requests.flatMap(({ service, defaults }) => [
+        likenessPictureLimit(service),
+        referencePictureRoom(defaults) ?? Infinity,
+      ]),
+    ),
+    stylePicture: requests.every(({ service, defaults }) => imageConnectionSendsStylePicture(service, defaults)),
+  };
+}
+
+type PicturedPerson = { id: string | null; name: string };
+
+/** The people a request's kept pictures show, among those its first `likenesses` pictures reach. */
+export function picturedPeople(
+  references: Pick<AssembledReferencePictures, "cast" | "locationKept">,
+  likenesses: number,
+  people: { characters: readonly PicturedPerson[]; persona: PicturedPerson | null },
+): PicturedPerson[] {
+  return references.cast.slice(0, Math.max(0, likenesses - (references.locationKept ? 1 : 0))).flatMap((picture) => {
+    if (picture.kind === "persona") return people.persona ?? [];
+    return (picture.kind === "requested" && people.characters.find((one) => one.id === picture.ownerId)) || [];
+  });
+}
+
+/** What to call the people a request's pictures show. A name two people share would also cover the one without. */
+export function namesOfPictured(pictured: readonly PicturedPerson[], everyone: readonly PicturedPerson[]): string[] {
+  const unpictured = new Set(
+    everyone.filter((person) => !pictured.includes(person)).map((person) => person.name.trim().toLowerCase()),
+  );
+  return pictured.map((person) => person.name.trim()).filter((name) => name && !unpictured.has(name.toLowerCase()));
+}
+
+type IllustratorPictureArgs = CollectWriterReferenceArgs & {
+  imageConnection: ImageConnectionLike & ImageDefaultsConnection & { id?: string | null };
+  connections: Parameters<typeof resolveImageConnectionFallback>[0];
+  /** Only the named cards are in the picture; else the others the scene mentions may take a slot before them. */
+  onlyNamedCards?: boolean;
+  /** The story is at a Maps location, whose picture may take the first slot. */
+  mapsLocation: boolean;
+  /** The prompt also makes a clip that doesn't start from the picture, so it has to describe everyone itself. */
+  describesClip: boolean;
+};
+
+/**
+ * The agent memory one Illustrator run's writer reads its pictures from: those it sees itself, else what the image
+ * model gets. Never both: a writer that sees the pictures is asked to put them into words.
+ */
+export async function collectIllustratorPictureMemory(args: IllustratorPictureArgs): Promise<Record<string, unknown>> {
+  const writerPictures = await collectWriterReferencePictures(args);
+  if (writerPictures) return { [WRITER_REFERENCE_MEMORY_KEY]: writerPictures };
+  try {
+    const imageModelPictures = await collectImageModelPictures(args);
+    return imageModelPictures ? { [IMAGE_MODEL_PICTURES_MEMORY_KEY]: imageModelPictures } : {};
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") throw error;
+    logger.warn(error, "[writer-references] Could not check the image model's pictures; the writer isn't told of them");
+    return {};
+  }
+}
+
+/** Null when the image model gets no picture that the writer has to know of. */
+async function collectImageModelPictures(args: IllustratorPictureArgs): Promise<ImageModelPictures | null> {
+  if (args.describesClip) return null;
+  const { likenesses, stylePicture } = imageModelPictureSupport(
+    args.imageConnection,
+    await resolveImageConnectionFallback(args.connections, args.imageConnection.id),
+  );
+  const names = await namesTheImageModelIsShown(args, likenesses);
+  return names.length > 0 || stylePicture ? { names, stylePicture } : null;
+}
+
+/**
+ * The writer runs before anyone is chosen for the picture, so this asks for everyone at once, with the request's own
+ * rules: whoever keeps a picture then keeps it in any smaller scene.
+ */
+async function namesTheImageModelIsShown(args: IllustratorPictureArgs, likenesses: number): Promise<string[]> {
+  const { include } = illustratorReferencePictures(args);
+  if (!include || likenesses < 1) return [];
+  const { activeCharacters, everyone, namedCards, requestedNames } = referenceCast(args);
+  const room = referencePictureRoom(resolveConnectionImageDefaults(args.imageConnection));
+  const resolution = await resolveIllustratorCharacterReferences({
+    ...args.references,
+    chatCharacters: activeCharacters,
+    persona: args.cast.persona,
+    requestedNames,
+    promptText: namedCards.length > 0 ? activeCharacters.map((character) => character.name).join("\n") : "",
+    fallbackToChatCharacters: false,
+    includeReferenceImages: include,
+    includePersonaWhenMentionedInPrompt: false,
+    ...(args.onlyNamedCards ? { inferCharactersFromPrompt: false } : {}),
+    includeWardrobeExtras: false,
+    maxReferences: args.mapsLocation && room === null ? 5 : 6,
+  });
+  // A chat member who is switched off is still drawn when the scene mentions them, and goes before the persona.
+  const activeIds = new Set(activeCharacters.map((character) => character.id));
+  const absent = (args.onlyNamedCards ? [] : (args.references.chatScope?.characterIds ?? []))
+    .filter((id) => !activeIds.has(id))
+    .map((id) => ({ image: "", name: "", kind: "cast" as const, ownerId: id }));
+  const characterPictures = [
+    ...resolution.referencePictures.filter((picture) => picture.kind !== "persona"),
+    ...absent,
+  ];
+  const personaPicture = resolution.referencePictures.filter((picture) => picture.kind === "persona");
+  const references = await assembleReferencePictures({
+    location: args.mapsLocation ? "location" : null,
+    cast: [...characterPictures, ...personaPicture],
+    room,
+  });
+  // A fallback sends the first pictures of the same list. A location the budget drops here stays in a smaller scene, and
+  // goes before the people.
+  const locationKept = references.locationKept || (args.mapsLocation && likenesses !== room);
+  const pictured = picturedPeople({ cast: references.cast, locationKept }, likenesses, {
+    characters: activeCharacters,
+    persona: args.cast.persona,
+  });
+  // Over a NovelAI budget, someone the writer only mentions loses the picture to someone it lists, whoever is first.
+  const anyoneMayLose = room !== null && characterPictures.length > room;
+  return anyoneMayLose ? [] : namesOfPictured(pictured, everyone);
+}
+
+export function readImageModelPictures(memory: Record<string, unknown>): ImageModelPictures | null {
+  return (memory[IMAGE_MODEL_PICTURES_MEMORY_KEY] as ImageModelPictures | undefined) ?? null;
+}
+
+/** The writer's line about the people the image model gets a picture of, or "" when it gets none. */
+export function buildReferencePictureLine(names: readonly string[]): string {
+  return names.length > 0
+    ? `The image model gets a reference picture of: ${names.join(", ")}. Leave out their body, hair and face.`
+    : "";
+}
+
+export const STYLE_PICTURE_LINE = "A style picture sets the art style. Leave style empty.";
