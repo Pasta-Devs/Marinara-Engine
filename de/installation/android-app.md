@@ -141,7 +141,7 @@ Release-Kanäle gibt es nur in der App von GitHub. Eine Kopie aus Google Play be
 
 Der Download braucht eine Internetverbindung und etwas freien Speicher. Die App prüft jeden Download, bevor sie ihn verwendet. Hält ein Kanal beim Start zweimal an, kehrt die App zu **Latest Stable** zurück und sagt unter **Release Channel**, warum. Sind deine Daten schon in einem Format, das **Latest Stable** nicht öffnen kann, bleibt die App stattdessen auf dem Kanal.
 
-Speichert ein Kanal deine Daten in einem neueren Speicherformat, als deine Daten haben, kopiert die App deine Daten zuerst in eine Sicherung in ihrem privaten Speicher. **Latest Stable** kann Daten im neueren Format nicht öffnen. Für eine Kopie, die du überall wiederherstellen kannst, [lade vor dem Wechsel eine Sicherung herunter](#keep-a-copy-of-your-data).
+Speichert ein Kanal deine Daten in einem neueren Speicherformat, als deine Daten haben, kopiert die App deine Daten zuerst in eine Sicherung in ihrem privaten Speicher. **Latest Stable** in deiner App kann Daten im neueren Format möglicherweise nicht öffnen. Für eine Kopie, die du überall wiederherstellen kannst, [lade vor dem Wechsel eine Sicherung herunter](#keep-a-copy-of-your-data).
 
 <a id="update-a-pre-release-channel"></a>
 
@@ -155,7 +155,7 @@ Manche Versionen eines Kanals brauchen eine neuere Version der App selbst. **Rel
 
 ### Zurück zu Latest Stable
 
-Wähle unter **Release Channel** den Kanal **Latest Stable**, tipp auf **Switch channel** und dann auf **Restart now**. Hat der Kanal deine Daten schon in einem neueren Speicherformat gespeichert, verweigert die App den Wechsel zurück. Bleib auf dem Kanal, bis **Latest Stable** aufgeholt hat, oder stelle eine Sicherung von vor dem Wechsel wieder her.
+Wähle unter **Release Channel** den Kanal **Latest Stable**, tipp auf **Switch channel** und dann auf **Restart now**. Sind deine Daten in einem Speicherformat, das neuer ist, als das **Latest Stable** der App öffnen kann, verweigert die App den Wechsel zurück. Bleib auf dem Kanal, bis ein Update der App ein **Latest Stable** bringt, das sie öffnet, oder stelle eine Sicherung von vor dem Wechsel wieder her.
 
 <a id="keep-a-copy-of-your-data"></a>
 

@@ -141,7 +141,7 @@ Los canales de versiones solo están en la app de GitHub. Una copia de Google Pl
 
 La descarga necesita conexión a internet y algo de almacenamiento libre. La app comprueba cada descarga antes de usarla. Si un canal se detiene dos veces al iniciarse, la app vuelve a **Latest Stable** y explica por qué en **Release Channel**. Si tus datos ya están en un formato que **Latest Stable** no puede abrir, la app se queda en el canal.
 
-Cuando un canal guarda tus datos en un formato de almacenamiento más nuevo que el de tus datos, la app primero copia tus datos en una copia de seguridad en su almacenamiento privado. **Latest Stable** no puede abrir datos en el formato más nuevo. Para tener una copia que puedas restaurar en cualquier lugar, [descarga una copia de seguridad](#keep-a-copy-of-your-data) antes de cambiar.
+Cuando un canal guarda tus datos en un formato de almacenamiento más nuevo que el de tus datos, la app primero copia tus datos en una copia de seguridad en su almacenamiento privado. Puede que **Latest Stable** de tu app no abra datos en el formato más nuevo. Para tener una copia que puedas restaurar en cualquier lugar, [descarga una copia de seguridad](#keep-a-copy-of-your-data) antes de cambiar.
 
 <a id="update-a-pre-release-channel"></a>
 
@@ -155,7 +155,7 @@ Algunas versiones de un canal necesitan una versión más nueva de la propia app
 
 ### Volver a Latest Stable
 
-Elige **Latest Stable** en **Release Channel**, toca **Switch channel** y luego **Restart now**. Si el canal ya guardó tus datos en un formato de almacenamiento más nuevo, la app no te deja volver. Quédate en el canal hasta que **Latest Stable** se ponga al día, o restaura una copia de seguridad de antes del cambio.
+Elige **Latest Stable** en **Release Channel**, toca **Switch channel** y luego **Restart now**. Si tus datos están en un formato de almacenamiento más nuevo del que puede abrir la **Latest Stable** de la app, la app no te deja volver. Quédate en el canal hasta que una actualización de la app traiga una **Latest Stable** que lo abra, o restaura una copia de seguridad de antes del cambio.
 
 <a id="keep-a-copy-of-your-data"></a>
 

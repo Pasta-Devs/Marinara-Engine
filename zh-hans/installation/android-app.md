@@ -141,7 +141,7 @@ Marinara 写回复时，你可以使用其他应用，也可以锁定手机。�
 
 下载需要网络连接和一些可用存储空间。应用在使用每次下载的内容之前都会先检查。如果某个通道在启动时停止了两次，应用会回到 **Latest Stable**，并在 **Release Channel** 下说明原因。如果你的数据已经是 **Latest Stable** 无法打开的格式，应用会留在该通道上。
 
-当某个通道以比你现有数据更新的存储格式保存数据时，应用会先把你的数据备份到它的私有存储中。**Latest Stable** 无法打开更新格式的数据。如果想要一份在任何地方都能恢复的副本，请在切换前[下载备份](#keep-a-copy-of-your-data)。
+当某个通道以比你现有数据更新的存储格式保存数据时，应用会先把你的数据备份到它的私有存储中。应用里的 **Latest Stable** 可能无法打开更新格式的数据。如果想要一份在任何地方都能恢复的副本，请在切换前[下载备份](#keep-a-copy-of-your-data)。
 
 <a id="update-a-pre-release-channel"></a>
 
@@ -155,7 +155,7 @@ Marinara 写回复时，你可以使用其他应用，也可以锁定手机。�
 
 ### 回到 Latest Stable
 
-在 **Release Channel** 下选择 **Latest Stable**，点按 **Switch channel**，再点按 **Restart now**。如果该通道已经用更新的存储格式保存了你的数据，应用会拒绝切换回去。请留在该通道上，直到 **Latest Stable** 跟上，或者恢复切换前的备份。
+在 **Release Channel** 下选择 **Latest Stable**，点按 **Switch channel**，再点按 **Restart now**。如果你的数据所用的存储格式比应用自带的 **Latest Stable** 能打开的更新，应用会拒绝切换回去。请留在该通道上，直到应用更新带来能打开它的 **Latest Stable**，或者恢复切换前的备份。
 
 <a id="keep-a-copy-of-your-data"></a>
 

@@ -141,7 +141,7 @@ Kanały wydań są tylko w aplikacji z GitHuba. Kopia z Google Play dostaje wers
 
 Pobieranie wymaga połączenia z internetem i trochę wolnego miejsca. Aplikacja sprawdza każde pobranie, zanim go użyje. Jeśli kanał dwa razy zatrzyma się podczas uruchamiania, aplikacja wraca do **Latest Stable** i pod **Release Channel** podaje powód. Jeśli twoje dane są już w formacie, którego **Latest Stable** nie potrafi otworzyć, aplikacja zostaje na kanale.
 
-Gdy kanał zapisuje twoje dane w nowszym formacie przechowywania niż obecny, aplikacja najpierw kopiuje dane do kopii zapasowej w swojej prywatnej pamięci. **Latest Stable** nie potrafi otworzyć danych w nowszym formacie. Aby mieć kopię, którą przywrócisz w dowolnym miejscu, [pobierz kopię zapasową](#keep-a-copy-of-your-data) przed zmianą.
+Gdy kanał zapisuje twoje dane w nowszym formacie przechowywania niż obecny, aplikacja najpierw kopiuje dane do kopii zapasowej w swojej prywatnej pamięci. **Latest Stable** w twojej aplikacji może nie otworzyć danych w nowszym formacie. Aby mieć kopię, którą przywrócisz w dowolnym miejscu, [pobierz kopię zapasową](#keep-a-copy-of-your-data) przed zmianą.
 
 <a id="update-a-pre-release-channel"></a>
 
@@ -155,7 +155,7 @@ Niektóre wersje kanału wymagają nowszej wersji samej aplikacji. **Release Cha
 
 ### Powrót do Latest Stable
 
-Wybierz **Latest Stable** pod **Release Channel**, stuknij **Switch channel**, a potem **Restart now**. Jeśli kanał zapisał już twoje dane w nowszym formacie przechowywania, aplikacja nie pozwoli wrócić. Zostań na kanale, aż **Latest Stable** go dogoni, albo przywróć kopię zapasową sprzed zmiany.
+Wybierz **Latest Stable** pod **Release Channel**, stuknij **Switch channel**, a potem **Restart now**. Jeśli twoje dane są w formacie przechowywania nowszym, niż potrafi otworzyć **Latest Stable** aplikacji, aplikacja nie pozwoli wrócić. Zostań na kanale, aż aktualizacja aplikacji przyniesie **Latest Stable**, które go otworzy, albo przywróć kopię zapasową sprzed zmiany.
 
 <a id="keep-a-copy-of-your-data"></a>
 

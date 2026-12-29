@@ -141,7 +141,7 @@ Google Play에서 앱을 설치했다면 Google Play가 앱을 업데이트합�
 
 다운로드에는 인터넷 연결과 여유 저장 공간이 필요합니다. 앱은 다운로드한 것을 사용하기 전에 매번 확인합니다. 채널이 시작 중에 두 번 멈추면 앱은 **Latest Stable**로 돌아가고 **Release Channel**에 이유를 표시합니다. 데이터가 이미 **Latest Stable**이 열 수 없는 형식이라면 앱은 채널에 그대로 남습니다.
 
-채널이 데이터를 현재보다 새로운 저장 형식으로 저장하는 경우, 앱은 먼저 데이터를 앱 전용 저장 공간에 백업합니다. **Latest Stable**은 새로운 형식의 데이터를 열 수 없습니다. 어디서든 복원할 수 있는 사본을 남기려면 전환하기 전에 [백업을 다운로드](#keep-a-copy-of-your-data)하세요.
+채널이 데이터를 현재보다 새로운 저장 형식으로 저장하는 경우, 앱은 먼저 데이터를 앱 전용 저장 공간에 백업합니다. 앱의 **Latest Stable**은 새로운 형식의 데이터를 열지 못할 수 있습니다. 어디서든 복원할 수 있는 사본을 남기려면 전환하기 전에 [백업을 다운로드](#keep-a-copy-of-your-data)하세요.
 
 <a id="update-a-pre-release-channel"></a>
 
@@ -155,7 +155,7 @@ Google Play에서 앱을 설치했다면 Google Play가 앱을 업데이트합�
 
 ### Latest Stable로 돌아가기
 
-**Release Channel**에서 **Latest Stable**을 선택하고 **Switch channel**, 이어서 **Restart now**를 탭합니다. 채널이 이미 데이터를 더 새로운 저장 형식으로 저장했다면 앱은 되돌리기를 거부합니다. **Latest Stable**이 따라잡을 때까지 채널에 머무르거나, 전환하기 전의 백업을 복원하세요.
+**Release Channel**에서 **Latest Stable**을 선택하고 **Switch channel**, 이어서 **Restart now**를 탭합니다. 데이터의 저장 형식이 앱의 **Latest Stable**이 열 수 있는 형식보다 새롭다면 앱은 되돌리기를 거부합니다. 그 형식을 여는 **Latest Stable**이 앱 업데이트로 나올 때까지 채널에 머무르거나, 전환하기 전의 백업을 복원하세요.
 
 <a id="keep-a-copy-of-your-data"></a>
 

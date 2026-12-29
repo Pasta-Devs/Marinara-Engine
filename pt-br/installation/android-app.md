@@ -141,7 +141,7 @@ Os canais de versão só existem no app do GitHub. Uma cópia do Google Play rec
 
 O download precisa de conexão com a internet e de algum armazenamento livre. O app verifica cada download antes de usá-lo. Se um canal parar duas vezes ao iniciar, o app volta para a **Latest Stable** e explica o motivo em **Release Channel**. Se seus dados já estiverem em um formato que a **Latest Stable** não consegue abrir, o app continua no canal.
 
-Quando um canal salva seus dados em um formato de armazenamento mais novo que o dos seus dados, o app primeiro copia seus dados para um backup no armazenamento privado dele. A **Latest Stable** não consegue abrir dados no formato mais novo. Para ter uma cópia que você possa restaurar em qualquer lugar, [baixe um backup](#keep-a-copy-of-your-data) antes de trocar.
+Quando um canal salva seus dados em um formato de armazenamento mais novo que o dos seus dados, o app primeiro copia seus dados para um backup no armazenamento privado dele. A **Latest Stable** do seu app pode não abrir dados no formato mais novo. Para ter uma cópia que você possa restaurar em qualquer lugar, [baixe um backup](#keep-a-copy-of-your-data) antes de trocar.
 
 <a id="update-a-pre-release-channel"></a>
 
@@ -155,7 +155,7 @@ Algumas versões de um canal precisam de uma versão mais nova do próprio app. 
 
 ### Voltar para a Latest Stable
 
-Escolha **Latest Stable** em **Release Channel**, toque em **Switch channel** e depois em **Restart now**. Se o canal já salvou seus dados em um formato de armazenamento mais novo, o app não deixa voltar. Fique no canal até a **Latest Stable** alcançá-lo, ou restaure um backup de antes da troca.
+Escolha **Latest Stable** em **Release Channel**, toque em **Switch channel** e depois em **Restart now**. Se seus dados estiverem em um formato de armazenamento mais novo do que a **Latest Stable** do app consegue abrir, o app não deixa voltar. Fique no canal até uma atualização do app trazer uma **Latest Stable** que o abra, ou restaure um backup de antes da troca.
 
 <a id="keep-a-copy-of-your-data"></a>
 

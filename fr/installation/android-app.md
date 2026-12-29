@@ -141,7 +141,7 @@ Les canaux de publication n'existent que dans l'app de GitHub. Une copie install
 
 Le téléchargement demande une connexion Internet et un peu d'espace libre. L'app vérifie chaque téléchargement avant de l'utiliser. Si un canal s'arrête deux fois au démarrage, l'app revient à **Latest Stable** et dit pourquoi sous **Release Channel**. Si tes données sont déjà dans un format que **Latest Stable** ne peut pas ouvrir, l'app reste sur le canal.
 
-Quand un canal enregistre tes données dans un format de stockage plus récent que le leur, l'app copie d'abord tes données dans une sauvegarde de son stockage privé. **Latest Stable** ne peut pas ouvrir les données au format plus récent. Pour garder une copie que tu peux restaurer n'importe où, [télécharge une sauvegarde](#keep-a-copy-of-your-data) avant de changer.
+Quand un canal enregistre tes données dans un format de stockage plus récent que le leur, l'app copie d'abord tes données dans une sauvegarde de son stockage privé. La **Latest Stable** de ton app ne peut peut-être pas ouvrir les données au format plus récent. Pour garder une copie que tu peux restaurer n'importe où, [télécharge une sauvegarde](#keep-a-copy-of-your-data) avant de changer.
 
 <a id="update-a-pre-release-channel"></a>
 
@@ -155,7 +155,7 @@ Certaines versions d'un canal demandent une version plus récente de l'app elle-
 
 ### Revenir à Latest Stable
 
-Choisis **Latest Stable** sous **Release Channel**, touche **Switch channel**, puis **Restart now**. Si le canal a déjà enregistré tes données dans un format de stockage plus récent, l'app refuse de revenir en arrière. Reste sur le canal jusqu'à ce que **Latest Stable** l'ait rattrapé, ou restaure une sauvegarde d'avant le changement.
+Choisis **Latest Stable** sous **Release Channel**, touche **Switch channel**, puis **Restart now**. Si tes données sont dans un format de stockage plus récent que ce que la **Latest Stable** de l'app peut ouvrir, l'app refuse de revenir en arrière. Reste sur le canal jusqu'à ce qu'une mise à jour de l'app apporte une **Latest Stable** qui l'ouvre, ou restaure une sauvegarde d'avant le changement.
 
 <a id="keep-a-copy-of-your-data"></a>
 
