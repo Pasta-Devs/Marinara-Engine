@@ -1010,3 +1010,11 @@ Places that a native reader should look at first:
 - connections.device.installRuntime and its neighbours: 'environnement d'exécution local' follows the glossary but is long for a button.
 
 These are translation choices, not a native-reader review.
+
+## ElevenLabs voice IDs (2026-12-29, #12042)
+
+- `media/tts-setup.md`: a *voice ID* is **l'identifiant de voix** and ElevenLabs' *Default voices* are **les voix par défaut**, with the English name once in brackets. **Add voice ID** (ajouter l'identifiant de voix) has no value in the UI pack yet.
+- **My Voices** (mes voix) and **Copy voice ID** (copier l'identifiant de la voix) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
+- `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
+
+These are translation choices, not a new native-reader review.

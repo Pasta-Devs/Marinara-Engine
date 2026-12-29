@@ -1233,3 +1233,11 @@ Places that a native reader should look at first:
 - Older texts still mix 'app' and 'aplicativo' (desktop.channel.*, settings.search.*); only the rewritten ones now say 'aplicativo'
 
 These are translation choices, not a native-reader review.
+
+## ElevenLabs voice IDs (2026-12-29, #12042)
+
+- `media/tts-setup.md`: a *voice ID* is **o ID de voz** and ElevenLabs' *Default voices* are **as vozes padrão**, with the English name once in brackets. **Add voice ID** (adicionar ID de voz) has no value in the UI pack yet.
+- **My Voices** (minhas vozes) and **Copy voice ID** (copiar ID da voz) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
+- `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
+
+These are translation choices, not a new native-reader review.

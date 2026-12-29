@@ -94,13 +94,19 @@ Audio 계정에는 별도의 **Request timeout (seconds)**가 있습니다. 모�
 
 캐릭터나 페르소나에 개별 목소리를 지정하기 전에는 모든 발언자가 **Shared voice**를 사용합니다. 두 옵션 모두 **Voice settings**의 **Who speaks** 구역에 있습니다.
 
+<a id="one-voice-for-all"></a>
+
 ### 모두에게 한 목소리
 
-**Shared voice**에서 목소리를 고르세요. 서비스의 실제 목소리 목록을 불러오려면 **Refresh voices from provider**(제공자에서 음성 새로고침) 버튼(원형 화살표 아이콘)을 클릭하세요. 연결하기 전에는 입력란이 비어 보이지 않도록 짧은 내장 목록이 표시됩니다. 서비스에서 오류가 나면 Marinara는 오류를 표시하며, 내장 목록을 새로고침에 성공한 결과처럼 보여 주지 않습니다.
+**Shared voice**에서 목소리를 고르세요. 서비스의 실제 목소리 목록을 불러오려면 **Refresh voices from provider**(제공자에서 음성 새로고침) 버튼(원형 화살표 아이콘)을 클릭하세요. 연결하기 전에는 입력란이 비어 보이지 않도록 짧은 내장 목록이 표시됩니다. ElevenLabs에는 내장 목록이 없습니다. ElevenLabs나 NanoGPT에서 오류가 나면 Marinara가 그 오류를 표시합니다.
 
 공식 PocketTTS 서버에는 목소리 목록 엔드포인트가 없으므로 Marinara가 내장 목소리를 보여 주고, 목록 옆에 다른 내장 이름이나 지원되는 음성 URL을 적을 입력란을 둡니다. 호환 래퍼 서버는 자체 목록을 돌려줄 수 있고 사용자 지정 ID나 경로도 받습니다.
 
 **ElevenLabs**에서는 목소리를 반드시 골라야 합니다. Marinara는 개인, 워크스페이스, 저장된 목소리, 기본 목소리를 포함한 계정 라이브러리 전체를 불러옵니다. 선택 창에는 검색란과 불러온 목소리 개수가 있습니다. 선택 창은 "Select an ElevenLabs voice"(ElevenLabs 음성 선택) 상태에서 시작하며, 실제 목소리를 고르기 전까지는 재생이 막힙니다.
+
+ElevenLabs 목소리를 하나도 불러오지 못하면 목소리를 고르는 모든 곳에 목록 대신 음성 ID 입력란이 표시됩니다. API 키가 없거나, 요청이 실패하거나, 계정에 목소리가 없을 때 그렇습니다. 음성 ID는 ElevenLabs가 목소리마다 붙이는 코드입니다. 음성 ID를 찾으려면 ElevenLabs 웹사이트에서 **My Voices**(내 음성)를 열고 목소리의 점 세 개를 클릭한 다음 **Copy voice ID**(음성 ID 복사)를 클릭하세요.
+
+> **참고:** ElevenLabs의 기본 목소리(Default voices)는 2026년 12월 31일에 작동을 멈춥니다. 기본 목소리를 저장해 두었다면 그 전에 다른 목소리를 고르세요. Marinara는 저장된 목소리를 바꾸지 않습니다. 기본 목소리와 추천 대체 목소리 목록은 ElevenLabs의 [What are Default voices?](https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices)에 있습니다.
 
 ### 캐릭터나 페르소나별로 지정
 
@@ -135,7 +141,7 @@ Audio 계정에는 별도의 **Request timeout (seconds)**가 있습니다. 모�
 이 기능은 Game Mode가 추적하는 비중이 작은 게임 캐릭터에게 공용 목록에서 목소리를 골라 지정합니다. Roleplay나 Conversation에서는 아무 효과가 없습니다.
 
 1. **Random NPC voices**(랜덤 NPC 음성)에서 **Use default voices for random NPCs**(랜덤 NPC에 기본 음성 사용)를 켜세요.
-2. **Male NPC defaults**(남성 NPC 기본값)와 **Female NPC defaults**(여성 NPC 기본값)에서 쓸 목소리에 체크하세요.
+2. **Male NPC defaults**(남성 NPC 기본값)와 **Female NPC defaults**(여성 NPC 기본값)에서 쓸 목소리에 체크하세요. ElevenLabs 목소리를 불러오지 못하면 그곳에 음성 ID를 입력하고 **Add voice ID**(음성 ID 추가)를 클릭하세요.
 
 개인 목소리가 없는 추적 대상 NPC(플레이어가 아닌 캐릭터)는 해당 묶음에서 일정하게 정해진 목소리를 받고, 세션 동안 그 목소리를 유지합니다. 목소리가 배정된 NPC는 그 목소리를 그대로 씁니다. 성별이 분명하지 않은 NPC는 두 묶음 모두에서 고릅니다. 앱이 남성이나 여성으로 표시된 목소리를 찾지 못하면 각 묶음은 전체 목록을 사용합니다.
 
@@ -235,8 +241,9 @@ Marinara는 같은 줄을 두 번 생성하지 않도록 생성한 오디오를 
 
 - **아무것도 읽어 주지 않음**: **Jobs** 탭에서 **Voice**가 **Off** 아래에 있지 않은지 확인하세요. 알맞은 **Auto-play** 토글을 확인하거나 메시지에서 **Speak**를 쓰세요.
 - **Voice 행에 The voice account is missing이 표시됨**: 음성 모델의 계정이 삭제되었거나 쓸 수 없습니다. 다른 음성 모델을 고르세요. [계정의 Voice 모델 사용하기](#use-a-voice-model-from-an-account)를 참고하세요.
-- **목록에 목소리가 없음**: **Voice** 행에 모델과 올바른 키가 있는지 확인한 다음 **Refresh voices from provider**를 클릭하세요. 공식 PocketTTS 서버는 Marinara의 내장 목록을 씁니다. 호환 PocketTTS 래퍼의 경우 `<Address>/v1/voices`가 응답하는지 확인하세요.
+- **목록에 목소리가 없음**: **Voice** 행에 모델과 올바른 키가 있는지 확인한 다음 **Refresh voices from provider**를 클릭하세요. 공식 PocketTTS 서버는 Marinara의 내장 목록을 씁니다. 호환 PocketTTS 래퍼의 경우 `<Address>/v1/voices`가 응답하는지 확인하세요. ElevenLabs에서는 대신 음성 ID를 입력할 수 있습니다. [모두에게 한 목소리](#one-voice-for-all)를 참고하세요.
 - **ElevenLabs가 말하지 않을 때**: "Select an ElevenLabs voice" 플레이스홀더가 아니라 실제 목소리를 고르세요. **Model**이 ID에 `ttv`가 들어간 목소리 디자인 모델이 아니라 음성 합성 모델인지 확인하세요.
+- **ElevenLabs 목소리를 더 이상 쓸 수 없거나 ID가 틀렸다는 오류가 표시될 때**: ElevenLabs에 그 목소리가 없습니다. 다른 목소리를 고르거나 입력한 ID를 확인하세요.
 - **대사가 "No audio after 60 s"로 멈출 때**: 음성 서버에 시간이 더 필요합니다. 오류 메시지에 나온 곳에서 **Request timeout (seconds)**를 늘리세요. [요청 타임아웃](#request-timeout)을 참고하세요.
 - **로컬 주소의 자체 호스팅 서버가 차단될 때**: `.env`에서 `TTS_LOCAL_URLS_ENABLED`를 켜세요. 이 설정을 켜면 Marinara가 ElevenLabs 방식 서버의 로컬 주소나 사설 주소에 접근할 수 있습니다. PocketTTS에도, **Own speech server** 같은 OpenAI-compatible 서버에도 필요 없습니다. [서버 설정 참고 문서](../CONFIGURATION.md)를 참고하세요.
 - **빠르게 시험하기**: **Voice settings**에서 **Preview**를 클릭해 현재 설정으로 짧은 예시를 들어 보세요.

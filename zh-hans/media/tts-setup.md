@@ -94,13 +94,19 @@ Audio 账号在 **Edit model** 和 **Voice settings** 窗口中均有自己的 *
 
 所有发言者均使用 **Shared voice**，为角色或用户角色指定声音后才会改用各自的声音。这两项都在 **Voice settings** 的 **Who speaks**(谁在说话) 部分。
 
+<a id="one-voice-for-all"></a>
+
 ### 所有角色共用一个声音
 
-在 **Shared voice**(共用声音) 中选择声音。要加载语音服务的声音列表，点击 **Refresh voices from provider**(从服务商刷新声音列表)，即圆形箭头图标。连接之前，会显示一份简短的内置列表，让输入框不至于是空的。如果服务返回错误，Marinara 会显示错误，不会把内置列表当成刷新成功的结果。
+在 **Shared voice**(共用声音) 中选择声音。要加载语音服务的声音列表，点击 **Refresh voices from provider**(从服务商刷新声音列表)，即圆形箭头图标。连接之前，会显示一份简短的内置列表，让输入框不至于是空的。ElevenLabs 没有内置列表。如果 ElevenLabs 或 NanoGPT 返回错误，Marinara 会显示该错误。
 
 官方 PocketTTS 服务器没有声音列表端点，因此 Marinara 显示它的内置声音，并在列表旁保留一个文本框，可以填写其他内置名称或受支持的声音 URL。兼容的包装服务器可以返回自己的列表，并接受自定义 ID 或路径。
 
 选择 **ElevenLabs** 时必须选一个声音。Marinara 会加载账号的整个声音库：个人声音、工作区声音、收藏声音和默认声音。选择器带搜索框，并显示已加载的声音数量。它初始显示“Select an ElevenLabs voice”，在你选中一个真正的声音之前无法播放。
+
+如果没有加载到任何 ElevenLabs 声音，每个选择声音的地方都会改为显示一个声音 ID 输入框。缺少 API 密钥、请求失败或账号里没有声音时会出现这种情况。声音 ID 是 ElevenLabs 给每个声音分配的代码。要查找它，在 ElevenLabs 网站上打开 **My Voices**(我的声音)，点击某个声音的三点图标，再点击 **Copy voice ID**(复制声音 ID)。
+
+> **注意：** ElevenLabs 的默认声音（Default voices） 将于 2026 年 12 月 31 日停用。如果你保存了其中一个，请在此之前换一个声音。Marinara 不会更改已保存的声音。ElevenLabs 在 [What are Default voices?](https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices) 中列出了默认声音和建议的替代声音。
 
 ### 按角色或用户角色单独选择
 
@@ -135,7 +141,7 @@ Audio 账号在 **Edit model** 和 **Voice settings** 窗口中均有自己的 *
 这项设置会从共用声音池中为 Game Mode 追踪的次要游戏角色分配声音。在 Roleplay 和 Conversation 里没有效果。
 
 1. 在 **Random NPC voices**(随机 NPC 声音) 里开启 **Use default voices for random NPCs**(为随机 NPC 使用默认声音)。
-2. 在 **Male NPC defaults**(男性 NPC 默认声音) 和 **Female NPC defaults**(女性 NPC 默认声音) 里勾选声音。
+2. 在 **Male NPC defaults**(男性 NPC 默认声音) 和 **Female NPC defaults**(女性 NPC 默认声音) 里勾选声音。如果没有加载到 ElevenLabs 声音，在那里输入声音 ID，然后点击 **Add voice ID**(添加声音 ID)。
 
 被追踪的 NPC(玩家之外的角色) 如果没有单独配声，会从对应的声音池里得到一个固定的选择，并在整个会话中保持不变。已指定声音的 NPC 保留那个声音。性别不明确的 NPC 从两个池子里挑选。如果应用找不到标注为男声或女声的声音，每个池子都使用完整的声音列表。
 
@@ -235,8 +241,9 @@ Marinara 会把生成的音频保存在你的浏览器里，同一句话不会�
 
 - **没有朗读**：确认 **Jobs** 选项卡上的 **Voice** 没有列在 **Off** 下；如果在，先给它选择模型。然后检查对应的 **Auto-play** 开关，或点击消息下方的 **Speak**。
 - 如果该行显示 **The voice account is missing**，请选择其他语音模型。参见[使用账号中的语音模型](#use-a-voice-model-from-an-account)。
-- 确认 **Voice** 行选有模型且密钥有效，然后点击 **Refresh voices from provider**。官方 PocketTTS 服务器使用 Marinara 的内置列表。如果使用兼容的 PocketTTS 包装服务器，确认 `<Address>/v1/voices` 有响应。
+- 确认 **Voice** 行选有模型且密钥有效，然后点击 **Refresh voices from provider**。官方 PocketTTS 服务器使用 Marinara 的内置列表。如果使用兼容的 PocketTTS 包装服务器，确认 `<Address>/v1/voices` 有响应。使用 ElevenLabs 时，可以改为输入声音 ID。见[所有角色共用一个声音](#one-voice-for-all)。
 - **ElevenLabs 不出声**：选一个真正的声音，而不是“Select an ElevenLabs voice”占位项。确认 **Model** 是语音合成模型，而不是 ID 里带 `ttv` 的声音设计模型。
+- **报错说 ElevenLabs 声音已不可用或 ID 有误**：ElevenLabs 没有这个声音。换一个声音，或检查你输入的 ID。
 - **某一句中断并提示“No audio after 60 s”**：语音服务器需要更多时间。在错误消息指明的位置调高 **Request timeout (seconds)**。见[请求超时](#request-timeout)。
 - **本地地址上的自建服务器被拦截**：在 `.env` 里开启 `TTS_LOCAL_URLS_ENABLED`。它允许 Marinara 访问 ElevenLabs 风格服务器的本地地址或内网地址。PocketTTS 和 OpenAI 兼容服务器（例如 **Own speech server**）不需要它。参见[服务器配置参考](../CONFIGURATION.md)。
 - **快速测试**：点击 **Voice settings** 中的 **Preview**，试听当前设置下的短样本。

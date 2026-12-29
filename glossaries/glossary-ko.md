@@ -1231,3 +1231,11 @@ Places that a native reader should look at first:
 - Experiences: 경험 and 익스피리언스 both occur in the older texts
 
 These are translation choices, not a native-reader review.
+
+## ElevenLabs voice IDs (2026-12-29, #12042)
+
+- `media/tts-setup.md`: a *voice ID* is **음성 ID** and ElevenLabs' *Default voices* are **기본 목소리**, with the English name once in brackets. **Add voice ID**(음성 ID 추가) has no value in the UI pack yet.
+- **My Voices**(내 음성) and **Copy voice ID**(음성 ID 복사) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
+- `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
+
+These are translation choices, not a new native-reader review.

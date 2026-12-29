@@ -91,13 +91,19 @@ Konto Audio ma własny **Request timeout (seconds)** poniżej **Default voice** 
 
 Każdy mówca używa **Shared voice**, dopóki nie przypiszesz osobnego głosu postaci lub personie. Obie opcje są w sekcji **Who speaks** (kto mówi) w oknie **Voice settings**.
 
+<a id="one-voice-for-all"></a>
+
 ### Jeden głos dla wszystkich
 
-Wybierz głos w polu **Shared voice** (wspólny głos). Aby pobrać listę głosów usługi, kliknij **Refresh voices from provider** (odświeżenie głosów od dostawcy, ikona okrągłej strzałki). Przed nawiązaniem połączenia aplikacja pokazuje krótką wbudowaną listę, żeby pole nie było puste. Jeśli usługa zwróci błąd, Marinara pokazuje ten błąd i nie przedstawia wbudowanej listy jako udanego odświeżenia.
+Wybierz głos w polu **Shared voice** (wspólny głos). Aby pobrać listę głosów usługi, kliknij **Refresh voices from provider** (odświeżenie głosów od dostawcy, ikona okrągłej strzałki). Przed nawiązaniem połączenia aplikacja pokazuje krótką wbudowaną listę, żeby pole nie było puste. ElevenLabs nie ma wbudowanej listy. Jeśli ElevenLabs lub NanoGPT zwróci błąd, Marinara go pokazuje.
 
 Oficjalny serwer PocketTTS nie ma punktu końcowego listy głosów, więc Marinara pokazuje wbudowane głosy i zachowuje obok listy pole tekstowe na inną wbudowaną nazwę lub obsługiwany URL głosu. Zgodne serwery adapterów mogą zwracać własną listę i przyjmować własne identyfikatory lub ścieżki.
 
 W przypadku źródła **ElevenLabs** wybór głosu jest obowiązkowy. Marinara wczytuje całą bibliotekę konta: głosy osobiste, głosy przestrzeni roboczej, zapisane i domyślne. Okno wyboru ma pole wyszukiwania i licznik wczytanych głosów. Na starcie widnieje w nim "Select an ElevenLabs voice", a odtwarzanie jest zablokowane do czasu wybrania prawdziwego głosu.
+
+Jeśli nie wczyta się żaden głos ElevenLabs, w każdym miejscu wyboru głosu zamiast listy pojawia się pole na identyfikator głosu. Dzieje się tak, gdy brakuje klucza API, żądanie się nie powiedzie albo na koncie nie ma głosów. Identyfikator głosu to kod, który ElevenLabs nadaje każdemu głosowi. Aby go znaleźć, otwórz **My Voices** (moje głosy) na stronie ElevenLabs, kliknij trzy kropki przy głosie, a potem **Copy voice ID** (kopiuj identyfikator głosu).
+
+> **Uwaga:** Domyślne głosy ElevenLabs (Default voices) przestaną działać 31 grudnia 2026 roku. Jeśli masz zapisany taki głos, wybierz wcześniej inny. Marinara nie zmienia zapisanych głosów. Listę domyślnych głosów i proponowanych zamienników ElevenLabs podaje na stronie [What are Default voices?](https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices).
 
 ### Głosy wybrane dla postaci i person
 
@@ -131,7 +137,7 @@ Jeśli to konto zostanie usunięte albo to źródło przestanie być dostępne, 
 To ustawienie przydziela głosy ze wspólnej puli pobocznym postaciom w grze, które śledzi tryb Game Mode. W trybie Roleplay ani Conversation nie ma żadnego efektu.
 
 1. W ramce **Random NPC voices** (losowe głosy postaci NPC) włącz **Use default voices for random NPCs** (domyślne głosy dla losowych postaci NPC).
-2. Zaznacz głosy w polach **Male NPC defaults** (domyślne głosy męskie) i **Female NPC defaults** (domyślne głosy żeńskie).
+2. Zaznacz głosy w polach **Male NPC defaults** (domyślne głosy męskie) i **Female NPC defaults** (domyślne głosy żeńskie). Jeśli głosy ElevenLabs się nie wczytają, wpisz tam identyfikator głosu i kliknij **Add voice ID** (dodaj identyfikator głosu).
 
 Śledzona postać NPC bez własnego głosu dostaje stały wybór z pasującej puli i zachowuje go przez całą sesję. Postać NPC z przypisanym głosem zostaje przy tym głosie. Postacie NPC o niejasnej płci wybierają z obu pul. Jeśli aplikacja nie znajdzie głosów oznaczonych jako męskie lub żeńskie, każda pula korzysta z pełnej listy.
 
@@ -230,8 +236,9 @@ Jeśli głos przekręca nazwę postaci albo persony, uzupełnij pole **Phonetic 
 
 - **Nic nie jest odczytywane**: sprawdź, czy **Voice** w zakładce **Jobs** nie jest pod **Off**. Potem sprawdź odpowiedni przełącznik **Auto-play** lub użyj **Speak** pod wiadomością.
 - Jeśli wiersz pokazuje **The voice account is missing**, wybierz inny model głosu. Zobacz [Korzystanie z modelu głosowego z konta](#use-a-voice-model-from-an-account).
-- Sprawdź, czy w wierszu **Voice** jest wybrany model i czy klucz jest poprawny, a potem kliknij **Refresh voices from provider**. Oficjalny serwer PocketTTS korzysta z wbudowanej listy aplikacji Marinara Engine. W przypadku zgodnego adaptera PocketTTS sprawdź, czy `<Address>/v1/voices` odpowiada.
+- Sprawdź, czy w wierszu **Voice** jest wybrany model i czy klucz jest poprawny, a potem kliknij **Refresh voices from provider**. Oficjalny serwer PocketTTS korzysta z wbudowanej listy aplikacji Marinara Engine. W przypadku zgodnego adaptera PocketTTS sprawdź, czy `<Address>/v1/voices` odpowiada. W przypadku źródła ElevenLabs możesz zamiast tego wpisać identyfikator głosu. Zobacz [Jeden głos dla wszystkich](#one-voice-for-all).
 - **ElevenLabs nie mówi**: wybierz prawdziwy głos, a nie tekst zastępczy "Select an ElevenLabs voice". Sprawdź, czy w polu **Model** jest model mowy, a nie model projektowania głosu z `ttv` w identyfikatorze.
+- **Błąd mówi, że głos ElevenLabs nie jest już dostępny albo jego identyfikator jest nieprawidłowy**: ElevenLabs nie ma takiego głosu. Wybierz inny głos albo sprawdź wpisany identyfikator.
 - **Kwestia urywa się z komunikatem "No audio after 60 s"**: serwer głosu potrzebuje więcej czasu. Zwiększ **Request timeout (seconds)** w miejscu wskazanym w komunikacie. Zobacz [Limit czasu żądania](#request-timeout).
 - **Własny serwer pod adresem lokalnym jest blokowany**: włącz `TTS_LOCAL_URLS_ENABLED` w pliku `.env`. Dzięki temu Marinara sięgnie po adres lokalny lub prywatny w przypadku serwerów w stylu ElevenLabs. Źródło PocketTTS i serwery zgodne z OpenAI, takie jak **Own speech server**, tego nie potrzebują. Zobacz [Konfiguracja serwera](../CONFIGURATION.md).
 - **Szybki test**: kliknij **Preview** w oknie **Voice settings**, żeby usłyszeć krótką próbkę z bieżącymi ustawieniami.

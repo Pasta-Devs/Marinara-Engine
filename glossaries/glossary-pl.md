@@ -1862,3 +1862,11 @@ Places that a native reader should look at first:
 - chat.advancedMemory.*: Advanced Memory still appears both in English and as 'Zaawansowane przywoływanie pamięci' (left as it was)
 
 These are translation choices, not a native-reader review.
+
+## ElevenLabs voice IDs (2026-12-29, #12042)
+
+- `media/tts-setup.md`: a *voice ID* is **identyfikator głosu** and ElevenLabs' *Default voices* are **domyślne głosy**, with the English name once in brackets. **Add voice ID** (dodaj identyfikator głosu) has no value in the UI pack yet.
+- **My Voices** (moje głosy) and **Copy voice ID** (kopiuj identyfikator głosu) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
+- `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
+
+These are translation choices, not a new native-reader review.

@@ -1046,3 +1046,11 @@ Places that a native reader should look at first:
 - navigation.sidebarHelp.chats, .presets, .trackerPanel and chat.help.mode.*: rewritten so that mode names, tabs and Panel de trackers match the interface; please read once
 
 These are translation choices, not a native-reader review.
+
+## ElevenLabs voice IDs (2026-12-29, #12042)
+
+- `media/tts-setup.md`: a *voice ID* is **el ID de voz** and ElevenLabs' *Default voices* are **las voces predeterminadas**, with the English name once in brackets. **Add voice ID** (Añadir ID de voz) has no value in the UI pack yet.
+- **My Voices** (Mis voces) and **Copy voice ID** (Copiar ID de voz) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
+- `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
+
+These are translation choices, not a new native-reader review.

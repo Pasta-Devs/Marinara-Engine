@@ -1255,3 +1255,11 @@ Places that a native reader should look at first:
 - The four older forms like "(а)" for characters, not for the user, were left alone where they occur.
 
 These are translation choices, not a native-reader review.
+
+## ElevenLabs voice IDs (2026-12-29, #12042)
+
+- `media/tts-setup.md`: a *voice ID* is **идентификатор голоса** and ElevenLabs' *Default voices* are **стандартные голоса**, with the English name once in brackets. **Add voice ID** (добавить идентификатор голоса) has no value in the UI pack yet.
+- **My Voices** (мои голоса) and **Copy voice ID** (скопировать идентификатор голоса) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
+- `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
+
+These are translation choices, not a new native-reader review.
