@@ -45,6 +45,15 @@ try {
     ["top_k"],
   );
   assert.deepEqual(detect("Unrecognized request argument supplied: frequency_penalty"), ["frequency_penalty"]);
+  assert.deepEqual(
+    detect({
+      message: "temperature/top_p must be omitted or 1.0",
+      type: "invalid_request_message_error",
+      code: "3051",
+    }),
+    ["temperature", "top_p"],
+    "Mistral 5's refusal names both samplers",
+  );
   assert.deepEqual(detect({ error: { message: "frequencyPenalty is not supported for this model" } }), [
     "frequency_penalty",
   ]);

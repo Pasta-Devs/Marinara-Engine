@@ -15,6 +15,7 @@ import {
   readSseData,
 } from "../base-provider.js";
 import {
+  answeringModelId,
   capabilityModelId,
   isGeminiArgonOrCarbonModel,
   isGeminiStrictRequestModel,
@@ -669,7 +670,11 @@ export class GoogleProvider extends BaseLLMProvider {
 
   // Argon, Carbon and the newer Flash models ignore temperature, top-p and top-k and reject both penalties with HTTP 400.
   protected override shouldSendParameter(options: ChatOptions, key: GenerationParameterSendKey): boolean {
-    if (isGeminiSamplingIgnoredModel(options.model) && GEMINI_STRICT_UNSENT.has(key)) return false;
+    if (
+      isGeminiSamplingIgnoredModel(answeringModelId(this.providerKind, options.model)) &&
+      GEMINI_STRICT_UNSENT.has(key)
+    )
+      return false;
     return super.shouldSendParameter(options, key);
   }
 
@@ -684,10 +689,12 @@ export class GoogleProvider extends BaseLLMProvider {
     const maxTokens = this.applyMaxTokensCap(contextFit.maxTokens ?? configuredMaxTokens);
     const model = options.model || "gemini-2.0-flash";
 
-    const supportsThinking = !suppressModelParameters && supportsGeminiThinking(model);
+    // Google answers some older ids with a newer model, whose thinking settings then apply.
+    const answering = answeringModelId(this.providerKind, model);
+    const supportsThinking = !suppressModelParameters && supportsGeminiThinking(answering);
     const thinkingConfig =
       this.shouldSendParameter(options, "reasoningEffort") && supportsThinking
-        ? resolveGeminiThinkingConfig(model, options, maxTokens ?? 4096)
+        ? resolveGeminiThinkingConfig(answering, options, maxTokens ?? 4096)
         : undefined;
 
     const base =
@@ -926,11 +933,13 @@ export class GoogleProvider extends BaseLLMProvider {
 
     // Only models that actually support thinking should get thinkingConfig:
     // Gemini 3 and later (thinkingLevel), 2.5-flash/pro and 2.0-flash-thinking (thinkingBudget).
-    const supportsThinking = !suppressModelParameters && supportsGeminiThinking(model);
+    // Google answers some older ids with a newer model, whose thinking settings then apply.
+    const answering = answeringModelId(this.providerKind, model);
+    const supportsThinking = !suppressModelParameters && supportsGeminiThinking(answering);
 
     const thinkingConfig =
       this.shouldSendParameter(options, "reasoningEffort") && supportsThinking
-        ? resolveGeminiThinkingConfig(model, options, maxTokens ?? 4096)
+        ? resolveGeminiThinkingConfig(answering, options, maxTokens ?? 4096)
         : undefined;
 
     // Ensure the base URL includes the /v1beta path segment required by the Gemini API.

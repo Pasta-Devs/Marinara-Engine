@@ -38,12 +38,12 @@ Each numeric parameter has an input box and, except **Min P**, a Send switch (se
 
 **Frequency** and **Presence** are the repetition penalties.
 
-**Reasoning Effort** tells a thinking-capable model, one that works through a problem in hidden steps first, how much to reason before it answers. The choices are **Off**, **Low**, **Medium**, **High**, **Extra high** and **Maximum**. Gemini Helium also has **Minimal**. If the model does not support your tier, Marinara lowers it to the strongest tier the model allows. After you pick a model, the buttons are named after the level that model gets, so **Maximum** can show as **Max**, **Extra high** or **High**.
+**Reasoning Effort** tells a thinking-capable model, one that works through a problem in hidden steps first, how much to reason before it answers. The choices are **Off**, **Low**, **Medium**, **High**, **Extra high** and **Maximum**. Gemini Helium also has **Minimal**. If the model does not take your level, Marinara sends the nearest one it takes. After you pick a model, the buttons are named after the level that model gets, so **Maximum** can show as **Max**, **Extra high** or **High**. OpenRouter, NanoGPT and Mistral report the levels of each model in their model list, and the buttons follow that list.
 
 - With the Send switch on, **Off** asks the service to turn thinking off, when the model is known to support that. Some models cannot turn thinking off and may still return reasoning. Choose a non-reasoning model when thinking must be absent.
 - With the Send switch off, no reasoning preference is sent, and the service uses its own default.
 
-MiniMax M3.1 Flash on NanoGPT always reasons. It offers **Low** through **Max**. NanoGPT uses **Max** when it receives no effort, and Marinara sends **Low** for a previously saved **Off**.
+Some models always think, such as Mistral 5, Kimi K3 and MiniMax M4. They have no **Off** button, and Marinara sends **Low** for an **Off** you saved before. Their **Temperature** and **Top P** are fixed, so the panel leaves both out. MiniMax M4 thinks at **Max** when it receives no level.
 
 **Verbosity** sets how long and detailed replies should be: **None**, **Low**, **Medium** or **High**. Only some models use it.
 

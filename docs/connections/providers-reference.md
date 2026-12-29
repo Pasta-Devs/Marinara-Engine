@@ -143,7 +143,7 @@ The same meter shows under the context bar in a chat's connection picker and in 
 
 **Z.AI** serves the GLM models (GLM 5.4, GLM 5.3, GLM 5.3 Flash, and earlier) on its own API. GLM 5.2, 5.3, and 5.4 models accept the **Max** reasoning level. The default address is the pay-as-you-go endpoint. Z.AI's Coding Plan uses a different endpoint, so a Coding Plan key may not work here.
 
-GLM 5.4 is only on the GLM Coding Plan. To use it, set the account's **Address** to `https://api.z.ai/api/coding/paas/v4`.
+To use a GLM Coding Plan key, set the account's **Address** to `https://api.z.ai/api/coding/paas/v4`.
 
 GLM 5.3 and GLM 5.4 always think, so Marinara sends their **Reasoning Effort** as **Low**, **High**, or **Max**, never **Off**.
 

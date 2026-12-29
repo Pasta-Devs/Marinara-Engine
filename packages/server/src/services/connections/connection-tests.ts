@@ -2,6 +2,8 @@
 // Each answers with the result the editor shows, success or not. The route keeps the checks that answer 400 or 404
 // (#10605).
 import {
+  acceptedReasoning,
+  answeringModelId,
   APP_VERSION,
   BUILTIN_EMBEDDING_CONNECTION_ID,
   DEFAULT_GOOGLE_VIDEO_MODEL,
@@ -18,7 +20,6 @@ import {
   isGeminiArgonOrCarbonModel,
   supportsGeminiXhighThinking,
   isMistralAdjustableReasoningModel,
-  isMistralGlm53Model,
   isOpenAIGpt6Model,
   localAuthProviderBaseUrl,
   normalizeVideoGenerationProfile,
@@ -967,10 +968,11 @@ export async function testChatMessage(
     const storedOptions = resolveStoredChatOptions(conn.defaultParameters, conn.provider, model);
     // These models can spend the entire 200-token test budget on thinking. Leave room for a visible reply.
     const reasoningTest =
+      acceptedReasoning(conn.provider, model)?.effortOff === false ||
       isGlm53MandatoryReasoningModel(model) ||
       isGeminiArgonOrCarbonModel(model) ||
       supportsGeminiXhighThinking(model) ||
-      (conn.provider === "mistral" && (isMistralAdjustableReasoningModel(model) || isMistralGlm53Model(model)));
+      (conn.provider === "mistral" && isMistralAdjustableReasoningModel(answeringModelId("mistral", model)));
     const maxTokens = resolveStoredMaxTokens(conn.defaultParameters, reasoningTest ? 1024 : 200);
     let fullResponse = "";
     generation = provider.chat([{ role: "user", content: "hi" }], {
