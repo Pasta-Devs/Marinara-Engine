@@ -784,6 +784,15 @@ export async function throwToldRound(input: {
       stood: done!.encounter.combatants.find((one) => one.id === foe.id)?.moraleChecked ?? [],
     };
   };
+  // Nobody is beset by more than their share: with no places to stand in, four orcs all reached past the fighter for the
+  // wizard behind.
+  const facing = base.combatants.filter((one) => one.side === "party" && !one.down && !one.defeated).length;
+  const share = Math.max(2, Math.ceil(foes.length / Math.max(1, facing)));
+  const beset = new Map<string, Set<string>>();
+  const crowded = (foe: string, targets: readonly string[] | undefined) => {
+    const by = targets?.length === 1 ? beset.get(targets[0]!) : undefined;
+    return !!by && !by.has(foe) && by.size >= share;
+  };
   const does = foes.map((foe) => {
     const said: string[] = [];
     const wrote: ToldRound["foes"][number]["effects"] = [];
@@ -825,12 +834,14 @@ export async function throwToldRound(input: {
       // Nor does it spend two replies running on getting ready: a thug took cover round after round.
       const due = act === FOE_ACTS - 1 || known.some(({ what }) => what === "idle");
       const from = !struck && due && harms.length ? harms : menu;
-      const firstOf = (options: RulesetCombatOption[]) =>
-        options.length
-          ? rankRulesetChoices(definition, state, now, foe.id, 5, options).find(({ candidate }) =>
-              tellable(candidate.action.option),
-            )?.candidate.action
-          : undefined;
+      const firstOf = (options: RulesetCombatOption[]) => {
+        const ranked = options.length
+          ? rankRulesetChoices(definition, state, now, foe.id, 40, options)
+              .map(({ candidate }) => candidate.action)
+              .filter((action) => tellable(action.option))
+          : [];
+        return ranked.find((action) => !crowded(foe.id, action.choice.targetIds)) ?? ranked[0];
+      };
       // (one in two minds about its next move strikes: two orcs stood idle beside a fallen cleric)
       const best = firstOf(from) ?? (struck ? undefined : firstOf(harms));
       if (!best) break;
@@ -849,6 +860,7 @@ export async function throwToldRound(input: {
         if ("pool" in cost && cost.pool) paid.set(cost.pool, (paid.get(cost.pool) ?? 0) + cost.amount);
       const nameOf = (id: string) => base.combatants.find((one) => one.id === id)?.name ?? id;
       const at = (choice.targetIds ?? []).filter((id) => id !== foe.id);
+      for (const id of at) beset.set(id, (beset.get(id) ?? new Set()).add(foe.id));
       const told = (before: RulesetEncounterState, done: NonNullable<ReturnType<typeof play>>) => {
         const did = effects(definition, before, done.encounter, done.events, cards);
         const roll = done.events.flatMap((event) =>
