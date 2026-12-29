@@ -60,5 +60,12 @@ export function normalizeLocaleResource(locale: string, input: unknown): LoadedL
     }
     messages[key] = value;
   }
+  // Polish, Russian and Arabic count in more forms than one and other, and i18next takes a missing one from English
+  // ("2 messages"). The language's own "other" stands in for it.
+  for (const form of new Intl.PluralRules(locale).resolvedOptions().pluralCategories) {
+    for (const [key, value] of Object.entries(messages)) {
+      if (key.endsWith("_other")) messages[key.replace(/other$/, form)] ??= value;
+    }
+  }
   return { metadata: { locale, direction }, messages };
 }

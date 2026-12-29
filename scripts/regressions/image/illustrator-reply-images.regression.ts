@@ -8,7 +8,8 @@
 // - the reply's activated lorebook entries send their pictures as references, an Outlet entry's only when a preset used
 //   its Outlet (#9698);
 // - a card that sends its character sheet does so without Send Avatar References, and NovelAI V5 gets it as a likeness
-//   next to the connection's style plate (#11975).
+//   next to the connection's style plate (#11975);
+// - the prompt writer is told whose picture and which style picture the image model gets, and only then (#11992).
 import assert from "node:assert/strict";
 import { promises as dns } from "node:dns";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -59,6 +60,8 @@ const fallbackRequests: Array<{ prompt: string; negative_prompt: string }> = [];
 const images: Array<{ url: string; prompt: string; size: string }> = [];
 const nativeCanvases: unknown[] = [];
 let nativeImageWire = "";
+// What each Illustrator prompt writer was asked, as one string.
+const writerPrompts: string[] = [];
 // Edit requests (they carry references): the prompt and the pictures, as raw base64.
 const edits: Array<{ prompt: string; pictures: string[] }> = [];
 const provider = await startFakeProvider((request, response, raw) => {
@@ -94,6 +97,7 @@ const provider = await startFakeProvider((request, response, raw) => {
     return;
   }
   const prompt = JSON.stringify(body.messages ?? []);
+  if (prompt.includes("ILLUSTRATOR_FIXTURE")) writerPrompts.push(prompt);
   // Both image agents describe a scene that names nobody and, by default, leave out `characters`, so who is in it
   // comes from the conversation. A list they do send says who is visible (#10018).
   const content =
@@ -535,12 +539,30 @@ try {
     assert.equal(novelAi.length, count, "every picture is drawn once");
     return novelAi[0]!;
   };
+  // What the prompt writer was told about the image model's pictures (#11992): whose looks to leave out, and whether a
+  // style picture sets the style (then the Auto profile no longer asks it to infer one).
+  const told = (prompt = writerPrompts.at(-1)!) => ({
+    names: /The image model gets a reference picture of: ([^.]*)\. Leave out their body, hair and face\./u.exec(
+      prompt,
+    )?.[1],
+    stylePicture: prompt.includes("A style picture sets the art style. Leave style empty."),
+    styleBlock: prompt.includes("<illustrator_image_style>"),
+  });
+  const nothing = { names: undefined, stylePicture: false, styleBlock: true };
+  // The fallback above starts from the picture instead of taking a likeness, so the prompt has to describe everyone.
+  const withFallback = await sheetChat({ illustratorUseAvatarReferences: true });
+  await drawn("/api/generate/", { chatId: withFallback.id, userMessage: "Cora and Dane watch the rain." });
+  assert.deepEqual(told(), nothing, "a fallback that can't show who is who keeps both lines back");
+  await connections.update(fallback.id, { fallbackForAgents: false });
+  assert.equal(await connections.getFallbackForImageGeneration(), null);
   const sheetsOnly = await sheetChat({ illustratorUseAvatarReferences: false });
   assert.deepEqual(
     await drawn("/api/generate/", { chatId: sheetsOnly.id, userMessage: "Cora and Dane watch the rain." }),
     [plate, likeness("sheet")],
     "Send Avatar References off: the sheet goes, Dane's avatar doesn't",
   );
+  const sheetTold = { names: "Cora Vale", stylePicture: true, styleBlock: false };
+  assert.deepEqual(told(), sheetTold, "the writer of a reply's picture knows of Cora's sheet and the style picture");
   const lastReply = async (chatId: string) =>
     (await chats.listMessages(chatId)).filter((message) => message.role === "assistant").at(-1)!;
   // /illustrate and the Gallery's Illustrate button both go through retry-agents.
@@ -553,8 +575,25 @@ try {
       illustratorRequest: "Cora and Dane at the window",
     });
   assert.deepEqual(await illustrate(sheetsOnly.id), [plate, likeness("sheet")], "/illustrate sends the sheet too");
+  assert.deepEqual(told(), sheetTold, "and so does the writer of /illustrate");
+  assert.deepEqual(
+    await drawn("/api/generate/retry-agents", {
+      chatId: sheetsOnly.id,
+      agentTypes: ["illustrator"],
+      forMessageId: (await lastReply(sheetsOnly.id)).id,
+    }),
+    [plate, likeness("sheet")],
+  );
+  assert.deepEqual(told(), sheetTold, "and of Retry");
+  // A style the person chose in words stays.
+  await chats.patchMetadata(sheetsOnly.id, { imageStyleProfileId: "anime" });
+  await illustrate(sheetsOnly.id);
+  assert.deepEqual(told(), { names: "Cora Vale", stylePicture: false, styleBlock: true });
+  assert.match(writerPrompts.at(-1)!, /Visual style instruction for the image prompt you write: /u);
+  await chats.patchMetadata(sheetsOnly.id, { imageStyleProfileId: null });
   await chats.patchMetadata(sheetsOnly.id, { illustratorReferencePictureTarget: "writer" });
   assert.deepEqual(await illustrate(sheetsOnly.id), [plate], '"Reference pictures go to: Prompt writer" keeps it back');
+  assert.deepEqual(told(), nothing, "the writer that sees the pictures itself describes them");
   const withAvatars = await sheetChat({ illustratorUseAvatarReferences: true });
   const everyone = [plate, likeness("sheet"), likeness("avatar")];
   assert.deepEqual(
@@ -562,7 +601,10 @@ try {
     everyone,
     "Send Avatar References on: the sheet in place of Cora's avatar, and Dane's avatar",
   );
+  const everyoneTold = { ...sheetTold, names: "Cora Vale, Dane Holt" };
+  assert.deepEqual(told(), everyoneTold);
   assert.deepEqual(await illustrate(withAvatars.id), everyone);
+  assert.deepEqual(told(), everyoneTold);
   // [illustrate]: the storyteller names the cast. The Illustrator also draws this first reply on its own, with nobody.
   const commandChat = await sheetChat({
     illustratorUseAvatarReferences: false,
@@ -577,6 +619,7 @@ try {
     [[plate], [plate, likeness("sheet")]],
     "[illustrate] sends the sheet of the card it names",
   );
+  assert.deepEqual(told(), sheetTold, "and its writer is told of it, not of Dane");
   storyReply = "The rain keeps falling.";
   writerCharacters = undefined;
   const recorded = (await gallery.listByChatId(commandChat.id))
@@ -584,6 +627,220 @@ try {
     .flat();
   assert.deepEqual(recorded, [cora.id], "Regenerate sends the sheet again, and still no avatar");
   mock.restoreAll();
+
+  // ── Who the writer is told about, by connection and cast (#11992) ────────────
+  // Only people whose picture the image model is sure to get and to copy a look from: their looks are left out of the
+  // prompt, so nothing would describe the others.
+  const { collectIllustratorPictureMemory, IMAGE_MODEL_PICTURES_MEMORY_KEY, WRITER_REFERENCE_MEMORY_KEY } =
+    await import("../../../packages/server/src/services/image/writer-reference-pictures.js");
+  const { createCharacterGalleryStorage } =
+    await import("../../../packages/server/src/services/storage/character-gallery.storage.js");
+  type PictureArgs = Parameters<typeof collectIllustratorPictureMemory>[0];
+  const novelAiV5 = await connections.getById(novelAiImages.id);
+  assert.ok(novelAiV5);
+  const novelAiWith = (settings: Record<string, unknown>) => ({
+    ...novelAiV5,
+    defaultParameters: { imageGeneration: { version: 1, service: "novelai", seed: -1, novelai: settings } },
+  });
+  const service = (imageService: string, baseUrl: string, imageModel: string, comfyuiWorkflow: string | null = null) =>
+    ({ id: "other", model: imageModel, baseUrl, imageService, comfyuiWorkflow }) as PictureArgs["imageConnection"];
+  const gpt = service("openai", "https://api.openai.com/v1", "gpt-image-2");
+  const a1111 = service("automatic1111", "http://127.0.0.1:7861", "sdxl");
+  const dropped = { ...novelAiV5, id: "old", model: "nai-diffusion-3" };
+  const face = "/api/avatars/file/sheet-fixture.png";
+  const cast = [
+    { id: cora.id, name: "Cora Vale", avatarPath: face },
+    { id: dane.id, name: "Dane Holt", avatarPath: face },
+  ];
+  const pat = { id: null, name: "Pat", avatarPath: face };
+  const modelPictures = async (
+    imageConnection: PictureArgs["imageConnection"],
+    args: Partial<PictureArgs> & { fallback?: Record<string, unknown>; off?: string[] } = {},
+  ) => {
+    const { fallback: fallbackRow, off = [], ...rest } = args;
+    const memory = await collectIllustratorPictureMemory({
+      agentSettings: null,
+      chatMeta: { illustratorUseAvatarReferences: true },
+      imageConnection,
+      connections: { getFallbackForImageGeneration: async () => fallbackRow ?? null },
+      writer: { visionKey: "reference-lines", connectionId: "writer", imageInput: "text" },
+      namedCards: [],
+      mapsLocation: false,
+      describesClip: false,
+      cast: { chatCharacters: cast, persona: null },
+      references: {
+        charactersStore: characters,
+        chatScope: {
+          chatId: withAvatars.id,
+          characterIds: [...(args.cast ?? { chatCharacters: cast }).chatCharacters.map((one) => one.id), ...off],
+          getById: characters.getById,
+        },
+        characterGallery: createCharacterGalleryStorage(db),
+      },
+      ...rest,
+    });
+    assert.ok(!memory[WRITER_REFERENCE_MEMORY_KEY], "this writer doesn't read pictures");
+    return (memory[IMAGE_MODEL_PICTURES_MEMORY_KEY] ?? null) as { names: string[]; stylePicture: boolean } | null;
+  };
+  const both = ["Cora Vale", "Dane Holt"];
+  const withPersona = { cast: { chatCharacters: cast, persona: pat } };
+  const comfy = service("comfyui", "http://127.0.0.1:8188", "", '{"1":{"inputs":{"image":"%reference_image%"}}}');
+  const cases: Array<[string, Awaited<ReturnType<typeof modelPictures>>, string[] | null, boolean?]> = [
+    ["NovelAI V5 with a style picture", await modelPictures(novelAiV5), both, true],
+    ["NovelAI V5 without one", await modelPictures(novelAiWith({})), both],
+    [
+      "sheets only",
+      await modelPictures(novelAiV5, { chatMeta: { illustratorUseAvatarReferences: false } }),
+      ["Cora Vale"],
+      true,
+    ],
+    ["the persona too", await modelPictures(novelAiV5, withPersona), [...both, "Pat"], true],
+    [
+      "nobody has a picture",
+      await modelPictures(novelAiV5, {
+        cast: { chatCharacters: [{ id: aster.id, name: "Aster" }], persona: { id: null, name: "Pat" } },
+      }),
+      null,
+    ],
+    [
+      "a missing file, and a name two people share",
+      await modelPictures(novelAiV5, {
+        cast: {
+          chatCharacters: [cast[1]!, { id: aster.id, name: "Aster", avatarPath: "/api/avatars/file/gone.png" }],
+          persona: { id: null, name: "Dane Holt" },
+        },
+      }),
+      [],
+      true,
+    ],
+    ["a model that takes no pictures", await modelPictures(dropped), null],
+    ["Pollinations", await modelPictures(service("pollinations", "https://image.pollinations.ai", "flux")), null],
+    [
+      "no pictures, though they are meant for the image model",
+      await modelPictures(dropped, {
+        chatMeta: { illustratorUseAvatarReferences: true, illustratorReferencePictureTarget: "image" },
+      }),
+      null,
+    ],
+    [
+      "Prompt writer",
+      await modelPictures(novelAiV5, {
+        chatMeta: { illustratorUseAvatarReferences: true, illustratorReferencePictureTarget: "writer" },
+      }),
+      null,
+    ],
+    [
+      "Both, with a writer that reads no pictures",
+      await modelPictures(novelAiV5, {
+        chatMeta: { illustratorUseAvatarReferences: true, illustratorReferencePictureTarget: "both" },
+      }),
+      both,
+      true,
+    ],
+    // Services that start from the picture, or do with it what a workflow or the model behind them says.
+    ["A1111 and Draw Things", await modelPictures(a1111), null],
+    ["Arli", await modelPictures(service("arli", "https://api.arliai.com", "flux")), null],
+    ["Stability", await modelPictures(service("stability", "https://api.stability.ai/v2beta", "sd3.5")), null],
+    ["ComfyUI", await modelPictures(comfy), null],
+    ["NanoGPT", await modelPictures(service("nanogpt", "https://nano-gpt.com/api/v1", "gpt-image-2")), null],
+    ["a NovelAI proxy", await modelPictures({ ...novelAiV5, baseUrl: "https://proxy.example/v1" }), null],
+    // Services that copy a likeness, up to the pictures each takes.
+    ["GPT Image", await modelPictures(gpt), both],
+    ["Gemini", await modelPictures(service("gemini_image", "https://g.example/v1beta", "gemini-3-pro-image")), both],
+    ["xAI takes three", await modelPictures(xai, withPersona), [...both, "Pat"]],
+    ["xAI, one for the Maps location", await modelPictures(xai, { ...withPersona, mapsLocation: true }), both],
+    [
+      "OpenRouter's Images API takes one",
+      await modelPictures(service("openrouter", "https://openrouter.ai/api/v1", "krea/krea-2-medium")),
+      ["Cora Vale"],
+    ],
+    [
+      "a NovelAI budget of three, one for the style picture",
+      await modelPictures(novelAiWith({ styleReferenceImage: png, referenceBudget: 3 }), withPersona),
+      both,
+      true,
+    ],
+    [
+      "a budget of two keeps whoever the writer lists, so nobody is sure of it",
+      await modelPictures(novelAiWith({ styleReferenceImage: png, referenceBudget: 2 }), withPersona),
+      [],
+      true,
+    ],
+    [
+      "a budget the style picture fills",
+      await modelPictures(novelAiWith({ styleReferenceImage: png, referenceBudget: 1 })),
+      null,
+    ],
+    [
+      "a chat member who is switched off may take the persona's slot",
+      await modelPictures(xai, { ...withPersona, off: [brin.id] }),
+      both,
+    ],
+    // The named cards of an Illustrate command; the storyteller's text may still bring in the others.
+    ["named cards", await modelPictures(novelAiV5, { namedCards: ["Dane Holt"] }), ["Dane Holt"], true],
+    [
+      "a named card behind another in line for one picture",
+      await modelPictures(service("openrouter", "https://openrouter.ai/api/v1", "krea/krea-2-medium"), {
+        namedCards: ["Dane Holt"],
+      }),
+      null,
+    ],
+    [
+      "the same card, picked alone",
+      await modelPictures(service("openrouter", "https://openrouter.ai/api/v1", "krea/krea-2-medium"), {
+        namedCards: ["Dane Holt"],
+        onlyNamedCards: true,
+      }),
+      ["Dane Holt"],
+    ],
+    // The fallback connection draws from the same prompt.
+    ["an A1111 fallback", await modelPictures(novelAiV5, { fallback: a1111 }), null],
+    ["a fallback without pictures", await modelPictures(novelAiV5, { fallback: dropped }), null],
+    ["a fallback that takes them, but no style picture", await modelPictures(novelAiV5, { fallback: gpt }), both],
+    [
+      "a fallback with a budget of two sends the first two",
+      await modelPictures(gpt, { ...withPersona, fallback: novelAiWith({ referenceBudget: 2 }) }),
+      both,
+    ],
+    [
+      "a fallback that takes one picture, which may be the Maps location's",
+      await modelPictures(novelAiWith({ referenceBudget: 2 }), {
+        mapsLocation: true,
+        fallback: service("openrouter", "https://openrouter.ai/api/v1", "krea/krea-2-medium"),
+      }),
+      null,
+    ],
+    ["a clip that doesn't start from the picture", await modelPictures(novelAiV5, { describesClip: true }), null],
+  ];
+  for (const [label, pictures, names, stylePicture = false] of cases) {
+    assert.deepEqual(pictures, names && { names, stylePicture }, label);
+  }
+
+  // A writer that sees the pictures itself is asked to describe them, so it isn't told to leave them out.
+  const seen = await collectIllustratorPictureMemory({
+    agentSettings: { referencePictureTarget: "both" },
+    chatMeta: { illustratorUseAvatarReferences: false },
+    imageConnection: novelAiV5,
+    connections,
+    writer: { visionKey: "reference-lines-reads", connectionId: "writer", imageInput: "reads" },
+    namedCards: [],
+    mapsLocation: false,
+    describesClip: false,
+    cast: { chatCharacters: cast, persona: null },
+    references: { charactersStore: characters, characterGallery: createCharacterGalleryStorage(db) },
+  });
+  assert.deepEqual(Object.keys(seen), [WRITER_REFERENCE_MEMORY_KEY]);
+  // Generated Videos: a clip from the avatar or from nothing is made from the same prompt, without the pictures.
+  const { offeredClipSkipsPicture } =
+    await import("../../../packages/server/src/services/video/roleplay-illustrator-clips.js");
+  assert.equal(
+    offeredClipSkipsPicture(undefined, { sceneVideoFirstFrame: "prompt_only" }),
+    false,
+    "no clip is offered",
+  );
+  assert.equal(offeredClipSkipsPicture({ clipsOnly: false }, {}), false, "the clip starts from the new picture");
+  assert.equal(offeredClipSkipsPicture({ clipsOnly: false }, { sceneVideoFirstFrame: "prompt_only" }), true);
+  assert.equal(offeredClipSkipsPicture({ clipsOnly: true }, { sceneVideoFirstFrame: "avatar" }), true);
 
   const model = "gemini-3.1-flash-image";
   const nativeConnection = await connections.create({

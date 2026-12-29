@@ -22,7 +22,7 @@ import {
   buildCommittedTrackerStateContext,
   buildGameImageInstructionsBlock,
   buildIllustratorCharacterPromptInstructionBlock,
-  buildIllustratorImageStyleInstructionBlock,
+  buildIllustratorLookBlocks,
   buildLoreBlock,
   fallbackAgentOf,
   formatAgentReplyForPrompt,
@@ -322,7 +322,7 @@ export function buildManualIllustratorPromptMessages(args: {
         ].join("\n")
       : "No selected Illustrator prompt mode supplied; use one coherent scene illustration.",
     MANUAL_ILLUSTRATION_SYSTEM_PROMPT,
-    gameImageStylePrompt ? "" : buildIllustratorImageStyleInstructionBlock(args.styleInstruction),
+    ...buildIllustratorLookBlocks(args.context, args.styleInstruction, gameImageStylePrompt),
     gameImageStylePrompt ? buildGameImageInstructionsBlock(gameImageStylePrompt) : "",
     buildLoreBlock(args.context, contextSources),
     buildIllustratorCharacterPromptInstructionBlock(args.characterPromptInstruction),
