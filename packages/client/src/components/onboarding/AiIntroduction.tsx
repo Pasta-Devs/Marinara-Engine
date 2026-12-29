@@ -444,7 +444,8 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
       typing,
       hidden:
         editingMultiline ||
-        (line ? covers(line) || (own !== around && covers(own)) : typing && stage.height - size.height < TYPING_ROOM),
+        (typing && stage.height - size.height < TYPING_ROOM) ||
+        (!!line && (covers(line) || (own !== around && covers(own)))),
     };
     targetRef.current = !next.hidden && found && !found.outOfView && !found.target.quiet ? found.element : null;
     const changed =
