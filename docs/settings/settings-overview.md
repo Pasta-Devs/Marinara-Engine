@@ -42,7 +42,7 @@ Each section of the **General** tab is at **Settings → General**.
 
 | Section                       | What it controls                                                                                                                  |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| **App Behavior**              | Language, delete safety, show and hide switches. See [App Behavior](#app-behavior).                                               |
+| **App Behavior**              | Language, the chat **Help** button, achievements and the **Music Player**. See [App Behavior](#app-behavior).                     |
 | **Notifications**             | Notification sounds, browser and Android notifications, and push notifications through ntfy. See [Notifications](#notifications). |
 | **Responses**                 | Streaming, trimming and **Messages per page**. See [Sending and Streaming Messages](../chats/sending-and-streaming.md).           |
 | **Input & Editing**           | **Send on Enter**, **Quick replies**, swipe and edit shortcuts. See [Input and Editing](#input-and-editing).                      |
@@ -54,8 +54,7 @@ Each section of the **General** tab is at **Settings → General**.
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Language**                | Sets the interface language. It does not change model prompts or chat content. Text not yet translated shows in English. Arabic uses a right-to-left layout. A new install asks for the language first. Default: English. |
 | **Documentation Language**  | Sets the language of the built-in guides. See below. Default: English.                                                                                                                     |
-| **Confirm before deleting** | Asks before Marinara permanently deletes a chat, a character or another item. Default: on.                                                                                                 |
-| **Hide chat Help button**   | Hides the **Help** button in Conversation, Roleplay and Game chats. Default: off.                                                                                                          |
+| **Chat Help button**        | Shows the **Help** button in Conversation, Roleplay and Game chats. Default: on.                                                                                                           |
 | **Show Android status bar** | Keeps the time, battery and notification icons visible above Marinara. Works only in the Android app. Default: off.                                                                        |
 | **Achievements**            | Tracks achievements, shows unlock notices and the Home bookmark and widget. See [Achievements](../home/achievements.md). Default: on.                                                      |
 | **Music Player**            | Shows the compact Music Player. It needs the **Music DJ** agent from **Agents → Agent Organizer**, and stays greyed out until you install it. See [Music](../media/music.md). Default: on. |
@@ -117,7 +116,7 @@ Settings in **Settings → General → Input & Editing**:
 | **Up arrow edits last message**      | Press Up Arrow on an empty input to edit your last message.                                                             |
 | **Double-click edits messages in Roleplay** | Double-click a Roleplay message to edit it.                                                                             |
 
-The **Responses** section has **Enable streaming**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (on by default) and **Messages per page**. See [Sending and Streaming Messages](../chats/sending-and-streaming.md). For message actions, see [Message Actions](../chats/messages.md).
+The **Responses** section has **Stream responses**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (on by default) and **Messages per page**. See [Sending and Streaming Messages](../chats/sending-and-streaming.md). For message actions, see [Message Actions](../chats/messages.md).
 
 ### Text Rules
 
