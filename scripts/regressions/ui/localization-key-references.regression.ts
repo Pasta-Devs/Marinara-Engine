@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { checkWording, findMissingKeys, findTexts } from "../../check-locales.mjs";
 
 // Every localizeUi("…") reference must resolve to a key in en.json.
 //
@@ -109,3 +110,92 @@ try {
 } finally {
   rmSync(sampleDir, { recursive: true, force: true });
 }
+
+// The wording rules that pnpm localization:check applies to en.json (AGENTS.md § Frontend Changes, #12001).
+const { calls, labels } = findTexts([
+  {
+    file: "Example.tsx",
+    source: `
+      const Example = () => (
+        <>
+          <SettingsSwitch label={t("switches.hidden")} checked={on} />
+          <ToggleRow label={t(on ? "switches.off" : "switches.good")} />
+          <button role={"switch"} aria-label={localizeUi("switches.byRole")} />
+          <ToggleSetting label={t(\`features.\${name}.label\`)} help={t("switches.help")} />
+          <QuickPersonaSwitcher label={t("menus.hide")} />
+          <button>{t("cards.confirm")}</button>
+          <Button><><Check /><span>{t("cards.ok")}</span></></Button>
+          <IconButton label={t("cards.confirmIcon")} />
+          <button>{busy ? t("cards.busy") : t("cards.yes")}</button>
+          <p>{t("counts.chats", { count })} {t("counts.chats")} {t(\`counts.\${name}\`)} {t(\`gone.\${name}\`)}</p>
+        </>
+      );
+      const controls = [{ kind: "Toggle", labelKey: "switches.registry" }, { kind: "Slider", labelKey: "sliders.hide" }];
+      const ask = () => showConfirmDialog({ confirmLabel: t("ask.yes") });
+    `,
+  },
+]);
+const texts = {
+  "ask.yes": "Yes",
+  "cards.confirm": "Confirm",
+  "cards.confirmIcon": "Confirm",
+  "cards.ok": "OK!",
+  "desktop.button.ok": "OK",
+  "errors.save": "Failed to save the chat.",
+  "features.calls.label": "Enable calls",
+  "progress.more": "...and more",
+  "progress.saving": "Saving...",
+  "switches.byRole": "Don’t send images",
+  "switches.hidden": "Hide message timestamps",
+  "switches.off": "Disable streaming",
+  "switches.registry": "Do not play sounds",
+};
+const goodTexts = {
+  // Not a switch, not a button for an action, or three dots inside code: nothing a machine may judge.
+  "cards.yes": "Yes",
+  "facts.supported": "Yes",
+  "facts.ok": "OK",
+  "menus.hide": "Hide from the AI",
+  "sliders.hide": "Hide after (seconds)",
+  "switches.help": "Hide the help button.",
+  "progress.address": "See https://example.com/a...b for more.",
+  "progress.code": 'Type [mask: show="..."] or https://...',
+  "ask.delete": "Delete chat",
+  "errors.good": "Couldn't save the chat. Check your connection and try again.",
+  "progress.good": "Saving…",
+  "switches.good": "Message timestamps",
+};
+const wordingOf = (listed: string[]) => checkWording({ ...texts, ...goodTexts }, labels, listed);
+
+const fresh = wordingOf([]);
+assert.deepEqual(
+  fresh.problems.map((problem: string) => problem.slice(0, problem.indexOf(":"))),
+  Object.keys(texts),
+  "every new text that breaks a rule fails, and no other text does",
+);
+for (const [key, instead] of [
+  ["switches.hidden", '"Message timestamps"'],
+  ["progress.saving", '"…"'],
+  ["errors.save", '"Couldn\'t"'],
+  ["ask.yes", '"Delete chat"'],
+]) {
+  const problem = fresh.problems.find((text: string) => text.startsWith(`${key}:`));
+  assert.ok(problem?.includes(instead), `the message for ${key} says what to write instead`);
+}
+
+const listed = wordingOf(Object.keys(texts));
+assert.deepEqual(listed, { problems: [], settled: [] }, "a listed text passes and stays on the list");
+
+const outdated = wordingOf([...Object.keys(texts), "errors.good", "errors.removed"]);
+assert.deepEqual(outdated.problems, [], "an entry whose text was fixed or removed does not fail the check");
+assert.deepEqual(outdated.settled, ["errors.good", "errors.removed"], "and is offered for removal");
+
+assert.deepEqual(
+  findMissingKeys(calls, [...Object.keys({ ...texts, ...goodTexts }), "counts.chats_one", "counts.chats_other"]).map(
+    (problem: string) => problem.split(": ").at(-1),
+  ),
+  ["cards.busy", "counts.chats", "gone.*"],
+  "a missing key is found as one of two choices, as number forms without a count, and as the start of a longer key",
+);
+
+process.stdout.write("Interface wording regression passed.\n");
