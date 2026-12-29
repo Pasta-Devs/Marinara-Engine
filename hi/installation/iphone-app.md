@@ -143,8 +143,8 @@ YouTube की कुकी iPhone पर सेव नहीं होतीं
 
 | चैनल | यह क्या है | जुड़ें |
 | --- | --- | --- |
-| **Staging/UAT** | अगली रिलीज़, जब उसकी टेस्टिंग चल रही हो | [TestFlight पर Staging/UAT](STAGING_TESTFLIGHT_LINK) |
-| **ui/kolacheee** | अलग लेआउट और डिज़ाइन वाला वर्शन। इसे हर दिन **Staging/UAT** के बदलाव मिलते हैं, और इसके अपने बदलाव भी हैं। | [TestFlight पर ui/kolacheee](KOLACHEEE_TESTFLIGHT_LINK) |
+| **Staging/UAT** | अगली रिलीज़, जब उसकी टेस्टिंग चल रही हो | [TestFlight पर Staging/UAT](https://testflight.apple.com/join/j5NWcw7e) |
+| **ui/kolacheee** | अलग लेआउट और डिज़ाइन वाला वर्शन। इसे हर दिन **Staging/UAT** के बदलाव मिलते हैं, और इसके अपने बदलाव भी हैं। | [TestFlight पर ui/kolacheee](https://testflight.apple.com/join/dQFpkG5g) |
 
 1. App Store से **TestFlight** इंस्टॉल करें।
 2. अपने iPhone पर जिस चैनल को चाहते हैं उसका लिंक खोलें, और **Accept** (स्वीकार करें) पर टैप करें।

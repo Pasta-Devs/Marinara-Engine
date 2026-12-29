@@ -1,6 +1,6 @@
 {
   "language": "ru",
-  "sourceCommit": "48f991dbc",
+  "sourceCommit": "33ba5f72a",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -584,8 +584,8 @@
     },
     {
       "path": "installation/iphone-app.md",
-      "sha256": "c5998e71b7cb7c26559c47bddd95424a8625d83fbcf19c26d686ac4ab983f029",
-      "bytes": 34759
+      "sha256": "bcc23a511b9885265f5e0ff0d9a50259b72de02ab1fe5af34a3798ef90596abc",
+      "bytes": 34795
     },
     {
       "path": "installation/macos-linux.md",

@@ -143,8 +143,8 @@ iOSまたは自分がこの作業を止めると、返信も止まります。�
 
 | チャンネル | 内容 | 参加 |
 | --- | --- | --- |
-| **Staging/UAT** | テスト中の次のリリース | [TestFlightのStaging/UAT](STAGING_TESTFLIGHT_LINK) |
-| **ui/kolacheee** | レイアウトとデザインが異なるバージョン。毎日**Staging/UAT**の変更を取り込み、独自の変更もあります。 | [TestFlightのui/kolacheee](KOLACHEEE_TESTFLIGHT_LINK) |
+| **Staging/UAT** | テスト中の次のリリース | [TestFlightのStaging/UAT](https://testflight.apple.com/join/j5NWcw7e) |
+| **ui/kolacheee** | レイアウトとデザインが異なるバージョン。毎日**Staging/UAT**の変更を取り込み、独自の変更もあります。 | [TestFlightのui/kolacheee](https://testflight.apple.com/join/dQFpkG5g) |
 
 1. App Storeから**TestFlight**をインストールします。
 2. iPhoneで使いたいチャンネルのリンクを開き、**Accept**(承認)をタップします。

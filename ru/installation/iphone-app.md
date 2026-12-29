@@ -143,8 +143,8 @@
 
 | Канал | Что это | Присоединиться |
 | --- | --- | --- |
-| **Staging/UAT** | Следующий выпуск, пока его тестируют | [Staging/UAT в TestFlight](STAGING_TESTFLIGHT_LINK) |
-| **ui/kolacheee** | Версия с другой компоновкой и оформлением. Каждый день получает изменения из **Staging/UAT**, а также свои собственные. | [ui/kolacheee в TestFlight](KOLACHEEE_TESTFLIGHT_LINK) |
+| **Staging/UAT** | Следующий выпуск, пока его тестируют | [Staging/UAT в TestFlight](https://testflight.apple.com/join/j5NWcw7e) |
+| **ui/kolacheee** | Версия с другой компоновкой и оформлением. Каждый день получает изменения из **Staging/UAT**, а также свои собственные. | [ui/kolacheee в TestFlight](https://testflight.apple.com/join/dQFpkG5g) |
 
 1. Установите **TestFlight** из App Store.
 2. Откройте на iPhone ссылку нужного канала и нажмите **Accept** (Принять).

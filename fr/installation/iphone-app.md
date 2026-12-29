@@ -143,8 +143,8 @@ Un canal de publication est la version de Marinara que l'app fait tourner. L'app
 
 | Canal | Ce que c'est | Rejoindre |
 | --- | --- | --- |
-| **Staging/UAT** | La prochaine version, pendant ses tests | [Staging/UAT sur TestFlight](STAGING_TESTFLIGHT_LINK) |
-| **ui/kolacheee** | Une version avec une autre mise en page et un autre design. Elle reçoit chaque jour les changements de **Staging/UAT**, plus ses propres changements. | [ui/kolacheee sur TestFlight](KOLACHEEE_TESTFLIGHT_LINK) |
+| **Staging/UAT** | La prochaine version, pendant ses tests | [Staging/UAT sur TestFlight](https://testflight.apple.com/join/j5NWcw7e) |
+| **ui/kolacheee** | Une version avec une autre mise en page et un autre design. Elle reçoit chaque jour les changements de **Staging/UAT**, plus ses propres changements. | [ui/kolacheee sur TestFlight](https://testflight.apple.com/join/dQFpkG5g) |
 
 1. Installe **TestFlight** depuis l'App Store.
 2. Ouvre sur ton iPhone le lien du canal voulu et touche **Accept** (accepter).

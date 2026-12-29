@@ -143,8 +143,8 @@ Ein Release-Kanal ist die Version von Marinara, die die App ausführt. Die App a
 
 | Kanal | Was er ist | Beitreten |
 | --- | --- | --- |
-| **Staging/UAT** | Das nächste Release, während es getestet wird | [Staging/UAT in TestFlight](STAGING_TESTFLIGHT_LINK) |
-| **ui/kolacheee** | Eine Version mit anderem Layout und Design. Sie bekommt jeden Tag die Änderungen von **Staging/UAT** und dazu eigene Änderungen. | [ui/kolacheee in TestFlight](KOLACHEEE_TESTFLIGHT_LINK) |
+| **Staging/UAT** | Das nächste Release, während es getestet wird | [Staging/UAT in TestFlight](https://testflight.apple.com/join/j5NWcw7e) |
+| **ui/kolacheee** | Eine Version mit anderem Layout und Design. Sie bekommt jeden Tag die Änderungen von **Staging/UAT** und dazu eigene Änderungen. | [ui/kolacheee in TestFlight](https://testflight.apple.com/join/dQFpkG5g) |
 
 1. Installiere **TestFlight** aus dem App Store.
 2. Öffne auf deinem iPhone den Link des gewünschten Kanals und tipp auf **Accept** (Akzeptieren).

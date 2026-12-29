@@ -143,8 +143,8 @@ Kanał wydań to wersja Marinara, którą uruchamia aplikacja. Aplikacja z App S
 
 | Kanał | Co to jest | Dołącz |
 | --- | --- | --- |
-| **Staging/UAT** | Następne wydanie w trakcie testów | [Staging/UAT w TestFlight](STAGING_TESTFLIGHT_LINK) |
-| **ui/kolacheee** | Wersja z innym układem i wyglądem. Codziennie dostaje zmiany ze **Staging/UAT** i ma też własne zmiany. | [ui/kolacheee w TestFlight](KOLACHEEE_TESTFLIGHT_LINK) |
+| **Staging/UAT** | Następne wydanie w trakcie testów | [Staging/UAT w TestFlight](https://testflight.apple.com/join/j5NWcw7e) |
+| **ui/kolacheee** | Wersja z innym układem i wyglądem. Codziennie dostaje zmiany ze **Staging/UAT** i ma też własne zmiany. | [ui/kolacheee w TestFlight](https://testflight.apple.com/join/dQFpkG5g) |
 
 1. Zainstaluj **TestFlight** z App Store.
 2. Otwórz na iPhonie link wybranego kanału i stuknij **Accept** (Akceptuj).

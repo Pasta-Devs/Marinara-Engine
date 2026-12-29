@@ -143,8 +143,8 @@ iOS나 사용자가 이 작업을 멈추면 답변도 멈춥니다. 이미 저�
 
 | 채널 | 설명 | 참여 |
 | --- | --- | --- |
-| **Staging/UAT** | 테스트 중인 다음 릴리스 | [TestFlight의 Staging/UAT](STAGING_TESTFLIGHT_LINK) |
-| **ui/kolacheee** | 레이아웃과 디자인이 다른 버전입니다. 매일 **Staging/UAT**의 변경 사항을 받고, 자체 변경 사항도 있습니다. | [TestFlight의 ui/kolacheee](KOLACHEEE_TESTFLIGHT_LINK) |
+| **Staging/UAT** | 테스트 중인 다음 릴리스 | [TestFlight의 Staging/UAT](https://testflight.apple.com/join/j5NWcw7e) |
+| **ui/kolacheee** | 레이아웃과 디자인이 다른 버전입니다. 매일 **Staging/UAT**의 변경 사항을 받고, 자체 변경 사항도 있습니다. | [TestFlight의 ui/kolacheee](https://testflight.apple.com/join/dQFpkG5g) |
 
 1. App Store에서 **TestFlight**를 설치합니다.
 2. iPhone에서 원하는 채널의 링크를 열고 **Accept**(수락)를 탭합니다.

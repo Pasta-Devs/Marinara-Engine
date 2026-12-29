@@ -143,8 +143,8 @@ Marinara 写回复时，你可以使用其他应用，也可以锁定 iPhone。�
 
 | 通道 | 说明 | 加入 |
 | --- | --- | --- |
-| **Staging/UAT** | 正在测试的下一个版本 | [TestFlight 上的 Staging/UAT](STAGING_TESTFLIGHT_LINK) |
-| **ui/kolacheee** | 布局和设计不同的版本。它每天获取 **Staging/UAT** 的更改，另外还有自己的更改。 | [TestFlight 上的 ui/kolacheee](KOLACHEEE_TESTFLIGHT_LINK) |
+| **Staging/UAT** | 正在测试的下一个版本 | [TestFlight 上的 Staging/UAT](https://testflight.apple.com/join/j5NWcw7e) |
+| **ui/kolacheee** | 布局和设计不同的版本。它每天获取 **Staging/UAT** 的更改，另外还有自己的更改。 | [TestFlight 上的 ui/kolacheee](https://testflight.apple.com/join/dQFpkG5g) |
 
 1. 从 App Store 安装 **TestFlight**。
 2. 在 iPhone 上打开你想要的通道的链接，然后点按 **Accept**(接受)。

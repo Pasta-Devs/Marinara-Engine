@@ -143,8 +143,8 @@ Un canal de versiones es la versión de Marinara que ejecuta la app. La app de l
 
 | Canal | Qué es | Unirse |
 | --- | --- | --- |
-| **Staging/UAT** | La próxima versión, mientras se prueba | [Staging/UAT en TestFlight](STAGING_TESTFLIGHT_LINK) |
-| **ui/kolacheee** | Una versión con otra disposición y otro diseño. Recibe los cambios de **Staging/UAT** cada día, además de cambios propios. | [ui/kolacheee en TestFlight](KOLACHEEE_TESTFLIGHT_LINK) |
+| **Staging/UAT** | La próxima versión, mientras se prueba | [Staging/UAT en TestFlight](https://testflight.apple.com/join/j5NWcw7e) |
+| **ui/kolacheee** | Una versión con otra disposición y otro diseño. Recibe los cambios de **Staging/UAT** cada día, además de cambios propios. | [ui/kolacheee en TestFlight](https://testflight.apple.com/join/dQFpkG5g) |
 
 1. Instala **TestFlight** desde la App Store.
 2. Abre en tu iPhone el enlace del canal que quieras y toca **Accept** (Aceptar).
