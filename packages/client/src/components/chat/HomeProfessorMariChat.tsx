@@ -1770,6 +1770,8 @@ export function HomeProfessorMariChat({
   // An arrival after the first load (the pane was already open) routes here.
   useEffect(() => {
     if (!arrivalThread || arrivalAppendRequest <= handledArrivalRouteRef.current) return;
+    // One choice at a time: two at once could end on the slower one's thread instead of the newest one's.
+    if (routedArrivalRequest < handledArrivalRouteRef.current) return;
     // An arrival during a run waits until the finished run (its done marks, "Worked for") has been on
     // screen for the halo's settle time; rerouting the moment isBusy cleared wiped it unseen. The timeline
     // can stay live after isBusy clears (the server status still says running until it refreshes), and
@@ -1799,6 +1801,7 @@ export function HomeProfessorMariChat({
     loadedMessagesChatId,
     loadingHistory,
     routeArrivalThread,
+    routedArrivalRequest,
     workspaceTimelineActive,
   ]);
   useEffect(() => {
@@ -2671,7 +2674,9 @@ export function HomeProfessorMariChat({
     const chat = await ensureProfessorMariChat(connectionId);
     const targetId = ownThreadId ?? (await routeArrivalThread(chat.id, connectionId));
     if (targetId === chat.id) return chat;
-    if (ownThreadId) await api.post(`/chats/internal/professor-mari/chats/${ownThreadId}/activate`);
+    // The server can have another one open: the arrival moved on from `ownThreadId`, or its move only looked failed.
+    if (activeChatIdRef.current !== targetId)
+      await api.post(`/chats/internal/professor-mari/chats/${targetId}/activate`);
     const target = await ensureProfessorMariChat(connectionId);
     setWorkspaceTimeline([]);
     await loadMessages(target.id, { restoreFocus: false }).catch(() => undefined);
