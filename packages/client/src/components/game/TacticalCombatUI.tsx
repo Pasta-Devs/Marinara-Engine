@@ -1997,7 +1997,11 @@ export function TacticalCombatUI({
                         animating && "cursor-not-allowed opacity-40",
                       )}
                     >
-                      {localizeUi("ui.game.tacticalcombatui.confirm")}
+                      {ui.action === "attack"
+                        ? localizeUi("ui.game.tacticalcombatui.attack")
+                        : localizeUi("ui.game.tacticalcombatui.useNamed", {
+                            name: ui.skill?.name ?? ui.itemName ?? DEFAULT_ITEM_NAME,
+                          })}
                     </button>
                   )}
                   <button

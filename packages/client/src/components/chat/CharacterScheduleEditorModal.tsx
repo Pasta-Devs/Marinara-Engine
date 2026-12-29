@@ -517,6 +517,7 @@ export function CharacterScheduleEditorModal({
             message: localizeUi("ui.chat.characterscheduleeditormodal.switchMessage"),
             confirmLabel: localizeUi("ui.chat.characterscheduleeditormodal.switchConfirm"),
             cancelLabel: localizeUi("chat.delete.dialog.cancel"),
+            tone: "destructive",
           }))
         ) {
           return;

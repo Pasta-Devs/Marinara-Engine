@@ -234,6 +234,7 @@ export function CharacterScheduleManagerModal({ open, onClose }: Props) {
       message: localizeUi("ui.characters.schedulemanager.removeSchedulesConfirm", { count: targets.length }),
       confirmLabel: localizeUi("ui.characters.schedulemanager.remove"),
       cancelLabel: localizeUi("ui.characters.schedulemanager.cancel"),
+      tone: "destructive",
     });
     if (!confirmed) return;
     setWorking("remove");

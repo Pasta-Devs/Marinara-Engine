@@ -96,7 +96,7 @@ export function PushNotificationSettings() {
     const confirmed = await showConfirmDialog({
       title: t("settings.notifications.push.newTopicConfirm.title"),
       message: t("settings.notifications.push.newTopicConfirm.message"),
-      confirmLabel: t("settings.notifications.push.newTopic"),
+      confirmLabel: t("settings.notifications.push.newTopicConfirm.confirm"),
       tone: "destructive",
     });
     if (!confirmed) return;

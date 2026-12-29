@@ -179,8 +179,8 @@ export function CharacterCardUpdateModal({ open, onClose }: Props) {
     if (overrideStale && staleUpdates.length > 0) {
       const ok = await showConfirmDialog({
         message: localizeUi("ui.modals.charactercardupdatemodal.someProposedCardEditsNoLongerMatchTheCurrent"),
-        title: localizeUi("ui.game.tacticalcombatui.confirm"),
-        confirmLabel: localizeUi("ui.game.tacticalcombatui.confirm"),
+        title: localizeUi("ui.modals.charactercardupdatemodal.applyEditsAnyway"),
+        confirmLabel: localizeUi("ui.modals.charactercardupdatemodal.applyEditsAnyway"),
         cancelLabel: localizeUi("chat.delete.dialog.cancel"),
       });
       if (!ok) return;

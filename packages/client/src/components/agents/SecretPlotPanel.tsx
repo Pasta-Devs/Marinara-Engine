@@ -170,7 +170,7 @@ export function SecretPlotPanel({
       title: localizeUi("ui.agents.secretplotpanel.regenerateSecretPlot_75a6ece"),
       message: localizeUi("ui.agents.secretplotpanel.replaceTheCurrentHiddenNarrativeDirectorArcForThis"),
       confirmLabel: localizeUi("ui.agents.secretplotpanel.regenerate"),
-      cancelLabel: "Keep Current Arc",
+      cancelLabel: localizeUi("ui.agents.secretplotpanel.keepCurrentArc"),
       tone: "destructive",
     });
     if (!ok) return;

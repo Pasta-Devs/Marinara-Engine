@@ -176,6 +176,7 @@ export function ExtensionRevisionHistorySettings({ anchorId }: { anchorId?: stri
         title: t("settings.extensions.revisionHistory.confirmTitle"),
         message: t("settings.extensions.revisionHistory.confirmMessage", { limit }),
         confirmLabel: t("settings.extensions.revisionHistory.confirmLabel"),
+        tone: "destructive",
       });
     if (reducing && !(await confirmRemoval())) return;
     try {
@@ -466,6 +467,7 @@ function ExtensionSettings({
           value1: extension.name,
         }),
         confirmLabel: localizeUi("lorebook.editor.batch.delete"),
+        tone: "destructive",
       });
       if (!confirmed) return;
       try {

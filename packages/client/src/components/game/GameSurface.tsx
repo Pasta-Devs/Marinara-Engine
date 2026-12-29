@@ -3433,6 +3433,7 @@ function GameSurfaceComponent({
             message: localizeUi("game.partyLeave.message", { name: characterName }),
             confirmLabel: localizeUi("game.partyLeave.remove"),
             cancelLabel: localizeUi("game.partyLeave.keep"),
+            tone: "destructive",
           }).then((confirmed) => {
             if (confirmed) removePartyMember.mutate(variables, { onError: forgetCommand });
           });
@@ -9441,7 +9442,7 @@ function GameSurfaceComponent({
           value1: member.name,
         }),
         confirmLabel: localizeUi("settings.notifications.customSound.actions.remove"),
-        cancelLabel: "Keep",
+        cancelLabel: localizeUi("game.partyLeave.keep"),
         tone: "destructive",
         chatStyle: true,
       });
@@ -10817,8 +10818,7 @@ function GameSurfaceComponent({
     const confirmed = await showConfirmDialog({
       title: localizeUi("ui.game.gamesurfacecomponent.startCombat"),
       message: localizeUi("ui.game.gamesurfacecomponent.generateATacticalCombatEncounterFromTheCurrentGame"),
-      confirmLabel: localizeUi("ui.game.gamesurfacecomponent.yes"),
-      cancelLabel: "No",
+      confirmLabel: localizeUi("ui.game.gamenarration.startCombat"),
       chatStyle: true,
     });
     if (!confirmed) return;
@@ -12400,9 +12400,10 @@ function GameSurfaceComponent({
     if (!latestAssistantMsg?.id) return;
     const confirmed = await showConfirmDialog({
       message: localizeUi("ui.game.gamesurfacecomponent.exitCombatAndRemoveTheGmTurnThatStarted"),
-      title: localizeUi("ui.game.tacticalcombatui.confirm"),
-      confirmLabel: localizeUi("ui.game.tacticalcombatui.confirm"),
+      title: localizeUi("ui.game.gamesurfacecomponent.exitCombat"),
+      confirmLabel: localizeUi("ui.game.gamesurfacecomponent.exitCombat"),
       cancelLabel: localizeUi("chat.delete.dialog.cancel"),
+      tone: "destructive",
     });
     if (!confirmed) return;
 

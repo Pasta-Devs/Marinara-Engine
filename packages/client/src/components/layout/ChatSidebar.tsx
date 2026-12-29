@@ -1131,7 +1131,7 @@ export function ChatSidebar() {
           value2: selectedChatIds.size > 1 ? localizeUi("ui.noodle.stageprofileview.s") : "",
         }),
         confirmLabel: localizeUi("lorebook.editor.batch.delete"),
-        tone: "accent",
+        tone: "destructive",
       }))
     ) {
       return;

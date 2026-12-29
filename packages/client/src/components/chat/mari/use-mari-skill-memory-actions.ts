@@ -161,7 +161,10 @@ export function useMariSkillMemoryActions({
       if (!skill || skill.origin === "builtin") return;
       if (
         !(await showConfirmDialog({
+          title: localizeUi("ui.chat.homeprofessormarichat.deleteSkill"),
           message: localizeUi("ui.chat.homeprofessormarichat.deleteValue1", { value1: skill.name }),
+          confirmLabel: localizeUi("ui.chat.homeprofessormarichat.deleteSkill"),
+          tone: "destructive",
         }))
       )
         return;
@@ -311,7 +314,10 @@ export function useMariSkillMemoryActions({
       if (!memory) return;
       if (
         !(await showConfirmDialog({
+          title: localizeUi("ui.chat.homeprofessormarichat.deleteMemory"),
           message: localizeUi("ui.chat.homeprofessormarichat.deleteValue1", { value1: memory.name }),
+          confirmLabel: localizeUi("ui.chat.homeprofessormarichat.deleteMemory"),
+          tone: "destructive",
         }))
       )
         return;

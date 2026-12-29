@@ -231,6 +231,8 @@ test("stacked dialogs keep focus in the top dialog and IME Escape does not dismi
       kind: "confirm",
       title: "Fixture confirmation",
       message: "Synthetic confirmation for focus testing.",
+      confirmLabel: "Confirm",
+      cancelLabel: "Cancel",
     });
   });
 

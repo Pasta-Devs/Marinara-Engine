@@ -70,6 +70,18 @@ const MODAL_TITLE_KEYS = {
   "bulk-delete": "ui.gameAssets.gameassetsbrowserview.deleteFilesTitle",
 } as const;
 
+const MODAL_ACTION_KEYS = {
+  "create-folder": "ui.gameAssets.gameassetsbrowserview.createFolderTitle",
+  "new-text-file": "ui.gameAssets.gameassetsbrowserview.createFile",
+  "new-markdown-file": "ui.gameAssets.gameassetsbrowserview.createFile",
+  rename: "ui.gameAssets.gameassetsbrowserview.renameTitle",
+  move: "lorebook.editor.batch.move",
+  "bulk-move": "lorebook.editor.batch.move",
+  "bulk-copy": "lorebook.editor.batch.copy",
+  delete: "lorebook.editor.batch.delete",
+  "bulk-delete": "lorebook.editor.batch.delete",
+} as const;
+
 function AssetSelectionIcon({ status }: { status: GameAssetSelectionStatus }) {
   if (status === "included") return <Check size="0.75rem" />;
   if (status === "partial") return <Minus size="0.75rem" />;
@@ -1208,7 +1220,7 @@ export function GameAssetsBrowserView({
               className={cn(
                 "rounded-lg px-4 py-2 text-xs font-medium transition-opacity hover:opacity-90",
                 modal.type === "delete" || modal.type === "bulk-delete"
-                  ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
+                  ? "mari-chrome-control--danger border font-semibold"
                   : "bg-[var(--secondary)] text-[var(--foreground)] ring-1 ring-[var(--border)]",
                 modal.type === "delete" &&
                   modal.node.type === "folder" &&
@@ -1217,9 +1229,7 @@ export function GameAssetsBrowserView({
                   "cursor-not-allowed opacity-50",
               )}
             >
-              {modal.type === "delete" || modal.type === "bulk-delete"
-                ? localizeUi("lorebook.editor.batch.delete")
-                : localizeUi("ui.gameAssets.gameassetsbrowserview.confirm")}
+              {localizeUi(MODAL_ACTION_KEYS[modal.type])}
             </button>
           </div>
         </Modal>

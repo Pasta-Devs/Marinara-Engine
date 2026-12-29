@@ -1036,7 +1036,7 @@ try {
       );
     const run = (running = await launchWithDialogs(
       profile,
-      [...[data, "Choose another folder", chosen, "Move"], ...[full, "Make the folder", "Move", "Yes"]],
+      [...[data, "Choose another folder", chosen, "Move"], ...[full, "Make the folder", "Move", "Remove old folder"]],
       { SMOKE_CANCEL: "1", SMOKE_WATCH: JSON.stringify([data, to]) },
     ));
     await serverAnswers(run, origin);
@@ -1071,8 +1071,8 @@ try {
     assert.match(refusal.detail, /are the same folder, or one is inside the other/u);
     assert.ok(offer.detail.includes(`${full} is not empty`) && offer.detail.endsWith(to), offer.detail);
     assertLinks(plan.detail, "desktop.move.linksStay", [...outsideLinks, "inside-folder"]);
-    assert.deepEqual(question.buttons, ["Yes", "No"]);
-    assert.equal(question.buttons[question.defaultId], "No", "No is the default");
+    assert.deepEqual(question.buttons, ["Remove old folder", "Keep old folder"]);
+    assert.equal(question.buttons[question.defaultId], "Keep old folder", "keeping it is the default");
     assert.ok(question.detail.includes(`The old folder is ${data} (`), question.detail);
     assert.ok(!question.detail.includes("changed after the copy"), question.detail);
 
@@ -1367,7 +1367,12 @@ try {
     mkdirSync(lease);
     const elsewhere = { pid: process.pid, hostId: "another computer", acquiredAt: "2020-01-01T00:00:00.000Z" };
     writeFileSync(join(lease, "owner.json"), JSON.stringify(elsewhere));
-    const asks = (running = await launchWithDialogs(profile, ["Yes", ...(lock ? ["OK"] : []), "Yes", "OK"]));
+    const asks = (running = await launchWithDialogs(profile, [
+      "Remove old folder",
+      ...(lock ? ["OK"] : []),
+      "Remove old folder",
+      "OK",
+    ]));
     await serverAnswers(asks, origin);
     const all = lock ? 4 : 3;
     for (let waited = 0; asks.shown().length < all && waited < 60_000; waited += 100) await sleep(100);
@@ -1399,7 +1404,7 @@ try {
     mkdirSync(ownLease, { recursive: true });
     for (const record of [null, { ...elsewhere, hostId }]) {
       if (record) writeFileSync(join(ownLease, "owner.json"), JSON.stringify(record));
-      const unread = (running = await launchWithDialogs(profile, ["Yes", "OK"], {
+      const unread = (running = await launchWithDialogs(profile, ["Remove old folder", "OK"], {
         FILE_STORAGE_DIR: join(last, "storage"),
       }));
       await serverAnswers(unread, origin);
@@ -1415,7 +1420,7 @@ try {
     appendFileSync(join(open, ".env"), "FILE_STORAGE_DIR=alias\n");
     mkdirSync(lease);
     writeFileSync(join(lease, "owner.json"), JSON.stringify({ ...elsewhere, hostId, token: "a crash" }));
-    const removes = (running = await launchWithDialogs(profile, ["Yes"]));
+    const removes = (running = await launchWithDialogs(profile, ["Remove old folder"]));
     await serverAnswers(removes, origin);
     await says(/Removed the old folder/u);
     assert.equal(existsSync(open), false);

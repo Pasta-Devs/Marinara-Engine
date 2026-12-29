@@ -1482,7 +1482,7 @@ export function ConnectionEditor({
       title: localizeUi("ui.connections.connectioneditor.exportConnectionData"),
       message: CONNECTION_EXPORT_WARNING,
       confirmLabel: localizeUi("ui.characters.spritestab.export"),
-      cancelLabel: "Close",
+      cancelLabel: localizeUi("common.close"),
     });
     if (!confirmed) return;
 
@@ -4395,7 +4395,7 @@ export function ConnectionEditor({
                         "ui.connections.connectioneditor.fastModeIsEffectivelyADeadFeatureTodayClaude_41c07ae",
                       ),
                       confirmLabel: localizeUi("ui.connections.connectioneditor.enableAnyway"),
-                      cancelLabel: "Keep it off",
+                      cancelLabel: localizeUi("ui.connections.connectioneditor.keepItOff"),
                       tone: "destructive",
                     });
                     if (!confirmed) return;

@@ -3883,7 +3883,6 @@ function VectorizeSection({
             connection: conn?.name ?? localizeUi("ui.lorebooks.vectorizesection.theSelectedConnection"),
           }),
           confirmLabel: localizeUi("ui.lorebooks.vectorizesection.reVectorizeAll"),
-          cancelLabel: "Cancel",
           tone: "default",
         });
         if (!confirmed) return;
@@ -3927,7 +3926,6 @@ function VectorizeSection({
         value2: storedVectorCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
       }),
       confirmLabel: localizeUi("ui.lorebooks.vectorizesection.deleteVectors"),
-      cancelLabel: "Cancel",
       tone: "destructive",
     });
     if (!confirmed) return;

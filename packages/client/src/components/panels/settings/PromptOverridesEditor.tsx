@@ -306,7 +306,6 @@ function PromptOverridesEditorBody({
         value1: localizedEntryLabel(selectedEntry),
       }),
       confirmLabel: localizeUi("ui.panels.promptoverrideseditorbody.resetToDefault"),
-      cancelLabel: "Cancel",
       tone: "destructive",
     });
     if (!confirmed) return;

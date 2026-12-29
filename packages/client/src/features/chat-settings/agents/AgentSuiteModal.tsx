@@ -598,7 +598,7 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
       title: localizeUi("ui.chat.agentsuitemodal.discardUnsavedChanges"),
       message: localizeUi("ui.chat.agentsuitemodal.youHaveUnsavedEditsInTheAgentSuiteDiscard"),
       confirmLabel: localizeUi("ui.agents.agenteditor.discard"),
-      cancelLabel: "Keep Editing",
+      cancelLabel: localizeUi("ui.agents.agenteditor.keepEditing"),
       tone: "destructive",
     });
     if (ok) dirtyBlocksRef.current.clear();
@@ -807,7 +807,6 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
         value1: selectedAgent.name,
       }),
       confirmLabel: localizeUi("ui.chat.agentsuitemodal.clearMemory_0d31fa2"),
-      cancelLabel: "Cancel",
       tone: "destructive",
     });
     if (!confirmed) return;
