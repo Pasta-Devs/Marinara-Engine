@@ -71,7 +71,7 @@ React 19とVite PWAです。現時点でソースファイルは数百ありま�
 
 - `components/game`は、天候エフェクト、ピン留め画像のオーバーレイ、チャットツールバー、操作ウィンドウなどの共通の表示部品を`components/chat`から読み込みます。ギャラリーはChat Settings(`features/chat-settings/ChatGalleryPanel.tsx`)にあり、Game Modeからは`hooks/use-chat-gallery-actions.ts`を介して画像を渡します。
 - `components/chat`は、Roleplayの機能のためにゲームの状態とエンカウントの状態を読み込んでいます。
-- `hooks/use-generate.ts`は、チャットの状態、エージェントの状態、ゲームの状態、Game Modeの状態、翻訳の状態、UIの設定に触れています。
+- `hooks/use-generate.ts`は、チャットの状態、エージェントの状態、ゲームの状態、Game Modeの状態、sidecarの状態、トラッカーの補完の状態、UIの設定に触れています。
 - `lib/game-*`のヘルパーはGame Mode専用ですが、グローバルなヘルパーと同じ場所に置かれています。
 
 ### packages/server
@@ -80,8 +80,8 @@ Fastify製のAPI、ファイルネイティブのストレージ、プロバイ�
 
 現在のトップレベルの構成:
 
-- `app.ts`、`index.ts`: アプリのファクトリー、ブートストラップ、静的配信、ファイルストレージのハイドレーション、シーダー。
-- `routes`: 多数のルートファイル。大半は薄いCRUD APIです。`game.routes.ts`にはGame Modeのオーケストレーションのルートがあり、アセット、盤面パック、クリーチャーパック、インベントリー、ルールセット、タイルパック、世界は、同じ階層の`game-*.routes.ts`ファイルに分かれています。`generate.routes.ts`は生成のルートを登録し、`services/generation/run-generation.ts`が各生成を実行します。`routes/generate/`フォルダーには、これまでに生成パスから切り出した部品が入っています。トークン出力のチェーン(`generation-stream-output.ts`)、ツール呼び出しのラウンド(`tool-rounds.ts`)、返信のコマンド解析とテキストの整理、返信の保存(`save-generated-reply.ts`)などです。
+- `app.ts`、`index.ts`、`core-startup.ts`: アプリのファクトリー、ブートストラップ、静的配信、ファイルストレージのハイドレーション、シーダー。
+- `routes`: 多数のルートファイル。大半は薄いCRUD APIです。`game.routes.ts`にはGame Modeのオーケストレーションのルートがあり、そのハンドラーは`services/game`にあります。アセット、盤面パック、クリーチャーパック、インベントリー、ルールセット、タイルパック、世界は、同じ階層の`game-*.routes.ts`ファイルに分かれています。`generate.routes.ts`は生成のルートを登録し、`services/generation/run-generation.ts`が各生成を実行します。`routes/generate/`フォルダーには、これまでに生成パスから切り出した部品が入っています。トークン出力のチェーン(`generation-stream-output.ts`)、ツール呼び出しのラウンド(`tool-rounds.ts`)、返信のコマンド解析とテキストの整理、返信の保存(`save-generated-reply.ts`)などです。
 - `services/storage`: チャット、キャラクター、プロンプト、ロアブック、設定、アセット、テーマ、ゲームの状態に対するストレージのファサード層。
 - `services/llm`: プロバイダーのレジストリー、プロバイダーの基底契約、OpenAI互換プロバイダー、ローカルのsidecarブリッジ。
 - `services/prompt`: Game Mode以外の生成で共通に使うプロンプト組み立て。
@@ -101,7 +101,7 @@ Fastify製のAPI、ファイルネイティブのストレージ、プロバイ�
 
 - ルートは、ストレージ、LLM、プロンプト、ロアブック、game、sidecar、各機能のサービスを直接読み込んでいます。
 - `services/generation/run-generation.ts`は、`generate.routes.ts`のリクエストを受けて、ConversationとRoleplayの主要な生成パスに加えて、エージェントのパイプラインも担っています。
-- `game.routes.ts`はゲームのオーケストレーションを担当しつつ、LLM、sidecar、ロアブック、画像、ストレージ、Discord webhookの動作にも手を伸ばしています。
+- `services/game`はゲームのオーケストレーションを担当しつつ、LLM、sidecar、ロアブック、画像、ストレージ、Discord webhookの動作にも手を伸ばしています。
 - シーン解析はsidecarのサービスにありますが、Game Modeはsidecar経由でも、選択したLLMの接続経由でも実行できます。
 
 ## モードごとの担当範囲
@@ -122,7 +122,7 @@ Fastify製のAPI、ファイルネイティブのストレージ、プロバイ�
 
 主なコード:
 
-- クライアント: `components/chat/ChatConversationSurface.tsx`、`ConversationView.tsx`、`ConversationMessage.tsx`、`ConversationInput.tsx`、`ChatArea.tsx`にあるconversationのクイックスタートの配線。
+- クライアント: `components/chat/ChatConversationSurface.tsx`、`ConversationView.tsx`、`ConversationMessage.tsx`、`ConversationInput.tsx`。
 - クライアントのフック: `use-autonomous-messaging.ts`、`use-background-autonomous.ts`。
 - サーバー: `/api/conversation`、`services/conversation/*`。
 - 共有のメタデータ: `conversationSchedulesEnabled`、`characterSchedules`、`scheduleWeekStart`、日次と週次の要約。
@@ -294,11 +294,9 @@ packages/shared/src/
 3. `GameSurface.tsx`をランタイムのフックと小さめのコンテナーに分割する。
    - フックの候補: ナレーションのランタイム、アセットのランタイム、シーン解析のランタイム、戦闘のランタイム、ログと履歴のランタイム、音声のランタイム。
 4. `GameNarration.tsx`を、コマンドの解析と整形、および表示コンポーネントに分割する。
-5. `game.routes.ts`をハンドラーのグループごとに分割する。
-   - グループの候補: セットアップとセッション、ターンの生成、ダイスとスキルとクイックタイムイベント、ジャーナルとインベントリー、マップと移動と天候、戦闘、アセットとシーン解析。
-6. `services/generation/run-generation.ts`を、エージェントのパイプライン処理と、コマンドと後処理のヘルパーに分割する。Issue #7573で着手済みです。トークン出力のチェーン、ツールのラウンド、返信のコマンド、返信テキストの整理、保存メッセージの生成情報、隠しコマンドのアンカー、返信の保存は、それぞれ専用の回帰テスト付きで`routes/generate/`に移りました。
-7. `ChatMetadata`をモードごとのメタデータの契約に分割する。
-8. gameがチャットの内部をこれ以上読み込む前に、共通のRoleplayとGame Modeの視覚要素を`components/chat`の外へ移す。
+5. `services/generation/run-generation.ts`を、エージェントのパイプライン処理と、コマンドと後処理のヘルパーに分割する。Issue #7573で着手済みです。トークン出力のチェーン、ツールのラウンド、返信のコマンド、返信テキストの整理、保存メッセージの生成情報、隠しコマンドのアンカー、返信の保存は、それぞれ専用の回帰テスト付きで`routes/generate/`に移りました。
+6. `ChatMetadata`をモードごとのメタデータの契約に分割する。
+7. gameがチャットの内部をこれ以上読み込む前に、共通のRoleplayとGame Modeの視覚要素を`components/chat`の外へ移す。
 
 ## 実際の進め方
 

@@ -17,7 +17,7 @@ Marinara tworzy pusty plik `.env` przy pierwszym uruchomieniu. Każda linia ma p
 | Oficjalny obraz Docker lub Podman | `/app/data/.env`, w tym samym wolumenie co dane |
 | Aplikacja na system Android, aplikacja na iPhone'a i iPada | Brak. Na telefonie nie ma takiego pliku do edycji. |
 
-1. Otwórz plik `.env.example` w głównym folderze projektu. Wymienia on wszystkie ustawienia razem z wartościami domyślnymi. Jeśli korzystasz z aplikacji desktopowej albo kontenera, przeczytaj [`.env.example` w serwisie GitHub](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example).
+1. Otwórz plik `.env.example` w głównym folderze projektu. Wymienia on większość ustawień razem z wartościami domyślnymi. Jeśli korzystasz z aplikacji desktopowej albo kontenera, przeczytaj [`.env.example` w serwisie GitHub](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example).
 2. Skopiuj potrzebną linię do `.env`.
 3. Zmień wartość po znaku `=` i zapisz plik.
 
@@ -37,7 +37,7 @@ Aplikacja desktopowa sama ustala swój folder danych i swój plik `.env`. Wpisy 
 
 ## Ponowne uruchomienie albo przeładowanie w locie
 
-Marinara obserwuje plik `.env` w trakcie pracy. Większość ustawień zaczyna działać niemal od razu, bez restartu. Przy każdej zmianie w logu pojawia się linia `[env-watcher]`. Jeśli obserwacji nie da się uruchomić, serwer sprawdza plik co 30 sekund i informuje o tym w logu.
+Marinara obserwuje plik `.env` w trakcie pracy. Większość ustawień zaczyna działać niemal od razu, bez restartu. Przy `LOG_LEVEL=info` lub `debug` po każdej zmianie w logu pojawia się linia `[env-watcher]`. Jeśli obserwacji nie da się uruchomić, serwer sprawdza plik co 30 sekund i informuje o tym w logu.
 
 Jeśli twoje zmiany nie są wykrywane, na przykład przy edycji z innego komputera albo w katalogu zamontowanym do kontenera (bind mount), ustaw `MARINARA_ENV_WATCH=poll`. Żeby wyłączyć obserwację, ustaw `MARINARA_ENV_WATCH=0`. Obie opcje są zaawansowane.
 
@@ -171,13 +171,13 @@ Gdy zapisujesz w galerii obraz 4K z natywnego API Gemini, Marinara zapisuje go n
 
 ## Uprzywilejowane API (ADMIN_SECRET)
 
-Działania niszczące albo ryzykowne, takie jak kopie zapasowe, czyszczenie danych, wgrywanie aktualizacji i instalowanie motywów, poza zwykłymi sprawdzeniami dostępu wymagają dodatkowego sekretu. Możesz go utworzyć w **Settings → Advanced → Admin Access** (ustawienia, zaawansowane, dostęp administracyjny) na komputerze, na którym działa serwer (zobacz [Admin Access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)), albo ustawić na serwerze długą, losową wartość:
+Działania niszczące albo ryzykowne, takie jak kopie zapasowe, czyszczenie danych, wgrywanie aktualizacji i instalowanie motywów, poza zwykłymi sprawdzeniami dostępu wymagają dodatkowego sekretu. Możesz go utworzyć w **Settings → Advanced → Server & Updates → Admin Access** (ustawienia, zaawansowane, serwer i aktualizacje, dostęp administracyjny) na komputerze, na którym działa serwer (zobacz [Admin Access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)), albo ustawić na serwerze długą, losową wartość:
 
 ```text
 ADMIN_SECRET=replace-this-with-a-long-random-secret
 ```
 
-Na komputerze, na którym działa serwer, te działania zwykle udają się bez sekretu. Żądanie przekazane przez proxy lub tunel na tym komputerze liczy się jako zdalne, chyba że ustawiono `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`. Bezpośrednie żądania z innego urządzenia wymagają sekretu. Wklej tę samą wartość w **Settings → Advanced → Admin Access**, a aplikacja będzie ją wysyłać za ciebie. `ADMIN_SECRET` w pliku `.env` ma pierwszeństwo przed sekretem utworzonym w aplikacji. Bez sekretu administratora działania uprzywilejowane kończą się błędem na każdym urządzeniu poza komputerem z serwerem, a komunikat błędu podpowiada, żeby go ustawić. Zainstalowani agenci działają na każdym urządzeniu zalogowanym danymi logowania; ich instalowanie, aktualizowanie i usuwanie wymaga sekretu.
+Na komputerze, na którym działa serwer, te działania zwykle udają się bez sekretu. Żądanie przekazane przez proxy lub tunel na tym komputerze liczy się jako zdalne, chyba że ustawiono `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`. Bezpośrednie żądania z innego urządzenia wymagają sekretu. Zapisz tę wartość w **Settings → Advanced → Server & Updates → Admin Access**, żeby przeglądarka zapamiętała dostęp administratora. `ADMIN_SECRET` w pliku `.env` ma pierwszeństwo przed sekretem utworzonym w aplikacji. Bez sekretu administratora działania uprzywilejowane kończą się błędem na każdym urządzeniu poza komputerem z serwerem, a komunikat błędu podpowiada, żeby go ustawić. Zainstalowani agenci działają na każdym urządzeniu zalogowanym danymi logowania; ich instalowanie, aktualizowanie i usuwanie wymaga sekretu.
 
 | Zmienna | Domyślnie | Do czego służy |
 | --- | --- | --- |
@@ -201,7 +201,7 @@ Domyślnie żądania wychodzące do usług AI, usług obrazów i webhooków odrz
 | Zmienna | Domyślnie | Do czego służy |
 | --- | --- | --- |
 | `PROVIDER_LOCAL_URLS_ENABLED` | `false` | Adresy URL usług AI mogą sięgać adresów prywatnych i sieci lokalnej. W systemie Android domyślnie włączone. |
-| `IMAGE_LOCAL_URLS_ENABLED` | `false` | Adresy URL usług obrazów mogą sięgać adresów prywatnych i sieci lokalnej. Prywatne adresy URL z wynikami i tak muszą zgadzać się dokładnie ze źródłem usługi. |
+| `IMAGE_LOCAL_URLS_ENABLED` | `false` | Adresy URL usług obrazów mogą sięgać adresów prywatnych i sieci lokalnej. ComfyUI, SwarmUI, SD Web UI i Draw Things działają bez tego ustawienia. Prywatne adresy URL z wynikami i tak muszą zgadzać się dokładnie ze źródłem usługi. |
 | `TTS_LOCAL_URLS_ENABLED` | `false` | Adresy URL syntezy mowy mogą sięgać adresów prywatnych i sieci lokalnej. Adresy usług głosowych PocketTTS i zgodnych z OpenAI działają bez tego ustawienia. |
 | `STT_LOCAL_URLS_ENABLED` | `false` | Adres URL serwera Speech to text (zamiana mowy na tekst) może sięgać adresów prywatnych i sieci lokalnej. Serwer na tym samym komputerze działa bez tego ustawienia. |
 | `DEEPLX_LOCAL_URLS_ENABLED` | `false` | Adresy URL tłumaczenia DeepLX mogą sięgać adresów prywatnych i sieci lokalnej. |

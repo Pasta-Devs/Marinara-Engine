@@ -5,7 +5,7 @@ Une fiche de personnage est le fichier qui définit un personnage IA : qui il es
 ## Créer un personnage
 
 1. Clique sur **Characters** (personnages) dans la barre de navigation du haut. Si tu ne le vois pas, ouvre d'abord **More** (plus).
-2. Clique sur **Nouveau** (l'icône plus). La fenêtre **Créer un personnage** s'ouvre.
+2. Clique sur **Add** (ajouter). La fenêtre **Create character** (créer un personnage) s'ouvre.
 3. Saisis un nom dans **Name \***. Le nom est obligatoire.
 4. Clique sur le cercle rond de l'avatar pour ajouter une image. Cette étape est facultative.
 5. Clique sur **Créer un personnage**.
@@ -15,7 +15,7 @@ La fiche est enregistrée avec des champs vides, et le Character Editor s'ouvre.
 6. Ouvre la section **Personality & story** (personnalité et histoire) et remplis la **Description** : qui est le personnage. Ouvre ensuite **Greetings & dialogue** (salutations et dialogue) et ajoute un **Premier message**, qui ouvre les chats Roleplay.
 7. Clique sur **Save** (enregistrer) dans l'en-tête.
 
-Si tu as déjà un fichier de fiche, clique plutôt sur **Import**. Voir [Importer et exporter des fiches de personnage](import-export.md).
+Si tu as déjà un fichier de fiche, clique plutôt sur **Import / Export** (importer / exporter). Voir [Importer et exporter des fiches de personnage](import-export.md).
 
 ### Démarrer un chat avec ton personnage
 
@@ -25,7 +25,7 @@ Choisis le personnage quand tu démarres un chat. Voir [Mode Roleplay : premiers
 
 ## Le Character Editor en un coup d'œil
 
-Le Character Editor remplace la zone de chat par un espace de travail en pleine page. Un panneau latéral liste ses sections en cinq groupes, et l'éditeur affiche une section à la fois. Chaque section de la liste indique un bref statut, comme **Needs a name** ou **3 of 5**. Saisis du texte dans **Find a setting** (trouver un réglage) en haut de la liste pour trouver la section qui contient un champ. Sur un écran étroit, la liste se replie dans un tiroir que tu ouvres depuis le nom de la section au-dessus du formulaire.
+Le Character Editor remplace la zone de chat par un espace de travail en pleine page. Un panneau latéral liste ses sections en cinq groupes. Toutes les sections se trouvent sur une seule page que tu fais défiler, et un clic sur une section de la liste t'y amène. Chaque section de la liste indique un bref statut, comme **Needs a name** ou **3 of 5**. Saisis du texte dans **Find a setting** (trouver un réglage) en haut de la liste pour trouver la section qui contient un champ. Sur un écran étroit, la liste se replie dans un tiroir que tu ouvres depuis le nom de la section au-dessus du formulaire.
 
 | Groupe | Sections |
 | --- | --- |
@@ -77,7 +77,7 @@ La section **Basics** contient l'avatar et les détails qui nomment et classent 
 - **Creator**. La personne qui a créé la fiche, pour la créditer lors du partage.
 - **Titre / commentaire**. Un court libellé comme `Modern AU version`, affiché sous le nom.
 - **Autres noms**. Surnoms, noms complets ou titres que le personnage porte aussi, par exemple `Clark Kent, Kal-El, Mr. Kent`. Sépare les noms par des virgules, puis appuie sur <kbd>Enter</kbd> ou clique sur **Ajouter**. Les chats Roleplay peuvent les afficher dans la couleur du nom. Le Character Tracker associe à la fiche tout personnage qu'il suit sous l'un de ces noms. Voir [Couleurs du personnage](colors-and-stats.md#the-three-colors).
-- **Tags**. Saisis des tags dans le champ d'ajout, puis appuie sur <kbd>Enter</kbd> ou clique sur **Add** (ajouter). Sépare plusieurs tags par des virgules. Le champ propose les tags que ta bibliothèque utilise déjà, les plus utilisés en premier. Retire un tag avec son X, ou retire-les tous avec **Remove All** (tout retirer).
+- **Tags**. Saisis des tags dans le champ d'ajout, puis appuie sur <kbd>Enter</kbd> ou clique sur **Add**. Sépare plusieurs tags par des virgules. Le champ propose les tags que ta bibliothèque utilise déjà, les plus utilisés en premier. Retire un tag avec son X, ou retire-les tous avec **Remove All** (tout retirer).
 - **Talkativeness**. Un curseur de 0 à 100 pour cent. Il règle la fréquence à laquelle ce personnage prend la parole dans les chats de groupe. La valeur par défaut est 50 pour cent.
 
 <a id="card-tab"></a>
@@ -86,7 +86,7 @@ La section **Basics** contient l'avatar et les détails qui nomment et classent 
 
 ## Personnalité et histoire
 
-La section **Personality & story** contient les champs qui définissent la façon dont le modèle voit et joue le personnage. Chaque champ possède un compteur de caractères en temps réel.
+La section **Personality & story** contient les champs qui définissent la façon dont le modèle voit et joue le personnage. Chaque champ affiche sa taille estimée en tokens (de petits morceaux de texte que lit le modèle).
 
 | Champ | Quoi écrire | Envoyé à l'IA |
 | --- | --- | --- |
@@ -157,7 +157,7 @@ Avant de commencer : configure une connexion texte fonctionnelle. Voir [Se conne
 3. Clique sur la baguette du champ. Marinara demande 100–300 mots pour ce champ, en prenant ton texte comme détails de départ. Exemple de dialogue demande des échanges d'exemple. **Premier message** et chaque **Salutation alternative** demandent un seul message d'ouverture qui laisse ta réponse ouverte. **Profil public** n'a pas de fourchette de mots : sa baguette réécrit le reste de la fiche sans les parties privées, donc la longueur suit ta fiche. Dans l'onglet **Tags d'image** de **Apparence**, la baguette transforme plutôt l'apparence de la fiche en une ligne de tags d'image. Voir [Tags d'image avec la baguette](#image-tags-from-the-wand).
 4. Modifie le résultat, puis clique sur **Save**.
 
-La baguette utilise ta connexion texte par défaut pour les agents ou, s'il n'y en a pas, ta connexion texte par défaut. Une connexion de secours configurée pour les agents s'applique toujours.
+La baguette utilise le modèle qui a la tâche **Agents** dans **Connections** (connexions) ou, s'il n'y en a pas, le modèle **Main** (principal). Si ce modèle échoue, celui que tu as choisi sous **If it fails** (en cas d'échec) prend le relais.
 
 La baguette remplace uniquement le champ choisi dans ton brouillon non enregistré. Si la génération échoue, ton texte reste intact. Si tu modifies ce champ pendant l'attente, ou si tu passes à une autre fiche, un résultat tardif n'écrase pas ton travail. Tu n'as pas besoin de Professor Mari pour utiliser la baguette.
 

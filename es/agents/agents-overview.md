@@ -10,12 +10,12 @@ Una instalación nueva no tiene agentes opcionales. Instálalos desde **Agent Or
 
 ## Añadir un agente a un chat
 
-Antes de empezar: instala primero el agente. Abre el panel **Agents** (el icono de las estrellas, Sparkles, en las pestañas del lado derecho), haz clic en **Agent Organizer**, abre la página del agente y haz clic en **Get** (Obtener). Consulta [Instalar y actualizar agentes](#install-and-update-agents).
+Antes de empezar: instala primero el agente. Abre el panel **Agents** (el icono de las estrellas, Sparkles, en la barra superior), haz clic en **Agent Organizer**, abre la página del agente y haz clic en **Get** (Obtener). Consulta [Instalar y actualizar agentes](#install-and-update-agents).
 
 1. Abre el chat.
 2. Abre **Chat Settings** (Ajustes del chat) y busca la sección **Agents** (Agentes).
 3. Activa **Enable Agents** (Activar agentes). Este es el interruptor maestro: cuando está desactivado, no se ejecuta ningún agente en este chat.
-4. Haz clic en **Add agent** (Añadir agente), abre el grupo al que pertenece el agente (como **Writer Agents** o **Misc Agents**) y elígelo.
+4. Abre el grupo al que pertenece el agente (como **Writer Agents** o **Misc Agents**), haz clic en el agente y luego en **Add agent** (Añadir agente) en la ventana que se abre.
 
 Los agentes que añadiste aparecen como activos, cada uno con un pequeño botón para quitarlo. Puedes añadir o quitar agentes en cualquier momento.
 
@@ -67,7 +67,7 @@ Si vuelves a ejecutar un agente en una respuesta anterior, el motor parte de las
 - Los trackers escriben en el HUD y en los paneles de tracker. Si la hora, la ubicación, el estado de ánimo o las estadísticas cambiaron, un tracker se ejecutó.
 - **Agent activity** (Actividad de los agentes) en **Chat Settings** enumera notas breves de los agentes. El icono de **Actividad de los agentes** gira mientras los agentes trabajan y muestra un punto cuando un agente falla. Consulta [Agent activity](../roleplay/getting-started.md#agent-activity).
 - **Prose Guardian** y **Continuity Checker** cambian el texto de la respuesta. Si la respuesta se limpió o corrigió, se ejecutaron.
-- Para un rastro completo, activa **Debug mode** (Modo de depuración) en **Settings → Advanced → Message Tools** (Configuración → Avanzado → Herramientas de mensaje). Registra el prompt y la respuesta de cada agente en la consola del servidor, y las entradas de depuración de los agentes también aparecen en la consola del navegador. Las inyecciones de prompt guardadas en caché se muestran en la pestaña **Injections** (Inyecciones) de **Agent activity**.
+- Para un rastro completo, activa **Debug mode** (Modo de depuración) en **Settings → Advanced → Debug & Support** (Configuración → Avanzado → Depuración y soporte). Registra el prompt y la respuesta de cada agente en la consola del servidor, y las entradas de depuración de los agentes también aparecen en la consola del navegador. Las inyecciones de prompt guardadas en caché se muestran en la pestaña **Injections** (Inyecciones) de **Agent activity**.
 
 ### Leer lo que pensó un agente
 
@@ -108,7 +108,7 @@ Si ves la advertencia, quita los agentes que no necesites o mueve algunos a una 
 
 ## Instalar y actualizar agentes
 
-Abre el panel **Agents** (el icono de las estrellas, Sparkles, en las pestañas del lado derecho) y haz clic en **Agent Organizer**. Funciona en computadora y en el teléfono.
+Abre el panel **Agents** (el icono de las estrellas, Sparkles, en la barra superior) y haz clic en **Agent Organizer**. Funciona en computadora y en el teléfono.
 
 En una computadora, el panel **Agents** puede flotar en su propia ventana, para permanecer abierto junto al chat mientras la barra lateral sigue mostrando Chats. Una ventana ancha muestra sus tarjetas en columnas. Abre un agente o **Browse agents** (Explorar agentes) desde la ventana, y el panel pasa a la barra lateral hasta que cierres lo que abriste; entonces vuelve a su propia ventana. Consulta [Hacer flotar un panel junto a tu trabajo](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 

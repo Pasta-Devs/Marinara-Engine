@@ -8,7 +8,7 @@
 
 ## 도구 만들기
 
-시작하기 전에 상단 바에서 **Presets**(프리셋) 패널을 여세요. 도구는 이 패널의 **Tools**(도구) 탭에 있습니다. 다른 기기에서 Marinara를 연다면 먼저 **Settings → Advanced → Admin Access**(설정 → 고급 → 관리자 접근)에 관리자 시크릿을 저장하세요. 이 값은 서버의 `ADMIN_SECRET`과 일치해야 합니다. [서버 설정 참고 문서](../CONFIGURATION.md)를 참고하세요.
+시작하기 전에 상단 바에서 **Presets**(프리셋) 패널을 여세요. 도구는 이 패널의 **Tools**(도구) 탭에 있습니다. 다른 기기에서 Marinara를 연다면 먼저 **Settings → Advanced → Server & Updates → Admin Access**(설정 → 고급 → 서버 및 업데이트 → 관리자 접근)에 관리자 시크릿을 저장하세요. 이 값은 서버의 `ADMIN_SECRET`과 일치해야 합니다. [서버 설정 참고 문서](../CONFIGURATION.md)를 참고하세요.
 
 처음이라면 **Static Result**(고정 응답)를 고르세요. 다른 준비가 필요 없습니다.
 

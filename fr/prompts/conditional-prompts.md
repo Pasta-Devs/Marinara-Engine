@@ -140,7 +140,7 @@ Before replying, write your plan inside <plan></plan> tags.
 
 Une condition peut demander à ton modèle de décision ce qui se passe dans le chat. Le modèle de décision est un petit modèle qui lit les derniers messages et un énoncé que tu écris, puis indique si l'énoncé est vrai. Il n'écrit jamais dans le chat. Un preset, une fiche, une entrée de lorebook ou un prompt d'agent peut ainsi envoyer une instruction uniquement aux tours où elle s'applique.
 
-Avant de commencer : choisis un modèle de décision sous **Decision model** (modèle de décision) dans le panneau **Connections** (Connexions). [Modèles de décision](../connections/decision-models.md) explique ce que c'est et comment en choisir un. Pour décider si une entrée de lorebook entière s'active, utilise plutôt son champ [Decision](../lorebooks/entries.md#decision-activation).
+Avant de commencer : clique sur **Decision** (décision) dans l'onglet **Jobs** (tâches) du panneau **Connections** (Connexions), puis choisis un modèle. [Modèles de décision](../connections/decision-models.md) explique ce que c'est et comment en choisir un. Pour décider si une entrée de lorebook entière s'active, utilise plutôt son champ [Decision](../lorebooks/entries.md#decision-activation).
 
 Il peut répondre par oui ou par non (`decision:`) ou choisir une réponse parmi plusieurs (`decision_choice:`), et un modèle intégré qui lit les images peut aussi examiner les images et les clips du chat. Pour les types de réponses et d'autres exemples, voir [Ce qu'un modèle de décision peut répondre](../connections/decision-models.md#what-a-decision-model-can-answer).
 
@@ -296,7 +296,7 @@ N'importe quel modèle peut se tromper. Pour la suite de ces conseils, voir [Pr�
 
 Pour tester ta formulation :
 
-1. Sélectionne un modèle sous **Decision model**, puis clique sur **Test** (tester). Cela vérifie la connexion avec un exemple fixe. Cela ne teste pas ton énoncé.
+1. Dans l'onglet **Jobs** du panneau **Connections**, clique sur l'icône de curseurs à côté de **Decision**, puis sur **Test** (tester). Pour un modèle hébergé, ouvre plutôt **Edit model** (modifier le modèle) sur ce modèle et clique sur **Test provider** (tester le fournisseur). Cela vérifie la connexion avec un exemple fixe. Cela ne teste pas ton énoncé.
 2. Ajoute l'énoncé à ton prompt, puis envoie des messages où il devrait être vrai et d'autres où il devrait être faux.
 3. Utilise **Peek Prompt** pour voir quelle branche a été envoyée. Ouvre **Decision diagnostics** (diagnostic des décisions), puis choisis **Test decisions** (tester les décisions) pour obtenir de nouvelles réponses sans lancer de génération. Les tests hébergés peuvent être payants. Voir [Tester les énoncés de décision](../chats/peek-prompt.md#testing-decision-statements).
 4. Ajuste la formulation et teste de nouveau. Pour voir les réponses des générations réelles, active Debug Mode ou les [logs de débogage](../CONFIGURATION.md#logging-levels) du serveur.
@@ -309,7 +309,7 @@ Pour tester ta formulation :
 
 #### Budget d'énoncés
 
-**Decision statements per turn**, sous **Decision model**, vaut 32 par défaut. Ce n'est pas un plafond unique sur toutes les requêtes Decision ni sur les dépenses. Marinara l'applique par étapes.
+**Decision statements per turn**, dans **Decision settings** (réglages de décision, l'icône de curseurs à côté de **Decision**), vaut 32 par défaut. Ce n'est pas un plafond unique sur toutes les requêtes Decision ni sur les dépenses. Marinara l'applique par étapes.
 
 1. Les énoncés du prompt principal du chat sont planifiés dans le budget. Les décisions de lorebook utilisent ce qui reste.
 2. Les agents exécutés avant ou pendant la réponse reçoivent un plan combiné avec le prompt principal, qui utilise de nouveau le budget. Cette étape ne soustrait pas ce qu'a utilisé le lorebook : le total peut donc dépasser le réglage.
@@ -349,7 +349,7 @@ Causes probables, dans l'ordre :
 4. Trop d'énoncés à l'étape de planification, au-delà du budget.
 5. Il répond, mais sous son seuil. C'est généralement une question de formulation.
 
-Regarde ce qu'indique **Test**, et utilise **Peek Prompt** pour voir les branches envoyées. Il liste les énoncés encore sans réponse, qui valent non. Avec le niveau de log sur debug, chaque énoncé, sa réponse et le fait qu'il soit compté ou non comme un oui sont enregistrés dans le log. Voir [Niveaux de log](../CONFIGURATION.md#logging-levels). La structure du preset est rarement en cause. Le problème vient généralement de la formulation de l'énoncé, ou d'une branche qui contient du texte dont le prompt a besoin à chaque fois.
+Regarde ce qu'indique **Test** ou **Test provider**, et utilise **Peek Prompt** pour voir les branches envoyées. Il liste les énoncés encore sans réponse, qui valent non. Avec le niveau de log sur debug, chaque énoncé, sa réponse et le fait qu'il soit compté ou non comme un oui sont enregistrés dans le log. Voir [Niveaux de log](../CONFIGURATION.md#logging-levels). La structure du preset est rarement en cause. Le problème vient généralement de la formulation de l'énoncé, ou d'une branche qui contient du texte dont le prompt a besoin à chaque fois.
 
 ## Guides associés
 

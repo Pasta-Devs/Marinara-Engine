@@ -58,7 +58,7 @@ Las invitaciones caducan a los 30 minutos. **Replace invitation** (Reemplazar la
 3. Introduce la contraseña de la sala y revisa el nombre visible y el texto de la persona que compartes.
 4. Selecciona **Request to join** (Solicitar unirse). La sala se abre cuando el anfitrión te aprueba.
 
-Si la invitación falla, comprueba la [dirección y el certificado de la sala](../TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems). La app nativa de Android no puede unirse como invitada.
+Si la invitación falla, comprueba la [dirección y el certificado de la sala](../TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems). El APK para Termux no puede unirse como invitado, y Marinara en el propio teléfono no tiene multijugador.
 
 <a id="play-game-mode-as-a-party"></a>
 

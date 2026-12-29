@@ -8,16 +8,17 @@ Illustrator एक पोस्ट-प्रोसेसिंग एजें�
 
 यह हर संदेश पर तस्वीर नहीं बनाता। एक इमेज बनाने के बाद यह डिफ़ॉल्ट रूप से अगली इमेज से पहले 5 स्वीकार किए गए यूज़र और असिस्टेंट संदेशों का इंतज़ार करता है। हर Roleplay चैट यह संख्या बदल सकती है। किसी जवाब पर स्वाइप करने या उसे दोबारा जेनरेट करने से गिनती आगे नहीं बढ़ती। अगर इसे लगे कि कोई पल तस्वीर के लायक नहीं है, तो यह उसे छोड़ देता है।
 
-यह Roleplay और Game Mode चैट में काम करता है। इसे इंस्टॉल करने पर Conversation की सेल्फ़ी और [वीडियो संदेश](../conversation/selfies.md#video-messages) भी जुड़ जाते हैं। इस गाइड का सेटअप Roleplay के लिए है। Game Mode में सिर्फ़ एक स्विच होता है ([Game Mode](#game-mode-the-game-illustrator-toggle) देखें)।
+यह Roleplay और Game Mode चैट में काम करता है। इसे इंस्टॉल करने पर Conversation की सेल्फ़ी और [वीडियो संदेश](../conversation/selfies.md#video-messages) भी जुड़ जाते हैं। इस गाइड का सेटअप Roleplay के लिए है। Game Mode का अपना स्विच और अपने विकल्प होते हैं ([Game Mode](#game-mode-the-game-illustrator-toggle) देखें)।
 
 ## शुरू करने से पहले
 
 प्रॉम्प्ट Illustrator लिखता है, लेकिन तस्वीर एक अलग इमेज मॉडल बनाता है। आपको एक इमेज मॉडल चाहिए। [इमेज जेनरेशन प्रोवाइडर और सेटअप](image-providers.md) देखें।
 
-Illustrator को इमेज मॉडल देने के दो तरीके हैं।
+Illustrator को इमेज मॉडल देने के ये तरीके हैं।
 
 1. **Connections** (कनेक्शन) पैनल में **Jobs** (काम) टैब पर **Images** वाला काम सेट करें।
 2. या Illustrator की **Open Setup** स्क्रीन पर उसे अपना अलग इमेज मॉडल दें।
+3. या **Chat Settings** में Illustrator कार्ड पर **Image model** (इमेज मॉडल) से सिर्फ़ इस चैट के लिए मॉडल चुनें।
 
 अगर कोई इमेज मॉडल नहीं मिलता, तो तस्वीर नहीं बनती और ऐप आपसे एक मॉडल चुनने को कहता है।
 
@@ -36,11 +37,11 @@ Illustrator को इमेज मॉडल देने के दो तर�
 
 ### Game Mode: Game Illustrator टॉगल
 
-Game Mode में **Prompt Mode** या **Prompt Model** विकल्प नहीं होते। गेम की **Chat Settings** खोलें और **Game Illustrator** ("Auto-generate scene illustrations, NPC portraits, and location backgrounds during gameplay") चालू करें।
+Game Mode में **Prompt Mode** की लिस्ट नहीं होती। गेम की **Chat Settings** खोलें, **Agents** (एजेंट) के नीचे **Illustrator** ढूँढें और **Game Illustrator** चालू करें। खेलते समय यह सीन इलस्ट्रेशन, कैरेक्टर पोर्ट्रेट और जगहों के बैकग्राउंड बनाता है। चालू करने पर इसके नीचे बाकी विकल्प दिखते हैं, जैसे **Automatic Visuals** (अपने-आप विज़ुअल) और **Prompt Model** (प्रॉम्प्ट मॉडल)।
 
 ## आर्ट स्टाइल चुनना
 
-**Prompt Mode** पिकर (कार्ड पर इसका लेबल **Prompt** है) तय करता है कि Illustrator अपने हर प्रॉम्प्ट में कौन सी आर्ट स्टाइल इस्तेमाल करेगा। नया Illustrator **Background** से शुरू होता है।
+**Prompt Mode** पिकर (कार्ड पर इसका लेबल **Prompt** है) तय करता है कि Illustrator अपने हर प्रॉम्प्ट में कौन सी आर्ट स्टाइल इस्तेमाल करेगा। नया Illustrator **Illustration** से शुरू होता है।
 
 | स्टाइल | क्या बनाता है |
 | --- | --- |

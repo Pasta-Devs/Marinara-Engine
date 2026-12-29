@@ -25,7 +25,7 @@
 
 - **Selfie model**: 絵を描く画像アカウントです。デフォルトは**Default Images model**で、**Connections → Jobs**にあるデフォルトのImagesモデルを使います。この欄には実際に使われるモデルが表示されます。デフォルトのImagesモデルがない場合は、**None (no default Images model)**と表示されます。
 - **Prompt Model**: 画像の説明を書くテキストモデルです。デフォルトは**Agent default**(エージェントのデフォルト)で、Illustrator専用のモデル、なければAgentsのモデル、それもなければチャットのモデルを使います。この欄には実際に使われるモデルが表示されます。
-- **Image Style**: 「anime」のような、絵のスタイルを表す言葉を保存したものです。デフォルトは、詳細設定のスタイルプロファイルにあるデフォルトのスタイルです。[画像スタイルプロファイル](../media/style-profiles.md)を参照してください。
+- **Image Style**: 「anime」のような、絵のスタイルを表す言葉を保存したものです。デフォルトは、**Settings → Images & Video → Style Profiles**(設定 → 画像と動画 → スタイルプロファイル)にあるデフォルトのスタイルです。[画像スタイルプロファイル](../media/style-profiles.md)を参照してください。
 - **Images Per Generation**: イラストや自撮り写真1回で作るバリエーションの数です。
 - **Resolution**: 画像のサイズです。自撮り写真に画像モデルがある場合に表示されます。デフォルトは896x1152です。
 - **Send Avatar References**: キャラクターのアバターまたはスプライトを、参照画像として送ります。デフォルトはオフです。画像サービスが参照画像に対応している場合にだけ働きます。**Use as reference for illustrations**(イラストの参照として使う)がオンの[Character Sheet](../characters/sprites.md#character-sheet)は、アバターの代わりに送られます。この設定がオフのときも同じです。

@@ -42,7 +42,7 @@
 
 | सेक्शन | क्या कंट्रोल करता है |
 | --- | --- |
-| **App Behavior** | भाषा, डिलीट की सुरक्षा, दिखाने और छिपाने वाले स्विच। [App Behavior](#app-behavior) देखें। |
+| **App Behavior** | भाषा, चैट का **Help** बटन, उपलब्धियाँ और **Music Player**। [App Behavior](#app-behavior) देखें। |
 | **Notifications** | नोटिफ़िकेशन की आवाज़ें, ब्राउज़र और Android के नोटिफ़िकेशन, और ntfy के ज़रिए पुश नोटिफ़िकेशन। [Notifications](#notifications) देखें। |
 | **Responses** | स्ट्रीमिंग, ट्रिमिंग और **Messages per page**। [संदेश भेजना और स्ट्रीमिंग](../chats/sending-and-streaming.md) देखें। |
 | **Input & Editing** | **Send on Enter**, **Quick replies**, स्वाइप और एडिट के शॉर्टकट। [Input and Editing](#input-and-editing) देखें। |
@@ -54,7 +54,6 @@
 | --- | --- |
 | **Language** | इंटरफ़ेस की भाषा तय करती है। यह मॉडल के प्रॉम्प्ट या चैट का कंटेंट नहीं बदलती। जिस टेक्स्ट का अनुवाद अभी नहीं हुआ, वह अंग्रेज़ी में दिखता है। अरबी में लेआउट दाएँ से बाएँ चलता है। नया इंस्टॉल सबसे पहले भाषा पूछता है। डिफ़ॉल्ट: English। |
 | **Documentation Language** | बिल्ट-इन गाइड की भाषा तय करती है। नीचे देखें। डिफ़ॉल्ट: English। |
-| **Confirm before deleting** | Marinara किसी चैट, कैरेक्टर या दूसरी चीज़ को हमेशा के लिए मिटाए, उससे पहले पूछती है। डिफ़ॉल्ट: चालू। |
 | **Hide chat Help button** | Conversation, Roleplay और Game चैट से **Help** बटन छिपाती है। डिफ़ॉल्ट: बंद। |
 | **Show Android status bar** | समय, बैटरी और नोटिफ़िकेशन के आइकन Marinara के ऊपर दिखते रखती है। सिर्फ़ Android ऐप में काम करती है। डिफ़ॉल्ट: बंद। |
 | **Achievements** | अचीवमेंट गिनती है, अनलॉक की सूचनाएँ दिखाती है, और Home का बुकमार्क और विजेट दिखाती है। [अचीवमेंट](../home/achievements.md) देखें। डिफ़ॉल्ट: चालू। |
@@ -94,7 +93,7 @@ Marinara नोटिफ़िकेशन के लिए एक बिल्�
 दो स्विच तय करते हैं कि आपको किन चीज़ों के नोटिफ़िकेशन मिलें:
 
 - **Messages characters send on their own**: Conversation के वे संदेश जो कैरेक्टर आपके बिना लिखते हैं। जब किसी भी डिवाइस पर Marinara खुला न हो, तब भी सर्वर ये संदेश लिखता है।
-- **Replies you started, when you closed Marinara before they finished**: किसी जवाब का नोटिफ़िकेशन तभी आता है, जब उसके सेव होने से पहले आपने Marinara बंद कर दिया हो या पेज छोड़ दिया हो। Marinara खुला हो, तो इसके लिए उसके अपने नोटिफ़िकेशन हैं।
+- **Replies that finish after I close Marinara** (Marinara बंद करने के बाद पूरे होने वाले जवाब): किसी जवाब का नोटिफ़िकेशन तभी आता है, जब उसके सेव होने से पहले आपने Marinara बंद कर दिया हो या पेज छोड़ दिया हो। Marinara खुला हो, तो इसके लिए उसके अपने नोटिफ़िकेशन हैं।
 
 नोटिफ़िकेशन बताता है कि किसने लिखा, और उसमें "Open Marinara to read it." लिखा होता है। इसकी जगह जवाब का शुरुआती हिस्सा (200 अक्षरों तक) भेजने के लिए **Show a message preview** चालू करें। नोटिफ़िकेशन पर टैप करने से चैट **Marinara address** वाले पते पर खुलती है। यह वह पता है जिससे आपने नोटिफ़िकेशन चालू किए थे। अगर आपका फ़ोन Marinara तक किसी दूसरे पते से पहुँचता है, तो इसे बदल दें।
 
@@ -116,7 +115,7 @@ Marinara नोटिफ़िकेशन के लिए एक बिल्�
 | **Speech-to-text** | चैट के इनपुट में माइक्रोफ़ोन बटन दिखाती है। |
 | **Intuitive swipe navigation** | ऐरो कुंजियों या टच स्वाइप से स्वाइप के बीच जाने देती है (स्वाइप यानी एक संदेश पर रखे कई जवाब)। |
 | **Reroll past the newest swipe** | सबसे नए स्वाइप से आगे स्वाइप करने पर नया जवाब बनाती है। |
-| **Up arrow edits last message** | खाली इनपुट में Up Arrow दबाने पर आपका पिछला संदेश एडिट होता है। |
+| **Up arrow edits last message** | खाली इनपुट में Up Arrow दबाने पर सबसे नया संदेश एडिट होता है, चाहे आपका हो या कैरेक्टर का। |
 | **Double-click edits messages in Roleplay** (डबल-क्लिक से संदेश एडिट हों) | Roleplay के संदेश पर डबल-क्लिक करने से वह एडिट होता है। |
 
 **Responses** सेक्शन में **Enable streaming**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (डिफ़ॉल्ट रूप से चालू) और **Messages per page** हैं। [संदेश भेजना और स्ट्रीमिंग](../chats/sending-and-streaming.md) देखें। संदेश की क्रियाओं के लिए [संदेश की क्रियाएँ: एडिट, डिलीट, स्वाइप, दोबारा जेनरेट](../chats/messages.md) देखें।
@@ -141,10 +140,10 @@ Marinara नोटिफ़िकेशन के लिए एक बिल्�
 | सेक्शन | इसमें क्या है | और पढ़ें |
 | --- | --- | --- |
 | **Engine in This App** (इस ऐप में Engine) | फ़ोन का ऐप कौन-सा Engine खोलता है: फ़ोन वाला या किसी दूसरे डिवाइस वाला। सिर्फ़ फ़ोन के ऐप में। | [Android ऐप](../installation/android-app.md#switch-between-your-phone-and-another-device), [iPhone और iPad का ऐप](../installation/iphone-app.md#switch-between-your-iphone-and-another-device) |
-| **Access** (एक्सेस) | वह लॉगिन जिससे दूसरे डिवाइस Marinara खोल सकते हैं। फ़ोन के ऐप में नहीं। | [रिमोट एक्सेस](../REMOTE_ACCESS.md) |
-| **Multiplayer** (मल्टीप्लेयर) | साझा सेशन होस्ट करना और उनमें शामिल होना। फ़ोन के ऐप में नहीं। | [मल्टीप्लेयर](multiplayer.md) |
+| **Access** (एक्सेस) | वह लॉगिन जिससे दूसरे डिवाइस Marinara खोल सकते हैं। जब Marinara खुद फ़ोन पर चलता है, तब नहीं दिखता। | [रिमोट एक्सेस](../REMOTE_ACCESS.md) |
+| **Multiplayer** (मल्टीप्लेयर) | साझा सेशन होस्ट करना और उनमें शामिल होना। जब Marinara खुद फ़ोन पर चलता है, तब नहीं दिखता। | [मल्टीप्लेयर](multiplayer.md) |
 | **Features** (फ़ीचर) | सर्वर के वैकल्पिक व्यवहार, सभी डिफ़ॉल्ट रूप से बंद। | [फ़ीचर स्विच](features.md) |
-| **Server & Updates** (सर्वर और अपडेट) | एडमिन एक्सेस, सर्वर रीस्टार्ट, अपडेट और **Refresh App** (ऐप रिफ़्रेश करें)। फ़ोन के ऐप में यह सेक्शन **App Version** (ऐप का वर्ज़न) है। | [Marinara Engine अपग्रेड करना](../UPGRADING.md) और [एडमिन एक्सेस](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) |
+| **Server & Updates** (सर्वर और अपडेट) | एडमिन एक्सेस, सर्वर रीस्टार्ट, अपडेट और **Refresh App** (ऐप रिफ़्रेश करें)। जब Marinara खुद फ़ोन पर चलता है, तब यह सेक्शन **App Version** (ऐप का वर्ज़न) है। | [Marinara Engine अपग्रेड करना](../UPGRADING.md) और [एडमिन एक्सेस](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) |
 | **Source mode** (सोर्स मोड) | डेस्कटॉप ऐप को उसके सोर्स कोड की कॉपी से चलाता है। सिर्फ़ डेस्कटॉप ऐप की विंडो में। | [डेस्कटॉप ऐप](../installation/desktop-app.md#turn-on-source-mode) |
 | **Debug & Support** (डीबग और सपोर्ट) | सपोर्ट डायग्नॉस्टिक्स, डीबग लॉगिंग और सर्वर कंसोल। | [डीबग और सपोर्ट](#debug-and-support) |
 | **Background Requests** (बैकग्राउंड रिक्वेस्ट) | जब Marinara फ़ोन पर ही चलता है, तब नोटिस और बैकग्राउंड में मॉडल लिस्ट रिफ़्रेश बंद करता है। | [Marinara नोटिस](../CONFIGURATION.md#marinara-notices) |
@@ -192,10 +191,13 @@ Marinara आपकी ज़्यादातर सेटिंग्स स�
 
 सबसे नया बदलाव जीतता है। किसी बदलाव के कुछ ही देर बाद आप दूसरे डिवाइस पर Marinara खोलें तो उसकी पुरानी कॉपी आपका बदलाव बदल सकती है। डिवाइस बदलने से पहले थोड़ा रुकें।
 
-Appearance की कुछ सेटिंग्स कभी सिंक नहीं होतीं, क्योंकि वे स्क्रीन के साइज़ पर निर्भर करती हैं। उन्हें हर डिवाइस पर दोबारा सेट करें:
+कुछ सेटिंग्स कभी सिंक नहीं होतीं। उन्हें हर डिवाइस पर दोबारा सेट करें:
 
 - **Display Size** और **Chat Font Size**, **Settings → Appearance → Text & Scale** में
-- **Roleplay Avatars** और **Message avatar scale**, **Settings → Appearance → Roleplay Presentation** में
+- **Pulse accent colors**, **RGB Mode**, **Tint menus with the accent color** और **Marinara mouse pointer**, **Settings → Appearance → App Style** में
+- **Roleplay Avatars**, **Message avatar scale** और **Simplify Roleplay effects**, **Settings → Appearance → Roleplay Presentation** में
+- **Send on Enter**, **Settings → General → Input & Editing** में
+- **Debug mode**, **Settings → Advanced → Debug & Support** में
 
 [Appearance सेटिंग्स](../appearance/appearance-settings.md) देखें। सर्वर तक न पहुँचा जा सके तो ऐप आपकी लोकल सेटिंग्स के साथ चलता रहता है और अगली बार कुछ बदलने पर फिर कोशिश करता है।
 

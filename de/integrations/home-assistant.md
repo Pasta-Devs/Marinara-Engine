@@ -92,7 +92,7 @@ Die Tools sind in acht Kategorien sortiert. Um festzulegen, welche davon Marinar
 
 > **Warnung:** Mit **Generic Service Calls (Advanced)** kann die KI jeden beliebigen Home-Assistant-Dienst aufrufen. Mit **Locks** kann sie Türen ab- und aufschließen. Beides ist standardmäßig aus. Schalte es nur ein, wenn du es wirklich willst.
 
-Drück auf **Marinara Sync HA Tools** oder starte Home Assistant neu. Sieh dann im Tab **Tools** des Presets-Panels nach.
+Die meisten Tools akzeptieren ein einzelnes Gerät oder den Namen eines Raums. Mit einem Raumnamen wirkt das Tool auf jedes passende Gerät in diesem Raum. Änderungen an den Kategorien gelten, sobald du auf **Marinara Sync HA Tools** drückst oder Home Assistant neu startest.
 
 ## Entitäten in Home Assistant
 
@@ -111,7 +111,7 @@ Die Integration fragt alle 30 Sekunden bei Marinara nach neuen Chats und Agenten
 
 ### Nach Einstellungsänderungen synchronisieren
 
-Drück auf **Marinara Sync HA Tools** oder starte Home Assistant neu. Sieh dann im Tab **Tools** des Presets-Panels nach.
+Drück auf der Geräteseite **Marinara Engine** auf **Marinara Sync HA Tools**. Das aktualisiert vorhandene Tools an Ort und Stelle, baut den Agent **Home Assistant** neu auf, falls du ihn gelöscht hast, und deaktiviert (löscht aber nicht) die Tools, deren Kategorie du ausgeschaltet hast. Bearbeite die Home-Assistant-Tools in Marinara nicht von Hand. Die nächste Synchronisierung überschreibt deine Änderungen und schaltet die Tools wieder ein.
 
 ## Marinara aus Automationen steuern
 
@@ -163,7 +163,7 @@ Drück auf **Marinara Sync HA Tools** oder starte Home Assistant neu. Sieh dann 
 
 ### Der Home-Assistant-Agent fehlt in meinem Chat
 
-Drück auf **Marinara Sync HA Tools** oder starte Home Assistant neu. Sieh dann im Tab **Tools** des Presets-Panels nach.
+Prüf, ob der Agent in Marinara unter Agents vorhanden ist. Falls nicht, drück auf **Marinara Sync HA Tools**, um ihn neu zu erstellen. Füg ihn dann unter **Chat Settings → Agents** hinzu.
 
 ### Die Webhook-Adresse von Hand finden
 

@@ -92,7 +92,7 @@
 
 - **场景**：Roleplay 的 World State 追踪器上记录的地点、时间、日期和天气。
 - **角色**：Roleplay 的 [Character Tracker](../agents/built-in-agents.md#character-tracker) 上次保存的心情、穿着、角色现在是否在场，以及身在何处。对于不在场的角色，会注明上次在故事里出现的地点和时间。
-- **想法和目标**：在一对一聊天和每个角色单独回复的群聊（**Individual**）里，每个角色只能读到自己的想法和目标。在 **Merged** 群聊里，模型会把所有角色的回应写在同一条回复里，所以提示词里会列出每个角色的名字、想法和目标。重新生成你自己的消息时，提示词里不包含任何角色的想法和目标。
+- **想法和目标**：在一对一聊天和每个角色单独回复的群聊（**Individual**）里，每个角色只能读到自己的想法和目标。在 **Grouped**(合并) 群聊里，模型会把所有角色的回应写在同一条回复里，所以提示词里会列出每个角色的名字、想法和目标。重新生成你自己的消息时，提示词里不包含任何角色的想法和目标。
 
 在戏外的 Conversation 里，这些信息都会标明来自故事。角色知道自己扮演的人物在故事里穿着什么、感受如何、在想什么。
 
@@ -106,7 +106,7 @@ Conversation 里不会运行追踪器，也不会多发请求。你在追踪卡�
 
 即使没有连接，Conversation 也可以了解其中角色的其他聊天。**Cross-Chat Awareness** 是 Conversation 聊天 **Connected Chats** 区域里的一个开关，说明文字是“Characters know what happens in their other chats”。当一个角色出现在多个 Conversation 聊天里时，它能记住并提起其他聊天里发生过的事。Marinara 判断这些聊天的依据是共用角色，而不是共用用户。这个开关默认开启。
 
-在提示词里，来自其他聊天的每一行都会写明是谁说的。Merged 群聊里的一条回复会按角色拆成一行一行，来自 Roleplay 的 **From** 卡片会被当作故事说的话，而一条回复用 `[influence]` 传递的内容会被标明是传递过来的。对某个角色隐藏的消息，在它的其他聊天里也同样保持隐藏。
+在提示词里，来自其他聊天的每一行都会写明是谁说的。**Grouped** 群聊里的一条回复会按角色拆成一行一行，来自 Roleplay 的 **From** 卡片会被当作故事说的话，而一条回复用 `[influence]` 传递的内容会被标明是传递过来的。对某个角色隐藏的消息，在它的其他聊天里也同样保持隐藏。
 
 <a id="passing-information-across-the-link"></a>
 
@@ -152,7 +152,7 @@ Conversation 里不会运行追踪器，也不会多发请求。你在追踪卡�
 - 你发出文字消息的那个 Roleplay 里的 **You texted Raven**：你在故事里用 **Text a character** 或 `/dm` 发出的文字消息。私聊会写 **privately**，否则会写它发往的聊天的名称。
 - 你的文字消息之后，Roleplay 里的 **Text from Raven**：Raven 对它的第一条回复，标题的写法相同。重新生成那条回复，卡片会更新。
 - Conversation 里那条文字消息上方的 **Texted from** 加 Roleplay 的名称：你从哪里发出的，用 **Open chat** 可以回去。
-- 旁白最后一条回复之后，Roleplay 里紧接着出现的 **From your texts with Raven**：Conversation 传来的内容。Merged 群聊会显示群聊的名称，而不是回复的那个角色。Conversation 一传递内容，卡片就会出现。你的下一条 Roleplay 回复会用到它。
+- 旁白最后一条回复之后，Roleplay 里紧接着出现的 **From your texts with Raven**：Conversation 传来的内容。**Grouped** 群聊会显示群聊的名称，而不是回复的那个角色。Conversation 一传递内容，卡片就会出现。你的下一条 Roleplay 回复会用到它。
 - Roleplay 里你的消息上方的 **Texts with Raven**：来自那个聊天的新文字消息。见[文字消息加入故事](#texts-join-the-story)。
 
 <a id="text-a-character-from-the-story"></a>

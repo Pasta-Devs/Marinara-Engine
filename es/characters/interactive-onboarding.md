@@ -1,6 +1,6 @@
 # Player Setup
 
-Solo necesitas esto si creas tarjetas para que otros jueguen con ellas. Player Setup (Configuración del jugador, antes llamado onboarding interactivo) permite que una tarjeta de personaje haga preguntas al jugador cuando empieza un chat de Roleplay o de Conversation, y luego crea una persona a partir de las respuestas. Quienes crean tarjetas lo configuran en el Character Editor. Los jugadores responden en el asistente de chat nuevo.
+Solo necesitas esto si creas tarjetas para que otros jueguen con ellas. Player Setup (Configuración del jugador) permite que una tarjeta de personaje haga preguntas al jugador cuando empieza un chat de Roleplay o de Conversation, y luego crea una persona a partir de las respuestas. Quienes crean tarjetas lo configuran en el Character Editor. Los jugadores responden en el asistente de chat nuevo.
 
 ## Qué hace
 
@@ -70,7 +70,7 @@ La misma sección tiene una segunda lista, **Character Questions** (Preguntas de
 {{char}} treats {{relationshipToUser}} with open warmth.
 ```
 
-Un saludo puede usar el `{{name}}` de una pregunta de personaje y muestra la respuesta del jugador. Un saludo también puede usar el `{{name}}` de una pregunta de persona, como `Ah, so you are a {{class}}`, pero solo se rellena cuando el jugador crea esa persona en el asistente de chat nuevo, en el primer mensaje y en sus saludos alternativos. Con una persona existente o con Quick Start, la etiqueta se muestra tal como está escrita, y el Character Editor te avisa. Haz clic en un saludo y su lista **Available variables** muestra ambos tipos, con su etiqueta.
+Un saludo puede usar el `{{name}}` de una pregunta de personaje y muestra la respuesta del jugador. Un saludo también puede usar el `{{name}}` de una pregunta de persona, como `Ah, so you are a {{class}}`, pero solo se rellena cuando el jugador crea esa persona en el asistente de chat nuevo, en el primer mensaje y en sus saludos alternativos. Con una persona existente o con **Use a Profile** (Usar un perfil), la etiqueta se muestra tal como está escrita, y el Character Editor te avisa. Haz clic en un saludo y su lista **Available variables** muestra ambos tipos, con su etiqueta.
 
 Las respuestas se guardan como variables del chat, de modo que cada chat puede dar a la tarjeta valores distintos y nunca necesitas editarla. Una pregunta de personaje se hace siempre que la tarjeta está en el chat, tanto si el jugador crea una persona como si no. La ventana muestra **About you** (Sobre ti) solo cuando se está creando una persona.
 
@@ -91,7 +91,7 @@ Tres cosas que conviene saber:
 
 Si no funcionó: si la persona se creó pero no quedó elegida, elígela en **Your Persona**. Si no se pudieron guardar las respuestas, el chat usa en su lugar los valores predeterminados de cada tarjeta.
 
-Las preguntas se hacen en los asistentes de chat nuevo de Roleplay y de Conversation. Quick Start y empezar un chat directamente desde una tarjeta de personaje todavía no las hacen. Un chat iniciado así rellena la primera opción de cada pregunta de opción, de modo que `{{relationshipToUser}}` se resuelve en lugar de mostrar la etiqueta; una pregunta de texto libre se queda como etiqueta literal. Responder en el asistente sustituye ese valor predeterminado solo para ese chat.
+Las preguntas se hacen en los asistentes de chat nuevo de Roleplay y de Conversation. **Use a Profile** en el asistente de Roleplay no las hace. Un chat iniciado así rellena la primera opción de cada pregunta de opción, de modo que `{{relationshipToUser}}` se resuelve en lugar de mostrar la etiqueta; una pregunta de texto libre se queda como etiqueta literal. Responder en el asistente sustituye ese valor predeterminado solo para ese chat.
 
 También puedes responder después de la configuración, desde **Chat Settings** (Ajustes del chat):
 

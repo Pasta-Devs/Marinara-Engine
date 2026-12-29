@@ -31,7 +31,7 @@ iPhoneとiPad用のMarinara Engineアプリは、そのデバイスだけでMari
 
 次にアプリを開いたときは、Marinaraが自動的に起動します。
 
-チャットとキャラクターは、iPhoneの中に残ります。このMarinaraを開けるのは、このアプリだけです。Safariやほかのアプリ、ほかのデバイスからは開けません。
+チャットとキャラクターは、iPhoneに保存されます。このMarinaraを開けるのは、このアプリだけです。Safariやほかのアプリ、ほかのデバイスからは開けません。
 
 うまくいかなかった場合:
 
@@ -92,7 +92,7 @@ iPhone自体でMarinaraを動かす場合、使えないものがあります。
 
 iPhone自体でMarinaraを動かしている場合は、**Settings → Advanced → Background Requests**(設定 → 詳細設定 → バックグラウンドのリクエスト)で、バックグラウンドで行われる2つのダウンロードをオフにできます。**Marinara notices**(Marinaraのお知らせ)は、セキュリティ上の問題などを伝える[メンテナーからの警告](../CONFIGURATION.md#marinara-notices)を1時間ごとにダウンロードします。**Background model list refresh**(モデル一覧のバックグラウンド更新)は、[オンラインサービスのモデル一覧](../CONFIGURATION.md#background-model-list-refresh)を1日1回ダウンロードします。2つ目のオンとオフを切り替えたら、アプリを閉じてもう一度開いてください。
 
-iPhone自体でMarinaraを動かしている場合は、チャットがAIサービスに送られる前に、サービスごとに1回だけ確認があります。表示される質問は、サービス名の入った**Send your chats to …?**(チャットを…に送りますか?)です。同意する場合は**Allow**(許可)をタップします。**Not now**(今はしない)をタップすると、そのサービスには何も送られません。答えを変えるには、**Connections**(接続)を開き、アカウントの**⋯**をタップし、**Edit account**(アカウントの編集)を選んで、**What this phone sends**(このスマートフォンが送るもの)を見てください。自宅のネットワーク上のモデルについては、質問は出ません。Google TranslateやDeepLで初めてメッセージを翻訳するときにも、同じ質問が表示されます。その答えは、**Chat Settings**(チャット設定)の**Translation**(翻訳)で変えられます。
+iPhone自体でMarinaraを動かしている場合は、チャットがAIサービスに送られる前に、サービスごとに1回だけ確認があります。表示される質問は、たとえばサービス名の入った**Send your chats to …?**(チャットを…に送りますか?)です。同意する場合は**Allow**(許可)をタップします。**Not now**(今はしない)をタップすると、そのサービスには何も送られません。答えを変えるには、**Connections**(接続)を開き、アカウントの**⋯**をタップし、**Edit account**(アカウントの編集)を選んで、**What this phone sends**(このスマートフォンが送るもの)を見てください。自宅のネットワーク上のモデルについては、質問は出ません。Google TranslateやDeepLで初めてメッセージを翻訳するときにも、同じ質問が表示されます。その答えは、**Chat Settings**(チャット設定)の**Translation**(翻訳)で変えられます。[Discordミラー](../integrations/discord-mirror.md)やカスタムツールのWebhookなど、自分で設定したほかのサービスについては、質問は表示されません。
 
 ### YouTubeの音楽を流す
 

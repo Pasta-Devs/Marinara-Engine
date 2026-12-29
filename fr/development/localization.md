@@ -57,6 +57,7 @@ la moindre retouche de formulation invaliderait alors toutes les traductions.
 - Ne traduis que les valeurs. Ne renomme pas les clés sémantiques.
 - Conserve les jetons d'interpolation comme `{{name}}` et les balises de texte enrichi comme `<strong>`.
 - Garde les clés de traduction triées par ordre alphabétique.
+- Certaines langues ont plus de formes de pluriel que les clés `_one` et `_other` de l'anglais. Ajoute celles qui manquent comme clés supplémentaires, par exemple `chats.count_few` et `chats.count_many` en polonais. Pour une forme que tu omets, le texte de `_other` s'affiche.
 - Laisse les noms de produits comme Marinara Engine inchangés, sauf si le projet adopte un nom localisé officiel.
 - Respecte le sens et le ton du fichier `en.json` ; n'ajoute ni comportement ni promesse absents de la source anglaise.
 - Vérifie que les étiquettes traduites tiennent à l'écran, sur ordinateur comme sur téléphone.

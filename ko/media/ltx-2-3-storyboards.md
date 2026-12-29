@@ -7,9 +7,9 @@
 완성된 경로는 다음 단계로 이루어집니다.
 
 1. GM이 내레이션 턴을 씁니다.
-2. Animation Planner가 `imagePrompt`와 `narrationBeat`를 돌려줍니다.
+2. Animation planner가 `imagePrompt`와 `narrationBeat`를 돌려줍니다.
 3. `imagePrompt`는 이미지 계정으로 가서 첫 프레임 삽화가 됩니다.
-4. `narrationBeat`는 **Narration Passthrough**를 거쳐 `%prompt%`가 됩니다.
+4. **Image-aware shot planning**(이미지 인식 샷 기획, 기본값: 켜짐)이 켜져 있으면 에이전트가 먼저 완성된 이미지에 맞춰 `narrationBeat`를 조정합니다. 그런 다음 `narrationBeat`는 **Narration Passthrough**를 거쳐 `%prompt%`가 됩니다.
 5. 첫 프레임과 프롬프트가 ComfyUI LTX 2.3 워크플로로 가고, 워크플로가 MP4 클립을 만듭니다.
 
 삽화가 클립의 첫 프레임이 됩니다. LTX는 시작 그림과, 다음에 무엇이 움직이는지에 관한 프롬프트를 함께 받습니다. 제대로 동작하면 Gallery(갤러리)의 **Videos**(동영상) 탭에 클립이 나타납니다.
@@ -24,7 +24,7 @@
 4. 첫 프레임 삽화를 만들 Marinara의 이미지 계정.
 5. **Agents → Agent Organizer**(에이전트 → Agent Organizer)에서 다운로드하고 **Chat Settings → Agents**(채팅 설정 → 에이전트)에서 해당 게임에 켠 **Storyboard** 에이전트. [스토리보드 에이전트 가이드](../game/storyboard.md)를 참고하세요.
 
-편집용 워크플로와 API 내보내기 파일은 서로 다른 파일입니다. ComfyUI에서 `ltx-director-simple`을 열고, ComfyUI Manager가 누락되었다고 알려 주는 사용자 지정 노드를 모두 설치한 다음, 그래프를 그 자리에서 테스트하세요. Marinara에는 `ltx-director-simple-api`를 가져오세요. 노드나 모델을 바꿀 때마다 그래프를 API 형식으로 다시 내보내고 Marinara 계정에 저장된 JSON을 교체하세요. 일반 비주얼 편집기용 워크플로를 Marinara에 붙여넣지 마세요.
+편집용 워크플로와 API 내보내기 파일은 서로 다른 파일입니다. ComfyUI에서 `ltx-director-simple`을 열고, ComfyUI Manager가 누락되었다고 알려 주는 사용자 지정 노드를 모두 설치한 다음, 그래프를 그 자리에서 테스트하세요. Marinara에는 `ltx-director-simple-api`를 가져오세요. 노드나 모델을 바꿀 때마다 그래프를 API 형식으로 다시 내보내고 Marinara 동영상 모델에 저장된 JSON을 교체하세요. 일반 비주얼 편집기용 워크플로를 Marinara에 붙여넣지 마세요.
 
 ## ComfyUI API 워크플로 준비하기
 
@@ -50,7 +50,7 @@ API 내보내기 파일에서 해당 값을 따옴표로 감싼 아래 Marinara 
 
 | 플레이스홀더 | Marinara가 채우는 값 |
 | --- | --- |
-| `%prompt%` | Animation Planner와 동영상 템플릿이 만든 전체 프롬프트 |
+| `%prompt%` | Animation planner와 동영상 템플릿이 만든 전체 프롬프트 |
 | `%reference_image_name%` | ComfyUI에 업로드된 첫 프레임 이미지 |
 | `%duration_seconds%` | 클립 길이(초) |
 | `%length%` | Marinara의 기본값인 16 FPS 기준 프레임 수로 나타낸 길이 |
@@ -79,25 +79,25 @@ Marinara는 `%length_s%`, `%global_prompt%`, `%local_prompts%`, `%segment_length
 1. ComfyUI에서 편집용 워크플로를 큐에 넣고 재생 가능한 MP4가 만들어지는지 확인하세요.
 2. ComfyUI 버전에 따라 **Save (API Format)**(API 형식으로 저장), **Export (API)**, **Export to API** 중 하나를 선택하세요.
 3. 새 API JSON에 플레이스홀더를 넣거나 들어 있는지 확인하세요.
-4. Marinara 계정에 저장된 워크플로를 교체하세요.
+4. Marinara 동영상 모델에 저장된 워크플로를 교체하세요.
 
 노드를 지운 뒤에도 예전 내보내기 파일을 계속 쓰면 더는 없는 노드를 가리키는 참조가 남습니다. 그러면 ComfyUI가 요청을 거부합니다.
 
 ## 동영상 계정 만들기
 
-1. **Settings → Connections**(설정 → 연결)를 여세요.
-2. **Add account**(계정 추가)를 클릭하고 **Video Generation**(동영상 생성) 계정을 고르세요.
-3. **ComfyUI**를 고르세요.
-4. **Base URL**(기본 URL)을 입력하세요. ComfyUI가 같은 컴퓨터에서 돌아간다면 보통 `http://127.0.0.1:8188`입니다.
-5. API 형식 워크플로 전체를 **ComfyUI workflow**(ComfyUI 워크플로)에 붙여넣으세요.
-6. 저VRAM 첫 테스트에서는 기본 길이 6초, **16:9**, 480p를 고르세요.
-7. 계정을 저장하세요.
+1. 상단 바에서 **Connections**(연결)를 클릭한 다음 **Add**(추가)를 클릭하세요.
+2. 종류 버튼에서 **Video**(동영상)를 클릭하고 **ComfyUI**를 고르세요.
+3. **Address**(주소)를 입력하세요. ComfyUI가 같은 컴퓨터에서 돌아간다면 보통 `http://127.0.0.1:8188`입니다. **Connect**(연결)를 클릭하세요.
+4. **Video**에 체크하고 그 행에 모델 이름을 입력한 다음 **Done**(완료)을 클릭하세요. 이름은 워크플로가 `%model%`을 쓸 때만 의미가 있습니다.
+5. 계정의 동영상 모델을 열고 API 형식 워크플로 전체를 **ComfyUI workflow (required)**(ComfyUI 워크플로, 필수)에 붙여넣으세요.
+6. 저VRAM 첫 테스트에서는 **Video defaults**(동영상 기본값)에서 기본 길이 6초, **16:9**, 480p를 고르세요.
+7. **Save**(저장)를 클릭하세요.
 
 텍스트만 쓰는 연결 테스트로는 `%reference_image_name%`을 확인할 수 없습니다. 저장한 뒤 Gallery 이미지나 스토리보드에서 이미지-투-비디오를 테스트하세요.
 
 ## Game Mode 채팅 설정하기
 
-Game Mode 채팅을 연 다음 **Chat Settings → Agents**를 여세요. 먼저 **Enable Agents**(에이전트 활성화)와 **Enable Storyboards**(스토리보드 활성화)를 켜세요. 마법사의 Storyboard Optimized(스토리보드 최적화) 연출은 에이전트를 켜지 않습니다.
+Game Mode 채팅을 연 다음 **Chat Settings → Agents**를 여세요. 먼저 **Enable Agents**(에이전트 활성화), **Enable Storyboards**(스토리보드 활성화), 그리고 **Illustrator** 카드의 **Enable Scene Videos**(장면 동영상 활성화)를 켜세요. 마법사의 Storyboard Optimized(스토리보드 최적화) 연출은 에이전트를 켜지 않습니다.
 
 ### Illustrator
 
@@ -110,7 +110,7 @@ Game Mode 채팅을 연 다음 **Chat Settings → Agents**를 여세요. 먼저
 | **Attach Card Appearance**(카드 외형 첨부) | Off |
 | **Send Avatar References**(아바타 참조 전송) | 여기서 테스트한 워크플로에서는 Off |
 
-Animation Planner는 이미 그 턴의 캐릭터 외형 컨텍스트를 받으므로, 같은 정보가 두 번 들어가지 않도록 **Attach Card Appearance**는 꺼 둡니다. **Storyboard First Frame** 역시 플래너가 완성한 첫 프레임 장면 주위에 캠페인 아트 디렉션을 반복해서 덧붙이지 않습니다.
+Animation planner는 이미 그 턴의 캐릭터 외형 컨텍스트를 받으므로, 같은 정보가 두 번 들어가지 않도록 **Attach Card Appearance**는 꺼 둡니다. **Storyboard First Frame** 역시 플래너가 완성한 첫 프레임 장면 주위에 캠페인 아트 디렉션을 반복해서 덧붙이지 않습니다.
 
 **Send Avatar References**는 첫 프레임을 만드는 이미지 서비스에 보낼 참조 이미지를 제어합니다. LTX의 첫 프레임 입력은 제어하지 않습니다. LTX는 완성된 삽화를 `%reference_image_name%`으로 받습니다. 아바타 참조는 이미지 계정이 이를 지원하고 실제로 도움이 되는지 확인한 뒤에만 켜세요.
 
@@ -131,12 +131,12 @@ Animation Planner는 이미 그 턴의 캐릭터 외형 컨텍스트를 받으�
 | --- | --- |
 | **Automatic Storyboard Illustrations**(자동 스토리보드 일러스트) | On |
 | **Automatic Storyboard Animations**(자동 스토리보드 애니메이션) | On |
-| **Use NovelAI Character Prompts**(NovelAI 캐릭터 프롬프트 사용) | Off |
+| **Use NovelAI character prompts**(NovelAI 캐릭터 프롬프트 사용) | Off |
 | **Keyframes per Turn**(턴당 키프레임 수) | 보통은 3. 첫 8 GB VRAM 테스트는 1로 시작하세요. |
 | **Animation Clip Duration**(애니메이션 클립 길이) | 5초 |
-| **Viewer Display**(시청자 화면) | 테스트 중에는 Floating |
-| **Illustration Planner**(일러스트 플래너) | **Still Keyframes**. 동영상이 없는 턴을 위한 대비책입니다 |
-| **Animation Planner**(애니메이션 플래너) | **LTX Simple Image-to-Video** |
+| **Viewer Display**(시청자 화면) | 테스트 중에는 **Floating viewer** |
+| **Still planner**(정지 이미지 플래너) | **Still Keyframes**. 동영상이 없는 턴을 위한 대비책입니다 |
+| **Animation planner**(애니메이션 플래너) | **LTX Simple Image-to-Video** |
 | **Use Storyboard Template**(스토리보드 템플릿 사용) | On |
 | **Storyboard Illustration Prompt**(스토리보드 일러스트 프롬프트) | **Storyboard First Frame** |
 | **Storyboard Video Prompt**(스토리보드 동영상 프롬프트) | **Narration Passthrough** |
@@ -161,13 +161,13 @@ Animation Planner는 이미 그 턴의 캐릭터 외형 컨텍스트를 받으�
 6. 첫 프레임 렌더링을 기다린 다음 ComfyUI 클립을 기다리세요.
 7. 수동 경로가 잘 동작하면 **Keyframes per Turn**을 다시 3으로 설정하고 두 자동 설정은 켜 둔 채로 두세요.
 
-설정 중에는 이미지와 클립을 하나씩 살펴볼 수 있도록 **Floating** 뷰어를 쓰세요. 나중에 스토리보드 미디어를 Game 장면에 넣고 싶다면 **Background**로 바꾸세요.
+설정 중에는 이미지와 클립을 하나씩 살펴볼 수 있도록 **Floating viewer**(플로팅 뷰어)를 쓰세요. 나중에 스토리보드 미디어를 Game 장면에 넣고 싶다면 **Game background**(게임 배경)로 바꾸세요.
 
 동작하지 않았다면 [문제 해결](#troubleshooting)을 참고하세요.
 
 ## 프롬프트 전달 방식
 
-Animation Planner는 키프레임마다 `imagePrompt`(시간 T=0에 보이는 첫 프레임만)와 `narrationBeat`(다음에 일어날 일을 담은 전체 LTX 프롬프트)를 돌려줍니다. **Storyboard First Frame**은 `imagePrompt`의 형식을 잡아 Krea 2에 보냅니다. 이미지가 만들어지면 **Narration Passthrough**가 `narrationBeat`로 풀립니다. Marinara는 그 값을 동영상 요청의 `prompt` 필드에 넣고, ComfyUI 워크플로의 `%prompt%`를 교체하고, 첫 프레임을 업로드한 뒤 `%reference_image_name%`을 ComfyUI 쪽 파일 이름으로 바꿉니다. 로컬 프롬프트 세그먼트를 2개 만들 필요는 없습니다. 전역 프롬프트 하나가 일반적인 경로입니다.
+Animation planner는 키프레임마다 `imagePrompt`(시간 T=0에 보이는 첫 프레임만)와 `narrationBeat`(다음에 일어날 일을 담은 전체 LTX 프롬프트)를 돌려줍니다. **Storyboard First Frame**은 `imagePrompt`의 형식을 잡아 Krea 2에 보냅니다. 이미지가 만들어지면 **Narration Passthrough**가 `narrationBeat`로 풀립니다. Marinara는 그 값을 동영상 요청의 `prompt` 필드에 넣고, ComfyUI 워크플로의 `%prompt%`를 교체하고, 첫 프레임을 업로드한 뒤 `%reference_image_name%`을 ComfyUI 쪽 파일 이름으로 바꿉니다. 로컬 프롬프트 세그먼트를 2개 만들 필요는 없습니다. 전역 프롬프트 하나가 일반적인 경로입니다.
 
 ## 좋은 LTX 프롬프트 쓰기
 

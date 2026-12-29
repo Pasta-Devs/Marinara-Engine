@@ -5,7 +5,7 @@ Una persona es la tarjeta de personaje que te representa en un chat: tu nombre, 
 ## Crear una persona
 
 1. Haz clic en **Personas** en la barra de navegación superior. Si no aparece, abre primero **More** (Más).
-2. Haz clic en **New** (Nuevo). Se abre la ventana **Create Persona** (Crear persona).
+2. Haz clic en **Add** (Añadir). Se abre la ventana **Create persona** (Crear persona).
 3. Escribe un nombre en **Name** (Nombre). Es el único campo obligatorio.
 4. Haz clic en **Create** (Crear).
 
@@ -30,13 +30,13 @@ El panel **Personas** es tu biblioteca de personas. Haz clic en una fila para ab
 | --- | --- |
 | **Download** (Descargar) | Abre el [Card Browser](bot-browser.md), donde también puedes encontrar personas en PlotLight. |
 | **Open Library** (Abrir biblioteca) | Abre la Persona Library a página completa, con la misma cuadrícula y vista previa que la Character Library. |
-| **New** | Crea una persona. |
-| **Import** (Importar) | Abre la ventana **Import Persona** (Importar persona). |
-| **Select** (Seleccionar) | Activa el modo de selección para eliminar y exportar en lote. |
+| **Add** | Crea una persona. |
+| **Import / Export** (Importar / Exportar) | Abre la ventana **Import / Export Personas**. |
+| **More actions** (Más acciones, **⋯**) | **Select personas** (Seleccionar personas) activa el modo de selección para mover, exportar o eliminar varias a la vez. |
 | Cuadro de búsqueda | Texto de marcador de posición **Search personas/tags** (Buscar personas/etiquetas). Coincide con el nombre, la descripción, el comentario y las etiquetas. Para las búsquedas por etiquetas, consulta [Búsqueda](library-organization.md#search). |
 | Menú desplegable de orden | **Manual order** (Orden manual), **A-Z**, **Z-A**, **Newest** (Más recientes), **Oldest** (Más antiguas), **Most tokens** (Más tokens) o **Fewest tokens** (Menos tokens) (tamaño estimado, que también aparece en cada fila). |
 | **New Folder** (Nueva carpeta) | Crea una carpeta. Las carpetas pueden contener carpetas: consulta [Carpetas dentro de carpetas](library-organization.md#folders-inside-folders). |
-| **Tags** (Etiquetas) | Despliega la lista de etiquetas para filtrar. |
+| **Tags** (Etiquetas) | Abre la lista de etiquetas para filtrar. Consulta [Etiquetas](library-organization.md#tags). |
 
 En **Manual order**, arrastra una fila, o pulsa <kbd>Alt</kbd>+<kbd>Up</kbd> o <kbd>Alt</kbd>+<kbd>Down</kbd> en una fila con el foco. En una pantalla táctil, mantén pulsada una fila para tomarla. Pasa el cursor sobre una fila para ver **Duplicate** (Duplicar) y **Delete** (Eliminar). Aparece un botón **Load more** (Cargar más) cuando hay más personas de las que muestra una página. Si no tienes ninguna, el panel dice **No personas yet** (Todavía no hay personas).
 
@@ -56,7 +56,7 @@ Al abrir una persona, el área de chat se reemplaza por el Persona Editor a pág
 
 Al salir del editor, primero se guardan tus cambios. Si el guardado falla, el editor permanece abierto con tu borrador.
 
-El editor de personas funciona como el [Character Editor](creating-and-editing-characters.md#the-character-editor-at-a-glance): un panel lateral enumera sus secciones en grupos y el editor muestra una a la vez. Las notas de abajo cubren lo que cambia.
+El editor de personas funciona como el [Character Editor](creating-and-editing-characters.md#the-character-editor-at-a-glance): un panel lateral enumera sus secciones en grupos, y todas las secciones están en una misma página por la que te desplazas. Las notas de abajo cubren lo que cambia.
 
 | Sección | Notas propias de las personas |
 | --- | --- |
@@ -107,13 +107,13 @@ La sección **Game stats** tiene dos bloques separados: **Enable Persona Stats**
 
 ## Importar y exportar personas
 
-Las personas usan la misma ventana de importación y los mismos formatos de exportación que los personajes. Para importar, haz clic en **Import** en el panel **Personas**. La ventana **Import Persona** acepta los mismos archivos que **Import character** (Importar personaje), varios a la vez. Para exportar, haz clic en **…** y luego en **Export persona** en el editor, o usa **Export** (Exportar) en el modo de selección. La ventana **Export Persona** (Exportar persona) ofrece **Marinara Native** (Nativo de Marinara), **Compatible JSON** (JSON compatible) y **Compatible PNG Card** (Tarjeta PNG compatible). Consulta [Importar y exportar personas](import-export.md#import-and-export-personas).
+Las personas usan la misma ventana de importación y los mismos formatos de exportación que los personajes. Para importar, haz clic en **Import / Export** en el panel **Personas** y luego en **Import** (Importar). La ventana **Import Persona** (Importar persona) acepta los mismos archivos que **Import character** (Importar personaje), varios a la vez. Para exportar, haz clic en **…** y luego en **Export persona** en el editor, o elige varias con **Import / Export** y luego **Export** (Exportar). La ventana **Export Persona** (Exportar persona) ofrece **Marinara Native** (Nativo de Marinara), **Compatible JSON** (JSON compatible) y **Compatible PNG Card** (Tarjeta PNG compatible). Consulta [Importar y exportar personas](import-export.md#import-and-export-personas).
 
 ## Duplicar o eliminar una persona
 
 Para duplicar, haz clic en **Duplicate** en una fila o en **Duplicate persona** en el menú **…** del editor. La copia se llama "{original name} (Copy)" y conserva todos los campos de tarjeta, colores, estadísticas y campos de convo. Ningún chat cambia de persona.
 
-Para eliminar, haz clic en **Delete** en una fila o en **Delete persona** en el menú **…** del editor, y luego confirma. No se puede deshacer. Para eliminar muchas, haz clic en **Select**, marca las personas y usa **Delete** en la barra de selección. Si una eliminación falla, esas personas siguen seleccionadas para que puedas volver a intentarlo.
+Para eliminar, haz clic en **Delete** en una fila o en **Delete persona** en el menú **…** del editor, y luego confirma. No se puede deshacer. Para eliminar muchas, haz clic en **More actions** (**⋯**) y luego en **Select personas**, marca las personas y usa **Delete** en la barra de selección. Si una eliminación falla, esas personas siguen seleccionadas para que puedas volver a intentarlo.
 
 <a id="move-a-card-between-characters-and-personas"></a>
 
@@ -132,7 +132,7 @@ Para conservar la tarjeta y crear una copia independiente en la otra biblioteca,
 
 ## Añadir una persona como personaje
 
-**Add persona as character**, en el menú **…** del encabezado del editor, crea una tarjeta nueva entre tus personajes. Copia el nombre, la descripción, la personalidad, el escenario, el trasfondo, la apariencia, las etiquetas, el creador, la versión y el avatar. La persona queda como estaba. Para editar la tarjeta nueva, consulta [Crear y editar personajes](creating-and-editing-characters.md).
+**Add persona as character**, en el menú **…** del encabezado del editor, crea una tarjeta nueva entre tus personajes. Copia todos los campos de la tarjeta y el avatar, pero no la galería ni la hoja de personaje. La persona queda como estaba. Para editar la tarjeta nueva, consulta [Crear y editar personajes](creating-and-editing-characters.md).
 
 ## Guías relacionadas
 

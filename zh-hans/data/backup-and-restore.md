@@ -11,7 +11,7 @@
 
 `.zip` 是一个能装下许多文件的压缩文件。下载、导出和恢复都在 **Settings → Data → Backup & Restore**(设置 → 数据 → 备份与恢复) 里。
 
-**开始之前：** 在运行 Marinara 的电脑上，这些工具可以直接使用。从手机、平板或其他任何设备访问时，请先在服务器上设置管理员密钥，然后把同样的值填入 **Settings → Advanced → Server & Updates → Admin Access**(设置 → 高级 → 更新 → 管理员访问)。管理员密钥是服务器 `.env` 文件中的一个密码，对应的设置项是 `ADMIN_SECRET`。参见 [服务器配置参考](../CONFIGURATION.md) 中的“授权 API(ADMIN_SECRET)”一节，以及 [远程访问](../REMOTE_ACCESS.md)。
+**开始之前：** 在运行 Marinara 的电脑上，这些工具可以直接使用。从手机、平板或其他任何设备访问时，请先在服务器上设置管理员密钥，然后把同样的值填入 **Settings → Advanced → Server & Updates → Admin Access**(设置 → 高级 → 服务器与更新 → 管理员访问)。管理员密钥是服务器 `.env` 文件中的一个密码，对应的设置项是 `ADMIN_SECRET`。参见 [服务器配置参考](../CONFIGURATION.md) 中的“授权 API(ADMIN_SECRET)”一节，以及 [远程访问](../REMOTE_ACCESS.md)。
 
 ## Download Backup
 
@@ -168,7 +168,7 @@ Marinara 可以在运行它的电脑上按计划自动创建完整备份。
 
 请把 `.encryption-key` 文件和 `storage` 文件夹放在一起保存，否则已保存的 API 密钥将无法读取。iPhone 或 iPad 应用的备份里没有这个文件，所以请重新填写 API 密钥。
 
-**Backup & Restore** 里的 **Existing backups**(已有备份) 列表通常是空的，你不需要它。
+**Backup & Restore** 里的 **Existing backups**(现有备份) 列表会显示你[清除数据](clearing-data.md)时由 **Save a backup first**(先保存备份) 创建的备份文件夹。Marinara 会一直保留它们，直到你在那里删除。
 
 ## 相关指南
 

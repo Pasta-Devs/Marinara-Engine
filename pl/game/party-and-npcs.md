@@ -20,7 +20,7 @@ Szczegóły obu opisano niżej.
 
 Żeby usunąć towarzysza, na komputerze najedź na jego portret i kliknij **X**. Działa to przy każdym towarzyszu zwerbowanym przez GM, zarówno podczas konfiguracji, jak i później. Twoja persona (postać, w którą się wcielasz) nie ma przycisku **X**.
 
-Ten przycisk możesz przeciągać po czacie na komputerze i na telefonie. Otwórz go i użyj **Lock window** (Zablokuj okno), żeby pozostał na miejscu. Na komputerze możesz też przesuwać okno i zmieniać jego rozmiar, a **Close** (Zamknij) zmienia je z powrotem w przycisk. Jego położenie zapisuje się razem z czatem, a wygląd dopasowuje się do stylu widgetów czatu z **Settings → Appearance → App** (ustawienia, wygląd, aplikacja). Na telefonie pozostaje osobno, poza menu **Chat tools** z trzema kropkami.
+Ten przycisk możesz przeciągać po czacie na komputerze i na telefonie. Otwórz go i użyj **Lock window** (Zablokuj okno), żeby pozostał na miejscu. Na komputerze możesz też przesuwać okno i zmieniać jego rozmiar, a **Close** (Zamknij) zmienia je z powrotem w przycisk. Jego położenie zapisuje się razem z czatem, a wygląd dopasowuje się do stylu widgetów czatu z **Settings → Appearance → App Style** (ustawienia, wygląd, styl aplikacji). Na telefonie pozostaje osobno, poza menu **Chat tools** z trzema kropkami.
 
 ## Arkusze postaci
 

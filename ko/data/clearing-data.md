@@ -50,14 +50,14 @@ Settings를 닫아도 지우기는 계속됩니다. 라이브러리가 크면 �
 - **Chats & Messages**는 스와이프(메시지 하나에 남겨 둔 여러 답변), 기억, 에이전트 결과, 게임 상태, 채팅 이미지도 함께 삭제합니다.
 - **Characters**와 **Personas**는 2D 및 3D 아바타 모델도 함께 삭제합니다.
 - **Presets**는 프리셋의 그룹, 섹션, 변수도 함께 삭제합니다. **Marinara's Universal Preset**은 남으며, 다른 프리셋이 기본값이었다면 이 프리셋이 기본값이 됩니다. 이 프리셋을 편집한 내용은 기본 제공 버전으로 바뀝니다.
-- **Connections**는 음성 합성(TTS)과 음성 인식 설정, 기능별로 고른 모델, **3D Avatars** 페이지에 저장해 둔 Tripo API 키도 함께 지웁니다.
+- **Connections**는 음성 합성(TTS)과 음성 인식 설정, 기능별로 고른 모델도 함께 지웁니다.
 - **Automation & Addons**는 에이전트 결과, 에이전트 메모리, 에이전트 폴더, 에이전트 Home 위젯도 함께 삭제합니다.
 - **Media & Assets**는 에셋 목록과 채팅 이미지도 함께 삭제합니다.
 - 지식 소스 파일은 지식 에이전트용으로 업로드한 파일입니다. 동기화된 테마는 Marinara에 저장한 사용자 지정 테마입니다.
 
 일부 범주는 이름만으로는 알기 어려운 파일까지 삭제합니다. **Chats & Messages**는 **Characters**나 **Personas**를 체크하지 않았더라도 캐릭터와 페르소나의 갤러리 이미지를 포함한 `gallery` 폴더 전체를 삭제합니다.
 
-지우기는 나머지 설정, `backups/` 폴더, `.encryption-key` 파일을 건드리지 않습니다. Personal Extensions, Game Mode 에셋, 사용자 지정 이모지와 스티커, 알림 소리, 로어북, 프리셋, 에이전트, 계정의 이미지, 장기 기억 파일도 그대로 남습니다. [Marinara가 데이터를 저장하는 위치](where-data-is-stored.md)를 참고하세요.
+지우기는 나머지 설정, `backups/` 폴더, `.encryption-key` 파일을 건드리지 않습니다. Personal Extensions, Game Mode 에셋, 사용자 지정 이모지와 스티커, 알림 소리, 로어북, 프리셋, 에이전트, 계정의 이미지, 장기 기억과 통화 클립처럼 설치한 에이전트가 저장한 파일도 그대로 남습니다. [Marinara가 데이터를 저장하는 위치](where-data-is-stored.md)를 참고하세요.
 
 ## Professor Mari는 남습니다
 

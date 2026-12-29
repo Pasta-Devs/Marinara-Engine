@@ -27,7 +27,7 @@ Se não funcionou: **Start Chatting** precisa de uma conta e de pelo menos um pe
 
 Ative **Generate Schedules** e escolha o seu fuso horário no campo que aparece. Em **Chat Settings**, a mesma chave se chama **Schedules**. As agendas e os limites de check-in estão em [Agendas de personagens e mensagens autônomas](schedules.md).
 
-Mude essas opções depois em **Chat Settings → Autonomous Messaging**. Se os personagens escrevem com frequência demais, desative **Autonomous Messages** ali, ou defina a sua presença como **Do Not Disturb**.
+Mude **Autonomous Messages** e **Schedules** depois em **Chat Settings → Autonomous Messaging**, e **Commands** em **Chat Settings → Agents**. Se os personagens escrevem com frequência demais, desative **Autonomous Messages** ou defina a sua presença como **Do Not Disturb**.
 
 <a id="choose-which-commands-a-character-can-use"></a>
 

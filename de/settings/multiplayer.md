@@ -58,7 +58,7 @@ Einladungen laufen nach 30 Minuten ab. **Einladung ersetzen** und **Einladung wi
 3. Gib das Raumpasswort ein und prüfe den Anzeigenamen und den Persona-Text, den du teilst.
 4. Wähle **Beitritt anfragen**. Der Raum öffnet sich, sobald der Host dich freigibt.
 
-Wenn die Einladung nicht funktioniert, prüfe [Raumadresse und Zertifikat](../TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems). Die native Android-App kann nicht als Gast beitreten.
+Wenn die Einladung nicht funktioniert, prüfe [Raumadresse und Zertifikat](../TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems). Mit der Termux-APK kannst du keinem Raum als Gast beitreten, und Marinara auf dem Handy selbst hat keinen Mehrspielermodus.
 
 <a id="play-game-mode-as-a-party"></a>
 

@@ -55,7 +55,7 @@ Testes não são rolados em turnos de **Impersonate** (Personificar). Uma sala m
 
 Clique em **Open sheet** ao lado de um integrante na seção **Ruleset**. O botão de pergaminho no topo do painel de trackers abre a ficha da sua persona. A ficha é a mesma que o Game Mode mostra, com os mesmos botões **−** e **+** e **Edit ruleset sheet** (editar a ficha do conjunto). Veja [A ficha do conjunto de regras](../game/rulesets.md#the-ruleset-sheet) e [Editar a ficha do conjunto de regras](../game/rulesets.md#edit-the-ruleset-sheet). Uma mudança é salva com a mensagem atual, então cada swipe e ramificação mantém os próprios valores.
 
-O narrador lê as fichas em cada turno e as muda com comandos de ficha na resposta, que o Marinara aplica e esconde da mensagem. Para descansar, diga isso no seu turno, por exemplo "a gente faz um descanso longo". O narrador registra o descanso, e as fichas recuperam tudo o que o conjunto de regras diz que um descanso restaura. Você também pode clicar em **Rest** (Descanso) em uma ficha.
+O narrador lê as fichas em cada turno e as muda com comandos de ficha na resposta, que o Marinara aplica e esconde da mensagem. Para descansar, diga isso no seu turno, por exemplo "a gente faz um descanso longo". O narrador registra o descanso, e as fichas recuperam tudo o que o conjunto de regras diz que um descanso restaura. Você também pode clicar em um dos botões de descanso de uma ficha.
 
 ## Criar seu próprio conjunto de regras
 

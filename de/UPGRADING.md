@@ -213,7 +213,7 @@ Marinara kann bei GitHub nach einer neueren Version suchen. Manche Installatione
 
 1. Öffne **Settings**.
 2. Wechsle zum Tab **Advanced**.
-3. Such den Abschnitt **Updates**.
+3. Such den Abschnitt **Server & Updates**.
 
 ### Einen Release-Kanal wählen
 
@@ -259,7 +259,7 @@ Das Einspielen von einem anderen Gerät aus ist standardmäßig abgeschaltet. Da
 
 - `UPDATES_ALLOW_REMOTE_APPLY=true` in der `.env` des Servers.
 - `ADMIN_SECRET` ist in der `.env` des Servers gesetzt. Das ist ein zweites Passwort für riskante Aktionen.
-- Dasselbe Geheimnis ist auf deinem Gerät unter **Settings → Advanced → Admin Access** gespeichert.
+- Dasselbe Geheimnis ist auf deinem Gerät unter **Settings → Advanced → Server & Updates → Admin Access** gespeichert.
 
 Klick auf **Apply Update**. Die Schaltfläche zeigt **Updating…**, während der Server den Code holt, neu installiert, die App neu baut und herunterfährt. Danach erscheint „Update applied successfully. Please relaunch the app to use the new version.“ Starte Marinara erneut, um das Update abzuschließen.
 
@@ -274,7 +274,7 @@ Wenn es nicht funktioniert hat: Fehlt **Apply Update**, zeigt Marinara den Grund
 
 ## Die App im Browser neu laden
 
-**Refresh App** (App neu laden) sitzt im selben Abschnitt **Updates**. Die Schaltfläche aktualisiert nicht den Server. Sie entfernt den Service Worker (ein kleines Skript, mit dem dein Browser Benachrichtigungen anzeigt) und alles, was eine ältere Version von Marinara für die App gespeichert hat, und lädt dann die aktuelle Version der Seite. Deine Chats und Einstellungen bleiben erhalten.
+**Refresh App** (App neu laden) sitzt im selben Abschnitt **Server & Updates**. Die Schaltfläche aktualisiert nicht den Server. Sie entfernt den Service Worker (ein kleines Skript, mit dem dein Browser Benachrichtigungen anzeigt) und alles, was eine ältere Version von Marinara für die App gespeichert hat, und lädt dann die aktuelle Version der Seite. Deine Chats und Einstellungen bleiben erhalten.
 
 Nutz sie, wenn die App veraltet oder leer aussieht, obwohl der Server schon aktualisiert ist. Während der Arbeit zeigt die Schaltfläche **Refreshing…**.
 

@@ -13,7 +13,7 @@ Antes de empezar, instala un servidor de modelos, inícialo y carga un modelo en
 3. Revisa **Server address** (Dirección del servidor). Para los cuatro servidores nombrados ya está rellenada. Para otro servidor, escribe su dirección. Consulta la tabla de abajo. También funciona una dirección de chat completa que termine en `/chat/completions`. Marinara usa la parte anterior.
 4. Deja vacío **API key (optional)** (Clave de API: opcional). La mayoría de los servidores locales no necesitan una clave. Para ponerle nombre a la cuenta, escribe un **Name (optional)** (Nombre: opcional).
 5. Haz clic en **Connect** (Conectar). Marinara prueba la dirección. **Connected** significa que llegó al servidor.
-6. Lo que pasa después depende de si ya tienes un modelo Main (Principal). Si no lo tienes, o abriste Add desde un chat nuevo, la ventana muestra los modelos que reporta tu servidor. Elige uno, o escribe un ID de modelo en **Search or enter model ID…** (Buscar o escribir un ID de modelo…), y luego haz clic en **Done** (Listo). Si ya tienes un modelo Main, la ventana se cierra y un mensaje dice que se añadió la cuenta. Luego haz clic en **⋯** en la cuenta y elige **Add model** (Añadir modelo).
+6. En **Found in … — use it for:**, marca las tareas que debe hacer tu servidor, como **Main** (Principal, escribe las respuestas de tus chats), y haz clic en **Done** (Listo). O haz clic en **Skip** (Omitir) para guardar la cuenta sin asignarle una tarea. Si abriste Add desde un chat nuevo, la ventana muestra en su lugar los modelos que reporta tu servidor: elige uno, o escribe un ID de modelo en **Search or enter model ID…** (Buscar o escribir un ID de modelo…). Para añadir más modelos, haz clic en **⋯** en la cuenta y elige **Add model** (Añadir modelo).
 
 Ahora el panel muestra la cuenta. Pruébala antes de depender de ella (consulta [Probar la conexión](#test-the-connection)).
 
@@ -30,7 +30,7 @@ Un servidor local o autoalojado puede responder con el modelo que tiene cargado,
 
 - Una cuenta nueva para un servidor en tu computadora o red empieza con un modelo **Predeterminado**.
 - Para añadir uno más tarde, haz clic en **⋯** en la cuenta y elige **Añadir modelo**. **Predeterminado** es la primera fila.
-- Usa **Predeterminado** como cualquier otro modelo: asígnale una tarea como **Main** (Principal) en la pestaña **Jobs** (Tareas), o elígelo en **Modelo para este chat**.
+- Usa **Predeterminado** como cualquier otro modelo: asígnale una tarea como **Main** en la pestaña **Jobs** (Tareas), o elígelo en **Modelo para este chat**.
 - Haz clic en **Predeterminado** en el panel para darle sus propios ajustes, como sus parámetros y su preset de prompt, igual que harías con un modelo con nombre.
 
 **Predeterminado** está disponible para un servidor en tu computadora o tu red, y para Grok CLI, que tiene su propio valor predeterminado (consulta [CLI de suscripción](subscription-clis.md)). Un servicio de API alojado necesita un nombre de modelo.
@@ -46,7 +46,7 @@ Un puerto es el canal numerado que usa un servidor en tu computadora. `localhost
 | KoboldCpp | `http://localhost:5001/v1` |
 | llama.cpp | `http://localhost:8080/v1` |
 
-En **Edit model** (Editar modelo), el campo de dirección advierte: "Only use URLs from providers you trust. A malicious endpoint could intercept your messages and API keys." (Usa solo URLs de proveedores en los que confíes. Un endpoint malicioso podría interceptar tus mensajes y API keys). Introduce solo una dirección que hayas configurado tú o en la que confíes plenamente.
+Introduce solo una dirección que hayas configurado tú o en la que confíes plenamente. Un servidor malicioso podría interceptar tus mensajes y tus API keys.
 
 En Windows, un servidor en ejecución puede quedar bloqueado de todos modos. Si Marinara no lo detecta, puede que Windows Defender Firewall lo esté bloqueando. Abre **Windows Security → Firewall & network protection → Allow an app through firewall** (Seguridad de Windows → Firewall y protección de red → Permitir una aplicación a través del firewall) y añade Node.js o tu programa de servidor.
 
@@ -54,13 +54,13 @@ En Windows, un servidor en ejecución puede quedar bloqueado de todos modos. Si 
 
 ## Probar la conexión
 
-**Connect** ya comprobó la dirección. El editor del modelo tiene una tarjeta **Provider tests** (Pruebas del proveedor) para una segunda comprobación.
+**Connect** ya comprobó la dirección. Puedes volver a probarla, y probar también el propio modelo.
 
-1. Haz clic en tu modelo en el panel **Connections**. Se abre el editor del modelo.
-2. Haz clic en **Test provider** (Probar proveedor). Comprueba que la dirección sea alcanzable y muestra cuánto tardó.
-3. Elige un modelo si aún no lo has hecho y luego haz clic en **Send test message** (Enviar mensaje de prueba). Envía un mensaje breve y muestra la respuesta.
+1. En el panel **Connections**, haz clic en **⋯** en la cuenta y elige **Test** (Probar). Comprueba que la dirección sea alcanzable y muestra cuánto tardó.
+2. Haz clic en tu modelo en el panel. Se abre el editor del modelo.
+3. En la tarjeta **Provider tests** (Pruebas del proveedor), haz clic en **Send test message** (Enviar mensaje de prueba). Envía un mensaje breve y muestra la respuesta.
 
-Si ambas pasan, abre un chat y elige la cuenta en **Model for this chat** (Modelo para este chat). Consulta [Elegir un modelo para un chat](connecting-to-a-provider.md#choosing-a-model-for-one-chat).
+Si ambas pasan, abre un chat y elige el modelo en **Model for this chat** (Modelo para este chat). Consulta [Elegir un modelo para un chat](connecting-to-a-provider.md#choosing-a-model-for-one-chat).
 
 Si una prueba falla, comprueba que el servidor esté en ejecución con un modelo cargado y que la dirección y el puerto coincidan exactamente. Para un servidor en otra computadora, revisa los pasos de abajo.
 
@@ -90,13 +90,13 @@ El mismo modelo puede responder preguntas de decisión, como las comprobaciones 
 
 ## Las solicitudes siguen el orden de las tareas
 
-Una conexión Custom a un servidor en tu propia computadora o red doméstica recibe dos solicitudes a la vez de Marinara, siguiendo el orden de las tareas: primero los agentes que se ejecutan antes de la respuesta, luego la respuesta, después los agentes que se ejecutan en paralelo con ella o después, y por último todo lo demás. Se reserva uno de los dos espacios para la respuesta, de modo que un rastreador o un ayudante de memoria nunca haga que la respuesta tenga que esperar detrás de él.
+Una cuenta de un servidor en tu propia computadora o red doméstica recibe dos solicitudes a la vez de Marinara, siguiendo el orden de las tareas: primero los agentes que se ejecutan antes de la respuesta, luego la respuesta, después los agentes que se ejecutan en paralelo con ella o después, y por último todo lo demás. Se reserva uno de los dos espacios para la respuesta, de modo que un rastreador o un ayudante de memoria nunca haga que la respuesta tenga que esperar detrás de él.
 
 Si tu servidor ejecuta una cantidad distinta de solicitudes a la vez (por ejemplo, `OLLAMA_NUM_PARALLEL` en Ollama, o el ajuste de solicitudes en paralelo en LM Studio o KoboldCpp), abre **Edit account** (Editar cuenta) → **More options** (Más opciones) y establece **Parallel requests** (Solicitudes en paralelo) en esa misma cantidad. Con dos o más, los rastreadores y las tareas en segundo plano dejan un espacio libre para la respuesta. Con 1, Marinara envía una solicitud a la vez, por lo que una respuesta puede tener que esperar a que termine un rastreador en ejecución.
 
 ## El interruptor Treat as local/custom endpoint
 
-En **Edit model**, un interruptor llamado **Treat as local/custom endpoint** (Tratar como endpoint local/personalizado) está en **Local / custom endpoint** (Endpoint local / personalizado). Está desactivado de forma predeterminada. El interruptor solo aparece en modelos antiguos que no están vinculados a una cuenta. Los modelos que añades ahora nunca lo muestran.
+En **Edit model** (Editar modelo), un interruptor llamado **Treat as local/custom endpoint** (Tratar como endpoint local/personalizado) está en **Local / custom endpoint** (Endpoint local / personalizado). Está desactivado de forma predeterminada. El interruptor solo aparece en modelos antiguos que no están vinculados a una cuenta. Los modelos que añades ahora nunca lo muestran.
 
 Actívalo para un proxy o un servidor autoalojado que no sea un servicio conocido. Hace que Marinara siempre intente las llamadas a herramientas, y permite que Professor Mari use un método de herramientas de respaldo (un protocolo de herramientas JSON) en lugar de solo las llamadas nativas a herramientas. Actívalo si Professor Mari se detiene después de usar una herramienta, o si tu servidor afirma ser compatible con OpenAI pero no maneja bien las llamadas a herramientas. Si tu modelo funciona sin él, déjalo desactivado.
 

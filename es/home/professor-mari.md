@@ -13,7 +13,7 @@ Se abre su ventana. También puedes llegar a ella desde cualquier pantalla: escr
 
 Escribe tu mensaje en lenguaje sencillo y pulsa <kbd>Enter</kbd>. <kbd>Shift</kbd>+<kbd>Enter</kbd> añade una línea nueva. Si desactivas **Enter sends to Professor Mari** (Enter envía a Professor Mari) en sus ajustes, <kbd>Enter</kbd> añade una línea nueva y <kbd>Ctrl</kbd>+<kbd>Enter</kbd> o el botón de envío envía el mensaje. El ajuste se guarda por dispositivo, así que puedes desactivarlo en el teléfono y mantenerlo activado en la computadora. Tu primer mensaje desbloquea el logro **Hello World**.
 
-Todos sus ajustes están en **Settings → General → Search and Professor Mari settings → Open** (Configuración → General → Ajustes de Search y Professor Mari → Abrir), o en el engranaje de Search. En un teléfono, su ventana ocupa toda la pantalla.
+Todos sus ajustes están en **Settings → General → Search and Professor Mari → Open Search and Professor Mari settings** (Configuración → General → Search y Professor Mari → Abrir los ajustes de Search y Professor Mari), o en el icono de controles deslizantes de Search. En un teléfono, su ventana ocupa toda la pantalla.
 
 <a id="float-her-beside-your-work-computer"></a>
 
@@ -42,7 +42,7 @@ Antes de empezar: añade una cuenta para generación de texto. Consulta [Conecta
 6. Cuando termine, haz clic en **Open** (Abrir) en el resultado para ver el personaje nuevo.
 7. Si no te gusta un cambio, haz clic en **Undo** (Deshacer) en su tarjeta de cambios.
 
-Si no funcionó: si no hay ninguna cuenta añadida, la lista **Connections** (Conexiones) se abre cuando pulsas enviar. Elige o añade una cuenta ahí.
+Si no funcionó: si no hay ninguna cuenta añadida, la lista **Model for Prof. Mari** (Modelo para Prof. Mari) se abre cuando pulsas enviar. Añade una cuenta ahí.
 
 ## Qué puede hacer
 
@@ -53,13 +53,13 @@ Lee un elemento antes de editarlo, y pregunta cuando tu solicitud es vaga.
 - Escribir el [Player Setup](../characters/interactive-onboarding.md) de un personaje y rellenar una [ficha de conjunto de reglas](../characters/colors-and-stats.md#ruleset-sheets) para un conjunto de reglas de Game Mode instalado. Si un valor no encaja con el conjunto de reglas, Marinara lo rechaza e indica el motivo.
 - Crear o editar un tema, un agente, un preset de prompt o un borrador de Personal Extension (Extensión personal). Un borrador permanece desactivado hasta que lees su código y lo apruebas en **Settings → Addons** (Configuración → Complementos).
 - Editar una sección de un preset directamente, en lugar de reemplazar el preset entero.
-- Comparar los agentes descargables y decirte cuáles encajan con tu objetivo. En el modo Workspace, puede leer la descripción general de un agente y pedir sus guías por tema cuando las hay. Pregúntale por una tarea concreta, como configurar un avatar. Te envía a **Agents → Agent Organizer** (Agentes → Organizador de agentes) para instalar agentes. Consulta [Referencia de agentes descargables](../agents/built-in-agents.md).
+- Comparar los agentes descargables y decirte cuáles encajan con tu objetivo. Puede leer la descripción general de un agente y pedir sus guías por tema cuando las hay. Pregúntale por una tarea concreta, como configurar un avatar. Te envía a **Agents → Agent Organizer** (Agentes → Organizador de agentes) para instalar agentes. Consulta [Referencia de agentes descargables](../agents/built-in-agents.md).
 - Crear o asignar imágenes, como avatares, sprites y fondos. Primero necesitas una cuenta de generación de imágenes. Ella no crea una. Haz clic en una imagen que haya creado para abrirla a tamaño completo. Desde ahí puedes leer el prompt, descargar la imagen o editar el prompt y volver a generarla. La imagen nueva reemplaza a la anterior en su respuesta.
 - Consultar páginas públicas de wikis de Fandom cuando investigas un personaje o un mundo.
 
 ### Empezar con un chip
 
-En un chat vacío de Professor Mari, los chips iniciales te ayudan a empezar: **Create a character**, **Create a lorebook** (Crear un lorebook) y **Create a persona** (Crear una persona). Haz clic en un chip para rellenar el cuadro de mensaje y luego edita el texto antes de enviarlo. Durante una tarea guiada, los chips cambian para encajar con el siguiente paso. Los chips solo aparecen en los chats de Professor Mari.
+En un chat vacío de Professor Mari, los chips iniciales te ayudan a empezar: **Create a character**, **Create a lorebook** (Crear un lorebook), **Create a persona** (Crear una persona), **What can you do?** (¿Qué puedes hacer?) y **Surprise me** (Sorpréndeme). Haz clic en un chip para rellenar el cuadro de mensaje y luego edita el texto antes de enviarlo. Durante una tarea guiada, los chips cambian para encajar con el siguiente paso. Los chips solo aparecen en los chats de Professor Mari.
 
 Cuando tu solicitud deja decisiones reales sin resolver, puede preguntar en una tarjeta de preguntas bajo su respuesta: hasta cuatro preguntas, una a la vez, con opciones y con su recomendación marcada. Elige una opción o escribe la tuya, y luego haz clic en **Submit**. Tus respuestas se envían como tu siguiente mensaje. También puedes ignorar la tarjeta y escribir un mensaje. Nada de lo que propuso junto con la pregunta se ejecuta hasta que respondas.
 
@@ -80,11 +80,11 @@ No recibe un elemento completo solo porque hayas abierto su editor.
 
 Antes de empezar: añade una cuenta para generación de texto. Consulta [Conectarse a un proveedor de IA](../connections/connecting-to-a-provider.md).
 
-1. Haz clic en el botón de conexión junto al botón con el signo más. Muestra el nombre de su cuenta, o **Select connection** (Seleccionar conexión) cuando no hay ninguna elegida.
-2. Elige una cuenta de generación de texto de la lista **Connections**. Si descargaste el **Built-in model** (Modelo integrado), también aparece aquí.
-3. Haz clic en un modelo de la lista para usarlo. El modelo se guarda en la cuenta, así que tus otros chats con esa cuenta también cambian. El **Built-in model** no tiene lista de modelos.
+1. Haz clic en el botón de conexión (un icono de cadena) junto al botón con el signo más. Su ayuda emergente indica su modelo, o **Select provider** (Seleccionar conexión) cuando no hay ninguno elegido.
+2. Elige una cuenta de generación de texto en la lista **Model for Prof. Mari** para ver sus modelos. Si descargaste el **Built-in model** (Modelo integrado), también aparece aquí.
+3. Haz clic en un modelo para usarlo. La elección es solo para ella: tus otros chats conservan sus modelos. El **Built-in model** no tiene lista de modelos.
 
-En un teléfono, toca una cuenta para usarla, o toca la flecha del final de su fila para ver primero sus modelos. Si aún no tienes cuentas, la lista muestra **Add a connection** (Añadir una conexión).
+En un teléfono, toca una cuenta para ver sus modelos y luego toca un modelo. Si aún no tienes cuentas, la lista muestra **Add account** (Agregar cuenta).
 
 <a id="reviewing-her-changes"></a>
 
@@ -105,9 +105,9 @@ Una tarjeta pertenece al chat donde ella hizo el cambio. Eliminar un chat conser
 
 ### Cambios que te esperan
 
-Un cambio retenido no se guarda hasta que lo apruebas. Muestra **Apply** (Aplicar) y **Don't apply** (No aplicar). Una eliminación muestra **Delete** (Eliminar) y **Put back** (Devolver a su lugar). Los cambios se retienen en modo Manual, y también los de archivos sensibles y dependencias (consulta [Cambios retenidos para archivos y bibliotecas](#held-changes-for-files-and-libraries)). Search no enumera sus cambios: abre Professor Mari para aplicarlos o deshacerlos.
+Un cambio retenido no se guarda hasta que lo apruebas. Muestra **Apply** (Aplicar) y **Don't apply** (No aplicar). Una eliminación muestra **Delete** (Eliminar) y **Put it back** (Devolverlo a su lugar). Los cambios se retienen en modo Manual, y también los de archivos sensibles y dependencias (consulta [Cambios retenidos para archivos y bibliotecas](#held-changes-for-files-and-libraries)). Search no enumera sus cambios: abre Professor Mari para aplicarlos o deshacerlos.
 
-Cuando crea o actualiza un personaje, una persona, un lorebook o un preset, el resultado puede mostrar **Open**, que abre ese elemento. Un resultado actualizado también puede mostrar **Review** (Revisar) mientras hay una revisión pendiente.
+Cuando crea o actualiza un personaje, una persona, un lorebook o un preset, el resultado puede mostrar **Open**, que abre ese elemento.
 
 <a id="the-plus-menu"></a>
 
@@ -226,7 +226,7 @@ Haz clic En el marcador **FAQ**, o en **Read FAQ** (Leer la FAQ) en el widget **
 | Síntoma | Solución |
 | --- | --- |
 | Sin respuesta | Comprueba la cuenta que se muestra en **Context**, o elige una con el botón de conexión. Si no hay ninguna, añade una en **Connections**. |
-| La lista **Connections** se abre cuando pulsas enviar | No hay ninguna cuenta elegida. Elige una, o haz clic en **Add a connection**. |
+| **Model for Prof. Mari** se abre cuando pulsas enviar | No hay ningún modelo elegido. Elige uno, o haz clic en **Add account**. |
 | Un traspaso tiene el elemento equivocado | Quita el elemento de contexto, cambia al chat correcto de Professor Mari y vuelve a abrir el traspaso desde el lugar de origen. |
 | Un resultado no aparece en un editor | Haz clic en **Open** en la tarjeta del resultado. Puede que la lista de elementos estuviera desactualizada. |
 | Una solicitud falla | Lee el fallo, corrige el problema indicado y luego haz clic en **Retry**. |
@@ -282,7 +282,7 @@ Una memoria es una preferencia fija que ella conserva, como la forma en que te g
 
 ## Estado de confianza y recuperación
 
-Abre **Context** en su cabecera para ver qué se envía con tu próximo mensaje, qué se queda en este chat y cómo está configurada: el modelo, el presupuesto de contexto y si su shell se ejecuta en un entorno aislado. La cabecera también muestra las aprobaciones pendientes, los Skills y las Memories. **Context** no concede acceso adicional.
+Abre **Context** en su cabecera para ver qué se envía con tu próximo mensaje, qué se queda en este chat y cómo está configurada: el modelo, el presupuesto de contexto y si su shell se ejecuta en un entorno aislado. La cabecera también tiene **Changes** (Cambios), **Skills** (Habilidades) y **Memories** (Memorias). **Context** no concede acceso adicional.
 
 Cuando una solicitud falla, el chat conserva el motivo y muestra **Retry** (Reintentar) cuando puedes volver a enviarla. Corrige primero el problema de cuenta, entorno aislado o acceso que se indique. Si tu pregunta no se guardó, vuelve al cuadro de mensaje con sus archivos. **Retry** y **Retry with another model** (Reintentar con otro modelo) envían entonces lo que hay en el cuadro.
 
@@ -315,7 +315,7 @@ En la app de escritorio instalada, solo puede hacerlo en el modo de código fuen
 
 ### Cambios retenidos para archivos y bibliotecas
 
-- **Sensitive files** (Archivos sensibles: archivos de dependencias, lanzadores, instaladores, flujos de CI) muestran la ruta y el contenido nuevo con **Apply change** (Aplicar cambio) y **Discard** (Descartar).
+- **Sensitive files** (Archivos sensibles: archivos de dependencias, lanzadores, instaladores, flujos de CI) muestran la ruta y el contenido nuevo con **Apply change** (Aplicar cambio) y **Not now** (Ahora no).
 - **Dependencies** (Dependencias) muestran el paquete de npm, la versión exacta y la integridad del registro con **Install** (Instalar) y **Not now** (Ahora no). Los comandos de instalación están bloqueados en su shell. Aprobar una biblioteca significa confiar en su código cuando Marinara lo ejecuta.
 
 ### Cómo maneja las Decisions

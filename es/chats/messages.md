@@ -44,6 +44,7 @@ Roleplay y Conversation guardan su propia selección. Se aplica a todos los chat
 | **Change speaker** (Cambiar hablante) | Solo en chats grupales. Asigna un mensaje de la IA a otro personaje o, en Roleplay, al narrador. Consulta [Cambiar quién dijo un mensaje](#change-who-said-a-message). |
 | **Hide from AI** (Ocultar a la IA) / **Unhide from AI** (Mostrar a la IA) | Deja de enviar o vuelve a enviar este mensaje al modelo. En un chat grupal de Roleplay, abre un selector de personajes. |
 | **Bookmark, pin or note** (Marcar, fijar o añadir una nota) | Añade el mensaje a los marcadores, lo fija para que se quede en el prompt (las instrucciones enviadas a la IA) más allá del límite del historial (hasta 10 por chat) o añade una **Private note** (Nota privada). El modelo nunca ve una nota a menos que actives **Show the note to the narrator character** (Mostrar la nota al personaje narrador), que funciona en los chats de un solo personaje y en los chats grupales con respuestas individuales. |
+| **Masks** (Máscaras) | Solo en Roleplay, mientras el comando **Masks** esté activado. Muestra la verdad que esconden las frases enmascaradas del mensaje, para que puedas leerla, cambiarla o quitarla. Consulta [Ocultar una verdad tras una frase](../roleplay/commands.md#hide-a-truth-behind-a-phrase). |
 | **Branch from here** (Ramificar desde aquí) | Copia el chat hasta este mensaje en una nueva rama. No está en los chats de escena. |
 | **Clone from here** (Clonar desde aquí) | Copia un chat de escena hasta este mensaje en un nuevo Roleplay. Solo en los chats de escena. |
 | **Peek prompt** (Ver el prompt) | Muestra el prompt exacto de esta respuesta. Solo en el mensaje más reciente de la IA. |
@@ -82,13 +83,11 @@ Dos ajustes de **Settings → General → Input & Editing** (Configuración → 
 | **Select more messages…** (Eliminar más) | Selecciona este mensaje y todos los mensajes de abajo, y abre la barra de selección. |
 | **Cancel** | Cierra el cuadro de diálogo. |
 
-En la barra de selección, haz clic en los mensajes para añadirlos. **Select all messages above** (Seleccionar todos los mensajes de arriba) y **Select all messages below** (Seleccionar todos los mensajes de abajo) amplían la selección, **Unselect all** (Deseleccionar todo) la vacía y **Delete selected** (Borrar seleccionados) quita el resto. La barra muestra cuántos hay seleccionados.
-
-Los mensajes del sistema, como una línea de "joined the chat", se borran con un clic y sin cuadro de diálogo.
+En la barra de selección, haz clic en los mensajes para añadirlos. **Select all messages above** (Seleccionar todos los mensajes de arriba) y **Select all messages below** (Seleccionar todos los mensajes de abajo) amplían la selección, **Unselect all** (Deseleccionar todo) la vacía y **Delete selected** (Borrar seleccionados) borra los mensajes seleccionados. La barra muestra cuántos hay seleccionados.
 
 ## Swipes: respuestas alternativas
 
-Un swipe es una versión de una respuesta de la IA. Un mensaje puede contener varios, así que puedes comparar respuestas y quedarte con la que te guste. Un control de swipe aparece cuando un mensaje tiene dos o más. Muestra el swipe activo y el total, por ejemplo "2/4".
+Un swipe es una versión de una respuesta de la IA. Un mensaje puede contener varios, así que puedes comparar respuestas y quedarte con la que te guste. En Conversation y Roleplay, las respuestas de la IA tienen un control de swipe que muestra el swipe activo y el total, por ejemplo "2/4". Para que aparezca solo cuando un mensaje tiene dos swipes o más, desactiva **Always show swipe controls** (Mostrar siempre el menú de swipes) en **Settings → Appearance** (Configuración → Apariencia).
 
 - **Previous swipe** (Swipe anterior) y **Next swipe** (Swipe siguiente) recorren los swipes.
 - La caja de número salta a un swipe. Escribe un número y pulsa <kbd>Enter</kbd>. Su etiqueta es **Jump to swipe 1-N**.
@@ -102,7 +101,7 @@ Estas tres acciones se parecen y hacen cosas distintas.
 
 | Acción | Resultado |
 | --- | --- |
-| **Regenerate** | Un nuevo swipe. El original se conserva. En una pantalla táctil, la app primero pregunta "Regenerate this message as a new swipe?" (¿Regenerar este mensaje como un nuevo swipe?). Cuando **Guiar swipes/regeneraciones con la entrada del chat** está activado y el cuadro de mensaje contiene texto, el botón dice **Regenerar (guiado)**. |
+| **Regenerate** | Un nuevo swipe. El original se conserva. En una pantalla táctil, la app primero pregunta "Regenerate this message as a new swipe?" (¿Regenerar este mensaje como un nuevo swipe?). Cuando **Usar los borradores para guiar las respuestas** está activado y el cuadro de mensaje contiene texto, el botón dice **Regenerar (guiado)**. |
 | `/continue` | Más texto en el mismo mensaje, sin un nuevo swipe. |
 | **Send** (Enviar) vacío | Una respuesta nueva. |
 

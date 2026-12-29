@@ -40,7 +40,7 @@ Text to Speech decide qué personajes pueden hablar y con qué voz. Lee [Configu
 
 1. Abre **Connections** y haz clic en **Voice** (Voz) en la pestaña **Jobs** (Tareas).
 2. Elige un modelo o un servicio de voz. Al elegirlo se activa Text to Speech. La cuenta del modelo proporciona la clave y la dirección.
-3. Haz clic en el engranaje de la fila **Voice** para abrir **Voice settings** (Ajustes de voz).
+3. Haz clic en el icono de controles deslizantes de la fila **Voice** para abrir **Voice settings** (Ajustes de voz).
 4. En **Who speaks** (Quién habla), elige una **Shared voice** (Voz compartida) o asigna voces en **Character and persona voices**. Las voces por personaje hacen que las llamadas grupales sean más fáciles de seguir.
 5. Haz clic en **Preview** (Vista previa) para confirmar que oyes el audio.
 
@@ -153,15 +153,14 @@ Si no funcionó: "This device can't run the local model for this." (Este disposi
 
 Si Local Whisper tiene problemas con tu idioma o tu acento, envía tu voz a otro servidor de speech-to-text. Sirve cualquier servidor que acepte el formato de speech-to-text de OpenAI (la dirección `/audio/transcriptions`), ya sea uno que ejecutes tú o un servicio como OpenAI o Groq.
 
-1. Abre **Connections** y haz clic en el engranaje junto a **Dictation** (Dictado) en la pestaña **Jobs**. Ahí están los ajustes del servidor **Speech to text**. Se ocultan mientras Calls no está instalado.
+1. Abre **Connections** y haz clic en el icono de controles deslizantes junto a **Dictation** (Dictado) en la pestaña **Jobs**. Ahí están los ajustes del servidor **Speech to text**. Se ocultan mientras Calls no está instalado.
 2. Escribe la **Server URL**, por ejemplo `http://localhost:8000/v1`.
 3. Escribe una **API key** si el servidor la necesita. Se guarda cifrada y se muestra enmascarada.
 4. Escribe el nombre del **Model** que usa tu servidor. Déjalo vacío para enviar `whisper-1`.
 5. Opcional: escribe un código de **Language** como `pl` o `de`. Déjalo vacío para que el servidor lo detecte.
 6. Haz clic en **Test**. Marinara envía un clip silencioso de un segundo. Ves "The server answered." o "The test failed."
-7. Activa **Use your own speech-to-text server**.
 
-Mientras está activado, **Mic recording + Local Whisper** envía tu voz a este servidor, y no necesitas descargar Local Whisper. Tu audio va a ese servidor, así que usa uno en el que confíes.
+Mientras haya una **Server URL** escrita, **Mic recording + Local Whisper** envía tu voz a este servidor, y no necesitas descargar Local Whisper. Tu audio va a ese servidor, así que usa uno en el que confíes.
 
 Un servidor en la misma computadora funciona tal cual. Un servidor en otra computadora de tu red se rechaza a menos que definas `STT_LOCAL_URLS_ENABLED=true` en `.env` (consulta la [Referencia de configuración del servidor](../CONFIGURATION.md)).
 

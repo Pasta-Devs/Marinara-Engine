@@ -4,14 +4,13 @@
 
 ## 이 도구가 있는 곳
 
-Conversation 채팅에서 메시지 입력란 옆의 동그란 웃는 얼굴 버튼 **Emoji, GIFs & stickers**(이모지, GIF 및 스티커)를 클릭하세요. 입력란 위에 패널이 열립니다(휴대폰에서는 키보드 위의 시트입니다). 탭은 다음과 같습니다.
+Conversation 채팅에서 메시지 입력란 옆의 동그란 웃는 얼굴 버튼 **Emoji, GIFs, stickers & tools**(이모지, GIF, 스티커 및 도구)를 클릭하세요. 입력란 위에 패널이 열립니다(휴대폰에서는 키보드 위의 시트입니다). 탭은 다음과 같습니다.
 
 - **Emoji**(이모지): 표준 이모지 격자와, 업로드한 이미지가 모이는 별표 모양의 **Custom emojis**(사용자 지정 이모지) 탭입니다.
-- **GIFs**: 실시간 GIF 검색입니다.
+- **GIFs**: 실시간 GIF 검색입니다. 휴대폰 앱이 휴대폰 자체에서 Marinara를 실행할 때는 없습니다.
 - **Kaomoji**(카오모지): `(^_^)` 같은 텍스트 얼굴입니다.
 - **Stickers**(스티커): 업로드한 스티커입니다.
-
-다른 입력 도구를 켜 두면 **Tools**(도구) 탭도 나타납니다.
+- **Tools**(도구): **Translate draft**(초안 번역)와, 켜 두었다면 빠른 답변입니다.
 
 ## 사용자 지정 이모지 업로드하기
 
@@ -63,7 +62,7 @@ Conversation 채팅에서 숏코드는 글줄 안의 작은 이미지로 표시�
 
 **GIFs** 탭은 온라인 GIF 라이브러리인 Giphy를 검색합니다. 검색창에 입력하거나 인기 목록을 둘러본 다음, GIF를 클릭해 보내세요.
 
-**시작하기 전에:** GIF 검색에는 무료 Giphy API 키가 필요합니다. 키는 Giphy 서비스를 Marinara가 쓸 수 있게 해 주는 비밀 코드입니다. 키가 없으면 이 탭에는 설정 카드가 표시됩니다. 키를 설정하려면 Marinara의 일반 텍스트 설정 파일인 `.env` 파일을 편집해야 합니다. 이 파일은 Marinara 프로젝트 폴더에 있고, Docker에서는 `/app/data/.env`입니다([.env 파일 편집하기](../CONFIGURATION.md#edit-the-env-file) 참고).
+**시작하기 전에:** GIF 검색에는 무료 Giphy API 키가 필요합니다. 키는 Giphy 서비스를 Marinara가 쓸 수 있게 해 주는 비밀 코드입니다. 키가 없으면 이 탭에는 설정 카드가 표시됩니다. 키를 설정하려면 Marinara의 일반 텍스트 설정 파일인 `.env` 파일을 편집해야 합니다. 이 파일의 위치는 Marinara를 설치한 방법에 따라 다릅니다([.env 파일 편집하기](../CONFIGURATION.md#edit-the-env-file) 참고).
 
 1. `https://developers.giphy.com/dashboard/`에서 Giphy 개발자 대시보드를 여세요.
 2. 웹 앱용 API 키를 만들고 복사하세요.
@@ -74,7 +73,7 @@ Conversation 채팅에서 숏코드는 글줄 안의 작은 이미지로 표시�
    GIPHY_API_KEY=your_key_here
    ```
 
-5. Marinara를 다시 시작하세요. 평소에 시작하던 방식으로 중지했다가 다시 시작한다는 뜻입니다([설치](../INSTALLATION.md) 참고).
+5. **GIFs** 탭을 다시 여세요. Marinara는 다시 시작하지 않아도 키를 읽습니다.
 
 GIF 결과는 Giphy의 성인 등급을 씁니다. 앱에서는 이 등급을 바꿀 수 없으므로 결과에 성인용 GIF가 포함될 수 있습니다. 안전한 결과만 주는 GIF 소스는 없습니다.
 

@@ -4,14 +4,13 @@ Sube tus propios emojis y stickers, busca GIF y controla qué emojis y stickers 
 
 ## Dónde encontrar estas herramientas
 
-En un chat de Conversation, haz clic en el botón redondo de carita sonriente **Emoji, GIFs & stickers** junto al cuadro de mensaje. Encima se abre un panel (una hoja sobre el teclado en un teléfono). Sus pestañas son:
+En un chat de Conversation, haz clic en el botón redondo de carita sonriente **Emoji, GIFs, stickers & tools** junto al cuadro de mensaje. Encima se abre un panel (una hoja sobre el teclado en un teléfono). Sus pestañas son:
 
 - **Emoji**: la cuadrícula de emoji estándar, más una pestaña con estrella **Custom emojis** para tus imágenes subidas.
-- **GIFs**: búsqueda de GIF en vivo.
+- **GIFs**: búsqueda de GIF en vivo. No está cuando la app del teléfono ejecuta Marinara en el propio teléfono.
 - **Kaomoji**: caras de texto como `(^_^)`.
 - **Stickers**: tus stickers subidos.
-
-También se muestra una pestaña **Tools** cuando hay otras herramientas de entrada activadas.
+- **Tools**: **Translate draft** (Traducir borrador) y tus respuestas rápidas cuando están activadas.
 
 ## Subir un emoji personalizado
 
@@ -63,7 +62,7 @@ Para enviar un sticker, haz clic en su icono. El cuadro de diálogo **Send stick
 
 La pestaña **GIFs** busca en Giphy, una biblioteca de GIF en línea. Escribe en el cuadro de búsqueda o explora la lista de tendencias, y luego haz clic en un GIF para enviarlo.
 
-Antes de empezar: la búsqueda de GIF necesita una API key (clave de API) gratuita de Giphy. Una clave es un código secreto que permite a Marinara usar el servicio de Giphy por ti. Sin ella, la pestaña muestra una tarjeta de configuración. Definirla significa editar el archivo `.env`, que es el archivo de ajustes en texto sin formato de Marinara. Está en la carpeta del proyecto de Marinara, o en `/app/data/.env` en Docker (consulta [Editar el archivo .env](../CONFIGURATION.md#edit-the-env-file)).
+Antes de empezar: la búsqueda de GIF necesita una API key (clave de API) gratuita de Giphy. Una clave es un código secreto que permite a Marinara usar el servicio de Giphy por ti. Sin ella, la pestaña muestra una tarjeta de configuración. Definirla significa editar el archivo `.env`, que es el archivo de ajustes en texto sin formato de Marinara. Su ubicación depende de cómo instalaste Marinara (consulta [Editar el archivo .env](../CONFIGURATION.md#edit-the-env-file)).
 
 1. Abre el panel de desarrolladores de Giphy en `https://developers.giphy.com/dashboard/`.
 2. Crea una API key para una app web y cópiala.
@@ -74,7 +73,7 @@ Antes de empezar: la búsqueda de GIF necesita una API key (clave de API) gratui
    GIPHY_API_KEY=your_key_here
    ```
 
-5. Reinicia Marinara. Eso significa detenerla y volver a iniciarla de la forma en que la inicias normalmente (consulta [Instalación](../INSTALLATION.md)).
+5. Abre de nuevo la pestaña **GIFs**. Marinara lee la clave sin reiniciarse.
 
 Los resultados de GIF usan la clasificación para adultos de Giphy. No puedes cambiarla en la app, así que los resultados pueden incluir GIF para adultos. No hay ninguna fuente de GIF solo seguros.
 

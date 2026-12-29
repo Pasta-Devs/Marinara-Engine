@@ -41,8 +41,6 @@
 
 ## 스케줄 켜기
 
-**시작하기 전에:** **Autonomous Messages**를 켜세요.
-
 1. **Chat Settings** → **Autonomous Messaging**에서 **Schedules**(스케줄)를 켜세요. (새 채팅 마법사에서는 같은 옵션 이름이 **Generate Schedules**(스케줄 생성)입니다.) 이미 있는 스케줄은 바로 나타납니다.
 2. 그 아래 입력란에서 시간대를 고르세요.
 3. **Generate**를 클릭해 스케줄이 없는 캐릭터의 스케줄을 만드세요. 스케줄이 생기면 버튼 이름이 **Regenerate**로 바뀝니다.

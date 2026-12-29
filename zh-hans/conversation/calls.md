@@ -39,7 +39,7 @@ Marinara 在你的浏览器中录制麦克风或摄像头。根据下文的输�
 
 1. 打开 **Connections**，在 **Jobs**(分工) 选项卡上点击 **Voice**。
 2. 选择语音模型或语音服务。选中后即开启语音合成。密钥和地址由模型所属账号提供。
-3. 点击 **Voice** 行的齿轮，打开 **Voice settings**(声音设置)。
+3. 点击 **Voice** 行的滑块图标，打开 **Voice settings**(声音设置)。
 4. 在 **Who speaks**(谁在说话) 中选择 **Shared voice**(共用声音)，或者在 **Character and persona voices**(角色和用户角色的声音) 下分别指定声音。不同的声音能让你更容易跟上群组通话。
 5. 点击 **Preview**(试听)，确认听得到声音。
 
@@ -150,15 +150,14 @@ Local Whisper 会在运行 Marinara 的电脑上把你的语音转换为文字�
 
 如果 Local Whisper 对你的语言或口音识别不佳，可以改为把语音发送到另一个语音识别服务器。只要接受 OpenAI 语音识别格式（即 `/audio/transcriptions` 地址）的服务器都可以使用，无论是你自己架设的，还是 OpenAI、Groq 等服务。
 
-1. 打开 **Connections**，点击 **Jobs** 选项卡上 **Dictation**(语音识别) 旁边的齿轮。这里可以设置 **Speech to text** 服务器。未安装 Calls 时，这些设置会隐藏。
+1. 打开 **Connections**，点击 **Jobs** 选项卡上 **Dictation**(语音识别) 旁边的滑块图标。这里可以设置 **Speech to text** 服务器。未安装 Calls 时，这些设置会隐藏。
 2. 输入 **Server URL**（服务器地址），例如 `http://localhost:8000/v1`。
 3. 如果服务器需要，请输入 **API key**(API 密钥)。它会加密保存，并以掩码方式显示。
 4. 输入服务器使用的 **Model**(模型) 名称。留空则发送 `whisper-1`。
 5. 可选：输入 **Language**(语言) 代码，例如 `pl` 或 `de`。留空则由服务器自行检测。
 6. 点击 **Test**(测试)。Marinara 会发送一段一秒钟的静音片段。你会看到 “The server answered.” 或 “The test failed.”
-7. 开启 **Use your own speech-to-text server**(使用你自己的语音识别服务器)。
 
-开启后，**Mic recording + Local Whisper** 会把你的语音发送到该服务器，你无需下载 Local Whisper。你的音频会发送到该服务器，因此请使用你信任的服务器。
+只要填写了 **Server URL**，**Mic recording + Local Whisper** 就会把你的语音发送到该服务器，你无需下载 Local Whisper。你的音频会发送到该服务器，因此请使用你信任的服务器。
 
 同一台电脑上的服务器可以直接使用。网络中另一台电脑上的服务器会被拒绝，除非你在 `.env` 中设置 `STT_LOCAL_URLS_ENABLED=true`（参见[服务器配置参考](../CONFIGURATION.md)）。
 

@@ -76,7 +76,7 @@ To, które sekcje widać, zależy od trybu czatu. Sekcję **Impersonate** opisuj
 - **Function Calling** (wywoływanie funkcji): pozwala modelowi używać w tym czacie narzędzi (funkcji).
 - **Translation** (tłumaczenie): automatyczne tłumaczenie wiadomości. Zobacz [Tłumaczenie wiadomości](../integrations/message-translation.md).
 
-Czaty Conversation mają też sekcje Autonomous Messaging (postacie piszą do ciebie pierwsze), Commands (działania, które postacie podejmują same), **Automatic Summarization** (Automatyczne podsumowywanie) oraz sekcje notatek. Opisuje je przewodnik [Tryb Conversation: pierwsze kroki](../conversation/getting-started.md).
+Czaty Conversation mają też sekcje Autonomous Messaging (postacie piszą do ciebie pierwsze), Commands (działania, które postacie podejmują same) i **Automatic Summarization** (Automatyczne podsumowywanie). Opisuje je przewodnik [Tryb Conversation: pierwsze kroki](../conversation/getting-started.md).
 
 ## Wybór modelu dla czatu
 

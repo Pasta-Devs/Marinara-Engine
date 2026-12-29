@@ -2,7 +2,7 @@
 
 Quando Marinara cria uma imagem ou um clipe de vídeo, escreve um prompt para o modelo de imagem ou vídeo a partir de um modelo de texto. As substituições de prompt permitem editar esses modelos de texto para mudar como retratos, selfies, sprites, arte de cena, storyboards ou clipes de vídeo são descritos ao modelo.
 
-Esses modelos de texto afetam só imagens e vídeo. Para mudar o que é enviado ao modelo de chat, edite um preset: veja [Editor de presets e gerenciador de prompts](../prompts/presets.md).
+Esses modelos de texto afetam só imagens e vídeo, exceto os dois modelos **Noodle Timeline**, que mudam como as postagens do Noodle são escritas. Para mudar o que é enviado ao modelo de chat, edite um preset: veja [Editor de presets e gerenciador de prompts](../prompts/presets.md).
 
 Um sprite é uma arte do personagem, como uma expressão ou uma pose. Um storyboard é um conjunto de quadros ilustrados de um turno do Game Mode ou de um episódio de Roleplay concluído.
 
@@ -20,11 +20,11 @@ Abra **Settings → Images & Video → Prompt Overrides** (Configurações → I
 ## Editar um modelo
 
 1. Abra um editor.
-2. Escolha um modelo em **Registered prompt** (prompt registrado). A lista depende do editor.
+2. Escolha um modelo em **Prompt to customize** (prompt a personalizar). A lista depende do editor.
 3. Confira a etiqueta de status ao lado e leia a descrição curta abaixo do menu suspenso.
 4. Em **Available variables** (variáveis disponíveis), clique em uma etiqueta de variável para inseri-la. As variáveis têm a forma `${charName}`.
 5. Edite o texto na caixa **Template** (modelo).
-6. Confira **Rendered preview** (prévia renderizada). A prévia preenche o seu modelo com valores de exemplo.
+6. Confira **Preview with example values** (pré-visualizar com valores de exemplo) para ver como Marinara preenche o modelo.
 7. Corrija qualquer aviso **Unknown variables** (variáveis desconhecidas). Um nome que não esteja na lista **Available variables** não é preenchido.
 8. Clique em **Save** (salvar).
 
@@ -38,7 +38,7 @@ Aparece "Prompt override saved", e a etiqueta muda para **Custom active**.
 
 ## Manter um modelo sem usá-lo
 
-Desative a opção **Apply this override** (aplicar esta substituição), abaixo da prévia. O texto de ajuda dela diz "Turn this off to keep the template saved without using it." Marinara continua usando o modelo embutido, e a etiqueta mostra **Custom paused**.
+Desative a opção **Use custom template** (usar modelo personalizado), abaixo da prévia, e clique em **Save**. Marinara usa o modelo embutido, mantém as suas alterações e mostra **Custom paused**.
 
 ## Voltar ao modelo embutido
 

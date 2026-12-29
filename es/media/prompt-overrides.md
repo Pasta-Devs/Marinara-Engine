@@ -2,7 +2,7 @@
 
 Cuando Marinara crea una imagen o un clip de video, escribe un prompt (las instrucciones enviadas a la IA) para el modelo de imagen o video a partir de una plantilla. Los Prompt Overrides (plantillas de prompt personalizadas) te permiten editar esas plantillas para cambiar cómo se describen al modelo los retratos, los selfies, los sprites, el arte de escena, los storyboards o los clips de video.
 
-Estas plantillas solo afectan a las imágenes y los videos. Para cambiar lo que se envía a tu modelo de chat, edita un preset (ajuste guardado): consulta [Editor de presets y gestor de prompts](../prompts/presets.md).
+Estas plantillas solo afectan a las imágenes y los videos, salvo las dos plantillas de **Noodle Timeline**, que cambian cómo se escriben las publicaciones de Noodle. Para cambiar lo que se envía a tu modelo de chat, edita un preset (ajuste guardado): consulta [Editor de presets y gestor de prompts](../prompts/presets.md).
 
 Un sprite es una pieza de arte del personaje, como una expresión o una pose. Un storyboard es un conjunto de fotogramas ilustrados de un turno de Game Mode o de un episodio de Roleplay terminado.
 
@@ -20,11 +20,11 @@ Abre **Settings → Images & Video → Prompt Overrides** (Configuración → Im
 ## Editar una plantilla
 
 1. Abre un editor.
-2. Elige una plantilla en **Registered prompt** (Prompt registrado). La lista depende del editor.
+2. Elige una plantilla en **Prompt to customize** (Prompt para personalizar). La lista depende del editor.
 3. Revisa la etiqueta de estado que está a su lado y lee la descripción breve bajo el menú desplegable.
 4. En **Available variables** (Variables disponibles), haz clic en un chip de variable para insertarla. Las variables se ven así: `${charName}`.
 5. Edita el texto en el cuadro **Template** (Plantilla).
-6. Revisa **Rendered preview** (Vista previa procesada). Rellena tu plantilla con valores de ejemplo.
+6. Revisa **Preview with example values** (Vista previa con valores de ejemplo) para ver cómo rellena Marinara la plantilla.
 7. Corrige cualquier aviso de **Unknown variables** (Variables desconocidas). Un nombre que no está en la lista **Available variables** no se rellena.
 8. Haz clic en **Save** (Guardar).
 
@@ -38,7 +38,7 @@ Ves "Prompt override saved" (Anulación del prompt guardada), y la etiqueta camb
 
 ## Conservar una plantilla sin usarla
 
-Desactiva **Apply this override** (Aplicar esta anulación), debajo de la vista previa. Su ayuda dice "Turn this off to keep the template saved without using it" (Desactívalo para mantener la plantilla guardada sin usarla). Marinara sigue usando la plantilla integrada, y la etiqueta muestra **Custom paused**.
+Desactiva **Use custom template** (Usar plantilla personalizada), debajo de la vista previa, y haz clic en **Save**. Marinara usa la plantilla integrada, conserva tus cambios y muestra **Custom paused**.
 
 ## Volver a la plantilla integrada
 

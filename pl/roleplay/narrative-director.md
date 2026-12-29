@@ -40,12 +40,12 @@ Jeśli to nie zadziałało: **Push Story** nie reaguje w trakcie generowania odp
 
 Panel **Secret plot** znajduje się pod polem **Run Interval**.
 
-1. Kliknij **Reveal spoilers** (odsłonięcie spoilerów). Jeśli AI nie napisała jeszcze wątku, przycisk nosi nazwę **Reveal empty arc** (odsłonięcie pustego wątku). Przy ukrytym wątku panel pokazuje napis "Spoilers hidden". Kliknij **Hide spoilers** (ukrycie spoilerów), żeby znowu go ukryć.
+1. Kliknij **Secret plot** (tajny wątek), żeby otworzyć panel, a potem **Reveal spoilers** (odsłonięcie spoilerów). Jeśli AI nie napisała jeszcze wątku, przycisk nosi nazwę **Reveal empty arc** (odsłonięcie pustego wątku). Przy ukrytym wątku panel pokazuje napis "Spoilers hidden". Kliknij **Hide spoilers** (ukrycie spoilerów), żeby znowu go ukryć.
 2. Edytuj wybrane pola:
    - **Arc description** (opis wątku): cała ukryta linia fabularna.
    - **Protagonist arc** (wątek protagonisty): dokąd zmierza twoja postać.
    - **Character arc** (wątek postaci): dokąd zmierza jedna wybrana postać.
-   - **Completed** (ukończony): zaznacz to pole po zakończeniu wątku.
+   - **Completed** (ukończony): włącz tę opcję po zakończeniu wątku.
 3. Zapisz zmiany przyciskiem zapisu.
 
 Żeby wyrzucić bieżący wątek i kazać AI napisać nowy, kliknij **Regenerate** (ponowne generowanie). Okno zatytułowane "Regenerate Secret Plot" prosi o potwierdzenie. Wybierz **Regenerate**, żeby zastąpić wątek, albo **Keep Current Arc** (zachowanie bieżącego wątku), żeby zrezygnować.

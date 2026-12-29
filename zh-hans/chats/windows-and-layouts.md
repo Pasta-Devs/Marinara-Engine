@@ -146,7 +146,7 @@ Settings 会在自己的窗口里打开，第一次靠近屏幕中央，之后�
 
 收藏会保存位置、大小、固定与锁定状态、移出或停靠的工具、布局提示选项，以及聊天的 [Scoped Regex Scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting) 模式。聊天设为 **Use preset default**(使用预设默认值) 时，不会保存模式，新聊天会跟随提示词预设。收藏不包含角色、模型、AI 设置或消息。
 
-要替换收藏布局，改好布局后再次点击星标。要停止使用，点击实心星标。这只影响之后创建的聊天。全新安装时，工具都在 Chat Settings 内，没有收藏布局。
+要替换收藏布局，改好布局后再次点击星标。要停止使用，点击实心星标。这只影响之后创建的聊天。全新安装时没有收藏布局：各个区块都在 Chat Settings 内，控制窗口一开始是聊天右上角附近的按钮。
 
 套用自带布局的[设置方案](settings-profiles.md)时，方案中的布局优先于收藏布局。不带布局的方案会保留现有布局。方案仍会应用自己的布局提示设置和 Scoped Regex Scripts 模式。
 

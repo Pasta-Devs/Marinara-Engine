@@ -20,19 +20,17 @@ Marinara ustawia styl paska stanu na `black` zamiast `black-translucent`. Znaczn
 <meta name="apple-mobile-web-app-status-bar-style" content="black" />
 ```
 
-Znacznik viewport zachowuje `viewport-fit=cover` i domyślne zachowanie klawiatury.
+Znacznik viewport zachowuje `viewport-fit=cover`. Zawarte w nim `interactive-widget=resizes-content` jest dla przeglądarek na Androidzie: strona zmniejsza się po otwarciu klawiatury, więc pole wiadomości zostaje nad nią.
 
 ```html
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
 ```
 
-W trybie `black` iOS nie blokuje dolnej strefy. Powłoka aplikacji korzysta z `fixed inset-0` bez nadpisywania wysokości viewportu, więc rysuje się aż do samego dołu, w głąb strefy bezpiecznej. Wartość className powłoki w `packages/client/src/components/layout/AppShell.tsx` wygląda tak:
+W trybie `black` iOS nie blokuje dolnej strefy. Powłoka aplikacji korzysta z `fixed inset-0`, więc rysuje się aż do samego dołu, w głąb strefy bezpiecznej. Na iPhonie i iPadzie `globals.css` nadaje jej wysokość widocznego ekranu, którą mierzy `AppShell.tsx` (`--mari-visual-viewport-height`), więc kończy się nad otwartą klawiaturą. Wartość className powłoki w `packages/client/src/components/layout/AppShell.tsx` wygląda tak:
 
 ```
 mari-app mari-app-background-paint fixed inset-0 flex overflow-hidden
 ```
-
-Nie dodawaj `interactive-widget=resizes-content` do znacznika viewport. W aplikacjach PWA na urządzeniach mobilnych może to zmieniać rozmiar całej powłoki czatu w trakcie animacji klawiatury i przycinać przewijanie wiadomości.
 
 ## Kompromis
 
@@ -42,7 +40,7 @@ Nie da się mieć jednocześnie szklanego paska stanu i wypełnionego dołu ekra
 
 ## Poziomy ekran: boczne marginesy kamery
 
-Po obróceniu iPhone'a poziomo jego kamera (notch lub Dynamic Island) znajduje się przy lewej albo prawej krawędzi. Przy `viewport-fit=cover` strona rozciąga się pod nią, a iOS zgłasza tę przestrzeń jako `env(safe-area-inset-left)` i `env(safe-area-inset-right)`. W modelach z Dynamic Island to około 59px po każdej stronie, niezależnie od kierunku obrotu telefonu. Aplikacja Marinara na Androida (docelowy SDK 34, bez trybu od krawędzi do krawędzi) omija wycięcie kamery, więc oba marginesy wynoszą tam 0. Inne przeglądarki na Androidzie mogą zgłaszać niezerowe wartości, np. w trybie pełnoekranowym lub od krawędzi do krawędzi; te same zmienne je obsługują.
+Po obróceniu iPhone'a poziomo jego kamera (notch lub Dynamic Island) znajduje się przy lewej albo prawej krawędzi. Przy `viewport-fit=cover` strona rozciąga się pod nią, a iOS zgłasza tę przestrzeń jako `env(safe-area-inset-left)` i `env(safe-area-inset-right)`. W modelach z Dynamic Island to około 59px po każdej stronie, niezależnie od kierunku obrotu telefonu. Aplikacja na Androida, która otwiera Marinara Engine w aplikacji Termux (`android/`, docelowy SDK 34, bez trybu od krawędzi do krawędzi), omija wycięcie kamery, więc oba marginesy wynoszą tam 0. Aplikacja na Androida z folderu `mobile/` rysuje od krawędzi do krawędzi i zgłasza prawdziwe marginesy, tak jak mogą to robić inne przeglądarki na Androidzie w trybie pełnoekranowym lub od krawędzi do krawędzi; te same zmienne je obsługują.
 
 Aplikacja Marinara omija tę przestrzeń tak jak pas paska stanu przy pionowym ekranie:
 
@@ -80,16 +78,16 @@ Sprawdzenie 2. Potwierdź, że className komponentu AppShell w `packages/client/
 Sprawdzenie 3. Uruchom powyższą diagnostykę kolorami, żeby zobaczyć, która warstwa rysuje podbródek. Wymuś zamknięcie aplikacji i otwórz ją ponownie. Czyszczenie pamięci podręcznej nie jest potrzebne, bo o `dist/index.html` przeglądarka pyta za każdym razem.
 
 - Czerwony podbródek przy niebieskiej powłoce w pozostałych miejscach oznacza, że pudełko powłoki nie sięga dołu. Potwierdź, że styl paska stanu to `black`.
-- Podbródek wciąż czerwony przy niebieskiej powłoce oznacza, że powłoka nie przykrywa dołu. Potwierdź, że `fixed inset-0` pozostaje nienaruszone.
+- Podbródek wciąż czerwony przy niebieskiej powłoce oznacza, że powłoka nie przykrywa dołu. Potwierdź, że `fixed inset-0` pozostaje nienaruszone, a `--mari-visual-viewport-height` na `<html>` to pełna wysokość ekranu.
 - Niebieski podbródek oznacza, że powłoka przykrywa dół, ale pole wpisywania wiadomości nie wypełnia go do końca. Sprawdź opisany niżej odstęp wewnętrzny opakowania pola.
 
 ### Objaw: pole wpisywania wiadomości przylega do krawędzi ekranu
 
-Trzy komponenty pola wpisywania wiadomości potrzebują `pb-3` na zewnętrznym opakowaniu, żeby zachować naturalny odstęp, a nie `pb-0`.
+Pola wpisywania wiadomości potrzebują dolnego odstępu wewnętrznego na zewnętrznym opakowaniu, żeby zachować naturalny odstęp, a nie `pb-0`. Na telefonach reguła `.chat-input-container` w `globals.css` zastępuje pierwsze dwie wartości przez `max(0.5em, var(--mari-bottom-clearance))`.
 
 - `packages/client/src/components/chat/ChatInput.tsx`: opakowanie brzmi `mari-chat-input chat-input-container px-3 pb-3`.
 - `packages/client/src/components/chat/ConversationInput.tsx`: opakowanie brzmi `mari-chat-input chat-input-container relative px-2 sm:px-3 pb-3`.
-- `packages/client/src/components/game/GameInput.tsx`: opakowanie brzmi `px-3 pt-2 pb-3`.
+- `packages/client/src/components/game/GameNarration.tsx`, który zawiera pole wpisywania trybu Game Mode: opakowanie brzmi `pb-[max(0.75rem,var(--mari-bottom-clearance))]`.
 
 ## Ponowna kompilacja
 
@@ -109,7 +107,7 @@ O `dist/index.html` przeglądarka pyta za każdym razem. Wykorzystaj to do szybk
 - `black` albo `default` daje jednolity pasek stanu i pozwala elementom fixed sięgnąć dolnej strefy bezpiecznej.
 - `env(safe-area-inset-bottom)` to około 34px w iPhone'ach z Face ID. Używaj tej wartości, gdy trzeba odsunąć interaktywną treść znad paska gestu ekranu początkowego.
 - W trybie `black-translucent` jednostki viewportu `dvh` i `lvh` odpowiadają wysokości bezpiecznego obszaru treści, a nie fizycznej wysokości ekranu. Nie rozciągaj nimi powłoki poza tę granicę.
-- `interactive-widget=resizes-content` może powodować zmianę rozmiaru powłoki czatu fixed w trakcie otwierania klawiatury. Lepiej zostawić domyślne zachowanie viewportu.
+- `interactive-widget=resizes-content` utrzymuje pole wiadomości nad klawiaturą w przeglądarkach na Androidzie. Zostaw je w znaczniku viewport; `e2e/core-flows.e2e.ts` sprawdza, czy tam jest.
 
 ## Powiązane przewodniki
 

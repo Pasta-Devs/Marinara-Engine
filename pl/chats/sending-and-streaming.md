@@ -51,7 +51,7 @@ Model zobaczy obraz tylko wtedy, gdy obsługuje analizę obrazu. Dla modelu, kt�
 2. Opcjonalnie: w **Kto jest na zdjęciu** zaznacz postacie, które mają się pojawić, a dla swojej persony wybierz **Me** (ja). Ich wygląd zostanie dodany do opisu.
 3. Opcjonalnie: włącz **Write the prompt for me** (napisz za mnie prompt). Model Prompt Model czatu utworzy prompt obrazu z opisu i wyglądu wybranych osób zamiast przekazywać twoje słowa wprost. Czyta tylko te informacje, bez rozmowy. Marinara zapamiętuje to ustawienie dla wszystkich czatów. Jeśli czat nie ma modelu Prompt Model lub model zawiedzie, formularz pokaże powód i obraz nie zostanie wygenerowany.
 4. Wybierz **Shape** (kształt): **Square** (kwadratowy), **Wide** (poziomy) lub **Tall** (pionowy). Te trzy kształty korzystają odpowiednio z rozmiarów **Portraits**, **Backgrounds** i **Illustrations** z sekcji **Settings → Images & Video → Canvases** (ustawienia, obrazy i wideo, obszary robocze), dostosowanych tak, żeby zachować wybrany kształt.
-5. Wybierz **Generate** (wygeneruj). Utworzenie obrazu może potrwać minutę. Jeśli w **Ustawienia → Obrazy i wideo → Ogólne generowanie** włączysz **Pokazuj polecenia mediów przed wysłaniem**, najpierw zobaczysz prompt i możesz go edytować.
+5. Wybierz **Generate** (wygeneruj). Utworzenie obrazu może potrwać minutę. Jeśli w **Ustawienia → Obrazy i wideo → Ogólne generowanie** włączysz **Przeglądaj prompty obrazów i wideo**, najpierw zobaczysz prompt i możesz go edytować.
 6. W **How it's sent** (jak zostanie wysłany) wybierz, jak model odczyta obraz. Przy **Sent in the chat** (wysłany na czacie) model odczyta, że to ty go wysyłasz. Przy **Reference for the narrator** (referencja dla narratora) potraktuje go jako referencję od ciebie, poza fabułą. Po każdym otwarciu formularza Conversation wybiera **Sent in the chat**, a Roleplay **Reference for the narrator**. Model odczytuje twój opis, żeby dowiedzieć się, co przedstawia obraz.
 7. Wybierz **Attach**. Obraz pojawi się jako znacznik nad polem wpisywania, tak jak załączony plik, i zostanie wysłany z następną wiadomością.
 
@@ -122,7 +122,7 @@ Załączniki są dla modelu. Łącze do galerii pokazuje obraz tobie, w treści 
 ![a caption](card://characters/<character-id>/gallery/<filename>.png)
 ```
 
-W trybie Roleplay przeglądarka zasobów czatu może wstawić łącze za ciebie. Możesz też wkleić je w wiadomościach, powitaniach i przykładowych dialogach.
+W trybach Conversation i Roleplay **Gallery** (galeria) czatu może wstawić łącze za ciebie: wpisz coś w jej polu wyszukiwania i kliknij obraz w wynikach. Możesz też wkleić je w wiadomościach, powitaniach i przykładowych dialogach.
 
 Dla własnej galerii postaci użyj przenośnej formy `card://self/gallery/<filename>`. Działa ona także po eksporcie i imporcie postaci. Tworzy ją przycisk **Copy image reference** (kopiowanie odwołania do obrazu) w galerii. Zobacz [Galerie postaci](../characters/galleries.md#reuse-a-gallery-image-in-messages-and-greetings).
 
@@ -172,7 +172,7 @@ W trybie Roleplay **Send** przy pustym polu uruchamia zupełnie nową odpowiedź
 
 ## Kiedy pojawia się błąd generowania
 
-Nieudana odpowiedź wyświetla na dole ekranu powiadomienie (krótki wyskakujący komunikat) na około 15 sekund. Jego treść można skopiować. Niektóre błędy Marinara zamienia na wskazówkę, co zrobić dalej:
+Nieudana odpowiedź wyświetla u góry ekranu powiadomienie (krótki wyskakujący komunikat) na około 15 sekund. Jego treść można skopiować. Niektóre błędy Marinara zamienia na wskazówkę, co zrobić dalej:
 
 | Przyczyna | Co mówi powiadomienie |
 | --- | --- |

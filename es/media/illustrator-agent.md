@@ -8,16 +8,17 @@ El Illustrator es un agente de posprocesamiento, así que se ejecuta después de
 
 No dibuja cada mensaje. Después de crear una imagen, espera de forma predeterminada 5 mensajes aceptados del usuario y del asistente antes de poder crear otra. Cada chat de Roleplay puede cambiar ese número. Hacer un swipe (respuesta alternativa) o regenerar una respuesta no avanza la cuenta. Si decide que un momento no vale una imagen, lo omite.
 
-Funciona en chats de Roleplay y Game Mode. Al instalarlo también se añaden las selfies y los [mensajes de video](../conversation/selfies.md#video-messages) de Conversation. La configuración de esta guía es para Roleplay. Game Mode usa un solo interruptor (consulta [Game Mode](#game-mode-the-game-illustrator-toggle)).
+Funciona en chats de Roleplay y Game Mode. Al instalarlo también se añaden las selfies y los [mensajes de video](../conversation/selfies.md#video-messages) de Conversation. La configuración de esta guía es para Roleplay. Game Mode tiene su propio interruptor y sus propias opciones (consulta [Game Mode](#game-mode-the-game-illustrator-toggle)).
 
 ## Antes de empezar
 
 El Illustrator escribe el prompt, pero un modelo de imagen aparte dibuja la imagen. Necesitas uno. Consulta [Proveedores de generación de imágenes y configuración](image-providers.md).
 
-Dale un modelo de imagen de una de estas dos maneras.
+Dale un modelo de imagen de una de estas maneras.
 
 1. Establece la tarea **Images** (Imágenes) en la pestaña **Jobs** (Tareas) del panel **Connections** (Conexiones).
 2. O dale al Illustrator su propio modelo de imagen en su pantalla **Open Setup** (Abrir la configuración).
+3. O elige uno solo para este chat en la lista **Image model** (Modelo de imagen) de la tarjeta de Illustrator, en **Chat Settings**.
 
 Si no se encuentra ningún modelo de imagen, la imagen falla y la app te pide que elijas uno.
 
@@ -36,11 +37,11 @@ Aparece una tarjeta **Illustrator** con sus propias opciones. Los agentes usan t
 
 ### Game Mode: el interruptor Game Illustrator
 
-Game Mode no tiene las opciones **Prompt Mode** ni **Prompt Model**. Abre los **Chat Settings** del juego y activa **Game Illustrator** ("Auto-generate scene illustrations, NPC portraits, and location backgrounds during gameplay").
+Game Mode no tiene el selector **Prompt Mode**. Abre los **Chat Settings** del juego, busca **Illustrator** en **Agents** (Agentes) y activa **Game Illustrator**. Crea ilustraciones de escena, retratos de personajes y fondos de ubicaciones mientras juegas. Debajo aparecen entonces sus demás opciones, como **Automatic Visuals** (Visuales automáticos) y **Prompt Model** (Modelo de prompts).
 
 ## Elegir un estilo de arte
 
-El selector **Prompt Mode** (Modo de prompt), con la etiqueta **Prompt** en la tarjeta, establece el estilo de arte de cada prompt que escribe el Illustrator. Un Illustrator nuevo empieza en **Background**.
+El selector **Prompt Mode** (Modo de prompt), con la etiqueta **Prompt** en la tarjeta, establece el estilo de arte de cada prompt que escribe el Illustrator. Un Illustrator nuevo empieza en **Illustration**.
 
 | Estilo | Lo que dibuja |
 | --- | --- |

@@ -25,7 +25,7 @@ Tu peux saisir `/narrator`, `/narrate` ou `/nar` à la place de `/guided`. Dans 
 
 Quand tu régénères une réponse, Marinara peut utiliser le texte de ta zone de message comme consigne pour la nouvelle réponse.
 
-1. Ouvre **Settings → Advanced → Message Tools** (Paramètres → Avancé → Outils de message) et active **Guide swipes/regens with chat input** (guider les swipes et les régénérations avec la saisie du chat). Ce réglage est désactivé par défaut.
+1. Ouvre **Settings → General → Input & Editing** (Paramètres → Général → Saisie et édition) et active **Use drafts to guide replies** (guider les réponses avec les brouillons). Ce réglage est désactivé par défaut.
 2. Dans un chat, saisis une indication dans le champ de message, sans l'envoyer.
 3. Clique sur **Regenerate** (régénérer) sur le message de l'IA. Quand le champ contient du texte, le bouton s'intitule **Regenerate (guided)**.
 
@@ -120,7 +120,7 @@ Ces réglages s’appliquent à chaque `/impersonate` dans tous tes chats, sur t
 | **Connection** (connexion) | Le modèle des réponses d'Impersonate, par exemple un modèle moins cher ou plus rapide. Par défaut : **Use chat default**. Tu peux aussi choisir **Random**. Voir [Se connecter à un fournisseur d'IA](../connections/connecting-to-a-provider.md). |
 | **Ignorer les agents** | Ignore les agents (trackers, routeurs de lorebook et aides similaires) pendant impersonate. Cela accélère Impersonate et évite de modifier l'état du monde. Désactivé par défaut. Un brouillon les ignore toujours. Voir [Agents](../agents/agents-overview.md). |
 | **Envoyer les profils publics** | Dans un chat Roleplay, le prompt Impersonate mentionne un personnage qui a un **Profil public** en donnant seulement son nom et son profil public. La réponse ne tient ainsi compte que de ce que ton persona pourrait savoir. Le profil public remplace tout le reste envoyé par la fiche : Description, Personnalité, Passé, Apparence, Scénario, Prompt système, exemples de dialogue, caractéristiques RPG, Consignes après l'historique et Prompt en profondeur. Si le profil public est vide, la fiche complète reste utilisée. Les macros que tu places dans un preset ou modèle de prompt Impersonate, comme `{{description}}`, insèrent toujours ce contenu. Le réglage **Send Public Face** (envoyer le profil public) du chat ne s'applique pas ici : ton propre persona est donc envoyé en entier. **Régénérer** conserve le réglage utilisé pour écrire le message. Désactivé par défaut. Voir [Personnalité et histoire](../characters/creating-and-editing-characters.md#personality--story). |
-| **Use CYOA as direction** (utiliser le choix CYOA comme indication) | Un clic sur une option CYOA (choose your own adventure, l'aventure dont tu es le héros) l'utilise comme indication d'Impersonate au lieu de la publier. Désactivé par défaut. Si **Ajouter les choix CYOA à la zone de message au lieu de les envoyer** est activé dans **Settings → General → Input & Editing**, un clic ajoute seulement le texte à ton champ de message, et ce réglage n'a aucun effet. |
+| **Use CYOA as direction** (utiliser le choix CYOA comme indication) | Un clic sur une option CYOA (choose your own adventure, l'aventure dont tu es le héros) l'utilise comme indication d'Impersonate au lieu de la publier. Désactivé par défaut. Si **Ajouter les choix CYOA au brouillon** est activé dans **Settings → General → Input & Editing**, un clic ajoute seulement le texte à ton champ de message, et ce réglage n'a aucun effet. |
 
 ### Définir un prompt pour un seul chat
 

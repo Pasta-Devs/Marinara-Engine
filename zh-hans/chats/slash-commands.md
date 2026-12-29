@@ -82,7 +82,7 @@
 | `/impersonate_post` | 立即撰写并发布用户角色的回复，不受 **Result goes to** 影响。也可用 `/impp`、`/imp_post`。格式：`/impersonate_post [direction (optional)]`。 |
 | `/impersonate_prompt` | 设定本聊天里 `/impersonate` 使用的指令。也可以用 `/imp_prompt`。格式：`/impersonate_prompt [prompt or reset]`。 |
 
-这些命令大多在 Roleplay 中效果最好。`/impersonate` 和 `/impersonate_prompt` 在 Conversation 中不可用。
+这些命令大多在 Roleplay 中效果最好。`/impersonate` 系列命令在 Conversation 中不可用。
 
 ### 引导回复
 
@@ -139,7 +139,7 @@
 /illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
 ```
 
-`/html a terminal readout` 不需要智能体，无论 **HTML Artifacts**(HTML 物件) 是否开启都能用。在 **Roleplay Commands**(Roleplay 命令) 下开启 **HTML Artifacts** 后，旁白也可以用 `[html: prompt="..."]` 发出同样的请求。见[按需生成物件](../roleplay/commands.md#artifacts-on-demand)。
+`/html a terminal readout` 不需要智能体，无论 **HTML Artifacts**(HTML 物件) 是否开启都能用。在 **Chat Settings → Agents → Commands**(聊天设置 → 智能体 → 命令) 中开启 **HTML Artifacts** 后，旁白也可以用 `[html: prompt="..."]` 发出同样的请求。见[按需生成物件](../roleplay/commands.md#artifacts-on-demand)。
 
 ### 代写你的回复
 

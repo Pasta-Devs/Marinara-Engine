@@ -8,7 +8,7 @@
 
 只有完成[允许第三方导入](personal-extensions.md#allow-third-party-imports)中的两个安全步骤后，External Extensions 才会显示：在 `.env` 中设置 `ENABLE_EXTERNAL_EXTENSIONS=true`，并在 **Settings → Advanced → Danger Zone**(设置 → 高级 → 危险区域) 下启用 **Allow third-party extension imports**(允许导入第三方扩展)。
 
-导入和管理扩展还需要通过 localhost 访问，或者提供管理员密钥。从手机、LAN 地址或远程浏览器访问时，在服务器上设置 `ADMIN_SECRET`，并在 **Settings → Advanced → Admin Access**(设置 → 高级 → 管理员访问) 中填入相同的值。
+导入和管理扩展还需要通过 localhost 访问，或者提供管理员密钥。从手机、LAN 地址或远程浏览器访问时，在服务器上设置 `ADMIN_SECRET`，并在 **Settings → Advanced → Server & Updates → Admin Access**(设置 → 高级 → 服务器与更新 → 管理员访问) 中填入相同的值。
 
 选择能完成任务且权限最少的运行时：
 

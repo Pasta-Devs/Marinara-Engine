@@ -19,11 +19,11 @@ Jeśli aplikacja Intiface Central nie działa z uruchomionym serwerem, Marinara 
 3. Dodaj agenta **Haptic Feedback**. Na liście **Agents** pojawi się karta **Haptic Feedback**.
 4. Włącz przełącznik **Haptic Feedback** na górze karty.
 
-Domyślnie przełącznik jest wyłączony. Gdy jest wyłączony, opis brzmi "Allow this agent to send touch cues during the chat." Gdy jest włączony, opis brzmi "Touch cues are enabled for this chat." Po jego włączeniu AI wysyła w trakcie pisania ukryte sygnały dotykowe. Nie pojawiają się one w czacie jako tekst. Marinara wysyła je do wszystkich podłączonych urządzeń.
+Domyślnie przełącznik jest wyłączony. Gdy jest wyłączony, opis brzmi "Allow this agent to send touch cues during the chat." Gdy jest włączony, opis brzmi "Touch cues are enabled for this chat." Po jego włączeniu AI wysyła ukryte sygnały dotykowe. Nie pojawiają się one w czacie jako tekst. Agent wybiera urządzenie dla każdego sygnału. Sygnał, który postać wpisuje w wiadomość w trybie Conversation, trafia do wszystkich podłączonych urządzeń.
 
 ## Połączenie i skanowanie
 
-Po otwarciu karty Marinara próbuje połączyć się z aplikacją Intiface Central pod zapisanym adresem. Wiersz stanu pokazuje zieloną kropkę, gdy połączenie jest aktywne, i czerwoną, gdy go nie ma. Obok jest przycisk **Connect** (połączenie), gdy połączenia nie ma, albo **Disconnect** (rozłączenie), gdy jest aktywne.
+Po otwarciu karty Marinara próbuje połączyć się z aplikacją Intiface Central pod zapisanym adresem. Wiersz stanu pokazuje **Connected** (połączono) z adresem serwera albo **Not connected** (nie połączono). Obok jest przycisk **Connect** (połączenie), gdy połączenia nie ma, albo **Disconnect** (rozłączenie), gdy jest aktywne.
 
 1. Kliknij **Connect**. Jeśli się uda, wiersz pokazuje "Connected" razem z adresem serwera.
 2. Kliknij **Scan for devices** (skanowanie w poszukiwaniu urządzeń), aby wyszukać urządzenia ponownie. W trakcie skanowania przycisk pokazuje "Scanning...".
@@ -76,7 +76,7 @@ Przełącznik **Incidental contact** (przypadkowy kontakt) z opisem "Tiny taps f
 
 Domyślnie Marinara przyjmuje komendy haptyczne tylko z komputera, na którym działa serwer Marinara Engine. Dzięki temu sterowanie urządzeniem pozostaje prywatne. Dlatego haptyczna informacja zwrotna nie działa, gdy otwierasz aplikację Marinara Engine na telefonie lub innym urządzeniu, które łączy się z serwerem działającym gdzie indziej. Połączenie, skanowanie i komendy są wtedy odrzucane.
 
-Aby na to zezwolić, włącz ustawienie serwera `HAPTICS_ALLOW_REMOTE` i skonfiguruj ochronę dostępu – logowanie albo sekret administratora. Zobacz [Konfiguracja serwera](../CONFIGURATION.md) i przewodnik [Dostęp zdalny](../REMOTE_ACCESS.md). Dostęp administratora wpisuje się w **Settings → Advanced → Admin Access** (ustawienia, zaawansowane, dostęp administracyjny).
+Aby na to zezwolić, włącz ustawienie serwera `HAPTICS_ALLOW_REMOTE` i skonfiguruj ochronę dostępu – logowanie albo sekret administratora. Zobacz [Konfiguracja serwera](../CONFIGURATION.md) i przewodnik [Dostęp zdalny](../REMOTE_ACCESS.md). Dostęp administratora wpisuje się w **Settings → Advanced → Server & Updates → Admin Access** (ustawienia, zaawansowane, serwer i aktualizacje, dostęp administracyjny).
 
 ## Kiedy coś nie działa
 
@@ -84,7 +84,7 @@ Jeśli AI nigdy nie uruchamia urządzenia, sprawdź kolejno:
 
 1. Aplikacja Intiface Central jest otwarta, a jej serwer uruchomiony.
 2. Urządzenie jest sparowane i widać je na liście po użyciu **Scan for devices**.
-3. Kropka stanu jest zielona, a przełącznik **Haptic Feedback** jest włączony.
+3. Wiersz stanu pokazuje **Connected**, a przełącznik **Haptic Feedback** jest włączony.
 4. Jeśli korzystasz z telefonu lub urządzenia zdalnego, zobacz [Korzystanie z innego urządzenia](#use-it-from-another-device).
 
 Kiedy nie ma połączenia z aplikacją Intiface Central albo nie jest podłączone żadne urządzenie, Marinara pomija sygnał i nie pokazuje w czacie żadnego błędu.

@@ -4,14 +4,13 @@ Téléverse tes propres emojis et stickers, cherche des GIF et contrôle quels e
 
 ## Où trouver ces outils
 
-Dans un chat Conversation, clique sur le bouton rond en forme de sourire **Emoji, GIFs & stickers** à côté du champ de message. Un panneau s'ouvre au-dessus (une feuille au-dessus du clavier sur un téléphone). Ses onglets sont :
+Dans un chat Conversation, clique sur le bouton rond en forme de sourire **Emoji, GIFs, stickers & tools** à côté du champ de message. Un panneau s'ouvre au-dessus (une feuille au-dessus du clavier sur un téléphone). Ses onglets sont :
 
 - **Emoji** : la grille d'emojis standard, plus un onglet étoile **Custom emojis** pour tes images téléversées.
-- **GIFs** : recherche de GIF en direct.
+- **GIFs** : recherche de GIF en direct. Absent quand l'application mobile fait tourner Marinara sur le téléphone lui-même.
 - **Kaomoji** : des visages en texte comme `(^_^)`.
 - **Stickers** : tes stickers téléversés.
-
-Un onglet **Tools** s'affiche aussi quand d'autres outils de saisie sont activés.
+- **Tools** : **Translate draft** (traduire le brouillon), et tes réponses rapides quand elles sont activées.
 
 ## Téléverser un emoji personnalisé
 
@@ -63,7 +62,7 @@ Pour envoyer un sticker, clique sur sa tuile. La fenêtre **Send sticker** propo
 
 L'onglet **GIFs** cherche dans Giphy, une bibliothèque de GIF en ligne. Tape dans le champ de recherche ou parcours la liste des tendances, puis clique sur un GIF pour l'envoyer.
 
-**Avant de commencer :** la recherche de GIF a besoin d'une clé API Giphy gratuite. Une clé est un code secret qui permet à Marinara d'utiliser le service Giphy pour toi. Sans clé, l'onglet affiche une carte de configuration. La mettre en place veut dire modifier le fichier `.env`, le fichier de réglages en texte brut de Marinara. Il est dans le dossier du projet Marinara, ou à `/app/data/.env` dans Docker (voir [Modifier le fichier .env](../CONFIGURATION.md#edit-the-env-file)).
+**Avant de commencer :** la recherche de GIF a besoin d'une clé API Giphy gratuite. Une clé est un code secret qui permet à Marinara d'utiliser le service Giphy pour toi. Sans clé, l'onglet affiche une carte de configuration. La mettre en place veut dire modifier le fichier `.env`, le fichier de réglages en texte brut de Marinara. Son emplacement dépend de la façon dont tu as installé Marinara (voir [Modifier le fichier .env](../CONFIGURATION.md#edit-the-env-file)).
 
 1. Ouvre le tableau de bord développeur de Giphy à `https://developers.giphy.com/dashboard/`.
 2. Crée une clé API pour une application web et copie-la.
@@ -74,7 +73,7 @@ L'onglet **GIFs** cherche dans Giphy, une bibliothèque de GIF en ligne. Tape da
    GIPHY_API_KEY=your_key_here
    ```
 
-5. Redémarre Marinara. Cela veut dire l'arrêter et le démarrer à nouveau comme tu le démarres d'habitude (voir [Installation](../INSTALLATION.md)).
+5. Ouvre de nouveau l'onglet **GIFs**. Marinara lit la clé sans redémarrage.
 
 Les résultats de GIF utilisent la classification pour adultes de Giphy. Tu ne peux pas la changer dans l'application, donc les résultats peuvent inclure des GIF pour adultes. Il n'y a pas de source de GIF sans contenu adulte.
 

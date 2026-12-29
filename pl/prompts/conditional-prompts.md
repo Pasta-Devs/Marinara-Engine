@@ -140,7 +140,7 @@ Before replying, write your plan inside <plan></plan> tags.
 
 Warunek może zapytać model decyzyjny o to, co dzieje się na czacie. Model decyzyjny to mały model, który czyta kilka ostatnich wiadomości i napisane przez ciebie stwierdzenie, po czym ocenia, czy to stwierdzenie jest prawdziwe. Nigdy nie pisze niczego na czacie. Dzięki temu preset, karta, wpis lorebooka lub prompt agenta wysyła instrukcję tylko w tych turach, w których ma ona zastosowanie.
 
-Zanim zaczniesz: wybierz model decyzyjny w **Decision model** (model decyzyjny) w panelu **Connections** (Połączenia). Czym on jest i jak go wybrać, wyjaśnia przewodnik [Modele decyzyjne](../connections/decision-models.md). Aby zdecydować, czy aktywuje się cały wpis lorebooka, użyj zamiast tego pola [Decision](../lorebooks/entries.md#decision-activation) wpisu.
+Zanim zaczniesz: kliknij **Decision** (Decyzja) na zakładce **Jobs** (Zadania) w panelu **Connections** (Połączenia) i wybierz model. Czym on jest i jak go wybrać, wyjaśnia przewodnik [Modele decyzyjne](../connections/decision-models.md). Aby zdecydować, czy aktywuje się cały wpis lorebooka, użyj zamiast tego pola [Decision](../lorebooks/entries.md#decision-activation) wpisu.
 
 Może odpowiadać tak lub nie (`decision:`) albo wybierać jedną z kilku odpowiedzi (`decision_choice:`), a model wbudowany odczytujący obrazy może też oglądać obrazy i klipy z czatu. Rodzaje odpowiedzi i więcej przykładów znajdziesz w sekcji [Na co może odpowiedzieć model decyzyjny](../connections/decision-models.md#what-a-decision-model-can-answer).
 
@@ -296,7 +296,7 @@ Każdy model może odpowiedzieć błędnie. Dalsze wskazówki znajdziesz w sekcj
 
 Jak sprawdzić sformułowanie:
 
-1. Wybierz model w **Decision model** i kliknij **Test** (test). To sprawdza połączenie na stałym przykładzie. Nie testuje twojego stwierdzenia.
+1. Na zakładce **Jobs** w panelu **Connections** kliknij ikonę suwaków obok **Decision**, a potem **Test** (test). Przy modelu działającym w usłudze online otwórz zamiast tego jego okno **Edit model** (edycja modelu) i kliknij **Test provider** (test dostawcy). To sprawdza połączenie na stałym przykładzie. Nie testuje twojego stwierdzenia.
 2. Dodaj stwierdzenie do promptu i wyślij wiadomości, dla których powinno być prawdziwe, oraz takie, dla których powinno być fałszywe.
 3. Użyj **Peek Prompt**, żeby zobaczyć, która gałąź została wysłana. Otwórz **Decision diagnostics** (diagnostyka decyzji), a potem wybierz **Test decisions** (testowanie decyzji), żeby otrzymać świeże odpowiedzi bez generowania odpowiedzi na czacie. Testy hostowane mogą kosztować. Zobacz [Testowanie stwierdzeń decyzyjnych](../chats/peek-prompt.md#testing-decision-statements).
 4. Popraw sformułowanie i sprawdź ponownie. Żeby zobaczyć odpowiedzi z bieżących generowań, włącz Debug Mode albo [logowanie debug](../CONFIGURATION.md#logging-levels).
@@ -309,7 +309,7 @@ Jak sprawdzić sformułowanie:
 
 #### Limit stwierdzeń
 
-**Decision statements per turn** w **Decision model** ma domyślną wartość 32. Nie jest to jeden limit wszystkich żądań Decision ani wydatków. Marinara stosuje go etapami.
+**Decision statements per turn** w **Decision settings** (ustawienia decyzji, ikona suwaków obok **Decision**) ma domyślną wartość 32. Nie jest to jeden limit wszystkich żądań Decision ani wydatków. Marinara stosuje go etapami.
 
 1. Stwierdzenia głównego promptu czatu są planowane w ramach limitu. Decyzje lorebooka wykorzystują to, co zostanie.
 2. Agenci działający przed odpowiedzią lub obok niej dostają wspólny plan z głównym promptem, znów w ramach limitu. Ten etap nie odejmuje tego, co wykorzystał lorebook, więc suma może przekroczyć ustawienie.
@@ -349,7 +349,7 @@ Najbardziej prawdopodobne przyczyny, w kolejności:
 4. Zbyt wiele stwierdzeń na etapie planowania, ponad limit.
 5. Odpowiada, ale poniżej swojego progu. Zwykle chodzi o sformułowanie.
 
-Sprawdź, co zgłasza **Test**, i użyj **Peek Prompt**, żeby zobaczyć wysłane gałęzie. Peek Prompt wymienia stwierdzenia, które nie mają jeszcze odpowiedzi i są traktowane jako nie. Przy poziomie logowania debug każde stwierdzenie, jego odpowiedź i to, czy potraktowano ją jako tak, trafiają do logów. Zobacz [Poziomy logowania](../CONFIGURATION.md#logging-levels). Problem rzadko leży w strukturze presetu. Przyczyną zwykle jest sformułowanie stwierdzenia albo gałąź zawierająca tekst, którego prompt potrzebuje za każdym razem.
+Sprawdź, co zgłasza **Test** albo **Test provider**, i użyj **Peek Prompt**, żeby zobaczyć wysłane gałęzie. Peek Prompt wymienia stwierdzenia, które nie mają jeszcze odpowiedzi i są traktowane jako nie. Przy poziomie logowania debug każde stwierdzenie, jego odpowiedź i to, czy potraktowano ją jako tak, trafiają do logów. Zobacz [Poziomy logowania](../CONFIGURATION.md#logging-levels). Problem rzadko leży w strukturze presetu. Przyczyną zwykle jest sformułowanie stwierdzenia albo gałąź zawierająca tekst, którego prompt potrzebuje za każdym razem.
 
 ## Powiązane przewodniki
 

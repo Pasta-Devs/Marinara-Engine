@@ -7,9 +7,9 @@
 完整链路分这几步：
 
 1. 游戏主持人（GM）写出一个叙述回合。
-2. Animation Planner(动画规划器) 返回一个 `imagePrompt` 和一个 `narrationBeat`。
+2. Animation planner(动画规划器) 返回一个 `imagePrompt` 和一个 `narrationBeat`。
 3. `imagePrompt` 发给图像账号，生成首帧插图。
-4. `narrationBeat` 经过 **Narration Passthrough**，成为 `%prompt%`。
+4. 开启 **Image-aware shot planning**(图像感知镜头规划，默认开启) 时，智能体会先按成品图像调整 `narrationBeat`。然后 `narrationBeat` 经过 **Narration Passthrough**，成为 `%prompt%`。
 5. 首帧和提示词一起发给 ComfyUI 的 LTX 2.3 工作流，由它生成一段 MP4 片段。
 
 生成的插图就是片段的第一帧。这样 LTX 既拿到了画面的起点，也拿到了一段描述接下来怎么动的提示词。如果一切顺利，片段会出现在 Gallery(图库) 的 **Videos**(视频) 选项卡里。
@@ -24,7 +24,7 @@
 4. Marinara 里一个用来生成首帧插图的图像账号。
 5. **Storyboard** 智能体：从 **Agents → Agent Organizer**(智能体 → 智能体管理器) 下载，并在 **Chat Settings → Agents**(聊天设置 → 智能体) 里为这局游戏开启。见 [Storyboard 智能体指南](../game/storyboard.md)。
 
-可编辑的工作流和它的 API 导出是两个不同的文件。先在 ComfyUI 里打开 `ltx-director-simple`，把 ComfyUI Manager 报告缺失的自定义节点全部装上，并在 ComfyUI 里测通这张流程图。然后把 `ltx-director-simple-api` 导入 Marinara。之后每改一次节点或模型，都要重新按 API 格式导出流程图，并替换 Marinara 账号里保存的 JSON。不要把普通的可视化编辑器工作流粘贴进 Marinara。
+可编辑的工作流和它的 API 导出是两个不同的文件。先在 ComfyUI 里打开 `ltx-director-simple`，把 ComfyUI Manager 报告缺失的自定义节点全部装上，并在 ComfyUI 里测通这张流程图。然后把 `ltx-director-simple-api` 导入 Marinara。之后每改一次节点或模型，都要重新按 API 格式导出流程图，并替换 Marinara 视频模型里保存的 JSON。不要把普通的可视化编辑器工作流粘贴进 Marinara。
 
 ## 准备 ComfyUI 的 API 工作流
 
@@ -50,7 +50,7 @@ LTX Director 节点照样可以处理图像条件、引导数据、音频和两�
 
 | 占位符 | Marinara 传入的值 |
 | --- | --- |
-| `%prompt%` | 由 Animation Planner 和视频模板产出的完整提示词 |
+| `%prompt%` | 由 Animation planner 和视频模板产出的完整提示词 |
 | `%reference_image_name%` | 上传到 ComfyUI 的首帧图像 |
 | `%duration_seconds%` | 片段时长，单位为秒 |
 | `%length%` | 以帧数表示的时长，按 Marinara 默认的 16 FPS 计算 |
@@ -79,25 +79,25 @@ Marinara 还可以填 `%length_s%`、`%global_prompt%`、`%local_prompts%` 和 `
 1. 在 ComfyUI 里把可编辑工作流排队跑一次，确认它能出可播放的 MP4。
 2. 根据你的 ComfyUI 版本，选择 **Save (API Format)**、**Export (API)** 或 **Export to API**。
 3. 在新的 API JSON 里补上或核对占位符。
-4. 替换 Marinara 账号里保存的工作流。
+4. 替换 Marinara 视频模型里保存的工作流。
 
 删掉一个节点却继续用旧的导出，里面就会留着指向已不存在节点的引用。ComfyUI 随后会拒绝这个请求。
 
 ## 创建视频账号
 
-1. 打开 **Settings → Connections**(设置 → 连接)。
-2. 点击 **Add account**(添加账号)，选择 **Video Generation**(视频生成) 账号。
-3. 选择 **ComfyUI**。
-4. 填入 **Base URL**(基础 URL)。ComfyUI 跑在同一台电脑上时，通常是 `http://127.0.0.1:8188`。
-5. 把完整的 API 格式工作流粘贴到 **ComfyUI workflow**(ComfyUI 工作流) 里。
-6. 第一次做低显存测试时，默认时长选 6 秒，比例选 **16:9**，分辨率选 480p。
-7. 保存账号。
+1. 点击顶栏的 **Connections**(连接)，再点击 **Add**(添加)。
+2. 在类型按钮中点击 **Video**(视频)，选择 **ComfyUI**。
+3. 填入 **Address**(地址)。ComfyUI 跑在同一台电脑上时，通常是 `http://127.0.0.1:8188`。点击 **Connect**(连接)。
+4. 勾选 **Video**，在那一行输入模型名称，再点击 **Done**(完成)。只有工作流用到 `%model%` 时，这个名称才有意义。
+5. 打开账号的视频模型，把完整的 API 格式工作流粘贴到 **ComfyUI workflow (required)**(ComfyUI 工作流，必填) 里。
+6. 第一次做低显存测试时，在 **Video defaults**(视频默认值) 里把默认时长选 6 秒，比例选 **16:9**，分辨率选 480p。
+7. 点击 **Save**(保存)。
 
 纯文本的连接测试验证不了 `%reference_image_name%`。保存之后，用 Gallery 里的一张图或者一次分镜来测试图生视频。
 
 ## 配置 Game Mode 聊天
 
-打开 Game Mode 聊天，然后打开 **Chat Settings → Agents**。先开启 **Enable Agents**(启用智能体) 和 **Enable Storyboards**(启用分镜)。设置向导里的 Storyboard Optimized 呈现方式不会开启这个智能体。
+打开 Game Mode 聊天，然后打开 **Chat Settings → Agents**。先开启 **Enable Agents**(启用智能体)、**Enable Storyboards**(启用分镜)，以及 **Illustrator** 卡片上的 **Enable Scene Videos**(启用场景视频)。设置向导里的 Storyboard Optimized 呈现方式不会开启这个智能体。
 
 ### Illustrator
 
@@ -110,7 +110,7 @@ Marinara 还可以填 `%length_s%`、`%global_prompt%`、`%local_prompts%` 和 `
 | **Attach Card Appearance** | Off |
 | **Send Avatar References** | 在这套已验证的工作流里设为 Off |
 
-Animation Planner 已经拿到了本回合的角色外观上下文，所以 **Attach Card Appearance** 保持关闭，免得同样的信息加两遍。**Storyboard First Frame** 同样不会在规划器写好的首帧场景外面再重复战役的美术方向。
+Animation planner 已经拿到了本回合的角色外观上下文，所以 **Attach Card Appearance** 保持关闭，免得同样的信息加两遍。**Storyboard First Frame** 同样不会在规划器写好的首帧场景外面再重复战役的美术方向。
 
 **Send Avatar References** 控制的是发给首帧图像服务的参考图，管不到 LTX 的首帧输入：LTX 拿到的成品插图是通过 `%reference_image_name%` 传过去的。先确认你的图像账号支持头像参考、而且用了确实有帮助，再把它开启。
 
@@ -131,12 +131,12 @@ Animation Planner 已经拿到了本回合的角色外观上下文，所以 **At
 | --- | --- |
 | **Automatic Storyboard Illustrations** | On |
 | **Automatic Storyboard Animations** | On |
-| **Use NovelAI Character Prompts** | Off |
+| **Use NovelAI character prompts** | Off |
 | **Keyframes per Turn** | 平时用 3。第一次做 8 GB 显存测试时先用 1。 |
 | **Animation Clip Duration** | 5 秒 |
-| **Viewer Display** | 测试期间用 Floating |
-| **Illustration Planner** | **Still Keyframes**，作为不出视频的回合的兜底 |
-| **Animation Planner** | **LTX Simple Image-to-Video** |
+| **Viewer Display** | 测试期间用 **Floating viewer** |
+| **Still planner** | **Still Keyframes**，作为不出视频的回合的兜底 |
+| **Animation planner** | **LTX Simple Image-to-Video** |
 | **Use Storyboard Template** | On |
 | **Storyboard Illustration Prompt** | **Storyboard First Frame** |
 | **Storyboard Video Prompt** | **Narration Passthrough** |
@@ -161,13 +161,13 @@ Animation Planner 已经拿到了本回合的角色外观上下文，所以 **At
 6. 等首帧渲染完，再等 ComfyUI 的片段。
 7. 手动流程跑通之后，把 **Keyframes per Turn** 调回 3，两个自动设置都保持开启。
 
-配置阶段用 **Floating**(浮动) 查看器，方便逐张检查图像和片段。之后如果想让分镜媒体显示在 Game 场景里，再切到 **Background**(背景)。
+配置阶段用 **Floating viewer**(浮动查看器)，方便逐张检查图像和片段。之后如果想让分镜媒体显示在 Game 场景里，再切到 **Game background**(游戏背景)。
 
 如果没有成功，见[故障排查](#troubleshooting)。
 
 ## 提示词是怎么交接的
 
-对每个关键帧，Animation Planner 会返回 `imagePrompt`(只写 T=0 时刻可见的首帧) 和 `narrationBeat`(完整的 LTX 提示词，描述接下来发生什么)。**Storyboard First Frame** 负责排版 `imagePrompt`，并把它发给 Krea 2。图像生成之后，**Narration Passthrough** 解析为 `narrationBeat`。Marinara 把它放进视频请求的 `prompt` 字段，替换 ComfyUI 工作流里的 `%prompt%`，上传首帧，再把 `%reference_image_name%` 换成首帧在 ComfyUI 里的文件名。不需要两段局部提示词。单个全局提示词就是常规做法。
+对每个关键帧，Animation planner 会返回 `imagePrompt`(只写 T=0 时刻可见的首帧) 和 `narrationBeat`(完整的 LTX 提示词，描述接下来发生什么)。**Storyboard First Frame** 负责排版 `imagePrompt`，并把它发给 Krea 2。图像生成之后，**Narration Passthrough** 解析为 `narrationBeat`。Marinara 把它放进视频请求的 `prompt` 字段，替换 ComfyUI 工作流里的 `%prompt%`，上传首帧，再把 `%reference_image_name%` 换成首帧在 ComfyUI 里的文件名。不需要两段局部提示词。单个全局提示词就是常规做法。
 
 ## 写一段好的 LTX 提示词
 

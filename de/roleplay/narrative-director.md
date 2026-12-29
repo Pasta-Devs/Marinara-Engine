@@ -40,12 +40,12 @@ Wenn es nicht funktioniert hat: Während eine Antwort generiert wird, reagiert *
 
 Das Panel **Secret plot** liegt unter **Run Interval**.
 
-1. Klick auf **Reveal spoilers** (Spoiler anzeigen). Hat die KI noch keinen Handlungsbogen geschrieben, lautet die Schaltfläche **Reveal empty arc**. Solange der Bogen verborgen ist, zeigt das Panel „Spoilers hidden“. Klick auf **Hide spoilers** (Spoiler ausblenden), um ihn wieder auszublenden.
+1. Klick auf **Secret plot** (geheime Handlung), um das Panel zu öffnen, und dann auf **Reveal spoilers** (Spoiler anzeigen). Hat die KI noch keinen Handlungsbogen geschrieben, lautet die Schaltfläche **Reveal empty arc**. Solange der Bogen verborgen ist, zeigt das Panel „Spoilers hidden“. Klick auf **Hide spoilers** (Spoiler ausblenden), um ihn wieder auszublenden.
 2. Bearbeite die gewünschten Felder:
    - **Arc description**: die gesamte verborgene Handlung.
    - **Protagonist arc**: wohin sich dein Charakter entwickelt.
    - **Character arc**: wohin sich ein ausgewählter Charakter entwickelt.
-   - **Completed**: Kreuz es an, sobald der Handlungsbogen abgeschlossen ist.
+   - **Completed**: Schalte es ein, sobald der Handlungsbogen abgeschlossen ist.
 3. Sichere deine Änderungen über die Schaltfläche zum Speichern.
 
 Willst du den Handlungsbogen verwerfen und die KI einen neuen schreiben lassen, klick auf **Regenerate** (neu generieren). Ein Dialogfenster mit dem Titel „Regenerate Secret Plot“ fragt nach einer Bestätigung. Mit **Regenerate** ersetzt du den Bogen, mit **Keep Current Arc** (aktuellen Bogen behalten) brichst du ab.

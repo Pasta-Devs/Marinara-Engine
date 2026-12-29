@@ -92,7 +92,7 @@ Les outils sont répartis en huit catégories. Pour choisir celles que Marinara 
 
 > **Avertissement :** **Generic Service Calls (Advanced)** permet à l'IA d'appeler n'importe quel service Home Assistant. **Locks** lui permet de verrouiller et de déverrouiller les portes. Les deux sont désactivées par défaut. Ne les active que si tu le souhaites.
 
-Appuie sur **Marinara Sync HA Tools**, ou redémarre Home Assistant, puis consulte l'onglet **Tools** du panneau Presets.
+La plupart des outils acceptent un appareil ou le nom d'une pièce. Avec le nom d'une pièce, l'outil agit sur tous les appareils correspondants de cette pièce. Les changements de catégories s'appliquent quand tu appuies sur **Marinara Sync HA Tools** ou que tu redémarres Home Assistant.
 
 ## Entités dans Home Assistant
 
@@ -111,7 +111,7 @@ L'intégration interroge Marinara toutes les 30 secondes pour repérer les nouve
 
 ### Resynchroniser après un changement de réglages
 
-Appuie sur **Marinara Sync HA Tools**, ou redémarre Home Assistant, puis consulte l'onglet **Tools** du panneau Presets.
+Appuie sur **Marinara Sync HA Tools** sur la page de l'appareil **Marinara Engine**. Le bouton met à jour les outils existants sur place, recrée l'agent **Home Assistant** si tu l'as supprimé et désactive (sans les supprimer) les outils dont tu as désactivé la catégorie. Ne modifie pas à la main les outils Home Assistant dans Marinara. La synchronisation suivante écrase tes modifications et réactive les outils.
 
 ## Piloter Marinara depuis les automatisations
 
@@ -164,7 +164,7 @@ Appuie sur **Marinara Sync HA Tools**, ou redémarre Home Assistant, puis consul
 
 ### L'agent Home Assistant n'est pas dans mon chat
 
-Appuie sur **Marinara Sync HA Tools**, ou redémarre Home Assistant, puis consulte l'onglet **Tools** du panneau Presets.
+Vérifie que l'agent existe dans Marinara, sous Agents. Sinon, appuie sur **Marinara Sync HA Tools** pour le recréer. Ajoute-le ensuite dans **Chat Settings → Agents**.
 
 ### Retrouver l'adresse du webhook à la main
 

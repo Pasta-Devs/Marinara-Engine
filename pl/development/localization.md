@@ -59,6 +59,7 @@ zwykła korekta tekstu unieważniłaby wtedy każde tłumaczenie.
 - Tłumacz wyłącznie wartości. Nie zmieniaj nazw kluczy semantycznych.
 - Zachowaj znaczniki interpolacji, takie jak `{{name}}`, oraz znaczniki tekstu sformatowanego, takie jak `<strong>`.
 - Trzymaj klucze tłumaczeń w kolejności alfabetycznej.
+- Niektóre języki mają więcej form liczby mnogiej niż klucze `_one` i `_other` w angielskim. Dodaj brakujące formy jako dodatkowe klucze, na przykład `chats.count_few` i `chats.count_many` w polskim. Zamiast pominiętej formy pojawia się tekst `_other`.
 - Nazwy produktów, na przykład Marinara Engine, zostają bez zmian, dopóki projekt nie przyjmie oficjalnej wersji lokalnej.
 - Trzymaj się znaczenia i tonu pliku `en.json`; nie dodawaj zachowań ani obietnic, których nie ma w źródle angielskim.
 - Sprawdź, czy przetłumaczone etykiety mieszczą się na ekranie komputera i telefonu.

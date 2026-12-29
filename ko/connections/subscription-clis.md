@@ -10,7 +10,7 @@
 
 ## 구독 계정 추가하기
 
-시작하기 전에 알아 둘 점이 있습니다. CLI는 Marinara 서버를 실행하는 컴퓨터에 설치되어 있고 로그인되어 있어야 합니다. Marinara 화면을 보는 휴대전화나 브라우저가 아닙니다. Marinara가 다른 컴퓨터나 Docker에서 실행된다면 1단계와 2단계를 그곳에서 하세요. `npm` 명령에는 Node.js가 필요하며, 소스에서 Marinara를 설치했다면 이미 있습니다. [설치](../INSTALLATION.md)를 참고하세요.
+시작하기 전에 알아 둘 점이 있습니다. CLI는 Marinara 서버를 실행하는 컴퓨터에 설치되어 있고 로그인되어 있어야 합니다. Marinara 화면을 보는 휴대전화나 브라우저가 아닙니다. Marinara가 다른 컴퓨터나 Docker에서 실행된다면 1단계와 2단계를 그곳에서 하세요. 데스크톱 앱에서는 Claude의 경우 두 단계를 모두 건너뛰고, 대신 5단계에서 **Sign in**(로그인)을 클릭하면 됩니다. `npm` 명령에는 Node.js가 필요하며, 소스에서 Marinara를 설치했다면 이미 있습니다. [설치](../INSTALLATION.md)를 참고하세요.
 
 1. Marinara를 실행하는 컴퓨터에서 터미널을 여세요. 터미널은 명령을 입력하는 창입니다. Windows에서는 PowerShell을, macOS에서는 Terminal을 여세요.
 2. 사용하는 서비스의 설치 명령을 실행한 다음 로그인 명령을 실행하세요. 도구가 자체 로그인 단계를 보여 줍니다. 보통은 로그인할 웹 페이지가 열립니다.
@@ -28,9 +28,9 @@ curl -fsSL https://x.ai/cli/install.sh | bash
 ```
 
 3. Marinara에서 상단 바의 **Connections**(연결)를 클릭한 다음 **Add**(추가)를 클릭하세요.
-4. 사용하는 서비스를 클릭하세요. **Search providers**(제공자 검색)에 서비스 이름을 입력하거나 **Text**(텍스트) 칩을 클릭하세요. 이 서비스들에는 **Sign in**(로그인) 태그가 붙어 있습니다.
+4. 사용하는 서비스를 클릭하세요. **Search providers**(제공자 검색)에 서비스 이름을 입력하거나 **Text**(텍스트) 칩을 클릭하세요. 이 서비스들에는 **Sign in** 태그가 붙어 있습니다.
 5. 창에 **Sign in first**(먼저 로그인하세요)라는 안내가 실행할 명령과 함께 표시됩니다. 키 입력란은 없습니다. **Connect**(연결)를 클릭하세요. Marinara가 로그인을 테스트합니다. **Connected**(연결됨)가 표시되면 정상입니다.
-6. 목록에서 모델을 고른 다음 **Done**(완료)을 클릭하세요. Grok CLI에서는 모델을 비워 둘 수도 있으며, 그러면 CLI 자체 기본값을 씁니다([Grok CLI (Subscription)](#grok-cli-subscription) 참고).
+6. **Found in … — use it for:** 아래에서 **Main**(메인)에 체크하면 Marinara가 찾은 모델이 채팅 답변을 작성합니다. 그다음 **Done**(완료)을 클릭하세요. 작업을 지정하지 않고 계정을 유지하려면 **Skip**(건너뛰기)을 클릭하세요. 다른 모델을 추가하려면 계정의 **⋯**을 클릭하고 **Add model**(모델 추가)을 고르세요. Grok CLI에서는 그 목록이 **Default**(기본값)로 시작하며, 이 항목은 CLI 자체의 기본 모델을 씁니다([Grok CLI (Subscription)](#grok-cli-subscription) 참고).
 
 채팅에서 메시지를 보내 확인하세요. 답변이 오면 정상입니다.
 
@@ -55,7 +55,7 @@ Marinara는 Claude Code의 사용 통계, 오류 보고, 업데이트 확인을 
 - 다운로드 크기는 약 190 MB이며, 데이터 폴더에서 약 400 MB의 디스크 공간을 씁니다.
 - npm 레지스트리에서 받으며, [아웃바운드 프록시](../CONFIGURATION.md#outbound-http-proxy)를 설정했다면 그 프록시를 거칩니다. Marinara는 파일을 사용하기 전에 검증합니다.
 - 그전까지는 계정을 추가하는 창과 모델 편집기의 **Provider tests**(연결 테스트)에 Marinara가 Claude Code를 다운로드한다는 안내와 크기가 표시됩니다. 다운로드 중에는 진행률이 표시됩니다. 보낸 메시지는 다운로드가 끝날 때까지 기다립니다.
-- 그래도 `claude login`으로 한 번은 로그인해야 합니다. 계정 추가의 2단계와 같습니다.
+- 그래도 한 번은 로그인해야 합니다. 계정을 추가하는 창의 **Sign in** 버튼을 쓰거나, 계정 추가의 2단계처럼 `claude login`을 쓰세요. 이 버튼은 데스크톱 앱 자체 창에만 표시되고 브라우저에는 표시되지 않습니다.
 
 다운로드에 실패하면 모델 편집기에 무엇이 잘못됐는지 표시됩니다. **Try again**(다시 시도)을 클릭하거나, `npm i -g @anthropic-ai/claude-code`로 Claude Code를 직접 설치한 다음 계정을 다시 테스트하세요. `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI`가 `false`가 아니면 Marinara는 그 설치본을 씁니다. 다운로드를 끄려면 `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI=false`로 설정하세요([연동과 기타](../CONFIGURATION.md#integrations-and-extras) 참고).
 
@@ -81,14 +81,14 @@ Opus 같은 큰 모델을 요청했는데 더 작은 모델이 응답한 것 같
 
 이 서비스는 Codex CLI를 통해 내 ChatGPT 계정을 사용합니다. Marinara는 로컬 Codex 로그인 파일을 읽고, 가능하면 세션을 갱신합니다. 한 채팅의 모든 요청에는 같은 캐시 키가 포함되므로 서비스가 프롬프트의 바뀌지 않은 앞부분을 재사용하여 요금제 사용량을 줄일 수 있습니다.
 
-Codex가 답하기 전에 생각하는 정도를 정하려면 **Edit model**을 열고 **Use custom defaults for this model**(이 연결에 사용자 지정 기본값 사용)을 켠 다음 **Reasoning Effort**(추론 강도)를 고르세요. 처음 값은 **Default**(기본값)이며, Codex가 그 모델에 쓰는 단계를 그대로 유지합니다. 채팅에서는 **Advanced Parameters**(고급 매개변수)에서 따로 단계를 고를 수 있습니다. 프리셋에 지정한 단계는 이 값을 바꾸지 않습니다. 폴백으로 쓰이는 Codex 모델은 자기 단계만 따르며, 그 모델을 쓰는 에이전트는 모델의 단계를 사용합니다. 표시되는 단계는 고른 모델에서 쓸 수 있는 단계와 같습니다.
+Codex가 답하기 전에 생각하는 정도를 정하려면 **Edit model**을 열고 **Use custom defaults for this model**(이 연결에 사용자 지정 기본값 사용)을 켠 다음 **Reasoning Effort**(추론 강도)를 고르세요. 처음 값은 **Default**이며, Codex가 그 모델에 쓰는 단계를 그대로 유지합니다. 채팅에서는 **Advanced Parameters**(고급 매개변수)에서 따로 단계를 고를 수 있습니다. 프리셋에 지정한 단계는 이 값을 바꾸지 않습니다. 폴백으로 쓰이는 Codex 모델은 자기 단계만 따르며, 그 모델을 쓰는 에이전트는 모델의 단계를 사용합니다. 표시되는 단계는 고른 모델에서 쓸 수 있는 단계와 같습니다.
 
 ## Grok CLI (Subscription)
 
 이 서비스는 Marinara 컴퓨터에서 Grok CLI를 실행합니다. 다른 서비스와 다른 점이 두 가지 있습니다.
 
 - 스트리밍을 지원하지 않습니다. 답변이 한 단어씩 나타나지 않고 한꺼번에 표시됩니다.
-- 컨텍스트 창의 기본값은 32,000 토큰입니다. 토큰은 모델이 세는 작은 텍스트 조각입니다. 프롬프트가 크면 CLI 자체의 턴 제한에 걸릴 수 있으므로 기본값을 낮게 둡니다. 모델에서 **Max Context Window**(최대 컨텍스트 크기)를 더 크게 설정할 수 있습니다.
+- 컨텍스트 창의 기본값은 32,000 토큰입니다. 토큰은 모델이 세는 작은 텍스트 조각입니다. 프롬프트가 크면 CLI 자체의 턴 제한에 걸릴 수 있으므로 기본값을 낮게 둡니다. 모델에서 **Max context window**(최대 컨텍스트 크기)를 더 크게 설정할 수 있습니다.
 
 모델 편집기의 **Use the Grok CLI default**(Grok CLI 기본값 사용)는 모델을 비워 두어 CLI가 직접 고르게 합니다. 편집기는 `grok-composer-2.5-fast`를 롤플레이에 보통 가장 무난한 모델로 안내합니다. Marinara가 CLI를 헤드리스로 실행하면서 Grok 자체의 도구, 기억 기능, 웹 검색, 계획, 하위 에이전트를 꺼 두기 때문입니다.
 

@@ -5,7 +5,7 @@
 始める前に: スマートフォンなどの別のデバイスからMarinaraを開く場合、テーマの作成、編集、インポート、削除には、サーバーに管理用のシークレットが必要です。すでにインストールされているテーマへの切り替えにはシークレットは不要です。サーバーを動かしているコンピューターでは、シークレットは不要です。
 
 1. サーバー側で、`.env`ファイルに`ADMIN_SECRET`を設定します。
-2. アプリで**Settings → Advanced → Admin Access**(設定 → 詳細設定 → 管理者アクセス)を開き、同じ値を入力します。
+2. アプリで**Settings → Advanced → Server & Updates → Admin Access**(設定 → 詳細設定 → サーバーとアップデート → 管理者アクセス)を開き、同じ値を入力します。
 
 [サーバー設定リファレンス](../CONFIGURATION.md)と[リモートアクセスのガイド](../REMOTE_ACCESS.md)を参照してください。人からもらったテーマに切り替えるには、[テーマの切り替え](#activating-a-theme)に進んでください。
 
@@ -18,7 +18,7 @@ CSSはCascading Style Sheetsの略で、色、枠線、余白を決めるコー�
 ## Theme Libraryの場所
 
 1. **Settings**(設定)を開きます。
-2. **Addons**タブを開きます。
+2. **Appearance**タブを開きます。
 3. **Theme Library**セクションを探します。
 
 ## テーマの作成
@@ -180,7 +180,7 @@ Game controls、Session、Volume、Game Assets、接続したチャット、パ�
 - `data-drawer`はドロワーの名前です。例は`chat-name`です。`roleplay-agents`や`conversation-agents`のように、チャットモードで始まる名前もあります。トラッカーには`tracker-world`、`tracker-persona`、`tracker-characters`、`tracker-quests`、`tracker-inventory`、`tracker-custom`、`agent-activity`を使います。
 - `data-presentation`は、コンピューターのウィンドウでは`"window"`、スマートフォンのパネルでは`"sheet"`です。
 - `data-pinned`と`data-locked`は、ウィンドウがピン留めまたはロックされている間、`"true"`です。
-- `data-window-control`は、タイトルバーの各ボタンの名前です。`"pin"`、`"lock"`、`"close"`、`"put-back"`があります。押された状態のピン留めボタンとロックボタンには、`aria-pressed="true"`も付きます。
+- `data-window-control`は、タイトルバーの各ボタンの名前です。`"pop-out"`、`"pin"`、`"lock"`、`"close"`、`"put-back"`があります。押された状態のピン留めボタンとロックボタンには、`aria-pressed="true"`も付きます。
 - `data-chat-settings-control`は、Chat Settingsの追加のタイトルバーボタンを識別します。`"reset-view"`、`"favorite-layout"`、`"tracker-panel"`があります。現在のレイアウトが保存済みのお気に入りと一致すると、お気に入りの星には`aria-pressed="true"`が付き、アイコンが塗りつぶされます。
 - 各サイズ変更ハンドルの`data-edge`は、`"n"`、`"s"`、`"e"`、`"w"`、`"ne"`、`"nw"`、`"se"`、`"sw"`のいずれかです。
 - 開いたドロワーの`.mari-drawer__header`内にある切り替えボタンには、`aria-expanded="true"`が付きます。
@@ -192,7 +192,7 @@ Game controls、Session、Volume、Game Assets、接続したチャット、パ�
 - バブルには、対応するウィンドウの`data-window`と`data-minimized="true"`が付きます。例は`.mari-window-bubble[data-window="control:volume"]`です。操作ウィンドウの名前は`control:game`、`control:session`、`control:volume`、`control:assets`、`control:connected-chat`、`control:package:<package>`、`control:beholder:<package>`です。ドラッグ中のバブルでは`data-dragging`が`"true"`になります。最小化したWorld Stateトラッカーのように、アイコンの代わりにリアルタイムの概要を表示するバブルには`data-banner="true"`が付き、概要に合わせて横幅が広がります。
 - ロックされたバブルには、Chat Settingsボタンを含め、`data-locked="true"`が付きます。ウィンドウを開くことはできますが、そのウィンドウのロックを解除するまで移動はできません。`.mari-window-bubble[data-locked="true"]`で、これらのボタンに別の外観を付けられます。
 - スマートフォンでは、ウィンドウと、その少し大きなバブルの両方に`data-presentation="sheet"`が付きます。Tracker Panelのバブルは`.mari-window-bubble[data-tracker-panel-toggle="bubble"]`です。
-- Chat Settingsボタンもバブルです。`.mari-window-bubble[data-chat-settings-button]`で指定でき、Chat Settingsが開いている間は`data-open="true"`が付きます。
+- Chat Settingsボタンもバブルです。`.mari-window-bubble[data-chat-settings-button]`で指定でき、Chat Settingsが開いている間は`data-open="true"`が付きます。**Chat Settings in the top bar**(上部バーのチャット設定)がオンのとき、スマートフォンでは上部バーのボタンになります。同じ2つの属性がありますが、このクラスは付きません。
 - 切り離したセクションは、`data-drawer-host`(元のウィンドウ)が付いたバブルに縮みます。そのウィンドウの**Put back**(戻す)ボタンは`[data-window-control="put-back"]`です。
 
 ### 変数

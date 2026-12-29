@@ -27,7 +27,7 @@
 
 **Generate Schedules**를 켜고, 나타나는 입력란에서 시간대를 고르세요. **Chat Settings**에서는 같은 스위치 이름이 **Schedules**(스케줄)입니다. 스케줄과 먼저 말 걸기 한도는 [캐릭터 스케줄과 자율 메시지](schedules.md)에 있습니다.
 
-나중에 **Chat Settings** → **Autonomous Messaging**(자율 메시지)에서 바꿀 수 있습니다. 캐릭터가 너무 자주 메시지를 보낸다면 그곳에서 **Autonomous Messages**를 끄거나 상태를 **Do Not Disturb**로 바꾸세요.
+**Autonomous Messages**와 **Schedules**는 나중에 **Chat Settings** → **Autonomous Messaging**(자율 메시지)에서, **Commands**는 **Chat Settings** → **Agents**(에이전트)에서 바꿀 수 있습니다. 캐릭터가 너무 자주 메시지를 보낸다면 **Autonomous Messages**를 끄거나 상태를 **Do Not Disturb**로 바꾸세요.
 
 <a id="choose-which-commands-a-character-can-use"></a>
 

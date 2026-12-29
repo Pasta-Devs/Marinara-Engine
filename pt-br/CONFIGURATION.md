@@ -17,7 +17,7 @@ Marinara cria um arquivo `.env` vazio na primeira vez que inicia. Cada linha seg
 | Imagem oficial de Docker ou Podman | `/app/data/.env`, no mesmo volume dos seus dados |
 | Aplicativo Android, aplicativo para iPhone e iPad | Não existe. Um celular não tem um arquivo desses para editar. |
 
-1. Abra o arquivo `.env.example` na pasta raiz do projeto. Ele lista todas as configurações com o valor padrão. Com o aplicativo para computador ou um contêiner, leia o [`.env.example` no GitHub](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example).
+1. Abra o arquivo `.env.example` na pasta raiz do projeto. Ele lista a maioria das configurações com o valor padrão. Com o aplicativo para computador ou um contêiner, leia o [`.env.example` no GitHub](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example).
 2. Copie a linha que você quer para o arquivo `.env`.
 3. Mude o valor depois do `=` e salve o arquivo.
 
@@ -37,7 +37,7 @@ O aplicativo para computador define sozinho a pasta de dados e o arquivo `.env` 
 
 ## Reiniciar ou recarregar na hora
 
-Marinara observa o `.env` enquanto está em execução. A maioria das configurações passa a valer quase na hora, sem reiniciar. O log mostra uma linha `[env-watcher]` a cada mudança. Se a observação não conseguir começar, o servidor confere o arquivo a cada 30 segundos e avisa isso no log.
+Marinara observa o `.env` enquanto está em execução. A maioria das configurações passa a valer quase na hora, sem reiniciar. Com `LOG_LEVEL=info` ou `debug`, o log mostra uma linha `[env-watcher]` a cada mudança. Se a observação não conseguir começar, o servidor confere o arquivo a cada 30 segundos e avisa isso no log.
 
 Se as suas edições não forem detectadas, por exemplo quando você edita o arquivo de outra máquina ou dentro de um bind mount de contêiner, defina `MARINARA_ENV_WATCH=poll`. Para desligar a observação, defina `MARINARA_ENV_WATCH=0`. As duas são opções avançadas.
 
@@ -171,13 +171,13 @@ Quando você salva na galeria uma imagem 4K da API nativa do Gemini, Marinara gr
 
 ## APIs privilegiadas (ADMIN_SECRET)
 
-Ações destrutivas ou arriscadas, como fazer backup, limpar os dados, aplicar atualizações e instalar temas, exigem um segredo a mais, além das checagens normais de acesso. Você pode criar um em **Settings → Advanced → Admin Access** (Configurações → Avançado → Acesso de administrador) no próprio computador do servidor (veja [Admin Access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)) ou definir um valor longo e aleatório no servidor:
+Ações destrutivas ou arriscadas, como fazer backup, limpar os dados, aplicar atualizações e instalar temas, exigem um segredo a mais, além das checagens normais de acesso. Você pode criar um em **Settings → Advanced → Server & Updates → Admin Access** (Configurações → Avançado → Servidor e atualizações → Acesso de administrador) no próprio computador do servidor (veja [Admin Access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)) ou definir um valor longo e aleatório no servidor:
 
 ```text
 ADMIN_SECRET=replace-this-with-a-long-random-secret
 ```
 
-No próprio computador do servidor, essas ações costumam funcionar sem o segredo. Uma requisição que um proxy ou túnel nesse computador encaminha conta como remota, a não ser que `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`. Requisições diretas de outro dispositivo precisam do segredo. Cole o mesmo valor em **Settings → Advanced → Admin Access**, e o aplicativo o envia por você. O `ADMIN_SECRET` do `.env` prevalece sobre um segredo criado no aplicativo. Sem segredo de administrador, as ações privilegiadas falham em todos os dispositivos, menos no próprio computador do servidor, e a mensagem de erro pede que você defina um. Os agentes instalados funcionam em qualquer dispositivo que entrou com o login; instalar, atualizar e remover agentes exige o segredo.
+No próprio computador do servidor, essas ações costumam funcionar sem o segredo. Uma requisição que um proxy ou túnel nesse computador encaminha conta como remota, a não ser que `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`. Requisições diretas de outro dispositivo precisam do segredo. Salve esse valor em **Settings → Advanced → Server & Updates → Admin Access** para que o navegador lembre o acesso de administrador. O `ADMIN_SECRET` do `.env` prevalece sobre um segredo criado no aplicativo. Sem segredo de administrador, as ações privilegiadas falham em todos os dispositivos, menos no próprio computador do servidor, e a mensagem de erro pede que você defina um. Os agentes instalados funcionam em qualquer dispositivo que entrou com o login; instalar, atualizar e remover agentes exige o segredo.
 
 | Variável | Padrão | O que faz |
 | --- | --- | --- |
@@ -201,7 +201,7 @@ Por padrão, as requisições de saída para serviços de IA, serviços de image
 | Variável | Padrão | O que faz |
 | --- | --- | --- |
 | `PROVIDER_LOCAL_URLS_ENABLED` | `false` | URLs de serviços de IA podem alcançar endereços privados ou da rede local. Vem ativado por padrão no Android. |
-| `IMAGE_LOCAL_URLS_ENABLED` | `false` | URLs de serviços de imagem podem alcançar endereços privados ou da rede local. As URLs privadas de resultado ainda precisam bater com a origem exata do serviço. |
+| `IMAGE_LOCAL_URLS_ENABLED` | `false` | URLs de serviços de imagem podem alcançar endereços privados ou da rede local. ComfyUI, SwarmUI, SD Web UI e Draw Things funcionam sem isso. As URLs privadas de resultado ainda precisam bater com a origem exata do serviço. |
 | `TTS_LOCAL_URLS_ENABLED` | `false` | URLs de conversão de texto em voz podem alcançar endereços privados ou da rede local. Endereços do PocketTTS e de voz compatíveis com OpenAI funcionam sem isso. |
 | `STT_LOCAL_URLS_ENABLED` | `false` | A URL do servidor de Speech to text pode alcançar endereços privados ou da rede local. Um servidor na mesma máquina funciona sem isso. |
 | `DEEPLX_LOCAL_URLS_ENABLED` | `false` | URLs de tradução DeepLX podem alcançar endereços privados ou da rede local. |

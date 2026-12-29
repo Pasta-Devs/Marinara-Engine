@@ -7,9 +7,9 @@
 पूरा रास्ता इन चरणों से बनता है:
 
 1. GM (कहानी चलाने वाला AI) एक नैरेशन टर्न लिखता है।
-2. Animation Planner एक `imagePrompt` और एक `narrationBeat` लौटाता है।
+2. Animation planner एक `imagePrompt` और एक `narrationBeat` लौटाता है।
 3. `imagePrompt` इमेज अकाउंट तक जाता है और पहली फ़्रेम की इलस्ट्रेशन बन जाता है।
-4. `narrationBeat` **Narration Passthrough** से होकर गुज़रता है और `%prompt%` बन जाता है।
+4. **Image-aware shot planning** (इमेज देखकर शॉट की योजना, डिफ़ॉल्ट रूप से चालू) चालू हो, तो एजेंट पहले `narrationBeat` को तैयार इमेज के हिसाब से ढालता है। इसके बाद `narrationBeat` **Narration Passthrough** से होकर गुज़रता है और `%prompt%` बन जाता है।
 5. पहली फ़्रेम और प्रॉम्प्ट ComfyUI के LTX 2.3 वर्कफ़्लो तक जाते हैं, जो एक MP4 क्लिप बनाता है।
 
 इलस्ट्रेशन ही क्लिप की पहली फ़्रेम होती है। LTX को शुरुआती तस्वीर भी मिलती है और ऐसा प्रॉम्प्ट भी जो बताता है कि आगे क्या हिलता-डुलता है। सब ठीक चले, तो गैलरी के **Videos** (वीडियो) टैब में क्लिप दिख जाती है।
@@ -24,7 +24,7 @@
 4. पहली फ़्रेम की इलस्ट्रेशन के लिए Marinara में एक इमेज अकाउंट।
 5. **Storyboard** एजेंट, जो **Agents → Agent Organizer** (एजेंट → एजेंट ऑर्गनाइज़र) से डाउनलोड किया गया हो और **Chat Settings → Agents** (चैट सेटिंग्स → एजेंट) में उस गेम के लिए चालू हो। देखें [Storyboard एजेंट गाइड](../game/storyboard.md)।
 
-एडिट करने लायक वर्कफ़्लो और उसका API एक्सपोर्ट अलग-अलग फ़ाइलें हैं। ComfyUI में `ltx-director-simple` खोलें, ComfyUI Manager जिन कस्टम नोड को गुम बताए उन सबको इंस्टॉल करें, और ग्राफ़ को वहीं टेस्ट करें। Marinara में `ltx-director-simple-api` इंपोर्ट करें। नोड या मॉडल में हर बदलाव के बाद ग्राफ़ को दोबारा API फ़ॉर्मैट में एक्सपोर्ट करें और Marinara अकाउंट पर रखी JSON बदल दें। सामान्य विज़ुअल-एडिटर वाला वर्कफ़्लो Marinara में पेस्ट न करें।
+एडिट करने लायक वर्कफ़्लो और उसका API एक्सपोर्ट अलग-अलग फ़ाइलें हैं। ComfyUI में `ltx-director-simple` खोलें, ComfyUI Manager जिन कस्टम नोड को गुम बताए उन सबको इंस्टॉल करें, और ग्राफ़ को वहीं टेस्ट करें। Marinara में `ltx-director-simple-api` इंपोर्ट करें। नोड या मॉडल में हर बदलाव के बाद ग्राफ़ को दोबारा API फ़ॉर्मैट में एक्सपोर्ट करें और Marinara के वीडियो मॉडल में रखी JSON बदल दें। सामान्य विज़ुअल-एडिटर वाला वर्कफ़्लो Marinara में पेस्ट न करें।
 
 ## ComfyUI का API वर्कफ़्लो तैयार करें
 
@@ -50,7 +50,7 @@ API एक्सपोर्ट में मेल खाती वैल्य
 
 | प्लेसहोल्डर | Marinara जो वैल्यू भरता है |
 | --- | --- |
-| `%prompt%` | Animation Planner और वीडियो टेम्पलेट से बना पूरा प्रॉम्प्ट |
+| `%prompt%` | Animation planner और वीडियो टेम्पलेट से बना पूरा प्रॉम्प्ट |
 | `%reference_image_name%` | ComfyUI पर अपलोड की गई पहली फ़्रेम की इमेज |
 | `%duration_seconds%` | क्लिप की अवधि, सेकंड में |
 | `%length%` | Marinara के डिफ़ॉल्ट 16 FPS पर फ़्रेम की संख्या के रूप में अवधि |
@@ -79,25 +79,25 @@ Marinara `%length_s%`, `%global_prompt%`, `%local_prompts%` और `%segment_len
 1. ComfyUI में एडिट करने लायक वर्कफ़्लो क्यू करें और पक्का कर लें कि वह चलने लायक MP4 बनाता है।
 2. अपने ComfyUI वर्ज़न के हिसाब से **Save (API Format)**, **Export (API)** या **Export to API** चुनें।
 3. नई API JSON में प्लेसहोल्डर जोड़ें या उनकी पुष्टि करें।
-4. Marinara अकाउंट पर सेव वर्कफ़्लो को बदल दें।
+4. Marinara के वीडियो मॉडल में सेव वर्कफ़्लो को बदल दें।
 
 कोई नोड हटाने के बाद भी पुराना एक्सपोर्ट इस्तेमाल करते रहने से ऐसे नोड के रेफ़रेंस बचे रह जाते हैं जो अब मौजूद ही नहीं। तब ComfyUI रिक्वेस्ट ठुकरा देता है।
 
 ## वीडियो अकाउंट बनाएँ
 
-1. **Settings → Connections** (सेटिंग्स → कनेक्शन) खोलें।
-2. **Add account** (अकाउंट जोड़ें) पर क्लिक करें और **Video Generation** अकाउंट चुनें।
-3. **ComfyUI** चुनें।
-4. **Base URL** डालें। ComfyUI उसी कंप्यूटर पर चलता हो, तो यह आम तौर पर `http://127.0.0.1:8188` होता है।
-5. पूरा API फ़ॉर्मैट वाला वर्कफ़्लो **ComfyUI workflow** (ComfyUI वर्कफ़्लो) में पेस्ट करें।
-6. पहले कम-VRAM टेस्ट के लिए छह सेकंड की डिफ़ॉल्ट अवधि, **16:9** और 480p चुनें।
-7. अकाउंट सेव करें।
+1. टॉप बार में **Connections** (कनेक्शन) पर क्लिक करें, फिर **Add** (जोड़ें) पर।
+2. प्रकार वाले बटनों में **Video** (वीडियो) पर क्लिक करें और **ComfyUI** चुनें।
+3. **Address** (पता) डालें। ComfyUI उसी कंप्यूटर पर चलता हो, तो यह आम तौर पर `http://127.0.0.1:8188` होता है। **Connect** (कनेक्ट करें) पर क्लिक करें।
+4. **Video** पर टिक करें, उस पंक्ति में मॉडल का नाम टाइप करें और **Done** (हो गया) पर क्लिक करें। नाम का मतलब सिर्फ़ तब है जब वर्कफ़्लो `%model%` इस्तेमाल करता हो।
+5. अकाउंट का वीडियो मॉडल खोलें और पूरा API फ़ॉर्मैट वाला वर्कफ़्लो **ComfyUI workflow (required)** (ComfyUI वर्कफ़्लो, ज़रूरी) में पेस्ट करें।
+6. पहले कम-VRAM टेस्ट के लिए **Video defaults** (वीडियो की डिफ़ॉल्ट सेटिंग) में छह सेकंड की डिफ़ॉल्ट अवधि, **16:9** और 480p चुनें।
+7. **Save** (सेव करें) पर क्लिक करें।
 
 सिर्फ़ टेक्स्ट वाला कनेक्शन टेस्ट `%reference_image_name%` को नहीं परख सकता। सेव करने के बाद image-to-video को गैलरी की किसी इमेज या किसी Storyboard से टेस्ट करें।
 
 ## Game Mode चैट सेट करें
 
-Game Mode चैट खोलें, फिर **Chat Settings → Agents** खोलें। सबसे पहले **Enable Agents** और **Enable Storyboards** चालू करें। विज़ार्ड का Storyboard Optimized प्रेज़ेंटेशन एजेंट को चालू नहीं करता।
+Game Mode चैट खोलें, फिर **Chat Settings → Agents** खोलें। सबसे पहले **Enable Agents**, **Enable Storyboards** और **Illustrator** कार्ड पर **Enable Scene Videos** (सीन वीडियो चालू करें) चालू करें। विज़ार्ड का Storyboard Optimized प्रेज़ेंटेशन एजेंट को चालू नहीं करता।
 
 ### Illustrator
 
@@ -110,7 +110,7 @@ Game Mode चैट खोलें, फिर **Chat Settings → Agents** ख�
 | **Attach Card Appearance** | Off |
 | **Send Avatar References** | इस टेस्ट किए गए वर्कफ़्लो के लिए Off |
 
-Animation Planner को टर्न के कैरेक्टर की शक्ल-सूरत वाला कॉन्टेक्स्ट पहले ही मिल जाता है, इसलिए **Attach Card Appearance** बंद रहता है, ताकि वह जानकारी दो बार न जुड़े। **Storyboard First Frame** भी प्लानर के तैयार पहली-फ़्रेम सीन के इर्द-गिर्द कैंपेन की आर्ट डायरेक्शन नहीं दोहराता।
+Animation planner को टर्न के कैरेक्टर की शक्ल-सूरत वाला कॉन्टेक्स्ट पहले ही मिल जाता है, इसलिए **Attach Card Appearance** बंद रहता है, ताकि वह जानकारी दो बार न जुड़े। **Storyboard First Frame** भी प्लानर के तैयार पहली-फ़्रेम सीन के इर्द-गिर्द कैंपेन की आर्ट डायरेक्शन नहीं दोहराता।
 
 **Send Avatar References** से तय होता है कि पहली फ़्रेम बनाने वाली इमेज सेवा को कौन-सी रेफ़रेंस इमेज भेजी जाएँ। LTX के पहली-फ़्रेम इनपुट पर इसका कोई असर नहीं: LTX को तैयार इलस्ट्रेशन `%reference_image_name%` के ज़रिए मिलती है। अवतार रेफ़रेंस तभी चालू करें जब पक्का हो जाए कि आपका इमेज अकाउंट इन्हें सपोर्ट करता है और इनसे फ़ायदा होता है।
 
@@ -131,12 +131,12 @@ Animation Planner को टर्न के कैरेक्टर की श
 | --- | --- |
 | **Automatic Storyboard Illustrations** | On |
 | **Automatic Storyboard Animations** | On |
-| **Use NovelAI Character Prompts** | Off |
+| **Use NovelAI character prompts** | Off |
 | **Keyframes per Turn** | आम तौर पर 3। 8 GB VRAM वाले पहले टेस्ट में 1 से शुरू करें। |
 | **Animation Clip Duration** | 5 सेकंड |
-| **Viewer Display** | टेस्ट के दौरान Floating |
-| **Illustration Planner** | **Still Keyframes** (बिना वीडियो वाले टर्न के लिए फ़ॉलबैक) |
-| **Animation Planner** | **LTX Simple Image-to-Video** |
+| **Viewer Display** | टेस्ट के दौरान **Floating viewer** |
+| **Still planner** | **Still Keyframes** (बिना वीडियो वाले टर्न के लिए फ़ॉलबैक) |
+| **Animation planner** | **LTX Simple Image-to-Video** |
 | **Use Storyboard Template** | On |
 | **Storyboard Illustration Prompt** | **Storyboard First Frame** |
 | **Storyboard Video Prompt** | **Narration Passthrough** |
@@ -161,13 +161,13 @@ Animation Planner को टर्न के कैरेक्टर की श
 6. पहले पहली फ़्रेम के रेंडर का, फिर ComfyUI की क्लिप का इंतज़ार करें।
 7. हाथ से चलाया गया रास्ता काम करने लगे, तो **Keyframes per Turn** को वापस 3 कर दें और दोनों ऑटोमैटिक सेटिंग्स चालू रहने दें।
 
-सेटअप के दौरान **Floating** व्यूअर इस्तेमाल करें, ताकि हर इमेज और क्लिप को जाँच सकें। बाद में अगर Storyboard मीडिया को Game के सीन में देखना हो, तो **Background** पर चले जाएँ।
+सेटअप के दौरान **Floating viewer** (तैरता हुआ व्यूअर) इस्तेमाल करें, ताकि हर इमेज और क्लिप को जाँच सकें। बाद में अगर Storyboard मीडिया को Game के सीन में देखना हो, तो **Game background** (गेम बैकग्राउंड) पर चले जाएँ।
 
 अगर काम नहीं बना, तो [समस्या-समाधान](#troubleshooting) देखें।
 
 ## प्रॉम्प्ट का लेन-देन कैसे होता है
 
-हर कीफ़्रेम के लिए Animation Planner `imagePrompt` (समय T=0 पर दिखने वाली सिर्फ़ पहली फ़्रेम) और `narrationBeat` (आगे क्या होता है, इसका पूरा LTX प्रॉम्प्ट) लौटाता है। **Storyboard First Frame** `imagePrompt` को फ़ॉर्मैट करके Krea 2 तक भेजता है। इमेज बन जाने पर **Narration Passthrough** का नतीजा `narrationBeat` होता है। Marinara उसे वीडियो रिक्वेस्ट के `prompt` फ़ील्ड में रखता है, ComfyUI वर्कफ़्लो में `%prompt%` की जगह डालता है, पहली फ़्रेम अपलोड करता है और `%reference_image_name%` की जगह उसका ComfyUI फ़ाइल नाम रख देता है। दो लोकल प्रॉम्प्ट सेगमेंट की ज़रूरत नहीं है। एक ही ग्लोबल प्रॉम्प्ट सामान्य रास्ता है।
+हर कीफ़्रेम के लिए Animation planner `imagePrompt` (समय T=0 पर दिखने वाली सिर्फ़ पहली फ़्रेम) और `narrationBeat` (आगे क्या होता है, इसका पूरा LTX प्रॉम्प्ट) लौटाता है। **Storyboard First Frame** `imagePrompt` को फ़ॉर्मैट करके Krea 2 तक भेजता है। इमेज बन जाने पर **Narration Passthrough** का नतीजा `narrationBeat` होता है। Marinara उसे वीडियो रिक्वेस्ट के `prompt` फ़ील्ड में रखता है, ComfyUI वर्कफ़्लो में `%prompt%` की जगह डालता है, पहली फ़्रेम अपलोड करता है और `%reference_image_name%` की जगह उसका ComfyUI फ़ाइल नाम रख देता है। दो लोकल प्रॉम्प्ट सेगमेंट की ज़रूरत नहीं है। एक ही ग्लोबल प्रॉम्प्ट सामान्य रास्ता है।
 
 ## अच्छा LTX प्रॉम्प्ट लिखें
 

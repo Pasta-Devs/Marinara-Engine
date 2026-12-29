@@ -8,9 +8,9 @@ Desde la parte superior del panel puedes:
 
 - Haz clic en **Download** (Descargar) para abrir el [Card Browser](bot-browser.md) y encontrar personajes en sitios públicos.
 - Haz clic en **Open Library** (Abrir biblioteca) para abrir una cuadrícula más grande, a página completa, con los mismos personajes.
-- Haz clic en **New** (Nuevo; el icono de más) para abrir la ventana **Create character** (Crear personaje).
-- Haz clic en **Import** (Importar; el icono de descarga) para importar un archivo de personaje. Consulta [Importar y exportar tarjetas de personaje](import-export.md).
-- Haz clic en **Select** (Seleccionar; el icono de marca de verificación) para activar el modo de selección y hacer acciones en lote.
+- Haz clic en **Add** (Añadir) para abrir la ventana **Create character** (Crear personaje).
+- Haz clic en **Import / Export** (Importar / Exportar) para importar archivos de personaje o exportar varios personajes. Consulta [Importar y exportar tarjetas de personaje](import-export.md).
+- Haz clic en **More actions** (Más acciones; el botón **⋯** junto al menú de ordenación) y elige **Select characters** (Seleccionar personajes) para activar el modo de selección y hacer acciones en lote.
 
 La biblioteca completa conserva la tarjeta seleccionada, el orden y la posición de desplazamiento cuando abres un personaje para editarlo y vuelves.
 
@@ -59,8 +59,8 @@ Para fijar un orden manual, arrastra una fila hacia arriba o hacia abajo, o puls
 
 Las carpetas agrupan personajes relacionados, por ejemplo por historia o por serie, para que una lista larga sea más fácil de recorrer. Son opcionales.
 
-1. Haz clic en **New Folder** (Nueva carpeta). Aparece una carpeta llamada **unnamed**.
-2. Renómbrala: haz doble clic en ella, tócala dos veces, o selecciónala y pulsa <kbd>F2</kbd>. Escribe el nuevo nombre y pulsa <kbd>Enter</kbd>.
+1. Haz clic en **New Folder** (Nueva carpeta), escribe un nombre y haz clic en **Create** (Crear).
+2. Para renombrarla más tarde, haz doble clic en ella, tócala dos veces, o selecciónala y pulsa <kbd>F2</kbd>. Escribe el nuevo nombre y pulsa <kbd>Enter</kbd>.
 3. Arrastra la fila de un personaje sobre la carpeta para meterlo dentro. Una vez que tienes una carpeta, una línea de ayuda dice **Drag and drop characters to folders, double-click or double-tap to rename** (Arrastra y suelta personajes en carpetas, haz doble clic o toca dos veces para renombrar).
 
 Para sacar un personaje, pasa el cursor sobre su fila dentro de la carpeta y haz clic en el botón de quitar de la carpeta, o arrástralo fuera. Haz clic en una carpeta para expandirla o contraerla. El número junto a su nombre muestra cuántos personajes contiene.
@@ -103,28 +103,33 @@ Abre un personaje y haz clic en su estrella **Favorite** (Favorito) para activar
 
 También puedes elegir **Favorites** en el menú desplegable de orden para poner los favoritos arriba.
 
+<a id="tags"></a>
+
 ### Etiquetas
 
 Las etiquetas son marcas como `fantasy` o `slow burn`. Las añades en el editor de personajes. Consulta [Datos básicos](creating-and-editing-characters.md#basics). En el panel, haz clic en un chip de etiqueta de cualquier fila para filtrar la lista y dejar solo los personajes que comparten esa etiqueta.
 
-Cuando tus personajes tienen etiquetas, aparece un botón **Tags** (Etiquetas) con un recuento, como **Tags (12)**. Haz clic en él para expandir la lista completa:
+Cuando tus personajes tienen etiquetas, aparece un botón **Tags** (Etiquetas) con un recuento, como **Tags (12)**. Haz clic en él para abrir la lista completa:
 
-- Haz clic en una etiqueta para incluirla como filtro. Con varias etiquetas seleccionadas, un personaje coincide si tiene cualquiera de ellas.
-- Haz clic en la X de una etiqueta para eliminar esa etiqueta de todos los personajes que la tienen. Se te pide que confirmes: **Remove tag "name" from all characters?** (¿Quitar la etiqueta "nombre" de todos los personajes?)
+- Haz clic en una etiqueta para incluirla como filtro. Haz clic otra vez para excluirla y una tercera vez para quitarla.
+- Con varias etiquetas incluidas, **All (AND)** (la opción predeterminada) muestra los personajes que las tienen todas. **Any (OR)** muestra los que tienen al menos una.
+- Haz clic en el botón de papelera de una etiqueta para eliminar esa etiqueta de todos los personajes que la tienen. Se te pide que confirmes: **Remove tag "name" from all characters?** (¿Quitar la etiqueta "nombre" de todos los personajes?)
 - **Clear** (Limpiar) aparece una vez que hay un filtro de etiqueta activo. Haz clic en él para limpiar los filtros de etiqueta.
 
-Para excluir una etiqueta, en cambio, usa `-tag:` en el cuadro de búsqueda, como se muestra en [Búsqueda](#search).
+También puedes excluir una etiqueta con `-tag:` en el cuadro de búsqueda, como se muestra en [Búsqueda](#search).
 
 <a id="export-or-delete-many-characters"></a>
 
 ## Exportar o eliminar muchos personajes
 
-1. Haz clic en **Select** en la parte superior del panel. Aparece una casilla en cada fila.
+1. Haz clic en **More actions** (el botón **⋯** junto al menú de ordenación) y luego en **Select characters**. Aparece una casilla en cada fila.
 2. Haz clic en los personajes que quieras. El encabezado del panel muestra cuántos están seleccionados.
 3. Usa la barra de acciones de la parte inferior.
 
-La barra de acciones tiene dos botones:
+La barra de acciones tiene estos botones:
 
+- **Move** (Mover) pone los personajes seleccionados en una carpeta.
+- **Tags** añade, quita o renombra etiquetas en todos ellos.
 - **Export** (Exportar) abre la ventana **Export Character** (Exportar personaje), donde eliges un formato. Marinara descarga un zip con un archivo por personaje, o solo el archivo de ese personaje cuando hay uno solo seleccionado. Consulta [Exportar varios personajes a la vez](import-export.md#export-many-characters-at-once).
 - **Delete** elimina los personajes seleccionados. Antes se te pregunta: **Delete N characters?** (¿Eliminar N personajes?)
 

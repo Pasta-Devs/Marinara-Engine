@@ -70,7 +70,7 @@ El resultado entra en el bloque como un borrador sin guardar. Revísalo y luego 
 
 ## Ver las inyecciones de prompt en caché
 
-Antes de que se genere una respuesta, algunos agentes escritores añaden texto al prompt (las instrucciones enviadas a la IA). Esto es común en **Prose Guardian**, **Narrative Director** y los agentes de inyección personalizados. El panel **Cached prompt injections** (Inyecciones de prompt en caché) muestra ese texto para la respuesta más reciente. Es una vista de diagnóstico.
+Antes de que se genere una respuesta, algunos agentes añaden texto al prompt (las instrucciones enviadas a la IA). Esto es común en **Knowledge Retrieval**, **Knowledge Router** y los agentes de inyección personalizados. El panel **Cached prompt injections** (Inyecciones de prompt en caché) muestra ese texto para la respuesta más reciente. Es una vista de diagnóstico.
 
 Antes de empezar: activa **Debug mode** (Modo de depuración). Consulta [Descripción general de los agentes](agents-overview.md#tell-whether-an-agent-ran). En un chat de Roleplay, abre la pestaña **Injections** de **Agent activity** (Actividad de los agentes). Consulta [Agent activity](../roleplay/getting-started.md#agent-activity).
 

@@ -1,6 +1,6 @@
 # Perfis do Conversation Mode (Display Name, About Me, Behavior)
 
-Todo personagem e toda persona tem um pequeno perfil de aplicativo de chat para o Conversation Mode: um nome de exibição, uma biografia "sobre mim" e uma instrução de comportamento. Esses campos nunca são usados no Roleplay nem no Game Mode.
+Todo personagem e toda persona tem um pequeno perfil de aplicativo de chat para o Conversation Mode: um nome de exibição e uma biografia "sobre mim". Os personagens também têm uma instrução de comportamento. Esses campos nunca são usados no Roleplay nem no Game Mode.
 
 Este não é um perfil de configurações (um conjunto salvo de opções de chat, veja [Perfis de configurações](../chats/settings-profiles.md)). Está começando no modo? Leia primeiro [Conversation Mode: primeiros passos](getting-started.md). Uma persona é o cartão de personagem que representa você.
 
@@ -11,7 +11,7 @@ Os campos ficam na seção **Conversation** do editor.
 1. Abra o personagem no **Character Editor**, ou a persona no **Persona Editor**. Para chegar lá, abra o painel **Personagens** ou **Personas** pela barra superior e clique no card (veja [Criando e editando personagens](../characters/creating-and-editing-characters.md) e [Personas de usuário](../characters/personas.md)).
 2. Clique em **Conversation** no painel lateral do editor.
 
-A seção tem **Convo Display Name**, **About Me** e **Convo Behavior**. Em um personagem, ela também tem **Weekly schedule** (com **Edit schedule** ou **Create schedule**, veja [agendas](schedules.md)). As orientações para as selfies do personagem ficam na seção **Images** (imagens), no campo **Selfie instructions** (instruções para selfies). Veja [Selfies](selfies.md).
+A seção tem **Convo Display Name** e **About Me**. Em um personagem, ela também tem **Convo Behavior** e **Weekly schedule** (com **Edit schedule** ou **Create schedule**, veja [agendas](schedules.md)). As orientações para as selfies do personagem ficam na seção **Images** (imagens), no campo **Selfie instructions** (instruções para selfies). Veja [Selfies](selfies.md).
 
 ## Defina um nome de exibição
 
@@ -35,7 +35,7 @@ Se não funcionou: o botão de varinha não aparece em um cartão que ainda não
 
 ## Defina o Convo Behavior
 
-**Convo Behavior** é uma instrução sobre como o personagem ou a persona age no Conversation Mode, por exemplo: manter as respostas curtas e em minúsculas e mandar mensagens como uma pessoa de verdade. Instruções pós-histórico são texto de prompt colocado depois do histórico recente do chat. Mantenha o padrão se você não escreve prompts personalizados. Use **Insertion** para escolher onde a instrução entra no prompt:
+**Convo Behavior** é uma instrução sobre como o personagem age no Conversation Mode, por exemplo: manter as respostas curtas e em minúsculas e mandar mensagens como uma pessoa de verdade. Instruções pós-histórico são texto de prompt colocado depois do histórico recente do chat. Mantenha o padrão se você não escreve prompts personalizados. Use **Insertion** para escolher onde a instrução entra no prompt:
 
 | Opção | Onde a instrução entra |
 | --- | --- |

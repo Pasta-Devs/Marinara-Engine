@@ -13,7 +13,7 @@
 3. 检查 **Server address**(服务器地址)。上面这四种服务器会自动填好。其他服务器要自己输入地址。见下表。填写以 `/chat/completions` 结尾的完整聊天地址也可以。Marinara 会使用它前面的部分。
 4. **API key (optional)**(API 密钥，可选) 留空。多数本地服务器不需要密钥。想给账号起个名字，就填 **Name (optional)**(名称，可选)。
 5. 点击 **Connect**(连接)。Marinara 会测试这个地址。显示 **Connected** 就说明连上了服务器。
-6. 接下来怎样，取决于你是否已经有 Main 模型。如果还没有，或者你是从新聊天里打开 Add 的，窗口会列出服务器上报的模型。选一个，或者在 **Search or enter model ID…**(搜索或输入模型 ID…) 里输入模型 ID，然后点击 **Done**(完成)。如果已经有 Main 模型，窗口会关闭，并弹出一条消息说明账号已添加。之后点击账号上的 **⋯**，选择 **Add model**(添加模型)。
+6. 在 **Found in … — use it for:** 下，勾选要交给这台服务器的工作，例如 **Main**(主模型，负责写聊天回复)，再点击 **Done**(完成)。如果只想保留账号、暂不分配工作，就点击 **Skip**(跳过)。如果你是从新聊天里打开 Add 的，窗口会改为列出服务器上报的模型：选一个，或者在 **Search or enter model ID…**(搜索或输入模型 ID…) 里输入模型 ID。想添加更多模型，点击账号上的 **⋯**，选择 **Add model**(添加模型)。
 
 这时面板里就能看到这个账号。正式依赖它之前先测一下（见[测试连接](#test-the-connection)）。
 
@@ -30,7 +30,7 @@
 
 - 为电脑或网络上的服务器新建账号时，账号一开始就带有一个 **Default** 模型。
 - 之后想添加，点击账号上的 **⋯**，选择 **Add model**。**Default** 是第一行。
-- **Default** 的用法与其他模型一样：在 **Jobs**(分工) 选项卡上为它分配 **Main**(主模型) 等工作，或在 **Model for this chat**(此聊天的模型) 中选择它。
+- **Default** 的用法与其他模型一样：在 **Jobs**(分工) 选项卡上为它分配 **Main** 等工作，或在 **Model for this chat**(此聊天的模型) 中选择它。
 - 在面板里点击 **Default**，即可像具名模型一样为它单独设置参数、提示词预设等。
 
 **Default** 会在服务器位于你的电脑或网络上时显示，也适用于自带默认模型的 Grok CLI（见[订阅服务 CLI](subscription-clis.md)）。托管 API 服务需要模型名称。
@@ -46,7 +46,7 @@
 | KoboldCpp | `http://localhost:5001/v1` |
 | llama.cpp | `http://localhost:8080/v1` |
 
-在 **Edit model**(编辑模型) 里，地址字段会显示一条警告：“Only use URLs from providers you trust. A malicious endpoint could intercept your messages and API keys.”只填自己搭建或完全信任的地址。
+只填自己搭建或完全信任的地址。恶意服务器可能会截取你的消息和 API 密钥。
 
 在 Windows 上，服务器明明在运行，也可能被拦住。如果 Marinara 检测不到它，可能是 Windows Defender Firewall 挡住了。打开 **Windows Security → Firewall & network protection → Allow an app through firewall**(Windows 安全中心 → 防火墙和网络保护 → 允许应用通过防火墙)，把 Node.js 或你的服务器程序加进去。
 
@@ -54,13 +54,13 @@
 
 ## 测试连接
 
-**Connect** 已经检查过这个地址。模型编辑器里有一张 **Provider tests**(服务商测试) 卡片，可以再检查一遍。
+**Connect** 已经检查过这个地址。你可以再测试一遍地址，也可以测试模型本身。
 
-1. 在 **Connections** 面板里点击你的模型，打开模型编辑器。
-2. 点击 **Test provider**(测试服务商)。它检查地址是否可达，并显示耗时。
-3. 还没选模型的话，先选一个，然后点击 **Send test message**(发送测试消息)。它会发送一条简短的消息，并显示回复。
+1. 在 **Connections** 面板里点击账号上的 **⋯**，选择 **Test**(测试)。它检查地址是否可达，并显示耗时。
+2. 在面板里点击你的模型，打开模型编辑器。
+3. 在 **Provider tests**(服务商测试) 卡片里点击 **Send test message**(发送测试消息)。它会发送一条简短的消息，并显示回复。
 
-两项都通过后，打开一个聊天，在 **Model for this chat**(此聊天的模型) 里选这个账号。见[为单个聊天选择模型](connecting-to-a-provider.md#choosing-a-model-for-one-chat)。
+两项都通过后，打开一个聊天，在 **Model for this chat**(此聊天的模型) 里选这个模型。见[为单个聊天选择模型](connecting-to-a-provider.md#choosing-a-model-for-one-chat)。
 
 某项测试失败时，确认服务器在运行并且已经加载了模型，地址和端口也完全一致。服务器在另一台电脑上时，核对下面的步骤。
 
@@ -90,13 +90,13 @@ PROVIDER_LOCAL_URLS_ENABLED=true
 
 ## 请求按任务顺序处理
 
-通过 Custom 连接访问自己电脑或家庭网络上的服务器时，Marinara 会同时发送两个请求，并按任务顺序处理：先是回复前运行的智能体，再是回复，然后是与回复同时运行或在回复后运行的智能体，最后是其他任务。其中一个空位会留给回复，所以追踪器或记忆辅助智能体不会让回复排在它们后面等待。
+对于自己电脑或家庭网络上的服务器的账号，Marinara 会同时发送两个请求，并按任务顺序处理：先是回复前运行的智能体，再是回复，然后是与回复同时运行或在回复后运行的智能体，最后是其他任务。其中一个空位会留给回复，所以追踪器或记忆辅助智能体不会让回复排在它们后面等待。
 
 如果服务器同时处理的请求数不同（例如 Ollama 的 `OLLAMA_NUM_PARALLEL`，或 LM Studio、KoboldCpp 的并行设置），打开 **Edit account**(编辑账号) → **More options**(更多选项)，把 **Parallel requests**(并行请求数) 设为相同的数量。设为 2 或更多时，追踪器和后台任务会为回复留出一个空位。设为 1 时，Marinara 每次只发送一个请求，所以回复可能要等正在运行的追踪器完成。
 
 ## Treat as local/custom endpoint 开关
 
-在 **Edit model** 里，**Local / custom endpoint**(本地 / 自定义端点) 下面有一个名为 **Treat as local/custom endpoint**(视为本地或自定义端点) 的开关，默认关闭。它只对没有绑定账号的旧模型显示。现在添加的模型永远不会显示它。
+在 **Edit model**(编辑模型) 里，**Local / custom endpoint**(本地 / 自定义端点) 下面有一个名为 **Treat as local/custom endpoint**(视为本地或自定义端点) 的开关，默认关闭。它只对没有绑定账号的旧模型显示。现在添加的模型永远不会显示它。
 
 代理或自托管服务器不是已知服务时，开启它。开启后，Marinara 会一律尝试工具调用，并让 Professor Mari 改用备用的工具方案（一套 JSON 工具协议），而不是只走原生工具调用。如果 Professor Mari 用完工具就停住不动，或者服务器声称兼容 OpenAI、却处理不好工具调用，就开启它。模型不开也正常的话，保持关闭即可。
 

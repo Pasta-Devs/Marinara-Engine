@@ -18,7 +18,7 @@
 
 按顺序检查下面几项。
 
-1. 留意弹出提示（屏幕底部出现的一条简短消息）。它通常会点明问题。见[连接和生成报错](#connection-and-generation-errors)。
+1. 留意弹出提示（屏幕顶部出现的一条简短消息）。它通常会点明问题。见[连接和生成报错](#connection-and-generation-errors)。
 2. 确认聊天有账号和模型：打开 **Chat Settings**(聊天设置)，查看连接。如果没有，就在 **Connections**(连接) 里添加一个账号。见[连接 AI 服务商](connections/connecting-to-a-provider.md)。
 3. 确认 API 密钥正确，账号里也还有额度。密钥填错或余额用完是常见原因。
 4. 检查模型名称；如果用的是 Ollama 或 LM Studio 这类本地服务器，确认服务器正在运行。
@@ -65,7 +65,7 @@ CSRF_TRUSTED_ORIGINS=http://203.0.113.10:7831,https://chat.example.com
 
 ## 连接和生成报错
 
-生成报错会以弹出提示的形式出现在屏幕底部。提示会写明原因，停留的时间也足够你复制下来。
+生成报错会以弹出提示的形式出现在屏幕顶部。提示会写明原因，停留的时间也足够你复制下来。
 
 | 消息或症状 | 解决办法 |
 | --- | --- |
@@ -76,7 +76,7 @@ CSRF_TRUSTED_ORIGINS=http://203.0.113.10:7831,https://chat.example.com
 | **The AI returned an empty response. Try sending your message again.** | 重新发送。如果反复出现，换一个模型或账号试试。 |
 | **The model declined this request** | 模型拒绝编写这条回复。在 Game Mode 中，见[模型拒绝生成回合](game/getting-started.md#the-model-declines-a-turn)。其他情况下，先重试，再试试其他模型、预设或角色卡。 |
 | **A generation is already in progress for this chat** | 还有一条回复正在流式输出。等它结束，或者点击 **Stop**(停止)，然后再试。 |
-| **No connections are marked for the random pool** | 开启了随机路由，但随机池里没有任何账号。添加一个，或者关掉随机路由。 |
+| **No connections are marked for the random pool** | 聊天使用 **Shuffle**，但随机池里没有任何模型。在某个模型的 **⋯** 菜单里选择 **Add to Shuffle**(加入随机轮换)，或者给聊天选一个模型。见 [Shuffle](connections/organizing-connections.md#shuffle)。 |
 | 每条消息都以网络错误失败，而你的电脑只能通过代理上网 | 把这个代理告诉 Marinara。见[出站 HTTP 代理](CONFIGURATION.md#outbound-http-proxy)。 |
 
 ## 更新之后
@@ -94,7 +94,7 @@ CSRF_TRUSTED_ORIGINS=http://203.0.113.10:7831,https://chat.example.com
 服务器在运行，浏览器却显示空白页面；或者更新后应用看起来还是旧版。这是因为浏览器还留着网页应用的缓存副本。
 
 1. 强制刷新。
-2. 如果没用，打开 **Settings → Advanced → Updates**(设置 → 高级 → 更新)，点击 **Refresh App**(刷新应用)。
+2. 如果没用，打开 **Settings → Advanced → Server & Updates**(设置 → 高级 → 服务器与更新)，点击 **Refresh App**(刷新应用)。
 
 **Refresh App** 会重新加载当前版本的页面，并保留数据。见[在浏览器中刷新应用](UPGRADING.md#refresh-the-app-in-your-browser)。
 
@@ -153,7 +153,7 @@ docker compose run --rm marinara node scripts/protect-launcher-data.mjs unshard
 
 ### 执行 Restart Server 后服务器没有恢复
 
-请用 `start.bat`、`start-local.bat`、`start.sh`、`start-termux.sh` 或 `pnpm start` 启动 Marinara。这些方式会让服务器挂在启动脚本下，并在旧进程退出后启动替代进程。从应用内重启时，会在 4 秒后关闭仍未结束的连接，8 秒后强制退出。强制退出可能中断待完成的写入。直接用 `node` 运行的进程和开发模式下的文件监视进程不会被替换：请自己停止并重新启动它们。Docker 使用容器的重启策略。在 Windows 上，在启动脚本的控制台里按 <kbd>Ctrl</kbd>+<kbd>C</kbd>，等出现 **Shutdown complete** 后再关闭窗口。
+请用 `start.bat`、`start-local.bat`、`start.sh`、`start-termux.sh` 或 `pnpm start` 启动 Marinara。这些方式会让服务器挂在启动脚本下，并在旧进程退出后启动替代进程。从应用内重启时，会在 4 秒后关闭仍未结束的连接，8 秒后强制退出。强制退出可能中断待完成的写入。直接用 `node` 运行的进程和开发模式下的文件监视进程不会被替换：请自己停止并重新启动它们。在 Docker 里，官方镜像会在同一个容器里启动新的服务器。在 Windows 上，在启动脚本的控制台里按 <kbd>Ctrl</kbd>+<kbd>C</kbd>，等出现 **Shutdown complete** 后再关闭窗口。
 
 旧服务器还在运行时，不要在同一个数据文件夹上启动第二个服务器。先停止遗留的进程。
 
@@ -189,23 +189,11 @@ rm -rf node_modules .pnpm .pnpm-store
 
 然后重新运行 `./start.sh`。如果是手动安装，运行 `pnpm install`。
 
-### 安装时提示“Ignored build scripts: @google/genai”
-
-这条提示无害。不要运行 `pnpm approve-builds`，因为它会改动一个由 Marinara 跟踪的文件。如果更新后这条提示还一直出现，删掉 Marinara 文件夹里的 `node_modules/.modules.yaml`，然后重新运行启动脚本。
-
-### 安装过程中出现 ERR_PNPM_TRUST_DOWNGRADE
-
-这几乎都是安装没装完造成的。重新运行启动脚本。如果是手动安装，在 Marinara 文件夹里运行：
-
-```bash
-pnpm --config.trustPolicy=off --config.confirmModulesPurge=false install --frozen-lockfile
-```
-
 ## 内置模型相关问题
 
 **Built-in model**(内置模型) 在你的电脑上运行，不需要 API 密钥。有些报错信息把它称作 sidecar。设置方法见[内置模型设置](connections/local-model.md)。
 
-- **Sidecar runtime install is disabled.** 在你自己的电脑上，在 `.env` 里设置 `SIDECAR_RUNTIME_INSTALL_ENABLED=true`。从其他设备操作时，先把管理员密钥保存到 **Settings → Advanced → Admin Access**。
+- **Sidecar runtime install is disabled.** 在你自己的电脑上，在 `.env` 里设置 `SIDECAR_RUNTIME_INSTALL_ENABLED=true`。从其他设备操作时，先把管理员密钥保存到 **Settings → Advanced → Server & Updates → Admin Access**。
 - **从其他设备下载模型或完成设置失败**（网络地址或 Docker）。这可能同样需要管理员密钥。在你自己的电脑上则不需要。
 - **大小或 SHA-256 不匹配**：出在内置的 llama.cpp、MLX 或 uv 文件上。Marinara 在使用这个文件之前就已经拒绝了它。更新或重装 Marinara 后重试。不要解包、修改或绕过这个文件。
 
@@ -283,15 +271,15 @@ pnpm backgroundremover:install
 - 从 **Agents → Agent Organizer** 安装 **Storyboard**(分镜)，然后为这个聊天开启 **Enable Agents**(启用智能体) 和 **Enable Storyboards**(启用分镜)。
 - 关键帧需要图像账号。短片还需要视频账号。
 - Game Mode(游戏模式) 自动分镜：打开 **Chat Settings → Agents → Storyboards**(聊天设置 → 智能体 → 分镜)，确认 **Automatic Storyboard Illustrations**(自动分镜插图) 已开启。要短片的话，开启 **Automatic Storyboard Animations**(自动分镜动画)。
-- 手动场景视频：打开 **Chat Settings → Gallery**(聊天设置 → 图库)，生成或上传一张图像，然后使用 **Video**(视频) 或 **Animate**。去 **Videos**(视频) 选项卡查看。
+- 手动场景视频：打开 **Chat Settings → Gallery**(聊天设置 → 图库)，生成或上传一张图像，然后使用 **Video**(视频) 或 **Animate illustration**(让插图动起来)。去 **Videos**(视频) 选项卡查看。
 - Roleplay：把 **Storyboard** 智能体加进聊天。选择 **Still images** 或 **Animations**，设置 **Messages per episode**，再选好图像账号。**Manual only** 需要从 **Chat Settings** 的 **Gallery** 区域里点击 **Create storyboard**(创建分镜) 来运行。
-- 如果自定义提示词在所有角色合并处理时效果更好，关掉 **Use NovelAI Character Prompts**。
+- 如果自定义提示词在所有角色合并处理时效果更好，关掉 **Use NovelAI character prompts**。
 - 服务太慢可能会超时。在 `.env` 里调大 `IMAGE_GEN_TIMEOUT_MS` 或 `VIDEO_GEN_TIMEOUT_MS`，然后重启 Marinara。
 - 如果看到 `Outbound response exceeded 31457280 bytes`，说明图像服务的响应超过了默认的 30 MiB 上限，这个上限针对的是 Marinara 读入内存的响应。ComfyUI 把工作流或参考图嵌入文件时，可能会达到这个上限。在 ComfyUI 里关闭元数据，或者在 `.env` 里调大 `IMAGE_GEN_MAX_RESPONSE_BYTES` 并重启 Marinara。从原生 Gemini API 流式接收的 4K 图像另有上限，见[超时与图像响应上限](CONFIGURATION.md#timeouts)。
 
 ### Game Mode 世界生成报 JSON 错误
 
-如果模型返回了损坏的 JSON(结构化文本)，Marinara 会打开 **Repair JSON**(修复 JSON) 窗口，而不是丢弃这个回合。
+如果模型返回了损坏的 JSON(结构化文本)，Marinara 会打开 **Repair Game Setup JSON**(修复游戏设置 JSON) 之类的窗口，而不是丢弃这个回合。
 
 1. 在编辑器里修好括号、逗号或字段。文本能解析时，横幅会显示 **JSON is valid.**
 2. 点击 **Format**(格式化) 整理排版。
@@ -299,8 +287,8 @@ pnpm backgroundremover:install
 
 ## 语音、通话和 TTS
 
-- **通话中角色不出声。** **Voice**(声音) 工作还没有模型。打开 **Connections**，点击 **All jobs**(全部工作)，再点击 **Voice**，选择一个语音模型。然后点击它的齿轮，选择声音。没有声音的角色只会以文字显示。
-- **语音播放停下并提示“No audio after N s”。** 你的语音服务器比 Marinara 等待的时间更慢，笔记本上的本地服务器经常这样。`N` 是你当前的超时时间。在 **Voice settings**(声音设置) 的 **More**(更多) 下调高 **Request timeout (seconds)**(请求超时，单位为秒)；该窗口通过 **Jobs** 标签页上 **Voice** 旁边的齿轮打开。也可以在消息中点名的音频模型的 **Edit model**(编辑模型) 窗口里调整。见[请求超时](media/tts-setup.md#request-timeout)。
+- **通话中角色不出声。** **Voice**(声音) 工作还没有模型。打开 **Connections** 中的 **Jobs**(工作) 标签页，点击 **Voice**，选择一个语音模型。然后点击旁边的滑块图标，选择声音。没有声音的角色只会以文字显示。
+- **语音播放停下并提示“No audio after N s”。** 你的语音服务器比 Marinara 等待的时间更慢，笔记本上的本地服务器经常这样。`N` 是你当前的超时时间。在 **Voice settings**(声音设置) 的 **More**(更多) 下调高 **Request timeout (seconds)**(请求超时，单位为秒)；该窗口通过 **Jobs** 标签页上 **Voice** 旁边的滑块图标打开。也可以在消息中点名的音频模型的 **Edit model**(编辑模型) 窗口里调整。见[请求超时](media/tts-setup.md#request-timeout)。
 - **麦克风不工作。** 从 **Agents → Agent Organizer** 安装 **Calls**(通话)。然后打开 **Connections**，在 **On this device**(在你的电脑上) 卡片中找到 **Local speech model**(本地语音模型)，选一个 Whisper 模型，然后点击 **Download Whisper**(下载 Whisper)。Firefox 需要这一步，因为它没有浏览器语音识别。卸载 Calls 会删掉它的 Whisper 模型。你也可以使用自己的服务器：见[使用你自己的语音识别服务器](conversation/calls.md#use-your-own-speech-to-text-server)。
 - **“This device can't run the local model for this.”**(此设备无法运行用于这项功能的本地模型。) Android 和使用 Intel 处理器的 Mac 无法运行 Marinara 的小型模型：自带的搜索、内置语音、本地语音模型和虚拟形象情绪识别。提示里会说明可以改用什么，例如[你自己的语音识别服务器](conversation/calls.md#use-your-own-speech-to-text-server)。Lite 版本不包含这些模型，所以那里的提示会说明它们需要完整安装。
 
@@ -350,7 +338,7 @@ Marinara 只把数据保存在它的数据文件夹里，SillyTavern 文件夹�
 
 ### 备份或导出返回 403
 
-同一台电脑上的会话不需要管理员密钥就能备份。来自其他设备、网络地址、Docker，或者同一台电脑上的代理或隧道的请求则需要。在服务器所在的电脑上到 **Settings → Advanced → Admin Access** 里生成它，或者在服务器上设置 `ADMIN_SECRET`，然后在另一台设备的 **Admin Access** 里保存同一个值。要让环回访问也必须提供密钥，设置 `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`。如果设置了 `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`，被转发的访客也会走本地放行。面向公网的代理或隧道请让它保持开启。
+同一台电脑上的会话不需要管理员密钥就能备份。来自其他设备、网络地址、Docker，或者同一台电脑上的代理或隧道的请求则需要。在服务器所在的电脑上到 **Settings → Advanced → Server & Updates → Admin Access** 里生成它，或者在服务器上设置 `ADMIN_SECRET`，然后在另一台设备的 **Admin Access** 里保存同一个值。要让环回访问也必须提供密钥，设置 `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`。如果设置了 `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`，被转发的访客也会走本地放行。面向公网的代理或隧道请让它保持开启。
 
 ### 导入时提示文件不是可读的 ZIP 压缩包
 
@@ -607,7 +595,7 @@ Windows、Android 和其他不受支持的宿主环境会拒绝执行服务器�
 
 | 症状 | 解决办法 |
 | --- | --- |
-| 控件不可用 | 每位玩家都要在自己的 `.env` 中设置 `MULTIPLAYER_ENABLED=true`，重启 Marinara，再选择 **Enable multiplayer**(启用多人模式)。Android 原生应用无法以访客身份加入。 |
+| 控件不可用 | 每位玩家都要在自己的 `.env` 中设置 `MULTIPLAYER_ENABLED=true`，重启 Marinara，再选择 **Enable multiplayer**(启用多人模式)。Termux APK 无法以访客身份加入，而在手机本机上运行的 Marinara 没有多人模式。 |
 | 无法创建房间 | 检查房主的 `.env` 中的两个证书相关路径。选择一个空闲的房间端口，例如 `7861`。详见[准备房主的 HTTPS 地址](settings/multiplayer.md#prepare-the-hosts-https-address)。 |
 | 邀请无法使用 | 确认访客的 Engine 能访问房间端口，并信任与该主机名完全匹配的证书。使用 Tailscale 时，将两边的 Engine 连到同一个网络，使用完整的 `.ts.net` 名称。保持证书检查开启，不要公开 Marinara 的常规端口。 |
 | 证书已变更 | 请房主发来新码。输入密码前，先和房主核对 **Host fingerprint**(主持人指纹)。 |
@@ -626,7 +614,7 @@ Windows、Android 和其他不受支持的宿主环境会拒绝执行服务器�
 
 ## 获取更多帮助
 
-1. 打开 **Settings → Advanced → Message Tools**(设置 → 高级 → 消息工具)，开启 **Debug mode**。它会把提示词和回复记录到服务器控制台。
+1. 打开 **Settings → Advanced → Debug & Support**(设置 → 高级 → 调试与支持)，开启 **Debug mode**。它会把提示词和回复记录到服务器控制台。
 2. 记下操作系统、Node.js 版本，以及控制台里完整的报错文本。
 3. 分享任何内容之前，先删掉 API 密钥、访问 Token、管理员密钥和私密聊天内容。
 

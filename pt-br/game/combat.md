@@ -24,7 +24,7 @@ Você escolhe entre Turn-Based, Tactical e Narrated em **Combat Preference** (pr
 
 Você não começa o combate. O GM inicia uma luta quando a história pede, por exemplo quando você provoca um inimigo ou cai numa emboscada. Em uma partida Turn-Based ou Tactical, uma tela de batalha completa então se abre por cima da narração, montada a partir do que está acontecendo na história: a sua equipe, os inimigos, os atributos deles e eventuais regras especiais.
 
-A tela mostra a sua equipe de um lado e os inimigos do outro. Cada combatente tem uma barra de vida (HP, pontos de vida) e, se usar habilidades, uma barra de magia (MP, pontos de magia). O topo mostra **Next:** (próximo) e o nome de quem age em seguida, e **Round** (rodada) com o número da rodada.
+A tela mostra a sua equipe de um lado e os inimigos do outro. Cada combatente tem uma barra de vida (HP, pontos de vida) e, se usar habilidades, uma barra de magia (MP, pontos de magia). A tela também mostra quem age em seguida e o número da rodada (**Round**).
 
 O modo como uma luta é decidida depende do sistema de personagens da partida. Toda partida nova usa classes **MRPG**: cada combatente luta com os status, as habilidades e o equipamento da própria classe (veja [Batalhas numa partida MRPG](#battles-in-an-mrpg-game)). Uma partida **Legacy**, criada antes das classes MRPG, usa as regras antigas de Ataque e Defesa de [Referência: partidas Legacy](#reference-legacy-games). As telas e os botões abaixo são os mesmos nos dois casos.
 
@@ -34,7 +34,7 @@ Para interromper enquanto o GM escreve, veja [Interromper o GM](getting-started.
 
 ## Jogar uma batalha Turn-Based
 
-Uma batalha Turn-Based não tem tabuleiro. Todos os integrantes da equipe participam. Você escolhe a ação de um personagem, o primeiro integrante vivo da equipe. Os outros companheiros agem por conta própria.
+Uma batalha Turn-Based não tem tabuleiro. Todos os integrantes da equipe participam. Você escolhe a ação de um personagem, o primeiro integrante vivo da equipe. Os outros companheiros agem por conta própria, a menos que você tenha desativado **Companions fight on their own** (companheiros lutam por conta própria) ao configurar o jogo ou os tenha colocado em **Player** (jogador) em **Party control and combat styles** (controle do grupo e estilos de combate).
 
 No seu turno, escolha uma ação:
 
@@ -42,9 +42,9 @@ No seu turno, escolha uma ação:
 | --- | --- |
 | **Attack** (atacar) | Golpeia um inimigo com um ataque básico. |
 | **Skills** (habilidades) | Usa uma habilidade especial. Habilidades podem custar MP. Algumas curam um aliado, outras atingem um inimigo e outras aplicam um efeito positivo ou negativo (buff ou debuff). |
-| **Special** (ação livre) | Digite uma ação livre com as suas próprias palavras e depois pressione **Ask GM** (perguntar ao GM), por exemplo "Eu chuto areia na lente rachada do Ruin Guard." O GM decide o que acontece. |
+| **Special** (ação livre) | Só em jogos criados antes da versão 2.5.0. Digite uma ação livre com as suas próprias palavras e depois pressione **Ask GM** (perguntar ao GM), por exemplo "Eu chuto areia na lente rachada do Ruin Guard." O GM decide o que acontece. |
 | **Defend** (defender) | Aumenta a sua Defesa até o fim da rodada, então você sofre menos dano. |
-| **Items** (itens) | Usa um item da sua bolsa. **Full inventory** (inventário completo) abre a lista completa dos seus itens. |
+| **Items** (itens) | Usa um item da sua bolsa. |
 | **Flee** (fugir) | Sai da luta na hora. Sempre funciona e encerra o combate imediatamente. |
 
 Depois da escolha, a rodada acontece. Os resultados aparecem como números de dano flutuantes, mudanças nas barras de vida e linhas em **Combat Log** (registro de combate). Uma faixa **Victory!** aparece quando você vence, e uma faixa **Defeat...** se a sua equipe cair.
@@ -71,19 +71,19 @@ Para mudar quantos ataques são narrados, abra **Configurações do chat**, expa
 | **Momentos-chave: críticos, nocautes, reações** | Só pede ao modelo acertos críticos, nocautes, reações elementais e ataques superefetivos. Os demais usam as frases da Marinara. |
 | **Desativado: registro de combate simples** | Mostra o registro de batalha simples. |
 
-Batalhas Tactical não usam narração de batalha.
+Batalhas Tactical nas regras próprias do Marinara não usam narração de batalha. Lutas em um conjunto de regras usam, com ou sem campo de batalha.
 
 ## Jogar uma batalha Tactical
 
 O combate Tactical coloca a sua equipe e os inimigos em um campo de batalha em grade. Cada quadrado é uma casa, como **Plains** (planície) ou **Forest** (floresta).
 
-1. Quando for o seu turno (o tabuleiro mostra **Player Phase**, ou o nome de uma unidade seguido de "'s turn"), clique em uma das suas unidades na grade. O alcance de movimento dela aparece no tabuleiro.
+1. Quando for o seu turno (o tabuleiro mostra **Player Phase**, ou o nome de uma unidade seguido de "'s turn"), clique na sua unidade na grade. O alcance de movimento dela aparece no tabuleiro. Na ordem de turnos em que a equipe age primeiro, escolha antes quem age abaixo do tabuleiro, por exemplo **Begin Mira’s turn** (começar o turno de Mira).
 2. Clique em uma casa de destino e depois em **Confirm Move** (confirmar movimento). Clique em **Reset Move** (refazer movimento) para escolher de novo.
-3. Depois de mover, o tabuleiro diz "Already moved — choose an action." Escolha **Attack**, **Defend** ou **Item**. **Flee** também fica aqui.
-4. Em **Attack**, o tabuleiro diz **Select an enemy** (selecione um inimigo). Clique em um. A previsão de ataque mostra o resultado esperado. Clique em **Confirm** (confirmar) para efetivar. **← Back** (voltar) volta um passo.
+3. Depois de mover, o tabuleiro diz "Already moved — choose an action." Escolha **Attack**, **Skills**, **Item**, **Defend** ou **Wait** (esperar). **Attack** só aparece com um alvo ao alcance. **Flee** fica no topo, ao lado de **End Turn**, e pede a sua confirmação.
+4. Em **Attack**, o tabuleiro diz **Select a target** (selecione um alvo). Clique em um inimigo. A previsão de ataque mostra o resultado esperado. Clique em **Confirm** (confirmar) para efetivar. **← Back** (voltar) volta um passo.
 5. Clique em **End Turn** (encerrar turno) quando terminar. Na ordem de turnos em que a equipe age primeiro, a **Enemy Phase** (fase inimiga) acontece em seguida.
 
-Se o tabuleiro mostrar **Resolving…**, espere um momento. **Restart** (reiniciar) recomeça a batalha do início no mesmo campo de batalha, depois que você confirmar.
+Se o tabuleiro mostrar **Resolving…**, espere um momento. Em jogos criados antes da versão 2.5.0, **Restart** (reiniciar) recomeça a batalha do início no mesmo campo de batalha, depois que você confirmar.
 
 Quem age e quando depende de **Turn order** (ordem dos turnos). Veja [Ordem dos turnos](#turn-order). Os tabuleiros e as regras de terreno estão em [Batalhas táticas e terreno](#tactical-battles-and-terrain).
 
@@ -163,7 +163,7 @@ Para jogar com leitor de tela ou sem limite de tempo, desligue os QTEs: desative
 
 ## Combate no celular
 
-No celular, os botões de ação ficam fixos na parte de baixo da tela. Os painéis que não cabem vão para uma gaveta que sobe de baixo, com quatro abas: **Party** (os integrantes e a vida deles), **Boss Mechanics** (as regras especiais da luta), **Dialogue** (as falas de batalha dos combatentes) e **Combat Log** (o registro rodada a rodada). Toque em uma aba para abrir a gaveta dela. Toque fora da gaveta ou no botão de fechar dela para fechá-la.
+No celular, os botões de ação ficam fixos na parte de baixo da tela. Os painéis que não cabem vão para uma gaveta que sobe de baixo, com até quatro abas: **Party** (os integrantes e a vida deles), **Mech** (as regras especiais da luta, quando há alguma), **Cues** (as falas de batalha dos combatentes, quando há alguma) e **Log** (o registro rodada a rodada). Toque em uma aba para abrir a gaveta dela. Toque fora da gaveta ou no botão de fechar dela para fechá-la.
 
 <a id="reference-legacy-games"></a>
 

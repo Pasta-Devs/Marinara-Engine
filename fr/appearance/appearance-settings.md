@@ -6,7 +6,7 @@ Tu cherches autre chose ?
 
 - Une autre police : [Polices personnalisées et Google Fonts](fonts.md).
 - Une image d'arrière-plan pour le chat : [Arrière-plans de chat](chat-backgrounds.md).
-- Un thème personnalisé, dans **Settings → Addons → Theme Library** (Paramètres → Modules complémentaires → Bibliothèque de thèmes) : [Thèmes CSS personnalisés](custom-css-themes.md).
+- Un thème personnalisé, dans **Settings → Appearance → Theme Library** (Paramètres → Apparence → Bibliothèque de thèmes) : [Thèmes CSS personnalisés](custom-css-themes.md).
 - L'apparence propre à un personnage dans le chat : [Guide du thème CSS de fiche](card-css-theming.md).
 
 ## Ouvrir les réglages d'apparence
@@ -58,14 +58,14 @@ Si ton appareil demande de réduire les animations, les deux effets sont ignoré
 
 ### Les autres contrôles de la section App Style
 
-- **Curseur de souris personnalisé** (activé par défaut) affiche le curseur aux couleurs d'accentuation de Marinara. Désactive-le pour retrouver le curseur du système, ou pour laisser un thème personnalisé gérer le curseur.
+- **Curseur de souris Marinara** (activé par défaut) affiche le curseur aux couleurs d'accentuation de Marinara. Désactive-le pour retrouver le curseur du système, ou pour laisser un thème personnalisé gérer le curseur.
 - **Reduce motion and effects** (réduire les animations et effets d'ambiance) arrête les animations décoratives, les particules d'ambiance, les aperçus qui tournent et l'apparition progressive du texte. Marinara le fait aussi quand ton appareil demande de réduire les animations. L'application de bureau active le réglage quand tu désactives **Hardware acceleration** (accélération matérielle) dans [le menu de son icône de notification](../installation/desktop-app.md#use-the-tray-icon). Tu peux le désactiver à nouveau.
 - **Show Dice Rolls as Text** (afficher les jets de dés en texte, désactivé par défaut) affiche chaque jet de dés sous forme d'une courte ligne de texte avec les dés, leurs résultats et le total, au lieu de dés animés. Les jets ont toujours lieu, et le modèle et le jeu en reçoivent toujours les résultats. Cela s'applique dans tous les modes de chat, y compris aux dés des jets de compétence.
 - **Largeur de la barre latérale sur ordinateur** règle la largeur de la barre latérale sur un ordinateur, de 280 à 480 px. **Chats** et les panneaux, comme **Personnages** et **Réglages**, s'ouvrent tous dans cette même barre latérale. **Réinitialiser la largeur** la remet à 320 px. Tu peux aussi faire glisser le bord intérieur de la barre latérale. Les téléphones et les tablettes gardent leurs panneaux en plein écran.
 - **Côté de la barre latérale** ancre la barre latérale à **Droite** (par défaut) ou à **Gauche** de la fenêtre. Avec **Gauche**, la barre du haut s'inverse : **Chats** et les boutons des panneaux passent à gauche, et **Accueil** passe à droite. Sur les téléphones et les tablettes, la barre du haut s'inverse aussi : sur un téléphone tenu à la verticale, le bouton **Plus** passe à gauche et son menu s'ouvre de ce côté. Les panneaux s'y ouvrent toujours en plein écran.
 - **Compact app header** (en-tête compact de l'application) place la barre du haut et les onglets **Accueil** sur une seule ligne. Les applications épinglées passent en premier quand la place manque.
 - **Full-width top bar** (barre supérieure sur toute la largeur) place la barre latérale sur ordinateur et les fenêtres ancrées sous la barre du haut, pour que ses boutons restent en place.
-- **Désactiver les thèmes saisonniers de ME** désactive les décorations des fêtes et les changements automatiques de Mari. Cela ne change pas les dates de déblocage des Maris des fêtes.
+- **Désactiver les thèmes saisonniers de l'Engine** désactive les décorations des fêtes et les changements automatiques de Mari. Cela ne change pas les dates de déblocage des Maris des fêtes.
 - **Chat Settings in the top bar** (Chat Settings dans la barre du haut), désactivé par défaut, déplace le bouton **Chat Settings** dans la barre du haut, à côté de **More**, sur un téléphone ou dans une fenêtre étroite de moins de 768 pixels. Le bouton ne flotte alors plus au-dessus du chat. Ce réglage s'applique dans tous les modes de chat. Dans une fenêtre plus large, le bouton reste flottant.
 
 ### App icon
@@ -128,9 +128,9 @@ Trois interrupteurs sous les sélecteurs de couleur appliquent le style au chat.
 
 | Interrupteur | Ce qu'il applique |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Appliquer la police du preset** | La police des widgets, pour les messages, les champs de saisie et les contrôles du chat. |
-| **Appliquer la forme du preset** | La forme du cadre, pour les messages Roleplay (classiques et visual novel), la boîte de dialogue Game, les champs de saisie et les contrôles. Les messages Conversation gardent leur propre forme. |
-| **Appliquer les couleurs du preset** | Les couleurs des bordures, de l'arrière-plan et du texte pour ces zones, y compris les messages Conversation. Tes couleurs et dégradés personnalisés s'appliquent aussi. Les dialogues entre guillemets gardent la couleur de surbrillance des dialogues propre à chaque personnage ou persona. Un message constitué de HTML, comme une carte mise en forme par un agent, garde les couleurs de texte qu'il définit lui-même. |
+| **Utiliser la police du widget dans le chat** | La police des widgets, pour les messages, les champs de saisie et les contrôles du chat. |
+| **Utiliser la forme du widget dans le chat** | La forme du cadre, pour les messages Roleplay (classiques et visual novel), la boîte de dialogue Game, les champs de saisie et les contrôles. Les messages Conversation gardent leur propre forme. |
+| **Utiliser les couleurs du widget dans le chat** | Les couleurs des bordures, de l'arrière-plan et du texte pour ces zones, y compris les messages Conversation. Tes couleurs et dégradés personnalisés s'appliquent aussi. Les dialogues entre guillemets gardent la couleur de surbrillance des dialogues propre à chaque personnage ou persona. Un message constitué de HTML, comme une carte mise en forme par un agent, garde les couleurs de texte qu'il définit lui-même. |
 
 Les boutons de l'historique (**Charger plus**, **Afficher les plus anciens**) suivent les interrupteurs comme les autres contrôles du chat. En Game Mode, ils couvrent aussi les apartés, les widgets du HUD, le panneau de carte, les fiches de personnage, les journaux, l'inventaire, les panneaux de combat et les boîtes de dialogue. Professor Mari peut aussi créer des thèmes personnalisés pour ces zones.
 
@@ -160,7 +160,7 @@ Dans **Text & Scale** :
 - **Dialogues entre guillemets en gras** (activé par défaut) met en gras les dialogues entre guillemets dans les messages du chat, comme les mots entre guillemets dans `"I missed you," she said.` Les couleurs de surbrillance des dialogues s'appliquent toujours. Désactive-le pour garder la couleur des dialogues sans le gras.
 - **Style de guillemets** choisit comment les guillemets droits et courbes sont unifiés dans la zone de message et dans les réponses de l'IA. **Straight** (droits) (par défaut) garde les signes simples. **Typographic** (typographiques) les remplace par des guillemets et des apostrophes courbes. Contrairement aux deux interrupteurs d'affichage, ce réglage modifie le texte que tu saisis et enregistres.
 - **Convertir les symboles LaTeX** (activé par défaut) affiche les commandes LaTeX écrites par les modèles sous forme de symboles ordinaires : `\rightarrow`, `\neq`, `\times` et `\alpha` s'affichent comme `→`, `≠`, `×` et `α`. Le code reste tel quel et les messages enregistrés gardent leur texte d'origine.
-- **Forcer des couleurs unies pour les noms dans le texte** utilise la couleur la plus vive du dégradé de chaque nom. Il faut que les couleurs des noms dans le texte soient activées dans **Réglages du chat → Thème de fiche**.
+- **Utiliser des couleurs unies pour les noms dans le texte** utilise la couleur la plus vive du dégradé de chaque nom. Il faut que les couleurs des noms dans le texte soient activées dans **Réglages du chat → Thème de fiche**.
 
 Le menu déroulant **Font** (police) se trouve dans la même section. Voir [Polices personnalisées et Google Fonts](fonts.md).
 
@@ -169,8 +169,8 @@ Le menu déroulant **Font** (police) se trouve dans la même section. Voir [Poli
 Toujours dans **Text & Scale** :
 
 - **Chat Text Color** (couleur du texte du chat) est la couleur principale du texte des messages. Par défaut : `#d4d4d4` en Dark et `#1a1025` en Light.
-- **Couleur des dialogues par défaut** colore les dialogues entre guillemets quand un personnage ou un persona n'a pas sa propre Dialogue Highlight Color. La couleur du personnage ou du persona a la priorité. Tant que l'interrupteur **Appliquer les couleurs du preset** est activé, les dialogues prennent la couleur de texte du style de chat.
-- **Chat Chrome Text Color** définit le texte des contrôles autour du chat : les widgets de tracker, les libellés de dossier et les descriptions de réglages. Mêmes valeurs par défaut que **Chat Text Color**.
+- **Couleur des dialogues par défaut** colore les dialogues entre guillemets quand un personnage ou un persona n'a pas sa propre Dialogue Highlight Color. La couleur du personnage ou du persona a la priorité. Tant que l'interrupteur **Utiliser les couleurs du widget dans le chat** est activé, les dialogues prennent la couleur de texte du style de chat.
+- **Chat interface text color** définit le texte des contrôles autour du chat : les widgets de tracker, les libellés de dossier et les descriptions de réglages. Mêmes valeurs par défaut que **Chat Text Color**.
 - **Text Outline / Stroke** ajoute un contour pour que le texte reste lisible sur les arrière-plans chargés. Règle la couleur et une largeur (**Width**) de 0 à 5 px. Par défaut : 0,5 px, et 0 supprime le contour.
 
 Vider un champ de couleur le ramène à la valeur par défaut du jeu de couleurs.
@@ -181,7 +181,7 @@ L'interrupteur **Weather effects** (effets météo) est activé par défaut. Il 
 
 ### Backgrounds
 
-La section **Backgrounds** (arrière-plans) contient le sélecteur **Chat Background** (arrière-plan du chat) et le curseur **Background Blur** (flou d'arrière-plan). Deux autres contrôles s'y trouvent. **Conversation background image opacity** (opacité de l'image d'arrière-plan en Conversation) règle la visibilité de l'arrière-plan du chat en mode Conversation, le dégradé restant visible. **Chat List Backgrounds** (arrière-plans de la liste des chats) affiche l'arrière-plan de chaque chat sous forme de bandeau atténué derrière sa ligne, dans la liste des chats. Choisis **Active & Hovered**, **Every Row** ou **Off**. Voir [Arrière-plans de chat](chat-backgrounds.md).
+Utilise **Backgrounds** (arrière-plans) pour choisir une image et régler **Background Blur** (flou d'arrière-plan). **Chat List Backgrounds** (arrière-plans de la liste des chats) affiche l'image de chaque chat sous forme de bandeau atténué derrière sa ligne. Choisis **Active & Hovered**, **Every Row** ou **Off**. Voir [Arrière-plans de chat](chat-backgrounds.md).
 
 ## Le bouton Conversation
 
@@ -190,8 +190,8 @@ La section **Backgrounds** (arrière-plans) contient le sélecteur **Chat Backgr
 - **Custom message box width** (largeur personnalisée de la zone de message), désactivé par défaut, rétrécit et centre la zone de message en bas du chat. Active-le pour afficher le curseur **Message box width** (largeur de la zone de message), de 40 % à 100 % de la zone du chat, avec 75 % comme valeur de départ.
 - Les téléphones et les fenêtres de moins de 768 pixels gardent les largeurs par défaut pour les deux réglages.
 - **Avatar Shape** (forme de l'avatar) vaut **Circular** ou **Square**. La taille de l'avatar ne change pas.
-- **Always display swipe menu** (toujours afficher le menu des swipes) affiche dès la première réponse les flèches de swipe, qui font passer d'une réponse alternative à l'autre, et le compteur. Désactive-le pour ne les afficher qu'après une régénération.
-- **Conversation Theme** (thème de Conversation) définit un dégradé de deux couleurs derrière tous les chats Conversation. Les onglets **Dark** et **Light** gardent chacun leur propre dégradé. C'est une valeur par défaut valable sur tout l'appareil, pas un réglage chat par chat.
+- **Always show swipe controls** (toujours afficher les commandes de swipe) affiche dès la première réponse les flèches de swipe, qui font passer d'une réponse alternative à l'autre, et le compteur. Désactive-le pour ne les afficher qu'après une régénération.
+- **Conversation gradient** (dégradé de Conversation) définit un arrière-plan de deux couleurs pour tous les chats Conversation, avec des couleurs distinctes pour **Dark** et **Light**. **Conversation background image opacity** (opacité de l'image d'arrière-plan en Conversation) règle la visibilité de l'image à travers cette teinte.
 
 ## Le bouton Roleplay
 
@@ -207,17 +207,17 @@ La section **Backgrounds** (arrière-plans) contient le sélecteur **Chat Backgr
 | **Visual Novel display** (affichage visual novel) | Affiche un paragraphe terminé à la fois, avec un portrait de dialogue et tes sprites (les images des personnages sur le plateau). Il change le Roleplay en cours et la valeur par défaut des chats sans style enregistré. | Désactivé |
 | **Roleplay Messages Background Opacity** | Un curseur de 0 % à 100 %. Baisse-le pour laisser l'arrière-plan transparaître à travers les bulles de message. | 90 % |
 | **Roleplay Avatars** | Le style d'avatar affiché à côté de chaque message : **None**, **Small Circles**, **Small Rectangles** ou **Glued Side Panel**. Enregistré uniquement sur cet appareil. | **Small Circles** |
-| **Scrollable Avatars** | Garde les avatars visibles pendant que tu fais défiler un long message. | Désactivé |
+| **Keep avatars in view** | Garde les avatars visibles pendant que tu fais défiler un long message. | Désactivé |
 | **Message avatar scale** | Un curseur de 75 % à 250 %. Enregistré uniquement sur cet appareil. | 100 % |
 | **Échelle par défaut des sprites** | Un curseur de 50 % à 175 %. La taille de sprite propre à un chat reste prioritaire. | 100 % |
 
-Cette section contient aussi **Largeur du chat personnalisée**, **Toujours afficher le menu des swipes**, **Effets graphiques réduits** (supprime les transparences et les ombres qui ralentissent l'affichage pour garder une navigation fluide), **Afficher la réflexion dans les messages**, **Ne pas replier la réflexion**, **Avatars alternés du narrateur** et **Bordures de l'avatar du narrateur** (utilise la couleur du nom de chaque personnage, ou la première couleur d'un dégradé). Quand **Affichage Visual Novel** est activé, **Lecture automatique des paragraphes VN** avec un **Délai entre les paragraphes**, **Échelle du portrait de dialogue** et **Échelle des sprites en pied** apparaissent aussi.
+Cette section contient aussi **Largeur du chat personnalisée**, **Toujours afficher les commandes de swipe**, **Simplify Roleplay effects** (supprime les transparences et les ombres qui ralentissent l'affichage pour garder une navigation fluide), **Afficher le raisonnement dans les messages**, **Garder le raisonnement déplié**, **Faire défiler les avatars du narrateur** et **Colorer les bordures des avatars du narrateur** (utilise la couleur du nom de chaque personnage, ou la première couleur d'un dégradé). **Lecture automatique des paragraphes** avec un **Délai entre les paragraphes**, **Échelle du portrait de dialogue** et **Échelle des sprites en pied** n'ont d'effet que si **Affichage Visual Novel** est activé.
 
 ## Le bouton Game
 
-Dans **Game Presentation**, **Illustrations VN du jeu** propose deux curseurs : **Dialogue portrait scale** (de 75 % à 175 %, 100 % par défaut) et **Full-body sprite scale** (de 75 % à 275 %, 135 % par défaut).
+Dans **Game Presentation**, **Portraits et sprites** propose deux curseurs : **Dialogue portrait scale** (de 75 % à 175 %, 100 % par défaut) et **Full-body sprite scale** (de 75 % à 275 %, 135 % par défaut).
 
-**Affichage des dialogues du jeu** détermine le comportement de la boîte de dialogue.
+**Affichage des dialogues** détermine le comportement de la boîte de dialogue.
 
 - **Classic Dialogue Box** (valeur par défaut) affiche un seul segment actif. Les lignes plus anciennes sont rangées dans le bouton **Logs** (journaux).
 - **History Above Dialogue Box** affiche les segments précédents au-dessus de la boîte, où toute la session reste consultable en faisant défiler.
@@ -226,7 +226,7 @@ Dans **Game Presentation**, **Illustrations VN du jeu** propose deux curseurs : 
 
 ## Les réglages qui restent sur cet appareil
 
-La plupart des réglages d'apparence se synchronisent avec tes autres appareils. **Display Size**, **Chat Font Size**, **Roleplay Avatars** et **Message avatar scale**, non. Ils sont enregistrés dans le navigateur que tu utilises. Pour savoir ce qui se synchronise, voir [Vue d'ensemble des paramètres](../settings/settings-overview.md).
+La plupart des réglages d'apparence se synchronisent avec tes autres appareils. **Display Size**, **Chat Font Size**, **Roleplay Avatars**, **Message avatar scale**, **Pulse accent colors**, **RGB Mode**, **Tint menus with the accent color**, **Marinara mouse pointer** et **Simplify Roleplay effects**, non. Ils sont enregistrés dans le navigateur que tu utilises. Pour savoir ce qui se synchronise, voir [Vue d'ensemble des paramètres](../settings/settings-overview.md).
 
 ## Guides associés
 

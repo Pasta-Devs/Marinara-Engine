@@ -25,7 +25,7 @@ Antes de empezar: añade al menos una cuenta en **Connections** (Conexiones). Co
 1. Haz clic en la pestaña del modo que quieras.
 2. Toca **Add** (Añadir; el botón **+**) en la parte superior del panel.
 
-Marinara crea el chat y lo abre. **Chat Settings** (Ajustes del chat) y un asistente de configuración se abren a su lado. El chat empieza con el nombre **New Conversation**, **New Roleplay** o **New Game**. Si guardaste un perfil de ajustes predeterminado con estrella para Conversation o Roleplay, Marinara lo aplica al chat nuevo. Consulta [Perfiles de ajustes](settings-profiles.md).
+Marinara crea el chat y lo abre junto con un asistente de configuración. En Conversation y Roleplay, **Chat Settings** (Ajustes del chat) se abre cuando terminas el asistente. El chat empieza con el nombre **New Conversation**, **New Roleplay** o **New Game**. Si guardaste un perfil de ajustes predeterminado con estrella para Conversation o Roleplay, Marinara lo aplica al chat nuevo. Consulta [Perfiles de ajustes](settings-profiles.md).
 
 Si no funcionó: si no tienes ninguna cuenta guardada, se abre la ventana **Add account** (Añadir cuenta) en lugar de un chat. Elige un servicio, haz clic en **Connect** (Conectar) y luego elige un modelo. Los pasos completos están en [Cómo conectarte a un proveedor de IA](../connections/connecting-to-a-provider.md).
 
@@ -52,16 +52,14 @@ Consulta [Descripción general de Chat Settings](chat-settings.md) para saber c�
 
 Eliminar es permanente. También detiene cualquier respuesta que aún se esté escribiendo para ese chat.
 
-Si el chat tiene varias ramas, el cuadro de diálogo dice cuántas hay y ofrece **Delete This Branch Only** (Eliminar solo esta rama) o **Delete All N branches** (Eliminar las N ramas). Para gestionar las ramas sin eliminar el chat, consulta [Eliminar una rama](branches.md#delete-a-branch).
-
-El ajuste de toda la app **Confirm before deleting** (Confirmar antes de eliminar) controla estos cuadros de diálogo. Está activado de forma predeterminada. Lo encontrarás en **Settings → General** (Configuración → General).
+Si el chat tiene varias ramas, el cuadro de diálogo dice cuántas hay y ofrece **Delete This Branch Only** (Eliminar solo esta rama) o **Delete All N Branches** (Eliminar las N ramas). Para gestionar las ramas sin eliminar el chat, consulta [Eliminar una rama](branches.md#delete-a-branch).
 
 ## Carpetas de chat
 
 Las carpetas agrupan chats dentro de una pestaña de modo.
 
 1. Abre una pestaña que tenga al menos un chat. Solo entonces aparece **New Folder** (Nueva carpeta) debajo de las pestañas.
-2. Haz clic en **New Folder**. La carpeta se llama **unnamed** (Sin nombre), y las siguientes, **unnamed 2** y **unnamed 3**.
+2. Haz clic en **New Folder**, escribe un nombre en el cuadro de diálogo **New folder** (Carpeta nueva) y haz clic en **Create** (Crear).
 
 | Para hacer esto | Haz esto |
 | --- | --- |

@@ -9,7 +9,7 @@ Marinara 组装要发给 AI 的文字时，会把每个 `{{tag}}` 换成它当�
 可以在以下这些地方写宏：
 
 - **Character Editor**(角色编辑器) 里的角色字段：Description、Personality、Backstory、Appearance、Scenario、Public Face(公开形象)、Example Dialogue、System Prompt、Post-History Instructions，以及 **Depth Prompt**。
-- **Persona Editor**(用户角色编辑器) 里的用户角色字段（和角色卡上同名的那几个字段）。
+- **Persona Editor**(用户角色编辑器) 里的用户角色字段（和角色卡上同名的那几个字段，但不包括用户角色没有的 System Prompt、Post-History Instructions 和 **Depth Prompt**）。
 - 世界书条目的 Description 和 Content 输入框。
 - **Preset Editor**(预设编辑器) 里的提示词预设小节。
 - 正则脚本的 Find、Replace、Trim 输入框。
@@ -110,7 +110,7 @@ Conversation 模式会自动往提示词里插入好几个内容块。这些宏�
 | `{{gameStoryboardKeyframeCount}}` | Game Mode(游戏模式) 当前的 **Keyframes per Turn**(每回合关键帧数) 目标值，范围 1 到 200，默认是 `3`。 |
 | `{{agent::TYPE}}` | 指定类型的智能体保存下来的输出。 |
 
-`{{reasoning}}` 给出的是发给模型的等级，即叠加了预设、账号和聊天设置之后的结果。**Maximum** 会显示为该模型接受的最高等级，所以可能读作 `max`、`xhigh` 或 `high`。因为 `off` 会被当作假值，所以 `{{#if reasoning}}` 只在模型思考时才保留其中的块。如果你的预设或聊天里已经有一个名为 `reasoning` 的变量，这个名字归那个变量所有。
+`{{reasoning}}` 给出的是发给模型的等级，即叠加了预设、模型和聊天设置之后的结果。**Maximum** 会显示为该模型接受的最高等级，所以可能读作 `max`、`xhigh` 或 `high`。因为 `off` 会被当作假值，所以 `{{#if reasoning}}` 只在模型思考时才保留其中的块。如果你的预设或聊天里已经有一个名为 `reasoning` 的变量，这个名字归那个变量所有。
 
 `{{lastGenerationType}}` 的值只是一个普通标签。应用里出现过的取值包括 `normal`、`continue`、`regenerate`、`impersonate`、`guided`、`autonomous`、`turn_game`、`preview`、`game_setup`、`lorebook_scan` 和 `retry_agents`。这份清单以后还会变长，所以只当举例看，不是固定集合。
 
@@ -134,7 +134,7 @@ Outlet 宏可以用在预设的提示词小节里，也可以用在 Conversation
 
 > **注意：** `{{lorebooksize::ID}}` 已弃用。要自动排序条目，改在 **Lorebook Writer**(世界书写入器) 中选择 **Growing**(递增)。
 
-`{{lorebooksize::ID}}` 展开为指定 ID 的世界书条目总数。将 `ID` 替换为世界书的 ID，可以从 **Lorebooks**(世界书) 面板复制。例如 ID 为 `V1StGXR8_Z5jdHi6B-myT` 且有 151 个条目时，`{{lorebooksize::V1StGXR8_Z5jdHi6B-myT}}` 展开为 `151`。
+`{{lorebooksize::ID}}` 展开为指定 ID 的世界书条目总数。将 `ID` 替换为世界书的 ID。要复制它，打开这本世界书，点击 **Copy lorebook ID**(复制世界书 ID)。例如 ID 为 `V1StGXR8_Z5jdHi6B-myT` 且有 151 个条目时，`{{lorebooksize::V1StGXR8_Z5jdHi6B-myT}}` 展开为 `151`。
 
 未知 ID 展开为 `0`。计数包含所有条目，无论是否启用或位于文件夹中。
 

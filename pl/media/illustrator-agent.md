@@ -8,16 +8,17 @@ Illustrator to agent przetwarzania końcowego, więc uruchamia się po tym, jak 
 
 Nie rysuje do każdej wiadomości. Po utworzeniu obrazu domyślnie czeka na 5 przyjętych wiadomości użytkownika i asystenta, zanim będzie mógł zrobić kolejny. Każdy czat Roleplay może zmienić tę liczbę. Swipe ani ponowne generowanie odpowiedzi nie przesuwają licznika. Jeśli agent uzna, że dana chwila nie zasługuje na obraz, pomija ją.
 
-Działa w czatach w trybie Roleplay i Game Mode. Jego instalacja dodaje też selfie i [wiadomości wideo](../conversation/selfies.md#video-messages) w trybie Conversation. Konfiguracja opisana w tym przewodniku dotyczy trybu Roleplay. Tryb Game Mode korzysta z jednego przełącznika (zobacz [Game Mode](#game-mode-the-game-illustrator-toggle)).
+Działa w czatach w trybie Roleplay i Game Mode. Jego instalacja dodaje też selfie i [wiadomości wideo](../conversation/selfies.md#video-messages) w trybie Conversation. Konfiguracja opisana w tym przewodniku dotyczy trybu Roleplay. Tryb Game Mode ma własny przełącznik i własne opcje (zobacz [Game Mode](#game-mode-the-game-illustrator-toggle)).
 
 ## Zanim zaczniesz
 
 Agent Illustrator pisze prompt, ale obraz rysuje osobny model obrazów. Potrzebujesz takiego modelu. Zobacz [Dostawcy generowania obrazów i konfiguracja](image-providers.md).
 
-Model obrazów możesz mu udostępnić na jeden z dwóch sposobów.
+Model obrazów możesz mu udostępnić na jeden z tych sposobów.
 
 1. Ustaw zadanie **Images** (obrazy) na zakładce **Jobs** (zadania) panelu **Connections** (Połączenia).
 2. Albo przypisz agentowi Illustrator własny model obrazów na jego ekranie **Open Setup** (pełna konfiguracja).
+3. Możesz też wybrać model tylko dla tego czatu na liście **Image model** (model obrazów) na karcie Illustrator w **Chat Settings**.
 
 Jeśli nie da się znaleźć żadnego modelu obrazów, obraz nie powstaje, a aplikacja prosi o wybranie modelu.
 
@@ -36,11 +37,11 @@ Pojawia się karta **Illustrator** z własnymi opcjami. Agenci zużywają dodatk
 
 ### Game Mode: przełącznik Game Illustrator
 
-Tryb Game Mode nie ma opcji **Prompt Mode** (tryb promptu) ani **Prompt Model** (model promptu). Otwórz **Chat Settings** gry i włącz **Game Illustrator** ("Auto-generate scene illustrations, NPC portraits, and location backgrounds during gameplay").
+Tryb Game Mode nie ma listy **Prompt Mode** (tryb promptu). Otwórz **Chat Settings** gry, znajdź **Illustrator** w sekcji **Agents** (agenci) i włącz **Game Illustrator**. Podczas gry tworzy on ilustracje scen, portrety postaci i tła miejsc. Poniżej pojawiają się wtedy jego pozostałe opcje, na przykład **Automatic Visuals** (automatyczne obrazy) i **Prompt Model** (model promptu).
 
 ## Wybór stylu graficznego
 
-Lista **Prompt Mode** (na karcie z etykietą **Prompt**) ustala styl graficzny każdego promptu, który pisze agent Illustrator. Nowy agent Illustrator startuje ze stylem **Background**.
+Lista **Prompt Mode** (na karcie z etykietą **Prompt**) ustala styl graficzny każdego promptu, który pisze agent Illustrator. Nowy agent Illustrator startuje ze stylem **Illustration**.
 
 | Styl | Co rysuje |
 | --- | --- |
@@ -118,7 +119,7 @@ Klipy korzystają z modelu wideo ustawionego w **Scene Videos** (wideo sceny), a
 - Przy **Clips only** każde uruchomienie to klip, **Video Run Interval** ustala, jak często działa agent Illustrator, a **Image Run Interval** jest ukryte.
 - Czat bez własnej wartości korzysta z **Video Run Interval** z ekranu **Open Setup** albo z wartości 5.
 - **0**: Illustrator nie tworzy klipów automatycznie. Dotyczy to także próśb `[illustrate]`, które dostają wtedy obraz.
-- Jedna odpowiedź dostaje najwyżej tyle klipów, ile wskazuje **Filmy na odpowiedź** (filmy na odpowiedź) w **Ustawienia → Obrazy i wideo → Generowanie wideo** (ustawienia, obrazy i wideo, generowanie wideo).
+- Jedna odpowiedź dostaje najwyżej tyle klipów, ile wskazuje **Maks. liczba filmów na odpowiedź** (filmy na odpowiedź) w **Ustawienia → Obrazy i wideo → Generowanie wideo** (ustawienia, obrazy i wideo, generowanie wideo).
 - Nadal możesz animować obraz z galerii. Przy **Clips only** przycisk **Illustrate** przy wiadomości tworzy klip.
 - Swipe odpowiedzi, która dostała klip, liczy się jako nowa odpowiedź i może dostać własny klip. Wcześniejszy swipe zachowuje swój klip.
 
@@ -170,7 +171,7 @@ Stałe cechy pochodzą z pola **Appearance**. Jeśli zawiera ono już tagi Danbo
 
 Po włączeniu **Attach Card Appearance** model piszący prompt dostaje też pełną treść pola Appearance każdej karty i persony w czacie, więc treść długich kart i kart zbiorowych (opisujących kilka postaci) nie jest ucinana. Karty zbiorowe opisujące kilka postaci w formacie `[NAME] tags | [NAME] tags` są rozpisywane osobno dla każdej postaci. Model kopiuje stałe cechy do pasującego opisu, traktuje tagi ubrań z karty jako ustawienie domyślne, które tracker lub scena zastępuje, i pomija postacie nieobecne w scenie. Gdy opisy wrócą, Marinara dopisuje do głównego promptu wiersz z wyglądem tylko dla widocznej postaci, której model nie dał opisu. Gdy model pomija opisy całkowicie, Marinara dopisuje wiersz tylko dla postaci, które wymienił jako widoczne, i pomija tę, której tagi są już w głównym prompcie.
 
-Nie trzeba niczego ustawiać. Opisy pojawiają się tylko dla usługi NovelAI na jej własnym serwerze, więc proxy ani inna usługa nie są tym objęte. Po włączeniu **Pokazuj polecenia mediów przed wysłaniem** okno podglądu pokazuje opisy pod głównym promptem, tylko do odczytu. Główny prompt edytuje się jak zwykle.
+Nie trzeba niczego ustawiać. Opisy pojawiają się tylko dla usługi NovelAI na jej własnym serwerze, więc proxy ani inna usługa nie są tym objęte. Po włączeniu **Przeglądaj prompty obrazów i wideo** okno podglądu pokazuje opisy pod głównym promptem, tylko do odczytu. Główny prompt edytuje się jak zwykle.
 
 ## Zapisywanie w galeriach i podgląd promptu
 

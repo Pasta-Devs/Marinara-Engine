@@ -12,7 +12,7 @@
 
 1. 打开聊天。
 2. 在 **Presets** 面板里找到一行预设。在电脑上，鼠标指向这一行才会显示它的按钮。
-3. 点击对勾形状的 **Assign to chat**(指派给聊天) 按钮。对勾表示这个预设正在使用。再点一次就取消指派。
+3. 点击带加号的聊天按钮（**Add … to the active chat**(添加到当前聊天)）。对勾表示这个预设正在使用。点击对勾就取消指派。
 
 从 **Chat Settings**(聊天设置)：
 
@@ -26,19 +26,19 @@
 ## 新建预设
 
 1. 从顶栏打开 **Presets** 面板。
-2. 点击 **Create preset**(创建预设)（加号图标），**Create preset** 窗口打开。
+2. 点击 **Add**(添加)（加号图标），**Create preset**(创建预设) 窗口打开。
 3. 填写 **Name**(名称)。这一项必填。想的话再填一个 **Description**(描述)。
 4. 点击 **Create**(创建)。预设会在 **Preset Editor** 里打开。
 5. 在 **Sections**(小节) 选项卡里搭建提示词。
-6. 点击右上角的 **Save**(保存)。
+6. 如果在其他选项卡里改了什么，点击右上角的 **Save**(保存)。
 
-编辑器不会自动保存。每次改动后都要点 **Save**。如果带着未保存的改动离开，会弹出一条警告，上面有 **Keep editing**(继续编辑)、**Discard**(放弃) 和 **Save & close**(保存并关闭)。
+**Sections**(分段) 选项卡会自动保存：编辑分段、分组和变量时随改随存。在其他选项卡里，改动后要点 **Save**。**Revert**(还原) 会回到上次保存的状态。如果带着未保存的改动离开编辑器，Marinara 会替你保存。
 
-要导出预设，点击顶栏的向上箭头图标（提示文字是 **Export preset**(导出预设)）。如果有未保存的改动，Marinara 会先让你保存。要删除预设，点击垃圾桶图标。
+要导出预设，点击顶栏的 **More**(更多，三个点)，再点击 **Export preset**(导出预设)。如果有未保存的改动，Marinara 会先让你保存。要删除预设，点击 **More**，再点击 **Delete preset**(删除预设)。
 
 ## Presets 面板
 
-面板有四个选项卡：**Prompts**(提示词)、**Regexes**(正则)、**Tools**(工具) 和 **Profiles**(方案)。每个选项卡顶部都有相同的一排按钮和搜索框。在 **Prompts** 选项卡中，用 **Create preset** 新建预设，用 **Import preset** 加载 `.json` 文件，或用 **Select presets** 一次导出或删除多个预设。**Select all presets**(选择所有预设) 会勾选搜索结果中的每个预设。**Regexes** 选项卡存放[正则脚本](../extending/regex-scripts.md#manage-your-scripts)，**Tools** 选项卡存放[自定义工具](../extending/custom-tools.md)，**Profiles** 选项卡存放[聊天设置方案](../chats/settings-profiles.md#the-profiles-tab)。
+面板有四个选项卡：**Prompts**(提示词)、**Regexes**(正则)、**Tools**(工具) 和 **Profiles**(方案)。每个选项卡顶部都有相同的一排按钮和搜索框。在 **Prompts** 选项卡中，用 **Add** 新建预设，或用 **Import / Export**(导入 / 导出) 加载 `.json` 或 `.zip` 文件，或把预设保存为文件。要一次移动、导出或删除多个预设，点击 **More actions**(更多操作，搜索框旁边的三个点)，再点击 **Select presets**(选择预设)。**Select all**(全选) 会勾选搜索结果中的每个预设。**Regexes** 选项卡存放[正则脚本](../extending/regex-scripts.md#manage-your-scripts)，**Tools** 选项卡存放[自定义工具](../extending/custom-tools.md)，**Profiles** 选项卡存放[聊天设置方案](../chats/settings-profiles.md#the-profiles-tab)。
 
 - **Search presets**(搜索预设) 用来筛选列表。
 - 排序菜单的选项有 **Manual order**(手动排序)、**A-Z**、**Z-A**、**Newest** 和 **Oldest**、**Most tokens**(Token 数从多到少) 和 **Fewest tokens**(Token 数从少到多)。大小按启用的小节本身的文本估算，也就是预设每次都会发送的指令。角色、世界书、聊天历史等标记小节按聊天填充，因此不计入大小。每行都会显示估算值。选 **Manual order** 时，可以拖动一行，或者在获得焦点的行上按 <kbd>Alt</kbd>+<kbd>Up</kbd> 或 <kbd>Alt</kbd>+<kbd>Down</kbd>。在触屏上，长按一行就能把它拿起来。
@@ -54,7 +54,7 @@
 
 | 选项卡 | 内容 |
 | --- | --- |
-| **Overview**(总览) | 名称、描述、包装格式和作者。 |
+| **Overview**(总览) | 名称、作者、描述、图片和包装格式。 |
 | **Parameters**(参数) | 初始生成设置。见[生成参数](generation-parameters.md)。 |
 | **Sections** | 提示词的结构，由块和标记搭成。 |
 | **Prompts** | Conversation 和 Game 聊天用的模式提示词。 |
@@ -96,14 +96,14 @@
 
 要撤销改动，就把内置版本恢复回来：
 
-1. 打开这个预设。一旦它和内置版本不同，顶栏里就会出现一个圆形箭头图标（提示文字是 **Restore defaults**(恢复默认值)）。
-2. 点击它，再点击 **Restore defaults** 确认。你对这个预设已保存和未保存的改动都会被替换。
+1. 打开这个预设，点击顶栏的 **More**(三个点)。一旦它和内置版本不同，菜单里就会有 **Restore defaults**(恢复默认值)。
+2. 点击 **Restore defaults**，再点击一次 **Restore defaults** 确认。你对这个预设已保存和未保存的改动都会被替换。
 
 在 **Presets** 面板里删除这个预设，也只会恢复它的默认值，而不会把它移除，所以使用它的聊天仍会保留它。
 
 如果某次更新带来了这个预设的新版本，只有在你没有编辑过这个预设时，Marinara 才会应用新版本。如果编辑过，你的改动会保留，用 **Restore defaults** 就能换上新版本。
 
-这个预设只提供提示词文字，不提供生成参数，所以它的 **Parameters** 选项卡里没有任何设置。它旧版保存的采样、推理、格式和 Token 设置会被忽略，改用你的账号设置、聊天覆盖值和应用默认值。
+这个预设只提供提示词文字，不提供生成参数，所以它的 **Parameters** 选项卡里没有任何设置。它旧版保存的采样、推理、格式和 Token 设置会被忽略，改用你的模型设置、聊天覆盖值和应用默认值。
 
 <a id="sections-and-markers"></a>
 
@@ -149,8 +149,9 @@
 
 1. 点击小节的名字或箭头，展开它。
 2. 修改它的 **Name** 或角色（**System**、**User** 或 **Assistant**）。
-3. 如果是 **Prompt Block**，编辑 **Content**(内容)。它支持[宏](macros.md)。
-4. 点击右上角的 **Save**。
+3. 如果是 **Prompt Block**，编辑文字。它支持[宏](macros.md)。
+
+每次改动都会自动保存。
 
 行上的控件：
 
@@ -196,7 +197,7 @@ XML 适合大多数模型。只有某个模型在没有标签时回答得更好�
 
 ## Conversation 和 Game 聊天
 
-这些聊天不从 Sections 组装提示词，而是用一条模式提示词。在 **Chat Settings** 里，**Prompt Preset** 一节有一个 **Prompt source**(提示词来源) 下拉菜单，列出你的预设。它初始显示 **Default conversation prompt**(默认对话提示词) 或 **Default game prompt**(默认游戏提示词)；一个预设都没有时，显示 **No presets available**。在 **Presets** 面板里，指派按钮会显示“Prompt presets are not available in conversation mode.”
+这些聊天不从 Sections 组装提示词，而是用一条模式提示词。在 **Chat Settings** 里，**Prompt Preset** 一节有一个 **Prompt source**(提示词来源) 下拉菜单，列出你的预设。它初始显示 **Default conversation prompt**(默认对话提示词) 或 **Default game prompt**(默认游戏提示词)；一个预设都没有时，显示 **No presets available**。打开 Conversation 聊天时，**Presets** 面板里没有把预设添加到聊天的按钮。
 
 下拉菜单下方有一个标记，显示提示词来自哪里。
 
@@ -250,7 +251,6 @@ Game 聊天还提供更多控件。**Story style**、**Violence**、**Content bo
 1. 在 **Sections** 选项卡里点击 **Add Section**，再点 **Recent History**。它会紧接着放在 **Chat History** 后面。
 2. 展开它，设置 **Recent messages**(近期消息数)。默认值为 4。
 3. 把会变化的小节，比如 **Lorebook Marker**(世界书标记) 或智能体小节，拖到 **Chat History** 和 **Recent History** 之间。
-4. 点击 **Save**。
 
 这样有两个好处。模型在最新消息附近读到变化的细节，更容易记住它们。较早的消息在相邻两次发送时保持不变，因此支持提示词缓存的服务商可以复用它们。使用 Claude 并开启缓存时，历史的缓存点会放在较早消息的末尾。
 

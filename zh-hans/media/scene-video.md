@@ -6,30 +6,30 @@
 
 Game Mode 和 **Animate illustration**(让插图动起来) 始终从图片开始，所以要先生成或上传一张。在 Roleplay 中，`/video` 和 Gallery 的 **Video**(视频) 按钮遵循 Illustrator 的 **First frame**(首帧) 设置。未选择 First frame 时，它们不需要图片。
 
-场景视频使用一类单独的账号：**Video Generation**(视频生成)，而不是普通的图像生成。生成好的短片会随聊天一起保存，并显示在 Gallery 里，可以在那里固定、下载或观看。
+场景视频需要的是视频模型，而不是图像模型。生成好的短片会随聊天一起保存，并显示在 Gallery 里，可以在那里固定、下载或观看。
 
 ## 设置视频服务
 
 1. 点击顶栏里的 **Connections**(连接)，再点击 **Add**(添加)。**Add account**(添加账号) 窗口随即打开。
-2. 在 **Images & video**(图像与视频) 部分选择一个服务。可用的服务列在下面。
+2. 在类型按钮中点击 **Video**(视频)，再选择一个服务。可用的服务列在下面。
 3. 云端服务需要粘贴 API 密钥。本地 ComfyUI 不需要。SwarmUI 只有在你的服务器要求账号时才需要 Swarm Auth Token。
-4. 点击 **Connect**(连接)，然后选一个模型或保留默认值。NanoGPT 没有默认值，所以要从它的列表里选一个。ComfyUI 则不要设置模型，除非工作流用到了 `%model%`。SwarmUI 的模型可填可不填。
+4. 点击 **Connect**(连接)。在 **Found in … — use it for:**(找到的模型用于) 下勾选 **Video**。如果那一行有空的输入框，就填入模型 ID。点击 **Done**(完成)。NanoGPT 没有默认值，所以要从它的列表里选一个。对 ComfyUI 来说，只有工作流用到 `%model%` 时模型才有意义，否则填任何名称都行。对 SwarmUI，填入你服务器上的一个模型。
 5. 打开视频模型，点击 **Test video**(测试视频) 检查它。
 
 每个服务都会填入默认地址，适用时还会填入默认模型。NanoGPT 没有默认模型，所以要自己选一个。
 
 | 视频服务 | 默认模型 | 说明 |
 | --- | --- | --- |
-| **Google AI Studio** | `gemini-omni-flash-preview` | 通过 Gemini API 运行 Gemini Omni 和 Veo 模型。 |
-| **xAI Imagine** | `grok-imagine-video-1.5` | 通过 xAI Videos API 调用 Grok Imagine 视频。 |
-| **OpenRouter Video** | `google/veo-3.1` | 可以手动填写任意 OpenRouter 视频模型 ID。 |
+| **Google Gemini** | `gemini-omni-flash-preview` | 通过 Gemini API 运行 Gemini Omni 和 Veo 模型。 |
+| **xAI / Grok** | `grok-imagine-video-1.5` | 通过 xAI Videos API 调用 Grok Imagine 视频。 |
+| **OpenRouter** | `google/veo-3.1` | 可以手动填写任意 OpenRouter 视频模型 ID。 |
 | **NanoGPT** | 无，需自行选择 | 通过 NanoGPT 调用视频模型。 |
 | **Atlas Cloud** | `google/veo3.1/text-to-video` | 托管的文生视频和图生视频模型。 |
 | **Seedance 2.0** | `seedance-2-0` | 支持纯文本、首帧以及首尾帧模式。 |
 | **ComfyUI** | 由工作流决定 | 本地 WAN 及其他 API 格式的视频工作流。 |
 | **SwarmUI** | 由工作流决定 | 通过你的 SwarmUI 服务器运行的 ComfyUI 视频工作流。 |
 
-**Google AI Studio** 覆盖两个模型系列。**Gemini Omni** 使用 `gemini-omni-flash-preview`，**Google Veo** 使用 `veo-3.1-generate-preview`。运行哪一个，取决于你选的模型。
+**Google Gemini** 覆盖两个模型系列。**Gemini Omni** 使用 `gemini-omni-flash-preview`，**Google Veo** 使用 `veo-3.1-generate-preview`。运行哪一个，取决于你选的模型。
 
 使用 **ComfyUI** 时，填 `http://127.0.0.1:8188`，并把 API 格式的视频工作流粘贴到 **ComfyUI workflow (required)**(ComfyUI 工作流，必填) 里。占位符和输出节点见 [ComfyUI 工作流设置](comfyui.md#comfyui-video-workflows)。
 
@@ -37,7 +37,7 @@ Game Mode 和 **Animate illustration**(让插图动起来) 始终从图片开始
 
 ### 设为默认视频模型
 
-想让没有自己视频模型的聊天也能用某个视频模型，就在 **Connections** 面板的 **Jobs**(分工) 选项卡上设置 **Video** 工作。Chat Settings(聊天设置) 里显示为 **Default video provider**(默认视频服务商)。既没有聊天模型也没有默认模型时，视频操作会提示你先选一个。
+想让没有自己视频模型的聊天也能用某个视频模型，就在 **Connections** 面板的 **Jobs**(分工) 选项卡上设置 **Video** 工作。在 Conversation 聊天的 Chat Settings(聊天设置) 里，它显示为 **Default video provider**(默认视频服务商)。既没有聊天模型也没有默认模型时，视频操作会提示你先选一个。
 
 ### 视频提示词指令
 
@@ -51,8 +51,8 @@ Game Mode 和 **Animate illustration**(让插图动起来) 始终从图片开始
 
 - Gemini Omni：10s，1 到 60s，16:9，服务商默认分辨率。
 - Google Veo：8s，4、6 或 8s，16:9，720p。
-- xAI Imagine：10s，1 到 15s，16:9，720p。
-- OpenRouter Video：10s，1 到 60s，16:9，720p。
+- xAI / Grok：10s，1 到 15s，16:9，720p。
+- OpenRouter：10s，1 到 60s，16:9，720p。MiniMax Hailuo 3 Max 为 5 到 15s，Seedance 2.5 为 4 到 30s。
 - Atlas Cloud：8s，1 到 60s，16:9，720p。
 - Seedance 2.0：5s，4 到 15s，16:9，720p。
 - ComfyUI 和 SwarmUI：5s，1 到 60s，16:9，720p。
@@ -89,13 +89,15 @@ Gallery 顶部操作行里的 **Video** 会为最新回复生成一段短片，�
 
 ### 在 Game Mode 中
 
-1. 确认 **Images** 下至少有一张图片。用 **Illustrate**(生成插图) 生成，或上传一张。
+1. 确认游戏有一张场景插图。可以用 **Illustrate**(生成插图) 生成。短片从最新的一张开始。
 2. 点击 Gallery 顶部操作行里的 **Video**。
 3. 如果在 **Settings → Images & Video → Overall Generations**(设置 → 图像与视频 → 总体生成) 下开启了 **Review image and video prompts**，先查看或修改提示词，再点击 **Generate**(生成)。取消不会发出请求。
 4. 按钮会显示 **Generating...**，同时有一条横幅提示视频正在生成。
 5. 完成后，短片会出现在 **Videos** 下。
 
-如果没有图片，Marinara 会提示：“Add or generate a gallery image before generating a scene video.”先生成或上传一张，再试一次。
+如果没有插图，Marinara 会提示：“Generate a scene illustration before generating a scene video.”先生成一张，再试一次。要让上传的图片动起来，见[让一张图片动起来](#animate-one-picture)。
+
+<a id="animate-one-picture"></a>
 
 ### 让一张图片动起来
 
@@ -111,17 +113,17 @@ Gallery 顶部操作行里的 **Video** 会为最新回复生成一段短片，�
 
 八种服务都能根据你的图片生成短片。
 
-- **Google AI Studio (Gemini Omni)**：时长最长 60 秒，写在提示词里。
-- **Google AI Studio (Veo)**：画质出色，时长固定为 4、6 或 8 秒。给图片做动画时使用 8 秒。
-- **xAI Imagine**：1 到 15 秒，提示词长度上限比其他服务短。
-- **OpenRouter Video**：1 到 60 秒，可以使用你的账号支持的任意视频模型。
+- **Google Gemini (Gemini Omni)**：时长最长 60 秒，写在提示词里。
+- **Google Gemini (Veo)**：画质出色，时长固定为 4、6 或 8 秒。给图片做动画时使用 8 秒。
+- **xAI / Grok**：1 到 15 秒，提示词长度上限比其他服务短。
+- **OpenRouter**：1 到 60 秒，可以使用你的账号支持的任意视频模型。
 - **NanoGPT**：1 到 60 秒，没有默认模型。
 - **Atlas Cloud**：加载 Atlas Cloud 当前的视频模型目录，图生视频模型排在前面，每个模型都标出按输出视频每秒计算的起始价格。加载失败时，Marinara 会显示 Veo 3.1 和 Seedance 2.0 的初始模型。你可以输入准确的模型 ID。模型自身的限制仍然适用。
 - **Seedance 2.0**：4 到 15 秒，支持首帧和首尾帧两种模式。需要参考图的公网链接。
 - **ComfyUI**：通过你的 API 格式工作流在本地生成。工作流用到 `%reference_image_name%` 时，Marinara 会直接上传参考图。
 - **SwarmUI**：通过你的工作流和 SwarmUI 服务器在本地生成。参考图通过 `%reference_image%` 传入。
 
-视频任务很慢。服务启动任务后，Marinara 会一直等待并检查，直到短片生成完毕。一段短片可能要几分钟。本地的大型 WAN 模型可能需要超过默认的 30 分钟。调高 `VIDEO_GEN_TIMEOUT_MS`，然后重启 Marinara。
+视频任务很慢。服务启动任务后，Marinara 会一直等待并检查，直到短片生成完毕。一段短片可能要几分钟。本地的大型 WAN 模型可能需要超过默认的 30 分钟。在 **Settings → Advanced → Request timeouts**(设置 → 高级 → 请求超时) 里调高 **Video generation**(视频生成)，然后重启 Marinara。
 
 ### Atlas Cloud 模型之间的差异
 
@@ -158,20 +160,20 @@ Game Mode 还有第二个生成场景视频的地方：**Game Assets**(游戏素
 
 ## 为聊天选择视频模型
 
-每个聊天在 **Chat Settings → Agents → Scene Videos**(聊天设置 → 智能体 → 场景视频) 下选择自己的视频模型。
+每个聊天在 **Illustrator** 卡片上选择自己的视频模型，位置是 **Chat Settings → Agents → Illustrator → Scene Videos**(聊天设置 → 智能体 → Illustrator → 场景视频)。
 
-- **Roleplay** 显示一张 **Scene Videos** 卡片（“Generate manual MP4 scene videos from gallery images”）。它只有一个控件，即视频模型列表。
-- **Game Mode** 显示一张 **Scene Videos** 卡片（“Generate MP4 scene videos from game illustrations”），控件更多。视频模型列表用来选模型。**Game Video Prompt**(游戏视频提示词) 是决定图片如何动起来的模板。内置默认值是 **Cinematic Scene Video**。**Edit Video Prompt Presets**(编辑视频提示词预设) 用来为这个聊天添加和编辑你自己的副本。
+- **Roleplay**：**Scene Videos**（“Generate manual MP4 scene videos from gallery images”）只有一个控件，即视频模型列表。
+- **Game Mode**：先开启 **Enable Scene Videos**(启用场景视频)，它在新游戏里是关闭的。开启后，下方会出现控件更多的 **Scene Videos**（“Generate MP4 scene videos from game illustrations”）。视频模型列表用来选模型。**Game Video Prompt**(游戏视频提示词) 是决定图片如何动起来的模板。内置默认值是 **Cinematic Scene Video**。要修改它的文字，就在 **Settings → Images & Video → Prompt Overrides → Video prompt templates** 里编辑 **Game Video**。
 
 在 Game Mode 中，**Game Video Prompt** 控制 Gallery 和 Game Assets 里手动生成的视频。Roleplay 的 Gallery 动画则改用 **Roleplay Gallery Animation Director**。Storyboard 智能体有自己的默认 **Storyboard Video Prompt**(分镜视频提示词)。每个聊天都可以在 **Chat Settings → Agents → Storyboards**(聊天设置 → 智能体 → 分镜) 下覆盖它。重置后会回到 Storyboard 智能体的默认值。
 
-新建 Game Mode 聊天时，设置向导的 **Features**(功能) 步骤里有视频模型选择器，开启视觉生成之后才会出现。
+新建 Game Mode 聊天时，设置向导的 **Features**(功能) 步骤里有视频模型选择器，开启 **Illustrator** 之后才会出现。
 
 ## 视频生成设置
 
-有些视频默认值是应用全局的。打开 **Settings → Images & Video**(设置 → 图像与视频)，找到 **Video Generation** 一节，它的说明是“Set default clip lengths and edit reusable video prompts for Game, Gallery, and Calls”。
+有些视频默认值是应用全局的。打开 **Settings → Images & Video**(设置 → 图像与视频)，找到 **Video Generation** 一节，它的说明是“Set default clip lengths for Game, Gallery, and Calls”。
 
-- **Scene video fallback length**(场景视频备用时长)：只在所选视频模型没有自己的时长时使用。默认 10 秒，范围是 1 到 60。
+- **Default scene video length**(场景视频默认时长)：只在所选视频模型没有自己的时长时使用。默认 10 秒，范围是 1 到 60。
 - 同一选项卡 **Prompt Overrides**(提示词覆盖) 分区中的 **Video prompt templates**(视频提示词模板)：编辑可复用的视频提示词。**Roleplay Gallery Animation Director** 设置在生成 Roleplay Gallery 短片之前发给 Prompt Model 的指令。其中的 `${durationSeconds}` 变量会变成短片时长。
 - **Max videos per reply**(每条回复的最大视频数)：Conversation 角色在一条回复中能发送多少条视频消息，以及 Illustrator 为一条 Roleplay 回复添加多少段短片。默认 3，范围是 1 到 10。每个 Conversation 角色最多发送一段。这项限制会影响群聊和一次请求多个视频的情况。调高它可以让更多角色发送短片。调低它可以节省请求。超出上限的短片会被跳过。`/video` 和 Gallery 的 **Video** 按钮不计入。
 - **Animated expression length**(动态表情时长) 属于会动的角色立绘。见[动态表情](animated-expressions.md)。
@@ -184,11 +186,11 @@ Game Mode 还有第二个生成场景视频的地方：**Game Assets**(游戏素
 
 ### "Choose a Video Generation connection"
 
-聊天还没有视频模型。打开 **Chat Settings → Agents → Scene Videos**，选一个。如果列表是空的，就到 **Connections** 下添加一个。
+聊天还没有视频模型。打开 **Chat Settings → Agents → Illustrator → Scene Videos**，选一个。在 Game Mode 里，要先在那里开启 **Enable Scene Videos**。如果列表是空的，就到 **Connections** 下添加一个。
 
-### "Add or generate a gallery image before generating a scene video"
+### "Generate a scene illustration before generating a scene video"
 
-Game Mode 和 **Animate illustration** 需要已有图片。未选择首帧时，Roleplay 可以只根据故事生成短片。用 **Illustrate** 生成、上传一张图片，或者对已有图片点击 **Animate illustration**。
+Game Mode 的 **Video** 按钮需要一张场景插图。用 **Illustrate** 生成一张，或者对已有图片点击 **Animate illustration**。未选择首帧时，Roleplay 可以只根据故事生成短片。
 
 ### 视频生成很慢
 

@@ -106,7 +106,7 @@ Las páginas de referencia:
 
 ## Probar tu conjunto de reglas
 
-Antes de empezar, activa **Allow custom Agent imports** (Permitir importaciones de agentes personalizados) en **Settings → Advanced → Danger Zone** (Configuración → Avanzado → Zona de peligro). Los conjuntos de reglas importados usan el mismo interruptor de seguridad que los agentes importados, así que está desactivado hasta que lo actives. La importación también necesita acceso desde localhost o el secreto de administrador (**Settings → Advanced → Admin Access**, Configuración → Avanzado → Acceso de administrador).
+Antes de empezar, activa **Allow custom Agent imports** (Permitir importaciones de agentes personalizados) en **Settings → Advanced → Danger Zone** (Configuración → Avanzado → Zona de peligro). Los conjuntos de reglas importados usan el mismo interruptor de seguridad que los agentes importados, así que está desactivado hasta que lo actives. La importación también necesita acceso desde localhost o el secreto de administrador (**Settings → Advanced → Server & Updates → Admin Access**, Configuración → Avanzado → Servidor y actualizaciones → Acceso de administrador).
 
 1. Abre el panel **Agents** (Agentes) y elige el botón **Import agents** (Importar agentes), el icono de descarga de la fila de botones de la parte superior del panel.
 2. Elige **Game Mode ruleset** (Conjunto de reglas de Game Mode) y selecciona tu archivo JSON, o un archivo de paquete de conjunto de reglas que termine en `.ruleset.json` (consulta [Compartir tu conjunto de reglas](#sharing-your-ruleset)).

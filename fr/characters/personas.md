@@ -5,7 +5,7 @@ Un persona est la fiche de personnage qui te représente dans un chat : ton nom,
 ## Créer un persona
 
 1. Clique sur **Personas** dans la barre de navigation supérieure. Si tu ne le vois pas, ouvre d'abord **More** (plus).
-2. Clique sur **New** (nouveau). La fenêtre **Create Persona** (créer un persona) s'ouvre.
+2. Clique sur **Add** (ajouter). La fenêtre **Create persona** (créer un persona) s'ouvre.
 3. Saisis un nom dans **Name** (nom). C'est le seul champ obligatoire.
 4. Clique sur **Create** (créer).
 
@@ -30,13 +30,13 @@ Le panneau **Personas** est ta bibliothèque de personas. Clique sur une ligne p
 | --- | --- |
 | **Download** (télécharger) | Ouvre le [Card Browser](bot-browser.md), où tu trouves aussi des personas sur PlotLight. |
 | **Open Library** (ouvrir la bibliothèque) | Ouvre la Persona Library en pleine page, avec la même grille et le même aperçu que la Character Library. |
-| **New** | Crée un persona. |
-| **Import** (importer) | Ouvre la fenêtre **Import Persona** (importer un persona). |
-| **Select** (sélectionner) | Active le mode sélection, pour supprimer et exporter en bloc. |
+| **Add** | Crée un persona. |
+| **Import / Export** (importer / exporter) | Ouvre la fenêtre **Import / Export Personas**. |
+| **More actions** (plus d'actions, **⋯**) | **Select personas** (sélectionner des personas) active le mode sélection, pour en déplacer, exporter ou supprimer plusieurs à la fois. |
 | Champ de recherche | Texte indicatif **Search personas/tags** (rechercher des personas/tags). Il cherche dans le nom, la description, le commentaire et les tags. Pour les recherches par tag, voir [Recherche](library-organization.md#search). |
 | Menu déroulant de tri | **Manual order** (ordre manuel), **A-Z**, **Z-A**, **Newest**, **Oldest**, **Most tokens** (le plus de tokens) ou **Fewest tokens** (le moins de tokens) (taille estimée, également affichée sur chaque ligne). |
 | **New Folder** (nouveau dossier) | Crée un dossier. Un dossier peut contenir d'autres dossiers : voir [Sous-dossiers](library-organization.md#folders-inside-folders). |
-| **Tags** | Déploie la liste des tags pour filtrer. |
+| **Tags** | Ouvre la liste des tags pour filtrer. Voir [Tags](library-organization.md#tags). |
 
 En **Manual order**, fais glisser une ligne, ou appuie sur <kbd>Alt</kbd>+<kbd>Up</kbd> ou <kbd>Alt</kbd>+<kbd>Down</kbd> sur une ligne qui a le focus. Sur écran tactile, appuie longuement sur une ligne pour la saisir. Passe le pointeur sur une ligne pour voir **Duplicate** (dupliquer) et **Delete** (supprimer). Un bouton **Load more** (charger plus) apparaît quand tes personas ne tiennent pas sur une seule page. Sans aucun persona, le panneau affiche **No personas yet**.
 
@@ -56,7 +56,7 @@ Ouvrir un persona remplace la zone de chat par le Persona Editor en pleine page.
 
 Quitter l'éditeur enregistre d'abord tes modifications. Si l'enregistrement échoue, l'éditeur reste ouvert avec ton brouillon.
 
-L'éditeur de persona fonctionne comme l'[éditeur de personnage](creating-and-editing-characters.md#the-character-editor-at-a-glance) : un panneau latéral regroupe ses sections, et l'éditeur en affiche une à la fois. Les notes ci-dessous couvrent ce qui diffère.
+L'éditeur de persona fonctionne comme l'[éditeur de personnage](creating-and-editing-characters.md#the-character-editor-at-a-glance) : un panneau latéral regroupe ses sections, et toutes les sections se trouvent sur une seule page que tu fais défiler. Les notes ci-dessous couvrent ce qui diffère.
 
 | Section | Notes propres aux personas |
 | --- | --- |
@@ -107,13 +107,13 @@ La section **Game stats** comporte deux blocs distincts : **Activer Persona Stat
 
 ## Importer et exporter des personas
 
-Les personas utilisent la même fenêtre d'import et les mêmes formats d'export que les personnages. Pour importer, clique sur **Importer** dans le panneau **Personas**. La fenêtre **Importer un persona** accepte les mêmes fichiers que **Importer un personnage**, plusieurs à la fois. Pour exporter, clique sur **…**, puis sur **Exporter le persona** dans l'éditeur, ou utilise **Exporter** en mode sélection. La fenêtre **Exporter le persona** propose **Marinara Native** (natif Marinara), **Compatible JSON** (JSON compatible) et **Compatible PNG Card** (fiche PNG compatible). Voir [Importer et exporter des personas](import-export.md#import-and-export-personas).
+Les personas utilisent la même fenêtre d'import et les mêmes formats d'export que les personnages. Pour importer, clique sur **Import / Export** dans le panneau **Personas**, puis sur **Import** (importer). La fenêtre **Import Persona** (importer un persona) accepte les mêmes fichiers que **Import character** (importer un personnage), plusieurs à la fois. Pour exporter, clique sur **…**, puis sur **Export persona** dans l'éditeur, ou choisis-en plusieurs avec **Import / Export**, puis **Export** (exporter). La fenêtre **Export Persona** propose **Marinara Native** (natif Marinara), **Compatible JSON** (JSON compatible) et **Compatible PNG Card** (fiche PNG compatible). Voir [Importer et exporter des personas](import-export.md#import-and-export-personas).
 
 ## Dupliquer ou supprimer un persona
 
 Pour dupliquer, clique sur **Duplicate** dans une ligne ou sur **Duplicate persona** dans le menu **…** de l'éditeur. La copie s'appelle "{original name} (Copy)" et garde tous les champs de fiche, les couleurs, les caractéristiques et les champs Convo. Aucun chat ne change de persona.
 
-Pour supprimer, clique sur **Delete** dans une ligne ou sur **Delete persona** dans le menu **…** de l'éditeur, puis confirme. Tu ne peux pas annuler la suppression. Pour en supprimer plusieurs, clique sur **Select**, coche les personas et utilise **Delete** dans la barre de sélection. Si une suppression échoue, ces personas restent sélectionnés pour que tu puisses réessayer.
+Pour supprimer, clique sur **Delete** dans une ligne ou sur **Delete persona** dans le menu **…** de l'éditeur, puis confirme. Tu ne peux pas annuler la suppression. Pour en supprimer plusieurs, clique sur **More actions** (**⋯**), puis sur **Select personas**, coche les personas et utilise **Delete** dans la barre de sélection. Si une suppression échoue, ces personas restent sélectionnés pour que tu puisses réessayer.
 
 <a id="move-a-card-between-characters-and-personas"></a>
 
@@ -132,7 +132,7 @@ Pour garder la fiche et créer plutôt une copie indépendante dans l'autre bibl
 
 ## Ajouter un persona comme personnage
 
-**Add persona as character**, dans le menu **…** de l'en-tête de l'éditeur, crée une nouvelle fiche parmi tes personnages. Elle reprend le nom, la description, la personnalité, le scénario, le passé, l'apparence, les tags, le créateur, la version et l'avatar. Le persona reste tel quel. Pour modifier la nouvelle fiche, voir [Créer et modifier des personnages](creating-and-editing-characters.md).
+**Add persona as character**, dans le menu **…** de l'en-tête de l'éditeur, crée une nouvelle fiche parmi tes personnages. Elle reprend tous les champs de la fiche et l'avatar, mais pas la galerie ni la fiche de référence du personnage (**Character Sheet**). Le persona reste tel quel. Pour modifier la nouvelle fiche, voir [Créer et modifier des personnages](creating-and-editing-characters.md).
 
 ## Guides associés
 

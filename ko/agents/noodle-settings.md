@@ -25,7 +25,7 @@ Noodle 설정은 모두 전역 설정입니다. 모든 페르소나와 채팅에
 
 새로고침은 초대한 계정을 대신해 AI가 게시물, 답글, 리포스트, 좋아요를 한 번에 써 주는 작업입니다. 이 섹션에서는 Noodle이 글을 쓸 때 사용할 모델과, Noodle이 스스로 새로 고치는 주기를 정합니다.
 
-- **Generation model**(생성 연결): Noodle이 게시물, 답글, 리포스트, 좋아요, 프로필 글을 쓸 때 사용하는 모델입니다. 처음에는 설정되어 있지 않고 **Choose connection**(연결 선택) 플레이스홀더가 보입니다. 새로고침을 실행하려면 먼저 하나를 골라야 합니다. 그림을 볼 수 있는 모델은 게시물과 댓글에서 관련 있는 최근 이미지를 최대 8장까지 함께 받습니다. 이미지를 거부하는 텍스트 전용 모델에는 그림 없이 다시 요청합니다.
+- **Generation connection**(생성 연결): Noodle이 게시물, 답글, 리포스트, 좋아요, 프로필 글을 쓸 때 사용하는 모델입니다. 처음에는 설정되어 있지 않고 **Choose connection**(연결 선택) 플레이스홀더가 보입니다. 새로고침을 실행하려면 먼저 하나를 골라야 합니다. 그림을 볼 수 있는 모델은 게시물과 댓글에서 관련 있는 최근 이미지를 최대 8장까지 함께 받습니다. 이미지를 거부하는 텍스트 전용 모델에는 그림 없이 다시 요청합니다.
 - **Refreshes/day**(일일 새로고침 횟수): 0에서 24까지이고 기본값은 **2**입니다. 하루에 실행되는 자동 새로고침 횟수입니다. 0이면 자동 새로고침이 꺼집니다. 수동 새로고침 횟수는 제한하지 않습니다.
 
 ### Automatic schedule(자동 스케줄)
@@ -74,7 +74,7 @@ Noodle 설정은 모두 전역 설정입니다. 모든 페르소나와 채팅에
 - **Active selection**(활성 선택 항목)의 기본값은 **Random range**(랜덤 범위)입니다. 선택지는 **Random range**, **Exact count**(정확한 개수), **All invited**(모두 초대됨)입니다.
 - **Random range**를 고르면 **Min active**(최소 활성 계정 수, 1에서 100, 기본값 2)와 **Max active**(최대 활성 계정 수, 1에서 100, 기본값 5)가 나타납니다. 새로고침마다 그 사이에서 개수를 정합니다.
 - **Exact count**를 고르면 **Active count**(활성 계정 수, 1에서 100)가 나타납니다.
-- **All invited**: 대상 계정이 모두 참여하며 상한이 없습니다.
+- **All invited**를 고르면 **Accounts per refresh**(새로고침당 계정 수, 1에서 100, 기본값 5)가 나타납니다. 새로고침마다 대상 계정 전체에서 이 수만큼 차례로 참여합니다.
 
 Noodle은 첫 프로필을 준비하기 전에 활성 계정을 먼저 고릅니다. 생성된 프로필이 없는 활성 캐릭터만 프로필 요청을 받습니다. 타임라인을 쓰는 요청에도 그 새로고침에 선택된 계정의 캐릭터 카드만 전달됩니다.
 
@@ -97,9 +97,9 @@ Noodle은 첫 프로필을 준비하기 전에 활성 계정을 먼저 고릅니
 
 이 섹션을 쓰면 Noodle이 일부 게시물에 AI가 만든 이미지를 붙일 수 있습니다. 이미지 모델이 필요합니다. [지원하는 AI 제공자](../connections/providers-reference.md)와 [이미지 생성 제공자와 설정](../media/image-providers.md)을 참고하세요.
 
-- **Image generation**(이미지 생성): 기본값은 **off**입니다. 켜면 AI가 게시물 이미지를 만들고, 항목이 더 나타납니다.
+- **Noodle image generation**(Noodle 이미지 생성): 기본값은 **off**입니다. 켜면 AI가 게시물 이미지를 만들고, 항목이 더 나타납니다.
 - **Image width**(이미지 너비)와 **Image height**(이미지 높이): 64에서 4096픽셀까지이며, 기본값은 너비 **1024**, 높이 **1536**입니다.
-- **Image generation connection**(이미지 생성 연결): 기본값은 **Default image generation connection**(기본 이미지 생성 연결)이며, **Connections**(연결)에서 이미지 기본값으로 지정한 모델을 사용합니다. 캐릭터는 자체 모델을 쓸 수도 있습니다([프로필과 팔로우](noodle.md#profiles-and-following) 참고).
+- **Noodle image generation connection**(Noodle 이미지 생성 연결): 기본값은 **Default image generation connection**(기본 이미지 생성 연결)이며, **Connections**(연결)에서 이미지 기본값으로 지정한 모델을 사용합니다. 캐릭터는 자체 모델을 쓸 수도 있습니다([프로필과 팔로우](noodle.md#profiles-and-following) 참고).
 - **Image instructions (sent to your LLM)**(이미지 지침, LLM으로 전송): 기본 문구가 들어 있고 4000자까지 쓸 수 있습니다. 타임라인 모델은 각 게시물의 이미지 설명을 쓸 때 이 지침을 따르므로, 이미지 태그가 아니라 지시문으로 쓰세요. 이미지 모델에 그대로 보내는 스타일 태그는 스타일 프로필을 쓰세요.
 - **Use avatar references**(아바타 참조 사용): 기본값은 **on**입니다. 캐릭터의 아바타나 참조 이미지를 이미지 모델에 보냅니다.
 - **Interpret image prompts**(이미지 프롬프트 해석): 기본값은 **on**입니다. 텍스트 모델이 이미지 모델의 **Image prompting instructions**(이미지 프롬프트 지시문)와 스타일 프로필의 Style text(스타일 텍스트)를 따라 각 이미지 프롬프트를 다시 씁니다. 끄면 이 지시문은 쓰이지 않고 Style text가 적힌 그대로 추가됩니다.
@@ -119,8 +119,8 @@ Noodle은 첫 프로필을 준비하기 전에 활성 계정을 먼저 고릅니
 이 섹션에서는 타임라인 작성 모델이 이미 타임라인에 있는 그림을 어떻게 볼지 정합니다.
 
 - **Show images to the writer**(작성 모델에 이미지 보여 주기): 기본값은 **on**입니다. 작성 모델이 그림을 받을 수 있으면 최근 타임라인 이미지를 최대 8장까지 받습니다. 끄면 이미지를 받지 않습니다.
-- **Image captioning**(이미지 캡션 생성): 이미지를 이해하는 모델이 타임라인 이미지를 설명하므로, 텍스트 전용 작성 모델도 이미지를 따라갈 수 있습니다. 직접 바꾸기 전까지는 **Generation model**의 캡션 설정을 따릅니다. **Use connection default**(연결 기본값 사용)를 누르면 그 설정으로 돌아갑니다.
-- **Captioning model**(캡션 연결): 캡션 생성을 켜면 나타납니다. **Use Noodle generation connection**(Noodle 생성 연결 사용)은 **Generation model**을 씁니다. 그 모델이 이미지를 볼 수 없다면 다른 모델을 고르세요.
+- **Image captioning**(이미지 캡션 생성): 이미지를 이해하는 모델이 타임라인 이미지를 설명하므로, 텍스트 전용 작성 모델도 이미지를 따라갈 수 있습니다. 직접 바꾸기 전까지는 **Generation connection**의 캡션 설정을 따릅니다. **Use connection default**(연결 기본값 사용)를 누르면 그 설정으로 돌아갑니다.
+- **Captioning connection**(캡션 연결): 캡션 생성을 켜면 나타납니다. **Use Noodle generation connection**(Noodle 생성 연결 사용)은 **Generation connection**을 씁니다. 그 모델이 이미지를 볼 수 없다면 다른 모델을 고르세요.
 
 **Show images to the writer**가 꺼져 있어도 캡션 생성은 타임라인 이미지를 캡션 모델로 보냅니다.
 
@@ -137,13 +137,13 @@ Noodle은 첫 프로필을 준비하기 전에 활성 계정을 먼저 고릅니
 
 작성 모델에 내장된 어조와 창작 자유도 지시는 **Settings → Images & Video → Prompt Overrides → Image prompt templates → Noodle Timeline Voice & Tone**에서 다시 쓸 수 있습니다. 목록 제목에는 "Image"가 붙어 있지만, 여기에는 사용자 지정할 수 있는 Noodle과 Conversation의 텍스트 프롬프트가 모두 들어 있습니다. 그곳의 기본 문구는 직접 쓴 글을 저장하기 전까지 **Enhanced tone & continuity**를 따르며, 저장한 뒤에는 그 설정과 관계없이 직접 쓴 글을 사용합니다.
 
-이 재정의는 어조만 다룹니다. 어떤 구조화된 동작이 허용되는지처럼 새로고침 결과를 올바르게 유지하는 규칙은 항상 그대로 적용됩니다.
+이 재정의는 어조만 다룹니다. 어떤 구조화된 동작이 허용되는지처럼 새로고침 결과를 올바르게 유지하는 규칙은 **Advanced** 페이지의 **Noodle Prompt**에 있습니다.
 
 <a id="world--lore"></a>
 
 ## World / Lore(세계관 / 설정)
 
-**Lorebook context**(로어북 컨텍스트)는 기본값이 **off**이며, 새로고침이 로어북 항목을 쓰게 합니다. 켜면 새로고침마다 최근 Noodle 게시물과 답글 문구, 그리고 활성 캐릭터의 프로필에서 로어북 키워드와 맞는 것을 찾습니다. 맞는 항목은 그 새로고침에 참여하는 계정을 위한 세계관 컨텍스트로 들어갑니다. 활성 캐릭터에 연결된 로어북이나 전역으로 표시한 로어북만 작동할 수 있습니다. 작동한 내용에는 새로고침 한 번당 8,192 토큰이라는 고정 예산이 있습니다.
+**Lorebook context**(로어북 컨텍스트)는 기본값이 **off**이며, 새로고침이 로어북 항목을 쓰게 합니다. 켜면 새로고침마다 최근 Noodle 게시물과 답글 문구, 그리고 활성 캐릭터의 프로필에서 로어북 키워드와 맞는 것을 찾습니다. 맞는 항목은 그 새로고침에 참여하는 계정을 위한 세계관 컨텍스트로 들어갑니다. 활성 캐릭터에 연결된 로어북이나 전역으로 표시한 로어북만 작동할 수 있습니다. 작동한 내용에는 활성 계정 하나당 400 토큰이 주어지며, 새로고침 한 번당 최소 1,500, 최대 8,192 토큰입니다.
 
 <a id="carryover"></a>
 
@@ -180,11 +180,11 @@ Noodle과 채팅은 두 방향으로 컨텍스트를 주고받을 수 있습니�
 
 ## 문제 해결
 
-- **새로고침에서 아무것도 생성되지 않을 때**: **Generation model**을 고르고, 캐릭터를 하나 이상 초대하거나 랜덤 유저를 켠 뒤, **Refresh** 섹션의 오류를 읽어 보세요.
+- **새로고침에서 아무것도 생성되지 않을 때**: **Generation connection**을 고르고, 캐릭터를 하나 이상 초대하거나 랜덤 유저를 켠 뒤, **Refresh** 섹션의 오류를 읽어 보세요.
 - **자동 새로고침이 실행되지 않을 때**: **Refreshes/day**를 0보다 크게 설정하고, Marinara를 계속 실행해 두고, **Automatic schedule** 아래의 예정 시각과 시간대를 확인하세요. 오류가 보이면 계정이나 요청 제한 문제를 해결하고 재시도를 기다리세요.
 - **게시물이 최근 채팅을 언급하지 않을 때**: 그 채팅에서 **Allow Noodle references**를 켜고, 캐릭터가 초대되어 있는지 확인하세요. 채팅 컨텍스트는 AI에게 주는 참고 자료일 뿐 보장은 아닙니다.
 - **Noodle 활동이 채팅에 나타나지 않을 때**: 해당하는 **Carryover to chats** 모드를 켜고, 활동이 너무 오래됐다면 **Carry hours**를 늘리세요.
-- **게시물에 이미지가 없을 때**: **Image generation**을 켜고, 작동하는 이미지 모델을 고르고, **Images/refresh**를 확인하세요.
+- **게시물에 이미지가 없을 때**: **Noodle image generation**을 켜고, 작동하는 이미지 모델을 고르고, **Images/refresh**를 확인하세요.
 
 <a id="settings-and-defaults"></a>
 
@@ -192,7 +192,7 @@ Noodle과 채팅은 두 방향으로 컨텍스트를 주고받을 수 있습니�
 
 | 설정 | 기본값 | 범위 또는 선택지 |
 | --- | --- | --- |
-| **Generation model** | 없음 | 모든 텍스트 모델(새로고침에 필수) |
+| **Generation connection** | 없음 | 모든 텍스트 모델(새로고침에 필수) |
 | **Professor Mari participates** | on | on 또는 off |
 | **Refreshes/day** | 2 | 0에서 24(0이면 자동 새로고침 끔) |
 | **Translate posts automatically** | off | on 또는 off |
@@ -200,14 +200,15 @@ Noodle과 채팅은 두 방향으로 컨텍스트를 주고받을 수 있습니�
 | **Min active** | 2 | 1에서 100(Random range일 때만) |
 | **Max active** | 5 | 1에서 100(Random range일 때만) |
 | **Active count** | Max active와 같음 | 1에서 100(Exact count일 때만) |
+| **Accounts per refresh** | Max active와 같음 | 1에서 100(All invited일 때만) |
 | **Posts** | 8 | 0에서 100 |
 | **Replies** | 12 | 0에서 200 |
 | **Reposts** | 4 | 0에서 100 |
 | **Likes** | 18 | 0에서 500 |
-| **Image generation** | off | on 또는 off |
+| **Noodle image generation** | off | on 또는 off |
 | **Image width** | 1024 | 64에서 4096 |
 | **Image height** | 1536 | 64에서 4096 |
-| **Image generation connection** | Default | 모든 이미지 모델 |
+| **Noodle image generation connection** | Default | 모든 이미지 모델 |
 | **Image instructions (sent to your LLM)** | 내장 문구 | 4000자까지 |
 | **Use avatar references** | on | on 또는 off |
 | **Interpret image prompts** | on | on 또는 off |
@@ -215,9 +216,9 @@ Noodle과 채팅은 두 방향으로 컨텍스트를 주고받을 수 있습니�
 | **Images/refresh** | 3 | 0에서 50 |
 | **Attach gallery images** | off | on 또는 off |
 | **Show images to the writer** | on | on 또는 off |
-| **Image captioning** | Generation model을 따름 | on 또는 off |
-| **Captioning model** | Use Noodle generation connection | 그림을 볼 수 있는 모든 모델 |
-| **Use connection default** | on | on 또는 off. Generation model의 캡션 설정을 되돌립니다 |
+| **Image captioning** | Generation connection을 따름 | on 또는 off |
+| **Captioning connection** | Use Noodle generation connection | 그림을 볼 수 있는 모든 모델 |
+| **Use connection default** | on | on 또는 off. Generation connection의 캡션 설정을 되돌립니다 |
 | **Lorebook context** | off | on 또는 off |
 | **Enhanced tone & continuity** | off | on 또는 off |
 | **Use generated character schedules** | off | on 또는 off |

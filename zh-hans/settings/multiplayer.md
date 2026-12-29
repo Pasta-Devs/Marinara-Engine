@@ -58,7 +58,7 @@
 3. 输入房间密码，检查要分享的显示名称和用户角色文本。
 4. 选择 **Request to join**(请求加入)。主持人批准后，房间就会打开。
 
-如果邀请失败，检查[房间地址和证书](../TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems)。原生 Android 应用不能作为访客加入。
+如果邀请失败，检查[房间地址和证书](../TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems)。Termux APK 无法以访客身份加入，而在手机本机上运行的 Marinara 没有多人模式。
 
 <a id="play-game-mode-as-a-party"></a>
 

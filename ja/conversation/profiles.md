@@ -1,6 +1,6 @@
 # Conversationモードのプロフィール(表示名、About Me、振る舞い)
 
-キャラクターとペルソナにはそれぞれ、Conversationモード用の小さなチャットアプリ風のプロフィールがあります。表示名、「自分について」の短い紹介文(About Me)、振る舞いの指示です。これらの欄は、RoleplayやGame Modeでは使われません。
+キャラクターとペルソナにはそれぞれ、Conversationモード用の小さなチャットアプリ風のプロフィールがあります。表示名と、「自分について」の短い紹介文(About Me)です。キャラクターには振る舞いの指示もあります。これらの欄は、RoleplayやGame Modeでは使われません。
 
 これは設定プロファイル(保存したチャットオプションのセット)ではありません。[設定プロファイル](../chats/settings-profiles.md)を参照してください。このモードが初めてなら、先に[Conversationモード: はじめに](getting-started.md)を読んでください。ペルソナとは、自分を表すキャラクターカードです。
 
@@ -11,7 +11,7 @@
 1. キャラクターは**Character Editor**で、ペルソナは**Persona Editor**で開きます。開くには、上部バーから**Characters**パネルまたは**Personas**パネルを開き、カードをクリックします([キャラクターの作成と編集](../characters/creating-and-editing-characters.md)と[ペルソナの作成と編集](../characters/personas.md)を参照)。
 2. エディターのサイドパネルで**Conversation**をクリックします。
 
-このセクションには、**Convo Display Name**、**About Me**、**Convo Behavior**があります。キャラクターにはさらに、**Weekly schedule**があり、**Edit schedule**または**Create schedule**が表示されます。[キャラクタースケジュールと自律メッセージ](schedules.md)を参照してください。キャラクターの自撮り写真の指示は、**Images**(画像)セクションの**Selfie instructions**(自撮り写真の指示)にあります。[自撮り写真](selfies.md)を参照してください。
+このセクションには、**Convo Display Name**と**About Me**があります。キャラクターにはさらに、**Convo Behavior**と**Weekly schedule**があり、**Weekly schedule**には**Edit schedule**または**Create schedule**が表示されます。[キャラクタースケジュールと自律メッセージ](schedules.md)を参照してください。キャラクターの自撮り写真の指示は、**Images**(画像)セクションの**Selfie instructions**(自撮り写真の指示)にあります。[自撮り写真](selfies.md)を参照してください。
 
 ## 表示名を設定する
 
@@ -35,7 +35,7 @@
 
 ## Convo Behaviorを設定する
 
-**Convo Behavior**は、Conversationモードでキャラクターやペルソナがどう振る舞うかについての指示です。例: 返信は短く小文字で書く、本物の人のようにテキストメッセージを送る。履歴の後の指示とは、直近のチャット履歴の後に置かれるプロンプトのテキストです。独自のプロンプトを書かないなら、デフォルトのままにしてください。**Insertion**で、指示をプロンプトのどこに入れるかを選びます。
+**Convo Behavior**は、Conversationモードでキャラクターがどう振る舞うかについての指示です。例: 返信は短く小文字で書く、本物の人のようにテキストメッセージを送る。履歴の後の指示とは、直近のチャット履歴の後に置かれるプロンプトのテキストです。独自のプロンプトを書かないなら、デフォルトのままにしてください。**Insertion**で、指示をプロンプトのどこに入れるかを選びます。
 
 | 選択肢 | 指示が入る場所 |
 | --- | --- |

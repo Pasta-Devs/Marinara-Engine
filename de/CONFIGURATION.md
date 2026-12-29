@@ -17,7 +17,7 @@ Marinara legt beim ersten Start eine leere `.env` an. Jede Zeile hat die Form `K
 | Offizielles Docker- oder Podman-Image | `/app/data/.env`, im selben Volume wie deine Daten |
 | Android-App, App für iPhone und iPad | Nirgends. Auf einem Handy gibt es keine solche Datei zum Bearbeiten. |
 
-1. Öffne `.env.example` im Wurzelordner des Projekts. Dort steht jede Einstellung mit ihrem Standardwert. Bei der Desktop-App oder einem Container liest du [`.env.example` auf GitHub](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example).
+1. Öffne `.env.example` im Wurzelordner des Projekts. Dort stehen die meisten Einstellungen mit ihrem Standardwert. Bei der Desktop-App oder einem Container liest du [`.env.example` auf GitHub](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example).
 2. Kopiere die gewünschte Zeile nach `.env`.
 3. Ändere den Wert hinter dem `=` und speichere die Datei.
 
@@ -37,7 +37,7 @@ Die Desktop-App legt ihren Datenordner und ihre `.env`-Datei selbst fest. `DATA_
 
 ## Neustart oder Hot Reload
 
-Marinara überwacht `.env` im laufenden Betrieb. Die meisten Einstellungen greifen fast sofort, ohne Neustart. Für jede Änderung zeigt das Log eine Zeile `[env-watcher]`. Lässt sich die Überwachung nicht starten, prüft der Server die Datei alle 30 Sekunden und vermerkt das im Log.
+Marinara überwacht `.env` im laufenden Betrieb. Die meisten Einstellungen greifen fast sofort, ohne Neustart. Mit `LOG_LEVEL=info` oder `debug` zeigt das Log für jede Änderung eine Zeile `[env-watcher]`. Lässt sich die Überwachung nicht starten, prüft der Server die Datei alle 30 Sekunden und vermerkt das im Log.
 
 Werden deine Änderungen nicht übernommen, etwa weil du von einem anderen Rechner aus oder in einem Bind-Mount eines Containers bearbeitest, setze `MARINARA_ENV_WATCH=poll`. Um die Überwachung abzuschalten, setze `MARINARA_ENV_WATCH=0`. Beides sind Optionen für Fortgeschrittene.
 
@@ -171,7 +171,7 @@ Wenn du ein 4K-Bild aus der nativen Gemini-API in der Galerie speicherst, schrei
 
 ## Privilegierte APIs (ADMIN_SECRET)
 
-Zerstörerische oder riskante Aktionen wie Backups, das Löschen von Daten, das Einspielen von Updates und das Installieren von Themes brauchen zusätzlich zu den normalen Zugriffsprüfungen ein Geheimnis. Du kannst eines auf dem Server-Rechner selbst unter **Settings → Advanced → Admin Access** erstellen (siehe [Admin Access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)) oder auf dem Server einen langen, zufälligen Wert setzen:
+Zerstörerische oder riskante Aktionen wie Backups, das Löschen von Daten, das Einspielen von Updates und das Installieren von Themes brauchen zusätzlich zu den normalen Zugriffsprüfungen ein Geheimnis. Du kannst eines auf dem Server-Rechner selbst unter **Settings → Advanced → Server & Updates → Admin Access** erstellen (siehe [Admin Access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)) oder auf dem Server einen langen, zufälligen Wert setzen:
 
 ```text
 ADMIN_SECRET=replace-this-with-a-long-random-secret
@@ -201,7 +201,7 @@ Standardmäßig verweigern ausgehende Anfragen an KI-Dienste, Bilddienste und We
 | Variable | Standard | Wirkung |
 | --- | --- | --- |
 | `PROVIDER_LOCAL_URLS_ENABLED` | `false` | URLs von KI-Diensten dürfen private oder LAN-Adressen erreichen. Unter Android standardmäßig an. |
-| `IMAGE_LOCAL_URLS_ENABLED` | `false` | URLs von Bilddiensten dürfen private oder LAN-Adressen erreichen. Private Ergebnis-URLs müssen weiterhin exakt dem Ursprung des Dienstes entsprechen. |
+| `IMAGE_LOCAL_URLS_ENABLED` | `false` | URLs von Bilddiensten dürfen private oder LAN-Adressen erreichen. ComfyUI, SwarmUI, SD Web UI und Draw Things funktionieren auch ohne diese Einstellung. Private Ergebnis-URLs müssen weiterhin exakt dem Ursprung des Dienstes entsprechen. |
 | `TTS_LOCAL_URLS_ENABLED` | `false` | Text-to-Speech-URLs dürfen private oder LAN-Adressen erreichen. Adressen für PocketTTS und OpenAI-kompatible Sprachdienste funktionieren auch ohne diese Einstellung. |
 | `STT_LOCAL_URLS_ENABLED` | `false` | Die Server-URL für Speech to Text darf private oder LAN-Adressen erreichen. Ein Server auf demselben Rechner funktioniert auch ohne diese Einstellung. |
 | `DEEPLX_LOCAL_URLS_ENABLED` | `false` | DeepLX-Übersetzungs-URLs dürfen private oder LAN-Adressen erreichen. |
@@ -213,7 +213,7 @@ Wie du ein lokales oder selbst gehostetes Modell anbindest, steht unter [Ein lok
 
 ## Funktionsschalter
 
-Optionale Serverfunktionen wie **Fehlgeschlagene Anbieteraufrufe wiederholen** oder **Stabile Lorebook-Auswahl** findest du unter **Einstellungen → Erweitert → Funktionen**. Alle sind standardmäßig aus. Einige haben eine Variable, die Vorrang vor dem Schalter hat, wenn sie gesetzt ist. Siehe [Funktionsschalter](settings/features.md).
+Optionale Serverfunktionen wie **Bei Anbieter-Verbindungsfehlern erneut versuchen** oder **Auswahl in Lorebook-Gruppen beibehalten** findest du unter **Einstellungen → Erweitert → Funktionen**. Alle sind standardmäßig aus. Einige haben eine Variable, die Vorrang vor dem Schalter hat, wenn sie gesetzt ist. Siehe [Funktionsschalter](settings/features.md).
 
 <a id="marinara-notices"></a>
 
@@ -295,7 +295,7 @@ Die Tabellen weiter oben decken Zugriffskontrolle, Speicherung, Logging, Zeitlim
 | `MARINARA_NOTICES_URL` | `notices.json` im Branch `notices` | Überschreibt die Hinweisdatei, für Forks und Spiegel. Sie wird genauso geprüft, und Links außerhalb von `https://github.com/Pasta-Devs/` werden verworfen. Der Hostname der URL muss in der Hosts-Datei oder im DNS stehen. Siehe [Marinara-Hinweise](#marinara-notices). |
 | `MODEL_CATALOG_REFRESH` | `true` | Ob der Server gespeicherte Modelllisten im Hintergrund aktualisiert. Siehe [Modelllisten im Hintergrund aktualisieren](#background-model-list-refresh). |
 | `MARINARA_ENV_FILE` | `.env` im Projekt-Wurzelordner | Abweichender Pfad zur Datei `.env`. Vor dem Start setzen. |
-| `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | Höchstzahl gleichzeitiger Bild- oder Videoanfragen auf dem ganzen Server. Senke sie auf 1–2, wenn einem lokalen ComfyUI oder SwarmUI der VRAM ausgeht. `0` hebt die Obergrenze auf. Ungültige Werte werden mit einer Warnung ignoriert. Stapelaufträge belegen nie den letzten Platz. Gilt zusätzlich zu **Mediengenerierungsanfragen in Warteschlange einreihen** (**Einstellungen → Bilder und Videos → Allgemeine Generierungen**, standardmäßig an), das Bild- und Videoaufträge pro Konto in die Warteschlange stellt. |
+| `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | Höchstzahl gleichzeitiger Bild- oder Videoanfragen auf dem ganzen Server. Senke sie auf 1–2, wenn einem lokalen ComfyUI oder SwarmUI der VRAM ausgeht. `0` hebt die Obergrenze auf. Ungültige Werte werden mit einer Warnung ignoriert. Stapelaufträge belegen nie den letzten Platz. Gilt zusätzlich zu **Bild- und Videoanfragen einreihen** (**Einstellungen → Bilder und Videos → Allgemeine Generierungen**, standardmäßig an), das Bild- und Videoaufträge pro Konto in die Warteschlange stellt. |
 | `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS` | `600000` (10 Minuten) | Wie lange eine Anfrage auf einen freien Platz wartet, bevor sie fehlschlägt. `0` wartet unbegrenzt. |
 | `MARINARA_SHARED_GPU_HOSTS` | leer | Kommagetrennte `host:port`-Liste für eine GPU, die sich ein lokales Modell und ein lokales Bild- oder Video-Backend teilen, etwa mit llama-swap. Text- und Medienanfragen an einen aufgeführten Host wechseln sich ab, sodass ein Bild nicht endlos hinter Chat-Antworten wartet. Ein Bild oder Clip wartet höchstens `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS`. Embeddings werden nicht aufgehalten. Gilt ohne Neustart für neue Anfragen. |
 | `MARINARA_ENV_WATCH` | `1` | Wie `.env` überwacht wird. Standard: Änderungsereignisse (rund 250 ms Entprellung) mit einer Prüfung alle 30 Sekunden als Rückfall. `poll`: immer die 30-Sekunden-Prüfung. `0`: aus. Siehe [Neustart oder Hot Reload](#restart-or-hot-reload). |

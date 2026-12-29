@@ -8,7 +8,7 @@
 
 ## 创建工具
 
-开始之前，从顶栏打开 **Presets**(预设) 面板。工具位于它的 **Tools**(工具) 选项卡。如果你从另一台设备打开 Marinara，先在 **Settings → Advanced → Admin Access**(设置 → 高级 → 管理员访问) 下保存管理员密钥。它必须与服务器的 `ADMIN_SECRET` 一致；见[服务器配置参考](../CONFIGURATION.md)。
+开始之前，从顶栏打开 **Presets**(预设) 面板。工具位于它的 **Tools**(工具) 选项卡。如果你从另一台设备打开 Marinara，先在 **Settings → Advanced → Server & Updates → Admin Access**(设置 → 高级 → 服务器与更新 → 管理员访问) 下保存管理员密钥。它必须与服务器的 `ADMIN_SECRET` 一致；见[服务器配置参考](../CONFIGURATION.md)。
 
 第一次尝试时，选 **Static Result**(静态结果)：它不需要任何其他东西。
 

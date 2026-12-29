@@ -9,7 +9,7 @@ Toutes les branches d'un même chat sont regroupées. Dans la liste des chats, l
 1. Touche le message (sur un ordinateur, passe le pointeur dessus) pour afficher la barre d'actions du message.
 2. Clique sur **Branch from here** (créer une branche ici), la petite icône de branche.
 
-Marinara copie le chat jusqu'à ce message inclus dans une nouvelle branche nommée **New Branch**. Tu peux la renommer plus tard.
+Marinara copie le chat jusqu'à ce message inclus dans une nouvelle branche. En Conversation et en Roleplay, la boîte de dialogue **Create a new branch?** (créer une nouvelle branche ?) propose d'abord un nom tiré du message. Garde-le ou saisis le tien, puis clique sur **Create branch** (créer la branche). En Game, la nouvelle branche s'appelle **New Branch**. Tu peux la renommer plus tard.
 
 La branche :
 
@@ -74,7 +74,7 @@ Un nom vide ou inchangé est ignoré.
 
 Cela retire uniquement cette branche et ses messages. Les autres branches restent en place.
 
-Avec deux branches ou plus, **Delete All Branches** (supprimer toutes les branches) apparaît en bas de la section. Il demande "Delete all N branches? This cannot be undone." Confirme avec **Delete All** (tout supprimer). Tu peux aussi partir de la liste des chats : supprimer un chat qui a des branches propose **Delete This Branch Only** (supprimer seulement cette branche) et **Delete All N branches** (supprimer les N branches). Voir [Gérer la liste des chats](managing-chats.md#delete-a-chat).
+Avec deux branches ou plus, **Delete All Branches** (supprimer toutes les branches) apparaît en bas de la section. Il demande "Delete all N branches? This cannot be undone." Confirme avec **Delete All** (tout supprimer). Tu peux aussi partir de la liste des chats : supprimer un chat qui a des branches propose **Delete This Branch Only** (supprimer seulement cette branche) et **Delete All N Branches** (supprimer les N branches). Voir [Gérer la liste des chats](managing-chats.md#delete-a-chat).
 
 ### Importer un fichier comme nouvelle branche
 

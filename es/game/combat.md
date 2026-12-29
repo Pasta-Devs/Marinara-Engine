@@ -24,7 +24,7 @@ Eliges entre Turn-Based, Tactical y Narrated con **Combat Preference** (Preferen
 
 Tú no inicias el combate por tu cuenta. El GM inicia una pelea cuando la historia lo pide, por ejemplo cuando provocas a un enemigo o caes en una emboscada. En una partida Turn-Based o Tactical, se abre entonces una pantalla de batalla completa sobre la narración, construida a partir de lo que está ocurriendo en la historia: tu grupo, los enemigos, sus estadísticas y cualquier regla especial.
 
-La pantalla muestra tu grupo en un lado y los enemigos en el otro. Cada luchador tiene una barra de salud (HP, puntos de vida) y, si usa habilidades, una barra de magia (MP, puntos de magia). Arriba se muestra **Next:** seguido del nombre de quien actúa a continuación, y **Round** con el número de ronda.
+La pantalla muestra tu grupo en un lado y los enemigos en el otro. Cada luchador tiene una barra de salud (HP, puntos de vida) y, si usa habilidades, una barra de magia (MP, puntos de magia). La pantalla también muestra quién actúa a continuación y el número de ronda (**Round**).
 
 La forma de decidir una pelea depende del sistema de personajes de la partida. Todas las partidas nuevas usan clases **MRPG**: cada luchador combate con las estadísticas, habilidades y equipo de su clase (consulta [Batallas en una partida MRPG](#battles-in-an-mrpg-game)). Una partida **Legacy**, creada antes de las clases MRPG, usa las reglas anteriores de Ataque y Defensa de [Referencia: partidas Legacy](#reference-legacy-games). Las pantallas y los botones de abajo son iguales para ambas.
 
@@ -34,7 +34,7 @@ Para intervenir mientras el GM escribe, consulta [Interrumpir al GM](getting-sta
 
 ## Jugar una batalla Turn-Based
 
-Una batalla Turn-Based no tiene tablero. Participan todos los miembros del grupo. Tú eliges la acción de un personaje, el primer miembro vivo del grupo. Los demás compañeros actúan por su cuenta.
+Una batalla Turn-Based no tiene tablero. Participan todos los miembros del grupo. Tú eliges la acción de un personaje, el primer miembro vivo del grupo. Los demás compañeros actúan por su cuenta, salvo que hayas desactivado **Companions fight on their own** (Los acompañantes combaten por su cuenta) al configurar la partida o los hayas puesto en **Player** (Jugador) en **Party control and combat styles** (Control del grupo y estilos de combate).
 
 En tu turno, elige una acción:
 
@@ -42,9 +42,9 @@ En tu turno, elige una acción:
 | --- | --- |
 | **Attack** (Atacar) | Golpea a un enemigo con un ataque básico. |
 | **Skills** (Habilidades) | Usa una habilidad especial. Las habilidades pueden costar MP. Algunas curan a un aliado, algunas golpean a un enemigo y algunas aplican un buff o un debuff. |
-| **Special** (Especial) | Escribe una acción libre con tus propias palabras y luego haz clic en **Ask GM** (Preguntar al GM), por ejemplo "Le lanzo arena de una patada a la lente agrietada del Ruin Guard". El GM decide qué pasa. |
+| **Special** (Especial) | Solo en partidas creadas antes de la versión 2.5.0. Escribe una acción libre con tus propias palabras y luego haz clic en **Ask GM** (Preguntar al GM), por ejemplo "Le lanzo arena de una patada a la lente agrietada del Ruin Guard". El GM decide qué pasa. |
 | **Defend** (Defender) | Sube tu Defensa durante el resto de la ronda, así que recibes menos daño. |
-| **Items** (Objetos) | Usa un objeto de tu bolsa. **Full inventory** (Inventario completo) abre tu lista completa de objetos. |
+| **Items** (Objetos) | Usa un objeto de tu bolsa. |
 | **Flee** (Huir) | Abandona la pelea de inmediato. Siempre funciona y termina el combate al instante. |
 
 Después de elegir, la ronda se resuelve. Los resultados aparecen como números de daño flotantes, barras de salud que cambian y líneas en **Combat Log** (Registro de combate). Un cartel de **Victory!** aparece cuando ganas, y un cartel de **Defeat...** si tu grupo cae.
@@ -71,19 +71,19 @@ Para cambiar cuántos ataques se narran, abre **Ajustes del chat**, expande **Es
 | **Momentos clave: críticos, derrotas y reacciones** | Solo pide al modelo los golpes críticos, las derrotas, las reacciones elementales y los golpes supereficaces. Los demás ataques usan las líneas de Marinara. |
 | **Desactivada: registro de combate simple** | Muestra el registro de batalla simple. |
 
-Las batallas Tactical no usan narración de batalla.
+Las batallas Tactical con las reglas propias de Marinara no usan narración de batalla. Las peleas con un conjunto de reglas sí, con o sin campo de batalla.
 
 ## Jugar una batalla Tactical
 
 El combate Tactical sitúa a tu grupo y a los enemigos en un campo de batalla en cuadrícula. Cada cuadro es una casilla, como **Plains** (Llanura) o **Forest** (Bosque).
 
-1. Cuando es tu turno (aparece **Player Phase**, o el nombre de una unidad seguido de "'s turn"), haz clic en una de tus unidades en la cuadrícula. Su alcance de movimiento se muestra en el tablero.
+1. Cuando es tu turno (aparece **Player Phase**, o el nombre de una unidad seguido de "'s turn"), haz clic en tu unidad en la cuadrícula. Su alcance de movimiento se muestra en el tablero. En el orden de turnos en el que el grupo va primero, elige antes quién actúa debajo del tablero, por ejemplo **Begin Mira’s turn** (Iniciar el turno de Mira).
 2. Haz clic en una casilla de destino y luego haz clic en **Confirm Move** (Confirmar movimiento). Haz clic en **Reset Move** (Restablecer movimiento) para elegir de nuevo.
-3. Después de moverte, el tablero dice "Already moved — choose an action." (Ya te moviste: elige una acción). Elige **Attack**, **Defend** o **Item** (Objeto). **Flee** también está aquí.
-4. Con **Attack**, el tablero dice **Select an enemy** (Selecciona un enemigo). Haz clic en uno. La previsión de ataque muestra el resultado esperado. Haz clic en **Confirm** (Confirmar) para ejecutarlo. **← Back** (← Atrás) retrocede un paso.
+3. Después de moverte, el tablero dice "Already moved — choose an action." (Ya te moviste: elige una acción). Elige **Attack**, **Skills**, **Item** (Objeto), **Defend** o **Wait** (Esperar). **Attack** solo aparece con un objetivo al alcance. **Flee** está arriba, junto a **End Turn**, y te pide confirmación.
+4. Con **Attack**, el tablero dice **Select a target** (Selecciona un objetivo). Haz clic en un enemigo. La previsión de ataque muestra el resultado esperado. Haz clic en **Confirm** (Confirmar) para ejecutarlo. **← Back** (← Atrás) retrocede un paso.
 5. Haz clic en **End Turn** (Terminar turno) cuando acabes. En el orden de turnos en el que el grupo va primero, después se juega la **Enemy Phase** (Fase enemiga).
 
-Si el tablero muestra **Resolving…** (Resolviendo…), espera un momento. **Restart** (Reiniciar) vuelve a empezar la batalla desde el principio en el mismo campo de batalla, después de que lo confirmes.
+Si el tablero muestra **Resolving…** (Resolviendo…), espera un momento. En las partidas creadas antes de la versión 2.5.0, **Restart** (Reiniciar) vuelve a empezar la batalla desde el principio en el mismo campo de batalla, después de que lo confirmes.
 
 Quién actúa y cuándo depende de **Turn order** (Orden de turnos). Consulta [Orden de turnos](#turn-order). Los tableros y las reglas de terreno se explican en [Batallas Tactical y terreno](#tactical-battles-and-terrain).
 
@@ -163,7 +163,7 @@ Para desactivar los QTE, si juegas con un lector de pantalla o sin límite de ti
 
 ## Combate en el teléfono
 
-En un teléfono, los botones de acción se fijan en la parte inferior de la pantalla. Los paneles que no caben pasan a un cajón que se desliza hacia arriba, con cuatro pestañas: **Party** (Grupo: los miembros y su salud), **Boss Mechanics** (Mecánicas de jefe: las reglas especiales de la pelea), **Dialogue** (Diálogo: las líneas de batalla que dicen los luchadores) y **Combat Log** (Registro de combate: el registro ronda a ronda). Toca una pestaña para abrir su cajón. Toca fuera del cajón o su botón de cerrar para cerrarlo.
+En un teléfono, los botones de acción se fijan en la parte inferior de la pantalla. Los paneles que no caben pasan a un cajón que se desliza hacia arriba, con hasta cuatro pestañas: **Party** (Grupo: los miembros y su salud), **Mech** (las reglas especiales de la pelea, si las tiene), **Cues** (Indicaciones: las líneas de batalla que dicen los luchadores, si las hay) y **Log** (Registro: el registro ronda a ronda). Toca una pestaña para abrir su cajón. Toca fuera del cajón o su botón de cerrar para cerrarlo.
 
 <a id="reference-legacy-games"></a>
 

@@ -11,7 +11,7 @@ Tych walk nie rozpoczynasz. Game Master (GM, mistrz gry) rozpoczyna walkę, gdy 
 Ekran należy do zestawu zasad:
 
 - **Menu** wymienia ataki i zdolności twojej postaci. Przy każdej widać, co zużywa z ekonomii akcji zestawu (tego, co możesz zrobić w każdej turze) i z jego pul (zasobów takich jak komórki zaklęć).
-- **Panel poniżej** pokazuje kolejność tur, rundę, stany wszystkich uczestników pod nazwami z zestawu i to, co zostało z każdego budżetu.
+- **Panel poniżej** (na polu bitwy obok planszy, a na telefonie w zakładkach **Akcje** i **Kolejność tur**) pokazuje kolejność tur, rundę, stany wszystkich uczestników pod nazwami z zestawu i to, co zostało z każdego budżetu.
 - **Dziennik** wypisuje rzeczywiste obliczenia, na przykład "Juno attacks Rust jackal with Road axe: 8 (5 + 3) + 3 = 11 against Guard 6, a hit."
 
 Marinara zapisuje każde działanie w arkuszu postaci od razu, gdy zostanie wykonane. Niczego nie tracisz po zamknięciu karty przeglądarki w trakcie walki, a po walce GM otrzymuje informację, że wartości są ostateczne.
@@ -24,7 +24,7 @@ Aby sprawdzić działanie akcji bez jej wykonywania, najedź na nią kursorem lu
 2. Wybierz atak albo zdolność z menu.
 3. Jeśli wymaga celu, wybierz go z listy. Na polu bitwy możesz też kliknąć cel na planszy.
 4. Przeczytaj wiersz dziennika, żeby zobaczyć, co się stało.
-5. Gdy nie zostało nic do zrobienia albo chcesz pominąć turę, wybierz **Pass** (pominięcie).
+5. Gdy nie zostało nic do zrobienia albo chcesz pominąć turę, wybierz **Zakończ turę**.
 
 Jeśli nie możesz działać, akcji może celowo brakować w menu. Sprawdź te możliwości:
 
@@ -102,7 +102,7 @@ Zestaw zasad może pozwolić każdemu uczestnikowi walki rozpocząć test przeci
 
 ## Odpowiadanie na cudzy ruch
 
-Niektóre zdolności to reakcje: używasz ich w odpowiedzi na ruch innego uczestnika walki, zamiast we własnej turze. Walka zatrzymuje się, a menu oferuje twoją odpowiedź obok **Pass**, gdy:
+Niektóre zdolności to reakcje: używasz ich w odpowiedzi na ruch innego uczestnika walki, zamiast we własnej turze. Walka zatrzymuje się, a menu oferuje twoją odpowiedź obok **Nie reaguj**, gdy:
 
 - przeciwnik zamierza czegoś użyć,
 - coś jest wymierzone w ciebie,
@@ -140,7 +140,7 @@ Ruch możesz wydawać przed akcją i po niej. Menu wraca z tym, co zostało, a p
 
 Niektóre zestawy zasad wymagają wydania akcji na ruch. Twoja tura zaczyna się wtedy bez ruchu, a każde pole podaje swój koszt, na przykład "1 action". Jedno **Move** może kupić całą twoją szybkość kilka razy, a dziennik mówi, ile akcji wydało. Kupiona i niewykorzystana odległość przepada, gdy zrobisz coś innego, co kosztuje jedną z tych akcji, więc wykorzystaj kupioną odległość przed uderzeniem albo idź na końcu.
 
-Zestaw zasad może korzystać z większej części pola bitwy: stopniowanej osłony aż do osłony w trzech czwartych, wyższego terenu, który zmienia ataki i upadki, stworzeń, które latają, pływają, wspinają się albo ryją w ziemi, akcji **Hide** (ukrycie) i **Search** (szukanie) w menu oraz pauzy, w której przeciwnik decyduje, czy uderzyć, gdy ktoś się od niego odrywa. To, z których z tych możliwości korzysta walka, zależy od zestawu. Zestaw zasad może też pozwalać stworzeniu przeciskać się przez mniejszą przestrzeń, dosiadać wierzchowca albo ciągnąć postać, którą trzyma. Przelatywanie nad przeszkodami nie jest jeszcze zaimplementowane: latające stworzenie porusza się jak każde inne.
+Zestaw zasad może korzystać z większej części pola bitwy: stopniowanej osłony aż do osłony w trzech czwartych, wyższego terenu, który zmienia ataki i upadki, stworzeń, które latają, pływają, wspinają się albo ryją w ziemi, akcji **Hide** (ukrycie) i **Search** (szukanie) w menu oraz pauzy, w której przeciwnik decyduje, czy uderzyć, gdy ktoś się od niego odrywa. To, z których z tych możliwości korzysta walka, zależy od zestawu. Zestaw zasad może też pozwalać stworzeniu przeciskać się przez mniejszą przestrzeń, dosiadać wierzchowca albo ciągnąć postać, którą trzyma. Latające stworzenie pokonuje wodę i różnice wysokości dowolnej wielkości, ale nie ścianę.
 
 ## Powiązane przewodniki
 

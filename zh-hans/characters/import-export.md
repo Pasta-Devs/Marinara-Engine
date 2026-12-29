@@ -9,7 +9,7 @@
 开始之前：设备上要有一个角色卡文件。想直接在网上找角色卡，见 [Card Browser](bot-browser.md)。
 
 1. 点击顶部导航栏里的 **Characters**(角色)。如果没看到它，先打开 **More**(更多)。
-2. 点击工具栏里的 **Import**(导入)（带下载箭头的图标）。**Import character**(导入角色) 窗口随即打开。
+2. 点击工具栏里的 **Import / Export**(导入 / 导出)，再点击 **Import**(导入)。**Import character**(导入角色) 窗口随即打开。
 3. 设置下面的导入选项。这些选项对本批次的每个文件都生效。
 4. 把文件拖到窗口上，或者轻点或点击窗口，打开设备的文件选择器。可以一次选多个文件，格式混着放也没问题。
 5. 等待窗口自动关闭。会有一条消息显示 `Imported "Name"`，或导入了多少个角色。
@@ -85,7 +85,7 @@ Marinara 导出文件保留的细节最多。其他几种格式来自 SillyTaver
 
 ### 创作者注释
 
-Creator's Notes 是 **Characters** 中每张角色卡下方的简短文字，有些人还会把自定义 CSS 放在这里。选择一种处理方式：
+Creator's Notes 是作者为角色卡写的说明，有些人还会把自定义 CSS 放在这里。选择一种处理方式：
 
 | 选择 | 处理方式 |
 | --- | --- |
@@ -121,8 +121,8 @@ Creator's Notes 是 **Characters** 中每张角色卡下方的简短文字，有
 ## 一次导出多个角色
 
 1. 点击顶部导航栏里的 **Characters**。如果没显示，先点 **More**。
-2. 点击工具栏里的 **Select**(选择，对勾图标)，勾选想导出的角色。
-3. 点击底部栏里的 **Export**(导出)。**Export Character** 窗口随即打开。
+2. 点击工具栏里的 **Import / Export**，再点击 **Export**(导出)，勾选想导出的角色。
+3. 点击 **Export (N)**。**Export Character** 窗口随即打开。
 4. 选择格式。Marinara 会下载一个 zip，里面每个角色对应一个所选格式的文件：`marinara-characters.zip`、`compatible-characters.zip` 或 `compatible-png-characters.zip`。
 
 只选中一个角色时，下载的是该角色的文件，不打包成 zip。更多选择角色的方法，见[整理角色库](library-organization.md#export-or-delete-many-characters)。
@@ -132,9 +132,9 @@ Creator's Notes 是 **Characters** 中每张角色卡下方的简短文字，有
 
 用户角色与角色使用相同的导入工具和导出格式。
 
-- **Import**：在 **Personas**(用户角色) 面板中点击 **Import**。**Import Persona**(导入用户角色) 窗口支持与 **Import character** 相同的文件类型和选项，并把每张卡片添加到用户角色中。
-- **导出单个用户角色**：打开它，点击 **…**（**More actions**），再点击 **Export persona**(导出用户角色)。**Export Persona**(导出用户角色) 窗口提供 **Marinara Native**、**Compatible JSON** 和 **Compatible PNG Card**。**Marinara Native** 会保留所有 Marinara 用户角色详情、立绘和附带的世界书。
-- **批量导出**：在 **Personas** 面板中点击 **Select**，勾选用户角色，再点击 **Export**。下载的 zip 里，每个用户角色对应一个所选格式的文件。
+- **Import**：在 **Personas**(用户角色) 面板中点击 **Import / Export**，再点击 **Import**。**Import Persona**(导入用户角色) 窗口支持与 **Import character** 相同的文件类型和选项，并把每张卡片添加到用户角色中。
+- **导出单个用户角色**：打开它，点击 **…**（**More actions**），再点击 **Export persona**(导出用户角色)。**Export Persona**(导出用户角色) 窗口提供 **Marinara Native**、**Compatible JSON** 和 **Compatible PNG Card**。**Marinara Native** 会保留所有 Marinara 用户角色详情、立绘、图库图片和附带的世界书。
+- **批量导出**：在 **Personas** 面板中点击 **Import / Export**，再点击 **Export**。勾选用户角色，然后点击 **Export (N)**。下载的 zip 里，每个用户角色对应一个所选格式的文件。
 
 要把角色卡用作用户角色，或反过来使用，见[在 Characters 与 Personas 之间移动卡片](personas.md#move-a-card-between-characters-and-personas)。
 

@@ -10,12 +10,12 @@ Agentów włącza się osobno w każdym czacie, a nie przy postaci. Dwa czaty z 
 
 ## Dodawanie agenta do czatu
 
-Zanim zaczniesz: najpierw zainstaluj agenta. Otwórz panel **Agents** (agenci, ikona Sparkles w zakładkach po prawej stronie), kliknij **Agent Organizer**, otwórz stronę agenta i kliknij **Get** (pobranie). Zobacz [Instalowanie i aktualizowanie agentów](#install-and-update-agents).
+Zanim zaczniesz: najpierw zainstaluj agenta. Otwórz panel **Agents** (agenci, ikona Sparkles na górnym pasku), kliknij **Agent Organizer**, otwórz stronę agenta i kliknij **Get** (pobranie). Zobacz [Instalowanie i aktualizowanie agentów](#install-and-update-agents).
 
 1. Otwórz czat.
 2. Otwórz **Chat Settings** (ustawienia czatu) i znajdź sekcję **Agents**.
 3. Włącz **Enable Agents** (włączenie agentów). To główny przełącznik: kiedy jest wyłączony, w tym czacie nie działa żaden agent.
-4. Kliknij **Dodaj agenta**, otwórz grupę, do której należy agent (na przykład **Writer Agents** (agenci piszący) albo **Misc Agents** (pozostali agenci)), i wybierz go.
+4. Otwórz grupę, do której należy agent (na przykład **Writer Agents** (agenci piszący) albo **Misc Agents** (pozostali agenci)), kliknij agenta, a potem w oknie, które się otworzy, kliknij **Dodaj agenta**.
 
 Dodani agenci pojawiają się jako aktywni, każdy z małym przyciskiem usuwania. Agentów można dodawać i usuwać w każdej chwili.
 
@@ -67,7 +67,7 @@ Gdy ponownie uruchamiasz agenta dla wcześniejszej odpowiedzi, silnik odtwarza w
 - Agenci trackerów zapisują dane na pasku HUD i w panelach trackerów. Jeśli godzina, miejsce, nastrój albo statystyki się zmieniły, tracker zadziałał.
 - Sekcja **Agent activity** (aktywność agentów) w **Chat Settings** wymienia krótkie notatki od agentów. Jej ikona kręci się, gdy agenci pracują, a gdy któryś zawiedzie, pokazuje kropkę. Zobacz [Agent activity](../roleplay/getting-started.md#agent-activity).
 - Agenci **Prose Guardian** i **Continuity Checker** zmieniają tekst odpowiedzi. Oczyszczona albo poprawiona odpowiedź oznacza, że zadziałali.
-- Pełny ślad daje przełącznik **Debug mode** (tryb diagnostyczny) w **Settings → Advanced → Message Tools** (ustawienia, zaawansowane, narzędzia wiadomości). Zapisuje on prompt i odpowiedź każdego agenta w konsoli serwera, a wpisy diagnostyczne agentów pojawiają się też w konsoli przeglądarki. Panel Cached prompt injections widać w zakładce **Injections** (wstawienia do promptu) w sekcji **Agent activity**.
+- Pełny ślad daje przełącznik **Debug mode** (tryb diagnostyczny) w **Settings → Advanced → Debug & Support** (ustawienia, zaawansowane, debugowanie i wsparcie). Zapisuje on prompt i odpowiedź każdego agenta w konsoli serwera, a wpisy diagnostyczne agentów pojawiają się też w konsoli przeglądarki. Panel Cached prompt injections widać w zakładce **Injections** (wstawienia do promptu) w sekcji **Agent activity**.
 
 ### Jak przeczytać, co myślał agent
 
@@ -106,7 +106,7 @@ Jeśli widzisz ostrzeżenie, usuń niepotrzebnych agentów albo przenieś częś
 
 ## Instalowanie i aktualizowanie agentów
 
-Otwórz panel **Agents** (ikona Sparkles w zakładkach po prawej stronie) i kliknij **Agent Organizer**. Działa on na komputerze i na telefonie.
+Otwórz panel **Agents** (ikona Sparkles na górnym pasku) i kliknij **Agent Organizer**. Działa on na komputerze i na telefonie.
 
 Na komputerze panel **Agents** może unosić się we własnym oknie, żeby pozostać otwarty obok czatu, a pasek boczny nadal pokazywał czaty. Szerokie okno pokazuje karty w kolumnach. Otwórz agenta albo **Browse agents** (przeglądanie agentów) z okna, a panel przeniesie się na pasek boczny, dopóki nie zamkniesz otwartego elementu, po czym wróci do swojego okna. Zobacz [Pływające okno panelu obok twojej pracy](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 

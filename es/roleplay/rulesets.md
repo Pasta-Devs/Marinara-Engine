@@ -55,7 +55,7 @@ En los turnos de **Impersonate** (Suplantar) no se tiran pruebas. Una sala multi
 
 Haz clic en **Open sheet** (Abrir ficha) junto a un miembro en la sección **Ruleset**. El botón de pergamino en la parte superior del panel de trackers abre la ficha de tu persona. Es la misma ficha que muestra Game Mode, con los mismos botones **−** y **+** y **Edit ruleset sheet** (Editar ficha del conjunto de reglas). Consulta [La ficha del conjunto de reglas](../game/rulesets.md#the-ruleset-sheet) y [Editar la ficha del conjunto de reglas](../game/rulesets.md#edit-the-ruleset-sheet). Un cambio se guarda con el mensaje actual, así que cada swipe y cada rama conservan sus propios valores.
 
-El narrador lee las fichas en cada turno y las cambia con comandos de ficha en su respuesta, que Marinara aplica y oculta del mensaje. Para descansar, dilo en tu turno, por ejemplo "hacemos un descanso largo". El narrador anota el descanso y las fichas recuperan lo que el conjunto de reglas indica que restaura un descanso. También puedes hacer clic en **Rest** (Descanso) en una ficha.
+El narrador lee las fichas en cada turno y las cambia con comandos de ficha en su respuesta, que Marinara aplica y oculta del mensaje. Para descansar, dilo en tu turno, por ejemplo "hacemos un descanso largo". El narrador anota el descanso y las fichas recuperan lo que el conjunto de reglas indica que restaura un descanso. También puedes hacer clic en uno de los botones de descanso de una ficha.
 
 ## Crear tu propio conjunto de reglas
 

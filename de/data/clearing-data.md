@@ -50,14 +50,14 @@ Mehr Details:
 - **Chats & Messages** löscht auch Swipes (mehrere Antworten, die in einer Nachricht gespeichert sind), Erinnerungen, Agenten-Ergebnisse, Spielstände von Game Mode und Chat-Bilder.
 - **Characters** und **Personas** löschen auch 2D- und 3D-Avatarmodelle.
 - **Presets** löscht auch ihre Gruppen, Abschnitte und Variablen. **Marinara's Universal Preset** bleibt erhalten und wird zum Standard, wenn vorher ein anderes Preset der Standard war. Deine Änderungen daran werden durch seine eingebaute Version ersetzt.
-- **Connections** leert auch die Einstellungen für Text-to-Speech und Speech-to-Text, die Modelle für Funktionen und einen Tripo-API-Key, der auf der Seite **3D Avatars** gespeichert war.
+- **Connections** leert auch die Einstellungen für Text-to-Speech und Speech-to-Text und die Modelle für Funktionen.
 - **Automation & Addons** löscht auch Agenten-Ergebnisse, Agenten-Gedächtnis, Agenten-Ordner und Agenten-Widgets auf dem Home-Bildschirm.
 - **Media & Assets** löscht auch die Asset-Liste und Chat-Bilder.
 - Dateien von Wissensquellen sind Dateien, die du für Wissens-Agenten hochgeladen hast. Synchronisierte Themes sind deine eigenen Themes, die in Marinara gespeichert sind.
 
 Manche Kategorien löschen Dateien, die du ihrem Namen nach nicht erwarten würdest. **Chats & Messages** löscht den ganzen Ordner `gallery`, auch die Galeriebilder von Charakteren und Personas, selbst wenn du **Charaktere** oder **Personas** nicht angekreuzt hast.
 
-Das Löschen berührt deine übrigen Einstellungen nicht, den Ordner `backups/` und die Datei `.encryption-key`. Es lässt außerdem Personal Extensions, Assets von Game Mode, eigene Emojis und Sticker, deinen Benachrichtigungston, Bilder von Lorebooks, Presets, Agenten und Konten sowie Daten des Langzeitgedächtnisses unberührt. Siehe [Wo Marinara deine Daten speichert](where-data-is-stored.md).
+Das Löschen berührt deine übrigen Einstellungen nicht, den Ordner `backups/` und die Datei `.encryption-key`. Es lässt außerdem Personal Extensions, Assets von Game Mode, eigene Emojis und Sticker, deinen Benachrichtigungston, Bilder von Lorebooks, Presets, Agenten und Konten sowie Dateien installierter Agenten, etwa Langzeitgedächtnis und Anruf-Clips, unberührt. Siehe [Wo Marinara deine Daten speichert](where-data-is-stored.md).
 
 ## Professor Mari bleibt erhalten
 

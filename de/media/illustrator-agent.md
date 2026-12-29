@@ -8,16 +8,17 @@ Der Illustrator ist ein Nachbearbeitungs-Agent und läuft daher, sobald die KI e
 
 Er zeichnet nicht zu jeder Nachricht. Nach einem Bild wartet er standardmäßig 5 angenommene Nachrichten von dir und der KI ab, bevor er das nächste erzeugen kann. Jeder Roleplay-Chat kann diese Zahl ändern. Swipes oder das Neugenerieren einer Antwort zählen dabei nicht mit. Hält er einen Moment nicht für bildwürdig, überspringt er ihn.
 
-Er funktioniert in Roleplay- und Game-Chats. Mit der Installation kommen außerdem Selfies und [Videonachrichten](../conversation/selfies.md#video-messages) in Conversation hinzu. Die Einrichtung in dieser Anleitung gilt für Roleplay. Game Mode nutzt einen einzigen Schalter (siehe [Game Mode](#game-mode-the-game-illustrator-toggle)).
+Er funktioniert in Roleplay- und Game-Chats. Mit der Installation kommen außerdem Selfies und [Videonachrichten](../conversation/selfies.md#video-messages) in Conversation hinzu. Die Einrichtung in dieser Anleitung gilt für Roleplay. Game Mode hat einen eigenen Schalter und eigene Optionen (siehe [Game Mode](#game-mode-the-game-illustrator-toggle)).
 
 ## Bevor du loslegst
 
 Den Prompt schreibt der Illustrator selbst, das Bild zeichnet aber ein separates Bildmodell. Du brauchst eines. Siehe [Anbieter für Bildgenerierung und Einrichtung](image-providers.md).
 
-Ein Bildmodell gibst du ihm auf einem von zwei Wegen.
+Ein Bildmodell gibst du ihm auf einem dieser Wege.
 
 1. Leg im Panel **Connections** (Verbindungen) im Tab **Jobs** (Aufgaben) die Aufgabe **Images** (Bilder) fest.
 2. Oder gib dem Illustrator im Fenster **Open Setup** (Einrichtung öffnen) ein eigenes Bildmodell.
+3. Oder wähle eines nur für diesen Chat in der Liste **Image model** (Bildmodell) auf der Illustrator-Karte in den **Chat Settings**.
 
 Findet die App kein Bildmodell, schlägt das Bild fehl, und du wirst aufgefordert, eines auszuwählen.
 
@@ -36,11 +37,11 @@ Eine **Illustrator**-Karte mit eigenen Optionen erscheint. Agenten verbrauchen z
 
 ### Game Mode: der Schalter Game Illustrator
 
-Im Game Mode gibt es die Optionen **Prompt Mode** und **Prompt Model** nicht. Öffne die **Chat Settings** des Spiels und schalte **Game Illustrator** ein („Auto-generate scene illustrations, NPC portraits, and location backgrounds during gameplay“).
+Im Game Mode gibt es keine Auswahl **Prompt Mode**. Öffne die **Chat Settings** des Spiels, such unter **Agents** (Agenten) den **Illustrator** und schalte **Game Illustrator** ein. Er erstellt beim Spielen Szenenillustrationen, Charakterporträts und Ortshintergründe. Darunter erscheinen dann seine weiteren Optionen, etwa **Automatic Visuals** (automatische Bilder) und **Prompt Model** (Prompt-Modell).
 
 ## Einen Kunststil wählen
 
-Die Auswahl **Prompt Mode** (auf der Karte heißt sie **Prompt**) legt den Kunststil für jeden Prompt fest, den der Illustrator schreibt. Ein neuer Illustrator startet mit **Background**.
+Die Auswahl **Prompt Mode** (auf der Karte heißt sie **Prompt**) legt den Kunststil für jeden Prompt fest, den der Illustrator schreibt. Ein neuer Illustrator startet mit **Illustration**.
 
 | Stil | Was er zeichnet |
 | --- | --- |
@@ -118,7 +119,7 @@ Clips nutzen das Videomodell unter **Scene Videos** (Szenenvideos), und jeder Cl
 - Mit **Clips only** ist jeder Lauf ein Clip, das **Video Run Interval** bestimmt, wie oft Illustrator läuft, und das **Image Run Interval** wird ausgeblendet.
 - Ein Chat ohne eigenen Wert nutzt das **Video Run Interval** aus dem Fenster **Open Setup**, sonst 5.
 - **0**: Illustrator erstellt nicht automatisch Clips. Das gilt auch für `[illustrate]`-Anfragen, die stattdessen ein Bild bekommen.
-- Eine Antwort erhält höchstens **Videos pro Antwort** Clips. Die Einstellung steht unter **Einstellungen → Bilder und Videos → Videogenerierung** (Einstellungen → Generierungen → Videogenerierung).
+- Eine Antwort erhält höchstens **Max. Videos pro Antwort** Clips. Die Einstellung steht unter **Einstellungen → Bilder und Videos → Videogenerierung** (Einstellungen → Generierungen → Videogenerierung).
 - Du kannst weiterhin ein Bild aus der Gallery animieren. Mit **Clips only** erzeugt die Schaltfläche **Illustrate** einer Nachricht einen Clip.
 - Ein Swipe einer Antwort mit Clip zählt als neue Antwort und kann einen eigenen Clip bekommen. Der frühere Swipe behält seinen Clip.
 
@@ -170,7 +171,7 @@ Feste Merkmale stammen aus dem Feld **Appearance**. Enthält es bereits Danbooru
 
 Ist **Attach Card Appearance** an, bekommt das Modell außerdem den vollständigen Appearance-Text jeder Karte und Persona im Chat, damit der Text langer Karten und von Ensemble-Karten (Karten, die mehrere Charaktere beschreiben) nicht abgeschnitten wird. Ensemble-Karten, die mehrere Charaktere als `[NAME] tags | [NAME] tags` beschreiben, werden nach Charakteren aufgeteilt. Das Modell kopiert feste Merkmale in die passende Figurenbeschreibung, behandelt die Kleidungs-Tags der Karte als Vorgabe, die der Tracker oder die Szene überschreibt, und ignoriert Charaktere, die nicht in der Szene vorkommen. Kommen Figurenbeschreibungen zurück, fügt Marinara dem Haupt-Prompt nur für einen sichtbaren Charakter eine Aussehenszeile hinzu, dem das Modell keine Figurenbeschreibung mitgegeben hat. Lässt das Modell die Figurenbeschreibungen ganz weg, fügt Marinara die Zeile nur für die Charaktere hinzu, die es als sichtbar aufgeführt hat, und lässt einen aus, dessen Tags schon im Haupt-Prompt stehen.
 
-Du musst nichts einstellen. Figurenbeschreibungen gibt es nur bei NovelAI auf dem eigenen Host des Anbieters; ein Proxy oder ein anderer Dienst ist nicht betroffen. Ist **Medien-Prompts vor dem Senden aussetzen** (Medien-Prompts vor dem Senden anzeigen) an, listet das Prüffenster die Figurenbeschreibungen schreibgeschützt unter dem Haupt-Prompt auf. Den Haupt-Prompt bearbeitest du wie gewohnt.
+Du musst nichts einstellen. Figurenbeschreibungen gibt es nur bei NovelAI auf dem eigenen Host des Anbieters; ein Proxy oder ein anderer Dienst ist nicht betroffen. Ist **Bild- und Video-Prompts prüfen** (Medien-Prompts vor dem Senden anzeigen) an, listet das Prüffenster die Figurenbeschreibungen schreibgeschützt unter dem Haupt-Prompt auf. Den Haupt-Prompt bearbeitest du wie gewohnt.
 
 ## Galeriespeicherung und Prompt-Ansicht
 

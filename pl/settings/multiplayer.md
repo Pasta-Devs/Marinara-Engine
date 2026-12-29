@@ -58,7 +58,7 @@ Zaproszenia wygasają po 30 minutach. **Zastąp zaproszenie** i **Odwołaj zapro
 3. Wpisz hasło pokoju i sprawdź udostępnianą wyświetlaną nazwę oraz tekst persony.
 4. Wybierz **Poproś o dołączenie**. Pokój otworzy się po zatwierdzeniu cię przez hosta.
 
-Jeśli zaproszenie nie działa, sprawdź [adres pokoju i certyfikat](../TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems). Natywna aplikacja na system Android nie może dołączać jako gość.
+Jeśli zaproszenie nie działa, sprawdź [adres pokoju i certyfikat](../TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems). Plik APK dla środowiska Termux nie pozwala dołączyć jako gość, a Marinara działająca na samym telefonie nie ma trybu wieloosobowego.
 
 <a id="play-game-mode-as-a-party"></a>
 

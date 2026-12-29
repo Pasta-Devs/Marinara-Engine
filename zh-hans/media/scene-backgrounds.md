@@ -4,11 +4,7 @@ AI 生成的场景背景，是 Marinara Engine 在 **Gallery**(图库) 里为当
 
 ## 场景背景在哪些模式下可用
 
-场景背景在 Roleplay(角色扮演) 和 Game(游戏) 模式下可用，Conversation(对话模式) 下没有这个功能。在 Conversation 模式里尝试生成时，应用会显示这条消息：
-
-```
-Scene background generation is available in Roleplay and Game modes.
-```
+场景背景在 Roleplay(角色扮演) 和 Game(游戏) 模式下可用，Conversation(对话模式) 下没有这个功能，所以它的 Gallery 里没有 **Background** 按钮。
 
 开始之前：需要一个图像模型。还没配好的话先去配一个，见[图像生成服务商与设置](image-providers.md)。
 
@@ -30,13 +26,13 @@ Scene background generation is available in Roleplay and Game modes.
 
 背景是根据当前场景生成的。在游戏里，这包括题材、设定、地点、天气和时间。生成的背景使用 **Backgrounds** 画布尺寸，默认为 1280 × 720 像素。这个尺寸可以在 **Settings**(设置) → **Images & Video**(图像与视频) → **Canvases**(画布) 下修改。
 
-如果没有成功：如果 Marinara 找不到可用的图像模型，这一步会失败，并给出这条消息：
+如果没有成功：如果 Marinara 找不到可用的图像模型，在 Roleplay 中这一步会失败，并给出这条消息：
 
 ```
-Choose an image generation connection for the Illustrator agent, or mark one as the default image connection.
+No image model is set for Illustrator or as the Images default in the Connections sidebar.
 ```
 
-Marinara 会先使用 **Illustrator** 智能体自己的图像模型，再使用 **Images**(图像) 工作。解决办法：在 **Connections**(连接) 面板的 **Jobs**(分工) 选项卡上设置 **Images** 工作，或者给 **Illustrator** 智能体单独指定一个图像模型。
+Marinara 会先使用聊天自己的 **Image model**(图像模型)，再使用 **Illustrator** 智能体的模型，最后使用 **Images**(图像) 工作。解决办法：在 **Connections**(连接) 面板的 **Jobs**(分工) 选项卡上设置 **Images** 工作，或者给 **Illustrator** 智能体单独指定一个图像模型。游戏在这里不使用 **Images** 工作：要在游戏的 **Chat Settings** 里开启 **Game Illustrator**，并选择它的 **Image model**。
 
 <a id="the-gallery-section"></a>
 
@@ -53,10 +49,9 @@ Marinara 会先使用 **Illustrator** 智能体自己的图像模型，再使用
 - **Background**：生成场景背景并应用，也就是上面讲的流程。
 - **Video**(视频)：用最近一张插图做一段场景视频。在 Conversation 模式下，它会改为让某个角色发送一条视频消息；见[视频消息](../conversation/selfies.md#video-messages)。
 - **Create storyboard**(创建分镜)：在 Storyboard 启用时，为最近一个 Game Mode 回合或已完成的 Roleplay 剧集生成关键帧。
-- **Browse Images**(浏览图像)：打开已保存图像的浏览器，从中插入图像。
 - **View storyboard**(查看分镜)：打开最近一份 Game Mode 分镜。
 
-按钮下方是 **Upload Images**(上传图像) 拖放区。把图像拖上去，就能把自己的图片加进这个聊天的 Gallery。
+按钮下方有一个搜索框，用来查找聊天、角色、用户角色和立绘的图像。点击一个结果，就能把它加进你的消息。**Images**(图像) 选项卡上有 **Upload Images**(上传图像) 拖放区。把图像拖上去，就能把自己的图片加进这个聊天的 Gallery。
 
 ### 单张图像的操作
 
@@ -105,7 +100,7 @@ Marinara 会先使用 **Illustrator** 智能体自己的图像模型，再使用
 Marinara 把背景请求发给图像服务之前，可以先检查并修改提示词。
 
 1. 打开 **Settings** → **Images & Video** → **Overall Generations**(通用生成设置)。
-2. 开启 **Expose media prompts before sending**(发送前显示媒体提示词)。
+2. 开启 **Review image and video prompts**(检查图片和视频提示词)。
 
 开启之后，每次请求发出前都会弹出 **Review Image Prompt**(检查图像提示词) 窗口，它的说明文字是：“Edit the prompt below before Marinara sends the image request to your provider.”
 

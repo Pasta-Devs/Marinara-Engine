@@ -2,7 +2,7 @@
 
 Marinara가 그림이나 동영상 클립을 만들 때는 템플릿을 바탕으로 이미지나 동영상 모델에 보낼 프롬프트를 작성합니다. Prompt Overrides에서는 이 템플릿을 편집해 초상화, 셀카, 스프라이트, 장면 그림, 스토리보드, 동영상 클립을 모델에 설명하는 방식을 바꿀 수 있습니다.
 
-이 템플릿은 이미지와 동영상에만 영향을 줍니다. 채팅 모델에 보내는 내용을 바꾸려면 프리셋을 편집하세요. [Preset Editor와 프롬프트 관리](../prompts/presets.md)를 참고하세요.
+이 템플릿은 이미지와 동영상에만 영향을 줍니다. 예외는 **Noodle Timeline** 템플릿 두 개로, Noodle 게시물을 쓰는 방식을 바꿉니다. 채팅 모델에 보내는 내용을 바꾸려면 프리셋을 편집하세요. [Preset Editor와 프롬프트 관리](../prompts/presets.md)를 참고하세요.
 
 스프라이트는 표정이나 포즈 같은 캐릭터 그림 조각입니다. 스토리보드는 Game Mode(게임 모드)의 한 턴이나 완결된 Roleplay(롤플레이) 에피소드에서 만든 삽화 프레임 묶음입니다.
 
@@ -20,11 +20,11 @@ Marinara가 그림이나 동영상 클립을 만들 때는 템플릿을 바탕�
 ## 템플릿 고치기
 
 1. 편집기 하나를 펼치세요.
-2. **Registered prompt**(등록된 프롬프트)에서 템플릿을 고르세요. 목록은 편집기에 따라 다릅니다.
+2. **Prompt to customize**(사용자 지정할 프롬프트)에서 템플릿을 고르세요. 목록은 편집기에 따라 다릅니다.
 3. 옆의 상태 표시를 확인하고, 드롭다운 아래의 짧은 설명을 읽으세요.
 4. **Available variables**(사용 가능한 변수) 아래의 변수 칩을 클릭하면 템플릿에 삽입됩니다. 변수는 `${charName}`처럼 생겼습니다.
 5. **Template**(템플릿) 상자의 글을 고치세요.
-6. **Rendered preview**(미리보기)를 확인하세요. 템플릿에 예시 값을 채워 넣은 결과를 보여 줍니다.
+6. **Preview with example values**(예시 값으로 미리보기)에서 Marinara가 템플릿을 어떻게 채우는지 확인하세요.
 7. **Unknown variables**(알 수 없는 변수) 경고가 있으면 고치세요. **Available variables** 목록에 없는 이름은 값이 채워지지 않습니다.
 8. **Save**(저장)를 클릭하세요.
 
@@ -38,7 +38,7 @@ Marinara가 그림이나 동영상 클립을 만들 때는 템플릿을 바탕�
 
 ## 저장만 해 두고 쓰지 않기
 
-미리보기 아래의 **Apply this override**(이 설정 적용)를 끄세요. 도움말에는 "Turn this off to keep the template saved without using it."이라고 적혀 있습니다. Marinara는 계속 내장 템플릿을 쓰고, 상태 표시는 **Custom paused**가 됩니다.
+미리보기 아래의 **Use custom template**(사용자 지정 템플릿 사용)을 끈 다음 **Save**를 클릭하세요. Marinara는 내장 템플릿을 쓰고, 수정한 내용은 그대로 두며, **Custom paused**를 표시합니다.
 
 ## 내장 템플릿으로 되돌리기
 

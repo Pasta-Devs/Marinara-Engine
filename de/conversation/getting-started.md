@@ -27,7 +27,7 @@ Wenn es nicht funktioniert hat: **Start Chatting** braucht ein Konto und mindest
 
 Schalte **Generate Schedules** an und wähle dann im erscheinenden Feld deine Zeitzone. In den **Chat Settings** heißt derselbe Schalter **Schedules**. Zeitpläne und Check-in-Limits stehen in [Zeitpläne der Charaktere und autonome Nachrichten](schedules.md).
 
-Du kannst das später unter **Chat Settings → Autonomous Messaging** ändern. Schreiben Charaktere zu oft, schalte dort **Autonomous Messages** aus oder setze deinen Status auf **Do Not Disturb**.
+**Autonomous Messages** und **Schedules** änderst du später unter **Chat Settings → Autonomous Messaging**, **Commands** unter **Chat Settings → Agents**. Schreiben Charaktere zu oft, schalte **Autonomous Messages** aus oder setze deinen Status auf **Do Not Disturb**.
 
 <a id="choose-which-commands-a-character-can-use"></a>
 

@@ -50,14 +50,14 @@ Más detalles:
 - **Chats & Messages** también borra los swipes (varias respuestas guardadas en un mismo mensaje), las memorias, los ajustes de agentes, el estado del juego y las imágenes de los chats.
 - **Characters** y **Personas** también borran los modelos de avatar 2D y 3D.
 - **Presets** también borra sus grupos, secciones y variables. El **Marinara's Universal Preset** se queda y pasa a ser el predeterminado si otro preset lo era. Tus ediciones del preset se reemplazan por su versión integrada.
-- **Connections** también borra los ajustes de texto a voz y de voz a texto, los modelos que elegiste para funciones y una API key de Tripo guardada en la página **3D Avatars**.
+- **Connections** también borra los ajustes de texto a voz y de voz a texto, y los modelos que elegiste para funciones.
 - **Automation & Addons** también borra los resultados de agentes, la memoria de agentes, las carpetas de agentes y los widgets de agentes de Home.
 - **Media & Assets** también borra la lista de recursos y las imágenes de los chats.
 - Las fuentes de conocimiento son archivos que subiste para los agentes de conocimiento. Los temas sincronizados son tus temas personalizados guardados en Marinara.
 
 Algunas categorías borran archivos que sus nombres no sugieren. **Chats & Messages** borra toda la carpeta `gallery`, incluidas las imágenes de galería de personajes y personas, aunque no hayas marcado **Characters** ni **Personas**.
 
-Borrar no toca tus otros ajustes, la carpeta `backups/` ni el archivo `.encryption-key`. También deja intactos las Personal Extensions, los recursos de Game Mode, los emoji y stickers personalizados, tu sonido de notificación, las imágenes de lorebooks, presets, agentes y cuentas, y los archivos de memoria a largo plazo. Consulta [Dónde guarda Marinara tus datos](where-data-is-stored.md).
+Borrar no toca tus otros ajustes, la carpeta `backups/` ni el archivo `.encryption-key`. También deja intactos las Personal Extensions, los recursos de Game Mode, los emoji y stickers personalizados, tu sonido de notificación, las imágenes de lorebooks, presets, agentes y cuentas, y los archivos de los agentes instalados, como la memoria a largo plazo y los clips de llamadas. Consulta [Dónde guarda Marinara tus datos](where-data-is-stored.md).
 
 ## Professor Mari se queda
 

@@ -29,7 +29,7 @@ A caixa do webhook fica nas configurações de cada chat, dentro de **Connected 
 3. Localize a seção **Connected Chats**.
 4. Cole a URL de webhook na caixa de digitação perto do fim dessa seção.
 
-Pronto, o espelho está ligado para esse chat. Para desligar, apague o conteúdo da caixa.
+Pronto, o espelho está ligado para esse chat. Uma URL salva não aparece de novo na caixa. Para desligar o espelho, clique em **Remove saved webhook** (remover webhook salvo) abaixo da caixa.
 
 Se não funcionou: uma URL que não é um webhook válido do Discord mostra o texto em vermelho "Invalid webhook URL format" embaixo da caixa. Corrija a URL e o espelho é salvo. Marinara confere a URL de novo no servidor no momento de salvar.
 

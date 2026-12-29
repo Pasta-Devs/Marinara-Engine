@@ -29,7 +29,7 @@ Le champ du webhook se trouve dans les réglages de chaque chat, dans **Connecte
 3. Repère la section **Connected Chats**.
 4. Colle l'URL de webhook dans le champ de saisie, vers le bas de cette section.
 
-Le miroir est maintenant actif pour ce chat. Pour le désactiver, vide le champ.
+Le miroir est maintenant actif pour ce chat. Une URL enregistrée ne s'affiche plus dans le champ. Pour désactiver le miroir, clique sur **Remove saved webhook** (retirer le webhook enregistré) sous le champ.
 
 Si ça n'a pas marché : une URL qui n'est pas un webhook Discord valide affiche le texte rouge "Invalid webhook URL format" sous le champ. Corrige l'URL et le miroir s'enregistre. Marinara vérifie de nouveau l'URL côté serveur au moment de l'enregistrement.
 

@@ -44,7 +44,7 @@ Każda sekcja zakładki **General** leży w **Settings → General**.
 
 | Sekcja | Co kontroluje |
 | --- | --- |
-| **App Behavior** | Język, potwierdzanie usuwania i przełączniki widoczności. Zobacz [App Behavior](#app-behavior). |
+| **App Behavior** | Język, przycisk **Help** w czacie, osiągnięcia i **Music Player** (odtwarzacz muzyki). Zobacz [App Behavior](#app-behavior). |
 | **Notifications** | Dźwięki powiadomień, powiadomienia w przeglądarce i na Androidzie oraz powiadomienia push przez usługę ntfy. Zobacz [Notifications](#notifications). |
 | **Responses** | Streaming, przycinanie i **Messages per page**. Zobacz [Wysyłanie wiadomości i streaming](../chats/sending-and-streaming.md). |
 | **Input & Editing** | **Send on Enter**, **Quick replies**, skróty swipe'ów i edycji. Zobacz [Input and Editing](#input-and-editing). |
@@ -56,7 +56,6 @@ Każda sekcja zakładki **General** leży w **Settings → General**.
 | --- | --- |
 | **Language** (język) | Ustawia język interfejsu. Nie zmienia promptów modelu ani treści czatów. Tekst, który nie został jeszcze przetłumaczony, pokazuje się po angielsku. Arabski używa układu od prawej do lewej. Nowa instalacja najpierw pyta o język. Domyślnie: English. |
 | **Documentation Language** (język dokumentacji) | Ustawia język wbudowanych przewodników. Zobacz niżej. Domyślnie: English. |
-| **Confirm before deleting** (potwierdzaj przed usunięciem) | Pyta, zanim aplikacja trwale usunie czat, postać lub inny element. Domyślnie: włączone. |
 | **Hide chat Help button** (ukryj przycisk Help w czacie) | Ukrywa przycisk **Help** w czatach Conversation, Roleplay i Game. Domyślnie: wyłączone. |
 | **Show Android status bar** (pokaż pasek stanu Androida) | Zostawia widoczne nad aplikacją godzinę, baterię i ikony powiadomień. Działa tylko w aplikacji na Androida. Domyślnie: wyłączone. |
 | **Achievements** (osiągnięcia) | Śledzi osiągnięcia, pokazuje powiadomienia o odblokowaniu oraz zakładkę i widget na ekranie głównym. Zobacz [Osiągnięcia](../home/achievements.md). Domyślnie: włączone. |
@@ -96,7 +95,7 @@ Zanim zaczniesz, zainstaluj na telefonie aplikację ntfy. Musisz otworzyć aplik
 Dwa przełączniki decydują, o czym dostajesz powiadomienia:
 
 - **Messages characters send on their own** (wiadomości, które postacie wysyłają same): wiadomości w trybie Conversation, które postacie piszą bez twojego udziału. Serwer pisze je także wtedy, gdy na żadnym urządzeniu nie jest otwarta aplikacja Marinara.
-- **Replies you started, when you closed Marinara before they finished** (uruchomione przez ciebie odpowiedzi, gdy aplikację Marinara zamknięto przed ich ukończeniem): powiadomienie o odpowiedzi przychodzi tylko wtedy, gdy zamkniesz aplikację Marinara albo opuścisz stronę, zanim odpowiedź zostanie zapisana. Gdy aplikacja Marinara jest otwarta, obsługują to jej własne powiadomienia.
+- **Replies that finish after I close Marinara** (odpowiedzi ukończone po zamknięciu aplikacji Marinara): powiadomienie o odpowiedzi przychodzi tylko wtedy, gdy zamkniesz aplikację Marinara albo opuścisz stronę, zanim odpowiedź zostanie zapisana. Gdy aplikacja Marinara jest otwarta, obsługują to jej własne powiadomienia.
 
 Powiadomienie podaje, kto napisał wiadomość, i zawiera tekst "Open Marinara to read it." Włącz **Show a message preview** (pokaż podgląd wiadomości), aby zamiast tego wysyłać początek odpowiedzi, najwyżej 200 znaków. Dotknięcie powiadomienia otwiera czat pod adresem z pola **Marinara address** (adres aplikacji Marinara), czyli pod adresem, którego użyto przy włączaniu powiadomień. Zmień go, jeśli telefon łączy się z aplikacją Marinara pod innym adresem.
 
@@ -118,7 +117,7 @@ Ustawienia w **Settings → General → Input & Editing**:
 | **Speech-to-text** (zamiana mowy na tekst) | Pokazuje przycisk mikrofonu w polach wpisywania czatu. |
 | **Intuitive swipe navigation** (intuicyjna nawigacja swipe'ami) | Przełącza między swipe'ami (kilkoma odpowiedziami zachowanymi w jednej wiadomości) klawiszami strzałek albo przesunięciem palcem. |
 | **Reroll past the newest swipe** (generuj ponownie za najnowszym swipe'em) | Tworzy nową odpowiedź, gdy przesuniesz poza najnowszy swipe. |
-| **Up arrow edits last message** (strzałka w górę edytuje ostatnią wiadomość) | Naciśnij strzałkę w górę w pustym polu wpisywania, aby edytować swoją ostatnią wiadomość. |
+| **Up arrow edits last message** (strzałka w górę edytuje ostatnią wiadomość) | Naciśnij strzałkę w górę w pustym polu wpisywania, aby edytować najnowszą wiadomość, twoją lub postaci. |
 | **Double-click edits messages in Roleplay** (Podwójne kliknięcie edytuje wiadomości) | Kliknij dwukrotnie wiadomość Roleplay, żeby ją edytować. |
 
 Sekcja **Responses** zawiera **Enable streaming**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (domyślnie włączone) i **Messages per page**. Zobacz [Wysyłanie wiadomości i streaming](../chats/sending-and-streaming.md). O działaniach na wiadomościach przeczytasz w [Działania na wiadomości: edycja, usuwanie, swipe'y, ponowne generowanie](../chats/messages.md).
@@ -143,10 +142,10 @@ Sekcje pojawiają się w tej kolejności. Niektóre są widoczne tylko w aplikac
 | Sekcja | Co zawiera | Więcej informacji |
 | --- | --- | --- |
 | **Engine in This App** (Marinara Engine w tej aplikacji) | Wybór, którą instancję aplikacji Marinara Engine otwiera aplikacja mobilna: tę na telefonie czy na innym urządzeniu. Tylko aplikacje mobilne. | [Aplikacja na system Android](../installation/android-app.md#switch-between-your-phone-and-another-device), [aplikacja na iPhone'a i iPada](../installation/iphone-app.md#switch-between-your-iphone-and-another-device) |
-| **Access** (Dostęp) | Logowanie, które pozwala innym urządzeniom otwierać aplikację Marinara Engine. Niedostępne w aplikacji mobilnej. | [Dostęp zdalny](../REMOTE_ACCESS.md) |
-| **Multiplayer** (gra wieloosobowa) | Udostępnianie wspólnych sesji i dołączanie do nich. Niedostępne w aplikacji mobilnej. | [Gra wieloosobowa](multiplayer.md) |
+| **Access** (Dostęp) | Logowanie, które pozwala innym urządzeniom otwierać aplikację Marinara Engine. Niewidoczne, gdy Marinara działa na samym telefonie. | [Dostęp zdalny](../REMOTE_ACCESS.md) |
+| **Multiplayer** (gra wieloosobowa) | Udostępnianie wspólnych sesji i dołączanie do nich. Niewidoczne, gdy Marinara działa na samym telefonie. | [Gra wieloosobowa](multiplayer.md) |
 | **Features** (Funkcje) | Opcjonalne zachowania serwera, wszystkie domyślnie wyłączone. | [Przełączniki funkcji](features.md) |
-| **Server & Updates** (serwer i aktualizacje) | Dostęp administratora, restart serwera, aktualizacje i **Refresh App** (Odśwież aplikację). W aplikacji mobilnej ta sekcja to **App Version** (wersja aplikacji). | [Aktualizowanie aplikacji Marinara Engine](../UPGRADING.md) i [Dostęp administratora](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) |
+| **Server & Updates** (serwer i aktualizacje) | Dostęp administratora, restart serwera, aktualizacje i **Refresh App** (Odśwież aplikację). Gdy Marinara działa na samym telefonie, ta sekcja to **App Version** (wersja aplikacji). | [Aktualizowanie aplikacji Marinara Engine](../UPGRADING.md) i [Dostęp administratora](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) |
 | **Source mode** (tryb kodu źródłowego) | Uruchamia aplikację desktopową z kopii jej kodu źródłowego. Tylko w oknie aplikacji desktopowej. | [Aplikacja desktopowa](../installation/desktop-app.md#turn-on-source-mode) |
 | **Debug & Support** (debugowanie i wsparcie) | Diagnostyka dla wsparcia, logowanie debugowania i konsola serwera. | [Debugowanie i wsparcie](#debug-and-support) |
 | **Background Requests** (żądania w tle) | Wyłącza powiadomienia i odświeżanie list modeli w tle, gdy Marinara działa na samym telefonie. | [Powiadomienia Marinara](../CONFIGURATION.md#marinara-notices) |
@@ -178,7 +177,7 @@ Więcej znajdziesz w: [Działania na wiadomości: edycja, usuwanie, swipe'y, pon
 
 ### Debugowanie i pomoc
 
-Otwórz **Settings → Advanced → Debug & Support** (ustawienia, zaawansowane, debugowanie i pomoc). **Copy Support Diagnostics** (kopiuj dane diagnostyczne) kopiuje informacje potrzebne do zgłoszenia problemu. **Debug mode** (tryb debugowania) zapisuje w dzienniku zapytania do modelu i odpowiedzi. **Show tap timings** (pokaż czas reakcji na dotyk) mierzy, jak szybko urządzenie reaguje na dotknięcia i kliknięcia.
+Otwórz **Settings → Advanced → Debug & Support** (ustawienia, zaawansowane, debugowanie i wsparcie). **Copy Support Diagnostics** (kopiuj dane diagnostyczne) kopiuje informacje potrzebne do zgłoszenia problemu. **Debug mode** (tryb debugowania) zapisuje w dzienniku zapytania do modelu i odpowiedzi. **Show tap timings** (pokaż czas reakcji na dotyk) mierzy, jak szybko urządzenie reaguje na dotknięcia i kliknięcia.
 
 **Open Console** (otwórz konsolę) wyświetla ostatnie wpisy z dziennika serwera w ruchomym oknie tylko do odczytu. Skorzystaj z tej opcji na komputerze z serwerem albo zapisz sekret administratora w **Server & Updates → Admin Access** (serwer i aktualizacje, dostęp administratora). Na komputerze możesz użyć przycisku odłączania, żeby otworzyć konsolę w osobnym oknie.
 
@@ -194,10 +193,13 @@ Aplikacja zapisuje większość ustawień na serwerze, więc te same ustawienia 
 
 Wygrywa najnowsza zmiana. Jeśli wkrótce po zmianie otworzysz aplikację na drugim urządzeniu, jego starsza kopia może zastąpić twoją zmianę. Poczekaj chwilę, zanim przełączysz urządzenie.
 
-Niektóre ustawienia wyglądu nigdy się nie synchronizują, ponieważ zależą od rozmiaru ekranu. Ustaw je ponownie na każdym urządzeniu:
+Niektóre ustawienia nigdy się nie synchronizują. Ustaw je ponownie na każdym urządzeniu:
 
 - **Display Size** (rozmiar wyświetlania) i **Chat Font Size** (rozmiar czcionki czatu), w **Settings → Appearance → Text & Scale**
-- **Roleplay Avatars** i **Message avatar scale**, w **Settings → Appearance → Roleplay Presentation**
+- **Pulse accent colors**, **RGB Mode**, **Tint menus with the accent color** i **Marinara mouse pointer**, w **Settings → Appearance → App Style**
+- **Roleplay Avatars**, **Message avatar scale** i **Simplify Roleplay effects**, w **Settings → Appearance → Roleplay Presentation**
+- **Send on Enter**, w **Settings → General → Input & Editing**
+- **Debug mode**, w **Settings → Advanced → Debug & Support**
 
 Zobacz [Ustawienia wyglądu](../appearance/appearance-settings.md). Jeśli nie da się połączyć z serwerem, aplikacja działa dalej na lokalnych ustawieniach i próbuje ponownie przy następnej zmianie.
 

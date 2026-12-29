@@ -27,7 +27,7 @@ Conversationモードは、メッセンジャー風のチャットモードで�
 
 **Generate Schedules**をオンにすると、タイムゾーンを入力する欄が表示されます。**Chat Settings**では、同じスイッチが**Schedules**という名前です。スケジュールとチェックインの上限については、[キャラクタースケジュールと自律メッセージ](schedules.md)を参照してください。
 
-これらは後から**Chat Settings → Autonomous Messaging**で変更できます。キャラクターのメッセージが多すぎる場合は、そこで**Autonomous Messages**をオフにするか、自分の在席状況を**Do Not Disturb**に設定してください。
+**Autonomous Messages**と**Schedules**は後から**Chat Settings → Autonomous Messaging**で、**Commands**は**Chat Settings → Agents**で変更できます。キャラクターのメッセージが多すぎる場合は、**Autonomous Messages**をオフにするか、自分の在席状況を**Do Not Disturb**に設定してください。
 
 <a id="choose-which-commands-a-character-can-use"></a>
 

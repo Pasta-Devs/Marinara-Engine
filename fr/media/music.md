@@ -10,7 +10,7 @@ Music DJ joue des morceaux qui existent déjà. Pour que Marinara compose de la 
 
 Avant de commencer : ouvre **Agents**, sélectionne **Agent Organizer** (organisateur d'agents) et installe **Music DJ**. Il est désactivé après l'installation. Active-le pour un chat comme n'importe quel autre agent. Il fonctionne dans les chats Roleplay, en Game Mode via un interrupteur distinct ([Music DJ en Game Mode](#music-dj-in-game-mode)), et en Conversation via la commande **Music** (musique) ([La commande Music en Conversation](#the-conversation-music-command)).
 
-Il puise sa musique à trois sources.
+Il puise sa musique à trois sources. L'agent facultatif **Procedural Music** en ajoute une quatrième, **Procedural**, qui compose sa propre musique.
 
 | Source | Compte nécessaire | Coût | Idéal pour |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ La configuration de Music DJ se fait à un seul endroit, partagé par toute l'ap
 
 ### Choisir une source de musique
 
-Dans l'éditeur de **Music DJ**, le champ **Music Player** propose trois boutons : **Spotify**, **YouTube** et **Custom**. Une ligne en dessous indique quel lecteur est actif, par exemple "Visible player: Spotify. Saved provider: Spotify." Ce choix vaut pour toute l'application ; il n'est pas enregistré chat par chat. Le dossier depuis lequel **Custom** joue peut être différent pour chaque chat ou personnage : voir [Utiliser un autre dossier pour un chat ou un personnage](#use-a-different-folder-for-a-chat-or-character).
+Dans l'éditeur de **Music DJ**, le champ **Music Player** propose un bouton par source : **Spotify**, **YouTube** et **Custom**. Une ligne en dessous indique quel lecteur est actif, par exemple "Visible player: Spotify. Saved provider: Spotify." Ce choix vaut pour toute l'application ; il n'est pas enregistré chat par chat. Le dossier depuis lequel **Custom** joue peut être différent pour chaque chat ou personnage : voir [Utiliser un autre dossier pour un chat ou un personnage](#use-a-different-folder-for-a-chat-or-character).
 
 ## Configurer Spotify
 
@@ -128,15 +128,15 @@ Le même choix **Apply to** apparaît quand tu ajoutes Music DJ à un chat. Les 
 
 ## Utiliser le lecteur de musique
 
-Le **Music Player** est une pastille dans la barre supérieure sur ordinateur et un widget déplaçable sur mobile. Pour l'afficher ou le masquer, ouvre **Settings → General → App Behavior** (Paramètres → Général → Comportement de l'application) et active ou désactive **Music Player**. Il est activé par défaut. S'il est activé alors que Music DJ n'est pas installé, le lecteur affiche **Download Music DJ Agent to configure** et propose un bouton **Agent Organizer**.
+Le **Music Player** est une pastille dans la barre supérieure sur ordinateur et un widget déplaçable sur mobile. Pour l'afficher ou le masquer, ouvre **Settings → General → App Behavior** (Paramètres → Général → Comportement de l'application) et active ou désactive **Music Player**. Il est activé par défaut. Tant que Music DJ n'est pas installé, l'interrupteur reste désactivé et le lecteur est masqué.
 
 Sur un profil neuf, la source de départ est **YouTube**. Change-la avec le bouton rond de changement de source sur le lecteur (infobulle "Switch to ... player"), avec les boutons **Music Player** de l'éditeur, ou dans les réglages **Music DJ** d'un chat.
 
 Le lecteur affiche la pochette ou la miniature du morceau, son titre et l'artiste ou la chaîne. Les commandes dépendent de la source.
 
-- **Spotify** : lecture aléatoire, **Previous** (précédent), lecture ou pause, **Next** (suivant), répétition, volume avec sourdine, **DJ**, le bouton **Marinara player** en forme d'ordinateur portable et l'engrenage **Music DJ setup**. Quand Spotify n'est pas connecté, le lecteur affiche "Spotify not connected", et un appui dessus ouvre **Music DJ setup**.
+- **Spotify** : lecture aléatoire, **Previous** (précédent), lecture ou pause, **Next** (suivant), répétition, volume avec sourdine, **DJ**, le bouton **Marinara player** en forme d'ordinateur portable et l'engrenage **Music DJ setup**. Quand Spotify n'est pas connecté, le lecteur affiche "Spotify not connected". Clique sur l'engrenage pour le connecter.
 - **YouTube** : lecture ou pause, une flèche qui ouvre un petit panneau vidéo en 16:9, **Stop** (arrêter), et volume avec sourdine.
-- **Custom** : lecture ou pause et volume.
+- **Custom** : lecture ou pause, **Stop** et volume avec sourdine.
 
 Quand l'application Android ou iPhone fait tourner Marinara sur l'appareil lui-même, YouTube ne joue que tant que tu vois son lecteur. Le lecteur s'ouvre sous la barre du haut avec la première chanson. Il se met en pause quand quelque chose le couvre, quand tu quittes l'application ou quand tu cliques sur **Pause and hide video** (mettre en pause et masquer la vidéo), et reprend quand tu le revois. Le lecteur de l'application iPhone n'a pas de réglage du volume, car iOS ne laisse pas l'application changer le volume de YouTube. Utilise les boutons de volume de ton iPhone ou de ton iPad.
 
@@ -155,7 +155,7 @@ En cas de réussite, tu vois "DJ Mari playlist is ready" avec un bouton **Open p
 
 ## Music DJ en Game Mode
 
-Game Mode a sa propre musique d'arrière-plan, issue de Game Assets. Pour utiliser Music DJ à la place, active l'interrupteur **Music DJ** dans la configuration de la partie ("Use the Music DJ for this game instead of local music assets"). Il est désactivé par défaut. Tu retrouves alors les mêmes choix **Spotify**, **YouTube** et **Custom**, et les mêmes champs, qu'en Roleplay.
+Game Mode a sa propre musique d'arrière-plan, issue de Game Assets. Pour utiliser Music DJ à la place, active l'interrupteur **Music DJ** dans la configuration de la partie ("Use the Music DJ for this game instead of local music assets"). Il est désactivé par défaut. La configuration de la partie demande seulement la **Music source** (source de musique) de Spotify. Les mêmes choix **Spotify**, **YouTube** et **Custom**, et les mêmes champs, qu'en Roleplay se trouvent dans les **Chat Settings** de la partie, sur la carte **Music DJ**.
 
 Avec Spotify, après chaque scène, le serveur dresse une courte liste de vrais morceaux candidats tirés de la source choisie, et l'IA en choisit un. Cela l'empêche d'inventer un morceau. Game Mode joue un seul morceau en boucle à la fois. Pour obtenir une nouvelle sélection pour la scène actuelle, ouvre **Game controls** (contrôles du jeu) et choisis **Retry Music DJ** (relancer Music DJ). Voir [Les contrôles du jeu](../game/getting-started.md#the-games-controls).
 
@@ -168,7 +168,7 @@ En Conversation, tu ne peux pas ajouter Music DJ comme agent. Les personnages la
 1. Ouvre la section **Commands** (commandes) du chat et active l'interrupteur principal **Commands**.
 2. Active **Music** ("Let characters play songs through the active Music Player").
 
-Un personnage peut alors nommer un morceau pour Spotify, ou décrire un titre pour YouTube, et Marinara le lance sur la source active. Cela fonctionne même si Music DJ n'est activé nulle part. Il suffit que Spotify soit connecté ou qu'une clé YouTube soit enregistrée. Si Spotify n'est pas connecté ou n'a pas l'autorisation de lecture, une commande de morceau Spotify ne fait rien et n'affiche aucune erreur.
+Un personnage peut alors nommer un morceau pour Spotify, ou décrire un titre pour YouTube, et Marinara le lance sur la source active. Music DJ doit être installé, mais aucun chat n'a besoin de l'activer. Il suffit que Spotify soit connecté ou qu'une clé YouTube soit enregistrée. Si Spotify n'est pas connecté ou n'a pas l'autorisation de lecture, une commande de morceau Spotify ne fait rien et n'affiche aucune erreur.
 
 <a id="generate-music-and-sound-effects"></a>
 

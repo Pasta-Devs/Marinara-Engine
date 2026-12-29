@@ -136,7 +136,7 @@ El campo **Decision** (decisión) permite que tu modelo de decisión, un modelo 
 
 Puedes usar macros como `{{user}}` y `{{char}}` en la declaración.
 
-Antes de empezar: elige un modelo de decisión en **Decision model** (Modelo de decisión) del panel **Connections** (Conexiones). Sin modelo de decisión, o sin respuesta, la declaración cuenta como no. El editor te avisa cuando no hay ninguno configurado.
+Antes de empezar: haz clic en **Decision** (Decisión) en la pestaña **Jobs** (Tareas) del panel **Connections** (Conexiones) y elige un modelo. Sin modelo de decisión, o sin respuesta, la declaración cuenta como no. El editor te avisa cuando no hay ninguno configurado.
 
 - En ese caso, una entrada **Require** no vuelve a activarse, aunque una entrada que siga **Sticky** permanece activa.
 - En ese caso, una declaración **Trigger** no activa la entrada, pero sus palabras clave sí pueden hacerlo.
@@ -277,7 +277,7 @@ Las carpetas agrupan entradas dentro de un mismo lorebook. Son distintas de las 
 - **Clone folder** (Clonar carpeta) copia la carpeta con todas sus entradas y subcarpetas.
 - **Delete folder** (Eliminar carpeta) quita solo la carpeta. Su contenido sube al nivel superior.
 
-Las carpetas solo se muestran como grupos cuando ordenas por **Prompt order** sin búsqueda. Si no, ves una lista plana y la nota **Vista de carpetas en pausa (borra la búsqueda y ordena por Orden)**.
+Las carpetas solo se muestran como grupos cuando ordenas por **Prompt order** sin búsqueda. Si no, ves una lista plana y la nota **Vista de carpetas en pausa (borra la búsqueda y ordena por Orden del prompt)**.
 
 ## Solución de problemas
 

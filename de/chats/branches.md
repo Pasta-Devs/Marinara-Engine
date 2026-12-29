@@ -9,7 +9,7 @@ Alle Verzweigungen eines Chats sind gruppiert. In der Chatliste behält der Chat
 1. Tipp auf die Nachricht (am Computer zeigst du darauf), damit die Aktionsleiste der Nachricht erscheint.
 2. Klick auf **Branch from here** (ab hier verzweigen), das kleine Verzweigungssymbol.
 
-Marinara kopiert den Chat bis einschließlich dieser Nachricht in eine neue Verzweigung namens **New Branch**. Umbenennen kannst du sie später.
+Marinara kopiert den Chat bis einschließlich dieser Nachricht in eine neue Verzweigung. In Conversation und Roleplay schlägt das Dialogfenster **Create a new branch?** (Neue Verzweigung erstellen?) vorher einen Namen vor, der sich aus der Nachricht ergibt. Übernimm ihn oder tipp einen eigenen ein und klick dann auf **Create branch** (Verzweigung erstellen). In Game heißt die neue Verzweigung **New Branch**. Umbenennen kannst du sie später.
 
 Die Verzweigung:
 
@@ -74,7 +74,7 @@ Ein leerer oder unveränderter Name wird ignoriert.
 
 Das entfernt nur diese Verzweigung und ihre Nachrichten. Die anderen Verzweigungen bleiben erhalten.
 
-Ab zwei Verzweigungen erscheint unten im Abschnitt **Delete All Branches** (Alle Verzweigungen löschen). Es fragt „Delete all N branches? This cannot be undone.“ Bestätige mit **Delete All** (Alle löschen). Du kannst auch in der Chatliste beginnen: Löschst du dort einen Chat mit Verzweigungen, bietet das Dialogfenster **Delete This Branch Only** (Nur diese Verzweigung löschen) und **Delete All N branches** (Alle N Verzweigungen löschen) an. Siehe [Die Chatliste verwalten](managing-chats.md#delete-a-chat).
+Ab zwei Verzweigungen erscheint unten im Abschnitt **Delete All Branches** (Alle Verzweigungen löschen). Es fragt „Delete all N branches? This cannot be undone.“ Bestätige mit **Delete All** (Alle löschen). Du kannst auch in der Chatliste beginnen: Löschst du dort einen Chat mit Verzweigungen, bietet das Dialogfenster **Delete This Branch Only** (Nur diese Verzweigung löschen) und **Delete All N Branches** (Alle N Verzweigungen löschen) an. Siehe [Die Chatliste verwalten](managing-chats.md#delete-a-chat).
 
 ### Eine Datei als neue Verzweigung importieren
 

@@ -40,12 +40,12 @@ Narrative Directorは、Roleplayチャットの話の流れを導くエージェ
 
 **Secret plot**パネルは、**Run Interval**の下にあります。
 
-1. **Reveal spoilers**(ネタバレの表示)をクリックします。AIがまだ筋書きを書いていない場合、このボタンは**Reveal empty arc**と表示されます。隠れているあいだ、パネルには「Spoilers hidden」と表示されます。また隠すには、**Hide spoilers**をクリックします。
+1. **Secret plot**(秘密のプロット)をクリックしてパネルを開き、**Reveal spoilers**(ネタバレの表示)をクリックします。AIがまだ筋書きを書いていない場合、このボタンは**Reveal empty arc**と表示されます。隠れているあいだ、パネルには「Spoilers hidden」と表示されます。また隠すには、**Hide spoilers**をクリックします。
 2. 編集したい項目を編集します。
    - **Arc description**(筋書きの説明): 隠された物語全体の流れ。
    - **Protagonist arc**(主人公の筋書き): 自分のキャラクターが向かう先。
    - **Character arc**(キャラクターの筋書き): 選んだ1人のキャラクターが向かう先。
-   - **Completed**(完了): 筋書きが終わったときにチェックを入れます。
+   - **Completed**(完了): 筋書きが終わったときにオンにします。
 3. 保存ボタンで変更を確定します。
 
 今の筋書きを捨ててAIに新しく書かせるには、**Regenerate**(再生成)をクリックします。「Regenerate Secret Plot」というタイトルのダイアログで、確認を求められます。筋書きを置き換えるなら**Regenerate**を、取りやめるなら**Keep Current Arc**を選びます。

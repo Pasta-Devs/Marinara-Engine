@@ -2,7 +2,7 @@
 
 Gdy Marinara tworzy obraz lub klip wideo, pisze prompt dla modelu obrazów lub wideo na podstawie szablonu. Prompt Overrides pozwalają edytować te szablony, żeby zmienić sposób opisywania modelowi portretów, selfie, sprite'ów, grafik scen, storyboardów lub klipów wideo.
 
-Te szablony wpływają tylko na obrazy i wideo. Żeby zmienić treść wysyłaną do modelu czatu, edytuj preset: zobacz [Edytor presetów i menedżer promptów](../prompts/presets.md).
+Te szablony wpływają tylko na obrazy i wideo, z wyjątkiem dwóch szablonów **Noodle Timeline**, które zmieniają sposób pisania wpisów w Noodle. Żeby zmienić treść wysyłaną do modelu czatu, edytuj preset: zobacz [Edytor presetów i menedżer promptów](../prompts/presets.md).
 
 Sprite to element grafiki postaci, na przykład wyraz twarzy albo poza. Storyboard to zestaw ilustrowanych klatek z jednej tury w trybie Game Mode albo z ukończonego odcinka w trybie Roleplay.
 
@@ -20,11 +20,11 @@ Otwórz **Settings → Images & Video → Prompt Overrides** (ustawienia, obrazy
 ## Edytowanie szablonu
 
 1. Otwórz edytor.
-2. Wybierz szablon z listy rozwijanej **Registered prompt** (zarejestrowany prompt). Zawartość listy zależy od edytora.
+2. Wybierz szablon z listy rozwijanej **Prompt to customize** (prompt do dostosowania). Zawartość listy zależy od edytora.
 3. Sprawdź kafelek stanu obok niej i przeczytaj krótki opis pod listą rozwijaną.
 4. W sekcji **Available variables** (dostępne zmienne) kliknij kafelek zmiennej, żeby ją wstawić. Zmienne mają postać `${charName}`.
 5. Zmień tekst w polu **Template** (szablon).
-6. Sprawdź pole **Rendered preview** (podgląd wyniku). Uzupełnia ono szablon przykładowymi wartościami.
+6. Sprawdź w polu **Preview with example values** (podgląd z przykładowymi wartościami), jak Marinara wypełnia szablon.
 7. Popraw każde ostrzeżenie **Unknown variables** (nieznane zmienne). Nazwa spoza listy **Available variables** nie zostanie uzupełniona.
 8. Kliknij przycisk **Save** (zapis).
 
@@ -38,7 +38,7 @@ Pojawi się komunikat "Prompt override saved", a kafelek stanu zmieni się na **
 
 ## Jak zachować szablon i z niego nie korzystać
 
-Wyłącz przełącznik **Apply this override** (stosowanie tego nadpisania) pod podglądem. Jego tekst pomocy brzmi "Turn this off to keep the template saved without using it." Marinara nadal używa wbudowanego szablonu, a kafelek stanu pokazuje **Custom paused**.
+Wyłącz przełącznik **Use custom template** (używanie własnego szablonu) pod podglądem, a potem kliknij **Save**. Marinara używa wtedy wbudowanego szablonu, zachowuje twoje zmiany i pokazuje **Custom paused**.
 
 ## Powrót do wbudowanego szablonu
 

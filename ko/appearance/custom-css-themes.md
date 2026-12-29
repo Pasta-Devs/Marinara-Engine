@@ -5,7 +5,7 @@
 시작하기 전에: 휴대폰 같은 다른 기기에서 Marinara를 연다면, 테마를 만들고, 편집하고, 가져오고, 제거하기 전에 서버에 관리자 시크릿이 있어야 합니다. 이미 설치된 테마로 바꾸는 데는 시크릿이 필요 없습니다. 서버를 실행하는 컴퓨터에서는 시크릿이 필요 없습니다.
 
 1. 서버의 `.env` 파일에 `ADMIN_SECRET`을 설정하세요.
-2. 앱에서 **Settings → Advanced → Admin Access**(설정 → 고급 → 관리자 접근)를 열고 같은 값을 입력하세요.
+2. 앱에서 **Settings → Advanced → Server & Updates → Admin Access**(설정 → 고급 → 서버 및 업데이트 → 관리자 접근)를 열고 같은 값을 입력하세요.
 
 [서버 설정 참고 문서](../CONFIGURATION.md)와 [원격 접근](../REMOTE_ACCESS.md) 가이드를 참고하세요. 다른 사람에게 받은 테마로 바꾸려면 [테마 활성화하기](#activating-a-theme)로 이동하세요.
 
@@ -18,7 +18,7 @@ CSS는 Cascading Style Sheets의 줄임말로, 색, 테두리, 여백을 정하�
 ## Theme Library 위치
 
 1. **Settings**(설정)를 여세요.
-2. **Addons**(애드온) 탭을 여세요.
+2. **Appearance**(모양) 탭을 여세요.
 3. **Theme Library** 섹션을 찾으세요.
 
 ## 테마 만들기
@@ -180,7 +180,7 @@ Game controls, Session, Volume, Game Assets, 연결된 채팅과 패키지 컨�
 - `data-drawer`는 드로어의 이름이며 예를 들면 `chat-name`입니다. `roleplay-agents`나 `conversation-agents`처럼 채팅 모드로 시작하는 이름도 있습니다. 트래커는 `tracker-world`, `tracker-persona`, `tracker-characters`, `tracker-quests`, `tracker-inventory`, `tracker-custom`, `agent-activity`를 사용합니다.
 - `data-presentation`은 컴퓨터 창에서 `"window"`, 휴대폰 패널에서 `"sheet"`입니다.
 - 창이 고정되거나 잠겨 있으면 `data-pinned`와 `data-locked`는 `"true"`입니다.
-- `data-window-control`은 제목 표시줄 버튼의 이름으로 `"pin"`, `"lock"`, `"close"`, `"put-back"`을 사용합니다. 눌린 고정이나 잠금 버튼에는 `aria-pressed="true"`도 있습니다.
+- `data-window-control`은 제목 표시줄 버튼의 이름으로 `"pop-out"`, `"pin"`, `"lock"`, `"close"`, `"put-back"`을 사용합니다. 눌린 고정이나 잠금 버튼에는 `aria-pressed="true"`도 있습니다.
 - `data-chat-settings-control`은 Chat Settings의 추가 제목 표시줄 버튼을 구분합니다. `"reset-view"`, `"favorite-layout"`, `"tracker-panel"`입니다. 현재 배치가 저장한 즐겨찾기와 같으면 별 아이콘이 채워지고 `aria-pressed="true"`가 됩니다.
 - 각 크기 조절 손잡이의 `data-edge`는 `"n"`, `"s"`, `"e"`, `"w"`, `"ne"`, `"nw"`, `"se"`, `"sw"`입니다.
 - 열린 드로어의 `.mari-drawer__header` 안에 있는 토글 버튼에는 `aria-expanded="true"`가 있습니다.
@@ -192,7 +192,7 @@ Game controls, Session, Volume, Game Assets, 연결된 채팅과 패키지 컨�
 - 버블에는 해당 창의 `data-window`와 `data-minimized="true"`가 있습니다. 예를 들면 `.mari-window-bubble[data-window="control:volume"]`입니다. 컨트롤 창의 이름은 `control:game`, `control:session`, `control:volume`, `control:assets`, `control:connected-chat`, `control:package:<package>`, `control:beholder:<package>`입니다. 버블을 끌고 있는 동안 `data-dragging`은 `"true"`입니다. 최소화한 World State 트래커처럼 아이콘 대신 실시간 요약을 보여 주는 버블에는 `data-banner="true"`가 있으며, 요약 너비만큼 넓어집니다.
 - 잠긴 버블에는 `data-locked="true"`가 있으며 Chat Settings 버튼도 마찬가지입니다. 창을 열 수는 있지만, 창의 잠금을 풀기 전까지 옮길 수 없습니다. `.mari-window-bubble[data-locked="true"]`로 이 버튼의 모양을 구분할 수 있습니다.
 - 휴대폰에서는 창과 조금 더 큰 버블에 모두 `data-presentation="sheet"`가 있습니다. Tracker Panel의 버블은 `.mari-window-bubble[data-tracker-panel-toggle="bubble"]`입니다.
-- Chat Settings 버튼도 버블입니다. `.mari-window-bubble[data-chat-settings-button]`이며 Chat Settings가 열려 있으면 `data-open="true"`가 있습니다.
+- Chat Settings 버튼도 버블입니다. `.mari-window-bubble[data-chat-settings-button]`이며 Chat Settings가 열려 있으면 `data-open="true"`가 있습니다. **Chat Settings in the top bar**(상단 바의 채팅 설정)가 켜져 있으면 휴대폰에서는 상단 바의 버튼이 됩니다. 같은 두 속성이 있지만 이 클래스는 없습니다.
 - 밖으로 꺼낸 섹션은 원래 창을 가리키는 `data-drawer-host`가 있는 버블로 최소화됩니다. 그 창의 **Put back**(되돌려 놓기) 버튼은 `[data-window-control="put-back"]`입니다.
 
 ### 변수

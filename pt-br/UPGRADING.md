@@ -217,7 +217,7 @@ Marinara pode consultar o GitHub para ver se existe uma versão mais nova. Algum
 
 1. Abra **Settings**.
 2. Vá até a aba **Advanced**.
-3. Localize a seção **Updates** (atualizações).
+3. Localize a seção **Server & Updates** (servidor e atualizações).
 
 ### Escolha um canal de versão
 
@@ -263,7 +263,7 @@ Aplicar a atualização de outro dispositivo vem desativado por padrão. Isso ex
 
 - `UPDATES_ALLOW_REMOTE_APPLY=true` no `.env` do servidor.
 - `ADMIN_SECRET` definido no `.env` do servidor. É uma segunda senha para ações arriscadas.
-- O mesmo segredo salvo no seu dispositivo em **Settings → Advanced → Admin Access**.
+- O mesmo segredo salvo no seu dispositivo em **Settings → Advanced → Server & Updates → Admin Access**.
 
 Clique em **Apply Update**. O botão mostra **Updating…** enquanto o servidor busca o código, reinstala, recompila e se desliga. Em seguida aparece "Update applied successfully. Please relaunch the app to use the new version." Inicie Marinara de novo para concluir.
 
@@ -278,7 +278,7 @@ Se não funcionou: quando **Apply Update** não aparece, Marinara mostra o motiv
 
 ## Recarregar o aplicativo no navegador
 
-O botão **Refresh App** (atualizar o aplicativo) fica na mesma seção **Updates**. Ele não atualiza o servidor. Ele remove o service worker (um pequeno script que o navegador usa para mostrar notificações) e tudo o que uma versão mais antiga do Marinara guardou para o aplicativo, depois carrega a versão atual da página. Os seus chats e configurações continuam no lugar.
+O botão **Refresh App** (atualizar o aplicativo) fica na mesma seção **Server & Updates**. Ele não atualiza o servidor. Ele remove o service worker (um pequeno script que o navegador usa para mostrar notificações) e tudo o que uma versão mais antiga do Marinara guardou para o aplicativo, depois carrega a versão atual da página. Os seus chats e configurações continuam no lugar.
 
 Use esse botão quando o aplicativo parecer desatualizado ou ficar em branco depois de o servidor já ter sido atualizado. O botão mostra **Refreshing…** enquanto trabalha.
 

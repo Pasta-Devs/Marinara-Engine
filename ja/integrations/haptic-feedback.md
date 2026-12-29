@@ -19,11 +19,11 @@ Intiface Centralが起動していて、そのサーバーも起動していな�
 3. **Haptic Feedback**エージェントを追加します。**Agents**の一覧に**Haptic Feedback**のカードが表示されます。
 4. カード上部の**Haptic Feedback**トグルをオンにします。
 
-トグルはデフォルトでオフです。オフのときは説明文が「Allow this agent to send touch cues during the chat.」、オンのときは「Touch cues are enabled for this chat.」になります。オンにすると、AIは文章を書きながら見えないタッチの合図を送ります。この合図はチャットにテキストとして表示されません。接続済みのすべてのデバイスへ送られます。
+トグルはデフォルトでオフです。オフのときは説明文が「Allow this agent to send touch cues during the chat.」、オンのときは「Touch cues are enabled for this chat.」になります。オンにすると、AIは見えないタッチの合図を送ります。この合図はチャットにテキストとして表示されません。合図ごとに、エージェントがデバイスを選びます。キャラクターがConversationのメッセージに書いた合図は、接続済みのすべてのデバイスへ送られます。
 
 ## 接続とデバイスの検索
 
-カードを開くと、Marinaraは保存済みのアドレスを使ってIntiface Centralへの接続を試みます。状態表示の行には、接続済みのときは緑の丸、未接続のときは赤の丸が表示されます。その隣には、未接続のときは**Connect**(接続)、接続済みのときは**Disconnect**(切断)が表示されます。
+カードを開くと、Marinaraは保存済みのアドレスを使ってIntiface Centralへの接続を試みます。状態表示の行には、**Connected**(接続済み)とサーバーのアドレス、または**Not connected**(未接続)と表示されます。その隣には、未接続のときは**Connect**(接続)、接続済みのときは**Disconnect**(切断)が表示されます。
 
 1. **Connect**をクリックします。成功すると、この行にサーバーアドレスとともに「Connected」と表示されます。
 2. もう一度探すには**Scan for devices**(デバイスを検索)をクリックします。検索中、ボタンの表示は「Scanning...」になります。
@@ -76,7 +76,7 @@ ws://192.168.1.50:12345
 
 デフォルトでは、MarinaraはMarinaraサーバーを動かしているコンピューターからのハプティックコマンドしか受け付けません。デバイスの操作をプライベートに保つためです。そのため、スマートフォンや、別の場所にあるサーバーに接続する別のデバイスからMarinaraを開くと、ハプティックフィードバックは動作しません。接続、検索、コマンド送信の操作は拒否されます。
 
-許可するには、サーバー設定`HAPTICS_ALLOW_REMOTE`をオンにし、ログインや管理者用のシークレットといったアクセス保護を設定します。[サーバー設定リファレンス](../CONFIGURATION.md)と[リモートアクセスのガイド](../REMOTE_ACCESS.md)を参照してください。管理者アクセスは**Settings → Advanced → Admin Access**(設定 → 詳細設定 → 管理者アクセス)で入力します。
+許可するには、サーバー設定`HAPTICS_ALLOW_REMOTE`をオンにし、ログインや管理者用のシークレットといったアクセス保護を設定します。[サーバー設定リファレンス](../CONFIGURATION.md)と[リモートアクセスのガイド](../REMOTE_ACCESS.md)を参照してください。管理者アクセスは**Settings → Advanced → Server & Updates → Admin Access**(設定 → 詳細設定 → サーバーとアップデート → 管理者アクセス)で入力します。
 
 ## うまく動かないときは
 
@@ -84,7 +84,7 @@ AIがデバイスをまったく動かさない場合は、次の順に確認し
 
 1. Intiface Centralが開いていて、そのサーバーが起動しているか
 2. デバイスがペアリングされていて、**Scan for devices**の後に一覧に表示されるか
-3. 状態表示の丸が緑で、**Haptic Feedback**のトグルがオンになっているか
+3. 状態表示の行に**Connected**と表示され、**Haptic Feedback**のトグルがオンになっているか
 4. スマートフォンやリモートのデバイスを使っている場合は、[別のデバイスから使う](#use-it-from-another-device)を参照してください。
 
 Intiface Centralが未接続のとき、またはデバイスが1台も接続されていないときは、Marinaraは合図を読み飛ばし、チャットにエラーを表示しません。

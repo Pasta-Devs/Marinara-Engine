@@ -40,7 +40,7 @@ Przezroczystość zmienisz w **Settings → Appearance → Roleplay Presentation
 
 Suwak skaluje przezroczystość zapisaną w kolorze pola wiadomości postaci i persony: jeśli kolor ma własną wartość alfa (przezroczystości), na przykład `rgba(255, 255, 255, 0.25)` lub `#FFFFFF40`, dymek używa tej wartości pomnożonej przez wartość suwaka. Zapisane wartości kolorów pozostają bez zmian. Ustawienie nie wpływa na kolor imienia ani dialogu.
 
-Przy włączonej opcji **Zastosuj kolory presetu** kolor tła wybrany dla widgetu czatu jest używany jako kolor dymka, a jego przezroczystość ustala wyłącznie suwak.
+Przy włączonej opcji **Używaj kolorów widgetów w czacie** kolor tła wybrany dla widgetu czatu jest używany jako kolor dymka, a jego przezroczystość ustala wyłącznie suwak.
 
 Ustawienia tła w niestandardowym motywie oraz CSS karty nadal mogą nadpisać styl dymków aplikacji.
 
@@ -143,7 +143,7 @@ Czat, który ma już pola persony, zachowuje własną listę, gdy zmienisz kart�
 
 ### Wybory MRPG na karcie
 
-Obie sekcje **Game stats** mają sekcję **Game Mode** (tryb Game Mode) z blokiem **MRPG** dla gier korzystających z klas MRPG (czyli każdej nowej gry). Gra losuje statystyki MRPG każdej postaci od nowa, więc karta nie przechowuje liczb, a tylko trzy wybory. Kreator przeprowadza przez nie krok po kroku:
+Obie sekcje **Game stats** mają blok **MRPG** dla gier korzystających z klas MRPG (czyli każdej nowej gry bez zestawu zasad). Gra losuje statystyki MRPG każdej postaci od nowa, więc karta nie przechowuje liczb, a tylko trzy wybory. Kreator przeprowadza przez nie krok po kroku:
 
 1. **Tree** (drzewko): drzewko, w którym postać zaczyna. Opcja **Auto** (automatycznie) odczytuje je z opisu i osobowości na karcie oraz pokazuje, które drzewko z nich wynika.
 2. **Strong in** (mocne statystyki): maksymalnie dwie statystyki, które rosną szybciej u tej postaci. Przy każdej statystyce podano jej działanie.
@@ -154,7 +154,7 @@ Każdy wybór jest zachowywany na bieżąco, a przyciski **Back** (wstecz), **Ne
 
 Wybory **Mocne statystyki** i **Słaba statystyka** zwiększają lub zmniejszają szansę wzrostu wybranych statystyk w każdej grze. Siostrzane drzewko postaci zależy od jej temperamentu w grze, a nie od karty. Zobacz [Game Mode: klasy MRPG](../game/mrpg-classes.md#choose-a-characters-trees).
 
-Znajdująca się pod blokiem sekcja **Roleplay Stats** (Statystyki Roleplay) zawiera opisane wyżej pule i atrybuty. Korzystają z nich czaty Roleplay i gry Legacy. Gra MRPG używa zamiast nich bloku MRPG i nigdy nie tworzy na ich podstawie arkusza.
+Sekcja **Roleplay Stats** (Statystyki Roleplay) zawiera opisane wyżej pule i atrybuty. Korzystają z nich czaty Roleplay i gry Legacy. Gra MRPG używa zamiast nich bloku MRPG i nigdy nie tworzy na ich podstawie arkusza.
 
 <a id="game-mode-icon"></a>
 

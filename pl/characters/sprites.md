@@ -17,7 +17,7 @@ Sprite'y widać na ekranie w trybie Roleplay Mode i Game Mode, ale nie w czatach
 2. Otwórz sekcję **Images** (obrazy), a potem kliknij **Sprites** u góry sekcji.
 3. Na górze wybierz kategorię: **Facial Expressions**, **Full-body** albo **Clips**.
 
-Poniższe sekcje opisują kategorie **Facial Expressions** i **Full-body**. Kategoria **Clips** (klipy) należy do funkcji rozmów. Zobacz [Rozmowy audio i wideo w trybie Conversation](../conversation/calls.md).
+Poniższe sekcje opisują kategorie **Facial Expressions** i **Full-body**. Kategoria **Clips** (klipy) należy do funkcji rozmów i pojawia się po jej zainstalowaniu. Zobacz [Rozmowy audio i wideo w trybie Conversation](../conversation/calls.md).
 
 <a id="upload-your-own-sprites"></a>
 ## Wgrywanie własnych sprite'ów
@@ -195,6 +195,6 @@ Ta sekcja jest dla osób piszących narzędzia lub rozszerzenia. Nie jest potrze
 
 `GET /api/sprites/:ownerId` zwraca wszystkie sprite'y, w folderach i luzem. `GET /api/sprites/:ownerId/catalog` dokłada foldery i przypisania dla narzędzi, które importują po jednym folderze. Każdy sprite ma stały uchwyt `expression`, edytowalny `label`, `folderId` i adres URL. Do przypisania używaj identyfikatorów folderów. Tablica `folders` to zapisana kolejność, którą edytor pokazuje odwrotnie, żeby nowe foldery były na górze. Kolejność folderów nie ustala priorytetu ani dostępności dla agentów.
 
-Przeglądarka zasobów w czacie pokazuje zmienione etykiety, ale wstawia konkretne linki `card://sprites/<ownerId>/<filename>`, które działają także po zmianie nazwy. Linki w obrębie czatu, takie jak `card://sprites/facial/joy.png`, mogą też rozwiązać zmienioną etykietę. Istniejąca pasująca nazwa pliku ma pierwszeństwo.
+Pole wyszukiwania w **Gallery** (galeria) czatu pokazuje zmienione etykiety, ale wstawia konkretne linki `card://sprites/<ownerId>/<filename>`, które działają także po zmianie nazwy. Linki w obrębie czatu, takie jak `card://sprites/facial/joy.png`, mogą też rozwiązać zmienioną etykietę. Istniejąca pasująca nazwa pliku ma pierwszeństwo.
 
 Brakujące lub nieczytelne opcjonalne metadane nie ukrywają nadających się obrazów. Edycje odmawiają przy uszkodzonych metadanych, zamiast je zastępować. Listy tylko do odczytu pomijają niedostępne biblioteki, a ścieżki eksportu i zapisu odmawiają przy podlinkowanych folderach właściciela.

@@ -25,7 +25,7 @@
 
 재생성할 때 Marinara는 메시지 입력란의 텍스트를 새 답변의 방향을 정하는 지침으로 사용할 수 있습니다.
 
-1. **Settings → Advanced → Message Tools**(설정 → 고급 → 메시지 도구)를 열고 **Guide swipes/regens with chat input**(채팅 입력으로 스와이프/재생성 안내)을 켜세요. 기본값은 꺼짐입니다.
+1. **Settings → General → Input & Editing**(설정 → 일반 → 입력 및 편집)을 열고 **Use drafts to guide replies**(초안을 응답 지침으로 사용)를 켜세요. 기본값은 꺼짐입니다.
 2. 채팅에서 메시지 입력란에 방향을 입력하되, 보내지는 마세요.
 3. AI 메시지에서 **Regenerate**(재생성)를 클릭하세요. 입력란에 글이 있으면 버튼 라벨이 **Regenerate (guided)**로 표시됩니다.
 

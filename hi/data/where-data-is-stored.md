@@ -38,11 +38,11 @@ Marinara आपके अपने कंप्यूटर पर चलता 
 | `knowledge-sources` | नॉलेज एजेंट के लिए आपकी अपलोड की हुई फ़ाइलें |
 | `game-assets` | Game Mode के असेट |
 | `game-scene-videos` | Game Mode के सीन के वीडियो |
-| `conversation-call-character-videos` | Conversation कॉल के लिए कैरेक्टर के वीडियो |
+| `package-data` | इंस्टॉल किए गए एजेंट की फ़ाइलें, हर एजेंट का अलग फ़ोल्डर, जैसे कॉल के क्लिप और साउंड और लंबी अवधि की मेमोरी |
 | `custom-emojis` | कस्टम इमोजी की इमेज |
 | `custom-stickers` | कस्टम स्टिकर की इमेज |
 | `notification-sounds` | आपकी अपनी नोटिफ़िकेशन आवाज़ |
-| `long-term-memory` | लंबी अवधि की मेमोरी वाले एजेंट का डेटा |
+| `conversation-call-character-videos`, `long-term-memory` | इन एजेंट के पुराने वर्शन के कॉल क्लिप और लंबी अवधि की मेमोरी |
 | `lorebooks/images`, `prompts/images`, `agents/images`, `connections/images` | लोरबुक, प्रीसेट, एजेंट और अकाउंट से जुड़ी इमेज |
 
 डेटा फ़ोल्डर में `backups/` ([ऑटोमैटिक बैकअप](backup-and-restore.md#automatic-backups)), एन्क्रिप्शन की फ़ाइल और **Agent Organizer** से इंस्टॉल किए गए एजेंट वाला `capability-packages/` भी रहते हैं (देखें [एजेंट रिपॉज़िटरी और बाहरी एक्सटेंशन](../agents/agent-repositories.md#how-installed-agent-packages-are-kept))। लॉगिन और साइन इन किए हुए ब्राउज़र `.remote-login.json` और `.remote-sessions.json` में रहते हैं, और एडमिन सीक्रेट का फ़िंगरप्रिंट `.admin-secret.json` में रहता है। **Download Backup** में टेबल का हर फ़ोल्डर, `storage` फ़ोल्डर और कुंजी फ़ाइल शामिल रहती है। डेवलपर [फ़ाइल-नेटिव स्टोरेज](../development/file-storage.md) पढ़ सकते हैं।

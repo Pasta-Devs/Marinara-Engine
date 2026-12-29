@@ -42,7 +42,7 @@ Cada seção da aba **General** fica em **Settings → General**.
 
 | Seção | O que ela controla |
 | --- | --- |
-| **App Behavior** | Idioma, confirmação de exclusão e botões para mostrar e esconder recursos. Veja [App Behavior](#app-behavior). |
+| **App Behavior** | Idioma, o botão **Help** do chat, as conquistas e o **Music Player**. Veja [App Behavior](#app-behavior). |
 | **Notifications** | Sons de notificação, notificações do navegador e do Android e notificações push pelo ntfy. Veja [Notifications](#notifications). |
 | **Responses** | Streaming, corte de texto e **Messages per page**. Veja [Enviar mensagens e streaming](../chats/sending-and-streaming.md). |
 | **Input & Editing** | **Send on Enter**, **Quick replies** e atalhos de swipe e de edição. Veja [Input & Editing](#input-and-editing). |
@@ -54,7 +54,6 @@ Cada seção da aba **General** fica em **Settings → General**.
 | --- | --- |
 | **Language** | Define o idioma da interface. Ela não muda os prompts do modelo nem o conteúdo do chat. O texto ainda não traduzido aparece em inglês. O árabe usa um layout da direita para a esquerda. Uma instalação nova pergunta primeiro o idioma. Padrão: inglês. |
 | **Documentation Language** | Define o idioma dos guias internos. Veja abaixo. Padrão: inglês. |
-| **Confirm before deleting** | Pergunta antes de o Marinara excluir para sempre um chat, um personagem ou outro item. Padrão: ativado. |
 | **Hide chat Help button** | Esconde o botão **Help** nos chats de Conversation, Roleplay e Game. Padrão: desativado. |
 | **Show Android status bar** | Mantém a hora, a bateria e os ícones de notificação visíveis acima do Marinara. Funciona só no aplicativo Android. Padrão: desativado. |
 | **Achievements** | Acompanha as conquistas, mostra os avisos de desbloqueio e o favorito e o widget da tela inicial. Veja [Conquistas](../home/achievements.md). Padrão: ativado. |
@@ -94,7 +93,7 @@ Antes de começar, instale o aplicativo ntfy no seu celular. Você precisa abrir
 Dois botões liga/desliga escolhem o que gera uma notificação:
 
 - **Messages characters send on their own** (mensagens que os personagens enviam por conta própria): mensagens de Conversation que os personagens escrevem sem você. O servidor também as escreve enquanto nenhum dispositivo está com o Marinara aberto.
-- **Replies you started, when you closed Marinara before they finished** (respostas que você iniciou, quando fechou o Marinara antes de terminarem): uma resposta só gera uma notificação se você fechar o Marinara ou sair da página antes de ela ser salva. Enquanto o Marinara está aberto, as notificações do próprio Marinara cobrem esse caso.
+- **Replies that finish after I close Marinara** (respostas que terminam depois de fechar o Marinara): uma resposta só gera uma notificação se você fechar o Marinara ou sair da página antes de ela ser salva. Enquanto o Marinara está aberto, as notificações do próprio Marinara cobrem esse caso.
 
 A notificação diz quem escreveu e "Open Marinara to read it." Ative **Show a message preview** (mostrar uma prévia da mensagem) para enviar o começo da resposta no lugar dessa frase, com até 200 caracteres. Tocar em uma notificação abre o chat no endereço do campo **Marinara address** (endereço do Marinara), que é o endereço que você usou ao ativar as notificações. Mude-o se o seu celular acessa o Marinara por outro endereço.
 
@@ -118,7 +117,7 @@ Configurações em **Settings → General → Input & Editing**:
 | **Speech-to-text** | Mostra um botão de microfone nos campos de mensagem. |
 | **Intuitive swipe navigation** | Alterna entre os swipes (várias respostas guardadas em uma mensagem) com as setas do teclado ou com um toque deslizante. |
 | **Reroll past the newest swipe** | Gera uma resposta nova quando você passa do swipe mais recente. |
-| **Up arrow edits last message** | Pressione Up Arrow em um campo vazio para editar a sua última mensagem. |
+| **Up arrow edits last message** | Pressione Up Arrow em um campo vazio para editar a mensagem mais recente, sua ou do personagem. |
 | **Double-click edits messages in Roleplay** (clique duplo edita as mensagens) | Dê um clique duplo em uma mensagem de Roleplay para editá-la. |
 
 A seção **Responses** tem **Enable streaming**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (ativado por padrão) e **Messages per page**. Veja [Enviar mensagens e streaming](../chats/sending-and-streaming.md). Para as ações de mensagem, veja [Ações de mensagem](../chats/messages.md).
@@ -143,10 +142,10 @@ As seções aparecem nesta ordem. Algumas só aparecem em um aplicativo ou só n
 | Seção | O que contém | Saiba mais |
 | --- | --- | --- |
 | **Engine in This App** (Engine neste aplicativo) | Qual Engine o aplicativo do celular abre: o do celular ou o de outro dispositivo. Só nos aplicativos para celular. | [Aplicativo Android](../installation/android-app.md#switch-between-your-phone-and-another-device), [aplicativo para iPhone e iPad](../installation/iphone-app.md#switch-between-your-iphone-and-another-device) |
-| **Access** (acesso) | O login que permite a outros dispositivos abrir Marinara. Não aparece no aplicativo do celular. | [Acesso remoto](../REMOTE_ACCESS.md) |
-| **Multiplayer** (multijogador) | Hospedar sessões compartilhadas e entrar nelas. Não aparece no aplicativo do celular. | [Multijogador](multiplayer.md) |
+| **Access** (acesso) | O login que permite a outros dispositivos abrir Marinara. Não aparece enquanto Marinara roda no próprio celular. | [Acesso remoto](../REMOTE_ACCESS.md) |
+| **Multiplayer** (multijogador) | Hospedar sessões compartilhadas e entrar nelas. Não aparece enquanto Marinara roda no próprio celular. | [Multijogador](multiplayer.md) |
 | **Features** (recursos) | Comportamentos opcionais do servidor, todos desligados por padrão. | [Botões liga/desliga de recursos](features.md) |
-| **Server & Updates** (servidor e atualizações) | Acesso de administrador, reinicialização do servidor, atualizações e **Refresh App** (atualizar o aplicativo). No aplicativo do celular, esta seção é **App Version**. | [Atualizando Marinara Engine](../UPGRADING.md) e [Acesso de administrador](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) |
+| **Server & Updates** (servidor e atualizações) | Acesso de administrador, reinicialização do servidor, atualizações e **Refresh App** (atualizar o aplicativo). Enquanto Marinara roda no próprio celular, esta seção é **App Version**. | [Atualizando Marinara Engine](../UPGRADING.md) e [Acesso de administrador](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) |
 | **Source mode** (Modo de código-fonte) | Executa o aplicativo para computador a partir de uma cópia do código-fonte. Só na janela do aplicativo para computador. | [Aplicativo para computador](../installation/desktop-app.md#turn-on-source-mode) |
 | **Debug & Support** (depuração e suporte) | Diagnósticos de suporte, registros de depuração e o console do servidor. | [Depuração e suporte](#debug-and-support) |
 | **Background Requests** (Requisições em segundo plano) | Desliga os avisos e a atualização das listas de modelos em segundo plano quando Marinara roda no próprio celular. | [Avisos do Marinara](../CONFIGURATION.md#marinara-notices) |
@@ -194,10 +193,13 @@ O Marinara guarda a maior parte das configurações no servidor, então as mesma
 
 A mudança mais recente vence. Se você abrir o Marinara em um segundo dispositivo logo depois de uma mudança, a cópia mais antiga dele pode substituir a sua mudança. Espere um momento antes de trocar de dispositivo.
 
-Algumas configurações de Appearance nunca são sincronizadas porque dependem do tamanho da tela. Defina-as de novo em cada dispositivo:
+Algumas configurações nunca são sincronizadas. Defina-as de novo em cada dispositivo:
 
 - **Display Size** e **Chat Font Size**, em **Settings → Appearance → Text & Scale**
-- **Roleplay Avatars** e **Message avatar scale**, em **Settings → Appearance → Roleplay Presentation**
+- **Pulse accent colors**, **RGB Mode**, **Tint menus with the accent color** e **Marinara mouse pointer**, em **Settings → Appearance → App Style**
+- **Roleplay Avatars**, **Message avatar scale** e **Simplify Roleplay effects**, em **Settings → Appearance → Roleplay Presentation**
+- **Send on Enter**, em **Settings → General → Input & Editing**
+- **Debug mode**, em **Settings → Advanced → Debug & Support**
 
 Veja [Configurações de aparência](../appearance/appearance-settings.md). Se o servidor não puder ser acessado, o aplicativo continua funcionando com as suas configurações locais e tenta de novo na próxima mudança.
 

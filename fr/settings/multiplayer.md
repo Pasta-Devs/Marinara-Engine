@@ -58,7 +58,7 @@ Les invitations expirent après 30 minutes. **Remplacer l'invitation** et **Rév
 3. Saisis le mot de passe du salon et vérifie le nom affiché et le texte du persona que tu partages.
 4. Sélectionne **Demander à rejoindre**. Le salon s'ouvre quand l'hôte t'approuve.
 
-Si l'invitation échoue, vérifie [l'adresse du salon et le certificat](../TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems). L'application Android native ne peut pas rejoindre une session en tant qu'invité.
+Si l'invitation échoue, vérifie [l'adresse du salon et le certificat](../TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems). L'APK Termux ne permet pas de rejoindre un salon en tant qu'invité, et Marinara sur le téléphone lui-même n'a pas de multijoueur.
 
 <a id="play-game-mode-as-a-party"></a>
 

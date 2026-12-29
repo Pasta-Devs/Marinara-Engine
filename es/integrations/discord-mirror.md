@@ -29,7 +29,7 @@ El cuadro del webhook está en los ajustes de cada chat, dentro de **Connected C
 3. Encuentra la sección **Connected Chats**.
 4. Pega tu URL de webhook en el cuadro de texto que está cerca del final de esa sección.
 
-El espejo ya está activo para ese chat. Para desactivarlo, vacía el cuadro.
+El espejo ya está activo para ese chat. Una URL guardada no vuelve a mostrarse en el cuadro. Para desactivar el espejo, haz clic en **Remove saved webhook** (Eliminar webhook guardado) debajo del cuadro.
 
 Si no funcionó: una URL que no es un webhook de Discord válido muestra el texto rojo "Invalid webhook URL format" (Formato de URL de webhook no válido) debajo del cuadro. Corrige la URL y el espejo se guarda. Marinara vuelve a comprobar la URL en el servidor cuando guardas.
 

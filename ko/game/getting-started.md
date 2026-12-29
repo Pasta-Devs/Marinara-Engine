@@ -32,17 +32,17 @@ Game Mode(게임 모드)는 Marinara Engine을 AI 게임 마스터가 진행하�
 - **내장 모델의 장면 효과.** Marinara는 내 컴퓨터에서 작은 모델을 직접 돌려 추가 비용 없이 배경과 음악을 고를 수 있습니다. 이 모델을 다운로드하면 기본 **Scene effects model**(장면 효과 연결)이 됩니다. 그 전까지 기본값은 **Skip - use inline tags from GM**(건너뛰기 - GM의 인라인 태그 사용)입니다. [내장 모델 설정](../connections/local-model.md)을 참고하세요.
 - **스토리보드.** Storyboard 에이전트를 다운로드한 다음 게임에서 켜세요. [스토리보드 에이전트 가이드](storyboard.md)를 참고하세요.
 - **동영상.** 동영상 계정은 장면 동영상이나 움직이는 스토리보드를 쓸 때만 필요합니다.
-- **음악.** **Music DJ** 에이전트가 Spotify나 로컬 음악 폴더의 음악을 재생합니다.
+- **음악.** **Music DJ** 에이전트가 Spotify, YouTube 또는 로컬 음악 폴더의 음악을 재생합니다.
 
 ## 게임 시작하기
 
-1. 상단 바에서 **Chats**(채팅)를 클릭하고 **GM**(게임) 탭을 연 다음 **+** 버튼, 즉 **New Game**(새 게임)을 클릭하세요. 또는 홈 화면에서 **Game**(게임)을 클릭하세요. 설정 마법사가 열립니다. [채팅 목록 관리](../chats/managing-chats.md)를 참고하세요.
+1. 상단 바에서 **Chats**(채팅)를 클릭하고 **GM**(게임) 탭을 연 다음 **Add**(추가, **+** 버튼)를 클릭하세요. 또는 홈 화면에서 **Game**(게임)을 클릭하세요. 설정 마법사가 열립니다. [채팅 목록 관리](../chats/managing-chats.md)를 참고하세요.
 2. 첫 단계에서 GM을 구동할 **Model**(모델)을 고르세요. 전에 추가한 계정을 선택하세요. 목록이 비어 있으면 먼저 계정을 추가하세요. 월드 생성에는 성능 좋은 유료 모델을 고르세요([모델 고르기](#choosing-a-model) 참고).
 3. 단계마다 **Next**(다음)를 클릭하세요. 나머지 입력란에는 모두 기본값이 있으므로 그대로 넘어가도 됩니다.
 4. 마지막 단계에서 **Create world**(세계 생성)를 클릭하세요. Marinara가 세계를 만드는 동안 버튼에 **Generating World…**(월드 생성 중…)가 표시됩니다. 모델에 보내는 큰 요청 하나이므로 끝날 때까지 기다리세요.
 5. 세계가 준비되면 게임 화면에 **Start Game**(게임 시작)이 표시됩니다. 이 버튼을 클릭하세요. 그러면 GM이 첫 메시지를 씁니다.
 
-사용자 지정 HUD 위젯이 켜져 있으면(기본값) **Start Game** 아래에 **Review Starting Widgets**(시작 위젯 검토) 버튼이 있습니다. 건너뛰어도 되고, 이 버튼으로 시작 위젯을 먼저 바꿔도 됩니다. [Game Mode: HUD 위젯](hud-widgets.md)을 참고하세요.
+사용자 지정 HUD 위젯이 켜져 있으면(기본값) **Start Game** 아래에 **Review starting widgets**(시작 위젯 검토) 버튼이 있습니다. 건너뛰어도 되고, 이 버튼으로 시작 위젯을 먼저 바꿔도 됩니다. [Game Mode: HUD 위젯](hud-widgets.md)을 참고하세요.
 
 > **팁:** Game Mode가 처음이라면 **Game Master Mode**(GM 모드)를 **Standalone GM**(독립형 GM)에 그대로 두세요. Marinara가 능청스러운 서술자를 만들어 줍니다.
 
@@ -74,6 +74,8 @@ Game Mode(게임 모드)는 Marinara Engine을 AI 게임 마스터가 진행하�
 
 [World Maps](../agents/hierarchical-maps.md) 에이전트를 다운로드하고 **Enable Agents**를 켜면, **Features** 단계에서 **Hierarchical world map**(계층형 세계 지도) 초안을 만들거나, 저장된 지도 템플릿을 쓰거나, 공유 세계를 연결할 수도 있습니다.
 
+<a id="defaults-worth-knowing"></a>
+
 ### 알아 두면 좋은 기본값
 
 | 설정 | 기본값 | 비고 |
@@ -90,7 +92,7 @@ Game Mode(게임 모드)는 Marinara Engine을 AI 게임 마스터가 진행하�
 | Scene effects model | Built-in model | 내장 모델을 다운로드한 뒤에만 해당합니다. 그 전까지 기본값은 **Skip - use inline tags from GM**입니다. |
 | Enable Agents | Off | 켜면 에이전트 카드가 보입니다. |
 | Illustrator | Off | Illustrator 에이전트와 이미지 계정이 필요합니다. |
-| Music DJ | Off | Spotify나 로컬 음악 폴더가 필요합니다. |
+| Music DJ | Off | Spotify, YouTube API 키 또는 로컬 음악 폴더가 필요합니다. |
 | Custom HUD Widgets | On | 모델이 새 세계에 맞는 상태 위젯을 디자인합니다. |
 | Quick Time Events | On | 스크린 리더로 플레이하거나 시간 제한 없이 플레이하려면 끄세요. |
 | Start Muted | Off | 모든 소리를 끈 상태로 게임을 시작합니다. |
@@ -130,7 +132,7 @@ Game Mode(게임 모드)는 Marinara Engine을 AI 게임 마스터가 진행하�
 
 **GM Prompt** 편집기는 선택한 연출의 프롬프트를 미리 보여 줍니다. 텍스트를 그대로 두면 내장 프리셋이 계속 선택된 상태로 남습니다. 텍스트를 편집하면 내 텍스트가 프리셋을 덮어씁니다.
 
-설정을 마친 뒤에도 다른 방식인 애니메이션풍 단일 컷 조합을 쓸 수 있습니다. Animation Planner에는 **Anime Episode Director**를, Storyboard Video Prompt에는 **Anime Game Video**를 고르세요.
+설정을 마친 뒤에도 다른 방식인 애니메이션풍 단일 컷 조합을 쓸 수 있습니다. **Animation planner**(애니메이션 플래너)에는 **Anime Episode Director**를, Storyboard Video Prompt에는 **Anime Game Video**를 고르세요.
 
 ## 첫 턴 플레이하기
 
@@ -154,9 +156,9 @@ GM이 글을 쓰는 동안 **Interrupt**(개입) 버튼으로 끼어들 수 있�
 
 1. **Interrupt**를 클릭하세요. **Attempt to Interrupt?**(개입하시겠습니까?)라는 제목의 창이 열립니다.
 2. 하나를 고르세요.
-   - **No**(아니요)는 취소하고 GM이 계속 글을 쓰게 합니다.
+   - **취소**는 GM이 계속 글을 쓰게 합니다.
    - **Force interrupt**(강제 개입)는 서술을 즉시 멈춥니다. GM에게는 개입했다는 사실을 알리지 않습니다. 입력란에 초록색 테두리가 생깁니다.
-   - **Yes**(예)는 이야기 안에서 개입을 시도하며, GM이 저지할 수도 있습니다. 입력란이 빨간색으로 바뀌고, 주사위 버튼이 깜박이며 앱에 "using dice recommended"라는 힌트가 표시됩니다. 주사위를 굴리면 도움이 될 수 있습니다.
+   - **중단 시도**는 이야기 안에서 개입을 시도하며, GM이 저지할 수도 있습니다. 입력란이 빨간색으로 바뀌고, 주사위 버튼이 깜박이며 앱에 "using dice recommended"라는 힌트가 표시됩니다. 주사위를 굴리면 도움이 될 수 있습니다.
 3. 메시지를 입력하고 전송하세요.
 
 마음을 바꾸려면 **Resume**(재개)을 누르세요. 대기 중인 개입이 취소되고 서술이 이어집니다.
@@ -237,7 +239,7 @@ Claude와 Grok 구독 계정은 네이티브 도구 호출을 지원하지 않�
 2. 다시 시도하세요. 한 번만 일어나는 실패도 있습니다.
 3. 배경이나 선호 사항 입력란이 길면 줄이세요. 입력이 길면 JSON에 쓸 여유가 줄어듭니다.
 
-호출이 거의 성공했다면 Marinara가 **Repair JSON**(JSON 수정) 창을 띄웁니다. 이 창은 모델의 원본 출력을 줄 번호가 붙은 편집기에 보여 줍니다. 상태 줄에 JSON이 유효한지, 아니면 구문 분석 오류가 무엇인지 표시됩니다. **Format**(형식 정리)을 클릭해 유효한 JSON을 정리한 다음, **Apply Repaired JSON**(수정한 JSON 적용)을 클릭하면 다시 시도하는 비용 없이 고친 내용을 쓸 수 있습니다. **Repair JSON**은 세션 요약과 다른 구조화 호출에서도 나타납니다. 더 많은 해결 방법은 [Marinara Engine 문제 해결](../TROUBLESHOOTING.md)을 참고하세요.
+호출이 거의 성공했다면 Marinara가 **Repair Game Setup JSON**(게임 설정 JSON 수정) 창을 띄웁니다. 이 창은 모델의 원본 출력을 줄 번호가 붙은 편집기에 보여 줍니다. 상태 줄에 JSON이 유효한지, 아니면 구문 분석 오류가 무엇인지 표시됩니다. **Format**(형식 정리)을 클릭해 유효한 JSON을 정리한 다음, **Apply Repaired JSON**(수정한 JSON 적용)을 클릭하면 다시 시도하는 비용 없이 고친 내용을 쓸 수 있습니다. 세션 요약과 다른 구조화 호출에서는 **Repair Session 2 Summary JSON** 같은 비슷한 창이 나타납니다. 더 많은 해결 방법은 [Marinara Engine 문제 해결](../TROUBLESHOOTING.md)을 참고하세요.
 
 ### 어두운 톤을 골랐는데 GM이 밝게 서술합니다
 

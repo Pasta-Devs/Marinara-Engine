@@ -17,13 +17,13 @@ Escribes publicaciones a mano como tu persona. También puedes hacer clic en **R
 
 La actividad de Noodle está desactivada de forma predeterminada. No se genera nada hasta que invitas a un personaje (o activas los usuarios aleatorios) y haces clic en **Refresh timeline**.
 
-> **Nota:** Las instrucciones integradas que Noodle envía a la IA tratan a cada cuenta de la línea de tiempo pública como adulta (mayor de 18) y permiten publicaciones e imágenes de tono adulto o explícito. No puedes desactivarlo. Si no quieres contenido adulto, revisa lo que produce cada refresco. Noodle también tiene una línea de tiempo para adultos aparte, NoodleR, protegida por una verificación de edad y por el ajuste **Enable NoodleR** (Activar NoodleR), desactivado de forma predeterminada. Esta guía cubre la línea de tiempo pública.
+> **Nota:** Las instrucciones integradas que Noodle envía a la IA tratan a cada cuenta de la línea de tiempo como adulta (mayor de 18) y permiten publicaciones e imágenes de tono adulto o explícito. Para las publicaciones, puedes cambiarlo en el **Noodle Prompt** (Prompt de Noodle) de la página **Advanced** (Avanzado) de los [ajustes de Noodle](noodle-settings.md). Las instrucciones para escribir perfiles lo mantienen siempre. Si no quieres contenido adulto, revisa lo que produce cada refresco.
 
 ## Abrir Noodle
 
 Noodle es un paquete de agente descargable. Instálalo una vez.
 
-1. Abre el panel **Agents** (Agentes) con el icono de destellos de las pestañas del lado derecho y haz clic en **Agent Organizer** (Organizador de agentes).
+1. Abre el panel **Agents** (Agentes) con el icono de destellos de la barra superior y haz clic en **Agent Organizer** (Organizador de agentes).
 2. Busca **Noodle** y haz clic en **Get** (Obtener).
 3. Reinicia Marinara Engine cuando se te pida, para que se pueda cargar su código de servidor. Para reiniciarlo, ciérralo y vuelve a iniciarlo como lo haces normalmente. Consulta [Instalación](../INSTALLATION.md).
 4. Abre **Home** (Inicio) y haz clic en la pestaña **Noodle**, junto a **Professor**.
@@ -37,7 +37,7 @@ La línea de tiempo es el feed principal. Hay dos pestañas en la parte superior
 - **Main** (Principal): cada publicación de cada cuenta que Noodle conoce.
 - **Following** (Siguiendo): solo publicaciones de personajes que sigue tu persona actual.
 
-Debajo de las pestañas están el compositor de publicaciones, un botón **Refresh timeline** y el feed. Cada publicación muestra el avatar del autor, su nombre visible, el `@handle` y la hora. El feed carga las 160 publicaciones más recientes. Las publicaciones más antiguas permanecen en el historial de Noodle. Durante un refresco posterior, Noodle puede usar hasta tres publicaciones elegidas al azar y con más de 48 horas de antigüedad como memoria de interacciones pasadas.
+Debajo de las pestañas están el compositor de publicaciones, un botón **Refresh timeline** y el feed. Cada publicación muestra el avatar del autor, su nombre visible, el `@handle` y la hora. El feed carga 20 publicaciones cada vez. En **Main**, haz clic en **Load more** (Cargar más) al final para ver las más antiguas. Durante un refresco posterior, Noodle puede usar hasta tres publicaciones elegidas al azar y con más de 48 horas de antigüedad como memoria de interacciones pasadas.
 
 Un feed vacío dice "The plate is empty." (El plato está vacío), con una pista para abrir **Settings** (Configuración), invitar personajes, elegir un modelo y refrescar. Una pestaña **Following** vacía dice "Nothing from followed characters yet." (Todavía no hay nada de los personajes seguidos).
 
@@ -109,7 +109,7 @@ Antes de empezar, necesitas tres cosas. Invita personajes en **Settings** (consu
 
 1. Una persona activa.
 2. Al menos un personaje invitado, o los usuarios aleatorios activados.
-3. Un **Generation model** (Modelo de generación) elegido en los **Settings** de Noodle. Consulta [Noodle: ajustes y traspaso al chat](noodle-settings.md).
+3. Una **Generation connection** (Conexión de generación) elegida en los **Settings** de Noodle. Consulta [Noodle: ajustes y traspaso al chat](noodle-settings.md).
 
 Si falta algo, Noodle bloquea el refresco y te dice qué corregir, por ejemplo "Choose a generation connection for Noodle first." (Elige primero una conexión de generación para Noodle). Al tener éxito verás "Noodle timeline refreshed." (Línea de tiempo de Noodle refrescada).
 
@@ -122,8 +122,8 @@ Puedes refrescar a mano en cualquier momento. Noodle también puede refrescarse 
 En una pantalla estrecha, Noodle cambia a un diseño para móviles.
 
 - El logo de Noodle queda en el centro de la cabecera de la línea de tiempo.
-- Toca el avatar de tu persona en la esquina superior izquierda para abrir un panel lateral a pantalla completa con **Home**, **Profile**, **Settings** y **Post**, y el cambio de persona en la parte inferior.
-- Una barra inferior compacta permanece fija en las vistas de línea de tiempo, perfil, configuración, búsqueda y notificaciones. **Home** vuelve a la línea de tiempo y la desplaza hasta arriba. **Search** (Buscar) abre la búsqueda de cuentas y **Who to follow**. **Notifications** abre las notificaciones.
+- Toca el botón de menú en la esquina superior izquierda, o el avatar de tu persona en la barra inferior, para abrir un panel lateral a pantalla completa con **Home**, **Profile**, **Settings** y **Post**, y el cambio de persona en la parte inferior.
+- Una barra inferior compacta permanece fija en las vistas de línea de tiempo, perfil, configuración, búsqueda y notificaciones. **Home** vuelve a la línea de tiempo y la desplaza hasta arriba. **Search** (Buscar) encuentra publicaciones y cuentas y muestra **Who to follow**. **Notifications** y **Profile** abren esas páginas.
 - Profile, Settings, Search y Notifications tienen cada uno una flecha de retroceso a la línea de tiempo.
 
 ## Guías relacionadas

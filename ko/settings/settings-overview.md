@@ -44,7 +44,7 @@
 
 | 섹션 | 제어하는 내용 |
 | --- | --- |
-| **App Behavior** | 언어, 삭제 안전 장치, 표시/숨김 스위치. [App Behavior](#app-behavior)를 참고하세요. |
+| **App Behavior** | 언어, 채팅의 **Help**(도움말) 버튼, 업적, **Music Player**(음악 플레이어). [App Behavior](#app-behavior)를 참고하세요. |
 | **Notifications** | 알림 소리, 브라우저 알림과 Android 알림, ntfy를 통한 푸시 알림. [Notifications](#notifications)를 참고하세요. |
 | **Responses** | 스트리밍, 다듬기, **Messages per page**(한 번에 표시할 메시지 수). [메시지 보내기와 스트리밍](../chats/sending-and-streaming.md)을 참고하세요. |
 | **Input & Editing** | **Send on Enter**(엔터 키로 전송), **Quick replies**(퀵 리플라이), 스와이프와 편집 단축키. [Input and Editing](#input-and-editing)을 참고하세요. |
@@ -58,7 +58,6 @@
 | --- | --- |
 | **Language** | 인터페이스 언어를 정합니다. 모델 프롬프트나 채팅 내용은 바꾸지 않습니다. 아직 번역되지 않은 글은 영어로 표시됩니다. 아랍어는 오른쪽에서 왼쪽으로 읽는 배치를 씁니다. 새로 설치하면 가장 먼저 언어를 묻습니다. 기본값: 영어. |
 | **Documentation Language**(문서 언어) | 내장 가이드의 언어를 정합니다. 아래 내용을 참고하세요. 기본값: 영어. |
-| **Confirm before deleting**(삭제 전 확인하기) | Marinara가 채팅, 캐릭터 등의 항목을 영구히 삭제하기 전에 확인합니다. 기본값: 켜짐. |
 | **Hide chat Help button**(채팅 도움말 버튼 숨기기) | Conversation, Roleplay, Game 채팅에서 **Help**(도움말) 버튼을 숨깁니다. 기본값: 꺼짐. |
 | **Show Android status bar**(Android 상태 표시줄 표시) | 시간, 배터리, 알림 아이콘을 Marinara 위에 계속 표시합니다. Android 앱에서만 작동합니다. 기본값: 꺼짐. |
 | **Achievements**(업적) | 업적을 기록하고, 잠금 해제 알림과 홈 화면의 북마크 및 위젯을 표시합니다. [업적](../home/achievements.md)을 참고하세요. 기본값: 켜짐. |
@@ -100,7 +99,7 @@ Marinara는 알림에 기본 내장 소리를 재생합니다. 직접 고른 소
 어떤 메시지에 알림을 받을지는 다음 스위치 두 개로 고릅니다.
 
 - **Messages characters send on their own**(캐릭터가 스스로 보내는 메시지): 직접 입력하지 않아도 캐릭터가 쓰는 Conversation 메시지입니다. Marinara를 열어 둔 기기가 하나도 없을 때도 서버가 이 메시지를 씁니다.
-- **Replies you started, when you closed Marinara before they finished**(직접 시작한 응답, 끝나기 전에 Marinara를 닫은 경우): 응답이 저장되기 전에 Marinara를 닫거나 페이지를 떠났을 때만 알림이 옵니다. Marinara가 열려 있을 때는 Marinara 자체 알림이 그 응답을 알려 줍니다.
+- **Replies that finish after I close Marinara**(Marinara를 닫은 뒤에 끝난 응답): 응답이 저장되기 전에 Marinara를 닫거나 페이지를 떠났을 때만 알림이 옵니다. Marinara가 열려 있을 때는 Marinara 자체 알림이 그 응답을 알려 줍니다.
 
 알림에는 누가 썼는지와 "Open Marinara to read it." 문구가 표시됩니다. **Show a message preview**(메시지 미리보기 표시)를 켜면 이 문구 대신 응답의 앞부분을 최대 200자까지 보냅니다. 알림을 탭하면 **Marinara address**(Marinara 주소)으로 그 채팅이 열립니다. 이 주소는 알림을 켤 때 사용한 주소입니다. 휴대폰에서 다른 주소로 Marinara에 접속한다면 이 주소를 바꾸세요.
 
@@ -124,7 +123,7 @@ Marinara는 알림에 기본 내장 소리를 재생합니다. 직접 고른 소
 | **Speech-to-text**(음성-텍스트 변환) | 채팅 입력란에 마이크 버튼을 표시합니다. |
 | **Intuitive swipe navigation**(직관적인 스와이프 탐색) | 화살표 키나 터치 스와이프로 스와이프(메시지 하나에 남겨 둔 여러 답변) 사이를 오갑니다. |
 | **Reroll past the newest swipe**(최신 스와이프 이후 다시 생성) | 가장 새로운 스와이프에서 한 번 더 스와이프하면 새 응답을 만듭니다. |
-| **Up arrow edits last message**(위쪽 화살표로 마지막 메시지 편집) | 입력란이 비어 있을 때 Up Arrow를 누르면 마지막 메시지를 편집합니다. |
+| **Up arrow edits last message**(위쪽 화살표로 마지막 메시지 편집) | 입력란이 비어 있을 때 Up Arrow를 누르면 내 메시지든 캐릭터의 메시지든 가장 최근 메시지를 편집합니다. |
 | **Double-click edits messages in Roleplay**(더블 클릭으로 메시지 편집) | Roleplay 메시지를 더블 클릭하면 편집합니다. |
 
 **Responses** 섹션에는 **Enable streaming**(스트리밍 활성화), **Streaming speed**(스트리밍 속도), **Trim incomplete sentences from the response**(응답에서 완성되지 않은 문장 제거), **Add a new line before /continue text**(/continue 텍스트 앞에 새 줄 추가)(기본값은 켜짐), **Messages per page**가 있습니다. [메시지 보내기와 스트리밍](../chats/sending-and-streaming.md)을 참고하세요. 메시지 조작은 [메시지 조작](../chats/messages.md)을 참고하세요.
@@ -153,10 +152,10 @@ Marinara는 알림에 기본 내장 소리를 재생합니다. 직접 고른 소
 | 섹션 | 포함된 내용 | 자세히 보기 |
 | --- | --- | --- |
 | **Engine in This App**(이 앱의 Engine) | 휴대폰 앱에서 열 Engine을 휴대폰의 Engine과 다른 기기의 Engine 중에서 고릅니다. 휴대폰 앱에만 있습니다. | [Android 앱](../installation/android-app.md#switch-between-your-phone-and-another-device), [iPhone 및 iPad 앱](../installation/iphone-app.md#switch-between-your-iphone-and-another-device) |
-| **Access**(접근) | 다른 기기에서 Marinara를 열 수 있게 하는 로그인입니다. 휴대폰 앱에는 없습니다. | [원격 접근](../REMOTE_ACCESS.md) |
-| **Multiplayer**(멀티플레이어) | 공유 세션 호스팅과 참가입니다. 휴대폰 앱에는 없습니다. | [멀티플레이어](multiplayer.md) |
+| **Access**(접근) | 다른 기기에서 Marinara를 열 수 있게 하는 로그인입니다. Marinara가 휴대폰 자체에서 실행되는 동안에는 표시되지 않습니다. | [원격 접근](../REMOTE_ACCESS.md) |
+| **Multiplayer**(멀티플레이어) | 공유 세션 호스팅과 참가입니다. Marinara가 휴대폰 자체에서 실행되는 동안에는 표시되지 않습니다. | [멀티플레이어](multiplayer.md) |
 | **Features**(기능) | 선택적인 서버 동작입니다. 기본값은 모두 꺼짐입니다. | [기능 스위치](features.md) |
-| **Server & Updates**(서버 및 업데이트) | 관리자 접근, 서버 재시작, 업데이트, **Refresh App**(앱 새로고침)입니다. 휴대폰 앱에서는 이 섹션이 **App Version**(앱 버전)입니다. | [Marinara Engine 업데이트](../UPGRADING.md) 및 [관리자 접근](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) |
+| **Server & Updates**(서버 및 업데이트) | 관리자 접근, 서버 재시작, 업데이트, **Refresh App**(앱 새로고침)입니다. Marinara가 휴대폰 자체에서 실행되는 동안에는 이 섹션이 **App Version**(앱 버전)입니다. | [Marinara Engine 업데이트](../UPGRADING.md) 및 [관리자 접근](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) |
 | **Source mode**(소스 모드) | 소스 코드 사본으로 데스크톱 앱을 실행합니다. 데스크톱 앱 창에만 있습니다. | [데스크톱 앱](../installation/desktop-app.md#turn-on-source-mode) |
 | **Debug & Support**(디버그 및 지원) | 지원 진단 정보, 디버그 로그, 서버 콘솔입니다. | [디버그 및 지원](#debug-and-support) |
 | **Background Requests**(백그라운드 요청) | Marinara가 휴대폰 자체에서 실행될 때 공지와 백그라운드 모델 목록 새로고침을 끕니다. | [Marinara 공지](../CONFIGURATION.md#marinara-notices) |
@@ -206,10 +205,13 @@ Marinara는 대부분의 설정을 서버에 저장합니다. 그래서 어느 �
 
 가장 나중에 바꾼 값이 이깁니다. 변경한 직후 두 번째 기기에서 Marinara를 열면, 그 기기의 이전 사본이 방금 바꾼 값을 덮어쓸 수 있습니다. 기기를 옮기기 전에 잠시 기다리세요.
 
-일부 Appearance 설정은 화면 크기에 따라 달라지므로 동기화되지 않습니다. 각 기기에서 다시 설정하세요:
+일부 설정은 동기화되지 않습니다. 각 기기에서 다시 설정하세요:
 
 - **Display Size**(디스플레이 사이즈)와 **Chat Font Size**(채팅 폰트 사이즈): **Settings** → **Appearance** → **Text & Scale**
-- **Roleplay Avatars**(롤플레이 아바타)와 **Message avatar scale**(메시지 아바타 크기): **Settings** → **Appearance** → **Roleplay Presentation**
+- **Pulse accent colors**, **RGB Mode**, **Tint menus with the accent color**, **Marinara mouse pointer**: **Settings** → **Appearance** → **App Style**
+- **Roleplay Avatars**(롤플레이 아바타), **Message avatar scale**(메시지 아바타 크기), **Simplify Roleplay effects**(렌더링 효과 간소화): **Settings** → **Appearance** → **Roleplay Presentation**
+- **Send on Enter**(엔터 키로 전송): **Settings** → **General** → **Input & Editing**
+- **Debug mode**(디버그 모드): **Settings** → **Advanced** → **Debug & Support**
 
 [모양 설정](../appearance/appearance-settings.md)을 참고하세요. 서버에 연결할 수 없으면 앱은 기기에 있는 설정으로 계속 동작하고, 다음에 설정을 바꿀 때 다시 저장을 시도합니다.
 

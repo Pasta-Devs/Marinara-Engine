@@ -23,7 +23,7 @@ Starte dann ein neues Spiel und wähl ihn aus (siehe unten). Regelsätze kommen 
 
 Jeder dieser Regelsätze funktioniert auch in einem Roleplay-Chat. Siehe [Roleplay: Mit einem Regelsatz spielen](../roleplay/rulesets.md).
 
-Der Import nutzt denselben Schalter **Import eigener Agenten erlauben** wie importierte Agenten (**Einstellungen → Erweitert → Gefahrenzone**). Solange er aus ist, bleiben importierte Regelsätze bei neuen Spielen außen vor, und Spiele, die bereits einen nutzen, funktionieren weiter. Ein Spiel mit einem importierten Regelsatz läuft immer mit genau der Version, mit der es angelegt wurde.
+Der Import nutzt denselben Schalter **Import eigener Agenten erlauben** wie importierte Agenten (**Einstellungen → Erweitert → Gefahrenzone**). Solange er aus ist, bleiben importierte Regelsätze bei neuen Spielen außen vor, und Spiele, die bereits einen nutzen, funktionieren weiter. Ein Spiel mit einem importierten Regelsatz bleibt bei der Version, mit der es angelegt wurde. Sobald eine neuere Version importiert ist, zeigt das **Journal** die Schaltfläche **Dieses Spiel aktualisieren**, die das Spiel auf diese Version umstellt. Zurück zu einer älteren Version geht es nicht.
 
 ### Eine Regelsatzdatei importieren
 
@@ -155,7 +155,7 @@ In einem Spiel mit Regelsatz beginnt jeder Charakterbogen mit einem Block **Rule
 | **Resources** (Ressourcen) | Trefferpunkte, Zauberplätze oder eine Klassenressource zeigen, was vom Maximum übrig ist. Nutze die Schaltflächen Minus und Plus oder gib eine Zahl ein. Eine Ressource mit temporärem Puffer zeigt außerdem **Temp**. |
 | **Tracks** (Leisten) | Etwa für Erschöpfung. Du kannst jede Leiste innerhalb ihres Bereichs erhöhen und senken. |
 | **Notes** (Notizen) | Kurze Textfelder, etwa dafür, worauf sich ein Charakter gerade konzentriert. |
-| **Conditions** (Zustände) | Schaltflächen, die du ein- und ausschaltest. |
+| **Conditions** (Zustände) | Die Zustände, die der Charakter gerade hat. Such im Suchfeld nach einem weiteren, um ihn hinzuzufügen, und klick auf das X an einem Zustand, um ihn zu entfernen. |
 | **States** (Live-Zustände) | Eine Gestalt oder Haltung: jeweils ein Wert aus einer Liste. Ein Live-Zustand kann Zahlen ändern, die auf ihn folgen, etwa Würfel, die Würfen hinzugefügt werden, und eine Rast kann ihn zurücksetzen. |
 | **Rastschaltflächen** | Wenden eine der Rasten des Regelsatzes an. Was eine Rast wiederherstellt, legt der Regelsatz fest. Sie kann auch Ladungen von Gegenständen zurückbringen, etwa die eines Zauberstabs, und die Zeile unter den Schaltflächen nennt, was zurückgekommen ist. Unter 5e (SRD 5.1) stellt eine lange Rast Trefferpunkte und Zauberplätze wieder her und bringt die Hälfte der Trefferwürfel zurück, mindestens einen. |
 | Zusammenfassung des Aufbaus | Attributsmodifikatoren, ausgebildete Fertigkeiten und Rettungswürfe sowie Werte, die der Regelsatz auswählt, etwa die Rüstungsklasse. |
@@ -237,7 +237,7 @@ Wenn ein installierter Regelsatz schon so würfelt, wie du es gewählt hast, nen
 2. Klick in **Chat Settings → Ruleset** auf **Edit ruleset** (Regelsatz bearbeiten).
 3. Nimm deine Änderungen vor und klick auf **Save new version** (neue Version speichern).
 
-Der Chat wechselt zur neuen Version und behält jeden Bogen. Benennst du ein Attribut, eine Fertigkeit, eine Ressource oder eine Listenspalte um, bleibt erhalten, was jeder Charakter darin stehen hat. Ein anderer Chat mit demselben Regelsatz wechselt zur neuen Version, wenn du in diesem Chat auf **Add missing sheets** klickst. Ein Game-Mode-Spiel behält genau die Version, mit der es erstellt wurde.
+Der Chat wechselt zur neuen Version und behält jeden Bogen. Benennst du ein Attribut, eine Fertigkeit, eine Ressource oder eine Listenspalte um, bleibt erhalten, was jeder Charakter darin stehen hat. Ein anderer Chat mit demselben Regelsatz wechselt zur neuen Version, wenn du in diesem Chat auf **Add missing sheets** klickst. Ein Game-Mode-Spiel behält seine Version, bis du in seinem **Journal** auf **Dieses Spiel aktualisieren** klickst.
 
 **Edit ruleset** erscheint bei einem Regelsatz, den du erstellt oder aus einer Datei importiert hast, wenn das Formular ihn vollständig abbilden kann: einer, den der Baukasten erstellt hat, oder eine von Hand geschriebene Datei, die nur nutzt, was das Formular zeigt. Bei einem Regelsatz aus einem Paket oder einem Repository fehlt die Schaltfläche. Der Baukasten öffnet nie einen Regelsatz, der etwas enthält, das das Formular nicht anzeigen kann, etwa Kampfregeln oder Kommentare. Beim Speichern können diese Teile deshalb nicht gelöscht werden. **Edit ruleset** erscheint außerdem nur in einem Chat, der nach der neuesten Version spielt. Klick in einem Chat mit einer älteren Version zuerst auf **Add missing sheets**.
 

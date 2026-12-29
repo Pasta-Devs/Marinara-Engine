@@ -9,7 +9,7 @@ Cuando Marinara arma el texto que envía a la IA, cambia cada `{{tag}}` por su v
 Puedes escribir macros en estos lugares:
 
 - Campos de personaje en el **Character Editor** (Editor de personaje): Description, Personality, Backstory, Appearance, Scenario, Public Face (Imagen pública), Example Dialogue, System Prompt, Post-History Instructions y el **Depth Prompt**.
-- Campos de persona en el **Persona Editor** (Editor de persona) (los mismos campos de la tarjeta).
+- Campos de persona en el **Persona Editor** (Editor de persona) (los mismos campos de la tarjeta, excepto System Prompt, Post-History Instructions y **Depth Prompt**, que las personas no tienen).
 - Los campos Description y Content de las entradas de lorebook (libro de trasfondo).
 - Secciones del preset de prompt en el **Preset Editor** (Editor de presets).
 - Los campos Find, Replace y Trim de los scripts de regex.
@@ -110,7 +110,7 @@ Estas macros describen el chat actual y la solicitud actual.
 | `{{gameStoryboardKeyframeCount}}` | El objetivo actual de **Keyframes per Turn** de Game Mode, de 1 a 200. El valor predeterminado es `3`. |
 | `{{agent::TYPE}}` | La salida guardada de un agente del tipo indicado. |
 
-`{{reasoning}}` indica el nivel que recibe el modelo, una vez combinados tu preset, tu cuenta y los ajustes del chat. **Maximum** aparece como el nivel más alto que admite el modelo, así que puede leerse `max`, `xhigh` o `high`. Como `off` se lee como falso, `{{#if reasoning}}` conserva un bloque solo mientras el modelo piensa. Si tu preset o tu chat ya tiene una variable propia llamada `reasoning`, esa variable conserva el nombre.
+`{{reasoning}}` indica el nivel que recibe el modelo, una vez combinados los ajustes de tu preset, de tu modelo y del chat. **Maximum** aparece como el nivel más alto que admite el modelo, así que puede leerse `max`, `xhigh` o `high`. Como `off` se lee como falso, `{{#if reasoning}}` conserva un bloque solo mientras el modelo piensa. Si tu preset o tu chat ya tiene una variable propia llamada `reasoning`, esa variable conserva el nombre.
 
 El valor de `{{lastGenerationType}}` es una etiqueta simple. Los valores de ejemplo que se ven en la app incluyen `normal`, `continue`, `regenerate`, `impersonate`, `guided`, `autonomous`, `turn_game`, `preview`, `game_setup`, `lorebook_scan` y `retry_agents`. Esta lista puede crecer, así que trátala como ejemplos, no como un conjunto fijo.
 
@@ -134,7 +134,7 @@ Usa las macros Outlet en secciones de prompt de los presets y en el prompt de un
 
 > **Nota:** `{{lorebooksize::ID}}` está en desuso. Para ordenar las entradas automáticamente, elige **Growing** (Creciente) en **Lorebook Writer**.
 
-`{{lorebooksize::ID}}` se resuelve como el número total de entradas del lorebook con ese ID. Reemplaza `ID` por el ID del lorebook, que puedes copiar desde el panel **Lorebooks**. Por ejemplo, si un lorebook tiene el ID `V1StGXR8_Z5jdHi6B-myT` y contiene 151 entradas, `{{lorebooksize::V1StGXR8_Z5jdHi6B-myT}}` se resuelve como `151`.
+`{{lorebooksize::ID}}` se resuelve como el número total de entradas del lorebook con ese ID. Reemplaza `ID` por el ID del lorebook. Para copiarlo, abre el lorebook y haz clic en **Copy lorebook ID** (Copiar el ID del lorebook). Por ejemplo, si un lorebook tiene el ID `V1StGXR8_Z5jdHi6B-myT` y contiene 151 entradas, `{{lorebooksize::V1StGXR8_Z5jdHi6B-myT}}` se resuelve como `151`.
 
 Los IDs de lorebook desconocidos se resuelven como `0`. El recuento incluye todas las entradas, estén activadas, desactivadas o en carpetas.
 

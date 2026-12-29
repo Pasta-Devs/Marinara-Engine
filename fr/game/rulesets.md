@@ -23,7 +23,7 @@ Lance ensuite une nouvelle partie et choisis-le (voir ci-dessous). Les ensembles
 
 Chacun de ces ensembles fonctionne aussi dans un chat Roleplay. Voir [Roleplay : jouer avec un ensemble de règles](../roleplay/rulesets.md).
 
-L'import utilise le même interrupteur **Autoriser l'import d'agents personnalisés** que les agents importés (**Paramètres → Avancé → Zone de danger**). Tant qu'il est désactivé, les ensembles de règles importés sont exclus des nouvelles parties, et les parties qui en utilisent déjà un continuent de fonctionner. Une partie sur un ensemble de règles importé utilise toujours la version exacte sur laquelle elle a été créée.
+L'import utilise le même interrupteur **Autoriser l'import d'agents personnalisés** que les agents importés (**Paramètres → Avancé → Zone de danger**). Tant qu'il est désactivé, les ensembles de règles importés sont exclus des nouvelles parties, et les parties qui en utilisent déjà un continuent de fonctionner. Une partie sur un ensemble de règles importé garde la version sur laquelle elle a été créée. Quand une version plus récente est importée, le **Journal** affiche **Mettre à jour cette partie**, qui fait passer la partie à cette version. Une partie ne peut pas revenir à une version plus ancienne.
 
 ### Importer un fichier d'ensemble de règles
 
@@ -155,7 +155,7 @@ Dans une partie avec un ensemble de règles, chaque feuille de personnage commen
 | **Resources** (ressources) | Les points de vie, les emplacements de sorts ou une ressource de classe montrent ce qui reste du maximum. Utilise les boutons moins et plus, ou saisis un nombre. Une ressource avec une réserve temporaire affiche aussi **Temp**. |
 | **Tracks** (pistes) | Comme l'épuisement. Tu peux augmenter ou diminuer chaque piste dans les limites de sa plage. |
 | **Notes** | De courtes zones de texte, comme ce sur quoi un personnage se concentre. |
-| **Conditions** (états) | Des boutons que tu actives et désactives. |
+| **Conditions** (états) | Les états que le personnage a en ce moment. Cherches-en un autre dans la zone de recherche pour l'ajouter, et sélectionne le X d'un état pour le retirer. |
 | **States** (états vivants) | Une forme ou une posture : une seule valeur à la fois parmi une liste. Un état vivant peut modifier les nombres qui en dépendent, comme les dés ajoutés aux jets, et un repos peut le réinitialiser. |
 | **Rest buttons** (boutons de repos) | Appliquent l'un des repos de l'ensemble de règles. L'ensemble de règles définit ce qu'un repos restaure. Un repos peut aussi rendre les charges d'objets, comme celles d'une baguette, et la ligne sous les boutons indique ce qui a été restauré. En 5e (SRD 5.1), un repos long restaure les points de vie et les emplacements de sorts, et rend la moitié des dés de vie, au moins un. |
 | Résumé de la construction | Les modificateurs de caractéristique, les compétences et sauvegardes maîtrisées, et les valeurs que choisit l'ensemble de règles, comme la classe d'armure. |
@@ -237,7 +237,7 @@ Si un ensemble de règles installé lance déjà les dés de la façon que tu as
 2. Dans **Chat Settings → Ruleset**, clique sur **Edit ruleset** (modifier l'ensemble de règles).
 3. Fais tes modifications et clique sur **Save new version** (enregistrer une nouvelle version).
 
-Le chat passe à la nouvelle version et garde chaque fiche. Renommer une caractéristique, une compétence, une réserve ou une colonne de liste conserve ce que chaque personnage y a inscrit. Un autre chat sur le même ensemble de règles passe à la nouvelle version quand tu cliques sur **Ajouter les fiches manquantes** dans ce chat. Une partie de Game Mode garde la version exacte sur laquelle elle a été créée.
+Le chat passe à la nouvelle version et garde chaque fiche. Renommer une caractéristique, une compétence, une réserve ou une colonne de liste conserve ce que chaque personnage y a inscrit. Un autre chat sur le même ensemble de règles passe à la nouvelle version quand tu cliques sur **Ajouter les fiches manquantes** dans ce chat. Une partie de Game Mode garde sa version jusqu'à ce que tu cliques sur **Mettre à jour cette partie** dans son **Journal**.
 
 Le bouton **Edit ruleset** apparaît pour un ensemble de règles que tu as créé ou importé depuis un fichier, quand le formulaire peut le contenir en entier : un ensemble créé par le constructeur, ou un fichier écrit à la main qui n'utilise que ce que montre le formulaire. Le bouton n'apparaît pas pour un ensemble de règles issu d'un package ou d'un dépôt. Le constructeur n'ouvre jamais un ensemble de règles contenant des éléments que le formulaire ne peut pas afficher, comme des règles de combat ou des commentaires : l'enregistrement ne peut donc pas supprimer ces parties. Le bouton n'apparaît par ailleurs que dans un chat qui joue la version la plus récente ; dans un chat sur une version plus ancienne, clique d'abord sur **Add missing sheets**.
 

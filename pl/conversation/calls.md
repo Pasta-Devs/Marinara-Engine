@@ -40,7 +40,7 @@ Text to Speech decyduje, które postacie mogą mówić i jakim głosem. Pełny o
 
 1. Otwórz **Connections** i kliknij **Voice** w zakładce **Jobs** (zadania).
 2. Wybierz model głosowy albo usługę głosową. Ten wybór włącza syntezę mowy. Konto modelu udostępnia klucz i adres.
-3. Kliknij koło zębate w wierszu **Voice**, aby otworzyć **Voice settings** (ustawienia głosu).
+3. Kliknij ikonę suwaków w wierszu **Voice**, aby otworzyć **Voice settings** (ustawienia głosu).
 4. W **Who speaks** (kto mówi) wybierz **Shared voice** (wspólny głos) albo przypisz postaciom i personom ich własne głosy w **Character and persona voices** (głosy postaci i person). Osobne głosy ułatwiają śledzenie rozmów grupowych.
 5. Kliknij **Preview** (Odsłuchaj), aby sprawdzić, czy słychać dźwięk.
 
@@ -153,15 +153,14 @@ Jeśli to nie zadziałało: komunikat "This device can't run the local model for
 
 Jeśli Local Whisper słabo radzi sobie z twoim językiem lub akcentem, wyślij głos do innego serwera zamiany mowy na tekst. Działa każdy serwer, który przyjmuje format OpenAI do zamiany mowy na tekst (adres `/audio/transcriptions`), niezależnie od tego, czy uruchamiasz go sam, czy korzystasz z usługi takiej jak OpenAI lub Groq.
 
-1. Otwórz **Connections** i kliknij koło zębate obok **Dictation** (dyktowanie) w zakładce **Jobs**. Znajdziesz tam ustawienia serwera **Speech to text** (zamiana mowy na tekst). Są ukryte, dopóki pakiet Calls nie jest zainstalowany.
+1. Otwórz **Connections** i kliknij ikonę suwaków obok **Dictation** (dyktowanie) w zakładce **Jobs**. Znajdziesz tam ustawienia serwera **Speech to text** (zamiana mowy na tekst). Są ukryte, dopóki pakiet Calls nie jest zainstalowany.
 2. Wpisz **Server URL**, na przykład `http://localhost:8000/v1`.
 3. Wpisz **API key**, jeśli serwer go wymaga. Jest zapisywany w postaci zaszyfrowanej i pokazywany zamaskowany.
 4. Wpisz nazwę **Model** używaną przez twój serwer. Zostaw puste, aby wysyłać `whisper-1`.
 5. Opcjonalnie: wpisz kod **Language**, taki jak `pl` lub `de`. Zostaw puste, aby serwer sam wykrył język.
 6. Kliknij **Test**. Aplikacja wysyła jednosekundowy cichy klip. Zobaczysz komunikat "The server answered." albo "The test failed."
-7. Włącz **Use your own speech-to-text server**.
 
-Gdy to jest włączone, **Mic recording + Local Whisper** wysyła twoją mowę na ten serwer i nie musisz pobierać Local Whisper. Twój dźwięk trafia na ten serwer, więc używaj takiego, któremu ufasz.
+Gdy pole **Server URL** jest wypełnione, **Mic recording + Local Whisper** wysyła twoją mowę na ten serwer i nie musisz pobierać Local Whisper. Twój dźwięk trafia na ten serwer, więc używaj takiego, któremu ufasz.
 
 Serwer na tym samym komputerze działa bez zmian. Serwer na innym komputerze w twojej sieci jest odrzucany, chyba że ustawisz `STT_LOCAL_URLS_ENABLED=true` w pliku `.env` (zobacz [Konfiguracja serwera](../CONFIGURATION.md)).
 

@@ -53,6 +53,7 @@ packages/client/src/localization/locales/en.json
 - 只翻译值，不要改语义化的键名。
 - 保留 `{{name}}` 这类插值标记和 `<strong>` 这类富文本标签。
 - 翻译键保持按字母顺序排列。
+- 有些语言的复数形式比英语的 `_one` 和 `_other` 两个键更多。缺少的形式请作为额外的键添加，例如波兰语的 `chats.count_few` 和 `chats.count_many`。省略的形式会显示 `_other` 的文本。
 - Marinara Engine 这类产品名保持不变，除非项目正式启用了本地化名称。
 - 含义和语气与 `en.json` 保持一致，不要添加英文原文没有的行为描述或承诺。
 - 检查译好的标签在桌面端和移动端都放得下。

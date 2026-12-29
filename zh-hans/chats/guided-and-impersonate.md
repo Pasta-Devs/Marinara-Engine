@@ -25,7 +25,7 @@
 
 重新生成时，Marinara 可以用消息框里的文字引导新回复。
 
-1. 打开 **Settings → Advanced → Message Tools**(设置 → 高级 → 消息工具)，开启 **Guide swipes/regens with chat input**(用聊天输入引导备选回复和重新生成)。它默认关闭。
+1. 打开 **Settings → General → Input & Editing**(设置 → 常规 → 输入与编辑)，开启 **Use drafts to guide replies**(用草稿引导回复)。它默认关闭。
 2. 在聊天里，往消息框里写下方向说明，但不要发送。
 3. 点击 AI 消息上的 **Regenerate**(重新生成)。输入框里有文字时，按钮的标签是 **Regenerate (guided)**(带引导的重新生成)。
 

@@ -9,7 +9,7 @@
 1. 메시지를 탭해(컴퓨터에서는 마우스를 올려) 메시지 동작 막대를 표시하세요.
 2. 작은 분기 모양 아이콘인 **Branch from here**(여기서 분기 생성)를 클릭하세요.
 
-Marinara는 그 메시지까지 포함해 채팅을 복사하고 **New Branch**라는 이름의 새 분기를 만듭니다. 이름은 나중에 바꿀 수 있습니다.
+Marinara는 그 메시지까지 포함해 채팅을 새 분기로 복사합니다. Conversation과 Roleplay에서는 먼저 **Create a new branch?**(새 분기를 만들까요?) 창이 메시지를 바탕으로 이름을 제안합니다. 그대로 두거나 직접 입력한 다음 **Create branch**(분기 만들기)를 클릭하세요. Game에서는 새 분기 이름이 **New Branch**입니다. 이름은 나중에 바꿀 수 있습니다.
 
 새 분기는 다음과 같습니다.
 
@@ -74,7 +74,7 @@ Marinara는 그 메시지까지 포함해 채팅을 복사하고 **New Branch**�
 
 그 분기와 그 안의 메시지만 지워집니다. 다른 분기는 그대로 남습니다.
 
-분기가 둘 이상이면 섹션 아래쪽에 **Delete All Branches**(모든 분기 삭제)가 나타납니다. 이 버튼은 "Delete all N branches? This cannot be undone."라고 묻습니다. **Delete All**(전체 삭제)로 확정하세요. 채팅 목록에서 시작할 수도 있습니다. 분기가 있는 채팅을 목록에서 삭제하면 **Delete This Branch Only**(이 분기만 삭제)와 **Delete All N branches**가 제시됩니다. [채팅 목록 관리](managing-chats.md#delete-a-chat)를 참고하세요.
+분기가 둘 이상이면 섹션 아래쪽에 **Delete All Branches**(모든 분기 삭제)가 나타납니다. 이 버튼은 "Delete all N branches? This cannot be undone."라고 묻습니다. **Delete All**(전체 삭제)로 확정하세요. 채팅 목록에서 시작할 수도 있습니다. 분기가 있는 채팅을 목록에서 삭제하면 **Delete This Branch Only**(이 분기만 삭제)와 **Delete All N Branches**가 제시됩니다. [채팅 목록 관리](managing-chats.md#delete-a-chat)를 참고하세요.
 
 ### 파일을 새 분기로 가져오기
 

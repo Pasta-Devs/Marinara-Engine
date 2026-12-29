@@ -19,13 +19,15 @@
 3. 点击你要用的服务。你可以在 **Search providers**(搜索服务商) 中输入名称，也可以点选 **Text**(文本)、**Image**(图像)、**Video**(视频)、**Voice**(声音)、**Decision**(判定) 或 **Music**(音乐) 按类型筛选。每张卡片会列出服务提供的类型。
 4. 点击 **API key**(API 密钥)，粘贴密钥。点击眼睛按钮，确认密钥粘贴完整。
 5. 点击 **Connect**(连接)。Marinara 会测试这个密钥。测试通过时，会显示 **Connected** 和找到的模型数量。
-6. 在 **Found in … — use it for:** 下，每行是一项工作，例如 **Main** 或 **Images**。勾选要使用 Marinara 找到的模型的工作。服务没有模型列表时，在该行输入模型 ID。点击 **Done**；如果只想保留账号、暂不分配工作，则点击 **Skip**(跳过)。
-7. 接下来怎样，取决于你是否已经有 Main 模型。Main 是写聊天回复的那项工作。
-   - **还没有 Main 模型，或者你是从新聊天里打开 Add 的：** 窗口会列出这个服务的模型。**Recommended**(推荐) 模型排在最上面。点击一个模型即可添加，也可以在 **Search or enter model ID…**(搜索或输入模型 ID…) 里输入名称。不知道选哪个，就选一个 **Recommended** 的，之后随时可以改。让 **Make … my Main model**(把……设为我的主模型) 保持勾选，只有在你还没有 Main 模型时才会显示这一项。如果你是从新聊天里打开 Add、并且已经有 Main 模型，就会改为显示 **Set … as Main**(把……设为主模型) 按钮。然后点击 **Done**(完成)；如果是从新聊天进来的，就点 **Start chatting**(开始聊天)。
-   - **从工作的选择器打开了 Add：**窗口关闭，Marinara 会返回该项工作，新模型会出现在列表中。
-   - **已经有 Main 模型：** 窗口会关闭，并弹出一条消息，说明账号已添加以及它的模型数量。想添加更多模型，点击账号上的 **⋯**，选择 **Add model**(添加模型)。
+6. 在 **Found in … — use it for:** 下，每行是一项工作，例如 **Main** 或 **Images**。勾选要使用 Marinara 找到的模型的工作。服务没有模型列表时，在该行输入模型 ID。点击 **Done**(完成)；如果只想保留账号、暂不分配工作，则点击 **Skip**(跳过)。
+7. 窗口会关闭，并弹出一条消息，说明这个账号现在负责哪些工作；如果点的是 **Skip**，则说明它有多少个模型。想添加更多模型，点击账号上的 **⋯**，选择 **Add model**(添加模型)。
 
-面板里会出现你的账号。第 5 步显示 **Connected**，就已经说明密钥可用。如果新模型就是你的 Main 模型，开一个聊天发条消息：收到回复就说明一切正常。如果你原本就有 Main 模型，新聊天仍然用原来那个。要用新账号，先给它添加一个模型（**⋯** → **Add model**），再把这个模型选给某个聊天或某项工作（见[为每项工作选择模型](#choosing-the-model-for-each-job)）。
+从下面这些地方打开 Add 时，第 6 步会有所不同：
+
+- **新聊天：** 窗口会列出这个服务的模型。**Recommended**(推荐) 模型排在最上面。点击一个模型即可添加，也可以在 **Search or enter model ID…**(搜索或输入模型 ID…) 里输入名称。不知道选哪个，就选一个 **Recommended** 的，之后随时可以改。让 **Make … my Main model**(把……设为我的主模型) 保持勾选：Main 是写聊天回复的那项工作。如果已经有 Main 模型，就会改为显示 **Set … as Main**(把……设为主模型) 按钮。然后点击 **Start chatting**(开始聊天)。
+- **工作的选择器：** 窗口会显示同一个列表。添加一个模型，再点击 **Done**。从此这项工作就使用它。
+
+面板里会出现你的账号。第 5 步显示 **Connected**，就已经说明密钥可用。如果新模型就是你的 Main 模型，开一个聊天发条消息：收到回复就说明一切正常。如果你原本就有 Main 模型，而且在第 6 步没有勾选 **Main**，新聊天仍然用原来那个。要用新账号，先给它添加一个模型（**⋯** → **Add model**），再把这个模型选给某个聊天或某项工作（见[为每项工作选择模型](#choosing-the-model-for-each-job)）。
 
 如果没有成功：
 
@@ -35,7 +37,7 @@
 
 ### 可选的账号字段
 
-填密钥的那一步还会显示下面这些字段。用不上就留空。
+填密钥的那一步还有下面这些字段，大多在 **More options**(更多选项) 下面。用不上就留空。
 
 - **Name (optional)**(名称，可选)：面板里显示的名称。留空就用服务的名字。同一个服务的第二个账号，名字后面会带上密钥的最后 4 个字符，比如 `OpenAI · …a1b2`。
 - **Address**(地址)：Marinara 发送请求的地址。留空时，Marinara 用服务自己的地址。只有使用代理、网关或你自己运行的服务器时才需要填写。在你电脑上登录的服务不显示这一项。对于使用 OpenAI 聊天格式的服务，填写以 `/chat/completions` 结尾的完整地址也可以。Marinara 会用它前面的部分发送每个请求。
@@ -98,7 +100,7 @@
 
 除了 Main、Agents 和媒体工作，页面上还有 **Image reading**(读图) 和 **Schedules**(日程)。**Schedules** 是编写角色日程的模型（见[日程](../conversation/schedules.md)）；没选模型时，它先跟随聊天的模型，再跟随 Main。每项工作在页面上只出现一次。点击 **Accounts** 选项卡可以回到列表。
 
-要更改某项工作的模型，点击它那一行或它的按钮。除了三行以外，都会打开这项工作的 **Model for**(用于……的模型) 窗口。**Decision**(判定) 和 **Embeddings**(嵌入) 会打开它们自己的控件（见 [Decision 模型](decision-models.md)和[支持的 AI 服务商](providers-reference.md#embeddings)）。**Dictation**(语音识别) 打开语音设置。**Voice**、**Dictation** 和 **Image reading**(读图) 的行也各有一个齿轮，可打开各自的设置窗口；**Image reading** 的设置窗口包含 Marinara 发给模型的指令（见[图像描述](../prompts/generation-parameters.md#what-the-reading-model-is-asked)）。选择 **Voice** 模型后就会启用语音合成。
+要更改某项工作的模型，点击它那一行或它的按钮。除了三行以外，都会打开这项工作的 **Model for**(用于……的模型) 窗口。**Decision**(判定) 和 **Embeddings**(嵌入) 会打开它们自己的控件（见 [Decision 模型](decision-models.md)和[支持的 AI 服务商](providers-reference.md#embeddings)）。**Dictation**(语音识别) 打开语音设置。**Main**、**Agents**、**Decision**、**Voice**、**Dictation** 和 **Image reading**(读图) 的行也各有一个滑块图标，可打开各自的设置窗口；**Image reading** 的设置窗口包含 Marinara 发给模型的指令（见[图像描述](../prompts/generation-parameters.md#what-the-reading-model-is-asked)）。选择 **Voice** 模型后就会启用语音合成。
 
 在 **Model for** 窗口里：
 

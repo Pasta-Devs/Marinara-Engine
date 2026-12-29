@@ -40,7 +40,7 @@ Die Transparenz änderst du unter **Settings → Appearance → Roleplay Present
 
 Der Schieberegler skaliert die Transparenz, die in der Farbe der Nachrichtenbox deines Charakters und deiner Persona gespeichert ist: Hat eine Farbe einen eigenen Alpha-Wert (Transparenz), etwa `rgba(255, 255, 255, 0.25)` oder `#FFFFFF40`, verwendet die Sprechblase diesen Wert multipliziert mit dem Wert des Schiebereglers. Deine gespeicherten Farbwerte bleiben, wie sie sind. Namens- und Dialogfarben sind davon nicht betroffen.
 
-Ist **Preset-Farben anwenden** an, bestimmt die Hintergrundfarbe, die du für das Chat-Widget wählst, die Farbe der Sprechblase, und allein der Schieberegler legt ihre Transparenz fest.
+Ist **Widget-Farben im Chat verwenden** an, bestimmt die Hintergrundfarbe, die du für das Chat-Widget wählst, die Farbe der Sprechblase, und allein der Schieberegler legt ihre Transparenz fest.
 
 Hintergrundeinstellungen benutzerdefinierter Themes und Card CSS können die app-eigene Gestaltung der Sprechblasen weiterhin überschreiben.
 
@@ -143,7 +143,7 @@ Ein Chat, der schon Persona-Felder hat, behält seine eigene Liste, wenn du die 
 
 ### MRPG-Auswahl auf einer Karte
 
-Beide **Game stats**-Bereiche haben einen Abschnitt **Game Mode** mit einem Block **MRPG** für Spiele mit MRPG-Klassen (also jedes neue Spiel). Die MRPG-Werte jedes Charakters werden in jedem Spiel neu ausgewürfelt. Deshalb stehen auf der Karte keine Zahlen, sondern nur drei Festlegungen. Ein Assistent fragt sie Schritt für Schritt ab:
+Beide **Game stats**-Bereiche haben einen Block **MRPG** für Spiele mit MRPG-Klassen (also jedes neue Spiel ohne Regelsatz). Die MRPG-Werte jedes Charakters werden in jedem Spiel neu ausgewürfelt. Deshalb stehen auf der Karte keine Zahlen, sondern nur drei Festlegungen. Ein Assistent fragt sie Schritt für Schritt ab:
 
 1. **Tree** (Baum): der Baum, in dem der Charakter beginnt. **Auto** leitet ihn aus Beschreibung und Persönlichkeit der Karte ab und zeigt den daraus ermittelten Baum an.
 2. **Stark in**: bis zu zwei Werte, die bei diesem Charakter schneller steigen. Der Assistent zeigt, was jeder Wert bewirkt.
@@ -154,7 +154,7 @@ Jede Festlegung bleibt erhalten, sobald du sie triffst. Mit **Zurück**, **Weite
 
 Die Auswahl unter **Stark in** und **Schwach in** macht es in jedem Spiel wahrscheinlicher oder unwahrscheinlicher, dass bestimmte Werte steigen. Sein Schwesterbaum ergibt sich im Spiel aus seinem Temperament, nicht aus der Karte. Siehe [Game Mode: MRPG-Klassen](../game/mrpg-classes.md#choose-a-characters-trees).
 
-Die **Roleplay Stats** (Roleplay-Werte) unter dem Block sind die oben beschriebenen Pools und Attribute. Roleplay-Chats und Legacy-Spiele verwenden sie. Ein MRPG-Spiel verwendet stattdessen den MRPG-Block und erstellt daraus nie einen Bogen.
+Die **Roleplay Stats** (Roleplay-Werte) sind die oben beschriebenen Pools und Attribute. Roleplay-Chats und Legacy-Spiele verwenden sie. Ein MRPG-Spiel verwendet stattdessen den MRPG-Block und erstellt daraus nie einen Bogen.
 
 <a id="game-mode-icon"></a>
 

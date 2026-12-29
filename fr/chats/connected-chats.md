@@ -90,7 +90,7 @@ Tu trouveras l'interrupteur **Story details** (détails de l'histoire) dans la s
 
 - **La scène** comprend le lieu, l'heure, la date et la météo que le tracker World State indique dans le Roleplay.
 - **Les personnages** apparaissent tels que le [Character Tracker](../agents/built-in-agents.md#character-tracker) du Roleplay les a enregistrés la dernière fois. Il indique leur humeur, leur tenue, s'ils sont dans la scène et où ils s'y trouvent. Pour les absents, il précise où et quand ils sont apparus pour la dernière fois dans l'histoire.
-- **Les pensées et les objectifs** restent propres à chaque personnage dans un chat à deux ou un groupe où chacun répond séparément (**Individuel**). Chaque personnage ne reçoit que les siens. Dans un groupe en mode **Merged**, une seule réponse est rédigée pour tout le monde. Le prompt contient donc les pensées et les objectifs de chacun, avec son nom. Quand tu régénères l'un de tes propres messages, le prompt ne contient ni les pensées ni les objectifs d'aucun personnage.
+- **Les pensées et les objectifs** restent propres à chaque personnage dans un chat à deux ou un groupe où chacun répond séparément (**Individuel**). Chaque personnage ne reçoit que les siens. Dans un groupe en mode **Grouped** (groupé), une seule réponse est rédigée pour tout le monde. Le prompt contient donc les pensées et les objectifs de chacun, avec son nom. Quand tu régénères l'un de tes propres messages, le prompt ne contient ni les pensées ni les objectifs d'aucun personnage.
 
 Dans une Conversation hors personnage, Marinara précise que toutes ces informations appartiennent à l'histoire. Les personnages savent donc ce que la personne qu'ils incarnent y porte, ressent et pense.
 
@@ -104,7 +104,7 @@ Aucun tracker ne tourne dans la Conversation et Marinara n'envoie aucune requêt
 
 Sans aucun lien, une Conversation peut aussi connaître les autres chats de ses personnages. **Conscience entre chats** est un interrupteur de la section **Connected Chats** d'un chat Conversation. Sa description indique "Characters know what happens in their other chats". Quand un personnage est présent dans plusieurs chats Conversation, il peut se souvenir de ce qui s'est passé dans les autres et en parler. Marinara rapproche ces chats par personnage partagé, pas par utilisateur partagé. L'interrupteur est activé par défaut.
 
-Dans le prompt, chaque ligne venant d'un autre chat indique qui a parlé. Une réponse dans un chat de groupe en mode Merged est découpée en une ligne par personnage, une carte **From** venant d'un Roleplay est présentée comme un événement de l'histoire, et ce qu'une réponse a transmis avec `[influence]` est signalé comme une information transmise. Les messages masqués à un personnage restent masqués pour ce personnage dans ses autres chats aussi.
+Dans le prompt, chaque ligne venant d'un autre chat indique qui a parlé. Une réponse dans un chat de groupe en mode **Grouped** est découpée en une ligne par personnage, une carte **From** venant d'un Roleplay est présentée comme un événement de l'histoire, et ce qu'une réponse a transmis avec `[influence]` est signalé comme une information transmise. Les messages masqués à un personnage restent masqués pour ce personnage dans ses autres chats aussi.
 
 <a id="passing-information-across-the-link"></a>
 
@@ -150,7 +150,7 @@ Des cartes montrent ce qui est passé d'un chat à l'autre. Chacune a un bouton 
 - **You texted Raven**, dans le Roleplay d'où tu l'as envoyé : un message texte envoyé depuis l'histoire avec **Text a character** ou `/dm`. Il indique **privately** pour un chat privé, ou nomme le chat où il est allé.
 - **Text from Raven**, dans le Roleplay après ton message : la première réponse de Raven, intitulée de la même façon. Régénérer cette réponse met la carte à jour.
 - **Texted from** et le nom du Roleplay, au-dessus de ce message texte dans la Conversation : l'endroit d'où tu l'as envoyé, avec **Open chat** pour y retourner.
-- **From your texts with Raven**, dans le Roleplay juste après la dernière réponse du narrateur : ce que la Conversation a transmis. Un chat de groupe en mode Merged est nommé à la place du personnage qui a répondu. La carte apparaît dès que la Conversation transmet l'information. Ta prochaine réponse Roleplay l'utilise.
+- **From your texts with Raven**, dans le Roleplay juste après la dernière réponse du narrateur : ce que la Conversation a transmis. Un chat de groupe en mode **Grouped** est nommé à la place du personnage qui a répondu. La carte apparaît dès que la Conversation transmet l'information. Ta prochaine réponse Roleplay l'utilise.
 - **Texts with Raven**, dans le Roleplay au-dessus de ton message : les nouveaux messages texte de ce chat. Voir [Les messages texte rejoignent l'histoire](#texts-join-the-story).
 
 <a id="text-a-character-from-the-story"></a>

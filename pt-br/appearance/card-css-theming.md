@@ -140,7 +140,7 @@ Roleplay e Conversation têm a mesma estrutura. Fique com as classes `mari-*` e 
 | `[data-card-css] p`, `[data-card-css] span` | Parágrafos e trechos em linha dentro do texto. |
 | `[data-grouped]` | Mensagens seguidas do mesmo personagem. Só no Conversation. Use `[data-card-css]:not([data-grouped])` para a primeira mensagem de um conjunto. |
 
-Para mudar o layout, abra **Settings → Appearance → Conversation** (Configurações → Aparência → Conversation), depois **Conversation Display** e então **Chat Layout**. No **Linear**, estilize `.mari-message-content` (o texto) e `[data-card-css]` (a linha), já que não há bolha.
+Para mudar o layout, abra **Settings → Appearance → Conversation Presentation → Chat Layout** (Configurações → Aparência → Apresentação do Conversation → Layout do chat). No **Linear**, estilize `.mari-message-content` (o texto) e `[data-card-css]` (a linha), já que não há bolha.
 
 Uma bolha estilizada:
 

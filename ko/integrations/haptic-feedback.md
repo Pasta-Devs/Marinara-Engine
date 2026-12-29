@@ -19,11 +19,11 @@ Intiface Central이 실행 중이고 서버가 시작되어 있지 않으면 Mar
 3. **Haptic Feedback** 에이전트를 추가하세요. **Agents** 목록에 **Haptic Feedback** 카드가 나타납니다.
 4. 카드 위쪽의 **Haptic Feedback** 토글을 켜세요.
 
-이 토글은 기본값이 꺼짐입니다. 꺼져 있으면 설명에 "Allow this agent to send touch cues during the chat."이라고 표시되고, 켜져 있으면 "Touch cues are enabled for this chat."이라고 표시됩니다. 토글을 켜면 AI가 글을 쓰는 동안 숨은 촉감 신호를 보냅니다. 이 신호는 채팅 텍스트로 표시되지 않습니다. Marinara는 이 신호를 연결된 모든 기기로 보냅니다.
+이 토글은 기본값이 꺼짐입니다. 꺼져 있으면 설명에 "Allow this agent to send touch cues during the chat."이라고 표시되고, 켜져 있으면 "Touch cues are enabled for this chat."이라고 표시됩니다. 토글을 켜면 AI가 숨은 촉감 신호를 보냅니다. 이 신호는 채팅 텍스트로 표시되지 않습니다. 신호마다 에이전트가 기기를 고릅니다. 캐릭터가 Conversation 메시지에 쓴 신호는 연결된 모든 기기로 전달됩니다.
 
 ## 연결과 검색
 
-카드를 열면 Marinara가 저장된 주소로 Intiface Central에 연결을 시도합니다. 상태 줄에는 연결되면 초록색 점이, 연결되지 않으면 빨간색 점이 표시됩니다. 그 옆에는 연결이 끊겨 있을 때 **Connect**(연결), 연결되어 있을 때 **Disconnect**(연결 해제)가 표시됩니다.
+카드를 열면 Marinara가 저장된 주소로 Intiface Central에 연결을 시도합니다. 상태 줄에는 서버 주소와 함께 **Connected**(연결됨), 또는 **Not connected**(연결되지 않음)라고 표시됩니다. 그 옆에는 연결이 끊겨 있을 때 **Connect**(연결), 연결되어 있을 때 **Disconnect**(연결 해제)가 표시됩니다.
 
 1. **Connect**를 클릭하세요. 연결에 성공하면 상태 줄에 "Connected"와 서버 주소가 표시됩니다.
 2. 다시 검색하려면 **Scan for devices**(기기 검색)를 클릭하세요. 검색하는 동안 버튼에 "Scanning..."이 표시됩니다.
@@ -76,7 +76,7 @@ ws://192.168.1.50:12345
 
 기본적으로 Marinara는 Marinara 서버를 실행하는 컴퓨터에서 보낸 햅틱 명령만 받아들입니다. 기기 제어를 비공개로 유지하기 위해서입니다. 그래서 다른 곳에 있는 서버에 접속하는 휴대폰이나 다른 기기에서 Marinara를 열면 햅틱 피드백이 작동하지 않습니다. 연결, 검색, 명령 동작이 모두 거부됩니다.
 
-허용하려면 서버 설정 `HAPTICS_ALLOW_REMOTE`를 켜고, 로그인이나 관리자 시크릿 같은 접근 보호를 설정하세요. [서버 설정 참고 문서](../CONFIGURATION.md)와 [원격 접근](../REMOTE_ACCESS.md) 가이드를 참고하세요. 관리자 접근 정보는 **Settings → Advanced → Admin Access**(설정 → 고급 → 관리자 접근)에서 입력합니다.
+허용하려면 서버 설정 `HAPTICS_ALLOW_REMOTE`를 켜고, 로그인이나 관리자 시크릿 같은 접근 보호를 설정하세요. [서버 설정 참고 문서](../CONFIGURATION.md)와 [원격 접근](../REMOTE_ACCESS.md) 가이드를 참고하세요. 관리자 접근 정보는 **Settings → Advanced → Server & Updates → Admin Access**(설정 → 고급 → 서버 및 업데이트 → 관리자 접근)에서 입력합니다.
 
 ## 잘 작동하지 않을 때
 
@@ -84,7 +84,7 @@ AI가 기기를 전혀 작동시키지 않으면 다음을 순서대로 확인�
 
 1. Intiface Central이 열려 있고 서버가 시작되었는지 확인하세요.
 2. 기기가 페어링되어 있고, **Scan for devices**를 클릭한 뒤 목록에 나타나는지 확인하세요.
-3. 상태 점이 초록색이고 **Haptic Feedback** 토글이 켜져 있는지 확인하세요.
+3. 상태 줄에 **Connected**라고 표시되고 **Haptic Feedback** 토글이 켜져 있는지 확인하세요.
 4. 휴대폰이나 원격 기기에서 쓰고 있다면 [다른 기기에서 사용하기](#use-it-from-another-device)를 참고하세요.
 
 Intiface Central이 연결되지 않았거나 연결된 기기가 없으면 Marinara는 신호를 건너뛰고 채팅에 오류를 표시하지 않습니다.

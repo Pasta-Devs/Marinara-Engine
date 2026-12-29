@@ -8,7 +8,7 @@ Każda postać i każda persona ma własną galerię. Otwórz postać w edytorze
 
 Galeria ma dwie podzakładki:
 
-- **Images** (obrazy) zawiera wgrane obrazy.
+- **Images** (obrazy) zawiera obrazy wgrane albo utworzone przez AI.
 - **Videos** (wideo) zawiera wgrane pliki wideo, a także wideo ze scen i nagrania z rozmów wideo powiązane z tą postacią.
 
 Sekcja **Galeria** w panelu **Ustawienia czatu** to inna funkcja. Zawiera ilustracje scen i wygenerowane załączniki z tego jednego czatu. Tymczasowe grafiki scen trzymaj tam, a te, które chcesz zachować na dłużej – tutaj. Zobacz [Sekcja galerii](../media/scene-backgrounds.md#the-gallery-section).
@@ -104,7 +104,7 @@ Gdzie to działa:
 
 Gdzie to nie działa:
 
-- **Twoje własne wiadomości**. Nie mają mówiącej postaci, więc odwołanie `self` wyświetla się jako uszkodzony obraz. Aby samodzielnie wysłać obraz postaci, użyj wstawiania z przeglądarki zasobów czatu, które zapisuje pełny format `card://characters/<id>/...`.
+- **Twoje własne wiadomości**. Nie mają mówiącej postaci, więc odwołanie `self` wyświetla się jako uszkodzony obraz. Aby samodzielnie wysłać obraz postaci, wpisz coś w polu wyszukiwania w **Gallery** (galeria) czatu i kliknij obraz. Zostanie zapisany pełny format `card://characters/<id>/...`.
 - **Wiadomości systemowe**. Nie wyświetlają obrazów Markdown, więc odwołanie pojawia się jako tekst.
 - **Galerie person**. Twoje wiadomości nie mają rozmówcy, więc użyj formatu persony `card://personas/<id>/gallery/<file>`.
 

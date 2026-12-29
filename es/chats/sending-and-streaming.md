@@ -120,7 +120,7 @@ Los adjuntos sirven para que el modelo los vea. Un enlace de galería te muestra
 ![a caption](card://characters/<character-id>/gallery/<filename>.png)
 ```
 
-En Roleplay, el navegador de recursos del chat puede insertar un enlace por ti. También puedes pegar uno en mensajes, saludos y diálogos de ejemplo.
+En Conversation y Roleplay, la **Gallery** (Galería) del chat puede insertar un enlace por ti: escribe en su cuadro de búsqueda y haz clic en una imagen de los resultados. También puedes pegar uno en mensajes, saludos y diálogos de ejemplo.
 
 Para la propia galería de un personaje, usa la forma portátil `card://self/gallery/<filename>`. Sigue funcionando después de exportar e importar el personaje. El botón **Copy image reference** (Copiar referencia de imagen) de la galería la genera. Consulta [Galerías de personajes](../characters/galleries.md#reuse-a-gallery-image-in-messages-and-greetings).
 
@@ -170,7 +170,7 @@ En Roleplay, un **Send** vacío también empieza una respuesta completamente nue
 
 ## Cuando aparece un error de generación
 
-Una respuesta fallida muestra un toast (un mensaje emergente breve) en la parte inferior de la pantalla durante unos 15 segundos. Puedes copiar su texto. Marinara reescribe algunos errores como un paso siguiente:
+Una respuesta fallida muestra un toast (un mensaje emergente breve) en la parte superior de la pantalla durante unos 15 segundos. Puedes copiar su texto. Marinara reescribe algunos errores como un paso siguiente:
 
 | Causa | Lo que te dice el toast |
 | --- | --- |

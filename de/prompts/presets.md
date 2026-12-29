@@ -12,7 +12,7 @@ Ein Preset bewirkt nichts, bis ein Chat es nutzt. In einem **Roleplay**-Chat kan
 
 1. Öffne den Chat.
 2. Such im Panel **Presets** eine Preset-Zeile. Am Computer zeigst du auf die Zeile, damit ihre Schaltflächen erscheinen.
-3. Klick auf die Häkchen-Schaltfläche **Assign to chat** (dem Chat zuweisen). Ein Häkchen zeigt, dass das Preset in Gebrauch ist. Ein erneuter Klick hebt die Zuweisung auf.
+3. Klick auf die Chat-Schaltfläche mit dem Plus (**Add … to the active chat**, zum aktiven Chat hinzufügen). Ein Häkchen zeigt, dass das Preset in Gebrauch ist. Ein Klick auf das Häkchen hebt die Zuweisung auf.
 
 Über **Chat Settings** (Chat-Einstellungen):
 
@@ -26,19 +26,19 @@ Hat das Preset Variablen, öffnet sich das Fenster **Configure Preset Variables*
 ## Ein Preset anlegen
 
 1. Öffne das Panel **Voreinstellungen** über die obere Leiste.
-2. Klick auf **Preset erstellen** (das Plus-Symbol). Das Fenster **Preset erstellen** öffnet sich.
+2. Klick auf **Add** (Hinzufügen, das Plus-Symbol). Das Fenster **Preset erstellen** öffnet sich.
 3. Gib einen **Name** ein. Das Feld ist Pflicht. Ergänze bei Bedarf eine **Description** (Beschreibung).
 4. Klick auf **Create**. Das Preset öffnet sich im **Preset Editor**.
 5. Bau den Prompt auf dem Tab **Sections** (Abschnitte) zusammen.
-6. Klick oben rechts auf **Save** (Speichern).
+6. Hast du in den anderen Tabs etwas geändert, klick oben rechts auf **Save** (Speichern).
 
-Der Editor speichert nicht von selbst. Klick nach jeder Änderung auf **Save**. Verlässt du ihn mit ungespeicherten Änderungen, bietet eine Warnung **Keep editing**, **Discard** und **Save & close** an.
+Der Tab **Sections** speichert von selbst: Abschnitte, Gruppen und Variablen werden gespeichert, während du sie bearbeitest. In den anderen Tabs klickst du nach einer Änderung auf **Save**. **Revert** (Zurücksetzen) kehrt zum letzten gespeicherten Stand zurück. Verlässt du den Editor mit ungespeicherten Änderungen, speichert Marinara sie.
 
-Zum Exportieren klickst du in der oberen Leiste auf das Symbol mit dem Pfeil nach oben (Tooltip **Export preset**). Bei ungespeicherten Änderungen bittet Marinara dich, zuerst zu speichern. Zum Löschen klickst du auf das Papierkorb-Symbol.
+Zum Exportieren klickst du in der oberen Leiste auf **More** (Mehr, die drei Punkte) und dann auf **Export preset** (Preset exportieren). Bei ungespeicherten Änderungen bittet Marinara dich, zuerst zu speichern. Zum Löschen klickst du auf **More** und dann auf **Delete preset** (Preset löschen).
 
 ## Das Presets-Panel
 
-Das Panel hat vier Tabs: **Prompts**, **Regexes**, **Tools** (Werkzeuge) und **Profiles** (Profile). Jeder Tab hat oben dieselbe Schaltflächenleiste und ein Suchfeld. Im Tab **Prompts** erstellst du mit **Create preset** ein Preset, lädst mit **Import preset** eine `.json`-Datei oder exportierst oder löschst mit **Select presets** mehrere Presets auf einmal. **Select all presets** (Alle Presets auswählen) markiert alle Presets, die die Suche anzeigt. Der Tab **Regexes** enthält deine Regex-Skripte. Siehe [Regex-Skripte](../extending/regex-scripts.md#manage-your-scripts). Der Tab **Tools** enthält deine eigenen Tools. Siehe [Eigene Tools](../extending/custom-tools.md). Der Tab **Profiles** enthält deine Chat-Einstellungsprofile. Siehe [Einstellungsprofile](../chats/settings-profiles.md#the-profiles-tab).
+Das Panel hat vier Tabs: **Prompts**, **Regexes**, **Tools** (Werkzeuge) und **Profiles** (Profile). Jeder Tab hat oben dieselbe Schaltflächenleiste und ein Suchfeld. Im Tab **Prompts** erstellst du mit **Add** ein Preset. Über **Import / Export** lädst du eine `.json`- oder `.zip`-Datei oder speicherst Presets als Dateien. Um mehrere auf einmal zu verschieben, zu exportieren oder zu löschen, klick auf **More actions** (Weitere Aktionen, die drei Punkte neben dem Suchfeld) und dann auf **Select presets** (Presets auswählen). **Select all** (Alle auswählen) markiert alle Presets, die die Suche anzeigt. Der Tab **Regexes** enthält deine Regex-Skripte. Siehe [Regex-Skripte](../extending/regex-scripts.md#manage-your-scripts). Der Tab **Tools** enthält deine eigenen Tools. Siehe [Eigene Tools](../extending/custom-tools.md). Der Tab **Profiles** enthält deine Chat-Einstellungsprofile. Siehe [Einstellungsprofile](../chats/settings-profiles.md#the-profiles-tab).
 
 - **Search presets** (Presets durchsuchen) filtert die Liste.
 - Das Sortiermenü bietet **Manuelle Reihenfolge**, **A–Z**, **Z–A**, **Neueste**, **Älteste**, **Meiste Tokens** und **Wenigste Tokens**. Die Größe berücksichtigt nur den Text der aktivierten Abschnitte, den das Preset immer sendet. Marker-Abschnitte wie Charakter, Lorebook und Chatverlauf werden pro Chat befüllt und zählen nicht mit. Jede Zeile zeigt die Schätzung. Bei **Manuelle Reihenfolge** ziehst du eine Zeile oder drückst auf einer fokussierten Zeile <kbd>Alt</kbd>+<kbd>Up</kbd> oder <kbd>Alt</kbd>+<kbd>Down</kbd>. Auf einem Touchscreen hältst du eine Zeile gedrückt, um sie aufzunehmen.
@@ -54,7 +54,7 @@ Klick in der Kopfzeile des Panels auf **Float Presets** (Presets schweben lassen
 
 | Tab | Was er enthält |
 | --- | --- |
-| **Overview** | Name, Beschreibung, Wrap-Format und Autor. |
+| **Overview** | Name, Autor, Beschreibung, Bild und Wrap-Format. |
 | **Parameters** | Die anfänglichen Generierungseinstellungen. Siehe [Generierungsparameter](generation-parameters.md). |
 | **Sections** | Der Prompt-Aufbau aus Blöcken und Markern. |
 | **Prompts** | Die Modus-Prompts für Conversation- und Game-Chats. |
@@ -96,14 +96,14 @@ Wenn du das Preset im Einrichtungsassistenten oder unter **Chat Settings → Pro
 
 Um deine Änderungen rückgängig zu machen, stellst du die eingebaute Version wieder her:
 
-1. Öffne das Preset. Sobald es von der eingebauten Version abweicht, erscheint in der oberen Leiste ein Symbol mit einem Kreispfeil (Tooltip **Restore defaults**).
-2. Klick darauf und dann zur Bestätigung auf **Restore defaults**. Deine gespeicherten und ungespeicherten Änderungen am Preset werden ersetzt.
+1. Öffne das Preset und klick in der oberen Leiste auf **More** (die drei Punkte). Sobald das Preset von der eingebauten Version abweicht, enthält das Menü **Restore defaults** (Standardwerte wiederherstellen).
+2. Klick auf **Restore defaults** und dann zur Bestätigung noch einmal auf **Restore defaults**. Deine gespeicherten und ungespeicherten Änderungen am Preset werden ersetzt.
 
 Löschst du das Preset im Panel **Presets**, wird es nicht entfernt, sondern ebenfalls auf die eingebaute Version zurückgesetzt. Chats, die es nutzen, behalten es also.
 
 Bringt ein Update eine neue Version des Presets mit, spielt Marinara sie nur ein, wenn du das Preset nicht bearbeitet hast. Hast du es bearbeitet, bleiben deine Änderungen erhalten, und **Standardwerte wiederherstellen** ersetzt dein Preset durch die neue Version.
 
-Das Preset liefert Prompt-Text, aber keine Generierungsparameter, deshalb hat sein Tab **Parameters** keine Einstellungen. Seine älteren gespeicherten Einstellungen für Sampling, Reasoning, Formatierung und Tokens werden ignoriert; stattdessen gelten deine Kontoeinstellungen, Chat-Überschreibungen und die Standardwerte der App.
+Das Preset liefert Prompt-Text, aber keine Generierungsparameter, deshalb hat sein Tab **Parameters** keine Einstellungen. Seine älteren gespeicherten Einstellungen für Sampling, Reasoning, Formatierung und Tokens werden ignoriert; stattdessen gelten deine Modelleinstellungen, Chat-Überschreibungen und die Standardwerte der App.
 
 <a id="sections-and-markers"></a>
 
@@ -149,8 +149,9 @@ Hast du eigene Agenten mit eingeschaltetem „inject as section“, zeigt das Me
 
 1. Klick auf den Namen oder den Pfeil eines Abschnitts, um ihn aufzuklappen.
 2. Ändere seinen **Name** oder seine Rolle (**System**, **User** oder **Assistant**).
-3. Bei einem **Prompt Block** bearbeitest du **Content** (Inhalt). Dort funktionieren [Makros](macros.md).
-4. Klick oben rechts auf **Save**.
+3. Bei einem **Prompt Block** bearbeitest du den Text. Dort funktionieren [Makros](macros.md).
+
+Jede Änderung wird von selbst gespeichert.
 
 Die Bedienelemente der Zeile:
 
@@ -196,7 +197,7 @@ Soll ein einzelner **Prompt Block** ohne sein Tag oder seine Überschrift gesend
 
 ## Conversation- und Game-Chats
 
-Diese Chats bauen den Prompt nicht aus Sections, sondern nutzen einen einzelnen Modus-Prompt. In **Chat Settings** hat der Bereich **Prompt Preset** ein Dropdown-Menü **Prompt source** (Prompt-Quelle) mit deinen Presets. Es steht anfangs auf **Default conversation prompt** oder **Default game prompt** oder zeigt **No presets available**, wenn du keine hast. Im Panel **Presets** zeigt die Schaltfläche zum Zuweisen „Prompt presets are not available in conversation mode.“
+Diese Chats bauen den Prompt nicht aus Sections, sondern nutzen einen einzelnen Modus-Prompt. In **Chat Settings** hat der Bereich **Prompt Preset** ein Dropdown-Menü **Prompt source** (Prompt-Quelle) mit deinen Presets. Es steht anfangs auf **Default conversation prompt** oder **Default game prompt** oder zeigt **No presets available**, wenn du keine hast. Ist ein Conversation-Chat geöffnet, gibt es im Panel **Presets** keine Schaltfläche, um dem Chat ein Preset hinzuzufügen.
 
 Unter dem Dropdown-Menü zeigt ein Abzeichen, woher der Prompt stammt.
 
@@ -250,7 +251,6 @@ Aussagen in deaktivierten Abschnitten und Gruppen werden nie gefragt und zählen
 1. Klick auf dem Tab **Sections** auf **Add Section** und dann auf **Recent History**. Der Marker wird direkt hinter **Chat History** eingefügt.
 2. Klapp ihn auf und stell **Recent messages** ein. Der Standardwert ist 4.
 3. Zieh die Abschnitte, die sich ändern, etwa einen **Lorebook Marker** oder einen Agenten-Abschnitt, zwischen **Chat History** und **Recent History**.
-4. Klick auf **Save**.
 
 Das hilft auf zwei Arten. Das Modell liest die wechselnden Details nahe an den neuesten Nachrichten und behält sie so im Blick. Die älteren Nachrichten bleiben von einer Nachricht zur nächsten gleich, sodass ein Dienst mit Prompt-Caching sie wiederverwenden kann. Bei Claude mit eingeschaltetem Caching liegt der Cache-Punkt für den Verlauf am Ende der älteren Nachrichten.
 

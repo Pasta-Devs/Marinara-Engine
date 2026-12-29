@@ -92,7 +92,7 @@ Las herramientas están agrupadas en ocho categorías. Para elegir cuáles puede
 
 > **Advertencia:** **Generic Service Calls (Advanced)** permite que la IA llame a cualquier servicio de Home Assistant. **Locks** le permite bloquear y desbloquear puertas. Ambas están desactivadas de forma predeterminada. Actívalas solo si las quieres.
 
-Pulsa **Marinara Sync HA Tools** o reinicia Home Assistant, y luego comprueba la pestaña **Tools** del panel de Presets.
+La mayoría de las herramientas aceptan un dispositivo o el nombre de una habitación. Con el nombre de una habitación, la herramienta actúa sobre todos los dispositivos de esa habitación que correspondan. Los cambios de categorías se aplican cuando pulsas **Marinara Sync HA Tools** o reinicias Home Assistant.
 
 ## Entidades en Home Assistant
 
@@ -111,7 +111,7 @@ La integración consulta a Marinara en busca de nuevos chats y agentes cada 30 s
 
 ### Sincronizar después de cambiar la configuración
 
-Pulsa **Marinara Sync HA Tools** o reinicia Home Assistant, y luego comprueba la pestaña **Tools** del panel de Presets.
+Pulsa **Marinara Sync HA Tools** en la página del dispositivo **Marinara Engine**. Actualiza las herramientas que ya existen, vuelve a crear el agente **Home Assistant** si lo eliminaste y desactiva (sin eliminarlas) las herramientas cuya categoría apagaste. No edites a mano las herramientas de Home Assistant en Marinara. La siguiente sincronización sobrescribe tus cambios y vuelve a activar las herramientas.
 
 ## Controlar Marinara desde automatizaciones
 
@@ -164,7 +164,7 @@ Pulsa **Marinara Sync HA Tools** o reinicia Home Assistant, y luego comprueba la
 
 ### El agente Home Assistant no está en mi chat
 
-Pulsa **Marinara Sync HA Tools** o reinicia Home Assistant, y luego comprueba la pestaña **Tools** del panel de Presets.
+Comprueba que el agente existe en Marinara, en Agents. Si no, pulsa **Marinara Sync HA Tools** para volver a crearlo. Luego añádelo en **Chat Settings → Agents**.
 
 ### Encontrar la dirección del webhook a mano
 

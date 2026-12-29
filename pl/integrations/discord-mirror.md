@@ -29,7 +29,7 @@ Pole webhooka znajduje się w ustawieniach każdego czatu, w sekcji **Connected 
 3. Znajdź sekcję **Connected Chats**.
 4. Wklej adres webhooka w polu przy dolnej krawędzi tej sekcji.
 
-Od tej chwili kopiowanie działa w tym czacie. Aby je wyłączyć, wyczyść pole.
+Od tej chwili kopiowanie działa w tym czacie. Zapisany adres URL nie pojawia się ponownie w polu. Aby wyłączyć kopiowanie, kliknij **Remove saved webhook** (usuń zapisany webhook) pod polem.
 
 Jeśli to nie zadziałało: gdy adres nie jest poprawnym adresem webhooka Discord, pod polem pojawia się czerwony napis "Invalid webhook URL format". Popraw adres, a ustawienie się zapisze. Marinara sprawdza adres jeszcze raz na serwerze podczas zapisu.
 

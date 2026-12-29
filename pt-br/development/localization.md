@@ -57,6 +57,7 @@ redação invalidaria todas as traduções.
 - Traduza apenas os valores. Não renomeie as chaves semânticas.
 - Preserve os marcadores de interpolação, como `{{name}}`, e as tags de texto formatado, como `<strong>`.
 - Mantenha as chaves de tradução em ordem alfabética.
+- Alguns idiomas têm mais formas de plural do que as chaves `_one` e `_other` do inglês. Adicione as que faltam como chaves extras, como `chats.count_few` e `chats.count_many` em polonês. Para uma forma que você omitir, aparece o texto de `_other`.
 - Mantenha os nomes de produto, como Marinara Engine, sem tradução, a menos que o projeto adote um nome oficial traduzido.
 - Acompanhe o sentido e o tom do arquivo `en.json`. Não acrescente comportamentos nem promessas que o texto em inglês não faz.
 - Confira se as etiquetas traduzidas cabem na tela do computador e do celular.

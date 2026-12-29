@@ -13,7 +13,7 @@ Zanim zaczniesz, zainstaluj serwer modeli, uruchom go i wczytaj w nim model. Na 
 3. Sprawdź pole **Server address** (adres serwera). Dla czterech wymienionych serwerów jest już wypełnione. Dla innego serwera wpisz jego adres. Zobacz tabelę poniżej. Działa też pełny adres czatu zakończony na `/chat/completions`. Marinara używa wtedy części adresu przed tym zakończeniem.
 4. Zostaw puste pole **API key (optional)** (klucz API, opcjonalnie). Większość serwerów lokalnych nie potrzebuje klucza. Żeby nazwać konto, wpisz nazwę w polu **Name (optional)** (nazwa, opcjonalnie).
 5. Kliknij **Connect** (połącz). Marinara testuje adres. **Connected** oznacza, że udało się połączyć z serwerem.
-6. Dalszy przebieg zależy od tego, czy masz już model Main. Jeśli go nie masz albo okno Add otwarto z nowego czatu, okno pokazuje modele zgłaszane przez serwer. Wybierz jeden albo wpisz identyfikator modelu w polu **Search or enter model ID…** (wyszukiwanie lub wpisanie identyfikatora modelu), a potem kliknij **Done** (gotowe). Jeśli model Main już masz, okno się zamyka, a komunikat informuje, że konto zostało dodane. Wtedy kliknij **⋯** na koncie i wybierz **Add model** (dodanie modelu).
+6. Pod **Found in … — use it for:** zaznacz zadania dla swojego serwera, na przykład **Main** (główny, pisze odpowiedzi w twoich czatach), i kliknij **Done** (gotowe). Albo kliknij **Skip** (pomiń), żeby zachować konto bez zadania. Gdy okno Add otwarto z nowego czatu, pokazuje ono zamiast tego modele zgłaszane przez serwer: wybierz jeden albo wpisz identyfikator modelu w polu **Search or enter model ID…** (wyszukiwanie lub wpisanie identyfikatora modelu). Żeby dodać więcej modeli, kliknij **⋯** na koncie i wybierz **Add model** (dodanie modelu).
 
 Panel pokazuje teraz konto. Przetestuj je, zanim zaczniesz na nim polegać (zobacz [Testowanie połączenia](#test-the-connection)).
 
@@ -46,7 +46,7 @@ Port to numerowany kanał, z którego serwer korzysta na twoim komputerze. `loca
 | KoboldCpp | `http://localhost:5001/v1` |
 | llama.cpp | `http://localhost:8080/v1` |
 
-W oknie **Edit model** (edycja modelu) pole adresu ostrzega: "Only use URLs from providers you trust. A malicious endpoint could intercept your messages and API keys." Wpisuj wyłącznie adres skonfigurowany samodzielnie albo taki, któremu w pełni ufasz.
+Wpisuj wyłącznie adres skonfigurowany samodzielnie albo taki, któremu w pełni ufasz. Złośliwy serwer mógłby przechwycić twoje wiadomości i klucze API.
 
 W systemie Windows działający serwer nadal może być blokowany. Jeśli Marinara go nie wykrywa, może go blokować Zapora Windows Defender. Otwórz **Windows Security → Firewall & network protection → Allow an app through firewall** (Zabezpieczenia Windows, Zapora i ochrona sieci, Zezwalaj aplikacji na dostęp przez zaporę) i dodaj Node.js albo program swojego serwera.
 
@@ -54,13 +54,13 @@ W systemie Windows działający serwer nadal może być blokowany. Jeśli Marina
 
 ## Testowanie połączenia
 
-Przycisk **Connect** już sprawdził adres. Edytor modelu ma kartę **Provider tests** (testy dostawcy) do ponownego sprawdzenia.
+Przycisk **Connect** już sprawdził adres. Możesz przetestować go ponownie, a także przetestować sam model.
 
-1. Kliknij swój model w panelu **Connections**. Otwiera się edytor modelu.
-2. Kliknij **Test provider** (test dostawcy). Ten test sprawdza, czy adres jest osiągalny, i pokazuje, ile to trwało.
-3. Jeśli model nie jest jeszcze wybrany, wybierz go, a potem kliknij **Send test message** (Wyślij wiadomość testową). Ten test wysyła krótką wiadomość i pokazuje odpowiedź.
+1. W panelu **Connections** kliknij **⋯** na koncie i wybierz **Test** (test). Ten test sprawdza, czy adres jest osiągalny, i pokazuje, ile to trwało.
+2. Kliknij swój model w panelu. Otwiera się edytor modelu.
+3. Na karcie **Provider tests** (testy dostawcy) kliknij **Send test message** (Wyślij wiadomość testową). Ten test wysyła krótką wiadomość i pokazuje odpowiedź.
 
-Gdy oba testy się powiodą, otwórz czat i wybierz konto w oknie **Model for this chat** (model dla tego czatu). Zobacz [Wybór modelu dla jednego czatu](connecting-to-a-provider.md#choosing-a-model-for-one-chat).
+Gdy oba testy się powiodą, otwórz czat i wybierz model w oknie **Model for this chat** (model dla tego czatu). Zobacz [Wybór modelu dla jednego czatu](connecting-to-a-provider.md#choosing-a-model-for-one-chat).
 
 Jeśli test się nie powiedzie, sprawdź, czy serwer działa z wczytanym modelem i czy adres oraz port dokładnie się zgadzają. Przy serwerze na innym komputerze sprawdź kroki poniżej.
 
@@ -90,13 +90,13 @@ Ten sam model może odpowiadać na pytania decyzyjne, na przykład przy sprawdza
 
 ## Żądania w kolejności zadań
 
-Przy połączeniu Custom z serwerem na twoim komputerze lub w sieci domowej Marinara wysyła dwa żądania naraz, w kolejności zadań: najpierw agenci działający przed odpowiedzią, potem sama odpowiedź, następnie agenci działający równolegle z nią lub po niej, a na końcu wszystko inne. Jedno z dwóch miejsc pozostaje wolne dla odpowiedzi, więc odpowiedź nigdy nie musi czekać w kolejce za trackerem ani pomocnikiem pamięci.
+Do konta serwera na twoim komputerze lub w sieci domowej Marinara wysyła dwa żądania naraz, w kolejności zadań: najpierw agenci działający przed odpowiedzią, potem sama odpowiedź, następnie agenci działający równolegle z nią lub po niej, a na końcu wszystko inne. Jedno z dwóch miejsc pozostaje wolne dla odpowiedzi, więc odpowiedź nigdy nie musi czekać w kolejce za trackerem ani pomocnikiem pamięci.
 
 Jeśli twój serwer obsługuje inną liczbę żądań naraz (na przykład ustawioną przez `OLLAMA_NUM_PARALLEL` w programie Ollama albo ustawienie równoległości w programie LM Studio lub KoboldCpp), otwórz **Edit account** (edycja konta) → **More options** (więcej opcji) i ustaw **Parallel requests** (żądania równoległe) na tę samą liczbę. Przy limicie co najmniej dwóch żądań trackery i zadania w tle zostawiają jedno wolne miejsce dla odpowiedzi. Przy limicie 1 Marinara wysyła jedno żądanie naraz, więc odpowiedź może czekać, aż działający tracker skończy pracę.
 
 ## Przełącznik Treat as local/custom endpoint
 
-W oknie **Edit model** przełącznik **Treat as local/custom endpoint** (traktuj jako endpoint lokalny lub własny) znajduje się w sekcji **Local / custom endpoint**. Domyślnie jest wyłączony. Pojawia się tylko przy starszych modelach, które nie są powiązane z kontem. Modele dodawane teraz nigdy go nie pokazują.
+W oknie **Edit model** (edycja modelu) przełącznik **Treat as local/custom endpoint** (traktuj jako endpoint lokalny lub własny) znajduje się w sekcji **Local / custom endpoint**. Domyślnie jest wyłączony. Pojawia się tylko przy starszych modelach, które nie są powiązane z kontem. Modele dodawane teraz nigdy go nie pokazują.
 
 Włącz go dla serwera proxy albo serwera samodzielnie hostowanego, który nie jest znaną usługą. Sprawia, że Marinara zawsze próbuje wywołań narzędzi, i pozwala asystentce Professor Mari korzystać z zapasowej metody narzędziowej (protokołu narzędzi w formacie JSON) zamiast wyłącznie z natywnych wywołań narzędzi. Włącz go, jeśli Professor Mari zatrzymuje się po użyciu narzędzia albo jeśli twój serwer deklaruje zgodność z OpenAI, ale słabo obsługuje wywołania narzędzi. Jeśli model działa bez tego przełącznika, zostaw go wyłączony.
 

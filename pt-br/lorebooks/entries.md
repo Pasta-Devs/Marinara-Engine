@@ -136,7 +136,7 @@ O campo **Decision** (decisão) permite que o seu modelo de decisão, um modelo 
 
 Você pode usar macros como `{{user}}` e `{{char}}` na declaração.
 
-Antes de começar: escolha um modelo de decisão em **Decision model**, no painel **Connections** (Conexões). Sem um modelo de decisão, ou sem resposta, a declaração conta como não. O editor avisa quando nenhum está definido.
+Antes de começar: clique em **Decision** (decisão) na aba **Jobs** (tarefas) do painel **Connections** (Conexões) e escolha um modelo. Sem um modelo de decisão, ou sem resposta, a declaração conta como não. O editor avisa quando nenhum está definido.
 
 - Uma entrada **Require** não é ativada nesse caso, embora uma entrada que ainda esteja **Sticky** continue ativa.
 - Uma declaração **Trigger** não ativa a entrada nesse caso, mas as chaves ainda podem ativá-la.

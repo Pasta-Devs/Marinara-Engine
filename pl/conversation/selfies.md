@@ -25,7 +25,7 @@ Wszystkie leżą w **Illustrator Settings** i dotyczą tylko bieżącego czatu.
 
 - **Selfie model**: konto obrazów, które rysuje obraz. Domyślnie **Default Images model**: twój domyślny model obrazów z **Connections → Jobs**. Pole podaje model, którego użyje. Gdy nie ma domyślnego modelu obrazów, widnieje w nim **None (no default Images model)**.
 - **Prompt Model** (model promptu): model tekstowy, który pisze opis obrazu. Domyślnie **Agent default** (ustawienie domyślne agenta): własny model agenta Illustrator, w przeciwnym razie twój model Agents, a w przeciwnym razie model czatu. Pole podaje model, którego użyje.
-- **Image Style** (styl obrazu): zapisany zestaw słów opisujących styl graficzny, takich jak "anime". Domyślnie jest to styl domyślny z Style Profiles w ustawieniach zaawansowanych. Zobacz [Profile stylu obrazów](../media/style-profiles.md).
+- **Image Style** (styl obrazu): zapisany zestaw słów opisujących styl graficzny, takich jak "anime". Domyślnie jest to styl domyślny z **Settings → Images & Video → Style Profiles** (ustawienia, obrazy i wideo, profile stylu). Zobacz [Profile stylu obrazów](../media/style-profiles.md).
 - **Images Per Generation** (obrazy na generowanie): ile wariantów zrobić dla każdej ilustracji lub selfie.
 - **Resolution** (rozdzielczość): rozmiar obrazu. Pokazuje się, gdy selfie mają model obrazów. Domyślnie 896x1152.
 - **Send Avatar References**: wysyła awatar lub sprite'a postaci jako obraz referencyjny. Domyślnie wyłączone. Działa tylko wtedy, gdy usługa obrazów przyjmuje obrazy referencyjne. [Arkusz postaci](../characters/sprites.md#character-sheet) z włączoną opcją **Use as reference for illustrations** (użycie jako referencji do ilustracji) jest wysyłany zamiast awatara, także gdy to ustawienie jest wyłączone.
@@ -51,7 +51,7 @@ Wpisz `/selfie` w polu wiadomości albo kliknij **Selfie** w sekcji **Gallery** 
    - `/selfie me in the rain`: twoja persona. Działają też `myself` i imię twojej persony.
    - `/selfie Emma with="James, me" at the beach`: selfie grupowe. Emma robi zdjęcie, a James i ty się na nim pojawiacie. `with=` umieść po imieniu osoby robiącej zdjęcie. Możesz podać do 6 osób, używając pełnego imienia i nazwiska, imienia, które nosi tylko jedna postać lub `me`.
 2. Kliknij **Send** lub naciśnij <kbd>Enter</kbd>, jeśli **Send on Enter** jest włączone dla twojego trybu czatu. Jeśli menu komend jest jeszcze otwarte, naciśnij <kbd>Enter</kbd> ponownie, żeby wysłać polecenie.
-3. Jeśli **Pokazuj polecenia mediów przed wysłaniem** jest włączone (**Ustawienia → Obrazy i wideo → Ogólne generowanie**), przejrzyj lub edytuj prompt i kliknij **Generuj**. Jeśli anulujesz, żądanie wygenerowania obrazu nie zostanie wysłane.
+3. Jeśli **Przeglądaj prompty obrazów i wideo** jest włączone (**Ustawienia → Obrazy i wideo → Ogólne generowanie**), przejrzyj lub edytuj prompt i kliknij **Generuj**. Jeśli anulujesz, żądanie wygenerowania obrazu nie zostanie wysłane.
 
 Selfie pojawia się w nowej wiadomości osoby, która jest na zdjęciu, i zapisuje się w Gallery. Twoje selfie jest wysyłane jako twoja wiadomość i nie wywołuje odpowiedzi. Wyślij wiadomość, jeśli postacie mają odpowiedzieć. Późniejsze odpowiedzi dostają krótką notatkę o obrazie, tak samo jak przy selfie postaci.
 
@@ -113,7 +113,7 @@ Otwórz **Chat Settings → Agents → Illustrator Settings**, **Video messages*
 - **Video model**: konto wideo. **Default video provider** używa twojego ustawienia domyślnego.
 - **First frame**: obraz, od którego zaczyna się klip (patrz niżej).
 
-`/video` i przycisk **Video** w galerii działają tak czy inaczej i ignorują ten odstęp. Przesunięcie swipe odpowiedzi, która wysłała klip, pozwala nowemu swipe'owi wysłać własny. W czacie grupowym każda postać może wysłać jeden klip na odpowiedź, do **Filmy na odpowiedź** (domyślnie 3) w **Ustawienia → Obrazy i wideo → Generowanie wideo**.
+`/video` i przycisk **Video** w galerii działają tak czy inaczej i ignorują ten odstęp. Przesunięcie swipe odpowiedzi, która wysłała klip, pozwala nowemu swipe'owi wysłać własny. W czacie grupowym każda postać może wysłać jeden klip na odpowiedź, do **Maks. liczba filmów na odpowiedź** (domyślnie 3) w **Ustawienia → Obrazy i wideo → Generowanie wideo**.
 
 Opcje **First frame**:
 
@@ -122,7 +122,7 @@ Opcje **First frame**:
 - **Avatar or sprite**: awatar albo sprite całej postaci, jeśli nie ma awatara.
 - **Prompt only (no picture)**: bez obrazu. Niektóre przepływy ComfyUI nie działają bez obrazu. Jeśli włączono **Send Avatar References**, a obejmuje on wideo, ta opcja czyta **Prompt only (avatar from Send Avatar References)** i zaczyna od awatara.
 
-Gdy **Pokazuj polecenia mediów przed wysłaniem** jest włączone, przeglądasz prompt selfie razem z promptem klipu.
+Gdy **Przeglądaj prompty obrazów i wideo** jest włączone, przeglądasz prompt selfie razem z promptem klipu.
 
 Obrazy w innych formatach, takich jak WebP, są konwertowane dla usługi wideo. Jedna wiadomość wideo to jedno żądanie wideo, plus żądanie obrazu, gdy zaczyna się od nowego selfie. Twój **Prompt Model** pisze prompt wideo, a jego instrukcje znajdziesz w **Ustawienia → Obrazy i wideo → Nadpisania poleceń**, w sekcji **Video prompt templates** (szablony promptów wideo; zobacz [Nadpisywanie promptów obrazów i wideo](../media/prompt-overrides.md)).
 

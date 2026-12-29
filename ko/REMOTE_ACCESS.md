@@ -70,7 +70,7 @@ Marinara는 데이터를 보호하기 위해, 로그인을 설정하기 전까�
 2. tailnet 안의 Tailscale 기기입니다. Tailscale은 사설 네트워크 도구이고, 주소는 `100.64.0.0/10` 범위를 씁니다.
 3. 같은 호스트의 Docker 클라이언트입니다. Marinara는 컨테이너 자체 네트워크와 컨테이너의 기본 게이트웨이 주소를 정확히 알아보며, 여기에는 Docker Desktop과 사용자 지정 주소 풀도 포함됩니다. 단, 로그인, `IP_ALLOWLIST`, `TRUSTED_AUTH_PROXY` 중 어느 것도 설정되지 않았을 때만 신뢰합니다. `BYPASS_AUTH_DOCKER=true`이면 로그인을 설정한 뒤에도 전체 `172.16.0.0/12` 브리지 범위를 신뢰합니다. [접근 제어](CONFIGURATION.md#access-control)를 참고하세요.
 
-그 밖의 기기는 로그인을 설정하기 전까지 모두 차단됩니다. 같은 Wi-Fi에 연결된 휴대폰이나 공용 인터넷의 클라이언트도 마찬가지입니다. 차단된 기기에서 브라우저로 Marinara를 열면 어두운 색의 안내 페이지가 나타납니다. 제목은 **This Marinara Engine install needs a login before remote devices can connect.**입니다. 이 페이지에는 서버 로그에 나오는 1회용 설정 코드를 입력하는 양식이 있어, 그 기기에서 바로 로그인을 설정할 수 있습니다.
+그 밖의 기기는 로그인을 설정하기 전까지 모두 차단됩니다. 같은 Wi-Fi에 연결된 휴대폰이나 공용 인터넷의 클라이언트도 마찬가지입니다. 차단된 기기에서 브라우저로 Marinara를 열면 설정 페이지가 나타납니다. 제목은 **This Marinara Engine install needs a login before remote devices can connect.**입니다. 이 페이지에는 서버 로그에 나오는 1회용 설정 코드를 입력하는 양식이 있어, 그 기기에서 바로 로그인을 설정할 수 있습니다.
 
 아무것도 하지 않고 비밀번호도 설정하지 않으면 Marinara는 위 3가지 신뢰 대상의 연결만 허용합니다. 이것이 안전한 기본값입니다.
 
@@ -118,7 +118,7 @@ Marinara를 시작하는 방법별 기본 바인드 주소는 다음과 같습�
 로그인은 원격 기기마다 필요한 사용자 이름과 비밀번호입니다. 설정 방법은 3가지입니다.
 
 - **설정에서.** 이미 로그인된 브라우저나 Marinara를 실행하는 컴퓨터(`http://localhost:7860`을 여세요)에서 **Settings → Advanced → Access**(설정 → 고급 → 접근)로 이동하세요. **Remote login**에서 사용자 이름과 비밀번호를 설정하세요. 로그인이 없는 동안 Marinara가 거부한 기기(예: Docker 호스트의 브라우저)는 같은 곳에서 서버 로그의 설정 코드를 입력할 수 있습니다.
-- **설정 코드로, 어느 기기에서든.** 로그인이 없고 서버가 루프백 밖에서 요청을 받는 동안 Marinara는 로그에 1회용 설정 코드를 출력합니다. 로그 줄은 `[login] One-time setup code:`로 시작합니다. Marinara를 실행하는 터미널에서 찾으세요. Docker에서는 `docker logs <container> 2>&1 | grep "setup code"`를 실행하세요. 로그인이 없는 동안에는 거부 경고가 이 코드를 반복해서 출력합니다. 그다음 아무 기기에서 Marinara를 여세요. 그 기기를 막는 페이지에 설정 코드, 사용자 이름, 비밀번호를 입력하는 양식이 있습니다. 코드는 `XXXX-XXXX-XXXX-XXXX` 형태입니다. 대문자, 공백, 대시는 구분하지 않습니다. 코드는 한 번만 쓸 수 있으며, 재시작이나 초기화를 하면 새 코드가 출력됩니다. Docker에서는 이 페이지가 데이터 폴더(`/app/data/.env`)의 `.env`나 compose 파일의 `environment:` 목록에서 로그인을 설정하는 방법도 보여 줍니다(그다음 `docker compose up -d`를 실행하세요). 호스트에 브라우저가 없는 Docker, NAS 설치에는 이 방법을 쓰세요. Marinara는 로그인이 없다는 배너를 로컬 방문자와 로그인된 세션에 화면 아래 카드로 표시합니다.
+- **설정 코드로, 어느 기기에서든.** 로그인이 없고 서버가 루프백 밖에서 요청을 받는 동안 Marinara는 로그에 1회용 설정 코드를 출력합니다. 로그 줄은 `[login] One-time setup code:`로 시작합니다. Marinara를 실행하는 터미널에서 찾으세요. Docker에서는 `docker logs <container> 2>&1 | grep "setup code"`를 실행하세요. 로그인이 없는 동안에는 거부 경고가 이 코드를 반복해서 출력합니다. 그다음 아무 기기에서 Marinara를 여세요. 그 기기를 막는 페이지에 설정 코드, 사용자 이름, 비밀번호를 입력하는 양식이 있습니다. 코드는 `XXXX-XXXX-XXXX-XXXX` 형태입니다. 대문자, 공백, 대시는 구분하지 않습니다. 코드는 한 번만 쓸 수 있으며, 재시작이나 초기화를 하면 새 코드가 출력됩니다. Docker에서는 이 페이지가 데이터 폴더(`/app/data/.env`)의 `.env`나 compose 파일의 `environment:` 목록에서 로그인을 설정하는 방법도 보여 줍니다(그다음 `docker compose up -d`를 실행하세요). 호스트에 브라우저가 없는 Docker, NAS 설치에는 이 방법을 쓰세요. Marinara가 기기를 거부하면 **A device tried to connect**(기기에서 연결을 시도했습니다) 배너가 앱 위쪽에 표시됩니다. Marinara를 실행하는 컴퓨터와 로그인된 브라우저에서 볼 수 있습니다.
 - **`.env`에서.** 두 줄을 추가하세요.
 
 ```env
@@ -140,13 +140,13 @@ openssl rand -base64 24
 2. 로그인 페이지에서 사용자 이름과 비밀번호로 로그인하세요.
 3. 앱이 열립니다. 브라우저는 로그아웃할 때까지 최대 1년간 로그인된 상태로 유지됩니다. 스크립트와 API 클라이언트는 요청마다 사용자 이름과 비밀번호를 함께 보냅니다(Basic Auth).
 
-비밀번호를 입력하지 않고 다른 기기에 로그인하려면 페어링 코드를 쓰세요. 이미 로그인된 기기에서 **Settings → Advanced → Access**를 열고 **Add a device**를 선택하세요. 그다음 새 기기의 로그인 페이지에 그 코드를 입력하세요. 코드는 몇 분 동안, 한 번만 쓸 수 있습니다. 코드가 만료되면 만료되었다는 메시지가 표시됩니다. 새 코드를 만드세요. **Signed-in devices**에서는 각 기기와 로그인 방식, 처음 로그인한 날짜를 볼 수 있습니다. 지금 쓰는 기기를 포함해 어느 기기든 로그아웃시킬 수 있습니다. 비밀번호를 바꾸거나 지울 수도 있습니다. 이때 Marinara를 실행하는 컴퓨터에서 작업하거나 `ADMIN_SECRET`을 설정한 경우가 아니라면 Marinara가 현재 비밀번호를 묻습니다.
+비밀번호를 입력하지 않고 다른 기기에 로그인하려면 페어링 코드를 쓰세요. 이미 로그인된 기기에서 **Settings → Advanced → Access**를 열고 **Add a device**를 선택하세요. 그다음 새 기기의 로그인 페이지에 그 코드를 입력하세요. 코드는 몇 분 동안, 한 번만 쓸 수 있습니다. 코드가 만료되면 만료되었다는 메시지가 표시됩니다. 새 코드를 만드세요. **Signed-in devices**에서는 각 기기와 로그인 방식, 처음 로그인한 날짜를 볼 수 있습니다. 지금 쓰는 기기를 포함해 어느 기기든 로그아웃시킬 수 있습니다. 비밀번호를 바꾸거나 지울 수도 있습니다. 이때 Marinara를 실행하는 컴퓨터에서 작업하거나 [관리자 접근](#admin-access-and-privileged-actions)이 저장된 브라우저를 쓰는 경우가 아니라면 Marinara가 현재 비밀번호를 묻습니다.
 
 비밀번호를 잊었다면 Marinara를 실행하는 컴퓨터의 Marinara 폴더에서 `node scripts/reset-login.mjs`를 실행하세요. Docker에서는 `docker exec <container> node scripts/reset-login.mjs`를 실행하세요. 앱에서 설정한 로그인을 제거하고 모든 브라우저를 로그아웃합니다. 서버가 루프백 밖에서 요청을 받는다면 새 설정 코드도 출력합니다. 그 명령이 동작하지 않을 때만 데이터 폴더에서 `.remote-login.json`과 `.remote-sessions.json`을 삭제하세요. 기본 `/app/data`에서는 `docker exec <container> rm -f /app/data/.remote-login.json /app/data/.remote-sessions.json`을 실행하세요. `DATA_DIR`을 바꿨다면 그 폴더를 쓰세요. `.env`의 로그인은 `.env`에서 바꾸세요.
 
-**브라우저가 없는 헤드리스 서버인가요?** 헤드리스 서버의 네이티브 설치는 루프백에서만 요청을 받으며 설정 코드를 출력하지 않습니다. 내 컴퓨터에서 `ssh -L 7860:127.0.0.1:7860 user@server`를 실행하세요. 그다음 `http://localhost:7860`을 열고 **Settings**를 쓰세요.
+**브라우저가 없는 헤드리스 서버인가요?** `pnpm start`로 실행한 서버는 `HOST`를 설정하지 않는 한 루프백에서만 요청을 받으며 설정 코드를 출력하지 않습니다. 내 컴퓨터에서 `ssh -L 7860:127.0.0.1:7860 user@server`를 실행하세요. 그다음 `http://localhost:7860`을 열고 **Settings**를 쓰세요.
 
-15분 안에 서로 다른 잘못된 비밀번호나 코드를 10번 입력하면, Marinara는 15분이 지날 때까지 그 주소의 로그인을 **429 Too Many Requests**로 거부합니다. 그 전에 올바른 비밀번호를 입력하면 횟수가 초기화됩니다. 호스트의 리버스 프록시나 터널이 전달한 방문자는 횟수를 하나로 함께 세며, 그중 한 명이 로그인해도 횟수는 초기화되지 않습니다. 서버를 재시작해도 초기화됩니다. 전에 로그인한 적이 있는 브라우저는 올바른 비밀번호로 계속 들어올 수 있으므로, 다른 사람이 잘못된 비밀번호를 입력해도 이미 쓰고 있는 기기에서 잠기는 일은 없습니다. 로그인 페이지에 기다려야 하는 시간이 분 단위로 표시됩니다. 비밀번호를 잊었다면 로그인 페이지에 **Forgot the password?** 안내가 있습니다.
+15분 안에 서로 다른 잘못된 비밀번호나 코드를 10번 입력하면, Marinara는 15분이 지날 때까지 그 주소의 로그인을 **429 Too Many Requests**로 거부합니다. 그 전에 올바른 비밀번호를 입력하면 횟수가 초기화됩니다. 호스트의 리버스 프록시나 터널 뒤에서는 브라우저마다 횟수를 따로 세며, 잘못된 시도가 모두 합쳐 50번이 되면 모든 방문자가 함께 거부됩니다. 로그인해도 이 공용 횟수는 초기화되지 않습니다. 서버를 재시작해도 초기화됩니다. 아직 로그인되어 있는 브라우저는 계속 동작하므로, 다른 사람이 잘못된 비밀번호를 입력해도 이미 쓰고 있는 기기에서 잠기는 일은 없습니다. 로그인 페이지에 기다려야 하는 시간이 분 단위로 표시됩니다. 비밀번호를 잊었다면 로그인 페이지에 **Forgot the password?** 안내가 있습니다.
 
 브라우저는 `/login` 페이지에서 로그인합니다. `BASIC_AUTH_REALM`은 스크립트와 API 클라이언트용 Basic Auth 인증 요청의 realm을 바꾸며, 로그인 페이지는 바뀌지 않습니다.
 
@@ -272,7 +272,7 @@ TRUSTED_AUTH_PROXY=192.168.1.5
 - **프록시 자신의 주소만 적으세요.** 범위는 사설 주소 공간 안에 있어야 하며, Marinara는 다른 범위를 무시합니다. 범위 안의 모든 기기가 로그인을 건너뛰게 되므로 범위마다 경고를 로그에 남깁니다.
 - **다른 프록시와 마찬가지로 공개 이름을 추가하세요.** 호스트 이름은 `TRUSTED_HOSTS`에, 출처는 `CSRF_TRUSTED_ORIGINS`에 넣으세요([저장이 차단되는 이유(CSRF)](#why-is-my-save-blocked-csrf) 참고).
 
-`TRUSTED_AUTH_PROXY`를 설정하면 Marinara는 Docker 자동 신뢰도 중단합니다. 프록시가 아닌 방문자가 직접 들어오면 Marinara 로그인이나 IP 허용 목록이 필요합니다. 그러면 Marinara는 "아직 로그인이 없음" 배너도 표시합니다.
+`TRUSTED_AUTH_PROXY`를 설정하면 Marinara는 Docker 자동 신뢰도 중단합니다. 프록시가 아닌 방문자가 직접 들어오면 Marinara 로그인이나 IP 허용 목록이 필요합니다.
 
 프록시가 Marinara와 같은 컴퓨터에서 실행된다면 `TRUSTED_AUTH_PROXY=127.0.0.1`을 쓰고 프록시가 `localhost:7860`이 아니라 `127.0.0.1:7860`을 가리키게 하세요. `localhost`로 연결하는 프록시는 `127.0.0.1`과 일치하지 않는 `::1`로 연결할 수 있습니다. 그러면 그 컴퓨터의 다른 모든 프록시나 터널도 신뢰하게 되므로, 로그인 프록시가 유일한 프록시일 때만 쓰세요. 이것이 프록시를 거친 방문자에게 로컬 컴퓨터의 접근 권한을 주지는 않습니다.
 
@@ -334,11 +334,11 @@ SSL_KEY=/path/to/key.pem
 
 ### 앱에서 관리자 시크릿 만들기
 
-1. Marinara를 실행하는 컴퓨터에서 **Settings**(설정)를 열고 **Advanced**(고급) 탭을 연 다음 **Admin Access**(관리자 접근) 항목으로 이동하세요.
-2. **Make admin secret**(관리자 시크릿 만들기)을 클릭하세요. Marinara는 새 시크릿을 한 번만 보여 주고 이 브라우저에 저장합니다.
-3. 각 원격 기기에서 **Settings** → **Advanced** → **Admin Access**를 열고 입력란에 시크릿을 입력한 다음 **Save**(저장)를 클릭하세요. 대소문자, 공백, 대시는 상관없습니다.
+1. Marinara를 실행하는 컴퓨터에서 **Settings**(설정)를 열고 **Advanced**(고급) 탭에서 **Server & Updates**(서버 및 업데이트) 주제를 연 다음 **Admin Access**(관리자 접근) 항목으로 이동하세요.
+2. **Make admin secret**(관리자 시크릿 만들기)을 클릭하세요. Marinara는 새 시크릿을 한 번만 보여 주고 이 브라우저에 관리자 접근을 기억합니다.
+3. 각 원격 기기에서 **Settings** → **Advanced** → **Server & Updates** → **Admin Access**를 열고 입력란에 시크릿을 입력한 다음 **Save**(저장)를 클릭하세요. 대소문자, 공백, 대시는 상관없습니다.
 
-이미 시크릿이 있는 기기도 시크릿을 만들 수 있습니다. 로그인만 한 기기는 만들 수 없습니다. 이렇게 하면 로그인을 도용당하더라도 위험한 작업까지 빼앗기지 않습니다.
+관리자 접근이 저장된 브라우저에서도 시크릿을 만들 수 있습니다. 로그인만 한 브라우저에서는 만들 수 없습니다. 한 브라우저에서만 관리자 접근을 지우려면 시크릿 입력란을 비우고 **Save**를 클릭하세요.
 
 Docker에서는 브라우저가 Docker 네트워크를 거쳐 Marinara에 접속하므로, Marinara는 이를 같은 컴퓨터로 취급하지 않습니다. 첫 시크릿은 대신 `.env`에 설정하세요(아래 참고).
 
@@ -354,16 +354,16 @@ Docker에서는 브라우저가 Docker 네트워크를 거쳐 Marinara에 접속
 ADMIN_SECRET=some-long-random-string
 ```
 
-2. 원격 기기에서 **Settings** → **Advanced** → **Admin Access**를 여세요.
+2. 원격 기기에서 **Settings** → **Advanced** → **Server & Updates** → **Admin Access**를 여세요.
 3. 같은 값을 입력란(플레이스홀더에 **ADMIN_SECRET**이 표시됩니다)에 붙여넣고 **Save**를 클릭하세요.
-4. **Admin secret saved for this browser** 메시지가 표시됩니다.
+4. **Admin access saved for this browser** 메시지가 표시됩니다.
 
 `.env`의 `ADMIN_SECRET`은 앱에서 만든 시크릿보다 우선합니다. 이 값이 설정되어 있는 동안에는 **Admin Access**에 그 사실이 표시되며, 시크릿은 `.env`에서만 바꿀 수 있습니다.
 
 ### 알아 둘 점
 
-- 브라우저마다 자기 사본을 따로 보관합니다. 기기 사이에 동기화되지 않습니다.
-- 입력란을 비운 채 **Save**를 클릭하면 값이 지워지고 **Admin secret cleared**가 표시됩니다.
+- 관리자 접근은 브라우저마다 따로 저장됩니다. 기기 사이에 동기화되지 않습니다.
+- 입력란을 비운 채 **Save**를 클릭하면 값이 지워지고 **Admin access cleared for this browser**가 표시됩니다.
 - 서버 운영자가 `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`로 설정하면 루프백 컴퓨터에서도 시크릿이 필요합니다. 이때는 앱에서 시크릿을 만들거나 교체하거나 제거하려면 현재 시크릿이 필요하므로, 첫 시크릿은 `.env`에 설정하세요.
 - 15분 안에 서로 다른 잘못된 관리자 시크릿을 10번 입력하면, Marinara는 15분이 지날 때까지 그 주소의 관리자 접근을 **429 Too Many Requests**로 거부합니다. 올바른 시크릿을 입력해도 마찬가지입니다. 서버를 재시작해도 이 제한이 풀립니다.
 - 이것은 Basic Auth와 별개입니다. 둘을 함께 쓸 수 있습니다. Basic Auth는 앱 전체를 보호하고, 관리자 시크릿은 위험한 작업을 보호합니다.
@@ -399,7 +399,7 @@ TRUSTED_HOSTS=chat.example.com
 
 ## 로컬 제공자가 차단될 때
 
-직접 쓰는 컴퓨터에서 돌아가는 로컬 AI 제공자에 Marinara를 연결한다고 해 보겠습니다. "private, loopback, metadata, or reserved IP range"를 언급하는 메시지와 함께 요청이 거부될 수 있습니다. 이것은 SSRF 보호라는 또 다른 안전 장치입니다. SSRF는 server-side request forgery, 즉 서버 측 요청 위조를 뜻합니다. 허용하기 전까지 서버가 사설 주소로 요청을 보내지 못하게 막습니다. 오류 메시지에는 `PROVIDER_LOCAL_URLS_ENABLED`처럼 설정해야 할 `.env` 변수 이름이 정확히 적혀 있습니다. 전체 목록은 [서버 설정 참고 문서](CONFIGURATION.md)를 참고하세요.
+내 네트워크의 다른 컴퓨터에서 돌아가는 로컬 AI 제공자에 Marinara를 연결한다고 해 보겠습니다. "private, loopback, metadata, or reserved IP range"를 언급하는 메시지와 함께 요청이 거부될 수 있습니다. 이것은 SSRF 보호라는 또 다른 안전 장치입니다. SSRF는 server-side request forgery, 즉 서버 측 요청 위조를 뜻합니다. 허용하기 전까지 서버가 사설 주소로 요청을 보내지 못하게 막습니다. 오류 메시지에는 `PROVIDER_LOCAL_URLS_ENABLED`처럼 설정해야 할 `.env` 변수 이름이 정확히 적혀 있습니다. 전체 목록은 [서버 설정 참고 문서](CONFIGURATION.md)를 참고하세요.
 
 <a id="locked-out-after-updating"></a>
 

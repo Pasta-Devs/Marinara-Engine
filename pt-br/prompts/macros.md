@@ -9,7 +9,7 @@ Ao montar o texto que envia para a IA, Marinara troca cada `{{tag}}` pelo valor 
 Você pode digitar macros nestes lugares:
 
 - Campos de personagem no **Character Editor** (editor de personagem): Description, Personality, Backstory, Appearance, Scenario, Public Face, Example Dialogue, System Prompt, Post-History Instructions e o campo **Depth Prompt**.
-- Campos de persona no **Persona Editor** (editor de persona), que são os mesmos campos do card.
+- Campos de persona no **Persona Editor** (editor de persona), que são os mesmos campos do card, exceto System Prompt, Post-History Instructions e **Depth Prompt**, que as personas não têm.
 - Campos Description e Content das entradas de lorebook.
 - Seções do preset de prompt no **Preset Editor** (editor de presets).
 - Campos Find, Replace e Trim dos scripts de regex.
@@ -110,7 +110,7 @@ Estas macros descrevem o chat atual e a requisição atual.
 | `{{gameStoryboardKeyframeCount}}` | O alvo atual de **Keyframes per Turn** do Game Mode, de 1 a 200. O padrão é `3`. |
 | `{{agent::TYPE}}` | A saída salva de um agente do tipo indicado. |
 
-`{{reasoning}}` informa o nível que o modelo recebe, depois de combinados o seu preset, a conta e as configurações do chat. **Maximum** aparece como o nível mais alto que o modelo aceita, então pode ser `max`, `xhigh` ou `high`. Como `off` é lido como falso, `{{#if reasoning}}` mantém um bloco só enquanto o modelo pensa. Se o seu preset ou chat já tiver uma variável própria chamada `reasoning`, essa variável mantém o nome.
+`{{reasoning}}` informa o nível que o modelo recebe, depois de combinadas as configurações do seu preset, do modelo e do chat. **Maximum** aparece como o nível mais alto que o modelo aceita, então pode ser `max`, `xhigh` ou `high`. Como `off` é lido como falso, `{{#if reasoning}}` mantém um bloco só enquanto o modelo pensa. Se o seu preset ou chat já tiver uma variável própria chamada `reasoning`, essa variável mantém o nome.
 
 O valor de `{{lastGenerationType}}` é uma etiqueta simples. Entre os valores que aparecem no aplicativo estão `normal`, `continue`, `regenerate`, `impersonate`, `guided`, `autonomous`, `turn_game`, `preview`, `game_setup`, `lorebook_scan` e `retry_agents`. Essa lista pode crescer, então trate os valores como exemplos, não como um conjunto fechado.
 
@@ -134,7 +134,7 @@ Use as macros de outlet em seções de prompt de presets e no prompt de um chat 
 
 > **Nota:** `{{lorebooksize::ID}}` está obsoleta. Para ordenar entradas automaticamente, escolha **Growing** (crescente) em **Lorebook Writer**.
 
-`{{lorebooksize::ID}}` resulta no total de entradas do lorebook com esse ID. Troque `ID` pelo ID do lorebook, que você pode copiar do painel **Lorebooks**. Por exemplo, se um lorebook tiver o ID `V1StGXR8_Z5jdHi6B-myT` e contiver 151 entradas, `{{lorebooksize::V1StGXR8_Z5jdHi6B-myT}}` resulta em `151`.
+`{{lorebooksize::ID}}` resulta no total de entradas do lorebook com esse ID. Troque `ID` pelo ID do lorebook. Para copiá-lo, abra o lorebook e clique em **Copy lorebook ID** (copiar o ID do lorebook). Por exemplo, se um lorebook tiver o ID `V1StGXR8_Z5jdHi6B-myT` e contiver 151 entradas, `{{lorebooksize::V1StGXR8_Z5jdHi6B-myT}}` resulta em `151`.
 
 IDs de lorebook desconhecidos resultam em `0`. A contagem inclui todas as entradas, estejam elas ativadas, desativadas ou em pastas.
 

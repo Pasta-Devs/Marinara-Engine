@@ -9,9 +9,9 @@ Marinara Engine 是一个用来和 AI 角色聊天、玩角色扮演的应用。
 1. 安装 Marinara Engine，然后在浏览器里打开它。到 [Marinara Engine 安装](../INSTALLATION.md)里选择你的平台。
 2. 添加一个账号。一个账号就是某个 AI 服务的一个 API 密钥。见[连接 AI 服务商](../connections/connecting-to-a-provider.md)。
 3. 挑选这个账号要用的模型。同一篇指南里有操作方法。
-4. 创建或导入一个角色。打开 **Characters**(角色) 面板，点击 **New**(新建) 打开 **Create Character**(创建角色) 窗口，或者点击 **Import**(导入) 从文件导入一张角色卡。见[创建和编辑角色](../characters/creating-and-editing-characters.md)。
-5. 点击顶栏的 **Chats**(聊天)，打开聊天列表。它的选项卡写着 **CONVO**、**RP** 和 **GM**。选一个，然后点击 **+** 按钮。这个按钮会随选项卡叫作 **New Conversation**、**New Roleplay** 或 **New Game**。
-6. 按照打开的设置窗口操作，然后点击 **Create Chat**(创建聊天)。
+4. 创建或导入一个角色。打开 **Characters**(角色) 面板，点击 **Add**(添加) 打开 **Create character**(创建角色) 窗口，或者点击 **Import / Export**(导入 / 导出) 从文件导入一张角色卡。见[创建和编辑角色](../characters/creating-and-editing-characters.md)。
+5. 点击顶栏的 **Chats**(聊天)，打开聊天列表。它的选项卡写着 **CONVO**、**RP** 和 **GM**。选一个，然后点击 **Add**(添加)。它的提示文字会随选项卡显示为 **New Conversation**、**New Roleplay** 或 **New Game**。
+6. 按照打开的设置窗口操作。最后一个按钮随模式而定，是 **Start Chatting**(开始聊天)、**Start**(开始) 或 **Create world**(创建世界)。
 
 你会看到：新聊天打开，你可以写第一条消息了。
 
@@ -50,9 +50,9 @@ Marinara Engine 仅供成年人使用。它会最先问你是否已满 18 岁，
 
 没有打开任何聊天时，显示的就是主页。它看起来像一个网页浏览器：顶部是标签页和书签，下面是小组件。
 
-- **标签页。**点击 **Professor**(教授) 会打开 Professor Mari。有些已安装的智能体会添加自己的标签页。想从任意标签页回到主页面，点击顶栏左上角的 **Home**(主页)。在 **Settings → Appearance → App**(设置 → 外观 → 应用) 中把 **Sidebar side**(侧边栏位置) 设为 **Left**(左侧) 时，**Home** 在右上角。
+- **标签页。**点击 **Professor**(教授) 会打开 Professor Mari。有些已安装的智能体会添加自己的标签页。想从任意标签页回到主页面，点击顶栏左上角的 **Home**(主页)。在 **Settings → Appearance → App Style**(设置 → 外观 → 应用样式) 中把 **Sidebar side**(侧边栏位置) 设为 **Left**(左侧) 时，**Home** 在右上角。
 - **搜索栏。**在电脑上，点击标签页下方的搜索栏，或者按 <kbd>Ctrl</kbd>+<kbd>K</kbd>(Mac 上是 <kbd>⌘</kbd>+<kbd>K</kbd>)，即可查找聊天、角色、设置等内容。手机、平板和窄窗口上不显示这个搜索栏。
-- **书签。**通往 **Discord**、**Support**(支持)、**Credits**(致谢)、**Documentation**(文档)、**Tutorial**(教程)、**Introduction to AI roleplay**(AI 角色扮演入门)、**FAQ**(常见问题)、**Achievements**(成就) 和 **Widgets**(小组件) 的快捷链接。**Achievements** 只有开启了成就设置才会显示。书签只在主页面上显示。在手机、平板或窄窗口上，点击标签页左侧的书签按钮（**Open bookmarks**(打开书签)），就能以列表形式查看它们。
+- **书签。**通往 **Discord**、**Support**(支持)、**Credits**(致谢)、**Documentation**(文档)、**Tutorial**(教程)、**Introduction to AI roleplay**(AI 角色扮演入门)、**FAQ**(常见问题)、**Achievements**(成就) 和 **Widgets**(小组件) 的快捷链接。**Achievements** 只有开启了成就设置才会显示。手机应用还有 **Report a problem**(报告问题)。手机应用在手机本机上运行 Marinara 时，没有 **Support** 链接。书签只在主页面上显示。在手机、平板或窄窗口上，点击标签页左侧的书签按钮（**Open bookmarks**(打开书签)），就能以列表形式查看它们。
 
 中间是应用图标、**Marinara Engine** 字样和版本号。下面的 **Conversation**(对话模式)、**Roleplay**(角色扮演) 和 **Game**(游戏模式) 按钮，分别以对应模式新建一个聊天。
 

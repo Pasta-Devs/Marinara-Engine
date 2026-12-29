@@ -70,7 +70,7 @@
 
 ## 캐시된 프롬프트 삽입 보기
 
-답변이 생성되기 전에 일부 쓰기 에이전트가 프롬프트에 텍스트를 덧붙입니다. **Prose Guardian**, **Narrative Director**, 사용자 지정 주입 에이전트에서 흔한 일입니다. **Cached prompt injections**(캐시된 프롬프트 삽입) 패널은 가장 최근 답변에 덧붙은 그 텍스트를 보여 줍니다. 문제 해결용 화면입니다.
+답변이 생성되기 전에 일부 에이전트가 프롬프트에 텍스트를 덧붙입니다. **Knowledge Retrieval**, **Knowledge Router**, 사용자 지정 주입 에이전트에서 흔한 일입니다. **Cached prompt injections**(캐시된 프롬프트 삽입) 패널은 가장 최근 답변에 덧붙은 그 텍스트를 보여 줍니다. 문제 해결용 화면입니다.
 
 시작하기 전에: **Debug mode**(디버그 모드)를 켜세요([에이전트: 채팅을 도와주는 AI](agents-overview.md#tell-whether-an-agent-ran) 참고). Roleplay 채팅에서 **Agent activity**(에이전트 활동)의 **Injections** 탭을 여세요. [에이전트 활동](../roleplay/getting-started.md#agent-activity)을 참고하세요.
 

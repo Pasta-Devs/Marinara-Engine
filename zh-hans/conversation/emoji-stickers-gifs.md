@@ -4,14 +4,13 @@
 
 ## 这些工具在哪里
 
-在 Conversation 聊天中，点击消息框旁边的圆形笑脸按钮 **Emoji, GIFs & stickers**(表情、GIF 与贴纸)。面板会在它上方打开（在手机上是键盘上方的抽出面板）。面板的选项卡有：
+在 Conversation 聊天中，点击消息框旁边的圆形笑脸按钮 **Emoji, GIFs, stickers & tools**(表情符号、GIF、贴纸和工具)。面板会在它上方打开（在手机上是键盘上方的抽出面板）。面板的选项卡有：
 
 - **Emoji**：标准表情网格，另外有一个星标选项卡 **Custom emojis**(自定义表情)，用于存放你上传的图片。
-- **GIFs**：实时 GIF 搜索。
+- **GIFs**：实时 GIF 搜索。如果手机应用直接在手机上运行 Marinara，就没有这个选项卡。
 - **Kaomoji**(颜文字)：文字表情，例如 `(^_^)`。
 - **Stickers**(贴纸)：你上传的贴纸。
-
-开启其他输入工具时，还会显示 **Tools**(工具) 选项卡。
+- **Tools**(工具)：**Translate draft**(翻译草稿)，以及开启后的快捷回复。
 
 ## 上传自定义表情
 
@@ -63,7 +62,7 @@
 
 **GIFs** 选项卡搜索 Giphy，这是一个在线 GIF 库。你可以在搜索框中输入，也可以浏览热门列表，然后点击一个 GIF 将其发送。
 
-**开始之前：** GIF 搜索需要一个免费的 Giphy API 密钥。密钥是一串秘密代码，让 Marinara 能代表你使用 Giphy 服务。没有密钥时，该选项卡会显示一张设置卡片。设置方法是编辑 `.env` 文件，这是 Marinara 的纯文本设置文件。它位于 Marinara 项目文件夹中；在 Docker 中则位于 `/app/data/.env`（参见[编辑 .env 文件](../CONFIGURATION.md#edit-the-env-file)）。
+**开始之前：** GIF 搜索需要一个免费的 Giphy API 密钥。密钥是一串秘密代码，让 Marinara 能代表你使用 Giphy 服务。没有密钥时，该选项卡会显示一张设置卡片。设置方法是编辑 `.env` 文件，这是 Marinara 的纯文本设置文件。它的位置取决于你安装 Marinara 的方式（参见[编辑 .env 文件](../CONFIGURATION.md#edit-the-env-file)）。
 
 1. 打开 Giphy 开发者控制台，地址为 `https://developers.giphy.com/dashboard/`。
 2. 为网页应用创建一个 API 密钥，并复制它。
@@ -74,7 +73,7 @@
    GIPHY_API_KEY=your_key_here
    ```
 
-5. 重启 Marinara。也就是说，先停止它，然后按你平常的方式再次启动（参见[安装指南](../INSTALLATION.md)）。
+5. 再次打开 **GIFs** 选项卡。Marinara 无需重启就会读取密钥。
 
 GIF 结果采用 Giphy 的成人级分级。你无法在应用中更改它，因此结果可能包含成人 GIF。目前没有仅限安全内容的 GIF 来源。
 

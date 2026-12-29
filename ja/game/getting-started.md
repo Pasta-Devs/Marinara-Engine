@@ -32,17 +32,17 @@ Game Modeは、3つのチャットモード(Conversation、Roleplay、Game Mode)
 - **内蔵モデルによるシーン演出。** Marinaraは自分のコンピューターで小さなモデルを動かし、費用をかけずに背景と音楽を選べます。ダウンロードすると、このモデルがデフォルトの**Scene effects model**(シーン効果のモデル)になります。それまでのデフォルトは**Skip - use inline tags from GM**(スキップしてGMのインラインタグを使う)です。[内蔵モデルのセットアップ](../connections/local-model.md)を参照してください。
 - **絵コンテ。** Storyboardエージェントをダウンロードし、そのゲームでオンにします。[Storyboardエージェントガイド](storyboard.md)を参照してください。
 - **動画。** 動画用のアカウントは、シーンの動画や動く絵コンテを使う場合にだけ必要です。
-- **音楽。** **Music DJ**エージェントが、Spotifyかローカルの音楽フォルダーから音楽を再生します。
+- **音楽。** **Music DJ**エージェントが、Spotify、YouTube、またはローカルの音楽フォルダーから音楽を再生します。
 
 ## ゲームを始める
 
-1. チャットのサイドバーで**GM**タブを開き、**+**ボタン(**New Game**)をクリックします。または、ホーム画面で**Game**をクリックします。設定ウィザードが開きます。[チャットの管理](../chats/managing-chats.md)を参照してください。
+1. 上部のバーで**Chats**(チャット)をクリックし、**GM**タブを開いて、**Add**(追加、**+**ボタン)をクリックします。または、ホーム画面で**Game**をクリックします。設定ウィザードが開きます。[チャットの管理](../chats/managing-chats.md)を参照してください。
 2. 最初のステップで、GMを動かす**Model**(モデル)を選びます。前に追加したアカウントを選んでください。一覧が空なら、先にアカウントを追加します。世界の生成には、性能の高い有料のモデルを選んでください([モデルの選び方](#choosing-a-model)を参照)。
 3. 各ステップで**Next**(次へ)をクリックします。ほかの項目にはすべてデフォルトがあるので、そのまま進めてかまいません。
 4. 最後のステップで**Create world**(世界を作成)をクリックします。Marinaraが世界を組み立てている間、ボタンには**Generating World…**と表示されます。これはモデルへの1回の大きなリクエストなので、終わるまで待ってください。
 5. 世界ができあがると、ゲーム画面に**Start Game**(ゲーム開始)が表示されます。クリックすると、GMが最初のメッセージを書きます。
 
-カスタムHUDウィジェットがオン(デフォルト)の場合、**Start Game**の下に**Review Starting Widgets**(開始時ウィジェットの確認)ボタンがあります。飛ばしてもかまいませんし、これを使って先に開始時のウィジェットを変更することもできます。[Game Mode: HUDウィジェット](hud-widgets.md)を参照してください。
+カスタムHUDウィジェットがオン(デフォルト)の場合、**Start Game**の下に**Review starting widgets**(開始時のウィジェットを確認)ボタンがあります。飛ばしてもかまいませんし、これを使って先に開始時のウィジェットを変更することもできます。[Game Mode: HUDウィジェット](hud-widgets.md)を参照してください。
 
 > **Tip:** Game Modeが初めてなら、**Game Master Mode**(ゲームマスターのモード)は**Standalone GM**のままにしてください。Marinaraが皮肉の効いたナレーターを用意します。
 
@@ -74,6 +74,8 @@ Game Modeは、3つのチャットモード(Conversation、Roleplay、Game Mode)
 
 [World Maps](../agents/hierarchical-maps.md)エージェントをダウンロードし、**Enable Agents**をオンにしていると、**Features**のステップで**Hierarchical world map**の下書きを作ったり、保存したマップのテンプレートを使ったり、共有された世界をリンクしたりもできます。
 
+<a id="defaults-worth-knowing"></a>
+
 ### 覚えておきたいデフォルト
 
 | 設定 | デフォルト | 備考 |
@@ -90,7 +92,7 @@ Game Modeは、3つのチャットモード(Conversation、Roleplay、Game Mode)
 | Scene effects model | Built-in model | ダウンロードした場合だけです。それまでのデフォルトは**Skip - use inline tags from GM**です。 |
 | Enable Agents | Off | オンにするとエージェントのカードが表示されます。 |
 | Illustrator | Off | Illustratorエージェントと画像用のアカウントが必要です。 |
-| Music DJ | Off | Spotifyかローカルの音楽フォルダーが必要です。 |
+| Music DJ | Off | Spotify、YouTubeのAPIキー、またはローカルの音楽フォルダーが必要です。 |
 | Custom HUD Widgets | On | 新しい世界に合わせて、モデルが状態ウィジェットを作ります。 |
 | Quick Time Events | On | スクリーンリーダーで遊ぶ場合や、時間制限なしで遊ぶ場合はオフにします。 |
 | Start Muted | Off | すべての音声をミュートした状態でゲームを始めます。 |
@@ -128,7 +130,7 @@ Game Modeは、3つのチャットモード(Conversation、Roleplay、Game Mode)
 
 **GM Prompt**(GMプロンプト)エディターでは、選択中の表示で使われるプロンプトをプレビューできます。文章を変更しなければ、内蔵プリセットが選択されたままです。編集すると、その文章がプリセットより優先されます。
 
-別の選択肢として、アニメ調の1ショット構成も設定の完了後に使えます。Animation Plannerに**Anime Episode Director**を、Storyboard Video Promptに**Anime Game Video**を選んでください。
+別の選択肢として、アニメ調の1ショット構成も設定の完了後に使えます。**Animation planner**(アニメーションプランナー)に**Anime Episode Director**を、Storyboard Video Promptに**Anime Game Video**を選んでください。
 
 ## 最初のターンを遊ぶ
 
@@ -152,9 +154,9 @@ GMが文章を書いている間は、**Interrupt**(割り込み)ボタンで割
 
 1. **Interrupt**をクリックします。**Attempt to Interrupt?**(割り込みを試みますか?)というウィンドウが開きます。
 2. いずれかを選びます。
-   - **No**(いいえ)はキャンセルし、GMはそのまま書き続けます。
+   - **キャンセル**を選ぶと、GMはそのまま書き続けます。
    - **Force interrupt**(強制割り込み)は語りをすぐに止めます。割り込んだことはGMに伝わりません。入力欄に緑色の枠線が付きます。
-   - **Yes**(はい)は物語内での割り込みを試みますが、GMが拒む場合もあります。入力欄が赤くなり、「using dice recommended」というヒントが表示され、ダイスボタンが点滅します。ダイスを振ると役立つことがあります。
+   - **割り込みを試す**は物語内での割り込みを試みますが、GMが拒む場合もあります。入力欄が赤くなり、「using dice recommended」というヒントが表示され、ダイスボタンが点滅します。ダイスを振ると役立つことがあります。
 3. メッセージを入力して送信します。
 
 気が変わったら、**Resume**(再開)を押してください。保留中の割り込みが取り消され、語りが続きます。
@@ -235,7 +237,7 @@ ClaudeとGrokのサブスクリプションのアカウントは、ネイティ�
 2. もう一度試します。一度だけの失敗もあります。
 3. 長い舞台設定や希望の欄を短くします。入力が長いと、JSONに使える余地が減ります。
 
-呼び出しがほぼ成功していた場合、Marinaraは**Repair JSON**(JSONの修復)ウィンドウを表示します。モデルの生の出力が、行番号付きのエディターに入っています。状態を示す行に、JSONが正しいかどうか、または解析エラーが表示されます。**Format**(整形)をクリックすると正しいJSONが整い、続いて**Apply Repaired JSON**(修復したJSONを適用)をクリックすると、費用をかけてやり直すことなく、修正した内容を使えます。**Repair JSON**は、セッションの要約など、ほかの構造化された呼び出しでも表示されます。ほかの対処法は[Marinara Engineのトラブルシューティング](../TROUBLESHOOTING.md)を参照してください。
+呼び出しがほぼ成功していた場合、Marinaraは**Repair Game Setup JSON**(ゲーム設定のJSONの修復)ウィンドウを表示します。モデルの生の出力が、行番号付きのエディターに入っています。状態を示す行に、JSONが正しいかどうか、または解析エラーが表示されます。**Format**(整形)をクリックすると正しいJSONが整い、続いて**Apply Repaired JSON**(修復したJSONを適用)をクリックすると、費用をかけてやり直すことなく、修正した内容を使えます。セッションの要約など、ほかの構造化された呼び出しでは、**Repair Session 2 Summary JSON**のような似たウィンドウが表示されます。ほかの対処法は[Marinara Engineのトラブルシューティング](../TROUBLESHOOTING.md)を参照してください。
 
 ### 暗いトーンを選んだのにGMが明るく語る
 

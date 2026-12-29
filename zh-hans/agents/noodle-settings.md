@@ -25,7 +25,7 @@ Noodle 的所有设置都是全局的，对每一个用户角色、每一个聊�
 
 刷新就是 AI 替受邀账号写出一批帖子、回复、转发和点赞。这一节设置 Noodle 用来写内容的模型，以及它自己多久刷新一次。
 
-- **Generation model**(生成模型)：Noodle 用来写帖子、回复、转发、点赞和资料文本的模型。初始未设置，占位文字是 **Choose connection**。不选一个的话，任何刷新都跑不起来。能看图的模型还会收到最多八张来自帖子和评论的近期相关图片。纯文本模型如果拒绝这些图片，Noodle 会去掉图片重试。
+- **Generation connection**(生成连接)：Noodle 用来写帖子、回复、转发、点赞和资料文本的模型。初始未设置，占位文字是 **Choose connection**。不选一个的话，任何刷新都跑不起来。能看图的模型还会收到最多八张来自帖子和评论的近期相关图片。纯文本模型如果拒绝这些图片，Noodle 会去掉图片重试。
 - **Refreshes/day**(每天刷新次数)：0 到 24，默认 **2**。每天自动刷新的次数。设为 0 就关闭自动刷新。它不限制手动刷新。
 
 ### Automatic schedule(自动日程)
@@ -74,7 +74,7 @@ Noodle 的所有设置都是全局的，对每一个用户角色、每一个聊�
 - **Active selection**(活跃账号选取方式)，默认 **Random range**：可选 **Random range**、**Exact count** 或 **All invited**。
 - **Random range** 会显示 **Min active**(1 到 100，默认 2) 和 **Max active**(1 到 100，默认 5)。每次刷新在这两者之间取一个数量。
 - **Exact count** 会显示 **Active count**(1 到 100)。
-- **All invited**：所有符合条件的账号全部参与，没有上限。
+- **All invited** 会显示 **Accounts per refresh**(1 到 100，默认 5)。每次刷新按这个数量，从所有符合条件的账号中轮流选取。
 
 Noodle 先选定活跃账号，然后才去准备首次的资料。只有还没有生成过资料的活跃角色才会收到资料请求。写时间线的请求也只拿到这次刷新选中的那些账号的角色卡。
 
@@ -97,9 +97,9 @@ Noodle 先选定活跃账号，然后才去准备首次的资料。只有还没�
 
 这一节让 Noodle 给一部分帖子配上 AI 生成的图像。这需要一个图像模型。见[支持的 AI 服务商](../connections/providers-reference.md)和[图像生成服务商与设置](../media/image-providers.md)。
 
-- **Image generation**(图像生成)：默认 **off**。开启后 AI 才能给帖子生成配图，同时会出现更多控件。
+- **Noodle image generation**(Noodle 图像生成)：默认 **off**。开启后 AI 才能给帖子生成配图，同时会出现更多控件。
 - **Image width**(图像宽度) 和 **Image height**(图像高度)：64 到 4096 像素，默认宽 **1024**、高 **1536**。
-- **Image generation connection**(图像生成连接)：默认 **Default image generation connection**，也就是 **Connections**(连接) 里标记为图像默认项的那个模型。角色也可以用自己的（见[个人资料和关注](noodle.md#profiles-and-following)）。
+- **Noodle image generation connection**(Noodle 图像生成连接)：默认 **Default image generation connection**，也就是 **Connections**(连接) 里标记为图像默认项的那个模型。角色也可以用自己的（见[个人资料和关注](noodle.md#profiles-and-following)）。
 - **Image instructions (sent to your LLM)**(图像指令，会发给你的 LLM)：内置文字，最多 4000 个字符。时间线模型给每条帖子写配图描述时会遵循它，所以要写成指示，而不是图像标签。想把风格标签直接发给图像模型，就用风格方案。
 - **Use avatar references**(使用头像参考图)：默认 **on**。把角色的头像或参考图发给图像模型。
 - **Interpret image prompts**(解读图像提示词)：默认 **on**。由一个文本模型改写每段图像提示词，改写时遵循你的图像模型的 **Image prompting instructions**(图像提示词指令) 和风格方案里的 Style text(风格描述)。关闭时不使用这些指令，Style text 按原样加入。
@@ -119,8 +119,8 @@ Noodle 先选定活跃账号，然后才去准备首次的资料。只有还没�
 这一节决定时间线写手怎样看到时间线上已有的图片。
 
 - **Show images to the writer**(把图片给写手看)：默认 **on**。写手的模型接受图片时，最多会收到八张近期的时间线图片。关闭后，写手不会收到任何图片。
-- **Image captioning**(图像描述)：由一个能看图的模型描述时间线图片，这样纯文本的写手也能跟上。在你改动之前，它跟随 **Generation model** 的图像描述设置。**Use connection default**(使用连接默认值) 会恢复成跟随。
-- **Captioning model**(描述用模型)：开启图像描述时出现。**Use Noodle generation connection**(使用 Noodle 生成连接) 会使用 **Generation model**。那个模型看不了图片时，就另选一个。
+- **Image captioning**(图像描述)：由一个能看图的模型描述时间线图片，这样纯文本的写手也能跟上。在你改动之前，它跟随 **Generation connection** 的图像描述设置。**Use connection default**(使用连接默认值) 会恢复成跟随。
+- **Captioning connection**(描述用连接)：开启图像描述时出现。**Use Noodle generation connection**(使用 Noodle 生成连接) 会使用 **Generation connection**。那个模型看不了图片时，就另选一个。
 
 即使关闭了 **Show images to the writer**，图像描述仍会把时间线图片发给描述用模型。
 
@@ -137,13 +137,13 @@ Noodle 先选定活跃账号，然后才去准备首次的资料。只有还没�
 
 写手内置的语气和创作自由度指令可以在 **Settings → Images & Video → Prompt Overrides → Image prompt templates → Noodle Timeline Voice & Tone** 里重写。列表的标题虽然写着“Image”，但里面收的是所有可自定义的 Noodle 和 Conversation 文本提示词。在你保存自己的文字之前，那里的默认文字会跟随 **Enhanced tone & continuity**；保存之后，无论开关是什么状态，都以你的文字为准。
 
-这个覆盖项只管说话方式和语气。保证刷新结果有效的那些规则，例如允许哪些结构化动作，始终生效。
+这个覆盖项只管说话方式和语气。保证刷新结果有效的那些规则，例如允许哪些结构化动作，都在 **Advanced** 页面的 **Noodle Prompt** 里。
 
 <a id="world--lore"></a>
 
 ## World / Lore(世界与设定)
 
-**Lorebook context**(世界书上下文)（默认 **off**）让刷新可以使用世界书条目。开启后，每一次刷新都会在近期的 Noodle 帖子和回复文本以及活跃角色的资料里查找世界书关键词。命中的条目会作为世界设定上下文，提供给这次刷新里的账号。只有关联到活跃角色的世界书，或者标记为全局的世界书，才能触发。触发的内容在每次刷新中有 8,192 个 Token(模型切分文本的最小单位) 的硬性预算。
+**Lorebook context**(世界书上下文)（默认 **off**）让刷新可以使用世界书条目。开启后，每一次刷新都会在近期的 Noodle 帖子和回复文本以及活跃角色的资料里查找世界书关键词。命中的条目会作为世界设定上下文，提供给这次刷新里的账号。只有关联到活跃角色的世界书，或者标记为全局的世界书，才能触发。触发的内容按每个活跃账号 400 个 Token(模型切分文本的最小单位) 计算，每次刷新最少 1,500 个，最多 8,192 个。
 
 <a id="carryover"></a>
 
@@ -180,11 +180,11 @@ Noodle 和聊天可以双向共享上下文。开启一个不等于开启另一�
 
 ## 故障排查
 
-- **刷新之后什么都没生成**：选好 **Generation model**，至少邀请一个角色（或者开启随机用户），再看看 **Refresh** 一节里显示的错误。
+- **刷新之后什么都没生成**：选好 **Generation connection**，至少邀请一个角色（或者开启随机用户），再看看 **Refresh** 一节里显示的错误。
 - **自动刷新一直不发生**：把 **Refreshes/day** 设成大于 0，保持 Marinara 运行，并核对 **Automatic schedule** 下面的计划时刻和时区。如果显示错误，先解决账号或速率限制的问题，再等重试自己跑。
 - **帖子里没有提到最近的聊天**：在那个聊天里开启 **Allow Noodle references**，并确认角色已经受邀。聊天上下文只是给 AI 的参考，不是保证。
 - **Noodle 动态没有出现在聊天里**：开启对应模式的 **Carryover to chats**，如果动态太旧，就把 **Carry hours** 调大。
-- **帖子没有配图**：开启 **Image generation**，选一个能用的图像模型，再检查 **Images/refresh**。
+- **帖子没有配图**：开启 **Noodle image generation**，选一个能用的图像模型，再检查 **Images/refresh**。
 
 <a id="settings-and-defaults"></a>
 
@@ -192,7 +192,7 @@ Noodle 和聊天可以双向共享上下文。开启一个不等于开启另一�
 
 | 设置项 | 默认值 | 取值范围或选项 |
 |---|---|---|
-| **Generation model** | 无 | 任意文本模型（刷新必需） |
+| **Generation connection** | 无 | 任意文本模型（刷新必需） |
 | **Professor Mari participates** | on | on 或 off |
 | **Refreshes/day** | 2 | 0 到 24(设为 0 关闭自动刷新) |
 | **Translate posts automatically** | off | on 或 off |
@@ -200,14 +200,15 @@ Noodle 和聊天可以双向共享上下文。开启一个不等于开启另一�
 | **Min active** | 2 | 1 到 100(仅 Random range) |
 | **Max active** | 5 | 1 到 100(仅 Random range) |
 | **Active count** | 与 Max active 相同 | 1 到 100(仅 Exact count) |
+| **Accounts per refresh** | 与 Max active 相同 | 1 到 100(仅 All invited) |
 | **Posts** | 8 | 0 到 100 |
 | **Replies** | 12 | 0 到 200 |
 | **Reposts** | 4 | 0 到 100 |
 | **Likes** | 18 | 0 到 500 |
-| **Image generation** | off | on 或 off |
+| **Noodle image generation** | off | on 或 off |
 | **Image width** | 1024 | 64 到 4096 |
 | **Image height** | 1536 | 64 到 4096 |
-| **Image generation connection** | Default | 任意图像模型 |
+| **Noodle image generation connection** | Default | 任意图像模型 |
 | **Image instructions (sent to your LLM)** | 内置文字 | 最多 4000 个字符 |
 | **Use avatar references** | on | on 或 off |
 | **Interpret image prompts** | on | on 或 off |
@@ -215,9 +216,9 @@ Noodle 和聊天可以双向共享上下文。开启一个不等于开启另一�
 | **Images/refresh** | 3 | 0 到 50 |
 | **Attach gallery images** | off | on 或 off |
 | **Show images to the writer** | on | on 或 off |
-| **Image captioning** | 跟随 Generation model | on 或 off |
-| **Captioning model** | Use Noodle generation connection | 任意能看图的模型 |
-| **Use connection default** | on | on 或 off；恢复 Generation model 的图像描述设置 |
+| **Image captioning** | 跟随 Generation connection | on 或 off |
+| **Captioning connection** | Use Noodle generation connection | 任意能看图的模型 |
+| **Use connection default** | on | on 或 off；恢复 Generation connection 的图像描述设置 |
 | **Lorebook context** | off | on 或 off |
 | **Enhanced tone & continuity** | off | on 或 off |
 | **Use generated character schedules** | off | on 或 off |

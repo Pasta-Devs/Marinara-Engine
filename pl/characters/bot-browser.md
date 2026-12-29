@@ -1,6 +1,6 @@
 # Card Browser: wyszukiwanie i importowanie postaci
 
-Panel **Card Browser** (przeglądarka kart) wyszukuje karty postaci na publicznych stronach i importuje je do biblioteki bez wychodzenia z aplikacji Marinara Engine, więc nie trzeba ręcznie pobierać i wgrywać plików. W starszych wersjach nosił nazwę **Bot Browser** lub **Browser**.
+Panel **Card Browser** (przeglądarka kart) wyszukuje karty postaci na publicznych stronach i importuje je do biblioteki bez wychodzenia z aplikacji Marinara Engine, więc nie trzeba ręcznie pobierać i wgrywać plików.
 
 Karta postaci to plik z imieniem jednej postaci, jej osobowością, powitaniem i innymi szczegółami. Przy ustawieniach domyślnych przeglądanie i importowanie nie wymaga konta ani klucza API.
 

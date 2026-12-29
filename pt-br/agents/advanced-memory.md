@@ -36,9 +36,9 @@ Todas as chamadas de resumo de memória usam **Chat Summary → Maximum output s
 
 1. Clique em **Prepare existing history**. Os modelos resolvidos aparecem antes de começar.
 2. Espere. Ele percorre o histórico antigo em lotes e mostra a etapa atual.
-3. Use **Cancel** (cancelar) para parar. O trabalho concluído é mantido. Use **Resume** (retomar) para continuar, mesmo depois de fechar o painel lateral, reiniciar o servidor ou atualizar o aplicativo.
+3. Use **Pause processing** (pausar o processamento) para parar. O trabalho concluído é mantido. Use **Resume processing** (retomar o processamento) para continuar, mesmo depois de fechar o painel lateral, reiniciar o servidor ou atualizar o aplicativo.
 
-Uma chamada ao modelo que falha mantém a memória válida anterior e mostra um erro para tentar de novo. Não redefina a memória depois de uma falha: **Resume** reutiliza os resumos concluídos. A última cena em andamento continua aberta e é resumida quando termina.
+Uma chamada ao modelo que falha mantém a memória válida anterior e mostra um erro para tentar de novo. Não redefina a memória depois de uma falha: **Resume processing** reutiliza os resumos concluídos. A última cena em andamento continua aberta e é resumida quando termina.
 
 Se o histórico recuperado mudar uma cena coberta por uma correção manual, desative essa memória para manter o texto dela como referência, ou exclua-a, e depois prepare de novo. **Fix** (corrigir) pula essa cena e a coloca na lista, em vez de parar.
 
@@ -82,10 +82,10 @@ Advanced Memory volta a procurar as mudanças de cena nessas mensagens e resume 
 
 ## Modelo de decisão opcional
 
-Um modelo de decisão é um modelo pequeno que responde a perguntas de sim ou não. Ele vem desativado por padrão e é salvo para cada chat de Roleplay.
+Um modelo de decisão é um modelo pequeno que responde a perguntas de sim ou não. Ele vem desativado por padrão e é salvo para cada chat.
 
 1. Ative **Use Decision model** no Advanced Memory.
-2. Escolha um modelo em **Memory Decision connection** (conexão de decisão para memória). Em **Built-in model** (modelo embutido), ele lista os mesmos modelos que o **Decision model** (modelo de decisão) global. Um modelo que ainda não pode responder aparece acinzentado com o motivo, e um modelo parado é iniciado quando necessário. Em **Connections**, ele lista as suas contas de decisão salvas. Veja [Modelos de decisão](../connections/decision-models.md).
+2. Escolha um modelo em **Memory Decision connection** (conexão de decisão para memória). A lista traz os modelos de decisão embutidos que podem responder e as suas contas de decisão salvas. Um modelo embutido parado é iniciado quando necessário. Veja [Modelos de decisão](../connections/decision-models.md).
 
 Essa escolha é independente do padrão global de decisão.
 
@@ -132,7 +132,7 @@ Como elas continuam corretas:
 
 - Uma recordação só vale enquanto o personagem dela puder ler exatamente o que podia quando ela foi escrita. Se depois uma mensagem da cena for ocultada dele ou mostrada a ele, uma recordação gerada é escrita de novo. Uma que você editou fica fora dos prompts até você conferi-la e salvá-la de novo.
 - As recordações de uma cena nova vêm da mesma requisição do resumo dela. Se um card de personagem for grande demais para isso, as recordações são solicitadas separadamente depois. Se um card de personagem ocupa mais da metade do espaço que o modelo auxiliar tem para a cena, esse personagem não ganha nenhuma recordação.
-- Ativar a opção em um chat com cenas já resumidas acrescenta recordações uma cena de cada vez, e o progresso aparece como **Writing character recollections** (escrevendo recordações dos personagens). Os resumos das cenas nunca mudam. **Resume** tenta de novo as cenas que falharam.
+- Ativar a opção em um chat com cenas já resumidas acrescenta recordações uma cena de cada vez, e o progresso aparece como **Writing character recollections** (escrevendo recordações dos personagens). Os resumos das cenas nunca mudam. **Resume processing** tenta de novo as cenas que falharam.
 - Se o modelo não escrever nada aproveitável, a cena guarda uma recordação vazia até que mude o resumo dela ou o texto que pode ser lido. Você pode escrever uma em **Access memories for this chat**.
 
 Onde elas aparecem e quanto custam:
@@ -140,7 +140,7 @@ Onde elas aparecem e quanto custam:
 - As recordações só aparecem com cenas recuperadas, abaixo do resumo da cena e antes do trecho dela, uma linha por personagem. Em um chat em grupo em que os personagens respondem um de cada vez, cada personagem vê apenas a própria. Em uma resposta mesclada, aparece a recordação de cada personagem presente que se lembra da cena, com o nome dele.
 - Elas entram na conta de **Summary and recall budget**. Primeiro vêm os resumos, depois as recordações e, por fim, os trechos. Quando o espaço acaba, os trechos são encurtados primeiro, depois recordações inteiras ficam de fora. Uma recordação nunca é encurtada.
 - As recordações nunca vão para os **Chat Summaries** e nunca decidem quais cenas são recuperadas.
-- Depois que o resumo de uma cena muda, as recordações geradas dela são escritas de novo, para até três cenas depois de cada resposta, começando pelas mais recentes. **Prepare existing history**, **Re-scan scenes** e **Resume** refazem todas.
+- Depois que o resumo de uma cena muda, as recordações geradas dela são escritas de novo, para até três cenas depois de cada resposta, começando pelas mais recentes. **Prepare existing history**, **Re-scan scenes** e **Resume processing** refazem todas.
 
 Editar e desativar:
 

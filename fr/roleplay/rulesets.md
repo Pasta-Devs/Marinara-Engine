@@ -55,7 +55,7 @@ Les tests ne sont pas lancés pour les tours d'**Impersonate** (incarner). Un sa
 
 Clique sur **Ouvrir la fiche** à côté d'un membre dans la section **Ensemble de règles**. Le bouton en forme de parchemin en haut du panneau des trackers ouvre la fiche de ton persona. La fiche est la même que celle qu'affiche Game Mode, avec les mêmes boutons **−** et **+** et **Modifier la fiche**. Voir [La fiche de l'ensemble de règles](../game/rulesets.md#the-ruleset-sheet) et [Modifier la fiche de l'ensemble de règles](../game/rulesets.md#edit-the-ruleset-sheet). Un changement est enregistré avec le message courant : chaque swipe et chaque branche garde donc ses propres valeurs.
 
-Le narrateur lit les fiches à chaque tour et les modifie avec des commandes de fiche dans sa réponse, que Marinara applique et masque dans le message. Pour te reposer, dis-le dans ton tour, par exemple "on prend un repos long". Le narrateur note le repos, et les fiches récupèrent tout ce que l'ensemble de règles prévoit de restaurer lors d'un repos. Tu peux aussi cliquer sur **Rest** (repos) sur une fiche.
+Le narrateur lit les fiches à chaque tour et les modifie avec des commandes de fiche dans sa réponse, que Marinara applique et masque dans le message. Pour te reposer, dis-le dans ton tour, par exemple "on prend un repos long". Le narrateur note le repos, et les fiches récupèrent tout ce que l'ensemble de règles prévoit de restaurer lors d'un repos. Tu peux aussi cliquer sur l'un des boutons de repos d'une fiche.
 
 ## Créer ton propre ensemble de règles
 

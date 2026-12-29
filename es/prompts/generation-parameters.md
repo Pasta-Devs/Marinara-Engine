@@ -1,13 +1,13 @@
 # Parámetros de generación
 
-Los parámetros de generación son los ajustes que controlan cómo escribe el modelo cada respuesta, como **Temperature** (Temperatura) y **Max Output Tokens** (Máximo de tokens de salida). Los presets (ajustes guardados) y las cuentas aportan valores predeterminados, y la sección **Advanced Parameters** (Parámetros avanzados) de **Chat Settings** (Ajustes del chat) los sustituye para un chat. Los valores predeterminados funcionan bien para el chat normal y el roleplay, así que cambia estos ajustes solo para arreglar un problema concreto.
+Los parámetros de generación son los ajustes que controlan cómo escribe el modelo cada respuesta, como **Temperature** (Temperatura) y **Max Output Tokens** (Máximo de tokens de salida). Los presets (ajustes guardados) y los modelos aportan valores predeterminados, y la sección **Advanced Parameters** (Parámetros avanzados) de **Chat Settings** (Ajustes del chat) los sustituye para un chat. Los valores predeterminados funcionan bien para el chat normal y el roleplay, así que cambia estos ajustes solo para arreglar un problema concreto.
 
 ## Dónde encontrarlos
 
 | Qué | Dónde |
 | --- | --- |
 | Valores iniciales de un preset | **Presets**, abre un preset, pestaña **Parameters** (Parámetros) |
-| Valores guardados en una cuenta | **Connections** (Conexiones), abre la cuenta, sección **Default chat parameters** (Parámetros de chat predeterminados) |
+| Valores guardados en un modelo | **Connections** (Conexiones), abre el modelo, sección **Default chat parameters** (Parámetros de chat predeterminados) |
 | Sustituciones para un chat | **Chat Settings**, sección **Advanced Parameters** |
 
 Los presets no fijan límites de tokens de contexto ni de salida. Configura la ventana de contexto en **Connections**, y los límites de salida en **Connections** o en **Advanced Parameters**. Los archivos de preset antiguos siguen cargándose, pero se ignoran sus límites de tokens guardados. El **Marinara's Universal Preset** integrado no aporta ningún parámetro de generación.
@@ -38,7 +38,7 @@ Cada parámetro numérico tiene una casilla de entrada y, salvo **Min P**, un in
 
 **Frequency** y **Presence** son las penalizaciones por repetición.
 
-**Reasoning Effort** (Esfuerzo de razonamiento) le dice a un modelo con capacidad de razonamiento, uno que primero resuelve un problema en pasos ocultos, cuánto razonar antes de responder. Las opciones son **Off**, **Low**, **Medium**, **High**, **Extra high** y **Maximum**. Si el modelo no admite tu nivel, Marinara lo baja al nivel más fuerte que el modelo permite. Después de elegir un modelo, los botones llevan el nombre del nivel que recibe ese modelo, así que **Maximum** puede aparecer como **Max**, **Extra high** o **High**.
+**Reasoning Effort** (Esfuerzo de razonamiento) le dice a un modelo con capacidad de razonamiento, uno que primero resuelve un problema en pasos ocultos, cuánto razonar antes de responder. Las opciones son **Off**, **Low**, **Medium**, **High**, **Extra high** y **Maximum**. Gemini Helium tiene además **Minimal**. Si el modelo no admite tu nivel, Marinara lo baja al nivel más fuerte que el modelo permite. Después de elegir un modelo, los botones llevan el nombre del nivel que recibe ese modelo, así que **Maximum** puede aparecer como **Max**, **Extra high** o **High**.
 
 - Con el interruptor de envío activado, **Off** le pide al proveedor que desactive el razonamiento, cuando se sabe que el modelo lo admite. Algunos modelos no pueden desactivar el razonamiento y pueden seguir devolviéndolo. Elige un modelo sin razonamiento cuando sea imprescindible que no lo haya.
 - Con el interruptor de envío desactivado, no se envía ninguna preferencia de razonamiento, y el proveedor usa su propio valor predeterminado.
@@ -75,7 +75,7 @@ En los **Advanced Parameters** de un chat, solo **Max Output Tokens** y **Reason
 
 ## Valores predeterminados
 
-Estos son los valores que muestra el editor, no siempre lo que se envía. Sin preset, la generación empieza con 4096 tokens de salida antes de aplicar las sustituciones de la cuenta y del chat. La línea **Effective** (Efectivo) muestra el valor resultante.
+Estos son los valores que muestra el editor, no siempre lo que se envía. Sin preset, la generación empieza con 4096 tokens de salida antes de aplicar las sustituciones del modelo y del chat. La línea **Effective** (Efectivo) muestra el valor resultante.
 
 | Parámetro | Valor inicial | Enviado de forma predeterminada |
 | --- | --- | --- |
@@ -108,8 +108,8 @@ Un valor sigue mostrándose en la casilla cuando su interruptor de envío está 
 
 **Custom Parameters** (Parámetros personalizados) te permite agregar ajustes en bruto para los que Marinara no tiene un campo. Escribe un objeto JSON, y Marinara lo fusiona en la solicitud.
 
-- Guardados como valores predeterminados de la cuenta, se envían en cada generación de texto que usa la cuenta: Conversation, Roleplay, Game, Noodle, resúmenes, agentes y paquetes de agentes instalados. Esto incluye los endpoints personalizados de tu propia máquina.
-- Los Custom Parameters por chat se agregan para ese chat y sustituyen las claves coincidentes de la cuenta.
+- Guardados como valores predeterminados de un modelo, se envían en cada generación de texto que usa el modelo: Conversation, Roleplay, Game, Noodle, resúmenes, agentes y paquetes de agentes instalados. Esto incluye los endpoints personalizados de tu propia máquina.
+- Los Custom Parameters por chat se agregan para ese chat y sustituyen las claves coincidentes guardadas en el modelo.
 - Una clave incorrecta puede hacer que el proveedor rechace la solicitud. Usa `true`, `false` y `null` en minúsculas. Deja esto vacío salvo que la guía de un proveedor te diga que agregues una clave.
 
 ## Service Tier
@@ -118,22 +118,22 @@ Un valor sigue mostrándose en la casilla cuando su interruptor de envío está 
 
 ## Save as Connection Default
 
-En la parte inferior de **Advanced Parameters**, **Save as Connection Default** guarda tus valores actuales en la cuenta. Los chats nuevos que usan esa cuenta parten entonces de ellos. Solo aparece para una cuenta normal y guardada. Está oculto para el grupo aleatorio y para el modelo integrado.
+En la parte inferior de **Advanced Parameters**, **Save as Connection Default** guarda tus valores actuales en el modelo. Los chats nuevos que usan ese modelo parten entonces de ellos. Solo aparece para un modelo normal y guardado. Está oculto para el grupo aleatorio y para el modelo integrado.
 
-**Reset to Defaults** (Restablecer valores predeterminados) borra todos los cambios por chat y devuelve el chat a sus ajustes heredados. Los interruptores de envío heredados siguen la cuenta seleccionada. Un interruptor de envío que cambiaste tú sigue siendo una sustitución del chat hasta que lo restablezcas.
+**Reset to Defaults** (Restablecer valores predeterminados) borra todos los cambios por chat y devuelve el chat a sus ajustes heredados. Los interruptores de envío heredados siguen el modelo seleccionado. Un interruptor de envío que cambiaste tú sigue siendo una sustitución del chat hasta que lo restablezcas.
 
 ## Cómo se superponen y sustituyen los valores predeterminados
 
 Marinara resuelve cada parámetro recorriendo esta lista. Los elementos posteriores sustituyen a los anteriores.
 
-1. Los **Parameters** del preset, o los valores predeterminados integrados si no se usa ningún preset. La salida empieza en 4096 tokens, porque los presets no pueden fijar límites de salida. En Roleplay, el preset asignado en la cuenta tiene prioridad sobre el preset seleccionado en el chat.
-2. Los **Default chat parameters** de la cuenta.
+1. Los **Parameters** del preset, o los valores predeterminados integrados si no se usa ningún preset. La salida empieza en 4096 tokens, porque los presets no pueden fijar límites de salida. En Roleplay, el **Prompt preset override** (Reemplazo del preset de prompt) de un modelo tiene prioridad sobre el preset seleccionado en el chat.
+2. Los **Default chat parameters** del modelo.
 3. Los **Advanced Parameters** de este chat.
-4. Límites de salida. Game aplica el límite de salida conocido del modelo, y el **Max output tokens override** (Sustitución del máximo de tokens de salida) de la cuenta limita las solicitudes en todos los modos. El contexto disponible puede reducir aún más el presupuesto.
+4. Límites de salida. Game aplica el límite de salida conocido del modelo, y el **Max output tokens override** (Sustitución del máximo de tokens de salida) guardado en el modelo limita las solicitudes en todos los modos. El contexto disponible puede reducir aún más el presupuesto.
 
-La línea **Effective** junto a un parámetro muestra el valor que se usa y de qué capa viene, por ejemplo **Effective: 16384 · this chat**, o **Effective: 4096 · output token cap** cuando se aplica un límite de la cuenta. Un interruptor de envío desactivado muestra **not sent**. Los proveedores todavía pueden exigir parámetros o ajustar valores no compatibles. Custom Parameters y el ajuste al contexto pueden cambiar la solicitud final. Restablecer los parámetros del chat solo quita la sustitución de este chat (elemento 3). El valor viene entonces de los **Default chat parameters** de la cuenta, si están configurados, o si no, del preset. Los límites de salida (elemento 4) se siguen aplicando después.
+La línea **Effective** junto a un parámetro muestra el valor que se usa y de qué capa viene, por ejemplo **Effective: 16384 · this chat**, o **Effective: 4096 · output token cap** cuando se aplica el límite guardado en el modelo. Un interruptor de envío desactivado muestra **not sent**. Los servicios todavía pueden exigir parámetros o ajustar valores no compatibles. Custom Parameters y el ajuste al contexto pueden cambiar la solicitud final. Restablecer los parámetros del chat solo quita la sustitución de este chat (elemento 3). El valor viene entonces de los **Default chat parameters** del modelo, si están configurados, o si no, del preset. Los límites de salida (elemento 4) se siguen aplicando después.
 
-Ningún modo añade sus propios valores por encima. Una [escena](../roleplay/scenes.md) sigue estas capas como cualquier chat de Roleplay. Game usa los parámetros guardados de la cuenta y del chat sin forzar el muestreo, el razonamiento ni un tamaño mínimo de salida.
+Ningún modo añade sus propios valores por encima. Una [escena](../roleplay/scenes.md) sigue estas capas como cualquier chat de Roleplay. Game usa los parámetros guardados del modelo y del chat sin forzar el muestreo, el razonamiento ni un tamaño mínimo de salida.
 
 ## Algunos modelos ignoran algunos parámetros
 
@@ -147,19 +147,19 @@ Con un modelo de enrutamiento automático que cambia qué modelo responde cada v
 
 ## Parámetros para agentes
 
-Las llamadas de los agentes usan los **Default chat parameters** guardados en la cuenta con la que se ejecutan: la cuenta propia del agente, o la del chat si el agente no tiene una. Los interruptores de envío y los límites del modelo se aplican como en una respuesta del chat. Las reglas de abajo indican cuándo usan los agentes los **Advanced Parameters** del chat.
+Las llamadas de los agentes usan los **Default chat parameters** guardados en el modelo con el que se ejecutan: el modelo propio del agente, luego el modelo con la tarea **Agents** (Agentes) y luego el modelo del chat. Los interruptores de envío y los límites del modelo se aplican como en una respuesta del chat. Las reglas de abajo indican cuándo usan los agentes los **Advanced Parameters** del chat.
 
 En Roleplay, **Reasoning Effort** del chat y su interruptor de envío también se aplican al **Prompt Model** de Illustrator. Las ilustraciones automáticas, los comandos del narrador y las ilustraciones manuales usan ese ajuste si lo has definido. El modelo de respaldo usa su propio nivel de razonamiento guardado cuando lo tiene.
 
 - **Se envían a los agentes:** Temperature, Top P, Top K, Frequency, Presence, Reasoning Effort, Verbosity, Service Tier, Custom Parameters, los encabezados personalizados y los parámetros adicionales que agregas en **Settings** (Configuración), luego **Advanced** (Avanzado) y luego **Parameters** (Parámetros), como Top A o una semilla. Un parámetro con el interruptor de envío desactivado no se envía.
 - **No se envían a los agentes:** Max Output Tokens, secuencias de parada, prefills, Thinking Tags y otros ajustes de formato del prompt. Cada agente conserva su propio **Max Output Tokens**.
-- **Temperature:** un agente usa la temperatura de la cuenta, o 0.7 si no hay ninguna guardada. Beholder siempre usa 0, y el escritor de prompts de Illustrator usa su propio valor. Durante una respuesta del chat, los agentes que usan la cuenta del chat toman la temperatura y los interruptores de envío que resolvió el chat. Los reintentos usan los valores guardados de la cuenta.
-- **Reasoning Effort:** el nivel que eliges, o **Off** (Desactivado), se aplica a todos los agentes de esa cuenta cuyo modelo lo admite. **Use custom defaults for this model** (Usar valores predeterminados personalizados para este modelo) inicia Reasoning Effort en **Maximum** en la mayoría de las cuentas (**Default** en Codex), así que los agentes razonan al nivel más alto, lo que es más lento y cuesta más. Elige un nivel inferior, o desactiva su interruptor de envío, para que razonen menos. Si no hay ningún nivel guardado, los agentes que responden en JSON piden desactivar el razonamiento, y los demás agentes dejan el valor predeterminado del modelo. Gemini 4 Argon y Carbon no pueden desactivar el razonamiento, así que en Google AI Studio y Vertex sus agentes envían **Medium** en su lugar, y los de Gemini 4 Hydrogen y Neon envían **High**.
-- **Espacio adicional para razonar:** cuando la cuenta guarda un Reasoning Effort, o el modelo es Gemini 4 Argon, Carbon, Hydrogen o Neon, Marinara agrega espacio para razonar además del **Max Output Tokens** del agente, dentro del límite de salida de la cuenta, el límite del modelo y el contexto libre. Un endpoint personalizado lo recibe incluso cuando no envía el nivel.
+- **Temperature:** un agente usa la temperatura guardada en el modelo, o 0.7 si no hay ninguna guardada. Beholder siempre usa 0, y el escritor de prompts de Illustrator usa su propio valor. Durante una respuesta del chat, los agentes que usan el modelo del chat toman la temperatura y los interruptores de envío que resolvió el chat. Los reintentos usan los valores guardados del modelo.
+- **Reasoning Effort:** el nivel que eliges, o **Off** (Desactivado), se aplica a todos los agentes de ese modelo, si el modelo lo admite. **Use custom defaults for this model** (Usar valores predeterminados personalizados para este modelo) inicia Reasoning Effort en **Maximum** en la mayoría de los servicios (**Default** en Codex), así que los agentes razonan al nivel más alto, lo que es más lento y cuesta más. Elige un nivel inferior, o desactiva su interruptor de envío, para que razonen menos. Si no hay ningún nivel guardado, los agentes que responden en JSON piden desactivar el razonamiento, y los demás agentes dejan el valor predeterminado del modelo. Gemini 4 Argon y Carbon no pueden desactivar el razonamiento, así que en Google AI Studio y Vertex sus agentes envían **Medium** en su lugar, y los de Gemini 4 Hydrogen, Gemini 4 Neon y Gemini Helium envían **High**.
+- **Espacio adicional para razonar:** cuando el modelo tiene guardado un Reasoning Effort, o es Gemini 4 Argon, Carbon, Hydrogen o Neon, o Gemini Helium, Marinara agrega espacio para razonar además del **Max Output Tokens** del agente, dentro del límite de salida guardado en el modelo, su propio límite y el contexto libre. Un endpoint personalizado lo recibe incluso cuando no envía el nivel.
 
-Los paquetes de agentes instalados siguen los mismos valores de la cuenta. Un valor que la cuenta guarda y envía sustituye lo que pide el paquete, y cualquier ajuste sin configurar conserva el valor propio del paquete. Si **Reasoning Effort** o **Max Output Tokens** están desactivados en la cuenta, no se envían, aunque el paquete los pida. Temperature y Verbosity empiezan desactivados, así que se conserva el valor propio del paquete.
+Los paquetes de agentes instalados siguen los mismos valores guardados. Un valor que el modelo guarda y envía sustituye lo que pide el paquete, y cualquier ajuste sin configurar conserva el valor propio del paquete. Si **Reasoning Effort** o **Max Output Tokens** están desactivados en el modelo, no se envían, aunque el paquete los pida. Temperature y Verbosity empiezan desactivados, así que se conserva el valor propio del paquete.
 
-Planificar una escena y el resumen que escribe **End Scene** (Terminar escena) siguen los valores de la cuenta de la misma manera. La planificación mantiene su propio límite de 16.384 tokens de salida, salvo que la cuenta guarde uno mayor, así que un valor pequeño guardado en **Max Output Tokens** no deja el plan a medias.
+Planificar una escena y el resumen que escribe **End Scene** (Terminar escena) siguen los valores guardados del modelo de la misma manera. La planificación mantiene su propio límite de 16.384 tokens de salida, salvo que el modelo guarde uno mayor, así que un valor pequeño guardado en **Max Output Tokens** no deja el plan a medias.
 
 ## Límites del historial del chat
 
@@ -196,7 +196,7 @@ Con **Memory Recall** activado, los mensajes se guardan para recuperarlos una ve
 
 **Exclude Past Reasoning** (Excluir el razonamiento anterior) está activado de forma predeterminada. Mantiene el razonamiento guardado de turnos anteriores fuera de los prompts nuevos. Déjalo activado salvo que tengas una razón clara para volver a enviar el razonamiento antiguo.
 
-Al desactivarlo aparece **Past reasoning blocks** (Bloques de razonamiento anteriores). El valor predeterminado es 1, que conserva el bloque de razonamiento disponible más reciente. Un valor de 0 incluye todos los bloques disponibles. Esto no borra los pensamientos guardados, y solo se puede reenviar el razonamiento que admite la cuenta actual.
+Al desactivarlo aparece **Past reasoning blocks** (Bloques de razonamiento anteriores). El valor predeterminado es 1, que conserva el bloque de razonamiento disponible más reciente. Un valor de 0 incluye todos los bloques disponibles. Esto no borra los pensamientos guardados, y solo se puede reenviar el razonamiento que admite el modelo actual.
 
 ## Image captioning
 
@@ -212,7 +212,7 @@ El cuadro también aparece cuando el interruptor está desactivado pero hay un m
 
 ### Qué se le pide al modelo de lectura
 
-En el panel **Connections**, haz clic en **All jobs** (Todas las tareas) y luego en el engranaje junto a **Image reading** (o elige **Image reading settings** (Ajustes de lectura de imágenes) debajo de la lista de modelos en **Model for Image reading** (Modelo para Lectura de imágenes)). Estos ajustes se aplican a todos los chats:
+En el panel **Connections**, abre la pestaña **Jobs** (Tareas) y luego haz clic en el icono de controles deslizantes junto a **Image reading** (o elige **Image reading settings** (Ajustes de lectura de imágenes) debajo de la lista de modelos en **Model for Image reading** (Modelo para Lectura de imágenes)). Estos ajustes se aplican a todos los chats:
 
 - **Instructions** (Instrucciones): el prompt del sistema que se envía con cada imagen. El **Captioning Prompt** propio de un chat lo reemplaza.
 - **Request** (Solicitud): el mensaje que se envía con cada imagen. `{{filename}}` se convierte en el nombre de archivo de la imagen.
@@ -221,7 +221,7 @@ En el panel **Connections**, haz clic en **All jobs** (Todas las tareas) y luego
 
 **Instructions** y **Request** tienen un botón de restablecer que recupera el texto integrado. Vacía **Answer length** (Longitud de respuesta) o **Temperature** para volver a usar su valor integrado. Si un modelo local describe bien una imagen cuando se lo pides directamente pero no a través de Marinara, copia el prompt del sistema y la pregunta que usas directamente en **Instructions** y **Request**. El razonamiento incluido en la respuesta de un modelo (`<think>…</think>`) se elimina de la descripción.
 
-Si no funcionó: cuando la descripción falla, porque la cuenta que genera las descripciones está rota, se eliminó o no devuelve nada, la respuesta se detiene con el error **Image captioning failed**. Marinara no envía la imagen en su lugar. Repara o cambia el modelo de descripción, o desactiva **Image captioning**.
+Si no funcionó: cuando la descripción falla, porque el modelo que genera las descripciones está roto, se eliminó o no devuelve nada, la respuesta se detiene con el error **Image captioning failed**. Marinara no envía la imagen en su lugar. Repara o cambia el modelo de descripción, o desactiva **Image captioning**.
 
 ## Guías relacionadas
 

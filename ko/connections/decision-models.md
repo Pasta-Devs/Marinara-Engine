@@ -12,19 +12,19 @@ Marinara는 판단 모델의 답으로 무엇을 할지 정하며, 그 답을 �
 
 1. 상단 바에서 **Connections**(연결)를 클릭한 다음 **Jobs**(작업) 탭을 클릭하세요.
 2. **Decision**(판단)을 클릭하세요. 목록이 열립니다.
-3. 모델을 고르세요. 목록에는 3개 그룹이 있습니다.
-   - **None (decisions off)**(없음, 판단 끔)가 기본값입니다. 아무것도 묻지 않으며, 에이전트 편집기의 활성화 질문 필드는 비활성 상태로 남습니다.
-   - **Built-in model**(내장 모델) 그룹에는 Marinara가 내 컴퓨터에서 실행하는 모델이 있습니다. **Built-in model**, **Built-in model (utility)**(내장 모델, 보조), **Built-in model (decisions)**(결정 사이드카, 실험적)입니다. 정보가 컴퓨터 밖으로 나가지 않습니다.
-   - **Connections** 그룹에는 판정에 답할 수 있는 내 계정이 있습니다. 호스팅 서비스이거나, 이미 실행 중인 서버의 채팅 모델입니다.
+3. 모델을 고르세요.
+   - 맨 아래 버튼인 **None (decisions off)**(없음, 판단 끔)가 기본값입니다. 아무것도 묻지 않으며, 에이전트 편집기의 활성화 질문 필드는 비활성 상태로 남습니다.
+   - Marinara가 내 컴퓨터에서 실행하는 모델은 목록 맨 위에 있습니다. **Built-in model**(내장 모델), **Built-in model (utility)**(내장 모델, 보조), **Built-in model (decisions)**(내장 모델, 판단)입니다. 정보가 컴퓨터 밖으로 나가지 않습니다.
+   - 그 아래에 내 계정이 있습니다. 호스팅 서비스이거나, 이미 실행 중인 서버의 채팅 모델입니다. 계정의 모델을 고르면 Marinara가 테스트하고, 통과한 경우에만 사용합니다.
 
    왼쪽에서 계정을 클릭하면 해당 계정의 모델을 살펴볼 수 있습니다. NanoGPT, OpenRouter 또는 Google Gemini 계정에서는 위쪽의 **Decision models**(판단 모델)에 전용 판단 모델이 먼저 표시되고, 아래쪽의 **Chat models**(채팅 모델)에 채팅 모델이 표시됩니다. Google Gemini의 채팅 모델은 판단에 답할 수 없어 판단 모델만 표시됩니다. 이전에 고른 판단 모델은 **Starred**(즐겨찾기) 위에 표시되며, 모델 이름 아래에 계정 이름이 나옵니다.
-4. 테스트하려면 행의 **Decision settings**(판단 설정) 톱니바퀴를 클릭한 다음 **Test**(테스트)를 클릭하세요. 이 버튼은 내장 모델 항목에 표시됩니다. TypeSafe, OpenRouter, NanoGPT 또는 Google Gemini 판단 모델은 **Edit model**(모델 편집)을 열고 **Test provider**(연결 테스트)를 클릭하세요. **Own decision server**(자체 판단 서버) 계정은 계정의 **⋯** 메뉴에서 **Test**를 사용하세요.
+4. 테스트하려면 행의 **Decision settings**(판단 설정) 슬라이더 아이콘을 클릭한 다음 **Test**(테스트)를 클릭하세요. 이 버튼은 내장 모델 항목에 표시됩니다. 계정의 판단 모델은 **Edit model**(모델 편집)을 열고 **Test provider**(연결 테스트)를 클릭하세요.
 
 테스트에 성공하면 "예"일 확률과 답하는 데 걸린 시간이 표시됩니다. 내 컴퓨터의 모델이라면 로그 확률을 사용할 수 있었는지, 모델이 바로 답하는지도 알려 줍니다. 로그 확률은 모델이 쓸 수 있는 각 단어에 대한 확신도 수치입니다. 테스트는 내 채팅이 아닌 고정된 샘플을 보냅니다.
 
 실패하면 메시지에 이유가 나옵니다. 흔한 원인은 키 거부, 서비스의 요청 제한, 내장 모델 미실행, 시간 제한 초과입니다. [문제 해결](#troubleshooting)을 참고하세요.
 
-지금 답할 수 없는 항목도 목록에 회색으로 남으며 이유가 함께 표시됩니다. **None**을 고르면 활성화 질문이나 판정문을 삭제하지 않고 판정을 끕니다.
+지금 답할 수 없는 모델은 목록에 나오지 않습니다. **None**을 고르면 활성화 질문이나 판정문을 삭제하지 않고 판정을 끕니다.
 
 <a id="which-one-to-pick"></a>
 
@@ -51,7 +51,7 @@ Android(Termux)에서는 **Built-in decision model**로 JevK5와 Liquid d1만 �
 
 1. **Jobs** 탭에서 **Decision**을 클릭하세요.
 2. **Built-in model**을 고르세요. **Built-in model (utility)**가 있다면 그쪽을 골라도 됩니다.
-3. **Decision settings** 톱니바퀴를 클릭한 다음 **Test**를 클릭하세요.
+3. **Decision settings** 슬라이더 아이콘을 클릭한 다음 **Test**를 클릭하세요.
 
 Marinara는 모델에 예/아니요 질문 하나를 보내 토큰 하나를 쓰게 하고, 그 토큰의 확률에서 답을 읽습니다. 답글은 작성하지 않으므로 요청이 짧습니다. 여러 답 중 하나를 고르는 질문은 답마다 예/아니요 질문 하나로 묻습니다.
 
@@ -73,9 +73,8 @@ Marinara는 모델에 예/아니요 질문 하나를 보내 토큰 하나를 쓰
 
 채팅 모델이 Ollama, LM Studio, llama.cpp 또는 다른 OpenAI 호환 서버에서 실행 중이라면, Marinara가 두 번째 사본을 로드하지 않고도 그 모델이 판정에 답할 수 있습니다.
 
-1. **Jobs** 탭에서 **Decision**을 클릭하세요. 선택 창에는 채팅 모델을 포함한 모든 계정의 모델이 표시됩니다. 또는 모델의 **⋯**을 클릭하고 **Use for…** → **Decision**을 고르세요.
-2. **Decision** 행의 톱니바퀴를 클릭한 다음 **Test**를 클릭하세요. 테스트에 성공하면 서버가 로그 확률을 반환했는지, 모델이 먼저 생각해야 했는지 알려 줍니다. **Done**(완료)을 클릭하세요.
-직접 만들 수도 있습니다. 소스가 **OpenAI-compatible chat model (Ollama, LM Studio, llama.cpp)**(OpenAI 호환 채팅 모델, Ollama, LM Studio, llama.cpp)인 Decision 계정을 쓰고, 채팅 계정과 같은 주소(예: Ollama라면 `http://localhost:11434/v1`)와 서버가 쓰는 모델 이름을 입력하세요.
+1. **Jobs** 탭에서 **Decision**을 클릭하세요. 선택 창에는 채팅 모델을 포함한 모든 계정의 모델이 표시됩니다. 쓸 모델을 클릭하세요. 또는 모델의 **⋯**을 클릭하고 **Use for…** → **Decision**을 고른 다음, **Test decision**(판단 테스트)과 **Done**(완료)을 차례로 클릭하세요.
+2. Marinara가 모델을 테스트하고, 서버가 로그 확률을 반환할 때만 사용합니다. 반환하지 않으면 행에 **No log-probabilities** 또는 오류가 표시되고 아무것도 바뀌지 않습니다.
 
 질문 방식은 내장 모델과 같습니다. 판정문마다 예/아니요 한 단어를 요청합니다. Marinara는 서버가 동시에 처리하는 요청 수를 알 수 없으므로 판정문을 하나씩 보냅니다. 계정의 **Thinking**은 항상 **Auto**입니다. 다른 컴퓨터에 있는 서버에는 `PROVIDER_LOCAL_URLS_ENABLED`가 필요합니다. [로컬 모델 또는 자체 호스팅 모델 연결하기](local-self-hosted.md)를 참고하세요.
 
@@ -114,26 +113,26 @@ Marinara는 모델에 예/아니요 질문 하나를 보내 토큰 하나를 쓰
 호스팅된 Decision 계정은 선택한 최근 메시지와 판정문을 서비스로 보내며 비용이 발생할 수 있습니다. Smart 응답 순서는 [캐릭터 명단](#what-the-model-sees)도 보냅니다.
 
 1. 상단 바에서 **Connections**를 클릭한 다음 **Add**(추가)를 클릭하세요.
-2. 유형 칩에서 **Decision**(결정)을 클릭한 다음 **TypeSafe** 또는 **Own decision server**를 클릭하세요. NanoGPT를 쓰려면 [NanoGPT로 연결하기](#through-nanogpt)를 참고하세요. OpenRouter나 Google Gemini를 쓰려면 [OpenRouter 또는 Google Gemini로 연결하기](#through-openrouter-or-google-gemini)를 참고하세요.
+2. 유형 칩에서 **Decision**(결정)을 클릭한 다음 **TypeSafe** 또는 **Own decision server**(자체 판단 서버)를 클릭하세요. NanoGPT를 쓰려면 [NanoGPT로 연결하기](#through-nanogpt)를 참고하세요. OpenRouter나 Google Gemini를 쓰려면 [OpenRouter 또는 Google Gemini로 연결하기](#through-openrouter-or-google-gemini)를 참고하세요.
 3. **API key**(API 키)를 입력하세요. **Own decision server**를 쓰려면 **Server address**(서버 주소)를 입력하세요. **Connect**(연결)를 클릭하세요.
 4. **Found in TypeSafe — use it for:** 아래의 **Decision**을 체크하고 **Done**(완료)을 클릭하세요. 이제 **Jobs** 탭의 **Decision**에 모델이 표시됩니다.
-5. 테스트하려면 패널에서 모델을 클릭해 **Edit model**을 연 다음 **Provider tests**(연결 테스트) 카드의 **Test provider**를 클릭하세요. **Own decision server** 모델에는 그곳에 **Test provider** 버튼이 없습니다. 대신 패널에서 계정의 **⋯** 메뉴를 열고 **Test**를 클릭하세요.
+5. 테스트하려면 패널에서 모델을 클릭해 **Edit model**을 연 다음 **Provider tests**(연결 테스트) 카드의 **Test provider**를 클릭하세요.
 
 **Test provider**가 성공하면 확률, 답하는 데 걸린 시간, 계정의 시간 제한이 표시됩니다. **⋯** 메뉴에 있는 계정의 **Test**는 작동 여부와 걸린 시간만 알려 줍니다. 테스트는 최소 10초를 기다리며, 시간 제한이 그보다 길면 제한보다 5초 더 기다립니다. 답이 제한보다 오래 걸렸다면 결과에 그렇게 표시됩니다. 채팅에서는 그 답이 답 없음으로 처리됩니다.
 
 실패했다면 [문제 해결](#troubleshooting)을 참고하세요.
 
-판단 모델에는 다음 필드가 있습니다. 패널에서 모델을 클릭해 **Edit model**(모델 편집)을 열거나, **Jobs** 탭에서 **Decision** 옆의 톱니바퀴를 클릭해 현재 모델의 **Decision settings**(판단 설정)를 여세요.
+판단 모델에는 다음 필드가 있습니다. 패널에서 모델을 클릭해 **Edit model**(모델 편집)을 열거나, **Jobs** 탭에서 **Decision** 옆의 슬라이더 아이콘을 클릭해 현재 모델의 **Decision settings**(판단 설정)를 여세요.
 
 | 필드 | 하는 일 |
 | --- | --- |
-| **Decision source**(판단 소스) | **TypeSafe**, **OpenRouter**, **NanoGPT**, **Google Gemini**, **Custom System One endpoint**(사용자 지정 System One 엔드포인트) 또는 **OpenAI-compatible chat model (Ollama, LM Studio, llama.cpp)**입니다. 모델을 만들 때 고정됩니다. |
+| **Decision source**(판단 소스) | **TypeSafe**, **OpenRouter**, **NanoGPT**, **Google Gemini**, **Custom System One endpoint**(사용자 지정 System One 엔드포인트) 또는 **OpenAI-compatible chat model (Ollama, LM Studio, llama.cpp)**(OpenAI 호환 채팅 모델)입니다. 모델을 만들 때 고정됩니다. |
 | **API key source**(API 키 소스) | **Enter a separate key (optional for local servers)**(별도의 키를 입력하세요, 로컬 서버는 선택 사항) 또는 다른 계정의 **Use key from …**(…의 키 사용)입니다. 연결된 키는 이후의 키 변경을 따라갑니다. 사용자 지정 System One 모델이나 OpenAI 호환 모델은 두 주소의 스킴, 호스트, 포트가 같을 때만 사용자 지정 채팅 계정의 키를 빌릴 수 있습니다. |
 | **Recent-message token budget**(최근 메시지 토큰 예산) | 보낼 채팅의 추정 토큰 수입니다. 1부터 30,000까지입니다. 기본값은 TypeSafe, OpenRouter, NanoGPT, Google Gemini가 30,000, 사용자 지정 서버가 3,500입니다. NanoGPT, OpenRouter 또는 Google Gemini 계정의 판단 모델 입력 한도가 이보다 작으면 그 한도의 4분의 3을 사용합니다. Marinara는 오래된 메시지부터 버린 다음 가장 최신 메시지의 앞부분을 잘라 냅니다. 거부되거나 예산을 넘긴 요청은 답 없음이 됩니다. |
 | **Time limit (seconds)**(제한 시간, 초) | 채팅 중 판정문 하나마다 기다리는 시간입니다. 0.5부터 30까지입니다. 기본값은 1.5이며, NanoGPT와 OpenAI 호환 채팅 모델은 4입니다. [시간 제한](#time-limits)을 참고하세요. |
 | **Custom Request Headers**(사용자 지정 요청 헤더) | 각 판단 요청에 추가할 헤더를 JSON 객체로 지정합니다. 예를 들어 `{"x-billing-mode": "paygo"}`를 쓸 수 있습니다. 키는 넣을 수 없으며 인증 헤더는 거부됩니다. |
 
-TypeSafe는 `https://api.typesafe.ai`로 요청을 보냅니다. **Base URL**(기본 URL)을 TypeSafe의 API를 실행하는 다른 서버로 바꿀 수 있으며, 이때 `/v1/systemone`은 빼고 입력합니다. 이 경우에도 TypeSafe 키가 필요하며 키는 그 서버로 전송됩니다. **Custom System One endpoint**는 Open-Jev나 [Strands decider](#run-strands-decider-yourself)처럼 직접 실행하는 System One 서버를 받습니다. 주소는 `/v1/systemone` 없이 입력하세요. Ollama 같은 채팅 모델 서버는 System One을 사용하지 않습니다. 이런 서버에는 **OpenAI-compatible chat model**을 사용하세요.
+TypeSafe는 `https://api.typesafe.ai`로 요청을 보냅니다. **Base URL**(기본 URL)을 TypeSafe의 API를 실행하는 다른 서버로 바꿀 수 있으며, 이때 `/v1/systemone`은 빼고 입력합니다. 이 경우에도 TypeSafe 키가 필요하며 키는 그 서버로 전송됩니다. **Custom System One endpoint**는 Open-Jev나 [Strands decider](#run-strands-decider-yourself)처럼 직접 실행하는 System One 서버를 받습니다. 주소는 `/v1/systemone` 없이 입력하세요. Ollama 같은 채팅 모델 서버는 System One을 사용하지 않습니다. 이런 서버는 [이미 실행 중인 서버에서 사용하기](#on-a-server-you-already-run)를 참고하세요.
 
 <a id="through-nanogpt"></a>
 
@@ -143,7 +142,7 @@ NanoGPT에는 Jev Latest와 같은 자체 판단 모델이 있습니다. Marinar
 
 1. 평소처럼 NanoGPT를 연결하세요. **Add**의 **Decision** 유형에도 NanoGPT가 표시됩니다.
 2. **Found in NanoGPT — use it for:**(NanoGPT에서 찾은 항목의 용도)에서 **Decision**을 체크하세요. Marinara는 구독에 포함된 판단 모델을 고르며 Jev Latest를 우선합니다.
-3. 다른 모델을 고르려면 NanoGPT 계정의 **⋯**, **Add model**(모델 추가), **Decision** 탭 순으로 클릭하세요. 판단 모델만 나열됩니다. 구독에 포함된 모델에는 **Plan**(요금제) 표시가 붙습니다. 모델을 고른 뒤 **Test decision**(판단 테스트)을 클릭하세요.
+3. 다른 모델을 고르려면 NanoGPT 계정의 **⋯**, **Add model**(모델 추가), **Decision** 탭 순으로 클릭하세요. 판단 모델만 나열됩니다. 구독에 포함된 모델에는 **Plan**(요금제) 표시가 붙습니다. 모델을 고른 뒤 **Test decision**을 클릭하세요.
 
 판단 모델은 채팅할 수 없으므로 채팅 모델 목록에 표시되지 않습니다.
 
@@ -275,7 +274,7 @@ Kaelen speaks normally.
 
 - **테스트 실패.** 메시지에 이유가 나옵니다. 키 거부, 서비스의 요청 제한, 내장 모델 미실행, Decision 모델 미설치, 예/아니요로 답하지 않음, 시간 초과 중 하나입니다.
 - **선택 창에 계정의 Decision models가 표시되지 않습니다.** 저장된 모델 목록이 판단 모델보다 오래되었습니다. 선택 창에서 계정 이름 옆의 새로 고침 버튼을 누르세요.
-- **서버에 해당 엔드포인트가 없음.** Decision 소스와 서버가 맞지 않습니다. Ollama, LM Studio 및 다른 채팅 모델 서버에는 **OpenAI-compatible chat model**이 필요합니다. **Custom System One endpoint**는 Open-Jev 같은 System One 서버 전용입니다.
+- **서버에 해당 엔드포인트가 없음.** Decision 소스와 서버가 맞지 않습니다. **Custom System One endpoint**는 Open-Jev 같은 System One 서버 전용입니다. Ollama, LM Studio 및 다른 채팅 모델 서버는 평소처럼 연결한 다음 [이미 실행 중인 서버에서 사용하기](#on-a-server-you-already-run)를 참고하세요.
 - **답이 시간 제한을 넘기거나 판정이 가끔만 작동함.** 서비스가 때때로 **Time limit**보다 느립니다. 여러 번 테스트하고 가장 느린 답보다 제한을 높이세요.
 - **활성화 질문이 있는 에이전트가 매 턴 실행됨.** Decision 모델이 설정되지 않았거나 답하지 않아, 에이전트가 질문이 없는 것처럼 실행됩니다. 테스트를 실행하세요.
 - **프롬프트의 판정 분기가 나타나지 않음.** [판정 분기가 나타나지 않을 때](../prompts/conditional-prompts.md#when-a-decision-branch-never-appears)를 참고하세요.
@@ -338,7 +337,7 @@ Custom System One 계정 뒤에서 직접 호스팅하는 Open-Jev도 0.5를 사
 
 ## 기타 설정
 
-다음 설정은 **Decision settings** 톱니바퀴 안에 있습니다.
+다음 설정은 슬라이더 아이콘으로 여는 **Decision settings** 안에 있습니다.
 
 - **Also use it to pick who speaks in Smart response order**(스마트 응답 순서에서 발언자를 정하는 데도 사용)는 기본적으로 꺼져 있습니다. [그룹 채팅](../chats/group-chats.md#response-order-individual-only)을 참고하세요.
 - **Decision statements per turn**(턴당 판단문 수)은 프롬프트와 로어북 판정문 계획을 제한합니다. 기본값은 32, 최대 255입니다. 이 허용량은 여러 단계에 적용되며 한 턴의 모든 요청이나 지출에 대한 단일 한도가 아닙니다. 에이전트 활성화 질문과 Smart 응답 순서는 별개입니다. [제한과 비용](../prompts/conditional-prompts.md#limits-and-cost)을 참고하세요.
@@ -360,7 +359,7 @@ Custom System One 계정 뒤에서 직접 호스팅하는 Open-Jev도 0.5를 사
    NVIDIA GPU나 Apple silicon이 있으면 사용하고, 없으면 프로세서에서 더 느리게 실행됩니다. 처음 시작할 때 모델과 약 4.6 GB의 기본 가중치를 다운로드하며, Python 패키지는 약 5.5 GB를 차지합니다. 서버에 비밀번호가 없으므로 `127.0.0.1`에서만 실행하세요.
 
 2. **Server address**가 `http://127.0.0.1:8000`인 **Own decision server** 계정을 추가하세요. 모델 이름은 아무것이나 써도 됩니다.
-3. **Decision** 행에서 이 모델을 고른 다음 계정의 **⋯** 메뉴에 있는 **Test**로 테스트하세요. 시작 후 첫 답은 약 2초가 걸려 기본 시간 제한보다 길므로, 채팅 전에 한 번 테스트하세요.
+3. **Decision** 행에서 이 모델을 고른 다음 **Edit model**의 **Test provider**로 테스트하세요. 시작 후 첫 답은 약 2초가 걸려 기본 시간 제한보다 길므로, 채팅 전에 한 번 테스트하세요.
 
 확률이 보정되어 있으므로, 직접 호스팅하는 Open-Jev와 달리 기본 임계값 0.5가 적합합니다([임계값](#thresholds) 참고). 답이 표현에 좌우되므로 [판정문 작성하기](../prompts/conditional-prompts.md#writing-statements)를 따르세요.
 

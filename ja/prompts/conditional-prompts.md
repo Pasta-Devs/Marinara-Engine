@@ -140,7 +140,7 @@ Before replying, write your plan inside <plan></plan> tags.
 
 条件は、チャット内で起きていることをDecisionモデルに尋ねることもできます。Decisionモデルは小型のモデルで、直近の数件のメッセージと自分で書いた判定文を読み、その文が真かどうかを答えます。チャットには何も書き込みません。これにより、プリセット、カード、ロアブックのエントリー、エージェントのプロンプトが、指示を該当するターンだけに送れます。
 
-始める前に: **Connections**(接続)パネルの**Decision model**(判定モデル)でDecisionモデルを選んでください。どういうものか、どう選ぶかは[Decisionモデル](../connections/decision-models.md)を参照してください。ロアブックのエントリー全体が起動するかどうかを決めるには、代わりにエントリーの[Decision](../lorebooks/entries.md#decision-activation)欄を使います。
+始める前に: **Connections**(接続)パネルの**Jobs**(役割)タブで**Decision**(判断)をクリックし、モデルを選んでください。どういうものか、どう選ぶかは[Decisionモデル](../connections/decision-models.md)を参照してください。ロアブックのエントリー全体が起動するかどうかを決めるには、代わりにエントリーの[Decision](../lorebooks/entries.md#decision-activation)欄を使います。
 
 はい・いいえで答える(`decision:`)ほか、複数の回答から1つを選ぶ(`decision_choice:`)こともできます。画像を読み取れる内蔵モデルなら、チャットの画像やクリップも参照できます。回答の種類と詳しい例は、[判定モデルが答えられること](../connections/decision-models.md#what-a-decision-model-can-answer)を参照してください。
 
@@ -296,7 +296,7 @@ Describe the new weather in a sentence.
 
 表現を試すには、次の手順に従います。
 
-1. **Decision model**でモデルを選び、**Test**(テスト)をクリックします。これは固定のサンプルで接続を確認するもので、自分の判定文は試しません。
+1. **Connections**パネルの**Jobs**タブで、**Decision**の横のスライダーのアイコンをクリックし、**Test**(テスト)をクリックします。オンラインのサービスで動くモデルの場合は、代わりにそのモデルの**Edit model**(モデルの編集)を開き、**Test provider**(プロバイダーをテスト)をクリックします。これは固定のサンプルで接続を確認するもので、自分の判定文は試しません。
 2. プロンプトに判定文を加え、真になるはずのメッセージと偽になるはずのメッセージを送ります。
 3. **Peek Prompt**で、どの分岐が送られたかを確認します。**Decision diagnostics**(Decision診断)を開き、**Test decisions**(判断をテスト)を選ぶと、返信を生成せずに新しい回答を得られます。ホスト型でのテストには料金がかかる場合があります。[判定文のテスト](../chats/peek-prompt.md#testing-decision-statements)を参照してください。
 4. 表現を調整して、もう一度テストします。実際の生成での回答を見るには、Debug Modeか[デバッグログ](../CONFIGURATION.md#logging-levels)をオンにしてください。
@@ -309,7 +309,7 @@ Describe the new weather in a sentence.
 
 #### 判定文の枠
 
-**Decision model**の下にある**Decision statements per turn**は、デフォルトで32です。これはすべてのDecisionリクエストや支出に対する単一の上限ではありません。Marinaraはこれを段階ごとに適用します。
+**Decision settings**(判定の設定、**Decision**の横のスライダーのアイコン)にある**Decision statements per turn**は、デフォルトで32です。これはすべてのDecisionリクエストや支出に対する単一の上限ではありません。Marinaraはこれを段階ごとに適用します。
 
 1. メインのチャットプロンプトの判定文を、枠の範囲内で計画します。ロアブックの判定は、残りの枠を使います。
 2. 返信の前や返信と並行して動くエージェントは、メインのプロンプトとまとめた計画になり、枠をもう一度使います。この段階ではロアブックの使用分を差し引かないため、合計が設定値を超えることがあります。
@@ -349,7 +349,7 @@ Marinaraは通常、同じターンと同じDecisionモデルに対する正常�
 4. 計画の段階の判定文が多すぎて、枠を超えています。
 5. 回答はしているものの、しきい値に届いていません。たいていは表現が原因です。
 
-**Test**の結果を確認し、**Peek Prompt**で実際に送られた分岐を見てください。Peek Promptには、まだ回答のない判定文が一覧表示され、それらはいいえとして扱われます。ログレベルをdebugにすると、各判定文、その回答、はいとして扱われたかどうかが記録されます。[ログレベル](../CONFIGURATION.md#logging-levels)を参照してください。プリセットの構造が問題になることはまれです。たいていは判定文の表現か、プロンプトに毎回必要なテキストを分岐に入れたことが原因です。
+**Test**または**Test provider**の結果を確認し、**Peek Prompt**で実際に送られた分岐を見てください。Peek Promptには、まだ回答のない判定文が一覧表示され、それらはいいえとして扱われます。ログレベルをdebugにすると、各判定文、その回答、はいとして扱われたかどうかが記録されます。[ログレベル](../CONFIGURATION.md#logging-levels)を参照してください。プリセットの構造が問題になることはまれです。たいていは判定文の表現か、プロンプトに毎回必要なテキストを分岐に入れたことが原因です。
 
 ## 関連ガイド
 

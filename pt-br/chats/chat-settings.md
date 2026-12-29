@@ -76,7 +76,7 @@ As seções que você vê dependem do modo do chat. A seção **Impersonate** é
 - **Function Calling** (chamada de funções): permite que o modelo use ferramentas (funções) neste chat.
 - **Translation** (tradução): tradução automática das mensagens. Veja [Tradução de mensagens](../integrations/message-translation.md).
 
-Os chats de Conversation também têm as seções Autonomous Messaging (os personagens mandam mensagem para você primeiro), Commands (ações que os personagens fazem por conta própria), **Automatic Summarization** (resumo automático) e de notas. Elas são explicadas em [Conversation Mode: primeiros passos](../conversation/getting-started.md).
+Os chats de Conversation também têm as seções Autonomous Messaging (os personagens mandam mensagem para você primeiro), Commands (ações que os personagens fazem por conta própria) e **Automatic Summarization** (resumo automático). Elas são explicadas em [Conversation Mode: primeiros passos](../conversation/getting-started.md).
 
 ## Escolha o modelo de um chat
 

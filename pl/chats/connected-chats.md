@@ -87,7 +87,7 @@ Przełącznik **Story details** (szczegóły fabuły) znajdziesz w sekcji **Conn
 
 - **Scena.** Miejsce, godzina, data i pogoda z trackera World State.
 - **Postacie.** Z ostatniego zapisu agenta [Character Tracker](../agents/built-in-agents.md#character-tracker) czat odczytuje nastrój i strój każdej postaci oraz to, czy jest teraz w scenie i gdzie się znajduje. Przy nieobecnej postaci widzi, gdzie i kiedy ostatnio pojawiła się w fabule.
-- **Myśli i cele.** W czacie z jedną postacią oraz w grupie, w której każda postać odpowiada osobno (**Individual**), postać dostaje tylko własne myśli i cele. W trybie Merged (**Grouped** w czacie Conversation) powstaje jedna wspólna odpowiedź, więc prompt zawiera myśli i cele wszystkich postaci wraz z ich imionami. Gdy ponownie generujesz własną wiadomość, do promptu nie trafiają niczyje myśli ani cele.
+- **Myśli i cele.** W czacie z jedną postacią oraz w grupie, w której każda postać odpowiada osobno (**Individual**), postać dostaje tylko własne myśli i cele. W grupie w trybie **Grouped** (grupowo) powstaje jedna wspólna odpowiedź, więc prompt zawiera myśli i cele wszystkich postaci wraz z ich imionami. Gdy ponownie generujesz własną wiadomość, do promptu nie trafiają niczyje myśli ani cele.
 
 W czacie Conversation poza fabułą wszystkie te dane są oznaczone jako część fabuły. Postacie wiedzą, co noszą, czują i myślą bohaterowie, których tam grają.
 
@@ -103,7 +103,7 @@ W czacie Conversation nie uruchamia się żaden tracker. Nie wymaga to dodatkowe
 
 Czat Conversation może też wiedzieć o innych czatach swoich postaci bez żadnego połączenia. **Cross-Chat Awareness** to przełącznik w sekcji **Connected Chats** czatu Conversation. Jego opis brzmi "Characters know what happens in their other chats". Kiedy postać występuje w kilku czatach Conversation, potrafi pamiętać to, co wydarzyło się w pozostałych, i o tym wspominać. Marinara dobiera te czaty po wspólnej postaci, a nie po wspólnym użytkowniku. Przełącznik jest domyślnie włączony.
 
-W prompcie każdy wiersz z innego czatu podaje, kto mówił. Odpowiedź w czacie grupowym w trybie Merged jest dzielona na jeden wiersz na postać, karta **From** z Roleplay jest odczytywana jako treść narracji, a informacje przekazane w odpowiedzi poleceniem `[influence]` są oznaczone jako przekazane. Wiadomości ukryte przed postacią pozostają przed nią ukryte także w jej pozostałych czatach.
+W prompcie każdy wiersz z innego czatu podaje, kto mówił. Odpowiedź w czacie grupowym w trybie **Grouped** jest dzielona na jeden wiersz na postać, karta **From** z Roleplay jest odczytywana jako treść narracji, a informacje przekazane w odpowiedzi poleceniem `[influence]` są oznaczone jako przekazane. Wiadomości ukryte przed postacią pozostają przed nią ukryte także w jej pozostałych czatach.
 
 <a id="passing-information-across-the-link"></a>
 
@@ -147,7 +147,7 @@ Karty pokazują, co wysłano z jednego czatu do drugiego. Każda ma przycisk **O
 - **You texted Raven** w Roleplay, z którego ją wysłano: wiadomość tekstowa wysłana z fabuły przez **Text a character** lub `/dm`. Dla czatu prywatnego jest tam **privately**, w przeciwnym razie nazwa czatu, do którego trafiła.
 - **Text from Raven** w Roleplay po twojej wiadomości: pierwsza odpowiedź Raven na nią, zatytułowana w ten sam sposób. Ponowne wygenerowanie tej odpowiedzi aktualizuje kartę.
 - **Texted from** i nazwa Roleplay nad tą wiadomością tekstową w czacie Conversation: skąd ją wysłano, z **Open chat**, żeby tam wrócić.
-- **From your texts with Raven** w Roleplay zaraz po ostatniej odpowiedzi narratora: to, co przekazał czat Conversation. Czat grupowy w trybie Merged jest wymieniony zamiast postaci, która odpowiedziała. Karta pojawia się, gdy tylko czat Conversation przekaże informacje. Twoja następna odpowiedź Roleplay jej używa.
+- **From your texts with Raven** w Roleplay zaraz po ostatniej odpowiedzi narratora: to, co przekazał czat Conversation. Czat grupowy w trybie **Grouped** jest wymieniony zamiast postaci, która odpowiedziała. Karta pojawia się, gdy tylko czat Conversation przekaże informacje. Twoja następna odpowiedź Roleplay jej używa.
 - **Texts with Raven** w Roleplay nad twoją wiadomością: nowe wiadomości tekstowe z tego czatu. Zobacz [Wiadomości tekstowe dołączają do fabuły](#texts-join-the-story).
 
 <a id="text-a-character-from-the-story"></a>

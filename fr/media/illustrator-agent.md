@@ -8,16 +8,17 @@ L'agent Illustrator est un agent de post-traitement : il s'exécute une fois que
 
 Il ne dessine pas à chaque message. Après avoir créé une image, il attend par défaut 5 messages acceptés, les tiens comme ceux de l'assistant, avant de pouvoir en créer une autre. Chaque chat Roleplay peut modifier ce nombre. Faire un swipe (réponse alternative) ou régénérer une réponse ne fait pas avancer le compteur. S'il juge qu'un moment ne mérite pas d'image, il le laisse passer.
 
-Il fonctionne dans les chats Roleplay et Game Mode. Son installation ajoute aussi les selfies et les [messages vidéo](../conversation/selfies.md#video-messages) en Conversation. La configuration décrite dans ce guide concerne Roleplay. Game Mode utilise un seul interrupteur (voir [Game Mode](#game-mode-the-game-illustrator-toggle)).
+Il fonctionne dans les chats Roleplay et Game Mode. Son installation ajoute aussi les selfies et les [messages vidéo](../conversation/selfies.md#video-messages) en Conversation. La configuration décrite dans ce guide concerne Roleplay. Game Mode a son propre interrupteur et ses propres options (voir [Game Mode](#game-mode-the-game-illustrator-toggle)).
 
 ## Avant de commencer
 
 L'agent Illustrator rédige le prompt, mais c'est un modèle d'image distinct qui dessine l'image. Il t'en faut un. Voir [Fournisseurs de génération d'images et configuration](image-providers.md).
 
-Tu peux lui fournir un modèle d'image de deux façons.
+Tu peux lui fournir un modèle d'image de plusieurs façons.
 
 1. Règle la tâche **Images** sur l'onglet **Jobs** (tâches) du panneau **Connections** (Connexions).
 2. Ou donne à l'agent Illustrator son propre modèle d'image sur son écran **Open Setup** (ouvrir la configuration).
+3. Ou choisis-en un pour ce chat seulement dans la liste **Image model** (modèle d'image) de la carte Illustrator, dans **Chat Settings**.
 
 Si aucun modèle d'image n'est trouvé, l'image échoue et l'application te demande d'en choisir un.
 
@@ -36,11 +37,11 @@ Une carte **Illustrator** avec ses propres options apparaît. Les agents consomm
 
 ### Game Mode : l'interrupteur Game Illustrator
 
-Game Mode n'a ni option **Prompt Mode** (mode de prompt) ni option **Prompt Model** (modèle de rédaction du prompt). Ouvre les **Chat Settings** de la partie et active **Game Illustrator** ("Auto-generate scene illustrations, NPC portraits, and location backgrounds during gameplay").
+Game Mode n'a pas de sélecteur **Prompt Mode** (mode de prompt). Ouvre les **Chat Settings** de la partie, trouve **Illustrator** sous **Agents** et active **Game Illustrator**. Il crée des illustrations de scène, des portraits de personnages et des arrière-plans de lieux pendant que tu joues. Ses autres options, comme **Automatic Visuals** (visuels automatiques) et **Prompt Model** (modèle de rédaction du prompt), apparaissent alors en dessous.
 
 ## Choisir un style graphique
 
-Le sélecteur **Prompt Mode** (libellé **Prompt** sur la carte) définit le style graphique de chaque prompt que l'agent Illustrator rédige. Un nouvel agent Illustrator démarre sur **Background**.
+Le sélecteur **Prompt Mode** (libellé **Prompt** sur la carte) définit le style graphique de chaque prompt que l'agent Illustrator rédige. Un nouvel agent Illustrator démarre sur **Illustration**.
 
 | Style | Ce qu'il dessine |
 | --- | --- |
@@ -118,7 +119,7 @@ Les clips utilisent le modèle vidéo défini sous **Scene Videos** (vidéos de 
 - Avec **Clips only**, chaque exécution produit un clip, **Video Run Interval** fixe la fréquence d'exécution d'Illustrator, et **Image Run Interval** est masqué.
 - Un chat sans valeur utilise la valeur **Video Run Interval** de l'écran **Open Setup**, ou 5.
 - **0** : Illustrator ne crée aucun clip de lui-même, y compris pour les images demandées avec `[illustrate]`, qui reçoivent leur image à la place.
-- Une réponse reçoit au plus le nombre de clips fixé par **Vidéos par réponse**, sous **Paramètres → Images et vidéo → Génération de vidéos**.
+- Une réponse reçoit au plus le nombre de clips fixé par **Vidéos max par réponse**, sous **Paramètres → Images et vidéo → Génération de vidéos**.
 - Tu peux toujours animer une image depuis la Gallery. Avec **Clips only**, le bouton **Illustrate** d'un message crée un clip.
 - Un swipe d'une réponse qui a reçu un clip compte comme une nouvelle réponse et peut recevoir son propre clip. Le swipe précédent garde son clip.
 
@@ -170,7 +171,7 @@ Les traits fixes viennent du champ **Appearance**. S'il contient déjà des tags
 
 Avec **Attach Card Appearance** activé, ce modèle reçoit aussi le texte Appearance complet de chaque fiche et de chaque persona du chat, pour que les fiches longues ou regroupant plusieurs personnages ne soient pas tronquées. Les fiches de groupe qui décrivent plusieurs personnages sous la forme `[NAME] tags | [NAME] tags` sont listées personnage par personnage. Le modèle copie les traits fixes dans la description correspondante, considère les tags de vêtements de la fiche comme une valeur par défaut que le tracker ou la scène remplace, et ignore les personnages absents de la scène. Quand des descriptions reviennent, Marinara ajoute une ligne d'apparence au prompt principal uniquement pour un personnage visible que le modèle a laissé sans description. Quand le modèle ignore complètement les descriptions, Marinara ajoute la ligne uniquement pour les personnages qu'il a listés comme visibles, et en omet un dont les tags sont déjà dans le prompt principal.
 
-Aucun réglage n'est nécessaire. Les descriptions n'apparaissent qu'avec NovelAI sur son propre serveur : un proxy ou un autre service n'est donc pas concerné. Avec **Afficher les prompts médias avant l'envoi** activé, la fenêtre de vérification liste les descriptions sous le prompt principal, en lecture seule. Modifie le prompt principal comme d'habitude.
+Aucun réglage n'est nécessaire. Les descriptions n'apparaissent qu'avec NovelAI sur son propre serveur : un proxy ou un autre service n'est donc pas concerné. Avec **Vérifier les prompts d'image et de vidéo** activé, la fenêtre de vérification liste les descriptions sous le prompt principal, en lecture seule. Modifie le prompt principal comme d'habitude.
 
 ## Enregistrement dans les galeries et inspection du prompt
 

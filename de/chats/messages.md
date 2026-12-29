@@ -40,6 +40,7 @@ Roleplay und Conversation merken sich jeweils ihre eigene Auswahl. Sie gilt für
 | **Change speaker** (Sprecher ändern) | Nur in Gruppenchats. Ordnet eine KI-Nachricht einem anderen Charakter zu, in Roleplay auch dem Erzähler. Siehe [Ändern, wer eine Nachricht gesagt hat](#change-who-said-a-message). |
 | **Hide from AI** / **Unhide from AI** (vor der KI verbergen / wieder für die KI sichtbar machen) | Schickt diese Nachricht nicht mehr an das Modell oder wieder mit. In einem Roleplay-Gruppenchat öffnet sich eine Charakterauswahl. |
 | **Bookmark, pin or note** (Lesezeichen, anheften oder Notiz) | Setzt ein Lesezeichen auf die Nachricht, heftet sie an, damit sie auch jenseits des Verlaufslimits im Prompt bleibt (bis zu 10 pro Chat), oder fügt eine **Private note** (private Notiz) hinzu. Das Modell sieht eine Notiz nie, es sei denn, du schaltest **Show the note to the narrator character** (Notiz dem Erzählercharakter zeigen) ein. Das funktioniert in Chats mit einem Charakter und in Gruppenchats mit einzelnen Antworten. |
+| **Masks** (Masken) | Nur in Roleplay, solange der Befehl **Masks** an ist. Zeigt die Wahrheit hinter den maskierten Formulierungen der Nachricht, damit du sie lesen, ändern oder entfernen kannst. Siehe [Eine Wahrheit hinter einer Formulierung verbergen](../roleplay/commands.md#hide-a-truth-behind-a-phrase). |
 | **Branch from here** (ab hier verzweigen) | Kopiert den Chat bis zu dieser Nachricht in eine neue Verzweigung. Nicht in Szenen-Chats. |
 | **Clone from here** (ab hier klonen) | Kopiert einen Szenen-Chat bis zu dieser Nachricht in ein neues Roleplay. Nur in Szenen-Chats. |
 | **Peek prompt** (Prompt einsehen) | Zeigt genau den Prompt für diese Antwort. Nur bei der neuesten KI-Nachricht. |
@@ -63,7 +64,7 @@ Mehr dazu: [Peek Prompt](peek-prompt.md), [Chat-Verzweigungen](branches.md), [Sz
 Mit zwei Einstellungen unter **Settings → General → Input & Editing** startest du eine Bearbeitung schneller. Beide sind standardmäßig an.
 
 - **Pfeiltaste nach oben bearbeitet letzte Nachricht**: Drück <kbd>Up</kbd>, solange das Eingabefeld leer ist.
-- **Doppelklick bearbeitet Nachrichten**: Doppelklick oder Doppeltipp auf eine Roleplay-Nachricht.
+- **Doppelklick bearbeitet Nachrichten in Roleplay**: Doppelklick oder Doppeltipp auf eine Roleplay-Nachricht.
 
 ## Eine Nachricht löschen
 
@@ -80,11 +81,9 @@ Mit zwei Einstellungen unter **Settings → General → Input & Editing** starte
 
 In der Auswahlleiste fügst du Nachrichten per Klick hinzu. **Select all messages above** (alle Nachrichten darüber auswählen) und **Select all messages below** (alle Nachrichten darunter auswählen) erweitern die Auswahl, **Unselect all** (Auswahl aufheben) leert sie, und **Delete selected** (ausgewählte löschen) entfernt die ausgewählten Nachrichten. Die Leiste zeigt, wie viele ausgewählt sind.
 
-Systemnachrichten wie die Zeile „joined the chat“ löschst du mit einem Klick, ganz ohne Dialogfenster.
-
 ## Swipes: alternative Antworten
 
-Ein Swipe ist eine Fassung einer KI-Antwort. Eine Nachricht kann mehrere davon enthalten, sodass du Antworten vergleichen und die behalten kannst, die dir gefällt. Sobald eine Nachricht zwei oder mehr hat, erscheint eine Swipe-Steuerung. Sie zeigt den aktiven Swipe und die Gesamtzahl, etwa „2/4“.
+Ein Swipe ist eine Fassung einer KI-Antwort. Eine Nachricht kann mehrere davon enthalten, sodass du Antworten vergleichen und die behalten kannst, die dir gefällt. In Conversation und Roleplay haben KI-Antworten eine Swipe-Steuerung, die den aktiven Swipe und die Gesamtzahl zeigt, etwa „2/4“. Soll sie erst erscheinen, wenn eine Nachricht zwei oder mehr Swipes hat, schalte unter **Settings → Appearance** (Einstellungen → Erscheinungsbild) die Option **Always show swipe controls** (Swipe-Menü immer anzeigen) aus.
 
 - **Previous swipe** (voriger Swipe) und **Next swipe** (nächster Swipe) blättern durch die Swipes.
 - Das Zahlenfeld springt zu einem Swipe. Tipp eine Nummer ein und drück <kbd>Enter</kbd>. Seine Beschriftung lautet **Jump to swipe 1-N**.

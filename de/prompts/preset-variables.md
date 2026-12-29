@@ -25,7 +25,8 @@ Eine Variable mit mehreren Optionen ist standardmäßig eine Einfachauswahl. Gew
 5. Fülle **Question (shown to user)** aus. Diesen Text liest, wer die Auswahl trifft.
 6. Bearbeite die Liste **Options** (Optionen). Jede Option hat ein **Label** (Beschriftung), das angezeigt wird, und einen **Value** (Wert), also den Text, der in den Prompt eingefügt wird. Ein leerer Wert fügt nichts ein.
 7. Wähle unter **Presentation** (Darstellung) **Auto**, eine Schaltflächen-Variante (**Radios** oder **Checkboxes**) oder eine kompakte Variante (**Dropdown** oder **Listbox**). Schalte **Alphabetical option display** ein, um die Optionen nach Beschriftung zu sortieren.
-8. Drück <kbd>Escape</kbd> oder klick auf **Done** (Fertig). Änderungen werden automatisch gespeichert, und die Fußzeile zeigt „Changes auto-save. Press Escape to close.“
+
+Änderungen werden automatisch gespeichert. Für einen langen Wert öffnet **Expand value editor** (Werteeditor ausklappen) ein größeres Fenster. Mit <kbd>Escape</kbd> oder einem Klick auf **Done** (Fertig) schließt du es.
 
 Schreib nun den Namen in Klammern in einen Prompt-Abschnitt. Setz zum Beispiel `{{tone}}` in einen Abschnitt und leg eine Variable namens `tone` mit den Optionen **Gentle** und **Harsh** an. Wird **Harsh** gewählt, erhält der Abschnitt deren Wert.
 
@@ -40,9 +41,9 @@ Jede Variable zeigt ihre Frage, ihren Platzhalter, etwa `{{tone}}`, und gegebene
 1. Wähle für jede Variable einen Wert.
 2. Klick auf **Confirm Choices** (Auswahl bestätigen).
 
-Die anderen Schaltflächen:
+Die anderen Bedienelemente:
 
-- **Save as default** (als Standard speichern) speichert deine Auswahl im Preset, sodass sie beim nächsten Mal schon eingetragen ist.
+- **Save as default** (als Standard speichern) ist ein Schalter. Schalte ihn ein, bevor du auf **Confirm Choices** (Auswahl bestätigen) klickst: Dann wird deine Auswahl im Preset gespeichert und ist beim nächsten Mal schon eingetragen.
 - **Skip** (überspringen) schließt das Fenster, ohne zu speichern.
 
 **Auswahl bestätigen** bleibt deaktiviert, bis jede Variable mit Einfachauswahl einen Wert hat. Bei Variablen vom Typ **Ein/Aus-Schalter** und **Mehrfachauswahl** brauchst du keine Auswahl zu treffen. Wechselst du zu einem anderen Preset, verwirft Marinara deine Auswahl für das bisherige.

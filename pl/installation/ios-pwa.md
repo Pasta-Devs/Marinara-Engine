@@ -20,7 +20,7 @@ Uruchom aplikację Marinara na jednym z tych urządzeń i pozostaw ją uruchomio
 
 ## Otwieranie aplikacji Marinara w przeglądarce Safari
 
-1. Na urządzeniu z serwerem wykonaj kroki z sekcji [Dostęp z telefonu lub tabletu](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet): ustaw logowanie i znajdź adres w **Settings → Advanced → Access** (Ustawienia → Zaawansowane → Dostęp). Jeśli nie ma tam adresu, zobacz [Samodzielne znalezienie adresu](../REMOTE_ACCESS.md#find-the-address-yourself).
+1. Na urządzeniu z serwerem wykonaj kroki z sekcji [Dostęp z telefonu lub tabletu](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet): ustaw logowanie i znajdź adres w **Settings → Advanced → Access** (Ustawienia → Zaawansowane → Serwer i aktualizacje → Dostęp). Jeśli nie ma tam adresu, zobacz [Samodzielne znalezienie adresu](../REMOTE_ACCESS.md#find-the-address-yourself).
 2. Na urządzeniu iPhone lub iPad zeskanuj kod QR aparatem albo otwórz przeglądarkę **Safari** i przejdź pod ten adres, na przykład `http://192.168.1.42:7860`.
 3. Zaloguj się nazwą użytkownika i hasłem serwera. Jeśli zamiast tego zobaczysz stronę konfiguracji, wpisz jednorazowy kod konfiguracji z logu serwera i wybierz nazwę użytkownika oraz hasło.
 
@@ -79,7 +79,7 @@ Zobacz [Zablokowany dostęp po aktualizacji](../REMOTE_ACCESS.md#locked-out-afte
 
 **Czerwony pasek ostrzega, że zapisy będą po cichu przepadać.** To ostrzeżenie serwera o zaufaniu sieciowym, a nie problem z urządzeniem iPhone lub iPad. Właściciel serwera musi uznać twój adres za zaufany. Zobacz [Dostęp zdalny](../REMOTE_ACCESS.md#why-is-my-save-blocked-csrf).
 
-**Działania uprzywilejowane są blokowane.** Niektóre czynności serwisowe wymagają sekretu administratora (drugiego hasła) od właściciela serwera. Zapisz go na urządzeniu iPhone lub iPad w **Settings → Advanced → Admin Access** (ustawienia, zaawansowane, dostęp administracyjny). Zobacz [Dostęp zdalny](../REMOTE_ACCESS.md#admin-access-and-privileged-actions).
+**Działania uprzywilejowane są blokowane.** Niektóre czynności serwisowe wymagają sekretu administratora (drugiego hasła) od właściciela serwera. Zapisz go na urządzeniu iPhone lub iPad w **Settings → Advanced → Server & Updates → Admin Access** (ustawienia, zaawansowane, serwer i aktualizacje, dostęp administracyjny). Zobacz [Dostęp zdalny](../REMOTE_ACCESS.md#admin-access-and-privileged-actions).
 
 ## Powiązane przewodniki
 

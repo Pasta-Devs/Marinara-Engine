@@ -13,7 +13,7 @@ Bevor du anfängst, installiere einen Modellserver, starte ihn und lade ein Mode
 3. Prüf **Server address** (Serveradresse). Bei den vier genannten Servern ist sie schon eingetragen. Bei einem anderen Server tippst du seine Adresse ein. Siehe die Tabelle unten. Eine vollständige Chat-Adresse, die auf `/chat/completions` endet, funktioniert auch. Marinara verwendet den Teil davor.
 4. Lass **API key (optional)** leer. Die meisten lokalen Server brauchen keinen Key. Um dem Konto einen Namen zu geben, tipp ihn unter **Name (optional)** ein.
 5. Klick auf **Connect** (Verbinden). Marinara testet die Adresse. **Connected** bedeutet, dass Marinara den Server erreicht hat.
-6. Wie es weitergeht, hängt davon ab, ob du schon ein Main-Modell hast. Hast du keines oder hast du Add aus einem neuen Chat geöffnet, zeigt das Fenster die Modelle, die dein Server meldet. Wähl eines oder tipp eine Modell-ID in **Search or enter model ID…** (Modell-ID suchen oder eingeben) und klick dann auf **Done** (Fertig). Hast du schon ein Main-Modell, schließt sich das Fenster, und eine Meldung sagt, dass das Konto hinzugefügt wurde. Klick dann am Konto auf **⋯** und wähl **Add model** (Modell hinzufügen).
+6. Hak unter **Found in … — use it for:** die Aufgaben an, die dein Server übernehmen soll, etwa **Main** (schreibt deine Chat-Antworten), und klick auf **Done** (Fertig). Oder klick auf **Skip** (Überspringen), um das Konto ohne Aufgabe zu behalten. Hast du Add aus einem neuen Chat geöffnet, zeigt das Fenster stattdessen die Modelle, die dein Server meldet: Wähl eines oder tipp eine Modell-ID in **Search or enter model ID…** (Modell-ID suchen oder eingeben). Um weitere Modelle hinzuzufügen, klick am Konto auf **⋯** und wähl **Add model** (Modell hinzufügen).
 
 Das Panel zeigt jetzt das Konto. Teste es, bevor du dich darauf verlässt (siehe [Die Verbindung testen](#test-the-connection)).
 
@@ -46,7 +46,7 @@ Ein Port ist der nummerierte Kanal, den ein Server auf deinem Rechner belegt. `l
 | KoboldCpp | `http://localhost:5001/v1` |
 | llama.cpp | `http://localhost:8080/v1` |
 
-In **Edit model** (Modell bearbeiten) warnt das Adressfeld: „Only use URLs from providers you trust. A malicious endpoint could intercept your messages and API keys.“ Trag nur eine Adresse ein, die du selbst eingerichtet hast oder der du voll vertraust.
+Trag nur eine Adresse ein, die du selbst eingerichtet hast oder der du voll vertraust. Ein bösartiger Server könnte deine Nachrichten und API-Keys abfangen.
 
 Unter Windows kann ein laufender Server trotzdem blockiert sein. Erkennt Marinara ihn nicht, blockiert ihn womöglich die Windows Defender Firewall. Öffne **Windows Security → Firewall & network protection → Allow an app through firewall** (Windows-Sicherheit → Firewall- und Netzwerkschutz → Zugriff von App durch Firewall zulassen) und füge Node.js oder dein Serverprogramm hinzu.
 
@@ -54,13 +54,13 @@ Unter Windows kann ein laufender Server trotzdem blockiert sein. Erkennt Marinar
 
 ## Die Verbindung testen
 
-**Connect** hat die Adresse bereits geprüft. Für eine zweite Prüfung hat der Modell-Editor die Karte **Provider tests** (Anbietertests).
+**Connect** hat die Adresse bereits geprüft. Du kannst sie noch einmal testen, und auch das Modell selbst.
 
-1. Klick im Panel **Connections** auf dein Modell. Der Modell-Editor öffnet sich.
-2. Klick auf **Test provider** (Anbieter testen). Das prüft, ob die Adresse erreichbar ist, und zeigt, wie lange es gedauert hat.
-3. Wähl ein Modell, falls noch keines gesetzt ist, und klick dann auf **Send test message** (Testnachricht senden). Das schickt eine kurze Nachricht und zeigt die Antwort.
+1. Klick im Panel **Connections** am Konto auf **⋯** und wähl **Test**. Das prüft, ob die Adresse erreichbar ist, und zeigt, wie lange es gedauert hat.
+2. Klick im Panel auf dein Modell. Der Modell-Editor öffnet sich.
+3. Klick in der Karte **Provider tests** (Anbietertests) auf **Send test message** (Testnachricht senden). Das schickt eine kurze Nachricht und zeigt die Antwort.
 
-Bestehen beide Tests, öffne einen Chat und wähl das Konto in **Model for this chat** (Modell für diesen Chat). Siehe [Ein Modell für einen einzelnen Chat wählen](connecting-to-a-provider.md#choosing-a-model-for-one-chat).
+Bestehen beide Tests, öffne einen Chat und wähl das Modell in **Model for this chat** (Modell für diesen Chat). Siehe [Ein Modell für einen einzelnen Chat wählen](connecting-to-a-provider.md#choosing-a-model-for-one-chat).
 
 Schlägt ein Test fehl, prüf, ob der Server läuft und ein Modell geladen hat und ob Adresse und Port genau stimmen. Bei einem Server auf einem anderen Rechner prüf die Schritte unten.
 
@@ -90,7 +90,7 @@ Dasselbe Modell kann auch Entscheidungsfragen beantworten, etwa Aktivierungsprü
 
 ## Anfragen kommen nach Aufgaben geordnet an die Reihe
 
-Bei einer Custom-Verbindung zu einem Server auf deinem eigenen Rechner oder im Heimnetzwerk sendet Marinara zwei Anfragen gleichzeitig, nach Aufgaben geordnet: zuerst Agenten, die vor der Antwort laufen, dann die Antwort, dann Agenten, die parallel dazu oder danach laufen, und zuletzt alles andere. Einer der beiden Plätze bleibt für die Antwort frei, damit sie nie auf einen Tracker oder einen Gedächtnishelfer warten muss.
+An ein Konto für einen Server auf deinem eigenen Rechner oder im Heimnetzwerk sendet Marinara zwei Anfragen gleichzeitig, nach Aufgaben geordnet: zuerst Agenten, die vor der Antwort laufen, dann die Antwort, dann Agenten, die parallel dazu oder danach laufen, und zuletzt alles andere. Einer der beiden Plätze bleibt für die Antwort frei, damit sie nie auf einen Tracker oder einen Gedächtnishelfer warten muss.
 
 Verarbeitet dein Server eine andere Anzahl an Anfragen gleichzeitig (zum Beispiel über `OLLAMA_NUM_PARALLEL` in Ollama oder die Einstellung für parallele Anfragen in LM Studio oder KoboldCpp), öffne **Konto bearbeiten** → **Weitere Optionen** und setz **Parallele Anfragen** auf dieselbe Zahl. Bei zwei oder mehr lassen Tracker und Aufgaben im Hintergrund einen Platz für die Antwort frei. Bei 1 sendet Marinara eine Anfrage nach der anderen, sodass eine Antwort möglicherweise warten muss, bis ein laufender Tracker fertig ist.
 

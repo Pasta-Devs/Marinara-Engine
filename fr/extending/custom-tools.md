@@ -8,7 +8,7 @@ L'appel de fonctions, c'est quand l'IA demande à l'application d'exécuter une 
 
 ## Créer un outil
 
-Avant de commencer, ouvre le panneau **Presets** depuis la barre du haut. Les outils se trouvent dans son onglet **Tools** (outils). Si tu ouvres Marinara depuis un autre appareil, enregistre d'abord le secret d'administration dans **Settings → Advanced → Admin Access** (Paramètres → Avancé → Accès administrateur). Il doit correspondre au `ADMIN_SECRET` du serveur ; consulte la [Référence de configuration du serveur](../CONFIGURATION.md).
+Avant de commencer, ouvre le panneau **Presets** depuis la barre du haut. Les outils se trouvent dans son onglet **Tools** (outils). Si tu ouvres Marinara depuis un autre appareil, enregistre d'abord le secret d'administration dans **Settings → Advanced → Server & Updates → Admin Access** (Paramètres → Avancé → Serveur et mises à jour → Accès administrateur). Il doit correspondre au `ADMIN_SECRET` du serveur ; consulte la [Référence de configuration du serveur](../CONFIGURATION.md).
 
 Pour un premier essai, choisis **Static Result** (résultat fixe) : il n'a besoin de rien d'autre.
 

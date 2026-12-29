@@ -15,7 +15,7 @@ Das ist der schnellste Weg. Am Computer ist der **Quick Persona Switcher** (schn
 
 Personas sind nach Ordnern gruppiert. Personas ohne Ordner stehen unter **Ungrouped** (ohne Gruppe).
 
-Auf dem Handy teilt sich der Persona-Wechsel ein Menü mit dem Wechsel der Verbindung. Tipp neben dem Nachrichtenfeld auf den Pfeil **Quick Switcher** und öffne dann den Tab **Personas**. Der Tab **Connections** (Verbindungen) liegt im selben Menü.
+Auf dem Handy teilt sich der Persona-Wechsel ein Menü mit dem Wechsel der Verbindung. Tipp neben dem Nachrichtenfeld auf den Pfeil **Quick Switcher** und öffne dann den Tab **Personas**. Der Tab **Models** (Modelle) liegt im selben Menü.
 
 Wechselst du mitten im Chat die Persona, ändert das frühere Nachrichten nicht. Jede bereits gesendete Nachricht behält die Persona, unter der sie gesendet wurde.
 
@@ -23,14 +23,14 @@ Wechselst du mitten im Chat die Persona, ändert das frühere Nachrichten nicht.
 
 1. Öffne **Chat Settings** (Chat-Einstellungen) über die Schaltfläche oben rechts im Chat, sofern du sie nicht verschoben hast.
 2. Such den Abschnitt **Persona**. Sein Hilfetext beginnt mit „Your persona defines who you are in this chat.“
-3. Klick auf **Choose Persona** (Persona wählen). Sobald eine Persona gesetzt ist, heißt die Schaltfläche **Change Persona**. Bis dahin steht im Abschnitt „No persona selected.“
+3. Klick auf **Choose Persona** (Persona wählen). Sobald eine Persona gesetzt ist, klick zum Wechseln auf die Persona selbst.
 4. Such im Auswahlfenster (Platzhalter **Search personas**) und klick auf eine Persona.
 
 Zum Entfernen der Persona klick auf das X daneben oder wähle im Auswahlfenster **None**.
 
 Wenn es nicht funktioniert hat: Du kannst nur Personas wählen, die du schon erstellt hast. Erstelle zuerst eine oder nutze im Auswahlfenster **Create your persona** (deine Persona erstellen). Siehe [Player Setup](interactive-onboarding.md).
 
-Im Game Mode beschreibt dieser Abschnitt deine Gruppe im Spiel, trägt aber weiterhin die Beschriftung **Persona**.
+Im Game Mode wählst du deine Persona im Abschnitt **Party** (Gruppe), zusammen mit den Charakteren deiner Gruppe.
 
 <a id="color-your-name-in-messages"></a>
 

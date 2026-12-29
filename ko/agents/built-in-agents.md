@@ -1,6 +1,6 @@
 # 다운로드 가능한 에이전트 레퍼런스
 
-이 가이드에서는 **Agents → Agent Organizer**(에이전트 → Agent Organizer)에 있는 Marinara의 공식 자체 제작 에이전트를 **Chat Settings → Agents**(채팅 설정 → 에이전트)에 표시되는 그룹별로 소개합니다. **Agent Organizer**는 같은 에이전트들을 **Chat games**, **Adventure tools** 같은 자체 섹션으로 나눕니다. 새로 설치한 상태에는 에이전트가 들어 있지 않습니다. 에이전트의 소스와 카탈로그는 [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents)에 공개되어 있습니다. 항목마다 에이전트가 하는 일, 실행 시점, 사용 가능한 곳, 주요 설정을 적어 두었습니다. 에이전트를 설치하고 켜는 방법은 [에이전트: 채팅을 도와주는 AI](agents-overview.md)를 먼저 읽어 보세요. **staging only**(staging 전용)로 표시된 항목은 Engine staging 사용자가 쓸 수 있으며, 안정 버전 사용자에게는 패키지가 안정 버전으로 올라간 뒤 표시됩니다.
+이 가이드에서는 **Agents → Agent Organizer**(에이전트 → Agent Organizer)에 있는 Marinara의 공식 자체 제작 에이전트를 **Chat Settings → Agents**(채팅 설정 → 에이전트)에 표시되는 그룹별로 소개합니다. **Agent Organizer**는 같은 에이전트들을 **Chat games**, **Adventure tools** 같은 자체 섹션으로 나눕니다. 새로 설치한 상태에는 에이전트가 들어 있지 않습니다. 에이전트의 소스와 카탈로그는 [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents)에 공개되어 있습니다. 항목마다 에이전트가 하는 일, 실행 시점, 사용 가능한 곳, 주요 설정을 적어 두었습니다. 에이전트를 설치하고 켜는 방법은 [에이전트: 채팅을 도와주는 AI](agents-overview.md)를 먼저 읽어 보세요.
 
 ## 이 문서를 읽는 법
 
@@ -97,7 +97,7 @@ Writer 에이전트는 이야기나 문장을 다듬습니다. 답변 전에 방
 
 ### Continuity Checker
 
-캐릭터가 동시에 두 곳에 있거나 시간 흐름이 어긋나는 것처럼 최신 답변의 구체적인 논리 오류를 바로잡습니다. 문제를 찾으면 체크리스트를 보여 주므로 어떤 수정을 적용할지 고를 수 있습니다.
+캐릭터가 동시에 두 곳에 있거나 시간 흐름이 어긋나는 것처럼 최신 답변의 구체적인 논리 오류를 바로잡습니다. 문제를 찾으면 답변을 고치고, 고친 내용을 **Agent activity**(에이전트 활동)에 나열합니다.
 
 - **단계**: Post-Processing.
 - **사용 가능한 곳**: Roleplay.
@@ -137,11 +137,11 @@ Knowledge Retrieval보다 비용이 적게 드는 대안입니다. 로어북 항
 
 ## Tracker 에이전트
 
-Tracker 에이전트는 장면, 캐릭터, 내 스탯을 계속 기록합니다. **Add as Prompt Section**(프롬프트 섹션으로 추가)은 에이전트의 최신 출력을 프롬프트에 넣어 모델이 앞뒤 내용을 일관되게 유지하게 합니다. Expression Engine과 Background를 제외한 모든 트래커에서 기본으로 켜져 있습니다.
+Tracker 에이전트는 장면, 캐릭터, 내 스탯을 계속 기록합니다. **Add as Prompt Section**(프롬프트 섹션으로 추가)은 에이전트의 최신 출력을 프롬프트에 넣어 모델이 앞뒤 내용을 일관되게 유지하게 합니다. Expression Engine, Background, Quartermaster, Relationship Tracker, Memory Nag를 제외한 모든 트래커에서 기본으로 켜져 있습니다. 마지막 세 개는 자체 컨텍스트를 직접 추가합니다.
 
 ### World State
 
-날짜, 시간, 날씨, 장소, 그 자리에 있는 캐릭터를 기록합니다. 덕분에 장면이 흔들리지 않고, 모델이 이야기의 시간과 장소를 잊지 않습니다.
+날짜, 시간, 날씨, 장소, 기온, 직접 만든 세계 필드를 기록합니다. 덕분에 장면이 흔들리지 않고, 모델이 이야기의 시간과 장소를 잊지 않습니다.
 
 - **단계**: Post-Processing.
 - **사용 가능한 곳**: Roleplay.
@@ -225,7 +225,7 @@ Tracker 에이전트는 장면, 캐릭터, 내 스탯을 계속 기록합니다.
 
 - **단계**: Post-Processing이며, 이후 답변에 인벤토리 컨텍스트를 제공합니다.
 - **사용 가능한 곳**: Roleplay. 파티원이나 NPC가 아닌 활성 페르소나를 추적합니다.
-- **제공 범위**: Engine **2.4.6+**가 필요합니다.
+- **제공 범위**: Engine **2.5.3+**가 필요합니다.
 - **설정 방법**: 설치하고 안내가 나오면 다시 시작하세요. 각 Roleplay 채팅의 **Chat Settings → Agents**에서 에이전트를 켜고, **Tracker Agents**에 Quartermaster를 추가한 다음 모델 연결을 고르세요. Tracker Panel 위의 실행 버튼으로 플로팅 패널을 여세요.
 - **주요 기능**: 아이템 장착과 보관, 의상 저장, 인벤토리 복원이나 최근 트래커 변경 되돌리기, 채팅 설정 내보내기와 가져오기. 이미지 생성은 전용 이미지 연결을 사용합니다. 외모 매크로나 아바타 교체를 켜기 전에 [Quartermaster 패키지 가이드](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/quartermaster/README.md)를 확인하세요.
 
@@ -247,7 +247,7 @@ Roleplay 채팅마다 짧고 편집 가능한 기억 보관함을 유지합니�
 
 - **단계**: Post-Processing.
 - **사용 가능한 곳**: Roleplay 전용.
-- **주요 설정**: **Vault scan connection**(기본값: Agent 연결), **Messages per batch**(20), **Maximum memories created per character**(10), **Maximum memories considered per character**(5), **Maximum memories injected**(3). 첫 백필에는 **Scan chat**을 쓰고, 기억을 검색, 추가, 편집, 해결, 복원, 삭제하려면 **Open vault**를 쓰세요.
+- **주요 설정**: **Vault scan connection**(기본값: Agent 연결), **Messages per batch**(20), **Maximum memories created per character**(10), **Maximum memories considered per character**(5), **Maximum memories injected**(3). 첫 백필에는 **Create Memories**(기억 만들기)를 쓰고, 기억을 검색, 추가, 편집, 해결, 복원, 삭제하려면 **Open vault**를 쓰세요.
 - **프롬프트 배치**: 프리셋 마커가 없으면 선택된 상기 내용은 다음 답변의 프롬프트에서 `<context><memory_nags>…</memory_nags></context>` 안에 들어갑니다. 직접 배치하려면 Memory Nag Agent 섹션을 추가하세요.
 - **데이터**: 보관함은 채팅 하나에 속하며, 패키지를 끄거나 제거해도 남아 있습니다. 기억 삭제는 영구적이며 항상 먼저 확인을 요청합니다.
 
@@ -274,13 +274,13 @@ Roleplay 채팅마다 짧고 편집 가능한 기억 보관함을 유지합니�
 
 ### Long-Term Memory
 
-채팅 요약, 캐릭터 기록, 로어북에서 오래 남길 기억을 뽑아 패키지 전용 보관함에 넣어 두고, 메인 답변 전에 관련 컨텍스트를 불러옵니다. 보관함 열람, 소스 가져오기, 대기 중인 초안 검토, 프리셋 마커 배치를 지원합니다.
+채팅 메시지, 채팅 요약, 캐릭터 기록, 로어북에서 오래 남길 기억을 뽑아 패키지 전용 보관함에 넣어 두고, 메인 답변 전에 관련 컨텍스트를 불러옵니다. 보관함 열람, 소스 가져오기, 대기 중인 초안 검토, 프리셋 마커 배치를 지원합니다.
 
 - **연동 방식**: 생성 전 컨텍스트와 기억 관리 UI를 갖춘 기능 패키지입니다.
 - **사용 가능한 곳**: Conversation, Roleplay, Game.
-- **주요 설정**: 회상 토큰 예산(128-16,384), 최대 회상 청크 수(1-100), 점수 임계값, 최근 메시지 컨텍스트(1-20), 회상 방식, 검색 가중치, 해결된 기억 포함 여부, 회상 서문, 추출 설정, 소스 한도, 프롬프트 템플릿, AI 키워드 추출, Game 모드 추출.
-- **데이터**: 보관함, 초안, 설정을 내보내거나 교체하려면 Memory Settings의 백업 기능을 쓰세요. **Delete all data**는 기억, 초안, 활동 기록, 색인을 영구히 지우지만 설정은 남깁니다. 제거해도 보관함은 남아 있어 나중에 다시 설치할 때 쓸 수 있습니다. 설치, 업데이트, 제거 후에는 재시작해야 합니다.
-- **호환성**: Engine `2.3.5` 이상 `4.0.0` 미만. 권한: `agent-runtime`, `chat-read`, `chat-write`, `routes`, `storage`, `ui`.
+- **주요 설정**: 회상 토큰 예산(128-16,384), 점수 임계값, 최근 메시지 컨텍스트(1-20), 회상 방식, 검색 가중치, 해결된 기억 포함 여부, 회상 서문, 추출 설정, 소스 한도, 프롬프트 템플릿, AI 키워드 추출, Game 모드 추출.
+- **데이터**: 보관함, 초안, 설정을 내보내거나 교체하려면 Memory Vault의 **⋯** 메뉴에 있는 **Back up**(백업)과 **Restore a backup**(백업 복원)을 쓰세요. **Delete all data**는 기억, 초안, 활동 기록, 색인을 영구히 지우지만 설정은 남깁니다. 제거해도 보관함은 남아 있어 나중에 다시 설치할 때 쓸 수 있습니다. 설치, 업데이트, 제거 후에는 재시작해야 합니다.
+- **호환성**: Engine `2.5.3` 이상 `4.0.0` 미만. 권한: `agent-runtime`, `chat-read`, `chat-write`, `routes`, `storage`, `ui`.
 
 ### Illustrator
 
@@ -319,7 +319,7 @@ Roleplay 채팅마다 짧고 편집 가능한 기억 보관함을 유지합니�
 장면의 분위기를 읽고 어울리는 음악을 재생합니다. Spotify, YouTube, 로컬 오디오 파일을 쓸 수 있습니다.
 
 - **단계**: Post-Processing.
-- **사용 가능한 곳**: Roleplay, Game.
+- **사용 가능한 곳**: Roleplay, Game. Conversation에서는 캐릭터가 **Music**(음악) 명령으로 노래를 재생합니다.
 - **주요 설정**: 제공자는 **Music Player**(음악 플레이어) 설정에서 고르며, 제공자마다 설정이 따로 필요합니다. Spotify, YouTube, 로컬 음악의 전체 절차는 [Music DJ](../media/music.md)에서 설명합니다.
 
 ### Haptic Feedback
@@ -336,7 +336,7 @@ Roleplay 채팅마다 짧고 편집 가능한 기억 보관함을 유지합니�
 
 - **단계**: Post-Processing.
 - **사용 가능한 곳**: Roleplay.
-- **주요 설정**: 선택지를 고쳐 쓰는 **Edit**(편집)와 새로 만드는 **Re-roll**(리롤). **Guided**(가이드)는 새 선택지가 무엇을 해야 하는지 입력하는 창을 열고, 그 내용에 맞춰 선택지를 새로 만듭니다. 클릭한 선택지를 메시지 입력란에 넣으려면 **Settings → General → Input & Editing**(설정 → 일반 → 입력 및 편집)에서 **Add CYOA choices to the message box instead of sending them**(CYOA 선택지를 전송하지 않고 메시지 입력란에 추가)을 켜세요.
+- **주요 설정**: 선택지를 고쳐 쓰는 **Edit**(편집)와 새로 만드는 **Re-roll**(리롤). **Guided**(가이드)는 새 선택지가 무엇을 해야 하는지 입력하는 창을 열고, 그 내용에 맞춰 선택지를 새로 만듭니다. 클릭한 선택지를 메시지 입력란에 넣으려면 **Settings → General → Input & Editing**(설정 → 일반 → 입력 및 편집)에서 **Add CYOA choices to draft**(CYOA 선택지를 전송하지 않고 메시지 입력란에 추가)을 켜세요.
 
 ### Storyboard
 
@@ -345,7 +345,7 @@ Roleplay 채팅마다 짧고 편집 가능한 기억 보관함을 유지합니�
 - **연동 방식**: 에이전트 패키지입니다. Game과 Roleplay는 Engine의 Storyboard 연동을 통해 이 패키지의 프롬프트 템플릿과 설정을 씁니다.
 - **사용 가능한 곳**: Roleplay, Game.
 - **주요 설정**: 정지 이미지 플래너 또는 애니메이션 플래너, 이미지 연결과 동영상 연결, 키프레임 수, 길이, 표시 방식, 캐릭터 참조 처리 방식, Roleplay 에피소드 템플릿과 스타일 템플릿, Game 삽화 템플릿과 동영상 템플릿.
-- **호환성**: Engine `2.3.5` 이상 `3.0.0` 미만. 권한: `agent-runtime`, `chat-read`, `prompt-context`, `storage`, `ui`. 재시작은 필요하지 않습니다.
+- **호환성**: Engine `2.4.2` 이상 `4.0.0` 미만. 권한: `agent-runtime`, `chat-read`, `prompt-context`, `storage`, `ui`. 재시작은 필요하지 않습니다.
 - **전체 가이드**: [스토리보드 에이전트 가이드](../game/storyboard.md).
 
 ### 2D Avatars
@@ -356,7 +356,7 @@ Roleplay 채팅마다 짧고 편집 가능한 기억 보관함을 유지합니�
 - **사용 가능한 곳**: Roleplay, Game. 캐릭터와 페르소나에 쓸 수 있습니다.
 - **제공 범위**: 모든 설치에서 **Agent Organizer**에 있습니다. Marinara Engine 2.5.1 이상이 필요합니다.
 - **주요 설정**: **Agents**의 에이전트 페이지에서 아바타를 하나씩 설정합니다. 이 에이전트에는 스프라이트로 눈 깜박임 그림과 말하는 그림, 메시 아바타를 만드는 프롬프트도 들어 있습니다.
-- **호환성**: Engine `2.5.0` 이상 `4.0.0` 미만, Capability API 1.73. 권한: `agent-runtime`, `chat-read`, `storage`, `ui`. 재시작은 필요하지 않습니다.
+- **호환성**: Engine `2.5.1` 이상 `4.0.0` 미만, Capability API 1.73. 권한: `agent-runtime`, `chat-read`, `storage`, `ui`. 재시작은 필요하지 않습니다.
 - **전체 가이드**: [2D와 3D 아바타](avatars.md).
 
 ### 3D Avatars
@@ -384,7 +384,7 @@ Conversation 캐릭터와 실시간 음성 통화와 영상 통화를 할 수 �
 
 - **연동 방식**: Conversation 게임 패키지.
 - **사용 가능한 곳**: Conversation.
-- **주요 설정**: 게임 선택기에서 시작하거나 `/lastcard`로 시작한 뒤 참가자와 하우스 룰을 고르세요. 설치하거나 제거하면 재시작해야 합니다.
+- **주요 설정**: 게임 선택기에서 시작하거나 `/lastcard`로 시작한 뒤 참가자와 하우스 룰을 고르세요. 설치하면 재시작해야 하지만, 제거할 때는 필요 없습니다.
 
 ### Chess
 
@@ -392,7 +392,7 @@ Conversation 캐릭터와 실시간 음성 통화와 영상 통화를 할 수 �
 
 - **연동 방식**: Conversation 게임 패키지.
 - **사용 가능한 곳**: Conversation.
-- **주요 설정**: 게임 선택기에서 시작하거나 `/chess`로 시작한 뒤 상대와 내 진영을 고르세요. 설치하거나 제거하면 재시작해야 합니다.
+- **주요 설정**: 게임 선택기에서 시작하거나 `/chess`로 시작한 뒤 상대와 내 진영을 고르세요. 설치하면 재시작해야 하지만, 제거할 때는 필요 없습니다.
 
 ### Poker
 
@@ -400,7 +400,7 @@ Conversation 캐릭터와 실시간 음성 통화와 영상 통화를 할 수 �
 
 - **연동 방식**: Conversation 게임 패키지.
 - **사용 가능한 곳**: Conversation.
-- **주요 설정**: 게임 선택기에서 시작하거나 `/poker`로 시작한 뒤 참가자, 시작 칩, 블라인드를 정하세요. 설치하거나 제거하면 재시작해야 합니다.
+- **주요 설정**: 게임 선택기에서 시작하거나 `/poker`로 시작한 뒤 참가자, 시작 칩, 블라인드를 정하세요. 설치하면 재시작해야 하지만, 제거할 때는 필요 없습니다.
 
 ### 8-Ball Pool
 
@@ -408,7 +408,7 @@ Conversation 캐릭터와 실시간 음성 통화와 영상 통화를 할 수 �
 
 - **연동 방식**: Conversation 게임 패키지.
 - **사용 가능한 곳**: Conversation.
-- **주요 설정**: 게임 선택기에서 시작하거나 `/8ball`로 시작한 뒤 상대를 고르세요. 설치하거나 제거하면 재시작해야 합니다.
+- **주요 설정**: 게임 선택기에서 시작하거나 `/8ball`로 시작한 뒤 상대를 고르세요. 설치하면 재시작해야 하지만, 제거할 때는 필요 없습니다.
 
 ### Tic-Tac-Toe
 
@@ -416,7 +416,7 @@ Conversation 캐릭터와 실시간 음성 통화와 영상 통화를 할 수 �
 
 - **연동 방식**: Conversation 게임 패키지.
 - **사용 가능한 곳**: Conversation.
-- **주요 설정**: 게임 선택기에서 시작하거나 `/tictactoe`(별칭 `/ttt`)로 시작한 뒤 상대와 기호를 고르세요. 설치하거나 제거하면 재시작해야 합니다.
+- **주요 설정**: 게임 선택기에서 시작하거나 `/tictactoe`(별칭 `/ttt`)로 시작한 뒤 상대와 기호를 고르세요. 설치하면 재시작해야 하지만, 제거할 때는 필요 없습니다.
 
 ### Rock-Paper-Scissors
 
@@ -424,7 +424,7 @@ Conversation 캐릭터와 실시간 음성 통화와 영상 통화를 할 수 �
 
 - **연동 방식**: Conversation 게임 패키지.
 - **사용 가능한 곳**: Conversation.
-- **주요 설정**: 게임 선택기에서 시작하거나 `/rps`로 시작한 뒤 상대와 3판 2선승, 5판 3선승, 7판 4선승 중 하나를 고르세요. 설치하거나 제거하면 재시작해야 합니다.
+- **주요 설정**: 게임 선택기에서 시작하거나 `/rps`로 시작한 뒤 상대와 3판 2선승, 5판 3선승, 7판 4선승 중 하나를 고르세요. 설치하면 재시작해야 하지만, 제거할 때는 필요 없습니다.
 
 ### Blackjack
 

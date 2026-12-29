@@ -8,16 +8,17 @@ Illustratorは後処理型のエージェントなので、AIが返信を書き�
 
 すべてのメッセージを絵にするわけではありません。デフォルトでは、1枚作ったあと、採用されたユーザーとアシスタントのメッセージが5件たまるまで、次の画像を作りません。この件数は、Roleplayのチャットごとに変更できます。返信をスワイプしたり再生成したりしても、件数は進みません。絵にする価値がないと判断した場面は飛ばします。
 
-RoleplayとGame Modeのチャットで使えます。インストールすると、Conversationの自撮り写真と[動画メッセージ](../conversation/selfies.md#video-messages)も使えるようになります。このガイドの設定手順はRoleplay向けです。Game Modeではスイッチを1つ使います([Game Mode](#game-mode-the-game-illustrator-toggle)を参照)。
+RoleplayとGame Modeのチャットで使えます。インストールすると、Conversationの自撮り写真と[動画メッセージ](../conversation/selfies.md#video-messages)も使えるようになります。このガイドの設定手順はRoleplay向けです。Game Modeには専用のスイッチと項目があります([Game Mode](#game-mode-the-game-illustrator-toggle)を参照)。
 
 ## 始める前に
 
 Illustratorが書くのはプロンプトで、絵を描くのは別の画像モデルです。画像モデルが1つ必要です。[画像生成プロバイダーと設定](image-providers.md)を参照してください。
 
-Illustratorに画像モデルを渡す方法は2つあります。
+Illustratorに画像モデルを渡す方法は次のとおりです。
 
 1. **Connections**(接続)パネルの**Jobs**(役割)タブで**Images**(画像)の役割を設定します。
 2. または、Illustratorの**Open Setup**(設定を開く)画面で、Illustrator専用の画像モデルを指定します。
+3. または、**Chat Settings**のIllustratorカードにある**Image model**(画像モデル)で、このチャットだけのモデルを選びます。
 
 画像モデルが見つからない場合、画像の生成は失敗し、アプリが画像モデルを選ぶよう求めます。
 
@@ -36,11 +37,11 @@ Illustratorに画像モデルを渡す方法は2つあります。
 
 ### Game Mode: Game Illustratorのトグル
 
-Game Modeには、**Prompt Mode**と**Prompt Model**の項目がありません。ゲームの**Chat Settings**を開き、**Game Illustrator**(ゲームのイラスト生成)をオンにします(説明文は「Auto-generate scene illustrations, NPC portraits, and location backgrounds during gameplay」)。
+Game Modeには、**Prompt Mode**の一覧がありません。ゲームの**Chat Settings**を開き、**Agents**(エージェント)の下にある**Illustrator**を見つけて、**Game Illustrator**(ゲームのイラスト生成)をオンにします。プレイ中に、シーンのイラスト、キャラクターのポートレート、場所の背景を作ります。オンにすると、その下に**Automatic Visuals**(自動ビジュアル)や**Prompt Model**(プロンプトモデル)などの残りの項目が表示されます。
 
 ## 画風を選ぶ
 
-**Prompt Mode**(プロンプトモード)の選択肢(カード上のラベルは**Prompt**)は、Illustratorが書くすべてのプロンプトの画風を決めます。追加したばかりのIllustratorは**Background**から始まります。
+**Prompt Mode**(プロンプトモード)の選択肢(カード上のラベルは**Prompt**)は、Illustratorが書くすべてのプロンプトの画風を決めます。追加したばかりのIllustratorは**Illustration**から始まります。
 
 | 画風 | 描くもの |
 | --- | --- |
