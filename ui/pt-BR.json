@@ -3304,6 +3304,7 @@
   "desktop.channel.restoreDetail": "{{reason}} Restaurar traz de volta seus dados de antes de {{label}} iniciar, a partir de {{folder}}, e guarda as alterações posteriores ao lado.",
   "desktop.channel.restoreFailed": "Não foi possível restaurar seus dados",
   "desktop.channel.restoreFailedDetail": "Parte dos seus dados não pôde voltar para a pasta de armazenamento de arquivos, então copie-a de volta de {{folder}} antes de iniciar o Marinara Engine de novo.",
+  "desktop.channel.restoreInterrupted": "A restauração do backup em {{backup}} parou no meio, então o resto dos seus dados está em {{folder}}. Quando a pasta de armazenamento de arquivos tiver seus dados de novo, apague {{marker}} e a pasta .writer-lease ao lado.",
   "desktop.channel.restoreQuestion": "Restaurar seus dados de antes de {{label}}?",
   "desktop.channel.sourceModeBusy": "O modo código-fonte está compilando a cópia dele. Espere terminar e depois troque o canal de versões de novo.",
   "desktop.channel.sourceModeGoesOff": "O modo código-fonte será desativado. Sua cópia do código-fonte continua onde está.",

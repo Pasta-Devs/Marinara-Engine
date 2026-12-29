@@ -3301,6 +3301,7 @@
   "desktop.channel.restoreDetail": "{{reason}}「復元」を選ぶと、{{label}}が起動する前のデータを{{folder}}から戻し、その後の変更はそのそばに残します。",
   "desktop.channel.restoreFailed": "データを復元できませんでした",
   "desktop.channel.restoreFailedDetail": "データの一部をファイル保存フォルダーに戻せませんでした。Marinara Engineをもう一度起動する前に、{{folder}}からコピーして戻してください。",
+  "desktop.channel.restoreInterrupted": "{{backup}}からのバックアップの復元が途中で止まったため、ほかのデータは{{folder}}にあります。ファイル保存フォルダーにデータが戻ったら、{{marker}}とその隣の.writer-leaseフォルダーを削除してください。",
   "desktop.channel.restoreQuestion": "{{label}}より前のデータを復元しますか？",
   "desktop.channel.sourceModeBusy": "ソースモードがコピーをビルドしています。終わるまで待ってから、もう一度リリースチャンネルを切り替えてください。",
   "desktop.channel.sourceModeGoesOff": "ソースモードはオフになります。ソースコードのコピーはそのまま残ります。",

@@ -3304,6 +3304,7 @@
   "desktop.channel.restoreDetail": "{{reason}} Przywracanie odtwarza twoje dane sprzed uruchomienia {{label}} z {{folder}}, a późniejsze zmiany zachowuje obok.",
   "desktop.channel.restoreFailed": "Nie udało się przywrócić twoich danych",
   "desktop.channel.restoreFailedDetail": "Części twoich danych nie udało się przenieść z powrotem do folderu przechowywania plików, więc skopiuj ją z {{folder}}, zanim znowu uruchomisz Marinara Engine.",
+  "desktop.channel.restoreInterrupted": "Przywracanie kopii zapasowej z {{backup}} przerwało się w połowie, więc pozostałe twoje dane są w {{folder}}. Gdy folder przechowywania plików znowu będzie zawierał twoje dane, usuń {{marker}} i folder .writer-lease obok.",
   "desktop.channel.restoreQuestion": "Przywrócić twoje dane sprzed {{label}}?",
   "desktop.channel.sourceModeBusy": "Tryb kodu źródłowego buduje właśnie swoją kopię. Poczekaj, aż skończy, a potem ponownie zmień kanał wydań.",
   "desktop.channel.sourceModeGoesOff": "Tryb kodu źródłowego zostanie wyłączony. Kopia kodu źródłowego zostaje tam, gdzie jest.",

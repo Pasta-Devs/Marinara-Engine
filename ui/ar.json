@@ -3313,6 +3313,7 @@
   "desktop.channel.restoreDetail": "{{reason}} تعيد «استعادة» بياناتك كما كانت قبل بدء {{label}} من {{folder}}، وتحتفظ بالتغييرات اللاحقة بجانبها.",
   "desktop.channel.restoreFailed": "تعذّرت استعادة بياناتك",
   "desktop.channel.restoreFailedDetail": "تعذّرت إعادة جزء من بياناتك إلى مجلد تخزين الملفات، فانسخه من {{folder}} قبل أن تشغّل Marinara Engine مرة أخرى.",
+  "desktop.channel.restoreInterrupted": "توقفت إعادة النسخة الاحتياطية من {{backup}} في منتصفها، لذا فإن بقية بياناتك في {{folder}}. وعندما يحتوي مجلد تخزين الملفات على بياناتك من جديد، احذف {{marker}} ومجلد .writer-lease المجاور له.",
   "desktop.channel.restoreQuestion": "هل تريد استعادة بياناتك من قبل {{label}}؟",
   "desktop.channel.sourceModeBusy": "وضع المصدر يبني نسخته الآن، فانتظر حتى ينتهي، ثم بدّل قناة الإصدارات مرة أخرى.",
   "desktop.channel.sourceModeGoesOff": "سيتم إيقاف وضع المصدر. تبقى نسختك من الشيفرة المصدرية في مكانها.",

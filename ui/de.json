@@ -3301,6 +3301,7 @@
   "desktop.channel.restoreDetail": "{{reason}} „Wiederherstellen“ holt deine Daten von vor dem Start von {{label}} aus {{folder}} zurück und bewahrt spätere Änderungen daneben auf.",
   "desktop.channel.restoreFailed": "Deine Daten konnten nicht wiederhergestellt werden",
   "desktop.channel.restoreFailedDetail": "Ein Teil deiner Daten konnte nicht in den Dateispeicherordner zurückgelegt werden. Kopiere ihn aus {{folder}} zurück, bevor du Marinara Engine wieder startest.",
+  "desktop.channel.restoreInterrupted": "Das Zurücklegen der Sicherung aus {{backup}} wurde mittendrin abgebrochen, deshalb liegen deine übrigen Daten in {{folder}}. Sobald der Dateispeicherordner wieder deine Daten enthält, lösche {{marker}} und den Ordner .writer-lease daneben.",
   "desktop.channel.restoreQuestion": "Deine Daten von vor {{label}} wiederherstellen?",
   "desktop.channel.sourceModeBusy": "Der Quellcode-Modus baut gerade seine Kopie. Warte, bis er fertig ist, und wechsle dann den Release-Kanal noch einmal.",
   "desktop.channel.sourceModeGoesOff": "Der Quellcode-Modus wird ausgeschaltet. Deine Kopie des Quellcodes bleibt, wo sie ist.",

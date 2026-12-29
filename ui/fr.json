@@ -3304,6 +3304,7 @@
   "desktop.channel.restoreDetail": "{{reason}} « Restaurer » ramène tes données d'avant le démarrage de {{label}}, depuis {{folder}}, et garde les changements plus récents à côté.",
   "desktop.channel.restoreFailed": "Tes données n'ont pas pu être restaurées",
   "desktop.channel.restoreFailedDetail": "Une partie de tes données n'a pas pu être remise dans le dossier de stockage des fichiers. Recopie-la depuis {{folder}} avant de redémarrer Marinara Engine.",
+  "desktop.channel.restoreInterrupted": "La remise en place de la sauvegarde depuis {{backup}} s'est arrêtée en cours de route, donc le reste de tes données est dans {{folder}}. Quand le dossier de stockage des fichiers contiendra de nouveau tes données, supprime {{marker}} et le dossier .writer-lease à côté.",
   "desktop.channel.restoreQuestion": "Restaurer tes données d'avant {{label}} ?",
   "desktop.channel.sourceModeBusy": "Le mode source est en train de compiler sa copie. Attends qu'il ait fini, puis change à nouveau de canal de publication.",
   "desktop.channel.sourceModeGoesOff": "Le mode source sera désactivé. Ta copie du code source reste où elle est.",

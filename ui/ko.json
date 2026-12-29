@@ -3362,6 +3362,7 @@
   "desktop.channel.restoreDetail": "{{reason}} 복원을 누르면 {{label}}이(가) 시작되기 전의 데이터를 {{folder}}에서 되돌리고, 이후 변경 사항은 그 옆에 보관합니다.",
   "desktop.channel.restoreFailed": "데이터를 복원하지 못했습니다",
   "desktop.channel.restoreFailedDetail": "데이터 일부를 파일 저장 폴더로 되돌리지 못했습니다. Marinara Engine을 다시 시작하기 전에 {{folder}}에서 복사해 되돌리세요.",
+  "desktop.channel.restoreInterrupted": "{{backup}}의 백업을 되돌리는 작업이 중간에 멈춰서 나머지 데이터는 {{folder}}에 있습니다. 파일 저장 폴더에 데이터가 다시 들어가면 {{marker}}와(과) 그 옆의 .writer-lease 폴더를 삭제하세요.",
   "desktop.channel.restoreQuestion": "{{label}} 이전의 데이터를 복원할까요?",
   "desktop.channel.sourceModeBusy": "소스 모드가 복사본을 빌드하고 있습니다. 끝날 때까지 기다린 다음 릴리스 채널을 다시 바꾸세요.",
   "desktop.channel.sourceModeGoesOff": "소스 모드가 꺼집니다. 소스 코드 사본은 그대로 남습니다.",
