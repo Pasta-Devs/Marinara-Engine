@@ -405,8 +405,8 @@ export interface AgentContext {
     createdAt?: string;
   }>;
   /**
-   * The reply a re-run is for, which `recentMessages` leaves out: agents read it as `mainResponse`. Beholder is sent no
-   * response and reads it here.
+   * The reply a re-run is for, which `recentMessages` leaves out: agents read it as `mainResponse`, and those that may
+   * edit messages get its ID from here. Beholder is sent no response and reads it here.
    */
   retriedReply?: AgentContext["recentMessages"][number];
   /** The main response text (available for post-processing agents) */

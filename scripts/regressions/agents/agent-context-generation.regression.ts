@@ -1175,6 +1175,17 @@ try {
     JSON.stringify(await rerun(replyChat.id, forMessageId, outputReader.type)).includes("LATER_OUTPUT");
   assert.equal(await readsOutput(thirdReply.id), true);
   assert.equal(await readsOutput(greeting.id), false);
+  // An agent that may edit messages is still told the ID of the reply, which the history no longer lists. No other is.
+  for (const mayEdit of [true, false]) {
+    await setAgentSettings(outputReader.type, {
+      resultType: "context_injection",
+      customCapabilities: { edit_messages: mayEdit },
+    });
+    const request = await rerun(replyChat.id, thirdReply.id, outputReader.type);
+    const tag = mayEdit ? `<assistant_response message_id="${thirdReply.id}">` : "<assistant_response>";
+    assert.ok(request.at(-1)!.content.includes(`${tag}\n`), request.at(-1)!.content);
+    assert.equal(JSON.stringify(request).split(thirdReply.id).length - 1, mayEdit ? 1 : 0);
+  }
 
   // #11942: a tracker backfill reads the chat from its start marker in steps, hands the state on in memory and saves
   // only the end of it.

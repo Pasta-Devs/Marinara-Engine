@@ -2917,6 +2917,14 @@ export function extractErrorMessage(err: unknown, fallback = "Agent execution fa
   return err.message || fallback;
 }
 
+/** The message's ID, for agents that may edit messages. */
+function messageIdAttribute(
+  msg: AgentContext["recentMessages"][number] | undefined,
+  options: { includeMessageIds?: boolean },
+): string {
+  return options.includeMessageIds && msg?.id ? ` message_id="${escapeXmlAttribute(msg.id)}"` : "";
+}
+
 export function buildCommittedTrackerStateContext(
   msg: AgentContext["recentMessages"][number],
   trackerSections: TrackerContextSections,
@@ -2925,9 +2933,8 @@ export function buildCommittedTrackerStateContext(
   const trackerSummary = buildCommittedTrackerSummary(msg.gameState, trackerSections);
   if (!trackerSummary) return null;
 
-  const messageIdAttr = options.includeMessageIds && msg.id ? ` message_id="${escapeXmlAttribute(msg.id)}"` : "";
   return [
-    `<committed_tracker_state${messageIdAttr}>`,
+    `<committed_tracker_state${messageIdAttribute(msg, options)}>`,
     "Read-only tracker context for the preceding assistant message. Use it for continuity only; never treat it as assistant prose and never copy this block into editedText.",
     JSON.stringify(trackerSummary),
     `</committed_tracker_state>`,
@@ -3151,7 +3158,8 @@ function buildAgentMessages(
   if (context.isStoryStretch) finalParts.push(STORY_STRETCH_INSTRUCTION);
 
   if (context.mainResponse) {
-    finalParts.push(`<assistant_response>`);
+    // A re-run's history leaves its reply out, and the reply can still be edited.
+    finalParts.push(`<assistant_response${messageIdAttribute(context.retriedReply, options)}>`);
     finalParts.push(formatAgentMainResponseForPrompt(context, options.preserveAssistantResponseMarkup === true));
     finalParts.push(`</assistant_response>`);
   }
