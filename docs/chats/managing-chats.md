@@ -52,8 +52,6 @@ Deleting is permanent. It also stops any reply still being written for that chat
 
 If the chat has several branches, the dialog says how many and offers **Delete This Branch Only** or **Delete All N branches**. To manage branches without deleting the chat, see [Delete a branch](branches.md#delete-a-branch).
 
-The app-wide setting **Confirm before deleting** controls these dialogs. It is on by default. Find it in **Settings → General**.
-
 ## Chat folders
 
 Folders group chats inside one mode tab.

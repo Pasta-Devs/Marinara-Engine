@@ -63,7 +63,7 @@ If your device asks for reduced motion, both animations are skipped.
 - **Sidebar side** docks the sidebar on the **Right** (the default) or the **Left** of the window. With **Left**, the top bar mirrors: **Chats** and the panel buttons move to the left, and **Home** moves to the right. Phones and tablets mirror the top bar too: on an upright phone, the **More** button moves to the left and its menu opens from there. Their panels still open full screen.
 - **Compact app header** puts the top bar and the **Home** tabs on one row. Pinned apps come first when space is tight.
 - **Full-width top bar** places the desktop sidebar and docked windows below the top bar, so its buttons stay in place.
-- **Disable seasonal Engine themes** turns off holiday decorations and automatic Mari switches. It does not change when holiday Maris unlock.
+- **Seasonal themes** (on by default) puts up decorations and switches Mari on holidays. Holiday Maris unlock on the same days even when it is off.
 - **Chat Settings in the top bar** (off by default) moves the **Chat Settings** button into the top bar on a phone or narrow window (under 768 pixels wide), next to the **More** button, instead of floating over the chat. It works in every chat mode. Wider windows keep the floating button.
 
 ### App icon
