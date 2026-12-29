@@ -788,7 +788,7 @@ export const SUPPORTED_MACROS: readonly SupportedMacroDefinition[] = [
     category: "Formatting",
     syntax: '{{#if decision:"The latest message moves the scene to a new place"}}...{{/if}}',
     description:
-      "True when the Decision model says the statement is true of the recent messages; false with no decision model or no answer",
+      "True when the decision model says the statement is true of the recent messages; false with no decision model or no answer",
   },
   {
     category: "Formatting",

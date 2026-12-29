@@ -73,7 +73,7 @@ export async function personalExtensionsRoutes(app: FastifyInstance) {
     if (input.enabled && !(await getPersonalExtensionPolicy(app.db)).externalExtensionsEnvEnabled) {
       refuseExternalExtensionsOnPhone();
       return reply.status(409).send({
-        error: "External Extensions are locked. Set ENABLE_EXTERNAL_EXTENSIONS=true in .env first.",
+        error: "External extensions are locked. Set ENABLE_EXTERNAL_EXTENSIONS=true in .env first.",
       });
     }
     const policy = await setExternalExtensionsEnabled(app.db, input.enabled);
@@ -197,7 +197,7 @@ export async function personalExtensionsRoutes(app: FastifyInstance) {
     if (!policy.externalExtensionsEnabled) {
       refuseExternalExtensionsOnPhone();
       return reply.status(403).send({
-        error: "External Extension imports require both ENABLE_EXTERNAL_EXTENSIONS=true and the Danger Zone opt-in.",
+        error: "External extension imports require both ENABLE_EXTERNAL_EXTENSIONS=true and the Danger zone opt-in.",
       });
     }
     const input = createPersonalExtensionSchema.parse(req.body);
@@ -233,7 +233,7 @@ export async function personalExtensionsRoutes(app: FastifyInstance) {
     const policy = await getPersonalExtensionPolicy(app.db);
     if (isExternalPersonalExtensionSource(existing.source) && !policy.externalExtensionsEnabled) {
       refuseExternalExtensionsOnPhone();
-      return reply.status(403).send({ error: "External Extensions are locked by the two-step safety gate." });
+      return reply.status(403).send({ error: "External extensions are locked by the two-step safety gate." });
     }
     if (existing.runtime === "server" && !policy.serverSandboxAvailable) {
       return reply

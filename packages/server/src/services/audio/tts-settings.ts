@@ -143,7 +143,7 @@ export async function loadConfig(storage: ReturnType<typeof createAppSettingsSto
  */
 export const LEGACY_TTS_CONFIG_SENTINEL = "";
 
-export const TTS_CONNECTION_UNAVAILABLE = "The Audio connection chosen for Text to Speech is missing or unavailable.";
+export const TTS_CONNECTION_UNAVAILABLE = "The audio connection chosen for Text to speech is missing or unavailable.";
 
 type ResolvedAudioConfig = TTSConfig & {
   connectionName?: string;

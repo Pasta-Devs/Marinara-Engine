@@ -977,7 +977,7 @@ const cases: RegressionCase[] = [
       }).videoTemplates[0];
       assert.deepEqual(
         { id: relabeledVideoTemplate?.id, name: relabeledVideoTemplate?.name },
-        { id: LTX_DIRECTOR_GAME_VIDEO_PROMPT_TEMPLATE_ID, name: "Narration Passthrough" },
+        { id: LTX_DIRECTOR_GAME_VIDEO_PROMPT_TEMPLATE_ID, name: "Narration passthrough" },
         "Existing Storyboard configs should receive the clearer Stage 4 built-in label without changing its id",
       );
 
@@ -1035,7 +1035,7 @@ const cases: RegressionCase[] = [
         .map((path) => readFileSync(new URL(`../../../packages/server/src/${path}`, import.meta.url), "utf8"))
         .join("\n");
 
-      assert.equal(videoPreset?.name, "Narration Passthrough");
+      assert.equal(videoPreset?.name, "Narration passthrough");
       assert.equal(videoPreset?.promptTemplate, LTX_DIRECTOR_GAME_VIDEO_PROMPT_TEMPLATE);
       assert.equal(LTX_DIRECTOR_GAME_VIDEO_PROMPT_TEMPLATE, "${narrationSummary}");
       assert.doesNotMatch(storyboardSource, /ltxDirectorPrompt:\s*promptBuild/);
