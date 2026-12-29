@@ -115,6 +115,7 @@ const BUILT_IN_FILE_BACKED_TABLES = [
   "agent_runs",
   "agent_memory",
   "custom_tools",
+  "custom_tool_stats",
   "game_state_snapshots",
   "spatial_context_snapshots",
   "capability_documents",
@@ -469,6 +470,7 @@ export const CASCADES: Array<{ parent: FileBackedTable; child: FileBackedTable; 
     { parent: "prompt_presets", child: "choice_blocks", parentKey: "id", childKey: "presetId" },
     { parent: "agent_configs", child: "agent_runs", parentKey: "id", childKey: "agentConfigId" },
     { parent: "agent_configs", child: "agent_memory", parentKey: "id", childKey: "agentConfigId" },
+    { parent: "custom_tools", child: "custom_tool_stats", parentKey: "id", childKey: "toolId" },
   ];
 
 export const SET_NULL_RELATIONS: Array<{

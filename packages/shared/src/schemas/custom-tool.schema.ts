@@ -33,3 +33,21 @@ export const bulkSetCustomToolsEnabledSchema = z.object({
 export type CreateCustomToolInput = z.infer<typeof createCustomToolSchema>;
 export type UpdateCustomToolInput = z.infer<typeof updateCustomToolSchema>;
 export type ReorderCustomToolsInput = z.infer<typeof reorderCustomToolsSchema>;
+
+/** One failed call in a custom tool's statistics. The error never holds the webhook's address. */
+export interface CustomToolFailure {
+  at: string;
+  error: string;
+  /** What the model sent, as it wrote it, cut when long. It need not be valid JSON. */
+  arguments: string;
+}
+
+/** What a custom tool's calls came to while the "usageAndActivationStats" switch was on. */
+export interface CustomToolStats {
+  toolId: string;
+  calls: number;
+  failures: number;
+  lastCalledAt: string | null;
+  /** Newest first. */
+  recentFailures: CustomToolFailure[];
+}
