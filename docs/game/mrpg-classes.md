@@ -106,7 +106,7 @@ Open a party member's sheet from **Character Profiles**. It has four tabs:
 - **Status**: level, experience, the active class, the stats including gear bonuses, and HP, MP and Stamina as a fight starts. **Row** sets whether they stand in the front or back row in Turn-Based battles; each class has a default.
 - **Classes**: the two trees and every class in them, with what is open, what each class needs, and the promotions.
 - **Skills**: the active class's skills and the carried ones, with their costs.
-- **Gear**: a **Weapon**, **Armour** and two **Accessory** slots, filled from what the party carries and the class can use. Each piece shows its stats before you equip it. A character with an empty weapon or armour slot fights with the class's standard item for their level.
+- **Gear**: a **Weapon**, **Armour** and two **Accessory** slots, filled from what the party carries and the class can use. Each piece shows its stats before you equip it. A character with an empty weapon or armour slot fights with the class's standard item for their level. When the story gives the party a weapon, armour or accessory whose name says what it is (for example "Rusty Longsword" or "Ring of Strength"), it becomes the matching MRPG piece at the party's tier and keeps its story name. To make another story item wearable, add the MRPG piece by its exact name in the Inventory and rename it.
 
 The weapon decides which stats an attack uses: a staff, wand or focus strikes with Magic against Resistance, and any other weapon with Strength against Defense.
 

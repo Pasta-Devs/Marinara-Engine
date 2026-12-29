@@ -1947,6 +1947,9 @@ export function buildGmFormatReminder(
     /** An MRPG game shared in a room: room players' characters who are away, and newly seated players
      *  the GM brings in with `[mrpg_join]`. */
     mrpgRoom?: { away: string[]; newcomers: string[]; partyLevel: number; underWay: boolean };
+    /** An MRPG game's gear the Game Master can hand out at the party's tier, by name
+     *  (`marinaraStoryGearNames`): only these names can be equipped. */
+    mrpgGear?: { weapons: string[]; armour: string[]; accessories: string[] };
     /** Special non-scene-advancing address mode inferred from the current player turn prefix. */
     addressMode?: "party" | "gm";
     /** The model is Claude and thinks natively (adaptive or extended thinking). It is not told to write
@@ -2392,6 +2395,12 @@ export function buildGmFormatReminder(
         ? []
         : [
             `- [inventory: action="add|remove|give" item="Item A, Item B" count="3" who="Name" to="Name"] - every real item gain or loss, keep names short and use count/quantity for stacked items. An add is only for what the story puts in their hands in this reply: found, looted, bought, made, or given by someone there (add something made or gathered on a check in the reply that says it succeeded and is finished); never use add to hand a character something they need right now that the story never gave them. Everyone in the party carries their own things: who names the character whose bag an item goes into or comes out of. Leaving who out means the player (a remove without who takes from the rest of the party once the player has none left). A give moves items from the character in who to the character in to. An item listed as "Nickname (Name)" is one item: write either name in item, never both. For an item that comes in kinds, write the full name of the kind the story gives (an arrow of undead slaying, never only the family name), or the item does not have that kind's effect. Never write result, reason or now yourself: the Engine adds them, and a refused one did not happen.`,
+            // MRPG gear is the item tables': only an item's own name can be equipped.
+            ...(ctx.mrpgGear
+              ? [
+                  `  MRPG gear: when the story gives a weapon, armor or accessory, add it under one of these exact names so the party can equip it. The narration can still describe it in the story's own words. Weapons: ${ctx.mrpgGear.weapons.join(", ")}. Armor: ${ctx.mrpgGear.armour.join(", ")}. Accessories: ${ctx.mrpgGear.accessories.join("; ")}. The Engine converts a clear name such as "Ring of Strength" or "Iron Longsword" to the matching item, but any other name stays a story item the party cannot equip.`,
+                ]
+              : []),
             // Things made to last only so long (1.760), counted on the game's clock: Creation's.
             ...(ctx.ruleset
               ? [
