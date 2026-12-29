@@ -543,7 +543,7 @@ const ALL_FAQ_ITEMS: HomeFaqItem[] = [
     answer: "Enable TTS first, then turn on Calls for the chat and pick how your microphone should be transcribed.",
     bullets: [
       "Open the Jobs tab in Connections, click Voice, and pick a voice model. Then open Voice settings beside it, pick a voice, and confirm the preview plays.",
-      "After installing Calls, open Connections > Speech to text (under On this device), choose Whisper Tiny (Multilingual) or Whisper Base (Multilingual) under Local speech model, then click Download Whisper. Uninstalling Calls removes the downloaded model.",
+      "After installing Calls, open Connections, find Local speech model under On this device, choose Whisper Tiny (Multilingual) or Whisper Base (Multilingual), then click Download Whisper. Uninstalling Calls removes the downloaded model.",
       "In the Conversation chat, open Chat Settings > Commands > Calls, enable Audio/Video Calls, then enable Call Audio Pipeline.",
       "Use Mic recording + Local Whisper for Firefox or reliable local speech capture. Browser speech recognition depends on browser support.",
       "The Calls command toggle only controls whether characters can ring you first; you can still call them when Audio/Video Calls is enabled.",
