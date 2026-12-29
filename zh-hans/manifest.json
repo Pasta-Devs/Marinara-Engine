@@ -1,6 +1,6 @@
 {
   "language": "zh-hans",
-  "sourceCommit": "681b417962f0f8d67698c76104a97f32e87b5eb8",
+  "sourceCommit": "f8b1f23d22d420f696460000b65e6403d1bcca47",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -659,8 +659,8 @@
     },
     {
       "path": "media/illustrator-agent.md",
-      "sha256": "1b411e354982197f8c03c43304c56f26f282546994268a0c4c47dc2d73d00c47",
-      "bytes": 21056
+      "sha256": "8c0e653bb1ae009a1eae62bd93da244897b4b707aeddf058cdf47f66155c7451",
+      "bytes": 21301
     },
     {
       "path": "media/image-providers.md",
