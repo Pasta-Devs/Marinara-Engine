@@ -73,6 +73,11 @@ Parameters are the inputs the AI sends when it calls your tool. Each has a name,
 3. Pick a type: `string`, `number`, `boolean`, `array` or `object`.
 4. Turn on **Required** if the AI must always send this value.
 5. Write a description that tells the AI what the value means, such as `The city name to look up, such as Tokyo.`
+6. Optional: for a `string` or `number` parameter, list the values the AI may send in **Allowed values**. Type them with commas between them, such as `celsius, fahrenheit`, and press Enter. Leave it empty to accept any value.
+
+The AI sees the list when it calls the tool. If it sends another value, Marinara refuses the call and tells the AI which values are allowed, so it can try again. Capital letters count: `Celsius` is not `celsius`. To remove a value, click the **×** next to it. Changing the type clears the list.
+
+> **Note:** Gemini models cannot read a list of numbers. Write the numbers in the description too, so the AI knows them before its first call.
 
 Add more rows with **Add parameter**, or remove a row with its minus button. A row with an empty name is dropped when you save.
 

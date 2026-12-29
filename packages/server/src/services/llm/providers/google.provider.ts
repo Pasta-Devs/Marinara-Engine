@@ -446,14 +446,17 @@ function assertGeminiUsableResponse(
   if (!hasOutput) throw new Error("Gemini returned no content.");
 }
 
-function sanitizeGeminiSchema(value: unknown, depth = 0): unknown {
+function sanitizeGeminiSchema(value: unknown, forTool = false, depth = 0): unknown {
   if (depth > 12) return value;
-  if (Array.isArray(value)) return value.map((entry) => sanitizeGeminiSchema(entry, depth + 1));
+  if (Array.isArray(value)) return value.map((entry) => sanitizeGeminiSchema(entry, forTool, depth + 1));
   if (!isRecord(value)) return value;
   const out: Record<string, unknown> = {};
   for (const [key, entry] of Object.entries(value)) {
     if (["$schema", "$id", "additionalProperties", "unevaluatedProperties"].includes(key)) continue;
-    out[key] = sanitizeGeminiSchema(entry, depth + 1);
+    // Gemini takes enum as text only and refuses the whole request over a number. A tool's call is checked again by the
+    // tool executor, so its list can stay out; nothing checks a structured reply, so its schema keeps the list.
+    if (forTool && key === "enum" && Array.isArray(entry) && !entry.every((item) => typeof item === "string")) continue;
+    out[key] = sanitizeGeminiSchema(entry, forTool, depth + 1);
   }
   return out;
 }
@@ -482,7 +485,7 @@ function formatGoogleTools(tools?: LLMToolDefinition[]): Array<Record<string, un
       functionDeclarations: tools.map((tool) => ({
         name: tool.function.name,
         description: tool.function.description,
-        parameters: sanitizeGeminiSchema(tool.function.parameters),
+        parameters: sanitizeGeminiSchema(tool.function.parameters, true),
       })),
     },
   ];
