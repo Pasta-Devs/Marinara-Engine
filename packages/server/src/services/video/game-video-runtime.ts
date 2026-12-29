@@ -1,9 +1,10 @@
 import { decryptCustomHeaders } from "../../utils/stored-secrets.js";
 import {
+  DEFAULT_GOOGLE_VIDEO_MODEL,
   VIDEO_DEFAULTS_STORAGE_KEY,
   createDefaultVideoGenerationProfile,
+  fitVideoDuration,
   inferVideoSource,
-  getOpenRouterVideoModelLimits,
   resolveOpenRouterVideoModelDefaults,
   normalizeVideoGenerationProfile,
   type VideoAspectRatio,
@@ -11,15 +12,15 @@ import {
   type VideoResolution,
 } from "@marinara-engine/shared";
 import {
+  openRouterVideoLimits,
   resolveVideoReferencePublicUploadOptions,
+  runsGeminiOmni,
   type VideoReferencePublicUploadOptions,
 } from "./video-generation.js";
 import { getSceneVideoPromptLimits, type SceneVideoPromptLimits } from "./prompt-context.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
 
-const DEFAULT_GEMINI_OMNI_MODEL = "gemini-omni-flash-preview";
 const DEFAULT_GEMINI_OMNI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
-const DEFAULT_GOOGLE_VEO_MODEL = "veo-3.1-generate-preview";
 const DEFAULT_GOOGLE_VEO_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
 const DEFAULT_XAI_VIDEO_MODEL = "grok-imagine-video-1.5";
 const DEFAULT_XAI_VIDEO_BASE_URL = "https://api.x.ai/v1";
@@ -65,8 +66,8 @@ export interface GameVideoRuntime {
   atlasModelOptions?: Record<string, unknown>;
   resolution?: VideoResolution;
   promptLimits: SceneVideoPromptLimits;
-  minDurationSeconds: number;
-  maxDurationSeconds: number;
+  /** The length the model makes for the one asked for. */
+  fitDuration: (seconds: number) => number;
   publicReferenceUpload: VideoReferencePublicUploadOptions | null;
   activeDefaults: ActiveVideoDefaults;
   videoDefaults: VideoGenerationDefaultsProfile;
@@ -101,11 +102,17 @@ export function resolveGameVideoRuntime(connection: VideoRuntimeConnection): Gam
   const isSeedance = source === "seedance" || serviceHint === "seedance";
   const isSwarmUi = source === "swarmui" || serviceHint === "swarmui";
   const isComfyUi = source === "comfyui" || serviceHint === "comfyui" || isSwarmUi;
-  const openRouterLimits = isOpenRouter ? getOpenRouterVideoModelLimits(connection.model ?? "") : null;
+  const openRouterLimits = isOpenRouter
+    ? openRouterVideoLimits(
+        connection.baseUrl || DEFAULT_OPENROUTER_VIDEO_BASE_URL,
+        connection.model || DEFAULT_OPENROUTER_VIDEO_MODEL,
+      )
+    : null;
   if (isOpenRouter || isNanoGpt) {
     videoDefaults.openrouter = resolveOpenRouterVideoModelDefaults(
       isNanoGpt ? "" : (connection.model ?? ""),
       videoDefaults.openrouter,
+      openRouterLimits,
     );
   }
   const activeDefaults = isXai
@@ -137,7 +144,12 @@ export function resolveGameVideoRuntime(connection: VideoRuntimeConnection): Gam
               ? videoDefaults.seedance.resolution
               : isComfyUi
                 ? videoDefaults.comfyui.resolution
-                : undefined;
+                : videoDefaults.geminiOmni.resolution;
+  const runsOmni =
+    activeDefaults === videoDefaults.geminiOmni || (isGoogleVeo && runsGeminiOmni("google_veo", connection.model));
+  const minDurationSeconds = openRouterLimits?.durations[0] ?? (runsOmni ? 3 : isGoogleVeo || isSeedance ? 4 : 1);
+  const maxDurationSeconds =
+    openRouterLimits?.durations.at(-1) ?? (isXai || isSeedance || runsOmni ? 15 : isGoogleVeo ? 8 : 60);
 
   return {
     source,
@@ -167,7 +179,7 @@ export function resolveGameVideoRuntime(connection: VideoRuntimeConnection): Gam
       (isXai
         ? DEFAULT_XAI_VIDEO_MODEL
         : isGoogleVeo
-          ? DEFAULT_GOOGLE_VEO_MODEL
+          ? DEFAULT_GOOGLE_VIDEO_MODEL
           : isNanoGpt
             ? ""
             : isOpenRouter
@@ -178,7 +190,7 @@ export function resolveGameVideoRuntime(connection: VideoRuntimeConnection): Gam
                   ? DEFAULT_SEEDANCE_VIDEO_MODEL
                   : isComfyUi
                     ? ""
-                    : DEFAULT_GEMINI_OMNI_MODEL),
+                    : DEFAULT_GOOGLE_VIDEO_MODEL),
     comfyWorkflow: connection.comfyuiWorkflow || undefined,
     comfyLoras: isComfyUi ? videoDefaults.comfyui.loras : [],
     comfyFps: isComfyUi ? videoDefaults.comfyui.fps : undefined,
@@ -187,9 +199,12 @@ export function resolveGameVideoRuntime(connection: VideoRuntimeConnection): Gam
       ? videoDefaults.atlas.modelOptions[connection.model?.trim() || DEFAULT_ATLAS_CLOUD_VIDEO_MODEL]
       : undefined,
     resolution,
-    promptLimits: getSceneVideoPromptLimits(isXai, isGeminiOmni),
-    minDurationSeconds: openRouterLimits?.minDurationSeconds ?? (isGoogleVeo || isSeedance ? 4 : 1),
-    maxDurationSeconds: openRouterLimits?.maxDurationSeconds ?? (isXai || isSeedance ? 15 : isGoogleVeo ? 8 : 60),
+    promptLimits: getSceneVideoPromptLimits(isXai, isGeminiOmni || runsOmni),
+    fitDuration: (seconds) =>
+      fitVideoDuration(
+        Math.min(maxDurationSeconds, Math.max(minDurationSeconds, Math.trunc(seconds))),
+        openRouterLimits?.durations ?? [],
+      ),
     publicReferenceUpload: resolveVideoReferencePublicUploadOptions(isSeedance, videoDefaults.seedance),
     activeDefaults,
     videoDefaults,

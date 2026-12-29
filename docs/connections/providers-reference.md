@@ -177,7 +177,7 @@ The model list shows the models that volunteers run at the moment, so it changes
 
 ## Images and video
 
-In **Add account**, click **Image** or **Video** to list these tiles. Each one has its own address and its own rule about whether a key is needed. The tiles are Stability AI, Together AI, NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Block Entropy, and servers you run: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI), and Draw Things. Draw Things, ComfyUI, SwarmUI, SD Web UI, and RunPod are tagged **Self-hosted**.
+In **Add account**, click **Image** or **Video** to list these tiles. Each one has its own address and its own rule about whether a key is needed. The tiles are NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Block Entropy, and servers you run: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI), and Draw Things. Draw Things, ComfyUI, SwarmUI, SD Web UI, and RunPod are tagged **Self-hosted**.
 
 Image and video models from OpenAI, OpenRouter, xAI, NanoGPT, Arli AI, Z.AI, and Google come from your chat account for that service. Add the chat account, then pick **Image** or **Video** models on it.
 

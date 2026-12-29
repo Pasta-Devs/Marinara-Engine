@@ -119,7 +119,14 @@ try {
   await connections.update(primary.id, { videoGenerationSource: "google_veo", videoService: "google_veo" });
   await animateCapabilityGalleryImage(db, { ...input, durationSeconds: 5 }, provider);
   assert.equal(calls.at(-1)!.request.durationSeconds, 8, "provider duration rules account for an image first frame");
-  await connections.update(primary.id, { videoGenerationSource: "openrouter", videoService: "openrouter" });
+  await connections.update(primary.id, { model: "gemini-omni-1.2-flash" });
+  await animateCapabilityGalleryImage(db, { ...input, durationSeconds: 4 }, provider);
+  assert.equal(calls.at(-1)!.request.durationSeconds, 4, "Omni on a Veo connection has Omni's lengths");
+  await connections.update(primary.id, {
+    videoGenerationSource: "openrouter",
+    videoService: "openrouter",
+    model: "fixture-video-model",
+  });
   assert.equal(
     existsSync(join(directory, "game-scene-videos")),
     false,

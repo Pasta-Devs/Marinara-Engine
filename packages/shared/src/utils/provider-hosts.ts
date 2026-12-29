@@ -3,7 +3,7 @@
  * `https://nano-gpt.com.example/` cannot select that provider's lists or endpoints. A URL that does not parse never
  * reaches the provider either, so it does not match.
  */
-function isAtHost(baseUrl: string, host: string): boolean {
+export function isAtHost(baseUrl: string, host: string): boolean {
   try {
     const hostname = new URL(baseUrl).hostname.toLowerCase().replace(/\.$/, "");
     return hostname === host || hostname.endsWith(`.${host}`);

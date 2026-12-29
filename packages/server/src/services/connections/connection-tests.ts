@@ -4,6 +4,7 @@
 import {
   APP_VERSION,
   BUILTIN_EMBEDDING_CONNECTION_ID,
+  DEFAULT_GOOGLE_VIDEO_MODEL,
   LOCAL_SIDECAR_CONNECTION_ID,
   MODEL_LISTS,
   PROVIDERS,
@@ -11,6 +12,8 @@ import {
   chatRequestBaseUrl,
   createDefaultVideoGenerationProfile,
   decisionTestTimeoutMs,
+  imageServiceEnd,
+  imageServiceEndMessage,
   inferVideoSource,
   isGeminiArgonOrCarbonModel,
   supportsGeminiXhighThinking,
@@ -58,9 +61,7 @@ import {
   DEFAULT_ATLAS_CLOUD_VIDEO_MODEL,
   DEFAULT_COMFYUI_VIDEO_BASE_URL,
   DEFAULT_GEMINI_OMNI_VIDEO_BASE_URL,
-  DEFAULT_GEMINI_OMNI_VIDEO_MODEL,
   DEFAULT_GOOGLE_VEO_VIDEO_BASE_URL,
-  DEFAULT_GOOGLE_VEO_VIDEO_MODEL,
   DEFAULT_NANOGPT_VIDEO_BASE_URL,
   DEFAULT_OPENROUTER_VIDEO_BASE_URL,
   DEFAULT_OPENROUTER_VIDEO_MODEL,
@@ -335,6 +336,16 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
     const headers = await providerKeyHeaders(conn.provider, conn.apiKey);
 
     const imageSource = conn.provider === "image_generation" ? resolveImageGenerationSource(conn as any, baseUrl) : "";
+    // A service that ended still answers the key check below.
+    const serviceEnd = conn.provider === "image_generation" ? imageServiceEnd(imageSource, baseUrl) : null;
+    if (serviceEnd?.ended) {
+      return {
+        success: false,
+        message: imageServiceEndMessage(serviceEnd),
+        latencyMs: Date.now() - start,
+        modelName: null,
+      };
+    }
     if (conn.provider === "video_generation") {
       return {
         success: true,
@@ -443,7 +454,10 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
     const latencyMs = Date.now() - start;
 
     if (res.ok) {
-      return { success: true, message: "Connection successful", latencyMs, modelName: conn.model };
+      const message = ["Connection successful", serviceEnd && imageServiceEndMessage(serviceEnd)]
+        .filter(Boolean)
+        .join(". ");
+      return { success: true, message, latencyMs, modelName: conn.model };
     } else {
       const body = await res.text();
       const detail = formatProviderErrorBody(body);
@@ -713,7 +727,7 @@ export async function testVideoGeneration(conn: KeyedConnection, debugMode: bool
     (isXaiVideo
       ? DEFAULT_XAI_VIDEO_MODEL
       : isGoogleVeoVideo
-        ? DEFAULT_GOOGLE_VEO_VIDEO_MODEL
+        ? DEFAULT_GOOGLE_VIDEO_MODEL
         : isOpenRouterVideo
           ? DEFAULT_OPENROUTER_VIDEO_MODEL
           : isNanoGptVideo
@@ -724,7 +738,7 @@ export async function testVideoGeneration(conn: KeyedConnection, debugMode: bool
                 ? DEFAULT_SEEDANCE_VIDEO_MODEL
                 : isComfyUiVideo
                   ? ""
-                  : DEFAULT_GEMINI_OMNI_VIDEO_MODEL);
+                  : DEFAULT_GOOGLE_VIDEO_MODEL);
   const activeDefaults = isXaiVideo
     ? defaults.xai
     : isGoogleVeoVideo
@@ -772,7 +786,7 @@ export async function testVideoGeneration(conn: KeyedConnection, debugMode: bool
                   ? defaults.seedance.resolution
                   : isComfyUiVideo
                     ? defaults.comfyui.resolution
-                    : undefined,
+                    : defaults.geminiOmni.resolution,
       comfyWorkflow: conn.comfyuiWorkflow || undefined,
       comfyLoras: isComfyUiVideo ? defaults.comfyui.loras : [],
       customHeaders: decryptCustomHeaders(defaults.customHeaders),
