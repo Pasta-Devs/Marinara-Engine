@@ -1183,3 +1183,11 @@ Places that a native reader should look at first:
 - ui.chat.chatmessage.hiddenFrom and hiddenFromSelectedCharacters: use から隠す like the present neighbours; as a state, に非表示 would be more exact for all of them
 
 These are translation choices, not a native-reader review.
+
+## ElevenLabs voice IDs (2026-12-29, #12042)
+
+- `media/tts-setup.md`: a *voice ID* is **声のID** and ElevenLabs' *Default voices* are **デフォルトの声**, with the English name once in brackets. **Add voice ID**(声のIDを追加) has no value in the UI pack yet.
+- **My Voices**(自分の声) and **Copy voice ID**(声のIDをコピー) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
+- `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
+
+These are translation choices, not a new native-reader review.

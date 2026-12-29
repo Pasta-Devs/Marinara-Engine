@@ -1613,3 +1613,11 @@ Places that a native reader should look at first:
 - ui.ui.trackercardcolorcontrols.stageFinishMGC = „als Bühne, Oberfläche M/L/K“: the stage name precedes it, so the line reads „Schlicht als Bühne, Oberfläche M/L/K …“.
 
 These are translation choices, not a native-reader review.
+
+## ElevenLabs voice IDs (2026-12-29, #12042)
+
+- `media/tts-setup.md`: a *voice ID* is **die Stimmen-ID** and ElevenLabs' *Default voices* are **die Standardstimmen**, with the English name once in brackets. **Add voice ID** (Stimmen-ID hinzufügen) has no value in the UI pack yet.
+- **My Voices** (Meine Stimmen) and **Copy voice ID** (Stimmen-ID kopieren) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
+- `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
+
+These are translation choices, not a new native-reader review.

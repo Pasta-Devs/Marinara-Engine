@@ -1283,3 +1283,11 @@ Places that a native reader should look at first:
 - ui.ui.generationparameterseditor.sendParameter: 发送 {{label}} 参数 has spaces around the label because some labels are Latin (Top P) and some Chinese; screen readers only
 
 These are translation choices, not a native-reader review.
+
+## ElevenLabs voice IDs (2026-12-29, #12042)
+
+- `media/tts-setup.md`: a *voice ID* is **声音 ID** and ElevenLabs' *Default voices* are **默认声音**, with the English name once in brackets. **Add voice ID**(添加声音 ID) has no value in the UI pack yet.
+- **My Voices**(我的声音) and **Copy voice ID**(复制声音 ID) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
+- `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
+
+These are translation choices, not a new native-reader review.

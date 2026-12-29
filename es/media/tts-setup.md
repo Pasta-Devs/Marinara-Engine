@@ -94,13 +94,19 @@ Una cuenta Audio tiene su propio **Request timeout (seconds)**, debajo de **Defa
 
 Cada hablante usa **Shared voice** (Voz compartida) hasta que das una voz propia a un personaje o una persona. La sección **Who speaks** (Quién habla) de **Voice settings** contiene ambas opciones.
 
+<a id="one-voice-for-all"></a>
+
 ### Una voz para todos
 
-Elige la voz en **Shared voice**. Para cargar la lista real de voces de tu servicio, haz clic en **Refresh voices from provider** (Actualizar voces del proveedor, el icono de flecha circular). Antes de conectarte, aparece una lista integrada corta para que el campo no esté vacío. Si el servicio devuelve un error, Marinara muestra el error y no presenta la lista integrada como si la actualización hubiera funcionado.
+Elige la voz en **Shared voice**. Para cargar la lista real de voces de tu servicio, haz clic en **Refresh voices from provider** (Actualizar voces del proveedor, el icono de flecha circular). Antes de conectarte, aparece una lista integrada corta para que el campo no esté vacío. ElevenLabs no tiene lista integrada. Si ElevenLabs o NanoGPT devuelven un error, Marinara lo muestra.
 
 El servidor oficial de PocketTTS no tiene un endpoint para listar voces, así que Marinara muestra sus voces integradas y mantiene un campo de texto junto a la lista para otro nombre integrado o una URL de voz compatible. Los servidores adaptadores compatibles pueden devolver su propia lista y aceptar ID o rutas personalizados.
 
 Para **ElevenLabs** debes elegir una voz. Marinara carga toda la biblioteca de la cuenta: voces personales, del espacio de trabajo, guardadas y predeterminadas. El selector tiene un cuadro de búsqueda y un recuento de las voces cargadas. Empieza en "Select an ElevenLabs voice", y la reproducción se bloquea hasta que elijas una voz real.
+
+Si no se carga ninguna voz de ElevenLabs, cada selector de voz muestra en su lugar un campo para un ID de voz. Esto ocurre cuando falta la clave API, la solicitud falla o la cuenta no tiene voces. Un ID de voz es el código que ElevenLabs da a cada voz. Para encontrar uno, abre **My Voices** (Mis voces) en el sitio web de ElevenLabs, haz clic en los tres puntos de una voz y luego en **Copy voice ID** (Copiar ID de voz).
+
+> **Nota:** Las voces predeterminadas (Default voices) de ElevenLabs dejan de funcionar el 31 de diciembre de 2026. Si guardaste una, elige otra voz antes de esa fecha. Marinara no cambia las voces guardadas. ElevenLabs enumera las voces predeterminadas y los sustitutos que sugiere en [What are Default voices?](https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices).
 
 ### Seleccionada por personaje o persona
 
@@ -135,7 +141,7 @@ Si esa cuenta se elimina o esa fuente deja de ofrecerse, por ejemplo después de
 Este ajuste asigna voces de un conjunto compartido a los personajes menores del juego que Game Mode rastrea. No tiene efecto en Roleplay ni en Conversation.
 
 1. En **Random NPC voices** (Voces aleatorias para NPC), activa **Use default voices for random NPCs** (Usar voces predeterminadas para los NPC aleatorios).
-2. Marca voces en **Male NPC defaults** (Valores predeterminados para NPC masculinos) y **Female NPC defaults** (Valores predeterminados para NPC femeninos).
+2. Marca voces en **Male NPC defaults** (Valores predeterminados para NPC masculinos) y **Female NPC defaults** (Valores predeterminados para NPC femeninos). Si no se carga ninguna voz de ElevenLabs, introduce ahí un ID de voz y haz clic en **Add voice ID** (Añadir ID de voz).
 
 Un NPC (personaje no jugador) rastreado sin una voz personal recibe una elección estable del grupo correspondiente y la conserva durante la sesión. Un NPC con una voz asignada conserva esa voz. Los NPC de género poco claro eligen de ambos grupos. Si la app no encuentra voces etiquetadas como masculinas o femeninas, cada grupo usa la lista completa.
 
@@ -237,8 +243,9 @@ Si la voz pronuncia mal el nombre de un personaje o de una persona, añade un **
 
 - **No se lee nada**: comprueba que **Voice** no esté en la parte **Off** de la pestaña **Jobs**. Después comprueba el interruptor **Auto-play** adecuado, o usa **Speak** en un mensaje.
 - **La fila Voice muestra The voice account is missing**: la cuenta del modelo de voz se eliminó o no se puede usar. Elige otro modelo de voz. Consulta [Usar un modelo de Voice de una cuenta](#use-a-voice-model-from-an-account).
-- **No hay voces en la lista**: comprueba que la fila **Voice** tenga un modelo y una clave válida, y haz clic en **Refresh voices from provider**. El servidor oficial de PocketTTS usa la lista integrada de Marinara. Para un wrapper compatible con PocketTTS, comprueba que `<Address>/v1/voices` responda.
+- **No hay voces en la lista**: comprueba que la fila **Voice** tenga un modelo y una clave válida, y haz clic en **Refresh voices from provider**. El servidor oficial de PocketTTS usa la lista integrada de Marinara. Para un wrapper compatible con PocketTTS, comprueba que `<Address>/v1/voices` responda. Con ElevenLabs también puedes introducir un ID de voz. Consulta [Una voz para todos](#one-voice-for-all).
 - **ElevenLabs no habla**: elige una voz real, no el texto provisional "Select an ElevenLabs voice". Comprueba que el modelo sea de voz, no uno de diseño de voces cuyo ID contenga `ttv`.
+- **Un error dice que la voz de ElevenLabs ya no está disponible o que su ID es incorrecto**: ElevenLabs no tiene esa voz. Elige otra voz o comprueba el ID que introdujiste.
 - **Una línea se detiene con "No audio after 60 s"**: el servidor de voz necesita más tiempo. Sube **Request timeout (seconds)** en el lugar que indica el mensaje de error. Consulta [Tiempo de espera de la solicitud](#request-timeout).
 - **Un servidor autoalojado en una dirección local está bloqueado**: activa `TTS_LOCAL_URLS_ENABLED` en `.env`. Permite que Marinara llegue a una dirección local o privada para servidores de estilo ElevenLabs. PocketTTS y los servidores compatibles con OpenAI, como un **Own speech server**, no lo necesitan. Consulta [Referencia de configuración del servidor](../CONFIGURATION.md).
 - **Prueba rápida**: haz clic en **Preview** en **Voice settings** para oír una breve muestra con tus ajustes actuales.

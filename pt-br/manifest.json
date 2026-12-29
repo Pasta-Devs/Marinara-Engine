@@ -1,5 +1,6 @@
 {
   "language": "pt-br",
+  "sourceCommit": "9b61e661f2bded8acaf61ea4a73337b88958177c",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -698,8 +699,8 @@
     },
     {
       "path": "media/tts-setup.md",
-      "sha256": "9b6815d9d0546c8536a14dbcb7ef50afc4ac3475ce9b4c6250dd26bb704d2a01",
-      "bytes": 28238
+      "sha256": "7ce06b3bb8074d8fb86512f0c1791c2a9540ab37953fcd123d783107b11f4c40",
+      "bytes": 29480
     },
     {
       "path": "prompts/conditional-prompts.md",

@@ -1338,3 +1338,11 @@ Places that a native reader should look at first:
 - Chat Settings still calls its section फ़ंक्शन because the English there still says "Functions", while the preset panel's section is now टूल
 
 These are translation choices, not a native-reader review.
+
+## ElevenLabs voice IDs (2026-12-29, #12042)
+
+- `media/tts-setup.md`: a *voice ID* is **वॉइस ID** and ElevenLabs' *Default voices* are **डिफ़ॉल्ट आवाज़ें**, with the English name once in brackets. **Add voice ID** (वॉइस ID जोड़ें) has no value in the UI pack yet.
+- **My Voices** (मेरी आवाज़ें) and **Copy voice ID** (वॉइस ID कॉपी करें) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
+- `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
+
+These are translation choices, not a new native-reader review.

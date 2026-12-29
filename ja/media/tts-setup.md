@@ -94,13 +94,19 @@ Audioアカウントには固有の**Request timeout (seconds)**があり、モ�
 
 キャラクターやペルソナに個別の声を設定するまでは、話者全員が**Shared voice**(共通の声)を使います。どちらも**Voice settings**(音声の設定)の**Who speaks**(話者)セクションから設定できます。
 
+<a id="one-voice-for-all"></a>
+
 ### 全員で1つの声を使う
 
-声は**Shared voice**(共通の声)で選びます。サービスの実際の声の一覧を読み込むには、**Refresh voices from provider**(プロバイダーから声を再読み込み)ボタン(円形の矢印アイコン)をクリックします。接続する前は、欄が空にならないよう、短い内蔵の一覧が表示されます。サービスがエラーを返した場合、Marinaraはそのエラーを表示し、内蔵の一覧を再読み込みに成功した結果として表示することはありません。
+声は**Shared voice**(共通の声)で選びます。サービスの実際の声の一覧を読み込むには、**Refresh voices from provider**(プロバイダーから声を再読み込み)ボタン(円形の矢印アイコン)をクリックします。接続する前は、欄が空にならないよう、短い内蔵の一覧が表示されます。ElevenLabsには内蔵の一覧がありません。ElevenLabsまたはNanoGPTがエラーを返した場合、Marinaraはそのエラーを表示します。
 
 公式PocketTTSサーバーには声の一覧を返すエンドポイントがないため、Marinaraは内蔵の声を表示し、一覧の横に、別の内蔵の名前や対応する音声URLを入力できる欄を残します。互換ラッパーサーバーは、独自の一覧を返し、カスタムIDやパスを受け付けることができます。
 
 **ElevenLabs**では、声を必ず選ぶ必要があります。Marinaraはアカウントのライブラリー全体(個人の声、ワークスペースの声、保存済みの声、デフォルトの声)を読み込みます。選択画面には、検索欄と、読み込んだ声の数があります。最初は「Select an ElevenLabs voice」が選ばれた状態で、実際の声を選ぶまで再生はできません。
+
+ElevenLabsの声が1つも読み込まれない場合、声を選ぶ場所にはどこでも、一覧の代わりに声のIDの入力欄が表示されます。これは、APIキーがないとき、リクエストが失敗したとき、アカウントに声がないときに起こります。声のIDは、ElevenLabsがそれぞれの声に付けるコードです。調べるには、ElevenLabsのWebサイトで**My Voices**(自分の声)を開き、声の3点アイコンをクリックしてから、**Copy voice ID**(声のIDをコピー)をクリックします。
+
+> **Note:** ElevenLabsのデフォルトの声(Default voices)は、2026年12月31日に使えなくなります。デフォルトの声を保存している場合は、それまでに別の声を選んでください。Marinaraが保存済みの声を変更することはありません。デフォルトの声と、代わりに提案されている声の一覧は、ElevenLabsの[What are Default voices?](https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices)にあります。
 
 ### キャラクターやペルソナごとに選ぶ
 
@@ -135,7 +141,7 @@ Audioアカウントには固有の**Request timeout (seconds)**があり、モ�
 この設定は、Game Modeが追跡している脇役のキャラクターに、共有の候補群から声を割り当てます。RoleplayとConversationでは効果がありません。
 
 1. **Random NPC voices**(NPCのランダムな声)で、**Use default voices for random NPCs**をオンにします。
-2. **Male NPC defaults**と**Female NPC defaults**で、声にチェックを入れます。
+2. **Male NPC defaults**と**Female NPC defaults**で、声にチェックを入れます。ElevenLabsの声が読み込まれない場合は、そこに声のIDを入力し、**Add voice ID**(声のIDを追加)をクリックします。
 
 個別の声を持たない追跡中のNPCには、対応する候補から一定の規則で声が選ばれ、そのセッションのあいだ同じ声を保ちます。声を割り当て済みのNPCは、その声を使います。性別がはっきりしないNPCは、両方の候補から選ばれます。男性向け、女性向けと判別できる声が見つからない場合は、どちらの候補も声の全一覧を使います。
 
@@ -235,8 +241,9 @@ Marinaraは生成した音声をブラウザーに保存し、同じ行を2回�
 
 - **何も読み上げない**: **Jobs**(役割)タブで**Voice**(音声)が**Off**(オフ)の下にないか確かめてください。次に、対応する**Auto-play**(自動再生)のトグルを確認するか、メッセージの**Speak**(読み上げ)を使います。
 - **Voiceの行にThe voice account is missingと表示される**: 音声モデルのアカウントが削除されたか使えなくなっています。別の音声モデルを選んでください。[アカウントのVoiceモデルの利用](#use-a-voice-model-from-an-account)を参照してください。
-- **一覧に声がない**: **Voice**の行にモデルと有効なキーがあることを確認し、**Refresh voices from provider**をクリックしてください。公式PocketTTSサーバーでは、Marinara内蔵の一覧を使います。互換PocketTTSラッパーの場合は、`<Address>/v1/voices`が応答するか確かめてください。
+- **一覧に声がない**: **Voice**の行にモデルと有効なキーがあることを確認し、**Refresh voices from provider**をクリックしてください。公式PocketTTSサーバーでは、Marinara内蔵の一覧を使います。互換PocketTTSラッパーの場合は、`<Address>/v1/voices`が応答するか確かめてください。ElevenLabsでは、代わりに声のIDを入力できます。[全員で1つの声を使う](#one-voice-for-all)を参照してください。
 - **ElevenLabsが読み上げない**: プレースホルダーの「Select an ElevenLabs voice」ではなく、実際の声を選んでください。**Model**が読み上げモデルであり、IDに`ttv`を含む音声デザイン用モデルでないことも確認します。
+- **ElevenLabsの声がもう使えない、またはIDが間違っているというエラーが出る**: その声はElevenLabsにありません。別の声を選ぶか、入力したIDを確認してください。
 - **行が「No audio after 60 s」で止まる**: 音声サーバーにもっと時間が必要です。エラーメッセージに示された場所で**Request timeout (seconds)**の値を大きくしてください。[リクエストのタイムアウト](#request-timeout)を参照してください。
 - **ローカルアドレスにある自前のサーバーがブロックされる**: `.env`で`TTS_LOCAL_URLS_ENABLED`をオンにします。これで、ElevenLabs形式のサーバーについて、Marinaraがローカルアドレスやプライベートアドレスへ接続できるようになります。PocketTTSと、**Own speech server**(自分の音声サーバー)などのOpenAI-compatibleのサーバーには、この設定は不要です。[サーバー設定リファレンス](../CONFIGURATION.md)を参照してください。
 - **すぐに試す**: **Voice settings**(音声の設定)で**Preview**(試聴)をクリックすると、現在の設定で短いサンプルを聞けます。
