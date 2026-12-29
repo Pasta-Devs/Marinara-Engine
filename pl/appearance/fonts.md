@@ -23,7 +23,7 @@ Zanim zaczniesz: czcionki trafiają do folderu na serwerze. Serwer to komputer, 
 
 1. Kliknij przycisk **Open Fonts Folder** (otwarcie folderu czcionek) obok listy rozwijanej **Font**. Otwiera on folder `data/fonts/` w eksploratorze plików na komputerze serwera, a nie na urządzeniu, którego używasz. Przy połączeniu z telefonu albo drugiego komputera znajdź folder `data/fonts/` na serwerze samodzielnie.
 2. Skopiuj do niego plik czcionki.
-3. Odśwież stronę aplikacji, a potem przejdź do **Settings → Appearance → Text & Scale**.
+3. Przejdź do **Settings → Appearance → Text & Scale**.
 4. Rozwiń listę rozwijaną **Font**. Czcionka jest na liście.
 5. Zaznacz ją. Tekst aplikacji od razu się zmienia.
 

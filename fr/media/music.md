@@ -128,7 +128,7 @@ Le même choix **Apply to** apparaît quand tu ajoutes Music DJ à un chat. Les 
 
 ## Utiliser le lecteur de musique
 
-Le **Music Player** est une pastille dans la barre supérieure sur ordinateur et un widget déplaçable sur mobile. Pour l'afficher ou le masquer, ouvre **Settings → General → App Behavior** (Paramètres → Général → Comportement de l'application) et active ou désactive **Music Player**. Il est activé par défaut. Tant que Music DJ n'est pas installé, l'interrupteur reste désactivé et le lecteur est masqué.
+Le **Music Player** est une pastille dans la barre supérieure sur ordinateur et un widget déplaçable sur mobile. Pour l'afficher ou le masquer, ouvre **Settings → General → App Behavior** (Paramètres → Général → Comportement de l'application) et active ou désactive **Music Player**. Il est activé par défaut. Tant que ni Music DJ ni Procedural Music n'est installé, l'interrupteur reste désactivé et le lecteur est masqué.
 
 Sur un profil neuf, la source de départ est **YouTube**. Change-la avec le bouton rond de changement de source sur le lecteur (infobulle "Switch to ... player"), avec les boutons **Music Player** de l'éditeur, ou dans les réglages **Music DJ** d'un chat.
 

@@ -128,7 +128,7 @@ A mesma opção **Apply to** aparece quando você adiciona o Music DJ a um chat.
 
 ## Use o player de música
 
-O **Music Player** é uma pequena marca na barra superior no computador e um widget que você arrasta no celular. Para mostrar ou ocultar o player, abra **Settings → General → App Behavior** (Configurações → Geral → Comportamento do aplicativo) e ative ou desative **Music Player**. Ele vem ativado por padrão. Enquanto o Music DJ não está instalado, o botão fica desligado e o player, oculto.
+O **Music Player** é uma pequena marca na barra superior no computador e um widget que você arrasta no celular. Para mostrar ou ocultar o player, abra **Settings → General → App Behavior** (Configurações → Geral → Comportamento do aplicativo) e ative ou desative **Music Player**. Ele vem ativado por padrão. Enquanto nem o Music DJ nem o Procedural Music está instalado, o botão fica desligado e o player, oculto.
 
 Em um perfil novo, a fonte começa como **YouTube**. Troque-a pelo botão redondo de troca de fonte no player (dica "Switch to ... player"), pelos botões de **Music Player** no editor ou pelas configurações de **Music DJ** de um chat.
 

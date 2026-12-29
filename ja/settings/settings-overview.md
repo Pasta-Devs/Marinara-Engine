@@ -59,7 +59,7 @@
 | **Chat Help button** | Conversation、Roleplay、Gameのチャットに**Help**ボタンを表示します。デフォルトはオンです。 |
 | **Show Android status bar** | 時刻、バッテリー、通知アイコンをMarinaraの上に表示したままにします。Androidアプリでだけ働きます。デフォルトはオフです。 |
 | **Achievements** | 実績を記録し、解除の通知、ホームのブックマーク、ウィジェットを表示します。[実績](../home/achievements.md)を参照してください。デフォルトはオンです。 |
-| **Music Player** | コンパクトなMusic Playerを表示します。**Agents → Agent Organizer**の**Music DJ**エージェントが必要で、インストールするまでグレー表示のままです。[Music DJ](../media/music.md)を参照してください。デフォルトはオンです。 |
+| **Music Player** | コンパクトなMusic Playerを表示します。**Agents → Agent Organizer**の**Music DJ**または**Procedural Music**エージェントが必要で、どちらかをインストールするまでグレー表示のままです。[Music DJ](../media/music.md)を参照してください。デフォルトはオンです。 |
 
 **General → Search and Professor Mari**を開くと、その場で設定を変更できます。SearchとMariの設定ボタンからも、それぞれのウィンドウで同じ項目を開けます。[Professor Mari](../home/professor-mari.md)を参照してください。
 

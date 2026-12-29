@@ -57,7 +57,7 @@
 | **Chat Help button** | Показывает кнопку **Help** в чатах Conversation, Roleplay и Game. По умолчанию: включено. |
 | **Show Android status bar** | Оставляет время, заряд и значки уведомлений видимыми над Marinara. Работает только в приложении для Android. По умолчанию: выключено. |
 | **Achievements** | Отслеживает достижения, показывает сообщения о получении, закладку и виджет на главном экране. См. [Достижения](../home/achievements.md). По умолчанию: включено. |
-| **Music Player** | Показывает компактный проигрыватель Music Player. Нужен агент **Music DJ** из **Agents → Agent Organizer**, и пока вы его не установите, переключатель неактивен. См. [Music DJ: Spotify, YouTube и локальная музыка](../media/music.md). По умолчанию: включено. |
+| **Music Player** | Показывает компактный проигрыватель Music Player. Нужен агент **Music DJ** или **Procedural Music** из **Agents → Agent Organizer**, и пока вы не установите один из них, переключатель неактивен. См. [Music DJ: Spotify, YouTube и локальная музыка](../media/music.md). По умолчанию: включено. |
 
 Откройте **General → Search and Professor Mari**, чтобы изменить настройки прямо на панели. Кнопки настроек в поиске и у Mari открывают те же параметры в отдельных окнах. См. [Professor Mari](../home/professor-mari.md).
 

@@ -1,6 +1,6 @@
 {
   "language": "hi",
-  "sourceCommit": "80a7e8f5586f475bca4285fe007c304c4e138744",
+  "sourceCommit": "720ee7f659a35119079bdcf86b993d5944d8b0fe",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -114,8 +114,8 @@
     },
     {
       "path": "appearance/fonts.md",
-      "sha256": "cc5f6914453d4d25cddd0341b5299e072189e5edc02d26b495e78b46900526a0",
-      "bytes": 7841
+      "sha256": "65f7a2a9c2852b9db12bf89cf9b1edf36b6dc800855758ee1cacac756a1141d6",
+      "bytes": 7785
     },
     {
       "path": "characters/bot-browser.md",
@@ -274,8 +274,8 @@
     },
     {
       "path": "conversation/calls.md",
-      "sha256": "50b412180cb1302a4a00208173b35a0de33f5d38e4793f3f96525e01faa8252c",
-      "bytes": 39608
+      "sha256": "1dc26e8811533a55e825d28aa5c7ab594be703f6b8e461762e36e5021f228d98",
+      "bytes": 39661
     },
     {
       "path": "conversation/emoji-stickers-gifs.md",
@@ -674,8 +674,8 @@
     },
     {
       "path": "media/music.md",
-      "sha256": "dbce28201c6a82a4ad141e705329a625800594e537b794b5bf0b6880e4c839ef",
-      "bytes": 40399
+      "sha256": "a6a49bf9c236c74076e478322f65a9a8683eb4c66a2a3d12ba3dcde5623df737",
+      "bytes": 40423
     },
     {
       "path": "media/prompt-overrides.md",
@@ -779,8 +779,8 @@
     },
     {
       "path": "settings/settings-overview.md",
-      "sha256": "0b3945315290d8d8585a7d8e7bf52bfcfb7042d5e76cb7da2220fc1f707c42bb",
-      "bytes": 37778
+      "sha256": "11e3c5944f0d1f652386e38c8c1fca89c4915b6b683eb93987098d44654d116a",
+      "bytes": 37826
     }
   ]
 }

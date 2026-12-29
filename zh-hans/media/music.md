@@ -128,7 +128,7 @@ Music DJ 使用它找到的第一个文件夹：先是这个聊天的文件夹�
 
 ## 使用音乐播放器
 
-**Music Player** 在电脑上是顶栏里的一个小胶囊，在手机上是可以拖动的小组件。要显示或隐藏它，打开 **Settings → General → App Behavior**(设置 → 常规 → 应用行为)，切换 **Music Player**。它默认开启。在安装 Music DJ 之前，这个开关保持关闭，播放器也不显示。
+**Music Player** 在电脑上是顶栏里的一个小胶囊，在手机上是可以拖动的小组件。要显示或隐藏它，打开 **Settings → General → App Behavior**(设置 → 常规 → 应用行为)，切换 **Music Player**。它默认开启。在安装 Music DJ 或 Procedural Music 之前，这个开关保持关闭，播放器也不显示。
 
 在全新的配置里，来源一开始是 **YouTube**。可以用播放器上的圆形来源切换按钮（提示文字为“Switch to ... player”）、编辑器里的 **Music Player** 按钮，或某个聊天的 **Music DJ** 设置来更换。
 
