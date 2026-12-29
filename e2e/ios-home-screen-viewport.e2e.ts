@@ -110,3 +110,67 @@ test("an iPhone Home Screen app fills the screen while its keyboard is closed", 
   await setViewport(page, full.innerHeight - 55);
   expect(await app(page)).toMatchObject({ top: 0, bottom: full.innerHeight });
 });
+
+// The sizes and their order are what iOS 27.3 reported in the iPhone app and a Home Screen app on an iPhone 17. With the
+// keyboard up iOS 27 shrinks the page itself (interactive-widget=resizes-content), and only outerHeight stays whole.
+test("an iPhone turned while typing keeps its keyboard, and the field in view", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile-webkit", "iPhone WebKit only");
+  await isolateSyncedUISettings(page);
+  await installHomeScreenViewport(page);
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "outerHeight", { configurable: true, get: () => (innerWidth === 402 ? 874 : 402) }),
+  );
+  await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
+  await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
+  await page.setViewportSize({ width: 402, height: 812 });
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-mari-ios-webkit", "");
+  await page.evaluate(async () => {
+    const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+    useUIStore.getState().openModal("create-character");
+  });
+  const field = page.locator('[data-tour="character-name"]');
+  await field.click();
+
+  const resize = async (width: number, height: number) => {
+    await page.setViewportSize({ width, height });
+    await setViewport(page, 0);
+  };
+  /** Turns the phone, and waits until AppShell has measured for the last time (320 ms later). */
+  const turn = async (height: number) => {
+    await page.evaluate(() => window.dispatchEvent(new Event("orientationchange")));
+    await page.waitForTimeout(60);
+    if (height !== (await page.evaluate(() => innerHeight))) await resize(402, height);
+    await page.waitForTimeout(500);
+  };
+  const state = () =>
+    field.evaluate((node) => {
+      const { top, bottom } = node.getBoundingClientRect();
+      return {
+        keyboard: document.documentElement.hasAttribute("data-mari-software-keyboard-open") ? "open" : "closed",
+        field: top >= 0 && bottom <= innerHeight ? "in view" : `${top} to ${bottom} of ${innerHeight}`,
+        focused: document.activeElement === node,
+      };
+    });
+  const typing = { keyboard: "open", field: "in view", focused: true };
+
+  await resize(402, 416);
+  await expect.poll(state).toEqual(typing);
+  await resize(874, 110);
+  await turn(110);
+  // Sideways the window's title leaves no room for the whole field.
+  expect(await state()).toMatchObject({ keyboard: "open", focused: true });
+  // On the way back iOS takes the keyboard away for a moment.
+  await resize(402, 744);
+  await turn(416);
+  expect(await state()).toEqual(typing);
+
+  // The keyboard goes and the field keeps the focus: the app fills the screen, and a turn finds no keyboard.
+  await resize(402, 812);
+  expect(await app(page)).toMatchObject({ top: 0, bottom: 812 });
+  expect(await state()).toEqual({ ...typing, keyboard: "closed" });
+  await resize(874, 402);
+  await turn(402);
+  expect(await app(page)).toMatchObject({ top: 0, bottom: 402 });
+  expect((await state()).keyboard).toBe("closed");
+});
