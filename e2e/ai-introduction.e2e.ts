@@ -699,7 +699,6 @@ test("with the phone's keyboard open the card stays off the field being typed in
   /** What a finger on the field reaches once everything has come to rest, and whether the card is there. */
   const atRest = async (keyboardTop: number) => {
     await setKeyboardViewport(page, keyboardTop, 0);
-    await expect(page.locator("html")).toHaveAttribute("data-mari-software-keyboard-open", /.*/);
     await page.waitForTimeout(700);
     await expect(field).toBeFocused();
     const free = await field.evaluate((node, keyboard) => {
@@ -712,6 +711,7 @@ test("with the phone's keyboard open the card stays off the field being typed in
 
   // Before the first letter the card points at the field, after it at Create character.
   expect(await atRest(416)).toBe("field free, card there");
+  await expect(page.locator("html")).toHaveAttribute("data-mari-software-keyboard-open", "");
   const before = (await card(page).boundingBox())!;
   await field.pressSequentially("Testa");
   expect(await atRest(416)).toBe("field free, card there");
@@ -722,15 +722,15 @@ test("with the phone's keyboard open the card stays off the field being typed in
   // No room for both: the card waits until the field is left.
   expect(await atRest(352)).toBe("field free, card away");
 
-  if (testInfo.project.name === "mobile-webkit") {
-    // An iPhone turned while typing keeps its keyboard up.
-    await page.setViewportSize({ width: 812, height: 402 });
+  // Turned while typing, a phone keeps its keyboard up.
+  const turn = async (width: number, height: number) => {
+    await page.setViewportSize({ width, height });
     await page.evaluate(() => window.dispatchEvent(new Event("orientationchange")));
-    expect(await atRest(120)).toMatch(/card away$/);
-    await page.setViewportSize({ width: 402, height: 812 });
-    await page.evaluate(() => window.dispatchEvent(new Event("orientationchange")));
-    expect(await atRest(416)).toBe("field free, card there");
-  }
+  };
+  await turn(812, 402);
+  expect(await atRest(120)).toMatch(/card away$/);
+  await turn(402, 812);
+  expect(await atRest(416)).toBe("field free, card there");
 
   await field.blur();
   await setKeyboardViewport(page, 812, 0);

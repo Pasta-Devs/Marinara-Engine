@@ -44,6 +44,7 @@ import {
 import { keepInStage, overlap, placeIntroductionCard, type Box } from "../../lib/ai-introduction-placement";
 import { readIntroduction, type IntroductionState } from "../../lib/ai-introduction-state";
 import { requestCloseAllSurfaces } from "../../lib/back-layers";
+import { isTypingTarget } from "../../lib/keyboard-shortcuts";
 import { MARI_ASSET_TIER, mariImgLoading, type MariPose } from "../../lib/mari-work-animations";
 import { cn } from "../../lib/utils";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
@@ -369,6 +370,8 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
   const shownRef = useRef(new WeakSet<HTMLElement>());
   const stillRef = useRef(0);
   const openingSince = useRef<number | null>(null);
+  /** The field a phone was turned in while typing. It keeps its keyboard, but the app takes that for closed (AppShell). */
+  const turnedIn = useRef<Element | null>(null);
   /** Whether to look again in the next frame: something moved lately. */
   const measure = useCallback((): boolean => {
     const { card, state, snapshot } = latest.current;
@@ -379,18 +382,20 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
       failed: isOnPage(card.fails),
     };
     const phone = getPhoneLayout();
-    const typing = document.documentElement.hasAttribute("data-mari-software-keyboard-open");
+    const { activeElement } = document;
+    const typing =
+      document.documentElement.hasAttribute("data-mari-software-keyboard-open") ||
+      (!!activeElement && activeElement === turnedIn.current);
     const stage = getStage(phone !== null, !!card.targets, typing, element?.parentElement);
-    const line =
-      typing && document.activeElement instanceof HTMLInputElement ? visibleBox(document.activeElement) : null;
+    const line = typing && activeElement instanceof HTMLInputElement ? visibleBox(activeElement) : null;
     const size = { width: element?.offsetWidth ?? 0, height: element?.offsetHeight ?? 0 };
     let found = findTarget(card, state, { ...snapshot, ...page }, element);
     // The editor keeps the caret in view while typing. A ring around a clipped textarea can point above it.
     // A chat's composer often still has the focus when the reply fails, and the card at the top leaves its caret free.
     const editingMultiline =
       typing &&
-      document.activeElement instanceof HTMLTextAreaElement &&
-      !(found?.target.press && document.activeElement.dataset.chatComposer);
+      activeElement instanceof HTMLTextAreaElement &&
+      !(found?.target.press && activeElement.dataset.chatComposer);
     const away =
       !!card.place && (!found || !!found.target.away || (!!found.target.first && !isIntroductionPanel(card.place)));
     openingSince.current = away ? (openingSince.current ?? performance.now()) : null;
@@ -415,11 +420,16 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
           return box ? [box] : [];
         })
       : [];
-    // Above the field where there is room, or the card would change sides with the first letter: the button to press then
-    // is below. Out of the way rather than over either.
-    const beside =
-      line && placeIntroductionCard(stage, size, line, { ...line, height: stage.top + stage.height - line.top }, true);
-    const covers = (box: Box | null) => !!beside && !!box && overlap({ ...beside, ...size }, box) > 0;
+    // While typing the card stands above the field where there is room: the button to press next is below, and the card
+    // would have to change sides with the first letter.
+    const spot = typing
+      ? line
+        ? placeIntroductionCard(stage, size, line, { ...line, height: stage.top + stage.height - line.top }, true)
+        : { left: stage.left, top: stage.top }
+      : opening && lastView.current.card
+        ? keepInStage(stage, size, lastView.current.spot)
+        : placeIntroductionCard(stage, size, own, around && own !== around ? around : null, phone === "upright");
+    const covers = (box: Box | null) => !!box && overlap({ ...spot, ...size }, box) > 0;
     const next: PageView = {
       ...page,
       card: card.id,
@@ -428,11 +438,7 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
       opening,
       behindDialog: !found && isBehindDialog(),
       rings: own && !editingMultiline ? [own, ...others] : [],
-      spot: typing
-        ? (beside ?? { left: stage.left, top: stage.top })
-        : opening && lastView.current.card
-          ? keepInStage(stage, size, lastView.current.spot)
-          : placeIntroductionCard(stage, size, own, around && own !== around ? around : null, phone === "upright"),
+      spot,
       stage,
       cardWidth: size.width,
       typing,
@@ -474,11 +480,16 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
       stillRef.current = 0;
       frame = requestAnimationFrame(follow);
     };
+    const noteTurn = () => {
+      if (lastView.current.typing && isTypingTarget(document.activeElement)) turnedIn.current = document.activeElement;
+    };
     follow();
     window.addEventListener(CHAT_VISUAL_VIEWPORT_CHANGE_EVENT, wake);
+    window.addEventListener("orientationchange", noteTurn);
     return () => {
       stop();
       window.removeEventListener(CHAT_VISUAL_VIEWPORT_CHANGE_EVENT, wake);
+      window.removeEventListener("orientationchange", noteTurn);
     };
   }, [measure, snapshot, state]);
 

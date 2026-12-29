@@ -545,8 +545,7 @@ export function AppShell({
       const resetViewportBaseline = () => {
         // A shorter landscape viewport is not necessarily a software keyboard.
         // Re-establish the baseline while browser chrome and safe areas settle.
-        // An iPhone turned while typing keeps its keyboard up, and the page keeps its whole height behind it.
-        largestViewportHeight = isIosWebKit && isTypingTarget(deepActiveElement()) ? root.clientHeight : 0;
+        largestViewportHeight = 0;
         updateVisualViewportGeometry();
       };
       resetViewportBaseline();
