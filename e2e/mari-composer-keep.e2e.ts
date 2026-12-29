@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type APIResponse, type Page } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { waitForPickerWindow } from "./character-picker.js";
@@ -544,5 +544,77 @@ test("a question sent while her chat reloads stays on screen, once", async ({ pa
     await expect(replies).toHaveCount(2);
     await expect(pane.getByRole("button", { name: "Regenerate", exact: true })).toBeVisible();
     await expect(asked("Second question")).toHaveCount(1);
+  });
+});
+
+// #12043: opened from a screen with its own conversation, her window first asks the server which one that is. A
+// question sent during that used to go to the conversation that was open before.
+test("a question sent while her window picks its conversation goes to the one it picks", async ({
+  page,
+  request,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.includes("desktop"), "The choice is the same on phones.");
+  test.setTimeout(90_000);
+  await withFixtureProvider(request, async () => {
+    const threads = "/api/chats/internal/professor-mari";
+    const idOf = async (response: Promise<APIResponse>) => ((await (await response).json()) as { id: string }).id;
+    const add = (chatId: string, content: string) =>
+      request.post(`/api/chats/${chatId}/messages`, { data: { role: "user", content, characterId: null } });
+    const rows = async (chatId: string) =>
+      ((await (await request.get(`/api/chats/${chatId}/messages`)).json()) as { role: string; content: string }[])
+        .filter((message) => message.role === "user")
+        .map((message) => message.content);
+    const before = await idOf(request.get(threads));
+    // A row, or the restart below would take this empty conversation for the new one.
+    await add(before, "Asked in the conversation before");
+    const chatId = await idOf(request.post("/api/chats", { data: { name: "Screen", mode: "conversation" } }));
+    const own = await idOf(request.post(`${threads}/restart?contextKey=chat:${chatId}&contextLabel=Screen`));
+    await add(own, "Asked about this screen");
+    await request.post(`${threads}/chats/${before}/activate`);
+
+    await openApp(page);
+    await page.evaluate(async (id) => {
+      const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+      useChatStore.getState().setActiveChatId(id);
+    }, chatId);
+    await expect(page.getByPlaceholder("Message...")).toBeVisible();
+    let answerList = () => {};
+    const listHeld = new Promise<void>((resolve) => (answerList = resolve));
+    await page.route(`**${threads}/chats`, async (route) => {
+      await listHeld;
+      await route.continue();
+    });
+    const sentTo: string[] = [];
+    page.on("request", (sent) => {
+      if (sent.url().endsWith("/api/professor-mari/workspace/prompt")) sentTo.push(sent.postDataJSON().chatId);
+    });
+
+    // Out of the chat's own message box, which keeps the shortcut to itself.
+    await page
+      .locator("main")
+      .first()
+      .click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press("Control+j");
+    await composer(page).fill("Early question");
+    await composer(page).press("Control+Enter");
+    await expect(composer(page)).toHaveValue("");
+    // What you type while it waits stays yours: a second Enter sends it nowhere else.
+    await composer(page).fill("Next question");
+    await composer(page).press("Control+Enter");
+    await expect(composer(page)).toHaveValue("Next question");
+    expect(sentTo).toEqual([]);
+
+    answerList();
+    const pane = mariPane(page);
+    const asked = (text: string) => pane.locator(".mari-transcript-stack").getByText(text, { exact: true });
+    await expect(asked("Early question")).toBeInViewport();
+    await expect(pane.getByText(/I can help with your characters/u)).toHaveCount(1);
+    await expect(asked("Early question")).toHaveCount(1);
+    await expect(asked("Asked about this screen")).toHaveCount(1);
+    await expect(asked("Asked in the conversation before")).toHaveCount(0);
+    expect(sentTo).toEqual([own]);
+    expect(await rows(own)).toEqual(["Asked about this screen", "Early question"]);
+    expect(await rows(before)).toEqual(["Asked in the conversation before"]);
+    await request.delete(`/api/chats/${chatId}?force=true`);
   });
 });
