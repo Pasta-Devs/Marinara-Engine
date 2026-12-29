@@ -22675,6 +22675,7 @@
   "ui.trackerPanel.trackersidebarheader.trackerPanelSettings": "Tracker panel settings",
   "ui.trackerPanel.worldcustomfieldplate.notRecorded": "Not recorded",
   "ui.trackerPanel.worldcustomfieldplate.value1Value": "{{value1}} value",
+  "ui.trackerPanel.worlddatepicker.chooseDate": "Choose a date",
   "ui.trackerPanel.worlddatetimetile.setDate": "Set date",
   "ui.trackerPanel.worlddatetimetile.setTime": "Set time",
   "ui.trackerPanel.worlddatetimetile.time": "Time",
