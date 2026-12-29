@@ -68,7 +68,7 @@ Zwei Schaltflächen helfen bei der Verwaltung:
 - **Hybrid**: eine Mischung aus Sätzen und Tags. Eine sichere Allroundwahl.
 - **Danbooru tags**: kurze, kommagetrennte Tags im Danbooru-Stil. Ideal für Anime-Checkpoints auf SDXL-Basis wie Illustrious, Pony und NovelAI.
 - **Tags**: kurze, kommagetrennte Schlüsselwörter ohne die Danbooru-Konvention.
-- **Natural language**: schlichte Sätze. Ideal für Modelle, die Fließtext lesen, etwa DALL-E und Z-Image-Turbo-Modelle.
+- **Natural language**: schlichte Sätze. Ideal für Modelle, die Fließtext lesen, etwa GPT Image und Z-Image-Turbo-Modelle.
 - **Aus**: behält den zusammengesetzten Prompt-Text in seiner ursprünglichen Reihenfolge bei, auch wiederholte Tags. Wähle dies, wenn dein Bildmodell genaue Tag-Abfolgen braucht.
 
 ### Prompt-Grammatik: Aus

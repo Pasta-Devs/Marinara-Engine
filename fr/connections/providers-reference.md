@@ -58,7 +58,7 @@ Un agrégateur est un service où une seule clé donne accès aux modèles de no
 
 ### OpenAI
 
-**OpenAI** fait tourner les modèles GPT. Pour les images DALL-E, ajoute **OpenAI** et choisis des modèles **Image** sur le même compte. Il en va de même pour les autres services qui génèrent des images avec la même clé.
+**OpenAI** fait tourner les modèles GPT. Pour les images GPT Image, ajoute **OpenAI** et choisis des modèles **Image** sur le même compte. Il en va de même pour les autres services qui génèrent des images avec la même clé.
 
 ### Anthropic
 

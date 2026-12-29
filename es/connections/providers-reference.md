@@ -58,7 +58,7 @@ Un agregador es un servicio en el que una sola clave da acceso a modelos de much
 
 ### OpenAI
 
-**OpenAI** ejecuta los modelos GPT. Para imágenes con DALL-E, añade **OpenAI** y elige modelos **Image** (Imagen) en la misma cuenta. Esto se aplica a los demás servicios que crean imágenes con la misma clave.
+**OpenAI** ejecuta los modelos GPT. Para imágenes con GPT Image, añade **OpenAI** y elige modelos **Image** (Imagen) en la misma cuenta. Esto se aplica a los demás servicios que crean imágenes con la misma clave.
 
 ### Anthropic
 

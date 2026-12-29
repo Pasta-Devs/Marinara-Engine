@@ -59,7 +59,7 @@ Ein Aggregator ist ein Dienst, bei dem ein einziger Key Modelle vieler Firmen er
 
 ### OpenAI
 
-**OpenAI** betreibt die GPT-Modelle. Für DALL-E-Bilder fügst du **OpenAI** hinzu und wählst im selben Konto Modelle vom Typ **Image** (Bild). Das gilt auch für die anderen Dienste, die mit demselben Key Bilder erzeugen.
+**OpenAI** betreibt die GPT-Modelle. Für GPT-Image-Bilder fügst du **OpenAI** hinzu und wählst im selben Konto Modelle vom Typ **Image** (Bild). Das gilt auch für die anderen Dienste, die mit demselben Key Bilder erzeugen.
 
 ### Anthropic
 

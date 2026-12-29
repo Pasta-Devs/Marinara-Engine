@@ -59,7 +59,7 @@ Agregator to usługa, w której jeden klucz daje dostęp do modeli wielu firm. A
 
 ### OpenAI
 
-**OpenAI** udostępnia modele GPT. Do obrazów z DALL-E dodaj **OpenAI** i wybierz modele **Image** (obraz) na tym samym koncie. Dotyczy to także innych usług, które tworzą obrazy tym samym kluczem.
+**OpenAI** udostępnia modele GPT. Do obrazów z GPT Image dodaj **OpenAI** i wybierz modele **Image** (obraz) na tym samym koncie. Dotyczy to także innych usług, które tworzą obrazy tym samym kluczem.
 
 ### Anthropic
 

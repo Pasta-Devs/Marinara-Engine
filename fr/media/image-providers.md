@@ -61,7 +61,7 @@ Marinara remplit pour toi l'adresse de chaque service. Les services cloud demand
 
 Remarques sur les services simples :
 
-- **OpenAI** : propose les modèles DALL-E et GPT Image. Seul GPT Image 2.6 génère des GIF en boucle. Voir [GPT Image 2.6](#gpt-image-26).
+- **OpenAI** : propose les modèles GPT Image. Seul GPT Image 2.6 génère des GIF en boucle. Voir [GPT Image 2.6](#gpt-image-26).
 - **OpenRouter** : de nombreux modèles d'image avec un seul compte. Marinara lit dans la liste d'OpenRouter ce que chaque modèle accepte et envoie la taille, le rapport d'aspect et autant d'images de référence que le modèle en accepte. Un modèle qui a des **Custom parameters** garde le format de requête qu'il avait avant : tes paramètres restent donc valables. Seule une image à arrière-plan transparent utilise le nouveau format.
 - **xAI / Grok** : utilise Grok Imagine.
 - **NanoGPT** : un agrégateur ; utilise donc sa liste de modèles. Marinara envoie à chaque modèle les tailles que NanoGPT indique pour lui, par exemple `1.5k` avec un rapport d'aspect au lieu de `1344x768`, et seulement autant d'images de référence que le modèle en accepte. Si un modèle refuse un prompt négatif, Marinara dessine l'image sans prompt négatif et inscrit un avertissement dans le log du serveur.

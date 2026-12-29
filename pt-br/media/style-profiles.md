@@ -68,7 +68,7 @@ Dois botões ajudam a organizar os perfis:
 - **Hybrid**: mistura de frases e tags. Uma escolha geral segura.
 - **Danbooru tags**: tags curtas no estilo Danbooru, separadas por vírgula. Melhor opção para checkpoints SDXL de anime, como Illustrious, Pony e NovelAI.
 - **Tags**: palavras-chave curtas separadas por vírgula, sem a convenção do Danbooru.
-- **Natural language**: frases simples. Melhor opção para modelos que leem prosa, como DALL-E e os modelos Z-Image Turbo.
+- **Natural language**: frases simples. Melhor opção para modelos que leem prosa, como GPT Image e os modelos Z-Image Turbo.
 - **Desativada**: mantém o texto montado do prompt na ordem original, inclusive as tags repetidas. Escolha esta opção quando o modelo de imagem precisar de sequências exatas de tags.
 
 ### Gramática do prompt: Desativada

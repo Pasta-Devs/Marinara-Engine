@@ -61,7 +61,7 @@ API 密钥是服务给你的一串秘密代码，Marinara 靠它使用你的账�
 
 简单服务的说明：
 
-- **OpenAI**：提供 DALL-E 和 GPT Image 系列模型。只有 GPT Image 2.6 能生成循环播放的 GIF。见 [GPT Image 2.6](#gpt-image-26)。
+- **OpenAI**：提供 GPT Image 系列模型。只有 GPT Image 2.6 能生成循环播放的 GIF。见 [GPT Image 2.6](#gpt-image-26)。
 - **OpenRouter**：一个账号就能使用许多图像模型。Marinara 会读取 OpenRouter 自己的列表，了解每个模型接受哪些内容，然后发送尺寸、宽高比，以及不超过模型上限的参考图。设置了 **Custom parameters**(自定义参数) 的模型沿用原来的请求格式，所以你的参数仍然适用。对这类模型来说，只有透明背景的图片才使用新格式。
 - **xAI / Grok**：使用 Grok Imagine。
 - **NanoGPT**：一个聚合平台，所以要用它的模型列表。Marinara 会给每个模型发送 NanoGPT 为它列出的尺寸，例如用 `1.5k` 加宽高比，而不是 `1344x768`；参考图也只发送模型能接受的数量。如果某个模型拒绝负面提示词，Marinara 会不带负面提示词生成图片，并在服务器上记录一条警告。

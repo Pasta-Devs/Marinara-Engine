@@ -61,7 +61,7 @@ A **Stability AI** encerrou seu serviço de imagens em 10 de dezembro de 2026, e
 
 Observações sobre os serviços simples:
 
-- **OpenAI**: oferece os modelos DALL-E e GPT Image. Só o GPT Image 2.6 gera GIFs em loop. Veja [GPT Image 2.6](#gpt-image-26).
+- **OpenAI**: oferece os modelos GPT Image. Só o GPT Image 2.6 gera GIFs em loop. Veja [GPT Image 2.6](#gpt-image-26).
 - **OpenRouter**: muitos modelos de imagem em uma só conta. Marinara lê na lista do próprio OpenRouter o que cada modelo aceita e envia o tamanho, a proporção de tela e tantas imagens de referência quantas o modelo aceitar. Um modelo com **Custom parameters** (parâmetros personalizados) mantém o formato de requisição que tinha antes, então os seus parâmetros continuam valendo. Só uma imagem com fundo transparente usa o formato novo.
 - **xAI / Grok**: usa o Grok Imagine.
 - **NanoGPT**: é um agregador, então use a lista de modelos dele. Marinara envia a cada modelo os tamanhos que o NanoGPT lista para ele, por exemplo `1.5k` com uma proporção de tela em vez de `1344x768`, e só a quantidade de imagens de referência que o modelo aceita. Se um modelo recusar um prompt negativo, Marinara desenha a imagem sem ele e registra um aviso no servidor.

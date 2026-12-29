@@ -68,7 +68,7 @@ W zarządzaniu profilami pomagają dwa przyciski:
 - **Hybrid**: mieszanka zdań i tagów. Bezpieczny wybór ogólny.
 - **Danbooru tags**: krótkie tagi w stylu Danbooru, rozdzielone przecinkami. Najlepsze do checkpointów anime SDXL, takich jak Illustrious, Pony i NovelAI.
 - **Tags**: krótkie słowa kluczowe rozdzielone przecinkami, bez konwencji Danbooru.
-- **Natural language**: zwykłe zdania. Najlepsze do modeli, które czytają prozę, na przykład DALL-E i modeli Z-Image Turbo.
+- **Natural language**: zwykłe zdania. Najlepsze do modeli, które czytają prozę, na przykład GPT Image i modeli Z-Image Turbo.
 - **Wyłączone**: zachowuje złożony tekst promptu w pierwotnej kolejności, także powtórzone tagi. Wybierz tę opcję, gdy model obrazów wymaga dokładnej kolejności tagów.
 
 ### Gramatyka promptu: Wyłączone
