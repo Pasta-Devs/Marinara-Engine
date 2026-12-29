@@ -62,7 +62,7 @@ export function createBranchOpenerPattern(): RegExp {
  * only thing that strips it.
  */
 export function createBranchHalfPattern(): RegExp {
-  return /\[on\s+(?:success|failure)\]/gi;
+  return /\[on\s+(?:success|failure|critical)\]/gi;
 }
 
 /** `[/branch]`. Not a tag head at all; a dangling-closer sweep does not reach it either. */
@@ -71,7 +71,7 @@ export function createBranchCloserPattern(): RegExp {
 }
 
 /** Which half of a block a line of prose belongs to. */
-export type GameBranchOutcome = "success" | "failure";
+export type GameBranchOutcome = "success" | "failure" | "critical";
 
 /** Why the engine would not read a branch block. Every one of these drops the block. */
 export type GameBranchRefusal =
@@ -116,7 +116,7 @@ export interface GameBranchBlock {
   lead: string;
   /** Every `[skill_check:]` tag that sat inside the block, verbatim and in order. */
   innerCheckTags: string[];
-  /** Set when the block cannot be read. A readable block has exactly two usable halves. */
+  /** Set when the block cannot be read. A readable block has a success and a failure half, and may have a critical one. */
   refusal: GameBranchRefusal | null;
 }
 
@@ -185,8 +185,9 @@ export function scanSkillCheckTagSpans(content: string): SkillCheckTagSpan[] {
 interface BranchScanMemory {
   closer: [number, number] | null;
   half: [number, number] | null;
-  /** The half marker after the first one, and the next opener: the same memory, for rule 2. */
+  /** The half markers after the first one, and the next opener: the same memory, for rule 2. */
   secondHalf: [number, number] | null;
+  thirdHalf: [number, number] | null;
   opener: [number, number] | null;
 }
 
@@ -221,8 +222,15 @@ function boundBranchBlock(
   // A half marker past the next opener belongs to that block, and so does one past the limit.
   if (memory.half[0] >= limit) return { end: bodyStart, closed: false };
   memory.secondHalf = nextMatch(content, memory.half[1], memory.secondHalf, createBranchHalfPattern);
-  const lastHalfEnd =
-    memory.secondHalf[0] !== -1 && memory.secondHalf[1] <= limit ? memory.secondHalf[1] : memory.half[1];
+  const second = memory.secondHalf[0] !== -1 && memory.secondHalf[1] <= limit;
+  let lastHalfEnd = second ? memory.secondHalf[1] : memory.half[1];
+  if (second) {
+    memory.thirdHalf = nextMatch(content, memory.secondHalf[1], memory.thirdHalf, createBranchHalfPattern);
+    // Only a block with a critical passage has a third.
+    const [third, thirdEnd] = memory.thirdHalf;
+    const critical = third !== -1 && thirdEnd <= limit && /critical/iu.test(content.slice(memory.half[0], thirdEnd));
+    if (critical) lastHalfEnd = thirdEnd;
+  }
   return { end: endOfParagraph(content, lastHalfEnd, limit), closed: false };
 }
 
@@ -242,7 +250,7 @@ function readBranchHalves(interior: string): { halves: GameBranchHalf[]; refusal
   const markers: Array<{ outcome: GameBranchOutcome; start: number; end: number }> = [];
   for (let match = pattern.exec(interior); match; match = pattern.exec(interior)) {
     markers.push({
-      outcome: match[0].toLowerCase().includes("success") ? "success" : "failure",
+      outcome: /(success|failure|critical)/u.exec(match[0].toLowerCase())![1] as GameBranchOutcome,
       start: match.index,
       end: match.index + match[0].length,
     });
@@ -255,8 +263,9 @@ function readBranchHalves(interior: string): { halves: GameBranchHalf[]; refusal
   }
 
   if (halves.length < 2) return { halves, refusal: "missing-half" };
-  if (halves.length > 2) return { halves, refusal: "duplicate-half" };
-  if (halves[0]!.outcome === halves[1]!.outcome) return { halves, refusal: "duplicate-half" };
+  if (new Set(halves.map((half) => half.outcome)).size < halves.length) return { halves, refusal: "duplicate-half" };
+  if (!halves.some((half) => half.outcome === "success") || !halves.some((half) => half.outcome === "failure"))
+    return { halves, refusal: "missing-half" };
   if (halves.some((half) => half.text.length === 0)) return { halves, refusal: "missing-half" };
   return { halves, refusal: null };
 }
@@ -269,7 +278,7 @@ function readBranchHalves(interior: string): { halves: GameBranchHalf[]; refusal
 export function scanGameBranchBlocks(content: string): GameBranchBlock[] {
   const opener = createBranchOpenerPattern();
   const blocks: GameBranchBlock[] = [];
-  const memory: BranchScanMemory = { closer: null, half: null, secondHalf: null, opener: null };
+  const memory: BranchScanMemory = { closer: null, half: null, secondHalf: null, thirdHalf: null, opener: null };
   for (let match = opener.exec(content); match; match = opener.exec(content)) {
     const start = match.index;
     const bodyStart = start + match[0].length;
@@ -311,9 +320,15 @@ export function scanGameBranchBlocks(content: string): GameBranchBlock[] {
   return blocks;
 }
 
-/** The half a real roll selects. A critical folds into its half by the `success` boolean. */
-export function selectGameBranchHalf(block: GameBranchBlock, success: boolean): GameBranchHalf | null {
+/** The half a real roll selects. A critical success takes the passage written for it, and the success half without one. */
+export function selectGameBranchHalf(
+  block: GameBranchBlock,
+  success: boolean,
+  critical = false,
+): GameBranchHalf | null {
   if (block.refusal) return null;
+  const own = success && critical ? block.halves.find((half) => half.outcome === "critical") : undefined;
+  if (own) return own;
   return block.halves.find((half) => half.outcome === (success ? "success" : "failure")) ?? null;
 }
 

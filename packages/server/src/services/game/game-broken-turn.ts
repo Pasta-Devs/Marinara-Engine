@@ -28,20 +28,24 @@ function stopsShort(text: string): boolean {
   return !!told && !/[.!?…。！？।॥؟۔"'”’»」』)—–-]$/u.test(told);
 }
 
+/** A fight's reply that ends on the dice it threw: who was hit, and for how much, was never told. (a Fireball's damage and three saves closed the page, and every orc stayed unhurt.) */
+const endsOnDice = (text: string): boolean => /\[dice:[^\]\n]*\](?:\s*\[sheet:[^\]\n]*\])*\s*$/iu.test(text);
+
 /**
  * A Game Master's reply that is no turn of the story, so the player is offered another try: only the model's thinking
  * and a few commands (`wordless`), a model speaking as itself (`refusal`), or a story its output limit stopped
- * mid-sentence (`cut`).
+ * mid-sentence, or one that ends a round of a told fight on its dice (`cut`).
  */
 export function gameBrokenTurn(
   text: string,
-  turn: { thinkingLifted: boolean; finishReason?: string | null },
+  turn: { thinkingLifted: boolean; finishReason?: string | null; toldFight?: boolean },
 ): GameBrokenTurn | null {
   const told = words(text);
   if (!told) return turn.thinkingLifted && text.trim() ? "wordless" : null;
   // A note's writer may say who they are ("I am Claude, the archivist"): only the Game Master's own words are read.
   const spoken = words(text, false);
   if (spoken.length <= LONGEST_REFUSAL && OUT_OF_STORY.test(spoken)) return "refusal";
+  if (turn.toldFight && endsOnDice(text)) return "cut";
   // A provider that never says why it stopped is taken at its last line, in a turn short enough to have been cut.
   const stopped = turn.finishReason === "length" || (!turn.finishReason && told.length < SHORT_TURN);
   return stopped && stopsShort(text) ? "cut" : null;

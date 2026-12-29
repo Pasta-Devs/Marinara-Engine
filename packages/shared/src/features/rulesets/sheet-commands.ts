@@ -90,6 +90,9 @@ export interface SheetCommandContext {
    *  whoever uses it. The Engine heals them with that use once the sheet commands are done, so a
    *  restore of their health beside it is not paid again. Absent, no item is known to heal. */
   itemHealsUser?: (item: string) => boolean;
+  /** How many failed dying saves the Engine itself has thrown by now for a character, by lookup name (a fight told in the
+   *  story). A command may mark that many, and no more. */
+  savesFailed?: Readonly<Record<string, number>>;
   /** The game's clock as the reply's turn began, in minutes from its start: a rest of a kind taken
    *  with none of it passed since the last is refused. Absent where the game keeps none. */
   clock?: number;
@@ -543,7 +546,7 @@ export function applySheetCommandTags(
     if (op.op !== "track" || !wipesFailures(op) || !failures) return false;
     const now = trackOf(card, live[normalizeCharacterLookupName(card.name)], failures)?.value ?? 0;
     const to = op.to ?? now + (op.by ?? 0);
-    return to > now;
+    return to > now && to > (ctx.savesFailed?.[normalizeCharacterLookupName(card.name)] ?? 0);
   };
   /** What this reply has raised of each character's dying and wounded, and who was dead as it began. */
   const dyingTallies = new Map<string, RulesetDyingTally>();
@@ -732,6 +735,8 @@ export function applySheetCommandTags(
           who: named ?? parsed.who,
           raw: body,
           ...(numbered && parsed.badValue !== undefined ? { badValue: parsed.badValue } : {}),
+          ...(parsed.from ? { from: parsed.from } : {}),
+          ...(parsed.thrown !== undefined ? { thrown: parsed.thrown } : {}),
         },
         outcome,
       );

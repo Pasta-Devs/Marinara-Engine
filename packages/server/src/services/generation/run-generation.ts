@@ -1,5 +1,13 @@
 // One generation from the request to its last event (#10605): the chat's checks, the prompt, the agents, the reply
 // and the work after it. routes/generate.routes.ts registers the routes and passes in the registries it shares.
+import {
+  type FoeRoll,
+  narratedFoeDefense,
+  narratedFoesText,
+  type NarratedSave,
+  tellFoeRolls,
+} from "../game/narrated-foes.service.js";
+import type { ToldFightAttacks } from "../game/ruleset-attack-check.service.js";
 import { isDeepStrictEqual } from "../../platform/deep-equal.js";
 import {
   characterDepthPeekBlocks,
@@ -1070,6 +1078,7 @@ import {
   checkIssuedD20s,
   checkRecordsAsHistoryNotes,
   loadSkillCheckModifierContext,
+  type SkillCheckModifierContext,
   playerSubmittedD20Faces,
   submittedRoomTurn,
   resolveSkillCheckTagsInContent,
@@ -3530,6 +3539,22 @@ export function createGenerationRunner(
       // fight and the inventory window do), so that card's own bag is the player's.
       let gameStandIn: string | undefined;
       let turnRulesetCatalogs: RulesetCatalogEntriesById | undefined;
+      // The defense of the foe a told fight is against, as the prompt lists it, for an attack that names none.
+      let toldFoeDefense: number | undefined;
+      // The dying saves the Engine threw for a told fight, which go on the sheets with the reply.
+      let narratedSaves: NarratedSave[] = [];
+      /** Whether the story was already in a fight it tells itself when this turn began. */
+      let toldFight = false;
+      /** What that fight's prompt said of the party's attacks, for the checks of the reply. */
+      let toldAttacks: ToldFightAttacks | undefined;
+      /** The hits its foes were thrown, which the wounds of the reply are shown with. */
+      let foeRolls: FoeRoll[] = [];
+      const withToldFight = async (load: Promise<SkillCheckModifierContext>) => {
+        const context = await load;
+        if (context.ruleset && toldFoeDefense !== undefined) context.ruleset.foeDefense = toldFoeDefense;
+        if (context.ruleset && toldAttacks) context.ruleset.toldAttacks = toldAttacks;
+        return context;
+      };
       // The prompt and commands share one snapshot, including an older reply being continued.
       let turnStartSnapshotPromise: typeof selectedGameStateSnapshotPromise | null = null;
       const turnStartRulesetSnapshot = () => {
@@ -6399,6 +6424,21 @@ export function createGenerationRunner(
                 return max === undefined ? undefined : { now: Math.min(max, now), max };
               }
             : undefined;
+          if (gmCtx.combatStyle === "narrated" && chatMeta.gameRuleset) {
+            const told = await narratedFoesText(
+              db,
+              input.chatId,
+              chatMeta,
+              (await promptRepliesAll()).all,
+              parseStoredRulesetLive((await turnStartRulesetSnapshot())?.rulesetLive),
+            );
+            gmCtx.foesLikely = told.text;
+            narratedSaves = told.saves ?? [];
+            toldFight = !!told.saves;
+            toldAttacks = told.attacks;
+            foeRolls = told.rolls ?? [];
+          }
+          toldFoeDefense = narratedFoeDefense(gmCtx.foesLikely);
           const gmReminderArgs: Parameters<typeof buildGmFormatReminder>[0] = {
             sceneState: buildGmSceneState(gmCtx),
             // A Claude model that thinks natively is not asked for a written <think> plan (#9092).
@@ -6409,6 +6449,7 @@ export function createGenerationRunner(
             turnNumber: gameTurnNumber,
             gameActiveState: gameActiveState as import("@marinara-engine/shared").GameActiveState,
             combatStyle: gmCtx.combatStyle,
+            ...(gmCtx.foesLikely ? { foesLikely: gmCtx.foesLikely } : {}),
             sessionNumber,
             gameTime,
             map: gameMap,
@@ -10934,7 +10975,11 @@ export function createGenerationRunner(
               fullResponse = writtenPlan.content;
               contentReplaced = true;
             }
-            brokenTurn = gameBrokenTurn(fullResponse, { thinkingLifted: !!writtenPlan.planning, finishReason });
+            brokenTurn = gameBrokenTurn(fullResponse, {
+              thinkingLifted: !!writtenPlan.planning,
+              finishReason,
+              toldFight,
+            });
             // An authored introduction is given whole, and says nothing of why it stopped.
             if (brokenTurn === "cut" && definedIntro?.mode === "defined") brokenTurn = null;
             // The tag it stopped inside names nobody and does nothing, and hides the line it opens.
@@ -11367,6 +11412,7 @@ export function createGenerationRunner(
                   chatId: input.chatId,
                   playerD20s,
                   roomD20s: roomTurn?.byName,
+                  loadModifierContext: () => withToldFight(loadSkillCheckModifierContext(db, input.chatId)),
                 })
               : null;
           if (gameChanceSession) {
@@ -11466,11 +11512,13 @@ export function createGenerationRunner(
             const dicePoolSession = await ensureGameDicePoolSession();
             const rolled = await resolveSkillCheckTagsInContent(fullResponse, {
               loadContext: async () =>
-                loadSkillCheckModifierContext(
-                  db,
-                  input.chatId,
-                  await turnStartRulesetLive(),
-                  input.regenerateMessageId,
+                withToldFight(
+                  loadSkillCheckModifierContext(
+                    db,
+                    input.chatId,
+                    await turnStartRulesetLive(),
+                    input.regenerateMessageId,
+                  ),
                 ),
               chatId: input.chatId,
               // A pushed roll (1.826) starts from the record in the reply before this one.
@@ -11746,11 +11794,24 @@ export function createGenerationRunner(
                 },
               );
               turnSheetContext = sheetContext;
+              if (sheetContext && narratedSaves.length)
+                sheetContext.savesFailed = Object.fromEntries(
+                  narratedSaves.map((save) => [normalizeCharacterLookupName(save.name), save.failures]),
+                );
               if (sheetContext) {
                 // What the places the party has been in did to it (1.362), applied with the reply's own.
-                const storySheet = fullResponse.trim() ? (await turnStory())?.turn.sheet : "";
+                const storySheet = fullResponse.trim()
+                  ? [(await turnStory())?.turn.sheet, ...narratedSaves.map((save) => save.sheet)]
+                      .filter(Boolean)
+                      .join(" ")
+                  : "";
                 if (storySheet) {
                   fullResponse = `${storySheet}\n\n${fullResponse}`;
+                  contentReplaced = true;
+                }
+                const withRolls = tellFoeRolls(fullResponse, foeRolls);
+                if (withRolls !== fullResponse) {
+                  fullResponse = withRolls;
                   contentReplaced = true;
                 }
                 rulesetSheetTurn = applyGameRulesetSheetTurn(

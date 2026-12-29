@@ -6,11 +6,11 @@ Combat in Game Mode comes in three kinds: **Turn-Based** menu battles, **Tactica
 
 Marinara has three kinds of combat, each with its own guide:
 
-| Where you fight | Who decides the outcome | Guide |
-| --- | --- | --- |
-| A Roleplay chat with the **Combat** agent | The agent's battle screen | [Combat Encounters (Roleplay)](../roleplay/combat-encounters.md) |
-| A Game Mode game on Marinara's own rules (MRPG or Legacy) | Marinara's dice math | This page |
-| A Game Mode game on a ruleset that resolves its own fights, such as 5e (SRD 5.1) | The ruleset's rules | [Fights on a Ruleset](fighting-on-a-ruleset.md) |
+| Where you fight                                                                  | Who decides the outcome   | Guide                                                            |
+| -------------------------------------------------------------------------------- | ------------------------- | ---------------------------------------------------------------- |
+| A Roleplay chat with the **Combat** agent                                        | The agent's battle screen | [Combat Encounters (Roleplay)](../roleplay/combat-encounters.md) |
+| A Game Mode game on Marinara's own rules (MRPG or Legacy)                        | Marinara's dice math      | This page                                                        |
+| A Game Mode game on a ruleset that resolves its own fights, such as 5e (SRD 5.1) | The ruleset's rules       | [Fights on a Ruleset](fighting-on-a-ruleset.md)                  |
 
 A ruleset that uses its character sheet in Marinara's own battles keeps the combat on this page. See [What happens in battles](rulesets.md#what-happens-in-battles).
 
@@ -36,14 +36,14 @@ A Turn-Based battle has no board. All party members take part. You choose the ac
 
 On your turn, pick one action:
 
-| Action | What it does |
-| --- | --- |
-| **Attack** | Strikes one enemy with a basic attack. |
-| **Skills** | Uses a special ability. Skills can cost MP. Some heal an ally, some hit an enemy, some apply a buff or debuff. |
+| Action      | What it does                                                                                                                                                                                          |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Attack**  | Strikes one enemy with a basic attack.                                                                                                                                                                |
+| **Skills**  | Uses a special ability. Skills can cost MP. Some heal an ally, some hit an enemy, some apply a buff or debuff.                                                                                        |
 | **Special** | Only in games made before version 2.5.0. Type a free-form action in your own words, then press **Ask GM**, for example "I kick sand into the Ruin Guard's cracked lens." The GM decides what happens. |
-| **Defend** | Raises your Defense for the rest of the round, so you take less damage. |
-| **Items** | Uses an item from your bag. |
-| **Flee** | Leaves the fight at once. It always works and ends combat immediately. |
+| **Defend**  | Raises your Defense for the rest of the round, so you take less damage.                                                                                                                               |
+| **Items**   | Uses an item from your bag.                                                                                                                                                                           |
+| **Flee**    | Leaves the fight at once. It always works and ends combat immediately.                                                                                                                                |
 
 After you choose, the round plays out. Results appear as floating damage numbers, changing health bars and lines in **Combat Log**. A **Victory!** banner appears when you win and a **Defeat...** banner if your party falls.
 
@@ -63,11 +63,11 @@ The model that runs the GM is never used for battle narration.
 
 To change how many attacks are narrated, open **Chat Settings**, expand **Combat Style** and pick a **Battle narration** option:
 
-| Option | What it does |
-| --- | --- |
-| **Every blow** | Narrates every attack in prose. This is the default. |
+| Option                                       | What it does                                                                                                                            |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **Every blow**                               | Narrates every attack in prose. This is the default.                                                                                    |
 | **Key moments: crits, knockouts, reactions** | Asks the model only for critical hits, knockouts, elemental reactions and super-effective hits. Other attacks get Marinara's own lines. |
-| **Off: plain battle log** | Shows the plain battle log. |
+| **Off: plain battle log**                    | Shows the plain battle log.                                                                                                             |
 
 Tactical battles on Marinara's own rules do not use battle narration. Fights on a ruleset do, with or without a battlefield.
 
@@ -94,12 +94,22 @@ Choose **Narrated** to write your way through a fight instead of playing it on a
 
 A Narrated battle leaves out everything that belongs to the battle screen:
 
-- **Numbers.** There are no health bars, action menu, board or combat log, and Marinara rolls nothing for the fight.
+- **The screen.** There are no health bars, action menu, board or combat log.
 - **Battle narration** and **Turn order**. Both settings are hidden while Narrated is chosen.
 - **Rewards.** Marinara drops no loot and pays no experience, so characters on MRPG classes do not gain levels from these fights. The GM can still give items in the story.
-- **A ruleset's own fights.** If the ruleset resolves its own fights, the GM decides those fights instead. The ruleset's sheets and checks work as before.
 
 If the battle music keeps playing after a fight, the GM has not ended the fight yet. Write what ends the fight, for example "The last bandit runs, and we catch our breath."
+
+### Narrated battles with a ruleset
+
+If the game uses a ruleset with combat rules, the GM still tells the fight, and Marinara does the counting that the GM is likely to get wrong:
+
+- **Attacks.** When a character attacks, Marinara rolls the attack from that character's sheet, with the weapon or spell the story names. The dice card shows the roll, the number to beat and the damage. Ammunition that the attack uses leaves the character's items.
+- **Enemies.** Marinara matches each enemy in the story to a creature from the ruleset's bestiary and keeps its health the same from one reply to the next. It also gives the GM the enemy's likely next actions with the dice already rolled.
+- **Your party.** Damage and healing in the story change the character sheets. A message shows who was hurt, by what and for how much.
+- **Dying.** If the ruleset has death saves, Marinara rolls them for a character with no hit points left, one in each reply.
+
+The GM writes the story and decides which enemies act. In a long fight with many enemies, the GM can still make mistakes. If a number on a sheet looks wrong, correct it on the sheet. If exact rules matter to you, choose **Turn-Based** or **Tactical**.
 
 ## Battles in an MRPG game
 
@@ -179,11 +189,11 @@ Each round is decided by fixed dice math, not by the AI. This keeps combat fair 
 In a Legacy game, damage is next scaled by the **Difficulty** you set in the setup wizard. Weather and status-effect modifiers then apply after it. The multiplier applies only to attacks by enemies, so a harder game makes enemies hit harder while your party's damage stays the same.
 
 | Difficulty | Enemy damage multiplier |
-| --- | --- |
-| Casual | 0.6 |
-| Normal | 1.0 |
-| Hard | 1.3 |
-| Brutal | 1.6 |
+| ---------- | ----------------------- |
+| Casual     | 0.6                     |
+| Normal     | 1.0                     |
+| Hard       | 1.3                     |
+| Brutal     | 1.6                     |
 
 These multipliers belong to Marinara's own rules. A ruleset supplies its own difficulty policy.
 
@@ -213,12 +223,12 @@ Marinara checks the brief and the layout. It keeps the requested terrain while k
 
 If the constraints cannot fit together, the battle reports the problem. **Use generated terrain** then starts without the rejected terrain features. Marinara never removes requested terrain features without telling you.
 
-| Terrain | Walking | Defense and evasion |
-| --- | --- | --- |
-| Plains | Costs 1 movement point | No bonus |
-| Forest | Costs 2 movement points | +1 defense, +15 percentage points evasion |
-| Ruins | Costs 1 movement point | +1 defense, +10 percentage points evasion |
-| Mountain, water, wall | Blocks walking | No bonus |
+| Terrain               | Walking                 | Defense and evasion                       |
+| --------------------- | ----------------------- | ----------------------------------------- |
+| Plains                | Costs 1 movement point  | No bonus                                  |
+| Forest                | Costs 2 movement points | +1 defense, +15 percentage points evasion |
+| Ruins                 | Costs 1 movement point  | +1 defense, +10 percentage points evasion |
+| Mountain, water, wall | Blocks walking          | No bonus                                  |
 
 Units with an established flying or teleportation ability move differently:
 

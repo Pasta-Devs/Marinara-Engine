@@ -86,6 +86,8 @@ export interface GameRulesetSheetContext {
   /** The game's clock as the turn began, in minutes: a rest of a kind with none of it passed since the
    *  last is refused. Absent where the game keeps none. */
   clock?: number;
+  /** The failed dying saves the Engine has thrown in a fight told in the story, by lookup name. */
+  savesFailed?: Record<string, number>;
 }
 
 /** Every party card with the build its live state is measured against. A card with NO sheet gets

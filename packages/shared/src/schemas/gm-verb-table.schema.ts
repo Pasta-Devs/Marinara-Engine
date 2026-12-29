@@ -61,6 +61,7 @@ export const RESERVED_GM_TAG_NAMES = Object.freeze([
   "direction",
   "element_attack",
   "extra",
+  "foes",
   "history",
   "inventory",
   "item_used",

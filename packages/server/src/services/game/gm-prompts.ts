@@ -79,6 +79,8 @@ export interface GmPromptContext {
   difficulty: string;
   /** "classic" (menu combat), "tactical" (grid battle) or "narrated" (no battle screen). Absent = classic. */
   combatStyle?: string;
+  /** What the foes of a fight told in the story are likely to do next (narrated-foes.service.ts). */
+  foesLikely?: string;
   /** Bounded summary of the accepted generated battlefield for later narration. */
   tacticalBattlefieldContext?: string;
   genre: string;
@@ -1905,6 +1907,7 @@ export function buildGmFormatReminder(
     | "hudWidgets"
     | "turnNumber"
     | "gameActiveState"
+    | "foesLikely"
     | "combatStyle"
     | "sessionNumber"
     | "gameTime"
@@ -2469,7 +2472,7 @@ export function buildGmFormatReminder(
             `- [map: kind="cave|dungeon|station" name="Name"] - when the party goes into a cave, a dungeon, a crypt, a sewer, a ruin or a ship or station deck it will explore room by room. The Engine makes a map of it and shows it; the party starts at its entrance. Never for a building in town. When they come back out, write [map: leave]. A place listed below as closed opens to the party only when the story reaches it. When it does, write [map: reveal name="Name"].${ctx.dungeonMap?.startsWith("MAP:") ? " The MAP block below is the map the party is on now: describe only what that map contains." : ""}`,
           ]
         : []),
-      `- [state: exploration|dialogue|combat|travel_rest] - only on actual mode transitions. ${narratedFights ? "Use [state: combat] when a fight starts, and another state when it ends." : "If you're planning to use [state: combat], this tag ALWAYS has to be at the end of the turn, as it initiates a new combat generation and UI."}`,
+      `- [state: exploration|dialogue|combat|travel_rest] - only on actual mode transitions. ${narratedFights ? "Use [state: combat] when a fight starts, and another state when it ends. In the reply that starts one, and in every reply while it lasts, also write [foes: ...]: everybody who still fights the party, with how many of each, the names you gave them, and in English (hurt) or (badly hurt) behind one who is, such as [foes: 2 raiders (hurt); Vance the Red]: the Engine reads from it what they are likely to do next. When the player attacks somebody or says that somebody attacks the party, that fight happens. The foes stay who the player said they are: never make them harmless, turn it into a misunderstanding or play it as a joke to get round the fight." : "If you're planning to use [state: combat], this tag ALWAYS has to be at the end of the turn, as it initiates a new combat generation and UI."}`,
       `- [reputation: npc="Name" action="helped"] - when an NPC's tracked stance changes because of what happened. When two tracked people share a name, add id="..." (as listed) to say which one you mean.`,
       `- [party_change: character="Exact Character Name" change="add|remove"] - only when someone truly joins or leaves the party. Use remove when a party member dies, permanently departs, or is no longer traveling with the player.`,
       ...(ctx.mrpg
@@ -2609,6 +2612,7 @@ export function buildGmFormatReminder(
   const experienceGmVerbs = normalizePromptTextList(ctx.experienceGmVerbs);
   if (S && experienceGmVerbs.length > 0) lines.push(...experienceGmVerbs);
 
+  if (T && narratedFights && ctx.foesLikely) lines.push(``, ctx.foesLikely);
   if (T && ctx.gameActiveState === "combat" && !narratedFights) {
     lines.push(
       ``,

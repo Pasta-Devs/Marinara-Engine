@@ -57,9 +57,12 @@ export function AnimatedSkillCheckResult({
           {result.skill} {localizeUi("ui.agents.customagentrepositoriesmodal.check")}
         </span>
         <span>
-          {localizeUi(
-            result.symbols ? "ui.dice.animatedskillcheckresult.difficultyDice" : "ui.dice.animatedskillcheckresult.dc",
-          )}{" "}
+          {result.dcLabel ??
+            localizeUi(
+              result.symbols
+                ? "ui.dice.animatedskillcheckresult.difficultyDice"
+                : "ui.dice.animatedskillcheckresult.dc",
+            )}{" "}
           {result.dc}
           {rollMode}
         </span>
@@ -303,6 +306,11 @@ export function AnimatedSkillCheckResult({
           </span>
         </div>
       ))}
+      {result.damage && (
+        <div className="skill-check-roll-meta">
+          <span>{localizeUi("ui.dice.animatedskillcheckresult.damage", { damage: result.damage })}</span>
+        </div>
+      )}
       {result.pushed !== undefined && (
         <div className="skill-check-roll-meta">
           <span>{localizeUi("ui.dice.animatedskillcheckresult.pushed", { count: result.pushed })}</span>

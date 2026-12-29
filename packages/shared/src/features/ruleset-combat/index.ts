@@ -435,3 +435,4 @@ export {
 } from "./resolve.js";
 export * from "./notes.js";
 export * from "./in-hand.js";
+export * from "./fight-told.js";
