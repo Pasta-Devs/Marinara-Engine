@@ -25,6 +25,11 @@ import {
   VIDEO_GENERATION_SETTINGS_KEY,
   type RulesetClocks,
   marinaraGameWorldKit,
+  marinaraStoryGearStacks,
+  marinaraStoryGearNames,
+  marinaraGamePartyTier,
+  marinaraGameUsesMrpgGear,
+  marinaraGameItemPlace,
   LOCATION_BACKGROUND_PIN_SHOWN_KEY,
   type LocationBackgroundPin,
   backgroundTimeOfDay,
@@ -6483,6 +6488,11 @@ export function createGenerationRunner(
             mrpg:
               (chatMeta.gameSetupConfig as { marinaraClasses?: unknown } | undefined)?.marinaraClasses === true &&
               chatMeta.gameRuleset == null,
+            ...(marinaraGameUsesMrpgGear(chatMeta)
+              ? {
+                  mrpgGear: marinaraStoryGearNames(marinaraGamePartyTier(chatMeta), marinaraGameItemPlace(chatMeta)),
+                }
+              : {}),
             ...((chatMeta.gameSetupConfig as { marinaraClasses?: unknown } | undefined)?.marinaraClasses === true &&
             chatMeta.gameRuleset == null &&
             chatMeta.multiplayer
@@ -12643,6 +12653,9 @@ export function createGenerationRunner(
                     acquired,
                   )
                 : { content: pending.requested, stacks: plan.start, journal: [] };
+              // A weapon, armour piece or accessory the story gave in an MRPG game becomes its MRPG item,
+              // keeping the story's name, so the Gear tab can equip it.
+              outcome.stacks = marinaraStoryGearStacks(outcome.stacks, acquired, metadata);
               // The turn's rests bring charges back on top of what its tags did, from the same start.
               if (pending.uses?.rests.length && pending.rules) {
                 outcome.stacks = gameInventoryRestRecharge(

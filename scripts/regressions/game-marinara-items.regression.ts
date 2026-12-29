@@ -539,3 +539,39 @@ console.log("game-marinara-items (shops) passed");
   assert.equal(marinaraItemIdByName("A Plain Rock", fantasy), undefined);
 }
 console.log("game-marinara-items (facts) passed");
+
+// ── Story gear: a weapon, armour piece or accessory the Game Master hands out by a story name ──
+{
+  const { marinaraStoryGearFor, marinaraStoryGearStacks, marinaraGameUsesMrpgGear } =
+    await import("../../packages/shared/src/index.js");
+  const fantasy = marinaraItemPlace("fantasy");
+  const at3 = (name: string) => marinaraStoryGearFor(name, 3, fantasy)?.id;
+  assert.equal(at3("Rusty Longsword"), "longblade-t3");
+  assert.equal(at3("Elven Chainmail"), "mail-t3");
+  assert.equal(at3("Ring Mail"), "mail-t3", "a ring that names no effect is left to the armour words");
+  assert.equal(at3("Ring of Strength"), "charm-strength-2", "the best rank the tier has reached");
+  assert.equal(at3("Necklace of Swiftness"), "charm-speed-2");
+  assert.equal(at3("Amulet of Fire"), "ward-fire");
+  assert.equal(at3("Oak Shield"), "shield-2");
+  for (const name of ["Mysterious Ring", "Rope", "Healing Potion", marinaraItemName("charm-luck-1", fantasy)])
+    assert.equal(at3(name), undefined, `${name} stays as it is`);
+
+  const meta = { gameSetupConfig: { marinaraClasses: true }, gameCharacterCards: [{ marinara: { level: 12 } }] };
+  const stacks = [
+    { id: "a", name: "Ring of Strength", quantity: 1 },
+    { id: "b", name: "Rope", quantity: 1 },
+    { id: "c", name: "Old Sword", quantity: 1 },
+  ];
+  const swapped = marinaraStoryGearStacks(stacks, new Set(["a", "b"]), meta);
+  assert.deepEqual(swapped[0], {
+    id: "a",
+    name: marinaraItemName("charm-strength-2", { setting: null }),
+    quantity: 1,
+    nickname: "Ring of Strength",
+  });
+  assert.equal(swapped[1], stacks[1], "a story item stays as it is");
+  assert.equal(swapped[2], stacks[2], "only what this turn gave changes");
+  assert.equal(marinaraStoryGearStacks(stacks, new Set(["a"]), { ...meta, gameRuleset: { id: "srd" } }), stacks);
+  assert.equal(marinaraGameUsesMrpgGear({ gameSetupConfig: {} }), false);
+}
+console.log("game-marinara-items (story gear) passed");
