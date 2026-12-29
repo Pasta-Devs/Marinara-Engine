@@ -117,6 +117,8 @@ function clampContextContent(content: string): string {
 }
 
 const MAX_CONTEXT_LABEL_CHARS = 200;
+/** What the model reads for a card without a name; the list on screen shows a translated name. */
+const UNNAMED_CHARACTER = "Unnamed character";
 
 function clampContextLabel(label: string): string {
   if (label.length <= MAX_CONTEXT_LABEL_CHARS) return label;
@@ -124,10 +126,10 @@ function clampContextLabel(label: string): string {
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
-  writer: "Writer",
-  tracker: "Tracker",
-  misc: "Misc",
-  custom: "Custom",
+  writer: "ui.chat.datablock.categoryWriter",
+  tracker: "ui.chat.datablock.categoryTracker",
+  misc: "ui.chat.datablock.categoryMisc",
+  custom: "ui.chat.datablock.categoryCustom",
 };
 
 function serializeValue(value: unknown, mode: "text" | "json"): string {
@@ -227,7 +229,11 @@ function DataBlock({
       try {
         JSON.parse(currentText);
       } catch (err) {
-        setError(err instanceof Error ? `Invalid JSON: ${err.message}` : "Invalid JSON");
+        setError(
+          err instanceof Error
+            ? localizeUi("ui.chat.datablock.invalidJsonWithReason", { reason: err.message })
+            : localizeUi("ui.stateEditor.sections.invalid"),
+        );
         return;
       }
     }
@@ -238,11 +244,11 @@ function DataBlock({
       setDraft(null);
       setSelection(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save");
+      setError(err instanceof Error ? err.message : localizeUi("ui.modals.aboutmeviewermodal.failedToSave"));
     } finally {
       setSaving(false);
     }
-  }, [busy, currentText, isDirty, mode, onSave]);
+  }, [busy, currentText, isDirty, mode, onSave, localizeUi]);
 
   const handleRewrite = useCallback(async () => {
     if (busy || !instruction.trim() || !rewriteConnectionId) return;
@@ -254,7 +260,7 @@ function DataBlock({
         : null;
     const selectedText = clamped ? text.slice(clamped.start, clamped.end) : text;
     if (!selectedText.trim()) {
-      setError("There is no text to rewrite");
+      setError(localizeUi("ui.chat.datablock.nothingToRewrite"));
       return;
     }
     if (selectedText.length > MAX_REWRITE_SELECTION_CHARS) {
@@ -295,7 +301,7 @@ function DataBlock({
       setSelection(null);
       toast.success(localizeUi("ui.chat.datablock.aiRewriteAppliedToTheDraftReviewAndSave"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "AI rewrite failed");
+      setError(err instanceof Error ? err.message : localizeUi("ui.chat.datablock.rewriteFailed"));
     }
   }, [
     agentName,
@@ -650,7 +656,7 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
         continue;
       }
       if (!data || typeof data !== "object") continue;
-      const name = typeof data.name === "string" && data.name.trim() ? data.name.trim() : "Unnamed character";
+      const name = typeof data.name === "string" && data.name.trim() ? data.name.trim() : UNNAMED_CHARACTER;
       const parts: string[] = [];
       for (const [field, fieldLabel] of [
         ["description", "Description"],
@@ -663,8 +669,8 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
       if (parts.length === 0) continue;
       sources.push({
         key: `char:${characterId}`,
-        group: "Characters",
-        display: name,
+        group: localizeUi("ui.chat.panelshell.characters"),
+        display: name === UNNAMED_CHARACTER ? localizeUi("ui.chat.datablock.unnamedCharacter") : name,
         label: clampContextLabel(`Character card — ${name}`),
         content: clampContextContent(`Name: ${name}\n\n${parts.join("\n\n")}`),
       });
@@ -673,17 +679,17 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
     for (const entry of lorebookEntries ?? []) {
       if (!entry.content?.trim()) continue;
       const lorebookName = lorebookNames.get(entry.lorebookId) ?? "Lorebook";
-      const entryName = entry.name?.trim() || "Untitled entry";
+      const entryName = entry.name?.trim() || localizeUi("commandCenter.entries.untitled");
       sources.push({
         key: `lore:${entry.id}`,
-        group: `Lorebook — ${lorebookName}`,
+        group: localizeUi("ui.chat.datablock.lorebookGroup", { name: lorebookName }),
         display: entryName,
         label: clampContextLabel(`Lorebook "${lorebookName}" — ${entryName}`),
         content: clampContextContent(entry.content.trim()),
       });
     }
     return sources;
-  }, [allCharacters, chatCharacterIds, contextLorebooks, lorebookEntries]);
+  }, [allCharacters, chatCharacterIds, contextLorebooks, lorebookEntries, localizeUi]);
 
   const groupedContextSources = useMemo(() => {
     const groups = new Map<string, ContextSource[]>();
@@ -769,13 +775,13 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
   const saveTrackerSlice = useCallback(
     async (agentId: string, draftText: string, openedText: string) => {
       const slice = AGENT_SUITE_TRACKER_SLICES[agentId];
-      if (!slice) throw new Error("No tracker snapshot to update");
+      if (!slice) throw new Error(localizeUi("ui.chat.datablock.noTrackerSnapshot"));
       // Flush queued HUD edits, then build the patch from a fresh snapshot so
       // the whole-playerStats write can't revert concurrent agent or HUD
       // updates made after the modal fetched its display copy.
       await useGameStateStore.getState().flushPatch?.();
       const snapshot = await api.get<GameState | null>(`/chats/${chat.id}/game-state`);
-      if (!snapshot) throw new Error("No tracker snapshot to update");
+      if (!snapshot) throw new Error(localizeUi("ui.chat.datablock.noTrackerSnapshot"));
       qc.setQueryData(gameStateKey, snapshot);
       const draft = refreshUntouchedTrackerFields(
         JSON.parse(draftText),
@@ -955,7 +961,7 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
                 >
                   <span className="truncate text-[0.6875rem] max-sm:text-[13px] font-medium">{agent.name}</span>
                   <span className="text-[0.5625rem] max-sm:text-[13px] uppercase tracking-wide text-[var(--muted-foreground)]">
-                    {CATEGORY_LABELS[agent.category] ?? agent.category}
+                    {CATEGORY_LABELS[agent.category] ? localizeUi(CATEGORY_LABELS[agent.category]!) : agent.category}
                   </span>
                 </button>
               ))}

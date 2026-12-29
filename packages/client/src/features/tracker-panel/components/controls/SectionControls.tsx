@@ -2,6 +2,7 @@ import { type ReactNode } from "react";
 import { ChevronDown, Plus } from "lucide-react";
 import { cn } from "../../../../lib/utils";
 import { TRACKER_TEXT_MICRO } from "../../lib/tracker-panel.constants";
+import { useTranslation as useUiTranslation } from "react-i18next";
 
 export const TRACKER_SECTION_SHELL_CLASS =
   "relative z-10 overflow-hidden border-b border-[var(--border)] bg-[var(--tracker-panel-section-background,color-mix(in_srgb,var(--card)_5%,transparent))] shadow-[inset_0_1px_0_color-mix(in_srgb,var(--foreground)_5%,transparent)]";
@@ -17,7 +18,12 @@ export function AddRowButton({
   title?: string;
   className?: string;
 }) {
-  const label = title ?? (typeof children === "string" ? `Add ${children}` : "Add row");
+  const { t: localizeUi } = useUiTranslation();
+  const label =
+    title ??
+    (typeof children === "string"
+      ? localizeUi("ui.trackerPanel.sectioncontrols.addThing", { thing: children })
+      : localizeUi("ui.trackerPanel.sectioncontrols.addRow"));
   return (
     <button
       type="button"
@@ -98,8 +104,12 @@ export function SectionHeader({
   collapsed?: boolean;
   onToggle?: () => void;
 }) {
+  const { t: localizeUi } = useUiTranslation();
   const collapsible = !!onToggle;
-  const toggleTitle = `${collapsed ? "Expand" : "Collapse"} ${title}`;
+  const toggleTitle = localizeUi(
+    collapsed ? "ui.trackerPanel.sectioncontrols.expandSection" : "ui.trackerPanel.sectioncontrols.collapseSection",
+    { section: title },
+  );
   const mainClassName = cn(
     "flex min-w-0 flex-1 items-center gap-1 self-stretch rounded-sm px-0 text-left",
     collapsible &&

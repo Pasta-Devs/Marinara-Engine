@@ -767,17 +767,17 @@ export function BackgroundPicker({
   const handleDeleteFolder = useCallback(
     async (folder: BackgroundLibraryFolder, itemCount: number) => {
       const confirmed = await confirmNonEmptyFolderDelete(itemCount, {
-        title: "Delete Background Folder",
+        title: localizeUi("settings.backgroundPicker.deleteFolderTitle"),
         message:
           itemCount > 0
-            ? `Delete “${folder.name}”? Its ${itemCount} background${itemCount === 1 ? "" : "s"} will return to the unfiled list.`
-            : `Delete “${folder.name}”?`,
-        confirmLabel: "Delete Folder",
+            ? localizeUi("settings.backgroundPicker.deleteFolderWithContents", { name: folder.name, count: itemCount })
+            : localizeUi("settings.backgroundPicker.deleteFolder", { name: folder.name }),
+        confirmLabel: localizeUi("settings.backgroundPicker.deleteFolderButton"),
         tone: "destructive",
       });
       if (confirmed) deleteFolder.mutate(folder.id);
     },
-    [deleteFolder],
+    [deleteFolder, localizeUi],
   );
 
   const assignBackground = useCallback(

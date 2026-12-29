@@ -201,10 +201,11 @@ export function WorldValueText({
   className?: string;
   minScale?: number;
 }) {
+  const { t: localizeUi } = useUiTranslation();
   const trackerWindow = useTrackerWindow();
   const trackerDocument = trackerWindow.document;
   const text = value === null || value === undefined ? "" : String(value);
-  const displayText = text || "Not recorded";
+  const displayText = text || localizeUi("ui.trackerPanel.worldcustomfieldplate.notRecorded");
   const containerRef = useRef<HTMLSpanElement>(null);
   const measureRef = useRef<HTMLSpanElement>(null);
   const [fit, setFit] = useState({ scale: 1, fontSize: 0, lineHeight: 0 });

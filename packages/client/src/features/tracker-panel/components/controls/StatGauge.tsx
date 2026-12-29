@@ -100,7 +100,7 @@ export function StatGauge({
       ? localizeUi("ui.trackerPanel.statgauge.editValue1Percent", { value1: displayedPercent })
       : localizeUi("ui.trackerPanel.statgauge.editValueInBounds", bounds);
   const statStroke = range?.color || stat.color || "var(--primary)";
-  const name = visibleText(stat.name, "Stat");
+  const name = visibleText(stat.name, localizeUi("ui.trackerPanel.statbar.stat"));
   const numberClass = GAUGE_NUMBER_CLASS[size];
   const [editingValues, setEditingValues] = useState(false);
   const valueEditorRef = useRef<HTMLDivElement>(null);

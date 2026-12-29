@@ -309,7 +309,11 @@ export function TrackerCardColorControls({
         className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1 rounded-lg px-1 py-0.5 text-left transition-colors hover:bg-[var(--accent)]/20 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary)]/60"
       >
         <h4 className="min-w-0 truncate text-xs font-semibold text-[var(--foreground)]">
-          {entityLabel} {localizeUi("ui.characters.characterlibraryview.card")}
+          {localizeUi(
+            entityLabel === "Persona"
+              ? "ui.ui.trackercardcolorcontrols.personaCard"
+              : "ui.ui.trackercardcolorcontrols.characterCard",
+          )}
         </h4>
         <div className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
           <span
