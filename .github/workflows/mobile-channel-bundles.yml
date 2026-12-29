@@ -240,6 +240,11 @@ jobs:
     name: publish-to-channel
     needs: [build, sign]
     runs-on: ubuntu-latest
+    # One publish per channel at a time, every run of every branch included, so the check below and the uploads after it
+    # are never interleaved with another run's.
+    concurrency:
+      group: phone-channel-publish-${{ needs.build.outputs.channel }}
+      cancel-in-progress: false
     timeout-minutes: 20
     permissions:
       contents: write
@@ -270,13 +275,24 @@ jobs:
           tag="channel-$CHANNEL"
           file="bundle-${COMMIT:0:12}.zip"
           # The commit the channel has now, from its signed manifest. Only an older one is replaced: a newer push whose
-          # run published already wins, and a newer push that starts no run (docs only) leaves this one to publish.
-          published=$(gh release download "$tag" --pattern channel.json --output - 2>/dev/null |
-            jq -r '.manifest' | base64 -d | jq -r '.commit // empty' || true)
+          # run published already wins, and a newer push that starts no run (docs only) leaves this one to publish. Any
+          # answer this cannot read stops the job before it changes anything.
+          published=""
+          if assets=$(gh api "repos/$GH_REPO/releases/tags/$tag" --jq '[.assets[].name] | join(" ")' 2>err.txt); then
+            if [[ " $assets " == *" channel.json "* ]]; then
+              gh release download "$tag" --pattern channel.json --output channel.json
+              published=$(jq -r '.manifest' channel.json | base64 -d | jq -r '.commit')
+              [[ "$published" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::The channel's channel.json names no commit"; exit 1; }
+            fi
+          elif ! grep -q "HTTP 404" err.txt; then
+            cat err.txt; echo "::error::The $tag release could not be read"; exit 1
+          fi
           if [ -n "$published" ] && [ "$published" != "$COMMIT" ]; then
-            order=$(gh api "repos/$GH_REPO/compare/$published...$COMMIT" --jq .status 2>/dev/null || echo unknown)
-            if [ "$order" = "behind" ]; then
-              echo "::notice::The $CHANNEL channel has ${published:0:12}, which is newer than ${COMMIT:0:12}, so this run leaves it as it is."
+            order=$(gh api "repos/$GH_REPO/compare/$published...$COMMIT" --jq .status)
+            head=$(gh api "repos/$GH_REPO/git/ref/heads/$BRANCH" --jq .object.sha)
+            # ahead: this commit is newer. diverged: the branch was rewritten, and only its head may replace the channel.
+            if [ "$order" != "ahead" ] && ! { [ "$order" = "diverged" ] && [ "$head" = "$COMMIT" ]; }; then
+              echo "::notice::The $CHANNEL channel has ${published:0:12} ($order against ${COMMIT:0:12}), so this run leaves it as it is."
               exit 0
             fi
           fi
