@@ -402,6 +402,10 @@ function readVoiceMetadata(option: VoiceOption): string {
 }
 
 function inferVoiceOptionGender(option: VoiceOption): "male" | "female" | null {
+  // The voice's own label wins: a male voice's description can mention a girl.
+  const label = Object.entries(option.labels ?? {}).find(([key]) => key.toLowerCase() === "gender")?.[1];
+  const labelled = normalizeVoiceName(String(label ?? ""));
+  if (labelled === "male" || labelled === "female") return labelled;
   const metadata = normalizeVoiceName(readVoiceMetadata(option));
   if (/\b(female|feminine|woman|girl|lady)\b/.test(metadata)) return "female";
   if (/\b(male|masculine|man|boy|gentleman)\b/.test(metadata)) return "male";
