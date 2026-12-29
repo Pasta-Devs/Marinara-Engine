@@ -61,7 +61,8 @@ test("chat and branch Delete actions are reachable by keyboard, mouse and touch"
         const box = button.getBoundingClientRect();
         return { width: box.width / rem, height: box.height / rem };
       });
-      const expected = page.viewportSize()!.width < 768 ? 1.5 : 1.75;
+      // Row and folder actions share one round size (2rem) in panel-kit.css.
+      const expected = 2;
       expect(size.width).toBeCloseTo(expected);
       expect(size.height).toBeCloseTo(expected);
       return action;

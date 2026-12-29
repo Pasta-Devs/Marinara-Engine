@@ -1,7 +1,8 @@
+import { FolderTile, LibraryFolderActions } from "../ui/LibraryFolderHeader";
 import { useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { ChevronDown, ChevronRight, Folder, FolderInput, FolderPlus, Pencil, Trash2 } from "lucide-react";
+import {} from "lucide-react";
 import { confirmNonEmptyFolderDelete, promptFolderParent, promptNewSubfolderName } from "../../lib/app-dialogs";
 import { folderMoveOptions, MAX_FOLDER_DEPTH, nestFolders, type FolderTree } from "../../lib/folder-tree";
 import { handleFolderRenameInputKeyDown } from "../../hooks/use-folder-rename-gesture";
@@ -15,8 +16,11 @@ import type {
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
 import { SettingsSwitch } from "./settings/SettingControls";
-import { IconButton } from "../ui/Button";
 import { Input } from "../ui/Input";
+
+/** An icon action inside a row or folder header: 32px with a mouse, a full target with a finger. */
+export const ROW_ICON_ACTION =
+  "mari-chrome-control mari-chrome-control--tool p-0! [@media(pointer:fine)]:h-8! [@media(pointer:fine)]:w-8!";
 
 export type EditingLibraryFolder = { id: string; name: string } | null;
 
@@ -141,9 +145,21 @@ export function PausableLibraryFolder({
     : subfolderCount > 0
       ? localizeUi("ui.folders.deleteTopWithSubfoldersMessage", { name: folder.name })
       : deleteConfirmMessage;
+  const removeFolder = async () => {
+    if (
+      !(await confirmNonEmptyFolderDelete(itemCount + subfolderCount, {
+        title: localizeUi("ui.panels.backgroundpicker.deleteFolder"),
+        message: deleteMessage,
+        confirmLabel: localizeUi("lorebook.editor.batch.delete"),
+        tone: "destructive",
+      }))
+    )
+      return;
+    deleteFolder.mutate(folder.id, { onError });
+  };
   return (
-    <div className="rounded-lg border border-[var(--border)]" {...{ [dataAttribute]: folder.id }}>
-      <div className="flex items-center gap-1.5 px-2 py-1">
+    <div className="rounded-[var(--mp-radius-surface)] bg-[var(--mp-surface)]" {...{ [dataAttribute]: folder.id }}>
+      <div className="flex flex-wrap items-center gap-2 p-1">
         {editing ? (
           <Input
             autoFocus
@@ -158,7 +174,7 @@ export function PausableLibraryFolder({
               if (name && name !== folder.name) updateFolder.mutate({ id: folder.id, name }, { onError });
             }}
             onKeyDown={(event) => handleFolderRenameInputKeyDown(event, () => setEditingFolder(null))}
-            className="min-w-0 flex-1 px-2 py-1 text-xs"
+            className="min-h-[var(--mp-height)] min-w-0 flex-1 basis-32 rounded-[var(--mp-radius-control)]! px-3 text-xs"
           />
         ) : (
           <button
@@ -166,88 +182,48 @@ export function PausableLibraryFolder({
             aria-expanded={searching || !folder.collapsed}
             aria-label={folder.name}
             onClick={() => updateFolder.mutate({ id: folder.id, collapsed: !folder.collapsed }, { onError })}
-            className="flex min-h-9 min-w-0 flex-1 items-center gap-1.5 text-left text-xs font-semibold"
+            className="flex min-h-[var(--mp-height)] min-w-0 flex-1 basis-32 items-center gap-1.5 rounded-[var(--mp-radius-control)] px-1 text-left text-sm font-bold transition-colors hover:bg-[var(--mp-surface-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mp-accent)]"
           >
-            {folder.collapsed && !searching ? (
-              <ChevronRight size="0.75rem" className="shrink-0" />
-            ) : (
-              <ChevronDown size="0.75rem" className="shrink-0" />
-            )}
-            <Folder size="0.875rem" className="mari-chrome-accent-icon shrink-0" />
+            <FolderTile />
             <span className="min-w-0 flex-1">
               <span className="block truncate" title={folder.name}>
                 {folder.name}
               </span>
-              <span className="flex flex-wrap gap-x-1.5 text-[0.625rem] font-normal text-[var(--muted-foreground)]">
+              <span className="flex flex-wrap gap-x-1.5 text-[0.6875rem] font-normal text-[var(--muted-foreground)]">
                 <span>{itemCountLabel}</span>
                 {paused && <span>{localizeUi("regex.library.paused")}</span>}
               </span>
             </span>
           </button>
         )}
-        {switchLabel && (
-          <SettingsSwitch
-            ariaLabel={switchLabel}
-            title={switchHint}
-            checked={!paused}
-            disabled={busy || updateFolder.isPending || parentPaused}
-            onChange={(checked) => updateFolder.mutate({ id: folder.id, paused: !checked }, { onError })}
-            className="min-h-9 p-0 hover:bg-transparent"
-          />
-        )}
+        <div className="ml-auto flex shrink-0 items-center">
+          {switchLabel && (
+            <SettingsSwitch
+              ariaLabel={switchLabel}
+              title={switchHint}
+              checked={!paused}
+              disabled={busy || updateFolder.isPending || parentPaused}
+              onChange={(checked) => updateFolder.mutate({ id: folder.id, paused: !checked }, { onError })}
+              className="min-h-[var(--mp-height)] p-0 pr-1 hover:bg-transparent"
+            />
+          )}
+        </div>
         {!selectionMode && (
-          <>
-            <IconButton
-              onClick={() => setEditingFolder({ id: folder.id, name: folder.name })}
-              label={localizeUi("ui.panels.backgroundpicker.renameFolder")}
-              size="small"
-              className="min-h-8 shrink-0 p-1.5"
-            >
-              <Pencil size="0.75rem" />
-            </IconButton>
-            {tree.depthOf(folder.id) < MAX_FOLDER_DEPTH - 1 && (
-              <IconButton
-                onClick={() => void createSubfolder()}
-                label={localizeUi("ui.folders.newSubfolder")}
-                size="small"
-                className="min-h-8 shrink-0 p-1.5"
-              >
-                <FolderPlus size="0.75rem" />
-              </IconButton>
-            )}
-            <IconButton
-              onClick={() => void moveFolder()}
-              label={localizeUi("ui.folders.moveFolder")}
-              size="small"
-              className="min-h-8 shrink-0 p-1.5"
-            >
-              <FolderInput size="0.75rem" />
-            </IconButton>
-            <IconButton
-              onClick={async () => {
-                if (
-                  !(await confirmNonEmptyFolderDelete(itemCount + subfolderCount, {
-                    title: localizeUi("ui.panels.backgroundpicker.deleteFolder"),
-                    message: deleteMessage,
-                    confirmLabel: localizeUi("lorebook.editor.batch.delete"),
-                    tone: "destructive",
-                  }))
-                )
-                  return;
-                deleteFolder.mutate(folder.id, { onError });
-              }}
-              label={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
-              size="small"
-              className="min-h-8 shrink-0 p-1.5"
-            >
-              <Trash2 size="0.75rem" />
-            </IconButton>
-          </>
+          <LibraryFolderActions
+            expanded={searching || !folder.collapsed}
+            onToggle={() => updateFolder.mutate({ id: folder.id, collapsed: !folder.collapsed }, { onError })}
+            onStartRename={() => setEditingFolder({ id: folder.id, name: folder.name })}
+            canAddSubfolder={tree.depthOf(folder.id) < MAX_FOLDER_DEPTH - 1}
+            onCreateSubfolder={() => void createSubfolder()}
+            onMove={() => void moveFolder()}
+            onDelete={() => void removeFolder()}
+            deleteLabel={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
+          />
         )}
       </div>
       {/* A search opens matching folders for the view only; the saved collapse state is untouched. */}
-      <SmoothFolderContent open={searching || !folder.collapsed} innerClassName="px-1 pb-1">
-        {subfolders && subfolders.length > 0 && <div className="flex flex-col gap-0.5 pb-0.5">{subfolders}</div>}
+      <SmoothFolderContent open={searching || !folder.collapsed} innerClassName="flex flex-col gap-2 px-1 pb-1">
+        {subfolders && subfolders.length > 0 && <div className="flex flex-col gap-2">{subfolders}</div>}
         {children}
       </SmoothFolderContent>
     </div>

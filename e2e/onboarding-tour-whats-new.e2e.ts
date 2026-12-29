@@ -190,7 +190,9 @@ function shownStep(page: Page) {
         .sort()
         .join(" "),
       panel: panel?.querySelector("h2")?.textContent ?? "",
-      tab: panel?.querySelector('[role="tab"][aria-selected="true"]')?.textContent ?? "",
+      tab:
+        panel?.querySelector('[role="tab"][aria-selected="true"], [data-chat-mode-tab][aria-pressed="true"]')
+          ?.textContent ?? "",
     };
   });
 }

@@ -1,5 +1,7 @@
 import { Activity, Suspense, useLayoutEffect, useRef, useState } from "react";
-import { X, PictureInPicture2 } from "lucide-react";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
+import { useHeaderMenu } from "./use-header-menu";
+import { ChevronLeft, X } from "lucide-react";
 import { isFloatPanel, useUIStore } from "../../stores/ui.store";
 import { floatFromSidebar, sidebarPullFor, usePanelFloatAvailable } from "./PanelFloatHost";
 import {
@@ -32,6 +34,15 @@ export function RightPanel() {
   const closeRightPanel = useUIStore((s) => s.closeRightPanel);
   // #10004: on a computer a panel can float instead; while it does, it renders there and not here.
   const floatAvailable = usePanelFloatAvailable();
+  const phone = useMatchMedia(PHONE_LAYOUT_QUERY);
+  const headerMenu = useHeaderMenu(
+    floatAvailable && isFloatPanel(panel)
+      ? localizeUi("ui.layout.panelFloat.float", {
+          panel: localize((PANEL_CONFIG[panel] ?? FALLBACK_PANEL_CONFIG).title),
+        })
+      : null,
+    () => isFloatPanel(panel) && floatFromSidebar(panel),
+  );
   const panelFloats = useUIStore((s) => s.panelFloats);
   const floating = (key: string) => floatAvailable && isFloatPanel(key) && panelFloats[key]?.presentation === "float";
   const sectionRef = useRef<HTMLElement>(null);
@@ -96,36 +107,42 @@ export function RightPanel() {
       {/* A panel that can float is pulled out by its header (#10021); the Float button does the same. */}
       <div
         className={cn(
-          "mari-right-panel-header relative flex h-12 flex-shrink-0 items-center justify-between px-4",
+          "mari-right-panel-header relative flex h-12 flex-shrink-0 items-center justify-between px-3",
           isFloatPanel(panel) && floatAvailable && "cursor-grab select-none",
         )}
         onPointerDown={isFloatPanel(panel) && floatAvailable ? (event) => sidebarPullFor(panel)?.(event) : undefined}
+        onContextMenu={headerMenu.onContextMenu}
       >
+        {headerMenu.menu}
         <div className="absolute inset-x-0 bottom-0 h-px bg-[var(--border)]/30" />
-        <PanelHeaderIdentity panel={panel} config={config} />
-        <div className="flex min-w-0 shrink-0 items-center gap-1">
+        <div className="flex min-w-0 items-center gap-2">
+          {phone && (
+            <IconButton
+              size="tool"
+              onClick={closeRightPanel}
+              label={localizeUi("ui.layout.rightpanel.closePanel")}
+              className="-ml-2.5"
+            >
+              <ChevronLeft size="1.5rem" />
+            </IconButton>
+          )}
+          <PanelHeaderIdentity panel={panel} config={config} />
+        </div>
+        <div className="flex min-w-0 shrink-0 items-center gap-2">
           {contributionSurface && (
             <PersonalExtensionContributionSlot surface={contributionSurface} position="header" className="max-w-28" />
           )}
-          {isFloatPanel(panel) && floatAvailable && (
-            <IconButton
-              onClick={() => floatFromSidebar(panel)}
-              aria-pressed="false"
-              label={localizeUi("ui.layout.panelFloat.float", { panel: localize(config.title) })}
-              size="small"
-              className="mari-accent-animated shrink-0 p-1.5 active:scale-90"
+          <div data-panel-actions className="flex items-center gap-2 empty:hidden" />
+          {!phone && (
+            <Button
+              size="tool"
+              onClick={closeRightPanel}
+              aria-label={localizeUi("ui.layout.rightpanel.closePanel")}
+              className="mari-accent-animated"
             >
-              <PictureInPicture2 size="0.875rem" />
-            </IconButton>
+              <X size="0.875rem" />
+            </Button>
           )}
-          <Button
-            onClick={closeRightPanel}
-            aria-label={localizeUi("ui.layout.rightpanel.closePanel")}
-            size="small"
-            className="mari-accent-animated shrink-0 p-1.5 active:scale-90 max-md:h-9 max-md:w-9 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9"
-          >
-            <X size="0.875rem" />
-          </Button>
         </div>
       </div>
 
@@ -181,6 +198,8 @@ export function RightPanel() {
           );
         })}
       </div>
+      {/* Search and add sit here on phones (LibraryToolbar puts them in). */}
+      {phone && <div data-panel-dock="" className="mari-panel-dock shrink-0 empty:hidden" />}
     </section>
   );
 }

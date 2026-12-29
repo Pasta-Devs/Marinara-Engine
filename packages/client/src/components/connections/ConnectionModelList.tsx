@@ -131,7 +131,7 @@ export function ConnectionModelList<T extends { model?: string | null; provider?
                 className={cn(
                   // The tinted top strip of its upstream's well: no tile, so it never reads as a model row. The
                   // 0.875rem mark is centred in the rows' tile column; role badges sit at the end.
-                  "mari-connection-model-section-head flex min-h-9 w-full min-w-0 items-center gap-2 ps-[1.0625rem] pe-2 max-md:ps-[0.8125rem] text-left text-xs font-semibold text-[var(--foreground)]",
+                  "mari-connection-model-section-head mp-label !min-h-(--mp-height) w-full min-w-0 !gap-2 !ps-[1.0625rem] !pe-2 max-md:!ps-[0.8125rem] !bg-transparent text-left transition-colors hover:!bg-(--mp-surface-hover)",
                   ROW_FOCUS,
                 )}
               >
@@ -149,7 +149,7 @@ export function ConnectionModelList<T extends { model?: string | null; provider?
                 <span className="shrink-0 font-normal tabular-nums text-[var(--muted-foreground)]">
                   {section.rows.length}
                 </span>
-                <span className="ms-auto flex min-w-0 items-center gap-1">
+                <span className="ms-auto flex min-w-0 items-center gap-1 tracking-normal normal-case">
                   {hint?.roles[0] && (
                     <span className="flex shrink-0 items-center gap-1" title={hint.roles.join(", ")}>
                       <span className="mari-connection-pill mari-connection-pill--strong">{hint.roles[0]}</span>

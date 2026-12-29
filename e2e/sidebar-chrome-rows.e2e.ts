@@ -3,10 +3,9 @@
 //   keeps the desktop bar, so Chats stays with the panel buttons instead of jumping back beside Home.
 // - Hovering Chats lights it like the other icons; only the open Chats wears the logo gradient.
 // - The Presets tabs carry icons like Download | Open Library, and every label still fits in the narrowest sidebar.
-// - The Chats mode tabs put the icon before the label, so the row keeps the other panels' row height.
-// - Every sidebar's action row says Add and Import / Export beside its icons, each word whole inside its button even in
-//   the narrowest sidebar (Select moved into the More actions menu in #10442), and Chats' Add is written in white like
-//   the other sidebars' create buttons.
+// - The Chats mode tabs are filter chips, each label whole, at the other panels' chip height.
+// - Every sidebar's header has a round Add button and a More actions menu (Select and Import / Export), whole inside
+//   the header even in the narrowest sidebar, and Chats' Add is drawn in white like the other sidebars' create buttons.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
@@ -97,7 +96,8 @@ test.describe("in a docked sidebar", () => {
         await toggle.click();
         await expect(slot).toHaveAttribute("aria-hidden", "false");
         const close = control === "top bar" ? toggle : panel.getByRole("button", { name: control, exact: true });
-        await expect(panel.locator("button > [data-fit-label]:visible").filter({ hasText: /^Add$/u })).toBeVisible();
+        const add = panel.locator('[data-tour^="add-"], [data-tour="new-chat"]').filter({ visible: true });
+        await expect(add).toBeVisible();
         await panel.evaluate(async (element) => {
           await Promise.all(element.getAnimations().map((animation) => animation.finished));
         });
@@ -112,9 +112,9 @@ test.describe("in a docked sidebar", () => {
             if (!(event instanceof TransitionEvent) || event.target !== element || event.propertyName !== "transform")
               return;
             motion.slid = true;
-            motion.contentVisible = Array.from(element.querySelectorAll("button > [data-fit-label]")).some(
-              (label) => label.textContent === "Add" && label.checkVisibility({ visibilityProperty: true }),
-            );
+            motion.contentVisible = Array.from(
+              element.querySelectorAll('[data-tour^="add-"], [data-tour="new-chat"]'),
+            ).some((button) => button.checkVisibility({ visibilityProperty: true }));
           };
           element.addEventListener("transitionrun", onTransition);
           return () => {
@@ -179,57 +179,55 @@ test.describe("in a docked sidebar", () => {
     for (const tab of await presetTabs(page)) expect(tab.labelFits, tab.label!).toBe(true);
   });
 
-  test("the Chats mode tabs put the icon before the label, at the Download | Open Library height", async ({ page }) => {
+  test("the Chats mode tabs are whole filter chips, at the other panels' chip height", async ({ page }) => {
     await openHome(page, { sidebarWidth: 280, rightPanelWidth: 280, sidebarOpen: true });
     const modes = page.locator("[data-chat-mode-tab]");
     await expect(modes).toHaveCount(3);
+    await expect(page.locator('[data-chat-mode-tab][aria-pressed="true"]')).toHaveCount(1);
+    const heights: number[] = [];
     for (const mode of await modes.all()) {
-      const iconBeforeLabel = await mode.evaluate((button) => {
-        const icon = button.querySelector("svg")!.getBoundingClientRect();
-        // The icon's wrapper is aria-hidden; the label is the next span.
-        const label = button.querySelector(":scope > span:not([aria-hidden])")!.getBoundingClientRect();
-        return icon.right <= label.left && Math.abs(icon.top + icon.height / 2 - (label.top + label.height / 2)) <= 2;
-      });
-      expect(iconBeforeLabel, await mode.innerText()).toBe(true);
+      const chip = await mode.evaluate((button) => ({
+        whole: button.scrollWidth <= button.clientWidth,
+        height: button.getBoundingClientRect().height,
+      }));
+      expect(chip.whole, await mode.innerText()).toBe(true);
+      heights.push(chip.height);
     }
-    const modeHeight = await modes.first().evaluate((button) => button.getBoundingClientRect().height);
 
     await page.locator('[data-tour="panel-characters"]').click();
-    const download = page
-      .locator('[data-component="CharacterLibraryActions"]')
-      .getByRole("button", { name: "Download", exact: true });
-    await expect(download).toBeVisible();
-    const downloadHeight = await download.evaluate((button) => button.getBoundingClientRect().height);
-    expect(Math.abs(modeHeight - downloadHeight)).toBeLessThanOrEqual(1);
+    const other = page.locator('[data-component="RightPanel"] [data-chip]').filter({ visible: true }).first();
+    await expect(other).toBeVisible();
+    const otherHeight = await other.evaluate((button) => button.getBoundingClientRect().height);
+    for (const height of heights) expect(Math.abs(height - otherHeight)).toBeLessThanOrEqual(1);
   });
 });
 
 test.describe("the sidebars' action rows", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  /** The visible action row in `scope`: its words, whether each shows whole, and whether the row fits its sidebar. */
+  /** The header's Add and More actions in `scope`: how many show, and whether each sits whole inside the header. */
   const actionRow = (page: Page, scope: string) =>
     page.locator(scope).evaluate((root) => {
-      const labels = Array.from(root.querySelectorAll("button > [data-fit-label]")).filter(
-        (label) => label.getClientRects().length > 0 && ["Add", "Import / Export"].includes(label.textContent ?? ""),
-      );
-      const row = labels[0]?.closest("button")?.parentElement;
-      if (!row) return null;
-      const range = document.createRange();
-      const rowRight = row.getBoundingClientRect().right;
+      const header = root.querySelector(".mari-sidebar-header, .mari-right-panel-header")!;
+      const box = header.getBoundingClientRect();
+      const buttons = Array.from(
+        header.querySelectorAll<HTMLElement>(
+          '[data-tour^="add-"], [data-tour="new-chat"], button[aria-haspopup="menu"]',
+        ),
+      ).filter((button) => button.checkVisibility({ visibilityProperty: true }));
+      const title = header.querySelector("h2")!.getBoundingClientRect();
       return {
-        words: labels.map((label) => label.textContent),
-        whole: labels.every((label) => {
-          range.selectNodeContents(label);
-          const text = range.getBoundingClientRect();
-          return text.width <= label.getBoundingClientRect().width + 0.5 && text.right <= rowRight + 0.5;
+        count: buttons.length,
+        named: buttons.every((button) => !!button.getAttribute("aria-label")),
+        fits: buttons.every((button) => {
+          const own = button.getBoundingClientRect();
+          return own.width > 0 && own.left >= title.right - 0.5 && own.right <= box.right + 0.5;
         }),
-        fits: Array.from(row.children).every((child) => child.getBoundingClientRect().right <= rowRight + 0.5),
       };
     });
 
   for (const width of [280, 320]) {
-    test(`every sidebar labels Add and Import / Export, whole, at ${width}px`, async ({ page }) => {
+    test(`every sidebar header holds Add and More actions, whole, at ${width}px`, async ({ page }) => {
       await openHome(page, { sidebarWidth: width, rightPanelWidth: width, sidebarOpen: true });
       const sidebars: [string, string | null][] = [
         ["chats", null],
@@ -251,16 +249,11 @@ test.describe("the sidebars' action rows", () => {
           await page.getByRole("group", { name: "Presets", exact: true }).getByRole("button", { name: tab }).click();
         const scope = panel === "chats" ? '[data-component="ChatSidebar"]' : '[data-component="RightPanel"]';
         const where = `${panel}${tab ? `/${tab}` : ""}`;
-        await expect
-          .poll(() => actionRow(page, scope), where)
-          .toMatchObject({
-            words: ["Add", "Import / Export"],
-            whole: true,
-            fits: true,
-          });
-        // Select is still one tap away, in the More actions menu.
+        await expect.poll(() => actionRow(page, scope), where).toEqual({ count: 2, named: true, fits: true });
+        // Select and Import / Export are one tap away, in the More actions menu.
         const menu = await openMoreActions(page.locator(scope));
         await expect(menu.getByRole("menuitem", { name: /^Select /u }), where).toHaveCount(1);
+        await expect(menu.getByRole("menuitem", { name: /Import/u }), where).toHaveCount(1);
         await page.keyboard.press("Escape");
         await expect(menu).toHaveCount(0);
       }
@@ -272,7 +265,7 @@ test.describe("the sidebars' action rows", () => {
     await page.locator('[data-tour="panel-presets"]').click();
     const tabs = page.getByRole("group", { name: "Presets", exact: true });
     const panel = page.locator('[data-component="RightPanel"]');
-    await expect(panel.locator("[data-library-toolbar-secondary]:visible > svg")).toBeVisible();
+    await expect(panel.locator('[data-panel-actions] [data-tour^="add-"]:visible > svg')).toBeVisible();
     for (const name of ["Regexes", "Tools", "Profiles", "Prompts"]) {
       // Capture the first frame inside the browser. A round trip to Playwright would miss a one-frame flicker.
       const frames = await tabs.getByRole("button", { name }).evaluate(async (button) => {
@@ -280,31 +273,28 @@ test.describe("the sidebars' action rows", () => {
         const nextFrame = async () => {
           await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
           if (button.getAttribute("aria-pressed") !== "true") throw new Error("The requested Presets tab did not open");
-          return Array.from(root.querySelectorAll("button > [data-fit-label]"))
-            .filter((label) => label.textContent === "Add" || label.textContent === "Import / Export")
-            .filter((label) => label.parentElement!.querySelector("svg")?.getBoundingClientRect().width)
-            .map((label) => label.textContent);
+          return Array.from(root.querySelectorAll("[data-panel-actions] > button[data-tour]"))
+            .filter((action) => action.querySelector("svg")?.getBoundingClientRect().width)
+            .map((action) => action.getAttribute("data-tour")!.split("-")[0]);
         };
         (button as HTMLButtonElement).click();
         return [await nextFrame(), await nextFrame(), await nextFrame()];
       });
-      const actions = ["Add", "Import / Export"];
+      const actions = ["more", "add"];
       expect(frames, name).toEqual([actions, actions, actions]);
     }
   });
 
-  test("Chats' Add is written in white, like the other sidebars' create buttons", async ({ page }) => {
+  test("Chats' Add is drawn in white, like the other sidebars' create buttons", async ({ page }) => {
     await openHome(page, { sidebarOpen: true });
-    const add = page
-      .locator('[data-component="ChatSidebar"] button:has(> [data-fit-label])')
-      .filter({ hasText: /^Add$/ });
+    const add = page.locator('[data-component="ChatSidebar"] [data-tour="new-chat"]');
     // Light enough to read on the mode's colour: every channel well above the old dark inks (#062426 and the like).
     const channels = (color: string) => (color.match(/\d+(\.\d+)?/g) ?? []).slice(0, 3).map(Number);
     for (const mode of ["conversation", "roleplay", "game"]) {
       await page.locator(`[data-chat-mode-tab="${mode}"]`).click();
       const colors = await add.evaluate((button) => [
-        getComputedStyle(button.querySelector("[data-fit-label]")!).color,
-        getComputedStyle(button.querySelector("svg") ?? button).color,
+        getComputedStyle(button).color,
+        getComputedStyle(button.querySelector("svg")!).color,
       ]);
       for (const color of colors) expect(Math.min(...channels(color)), `${mode}: ${color}`).toBeGreaterThan(230);
     }

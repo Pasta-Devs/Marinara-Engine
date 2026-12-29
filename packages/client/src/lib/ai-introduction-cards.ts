@@ -286,6 +286,7 @@ const FILE_CARD: IntroductionCard = {
     { at: '[data-tour="character-files"]' },
     { at: '[data-tour="import-choice"]' },
     { at: '[data-tour="import-characters"]' },
+    { at: '[data-tour="more-characters"]' },
     ...toPanel("characters"),
   ],
   // A window that stays open has something to say about the file.

@@ -950,7 +950,7 @@ function DefaultsJobRow({
           end={
             <>
               {tile.find && (
-                <Button onClick={onClick} variant="primary" className="shrink-0 !min-h-7 !px-3 !py-1 !text-xs">
+                <Button size="panel" onClick={onClick} className="shrink-0 !min-h-8 [@media(pointer:coarse)]:!min-h-11">
                   {t(tile.find.count || tile.find.unknown ? "connections.defaults.pick" : "connections.defaults.add")}
                 </Button>
               )}
@@ -1155,7 +1155,7 @@ function JobsPageSection({ title, part, children }: { title: string; part: strin
   const id = useId();
   return (
     <section aria-labelledby={id} data-jobs-section={part} className="flex min-w-0 flex-col">
-      <h4 id={id} className="mari-connection-defaults-group">
+      <h4 id={id} className="mari-connection-defaults-group mp-label !text-[0.6875rem]">
         {title}
       </h4>
       {children}

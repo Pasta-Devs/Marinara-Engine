@@ -1,0 +1,709 @@
+/*
+ * Sidebar panel kit: the one set of sizes, curves, spacing and states that all eight sidebars use.
+ * Radius: controls 12px, surfaces (rows, cards) 14px, sheets 22px; only chips and icon buttons are round.
+ * Height: 36px with a mouse, 44px with a finger. Gutter 12px, 8px inside a group, 16px between groups.
+ */
+:root {
+  --mp-radius-control: 0.75rem;
+  --mp-radius-surface: 0.875rem;
+  --mp-radius-sheet: 1.375rem;
+  --mp-height: 2.25rem;
+  --mp-chip-height: 2rem;
+  --mp-gutter: 0.75rem;
+  --mp-gap: 0.5rem;
+  --mp-section-gap: 1rem;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --mp-height: 2.75rem;
+    --mp-chip-height: 2.25rem;
+  }
+}
+
+:root,
+[data-panel-key],
+[data-component="RightPanel"],
+[data-component="RightPanelMobile"],
+.mari-snap-float__panel,
+.mari-chat-sidebar {
+  --mp-accent: var(--marinara-chat-chrome-accent, var(--primary));
+  --mp-selected: var(--marinara-chat-chrome-button-bg-active);
+  /* The engine's own control colours, so sidebars match the rest of it and follow custom themes. */
+  --mp-surface: var(--marinara-chat-chrome-button-bg);
+  --mp-surface-hover: var(--marinara-chat-chrome-button-bg-hover);
+  --mp-surface-active: var(--marinara-chat-chrome-button-bg-active);
+  --mp-border: var(--marinara-chat-chrome-button-border);
+}
+
+/* A tonal button. */
+.mari-connection-group {
+  border-radius: var(--mp-radius-surface);
+}
+
+/* A row or card you can click. */
+.mp-surface {
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius-surface);
+  background: var(--mp-surface);
+}
+
+/* The small heading above a group. */
+.mp-label {
+  display: flex;
+  min-height: 1.75rem;
+  align-items: center;
+  gap: 0.375rem;
+  padding-inline: 0.25rem;
+  color: var(--muted-foreground);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* One set of states for everything above. */
+:is(.mari-chrome-control--panel, .mari-chrome-control--tool, button.mp-surface) {
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 120ms ease;
+}
+
+@media (hover: hover) {
+  :is(.mari-chrome-control--panel, .mari-chrome-control--tool):hover {
+    background: var(--mp-surface-hover);
+    color: var(--foreground);
+  }
+
+  .mari-chrome-control--accent:hover {
+    background: color-mix(in srgb, var(--mp-accent) 24%, transparent);
+    color: var(--mp-accent);
+  }
+
+  .mp-surface:hover {
+    background: var(--mp-surface-hover);
+  }
+}
+
+:is(.mari-chrome-control--panel, .mari-chrome-control--tool):active {
+  transform: scale(0.96);
+}
+
+:is(.mari-chrome-control--panel, .mari-chrome-control--tool, .mp-surface):focus-visible {
+  outline: 2px solid var(--mp-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.mari-chrome-control--panel, .mari-chrome-control--tool, .mp-surface) {
+    transition: none;
+  }
+
+  :is(.mari-chrome-control--panel, .mari-chrome-control--tool):active {
+    transform: none;
+  }
+}
+
+/* ---- What the sidebars already mark up. ---- */
+
+/* The first screen wears Home's three glows, as the phone app's first screen does (mobile/connect). */
+[data-component="FirstStartTerms"] {
+  background-image:
+    radial-gradient(
+      ellipse 45% 30% at 34% 24%,
+      color-mix(in srgb, var(--mari-logo-title-cyan) 16%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 45% 32% at 68% 30%,
+      color-mix(in srgb, var(--mari-logo-title-pink) 18%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 55% 26% at 50% 70%,
+      color-mix(in srgb, var(--mari-logo-title-orange) 12%, transparent),
+      transparent
+    );
+}
+
+/* ── Sidebar and panel windows: the engine's controls, each panel in its own colour ── */
+[data-panel-key] {
+  --marinara-chat-chrome-accent: var(--mari-panel-gradient-start);
+}
+
+.mari-sidebar-header {
+  min-height: 3.5rem;
+}
+
+.mari-sidebar-header h2 {
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+/* Panel top bar: the create button is the one coloured control. */
+:is(.mari-right-panel-header, .mari-sidebar-header) {
+  min-height: 3.5rem;
+  gap: 0.5rem;
+}
+
+:is(.mari-right-panel-header, .mari-sidebar-header) button:not(.mari-panel-gradient-button, .mari-chat-mode-action) {
+  border-radius: var(--mp-radius-control);
+}
+
+:is(.mari-right-panel-header, .mari-sidebar-header) :is(.mari-panel-gradient-button, .mari-chat-mode-action) {
+  border-radius: var(--mp-radius-control);
+}
+
+:is(
+  [data-component="SidebarSlotPanel"],
+  [data-component="ChatSidebarPanel"],
+  [data-component="RightPanelMobile"],
+  .mari-snap-float__panel
+) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:is(
+    [data-component="SidebarSlotPanel"],
+    [data-component="ChatSidebarPanel"],
+    [data-component="RightPanelMobile"],
+    .mari-snap-float__panel
+  )
+  :is([data-panel-key], [data-component="ChatSidebarList"], .overflow-y-auto) {
+  overscroll-behavior: contain;
+}
+
+[data-panel-key] :is(input, .mari-chrome-field),
+.mari-chat-sidebar :is(input, .mari-chrome-field) {
+  border-radius: var(--mp-radius-control);
+}
+
+@media (pointer: coarse) {
+  :is(
+      [data-component="SidebarSlotPanel"],
+      [data-component="ChatSidebarPanel"],
+      [data-component="RightPanelMobile"],
+      .mari-snap-float__panel
+    )
+    :is([data-drag-kind], [data-chat-id]) {
+    -webkit-touch-callout: none;
+    user-select: none;
+    transition:
+      transform 120ms ease,
+      background-color 120ms ease;
+  }
+
+  :is(
+      [data-component="SidebarSlotPanel"],
+      [data-component="ChatSidebarPanel"],
+      [data-component="RightPanelMobile"],
+      .mari-snap-float__panel
+    )
+    :is([data-drag-kind], [data-chat-id]):active {
+    background: var(--mp-surface-hover);
+    transform: scale(0.985);
+  }
+}
+
+/* Phone action sheet: grabber, the thing's name, thumb-sized rows. */
+@media (max-width: 767px) and (pointer: coarse) {
+  .mari-context-menu {
+    border-radius: var(--mp-radius-sheet) var(--mp-radius-sheet) 0 0 !important;
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.5rem) !important;
+  }
+
+  .mari-context-menu [role^="menuitem"] {
+    min-height: 3.25rem;
+    font-size: 0.9375rem;
+  }
+}
+
+.mari-sheet-title {
+  overflow: hidden;
+  padding: 0.25rem 0.75rem 0.6rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  font-weight: 700;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Swipe a row to uncover its actions (useRowSwipe). */
+[data-row-swipe] {
+  overflow: hidden;
+}
+
+[data-row-swipe] > :not([data-row-swipe-actions]) {
+  transform: translateX(var(--row-swipe, 0px));
+}
+
+[data-row-swipe][data-row-settling] > * {
+  transition:
+    transform 180ms ease,
+    width 180ms ease;
+}
+
+[data-row-swipe-actions] {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: 10;
+  display: flex;
+  width: calc(-1 * var(--row-swipe, 0px));
+  gap: 0.25rem;
+  padding-left: 0.25rem;
+  overflow: hidden;
+  transform: none;
+}
+
+[data-row-swipe-actions] > button {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  overflow: hidden;
+  border-radius: var(--mp-radius-control);
+  background: color-mix(in srgb, var(--mp-accent) 20%, var(--sidebar));
+  color: var(--foreground);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: transform 120ms ease;
+}
+
+[data-row-swipe-actions] > button:active {
+  transform: scale(0.96);
+}
+
+[data-row-swipe-actions] > button[data-destructive] {
+  background: var(--destructive);
+  color: var(--destructive-foreground, var(--primary-foreground));
+}
+
+.mari-panel-dock {
+  border-top: 1px solid var(--marinara-chat-chrome-panel-divider);
+  background: var(--sidebar);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.mari-panel-dock .mari-panel-gradient-button {
+  border-radius: var(--mp-radius-control);
+}
+
+/* Library and chat rows sit flat on the panel, as on staging; hover and the picked row fill in. */
+[data-list-row],
+[data-touch-drag-card="agent"] {
+  border-radius: var(--mp-radius-surface) !important;
+  background: transparent;
+}
+
+@media (hover: hover) {
+  [data-list-row]:hover,
+  [data-touch-drag-card="agent"]:hover {
+    background: var(--mp-surface-hover);
+  }
+}
+
+[data-list-row]:focus-visible,
+[data-touch-drag-card="agent"]:focus-visible {
+  outline: 2px solid var(--mp-accent);
+  outline-offset: -2px;
+}
+
+.mari-sidebar [data-row-art],
+.mari-sidebar [data-row-art] * {
+  border-radius: 9999px;
+}
+
+/* A folder is a card holding its rows. A folder inside it is a card on the card. */
+:is(
+  [data-character-folder-id],
+  [data-persona-folder-id],
+  [data-lorebook-folder-id],
+  [data-preset-folder-id],
+  [data-agent-folder-id],
+  [data-regex-folder],
+  [data-function-folder],
+  [data-profile-folder],
+  [data-chat-folder-id]
+) {
+  border-radius: var(--mp-radius-surface);
+  background: var(--mp-surface);
+}
+
+:is(
+    [data-character-folder-id],
+    [data-persona-folder-id],
+    [data-lorebook-folder-id],
+    [data-preset-folder-id],
+    [data-agent-folder-id],
+    [data-regex-folder],
+    [data-function-folder],
+    [data-profile-folder],
+    [data-chat-folder-id]
+  )
+  [data-drag-surface][aria-expanded],
+.mari-chat-sidebar [data-chat-folder-id] > .group {
+  min-height: 3rem;
+  padding-inline: 0.5rem 0.25rem !important;
+}
+
+/* The card draws the grouping: no indent line, and rows sit flat on it. */
+:is(
+    [data-character-folder-id],
+    [data-persona-folder-id],
+    [data-lorebook-folder-id],
+    [data-preset-folder-id],
+    [data-agent-folder-id],
+    [data-regex-folder],
+    [data-function-folder],
+    [data-profile-folder],
+    [data-chat-folder-id]
+  )
+  [class*="border-l"] {
+  margin-left: 0;
+  border-left-width: 0;
+  padding-inline: 0.25rem;
+}
+
+:is(
+    [data-character-folder-id],
+    [data-persona-folder-id],
+    [data-lorebook-folder-id],
+    [data-preset-folder-id],
+    [data-agent-folder-id],
+    [data-regex-folder],
+    [data-function-folder],
+    [data-profile-folder],
+    [data-chat-folder-id]
+  )
+  :is([data-list-row], [data-touch-drag-card]):not([aria-pressed="true"]) {
+  background-color: transparent;
+}
+
+@media (hover: hover) {
+  :is(
+      [data-character-folder-id],
+      [data-persona-folder-id],
+      [data-lorebook-folder-id],
+      [data-preset-folder-id],
+      [data-agent-folder-id],
+      [data-regex-folder],
+      [data-function-folder],
+      [data-profile-folder],
+      [data-chat-folder-id]
+    )
+    :is([data-list-row], [data-touch-drag-card]):hover,
+  [data-chip]:not([aria-pressed="true"]):hover {
+    background-color: var(--mp-surface-hover);
+  }
+}
+
+[data-folder-strip] {
+  gap: var(--mp-gap);
+}
+
+/* Compact list rows: as tall as two lines, never shorter than a finger. */
+[data-list-row],
+[data-touch-drag-card="agent"] {
+  min-height: 2.75rem !important;
+  gap: 0.5rem !important;
+  padding-block: 0.25rem !important;
+  padding-left: 0.5rem !important;
+  line-height: 1.25;
+}
+
+[data-list-row] :is(.text-xs, [class*="text-[0.6875rem]"]),
+[data-touch-drag-card="agent"] .text-xs {
+  font-size: 0.6875rem;
+  line-height: 1.3;
+}
+
+/* One size for row art. */
+[data-list-row] :is([data-row-art], .mari-row-art),
+[data-touch-drag-card="agent"] .mari-row-art,
+.mari-chat-sidebar [data-row-art] {
+  width: 2.25rem !important;
+  height: 2.25rem !important;
+}
+
+[data-panel-key="characters"] [data-list-row] [data-row-art],
+[data-panel-key="personas"] [data-list-row] [data-row-art] {
+  width: 2.75rem !important;
+  height: 2.75rem !important;
+}
+
+[data-panel-key="characters"] [data-list-row] [data-row-art],
+[data-panel-key="characters"] [data-list-row] [data-row-art] *,
+[data-panel-key="personas"] [data-list-row] [data-row-art],
+[data-panel-key="personas"] [data-list-row] [data-row-art] * {
+  border-radius: var(--mp-radius-control) !important;
+}
+
+/* Motion: rows give a little when pressed, swipes settle like a native list, a panel fades in. */
+[data-list-row],
+[data-touch-drag-card="agent"] {
+  transition:
+    transform 120ms ease,
+    background-color 150ms ease;
+}
+
+[data-list-row]:active:not(:has(button:active, [role="switch"]:active)),
+[data-touch-drag-card="agent"]:active:not(:has([role="switch"]:active)) {
+  transform: scale(0.985);
+}
+
+[data-row-swipe][data-row-settling] > * {
+  transition:
+    transform 260ms cubic-bezier(0.32, 0.72, 0, 1),
+    width 260ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+[data-panel-key] > * {
+  animation: mari-panel-in 180ms ease-out;
+}
+
+@keyframes mari-panel-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-list-row],
+  [data-touch-drag-card="agent"],
+  [data-row-swipe][data-row-settling] > * {
+    transition: none;
+  }
+
+  [data-panel-key] > :not(.stagger-children) {
+    animation: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .mari-chat-sidebar [data-chip] {
+    padding-inline: 0.625rem;
+  }
+
+  .mari-chat-sidebar [role="group"]:has(> [data-chip]) {
+    gap: 0.25rem;
+  }
+}
+
+/* Selection bar as a phone toolbar: icon over label, big targets. */
+.mari-selection-action-bar .mari-chrome-control {
+  flex-direction: column;
+  gap: 0.125rem;
+  min-height: 3.25rem;
+  font-size: 0.6875rem !important;
+  border-radius: var(--mp-radius-control);
+}
+
+/* One focus ring everywhere in the sidebars. */
+:is(
+    [data-component="RightPanel"],
+    [data-component="RightPanelMobile"],
+    [data-component="ChatSidebar"],
+    .mari-snap-float__panel
+  )
+  :is(button, [role="button"], [role="switch"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--mp-accent) !important;
+  outline-offset: 2px;
+  box-shadow: none !important;
+}
+
+:is([data-list-row], [data-touch-drag-card="agent"]):focus-visible,
+:is([data-list-row], [data-touch-drag-card="agent"]) [role="button"]:focus-visible {
+  outline-offset: -2px !important;
+}
+
+/* Search and sort answer the pointer like everything else. */
+@media (hover: hover) {
+  :is([data-component="RightPanel"], [data-component="ChatSidebar"], .mari-snap-float__panel)
+    :is(.mari-chrome-field, label:has(> input[type="search"])):hover,
+  :is([data-component="RightPanel"], [data-component="ChatSidebar"], .mari-snap-float__panel)
+    div:has(> label > input[type="search"]):hover {
+    background-color: var(--mp-surface-hover) !important;
+  }
+
+  button.mp-label:hover {
+    color: var(--foreground);
+  }
+}
+
+:is([data-component="RightPanel"], [data-component="RightPanelMobile"], .mari-chat-sidebar) input::placeholder {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+
+/* One title size, and one round create button, in all eight headers. */
+:is(.mari-right-panel-header, .mari-sidebar-header) h2 {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.mari-chat-mode-action:not([data-tour="new-chat-empty"]) {
+  height: var(--mp-height) !important;
+  width: var(--mp-height) !important;
+  min-height: var(--mp-height) !important;
+  border-radius: var(--mp-radius-control) !important;
+}
+
+/* Row and folder actions: one round size. */
+[data-row-actions] button:not([role="switch"]),
+.mari-library-row-action {
+  width: 2rem;
+  height: 2rem;
+  min-height: 2rem;
+  padding: 0;
+  justify-content: center;
+  border-radius: var(--mp-radius-control);
+}
+
+/* A provider's card is a card like any other: filled, no hairline. */
+.mari-connection-group {
+  border-color: transparent;
+  background: var(--mp-surface);
+}
+
+/* Accent words on an accent tint need more ink, above all in the light theme. */
+.mari-chrome-control.mari-chrome-control--accent,
+.mari-chrome-control.mari-chrome-control--accent:hover {
+  color: color-mix(in srgb, var(--mp-accent) 62%, var(--foreground));
+}
+
+[data-theme="light"]
+  :is(
+    [data-component="RightPanel"],
+    [data-component="RightPanelMobile"],
+    [data-component="ChatSidebar"],
+    .mari-snap-float__panel
+  ) {
+  --muted-foreground: color-mix(in srgb, var(--foreground) 68%, var(--background));
+}
+
+/* Settings' own pickers take the same accent tint as the other tabs. */
+[data-panel-key="settings"] :is([role="tab"][aria-selected="true"], button[aria-pressed="true"]) {
+  background: var(--mp-selected) !important;
+  color: var(--foreground) !important;
+}
+
+/* A finger gets a little more than what is drawn. */
+@media (pointer: coarse) {
+  [data-chip],
+  .mari-chat-option-switch {
+    position: relative;
+  }
+
+  [data-chip]::after {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
+  }
+
+  [role="group"]:has(> [data-chip]) {
+    padding-block: 4px;
+    margin-block: -4px;
+  }
+
+  .mari-chat-option-switch::after {
+    content: "";
+    position: absolute;
+    inset: -12px -4px;
+  }
+}
+
+/* Drag and drop in the sidebars: where it came from, where it goes. */
+:is(.mari-sidebar, .mari-chat-sidebar, [data-panel-key], .mari-snap-float__panel) [data-drag-source="true"] {
+  border-radius: var(--mp-radius-surface);
+  outline: 2px dashed color-mix(in srgb, var(--mp-accent) 55%, transparent);
+  outline-offset: -2px;
+  opacity: 0.4;
+}
+
+:is(.mari-sidebar, .mari-chat-sidebar, [data-panel-key], .mari-snap-float__panel) [data-drag-target="inside"] {
+  border-radius: var(--mp-radius-surface);
+  outline: 2px solid var(--mp-accent);
+  outline-offset: -2px;
+  background: var(--mp-selected);
+}
+
+:is(.mari-sidebar, .mari-chat-sidebar, [data-panel-key], .mari-snap-float__panel)
+  [data-drag-insert="before"]:not([data-drag-insert-axis="x"]) {
+  margin-block-start: 0.75rem;
+}
+
+:is(.mari-sidebar, .mari-chat-sidebar, [data-panel-key], .mari-snap-float__panel)
+  [data-drag-insert="after"]:not([data-drag-insert-axis="x"]) {
+  margin-block-end: 0.75rem;
+}
+
+:is(.mari-sidebar, .mari-chat-sidebar, [data-panel-key], .mari-snap-float__panel)
+  [data-drag-insert]:not([data-drag-insert-axis="x"])::after {
+  height: 3px;
+  background:
+    radial-gradient(circle at 4px 50%, var(--mp-accent) 0 4px, transparent 4.5px),
+    linear-gradient(var(--mp-accent), var(--mp-accent)) 4px 0 / 100% 3px no-repeat;
+}
+
+:is(.mari-sidebar, .mari-chat-sidebar, [data-panel-key], .mari-snap-float__panel)
+  [data-drag-insert="before"]:not([data-drag-insert-axis="x"])::after {
+  top: -0.4375rem;
+}
+
+:is(.mari-sidebar, .mari-chat-sidebar, [data-panel-key], .mari-snap-float__panel)
+  [data-drag-insert="after"]:not([data-drag-insert-axis="x"])::after {
+  bottom: -0.4375rem;
+}
+
+/* Placeholder rows painted where a windowed list has not drawn yet: a picture and two lines, every --mp-row. */
+.mp-skeleton-rows {
+  position: absolute;
+  inset-inline: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(transparent 8px, var(--mp-surface-hover) 0 44px, transparent 0),
+    linear-gradient(transparent 14px, var(--mp-surface-hover) 0 24px, transparent 0),
+    linear-gradient(transparent 30px, var(--mp-surface-hover) 0 38px, transparent 0);
+  background-position:
+    8px 0,
+    52px 0,
+    52px 0;
+  background-size:
+    36px var(--mp-row),
+    40% var(--mp-row),
+    60% var(--mp-row);
+  background-repeat: repeat-y;
+}
+
+/* One outline, as on every Marinara control, around folders and groups only, so there is no box in a box. */
+[data-list-row],
+[data-touch-drag-card="agent"] {
+  border: 1px solid transparent;
+}
+
+:is(
+  [data-character-folder-id],
+  [data-persona-folder-id],
+  [data-lorebook-folder-id],
+  [data-preset-folder-id],
+  [data-agent-folder-id],
+  [data-regex-folder],
+  [data-function-folder],
+  [data-profile-folder],
+  [data-chat-folder-id]
+),
+.mari-connection-group {
+  border: 1px solid var(--mp-border);
+}
+
+[data-list-row][aria-pressed="true"] {
+  border-color: var(--marinara-chat-chrome-button-border-active);
+  background: var(--mp-selected);
+}

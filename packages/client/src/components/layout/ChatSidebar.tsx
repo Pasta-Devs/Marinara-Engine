@@ -1,12 +1,20 @@
+import { LibrarySectionHeader } from "../ui/LibrarySectionHeader";
 import { insertLibraryItems } from "../../lib/library-order";
+import { SearchInput } from "../ui/SearchInput";
+import { Tabs } from "../ui/Tabs";
+import { COARSE_POINTER_QUERY, PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
+import { useHeaderMenu } from "./use-header-menu";
 import { requestCloseAllSurfaces } from "../../lib/back-layers";
 import { librarySortOptions } from "../../lib/library-sort-options";
 import { useLibraryFolderDrag } from "../../hooks/use-library-folder-drag";
 import { useLibraryOrder } from "../../hooks/use-library-order";
 import { hasEditorLeaveHandler } from "../../lib/editor-leave";
 import {
+  Upload,
+  Pencil,
+  ChevronLeft,
+  MessageSquare,
   MessageSquareText,
-  Search,
   Trash2,
   Plus,
   Check,
@@ -18,7 +26,6 @@ import {
   MinusCircle,
   FolderPlus,
   ChevronDown,
-  ChevronRight,
   CheckSquare,
   Square as SquareIcon,
   ArrowUpDown,
@@ -28,12 +35,13 @@ import {
   CalendarClock,
   TextSearch,
   Activity,
-  PictureInPicture2,
   FolderInput,
   SlidersHorizontal,
 } from "lucide-react";
 import { openActivityOverview, openGlobalSearch } from "../../lib/chat-insights";
 import {
+  useUpdateChat,
+  useExportChat,
   useBulkExportChats,
   useChats,
   useCreateChat,
@@ -62,6 +70,7 @@ import {
   promptNewSubfolderName,
   showConfirmDialog,
   showConfirmWithOptionDialog,
+  showPromptDialog,
 } from "../../lib/app-dialogs";
 import { folderTree, MAX_FOLDER_DEPTH, nestFolders, withFolderDescendants } from "../../lib/folder-tree";
 import {
@@ -87,9 +96,7 @@ import { PanelVirtualList } from "../panels/PanelVirtualList";
 import { PanelErrorState, PanelListSkeleton } from "../ui/PanelStates";
 import { EmptyState } from "../ui/EmptyState";
 import { Select } from "../ui/Select";
-import { Tabs } from "../ui/Tabs";
-import { ACTION_BUTTON_LAYOUT, ActionContent, useActionIconsFit } from "../ui/LibraryToolbar";
-import { ContextMenu } from "../ui/ContextMenu";
+import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
 import { ImportFileModal, type ImportFileResult } from "../modals/ImportFileModal";
 import { ImportExportModal } from "../modals/ImportExportModal";
 import { formatZipReadError, isZipFile, readFilesFromZip } from "../../lib/read-zip-text";
@@ -143,8 +150,10 @@ import { activateRowFromKey } from "../../lib/activate-row-from-key";
 import { introductionMakesChat } from "../../lib/ai-introduction-state";
 import { Spinner } from "../ui/Spinner";
 import { LibraryDeleteButton, LibraryRowActions } from "../ui/LibraryRowActions";
-import { LibraryFolderActions } from "../ui/LibraryFolderHeader";
+import { FolderCount, FolderFaces, FolderTile, LibraryFolderActions } from "../ui/LibraryFolderHeader";
 import { Button, IconButton } from "../ui/Button";
+import { useContextMenu } from "../../hooks/use-context-menu";
+import { useHomeFeed } from "../../hooks/use-home-feed";
 import { handleMenuKeyDown, MenuItems } from "../ui/Popover";
 import { Input } from "../ui/Input";
 
@@ -273,6 +282,12 @@ function ChatSidebarTitleIcon() {
 }
 
 export function ChatSidebar() {
+  const chatRowMenu = useContextMenu<{ name: string; items: ContextMenuItem[] }>();
+  // ponytail: the Home feed carries only recent chats' last messages; older rows show none until the list sends them.
+  const homeFeed = useHomeFeed();
+  const latestByChatId = new Map(
+    (homeFeed.data?.recentChats ?? []).map((entry) => [entry.chat.id, entry.latestMessage?.content ?? ""]),
+  );
   const { t: localizeUi } = useUiTranslation();
   const { t } = useTranslation();
   const localize = useLocalizedUiText();
@@ -312,7 +327,11 @@ export function ChatSidebar() {
   // In its floating window the window's header stands in for this one (#10065).
   const inWindow = useContext(PanelInWindowContext);
   const floatAvailable = usePanelFloatAvailable();
-  const floatLabel = localizeUi("ui.layout.panelFloat.float", { panel: localize("Chats") });
+  const phone = useMatchMedia(PHONE_LAYOUT_QUERY);
+  const headerMenu = useHeaderMenu(
+    floatAvailable ? localizeUi("ui.layout.panelFloat.float", { panel: localize("Chats") }) : null,
+    () => floatFromSidebar("chats"),
+  );
   const sidebarNavRef = useRef<HTMLElement>(null);
   const closeSidebarByHand = useCallback(() => setSidebarOpen(false), [setSidebarOpen]);
   const sidebarKeyboard = usePanelKeyboardFocus({
@@ -334,6 +353,8 @@ export function ChatSidebar() {
   const deleteFolderMut = useDeleteFolder();
   const reorderFoldersMut = useReorderFolders();
   const moveChatMut = useMoveChat();
+  const renameChatMut = useUpdateChat();
+  const exportChat = useExportChat();
 
   const [searchQuery, setSearchQuery] = useState("");
   const manualOrder = useLibraryOrder("chat");
@@ -342,7 +363,19 @@ export function ChatSidebar() {
   const [includedTags, setIncludedTags] = useState<string[]>([]);
   const [excludedTags, setExcludedTags] = useState<string[]>([]);
   const [tagMode, setTagMode] = useState<TagMatchMode>("all");
-  const [activeTab, setActiveTab] = useState<"conversation" | "roleplay" | "game">("conversation");
+  const [activeTab, setModeTab] = useState<"conversation" | "roleplay" | "game">("conversation");
+  // The All, Unread and Drafts chips list chats of every mode; a mode chip clears them.
+  const [scope, setScope] = useState<"all" | "unread" | "drafts" | null>("all");
+  const view = scope ?? activeTab;
+  const setActiveTab = useCallback((tab: "conversation" | "roleplay" | "game") => {
+    setScope(null);
+    setModeTab(tab);
+  }, []);
+  const coarsePointer = useMatchMedia(COARSE_POINTER_QUERY);
+  const swipeTipDismissed = useUIStore((s) => s.rowSwipeTipDismissed);
+  const dismissSwipeTip = useUIStore((s) => s.dismissRowSwipeTip);
+  const [newFolderMenu, setNewFolderMenu] = useState<{ x: number; y: number; doc: Document } | null>(null);
+  const [newChatMenu, setNewChatMenu] = useState<{ x: number; y: number; doc: Document } | null>(null);
   const [scheduleManagerOpen, setScheduleManagerOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{
     chatId: string;
@@ -358,7 +391,6 @@ export function ChatSidebar() {
 
   const [draggedChatId, setDraggedChatId] = useState<string | null>(null);
   const [isRootDropTarget, setIsRootDropTarget] = useState(false);
-  const chatActionsRef = useRef<HTMLDivElement>(null);
   const suppressTouchDragClickRef = useRef(false);
 
   const [multiSelectMode, setMultiSelectMode] = useState(false);
@@ -393,24 +425,27 @@ export function ChatSidebar() {
     setIncludedTags([]);
     setExcludedTags([]);
     exitMultiSelect();
-  }, [chatModeShortcutRequest, exitMultiSelect]);
+  }, [chatModeShortcutRequest, exitMultiSelect, setActiveTab]);
 
   // Exit multi-select when switching tabs: an actual switch, not the list showing again (PanelHome, #10065).
-  const shownTabRef = useRef(activeTab);
+  const shownTabRef = useRef(view);
   useEffect(() => {
-    if (shownTabRef.current === activeTab) return;
-    shownTabRef.current = activeTab;
+    if (shownTabRef.current === view) return;
+    shownTabRef.current = view;
     exitMultiSelect();
     setIncludedTags([]);
     setExcludedTags([]);
-  }, [activeTab, exitMultiSelect]);
+  }, [view, exitMultiSelect]);
 
   const modeChats = useMemo(
     () =>
-      (chats ?? []).filter(
-        (chat) => chat.mode === activeTab && !(chat.mode === "conversation" && chat.metadata?.gameId),
-      ),
-    [chats, activeTab],
+      (chats ?? []).filter((chat) => {
+        if (chat.mode === "conversation" && chat.metadata?.gameId) return false;
+        if (scope === "unread") return (unreadCounts.get(chat.id) ?? 0) > 0;
+        if (scope === "drafts") return Boolean(inputDrafts.get(chat.id)?.trim());
+        return scope === "all" || chat.mode === activeTab;
+      }),
+    [chats, activeTab, scope, unreadCounts, inputDrafts],
   );
   const sidebarCharacterIds = useMemo(() => {
     const ids = new Set<string>();
@@ -599,7 +634,7 @@ export function ChatSidebar() {
   // Folder grouping
   const modeFolders = useMemo(() => {
     const list = sortPanelFolders(
-      (folders ?? []).filter((f) => f.mode === activeTab),
+      (folders ?? []).filter((f) => scope === "all" || (!scope && f.mode === activeTab)),
       sort === "recent" ? "name-asc" : sort,
     );
     if (sort !== "recent") return list;
@@ -616,7 +651,7 @@ export function ChatSidebar() {
       ]),
     );
     return list.sort((a, b) => activity.get(b.id)! - activity.get(a.id)!);
-  }, [folders, activeTab, sort, modeChats]);
+  }, [folders, activeTab, scope, sort, modeChats]);
 
   const { unfiledChats, folderChatsMap } = useMemo(() => {
     if (!displayChats.length)
@@ -624,7 +659,7 @@ export function ChatSidebar() {
     const unfiled: typeof displayChats = [];
     const map = new Map<string, typeof displayChats>();
     for (const entry of displayChats) {
-      const fid = entry.chat.folderId;
+      const fid = scope && scope !== "all" ? null : entry.chat.folderId;
       if (!fid) {
         unfiled.push(entry);
         continue;
@@ -633,7 +668,7 @@ export function ChatSidebar() {
       map.get(fid)!.push(entry);
     }
     return { unfiledChats: unfiled, folderChatsMap: map };
-  }, [displayChats]);
+  }, [displayChats, scope]);
   const folderChatCounts = useMemo(() => {
     const map = new Map<string, Set<string>>();
     for (const chat of modeChats) {
@@ -652,11 +687,11 @@ export function ChatSidebar() {
   useEffect(() => {
     setLocalFolderOrder(
       sortPanelFolders(
-        (folders ?? []).filter((f) => f.mode === activeTab),
+        (folders ?? []).filter((f) => scope === "all" || (!scope && f.mode === activeTab)),
         "custom",
       ).map((f) => f.id),
     );
-  }, [folders, activeTab]);
+  }, [folders, activeTab, scope]);
   const folderOrder = sort === "custom" ? localFolderOrder : modeFolders.map((folder) => folder.id);
   // Nested folders (#10402): the tab's folders as a tree, siblings at every level in the list's folder order.
   const chatFolderTree = useMemo(() => {
@@ -723,7 +758,7 @@ export function ChatSidebar() {
     if (!s.tabSynced) {
       const chatMode = chat.mode;
       if (chatMode === "conversation" || chatMode === "roleplay" || chatMode === "game") {
-        setActiveTab(chatMode);
+        setModeTab(chatMode);
       }
       // Clear search so the active chat isn't hidden by a stale filter.
       // Skip when the navigation originated from a sidebar click (the
@@ -779,7 +814,7 @@ export function ChatSidebar() {
       }, 200);
       return () => clearTimeout(timer);
     }
-  }, [activeChatId, chats, folders, foldersPending, mutateFolder]);
+  }, [activeChatId, chats, folders, foldersPending, mutateFolder, setActiveTab]);
 
   const handleNewChat = useCallback(
     (mode: ChatMode) => {
@@ -942,7 +977,7 @@ export function ChatSidebar() {
         }
         if (anySuccess) {
           await refetchChats();
-          if (lastMode) setActiveTab(lastMode);
+          if (lastMode) setModeTab(lastMode);
           if (lastChatId) setActiveChatId(lastChatId);
         }
       } finally {
@@ -950,22 +985,21 @@ export function ChatSidebar() {
       }
       return nextResults;
     },
-    [refetchChats, setActiveChatId, localizeUi],
+    [refetchChats, setActiveChatId, localizeUi, setActiveTab],
   );
 
   const activeModeConfig = MODE_CONFIG[activeTab] ?? MODE_CONFIG.conversation;
-  const chatActionIcons = useActionIconsFit(
-    chatActionsRef,
-    [localizeUi("ui.librarytoolbar.add"), localizeUi("ui.librarytoolbar.importExport")].join("\n"),
-  );
   const activeModeHasChats = modeChats.length > 0;
 
   // Folder handlers
-  const handleCreateFolder = useCallback(async () => {
-    const name = await promptNewFolderName(localizeUi);
-    if (!name) return;
-    createFolderMut.mutate({ name, mode: activeTab });
-  }, [activeTab, createFolderMut, localizeUi]);
+  const handleCreateFolder = useCallback(
+    async (mode: "conversation" | "roleplay" | "game" = activeTab) => {
+      const name = await promptNewFolderName(localizeUi);
+      if (!name) return;
+      createFolderMut.mutate({ name, mode });
+    },
+    [activeTab, createFolderMut, localizeUi],
+  );
 
   const handleToggleCollapse = useCallback(
     (folder: ChatFolder) => {
@@ -1024,6 +1058,8 @@ export function ChatSidebar() {
   const nestChatFolders = (ids: string[], parentId: string | null) => {
     // mutateAsync: a mutate call's own callbacks only fire for the hook's latest call.
     const saves: Promise<unknown>[] = [];
+    const mode = modeFolders.find((folder) => folder.id === ids[0])?.mode;
+    if (parentId && modeFolders.find((folder) => folder.id === parentId)?.mode !== mode) return false;
     const nested = nestFolders(modeFolders, ids, parentId, (id, next) => {
       saves.push(updateFolderMut.mutateAsync({ id, parentId: next }));
     });
@@ -1048,7 +1084,11 @@ export function ChatSidebar() {
   };
 
   const handleMoveFolder = async (folder: ChatFolder) => {
-    const parentId = await promptFolderParent({ folders: modeFolders, folderId: folder.id, folderName: folder.name });
+    const parentId = await promptFolderParent({
+      folders: modeFolders.filter((candidate) => candidate.mode === folder.mode),
+      folderId: folder.id,
+      folderName: folder.name,
+    });
     if (parentId !== undefined) nestChatFolders([folder.id], parentId);
   };
 
@@ -1075,6 +1115,10 @@ export function ChatSidebar() {
 
   const handleDropChatsToFolder = useCallback(
     (chatIds: string[], folderId: string | null) => {
+      // Unread and Drafts show no folders, so a drop there must not move a chat between them.
+      if (scope === "unread" || scope === "drafts") return;
+      const folderMode = folderId ? folders?.find((folder) => folder.id === folderId)?.mode : null;
+      if (folderMode && chatIds.some((id) => chats?.find((chat) => chat.id === id)?.mode !== folderMode)) return;
       const uniqueIds = Array.from(new Set(chatIds.filter(Boolean)));
       for (const chatId of uniqueIds) {
         if ((chats?.find((chat) => chat.id === chatId)?.folderId ?? null) === folderId) continue;
@@ -1083,7 +1127,7 @@ export function ChatSidebar() {
       setDraggedChatId(null);
       setIsRootDropTarget(false);
     },
-    [chats, moveChatMut],
+    [scope, chats, moveChatMut, folders],
   );
 
   const resetTouchDrag = () => {
@@ -1168,6 +1212,26 @@ export function ChatSidebar() {
 
   const [movingSelected, setMovingSelected] = useState(false);
 
+  const handleRenameChat = async (id: string, current: string) => {
+    const name = (
+      await showPromptDialog({
+        title: localizeUi("ui.layout.chatsidebar.renameChat"),
+        message: "",
+        defaultValue: current,
+      })
+    )?.trim();
+    if (name && name !== current) renameChatMut.mutate({ id, name });
+  };
+
+  const handleMoveOneChat = async (chatId: string, mode: string) => {
+    const folderId = await promptMoveToFolder({
+      folders: (folders ?? []).filter((folder) => folder.mode === mode),
+      message: localizeUi("ui.folders.chooseFolderForItems", { count: 1 }),
+    });
+    if (folderId === undefined) return;
+    moveChatMut.mutate({ chatId, folderId }, { onError: () => toast.error(localizeUi("ui.folders.moveFailed")) });
+  };
+
   const handleMoveSelected = useCallback(async () => {
     const ids = [...selectedChatIds];
     if (ids.length === 0 || movingSelected) return;
@@ -1176,7 +1240,10 @@ export function ChatSidebar() {
     setMovingSelected(true);
     try {
       const targetFolderId = await promptMoveToFolder({
-        folders: modeFolders,
+        // A folder belongs to one mode, so a selection across modes has none to offer.
+        folders: modeFolders.filter((folder) =>
+          (chats ?? []).every((chat) => !selectedChatIds.has(chat.id) || chat.mode === folder.mode),
+        ),
         message: localizeUi("ui.folders.chooseFolderForItems", { count: ids.length }),
       });
       if (targetFolderId === undefined || multiSelectSessionRef.current !== session) return;
@@ -1198,10 +1265,10 @@ export function ChatSidebar() {
     } finally {
       setMovingSelected(false);
     }
-  }, [exitMultiSelect, localizeUi, modeFolders, moveChatMut, movingSelected, selectedChatIds]);
+  }, [chats, exitMultiSelect, localizeUi, modeFolders, moveChatMut, movingSelected, selectedChatIds]);
 
   // Bulk "Profile": Conversation and Roleplay only (Game has no profiles). Same list and order as Chat Settings.
-  const profileMode = activeTab === "game" ? null : activeTab;
+  const profileMode = scope || activeTab === "game" ? null : activeTab;
   const { data: bulkProfilesData } = useChatPresets(profileMode, { enabled: profileMode !== null });
   const bulkProfiles = useMemo(() => (bulkProfilesData ?? []) as ChatPreset[], [bulkProfilesData]);
   const bulkProfileItems = useProfilePickerItems(bulkProfiles);
@@ -1396,11 +1463,7 @@ export function ChatSidebar() {
     // Exactly one subtitle, so rows never change height as these states come and go.
     // Precedence: typing > generating > notification > draft.
     // Reuses the list's existing 60s clock, so these tick without per-row timers.
-    // Conversation chats only — roleplay/game rows are already busy enough.
-    const relativeTime =
-      chat.mode === "conversation" && chat.lastMessageAt
-        ? formatRelativeContact(chat.lastMessageAt, presenceNow.getTime())
-        : null;
+    const relativeTime = chat.lastMessageAt ? formatRelativeContact(chat.lastMessageAt, presenceNow.getTime()) : null;
 
     // Collapsed, the row speaks for its whole group: the lineage root is not necessarily the branch
     // that is typing, generating or unread.
@@ -1421,6 +1484,12 @@ export function ChatSidebar() {
         ? notification.reason?.trim() ||
           localizeUi("ui.layout.chatsidebar.incomingCallFromValue1", { value1: notification.characterName })
         : localizeUi("ui.layout.chatsidebar.value1Replied", { value1: notification.characterName });
+    const latest = latestByChatId.get(chat.id);
+    const preview =
+      latest
+        ?.replace(/[*_`#>]/g, "")
+        .replace(/\s+/g, " ")
+        .trim() || null;
     const subtitle = typingCharacter
       ? localizeUi("ui.layout.chatsidebar.value1IsTyping", { value1: typingCharacter })
       : isGenerating
@@ -1428,8 +1497,9 @@ export function ChatSidebar() {
         : notificationLabel
           ? notificationLabel
           : hasDraft
-            ? localizeUi("ui.layout.chatsidebar.unsentDraft")
-            : null;
+            ? inputDrafts.get(chat.id)!.replace(/\s+/g, " ").trim()
+            : preview;
+    const draftShown = hasDraft && !typingCharacter && !isGenerating && !notificationLabel;
     // Same precedence as the subtitle: whatever the line says is what the icon marks.
     const SubtitleIcon =
       typingCharacter || isGenerating
@@ -1456,6 +1526,57 @@ export function ChatSidebar() {
           role="button"
           tabIndex={0}
           data-chat-id={chat.id}
+          onContextMenu={(event) => {
+            if (multiSelectMode) return;
+            const row = event.currentTarget as HTMLElement;
+            chatRowMenu.open(event, {
+              name: displayName,
+              items: [
+                { label: localize("Open"), icon: <MessageSquare size="0.75rem" />, onSelect: () => row.click() },
+                {
+                  label: localizeUi("ui.layout.chatsidebar.renameChat"),
+                  icon: <Pencil size="0.75rem" />,
+                  dividerBefore: true,
+                  onSelect: () => void handleRenameChat(chat.id, chat.name),
+                },
+                {
+                  label: localizeUi("ui.contextMenu.moveToFolder"),
+                  icon: <FolderInput size="0.75rem" />,
+                  onSelect: () => void handleMoveOneChat(chat.id, chat.mode),
+                },
+                {
+                  label: localizeUi("ui.layout.chatsidebar.exportChat"),
+                  icon: <Upload size="0.75rem" />,
+                  onSelect: () => exportChat.mutate({ chatId: chat.id }),
+                },
+                ...(scope && scope !== "all"
+                  ? []
+                  : [
+                      {
+                        label: localize("Select chats"),
+                        icon: <Check size="0.75rem" />,
+                        onSelect: () => {
+                          setMultiSelectMode(true);
+                          setSelectedChatIds(new Set([chat.id]));
+                        },
+                      },
+                    ]),
+                {
+                  label: localizeUi("chat.branches.deleteLabel", { name: displayName }),
+                  icon: <Trash2 size="0.75rem" />,
+                  destructive: true,
+                  dividerBefore: true,
+                  onSelect: () => {
+                    if (branchCount > 1 && chat.groupId) {
+                      setDeleteTarget({ chatId: chat.id, chatName: displayName, groupId: chat.groupId, branchCount });
+                    } else {
+                      void confirmDeleteChat(chat.id, displayName);
+                    }
+                  },
+                },
+              ],
+            });
+          }}
           aria-pressed={multiSelectMode ? isSelected : undefined}
           title={displayName}
           data-drag-id={chat.id}
@@ -1501,13 +1622,12 @@ export function ChatSidebar() {
             activateRowFromKey(event, () => row.click());
           }}
           className={cn(
-            "group relative isolate flex w-full touch-pan-y cursor-grab active:cursor-grabbing items-center gap-2.5 overflow-hidden rounded-lg px-3 py-2.5 text-left transition-all duration-150",
+            "mp-surface group relative isolate flex min-h-16 w-full touch-pan-y cursor-grab active:cursor-grabbing items-center gap-3 overflow-hidden px-2.5 py-2 text-left transition-all duration-150",
             !multiSelectMode && "pr-13 max-md:pr-12",
             multiSelectMode && isSelected
-              ? "mari-chrome-accent-surface mari-accent-animated"
-              : isActive
-                ? "bg-[var(--marinara-chat-chrome-highlight-bg)] ring-1 ring-[var(--marinara-chat-chrome-button-border-active)] shadow-sm"
-                : "hover:bg-[var(--marinara-chat-chrome-highlight-bg)]",
+              ? "mari-chrome-accent-surface mari-accent-animated bg-[var(--mp-selected)]!"
+              : isActive &&
+                  "bg-[var(--mp-selected)]! ring-1 ring-[var(--marinara-chat-chrome-button-border-active)] shadow-sm",
             draggedChatId === chat.id && "opacity-50",
           )}
         >
@@ -1578,7 +1698,7 @@ export function ChatSidebar() {
                 return (
                   <span
                     className={cn(
-                      "absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-[0.1875rem] ring-[1.5px] ring-[var(--sidebar-background)]",
+                      "absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full ring-[1.5px] ring-[var(--sidebar-background)]",
                       conversationStatusDotClass(status),
                     )}
                   />
@@ -1598,7 +1718,7 @@ export function ChatSidebar() {
                 return (
                   <div
                     className={cn(
-                      "flex h-7 w-7 items-center justify-center rounded-lg text-xs transition-transform group-active:scale-90",
+                      "flex h-9 w-9 items-center justify-center rounded-(--mp-radius-control) text-xs transition-transform group-active:scale-90",
                       "mari-chat-mode-avatar",
                       cfg.logoModeClass,
                       isActive && "shadow-sm",
@@ -1612,13 +1732,13 @@ export function ChatSidebar() {
               if (avatars.length === 1) {
                 const a = avatars[0]!;
                 return (
-                  <div className="relative h-7 w-7 flex-shrink-0 transition-transform group-active:scale-90">
+                  <div className="relative h-9 w-9 flex-shrink-0 transition-transform group-active:scale-90">
                     <Avatar
                       src={a.avatarUrl ? avatarPreviewSrc(a.avatarUrl) : null}
                       alt={a.name}
                       crop={a.avatarCrop}
-                      shape="rounded"
-                      className="h-7 w-7"
+                      shape="circle"
+                      className="h-9 w-9"
                       fallbackFrameClassName="bg-[var(--secondary)]"
                       fallbackClassName="text-[0.625rem] font-bold text-[var(--muted-foreground)]"
                       fallback={a.name[0]}
@@ -1630,16 +1750,17 @@ export function ChatSidebar() {
 
               // Multiple characters — stacked avatars
               return (
-                <div className="relative h-7 w-7 flex-shrink-0 transition-transform group-active:scale-90">
+                <div className="relative h-9 w-9 flex-shrink-0 transition-transform group-active:scale-90">
                   {avatars.slice(0, 2).map((a, i) => (
                     <Avatar
                       key={i}
                       src={a.avatarUrl ? avatarPreviewSrc(a.avatarUrl) : null}
                       alt={a.name}
                       crop={a.avatarCrop}
-                      size="xs"
+                      size="sm"
+                      shape="circle"
                       className={cn(
-                        "absolute rounded-md ring-2 ring-[var(--sidebar-background)]",
+                        "absolute ring-2 ring-[var(--sidebar-background)]",
                         i === 0 ? "top-0 left-0 z-10" : "bottom-0 right-0",
                       )}
                       fallbackFrameClassName="bg-[var(--secondary)]"
@@ -1659,7 +1780,7 @@ export function ChatSidebar() {
                 : unreadCounts.get(chat.id) || 0;
               if (count === 0 || isActive) return null;
               return (
-                <span className="absolute -top-1 -right-1 z-20 flex h-4 min-w-4 items-center justify-center rounded-md bg-red-500 px-1 text-[0.5625rem] font-bold leading-none text-white shadow-sm ring-2 ring-[var(--sidebar-background)]">
+                <span className="absolute -top-1 -right-1 z-20 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[0.5625rem] font-bold leading-none text-white shadow-sm ring-2 ring-[var(--sidebar-background)]">
                   {count > 99 ? "99+" : count}
                 </span>
               );
@@ -1670,8 +1791,8 @@ export function ChatSidebar() {
           <div className="min-w-0 flex-1">
             <span
               className={cn(
-                "block truncate text-sm",
-                isActive ? "mari-chrome-text-strong font-medium" : "mari-chrome-text",
+                "block truncate text-[0.8125rem] font-semibold",
+                isActive ? "mari-chrome-text-strong" : "mari-chrome-text",
               )}
             >
               {displayName}
@@ -1690,20 +1811,27 @@ export function ChatSidebar() {
               </span>
             )}
             {subtitle && (
-              <span className="mari-chrome-accent-text-muted flex items-center gap-1 truncate text-[0.6875rem] leading-tight">
+              <span className="mari-chrome-accent-text-muted flex items-center gap-1 truncate text-[0.6875rem] leading-snug">
                 {SubtitleIcon && (
                   <SubtitleIcon
                     className={cn("h-2.5 w-2.5 shrink-0", SubtitleIcon === Loader2 ? "animate-spin" : "animate-pulse")}
                   />
                 )}
-                <span className="truncate">{subtitle}</span>
+                <span className="truncate">
+                  {draftShown && (
+                    <span className="font-semibold text-[var(--destructive)]">
+                      {localizeUi("ui.layout.chatsidebar.draftPrefix")}{" "}
+                    </span>
+                  )}
+                  {subtitle}
+                </span>
               </span>
             )}
           </div>
 
           {/* Last-activity time — conversation chats only */}
           {relativeTime && (
-            <span className="mari-chrome-accent-text-muted shrink-0 text-[0.625rem] tabular-nums">{relativeTime}</span>
+            <span className="mari-chrome-accent-text-muted shrink-0 text-[0.6875rem] tabular-nums">{relativeTime}</span>
           )}
 
           {/* Branch count badge. With recorded lineage it is also the toggle for the tree: the badge
@@ -1723,7 +1851,7 @@ export function ChatSidebar() {
               }}
               // On touch the pseudo-element widens the tap target to ~44px without growing the pill.
               className={cn(
-                "mari-chrome-muted-badge relative flex shrink-0 items-center gap-0.5 px-1.5 py-0.5 text-[0.625rem] transition-colors hover:border-[var(--marinara-chat-chrome-button-border-active)]",
+                "mari-chrome-muted-badge relative flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[0.625rem] transition-colors hover:bg-[var(--mp-surface-hover)] hover:border-[var(--marinara-chat-chrome-button-border-active)]",
                 "after:absolute after:inset-0 after:content-[''] max-md:after:-inset-x-1 max-md:after:-inset-y-3 [@media(pointer:coarse)]:after:-inset-x-1 [@media(pointer:coarse)]:after:-inset-y-3",
                 isExpanded && "border-[var(--marinara-chat-chrome-button-border-active)]",
               )}
@@ -1737,7 +1865,7 @@ export function ChatSidebar() {
             </button>
           ) : (
             branchCount > 1 && (
-              <span className="mari-chrome-muted-badge flex shrink-0 items-center gap-0.5 px-1.5 py-0.5 text-[0.625rem]">
+              <span className="mari-chrome-muted-badge flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[0.625rem]">
                 <GitBranch size="0.625rem" />
                 {branchCount}
               </span>
@@ -1768,7 +1896,7 @@ export function ChatSidebar() {
           <SmoothFolderContent open={isExpanded}>
             <div
               className={cn(
-                "flex flex-col gap-0.5 border-l border-[var(--marinara-chat-chrome-accent)]/45 mb-1 pl-4",
+                "mt-2 flex flex-col gap-2 border-l border-[var(--marinara-chat-chrome-accent)]/45 pl-4",
                 multiSelectMode ? "ml-[3.0625rem]" : "ml-[1.5625rem]",
               )}
             >
@@ -1792,6 +1920,15 @@ export function ChatSidebar() {
         key={folder.id}
         folder={folder}
         entries={entries}
+        faces={
+          <FolderFaces
+            urls={entries.slice(0, 6).map((entry) => {
+              const id = normalizeChatCharacterIds((entry.chat as { characterIds?: unknown }).characterIds)[0];
+              const url = id ? charLookup.get(id)?.avatarUrl : null;
+              return url ? avatarPreviewSrc(url) : null;
+            })}
+          />
+        }
         shownCount={shownCount}
         chatCount={folderChatCounts.get(folder.id) ?? entries.length}
         forceExpanded={chatListFilterActive && shownCount > 0}
@@ -1804,7 +1941,7 @@ export function ChatSidebar() {
               values={folderOrder}
               onReorder={handleFolderReorder}
               as="div"
-              className="flex flex-col gap-0.5"
+              className="flex flex-col gap-2"
             >
               {subfolders}
             </Reorder.Group>
@@ -1824,6 +1961,70 @@ export function ChatSidebar() {
     );
   };
 
+  const newChatButton = (
+    <IconButton
+      onClick={(event) => {
+        if (!scope) return handleNewChatFromTab();
+        const box = event.currentTarget.getBoundingClientRect();
+        setNewChatMenu({ x: box.right, y: box.bottom, doc: event.currentTarget.ownerDocument });
+      }}
+      disabled={createChat.isPending}
+      variant="primary"
+      className={cn(
+        "mari-chat-mode-action h-[var(--mp-height)] w-[var(--mp-height)] shrink-0 justify-center rounded-(--mp-radius-control) p-0!",
+        activeModeConfig.logoModeClass,
+      )}
+      label={scope ? t("navigation.chatSidebar.scope.new") : t(`navigation.chatSidebar.new.${activeTab}`)}
+      data-tour="new-chat"
+    >
+      <Plus size="1.125rem" />
+    </IconButton>
+  );
+  const searchRow = (
+    <div className="flex gap-2">
+      <SearchInput
+        value={searchQuery}
+        onChange={setSearchQuery}
+        label={t(`navigation.chatSidebar.search.${view}`)}
+        placeholder={t(`navigation.chatSidebar.search.${view}`)}
+        size="compact"
+        className="h-(--mp-height) min-w-0 flex-1"
+      />
+      <div className="relative" title={localize("Sort chats")}>
+        {/* The sort icon below stands in for the Select's own chevron, so that one is hidden. */}
+        <Select<"manual" | ChatSortOption>
+          value={manualOrderActive ? "manual" : sort}
+          options={[
+            { value: "custom", label: localizeUi("ui.layout.chatsidebar.customOrder") },
+            {
+              value: "manual",
+              label: localizeUi("dragDrop.manualOrder"),
+              description: localizeUi("dragDrop.manualOrderHelp"),
+            },
+            { value: "recent", label: localizeUi("ui.layout.chatsidebar.recent") },
+            ...librarySortOptions<ChatSortOption>(localizeUi, {
+              newest: "newest",
+              oldest: "oldest",
+              az: "name-asc",
+              za: "name-desc",
+            }),
+          ]}
+          searchable={false}
+          onChange={(value) => {
+            manualOrder.setActive(value === "manual");
+            if (value !== "manual") setSort(value);
+          }}
+          className="mari-chrome-field mari-chrome-sort-field mari-accent-animated h-[var(--mp-height)] !w-[var(--mp-height)] !px-0 py-0 [&>span]:sr-only [&>svg]:hidden"
+          label={localize("Sort chats")}
+        />
+        <ArrowUpDown
+          size="0.875rem"
+          className="mari-chrome-field-icon mari-accent-animated pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+        />
+      </div>
+    </div>
+  );
+
   return (
     <nav
       ref={sidebarNavRef}
@@ -1839,13 +2040,21 @@ export function ChatSidebar() {
       {!inWindow && (
         <div
           className={cn(
-            "mari-sidebar-header relative flex h-12 items-center justify-between px-4",
+            "mari-sidebar-header relative flex h-12 items-center justify-between px-3",
             floatAvailable && "cursor-grab select-none",
           )}
+          data-tour={floatAvailable ? "sidebar-float" : undefined}
           onPointerDown={floatAvailable ? (event) => sidebarPullFor("chats")?.(event) : undefined}
+          onContextMenu={headerMenu.onContextMenu}
         >
+          {headerMenu.menu}
           <div className="absolute inset-x-0 bottom-0 h-px bg-[var(--border)]/30" />
-          <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-2">
+            {phone && (
+              <IconButton size="tool" onClick={closeSidebarByHand} label={localize("Close chats")} className="-ml-2.5">
+                <ChevronLeft size="1.5rem" />
+              </IconButton>
+            )}
             <ChatSidebarTitleIcon />
             <h2 className="mari-chrome-text-strong truncate text-sm font-semibold">{localize("Chats")}</h2>
             <HelpTooltip
@@ -1857,29 +2066,90 @@ export function ChatSidebar() {
               buttonClassName="justify-center [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9"
             />
           </div>
-          <div className="flex min-w-0 shrink-0 items-center gap-1">
+          <div className="flex min-w-0 shrink-0 items-center gap-2">
             <PersonalExtensionContributionSlot surface="chats" position="header" className="max-w-28" />
-            {floatAvailable && (
-              <IconButton
-                data-tour="sidebar-float"
-                onClick={() => floatFromSidebar("chats")}
-                aria-pressed="false"
-                label={floatLabel}
-                size="small"
-                className="mari-accent-animated shrink-0 p-1.5 active:scale-90"
-              >
-                <PictureInPicture2 size="0.875rem" />
-              </IconButton>
-            )}
-            <Button
-              onClick={closeSidebarByHand}
-              size="small"
-              className="mari-accent-animated shrink-0 p-1.5 active:scale-90 max-md:h-9 max-md:w-9 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9"
-              title={localize("Close")}
-              aria-label={localize("Close chats")}
+            <IconButton
+              size="tool"
+              onClick={(event) => {
+                const rect = event.currentTarget.getBoundingClientRect();
+                setChatMoreMenu({ x: rect.right, y: rect.bottom + 4, keyboard: event.detail === 0 });
+              }}
+              selected={multiSelectMode}
+              label={localizeUi("ui.librarytoolbar.moreActions")}
+              aria-haspopup="menu"
+              aria-expanded={Boolean(chatMoreMenu)}
             >
-              <X size="0.875rem" />
-            </Button>
+              <MoreHorizontal size="0.875rem" aria-hidden="true" />
+            </IconButton>
+            {chatRowMenu.menu && (
+              <ContextMenu
+                x={chatRowMenu.menu.x}
+                y={chatRowMenu.menu.y}
+                title={chatRowMenu.menu.data.name}
+                items={chatRowMenu.menu.data.items}
+                targetDocument={chatRowMenu.menu.targetDocument}
+                onClose={chatRowMenu.close}
+              />
+            )}
+            {chatMoreMenu && (
+              <ContextMenu
+                x={chatMoreMenu.x}
+                y={chatMoreMenu.y}
+                align="end"
+                autoFocus={chatMoreMenu.keyboard}
+                onClose={() => setChatMoreMenu(null)}
+                items={[
+                  ...(["unread", "drafts"] as const).map((id) => ({
+                    label: localizeUi(
+                      id === "unread"
+                        ? "navigation.chatSidebar.showOnlyUnread"
+                        : "navigation.chatSidebar.showOnlyDrafts",
+                    ),
+                    icon: scope === id ? <Check size="0.75rem" /> : <span className="block h-3 w-3" />,
+                    onSelect: () => setScope(scope === id ? "all" : id),
+                  })),
+                  {
+                    label: localizeUi("chatInsights.search.open"),
+                    icon: <TextSearch size="0.75rem" />,
+                    onSelect: () => openGlobalSearch(searchQuery.trim()),
+                  },
+                  {
+                    label: localizeUi("ui.modals.importExport.chatsTitle"),
+                    icon: <ArrowUpDown size="0.75rem" />,
+                    disabled: isImportingChat,
+                    onSelect: () => setChatImportExportOpen(true),
+                  },
+                  ...(activeModeHasChats && !scope
+                    ? [
+                        {
+                          label: localize("New Folder"),
+                          icon: <FolderPlus size="0.75rem" />,
+                          onSelect: () => void handleCreateFolder(),
+                        },
+                      ]
+                    : []),
+                  {
+                    label: localize(multiSelectMode ? "Cancel selection" : "Select chats"),
+                    icon: <Check size="0.75rem" />,
+                    // Leaving select mode mid-apply would drop the chats a failed apply keeps selected.
+                    disabled: (Boolean(scope) && scope !== "all") || displayChats.length === 0 || applyingProfile,
+                    onSelect: () => (multiSelectMode ? exitMultiSelect() : setMultiSelectMode(true)),
+                  },
+                ]}
+              />
+            )}
+            {!phone && newChatButton}
+            {!phone && (
+              <Button
+                size="tool"
+                onClick={closeSidebarByHand}
+                className="mari-accent-animated"
+                title={localize("Close")}
+                aria-label={localize("Close chats")}
+              >
+                <X size="0.875rem" />
+              </Button>
+            )}
           </div>
         </div>
       )}
@@ -1890,166 +2160,47 @@ export function ChatSidebar() {
         className="shrink-0 border-b border-[var(--border)]/40"
       />
 
-      {/* Tabs */}
-      <div className="px-3 pt-3">
-        {/* Icon before the label, so the row keeps the height of the other panels' Download | Open Library. */}
+      {/* One list; the segments narrow it to a mode. */}
+      <div className="flex flex-col gap-2 px-3 pt-2">
         <Tabs
           variant="pill"
           inlineIcons
           label={t("navigation.chatSidebar.mode")}
-          value={activeTab}
-          onChange={setActiveTab}
-          items={(["conversation", "roleplay", "game"] as const).map((tab) => {
-            const cfg = MODE_CONFIG[tab];
-            const tabUnread =
-              chats?.filter((c) => c.mode === tab).reduce((sum, c) => sum + (unreadCounts.get(c.id) || 0), 0) ?? 0;
+          value={scope ? "all" : activeTab}
+          onChange={(id) => (id === "all" ? setScope("all") : setActiveTab(id))}
+          items={(["all", "conversation", "roleplay", "game"] as const).map((id) => {
+            const mode = id === "all" ? null : id;
+            const unread = (chats ?? [])
+              .filter((c) => c.mode === mode)
+              .reduce((sum, c) => sum + (unreadCounts.get(c.id) || 0), 0);
             return {
-              id: tab,
-              label: localize(cfg.shortLabel),
-              icon: cfg.icon,
+              id,
+              label: mode ? localize(MODE_CONFIG[mode].shortLabel) : t("navigation.chatSidebar.scope.all"),
               badge:
-                tabUnread > 0 && activeTab !== tab ? (
+                unread > 0 && view !== id ? (
                   <span className="absolute -right-0.5 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-md bg-red-500 px-0.5 text-[0.5rem] font-bold leading-none text-white">
-                    {tabUnread > 99 ? "99+" : tabUnread}
+                    {unread > 99 ? "99+" : unread}
                   </span>
                 ) : undefined,
-              buttonProps: { "data-chat-mode-tab": tab, "data-tour": `chat-mode-${tab}` },
+              buttonProps: mode ? { "data-chat-mode-tab": mode, "data-tour": `chat-mode-${mode}` } : undefined,
             };
           })}
         />
-      </div>
-
-      {/* Add and Import / Export: two equal halves aligned with LibraryToolbar's action row. */}
-      <div ref={chatActionsRef} className="flex gap-2 px-3 pt-2">
-        <IconButton
-          onClick={handleNewChatFromTab}
-          disabled={createChat.isPending}
-          variant="primary"
-          className={cn("mari-chat-mode-action", ACTION_BUTTON_LAYOUT, activeModeConfig.logoModeClass)}
-          label={t(`navigation.chatSidebar.new.${activeTab}`)}
-          data-tour="new-chat"
-        >
-          <ActionContent
-            icon={Plus}
-            label={localizeUi("ui.librarytoolbar.add")}
-            showIcon={chatActionIcons}
-            iconClassName="mari-rgb-static-icon"
-          />
-        </IconButton>
-        <IconButton
-          onClick={() => setChatImportExportOpen(true)}
-          disabled={isImportingChat}
-          variant="primary"
-          className={ACTION_BUTTON_LAYOUT}
-          label={localizeUi("ui.modals.importExport.chatsTitle")}
-        >
-          <ActionContent
-            icon={ArrowUpDown}
-            label={localizeUi("ui.librarytoolbar.importExport")}
-            showIcon={chatActionIcons}
-          />
-        </IconButton>
+        {(scope === "unread" || scope === "drafts") && (
+          <Button variant="accent" size="panel" className="self-start" onClick={() => setScope("all")}>
+            {t(`navigation.chatSidebar.scope.${scope}`)}
+            <X size="0.75rem" aria-label={t("navigation.chatSidebar.clearScope")} />
+          </Button>
+        )}
       </div>
 
       {/* Search + filters */}
-      <div className="space-y-1.5 px-3 py-2">
-        <div className="flex gap-1.5">
-          <div className="relative min-w-0 flex-1">
-            <Search
-              size="0.8125rem"
-              className="mari-chrome-field-icon pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
-            />
-            <Input
-              type="text"
-              placeholder={t(`navigation.chatSidebar.search.${activeTab}`)}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Escape" && !event.nativeEvent.isComposing && searchQuery) {
-                  event.preventDefault();
-                  setSearchQuery("");
-                }
-              }}
-              className="h-10 w-full py-0 pl-8 pr-3 text-xs md:h-9"
-            />
-          </div>
-          <div className="relative" title={localize("Sort chats")}>
-            {/* The sort icon below stands in for the Select's own chevron, so that one is hidden. */}
-            <Select<"manual" | ChatSortOption>
-              value={manualOrderActive ? "manual" : sort}
-              options={[
-                { value: "custom", label: localizeUi("ui.layout.chatsidebar.customOrder") },
-                {
-                  value: "manual",
-                  label: localizeUi("dragDrop.manualOrder"),
-                  description: localizeUi("dragDrop.manualOrderHelp"),
-                },
-                { value: "recent", label: localizeUi("ui.layout.chatsidebar.recent") },
-                ...librarySortOptions<ChatSortOption>(localizeUi, {
-                  newest: "newest",
-                  oldest: "oldest",
-                  az: "name-asc",
-                  za: "name-desc",
-                }),
-              ]}
-              searchable={false}
-              onChange={(value) => {
-                manualOrder.setActive(value === "manual");
-                if (value !== "manual") setSort(value);
-              }}
-              className="mari-chrome-field mari-chrome-sort-field mari-accent-animated h-10 py-0 pl-2.5 pr-7 text-[0.6875rem] md:h-9 [&>svg]:hidden"
-              label={localize("Sort chats")}
-            />
-            <ArrowUpDown
-              size="0.625rem"
-              className="mari-chrome-field-icon mari-chrome-sort-icon mari-accent-animated pointer-events-none absolute right-2 top-1/2 -translate-y-1/2"
-            />
-          </div>
-          <IconButton
-            onClick={() => openGlobalSearch(searchQuery.trim())}
-            size="small"
-            className="h-10 w-10 shrink-0 justify-center p-0! md:h-9 md:w-9"
-            label={localizeUi("chatInsights.search.open")}
-          >
-            <TextSearch size="0.875rem" />
-          </IconButton>
-          <IconButton
-            onClick={(event) => {
-              const rect = event.currentTarget.getBoundingClientRect();
-              setChatMoreMenu({ x: rect.right, y: rect.bottom + 4, keyboard: event.detail === 0 });
-            }}
-            size="small"
-            selected={multiSelectMode}
-            className="h-10 w-10 shrink-0 justify-center p-0! md:h-9 md:w-9"
-            label={localizeUi("ui.librarytoolbar.moreActions")}
-            aria-haspopup="menu"
-            aria-expanded={Boolean(chatMoreMenu)}
-          >
-            <MoreHorizontal size="0.875rem" aria-hidden="true" />
-          </IconButton>
-          {chatMoreMenu && (
-            <ContextMenu
-              x={chatMoreMenu.x}
-              y={chatMoreMenu.y}
-              align="end"
-              autoFocus={chatMoreMenu.keyboard}
-              onClose={() => setChatMoreMenu(null)}
-              items={[
-                {
-                  label: localize(multiSelectMode ? "Cancel selection" : "Select chats"),
-                  icon: <Check size="0.75rem" />,
-                  // Leaving select mode mid-apply would drop the chats a failed apply keeps selected.
-                  disabled: displayChats.length === 0 || applyingProfile,
-                  onSelect: () => (multiSelectMode ? exitMultiSelect() : setMultiSelectMode(true)),
-                },
-              ]}
-            />
-          )}
-        </div>
+      <div className="space-y-2 px-3 py-2">
+        {!phone && searchRow}
 
         {allTags.length > 0 && (
-          <div className="space-y-1">
-            <div className="flex max-w-full flex-wrap items-center gap-1">
+          <div className="space-y-2">
+            <div className="flex max-w-full flex-wrap items-center gap-2">
               <TagFilterPicker
                 tags={allTags}
                 includedTags={includedTags}
@@ -2061,6 +2212,10 @@ export function ChatSidebar() {
                 }}
                 onMatchModeChange={setTagMode}
                 triggerData={{ "data-chat-tag-filter-trigger": "" }}
+                triggerClassName={cn(
+                  "mari-chrome-control mari-chrome-control--panel",
+                  hasTagFilter && "mari-chrome-control mari-chrome-control--accent",
+                )}
               />
             </div>
             <TagFilterActiveChips
@@ -2080,7 +2235,7 @@ export function ChatSidebar() {
         ref={chatListRef}
         data-chat-root-drop-zone
         className={cn(
-          "flex-1 overflow-y-auto px-2 pb-1 pt-0 transition-colors",
+          "flex-1 overflow-y-auto px-3 pb-2 pt-0 transition-colors",
           isRootDropTarget && "bg-[var(--marinara-chat-chrome-highlight-bg)]",
         )}
         onDragEnter={(event) => {
@@ -2116,6 +2271,14 @@ export function ChatSidebar() {
           setIsRootDropTarget(false);
         }}
       >
+        {coarsePointer && !swipeTipDismissed && displayChats.length > 0 && (
+          <div className="mb-2 flex items-center gap-2 rounded-[var(--mp-radius-surface)] bg-[var(--mp-surface)] py-1 pl-3 pr-1 text-xs text-[var(--muted-foreground)]">
+            <span className="min-w-0 flex-1">{t("navigation.chatSidebar.swipeTip")}</span>
+            <IconButton size="tool" label={t("navigation.chatSidebar.dismissTip")} onClick={dismissSwipeTip}>
+              <X size="0.875rem" />
+            </IconButton>
+          </div>
+        )}
         <ChatRowPeek containerRef={chatListRef} activeChatId={activeChatId} disabled={multiSelectMode} />
         {isLoading && <PanelListSkeleton />}
 
@@ -2129,47 +2292,53 @@ export function ChatSidebar() {
 
         {displayChats.length === 0 && !isLoading && !chatsError && (
           <EmptyState
-            className="px-3 py-12"
+            className="py-12"
             icon={<ChatModeIcon mode={activeTab} size="1.25rem" />}
             tileClassName="mari-chrome-accent-soft-tile mari-accent-animated"
             message={t(
-              `navigation.chatSidebar.empty.${searchQuery.trim() || hasTagFilter ? "filtered" : "initial"}.${activeTab}`,
+              `navigation.chatSidebar.empty.${searchQuery.trim() || hasTagFilter ? "filtered" : "initial"}.${view}`,
             )}
             action={
-              <Button
-                onClick={handleNewChatFromTab}
-                disabled={createChat.isPending}
-                size="compact"
-                className={cn("mari-chat-mode-action mt-1", activeModeConfig.logoModeClass)}
-                data-tour="new-chat-empty"
-              >
-                <span>+</span>
-                {t(`navigation.chatSidebar.new.${activeTab}`)}
-              </Button>
+              searchQuery.trim() || hasTagFilter ? (
+                <Button
+                  size="panel"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setIncludedTags([]);
+                    setExcludedTags([]);
+                  }}
+                >
+                  {t("navigation.chatSidebar.clearFilters")}
+                </Button>
+              ) : scope ? undefined : (
+                <Button
+                  onClick={handleNewChatFromTab}
+                  disabled={createChat.isPending}
+                  className={cn(
+                    "mari-chat-mode-action mt-1 min-h-[var(--mp-height)] rounded-[var(--mp-radius-control)] px-3 text-xs",
+                    activeModeConfig.logoModeClass,
+                  )}
+                  data-tour="new-chat-empty"
+                >
+                  <span>+</span>
+                  {t(`navigation.chatSidebar.new.${activeTab}`)}
+                </Button>
+              )
             }
           />
         )}
 
-        <div className="stagger-children flex flex-col gap-0.5 px-1">
-          {activeModeHasChats && (
-            <div className="flex items-center gap-1">
-              <Button
-                onClick={() => void handleCreateFolder()}
-                size="small"
-                className="flex-1 justify-center text-[0.6875rem]"
-              >
-                <FolderPlus size="0.75rem" />
-                {localize("New Folder")}
-              </Button>
-            </div>
+        <div className="stagger-children flex flex-col gap-2">
+          {((activeModeHasChats && !scope) || (scope === "all" && displayChats.length > 0)) && (
+            <LibrarySectionHeader
+              title={localizeUi("ui.library.section.chats")}
+              onNewFolder={(event) => {
+                if (!scope) return void handleCreateFolder();
+                const box = event.currentTarget.getBoundingClientRect();
+                setNewFolderMenu({ x: box.left, y: box.bottom, doc: event.currentTarget.ownerDocument });
+              }}
+            />
           )}
-
-          {modeFolders.length > 0 && activeModeHasChats && (
-            <p className="mari-folder-helper">
-              {localize("Drag and drop chats to folders, double-click or double-tap to rename")}
-            </p>
-          )}
-
           {/* Folders (drag-to-reorder) */}
           {folderOrder.length > 0 && (
             <Reorder.Group
@@ -2177,19 +2346,32 @@ export function ChatSidebar() {
               values={folderOrder}
               onReorder={handleFolderReorder}
               as="div"
-              className="flex flex-col gap-0.5 mt-1"
+              className="flex flex-col gap-2"
             >
               {chatFolderTree.roots.map(renderChatFolder)}
             </Reorder.Group>
           )}
+          {newFolderMenu && (
+            <ContextMenu
+              x={newFolderMenu.x}
+              y={newFolderMenu.y}
+              targetDocument={newFolderMenu.doc}
+              autoFocus
+              onClose={() => setNewFolderMenu(null)}
+              items={(["conversation", "roleplay", "game"] as const).map((mode) => ({
+                label: localize(MODE_CONFIG[mode].shortLabel),
+                onSelect: () => void handleCreateFolder(mode),
+              }))}
+            />
+          )}
 
           <PanelVirtualList
-            listKey={`chat-sidebar:${activeTab}:unfiled`}
+            listKey={`chat-sidebar:${view}:unfiled`}
             count={unfiledChats.length}
             getItemKey={(i) => unfiledChats[i]!.chat.groupId ?? unfiledChats[i]!.chat.id}
             renderRow={(i) => renderChatRow(unfiledChats[i]!)}
             estimateSize={52}
-            gap={2}
+            gap={8}
             pinnedIndex={unfiledChats.findIndex((entry) => entry.chat.id === draggedChatId)}
             scrollToIndex={(() => {
               // Waits for the folders above: arriving after this scroll, they push the open chat below the view.
@@ -2316,6 +2498,32 @@ export function ChatSidebar() {
         className="shrink-0 border-t border-[var(--border)]/40"
       />
 
+      {phone && !multiSelectMode && (
+        <div
+          data-panel-dock=""
+          className="flex shrink-0 items-center gap-2 border-t border-[var(--marinara-chat-chrome-panel-divider)] px-3 py-2"
+        >
+          <div className="min-w-0 flex-1">{searchRow}</div>
+          {newChatButton}
+        </div>
+      )}
+
+      {newChatMenu && (
+        <ContextMenu
+          x={newChatMenu.x}
+          y={newChatMenu.y}
+          targetDocument={newChatMenu.doc}
+          title={t("navigation.chatSidebar.scope.new")}
+          autoFocus
+          onClose={() => setNewChatMenu(null)}
+          items={(["conversation", "roleplay", "game"] as const).map((mode) => ({
+            label: t(`navigation.chatSidebar.new.${mode}`),
+            icon: <ChatModeIcon mode={mode} size="0.75rem" />,
+            onSelect: () => handleNewChat(mode),
+          }))}
+        />
+      )}
+
       {/* User Status Selector */}
       <UserStatusFooter
         showScheduleManager={activeTab === "conversation"}
@@ -2339,7 +2547,7 @@ export function ChatSidebar() {
         {deleteTarget && (
           <div className="flex flex-col gap-4">
             <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--destructive)]/10">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--mp-radius-surface)] bg-[var(--destructive)]/10">
                 <AlertTriangle size="1.125rem" className="text-[var(--destructive)]" />
               </div>
               <p className="text-sm text-[var(--muted-foreground)]">
@@ -2386,7 +2594,7 @@ export function ChatSidebar() {
 /** Past this depth a branch still renders, but without another step of indent. */
 const MAX_BRANCH_NESTING = 4;
 /** A nested level: its line sits under the parent branch's name (the row's px-2). */
-const BRANCH_LEVEL_CLASS = "ml-2 flex flex-col gap-0.5 border-l border-[var(--marinara-chat-chrome-accent)]/45 pl-1.5";
+const BRANCH_LEVEL_CLASS = "ml-2 flex flex-col gap-2 border-l border-[var(--marinara-chat-chrome-accent)]/45 pl-1.5";
 
 // Every branch shares the chat's characters, so a branch row drops the avatar and keeps only what
 // tells branches apart: the name, when it was last active, and whether it needs attention. One row
@@ -2420,23 +2628,26 @@ function BranchRow({
 }) {
   // Same click semantics as every other row: multi-select selects, otherwise it opens the chat.
   const handleClick = multiSelectMode ? onToggleSelect : onSelect;
+  const { t } = useTranslation();
+  const rowMenu = useContextMenu();
   return (
     <div
       role="button"
       tabIndex={0}
       data-chat-id={chatId}
+      onContextMenu={(event) => {
+        if (!multiSelectMode) rowMenu.open(event, undefined);
+      }}
       aria-pressed={multiSelectMode ? isSelected : undefined}
       title={name}
       onClick={handleClick}
       onKeyDown={(event) => activateRowFromKey(event, handleClick)}
       className={cn(
-        "group relative flex min-h-10 min-w-0 cursor-pointer items-center gap-2 rounded-md py-1.5 pl-2 transition-colors max-md:min-h-11 [@media(pointer:coarse)]:min-h-11",
+        "mp-surface group relative flex min-h-[var(--mp-height)] min-w-0 cursor-pointer items-center gap-2 py-1.5 pl-2 transition-colors",
         multiSelectMode ? "pr-3" : "pr-13 max-md:pr-12",
         multiSelectMode && isSelected
-          ? "mari-chrome-accent-surface mari-accent-animated"
-          : isActive
-            ? "bg-[var(--marinara-chat-chrome-highlight-bg)] ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]"
-            : "hover:bg-[var(--marinara-chat-chrome-highlight-bg)]",
+          ? "mari-chrome-accent-surface mari-accent-animated bg-[var(--mp-selected)]!"
+          : isActive && "bg-[var(--mp-selected)]! ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]",
       )}
     >
       {multiSelectMode && (
@@ -2450,25 +2661,42 @@ function BranchRow({
       )}
       <span
         className={cn(
-          "min-w-0 flex-1 truncate text-[0.8125rem]",
-          isActive ? "mari-chrome-text-strong font-medium" : "mari-chrome-text",
+          "min-w-0 flex-1 truncate text-[0.8125rem] font-semibold",
+          isActive ? "mari-chrome-text-strong" : "mari-chrome-text",
         )}
       >
         {name}
       </span>
       {isBusy && <Spinner size="sm" className="shrink-0 text-[var(--muted-foreground)]" />}
       {!isActive && !multiSelectMode && unread > 0 && (
-        <span className="flex h-4 min-w-4 shrink-0 items-center justify-center rounded-md bg-red-500 px-1 text-[0.5625rem] font-bold leading-none text-white">
+        <span className="flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-red-500 px-1 text-[0.5625rem] font-bold leading-none text-white">
           {unread > 99 ? "99+" : unread}
         </span>
       )}
       {relativeTime && (
-        <span className="mari-chrome-accent-text-muted shrink-0 text-[0.625rem] tabular-nums">{relativeTime}</span>
+        <span className="mari-chrome-accent-text-muted shrink-0 text-[0.6875rem] tabular-nums">{relativeTime}</span>
       )}
       {!multiSelectMode && (
         <LibraryRowActions>
           <LibraryDeleteButton label={deleteLabel} onDelete={onDelete} />
         </LibraryRowActions>
+      )}
+      {rowMenu.menu && (
+        <ContextMenu
+          x={rowMenu.menu.x}
+          y={rowMenu.menu.y}
+          targetDocument={rowMenu.menu.targetDocument}
+          title={name}
+          onClose={rowMenu.close}
+          items={[
+            {
+              label: t("lorebook.editor.batch.delete"),
+              icon: <Trash2 size="0.75rem" />,
+              destructive: true,
+              onSelect: onDelete,
+            },
+          ]}
+        />
       )}
     </div>
   );
@@ -2501,6 +2729,7 @@ function FolderRow({
   activeChatId,
   activeGroupId,
   onDropChat,
+  faces,
 }: {
   folderDragBindings: ReturnType<ReturnType<typeof useLibraryFolderDrag>["bind"]>;
   folder: ChatFolder;
@@ -2525,6 +2754,7 @@ function FolderRow({
   activeChatId: string | null;
   activeGroupId: string | null;
   onDropChat: (chatIds: string[], folderId: string | null) => void;
+  faces: React.ReactNode;
 }) {
   const { t: localizeUi } = useUiTranslation();
   const [renaming, setRenaming] = useState(false);
@@ -2584,13 +2814,13 @@ function FolderRow({
         setIsDropTarget(false);
       }}
       className={cn(
-        "flex flex-col rounded-lg transition-colors",
+        "flex flex-col rounded-[var(--mp-radius-surface)] transition-colors",
         isDropTarget &&
           "bg-[var(--marinara-chat-chrome-highlight-bg)] ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]",
       )}
     >
       {/* Folder header */}
-      <div className="group relative flex items-center gap-1.5 rounded-lg px-2 py-1.5 hover:bg-[var(--sidebar-accent)]/40 max-md:pr-28 [@media(pointer:coarse)]:pr-28">
+      <div className="group relative flex min-h-[var(--mp-height)] items-center gap-2 rounded-[var(--mp-radius-surface)] px-2 hover:bg-[var(--mp-surface-hover)]!">
         <div
           data-drag-surface
           role="button"
@@ -2620,15 +2850,9 @@ function FolderRow({
               onRename: beginRename,
             });
           }}
-          className="flex flex-1 items-center gap-1.5 min-w-0"
+          className="flex min-h-[var(--mp-height)] min-w-0 flex-1 items-center gap-2 rounded-[var(--mp-radius-control)]"
         >
-          <ChevronRight
-            size="0.75rem"
-            className={cn(
-              "mari-chrome-accent-icon mari-accent-animated shrink-0 transition-transform duration-200 ease-out",
-              isExpanded && "rotate-90",
-            )}
-          />
+          <FolderTile />
           {renaming ? (
             <input
               autoFocus
@@ -2651,16 +2875,20 @@ function FolderRow({
                 onRename(folder.id, renameValue);
                 setRenaming(false);
               }}
-              className="flex-1 rounded bg-transparent text-xs font-medium text-[var(--foreground)] outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary)]/40 min-w-0"
+              className="flex-1 bg-transparent text-xs font-semibold text-[var(--foreground)] outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary)]/40 min-w-0"
             />
           ) : (
-            <span className="mari-chrome-text flex-1 min-w-0 cursor-pointer truncate text-xs font-medium">
-              {folder.name}
+            <span className="flex min-w-0 flex-1 cursor-pointer items-baseline gap-1.5">
+              <span className="mari-chrome-text truncate text-sm font-bold">{folder.name}</span>
+              <FolderCount count={shownCount} />
             </span>
           )}
         </div>
+        {!isExpanded && faces}
         <LibraryFolderActions
-          count={shownCount}
+          expanded={isExpanded}
+          onToggle={() => canToggleCollapse && onToggleCollapse(folder)}
+          onStartRename={beginRename}
           canAddSubfolder={canAddSubfolder}
           onCreateSubfolder={() => onNewSubfolder(folder)}
           onMove={() => onMoveFolder(folder)}
@@ -2672,7 +2900,7 @@ function FolderRow({
       <SmoothFolderContent
         open={isExpanded && (entries.length > 0 || subfolders != null)}
         className="ml-4 border-l border-[var(--border)]/20 pl-1"
-        innerClassName="flex flex-col gap-0.5"
+        innerClassName="flex flex-col gap-2 pt-2"
       >
         {subfolders}
         <PanelVirtualList
@@ -2681,7 +2909,7 @@ function FolderRow({
           getItemKey={(i) => entries[i]!.chat.groupId ?? entries[i]!.chat.id}
           renderRow={(i) => renderChatRow(entries[i]!)}
           estimateSize={52}
-          gap={2}
+          gap={8}
           pinnedIndex={entries.findIndex((entry) => entry.chat.id === draggedChatId)}
           scrollToIndex={(() => {
             const i = entries.findIndex(
@@ -2822,14 +3050,14 @@ function UserStatusFooter({
           />
         </div>
       )}
-      <div className="flex min-w-0 items-center gap-1.5">
+      <div className="flex min-w-0 items-center gap-2">
         <Button
+          size="panel"
           ref={statusButtonRef}
           onClick={() => setOpen((v) => !v)}
           aria-haspopup="menu"
           aria-expanded={open}
-          size="small"
-          className="min-w-0 shrink-0 px-1.5 py-1 max-md:h-9 max-md:min-h-9"
+          className="min-w-0 shrink-0"
           title={localizeUi("ui.layout.userstatusfooter.changeActivityStatus")}
           aria-label={localizeUi("ui.layout.userstatusfooter.changeActivityStatus")}
         >
@@ -2862,25 +3090,23 @@ function UserStatusFooter({
             placeholder={localizeUi("ui.layout.userstatusfooter.whatAreYouDoing")}
             aria-label={localizeUi("ui.layout.userstatusfooter.customActivity")}
             compact
-            className="min-w-0 flex-1 px-2 py-1 text-xs max-md:h-9 max-md:min-h-9"
+            className="h-[var(--mp-height)] min-w-0 flex-1 px-3 py-0 text-xs"
           />
           {activityFocused && !open && recentActivitySuggestions.length > 0 && (
             <div className="mari-menu absolute bottom-full left-2 right-2 mb-1 p-1.5">
-              <div className="px-2 pb-1 pt-0.5 text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
-                {localizeUi("ui.layout.userstatusfooter.recentStatus")}
-              </div>
+              <div className="mp-label px-2">{localizeUi("ui.layout.userstatusfooter.recentStatus")}</div>
               {recentActivitySuggestions.map((activity) => {
                 const removeLabel = localizeUi("ui.layout.userstatusfooter.removeRecentStatus", { activity });
                 return (
                   <div
                     key={activity}
-                    className="relative flex rounded-lg transition-colors focus-within:bg-[var(--accent)] hover:bg-[var(--accent)]"
+                    className="relative flex rounded-[var(--mp-radius-control)] transition-colors focus-within:bg-[var(--accent)] hover:bg-[var(--accent)]"
                   >
                     <button
                       type="button"
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => applyRecentActivity(activity)}
-                      className="min-w-0 flex-1 truncate py-1.5 ps-2 pe-8 rounded-lg text-start text-xs text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] max-md:min-h-9 max-md:pe-9"
+                      className="min-h-[var(--mp-height)] min-w-0 flex-1 truncate py-1.5 ps-2 pe-8 rounded-[var(--mp-radius-control)] text-start text-xs text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] max-md:pe-9"
                     >
                       {activity}
                     </button>
@@ -2894,7 +3120,7 @@ function UserStatusFooter({
                         forgetUserActivity(activity);
                       }}
                       className={cn(
-                        "absolute inset-y-0 right-0 flex w-8 items-center justify-center rounded-lg text-[var(--muted-foreground)] transition-colors max-md:w-9 rtl:left-0 rtl:right-auto",
+                        "absolute inset-y-0 right-0 flex w-8 items-center justify-center rounded-(--mp-radius-control) text-[var(--muted-foreground)] transition-colors max-md:w-9 rtl:left-0 rtl:right-auto",
                         "hover:text-[var(--foreground)] focus-visible:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]",
                       )}
                     >
@@ -2906,20 +3132,14 @@ function UserStatusFooter({
             </div>
           )}
         </div>
-        <IconButton
-          onClick={openActivityOverview}
-          label={localizeUi("chatInsights.activity.open")}
-          size="small"
-          className="ml-1 h-7 w-7 shrink-0 justify-center p-0! max-md:h-9 max-md:min-h-9 max-md:w-9"
-        >
+        <IconButton size="tool" onClick={openActivityOverview} label={localizeUi("chatInsights.activity.open")}>
           <Activity className="shrink-0" size="1rem" strokeWidth={2.25} />
         </IconButton>
         {showScheduleManager && (
           <IconButton
+            size="tool"
             onClick={onOpenScheduleManager}
             label={localizeUi("ui.layout.chatsidebar.characterScheduleManager")}
-            size="small"
-            className="ml-1 h-7 w-7 shrink-0 justify-center p-0! max-md:h-9 max-md:min-h-9 max-md:w-9"
           >
             <CalendarClock className="shrink-0" size="1rem" strokeWidth={2.25} />
           </IconButton>

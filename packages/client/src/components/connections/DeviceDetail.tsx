@@ -50,7 +50,8 @@ import { Spinner } from "../ui/Spinner";
 import { HAS_LOCAL_MODELS } from "../../lib/build-flags";
 import { Button, IconButton } from "../ui/Button";
 
-export const SMALL_ACTION = "mari-chrome-control px-2.5";
+export const SMALL_ACTION =
+  "mari-chrome-control mari-chrome-control--panel disabled:cursor-not-allowed disabled:opacity-50";
 /** A select or field on a built-in model page: one height and width on every page. */
 export const DEVICE_FIELD = "mari-chrome-field h-8 w-full max-w-[18rem] px-2 text-xs max-md:h-11 max-sm:text-base";
 /** The facts and models card of a detail page, coloured from the Connections panel tokens. */

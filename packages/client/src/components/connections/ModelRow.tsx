@@ -184,7 +184,7 @@ export function ModelRow({
         aria-label={t("connections.error.show", { label: status.label })}
         title={detail}
         className={cn(
-          "flex min-h-11 max-w-[45%] shrink-0 items-center rounded-lg px-1 md:min-h-9 [@media(pointer:coarse)]:min-h-11",
+          "flex min-h-11 max-w-[45%] shrink-0 items-center rounded-(--mp-radius-control) px-1 md:min-h-9 [@media(pointer:coarse)]:min-h-11",
           FOCUS,
         )}
       >
@@ -236,8 +236,8 @@ export function ModelRow({
     <div
       {...rowProps}
       className={cn(
-        "mari-connection-model group group/row relative flex min-w-0 items-center gap-1 pe-0.5 transition-colors hover:bg-foreground/[0.04]",
-        current && "bg-foreground/[0.06]",
+        "mari-connection-model group group/row relative flex min-w-0 items-center gap-1 pe-0.5 transition-colors hover:bg-(--mp-surface)",
+        current && "bg-(--mp-selected)",
         rowProps?.className,
       )}
     >
@@ -247,7 +247,7 @@ export function ModelRow({
           onClick={(event) => onPictureClick(menuAt(event))}
           aria-label={pictureLabel}
           title={pictureLabel}
-          className={cn("ms-2 flex min-h-11 shrink-0 items-center justify-center rounded-lg", FOCUS)}
+          className={cn("ms-2 flex min-h-11 shrink-0 items-center justify-center rounded-(--mp-radius-control)", FOCUS)}
         >
           {tile}
         </button>
@@ -277,7 +277,7 @@ export function ModelRow({
           <span
             data-model-title
             className={cn(
-              "block min-w-0 text-[0.8125rem] font-medium leading-5",
+              "block min-w-0 text-[0.8125rem] font-semibold leading-5",
               wrapTitle ? "break-words" : line2 ? "truncate" : "line-clamp-2 [overflow-wrap:anywhere]",
               dim ? "text-[var(--muted-foreground)]" : "text-[var(--foreground)]",
             )}
@@ -311,7 +311,7 @@ export function ModelRow({
           )}
           {line2 && (
             // A retiring hint that does not fit next to the id wraps to its own line, so a narrow row keeps the id readable.
-            <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs leading-[1.125rem] text-[var(--muted-foreground)]">
+            <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[0.6875rem] leading-[1.125rem] text-[var(--muted-foreground)]">
               <span className="flex min-w-0 max-w-full grow items-center gap-1.5">
                 {pill && (
                   <span data-connection-type className="mari-connection-pill">
@@ -343,7 +343,7 @@ export function ModelRow({
           {routeId && (
             <span
               data-model-route
-              className="mt-0.5 block text-xs leading-[1.125rem] text-muted-foreground [overflow-wrap:anywhere]"
+              className="mt-0.5 block text-[0.6875rem] leading-[1.125rem] text-muted-foreground [overflow-wrap:anywhere]"
             >
               {routeId}
             </span>

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { ExternalLink } from "lucide-react";
+import { Cpu, ExternalLink, Lock, PenLine, ShieldAlert, UserCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { keepRefusal, wasRefused } from "../../hooks/use-first-start-terms";
 import { isInPhoneApp } from "../../lib/phone-app";
 import { cn } from "../../lib/utils";
+import { MarinaraWordmark } from "../ui/MarinaraWordmark";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
 
@@ -18,7 +19,13 @@ const TITLES = {
   terms: "onboarding.terms.title",
   adultsOnly: "onboarding.terms.adultsOnly.title",
 } as const;
-const POINTS = ["adults", "ai", "yours", "data", "forbidden"] as const;
+const POINTS = [
+  ["adults", UserCheck],
+  ["ai", Cpu],
+  ["yours", PenLine],
+  ["data", Lock],
+  ["forbidden", ShieldAlert],
+] as const;
 const LINKS = [
   ["onboarding.terms.link", "https://marinaraengine.net/terms/"],
   ["settings.updates.privacyPolicy", "https://marinaraengine.net/privacy-policy/"],
@@ -64,56 +71,64 @@ export function FirstStartTermsScreen({
       title={t(TITLES[step])}
       labelledBy={TITLE_ID}
       dataComponent="FirstStartTerms"
-      width="max-w-xl"
+      width="max-w-md"
       backdrop="none"
       // Not a button, so that Enter and Space choose nothing by themselves.
       initialFocusRef={titleRef}
+      // In the footer, so that it stays in view while the points scroll on a phone.
       footer={
-        step === "age" ? (
-          <>
-            {(["yes", "no"] as const).map((answer) => (
-              <button
-                key={answer}
-                type="button"
-                data-answer={answer}
-                onClick={answer === "yes" ? onAdult : refuse}
-                className={cn(SHEET_BUTTON_SECONDARY, "min-h-11 min-w-24")}
-              >
-                {t(`onboarding.terms.age.${answer}`)}
-              </button>
-            ))}
-          </>
-        ) : (
-          step === "terms" && (
-            <button
-              type="button"
-              data-answer="accept"
-              onClick={onAccept}
-              className={cn(SHEET_BUTTON_PRIMARY, "min-h-11")}
-            >
-              {t("onboarding.terms.accept")}
-            </button>
-          )
+        step === "terms" && (
+          <button
+            type="button"
+            data-answer="accept"
+            onClick={onAccept}
+            className={cn(SHEET_BUTTON_PRIMARY, "min-h-12 w-full justify-center text-sm")}
+          >
+            {t("onboarding.terms.accept")}
+          </button>
         )
       }
     >
-      <h2
-        id={TITLE_ID}
-        ref={titleRef}
-        tabIndex={-1}
-        className="text-base font-semibold text-[var(--marinara-chat-chrome-panel-title)] focus-visible:outline-none"
-      >
-        {t(TITLES[step])}
-      </h2>
+      <div className="flex flex-col items-center pt-2 text-center">
+        <img src="/logo.png" alt="" className="h-24 w-auto object-contain max-sm:h-16" />
+        <MarinaraWordmark className="mt-2 text-3xl max-sm:text-2xl" />
+        <h2
+          id={TITLE_ID}
+          ref={titleRef}
+          tabIndex={-1}
+          className="mt-4 text-lg font-bold text-[var(--marinara-chat-chrome-panel-title)] focus-visible:outline-none"
+        >
+          {t(TITLES[step])}
+        </h2>
+      </div>
+      {step === "age" && (
+        // Two equal buttons: neither answer is the suggested one.
+        <div className="mt-4 grid grid-cols-2 gap-3 pb-1">
+          {(["no", "yes"] as const).map((answer) => (
+            <button
+              key={answer}
+              type="button"
+              data-answer={answer}
+              onClick={answer === "yes" ? onAdult : refuse}
+              className={cn(SHEET_BUTTON_SECONDARY, "min-h-12 justify-center text-sm")}
+            >
+              {t(`onboarding.terms.age.${answer}`)}
+            </button>
+          ))}
+        </div>
+      )}
       {step === "terms" && (
-        <div className="mt-2 text-sm leading-relaxed">
-          <ul className="list-outside list-disc space-y-2 ps-5">
-            {POINTS.map((point) => (
-              <li key={point}>{t(`onboarding.terms.points.${point}`)}</li>
+        <div className="mt-4 text-sm leading-relaxed">
+          <ul className="space-y-3">
+            {POINTS.map(([point, Icon]) => (
+              <li key={point} className="flex gap-3">
+                <Icon size="1.125rem" className="mt-0.5 shrink-0 text-[var(--primary)]" aria-hidden />
+                <span>{t(`onboarding.terms.points.${point}`)}</span>
+              </li>
             ))}
           </ul>
-          <p className="mt-3">{t("onboarding.terms.agree")}</p>
-          <p className="mt-1 flex flex-wrap gap-x-5">
+          <p className="mt-4 text-center text-[var(--muted-foreground)]">{t("onboarding.terms.agree")}</p>
+          <p className="flex flex-wrap justify-center gap-x-5">
             {LINKS.map(([label, address]) => (
               <a
                 key={address}
@@ -129,7 +144,7 @@ export function FirstStartTermsScreen({
         </div>
       )}
       {step === "adultsOnly" && (
-        <p className="mt-2 text-sm leading-relaxed">
+        <p className="mt-3 text-center text-sm leading-relaxed">
           {t(`onboarding.terms.adultsOnly.${isInPhoneApp() || globalThis.marinaraQuit ? "closeApp" : "closePage"}`)}
         </p>
       )}

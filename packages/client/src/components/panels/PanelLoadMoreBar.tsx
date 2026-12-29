@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { findScrollParent } from "../../lib/panel-virtual-list";
 import { Button } from "../ui/Button";
+import { PanelListSkeleton } from "../ui/PanelStates";
 
 interface PanelLoadMoreBarProps {
   children: ReactNode;
@@ -40,11 +41,14 @@ export function PanelLoadMoreBar({ children, disabled = false, autoLoad = true, 
   return (
     <>
       <div ref={sentinelRef} aria-hidden className="h-px" />
-      <div className="sticky bottom-0 z-20 -mx-3 mt-2 border-t border-[var(--marinara-chat-chrome-panel-divider)] bg-[var(--sidebar)]/95 px-3 pb-3 pt-2 backdrop-blur-md">
-        <Button onClick={onLoadMore} disabled={disabled} variant="primary" className="w-full justify-center text-xs">
-          {children}
-        </Button>
-      </div>
+      {autoLoad && disabled && <PanelListSkeleton rows={3} />}
+      {autoLoad ? null : (
+        <div className="sticky bottom-0 z-20 -mx-3 mt-2 border-t border-[var(--marinara-chat-chrome-panel-divider)] bg-[var(--sidebar)]/95 px-3 pb-3 pt-2 backdrop-blur-md">
+          <Button onClick={onLoadMore} disabled={disabled} variant="primary" className="w-full justify-center text-xs">
+            {children}
+          </Button>
+        </div>
+      )}
     </>
   );
 }

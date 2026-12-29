@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { ChevronRight, FolderInput, FolderPlus, Trash2 } from "lucide-react";
+import { ChevronRight, Folder, FolderInput, FolderPlus, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import {
   handleFolderRenameInputKeyDown,
   handleFolderRenameKeyDown,
@@ -9,6 +9,8 @@ import {
 import { MAX_FOLDER_DEPTH } from "../../lib/folder-tree";
 import { cn } from "../../lib/utils";
 import { IconButton } from "./Button";
+import { ContextMenu } from "./ContextMenu";
+import { useUIStore } from "../../stores/ui.store";
 
 /**
  * What still differs between the panels' folder rows: the folder name's color, the rename field's ring, and the rename
@@ -48,6 +50,8 @@ interface LibraryFolderHeaderProps {
   onCreateSubfolder: () => void;
   onMove: () => void;
   onDelete: () => void;
+  /** A few pictures of what is inside, shown while closed. */
+  faces?: ReactNode;
 }
 
 /**
@@ -66,6 +70,7 @@ export function LibraryFolderHeader({
   onCreateSubfolder,
   onMove,
   onDelete,
+  faces,
 }: LibraryFolderHeaderProps) {
   const { t: localizeUi } = useUiTranslation();
   const handleFolderRenameGesture = useFolderRenameGesture();
@@ -86,20 +91,14 @@ export function LibraryFolderHeader({
         value2: folder.name,
       })}
       title={localizeUi("ui.panels.backgroundpicker.doubleClickDoubleTapOrPressF2ToRename")}
-      className="group relative flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 transition-all hover:bg-[var(--sidebar-accent)]/40 max-md:pr-28 [@media(pointer:coarse)]:pr-28"
+      className="group relative flex cursor-pointer items-center min-h-(--mp-height) gap-2 rounded-(--mp-radius-control) px-2 transition-colors hover:bg-(--mp-surface-hover) focus-visible:outline-2 focus-visible:outline-[var(--mp-accent)] "
       onClick={(event) => handleFolderRenameGesture(folder.id, event, gesture)}
       onKeyDown={(event) => {
         if (event.target !== event.currentTarget) return;
         handleFolderRenameKeyDown(event, gesture);
       }}
     >
-      <ChevronRight
-        size="0.75rem"
-        className={cn(
-          "mari-chrome-accent-icon mari-accent-animated shrink-0 transition-transform duration-200 ease-out",
-          expanded && "rotate-90",
-        )}
-      />
+      <FolderTile />
       <div className="min-w-0 flex-1">
         {draftName !== null ? (
           <input
@@ -124,14 +123,19 @@ export function LibraryFolderHeader({
               setDraftName(null);
             }}
             // eslint-disable-next-line marinara/focus-visible-ring -- shown only while focused (blur ends the rename), so ring-1 is its focus ring
-            className={`w-full rounded bg-transparent px-1 py-0.5 text-xs font-medium outline-none ring-1 ${styles.ring}`}
+            className={`w-full rounded-(--mp-radius-control) bg-transparent px-2 py-1 text-[0.8125rem] font-semibold outline-none ring-1 ${styles.ring}`}
           />
         ) : (
-          <div className={`truncate text-xs font-medium ${styles.name}`}>{folder.name}</div>
+          <div className="flex min-w-0 items-baseline gap-1.5">
+            <span className={`truncate text-sm font-bold ${styles.name}`}>{folder.name}</span>
+            <FolderCount count={count} />
+          </div>
         )}
       </div>
+      {!expanded && faces}
       <LibraryFolderActions
-        count={count}
+        expanded={expanded}
+        onStartRename={() => setDraftName(folder.name)}
         canAddSubfolder={depth < MAX_FOLDER_DEPTH - 1}
         onCreateSubfolder={onCreateSubfolder}
         onMove={onMove}
@@ -142,76 +146,141 @@ export function LibraryFolderHeader({
   );
 }
 
+export function FolderTile() {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-(--mp-radius-control) bg-(--mp-selected) text-(--mp-accent)"
+    >
+      <Folder size="1rem" />
+    </span>
+  );
+}
+
+export function FolderCount({ count }: { count: number }) {
+  return count > 0 ? (
+    <span data-folder-item-count="" className="shrink-0 text-xs font-medium text-[var(--muted-foreground)]">
+      {count}
+    </span>
+  ) : null;
+}
+
+/** The overlapping pictures a closed folder shows. */
+export function FolderFaces({ urls }: { urls: Array<string | null | undefined> }) {
+  const shown = urls.filter(Boolean).slice(0, 3) as string[];
+  if (!shown.length) return null;
+  return (
+    <span aria-hidden="true" className="flex shrink-0 -space-x-2">
+      {shown.map((url) => (
+        <img
+          key={url}
+          src={url}
+          alt=""
+          loading="lazy"
+          className="h-6 w-6 rounded-full border-2 border-[var(--sidebar)] object-cover"
+        />
+      ))}
+    </span>
+  );
+}
+
+/** A folder's ⋯ menu (also on right-click) and its open/closed arrow. */
 export function LibraryFolderActions({
-  count,
+  expanded,
+  onToggle,
+  onStartRename,
   canAddSubfolder,
   onCreateSubfolder,
   onMove,
   onDelete,
   deleteLabel,
-}: Pick<LibraryFolderHeaderProps, "count" | "onCreateSubfolder" | "onMove" | "onDelete"> & {
+}: Pick<LibraryFolderHeaderProps, "expanded" | "onCreateSubfolder" | "onMove" | "onDelete"> & {
+  /** Only where the arrow sits outside the row's own toggle. */
+  onToggle?: () => void;
+  onStartRename: () => void;
   canAddSubfolder: boolean;
   deleteLabel: string;
 }) {
   const { t: localizeUi } = useUiTranslation();
+  const ref = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState<{ x: number; y: number; doc: Document } | null>(null);
+  const contextMenus = useUIStore((state) => state.contextMenusEnabled);
+
+  useEffect(() => {
+    const row = ref.current?.parentElement;
+    if (!row || !contextMenus) return;
+    const open = (event: globalThis.MouseEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      setAt({ x: event.clientX, y: event.clientY, doc: row.ownerDocument });
+    };
+    row.addEventListener("contextmenu", open);
+    return () => row.removeEventListener("contextmenu", open);
+  }, [contextMenus]);
+
+  const items = [
+    ...(canAddSubfolder
+      ? [
+          {
+            label: localizeUi("ui.folders.newSubfolder"),
+            icon: <FolderPlus size="0.75rem" />,
+            onSelect: onCreateSubfolder,
+          },
+        ]
+      : []),
+    { label: localizeUi("ui.folders.renameFolder"), icon: <Pencil size="0.75rem" />, onSelect: onStartRename },
+    { label: localizeUi("ui.folders.moveFolder"), icon: <FolderInput size="0.75rem" />, onSelect: onMove },
+    { label: deleteLabel, icon: <Trash2 size="0.75rem" />, destructive: true, onSelect: onDelete, dividerBefore: true },
+  ];
+
   return (
-    <>
-      {count > 0 && (
-        <span
-          data-folder-item-count="inline"
-          className="shrink-0 text-[0.5625rem] text-[var(--muted-foreground)] max-md:hidden [@media(pointer:coarse)]:hidden"
-        >
-          {count}
-        </span>
-      )}
-      <div
-        data-folder-actions
-        className="pointer-events-none absolute right-2 top-1/2 flex -translate-y-1/2 shrink-0 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] px-1 py-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover:opacity-100 [@media(pointer:fine)]:group-focus-within:opacity-100 max-md:opacity-100 [@media(pointer:coarse)]:opacity-100 group-hover:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto"
+    <div
+      ref={ref}
+      data-folder-actions
+      className="flex shrink-0 items-center"
+      // The menu is drawn elsewhere but its events still bubble here: none of them may fold or rename the folder.
+      onClick={(event) => event.stopPropagation()}
+      onKeyDown={(event) => event.stopPropagation()}
+      onPointerDown={(event) => event.stopPropagation()}
+    >
+      <IconButton
+        size="tool"
+        className="h-8! w-8! p-0!"
+        label={localizeUi("ui.librarytoolbar.moreActions")}
+        aria-haspopup="menu"
+        aria-expanded={Boolean(at)}
+        onClick={(event) => {
+          const box = event.currentTarget.getBoundingClientRect();
+          setAt({ x: box.right, y: box.bottom + 4, doc: event.currentTarget.ownerDocument });
+        }}
       >
-        {count > 0 && (
-          <span
-            data-folder-item-count="actions"
-            className="hidden px-1 text-[0.5625rem] text-[var(--muted-foreground)] max-md:inline [@media(pointer:coarse)]:inline"
-          >
-            {count}
-          </span>
-        )}
-        {canAddSubfolder && (
-          <IconButton
-            size="small"
-            onClick={(event) => {
-              event.stopPropagation();
-              onCreateSubfolder();
-            }}
-            className="p-1"
-            label={localizeUi("ui.folders.newSubfolder")}
-          >
-            <FolderPlus size="0.6875rem" />
-          </IconButton>
-        )}
-        <IconButton
-          size="small"
-          onClick={(event) => {
-            event.stopPropagation();
-            onMove();
-          }}
-          className="p-1"
-          label={localizeUi("ui.folders.moveFolder")}
-        >
-          <FolderInput size="0.6875rem" />
-        </IconButton>
-        <IconButton
-          size="small"
-          onClick={(event) => {
-            event.stopPropagation();
-            onDelete();
-          }}
-          className="p-1"
-          label={deleteLabel}
-        >
-          <Trash2 size="0.6875rem" />
-        </IconButton>
-      </div>
-    </>
+        <MoreHorizontal size="0.875rem" />
+      </IconButton>
+      <span
+        aria-hidden="true"
+        data-folder-chevron=""
+        className="flex h-8 w-6 cursor-pointer items-center justify-center text-[var(--muted-foreground)]"
+        onClick={() => {
+          if (onToggle) onToggle();
+          else ref.current?.parentElement?.click();
+        }}
+      >
+        <ChevronRight
+          size="0.875rem"
+          className={cn("transition-transform duration-200 ease-out", expanded && "rotate-90")}
+        />
+      </span>
+      {at && (
+        <ContextMenu
+          x={at.x}
+          y={at.y}
+          targetDocument={at.doc}
+          align="end"
+          autoFocus
+          onClose={() => setAt(null)}
+          items={items}
+        />
+      )}
+    </div>
   );
 }

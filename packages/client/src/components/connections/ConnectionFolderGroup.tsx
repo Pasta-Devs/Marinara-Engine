@@ -193,7 +193,7 @@ export function useFolderChooser() {
                 key={folder?.id ?? NO_FOLDER}
                 type="button"
                 onClick={() => pick(folder?.id ?? NO_FOLDER)}
-                className="flex min-h-11 w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                className="flex min-h-11 w-full items-center gap-3 rounded-(--mp-radius-surface) px-2 py-2 text-left hover:bg-(--mp-surface-hover) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
               >
                 <Icon
                   aria-hidden
@@ -355,16 +355,16 @@ export function ConnectionFolderGroup({
       data-connection-folder-root={folder ? undefined : "true"}
       data-drag-id={folder?.id ?? undefined}
       data-drag-kind={folder ? "connection-folder" : undefined}
-      className="mari-connection-group flex min-w-0 flex-col"
+      className="mari-connection-group !rounded-(--mp-radius-surface) flex min-w-0 flex-col"
     >
-      <div className="mari-connection-card-head flex min-w-0 items-center rounded-lg">
+      <div className="mari-connection-card-head flex min-w-0 items-center rounded-(--mp-radius-control) transition-colors hover:bg-(--mp-surface)">
         <button
           type="button"
           data-drag-surface
           onClick={onToggle}
           aria-expanded={open}
           aria-controls={listId}
-          className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg py-1 ps-2 pe-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]"
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-(--mp-radius-control) py-1 ps-2 pe-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]"
         >
           {/* The folder's icon in its colour; muted without one. "Not in a folder" shows a quiet shapes mark. */}
           {folder ? (

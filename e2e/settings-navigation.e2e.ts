@@ -339,7 +339,8 @@ test("Floating Settings adapts to its width and keeps the current draft when doc
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
-  await page.getByRole("button", { name: "Float Settings", exact: true }).click();
+  await page.locator('[data-component="RightPanel"] .mari-right-panel-header').click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Float Settings", exact: true }).click();
 
   const float = page.locator('[data-component="SettingsFloat"]');
   const panel = float.locator(".mari-settings-panel-chrome");
@@ -401,7 +402,8 @@ test("Floating Settings adapts to its width and keeps the current draft when doc
     })
     .toBe(true);
 
-  await float.getByRole("button", { name: "Dock Settings back into the sidebar" }).click();
+  // The keyboard way back: the header's off-screen button, shown once focused.
+  await float.getByRole("button", { name: "Dock Settings back into the sidebar" }).press("Enter");
   await expect(page.locator(".mari-settings-panel-chrome:visible")).toHaveAttribute("data-settings-layout", "narrow");
   await expect(page.getByRole("heading", { name: "Theme Library", exact: true })).toBeVisible();
   await expect(search).toHaveValue("Theme Library");

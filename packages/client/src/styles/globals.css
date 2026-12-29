@@ -1816,7 +1816,7 @@
   justify-content: center;
   gap: 0.375rem;
   border: 1px solid var(--marinara-chat-chrome-button-border);
-  border-radius: 0.75rem;
+  border-radius: var(--mp-radius-control, 0.75rem);
   background: var(--marinara-chat-chrome-button-bg);
   color: var(--marinara-chat-chrome-button-text);
   font-weight: 600;
@@ -1866,14 +1866,14 @@
 
 .mari-chrome-control--compact {
   min-height: 1.75rem;
-  border-radius: 0.625rem;
+  border-radius: var(--mp-radius-control, 0.75rem);
   padding: 0.25rem 0.625rem;
   font-size: 0.625rem;
 }
 
 .mari-chrome-control--small {
   min-height: 1.75rem;
-  border-radius: 0.625rem;
+  border-radius: var(--mp-radius-control, 0.75rem);
   padding: 0.375rem 0.625rem;
 }
 
@@ -1919,6 +1919,47 @@
 .mari-chrome-control--card > span {
   overflow: visible;
   white-space: normal;
+}
+
+/* Sidebar and page actions: --panel is finger sized, --accent tints it, --tool is icon only. */
+.mari-chrome-control.mari-chrome-control--panel {
+  border-color: transparent;
+  display: inline-flex;
+  min-height: var(--mp-height);
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding-inline: 0.75rem;
+  border-radius: var(--mp-radius-control);
+  background: var(--mp-surface);
+  color: var(--foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.mari-chrome-control.mari-chrome-control--accent {
+  color: var(--mp-accent);
+  background: var(--mp-selected);
+}
+
+/* A square icon button. */
+.mari-chrome-control.mari-chrome-control--tool {
+  display: inline-flex;
+  width: var(--mp-height);
+  height: var(--mp-height);
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--mp-radius-control);
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted-foreground);
+}
+
+.mari-chrome-control:is(.mari-chrome-control--panel, .mari-chrome-control--tool):disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 .mari-character-row-action,
@@ -2261,6 +2302,7 @@
 
 /* Resource sections keep their identifying palettes when the app accent changes. */
 .mari-panel-gradient--characters,
+[data-panel-key="characters"],
 .mari-field-review-line,
 [data-mari-field][data-mari-focus] {
   --mari-panel-gradient-start: #f472b6;
@@ -2275,19 +2317,22 @@
   --mari-panel-gradient-text: #fdf6ee;
 }
 
-.mari-panel-gradient--lorebooks {
+.mari-panel-gradient--lorebooks,
+[data-panel-key="lorebooks"] {
   --mari-panel-gradient-start: #f59e0b;
   --mari-panel-gradient-end: #f97316;
   --mari-panel-gradient-text: #fff7ed;
 }
 
-.mari-panel-gradient--presets {
+.mari-panel-gradient--presets,
+[data-panel-key="presets"] {
   --mari-panel-gradient-start: #c084fc;
   --mari-panel-gradient-end: #8b5cf6;
   --mari-panel-gradient-text: #fbf7ff;
 }
 
 .mari-panel-gradient--connections,
+[data-panel-key="connections"],
 .mari-connection-scope {
   --mari-panel-gradient-start: #38bdf8;
   --mari-panel-gradient-end: #3b82f6;
@@ -2480,19 +2525,22 @@
     height: 2.75rem;
   }
 }
-.mari-panel-gradient--agents {
+.mari-panel-gradient--agents,
+[data-panel-key="agents"] {
   --mari-panel-gradient-start: #a78bfa;
   --mari-panel-gradient-end: #a855f7;
   --mari-panel-gradient-text: #fbf7ff;
 }
 
-.mari-panel-gradient--personas {
+.mari-panel-gradient--personas,
+[data-panel-key="personas"] {
   --mari-panel-gradient-start: #34d399;
   --mari-panel-gradient-end: #14b8a6;
   --mari-panel-gradient-text: #ecfdf5;
 }
 
-.mari-panel-gradient--settings {
+.mari-panel-gradient--settings,
+[data-panel-key="settings"] {
   --mari-panel-gradient-start: #9ca3af;
   --mari-panel-gradient-end: #6b7280;
   --mari-panel-gradient-text: #f9fafb;
@@ -2850,7 +2898,7 @@
 .mari-chrome-field {
   min-height: 2.25rem;
   border: 1px solid var(--marinara-chat-chrome-input-border);
-  border-radius: 0.75rem;
+  border-radius: var(--mp-radius-control, 0.75rem);
   background: var(--marinara-chat-chrome-input-bg);
   color: var(--marinara-chat-chrome-panel-title);
   outline: none;
@@ -2971,12 +3019,12 @@
 
 .mari-chrome-field--compact {
   min-height: 1.75rem;
-  border-radius: 0.625rem;
+  border-radius: var(--mp-radius-control, 0.75rem);
 }
 
 .mari-chrome-selection-bar {
   border: 1px solid var(--marinara-chat-chrome-panel-border);
-  border-radius: 0.75rem;
+  border-radius: var(--mp-radius-control, 0.75rem);
   background: color-mix(in srgb, var(--marinara-chat-chrome-panel-bg) 76%, transparent);
   color: var(--marinara-chat-chrome-panel-text);
 }
@@ -3653,7 +3701,7 @@ html[data-marinara-accent-animation] *::after {
   justify-content: center;
   gap: 0.375rem;
   border: 1px solid color-mix(in srgb, var(--marinara-editor-text) 14%, transparent);
-  border-radius: 0.75rem;
+  border-radius: var(--mp-radius-control, 0.75rem);
   background: var(--marinara-editor-control-bg);
   padding: 0.5rem;
   color: var(--marinara-editor-text);
@@ -6160,6 +6208,25 @@ strong {
 :where([dir="rtl"]) .mari-topbar-more-menu[data-sidebar-side="left"] {
   right: max(0.5rem, var(--mari-safe-area-inset-right));
   left: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mari-topbar-more-menu {
+    transform-origin: top right;
+    animation: mari-more-menu-in 260ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+
+  .mari-topbar-more-menu[data-sidebar-side="left"],
+  [dir="rtl"] .mari-topbar-more-menu:not([data-sidebar-side="left"]) {
+    transform-origin: top left;
+  }
+}
+
+@keyframes mari-more-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem) scale(0.85);
+  }
 }
 
 .mari-shell-panel-slot {

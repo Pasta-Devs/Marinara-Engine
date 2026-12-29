@@ -18,13 +18,13 @@ export function PanelSection({
   const [open, setOpen] = useState(defaultOpen);
 
   return (
-    <div className="mt-1">
+    <div className="mt-2">
       <div className="flex items-center justify-between">
         <button
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
-          className="flex items-center gap-1.5 px-1 py-1 text-left text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]"
+          className="mp-label flex-1 rounded-(--mp-radius-control) text-left hover:text-[var(--foreground)]"
         >
           <ChevronDown
             size="0.75rem"
@@ -35,7 +35,7 @@ export function PanelSection({
         </button>
         {action}
       </div>
-      {open && <div className="mt-1 flex flex-col gap-1">{children}</div>}
+      {open && <div className="mt-1 flex flex-col gap-2">{children}</div>}
     </div>
   );
 }

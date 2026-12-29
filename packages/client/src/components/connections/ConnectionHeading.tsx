@@ -24,7 +24,7 @@ export function ConnectionHeading({
 
 export function ConnectionHeadingMeta({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <span className={cn("mt-0.5 block min-w-0 truncate text-xs text-[var(--muted-foreground)]", className)}>
+    <span className={cn("mt-0.5 block min-w-0 truncate text-[0.6875rem] text-[var(--muted-foreground)]", className)}>
       {children}
     </span>
   );

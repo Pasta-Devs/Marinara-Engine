@@ -6,6 +6,7 @@
 // header (#10021: a rubber band, then it tears off under the pointer); Dock back returns it.
 // A panel renders in one place at a time, so the sidebar leaves it out while it floats (RightPanel). Each floating
 // panel's host comes from one table (PanelFloatHosts) with its body and layout.
+import { useHeaderMenu } from "./use-header-menu";
 import {
   useCallback,
   useEffect,
@@ -15,7 +16,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { PictureInPicture2, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import {
@@ -377,6 +378,11 @@ export function PanelFloatHost<L extends string>({
   // The hint goes once the window is dragged, docked, put back or closed.
   if (dragHint && (float.dragging || zone || !active)) setDragHint(false);
 
+  const headerMenu = useHeaderMenu(
+    localizeUi("ui.layout.panelFloat.dock", { panel: localize((PANEL_CONFIG[id] ?? FALLBACK_PANEL_CONFIG).title) }),
+    () => useUIStore.getState().setPanelPresentation(id, "sidebar"),
+  );
+
   if (!active && !exiting) return null;
   const config = PANEL_CONFIG[id] ?? FALLBACK_PANEL_CONFIG;
   const contributionSurface = PANEL_CONTRIBUTION_SURFACES[id];
@@ -384,7 +390,6 @@ export function PanelFloatHost<L extends string>({
   const headerSurface = id === "chats" ? "chats" : contributionSurface;
   const title = localize(config.title);
   const labels = {
-    dock: localizeUi("ui.layout.panelFloat.dock", { panel: title }),
     close: localizeUi("ui.layout.panelFloat.close", { panel: title }),
     resize: localizeUi("ui.layout.panelFloat.resize", { panel: title }),
     dragHint: localizeUi("ui.layout.panelFloat.dragHint"),
@@ -417,9 +422,11 @@ export function PanelFloatHost<L extends string>({
         className="mari-snap-float__panel mari-right-panel-content mari-chrome-token-scope flex min-h-0 flex-col outline-none"
       >
         <header
-          className="mari-snap-float__header mari-right-panel-header relative flex h-12 flex-shrink-0 items-center justify-between px-4"
+          className="mari-snap-float__header mari-right-panel-header relative flex h-12 flex-shrink-0 items-center justify-between px-3"
           onPointerDown={(event) => float.onHeaderPointerDown(event)}
+          onContextMenu={headerMenu.onContextMenu}
         >
+          {headerMenu.menu}
           <div className="absolute inset-x-0 bottom-0 h-px bg-[var(--border)]/30" />
           <PanelHeaderIdentity panel={id} config={config} />
           {/* The drag hint (#10224) takes only the room the title and buttons leave: cut short, or gone, when narrow. */}
@@ -432,25 +439,12 @@ export function PanelFloatHost<L extends string>({
               <span className="px-2 motion-safe:animate-[fade-in-up_0.25s_ease-out]">{labels.dragHint}</span>
             )}
           </span>
-          <div className="flex min-w-0 shrink-0 items-center gap-1">
+          <div className="flex min-w-0 shrink-0 items-center gap-2">
             {headerSurface && (
               <PersonalExtensionContributionSlot surface={headerSurface} position="header" className="max-w-28" />
             )}
-            <IconButton
-              onClick={() => useUIStore.getState().setPanelPresentation(id, "sidebar")}
-              aria-pressed="true"
-              label={labels.dock}
-              size="small"
-              className="mari-accent-animated shrink-0 p-1.5 active:scale-90"
-            >
-              <PictureInPicture2 size="0.875rem" />
-            </IconButton>
-            <IconButton
-              onClick={close}
-              label={labels.close}
-              size="small"
-              className="mari-accent-animated shrink-0 p-1.5 active:scale-90"
-            >
+            <div data-panel-actions className="flex items-center gap-2 empty:hidden" />
+            <IconButton size="tool" onClick={close} label={labels.close} className="mari-accent-animated">
               <X size="0.875rem" />
             </IconButton>
           </div>

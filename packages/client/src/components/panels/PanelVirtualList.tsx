@@ -1,4 +1,13 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  Fragment,
+  type CSSProperties,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { defaultRangeExtractor, useVirtualizer, type VirtualItem } from "@tanstack/react-virtual";
 import {
   findScrollParent,
@@ -120,7 +129,7 @@ export function PanelVirtualList({
       return Math.abs(drawn - laidOut) > 1 ? laidOut : drawn;
     },
     gap,
-    overscan: 6,
+    overscan: 12,
     scrollMargin,
     scrollPaddingStart,
     initialMeasurementsCache: loadMeasurementSnapshot(listKey),
@@ -220,6 +229,22 @@ export function PanelVirtualList({
       className={className}
       style={{ position: "relative", height: virtualizer.getTotalSize() }}
     >
+      {/* Rows a fast scroll has not drawn yet. One painted block each side, so it costs nothing per row. */}
+      {perRow === 1 &&
+        items.length > 0 &&
+        [
+          [0, items[0]!.start - virtualizer.options.scrollMargin - gap],
+          [items[items.length - 1]!.end - virtualizer.options.scrollMargin + gap, virtualizer.getTotalSize()],
+        ].map(([from, to], side) =>
+          to! - from! > 8 ? (
+            <div
+              key={side}
+              aria-hidden="true"
+              className="mp-skeleton-rows"
+              style={{ top: from, height: to! - from!, "--mp-row": `${estimateSize + gap}px` } as CSSProperties}
+            />
+          ) : null,
+        )}
       {items.map((virtualRow) => {
         const first = virtualRow.index * perRow;
         return (

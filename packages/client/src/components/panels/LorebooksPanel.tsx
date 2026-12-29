@@ -1,4 +1,10 @@
+import { LibrarySectionHeader } from "../ui/LibrarySectionHeader";
 import { useLibraryFolderDrag } from "../../hooks/use-library-folder-drag";
+import { NoResults } from "../ui/NoResults";
+import { deleteWithUndo, usePendingDeletes } from "../../lib/pending-delete";
+import { FilterChips } from "../ui/FilterChips";
+import { Switch } from "../ui/Switch";
+import { LibraryRowActions } from "../ui/LibraryRowActions";
 import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { useLibraryOrder } from "../../hooks/use-library-order";
 import { useContextMenu } from "../../hooks/use-context-menu";
@@ -21,12 +27,11 @@ import {
   Trash2,
   Camera,
   FolderInput,
-  Hash,
   FileSpreadsheet,
   FileText,
   Upload,
 } from "lucide-react";
-import { useUIStore, type LorebookPanelCategory, type LorebookPanelSort } from "../../stores/ui.store";
+import { useUIStore, type LorebookPanelSort } from "../../stores/ui.store";
 import { sortFoldersByTokens, sortItemsByTokens, sortPanelFolders } from "../../lib/panel-sort";
 import { formatEstimatedTokens } from "../../lib/character-token-count";
 import { chatPlayerCardId, isTokenSort, lorebookLinkedToCards, remapEntryRelationships } from "@marinara-engine/shared";
@@ -66,7 +71,6 @@ import {
   type LibraryFolder,
 } from "../../hooks/use-library-folders";
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
-import { Select } from "../ui/Select";
 import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
 import { ImportExportModal } from "../modals/ImportExportModal";
 import { LIBRARY_ROW_ART, LibraryArt } from "../ui/LibraryPickers";
@@ -84,7 +88,7 @@ import { usePanelListColumns } from "../layout/panel-layout";
 import { PanelListSkeleton } from "../ui/PanelStates";
 import { EmptyState } from "../ui/EmptyState";
 import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../../lib/chat-resource-drag";
-import { ChatResourceActionButton } from "../chat/ChatResourceActionButton";
+import { ChatResourceActionButton, useChatResourceMenuItems } from "../chat/ChatResourceActionButton";
 import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { Button } from "../ui/Button";
 import { pickFiles } from "../../lib/pick-files";
@@ -98,8 +102,6 @@ const CATEGORIES: Array<{ id: LorebookCategory | "all" | "active"; label: string
   { id: "spellbook", label: "Spellbook" },
   { id: "uncategorized", label: "Other" },
 ];
-const PRIMARY_CATEGORIES = CATEGORIES.filter((category) => category.id === "all" || category.id === "active");
-const TAGGED_CATEGORIES = CATEGORIES.filter((category) => category.id !== "all" && category.id !== "active");
 
 const CATEGORY_COLORS: Record<string, string> = {
   world: "from-amber-400 to-orange-500",
@@ -226,7 +228,11 @@ export function LorebooksPanel() {
           }
         : undefined,
   });
-  const lorebooks = useMemo(() => flattenLorebookPages(lorebookPages.data), [lorebookPages.data]);
+  const pendingDeletes = usePendingDeletes();
+  const lorebooks = useMemo(
+    () => flattenLorebookPages(lorebookPages.data).filter((book) => !pendingDeletes.has(book.id)),
+    [lorebookPages.data, pendingDeletes],
+  );
   const isLoading = lorebookPages.isLoading;
   const createLorebook = useCreateLorebook();
   const deleteLorebook = useDeleteLorebook();
@@ -240,6 +246,7 @@ export function LorebooksPanel() {
     "lorebooks",
     useUIStore((s) => s.openLorebookDetail),
   );
+  const chatResourceItems = useChatResourceMenuItems();
   const lorebookContextMenu = useContextMenu<LorebookListItem>({
     surface: "library",
     disabled: selectionMode,
@@ -839,16 +846,7 @@ export function LorebooksPanel() {
             else openLorebookDetail(lb.id);
           }}
           onDelete={async () => {
-            if (
-              await showConfirmDialog({
-                title: localizeUi("ui.panels.lorebookspanel.deleteLorebook"),
-                message: localizeUi("ui.panels.lorebookspanel.deleteValue1AllEntriesWillBeLost", { value1: lb.name }),
-                confirmLabel: localizeUi("lorebook.editor.batch.delete"),
-                tone: "destructive",
-              })
-            ) {
-              deleteLorebook.mutate(lb.id);
-            }
+            deleteWithUndo(lb.id, lb.name, () => deleteLorebook.mutateAsync(lb.id));
           }}
           onDuplicate={() => void handleDuplicateLorebook(lb)}
           onImagePick={() => handlePickLorebookImage(lb.id)}
@@ -945,7 +943,7 @@ export function LorebooksPanel() {
           const payload = event.dataTransfer.getData("application/x-marinara-lorebook-ids");
           handleLorebookDrop(folder.id, payload ? (JSON.parse(payload) as string[]) : undefined);
         }}
-        className="flex flex-col rounded-lg transition-colors"
+        className="flex flex-col rounded-[var(--mp-radius-surface)] transition-colors"
       >
         <LibraryFolderHeader
           tone="lorebooks"
@@ -962,12 +960,12 @@ export function LorebooksPanel() {
         <SmoothFolderContent
           open={isExpanded}
           className="ml-4 border-l border-[var(--border)]/20 pb-1 pl-1"
-          innerClassName="flex flex-col gap-0.5"
+          innerClassName="flex flex-col gap-2"
         >
           {subfolders.map(renderLorebookFolder)}
           {folderItems.length === 0 ? (
             subfolders.length === 0 && (
-              <p className="mari-chrome-text-muted py-2 text-[0.625rem] italic">
+              <p className="mari-chrome-text-muted px-3 py-2 text-[0.6875rem]">
                 {localizeUi("ui.panels.lorebookspanel.dropLorebooksHere")}
               </p>
             )
@@ -978,7 +976,7 @@ export function LorebooksPanel() {
               count={folderItems.length}
               getItemKey={(index) => folderItems[index]!.id}
               estimateSize={64}
-              gap={2}
+              gap={8}
               pinnedIndex={folderItems.findIndex((lb) => lb.id === draggedLorebookId)}
               renderRow={(index) => renderLorebookRow(folderItems[index]!)}
             />
@@ -1061,21 +1059,18 @@ export function LorebooksPanel() {
         }}
       />
 
-      <div className="flex gap-1 md:hidden">
-        <label htmlFor="lorebook-category-filter" className="sr-only">
-          {localizeUi("ui.panels.lorebookspanel.lorebookCategory")}
-        </label>
-        <div className="relative min-w-0 flex-1">
-          <Select
-            id="lorebook-category-filter"
-            value={activeCategory}
-            onChange={(next) => setActiveCategory(next as LorebookPanelCategory)}
-            className="mari-chrome-field h-10 w-full min-w-0 truncate py-0 pl-3 pr-3 text-xs"
-            title={localizeUi("ui.panels.lorebookspanel.lorebookCategory")}
-            label={localizeUi("ui.panels.lorebookspanel.lorebookCategory")}
-            options={CATEGORIES.map((cat) => ({ value: cat.id, label: cat.label }))}
-          />
-        </div>
+      <FilterChips
+        label={localizeUi("ui.panels.lorebookspanel.lorebookCategory")}
+        value={activeCategory}
+        onChange={setActiveCategory}
+        items={CATEGORIES.map((cat) => {
+          const on =
+            cat.id === "active" && activeCategory === "all" && !searchQuery && !lorebookPages.hasNextPage
+              ? lorebooks.filter((book) => book.enabled).length
+              : 0;
+          return { id: cat.id, label: cat.label, badge: on > 0 ? <span className="opacity-70">{on}</span> : undefined };
+        })}
+      >
         {allTags.length > 0 && (
           <TagFilterPicker
             tags={allTags}
@@ -1085,58 +1080,11 @@ export function LorebooksPanel() {
             onChange={handleTagFilterChange}
             onMatchModeChange={setTagMode}
             onDeleteTag={handleDeleteTag}
-            triggerClassName="mari-chrome-control mari-chrome-control--small shrink-0 whitespace-nowrap px-2 text-[0.6875rem]"
+            triggerClassName="mari-chrome-control h-8 whitespace-nowrap rounded-(--mp-radius-control)! px-3! text-xs! [@media(pointer:coarse)]:h-9"
             triggerData={{ "data-lorebook-tag-filter-trigger": "" }}
           />
         )}
-      </div>
-
-      <div className="hidden flex-wrap gap-1 md:flex">
-        {PRIMARY_CATEGORIES.map((cat) => {
-          const isActive = activeCategory === cat.id;
-          return (
-            <Button
-              key={cat.id}
-              onClick={() => setActiveCategory(cat.id)}
-              size="small"
-              selected={isActive}
-              className="whitespace-nowrap text-[0.6875rem]"
-            >
-              {cat.label}
-            </Button>
-          );
-        })}
-        {allTags.length > 0 && (
-          <TagFilterPicker
-            tags={allTags}
-            includedTags={includedTagValues}
-            excludedTags={excludedTagValues}
-            matchMode={tagMode}
-            onChange={handleTagFilterChange}
-            onMatchModeChange={setTagMode}
-            onDeleteTag={handleDeleteTag}
-            triggerClassName="mari-chrome-control mari-chrome-control--small whitespace-nowrap text-[0.6875rem]"
-            triggerData={{ "data-lorebook-tag-filter-trigger": "" }}
-          />
-        )}
-      </div>
-
-      <div className="hidden flex-wrap items-center gap-1 border-t border-[var(--border)]/50 pt-1.5 md:flex">
-        {TAGGED_CATEGORIES.map((cat) => {
-          const isActive = activeCategory === cat.id;
-          return (
-            <Button
-              key={cat.id}
-              onClick={() => setActiveCategory(isActive ? "all" : cat.id)}
-              size="compact"
-              selected={isActive}
-              className="cursor-pointer"
-            >
-              {cat.label}
-            </Button>
-          );
-        })}
-      </div>
+      </FilterChips>
 
       <TagFilterActiveChips
         includedTags={includedTagValues}
@@ -1147,21 +1095,38 @@ export function LorebooksPanel() {
 
       <LorebookSetsSection />
 
-      <div className="flex flex-col gap-0.5">{lorebookFolderTree.roots.map(renderLorebookFolder)}</div>
+      <LibrarySectionHeader
+        title={localizeUi("navigation.topbar.lorebooks")}
+        onNewFolder={() => void handleCreateFolder()}
+      />
+      <div data-folder-strip="" className="flex flex-col gap-0.5">
+        {lorebookFolderTree.roots.map(renderLorebookFolder)}
+      </div>
 
-      {isLoading && <PanelListSkeleton rowClassName="h-14 rounded-xl" />}
+      {isLoading && <PanelListSkeleton />}
 
-      {!isLoading && sorted.length === 0 && (
-        <EmptyState
-          icon={<BookOpen size="1.25rem" className="text-amber-400" />}
-          tileClassName="bg-gradient-to-br from-amber-400/20 to-orange-500/20"
-          message={
-            searchQuery
-              ? localizeUi("ui.panels.lorebookspanel.noLorebooksMatchYourSearch")
-              : localizeUi("ui.panels.lorebookspanel.noLorebooksYet")
-          }
-        />
-      )}
+      {!isLoading &&
+        sorted.length === 0 &&
+        (searchQuery || activeCategory !== "all" || includedTagValues.length > 0 || excludedTagValues.length > 0 ? (
+          <NoResults
+            onClear={() => {
+              setSearchQuery("");
+              setActiveCategory("all");
+              setIncludedTagValues([]);
+              setExcludedTagValues([]);
+            }}
+          />
+        ) : (
+          <EmptyState
+            icon={<BookOpen size="1.25rem" className="text-amber-400" />}
+            tileClassName="bg-gradient-to-br from-amber-400/20 to-orange-500/20"
+            message={
+              searchQuery
+                ? localizeUi("ui.panels.lorebookspanel.noLorebooksMatchYourSearch")
+                : localizeUi("ui.panels.lorebookspanel.noLorebooksYet")
+            }
+          />
+        ))}
 
       {/* Lorebook list */}
       {!isLoading && sorted.length > 0 && (
@@ -1178,7 +1143,7 @@ export function LorebooksPanel() {
                 const payload = event.dataTransfer.getData("application/x-marinara-lorebook-ids");
                 handleLorebookDrop(null, payload ? (JSON.parse(payload) as string[]) : undefined);
               }}
-              className="rounded-xl border border-dashed border-amber-400/35 bg-amber-400/5 px-3 py-2 text-[0.625rem] text-amber-300"
+              className="rounded-[var(--mp-radius-surface)] border border-dashed border-[var(--mp-accent)] bg-[var(--mp-selected)] px-3 py-2 text-[0.6875rem] text-[var(--foreground)]"
             >
               {localizeUi("ui.panels.agentspanel.dropHereToMoveOutOfFolder")}
             </div>
@@ -1190,7 +1155,7 @@ export function LorebooksPanel() {
             count={rootLorebooks.length}
             getItemKey={(index) => rootLorebooks[index]!.id}
             estimateSize={64}
-            gap={4}
+            gap={8}
             pinnedIndex={rootLorebooks.findIndex((lb) => lb.id === draggedLorebookId)}
             paging={{
               hasNextPage: lorebookPages.hasNextPage,
@@ -1198,7 +1163,7 @@ export function LorebooksPanel() {
               isFetchNextPageError: lorebookPages.isFetchNextPageError,
               onNearEnd: () => void lorebookPages.fetchNextPage(),
             }}
-            className="min-h-8 rounded-xl transition-colors"
+            className="min-h-8 rounded-[var(--mp-radius-surface)] transition-colors"
             renderRow={(index) => renderLorebookRow(rootLorebooks[index]!)}
           />
         </>
@@ -1209,7 +1174,7 @@ export function LorebooksPanel() {
           onLoadMore={() => void lorebookPages.fetchNextPage()}
           disabled={lorebookPages.isFetchingNextPage}
           // The virtual list asks for pages near its end; with no rows shown (e.g. a tag filter) it is not mounted.
-          autoLoad={sorted.length === 0 && !lorebookPages.isFetchNextPageError}
+          autoLoad={!lorebookPages.isFetchNextPageError}
         >
           {lorebookPages.isFetchingNextPage
             ? localizeUi("ui.characters.characterlibraryview.loading")
@@ -1318,13 +1283,26 @@ export function LorebooksPanel() {
           x={lorebookContextMenu.menu.x}
           y={lorebookContextMenu.menu.y}
           targetDocument={lorebookContextMenu.menu.targetDocument}
+          title={lorebookContextMenu.menu.data.name}
           onClose={lorebookContextMenu.close}
           items={((): ContextMenuItem[] => {
             const lb = lorebookContextMenu.menu.data;
             return [
+              ...chatResourceItems({ version: 1, kind: "lorebook", ids: [lb.id], label: lb.name }),
+              {
+                label: localizeUi(
+                  lb.imagePath
+                    ? "ui.panels.lorebookrow.replaceLorebookPicture"
+                    : "ui.panels.lorebookrow.uploadLorebookPicture",
+                ),
+                icon: <Camera size="0.75rem" />,
+                dividerBefore: true,
+                onSelect: () => handlePickLorebookImage(lb.id),
+              },
               {
                 label: localizeUi("ui.contextMenu.moveToFolder"),
                 icon: <FolderInput size="0.75rem" />,
+                dividerBefore: true,
                 onSelect: () => {
                   void (async () => {
                     try {
@@ -1367,18 +1345,7 @@ export function LorebooksPanel() {
                 dividerBefore: true,
                 onSelect: () => {
                   void (async () => {
-                    if (
-                      await showConfirmDialog({
-                        title: localizeUi("ui.panels.lorebookspanel.deleteLorebook"),
-                        message: localizeUi("ui.panels.lorebookspanel.deleteValue1AllEntriesWillBeLost", {
-                          value1: lb.name,
-                        }),
-                        confirmLabel: localizeUi("lorebook.editor.batch.delete"),
-                        tone: "destructive",
-                      })
-                    ) {
-                      deleteLorebook.mutate(lb.id);
-                    }
+                    deleteWithUndo(lb.id, lb.name, () => deleteLorebook.mutateAsync(lb.id));
                   })();
                 },
               },
@@ -1389,6 +1356,9 @@ export function LorebooksPanel() {
     </div>
   );
 }
+
+/** Row actions only show with a mouse (LibraryRowActions), so the 32px inline size applies. */
+const ROW_ICON_ACTION = "mari-chrome-control mari-chrome-control--tool h-8! w-8! p-0!";
 
 function LorebookRow({
   lorebook,
@@ -1436,7 +1406,7 @@ function LorebookRow({
     />
   );
   const imageClasses = cn(
-    "relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl text-white shadow-sm",
+    "relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[var(--mp-radius-control)] text-white shadow-sm mari-row-art",
     lorebook.imagePath ? "bg-[var(--muted)]" : `bg-gradient-to-br ${gradient}`,
   );
 
@@ -1452,10 +1422,8 @@ function LorebookRow({
         onTouchStart?.(event);
       }}
       className={cn(
-        "group relative flex touch-pan-y cursor-grab active:cursor-grabbing items-center gap-3 rounded-xl p-2.5 transition-[color,background-color,box-shadow,opacity] hover:bg-[var(--sidebar-accent)]",
-        selectionMode &&
-          isSelected &&
-          "bg-[var(--marinara-chat-chrome-highlight-bg)] ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]",
+        "mp-surface group relative flex touch-pan-y cursor-grab active:cursor-grabbing items-center gap-3 p-2.5 transition-[color,background-color,box-shadow,opacity]",
+        selectionMode && isSelected && "bg-[var(--mp-selected)]! ring-1 ring-[var(--mp-accent)]",
         isDragging && "opacity-50",
       )}
       onClick={onClick}
@@ -1501,7 +1469,7 @@ function LorebookRow({
           }}
           className={cn(
             imageClasses,
-            "transition-transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-[var(--marinara-chat-chrome-focus-ring)]",
+            "[@media(pointer:coarse)]:pointer-events-none transition-transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-[var(--marinara-chat-chrome-focus-ring)]",
           )}
           title={
             lorebook.imagePath
@@ -1520,14 +1488,9 @@ function LorebookRow({
           </span>
         </button>
       )}
-      <div className={cn("min-w-0 flex-1", !selectionMode && "pr-0 max-md:pr-24 [@media(pointer:coarse)]:pr-24")}>
+      <div className={cn("min-w-0 flex-1", !selectionMode && "pr-0 max-md:pr-28 [@media(pointer:coarse)]:pr-0!")}>
         <div className="flex min-w-0 items-center gap-1.5">
-          <span className="min-w-0 truncate text-sm font-medium">{lorebook.name}</span>
-          {!lorebook.enabled && (
-            <span className="rounded bg-[var(--muted)]/50 px-1 py-0.5 text-[0.5625rem] text-[var(--muted-foreground)]">
-              {localizeUi("ui.panels.lorebookrow.off")}
-            </span>
-          )}
+          <span className="min-w-0 truncate text-[0.8125rem] font-semibold">{lorebook.name}</span>
         </div>
         <div className="truncate text-[0.6875rem] text-[var(--muted-foreground)]">
           {characterName ? (
@@ -1537,21 +1500,22 @@ function LorebookRow({
               {lorebook.description ? localizeUi("ui.panels.lorebookrow.value1", { value1: lorebook.description }) : ""}
             </span>
           ) : (
-            lorebook.description || "No description"
+            lorebook.description
           )}
         </div>
         <div
-          className="mari-chrome-text-muted flex items-center gap-1 text-[0.625rem]"
+          className="mari-chrome-text-muted truncate text-[0.6875rem]"
           title={localizeUi("ui.panels.lorebookspanel.tokenEstimateHint")}
         >
-          <Hash size="0.5625rem" />
           {formatEstimatedTokens(lorebook.tokenEstimate ?? 0, localizeUi)}
         </div>
       </div>
+      {!selectionMode && <LorebookSwitch id={lorebook.id} name={lorebook.name} enabled={lorebook.enabled} />}
       {!selectionMode && (
-        <div className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 flex shrink-0 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] px-1 py-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover:opacity-100 [@media(pointer:fine)]:group-focus-within:opacity-100 max-md:opacity-100 [@media(pointer:coarse)]:opacity-100 group-hover:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto">
+        <LibraryRowActions>
           <ChatResourceActionButton
             payload={{ version: 1, kind: "lorebook", ids: [lorebook.id], label: lorebook.name }}
+            className={ROW_ICON_ACTION}
           />
           <Button
             onClick={(e) => {
@@ -1559,24 +1523,41 @@ function LorebookRow({
               onDuplicate();
             }}
             size="small"
-            className="p-1.5"
+            className={ROW_ICON_ACTION}
             title={localizeUi("lorebook.editor.batch.copy")}
           >
             <Copy size="0.75rem" />
           </Button>
           <Button
+            data-row-delete=""
             onClick={(e) => {
               e.stopPropagation();
               onDelete();
             }}
             size="small"
-            className="p-1.5"
+            className={ROW_ICON_ACTION}
             title={localizeUi("lorebook.editor.batch.delete")}
           >
             <Trash2 size="0.75rem" />
           </Button>
-        </div>
+        </LibraryRowActions>
       )}
     </div>
+  );
+}
+
+/** Turns one book on or off without opening it. */
+function LorebookSwitch({ id, name, enabled }: { id: string; name: string; enabled: boolean }) {
+  const update = useUpdateLorebook();
+  return (
+    <span
+      className="flex min-h-[var(--mp-height)] shrink-0 items-center [@media(pointer:coarse)]:mr-9"
+      onClick={(event) => event.stopPropagation()}
+      onKeyDown={(event) => event.stopPropagation()}
+      onTouchStart={(event) => event.stopPropagation()}
+      onMouseDown={(event) => event.stopPropagation()}
+    >
+      <Switch checked={enabled} onCheckedChange={(next) => update.mutate({ id, enabled: next })} aria-label={name} />
+    </span>
   );
 }

@@ -1,4 +1,9 @@
+import { LibrarySectionHeader } from "../ui/LibrarySectionHeader";
+import { PanelListSkeleton } from "../ui/PanelStates";
 import { useLibraryFolderDrag } from "../../hooks/use-library-folder-drag";
+import { NoResults } from "../ui/NoResults";
+import { deleteWithUndo, usePendingDeletes } from "../../lib/pending-delete";
+import { LibraryRowActions } from "../ui/LibraryRowActions";
 import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { PanelVirtualList } from "./PanelVirtualList";
 import { usePanelListColumns } from "../layout/panel-layout";
@@ -119,7 +124,12 @@ import { ImportFileModal, type ImportFileResult } from "../modals/ImportFileModa
 import { ImportExportModal } from "../modals/ImportExportModal";
 import { LIBRARY_ROW_ART, LibraryArt } from "../ui/LibraryPickers";
 import { SettingsSwitch } from "./settings/SettingControls";
-import { PausableLibraryFolder, useLibraryMoveMenu, type EditingLibraryFolder } from "./PausableLibraryFolder";
+import {
+  PausableLibraryFolder,
+  ROW_ICON_ACTION,
+  useLibraryMoveMenu,
+  type EditingLibraryFolder,
+} from "./PausableLibraryFolder";
 import {
   useCreateLibraryFolder,
   useDeleteLibraryFolder,
@@ -133,7 +143,7 @@ import { SmoothFolderContent } from "../ui/SmoothFolderContent";
 import { getTouchReorderDropIndex } from "../../lib/touch-reorder";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../../lib/chat-resource-drag";
-import { ChatResourceActionButton } from "../chat/ChatResourceActionButton";
+import { ChatResourceActionButton, useChatResourceMenuItems } from "../chat/ChatResourceActionButton";
 import { resolvePresetArtwork } from "../../lib/preset-artwork";
 import { readBlobAsDataUrl } from "../../lib/read-file";
 import { ProfilesSection } from "./ProfilesSection";
@@ -242,6 +252,7 @@ export function PresetsPanel() {
   const [tab, setTab] = useState<"presets" | "regex" | "functions" | "profiles">("presets");
   const [selectionTarget, setSelectionTarget] = useState<"presets" | "regex" | "functions" | "profiles" | null>(null);
   const selectionMode = selectionTarget === "presets";
+  const chatResourceItems = useChatResourceMenuItems();
   const presetContextMenu = useContextMenu<{ id: string; name: string; isDefault: boolean; isStock: boolean }>({
     surface: "library",
     disabled: selectionMode,
@@ -269,17 +280,20 @@ export function PresetsPanel() {
   const canAssignToActiveChat = !!activeChat && activeChat.mode !== "conversation";
   const activePresetId = canAssignToActiveChat ? (activeChat?.promptPresetId ?? null) : null;
 
+  const pendingDeletes = usePendingDeletes();
   const filteredPresets = useMemo(() => {
     if (!presets) return [];
-    if (!search.trim()) return presets as unknown as PresetRow[];
+    if (!search.trim()) return (presets as unknown as PresetRow[]).filter((p) => !pendingDeletes.has(p.id));
     const q = search.toLowerCase();
-    return (presets as unknown as PresetRow[]).filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        (p.description ?? "").toLowerCase().includes(q) ||
-        (p.author ?? "").toLowerCase().includes(q),
-    );
-  }, [presets, search]);
+    return (presets as unknown as PresetRow[])
+      .filter((p) => !pendingDeletes.has(p.id))
+      .filter(
+        (p) =>
+          p.name.toLowerCase().includes(q) ||
+          (p.description ?? "").toLowerCase().includes(q) ||
+          (p.author ?? "").toLowerCase().includes(q),
+      );
+  }, [presets, search, pendingDeletes]);
   const sortPresetRows = useCallback(
     (items: readonly PresetRow[]) =>
       isTokenSort(sort)
@@ -339,9 +353,6 @@ export function PresetsPanel() {
   );
   const builtInPresets = rootPresets.filter(isStockMarinaraUniversalPreset);
   const otherRootPresets = rootPresets.filter((preset) => !isStockMarinaraUniversalPreset(preset));
-  const hasVisiblePresetFolder = presetFolders.some(
-    (folder) => !presetSearchActive || folder.itemIds.some((id) => presetById.has(id)),
-  );
 
   // Presets shows GLOBAL regex scripts only. Character-scoped scripts (non-empty
   // targetCharacterIds) live on the character (Advanced tab) and in a chat's
@@ -1068,7 +1079,7 @@ export function PresetsPanel() {
         <FileText size="1rem" />
       );
       const imageClasses =
-        "mari-panel-gradient-surface mari-panel-gradient--presets relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-sm";
+        "mari-panel-gradient-surface mari-panel-gradient--presets relative flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--mp-radius-control)] shadow-sm mari-row-art";
 
       return (
         <div
@@ -1091,12 +1102,9 @@ export function PresetsPanel() {
             });
           }}
           className={cn(
-            "group relative flex touch-pan-y cursor-grab active:cursor-grabbing items-center gap-3 rounded-xl p-2.5 transition-all hover:bg-[var(--sidebar-accent)]",
-            selectionMode &&
-              isBulkSelected &&
-              "bg-[var(--marinara-chat-chrome-highlight-bg)] ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]",
-            isSelected &&
-              "bg-[var(--marinara-chat-chrome-highlight-bg)] ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]",
+            "mp-surface group relative flex touch-pan-y cursor-grab active:cursor-grabbing items-center gap-3 p-2.5 transition-all",
+            selectionMode && isBulkSelected && "bg-[var(--mp-selected)]! ring-1 ring-[var(--mp-accent)]",
+            isSelected && "bg-[var(--mp-selected)]! ring-1 ring-[var(--mp-accent)]",
             draggedPresetId === preset.id && "opacity-50",
           )}
           draggable
@@ -1121,11 +1129,38 @@ export function PresetsPanel() {
             presetContextMenu.open(event, { id: preset.id, name: preset.name, isDefault, isStock });
           }}
         >
+          {!selectionMode && (
+            <button
+              type="button"
+              role="radio"
+              aria-checked={isDefault}
+              aria-label={localizeUi("ui.panels.presetspanel.setAsDefaultPreset")}
+              onClick={(event) => {
+                event.stopPropagation();
+                if (!isDefault) setDefaultPreset.mutate(preset.id);
+              }}
+              onTouchStart={(event) => event.stopPropagation()}
+              className="-mr-1 flex h-11 w-7 shrink-0 items-center justify-center rounded-(--mp-radius-control) transition-colors hover:bg-[var(--mp-surface-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mp-accent)]"
+            >
+              <span
+                className={cn(
+                  "flex h-4.5 w-4.5 items-center justify-center rounded-full border-2",
+                  isDefault
+                    ? "border-[var(--marinara-chat-chrome-accent,var(--primary))]"
+                    : "border-[var(--muted-foreground)]/50",
+                )}
+              >
+                {isDefault && (
+                  <span className="h-2 w-2 rounded-full bg-[var(--marinara-chat-chrome-accent,var(--primary))]" />
+                )}
+              </span>
+            </button>
+          )}
           <div
             data-drag-surface
             role="button"
             tabIndex={0}
-            className="flex min-w-0 flex-1 items-center gap-3"
+            className="flex min-w-0 flex-1 items-center gap-3 rounded-[var(--mp-radius-control)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mp-accent)]"
             onClick={() => {
               if (suppressPresetClickRef.current) return;
               if (selectionMode) toggleSelection(preset.id);
@@ -1162,21 +1197,21 @@ export function PresetsPanel() {
                 }}
                 className={cn(
                   imageClasses,
-                  "group/preset-picture transition-transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-[var(--marinara-chat-chrome-focus-ring)]",
+                  "group/preset-picture [@media(pointer:coarse)]:pointer-events-none transition-transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-[var(--marinara-chat-chrome-focus-ring)]",
                 )}
                 title={pictureLabel}
                 aria-label={pictureLabel}
               >
-                <span className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-xl">
+                <span className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-[inherit]">
                   {imageContent}
-                  <span className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition-opacity group-hover/preset-picture:opacity-100 group-focus-visible/preset-picture:opacity-100 [@media(pointer:coarse)]:opacity-100">
+                  <span className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition-opacity group-hover/preset-picture:opacity-100 group-focus-visible/preset-picture:opacity-100">
                     <Camera size="0.875rem" />
                   </span>
                 </span>
                 {isSelected && (
                   <span
                     data-preset-selected-indicator
-                    className="mari-panel-gradient-surface mari-panel-gradient--presets absolute -right-1 -top-1 z-10 flex h-4 w-4 items-center justify-center rounded-md shadow-sm"
+                    className="mari-panel-gradient-surface mari-panel-gradient--presets absolute -right-1 -top-1 z-10 flex h-4 w-4 items-center justify-center rounded-full shadow-sm"
                   >
                     <Check size="0.625rem" />
                   </span>
@@ -1185,11 +1220,14 @@ export function PresetsPanel() {
             )}
             <div
               data-preset-open-action={preset.id}
-              className={cn("min-w-0 flex-1", !selectionMode && "max-md:pr-36 [@media(pointer:coarse)]:pr-36")}
+              className={cn("min-w-0 flex-1", !selectionMode && "max-md:pr-44 [@media(pointer:coarse)]:pr-11!")}
             >
               <div className="flex min-w-0 items-center gap-1.5">
                 <span
-                  className={cn("min-w-0 flex-1 text-sm font-medium leading-5", isStock ? "break-words" : "truncate")}
+                  className={cn(
+                    "min-w-0 flex-1 text-[0.8125rem] font-semibold leading-5",
+                    isStock ? "break-words" : "truncate",
+                  )}
                   title={preset.name}
                 >
                   {preset.name}
@@ -1230,9 +1268,10 @@ export function PresetsPanel() {
           </div>
 
           {!selectionMode && (
-            <div className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 flex shrink-0 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] px-1 py-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover:opacity-100 [@media(pointer:fine)]:group-focus-within:opacity-100 max-md:opacity-100 [@media(pointer:coarse)]:opacity-100 group-hover:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto">
+            <LibraryRowActions>
               <ChatResourceActionButton
                 payload={{ version: 1, kind: "preset", ids: [preset.id], label: preset.name }}
+                className={ROW_ICON_ACTION}
               />
               {canAssignToActiveChat && isSelected && (
                 <Button
@@ -1242,7 +1281,7 @@ export function PresetsPanel() {
                   }}
                   size="small"
                   selected={isSelected}
-                  className="p-1.5"
+                  className={ROW_ICON_ACTION}
                   title={
                     isSelected
                       ? localizeUi("ui.panels.presetspanel.unassignFromChat")
@@ -1264,10 +1303,9 @@ export function PresetsPanel() {
                   setDefaultPreset.mutate(preset.id);
                 }}
                 className={cn(
-                  "rounded-lg p-1.5 transition-all active:scale-90",
-                  isDefault
-                    ? "text-yellow-500"
-                    : "text-[var(--muted-foreground)] hover:bg-yellow-500/10 hover:text-yellow-500",
+                  "mari-chrome-control",
+                  ROW_ICON_ACTION,
+                  isDefault ? "text-yellow-500!" : "hover:text-yellow-500!",
                 )}
                 title={
                   isDefault
@@ -1288,17 +1326,20 @@ export function PresetsPanel() {
                   duplicatePreset.mutate(preset.id);
                 }}
                 size="small"
-                className="p-1.5"
+                className={ROW_ICON_ACTION}
                 title={localizeUi("ui.presets.sectionstab.duplicate")}
                 aria-label={localizeUi("ui.panels.presetspanel.duplicatePreset")}
               >
                 <Copy size="0.75rem" />
               </Button>
               <Button
+                data-row-delete=""
                 onClick={async (event) => {
                   event.stopPropagation();
                   const message = localizeUi("ui.panels.agentspanel.deleteValue1", { value1: preset.name });
-                  if (
+                  if (!isStock) {
+                    deleteWithUndo(preset.id, preset.name, () => deletePreset.mutateAsync(preset.id));
+                  } else if (
                     await showConfirmDialog({
                       title: localizeUi("ui.panels.presetspanel.deletePreset_a513ba6"),
                       // Deleting the built-in preset restores its defaults; its row stays.
@@ -1313,13 +1354,13 @@ export function PresetsPanel() {
                   }
                 }}
                 size="small"
-                className="p-1.5"
+                className={ROW_ICON_ACTION}
                 title={localizeUi("lorebook.editor.batch.delete")}
                 aria-label={localizeUi("ui.panels.presetspanel.deletePreset")}
               >
                 <Trash2 size="0.75rem" />
               </Button>
-            </div>
+            </LibraryRowActions>
           )}
         </div>
       );
@@ -1372,7 +1413,7 @@ export function PresetsPanel() {
           const payload = event.dataTransfer.getData("application/x-marinara-preset-ids");
           handlePresetDrop(folder.id, payload ? (JSON.parse(payload) as string[]) : undefined);
         }}
-        className="flex flex-col rounded-lg transition-colors"
+        className="flex flex-col rounded-[var(--mp-radius-surface)] transition-colors"
       >
         <LibraryFolderHeader
           tone="presets"
@@ -1389,7 +1430,7 @@ export function PresetsPanel() {
         <SmoothFolderContent
           open={isExpanded}
           className="ml-4 border-l border-[var(--border)]/20 pb-1 pl-1"
-          innerClassName="flex flex-col gap-0.5"
+          innerClassName="flex flex-col gap-2"
         >
           {subfolders}
           {folderItems.length > 0 ? (
@@ -1397,12 +1438,12 @@ export function PresetsPanel() {
               listKey={`presets:folder:${folder.id}`}
               items={folderItems}
               dragId={draggedPresetId}
-              gap={2}
+              gap={8}
               estimate={64}
               render={renderPresetRow}
             />
           ) : subfolders.length === 0 ? (
-            <p className="mari-chrome-text-muted py-2 text-[0.625rem] italic">
+            <p className="mari-chrome-text-muted px-3 py-2 text-[0.6875rem]">
               {localizeUi("ui.panels.presetspanel.dropPresetsHere")}
             </p>
           ) : null}
@@ -1478,35 +1519,43 @@ export function PresetsPanel() {
       />
 
       <div className="flex flex-col gap-1">
+        {filteredPresets.length > 0 && (
+          <p className="mp-label">{localizeUi("ui.panels.presetspanel.defaultCaption")}</p>
+        )}
         {builtInPresets.length > 0 && (
-          <div className="stagger-children flex flex-col gap-1 rounded-xl transition-colors">
+          <div className="stagger-children flex flex-col gap-2 rounded-[var(--mp-radius-surface)] transition-colors">
             {builtInPresets.map(renderPresetRow)}
-            {(otherRootPresets.length > 0 || hasVisiblePresetFolder) && (
-              <hr className="mx-2 my-1 border-[var(--border)]" />
-            )}
           </div>
         )}
-        <div className="flex flex-col gap-0.5">{presetFolderTree.roots.map(renderPresetFolder)}</div>
+        <LibrarySectionHeader
+          title={localizeUi("ui.library.section.prompts")}
+          onNewFolder={() => void handleCreateFolder()}
+        />
+        <div data-folder-strip="" className="flex flex-col gap-0.5">
+          {presetFolderTree.roots.map(renderPresetFolder)}
+        </div>
 
-        {isLoading && (
-          <div className="flex flex-col gap-2 py-2">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="shimmer h-16 rounded-xl" />
-            ))}
-          </div>
-        )}
+        {isLoading && <PanelListSkeleton />}
 
-        {!isLoading && filteredPresets.length === 0 && (
-          <EmptyState
-            icon={<FileText size="1.25rem" />}
-            tileClassName="mari-panel-gradient-surface mari-panel-gradient--presets"
-            message={
-              search
-                ? localizeUi("ui.panels.presetspanel.noMatchingPresets")
-                : localizeUi("ui.panels.presetspanel.noPresetsYet")
-            }
-          />
-        )}
+        {!isLoading &&
+          filteredPresets.length === 0 &&
+          (search ? (
+            <NoResults
+              onClear={() => {
+                setSearch("");
+              }}
+            />
+          ) : (
+            <EmptyState
+              icon={<FileText size="1.25rem" />}
+              tileClassName="mari-panel-gradient-surface mari-panel-gradient--presets"
+              message={
+                search
+                  ? localizeUi("ui.panels.presetspanel.noMatchingPresets")
+                  : localizeUi("ui.panels.presetspanel.noPresetsYet")
+              }
+            />
+          ))}
 
         {/* Preset list */}
         {draggedPresetId && (
@@ -1521,25 +1570,25 @@ export function PresetsPanel() {
               const payload = event.dataTransfer.getData("application/x-marinara-preset-ids");
               handlePresetDrop(null, payload ? (JSON.parse(payload) as string[]) : undefined);
             }}
-            className="rounded-xl border border-dashed border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-highlight-bg)] px-3 py-2 text-[0.625rem] text-[var(--marinara-chat-chrome-button-text-active)]"
+            className="rounded-[var(--mp-radius-surface)] border border-dashed border-[var(--mp-accent)] bg-[var(--mp-selected)] px-3 py-2 text-[0.6875rem] text-[var(--foreground)]"
           >
             {localizeUi("ui.panels.agentspanel.dropHereToMoveOutOfFolder")}
           </div>
         )}
 
-        <div className="stagger-children flex min-h-8 flex-col gap-1 rounded-xl transition-colors">
+        <div className="stagger-children flex min-h-8 flex-col gap-2 rounded-[var(--mp-radius-surface)] transition-colors">
           <VirtualRows
             listKey="presets:list"
             items={otherRootPresets}
             dragId={draggedPresetId}
-            gap={4}
+            gap={8}
             estimate={64}
             render={renderPresetRow}
           />
         </div>
 
         {activeChat && !selectionMode && (
-          <p className="px-1 text-[0.625rem] text-[var(--muted-foreground)]/60">
+          <p className="px-1 text-[0.6875rem] text-[var(--muted-foreground)]">
             {canAssignToActiveChat
               ? localizeUi("ui.panels.presetspanel.clickAPresetToEditHoverUseToAssign")
               : localizeUi("ui.panels.presetspanel.clickAPresetToEdit")}
@@ -1713,10 +1762,21 @@ export function PresetsPanel() {
           x={presetContextMenu.menu.x}
           y={presetContextMenu.menu.y}
           targetDocument={presetContextMenu.menu.targetDocument}
+          title={presetContextMenu.menu.data.name}
           onClose={presetContextMenu.close}
           items={((): ContextMenuItem[] => {
             const target = presetContextMenu.menu.data;
             return [
+              ...chatResourceItems({ version: 1, kind: "preset", ids: [target.id], label: target.name }),
+              ...(canAssignToActiveChat && activePresetId === target.id
+                ? [
+                    {
+                      label: localizeUi("ui.panels.presetspanel.unassignFromChat"),
+                      icon: <Check size="0.75rem" />,
+                      onSelect: () => selectPreset(target.id),
+                    },
+                  ]
+                : []),
               ...(!target.isDefault
                 ? [
                     {
@@ -1729,6 +1789,7 @@ export function PresetsPanel() {
               {
                 label: localizeUi("ui.contextMenu.moveToFolder"),
                 icon: <FolderInput size="0.75rem" />,
+                dividerBefore: true,
                 onSelect: () => {
                   void (async () => {
                     try {
@@ -1752,6 +1813,11 @@ export function PresetsPanel() {
                 },
               },
               {
+                label: localizeUi("ui.panels.presetspanel.replacePresetPicture"),
+                icon: <Camera size="0.75rem" />,
+                onSelect: () => handlePickPresetImage(target.id),
+              },
+              {
                 label: localizeUi("ui.presets.sectionstab.duplicate"),
                 icon: <Copy size="0.75rem" />,
                 onSelect: () => duplicatePreset.mutate(target.id),
@@ -1764,7 +1830,9 @@ export function PresetsPanel() {
                 onSelect: () => {
                   void (async () => {
                     const message = localizeUi("ui.panels.agentspanel.deleteValue1", { value1: target.name });
-                    if (
+                    if (!target.isStock) {
+                      deleteWithUndo(target.id, target.name, () => deletePreset.mutateAsync(target.id));
+                    } else if (
                       await showConfirmDialog({
                         title: localizeUi("ui.panels.presetspanel.deletePreset_a513ba6"),
                         message: target.isStock
@@ -1909,12 +1977,12 @@ function RegexSection({
             listKey={`presets:regex:${folder.id}`}
             items={scripts}
             dragId={draggedRegexId}
-            gap={2}
+            gap={8}
             estimate={72}
             render={renderScript}
           />
         ) : subfolders.length === 0 ? (
-          <p className="mari-chrome-text-muted px-2 py-1 text-[0.625rem]">{localizeUi("regex.library.emptyFolder")}</p>
+          <p className="mari-chrome-text-muted px-3 py-2 text-[0.6875rem]">{localizeUi("regex.library.emptyFolder")}</p>
         ) : null}
       </PausableLibraryFolder>
     );
@@ -2031,7 +2099,7 @@ function RegexSection({
         data-touch-reorder-item="preset-regex"
         data-touch-reorder-index={index}
         className={cn(
-          "group flex flex-wrap items-start gap-2 rounded-xl p-2 transition-colors hover:bg-[var(--sidebar-accent)]",
+          "mp-surface group flex flex-wrap items-start gap-2 p-2",
           draggedRegexId === script.id && "opacity-40",
         )}
         draggable={reorderable && !selectionMode && regexDragReadyId === script.id}
@@ -2068,7 +2136,7 @@ function RegexSection({
         ) : reorderable ? (
           <button
             type="button"
-            className="mari-chrome-accent-text-muted mari-accent-animated mt-0.5 shrink-0 cursor-grab rounded p-0.5 opacity-100 transition-all hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-button-text-hover)] active:cursor-grabbing [@media(pointer:fine)]:opacity-0 [@media(pointer:fine)]:group-focus-within:opacity-100 [@media(pointer:fine)]:group-hover:opacity-100"
+            className="mari-chrome-accent-text-muted mari-accent-animated flex h-8 w-6 shrink-0 cursor-grab items-center justify-center rounded-(--mp-radius-control) opacity-100 transition-all hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-button-text-hover)] active:cursor-grabbing [@media(pointer:fine)]:opacity-0 [@media(pointer:fine)]:group-focus-within:opacity-100 [@media(pointer:fine)]:group-hover:opacity-100"
             title={localizeUi("ui.lorebooks.lorebookentryrow.dragToReorder")}
             onClick={(event) => event.stopPropagation()}
             onMouseDown={(event) => {
@@ -2092,12 +2160,15 @@ function RegexSection({
         ) : null}
         <Regex size="0.875rem" className="mt-0.5 shrink-0 text-[var(--marinara-chat-chrome-button-text)]" />
         <button
-          className={cn("min-w-0 flex-1 basis-[min(100%,10rem)] text-left", !enabled && "opacity-50")}
+          className={cn(
+            "min-w-0 flex-1 basis-[min(100%,10rem)] rounded-[var(--mp-radius-control)] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mp-accent)]",
+            !enabled && "opacity-50",
+          )}
           disabled={busy}
           onClick={() => (selectionMode ? toggleSelection(script.id) : openRegexDetail(script.id))}
         >
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="min-w-0 break-words text-xs font-medium">{script.name}</span>
+            <span className="min-w-0 break-words text-[0.8125rem] font-semibold">{script.name}</span>
             {isBuiltInRegexScript(script.id) && <BuiltInPresetBadge />}
             {paused && enabled && (
               <span
@@ -2111,7 +2182,7 @@ function RegexSection({
           </div>
           <div className="mt-0.5 flex min-w-0 items-center gap-1">
             <span
-              className="min-w-0 flex-1 truncate font-mono text-[0.5625rem] text-[var(--muted-foreground)]"
+              className="min-w-0 flex-1 truncate font-mono text-[0.6875rem] text-[var(--muted-foreground)]"
               title={localizeUi("ui.panels.regexsection.value1Value2", {
                 value1: script.findRegex,
                 value2: script.flags,
@@ -2166,14 +2237,14 @@ function RegexSection({
                 disabled={busy}
                 onClick={(event) => openMoveMenu(event.currentTarget, [script.id])}
                 size="small"
-                className="shrink-0 p-1"
+                className={ROW_ICON_ACTION}
               >
                 <FolderInput size="0.8125rem" />
               </Button>
             )}
             <IconButton
               size="small"
-              className="shrink-0 p-1"
+              className={ROW_ICON_ACTION}
               label={localizeUi("ui.characters.characterregexsection.editRegex")}
               onClick={() => openRegexDetail(script.id)}
             >
@@ -2181,7 +2252,7 @@ function RegexSection({
             </IconButton>
             <IconButton
               size="small"
-              className="shrink-0 p-1"
+              className={ROW_ICON_ACTION}
               label={localizeUi("ui.characters.characterregexsection.deleteRegex")}
               onClick={async () => {
                 if (
@@ -2273,36 +2344,40 @@ function RegexSection({
               : undefined,
         }}
       />
-      <div className="flex flex-col gap-1">
-        <div className="mb-1.5 px-1 text-[0.625rem] text-[var(--muted-foreground)]">
+      <div className="flex flex-col gap-2">
+        <div className="px-1 text-[0.6875rem] text-[var(--muted-foreground)]">
           {localizeUi("ui.panels.regexsection.findReplacePatternsAppliedToAiOutputOrUser")}
         </div>
+        <LibrarySectionHeader
+          title={localizeUi("ui.library.section.regexes")}
+          onNewFolder={() => void handleCreateFolder()}
+        />
         {foldersError && (
           <p role="alert" className="text-xs text-[var(--destructive)]">
             {localizeUi("regex.library.loadFailed")}
           </p>
         )}
         {regexImportError && (
-          <div className="mb-1 rounded-md border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-highlight-bg)] px-2 py-1.5 text-xs text-[var(--marinara-chat-chrome-panel-text)]">
+          <div className="rounded-[var(--mp-radius-surface)] border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-highlight-bg)] px-3 py-2 text-xs text-[var(--marinara-chat-chrome-panel-text)]">
             {regexImportError}
           </div>
         )}
-        {regexImportWarning && <div className="mb-1 px-1 text-xs text-amber-500">{regexImportWarning}</div>}
-        {regexImportSuccess && <div className="mb-1 px-1 text-xs text-green-500">{regexImportSuccess}</div>}
+        {regexImportWarning && <div className="px-1 text-xs text-amber-500">{regexImportWarning}</div>}
+        {regexImportSuccess && <div className="px-1 text-xs text-green-500">{regexImportSuccess}</div>}
         {sortedRegexScripts.length === 0 && folders.length === 0 ? (
-          <p className="mari-chrome-text-muted px-1 py-2 text-[0.625rem]">
+          <p className="mari-chrome-text-muted px-3 py-2 text-[0.6875rem]">
             {localizeUi("ui.panels.regexsection.noRegexesYet")}
           </p>
         ) : searching && visibleScripts.length === 0 ? (
-          <p className="mari-chrome-text-muted px-1 py-2 text-[0.625rem]">{localizeUi("search.panels.noMatches")}</p>
+          <p className="mari-chrome-text-muted px-3 py-2 text-[0.6875rem]">{localizeUi("search.panels.noMatches")}</p>
         ) : (
-          <div data-preset-regex-root className="flex flex-col gap-0.5">
+          <div data-preset-regex-root className="flex flex-col gap-2">
             {flat ? (
               <VirtualRows
                 listKey="presets:regex:flat"
                 items={visibleScripts}
                 dragId={draggedRegexId}
-                gap={2}
+                gap={8}
                 estimate={72}
                 render={renderScript}
               />
@@ -2313,7 +2388,7 @@ function RegexSection({
                   listKey="presets:regex:root"
                   items={rowsByFolder.get(null) ?? []}
                   dragId={draggedRegexId}
-                  gap={2}
+                  gap={8}
                   estimate={72}
                   render={renderScript}
                 />
@@ -2544,12 +2619,12 @@ function FunctionsSection({
             listKey={`presets:tools:${folder.id}`}
             items={tools}
             dragId={draggedFunctionId}
-            gap={2}
+            gap={8}
             estimate={72}
             render={renderTool}
           />
         ) : subfolders.length === 0 ? (
-          <p className="mari-chrome-text-muted px-2 py-1 text-[0.625rem]">
+          <p className="mari-chrome-text-muted px-3 py-2 text-[0.6875rem]">
             {localizeUi("functions.library.emptyFolder")}
           </p>
         ) : null}
@@ -2665,7 +2740,7 @@ function FunctionsSection({
         data-touch-reorder-item="preset-function"
         data-touch-reorder-index={index}
         className={cn(
-          "group flex flex-wrap items-start gap-2 rounded-xl p-2 transition-colors hover:bg-[var(--sidebar-accent)]",
+          "mp-surface group flex flex-wrap items-start gap-2 p-2",
           draggedFunctionId === tool.id && "opacity-40",
         )}
         draggable={reorderable && !selectionMode && functionDragReadyId === tool.id}
@@ -2702,7 +2777,7 @@ function FunctionsSection({
         ) : reorderable ? (
           <button
             type="button"
-            className="mari-chrome-accent-text-muted mari-accent-animated mt-0.5 shrink-0 cursor-grab rounded p-0.5 opacity-100 transition-all hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-button-text-hover)] active:cursor-grabbing [@media(pointer:fine)]:opacity-0 [@media(pointer:fine)]:group-focus-within:opacity-100 [@media(pointer:fine)]:group-hover:opacity-100"
+            className="mari-chrome-accent-text-muted mari-accent-animated flex h-8 w-6 shrink-0 cursor-grab items-center justify-center rounded-(--mp-radius-control) opacity-100 transition-all hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-button-text-hover)] active:cursor-grabbing [@media(pointer:fine)]:opacity-0 [@media(pointer:fine)]:group-focus-within:opacity-100 [@media(pointer:fine)]:group-hover:opacity-100"
             title={localizeUi("ui.lorebooks.lorebookentryrow.dragToReorder")}
             onClick={(event) => event.stopPropagation()}
             onMouseDown={(event) => {
@@ -2726,12 +2801,15 @@ function FunctionsSection({
         ) : null}
         <Wrench size="0.875rem" className="mt-0.5 shrink-0 text-[var(--marinara-chat-chrome-button-text)]" />
         <button
-          className={cn("min-w-0 flex-1 basis-[min(100%,10rem)] text-left", !enabled && "opacity-50")}
+          className={cn(
+            "min-w-0 flex-1 basis-[min(100%,10rem)] rounded-[var(--mp-radius-control)] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mp-accent)]",
+            !enabled && "opacity-50",
+          )}
           disabled={busy}
           onClick={() => (selectionMode ? toggleSelection(tool.id) : openToolDetail(tool.id))}
         >
           <div className="flex min-w-0 items-center gap-1">
-            <span className="min-w-0 flex-1 truncate font-mono text-xs font-medium" title={tool.name}>
+            <span className="min-w-0 flex-1 truncate font-mono text-[0.8125rem] font-semibold" title={tool.name}>
               {tool.name}
             </span>
             {paused && enabled && (
@@ -2756,7 +2834,7 @@ function FunctionsSection({
               </span>
             )}
           </div>
-          <div className="mt-0.5 truncate text-[0.5625rem] text-[var(--muted-foreground)]">
+          <div className="mt-0.5 truncate text-[0.6875rem] text-[var(--muted-foreground)]">
             {tool.description || localizeUi("ui.panels.agentcard.noDescription")}
           </div>
         </button>
@@ -2798,14 +2876,14 @@ function FunctionsSection({
                 disabled={busy}
                 onClick={(event) => openMoveMenu(event.currentTarget, [tool.id])}
                 size="small"
-                className="shrink-0 p-1"
+                className={ROW_ICON_ACTION}
               >
                 <FolderInput size="0.8125rem" />
               </Button>
             )}
             <IconButton
               size="small"
-              className="shrink-0 p-1"
+              className={ROW_ICON_ACTION}
               label={localizeUi("ui.panels.functionssection.editFunction")}
               onClick={() => openToolDetail(tool.id)}
             >
@@ -2813,7 +2891,7 @@ function FunctionsSection({
             </IconButton>
             <IconButton
               size="small"
-              className="shrink-0 p-1"
+              className={ROW_ICON_ACTION}
               label={localizeUi("ui.agents.tooleditor.deleteFunction")}
               onClick={async () => {
                 if (
@@ -2905,21 +2983,25 @@ function FunctionsSection({
               : undefined,
         }}
       />
-      <div className="flex flex-col gap-1">
-        <div className="mb-1.5 px-1 text-[0.625rem] text-[var(--muted-foreground)]">
+      <div className="flex flex-col gap-2">
+        <div className="px-1 text-[0.6875rem] text-[var(--muted-foreground)]">
           {localizeUi("ui.panels.functionssection.customFunctionCallsAvailableFromChatSettings")}
         </div>
+        <LibrarySectionHeader
+          title={localizeUi("ui.library.section.tools")}
+          onNewFolder={() => void handleCreateFolder()}
+        />
         {functionImportError && (
-          <div className="mb-1 rounded-md border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-highlight-bg)] px-2 py-1.5 text-xs text-[var(--marinara-chat-chrome-panel-text)]">
+          <div className="rounded-[var(--mp-radius-surface)] border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-highlight-bg)] px-3 py-2 text-xs text-[var(--marinara-chat-chrome-panel-text)]">
             {functionImportError}
           </div>
         )}
-        {functionImportSuccess && <div className="mb-1 px-1 text-xs text-green-500">{functionImportSuccess}</div>}
+        {functionImportSuccess && <div className="px-1 text-xs text-green-500">{functionImportSuccess}</div>}
         {functionImportReviews.length > 0 && (
           <section
             aria-live="polite"
             aria-label={localizeUi("ui.panels.functionssection.executableImportReviewTitle")}
-            className="mb-2 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/45 p-2.5"
+            className="mb-2 rounded-[var(--mp-radius-surface)] border border-[var(--border)] bg-[var(--secondary)]/45 p-3"
           >
             <div className="flex items-start gap-2">
               <ShieldCheck aria-hidden="true" size="0.9375rem" className="mt-0.5 shrink-0 text-[var(--primary)]" />
@@ -2993,19 +3075,19 @@ function FunctionsSection({
           </p>
         )}
         {customToolRows.length === 0 && folders.length === 0 ? (
-          <p className="mari-chrome-text-muted px-1 py-2 text-[0.625rem]">
+          <p className="mari-chrome-text-muted px-3 py-2 text-[0.6875rem]">
             {localizeUi("ui.panels.functionssection.noFunctionsYet")}
           </p>
         ) : searching && visibleTools.length === 0 ? (
-          <p className="mari-chrome-text-muted px-1 py-2 text-[0.625rem]">{localizeUi("search.panels.noMatches")}</p>
+          <p className="mari-chrome-text-muted px-3 py-2 text-[0.6875rem]">{localizeUi("search.panels.noMatches")}</p>
         ) : (
-          <div data-preset-functions-root className="flex flex-col gap-0.5">
+          <div data-preset-functions-root className="flex flex-col gap-2">
             {flat ? (
               <VirtualRows
                 listKey="presets:tools:flat"
                 items={visibleTools}
                 dragId={draggedFunctionId}
-                gap={2}
+                gap={8}
                 estimate={72}
                 render={renderTool}
               />
@@ -3016,7 +3098,7 @@ function FunctionsSection({
                   listKey="presets:tools:root"
                   items={rowsByFolder.get(null) ?? []}
                   dragId={draggedFunctionId}
-                  gap={2}
+                  gap={8}
                   estimate={72}
                   render={renderTool}
                 />

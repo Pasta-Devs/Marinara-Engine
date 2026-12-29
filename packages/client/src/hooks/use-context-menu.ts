@@ -91,8 +91,8 @@ export function useContextMenu<T = void>(options?: UseContextMenuOptions) {
   }, []);
 
   useEffect(() => {
-    if (!enabled) setMenu(null);
-  }, [enabled]);
+    if (disabled) setMenu(null);
+  }, [disabled]);
 
   useEffect(() => {
     if (!menu) return;
@@ -107,8 +107,11 @@ export function useContextMenu<T = void>(options?: UseContextMenuOptions) {
 
   const open = useCallback(
     (event: ReactMouseEvent, data: T): boolean => {
-      if (!enabled) return false;
-      if (shouldYieldNativeContextMenu(event.nativeEvent, { allowSelection })) return false;
+      // The ⋯ button and long press are the only way to a row's actions on touch, so the right-click switches and
+      // guards don't apply to them.
+      const asked = "mariRowMenu" in event.nativeEvent;
+      if (!asked && (!enabled || shouldYieldNativeContextMenu(event.nativeEvent, { allowSelection }))) return false;
+      if (disabled) return false;
 
       event.preventDefault();
       event.stopPropagation();
@@ -129,7 +132,7 @@ export function useContextMenu<T = void>(options?: UseContextMenuOptions) {
       });
       return true;
     },
-    [enabled, allowSelection, close],
+    [enabled, disabled, allowSelection, close],
   );
 
   return { menu, open, close, enabled };

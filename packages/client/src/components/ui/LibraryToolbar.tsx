@@ -8,6 +8,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import {
   ArrowUpDown,
@@ -93,7 +94,6 @@ interface LibraryToolbarProps {
 // (which .mari-panel-gradient-button does not, so Add alone would shrink) and the unlayered .mari-chrome-control--primary
 // and .mari-panel-gradient-button padding beat plain utilities.
 export const ACTION_BUTTON_LAYOUT = "min-w-0 flex-1 !shrink !px-2 text-xs";
-const FOLDER_BUTTON_LAYOUT = "flex-1 justify-start text-[0.6875rem]";
 /** Grey, as a button that can't be used here, though a click still says why. */
 const UNAVAILABLE_BUTTON = "cursor-not-allowed grayscale opacity-45";
 const SEGMENTED_BUTTON =
@@ -393,7 +393,6 @@ export function buildFolderCollapseActions(
  * Rows are typed props rather than slots so a new panel gets the same markup instead of a drifting copy.
  */
 export function LibraryToolbar({
-  tabActive = true,
   tone,
   library,
   create,
@@ -406,17 +405,8 @@ export function LibraryToolbar({
   children,
 }: LibraryToolbarProps) {
   const { t: localizeUi } = useUiTranslation();
-  const importBlocked = Boolean(importAction.disabledReason);
-  const actionRowRef = useRef<HTMLDivElement>(null);
   const [moreMenu, setMoreMenu] = useState<{ x: number; y: number; keyboard: boolean } | null>(null);
   const isUnified = importAction.unified === true;
-  const actionLabels = {
-    add: localizeUi("ui.librarytoolbar.add"),
-    import: isUnified ? localizeUi("ui.librarytoolbar.importExport") : localizeUi("ui.librarytoolbar.import"),
-  };
-  // The second argument only tells the fit check when to measure again: when a word changes (the language) or a
-  // button comes or goes. The words themselves are read from the row.
-  const showIcons = useActionIconsFit(actionRowRef, [actionLabels.add, actionLabels.import].join("\n"), tabActive);
   const moreLabel = moreActions?.label ?? localizeUi("ui.librarytoolbar.moreActions");
   const allMoreItems: ContextMenuItem[] = [
     ...(select
@@ -429,158 +419,208 @@ export function LibraryToolbar({
           },
         ]
       : []),
+    {
+      label: importAction.label,
+      icon: isUnified ? <ArrowUpDown size="0.75rem" /> : <Download size="0.75rem" />,
+      // Never disabled: a blocked import still reaches the panel, which says why.
+      onSelect: importAction.onClick,
+    },
+    ...(folder
+      ? [
+          {
+            label: folder.label,
+            icon: <FolderPlus size="0.75rem" />,
+            disabled: folder.disabled,
+            onSelect: folder.onCreate,
+          },
+        ]
+      : []),
+    ...(folder?.toggle
+      ? [
+          {
+            label: folder.toggle.label,
+            icon: folder.toggle.active ? <Check size="0.75rem" /> : <ArrowUpDown size="0.75rem" />,
+            onSelect: folder.toggle.onToggle,
+          },
+        ]
+      : []),
     ...(moreActions?.items ?? []),
   ];
 
+  // The panel's top bar holds these when the toolbar is on screen; a hidden tab (no boxes) keeps them to itself.
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [headerSlot, setHeaderSlot] = useState<Element | null>(null);
+  const [dockSlot, setDockSlot] = useState<Element | null>(null);
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    const find = () => {
+      const panel = row.getClientRects().length
+        ? row.closest('[data-component="RightPanel"], .mari-snap-float__panel')
+        : null;
+      setHeaderSlot(panel?.querySelector("[data-panel-actions]") ?? null);
+      setDockSlot(panel?.querySelector("[data-panel-dock]") ?? null);
+    };
+    find();
+    const observer = new ResizeObserver(find);
+    observer.observe(row);
+    return () => {
+      observer.disconnect();
+      setHeaderSlot(null);
+      setDockSlot(null);
+    };
+  }, []);
+
+  const createButton = (
+    <button
+      type="button"
+      onClick={create.onClick}
+      className={`mari-panel-gradient-button mari-panel-gradient--${tone} h-(--mp-height) w-(--mp-height) shrink-0 !min-h-(--mp-height) !p-0`}
+      aria-label={create.label}
+      title={create.title}
+      data-tour={`add-${tone}`}
+    >
+      <Plus size="1.125rem" />
+    </button>
+  );
+
+  const actions = (
+    <>
+      {allMoreItems.length > 0 && (
+        <>
+          <IconButton
+            size="tool"
+            onClick={(event) => {
+              const rect = event.currentTarget.getBoundingClientRect();
+              setMoreMenu({ x: rect.right, y: rect.bottom + 4, keyboard: event.detail === 0 });
+            }}
+            selected={select?.active}
+            className="p-0!"
+            data-tour={`more-${tone}`}
+            label={moreLabel}
+            aria-haspopup="menu"
+            aria-expanded={Boolean(moreMenu)}
+          >
+            <MoreHorizontal size="0.875rem" aria-hidden="true" />
+          </IconButton>
+          {moreMenu && (
+            <ContextMenu
+              x={moreMenu.x}
+              y={moreMenu.y}
+              align="end"
+              autoFocus={moreMenu.keyboard}
+              onClose={() => setMoreMenu(null)}
+              items={allMoreItems}
+            />
+          )}
+        </>
+      )}
+      {!dockSlot && createButton}
+    </>
+  );
+
+  const searchField = (
+    <>
+      <SearchInput
+        value={search.value}
+        onChange={search.onChange}
+        label={search.placeholder}
+        placeholder={search.placeholder}
+        size="compact"
+        className="h-(--mp-height) min-w-0 flex-1"
+      />
+      {sort && (
+        <div className="relative" title={localizeUi("ui.panels.agentspanel.sortOrder")}>
+          {/* The sort icon below stands in for the Select's own chevron, so that one is hidden. */}
+          <Select
+            value={sort.value}
+            options={[
+              {
+                value: "custom",
+                label: localizeUi("dragDrop.manualOrder"),
+                description: localizeUi("dragDrop.manualOrderHelp"),
+              },
+              ...librarySortOptions(localizeUi, {
+                az: "name-asc",
+                za: "name-desc",
+                newest: "newest",
+                oldest: "oldest",
+              }),
+              ...(sort.extraOptions ?? []).map((option) => ({ value: option.value, label: option.label })),
+              ...(sort.tokenSort
+                ? librarySortOptions(localizeUi, { mostTokens: "tokens-desc", fewestTokens: "tokens-asc" })
+                : []),
+            ]}
+            onChange={sort.onChange}
+            searchable={false}
+            className="mari-chrome-field mari-chrome-sort-field mari-accent-animated h-(--mp-height) !w-(--mp-height) !px-0 py-0 [&>span]:sr-only [&>svg]:hidden"
+            label={sort.label}
+          />
+          <ArrowUpDown
+            size="0.875rem"
+            className="mari-chrome-field-icon mari-accent-animated pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+          />
+        </div>
+      )}
+    </>
+  );
+
+  const libraryLink = "mari-chrome-control mari-chrome-control--panel mari-chrome-control--accent flex-1";
+
   return (
     <>
+      <div ref={rowRef} className="flex gap-1.5">
+        {dockSlot
+          ? createPortal(
+              <div className="flex items-center gap-2 px-3 py-2">
+                {searchField}
+                {createButton}
+              </div>,
+              dockSlot,
+            )
+          : searchField}
+        {headerSlot ? createPortal(actions, headerSlot) : actions}
+      </div>
+
       {library &&
         (library.openLibrary ? (
-          <SegmentedButtons
-            buttons={[{ ...library.download, tour: `download-${tone}` }, library.openLibrary]}
-            dataComponent={library.dataComponent}
-          />
+          <div className="flex items-center justify-between gap-2" data-component={library.dataComponent}>
+            {[
+              { ...library.download, tour: `download-${tone}` },
+              { ...library.openLibrary, tour: undefined },
+            ].map(({ label, title, icon: Icon, onClick, disabledReason, tour }) => (
+              <button
+                key={label}
+                type="button"
+                onClick={onClick}
+                className={cn(libraryLink, disabledReason && UNAVAILABLE_BUTTON)}
+                title={disabledReason ?? title ?? label}
+                aria-disabled={disabledReason ? true : undefined}
+                data-tour={tour}
+              >
+                <Icon size="0.8125rem" />
+                {label}
+              </button>
+            ))}
+          </div>
         ) : (
           <Button
+            variant="accent"
+            size="panel"
             onClick={library.download.onClick}
-            variant="primary"
-            className="w-full text-xs"
+            className="w-full"
             data-component={library.dataComponent}
             title={library.download.title}
           >
             <library.download.icon size="0.875rem" />
             {library.download.label}
             {library.download.badge && (
-              <span className="rounded-md bg-[var(--marinara-chat-chrome-accent,var(--primary))] px-1.5 py-0.5 text-[0.625rem] font-semibold leading-none text-[var(--primary-foreground)]">
+              <span className="rounded-full bg-[var(--marinara-chat-chrome-accent,var(--primary))] px-1.5 py-0.5 text-[0.625rem] font-semibold leading-none text-[var(--primary-foreground)]">
                 {library.download.badge}
               </span>
             )}
           </Button>
         ))}
-
-      {/* Add and Import / Export: two equal halves aligned with the Download | Open Library row above. */}
-      <div ref={actionRowRef} className="flex gap-2">
-        <button
-          type="button"
-          onClick={create.onClick}
-          className={`mari-panel-gradient-button mari-panel-gradient--${tone} ${ACTION_BUTTON_LAYOUT}`}
-          aria-label={create.label}
-          title={create.title}
-          data-tour={`add-${tone}`}
-        >
-          <ActionContent icon={Plus} label={actionLabels.add} showIcon={showIcons} />
-        </button>
-        <Button
-          // aria-disabled, not disabled: the title stays reachable, and the click still reaches the panel's
-          // handler so it can say why (Agents shows a toast, the only explanation on touch screens).
-          onClick={() => importAction.onClick()}
-          data-library-toolbar-secondary=""
-          variant="primary"
-          className={cn(ACTION_BUTTON_LAYOUT, importBlocked && UNAVAILABLE_BUTTON)}
-          aria-label={importAction.label}
-          aria-disabled={importBlocked || undefined}
-          title={importAction.disabledReason ?? importAction.title}
-          data-tour={`import-${tone}`}
-        >
-          <ActionContent icon={isUnified ? ArrowUpDown : Download} label={actionLabels.import} showIcon={showIcons} />
-        </Button>
-      </div>
-
-      <div className="flex gap-1.5">
-        <SearchInput
-          value={search.value}
-          onChange={search.onChange}
-          label={search.placeholder}
-          placeholder={search.placeholder}
-          size="compact"
-          className="h-10 flex-1 md:h-9"
-        />
-        {sort && (
-          <div className="relative" title={localizeUi("ui.panels.agentspanel.sortOrder")}>
-            {/* The sort icon below stands in for the Select's own chevron, so that one is hidden. */}
-            <Select
-              value={sort.value}
-              options={[
-                {
-                  value: "custom",
-                  label: localizeUi("dragDrop.manualOrder"),
-                  description: localizeUi("dragDrop.manualOrderHelp"),
-                },
-                ...librarySortOptions(localizeUi, {
-                  az: "name-asc",
-                  za: "name-desc",
-                  newest: "newest",
-                  oldest: "oldest",
-                }),
-                ...(sort.extraOptions ?? []).map((option) => ({ value: option.value, label: option.label })),
-                ...(sort.tokenSort
-                  ? librarySortOptions(localizeUi, { mostTokens: "tokens-desc", fewestTokens: "tokens-asc" })
-                  : []),
-              ]}
-              onChange={sort.onChange}
-              searchable={false}
-              className="mari-chrome-field mari-chrome-sort-field mari-accent-animated h-10 py-0 pl-2.5 pr-7 text-[0.6875rem] md:h-9 [&>svg]:hidden"
-              label={sort.label}
-            />
-            <ArrowUpDown
-              size="0.625rem"
-              className="mari-chrome-field-icon mari-chrome-sort-icon mari-accent-animated pointer-events-none absolute right-2 top-1/2 -translate-y-1/2"
-            />
-          </div>
-        )}
-        {allMoreItems.length > 0 && (
-          <>
-            <IconButton
-              onClick={(event) => {
-                const rect = event.currentTarget.getBoundingClientRect();
-                setMoreMenu({ x: rect.right, y: rect.bottom + 4, keyboard: event.detail === 0 });
-              }}
-              size="small"
-              selected={select?.active}
-              className="h-10 w-10 shrink-0 justify-center p-0! md:h-9 md:w-9"
-              label={moreLabel}
-              aria-haspopup="menu"
-              aria-expanded={Boolean(moreMenu)}
-            >
-              <MoreHorizontal size="0.875rem" aria-hidden="true" />
-            </IconButton>
-            {moreMenu && (
-              <ContextMenu
-                x={moreMenu.x}
-                y={moreMenu.y}
-                align="end"
-                autoFocus={moreMenu.keyboard}
-                onClose={() => setMoreMenu(null)}
-                items={allMoreItems}
-              />
-            )}
-          </>
-        )}
-      </div>
-
-      {folder && (
-        <div className="flex flex-col gap-0.5">
-          <div className="flex items-center gap-1">
-            <Button size="small" onClick={folder.onCreate} disabled={folder.disabled} className={FOLDER_BUTTON_LAYOUT}>
-              <FolderPlus size="0.75rem" />
-              {folder.label}
-            </Button>
-            {folder.toggle && (
-              <Button
-                size="small"
-                selected={folder.toggle.active}
-                aria-pressed={folder.toggle.active}
-                onClick={folder.toggle.onToggle}
-                className={FOLDER_BUTTON_LAYOUT}
-              >
-                <ArrowUpDown size="0.75rem" />
-                {folder.toggle.label}
-              </Button>
-            )}
-          </div>
-          {folder.helper && <p className="mari-folder-helper">{folder.helper}</p>}
-        </div>
-      )}
 
       {children}
     </>

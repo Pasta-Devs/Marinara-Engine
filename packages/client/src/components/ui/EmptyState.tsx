@@ -23,7 +23,12 @@ export function EmptyState({
 }) {
   return (
     <div className={cn("flex flex-col items-center gap-2 py-8 text-center", className)}>
-      <div className={cn("animate-float flex h-12 w-12 items-center justify-center rounded-2xl", tileClassName)}>
+      <div
+        className={cn(
+          "animate-float flex h-12 w-12 items-center justify-center rounded-(--mp-radius-surface)",
+          tileClassName,
+        )}
+      >
         {icon}
       </div>
       <p className="mari-chrome-text-muted text-xs">{message}</p>

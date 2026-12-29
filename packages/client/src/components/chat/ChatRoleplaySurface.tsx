@@ -1,4 +1,5 @@
 import { useQueries, useQueryClient } from "@tanstack/react-query";
+import { AutoLoadMore } from "../ui/AutoLoadMore";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { normalizeAdvancedMemorySettings, normalizeSemanticSummaryRetrievalSettings } from "@marinara-engine/shared";
 import { toastError } from "../../lib/error-text";
@@ -99,7 +100,7 @@ import { TrackerPanelBubble } from "./TrackerPanelBubble";
 import { PHONE_BUBBLE_SIZE_PX, WINDOW_BUBBLE_SIZE_PX, WINDOW_MARGIN_PX } from "../../lib/floating-window-layout";
 import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { CHAT_TOOLBAR_ICON_GAP_CLASS, getChatToolbarButtonClass } from "./ChatToolbarControls";
-import { HISTORY_PAGER_BUTTON_CLASS, TranscriptWindowControls } from "./TranscriptWindowControls";
+import { TranscriptWindowControls } from "./TranscriptWindowControls";
 import { EndSceneBar } from "./SceneBanner";
 import { ChatCommonOverlays, type ChatSettingsTools } from "./ChatCommonOverlays";
 import { useProvideChatGalleryActions } from "../../hooks/use-chat-gallery-actions";
@@ -2174,14 +2175,12 @@ function RoleplayContent({
               >
                 {hasNextPage && (
                   <div className="mari-chat-load-more mb-3 flex justify-center">
-                    <button
-                      onClick={handleLoadMoreClick}
-                      disabled={isFetchingNextPage}
-                      className={HISTORY_PAGER_BUTTON_CLASS}
-                    >
-                      {isFetchingNextPage ? <Spinner size="sm" /> : <ChevronUp size="0.75rem" />}
-                      {localizeUi("ui.chat.chatroleplaysurface.loadMore")}
-                    </button>
+                    <AutoLoadMore
+                      key={messagesLength}
+                      busy={isFetchingNextPage}
+                      paused={transcriptWindow.hiddenBeforeCount > 0}
+                      onLoadMore={handleLoadMoreClick}
+                    />
                   </div>
                 )}
 

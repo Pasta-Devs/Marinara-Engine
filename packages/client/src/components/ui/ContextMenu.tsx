@@ -4,11 +4,13 @@
 // `Popover`: `MenuItems`, `moveMenuFocus` and `useDismiss`.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { motion, useDragControls } from "framer-motion";
+import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
 import { useDismiss } from "../../hooks/use-dismiss";
 import { BOTTOM_SHEET_CLASS } from "./neutral-surface-styles";
 import { MenuItems, moveMenuFocus, POPOVER_Z_INDEX, type MenuItem } from "./Popover";
-import { NARROW_TOUCH_PHONE_QUERY } from "../../hooks/use-match-media";
+import { NARROW_TOUCH_PHONE_QUERY, REDUCED_MOTION_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 
 export type ContextMenuItem = MenuItem;
 
@@ -17,6 +19,8 @@ export interface ContextMenuProps {
   x: number;
   y: number;
   items: ContextMenuItem[];
+  /** Names what the menu acts on. Shown on the phone sheet, where the row is no longer beside it. */
+  title?: string;
   onClose: () => void;
   /** Visual treatment for destructive items. Defaults to the semantic destructive color. */
   destructiveTone?: "destructive" | "accent";
@@ -62,6 +66,7 @@ export function ContextMenu({
   x,
   y,
   items,
+  title,
   onClose,
   destructiveTone = "destructive",
   autoFocus = false,
@@ -80,6 +85,9 @@ export function ContextMenu({
   // On a touch phone the menu is an action sheet: rows a thumb can hit, no hunting near the finger.
   const [sheet] = useState(() => win.matchMedia(NARROW_TOUCH_PHONE_QUERY).matches);
 
+  const { t } = useTranslation();
+  const drag = useDragControls();
+  const still = useMatchMedia(REDUCED_MOTION_QUERY);
   // Escape, a press outside, back, and a press on the opener (which only closes).
   useDismiss(ref, true, onClose, { openerRef: opener, swallowOutsideClick: catchOutside });
 
@@ -150,29 +158,55 @@ export function ContextMenu({
     <>
       {/* Catches the outside tap: the outside-press handler closes the menu and the tap lands here, not on the page. */}
       {sheet && <div aria-hidden="true" data-layer-backdrop className="fixed inset-0 bg-black/55" style={{ zIndex }} />}
-      <div
-        ref={ref}
-        role="menu"
-        style={
-          sheet
-            ? { position: "fixed", left: 0, right: 0, bottom: 0, zIndex }
-            : { position: "fixed", left: pos.left, top: pos.top, zIndex }
-        }
-        className={
-          sheet
-            ? cn(
-                "mari-menu mari-context-menu max-h-[80dvh] overflow-y-auto px-2 animate-fade-in-up",
-                BOTTOM_SHEET_CLASS,
-              )
-            : cn(
-                "mari-menu mari-context-menu max-h-[calc(var(--mari-visual-viewport-height,100dvh)-0.5rem)] min-w-[12rem] max-w-[min(20rem,calc(100vw-0.5rem))] overflow-y-auto py-1 animate-fade-in-up",
-                chatStyle && "mari-chat-style-surface",
-              )
-        }
-        onContextMenu={(e) => e.preventDefault()}
-      >
-        <MenuItems items={items} onClose={onClose} sheet={sheet} destructiveTone={destructiveTone} />
-      </div>
+      {sheet ? (
+        <motion.div
+          ref={ref}
+          role="menu"
+          style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex }}
+          className={cn("mari-menu mari-context-menu flex max-h-[85dvh] flex-col px-2", BOTTOM_SHEET_CLASS)}
+          initial={still ? false : { y: "100%" }}
+          animate={{ y: 0 }}
+          transition={{ type: "spring", stiffness: 420, damping: 38 }}
+          drag="y"
+          dragListener={false}
+          dragControls={drag}
+          dragConstraints={{ top: 0, bottom: 0 }}
+          dragElastic={{ top: 0, bottom: 0.7 }}
+          onDragEnd={(_, info) => {
+            if (info.offset.y > 80 || info.velocity.y > 500) onClose();
+          }}
+          onContextMenu={(e) => e.preventDefault()}
+        >
+          {/* Only the grab handle and title drag the sheet, so a long list still scrolls. */}
+          <div className="shrink-0 touch-none pt-2" onPointerDown={(e) => drag.start(e)}>
+            <div aria-hidden="true" className="mx-auto mb-1 h-1.5 w-10 rounded-full bg-[var(--muted-foreground)]/40" />
+            {title && <div className="mari-sheet-title">{title}</div>}
+          </div>
+          <div className="min-h-0 overflow-y-auto overscroll-contain">
+            <MenuItems items={items} onClose={onClose} sheet destructiveTone={destructiveTone} />
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="my-1.5 h-12 shrink-0 rounded-2xl bg-[color-mix(in_srgb,var(--foreground)_10%,transparent)] text-base font-bold text-[var(--foreground)] active:scale-[0.98]"
+          >
+            {t("ui.menu.cancel")}
+          </button>
+        </motion.div>
+      ) : (
+        <div
+          ref={ref}
+          role="menu"
+          style={{ position: "fixed", left: pos.left, top: pos.top, zIndex }}
+          className={cn(
+            "mari-menu mari-context-menu max-h-[calc(var(--mari-visual-viewport-height,100dvh)-0.5rem)] min-w-[12rem] max-w-[min(20rem,calc(100vw-0.5rem))] overflow-y-auto py-1 animate-fade-in-up",
+            chatStyle && "mari-chat-style-surface",
+          )}
+          onContextMenu={(e) => e.preventDefault()}
+        >
+          <MenuItems items={items} onClose={onClose} sheet={false} destructiveTone={destructiveTone} />
+        </div>
+      )}
     </>,
     doc.body,
   );

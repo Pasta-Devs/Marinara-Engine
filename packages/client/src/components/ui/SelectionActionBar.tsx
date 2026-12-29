@@ -104,8 +104,8 @@ export function SelectionActionBar({
           </button>
         )}
       </div>
-      {secondaryActions && <div className="mb-2 flex gap-2">{secondaryActions}</div>}
-      <div className="flex gap-2">
+      <div className="flex gap-1.5 [&>*]:min-w-0 [&>*]:flex-1">
+        {secondaryActions}
         {extraAction}
         <Button
           onClick={onExport}
@@ -133,15 +133,7 @@ export function SelectionActionBar({
   if (isPanelFooter) {
     return (
       <>
-        <div
-          aria-hidden="true"
-          className={cn(
-            "shrink-0",
-            secondaryActions
-              ? "h-[calc(8.5rem+var(--mari-bottom-clearance))]"
-              : "h-[calc(6rem+var(--mari-bottom-clearance))]",
-          )}
-        />
+        <div aria-hidden="true" className="h-[calc(7rem+var(--mari-bottom-clearance))] shrink-0" />
         {actionBar}
       </>
     );

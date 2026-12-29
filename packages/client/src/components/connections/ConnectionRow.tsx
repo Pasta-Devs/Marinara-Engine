@@ -97,7 +97,8 @@ export type ConnectionRowData = {
 export const isMediaRow = (row: Pick<ConnectionRowData, "provider">) => row.provider in MEDIA_KIND;
 
 /** The ⋯ beside a row or card heading: the shared quiet icon button. */
-export const ROW_BUTTON = "mari-chrome-control mari-chrome-control--icon mari-chrome-control--quiet";
+export const ROW_BUTTON =
+  "mari-chrome-control mari-chrome-control--tool !size-8 [@media(pointer:coarse)]:!size-11 aria-expanded:bg-(--mp-surface-hover) max-md:!size-11";
 
 /** The menus are portalled, but React events still bubble to the row; keep them off its click. */
 const stop = (event: { stopPropagation: () => void }) => event.stopPropagation();
@@ -228,7 +229,12 @@ export function ConnectionRow({
     ...(onToggleStar && !starred
       ? [{ label: t("connections.accounts.row.star"), icon: <Star size="0.75rem" />, onSelect: onToggleStar }]
       : []),
-    { label: t("connections.row.editModel"), icon: <Pencil size="0.75rem" />, onSelect: openEditor },
+    {
+      label: t("connections.row.editModel"),
+      icon: <Pencil size="0.75rem" />,
+      onSelect: openEditor,
+      dividerBefore: true,
+    },
     ...(onMove && moveTargets?.length
       ? [
           {
@@ -285,6 +291,7 @@ export function ConnectionRow({
       icon: <Trash2 size="0.75rem" />,
       onSelect: () => void remove(),
       destructive: true,
+      dividerBefore: true,
     },
   ];
 

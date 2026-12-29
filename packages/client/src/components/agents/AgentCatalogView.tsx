@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { Button } from "../ui/Button";
 import {
   Check,
   ChevronRight,
@@ -850,7 +851,7 @@ export function AgentCatalogView() {
             <div className={cn("space-y-2 border-b border-[var(--border)]/50 p-3 md:hidden", !showAside && "hidden")}>
               {searchField}
               <AgentModeFilter value={modeFilter} onChange={setModeFilter} />
-              <div className="flex flex-wrap gap-1.5 pb-0.5">
+              <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 py-0.5 [scrollbar-width:none]">
                 {[
                   ...navItems.map((item) => ({
                     target: item.page as OrganizerPage,
@@ -863,21 +864,20 @@ export function AgentCatalogView() {
                     count: sectionEntries.length,
                   })),
                 ].map((chip) => (
-                  <button
+                  <Button
                     key={chip.target.kind === "section" ? chip.target.id : chip.target.kind}
-                    type="button"
                     onClick={() => go(chip.target)}
                     aria-pressed={isCurrent(chip.target)}
                     className={cn(
-                      "mari-chrome-control h-8 shrink-0 px-3 text-xs",
-                      isCurrent(chip.target) && "mari-chrome-control--selected",
+                      "h-8 shrink-0 rounded-(--mp-radius-control) px-3 text-xs [@media(pointer:coarse)]:h-10",
                     )}
+                    selected={isCurrent(chip.target)}
                   >
                     {chip.label}
                     {chip.count > 0 && chip.target.kind !== "home" && (
                       <span className="ml-1 tabular-nums text-[var(--muted-foreground)]">{chip.count}</span>
                     )}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>

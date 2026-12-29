@@ -1,3 +1,5 @@
+import { useCallback } from "react";
+import type { ContextMenuItem } from "../ui/ContextMenu";
 import { MessageSquarePlus, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { requestChatResourceAssignment, type ChatResourceDragPayload } from "../../lib/chat-resource-drag";
@@ -38,5 +40,25 @@ export function ChatResourceActionButton({
     >
       <Icon size="0.75rem" className={iconClassName} />
     </button>
+  );
+}
+
+/** The same action for a row's context menu, which is where it lives on touch. */
+export function useChatResourceMenuItems(): (payload: ChatResourceDragPayload) => ContextMenuItem[] {
+  const { t } = useTranslation();
+  const chat = useChatStore((state) => state.activeChat);
+  return useCallback(
+    (payload) => {
+      const result = chat ? resolveChatResourceDropAction(payload, chat) : null;
+      if (!result || result.type === "blocked") return [];
+      return [
+        {
+          label: t("ui.chat.chatresourceactionbutton.addToActiveChat", { name: payload.label }),
+          icon: <MessageSquarePlus size="0.75rem" />,
+          onSelect: () => requestChatResourceAssignment(payload),
+        },
+      ];
+    },
+    [chat, t],
   );
 }

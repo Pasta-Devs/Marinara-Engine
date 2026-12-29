@@ -114,7 +114,7 @@ test("shell panel focus returns to its opener and profile import is keyboard rea
   const sidebarToggle = page.locator('[data-tour="sidebar-toggle"]');
   await sidebarToggle.click();
   const sidebar = page.locator('[data-component="ChatSidebar"]');
-  const search = sidebar.getByRole("textbox", { name: "Search conversations", exact: true });
+  const search = sidebar.getByRole("searchbox", { name: "Search conversations", exact: true });
   await search.fill("no matching chat");
   await search.press("Escape");
   await expect(search).toHaveValue("");
@@ -173,6 +173,8 @@ test("Float pops Chats and a library panel out into their own free windows (#102
   if (testInfo.project.name.includes("mobile")) {
     // Phones and tablets keep the sheet: nothing floats there.
     await expect(page.getByRole("button", { name: "Float Chats", exact: true })).toHaveCount(0);
+    await page.locator('[data-component="ChatSidebar"] .mari-sidebar-header').click({ button: "right" });
+    await expect(page.getByRole("menuitem", { name: "Float Chats", exact: true })).toHaveCount(0);
     return;
   }
 
@@ -180,9 +182,14 @@ test("Float pops Chats and a library panel out into their own free windows (#102
   const sidebar = await page.locator('[data-component="SidebarSlotPanel"]').boundingBox();
   if (!sidebar) throw new Error("The sidebar has no box");
 
-  /** Clicks the panel's Float button: its window opens free, away from where the sidebar was, and says to drag it. */
+  /** Picks Float from the panel header's right-click menu: its window opens free, away from where the sidebar was, and says to drag it. */
   async function floatOut(title: string, component: string) {
-    await page.getByRole("button", { name: `Float ${title}`, exact: true }).click();
+    const header =
+      title === "Chats"
+        ? page.locator('[data-component="ChatSidebar"] .mari-sidebar-header')
+        : page.locator('[data-component="RightPanel"] .mari-right-panel-header');
+    await header.click({ button: "right" });
+    await page.getByRole("menuitem", { name: `Float ${title}`, exact: true }).click();
     const window = page.locator(`[data-component="${component}"]`);
     await expect(window).toHaveAttribute("data-snap-float", "free");
     await expect(slot).toHaveAttribute("aria-hidden", "true");
@@ -200,9 +207,11 @@ test("Float pops Chats and a library panel out into their own free windows (#102
     await expect(hint).toHaveText("Drag and drop it");
     await expect(hint).toHaveAttribute("aria-live", "polite");
     // It takes only the room the title and the buttons leave.
+    const buttons = window.locator("header > div").last();
+    const [hintBox, buttonsBox] = await Promise.all([hint.boundingBox(), buttons.boundingBox()]);
+    expect(hintBox!.x + hintBox!.width).toBeLessThanOrEqual(buttonsBox!.x);
+    // The keyboard's Dock button, off screen until focused.
     const dock = window.getByRole("button", { name: `Dock ${title} back into the sidebar`, exact: true });
-    const [hintBox, dockBox] = await Promise.all([hint.boundingBox(), dock.boundingBox()]);
-    expect(hintBox!.x + hintBox!.width).toBeLessThanOrEqual(dockBox!.x);
     return { window, panel, hint, dock };
   }
 
@@ -237,17 +246,21 @@ test("Float pops Chats and a library panel out into their own free windows (#102
   await expect(chats.window).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("characters-float-beside-chats.png") });
 
-  // Dock puts it back, and the hint goes with the window.
-  await characters.dock.click();
+  // Dock, from the header's right-click menu, puts it back, and the hint goes with the window.
+  await characters.window.locator("header").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Dock Characters back into the sidebar", exact: true }).click();
   await expect(characters.window).toHaveCount(0);
   await expect(slot).toHaveAttribute("aria-hidden", "false");
-  await expect(page.getByRole("button", { name: "Float Characters", exact: true })).toBeVisible();
+  // The keyboard's Float button is back in the sidebar's header, and shows once focused.
+  const floatAgain = page.getByRole("button", { name: "Float Characters", exact: true });
+  await floatAgain.focus();
+  await expect(floatAgain).toBeFocused();
 
   // Reopened after a reload, the window does not say it again: only Float does.
   await page.reload();
   await page.locator('[data-tour="sidebar-toggle"]').click();
   await expect(chats.window).toHaveAttribute("data-snap-float", "free");
-  await expect(chats.dock).toBeVisible();
+  await expect(chats.dock).toHaveCount(1);
   await expect(chats.hint).toHaveText("");
 });
 
@@ -278,7 +291,7 @@ test("chat sidebar keeps loading while initial requests retry", async ({ page })
     await activity.fill("");
     await activity.press("Escape");
     await expectChatsActive(page, true);
-    const search = sidebar.getByRole("textbox", { name: "Search conversations", exact: true });
+    const search = sidebar.getByRole("searchbox", { name: "Search conversations", exact: true });
     await search.fill("unmatched search");
     await search.press("Escape");
     await expect(search).toHaveValue("");

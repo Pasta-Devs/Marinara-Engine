@@ -14,6 +14,7 @@ import {
   parseChatResourceDragPayload,
   type ChatResourceDragPayload,
 } from "../lib/chat-resource-drag";
+import { openRowMenu } from "../lib/row-menu";
 
 type TouchFolderDragState = {
   id: string;
@@ -480,6 +481,7 @@ export function useTouchFolderDrag({
       if (drag.active || dragRef.current !== drag) return;
       clearDragTimer(drag);
       drag.active = true;
+      if (drag.touchIdentifier !== null) navigator.vibrate?.(10);
       drag.sourceElement.style.touchAction = TOUCH_DRAG_ACTIVE_TOUCH_ACTION;
       createPreviewElement(drag);
       drag.sourceElement.setAttribute("data-drag-source", "true");
@@ -519,6 +521,14 @@ export function useTouchFolderDrag({
     (drop = false) => {
       const drag = dragRef.current;
       if (!drag) return;
+      // Lifted and let go without moving: the finger asked for the row's menu, not a reorder.
+      const held =
+        drop &&
+        drag.active &&
+        drag.touchIdentifier !== null &&
+        drag.ids.length < 2 &&
+        Math.hypot(drag.lastX - drag.startX, drag.lastY - drag.startY) < 8;
+      if (held) drop = false;
       const found = drop && drag.active ? updateDropFeedback(drag, optionsRef.current) : null;
       const nestInto = found && "nest" in found ? found.nest : null;
       const insertion = found && "target" in found ? found : null;
@@ -526,6 +536,7 @@ export function useTouchFolderDrag({
       stopAutoScroll(drag);
       const insertionElement = insertion ? drag.feedbackElement : null;
       restoreSourceElement(drag);
+      if (held) window.setTimeout(() => openRowMenu(drag.sourceElement), 0);
       if (drag.active && drag.touchIdentifier === null) {
         // Escape can cancel before mouseup. Suppress that gesture's eventual release click,
         // while allowing a fresh pointer press or keyboard activation immediately.

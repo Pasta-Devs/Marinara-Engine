@@ -103,7 +103,7 @@ export function ServiceRow({
         {(hasCount || billingWord || details.length > 0 || problem || warning) && (
           <span
             data-connection-identity-meta
-            className="mt-0.5 flex min-w-0 items-center gap-2 text-xs text-[var(--muted-foreground)]"
+            className="mt-0.5 flex min-w-0 items-center gap-2 text-[0.6875rem] text-[var(--muted-foreground)]"
           >
             <span className="min-w-0 truncate">
               {hasCount && <span data-connection-group-count>{count}</span>}
@@ -128,17 +128,17 @@ export function ServiceRow({
     "flex min-w-0 flex-1 items-center text-left",
     md ? "min-h-11 gap-3 py-1 pe-1" : "min-h-9 gap-4 py-1 ps-3 pe-1",
     onPictureClick && "ps-3",
-    onClick && cn("rounded-lg disabled:cursor-not-allowed disabled:opacity-50", FOCUS),
+    onClick && cn("rounded-(--mp-radius-control) disabled:cursor-not-allowed disabled:opacity-50", FOCUS),
   );
 
   return (
     <>
       <div
         className={cn(
-          "relative flex min-w-0 items-center rounded-lg",
+          "relative flex min-w-0 items-center rounded-(--mp-radius-control)",
           md && "mari-connection-card-head",
-          onClick && !button.disabled && "transition-colors hover:bg-foreground/[0.04]",
-          current && "bg-foreground/[0.06]",
+          onClick && !button.disabled && "transition-colors hover:bg-(--mp-surface)",
+          current && "bg-(--mp-selected)",
           className,
         )}
       >
@@ -148,7 +148,10 @@ export function ServiceRow({
             onClick={(event) => onPictureClick(menuAt(event))}
             aria-label={t("connections.picture.change", { name: account.name })}
             title={t("connections.picture.change", { name: account.name })}
-            className={cn("-m-0.5 flex shrink-0 items-center justify-center rounded-xl p-0.5", FOCUS)}
+            className={cn(
+              "-m-0.5 flex shrink-0 items-center justify-center rounded-(--mp-radius-control) p-0.5",
+              FOCUS,
+            )}
           >
             {tileNode}
           </button>

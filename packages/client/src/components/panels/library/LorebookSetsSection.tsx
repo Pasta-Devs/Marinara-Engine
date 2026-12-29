@@ -1,6 +1,9 @@
 // Lorebooks panel: saved lorebook sets (#9672). A set is a named list of lorebooks that the
 // New Roleplay wizard and agents' fixed sources can pick in one go. It only references the
 // lorebooks (no copies), and picking it copies the list, so changes made there never reach it.
+import { ContextMenu } from "../../ui/ContextMenu";
+import { LibraryRowActions, LibraryDeleteButton } from "../../ui/LibraryRowActions";
+import { useContextMenu } from "../../../hooks/use-context-menu";
 import { useEffect, useRef, useState } from "react";
 import { ChevronRight, Layers, Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -27,6 +30,7 @@ export function LorebookSetsSection() {
   const deleteSet = useDeleteLibraryFolder("lorebook-sets");
   const [open, setOpen] = useState(false);
   const [openSetId, setOpenSetId] = useState<string | null>(null);
+  const rowMenu = useContextMenu<(typeof sets)[number]>();
 
   const handleCreate = () =>
     createSet.mutate(
@@ -52,13 +56,13 @@ export function LorebookSetsSection() {
   };
 
   return (
-    <div data-component="LorebookSetsSection" className="flex flex-col gap-0.5">
-      <div className="flex items-center gap-1">
+    <div data-component="LorebookSetsSection" className="mt-2 flex flex-col gap-2">
+      <div className="flex items-center gap-2">
         <button
           type="button"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
-          className="flex min-w-0 flex-1 items-center gap-1.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-[var(--sidebar-accent)]/40 max-md:min-h-11"
+          className="mp-label min-h-[var(--mp-height)]! min-w-0 flex-1 rounded-[var(--mp-radius-control)] text-left transition-colors hover:bg-[var(--mp-surface-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mp-accent)]"
         >
           <ChevronRight
             size="0.75rem"
@@ -68,18 +72,14 @@ export function LorebookSetsSection() {
             )}
           />
           <Layers size="0.75rem" className="mari-chrome-accent-icon shrink-0" />
-          <span className="mari-chrome-text-muted min-w-0 flex-1 truncate text-xs font-medium">
-            {t("lorebook.sets.title")}
-          </span>
-          {sets.length > 0 && (
-            <span className="shrink-0 text-[0.5625rem] text-[var(--muted-foreground)]">{sets.length}</span>
-          )}
+          <span className="min-w-0 flex-1 truncate">{t("lorebook.sets.title")}</span>
+          {sets.length > 0 && <span className="shrink-0">{sets.length}</span>}
         </button>
         <Button
+          size="panel"
           onClick={handleCreate}
           disabled={createSet.isPending}
-          size="small"
-          className="shrink-0 whitespace-nowrap text-[0.6875rem] active:scale-90 max-md:min-h-11"
+          className="shrink-0 whitespace-nowrap"
         >
           <Plus size="0.75rem" />
           {t("lorebook.sets.create")}
@@ -88,21 +88,24 @@ export function LorebookSetsSection() {
       <SmoothFolderContent
         open={open}
         className="ml-4 border-l border-[var(--border)]/20 pb-1 pl-1"
-        innerClassName="flex flex-col gap-0.5"
+        innerClassName="flex flex-col gap-2"
       >
         {sets.length === 0 ? (
-          <p className="mari-chrome-text-muted py-2 text-[0.625rem] italic">{t("lorebook.sets.empty")}</p>
+          <p className="mari-chrome-text-muted px-3 py-2 text-[0.6875rem]">{t("lorebook.sets.empty")}</p>
         ) : (
           sets.map((set) => {
             const isOpen = openSetId === set.id;
             return (
               <div key={set.id} className="flex flex-col">
-                <div className="group relative flex items-center">
+                <div
+                  className="mp-surface group relative flex items-center"
+                  onContextMenu={(event) => rowMenu.open(event, set)}
+                >
                   <button
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setOpenSetId(isOpen ? null : set.id)}
-                    className="flex min-w-0 flex-1 items-center gap-1.5 rounded-lg px-2 py-1.5 pr-10 text-left transition-colors hover:bg-[var(--sidebar-accent)]/40 max-md:min-h-11"
+                    className="flex min-h-11 min-w-0 flex-1 items-center gap-1.5 rounded-[var(--mp-radius-surface)] px-3 py-1.5 text-left [@media(pointer:coarse)]:pr-12 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mp-accent)]"
                   >
                     <ChevronRight
                       size="0.75rem"
@@ -111,22 +114,17 @@ export function LorebookSetsSection() {
                         isOpen && "rotate-90",
                       )}
                     />
-                    <span className="min-w-0 flex-1 truncate text-xs">{set.name}</span>
-                    <span className="shrink-0 text-[0.5625rem] text-[var(--muted-foreground)]">
+                    <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold">{set.name}</span>
+                    <span className="shrink-0 text-[0.6875rem] text-[var(--muted-foreground)]">
                       {t("lorebook.sets.lorebookCount", { count: set.itemIds.length })}
                     </span>
                   </button>
-                  <div className="absolute right-2 top-1/2 flex shrink-0 -translate-y-1/2 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] px-1 py-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 max-md:opacity-100">
-                    <button
-                      type="button"
-                      onClick={() => void handleDelete(set)}
-                      className="flex items-center justify-center rounded-md p-1 text-[var(--destructive)] active:scale-90"
-                      title={t("lorebook.sets.delete")}
-                      aria-label={t("lorebook.sets.deleteNamed", { name: set.name })}
-                    >
-                      <Trash2 size="0.75rem" />
-                    </button>
-                  </div>
+                  <LibraryRowActions>
+                    <LibraryDeleteButton
+                      label={t("lorebook.sets.deleteNamed", { name: set.name })}
+                      onDelete={() => void handleDelete(set)}
+                    />
+                  </LibraryRowActions>
                 </div>
                 {isOpen && <LorebookSetEditor set={set} />}
               </div>
@@ -134,6 +132,23 @@ export function LorebookSetsSection() {
           })
         )}
       </SmoothFolderContent>
+      {rowMenu.menu && (
+        <ContextMenu
+          x={rowMenu.menu.x}
+          y={rowMenu.menu.y}
+          targetDocument={rowMenu.menu.targetDocument}
+          title={rowMenu.menu.data.name}
+          onClose={rowMenu.close}
+          items={[
+            {
+              label: t("lorebook.sets.delete"),
+              icon: <Trash2 size="0.75rem" />,
+              destructive: true,
+              onSelect: () => void handleDelete(rowMenu.menu!.data),
+            },
+          ]}
+        />
+      )}
     </div>
   );
 }
@@ -183,7 +198,7 @@ function LorebookSetEditor({ set }: { set: LibraryFolder }) {
           onKeyDown={(event) => {
             if (event.key === "Enter") event.currentTarget.blur();
           }}
-          className="h-9 w-full min-w-0 rounded-lg px-3 text-base md:text-xs"
+          className="h-[var(--mp-height)] w-full min-w-0 rounded-[var(--mp-radius-control)]! px-3 text-base md:text-xs"
         />
       </label>
       <LorebookListField
@@ -193,7 +208,7 @@ function LorebookSetEditor({ set }: { set: LibraryFolder }) {
         onToggle={(id) => (itemIds.includes(id) ? saveItems([], [id]) : saveItems([id]))}
         onAdd={(ids) => saveItems(ids)}
         ariaLabel={t("lorebook.sets.lorebooks", { name: set.name })}
-        triggerClassName="mari-chrome-field min-h-10 w-full min-w-0 rounded-lg px-3 py-2 text-base md:text-xs"
+        triggerClassName="mari-chrome-field min-h-[var(--mp-height)] w-full min-w-0 rounded-[var(--mp-radius-control)] px-3 py-2 text-base md:text-xs"
       />
     </div>
   );

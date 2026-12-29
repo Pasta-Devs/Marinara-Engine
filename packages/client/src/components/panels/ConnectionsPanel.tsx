@@ -4,6 +4,10 @@
 // column on a wide panel; a narrow one drills in. Search narrows the blocks in place: a Connection that matches
 // shows all its Models, and its fold still works. With no Connection yet the panel teaches the first step and shows
 // the Jobs summary.
+import { LibrarySectionHeader } from "../ui/LibrarySectionHeader";
+import { PanelListSkeleton } from "../ui/PanelStates";
+import { Select } from "../ui/Select";
+import { isConnectionFlagTrue } from "../../lib/connection-filters";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import {
   Briefcase,
@@ -37,6 +41,7 @@ import {
   useMoveConnection,
   useLocalServers,
   type CachedCatalogFacts,
+  useTestConnection,
 } from "../../hooks/use-connections";
 import { useConnectionAccounts, useFeatureModels } from "../../hooks/use-connection-accounts";
 import { useConnectionViewItems } from "../../hooks/use-connection-view-items";
@@ -90,7 +95,6 @@ import {
   moveTargetsFor,
 } from "../connections/ConnectionGroup";
 import { ServiceRow } from "../connections/ServiceRow";
-import { ConnectionHeading } from "../connections/ConnectionHeading";
 import { ConnectionJobsPage, useJobsHasAttention } from "../connections/ConnectionDefaults";
 import { ConnectionFolderGroup, useFolderChooser } from "../connections/ConnectionFolderGroup";
 import { DeviceDetail, SMALL_ACTION, useDeviceEngines, useLocalModelUsedBy } from "../connections/DeviceDetail";
@@ -237,6 +241,8 @@ export function ConnectionsPanel() {
   const [searchFolded, setSearchFolded] = useState<string[]>([]);
   /** Only Connections that are Off or need a key (panel ⋯ menu). */
   const [needsAttention, setNeedsAttention] = useState(false);
+  const [providerFilter, setProviderFilter] = useState("all");
+  const testConnection = useTestConnection();
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -294,9 +300,17 @@ export function ConnectionsPanel() {
   }, [accounts, connectionsList, sort]);
   const accountById = useMemo(() => new Map((accounts ?? []).map((account) => [account.id, account])), [accounts]);
 
+  const activeProvider = grouped.all.some((group) => group.account.provider === providerFilter)
+    ? providerFilter
+    : "all";
+  const ofProvider = useCallback(
+    (group: { account: { provider: string } }) => activeProvider === "all" || group.account.provider === activeProvider,
+    [activeProvider],
+  );
   const query = search.trim().toLowerCase();
   const visible = useMemo(() => {
-    const groups = narrowGroups(grouped.all, query, needsAttention, testFailures);
+    const shown = grouped.all.filter(ofProvider);
+    const groups = narrowGroups(shown, query, needsAttention, testFailures);
     return {
       groups,
       // Models without a Connection and on-device engines have no key to miss.
@@ -307,7 +321,7 @@ export function ConnectionsPanel() {
           ? engines.filter((engine) => engine.name.toLowerCase().includes(query))
           : engines,
     };
-  }, [engines, grouped, needsAttention, query, testFailures]);
+  }, [engines, grouped, needsAttention, ofProvider, query, testFailures]);
 
   // Group by folder: the user's folders in their order, then the Models in none. A folder's subfolders (#10402) sit
   // inside it, above its Models, in the same order, and its count takes in theirs. A search or the attention filter
@@ -354,7 +368,7 @@ export function ConnectionsPanel() {
           sort,
           accountManualOrder?.ids,
         );
-        const visibleGroups = narrowGroups(groups, query, needsAttention, testFailures);
+        const visibleGroups = narrowGroups(groups.filter(ofProvider), query, needsAttention, testFailures);
         const visibleStandalone = needsAttention
           ? []
           : rowsWithoutAccount.filter((row) => connectionMatchesSearch(row, query));
@@ -386,6 +400,7 @@ export function ConnectionsPanel() {
     grouped.all,
     knownFolderIds,
     needsAttention,
+    ofProvider,
     query,
     sort,
     sortedFolders,
@@ -1086,11 +1101,9 @@ export function ConnectionsPanel() {
         role="group"
         aria-label={deviceTitle}
         data-connection-device-card
-        className="mari-connection-group flex min-w-0 flex-col gap-2"
+        className="mari-connection-group !rounded-(--mp-radius-surface) flex min-w-0 flex-col gap-2"
       >
-        <div className="px-1.5 pt-0.5">
-          <ConnectionHeading title={deviceTitle} />
-        </div>
+        <span className="mp-label">{deviceTitle}</span>
         <div id="connection-device-engines" className="mari-connection-model-well min-w-0">
           {engines.map((engine) => {
             const key = `device:${engine.item}`;
@@ -1183,7 +1196,7 @@ export function ConnectionsPanel() {
     <div className="flex flex-col gap-2">
       {loadFailed ? (
         // A failed load never looks like an empty list.
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3" role="alert">
+        <div className="rounded-(--mp-radius-surface) bg-(--mp-surface) p-3" role="alert">
           <div className="flex items-start gap-2.5">
             <CloudOff size="1rem" className="mt-0.5 shrink-0 text-[var(--muted-foreground)]" />
             <div className="min-w-0 flex-1">
@@ -1203,15 +1216,11 @@ export function ConnectionsPanel() {
           </button>
         </div>
       ) : isLoading ? (
-        <div className="flex flex-col gap-2 py-2">
-          {[1, 2].map((i) => (
-            <div key={i} className="shimmer h-12 rounded-xl" />
-          ))}
-        </div>
+        <PanelListSkeleton />
       ) : noConnections ? (
         <>
           {/* First run: one question, the providers people already know, one tap to the key step. */}
-          <section aria-labelledby="connections-empty-title" className="mari-connection-empty flex flex-col gap-3 p-4">
+          <section aria-labelledby="connections-empty-title" className="mari-connection-empty flex flex-col gap-4 p-3">
             <h3 id="connections-empty-title" className="text-[0.9375rem] font-semibold text-[var(--foreground)]">
               {t("connections.list.emptyTitle")}
             </h3>
@@ -1226,11 +1235,11 @@ export function ConnectionsPanel() {
                       ? openModal("device-detail", { item: "local-model" })
                       : openModal("create-connection", { service })
                   }
-                  className="flex min-h-[3.25rem] min-w-0 items-center gap-2 rounded-xl border border-[var(--border)] px-2 py-1.5 text-left transition-colors hover:bg-[var(--marinara-chat-chrome-highlight-bg)]"
+                  className="mp-surface flex min-h-[3.25rem] min-w-0 items-center gap-2 px-2 py-1.5 text-left"
                 >
                   <ServiceTile service={service} />
                   <span className="flex min-w-0 flex-col">
-                    <span className="text-[0.8125rem] font-medium [overflow-wrap:anywhere]">
+                    <span className="text-[0.8125rem] font-semibold [overflow-wrap:anywhere]">
                       {service === "local_model" ? t("connections.add.device.local_model") : PROVIDERS[service].name}
                     </span>
                     {FIRST_RUN_TAGS[service] && (
@@ -1242,30 +1251,21 @@ export function ConnectionsPanel() {
                 </button>
               ))}
             </div>
-            <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => openModal("create-connection")}
-                data-tour="all-connection-services"
-                className="flex min-h-9 items-center gap-1 text-[0.8125rem] font-medium text-[var(--foreground)] underline-offset-2 hover:underline max-md:min-h-11"
-              >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Button size="panel" onClick={() => openModal("create-connection")} data-tour="all-connection-services">
                 {t("connections.list.allProviders")}
                 <ChevronRight size="0.875rem" aria-hidden />
-              </button>
-              <button
-                type="button"
-                onClick={() => openModal("import-connection")}
-                className="min-h-9 text-xs text-[var(--muted-foreground)] underline underline-offset-2 hover:text-[var(--foreground)] max-md:min-h-11"
-              >
+              </Button>
+              <Button size="panel" onClick={() => openModal("import-connection")}>
                 {t("connections.list.importConnections")}
-              </button>
+              </Button>
             </div>
           </section>
         </>
       ) : (
         <>
           {selectionMode && (
-            <label className="mb-1 flex min-h-11 cursor-pointer items-center gap-2 px-2 text-xs">
+            <label className="flex min-h-(--mp-height) cursor-pointer items-center gap-2 rounded-(--mp-radius-control) px-3 text-xs font-semibold transition-colors hover:bg-(--mp-surface)">
               <Checkbox
                 checked={selectableRows.length > 0 && selectableRows.every((row) => selectedIds.has(row.id))}
                 disabled={bulkBusy || selectableRows.length === 0}
@@ -1292,21 +1292,18 @@ export function ConnectionsPanel() {
           {needsAttention && (
             <p
               data-connections-attention-filter
-              className="flex items-center gap-2 px-1 text-[0.6875rem] text-[var(--muted-foreground)]"
+              className="flex items-center justify-between gap-2 text-[0.6875rem] text-[var(--muted-foreground)]"
             >
               {t("connections.list.attentionOnly")}
-              <button
-                type="button"
-                onClick={() => setNeedsAttention(false)}
-                className={cn(
-                  "rounded underline underline-offset-2 hover:text-[var(--foreground)] max-md:min-h-11",
-                  FOCUS,
-                )}
-              >
+              <Button size="panel" onClick={() => setNeedsAttention(false)}>
                 {t("connections.list.showAll")}
-              </button>
+              </Button>
             </p>
           )}
+          <LibrarySectionHeader
+            title={t("connections.tabs.accounts")}
+            onNewFolder={() => void handleCreateFolder({ switchToFolderView: !byFolder })}
+          />
           {byFolder &&
             folderGroups
               .filter(({ folder }) => !folder || !connectionFolderTree.parentOf(folder.id))
@@ -1326,7 +1323,7 @@ export function ConnectionsPanel() {
                   {visible.standalone.map((row) => renderRow(row))}
                 </div>
               ) : (
-                <div className="mari-connection-group">
+                <div className="mari-connection-group !rounded-(--mp-radius-surface)">
                   <ServiceRow
                     account={{ name: t("connections.accounts.section.other"), provider: "custom" }}
                     rows={[]}
@@ -1356,13 +1353,15 @@ export function ConnectionsPanel() {
   } else if (current === "other") {
     detail = (
       <div className="flex flex-col gap-0.5">
-        <p className="px-1.5 pb-1 text-xs font-semibold text-[var(--muted-foreground)]">
-          {t("connections.accounts.section.other")}
-        </p>
+        <p className="mp-label">{t("connections.accounts.section.other")}</p>
         {grouped.standalone.map((row) => renderRow(row))}
       </div>
     );
   }
+
+  const providers = [...new Set(grouped.all.map((group) => group.account.provider))];
+  const mainRow = connectionsList.find((row) => isConnectionFlagTrue((row as { isDefault?: unknown }).isDefault));
+  const mainAccount = mainRow?.accountId ? accountById.get(mainRow.accountId) : undefined;
 
   const header = !isLoading && !loadFailed && !noConnections && (
     <LibraryToolbar
@@ -1445,7 +1444,67 @@ export function ConnectionsPanel() {
           ...viewItems.badges,
         ],
       }}
-    />
+    >
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <button
+          type="button"
+          aria-pressed={needsAttention}
+          onClick={() => setNeedsAttention(!needsAttention)}
+          className={cn(
+            "flex h-8 items-center rounded-(--mp-radius-control) px-3 text-xs font-semibold transition-[color,background-color,transform] active:scale-95 [@media(pointer:coarse)]:h-9",
+            needsAttention
+              ? "!bg-[var(--marinara-chat-chrome-accent,var(--primary))] text-[var(--primary-foreground)]"
+              : "bg-(--mp-surface) text-[var(--foreground)] hover:bg-(--mp-surface-hover)",
+            FOCUS,
+          )}
+        >
+          {t("connections.list.attentionChip")}
+        </button>
+        {providers.length > 1 && (
+          <Select
+            value={activeProvider}
+            onChange={setProviderFilter}
+            label={t("connections.list.providerFilter")}
+            searchable={false}
+            className="mari-chrome-field h-8 !min-h-8 w-auto !rounded-(--mp-radius-control) px-3 text-xs font-semibold [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:!min-h-9"
+            options={[
+              { value: "all", label: t("connections.list.allProviders") },
+              ...providers.map((id) => ({ value: id, label: PROVIDERS[id as APIProvider]?.name ?? id })),
+            ]}
+          />
+        )}
+      </div>
+      {mainRow && (
+        <div
+          data-connections-main=""
+          className="flex shrink-0 items-center gap-3 rounded-(--mp-radius-surface) bg-(--mp-surface) p-3"
+        >
+          <div className="min-w-0 flex-1">
+            <div className="text-[0.6875rem] font-semibold text-(--mp-accent)">{t("connections.list.mainModel")}</div>
+            <div className="truncate text-[0.8125rem] font-semibold">{mainRow.name}</div>
+            <div className="truncate text-[0.6875rem] text-[var(--muted-foreground)]">
+              {[mainAccount?.name, mainRow.model].filter(Boolean).join(" · ")}
+            </div>
+            <div className="text-[0.6875rem] text-[var(--muted-foreground)]" role="status">
+              {testConnection.isPending
+                ? t("connections.list.testing")
+                : testFailures[mainRow.id] || (mainAccount && !accountReady(mainAccount, testFailures))
+                  ? t("connections.list.notReady")
+                  : t("connections.list.ready")}
+            </div>
+          </div>
+          <Button
+            variant="accent"
+            size="panel"
+            className="shrink-0 disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={testConnection.isPending}
+            onClick={() => testConnection.mutate(mainRow.id)}
+          >
+            {t("connections.list.test")}
+          </Button>
+        </div>
+      )}
+    </LibraryToolbar>
   );
 
   // One step back for the "‹ Connections" button and the phone's back gesture: focus returns to the row it left.
@@ -1513,20 +1572,11 @@ export function ConnectionsPanel() {
     ) : !wide && current && detail ? (
       <>
         {/* Pinned: the page can be long, and the way back stays in reach (the root's padding is pulled out so the row meets the panel edge). */}
-        <div className="sticky top-0 z-10 -mx-3 -mt-3 bg-[var(--background)] px-3 pb-1 pt-3 max-md:-mx-1.5 max-md:-mt-1.5 max-md:px-1.5 max-md:pt-1.5">
-          <button
-            ref={backRef}
-            type="button"
-            data-connections-back
-            onClick={showList}
-            className={cn(
-              "-ml-1 flex min-h-9 w-fit items-center gap-1 rounded-lg px-1 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] max-md:min-h-11",
-              FOCUS,
-            )}
-          >
+        <div className="sticky top-0 z-10 -mx-3 -mt-3 bg-[var(--background)] px-3 pb-1 pt-3">
+          <Button size="panel" ref={backRef} data-connections-back onClick={showList} className="w-fit">
             <ChevronLeft size="0.875rem" />
             {backLabel}
-          </button>
+          </Button>
         </div>
         {detail}
       </>
@@ -1540,7 +1590,7 @@ export function ConnectionsPanel() {
   return (
     <div
       ref={rootRef}
-      className="mari-connection-scope flex min-h-full flex-col gap-2 p-3 max-md:p-1.5"
+      className="mari-connection-scope flex min-h-full flex-col gap-2 p-3"
       data-connections-panel={wide ? "wide" : "narrow"}
       // How many Models the list holds once loaded: the search box shows from 8 (tests read it).
       data-connections-models={isLoading ? undefined : connectionsList.length}

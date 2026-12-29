@@ -1,4 +1,8 @@
 // Presets panel → Profiles tab. Game chats have no profiles.
+import { LibrarySectionHeader } from "../ui/LibrarySectionHeader";
+import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
+import { LibraryRowActions } from "../ui/LibraryRowActions";
+import { useContextMenu } from "../../hooks/use-context-menu";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Copy, Download, FolderInput, SlidersHorizontal, Star, Trash2, Upload } from "lucide-react";
@@ -8,7 +12,12 @@ import { AgentModeFilter, type AgentModeFilterValue } from "../agents/AgentModeF
 import { buildFolderCollapseActions, LibraryToolbar } from "../ui/LibraryToolbar";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { BuiltInPresetBadge } from "./BuiltInPresetBadge";
-import { PausableLibraryFolder, useLibraryMoveMenu, type EditingLibraryFolder } from "./PausableLibraryFolder";
+import {
+  PausableLibraryFolder,
+  ROW_ICON_ACTION,
+  useLibraryMoveMenu,
+  type EditingLibraryFolder,
+} from "./PausableLibraryFolder";
 import { api } from "../../lib/api-client";
 import { promptMoveToFolder, promptNewFolderName, showConfirmDialog } from "../../lib/app-dialogs";
 import { formatZipReadError, isZipFile, readFilesFromZip } from "../../lib/read-zip-text";
@@ -57,6 +66,7 @@ export function ProfilesSection({ tabActive, selectionMode, setSelectionMode, ac
   const deleteFolder = useDeleteLibraryFolder("profiles");
   const moveProfiles = useMoveLibraryItem("profiles");
   const [editingFolder, setEditingFolder] = useState<EditingLibraryFolder>(null);
+  const rowMenu = useContextMenu<ChatPreset>();
   const [search, setSearch] = useState("");
   const [modeFilter, setModeFilter] = useState<AgentModeFilterValue>("all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -277,6 +287,57 @@ export function ProfilesSection({ tabActive, selectionMode, setSelectionMode, ac
     }
   };
 
+  const rowMenuItems = (profile: ChatPreset): ContextMenuItem[] => [
+    {
+      label: localizeUi(
+        profile.isActive ? "chat.settingsProfile.default.current" : "chat.settingsProfile.default.markForMode",
+      ),
+      icon: <Star size="0.75rem" />,
+      disabled: profile.isActive,
+      onSelect: () => setActiveProfile.mutate(profile.id),
+    },
+    ...(folders.length > 0
+      ? [
+          {
+            label: localizeUi("ui.panels.backgroundpicker.moveToFolder"),
+            icon: <FolderInput size="0.75rem" />,
+            dividerBefore: true,
+            onSelect: () => {
+              const row = document.querySelector<HTMLButtonElement>(
+                `[data-settings-profile-row="${profile.id}"] button`,
+              );
+              if (row) openMoveMenu(row, [profile.id]);
+            },
+          },
+        ]
+      : []),
+    ...(profile.isDefault
+      ? []
+      : [
+          {
+            label: localizeUi("ui.panels.profilessection.duplicate"),
+            icon: <Copy size="0.75rem" />,
+            onSelect: () =>
+              duplicateProfile.mutate({
+                id: profile.id,
+                name: localizeUi("ui.panels.profilessection.copyName", { name: profile.name }).slice(0, 120),
+              }),
+          },
+          {
+            label: localizeUi("chat.settingsProfile.action.export"),
+            icon: <Download size="0.75rem" />,
+            onSelect: () => void exportProfiles([profile]),
+          },
+          {
+            label: localizeUi("chat.settingsProfile.action.delete"),
+            icon: <Trash2 size="0.75rem" />,
+            destructive: true,
+            dividerBefore: true,
+            onSelect: () => void handleDelete(profile),
+          },
+        ]),
+  ];
+
   const renderRow = (profile: ChatPreset) => {
     const isBulkSelected = selectedIds.has(profile.id);
     const canSelect = !profile.isDefault;
@@ -289,11 +350,12 @@ export function ProfilesSection({ tabActive, selectionMode, setSelectionMode, ac
       <div
         key={profile.id}
         data-settings-profile-row={profile.id}
+        onContextMenu={(event) => {
+          if (!selectionMode) rowMenu.open(event, profile);
+        }}
         className={cn(
-          "group relative flex items-center gap-3 rounded-xl p-2.5 transition-all hover:bg-[var(--sidebar-accent)] max-md:flex-wrap max-md:gap-y-1 [@media(pointer:coarse)]:flex-wrap [@media(pointer:coarse)]:gap-y-1",
-          selectionMode &&
-            isBulkSelected &&
-            "bg-[var(--marinara-chat-chrome-highlight-bg)] ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]",
+          "mp-surface group relative flex items-center gap-3 p-2.5 transition-all max-md:flex-wrap max-md:gap-y-1 [@media(pointer:coarse)]:flex-wrap [@media(pointer:coarse)]:gap-y-1",
+          selectionMode && isBulkSelected && "bg-[var(--mp-selected)]! ring-1 ring-[var(--mp-accent)]",
         )}
       >
         <button
@@ -302,7 +364,7 @@ export function ProfilesSection({ tabActive, selectionMode, setSelectionMode, ac
           disabled={selectionMode ? !canSelect : profile.isDefault}
           aria-pressed={selectionMode && canSelect ? isBulkSelected : undefined}
           title={profile.isDefault ? localizeUi("ui.panels.profilessection.builtInHint") : undefined}
-          className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] max-md:basis-40 [@media(pointer:coarse)]:basis-40"
+          className="flex min-w-0 flex-1 items-center gap-3 rounded-[var(--mp-radius-control)] text-left disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] max-md:basis-40 [@media(pointer:coarse)]:basis-40"
         >
           {selectionMode && (
             <span
@@ -317,12 +379,12 @@ export function ProfilesSection({ tabActive, selectionMode, setSelectionMode, ac
               {isBulkSelected && <Check size="0.75rem" />}
             </span>
           )}
-          <span className="mari-panel-gradient-surface mari-panel-gradient--presets relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-sm">
+          <span className="mari-panel-gradient-surface mari-panel-gradient--presets relative flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--mp-radius-control)] shadow-sm">
             <SlidersHorizontal size="1rem" />
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="flex min-w-0 items-center gap-1.5">
-              <span className="min-w-0 truncate text-sm font-medium leading-5" title={profile.name}>
+              <span className="min-w-0 truncate text-[0.8125rem] font-semibold leading-5" title={profile.name}>
                 {profile.name}
               </span>
               {profile.isDefault && <BuiltInPresetBadge />}
@@ -340,13 +402,13 @@ export function ProfilesSection({ tabActive, selectionMode, setSelectionMode, ac
         </button>
 
         {!selectionMode && (
-          <div className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 flex shrink-0 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] px-1 py-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover:opacity-100 [@media(pointer:fine)]:group-focus-within:opacity-100 max-md:static max-md:ml-auto max-md:translate-y-0 max-md:opacity-100 [@media(pointer:coarse)]:static [@media(pointer:coarse)]:ml-auto [@media(pointer:coarse)]:translate-y-0 [@media(pointer:coarse)]:opacity-100 group-hover:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto">
+          <LibraryRowActions>
             {folders.length > 0 && (
               <IconButton
                 onClick={(event) => openMoveMenu(event.currentTarget, [profile.id])}
                 disabled={moveProfiles.isPending}
                 size="small"
-                className="flex min-h-11 min-w-11 items-center justify-center"
+                className={ROW_ICON_ACTION}
                 label={localizeUi("ui.panels.backgroundpicker.moveToFolder")}
               >
                 <FolderInput size="0.75rem" />
@@ -360,7 +422,7 @@ export function ProfilesSection({ tabActive, selectionMode, setSelectionMode, ac
               aria-pressed={profile.isActive}
               size="small"
               selected={profile.isActive}
-              className="p-1.5"
+              className={ROW_ICON_ACTION}
               label={localizeUi(
                 profile.isActive ? "chat.settingsProfile.default.current" : "chat.settingsProfile.default.markForMode",
               )}
@@ -378,7 +440,7 @@ export function ProfilesSection({ tabActive, selectionMode, setSelectionMode, ac
                   }
                   disabled={duplicateProfile.isPending}
                   size="small"
-                  className="p-1.5"
+                  className={ROW_ICON_ACTION}
                   label={localizeUi("ui.panels.profilessection.duplicate")}
                 >
                   <Copy size="0.75rem" />
@@ -386,22 +448,23 @@ export function ProfilesSection({ tabActive, selectionMode, setSelectionMode, ac
                 <IconButton
                   onClick={() => void exportProfiles([profile])}
                   size="small"
-                  className="p-1.5"
+                  className={ROW_ICON_ACTION}
                   label={localizeUi("chat.settingsProfile.action.export")}
                 >
                   <Download size="0.75rem" />
                 </IconButton>
                 <IconButton
+                  data-row-delete=""
                   onClick={() => void handleDelete(profile)}
                   size="small"
-                  className="p-1.5"
+                  className={ROW_ICON_ACTION}
                   label={localizeUi("chat.settingsProfile.action.delete")}
                 >
                   <Trash2 size="0.75rem" />
                 </IconButton>
               </>
             )}
-          </div>
+          </LibraryRowActions>
         )}
       </div>
     );
@@ -444,7 +507,7 @@ export function ProfilesSection({ tabActive, selectionMode, setSelectionMode, ac
         {rows.length > 0 ? (
           rows.map(renderRow)
         ) : subfolders.length === 0 ? (
-          <p className="mari-chrome-text-muted px-2 py-1 text-[0.625rem]">
+          <p className="mari-chrome-text-muted px-3 py-2 text-[0.6875rem]">
             {localizeUi("ui.panels.profilessection.emptyFolder")}
           </p>
         ) : null}
@@ -528,10 +591,14 @@ export function ProfilesSection({ tabActive, selectionMode, setSelectionMode, ac
         <AgentModeFilter value={modeFilter} onChange={setModeFilter} modes={PROFILE_MODES} />
       </LibraryToolbar>
 
-      <div className="flex flex-col gap-1">
-        <div className="mb-1.5 px-1 text-[0.625rem] text-[var(--muted-foreground)]">
+      <div className="flex flex-col gap-2">
+        <div className="px-1 text-[0.6875rem] text-[var(--muted-foreground)]">
           {localizeUi("ui.panels.profilessection.hint")}
         </div>
+        <LibrarySectionHeader
+          title={localizeUi("ui.library.section.profiles")}
+          onNewFolder={() => void handleCreateFolder()}
+        />
         {foldersError && (
           <p className="mari-chrome-text-muted px-1 text-xs" role="status">
             {localizeUi("ui.panels.profilessection.folderLoadFailed")}
@@ -540,20 +607,30 @@ export function ProfilesSection({ tabActive, selectionMode, setSelectionMode, ac
         {isLoading || foldersLoading ? (
           <div className="flex flex-col gap-2 py-2">
             {[1, 2].map((i) => (
-              <div key={i} className="shimmer h-16 rounded-xl" />
+              <div key={i} className="shimmer h-16 rounded-[var(--mp-radius-surface)]" />
             ))}
           </div>
         ) : visible.length === 0 && visibleFolders.length === 0 ? (
-          <p className="mari-chrome-text-muted px-1 py-2 text-[0.625rem]">{localizeUi("search.panels.noMatches")}</p>
+          <p className="mari-chrome-text-muted px-3 py-2 text-[0.6875rem]">{localizeUi("search.panels.noMatches")}</p>
         ) : (
-          <div data-settings-profile-list className="flex flex-col gap-1">
+          <div data-settings-profile-list className="flex flex-col gap-2">
             {builtInProfiles.map(renderRow)}
             {builtInProfiles.length > 0 && (otherRootProfiles.length > 0 || visibleFolders.length > 0) && (
-              <hr className="mx-2 my-1 border-[var(--border)]" />
+              <hr className="my-1 border-[var(--border)]" />
             )}
             {visibleFolders.map(renderFolder)}
             {otherRootProfiles.map(renderRow)}
           </div>
+        )}
+        {rowMenu.menu && (
+          <ContextMenu
+            x={rowMenu.menu.x}
+            y={rowMenu.menu.y}
+            targetDocument={rowMenu.menu.targetDocument}
+            title={rowMenu.menu.data.name}
+            onClose={rowMenu.close}
+            items={rowMenuItems(rowMenu.menu.data)}
+          />
         )}
         {moveMenu}
         <ImportExportModal

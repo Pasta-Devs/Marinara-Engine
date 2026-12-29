@@ -77,7 +77,7 @@ import { ModelRow, ModelTile, mediaService, menuAt, modelRoleLabels, type MenuAt
 import { useVoiceRowId } from "../../hooks/use-tts";
 
 /** A block in the Connections list: a tint and spacing, no outline. */
-export const GROUP_SURFACE = "rounded-xl bg-[color-mix(in_srgb,var(--foreground)_4%,transparent)]";
+export const GROUP_SURFACE = "rounded-(--mp-radius-surface) bg-(--mp-surface)";
 
 /** The host a Connection talks to. */
 export function hostOf(url: string | null | undefined): string {
@@ -438,9 +438,8 @@ export function ConnectionGroup({
       {...dragBindings}
       role="group"
       className={cn(
-        "mari-connection-group flex min-w-0 flex-col transition-colors",
-        dropValid &&
-          "rounded-xl ring-1 ring-[var(--primary)]/25 hover:bg-[var(--primary)]/10 hover:ring-[var(--primary)]/60",
+        "mari-connection-group !rounded-(--mp-radius-surface) flex min-w-0 flex-col transition-colors",
+        dropValid && "ring-1 ring-[var(--primary)]/25 hover:bg-[var(--primary)]/10 hover:ring-[var(--primary)]/60",
       )}
       data-connection-account-id={account.id}
       // A split card (#10799) brings its own drag id.
@@ -598,7 +597,7 @@ export function ConnectionGroup({
           <div className="flex flex-col gap-3" data-bulk-move-targets>
             <ul className="flex flex-col gap-2">
               {moveTargets.map((target) => (
-                <li key={target.id} className="mari-connection-group">
+                <li key={target.id} className="mari-connection-group !rounded-(--mp-radius-surface)">
                   <ServiceRow
                     account={target}
                     rows={(allRows ?? []).filter((row) => row.accountId === target.id)}
@@ -705,7 +704,7 @@ export function ConnectionGroup({
             </button>
             <button
               type="button"
-              className={cn(SMALL_ACTION, "text-[var(--destructive)]")}
+              className={cn(SMALL_ACTION, "!text-[var(--destructive)]")}
               disabled={!pickedRows.length || bulkBusy}
               onClick={() => void deleteSelected()}
             >

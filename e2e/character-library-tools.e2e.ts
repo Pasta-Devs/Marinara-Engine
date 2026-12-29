@@ -53,11 +53,15 @@ test("character library restores New Folder and bulk tags persist across reload"
     await expect(page.getByRole("button", { name: "Possible duplicates", exact: true })).toHaveCount(0);
     const newFolder = page.getByRole("button", { name: "New Folder", exact: true });
     await expect(newFolder).toBeVisible();
+    // New Folder is a "+ Folder" chip: it shows its word whole and stays a chip, not a full-width row.
+    await expect(newFolder).toHaveText("Folder");
     const folderWidth = await newFolder.evaluate((button) => ({
+      cut: button.scrollWidth - button.clientWidth,
       button: button.getBoundingClientRect().width,
       row: button.parentElement!.getBoundingClientRect().width,
     }));
-    expect(Math.abs(folderWidth.button - folderWidth.row)).toBeLessThanOrEqual(1);
+    expect(folderWidth.cut).toBeLessThanOrEqual(0);
+    expect(folderWidth.button).toBeLessThan(folderWidth.row);
     const folderCreated = page.waitForResponse(
       (response) => response.url().endsWith("/api/characters/groups") && response.request().method() === "POST",
     );

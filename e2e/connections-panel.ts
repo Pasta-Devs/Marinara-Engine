@@ -58,7 +58,12 @@ export async function panelSearch(container: Locator) {
   if ((await accountsTab.count()) && (await accountsTab.getAttribute("aria-selected")) !== "true") {
     await accountsTab.click();
   }
-  const search = panel.getByRole("searchbox", { name: /^Search \d+ models?$/u });
+  // On a phone the search sits in the panel's bottom dock, outside the panel's own region.
+  const name = /^Search \d+ models?$/u;
+  const search = panel
+    .getByRole("searchbox", { name })
+    .or(panel.page().locator("[data-panel-dock]").getByRole("searchbox", { name }))
+    .filter({ visible: true });
   await expect(search).toBeVisible();
   return search;
 }

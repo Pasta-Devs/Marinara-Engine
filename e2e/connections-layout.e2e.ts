@@ -101,9 +101,10 @@ test("Connections keep the established header, mixed models and compact role con
     await page.goto("/");
     const panel = page.locator("[data-connections-panel]").filter({ visible: true });
     // One header row: Search (from 8 Models), a labelled Add and More (Import and Export live in More).
-    await expect(panel.getByRole("button", { name: "Add account", exact: true })).toBeVisible();
-    await expect(panel.getByRole("button", { name: "Import connection", exact: true })).toHaveCount(0);
-    await expect(panel.getByRole("button", { name: "More actions", exact: true })).toBeVisible();
+    const sidebarPanel = page.locator('[data-component="RightPanel"]');
+    await expect(sidebarPanel.getByRole("button", { name: "Add account", exact: true })).toBeVisible();
+    await expect(sidebarPanel.getByRole("button", { name: "Import connection", exact: true })).toHaveCount(0);
+    await expect(sidebarPanel.getByRole("button", { name: "More actions", exact: true })).toBeVisible();
     const group = panel.locator(`[data-connection-account-id="${created.account.id}"]`);
     const singleProvider = panel.locator('[data-connection-provider="openai"]');
     const accountHeader = group.locator(`[data-connections-row="account:${created.account.id}"]`);

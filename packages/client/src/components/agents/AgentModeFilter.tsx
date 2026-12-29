@@ -1,6 +1,6 @@
 import type { ChatMode } from "@marinara-engine/shared";
 import { useTranslation } from "react-i18next";
-import { cn } from "../../lib/utils";
+import { FilterChips } from "../ui/FilterChips";
 
 export type AgentModeFilterValue = "all" | ChatMode;
 
@@ -25,25 +25,14 @@ export function AgentModeFilter({
 }) {
   const { t } = useTranslation();
   return (
-    <div
-      className={cn("flex flex-wrap gap-1", className)}
-      role="group"
-      aria-label={t("ui.agents.agentcatalogview.filterByChatMode")}
-    >
-      {MODE_FILTERS.filter(([mode]) => mode === "all" || !modes || modes.includes(mode)).map(([mode, labelKey]) => (
-        <button
-          key={mode}
-          type="button"
-          className={cn(
-            "mari-chrome-control h-8 min-h-8 flex-auto px-2 text-[0.625rem]",
-            value === mode && "mari-chrome-control--selected",
-          )}
-          onClick={() => onChange(mode)}
-          aria-pressed={value === mode}
-        >
-          <span className="whitespace-nowrap">{t(labelKey)}</span>
-        </button>
-      ))}
-    </div>
+    <FilterChips
+      className={className}
+      label={t("ui.agents.agentcatalogview.filterByChatMode")}
+      value={value}
+      onChange={onChange}
+      items={MODE_FILTERS.filter(([mode]) => mode === "all" || !modes || modes.includes(mode)).map(
+        ([mode, labelKey]) => ({ id: mode as AgentModeFilterValue, label: t(labelKey) }),
+      )}
+    />
   );
 }

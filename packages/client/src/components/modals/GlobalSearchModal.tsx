@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { AutoLoadMore } from "../ui/AutoLoadMore";
 import { SlidersHorizontal } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { GlobalChatSearchResult } from "@marinara-engine/shared";
@@ -294,15 +295,11 @@ export function GlobalSearchModal({
         )}
 
         {query.trim() && search.hasNextPage && !waiting && (
-          <button
-            type="button"
-            onClick={() => void search.fetchNextPage()}
-            disabled={search.isFetchingNextPage}
-            className="mari-chrome-control mari-chrome-control--small mx-auto px-4 text-xs disabled:opacity-50"
-          >
-            {search.isFetchingNextPage ? <Spinner size="sm" /> : null}
-            {t("chatInsights.search.loadMore")}
-          </button>
+          <AutoLoadMore
+            key={search.data?.pages.length}
+            busy={search.isFetchingNextPage}
+            onLoadMore={() => void search.fetchNextPage()}
+          />
         )}
       </div>
     </Modal>

@@ -28,6 +28,7 @@ import {
   type TrackerThoughtBubbleDisplay,
   type VisualTheme,
 } from "../../stores/ui.store";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { UILanguageSetting } from "./settings/UILanguageSetting";
 import { LanguagePicker } from "../ui/LanguagePicker";
 import { Select } from "../ui/Select";
@@ -1188,6 +1189,10 @@ export function SettingsPanel() {
   const browsing = !focusedSection && !showAll;
   useCardPacking(settingsRootRef, settingsLayout === "medium" && showAll && !searching);
 
+  const phone = useMatchMedia(PHONE_LAYOUT_QUERY);
+  // A link to a particular tab goes straight there; a plain opening starts at the list.
+  const [home, setHome] = useState(() => useUIStore.getState().settingsTab === "general");
+  const atHome = phone && home;
   useEffect(() => {
     if (rawSettingsTab !== settingsTab) setSettingsTab(settingsTab);
   }, [rawSettingsTab, setSettingsTab, settingsTab]);
@@ -1214,6 +1219,7 @@ export function SettingsPanel() {
       }
       setSearchOpen(false);
       setSettingsTab(section.tab);
+      setHome(false);
       setFocusedSectionId(section.id);
       setReturnToResults(fromSearch);
       setSearchJump(result);
@@ -1366,18 +1372,18 @@ export function SettingsPanel() {
             aria-label={t("settings.navigation.searchAll")}
             aria-controls={searching ? "settings-search-results" : undefined}
             placeholder={t("settings.navigation.searchAll")}
-            className="h-10 w-full rounded-lg pl-9 pr-9 text-xs"
+            className="h-(--mp-height) w-full pl-9 pr-10 text-xs"
           />
           {settingsSearch && (
             <Button
+              size="tool"
               onClick={() => {
                 setSettingsSearch("");
                 searchInputRef.current?.focus();
                 setSearchOpen(false);
               }}
               aria-label={localize("Clear settings search")}
-              size="icon"
-              className="absolute right-1 top-1/2 -translate-y-1/2"
+              className="absolute right-0.5 top-1/2 !size-8 -translate-y-1/2 active:!-translate-y-1/2 [@media(pointer:coarse)]:!size-10"
             >
               <X size="0.75rem" />
             </Button>
@@ -1385,7 +1391,43 @@ export function SettingsPanel() {
         </label>
       </div>
 
-      <div className="mari-settings-category-bar flex shrink-0 flex-col gap-1.5 border-b border-[var(--border)]/70 px-2.5 py-1.5">
+      {atHome && !searching && (
+        <nav aria-label={localize("Settings categories")} className="min-h-0 flex-1 overflow-y-auto p-3">
+          <div className={SETTINGS_LIST}>
+            {TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                data-settings-home={tab.id}
+                onClick={() => {
+                  browseCategory(tab.id);
+                  setHome(false);
+                }}
+                className={cn(SETTINGS_ROW, "min-h-16")}
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-(--mp-radius-control) bg-(--mp-selected) text-(--mp-accent)">
+                  <tab.icon size="1.125rem" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[0.8125rem] font-semibold">{t(tab.labelKey)}</span>
+                  <span className="block truncate text-[0.6875rem] text-[var(--muted-foreground)]">
+                    {t(tab.descriptionKey)}
+                  </span>
+                </span>
+                <ChevronRight size="1rem" className="shrink-0 text-[var(--muted-foreground)]" />
+              </button>
+            ))}
+          </div>
+        </nav>
+      )}
+
+      <div
+        hidden={atHome}
+        className={cn(
+          "mari-settings-category-bar shrink-0 flex-col gap-1.5 border-b border-[var(--border)]/70 px-3 py-2",
+          !atHome && "flex",
+        )}
+      >
         <Tabs
           items={TABS.map((tab) => ({
             id: tab.id,
@@ -1397,6 +1439,9 @@ export function SettingsPanel() {
           onChange={browseCategory}
           variant="pill"
           columns={settingsLayout === "medium" ? TABS.length : 3}
+          // The sliding highlight is styled inline by Tabs; `!` gives it the panels' curve and fill.
+          className="[&>span]:!rounded-[0.55rem] [&>span]:!bg-(--mp-selected) [&>span]:!shadow-none"
+          tabClassName="!rounded-[0.55rem] !border-0 !text-[0.6875rem] font-semibold hover:!bg-(--mp-surface-hover) aria-selected:hover:!bg-transparent"
           idPrefix="settings"
           label={localize("Settings categories")}
         />
@@ -1419,7 +1464,7 @@ export function SettingsPanel() {
             {t("settings.navigation.results", { count: searchResults.length })}
           </p>
           {searchResults.length ? (
-            <div className="divide-y divide-[var(--border)]/60">
+            <div className={SETTINGS_LIST}>
               {searchResults.map((result) => {
                 const label =
                   result.type === "control" ? settingsControlLabel(result.control, t) : localize(result.section.label);
@@ -1432,7 +1477,7 @@ export function SettingsPanel() {
                     key={`${result.type}-${result.type === "control" ? result.control.id : result.section.id}`}
                     type="button"
                     onClick={() => jumpToSearchResult(result, true)}
-                    className="group flex w-full items-center gap-2 rounded-md px-2 py-3 text-left hover:bg-[var(--accent)]/60 focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                    className={cn(SETTINGS_ROW, "py-3")}
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block text-[0.6875rem] text-[var(--muted-foreground)]">
@@ -1442,10 +1487,10 @@ export function SettingsPanel() {
                           result.type === "control" ? result.control.id : undefined,
                         )}
                       </span>
-                      <span className="mt-1 block text-sm font-semibold text-[var(--foreground)]">
+                      <span className="mt-1 block text-[0.8125rem] font-semibold text-[var(--foreground)]">
                         <SettingsSearchHighlight text={label} query={settingsSearch} />
                       </span>
-                      <span className="mt-1 block text-xs leading-relaxed text-[var(--muted-foreground)]">
+                      <span className="mt-1 block text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]">
                         {description}
                       </span>
                     </span>
@@ -1464,9 +1509,16 @@ export function SettingsPanel() {
         </div>
       ) : (
         <>
-          <div className="mari-settings-view-bar flex shrink-0 items-center gap-2 border-b border-[var(--border)]/60 px-3 py-2">
+          <div
+            hidden={atHome}
+            className={cn(
+              "mari-settings-view-bar shrink-0 items-center gap-2 border-b border-[var(--border)]/60 px-3 py-2",
+              !atHome && "flex",
+            )}
+          >
             {focusedSection && (
               <Button
+                size="tool"
                 aria-label={t(
                   backToResults
                     ? "settings.navigation.backToResults"
@@ -1486,15 +1538,13 @@ export function SettingsPanel() {
                     target?.focus();
                   });
                 }}
-                size="icon"
-                className="min-h-9 min-w-9"
               >
                 <ChevronLeft size="0.875rem" />
               </Button>
             )}
             <div className="min-w-0 flex-1">
               <span className="block text-[0.6875rem] text-[var(--muted-foreground)]">{t(activeTab.labelKey)}</span>
-              <h2 className="text-sm font-semibold text-[var(--foreground)]">
+              <h2 className="text-[0.8125rem] font-semibold text-[var(--foreground)]">
                 {focusedSection
                   ? localize(focusedSection.label)
                   : t(showAll ? "settings.navigation.allInView" : "settings.navigation.topics")}
@@ -1515,7 +1565,7 @@ export function SettingsPanel() {
                   aria-label={label}
                   aria-pressed={showAll === all}
                   title={label}
-                  className="mari-chrome-segmented__button !min-h-[2.125rem] focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--ring)] max-sm:!min-h-11"
+                  className="mari-chrome-segmented__button !min-h-(--mp-height) focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--ring)]"
                   onClick={() => {
                     setFocusedSectionId(null);
                     setShowAll(all);
@@ -1549,27 +1599,24 @@ export function SettingsPanel() {
             </div>
           </div>
 
-          {browsing && (
+          {browsing && !atHome && (
             <div
               id={`settings-panel-${settingsTab}`}
               role="tabpanel"
               aria-labelledby={`settings-tab-${settingsTab}`}
               className="mari-settings-content min-h-0 flex-1 overflow-y-auto p-3"
             >
-              <nav
-                aria-label={t("settings.navigation.topicNavigation")}
-                className="mari-edit divide-y divide-[var(--mari-divider)]"
-              >
+              <nav aria-label={t("settings.navigation.topicNavigation")} className={SETTINGS_LIST}>
                 {activeSections.map((section) => (
                   <button
                     key={section.id}
                     id={`settings-topic-${section.id}`}
                     type="button"
                     onClick={() => jumpToSearchResult({ type: "section", section })}
-                    className="flex w-full items-center gap-3 px-3 py-3 text-left hover:bg-[var(--mari-hover)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--primary)]"
+                    className={cn(SETTINGS_ROW, "min-h-12")}
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-semibold text-[var(--foreground)]">
+                      <span className="block text-[0.8125rem] font-semibold text-[var(--foreground)]">
                         {localize(section.label)}
                       </span>
                     </span>
@@ -1582,7 +1629,7 @@ export function SettingsPanel() {
         </>
       )}
 
-      <div className={cn("relative min-h-0 flex-1", (searching || browsing) && "hidden")}>
+      <div className={cn("relative min-h-0 flex-1", (searching || browsing || atHome) && "hidden")}>
         {TABS.map((tab) => {
           if (!mountedSettingsTabs.has(tab.id)) return null;
           const Comp = SETTINGS_COMPONENTS[tab.id];
@@ -1608,18 +1655,20 @@ export function SettingsPanel() {
 
       {canReportProblem() && (
         <div className="shrink-0 border-t border-[var(--border)]/60 px-3 py-2">
-          <SettingsButton
-            className="min-h-11 w-full text-xs"
-            onClick={() => useUIStore.getState().openModal("report-problem")}
-          >
+          <Button size="panel" className="w-full" onClick={() => useUIStore.getState().openModal("report-problem")}>
             <Bug size="0.875rem" />
             {t("reportProblem.title")}
-          </SettingsButton>
+          </Button>
         </div>
       )}
     </div>
   );
 }
+
+/** The settings home, its topics and its search results are one grouped list. */
+const SETTINGS_LIST = "flex flex-col overflow-hidden rounded-(--mp-radius-surface) bg-(--mp-surface)";
+const SETTINGS_ROW =
+  "flex w-full items-center gap-3 border-b border-[var(--border)]/50 px-3 text-left transition-colors last:border-0 hover:bg-(--mp-surface-hover) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--mp-accent)";
 
 function SettingsSearchHighlight({ text, query }: { text: string; query: string }) {
   const tokens = query

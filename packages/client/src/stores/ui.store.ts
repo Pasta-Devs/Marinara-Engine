@@ -867,6 +867,8 @@ export interface UIState {
    *  player's own choice; what is drawn is `selectSidebarShown`. Opening or closing the list clears it. */
   sidebarHiddenForFight: boolean;
   sidebarWidth: number;
+  characterListView: "grid" | "list";
+  rowSwipeTipDismissed: boolean;
   rightPanelOpen: boolean;
   rightPanelWidth: number;
   rightPanel: Panel;
@@ -1596,6 +1598,8 @@ export interface UIState {
   setSidebarOpen: (open: boolean) => void;
   hideSidebarForFight: (hidden: boolean) => void;
   setSidebarWidth: (width: number) => void;
+  setCharacterListView: (view: "grid" | "list") => void;
+  dismissRowSwipeTip: () => void;
   setRightPanelWidth: (width: number) => void;
   setSidebarSide: (side: SidebarSide) => void;
   toggleTrackerPanel: (chatId?: string | null) => void;
@@ -2285,6 +2289,8 @@ export function pickSyncedSettings(state: UIState) {
     homeTabOrder: state.homeTabOrder,
     sidebarOpen: state.sidebarOpen,
     sidebarWidth: state.sidebarWidth,
+    characterListView: state.characterListView,
+    rowSwipeTipDismissed: state.rowSwipeTipDismissed,
     rightPanelWidth: state.rightPanelWidth,
     sidebarSide: state.sidebarSide,
     trackerPanelEnabled: state.trackerPanelEnabled,
@@ -2873,6 +2879,8 @@ export function pickPersistedUIState(current: UIState) {
     homeTabOrder: state.homeTabOrder,
     sidebarOpen: state.sidebarOpen,
     sidebarWidth: state.sidebarWidth,
+    characterListView: state.characterListView,
+    rowSwipeTipDismissed: state.rowSwipeTipDismissed,
     // A floating panel never reopens as the sidebar: after a narrow-screen fallback it would come back docked.
     rightPanelOpen:
       state.rightPanelOpen &&
@@ -3207,6 +3215,8 @@ export const useUIStore = create<UIState>()(
         sidebarOpen: true,
         sidebarHiddenForFight: false,
         sidebarWidth: 320,
+        characterListView: "list",
+        rowSwipeTipDismissed: false,
         rightPanelOpen: false,
         rightPanelWidth: 320,
         rightPanel: "chat" as Panel,
@@ -3612,6 +3622,8 @@ export const useUIStore = create<UIState>()(
           set({ sidebarOpen: open, sidebarHiddenForFight: false, ...(open ? { rightPanelOpen: false } : {}) });
         },
         hideSidebarForFight: (hidden) => set({ sidebarHiddenForFight: hidden }),
+        setCharacterListView: (characterListView) => set({ characterListView }),
+        dismissRowSwipeTip: () => set({ rowSwipeTipDismissed: true }),
         setSidebarWidth: (width) =>
           set({ sidebarWidth: Math.max(SIDEBAR_WIDTH_MIN, Math.min(SIDEBAR_WIDTH_MAX, width)) }),
         setRightPanelWidth: (width) =>

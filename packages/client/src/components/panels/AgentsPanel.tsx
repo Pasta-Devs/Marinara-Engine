@@ -1,10 +1,14 @@
+import { LibrarySectionHeader } from "../ui/LibrarySectionHeader";
+import { PanelListSkeleton } from "../ui/PanelStates";
 import { useLibraryFolderDrag } from "../../hooks/use-library-folder-drag";
+import { NoResults } from "../ui/NoResults";
+import { resolveChatResourceDropAction } from "../../lib/chat-resource-drop-capabilities";
+import { Switch } from "../ui/Switch";
 import { useLibraryOrder } from "../../hooks/use-library-order";
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Sparkles,
   Copy,
-  Plus,
   Trash2,
   PenLine,
   Radar,
@@ -141,8 +145,11 @@ import {
 import type { TFunction } from "i18next";
 import { Modal } from "../ui/Modal";
 import { RulesetImportReviewModal } from "../agents/RulesetImportReviewModal";
-import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../../lib/chat-resource-drag";
-import { ChatResourceActionButton } from "../chat/ChatResourceActionButton";
+import {
+  clearActiveChatResourceDrag,
+  writeChatResourceDragPayload,
+  requestChatResourceAssignment,
+} from "../../lib/chat-resource-drag";
 import {
   hasUpdate,
   iconOf,
@@ -183,7 +190,7 @@ import {
   useMatchMedia,
   matchesMediaQuery,
 } from "../../hooks/use-match-media";
-import { Button, IconButton } from "../ui/Button";
+import { Button } from "../ui/Button";
 import { pickFiles } from "../../lib/pick-files";
 
 type JsonRecord = Record<string, unknown>;
@@ -1645,7 +1652,7 @@ export function AgentsPanel() {
           const payload = event.dataTransfer.getData("application/x-marinara-agent-ids");
           handleAgentDrop(folder.id, payload ? (JSON.parse(payload) as string[]) : undefined);
         }}
-        className="flex flex-col rounded-lg transition-colors"
+        className="flex flex-col rounded-(--mp-radius-surface) transition-colors"
       >
         <LibraryFolderHeader
           tone="agents"
@@ -1667,7 +1674,7 @@ export function AgentsPanel() {
           {subfolders.map(renderAgentFolder)}
           {folderAgents.length === 0
             ? subfolders.length === 0 && (
-                <p className="py-2 text-[0.625rem] italic text-[var(--muted-foreground)]">
+                <p className="py-2 text-[0.6875rem] italic text-[var(--muted-foreground)]">
                   {localizeUi("ui.panels.agentspanel.dropAgentsHere")}
                 </p>
               )
@@ -1676,6 +1683,18 @@ export function AgentsPanel() {
       </div>
     );
   };
+
+  const onInChat = activeChat
+    ? [
+        ...agentCategorySections.flatMap((section) =>
+          section.agents.map((agent) => ({
+            ...createBuiltInAgentConfigRow(agent, configByType.get(agent.id)),
+            id: agent.id,
+          })),
+        ),
+        ...visibleCustomAgents,
+      ].filter((agent) => isInActiveChat({ id: agent.id, type: agent.type }))
+    : [];
 
   return (
     <div className="flex min-h-full flex-col gap-2 p-3">
@@ -1756,19 +1775,22 @@ export function AgentsPanel() {
       </LibraryToolbar>
 
       {agentImportError && (
-        <div role="alert" className="rounded-lg bg-red-500/10 px-2 py-1.5 text-xs text-red-500">
+        <div role="alert" className="rounded-(--mp-radius-control) bg-red-500/10 px-3 py-2 text-xs text-red-500">
           {agentImportError}
         </div>
       )}
       {agentImportSuccess && (
-        <div role="status" className="rounded-lg bg-emerald-500/10 px-2 py-1.5 text-xs text-emerald-500">
+        <div
+          role="status"
+          className="rounded-(--mp-radius-control) bg-emerald-500/10 px-3 py-2 text-xs text-emerald-500"
+        >
           {agentImportSuccess}
         </div>
       )}
 
       {!isLoading && !rulesetsLoading && !hasInstalledAgents && installedRulesets.length === 0 && (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-10 text-center">
-          <span className="mari-panel-gradient-surface mari-panel-gradient--agents flex h-12 w-12 items-center justify-center rounded-2xl">
+          <span className="mari-panel-gradient-surface mari-panel-gradient--agents flex h-12 w-12 items-center justify-center rounded-(--mp-radius-surface)">
             <Sparkles size="1.25rem" />
           </span>
           <p className="max-w-[16rem] text-sm font-medium text-[var(--muted-foreground)]">
@@ -1777,23 +1799,22 @@ export function AgentsPanel() {
         </div>
       )}
 
-      {isLoading && (
-        <div className="mari-chrome-text-muted py-4 text-center text-xs">
-          {localizeUi("ui.characters.characterlibraryview.loading")}
-        </div>
-      )}
+      {isLoading && <PanelListSkeleton />}
 
       {/* With no agents installed the search still filters rulesets, so say so when none match. */}
       {(hasInstalledAgents
         ? agentFilterActive && !hasVisibleAgents
         : agentSearchActive && installedRulesets.length > 0 && visibleRulesets.length === 0) && (
-        <p className="mari-chrome-text-muted px-1 py-2 text-[0.625rem]">
-          {localizeUi(hasInstalledAgents ? "ui.panels.agentspanel.noAgentsMatchFilters" : "search.panels.noMatches")}
-        </p>
+        <NoResults
+          onClear={() => {
+            setAgentSearch("");
+            setAgentModeFilter("all");
+          }}
+        />
       )}
 
       {(hasInstalledAgents || agentFolders.length > 0) && (
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           {draggedAgentId && (
             <div
               data-agent-folder-root
@@ -1806,20 +1827,35 @@ export function AgentsPanel() {
                 const payload = event.dataTransfer.getData("application/x-marinara-agent-ids");
                 handleAgentDrop(null, payload ? (JSON.parse(payload) as string[]) : undefined);
               }}
-              className="rounded-xl border border-dashed border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-highlight-bg)] px-3 py-2 text-[0.625rem] text-[var(--marinara-chat-chrome-button-text-active)]"
+              className="rounded-(--mp-radius-surface) border border-dashed border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-highlight-bg)] px-3 py-2 text-[0.6875rem] text-[var(--marinara-chat-chrome-button-text-active)]"
             >
               {localizeUi("ui.panels.agentspanel.dropHereToMoveOutOfFolder")}
             </div>
           )}
-          {agentFolderTree.roots.map(renderAgentFolder)}
+          <LibrarySectionHeader
+            title={localizeUi("navigation.topbar.agents")}
+            onNewFolder={() => void handleCreateFolder()}
+          />
+          <div data-folder-strip="" className="flex flex-col gap-0.5">
+            {agentFolderTree.roots.map(renderAgentFolder)}
+          </div>
         </div>
+      )}
+
+      {hasInstalledAgents && onInChat.length > 0 && (
+        <PanelSection
+          title={localizeUi("ui.panels.agentspanel.onInChat", { name: activeChat?.name ?? "" })}
+          icon={<Check size="0.8125rem" />}
+        >
+          <div className="flex flex-col gap-1">{onInChat.map(renderFolderAgentCard)}</div>
+        </PanelSection>
       )}
 
       {hasInstalledAgents &&
         agentCategorySections.map((section) => {
           const visibleAgents = manualOrder.orderItems(
             sortBasicPanelItems(
-              section.agents,
+              section.agents.filter((agent) => !activeChat || !isInActiveChat({ id: agent.id, type: agent.id })),
               sort,
               (agent) => agent.name,
               (agent) => agent.createdAt || agent.updatedAt,
@@ -1835,9 +1871,7 @@ export function AgentsPanel() {
               })}
               icon={section.icon}
             >
-              {section.hint && (
-                <p className="mari-chrome-text-muted truncate px-1 pb-1 text-[0.625rem]">{section.hint}</p>
-              )}
+              {section.hint && <p className="mari-chrome-text-muted truncate px-1 text-[0.6875rem]">{section.hint}</p>}
               <div className={listColumns ? AGENT_CARD_GRID_CLASS : "contents"}>
                 {visibleAgents.map((agent) => {
                   const sourceAgent = createBuiltInAgentConfigRow(agent, configByType.get(agent.id));
@@ -1910,7 +1944,7 @@ export function AgentsPanel() {
       {hasInstalledAgents && (visibleCustomAgents.length > 0 || !agentFilterActive) && (
         <PanelSection title={localizeUi("ui.panels.agentspanel.customAgents")} icon={<Sparkles size="0.8125rem" />}>
           {visibleCustomAgents.length === 0 ? (
-            <p className="mari-chrome-text-muted px-1 py-2 text-[0.625rem]">
+            <p className="mari-chrome-text-muted px-1 py-2 text-[0.6875rem]">
               {localizeUi("ui.panels.agentspanel.noCustomAgentsYet")}
             </p>
           ) : (
@@ -1995,13 +2029,9 @@ export function AgentsPanel() {
       )}
 
       {hasInstalledAgents && (capabilityCatalog?.packages.length ?? 0) > 0 && (
-        <button
-          type="button"
-          onClick={() => openAgentCatalog()}
-          className="mari-chrome-text-muted border-t border-[var(--border)] px-1 pt-3 text-left text-[0.6875rem] hover:text-[var(--foreground)]"
-        >
+        <Button size="panel" onClick={() => openAgentCatalog()} className="mt-2 w-full">
           {localizeUi("ui.panels.agentspanel.browseOrganizer", { count: capabilityCatalog?.packages.length ?? 0 })}
-        </button>
+        </Button>
       )}
 
       {visibleRulesets.length > 0 && (
@@ -2013,17 +2043,20 @@ export function AgentsPanel() {
             return (
               <div
                 key={definition.id}
-                className="group relative flex items-center gap-2.5 rounded-xl p-2 transition-all hover:bg-[var(--sidebar-accent)]"
+                className="mp-surface group relative flex items-center gap-2.5 p-2 transition-colors"
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--secondary)] text-[var(--muted-foreground)]">
+                <span
+                  data-row-art
+                  className="flex shrink-0 items-center justify-center bg-[var(--secondary)] text-[var(--muted-foreground)]"
+                >
                   <Dices size="1rem" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-medium">{definition.name}</div>
-                  <div className="mt-0.5 text-[0.625rem] text-[var(--muted-foreground)] line-clamp-2">
+                  <div className="truncate text-[0.8125rem] font-semibold">{definition.name}</div>
+                  <div className="mt-0.5 text-[0.6875rem] text-[var(--muted-foreground)] line-clamp-2">
                     {definition.coverage.summary}
                   </div>
-                  <div className="mt-1 text-[0.5625rem] uppercase text-[var(--muted-foreground)]/80">
+                  <div className="mt-1 text-[0.6875rem] uppercase text-[var(--muted-foreground)]/80">
                     {source
                       ? localizeUi("game.ruleset.panel.importedVersions", {
                           source: repository ?? localizeUi("game.ruleset.panel.importedFile"),
@@ -2034,8 +2067,8 @@ export function AgentsPanel() {
                 </div>
                 {source ? (
                   <Button
-                    size="small"
-                    className="shrink-0 p-1.5"
+                    size="tool"
+                    className="!size-8 [@media(pointer:coarse)]:!size-11 disabled:opacity-50"
                     title={localizeUi("game.ruleset.remove.confirm")}
                     aria-label={localizeUi("game.ruleset.remove.label", { name: definition.name })}
                     onClick={() => void confirmAndRemoveRuleset(definition.id, definition.name)}
@@ -2045,8 +2078,8 @@ export function AgentsPanel() {
                 ) : (
                   packageId && (
                     <Button
-                      size="small"
-                      className="shrink-0 p-1.5"
+                      size="tool"
+                      className="!size-8 [@media(pointer:coarse)]:!size-11 disabled:opacity-50"
                       title={localizeUi("ui.agents.agentcatalogview.uninstall")}
                       aria-label={localizeUi("ui.panels.agentspanel.uninstallRuleset", { name: definition.name })}
                       onClick={() => void confirmAndUninstallRuleset(packageId, definition.name)}
@@ -2366,7 +2399,7 @@ function renderAgentCard({
 }) {
   const chatSettingsChatId = inChat ? agentChatSettingsChatId() : null;
   const iconClasses = cn(
-    "relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl shadow-sm",
+    "relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-(--mp-radius-control) shadow-sm mari-row-art",
     imagePath ? "bg-[var(--secondary)]" : AGENT_GRADIENT_SURFACE,
     storeLogo && "[&>img]:h-[68%]! [&>img]:w-[68%]! [&>img]:object-contain!",
   );
@@ -2401,10 +2434,10 @@ function renderAgentCard({
         if (selectionMode && onToggleSelected) onToggleSelected();
       }}
       className={cn(
-        "group relative flex touch-pan-y cursor-grab active:cursor-grabbing items-center gap-2.5 rounded-xl p-2 transition-all hover:bg-[var(--sidebar-accent)]",
+        "group relative flex touch-pan-y cursor-grab active:cursor-grabbing items-center gap-2.5 rounded-(--mp-radius-surface) p-2 transition-all",
         selectionMode &&
           selected &&
-          "bg-[var(--marinara-chat-chrome-highlight-bg)] ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]",
+          "!bg-(--mp-selected) ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]",
         isDragging && "opacity-50",
         touchSafeDragMode && "select-none",
       )}
@@ -2432,6 +2465,7 @@ function renderAgentCard({
           }
           onImagePick();
         }}
+        data-row-art
         className={cn(
           iconClasses,
           "transition-transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-[var(--ring)]/50",
@@ -2465,9 +2499,9 @@ function renderAgentCard({
           !selectionMode &&
             (custom && onDuplicate
               ? onDelete
-                ? "pr-0 max-md:pr-[4.5rem] [@media(pointer:coarse)]:pr-[4.5rem]"
-                : "pr-0 max-md:pr-10 [@media(pointer:coarse)]:pr-10"
-              : onDelete && "pr-0 max-md:pr-10 [@media(pointer:coarse)]:pr-10"),
+                ? "pr-0 max-md:pr-[4.5rem] [@media(pointer:coarse)]:pr-11!"
+                : "pr-0 max-md:pr-10 [@media(pointer:coarse)]:pr-11!"
+              : onDelete && "pr-0 max-md:pr-10 [@media(pointer:coarse)]:pr-11!"),
         )}
         onClick={(event) => {
           event.stopPropagation();
@@ -2479,15 +2513,16 @@ function renderAgentCard({
           openAgentDetail(custom ? id : type);
         }}
       >
-        <div className="truncate text-sm font-medium">{name}</div>
-        <div className="mt-0.5 text-[0.625rem] text-[var(--muted-foreground)] truncate">
+        <div className="truncate text-[0.8125rem] font-semibold">{name}</div>
+        <div className="truncate text-[0.6875rem] text-[var(--muted-foreground)]">
           {description || localizeUi("ui.panels.agentcard.noDescription")}
         </div>
         <AgentModelMeta summary={modelSummary} className="mt-1" />
         {needs && !selectionMode && <NeedsModelChip kind={needs.kind} own={needs.own} className="mt-1" />}
       </button>
       {!selectionMode && inChat && chatSettingsChatId && (
-        <IconButton
+        <Button
+          size="tool"
           onClick={async (event) => {
             event.stopPropagation();
             const ui = useUIStore.getState();
@@ -2502,69 +2537,52 @@ function renderAgentCard({
               requestChatSettingsSectionOpen(chatSettingsChatId, `agent:${custom ? "custom-agents" : type}`),
             );
           }}
-          label={localizeUi("ui.panels.agentspanel.chatSettings", { name })}
-          size="small"
-          className="h-7 w-7 shrink-0 p-0"
+          title={localizeUi("ui.panels.agentspanel.chatSettings", { name })}
+          aria-label={localizeUi("ui.panels.agentspanel.chatSettings", { name })}
+          className="!size-8 [@media(pointer:coarse)]:!size-11 disabled:opacity-50"
         >
           <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
-        </IconButton>
+        </Button>
       )}
       {!selectionMode && inChat !== undefined && (
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center">
-          {inChat ? (
-            <IconButton
-              onClick={(event) => {
-                event.stopPropagation();
-                onRemoveFromChat?.();
-              }}
-              label={localizeUi("ui.panels.agentspanel.removeFromChat", { name })}
-              size="small"
-              className="h-7 w-7 p-0 text-[var(--marinara-chat-chrome-accent,var(--primary))]"
-            >
-              <Check className="h-3.5 w-3.5 shrink-0" />
-            </IconButton>
-          ) : (
-            <ChatResourceActionButton
-              payload={{ version: 1, kind: "agent", ids: [type], label: name }}
-              icon={Plus}
-              iconClassName="h-3.5 w-3.5 shrink-0"
-              className="h-7 w-7 p-0"
-            />
-          )}
+        <span className="flex h-11 shrink-0 items-center justify-center">
+          <AgentChatSwitch name={name} type={type} inChat={inChat} onRemove={() => onRemoveFromChat?.()} />
         </span>
       )}
       {!selectionMode && ((custom && onDuplicate) || onDelete) && (
         <div
           className={cn(
-            "pointer-events-none absolute top-1/2 flex -translate-y-1/2 shrink-0 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] px-1 py-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover:opacity-100 [@media(pointer:fine)]:group-focus-within:opacity-100 max-md:opacity-100 [@media(pointer:coarse)]:opacity-100 group-hover:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto",
-            inChat === undefined ? "right-2" : chatSettingsChatId ? "right-20" : "right-11",
+            "pointer-events-none absolute top-1/2 flex -translate-y-1/2 shrink-0 items-center gap-0.5 rounded-(--mp-radius-control) bg-[var(--sidebar)] px-1 py-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover:opacity-100 [@media(pointer:fine)]:group-focus-within:opacity-100 max-md:opacity-100 [@media(pointer:coarse)]:opacity-100 group-hover:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto",
+            inChat === undefined ? "right-2" : chatSettingsChatId ? "right-24" : "right-14",
           )}
         >
           {custom && onDuplicate && (
-            <IconButton
-              size="small"
-              className="p-1.5"
-              label={localizeUi("ui.panels.agentcard.copyAgent")}
+            <Button
+              size="tool"
+              className="!size-8 disabled:opacity-50"
+              title={localizeUi("ui.panels.agentcard.copyAgent")}
+              aria-label={localizeUi("ui.panels.agentcard.copyAgent")}
               onClick={(event) => {
                 event.stopPropagation();
                 onDuplicate();
               }}
             >
               <Copy size="0.75rem" />
-            </IconButton>
+            </Button>
           )}
           {onDelete && (
-            <IconButton
-              size="small"
-              className="p-1.5"
-              label={localizeUi("ui.panels.agentcard.deleteAgent")}
+            <Button
+              size="tool"
+              className="!size-8 disabled:opacity-50"
+              title={localizeUi("ui.panels.agentcard.deleteAgent")}
+              aria-label={localizeUi("ui.panels.agentcard.deleteAgent")}
               onClick={(event) => {
                 event.stopPropagation();
                 void onDelete();
               }}
             >
               <Trash2 size="0.75rem" />
-            </IconButton>
+            </Button>
           )}
         </div>
       )}
@@ -2635,25 +2653,26 @@ function TilePacksSection() {
       title={t("game.tilePacks.title")}
       icon={<Grid3x3 size="0.8125rem" />}
       action={
-        <IconButton
-          size="small"
-          className="shrink-0 p-1.5"
-          label={t("game.tilePacks.import")}
+        <Button
+          size="tool"
+          className="!size-8 [@media(pointer:coarse)]:!size-11 disabled:opacity-50"
+          title={t("game.tilePacks.import")}
+          aria-label={t("game.tilePacks.import")}
           disabled={importPack.isPending}
           onClick={() => pickFiles({ accept: ".json,application/json", onSelect: (files) => void onFile(files) })}
         >
           <Upload size="0.75rem" />
-        </IconButton>
+        </Button>
       }
     >
       {families.map((family) => (
-        <div key={family} className="flex items-center gap-2.5 rounded-xl p-2">
-          <span className="min-w-0 flex-1 truncate text-sm">{familyLabel(family)}</span>
+        <div key={family} className="flex items-center gap-2 rounded-(--mp-radius-surface) bg-(--mp-surface) p-2 pl-3">
+          <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold">{familyLabel(family)}</span>
           <Select
             label={t("game.tilePacks.chooseFor", { family: familyLabel(family) })}
             value={library.selection[family] ?? ""}
             onChange={(next) => choose.mutate({ family, packId: next || null })}
-            className="mari-chrome-field h-8 max-w-[55%] py-0 pl-2.5 pr-7 text-[0.6875rem]"
+            className="mari-chrome-field h-(--mp-height) max-w-[55%] !rounded-(--mp-radius-control) py-0 pl-3 pr-7 text-xs"
             options={[
               {
                 value: "",
@@ -2670,16 +2689,16 @@ function TilePacksSection() {
         </div>
       ))}
       {library.packs.map((pack) => (
-        <div
-          key={pack.id}
-          className="group relative flex items-center gap-2.5 rounded-xl p-2 transition-all hover:bg-[var(--sidebar-accent)]"
-        >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--secondary)] text-[var(--muted-foreground)]">
+        <div key={pack.id} className="mp-surface group relative flex items-center gap-2.5 p-2 transition-colors">
+          <span
+            data-row-art
+            className="flex shrink-0 items-center justify-center bg-[var(--secondary)] text-[var(--muted-foreground)]"
+          >
             <Grid3x3 size="1rem" />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-medium">{pack.name}</div>
-            <div className="mt-0.5 text-[0.625rem] text-[var(--muted-foreground)]">
+            <div className="truncate text-[0.8125rem] font-semibold">{pack.name}</div>
+            <div className="mt-0.5 text-[0.6875rem] text-[var(--muted-foreground)]">
               {t(pack.tilePackVersion === 2 ? "game.tilePacks.imagePackFor" : "game.tilePacks.packFor", {
                 family: familyLabel(pack.family),
                 version: pack.version,
@@ -2687,8 +2706,8 @@ function TilePacksSection() {
             </div>
           </div>
           <Button
-            size="small"
-            className="shrink-0 p-1.5"
+            size="tool"
+            className="!size-8 [@media(pointer:coarse)]:!size-11 disabled:opacity-50"
             title={t("game.tilePacks.export")}
             aria-label={t("game.tilePacks.exportNamed", { name: pack.name })}
             onClick={() => void onExport(pack.id, pack.name)}
@@ -2696,8 +2715,8 @@ function TilePacksSection() {
             <Download size="0.75rem" />
           </Button>
           <Button
-            size="small"
-            className="shrink-0 p-1.5"
+            size="tool"
+            className="!size-8 [@media(pointer:coarse)]:!size-11 disabled:opacity-50"
             title={t("game.tilePacks.remove")}
             aria-label={t("game.tilePacks.removeNamed", { name: pack.name })}
             onClick={() => void onRemove(pack.id, pack.name)}
@@ -2707,5 +2726,36 @@ function TilePacksSection() {
         </div>
       ))}
     </PanelSection>
+  );
+}
+
+/** On or off in the open chat. */
+function AgentChatSwitch({
+  name,
+  type,
+  inChat,
+  onRemove,
+}: {
+  name: string;
+  type: string;
+  inChat: boolean;
+  onRemove: () => void;
+}) {
+  const { t } = useUiTranslation();
+  const chat = useChatStore((state) => state.activeChat);
+  const payload = { version: 1 as const, kind: "agent" as const, ids: [type], label: name };
+  const action = chat ? resolveChatResourceDropAction(payload, chat) : null;
+  return (
+    <span onClick={(event) => event.stopPropagation()} onTouchStart={(event) => event.stopPropagation()}>
+      <Switch
+        checked={inChat}
+        disabled={!inChat && (!action || action.type === "blocked")}
+        onCheckedChange={(next) => (next ? requestChatResourceAssignment(payload) : onRemove())}
+        aria-label={t(
+          inChat ? "ui.panels.agentspanel.removeFromChat" : "ui.chat.chatresourceactionbutton.addToActiveChat",
+          { name },
+        )}
+      />
+    </span>
   );
 }

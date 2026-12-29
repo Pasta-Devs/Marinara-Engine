@@ -14,6 +14,7 @@ import { APP_VERSION } from "@marinara-engine/shared";
 import { formatRuntimeBuild } from "./lib/runtime-build";
 import { registerClientRuntimeDiagnostics } from "./lib/client-runtime-diagnostics";
 import "./styles/globals.css";
+import "./styles/panel-kit.css";
 import { BUILD_COMMIT, IS_DEV_BUILD, RUNS_ON_PHONE } from "./lib/build-flags";
 
 // Installed capability clients can outlive the Engine build that produced

@@ -43,7 +43,7 @@ export function JobTile({ unset, className, children }: { unset: boolean; classN
       aria-hidden
       data-defaults-empty-tile={unset || undefined}
       className={cn(
-        "flex h-[2.375rem] w-[2.375rem] shrink-0 items-center justify-center rounded-lg max-md:h-8 max-md:w-8 [&_svg]:size-[1.125rem] max-md:[&_svg]:size-4",
+        "flex h-[2.375rem] w-[2.375rem] shrink-0 items-center justify-center rounded-(--mp-radius-control) max-md:h-8 max-md:w-8 [&_svg]:size-[1.125rem] max-md:[&_svg]:size-4",
         unset
           ? "border border-dashed border-foreground/25 text-[var(--muted-foreground)]"
           : "mari-panel-gradient--connections bg-[var(--mari-connection-tint)] text-[var(--mari-connection-ink)]",
