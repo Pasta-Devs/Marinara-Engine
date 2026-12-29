@@ -159,6 +159,7 @@ import {
   isConnectionFlagTrue,
 } from "../../lib/connection-filters";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { translate } from "../../localization/i18n";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
 
 import { NewGameExperienceChooser } from "./NewGameExperienceChooser";
@@ -421,7 +422,9 @@ function filterLearnedOptions(options: string[] | undefined, excluded: string[])
 }
 
 function filterCustomLearnedValues(values: string[], builtIns: string[]) {
-  const excluded = new Set([...builtIns, "Surprise me, go wild!"].map(optionKey));
+  const excluded = new Set(
+    [...builtIns, "Surprise me, go wild!", translate("ui.game.gamesetupwizard.surpriseMeText")].map(optionKey),
+  );
   return values.map((value) => value.trim()).filter((value) => value && !excluded.has(optionKey(value)));
 }
 
