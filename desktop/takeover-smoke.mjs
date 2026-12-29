@@ -357,11 +357,12 @@ async function serverAnswers(run, origin, timeout = 120_000) {
  * @param {string} origin
  */
 async function pageRendered(run, origin) {
-  const check = `location.origin === ${JSON.stringify(origin)} && document.querySelector('main[data-component="CenterContent"]') !== null`;
+  const check = `location.origin === ${JSON.stringify(origin)} && document.querySelector('main[data-component="CenterContent"]') !== null
+    ? "shown" : "not rendered; it says: " + document.body.innerText.trim().slice(0, 300)`;
   const expression = `((electron) => {
     const window = electron.BrowserWindow.getAllWindows().find((each) => each.webContents.getURL().startsWith(${JSON.stringify(origin)}));
     if (!window) return "no window there";
-    return window.webContents.executeJavaScript(${JSON.stringify(check)}).then((shown) => (shown ? "shown" : "not rendered"), String);
+    return window.webContents.executeJavaScript(${JSON.stringify(check)}).catch(String);
   })(require("electron"))`;
   const deadline = Date.now() + 120_000;
   const left = () => Math.max(0, deadline - Date.now());
