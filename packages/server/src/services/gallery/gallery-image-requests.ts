@@ -365,7 +365,7 @@ export function createGalleryImageRequests(db: DB) {
       });
       if (assembled.images.length > 0) {
         references = assembled;
-        // Conversation and Game keep their own picture prompts; someone whose looks the writer gets keeps those (#11992).
+        // Conversation and Game keep their own picture prompts, and someone with written looks keeps those (#11992).
         if (context.chat.mode === "roleplay") {
           const { likenesses } = imageModelPictureSupport(context.imageConnection, context.imageFallback);
           const withLooks = new Set(

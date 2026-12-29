@@ -659,8 +659,8 @@ try {
     [zoe.id],
     "Regenerate sends Zoe's picture again, not Avi's",
   );
-  // Write the prompt for me in Roleplay: the Prompt Model is told of the sheet of someone with no looks written down, so
-  // it doesn't make any up (#11992). Avi's looks are written down, so it uses those.
+  // Write the prompt for me in Roleplay: the Prompt Model is told of the sheet of someone with no written looks, so it
+  // doesn't make any up (#11992). Avi's looks are written down, so it uses those.
   writerOutput = JSON.stringify({ prompt: "WRITTEN_PROMPT two friends", negativePrompt: "" });
   const roleplayChat = await chats.create({
     name: "Sheet references in Roleplay",
