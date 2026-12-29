@@ -324,6 +324,10 @@ test.beforeAll(async ({ browser }, testInfo) => {
   await ui.addInitScript(() => {
     if (window === window.top) sessionStorage.setItem("marinara:chibi-professor-mari-toast-seen", "true");
   });
+  // On a holiday, the seasonal greeting opens over Home a moment after the other notices.
+  await ui.addLocatorHandler(ui.locator("[data-seasonal-greeting]"), () =>
+    ui.getByRole("button", { name: "Keep it", exact: true }).click(),
+  );
   watch(core, "core", () => bed.coreUrl);
   watch(ui, "interface", () => bed.interfaceUrl);
   const bundle = readFileSync(CORE_BUNDLE);
