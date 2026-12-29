@@ -1547,13 +1547,9 @@ const IMAGE_GEN_MODELS: KnownModel[] = [
 ];
 
 const VIDEO_GEN_MODELS: KnownModel[] = [
-  { id: "gemini-omni-flash-preview", name: "Gemini Omni Flash Preview", context: 0, maxOutput: 0 },
-  { id: "veo-3.1-generate-preview", name: "Veo 3.1 Generate Preview", context: 0, maxOutput: 0 },
-  { id: "veo-3.1-fast-generate-preview", name: "Veo 3.1 Fast Generate Preview", context: 0, maxOutput: 0 },
-  { id: "veo-3.1-lite-generate-preview", name: "Veo 3.1 Lite Generate Preview", context: 0, maxOutput: 0 },
-  { id: "veo-3.0-generate-preview", name: "Veo 3 Generate Preview", context: 0, maxOutput: 0 },
-  { id: "veo-3.0-fast-generate-preview", name: "Veo 3 Fast Generate Preview", context: 0, maxOutput: 0 },
+  { id: "gemini-omni-1.2-flash", name: "Gemini Omni 1.2 Flash", context: 0, maxOutput: 0 },
   { id: "grok-imagine-video-1.5", name: "Grok Imagine Video 1.5", context: 0, maxOutput: 0 },
+  { id: "grok-imagine-video-1.5-lite", name: "Grok Imagine Video 1.5 Lite", context: 0, maxOutput: 0 },
   { id: "grok-imagine-video", name: "Grok Imagine Video", context: 0, maxOutput: 0 },
   { id: "google/veo-3.1", name: "Google Veo 3.1 (OpenRouter)", context: 0, maxOutput: 0 },
   { id: "alibaba/wan-2.7", name: "Alibaba WAN 2.7 (OpenRouter)", context: 0, maxOutput: 0 },
@@ -1583,6 +1579,15 @@ const AUDIO_GEN_MODELS: KnownModel[] = [
 
 function isProviderHost(hostname: string, domain: string): boolean {
   return hostname === domain || hostname.endsWith(`.${domain}`);
+}
+
+/** Whether an address is the provider's own, so a rule about its service skips servers that only speak its protocol. */
+export function isProviderAddress(baseUrl: string, domain: string): boolean {
+  try {
+    return isProviderHost(new URL(baseUrl).hostname.toLowerCase().replace(/\.$/, ""), domain);
+  } catch {
+    return false;
+  }
 }
 
 export function inferVideoSource(model: string, baseUrl: string): string {

@@ -29,7 +29,9 @@ import { adaptAtlasCloudVideoRequest, fetchAtlasCloudModelSchema } from "../medi
 import { generateToAPIsVideo, isToAPIsMediaUrl, ToAPIsSubmittedTaskError } from "../media/toapis-media.js";
 import {
   buildComfyUiLoraWorkflowReplacements,
+  DEFAULT_GOOGLE_VIDEO_MODEL,
   getOpenRouterVideoModelLimits,
+  isProviderAddress,
   resolveOpenRouterVideoModelDefaults,
   recordOrEmpty as asRecord,
 } from "@marinara-engine/shared";
@@ -56,8 +58,6 @@ const MAX_VIDEO_RESPONSE_BYTES = getVideoGenMaxResponseBytes();
 const MAX_VIDEO_JSON_RESPONSE_BYTES = Math.ceil((MAX_VIDEO_RESPONSE_BYTES * 4) / 3) + 1024 * 1024;
 /** A hosted or local video API's job and status replies. */
 const MAX_VIDEO_API_RESPONSE_BYTES = 2 * 1024 * 1024;
-const DEFAULT_GEMINI_OMNI_MODEL = "gemini-omni-flash-preview";
-const DEFAULT_GOOGLE_VEO_MODEL = "veo-3.1-generate-preview";
 const DEFAULT_XAI_VIDEO_MODEL = "grok-imagine-video-1.5";
 const DEFAULT_OPENROUTER_VIDEO_MODEL = "google/veo-3.1";
 const DEFAULT_ATLAS_CLOUD_VIDEO_MODEL = "google/veo3.1/text-to-video";
@@ -182,7 +182,9 @@ async function generatePrimaryVideo(
   requireProviderPermission(
     requestEndpoint({ provider: "video_generation", videoGenerationSource: resolvedService, baseUrl }),
   );
-  if (resolvedService === "gemini_omni") {
+  // Omni also runs what was saved as a Veo connection once it has no Veo model: Google serves none any more.
+  const model = request.model?.trim() || DEFAULT_GOOGLE_VIDEO_MODEL;
+  if (resolvedService === "gemini_omni" || (resolvedService === "google_veo" && /^gemini-omni-/i.test(model))) {
     return await withVideoGenerationDeadline(request.signal, VIDEO_GEN_TIMEOUT, (signal) =>
       generateGeminiOmniVideo(baseUrl, apiKey, { ...request, signal }),
     );
@@ -260,6 +262,9 @@ export function resolveVideoRequestDuration(
       !!request.referenceImage,
       normalizeGoogleVeoResolution(request.resolution),
     );
+  }
+  if (resolvedService === "gemini_omni") {
+    return normalizeGeminiOmniDuration(durationSeconds);
   }
   if (resolvedService === "xai") {
     return Math.min(15, durationSeconds);
@@ -805,7 +810,7 @@ async function generateGeminiOmniVideo(
 ): Promise<VideoGenerationResult> {
   if (!apiKey.trim()) throw new Error("Gemini Omni requires a Google AI Studio API key");
   const endpoint = buildGeminiInteractionsUrl(baseUrl);
-  const model = request.model?.trim() || DEFAULT_GEMINI_OMNI_MODEL;
+  const model = request.model?.trim() || DEFAULT_GOOGLE_VIDEO_MODEL;
   const input = request.referenceImage
     ? [
         {
@@ -823,6 +828,10 @@ async function generateGeminiOmniVideo(
     response_format: {
       type: "video",
       aspect_ratio: request.aspectRatio,
+      duration: `${normalizeGeminiOmniDuration(request.durationSeconds)}s`,
+      resolution: request.resolution === "1080p" ? "1080p" : "720p",
+      // Google puts only clips up to 4 MB in the answer itself. Another address may not serve files, so it is not asked.
+      ...(isProviderAddress(endpoint, "googleapis.com") ? { delivery: "uri" } : {}),
     },
     generation_config: {
       video_config: {
@@ -844,7 +853,7 @@ async function generateGeminiOmniVideo(
 
   const text = await res.text();
   if (!res.ok) {
-    throw new Error(`Gemini Omni returned ${res.status}: ${formatProviderError(text)}`);
+    throw googleVideoError("Gemini Omni", endpoint, model, res.status, text);
   }
 
   let json: unknown;
@@ -855,11 +864,76 @@ async function generateGeminiOmniVideo(
   }
 
   const video = extractMp4(json);
-  if (!video) {
+  if (video) {
+    return mp4Result(Buffer.from(stripDataUrl(video), "base64"), "Gemini Omni returned a non-MP4 video payload");
+  }
+  const uri = findGeminiOmniVideoUri(json);
+  if (!uri) {
     logger.debug("[video-gen/gemini-omni] response without MP4: %s", text.slice(0, 2000));
     throw new Error("Gemini Omni response did not include a video/mp4 payload");
   }
-  return mp4Result(Buffer.from(stripDataUrl(video), "base64"), "Gemini Omni returned a non-MP4 video payload");
+  return downloadGeminiOmniVideo(uri, endpoint, apiKey, request.signal);
+}
+
+function findGeminiOmniVideoUri(value: unknown): string | null {
+  const root = asRecord(value);
+  const steps = Array.isArray(root.steps) ? root.steps : [];
+  const parts = steps.flatMap((step) => {
+    const content = asRecord(step).content;
+    return Array.isArray(content) && asRecord(step).type !== "user_input" ? content : [];
+  });
+  return (
+    [root.output_video, ...parts.map(asRecord).filter((part) => part.type === "video")]
+      .map((part) => readString(asRecord(part).uri))
+      .find((uri) => uri !== null) ?? null
+  );
+}
+
+/** Downloads a clip Gemini Omni left in the Files API, once Google has finished writing it. */
+async function downloadGeminiOmniVideo(
+  uri: string,
+  interactionsUrl: string,
+  apiKey: string,
+  signal: AbortSignal | undefined,
+): Promise<VideoGenerationResult> {
+  const auth = { "x-goog-api-key": apiKey };
+  const fileId = uri.match(/(?:^|\/)files\/([\w-]+)/)?.[1];
+  if (!fileId) return downloadHostedVideo(uri, "Gemini Omni", signal);
+  // Built from the connection's own address, so the key goes nowhere else.
+  const fileUrl = interactionsUrl.replace(/\/interactions\/?$/i, `/files/${fileId}`);
+  while (true) {
+    const res = await publicHttpsFetch(
+      fileUrl,
+      { method: "GET", headers: hostedVideoJsonHeaders("x-goog-api-key", apiKey), signal },
+      MAX_VIDEO_API_RESPONSE_BYTES,
+    );
+    const text = await res.text();
+    if (!res.ok) throw new Error(`Gemini Omni clip check returned ${res.status}: ${formatProviderError(text)}`);
+    let file: Record<string, unknown>;
+    try {
+      file = asRecord(JSON.parse(text) as unknown);
+    } catch {
+      throw new Error(`Gemini Omni clip check returned non-JSON response: ${text.slice(0, 300)}`);
+    }
+    if (file.state === "FAILED") {
+      throw new Error(`Gemini Omni could not finish the clip: ${formatOperationError(file.error)}`);
+    }
+    if (file.state !== "PROCESSING") break;
+    await delayWithSignal(GOOGLE_VEO_POLL_INTERVAL_MS, signal);
+  }
+  return downloadHostedVideo(`${fileUrl}:download?alt=media`, "Gemini Omni", signal, auth);
+}
+
+/** Google's answer for a model it switched off is only "not found", so this one names the model to use instead. */
+function googleVideoError(provider: string, endpoint: string, model: string, status: number, text: string): Error {
+  // Every Veo model and the first Omni preview are gone from the Gemini API (ai.google.dev/gemini-api/docs/deprecations).
+  const switchedOff = /^(?:models\/)?(?:veo-|gemini-omni-flash-preview$)/i.test(model);
+  if (switchedOff && (status === 400 || status === 404) && isProviderAddress(endpoint, "googleapis.com")) {
+    return new Error(
+      `Google switched off ${model}. Open this connection and choose ${DEFAULT_GOOGLE_VIDEO_MODEL} as its model.`,
+    );
+  }
+  return new Error(`${provider} returned ${status}: ${formatProviderError(text)}`);
 }
 
 async function generateGoogleVeoVideo(
@@ -868,7 +942,7 @@ async function generateGoogleVeoVideo(
   request: VideoGenerationRequest,
 ): Promise<VideoGenerationResult> {
   if (!apiKey.trim()) throw new Error("Google Veo requires a Google AI Studio API key");
-  const model = request.model?.trim() || DEFAULT_GOOGLE_VEO_MODEL;
+  const model = request.model?.trim() || DEFAULT_GOOGLE_VIDEO_MODEL;
   const endpoint = buildGoogleVeoPredictUrl(baseUrl, model);
   const resolution = normalizeGoogleVeoResolution(request.resolution);
   const durationSeconds = normalizeGoogleVeoDuration(request.durationSeconds, !!request.referenceImage, resolution);
@@ -894,7 +968,7 @@ async function generateGoogleVeoVideo(
   }
 
   if (!start.ok) {
-    throw new Error(`Google Veo returned ${start.status}: ${formatProviderError(start.text)}`);
+    throw googleVideoError("Google Veo", endpoint, model, start.status, start.text);
   }
   let startJson: unknown;
   try {
@@ -1921,6 +1995,10 @@ function googleVeoImage(
       data: stripDataUrl(image.base64),
     },
   };
+}
+
+function normalizeGeminiOmniDuration(value: number): number {
+  return Math.min(15, Math.max(3, Math.trunc(value)));
 }
 
 function normalizeGoogleVeoResolution(value: VideoGenerationRequest["resolution"]): GoogleVeoResolution {

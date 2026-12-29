@@ -1,5 +1,6 @@
 import { decryptCustomHeaders } from "../../utils/stored-secrets.js";
 import {
+  DEFAULT_GOOGLE_VIDEO_MODEL,
   VIDEO_DEFAULTS_STORAGE_KEY,
   createDefaultVideoGenerationProfile,
   inferVideoSource,
@@ -17,9 +18,7 @@ import {
 import { getSceneVideoPromptLimits, type SceneVideoPromptLimits } from "./prompt-context.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
 
-const DEFAULT_GEMINI_OMNI_MODEL = "gemini-omni-flash-preview";
 const DEFAULT_GEMINI_OMNI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
-const DEFAULT_GOOGLE_VEO_MODEL = "veo-3.1-generate-preview";
 const DEFAULT_GOOGLE_VEO_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
 const DEFAULT_XAI_VIDEO_MODEL = "grok-imagine-video-1.5";
 const DEFAULT_XAI_VIDEO_BASE_URL = "https://api.x.ai/v1";
@@ -137,7 +136,7 @@ export function resolveGameVideoRuntime(connection: VideoRuntimeConnection): Gam
               ? videoDefaults.seedance.resolution
               : isComfyUi
                 ? videoDefaults.comfyui.resolution
-                : undefined;
+                : videoDefaults.geminiOmni.resolution;
 
   return {
     source,
@@ -167,7 +166,7 @@ export function resolveGameVideoRuntime(connection: VideoRuntimeConnection): Gam
       (isXai
         ? DEFAULT_XAI_VIDEO_MODEL
         : isGoogleVeo
-          ? DEFAULT_GOOGLE_VEO_MODEL
+          ? DEFAULT_GOOGLE_VIDEO_MODEL
           : isNanoGpt
             ? ""
             : isOpenRouter
@@ -178,7 +177,7 @@ export function resolveGameVideoRuntime(connection: VideoRuntimeConnection): Gam
                   ? DEFAULT_SEEDANCE_VIDEO_MODEL
                   : isComfyUi
                     ? ""
-                    : DEFAULT_GEMINI_OMNI_MODEL),
+                    : DEFAULT_GOOGLE_VIDEO_MODEL),
     comfyWorkflow: connection.comfyuiWorkflow || undefined,
     comfyLoras: isComfyUi ? videoDefaults.comfyui.loras : [],
     comfyFps: isComfyUi ? videoDefaults.comfyui.fps : undefined,
@@ -188,8 +187,12 @@ export function resolveGameVideoRuntime(connection: VideoRuntimeConnection): Gam
       : undefined,
     resolution,
     promptLimits: getSceneVideoPromptLimits(isXai, isGeminiOmni),
-    minDurationSeconds: openRouterLimits?.minDurationSeconds ?? (isGoogleVeo || isSeedance ? 4 : 1),
-    maxDurationSeconds: openRouterLimits?.maxDurationSeconds ?? (isXai || isSeedance ? 15 : isGoogleVeo ? 8 : 60),
+    minDurationSeconds:
+      openRouterLimits?.minDurationSeconds ??
+      (isGoogleVeo || isSeedance ? 4 : activeDefaults === videoDefaults.geminiOmni ? 3 : 1),
+    maxDurationSeconds:
+      openRouterLimits?.maxDurationSeconds ??
+      (isXai || isSeedance || activeDefaults === videoDefaults.geminiOmni ? 15 : isGoogleVeo ? 8 : 60),
     publicReferenceUpload: resolveVideoReferencePublicUploadOptions(isSeedance, videoDefaults.seedance),
     activeDefaults,
     videoDefaults,

@@ -31,9 +31,13 @@ export const VIDEO_DEFAULTS_SERVICES: VideoDefaultsService[] = [
   "comfyui",
 ];
 
+/** What a Google video connection without a model runs. It also replaces the Veo models Google switched off. */
+export const DEFAULT_GOOGLE_VIDEO_MODEL = "gemini-omni-1.2-flash";
+
 export const DEFAULT_GEMINI_OMNI_VIDEO_DEFAULTS: GeminiOmniVideoDefaults = {
   durationSeconds: 10,
   aspectRatio: "16:9",
+  resolution: "720p",
 };
 
 export const DEFAULT_XAI_VIDEO_DEFAULTS: XaiVideoDefaults = {
@@ -144,8 +148,9 @@ export function normalizeVideoGenerationProfile(rawProfile: unknown): {
   profile.service = rawService;
   const rawOmni = isJsonRecord(raw.geminiOmni) ? raw.geminiOmni : rawService === "gemini_omni" ? raw : {};
   profile.geminiOmni = {
-    durationSeconds: readInteger(rawOmni.durationSeconds, DEFAULT_GEMINI_OMNI_VIDEO_DEFAULTS.durationSeconds, 1, 60),
+    durationSeconds: readInteger(rawOmni.durationSeconds, DEFAULT_GEMINI_OMNI_VIDEO_DEFAULTS.durationSeconds, 3, 15),
     aspectRatio: readAspectRatio(rawOmni.aspectRatio, DEFAULT_GEMINI_OMNI_VIDEO_DEFAULTS.aspectRatio),
+    resolution: rawOmni.resolution === "1080p" ? "1080p" : DEFAULT_GEMINI_OMNI_VIDEO_DEFAULTS.resolution,
   };
   const rawGoogleVeo = isJsonRecord(raw.googleVeo) ? raw.googleVeo : rawService === "google_veo" ? raw : {};
   profile.googleVeo = {

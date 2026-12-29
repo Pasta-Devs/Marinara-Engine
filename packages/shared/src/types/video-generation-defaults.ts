@@ -8,9 +8,10 @@ export type VideoResolution = "480p" | "720p" | "768p" | "1080p";
 export type VideoReferenceUploadExpiry = "1h" | "12h" | "24h" | "72h";
 
 export interface GeminiOmniVideoDefaults {
-  /** Prompt-level duration guidance. Gemini Omni REST video_config does not currently expose duration_seconds. */
+  /** Gemini Omni accepts 3-15 whole seconds. */
   durationSeconds: number;
   aspectRatio: VideoAspectRatio;
+  resolution: "720p" | "1080p";
 }
 
 export interface XaiVideoDefaults {

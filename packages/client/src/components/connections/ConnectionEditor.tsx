@@ -134,6 +134,7 @@ import {
   SD_WEBUI_SCHEDULER_OPTIONS,
   createDefaultImageGenerationProfile,
   createDefaultVideoGenerationProfile,
+  DEFAULT_GOOGLE_VIDEO_MODEL,
   getOpenRouterVideoModelLimits,
   resolveOpenRouterVideoModelDefaults,
   imageSourceToDefaultsService,
@@ -179,8 +180,8 @@ const DEFAULT_MAX_PARALLEL_JOBS = 1;
 const MAX_PARALLEL_JOBS = 16;
 const GROK_CLI_DEFAULT_CONTEXT_TOKENS = 32_000;
 const DEFAULT_VIDEO_MODELS: Record<VideoDefaultsService, string> = {
-  gemini_omni: "gemini-omni-flash-preview",
-  google_veo: "veo-3.1-generate-preview",
+  gemini_omni: DEFAULT_GOOGLE_VIDEO_MODEL,
+  google_veo: DEFAULT_GOOGLE_VIDEO_MODEL,
   xai: "grok-imagine-video-1.5",
   openrouter: "google/veo-3.1",
   atlas: "google/veo3.1/text-to-video",
@@ -5206,7 +5207,7 @@ function VideoGenerationDefaultsPanel({
                     aspectRatio: value.comfyui.aspectRatio,
                     resolution: value.comfyui.resolution,
                   })
-                : `${value.geminiOmni.durationSeconds}s, ${value.geminiOmni.aspectRatio}`;
+                : `${value.geminiOmni.durationSeconds}s, ${value.geminiOmni.aspectRatio}, ${value.geminiOmni.resolution}`;
   const serviceLabel =
     service === "xai"
       ? "xAI Imagine"
@@ -5489,12 +5490,12 @@ function VideoGenerationDefaultsPanel({
                 </p>
               </>
             ) : (
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid gap-2 sm:grid-cols-3">
                 <NumberSetting
                   label={localizeUi("ui.connections.videogenerationdefaultspanel.targetDurationSeconds")}
                   value={value.geminiOmni.durationSeconds}
-                  min={1}
-                  max={60}
+                  min={3}
+                  max={15}
                   onCommit={(durationSeconds) => updateGeminiOmni({ durationSeconds })}
                 />
                 <div className="block">
@@ -5509,6 +5510,21 @@ function VideoGenerationDefaultsPanel({
                     options={[
                       { value: "16:9", label: "16:9" },
                       { value: "9:16", label: "9:16" },
+                    ]}
+                  />
+                </div>
+                <div className="block">
+                  <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
+                    {localizeUi("ui.connections.videogenerationdefaultspanel.resolution")}
+                  </span>
+                  <Select
+                    label={localizeUi("ui.connections.videogenerationdefaultspanel.resolution")}
+                    value={value.geminiOmni.resolution}
+                    onChange={(next) => updateGeminiOmni({ resolution: next === "1080p" ? "1080p" : "720p" })}
+                    className="mari-chrome-field mt-1 h-11 w-full px-3 text-xs md:h-9"
+                    options={[
+                      { value: "720p", label: "720p" },
+                      { value: "1080p", label: "1080p" },
                     ]}
                   />
                 </div>

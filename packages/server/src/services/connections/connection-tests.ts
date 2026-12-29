@@ -4,6 +4,7 @@
 import {
   APP_VERSION,
   BUILTIN_EMBEDDING_CONNECTION_ID,
+  DEFAULT_GOOGLE_VIDEO_MODEL,
   LOCAL_SIDECAR_CONNECTION_ID,
   MODEL_LISTS,
   PROVIDERS,
@@ -58,9 +59,7 @@ import {
   DEFAULT_ATLAS_CLOUD_VIDEO_MODEL,
   DEFAULT_COMFYUI_VIDEO_BASE_URL,
   DEFAULT_GEMINI_OMNI_VIDEO_BASE_URL,
-  DEFAULT_GEMINI_OMNI_VIDEO_MODEL,
   DEFAULT_GOOGLE_VEO_VIDEO_BASE_URL,
-  DEFAULT_GOOGLE_VEO_VIDEO_MODEL,
   DEFAULT_NANOGPT_VIDEO_BASE_URL,
   DEFAULT_OPENROUTER_VIDEO_BASE_URL,
   DEFAULT_OPENROUTER_VIDEO_MODEL,
@@ -713,7 +712,7 @@ export async function testVideoGeneration(conn: KeyedConnection, debugMode: bool
     (isXaiVideo
       ? DEFAULT_XAI_VIDEO_MODEL
       : isGoogleVeoVideo
-        ? DEFAULT_GOOGLE_VEO_VIDEO_MODEL
+        ? DEFAULT_GOOGLE_VIDEO_MODEL
         : isOpenRouterVideo
           ? DEFAULT_OPENROUTER_VIDEO_MODEL
           : isNanoGptVideo
@@ -724,7 +723,7 @@ export async function testVideoGeneration(conn: KeyedConnection, debugMode: bool
                 ? DEFAULT_SEEDANCE_VIDEO_MODEL
                 : isComfyUiVideo
                   ? ""
-                  : DEFAULT_GEMINI_OMNI_VIDEO_MODEL);
+                  : DEFAULT_GOOGLE_VIDEO_MODEL);
   const activeDefaults = isXaiVideo
     ? defaults.xai
     : isGoogleVeoVideo
@@ -772,7 +771,7 @@ export async function testVideoGeneration(conn: KeyedConnection, debugMode: bool
                   ? defaults.seedance.resolution
                   : isComfyUiVideo
                     ? defaults.comfyui.resolution
-                    : undefined,
+                    : defaults.geminiOmni.resolution,
       comfyWorkflow: conn.comfyuiWorkflow || undefined,
       comfyLoras: isComfyUiVideo ? defaults.comfyui.loras : [],
       customHeaders: decryptCustomHeaders(defaults.customHeaders),

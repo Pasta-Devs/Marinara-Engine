@@ -20,7 +20,7 @@ Each service fills in a default address and, where it applies, a default model. 
 
 | Video service | Default model | Notes |
 | --- | --- | --- |
-| **Google Gemini** | `gemini-omni-flash-preview` | Runs Gemini Omni and Veo models through the Gemini API. |
+| **Google Gemini** | `gemini-omni-1.2-flash` | Runs Gemini Omni through the Gemini API. |
 | **xAI / Grok** | `grok-imagine-video-1.5` | Grok Imagine video through the xAI Videos API. |
 | **OpenRouter** | `google/veo-3.1` | You can type any OpenRouter video model ID. |
 | **NanoGPT** | none, pick one | Video models through NanoGPT. |
@@ -29,7 +29,7 @@ Each service fills in a default address and, where it applies, a default model. 
 | **ComfyUI** | set by the workflow | Local WAN and other video workflows in API format. |
 | **SwarmUI** | set by the workflow | ComfyUI video workflows through your SwarmUI server. |
 
-**Google Gemini** covers two families. **Gemini Omni** uses `gemini-omni-flash-preview`. **Google Veo** uses `veo-3.1-generate-preview`. The model you pick decides which runs.
+On October 22, 2026 Google switched off its Veo models and `gemini-omni-flash-preview`. If your Google video model still has one of those names, open it and choose `gemini-omni-1.2-flash`.
 
 For **ComfyUI**, use `http://127.0.0.1:8188` and paste an API-format video workflow into **ComfyUI workflow (required)**. See [ComfyUI Workflow Setup](comfyui.md#comfyui-video-workflows) for placeholders and output nodes.
 
@@ -49,15 +49,12 @@ A video model has a **Video defaults** panel for default clip length, aspect rat
 
 Default length, range, aspect ratio and resolution for each service:
 
-- Gemini Omni: 10s, 1 to 60s, 16:9, provider-default resolution.
-- Google Veo: 8s, 4, 6 or 8s, 16:9, 720p.
+- Gemini Omni: 10s, 3 to 15s, 16:9, 720p.
 - xAI / Grok: 10s, 1 to 15s, 16:9, 720p.
 - OpenRouter: 10s, 1 to 60s, 16:9, 720p. MiniMax Hailuo 3 Max takes 5 to 15s and Seedance 2.5 takes 4 to 30s.
 - Atlas Cloud: 8s, 1 to 60s, 16:9, 720p.
 - Seedance 2.0: 5s, 4 to 15s, 16:9, 720p.
 - ComfyUI and SwarmUI: 5s, 1 to 60s, 16:9, 720p.
-
-Gemini Omni has no resolution field, and its length goes into the prompt text. Google Veo forces 8 seconds whenever it animates a reference image, because it needs 8 seconds to blend the first and last frames.
 
 ### Seedance reference frames
 
