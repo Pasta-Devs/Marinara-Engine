@@ -511,6 +511,7 @@ test("UX sweep: home library cards fit equally and widgets open their destinatio
     // A card opens its editor.
     await widget.locator(`[data-card-library-card="${selectedId}"]`).click();
     await expect.poll(() => storeValue("characterDetailId")).toBe(selectedId);
+    await expect(page.locator(".mari-editor-shell").filter({ visible: true })).toBeVisible();
     await page.evaluate(async () => {
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().closeCharacterDetail();
@@ -522,6 +523,7 @@ test("UX sweep: home library cards fit equally and widgets open their destinatio
     else await libraryOpen.click({ position: { x: 24, y: 48 } });
     await expect.poll(() => storeValue("rightPanel")).toBe("characters");
     await expect.poll(() => storeValue("rightPanelOpen")).toBe(true);
+    await expect(page.locator('[data-component="CharacterLibraryActions"]').filter({ visible: true })).toBeVisible();
     await page.evaluate(async () => {
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().closeRightPanel();

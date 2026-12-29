@@ -4013,7 +4013,12 @@ test("Character Chat actions reuse mode selection and seed the chosen setup wiza
     await rightPanel.getByPlaceholder("Search characters/tags").fill(characterName);
     const preview = await openCardPreview(page, characterName, rightPanel);
     const chatNow = preview.getByRole("button", { name: "Chat Now", exact: true });
-    await expect(preview.getByRole("button", { name: "Edit Character", exact: true })).toBeVisible();
+    const editCharacter = preview.getByRole("button", { name: "Edit Character", exact: true });
+    await expect(editCharacter).toBeVisible();
+    // Edit is the preview's primary action and so bolder; the rest of the type must match.
+    const { fontWeight: _editWeight, ...editType } = await readButtonTypography(editCharacter);
+    const { fontWeight: _chatWeight, ...chatType } = await readButtonTypography(chatNow);
+    expect(chatType).toEqual(editType);
     await chatNow.click();
 
     const libraryModeSelector = await expectModeSelector();
@@ -4036,6 +4041,8 @@ test("Character Chat actions reuse mode selection and seed the chosen setup wiza
     await expect(gameWizard).toHaveCount(0);
 
     await ensureCharacterPanelOpen();
+    // The row actions belong to the list; the preview was opened from the grid.
+    await rightPanel.locator('[data-library-view="list"]').click();
     const characterRow = rightPanel.locator(`[data-touch-drag-card="character"][data-character-id="${character.id}"]`);
     await expect(characterRow).toBeVisible();
     if (!mobile) await characterRow.hover();

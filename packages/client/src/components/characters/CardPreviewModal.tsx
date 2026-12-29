@@ -260,7 +260,19 @@ export function CardPreviewModal({
               onClose();
               // The menu returns focus to whatever held it when it opened. Wait for the dialog to hand focus back to
               // the card's tile (it does so a frame after unmounting), or Escape in the menu drops it on the page.
-              requestAnimationFrame(() => requestAnimationFrame(() => onMore(rect.left, rect.top)));
+              // Escape during that wait cancels the menu.
+              const cancel = (key: KeyboardEvent) => {
+                if (key.key !== "Escape") return;
+                cancelAnimationFrame(frame);
+                window.removeEventListener("keydown", cancel, true);
+              };
+              let frame = requestAnimationFrame(() => {
+                frame = requestAnimationFrame(() => {
+                  window.removeEventListener("keydown", cancel, true);
+                  onMore(rect.left, rect.top);
+                });
+              });
+              window.addEventListener("keydown", cancel, true);
             }}
           >
             <MoreHorizontal size="0.875rem" />

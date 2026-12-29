@@ -280,6 +280,11 @@ test("Escape from the preview's More actions menu returns focus to the card", as
       useUIStore.getState().openRightPanel("characters");
       if (!useUIStore.getState().libraryGridView.characters) useUIStore.getState().toggleLibraryGridView("characters");
     });
+    // Only this card: rows other tests add would move the tile, and a remounted tile cannot take focus back.
+    await page.getByPlaceholder("Search characters/tags").fill(name);
+    // The search has landed once the heading counts one card; until then the list can still replace the tile.
+    await expect(page.getByText("Characters (1)", { exact: true })).toBeVisible();
+    await page.waitForLoadState("networkidle");
     const tile = page.locator('[data-touch-drag-card="character"]').filter({ hasText: name });
     await tile.focus();
     await page.keyboard.press("Enter");
