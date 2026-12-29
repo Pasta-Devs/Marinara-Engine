@@ -58,7 +58,7 @@ An aggregator is a service where one key reaches models from many companies. Ope
 
 ### OpenAI
 
-**OpenAI** runs the GPT models. For DALL-E images, add **OpenAI** and pick **Image** models on the same account. This applies to the other services that make images with the same key.
+**OpenAI** runs the GPT models. For GPT Image pictures, add **OpenAI** and pick **Image** models on the same account. This applies to the other services that make images with the same key.
 
 ### Anthropic
 

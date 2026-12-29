@@ -61,7 +61,7 @@ Marinara fills in each service's address for you. Cloud services need an account
 
 Notes for the simple services:
 
-- **OpenAI**: offers DALL-E and GPT Image models. Only GPT Image 2.6 makes looping GIFs. See [GPT Image 2.6](#gpt-image-26).
+- **OpenAI**: offers the GPT Image models. Only GPT Image 2.6 makes looping GIFs. See [GPT Image 2.6](#gpt-image-26).
 - **OpenRouter**: many image models on one account. Marinara reads OpenRouter's own list of what each model takes and sends the size, the shape and as many reference images as the model accepts. A model with **Custom parameters** keeps the request format it had before, so your parameters still fit. Only a picture with a transparent background uses the new format.
 - **xAI / Grok**: uses Grok Imagine.
 - **NanoGPT**: an aggregator, so use its model list. Marinara sends each model the sizes NanoGPT lists for it, for example `1.5k` with an aspect ratio instead of `1344x768`, and only as many reference images as the model takes. If a model refuses a negative prompt, Marinara draws the picture without one and logs a warning on the server.
