@@ -1,6 +1,6 @@
 {
   "language": "es",
-  "sourceCommit": "0529b226c5c2ff493253b7ab8586fd9bfaebbc40",
+  "sourceCommit": "84bdcddcf2de9cb9cb7bcf14391e1c3b150f18e6",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -64,8 +64,8 @@
     },
     {
       "path": "agents/custom-agents.md",
-      "sha256": "fc79147198f0c0fe2702ecf82248da1b8da290740566bbd26c5614c591a80a09",
-      "bytes": 27501
+      "sha256": "7258cc7179f25e10ad45473751142f77ebf777f9282392e40307c403921af833",
+      "bytes": 28035
     },
     {
       "path": "agents/hierarchical-maps.md",
@@ -74,13 +74,13 @@
     },
     {
       "path": "agents/knowledge-sources.md",
-      "sha256": "4aa0cdfea193826a2aa86c65320da33fad51ea8e0a78bc512d884fbe50590137",
+      "sha256": "ab5bf2155a2edb992c8677c78f812160461cfffb750c45e50134a50b261ce391",
       "bytes": 8649
     },
     {
       "path": "agents/memory.md",
-      "sha256": "cbb5c7e82f87742ede0b5314ac745853ac3e74d7de22459baa310eb6f12e1e93",
-      "bytes": 32294
+      "sha256": "e7c3b74bbec5dddfa60b90948ebc64eac5fcd55b70aea914199bf6f03fcad5c5",
+      "bytes": 32339
     },
     {
       "path": "agents/noodle-settings.md",
@@ -99,7 +99,7 @@
     },
     {
       "path": "appearance/card-css-theming.md",
-      "sha256": "82f02e4e17e182ba097e93786ebd15a40bc106fa4df24272a67d6983e8e23b1f",
+      "sha256": "ebfa4feed58921dd0ace9015c6510f4db26009ef06685a5f7f329a4dc096c7f6",
       "bytes": 21008
     },
     {
@@ -219,7 +219,7 @@
     },
     {
       "path": "chats/sending-and-streaming.md",
-      "sha256": "30e00f76f63e603c6199294dd0877a6eb30b01e1a4dcfe66c361cf7bea4d77b6",
+      "sha256": "60ea014c81461847c9e3f89aabdc7a91dbe6892740073a4cd1b3295a87f149fc",
       "bytes": 21239
     },
     {
@@ -474,8 +474,8 @@
     },
     {
       "path": "game/combat.md",
-      "sha256": "2674b2bc8a91cc2ab3b5fdd313d612d6c8cf5284540c2effefc1aebe7a149b83",
-      "bytes": 28195
+      "sha256": "888a41eaca7138f457321c86737a81862efc95bca80ca41ea842980b7bc615dc",
+      "bytes": 28196
     },
     {
       "path": "game/dice-and-skill-checks.md",
@@ -764,8 +764,8 @@
     },
     {
       "path": "roleplay/scenes.md",
-      "sha256": "c1340f53bd3d1a356092600823fd209e2c8aed804d7b63a72822af44031aace0",
-      "bytes": 9037
+      "sha256": "2037f080726ab5cb72d3dace0e6a0b08ea779da15d4229787f7b6d9b1900979c",
+      "bytes": 9039
     },
     {
       "path": "settings/features.md",

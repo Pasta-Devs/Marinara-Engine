@@ -76,9 +76,9 @@ Typy wymagające uprawnienia **Edit trackers** (dokładny format opisuje sekcja 
 Pozostałe typy, każdy z własnym uprawnieniem:
 
 - **Lorebook Update** (Edit lorebooks albo Create lorebooks): tworzy lub aktualizuje wpisy w lorebooku.
-- **Image Prompt** (Image generation): prosi generator obrazów o narysowanie sceny.
-- **Prompt Patch** (Main prompt edits): dodaje sekcje promptu, wstawia je na początku albo je zastępuje.
-- **Frontend Style** (Frontend styling): nakłada tymczasowy efekt stylu.
+- **Image Prompt** (Trigger image generation): prosi generator obrazów o narysowanie sceny.
+- **Prompt Patch** (Edit the main prompt): dodaje sekcje promptu, wstawia je na początku albo je zastępuje.
+- **Frontend Style** (Change frontend styling): nakłada tymczasowy efekt stylu.
 - **Background Change** (Change chat backgrounds): wybiera i zapisuje jedno z dostępnych teł.
 - **Sprite Change** (Change character sprites): zmienia wyrazy twarzy pokazywane na czacie.
 - **Spotify Control**, **YouTube Control**, **Local Music Control** (Control media playback): sterują odtwarzaniem.

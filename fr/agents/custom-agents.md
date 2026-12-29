@@ -76,9 +76,9 @@ Types qui demandent **Edit trackers** (pour le format exact, voir [Ce qu'un agen
 Autres types, chacun avec sa propre capacité :
 
 - **Lorebook Update** (Edit lorebooks ou Create lorebooks) : crée ou met à jour des entrées de lorebook.
-- **Image Prompt** (Image generation) : demande au générateur d'images de dessiner une scène.
-- **Prompt Patch** (Main prompt edits) : ajoute, préfixe ou remplace des sections de prompt.
-- **Frontend Style** (Frontend styling) : applique un effet de style temporaire.
+- **Image Prompt** (Trigger image generation) : demande au générateur d'images de dessiner une scène.
+- **Prompt Patch** (Edit the main prompt) : ajoute, préfixe ou remplace des sections de prompt.
+- **Frontend Style** (Change frontend styling) : applique un effet de style temporaire.
 - **Background Change** (Change chat backgrounds) : choisit et enregistre un arrière-plan disponible.
 - **Sprite Change** (Change character sprites) : change les expressions affichées dans le chat.
 - **Spotify Control**, **YouTube Control**, **Local Music Control** (Control media playback) : pilotent la lecture.

@@ -76,9 +76,9 @@ Post-Processing 智能体还会多出一个 **Turn Data Access**(回合数据访
 其他类型各自需要一项对应的能力：
 
 - **Lorebook Update**(世界书更新)：创建或更新世界书条目（Edit lorebooks 或 Create lorebooks）。
-- **Image Prompt**(图像提示词)：让图像生成器画出一个场景（Image generation）。
-- **Prompt Patch**：添加、前置或替换提示词段落（Main prompt edits）。
-- **Frontend Style**(前端样式)：应用临时的样式效果（Frontend styling）。
+- **Image Prompt**(图像提示词)：让图像生成器画出一个场景（Trigger image generation）。
+- **Prompt Patch**：添加、前置或替换提示词段落（Edit the main prompt）。
+- **Frontend Style**(前端样式)：应用临时的样式效果（Change frontend styling）。
 - **Background Change**(更换背景)：选定并保存一张可用的背景（Change chat backgrounds）。
 - **Sprite Change**(更换立绘)：更改聊天中显示的表情（Change character sprites）。
 - **Spotify Control**(Spotify 控制)、**YouTube Control**(YouTube 控制)、**Local Music Control**(本地音乐控制)：控制播放（Control media playback）。

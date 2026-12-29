@@ -76,9 +76,9 @@ Tipos que exigem **Edit trackers** (para o formato exato, veja [O que um agente 
 Outros tipos, cada um com a própria habilidade:
 
 - **Lorebook Update** (Edit lorebooks ou Create lorebooks): cria ou atualiza entradas de lorebook.
-- **Image Prompt** (Image generation): pede ao gerador de imagens que desenhe uma cena.
-- **Prompt Patch** (Main prompt edits): acrescenta, insere no início ou substitui seções do prompt.
-- **Frontend Style** (Frontend styling): aplica um efeito visual temporário.
+- **Image Prompt** (Trigger image generation): pede ao gerador de imagens que desenhe uma cena.
+- **Prompt Patch** (Edit the main prompt): acrescenta, insere no início ou substitui seções do prompt.
+- **Frontend Style** (Change frontend styling): aplica um efeito visual temporário.
 - **Background Change** (Change chat backgrounds): escolhe e salva um plano de fundo disponível.
 - **Sprite Change** (Change character sprites): troca as expressões mostradas no chat.
 - **Spotify Control**, **YouTube Control**, **Local Music Control** (Control media playback): controlam a reprodução.

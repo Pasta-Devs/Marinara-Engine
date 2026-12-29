@@ -76,9 +76,9 @@ Post-Processingのエージェントには、**Turn Data Access**(ターンデ�
 それぞれ専用の権限が必要なその他の種類:
 
 - **Lorebook Update**(Edit lorebooksまたはCreate lorebooks): ロアブックのエントリーを作成または更新します。
-- **Image Prompt**(Image generation): 画像生成にシーンを描かせます。
-- **Prompt Patch**(Main prompt edits): プロンプトのセクションを追加、先頭に挿入、または置き換えます。
-- **Frontend Style**(Frontend styling): 一時的なスタイル効果を適用します。
+- **Image Prompt**(Trigger image generation): 画像生成にシーンを描かせます。
+- **Prompt Patch**(Edit the main prompt): プロンプトのセクションを追加、先頭に挿入、または置き換えます。
+- **Frontend Style**(Change frontend styling): 一時的なスタイル効果を適用します。
 - **Background Change**(Change chat backgrounds): 使える背景を選んで保存します。
 - **Sprite Change**(Change character sprites): チャットに表示される表情を変更します。
 - **Spotify Control**、**YouTube Control**、**Local Music Control**(Control media playback): 再生を操作します。

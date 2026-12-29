@@ -76,9 +76,9 @@
 Остальные типы, у каждого своя возможность:
 
 - **Lorebook Update** (Edit lorebooks или Create lorebooks): создает или обновляет записи лорбука.
-- **Image Prompt** (Image generation): просит генератор изображений нарисовать сцену.
-- **Prompt Patch** (Main prompt edits): добавляет разделы промпта, ставит их в начало или заменяет.
-- **Frontend Style** (Frontend styling): применяет временный эффект оформления.
+- **Image Prompt** (Trigger image generation): просит генератор изображений нарисовать сцену.
+- **Prompt Patch** (Edit the main prompt): добавляет разделы промпта, ставит их в начало или заменяет.
+- **Frontend Style** (Change frontend styling): применяет временный эффект оформления.
 - **Background Change** (Change chat backgrounds): выбирает и сохраняет доступный фон.
 - **Sprite Change** (Change character sprites): меняет выражения лица, которые видны в чате.
 - **Spotify Control**, **YouTube Control**, **Local Music Control** (Control media playback): управляют воспроизведением.

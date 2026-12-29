@@ -1,6 +1,6 @@
 {
   "language": "ko",
-  "sourceCommit": "0529b226c5c2ff493253b7ab8586fd9bfaebbc40",
+  "sourceCommit": "84bdcddcf2de9cb9cb7bcf14391e1c3b150f18e6",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -64,8 +64,8 @@
     },
     {
       "path": "agents/custom-agents.md",
-      "sha256": "f9b21a927d18227a4f500292ca4ec06e0d63a97312711a6483d989f249e52ec5",
-      "bytes": 30751
+      "sha256": "99e91d7df3597f1755137d1aa50dd73353f72d6936114e9f0b2dc68bd5e7e78b",
+      "bytes": 31214
     },
     {
       "path": "agents/hierarchical-maps.md",
@@ -74,13 +74,13 @@
     },
     {
       "path": "agents/knowledge-sources.md",
-      "sha256": "4efc22199eb0fd0f48f57f19b63033b149db64cdf475ccf3b1a5b92b309bb236",
+      "sha256": "03868d2461774b74a3db8aa4d7caa772624db5671dbb1b678ec74596d69c4149",
       "bytes": 9761
     },
     {
       "path": "agents/memory.md",
-      "sha256": "e6b232a4c85f659dda9de4c572aeacbad27c63f10e53ae7860bb592f96eb99eb",
-      "bytes": 36316
+      "sha256": "84221240d63064866f0dbabc0fdeaa5c096dcd74bbbe5e3a619205029ed3c0b8",
+      "bytes": 36356
     },
     {
       "path": "agents/noodle-settings.md",
@@ -99,7 +99,7 @@
     },
     {
       "path": "appearance/card-css-theming.md",
-      "sha256": "23142fbd5b47ad7155483e93e4be9123d7eb8bab9b62903b2529a4f47dc02076",
+      "sha256": "01677b651c0db75765f7ac9c73ba00f47a756bafe98d16ea5aab55d118e44109",
       "bytes": 22135
     },
     {
@@ -219,7 +219,7 @@
     },
     {
       "path": "chats/sending-and-streaming.md",
-      "sha256": "93ae05968f7bb12c8abd2f2070681cbcc1cd84acca24550525eaff7dcdf8501a",
+      "sha256": "064e70677c4cd819e507e58f8cd2249d2408896a4bb7aa0b8fa352b204237cb5",
       "bytes": 22937
     },
     {
@@ -474,8 +474,8 @@
     },
     {
       "path": "game/combat.md",
-      "sha256": "387f375803dc5b11784da9ba5018fca9aeb2042c406a1f61d5711eed9dd67a0d",
-      "bytes": 29491
+      "sha256": "a7a6371e64837d475465ea7b60d858f2e035a0b98c2b65f97f132d73a835f856",
+      "bytes": 29507
     },
     {
       "path": "game/dice-and-skill-checks.md",

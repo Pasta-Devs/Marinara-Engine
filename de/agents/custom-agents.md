@@ -76,9 +76,9 @@ Typen, die **Edit trackers** brauchen (das genaue Format steht unter [Was ein Tr
 Weitere Typen, jeweils mit eigener Fähigkeit:
 
 - **Lorebook Update** (Edit lorebooks oder Create lorebooks): erstellt oder aktualisiert Lorebook-Einträge.
-- **Image Prompt** (Image generation): lässt die Bildgenerierung eine Szene zeichnen.
-- **Prompt Patch** (Main prompt edits): ergänzt Prompt-Abschnitte, stellt sie voran oder ersetzt sie.
-- **Frontend Style** (Frontend styling): wendet einen zeitweiligen Stileffekt an.
+- **Image Prompt** (Trigger image generation): lässt die Bildgenerierung eine Szene zeichnen.
+- **Prompt Patch** (Edit the main prompt): ergänzt Prompt-Abschnitte, stellt sie voran oder ersetzt sie.
+- **Frontend Style** (Change frontend styling): wendet einen zeitweiligen Stileffekt an.
 - **Background Change** (Change chat backgrounds): wählt einen verfügbaren Hintergrund aus und speichert ihn.
 - **Sprite Change** (Change character sprites): ändert die im Chat gezeigten Gesichtsausdrücke.
 - **Spotify Control**, **YouTube Control**, **Local Music Control** (Control media playback): steuern die Wiedergabe.

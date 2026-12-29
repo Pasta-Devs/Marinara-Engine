@@ -76,9 +76,9 @@ Post-Processing 에이전트에는 **Turn Data Access**(턴 데이터 접근) �
 그 밖의 유형에는 각각 필요한 능력이 따로 있습니다.
 
 - **Lorebook Update** (Edit lorebooks 또는 Create lorebooks): 로어북 항목을 만들거나 갱신합니다.
-- **Image Prompt** (Image generation): 이미지 생성기에 장면을 그리도록 요청합니다.
-- **Prompt Patch** (Main prompt edits): 프롬프트 섹션을 더하거나, 앞에 붙이거나, 교체합니다.
-- **Frontend Style** (Frontend styling): 일시적인 스타일 효과를 적용합니다.
+- **Image Prompt** (Trigger image generation): 이미지 생성기에 장면을 그리도록 요청합니다.
+- **Prompt Patch** (Edit the main prompt): 프롬프트 섹션을 더하거나, 앞에 붙이거나, 교체합니다.
+- **Frontend Style** (Change frontend styling): 일시적인 스타일 효과를 적용합니다.
 - **Background Change** (Change chat backgrounds): 사용할 수 있는 배경을 골라 저장합니다.
 - **Sprite Change** (Change character sprites): 채팅에 표시되는 표정을 바꿉니다.
 - **Spotify Control**, **YouTube Control**, **Local Music Control** (Control media playback): 재생을 제어합니다.

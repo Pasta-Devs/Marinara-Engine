@@ -76,9 +76,9 @@ Post-Processing एजेंट को एक **Turn Data Access** सेक्�
 बाकी टाइप, जिनमें से हर एक की अपनी क्षमता है:
 
 - **Lorebook Update** (Edit lorebooks या Create lorebooks): लोरबुक एंट्री बनाता या अपडेट करता है।
-- **Image Prompt** (Image generation): इमेज जेनरेटर से सीन बनवाता है।
-- **Prompt Patch** (Main prompt edits): प्रॉम्प्ट के हिस्से जोड़ता है, शुरू में लगाता है या बदल देता है।
-- **Frontend Style** (Frontend styling): कुछ देर के लिए स्टाइल का असर लगाता है।
+- **Image Prompt** (Trigger image generation): इमेज जेनरेटर से सीन बनवाता है।
+- **Prompt Patch** (Edit the main prompt): प्रॉम्प्ट के हिस्से जोड़ता है, शुरू में लगाता है या बदल देता है।
+- **Frontend Style** (Change frontend styling): कुछ देर के लिए स्टाइल का असर लगाता है।
 - **Background Change** (Change chat backgrounds): कोई उपलब्ध बैकग्राउंड चुनता और सेव करता है।
 - **Sprite Change** (Change character sprites): चैट में दिख रहे एक्सप्रेशन बदलता है।
 - **Spotify Control**, **YouTube Control**, **Local Music Control** (Control media playback): प्लेबैक कंट्रोल करते हैं।
