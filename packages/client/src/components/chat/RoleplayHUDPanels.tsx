@@ -78,6 +78,7 @@ import {
   useCharacterTrackerFieldOn,
   useTrackerLockContext,
 } from "../../features/tracker-panel/components/TrackerLockContext";
+import { WorldDatePicker } from "../../features/tracker-panel/components/controls/WorldDatePicker";
 import { WorldCustomFieldIcon } from "../../features/tracker-panel/lib/world-custom-field-icons";
 import { trackerEditableText } from "../../features/tracker-panel/lib/tracker-display";
 import { Trans, useTranslation as useUiTranslation } from "react-i18next";
@@ -1304,7 +1305,15 @@ export function CombinedWorldPanel({
           onToggleLock={locationLock.onToggle}
         />
         <WorldFieldRow
-          icon={<CalendarDays size="0.8125rem" className={dateColor} />}
+          icon={
+            <WorldDatePicker
+              date={date}
+              onSave={onSaveDate}
+              className="relative -m-1.5 p-1.5 before:-inset-x-1.5 before:-inset-y-2.5"
+            >
+              <CalendarDays size="0.8125rem" className={dateColor} />
+            </WorldDatePicker>
+          }
           label={localizeUi("ui.agents.tooleditor.date")}
           value={date}
           onSave={onSaveDate}

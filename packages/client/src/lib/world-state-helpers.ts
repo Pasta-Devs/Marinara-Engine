@@ -27,6 +27,19 @@ const WORLD_MONTH_ALIASES: Record<string, number> = {
   december: 11,
 };
 
+// A full date with a named month. After the day, one or two digits are a year only as the date picker writes it
+// ("October 14, 99"), so "October 14-16" and "October 14, 10:30" have none. A range ("14-16 October 2026") is no date.
+const NAMED_MONTH = `(?<month>${Object.keys(WORLD_MONTH_ALIASES).join("|")})\\.?`;
+const NAMED_MONTH_DAY = "(?<day>\\d{1,2})(?:st|nd|rd|th)?";
+const NAMED_MONTH_YEAR = "(?<year>(?:[\\s,]+|-)\\d{3,4}\\b|,\\s*\\d{1,2}$)";
+const MONTH_FIRST_DATE = new RegExp(`\\b${NAMED_MONTH}[\\s-]+(?:the\\s+)?${NAMED_MONTH_DAY}${NAMED_MONTH_YEAR}`, "i");
+const DAY_FIRST_DATE = new RegExp(
+  `(?<!\\d(?:st|nd|rd|th)?\\s*[-–]\\s*)\\b${NAMED_MONTH_DAY}[\\s-]+(?:of\\s+)?${NAMED_MONTH}${NAMED_MONTH_YEAR}`,
+  "i",
+);
+// A date field has no years before year 1.
+const BEFORE_YEAR_ONE = /^-\d|\d\s*b\.?\s?c/i;
+
 type WorldTimeOfDay = "dawn" | "day" | "dusk" | "night" | "unknown";
 
 // Preserve the legacy HUD's approximate clock positions for familiar phrases.
@@ -252,25 +265,37 @@ export function getLocationPinColor(location: string | null | undefined) {
   return "text-emerald-400";
 }
 
-function parseWorldDate(date: string | null | undefined): { day: string | null; monthIndex: number | null } {
+/** `year` is set only for a date in numbers; `getWorldDatePickerDay` reads the one beside a named month. */
+function parseWorldDate(date: string | null | undefined): {
+  day: string | null;
+  monthIndex: number | null;
+  year: number | null;
+} {
   const text = (date ?? "").trim();
-  if (!text) return { day: null, monthIndex: null };
+  if (!text) return { day: null, monthIndex: null, year: null };
 
-  const isoMatch = text.match(/\b\d{4}[-/.](\d{1,2})[-/.](\d{1,2})\b/);
+  const isoMatch = text.match(/\b(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\b/);
   if (isoMatch) {
-    const month = Number(isoMatch[1]);
-    return { day: isoMatch[2] ?? null, monthIndex: month >= 1 && month <= 12 ? month - 1 : null };
+    const month = Number(isoMatch[2]);
+    return {
+      day: isoMatch[3] ?? null,
+      monthIndex: month >= 1 && month <= 12 ? month - 1 : null,
+      year: Number(isoMatch[1]),
+    };
   }
 
-  const numericDate = text.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.]\d{2,4}\b/);
+  const numericDate = text.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})\b/);
   if (numericDate) {
     const first = Number(numericDate[1]);
     const second = Number(numericDate[2]);
+    const year = Number(numericDate[3]);
     const monthFirst = first <= 12;
     const month = monthFirst ? first : second;
     return {
-      day: monthFirst ? numericDate[2] : numericDate[1],
+      day: (monthFirst ? numericDate[2] : numericDate[1]) ?? null,
       monthIndex: month >= 1 && month <= 12 ? month - 1 : null,
+      // "10/14/26" means 2026 and "10/14/99" means 1999.
+      year: numericDate[3]!.length > 2 ? year : year + (year < 70 ? 2000 : 1900),
     };
   }
 
@@ -279,13 +304,57 @@ function parseWorldDate(date: string | null | undefined): { day: string | null; 
       return {
         day: text.match(/\b(\d{1,2})(?:st|nd|rd|th)?\b/i)?.[1] ?? null,
         monthIndex: index,
+        year: null,
       };
     }
   }
   return {
     day: text.match(/\b(\d{1,2})(?:st|nd|rd|th)?\b/i)?.[1] ?? null,
     monthIndex: null,
+    year: null,
   };
+}
+
+const toDateFieldDay = (year: number, monthIndex: number, day: number) =>
+  `${String(year).padStart(4, "0")}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+
+/**
+ * The day a World State date names, as a date field's `YYYY-MM-DD`. Without a full Gregorian date (no year, an
+ * invented month, 31 February, a year BC) it is today where the person is.
+ */
+export function getWorldDatePickerDay(date: string | null | undefined, today = new Date()): string {
+  const text = (date ?? "").trim();
+  let { day, monthIndex, year } = parseWorldDate(text);
+  const named = (text.match(MONTH_FIRST_DATE) ?? text.match(DAY_FIRST_DATE))?.groups;
+  if (year === null && named) {
+    day = named.day!;
+    monthIndex = WORLD_MONTH_ALIASES[named.month!.toLowerCase()]!;
+    year = Number(named.year!.replace(/\D/g, ""));
+  }
+  if (year && monthIndex !== null && day && !BEFORE_YEAR_ONE.test(text)) {
+    const fieldDay = toDateFieldDay(year, monthIndex, Number(day));
+    const parsed = new Date(`${fieldDay}T00:00:00Z`);
+    // A browser may read 31 February as 3 March.
+    if (!Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(fieldDay)) return fieldDay;
+  }
+  return toDateFieldDay(today.getFullYear(), today.getMonth(), today.getDate());
+}
+
+/**
+ * The World State text for a date field's `YYYY-MM-DD`, such as "Wednesday, October 14, 2026"; empty for no date. In
+ * English in every interface language: `parseWorldDate` and `{{weekday.world_state}}` read English names.
+ */
+export function formatWorldDate(day: string): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  return Number.isNaN(date.getTime())
+    ? ""
+    : date.toLocaleDateString("en-US", {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+        timeZone: "UTC",
+      });
 }
 
 export function getWorldDateDisplay(date: string | null | undefined) {
