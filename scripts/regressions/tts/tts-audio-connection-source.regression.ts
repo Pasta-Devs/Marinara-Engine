@@ -611,6 +611,188 @@ try {
     fetchMock.mock.restore();
     lookupMock.mock.restore();
   }
+
+  // ── Voices of OpenRouter and Mistral, and the end of OpenAI's own. fetch stands in for the three services. ──
+  const speechEntry = (
+    id: string,
+    parameters: { voices?: string[]; formats: string[]; speed?: [number, number] },
+    maxCharacters?: number,
+  ) => ({
+    id,
+    name: `${id} name`,
+    input_modalities: [{ type: "text", ...(maxCharacters ? { max_characters: maxCharacters } : {}) }],
+    output_modalities: [
+      {
+        type: "speech",
+        supported_parameters: {
+          voice: parameters.voices ? { type: "enum", values: parameters.voices } : { type: "unknown" },
+          response_format: { type: "enum", values: parameters.formats },
+          ...(parameters.speed ? { speed: { type: "range", min: parameters.speed[0], max: parameters.speed[1] } } : {}),
+        },
+      },
+    ],
+  });
+  const openRouterSpeech = {
+    data: [
+      speechEntry("mistralai/voxtral-mini-tts-3-1", { voices: ["voice_1", "voice_2"], formats: ["mp3", "pcm"] }),
+      speechEntry("fish-audio/s3-pro", { formats: ["mp3", "pcm"], speed: [0.5, 2] }),
+      speechEntry("google/gemini-tts", { voices: ["Zephyr"], formats: ["pcm", "wav"] }),
+      speechEntry("inworld/inworld-tts-2", { voices: ["Aanya"], formats: ["mp3", "wav"], speed: [0.5, 1.5] }, 4000),
+      speechEntry("elevenlabs/eleven-v4-turbo", { voices: ["george"], formats: ["mp3"] }, 100_000),
+      speechEntry("sesame/csm-1b", { voices: ["a"], formats: ["mp3"] }, 200),
+    ],
+  };
+  const mp3 = Buffer.from([0xff, 0xfb, 0x90, 0x00]);
+  const wav = Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(4), Buffer.from("WAVE")]);
+  let openAiAnswer = () => new Response(mp3, { headers: { "content-type": "audio/mpeg" } });
+  let listReads = 0;
+  const serviceRequests: Array<{ url: string; body: Record<string, unknown> }> = [];
+  const serviceLookup = mock.method(dns, "lookup", async () => [{ address: "93.184.216.34", family: 4 }]);
+  const serviceFetch = mock.method(globalThis, "fetch", async (input: string | URL | Request, init?: RequestInit) => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (url === "https://openrouter.ai/api/v1/audio/speech/models") {
+      listReads++;
+      return Response.json(openRouterSpeech);
+    }
+    if (url.startsWith("https://openrouter.ai/api/v1/models"))
+      return Response.json({ data: [{ id: "deepseek/chat" }] });
+    if (url === "https://api.openai.com/v1/models")
+      return Response.json({ data: ["gpt-6", "tts-1", "tts-1-hd-1106", "gpt-4o-mini-tts"].map((id) => ({ id })) });
+    if (url === "https://api.mistral.ai/v1/models")
+      return Response.json({
+        data: [
+          { id: "mistral-large-latest", capabilities: { completion_chat: true } },
+          { id: "voxtral-mini-tts-3-1", capabilities: { audio_speech: true } },
+        ],
+      });
+    if (url.startsWith("https://api.mistral.ai/v2/audio/voices")) {
+      const secondPage = new URL(url).searchParams.get("page_token") === "next";
+      return Response.json(
+        secondPage
+          ? { data: [{ id: "uuid-2", slug: null, name: "My clone", type: "custom" }], next_page_token: null }
+          : {
+              data: [{ id: "uuid-1", slug: "gb_jane_neutral", name: "Jane", type: "preset", gender: "female" }],
+              next_page_token: "next",
+            },
+      );
+    }
+    if (!url.endsWith("/audio/speech")) return Response.json({}, { status: 404 });
+    const body = JSON.parse(await new Response(init?.body as BodyInit).text()) as Record<string, unknown>;
+    serviceRequests.push({ url, body });
+    if (url.startsWith("https://api.openai.com/")) return openAiAnswer();
+    if (url.startsWith("https://api.mistral.ai/")) return Response.json({ audio_data: mp3.toString("base64") });
+    return body.response_format === "wav"
+      ? new Response(wav, { headers: { "content-type": "audio/wav" } })
+      : new Response(mp3, { headers: { "content-type": "audio/mpeg" } });
+  });
+  const clock = mock.method(Date, "now");
+  try {
+    // The settings hold OpenAI's voice and a speed; neither fits a model that does not list them.
+    await putConfig({ ...(await readConfig()), voice: "alloy", speed: 1.8, source: "openai", connectionId: "" });
+    const openRouterModels = async (row: Record<string, unknown>) => {
+      const result = await discoverConnectionModels(row as Parameters<typeof discoverConnectionModels>[0]);
+      assert.ok("models" in result, JSON.stringify(result));
+      return result.models.map((model) => [model.id, (model as { outputModalities?: string[] }).outputModalities]);
+    };
+    const openRouter = { baseUrl: "https://openrouter.ai/api/v1", apiKey: "key-o" };
+    const voiceRow = (model: string, extra: Record<string, unknown> = {}) =>
+      createAudioConnection({ name: model, ...openRouter, model, ...extra });
+    const voxtral = await voiceRow("mistralai/voxtral-mini-tts-3-1");
+    assert.deepEqual(await openRouterModels({ ...voxtral, provider: "openrouter", apiKey: "key-o" }), [
+      ["deepseek/chat", undefined],
+      ["mistralai/voxtral-mini-tts-3-1", ["audio"]],
+      ["fish-audio/s3-pro", ["audio"]],
+      ["google/gemini-tts", ["audio"]],
+      ["inworld/inworld-tts-2", ["audio"]],
+      ["elevenlabs/eleven-v4-turbo", ["audio"]],
+      // csm-1b takes 200 characters at once, less than one of the app's lines.
+    ]);
+    assert.equal((await openRouterModels({ ...voxtral, apiKey: "key-o" })).length, 5, "the voice Model's own list");
+    const voicesOf = async (id: string) => {
+      const { voices, fromProvider } = (await getRoute(`/api/tts/voices?connectionId=${id}`)).json();
+      return [voices, fromProvider];
+    };
+    assert.deepEqual(await voicesOf(voxtral.id), [["voice_1", "voice_2"], true]);
+    const fish = await voiceRow("fish-audio/s3-pro");
+    assert.deepEqual(await voicesOf(fish.id), [[], true], "a listed model with no voices to choose from");
+
+    const sentFor = async (id: string, payload: Record<string, unknown> = {}) => {
+      const response = await app.inject({
+        method: "POST",
+        url: "/api/tts/speak",
+        payload: { text: "Hello there.", audioConnectionId: id, ...payload },
+      });
+      return { response, body: serviceRequests.at(-1)!.body };
+    };
+    listReads = 0;
+    const plain = { input: "Hello there.", response_format: "mp3" };
+    assert.deepEqual(
+      (await sentFor(voxtral.id)).body,
+      { ...plain, model: "mistralai/voxtral-mini-tts-3-1", voice: "voice_1" },
+      "its own first voice, and no speed where none is listed",
+    );
+    assert.deepEqual((await sentFor(fish.id)).body, { ...plain, model: "fish-audio/s3-pro", speed: 1.8 });
+    assert.equal((await sentFor(fish.id, { voice: "my-clone" })).body.voice, "my-clone", "a typed voice is still sent");
+    const gemini = await sentFor((await voiceRow("google/gemini-tts")).id);
+    assert.deepEqual(
+      [gemini.body.response_format, gemini.response.headers["content-type"]],
+      ["wav", "audio/wav"],
+      "WAV where MP3 is not listed",
+    );
+    const inworld = await voiceRow("inworld/inworld-tts-2", { audioVoice: "Aanya" });
+    assert.equal((await sentFor(inworld.id)).body.speed, 1.5, "a speed past the model's range is brought into it");
+    const eleven = await voiceRow("elevenlabs/eleven-v4-turbo");
+    assert.equal((await sentFor(eleven.id, { tone: "sad" })).body.input, "[sad] Hello there.");
+    assert.ok(!("speed" in (await sentFor(eleven.id)).body));
+    assert.equal(listReads, 1, "one list serves every line");
+
+    // Mistral names the voice voice_id, has no speed, and answers with the audio inside JSON.
+    const mistral = { baseUrl: "https://api.mistral.ai/v1", apiKey: "key-m", model: "voxtral-mini-tts-3-1" };
+    const jane = await createAudioConnection({ name: "Jane", ...mistral, audioVoice: "gb_jane_neutral" });
+    const spoken = await sentFor(jane.id);
+    assert.deepEqual(spoken.body, { ...plain, model: "voxtral-mini-tts-3-1", voice_id: "gb_jane_neutral" });
+    assert.deepEqual([spoken.response.headers["content-type"], spoken.response.rawPayload], ["audio/mpeg", mp3]);
+    const mistralVoices = (await getRoute(`/api/tts/voices?connectionId=${jane.id}`)).json();
+    assert.deepEqual(mistralVoices.voices, ["gb_jane_neutral", "uuid-2"], "presets by slug, own voices by ID");
+    assert.deepEqual(mistralVoices.voiceOptions[0].labels, { gender: "female" });
+    assert.deepEqual(await openRouterModels({ ...jane, provider: "mistral", apiKey: "key-m" }), [
+      ["mistral-large-latest", undefined],
+      ["voxtral-mini-tts-3-1", ["speech"]],
+    ]);
+    assert.deepEqual(await openRouterModels({ ...jane, apiKey: "key-m" }), [["voxtral-mini-tts-3-1", ["speech"]]]);
+
+    // OpenAI's own voice models are no longer offered. A saved one is still asked for, and from the day OpenAI switches
+    // it off a failure says so. A server of one's own keeps the name and its own errors.
+    const openAi = { baseUrl: "https://api.openai.com/v1", apiKey: "key-a", audioVoice: "alloy" };
+    const tts1 = await createAudioConnection({ name: "OpenAI voice", ...openAi, model: "tts-1" });
+    assert.deepEqual(await openRouterModels({ ...tts1, provider: "openai", apiKey: "key-a" }), [["gpt-6", undefined]]);
+    assert.equal((await sentFor(tts1.id)).response.statusCode, 200);
+    assert.deepEqual(serviceRequests.at(-1)!.body, { ...plain, model: "tts-1", voice: "alloy", speed: 1.8 });
+    openAiAnswer = () => Response.json({ error: { message: "No such model." } }, { status: 404 });
+    const failure = async () => (await sentFor(tts1.id)).response.json();
+    clock.mock.mockImplementation(() => Date.UTC(2027, 0, 5));
+    assert.deepEqual(await failure(), { error: "TTS provider returned 404", detail: "No such model." });
+    clock.mock.mockImplementation(() => Date.UTC(2027, 0, 7));
+    assert.equal((await failure()).code, "tts_openai_model_ended");
+    const serviceStub = globalThis.fetch;
+    const clientFetch = mock.method(globalThis, "fetch", async (input: string | URL | Request, init?: RequestInit) => {
+      if (input !== "/api/tts/speak") return serviceStub(input, init);
+      const reply = await app.inject({ method: "POST", url: input, payload: JSON.parse(String(init?.body)) });
+      return new Response(reply.body, { status: reply.statusCode });
+    });
+    try {
+      await assert.rejects(
+        ttsService.generateAudio("Hello there.", { audioConnectionId: tts1.id }),
+        /^Error: OpenAI switches this voice model off on January 6, 2027, so you need another voice service\.$/,
+      );
+    } finally {
+      clientFetch.mock.restore();
+    }
+  } finally {
+    clock.mock.restore();
+    serviceFetch.mock.restore();
+    serviceLookup.mock.restore();
+  }
 } finally {
   await app.close();
   provider.closeAllConnections();

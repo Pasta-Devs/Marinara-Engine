@@ -4,6 +4,7 @@ import {
   normalizeTextForMatch,
   parseNamePrefixFormat,
   setCharacterVoiceAssignment,
+  TTS_CHUNK_CHAR_LIMIT,
   TTS_SOURCE_CONNECTION_PREFIX,
   TTS_WHISPER_TONE,
   TTS_VOICE_MAX_LENGTH,
@@ -620,8 +621,6 @@ export function cleanTTSInputText(value: string, options: TTSReadOptions = {}): 
   return emojiFree === markupFree || /[\p{L}\p{N}]/u.test(speech) ? cleaned : "";
 }
 
-const DEFAULT_TTS_CHUNK_CHAR_LIMIT = 900;
-
 /** Keep cue punctuation/spacing out of split decisions while retaining original text offsets. */
 function matchTTSChunkPieces(value: string, pattern: RegExp): string[] {
   const protectedText = value.replace(TTS_CUE_RE, (cue) => cue.replace(/[.!?…。！？,;:\s]/g, "\uE000"));
@@ -690,7 +689,7 @@ function packTTSChunkPieces(pieces: string[], maxChars: number): string[] {
   return chunks;
 }
 
-function splitCleanTTSInputIntoChunks(value: string, maxChars = DEFAULT_TTS_CHUNK_CHAR_LIMIT): string[] {
+function splitCleanTTSInputIntoChunks(value: string, maxChars = TTS_CHUNK_CHAR_LIMIT): string[] {
   if (value.length <= maxChars) return [value];
   const sentencePieces = matchTTSChunkPieces(
     value,

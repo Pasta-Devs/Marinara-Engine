@@ -91,7 +91,11 @@ export function readCatalogModelMetadata(provider: string, model: Record<string,
     strings(model.input_modalities) ??
     // NanoGPT's detailed list says vision in `capabilities` instead.
     (capabilities?.vision === true ? ["text", "image"] : undefined);
-  const outputModalities = strings(architecture?.output_modalities) ?? strings(model.output_modalities);
+  const outputModalities =
+    strings(architecture?.output_modalities) ??
+    strings(model.output_modalities) ??
+    // Mistral marks its voice models in `capabilities` instead.
+    (capabilities?.audio_speech === true ? ["speech"] : undefined);
   const free =
     /:free$/i.test(id) || (!!pricing && pricing.prompt === 0 && (pricing.completion ?? 0) === 0) ? true : undefined;
 
