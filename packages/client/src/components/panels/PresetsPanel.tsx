@@ -1186,7 +1186,7 @@ export function PresetsPanel() {
                   {localizeUi(`ui.presets.overviewtab.wrapFormats.${wrapFormat}`)}
                 </span>
                 <span className="shrink-0">
-                  {sectionCount} {localizeUi("ui.presets.sectionstab.sections")}
+                  {localizeUi("ui.chat.peekpromptmodal.sectionCount", { count: sectionCount })}
                 </span>
                 <span
                   className="mari-chrome-text-muted flex shrink-0 items-center gap-1"

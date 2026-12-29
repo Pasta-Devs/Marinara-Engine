@@ -1661,7 +1661,11 @@ const COMMANDS: SlashCommand[] = [
         if (end > messages.length) {
           return {
             handled: true,
-            feedback: translate("ui.chat.slash.messageOutOfRange", { index: end, total: messages.length }),
+            feedback: translate("ui.chat.slash.messageOutOfRange", {
+              count: messages.length,
+              index: end,
+              total: messages.length,
+            }),
           };
         }
         messageRange = [messages[start - 1]!.id, messages[end - 1]!.id];
@@ -1907,7 +1911,7 @@ const COMMANDS: SlashCommand[] = [
       if (max > total) {
         return {
           handled: true,
-          feedback: translate("ui.chat.slash.messageOutOfRange", { index: max, total }),
+          feedback: translate("ui.chat.slash.messageOutOfRange", { count: total, index: max, total }),
         };
       }
 
@@ -1949,7 +1953,7 @@ const COMMANDS: SlashCommand[] = [
       if (max > total) {
         return {
           handled: true,
-          feedback: translate("ui.chat.slash.messageOutOfRange", { index: max, total }),
+          feedback: translate("ui.chat.slash.messageOutOfRange", { count: total, index: max, total }),
         };
       }
 

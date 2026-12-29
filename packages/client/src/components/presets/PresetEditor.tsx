@@ -1758,8 +1758,9 @@ function SectionsTab({
           )}
           title={localizeUi("ui.presets.sectionstab.enabledStaticPresetValue1TokensDescription")}
         >
-          {localizeUi("ui.presets.sectionstab.enabledStaticPresetValue1Tokens", {
-            value1: formatNumber(enabledStaticTokens),
+          {localizeUi("ui.presets.sectionstab.enabledStaticTokens", {
+            count: enabledStaticTokens,
+            tokens: formatNumber(enabledStaticTokens),
           })}
         </span>
         {!hasLorebookMarker && parentChatHasLorebook && !lorebookWarningDismissed && (
@@ -1838,8 +1839,9 @@ function SectionsTab({
                     </button>
                   )}
                   <span className="text-[0.5625rem] text-[var(--muted-foreground)]">
-                    {sections.filter((s: any) => s.groupId === g.id).length}{" "}
-                    {localizeUi("ui.presets.sectionstab.sections")}
+                    {localizeUi("ui.chat.peekpromptmodal.sectionCount", {
+                      count: sections.filter((s: any) => s.groupId === g.id).length,
+                    })}
                   </span>
                   <button
                     onClick={async () => {

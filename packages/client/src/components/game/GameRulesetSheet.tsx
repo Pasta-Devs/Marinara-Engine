@@ -1575,6 +1575,7 @@ export function GameRulesetSheet({
                               <Checkbox checked={chosen.on} onChange={(event) => set({ on: event.target.checked })} />
                               <span>
                                 {localizeUi("game.ruleset.sheet.restRecover", {
+                                  count: offer.upTo,
                                   name: text(offer.name),
                                   rest: text(rest.label),
                                   levels: offer.upTo,

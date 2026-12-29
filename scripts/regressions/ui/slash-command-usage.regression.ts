@@ -273,7 +273,7 @@ try {
     ["1 Nobody", "hideTargetUnknown", { name: "Nobody" }],
     ["1 Mau", "unhideTargetAmbiguous", { name: "Mau" }],
     ["", "unhideUsage", {}],
-    ["4 Lady Maria", "messageOutOfRange", { index: 4, total: 3 }],
+    ["4 Lady Maria", "messageOutOfRange", { count: 3, index: 4, total: 3 }],
   ] as const) {
     assert.equal(
       (await unhide.command.execute(args, context)).feedback,

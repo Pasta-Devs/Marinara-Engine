@@ -1524,7 +1524,7 @@ export function AgentAddSetupFields({
                   className="w-24 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs tabular-nums text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-60"
                 />
                 <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                  {localizeUi("ui.agents.agenteditor.assistantMessages")}
+                  {localizeUi("settings.units.messagesAfterField", { count: value.secretPlotRunInterval })}
                 </span>
               </div>
             </label>

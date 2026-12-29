@@ -5,5 +5,5 @@ import { formatNumber } from "./format";
 export { estimateCharacterCardTokens, estimateTextTokens };
 
 export function formatEstimatedTokens(tokens: number, localizeUi: TFunction): string {
-  return localizeUi("chat.summary.tokenEstimate", { tokens: formatNumber(tokens) });
+  return localizeUi("ui.tokens.estimate", { count: tokens, tokens: formatNumber(tokens) });
 }

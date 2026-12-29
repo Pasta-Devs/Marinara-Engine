@@ -60,6 +60,9 @@ export function replyLineLead(
 
 const num = (value: string | number | undefined) => (typeof value === "number" ? formatNumber(value) : value);
 
+/** The number that decides between "1 token" and "2 tokens". A formatted number can't. */
+const countOf = (value: string | number | undefined) => Number(value) || 0;
+
 /** Short label: the quiet line ("Cut off · Check") and the Fix row's detail. */
 export function replyCheckupLabel(finding: ReplyCheckupFinding, t: OmnibarTranslate): string {
   const { values } = finding;
@@ -71,7 +74,10 @@ export function replyCheckupLabel(finding: ReplyCheckupFinding, t: OmnibarTransl
     case "history_trimmed":
       return t("chat.replyCheckup.label.historyTrimmed", "{{count}} older messages not sent", { count: values.count });
     case "reply_budget_cut":
-      return t("chat.replyCheckup.label.replyBudgetCut", "Reply limit cut to {{to}} tokens", { to: num(values.to) });
+      return t("chat.replyCheckup.label.replyBudgetCut", "Reply limit cut to {{to}} tokens", {
+        count: countOf(values.to),
+        to: num(values.to),
+      });
     case "lore_budget_skipped":
       return t("chat.replyCheckup.label.loreBudgetSkipped", "{{count}} lorebook entries left out", {
         count: values.count,
@@ -103,7 +109,7 @@ export function replyCheckupFact(finding: ReplyCheckupFinding, t: OmnibarTransla
       return t(
         "chat.replyCheckup.fact.replyBudgetCut",
         "The reply limit went from {{from}} to {{to}} tokens to make room for the prompt.",
-        { from: num(values.from), to: num(values.to) },
+        { count: countOf(values.to), from: num(values.from), to: num(values.to) },
       );
     case "lore_budget_skipped":
       return t(
@@ -115,7 +121,12 @@ export function replyCheckupFact(finding: ReplyCheckupFinding, t: OmnibarTransla
       return t(
         "chat.replyCheckup.fact.cardLarge",
         "The character card is about {{tokens}} tokens, {{percent}}% of the {{budget}}-token prompt budget.",
-        { tokens: num(values.tokens), percent: values.percent, budget: num(values.budget) },
+        {
+          count: countOf(values.tokens),
+          tokens: num(values.tokens),
+          percent: values.percent,
+          budget: num(values.budget),
+        },
       );
   }
 }
@@ -142,7 +153,10 @@ export function replyCheckupRow(finding: ReplyCheckupFinding, t: OmnibarTranslat
     case "cut_off":
       return {
         title: values.limit
-          ? t("chat.replyCheckup.title.cutOff", "Cut off at {{limit}} tokens", { limit: num(values.limit) })
+          ? t("chat.replyCheckup.title.cutOff", "Cut off at {{limit}} tokens", {
+              count: countOf(values.limit),
+              limit: num(values.limit),
+            })
           : replyCheckupLabel(finding, t),
         why: t("chat.replyCheckup.why.cutOff", "Stopped mid-sentence"),
       };
@@ -155,6 +169,7 @@ export function replyCheckupRow(finding: ReplyCheckupFinding, t: OmnibarTranslat
       return {
         title: replyCheckupLabel(finding, t),
         why: t("chat.replyCheckup.why.historyTrimmed", "Needed {{before}} tokens, budget {{budget}}", {
+          count: countOf(values.before),
           before: num(values.before),
           budget: num(values.budget),
         }),
@@ -163,6 +178,7 @@ export function replyCheckupRow(finding: ReplyCheckupFinding, t: OmnibarTranslat
       return {
         title: replyCheckupLabel(finding, t),
         why: t("chat.replyCheckup.why.replyBudgetCut", "Was {{from}} tokens, cut to fit the prompt", {
+          count: countOf(values.from),
           from: num(values.from),
         }),
       };
@@ -172,6 +188,7 @@ export function replyCheckupRow(finding: ReplyCheckupFinding, t: OmnibarTranslat
       return {
         title: replyCheckupLabel(finding, t),
         why: t("chat.replyCheckup.why.cardLarge", "About {{tokens}} tokens, {{percent}}% of the budget", {
+          count: countOf(values.tokens),
           tokens: num(values.tokens),
           percent: values.percent,
         }),

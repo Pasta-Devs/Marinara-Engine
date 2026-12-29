@@ -54,10 +54,13 @@ export function ConversationNotesSection({ chatId }: { chatId: string }) {
                 ? localizeUi("ui.chat.conversationnotessection.failedToLoad")
                 : notes.length === 0
                   ? localizeUi("ui.chat.conversationnotessection.noNotesSavedYet")
-                  : localizeUi("ui.chat.conversationnotessection.notesSummary", {
-                      count: notes.length,
-                      chars: formatNumber(totalChars),
-                    })}
+                  : [
+                      localizeUi("ui.chat.conversationnotessection.noteCount", { count: notes.length }),
+                      localizeUi("ui.ui.imagepromptreviewmodal.length", {
+                        count: totalChars,
+                        length: formatNumber(totalChars),
+                      }),
+                    ].join(" · ")}
           </span>
           {notes.length > 0 && !notesQuery.isLoading && !notesQuery.error && (
             <button

@@ -124,11 +124,15 @@ function ModelLimits({ limits }: { limits: AtlasCloudModelLimits }) {
   const lines: string[] = [];
   if (limits.durations) {
     lines.push(
-      t("connections.mediaSources.atlas.modelOptions.limitsDurations", { values: limits.durations.join(", ") }),
+      t("connections.mediaSources.atlas.modelOptions.limitsDurations", {
+        count: Number(limits.durations.at(-1)),
+        values: limits.durations.join(", "),
+      }),
     );
   } else if (limits.minDurationSeconds !== null || limits.maxDurationSeconds !== null) {
     lines.push(
       t("connections.mediaSources.atlas.modelOptions.limitsDurationRange", {
+        count: limits.maxDurationSeconds ?? 60,
         min: limits.minDurationSeconds ?? 1,
         max: limits.maxDurationSeconds ?? 60,
       }),

@@ -430,6 +430,14 @@ test("Chat Summary range fields fit long message numbers in a quiet box", async 
     expect.soft(layout.border).toBe(layout.sectionBorder);
     expect.soft(layout.widthShare).toBeGreaterThan(0.8);
     await page.screenshot({ path: info.outputPath("summary-range-fields.png") });
+    // With several ranges the line above them counts the messages and the ranges, and nothing repeats that count.
+    await from.fill("1");
+    await to.fill("1");
+    await panel.getByRole("button", { name: "Add range", exact: true }).click();
+    await panel.getByRole("spinbutton", { name: "Range 2 from message", exact: true }).fill("3");
+    await panel.getByRole("spinbutton", { name: "Range 2 to message", exact: true }).fill("3");
+    await expect(panel.getByText("2 messages selected · 2 ranges", { exact: true })).toBeVisible();
+    await expect(panel.getByText(/\b2 ranges\b/u)).toHaveCount(1);
     // Escape dismisses the template choices without closing the surrounding settings window.
     // The shared Select (#9468): a combobox trigger whose picker window is titled by its label.
     const template = panel.getByRole("combobox", { name: "Summary prompt template", exact: true });

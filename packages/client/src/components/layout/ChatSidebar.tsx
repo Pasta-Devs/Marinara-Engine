@@ -920,7 +920,7 @@ export function ChatSidebar() {
                 name: data.characterName || file.name.replace(/\.jsonl$/i, ""),
               }),
               details: [
-                localizeUi("ui.layout.chatsidebar.importedValue1Messages", { value1: data.messagesImported ?? 0 }),
+                localizeUi("ui.layout.chatsidebar.importedMessages", { count: data.messagesImported ?? 0 }),
                 ...notes,
               ],
               // What did not come over as it was: the reader fixes it in the chat, so the sheet stays to say so.
@@ -1237,6 +1237,7 @@ export function ChatSidebar() {
           if (multiSelectSessionRef.current === session) setSelectedChatIds(new Set(failedIds));
           toast.error(
             localizeUi("ui.layout.chatsidebar.applyProfilePartial", {
+              count: ids.length,
               done: ids.length - failedIds.length,
               total: ids.length,
             }),

@@ -6042,8 +6042,11 @@ export function GameNarration({
                     })}
                     {sessionHistoryTokens > 0 && (
                       <span title={localizeUi("ui.game.gamenarration.approximateTokensInTheCurrentSessionSLoadedChat")}>
-                        {" | ~"}
-                        {formatTokenEstimate(sessionHistoryTokens)} {localizeUi("ui.agents.agenteditor.tokens")}
+                        {" | "}
+                        {localizeUi("ui.tokens.estimate", {
+                          count: sessionHistoryTokens,
+                          tokens: formatTokenEstimate(sessionHistoryTokens),
+                        })}
                       </span>
                     )}
                   </p>

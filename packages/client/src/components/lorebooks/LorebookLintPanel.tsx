@@ -60,6 +60,7 @@ export function LorebookLintPanel({ entries, onJumpToEntry }: Props) {
         ? t("lorebook.editor.lint.namesAndMore", { names: related.slice(0, 3).join(", "), count: related.length - 3 })
         : related.join(", ");
     return t(`lorebook.editor.lint.code.${issue.code}`, {
+      count: issue.tokens ?? 0,
       key: issue.key ?? "",
       names,
       tokens: issue.tokens == null ? "" : formatNumber(issue.tokens),

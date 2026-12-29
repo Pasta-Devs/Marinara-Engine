@@ -400,8 +400,8 @@ function DataBlock({
         >
           <p className="text-[0.625rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
             {selection && selection.start < selection.end
-              ? localizeUi("ui.chat.datablock.rewritingTheSelectedValue1Characters", {
-                  value1: selection.end - selection.start,
+              ? localizeUi("ui.chat.datablock.rewritingSelectedCharacters", {
+                  count: selection.end - selection.start,
                 })
               : localizeUi("ui.chat.datablock.noTextSelectedTheWholeBlockWillBeRewritten")}
           </p>
@@ -886,7 +886,10 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
                     />
                     <span className="min-w-0 flex-1 truncate">{source.display}</span>
                     <span className="shrink-0 text-[0.5rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
-                      ~{formatNumber(estimateTextTokens(source.content))} {localizeUi("ui.agents.agenteditor.tokens")}
+                      {localizeUi("ui.tokens.estimate", {
+                        count: estimateTextTokens(source.content),
+                        tokens: formatNumber(estimateTextTokens(source.content)),
+                      })}
                     </span>
                   </label>
                 ))}
@@ -909,10 +912,13 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
                 maxSources: MAX_CONTEXT_SECTIONS,
                 maxCharacters: formatNumber(MAX_CONTEXT_TOTAL_CHARS),
               })
-            : localizeUi("ui.chat.agentsuitemodal.sourcesAttached", {
-                count: selectedContextSources.length,
-                tokens: formatNumber(contextTotalTokens),
-              })}
+            : [
+                localizeUi("ui.chat.agentsuitemodal.sourceCount", { count: selectedContextSources.length }),
+                localizeUi("ui.tokens.estimate", {
+                  count: contextTotalTokens,
+                  tokens: formatNumber(contextTotalTokens),
+                }),
+              ].join(" · ")}
         </p>
       )}
     </div>

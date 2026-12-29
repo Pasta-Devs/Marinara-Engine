@@ -11146,7 +11146,7 @@ test("preset token counters stay localized and editable with malformed marker se
     packs.installed.add("ja");
     await page.route("**/api/ui-languages/ja", (route) =>
       route.fulfill({
-        json: { _meta: { locale: "ja", direction: "ltr" }, "chat.summary.tokenEstimate": "約{{tokens}}トークン" },
+        json: { _meta: { locale: "ja", direction: "ltr" }, "ui.tokens.estimate_other": "約{{tokens}}トークン" },
       }),
     );
     const theme = testInfo.project.name.includes("desktop") ? "light" : "dark";
@@ -19964,9 +19964,9 @@ test("Lorebook vectorization saves pending eligibility settings first", async ({
 
     await expect.poll(() => excludedAtVectorization).toBe(false);
     expect(vectorizeRequestCount).toBe(1);
-    await expect(vectorPanel.getByText("Vectorized 1 missing entries", { exact: true })).toBeVisible();
+    await expect(vectorPanel.getByText("Vectorized 1 missing entry", { exact: true })).toBeVisible();
 
-    const revectorizeButton = vectorPanel.getByRole("button", { name: "Re-vectorize 1 entries", exact: true });
+    const revectorizeButton = vectorPanel.getByRole("button", { name: "Re-vectorize 1 entry", exact: true });
     await expect(revectorizeButton).toBeVisible();
     await vectorPanel.locator("label").filter({ hasText: "Query Messages" }).locator("input").fill("9");
     const saveCountBeforeCancel = saveRequestCount;

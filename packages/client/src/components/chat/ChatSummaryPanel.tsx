@@ -352,7 +352,7 @@ function getSummaryEntryMetaLine(entry: ChatSummaryEntry, t: TFunction): string 
   return [
     getSummaryEntrySourceLabel(entry, t),
     entry.timeframe?.trim(),
-    t("chat.summary.tokenEstimate", { tokens: formatTokenCount(entry.tokenEstimate) }),
+    t("ui.tokens.estimate", { count: entry.tokenEstimate, tokens: formatTokenCount(entry.tokenEstimate) }),
     entry.privateNotes?.length ? t("chat.summary.privateNoteCount", { count: entry.privateNotes.length }) : null,
   ]
     .filter(Boolean)
@@ -672,12 +672,12 @@ export function ChatSummaryPanel({
   const sourceDetail =
     sourceMode === "range"
       ? batchRanges.length > 1
-        ? localizeUi("chat.summary.source.batchMessages", { count: batchMessageTotal, ranges: batchRanges.length })
+        ? `${localizeUi("chat.summary.source.selectedMessages", { count: batchMessageTotal })} · ${localizeUi("ui.chat.summarypopover.batchRangeCount", { count: batchRanges.length })}`
         : localizeUi("chat.summary.source.selectedMessages", { count: batchMessageTotal })
       : totalMessageCount > 0
-        ? localizeUi("chat.summary.source.usingMessages", {
-            count: Math.min(normalizedLastSize, totalMessageCount),
-            total: totalMessageCount,
+        ? localizeUi("chat.summary.source.usedOfMessages", {
+            used: Math.min(normalizedLastSize, totalMessageCount),
+            count: totalMessageCount,
           })
         : localizeUi("chat.summary.source.noMessages");
   const globalTemplates = globalPromptSettings.data?.templates ?? [];
@@ -2135,10 +2135,13 @@ export function ChatSummaryPanel({
     <div data-chat-summary>
       <p className={cn(NEUTRAL_PANEL_SUBTITLE, "mb-2 truncate")}>
         {hasEntries
-          ? localizeUi("chat.summary.headerActive", {
-              count: enabledEntryCount,
-              tokens: formatTokenCount(enabledTokenEstimate),
-            })
+          ? [
+              localizeUi("chat.activeContext.activeCount", { count: enabledEntryCount }),
+              localizeUi("ui.tokens.estimate", {
+                count: enabledTokenEstimate,
+                tokens: formatTokenCount(enabledTokenEstimate),
+              }),
+            ].join(" · ")
           : localizeUi("ui.chat.summarypopover.noSummariesYet")}
       </p>
 
@@ -2489,6 +2492,7 @@ export function ChatSummaryPanel({
                             total: backfillState.totalBatches,
                           })
                         : localizeUi("chat.summary.backfill.batchProgress", {
+                            count: backfillState.totalBatches,
                             completed: backfillState.completedBatches,
                             total: backfillState.totalBatches,
                           })
@@ -3081,6 +3085,7 @@ export function ChatSummaryPanel({
             {tokenWarning && (
               <div className="rounded-lg border border-[var(--primary)]/30 bg-[var(--primary)]/10 px-2.5 py-2 text-[0.6875rem] leading-relaxed text-[var(--primary)]">
                 {localizeUi("chat.summary.enabledTokenWarning", {
+                  count: enabledTokenEstimate,
                   tokens: formatTokenCount(enabledTokenEstimate),
                 })}
               </div>
@@ -3475,6 +3480,7 @@ export function ChatSummaryPanel({
                           total: batchRun.total,
                         })
                       : localizeUi("ui.chat.summarypopover.batchProgress", {
+                          count: batchRun.total,
                           completed: batchRun.completed,
                           total: batchRun.total,
                         })}
@@ -4003,7 +4009,10 @@ function SummaryEntryEditor({
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-          ~{formatTokenCount(estimateChatSummaryTokens(draft.content))} {localizeUi("ui.agents.agenteditor.tokens")}
+          {localizeUi("ui.tokens.estimate", {
+            count: estimateChatSummaryTokens(draft.content),
+            tokens: formatTokenCount(estimateChatSummaryTokens(draft.content)),
+          })}
         </span>
         <div className="flex justify-end gap-1.5">
           <button

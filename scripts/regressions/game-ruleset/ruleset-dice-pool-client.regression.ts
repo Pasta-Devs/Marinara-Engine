@@ -156,7 +156,7 @@ assert.deepEqual(rulesetRulesSummary(gravewatch, keyed), [
   "rules.cancel(upTo=1)",
   "rules.botch(upTo=1)",
   "rules.exceptional(count=5)",
-  "rules.situational(max=3,min=-3)",
+  "rules.situational(count=3,max=3,min=-3)",
   "rules.reroll(id=careful,upTo=6)",
   "rules.abilityPlusAbility",
 ]);

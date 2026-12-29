@@ -176,7 +176,7 @@ export function ExtensionRevisionHistorySettings({ anchorId }: { anchorId?: stri
     const confirmRemoval = () =>
       showConfirmDialog({
         title: t("settings.extensions.revisionHistory.confirmTitle"),
-        message: t("settings.extensions.revisionHistory.confirmMessage", { limit }),
+        message: t("settings.extensions.revisionHistory.confirmMessage", { count: limit, limit }),
         confirmLabel: t("settings.extensions.revisionHistory.confirmLabel"),
         tone: "destructive",
       });
@@ -760,6 +760,7 @@ function ExtensionSettings({
                 <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.625rem]">
                   <Activity size="0.6875rem" aria-hidden="true" />
                   {t("settings.personalExtensions.traffic.summary", {
+                    count: currentTraffic.requests,
                     requests: currentTraffic.requests,
                     bytes: formatBytes(currentTraffic.bytes),
                     rate: currentTraffic.requestsLastMinute,

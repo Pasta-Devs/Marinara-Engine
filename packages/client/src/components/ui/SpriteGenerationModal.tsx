@@ -2969,8 +2969,8 @@ export function SpriteGenerationModal({
               <details className="group">
                 <summary className="cursor-pointer text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
                   {generatedSheets.length > 1
-                    ? localizeUi("ui.ui.spritegenerationmodal.viewValue1GeneratedBatchSheets", {
-                        value1: generatedSheets.length,
+                    ? localizeUi("ui.ui.spritegenerationmodal.viewBatchSheets", {
+                        count: generatedSheets.length,
                       })
                     : singleImageMode
                       ? localizeUi("ui.ui.spritegenerationmodal.viewGeneratedSourceImage")
