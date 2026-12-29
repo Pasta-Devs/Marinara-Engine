@@ -74,6 +74,7 @@ import { chatBackgroundUrlToMetadata } from "../../lib/backgrounds";
 import { normalizeThemeCss, sanitizeAppCss } from "../../lib/theme-css";
 import { getChatWidgetFontFamily } from "../../lib/font-family";
 import { HARDWARE_ACCELERATION } from "../../lib/hardware-acceleration";
+import { availableMusicSources, musicSourcesVersion, subscribeMusicSources } from "../../lib/music-sources";
 import { areSeasonalThemesOn } from "../../lib/seasonal-themes";
 import { useUIStoreAtMinute } from "../../hooks/use-seasonal-theme";
 import { forceRefreshSpa } from "@/lib/browser-runtime";
@@ -84,7 +85,16 @@ import {
   type ProfileImportWarningCopy,
   type ProfileImportWarning,
 } from "@/lib/profile-import-warnings";
-import React, { Activity, useContext, useRef, useState, useCallback, useEffect, useMemo } from "react";
+import React, {
+  Activity,
+  useContext,
+  useRef,
+  useState,
+  useCallback,
+  useEffect,
+  useMemo,
+  useSyncExternalStore,
+} from "react";
 import { SettingsLayoutContext } from "./settings/settings-layout";
 import { useCardPacking } from "../ui/card-packing";
 import type { TFunction } from "i18next";
@@ -2022,6 +2032,12 @@ function GeneralSettings() {
   const setSpeechToTextEnabled = useUIStore((s) => s.setSpeechToTextEnabled);
   const musicPlayerEnabled = useUIStore((s) => s.musicPlayerEnabled);
   const setMusicPlayerEnabled = useUIStore((s) => s.setMusicPlayerEnabled);
+  const musicPlayerSource = useUIStore((s) => s.musicPlayerSource);
+  const setMusicPlayerSource = useUIStore((s) => s.setMusicPlayerSource);
+  useSyncExternalStore(subscribeMusicSources, musicSourcesVersion, musicSourcesVersion);
+  // The players that can show: Music DJ's own, and any an installed music package adds.
+  const musicSources = availableMusicSources(musicDjInstalled);
+  const musicPlayerShows = musicPlayerEnabled && musicSources.includes(musicPlayerSource);
   const intuitiveSwipeNavigation = useUIStore((s) => s.intuitiveSwipeNavigation);
   const setIntuitiveSwipeNavigation = useUIStore((s) => s.setIntuitiveSwipeNavigation);
   const intuitiveSwipeRerollLatest = useUIStore((s) => s.intuitiveSwipeRerollLatest);
@@ -2067,12 +2083,18 @@ function GeneralSettings() {
           <ToggleSetting
             anchorId={getSettingsControlAnchorId("music-player")}
             label={localizeUi("settings.controls.musicPlayer.label")}
-            checked={musicDjInstalled && musicPlayerEnabled}
-            onChange={setMusicPlayerEnabled}
+            checked={musicPlayerShows}
+            onChange={(on) => {
+              // A saved player that no installed agent has gives way to one that can show.
+              if (on && !musicSources.includes(musicPlayerSource)) setMusicPlayerSource(musicSources[0]!);
+              else setMusicPlayerEnabled(on);
+            }}
             help={localizeUi(
-              musicDjInstalled ? "settings.controls.musicPlayer.help" : "settings.controls.musicPlayer.requiresMusicDj",
+              musicSources.length
+                ? "settings.controls.musicPlayer.help"
+                : "settings.controls.musicPlayer.requiresMusicAgent",
             )}
-            disabled={!musicDjInstalled}
+            disabled={!musicSources.length}
           />
         </div>
 
@@ -3367,7 +3389,7 @@ function AppearanceSettings() {
   const setTextStrokeWidth = useUIStore((s) => s.setTextStrokeWidth);
   const textStrokeColor = useUIStore((s) => s.textStrokeColor);
   const setTextStrokeColor = useUIStore((s) => s.setTextStrokeColor);
-  const { data: customFonts } = useQuery<CustomFontFace[]>({
+  const { data: customFonts, refetch: refetchCustomFonts } = useQuery<CustomFontFace[]>({
     queryKey: customFontKeys.all,
     queryFn: () => api.get("/fonts"),
     staleTime: Infinity,
@@ -3795,6 +3817,7 @@ function AppearanceSettings() {
                       : []),
                   ]}
                   onChange={setChatWidgetFont}
+                  onOpen={refetchCustomFonts}
                   label={localizeUi("settings.controls.chatWidgetFont.label")}
                   className="min-w-0 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
                 />
@@ -3937,6 +3960,8 @@ function AppearanceSettings() {
                 ...customFontOptions.map((f) => ({ value: f.family, label: f.family })),
               ]}
               onChange={setFontFamily}
+              // Also finds a file copied into the fonts folder since.
+              onOpen={refetchCustomFonts}
               label={localizeUi("ui.panels.appearancesettings.font")}
               className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
             />

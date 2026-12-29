@@ -231,11 +231,10 @@ Dottore approves a pull request's head, as a signal only, when all of these hold
 - none of its threads are unresolved, including ones a person answered;
 - every check the base branch's rulesets require has passed, or, where they require none, every check on the head.
 
-The approval is tried when a review ends, when a workflow named in `dottore-review-approve.yml` finishes (by default
-Pull Request Checks, CodeQL and the Owner Approval Review Evaluator), and when someone comments `/dottore approve`; that
-comment gets a reply naming what is still missing. When a new head arrives, the next review or approval check dismisses
-Dottore's approval of the earlier one. No ruleset counts the approval: they require none, and the owner-approval check
-counts only the owner's.
+The approval is tried when a review ends, when a workflow named in `dottore-review-approve.yml` finishes (here the five
+that report staging's required checks), and when someone comments `/dottore approve`; that comment gets a reply naming
+what is still missing. When a new head arrives, the next review or approval check dismisses Dottore's approval of the
+earlier one. No ruleset counts the approval: they require none, and the owner-approval check counts only the owner's.
 
 GitHub accepts it only when the repository allows it, under **Settings → Actions → General → Workflow permissions →
 Allow GitHub Actions to create and approve pull requests**. Without that, the approval step logs a warning and the review

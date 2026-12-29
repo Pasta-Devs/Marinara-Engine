@@ -167,6 +167,17 @@ export function SpeechToTextCard({ inDictation }: { defaultExpanded?: boolean; i
         </span>
       </Field>
 
+      {/* An address kept with the server's own switch off, which older versions showed here (#12011). Nobody chose to
+          send their voice there since, so it stays off until they do. */}
+      {inDictation && draft.baseUrl.trim() && !draft.enabled && (
+        <div data-speech-to-text-off className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-[var(--foreground)]">{t("connections.speechToText.serverOff")}</p>
+          <Button onClick={() => change({ enabled: true })} size="small" className="text-xs">
+            {t("connections.speechToText.turnServerOn")}
+          </Button>
+        </div>
+      )}
+
       <Field
         label={t("connections.speechToText.apiKey")}
         help={inDictation ? undefined : t("connections.speechToText.apiKeyHelp")}

@@ -1,9 +1,10 @@
 // The World State tracker's display: the temperature gauge in either unit, the floating bar's
-// temperature reading, and the weather class of a description.
+// temperature reading, and the weather class of a description. Also the part of the day a game's map shows.
 import assert from "node:assert/strict";
 import {
   classifyWorldWeather,
   getTemperatureGaugeDisplay,
+  normalizeTimePhase,
 } from "../../../packages/client/src/lib/world-state-helpers.js";
 
 assert.equal(getTemperatureGaugeDisplay("15°C", "celsius").label, "15°C");
@@ -45,3 +46,11 @@ assert.equal(classifyWorldWeather("sandstorm"), "sand");
 assert.equal(classifyWorldWeather("firestorm"), "fire");
 assert.equal(classifyWorldWeather("windstorm"), "wind");
 assert.equal(classifyWorldWeather("storm"), "heavy-rain");
+
+// On a game's map, "afternoon" is not noon though it contains the word (#12011).
+assert.equal(normalizeTimePhase("Late afternoon"), "afternoon");
+assert.equal(normalizeTimePhase("High noon"), "noon");
+assert.equal(normalizeTimePhase("midday"), "noon");
+assert.equal(normalizeTimePhase("midnight"), "midnight");
+assert.equal(normalizeTimePhase("Night"), "night");
+assert.equal(normalizeTimePhase("4:30 PM"), "afternoon");

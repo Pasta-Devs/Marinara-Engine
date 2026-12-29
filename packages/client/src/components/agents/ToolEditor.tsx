@@ -57,7 +57,7 @@ export function ToolEditor() {
   // A phone's own Engine has a switch in Settings where a computer has a line in its .env.
   const scriptToolsDisabledMessage = RUNS_ON_PHONE
     ? `${localizeUi("ui.agents.tooleditor.scriptToolsOffOnPhone")} ${localizeUi("ui.agents.tooleditor.turnOnScriptToolsOnPhone")}`
-    : `${localizeUi("ui.agents.tooleditor.scriptToolsAreDisabledOnThisServer")} ${localizeUi("ui.agents.tooleditor.set")} ${localizeUi("ui.agents.tooleditor.customToolScriptEnabledTrue")} ${localizeUi("ui.agents.tooleditor.andRestartMarinaraOnlyForTrustedInProcessScript")}`;
+    : `${localizeUi("ui.agents.tooleditor.scriptToolsAreDisabledOnThisServer")} ${localizeUi("ui.agents.tooleditor.set")} ${localizeUi("ui.agents.tooleditor.customToolScriptEnabledTrue")} ${localizeUi("ui.agents.tooleditor.onlyForTrustedScriptThenOpenAgain")}`;
   const toolDetailId = useUIStore((s) => s.toolDetailId);
   const closeToolDetail = useUIStore((s) => s.closeToolDetail);
 
@@ -639,7 +639,7 @@ export function ToolEditor() {
                       {localizeUi("ui.agents.tooleditor.set")}{" "}
                       <code className="rounded bg-black/20 px-1">{"CUSTOM_TOOL_SCRIPT_ENABLED=true"}</code>{" "}
                       {localizeUi("ui.agents.tooleditor.in")} <code className="rounded bg-black/20 px-1">{".env"}</code>{" "}
-                      {localizeUi("ui.agents.tooleditor.andRestartMarinaraOnlyForTrustedInProcessScript")}
+                      {localizeUi("ui.agents.tooleditor.onlyForTrustedScriptThenOpenAgain")}
                     </div>
                   )}
                 </div>

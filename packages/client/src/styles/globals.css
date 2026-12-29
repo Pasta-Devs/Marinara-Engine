@@ -2321,6 +2321,8 @@
   );
   --marinara-chat-chrome-button-bg-hover: var(--marinara-chat-chrome-button-bg);
   --marinara-chat-chrome-button-bg-active: var(--marinara-chat-chrome-button-bg);
+  --marinara-chat-chrome-surface-bg-hover: var(--marinara-chat-chrome-button-bg);
+  --marinara-chat-chrome-surface-bg-active: var(--marinara-chat-chrome-button-bg);
   --marinara-chat-chrome-button-border: transparent;
   --marinara-chat-chrome-button-border-hover: transparent;
   --marinara-chat-chrome-button-border-active: transparent;
