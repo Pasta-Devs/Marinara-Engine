@@ -281,7 +281,7 @@ Wyciąga trwałe wspomnienia z wiadomości czatu, podsumowań czatu, zapisów o 
 - **Integracja**: pakiet funkcji z kontekstem przed generowaniem i interfejsem zarządzania pamięcią.
 - **Gdzie działa**: Conversation, Roleplay i Game.
 - **Najważniejsze ustawienia**: limit tokenów przywołania (128-16 384), próg oceny, kontekst ostatnich wiadomości (1-20), styl przywołania, wagi wyszukiwania, dołączanie rozstrzygniętych wspomnień, wstęp do przywołania, ustawienia wyciągania danych, limity źródeł, szablony promptów, wyciąganie słów kluczowych przez AI oraz wyciąganie danych w trybie Game.
-- **Dane**: do eksportu lub zastąpienia skarbca, wersji roboczych i ustawień służą **Back up** (utworzenie kopii zapasowej) i **Restore a backup** (przywrócenie kopii) w menu **⋯** skarbca Memory Vault. **Delete all data** (usunięcie wszystkich danych) trwale usuwa wspomnienia, wersje robocze, aktywność i indeksy, ale zachowuje ustawienia. Odinstalowanie zachowuje skarbiec na wypadek ponownej instalacji. Instalacja, aktualizacja i usunięcie wymagają ponownego uruchomienia.
+- **Dane**: do eksportu lub zastąpienia skarbca, wersji roboczych i ustawień służą **Back up** (utworzenie kopii zapasowej) i **Restore a backup** (przywrócenie kopii) w menu **⋯** skarbca Memory vault. **Delete all data** (usunięcie wszystkich danych) trwale usuwa wspomnienia, wersje robocze, aktywność i indeksy, ale zachowuje ustawienia. Odinstalowanie zachowuje skarbiec na wypadek ponownej instalacji. Instalacja, aktualizacja i usunięcie wymagają ponownego uruchomienia.
 - **Zgodność**: silnik od wersji `2.5.3` do wersji sprzed `4.0.0`. Uprawnienia: `agent-runtime`, `chat-read`, `chat-write`, `routes`, `storage`, `ui`.
 
 ### Illustrator

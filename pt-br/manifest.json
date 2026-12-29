@@ -1,6 +1,6 @@
 {
   "language": "pt-br",
-  "sourceCommit": "0e0582252868627bf7e9d99b54e202dd5eb443b0",
+  "sourceCommit": "822d73358dbb797ddf72172ec106da1710fa9527",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -59,7 +59,7 @@
     },
     {
       "path": "agents/built-in-agents.md",
-      "sha256": "330a920fad8d537c595598d28c6ae3ce63573f2f08c640c66bf04aeba914af84",
+      "sha256": "63699268f3bfdf0dca3c0f7b02d90fd876e2339fc0d194ecb053e0f9586adbd0",
       "bytes": 43230
     },
     {

@@ -1,6 +1,6 @@
 {
   "language": "es",
-  "sourceCommit": "0e0582252868627bf7e9d99b54e202dd5eb443b0",
+  "sourceCommit": "822d73358dbb797ddf72172ec106da1710fa9527",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -59,7 +59,7 @@
     },
     {
       "path": "agents/built-in-agents.md",
-      "sha256": "0013c3a7ef18b01007c475239c40618277fb45f1fe38aefa3009e486dd17cddc",
+      "sha256": "bd00c522584f40584500552d743dc725690f262ead0cda9793b07614c6310228",
       "bytes": 44416
     },
     {
@@ -679,7 +679,7 @@
     },
     {
       "path": "media/prompt-overrides.md",
-      "sha256": "8e53bdabfb8c9d99f2cf75e5bcc40019612d3839d5c01f2fe0b5e118dd8f78a7",
+      "sha256": "4c77c1dc096b0b7167c49862c3be9c78958797a657786a6262a629f55ad991ae",
       "bytes": 6627
     },
     {

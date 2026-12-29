@@ -14,7 +14,7 @@ Abre **Settings → Images & video → Prompt overrides** (Configuración → Im
 
 | Editor | Plantillas que cubre |
 | --- | --- |
-| **Video prompt templates** (Plantillas de prompt de video) | Videos de escena de Game y de la galería, mensajes de video de Conversation, clips de personaje de Conversation Call, retratos animados de expresiones. |
+| **Video prompt templates** (Plantillas de prompt de video) | Videos de escena de Game y de la galería, mensajes de video de Conversation, clips de personaje de Conversation call, retratos animados de expresiones. |
 | **Image prompt templates** (Plantillas de prompt de imagen) | Selfies de Conversation, retratos de NPC (personaje no jugador) de Game, arte de escena, prompts de storyboard, la plantilla **Noodle post image**, las imágenes de los botones **Generate with AI** (Generar con IA) de los editores y otros constructores de imágenes. |
 
 ## Editar una plantilla

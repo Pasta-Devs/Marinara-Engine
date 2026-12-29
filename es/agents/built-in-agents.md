@@ -279,7 +279,7 @@ Extrae recuerdos duraderos de los mensajes del chat, los resúmenes del chat, lo
 - **Integración**: paquete de funciones con contexto previo a la generación e interfaz para gestionar la memoria.
 - **Dónde funciona**: Conversation, Roleplay y Game.
 - **Ajustes clave**: presupuesto de tokens de recuperación (128–16.384), umbral de puntuación, contexto de mensajes recientes (1–20), estilo de recuperación, pesos de búsqueda, inclusión de recuerdos resueltos, preámbulo de recuperación, ajustes de extracción, límites de fuentes, plantillas de prompt, extracción de palabras clave mediante IA y extracción en Game mode.
-- **Datos**: usa **Back up** (hacer copia de seguridad) y **Restore a backup** (restaurar una copia) en el menú **⋯** de Memory Vault para exportar o sustituir el almacén, los borradores y los ajustes. **Delete all data** (Borrar todos los datos) elimina de forma permanente los recuerdos, los borradores, la actividad y los índices, pero conserva los ajustes. Al desinstalarlo se conserva el almacén para una reinstalación posterior. Instalarlo, actualizarlo o quitarlo requiere reiniciar.
+- **Datos**: usa **Back up** (hacer copia de seguridad) y **Restore a backup** (restaurar una copia) en el menú **⋯** de Memory vault para exportar o sustituir el almacén, los borradores y los ajustes. **Delete all data** (Borrar todos los datos) elimina de forma permanente los recuerdos, los borradores, la actividad y los índices, pero conserva los ajustes. Al desinstalarlo se conserva el almacén para una reinstalación posterior. Instalarlo, actualizarlo o quitarlo requiere reiniciar.
 - **Compatibilidad**: Engine `2.5.3` hasta antes de `4.0.0`. Permisos: `agent-runtime`, `chat-read`, `chat-write`, `routes`, `storage`, `ui`.
 
 ### Illustrator

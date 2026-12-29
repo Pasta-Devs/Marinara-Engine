@@ -279,7 +279,7 @@ Extrahiert dauerhafte Erinnerungen aus Chatnachrichten, Chat-Zusammenfassungen, 
 - **Integration**: Feature-Paket mit Kontext vor der Generierung und einer Oberfläche zur Verwaltung der Erinnerungen.
 - **Einsatzbereich**: Conversation, Roleplay und Game.
 - **Wichtige Einstellungen**: Token-Budget für den Abruf (128–16.384), Bewertungsschwelle, Kontext der letzten Nachrichten (1–20), Abrufstil, Suchgewichtungen, Einbeziehung erledigter Erinnerungen, Abruf-Präambel, Extraktionseinstellungen, Quellengrenzen, Prompt-Vorlagen, KI-Schlüsselwortextraktion und Extraktion im Game mode.
-- **Daten**: Mit **Back up** (sichern) und **Restore a backup** (Sicherung wiederherstellen) im Menü **⋯** des Memory Vault exportierst oder ersetzt du Tresor, Entwürfe und Einstellungen. **Delete all data** entfernt Erinnerungen, Entwürfe, Aktivität und Indizes dauerhaft, behält aber die Einstellungen. Beim Deinstallieren bleibt der Tresor für eine spätere Neuinstallation erhalten. Installieren, Aktualisieren und Entfernen erfordern einen Neustart.
+- **Daten**: Mit **Back up** (sichern) und **Restore a backup** (Sicherung wiederherstellen) im Menü **⋯** des Memory vault exportierst oder ersetzt du Tresor, Entwürfe und Einstellungen. **Delete all data** entfernt Erinnerungen, Entwürfe, Aktivität und Indizes dauerhaft, behält aber die Einstellungen. Beim Deinstallieren bleibt der Tresor für eine spätere Neuinstallation erhalten. Installieren, Aktualisieren und Entfernen erfordern einen Neustart.
 - **Kompatibilität**: Engine `2.5.3` bis ausschließlich `4.0.0`. Berechtigungen: `agent-runtime`, `chat-read`, `chat-write`, `routes`, `storage`, `ui`.
 
 ### Illustrator

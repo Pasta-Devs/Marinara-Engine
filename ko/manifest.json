@@ -1,6 +1,6 @@
 {
   "language": "ko",
-  "sourceCommit": "0e0582252868627bf7e9d99b54e202dd5eb443b0",
+  "sourceCommit": "822d73358dbb797ddf72172ec106da1710fa9527",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -59,7 +59,7 @@
     },
     {
       "path": "agents/built-in-agents.md",
-      "sha256": "31de0465d73c54430fc14e9b2e5a98fedc3d500cc01fdbe3979f0a48ca09b22e",
+      "sha256": "8816913666d81e5a6f4e0c345ae094021e957f14977e3b7d915da6f71736a94c",
       "bytes": 46045
     },
     {

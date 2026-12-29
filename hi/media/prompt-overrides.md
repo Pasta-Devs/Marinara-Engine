@@ -14,7 +14,7 @@
 
 | एडिटर | इसमें आने वाले टेम्पलेट |
 | --- | --- |
-| **Video prompt templates** | Game और Gallery के सीन वीडियो, Conversation के वीडियो संदेश, Conversation Call के कैरेक्टर क्लिप, एनिमेटेड एक्सप्रेशन पोर्ट्रेट |
+| **Video prompt templates** | Game और Gallery के सीन वीडियो, Conversation के वीडियो संदेश, Conversation call के कैरेक्टर क्लिप, एनिमेटेड एक्सप्रेशन पोर्ट्रेट |
 | **Image prompt templates** | Conversation की सेल्फ़ी, Game के NPC पोर्ट्रेट, सीन आर्ट, स्टोरीबोर्ड प्रॉम्प्ट, **Noodle post image** टेम्पलेट, एडिटरों के **Generate with AI** वाली तस्वीरें और बाकी इमेज बिल्डर |
 
 ## टेम्पलेट में बदलाव करना

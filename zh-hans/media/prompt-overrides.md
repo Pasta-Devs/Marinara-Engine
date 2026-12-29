@@ -14,7 +14,7 @@ Marinara 制作图片或视频片段时，会按模板为图像模型或视频�
 
 | 编辑器 | 涵盖的模板 |
 | --- | --- |
-| **Video prompt templates**(视频提示词模板) | Game 和 Gallery(图库) 的场景视频、Conversation(对话模式) 的视频消息、Conversation Call 的角色片段、会动的 Expression(表情) 肖像。 |
+| **Video prompt templates**(视频提示词模板) | Game 和 Gallery(图库) 的场景视频、Conversation(对话模式) 的视频消息、Conversation call 的角色片段、会动的 Expression(表情) 肖像。 |
 | **Image prompt templates**(图像提示词模板) | Conversation 自拍、Game 的 NPC 肖像、场景美术、分镜提示词、**Noodle post image** 模板、各编辑器里 **Generate with AI**(用 AI 生成) 生成的图像，以及其他图像构建器。 |
 
 ## 编辑模板

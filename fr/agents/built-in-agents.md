@@ -279,7 +279,7 @@ Extrait des souvenirs durables des messages du chat, des résumés de chat, des 
 - **Intégration** : package de fonctionnalité, avec du contexte avant la génération et une interface de gestion de la mémoire.
 - **Où ça marche** : Conversation, Roleplay et Game.
 - **Réglages clés** : budget de tokens du rappel (128-16 384), seuil de score, contexte des messages récents (1-20), style de rappel, pondérations de recherche, inclusion des souvenirs résolus, préambule de rappel, réglages d'extraction, limites de sources, modèles de prompt, extraction de mots-clés par l'IA et extraction en Game mode.
-- **Données** : **Back up** (sauvegarder) et **Restore a backup** (restaurer une sauvegarde), dans le menu **⋯** de Memory Vault, servent à exporter ou remplacer le coffre, les brouillons et les réglages. **Delete all data** (supprimer toutes les données) efface définitivement les souvenirs, les brouillons, l'activité et les index, mais conserve les réglages. La désinstallation conserve le coffre pour une réinstallation ultérieure. L'installer, le mettre à jour ou le retirer demande un redémarrage.
+- **Données** : **Back up** (sauvegarder) et **Restore a backup** (restaurer une sauvegarde), dans le menu **⋯** de Memory vault, servent à exporter ou remplacer le coffre, les brouillons et les réglages. **Delete all data** (supprimer toutes les données) efface définitivement les souvenirs, les brouillons, l'activité et les index, mais conserve les réglages. La désinstallation conserve le coffre pour une réinstallation ultérieure. L'installer, le mettre à jour ou le retirer demande un redémarrage.
 - **Compatibilité** : Engine `2.5.3` jusqu'à `4.0.0` exclu. Permissions : `agent-runtime`, `chat-read`, `chat-write`, `routes`, `storage`, `ui`.
 
 ### Illustrator

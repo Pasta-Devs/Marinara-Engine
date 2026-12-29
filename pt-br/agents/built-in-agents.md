@@ -279,7 +279,7 @@ Extrai lembranças duradouras de mensagens do chat, resumos de chat, registros d
 - **Integração**: pacote de recurso com contexto de pré-geração e interface de gerenciamento de memória.
 - **Onde funciona**: Conversation, Roleplay e Game.
 - **Configurações principais**: orçamento de tokens da recuperação (128-16.384), limiar de pontuação, contexto de mensagens recentes (1-20), estilo de recuperação, pesos da busca, inclusão de lembranças já resolvidas, preâmbulo da recuperação, configurações de extração, limites de fonte, modelos de prompt, extração de palavras-chave por IA e extração no Game mode.
-- **Dados**: use **Back up** (fazer backup) e **Restore a backup** (restaurar um backup) no menu **⋯** do Memory Vault para exportar ou substituir o cofre, os rascunhos e as configurações. **Delete all data** (excluir todos os dados) remove em definitivo as lembranças, os rascunhos, a atividade e os índices, mas mantém as configurações. Desinstalar mantém o cofre para uma reinstalação futura. Instalar, atualizar ou remover o pacote exige reiniciar.
+- **Dados**: use **Back up** (fazer backup) e **Restore a backup** (restaurar um backup) no menu **⋯** do Memory vault para exportar ou substituir o cofre, os rascunhos e as configurações. **Delete all data** (excluir todos os dados) remove em definitivo as lembranças, os rascunhos, a atividade e os índices, mas mantém as configurações. Desinstalar mantém o cofre para uma reinstalação futura. Instalar, atualizar ou remover o pacote exige reiniciar.
 - **Compatibilidade**: Engine `2.5.3` até antes da versão `4.0.0`. Permissões: `agent-runtime`, `chat-read`, `chat-write`, `routes`, `storage`, `ui`.
 
 ### Illustrator
