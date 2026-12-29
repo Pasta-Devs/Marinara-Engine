@@ -1068,12 +1068,13 @@ export function toldRoundText(round: ToldRound): string {
         `- ${name} (health ${value < max ? `${value} of ` : ""}${max}${held.length ? `; ${held.join(", ")}` : ""}): ${does.length ? does.join("; then ") : "holds back and does nothing"}.`,
     ),
     "Nobody is wounded, held, or loses or gains anything beyond what these results say. Where a result changes something about somebody, a counter that rises, a condition, a harder or easier next roll, let the story show what it comes from.",
-    "Take the party's harm from a foe's health: one with none left falls in that moment, does not act, and never acts again. One with health left never dies or falls. When a foe flees, gives up or is otherwise out of the fight while it has health left, write [foe_out: its name]; it then does nothing more. The Engine writes [foes: ...] itself: write it only when somebody new joins the foes, with only the new ones in it. When no foe is left, end the fight with another [state: ...] in that same reply.",
+    "Take the party's harm from a foe's health: one with none left falls in that moment, does not act, and never acts again. One with health left never dies or falls. When a foe flees, gives up or is otherwise out of the fight while it has health left, write [foe_out: its name]; it then does nothing more. The Engine writes [foes: ...] itself: write it only when somebody new joins the foes, with only the new ones in it. When no foe is left, end the fight with another [state: ...] in that same reply. While a foe with health left is still there and hostile, the fight goes on and [state: ...] stays combat, unless the party gets away, gives up or comes to terms.",
     ...(round.ends?.length
       ? [
           `AT THE END OF THE ROUND, told last: ${round.ends.map(({ member, said }) => `${member} ${said}, unless somebody brought them out of danger in this reply`).join("; ")}.`,
         ]
       : []),
+    "Getting ready, helping somebody or weakening a foe makes the party's own rolls better or worse from the next reply on, because this reply's rolls are made. Against what the foes do now it counts only where a foe's line says so.",
     "Where the list gives an action no result, nothing had to be rolled: tell what it does. In the story call them what fits the scene, and never print these numbers, names with numbers, or lists.",
   ].join("\n");
 }
