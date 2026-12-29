@@ -166,27 +166,29 @@ export function CharacterVoicePicker({
   const refreshLabel = t("ui.panels.ttsconfigcard.refreshVoicesFromProvider");
   return (
     <div className="space-y-1.5">
-      <div className="flex min-w-0 items-center gap-2">
-        {config.source === "openai" || needsVoiceId ? (
-          <CustomizableVoiceInput
-            value={voice}
-            options={voiceOptions}
-            placeholder={emptyVoiceLabel}
-            ariaLabel={ariaLabel}
-            describedBy={needsVoiceId ? voiceIdHintId : undefined}
-            testId="character-voice-input"
-            onChange={changeVoice}
-          />
-        ) : (
-          <VoiceSelect
-            value={voice}
-            options={voiceOptions}
-            disabled={voicesQuery.isLoading || voiceOptions.length === 0}
-            placeholder={voicesQuery.isLoading ? t("ui.panels.ttsconfigcard.loadingVoices") : emptyVoiceLabel}
-            ariaLabel={ariaLabel}
-            onChange={changeVoice}
-          />
-        )}
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="flex min-w-32 flex-1">
+          {config.source === "openai" || needsVoiceId ? (
+            <CustomizableVoiceInput
+              value={voice}
+              options={voiceOptions}
+              placeholder={emptyVoiceLabel}
+              ariaLabel={ariaLabel}
+              describedBy={needsVoiceId ? voiceIdHintId : undefined}
+              testId="character-voice-input"
+              onChange={changeVoice}
+            />
+          ) : (
+            <VoiceSelect
+              value={voice}
+              options={voiceOptions}
+              disabled={voicesQuery.isLoading || voiceOptions.length === 0}
+              placeholder={voicesQuery.isLoading ? t("ui.panels.ttsconfigcard.loadingVoices") : emptyVoiceLabel}
+              ariaLabel={ariaLabel}
+              onChange={changeVoice}
+            />
+          )}
+        </div>
         <button
           type="button"
           onClick={() => void voicesQuery.refetch()}

@@ -156,7 +156,7 @@ export function GameVoicePicker({
             </p>
           )}
           <div className="flex flex-wrap items-center gap-1.5">
-            <div className="flex min-w-[12rem] flex-1">
+            <div className="flex min-w-[min(12rem,100%)] flex-1">
               {needsVoiceId ? (
                 <CustomizableVoiceInput
                   value={draftVoice ?? chosenVoice}

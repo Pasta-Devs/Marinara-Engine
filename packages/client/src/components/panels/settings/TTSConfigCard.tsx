@@ -712,7 +712,7 @@ function NpcDefaultVoicePool({
       )}
       {voiceIdHintId && (
         <form
-          className="flex min-w-0 gap-2"
+          className="flex min-w-0 flex-wrap gap-2"
           onSubmit={(event) => {
             event.preventDefault();
             if (!voiceId.trim()) return;
@@ -723,7 +723,7 @@ function NpcDefaultVoicePool({
           <Input
             value={voiceId}
             onChange={(event) => setVoiceId(event.target.value)}
-            className={cn(SETTINGS_CHROME_INPUT_CLASS, "min-w-0 flex-1 py-2 text-xs")}
+            className={cn(SETTINGS_CHROME_INPUT_CLASS, "min-w-32 flex-1 py-2 text-xs")}
             placeholder={localizeUi("tts.voiceId.label")}
             aria-label={localizeUi("tts.voiceId.label")}
             aria-describedby={voiceIdHintId}
