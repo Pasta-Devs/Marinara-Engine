@@ -89,10 +89,10 @@ const gone = writeToldRound(round, `One runs. [foe_out: ${kind} 1]`);
 assert.equal(gone.sheet, round.foes[1]!.effects.flatMap(({ sheet }) => sheet).join(" "));
 assert.ok(!gone.content.includes(`${kind} 1`) && gone.content.includes(`${kind} 2 (`));
 const all = writeToldRound(round, `Both run. [foe_out: ${kind} 1; ${kind} 2]`);
-assert.ok(all.over && all.content.endsWith("[state: exploration]") && all.sheet === "");
+assert.ok(all.over && all.content.includes("[state: exploration]") && all.sheet === "");
 // Somebody new joins those who stand; who is there already is not doubled.
 const more = writeToldRound(round, `A horn. [foes: 2 ${kind}; Vance the Red]`).content;
-assert.ok(more.includes("Vance the Red") && more.split(`${kind} `).length === 3, more);
+assert.ok(more.includes("Vance the Red") && more.split("[foe_state")[0]!.split(`${kind} `).length === 3, more);
 
 // Whoever the ruleset has no creature for fights all the same.
 const strange = (await narratedRound(narratedFightNow([`[foes: ${kind}; Qworvath] [state: combat]`])!, party))!;
@@ -237,16 +237,24 @@ assert.equal(
 
 // What a foe is held by lasts as long as it says, a round less each time, and ends as it is hurt where the rules say so.
 {
-  const foe = { ...round.foes[0]!, held: ["Asleep for 3 rounds", "Prone"], stood: ["first-fall"] };
+  const foe = {
+    ...round.foes[0]!,
+    held: ["Asleep for 3 rounds", "Prone"],
+    memory: ["stood first-fall", "used ability:1 2"],
+  };
   const quiet = { ...round, foes: [foe], wakes: ["Asleep"], party: [] };
   const page = writeToldRound(quiet, "They wait.").content;
-  assert.match(page, /= Asleep for 2 rounds, Prone, stood first-fall\]/u);
+  assert.match(page, /= Asleep for 2 rounds, Prone, stood first-fall, used ability:1 2\]/u);
   assert.deepEqual(toldFoesHeld(page).get(foe.name.toLowerCase()), [
     "Asleep for 2 rounds",
     "Prone",
     "stood first-fall",
+    "used ability:1 2",
   ]);
-  const last = writeToldRound({ ...quiet, foes: [{ ...foe, held: ["Asleep for 1 rounds"], stood: [] }] }, "They wait.");
+  const last = writeToldRound(
+    { ...quiet, foes: [{ ...foe, held: ["Asleep for 1 rounds"], memory: [] }] },
+    "They wait.",
+  );
   assert.ok(!last.content.includes("foe_state"));
   assert.deepEqual(heldRead("Held for 10 rounds with a save each round"), { label: "Held", rounds: 10, saves: true });
 }

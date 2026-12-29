@@ -4,6 +4,7 @@
 // Nothing of it is kept: the Game Master tells the fight, with the dice of each foe's next move thrown beforehand.
 import {
   applyRulesetCombatChoice,
+  applyRulesetSheetOp,
   RULESET_PASS_OPTION,
   marinaraRandom,
   parseRulesetCombatDice,
@@ -45,6 +46,7 @@ import { createCombatDirector } from "./combat-director.service.js";
 import { loadBestiary, loadFightCatalogs } from "./combat-director-catalogs.js";
 import {
   heldRead,
+  toldMemory,
   throwToldRound,
   toldFoeKind,
   toldFoesHeld,
@@ -618,17 +620,12 @@ export async function narratedRound(
   const members = partyMembers(party);
   const held = toldFoesHeld(fight.page);
   const still = new Map<string, string[]>();
-  const stood = new Map<string, string[]>();
   const { encounter } = told;
   // What still holds a foe from the last reply: as long as it lasts, or until it may shake it off or get up.
   for (const { id, foe } of foes) {
     const one = encounter.combatants.find((unit) => unit.id === id);
     for (const item of held.get(nameKey(foe.name)) ?? []) {
-      const stands = /^stood (\S+)$/u.exec(item)?.[1];
-      if (stands) {
-        stood.set(id, [...(stood.get(id) ?? []), stands]);
-        continue;
-      }
+      if (toldMemory(item)) continue;
       const { label, rounds, saves } = heldRead(item);
       const condition =
         definition.sheet.live.conditions.find((entry) => quotedLabel(entry.label) === label)?.id ??
@@ -640,6 +637,36 @@ export async function narratedRound(
       one.tracked.push({ condition, rounds: rounds ?? 1, source: members[0]!.id });
       still.set(id, [...(still.get(id) ?? []), item]);
     }
+  }
+  // And what everybody has used up in this fight so far.
+  const memory = new Map<string, string[]>();
+  for (const one of encounter.combatants) {
+    const name = foes.find(({ id }) => id === one.id)?.foe.name ?? members.find(({ id }) => id === one.id)?.name;
+    const items = (name ? (held.get(nameKey(name)) ?? []) : []).filter((item) => toldMemory(item));
+    for (const item of items) {
+      const { what, id, count } = toldMemory(item)!;
+      if (what === "used" && one.uses[id] !== undefined) one.uses[id] = Math.max(0, one.uses[id] - count);
+      const again = what === "waits" && one.actions.find((action) => action.id === id)?.recharge;
+      if (again) {
+        const random = marinaraRandom(`again:${fight.round}:${fight.page.length}:${one.id}:${id}`);
+        const { count: dice, sides } = again.dice;
+        const thrown = Array.from({ length: dice }, () => 1 + Math.floor(random() * sides));
+        if (thrown.reduce((sum, die) => sum + die, 0) < again.from) one.spent.push(id);
+      }
+      if (what === "paid" && one.sheet) {
+        const { build, live, items: carried } = one.sheet;
+        const spent = applyRulesetSheetOp(
+          definition,
+          build,
+          live,
+          { op: "spend", pool: id, amount: count },
+          undefined,
+          carried,
+        );
+        if (spent.ok) one.sheet = { ...one.sheet, live: spent.live };
+      }
+    }
+    if (items.length) memory.set(one.id, items);
   }
   const state = toldDirector(party, fight, foes, told);
   const player = members.find((one) => nameKey(one.name) === nameKey(party.playerName ?? ""))?.id ?? members[0]!.id;
@@ -661,7 +688,7 @@ export async function narratedRound(
       foes.map(({ foe, id }) => {
         const one = encounter.combatants.find((unit) => unit.id === id)!;
         const { value, max } = rulesetCombatHealth(definition, definition.combat!, one);
-        return [id, { ...healthTold(foe, value, max), held: still.get(id) ?? [], stood: stood.get(id) ?? [] }];
+        return [id, { ...healthTold(foe, value, max), held: still.get(id) ?? [], memory: memory.get(id) ?? [] }];
       }),
     ),
     fallen: fight.out.reduce((sum, name) => sum + Number(/^\d+/u.exec(name)?.[0] ?? 1), 0),
