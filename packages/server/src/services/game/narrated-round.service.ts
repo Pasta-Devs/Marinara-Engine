@@ -115,6 +115,8 @@ export interface ToldAction {
   bonus?: true;
   /** The id of something with so many uses in a fight that no sheet counts. */
   limited?: string;
+  /** The player's own words ask for it in this reply. */
+  asked?: true;
   /** Attacks one use of it makes. */
   strikes: number;
   /** How many actions of the turn it takes, where a turn has several. */
@@ -395,7 +397,12 @@ function effects(
           : "",
       ...contests.map((event) => (event.winner === "actor" ? "works" : "fails")),
       ...(attacks.length ? [] : threw.map((event) => (event.success ? "saves" : "fails to save"))),
-      dealt || hurts.length ? `${dealt}${kinds ? ` ${kinds}` : ""}` : "",
+      // (a hit of "0 lethal" was told as a bullet through the flank)
+      dealt || (hurts.length && !hits)
+        ? `${dealt}${kinds ? ` ${kinds}` : ""}`
+        : hurts.length
+          ? "but it leaves no wound at all"
+          : "",
       healed ? `heals ${healed}` : "",
       ...spent.map(({ who, count, symbol, what }) => `${who} spends ${count} ${symbol} on "${what}"`),
       ...points.map(({ label, by }) => `${label} ${by > 0 ? "+" : ""}${by}`),
@@ -733,7 +740,7 @@ function askedFor(asked: string, label: string): boolean {
   const long = every.filter((word) => word.length > 3);
   // (a short name counts whole, and a verb in any of its forms: "aims", "aiming")
   const all = long.length ? long : every;
-  const forms = (word: string) => [word, `${word}s`, `${word}es`, `${word}ed`, `${word}ing`];
+  const forms = (word: string) => [word, word.replace(/s$/u, ""), `${word}s`, `${word}es`, `${word}ed`, `${word}ing`];
   const heard = all.filter((word) => forms(word).some((form) => said.includes(form))).length;
   return heard > 0 && (heard === all.length || (heard > 1 && heard * 2 >= all.length));
 }
@@ -993,6 +1000,7 @@ export async function throwToldRound(input: {
                 ? { limited: option.id }
                 : {}),
               ...(price > 1 ? { price } : {}),
+              ...(wanted && !isReady(option) && askedFor(wanted, option.label) ? { asked: true as const } : {}),
               ...(option.kind === "attack" ? { attack: true as const } : {}),
               ...(gives(option.id) ? { more: true as const } : {}),
               ...shotOf(own, cards.get(one.id)!.items),
@@ -1390,6 +1398,7 @@ export function toldRoundText(round: ToldRound): string {
               one.more ? "gives one more action in this reply" : "",
               one.price ? `${one.price} actions` : "",
               one.bonus ? "bonus action" : "",
+              one.asked ? "the player asks for this now: write its [act: ...]" : "",
               one.cost,
               one.most > 1 ? `up to ${one.most} targets` : "",
             ].filter(Boolean);
@@ -1407,7 +1416,7 @@ export function toldRoundText(round: ToldRound): string {
       ({ name, value, max, held, does }) =>
         `- ${name} (health ${value < max ? `${value} of ` : ""}${max}${held.length ? `; ${held.join(", ")}` : ""}): ${does.length ? does.join("; then ") : "holds back and does nothing"}.`,
     ),
-    "Nobody is wounded, held, or loses or gains anything beyond what these results say. Where a result changes something about somebody, a counter that rises, a condition, a harder or easier next roll, let the story show what it comes from.",
+    "Nobody is wounded, held, or loses or gains anything beyond what these results say, and nobody is hit but whom they name: no shot or blow at anybody else, no other wound, no blood. Where a result changes something about somebody, a counter that rises, a condition, a harder or easier next roll, let the story show what it comes from.",
     "Take the party's harm from a foe's health: one with none left falls in that moment, does not act, and never acts again. One with health left never dies or falls. A foe who by a result of the party does nothing in this reply does not do what its line says: tell nothing of that. When a foe flees, gives up or is otherwise out of the fight while it has health left, write [foe_out: its name]; it then does nothing more. The Engine writes [foes: ...] itself: write it only when somebody new joins the foes, with only the new ones in it. When no foe is left, end the fight with another [state: ...] in that same reply. While a foe with health left is still there and hostile, the fight goes on and [state: ...] stays combat, unless the party gets away, gives up or comes to terms.",
     ...(round.ends?.length
       ? [
