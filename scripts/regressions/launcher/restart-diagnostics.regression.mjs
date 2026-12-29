@@ -53,11 +53,12 @@ try {
   // A pending phase is recorded again once the start counts as slow, without
   // waiting for or relaxing the restart fixture's 60-second deadline.
   const readState = () => JSON.parse(readFileSync(`${prefix}-state.json`, "utf8"));
-  const slow = startRestartDiagnostics("source", 10);
+  // A 50 ms timer can end after 49 whole milliseconds, so less than its delay already shows the second record.
+  const slow = startRestartDiagnostics("source", 50);
   const deadline = Date.now() + 5_000;
-  while (readState().elapsedMs < 10 && Date.now() < deadline) await sleep(10);
+  while (readState().elapsedMs < 40 && Date.now() < deadline) await sleep(10);
   const state = readState();
-  assert.ok(state.elapsedMs >= 10, "a pending import must be recorded again");
+  assert.ok(state.elapsedMs >= 40, "a pending import must be recorded again");
   assert.equal(state.phase, "import");
   assert.equal(state.mode, "source");
   assert.equal(state.node, process.version);
