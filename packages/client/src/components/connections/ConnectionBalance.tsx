@@ -288,7 +288,12 @@ function PriceHours() {
     <div data-price-hours className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2.5">
       <p className="flex items-center gap-1.5 text-[0.6875rem] text-[var(--foreground)]">
         {line}
-        <HelpTooltip text={help} ariaLabel={help} wide />
+        <HelpTooltip
+          text={help}
+          ariaLabel={help}
+          wide
+          buttonClassName="relative max-sm:after:absolute max-sm:after:-inset-3 max-sm:after:content-['']"
+        />
       </p>
       <a
         href={DEEPSEEK_PEAK_HOURS.source}
