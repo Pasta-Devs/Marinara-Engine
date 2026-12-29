@@ -24,12 +24,12 @@ Das Makro `{{user}}` ist ein Platzhalter. Marinara ersetzt es durch den Namen de
 
 ## Das Personas-Panel
 
-Das Panel **Personas** ist deine Persona-Bibliothek. Klick auf eine Zeile, um diese Persona im Persona-Editor zu öffnen.
+Das Panel **Personas** ist deine Persona-Bibliothek. In **List view** klickst du auf eine Zeile, um diese Persona im Persona-Editor zu öffnen. In **Grid view** klickst du auf ein Bild, um die Persona größer zu sehen, und dann auf **Edit Persona** (Persona bearbeiten), um den Editor zu öffnen.
 
 | Bedienelement | Funktion |
 | --- | --- |
 | **Download** (Herunterladen) | Öffnet den [Card Browser](bot-browser.md), in dem du auf PlotLight auch Personas findest. |
-| **Open Library** (Bibliothek öffnen) | Öffnet die ganzseitige Persona-Bibliothek mit demselben Raster und derselben Vorschau wie die Charakter-Bibliothek. |
+| **List view** (Listenansicht) / **Grid view** (Rasteransicht) | Am Ende der Überschrift **Personas**. **Grid view** zeigt Bilder. Klick auf eines, um die Persona größer zu sehen. |
 | **Add** | Erstellt eine Persona. |
 | **Import / Export** (Importieren / Exportieren) | Öffnet das Fenster **Import / Export Personas**. |
 | **More actions** (Weitere Aktionen, **⋯**) | **Select personas** (Personas auswählen) schaltet den Auswahlmodus ein, um mehrere auf einmal zu verschieben, zu exportieren oder zu löschen. |

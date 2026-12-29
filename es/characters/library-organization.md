@@ -7,14 +7,17 @@ El panel **Characters** (Personajes) es la lista de la barra lateral con todos l
 Desde la parte superior del panel puedes:
 
 - Haz clic en **Download** (Descargar) para abrir el [Card Browser](bot-browser.md) y encontrar personajes en sitios públicos.
-- Haz clic en **Open Library** (Abrir biblioteca) para abrir una cuadrícula más grande, a página completa, con los mismos personajes.
 - Haz clic en **Add** (Añadir) para abrir la ventana **Create character** (Crear personaje).
 - Haz clic en **Import / Export** (Importar / Exportar) para importar archivos de personaje o exportar varios personajes. Consulta [Importar y exportar tarjetas de personaje](import-export.md).
 - Haz clic en **More actions** (Más acciones; el botón **⋯** junto al menú de ordenación) y elige **Select characters** (Seleccionar personajes) para activar el modo de selección y hacer acciones en lote.
 
-La biblioteca completa conserva la tarjeta seleccionada, el orden y la posición de desplazamiento cuando abres un personaje para editarlo y vuelves.
-
 Cada fila muestra el avatar, el nombre, una línea de título opcional, el creador y la versión, hasta 3 etiquetas y una estimación aproximada de tokens (fragmentos de texto). Una pequeña insignia de estrella marca un favorito. Pasa el cursor sobre una fila para ver **Duplicate** (Duplicar) y **Delete** (Eliminar). Si tienes muchos personajes, haz clic en **Load more** (Cargar más) en la parte inferior para cargar la siguiente página.
+
+### Vista de cuadrícula
+
+Los botones **List view** (Vista de lista) y **Grid view** (Vista de cuadrícula) están al final del encabezado **Characters**, encima de la lista. Marinara recuerda tu elección en cada panel.
+
+La cuadrícula muestra una imagen por personaje, con más columnas cuanto más ancho es el panel. Haz clic en una imagen para ver la tarjeta más grande. Desde ahí, **Edit Character** (Editar personaje) abre el editor y **Chat Now** (Chatear ahora) inicia un chat.
 
 ### Hacer flotar el panel Characters (computadora)
 
@@ -34,7 +37,7 @@ Escribe en el cuadro de búsqueda de la parte superior. El texto de marcador de 
 | `-vampire` | Lo mismo, para una etiqueta de una sola palabra. Puedes omitir las comillas. |
 | `mage -tag:"villain"` | Tarjetas que coinciden con "mage", sin las etiquetadas como "villain". |
 
-Las búsquedas normales de frases siguen funcionando. La misma búsqueda funciona en la Character Library a página completa y para las personas.
+Las búsquedas normales de frases siguen funcionando. La misma búsqueda funciona para las personas.
 
 ## Ordenar
 

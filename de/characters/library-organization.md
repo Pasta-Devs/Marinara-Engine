@@ -7,14 +7,17 @@ Das Panel **Characters** (Charaktere) ist die Liste in der Seitenleiste mit jede
 Oben im Panel hast du diese Möglichkeiten:
 
 - Klick auf **Download** (Herunterladen), um den [Card Browser](bot-browser.md) zu öffnen und Charaktere auf öffentlichen Seiten zu finden.
-- Klick auf **Open Library** (Bibliothek öffnen), um dieselben Charaktere in einem größeren Raster über die ganze Seite zu öffnen.
 - Klick auf **Add** (Hinzufügen), um das Fenster **Create character** (Charakter erstellen) zu öffnen.
 - Klick auf **Import / Export** (Importieren / Exportieren), um Charakterdateien zu importieren oder mehrere Charaktere zu exportieren. Siehe [Charakterkarten importieren und exportieren](import-export.md).
 - Klick auf **More actions** (Weitere Aktionen; die Schaltfläche **⋯** neben dem Sortiermenü) und wähl **Select characters** (Charaktere auswählen), um den Auswahlmodus für Sammelaktionen einzuschalten.
 
-Öffnest du einen Charakter zum Bearbeiten und kehrst zurück, behält die vollständige Bibliothek die ausgewählte Karte, die Sortierreihenfolge und die Scroll-Position.
-
 Jede Zeile zeigt den Avatar, den Namen, optional eine Titelzeile, Ersteller und Version, bis zu 3 Tags und eine grobe Token-Schätzung. Ein kleines Stern-Abzeichen kennzeichnet einen Favoriten. Zeigst du auf eine Zeile, erscheinen **Duplicate** (Duplizieren) und **Delete** (Löschen). Hast du viele Charaktere, klick unten auf **Load more** (Mehr laden), um die nächste Seite zu laden.
+
+### Rasteransicht
+
+Die Schaltflächen **List view** (Listenansicht) und **Grid view** (Rasteransicht) stehen am Ende der Überschrift **Characters** über der Liste. Marinara merkt sich deine Wahl für jedes Panel.
+
+Das Raster zeigt für jeden Charakter ein Bild, mit mehr Spalten, je breiter das Panel ist. Klick auf ein Bild, um die Karte größer zu sehen. Dort öffnet **Edit Character** (Charakter bearbeiten) den Editor, und **Chat Now** (Jetzt chatten) startet einen Chat.
 
 ### Das Panel „Characters“ schweben lassen (Computer)
 
@@ -34,7 +37,7 @@ Tippe in das Suchfeld oben. Der Platzhaltertext lautet **Search characters/tags*
 | `-vampire` | Dasselbe für ein Tag aus einem Wort. Die Anführungszeichen kannst du weglassen. |
 | `mage -tag:"villain"` | Karten, die zu „mage“ passen, ohne die mit „villain“ getaggten. |
 
-Gewöhnliche Phrasensuchen funktionieren weiterhin. Dieselbe Suche funktioniert auch in der ganzseitigen Charakter-Bibliothek und für Personas.
+Gewöhnliche Phrasensuchen funktionieren weiterhin. Dieselbe Suche funktioniert auch für Personas.
 
 ## Sortierung
 

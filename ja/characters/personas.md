@@ -24,12 +24,12 @@ Marinaraは毎回のプロンプトで、ペルソナをAIに送ります。ペ�
 
 ## Personasパネル
 
-**Personas**パネルはペルソナのライブラリーです。行をクリックすると、そのペルソナがPersona Editorで開きます。
+**Personas**パネルはペルソナのライブラリーです。**List view**では行をクリックすると、そのペルソナがPersona Editorで開きます。**Grid view**では画像をクリックして拡大表示し、**Edit Persona**(ペルソナを編集)でエディターを開きます。
 
 | 操作 | 動作 |
 | --- | --- |
 | **Download**(ダウンロード) | [Card Browser](bot-browser.md)を開きます。PlotLightのペルソナもここで探せます。 |
-| **Open Library**(ライブラリーを開く) | 全画面のPersona Libraryを開きます。Character Libraryと同じグリッドとプレビューで表示されます。 |
+| **List view**(リスト表示) / **Grid view**(グリッド表示) | **Personas**見出しの右端にあります。**Grid view**は画像を表示します。画像をクリックするとペルソナが拡大表示されます。 |
 | **Add** | ペルソナを作成します。 |
 | **Import / Export**(インポート / エクスポート) | **Import / Export Personas**ウィンドウを開きます。 |
 | **More actions**(その他の操作、**⋯**) | **Select personas**(ペルソナを選択)で選択モードをオンにして、複数のペルソナをまとめて移動、エクスポート、削除できます。 |

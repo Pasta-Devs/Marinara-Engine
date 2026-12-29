@@ -352,7 +352,7 @@ AI 游戏主持人（GM）界面。它不在 chat 文件夹里，而是位于 `c
 
 所有 UI 组件都使用受控属性（value 加 onChange），浮层一律用 portal 渲染。
 
-**资料库面板使用 `LibraryToolbar`。** 角色、用户角色、世界书、智能体、连接面板和 Presets 面板的各个选项卡都通过它显示顶部控件。顺序为：可选的资料库行（一个通栏按钮，或 Download 和 Open Library 两个按钮）、**Add**(添加)和旁边的 **Import**(导入)或 **Import / Export**(导入 / 导出)、带共用排序菜单和 `⋯` 菜单（选择和 `moreActions`）的搜索框、New Folder，以及通过 `children` 传入的面板筛选项。各行通过有类型的 props 传入，因此新增资料库面板也会使用相同的标记结构。需要新的控件时，请在这个组件上添加 prop，以便复用工具栏。
+**资料库面板使用 `LibraryToolbar`。** 角色、用户角色、世界书、智能体、连接面板和 Presets 面板的各个选项卡都通过它显示顶部控件。顺序为：可选的资料库行（一个通栏的 **Download** 按钮）、**Add**(添加)和旁边的 **Import**(导入)或 **Import / Export**(导入 / 导出)、带共用排序菜单和 `⋯` 菜单（选择和 `moreActions`）的搜索框、New Folder，以及通过 `children` 传入的面板筛选项。各行通过有类型的 props 传入，因此新增资料库面板也会使用相同的标记结构。需要新的控件时，请在这个组件上添加 prop，以便复用工具栏。
 
 `LibraryToolbar.tsx` 还导出 `SegmentedButtons`，这是一个用 `|` 分隔的长条 `.mari-chrome-segmented` 按钮。它渲染下载 / 打开资料库两个按钮，以及 Presets 面板的**提示词** / **正则脚本** / **工具** / **方案**选项卡，让每个面板的顶行高度一致。它也渲染连接面板的选项卡。传入 `groupLabel` 会让该行带上 `role="group"`，`pressed` 则设置各个按钮的 `aria-pressed`。使用 `mode="tabs"` 时，该行是可用方向键操作的 `role="tablist"`，`pressed` 设置的是 `aria-selected`。`.mari-chrome-segmented` 设有 `flex-shrink: 0`，因此面板自身固定高度的 flex 滚动容器（如 Characters 中的容器）不会压缩这一行。
 

@@ -24,12 +24,12 @@ A macro `{{user}}` é um marcador. Marinara troca esse marcador pelo nome da per
 
 ## O painel Personas
 
-O painel **Personas** é a sua biblioteca de personas. Clique em uma linha para abrir essa persona no Persona Editor.
+O painel **Personas** é a sua biblioteca de personas. Em **List view**, clique em uma linha para abrir essa persona no Persona Editor. Em **Grid view**, clique em uma imagem para ver a persona maior e depois em **Edit Persona** (editar persona) para abrir o editor.
 
 | Controle | O que faz |
 | --- | --- |
 | **Download** (baixar) | Abre o [Card Browser](bot-browser.md), onde você também encontra personas no PlotLight. |
-| **Open Library** (abrir a biblioteca) | Abre a Persona Library em página inteira, com a mesma grade e a mesma prévia da Character Library. |
+| **List view** (visualização em lista) / **Grid view** (visualização em grade) | No fim do título **Personas**. **Grid view** mostra imagens. Clique em uma para ver a persona maior. |
 | **Add** | Cria uma persona. |
 | **Import / Export** (importar / exportar) | Abre a janela **Import / Export Personas**. |
 | **More actions** (mais ações, **⋯**) | **Select personas** (selecionar personas) liga o modo de seleção para mover, exportar ou excluir várias de uma vez. |

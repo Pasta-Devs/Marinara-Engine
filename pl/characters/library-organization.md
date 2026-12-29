@@ -7,14 +7,17 @@ Panel **Characters** (postacie) to lista na pasku bocznym ze wszystkimi postacia
 Z górnej części panelu możesz:
 
 - Kliknąć **Download** (pobranie), żeby otworzyć [Card Browser](bot-browser.md) i znaleźć postacie w publicznych serwisach.
-- Kliknąć **Open Library** (otwarcie biblioteki), żeby otworzyć większą, pełnoekranową siatkę tych samych postaci.
 - Kliknąć **Add** (dodaj), żeby otworzyć okno **Create character** (tworzenie postaci).
 - Kliknąć **Import / Export** (import i eksport), żeby zaimportować pliki postaci albo wyeksportować kilka postaci. Zobacz [Importowanie i eksportowanie kart postaci](import-export.md).
 - Kliknąć **More actions** (więcej działań, przycisk **⋯** obok menu sortowania) i wybrać **Select characters** (zaznaczanie postaci), żeby włączyć tryb zaznaczania do działań zbiorczych.
 
-Pełna biblioteka zapamiętuje zaznaczoną kartę, kolejność sortowania i pozycję przewijania, gdy otwierasz postać do edycji i wracasz.
-
 Każdy wiersz pokazuje awatar, nazwę, opcjonalną linię z tytułem, autora i wersję, do 3 tagów oraz przybliżoną liczbę tokenów. Mała plakietka z gwiazdką oznacza ulubioną postać. Po najechaniu na wiersz pojawiają się **Duplicate** (duplikowanie) i **Delete** (usuwanie). Przy dużej liczbie postaci kliknij **Load more** (wczytanie kolejnych) na dole, żeby wczytać następną stronę.
+
+### Widok siatki
+
+Przyciski **List view** (widok listy) i **Grid view** (widok siatki) znajdują się na końcu nagłówka **Characters**, nad listą. Marinara zapamiętuje wybór dla każdego panelu.
+
+Siatka pokazuje obraz każdej postaci, a im szerszy panel, tym więcej kolumn. Kliknij obraz, żeby zobaczyć kartę w powiększeniu. Stamtąd **Edit Character** (edytuj postać) otwiera edytor, a **Chat Now** (rozpocznij czat) zaczyna czat.
 
 ### Pływające okno panelu Characters (komputer)
 
@@ -34,7 +37,7 @@ Wpisz tekst w pole wyszukiwania na górze. Tekst zastępczy brzmi **Search chara
 | `-vampire` | To samo dla tagu jednowyrazowego. Cudzysłowy można pominąć. |
 | `mage -tag:"villain"` | Karty pasujące do "mage", bez tych z tagiem "villain". |
 
-Zwykłe wyszukiwanie fraz nadal działa. Ten sam sposób wyszukiwania działa w pełnoekranowej bibliotece Character Library i dla person.
+Zwykłe wyszukiwanie fraz nadal działa. Ten sam sposób wyszukiwania działa też dla person.
 
 ## Sortowanie
 

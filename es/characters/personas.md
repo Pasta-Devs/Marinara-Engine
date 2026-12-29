@@ -24,12 +24,12 @@ El macro `{{user}}` es un marcador de posición. Marinara lo reemplaza por el no
 
 ## El panel Personas
 
-El panel **Personas** es tu biblioteca de personas. Haz clic en una fila para abrir esa persona en el Persona Editor.
+El panel **Personas** es tu biblioteca de personas. En **List view**, haz clic en una fila para abrir esa persona en el Persona Editor. En **Grid view**, haz clic en una imagen para ver la persona más grande y luego en **Edit Persona** (Editar persona) para abrir el editor.
 
 | Control | Qué hace |
 | --- | --- |
 | **Download** (Descargar) | Abre el [Card Browser](bot-browser.md), donde también puedes encontrar personas en PlotLight. |
-| **Open Library** (Abrir biblioteca) | Abre la Persona Library a página completa, con la misma cuadrícula y vista previa que la Character Library. |
+| **List view** (Vista de lista) / **Grid view** (Vista de cuadrícula) | Al final del encabezado **Personas**. **Grid view** muestra imágenes. Haz clic en una para ver la persona más grande. |
 | **Add** | Crea una persona. |
 | **Import / Export** (Importar / Exportar) | Abre la ventana **Import / Export Personas**. |
 | **More actions** (Más acciones, **⋯**) | **Select personas** (Seleccionar personas) activa el modo de selección para mover, exportar o eliminar varias a la vez. |

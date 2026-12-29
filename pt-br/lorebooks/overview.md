@@ -72,7 +72,7 @@ O painel **Semantic search (embeddings)**, abaixo dos botões liga/desliga, é t
 
 ## Adicione uma imagem ao lorebook
 
-A imagem aparece no painel **Lorebooks**, na biblioteca de lorebooks e nos seletores de lorebooks.
+A imagem aparece no painel **Lorebooks** e nos seletores de lorebooks.
 
 1. Abra o lorebook e fique na aba **Overview**. **Image** (imagem) é a primeira seção.
 2. Clique em **Upload image** (enviar imagem) e escolha um arquivo, ou clique em **Generate with AI** (gerar com IA) para criar uma capa com sua conexão de geração de imagens. **Generate with AI** fica desativado até você configurar uma conexão.
@@ -81,17 +81,9 @@ A imagem aparece no painel **Lorebooks**, na biblioteca de lorebooks e nos selet
 
 Uma imagem nova começa sem recorte. Para remover a imagem, clique em **Remove** (remover).
 
-<a id="the-lorebook-library"></a>
-
-## A biblioteca de lorebooks
-
-A biblioteca de lorebooks ocupa a página inteira e exibe seus lorebooks com imagens, descrições e contagens de entradas. Abra-a com **Open Library** (abrir biblioteca) no topo do painel **Lorebooks**.
-
-Clique em um lorebook para vê-lo em tamanho maior. **Edit Lorebook** (editar lorebook) abre o editor, e a seta de voltar leva à biblioteca. **Active** (ativo) liga ou desliga o lorebook em todos os chats, assim como o botão **Enabled**.
-
 ## O painel **Lorebooks**
 
-No topo do painel, **Download** (baixar) abre o Card Browser com lorebooks para baixar (veja [Importar e exportar lorebooks](import-export.md#download-a-lorebook-from-chub)), e **Open Library** abre a [biblioteca de lorebooks](#the-lorebook-library).
+No topo do painel, **Download** (baixar) abre o Card Browser com lorebooks para baixar (veja [Importar e exportar lorebooks](import-export.md#download-a-lorebook-from-chub)).
 
 Abaixo deles há dois botões.
 
@@ -106,6 +98,12 @@ Abaixo dos botões:
 - **New Folder** (nova pasta) cria uma pasta de biblioteca. Arraste um lorebook para cima dela. No celular, segure o lorebook e depois arraste. Essas pastas são diferentes das pastas de entradas dentro de um lorebook. As pastas podem conter pastas: veja [Pastas dentro de pastas](../characters/library-organization.md#folders-inside-folders).
 
 Cada linha tem um botão que adiciona o lorebook ao chat aberto, **Copy** (duplica o lorebook) e **Delete** (excluir). Eles aparecem quando você passa o mouse sobre a linha e ficam sempre visíveis no celular. Um lorebook desativado mostra o selo **OFF**. Clique na imagem para enviar uma ou substituí-la.
+
+### Visualização em grade
+
+Os botões **List view** (visualização em lista) e **Grid view** (visualização em grade) ficam no fim do título **Lorebooks**, acima da lista. A grade mostra uma imagem de cada lorebook, com mais colunas quanto mais largo o painel.
+
+Clique em uma imagem para ver o lorebook maior. **Edit Lorebook** (editar lorebook) abre o editor. **Active** (ativo) liga ou desliga o lorebook em todos os chats, assim como o botão **Enabled**.
 
 ### Deixar o painel Lorebooks flutuando (computador)
 
