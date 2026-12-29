@@ -227,7 +227,7 @@ Marinara puede comprobar en GitHub si hay una versión más reciente. Algunas in
 - **Staging/UAT:** compilaciones de prueba previas al lanzamiento, que pueden estar sin terminar. Elegirla muestra el aviso "Staging builds are pre-release tester builds. Back up your app data before applying them."
 - Aquí también aparecen otras ramas de prelanzamiento cuando el equipo de Marinara las incluye, cada una con su propio aviso. La lista es `release-channels.json` en el repositorio. Las instalaciones en contenedor solo muestran Latest stable y Staging/UAT, porque solo esas dos tienen imágenes.
 
-La app de escritorio tiene su propio selector de **Release channel**. Consulta [Cambiar a un canal de prelanzamiento](installation/desktop-app.md#switch-to-a-pre-release-channel).
+La app de escritorio tiene su propio selector de **Release channel**. Consulta [Cambiar a un canal de prelanzamiento](installation/desktop-app.md#switch-to-a-pre-release-channel). Para todos los tipos de instalación, incluidas las apps para móvil y los comandos de Git, consulta [Canales de versiones](installation/release-channels.md).
 
 Cuando eliges un canal distinto en un navegador de la propia computadora del servidor, el botón de actualización dice **Switch to** seguido del nombre del canal. Funciona incluso cuando las actualizaciones normales dentro de la app están desactivadas, y muestra **Switching…** mientras se ejecuta. Los dispositivos remotos no pueden hacerlo salvo que cumplan las condiciones de **Apply update** de abajo.
 

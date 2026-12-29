@@ -38,6 +38,8 @@ L'installateur crée une copie Git de la dernière version stable : Marinara peu
 
 Si Marinara tourne déjà, le raccourci le rouvre dans ton navigateur.
 
+<a id="install-from-source"></a>
+
 ## Installer depuis les sources
 
 Utilise cette méthode si tu préfères lancer les commandes toi-même, ou si tu veux la version staging (de test).

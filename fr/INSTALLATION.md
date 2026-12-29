@@ -53,7 +53,7 @@ L'[application Android](installation/android-app.md) et l'[application pour iPho
 
 ## Après l'installation
 
-Lis [Démarrer avec Marinara Engine](home/welcome.md) pour ajouter une connexion, créer ou importer un personnage et démarrer un chat. Pour faire les mises à jour plus tard, voir [Mettre à jour Marinara Engine](UPGRADING.md).
+Lis [Démarrer avec Marinara Engine](home/welcome.md) pour ajouter une connexion, créer ou importer un personnage et démarrer un chat. Pour faire les mises à jour plus tard, voir [Mettre à jour Marinara Engine](UPGRADING.md). Pour essayer une préversion comme **Staging/UAT** ou **ui/kolacheee**, voir [Canaux de publication](installation/release-channels.md).
 
 ## Guides associés
 

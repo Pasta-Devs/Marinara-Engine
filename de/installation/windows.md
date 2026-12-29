@@ -38,6 +38,8 @@ Der Installer legt eine Git-Kopie des neuesten stabilen Releases an, damit Marin
 
 Läuft Marinara schon, öffnet die Verknüpfung es erneut in deinem Browser.
 
+<a id="install-from-source"></a>
+
 ## Aus dem Quellcode installieren
 
 Nimm diesen Weg, wenn du die Befehle lieber selbst ausführst oder die Staging-Version (für Testende) willst.

@@ -38,6 +38,8 @@ Windows 10 또는 Windows 11(64비트), 몇 기가바이트의 여유 디스크 
 
 Marinara가 이미 실행 중이라면 바로 가기는 브라우저에서 Marinara를 다시 엽니다.
 
+<a id="install-from-source"></a>
+
 ## 소스에서 설치하기
 
 명령을 직접 실행하고 싶거나 staging(테스터용) 버전을 쓰고 싶다면 이 방법을 사용하세요.
