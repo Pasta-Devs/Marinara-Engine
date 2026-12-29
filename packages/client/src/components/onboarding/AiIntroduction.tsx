@@ -370,7 +370,7 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
   const shownRef = useRef(new WeakSet<HTMLElement>());
   const stillRef = useRef(0);
   const openingSince = useRef<number | null>(null);
-  /** The field a phone was turned in while typing. It keeps its keyboard, but the app takes that for closed (AppShell). */
+  /** The field a phone was turned in while typing. The keyboard stays, but in a browser AppShell takes it for closed. */
   const turnedIn = useRef<Element | null>(null);
   /** Whether to look again in the next frame: something moved lately. */
   const measure = useCallback((): boolean => {
