@@ -6,7 +6,7 @@ imports Engine components, never reads provider keys, and never sees accounts.
 ## Engine code
 
 Use `ConnectionSelect` (`packages/client/src/components/connections/ConnectionSelect.tsx`).
-The default `variant="native"` is a compact `<select>` grouped by account; other variants render a label/value row with a menu.
+The default `variant="picker"` is a field that opens the searchable picker. `variant="menu"` is a label/value row that opens the same picker, and `variant="controlled"` draws no field, so your own row opens the picker.
 
 ```tsx
 <ConnectionSelect kind="image" value={modelId} onChange={setModelId} defaultLabel="Use chat default" />

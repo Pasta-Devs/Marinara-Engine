@@ -9706,7 +9706,7 @@ const creatureActionFullSchema = z
     chance: creatureChanceSchema.optional(),
     /** Creatures it calls into the fight (Capability API 1.325), on its side: `creature` names a
      *  bestiary entry as `"<catalogId>/<entryId>"`, from this ruleset's catalogs or the fight's
-     *  bestiary, and `count` how many (`{"dice": "1d4"}`, or `{"flat": 2}`), eight at most. They
+     *  bestiary, and `count` how many (`{"dice": "1d4"}`, or `{"flat": 2}`), 32 at most. They
      *  appear in the action's `area` where it is aimed, or beside it without one, and roll their
      *  own initiative, or with `"initiative": "after"` act right after it. The Owed's Jars Burst,
      *  Shelves Lean's specters. Or (Capability API 1.446) up to 8 `options` its user picks among as

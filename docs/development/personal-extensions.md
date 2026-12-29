@@ -33,7 +33,7 @@ The `installed_extensions` file table stores metadata, executable code, `content
 
 Startup runs `preparePersonalExtensionTrust`. A legacy row without a hash is retained but disabled and unapproved. A row whose stored hash no longer matches its executable fields is also disabled and re-fingerprinted.
 
-`personal-extension-policy.service.ts` combines the live `.env` gate with the persisted user opt-in. `personal-extension-storage.service.ts` can disable all non-Professor records. The `.env` watcher reapplies the policy within roughly two seconds and asks the server runtime to stop code when the gate closes.
+`personal-extension-policy.service.ts` combines the live `.env` gate with the persisted user opt-in. `personal-extension-storage.service.ts` can disable all non-Professor records. The `.env` watcher reapplies the policy as soon as the file changes (within 30 seconds when it has to poll) and asks the server runtime to stop code when the gate closes.
 
 ## API
 
@@ -68,9 +68,11 @@ The worker receives only:
 - read-only active chat and Character identifiers through `marinara.context`;
 - bounded fields from active Character cards and the selected Persona only through separately approved capabilities;
 - a constrained iframe window through `marinara.ui.showWindow(...)`;
-- trusted host contribution slots through `marinara.ui.registerContribution(...)`.
+- trusted host contribution slots through `marinara.ui.registerContribution(...)`;
+- dice formats for `/roll` through `marinara.dice.registerFormat(...)`;
+- text token estimates through `marinara.estimateTextTokens(...)`.
 
-Browser Extension API version 5 adds `marinara.context.get()` and `marinara.context.subscribe(listener)`. The immutable snapshot has this shape:
+The Browser Extension API includes `marinara.context.get()` and `marinara.context.subscribe(listener)`. The immutable snapshot has this shape:
 
 ```ts
 {
@@ -98,7 +100,7 @@ Capabilities are declared in the extension payload, persisted with every revisio
 - `button`: a compact top-bar action by default, or a host-rendered action on the `chats`, `bots`, `characters`, `personas`, `lorebooks`, `presets`, `connections`, `agents`, or `settings` surface;
 - `menu-item`: an action in the Extensions menu;
 - `panel`: an entry that opens Marinara's trusted Extensions side panel.
-- `command`: an entry in the Command Center that activates an existing `button`, `menu-item`, or `panel` from the same extension revision.
+- `command`: an entry in the search bar (<kbd>Ctrl</kbd>+<kbd>K</kbd>) that activates an existing `button`, `menu-item`, or `panel` from the same extension revision.
 
 Commands contain `targetContributionId` and have no `onActivate` or `onEvent` callback. The host resolves the target by extension ID, content hash, and contribution ID. A missing target or a target from another revision fails closed. The author-facing examples are in [Writing Personal Extensions](../extending/writing-personal-extensions.md#add-a-marinara-rendered-panel).
 
@@ -116,7 +118,7 @@ The contribution protocol remains the preferred path for settings-heavy tools an
 
 Existing legacy packages that inject buttons with host selectors, traverse React internals, write arbitrary overlays, or call same-origin `/api` routes do not run unchanged in the safe runtime. Prefer porting them to contribution descriptors and narrow broker capabilities.
 
-When compatibility genuinely requires the host page, an External Extension may request `full_page_access`. `PersonalExtensionInjector.tsx` loads that exact approved revision through a same-origin script element and an optional stylesheet. The source runs in an async function with a small compatibility `marinara` object for identity, logging, private storage, managed timers, and cleanup registration; ambient page globals remain available because that is the requested authority.
+When compatibility genuinely requires the host page, an External Extension may request `full_page_access`. `PersonalExtensionInjector.tsx` loads that exact approved revision through a same-origin script element and an optional stylesheet. The source runs in an async function with a small compatibility `marinara` object for identity, logging, private storage, token estimates, attributed network requests, managed timers, and cleanup registration; ambient page globals remain available because that is the requested authority.
 
 The page loader validates the `id`, name, and content hash against the runtime metadata before invoking code. The server separately verifies the exact hash, enabled state, external source, permission, and two-gate policy on every script or stylesheet request. Closing a gate disables the record; runtime polling then removes the injected nodes and performs best-effort cleanup. This cannot revoke arbitrary side effects already created by full-trust page code, so the user-facing flow warns that a reload may be necessary.
 
@@ -129,7 +131,7 @@ Server source runs in a separate Node process, never through an in-process impor
 - macOS Seatbelt; or
 - Linux Bubblewrap with separate PID, network, IPC, and mount namespaces.
 
-The sandbox receives a minimal environment, a small V8 heap, no application files, no server secrets, and bounded line-delimited protocol files inside its private temporary directory. It receives only logging, private extension storage, managed timers, and cleanup registration. Message quotas and a separate heartbeat file contain protocol flooding and busy loops.
+The sandbox receives a minimal environment, a small V8 heap, no application files, no server secrets, and bounded line-delimited protocol files inside its private temporary directory. It receives only logging, private extension storage, text token estimates, managed timers, and cleanup registration. Message quotas and a separate heartbeat file contain protocol flooding and busy loops.
 
 Node permissions and `node:vm` are defense-in-depth layers, not the security boundary. The separate OS sandbox is mandatory. Windows, Android, Linux without `bwrap`, and any other unsupported platform refuse to enable Server Extensions.
 

@@ -4,7 +4,8 @@ Dottore reviews pull requests from GitHub Actions. On request he builds a bundle
 the code around it, a large model claim defects and check each claim against the code, and posts a walkthrough, a
 review thread per confirmed defect and the **Dottore Review** commit status. When asked, he repairs his own findings,
 and he approves a head he found viable once its checks pass. Everything a maintainer sets lives in repository
-settings (**Settings → Secrets and variables → Actions**) and in `rules.json`; the code names no model and no provider.
+settings (**Settings → Secrets and variables → Actions**) and in `rules.json`; outside its price table, the code
+names no model and no provider.
 
 CodeRabbit reviews pull requests into staging first. Dottore reviews in its place while CodeRabbit is rate limited, and
 on request (see [CodeRabbit and Dottore](#coderabbit-and-dottore)).
@@ -32,7 +33,7 @@ itself (`job.workflow_sha`), reads `rules.json` from the base branch, and fetche
 
 Only open pull requests marked **Ready for review** are reviewable. Automatic, manual and direct workflow requests
 all read live readiness before model work and publication. Closed, merged, draft or unverifiable PRs are withheld
-without publishing a review checkpoint. Marking a draft Ready uses the existing automatic review trigger; the last
+without publishing a review checkpoint. With `DOTTORE_AUTO_REVIEW` on, marking a draft Ready starts a review; the last
 published checkpoint still selects an incremental review when the PR has one.
 
 Examination does **not** wait for CI. Only approval waits for the required checks, a completed viable review and
@@ -52,7 +53,8 @@ The shared runtime takes effect for a base branch when that branch uses the upda
 also update its immutable Engine workflow pin. Default-branch dispatchers and reviews into `main` take their code
 from `main`, so staging changes do not activate those copies before a normal release.
 
-Reviews start on request. A repository owner, organisation member or collaborator comments on the pull request:
+Reviews start on request, or from the CodeRabbit gate (see [CodeRabbit and Dottore](#coderabbit-and-dottore)). A
+repository owner, organisation member or collaborator comments on the pull request:
 
 | Comment | What happens |
 | --- | --- |
@@ -65,7 +67,7 @@ The command gets a progress window on the pull request, which the review turns i
 review can also be started from **Actions → Dottore Review → Run workflow** with the pull request number and a mode.
 With `DOTTORE_AUTO_REVIEW` set to `true`, a pull request is also reviewed when it opens, is marked ready for review or
 gets a push; a draft waits until it is ready. Only pull requests into the branches `DOTTORE_BASE_REFS` names are
-reviewed; a request on another gets a reply saying so. To keep Dottore strictly on request, disable the
+reviewed; a request on another gets a reply saying so. To keep Dottore to requests and the gate, disable the
 **Dottore Review Auto Dispatch** workflow under Actions: a repair Dottore pushes then also waits for the next `/dottore`.
 
 A review posts:
@@ -80,24 +82,25 @@ A review posts:
 - **A review thread per confirmed defect**, at its line: the severity and title, one plain sentence on what breaks, the
   suggested fix, one quote in his voice, and, folded under Details, the full explanation, the other acceptable fixes
   and the proof expected (only that fold is trimmed when a finding runs long). A footer names the two ways it gets
-  resolved: a push Dottore re-examines, or the autofix box. A new defect within a few lines of, or in the same function
+  resolved: a push Dottore re-examines, or the autofix box. A new defect within 20 lines of, or in the same function
   as, a thread that round found repaired is posted as a reply in that thread instead of a new one, and the thread stays
   open on it.
 - **The `Dottore Review` commit status**: success once the review is posted, whatever it found, with the verdict and
-  the counts in its text; failure only when the review did not run or did not finish.
+  the counts in its text; failure only when the review did not run or did not finish, for any reason but a model
+  quota or rate limit.
 
 Only the final commit status is published. Follow the Actions run while examination is in progress. If readiness
 cannot be confirmed before publication, that run adds no status, so it cannot strand a pending state. Statuses
 already published by earlier runs are unchanged.
 
-The verdicts: **Viable** (nothing found) and **Viable, With Notes** (nitpicks only) discharge the head; **Repair
-Required** (defects open) and **Specimen Unstable** (a high or blocking defect, or a failed control) hold it; **Specimen
-Unexamined** means the review did not finish, so nothing is reported as found. **Examination Incomplete** means the
-checker judged some candidates but not all, usually for lack of time: the head is recorded with the unjudged ones, the
-status fails, and the next review is incremental and judges them, with or without new changes, beside its own
-candidates by severity. An unjudged removed line, or unjudged candidates too long for the walkthrough comment even
-without their repair contracts, are not carried, so the head stays unrecorded and the next review is full; a carried
-candidate whose file is gone is dropped. A head with no new diff
+The verdicts: **Viable** (nothing found) and **Viable, With Notes** (nitpicks or warnings only) discharge the head;
+**Repair Required** (defects or a blocking proof gap open) and **Specimen Unstable** (a high or blocking defect, or a
+failed control) hold it; **Specimen Unexamined** means the review did not finish, so nothing is reported as found.
+**Examination Incomplete** means the checker judged some candidates but not all, usually for lack of time: the head is
+recorded with the unjudged ones, the status fails, and the next review is incremental and judges them, with or without
+new changes, beside its own candidates by severity. An unjudged removed line, or unjudged candidates too long for the
+walkthrough comment even without their repair contracts, are not carried, so the head stays unrecorded and the next
+review is full; a carried candidate whose file is gone is dropped. A head with no new diff
 since the last examination (a base merge that left nothing new, a repeated `/dottore`) keeps that examination's
 walkthrough and verdict, recorded for the new head; `/dottore full` examines it afresh.
 
@@ -274,8 +277,7 @@ from main to staging gets a full Dottore review against staging and loses the li
 ignore` line you wrote yourself stays, so Dottore keeps reviewing its pushes; delete the line to have CodeRabbit review
 them again.
 
-GitHub runs `check_run` workflows only from the default branch, and `pull_request_target` ones from the base branch, so
-the gate runs from main's copy.
+GitHub runs `check_run` and `pull_request_target` workflows from the default branch, so the gate runs from main's copy.
 
 ## Models
 
@@ -361,7 +363,7 @@ These are all of Dottore's repository variables, beside the model settings above
 
 | Variable | What it sets | Default | Read by |
 | --- | --- | --- | --- |
-| `DOTTORE_AUTO_REVIEW` | `true` reviews a pull request when it opens, is marked ready for review or gets a push (drafts wait until ready). Otherwise a review starts only on request; a repair Dottore pushes is still reviewed | off | the auto dispatcher |
+| `DOTTORE_AUTO_REVIEW`    | `true` reviews a pull request when it opens, is marked ready for review or gets a push (drafts wait until ready). Otherwise a review starts only on request or from the CodeRabbit gate; a repair Dottore pushes is still reviewed | off                                                        | the auto dispatcher                                      |
 | `DOTTORE_BASE_REFS` | Comma-separated base branches whose pull requests get reviewed | `refactor,main,staging`; `staging` for the CodeRabbit gate | every dispatcher, the review job and the CodeRabbit gate |
 | `DOTTORE_COST_LIMIT_USD` | Stop a review's model calls once it has spent this many dollars at the price table in `dottore_review.py`; `0` removes the limit | `1.00` | the review job |
 | `DOTTORE_CONCURRENCY` | Scout and checker calls run at once, up to 16; the finders' calls always run all at once, up to 16 | `4` | the review job |
