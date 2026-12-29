@@ -90,11 +90,15 @@ Every speaker uses **Shared voice** until you give a character or persona its ow
 
 ### One voice for all
 
-Pick the voice in **Shared voice**. To load your service's real voice list, click **Refresh voices from provider** (the circular-arrow icon). Before you connect, a short built-in list shows so the field is not empty. If the service returns an error, Marinara shows the error and does not present the built-in list as a successful refresh.
+Pick the voice in **Shared voice**. To load your service's real voice list, click **Refresh voices from provider** (the circular-arrow icon). Before you connect, a short built-in list shows so the field is not empty. ElevenLabs has no built-in list. If ElevenLabs or NanoGPT returns an error, Marinara shows it.
 
 The official PocketTTS server has no voice-list endpoint, so Marinara shows its built-in voices and keeps a text field beside the list for another built-in name or supported voice URL. Compatible wrapper servers can return their own list and accept custom IDs or paths.
 
 For **ElevenLabs** you must pick a voice. Marinara loads the whole account library: personal, workspace, saved and default voices. The picker has a search box and a count of loaded voices. It starts on "Select an ElevenLabs voice", and playback is blocked until you choose a real one.
+
+If no ElevenLabs voices load, every voice picker shows a field for a voice ID instead. This happens when the API key is missing, the request fails or the account has no voices. A voice ID is the code ElevenLabs gives each voice. To find one, open **My Voices** on the ElevenLabs website, click the three dots of a voice, then **Copy voice ID**.
+
+> **Note:** ElevenLabs' Default voices stop working on December 31, 2026. If you saved one, choose another voice before then. Marinara does not change saved voices. ElevenLabs lists the Default voices and suggested replacements in [What are Default voices?](https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices)
 
 ### Selected per character or persona
 
@@ -127,7 +131,7 @@ If that account is deleted or that source is no longer offered, for example afte
 This setting gives voices from a shared pool to minor game characters that Game Mode tracks. It has no effect in Roleplay or Conversation.
 
 1. In **Random NPC voices**, turn on **Use default voices for random NPCs**.
-2. Tick voices in **Male NPC defaults** and **Female NPC defaults**.
+2. Tick voices in **Male NPC defaults** and **Female NPC defaults**. If no ElevenLabs voices load, enter a voice ID there and click **Add voice ID**.
 
 A tracked NPC without a personal voice gets a stable pick from the matching pool and keeps it for the session. An NPC with an assigned voice keeps that voice. NPCs with unclear gender pick from both pools. If the app cannot find labeled male or female voices, each pool uses the full list.
 
@@ -223,8 +227,9 @@ If the voice mispronounces a character or persona name, add a **Phonetic name** 
 
 - **Nothing speaks**: check that **Voice** on the **Jobs** tab is not under **Off**. Then check the right **Auto-play** toggle, or use **Speak** on a message.
 - **The Voice row shows The voice account is missing**: the account behind the voice model was deleted or cannot be used. Pick another voice model. See [Use a Voice model from an account](#use-a-voice-model-from-an-account).
-- **No voices in the list**: check that the **Voice** row has a model and a valid key, then click **Refresh voices from provider**. The official PocketTTS server uses Marinara's built-in list. For a compatible PocketTTS wrapper, check that `<Address>/v1/voices` responds.
+- **No voices in the list**: check that the **Voice** row has a model and a valid key, then click **Refresh voices from provider**. The official PocketTTS server uses Marinara's built-in list. For a compatible PocketTTS wrapper, check that `<Address>/v1/voices` responds. For ElevenLabs you can enter a voice ID instead. See [One voice for all](#one-voice-for-all).
 - **ElevenLabs will not speak**: pick a real voice, not the "Select an ElevenLabs voice" placeholder. Check that the voice model is a speech model, not a voice-design model whose ID contains `ttv`.
+- **An error says that the ElevenLabs voice is no longer available, or its ID is wrong**: ElevenLabs does not have that voice. Choose another voice, or check the ID you entered.
 - **A line stops with "No audio after 60 s"**: the voice server needs more time. Raise **Request timeout (seconds)** in the place the error message names. See [Request timeout](#request-timeout).
 - **A self-hosted server on a local address is blocked**: turn on `TTS_LOCAL_URLS_ENABLED` in `.env`. It lets Marinara reach a local or private address for ElevenLabs-style servers. PocketTTS and OpenAI-compatible servers, such as an **Own speech server**, do not need it. See [Server Configuration Reference](../CONFIGURATION.md).
 - **Test fast**: click **Preview** in **Voice settings** to hear a short sample with your current settings.

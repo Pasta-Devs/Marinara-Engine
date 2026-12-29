@@ -392,6 +392,9 @@ class TTSService {
           ? translate("tts.errors.timeoutConnection", { seconds, name: data.connectionName })
           : translate("tts.errors.timeout", { seconds });
       }
+      if (data.code === "tts_voice_not_found" && typeof data.voice === "string") {
+        return translate("tts.errors.voiceNotFound", { voice: data.voice });
+      }
       const error = typeof data.error === "string" ? data.error : "";
       const detail = typeof data.detail === "string" ? data.detail : "";
       const message = typeof data.message === "string" ? data.message : "";
