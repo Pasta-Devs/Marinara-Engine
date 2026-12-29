@@ -160,17 +160,14 @@ export function useKeepFocusedFieldAboveKeyboard(): void {
     let revealedHeight = Number.POSITIVE_INFINITY;
     let frame = 0;
     let settleFrame = 0;
-    const forget = () => {
-      revealedField = null;
-      revealedHeight = Number.POSITIVE_INFINITY;
-    };
 
     const handleViewportChange = (event: Event) => {
       const detail = (event as CustomEvent<ChatVisualViewportChangeDetail>).detail;
       const field = document.activeElement;
       // Inline message editors are aligned by useKeepLatestChatMessageVisible, under the floating chat controls.
       if (!detail?.keyboardOpen || !acceptsText(field) || field.closest("[data-chat-message-editor]")) {
-        forget();
+        revealedField = null;
+        revealedHeight = Number.POSITIVE_INFINITY;
         return;
       }
       if (field === revealedField && detail.height >= revealedHeight) return;
@@ -189,12 +186,9 @@ export function useKeepFocusedFieldAboveKeyboard(): void {
     };
 
     window.addEventListener(CHAT_VISUAL_VIEWPORT_CHANGE_EVENT, handleViewportChange);
-    // A turned phone lays everything out anew, with the keyboard still up.
-    window.addEventListener("orientationchange", forget);
     return () => {
       cancelAnimationFrame(frame);
       cancelAnimationFrame(settleFrame);
-      window.removeEventListener("orientationchange", forget);
       window.removeEventListener(CHAT_VISUAL_VIEWPORT_CHANGE_EVENT, handleViewportChange);
     };
   }, []);
