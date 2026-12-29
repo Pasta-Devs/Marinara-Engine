@@ -29,6 +29,7 @@ const { createConnectionsStorage } = await import("../../packages/server/src/ser
 const { createGalleryStorage } = await import("../../packages/server/src/services/storage/gallery.storage.js");
 const { resolveChatVideoAnchor } = await import("../../packages/server/src/services/video/chat-video-messages.js");
 const { advancedMemorySourceFingerprint } = await import("../../packages/server/src/services/advanced-memory.js");
+const { hasVideoModel } = await import("../../packages/client/src/lib/connection-jobs.js");
 const { extractImageAttachmentDataUrls, extractFileAttachmentInputs, buildReadableAttachmentBlocks } =
   await import("../../packages/server/src/services/generation/prompt-attachments.js");
 
@@ -419,6 +420,83 @@ try {
     if (originalPublicBase === undefined) delete process.env.VIDEO_REFERENCE_PUBLIC_BASE_URL;
     else process.env.VIDEO_REFERENCE_PUBLIC_BASE_URL = originalPublicBase;
   }
+
+  // The Model a clip runs on (#12010): the chat's own, else the default Video Model, else none. The client's video
+  // buttons follow the same rule, so they refuse only where the server would.
+  const imageDefault = await connections.create({
+    name: "Default images",
+    provider: "image_generation",
+    baseUrl,
+    model: "default-image",
+    defaultForAgents: true,
+    apiKey: "",
+  });
+  const defaultVideo = await connections.create({
+    name: "Default video",
+    provider: "video_generation",
+    baseUrl,
+    model: "default-video",
+    videoService: "comfyui",
+    videoGenerationSource: "comfyui",
+    comfyuiWorkflow: JSON.stringify({ "1": { inputs: { text: "%prompt%", image: "%reference_image%" } } }),
+    apiKey: "",
+  });
+  assert.ok(imageDefault && defaultVideo);
+  const clipModel = async (route: "gallery" | "game", ownId: string | null) => {
+    const chat = route === "game" ? game : roleplay;
+    const key = route === "game" ? "gameVideoConnectionId" : "sceneVideoConnectionId";
+    await chats.patchMetadata(chat.id, { [key]: ownId });
+    const response = await app.inject({
+      method: "POST",
+      url: `/api/${route}/generate-scene-video`,
+      payload: {
+        chatId: chat.id,
+        galleryImageId: route === "game" ? gamePictures.get("png") : image.id,
+        promptOverride: "The lantern sways in the wind.",
+      },
+    });
+    const offered = hasVideoModel(ownId, (await connections.list()) as Parameters<typeof hasVideoModel>[1]);
+    assert.equal(offered, response.statusCode === 200, `${route}: the button and the server agree (${response.body})`);
+    return response.statusCode === 200 ? (response.json() as { video: { model: string } }).video.model : null;
+  };
+  // A game made with a Model of its own whose Chat Settings went back to "Default video provider".
+  await chats.patchMetadata(game.id, { gameSetupConfig: { videoConnectionId: video.id } });
+  for (const route of ["gallery", "game"] as const) {
+    await connections.update(defaultVideo.id, { defaultForAgents: false });
+    assert.equal(await clipModel(route, null), null, `${route}: an image default is no Video Model`);
+    assert.equal(await clipModel(route, video.id), "fixture-video", `${route}: the chat's own Model needs no default`);
+    await connections.update(defaultVideo.id, { defaultForAgents: true });
+    assert.equal(await clipModel(route, null), "default-video", `${route}: no own Model uses the default`);
+    assert.equal(await clipModel(route, video.id), "fixture-video", `${route}: the chat's own Model wins`);
+  }
+
+  // A default Video Model must not start clips by itself: a new game keeps scene videos off, and the setup's automatic
+  // storyboard animations still need a video Model picked for that game.
+  const newGame = async (videoConnectionId?: string) => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/game/create",
+      payload: {
+        name: "Automatic clips",
+        setupConfig: {
+          genre: "Fantasy",
+          setting: "A harbor",
+          tone: "Hopeful",
+          difficulty: "normal",
+          gmMode: "standalone",
+          partyCharacterIds: [],
+          enableSpriteGeneration: true,
+          gameStoryboardAutoGenerationEnabled: true,
+          ...(videoConnectionId ? { videoConnectionId } : {}),
+        },
+      },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    const meta = JSON.parse(response.json().sessionChat.metadata) as Record<string, unknown>;
+    return { sceneVideos: meta.gameSceneVideosEnabled, animations: meta.gameStoryboardAutoGenerationEnabled };
+  };
+  assert.deepEqual(await newGame(), { sceneVideos: false, animations: false }, "the default starts no clip");
+  assert.deepEqual(await newGame(video.id), { sceneVideos: false, animations: true }, "a picked Model does as before");
 
   // The newest reply's shown swipe gets the clip.
   assert.deepEqual(

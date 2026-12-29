@@ -895,7 +895,7 @@ export function RoleplayAgentsSection({
                           updateMeta.mutate({ id: chat.id, sceneVideoConnectionId: connectionId })
                         }
                         kind="video"
-                        defaultLabel={localizeUi("ui.chat.chatsettingsdrawer.selectVideoConnection")}
+                        defaultLabel={localizeUi("ui.chat.chatsettingsdrawer.defaultVideoConnection")}
                         inherits="main"
                       />
                     </label>

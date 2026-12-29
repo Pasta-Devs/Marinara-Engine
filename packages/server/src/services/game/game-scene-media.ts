@@ -247,15 +247,9 @@ export async function resolveGameVideoConnectionId(
   meta: Record<string, unknown>,
   connections: ReturnType<typeof createConnectionsStorage>,
 ): Promise<string | null> {
-  const chatConnectionId = trimmedStringOrNull(meta.gameVideoConnectionId);
-  if (chatConnectionId) return chatConnectionId;
-
-  const setupConfig = meta.gameSetupConfig as Record<string, unknown> | null;
-  const setupConnectionId = trimmedStringOrNull(setupConfig?.videoConnectionId);
-  if (setupConnectionId) return setupConnectionId;
-
-  const defaultConnection = await connections.getDefaultForVideoGeneration();
-  return defaultConnection?.id ?? null;
+  return (
+    trimmedStringOrNull(meta.gameVideoConnectionId) ?? (await connections.getDefaultForVideoGeneration())?.id ?? null
+  );
 }
 
 export function sourceIllustrationPathForMetadata(assetPath: string): string {

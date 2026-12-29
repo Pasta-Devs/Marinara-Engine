@@ -1041,7 +1041,7 @@ export function buildGameSetupSummarySections(source: GameSetupShareSource): Gam
         { label: "Keyframes per turn", value: formatValue(config.gameStoryboardKeyframeCount ?? 3) },
         {
           label: "Video connection",
-          value: formatConnection(connections?.video, config.videoConnectionId, labels?.connectionNames, "None"),
+          value: formatConnection(connections?.video, config.videoConnectionId, labels?.connectionNames, "Default"),
         },
         {
           label: "Audio connection",
