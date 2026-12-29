@@ -1733,8 +1733,8 @@ assert.equal(glm53CustomGatewayReasoningEffort("z-ai/glm-5.2", "https://gateway.
 
 // Native Z.AI provider (#5963): the shared resolver promotes a Maximum preset
 // to "max" for GLM 5.2 / 5.3 instead of lowering it to "high" on the way to
-// glm53ReasoningEffort. Only the named provider is promoted -- the resolver has
-// no base URL, so a Custom connection to api.z.ai keeps its previous behavior.
+// glm53ReasoningEffort. GLM 5.3 and 5.4 take low, high and max on every service,
+// so a Custom connection sends max too.
 assert.equal(resolveProviderReasoningEffort({ provider: "zai", model: "glm-5.3", reasoningEffort: "maximum" }), "max");
 assert.equal(
   resolveProviderReasoningEffort({ provider: "zai", model: "glm-5.3-flash", reasoningEffort: "maximum" }),
@@ -1747,8 +1747,8 @@ assert.equal(resolveProviderReasoningEffort({ provider: "zai", model: "glm-5.3",
 assert.equal(resolveProviderReasoningEffort({ provider: "zai", model: "glm-5.3", reasoningEffort: undefined }), null);
 assert.equal(
   resolveProviderReasoningEffort({ provider: "custom", model: "glm-5.3", reasoningEffort: "maximum" }),
-  "high",
-  "a Custom connection is not promoted by the resolver",
+  "max",
+  "a Custom connection to GLM 5.3 reaches its highest level",
 );
 assert.equal(findKnownModel("zai", "glm-5.3")?.context, 1000000);
 assert.equal(findKnownModel("zai", "glm-5.3-flash")?.maxOutput, 128000);
@@ -1779,13 +1779,10 @@ assert.deepEqual(
 // effort such as "none" into max, so Off sends low and every level maps onto low, high or max.
 // https://docs.z.ai/devpack/latest-model
 assert.equal(findKnownModel("zai", "glm-5.4")?.context, 1_000_000);
-assert.equal(findKnownModel("zai", "glm-5.4")?.maxOutput, 128_000);
-// GLM-5.4 is on the Coding Plan only. Switching a connection to Z.AI fills in the first listed model and adding a
-// Z.AI account recommends the first three, both on the pay-as-you-go address, so none of them may be GLM-5.4.
-assert.ok(
-  !MODEL_LISTS.zai.slice(0, 3).some((model) => model.id === "glm-5.4"),
-  "Z.AI's filled-in and recommended models leave out the Coding-Plan-only GLM-5.4",
-);
+assert.equal(findKnownModel("zai", "glm-5.4")?.maxOutput, 131_072);
+// The pay-as-you-go address serves GLM-5.4 since December 2026, so switching a connection to Z.AI fills it in.
+// https://docs.z.ai/guides/llm/glm-5.4
+assert.equal(MODEL_LISTS.zai[0]?.id, "glm-5.4");
 for (const model of ["glm-5.4", "z-ai/glm-5.4", "zai-org/glm-5.4", "glm-5.4:thinking"]) {
   assert.equal(isGlm53MandatoryReasoningModel(model), true, model);
 }

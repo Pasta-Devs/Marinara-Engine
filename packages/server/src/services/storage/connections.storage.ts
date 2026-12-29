@@ -17,7 +17,10 @@ import {
   parsePinnedModels,
   rankModelMoveCandidates,
   relevantGenerationParameters,
+  rememberListedReasoning,
+  REASONING_LIST_PROVIDERS,
   supportsSubscriptionUsageWidget,
+  type AcceptedReasoning,
   type CreateConnectionInput,
   type GenerationParameterContext,
   type GenerationParameterKey,
@@ -230,6 +233,28 @@ export function catalogOf(
 ): SavedConnectionModelList | null {
   const shared = row.accountId && account?.id === row.accountId ? readAccountCatalogs(account)[row.provider] : null;
   return shared ?? readSavedModelList(row);
+}
+
+/** The saved lists the request side already knows, by Model, so an unchanged list is not parsed again. */
+const knownReasoningLists = new Map<string, readonly unknown[]>();
+
+/**
+ * Tell the request side which Reasoning Effort settings the row's saved model list reports, the same ones the parameter
+ * panel shows. The whole list, because a chat may run another model of the Connection.
+ */
+function syncListedReasoning(
+  row: { id: string; provider?: string; accountId?: string | null; savedModels?: unknown },
+  account: ConnectionAccountRow | null,
+): void {
+  const provider = row.provider ?? "";
+  if (!REASONING_LIST_PROVIDERS.has(provider)) return;
+  const raw = [provider, account?.modelCatalogs, row.savedModels];
+  const known = knownReasoningLists.get(row.id);
+  if (known && raw.every((value, index) => value === known[index])) return;
+  knownReasoningLists.set(row.id, raw);
+  for (const model of catalogOf({ ...row, provider }, account)?.models ?? []) {
+    rememberListedReasoning(provider, model.id, model.capabilities as AcceptedReasoning | undefined);
+  }
 }
 
 /** What a Model takes from the Connection it moves to: the key, the usage settings and the review state. */
@@ -564,11 +589,11 @@ export function createConnectionsStorage(db: DB) {
   >(
     row: T,
   ) => {
-    await syncAccountBudget(db, row);
+    const account = await syncAccountBudget(db, row);
+    syncListedReasoning(row, account);
     const keyed = withDecryptedKey(row);
     // A decision Model speaks the protocol of its Connection's vendor (resolveDecisionConnection).
     if (row.provider !== "decision" || !row.accountId) return keyed;
-    const account = await getConnectionAccount(db, row.accountId);
     if (!account) return { ...keyed, account: null };
     return {
       ...keyed,

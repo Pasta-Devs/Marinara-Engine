@@ -5,6 +5,8 @@
 // and `MODEL_CATALOG_REFRESH=false` switches it off.
 import {
   isLocalAuthProvider,
+  REASONING_LIST_PROVIDERS,
+  type AcceptedReasoning,
   type GenerationParameterKey,
   type ModelCatalogPricing,
   type ModelParameterCapabilities,
@@ -134,6 +136,58 @@ interface RemoteModel extends CatalogModelMetadata {
   subscriptionIncluded?: boolean;
   /** How many input tokens this model consumes per token of quota. */
   inputTokenMultiplier?: number;
+}
+
+type EffortLevels = NonNullable<AcceptedReasoning["effortLevels"]>;
+
+/** The services' names of the effort levels, lightest first. */
+const EFFORT_BY_SERVICE_NAME = new Map<unknown, EffortLevels[number]>([
+  ["minimal", "minimal"],
+  ["low", "low"],
+  ["medium", "medium"],
+  ["high", "high"],
+  ["xhigh", "xhigh"],
+  ["max", "maximum"],
+]);
+
+/**
+ * Which Reasoning Effort settings a service's model list reports for a model. Undefined when it reports nothing, so the
+ * built-in rules stay in charge.
+ * - OpenRouter: `reasoning.supported_efforts` (null: every level; left out: no level to choose) and `mandatory` (true:
+ *   the thinking cannot be turned off). https://openrouter.ai/docs/guides/best-practices/reasoning-tokens
+ * - NanoGPT: `reasoning.supported_efforts` and `toggleable`. A switch without levels takes any level as "on".
+ *   https://docs.nano-gpt.com/api-reference/endpoint/chat-completion
+ * - Mistral: `reasoning_efforts` (null: unknown; empty: it thinks without taking a level). https://docs.mistral.ai/api
+ */
+export function readListedReasoning(provider: string, model: Record<string, unknown>): AcceptedReasoning | undefined {
+  if (!REASONING_LIST_PROVIDERS.has(provider)) return undefined;
+  const reasoning = recordOrNull(model.reasoning);
+  const listed = provider === "mistral" ? model.reasoning_efforts : reasoning?.supported_efforts;
+  const names: unknown[] | undefined = Array.isArray(listed)
+    ? listed
+    : provider === "openrouter" && listed === null
+      ? [...EFFORT_BY_SERVICE_NAME.keys()]
+      : undefined;
+  // NanoGPT leaves `toggleable` out for some models that can stop thinking, so there a list without "none" settles
+  // nothing about Off.
+  const canStop =
+    provider === "openrouter"
+      ? typeof reasoning?.mandatory === "boolean"
+        ? !reasoning.mandatory
+        : undefined
+      : provider === "nanogpt"
+        ? reasoning?.toggleable
+        : names && false;
+  const effortOff = names?.includes("none") ? true : typeof canStop === "boolean" ? canStop : undefined;
+  const effortLevels: EffortLevels | undefined = names
+    ? names.flatMap((name) => EFFORT_BY_SERVICE_NAME.get(name) ?? [])
+    : effortOff === false
+      ? []
+      : effortOff && provider === "nanogpt"
+        ? ["high"]
+        : undefined;
+  if (!effortLevels && effortOff === undefined) return undefined;
+  return { ...(effortLevels ? { effortLevels } : {}), ...(effortOff === undefined ? {} : { effortOff }) };
 }
 
 /** OpenRouter names each model's accepted request fields; map the ones the parameter panel controls. */
@@ -323,14 +377,17 @@ export function normalizeModelsResponse(provider: string, json: Record<string, u
       const data = (json.data ?? []) as Array<Record<string, unknown> & { id?: string; name?: string }>;
       return data
         .map((m) => {
-          const capabilities = provider === "openrouter" ? readOpenRouterModelCapabilities(m) : undefined;
+          const capabilities = {
+            ...(provider === "openrouter" ? readOpenRouterModelCapabilities(m) : {}),
+            ...readListedReasoning(provider, m),
+          };
           return {
             id: m.id ?? "",
             name: m.name ?? m.id ?? "",
             ...readOpenAICompatibleModelLimits(m),
             ...readSubscriptionMetadata(m),
             ...readCatalogModelMetadata(provider, m),
-            ...(capabilities ? { capabilities } : {}),
+            ...(Object.keys(capabilities).length ? { capabilities } : {}),
           };
         })
         .filter((m) => m.id);

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {
   isMistralAdjustableReasoningModel,
-  isMistralGlm53Model,
+  acceptedReasoning,
   resolveProviderReasoningEffort,
 } from "../../packages/shared/src/constants/model-lists.js";
 import { createLLMProvider } from "../../packages/server/src/services/llm/provider-registry.js";
@@ -108,8 +108,10 @@ try {
     "high",
   );
   // GLM 5.3 on Mistral always reasons and takes "low", "high" or "max".
-  assert.equal(isMistralGlm53Model("zai-glm-5-3"), true);
-  assert.equal(isMistralGlm53Model("glm-5.3"), false);
+  assert.deepEqual(acceptedReasoning("mistral", "zai-glm-5-3"), {
+    effortLevels: ["low", "high", "maximum"],
+    effortOff: false,
+  });
   assert.equal(isMistralAdjustableReasoningModel("zai-glm-5-3"), false);
   for (const [level, sentLevel] of [
     ["low", "low"],
@@ -187,7 +189,7 @@ try {
   assert.equal(await sentEffort("mistral-large-4-0", undefined), undefined, "no level leaves Mistral's default");
   assert.equal(await sentEffort("magistral-medium-latest", "high"), undefined);
   assert.equal(await sentEffort("magistral-medium-latest", "none"), undefined);
-  assert.equal(await sentEffort("mistral-large-latest", "high"), undefined);
+  assert.equal(await sentEffort("mistral-large-latest", "low"), "low", "the alias answers with Large 4");
   assert.equal(await sentEffort("unknown-mistral", "none"), undefined);
   assert.equal(await sentEffort("zai-glm-5-3", "none"), "low", "GLM 5.3 cannot turn reasoning off");
   assert.equal(await sentEffort("zai-glm-5-3", "medium"), "high");
