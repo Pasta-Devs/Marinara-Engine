@@ -236,6 +236,9 @@ final class ChannelBundles {
             if (pending.equals(STABLE)) edit.remove(ACTIVE);
             else edit.putString(ACTIVE, pending);
             edit.remove(PENDING).remove(BACKED_UP).putInt(STARTS, 0).remove(PROBLEM).remove(PROBLEM_DETAIL).commit();
+        } else if (settings.contains(BACKED_UP)) {
+            // The core starts on what ran before and changes the data: a backup made before this start is out of date.
+            edit.remove(BACKED_UP).commit();
         }
         String active = settings.getString(ACTIVE, null);
         running = EngineFiles.builtIn(context);
@@ -553,7 +556,7 @@ final class ChannelBundles {
             settings().edit().remove(PROBLEM).remove(PROBLEM_DETAIL).apply();
             if (id.equals(STABLE)) {
                 if (data != null && data > builtInFormat()) throw new Refused("stable_too_old", String.valueOf(data));
-                settings().edit().putString(PENDING, STABLE).putString(CHOSEN, STABLE).remove(CHOSEN_LABEL).commit();
+                settings().edit().putString(PENDING, STABLE).remove(BACKED_UP).putString(CHOSEN, STABLE).remove(CHOSEN_LABEL).commit();
                 return "restart";
             }
         }
@@ -567,7 +570,7 @@ final class ChannelBundles {
         synchronized (ChannelBundles.class) {
             try {
                 installed(manifest.folderName());
-                settings().edit().putString(PENDING, manifest.folderName()).putString(CHOSEN, id).putString(CHOSEN_LABEL, label).commit();
+                settings().edit().putString(PENDING, manifest.folderName()).remove(BACKED_UP).putString(CHOSEN, id).putString(CHOSEN_LABEL, label).commit();
                 return "restart";
             } catch (Refused notYet) {
                 // Downloaded next.
@@ -627,6 +630,7 @@ final class ChannelBundles {
                 settings()
                     .edit()
                     .putString(PENDING, manifest.folderName())
+                    .remove(BACKED_UP)
                     .putString(CHOSEN, manifest.channel)
                     .putString(CHOSEN_LABEL, label)
                     .commit();
