@@ -39,7 +39,7 @@ class MarinaraAbortButton(CoordinatorEntity[MarinaraCoordinator], ButtonEntity):
         super().__init__(coordinator)
         self._entry = entry
         self._attr_unique_id = f"{entry.entry_id}_abort_generation"
-        self._attr_name = "Marinara Abort Generation"
+        self._attr_name = "Marinara abort generation"
 
     @property
     def device_info(self) -> dict:
@@ -47,7 +47,7 @@ class MarinaraAbortButton(CoordinatorEntity[MarinaraCoordinator], ButtonEntity):
             "identifiers": {(DOMAIN, self._entry.entry_id)},
             "name": "Marinara Engine",
             "manufacturer": "Marinara Engine",
-            "model": "Local AI Engine",
+            "model": "Local AI engine",
         }
 
     async def async_press(self) -> None:
@@ -57,7 +57,7 @@ class MarinaraAbortButton(CoordinatorEntity[MarinaraCoordinator], ButtonEntity):
 class MarinaraSyncToolsButton(CoordinatorEntity[MarinaraCoordinator], ButtonEntity):
     """Push the enabled HA tool definitions into Marinara's Custom Tools.
 
-    23 tool definitions exist in total; Locks and Generic Service Calls are
+    23 tool definitions exist in total; Locks and Generic service calls are
     excluded by default, so 20 sync unless the user opts them in via Options.
     """
 
@@ -67,7 +67,7 @@ class MarinaraSyncToolsButton(CoordinatorEntity[MarinaraCoordinator], ButtonEnti
         super().__init__(coordinator)
         self._entry = entry
         self._attr_unique_id = f"{entry.entry_id}_sync_tools"
-        self._attr_name = "Marinara Sync HA Tools"
+        self._attr_name = "Marinara sync HA tools"
 
     @property
     def device_info(self) -> dict:
@@ -75,7 +75,7 @@ class MarinaraSyncToolsButton(CoordinatorEntity[MarinaraCoordinator], ButtonEnti
             "identifiers": {(DOMAIN, self._entry.entry_id)},
             "name": "Marinara Engine",
             "manufacturer": "Marinara Engine",
-            "model": "Local AI Engine",
+            "model": "Local AI engine",
         }
 
     async def async_press(self) -> None:

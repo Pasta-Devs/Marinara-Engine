@@ -394,7 +394,7 @@ export async function avatar(page, character) {
 /** In the client: a picture goes up as a background, as a multipart form, and comes back as it was. @param {Page} page */
 export async function background(page) {
   await clickThrough(page, "More", "Settings", "Appearance", "Backgrounds", "Choose from library");
-  await pick(page, /^Import Backgrounds/u, "qc-form.png");
+  await pick(page, /^Import backgrounds/u, "qc-form.png");
   const back = await waitFor("the background in the library", async () => {
     const { json } = await api(page, "GET", "/api/backgrounds");
     return json.find((/** @type {{ url: string }} */ one) => one.url.includes("qc-form"))?.url;

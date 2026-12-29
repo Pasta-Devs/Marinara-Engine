@@ -299,7 +299,7 @@ export async function capabilityPackagesRoutes(app: FastifyInstance) {
     if (!requirePrivilegedAccess(request, reply, { feature: "Agent update decline" })) return;
     const { id, version } = packageUpdateParams.parse(request.params);
     if (!(await capabilityPackageManager.declineUpdate(id, version))) {
-      return reply.status(409).send({ error: "This Agent update is no longer available" });
+      return reply.status(409).send({ error: "This agent update is no longer available" });
     }
     return { declined: true };
   });
@@ -385,7 +385,7 @@ export async function capabilityPackagesRoutes(app: FastifyInstance) {
     if (!requirePrivilegedAccess(request, reply, { feature: "Experience import" })) return;
     const body = request.body as AsyncIterable<Uint8Array> | undefined;
     if (!body || typeof (body as { [Symbol.asyncIterator]?: unknown })[Symbol.asyncIterator] !== "function") {
-      return reply.status(415).send({ error: `Send the Experience file as ${EXPERIENCE_FILE_CONTENT_TYPE}` });
+      return reply.status(415).send({ error: `Send the experience file as ${EXPERIENCE_FILE_CONTENT_TYPE}` });
     }
     try {
       const installed = await capabilityPackageManager.installExperienceFile(body);

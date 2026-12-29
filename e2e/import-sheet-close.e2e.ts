@@ -33,7 +33,7 @@ const card = (name: string) => ({
 // #11687: a finished import that stayed open read as one that had not worked.
 for (const [library, modal, title] of [
   ["character", "import-character", "Import character"],
-  ["persona", "import-persona", "Import Persona"],
+  ["persona", "import-persona", "Import persona"],
 ] as const) {
   test(`a ${library} import closes its sheet when all came in and stays open when one failed`, async ({
     page,
@@ -116,7 +116,7 @@ test("a tools import lists every entry it left out, and closes its sheet when al
       .getByRole("group", { name: "Presets", exact: true })
       .getByRole("button", { name: "Tools", exact: true })
       .click();
-    const sheet = await openLibraryImport(page, "Import / Export Tools", "Import tools from ZIP or JSON");
+    const sheet = await openLibraryImport(page, "Import / Export tools", "Import tools from ZIP or JSON");
     const drop = sheet.getByRole("button", { name: /^Drop one or more tool files/u });
 
     await chooseFiles(drop, file([tool(`first_${id}`), { name: "undescribed" }, tool(`first_${id}`)]));
@@ -170,7 +170,7 @@ test("a SillyTavern import whose result cannot be read says so and can be closed
   job = null;
   await sheet.getByPlaceholder("/path/to/SillyTavern").fill("/made-up");
   await sheet.getByRole("button", { name: "Scan folder", exact: true }).click();
-  const run = sheet.getByRole("button", { name: "Import Selected", exact: true });
+  const run = sheet.getByRole("button", { name: "Import selected", exact: true });
   await run.click();
   await expect(sheet.getByText(unreadable)).toBeVisible();
   await expect(close).toBeEnabled();

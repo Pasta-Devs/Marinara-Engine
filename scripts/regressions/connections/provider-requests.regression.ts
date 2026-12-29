@@ -512,7 +512,7 @@ const cases: RegressionCase[] = [
         formatAgentFailuresToast([
           toAgentFailure({ agentType: "illustrator", agentName: "Illustrator", error: providerMessage }),
         ]),
-        "Illustrator failed: Concurrency limit: Provider concurrency limit exceeded for this account. Use Retry Failed Agents in the Agents menu to try again.",
+        "Illustrator failed: Concurrency limit: Provider concurrency limit exceeded for this account. Use Retry failed agents in the Agents menu to try again.",
       );
       assert.equal(
         toAgentFailure({ agentType: "illustrator", error: "Too many parallel generations" }).reasonLabel,

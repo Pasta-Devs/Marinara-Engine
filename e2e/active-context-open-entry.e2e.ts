@@ -1,4 +1,4 @@
-// #11134: Open on an Active Context row lands on that entry, and an editor that is already open moves to the next one.
+// #11134: Open on an Active context row lands on that entry, and an editor that is already open moves to the next one.
 import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
@@ -77,7 +77,7 @@ async function expectEntryOpen(page: Page, entryId: string) {
 }
 
 for (const mode of ["roleplay", "conversation"] as const) {
-  test(`${mode} Active Context opens the lorebook at the entry`, async ({ page, request }, testInfo) => {
+  test(`${mode} Active context opens the lorebook at the entry`, async ({ page, request }, testInfo) => {
     const book = await (await request.post("/api/lorebooks", { data: { name: "Open entry lore" } })).json();
     const other = await (await request.post("/api/lorebooks", { data: { name: "Other lore" } })).json();
     const entries = await addEntries(request, book.id, "Fact");
@@ -140,7 +140,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
       await requestEntry(page, other.id, otherEntries[26]!.id);
       await expectEntryOpen(page, otherEntries[26]!.id);
       await expect.poll(() => savedContent(request, book.id, target.id)).toBe("Edited before leaving");
-      // The reply checkup's "lorebook budget" link moves the open editor to the Token Budget field.
+      // The reply checkup's "lorebook budget" link moves the open editor to the Token budget field.
       await openLorebook(page, book.id, { initialTab: "overview", field: "token-budget" });
       await expect(page.locator('[data-lorebook-field="token-budget"]')).toBeInViewport();
     } finally {

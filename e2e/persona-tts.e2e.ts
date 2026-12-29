@@ -71,7 +71,7 @@ test("personas share the existing voice selector and assignment shape @desktop-o
     await card.getByRole("combobox", { name: "Select character or persona", exact: true }).click();
     const choices = page.getByRole("dialog", { name: "Select character or persona", exact: true });
     await expect(choices.locator(`[data-pick-row][title="${name}"]`)).toBeVisible();
-    await choices.locator(`[data-pick-row][title="${name} (Persona)"]`).click();
+    await choices.locator(`[data-pick-row][title="${name} (persona)"]`).click();
     releaseRefetch();
     const voice = card.getByTestId(`tts-custom-voice-input-character-${persona.id}`);
     await voice.fill("persona-voice");

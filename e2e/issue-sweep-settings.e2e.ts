@@ -60,14 +60,14 @@ for (const mode of ["conversation", "roleplay"] as const) {
         { chatId: chat.id, appVersion: version },
       );
       const openSettings = async () => {
-        await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+        await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
         await page
           .locator('.mari-chat-settings-drawer [data-chat-settings-section="advanced-parameters"]')
-          .getByText("Advanced Parameters", { exact: true })
+          .getByText("Advanced parameters", { exact: true })
           .click();
       };
       const section = page.locator('[data-chat-settings-section="advanced-parameters"]');
-      const exclusion = section.getByRole("switch", { name: "Exclude Past Reasoning" });
+      const exclusion = section.getByRole("switch", { name: "Exclude past reasoning" });
       const limit = section.getByRole("textbox", { name: "Past reasoning blocks", exact: true });
       const prefill = section.getByPlaceholder("Understood. I will now proceed with the output.", { exact: true });
       const readMeta = async () => {
@@ -134,7 +134,7 @@ for (const mode of ["conversation", "roleplay"] as const) {
 }
 
 for (const theme of ONE_THEME) {
-  test(`Game Assets search reaches existing controls (${theme})`, async ({ page }, testInfo) => {
+  test(`Game assets search reaches existing controls (${theme})`, async ({ page }, testInfo) => {
     await seedUIState(page, {
       theme,
       hasCompletedOnboarding: true,
@@ -148,14 +148,14 @@ for (const theme of ONE_THEME) {
     await page.goto("/");
     await waitForSidebar(page);
     await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("assets");
-    await page.locator("#settings-search-results button").filter({ hasText: "Game Assets" }).first().click();
+    await page.locator("#settings-search-results button").filter({ hasText: "Game assets" }).first().click();
     const section = page.locator("#settings-section-game-assets");
     await expect(section).toBeInViewport();
-    await expect(section.getByRole("button", { name: "Asset Browser", exact: true })).toBeVisible();
+    await expect(section.getByRole("button", { name: "Asset browser", exact: true })).toBeVisible();
     await expect(section.getByRole("button", { name: "Rescan", exact: true })).toBeVisible();
-    // The picker's input exists only once Choose Files opens it.
+    // The picker's input exists only once Choose files opens it.
     const assetPicker = page.waitForEvent("filechooser");
-    await section.getByRole("button", { name: "Choose Files", exact: true }).click();
+    await section.getByRole("button", { name: "Choose files", exact: true }).click();
     expect((await assetPicker).isMultiple()).toBe(true);
     const type = section.getByRole("combobox", { name: "Type", exact: true });
     const folder = section.getByRole("textbox", { name: "Folder", exact: true });
@@ -164,7 +164,7 @@ for (const theme of ONE_THEME) {
       ["Sprites", "PNG / JPG / JPEG / GIF / WebP / AVIF / SVG"],
       ["Music", "MP3 / OGG / WAV / FLAC / M4A / AAC / WebM"],
       ["Ambient", "MP3 / OGG / WAV / FLAC / M4A / AAC / WebM"],
-      ["Sound Effects", "MP3 / OGG / WAV / FLAC / M4A / AAC / WebM"],
+      ["Sound effects", "MP3 / OGG / WAV / FLAC / M4A / AAC / WebM"],
       ["Backgrounds", "PNG / JPG / JPEG / GIF / WebP / AVIF"],
     ] as const) {
       await chooseOption(page, type, name);
@@ -174,7 +174,7 @@ for (const theme of ONE_THEME) {
       await expect(section.getByText(help, { exact: true })).toBeVisible();
     }
     await testInfo.attach(`assets-${theme}`, { body: await page.screenshot(), contentType: "image/png" });
-    await section.getByRole("button", { name: "Asset Browser", exact: true }).click();
+    await section.getByRole("button", { name: "Asset browser", exact: true }).click();
     if (testInfo.project.name.includes("mobile"))
       await page.getByRole("button", { name: "Search in folder", exact: true }).click();
     await expect(page.getByRole("searchbox", { name: "Search in folder", exact: true })).toBeVisible();

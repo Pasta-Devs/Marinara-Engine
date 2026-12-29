@@ -22,8 +22,8 @@ export interface RoleplayGalleryVideoDirectorCtx extends Record<string, string |
 
 export const ROLEPLAY_GALLERY_VIDEO_DIRECTOR: PromptOverrideKeyDef<RoleplayGalleryVideoDirectorCtx> = {
   key: "roleplay.galleryVideoDirector",
-  label: "Roleplay Gallery Animation Director",
-  description: "Instructions sent to the selected Prompt Model when planning motion for a Roleplay Gallery animation.",
+  label: "Roleplay gallery animation director",
+  description: "Instructions sent to the selected prompt model when planning motion for a Roleplay gallery animation.",
   variables: [
     {
       name: "durationSeconds",
@@ -56,9 +56,9 @@ export const ROLEPLAY_CLIP_DIRECTOR_PROMPT_TEMPLATE = [
 
 export const ROLEPLAY_CLIP_DIRECTOR: PromptOverrideKeyDef<RoleplayGalleryVideoDirectorCtx> = {
   key: "roleplay.clipDirector",
-  label: "Roleplay Clip Director",
+  label: "Roleplay clip director",
   description:
-    "Instructions sent to the selected Prompt Model when writing a Roleplay clip that has no picture to start from (/video and the Gallery's Video button).",
+    "Instructions sent to the selected prompt model when writing a Roleplay clip that has no picture to start from (/video and the Gallery's Video button).",
   variables: [
     {
       name: "durationSeconds",

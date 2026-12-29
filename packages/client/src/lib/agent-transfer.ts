@@ -118,7 +118,7 @@ export function createDuplicateAgentInput(agent: AgentConfigRow) {
   const resultType = typeof settings.resultType === "string" ? settings.resultType : undefined;
   return {
     type: `${agent.type}-copy`,
-    name: `${builtIn?.name ?? agent.name} (Copy)`,
+    name: `${builtIn?.name ?? agent.name} (copy)`,
     description: agent.description,
     phase: normalizeAgentPhaseForType(agent.type, agent.phase),
     enabled: true,

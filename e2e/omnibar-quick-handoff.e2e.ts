@@ -126,7 +126,7 @@ test("quick answer streaming keeps omnibar updates within the browser frame budg
   request,
 }, testInfo) => {
   test.skip(!testInfo.project.name.includes("desktop"), "Render counts and pointer movement are covered on desktop.");
-  const reply = "Raise **Max Tokens** in Chat Settings. ".repeat(40);
+  const reply = "Raise **Max Tokens** in Chat settings. ".repeat(40);
   const fixture = await startFixtureProvider(reply, true);
   let connectionId: string | undefined;
   const errors: string[] = [];
@@ -277,7 +277,7 @@ test("Continue with Mari on a quick answer opens a new Mari chat named after the
 }, testInfo) => {
   test.skip(!testInfo.project.name.includes("desktop"), "The keyboard shortcut is covered on desktop.");
 
-  const fixture = await startFixtureProvider("Raise **Max Tokens** in Chat Settings.");
+  const fixture = await startFixtureProvider("Raise **Max Tokens** in Chat settings.");
   let connectionId: string | undefined;
   try {
     const connection = await request.post("/api/connections", {

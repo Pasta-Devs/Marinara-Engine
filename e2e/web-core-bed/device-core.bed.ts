@@ -201,7 +201,7 @@ const summary = (values: number[]) => ({
 });
 
 /**
- * Closes the first-run notices that stand over the screen: What's New and the
+ * Closes the first-run notices that stand over the screen: What's new and the
  * chat window's welcome.
  */
 async function dismissNotices(page: Page) {
@@ -398,7 +398,7 @@ test("the core starts on empty files, and the interface draws Home with nothing 
     api: requests.filter((url) => new URL(url).pathname.startsWith("/api/")).length,
   };
   numbers.coreHeapAtHome = (await bed.measureDirect(1, "/api/health")).usedJSHeapSize;
-  await ui.getByRole("button", { name: "Skip Tutorial", exact: true }).click();
+  await ui.getByRole("button", { name: "Skip tutorial", exact: true }).click();
   await ui
     .getByRole("dialog", { name: "Are you new to roleplaying with AI?" })
     .getByRole("button", { name: "No", exact: true })
@@ -474,7 +474,7 @@ test("through the interface: a connection, a character, a chat and a message who
     .getByRole("dialog", { name: "Choose a chat mode" })
     .getByRole("button", { name: /^Roleplay/u })
     .click();
-  await ui.getByText("Name & Connection", { exact: true }).waitFor();
+  await ui.getByText("Name & connection", { exact: true }).waitFor();
   await ui.getByRole("button", { name: "Skip", exact: true }).click();
   await dismissNotices(ui);
   await closeChatHelp(ui, 6_000);

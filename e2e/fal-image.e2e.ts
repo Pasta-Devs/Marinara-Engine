@@ -73,7 +73,7 @@ test("fal.ai selection saves its endpoint and exposes a free configuration check
     await editor.getByRole("button", { name: "Test account", exact: true }).click();
     expect(await (await checked).json()).toMatchObject({
       success: true,
-      message: "fal.ai connection configured. Use Test Image to verify your key and generate an image using credits.",
+      message: "fal.ai connection configured. Use Test image to verify your key and generate an image using credits.",
     });
     await expect(editor.locator("[data-account-test-result]")).toContainText("Ready");
     await page.keyboard.press("Escape");
@@ -97,7 +97,7 @@ test("fal.ai selection saves its endpoint and exposes a free configuration check
     await page.reload();
     await openModel();
     await expect(endpoint("fal-ai/flux/dev")).toHaveAttribute("aria-current", "true");
-    await expect(modelEditor.getByRole("textbox", { name: "Custom Parameters", exact: true })).toBeVisible();
+    await expect(modelEditor.getByRole("textbox", { name: "Custom parameters", exact: true })).toBeVisible();
     const screenshot = testInfo.outputPath("saved-fal-selection.png");
     await page.screenshot({ path: screenshot });
     await testInfo.attach("saved-fal-selection", { path: screenshot, contentType: "image/png" });

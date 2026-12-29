@@ -61,7 +61,7 @@ function runtimeInstallDisabledPayload() {
   return {
     error: "Sidecar runtime install is disabled",
     message:
-      "Set SIDECAR_RUNTIME_INSTALL_ENABLED=true or enter the matching Admin Access secret to allow runtime installation from the API.",
+      "Set SIDECAR_RUNTIME_INSTALL_ENABLED=true or enter the matching Admin access secret to allow runtime installation from the API.",
   };
 }
 
@@ -83,7 +83,7 @@ async function requireConversationCallsForSpeech(reply: FastifyReply): Promise<b
   if (callsAvailable) return true;
   reply.status(409).send({
     error: "Calls is not installed",
-    message: "Install Calls from Agents before managing the Local Speech Model.",
+    message: "Install Calls from Agents before managing the Local speech model.",
   });
   return false;
 }

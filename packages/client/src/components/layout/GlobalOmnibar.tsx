@@ -771,7 +771,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
               ...globalMessageResults,
               ...lorebookEntryResults,
               ...mariChatResults,
-              // The Chat Settings rows for Max output tokens and Memory Recall, when the typed text names them.
+              // The Chat settings rows for Max output tokens and Memory recall, when the typed text names them.
               ...contextResults.filter(
                 (result) =>
                   result.action?.kind === "open-chat-tool" &&
@@ -975,7 +975,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       : omnibarContext.surface === "chat" && activeChat?.id === activeChatId
         ? activeChat.name
         : agentCatalogOpen
-          ? t("omnibar.aside.downloadAgents", "Agent Organizer")
+          ? t("omnibar.aside.downloadAgents", "Agent organizer")
           : null;
   const asideState = useOmnibarAside({
     connectionId: asideAnswerConnectionId,
@@ -2219,13 +2219,13 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
                 onClick={leaveDetail}
                 aria-label={
                   mariSurface
-                    ? t("commandCenter.backToFind", "Back to search")
+                    ? t("commandCenter.backToFind", "Back to Search")
                     : t("commandCenter.backToResults", "Back to results")
                 }
                 // ⌘J goes back to the search from Mari, so the button says so.
                 title={
                   mariSurface
-                    ? t("commandCenter.keyboard.backToSearch", "Back to search ({{mod}}+J)", {
+                    ? t("commandCenter.keyboard.backToSearch", "Back to Search ({{mod}}+J)", {
                         mod: formatShortcutKey("Mod"),
                       })
                     : undefined

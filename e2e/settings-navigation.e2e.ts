@@ -51,8 +51,8 @@ test("Illustrator reason toasts are off by default and persist after reload", as
 test("Settings search keeps composition keys in the input", async ({ page }) => {
   const search = page.getByRole("searchbox", { name: "Search all settings", exact: true });
   const results = page.locator("#settings-search-results");
-  await search.fill("Chat Font Size");
-  await expect(results.getByRole("button").first()).toContainText("Chat Font Size");
+  await search.fill("Chat font size");
+  await expect(results.getByRole("button").first()).toContainText("Chat font size");
   for (const key of ["Enter", "ArrowDown", "Escape"]) {
     await search.dispatchEvent("keydown", { key, isComposing: true });
     await expect(results).toBeVisible();
@@ -70,9 +70,9 @@ test("Settings search keeps composition keys in the input", async ({ page }) => 
 
 test("Settings back navigation restores focus and preserves a control value", async ({ page }) => {
   const search = page.getByRole("searchbox", { name: "Search all settings", exact: true });
-  await search.fill("Chat Font Size");
+  await search.fill("Chat font size");
   await search.press("Escape");
-  await expect(search).toHaveValue("Chat Font Size");
+  await expect(search).toHaveValue("Chat font size");
   const topic = page.locator("#settings-topic-application");
   await topic.focus();
   await page.keyboard.press("Enter");
@@ -94,14 +94,14 @@ test("Settings back navigation restores focus and preserves a control value", as
   await page.getByRole("button", { name: "Back to search results", exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(search).toBeFocused();
-  await expect(search).toHaveValue("Chat Font Size");
+  await expect(search).toHaveValue("Chat font size");
   await expect(page.locator("#settings-search-results")).toBeVisible();
   await search.press("Enter");
   await expect(font).toHaveValue(changed);
   await font.fill(original);
 });
 
-test("App Behavior has no duplicate Search and Professor Mari launcher @desktop-only", async ({ page }) => {
+test("App behavior has no duplicate Search and Professor Mari launcher @desktop-only", async ({ page }) => {
   await page.locator("#settings-topic-application").click();
   await expect(page.locator("#settings-omnibar-row-open")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Open Search and Professor Mari settings", exact: true })).toHaveCount(
@@ -177,13 +177,13 @@ test("Settings remembers the view across categories, other panels, and reloads",
 
 test("Show all keeps retained search reachable through Topics", async ({ page }) => {
   const search = page.getByRole("searchbox", { name: "Search all settings", exact: true });
-  await search.fill("Chat Font Size");
+  await search.fill("Chat font size");
   await search.press("Enter");
   await expect(page.getByRole("button", { name: "Back to search results", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "All settings", exact: true }).click();
   await expect(page.getByRole("button", { name: "Back to search results", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Topics", exact: true }).click();
-  await expect(search).toHaveValue("Chat Font Size");
+  await expect(search).toHaveValue("Chat font size");
   // Switching the view leaves the opened result (#10553), so the kept query reopens its results from the search box.
   await search.click();
   await expect(page.locator("#settings-search-results")).toBeVisible();
@@ -316,8 +316,8 @@ test("Appearance lists its topics and retains every control in focused and Show 
 test("Appearance search opens Roleplay and Game topics without choosing a mode", async ({ page }) => {
   const pane = page.locator(".mari-settings-panel-chrome");
   for (const [query, id] of [
-    ["Roleplay Presentation", "roleplay-messages"],
-    ["Game Presentation", "game-presentation"],
+    ["Roleplay presentation", "roleplay-messages"],
+    ["Game presentation", "game-presentation"],
   ] as const) {
     const search = pane.getByRole("searchbox", { name: "Search all settings", exact: true });
     await search.fill(query);
@@ -374,9 +374,9 @@ test("Floating Settings adapts to its width and keeps the current draft when doc
     .toBe(true);
 
   const search = page.getByRole("searchbox", { name: "Search all settings", exact: true });
-  await search.fill("Theme Library");
+  await search.fill("Theme library");
   await search.press("Enter");
-  await panel.getByRole("button", { name: "Create Theme", exact: true }).click();
+  await panel.getByRole("button", { name: "Create theme", exact: true }).click();
   const draft = page.getByPlaceholder("/* Enter your CSS here... */");
   await draft.fill("/* Unsaved floating theme */");
   await expect(draft).toBeFocused();
@@ -390,7 +390,7 @@ test("Floating Settings adapts to its width and keeps the current draft when doc
   await page.mouse.up();
   await expect(float).toHaveAttribute("data-snap-float", "max");
   await expect(draft).toBeFocused();
-  await expect(search).toHaveValue("Theme Library");
+  await expect(search).toHaveValue("Theme library");
   await expect
     .poll(async () => {
       const content = await panel.locator("#settings-section-theme-library").boundingBox();
@@ -403,7 +403,7 @@ test("Floating Settings adapts to its width and keeps the current draft when doc
 
   await float.getByRole("button", { name: "Dock Settings back into the sidebar" }).click();
   await expect(page.locator(".mari-settings-panel-chrome:visible")).toHaveAttribute("data-settings-layout", "narrow");
-  await expect(page.getByRole("heading", { name: "Theme Library", exact: true })).toBeVisible();
-  await expect(search).toHaveValue("Theme Library");
+  await expect(page.getByRole("heading", { name: "Theme library", exact: true })).toBeVisible();
+  await expect(search).toHaveValue("Theme library");
   await expect(draft).toHaveValue("/* Unsaved floating theme */");
 });

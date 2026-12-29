@@ -39,7 +39,7 @@ test("lorebook links copy across editors, merge without duplicates, and save nor
       await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
     };
     await open(source.name);
-    await page.getByText("Linked Characters", { exact: true }).scrollIntoViewIfNeeded();
+    await page.getByText("Linked characters", { exact: true }).scrollIntoViewIfNeeded();
     await page.screenshot({ path: info.outputPath("lorebook-links.png"), animations: "disabled" });
     await expect(page.getByRole("button", { name: "Paste links", exact: true })).toBeDisabled();
     await page.getByRole("button", { name: "Copy links", exact: true }).click();
@@ -69,7 +69,7 @@ test("lorebook links copy across editors, merge without duplicates, and save nor
     await open(target.name);
     await expect(page.getByRole("main").getByText(persona.name, { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Paste links", exact: true })).toBeDisabled();
-    await page.getByText("Linked Characters", { exact: true }).scrollIntoViewIfNeeded();
+    await page.getByText("Linked characters", { exact: true }).scrollIntoViewIfNeeded();
     await page.screenshot({ path: info.outputPath("lorebook-links-saved.png"), animations: "disabled" });
   } finally {
     await page.close();

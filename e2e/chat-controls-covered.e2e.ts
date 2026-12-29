@@ -1,6 +1,6 @@
 // Issue #7176: between phone and desktop widths (an 856px foldable, say) panels and editors open
 // over a chat that stays mounted. The chat's buttons and windows must not show through them, and
-// the Trackers button must close the Tracker Panel it opened.
+// the Trackers button must close the Tracker panel it opened.
 import { expect, test, type APIRequestContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { waitForTrackerPanel } from "./topbar-navigation.js";
 import { prepareApp } from "./ui-state-fixture.js";
@@ -50,7 +50,7 @@ async function snap(page: Page, info: TestInfo, name: string) {
   await page.screenshot({ path: info.outputPath(`${name}.png`), animations: "disabled" });
 }
 
-/** The 856px flow: the Tracker Panel, then the Agents list and an agent's editor, all over the chat and a pinned window. */
+/** The 856px flow: the Tracker panel, then the Agents list and an agent's editor, all over the chat and a pinned window. */
 async function checkCoveredChat(page: Page, info: TestInfo) {
   const settingsButton = page.locator(".mari-window-bubble[data-chat-settings-button]");
   const trackersButton = page.locator('.mari-window-bubble[data-tracker-panel-toggle="bubble"]');
@@ -126,7 +126,7 @@ async function checkCoveredChat(page: Page, info: TestInfo) {
 test.describe("between phone and desktop widths", () => {
   test.use({ viewport: { width: 856, height: 904 } });
 
-  test("chat buttons stay off other screens and under the Tracker Panel", async ({ page, request }, info) => {
+  test("chat buttons stay off other screens and under the Tracker panel", async ({ page, request }, info) => {
     test.skip(info.project.name !== "desktop-chromium", "One Chromium run covers this width.");
     const chat = await createChat(request);
     try {
@@ -141,7 +141,7 @@ test.describe("between phone and desktop widths", () => {
 test.describe("in the Android app on a foldable", () => {
   test.use({ viewport: { width: 856, height: 904 }, isMobile: true, hasTouch: true, userAgent: ANDROID_APP_UA });
 
-  test("chat buttons stay off other screens and under the Tracker Panel", async ({ page, request }, info) => {
+  test("chat buttons stay off other screens and under the Tracker panel", async ({ page, request }, info) => {
     test.skip(info.project.name !== "desktop-chromium", "One Chromium run covers this device.");
     const chat = await createChat(request);
     try {
@@ -191,7 +191,7 @@ test.describe("on a computer", () => {
   });
 });
 
-test("on a phone the chat buttons and Tracker Panel behave as before", async ({ page, request, isMobile }, info) => {
+test("on a phone the chat buttons and Tracker panel behave as before", async ({ page, request, isMobile }, info) => {
   test.skip(!isMobile, "Phone layout.");
   const chat = await createChat(request);
   try {

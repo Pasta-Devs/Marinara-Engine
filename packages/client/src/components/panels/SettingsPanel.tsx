@@ -268,6 +268,7 @@ import { describeChatImportNotes, type STChatImportNote } from "../../lib/st-imp
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
 import { savePreparedFile } from "../../lib/file-download";
 import { prepareDownload, type PreparedDownload } from "../../lib/prepared-download";
+import { updateChannelLabel } from "../../lib/update-channel-label";
 import {
   hostDeviceFileManagerMessage,
   HostDeviceFileManagerError,
@@ -973,7 +974,7 @@ function TrackerPanelAppearanceDrawer() {
         />
       </div>
 
-      {/* Phones only, where the Tracker Panel never shows, so it stays outside the fieldset the switch disables. */}
+      {/* Phones only, where the Tracker panel never shows, so it stays outside the fieldset the switch disables. */}
       <div className="border-t border-[var(--border)] px-3 py-1">
         <ToggleSetting
           anchorId={getSettingsControlAnchorId("world-state-in-top-bar")}
@@ -1809,7 +1810,7 @@ function CustomQuickRepliesManager() {
 }
 
 /**
- * Documentation Language row (Settings › General › App Behavior). Separate from
+ * Documentation language row (Settings › General › App behavior). Separate from
  * the UI-language selector above it: this controls which docs/i18n/<code> tree
  * the in-app guides are served from. The choice is server-authoritative (a
  * data-dir app-setting), so it survives updates and applies to every device.
@@ -1830,7 +1831,7 @@ function DocsLanguageSetting() {
   const activeInfo = options.find((option) => option.code === active);
   const integrityOk = status ? status.integrity.ok : true;
   // A language without a downloaded pack needs a download first — the button
-  // becomes "Download & Replace" and the switch may take a short while.
+  // becomes "Download & replace" and the switch may take a short while.
   const needsDownload = pendingSwitch && selection !== "en" && !(selectionInfo?.installed ?? false);
   const installProgress = status?.install ?? null;
 
@@ -3487,7 +3488,7 @@ function AppearanceSettings() {
               {localizeUi("ui.panels.appearancesettings.resetAppearance")}
             </SettingsButton>
           </div>
-          {/* Visual Style */}
+          {/* Visual style */}
           <div className="flex min-w-0 flex-col gap-2" id={getSettingsControlAnchorId("desktop-sidebar-width")}>
             <span className="inline-flex items-center gap-1.5 text-xs font-medium">
               <label htmlFor="desktop-sidebar-width">{localizeUi("settings.appearance.sidebarWidth")}</label>
@@ -3976,7 +3977,7 @@ function AppearanceSettings() {
                 text={localizeUi("ui.panels.appearancesettings.downloadAFontDirectlyFromGoogleFontsByName")}
               />
             </span>
-            {/* Keep this field out of the browser's inferred login form when Admin Access is mounted. */}
+            {/* Keep this field out of the browser's inferred login form when Admin access is mounted. */}
             <form
               className="flex gap-1.5"
               autoComplete="off"
@@ -7454,6 +7455,9 @@ function AdvancedSettings() {
       },
     ];
   const selectedUpdateChannel = updateChannelOptions.find((channel) => channel.id === selectedUpdateChannelId);
+  const checkedChannelLabel = updateCheck.data
+    ? updateChannelLabel({ id: updateCheck.data.channel, label: updateCheck.data.channelLabel }, localizeUi, localize)
+    : "";
   const currentReleaseLabel = `v${health.data?.version ?? updateCheck.data?.currentVersion ?? APP_VERSION}`;
   const currentCommit = health.data?.commit ?? updateCheck.data?.currentCommit ?? null;
   const currentBuildLabel = currentCommit
@@ -7643,7 +7647,7 @@ function AdvancedSettings() {
                     value={selectedUpdateChannelId ?? null}
                     options={updateChannelOptions.map((channel) => ({
                       value: channel.id,
-                      label: localize(channel.label),
+                      label: updateChannelLabel(channel, localizeUi, localize),
                     }))}
                     onChange={setUpdateChannel}
                     label={localizeUi("ui.panels.advancedsettings.releaseChannel")}
@@ -7738,7 +7742,7 @@ function AdvancedSettings() {
               <div className="flex flex-col gap-0.5">
                 <span className="text-xs">
                   {localizeUi("ui.panels.advancedsettings.latestTarget", {
-                    channel: localize(updateCheck.data.channelLabel),
+                    channel: checkedChannelLabel,
                     release: currentReleaseLabel,
                   })}
                 </span>
@@ -7753,7 +7757,7 @@ function AdvancedSettings() {
                 <span className="text-xs font-medium">
                   {updateCheck.data.channelSwitch
                     ? localizeUi("ui.panels.advancedsettings.switchToValue1", {
-                        value1: localize(updateCheck.data.channelLabel),
+                        value1: checkedChannelLabel,
                       })
                     : updateCheck.data.versionUpdate
                       ? localizeUi("ui.panels.advancedsettings.vValue1Available", {
@@ -7810,7 +7814,7 @@ function AdvancedSettings() {
                       <Download size="0.8125rem" />
                       {updateCheck.data.channelSwitch
                         ? localizeUi("ui.panels.advancedsettings.switchToValue1", {
-                            value1: localize(updateCheck.data.channelLabel),
+                            value1: checkedChannelLabel,
                           })
                         : localizeUi("ui.panels.advancedsettings.applyUpdate")}
                     </>
@@ -8146,7 +8150,7 @@ function AdvancedSettings() {
             <SettingsButton
               onClick={() => setConfirmAction("selected")}
               disabled={selectedScopes.length === 0 || isClearing}
-              // Accent, not red: these only open the confirm step below, whose Confirm Delete stays red.
+              // Accent, not red: these only open the confirm step below, whose Confirm delete stays red.
               variant="primary"
               className="w-full"
             >

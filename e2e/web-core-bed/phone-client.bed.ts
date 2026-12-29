@@ -8,9 +8,9 @@
 // - Some screens open on what a computer's backup can leave in the core (`saved`): a job on the built-in model, a music
 //   folder on the computer's disk, an agent the phone cannot run.
 // - The settings such a backup saved for an agent stay as they are while the installed agents cannot be read, and once an
-//   update lets the phone run it, and Agent Organizer uninstalls such an agent. This runs on the core's own copy of the
+//   update lets the phone run it, and Agent organizer uninstalls such an agent. This runs on the core's own copy of the
 //   agents (`restore`).
-// - The switches of Settings > Advanced > Background Requests go off and on again on a phone, take the notices off the
+// - The switches of Settings > Advanced > Background requests go off and on again on a phone, take the notices off the
 //   screen at once, and stay where they were when the phone cannot save them. A computer's client has none.
 // - Custom script tools are off on a phone, and the tool editor names the switch in Settings. Once that is on, the
 //   editor offers a script.
@@ -20,11 +20,11 @@
 //   Engine (by the app's name in the User-Agent), and nowhere else.
 // - The switch for Android's status bar is there in the old Android app (by that app's User-Agent), and nowhere else.
 // - Every text about a restart for a package tells a phone to close the app and open it again, and a computer to
-//   restart (RESTART_TEXTS), after each action in Agent Organizer and in the update window.
+//   restart (RESTART_TEXTS), after each action in Agent organizer and in the update window.
 // - Music DJ's YouTube: on a phone it plays while its player is on screen, large enough and uncovered, and only then. In
 //   Chromium with a stand-in for YouTube's player, whose frame says where it plays, although the page itself says nothing:
 //   a computer's address, or the app's own on a phone. In WebKit for the player the iPhone app shows over the page.
-// - Import Profile on a phone refuses a JSON above the phone's limit before it reads the file, and says which file to
+// - Import profile on a phone refuses a JSON above the phone's limit before it reads the file, and says which file to
 //   use in its place; a JSON at the limit and a ZIP above it go on to the preview, as that JSON does on a computer.
 import { createHash, randomBytes } from "node:crypto";
 import AdmZip from "adm-zip";
@@ -134,7 +134,7 @@ const connections = (section: "Accounts" | "Jobs") => async (page: Page) => {
 };
 
 const chatSettingsWindow: Find = (page) => page.locator('[data-window="chat-settings"]');
-const chatSettings = (page: Page) => page.getByRole("button", { name: "Chat Settings", exact: true }).last().click();
+const chatSettings = (page: Page) => page.getByRole("button", { name: "Chat settings", exact: true }).last().click();
 
 /** The omnibar with `query` typed in it, from Professor Mari's window, since its shortcut differs between systems. */
 const omnibar = (query: string) => async (page: Page) => {
@@ -144,7 +144,7 @@ const omnibar = (query: string) => async (page: Page) => {
 };
 const settingsSearch: Find = (page) => page.getByRole("searchbox", { name: "Search all settings" });
 
-/** One of Agent Organizer's pages: from the chips above its list on a phone, from its sidebar on a tablet. */
+/** One of Agent organizer's pages: from the chips above its list on a phone, from its sidebar on a tablet. */
 const organizerPage = (name: string) => (page: Page) =>
   page
     .getByRole("button", { name: new RegExp(`^${name}\\s*\\d*$`, "u") })
@@ -468,7 +468,7 @@ const SCREENS: Screen[] = [
   {
     name: "a conversation",
     chat: "conversation",
-    stays: button("Chat Settings"),
+    stays: button("Chat settings"),
     says: [button("Emoji, stickers & tools")],
     hidden: [button("Emoji, GIFs, stickers & tools")],
   },
@@ -492,7 +492,7 @@ const SCREENS: Screen[] = [
       await chatSettings(page);
       await chatSettingsWindow(page).getByRole("button", { name: "Agents", exact: true }).click();
     },
-    stays: text("Enable Agents"),
+    stays: text("Enable agents"),
     hidden: [text("Built-in model (Gemma)")],
   },
   {
@@ -502,8 +502,8 @@ const SCREENS: Screen[] = [
       await page.getByRole("button", { name: "Sprites", exact: true }).click();
       await page.getByRole("button", { name: "Add sprites", exact: true }).click();
     },
-    stays: text("Character Sprites"),
-    hidden: [button(/^Generate Sprite/u)],
+    stays: text("Character sprites"),
+    hidden: [button(/^Generate sprite/u)],
     asks: ["/api/sprites/capabilities"],
   },
   {
@@ -519,13 +519,13 @@ const SCREENS: Screen[] = [
   {
     name: "a new agent",
     ui: () => ({ agentDetailId: "__new__" }),
-    stays: text("Pipeline Phase"),
+    stays: text("Pipeline phase"),
   },
   {
     name: "a new agent, with the Decision model a computer left on its built-in one",
     ui: () => ({ agentDetailId: "__new__" }),
     saved: DECISION_ON_BUILT_IN,
-    stays: text("Pipeline Phase"),
+    stays: text("Pipeline phase"),
     hidden: [(page) => page.getByRole("textbox", { name: "Question", disabled: false })],
   },
   {
@@ -562,7 +562,7 @@ const SCREENS: Screen[] = [
     asks: ["/api/capability-packages/almanac/client"],
   },
   {
-    name: "the app a computer left, in Agent Organizer",
+    name: "the app a computer left, in Agent organizer",
     ui: () => ({ agentCatalogOpen: true }),
     saved: {
       "/api/capability-packages/installed": [ALMANAC_LEFT],
@@ -593,7 +593,7 @@ const SCREENS: Screen[] = [
   },
   {
     // Only an iPhone's core marks a package so, in the answer alone. The button would show on a computer too.
-    name: "an app another iPhone downloaded, in Agent Organizer",
+    name: "an app another iPhone downloaded, in Agent organizer",
     ui: () => ({ agentCatalogOpen: true }),
     saved: {
       "/api/capability-packages/installed": [FROM_OTHER_IPHONE],
@@ -675,8 +675,8 @@ const SCREENS: Screen[] = [
       await chatSettingsWindow(page).getByRole("button", { name: "Agents", exact: true }).click();
     },
     stays: (page) => page.getByRole("combobox", { name: "Custom music source" }),
-    hidden: [button("Choose Folder")],
-    absent: [text("Game Assets music folder")],
+    hidden: [button("Choose folder")],
+    absent: [text("Game assets music folder")],
   },
   {
     name: "the agents to install",
@@ -752,13 +752,13 @@ const SCREENS: Screen[] = [
   {
     name: "Settings, Appearance",
     open: settings("Appearance"),
-    stays: text("Visual Style"),
-    hidden: [button("Open Fonts Folder"), (page) => page.locator('[data-chat-widget-preset-option="dottore"]').first()],
+    stays: text("Visual style"),
+    hidden: [button("Open fonts folder"), (page) => page.locator('[data-chat-widget-preset-option="dottore"]').first()],
   },
   {
-    name: "Settings, Images & Video",
-    open: settings("Images & Video"),
-    stays: text("Video Generation"),
+    name: "Settings, Images & video",
+    open: settings("Images & video"),
+    stays: text("Video generation"),
     hidden: [
       text("Save generated images as WebP"),
       text("Conversation call clips"),
@@ -768,20 +768,20 @@ const SCREENS: Screen[] = [
   {
     name: "Settings, Addons",
     open: settings("Addons"),
-    stays: text("Personal Extensions"),
+    stays: text("Personal extensions"),
     both: [text("Ask Professor Mari to create an extension.")],
-    says: [text("External Extensions"), extensionsOnPhone],
+    says: [text("External extensions"), extensionsOnPhone],
   },
   {
     name: "Settings, Data",
     open: settings("Data"),
-    stays: button(/^Download Backup/u),
-    hidden: [text("Import from SillyTavern Folder")],
+    stays: button(/^Download backup/u),
+    hidden: [text("Import from SillyTavern folder")],
   },
   {
     name: "Settings, Advanced",
     open: settings("Advanced"),
-    stays: text("Danger Zone"),
+    stays: text("Danger zone"),
     // The field comes with the limits, so it shows that the core answered with them.
     both: [
       text("Request timeouts"),
@@ -791,10 +791,10 @@ const SCREENS: Screen[] = [
     hidden: [
       text("Multiplayer"),
       text("Access"),
-      text("Admin Access"),
-      (page) => page.getByRole("combobox", { name: "Release Channel" }),
-      button("Check for Updates"),
-      button("Restart Server"),
+      text("Admin access"),
+      (page) => page.getByRole("combobox", { name: "Release channel" }),
+      button("Check for updates"),
+      button("Restart server"),
       text(/^Restart to apply media/u),
       text(/^Third-party extensions run code in your browser or server\./u),
     ],
@@ -826,7 +826,7 @@ const SCREENS: Screen[] = [
       await settingsSearch(page).fill("notices");
     },
     stays: settingsSearch,
-    says: [text("Background Requests")],
+    says: [text("Background requests")],
   },
   {
     name: "the settings a search for a script finds",
@@ -835,7 +835,7 @@ const SCREENS: Screen[] = [
       await settingsSearch(page).fill("custom script");
     },
     stays: settingsSearch,
-    says: [text("Custom Script Tools")],
+    says: [text("Custom script tools")],
   },
   {
     name: "what the omnibar finds",
@@ -1073,7 +1073,7 @@ const RESTART_TEXTS = {
 };
 
 /**
- * Installs, updates and uninstalls agents one by one and several at once in Agent Organizer, then in the update window,
+ * Installs, updates and uninstalls agents one by one and several at once in Agent organizer, then in the update window,
  * and reads what each says. The server's answers are played: every install and removal waits for a restart.
  */
 async function restartTexts(context: BrowserContext, started: Started, device: keyof typeof RESTART_TEXTS) {
@@ -1120,7 +1120,7 @@ async function restartTexts(context: BrowserContext, started: Started, device: k
   };
 
   const { page } = await visit(context, started, {
-    name: "Agent Organizer",
+    name: "Agent organizer",
     ui: () => ({ agentCatalogOpen: true }),
     saved: played(),
     stays: button("Get Cooking"),
@@ -1149,8 +1149,8 @@ async function restartTexts(context: BrowserContext, started: Started, device: k
   await organizerPage("Installed")(page);
   await uninstall(page, "Combat");
   await toasts(says.uninstalled);
-  await more("Uninstall All");
-  await page.getByRole("dialog").getByRole("button", { name: "Uninstall All", exact: true }).click();
+  await more("Uninstall all");
+  await page.getByRole("dialog").getByRole("button", { name: "Uninstall all", exact: true }).click();
   await toasts(says.severalUninstalled);
   await leave(page);
 
@@ -1168,7 +1168,7 @@ async function restartTexts(context: BrowserContext, started: Started, device: k
   await leave(home.page);
 }
 
-/** A profile with nothing in it, as Export Profile writes one, and blanks after it up to `bytes`. */
+/** A profile with nothing in it, as Export profile writes one, and blanks after it up to `bytes`. */
 const emptyProfile = (bytes = 0) =>
   Buffer.from(
     JSON.stringify({
@@ -1178,7 +1178,7 @@ const emptyProfile = (bytes = 0) =>
       data: { fileStorage: { version: 1, tables: {}, files: [] } },
     }).padEnd(bytes),
   );
-/** Opens Settings > Data, for `pick`, which picks a file for Import Profile. `sent` counts the profiles that went out. */
+/** Opens Settings > Data, for `pick`, which picks a file for Import profile. `sent` counts the profiles that went out. */
 async function profileImport(context: BrowserContext, started: Started) {
   const { page, asked } = await visit(
     context,
@@ -1187,13 +1187,13 @@ async function profileImport(context: BrowserContext, started: Started) {
   );
   const pick = async (name: string, buffer: Buffer) => {
     const chooser = page.waitForEvent("filechooser");
-    await button("Import Profile (JSON/ZIP)")(page).click();
+    await button("Import profile (JSON/ZIP)")(page).click();
     await (await chooser).setFiles({ name, mimeType: "", buffer });
   };
   const sent = () => asked.filter((path) => path === "/api/backup/import-profile").length;
   /** The preview's question came. It is answered with no. */
   const previewed = async () => {
-    const question = page.getByRole("dialog", { name: "Import Profile", exact: true });
+    const question = page.getByRole("dialog", { name: "Import profile", exact: true });
     await expect(question).toContainText("Marinara saves a safety copy");
     await question.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(question).toHaveCount(0);
@@ -1233,7 +1233,7 @@ for (const { size, viewport } of [
       });
     }
 
-    test("Agent Organizer lists what the phone cannot run after what it can", async () => {
+    test("Agent organizer lists what the phone cannot run after what it can", async () => {
       const { page } = await visit(
         context,
         phone,
@@ -1648,12 +1648,12 @@ for (const { size, viewport } of [
       await leave(page);
     });
 
-    test("Import Profile refuses a JSON too large for a phone unread, and takes a ZIP of that size", async () => {
+    test("Import profile refuses a JSON too large for a phone unread, and takes a ZIP of that size", async () => {
       const { page, pick, sent, previewed } = await profileImport(context, phone);
       // Blanks alone are no JSON, so a client that read them would say that instead.
       await pick("marinara-profile.json", Buffer.alloc(PHONE_PROFILE_JSON_LIMIT_BYTES + 1, " "));
       const refused = page.getByRole("status").filter({ hasText: "Profile import failed" });
-      await expect(refused).toContainText(/over 32 MB.*choose Download Backup in Settings → Data/u);
+      await expect(refused).toContainText(/over 32 MB.*choose Download backup in Settings → Data/u);
       expect(sent()).toBe(0);
 
       await pick("marinara-profile.json", emptyProfile(PHONE_PROFILE_JSON_LIMIT_BYTES));
@@ -1806,7 +1806,7 @@ test.describe("an agent a phone cannot run, in the phone's own storage", () => {
     { size: "phone", viewport: PHONE, id: "poker", name: "Poker" },
     { size: "tablet", viewport: TABLET, id: "uno", name: "UNO" },
   ]) {
-    test(`Agent Organizer on a ${size} says why it is off, and uninstalls it`, async ({ browser }) => {
+    test(`Agent organizer on a ${size} says why it is off, and uninstalls it`, async ({ browser }) => {
       const installed = async () => {
         const answer = await fetch(new URL("/api/capability-packages/installed", phone.bed.interfaceUrl));
         return ((await answer.json()) as Array<{ id: string }>).map((item) => item.id);
@@ -1815,7 +1815,7 @@ test.describe("an agent a phone cannot run, in the phone's own storage", () => {
       expect(before).toContain(id);
       const own = await browser.newContext({ viewport });
       const { page } = await visit(own, phone, {
-        name: "Agent Organizer",
+        name: "Agent organizer",
         ui: () => ({ agentCatalogOpen: true }),
         open: organizerPage("Installed"),
         stays: button(`More for ${name}`),
@@ -1873,7 +1873,7 @@ test.describe("the same build as a computer serves it", () => {
     await expect.soft(changeEngine("Connect to another device")(shown)).toHaveCount(0);
     for (const find of advanced.says!) await expect.soft(find(shown)).toHaveCount(0);
     await settingsSearch(shown).fill("change server");
-    await shown.getByRole("button", { name: /Engine in This App/u }).click();
+    await shown.getByRole("button", { name: /Engine in this app/u }).click();
     await expect.soft(changeEngine("Switch Engine")(shown)).toBeInViewport();
     await app.close();
   });
@@ -1909,7 +1909,7 @@ test.describe("the same build as a computer serves it", () => {
     await app.close();
   });
 
-  test("Import Profile takes a JSON too large for a phone", async () => {
+  test("Import profile takes a JSON too large for a phone", async () => {
     const { page, pick, previewed } = await profileImport(context, computer);
     await pick("marinara-profile.json", emptyProfile(PHONE_PROFILE_JSON_LIMIT_BYTES + 1));
     await previewed();

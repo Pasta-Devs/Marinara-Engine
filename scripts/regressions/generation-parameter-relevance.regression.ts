@@ -713,7 +713,7 @@ try {
     assert.equal(body.effort, sent);
   }
 
-  // Claude (Subscription) 4.5 thinks with a fixed budget when thinking is on; Custom Parameters reach the SDK as set.
+  // Claude (Subscription) 4.5 thinks with a fixed budget when thinking is on; Custom parameters reach the SDK as set.
   const sdkRaw = async (model: string, overrides: Record<string, unknown>) => {
     sdkOptions = null;
     try {
@@ -1351,7 +1351,7 @@ try {
         ]),
       };
     };
-    return { effort: row("Reasoning Effort"), verbosity: row("Verbosity") };
+    return { effort: row("Reasoning effort"), verbosity: row("Verbosity") };
   };
   assert.deepEqual(
     panelRows({

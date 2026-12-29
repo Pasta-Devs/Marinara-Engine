@@ -12,6 +12,8 @@ test("the worker shows a notification where the page may not, and a click brings
   const page = await context.newPage();
   await isolateSyncedUISettings(page);
   await page.goto("/");
+  // The app renders once its texts are loaded; a notification sent before that would show the text's key.
+  await expect(page.locator("#root > *").first()).toBeAttached();
   const shown = await page.evaluate(async () => {
     // As in Android Chrome and an installed app on iPhone, where only a service worker may show one.
     window.Notification = class {
@@ -73,6 +75,8 @@ test("the worker shows a notification where the page may not, and a click brings
 
 test("browser alerts use the active worker, alert again for each reply and fall back safely", async ({ page }) => {
   await page.goto("/");
+  // The app renders once its texts are loaded; a notification sent before that would show the text's key.
+  await expect(page.locator("#root > *").first()).toBeAttached();
   const result = await page.evaluate(async () => {
     const { showLocalMessageNotification } = await import("/src/lib/local-notifications.ts" as string);
     let focused = false;

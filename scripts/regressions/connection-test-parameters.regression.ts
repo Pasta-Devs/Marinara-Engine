@@ -305,7 +305,7 @@ try {
   assert.equal(requests.at(-1)!.max_tokens, 1024);
   assert.equal(
     glmTested.json().response,
-    "The model used its whole output budget (1024 of 1024 output tokens, 1023 of them reasoning) before writing any visible text. Raise Max Tokens or lower Reasoning Effort, then try again.",
+    "The model used its whole output budget (1024 of 1024 output tokens, 1023 of them reasoning) before writing any visible text. Raise Max tokens or lower Reasoning effort, then try again.",
   );
 
   // Mistral's reasoning models, GLM 5.3 among them, get the same room; its other models keep 200 (#7164). Mistral 5

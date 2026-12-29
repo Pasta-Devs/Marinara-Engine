@@ -6,7 +6,7 @@ import { openGame, withImports } from "./game-ruleset-fight-fixture.js";
 /**
  * The Narrated battle system (#11583): the Game Master tells fights in the story. A turn that ends with
  * [state: combat] puts the scene in combat and nothing else: no battle screen, no battle asked for, the
- * composer as before. Another [state:] ends it. The same turn in a Turn-Based game opens the battle.
+ * composer as before. Another [state:] ends it. The same turn in a Turn-based game opens the battle.
  */
 
 const OPENING = "The ford is quiet.";
@@ -117,7 +117,7 @@ async function gameOf(
 const narration = (page: Page) => page.locator('[data-component="GameNarration.ActivePanel"]');
 const composer = (page: Page) => page.getByPlaceholder("What do you do?", { exact: true });
 
-/** Every battle screen: the Turn-Based one (a phone's is a sheet), the board and a ruleset's own. */
+/** Every battle screen: the Turn-based one (a phone's is a sheet), the board and a ruleset's own. */
 const battleScreen = (page: Page) =>
   page.locator(
     '[data-game-section="combat-actions"], [data-game-section="combat-sheet"], [data-component="TacticalCombatUI"], [data-game-section="combat-director"]',
@@ -163,7 +163,7 @@ async function playNarratedFight(
   await expect(battleScreen(page)).toHaveCount(0);
   await page.screenshot({ path: screenshot });
 
-  // The game set to Turn-Based in the middle, and a reload: this fight stays in the story.
+  // The game set to Turn-based in the middle, and a reload: this fight stays in the story.
   const changed = await request.patch(`/api/chats/${chatId}/metadata`, { data: { gameCombatStyle: "classic" } });
   expect(changed.ok(), await changed.text()).toBeTruthy();
   await page.reload();
@@ -238,7 +238,7 @@ test("a ruleset that runs its own fights leaves a narrated one to the story @des
   });
 });
 
-test("the same turn in a Turn-Based game opens the battle", async ({ page, request }) => {
+test("the same turn in a Turn-based game opens the battle", async ({ page, request }) => {
   test.setTimeout(120_000);
   const gameMaster = await scriptedGameMaster([FIGHT_STARTS]);
   let game: Awaited<ReturnType<typeof gameOf>> | undefined;

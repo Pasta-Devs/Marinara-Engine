@@ -238,7 +238,7 @@ const fileText = (manifest: unknown, parts = files) => experienceFileParts(manif
 for (const [text, pattern] of [
   ['{"format":"marinara-experience","version":2,"manifest":{},"files":{}}', /version 2/],
   ['{"format":"marinara-experience","version":01,"manifest":{},"files":{}}', /version 01/],
-  ["PK\u0003\u0004", /not an Experience file/],
+  ["PK\u0003\u0004", /not an experience file/],
   ['{"format":"marinara-experience","version":1,"manifest":{},"files":{"a":"QUJD","a":"QUJD"}}', /twice/],
   ['{"format":"marinara-experience","version":1,"manifest":{},"files":{"a":"QU\nJD"}}', /not base64/],
   ['{"format":"marinara-experience","version":1,"manifest":{},"files":{"a\\u0062":"QUJD"}}', /cannot be read/],
@@ -495,7 +495,7 @@ const refuseImport = async (text: string, pattern: RegExp, message: string) => {
   await refuseImport(withPath("run.js"), /run\.js is not a picture, music or data file/, "A script");
   await refuseImport(
     fileText({ ...experience(files), kind: ["agent"], entrypoints: { client: "client.js" } }),
-    /can contain only an Experience package/,
+    /can contain only an experience package/,
     "A package with code",
   );
   const disguised = [files[0]!, files[1]!, { path: "worlds/vale.json", data: encoder.encode("<html>") }];

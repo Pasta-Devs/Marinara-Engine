@@ -21,10 +21,10 @@ for (const query of ["phone", "tablet", "qr", "QR code", "address"]) {
   );
 }
 assert.ok(!search("wip").some((result) => result.type === "section" && result.section.id === "multiplayer"));
-const font = search("Chat Font Size")[0];
+const font = search("Chat font size")[0];
 assert.equal(font?.type, "control");
 assert.ok(
-  font?.type === "control" && font.control.label === "Chat Font Size",
+  font?.type === "control" && font.control.label === "Chat font size",
   "an exact control label outranks broad section text",
 );
 assert.deepEqual(
@@ -67,7 +67,7 @@ for (const [query, id] of [
   ["Desktop sidebar side", "desktop-sidebar-side"],
   ["Turn context placement", "mari-context-depth"],
   ["Chat Chrome Text Color", "chat-chrome-text-color"],
-  ["Background Blur", "background-blur"],
+  ["Background blur", "background-blur"],
   ["Conversation background image opacity", "conversation-background-image-opacity"],
   ["Narrator's Avatar Borders", "narrator-avatar-borders"],
   ["Expose media prompts before sending", "image-prompt-review"],

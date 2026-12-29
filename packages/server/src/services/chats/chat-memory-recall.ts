@@ -1,4 +1,4 @@
-// A chat's Memory Recall: its chunks, their export and import between chats, and rebuilding them from the messages.
+// A chat's Memory recall: its chunks, their export and import between chats, and rebuilding them from the messages.
 import { logger } from "../../lib/logger.js";
 import {
   BUILT_IN_AGENTS,
@@ -101,7 +101,7 @@ function normalizeMemoryRecallImportChunk(value: unknown, importedAt: string): C
   };
 }
 
-/** A Memory Recall chunk in a chat's native JSONL export: text only, since the importing install makes the vectors. */
+/** A Memory recall chunk in a chat's native JSONL export: text only, since the importing install makes the vectors. */
 export type ChatTranscriptMemoryChunk = Omit<ChatMemoryRecallExportChunk, "embedding" | "embeddingSpaceId"> & {
   /** Set on a chunk the chat imported from another chat. */
   sourceChatId?: string;
@@ -177,7 +177,7 @@ export async function listChatMemoryChunks(db: DB, storage: ChatsStorage, chatId
   );
 }
 
-/** A chat's Memory Recall chunks in story order, for its Memory Recall export and its native chat file. */
+/** A chat's Memory recall chunks in story order, for its Memory recall export and its native chat file. */
 export function listMemoryRecallChunks(db: DB, chatId: string) {
   return db
     .select({
@@ -195,7 +195,7 @@ export function listMemoryRecallChunks(db: DB, chatId: string) {
     .orderBy(memoryChunks.firstMessageAt);
 }
 
-/** The Memory Recall export of a chat, and the name its file is saved under. */
+/** The Memory recall export of a chat, and the name its file is saved under. */
 export async function exportChatMemoryRecall(db: DB, storage: ChatsStorage, chatId: string) {
   const chat = await storage.getById(chatId);
   if (!chat) throw new ChatRequestError(404, { error: "Chat not found" });
@@ -242,7 +242,7 @@ export async function importChatMemoryRecall(
   const parsed = readMemoryRecallImportPayload(body);
   if (!parsed) {
     logger.warn("[memory-recall] Rejected invalid import payload for chat %s", chatId);
-    throw new ChatRequestError(400, { error: "Invalid Memory Recall export file" });
+    throw new ChatRequestError(400, { error: "Invalid memory recall export file" });
   }
   if (parsed.chunks.length === 0) {
     logger.warn("[memory-recall] Rejected import with no usable chunks for chat %s", chatId);
@@ -373,8 +373,8 @@ export async function refreshChatMemoryRecall(db: DB, storage: ChatsStorage, cha
 }
 
 /**
- * Whether something can read the memories of the chat as it is stored now: its Memory Recall, or a custom agent of the
- * chat that is given recalled memories, which gets them with Memory Recall off too.
+ * Whether something can read the memories of the chat as it is stored now: its Memory recall, or a custom agent of the
+ * chat that is given recalled memories, which gets them with Memory recall off too.
  */
 export async function chatMemoriesAreRead(db: DB, storage: ChatsStorage, chatId: string): Promise<boolean> {
   const chat = await storage.getById(chatId);
@@ -406,7 +406,7 @@ const embedderIdentity = (source: ChunkAndEmbedMessagesOptions["embeddingSource"
 let catchUpQueue: Promise<void> = Promise.resolve();
 
 /**
- * Call after a save that can turn a chat's Memory Recall on. When it did, the messages written while it was off are
+ * Call after a save that can turn a chat's Memory recall on. When it did, the messages written while it was off are
  * chunked and embedded in the background. A catch-up that is cut short (recall goes off again, the embedder fails, the
  * server stops) goes on after the chat's next reply.
  */

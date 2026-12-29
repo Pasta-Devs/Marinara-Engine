@@ -16,11 +16,11 @@ const agent = (id: string, name: string, category: "tracker" | "misc") => ({
   defaultPromptTemplate: "Fixture",
 });
 
-// Roleplay's Agents section: Agent menus sit under Enable Agents, the tracker settings live in a collapsed
-// Trackers Control card, and a chat saved with the old Manual Trackers switch shows every tracker as manual.
-test("Trackers Control replaces Manual Trackers in Roleplay Agents", async ({ page, request }, info) => {
+// Roleplay's Agents section: Agent menus sit under Enable agents, the tracker settings live in a collapsed
+// Trackers control card, and a chat saved with the old Manual Trackers switch shows every tracker as manual.
+test("Trackers control replaces Manual Trackers in Roleplay Agents", async ({ page, request }, info) => {
   const chatResponse = await request.post("/api/chats", {
-    data: { name: "Trackers Control", mode: "roleplay", characterIds: [] },
+    data: { name: "Trackers control", mode: "roleplay", characterIds: [] },
   });
   expect(chatResponse.ok(), await chatResponse.text()).toBeTruthy();
   const chat = (await chatResponse.json()) as { id: string };
@@ -75,39 +75,39 @@ test("Trackers Control replaces Manual Trackers in Roleplay Agents", async ({ pa
     await expect(control).toBeVisible();
     await expect(section.getByText("Manual Trackers", { exact: true })).toHaveCount(0);
 
-    // Enable Agents → Agent menus → Trackers Control → Agent Suite.
+    // Enable agents → Agent menus → Trackers control → Agent suite.
     const order = await control.evaluate((card) =>
       Array.from(card.parentElement!.children, (child) =>
         child.matches("[data-agent-menus]")
           ? "Agent menus"
           : child.matches("[data-trackers-control]")
-            ? "Trackers Control"
-            : child.textContent!.startsWith("Enable Agents")
-              ? "Enable Agents"
-              : child.textContent!.startsWith("Agent Suite")
-                ? "Agent Suite"
+            ? "Trackers control"
+            : child.textContent!.startsWith("Enable agents")
+              ? "Enable agents"
+              : child.textContent!.startsWith("Agent suite")
+                ? "Agent suite"
                 : child.textContent!.slice(0, 40),
       ),
     );
-    expect(order.slice(0, 4)).toEqual(["Enable Agents", "Agent menus", "Trackers Control", "Agent Suite"]);
+    expect(order.slice(0, 4)).toEqual(["Enable agents", "Agent menus", "Trackers control", "Agent suite"]);
     await expect(section.locator("[data-agent-menus]")).toContainText("Echo Chamber");
 
     // Collapsed by default; opened, it lists the four controls in order.
-    const expand = control.getByRole("button", { name: "Expand Trackers Control", exact: true });
+    const expand = control.getByRole("button", { name: "Expand Trackers control", exact: true });
     await expect(expand).toHaveAttribute("aria-expanded", "false");
     await expect(control.getByText("Attach chat summaries", { exact: true })).toHaveCount(0);
     await section.locator("[data-agent-menus]").evaluate((menus) => menus.scrollIntoView({ block: "center" }));
     await page.screenshot({ path: info.outputPath("trackers-control-collapsed.png"), animations: "disabled" });
     await expand.click();
-    await expect(control.getByRole("button", { name: "Collapse Trackers Control", exact: true })).toHaveAttribute(
+    await expect(control.getByRole("button", { name: "Collapse Trackers control", exact: true })).toHaveAttribute(
       "aria-expanded",
       "true",
     );
     const text = await control.innerText();
     const positions = [
       "Attach chat summaries",
-      "Attach Lorebooks to Trackers",
-      "Review Agent Outputs",
+      "Attach lorebooks to trackers",
+      "Review agent outputs",
       "Individual tracker schedule",
     ].map((label) => text.indexOf(label));
     expect(positions.every((position) => position >= 0)).toBe(true);

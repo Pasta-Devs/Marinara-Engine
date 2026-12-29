@@ -32,13 +32,13 @@ export const ANIME_GAME_SYSTEM_PROMPT = `${DEFAULT_GAME_SYSTEM_PROMPT}
 export const GAME_GM_BUILT_IN_PROMPT_TEMPLATES: AgentPromptTemplateOption[] = [
   {
     id: GAME_GM_PROMPT_TEMPLATE_ID,
-    name: "Standard Game Prompt",
-    description: "Default Game Mode GM instructions for flexible RPG and visual-novel narration.",
+    name: "Standard Game prompt",
+    description: "Default Game mode GM instructions for flexible RPG and visual-novel narration.",
     promptTemplate: DEFAULT_GAME_SYSTEM_PROMPT,
   },
   {
     id: ANIME_GAME_PROMPT_TEMPLATE_ID,
-    name: "Storyboard Game Prompt",
+    name: "Storyboard Game prompt",
     description: "Shapes GM turns into filmable anime narration with visual anchors for storyboards.",
     promptTemplate: ANIME_GAME_SYSTEM_PROMPT,
   },

@@ -510,7 +510,7 @@ export async function spritesRoutes(app: FastifyInstance) {
       return notFound(reply, "Video generation connection not found or could not be decrypted");
     }
     if ((conn as Record<string, unknown>).provider !== "video_generation") {
-      return reply.status(400).send({ error: "Selected connection is not a Video Generation connection" });
+      return reply.status(400).send({ error: "Selected connection is not a video generation connection" });
     }
     if (!body.appearance?.trim() && !videoConnectionTakesReferences(conn)) {
       return reply.status(400).send({ error: SHEET_REFERENCE_UNSUPPORTED_MESSAGE });
@@ -543,7 +543,7 @@ export async function spritesRoutes(app: FastifyInstance) {
       return notFound(reply, "Video generation connection not found or could not be decrypted");
     }
     if ((conn as Record<string, unknown>).provider !== "video_generation") {
-      return reply.status(400).send({ error: "Selected connection is not a Video Generation connection" });
+      return reply.status(400).send({ error: "Selected connection is not a video generation connection" });
     }
     if (!body.appearance?.trim() && !videoConnectionTakesReferences(conn)) {
       return reply.status(400).send({ error: SHEET_REFERENCE_UNSUPPORTED_MESSAGE });

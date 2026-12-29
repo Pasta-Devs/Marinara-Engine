@@ -126,8 +126,8 @@ for (const mode of ["conversation", "roleplay"] as const) {
       await page.keyboard.press("Escape");
       const help = page.getByRole("button", { name: "Help", exact: true }).filter({ visible: true });
       if (!(await help.count())) {
-        // Help sits beside the Chat Settings title (on phones it closes the sheet first).
-        await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+        // Help sits beside the Chat settings title (on phones it closes the sheet first).
+        await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
       }
       await help.click();
       const overlay = page.locator(`[data-chat-help-overlay="${mode}"]`);

@@ -53,7 +53,7 @@ test("a multi-pick preset variable in list mode picks through the shared multi-p
     );
     await page.goto("/");
     const settings = await openChatSettings(page);
-    await settings.getByText("Prompt Preset", { exact: true }).click();
+    await settings.getByText("Prompt preset", { exact: true }).click();
     await page.getByRole("button", { name: "Edit preset variables", exact: true }).click();
     const modal = page.getByRole("dialog").filter({ hasText: "Choose the toppings" }).last();
     await expect(page.locator("select[multiple]")).toHaveCount(0);

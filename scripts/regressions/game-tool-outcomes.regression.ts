@@ -255,7 +255,7 @@ try {
   assert.equal((await states.getLatest(chat.id))?.time, "18:00");
   await assert.rejects(
     () => states.updateFromTool(chat.id, "location", "Forest", true, fixtureTarget),
-    /Spatial Context/,
+    /spatial context/,
   );
   assert.equal((await states.getLatest(chat.id))?.location, "Square");
   await assert.rejects(
