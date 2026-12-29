@@ -341,7 +341,7 @@ As solicitações de decisão param quando você cancela uma geração.
 
 Essas configurações ficam em **Decision settings**, atrás do ícone de controles deslizantes:
 
-- **Also use it to pick who speaks in Smart response order** (usar também para escolher quem fala na ordem Smart) vem desativada por padrão. Veja [Chats em grupo](../chats/group-chats.md#response-order-individual-only).
+- **Also use it to pick who speaks when Response Order is Smart** (usar também para escolher quem fala na ordem Smart) vem desativada por padrão. Veja [Chats em grupo](../chats/group-chats.md#response-order-individual-only).
 - **Decision statements per turn** (declarações de decisão por turno) limita o planejamento das declarações de prompts e lorebooks. Padrão de 32, até 255. Essa cota se aplica em várias etapas e não é um limite único para todas as solicitações ou gastos de um turno. As perguntas de ativação de agentes e a ordem de resposta Smart são separadas. Veja [Limites e custo](../prompts/conditional-prompts.md#limits-and-cost).
 - **Also gate agents that run before the reply** e **Thinking** aparecem nas opções do modelo embutido que podem raciocinar. O **Built-in decision model** nunca raciocina, então não tem nenhuma das duas.
 

@@ -228,7 +228,7 @@ Tiny는 휴대폰이나 오래된 컴퓨터에서 처음 고르기 가장 좋습
 | **Local runtime failed to start.** 창에 오류와 로그 파일 경로가 표시됩니다. 모델의 페이지에는 **Local runtime unavailable**(로컬 런타임을 사용할 수 없음)이 표시됩니다. | **Retry startup**(시작 재시도)을 클릭하세요. 그래도 안 되면 **Reinstall runtime**(런타임 다시 설치)을 클릭하거나 다른 **Runtime target**을 고르세요. **Continue without local AI**(로컬 AI 없이 계속)는 보조 스위치를 끄고, 모델 없이도 Marinara를 계속 쓸 수 있게 합니다. |
 | 런타임 다운로드에서 크기나 SHA-256이 맞지 않는다고 나옵니다. | Marinara가 파일을 폐기했습니다. Marinara를 업데이트한 다음 다시 시도하세요. 그래도 실패하면 파일을 직접 열지 마세요. 런타임 대상과 오류 내용을 알려 주세요. |
 | 로어북 검색에서 로컬 모델이 활성화되지 않았다고 나옵니다. | **Use for tracker agents (roleplay)**나 **Use for game scene analysis**를 켠 다음 다시 벡터화하세요. |
-| Game Mode 배너에 **Local scene helper failed to start**(로컬 장면 도우미를 시작하지 못했습니다)라고 나옵니다. | 배너의 **Open Local AI Model**(로컬 AI 모델 열기)을 클릭해 다시 시도하거나, 모델을 바꾸거나, 로컬 장면 분석을 끄세요. |
+| Game Mode 배너에 **Local scene helper failed to start**(로컬 장면 도우미를 시작하지 못했습니다)라고 나옵니다. | 배너의 **Open Built-in model**(내장 모델 열기)을 클릭해 다시 시도하거나, 모델을 바꾸거나, 로컬 장면 분석을 끄세요. |
 
 더 자세한 도움말은 [Marinara Engine 문제 해결](../TROUBLESHOOTING.md)을 참고하세요.
 

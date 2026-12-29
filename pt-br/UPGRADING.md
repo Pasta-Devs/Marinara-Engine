@@ -235,7 +235,7 @@ Quando você escolhe outro canal em um navegador no próprio computador do servi
 
 Clique em **Check for Updates**. O botão mostra **Checking…** enquanto trabalha. Abaixo dele aparecem a sua versão em **Release**, o seu código de commit em **Build** e, quando é conhecido, o seu **Branch**.
 
-- Se você está em dia, uma linha verde diz "You're on the latest" junto com a sua versão.
+- Se você está em dia, uma linha verde diz "You're up to date on" junto com o seu canal de versão e a sua versão.
 - Se existe uma versão mais nova, um cartão mostra "vX.Y.Z available" com um link **Release notes** (notas da versão).
 - Se uma instalação via Git está atrasada, o cartão mostra "N commits behind". Um commit é uma alteração salva no código, então a contagem pode incluir trabalho ainda não lançado.
 

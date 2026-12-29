@@ -235,7 +235,7 @@ Marinara 可以向 GitHub 检查有没有新版本。部分安装方式还能直
 
 点击 **Check for Updates**(检查更新)。检查期间按钮显示 **Checking…**。按钮下方会显示你的 **Release** 版本号、**Build** 提交码，已知时还会显示 **Branch**。
 
-- 已经是最新版时，会出现一行绿色提示，写着“You're on the latest”和当前版本号。
+- 已经是最新版时，会出现一行绿色提示，写着“You're up to date on”、发布通道和当前版本号。
 - 有新版本时，会出现一张卡片，写着“vX.Y.Z available”，并带一个 **Release notes** 链接。
 - git 副本落后时，卡片会显示“N commits behind”。一个提交就是代码里的一次保存改动，所以这个数字可能包含尚未发布的工作。
 

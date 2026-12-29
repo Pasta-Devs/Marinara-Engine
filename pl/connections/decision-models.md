@@ -339,7 +339,7 @@ Anulowanie generowania zatrzymuje żądania decyzyjne.
 
 Te ustawienia znajdują się pod ikoną suwaków **Decision settings**:
 
-- **Also use it to pick who speaks in Smart response order** (używaj także do wyboru mówiącego w kolejności Smart) jest domyślnie wyłączone. Zobacz [Czaty grupowe](../chats/group-chats.md#response-order-individual-only).
+- **Also use it to pick who speaks when Response Order is Smart** (używaj także do wyboru mówiącego w kolejności Smart) jest domyślnie wyłączone. Zobacz [Czaty grupowe](../chats/group-chats.md#response-order-individual-only).
 - **Decision statements per turn** (stwierdzenia decyzyjne na turę) ogranicza planowanie stwierdzeń w promptach i lorebookach. Domyślnie 32, maksymalnie 255. Limit działa na kilku etapach i nie jest jednym limitem wszystkich żądań ani wydatków w turze. Pytania aktywacyjne agentów i Smart response order są liczone osobno. Zobacz [Limity i koszty](../prompts/conditional-prompts.md#limits-and-cost).
 - **Also gate agents that run before the reply** i **Thinking** pojawiają się przy pozycjach modelu wbudowanego, które potrafią rozumować. **Built-in decision model** nigdy nie rozumuje, więc nie ma żadnej z tych opcji.
 

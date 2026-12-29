@@ -168,7 +168,7 @@ Eine Gruppe fasst mehrere Abschnitte in einem Container zusammen.
 2. Klick auf den Namen der Gruppe, um sie umzubenennen.
 3. Klapp einen Abschnitt auf und wähl die Gruppe in seinem Dropdown-Menü **Group**.
 
-Bei **XML** wird eine Gruppe zu einem übergeordneten Tag. Bei **MARKDOWN** wird sie zu einer Überschrift. Abschnitte derselben Gruppe, die nicht direkt nebeneinander stehen, bekommen jeweils ein eigenes Tag oder eine eigene Überschrift. Löschst du eine Gruppe, bleiben ihre Abschnitte erhalten. Sie verlieren nur die Gruppenzuordnung.
+Bei **XML** wird eine Gruppe zu einem übergeordneten Tag. Bei **Markdown** wird sie zu einer Überschrift. Abschnitte derselben Gruppe, die nicht direkt nebeneinander stehen, bekommen jeweils ein eigenes Tag oder eine eigene Überschrift. Löschst du eine Gruppe, bleiben ihre Abschnitte erhalten. Sie verlieren nur die Gruppenzuordnung.
 
 ### Position und Tiefe
 
@@ -186,12 +186,12 @@ Jeder Abschnitt hat in seinem Editor die Einstellung **Position**.
 | Format | Ergebnis |
 | --- | --- |
 | **XML** | Jeder Abschnitt wird von Tags umschlossen. Gruppen werden zu übergeordneten Tags. Das ist der Standard. |
-| **MARKDOWN** | Jeder Abschnitt bekommt eine Überschrift. Gruppen werden zu Überschriften höherer Ebene. |
-| **NONE** | Keine Umschließung. Der Inhalt geht so raus, wie du ihn geschrieben hast. |
+| **Markdown** | Jeder Abschnitt bekommt eine Überschrift. Gruppen werden zu Überschriften höherer Ebene. |
+| **None** | Keine Umschließung. Der Inhalt geht so raus, wie du ihn geschrieben hast. |
 
 XML passt für die meisten Modelle. Probier die anderen nur, wenn ein Modell ohne Tags besser antwortet.
 
-Soll ein einzelner **Prompt Block** ohne sein Tag oder seine Überschrift gesendet werden, klapp ihn auf und schalte **Ohne Umschließung senden** ein. Das Tag einer Gruppe kann ihn trotzdem umschließen; nimm den Block also aus seiner Gruppe, wenn er ganz ohne Tag oder Überschrift gesendet werden soll. Marker behalten ihre Umschließung immer, und beim Format **NONE** ist der Schalter ausgeblendet.
+Soll ein einzelner **Prompt Block** ohne sein Tag oder seine Überschrift gesendet werden, klapp ihn auf und schalte **Ohne Umschließung senden** ein. Das Tag einer Gruppe kann ihn trotzdem umschließen; nimm den Block also aus seiner Gruppe, wenn er ganz ohne Tag oder Überschrift gesendet werden soll. Marker behalten ihre Umschließung immer, und beim Format **None** ist der Schalter ausgeblendet.
 
 <a id="conversation-and-game-chats"></a>
 

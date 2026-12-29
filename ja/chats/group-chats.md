@@ -64,7 +64,7 @@ Conversationで**Individual**に切り替えると、**Individual replies can us
 
 **Smart**では、モデルが複数のキャラクターを順番待ちに並べることがあります。すぐに返信するのは最初の1人だけです。順番待ちの次のキャラクターに生成させるには、**Trigger Response**の選択メニューを使うか、空のメッセージを送ってください。
 
-[Decisionモデル](../connections/decision-models.md)を選んでいる場合は、その下にある**Also use it to pick who speaks in Smart response order**(Smart応答順の発言者選択にも使用)をオンにできます。すると、Smart順序は候補ごとに「はい/いいえ」のスコアを求めます。
+[Decisionモデル](../connections/decision-models.md)を選んでいる場合は、その下にある**Also use it to pick who speaks when Response Order is Smart**(Smart応答順の発言者選択にも使用)をオンにできます。すると、Smart順序は候補ごとに「はい/いいえ」のスコアを求めます。
 
 - 質問には、共通の直近5件のメッセージと、各候補の名前、状態、活動、発言頻度、短い性格の抜粋を含む一覧を使います。ホスト型のサービスにも、この一覧が送られます。[モデルが受け取る情報](../connections/decision-models.md#what-the-model-sees)を参照してください。
 - 速度と費用は、モデルと候補の数によって変わります。

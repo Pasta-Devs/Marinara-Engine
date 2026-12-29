@@ -235,7 +235,7 @@ Marinara는 GitHub에 새 버전이 있는지 확인할 수 있습니다. 일부
 
 **Check for Updates**를 클릭하세요. 확인하는 동안 버튼에 **Checking…**이 표시됩니다. 버튼 아래에는 **Release**(릴리스) 버전과 **Build**(빌드) 커밋 코드가 나오고, 알 수 있을 때는 **Branch**(브랜치)도 표시됩니다.
 
-- 최신 상태라면 초록색 줄에 "You're on the latest"와 함께 버전이 표시됩니다.
+- 최신 상태라면 초록색 줄에 "You're up to date on"과 함께 릴리스 채널과 버전이 표시됩니다.
 - 새 릴리스가 있으면 "vX.Y.Z available" 카드와 **Release notes**(릴리스 노트) 링크가 나타납니다.
 - git 사본이 뒤처져 있으면 카드에 "N commits behind"가 표시됩니다. 커밋은 코드에 저장된 변경 하나를 뜻하므로, 이 숫자에는 아직 릴리스되지 않은 작업도 포함될 수 있습니다.
 
