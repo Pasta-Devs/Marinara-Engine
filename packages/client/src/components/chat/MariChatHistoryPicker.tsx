@@ -391,7 +391,7 @@ export function MariChatHistoryPicker({ open, onClose, workspaceChatId }: Props)
                           onChange={(event) => setLastN(Math.max(1, Number(event.target.value) || 1))}
                           className="w-16 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-0.5 text-center text-sm text-[var(--foreground)] outline-none focus-visible:border-[var(--primary)]/40 focus-visible:ring-1 focus-visible:ring-[var(--primary)]/20"
                         />
-                        {localizeUi("ui.chat.homeprofessormarichat.attachChatHistoryLastSuffix")}
+                        {localizeUi("settings.units.messagesAfterField", { count: lastN })}
                       </span>
                     )}
                     {option === "range" && (

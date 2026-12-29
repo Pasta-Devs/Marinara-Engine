@@ -1470,8 +1470,7 @@ function ConversationQuickSetup({
           {chatCharIds.length > 1 ? (
             <span className="flex items-center gap-1.5">
               <Users size="0.6875rem" />
-              {localizeUi("ui.chat.conversationquicksetup.groupChat")} {chatCharIds.length}{" "}
-              {localizeUi("ui.chat.conversationquicksetup.members")}
+              {localizeUi("ui.chat.conversationquicksetup.groupMembers", { count: chatCharIds.length })}
             </span>
           ) : (
             localizeUi("ui.chat.conversationquicksetup.whoDoYouWantToMessage")

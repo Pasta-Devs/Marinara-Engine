@@ -1839,8 +1839,9 @@ function SectionsTab({
                     </button>
                   )}
                   <span className="text-[0.5625rem] text-[var(--muted-foreground)]">
-                    {sections.filter((s: any) => s.groupId === g.id).length}{" "}
-                    {localizeUi("ui.presets.sectionstab.sections")}
+                    {localizeUi("ui.chat.peekpromptmodal.sectionCount", {
+                      count: sections.filter((s: any) => s.groupId === g.id).length,
+                    })}
                   </span>
                   <button
                     onClick={async () => {

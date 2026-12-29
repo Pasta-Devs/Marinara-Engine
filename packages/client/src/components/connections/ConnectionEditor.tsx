@@ -4135,7 +4135,10 @@ export function ConnectionEditor({
                   className="mari-chrome-field h-11 w-40 px-3 text-xs md:h-9"
                 />
                 <span className="text-xs text-[var(--muted-foreground)]">
-                  {formatContext(localMaxContext)} {localizeUi("ui.connections.connectioneditor.tokens")}
+                  {localizeUi("ui.connections.connectioneditor.contextTokens", {
+                    count: localMaxContext,
+                    tokens: formatContext(localMaxContext),
+                  })}
                 </span>
               </div>
             </FieldGroup>

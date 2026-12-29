@@ -132,7 +132,7 @@ export function AgentAddModal({ agents }: { agents: ChatAgents }) {
                       className="w-28 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm max-sm:text-base tabular-nums ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60"
                     />
                     <span className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
-                      {localizeUi("ui.agents.agenteditor.messages")}
+                      {localizeUi("settings.units.messagesAfterField", { count: agentAddPreview.contextSize })}
                     </span>
                   </div>
                 </div>
@@ -155,7 +155,7 @@ export function AgentAddModal({ agents }: { agents: ChatAgents }) {
                       className="w-32 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm max-sm:text-base tabular-nums ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60"
                     />
                     <span className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
-                      {localizeUi("ui.agents.agenteditor.tokens")}
+                      {localizeUi("settings.units.tokensAfterField", { count: agentAddPreview.maxTokens })}
                     </span>
                   </div>
                 </div>
@@ -298,7 +298,7 @@ export function AgentAddModal({ agents }: { agents: ChatAgents }) {
                   </div>
                 )}
                 <span className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
-                  {agentAddIntervalMeta.unit}
+                  {localizeUi("settings.units.messagesAfterField", { count: agentAddPreview.runInterval ?? 1 })}
                 </span>
               </div>
               <p className="text-[0.625rem] max-sm:text-[13px] text-[var(--muted-foreground)]">

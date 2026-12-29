@@ -704,7 +704,9 @@ export function GameSessionHistory({
                     </span>
                     <span className="text-xs text-[var(--muted-foreground)]">{dateStr}</span>
                     <span className="ml-auto text-xs text-[var(--muted-foreground)]">
-                      {session.keyDiscoveries.length} {localizeUi("ui.game.gamesessionhistory.discoveries")}
+                      {localizeUi("ui.game.gamesessionhistory.discoveryCount", {
+                        count: session.keyDiscoveries.length,
+                      })}
                     </span>
                   </button>
 

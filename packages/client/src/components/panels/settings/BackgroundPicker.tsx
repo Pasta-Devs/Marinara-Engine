@@ -1719,8 +1719,10 @@ export function BackgroundPicker({
               <div className="flex min-h-7 flex-wrap items-center justify-between gap-2 text-[0.625rem] max-sm:!text-[13px] text-[var(--muted-foreground)]">
                 <span className="flex flex-wrap items-center gap-2">
                   <span>
-                    {visibleBackgrounds.length} {localizeUi("ui.noodle.noodlehome.of")} {backgrounds.length}{" "}
-                    {localizeUi("ui.panels.backgroundpicker.backgrounds")}
+                    {localizeUi("ui.panels.backgroundpicker.shownBackgrounds", {
+                      shown: visibleBackgrounds.length,
+                      count: backgrounds.length,
+                    })}
                   </span>
                   {hasVersions && (
                     <SettingsButton

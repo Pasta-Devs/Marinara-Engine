@@ -649,13 +649,9 @@ function VariableCard({
           </AlertTriangle>
         )}
         <span className="mari-editor-chip mari-editor-chip--accent shrink-0 px-1.5 py-0.5 text-[0.5625rem]">
-          {isOnboarding && opts.length === 0 ? (
-            localizeUi("ui.characters.onboarding.freeText")
-          ) : (
-            <>
-              {opts.length} {localizeUi("ui.presets.variablecard.options")}
-            </>
-          )}
+          {isOnboarding && opts.length === 0
+            ? localizeUi("ui.characters.onboarding.freeText")
+            : localizeUi("ui.presets.variablecard.optionCount", { count: opts.length })}
         </span>
         {isBooleanToggle && (
           <span className="mari-chrome-accent-surface mari-accent-animated shrink-0 rounded px-1.5 py-0.5 text-[0.5625rem] font-medium">

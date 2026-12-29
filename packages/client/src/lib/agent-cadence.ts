@@ -1,7 +1,6 @@
 import { translate } from "../localization/i18n";
 export type AgentRunIntervalMeta = {
   label: string;
-  unit: string;
   help: string;
   defaultValue: number;
   min?: number;
@@ -17,7 +16,6 @@ export function getAgentRunIntervalMeta(agentType: string, isBuiltIn = true): Ag
     case "illustrator":
       return {
         label: translate("ui.agents.agenteditor.imageRunInterval"),
-        unit: translate("ui.agents.agenteditor.assistantMessages"),
         help: translate("agents.cadence.illustratorHelp"),
         defaultValue: 5,
         min: 0,
@@ -26,7 +24,6 @@ export function getAgentRunIntervalMeta(agentType: string, isBuiltIn = true): Ag
     case "lorebook-keeper":
       return {
         label: translate("ui.agents.agenteditor.runInterval"),
-        unit: translate("ui.agents.agenteditor.assistantMessages"),
         help: translate("agents.cadence.keeperHelp"),
         defaultValue: 8,
         max: 100,
@@ -34,7 +31,6 @@ export function getAgentRunIntervalMeta(agentType: string, isBuiltIn = true): Ag
     case "card-evolution-auditor":
       return {
         label: translate("ui.agents.agenteditor.runInterval"),
-        unit: translate("ui.agents.agenteditor.assistantMessages"),
         help: translate("agents.cadence.auditorHelp"),
         defaultValue: 8,
         max: 100,
@@ -43,7 +39,6 @@ export function getAgentRunIntervalMeta(agentType: string, isBuiltIn = true): Ag
       if (!isBuiltIn) {
         return {
           label: translate("agents.cadence.triggerCadence"),
-          unit: translate("ui.agents.agenteditor.assistantMessages"),
           help: translate("agents.cadence.customHelp"),
           defaultValue: 1,
           max: 200,

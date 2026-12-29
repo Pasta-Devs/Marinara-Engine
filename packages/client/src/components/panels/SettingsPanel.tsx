@@ -6506,8 +6506,10 @@ function ProfileImportSettings() {
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 text-[0.6875rem] text-[var(--muted-foreground)]">
                 <span>
-                  {profileImportProgress.completedItems}/{profileImportProgress.totalItems}{" "}
-                  {localizeUi("ui.panels.importsettings.items")}
+                  {localizeUi("ui.panels.importsettings.itemsDone", {
+                    completed: profileImportProgress.completedItems,
+                    count: profileImportProgress.totalItems,
+                  })}
                 </span>
                 {estimateProfileImportRemainingSeconds(profileImportProgress) !== null && (
                   <span>

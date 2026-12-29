@@ -160,7 +160,10 @@ export function FileEditorModal({ node, onClose, initialMode = "edit" }: FileEdi
       footer={
         <div className="flex w-full items-center justify-between gap-2">
           <span className="text-xs text-[var(--muted-foreground)]">
-            {formatNumber(content.length)} {localizeUi("ui.panels.promptoverrideseditorbody.chars")}
+            {localizeUi("ui.ui.imagepromptreviewmodal.length", {
+              count: content.length,
+              length: formatNumber(content.length),
+            })}
           </span>
           <div className="flex items-center gap-2">
             <button

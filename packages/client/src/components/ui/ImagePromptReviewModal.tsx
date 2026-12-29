@@ -166,11 +166,15 @@ export function ImagePromptReviewModal({
                     </div>
                   </div>
                   <span className="rounded-md bg-[var(--background)] px-2 py-1 text-[0.625rem] text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
-                    {value.trim().length}
                     {item.maxLength
-                      ? localizeUi("ui.ui.imagepromptreviewmodal.value1_1d0dfc9", { value1: item.maxLength })
-                      : ""}{" "}
-                    {localizeUi("ui.panels.promptoverrideseditorbody.chars")}
+                      ? localizeUi("ui.ui.imagepromptreviewmodal.lengthOfMax", {
+                          length: value.trim().length,
+                          max: item.maxLength,
+                        })
+                      : localizeUi("ui.ui.imagepromptreviewmodal.length", {
+                          count: value.trim().length,
+                          length: value.trim().length,
+                        })}
                   </span>
                 </div>
                 <textarea

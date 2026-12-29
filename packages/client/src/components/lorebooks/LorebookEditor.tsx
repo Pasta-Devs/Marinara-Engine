@@ -1194,6 +1194,10 @@ export function LorebookEditor() {
     useUIStore.setState({ lorebookDetailInitialField: null });
     scrollToElement(target);
   }, [requestedField, isLoading, contentRef, scrollToElement]);
+  const entryTokens = useMemo(
+    () => entries.reduce((sum, entry) => sum + estimateTextTokens(entry.content), 0),
+    [entries],
+  );
   const entryNameById = useMemo(() => new Map(entries.map((entry) => [entry.id, entry.name])), [entries]);
   const activeChatForTest = useMemo(
     () =>
@@ -2498,7 +2502,7 @@ export function LorebookEditor() {
             title={<h2 className="mari-editor-title truncate">{lorebook.name}</h2>}
             meta={
               <>
-                {entries.length} {localizeUi("ui.lorebooks.lorebookeditor.entries")} {lorebook.category}
+                {localizeUi("chat.settings.inlineLorebook.entryCount", { count: entries.length })} • {lorebook.category}
               </>
             }
             actions={
@@ -3393,8 +3397,10 @@ export function LorebookEditor() {
                     <span>•</span>
                     <span className="flex items-center gap-1">
                       <Hash size="0.625rem" />
-                      {formatNumber(entries.reduce((sum, e) => sum + estimateTextTokens(e.content), 0))}{" "}
-                      {localizeUi("ui.lorebooks.lorebookeditor.tokensEst")}
+                      {localizeUi("ui.lorebooks.lorebookeditor.estimatedTokens", {
+                        count: entryTokens,
+                        tokens: formatNumber(entryTokens),
+                      })}
                     </span>
                     {activationStats && (
                       <>
@@ -3939,12 +3945,13 @@ function VectorizeSection({
           )}
         >
           {allVectorized ? <Check size="0.625rem" /> : <AlertTriangle size="0.625rem" />}
-          {vectorizedCount}/{vectorizableEntryCount} {localizeUi("ui.lorebooks.vectorizesection.entriesVectorized")}
+          {localizeUi("ui.lorebooks.vectorizesection.vectorizedEntries", {
+            vectorized: vectorizedCount,
+            count: vectorizableEntryCount,
+          })}
         </span>
         {missingCount > 0 && (
-          <span>
-            {missingCount} {localizeUi("ui.lorebooks.vectorizesection.stillNeedEmbeddings")}
-          </span>
+          <span>{localizeUi("ui.lorebooks.vectorizesection.missingEmbeddings", { count: missingCount })}</span>
         )}
         {excludeFromVectorization ? (
           <span>{localizeUi("ui.lorebooks.vectorizesection.thisLorebookExcludesEveryEntry")}</span>

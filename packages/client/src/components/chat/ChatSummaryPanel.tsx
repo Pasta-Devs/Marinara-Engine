@@ -2135,10 +2135,13 @@ export function ChatSummaryPanel({
     <div data-chat-summary>
       <p className={cn(NEUTRAL_PANEL_SUBTITLE, "mb-2 truncate")}>
         {hasEntries
-          ? localizeUi("chat.summary.headerActive", {
-              count: enabledEntryCount,
-              tokens: formatTokenCount(enabledTokenEstimate),
-            })
+          ? [
+              localizeUi("chat.activeContext.activeCount", { count: enabledEntryCount }),
+              localizeUi("ui.tokens.estimate", {
+                count: enabledTokenEstimate,
+                tokens: formatTokenCount(enabledTokenEstimate),
+              }),
+            ].join(" · ")
           : localizeUi("ui.chat.summarypopover.noSummariesYet")}
       </p>
 
@@ -4006,7 +4009,10 @@ function SummaryEntryEditor({
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-          ~{formatTokenCount(estimateChatSummaryTokens(draft.content))} {localizeUi("ui.agents.agenteditor.tokens")}
+          {localizeUi("ui.tokens.estimate", {
+            count: estimateChatSummaryTokens(draft.content),
+            tokens: formatTokenCount(estimateChatSummaryTokens(draft.content)),
+          })}
         </span>
         <div className="flex justify-end gap-1.5">
           <button
