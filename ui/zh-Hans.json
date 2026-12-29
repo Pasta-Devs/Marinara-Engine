@@ -3303,6 +3303,7 @@
   "desktop.channel.restoredDetail": "备份之后的更改在 {{folder}} 中。",
   "desktop.channel.restoreDetail": "{{reason}}“恢复”会从 {{folder}} 取回 {{label}} 启动之前的数据，并把之后的更改保留在旁边。",
   "desktop.channel.restoreFailed": "无法恢复你的数据",
+  "desktop.channel.restoreFailedDetail": "部分数据无法放回文件存储文件夹，请在再次启动 Marinara Engine 之前从 {{folder}} 把它复制回去。",
   "desktop.channel.restoreQuestion": "要恢复 {{label}} 之前的数据吗？",
   "desktop.channel.sourceModeBusy": "源代码模式正在构建它的副本。请等它完成后，再切换发行通道。",
   "desktop.channel.sourceModeGoesOff": "源代码模式将被关闭。你的源代码副本会保留在原处。",

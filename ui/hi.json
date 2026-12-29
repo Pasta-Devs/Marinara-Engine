@@ -3300,6 +3300,7 @@
   "desktop.channel.restoredDetail": "बैकअप के बाद किए गए बदलाव {{folder}} में हैं।",
   "desktop.channel.restoreDetail": "{{reason}} रीस्टोर करने पर {{label}} शुरू होने से पहले का आपका डेटा {{folder}} से वापस आ जाता है, और बाद के बदलाव उसके पास रखे जाते हैं।",
   "desktop.channel.restoreFailed": "आपका डेटा रीस्टोर नहीं हो सका",
+  "desktop.channel.restoreFailedDetail": "आपके डेटा का कुछ हिस्सा फ़ाइल स्टोरेज फ़ोल्डर में वापस नहीं रखा जा सका, इसलिए Marinara Engine को फिर से शुरू करने से पहले उसे {{folder}} से वापस कॉपी करें।",
   "desktop.channel.restoreQuestion": "{{label}} से पहले का अपना डेटा रीस्टोर करें?",
   "desktop.channel.sourceModeBusy": "सोर्स मोड अभी अपनी कॉपी बिल्ड कर रहा है। उसके पूरा होने तक रुकें, फिर रिलीज़ चैनल दोबारा बदलें।",
   "desktop.channel.sourceModeGoesOff": "सोर्स मोड बंद हो जाएगा। सोर्स कोड की आपकी कॉपी जहाँ है वहीं रहेगी।",

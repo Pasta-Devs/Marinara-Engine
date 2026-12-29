@@ -3303,6 +3303,7 @@
   "desktop.channel.restoredDetail": "Les changements faits après la sauvegarde sont dans {{folder}}.",
   "desktop.channel.restoreDetail": "{{reason}} « Restaurer » ramène tes données d'avant le démarrage de {{label}}, depuis {{folder}}, et garde les changements plus récents à côté.",
   "desktop.channel.restoreFailed": "Tes données n'ont pas pu être restaurées",
+  "desktop.channel.restoreFailedDetail": "Une partie de tes données n'a pas pu être remise dans le dossier de stockage des fichiers. Recopie-la depuis {{folder}} avant de redémarrer Marinara Engine.",
   "desktop.channel.restoreQuestion": "Restaurer tes données d'avant {{label}} ?",
   "desktop.channel.sourceModeBusy": "Le mode source est en train de compiler sa copie. Attends qu'il ait fini, puis change à nouveau de canal de publication.",
   "desktop.channel.sourceModeGoesOff": "Le mode source sera désactivé. Ta copie du code source reste où elle est.",

@@ -3300,6 +3300,7 @@
   "desktop.channel.restoredDetail": "Los cambios hechos después de la copia de seguridad están en {{folder}}.",
   "desktop.channel.restoreDetail": "{{reason}} «Restaurar» recupera tus datos de antes de que se iniciara {{label}}, desde {{folder}}, y guarda los cambios posteriores al lado.",
   "desktop.channel.restoreFailed": "No se pudieron restaurar tus datos",
+  "desktop.channel.restoreFailedDetail": "Parte de tus datos no se pudo devolver a la carpeta de almacenamiento de archivos, así que cópiala desde {{folder}} antes de volver a iniciar Marinara Engine.",
   "desktop.channel.restoreQuestion": "¿Restaurar tus datos de antes de {{label}}?",
   "desktop.channel.sourceModeBusy": "El modo código fuente está compilando su copia. Espera a que termine y luego vuelve a cambiar el canal de versiones.",
   "desktop.channel.sourceModeGoesOff": "Se desactivará el modo código fuente. Tu copia del código fuente se queda donde está.",
