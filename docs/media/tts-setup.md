@@ -128,12 +128,14 @@ If that account is deleted or that source is no longer offered, for example afte
 
 ### Random NPC voices (Game Mode only)
 
-This setting gives voices from a shared pool to minor game characters that Game Mode tracks. It has no effect in Roleplay or Conversation.
+This setting gives minor game characters that Game Mode tracks a voice from the ones you tick. It has no effect in Conversation. In Roleplay, it works only with **Roleplay speaker extractor** on, for speakers without a voice.
 
-1. In **Random NPC voices**, turn on **Use default voices for random NPCs**.
-2. Tick voices in **Male NPC defaults** and **Female NPC defaults**. If no ElevenLabs voices load, enter a voice ID there and click **Add voice ID**.
+1. In **Random NPC voices**, turn on **Choose voices for random NPCs**. Marinara ticks the voices it knows to be male or female.
+2. In **Voices for male NPCs** and **Voices for female NPCs**, tick each of your voices that NPCs may use. If no ElevenLabs voices load, enter a voice ID there and click **Add voice ID**.
 
-A tracked NPC without a personal voice gets a stable pick from the matching pool and keeps it for the session. An NPC with an assigned voice keeps that voice. NPCs with unclear gender pick from both pools. If the app cannot find labeled male or female voices, each pool uses the full list.
+Each list starts with the voices known to be of that gender. Voices whose gender is not known come after them and start unticked. Your own cloned and designed voices are often among these. You can tick such a voice in both lists. If no voice is known to be of a list's gender, that list shows every voice, and all of them start ticked.
+
+A tracked NPC without a personal voice gets a stable pick from the matching list and keeps it for the session. An NPC with an assigned voice keeps that voice. NPCs with unclear gender pick from both lists.
 
 To pick the voice of one NPC yourself, use that NPC's row in the Adventure Journal. See [NPC voices](../game/party-and-npcs.md#npc-voices).
 
