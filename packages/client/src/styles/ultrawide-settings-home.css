@@ -261,7 +261,8 @@
 /* ── A chat with windows docked beside it (Trackers, Chat settings) ──
    Below wide the docked columns stay against the sidebar and the chat takes the room between (overhaul.css). From
    wide up the chat keeps the page width and the docked columns sit right beside it, the group centred in the main
-   area (V-82): Trackers · messages · Chat settings, instead of a window at each far edge. */
+   area (V-82): Trackers · messages · Chat settings, instead of a window at each far edge. The chat's picture still
+   reaches the row's ends (overhaul.css, [data-dock-bleed]). */
 @container mari-main (min-width: 120rem) {
   :root[data-overhaul="on"] .mari-dock-row[data-dock-columns] > .mari-dock-row__chat {
     flex: 0 1 var(--ov-page-max, 82rem);

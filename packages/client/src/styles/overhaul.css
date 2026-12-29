@@ -22409,6 +22409,26 @@ button.ov-conn-card__name:hover b {
   min-height: 0;
   flex-direction: column;
 }
+/* A centred dock row on ultrawide (ultrawide-settings-home.css, V-82) leaves empty bands at its ends: the chat's
+   picture and the layers over it reach out under the whole row (WindowDock.tsx useDockRowBleed sets the bands), so
+   the wrappers between the chat cell and the picture stop clipping it and the row clips instead. The docked
+   columns stay over the picture. */
+.mari-dock-row[data-dock-bleed] > .mari-dock-column {
+  z-index: 1;
+}
+.mari-dock-row[data-dock-bleed] > .mari-dock-row__chat > .mari-app-background-paint,
+.mari-dock-row[data-dock-bleed]
+  > .mari-dock-row__chat
+  > .mari-app-background-paint
+  > :is([data-component="ChatArea.Roleplay"], [data-component="ChatArea.Conversation"]),
+.mari-dock-row[data-dock-bleed] [data-component="ChatArea.Conversation"] > div,
+.mari-dock-row[data-dock-bleed] [data-component="ChatArea.Conversation"] > div > .mari-chat-area {
+  overflow: visible;
+}
+.mari-dock-row[data-dock-bleed] [data-conversation-backdrop] {
+  left: calc(-1 * var(--mari-dock-bleed-left, 0px));
+  right: calc(-1 * var(--mari-dock-bleed-right, 0px));
+}
 .mari-dock-column {
   position: relative;
   display: flex;
