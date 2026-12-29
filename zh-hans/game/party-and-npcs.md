@@ -147,7 +147,7 @@ GM 会随着故事推进添加、移除和转交物品，并说明由谁携带�
 <a id="npc-voices"></a>
 ### NPC 声音
 
-开启语音合成后，每一行 NPC 都会显示 **Voice:**(声音) 和这个 NPC 说话用的声音。**Automatic**(自动) 是 Game Mode 给它分配的声音：同名角色的声音、从 **Random NPC voices**(随机 NPC 声音) 里挑选的声音，或者你的默认声音。参见 [Text to Speech (TTS) 设置](../media/tts-setup.md#random-npc-voices-game-mode-only)。
+开启语音合成后，每一行 NPC 都会显示 **Voice:**(声音) 和这个 NPC 说话用的声音。**Automatic**(自动) 是 Game Mode 给它分配的声音：同名角色的声音、从 **Random NPC voices**(随机 NPC 声音) 里挑选的声音，或者你的默认声音。参见 [Text to Speech (TTS) 设置](../media/tts-setup.md#random-npc-voices)。
 
 1. 选择 NPC 下方的 **Voice:**。
 2. 在列表里选一个声音。它会立即保存，并且只在这局游戏里，在旁白和战斗中朗读这个 NPC 的台词。

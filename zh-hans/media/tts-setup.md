@@ -134,16 +134,18 @@ Audio 账号在 **Edit model** 和 **Voice settings** 窗口中均有自己的 *
 
 如果该账号被删除，或该来源不再提供（例如删除内置模型之后），旁白会退回使用角色声音的模型和旁白声音。在你选择另一个来源之前，**Voice settings** 会在 **Narrator source** 下方提示这一情况。
 
-<a id="random-npc-voices-game-mode-only"></a>
+<a id="random-npc-voices"></a>
 
-### 随机 NPC 声音（仅限 Game Mode）
+### 随机 NPC 声音
 
-这项设置会从共用声音池中为 Game Mode 追踪的次要游戏角色分配声音。在 Roleplay 和 Conversation 里没有效果。
+这项设置会从你勾选的声音中，为 Game Mode 追踪的次要游戏角色分配声音。在 Conversation 里没有效果。在 Roleplay 里，只有开启 **Roleplay speaker extractor** 时才起作用，而且只用于没有指定声音的说话人。
 
-1. 在 **Random NPC voices**(随机 NPC 声音) 里开启 **Use default voices for random NPCs**(为随机 NPC 使用默认声音)。
-2. 在 **Male NPC defaults**(男性 NPC 默认声音) 和 **Female NPC defaults**(女性 NPC 默认声音) 里勾选声音。如果没有加载到 ElevenLabs 声音，在那里输入语音 ID，然后点击 **Add voice ID**(添加语音 ID)。
+1. 在 **Random NPC voices**(随机 NPC 声音) 里开启 **Choose voices for random NPCs**(为随机 NPC 选择语音)。Marinara 会勾选已知为男声或女声的声音。
+2. 在 **Voices for male NPCs**(男性 NPC 语音) 和 **Voices for female NPCs**(女性 NPC 语音) 里，勾选所有可供 NPC(玩家之外的角色) 使用的声音。如果没有加载到 ElevenLabs 声音，在那里输入语音 ID，然后点击 **Add voice ID**(添加语音 ID)。
 
-被追踪的 NPC(玩家之外的角色) 如果没有单独配声，会从对应的声音池里得到一个固定的选择，并在整个会话中保持不变。已指定声音的 NPC 保留那个声音。性别不明确的 NPC 从两个池子里挑选。如果应用找不到标注为男声或女声的声音，每个池子都使用完整的声音列表。
+每个列表最前面是已知属于相应性别的声音。性别未知的声音排在后面，一开始没有勾选。你自己克隆或设计的声音往往就在其中。这样的声音可以在两个列表里都勾选。如果没有任何声音已知属于某个性别，对应的列表就会显示所有声音，而且一开始全部勾选。
+
+被追踪的 NPC 如果没有单独配声，会从对应的列表里得到一个固定的选择，并在整个会话中保持不变。已指定声音的 NPC 保留那个声音。性别不明确的 NPC 从两个列表里挑选。
 
 想自己为某一个 NPC 选声音，就在冒险日志里使用这个 NPC 所在的那一行。参见 [NPC 声音](../game/party-and-npcs.md#npc-voices)。
 
@@ -261,7 +263,7 @@ Marinara 会把生成的音频保存在你的浏览器里，同一句话不会�
 
 Gacha Forge 使用 **Voice** 工作选中的账号和其中为角色分配的声音。
 
-- 开启 **Read character dialogue**(朗读角色对白)，就会朗读已分配声音的导入角色的对白。这个开关在新世界设置的 **Lore**(世界设定) 步骤里；已有世界则在 Gacha Forge 自己的世界设置里。没有 Engine 角色 ID 的生成单位、NPC 和没有声音的角色都保持静音，除非你在世界设置里把旁边的 **Voice other characters**(朗读其他角色，默认关闭) 也开启。那时会使用[随机 NPC 声音](#random-npc-voices-game-mode-only)里的声音。旁白和想法从不朗读。Gacha Forge 绝不会仅因为名字相同，就给某个单位使用另一个角色的声音。
+- 开启 **Read character dialogue**(朗读角色对白)，就会朗读已分配声音的导入角色的对白。这个开关在新世界设置的 **Lore**(世界设定) 步骤里；已有世界则在 Gacha Forge 自己的世界设置里。没有 Engine 角色 ID 的生成单位、NPC 和没有声音的角色都保持静音，除非你在世界设置里把旁边的 **Voice other characters**(朗读其他角色，默认关闭) 也开启。那时会使用[随机 NPC 声音](#random-npc-voices)里的声音。旁白和想法从不朗读。Gacha Forge 绝不会仅因为名字相同，就给某个单位使用另一个角色的声音。
 - 只要 **Voice** 工作的设置不是 **Off**，即可使用所选的 Audio 账号。
 - Game 自带的音乐和音效不需要生成账号。要创作新曲目，在 Gacha Forge 里开启 **Generate music and sound effects**(生成音乐和音效)，并在 **Audio connection**(音频连接) 下选择一个 Music & Sound Effects 账号。该字段在开启生成后才会出现。主页、战斗、首领战、故事场景和角色故事的曲目在首次需要时生成，之后重复使用。这些请求使用你的服务账号。见[生成音乐和音效](music.md#generate-music-and-sound-effects)。
 - 右上角的静音按钮会同时静音音乐、对白和音效。Gacha Forge 的视觉设置里有这三者各自的音量控制（可以调到零），以及自动播放的暂停时长（默认 **3 秒**，在文字显示完毕且语音对白结束之后开始）。选项仍然等待玩家选择。离开场景时，语音对白会被取消。离开世界会停止它的音频。

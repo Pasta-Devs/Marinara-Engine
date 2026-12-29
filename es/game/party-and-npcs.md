@@ -153,7 +153,7 @@ Cuando un NPC tiene el mismo nombre que una de tus tarjetas de personaje, las il
 
 ### Voces de los NPC
 
-Cuando el texto a voz está activado, cada fila de NPC muestra **Voice:** (Voz) y la voz con la que habla ese NPC. **Automatic** (Automática) es la voz que le da Game Mode: la voz de un personaje con el mismo nombre, una elección de **Random NPC voices** (Voces aleatorias para NPC) o tu voz predeterminada. Consulta [Configuración de Text to Speech (TTS)](../media/tts-setup.md#random-npc-voices-game-mode-only).
+Cuando el texto a voz está activado, cada fila de NPC muestra **Voice:** (Voz) y la voz con la que habla ese NPC. **Automatic** (Automática) es la voz que le da Game Mode: la voz de un personaje con el mismo nombre, una elección de **Random NPC voices** (Voces aleatorias para NPC) o tu voz predeterminada. Consulta [Configuración de Text to Speech (TTS)](../media/tts-setup.md#random-npc-voices).
 
 1. Selecciona **Voice:** debajo del NPC.
 2. Elige una voz de la lista. Se guarda al instante y lee las líneas del NPC en la narración y en el combate, solo en esta partida.

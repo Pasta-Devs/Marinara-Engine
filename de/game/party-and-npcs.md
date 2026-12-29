@@ -151,7 +151,7 @@ Hat ein NPC denselben Namen wie eine deiner Charakterkarten, verwenden Szenenbil
 
 ### NPC-Stimmen
 
-Ist die Sprachausgabe eingeschaltet, zeigt jede NPC-Zeile **Voice:** (Stimme) und die Stimme, mit der dieser NPC spricht. **Automatic** (automatisch) ist die Stimme, die der Game Mode ihm gibt: die Stimme eines Charakters mit demselben Namen, eine Auswahl aus **Random NPC voices** (zufällige NPC-Stimmen) oder deine Standardstimme. Siehe [Text to Speech (TTS) einrichten](../media/tts-setup.md#random-npc-voices-game-mode-only).
+Ist die Sprachausgabe eingeschaltet, zeigt jede NPC-Zeile **Voice:** (Stimme) und die Stimme, mit der dieser NPC spricht. **Automatic** (automatisch) ist die Stimme, die der Game Mode ihm gibt: die Stimme eines Charakters mit demselben Namen, eine Auswahl aus **Random NPC voices** (zufällige NPC-Stimmen) oder deine Standardstimme. Siehe [Text to Speech (TTS) einrichten](../media/tts-setup.md#random-npc-voices).
 
 1. Wähl unter dem NPC **Voice:**.
 2. Wähl in der Liste eine Stimme. Sie wird sofort gespeichert und liest in Erzählung und Kampf vor, was der NPC sagt – nur in diesem Spiel.

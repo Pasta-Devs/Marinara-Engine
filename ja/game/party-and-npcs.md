@@ -151,7 +151,7 @@ NPCの名前が自分のキャラクターカードのどれかと同じ場合�
 
 ### NPCの声
 
-音声合成がオンのとき、各NPCの行には**Voice:**(声)と、そのNPCが話すときの声が表示されます。**Automatic**(自動)は、Game ModeがそのNPCに割り当てる声で、同じ名前のキャラクターの声、**Random NPC voices**(NPCのランダムな声)から選ばれた声、デフォルトの声のいずれかです。[Text to Speech (TTS)の設定](../media/tts-setup.md#random-npc-voices-game-mode-only)を参照してください。
+音声合成がオンのとき、各NPCの行には**Voice:**(声)と、そのNPCが話すときの声が表示されます。**Automatic**(自動)は、Game ModeがそのNPCに割り当てる声で、同じ名前のキャラクターの声、**Random NPC voices**(NPCのランダムな声)から選ばれた声、デフォルトの声のいずれかです。[Text to Speech (TTS)の設定](../media/tts-setup.md#random-npc-voices)を参照してください。
 
 1. NPCの下にある**Voice:**を選択します。
 2. 一覧から声を選びます。選んだ声はすぐに保存され、このゲームでだけ、語りと戦闘でのNPCのせりふを読み上げます。

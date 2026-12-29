@@ -134,16 +134,18 @@ Marinara utilise la voix du narrateur quand le locuteur d'une réplique est Narr
 
 Si ce compte est supprimé ou si cette source n'est plus proposée, par exemple après la suppression du modèle intégré, la narration revient au modèle des voix des personnages et à la voix du narrateur. **Voice settings** le signale sous **Narrator source** jusqu'à ce que tu choisisses une autre source.
 
-<a id="random-npc-voices-game-mode-only"></a>
+<a id="random-npc-voices"></a>
 
-### Voix aléatoires des PNJ (Game Mode uniquement)
+### Voix aléatoires des PNJ
 
-Ce réglage attribue des voix provenant d'une réserve commune aux personnages secondaires du jeu que Game Mode suit, les PNJ (personnages non-joueurs). Il n'a aucun effet en Roleplay ni en Conversation.
+Ce réglage donne aux personnages secondaires du jeu que Game Mode suit, les PNJ (personnages non-joueurs), une voix parmi celles que tu coches. Il n'a aucun effet en Conversation. En Roleplay, il ne fonctionne que si **Roleplay speaker extractor** est activé, pour les locuteurs sans voix.
 
-1. Dans **Random NPC voices** (voix aléatoires des PNJ), active **Use default voices for random NPCs** (utiliser des voix par défaut pour les PNJ aléatoires).
-2. Coche des voix dans **Male NPC defaults** (voix par défaut des PNJ masculins) et **Female NPC defaults** (voix par défaut des PNJ féminins). Si aucune voix ElevenLabs ne se charge, saisis-y un identifiant de voix et clique sur **Add voice ID** (ajouter un ID de voix).
+1. Dans **Random NPC voices** (voix aléatoires des PNJ), active **Choose voices for random NPCs** (choisir des voix pour les PNJ aléatoires). Marinara coche les voix dont il sait qu'elles sont masculines ou féminines.
+2. Dans **Voices for male NPCs** (voix des PNJ masculins) et **Voices for female NPCs** (voix des PNJ féminins), coche chacune de tes voix que les PNJ peuvent utiliser. Si aucune voix ElevenLabs ne se charge, saisis-y un identifiant de voix et clique sur **Add voice ID** (ajouter un ID de voix).
 
-Un PNJ suivi sans voix personnelle reçoit une voix stable tirée de la réserve correspondante et la garde pendant toute la session. Un PNJ à qui une voix a été attribuée garde cette voix. Les PNJ dont le genre est incertain puisent dans les deux réserves. Si l'application ne trouve pas de voix étiquetées masculines ou féminines, chaque réserve utilise la liste complète.
+Chaque liste commence par les voix dont on sait qu'elles sont de ce genre. Les voix dont le genre est inconnu viennent ensuite et ne sont pas cochées au départ. Les voix que tu as clonées ou créées en font souvent partie. Tu peux cocher une telle voix dans les deux listes. Si aucune voix n'est identifiée comme étant du genre d'une liste, cette liste affiche toutes les voix, et elles sont toutes cochées au départ.
+
+Un PNJ suivi sans voix personnelle reçoit une voix stable tirée de la liste correspondante et la garde pendant toute la session. Un PNJ à qui une voix a été attribuée garde cette voix. Les PNJ dont le genre est incertain puisent dans les deux listes.
 
 Pour choisir toi-même la voix d'un PNJ, utilise sa ligne dans l'Adventure Journal. Voir [Les voix des PNJ](../game/party-and-npcs.md#npc-voices).
 
@@ -261,7 +263,7 @@ La génération de musique et d'effets sonores utilise un compte **Musique et ef
 
 Gacha Forge utilise le compte sélectionné pour la tâche **Voix** et ses attributions de voix par personnage.
 
-- Active **Read character dialogue** (lire les dialogues des personnages) pour lire les dialogues des personnages importés auxquels une voix a été attribuée. Ce réglage se trouve à l'étape de configuration **Lore** (contexte de l'univers) d'un nouveau monde, ou dans les réglages de monde propres à Gacha Forge pour un monde existant. Les unités générées sans identifiant de personnage de Marinara Engine, les PNJ et les personnages sans voix restent silencieux, sauf si tu actives aussi **Voice other characters** (donner une voix aux autres personnages, désactivé par défaut), à côté de ce réglage dans les réglages du monde. Il utilise les voix de [Voix aléatoires des PNJ](#random-npc-voices-game-mode-only). La narration et les pensées restent toujours silencieuses. Gacha Forge n'attribue jamais la voix d'un autre personnage à une unité uniquement parce que leurs noms correspondent.
+- Active **Read character dialogue** (lire les dialogues des personnages) pour lire les dialogues des personnages importés auxquels une voix a été attribuée. Ce réglage se trouve à l'étape de configuration **Lore** (contexte de l'univers) d'un nouveau monde, ou dans les réglages de monde propres à Gacha Forge pour un monde existant. Les unités générées sans identifiant de personnage de Marinara Engine, les PNJ et les personnages sans voix restent silencieux, sauf si tu actives aussi **Voice other characters** (donner une voix aux autres personnages, désactivé par défaut), à côté de ce réglage dans les réglages du monde. Il utilise les voix de [Voix aléatoires des PNJ](#random-npc-voices). La narration et les pensées restent toujours silencieuses. Gacha Forge n'attribue jamais la voix d'un autre personnage à une unité uniquement parce que leurs noms correspondent.
 - Un compte Audio sélectionné peut être utilisé quand la tâche **Voice** n'est pas sur **Off**.
 - La musique et les effets sonores fournis avec Game n'ont besoin d'aucun compte de génération. Pour composer de nouvelles pistes, active **Generate music and sound effects** (générer de la musique et des effets sonores) dans Gacha Forge et choisis un compte Music & Sound Effects sous **Audio connection** (connexion audio). Ce champ apparaît quand la génération est activée. Les pistes de Home, des combats, des boss, des scènes de l'histoire et des histoires de personnages sont générées au premier besoin, puis réutilisées. Ces requêtes utilisent ton compte chez le service. Voir [Générer de la musique et des effets sonores](music.md#generate-music-and-sound-effects).
 - Le bouton muet en haut à droite coupe ensemble la musique, les dialogues et les effets sonores. Les réglages visuels de Gacha Forge proposent des commandes de volume distinctes pour les trois, jusqu'à zéro, ainsi que la pause de lecture automatique (**3 seconds** par défaut, après l'affichage du texte et les éventuels dialogues parlés). Les choix attendent toujours le joueur. Les dialogues parlés sont annulés quand tu quittes une scène. Quitter le monde arrête son audio.

@@ -134,16 +134,18 @@ ElevenLabs 목소리를 하나도 불러오지 못하면 목소리를 고르는 
 
 그 계정이 삭제되거나, 내장 모델을 제거한 뒤처럼 그 소스를 더 이상 고를 수 없게 되면 서술은 캐릭터 목소리에 쓰는 모델과 내레이터 목소리로 돌아갑니다. 다른 소스를 고를 때까지 **Voice settings**의 **Narrator source** 아래에 이 내용이 표시됩니다.
 
-<a id="random-npc-voices-game-mode-only"></a>
+<a id="random-npc-voices"></a>
 
-### 랜덤 NPC 목소리(Game Mode 전용)
+### 랜덤 NPC 목소리
 
-이 기능은 Game Mode가 추적하는 비중이 작은 게임 캐릭터에게 공용 목록에서 목소리를 골라 지정합니다. Roleplay나 Conversation에서는 아무 효과가 없습니다.
+이 기능은 Game Mode가 추적하는 비중이 작은 게임 캐릭터에게 체크한 목소리 중 하나를 지정합니다. Conversation에서는 아무 효과가 없습니다. Roleplay에서는 **Roleplay speaker extractor**가 켜져 있을 때만, 지정된 목소리가 없는 화자에게 적용됩니다.
 
-1. **Random NPC voices**(랜덤 NPC 음성)에서 **Use default voices for random NPCs**(랜덤 NPC에 기본 음성 사용)를 켜세요.
-2. **Male NPC defaults**(남성 NPC 기본값)와 **Female NPC defaults**(여성 NPC 기본값)에서 쓸 목소리에 체크하세요. ElevenLabs 목소리를 불러오지 못하면 그곳에 음성 ID를 입력하고 **Add voice ID**(음성 ID 추가)를 클릭하세요.
+1. **Random NPC voices**(랜덤 NPC 음성)에서 **Choose voices for random NPCs**(랜덤 NPC에 사용할 음성 선택)를 켜세요. 남성이나 여성으로 확인된 목소리에는 Marinara가 체크해 둡니다.
+2. **Voices for male NPCs**(남성 NPC 음성)와 **Voices for female NPCs**(여성 NPC 음성)에서 NPC(플레이어가 아닌 캐릭터)가 써도 되는 목소리에 모두 체크하세요. ElevenLabs 목소리를 불러오지 못하면 그곳에 음성 ID를 입력하고 **Add voice ID**(음성 ID 추가)를 클릭하세요.
 
-개인 목소리가 없는 추적 대상 NPC(플레이어가 아닌 캐릭터)는 해당 묶음에서 일정하게 정해진 목소리를 받고, 세션 동안 그 목소리를 유지합니다. 목소리가 배정된 NPC는 그 목소리를 그대로 씁니다. 성별이 분명하지 않은 NPC는 두 묶음 모두에서 고릅니다. 앱이 남성이나 여성으로 표시된 목소리를 찾지 못하면 각 묶음은 전체 목록을 사용합니다.
+각 목록에는 해당 성별로 확인된 목소리가 먼저 나옵니다. 성별을 알 수 없는 목소리는 그 뒤에 나오며, 처음에는 체크되어 있지 않습니다. 직접 복제하거나 디자인한 목소리가 여기에 속하는 경우가 많습니다. 이런 목소리는 두 목록 모두에서 체크해도 됩니다. 목록의 성별로 확인된 목소리가 하나도 없으면 그 목록에는 모든 목소리가 표시되고, 처음부터 전부 체크되어 있습니다.
+
+개인 목소리가 없는 추적 대상 NPC는 해당 목록에서 일정하게 정해진 목소리를 받고, 세션 동안 그 목소리를 유지합니다. 목소리가 배정된 NPC는 그 목소리를 그대로 씁니다. 성별이 분명하지 않은 NPC의 목소리는 두 목록 모두에서 고릅니다.
 
 NPC 한 명의 목소리를 직접 고르려면 Adventure Journal에서 그 NPC의 행을 사용하세요. [NPC 목소리](../game/party-and-npcs.md#npc-voices)를 참고하세요.
 
@@ -261,7 +263,7 @@ Marinara는 같은 줄을 두 번 생성하지 않도록 생성한 오디오를 
 
 Gacha Forge는 **Voice** 작업에서 고른 계정과 캐릭터별 목소리 설정을 사용합니다.
 
-- **Read character dialogue**(캐릭터 대사 읽기)를 켜면 목소리가 지정된 가져온 캐릭터의 대사를 읽습니다. 이 옵션은 새 월드의 **Lore**(배경 설정) 설정 단계에 있고, 기존 월드라면 Gacha Forge 자체의 월드 설정에 있습니다. Engine 캐릭터 ID가 없는 생성 유닛, NPC, 목소리가 없는 캐릭터는 월드 설정에서 이 옵션 옆에 있는 **Voice other characters**(다른 캐릭터도 읽기, 기본값: 꺼짐)까지 켜지 않으면 소리를 내지 않습니다. 켜면 [랜덤 NPC 목소리](#random-npc-voices-game-mode-only)의 목소리를 씁니다. 내레이션과 생각은 읽지 않습니다. Gacha Forge는 이름이 같다는 이유만으로 유닛에 다른 캐릭터의 목소리를 지정하지 않습니다.
+- **Read character dialogue**(캐릭터 대사 읽기)를 켜면 목소리가 지정된 가져온 캐릭터의 대사를 읽습니다. 이 옵션은 새 월드의 **Lore**(배경 설정) 설정 단계에 있고, 기존 월드라면 Gacha Forge 자체의 월드 설정에 있습니다. Engine 캐릭터 ID가 없는 생성 유닛, NPC, 목소리가 없는 캐릭터는 월드 설정에서 이 옵션 옆에 있는 **Voice other characters**(다른 캐릭터도 읽기, 기본값: 꺼짐)까지 켜지 않으면 소리를 내지 않습니다. 켜면 [랜덤 NPC 목소리](#random-npc-voices)의 목소리를 씁니다. 내레이션과 생각은 읽지 않습니다. Gacha Forge는 이름이 같다는 이유만으로 유닛에 다른 캐릭터의 목소리를 지정하지 않습니다.
 - **Voice** 작업이 **Off**가 아니면 선택한 Audio 계정을 쓸 수 있습니다.
 - 기본 제공 Game 음악과 효과음에는 생성 계정이 필요 없습니다. 새 트랙을 작곡하려면 Gacha Forge에서 **Generate music and sound effects**(음악과 효과음 생성)를 켜고 **Audio connection**(오디오 연결)에서 Music & Sound Effects 계정을 고르세요. 이 항목은 생성을 켜면 나타납니다. 홈, 전투, 보스, 스토리 장면, 캐릭터 스토리 트랙은 처음 필요할 때 생성된 뒤 재사용됩니다. 이 요청은 내 서비스 계정을 사용합니다. [음악과 효과음 생성하기](music.md#generate-music-and-sound-effects)를 참고하세요.
 - 오른쪽 위 음소거 버튼은 음악, 대사, 효과음을 함께 끕니다. Gacha Forge의 화면 설정에는 이 세 가지의 개별 음량 조절(0 포함)과 자동 재생 대기 시간(기본값 **3초**, 텍스트 표시와 음성 대사가 끝난 뒤 시작)이 있습니다. 선택지는 여전히 플레이어를 기다립니다. 장면을 떠나면 음성 대사가 취소됩니다. 월드를 떠나면 그 월드의 오디오가 멈춥니다.

@@ -155,6 +155,8 @@ GLM 5.3 和 GLM 5.4 始终会思考，所以 Marinara 发送给它们的 **Reaso
 
 请用 DeepSeek 自己的按钮连接 DeepSeek，不要把 **OpenAI** 指向 DeepSeek 的地址。OpenAI 服务只认 OpenAI 自家的模型，所以配上 DeepSeek 模型时会隐藏生成参数控件，你的设置也几乎都不会发送出去。
 
+DeepSeek 在高峰时段以外按半价收费。想查看现在适用哪种价格、什么时候变化，点击账号行上的 **⋯**，选择 **Edit account**，然后看 **Usage and balance** 部分。
+
 ### AI Horde
 
 **AI Horde** 是一个免费网络，由志愿者在自己的电脑上运行模型。它的按钮会建立一个使用 AI Horde 地址的 **OpenAI-compatible**(OpenAI 兼容) 账号。
