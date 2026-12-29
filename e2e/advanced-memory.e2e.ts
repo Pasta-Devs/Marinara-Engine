@@ -1771,16 +1771,16 @@ test("Advanced Memory Decision connection is optional and persists for its chat 
     await expect(settings.getByText("Advanced Memory Recall", { exact: true })).toBeVisible();
     const toggle = settings.getByRole("switch", { name: /^Use Decision model/ });
     await expect(toggle).not.toBeChecked();
-    const decisionField = () => settings.getByRole("button", { name: /^Memory Decision connection/ });
+    const decisionField = () => settings.getByRole("button", { name: /^Memory Decision model/ });
     await expect(decisionField()).toHaveCount(0);
     await captureThemes(page, info, "memory-decision-off");
     await settings.getByText("Use Decision model", { exact: true }).click();
     const picker = decisionField();
     await expect(picker).toBeEnabled();
     await expect(picker).toHaveAttribute("data-connection-value", "");
-    await expect(settings.getByText(/Choose a usable Decision connection/)).toBeVisible();
+    await expect(settings.getByText(/Choose a usable Decision model/)).toBeVisible();
     await picker.click();
-    const pickerWindow = page.getByRole("dialog", { name: "Model for Memory Decision connection", exact: true });
+    const pickerWindow = page.getByRole("dialog", { name: "Model for Memory Decision", exact: true });
     await expect(pickerWindow).toBeVisible();
     await pickerWindow
       .locator(`[data-switcher-extra="${connection.id}"], [data-switcher-entry="${connection.id}"]`)
@@ -1788,7 +1788,7 @@ test("Advanced Memory Decision connection is optional and persists for its chat 
       .click();
     await expect(pickerWindow).toHaveCount(0);
     await expect.poll(async () => (await status()).settings.decisionConnectionId).toBe(connection.id);
-    await expect(settings.getByText(/Choose a usable Decision connection/)).toHaveCount(0);
+    await expect(settings.getByText(/Choose a usable Decision model/)).toHaveCount(0);
     await captureThemes(page, info, "memory-decision-on");
     await page.reload();
     await expect(page.locator("textarea[data-chat-composer]")).toBeVisible();
@@ -1799,7 +1799,7 @@ test("Advanced Memory Decision connection is optional and persists for its chat 
     await page.reload();
     await expect(page.locator("textarea[data-chat-composer]")).toBeVisible();
     settings = await openMemory();
-    await expect(settings.getByText(/Choose a usable Decision connection/)).toBeVisible();
+    await expect(settings.getByText(/Choose a usable Decision model/)).toBeVisible();
     await settings.getByText("Use Decision model", { exact: true }).click();
     await expect.poll(async () => (await status()).settings.decisionEnabled).toBe(false);
     await expect(decisionField()).toHaveCount(0);

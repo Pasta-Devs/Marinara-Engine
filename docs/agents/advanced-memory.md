@@ -79,7 +79,7 @@ Advanced Memory finds scene changes in those messages again and summarizes the s
 A decision model is a small model that answers yes-or-no questions. It is off by default and saved per chat.
 
 1. Turn on **Use Decision model** in Advanced Memory.
-2. Pick a model in **Memory Decision connection**. It lists the built-in decision models that can answer and your saved Decision accounts. A stopped built-in model starts when it is needed. See [Decision Models](../connections/decision-models.md).
+2. Pick a model in **Memory Decision model**. It lists the built-in decision models that can answer and your saved Decision accounts. A stopped built-in model starts when it is needed. See [Decision Models](../connections/decision-models.md).
 
 This choice is separate from the global Decision default.
 

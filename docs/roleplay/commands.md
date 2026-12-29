@@ -12,7 +12,7 @@ Commands are actions a character can take on its own in a Roleplay chat. The cha
 - **Combat**: add the Combat agent to this chat.
 - **Soundtrack**: add the Music DJ agent, and turn agents on.
 - **Whisper**: use a solo chat, or a group chat with **Individual** generation.
-- **Sound Cues**: nothing extra to play sounds from Game Assets. To generate new sounds, choose a Music & Sound Effects connection with sound effects on.
+- **Sound Cues**: nothing extra to play sounds from Game Assets. To generate new sounds, choose a Music & Sound Effects account with sound effects on.
 - **Gallery Pictures**: pictures with a description in each character's Gallery. Up to 20 of the newest are offered, leaving out emojis and stickers. See [Describe pictures](../characters/galleries.md#describe-pictures).
 - **Documents**, **HTML Artifacts**, **Masks**, **Personal Notes**, **Reminders**, **Rolls**, **Direct Messages**, **Interruptions**: nothing extra.
 
@@ -38,8 +38,8 @@ Turn on **Sound Cues** to let a character play a short sound with `[sound: descr
 
 | Option                               | When no sound effect matches                                                                                                    |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| **Library, then generate** (default) | Marinara generates a new sound with the **Sound effects connection** and saves it in Game Assets, where later cues can find it. |
-| **Library only**                     | No sound plays. Marinara generates nothing, so you need no connection.                                                          |
+| **Library, then generate** (default) | Marinara generates a new sound with the **Sound effects account** and saves it in Game Assets, where later cues can find it.    |
+| **Library only**                     | No sound plays. Marinara generates nothing, so you need no account.                                                             |
 
 If it did not work: with **Library only**, upload a sound whose file name says what it is, or turn on **Match assets by meaning**.
 
