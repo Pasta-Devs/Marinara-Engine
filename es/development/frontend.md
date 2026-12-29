@@ -80,7 +80,7 @@ El store persistido (en localStorage mediante el middleware `persist` de Zustand
 - Streaming: `enableStreaming` y `streamingSpeed`.
 - Tema de Conversation: colores del degradado para las burbujas de mensaje.
 - Sonido: `convoNotificationSound` y `rpNotificationSound`.
-- Comportamiento: `confirmBeforeDelete`, `enterToSendRP`, `enterToSendConvo`, `weatherEffects` y `guideGenerations`.
+- Comportamiento: `enterToSendRP`, `enterToSendConvo`, `weatherEffects` y `guideGenerations`.
 - Navegación: `rightPanel`, `rightPanelOpen`, `sidebarOpen`, `settingsTab`, todos los campos `*DetailId` y `modal`.
 - Diseño de la barra lateral: `sidebarSide` (`"right"` o `"left"`, con `"right"` como valor predeterminado, sincronizado entre dispositivos y restablecido a `"right"` por `resetAppearanceSettings`), y `sidebarWidth` / `rightPanelWidth` (se mantienen iguales; léelos con `selectSharedSidebarWidth`).
 

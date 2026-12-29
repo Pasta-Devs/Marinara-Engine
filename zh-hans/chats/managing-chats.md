@@ -54,8 +54,6 @@ Marinara 会创建并打开这个聊天，旁边同时打开 **Chat Settings**(�
 
 如果这个聊天有好几个分支，对话框会说明有几个，并提供 **Delete This Branch Only**(只删除这个分支) 或 **Delete All N branches**(删除全部 N 个分支)。想在不删除聊天的前提下管理分支，见[删除分支](branches.md#delete-a-branch)。
 
-这些对话框由全应用范围的设置 **Confirm before deleting**(删除前确认) 控制。它默认开启，在 **Settings → General**(设置 → 常规) 里。
-
 ## 聊天文件夹
 
 文件夹用来在一个模式选项卡内给聊天分组。

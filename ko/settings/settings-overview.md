@@ -44,7 +44,7 @@
 
 | 섹션 | 제어하는 내용 |
 | --- | --- |
-| **App Behavior** | 언어, 삭제 안전 장치, 표시/숨김 스위치. [App Behavior](#app-behavior)를 참고하세요. |
+| **App Behavior** | 언어, 채팅의 **Help**(도움말) 버튼, 업적, **Music Player**(음악 플레이어). [App Behavior](#app-behavior)를 참고하세요. |
 | **Notifications** | 알림 소리, 브라우저 알림과 Android 알림, ntfy를 통한 푸시 알림. [Notifications](#notifications)를 참고하세요. |
 | **Responses** | 스트리밍, 다듬기, **Messages per page**(한 번에 표시할 메시지 수). [메시지 보내기와 스트리밍](../chats/sending-and-streaming.md)을 참고하세요. |
 | **Input & Editing** | **Send on Enter**(엔터 키로 전송), **Quick replies**(퀵 리플라이), 스와이프와 편집 단축키. [Input and Editing](#input-and-editing)을 참고하세요. |
@@ -58,8 +58,7 @@
 | --- | --- |
 | **Language** | 인터페이스 언어를 정합니다. 모델 프롬프트나 채팅 내용은 바꾸지 않습니다. 아직 번역되지 않은 글은 영어로 표시됩니다. 아랍어는 오른쪽에서 왼쪽으로 읽는 배치를 씁니다. 새로 설치하면 가장 먼저 언어를 묻습니다. 기본값: 영어. |
 | **Documentation Language**(문서 언어) | 내장 가이드의 언어를 정합니다. 아래 내용을 참고하세요. 기본값: 영어. |
-| **Confirm before deleting**(삭제 전 확인하기) | Marinara가 채팅, 캐릭터 등의 항목을 영구히 삭제하기 전에 확인합니다. 기본값: 켜짐. |
-| **Hide chat Help button**(채팅 도움말 버튼 숨기기) | Conversation, Roleplay, Game 채팅에서 **Help**(도움말) 버튼을 숨깁니다. 기본값: 꺼짐. |
+| **Chat Help button**(채팅 도움말 버튼) | Conversation, Roleplay, Game 채팅에 **Help**(도움말) 버튼을 표시합니다. 기본값: 켜짐. |
 | **Show Android status bar**(Android 상태 표시줄 표시) | 시간, 배터리, 알림 아이콘을 Marinara 위에 계속 표시합니다. Android 앱에서만 작동합니다. 기본값: 꺼짐. |
 | **Achievements**(업적) | 업적을 기록하고, 잠금 해제 알림과 홈 화면의 북마크 및 위젯을 표시합니다. [업적](../home/achievements.md)을 참고하세요. 기본값: 켜짐. |
 | **Music Player**(음악 플레이어) | 작은 Music Player를 표시합니다. **Agents**(에이전트) → **Agent Organizer**에서 받는 **Music DJ** 에이전트가 필요하며, 설치하기 전까지 흐리게 표시됩니다. [음악](../media/music.md)을 참고하세요. 기본값: 켜짐. |
@@ -127,7 +126,7 @@ Marinara는 알림에 기본 내장 소리를 재생합니다. 직접 고른 소
 | **Up arrow edits last message**(위쪽 화살표로 마지막 메시지 편집) | 입력란이 비어 있을 때 Up Arrow를 누르면 마지막 메시지를 편집합니다. |
 | **Double-click edits messages in Roleplay**(더블 클릭으로 메시지 편집) | Roleplay 메시지를 더블 클릭하면 편집합니다. |
 
-**Responses** 섹션에는 **Enable streaming**(스트리밍 활성화), **Streaming speed**(스트리밍 속도), **Trim incomplete sentences from the response**(응답에서 완성되지 않은 문장 제거), **Add a new line before /continue text**(/continue 텍스트 앞에 새 줄 추가)(기본값은 켜짐), **Messages per page**가 있습니다. [메시지 보내기와 스트리밍](../chats/sending-and-streaming.md)을 참고하세요. 메시지 조작은 [메시지 조작](../chats/messages.md)을 참고하세요.
+**Responses** 섹션에는 **Stream responses**(스트리밍 활성화), **Streaming speed**(스트리밍 속도), **Trim incomplete sentences from the response**(응답에서 완성되지 않은 문장 제거), **Add a new line before /continue text**(/continue 텍스트 앞에 새 줄 추가)(기본값은 켜짐), **Messages per page**가 있습니다. [메시지 보내기와 스트리밍](../chats/sending-and-streaming.md)을 참고하세요. 메시지 조작은 [메시지 조작](../chats/messages.md)을 참고하세요.
 
 <a id="text-rules"></a>
 

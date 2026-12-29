@@ -166,7 +166,7 @@ Wyszukiwarka ustawień, omnibar i Professor Mari odczytują nazwy ustawień z `S
 `packages/client/src/lib/settings-registry.ts`. Każda kontrolka ma tam `labelKey` i `descriptionKey` obok angielskich
 `label` i `description`. Użyj ponownie istniejącego klucza kontrolki, gdy jej angielski tekst jest taki sam; w przeciwnym
 razie dodaj do `en.json` klucz `settings.search.<id>.label` lub `.description`, z identyfikatorem kontrolki w camelCase
-(na przykład `settings.search.hideChatHelpButton.description`). `pnpm localization:check` zgłasza błąd, gdy kontrolka
+(na przykład `settings.search.musicPlayer.description`). `pnpm localization:check` zgłasza błąd, gdy kontrolka
 nie ma klucza, gdy klucza brakuje w `en.json` albo gdy angielski tekst w rejestrze nie zgadza się już z tekstem w `en.json`.
 
 ## Interfejsy pobieranych agentów

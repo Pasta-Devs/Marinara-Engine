@@ -159,7 +159,7 @@ pnpm localization:ui-check
 `SETTINGS_SEARCHABLE_CONTROLS`から読み取ります。そこにある各コントロールは、英語の`label`と`description`の隣に`labelKey`と
 `descriptionKey`を持ちます。英語のテキストが同じなら、そのコントロールの既存のキーを再利用してください。そうでなければ、コントロールIDを
 camelCaseにして、`settings.search.<id>.label`または`.description`を`en.json`に追加します(例:
-`settings.search.hideChatHelpButton.description`)。コントロールにキーがない場合、キーが`en.json`にない場合、レジストリーの英語が
+`settings.search.musicPlayer.description`)。コントロールにキーがない場合、キーが`en.json`にない場合、レジストリーの英語が
 `en.json`のテキストと一致しなくなった場合は、`pnpm localization:check`が失敗します。
 
 ## ダウンロードして追加するエージェントの画面

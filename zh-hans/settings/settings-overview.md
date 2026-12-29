@@ -42,7 +42,7 @@
 
 | 部分 | 控制内容 |
 | --- | --- |
-| **App Behavior** | 语言、删除保护、显示和隐藏开关。参见[应用行为](#app-behavior)。 |
+| **App Behavior** | 语言、聊天的 **Help** 按钮、成就和 **Music Player**。参见[应用行为](#app-behavior)。 |
 | **Notifications** | 通知提示音、浏览器和 Android 通知，以及通过 ntfy 发送的推送通知。参见[通知](#notifications)。 |
 | **Responses** | 流式输出、裁剪和 **Messages per page**(每页消息数)。参见[发送消息与流式输出](../chats/sending-and-streaming.md)。 |
 | **Input & Editing** | **Send on Enter**(按 Enter 发送)、**Quick replies**(快捷回复)，以及滑动和编辑快捷操作。参见[输入与编辑](#input-and-editing)。 |
@@ -56,8 +56,7 @@
 | --- | --- |
 | **Language** | 设置界面语言。它不会改变模型提示词或聊天内容。尚未翻译的文字会以英语显示。阿拉伯语采用从右到左的排版。新安装后会先问你用哪种语言。默认值：英语。 |
 | **Documentation Language** | 设置内置指南的语言。见下文。默认值：英语。 |
-| **Confirm before deleting** | 在 Marinara 永久删除聊天、角色或其他条目之前进行询问。默认值：开启。 |
-| **Hide chat Help button** | 隐藏 Conversation、Roleplay 和 Game 聊天中的 **Help** 按钮。默认值：关闭。 |
+| **Chat Help button** | 在 Conversation、Roleplay 和 Game 聊天中显示 **Help** 按钮。默认值：开启。 |
 | **Show Android status bar** | 让时间、电量和通知图标始终显示在 Marinara 上方。仅在 Android 应用中生效。默认值：关闭。 |
 | **Achievements** | 记录成就，显示解锁提示，以及首页书签和小组件。参见[成就](../home/achievements.md)。默认值：开启。 |
 | **Music Player** | 显示紧凑的音乐播放器。它需要先从 **Agents → Agent Organizer** 中安装 **Music DJ** 智能体，安装之前一直是灰显状态。参见[音乐](../media/music.md)。默认值：开启。 |
@@ -125,7 +124,7 @@ Marinara 为通知播放内置提示音。想使用你自己的声音：
 | **Up arrow edits last message** | 输入框为空时按 Up Arrow，即可编辑上一条消息。 |
 | **Double-click edits messages in Roleplay**(双击编辑消息) | 双击 Roleplay 消息即可编辑它。 |
 
-**Responses** 部分包含 **Enable streaming**(启用流式输出)、**Streaming speed**(流式速度)、**Trim incomplete sentences from the response**(裁掉回复中不完整的句子)、**Add a new line before /continue text**(在 /continue 文本前添加新行)（默认开启）和 **Messages per page**(每页消息数)。参见[发送消息与流式输出](../chats/sending-and-streaming.md)。消息操作请参见[消息操作](../chats/messages.md)。
+**Responses** 部分包含 **Stream responses**(启用流式输出)、**Streaming speed**(流式速度)、**Trim incomplete sentences from the response**(裁掉回复中不完整的句子)、**Add a new line before /continue text**(在 /continue 文本前添加新行)（默认开启）和 **Messages per page**(每页消息数)。参见[发送消息与流式输出](../chats/sending-and-streaming.md)。消息操作请参见[消息操作](../chats/messages.md)。
 
 ### 文本规则
 
