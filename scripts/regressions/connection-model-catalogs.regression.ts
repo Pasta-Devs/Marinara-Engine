@@ -416,19 +416,26 @@ try {
   };
   const fetchList = (id: string) => app.inject({ method: "GET", url: `/connections/${id}/models?refresh=true` });
   assert.equal(await highest(first.id), "xhigh");
-  reasoningLists["second"] = [{ id: "vendor/may-stop", reasoning: { mandatory: false, supported_efforts: ["low"] } }];
-  const second = (await storage.create({
-    name: "reasoning openrouter 2",
-    provider: "openrouter",
-    baseUrl,
-    apiKey: "fixture-reasoning-second",
-    model: "vendor/other",
-  } as never))!;
-  assert.equal((await fetchList(second.id)).statusCode, 200);
-  assert.equal(await highest(second.id, first.id), "low", "an older copy does not replace a newer one");
+  const fetchedCopy = async (key: string, level: string) => {
+    reasoningLists[key] = [{ id: "vendor/may-stop", reasoning: { mandatory: false, supported_efforts: [level] } }];
+    const connection = (await storage.create({
+      name: `reasoning ${key}`,
+      provider: "openrouter",
+      baseUrl,
+      apiKey: `fixture-reasoning-${key}`,
+      model: "vendor/other",
+    } as never))!;
+    assert.equal((await fetchList(connection.id)).statusCode, 200);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    return connection;
+  };
+  // Nothing has read the older copy yet when the newer one is in use.
+  const olderCopy = await fetchedCopy("older", "medium");
+  const newerCopy = await fetchedCopy("newer", "low");
+  assert.equal(await highest(newerCopy.id, olderCopy.id, first.id), "low", "an older copy does not replace a newer one");
   delete reasoningLists.openrouter![0]!.reasoning;
   assert.equal((await fetchList(first.id)).statusCode, 200);
-  assert.equal(await highest(first.id, second.id), "high", "levels the list no longer names are forgotten");
+  assert.equal(await highest(first.id, newerCopy.id), "high", "levels the list no longer names are forgotten");
 
   // A level saved for another model stays selected on the button of the level it goes out as.
   assert.deepEqual(
