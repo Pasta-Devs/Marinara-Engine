@@ -36,6 +36,7 @@ import { usePageActivity } from "../../hooks/use-page-activity";
 import { useUncovered } from "../../hooks/use-uncovered";
 import { APP_SHOWS_YOUTUBE, AppYouTubePlayer, useAppYouTubePlace, type YTPlayer } from "../../lib/app-youtube-player";
 import { RUNS_ON_PHONE } from "../../lib/build-flags";
+import { translate } from "../../localization/i18n";
 
 interface SearchResult {
   videoId: string;
@@ -275,7 +276,7 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
         const res = await api.get<{ results: SearchResult[] }>(`/youtube/search?q=${encodeURIComponent(query)}`);
         const top = res.results?.[0];
         if (!top) {
-          if (!cancelled) setError(`No YouTube results for "${query}"`);
+          if (!cancelled) setError(translate("ui.chat.youtubeplayer.noResults", { query }));
           return;
         }
         const player = RUNS_ON_PHONE ? null : await ensurePlayer();
@@ -295,7 +296,8 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
         });
         if (!RUNS_ON_PHONE) setPaused(false);
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "YouTube playback failed");
+        if (!cancelled)
+          setError(err instanceof Error ? err.message : translate("ui.chat.youtubeplayer.youtubePlaybackFailed"));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -407,12 +409,16 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
   const hasPlayerContent = !!nowPlaying || loading || !!error;
   const showPlayer = active;
   const showsPlay = paused || (RUNS_ON_PHONE && !videoShown);
-  const displayTitle = loading ? "Finding a track..." : error ? error : (nowPlaying?.title ?? "YouTube");
-  const displaySubtitle = loading
-    ? "Searching YouTube"
+  const displayTitle = loading
+    ? localizeUi("ui.chat.youtubeplayer.findingATrack")
     : error
-      ? "Playback needs attention"
-      : (nowPlaying?.channel ?? nowPlaying?.mood ?? "Ready for Music DJ");
+      ? error
+      : (nowPlaying?.title ?? "YouTube");
+  const displaySubtitle = loading
+    ? localizeUi("ui.chat.youtubeplayer.searchingYoutube")
+    : error
+      ? localizeUi("ui.chat.localmusicplayer.playbackNeedsAttention")
+      : (nowPlaying?.channel ?? nowPlaying?.mood ?? localizeUi("ui.chat.localmusicplayer.readyForMusicDj"));
 
   const volumeMuted = playerVolume <= 0;
   const VolumeIcon = volumeMuted ? VolumeX : Volume2;

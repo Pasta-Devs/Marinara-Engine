@@ -3,12 +3,13 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
 import type { useOmnibarEntityRows } from "./use-omnibar-entity-rows";
-import { useUIStore } from "../../../stores/ui.store";
+import { useUIStore, type UIState } from "../../../stores/ui.store";
 import { useLocalizedUiText } from "../../../localization/use-localized-ui-text";
 import { OMNIBAR_SETTINGS_TOGGLE_BINDINGS } from "../../../lib/omnibar-settings-toggle-bindings";
 import type { OmnibarResult } from "../../../lib/omnibar-search";
 import { buildOmnibarControlResults, buildOmnibarChatControlResults } from "../../../lib/omnibar-results";
 import type { useUpdateChat, useUpdateChatMetadata } from "../../../hooks/use-chats";
+import { useUIStoreAtMinute } from "../../../hooks/use-seasonal-theme";
 import { useHiddenSettings } from "../../../hooks/use-source-mode";
 
 /** Every row the omnibar can rank without a server search: setting controls, the open chat's controls, commands and records. */
@@ -31,8 +32,9 @@ export function useOmnibarLocalResults({
   const localize = useLocalizedUiText();
   // One shallow-compared subscription for every settings-registry toggle the
   // omnibar can flip in place, so adding a binding never means adding a hook.
-  const settingsToggleValues = useUIStore(
-    useShallow((state) => {
+  // Read again every minute, because "Seasonal themes" follows the date too.
+  const settingsToggleValues = useUIStoreAtMinute(
+    useShallow((state: UIState) => {
       const values: Record<string, boolean> = {};
       for (const id in OMNIBAR_SETTINGS_TOGGLE_BINDINGS) values[id] = OMNIBAR_SETTINGS_TOGGLE_BINDINGS[id].get(state);
       return values;

@@ -28,8 +28,8 @@ The header goes in `catalogs` at the top level of the file, beside `gm`.
 ```
 
 - `id` and `label`: the id follows the sheet id rules, and the label is what the picker is called.
-- `holds`: `"rows"` (the default), `"creatures"` or `"items"`. A catalog of creatures is a bestiary that fights use, and a catalog of items lists things a party carries. Neither writes anything onto a sheet, declares `feeds`, or is ever offered by the picker. See [Creatures](ruleset-combat.md#creatures-a-bestiary-a-fight-reads) and [Items](ruleset-items.md) below.
-- `feeds`: the lists on your sheet that this catalog's entries may write into, one to eight of them. Required for a catalog of rows and refused on a catalog of creatures or items. An entry can never write into a list that is not here, and it can never write a value the list's columns could not hold.
+- `holds`: `"rows"` (the default), `"creatures"` or `"items"`. A catalog of creatures is a bestiary that fights use, and a catalog of items lists things a party carries. Neither writes anything onto a sheet, declares `feeds`, or is ever offered by the picker. See [Creatures](ruleset-combat.md#creatures-a-bestiary-a-fight-reads) and [Items](ruleset-items.md).
+- `feeds`: the lists on your sheet that this catalog's entries may write into, one to eight of them. Required for a catalog of rows, unless its entries only carry `grants` (see [What a pick gives](ruleset-character-builder.md#what-a-pick-gives)), and refused on a catalog of creatures or items. An entry can never write into a list that is not here, and it can never write a value the list's columns could not hold.
 - `filters`: optional, up to eight. What the picker can narrow the list by. A filter is a `number`, a `text` value, or `tags` (several words). `startFrom` names a sheet field whose value the picker filters by when it opens, so a character whose Calling is Tinker sees Tinker entries first.
 - `units`: optional. What a range or an area size in an entry's `mechanics` block means in your system.
 - `entries`: the entries themselves, up to 2,000 (see [An entry](#an-entry)).
@@ -57,7 +57,7 @@ The header goes in `catalogs` at the top level of the file, beside `gm`.
 - `label` and `summary`: what the picker shows. The summary is optional, one line, and up to 300 characters.
 - `filters`: the values for the filters the header declared. A `number` filter takes a number, a `text` filter takes one string, and a `tags` filter takes a list of strings.
 - `rows`: the rows that picking the entry adds to the sheet, one to six of them. `list` is one of the catalog's `feeds`, and `values` are keyed by that list's column ids.
-- `creature`: an opponent instead of rows, in a catalog that `holds` creatures. An entry has exactly one of `rows` or `creature`, and a creature has no `mechanics`. Its own actions describe what it does.
+- `creature`: an opponent instead of rows, in a catalog that `holds` creatures, or `item`: a thing to carry, in a catalog that `holds` items. An entry has exactly one of `rows`, `creature` or `item`, or only `grants`. A creature and an item have no `mechanics`: the creature's own actions and the `item` block describe what they do.
 
 Every value is checked against the target list's columns, so a mistyped column name or a number outside a column's range is reported with the entry it came from. Entries written inside the ruleset file are checked when the ruleset is loaded, which for an imported file means at import. A package's separate catalog file is checked with the ruleset file beside it when the package installs or its package file is imported, and again when the picker first asks for it, where a file with a mistake shows its reasons instead of any entries.
 
@@ -81,7 +81,7 @@ A feature with limited uses is two rows on a sheet: the feature itself, and the 
 
 ## Values the ruleset keeps up to date
 
-Once a row is picked, the player controls its numbers. One exception is worth having: a maximum that follows the character, such as uses equal to an ability score, or a class resource that grows with a level. A row may name up to four of its own number columns in a `scaled` map, and the sheet editor keeps those cells up to date.
+Once a row is picked, the player controls its numbers. One exception is worth having: a maximum that follows the character, such as uses equal to an ability score, or a class resource that grows with a level. A row may name up to four of its own columns in a `scaled` map, and the sheet editor keeps those cells up to date.
 
 ```json
 {
@@ -91,10 +91,10 @@ Once a row is picked, the player controls its numbers. One exception is worth ha
 }
 ```
 
-- The key is one of the list's `number` columns.
-- `from` is an ordinary value reference, the same closed vocabulary used everywhere else. Anything more complicated is a `derived` value your sheet declares, which `from` then points at (`"from": { "derived": "lay_on_hands_max" }`). No new arithmetic is added here.
+- The key is one of the list's `number` columns, or a `text` or `enum` column with `texts` in place of `table` (Capability API 1.411, see [Ruleset Mechanics](ruleset-mechanics.md)).
+- `from` is an ordinary value reference, the same closed vocabulary used everywhere else. Anything more complicated is a `derived` value your sheet declares, which `from` then points at (`"from": { "derived": "lay_on_hands_max" }`). No new arithmetic is added here, and it cannot read a value that adds up a list.
 - `table` is optional. With it, the reference's value is looked up in a step table, which is how a level gives a number: `"scaled": { "max": { "from": { "field": "level" }, "table": [[1, 2], [3, 3], [6, 4]] } }`.
-- `values` must still hold a plain number for the column, and a row that leaves it out is refused. The row uses that number before any sheet is known, and keeps it on a sheet that has no such reference.
+- `values` must still hold a plain value for the column, and a row that leaves it out is refused. The row uses that value before any sheet is known, and keeps it on a sheet that has no such reference.
 - A row with `scaled` must be the entry's only row for that list, so a marked row on a sheet always matches one spec, or (Capability API 1.92) every row the entry writes to that list must carry its own name in the list's name column (its pools' `nameColumn`, else its first text column). The sheet's row is then matched to its spec by that name, so one trait can give two uses that each grow on their own; a row the player renames is left alone.
 
 The value is worked out when the sheet is edited and never when it is read, so the number stored in a row is always the number shown. The value is adjusted to fit its column: clamped to the column's `min` and `max`, and rounded down when the column takes whole numbers. In the example above, a character with Heart 3 has three uses and one with Heart 0 or less has none. The row stays on their sheet with 0 uses, and because a counter with a maximum of 0 is not a pool, there is nothing to spend in play.
@@ -135,7 +135,7 @@ A ruleset may opt into changes to the permanent build with `sheet.advancement`:
 }
 ```
 
-Only include field ids your sheet declares as number or text (`text` or `longtext`), at most 24. The booleans allow all abilities, skills or saves respectively; omitted or false means no permission. An empty permission set, unknown field, unsupported field type or unknown key is refused on import. `text` is optional guidance of at most 400 prompt-safe characters. Without `advancement`, the existing commands behave as before and every `advance` request is refused.
+Only include field ids your sheet declares as number or text (`text` or `longtext`), at most 24, or 64 with Capability API 1.219. The booleans allow all abilities, skills or saves respectively; omitted or false means no permission. An empty permission set, unknown field, unsupported field type or unknown key is refused on import. `text` is optional guidance of at most 400 prompt-safe characters. Without `advancement`, every `advance` request is refused.
 
 ```
 [sheet: op="advance" field="xp" by="250" who="party"]
@@ -154,7 +154,7 @@ The Engine saves the build on the game's card through the same metadata storage 
 
 ## The `use` command: letting the Game Master spend a price you wrote
 
-While it narrates, the Game Master keeps each sheet up to date with `[sheet: ...]` commands: `spend`, `restore` (`heal` means the same thing), `damage`, `temp`, `track`, `condition`, `note` and `rest`. A ruleset that ships catalogs gets one more:
+While it narrates, the Game Master keeps each sheet up to date with `[sheet: ...]` commands, such as `spend`, `restore` (`heal` means the same thing), `damage`, `temp`, `track`, `condition`, `note` and `rest`. A ruleset with a catalog of rows also gets `use`:
 
 ```
 [sheet: who="Mira" op="use" name="Fireball"]

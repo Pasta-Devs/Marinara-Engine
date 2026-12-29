@@ -1,9 +1,10 @@
 // The UI store's saved settings: old and current tracker settings migrate to the same clean values, Send on Enter
 // stays on the device while other settings sync, and every synced setting is also kept in browser storage. Also two
-// store defaults: Narrator avatar cycling starts on, and opening a preset remembers which tab was asked for. Conversation
-// bubble and message box widths are clamped wherever they are saved or loaded. Last, the helpers the client's other
-// browser-only settings use: blocked storage reads as nothing saved, and a refused write is dropped; and the one-off
-// media query read, which answers no match where there is no window or no matchMedia.
+// store defaults: Narrator avatar cycling starts on, and opening a preset remembers which tab was asked for. Reset
+// Appearance puts back every setting of its tab. Conversation bubble and message box widths are clamped wherever they
+// are saved or loaded. Last, the helpers the client's other browser-only settings use: blocked storage reads as nothing
+// saved, and a refused write is dropped; and the one-off media query read, which answers no match where there is no
+// window or no matchMedia.
 // Reduce motion and effects follows the desktop app's Hardware acceleration (#11698) without overriding the person's own
 // choice, at each start and through a synced copy.
 import assert from "node:assert/strict";
@@ -24,6 +25,7 @@ Object.defineProperty(globalThis, "localStorage", {
 const { normalizeConversationWidthPercent, pickSyncedSettings, useUIStore } =
   await import("../../../packages/client/src/stores/ui.store.js");
 const { omitLocalOnlySettings } = await import("../../../packages/client/src/hooks/use-settings-sync.js");
+const { areSeasonalThemesOn } = await import("../../../packages/client/src/lib/seasonal-themes.js");
 assert.equal(useUIStore.getState().compactAppHeader, false, "Compact navigation must be opt-in");
 assert.equal(useUIStore.getState().fullWidthTopBar, false, "The full-width top bar must be opt-in");
 useUIStore.getState().setFullWidthTopBar(true);
@@ -119,6 +121,35 @@ assert.deepEqual(
   { conversationBubbleWidthPercent: null, conversationMessageBoxWidthPercent: null },
   "Reset appearance turns both Conversation widths off",
 );
+// #12011: the reset covers the whole Appearance tab, the seasonal switch with its yearly part included.
+{
+  const tab = {
+    sidebarWidth: 440,
+    rightPanelWidth: 440,
+    boldDialogue: false,
+    disableInlineNameGradients: true,
+    quoteFormat: "typographic" as const,
+    convertLatexSymbols: false,
+    seasonalThemesDisabled: true,
+    seasonalThemeOffYears: { newyearsday: 2027 },
+    gameInstantTextReveal: true,
+    gameTextSpeed: 90,
+    gameAutoPlayDelay: 9000,
+  };
+  const defaults = useUIStore.getInitialState();
+  useUIStore.setState(tab);
+  useUIStore.getState().resetAppearanceSettings();
+  for (const key of Object.keys(tab) as Array<keyof typeof tab>) {
+    assert.notDeepEqual(tab[key], defaults[key], `${key} was changed before the reset`);
+    assert.deepEqual(useUIStore.getState()[key], defaults[key], `Reset appearance resets ${key}`);
+  }
+  // Turned off in its greeting only: the main switch was never touched, and the reset still brings the holiday back.
+  const newYearsDay = new Date(2027, 0, 2, 12);
+  useUIStore.setState({ seasonalThemeOffYears: { newyearsday: 2027 } });
+  assert.equal(areSeasonalThemesOn(useUIStore.getState(), newYearsDay), false);
+  useUIStore.getState().resetAppearanceSettings();
+  assert.equal(areSeasonalThemesOn(useUIStore.getState(), newYearsDay), true, "The seasonal switch reads as on");
+}
 function pick(
   settings: Partial<Record<"conversationBubbleWidthPercent" | "conversationMessageBoxWidthPercent", unknown>>,
 ) {
@@ -173,6 +204,30 @@ assert.deepEqual(followHardwareAcceleration(early, false), {}, "a change made be
 assert.equal(savedReducedEffectsSetBy({ reduceAmbientEffects: true }, "app"), "person", "it is not the app's any more");
 assert.equal(savedReducedEffectsSetBy({ reduceAmbientEffects: false }, null), null, "nor is it before the first start");
 assert.equal(savedReducedEffectsSetBy({ reduceAmbientEffectsSetBy: "app" }, null), "app");
+// #11997: "Confirm before deleting" is gone. A saved or synced copy that still has its answer loads the settings around
+// it and drops the answer at the next save.
+{
+  const { merge, partialize } = useUIStore.persist.getOptions();
+  const old = { confirmBeforeDelete: false, messagesPerPage: 45 };
+  const loaded = merge!(structuredClone(old), useUIStore.getState());
+  assert.equal(loaded.messagesPerPage, 45);
+  assert.ok(!("confirmBeforeDelete" in (partialize(loaded) as object)), "a reload does not save it again");
+  assert.ok(!("confirmBeforeDelete" in pickSyncedSettings(loaded)), "nor does it reach the server or another device");
+  const synced = omitLocalOnlySettings(old);
+  assert.ok(!("confirmBeforeDelete" in pickSyncedSettings({ ...useUIStore.getState(), ...synced })));
+}
+// #11998: the switch in Search shows the saved "hidden" the other way round, as "Chat Help button".
+{
+  const { OMNIBAR_SETTINGS_TOGGLE_BINDINGS } =
+    await import("../../../packages/client/src/lib/omnibar-settings-toggle-bindings.js");
+  const helpButton = OMNIBAR_SETTINGS_TOGGLE_BINDINGS["hide-chat-help-button"]!;
+  assert.equal(helpButton.get(useUIStore.getState()), true, "the button shows by default");
+  helpButton.set(false);
+  assert.equal(useUIStore.getState().chatHelpButtonHidden, true, "off hides it");
+  assert.equal(helpButton.get(useUIStore.getState()), false);
+  helpButton.set(true);
+  assert.equal(useUIStore.getState().chatHelpButtonHidden, false);
+}
 const migrateUiSettings = useUIStore.persist.getOptions().migrate;
 assert.ok(migrateUiSettings, "The UI store must retain its persisted-state migration");
 const representativeTrackerSettings = {

@@ -40,12 +40,12 @@ If it did not work: **Push Story** does not respond while a reply is generating.
 
 The **Secret plot** panel is below **Run Interval**.
 
-1. Click **Reveal spoilers**. It reads **Reveal empty arc** if the AI has not written an arc yet. While hidden, the panel shows "Spoilers hidden". Click **Hide spoilers** to hide it again.
+1. Click **Secret plot** to open the panel, then click **Reveal spoilers**. It reads **Reveal empty arc** if the AI has not written an arc yet. While hidden, the panel shows "Spoilers hidden". Click **Hide spoilers** to hide it again.
 2. Edit the fields you want:
    - **Arc description**: the overall hidden storyline.
    - **Protagonist arc**: where your character is heading.
    - **Character arc**: where one chosen character is heading.
-   - **Completed**: tick it when the arc is finished.
+   - **Completed**: turn it on when the arc is finished.
 3. Use the save button to keep your changes.
 
 To throw the arc away and have the AI write a new one, click **Regenerate**. A dialog titled "Regenerate Secret Plot" asks you to confirm. Choose **Regenerate** to replace the arc, or **Keep Current Arc** to cancel.

@@ -46,12 +46,10 @@ interface LibraryToolbarProps {
   tabActive?: boolean;
   tone: LibraryToolbarTone;
   /**
-   * The row above the actions. One entry renders a full-width button (Agents' Agent Organizer); two render the
-   * Download / Open Library segmented row of Characters and Personas.
+   * The full-width button above the actions (Download, or the Agents panel's Agent Organizer).
    */
   library?: {
     download: LibraryRowButton & { badge?: string };
-    openLibrary?: LibraryRowButton;
     /** The row's data-component, for e2e and theme hooks (CharacterLibraryActions …). */
     dataComponent?: string;
   };
@@ -221,7 +219,7 @@ export function ActionContent({
 }
 
 /**
- * One long button split by "|": Download | Open Library, and the Presets panel's Prompts | Regexes | Tools |
+ * One long button split by "|": the library Download row, and the Presets panel's Prompts | Regexes | Tools |
  * Profiles, so every panel's top row has the same height and look.
  */
 export function SegmentedButtons({
@@ -434,31 +432,28 @@ export function LibraryToolbar({
 
   return (
     <>
-      {library &&
-        (library.openLibrary ? (
-          <SegmentedButtons
-            buttons={[{ ...library.download, tour: `download-${tone}` }, library.openLibrary]}
-            dataComponent={library.dataComponent}
-          />
-        ) : (
-          <Button
-            onClick={library.download.onClick}
-            variant="primary"
-            className="w-full text-xs"
-            data-component={library.dataComponent}
-            title={library.download.title}
-          >
-            <library.download.icon size="0.875rem" />
-            {library.download.label}
-            {library.download.badge && (
-              <span className="rounded-md bg-[var(--marinara-chat-chrome-accent,var(--primary))] px-1.5 py-0.5 text-[0.625rem] font-semibold leading-none text-[var(--primary-foreground)]">
-                {library.download.badge}
-              </span>
-            )}
-          </Button>
-        ))}
+      {library && (
+        <Button
+          onClick={library.download.onClick}
+          variant="primary"
+          className={cn("w-full whitespace-nowrap text-xs", library.download.disabledReason && UNAVAILABLE_BUTTON)}
+          data-component={library.dataComponent}
+          data-tour={`download-${tone}`}
+          // aria-disabled, not disabled: the click still reaches the handler, which says why.
+          aria-disabled={library.download.disabledReason ? true : undefined}
+          title={library.download.disabledReason ?? library.download.title}
+        >
+          <library.download.icon size="0.875rem" />
+          {library.download.label}
+          {library.download.badge && (
+            <span className="rounded-md bg-[var(--marinara-chat-chrome-accent,var(--primary))] px-1.5 py-0.5 text-[0.625rem] font-semibold leading-none text-[var(--primary-foreground)]">
+              {library.download.badge}
+            </span>
+          )}
+        </Button>
+      )}
 
-      {/* Add and Import / Export: two equal halves aligned with the Download | Open Library row above. */}
+      {/* Add and Import / Export: two equal halves aligned with the Download row above. */}
       <div ref={actionRowRef} className="flex gap-2">
         <button
           type="button"

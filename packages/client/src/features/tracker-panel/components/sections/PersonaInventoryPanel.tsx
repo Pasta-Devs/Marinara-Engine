@@ -128,7 +128,7 @@ export function PersonaInventoryPanel({
     y: number;
     zoom: number;
   } | null>(null);
-  const personaName = visibleText(persona?.name, "Persona");
+  const personaName = visibleText(persona?.name, localizeUi("chat.settingsProfile.builder.slot.persona"));
   const personaExpression = spriteExpression?.trim() ?? "";
   const spritePersonaId = personaExpression && persona?.id ? persona.id : null;
   const { data: personaSprites } = useCharacterSprites(spritePersonaId);

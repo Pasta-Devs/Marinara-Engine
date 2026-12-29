@@ -12,7 +12,7 @@ export async function translateDraftText(text: string): Promise<string | null> {
     const translated = await translateText(trimmed, "input");
     const next = translated.trim();
     if (!next) {
-      toast.error("Translation returned an empty message.");
+      toast.error(translate("chat.translation.empty"));
       return null;
     }
     return next;

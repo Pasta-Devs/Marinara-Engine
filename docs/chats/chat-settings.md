@@ -74,7 +74,7 @@ Which sections you see depends on the chat mode. The **Impersonate** section is 
 - **Function Calling**: Lets the model use tools (functions) in this chat.
 - **Translation**: Automatic message translation. See [Message Translation](../integrations/message-translation.md).
 
-Conversation chats also have Autonomous Messaging (characters message you first), Commands (actions characters take on their own), **Automatic Summarization** and notes sections. They are covered in [Conversation Mode: Getting Started](../conversation/getting-started.md).
+Conversation chats also have Autonomous Messaging (characters message you first), Commands (actions characters take on their own) and **Automatic Summarization**. They are covered in [Conversation Mode: Getting Started](../conversation/getting-started.md).
 
 ## Choose the model for a chat
 
@@ -107,7 +107,7 @@ A settings profile is a saved bundle of chat settings you can apply to other cha
 
 These buttons are in the title bar.
 
-- **Help** (the **?**) shows labels that explain the chat's controls. On a phone it closes Chat Settings first. To hide it, turn on **Settings → General → App Behavior → Hide chat Help button**.
+- **Help** (the **?**) shows labels that explain the chat's controls. On a phone it closes Chat Settings first. To hide it, turn off **Settings → General → App Behavior → Chat Help button**.
 - **Reset View** (the circular arrow) asks you to confirm, then restores this chat's starting layout. See [Each chat keeps its own layout](windows-and-layouts.md#each-chat-keeps-its-own-layout).
 - **Favorite layout** (the star) saves this arrangement for new chats. See [Choose a layout for new chats](windows-and-layouts.md#choose-a-layout-for-new-chats).
 - **Tracker Panel** (the die) turns the panel on or off in a Roleplay chat that uses agents or Advanced Memory. On a computer it opens beside the chat. On a phone or tablet, a movable button opens it. It also changes the Tracker Panel preference in **Settings → Appearance**.

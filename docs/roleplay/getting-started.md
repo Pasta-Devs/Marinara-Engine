@@ -9,7 +9,7 @@ Pick Roleplay for a story scene. Pick [Conversation](../conversation/getting-sta
 Before you start: add an account in the **Connections** panel. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
 1. Click **Chats** in the top bar, then click the **RP** tab.
-2. Click the **+** button near the top of the chat list. Its tooltip reads **New Roleplay**.
+2. Click **Add** (the **+** button) near the top of the chat list. Its tooltip reads **New Roleplay**.
 
 The chat opens with **Chat Settings** and a setup wizard of five steps. Only the account is required. You can change everything later.
 
@@ -40,13 +40,13 @@ Open **Chat Settings** (the sliders button in the chat), go to **Agents**, and f
 | **Default Side**                              | **Left** or **Right**: the side new sprites start on.                   |
 | **Expression Avatars**                        | When on, message avatars use the character's current expression sprite. |
 
-The four size and opacity sliders are saved in this browser only. They do not sync to other devices.
+The size, opacity, side and position of sprites are saved in this browser only. They do not sync to other devices.
 
 To move sprites by hand:
 
-1. Click **Arrange**, the button on the scene. It becomes **Done**.
-2. Drag a sprite, then click the small check above it to confirm.
-3. Click **Done** to finish. **Reset** clears all custom placements.
+1. Click **Arrange** in the **Expression Engine** card. It becomes **Done**.
+2. Drag the sprites where you want them. Each one saves when you let go.
+3. Click **Done**, or the small check above a sprite, to finish. **Reset** clears all custom placements.
 
 To set an expression by typing, send `/emote happy` for the scene, or `/emote "Aria" angry` for one character. Send `/emote` alone to list each character's expressions.
 
@@ -73,7 +73,7 @@ For a longer note, drag the bottom corner of the box on a computer. Author's Not
 - **Activity** tab: the outputs agents saved, called thought bubbles. Dismiss one, or use **Clear all**. Custom agent outputs show here too.
 - While agents work, its icon turns into a spinner. If an agent fails, a dot shows on the icon until you open it.
 - Failed agents are listed with a retry button. You can also stop running agents, re-run the trackers, and use **Clear Trackers**.
-- **Injections** tab: shown only when **Debug mode** is on (**Settings → Advanced**). It lists the prompt snippets that writer-style agents saved before the last reply. These agents include **Prose Guardian**, which rewrites replies to match your style rules, and the **Narrative Director**, which steers the plot. You can view, edit and re-run a snippet. An edit changes only what is used when you regenerate that same reply, so regeneration stays repeatable. It does not change the reply on screen.
+- **Injections** tab: shown only when **Debug mode** is on (**Settings → Advanced**). It lists the text that agents added to the prompt of the last reply, such as **Knowledge Retrieval**, **Knowledge Router** or a custom agent. You can view and edit a snippet, and re-run it unless it comes from one of these two Knowledge agents. An edit changes only what is used when you regenerate that same reply, so regeneration stays repeatable. It does not change the reply on screen.
 
 For all agents, see [Agents: AI Helpers for Your Chats](../agents/agents-overview.md). For the story-steering agent, see [Narrative Director and Secret Plot](narrative-director.md).
 

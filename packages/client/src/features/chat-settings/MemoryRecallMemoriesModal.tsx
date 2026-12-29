@@ -6,7 +6,8 @@ import {
   estimateTextTokens,
   looksMostlyNonEnglish,
 } from "@marinara-engine/shared";
-import { useTranslation as useUiTranslation } from "react-i18next";
+import { Trans, useTranslation as useUiTranslation } from "react-i18next";
+import { translate } from "../../localization/i18n";
 import {
   useChatMemories,
   useDeleteChatMemory,
@@ -43,7 +44,7 @@ function estimateMemoryTokens(memories: ChatMemoryChunk[]): number {
 }
 
 function formatMemoryChunkCount(count: number): string {
-  return `${formatNumber(count)} ${count === 1 ? "memory chunk" : "memory chunks"}`;
+  return translate("ui.chat.memoryRecall.chunkCount", { count, formatted: formatNumber(count) });
 }
 
 const MEMORY_CONTENT_CLASS =
@@ -182,8 +183,8 @@ export function MemoryRecallMemoriesModal({
     try {
       const result = await refreshMemories.mutateAsync();
       toast.success(
-        localizeUi("ui.chat.memoryrecallmemoriesmodal.reVectorizedValue1MemoryChunks", {
-          value1: result.rebuilt,
+        localizeUi("ui.chat.memoryrecallmemoriesmodal.reVectorizedChunks", {
+          count: result.rebuilt,
         }),
       );
     } catch (error) {
@@ -206,16 +207,17 @@ export function MemoryRecallMemoriesModal({
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--secondary)]/70 px-3 py-2 ring-1 ring-[var(--border)]">
           <div className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
-            <span className="font-semibold text-[var(--foreground)]">{memories.length}</span>{" "}
-            {memories.length === 1
-              ? localizeUi("ui.chat.memoryrecallmemoriesmodal.memoryChunk")
-              : localizeUi("ui.chat.memoryrecallmemoriesmodal.memoryChunks")}
+            <Trans
+              i18nKey="ui.chat.memoryrecallmemoriesmodal.chunksHeading"
+              count={memories.length}
+              components={{ b: <span className="font-semibold text-[var(--foreground)]" /> }}
+            />
             {memories.length > 0 && (
               <>
                 {" "}
                 ·{" "}
                 <span className="tabular-nums">
-                  ~{formatNumber(totalTokens)} {localizeUi("ui.agents.agenteditor.tokens")}
+                  {localizeUi("ui.tokens.estimate", { count: totalTokens, tokens: formatNumber(totalTokens) })}
                 </span>
               </>
             )}
@@ -319,9 +321,7 @@ export function MemoryRecallMemoriesModal({
                       {formatMemoryDate(memory.firstMessageAt)} - {formatMemoryDate(memory.lastMessageAt)}
                     </div>
                     <div className="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5">
-                      <span>
-                        {memory.messageCount} {localizeUi("ui.agents.agenteditor.messages")}
-                      </span>
+                      <span>{localizeUi("chat.summary.source.messageCount", { count: memory.messageCount })}</span>
                       <span>
                         {memory.hasEmbedding
                           ? localizeUi("ui.chat.memoryrecallmemoriesmodal.vectorized")

@@ -7,6 +7,7 @@ import {
   readExperienceFileManifest,
   type ExperienceFileSummary,
 } from "@marinara-engine/shared";
+import { translate } from "../localization/i18n";
 
 const SLICE_BYTES = 64 * 1024;
 
@@ -29,7 +30,7 @@ export async function readExperienceFileReview(file: Blob): Promise<ExperienceFi
     if (error instanceof ExperienceFileError) return { ok: false, issues: [error.message] };
     throw error;
   }
-  return { ok: false, issues: ["This is not an Experience file."] };
+  return { ok: false, issues: [translate("experiences.import.notAnExperienceFile")] };
 }
 
 /** A byte count as people read it. */

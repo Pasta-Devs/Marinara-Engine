@@ -60,7 +60,7 @@ When **Mode** is **Individual**, **Response Order** appears. **Sequential** is t
 
 With **Smart** order, the model can queue several characters. Only the first replies right away. Use the **Trigger Response** picker, or send an empty message, to generate the next queued character.
 
-If you chose a [Decision model](../connections/decision-models.md), you can turn on **Also use it to pick who speaks in Smart response order** under it. Smart order then asks for a yes-or-no score for each candidate.
+If you chose a [Decision model](../connections/decision-models.md), you can turn on **Also use it to pick who speaks when Response Order is Smart** under it. Smart order then asks for a yes-or-no score for each candidate.
 
 - The questions share the last five messages and a roster with each candidate's name, status, activity, talkativeness and a short personality excerpt. A hosted service receives that roster too. See [What the model sees](../connections/decision-models.md#what-the-model-sees).
 - Speed and cost depend on the model and the candidate count.

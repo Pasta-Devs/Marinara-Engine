@@ -28,7 +28,7 @@ The library mixes images you uploaded with art bundled with Marinara. Each image
 | **My upload** | An image you uploaded. You can rename, tag and delete it. |
 | **Game asset** | Built-in art. It is read-only: no rename, tags or delete. |
 
-The **Filter by source** buttons, **All sources**, **My uploads** and **Game assets**, show how many images each holds.
+The **Filter by source** buttons, **All sources**, **My uploads**, **Game assets** and **Characters** (backgrounds from character and persona galleries), show how many images each holds.
 
 ### Import a background
 
@@ -45,7 +45,7 @@ Each file must be JPG, PNG, GIF, WebP or AVIF, up to 20 MB. Marinara checks what
 - **Search backgrounds** filters by name, tag or source. A count line shows how many match, for example "3 of 20 backgrounds". Click the X in the box to clear it.
 - **Sort backgrounds** offers **Manual order**, **A-Z**, **Z-A**, **Newest** and **Oldest**. With **Manual order**, drag to reorder, or press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd> on a focused image.
 - The folder chips **All folders**, **Favorites** and **Unfiled**, plus one chip per folder, filter by folder.
-- Under tags, **All** clears tag filters. Expand **Tags** and pick one or more tags. An image matches if it has any picked tag.
+- Under tags, **All** clears tag filters. Expand **Tags** and pick one or more tags. With **All (AND)**, the default, an image must have every picked tag. With **Any (OR)**, one is enough.
 
 Click the star on an image to add it to your favorites. It does not change the default background.
 

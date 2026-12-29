@@ -236,7 +236,6 @@ const MODE_CONFIG: Record<
     icon: React.ReactNode;
     label: string;
     shortLabel: string;
-    description: string;
     logoModeClass: string;
     comingSoon?: boolean;
   }
@@ -245,21 +244,18 @@ const MODE_CONFIG: Record<
     icon: <ChatModeIcon mode="conversation" size="0.875rem" className="mari-rgb-static-icon" />,
     label: "Conversation",
     shortLabel: "CONVO",
-    description: "A straightforward AI conversation — no roleplay elements.",
     logoModeClass: "mari-chat-logo-mode--conversation",
   },
   roleplay: {
     icon: <ChatModeIcon mode="roleplay" size="0.875rem" className="mari-rgb-static-icon" />,
     label: "Roleplay",
     shortLabel: "RP",
-    description: "Immersive roleplay with characters, game state tracking, and world simulation.",
     logoModeClass: "mari-chat-logo-mode--roleplay",
   },
   game: {
     icon: <ChatModeIcon mode="game" size="0.875rem" className="mari-rgb-static-icon" />,
     label: "Game",
     shortLabel: "GM",
-    description: "AI-managed singleplayer RPG with a Game Master, party, dice, maps, and quests.",
     logoModeClass: "mari-chat-logo-mode--game",
   },
 };
@@ -924,7 +920,7 @@ export function ChatSidebar() {
                 name: data.characterName || file.name.replace(/\.jsonl$/i, ""),
               }),
               details: [
-                localizeUi("ui.layout.chatsidebar.importedValue1Messages", { value1: data.messagesImported ?? 0 }),
+                localizeUi("ui.layout.chatsidebar.importedMessages", { count: data.messagesImported ?? 0 }),
                 ...notes,
               ],
               // What did not come over as it was: the reader fixes it in the chat, so the sheet stays to say so.
@@ -1126,12 +1122,9 @@ export function ChatSidebar() {
     if (
       !(await showConfirmDialog({
         title: localizeUi("ui.layout.chatsidebar.deleteChats"),
-        message: localizeUi("ui.layout.chatsidebar.deleteValue1ChatValue2", {
-          value1: selectedChatIds.size,
-          value2: selectedChatIds.size > 1 ? localizeUi("ui.noodle.stageprofileview.s") : "",
-        }),
+        message: localizeUi("ui.layout.chatsidebar.deleteSelectedChatsQuestion", { count: selectedChatIds.size }),
         confirmLabel: localizeUi("lorebook.editor.batch.delete"),
-        tone: "accent",
+        tone: "destructive",
       }))
     ) {
       return;
@@ -1244,6 +1237,7 @@ export function ChatSidebar() {
           if (multiSelectSessionRef.current === session) setSelectedChatIds(new Set(failedIds));
           toast.error(
             localizeUi("ui.layout.chatsidebar.applyProfilePartial", {
+              count: ids.length,
               done: ids.length - failedIds.length,
               total: ids.length,
             }),
@@ -1892,7 +1886,7 @@ export function ChatSidebar() {
 
       {/* Tabs */}
       <div className="px-3 pt-3">
-        {/* Icon before the label, so the row keeps the height of the other panels' Download | Open Library. */}
+        {/* Icon before the label, so the row keeps the height of the other panels' Download. */}
         <Tabs
           variant="pill"
           inlineIcons
@@ -2372,8 +2366,7 @@ export function ChatSidebar() {
                 className={`${SHEET_CHOICE_ROW_CLASS} font-semibold text-[var(--destructive)]`}
               >
                 <Trash2 size="0.8125rem" />
-                {localizeUi("ui.characters.spritestab.deleteAll")} {deleteTarget.branchCount}{" "}
-                {localizeUi("ui.layout.chatsidebar.branches_f578227")}
+                {localizeUi("ui.layout.chatsidebar.deleteAllBranches", { count: deleteTarget.branchCount })}
               </button>
             </div>
           </div>
@@ -2706,29 +2699,29 @@ const STATUS_OPTIONS: Array<{
 }> = [
   {
     value: "active",
-    label: "Active",
-    description: "You're online and available",
+    label: "commandCenter.presence.active",
+    description: "ui.layout.userstatusfooter.activeDescription",
     color: "bg-green-500",
     icon: <Circle size="0.625rem" className="fill-green-500 text-green-500" />,
   },
   {
     value: "idle",
-    label: "Idle",
-    description: "Automatic when you're away",
+    label: "commandCenter.presence.idle",
+    description: "ui.layout.userstatusfooter.idleDescription",
     color: "bg-yellow-500",
     icon: <Moon size="0.625rem" className="text-yellow-500" />,
   },
   {
     value: "dnd",
-    label: "Do Not Disturb",
-    description: "Suppress auto messages",
+    label: "ui.layout.userstatusfooter.doNotDisturb",
+    description: "ui.layout.userstatusfooter.doNotDisturbDescription",
     color: "bg-red-500",
     icon: <MinusCircle size="0.625rem" className="text-red-500" />,
   },
   {
     value: "invisible",
-    label: "Invisible",
-    description: "Hide your status from models",
+    label: "commandCenter.presence.invisible",
+    description: "ui.layout.userstatusfooter.invisibleDescription",
     color: "bg-gray-400",
     icon: <Circle size="0.625rem" className="fill-gray-400 text-gray-400" />,
   },
@@ -2812,8 +2805,8 @@ function UserStatusFooter({
         >
           <MenuItems
             items={STATUS_OPTIONS.map((opt) => ({
-              label: opt.label,
-              hint: opt.description,
+              label: localizeUi(opt.label),
+              hint: localizeUi(opt.description),
               icon: <span className={`block h-2 w-2 rounded-full ${opt.color}`} />,
               checked: userStatus === opt.value,
               onSelect: () => setUserStatusManual(opt.value),
@@ -2834,7 +2827,7 @@ function UserStatusFooter({
           aria-label={localizeUi("ui.layout.userstatusfooter.changeActivityStatus")}
         >
           <span className={`h-2 w-2 shrink-0 rounded-full ${current.color}`} />
-          <span className="mari-chrome-text max-w-20 truncate text-xs">{current.label}</span>
+          <span className="mari-chrome-text max-w-20 truncate text-xs">{localizeUi(current.label)}</span>
         </Button>
         <div
           className="flex min-w-0 flex-1"

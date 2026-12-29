@@ -113,7 +113,7 @@ export function describeImportError(error: unknown): string {
     }
   }
   if (error instanceof Error && error.message) return error.message;
-  return "Failed to import";
+  return translate("ui.regex.failedToImport");
 }
 
 export function getNextRegexOrderBase(regexScripts: RegexScriptRow[] | undefined) {

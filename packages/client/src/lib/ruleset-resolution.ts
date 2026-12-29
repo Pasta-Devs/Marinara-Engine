@@ -36,7 +36,7 @@ export function rulesetRulesSummary(definition: RulesetDefinition, t: TFunction)
         needed: resolution.success.needed,
         symbol: resolution.symbols.find((symbol) => symbol.id === resolution.success.symbol)?.label,
       }),
-      t("game.ruleset.rules.symbolDifficulty", { max: resolution.difficulty.max }),
+      t("game.ruleset.rules.symbolDifficulty", { count: resolution.difficulty.max, max: resolution.difficulty.max }),
     ];
   }
   if (resolution.kind === "roll-against") {
@@ -51,7 +51,8 @@ export function rulesetRulesSummary(definition: RulesetDefinition, t: TFunction)
       lines.push(t("game.ruleset.rules.againstDivide"));
     }
     if (resolution.criticalSuccess || resolution.criticalFailure) lines.push(t("game.ruleset.rules.againstCriticals"));
-    if (resolution.tens) lines.push(t("game.ruleset.rules.againstTens", { max: resolution.tens.max }));
+    if (resolution.tens)
+      lines.push(t("game.ruleset.rules.againstTens", { count: resolution.tens.max, max: resolution.tens.max }));
     return lines;
   }
   if (resolution.kind === "dice-highest") {
@@ -72,11 +73,18 @@ export function rulesetRulesSummary(definition: RulesetDefinition, t: TFunction)
       );
     }
     if (resolution.dark) {
-      lines.push(t("game.ruleset.rules.dark", { max: resolution.dark.max, label: resolution.dark.label }));
+      lines.push(
+        t("game.ruleset.rules.dark", {
+          count: resolution.dark.max,
+          max: resolution.dark.max,
+          label: resolution.dark.label,
+        }),
+      );
     }
     if (resolution.situationalDice) {
       lines.push(
         t("game.ruleset.rules.situational", {
+          count: resolution.situationalDice.max,
           min: resolution.situationalDice.min,
           max: resolution.situationalDice.max,
         }),
@@ -114,6 +122,7 @@ export function rulesetRulesSummary(definition: RulesetDefinition, t: TFunction)
   if (resolution.situationalDice) {
     lines.push(
       t("game.ruleset.rules.situational", {
+        count: resolution.situationalDice.max,
         min: resolution.situationalDice.min,
         max: resolution.situationalDice.max,
       }),

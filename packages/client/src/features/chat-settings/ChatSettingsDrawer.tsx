@@ -2104,7 +2104,8 @@ export function ChatSettingsDrawer({
                     entryStateOverrides={metadata.entryStateOverrides}
                     lorebookId={inlineResourceEditor.id}
                     lorebookName={
-                      activeLorebooks.find((lorebook) => lorebook.id === inlineResourceEditor.id)?.name ?? "Lorebook"
+                      activeLorebooks.find((lorebook) => lorebook.id === inlineResourceEditor.id)?.name ??
+                      localizeUi("omnibar.categories.lorebook")
                     }
                     characterRows={characters}
                     onClose={() => setInlineResourceEditor(null)}

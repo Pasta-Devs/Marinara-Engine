@@ -25,7 +25,7 @@ You use the same window as for still sprites.
 
 1. Open the **Character Editor** for a character, or the **Persona Editor** for a persona.
 2. Open **Images → Sprites**, then the **Facial Expressions** category.
-3. Click **Generate Sprite**. The **Generate Sprites** window opens.
+3. Click **Add sprites**, then **Generate Sprite**. The **Generate Sprites** window opens.
 4. Check **Generate animated portraits**. The window switches to animated mode. The image picker becomes a video picker, the grid controls for sprite sheets disappear, and Marinara makes one expression at a time.
 5. Pick your video account.
 6. Fill in **Appearance Description** so the service knows how the character looks.
@@ -49,7 +49,7 @@ Still sprites can have their background cleaned away so the character floats ove
 ## Troubleshooting
 
 - **Generation fails with a message about ffmpeg**: install ffmpeg or set `FFMPEG_PATH`. See [Before you start](#before-you-start).
-- **The picker says no video accounts were found**: add one first. See [Scene Video Generation](scene-video.md).
+- **The window says Needs a video model**: add a video account first. See [Scene Video Generation](scene-video.md).
 - **The Generate Sprite button is disabled**: on some devices, such as some Android and Termux installs, Marinara cannot load its image library. That turns off all sprite generation, including animated expressions.
 - **The saved GIF still shows a background**: this is expected. See [Backgrounds are not removed](#backgrounds-are-not-removed).
 

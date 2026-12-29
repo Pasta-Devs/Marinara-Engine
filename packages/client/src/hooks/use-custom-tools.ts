@@ -48,6 +48,8 @@ export function useCustomToolCapabilities() {
   return useQuery({
     queryKey: toolKeys.capabilities,
     queryFn: () => api.get<CustomToolCapabilities>("/custom-tools/capabilities"),
+    // The server follows its .env at once, so a tool opened again must not show the answer from before.
+    refetchOnMount: "always",
   });
 }
 

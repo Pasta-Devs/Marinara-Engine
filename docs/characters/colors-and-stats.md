@@ -131,7 +131,7 @@ A chat that already has persona fields keeps its own list when you change the ca
 
 ### MRPG picks on a card
 
-Both **Game stats** sections have a **Game Mode** section with an **MRPG** block, for games that use MRPG classes (every new game). Each game rolls a character's MRPG stats anew, so the card stores no numbers, only three choices. A guided builder asks for them one step at a time:
+Both **Game stats** sections have an **MRPG** block, for games that use MRPG classes (every new game without a ruleset). Each game rolls a character's MRPG stats anew, so the card stores no numbers, only three choices. A guided builder asks for them one step at a time:
 
 1. **Tree**: the tree the character starts in. **Auto** reads it from the card's description and personality, and shows which tree that gives.
 2. **Strong in**: up to two stats that grow faster for this character. The builder shows what each stat does.
@@ -142,7 +142,7 @@ Each choice is kept as soon as you make it. Use **Back**, **Next** and the step 
 
 The **Strong in** and **Weak in** choices make some stats more or less likely to grow in each game. The character's sister tree depends on their temperament in the game, not on the card. See [Game Mode: MRPG Classes](../game/mrpg-classes.md#choose-a-characters-trees).
 
-The **Roleplay Stats** below the block are the pools and attributes described above. Roleplay chats and Legacy games use them. An MRPG game uses the MRPG block instead and never builds a sheet from them.
+**Roleplay Stats** are the pools and attributes described above. Roleplay chats and Legacy games use them. An MRPG game uses the MRPG block instead and never builds a sheet from them.
 
 ### Game Mode Icon
 

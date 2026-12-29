@@ -27,9 +27,9 @@ export type ServiceId = APIProvider | DeviceService | MediaServiceId | HostedSer
 /** The experimental built-in decision model: its tile under "Other" opens its own installer. */
 export const DECISION_BUILTIN = "decision_builtin";
 /**
- * Online OpenAI-compatible services, set up as a custom address with the service's own key: LinkAPI (Marinara's
- * sponsor) and the free volunteer networks AI Horde and BeaverNet. `anonymousKey` fills the key field of a service
- * that also answers without an account.
+ * Online OpenAI-compatible services, set up as a custom address with the service's own key: LinkAPI and the free
+ * volunteer networks AI Horde and BeaverNet. `anonymousKey` fills the key field of a service that also answers
+ * without an account.
  */
 export type HostedServiceId = "linkapi" | "aihorde" | "beavernet";
 export type HostedService = {

@@ -6982,8 +6982,8 @@ export function createGenerationRunner(
           })),
         );
 
-        // Batch-fetch committed game state snapshots for assistant messages in the agent context
-        const committedSnapshots = await gameStateStore.getCommittedForMessages(
+        // Batch-fetch the game state snapshots of the assistant messages in the agent context
+        const historySnapshots = await gameStateStore.getForMessages(
           input.chatId,
           agentSlice.filter((m: any) => m.role === "assistant"),
         );
@@ -7051,7 +7051,7 @@ export function createGenerationRunner(
               m.id === visibleHistorySnapshot.messageId &&
               messageSwipeIndex === visibleHistorySnapshot.swipeIndex
                 ? visibleHistorySnapshot
-                : committedSnapshots.get(m.id as string);
+                : historySnapshots.get(m.id as string);
             if (snapRow) {
               msg.gameState = parseGameStateRow(snapRow as Record<string, unknown>);
             }

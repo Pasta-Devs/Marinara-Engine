@@ -6,11 +6,12 @@ import WebKit
 /// The Engine's page, in a web view of its own. Capacitor is not in it, and the page finds no script message handler: it is
 /// remote content of any version, and a mistyped address can open someone else's site. What the page needs from the app
 /// goes through WebKit's own delegates, which the app answers by its rules: where pages may go, downloads, sign-in, the
-/// microphone and the status bar's colors. Its one way to reach the app itself is the notification that a reply is ready
-/// (ReplyNotifications). The interface of the Engine on this phone (`phone`, #11270) shows here too, by the same rules: its
-/// pages and its answers come from the app instead of an address, with a script of the app's before the page's own, and it
-/// reaches nothing else of the app but YouTube's player. A sign-in on another site, which a proxy in front of the Engine
-/// redirects to, shows here as well (startSigningIn), below a bar of the app's own, and gets less than the Engine's page.
+/// microphone and the status bar's colors. Its one way to reach the app itself is the script for the notification that a
+/// reply is ready and for the app's icon (ReplyNotifications). The interface of the Engine on this phone (`phone`,
+/// #11270) shows here too, by the same rules: its pages and its answers come from the app instead of an address, with a
+/// script of the app's before the page's own, and it reaches nothing else of the app but YouTube's player. A sign-in on
+/// another site, which a proxy in front of the Engine redirects to, shows here as well (startSigningIn), below a bar of
+/// the app's own, and gets less than the Engine's page.
 final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
     typealias Answer = (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
 

@@ -108,7 +108,7 @@ export function IllustratorImageStyleSelect({
         label={localizeUi("ui.chat.chatsettingsdrawer.imageStyle")}
         value={styleProfileId}
         options={[
-          { value: "", label: emptyOptionLabel ?? "Use default style from Style Profiles in Advanced settings" },
+          { value: "", label: emptyOptionLabel ?? localizeUi("ui.chat.chatsettingsdrawer.useDefaultImageStyle") },
           ...imageStyleProfiles.profiles.map((profile) => ({ value: profile.id, label: profile.name })),
         ]}
         onChange={(value) => updateMeta.mutate({ id: chat.id, imageStyleProfileId: value || null })}
@@ -188,7 +188,7 @@ export function IllustratorRunIntervalField({
             className="w-24 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs tabular-nums text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50"
           />
           <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-            {localizeUi("ui.agents.agenteditor.messages")}
+            {localizeUi("settings.units.messagesAfterField", { count: value })}
           </span>
         </span>
         <span className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]">

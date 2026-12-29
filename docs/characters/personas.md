@@ -5,7 +5,7 @@ A persona is the character card that stands for you in a chat: your name, your d
 ## Create a persona
 
 1. Click **Personas** in the top navigation bar. If you do not see it, open **More** first.
-2. Click **New**. The **Create Persona** window opens.
+2. Click **Add**. The **Create persona** window opens.
 3. Type a name in **Name**. It is the only required field.
 4. Click **Create**.
 
@@ -24,19 +24,19 @@ The `{{user}}` macro is a placeholder. Marinara replaces it with the persona's n
 
 ## The Personas panel
 
-The **Personas** panel is your persona library. Click a row to open that persona in the Persona Editor.
+The **Personas** panel is your persona library. In **List view**, click a row to open that persona in the Persona Editor. In **Grid view**, click a picture to see the persona larger, then click **Edit Persona** to open the editor.
 
 | Control | What it does |
 | --- | --- |
 | **Download** | Opens the [Card Browser](bot-browser.md), where you can also find personas on PlotLight. |
-| **Open Library** | Opens the full-page Persona Library, with the same grid and preview as the Character Library. |
-| **New** | Creates a persona. |
-| **Import** | Opens the **Import Persona** window. |
-| **Select** | Turns on selection mode for bulk delete and export. |
+| **List view** / **Grid view** | At the end of the **Personas** heading. **Grid view** shows pictures. Click one to see the persona larger. |
+| **Add** | Creates a persona. |
+| **Import / Export** | Opens the **Import / Export Personas** window. |
+| **More actions** (**⋯**) | **Select personas** turns on selection mode, to move, export or delete several at once. |
 | Search box | Placeholder **Search personas/tags**. It matches name, description, comment and tags. For tag searches, see [Search](library-organization.md#search). |
 | Sort dropdown | **Manual order**, **A-Z**, **Z-A**, **Newest**, **Oldest**, **Most tokens** or **Fewest tokens** (estimated size, also shown on each row). |
 | **New Folder** | Creates a folder. Folders can hold folders: see [Folders inside folders](library-organization.md#folders-inside-folders). |
-| **Tags** | Expands the tag list for filtering. |
+| **Tags** | Opens the tag list for filtering. See [Tags](library-organization.md#tags). |
 
 In **Manual order**, drag a row, or press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd> on a focused row. On a touch screen, press and hold a row to pick it up. Hover a row to see **Duplicate** and **Delete**. A **Load more** button appears when there are more personas than one page shows. With none, the panel says **No personas yet**.
 
@@ -56,7 +56,7 @@ Opening a persona replaces the chat area with the full-page Persona Editor. The 
 
 Leaving the editor saves your changes first. If saving fails, the editor stays open with your draft.
 
-The persona editor works like the [Character Editor](creating-and-editing-characters.md#the-character-editor-at-a-glance): a side panel lists its sections in groups, and the editor shows one at a time. The notes below cover what is different.
+The persona editor works like the [Character Editor](creating-and-editing-characters.md#the-character-editor-at-a-glance): a side panel lists its sections in groups, and all sections are on one page that you scroll. The notes below cover what is different.
 
 | Section | Persona-specific notes |
 | --- | --- |
@@ -105,13 +105,13 @@ The **Game stats** section has two separate blocks, **Enable Persona Stats** (st
 
 ## Import and export personas
 
-Personas use the same import window and export formats as characters. To import, click **Import** in the **Personas** panel. The **Import Persona** window takes the same files as **Import character**, several at once. To export, click **…** then **Export persona** in the editor, or use **Export** in selection mode. The **Export Persona** window offers **Marinara Native**, **Compatible JSON** and **Compatible PNG Card**. See [Import and export personas](import-export.md#import-and-export-personas).
+Personas use the same import window and export formats as characters. To import, click **Import / Export** in the **Personas** panel, then **Import**. The **Import Persona** window takes the same files as **Import character**, several at once. To export, click **…** then **Export persona** in the editor. To export several, click **Import / Export**, then **Export**, tick the personas and click **Export (N)**. The **Export Persona** window offers **Marinara Native**, **Compatible JSON** and **Compatible PNG Card**. See [Import and export personas](import-export.md#import-and-export-personas).
 
 ## Duplicate or delete a persona
 
 To duplicate, click **Duplicate** on a row or **Duplicate persona** in the editor's **…** menu. The copy is named "{original name} (Copy)" and keeps all card fields, colors, stats and convo fields. No chat changes its persona.
 
-To delete, click **Delete** on a row or **Delete persona** in the editor, then confirm. You cannot undo it. To delete many, click **Select**, tick the personas, and use **Delete** in the selection bar. If a deletion fails, those personas stay selected so you can try again.
+To delete, click **Delete** on a row or **Delete persona** in the editor, then confirm. You cannot undo it. To delete many, click **More actions** (**⋯**), then **Select personas**, tick the personas, and use **Delete** in the selection bar. If a deletion fails, those personas stay selected so you can try again.
 
 ## Move a card between Characters and Personas
 
@@ -128,7 +128,7 @@ To keep the card and make an independent copy in the other library instead, use 
 
 ## Add a persona as a character
 
-**Add persona as character** in the editor header's **…** menu creates a new card in your characters. It copies the name, description, personality, scenario, backstory, appearance, tags, creator, version and avatar. The persona stays as it was. To edit the new card, see [Creating and Editing Characters](creating-and-editing-characters.md).
+**Add persona as character** in the editor header's **…** menu creates a new card in your characters. It copies the card's fields and the avatar, but not the gallery or the character sheet. Set three things again on the new card: the avatar's crop, a **Game Mode Icon** taken from the gallery, and the chats that use an alternative field. The persona stays as it was. To edit the new card, see [Creating and Editing Characters](creating-and-editing-characters.md).
 
 ## Related guides
 

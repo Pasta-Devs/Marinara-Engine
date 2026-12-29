@@ -23,12 +23,12 @@ type VideoGenerationConnectionOption = {
 };
 
 const CALL_VIDEO_CLIP_LABEL_BY_KIND: Record<ConversationCallCharacterVideoClipKind, string> = {
-  idle: "Idle",
-  talking: "Talking",
-  laughing: "Laughing",
-  angry: "Angry",
-  crying: "Crying",
-  sighing: "Sighing",
+  idle: "ui.ui.callclipgenerationmodal.kindIdle",
+  talking: "ui.ui.callclipgenerationmodal.kindTalking",
+  laughing: "ui.ui.callclipgenerationmodal.kindLaughing",
+  angry: "ui.ui.callclipgenerationmodal.kindAngry",
+  crying: "ui.ui.callclipgenerationmodal.kindCrying",
+  sighing: "ui.ui.callclipgenerationmodal.kindSighing",
 };
 
 function isDefaultVideoGenerationConnection(connection: VideoGenerationConnectionOption) {
@@ -175,7 +175,7 @@ export function CallClipGenerationModal({
               {localizeUi("ui.ui.callclipgenerationmodal.clipsToGenerate")}
             </span>
             <span className="rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-[0.6875rem] max-sm:text-[13px] font-medium text-[var(--muted-foreground)]">
-              {selectedKinds.length} {localizeUi("ui.agents.agenteditor.selected")}
+              {localizeUi("ui.selection.selectedCount", { count: selectedKinds.length })}
             </span>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -199,7 +199,7 @@ export function CallClipGenerationModal({
                     onChange={() => toggleKind(kind)}
                     className="h-3.5 w-3.5 accent-[var(--primary)] disabled:cursor-not-allowed"
                   />
-                  {CALL_VIDEO_CLIP_LABEL_BY_KIND[kind]}
+                  {localizeUi(CALL_VIDEO_CLIP_LABEL_BY_KIND[kind])}
                 </label>
               );
             })}

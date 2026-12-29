@@ -123,7 +123,7 @@ test("Decision settings, test errors and custom-agent questions survive reload",
     // dropped the disabled built-in and decision-sidecar entries (with their reasons) from the Decision model list:
     // the picker offers only models that can answer, and the job's settings offer to set the built-in model up.
     await expect(page.getByRole("button", { name: "Set up the built-in model", exact: true })).toBeVisible();
-    const smartOrder = page.getByLabel(/pick who speaks in Smart response order/u);
+    const smartOrder = page.getByLabel(/pick who speaks when Response Order is Smart/u);
     // Offered once a model is chosen: with None there is nothing to ask.
     await expect(smartOrder).toHaveCount(0);
     // The only Model the page knows is this Decision connection, so the picker has no chat models to list.

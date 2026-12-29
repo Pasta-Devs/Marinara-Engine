@@ -35,7 +35,7 @@ The client lives in `packages/client`. It talks to a Fastify API server (`packag
 - Width: one separator on the sidebar's inner edge (aria-label "Resize sidebar") sets the shared width, from `SHARED_SIDEBAR_WIDTH_MIN` (280) to `SHARED_SIDEBAR_WIDTH_MAX` (480). Read it with `selectSharedSidebarWidth`; the store keeps `sidebarWidth` and `rightPanelWidth` equal.
 - Side: with `sidebarSide: "left"` the slot gets CSS `order: -1`. It keeps its place in the React tree, so changing sides never remounts a panel. `--mari-chat-ui-inset-left` / `--mari-chat-ui-inset-right`, the docked Tracker Panel offset and modeless `Modal` insets follow the side.
 - Phones and tablets: when `isMobileShellViewport()` is true (`MOBILE_SHELL_MEDIA_QUERY`, or a window too narrow for the docked layout), the sidebar is a full-screen sheet from the right, rendered as `ChatSidebarPanel` or `RightPanelMobile`. There `sidebarSide` only affects the top bar, which it mirrors.
-- Center pane: either the active chat surface or a full editor (character, lorebook, preset, and so on). Only one shows at a time. Editors replace the chat area.
+- Center pane: either the active chat surface or a full editor (character, lorebook, preset, and so on). Editors replace the chat area. On a computer, a section editor can also float in its own window over the chat (`components/layout/EditorFloatHost.tsx`).
 - Panels (`components/layout/RightPanel.tsx`): routes `rightPanel` to a panel component and keeps visited panels mounted. See [Panel system](#panel-system-componentspanels).
 - Top bar (`components/layout/TopBar.tsx`): Home and the chat info on one side. On the sidebar's side, `[data-tour="panel-buttons"]` holds the Chats button (`[data-tour="sidebar-toggle"]`) first, then one button for each panel. With `sidebarSide: "left"` the bar mirrors on every device (`flex-row-reverse`): the panel buttons, or **More** and its menu, sit on the left and Home at the far right. Chats stays with the panel buttons on every device, and on an upright phone Chats and the panel buttons move into the **More** menu. Home has no tab in the Home browser's tab strip: the top bar's Home button returns to Home's main page from any tab, and the strip's pasta logo is moved to sit centred under it.
 
@@ -49,29 +49,29 @@ Navigation is state-driven. There is no URL router. The `stores/ui.store.ts` Zus
 | Open lorebook editor   | `lorebookDetailId`   | `openLorebookDetail(id)`                           |
 | Open preset editor     | `presetDetailId`     | `openPresetDetail(id)`                             |
 | Open connection editor | `connectionDetailId` | `openConnectionDetail(id)`                         |
-| Open agent editor      | `agentDetailId`      | `openAgentDetail(id)`                              |
+| Open agent editor      | `agentDetailId`      | `openAgentDetail(agentType)`                      |
 | Open persona editor    | `personaDetailId`    | `openPersonaDetail(id)`                            |
 | Show a panel           | `rightPanel`         | `openRightPanel(name)` / `toggleRightPanel(name)` |
 | Show Chats             | `sidebarOpen`        | `toggleSidebar()` / `setSidebarOpen(open)`        |
 | Open modal             | `modal`              | `openModal(type, props?)`                          |
 
-Chats and the panels share the sidebar, so the two are exclusive on every screen size. `openRightPanel` and `toggleRightPanel` close Chats, and `toggleSidebar` and `setSidebarOpen(true)` close the panel. `setSidebarOpen(false)` leaves an open panel alone. `selectSidebarShown` is false while a panel is open, so a stale pair with both flags true draws the panel, and the persisted state turns a saved pair like that into the panel only.
+Chats and the panels share the sidebar, so the two are exclusive on every screen size. `openRightPanel` and `toggleRightPanel` close Chats, and `toggleSidebar` and `setSidebarOpen(true)` close the panel. `setSidebarOpen(false)` leaves an open panel alone. On a computer, Chats or a panel that the user set to float opens and closes its own window instead (`panelFloats`, `panelFloatOpen`), and the sidebar keeps what it shows. `selectSidebarShown` is false while a panel is open, so a stale pair with both flags true draws the panel, and the persisted state turns a saved pair like that into the panel only.
 
 ### Code splitting
 
-Major editors and heavy components are lazy-loaded in `AppShell.tsx` using `React.lazy()` plus `Suspense`. This keeps the initial bundle small (see the bundle budget below).
+Major editors and heavy components are lazy-loaded in `AppShell.tsx` using `React.lazy()`, or `preloadedLazy` from `lib/preloaded-lazy.tsx` where the code can load early, plus `Suspense`. This keeps the initial bundle small (see the bundle budget below).
 
 ## State management
 
 ### Zustand stores (client state)
 
-The client uses a set of Zustand stores in `packages/client/src/stores/` for UI and runtime state. `ui.store.ts` is the persisted store; `modal-sizes.store.ts` keeps only resizable dialogs' sizes, under their own storage key so a resize never rewrites the UI snapshot. The others hold runtime state for chats, agents, games, the local model runtime, translation, dialogs, and backfill.
+The client uses a set of Zustand stores in `packages/client/src/stores/` for UI and runtime state. `ui.store.ts` is the persisted store; `modal-sizes.store.ts` keeps only resizable dialogs' sizes, under their own storage key so a resize never rewrites the UI snapshot. The others hold runtime state for chats, agents, games, the local model runtime, translation, dialogs, and backfill. A few of them also save a value of their own to localStorage, such as message drafts (`chat.store.ts`) and pinned images (`gallery.store.ts`).
 
-The current store files are: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `impersonate-draft.store.ts`, `modal-sizes.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts`, and `ui.store.ts`. The table-game stores moved into their downloadable packages; `conversation-games.store.ts` only tracks the Conversation game picker and setup. `combat-screen.store.ts` tracks which fight screen is showing and its round, so the top bar shows combat controls only then. `roleplay-sheet.store.ts` tracks which member's ruleset sheet a Roleplay chat has open. `impersonate-draft.store.ts` holds the per-chat draft that Impersonate writes into the message box before the user sends it.
+The current store files are: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `greeting-filter.store.ts`, `impersonate-draft.store.ts`, `modal-sizes.store.ts`, `provider-permission.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts`, and `ui.store.ts`. The table-game stores moved into their downloadable packages; `conversation-games.store.ts` only tracks the Conversation game picker and setup. `combat-screen.store.ts` tracks which fight screen is showing and its round, so the top bar shows combat controls only then. `roleplay-sheet.store.ts` tracks which member's ruleset sheet a Roleplay chat has open. `impersonate-draft.store.ts` holds the per-chat draft that Impersonate writes into the message box before the user sends it. `greeting-filter.store.ts` holds the tag filter on a greeting that is still being chosen. `provider-permission.store.ts` holds the AI provider that the phone app's permission sheet asks about.
 
 #### `ui.store.ts`: settings and UI chrome
 
-The persisted store (localStorage via the Zustand `persist` middleware); everything that persists goes here except dialog sizes (`modal-sizes.store.ts`). It holds:
+The persisted store (localStorage via the Zustand `persist` middleware); every setting that persists goes here, except dialog sizes (`modal-sizes.store.ts`). It holds:
 
 - Theme: `visualTheme` ("default" or "sillytavern"), the `data-theme` value (dark or light), and custom color overrides.
 - Appearance: `fontSize`, `chatFontSize`, `fontFamily`, custom fonts, and cursor style.
@@ -80,7 +80,7 @@ The persisted store (localStorage via the Zustand `persist` middleware); everyth
 - Streaming: `enableStreaming` and `streamingSpeed`.
 - Conversation theme: gradient colors for message bubbles.
 - Sound: `convoNotificationSound` and `rpNotificationSound`.
-- Behavior: `confirmBeforeDelete`, `enterToSendRP`, `enterToSendConvo`, `weatherEffects`, and `guideGenerations`.
+- Behavior: `enterToSendRP`, `enterToSendConvo`, `weatherEffects`, and `guideGenerations`.
 - Navigation: `rightPanel`, `rightPanelOpen`, `sidebarOpen`, `settingsTab`, all `*DetailId` fields, and `modal`.
 - Sidebar layout: `sidebarSide` (`"right"` or `"left"`, default `"right"`, synced across devices and reset to `"right"` by `resetAppearanceSettings`), and `sidebarWidth` / `rightPanelWidth` (kept equal; read them with `selectSharedSidebarWidth`).
 
@@ -88,7 +88,7 @@ Synced custom themes are not stored in `ui.store.ts`. They are fetched from the 
 
 #### `chat.store.ts`: chat runtime
 
-Not persisted. Tracks the active chat session:
+Tracks the active chat session. Only the active chat, the drafts and the chosen map moves are kept in localStorage:
 
 - `activeChatId`: which chat is displayed.
 - `isStreaming`, `streamingChatId`, `streamBuffer` / `streamBuffers`: generation in progress.
@@ -129,7 +129,7 @@ Turn-based combat state:
 
 #### `gallery.store.ts`: image overlays
 
-- `pinnedImages`: images pinned to the chat area as overlays.
+- `pinnedImages`: images and videos pinned to the chat area as overlays, saved in localStorage.
 
 ### React Query (server data)
 
@@ -152,7 +152,7 @@ All hooks live in `src/hooks/` and follow the pattern `use-{entity}.ts`. The tab
 | ---------------------------------- | -------------- | -------------------------------------------- |
 | `useChats()`                       | Query          | All chats                                    |
 | `useChat(id)`                      | Query          | Single chat by ID                            |
-| `useChatMessages(chatId, perPage)` | Infinite Query | Paginated messages for a chat                |
+| `useChatMessages(chatId, pageSize)` | Infinite Query | Paginated messages for a chat                |
 | `useChatGroup(groupId)`            | Query          | Chat group                                   |
 | `useCreateChat()`                  | Mutation       | Create a new chat                            |
 | `useDeleteChat()`                  | Mutation       | Delete a chat                                |
@@ -250,7 +250,7 @@ The chat system is the largest feature area. `ChatArea.tsx` lazy-loads three ren
 
 #### Conversation mode (`ChatConversationSurface.tsx`)
 
-Messenger-style chat bubbles. User messages on the right, assistant on the left. Features:
+Messenger-style chat. The classic message style, the default, lists every message on the left with its avatar. The bubble style puts user messages on the right and the assistant's on the left. Features:
 
 - Infinite scroll pagination (load older messages when you scroll up).
 - Per-message actions: edit, copy, regenerate, delete, branch, peek prompt.
@@ -310,7 +310,7 @@ The current modal types include (this list is illustrative, not exhaustive):
 | `create-persona`           | `CreatePersonaModal`          | Quick persona creation                     |
 | `create-lorebook`          | `CreateLorebookModal`         | Quick lorebook creation                    |
 | `create-preset`            | `CreatePresetModal`           | Quick preset creation                      |
-| `import-character`         | `ImportCharacterModal`        | Import from file (JSON or PNG)             |
+| `import-character`         | `ImportCharacterModal`        | Import JSON, PNG, CharX, Marinara or ZIP   |
 | `import-connection`        | `ImportConnectionModal`       | Import a connection package                |
 | `import-lorebook`          | `ImportLorebookModal`         | Import from file                           |
 | `import-preset`            | `ImportPresetModal`           | Import from file                           |
@@ -328,12 +328,12 @@ Modal pattern: all modals accept `{ open, onClose }`, wrap content in the `Modal
 
 Panels open in the sidebar in place of Chats and show resource lists with search, sort, and filtering. Clicking a resource opens its full editor in the center pane.
 
-Panels are registered in `RightPanel.tsx` in two places:
+Panels are registered in two places:
 
-1. `PANEL_CONFIG`: title, icon, and gradient color.
+1. `PANEL_CONFIG` (in `panel-config.tsx`): title, icon, gradient color, and help text.
 2. `RIGHT_PANELS` (in `right-panel-panels.ts`): the component map.
 
-Panels keep their state through a `mountedPanels` Set held in a `useState` inside `RightPanel`. It tracks which panels have been visited. Once mounted, a panel stays in the DOM (hidden with `display: none` or `aria-hidden`) to keep its state. The Set belongs to one `RightPanel` mount, so a remount, such as the phone sheet opening again, starts with only the current panel.
+Panels keep their state through a `mountedPanels` Set held in a `useState` inside `RightPanel`. It tracks which panels have been visited. Once mounted, a panel stays in the DOM (hidden with `display: none` or `aria-hidden`) to keep its state. The Set belongs to one `RightPanel` mount, so a remount, such as the phone sheet opening again, starts with only the current panel. A panel that can float (`FLOAT_PANEL_IDS` in `ui.store.ts`) keeps its state across that too: `PanelHome.tsx` renders it once, and only its DOM node moves between the sidebar and its window.
 
 ### UI primitives (`components/ui/`)
 
@@ -346,15 +346,15 @@ Panels keep their state through a `mountedPanels` Set held in a `useState` insid
 | `GifPicker`        | GIF search via the Giphy API                                          |
 | `HelpTooltip`      | Hover icon that shows a portal-positioned tooltip                     |
 | `LibraryToolbar`   | The toolbar every library panel shares (see below)                    |
-| `EditorHeader`     | The header every full-page editor shares (see below)                  |
+| `EditorHeader`     | The header the full-page editors share (see below)                                                                                                                                                                             |
 
 All UI components use controlled props (value plus onChange) and portal rendering for overlays.
 
-**Library panels use `LibraryToolbar`.** Characters, Personas, Lorebooks, Agents and the Presets panel's tabs render their top controls through it: an optional library row (one full-width button, or the Download / Open Library pair), create / import / export / select, search with the shared sort menu, New Folder, then panel filters as `children`. The rows are typed props, not slots, so a new library panel gets the same markup instead of a copy that drifts. Add a prop there rather than hand-building a toolbar in a panel.
+**Library panels use `LibraryToolbar`.** Characters, Personas, Lorebooks, Agents, Connections and the Presets panel's tabs render their top controls through it: an optional library row (a full-width **Download** button), **Add** next to **Import** or **Import / Export**, search with the shared sort menu and a `⋯` menu (Select and `moreActions`), New Folder, then panel filters as `children`. The rows are typed props, not slots, so a new library panel gets the same markup instead of a copy that drifts. Add a prop there rather than hand-building a toolbar in a panel.
 
-`LibraryToolbar.tsx` also exports `SegmentedButtons`, one long `.mari-chrome-segmented` button split by `|`. It draws the Download / Open Library pair and the Presets panel's **Prompts** / **Regexes** / **Tools** / **Profiles** tabs, so every panel's top row has the same height. Passing `groupLabel` makes the row a `role="group"` of tabs, and `pressed` sets each tab's `aria-pressed`. `.mari-chrome-segmented` has `flex-shrink: 0`, so a panel's own fixed-height flex scroller (as in Characters) cannot squeeze the row.
+`LibraryToolbar.tsx` also exports `SegmentedButtons`, one long `.mari-chrome-segmented` button split by `|`. It draws the Presets panel's **Prompts** / **Regexes** / **Tools** / **Profiles** tabs, so every panel's top row has the same height. It also draws the Connections panel's tabs. Passing `groupLabel` makes the row a `role="group"`, and `pressed` sets each button's `aria-pressed`. With `mode="tabs"` the row is a `role="tablist"` with arrow keys, and `pressed` sets `aria-selected`. `.mari-chrome-segmented` has `flex-shrink: 0`, so a panel's own fixed-height flex scroller (as in Characters) cannot squeeze the row.
 
-**Full-page editors use `EditorHeader`.** It draws Back, the icon tile, the name, the optional section tabs, the actions and Close, in one of two layouts. With `nav` (section tabs), the `mari-editor-header--with-nav` density rules size everything against the tabs. Without it, the actions get a row of their own on phones, and Save shows only its icon there. The name, the tile's content and the buttons are slots, so each editor keeps its own name field and its own controls. Build header buttons with `EditorSaveButton` and `EditorHeaderAction`: their label is always both the tooltip and the accessible name. Add a slot or a part there rather than hand-building a header in an editor.
+**Full-page editors use `EditorHeader`.** It draws Back, the icon tile, the name, the actions and Close, in one of two layouts. An editor with sections uses `EditorShell` (`EditorShell.tsx`), which passes `shell` to the header and lists the sections in a panel at the side, or in a drawer on narrow editors. Outside a shell, the actions get a row of their own on phones, and Save shows only its icon there. The name, the tile's content and the buttons are slots, so each editor keeps its own name field and its own controls. Build header buttons with `EditorSaveButton` and `EditorHeaderAction`: their label is always both the tooltip and the accessible name. Add a slot or a part there rather than hand-building a header in an editor.
 
 ### Which shared element to use
 
@@ -374,8 +374,8 @@ Use these before you write a control or helper of your own: a private copy misse
 | A library folder's header row | `LibraryFolderHeader` | `components/ui/LibraryFolderHeader.tsx` |
 | A number field | `DraftNumberInput`: keeps the typed text and commits on blur or Enter | `components/ui/DraftNumberInput.tsx` |
 | A loading indicator | `Spinner` | `components/ui/Spinner.tsx` |
-| A sidebar, panel or toolbar button | `.mari-chrome-control`, with modifiers such as `--primary`, `--small`, `--icon`, `--danger` | `styles/globals.css` |
-| A text field in the same chrome | `.mari-chrome-field` (`--compact` for the small height) | `styles/globals.css` |
+| A sidebar, panel or toolbar button              | `Button`, or `IconButton` for an icon alone, with `variant` (`primary`, `danger`, `card`, `chip`) and `size` (`compact`, `small`, `icon`) | `components/ui/Button.tsx`                  |
+| A text field in the same chrome                 | `Input` (`compact` for the small height) and `Textarea`                                                                                   | `components/ui/Input.tsx`                   |
 | Buttons in a `Modal` footer or a phone sheet | `SHEET_BUTTON_PRIMARY`, `SHEET_BUTTON_SECONDARY`, `SHEET_BUTTON_DESTRUCTIVE`, `SHEET_BUTTON_QUIET` | `components/ui/neutral-surface-styles.ts` |
 | A toast for a failed action | `toastError(error, fallback)` | `lib/error-text.ts` |
 | A media query in a component | `useMatchMedia`, with a named query such as `PHONE_LAYOUT_QUERY` | `hooks/use-match-media.ts` |
@@ -445,7 +445,7 @@ The project uses Tailwind CSS v4 with the `@tailwindcss/vite` plugin (no PostCSS
 
 ### Theme architecture
 
-`globals.css` is organized into labeled sections. These include the Tailwind `@theme` mapping, dark theme variables, light theme overrides, base reset, custom cursors, scrollbars, glass panels, glow utilities, UI components, and keyframe animations. Other sections cover chat animations, per-mode chat styling, sprites and game HUD, function-call cards, responsive rules, the imported SillyTavern theme, accessibility rules, and performance hints.
+`globals.css` is organized into labeled sections. These include the Tailwind `@theme` mapping, dark theme variables, light theme overrides, base reset, custom cursors, scrollbars, glass panels, glow utilities, UI components, and keyframe animations. Other sections cover Professor Mari, floating windows and drawers, menus, the shared panel and editor chrome, chat animations, per-mode chat styling, responsive rules, the imported SillyTavern theme, accessibility rules, performance hints, display size, and Game Mode.
 
 ### Custom themes
 
@@ -496,7 +496,7 @@ Entity type definitions live in `packages/shared/src/types/`. A sample of the ke
 
 | Type file             | Key interfaces                                                                                              |
 | --------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `agent.ts`            | `AgentConfig`, `AgentResult`, `AgentContext`, `ToolDefinition`, `ToolCall`, `ToolResult`, `BUILT_IN_AGENTS` |
+| `agent.ts`              | `AgentConfig`, `AgentResult`, `AgentContext`, `BUILT_IN_AGENTS` (the tool types are in `features/function-calls/tool-definitions.ts`) |
 | `character.ts`        | `Character`, `CharacterCardV2`, `CharacterData`, `RPGStatsConfig`                                           |
 | `chat.ts`             | `Chat`, `ChatMetadata`, `Message`, `MessageExtra`, `GenerationInfo`, `StreamEvent`                          |
 | `connection.ts`       | `APIConnection`, `ModelInfo`, `ModelCapabilities`, `ConnectionTestResult`                                   |
@@ -518,7 +518,7 @@ Entity type definitions live in `packages/shared/src/types/`. A sample of the ke
 
 ## API endpoints
 
-The server (`packages/server`) exposes REST APIs under `/api`. This is a high-level map, not the exhaustive list. The file `packages/server/src/routes/index.ts` and the individual route files are the source of truth. Prefixes registered there but not described below include `/api/access`, `/api/admin`, `/api/android-auth`, `/api/audio`, `/api/chat-insights`, `/api/connection-accounts`, `/api/csrf`, `/api/custom-agent-repositories`, `/api/decision`, `/api/docs`, `/api/library-folders`, `/api/local-models`, `/api/multiplayer`, `/api/notices`, `/api/source-mode`, `/api/ui-languages` and `/api/utility-sidecar`.
+The server (`packages/server`) exposes REST APIs under `/api`. This is a high-level map, not the exhaustive list. The file `packages/server/src/routes/index.ts` and the individual route files are the source of truth. Prefixes registered there but not described below include `/api/access`, `/api/admin`, `/api/android-auth`, `/api/audio`, `/api/builtin-embedding`, `/api/builtin-tts`, `/api/chat-insights`, `/api/connection-accounts`, `/api/csrf`, `/api/custom-agent-repositories`, `/api/decision`, `/api/desktop-channel`, `/api/docs`, `/api/gallery-descriptions`, `/api/library-folders`, `/api/local-models`, `/api/multiplayer`, `/api/notices`, `/api/notification-sound`, `/api/source-mode`, `/api/ui-languages` and `/api/utility-sidecar`.
 
 ### Core resources
 
@@ -526,7 +526,7 @@ The server (`packages/server`) exposes REST APIs under `/api`. This is a high-le
 | -------------------- | ------------------------ | ----------------------------------------------------------------------------------------- |
 | `/api/characters`    | GET, POST, PATCH, DELETE | Character CRUD, groups, export (JSON or PNG)                                               |
 | `/api/chats`         | GET, POST, PATCH, DELETE | Chat CRUD, messages, metadata, connect and disconnect                                     |
-| `/api/prompts`       | GET, POST, PATCH, DELETE | Preset CRUD, sections, groups, choice blocks, export                                      |
+| `/api/prompts`                   | GET, POST, PATCH, DELETE      | Preset CRUD, sections, groups, variables, export                                          |
 | `/api/connections`   | GET, POST, PATCH, DELETE | API connection CRUD, duplicate, test                                                      |
 | `/api/agents`        | GET, POST, PATCH, DELETE | Agent CRUD, echo messages, runs; built-in toggles use `PUT /api/agents/toggle/:agentType` |
 | `/api/lorebooks`     | GET, POST, PATCH, DELETE | Lorebook CRUD, entries, export                                                            |
@@ -576,7 +576,7 @@ Agent memory tools use `/api/agents/memory/:agentType/:chatId`, where `agentType
 | `/api/tts`                    | Text-to-speech routes        |
 | `/api/speech-to-text`         | Speech to Text server settings and test |
 | `/api/avatar-models`          | 2D and 3D avatar models for the avatar agents |
-| `/api/avatar-generation`      | Avatar drafts from sprites and the Tripo key |
+| `/api/avatar-generation`      | Avatar drafts from sprites                    |
 | `/api/avatar-classify`        | Avatar emotion classifier and its local model |
 | `/api/youtube`                | YouTube DJ routes            |
 | `/api/custom-emojis`          | Custom emoji assets          |
@@ -593,7 +593,7 @@ Agent memory tools use `/api/agents/memory/:agentType/:chatId`, where `agentType
 | `/api/bot-browser/wyvern/*`     | Wyvern search                |
 | `/api/bot-browser/datacat/*`    | DataCat search               |
 | `/api/haptic/*`                 | Haptic device control        |
-| `/api/spotify/*`                | Spotify auth                 |
+| `/api/spotify/*`               | Spotify auth and playback    |
 | `/api/knowledge-sources`        | Knowledge base for retrieval |
 
 ### System
@@ -644,7 +644,7 @@ A tab left open across an update can need a script the new build no longer has, 
 The agent system processes AI responses through configurable pipelines. Agents run in three phases:
 
 1. Pre-generation: before the main LLM call (for example, context injection or knowledge retrieval).
-2. Parallel: alongside the main generation (for example, world-state tracking or combat).
+2. Parallel: alongside the main generation (for example, the echo chamber or combat).
 3. Post-processing: after the main response (for example, prose rewriting or lorebook updates).
 
 Retry requests go through `/api/generate/retry-agents` with an explicit `agentTypes` list. A broad UI action like **Re-run Trackers** passes all active tracker types. An individual widget control passes only its target tracker.
@@ -704,6 +704,8 @@ The lightweight Engine ships with an empty runtime agent registry. Packages inst
 | `rock-paper-scissors`    | feature         | Adds Conversation Rock-Paper-Scissors matches                     |
 | `wordle`                 | feature         | Adds Five Letters, the Conversation daily word race               |
 
+The catalog also has `procedural-music` (post_processing), which composes its own soundtrack. Music DJ and Game Mode set its mood.
+
 ### Agent result types
 
 Agents produce typed results that the frontend handles. The `AgentResultType` union in `packages/shared/src/types/agent.ts` includes:
@@ -722,7 +724,7 @@ An immersive narrative experience with game-state tracking: scene context (locat
 
 ### Game Mode
 
-AI Game Master sessions with party members, dice, game state, assets, storyboards, a journal, and a structured session lifecycle. Game Mode uses dedicated stores and routes for game state, assets, table games, scene videos, and storyboards. See [Game Mode: Getting Started](../game/getting-started.md) for the user-facing workflow.
+AI Game Master sessions with party members, dice, game state, assets, storyboards, a journal, and a structured session lifecycle. Game Mode uses dedicated stores and routes for game state, assets, scene videos, and storyboards. See [Game Mode: Getting Started](../game/getting-started.md) for the user-facing workflow.
 
 ## Development
 
@@ -767,8 +769,8 @@ pnpm build
 ### Bundle budget
 
 - Main entry: max 1 MB.
-- Per chunk: `chunkSizeWarningLimit` is 512 KB. Going over prints a build warning; it does not fail the build.
-- Vendor splits: react, tanstack, motion, zustand, icons, and misc.
+- Per chunk: max 500 KiB. Going over either limit fails the build (`bundleBudget` in `vite.config.ts`).
+- Vendor splits: react, tanstack, motion, zustand, icons, zod, the 3D avatar libraries, ui, and misc.
 
 ### Path alias
 

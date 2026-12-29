@@ -617,7 +617,7 @@ export function RoleplayAgentsSection({
                 badge={
                   spriteCharacterIds.length > 0 ? (
                     <span className="shrink-0 rounded-full bg-[var(--primary)]/10 px-1.5 py-0.5 text-[0.5625rem] font-medium text-[var(--primary)]">
-                      {spriteCharacterIds.length} {localizeUi("ui.chat.chatsettingsdrawer.enabled")}
+                      {localizeUi("ui.chat.chatsettingsdrawer.enabledCount", { count: spriteCharacterIds.length })}
                     </span>
                   ) : null
                 }
@@ -652,7 +652,9 @@ export function RoleplayAgentsSection({
                       id: subject.id,
                       kind: subject.kind,
                       name: isPersona ? subject.persona.name : charName(subject.character),
-                      title: isPersona ? subject.persona.comment || "Persona" : charTitle(subject.character),
+                      title: isPersona
+                        ? subject.persona.comment || t("chat.settingsProfile.builder.slot.persona")
+                        : charTitle(subject.character),
                       avatarPath: isPersona ? subject.persona.avatarPath : subject.character.avatarPath,
                       avatarCrop: isPersona
                         ? (subject.persona.avatarCrop ?? null)
@@ -754,7 +756,7 @@ export function RoleplayAgentsSection({
                     {localizeUi("ui.chat.chatsettingsdrawer.illustratorMakes")}
                   </span>
                   <span className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
-                    {localizeUi("ui.chat.chatsettingsdrawer.illustratorMakesHelp")}
+                    {localizeUi("ui.chat.chatsettingsdrawer.illustratorMakesDescription")}
                   </span>
                   <Select
                     label={localizeUi("ui.chat.chatsettingsdrawer.illustratorMakes")}
@@ -803,8 +805,7 @@ export function RoleplayAgentsSection({
                   />
                 </div>
                 {renderIllustratorImageStyleSelect({
-                  description:
-                    "Shared by Illustrator scenes and generated backgrounds so both keep the same visual language.",
+                  description: t("ui.chat.chatsettingsdrawer.sharedImageStyleDescription"),
                 })}
                 {renderIllustratorImagesPerGeneration()}
                 <p className="text-[0.59375rem] leading-snug text-[var(--muted-foreground)]">
@@ -895,7 +896,7 @@ export function RoleplayAgentsSection({
                           updateMeta.mutate({ id: chat.id, sceneVideoConnectionId: connectionId })
                         }
                         kind="video"
-                        defaultLabel={localizeUi("ui.chat.chatsettingsdrawer.selectVideoConnection")}
+                        defaultLabel={localizeUi("ui.chat.chatsettingsdrawer.defaultVideoConnection")}
                         inherits="main"
                       />
                     </label>
@@ -981,11 +982,14 @@ export function RoleplayAgentsSection({
                 <span className="flex min-w-0 items-center gap-1.5">
                   {agentLoadCost.cost.level === "high" && <AlertTriangle size="0.75rem" className="shrink-0" />}
                   <span className="truncate">
-                    ~{formatNumber(agentLoadCost.cost.instructionTokens)}{" "}
-                    {localizeUi("ui.chat.chatsettingsdrawer.tokensOfAgentInstructions")}
-                    {" · "}~{agentLoadCost.cost.extraCalls} {localizeUi("ui.chat.chatsettingsdrawer.extraCall")}
-                    {agentLoadCost.cost.extraCalls === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}
-                    {localizeUi("ui.chat.chatsettingsdrawer.turn")}
+                    {localizeUi("ui.chat.chatsettingsdrawer.agentInstructionTokens", {
+                      count: agentLoadCost.cost.instructionTokens,
+                      tokens: formatNumber(agentLoadCost.cost.instructionTokens),
+                    })}
+                    {" · "}
+                    {localizeUi("ui.chat.chatsettingsdrawer.extraCallsPerTurn", {
+                      count: agentLoadCost.cost.extraCalls,
+                    })}
                   </span>
                 </span>
                 <HelpTooltip
@@ -1010,24 +1014,21 @@ export function RoleplayAgentsSection({
                 [
                   {
                     key: "writer",
-                    label: "Writer Agents",
+                    label: t("ui.agents.agentcatalogview.writerAgents"),
                     icon: <Feather size="0.75rem" />,
-                    description:
-                      "Improve prose quality, maintain continuity, and shape the narrative direction of your roleplay.",
+                    description: t("ui.chat.chatsettingsdrawer.writerAgentsDescription"),
                   },
                   {
                     key: "tracker",
-                    label: "Tracker Agents",
+                    label: t("ui.agents.agentcatalogview.trackerAgents"),
                     icon: <Activity size="0.75rem" />,
-                    description:
-                      "Automatically track world state, character stats, quests, expressions, and other data that changes over time.",
+                    description: t("ui.chat.chatsettingsdrawer.trackerAgentsDescription"),
                   },
                   {
                     key: "misc",
-                    label: "Misc Agents",
+                    label: t("ui.agents.agentcatalogview.miscAgents"),
                     icon: <Puzzle size="0.75rem" />,
-                    description:
-                      "Specialized utilities — image generation, combat systems, music, summaries, and other extras.",
+                    description: t("ui.chat.chatsettingsdrawer.miscAgentsDescription"),
                   },
                 ] as const
               ).map((cat) => {
@@ -1073,10 +1074,10 @@ export function RoleplayAgentsSection({
                                     {tokenEst != null ? (
                                       <span
                                         className="shrink-0 tabular-nums text-[0.625rem] text-[var(--muted-foreground)]"
-                                        title={localizeUi(
-                                          "ui.chat.chatsettingsdrawer.value1TokensOfAgentInstructionsEstimated",
-                                          { value1: formatNumber(tokenEst) },
-                                        )}
+                                        title={localizeUi("ui.chat.chatsettingsdrawer.instructionTokens", {
+                                          count: tokenEst,
+                                          tokens: formatNumber(tokenEst),
+                                        })}
                                       >
                                         ~{formatNumber(tokenEst)}
                                       </span>

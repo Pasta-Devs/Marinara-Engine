@@ -29,11 +29,11 @@ A layer is a named variant of your ruleset that the player turns on when they cr
 ]
 ```
 
-**What a layer can do.** The list is closed, and every effect either narrows something or adds text:
+**What a layer can do.** The list is closed, and every effect narrows or replaces something, or adds text:
 
 - `gm.guidance` is appended to your `gm.checkGuidance`, after your own text and after any earlier layer's. `gm.worldGuidance` is appended to `gm.worldGuidance` the same way.
 - `fields` removes values from an **enum** field. `removeValues` names values the field already has, at least one value has to remain, and if the field's `default` is one of the removed values, the layer must name a new `default` from the remaining ones.
-- `difficultyLadder` replaces your ladder with another one, in the shape of your own resolution kind: `{label, dc}` for `dice-sum` and `{label, successes, target?}` for `dice-pool`. It is validated the same way as your own ladder. When several active layers declare one, the last of them wins.
+- `difficultyLadder` replaces your ladder with another one, in the shape of your own resolution kind: `{label, dc}` for `dice-sum`, `dice-highest` and `symbol-pool`, `{label, dc, divide?}` for `roll-against`, and `{label, successes, target?}` for `dice-pool`. It is validated the same way as your own ladder. When several active layers declare one, the last of them wins.
 - `catalogs` hides entries from the sheet editor's picker. Each rule names one of that catalog's declared `filters` and exactly one comparison: `above` or `below` for a `number` filter, `equals` or `notIn` for a `text` or `tags` one. An entry that does not set that filter at all is never hidden.
 - `currencies` removes coins: `removeUnits` names single coins and `removeFamilies` whole families. A family's smallest coin can only be removed together with the whole family, so every remaining family can still pay and give change. While the layer is on, nobody earns, pays with, picks or drops a removed coin, and the purse line leaves it out. A price listed in a removed coin is shown in the largest remaining coin that can pay it exactly, with the same value: Gravewatch's long night removes the crown, so a watch pistol at 3 crowns costs 15 shillings. An item priced in a removed family has no price.
 - `items` changes where things are sold and what drops, never what exists. `market.removeSellers` removes sellers from your market. At least one seller always remains, because a market with no sellers lets anybody sell everything, so a removal that would empty the market, even by two layers together, is not applied. `market.unsold` stops every seller from offering the matching wares, with filters like the market's own (it is added to the market's `unsold`). `lootTables` replaces loot tables you already have, by id, with tables of the same shape, so every creature, threat tier and seller's `stock` that names one rolls the replacement; when several active layers replace one table, the last of them wins. An unsold item is still an item: it can be carried, used, found in loot and handed out by the Game Master, and a seller's `stock` table may still roll it.
@@ -53,7 +53,7 @@ A layer is a named variant of your ruleset that the player turns on when they cr
 
 **Limits.** 12 layers per ruleset, and 4000 characters of guidance per layer counting both strings together. A packaged ruleset that declares `layers`, or a base `gm.worldGuidance`, needs Capability API 1.25, one whose layers take coins out needs 1.64, and one whose layers change its `items` needs 1.813. A ruleset you import is validated by the Engine that reads it, so it needs nothing.
 
-**Layers written by somebody else** (a Low Magic layer for a ruleset you did not write, shipped in its own file) are a later addition. Today a layer ships inside the ruleset it belongs to.
+**Layers written by somebody else** (a Low Magic layer for a ruleset you did not write, shipped in its own file) are not supported. A layer ships inside the ruleset it belongs to.
 
 ## Translations
 

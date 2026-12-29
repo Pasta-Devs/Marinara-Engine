@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 import { promises as dns } from "node:dns";
 import { createServer, type IncomingMessage } from "node:http";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -51,6 +51,7 @@ const VOICE_LISTS: Record<string, string[]> = {
   "/a/v1/audio/voices": ["alpha-1", "alpha-2"],
   "/b/v1/audio/voices": ["beta-1"],
   "/c/v1/audio/voices": ["gamma-1"],
+  "/eleven/v2/voices": [],
 };
 const readBody = async (request: IncomingMessage) => {
   let text = "";
@@ -77,7 +78,9 @@ const provider = createServer(async (request, response) => {
     return;
   }
   response.writeHead(404, { "content-type": "application/json" });
-  response.end("{}");
+  // ElevenLabs' answer for a voice it does not have: https://elevenlabs.io/docs/eleven-api/resources/errors
+  const code = path.endsWith("/text-to-speech/gone-voice") ? "voice_not_found" : "model_not_found";
+  response.end(path.startsWith("/eleven/") ? JSON.stringify({ detail: { code, message: "Not found." } }) : "{}");
 });
 
 const db = await createFileNativeDB();
@@ -464,6 +467,39 @@ try {
   const started = performance.now();
   assert.equal(openAiVoiceUrl(`${slashRun}/?k=1`, "/audio/speech"), `${slashRun}/audio/speech?k=1`);
   assert.ok(performance.now() - started < 1000, "a run of slashes is trimmed in linear time");
+
+  // ── #12042: ElevenLabs removes and replaces its voices, so no built-in list stands in for the account's own. A voice
+  // it no longer has says so wherever speech errors show; its other 404s keep their text. ──
+  const elevenLabs = { audioSource: "elevenlabs", baseUrl: `${origin}/eleven`, model: "eleven_multilingual_v2" };
+  const noKey = await createAudioConnection({ ...elevenLabs, name: "No key" });
+  const goneVoice = await createAudioConnection({
+    ...elevenLabs,
+    name: "No voices",
+    apiKey: "key-e",
+    audioVoice: "gone-voice",
+  });
+  for (const { id, name } of [noKey, goneVoice]) {
+    const { voices, voiceOptions, fromProvider } = (await getRoute(`/api/tts/voices?connectionId=${id}`)).json();
+    assert.deepEqual([voices, voiceOptions, fromProvider], [[], [], false], name);
+  }
+  const { i18n } = await import("../../../packages/client/src/localization/i18n.js");
+  const english = new URL("../../../packages/client/src/localization/locales/en.json", import.meta.url);
+  i18n.addResourceBundle("en", "translation", JSON.parse(readFileSync(english, "utf8")));
+  const { ttsService } = await import("../../../packages/client/src/lib/tts-service.js");
+  const realFetch = globalThis.fetch;
+  const speakMock = mock.method(globalThis, "fetch", async (input: string | URL | Request, init?: RequestInit) => {
+    if (input !== "/api/tts/speak") return realFetch(input, init);
+    const reply = await app.inject({ method: "POST", url: input, payload: JSON.parse(String(init?.body)) });
+    return new Response(reply.body, { status: reply.statusCode });
+  });
+  try {
+    const speech = (voice?: string) =>
+      ttsService.generateAudio("Hello there.", { audioConnectionId: goneVoice.id, voice });
+    await assert.rejects(speech(), /^Error: The ElevenLabs voice gone-voice is no longer available.*another voice\.$/);
+    await assert.rejects(speech("kept-voice"), new Error("TTS provider returned 404: Not found."));
+  } finally {
+    speakMock.mock.restore();
+  }
 
   // ── #11356: NanoGPT's /models list has no speech model. Its separate audio list adds the ones that can speak to the
   // account's list, and gives each one's voices; its music and voiceless models stay out. fetch stands in for NanoGPT.

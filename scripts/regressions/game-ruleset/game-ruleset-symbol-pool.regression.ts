@@ -430,7 +430,13 @@ try {
   assert.match(ownReminder, /setback="N" independently/);
   assert.doesNotMatch(reminder, /upgradeOwn=/);
   const english = JSON.parse(read("../../../packages/client/src/localization/locales/en.json"));
-  const summary = rulesetRulesSummary(definition, ((key: string) => english[key] ?? key) as any).join(" ");
+  const summary = rulesetRulesSummary(
+    definition,
+    ((key: string, params?: { count?: number }) =>
+      english[params?.count === undefined ? key : `${key}_${params.count === 1 ? "one" : "other"}`] ??
+      english[key] ??
+      key) as any,
+  ).join(" ");
   assert.match(summary, /upgrades as many dice as the smaller/);
   assert.match(summary, /opposing dice/);
   const manifest = (minor: number) => ({

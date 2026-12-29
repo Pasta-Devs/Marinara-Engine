@@ -109,9 +109,9 @@ Caching saves the most when the start of the prompt stays the same between messa
 
 | Pill | Meaning |
 | --- | --- |
-| `1x` in green | Included in your subscription, at the normal rate. |
-| A higher value such as `2x` | Included, but each input token costs that many tokens of your quota. |
-| **Paid** | Not included. Usage bills to your paid balance. |
+| **Plan** | Included in your subscription, at the normal rate. |
+| A higher rate such as **Plan ×2** | Included, but each token uses that many times the quota. |
+| **Paid**, or a price | Not included. Usage bills to your paid balance. |
 | No pill | NanoGPT had no subscription data for it. |
 
 #### Subscription usage
@@ -141,7 +141,7 @@ The same meter shows under the context bar in a chat's connection picker and in 
 
 ### Z.AI
 
-**Z.AI** serves the GLM models (GLM 5.4, GLM 5.3, GLM 5.3 Flash, and earlier) on its own API. GLM 5.2, 5.3, and 5.4 models accept the **Maximum** reasoning level. The default address is the pay-as-you-go endpoint. Z.AI's Coding Plan uses a different endpoint, so a Coding Plan key may not work here.
+**Z.AI** serves the GLM models (GLM 5.4, GLM 5.3, GLM 5.3 Flash, and earlier) on its own API. GLM 5.2, 5.3, and 5.4 models accept the **Max** reasoning level. The default address is the pay-as-you-go endpoint. Z.AI's Coding Plan uses a different endpoint, so a Coding Plan key may not work here.
 
 GLM 5.4 is only on the GLM Coding Plan. To use it, set the account's **Address** to `https://api.z.ai/api/coding/paas/v4`.
 
@@ -151,7 +151,7 @@ GLM 5.3 and GLM 5.4 always think, so Marinara sends their **Reasoning Effort** a
 
 **DeepSeek** serves `deepseek-flash` and `deepseek-v4-pro`. DeepSeek thinks by default. Its **Reasoning Effort** uses DeepSeek's own levels, and **Off** turns thinking off for that request. DeepSeek treats a **Medium** request as **High**. The model's thinking appears in the reply in the usual thought display.
 
-Some parameters do not apply, so the panel leaves them out: **Verbosity**, **Top K**, and the penalties are retired and ignored. DeepSeek uses only one of **Temperature** and **Top P** at a time. You see **Temperature** when thinking is off and **Top P** when it is on.
+Some parameters do not apply, so the panel leaves them out: **Verbosity**, **Top K**, and the penalties are retired and ignored. You see **Temperature** only when thinking is off. You see **Top P** for `deepseek-v4-pro` when thinking is off, and for `deepseek-flash` when it is on.
 
 Connect DeepSeek with its own tile, not by pointing **OpenAI** at DeepSeek's address. The OpenAI service expects OpenAI's models, so it hides the generation controls for a DeepSeek model and sends almost none of your settings.
 
@@ -187,7 +187,7 @@ The **Decision** type chip in **Add account** lists **TypeSafe** (default addres
 
 ## Audio
 
-An audio service speaks character voices and narration. Click **Voice** in **Add account** to list these services. Pick an **Audio source**:
+An audio service speaks character voices and narration. Click **Voice** in **Add account** to list these services. **Audio source** in **Edit model** names the one you added:
 
 | Source | What it is |
 | --- | --- |
@@ -220,7 +220,7 @@ Notes:
 
 An upgrade from a version without this account type can create Music & Sound Effects accounts from your Audio accounts. See [Your data and optional downloads](../UPGRADING.md#your-data-and-optional-downloads).
 
-Turn on generated audio per Game, or turn on **Sound effects** in Roleplay's command settings to use `[sound: description]`. Gacha Forge has its own generative-audio setting. Stock Game audio stays available when generation is off.
+Turn on generated audio per Game, or turn on **Sound Cues** in Roleplay's command settings to use `[sound: description="..."]`. Gacha Forge has its own generative-audio setting. Stock Game audio stays available when generation is off.
 
 ## Embeddings
 
@@ -236,7 +236,7 @@ Marinara can also run an embedding model on your own computer, with no account: 
 
 ## Timeouts
 
-Slow models can hit the server's time limits for chat replies and agent calls. The server settings for them are in [Configuration](../CONFIGURATION.md).
+Slow models can hit the server's time limits for chat replies and agent calls. To raise them, open **Settings → Advanced → Request timeouts**. See [Configuration](../CONFIGURATION.md#timeouts).
 
 ## Related guides
 

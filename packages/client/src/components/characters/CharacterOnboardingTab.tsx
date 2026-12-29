@@ -31,7 +31,7 @@ import {
   type OnboardingIssue,
   type OnboardingPersonaField,
 } from "@marinara-engine/shared";
-import { useTranslation as useUiTranslation } from "react-i18next";
+import { Trans, useTranslation as useUiTranslation } from "react-i18next";
 
 const ONBOARDING_ISSUE_KEYS: Record<Exclude<OnboardingIssue["code"], "plainIf" | "unknownName">, string> = {
   emptyName: "ui.characters.onboarding.issueEmptyName",
@@ -290,29 +290,36 @@ export function OnboardingTab({
             </p>
             <ol className="list-decimal space-y-1.5 pl-5 text-[var(--muted-foreground)]">
               <li>
-                {localizeUi("ui.characters.onboarding.tutorialQuestionsBefore")}{" "}
-                <code className={codeClass}>faction</code>
-                {localizeUi("ui.characters.onboarding.tutorialQuestionsMiddle")}{" "}
-                <code className={codeClass}>{"{{faction}}"}</code>{" "}
-                {localizeUi("ui.characters.onboarding.tutorialQuestionsAfter")}
+                <Trans
+                  i18nKey="ui.characters.onboarding.tutorialQuestions"
+                  components={{
+                    name: <code className={codeClass}>faction</code>,
+                    variable: <code className={codeClass}>{"{{faction}}"}</code>,
+                  }}
+                />
               </li>
               <li>{localizeUi("ui.characters.onboarding.tutorialFields")}</li>
               <li>{localizeUi("ui.characters.onboarding.tutorialCardQuestions")}</li>
               <li>
-                {localizeUi("ui.characters.onboarding.tutorialPlayerBefore")}{" "}
-                <code className={codeClass}>{ONBOARDING_PLAYER_VARIABLE}</code>{" "}
-                {localizeUi("ui.characters.onboarding.tutorialPlayerAfter")}
+                <Trans
+                  i18nKey="ui.characters.onboarding.tutorialPlayer"
+                  components={{ name: <code className={codeClass}>{ONBOARDING_PLAYER_VARIABLE}</code> }}
+                />
               </li>
               <li>
-                {localizeUi("ui.characters.onboarding.tutorialIfBefore")}{" "}
-                <code className={codeClass}>{"{{#if met == yes}}…{{/if}}"}</code>{" "}
-                {localizeUi("ui.characters.onboarding.tutorialIfAfter")}
+                <Trans
+                  i18nKey="ui.characters.onboarding.tutorialIf"
+                  components={{ condition: <code className={codeClass}>{"{{#if met == yes}}…{{/if}}"}</code> }}
+                />
               </li>
             </ol>
             <p className="text-[var(--muted-foreground)]">
-              {localizeUi("ui.characters.onboarding.tutorialResultBefore")}{" "}
-              <code className={codeClass}>{localizeUi("ui.characters.onboarding.modalTitle")}</code>{" "}
-              {localizeUi("ui.characters.onboarding.tutorialResultAfter")}
+              <Trans
+                i18nKey="ui.characters.onboarding.tutorialResult"
+                components={{
+                  option: <code className={codeClass}>{localizeUi("ui.characters.onboarding.modalTitle")}</code>,
+                }}
+              />
             </p>
           </div>
           <div className="mari-editor-grid mt-4">

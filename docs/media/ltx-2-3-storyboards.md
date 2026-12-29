@@ -7,9 +7,9 @@ The setup was developed with **Krea 2** first-frame images and the **Z-Image Tur
 The finished path has these steps:
 
 1. The GM writes a narration turn.
-2. The Animation Planner returns an `imagePrompt` and a `narrationBeat`.
+2. The Animation planner returns an `imagePrompt` and a `narrationBeat`.
 3. The `imagePrompt` goes to the image account and becomes the first-frame illustration.
-4. The `narrationBeat` goes through **Narration Passthrough** and becomes `%prompt%`.
+4. With **Image-aware shot planning** on (the default), the agent first fits the `narrationBeat` to the finished picture. It then goes through **Narration Passthrough** and becomes `%prompt%`.
 5. The first frame and the prompt go to the ComfyUI LTX 2.3 workflow, which makes an MP4 clip.
 
 The illustration is the first frame of the clip. LTX gets both a starting picture and a prompt about what moves next. If it works, a clip appears in the Gallery's **Videos** tab.
@@ -24,7 +24,7 @@ You need:
 4. An image account in Marinara for the first-frame illustrations.
 5. The **Storyboard** agent, downloaded from **Agents → Agent Organizer** and turned on for the game under **Chat Settings → Agents**. See [Storyboard Agent Guide](../game/storyboard.md).
 
-The editable workflow and its API export are different files. Open `ltx-director-simple` in ComfyUI, install every custom node that ComfyUI Manager reports as missing, and test the graph there. Import `ltx-director-simple-api` into Marinara. After every node or model change, export the graph again in API format and replace the JSON on the Marinara account. Do not paste the normal visual-editor workflow into Marinara.
+The editable workflow and its API export are different files. Open `ltx-director-simple` in ComfyUI, install every custom node that ComfyUI Manager reports as missing, and test the graph there. Import `ltx-director-simple-api` into Marinara. After every node or model change, export the graph again in API format and replace the JSON on the Marinara video model. Do not paste the normal visual-editor workflow into Marinara.
 
 ## Prepare the ComfyUI API workflow
 
@@ -48,7 +48,7 @@ In the API export, replace the matching values with these quoted Marinara placeh
 
 | Placeholder | Value Marinara supplies |
 | --- | --- |
-| `%prompt%` | The full prompt from the Animation Planner and video template |
+| `%prompt%` | The full prompt from the Animation planner and video template |
 | `%reference_image_name%` | The first-frame image uploaded to ComfyUI |
 | `%duration_seconds%` | The clip duration in seconds |
 | `%length%` | The duration as a frame count at Marinara's 16 FPS default |
@@ -77,25 +77,25 @@ The reference image belongs inside the `segments` array of LTX Director's `timel
 1. Queue the editable workflow in ComfyUI and confirm it makes a playable MP4.
 2. Select **Save (API Format)**, **Export (API)** or **Export to API**, depending on your ComfyUI version.
 3. Add or confirm the placeholders in the new API JSON.
-4. Replace the workflow stored on the Marinara account.
+4. Replace the workflow stored on the Marinara video model.
 
 Deleting a node and continuing to use an older export leaves references to a node that no longer exists. ComfyUI then rejects the request.
 
 ## Create the video account
 
-1. Open **Settings → Connections**.
-2. Click **Add account** and choose a **Video Generation** account.
-3. Choose **ComfyUI**.
-4. Enter the **Base URL**, normally `http://127.0.0.1:8188` when ComfyUI runs on the same computer.
-5. Paste the full API-format workflow into **ComfyUI workflow**.
-6. For the first low-VRAM test, choose a six-second default duration, **16:9** and 480p.
-7. Save the account.
+1. Click **Connections** in the top bar, then **Add**.
+2. Click **Video** in the type chips and choose **ComfyUI**.
+3. Enter the **Address**, normally `http://127.0.0.1:8188` when ComfyUI runs on the same computer, and click **Connect**.
+4. Tick **Video** and click **Done**. The model field can stay empty. Type a name there only when the workflow uses `%model%`.
+5. Open the account's video model and paste the full API-format workflow into **ComfyUI workflow (required)**.
+6. For the first low-VRAM test, choose a six-second default duration, **16:9** and 480p in **Video defaults**.
+7. Click **Save**.
 
 A text-only connection test cannot exercise `%reference_image_name%`. Test image-to-video from a Gallery image or a Storyboard after saving.
 
 ## Set up the Game Mode chat
 
-Open the Game Mode chat, then **Chat Settings → Agents**. Turn on **Enable Agents** and **Enable Storyboards** first. The wizard's Storyboard Optimized presentation does not turn on the agent.
+Open the Game Mode chat, then **Chat Settings → Agents**. Turn on **Enable Agents**, **Enable Storyboards** and, on the **Illustrator** card, **Enable Scene Videos** first. The wizard's Storyboard Optimized presentation does not turn on the agent.
 
 ### Illustrator
 
@@ -108,7 +108,7 @@ Open the Game Mode chat, then **Chat Settings → Agents**. Turn on **Enable Age
 | **Attach Card Appearance** | Off |
 | **Send Avatar References** | Off for this tested workflow |
 
-The Animation Planner already receives the turn's character-appearance context, so **Attach Card Appearance** stays off to avoid adding it twice. **Storyboard First Frame** also avoids repeating campaign art direction around the planner's finished first-frame scene.
+The Animation planner already receives the turn's character-appearance context, so **Attach Card Appearance** stays off to avoid adding it twice. **Storyboard First Frame** also avoids repeating campaign art direction around the planner's finished first-frame scene.
 
 **Send Avatar References** controls reference images sent to the first-frame image service. It does not control LTX's first-frame input: LTX receives the finished illustration through `%reference_image_name%`. Turn avatar references on only after you confirm your image account supports them and they help.
 
@@ -129,12 +129,12 @@ The first frame strongly affects animation quality. It should show the exact mom
 | --- | --- |
 | **Automatic Storyboard Illustrations** | On |
 | **Automatic Storyboard Animations** | On |
-| **Use NovelAI Character Prompts** | Off |
+| **Use NovelAI character prompts** | Off |
 | **Keyframes per Turn** | 3 normally. Start with 1 for the first 8 GB VRAM test. |
 | **Animation Clip Duration** | 5 seconds |
-| **Viewer Display** | Floating while testing |
-| **Illustration Planner** | **Still Keyframes** (the fallback for turns without video) |
-| **Animation Planner** | **LTX Simple Image-to-Video** |
+| **Viewer Display** | **Floating viewer** while testing |
+| **Still planner** | **Still Keyframes** (the fallback for turns without video) |
+| **Animation planner** | **LTX Simple Image-to-Video** |
 | **Use Storyboard Template** | On |
 | **Storyboard Illustration Prompt** | **Storyboard First Frame** |
 | **Storyboard Video Prompt** | **Narration Passthrough** |
@@ -159,13 +159,13 @@ Use a completed GM turn with one obvious visual action, such as opening a door, 
 6. Wait for the first-frame render, then the ComfyUI clip.
 7. When the manual path works, set **Keyframes per Turn** back to 3 and leave both automatic settings on.
 
-Use the **Floating** viewer during setup so you can inspect each image and clip. Switch to **Background** later if you want Storyboard media in the Game scene.
+Use **Floating viewer** during setup so you can inspect each image and clip. Switch to **Game background** later if you want Storyboard media in the Game scene.
 
 If it did not work, see [Troubleshooting](#troubleshooting).
 
 ## How the prompt handoff works
 
-For each keyframe, the Animation Planner returns `imagePrompt` (only the visible first frame at time T=0) and `narrationBeat` (the full LTX prompt for what happens next). **Storyboard First Frame** formats `imagePrompt` and sends it to Krea 2. When the image exists, **Narration Passthrough** resolves to `narrationBeat`. Marinara puts it in the video request's `prompt` field, replaces `%prompt%` in the ComfyUI workflow, uploads the first frame and replaces `%reference_image_name%` with its ComfyUI filename. You do not need two local prompt segments. A single global prompt is the normal path.
+For each keyframe, the Animation planner returns `imagePrompt` (only the visible first frame at time T=0) and `narrationBeat` (the full LTX prompt for what happens next). **Storyboard First Frame** formats `imagePrompt` and sends it to Krea 2. When the image exists, **Narration Passthrough** resolves to `narrationBeat`. Marinara puts it in the video request's `prompt` field, replaces `%prompt%` in the ComfyUI workflow, uploads the first frame and replaces `%reference_image_name%` with its ComfyUI filename. You do not need two local prompt segments. A single global prompt is the normal path.
 
 ## Write a good LTX prompt
 

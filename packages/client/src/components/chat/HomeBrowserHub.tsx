@@ -960,7 +960,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
           if (!(error instanceof ApiError) || error.status !== 409 || attempt > 0) throw error;
         }
       }
-      throw new Error("Home widget catalog changed repeatedly; try again.");
+      throw new Error(t("ui.chat.homebrowserhub.widgetsChangedElsewhere"));
     },
     onSuccess: (catalog) => queryClient.setQueryData(homeBrowserKeys.customWidgets, catalog),
     onError: () => queryClient.invalidateQueries({ queryKey: homeBrowserKeys.customWidgets }),
@@ -969,7 +969,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     mutationFn: async (updated: HomeCustomWidget) => {
       for (let attempt = 0; attempt < 2; attempt += 1) {
         const catalog = await api.get<HomeCustomWidgetCatalog>(`/app-settings/${HOME_CUSTOM_WIDGETS_SETTINGS_KEY}`);
-        if (!catalog.widgets.some((widget) => widget.id === updated.id)) throw new Error("Widget no longer exists");
+        if (!catalog.widgets.some((widget) => widget.id === updated.id))
+          throw new Error(t("ui.chat.homebrowserhub.widgetNoLongerExists"));
         try {
           return await api.put<HomeCustomWidgetCatalog>(`/app-settings/${HOME_CUSTOM_WIDGETS_SETTINGS_KEY}`, {
             ...catalog,
@@ -981,7 +982,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
           if (!(error instanceof ApiError) || error.status !== 409 || attempt > 0) throw error;
         }
       }
-      throw new Error("Home widget catalog changed repeatedly; try again.");
+      throw new Error(t("ui.chat.homebrowserhub.widgetsChangedElsewhere"));
     },
     onSuccess: (catalog) => queryClient.setQueryData(homeBrowserKeys.customWidgets, catalog),
     onError: () => queryClient.invalidateQueries({ queryKey: homeBrowserKeys.customWidgets }),
@@ -2882,7 +2883,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                         title={t("home.characterLibrary.title")}
                         accent={HOME_MODULE_ACCENTS.cyan}
                         className="h-full"
-                        onOpen={() => useUIStore.getState().openCharacterLibrary()}
+                        onOpen={() => useUIStore.getState().openRightPanel("characters")}
                         openLabel={t("home.characterLibrary.open")}
                       >
                         <HomeCharacterLibrary
@@ -3095,7 +3096,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                             </p>
                             <button
                               type="button"
-                              onClick={() => useUIStore.getState().openCharacterLibrary()}
+                              onClick={() => useUIStore.getState().openRightPanel("characters")}
                               className="mt-1 self-start text-xs font-bold text-[var(--home-module-accent)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--home-module-accent)]"
                             >
                               {t("home.characterOfDay.emptyAction")}
@@ -3309,7 +3310,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
         title={t("home.browser.faqWindowTitle")}
         width="max-w-5xl"
       >
-        <HomeFaq headerless faqOnly expanded className="max-w-none" onAskMari={() => setFaqOpen(false)} />
+        <HomeFaq onAskMari={() => setFaqOpen(false)} />
       </Modal>
       <Modal
         open={widgetManagerOpen}

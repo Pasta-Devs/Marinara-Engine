@@ -455,6 +455,7 @@ function CommandNotice({
                               message: t("roleplay.commands.activity.deleteDescription"),
                               confirmLabel: t("roleplay.commands.activity.delete"),
                               cancelLabel: t("roleplay.commands.activity.cancel"),
+                              tone: "destructive",
                             })
                           )
                             await save({ ...item, deleted: true });

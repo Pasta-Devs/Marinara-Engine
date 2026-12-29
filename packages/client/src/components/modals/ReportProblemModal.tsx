@@ -284,6 +284,7 @@ export function ReportProblemModal({ open, onClose }: { open: boolean; onClose: 
           <p className={HINT_CLASS}>
             <Trans
               i18nKey="reportProblem.intro"
+              count={REPORT_KEPT_DAYS}
               values={{ days: formatNumber(REPORT_KEPT_DAYS), address: CONTACT }}
               components={{
                 mail: (

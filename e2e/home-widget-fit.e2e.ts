@@ -116,7 +116,8 @@ test("Home widgets: Daily Encounter empty state fits and Professor Mari is shown
     .poll(() =>
       page.evaluate(async () => {
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
-        return useUIStore.getState().characterLibraryOpen as boolean;
+        const state = useUIStore.getState();
+        return state.rightPanelOpen && state.rightPanel === "characters";
       }),
     )
     .toBe(true);

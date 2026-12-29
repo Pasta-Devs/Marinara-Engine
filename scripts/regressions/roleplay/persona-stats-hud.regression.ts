@@ -38,6 +38,8 @@ const { TrackerWindowProvider } =
   await import("../../../packages/client/src/features/tracker-panel/components/TrackerWindowContext.js");
 const { useStatIcons } = await import("../../../packages/client/src/features/tracker-panel/hooks/use-stat-icons.js");
 
+const { toast } = await import("../../../packages/client/node_modules/sonner/dist/index.mjs");
+
 const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const noop = () => {};
 function render(element: unknown): string {
@@ -375,6 +377,17 @@ for (const surface of surfaces) {
     Object.fromEntries(sent[index]!.npcPortraitPicks as Array<[string, string]>);
   const edit = (mood: string) => patchGameStateField(chatId, "presentCharacters", [{ ...npcs[0], mood }]);
   try {
+    // An edit made while the trackers update is based on values about to be replaced, so it is refused out loud.
+    useGameStateStore.setState({ current: createEmptyGameState(chatId), isRefreshing: true });
+    const shownToasts = () => toast.getToasts().map((shown: { id: unknown }) => shown.id);
+    assert.deepEqual(shownToasts(), []);
+    edit("lost");
+    patchNpcPortrait(chatId, npcs, "Alice", "lost.png");
+    await flushGameStatePatch(chatId);
+    assert.deepEqual(useGameStateStore.getState().current?.presentCharacters, []);
+    assert.equal(sent.length, 0, "a refused edit is not sent");
+    assert.deepEqual(shownToasts(), ["tracker-edit-while-updating"], "one message for both edits");
+
     useGameStateStore.setState({ current: createEmptyGameState(chatId), isRefreshing: false });
     patchNpcPortrait(chatId, npcs, "Alice", "first.png");
     const firstFlush = flushGameStatePatch(chatId);

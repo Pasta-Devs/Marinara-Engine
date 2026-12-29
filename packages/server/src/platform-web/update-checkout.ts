@@ -33,6 +33,11 @@ export const getInstallType: typeof Platform.getInstallType = (gitInstall) => (g
 export const getUpdateChannelForCheckout: typeof Platform.getUpdateChannelForCheckout = async (_root, branch) =>
   branch === UPDATE_CHANNELS.staging.branch ? UPDATE_CHANNELS.staging : UPDATE_CHANNELS.stable;
 
+/** No checkout on a phone: nothing it followed can be de-listed. */
+export const isDelistedCheckout: typeof Platform.isDelistedCheckout = async () => false;
+/** No checkout on a phone: nothing to remember, so the list may be refreshed. */
+export const rememberFollowedBranch: typeof Platform.rememberFollowedBranch = async () => true;
+
 /** Null, as when git cannot answer. */
 export const resolveGitRef: typeof Platform.resolveGitRef = async () => null;
 export const getCommitsBehind: typeof Platform.getCommitsBehind = async () => null;

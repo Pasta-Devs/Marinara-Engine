@@ -32,7 +32,7 @@ Before you start: the picker lists only lorebooks whose **Category** is **Charac
 2. Type part of the name in the search box.
 3. Click the lorebook. A check mark appears.
 4. Leave **Scope** on **All chats with** the name, or change it (see below).
-5. Click **Assign**.
+5. Click **Assign lorebook**.
 
 The lorebook now shows in the assigned list. Use the **Scope** button on its row to change the scope, and the trash icon to remove the link. Click the name to open the lorebook.
 
@@ -48,7 +48,7 @@ A global lorebook cannot also be linked. See [Lorebooks Overview](overview.md).
 | **Disabled for all chats** | The link stays, but the lorebook never turns on. Use it to pause. |
 | **Specific chats** | Only the chats you check in the list. Check at least one before you can save. |
 
-To change scope later, click **Scope** on the row, adjust it, and click **Assign** again.
+To change scope later, click **Scope** on the row, adjust it, and click **Assign lorebook** again.
 
 ## Embed a lorebook into a character card
 

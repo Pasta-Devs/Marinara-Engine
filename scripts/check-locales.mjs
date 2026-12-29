@@ -1,7 +1,7 @@
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { basename, extname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import ts from "../packages/client/node_modules/typescript/lib/typescript.js";
+import ts from "typescript";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const LOCALES_DIR = join(ROOT, "packages", "client", "src", "localization", "locales");
@@ -108,43 +108,44 @@ async function readSources() {
   return sources;
 }
 
-// A literal key the client renders but English lacks shows up as the raw key text.
-function findMissingUsedKeys(sources, keys) {
-  const known = new Set(keys.map((key) => key.replace(/_(?:zero|one|two|few|many|other)$/u, "")));
-  const missing = [];
-  for (const { file, source } of sources) {
-    // Skip comment lines, which show example keys.
-    const code = source.replace(/^\s*(?:\*|\/\/).*$/gmu, "");
-    for (const [, key] of code.matchAll(/(?<![\w.$])(?:t|localizeUi)\(\s*["'`]([a-z]\w*(?:\.\w+)+)["'`]/gu)) {
-      if (!known.has(key)) missing.push(`${relative(ROOT, file)}: ${key}`);
-    }
-  }
-  return missing;
+function isTextCall(node) {
+  return ts.isCallExpression(node) && /^(?:t|localizeUi)$/u.test(node.expression.text) && node.arguments.length > 0;
 }
 
-/** The keys an expression names, both of them in `t(on ? "a.b" : "a.c")`. A `${…}` in a key becomes "*". */
-function namedKeys(expression) {
-  const keys = [];
-  const visit = (node) => {
-    if (ts.isStringLiteralLike(node)) keys.push(node.text);
-    else if (ts.isTemplateExpression(node))
-      keys.push(node.head.text + node.templateSpans.map((span) => `*${span.literal.text}`).join(""));
-    else ts.forEachChild(node, visit);
-  };
-  visit(expression);
-  return keys.filter((key) => /^[a-z]\w*(?:\.[\w*]+)+$/u.test(key));
+/** The key written in a string or template. A value inside it becomes "*": "a.*.label". */
+function writtenKey(node) {
+  if (ts.isStringLiteralLike(node)) return node.text;
+  if (ts.isTemplateExpression(node))
+    return node.head.text + node.templateSpans.map((span) => `*${span.literal.text}`).join("");
+  return undefined;
+}
+
+// The keys an expression can give: both of `flag ? "a.b" : "c.d"`.
+function possibleKeys(node) {
+  if (ts.isConditionalExpression(node)) return [...possibleKeys(node.whenTrue), ...possibleKeys(node.whenFalse)];
+  const isFallback =
+    ts.isBinaryExpression(node) &&
+    [ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.BarBarToken].includes(node.operatorToken.kind);
+  if (isFallback) return [...possibleKeys(node.left), ...possibleKeys(node.right)];
+  if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node)) return possibleKeys(node.expression);
+  const key = writtenKey(node);
+  return key === undefined ? [] : [key];
 }
 
 /**
- * Reads from the code what a key does not say: which texts label a switch, which are a dialog's main button
- * (`confirmLabel`), and which are the text of another button.
+ * Every text the source asks for by its key (`calls`), and what the code says about a text that its key does not: which
+ * texts label a switch, which are a dialog's main button (`confirmLabel`), and which are the text of another button.
  * ponytail: it sees the keys written at the switch or button itself. A label that arrives through a variable, a
  * component of its own or a list is left to review. Upgrade path: follow the value with the TypeScript type checker.
  */
-export function findLabelKeys(sources) {
-  const found = { switches: new Set(), confirms: new Set(), buttons: new Set() };
-  const add = (kind, expression) => {
-    if (expression) for (const key of namedKeys(expression)) found[kind].add(key);
+export function findTexts(sources) {
+  const calls = [];
+  const labels = { switches: new Set(), confirms: new Set(), buttons: new Set() };
+  const add = (kind, node) => {
+    if (!node) return;
+    const key = writtenKey(node);
+    if (key === undefined) ts.forEachChild(node, (child) => add(kind, child));
+    else if (/^[a-z]\w*(?:\.[\w*]+)+$/u.test(key)) labels[kind].add(key);
   };
   const valuesByName = (nodes, isNamed) =>
     new Map(nodes.filter(isNamed).map((node) => [node.name.text, node.initializer]));
@@ -155,8 +156,15 @@ export function findLabelKeys(sources) {
       else if (ts.isJsxElement(child)) addText(child.children);
     }
   };
-  const visit = (node) => {
-    if (ts.isJsxOpeningLikeElement(node)) {
+  const visit = (file, node) => {
+    if (isTextCall(node)) {
+      const [key, options] = node.arguments;
+      const withoutCount =
+        !options ||
+        (ts.isObjectLiteralExpression(options) &&
+          options.properties.every((option) => option.name && option.name.text !== "count"));
+      calls.push({ file, keys: possibleKeys(key), withoutCount });
+    } else if (ts.isJsxOpeningLikeElement(node)) {
       const attributes = valuesByName(node.attributes.properties, ts.isJsxAttribute);
       // Switch, SettingsSwitch, ToggleSetting, AgentSettingsToggle and the like, but no QuickPersonaSwitcher.
       const isSwitch =
@@ -175,10 +183,30 @@ export function findLabelKeys(sources) {
     } else if (ts.isJsxElement(node) && isButton(node.openingElement.tagName)) {
       addText(node.children);
     }
-    ts.forEachChild(node, visit);
+    ts.forEachChild(node, (child) => visit(file, child));
   };
-  for (const { file, source } of sources) visit(ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true));
-  return found;
+  for (const { file, source } of sources) visit(file, ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true));
+  return { calls, labels };
+}
+
+// A key the client renders but English lacks shows up as the raw key text: a literal key, also as one of two choices, the
+// start of a key that ends with a value, and a key that has only number forms used without a count.
+export function findMissingKeys(calls, keys) {
+  const exact = new Set(keys);
+  const withNumberForms = new Set(keys.map((key) => key.replace(/_(?:zero|one|two|few|many|other)$/u, "")));
+  const missing = [];
+  for (const { file, keys: used, withoutCount } of calls) {
+    for (const key of used) {
+      if (!/^[a-z]\w*\./u.test(key)) continue;
+      const [start, value] = key.split("*");
+      const found =
+        value === undefined
+          ? exact.has(key) || (!withoutCount && withNumberForms.has(key))
+          : keys.some((known) => known.startsWith(start));
+      if (!found) missing.push(`${relative(ROOT, file)}: ${key}`);
+    }
+  }
+  return missing;
 }
 
 function keyMatcher(keys) {
@@ -230,10 +258,10 @@ export function checkWording(messages, labelKeys, listed) {
 }
 
 /** `--tidy` takes the texts that were fixed or removed off the list. It never adds one. */
-async function checkWordingAgainstList(sources, messages) {
+async function checkWordingAgainstList(labelKeys, messages) {
   const lines = (await readFile(WORDING_EXCEPTIONS, "utf8")).split(/\r?\n/u).filter(Boolean);
   const listed = lines.filter((line) => !line.startsWith("#"));
-  const { problems, settled } = checkWording(messages, findLabelKeys(sources), listed);
+  const { problems, settled } = checkWording(messages, labelKeys, listed);
   if (problems.length > 0) {
     throw new Error(
       `new texts break the wording rules in AGENTS.md § Frontend Changes. Reword them in en.json:\n${problems.join("\n")}`,
@@ -302,8 +330,18 @@ async function main() {
   }
 
   for (const key of canonicalKeys) extractTokens(canonical.messages[key], `${canonical.filename}: ${key}`);
-  const sources = await readSources();
-  const missing = findMissingUsedKeys(sources, canonicalKeys);
+  // A plural ending with a text of its own ("Exported 3 tool" + "s") can't be translated: other languages change the word.
+  // The unit for seconds looks the same, so it is let through by name.
+  const endings = canonicalKeys.filter(
+    (key) => /^(?:s|es|y|ies)$/u.test(canonical.messages[key].trim()) && key !== "settings.units.secondsAfterField",
+  );
+  if (endings.length > 0) {
+    throw new Error(
+      `${canonical.filename}: write each message with a number as one text with _one and _other instead of adding a plural ending:\n${endings.join("\n")}`,
+    );
+  }
+  const texts = findTexts(await readSources());
+  const missing = findMissingKeys(texts.calls, canonicalKeys);
   if (missing.length > 0) {
     throw new Error(
       `keys used in the client or the desktop app are missing from ${canonical.filename}:\n${missing.join("\n")}`,
@@ -315,7 +353,7 @@ async function main() {
       `settings-registry.ts keys are out of sync with ${canonical.filename}:\n${registryProblems.join("\n")}`,
     );
   }
-  await checkWordingAgainstList(sources, canonical.messages);
+  await checkWordingAgainstList(texts.labels, canonical.messages);
   console.info(`[localization] en: ${canonicalKeys.length} canonical keys`);
 }
 

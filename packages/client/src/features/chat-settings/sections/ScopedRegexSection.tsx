@@ -107,8 +107,7 @@ export function ScopedRegexSection({
             <div className="flex items-center justify-between gap-2 px-3 py-2">
               <span className="min-w-0 truncate text-xs font-medium text-[var(--foreground)]">{group.name}</span>
               <span className="shrink-0 text-[0.625rem] text-[var(--muted-foreground)]">
-                {group.scripts.length} {localizeUi("ui.chat.chatsettingsdrawer.script")}
-                {group.scripts.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}
+                {localizeUi("regex.library.scriptCount", { count: group.scripts.length })}
               </span>
             </div>
             <div className="max-h-48 space-y-0.5 overflow-y-auto border-t border-[var(--border)] px-2 py-1.5">

@@ -88,9 +88,7 @@ export function SelectionActionBar({
               <span>{localizeUi("ui.modals.importExport.selectAll")}</span>
             </button>
           )}
-          <span className="truncate">
-            {selectedCount} {localizeUi("ui.agents.agenteditor.selected")}
-          </span>
+          <span className="truncate">{localizeUi("ui.selection.selectedCount", { count: selectedCount })}</span>
         </div>
         {onDone && (
           <button

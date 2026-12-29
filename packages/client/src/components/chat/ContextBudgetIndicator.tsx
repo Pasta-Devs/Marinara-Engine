@@ -36,7 +36,7 @@ export function ContextBudgetIndicator({
   const { t: localizeUi } = useUiTranslation();
   const used = formatCompactTokenCount(budget.usedTokens);
   const maximum = formatCompactTokenCount(budget.maxTokens);
-  const ariaLabel = localizeUi("ui.chat.contextBudget.aria", { used, maximum });
+  const ariaLabel = localizeUi("ui.chat.contextBudget.aria", { count: budget.maxTokens, used, maximum });
   const progressStyle = { "--context-budget": `${budget.percentage}%` } as CSSProperties;
 
   return (
@@ -47,7 +47,7 @@ export function ContextBudgetIndicator({
       <div className="flex items-center justify-between gap-3">
         <span>{localizeUi("ui.chat.contextBudget.label")}</span>
         <span className="tabular-nums text-[var(--marinara-chat-chrome-panel-text)]">
-          {localizeUi("ui.chat.contextBudget.value", { used, maximum })}
+          {localizeUi("ui.chat.contextBudget.value", { count: budget.maxTokens, used, maximum })}
         </span>
       </div>
       <div

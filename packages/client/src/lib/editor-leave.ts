@@ -1,3 +1,4 @@
+import { translate } from "../localization/i18n";
 import { showConfirmDialog } from "./app-dialogs";
 
 const EDITOR_IDS = [
@@ -48,7 +49,14 @@ export async function confirmEditorLeave(
   state: EditorIds & { editorDirty?: boolean },
   message: string,
 ): Promise<boolean> {
-  return !state.editorDirty || hasEditorLeaveHandler(state) || showConfirmDialog({ message });
+  if (!state.editorDirty || hasEditorLeaveHandler(state)) return true;
+  return showConfirmDialog({
+    title: translate("ui.layout.chatsidebar.unsavedChanges"),
+    message,
+    confirmLabel: translate("editor.saveState.revertConfirm.confirm"),
+    cancelLabel: translate("ui.stateEditor.discard.cancel"),
+    tone: "destructive",
+  });
 }
 
 /**

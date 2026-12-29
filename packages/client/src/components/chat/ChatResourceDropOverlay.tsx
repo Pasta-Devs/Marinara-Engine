@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Ban, Bot, BookOpen, FileText, Image, Link, UserPlus, VenetianMask } from "lucide-react";
 import { toast } from "sonner";
+import type { TFunction } from "i18next";
 import { toastError } from "../../lib/error-text";
 import { useTranslation } from "react-i18next";
 import { BACKGROUND_CHOICE_NOTE_KEY, isAgentConfigDeleted, type Chat, type Lorebook } from "@marinara-engine/shared";
@@ -30,6 +31,7 @@ import {
   type ChatResourceDropBlock,
   type ChatResourceDropResult,
 } from "../../lib/chat-resource-drop-capabilities";
+import { LOREBOOK_REASON_LABEL_KEYS, type LorebookActiveReason } from "../../lib/chat-lorebooks";
 import { getChatCharacterIds } from "../../lib/chat-macros";
 import { parseChatMetadata } from "../../lib/chat-display";
 import { mayAskCardQuestions } from "../../lib/onboarding-add-card";
@@ -117,8 +119,8 @@ const ACTION_HINT_KEY: Record<ChatResourceDropAction["type"], string> = {
 };
 
 /** Reason labels match the source chips in the chat settings lorebook list, so they read the same way. */
-export function formatInheritedSources(reasons: string[]) {
-  return reasons.join(", ");
+function formatInheritedSources(reasons: LorebookActiveReason[], t: TFunction) {
+  return reasons.map((reason) => t(LOREBOOK_REASON_LABEL_KEYS[reason])).join(", ");
 }
 
 export function chatResourceBlockedKey(action: ChatResourceDropBlock) {
@@ -462,7 +464,7 @@ export function ChatResourceDropOverlay({ chat }: { chat: Chat }) {
               {
                 name: latestAction.label,
                 ...(latestAction.type === "add-lorebooks"
-                  ? { sources: formatInheritedSources(latestAction.inheritedFrom) }
+                  ? { sources: formatInheritedSources(latestAction.inheritedFrom, t) }
                   : {}),
               },
             ),
@@ -748,7 +750,7 @@ export function ChatResourceDropOverlay({ chat }: { chat: Chat }) {
                     ? t("ui.chat.chatresourcedropoverlay.cannotDropHint")
                     : overlay.action.type === "add-lorebooks" && overlay.action.inheritedFrom.length > 0
                       ? t("ui.chat.chatresourcedropoverlay.hintLorebooksInherited", {
-                          sources: formatInheritedSources(overlay.action.inheritedFrom),
+                          sources: formatInheritedSources(overlay.action.inheritedFrom, t),
                         })
                       : t(ACTION_HINT_KEY[overlay.action.type])}
                 </span>

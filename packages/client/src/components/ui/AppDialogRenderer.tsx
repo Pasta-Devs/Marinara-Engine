@@ -112,14 +112,14 @@ export function AppDialogRenderer() {
                 type="submit"
                 className={`rounded-lg px-3 py-2 max-sm:py-3 text-sm font-medium transition-colors ${confirmToneClass}`}
               >
-                {shown.confirmLabel ?? "Confirm"}
+                {shown.confirmLabel}
               </button>
               <button
                 type="button"
                 onClick={dismissActiveDialog}
                 className="rounded-lg px-3 py-2 max-sm:py-3 text-sm font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
               >
-                {shown.cancelLabel ?? "Cancel"}
+                {shown.cancelLabel}
               </button>
             </div>
           </form>
@@ -139,7 +139,7 @@ export function AppDialogRenderer() {
                 onClick={() => resolveActiveDialog(shown.option ? { option: optionChecked } : true)}
                 className={`rounded-lg px-3 py-2 max-sm:py-3 text-sm font-medium transition-colors ${confirmToneClass} ${chatControlClass}`}
               >
-                {shown.confirmLabel ?? "Confirm"}
+                {shown.confirmLabel}
               </button>
               <button
                 type="button"
@@ -147,7 +147,7 @@ export function AppDialogRenderer() {
                 onClick={dismissActiveDialog}
                 className={`rounded-lg px-3 py-2 max-sm:py-3 text-sm font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] ${chatControlClass}`}
               >
-                {shown.cancelLabel ?? "Cancel"}
+                {shown.cancelLabel}
               </button>
             </div>
           </div>
@@ -160,7 +160,7 @@ export function AppDialogRenderer() {
               onClick={() => resolveActiveDialog(undefined)}
               className={`rounded-lg px-3 py-2 max-sm:py-3 text-sm font-medium transition-colors ${confirmToneClass}`}
             >
-              {shown.confirmLabel ?? "OK"}
+              {shown.confirmLabel}
             </button>
           </div>
         )}
@@ -219,7 +219,7 @@ export function AppDialogRenderer() {
               onClick={dismissActiveDialog}
               className="w-full rounded-lg px-3 py-2 text-sm font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
             >
-              {shown.cancelLabel ?? "Cancel"}
+              {shown.cancelLabel}
             </button>
           </div>
         )}

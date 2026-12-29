@@ -104,7 +104,7 @@ const inOrder = (text: string, ...parts: string[]) =>
 const count = (text: string, part: string) => text.split(part).length - 1;
 /** The reply an agent was given to process. */
 const responseOf = (prompt: string) =>
-  /<assistant_response>\n([\s\S]*?)\n<\/assistant_response>/u.exec(
+  /<assistant_response\b[^>]*>\n([\s\S]*?)\n<\/assistant_response>/u.exec(
     (JSON.parse(prompt) as Array<{ content: string }>).map((message) => message.content).join("\n"),
   )?.[1] ?? "";
 

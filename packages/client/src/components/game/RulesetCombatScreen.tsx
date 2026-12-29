@@ -889,7 +889,7 @@ export function RulesetFightEnd({
         </h3>
         <p className="text-xs text-[var(--muted-foreground)]">
           {t("game.combat.ruleset.screen.endRounds", { count: view.round })}
-          {total > 0 && <> · {t("game.combat.ruleset.screen.endFoes", { beaten, total })}</>}
+          {total > 0 && <> · {t("game.combat.ruleset.screen.endFoes", { count: total, beaten, total })}</>}
         </p>
       </div>
       {fates.length > 0 && (

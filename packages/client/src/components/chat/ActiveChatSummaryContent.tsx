@@ -156,16 +156,15 @@ export function ActiveChatSummaryContent({ chatId, characters }: { chatId: strin
       </h4>
       {data.status === "advanced-memory" ? (
         <p className="text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
-          {localizeUi("chat.activeContext.summary.advancedMemory", { count: data.enabledCount })}
+          {localizeUi("chat.activeContext.summary.advancedMemoryManages", { count: data.enabledCount })}
         </p>
       ) : (
         <>
           {data.entries.length > 0 ? (
             <p className="mb-2 text-[0.625rem] text-[var(--muted-foreground)]">
-              {localizeUi("chat.activeContext.summary.inUse", {
-                count: data.entries.length,
-                tokens: formatNumber(data.totalTokens),
-              })}
+              {localizeUi("chat.activeContext.summary.inUseCount", { count: data.entries.length })}
+              {" • "}
+              {localizeUi("ui.tokens.estimate", { count: data.totalTokens, tokens: formatNumber(data.totalTokens) })}
             </p>
           ) : (
             // Only a recorded list can say the reply got none; an estimate with no rows says nothing about it.

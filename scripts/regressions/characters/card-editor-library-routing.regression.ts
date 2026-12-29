@@ -28,10 +28,4 @@ store().routeCardEditorToLibrary("someone-else", "persona");
 assert.equal(store().characterDetailId, "moved", "another card's library doesn't touch the open editor");
 assert.equal(store().personaDetailId, null);
 
-// With the card library open, its tab and selection follow the card.
-useUIStore.setState({ characterLibraryOpen: true, cardLibraryKind: "characters" });
-store().routeCardEditorToLibrary("moved", "persona");
-assert.equal(store().cardLibraryKind, "personas");
-assert.equal(store().personaLibrarySelectedId, "moved");
-
 process.stdout.write("Card editor library routing regression passed.\n");

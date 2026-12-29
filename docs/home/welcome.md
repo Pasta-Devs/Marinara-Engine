@@ -9,9 +9,9 @@ Before you start: you need an API key (a secret code, like a password) from an A
 1. Install Marinara Engine and open it in your browser. Pick your platform in [Marinara Engine Installation](../INSTALLATION.md).
 2. Add an account. An account is one API key for one AI service. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 3. Pick the models the account should use. The same guide shows how.
-4. Make or import a character. Open the **Characters** panel, then click **New** to open the **Create Character** window, or click **Import** to bring in a card from a file. See [Creating and Editing Characters](../characters/creating-and-editing-characters.md).
-5. Click **Chats** in the top bar to open your chat list. Its tabs read **CONVO**, **RP** and **GM**. Pick one, then click the **+** button. It is named **New Conversation**, **New Roleplay** or **New Game**, to match the tab.
-6. Follow the setup window that opens, then click **Create Chat**.
+4. Make or import a character. Open the **Characters** panel, then click **Add** to open the **Create character** window, or **Import / Export** to bring in a card from a file. See [Creating and Editing Characters](../characters/creating-and-editing-characters.md).
+5. Click **Chats** in the top bar to open your chat list. Its tabs read **CONVO**, **RP** and **GM**. Pick one, then click **Add**. Its tooltip reads **New Conversation**, **New Roleplay** or **New Game**, to match the tab.
+6. Follow the setup window that opens. Its last button is **Start Chatting**, **Start** or **Create world**, depending on the mode.
 
 What you see: the new chat opens, and you can write your first message.
 
@@ -46,9 +46,9 @@ If the download fails, click **Try again**, or click **Continue in English**. Yo
 
 The Home screen shows when no chat is open. It looks like a web browser: tabs and bookmarks at the top, widgets below.
 
-- **Tabs.** **Professor** opens Professor Mari. Some installed agents add a tab of their own. To come back to the main page from any tab, click **Home** at the top left of the top bar. With **Sidebar side** set to **Left** (**Settings → Appearance → App**), **Home** is at the top right instead.
+- **Tabs.** **Professor** opens Professor Mari. Some installed agents add a tab of their own. To come back to the main page from any tab, click **Home** at the top left of the top bar. With **Sidebar side** set to **Left** (**Settings → Appearance → App Style**), **Home** is at the top right instead.
 - **Search bar.** On a computer, click the bar under the tabs, or press <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> on a Mac), to find chats, characters, settings and more. Phones, tablets and narrow windows do not show this bar.
-- **Bookmarks.** Quick links to **Discord**, **Support**, **Credits**, **Documentation**, **Tutorial**, **Introduction to AI roleplay**, **FAQ**, **Achievements** and **Widgets**. **Achievements** shows only when the Achievements setting is on. Bookmarks show only on the main page. On a phone, tablet or narrow window, tap the bookmarks button (**Open bookmarks**) at the left of the tabs to see them as a list.
+- **Bookmarks.** Quick links to **Discord**, **Support**, **Credits**, **Documentation**, **Tutorial**, **Introduction to AI roleplay**, **FAQ**, **Achievements** and **Widgets**. **Achievements** shows only when the Achievements setting is on. The phone apps also have **Report a problem**. When the phone app runs Marinara on the phone itself, there is no **Support** link. Bookmarks show only on the main page. On a phone, tablet or narrow window, tap the bookmarks button (**Open bookmarks**) at the left of the tabs to see them as a list.
 
 In the middle you see the logo, **Marinara Engine** and the version number. Below them, the **Conversation**, **Roleplay** and **Game** buttons each start a new chat in that mode.
 

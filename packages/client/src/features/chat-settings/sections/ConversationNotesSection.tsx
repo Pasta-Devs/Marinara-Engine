@@ -1,4 +1,4 @@
-import { useTranslation as useUiTranslation } from "react-i18next";
+import { Trans, useTranslation as useUiTranslation } from "react-i18next";
 import { useChatNotes, useDeleteChatNote, useClearChatNotes } from "../../../hooks/use-chats";
 import { useMemo } from "react";
 import type { ConversationNote } from "@marinara-engine/shared";
@@ -54,14 +54,13 @@ export function ConversationNotesSection({ chatId }: { chatId: string }) {
                 ? localizeUi("ui.chat.conversationnotessection.failedToLoad")
                 : notes.length === 0
                   ? localizeUi("ui.chat.conversationnotessection.noNotesSavedYet")
-                  : localizeUi("ui.chat.conversationnotessection.value1Value2Value3Chars", {
-                      value1: notes.length,
-                      value2:
-                        notes.length === 1
-                          ? localizeUi("ui.chat.conversationnotessection.note")
-                          : localizeUi("ui.chat.conversationnotessection.notes"),
-                      value3: formatNumber(totalChars),
-                    })}
+                  : [
+                      localizeUi("ui.chat.conversationnotessection.noteCount", { count: notes.length }),
+                      localizeUi("ui.ui.imagepromptreviewmodal.length", {
+                        count: totalChars,
+                        length: formatNumber(totalChars),
+                      }),
+                    ].join(" · ")}
           </span>
           {notes.length > 0 && !notesQuery.isLoading && !notesQuery.error && (
             <button
@@ -86,9 +85,10 @@ export function ConversationNotesSection({ chatId }: { chatId: string }) {
           </p>
         ) : notes.length === 0 ? (
           <p className="rounded-lg bg-[var(--secondary)]/50 px-3 py-3 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
-            {localizeUi("ui.chat.conversationnotessection.charactersInTheConnectedConversationCanSaveThingsThey")}{" "}
-            <code className="rounded bg-[var(--accent)]/60 px-1">{"[note]"}</code>
-            {localizeUi("ui.chat.conversationnotessection.savedNotesWillAppearHere")}
+            <Trans
+              i18nKey="ui.chat.conversationnotessection.noNotesHelp"
+              components={{ note: <code className="rounded bg-[var(--accent)]/60 px-1">{"[note]"}</code> }}
+            />
           </p>
         ) : (
           <ul className="space-y-1.5">

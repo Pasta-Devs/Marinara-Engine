@@ -99,9 +99,6 @@ const ChatArea = preloadedLazy(() => import("../chat/ChatArea").then((module) =>
 const CardEditorScreen = preloadedLazy(() =>
   import("../cards/CardEditorScreen").then((module) => module.CardEditorScreen),
 );
-const CharacterLibraryView = preloadedLazy(() =>
-  import("../characters/CharacterLibraryView").then((module) => module.CharacterLibraryView),
-);
 const AgentCatalogView = preloadedLazy(() =>
   import("../agents/AgentCatalogView").then((module) => module.AgentCatalogView),
 );
@@ -756,7 +753,6 @@ export function AppShell({
     const preload = () => {
       for (const view of [
         CardEditorScreen,
-        CharacterLibraryView,
         LorebookEditor,
         PresetEditor,
         ProfileEditor,
@@ -901,8 +897,6 @@ export function AppShell({
   }, [debouncedCheckOverflow]);
 
   const characterDetailId = useUIStore((s) => s.characterDetailId);
-  const characterLibraryOpen = useUIStore((s) => s.characterLibraryOpen);
-  const cardLibraryKind = useUIStore((s) => s.cardLibraryKind);
   const agentCatalogOpen = useUIStore((s) => s.agentCatalogOpen);
   const lorebookDetailId = useUIStore((s) => s.lorebookDetailId);
   const presetDetailId = useUIStore((s) => s.presetDetailId);
@@ -1151,8 +1145,6 @@ export function AppShell({
     <ProfileEditor />
   ) : characterDetailId ? (
     <CardEditorScreen key={`character:${characterDetailId}`} library="character" id={characterDetailId} />
-  ) : characterLibraryOpen ? (
-    <CharacterLibraryView key={cardLibraryKind} />
   ) : agentCatalogOpen ? (
     <AgentCatalogView />
   ) : lorebookDetailId ? (

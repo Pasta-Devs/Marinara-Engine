@@ -724,7 +724,11 @@ function SheetEditor({ definition, layerOptions, envelope, onChange, live, items
                           disabled={atLimit}
                           title={
                             atLimit
-                              ? t("game.ruleset.catalog.listFull", { list: rt(list.label), max: list.maxItems })
+                              ? t("game.ruleset.catalog.listFull", {
+                                  count: list.maxItems,
+                                  list: rt(list.label),
+                                  max: list.maxItems,
+                                })
                               : undefined
                           }
                           onClick={() => setPickerId(catalog.id)}

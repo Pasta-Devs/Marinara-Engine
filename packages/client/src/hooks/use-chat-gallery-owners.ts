@@ -8,6 +8,7 @@ import { galleryBackgroundPins, type AvatarCrop, type LocationBackgroundPin } fr
 import { api } from "../lib/api-client";
 import { characterKeys, useCharacterListRows, usePersona, usePersonas } from "./use-characters";
 import { getChatCharacterIds } from "../lib/chat-macros";
+import { translate } from "../localization/i18n";
 import type { GalleryAssignTarget } from "./use-gallery";
 
 function cardFields(data: unknown): { name: string; avatarCrop: AvatarCrop | null } {
@@ -32,7 +33,7 @@ function characterOwner(character: CharacterRow): BackgroundOwner {
   return {
     type: character.library ?? "character",
     id: character.id,
-    name: name || "Character",
+    name: name || translate("omnibar.categories.character"),
     avatarPath: character.avatarPath ?? null,
     avatarCrop,
   };
@@ -71,7 +72,7 @@ export function useChatGalleryOwners(
       owners.push({
         type: ownerLibrary,
         id: persona.id,
-        name: persona.name?.trim() || "Persona",
+        name: persona.name?.trim() || translate("omnibar.categories.persona"),
         avatarPath: persona.avatarPath ?? null,
         avatarCrop: persona.avatarCrop ?? null,
       });

@@ -76,8 +76,12 @@ export function AgentModelMeta({ summary, className }: { summary?: AgentModelSum
   const tokens = numbers.format(route.maxOutputTokens);
   const output =
     route.outputCap !== null && route.outputCap < route.maxOutputTokens
-      ? t("agents.modelSummary.outputTokensCapped", { tokens, cap: numbers.format(route.outputCap) })
-      : t("agents.modelSummary.outputTokens", { tokens });
+      ? t("agents.modelSummary.outputTokensCapped", {
+          count: route.outputCap,
+          tokens,
+          cap: numbers.format(route.outputCap),
+        })
+      : t("agents.modelSummary.outputTokens", { count: route.maxOutputTokens, tokens });
   const context =
     route.contextMessages > 0
       ? t("agents.modelSummary.contextMessages", { count: route.contextMessages })

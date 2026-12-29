@@ -21,11 +21,13 @@ export function CombatWeatherSummary({
     effects.fireMultiplier !== 1 ? t("game.combat.weather.rainEffect") : null,
     effects.projectilePenalty
       ? t(tactical ? "game.combat.weather.projectileEffect" : "game.combat.weather.projectileRollEffect", {
+          count: effects.projectilePenalty,
           value: tactical ? effects.projectilePenalty : Math.ceil(effects.projectilePenalty / 5),
         })
       : null,
     effects.sightPenalty
       ? t(tactical ? "game.combat.weather.sightEffect" : "game.combat.weather.sightRollEffect", {
+          count: effects.sightPenalty,
           value: tactical ? effects.sightPenalty : Math.ceil(effects.sightPenalty / 5),
         })
       : null,

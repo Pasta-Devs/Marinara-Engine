@@ -268,6 +268,8 @@ test("the persona editor saves a status bar's options and ranges", async ({ page
     await page.getByRole("button", { name: "JSON", exact: true }).first().click();
     const json = page.getByRole("textbox", { name: "Status Bars JSON", exact: true });
     await json.fill(JSON.stringify([THERMAL_COMFORT, { ...THERMAL_COMFORT, name: "Fatigue" }], null, 2));
+    // WebKit leaves any textarea at its top after fill(); the next key brings the caret at the end into view.
+    await json.press("Enter");
     const behind = () => json.evaluate((field) => [field.scrollTop, field.previousElementSibling!.scrollTop]);
     await expect.poll(async () => (await behind())[0]).toBeGreaterThan(0);
     await expect.poll(async () => new Set(await behind()).size, "both layers show the same lines").toBe(1);

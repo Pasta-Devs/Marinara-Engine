@@ -28,6 +28,7 @@ import { LorebookPickerField } from "../ui/LibraryPickers";
 import { Modal } from "../ui/Modal";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
+import { translate } from "../../localization/i18n";
 
 // Sub-components
 
@@ -72,7 +73,7 @@ function StatusBadges({ statuses }: { statuses: Array<{ name: string; emoji: str
       {statuses.map((s, i) => (
         <span
           key={i}
-          title={localizeUi("ui.chat.statusbadges.value1Value2Turns", { value1: s.name, value2: s.duration })}
+          title={localizeUi("ui.chat.statusbadges.statusTurns", { name: s.name, count: s.duration })}
           className="rounded-md bg-foreground/10 px-1.5 py-0.5 text-[0.625rem]"
         >
           {s.emoji} {s.duration}
@@ -400,7 +401,7 @@ function CombatLog() {
   const pendingLogs = useEncounterStore((s) => s.pendingLogs);
   const clearPendingLogs = useEncounterStore((s) => s.clearPendingLogs);
   const [entries, setEntries] = useState<Array<{ message: string; type: string }>>([
-    { message: "Combat begins!", type: "system" },
+    { message: translate("ui.chat.encountermodal.combatBegins"), type: "system" },
   ]);
   const logRef = useRef<HTMLDivElement>(null);
 
@@ -627,10 +628,10 @@ function CombatEndScreen() {
   const { closeEncounter } = useEncounter();
 
   const config: Record<string, { icon: typeof Trophy; color: string; label: string }> = {
-    victory: { icon: Trophy, color: "text-emerald-400", label: "VICTORY" },
-    defeat: { icon: Skull, color: "text-red-400", label: "DEFEAT" },
-    fled: { icon: PersonStanding, color: "text-orange-400", label: "FLED" },
-    interrupted: { icon: Flag, color: "text-gray-400", label: "INTERRUPTED" },
+    victory: { icon: Trophy, color: "text-emerald-400", label: localizeUi("ui.chat.encountermodal.victory") },
+    defeat: { icon: Skull, color: "text-red-400", label: localizeUi("ui.chat.encountermodal.defeat") },
+    fled: { icon: PersonStanding, color: "text-orange-400", label: localizeUi("ui.chat.encountermodal.fled") },
+    interrupted: { icon: Flag, color: "text-gray-400", label: localizeUi("ui.chat.encountermodal.interrupted") },
   };
 
   const c = config[combatResult ?? "interrupted"];
@@ -723,11 +724,14 @@ function EncounterModalInner() {
     (text: string) => {
       // Append player action to local log display
       useEncounterStore.setState((s) => ({
-        pendingLogs: [...s.pendingLogs, { message: `You: ${text}`, type: "player-action" }],
+        pendingLogs: [
+          ...s.pendingLogs,
+          { message: localizeUi("ui.chat.encountermodal.yourAction", { action: text }), type: "player-action" },
+        ],
       }));
       sendAction(text);
     },
-    [sendAction],
+    [sendAction, localizeUi],
   );
 
   // Environment-based gradient
@@ -846,7 +850,7 @@ function EncounterModalInner() {
           {initialized && !combatResult && (
             <div className="space-y-4">
               <div className="rounded-xl bg-foreground/5 p-3 text-center text-xs text-foreground/50">
-                🏔️ {environment || "Battle Arena"}
+                🏔️ {environment || localizeUi("ui.chat.encountermodal.battleArena")}
               </div>
 
               <div>

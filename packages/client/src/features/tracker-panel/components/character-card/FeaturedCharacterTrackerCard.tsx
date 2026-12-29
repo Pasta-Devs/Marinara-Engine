@@ -244,7 +244,10 @@ export function FeaturedCharacterTrackerCard({
   const addCharacterStat = () => {
     onUpdate({
       ...character,
-      stats: [...characterStats, { name: "New Stat", value: 0, max: 100, color: "var(--primary)" }],
+      stats: [
+        ...characterStats,
+        { name: localizeUi("ui.cards.cardstatssection.newStat"), value: 0, max: 100, color: "var(--primary)" },
+      ],
     });
   };
   const addCustomField = () => {
@@ -461,7 +464,7 @@ export function FeaturedCharacterTrackerCard({
                 value={name}
                 onSave={(nextName) => updateCustomField(name, nextName, rawValue)}
                 placeholder={localizeUi("ui.trackerPanel.charactertrackercard.field")}
-                ariaLabel={`${name} field name`}
+                ariaLabel={localizeUi("ui.trackerPanel.charactertrackercard.fieldName", { name })}
                 className="min-w-0 px-0.5 py-0 font-medium"
                 scrollOnHover
                 locked={isTrackerFieldLocked(
@@ -480,7 +483,7 @@ export function FeaturedCharacterTrackerCard({
                 value={displayValue}
                 onSave={(nextValue) => updateCustomField(name, name, nextValue)}
                 placeholder={localizeUi("ui.trackerPanel.charactertrackercard.value")}
-                ariaLabel={`${name} value`}
+                ariaLabel={localizeUi("ui.trackerPanel.charactertrackercard.fieldValue", { name })}
                 expandTitle={name}
                 className="min-w-0 px-0.5 py-0"
                 scrollOnHover

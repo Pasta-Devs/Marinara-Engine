@@ -127,7 +127,7 @@ try {
 
   // ── 5. Presence in a chat with schedules off is always-online and never
   //       falls through to the character's global schedule-derived status ──
-  const { parseClock, resolveLiveConversationStatus, statusDotClass, statusLabel } =
+  const { parseClock, resolveLiveConversationStatus, statusDotClass, statusLabelKey } =
     await import("../../../packages/client/src/lib/conversation-presence-status.js");
   assert.deepEqual(
     resolveLiveConversationStatus(
@@ -147,13 +147,13 @@ try {
     "bg-green-500",
     "bg-green-500",
   ]);
-  assert.deepEqual(["online", "idle", "dnd", "offline", undefined, null].map(statusLabel), [
-    "Online",
-    "Away",
-    "Busy",
-    "Offline",
-    "Online",
-    "Online",
+  assert.deepEqual(["online", "idle", "dnd", "offline", undefined, null].map(statusLabelKey), [
+    "chat.presence.status.online",
+    "chat.presence.status.away",
+    "chat.presence.status.busy",
+    "chat.presence.status.offline",
+    "chat.presence.status.online",
+    "chat.presence.status.online",
   ]);
   assert.deepEqual(
     ["9:30", " 07:05 ", "0:00", "24:00", "24:30", "25:00", "9:60", "930", "", undefined].map(parseClock),

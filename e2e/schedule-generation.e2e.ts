@@ -1,5 +1,6 @@
 import { waitForPickerWindow } from "./character-picker.js";
 import { clickTopbarPanel, waitForSidebar } from "./topbar-navigation.js";
+import { openCardPreview } from "./library-preview.js";
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { CONVERSATION_SCHEDULE_DAYS, type WeekSchedule } from "@marinara-engine/shared";
@@ -346,10 +347,9 @@ test("Character card schedules explain missing connections and allow manual edit
     const rightPanel = page.locator(
       `[data-component="${info.project.name.includes("mobile") ? "RightPanelMobile" : "RightPanelDesktop"}"]`,
     );
-    await rightPanel.getByRole("button", { name: "Open Library", exact: true }).click();
-    const library = page.locator('[data-component="CharacterLibraryView"]');
-    await library.getByPlaceholder("Search characters").fill(name);
-    await library.getByRole("button", { name: "Edit Character", exact: true }).click();
+    await rightPanel.getByPlaceholder("Search characters/tags").fill(name);
+    const preview = await openCardPreview(page, name, rightPanel);
+    await preview.getByRole("button", { name: "Edit Character", exact: true }).click();
     // The editor holds its opening section in place while lazy sections grow, until the user touches it
     // (use-editor-sections.ts). A click's own scroll is no touch, so on WebKit each grown section scrolled the
     // form back to the top before the click landed; touch it first, as a user scrolling down does.

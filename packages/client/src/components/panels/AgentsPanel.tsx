@@ -706,7 +706,7 @@ export function AgentsPanel() {
           error,
           packageId
             ? localizeUi("ui.agents.agentcatalogview.agentUninstallFailed")
-            : localizeUi("ui.panels.agentspanel.failedToDeleteValue1AgentValue2", { value1: 1, value2: "" }),
+            : localizeUi("ui.panels.agentspanel.failedToDeleteAgents", { count: 1 }),
         );
       }
     },
@@ -889,12 +889,7 @@ export function AgentsPanel() {
             : "marinara-agents.zip";
         const saveStatus = await downloadZipFile(files, filename);
         if (saveStatus === "saved")
-          toast.success(
-            localizeUi("ui.panels.agentspanel.exportedValue1AgentValue2", {
-              value1: agentsToExport.length,
-              value2: agentsToExport.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-            }),
-          );
+          toast.success(localizeUi("ui.panels.agentspanel.exportedAgents", { count: agentsToExport.length }));
       } catch (error) {
         toastError(error, localizeUi("ui.panels.agentspanel.failedToExportAgents"));
       } finally {
@@ -960,21 +955,11 @@ export function AgentsPanel() {
     const removedCount = selectedAgents.length - failedIds.length;
 
     if (removedCount > 0) {
-      toast.success(
-        localizeUi("ui.panels.agentspanel.removedValue1AgentValue2", {
-          value1: removedCount,
-          value2: removedCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-      );
+      toast.success(localizeUi("ui.panels.agentspanel.removedAgents", { count: removedCount }));
     }
     if (failedIds.length > 0) {
       setSelectedAgentIds(new Set(failedIds));
-      toast.error(
-        localizeUi("ui.panels.agentspanel.failedToRemoveValue1AgentValue2", {
-          value1: failedIds.length,
-          value2: failedIds.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-      );
+      toast.error(localizeUi("ui.panels.agentspanel.failedToRemoveAgents", { count: failedIds.length }));
       return;
     }
 
@@ -990,16 +975,16 @@ export function AgentsPanel() {
 
   const prepareAgentEntries = useCallback(
     (entries: FolderPackageImportEntry[], source: "file" | "folder", skippedFunctionCount = 0) => {
-      if (entries.length === 0) throw new Error("No agents found in file");
+      if (entries.length === 0) throw new Error(localizeUi("ui.panels.agentspanel.noAgentsInFile"));
 
       const agents = entries
         .map((entry) => normalizeAgentImportEntry(entry.raw, entry.resolveTextFile))
         .filter((agent): agent is NormalizedAgentImport => agent !== null);
-      if (agents.length === 0) throw new Error("No valid agents found in file");
+      if (agents.length === 0) throw new Error(localizeUi("ui.panels.agentspanel.noValidAgentsInFile"));
       setApprovedImportCapabilities({});
       setPendingAgentImport({ agents, source, skippedFunctionCount });
     },
-    [],
+    [localizeUi],
   );
 
   const handleApproveAgentImport = useCallback(async () => {
@@ -1020,7 +1005,11 @@ export function AgentsPanel() {
         imported++;
         usesDecisions ||= containsDecisionStatements(agent);
       } catch (error) {
-        failed.push(error instanceof Error ? error.message : `Failed to import ${candidate.name}`);
+        failed.push(
+          error instanceof Error
+            ? error.message
+            : localizeUi("ui.panels.agentspanel.failedToImportAgent", { name: candidate.name }),
+        );
         failedAgents.push(candidate);
       }
     }
@@ -1220,10 +1209,12 @@ export function AgentsPanel() {
         const skippedFunctionCount = countSkippedAgentImportFunctions(entries, functionEntries);
         prepareAgentEntries(entries, "folder", skippedFunctionCount);
       } catch (error) {
-        setAgentImportError(error instanceof Error ? error.message : "Failed to import agents");
+        setAgentImportError(
+          error instanceof Error ? error.message : localizeUi("ui.panels.agentspanel.failedToImportAgents"),
+        );
       }
     },
-    [agentImportsDisabledHelp, agentImportsEnabled, prepareAgentEntries],
+    [agentImportsDisabledHelp, agentImportsEnabled, prepareAgentEntries, localizeUi],
   );
 
   // A ruleset is parsed with the SAME shared parser the server stores it through, so a file that

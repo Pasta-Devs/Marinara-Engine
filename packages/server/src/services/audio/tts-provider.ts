@@ -25,17 +25,6 @@ import { pcm16ToWav } from "../../utils/wav.js";
 // OpenAI built-in voices used as fallback when the provider has no /audio/voices endpoint
 const OPENAI_FALLBACK_VOICES = ["alloy", "ash", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer"];
 const XAI_FALLBACK_VOICES = ["eve", "ara", "rex", "sal", "leo"];
-const ELEVENLABS_DEFAULT_VOICES: VoiceOption[] = [
-  { id: "21m00Tcm4TlvDq8ikWAM", name: "Rachel", category: "ElevenLabs default" },
-  { id: "AZnzlk1XvdvUeBnXmlld", name: "Domi", category: "ElevenLabs default" },
-  { id: "EXAVITQu4vr4xnSDxMaL", name: "Bella", category: "ElevenLabs default" },
-  { id: "ErXwobaYiN019PkySvjV", name: "Antoni", category: "ElevenLabs default" },
-  { id: "MF3mGyEYCl7XYWbV9V6O", name: "Elli", category: "ElevenLabs default" },
-  { id: "TxGEqnHWrfWFTfGW9XjX", name: "Josh", category: "ElevenLabs default" },
-  { id: "VR6AewLTigWG4xSOukaG", name: "Arnold", category: "ElevenLabs default" },
-  { id: "pNInz6obpgDQGcFmaJgB", name: "Adam", category: "ElevenLabs default" },
-  { id: "yoZ06aMxZJJ28mfd3POQ", name: "Sam", category: "ElevenLabs default" },
-];
 const ELEVENLABS_FALLBACK_MODELS = [
   "eleven_v4",
   "eleven_v3",
@@ -153,9 +142,8 @@ function builtinVoices(): TTSVoicesResponse {
 
 export function fallbackVoices(source: TTSSource): TTSVoicesResponse {
   if (source === "builtin") return builtinVoices();
-  if (source === "elevenlabs") {
-    return responseFromVoiceOptions(source, ELEVENLABS_DEFAULT_VOICES, false);
-  }
+  // ElevenLabs removes and replaces its voices, so a fixed list goes stale (#12042). The pickers ask for a voice ID.
+  if (source === "elevenlabs") return responseFromVoiceOptions(source, [], false);
 
   if (source === "pockettts") {
     const voices = [
@@ -534,7 +522,8 @@ export function buildElevenLabsTextInput(text: string, tone: string | undefined,
 
 export function resolveTTSRequestVoice(configuredVoice: string, requestedVoice?: string | null): string {
   const trimmedRequest = requestedVoice?.trim();
-  return trimmedRequest || configuredVoice;
+  // A voice ID pasted with a space around it is still that voice.
+  return trimmedRequest || configuredVoice.trim();
 }
 
 export async function fetchElevenLabsVoiceOptions(
