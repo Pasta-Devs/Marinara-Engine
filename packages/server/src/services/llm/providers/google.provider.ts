@@ -453,6 +453,8 @@ function sanitizeGeminiSchema(value: unknown, depth = 0): unknown {
   const out: Record<string, unknown> = {};
   for (const [key, entry] of Object.entries(value)) {
     if (["$schema", "$id", "additionalProperties", "unevaluatedProperties"].includes(key)) continue;
+    // Gemini takes enum as text only and refuses the whole request over a number. The tool executor still checks it.
+    if (key === "enum" && Array.isArray(entry) && !entry.every((item) => typeof item === "string")) continue;
     out[key] = sanitizeGeminiSchema(entry, depth + 1);
   }
   return out;
