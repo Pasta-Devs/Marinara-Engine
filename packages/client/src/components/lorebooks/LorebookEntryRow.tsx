@@ -866,8 +866,9 @@ export function LorebookEntryRow({
             </MariFieldReview>
           </div>
           {/* In a narrow box, marks that do not fit beside the name wrap out of sight, the last one first (the keyword
-              test's chip repeats the accent at the row's left edge), and all of them make room while the name is edited. */}
-          <div className="flex h-6 min-w-0 flex-wrap justify-end gap-1 overflow-hidden sm:h-5 @max-[16rem]:peer-focus-within:hidden">
+              test's chip repeats the accent at the row's left edge). They all make room while the user edits the name or
+              reviews Professor Mari's. */}
+          <div className="flex h-6 min-w-0 flex-wrap justify-end gap-1 overflow-hidden sm:h-5 @max-[16rem]:peer-focus-within:hidden @max-[16rem]:peer-has-[[class*=mari-field-review]]:hidden">
             {mapBacklinks.length > 0 && (
               <button
                 type="button"
