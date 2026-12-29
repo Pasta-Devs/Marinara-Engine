@@ -4868,13 +4868,9 @@ export function useGenerate() {
           return false;
         }
         hasError = true;
-        const msg =
-          error instanceof Error
-            ? (error as { cause?: unknown }).cause instanceof Error
-              ? `${error.message}: ${(error as { cause?: Error }).cause!.message}`
-              : error.message
-            : translate("generation.agentRetry.failed");
-        showError(msg);
+        // The cause goes to the console only: it can be a technical text, such as the one of a failed tracker save.
+        console.error("[Agents] Retry failed:", error);
+        showError(error instanceof Error ? error.message : translate("generation.agentRetry.failed"));
       } finally {
         // A portrait waiting on the tracker must merge into the retry's final snapshot. Releasing it
         // before this read finishes lets the old picture replace the edit while its PATCH is queued.
