@@ -697,7 +697,7 @@ test("avatar crop handles stay whole and draggable on a square image", async ({ 
     await page.getByRole("button", { name: "Done", exact: true }).click();
     await expect(frame).toHaveCount(0);
     await expect(adjustCrop).toBeFocused();
-    const shown = await portrait.locator("img").evaluate((image) => {
+    const shown = await portrait.locator("img").evaluate((image: HTMLImageElement) => {
       const box = image.parentElement!;
       return { left: image.offsetLeft, top: image.offsetTop, scale: image.offsetWidth / box.clientWidth };
     });
