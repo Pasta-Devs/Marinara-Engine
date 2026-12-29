@@ -89,6 +89,8 @@ Gallery 顶部操作行里的 **Video** 会为最新回复生成一段短片，�
 
 ### 在 Game Mode 中
 
+开始之前：在 **Chat Settings → Agents → Illustrator**(聊天设置 → 智能体 → 插画师) 下打开 **Enable Scene Videos**。新游戏里它是关闭的，关闭时 Gallery 不显示视频按钮。
+
 1. 确认 **Images** 下至少有一张图片。用 **Illustrate**(生成插图) 生成，或上传一张。
 2. 点击 Gallery 顶部操作行里的 **Video**。
 3. 如果在 **Settings → Images & Video → Overall Generations**(设置 → 图像与视频 → 总体生成) 下开启了 **Review image and video prompts**，先查看或修改提示词，再点击 **Generate**(生成)。取消不会发出请求。
@@ -154,7 +156,7 @@ Game Mode 还有第二个生成场景视频的地方：**Game Assets**(游戏素
 2. 点击 **Generate video**(生成视频)（“Generate a scene video from the latest illustration”）。
 3. 准备好后，最新的短片会在那里播放。
 
-游戏同时有了视频模型和场景插图后，**Generate video** 才可用。点得太早，可能会看到“Choose a Video Generation connection in Game Settings first.”（给这局游戏设置一个视频模型），或“Generate a scene illustration before generating a scene video.”短片生成失败时，面板会显示“Scene video generation failed.”再试一次；如果一直失败，检查你的密钥。
+打开 **Enable Scene Videos** 后，**Generate video** 才会显示。有了场景插图和视频模型（这局游戏自己的，或默认的 **Video** 模型）后，它才可用。在 Gallery 里，你可能会看到“Choose a Video Generation connection in Game Settings first.”（给这局游戏选一个视频模型，或设置默认模型），或“Generate a scene illustration before generating a scene video.”短片生成失败时，面板会显示“Scene video generation failed.”再试一次；如果一直失败，检查你的密钥。
 
 ## 为聊天选择视频模型
 
@@ -184,7 +186,7 @@ Game Mode 还有第二个生成场景视频的地方：**Game Assets**(游戏素
 
 ### "Choose a Video Generation connection"
 
-聊天还没有视频模型。打开 **Chat Settings → Agents → Scene Videos**，选一个。如果列表是空的，就到 **Connections** 下添加一个。
+聊天还没有视频模型，也没有默认模型。打开 **Chat Settings → Agents → Scene Videos**，选一个，或[设置默认模型](#make-it-the-default-video-model)。如果列表是空的，就到 **Connections** 下添加一个。
 
 ### "Add or generate a gallery image before generating a scene video"
 
