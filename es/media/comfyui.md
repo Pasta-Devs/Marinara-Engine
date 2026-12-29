@@ -159,7 +159,7 @@ Para un nodo **LoadImage** estándar de ComfyUI, usa un marcador de posición de
 
 Marinara sube la referencia al directorio de entrada de ComfyUI y reemplaza el marcador de posición con el nombre de archivo que devuelve ComfyUI. `%reference_image_name%` significa la primera imagen. Los flujos de trabajo con varias entradas de referencia pueden usar desde `%reference_image_name_01%` hasta `%reference_image_name_04%`.
 
-Si el flujo de trabajo siempre requiere una entrada de imagen, activa la opción de subir un marcador de posición de 1x1 en **Local image defaults**. Marinara entonces proporciona una imagen de marcador de posición diminuta cuando la solicitud no tiene una referencia real.
+Si el flujo de trabajo siempre requiere una entrada de imagen, activa **Upload a tiny placeholder when no reference image is provided** en **Local image defaults**. Marinara entonces proporciona una imagen de marcador de posición diminuta cuando la solicitud no tiene una referencia real.
 
 ### Datos de imagen en base64 sin procesar
 

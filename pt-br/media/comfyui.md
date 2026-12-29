@@ -159,7 +159,7 @@ Em um nó **LoadImage** padrão do ComfyUI, use um marcador de nome de arquivo:
 
 Marinara faz upload da referência para a pasta de entrada do ComfyUI e troca o marcador pelo nome de arquivo devolvido pelo ComfyUI. O `%reference_image_name%` indica a primeira imagem. Workflows com várias entradas de referência podem usar de `%reference_image_name_01%` até `%reference_image_name_04%`.
 
-Se o workflow sempre exigir uma entrada de imagem, ative a opção de upload de uma imagem de preenchimento 1x1 em **Local image defaults**. Marinara passa a enviar uma imagem minúscula de preenchimento quando o pedido não tem uma referência de verdade.
+Se o workflow sempre exigir uma entrada de imagem, ative **Upload a tiny placeholder when no reference image is provided** em **Local image defaults**. Marinara passa a enviar uma imagem minúscula de preenchimento quando o pedido não tem uma referência de verdade.
 
 ### Dados de imagem em base64 puro
 

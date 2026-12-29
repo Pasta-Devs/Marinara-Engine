@@ -1,6 +1,6 @@
 {
   "language": "ko",
-  "sourceCommit": "80a7e8f5586f475bca4285fe007c304c4e138744",
+  "sourceCommit": "e850ef5c0e07775624a97303efd60a00c3498f26",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -269,8 +269,8 @@
     },
     {
       "path": "connections/subscription-clis.md",
-      "sha256": "eb17fc3f83846a1c0843bf5352df5561051b4658f9cb691aa602d5e11de94758",
-      "bytes": 13819
+      "sha256": "d95d5ff372c93a8bf52c6ee27049adcba3677081c1a337e5e87fe0f21b09757b",
+      "bytes": 13820
     },
     {
       "path": "conversation/calls.md",
@@ -654,8 +654,8 @@
     },
     {
       "path": "media/comfyui.md",
-      "sha256": "99bccb5e55059abad92f4f1e68d54461aa4906aba4be1216777606e8a85f0b8d",
-      "bytes": 22075
+      "sha256": "644396fe9f5113206def5b037b9006c7ebfca9728591eb429cb12e633da7bc96",
+      "bytes": 22183
     },
     {
       "path": "media/illustrator-agent.md",
@@ -664,8 +664,8 @@
     },
     {
       "path": "media/image-providers.md",
-      "sha256": "9375907f9d419c1a9477f58866993ab6ae0a8a50e1672a5ab62eb7c13df4ff21",
-      "bytes": 32385
+      "sha256": "ee4675b988ce840cc4999c388e32ff07e74d1768b121b0bdfd5cdef3b7581dfa",
+      "bytes": 32395
     },
     {
       "path": "media/ltx-2-3-storyboards.md",

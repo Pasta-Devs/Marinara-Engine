@@ -159,7 +159,7 @@ Marinara 通过 `/prompt` 把工作流排进队列，轮询 `/history`，再下�
 
 Marinara 会把参考图上传到 ComfyUI 的 input 文件夹，并把占位符替换成 ComfyUI 返回的文件名。`%reference_image_name%` 指第一张图。有多个参考图输入的工作流可以用 `%reference_image_name_01%` 到 `%reference_image_name_04%`。
 
-如果工作流必须有图像输入，就在 **Local image defaults** 里开启 1x1 占位图上传选项。这样一来，请求里没有真实参考图时，Marinara 会传一张极小的占位图过去。
+如果工作流必须有图像输入，就在 **Local image defaults** 里开启 **Upload a tiny placeholder when no reference image is provided**(没有参考图时上传一张极小的占位图)。这样一来，请求里没有真实参考图时，Marinara 会传一张极小的占位图过去。
 
 ### 原始 base64 图像数据
 
