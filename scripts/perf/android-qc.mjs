@@ -50,7 +50,7 @@ export function useScreen(device) {
 
 /**
  * Open the app as "phone" or "tablet" in Android Chrome, with Show tap timings on.
- * keepIntro: leave the first-run tour and "What's New?" up (by default they are closed, which the server remembers).
+ * keepIntro: leave the first-run tour and "What's new?" up (by default they are closed, which the server remembers).
  */
 export async function openDevice(device, { appUrl = "http://localhost:7860", path = "/", keepIntro = false } = {}) {
   useScreen(device);

@@ -42,7 +42,7 @@ async function savedLinks(request: APIRequestContext, id: string) {
 
 async function openScheduleEditor(page: Page, prefix: string, name: string) {
   await waitForSidebar(page);
-  await page.getByRole("button", { name: "Character Schedule Manager", exact: true }).click();
+  await page.getByRole("button", { name: "Character schedule manager", exact: true }).click();
   const manager = page.getByRole("dialog", { name: "Character schedule manager", exact: true });
   await manager.getByPlaceholder("Search characters", { exact: true }).fill(prefix);
   await manager.getByRole("button", { name: `Edit ${name} schedule`, exact: true }).click();

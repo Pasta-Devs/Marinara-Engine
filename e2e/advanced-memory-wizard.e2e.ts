@@ -7,7 +7,7 @@ import { chooseCharacter } from "./character-picker.js";
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 
 test("Numeric inputs keep selection when a saved value arrives before editing", async ({ page }) => {
-  // What's New shares the fixture's z-index, so if it opens after the fixture mounts it covers it, and the first-run
+  // What's new shares the fixture's z-index, so if it opens after the fixture mounts it covers it, and the first-run
   // welcome opens a few seconds after load and takes focus from the fixture. Onboarding is done and this version's
   // notes are seen, so neither opens.
   await isolateSyncedUISettings(page);
@@ -281,21 +281,21 @@ test("Roleplay wizard reuses automatic memory settings without downloaded agents
     await expect(wizard).toBeVisible();
     const next = wizard.getByRole("button", { name: "Next", exact: true });
     await next.click();
-    await expect(wizard.getByRole("heading", { name: "Pick a Preset", exact: true })).toBeVisible();
+    await expect(wizard.getByRole("heading", { name: "Pick a preset", exact: true })).toBeVisible();
     await chooseCharacter(page, wizard.getByRole("button", { name: "Preset", exact: true }), "Preset", "None");
     await next.click();
-    await expect(wizard.getByRole("heading", { name: "Persona & Characters", exact: true })).toBeVisible();
+    await expect(wizard.getByRole("heading", { name: "Persona & characters", exact: true })).toBeVisible();
     await next.click();
-    await expect(wizard.getByRole("heading", { name: "Attach Lorebooks", exact: true })).toBeVisible();
+    await expect(wizard.getByRole("heading", { name: "Attach lorebooks", exact: true })).toBeVisible();
     await next.click();
-    await expect(wizard.getByRole("heading", { name: "Enable Agents", exact: true })).toBeVisible();
+    await expect(wizard.getByRole("heading", { name: "Enable agents", exact: true })).toBeVisible();
     await expect(wizard.locator('[data-component="ChatSetupWizard.AgentEmptyState"]')).toBeVisible();
-    const agentsToggle = wizard.getByRole("switch", { name: /^Enable Agents/ });
+    const agentsToggle = wizard.getByRole("switch", { name: /^Enable agents/ });
     await expect(agentsToggle).toHaveAttribute("aria-checked", "false");
     const memory = wizard.locator('[data-component="AdvancedMemorySettings"]');
     const toggle = memory.getByRole("switch", { name: /Automatic context and memory handling/ });
     await expect(toggle).not.toBeChecked();
-    await expect(memory.getByText(/^Advanced Memory Recall lets you enjoy/)).toBeVisible();
+    await expect(memory.getByText(/^Advanced memory recall lets you enjoy/)).toBeVisible();
     await expect(memory.getByLabel("Maximum allowed context before compression (tokens)")).toHaveCount(0);
     await page.screenshot({ path: info.outputPath("memory-wizard-disabled.png"), animations: "disabled" });
     await memory.getByText("Automatic context and memory handling", { exact: true }).click();
@@ -328,7 +328,7 @@ test("Roleplay wizard reuses automatic memory settings without downloaded agents
     // no longer poll; an explicit revisit still refreshes and can race with a save.
     await page.waitForTimeout(1100);
     await wizard.getByRole("button", { name: "Back", exact: true }).click();
-    await expect(wizard.getByRole("heading", { name: "Attach Lorebooks", exact: true })).toBeVisible();
+    await expect(wizard.getByRole("heading", { name: "Attach lorebooks", exact: true })).toBeVisible();
     await next.click();
     await expect.poll(() => staleStatusCaptured).toBe(true);
     await context.fill("16000");
@@ -413,7 +413,7 @@ test("Roleplay wizard reuses automatic memory settings without downloaded agents
     await page.screenshot({ path: info.outputPath("memory-wizard-enabled.png"), animations: "disabled" });
     // Returning to the step re-reads the same saved form settings.
     await wizard.getByRole("button", { name: "Back", exact: true }).click();
-    await expect(wizard.getByRole("heading", { name: "Attach Lorebooks", exact: true })).toBeVisible();
+    await expect(wizard.getByRole("heading", { name: "Attach lorebooks", exact: true })).toBeVisible();
     await next.click();
     await expect(toggle).toBeChecked();
     await expect(context).toHaveValue("16000");

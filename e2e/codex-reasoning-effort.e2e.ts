@@ -52,7 +52,7 @@ test("Codex connections set their thinking level in connection settings", async 
     await defaults.press("Space");
     await expect(defaults).toBeChecked();
 
-    const reasoning = page.getByText("Reasoning Effort", { exact: true }).locator("../../..");
+    const reasoning = page.getByText("Reasoning effort", { exact: true }).locator("../../..");
     await expect(reasoning.locator("button[aria-pressed]")).toHaveText([
       "Default",
       "Low",

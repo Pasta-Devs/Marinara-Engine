@@ -95,7 +95,7 @@ assert.match(sharedGameSetup, /gpt-5\.6-sol/iu);
 assert.match(sharedGameSetup, /Use clear progression and frequent loot rewards/u);
 assert.match(sharedGameSetup, /Dungeon Lore/u);
 assert.match(sharedGameSetup, /Combat style: Tactical/u);
-assert.match(sharedGameSetup, /Quick Time Events: Off/u);
+assert.match(sharedGameSetup, /Quick time events: Off/u);
 assert.match(sharedGameSetup, /Build a shifting tower with a market ward and flooded catacombs\./u);
 assert.match(sharedGameSetup, /World map size: Medium/u);
 assert.match(sharedGameSetup, /World map place target: 10/u);
@@ -223,14 +223,14 @@ const providerOnlyGameSetup = resolveGameSetupImport(parsedGameSetup, {
   ],
 });
 assert.equal(providerOnlyGameSetup.gmConnectionId, null);
-assert.throws(() => parseGameSetupShareFileJson(sharedGameSetup), /Choose a reusable Game Mode setup JSON file/u);
+assert.throws(() => parseGameSetupShareFileJson(sharedGameSetup), /Choose a reusable Game mode setup JSON file/u);
 assert.throws(
   () => parseGameSetupShareFileJson(JSON.stringify({ ...exportedGameSetup, version: 99 })),
   /unsupported version 99/u,
 );
 assert.throws(
   () => parseGameSetupShareFileJson(JSON.stringify({ format: "other", version: 1 })),
-  /not a Marinara Game Mode setup file/u,
+  /not a Marinara Game mode setup file/u,
 );
 assert.throws(
   () =>
@@ -243,7 +243,7 @@ assert.throws(
         },
       }),
     ),
-  /invalid Enable Agents value/u,
+  /invalid Enable agents value/u,
 );
 assert.throws(
   () =>

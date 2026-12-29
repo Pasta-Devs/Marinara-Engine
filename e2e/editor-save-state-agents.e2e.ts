@@ -268,7 +268,7 @@ test("a new regex script opened from a preset keeps that preset scope after Reve
   await page.locator(".mari-editor-header").getByRole("button", { name: "Revert", exact: true }).click();
   await waitForPickerWindow(page.getByRole("dialog"));
   await page.getByRole("dialog").getByRole("button", { name: "Discard changes", exact: true }).click();
-  await expect(title).toHaveValue("New Regex Script");
+  await expect(title).toHaveValue("New regex script");
   await expect(scope).toBeChecked();
 });
 
@@ -379,7 +379,7 @@ test("agent editor save states: clean, unsaved, reverted, failed and retried", a
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openAgentDetail("__new__");
     });
-    await expect(name).toHaveValue("New Agent");
+    await expect(name).toHaveValue("New agent");
     await expect(status).toHaveAttribute("data-state", "clean");
     await expect(banner).toHaveCount(0);
   } finally {
@@ -904,7 +904,7 @@ test("the agent editor shows the knowledge upload limit and keeps the draft clea
     const { status } = await openAgent(page, id);
     const error = "File exceeds the 256 MiB upload limit.";
     await page.route("**/api/knowledge-sources/upload", (route) => route.fulfill({ status: 413, json: { error } }));
-    await chooseFiles(page.getByRole("button", { name: "Upload File", exact: true }), {
+    await chooseFiles(page.getByRole("button", { name: "Upload file", exact: true }), {
       name: "notes.txt",
       mimeType: "text/plain",
       buffer: Buffer.from("Notes"),
@@ -938,7 +938,7 @@ test("a knowledge file upload that finishes after Revert leaves the agent clean"
       (response) => new URL(response.url()).pathname === "/api/knowledge-sources/upload",
     );
     const fileName = `e2e-upload-late-${stamp}.txt`;
-    await chooseFiles(page.getByRole("button", { name: "Upload File", exact: true }), {
+    await chooseFiles(page.getByRole("button", { name: "Upload file", exact: true }), {
       name: fileName,
       mimeType: "text/plain",
       buffer: Buffer.from("Late notes."),
@@ -965,7 +965,7 @@ test("a Music DJ folder picked after Revert leaves the agent clean", async ({ pa
   const pickGate = new Promise<void>((resolve) => (releasePick = resolve));
   try {
     const { status, revert } = await openAgent(page, id);
-    const useGameAssets = page.getByRole("switch", { name: "Use Game Assets music folder" });
+    const useGameAssets = page.getByRole("switch", { name: "Use game assets music folder" });
     await expect(useGameAssets).toBeChecked();
     await useGameAssets.click();
     await expect(status).toHaveAttribute("data-state", "dirty");
@@ -979,7 +979,7 @@ test("a Music DJ folder picked after Revert leaves the agent clean", async ({ pa
     const picked = page.waitForResponse(
       (response) => new URL(response.url()).pathname === "/api/game-assets/pick-local-music-folder",
     );
-    await page.getByRole("button", { name: "Select Folder", exact: true }).click();
+    await page.getByRole("button", { name: "Select folder", exact: true }).click();
     await pendingPick;
     await revert();
     await expect(useGameAssets).toBeChecked();

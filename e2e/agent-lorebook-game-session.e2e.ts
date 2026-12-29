@@ -176,7 +176,7 @@ for (const theme of ONE_THEME) {
           { id: chatId, version },
         );
         await page.goto("/", { waitUntil: "domcontentloaded" });
-        await page.getByRole("button", { name: "New Session", exact: true }).click();
+        await page.getByRole("button", { name: "New session", exact: true }).click();
         // Bounded below the test's own timeout, so a start that never comes still reaches the cleanup below.
         let startTimer: ReturnType<typeof setTimeout> | undefined;
         const body = await Promise.race([

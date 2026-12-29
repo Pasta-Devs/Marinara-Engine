@@ -51,7 +51,7 @@ for (const [model, lightest] of [
       await defaults.scrollIntoViewIfNeeded();
       await defaults.press("Space");
       await expect(defaults).toBeChecked();
-      const reasoning = page.getByText("Reasoning Effort", { exact: true }).locator("../../..");
+      const reasoning = page.getByText("Reasoning effort", { exact: true }).locator("../../..");
       const lowest = reasoning.getByRole("button", { name: lightest, exact: true });
       const maximum = reasoning.getByRole("button", { name: "Max", exact: true });
       if (lightest === "Low") await expect(reasoning.getByRole("button", { name: "Off", exact: true })).toHaveCount(0);

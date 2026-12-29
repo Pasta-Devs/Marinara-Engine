@@ -56,7 +56,7 @@ for (const theme of ONE_THEME) {
         useUIStore.getState().openModal("agent-write-approval");
       }, id);
 
-      const lorebook = page.getByRole("dialog", { name: "Review Lorebook Update", exact: true });
+      const lorebook = page.getByRole("dialog", { name: "Review Lorebook update", exact: true });
       await expect(lorebook).toBeVisible();
       await expect.poll(() => lorebook.evaluate((node) => node.contains(document.activeElement))).toBe(true);
       await page.keyboard.press("Space");

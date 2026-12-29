@@ -254,7 +254,7 @@ test("UX sweep: Character Voice names a same-name card's voice and keeps typing 
     await page.route("**/api/tts/voices", (route) =>
       route.fulfill({ json: { voices: ["echo"], voiceOptions: [{ id: "echo", name: "echo" }], fromProvider: false } }),
     );
-    // A cloud voice source has no Text to Speech card On this device since #8678, so the server shows each save.
+    // A cloud voice source has no Text to speech card On this device since #8678, so the server shows each save.
     const savedVoice = async () =>
       ((await (await request.get("/api/tts/config")).json()).voiceAssignments as Array<Record<string, unknown>>).find(
         (assignment) => assignment.characterId === auId,
@@ -338,7 +338,7 @@ test("UX sweep: Appearance topics, groups, width and hidden-panel state", async 
   await expect(panel.locator("#settings-section-chat-backgrounds")).toBeInViewport();
   await page.getByRole("button", { name: "All settings", exact: true }).click();
   await expect(panel.locator("#settings-section-roleplay-tracker")).toBeVisible();
-  for (const topic of ["Conversation Presentation", "Roleplay Presentation", "Game Presentation"]) {
+  for (const topic of ["Conversation presentation", "Roleplay presentation", "Game presentation"]) {
     await expect(panel.getByText(topic, { exact: true })).toBeVisible();
   }
   const slider = panel.getByLabel("Desktop sidebar width", { exact: true });
@@ -448,10 +448,10 @@ test("UX sweep: home library cards fit equally and widgets open their destinatio
     const bookmarks = page.getByRole("button", { name: "Open bookmarks", exact: true });
     if (testInfo.project.name.includes("mobile")) await bookmarks.click();
     await page.getByRole("button", { name: "Widgets", exact: true }).click();
-    const libraryOption = page.getByRole("switch", { name: /Show Character Library/ });
+    const libraryOption = page.getByRole("switch", { name: /Show Character library/ });
     await libraryOption.click();
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog", { name: "Home Widgets" })).toBeHidden();
+    await expect(page.getByRole("dialog", { name: "Home widgets" })).toBeHidden();
     const widget = page.locator('[data-home-widget-id="character-library"]');
     await expect(widget).toBeVisible();
     await expect(widget.locator("[data-card-library-card]")).toHaveCount(4);
@@ -518,7 +518,7 @@ test("UX sweep: home library cards fit equally and widgets open their destinatio
     });
     await expect(widget).toBeVisible();
     await widget.scrollIntoViewIfNeeded();
-    const libraryOpen = widget.getByRole("button", { name: "Open Character Library", exact: true });
+    const libraryOpen = widget.getByRole("button", { name: "Open Character library", exact: true });
     if (testInfo.project.name.includes("mobile")) await libraryOpen.tap({ position: { x: 24, y: 48 } });
     else await libraryOpen.click({ position: { x: 24, y: 48 } });
     await expect.poll(() => storeValue("rightPanel")).toBe("characters");
@@ -591,7 +591,7 @@ for (const mode of ["roleplay", "game", "conversation"] as const) {
           // In Roleplay both composer pickers sit on the card surface: the model chip's (#8456) and Personas (#8763).
           for (const [trigger, name] of [
             [page.getByRole("button", { name: /^Model: / }), "Model for this chat"],
-            [page.getByTitle("Quick Persona Switcher", { exact: true }), "Personas"],
+            [page.getByTitle("Quick persona switcher", { exact: true }), "Personas"],
           ] as const) {
             await trigger.click();
             const picker = page.getByRole("dialog", { name, exact: true });
@@ -1008,7 +1008,7 @@ test("UX sweep: adding a lorebook entry reveals the new row in a long list", asy
     const response = page.waitForResponse(
       (r) => r.url().endsWith(`/api/lorebooks/${book.id}/entries`) && r.request().method() === "POST",
     );
-    await page.getByRole("button", { name: "Add Entry", exact: true }).click();
+    await page.getByRole("button", { name: "Add entry", exact: true }).click();
     const entry = (await (await response).json()) as { id: string };
     const row = page.locator(`[data-lorebook-entry-row-id="${entry.id}"]`);
     await expect(row).toBeInViewport();

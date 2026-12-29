@@ -25,11 +25,11 @@ test("Image settings are split into topics and a style profile edits in tabs", a
   const pane = page.locator(".mari-settings-panel-chrome");
   const topics = pane.getByRole("navigation", { name: "Settings topics", exact: true }).getByRole("button");
   await expect(topics).toHaveText([
-    "Overall Generations",
-    "Style Profiles",
+    "Overall generations",
+    "Style profiles",
     "Canvases",
-    "Video Generation",
-    "Prompt Overrides",
+    "Video generation",
+    "Prompt overrides",
   ]);
   await page.screenshot({ path: info.outputPath("topics.png"), animations: "disabled" });
 

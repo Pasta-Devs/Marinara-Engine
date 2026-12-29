@@ -205,7 +205,7 @@ for (const [preset, theme] of [
         {
           name: "thoughts",
           trigger: "View model thoughts",
-          panel: modal("Model Thoughts"),
+          panel: modal("Model thoughts"),
           axes: true,
         },
         {
@@ -213,7 +213,7 @@ for (const [preset, theme] of [
           trigger: "Peek prompt",
           panel: page.locator("[data-chat-floating-panel] > .marinara-chat-popover").filter({
             has: page.getByRole("heading", {
-              name: "Assembled Prompt",
+              name: "Assembled prompt",
               exact: true,
             }),
           }),
@@ -263,7 +263,7 @@ for (const [preset, theme] of [
               {
                 name: "regenerate",
                 trigger: "Regenerate",
-                panel: modal("Regenerate Message"),
+                panel: modal("Regenerate message"),
               },
             ]
           : []),

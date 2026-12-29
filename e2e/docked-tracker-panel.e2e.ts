@@ -1,4 +1,4 @@
-// Issue #7188: on a computer with the Tracker Panel docked beside a Roleplay chat, the Chat Settings button's
+// Issue #7188: on a computer with the Tracker panel docked beside a Roleplay chat, the Chat settings button's
 // default spot covered the panel's help button, and a narrow window squeezed the panel to a few pixels.
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { prepareApp, type UIStateSeed } from "./ui-state-fixture.js";
@@ -6,12 +6,12 @@ import { createChat as createApiChat } from "./chat-fixture.js";
 
 // The narrowest docked panel that still fits its close, settings and help buttons (AppShell).
 const MIN_PANEL_WIDTH = 96;
-const PANEL_CONTROLS = ["Close tracker panel", "Open tracker settings", "Show help for Tracker Panel"];
+const PANEL_CONTROLS = ["Close tracker panel", "Open tracker settings", "Show help for Tracker panel"];
 test.use({ reducedMotion: "reduce" });
 
 async function createChat(request: APIRequestContext, metadata: Record<string, unknown> = {}) {
   const chat = await createApiChat(request, {
-    name: "Docked Tracker Panel",
+    name: "Docked Tracker panel",
     mode: "roleplay",
     metadata: { enableAgents: true, activeAgentIds: ["world-state", "persona-stats", "custom-tracker"], ...metadata },
   });
@@ -88,7 +88,7 @@ async function expectUsableDockedPanel(page: Page) {
     expect(box.x + box.width).toBeLessThanOrEqual(main.x + main.width + 1);
     // Beside the chat, not over its messages or message box.
     expect(box.x).toBeGreaterThanOrEqual(column.x + column.width + 7);
-    // The Chat Settings button sits clear of the panel.
+    // The Chat settings button sits clear of the panel.
     expect(settings.x + settings.width <= box.x || settings.y >= box.y + box.height).toBe(true);
     for (const name of PANEL_CONTROLS) {
       const control = panel.getByRole("button", { name, exact: true });
@@ -97,13 +97,13 @@ async function expectUsableDockedPanel(page: Page) {
       expect(controlBox.x + controlBox.width).toBeLessThanOrEqual(box.x + box.width + 1);
       expect(await pressedButton(control)).toBe(name);
     }
-    expect(await pressedButton(settingsButton(page))).toBe("Chat Settings");
+    expect(await pressedButton(settingsButton(page))).toBe("Chat settings");
   }).toPass({ timeout: 10_000 });
 }
 
 for (const width of [1024, 1280, 1440]) {
-  test(`the docked Tracker Panel stays usable beside the chat at ${width}px`, async ({ page, request }, info) => {
-    test.skip(!info.project.name.includes("desktop"), "The docked Tracker Panel is a computer layout.");
+  test(`the docked Tracker panel stays usable beside the chat at ${width}px`, async ({ page, request }, info) => {
+    test.skip(!info.project.name.includes("desktop"), "The docked Tracker panel is a computer layout.");
     const chat = await createChat(request);
     try {
       await openChat(page, chat.id, { width, height: 800 });
@@ -122,11 +122,11 @@ for (const width of [1024, 1280, 1440]) {
   });
 }
 
-test("a Chat Settings button the user placed stays there beside the docked Tracker Panel", async ({
+test("a Chat settings button the user placed stays there beside the docked Tracker panel", async ({
   page,
   request,
 }, info) => {
-  test.skip(!info.project.name.includes("desktop"), "The docked Tracker Panel is a computer layout.");
+  test.skip(!info.project.name.includes("desktop"), "The docked Tracker panel is a computer layout.");
   const saved = { x: 1380, y: 110 };
   const chat = await createChat(request, {
     windowLayout: { version: 1, windows: {}, bubbles: { "chat-settings-button": saved } },
@@ -144,8 +144,8 @@ test("a Chat Settings button the user placed stays there beside the docked Track
   }
 });
 
-test("the docked Tracker Panel stays beside the chat while switching chats", async ({ page, request }, info) => {
-  test.skip(!info.project.name.includes("desktop"), "The docked Tracker Panel is a computer layout.");
+test("the docked Tracker panel stays beside the chat while switching chats", async ({ page, request }, info) => {
+  test.skip(!info.project.name.includes("desktop"), "The docked Tracker panel is a computer layout.");
   const first = await createChat(request);
   const second = await createChat(request);
   try {
@@ -171,7 +171,7 @@ test("the docked Tracker Panel stays beside the chat while switching chats", asy
   }
 });
 
-test("narrowing the window to a phone puts Chat Settings back in its corner", async ({ page, request }, info) => {
+test("narrowing the window to a phone puts Chat settings back in its corner", async ({ page, request }, info) => {
   test.skip(!info.project.name.includes("desktop"), "Starts from the docked computer layout.");
   const chat = await createChat(request);
   try {
@@ -191,7 +191,7 @@ test("narrowing the window to a phone puts Chat Settings back in its corner", as
   }
 });
 
-test("between phone and computer widths the Tracker Panel still opens over the chat", async ({
+test("between phone and computer widths the Tracker panel still opens over the chat", async ({
   page,
   request,
 }, info) => {
@@ -210,7 +210,7 @@ test("between phone and computer widths the Tracker Panel still opens over the c
       rect(page.locator('[data-roleplay-chat-column="true"]')),
       rect(settingsButton(page)),
     ]);
-    // The chat keeps its full width and the Chat Settings button its top-right corner.
+    // The chat keeps its full width and the Chat settings button its top-right corner.
     expect(Math.abs(column.width - main.width)).toBeLessThanOrEqual(1);
     expect(Math.abs(settings.x + settings.width - (main.x + main.width - 8))).toBeLessThanOrEqual(1);
   } finally {

@@ -223,7 +223,7 @@ test("stacked dialogs keep focus in the top dialog and IME Escape does not dismi
     const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
     useUIStore.getState().openModal("create-character");
   });
-  const parent = page.getByRole("dialog", { name: "Create Character" });
+  const parent = page.getByRole("dialog", { name: "Create character" });
   await expect(parent).toBeVisible();
   await page.evaluate(async () => {
     const { useDialogStore } = await import("/src/stores/dialog.store.ts" as string);
@@ -257,7 +257,7 @@ test("stacked dialogs keep focus in the top dialog and IME Escape does not dismi
   const focusOwners = await page.evaluate(
     () => (window as unknown as Window & { __fixtureFocusOwners: Array<string | null> }).__fixtureFocusOwners,
   );
-  expect(focusOwners).not.toContain("Create Character");
+  expect(focusOwners).not.toContain("Create character");
 
   await page.evaluate(async () => {
     const { useUIStore } = await import("/src/stores/ui.store.ts" as string);

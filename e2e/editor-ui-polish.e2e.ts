@@ -256,7 +256,7 @@ for (const kind of ["character", "persona"] as const) {
       expect(geometry.left).toBeGreaterThanOrEqual(0);
       expect(geometry.right).toBeLessThanOrEqual(geometry.viewport);
       await page.screenshot({ path: info.outputPath(`${kind}-avatar.png`), animations: "disabled" });
-      const tags = editor.getByRole("button", { name: "Remove All", exact: true });
+      const tags = editor.getByRole("button", { name: "Remove all", exact: true });
       await tags.scrollIntoViewIfNeeded();
       await expect(tags).toBeVisible();
       // The version history sits in Card details.
@@ -266,7 +266,7 @@ for (const kind of ["character", "persona"] as const) {
       await expectAccent(deleteVersion);
       await openEditorSection(page, "Personality & story");
       const summary = editor.locator(`#${kind}-card-summary`);
-      await summary.getByRole("button", { name: "Add Alternative Field", exact: true }).click();
+      await summary.getByRole("button", { name: "Add alternative field", exact: true }).click();
       const status = summary.locator("summary").filter({ hasText: "Active in 0 chats" });
       await expect(status).toBeVisible();
       const centers = await status.evaluate((element) => {
@@ -278,7 +278,7 @@ for (const kind of ["character", "persona"] as const) {
       await page.screenshot({ path: info.outputPath(`${kind}-alternative.png`), animations: "disabled" });
       if (kind === "character") {
         await openEditorSection(page, "Greetings & dialogue");
-        const add = editor.getByRole("button", { name: "Add Alternate Greeting", exact: true });
+        const add = editor.getByRole("button", { name: "Add alternate greeting", exact: true });
         await add.scrollIntoViewIfNeeded();
         await expect(add).toHaveClass(/mari-editor-action/u);
         const deleteGreeting = editor.getByRole("button", { name: "Remove alternate greeting 1", exact: true });

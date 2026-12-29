@@ -119,7 +119,7 @@ for (const theme of ONE_THEME) {
     try {
       await page.goto("/");
       await waitForSidebar(page);
-      await page.getByRole("button", { name: "Character Schedule Manager", exact: true }).click();
+      await page.getByRole("button", { name: "Character schedule manager", exact: true }).click();
       const manager = page.getByRole("dialog", { name: "Character schedule manager", exact: true });
       await manager.getByRole("button", { name: `Edit ${name} schedule`, exact: true }).click();
       const dialog = page.getByRole("dialog", { name: `Edit ${name} Schedule`, exact: true });

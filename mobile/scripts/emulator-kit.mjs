@@ -295,7 +295,7 @@ export function screenTree() {
 /** Closes what the client shows a person once: the tutorial, the question after it, then a note about the version or the season. @param {Awaited<ReturnType<typeof openPage>>} page */
 export async function closeWelcomes(page) {
   for (let round = 0; round < 3; round += 1) {
-    await click(page, "Skip Tutorial");
+    await click(page, "Skip tutorial");
     await answerNo(page);
     await click(page, "Got it");
     await sleep(700);

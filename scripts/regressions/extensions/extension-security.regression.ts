@@ -77,7 +77,7 @@ const professorMariSource = readSource(
 const localization = JSON.parse(localizationSource) as Record<string, string>;
 assert.equal(
   localization["settings.personalExtensions.safety"],
-  "Marinara runs only approved versions of Personal Extensions.",
+  "Marinara runs only approved versions of personal extensions.",
 );
 assert.match(clientSettingsSource, /t\("settings\.personalExtensions\.safety"\)/u);
 assert.match(
@@ -85,8 +85,8 @@ assert.match(
   /read-only active chat and Character IDs\./u,
 );
 assert.match(localizationSource, /It also requests: \{\{permissions\}\}\./u);
-assert.match(localizationSource, /Read active Character cards/u);
-assert.match(localizationSource, /Read active Persona/u);
+assert.match(localizationSource, /Read active character cards/u);
+assert.match(localizationSource, /Read active persona/u);
 assert.match(localizationSource, /Full page access/u);
 assert.match(localizationSource, /call same-origin Marinara APIs with your current session/u);
 assert.match(clientSettingsSource, /mode="personal"/u);

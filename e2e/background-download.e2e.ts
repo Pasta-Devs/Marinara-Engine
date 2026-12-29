@@ -86,7 +86,7 @@ test("Background chooser combines preview, library access and a separate reset",
   const library = page.getByRole("dialog", { name: "Background library", exact: true });
   await expect(library).toBeVisible();
   const picker = page.waitForEvent("filechooser");
-  await library.getByRole("button", { name: "Import Backgrounds", exact: true }).click();
+  await library.getByRole("button", { name: "Import backgrounds", exact: true }).click();
   expect((await picker).isMultiple()).toBe(true);
   await library
     .locator('[data-background-id="user:chooser-test.gif"]')

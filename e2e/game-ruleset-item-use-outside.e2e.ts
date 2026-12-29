@@ -84,7 +84,7 @@ test("the Use button heals with a poultice and tells the Game Master @desktop-on
     expect(saved.ok(), await saved.text()).toBeTruthy();
     await page.goto("/");
     await page.getByRole("button", { name: "Logs", exact: true }).click({ timeout: 30_000 });
-    const logs = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Session Logs" }) });
+    const logs = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Session logs" }) });
     await expect(logs.getByText("🎒 Item used", { exact: true })).toBeVisible();
     await expect(logs.getByText(body.line)).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("ruleset-use-outside-after.png"), fullPage: true });

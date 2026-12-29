@@ -1,4 +1,4 @@
-// Back from a full-page surface opened in Chat Settings reopens Chat Settings (#8973): the drawer closes first, so the
+// Back from a full-page surface opened in Chat settings reopens Chat settings (#8973): the drawer closes first, so the
 // store remembers it. The desktop shell unmounts the chat under the surface; phones keep it mounted.
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
@@ -9,7 +9,7 @@ const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
 ).version;
 
-test("Back from a character opened in Chat Settings reopens Chat Settings; the ✕ goes to the chat", async ({
+test("Back from a character opened in Chat settings reopens Chat settings; the ✕ goes to the chat", async ({
   page,
   request,
 }, testInfo) => {
@@ -49,11 +49,11 @@ test("Back from a character opened in Chat Settings reopens Chat Settings; the �
       await openChatSettings(page);
       await openCharacter();
       await expect(settings).toHaveCount(0);
-      await expect(page.getByRole("button", { name: "Back to chat settings" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Back to Chat settings" })).toBeVisible();
     };
 
     await open();
-    await page.getByRole("button", { name: "Back to chat settings" }).click();
+    await page.getByRole("button", { name: "Back to Chat settings" }).click();
     await expect(settings).toBeVisible();
 
     // The ✕ leaves every surface and does not reopen the drawer.

@@ -35,13 +35,13 @@ for (const selected of [null, "fixture-decision", undefined]) {
     await waitForSidebar(page);
     const upload = async (agents: unknown[]) => {
       // Import / Export → Import opens the Agents import dialog once the policy is read (#10442).
-      const importDialog = await openLibraryImport(page, "Import / Export Agents", "Import agents");
+      const importDialog = await openLibraryImport(page, "Import / Export agents", "Import agents");
       await chooseFiles(importDialog.getByRole("button", { name: /^Drop an agent package/u }), {
         name: "agents.json",
         mimeType: "application/json",
         buffer: Buffer.from(JSON.stringify(agents)),
       });
-      await page.getByRole("button", { name: "Approve Permissions and Import", exact: true }).click();
+      await page.getByRole("button", { name: "Approve permissions and import", exact: true }).click();
     };
     const agent = {
       type: "custom_notice",
@@ -86,10 +86,10 @@ for (const selected of [null, "fixture-decision", undefined]) {
     await expect(notice).toHaveCount(1);
     await expect(notice).toHaveAttribute("data-type", selected === null ? "warning" : "info");
     if (selected === undefined) {
-      await expect(notice).toContainText("couldn't check whether you've picked a Decision model");
-      await expect(notice).not.toContainText("you haven't picked a Decision model");
+      await expect(notice).toContainText("couldn't check whether you've picked a decision model");
+      await expect(notice).not.toContainText("you haven't picked a decision model");
     } else if (selected === null) {
-      await expect(notice).toContainText("keywords and Trigger Cadence alone");
+      await expect(notice).toContainText("keywords and Trigger cadence alone");
       await expect(notice).toContainText("else part");
       await expect(notice).toContainText("entries that need a decision won't activate");
     } else {
@@ -160,7 +160,7 @@ for (const bulk of [false, true]) {
       useUIStore.getState().openAgentCatalog("decision-fixture");
     });
     const catalog = page.locator('[data-component="AgentCatalogView"]');
-    // The Agent Organizer (#8494) moved Install All into its More actions menu and names a card's install Get.
+    // The Agent organizer (#8494) moved Install all into its More actions menu and names a card's install Get.
     if (bulk) {
       await catalog.getByRole("button", { name: "More actions", exact: true }).click();
       await page.getByRole("menuitem", { name: "Install all 2 agents", exact: true }).click();
@@ -169,7 +169,7 @@ for (const bulk of [false, true]) {
     await expect(
       page
         .locator('[data-sonner-toast][data-type="warning"]')
-        .filter({ hasText: "you haven't picked a Decision model" }),
+        .filter({ hasText: "you haven't picked a decision model" }),
     ).toBeVisible();
   });
 }
@@ -202,6 +202,6 @@ test("existing lorebook imports warn once for successfully imported decision con
   );
   await expect(page.getByRole("button", { name: "Open guide", exact: true })).toHaveCount(1);
   await expect(page.locator('[data-sonner-toast][data-type="warning"]')).toContainText(
-    "you haven't picked a Decision model",
+    "you haven't picked a decision model",
   );
 });

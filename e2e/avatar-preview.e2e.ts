@@ -297,7 +297,7 @@ test("sheet uploads persist on refresh without saving unrelated card drafts", as
   const saved = async () => JSON.parse((await (await request.get(path)).json()).data);
   const editor = page.locator(".mari-editor-shell");
   const section = editor
-    .getByRole("heading", { name: "Character Sheet", exact: true })
+    .getByRole("heading", { name: "Character sheet", exact: true })
     .locator("xpath=ancestor::section[1]");
   const save = editor.locator(".mari-editor-action--save");
   const title = editor.locator(".mari-editor-title-input");
@@ -321,7 +321,7 @@ test("sheet uploads persist on refresh without saving unrelated card drafts", as
   try {
     await page.goto("/");
     await open();
-    await chooseFiles(section.getByRole("button", { name: "Upload Character Sheet", exact: true }), file);
+    await chooseFiles(section.getByRole("button", { name: "Upload character sheet", exact: true }), file);
     await expect.poll(async () => (await saved()).extensions.characterSheetImageId).toEqual(expect.any(String));
     const firstId = (await saved()).extensions.characterSheetImageId;
     await expect(section.getByAltText(`${name} character sheet`, { exact: true })).toBeVisible();
@@ -338,7 +338,7 @@ test("sheet uploads persist on refresh without saving unrelated card drafts", as
     await expect(save).toBeDisabled();
 
     await title.fill(`${name} draft`);
-    await chooseFiles(section.getByRole("button", { name: "Replace Character Sheet", exact: true }), {
+    await chooseFiles(section.getByRole("button", { name: "Replace character sheet", exact: true }), {
       ...file,
       name: "replacement.webp",
     });

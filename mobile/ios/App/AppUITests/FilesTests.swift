@@ -20,10 +20,10 @@ final class FilesTests: QCTestCase {
 
         try step("a character card goes out as a picture and comes back in") {
             try openPanel("Characters")
-            try export("Characters", as: "Compatible PNG Card")
+            try export("Characters", as: "Compatible PNG card")
             try save("\(ada).png", shotName: "files-1-save-card")
             try api("DELETE", "/api/characters/\(adaId)")
-            try click("Import / Export Characters", "Import\n")
+            try click("Import / Export characters", "Import\n")
             try pick("\(ada), png", with: "click to browse", several: true, shotName: "files-2-pick-card")
             try waitForOne("/api/characters")
             try click("Close")
@@ -31,10 +31,10 @@ final class FilesTests: QCTestCase {
 
         try step("a lorebook goes out as JSON and comes back in") {
             try openPanel("Lorebooks")
-            try export("Lorebooks", as: "Marinara Native")
+            try export("Lorebooks", as: "Marinara native")
             let name = try save(ada)
             try api("DELETE", "/api/lorebooks/\(bookId)")
-            try click("Import / Export Lorebooks", "Import\n")
+            try click("Import / Export lorebooks", "Import\n")
             try pick(name, with: "click to browse", several: true)
             try waitForOne("/api/lorebooks")
             try click("Close")
@@ -46,7 +46,7 @@ final class FilesTests: QCTestCase {
             try save("\(ada).jsonl")
             try api("DELETE", "/api/chats/\(chatId)")
             try openPanel("Chats")
-            try click("Import / Export Chats", "Import\n")
+            try click("Import / Export chats", "Import\n")
             try pick("\(ada).jsonl, jsonl", with: "click to browse", several: true)
             try waitForOne("/api/chats")
             try click("Close")
@@ -79,17 +79,17 @@ final class FilesTests: QCTestCase {
         try addTracks(mebibytes)
         try step("a profile of \(mebibytes) MiB goes out") {
             try openPanel("Settings")
-            try click("Data", "Backup & Restore", "Export Profile")
-            try click("Marinara Native")
+            try click("Data", "Backup & restore", "Export profile")
+            try click("Marinara native")
             try click("Export ZIP")
             let started = Date()
             let name = try save("marinara-profile")
             print("[mobile-qc] the profile went out as \(name) in \(Date().timeIntervalSince(started)) s")
         }
         try step("and comes back in") {
-            try pick("marinara-profile", with: "Import Profile")
+            try pick("marinara-profile", with: "Import profile")
             let started = Date()
-            // The dialog's, not the panel's "Import Profile".
+            // The dialog's, not the panel's "Import profile".
             try waitFor("the question", timeout: 180) {
                 try js("""
                     const one = [...document.querySelectorAll("[role=dialog] button")].find((one) => one.innerText === "Import");
@@ -420,7 +420,7 @@ final class FilesTests: QCTestCase {
 
     /// Exports this run's own from what a panel of the client lists.
     private func export(_ what: String, as format: String) throws {
-        try click("Import / Export \(what)", "Export\n")
+        try click("Import / Export \(what.lowercased())", "Export\n")
         try waitFor("the list of \(what) to choose from") {
             try js("""
                 const one = [...document.querySelectorAll("[role=dialog] :is(button, label, [aria-pressed], [aria-checked])")].findLast((one) =>

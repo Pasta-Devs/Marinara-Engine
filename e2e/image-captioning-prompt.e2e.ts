@@ -39,11 +39,11 @@ test("image captioning prompt shows under the toggle, saves, and resets @desktop
       { chatId: chat.id, appVersion: version },
     );
     const section = page.locator('.mari-chat-settings-drawer [data-chat-settings-section="advanced-parameters"]');
-    const prompt = section.getByRole("textbox", { name: "Captioning Prompt", exact: true });
-    const reset = section.getByRole("button", { name: "Use the Image reading prompt", exact: true });
+    const prompt = section.getByRole("textbox", { name: "Captioning prompt", exact: true });
+    const reset = section.getByRole("button", { name: "Use the image reading prompt", exact: true });
     const openSettings = async () => {
-      await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
-      await section.getByText("Advanced Parameters", { exact: true }).click();
+      await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
+      await section.getByText("Advanced parameters", { exact: true }).click();
     };
     const readMeta = async () => {
       const saved = await (await request.get(`/api/chats/${chat.id}`)).json();
