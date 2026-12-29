@@ -85,7 +85,7 @@ Advanced Memory는 그 메시지에서 장면 변화를 다시 찾고, 바뀐 �
 Decision 모델은 예/아니요 질문에 답하는 작은 모델입니다. 기본값은 꺼짐이며 채팅마다 저장됩니다.
 
 1. Advanced Memory에서 **Use Decision model**을 켜세요.
-2. **Memory Decision connection**(기억용 판단 연결)에서 모델을 고르세요. 목록에는 답할 수 있는 내장 Decision 모델과 저장해 둔 Decision 계정이 표시됩니다. 중지된 내장 모델은 필요할 때 시작됩니다. [Decision 모델](../connections/decision-models.md)을 참고하세요.
+2. **Memory Decision model**(기억용 결정 모델)에서 모델을 고르세요. 목록에는 답할 수 있는 내장 Decision 모델과 저장해 둔 Decision 계정이 표시됩니다. 중지된 내장 모델은 필요할 때 시작됩니다. [Decision 모델](../connections/decision-models.md)을 참고하세요.
 
 이 선택은 전역 Decision 기본값과 별개입니다.
 

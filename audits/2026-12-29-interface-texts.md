@@ -42,3 +42,13 @@ English source: the same file on `staging` with Pasta-Devs/Marinara-Engine#12059
 - In six languages `media/tts-setup.md` called the voice ID by another name than the app. It follows the app now.
 
 Nobody has read the texts on the screen in every language yet. Each glossary lists the places where a native reader should start.
+
+## Fifth round: numbers, and words that were still English
+
+English source: the same file on `staging` with Pasta-Devs/Marinara-Engine#12067 and #12068.
+
+- #12067 gave about 200 messages with a number a singular and a plural in English, and #12068 made whole texts of counters that were put together from pieces, such as "3" + "selected". That made 403 new texts per language. Polish and Russian got 793 and Arabic got 1,183, with their extra plural forms.
+- The translators read every text whose translation was the same as the English, 216 to 875 per language. Names of products, agents and Marinara's own parts stay English on purpose. Forgotten words were translated, above all the classes, values and temperaments of Game's own combat.
+- 32 to 93 older translations per pack were corrected, so that a button and the texts that mention it use one name.
+- The classes inside a combat tree, such as Blade or Duelist, still show in English in every language, because they come from the Engine's code.
+- `agents/advanced-memory.md` and `roleplay/commands.md` follow the new names of two settings.

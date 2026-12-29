@@ -14,7 +14,7 @@ Komendy to działania, które postać może samodzielnie podjąć w czacie w try
 - **Walka**: dodaj agenta Combat do tego czatu.
 - **Ścieżka dźwiękowa**: dodaj agenta Music DJ i włącz agentów.
 - **Szept**: użyj czatu z jedną postacią lub czatu grupowego z generowaniem **Indywidualnie**.
-- **Sygnały dźwiękowe**: odtwarzanie dźwięków z Zasobów gry nie wymaga niczego więcej. Żeby generować nowe dźwięki, wybierz połączenie Muzyka i efekty dźwiękowe z włączonymi efektami dźwiękowymi.
+- **Sygnały dźwiękowe**: odtwarzanie dźwięków z Zasobów gry nie wymaga niczego więcej. Żeby generować nowe dźwięki, wybierz konto muzyki i efektów dźwiękowych z włączonymi efektami dźwiękowymi.
 - **Gallery Pictures** (obrazy z galerii): obrazy z opisem w Galerii każdej postaci. Dostępnych jest do 20 najnowszych, z pominięciem emoji i naklejek. Zobacz [Opisywanie obrazów](../characters/galleries.md#describe-pictures).
 - **Dokumenty**, **Artefakty HTML**, **Masks** (maski), **Osobiste notatki**, **Przypomnienia**, **Rzuty**, **Wiadomości prywatne**, **Przerwania**: nie wymagają niczego więcej.
 
@@ -44,8 +44,8 @@ Włącz **Sygnały dźwiękowe**, żeby postać mogła odtwarzać krótkie dźwi
 
 | Opcja | Gdy żaden efekt dźwiękowy nie pasuje |
 | --- | --- |
-| **Biblioteka, potem generowanie** (domyślnie) | Marinara generuje nowy dźwięk przez **Połączenie efektów dźwiękowych** i zapisuje go w Zasobach gry, gdzie kolejne sygnały mogą go znaleźć. |
-| **Tylko biblioteka** | Nic nie jest odtwarzane. Marinara niczego nie generuje, więc nie potrzebujesz połączenia. |
+| **Biblioteka, potem generowanie** (domyślnie) | Marinara generuje nowy dźwięk przez **Konto efektów dźwiękowych** i zapisuje go w Zasobach gry, gdzie kolejne sygnały mogą go znaleźć. |
+| **Tylko biblioteka** | Nic nie jest odtwarzane. Marinara niczego nie generuje, więc nie potrzebujesz konta. |
 
 Jeśli to nie zadziałało: przy opcji **Tylko biblioteka** prześlij dźwięk, którego nazwa pliku opisuje jego zawartość, lub włącz **Dopasuj zasoby według znaczenia**.
 

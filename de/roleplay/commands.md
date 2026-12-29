@@ -14,7 +14,7 @@ In dieser Anleitung erfährst du, wie Charaktere in einem Roleplay-Chat selbstst
 - **Kampf**: Füge diesem Chat den Agenten Combat hinzu.
 - **Soundtrack**: Füge den Agenten Music DJ hinzu und schalte Agenten ein.
 - **Flüstern**: Nutze einen Einzelchat oder einen Gruppenchat mit der Generierung **Einzeln**.
-- **Sound-Cues**: Für Töne aus den Spielressourcen brauchst du nichts weiter. Um neue Töne zu generieren, wähle eine Verbindung für Musik und Soundeffekte mit eingeschalteten Soundeffekten.
+- **Sound-Cues**: Für Töne aus den Spielressourcen brauchst du nichts weiter. Um neue Töne zu generieren, wähle ein Konto für Musik und Soundeffekte mit eingeschalteten Soundeffekten.
 - **Gallery Pictures** (Galeriebilder): Bilder mit einer Beschreibung in der Galerie des jeweiligen Charakters. Bis zu 20 der neuesten werden angeboten, ohne Emojis und Sticker. Siehe [Bilder beschreiben](../characters/galleries.md#describe-pictures).
 - **Dokumente**, **HTML-Artefakte**, **Masks** (Masken), **Persönliche Notizen**, **Merkzettel**, **Würfe**, **Direktnachrichten**, **Unterbrechungen**: Du brauchst nichts weiter.
 
@@ -42,8 +42,8 @@ Schalte **Sound-Cues** ein, damit ein Charakter mit `[sound: description="..."]`
 
 | Option | Wenn kein Soundeffekt passt |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| **Bibliothek, dann generieren** (Standard) | Marinara generiert mit der **Verbindung für Soundeffekte** einen neuen Ton und speichert ihn in den Spielressourcen, wo spätere Sound-Cues ihn finden können. |
-| **Nur Bibliothek** | Es wird kein Ton abgespielt. Marinara generiert nichts, du brauchst also keine Verbindung. |
+| **Bibliothek, dann generieren** (Standard) | Marinara generiert mit dem **Konto für Soundeffekte** einen neuen Ton und speichert ihn in den Spielressourcen, wo spätere Sound-Cues ihn finden können. |
+| **Nur Bibliothek** | Es wird kein Ton abgespielt. Marinara generiert nichts, du brauchst also kein Konto. |
 
 Wenn es nicht klappt: Lade bei **Nur Bibliothek** einen Ton hoch, dessen Dateiname den Inhalt beschreibt, oder schalte **Ressourcen nach Bedeutung finden** ein.
 

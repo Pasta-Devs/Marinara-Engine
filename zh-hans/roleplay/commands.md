@@ -14,7 +14,7 @@
 - **Combat**(战斗)：把 Combat 智能体添加到此聊天。
 - **Soundtrack**(配乐)：添加 Music DJ 智能体，并开启智能体。
 - **Whisper**(悄悄话)：使用单人聊天，或采用 **Individual**(单独) 生成方式的群聊。
-- **Sound Cues**(音效提示)：播放 Game Assets(游戏资源) 中的声音无需额外配置。要生成新声音，选择一个已开启音效的 Music & Sound Effects(音乐与音效) 连接。
+- **Sound Cues**(音效提示)：播放 Game Assets(游戏资源) 中的声音无需额外配置。要生成新声音，选择一个已开启音效的 Music & Sound Effects(音乐与音效) 账号。
 - **Gallery Pictures**(图库图片)：各角色的 Gallery(图库) 中带有描述的图片。最多提供最新的 20 张，不含表情符号和贴纸。见[描述图片](../characters/galleries.md#describe-pictures)。
 - **Documents**(文档)、**HTML Artifacts**(HTML 制品)、**Masks**(面具)、**Personal Notes**(个人笔记)、**Reminders**(提醒)、**Rolls**(掷骰)、**Direct Messages**(私信)、**Interruptions**(打断)：无需额外配置。
 
@@ -44,8 +44,8 @@
 
 | 选项 | 没有匹配音效时 |
 | --- | --- |
-| **Library, then generate**(先查资源库，再生成)（默认） | Marinara 使用 **Sound effects connection**(音效连接) 生成新音效并保存到 Game Assets，后续音效提示就能找到它。 |
-| **Library only**(仅使用资源库) | 不播放声音。Marinara 不生成任何内容，所以无需连接。 |
+| **Library, then generate**(先查资源库，再生成)（默认） | Marinara 使用 **Sound effects account**(音效账号) 生成新音效并保存到 Game Assets，后续音效提示就能找到它。 |
+| **Library only**(仅使用资源库) | 不播放声音。Marinara 不生成任何内容，所以无需账号。 |
 
 如果没有成功：使用 **Library only** 时，上传一个文件名能说明内容的音效，或开启 **Match assets by meaning**(按含义匹配资源)。
 

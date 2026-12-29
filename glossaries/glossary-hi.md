@@ -1447,3 +1447,44 @@ Places that a native reader should look at first:
 - ui.chat.chatsettingsdrawer.extraCallsPerTurn_*: 'अतिरिक्त कॉल/बारी' is short but a little technical; check that it fits on phones beside the token count.
 
 These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, numbers and forgotten English words (2026-12-29)
+
+About 200 messages with a number got a form for each number, and words that were still English in the middle of a translation were translated. Where an older section names something differently, this one counts.
+
+Names that were settled:
+
+- MRPG archetypes, also in multiplayer.guest.build*: Blade = तलवारबाज़, Guard = प्रहरी, Scout = स्काउट, Marksman = निशानेबाज़ (as in game.combat.ai.role), Channeler = तत्वसाधक, Hexer = टोनेबाज़, Mender = वैद्य, Herald = अग्रदूत
+- MRPG values, with the same word for the long and the short form: Strength = शक्ति, Magic = जादू, Skill = हुनर, Speed = रफ़्तार, Luck = किस्मत, Defense = बचाव, Resistance = प्रतिरोध
+- Strength is शक्ति and not ताकत, because ताकत is already the Might of a weapon on the same sheet. Skill is हुनर, because स्किल is the word for the abilities on the Skills tab.
+- Stamina = स्टैमिना (ST stays), Pure = प्योर
+- Temperaments follow game.combat.ai.adjective.* (घमंडी, सतर्क, डरपोक, क्रूर, अनुशासित, मौकापरस्त, धैर्यवान, रक्षक, लापरवाह, मददगार), except Coordinated = तालमेल-पसंद, Honourable = उसूल-पसंद, Methodical = व्यवस्थित, which stay correct before से
+- Date in the World State = तारीख
+- Shuffle pool = Shuffle पूल, Shuffle = Shuffle (रैंडम पूल is gone from the changed texts)
+- Decision model = डिसीजन मॉडल, Default agent provider = डिफ़ॉल्ट एजेंट प्रोवाइडर, Sound effects account = साउंड इफ़ेक्ट अकाउंट, GM model = GM मॉडल
+- Omnibar (region in the UI Editor) = Search विंडो, the name that the Search settings use
+- Overworld (game style) = ओवरवर्ल्ड, POV = नज़रिया, boolean chip on a preset variable = चालू/बंद, Lorebook Assistant = लोरबुक असिस्टेंट, folder icon Game = गेम
+- command = कमांड, feminine (1 कमांड इस्तेमाल की, 2 कमांड इस्तेमाल कीं)
+- turn = बारी / बारियाँ, square = खाना / खाने / खानों, target = निशाना / निशाने / निशानों, discovery = खोज / खोजें
+- 'X of Y' texts use wording without an agreeing verb where the form follows Y but the verb would follow X, so '5 में से 1' stays correct (बदलाव होगा, इस्तेमाल में, परास्त, डिलीट / फ़ेल, चुने गए: Y में से X)
+- Pure in the combat sheet = प्योर, Stamina = स्टैमिना and Overworld (a game style) = ओवरवर्ल्ड in every text
+
+Places that a native reader should look at first:
+
+- game.combat.ai.adjective.coordinated, .honourable, .methodical: these say तालमेल वाला, उसूलों वाला, सधा हुआ, but the MRPG sheet now says तालमेल-पसंद, उसूल-पसंद, व्यवस्थित. The older words would be wrong grammar in 'from {{temperament}}' ('उसूलों वाला से').
+- game.combat.marinara.archetype.*: the class names themselves (Blade, Duelist, Sentinel and so on) come from the shared code in English, so a tree can read तलवारबाज़ with its base class 'Blade' beside it. In ClassicCardSection the line that hides an identical name will now always show the English one.
+- game.combat.marinara.archetype.hexer, .mender, .channeler, .herald: टोनेबाज़, वैद्य, तत्वसाधक and अग्रदूत are my choices, since Hindi has no fixed game words here. Check that टोनेबाज़ is not too colloquial and that वैद्य does not sound too much like an Ayurvedic doctor.
+- game.combat.marinara.stat.*: full Hindi words instead of three letters, because Hindi has no natural short forms. They looked short enough when I read the grid code, but I have not seen them on a screen. Check प्रतिरोध and रफ़्तार on a phone.
+- ui.game.gamecharactersheet.str: the Legacy sheet says ताकत for STR, the MRPG sheet now says शक्ति.
+- The Hindi guides (for example hi/game/combat.md) still write Stamina, Strength, Defense, Magic and Resistance in Latin, as the app did until now. They need a follow-up.
+- settings.appearance.uiStyles.regions.omnibar: Search विंडो is a free rendering, because no other Hindi text uses the word Omnibar.
+- game.style.overworld.title: ओवरवर्ल्ड follows its own description, but game.worldKit.setup.overworldLocked still writes 'Overworld गेम' and game.overworld.region says बाहरी दुनिया.
+- game.combat.preference.narrated: left as Narrated, because the glossary and four other texts name it so, although टर्न-बेस्ड and टैक्टिकल beside it are in Hindi script.
+- ui.selection.selectedCount_*: always masculine (1 चुना गया, 5 चुने गए), also when images or chats are selected, because the text does not know what is selected.
+- game.combat.ruleset.screen.endFoes_*: परास्त is a little more formal than the old हारे. I chose it because it does not change with the number.
+- ui.game.gameinventory.stored_*: reworded to 'इसमें रखा है: … · 5 में से 3 लेवल', because 'हैं' was wrong for a single entry.
+- chat.replyCheckup.why.replyBudgetCut_*: now feminine (पहले … टोकन थी … घटाई गई), because it speaks of जवाब की सीमा. It assumes that the label with सीमा stands above it.
+- ui.chat.greetingpicker.shown_*, ui.chat.swipepicker.count_*: kept अभिवादन from the old texts. The character editor says ग्रीटिंग, and the glossary already lists this as undecided.
+- All _one forms are also used for 0 in Hindi, so 0 gets the singular (0 अक्षर मिला, 0 चुना गया). This is normal Hindi, but a native speaker may want to look at counters that can show 0.
+
+These are translation choices, not a native-reader review.

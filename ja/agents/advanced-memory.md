@@ -85,7 +85,7 @@ Advanced Memoryは、それらのメッセージにあるシーンの変わり�
 Decisionモデルとは、はい・いいえで答える質問に回答する小さなモデルです。デフォルトではオフで、チャットごとに保存されます。
 
 1. Advanced Memoryで**Use Decision model**(判断モデルを使用)をオンにします。
-2. **Memory Decision connection**(記憶用の判断接続)でモデルを選びます。一覧には、回答できる内蔵のDecisionモデルと、保存済みのDecisionアカウントが並びます。停止中の内蔵モデルは、必要になったときに起動します。[Decisionモデル](../connections/decision-models.md)を参照してください。
+2. **Memory Decision model**(記憶用の判断モデル)でモデルを選びます。一覧には、回答できる内蔵のDecisionモデルと、保存済みのDecisionアカウントが並びます。停止中の内蔵モデルは、必要になったときに起動します。[Decisionモデル](../connections/decision-models.md)を参照してください。
 
 この選択は、グローバルなDecisionのデフォルトとは別です。
 

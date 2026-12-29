@@ -1383,3 +1383,29 @@ Places that a native reader should look at first:
 - ui.chat.unifiedlinediff.unchangedLines: {{count}} 行未更改 stands after @@ in the diff; check it there.
 
 These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, numbers and forgotten English words (2026-12-29)
+
+About 200 messages with a number got a form for each number, and words that were still English in the middle of a translation were translated. Where an older section names something differently, this one counts.
+
+Names that were settled:
+
+- Archetypes: Blade 剑士, Channeler 元素使, Guard 守卫, Herald 传令官, Hexer 咒术师, Marksman 神射手 (as in game.combat.ai.role.marksman), Mender 治疗师, Scout 斥候
+- Stats, same word for the long and the short form: 力量, 魔力, 技巧, 速度, 防御, 抗性, 幸运; Stamina 耐力 (ST stays); Pure 专修; Boss 首领
+- Temperaments: 傲慢, 谨慎, 善于配合, 怯懦, 残忍, 自律, 正直, 有条理, 投机, 耐心, 保护欲强, 鲁莽, 乐于支援 (arrogant, cautious, coordinated, cowardly, cruel, disciplined, honourable, methodical, opportunistic, patient, protective, reckless, supportive)
+- Shuffle 随机, Shuffle pool 随机池: a deviation from your rule, see the first doubt
+- Decision model 决策模型; account 账号; provider 服务商; Overworld (game style) 大地图; Omnibar 搜索栏; Professor Mari in two labels Mari 教授, as in most Chinese texts; mode names in connections.add.mode.* 对话, 游戏, 角色扮演
+- Measure words: 个 as the default, 条 for messages, notes and summaries, 张 for images, cards and backgrounds, 本 for lorebooks, 颗 for dice, 名 for persons and opponents
+- Shuffle = 随机 and Shuffle pool = 随机池 in every text; four texts still had the English word
+
+Places that a native reader should look at first:
+
+- game.combat.marinara.sheet2.temperament.*: 善于配合, 保护欲强 and 乐于支援 are longer than the English; 正直 for Honourable and 投机 for Opportunistic are free choices
+- game.combat.marinara.card.statName.magic: 魔力 is close to 法力, the word for MP in game.combat.director.mpCost
+- game.combat.marinara.sheet.pure, sheet2.pureTree: 专修 for Pure is my choice, taken from 修习 in the texts around it
+- game.combat.marinara.sheet.baseOf, sheet.trees, sheet.treeTrait, sheet2.treeName, card.autoGuess: these older texts have spaces around {{tree}}, which look a little wide now that the tree names are Chinese; not changed
+- game.combat.marinara.archetype.*: the class names in the engine data stay English and stand beside the Chinese tree names
+- connections.builtin.fitBody, connections.switcher.appliesToMari, omnibar.float.* and others still say Professor Mari, while most texts say Mari 教授
+- game.ruleset.rules.situational: 将骰池调整 {{min}} 到 {{max}} 颗骰子 should be checked with a negative {{min}}
+
+These are translation choices, not a native-reader review.

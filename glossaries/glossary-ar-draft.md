@@ -332,3 +332,40 @@ Places that a native reader should look at first:
 - Some kept words still carry marks (جارٍ, محدّثة, لموجّه), as in the old pieces of the same places, while the glossary prefers none
 
 These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, numbers and forgotten English words (2026-12-29)
+
+About 200 messages with a number got a form for each number, and words that were still English in the middle of a translation were translated. Where an older section names something differently, this one counts.
+
+Names that were settled:
+
+- swipe = بديل / بديلان / بدائل (the old السحبات was wrong)
+- tokens = رمز / رمزان / رموز / رمزا; characters (letters) = حرف / حرفان / أحرف / حرفا
+- dice = نرد / نردان / أحجار نرد / نردا; challenge die = نرد التحدي; opposing die = نرد معاكس; tens die = نرد العشرات
+- dots = نقطة تقدير / نقاط تقدير; temporary points = نقاط مؤقتة; legendary points = نقاط أسطورية
+- saves = رمية نجاة / رميتا نجاة / رميات نجاة; opponent = خصم / خصوم; foe = عدو / أعداء
+- lorebook entry = مدخل / مدخلات in the lorebook editor and the summaries window, إدخال / إدخالات in general and game texts, as in the present translation
+- chunk = مقطع; memory chunk = جزء ذاكرة; Spotify track = مقطوعة; keyframe = إطار رئيسي; storyboard = لوحة القصة; batch sheet = ورقة دفعات
+- profile = ملف إعدادات; discovery = اكتشاف; revision = مراجعة
+- Decision model = نموذج القرار; agent provider = مزود الوكلاء; Sound effects account = حساب المؤثرات الصوتية
+- Overworld = العالم الخارجي; Omnibar = نافذة البحث; NPC (lorebook category) = شخصية ثانوية (NPC); World State Date = التاريخ
+- Lines such as '{{done}}/{{total}} batches', '{{count}} selected', '{{count}} custom', dimensions, clip length and cached tokens use a label with a colon (الدفعات: 3/5, المحدد: 5), which is correct for every number
+- The dual is written as a word without the digit; where another placeholder must stay, the number follows in brackets, as in رمزان ({{tokens}})
+- The button and the option Shuffle stay Shuffle, like the pool (مجموعة Shuffle); they were عشوائي before
+
+Places that a native reader should look at first:
+
+- settings.units.messagesAfterField_two, settings.units.tokensAfterField_two, settings.units.secondsWordAfterField_two: the word stands after a field that already shows 2. I wrote the plural (رسائل, رموز, ثوان) because '2 رسالتان' looks like an error; neither is perfect Arabic
+- All _two forms with the number in brackets, for example agents.modelSummary.outputTokens_two, ui.connections.connectioneditor.contextTokens_two, game.combat.ruleset.event.temporary_two: correct, but a little formal; the placeholder had to stay
+- 'X of Y' families such as game.combat.ruleset.option.signature_two, ui.game.gameinventory.chargesLeft_two, ui.connections.connectioneditor.usageUsedOfLimit_two: for exactly 2 the line changes to a label (الشحنات المتبقية: 1 من 2), so the layout differs from the other numbers
+- ui.panels.lorebookspanel.categoryNpc: the pack has several words for NPC (ثانوية, غير اللاعبة, غير القابلة للعب); I followed the lorebook category in the command center
+- ui.connections.connectioneditor.windowsSecurityFirewallNetworkProtectionAllowAnAppThrough: the Arabic names of the Windows pages are from memory; compare them with an Arabic Windows
+- game.combat.ruleset.event.breathGone, breathHeld, owingSafe, owingDead, castingStarted, castingContinued, timeStopped, headsGrow: verbs and pronouns for the character are masculine, as in the rest of the combat log, although the gender is unknown
+- game.combat.ruleset.event.breathGone: انقطع نفس for 'is out of breath' replaces the old يلهث (pants), because the character is about to drop
+- ui.dice.animatedskillcheckresult.adjustDice and effectsDice: the value is shown as '+2' or '-2'; check on screen that the sign stands on the right side of the number in right-to-left text
+- game.combat.weather.sightEffect and projectileEffect: the same question for the minus sign before the number
+- chat.advancedMemory.receiptBudget and ui.rulesets.builder.spendLine: I replaced the arrow with من … إلى, because → points the wrong way between numbers in right-to-left text. Other older texts still have the arrow
+- ui.gallery.batch.downloadPartial, characters.bulkTags.changedOfSelected and game.combat.ruleset.screen.endFoes: the verb is feminine for every number before 'من'; a stricter reader may want it to follow the first number
+- ui.chat.homeprofessormarichat.attachChatHistorySelectedCount, ui.chat.summarypopover.summariesVectorized, ui.lorebooks.vectorizesection.vectorizedEntries, ui.lorebooks.vectorizesection.reVectorizeEntries: longer than the English; check that they fit on a phone
+
+These are translation choices, not a native-reader review.

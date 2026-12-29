@@ -85,7 +85,7 @@ Advanced Memory retrouve les changements de scène dans ces messages et résume 
 Un modèle de décision est un petit modèle qui répond à des questions par oui ou par non. Cette option est désactivée par défaut et enregistrée pour chaque chat.
 
 1. Active **Utiliser un modèle de décision** dans Advanced Memory.
-2. Choisis un modèle dans **Connexion de décision pour la mémoire**. La liste propose les modèles de décision intégrés qui peuvent répondre et tes comptes de décision enregistrés. Un modèle intégré arrêté démarre quand il est sollicité. Voir [Modèles de décision](../connections/decision-models.md).
+2. Choisis un modèle dans **Modèle de décision pour la mémoire**. La liste propose les modèles de décision intégrés qui peuvent répondre et tes comptes de décision enregistrés. Un modèle intégré arrêté démarre quand il est sollicité. Voir [Modèles de décision](../connections/decision-models.md).
 
 Ce choix est distinct du réglage global de décision par défaut.
 

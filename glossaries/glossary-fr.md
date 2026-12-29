@@ -1115,3 +1115,41 @@ Places that a native reader should look at first:
 - ui.ui.spritegenerationmodal.sliceAgainHelp_*: gouttières for the gaps between the cells of a sheet is a layout term, kept from the old text.
 
 These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, numbers and forgotten English words (2026-12-29)
+
+About 200 messages with a number got a form for each number, and words that were still English in the middle of a translation were translated. Where an older section names something differently, this one counts.
+
+Names that were settled:
+
+- MRPG archetypes: Blade = Lame, Guard = Garde, Scout = Éclaireur, Herald = Héraut, Mender = Soigneur, Marksman = Tireur, Channeler = Canaliseur, Hexer = Envoûteur
+- MRPG stats and temperaments were already French and stay as they are
+- Shuffle = Shuffle, Shuffle pool = sélection Shuffle (replaces groupe aléatoire and réserve aléatoire)
+- Decision model = modèle de décision; Memory Decision model = Modèle de décision pour la mémoire
+- Default agent provider = Fournisseur par défaut des agents, as in the voice settings
+- Sound effects account = Compte pour les effets sonores; default account = Compte Musique et effets sonores par défaut
+- The saved GM model = Le modèle du GM enregistré
+- N selected (shared selection bar) = Sélection : N, because the bar counts masculine and feminine things
+- Counts such as 'a of b things' are written a/b choses or 'choses : a sur b', so the noun agrees with the number that picks the form
+- Session N replay = Relecture de la session N; cache write = écrit(s) en cache
+- succeeded / failed in the import result = réussite(s) / échec(s)
+- Discord Mirror = Miroir Discord; Lorebook Assistant = Assistant de lorebook; GIFs = GIF (as everywhere else)
+- (optional) in the two impersonate commands = (facultatif)
+- Pure in the combat sheet = arbre pur (Arbre pur : Lame), because the names of the trees are masculine and feminine; Shuffle pool = sélection Shuffle
+
+Places that a native reader should look at first:
+
+- game.combat.marinara.archetype.*: the class names inside a tree come as English data from the shared package, so the tree reads Lame while its base class still reads Blade. sheet.companionsHint also names Tracker and Huntsmaster in English.
+- game.combat.marinara.archetype.hexer: Envoûteur is my choice; Ensorceleur is the usual French word for the D&D Sorcerer.
+- game.combat.marinara.archetype.marksman: Tireur is short; the AI role game.combat.ai.role.marksman says Tireur d'élite.
+- game.combat.marinara.archetype.* and multiplayer.guest.build*: masculine class names, although the character may be a woman.
+- ui.game.gamesetupwizard.classic and game.combat.preference.narrated: Turn-Based and Narrated stay English beside the French Tactique, because combatstylesection.classicCinematicMenuBattles, preferenceIgnored, preferencePositions, narratedLabel and combatNarrated quote them. 'Au tour par tour' and 'Raconté' would need all of them to change.
+- game.style.overworld.title: left as Overworld, like game.worldKit.setup.overworldLocked, while the map itself is called 'Carte du monde' (game.overworld.region).
+- chat.activeContext.activeCount: the same text counts lorebook entries (feminine) and summaries (masculine). I used the masculine actif/actifs.
+- ui.chat.peekpromptmodal.plannerUsage: written as 'Tokens : X en entrée / Y en sortie', because only the output number picks the form.
+- game.combat.ruleset.event.owingDead and owingSafe: reworded to 'et lui coûte la vie' / 'sans lui coûter la vie', because the old text said 'il' for any combatant.
+- ui.game.gameinventory.useCharges_other: 'dépense 1 de ses 3 charges' appears in a short list of item facts; check that it reads well there.
+- game.combat.ruleset.note.actionsKept: assumes more than one action is kept; with exactly 1 it would read 'Seules les 1 premières actions'.
+- settings.notifications.paidAgentWarning.help: still says 'connexion d'agents par défaut' because its English says connection; the setting itself is now Fournisseur par défaut des agents.
+
+These are translation choices, not a native-reader review.

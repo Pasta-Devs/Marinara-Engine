@@ -1970,3 +1970,39 @@ Places that a native reader should look at first:
 - ui.panels.agentspanel.failedToDeleteAgents_* and failedToRemoveAgents_* now read the same in Polish, because both buttons say "Usuń"
 
 These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, numbers and forgotten English words (2026-12-29)
+
+About 200 messages with a number got a form for each number, and words that were still English in the middle of a translation were translated. Where an older section names something differently, this one counts.
+
+Names that were settled:
+
+- Shuffle pool = pula Shuffle
+- _other (fractions only) mostly uses a number-proof form with a colon or bracket, e.g. 'Tokeny: {{tokens}}'; _few and _many are full phrases (2 tokeny, 5 tokenów, 21 tokenów)
+- A second number without its own form is written so that it always fits, e.g. '(żądania: {{requests}})', '(zakresy: {{ranges}})'
+- Selected in lists = Zaznaczono: {{count}}; chosen in the game wizard and sprite generator = (wybrano: {{count}})
+- Combat trees: Blade = Szermierz, Guard = Strażnik, Scout = Zwiadowca, Marksman = Strzelec, Channeler = Mag żywiołów, Hexer = Klątwiarz, Mender = Uzdrowiciel, Herald = Herold; the multiplayer guest builds use the same names
+- Combat values: Siła (Sił), Magia (Mag), Biegłość (Bie), Szybkość (Szy), Obrona (Obr), Odporność (Odp), Szczęście (Szc)
+- Temperaments use the same adjectives as game.combat.ai.adjective: Ostrożny, Lekkomyślny, Zgrany, Honorowy, Opiekuńczy and so on
+- Pure = Czysty {{tree}}; Stamina stays Stamina and is declined (staminy)
+- Impersonate = Podszywanie się for the feature, Podszyj się for the button; 6 older texts were changed to agree
+- Overworld = Mapa świata; Permadeath = Trwała śmierć; Lorebook Assistant (trigger) = Asystent lorebooków
+- Inventory Tracker as a section or data type = Tracker ekwipunku; 9 older error texts were changed to agree; the agent keeps its English name
+- decision model = model decyzyjny; agent provider = dostawca agentów; music and sound account = konto muzyki i efektów dźwiękowych
+- Names of characters and creatures are not declined: '{{label}} ({{actor}})', 'Dług ({{actor}})', 'Postać {{name}}'
+
+Places that a native reader should look at first:
+
+- game.combat.marinara.archetype.* and multiplayer.guest.build*: 'Klątwiarz' (Hexer), 'Mag żywiołów' (Channeler) and 'Szermierz' (Blade) are my own choices; 'Mag żywiołów' is longer than the English, so check it on a narrow phone.
+- game.combat.marinara.archetype.blade: class names such as Blade or Duelist come from the shared package in English, so an English 'Blade' can stand beside the tree 'Szermierz'. This needs a code change, not a translation.
+- game.combat.marinara.legacy.sister and legacy.pure: the code passes the raw English temperament into them, so an English word still appears inside a Polish sentence.
+- game.combat.marinara.stat.defense: 'Obr' (Obrona) could be read as 'obrażenia' (damage) in a status chip such as 'Obr -20%'. For that reason item.defense and item.resistance use the full words.
+- game.combat.marinara.card.statName.skill: 'Biegłość' for Skill; 'Umiejętność' would clash with the skills in the same screen.
+- game.combat.marinara.sheet.pure, sheet2.pureTree, sheet2.pureOnly: 'czysty/czyste' for Pure is literal; a player of the system should confirm it is understood as 'only one tree'.
+- connections.picker.job.impersonate and ui.chat.impersonateDraft.*: these texts said Impersonate in English until now, while the menu command and quick reply already said 'Podszyj się'. I made them agree in Polish.
+- game.combat.ruleset.board.foesAway_one: 'Pokaż go' refers to the grammatical gender of 'przeciwnik', not to the gender of the character.
+- chat.replyCheckup.title.cutOff: 'Urwana po ...' is feminine because it refers to 'odpowiedź' (reply); it assumes that this title always speaks about a reply.
+- chatInsights.stats.speakerMessages: shortened to 'wiad.' in all forms to stay as short as 'msgs'.
+- The Polish guides in the docs pack still use the English names of the combat trees and values, so guide and screen differ until the guides are updated.
+
+These are translation choices, not a native-reader review.

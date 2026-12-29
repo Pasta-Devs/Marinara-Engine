@@ -14,7 +14,7 @@ Comandos são ações que um personagem pode realizar por conta própria em um c
 - **Combat** (combate): adicione o agente Combat a este chat.
 - **Soundtrack** (trilha sonora): adicione o agente Music DJ e ative os agentes.
 - **Whisper** (sussurro): use um chat individual ou um chat em grupo com geração **Individual** (individual).
-- **Sound Cues** (deixas sonoras): não precisa de nada extra para tocar sons de Game Assets (recursos do jogo). Para gerar sons novos, escolha uma conexão Music & Sound Effects com efeitos sonoros ativados.
+- **Sound Cues** (deixas sonoras): não precisa de nada extra para tocar sons de Game Assets (recursos do jogo). Para gerar sons novos, escolha uma conta Music & Sound Effects com efeitos sonoros ativados.
 - **Gallery Pictures** (imagens da galeria): imagens com uma descrição na Gallery de cada personagem. Até 20 das mais recentes são oferecidas, deixando de fora emojis e figurinhas. Veja [Descrever imagens](../characters/galleries.md#describe-pictures).
 - **Documents** (documentos), **HTML Artifacts** (artefatos HTML), **Masks** (máscaras), **Personal Notes**, **Reminders**, **Rolls**, **Direct Messages**, **Interruptions**: não precisam de nada extra.
 
@@ -44,8 +44,8 @@ Ative **Sound Cues** para deixar um personagem tocar um som curto com `[sound: d
 
 | Opção | Quando nenhum efeito sonoro corresponde |
 | --- | --- |
-| **Library, then generate** (biblioteca, depois gerar; padrão) | Marinara gera um som novo com a **Sound effects connection** (conexão de efeitos sonoros) e o salva em Game Assets, onde deixas futuras podem encontrá-lo. |
-| **Library only** (somente biblioteca) | Nenhum som toca. Marinara não gera nada, então você não precisa de uma conexão. |
+| **Library, then generate** (biblioteca, depois gerar; padrão) | Marinara gera um som novo com a **Sound effects account** (conta de efeitos sonoros) e o salva em Game Assets, onde deixas futuras podem encontrá-lo. |
+| **Library only** (somente biblioteca) | Nenhum som toca. Marinara não gera nada, então você não precisa de uma conta. |
 
 Se não funcionou: com **Library only**, envie um som cujo nome de arquivo diga o que ele é, ou ative **Match assets by meaning** (encontrar recursos pelo significado).
 

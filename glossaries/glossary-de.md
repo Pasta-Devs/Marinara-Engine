@@ -1715,3 +1715,40 @@ Places that a native reader should look at first:
 - ui.panels.ttsconfigcard.pauseBetweenDialogues_other: the app inserts 1.5 with a point, while German writes 1,5. This needs a fix in the app, not in the text.
 
 These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, numbers and forgotten English words (2026-12-29)
+
+About 200 messages with a number got a form for each number, and words that were still English in the middle of a translation were translated. Where an older section names something differently, this one counts.
+
+Names that were settled:
+
+- MRPG archetypes: Blade = Klinge, Guard = Wächter, Scout = Späher, Herald = Herold, Mender = Heiler, Marksman = Schütze, Channeler = Kanalisierer, Hexer = Hexer (same word)
+- MRPG stats: Stärke, Magie, Geschick, Tempo, Glück, Verteidigung, Resistenz; short forms Stä, Mag, Ges, Tem, Glü, Vert, Res
+- Pure (tree without a sister tree) = {{tree}} pur / pur
+- Temperaments use the same words as game.combat.ai.adjective.*: Vorsichtig, Koordiniert, Feige, Grausam, Diszipliniert, Ehrenhaft, Methodisch, Opportunistisch, Geduldig, Beschützend, Rücksichtslos, Unterstützend; Arrogant is the same word
+- Overworld (game style) = Oberwelt
+- Skills of Professor Mari = Fähigkeiten
+- Tools tab of the smiley menu = Werkzeuge
+- Prompt Block = Prompt-Block; Lorebook Assistant = Lorebook-Assistent; boolean badge of a preset variable = Ein/Aus
+- ui.agents.tooleditor.date = Datum
+- direction in slash command usage = Anweisung
+- Shuffle = Shuffle, Shuffle pool = Zufallspool
+- Memory Decision model = Entscheidungsmodell für Erinnerungen; Default agent provider = Standard-Agentenanbieter; GM model = GM-Modell
+- Sound effects account = Konto für Soundeffekte; default account = Standardkonto für Musik & Soundeffekte
+- Spell levels stored in items = Grad/Grade (was Stufen)
+- cache write = in den Cache geschrieben; Session replay = Wiederholung von Sitzung N; import items = Elemente
+- Pure in the combat sheet = pur (Nur Klinge pur); Overworld as a game style = Oberwelt; Mari's skills = Fähigkeiten everywhere; Prompt-Block with a hyphen
+
+Places that a native reader should look at first:
+
+- game.combat.marinara.archetype.*: the class names inside a tree come as English data from the shared package, so the tree reads Klinge while its base class still reads Blade. sheet.companionsHint also names Tracker and Huntsmaster in English.
+- game.combat.marinara.archetype.* and multiplayer.guest.build*: masculine class names, although the character may be a woman.
+- game.combat.marinara.sheet2.temperament.reckless: Rücksichtslos matches the existing AI adjective; Draufgängerisch or Tollkühn may be closer.
+- game.combat.marinara.stat.skill: the short form Ges means Geschick here, but GES means Geschwindigkeit in ui.game.tileinspect.spd.
+- game.combat.preference.narrated: left as Narrated because four other texts quote it (narratedLabel, preferenceIgnored, preferencePositions, game.ruleset.setup.combatNarrated). Erzählt would need all five to change.
+- settings.units.messagesAfterField_one: in Mari's chat history picker it follows 'Die letzten', so with 1 it reads 'Die letzten 1 Nachricht'.
+- game.combat.ruleset.note.actionsKept_one: stiff ('Von 1 Aktion wurden nur die ersten ...'), but as far as I can tell never shown for 1.
+- ui.game.gameinventory.attackOnHitRounds: 'verursacht' without 'Schaden', like the existing text attackOnHit.
+- ui.connections.connectioneditor.tokensInAndOut: 'rein' and 'raus' are kept from the old wording and are casual.
+
+These are translation choices, not a native-reader review.
