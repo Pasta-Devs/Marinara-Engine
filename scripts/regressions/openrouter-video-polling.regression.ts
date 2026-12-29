@@ -21,6 +21,8 @@ globalThis.fetch = async (input, init) => {
   );
   assert.ok([origin, "https://cdn.example"].includes(url.origin), "All HTTP responses are synthetic");
   const method = init?.method || "GET";
+  // The model list is read once before the first clip; openrouter-video-models.regression.ts covers it.
+  if (url.pathname.endsWith("/videos/models")) return Response.json({ data: [] });
   requests.push({ method, url, authorization });
   if (method === "POST") {
     return Response.json({

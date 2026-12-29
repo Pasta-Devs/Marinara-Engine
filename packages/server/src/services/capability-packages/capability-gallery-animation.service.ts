@@ -39,10 +39,8 @@ export async function animateCapabilityGalleryImage(
   const referenceImage = await readGalleryReferenceImage(db, input, runtime);
   input.signal?.throwIfAborted();
   const durationSeconds = resolveVideoRequestDuration(runtime.source, runtime.serviceHint, {
-    durationSeconds: Math.min(
-      runtime.maxDurationSeconds,
-      Math.max(runtime.minDurationSeconds, input.durationSeconds ?? runtime.activeDefaults.durationSeconds),
-    ),
+    durationSeconds: runtime.fitDuration(input.durationSeconds ?? runtime.activeDefaults.durationSeconds),
+    model: runtime.model,
     referenceImage,
     resolution: runtime.resolution,
   });

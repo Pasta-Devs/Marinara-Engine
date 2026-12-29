@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, Check, Globe, Key, PlugZap } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
-import { SPEECH_TO_TEXT_DEFAULT_MODEL, type SpeechToTextConfig } from "@marinara-engine/shared";
+import { defaultSpeechToTextModel, type SpeechToTextConfig } from "@marinara-engine/shared";
 import { useInstalledCapabilityPackages } from "../../../hooks/use-capability-packages";
 import {
   useSpeechToTextConfig,
@@ -201,13 +201,13 @@ export function SpeechToTextCard({ inDictation }: { defaultExpanded?: boolean; i
 
       <Field
         label={t("connections.speechToText.model")}
-        help={inDictation ? undefined : t("connections.speechToText.modelHelp")}
+        help={inDictation ? undefined : t("connections.speechToText.modelDefaultHelp")}
       >
         <Input
           value={draft.model}
           onChange={(event) => change({ model: event.target.value })}
           className={cn(SETTINGS_CHROME_INPUT_CLASS, "font-mono")}
-          placeholder={SPEECH_TO_TEXT_DEFAULT_MODEL}
+          placeholder={defaultSpeechToTextModel(draft.baseUrl)}
           autoComplete="off"
           spellCheck={false}
         />

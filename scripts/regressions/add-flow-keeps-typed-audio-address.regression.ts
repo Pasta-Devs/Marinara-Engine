@@ -112,11 +112,15 @@ assert.equal(
   "http://127.0.0.1:1234/v1",
   "A Custom account's image Model gets the address before /chat/completions",
 );
+// OpenAI's own address stops speaking on January 6, 2027, so a voice found in another server's list speaks there.
 assert.equal(
   await rowFor("audio", { provider: "openai", baseUrl: "https://proxy.example/v1/chat/completions" }, "tts-1"),
-  "https://api.openai.com/v1",
-  "An OpenAI key's voice Model keeps OpenAI's speech address",
+  "https://proxy.example/v1",
+  "An OpenAI account at another address speaks at that address",
 );
+assert.ok(!kindsOf("openai").includes("voice"), "OpenAI itself is no longer offered for Voice");
+for (const service of ["openrouter", "mistral", "nanogpt", "xai"] as const)
+  assert.ok(kindsOf(service).includes("voice"), service);
 assert.equal(
   await rowFor("image", { provider: "image_generation", baseUrl: "http://gpu.lan:8188" }, "sdxl", "comfyui"),
   "http://gpu.lan:8188",
@@ -196,6 +200,20 @@ try {
     { id: "typed", audioVoice: "alloy" },
     { id: "listed", audioVoice: "af_bella" },
   ]);
+
+  // Some of OpenRouter's models have no voices to choose from: they are used as they are, without one.
+  voiceList = () => Response.json({ voices: [], voiceOptions: [], fromProvider: true });
+  const openRouter = { provider: "openrouter", baseUrl: "https://openrouter.ai/api/v1" };
+  const [updatesBefore, deletedBefore] = [updated.length, deleted.length];
+  assert.equal(await rowFor("audio", openRouter, "fish-audio/s3-pro"), "https://openrouter.ai/api/v1");
+  assert.equal(created.at(-1)?.audioVoice, undefined);
+  assert.deepEqual([updated.length, deleted.length], [updatesBefore, deletedBefore]);
+  const openRouterVoice = { ...openRouter, id: "row", audioSource: "openai", model: "a/tts", audioVoice: "voice_1" };
+  assert.equal(
+    await voiceForEditedModel({ saved: openRouterVoice, edited: { ...openRouterVoice, model: "fish-audio/s3-pro" } }),
+    null,
+    "a voice of the old model does not go to one without voices",
+  );
 
   // The editor of a saved NanoGPT voice Model saves a voice its new model has (#11364).
   const nanoVoice = {

@@ -258,8 +258,10 @@ try {
     [null, "low", "medium", "high", "xhigh"],
   );
 
-  // Adding the GPT-6 and GPT-5.6 models does not change the model a new Codex connection starts with.
-  assert.equal(MODEL_LISTS.openai_chatgpt?.[0]?.id, "gpt-5.5");
+  // GPT-5.5 left ChatGPT sign-in on October 14, 2026, so a new Codex connection starts on the model OpenAI recommends
+  // there, with GPT-6 Luna for Free and Go plans among the three an added account recommends.
+  assert.equal(MODEL_LISTS.openai_chatgpt?.[0]?.id, "gpt-6.2-sol");
+  assert.ok(MODEL_LISTS.openai_chatgpt?.slice(0, 3).some((model) => model.id === "gpt-6-luna"));
 
   // Native tools reach Codex (Professor Mari runs on them; before, Codex logins silently got none).
   {

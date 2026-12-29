@@ -365,7 +365,7 @@ for (const theme of ONE_THEME) {
         audioGenerationSource: "elevenlabs",
         baseUrl: "https://api.elevenlabs.io",
         model: "music_v2_5",
-        audioSoundEffectsModel: "eleven_text_to_sound_v2",
+        audioSoundEffectsModel: "eleven_text_to_sound_v3",
         apiKeyEncrypted: "",
       };
       await expect.poll(stored).toMatchObject(preset);

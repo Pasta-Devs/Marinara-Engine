@@ -26,6 +26,9 @@ const schemas: Record<string, unknown> = {
   "bytedance/seedream-5.0-pro/text-to-image": {
     properties: { prompt: {}, aspect_ratio: { enum: ["auto", "1:1", "16:9", "9:16", "4:3", "3:4"] } },
   },
+  "black-forest-labs/flux-3.1-image/text-to-image": {
+    properties: { prompt: {}, aspect_ratio: { enum: ["1:1", "16:9"] }, resolution: { enum: ["1k", "2k", "4k"] } },
+  },
   "acme/sized/edit": {
     properties: {
       prompt: {},
@@ -201,6 +204,15 @@ try {
   assert.deepEqual(requests[1]!.body.input, {
     prompt: "moonlit laboratory\n\nDo not include: text.",
     aspect_ratio: "16:9",
+  });
+
+  // A model with named sizes gets the one the chosen size stands for.
+  requests.length = 0;
+  await generate("black-forest-labs/flux-3.1-image/text-to-image", { width: 1920, height: 1080 });
+  assert.deepEqual(requests[1]!.body.input, {
+    prompt: "moonlit laboratory\n\nDo not include: text.",
+    aspect_ratio: "16:9",
+    resolution: "2k",
   });
 
   // Preset-size edit models get the closest size, a real negative prompt, and capped references as data URLs.

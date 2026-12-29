@@ -14,6 +14,8 @@ import {
   ttsSourceOfConnectionId,
   ttsSourceProfileOf,
   ttsSourceSpeaksOnItsOwn,
+  isMistralBaseUrl,
+  isOpenRouterBaseUrl,
 } from "@marinara-engine/shared";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { localModels } from "../sidecar/local-models.js";
@@ -257,10 +259,12 @@ export async function resolveAudioConfig(
   // ElevenLabs row, defeating the missing-voice guard downstream).
   const profile =
     source === cfg.source && !chosenConnectionId ? cfg : withActiveSourceProfile(cfg).sourceProfiles[source];
+  const namesOwnVoices = isOpenRouterBaseUrl(row.baseUrl ?? "") || isMistralBaseUrl(row.baseUrl ?? "");
   return {
     ...resolved,
     baseUrl: row.baseUrl || profile?.baseUrl || TTS_SOURCE_DEFAULTS[source].baseUrl,
-    voice: row.audioVoice || profile?.voice || "",
+    // The settings' voice belongs to the server they name; OpenRouter and Mistral know none of its voices.
+    voice: row.audioVoice || (namesOwnVoices ? "" : profile?.voice) || "",
     model: row.model || profile?.model || TTS_SOURCE_DEFAULTS[source].model,
   };
 }
