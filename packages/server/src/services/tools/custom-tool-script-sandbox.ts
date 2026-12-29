@@ -135,6 +135,7 @@ export async function runScriptInSandbox(
         if (result.error) throw vm.dump(scope.manage(result.error));
         return vm.dump(scope.manage(result.value));
       } finally {
+        // Asked first: reading the console can need more memory too.
         full = isFull();
         console = readConsole(vm, written);
       }
