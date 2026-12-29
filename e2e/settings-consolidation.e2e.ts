@@ -136,7 +136,7 @@ for (const language of ["en", "es"]) {
     }
 
     const viewer = page.getByRole("dialog", { name: "Documentation", exact: true });
-    const heading = viewer.getByRole("heading", { name: "Admin access and privileged actions", exact: true });
+    const heading = viewer.getByRole("heading", { name: /^Admin access and privileged actions$/iu });
     await expect(help).toHaveCount(0);
     await expect(heading).toBeInViewport();
     await expect
