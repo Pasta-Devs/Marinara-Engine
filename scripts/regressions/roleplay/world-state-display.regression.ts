@@ -79,6 +79,7 @@ for (const [date, day] of [
   ["May the 1st, 812", "0812-05-01"],
   ["the 22nd of March 1203", "1203-03-22"],
   ["14-Oct-2026", "2026-10-14"],
+  ["March 15-2026", "2026-03-15"],
   ["Friday 2 October, 2026, late evening", "2026-10-02"],
   ["February 29, 2028", "2028-02-29"],
 ] as const) {
@@ -94,6 +95,9 @@ for (const date of [
   "Unknown",
   "October 14",
   "October 14-16",
+  "October 14-16, 2026",
+  "14-16 October 2026",
+  "14th – 16th October 2026",
   "October 14, 10:30",
   "October 2026",
   "14th of Frostfall 1203",
@@ -106,6 +110,9 @@ for (const date of [
   "0000-01-01",
   "March 15, 44 BC",
   "March 15, 344 B.C.",
+  "15/03/0344 B.C.",
+  "March 15, -344",
+  "-0344-03-15",
 ]) {
   assert.equal(pickerDay(date), "2026-12-29", String(date));
 }

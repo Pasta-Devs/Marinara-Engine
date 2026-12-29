@@ -28,12 +28,17 @@ const WORLD_MONTH_ALIASES: Record<string, number> = {
 };
 
 // A full date with a named month. After the day, one or two digits are a year only as the date picker writes it
-// ("October 14, 99"), so "October 14-16" and "October 14, 10:30" have none.
+// ("October 14, 99"), so "October 14-16" and "October 14, 10:30" have none. A range ("14-16 October 2026") is no date.
 const NAMED_MONTH = `(?<month>${Object.keys(WORLD_MONTH_ALIASES).join("|")})\\.?`;
 const NAMED_MONTH_DAY = "(?<day>\\d{1,2})(?:st|nd|rd|th)?";
-const NAMED_MONTH_YEAR = "(?<year>[\\s,-]+\\d{3,4}\\b(?!\\s*b\\.?c)|,\\s*\\d{1,2}$)";
+const NAMED_MONTH_YEAR = "(?<year>(?:[\\s,]+|-)\\d{3,4}\\b|,\\s*\\d{1,2}$)";
 const MONTH_FIRST_DATE = new RegExp(`\\b${NAMED_MONTH}[\\s-]+(?:the\\s+)?${NAMED_MONTH_DAY}${NAMED_MONTH_YEAR}`, "i");
-const DAY_FIRST_DATE = new RegExp(`\\b${NAMED_MONTH_DAY}[\\s-]+(?:of\\s+)?${NAMED_MONTH}${NAMED_MONTH_YEAR}`, "i");
+const DAY_FIRST_DATE = new RegExp(
+  `(?<!\\d(?:st|nd|rd|th)?\\s*[-–]\\s*)\\b${NAMED_MONTH_DAY}[\\s-]+(?:of\\s+)?${NAMED_MONTH}${NAMED_MONTH_YEAR}`,
+  "i",
+);
+// A date field has no years before year 1.
+const BEFORE_YEAR_ONE = /^-\d|\d\s*b\.?\s?c/i;
 
 type WorldTimeOfDay = "dawn" | "day" | "dusk" | "night" | "unknown";
 
@@ -315,7 +320,7 @@ const toDateFieldDay = (year: number, monthIndex: number, day: number) =>
 
 /**
  * The day a World State date names, as a date field's `YYYY-MM-DD`. Without a full Gregorian date (no year, an
- * invented month, 31 February) it is today where the person is.
+ * invented month, 31 February, a year BC) it is today where the person is.
  */
 export function getWorldDatePickerDay(date: string | null | undefined, today = new Date()): string {
   const text = (date ?? "").trim();
@@ -326,7 +331,7 @@ export function getWorldDatePickerDay(date: string | null | undefined, today = n
     monthIndex = WORLD_MONTH_ALIASES[named.month!.toLowerCase()]!;
     year = Number(named.year!.replace(/\D/g, ""));
   }
-  if (year && monthIndex !== null && day) {
+  if (year && monthIndex !== null && day && !BEFORE_YEAR_ONE.test(text)) {
     const fieldDay = toDateFieldDay(year, monthIndex, Number(day));
     const parsed = new Date(`${fieldDay}T00:00:00Z`);
     // A browser may read 31 February as 3 March.
