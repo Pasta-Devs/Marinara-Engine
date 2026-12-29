@@ -568,6 +568,10 @@ export function HomeProfessorMariChat({
   const [internalChatWindowOpen, setInternalChatWindowOpen] = useState(false);
   const [mobileFocusMode, setMobileFocusMode] = useState(false);
   const hasLoadedRef = useRef(false);
+  /** Her conversation while the first load waits for it, so an early question waits for the same answer. */
+  const firstChatRef = useRef<Promise<Chat> | null>(null);
+  /** That answer has come, and said which connection is saved in her conversation. */
+  const [savedConnectionRead, setSavedConnectionRead] = useState(false);
   const notifiedApprovalIdsRef = useRef<Set<string>>(new Set());
   const seenReviewIdsRef = useRef<Set<string>>(new Set());
   const reviewsPrimedRef = useRef(false);
@@ -1482,6 +1486,19 @@ export function HomeProfessorMariChat({
     latestConnectionSelectionRef.current = selectedConnectionId;
   }, [selectedConnectionId]);
 
+  const reportLoadFailure = useCallback(
+    (error: unknown) => {
+      console.error("[Professor Mari] Failed to load home assistant", error);
+      // A question can be waiting for the same answer: one toast for both.
+      toast.error(localizeUi("ui.chat.homeprofessormarichat.professorMariCouldNotLoad"), {
+        id: "professor-mari-load",
+        description: describeProfessorMariError(error),
+        duration: 12_000,
+      });
+    },
+    [localizeUi],
+  );
+
   useEffect(() => {
     if (hasLoadedRef.current || connectionsLoading || featureModelsLoading) return;
     hasLoadedRef.current = true;
@@ -1492,7 +1509,11 @@ export function HomeProfessorMariChat({
       return { id, items, runId: workspaceRunIdRef.current };
     };
     let prefetched = cachedThread ? prefetchMessages(cachedThread.chatId) : null;
-    ensureProfessorMariChat(effectiveConnectionId)
+    const firstChat = ensureProfessorMariChat(effectiveConnectionId).finally(() => {
+      firstChatRef.current = null;
+    });
+    firstChatRef.current = firstChat;
+    firstChat
       .then(async (chat) => {
         // Her messages load beside the routing; it usually keeps the thread she is already in.
         if (prefetched?.id !== chat.id) prefetched = prefetchMessages(chat.id);
@@ -1502,6 +1523,7 @@ export function HomeProfessorMariChat({
           setSelectedConnectionId(restoredConnectionId);
           latestConnectionSelectionRef.current = restoredConnectionId;
         }
+        setSavedConnectionRead(true);
         const targetId = await routeArrivalThread(chat.id);
         // An early send can have moved her on before this load's own answer came.
         if (targetId !== chat.id) setActiveChatId(targetId);
@@ -1512,13 +1534,7 @@ export function HomeProfessorMariChat({
             prefetched.id === targetId && prefetched.runId === workspaceRunIdRef.current ? prefetched.items : undefined,
         });
       })
-      .catch((error) => {
-        console.error("[Professor Mari] Failed to load home assistant", error);
-        toast.error(localizeUi("ui.chat.homeprofessormarichat.professorMariCouldNotLoad"), {
-          description: describeProfessorMariError(error),
-          duration: 12_000,
-        });
-      })
+      .catch(reportLoadFailure)
       .finally(() => setLoadingHistory(false));
   }, [
     connectionsLoading,
@@ -1526,11 +1542,11 @@ export function HomeProfessorMariChat({
     featureModelsLoading,
     ensureProfessorMariChat,
     loadMessages,
+    reportLoadFailure,
     routeArrivalThread,
     setActiveChatId,
     storedConnectionId,
     cachedThread,
-    localizeUi,
   ]);
 
   // Missing workspace tools (often just no admin secret) are a calm note in the transcript, not a toast
@@ -2647,10 +2663,11 @@ export function HomeProfessorMariChat({
   }, []);
   // The connection her first load will select, for a send that beats it. Read from the server, not from this
   // component: her window can close before it has the answer.
-  const readSavedConnectionId = async () => {
+  const findSavedConnectionId = async () => {
     // When Settings cannot be read, her first load still takes the connection saved in her chat.
     const settings = await qc.ensureQueryData(featureModelsQuery()).catch(() => null);
-    const id = settings?.mariConnectionId ?? (await ensureProfessorMariChat(null)).connectionId;
+    const id =
+      settings?.mariConnectionId ?? (await (firstChatRef.current ?? ensureProfessorMariChat(null))).connectionId;
     if (!id) return null;
     if (id === LOCAL_SIDECAR_CONNECTION_ID) {
       // Usable only once downloaded, as in `connectionOptions`. Asked again: the store may have no answer yet.
@@ -2659,6 +2676,14 @@ export function HomeProfessorMariChat({
     }
     const connections = (await qc.ensureQueryData(connectionListQuery)) as APIConnection[];
     return filterLanguageGenerationConnections(connections).some((connection) => connection.id === id) ? id : null;
+  };
+  /** The same, for a question that waits for it: a server that never answers counts as a failure (#12043). */
+  const readSavedConnectionId = async () => {
+    const signal = requestTimeoutSignal(15_000);
+    const noAnswer = new Promise<never>((_, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+    });
+    return Promise.race([findSavedConnectionId(), noAnswer]);
   };
   /**
    * The thread a send goes to while an arrival still has to choose hers (#12043): the one the arrival picks, or
@@ -2792,8 +2817,9 @@ export function HomeProfessorMariChat({
 
     if (await handleTitleCommand(messageText)) return;
 
-    // Before her first load ends, none here can also mean not loaded yet (#11683).
-    if (!effectiveConnectionId && hasLoadedRef.current && !loadingHistory) {
+    // Opens at once only when her conversation has said that none is saved. Until then, or while the saved one is
+    // not on the list, none here can also mean not loaded yet (#11683, #12058): the server decides below.
+    if (!storedConnectionId && savedConnectionRead) {
       setConnectionMenuOpen(true);
       return;
     }
@@ -2807,10 +2833,18 @@ export function HomeProfessorMariChat({
     const clearedAttachments = clearedDraft && !overrideRecovery;
     if (clearedDraft) setDraft("");
     if (clearedAttachments) setAttachments([]);
-    const connectionId = effectiveConnectionId ?? (await readSavedConnectionId().catch(() => null));
+    const connectionId =
+      effectiveConnectionId ??
+      (await readSavedConnectionId().catch((error: unknown) => {
+        // The next send asks again instead of waiting for a request that never got an answer.
+        firstChatRef.current = null;
+        reportLoadFailure(error);
+        return undefined;
+      }));
     if (!connectionId) {
       if (clearedDraft) returnToComposer();
-      setConnectionMenuOpen(true);
+      // Null: she has no model. Undefined: the server did not say, so your question only goes back to its field.
+      if (connectionId === null) setConnectionMenuOpen(true);
       return setSending(false);
     }
     const presave = appliesWithoutReview(permissionsMode) ? await useUIStore.getState().mariEditorSave?.() : undefined;

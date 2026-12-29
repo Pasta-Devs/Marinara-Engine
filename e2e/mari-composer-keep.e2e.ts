@@ -618,3 +618,44 @@ test("a question sent while her window picks its conversation goes to the one it
     await request.delete(`/api/chats/${chatId}?force=true`);
   });
 });
+
+// #12058: with no model for her in Settings, only her conversation knows which one she uses. The first question from
+// the search window opens her window and is sent at once, before that answer: it used to open the model menu instead.
+test("the first question from Search waits for the model picked in her window", async ({ page, request }, testInfo) => {
+  test.skip(!testInfo.project.name.includes("desktop"), "The door is the same on phones.");
+  test.setTimeout(90_000);
+  await withFixtureProvider(request, async () => {
+    let answerChat = () => {};
+    const chatHeld = new Promise<void>((resolve) => (answerChat = resolve));
+    await page.route(
+      (url) => url.pathname === "/api/chats/internal/professor-mari",
+      async (route) => {
+        await chatHeld;
+        await route.continue();
+      },
+    );
+    const sent: string[] = [];
+    page.on("request", (outgoing) => {
+      if (outgoing.url().endsWith("/api/professor-mari/workspace/prompt")) sent.push(outgoing.postDataJSON().message);
+    });
+    await openApp(page);
+    await page
+      .locator("main")
+      .first()
+      .click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press("Control+k");
+    await omnibar(page).getByRole("searchbox", { name: "Search Marinara" }).fill("What can you do?");
+    await omnibar(page).locator('[data-result-id="ask-professor-mari"]').getByRole("button").first().click();
+    await expect(omnibar(page).getByText("Working on it")).toBeVisible();
+    await expect(composer(page)).toHaveValue("");
+    expect(sent).toEqual([]);
+
+    answerChat();
+    const pane = mariPane(page);
+    await expect(pane.getByText(/I can help with your characters/u)).toHaveCount(1);
+    await expect(pane.locator(".mari-user-request")).toHaveCount(1);
+    await expect(composer(page)).toHaveValue("");
+    await expect(pane.locator(".mari-workspace-composer__connection")).toHaveAttribute("aria-expanded", "false");
+    expect(sent).toEqual(["What can you do?"]);
+  });
+});
