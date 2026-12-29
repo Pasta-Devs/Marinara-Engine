@@ -1263,3 +1263,45 @@ These are translation choices, not a native-reader review.
 - `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
 
 These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0, third round (2026-12-29)
+
+The FAQ on Home, renamed buttons and the ElevenLabs voice IDs. Chosen terms:
+
+- Model override = Переопределение модели
+- Image model override = Переопределение модели изображений
+- Game Master model (label in the failed-game window) = Модель ведущего
+- Built-in model (decisions) = Встроенная модель (решения)
+- Turn on fast mode? = Включить быстрый режим?
+- Voice settings (window opened from the Voice job) = Настройки: Голос (синтез речи)
+- Decision settings (window opened from the Decision job) = Настройки: Решения
+- Embedding model = Модель эмбеддингов
+- Top issue (FAQ category) = Частая проблема
+- Setup (FAQ category) = Установка
+- Basics (FAQ category) = Основы
+- placeholder (ComfyUI workflow) = заполнитель
+- false positive (antivirus) = ложное срабатывание
+- Git checkout = рабочая копия Git
+- updater = программа обновления
+- reverse proxy = обратный прокси
+- sampler settings = параметры сэмплирования
+- voice ID = ID голоса
+- regex placement = размещение
+- commits behind {{target}} = Отставание от {{target}}: N коммитов
+- holy / shadow (elements) = свет / тьма
+- world map source = Источник карты мира
+- finish M/G/C = отделка М/С/К (Материал, Свечение, Контраст)
+
+Places that a native reader should look at first:
+
+- ui.faq.pictureModes.default: the names Illustration, Comic Page, Colored Manga, B&W Manga, Background and Selfie stay in English, because they appear to come from the Illustrator package and not from the interface texts. Check on the screen.
+- ui.faq.audioCalls.input, .turnOn, .whisper: the labels of the Calls package (Audio input mode, Mic recording + Local Whisper, Audio/Video Calls, Call Audio Pipeline, Whisper Tiny/Base) stay in English, because the package shows them in English.
+- ui.faq.gameSetup.repair: the window title "Repair Game Setup JSON" stays in English because the server sends it; the button beside it is translated.
+- ui.lorebooks.expandeddrawer.secondaryKeysHelp: the existing option name "НЕ любой" (NOT Any) is ambiguous in Russian on its own; the help explains it, but a native speaker may want a clearer name for the option.
+- ui.ui.trackercardcolorcontrols.colorsSummary: М/С/К stands for Материал/Свечение/Контраст and may be hard to guess, like M/G/C in English.
+- navigation.sidebarHelp.presets and settings.agentImports.review.functionsSkipped: the tab is called "Функции" in Russian although the English is now "Tools"; other texts say "инструменты" for the same thing.
+- ui.faq.dataFolder.contents: "папка хранения файлов" follows the existing term; the folder on disk is simply called storage.
+- ui.faq.switchChats.newBranch: "до этого сообщения" is as open as the English "up to that message" about whether the message itself is copied.
+- ui.faq.categories.topIssue: "Частая проблема" also stands on entries that are plain questions, such as how to connect a model.
+
+These are translation choices, not a native-reader review.

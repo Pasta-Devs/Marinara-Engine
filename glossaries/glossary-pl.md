@@ -1870,3 +1870,35 @@ These are translation choices, not a native-reader review.
 - `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
 
 These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0, third round (2026-12-29)
+
+The FAQ on Home, renamed buttons and the ElevenLabs voice IDs. Chosen terms:
+
+- Tools (tab in Presets) = Narzędzia (the whole ui.panels.functionssection.* group moved from 'funkcje' to 'narzędzia', in recheck.json)
+- Model override = Zastąpienie modelu (the section label ui.agents.agenteditor.connectionOverride now matches the editor tab, in recheck.json)
+- Voice settings = Ustawienia: Głos (synteza mowy) (what the '{{role}} settings' pattern shows)
+- Decision settings = Ustawienia: Decyzje
+- Top issue (FAQ category) = Częsty problem
+- Setup (FAQ category) = Konfiguracja
+- Calls = Calls for the agent package, Rozmowy głosowe for the command
+- World map source = Źródło mapy świata
+- fire / holy / ice / lightning / poison / shadow = ogień / świętość / lód / błyskawica / trucizna / cień
+- updater = aktualizator
+- stronger model = mocniejszy model
+- tiny placeholder (image) = malutki obraz zastępczy
+- Character and persona voices = Głosy postaci i person
+- Embedding model = Model embeddingów
+
+Places that a native reader should look at first:
+
+- ui.faq.audioCalls.voice, ui.faq.voices.autoPlay, tts.errors.timeout, ui.characters.voice.help: the window name 'Ustawienia: Głos (synteza mowy)' follows the interface exactly but is long inside a sentence
+- ui.faq.imageSize.answer: 'Canvases' is 'Obszary robocze' in the interface; it reads oddly for picture sizes, 'Rozmiary obrazów' would be clearer if the label itself is ever changed
+- chat.advancedMemory.recallHelp and chat.activeContext.summary.advancedMemoryManages: the interface names the same feature both 'Zaawansowane przywoływanie pamięci' and 'Advanced Memory'; I kept each text's present name
+- ui.cards.wardrobe.transfer.capWarning_*, ui.chat.slash.selfie.withTooMany_other: reworded with 'tyle elementów/osób: {{max}}' because the second number has no plural form of its own; correct but a little stiff
+- ui.connections.connectioneditor.fastModeHelp / fastModeConfirm: 'może to kosztować dodatkowo, poza twoim planem' for 'cost extra on top of your plan'
+- ui.characters.onboarding.tutorialResult: I assumed <option/> is the name of a choice the player clicks; worth a look on the screen
+- multiplayer.guest.fightLift: 'Na jaką wysokość unieść' leaves out 'them', because the target's gender and number are unknown
+- ui.faq.gameSetup.repair: 'Repair Game Setup JSON' stays in English because the server sends that window title untranslated
+
+These are translation choices, not a native-reader review.

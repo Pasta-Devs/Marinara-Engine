@@ -1191,3 +1191,40 @@ These are translation choices, not a native-reader review.
 - `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
 
 These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0, third round (2026-12-29)
+
+The FAQ on Home, renamed buttons and the ElevenLabs voice IDs. Chosen terms:
+
+- Model override = モデルの上書き (label and every mention; the label ui.agents.agenteditor.connectionOverride still said 接続の上書き)
+- Image model override = 画像モデルの上書き
+- Game Master model = ゲームマスターのモデル
+- Embedding model = 埋め込みモデル
+- ElevenLabs voice ID = ElevenLabsの声のID
+- Voice settings (Jobs tab) = 音声合成(Text to Speech)の設定 (built from the job's label on screen)
+- Decision settings (Jobs tab) = Decisionの設定 (same reason)
+- Top issue (FAQ category) = よくある問題
+- Setup (FAQ category) = セットアップ
+- Game Mode (FAQ category) = Game Mode (stays English, as in the rest of the interface)
+- World map source = ワールドマップの作成元
+- fire / ice / lightning / poison / holy / shadow = 炎 / 氷 / 雷 / 毒 / 聖 / 闇
+- None (wrap format) = なし
+- antivirus = ウイルス対策ソフト
+- false positive = 誤検知
+- private window = プライベートウィンドウ
+- instruct and context templates = インストラクトとコンテキストのテンプレート
+- message box = メッセージ入力欄
+- fast mode = 高速モード
+
+Places that a native reader should look at first:
+
+- connections.defaults.role.decision: the job row is still the English word 'Decision' in Japanese, while other texts say 判断. The texts that point there quote 'Decision' as shown on screen.
+- connections.defaults.role.voice: the long label 音声合成(Text to Speech) makes the FAQ paths heavy (ui.faq.audioCalls.voice, ui.faq.voices.autoPlay, tts.errors.timeout). A shorter label would read better.
+- ui.panels.functionssection.functions: the English tab is now 'Tools', the Japanese tab still says 関数. The texts follow the tab, so functionsSkipped also says 関数.
+- ui.game.gamesurfacecomponent.elements.shadow: 闇 (darkness) is the usual game word, not the literal 影.
+- ui.game.gamesurfacecomponent.elements.holy: 聖 should be seen in '{{element}} strike'.
+- ui.chat.chatsettingsdrawer.illustratorMakesDescription: three choices in one sentence; check that it reads naturally.
+- ui.characters.schedulemanager.removeSchedulesConfirm_*: the English 'that uses them' is unclear; translated as chats that use the schedules.
+- ui.faq.gameSetup.repair, ui.faq.audioCalls.turnOn, ui.faq.audioCalls.input, ui.faq.pictureModes.default: names stay in English because the app shows them in English.
+
+These are translation choices, not a native-reader review.

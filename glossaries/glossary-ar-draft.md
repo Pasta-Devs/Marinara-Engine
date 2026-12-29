@@ -220,3 +220,42 @@ Places that a native reader should look at first:
 - Plural keys whose English has no {{count}}, such as agents.failure.many_zero: the zero form exists for completeness and probably never appears.
 
 These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, third round (2026-12-29)
+
+The FAQ on Home, renamed buttons and the ElevenLabs voice IDs. Chosen terms:
+
+- commit (Git) = إيداع
+- ComfyUI workflow (one) = مسار عمل
+- proxy = خادم وكيل, reverse proxy = خادم وكيل عكسي (reverse proxy)
+- updater = أداة التحديث
+- batch files = ملفات الدفعات (batch)
+- Top issue (FAQ category) = مشكلة شائعة
+- Voice settings = إعدادات الصوت (تحويل النص إلى كلام)
+- Decision settings = إعدادات القرار
+- voice ID = معرف الصوت
+- Embedding provider = مزود التضمين
+- Embedding model = نموذج التضمين
+- Provider = المزود
+- Selfie model = نموذج الصور الذاتية
+- Built-in model (decisions) = النموذج المدمج (القرارات)
+- Stage (tracker card) = الخلفية
+- Tools tab in Presets = تبويب «الأدوات» في «الإعدادات المسبقة»
+- elements: fire نار, holy نور مقدس, ice جليد, lightning برق, poison سم, shadow ظل
+- None (wrap format) = بلا
+- GitHub/Git checkout = نسخة Git (checkout)
+
+Places that a native reader should look at first:
+
+- ui.game.gamesurfacecomponent.elements.holy: نور مقدس (holy light) is used because the word goes after a noun in the combat sentences; مقدس alone would read as an adjective. A player should check it in place.
+- ui.faq.proxy.* and older settings.accessStatus.* texts: وكيل means both agent and proxy in this pack. The FAQ says خادم وكيل to keep them apart, the older texts say only وكيل.
+- settings.agentImports.review.functionsSkipped_two, reportProblem.intro_two, ui.cards.wardrobe.transfer.capWarning_two, ui.characters.schedulemanager.generationSummary_two, ui.panels.regexsection.importedWithSkipped_two: the number stands in parentheses after the dual form, because the checker wants the placeholder kept.
+- ui.panels.videogenerationsettings.durationRange_*: written as من ... إلى ... ثانية instead of a dash, so that the numbers do not swap places in right-to-left text.
+- ui.ui.trackercardcolorcontrols.colorsSummary: the English initials M/G/C are spelled out as الخامة, التوهج, التباين, so the line is longer than the English. Check it on a phone.
+- ui.chat.slash.selfie.withTooMany_*: worded neutrally with the number at the end, so all six forms are the same.
+- multiplayer.guest.fightLift: ارتفاع الرفع is a short label for 'How high to lift them'. A tabletop player should check it.
+- ui.faq.gameBackground.answer: Game Assets is موارد اللعبة in the game toolbar, but other older texts say أصول.
+- Selfie is صورة ذاتية here, while some older texts say سيلفي.
+- ui.lorebooks.expandeddrawer.secondaryKeysHelp uses مدخل for entry like its neighbours in the drawer, while the lorebook editor says إدخال.
+
+These are translation choices, not a native-reader review.

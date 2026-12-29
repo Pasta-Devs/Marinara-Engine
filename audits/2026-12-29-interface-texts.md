@@ -21,4 +21,14 @@ Pasta-Devs/Marinara-Engine#12008, #12007 and #12025 took buttons, messages and o
 - 53 to 479 older translations per pack were corrected. Most of them named a button or an option in English, or by a former name.
 - `Keys:` and `Tag:` in the sample of a new lorebook entry (`ui.modals.agentwriteapprovalmodal.lorebookPlaceholder`) stay English in every language, because the server reads those words.
 
-Not covered: texts that were added after 720ee7f659.
+## Third round
+
+English source: the same file on `staging` at c685d24457.
+
+Pasta-Devs/Marinara-Engine#12044 brought the FAQ on Home into that file, #12046 corrected texts that named renamed buttons, and #12045 added the ElevenLabs voice IDs.
+
+- 306 texts were new in each language. Polish and Russian got 346 and Arabic got 386, with their extra plural forms.
+- 52 to 112 older translations per pack were corrected.
+- 14 translations per pack were removed, because neither `staging` nor `main` has their key any more.
+
+Still open: about 1,450 older translations per pack belong to an English text that changed at some time and were not read again in these rounds. Some of them still follow the earlier English.

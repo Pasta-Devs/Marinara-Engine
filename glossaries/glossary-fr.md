@@ -1018,3 +1018,41 @@ These are translation choices, not a native-reader review.
 - `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
 
 These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0, third round (2026-12-29)
+
+The FAQ on Home, renamed buttons and the ElevenLabs voice IDs. Chosen terms:
+
+- Jobs tab / job = onglet Tâches / tâche
+- From Jobs · {{job}} = Depuis Tâches · {{job}}
+- Voice settings = Réglages de Voix (synthèse vocale) (as the app builds it from "Réglages de {{role}}")
+- Decision settings = Réglages de Décision
+- embedding model = modèle d'embedding
+- voice ID = ID de voix
+- fast mode = mode rapide
+- installer = programme d'installation
+- updater = système de mise à jour
+- Git checkout = "git checkout" (kept in English, in quotes)
+- reverse proxy = proxy inverse
+- data folder = dossier de données
+- stronger model = modèle plus performant
+- helper jobs = tâches d'appoint
+- speech bubble = bulle
+- switch (list or grid) = sélecteur
+- switch (on or off) = interrupteur
+- world map source = source de la carte du monde
+- FAQ categories: Top issue = Fréquent, Setup = Installation, Connections = Connexions, Basics = Bases, Agents = Agents, Images = Images, Game Mode = Game Mode, Other = Autre
+- Elements: fire = feu, ice = glace, lightning = foudre, poison = poison, holy = sacrée, shadow = ombre
+
+Places that a native reader should look at first:
+
+- ui.game.gamesurfacecomponent.elements.*: the app puts these words into two different sentences and capitalises them in one, so "Frappe Feu" and "Une attaque élémentaire glace" read a little stiffly. Only "sacrée" agrees like an adjective.
+- ui.faq.connectModel.main: I say "Coche Main" as most of the interface does, but generation.fallback.category.main and ui.panels.connectiondefaultssection.main say "Principal".
+- ui.faq.audioCalls.*, ui.faq.pictureModes.default: names inside the Calls and Illustrator packages (Audio input mode, Call Audio Pipeline, Comic Page...) stay English because the packages have no French texts.
+- multiplayer.guest.fightLift: "À quelle hauteur les soulever" is chosen from the English alone. Someone who knows the combat rules should look at it.
+- ui.faq.categories.topIssue: "Fréquent" is short because it sits in a small tag. "Problème fréquent" would be clearer but nearly twice as long as the English.
+- ui.game.worldview.newsDaysAgo_one/_other: I start with a capital because it stands alone beside "Aujourd'hui", while the older ui.game.worldview.newsAgo_* start in lower case.
+- ui.faq.voices.autoPlay, tts.errors.timeout, ui.characters.voice.help: "Réglages de Voix (synthèse vocale)" is exact but long and heavy in a sentence.
+- ui.lorebooks.expandeddrawer.secondaryKeysHelp: "Sélective" agrees with "entrée". One other place (ui.chat.mariediteasyviewer.modeSelective) shows "Sélectif".
+
+These are translation choices, not a native-reader review.

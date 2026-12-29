@@ -1346,3 +1346,43 @@ These are translation choices, not a native-reader review.
 - `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
 
 These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0, third round (2026-12-29)
+
+The FAQ on Home, renamed buttons and the ElevenLabs voice IDs. Chosen terms:
+
+- Game Mode = Game मोड (as in the six standalone labels of the interface; 32 older texts, the FAQ and two labels now follow it)
+- Model override = मॉडल ओवरराइड
+- Image model override = इमेज मॉडल ओवरराइड
+- Voice settings = आवाज़ (टेक्स्ट टू स्पीच) सेटिंग्स (built from the job name Voice)
+- Decision settings = डिसीजन सेटिंग्स
+- Embedding model = एम्बेडिंग मॉडल
+- voice ID = आवाज़ की ID
+- stronger model = ज़्यादा मज़बूत मॉडल
+- Fast mode = Fast मोड
+- None (wrap format) = कोई नहीं
+- fire / ice / lightning / poison / holy / shadow = आग / बर्फ़ / बिजली / ज़हर / पवित्र / छाया
+- Top issue = सबसे आम समस्या
+- Basics (FAQ category) = बुनियादी बातें
+- commit = कमिट
+- up to date = अप टू डेट
+- quarantine = क्वारंटीन
+- antivirus exclusions = एंटीवायरस की छूट वाली सूची
+- speech bubble = स्पीच बबल
+- World map source = दुनिया के मैप का स्रोत
+- finish M/G/C = फ़िनिश (मटीरियल/चमक/कॉन्ट्रास्ट)
+
+Places that a native reader should look at first:
+
+- connections.select.fromDefaults, connections.star.reason.role, ui.faq.agentModel.answer and other texts naming the Jobs tab: the tab is called काम, which is also the everyday word for work or task. I put it in quotes outside longer arrow paths; check that it reads as a tab name.
+- ui.faq.audioCalls.voice, ui.faq.voices.autoPlay, tts.errors.timeout: the button name आवाज़ (टेक्स्ट टू स्पीच) सेटिंग्स is long and comes from the present name of the Voice job.
+- ui.ui.trackercardcolorcontrols.colorsSummary: M/G/C is spelled out in Hindi, so the line is longer; check it on a phone.
+- ui.game.gamesurfacecomponent.elements.holy: पवित्र is an adjective beside nouns such as आग and बर्फ़; check it where the element is shown in a sentence.
+- chat.settings.ruleset.help: the Roleplay chat settings call a ruleset नियमसेट, the rest of the app mostly रूलसेट. I kept each section's own word.
+- ui.personas.personaspritestab.uploadVnStyleSpritesForYourPersonaTheseAre: only the mode name was changed; the text still treats स्प्राइट as feminine, the new texts treat it as masculine.
+- ui.connections.connectioneditor.letGameModeGenerateMusicWithThisConnection and ...SoundEffectsWithThisConnection: the Hindi says this connection, the English now says this provider; left because the meaning fits.
+- ui.faq.audioCalls.*, ui.faq.pictureModes.default: Audio input mode, Mic recording + Local Whisper, Audio/Video Calls, Call Audio Pipeline and the names of Illustrator's prompts stay English, because the interface shows them in English.
+- ui.faq.dataFolder.guide: the guide title Where Marinara Stores Your Data stays English, like the guide titles in the older FAQ texts.
+- ui.agents.contextinjectionpanel.injectionsHelp: transcript slice is rendered freely as बातचीत का मूल हिस्सा.
+
+These are translation choices, not a native-reader review.

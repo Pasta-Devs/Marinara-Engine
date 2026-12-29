@@ -1241,3 +1241,35 @@ These are translation choices, not a native-reader review.
 - `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
 
 These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0, third round (2026-12-29)
+
+The FAQ on Home, renamed buttons and the ElevenLabs voice IDs. Chosen terms:
+
+- Voice settings = Configurações de Voz (conversão de texto em voz), built by the app from the job name
+- Decision settings = Configurações de Decisão
+- Tools tab in Presets = aba Funções (the label the interface still shows)
+- Built-in model = Modelo embutido; Built-in model (decisions) = Modelo embutido (decisões)
+- Embedding model = Modelo de embedding
+- World map source = Origem do mapa do mundo
+- Setup (FAQ category) = Instalação; Basics = Básico; Top issue = Mais comum
+- switch (of a setting) = botão, with ligar/desligar
+- speech bubble (icon) = balão de fala
+- private window = janela anônima
+- regex script = script de regex
+- elements = fogo, sagrado, gelo, raio, veneno, sombra
+- None (wrap format) = Nenhum
+- Turn on fast mode? = Ativar o modo rápido?
+
+Places that a native reader should look at first:
+
+- ui.game.gamesurfacecomponent.elements.*: the words go into 'Golpe de {{element}}'. 'Golpe de sagrado' is awkward, the others read well
+- ui.faq.categories.topIssue 'Mais comum' and ui.faq.categories.setup 'Instalação': free choices, please check them as short badges
+- ui.faq.audioCalls.voice, ui.faq.voices.autoPlay, tts.errors.timeout, ui.characters.voice.help: the job name 'Voz (conversão de texto em voz)' makes these sentences long and repetitive, but it is what the button shows
+- ui.faq.audioCalls.*, ui.faq.gameSetup.repair, ui.faq.pictureModes.default, ui.faq.proxy.claude: names from agent packages or the server stay in English (Audio/Video Calls, Call Audio Pipeline, Audio input mode, Whisper names, Repair Game Setup JSON, the picture prompt names, Claude (Subscription)). Check them on screen
+- generation.parameterError.* and navigation.sidebarHelp.characters/personas: the switch is only called 'botão'. For the list/grid switch this may be less clear than 'botão liga/desliga' or 'alternar'
+- ui.connections.imagegenerationdefaultspanel.uploadA1x1PlaceholderWhenNoReferenceImageIs: 'imagem provisória minúscula' is a free choice for 'tiny placeholder'
+- multiplayer.guest.fightLift 'Até que altura erguer': the person lifted is left out, the label has no context
+- navigation.sidebarHelp.presets and settings.agentImports.review.functionsSkipped_*: say 'aba Funções' because ui.panels.functionssection.functions is still 'Funções', although English now says 'Tools'
+
+These are translation choices, not a native-reader review.
