@@ -78,7 +78,7 @@ Cautious 与 Cowardly 应产生不同结果：健康的 Cautious Marksman 占据
 5. 计算熟练程度、职责先验和有界的个性调整。
 6. 通过有种子的加权抽样选定一个行为档案，并保存结果与策略版本。
 
-随机抽取不包含 Mindless，只有 `mindless` 心智才会给出它。旧敌人类别不明时用显式 `unknown`；名字含“beast”不等于声明了生物分类。
+随机抽取不包含 Mindless，只有 `mindless` 心智或显式 Mindless 提示才会给出它。旧敌人类别不明时用显式 `unknown`；名字含“beast”不等于声明了生物分类。
 
 ### 熟练程度不等于 HP、难度或道德评价
 

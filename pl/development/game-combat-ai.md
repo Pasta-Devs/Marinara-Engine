@@ -78,7 +78,7 @@ Nie wprowadzaj synonimów ocenianych identycznie. Strategic lepiej zarezerwować
 5. Oblicz wyszkolenie, początkowe skłonności roli i ograniczone korekty osobowości.
 6. Wylosuj jeden profil wyborem ważonym z ziarnem; zapisz wynik i wersję polityki.
 
-Mindless jest wykluczony z losowania; daje go tylko umysł `mindless`. Dla starych wrogów bez znanej kategorii użyj jawnego `unknown`; słowo "beast" w nazwie nie jest deklaracją taksonomii.
+Mindless jest wykluczony z losowania; daje go tylko umysł `mindless` albo jawna wskazówka Mindless. Dla starych wrogów bez znanej kategorii użyj jawnego `unknown`; słowo "beast" w nazwie nie jest deklaracją taksonomii.
 
 ### Wyszkolenie nie oznacza HP, trudności ani wartości moralnej
 

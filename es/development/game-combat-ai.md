@@ -78,7 +78,7 @@ Evita sinónimos con idéntica puntuación. Reserva Strategic para planificació
 5. Calcula competencia, tendencias de rol y ajustes de personalidad acotados.
 6. Sortea un perfil ponderado con semilla y guarda resultado y versión de política.
 
-Mindless queda fuera del sorteo; solo lo da una mente `mindless`. Para enemigos antiguos sin categoría usa `unknown`; un nombre con "beast" no es una declaración taxonómica.
+Mindless queda fuera del sorteo; solo lo da una mente `mindless` o una indicación explícita Mindless. Para enemigos antiguos sin categoría usa `unknown`; un nombre con "beast" no es una declaración taxonómica.
 
 ### Competencia no es HP, dificultad ni valor moral
 

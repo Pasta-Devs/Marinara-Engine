@@ -293,7 +293,7 @@ Armor of invulnerability는 `worn` 효과 안에서 같은 `resist` 배열을 �
 
 ## 전투 중 무기
 
-아이템은 무기일 수 있습니다(Capability API 1.55). `attack`은 전투 블록의 [공격 행](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)과 같은 형태이며 열 대신 값을 쓰고, [규칙 집합 전투](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)는 아이템을 착용한 동안, 즉 필요한 손에 들고 귀속하는 아이템이면 귀속한 동안 이를 공격으로 제공합니다. 집어넣었거나 소지만 한 무기는 `items` 블록의 `drawOnUse`가 적용되지 않는 한 공격을 제공하지 않습니다(Capability API 1.808, [규칙 집합 항목 메커니즘](ruleset-mechanics.md) 참고). 공격 행과 생물 자체의 행동은 그 옆에 함께 제공됩니다. Ember Roads의 손도끼는 다음과 같습니다.
+아이템은 무기일 수 있습니다(Capability API 1.55). `attack`은 전투 블록의 [공격 행](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)과 같은 형태이며 열 대신 값을 쓰고, [규칙 집합 전투](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)는 아이템을 착용한 동안, 즉 필요한 손에 들고 귀속하는 아이템이면 귀속한 동안 이를 공격으로 제공합니다. 집어넣었거나 소지만 한 무기는 `items` 블록의 `drawOnUse`가 적용되지 않는 한 공격을 제공하지 않습니다(Capability API 1.808, [규칙 집합 항목 메커니즘](ruleset-mechanics.md) 참고). 귀속하는 무기는 그 경우에도 귀속되어 있어야 합니다. 공격 행과 생물 자체의 행동은 그 옆에 함께 제공됩니다. Ember Roads의 손도끼는 다음과 같습니다.
 
 ```json
 "attack": {
@@ -425,7 +425,7 @@ Gravewatch의 저주받은 과부의 반지는 모든 공격에서 주사위 하
 "charges": { "max": 3 }
 ```
 
-- 사용은 전투 메뉴의 **Items**(아이템) 아래에 묶음 이름과 관계없이 아이템 이름("Poultice")으로 나옵니다. 슬롯을 차지하거나 귀속하는 아이템은 종처럼 착용한 동안(귀속하는 아이템이면 귀속한 동안도) 사용하고, 그 밖의 아이템과 `drawOnUse`가 적용되는 아이템은 소지한 동안 사용합니다.
+- 사용은 전투 메뉴의 **Items**(아이템) 아래에 묶음 이름과 관계없이 아이템 이름("Poultice")으로 나옵니다. 슬롯을 차지하는 아이템은 (`drawOnUse`가 적용되지 않는 한) 착용한 동안 사용하고, 귀속하는 아이템은 종처럼 귀속한 동안만 사용하며, 그 밖의 아이템은 소지한 동안 사용합니다.
 - 사용은 예산을 소모하거나 `free`이며, 비용은 아이템 자체뿐입니다. `cost`, `perCostStep`, `targetsPerCostStep`, `check`, `scales`, `summons`, `conjures`, `standard`, `rider`는 시트가 보유한 카탈로그 항목용이므로 사용에서는 거부합니다. `reaction`은 응답할 순간을 지정해야 합니다(Capability API 1.322).
 - `attackRoll`이 있는 사용의 `toHit`은 무기의 `toHit`과 같은 방식으로 명중에 더하는 값입니다(전투 중 무기 참고). 능력치, 기술, 보너스, 풀 전투에서는 주사위별 목표입니다. 없으면 굴림에 아무것도 더하지 않습니다.
 - `saveDifficulty`: 사용이 요구하는 내성(자체 내성, 부여한 상태를 끝내는 내성, `difficulty`가 없는 절의 내성)을 굴릴 때의 목표 숫자로, 직접 쓰거나 아이템의 숫자 스탯에서 읽습니다. 시트의 항목은 카탈로그 출처에서 이 숫자를 읽지만 아이템에는 출처가 없으므로 직접 지정하거나 `sheetDifficulty`로 소지자의 시트에서 읽습니다(Capability API 1.269).
@@ -768,7 +768,7 @@ Capability API 1.802는 캐릭터가 직접 하는 판정이나 누군가 비용
 
 - 회복은 체력을 돌려줍니다. 전투의 회복과 마찬가지로 체력 풀에는 그 양을 더하고 일반 체력 트랙에서는 그 양을 빼며, 부상 트랙에서는 표시 하나를 지웁니다. `temporary` 점수는 체력 풀에 쌓이고, `restore`는 해당 풀을 돌려주며, `applies`의 각 상태는 무언가 해제할 때까지 걸립니다.
 - 피해를 주거나 상대편을 겨누는 사용(`kind`가 `attack`이나 `debuff`, 또는 `targets`가 `enemy`)은 아무에게도 영향을 주지 않습니다. 전투 밖에는 공격할 대상이 보드에 없기 때문입니다. 아이템은 여전히 사용되며 Game Master는 서술하도록 그 효과를 안내받습니다.
-- 전투와 똑같이 묶음에서 하나를 빼거나 충전을 소모하며, 남은 것이 없거나, 슬롯을 차지하거나 귀속하는데 착용하지 않은 아이템(`drawOnUse`가 적용되는 아이템 제외)은 거부하고 아무것도 바꾸지 않습니다. 시트와 가방은 함께 기록합니다.
+- 전투와 똑같이 묶음에서 하나를 빼거나 충전을 소모하며, 남은 것이 없는 아이템, 슬롯을 차지하는데 착용하지 않은 아이템(`drawOnUse`가 적용되는 아이템 제외), 귀속하는데 귀속되지 않은 아이템은 거부하고 아무것도 바꾸지 않습니다. 시트와 가방은 함께 기록합니다.
 - `gate`는 판정처럼 먼저 굴립니다. 규칙 집합 자체 주사위와 시트 숫자, 사용자의 부상 페널티, 상태와 착용·소지 아이템이 그 판정에 주는 효과를 씁니다. 실패하면 아무 효과 없이 아이템을 소진하며 그 줄에 알립니다("Ada uses Page of the vigil litany: Ward check 1 against 2, failed; it is used up for nothing. 1 left.").
 
 결과는 한 줄로 알립니다. "Juno uses Poultice: heals 4 (Grit 6/11). 1 left." Use 버튼은 "I use my Poultice." 뒤에 `[item_used]` 블록으로 이를 Game Master에게 보내며, 채팅은 이를 배지로 표시합니다. Game Master 자신의 태그도 이것으로 응답하며, 다른 태그처럼 턴이 시작된 시점을 기준으로 하므로 재생성한 답변이 아이템을 두 번 쓰지 않습니다. `use`가 없는 아이템이나 규칙 집합이 없는 게임에서는 버튼이 "I use my rope."라는 메시지만 보냅니다.

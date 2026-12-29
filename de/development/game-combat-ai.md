@@ -78,7 +78,7 @@ Vermeide Synonyme mit identischer Bewertung. Strategic sollte tatsächlicher beg
 5. Berechne Erfahrung, Rollenvorwahrscheinlichkeiten und begrenzte Persönlichkeitsanpassungen.
 6. Ziehe ein Profil per Seed-bestimmter gewichteter Auswahl; speichere Ergebnis und Strategieversion.
 
-Mindless ist von der Zufallszuweisung ausgeschlossen; nur ein `mindless`-Verstand vergibt es. Nutze bei älteren Gegnern unbekannter Kategorie ausdrücklich `unknown`; rate nicht, dass „beast“ im Namen eine taxonomische Angabe sei.
+Mindless ist von der Zufallszuweisung ausgeschlossen; nur ein `mindless`-Verstand oder ein ausdrücklicher Mindless-Hinweis vergibt es. Nutze bei älteren Gegnern unbekannter Kategorie ausdrücklich `unknown`; rate nicht, dass „beast“ im Namen eine taxonomische Angabe sei.
 
 ### Erfahrung ist weder HP noch Schwierigkeit oder moralischer Wert
 

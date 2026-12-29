@@ -78,7 +78,7 @@ Cautious et Cowardly doivent produire des résultats différents : un Cautious M
 5. Calcule la compétence, les a priori du rôle et les ajustements de personnalité bornés.
 6. Tire un profil par choix pondéré avec graine ; sauvegarde le résultat et la version de politique.
 
-Mindless est exclu de l'attribution aléatoire ; seul un esprit `mindless` le donne. Pour les anciens ennemis de catégorie inconnue, utilise une valeur explicite `unknown` ; ne suppose pas qu'un nom contenant "beast" constitue une déclaration taxonomique.
+Mindless est exclu de l'attribution aléatoire ; seul un esprit `mindless` ou un indice explicite Mindless le donne. Pour les anciens ennemis de catégorie inconnue, utilise une valeur explicite `unknown` ; ne suppose pas qu'un nom contenant "beast" constitue une déclaration taxonomique.
 
 ### La compétence n'est ni les HP, ni la difficulté, ni la valeur morale
 

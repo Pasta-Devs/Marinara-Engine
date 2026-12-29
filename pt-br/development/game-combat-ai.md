@@ -78,7 +78,7 @@ Evite lançar sinônimos com pontuação idêntica. Strategic é melhor reservad
 5. Calcule proficiência, tendências iniciais do papel e ajustes limitados de personalidade.
 6. Sorteie um perfil por escolha ponderada com semente; salve resultado e versão da política.
 
-Mindless fica fora do sorteio; somente uma mente `mindless` o atribui. Para inimigos legados de categoria desconhecida, use valor explícito `unknown`; não suponha que um nome contendo "beast" declare taxonomia.
+Mindless fica fora do sorteio; somente uma mente `mindless` ou uma indicação explícita Mindless o atribui. Para inimigos legados de categoria desconhecida, use valor explícito `unknown`; não suponha que um nome contendo "beast" declare taxonomia.
 
 ### Proficiência não é HP, dificuldade ou valor moral
 
