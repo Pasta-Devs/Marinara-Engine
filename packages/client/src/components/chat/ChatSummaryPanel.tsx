@@ -672,7 +672,7 @@ export function ChatSummaryPanel({
   const sourceDetail =
     sourceMode === "range"
       ? batchRanges.length > 1
-        ? localizeUi("chat.summary.source.batchMessages", { count: batchMessageTotal, ranges: batchRanges.length })
+        ? `${localizeUi("chat.summary.source.selectedMessages", { count: batchMessageTotal })} · ${localizeUi("ui.chat.summarypopover.batchRangeCount", { count: batchRanges.length })}`
         : localizeUi("chat.summary.source.selectedMessages", { count: batchMessageTotal })
       : totalMessageCount > 0
         ? localizeUi("chat.summary.source.usedOfMessages", {

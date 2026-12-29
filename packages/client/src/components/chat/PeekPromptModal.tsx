@@ -1174,16 +1174,13 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                     <>
                       {" "}
                       ·{" "}
-                      {localizeUi(
-                        (gen.requestCount ?? 0) > 1
-                          ? "ui.chat.peekpromptmodal.reportedTokensAcrossRequests"
-                          : "ui.chat.peekpromptmodal.reportedTokens",
-                        {
-                          count: gen.tokensPrompt,
-                          tokens: formatNumber(gen.tokensPrompt),
-                          requests: gen.requestCount,
-                        },
-                      )}
+                      {localizeUi("ui.chat.peekpromptmodal.reportedTokens", {
+                        count: gen.tokensPrompt,
+                        tokens: formatNumber(gen.tokensPrompt),
+                      })}
+                      {gen.requestCount != null &&
+                        gen.requestCount > 1 &&
+                        ` · ${localizeUi("chat.trackers.backfill.requests", { count: gen.requestCount, value: formatNumber(gen.requestCount) })}`}
                     </>
                   )}
                   {(gen?.tokensCachedPrompt ?? 0) > 0 && (

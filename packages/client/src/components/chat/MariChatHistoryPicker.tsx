@@ -3,7 +3,7 @@
 // as a JSON reference-context item Mari can read. Uses the shared Modal, like
 // MariPromptPreviewModal.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ArrowLeft, Search } from "lucide-react";
 import {
@@ -381,17 +381,23 @@ export function MariChatHistoryPicker({ open, onClose, workspaceChatId }: Props)
                     {option === "all" && localizeUi("ui.chat.homeprofessormarichat.attachChatHistoryAll")}
                     {option === "last" && (
                       <span className="flex items-center gap-1.5">
-                        {localizeUi("ui.chat.homeprofessormarichat.attachChatHistoryLastPrefix")}
-                        <input
-                          type="number"
-                          min={1}
-                          max={total}
-                          value={lastN}
-                          onFocus={() => setMode("last")}
-                          onChange={(event) => setLastN(Math.max(1, Number(event.target.value) || 1))}
-                          className="w-16 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-0.5 text-center text-sm text-[var(--foreground)] outline-none focus-visible:border-[var(--primary)]/40 focus-visible:ring-1 focus-visible:ring-[var(--primary)]/20"
+                        <Trans
+                          i18nKey="ui.chat.homeprofessormarichat.attachChatHistoryLastField"
+                          count={lastN}
+                          components={{
+                            field: (
+                              <input
+                                type="number"
+                                min={1}
+                                max={total}
+                                value={lastN}
+                                onFocus={() => setMode("last")}
+                                onChange={(event) => setLastN(Math.max(1, Number(event.target.value) || 1))}
+                                className="w-16 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-0.5 text-center text-sm text-[var(--foreground)] outline-none focus-visible:border-[var(--primary)]/40 focus-visible:ring-1 focus-visible:ring-[var(--primary)]/20"
+                              />
+                            ),
+                          }}
                         />
-                        {localizeUi("settings.units.messagesAfterField", { count: lastN })}
                       </span>
                     )}
                     {option === "range" && (
