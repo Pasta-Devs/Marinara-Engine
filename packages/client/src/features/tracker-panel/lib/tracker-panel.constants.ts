@@ -17,7 +17,7 @@ export const TRACKER_SECTION_AGENT_TYPES: Partial<Record<TrackerPanelSection, st
   custom: "custom-tracker",
 };
 
-export const TRACKER_SECTION_RERUN_TITLES: Partial<Record<TrackerPanelSection, string>> = {
+export const TRACKER_SECTION_RERUN_TITLES: Record<TrackerPanelSection, string> = {
   world: "ui.trackerPanel.trackersectionlist.rerunWorld",
   persona: "ui.trackerPanel.trackersectionlist.rerunPersona",
   characters: "ui.trackerPanel.trackersectionlist.rerunCharacters",

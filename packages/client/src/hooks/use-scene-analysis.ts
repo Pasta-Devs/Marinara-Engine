@@ -42,7 +42,7 @@ async function analyzeScene(input: AnalyzeSceneInput): Promise<SceneAnalysis> {
     if (!raw.ok) {
       const body = await raw.json().catch(() => ({}));
       console.warn("[scene-wrap] Server 400 details:", JSON.stringify(body.details ?? body, null, 2));
-      throw new Error(body.error ?? `scene-wrap failed: ${raw.status}`);
+      throw new Error(body.error ?? translate("game.sceneAnalysis.failed", { status: raw.status }));
     }
     const res = await raw.json();
     if (!res.result) throw new Error(translate("game.sceneAnalysis.noResult"));

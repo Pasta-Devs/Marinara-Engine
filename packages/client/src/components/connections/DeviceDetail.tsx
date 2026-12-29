@@ -249,7 +249,15 @@ export function useDeviceEngines(): DeviceEngine[] {
         fix: {
           label: t("connections.device.download"),
           run: () =>
-            void sidecar.startDownload(pick).then((ok) => ok && toast.success(t("connections.device.restartForModel"))),
+            void sidecar
+              .startDownload(pick)
+              .then(
+                (ok) =>
+                  ok &&
+                  toast.success(
+                    t("ui.modals.modeldownloadmodal.localModelDownloadedCompletelyRestartMarinaraEngineBeforeUsing"),
+                  ),
+              ),
         },
       });
     }
@@ -454,7 +462,9 @@ function LocalModelDetail() {
       curatedModels[0]?.quantization ??
       "q4_k_m";
     if (await startDownload(quantization)) {
-      toast.success(localizeUi("connections.device.restartForModel"));
+      toast.success(
+        localizeUi("ui.modals.modeldownloadmodal.localModelDownloadedCompletelyRestartMarinaraEngineBeforeUsing"),
+      );
     }
   };
 
@@ -467,7 +477,9 @@ function LocalModelDetail() {
       confirmLabel: localizeUi("connections.device.download"),
     });
     if (confirmed && (await startDownload(quantization)))
-      toast.success(localizeUi("connections.device.restartForModel"));
+      toast.success(
+        localizeUi("ui.modals.modeldownloadmodal.localModelDownloadedCompletelyRestartMarinaraEngineBeforeUsing"),
+      );
   };
 
   const isDownloading = downloadProgress?.status === "downloading";

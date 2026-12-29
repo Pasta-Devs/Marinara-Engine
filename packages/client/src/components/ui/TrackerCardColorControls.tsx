@@ -256,7 +256,6 @@ export function TrackerCardColorControls({
   const portraitStageBackgroundLabel =
     PORTRAIT_STAGE_BACKGROUND_OPTIONS.find((option) => option.value === portraitStageBackground)?.label ??
     "ui.ui.trackercardcolorcontrols.stageAmbient";
-  const finishSummary = `${finish.materialBrightness}/${finish.glowIntensity}/${finish.contrastIntensity}`;
   const paintOpacitySummary = getPaintOpacitySummary(paintOpacity, paintEnabled);
 
   const updateMode = (nextMode: TrackerCardColorMode) => {
@@ -337,8 +336,13 @@ export function TrackerCardColorControls({
           />
         </div>
         <p className="col-span-2 text-[0.625rem] text-[var(--muted-foreground)]">
-          {localizeUi(modeLabel)}, {localizeUi(portraitStageBackgroundLabel)}{" "}
-          {localizeUi("ui.ui.trackercardcolorcontrols.stageFinishMGC")} {finishSummary}.
+          {localizeUi("ui.ui.trackercardcolorcontrols.colorsSummary", {
+            mode: localizeUi(modeLabel),
+            stage: localizeUi(portraitStageBackgroundLabel),
+            material: finish.materialBrightness,
+            glow: finish.glowIntensity,
+            contrast: finish.contrastIntensity,
+          })}
         </p>
       </button>
 

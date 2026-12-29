@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Search, ImageOff, ExternalLink } from "lucide-react";
-import { useTranslation as useUiTranslation } from "react-i18next";
+import { Trans, useTranslation as useUiTranslation } from "react-i18next";
 import { rememberRecentMedia, useRecentMedia } from "../../hooks/use-recent-media";
 import { api } from "../../lib/api-client";
 import { Popover } from "./Popover";
@@ -209,18 +209,26 @@ export function GifPicker({ open, onClose, onSelect, anchorRef, containerRef, em
                   {localizeUi("ui.ui.gifpicker.gifSearchNeedsAGiphyApiKey")}
                 </p>
                 <p className="mt-1 text-[0.6875rem] leading-relaxed text-foreground/55">
-                  {localizeUi("ui.ui.gifpicker.createAFreeKeyPasteItInto")}{" "}
-                  <code className={setupCodeClass}>GIPHY_API_KEY</code> {localizeUi("ui.ui.gifpicker.inYour")}{" "}
-                  <code className={setupCodeClass}>.env</code> {localizeUi("ui.ui.gifpicker.fileThenSearchAgain")}
+                  <Trans
+                    i18nKey="ui.ui.gifpicker.createAKeyAndPasteIt"
+                    components={{
+                      variable: <code className={setupCodeClass}>GIPHY_API_KEY</code>,
+                      file: <code className={setupCodeClass}>.env</code>,
+                    }}
+                  />
                 </p>
               </div>
               <ol className="space-y-1 text-left text-[0.6875rem] leading-relaxed text-foreground/55">
                 <li>{localizeUi("ui.ui.gifpicker.text1OpenTheGiphyDeveloperDashboard")}</li>
                 <li>{localizeUi("ui.ui.gifpicker.text2CreateAnApiKeyForAWebApp")}</li>
                 <li>
-                  {localizeUi("ui.ui.gifpicker.text3Add")}{" "}
-                  <code className={setupCodeClass}>GIPHY_API_KEY=your_key_here</code>{" "}
-                  {localizeUi("ui.noodle.wizardfooter.to")} <code className={setupCodeClass}>.env</code>.
+                  <Trans
+                    i18nKey="ui.ui.gifpicker.text3AddLineToFile"
+                    components={{
+                      line: <code className={setupCodeClass}>GIPHY_API_KEY=your_key_here</code>,
+                      file: <code className={setupCodeClass}>.env</code>,
+                    }}
+                  />
                 </li>
               </ol>
               <a

@@ -64,6 +64,7 @@ import {
   type ChatWizardDefaults,
 } from "../../lib/chat-wizard-defaults";
 import { getAgentRunIntervalMeta } from "../../lib/agent-cadence";
+import { AGENT_CATEGORY_LABEL_KEYS } from "../../lib/agent-settings-order";
 import { getCharacterTitle, parseCharacterDisplayData } from "../../lib/character-display";
 import { addSilentGreetingSwipes } from "../../lib/message-swipes";
 import { ChoiceSelectionModal } from "../presets/ChoiceSelectionModal";
@@ -2708,23 +2709,16 @@ function RoleplaySetupWizard({
       );
     });
     const knownAgentCategories = new Set<string>(agentCategorySections.map((section) => section.category));
-    const unknownAgentCategories = Array.from(
-      new Set(filteredAgents.map((agent) => agent.category).filter((category) => !knownAgentCategories.has(category))),
-    );
     const filteredAgentSections = [
       ...agentCategorySections.map((section) => ({
         ...section,
         agents: filteredAgents.filter((agent) => agent.category === section.category),
       })),
-      ...unknownAgentCategories.map((category) => ({
-        category,
-        title: category.trim()
-          ? localizeUi("ui.chat.chatsetupwizard.categoryAgents", {
-              category: category.replace(/[-_]/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()),
-            })
-          : localizeUi("ui.chat.chatsetupwizard.otherAgents"),
-        agents: filteredAgents.filter((agent) => agent.category === category),
-      })),
+      {
+        category: "other",
+        title: localizeUi("ui.chat.chatsetupwizard.otherAgents"),
+        agents: filteredAgents.filter((agent) => !knownAgentCategories.has(agent.category)),
+      },
     ].filter((section) => section.agents.length > 0);
     const agentAddIntervalMeta = agentAddPreview
       ? getAgentRunIntervalMeta(agentAddPreview.agent.id, agentAddPreview.agent.builtIn)
@@ -2805,9 +2799,12 @@ function RoleplaySetupWizard({
                     <div className="flex items-center gap-2">
                       <p className="text-sm font-semibold text-[var(--foreground)]">{agentAddPreview.agent.name}</p>
                       <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[0.5625rem] uppercase tracking-wide text-[var(--muted-foreground)]">
-                        {agentAddPreview.agent.builtIn
-                          ? agentAddPreview.agent.category
-                          : localizeUi("ui.agents.toolcard.custom")}
+                        {localizeUi(
+                          agentAddPreview.agent.builtIn
+                            ? (AGENT_CATEGORY_LABEL_KEYS[agentAddPreview.agent.category] ??
+                                agentAddPreview.agent.category)
+                            : "ui.agents.toolcard.custom",
+                        )}
                       </span>
                     </div>
                     <p className="mt-1 text-xs leading-5 text-[var(--muted-foreground)]">

@@ -34,6 +34,7 @@ import {
 import { useCardDetails } from "../../../hooks/use-chat-cards";
 import { useConnections } from "../../../hooks/use-connections";
 import { useEntriesAcrossLorebooks, useLorebooks } from "../../../hooks/use-lorebooks";
+import { AGENT_CATEGORY_LABEL_KEYS } from "../../../lib/agent-settings-order";
 import { api } from "../../../lib/api-client";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
 import {
@@ -124,13 +125,6 @@ function clampContextLabel(label: string): string {
   if (label.length <= MAX_CONTEXT_LABEL_CHARS) return label;
   return `${label.slice(0, MAX_CONTEXT_LABEL_CHARS - 1).replace(/[\uD800-\uDBFF]$/, "")}…`;
 }
-
-const CATEGORY_LABELS: Record<string, string> = {
-  writer: "ui.chat.datablock.categoryWriter",
-  tracker: "ui.chat.datablock.categoryTracker",
-  misc: "ui.chat.datablock.categoryMisc",
-  custom: "ui.chat.datablock.categoryCustom",
-};
 
 function serializeValue(value: unknown, mode: "text" | "json"): string {
   if (mode === "text") return typeof value === "string" ? value : String(value ?? "");
@@ -963,7 +957,7 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
                 >
                   <span className="truncate text-[0.6875rem] max-sm:text-[13px] font-medium">{agent.name}</span>
                   <span className="text-[0.5625rem] max-sm:text-[13px] uppercase tracking-wide text-[var(--muted-foreground)]">
-                    {CATEGORY_LABELS[agent.category] ? localizeUi(CATEGORY_LABELS[agent.category]!) : agent.category}
+                    {localizeUi(AGENT_CATEGORY_LABEL_KEYS[agent.category] ?? agent.category)}
                   </span>
                 </button>
               ))}

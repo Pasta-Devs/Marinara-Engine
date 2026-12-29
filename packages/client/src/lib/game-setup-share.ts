@@ -165,6 +165,53 @@ function parseGenerationParameters(value: unknown): Partial<GenerationParameters
   return parsed.data;
 }
 
+/** What the setup screens call the fields of a setup file. A field no screen shows keeps its name in the file. */
+const SETUP_FIELD_LABEL_KEYS: Record<string, string> = {
+  genre: "ui.game.gamesetupsummary.genre",
+  setting: "ui.game.gamesetupwizard.setting",
+  tone: "ui.game.gamesetupsummary.tone",
+  difficulty: "ui.game.gamesetupwizard.difficulty",
+  gameExperienceId: "game.experienceSetup.summary",
+  gmCharacterId: "ui.game.gamesetupwizard.gmCharacter",
+  personaId: "ui.game.gamesetupwizard.playerSPersona",
+  sceneConnectionId: "ui.game.gamesetupwizard.sceneEffectsConnection",
+  imageConnectionId: "ui.agents.agenteditor.imageGenerationConnection",
+  videoConnectionId: "ui.game.gamesetupwizard.videoGenerationConnection",
+  audioConnectionId: "connections.audioGeneration.connection",
+  gameGmPromptTemplateId: "settings.sections.gamePresentation.title",
+  gameStoryboardAnimationPromptTemplateId: "ui.game.gamesetupsummary.storyboardDirector",
+  gameStoryboardVideoPromptTemplateId: "ui.game.gamesetupsummary.storyboardVideoPrompt",
+  spatialMapInstructions: "ui.game.gamesetupsummary.worldMapCreationPrompt",
+  artStylePrompt: "ui.game.gamesetupsummary.artStylePrompt",
+  imageStyleProfileId: "ui.game.gamesetupsummary.imageStyleProfile",
+  spotifyPlaylistId: "ui.game.gamesetupwizard.playlist",
+  spotifyPlaylistName: "ui.game.gamesetupwizard.playlist",
+  spotifyArtist: "ui.game.gamesetupwizard.artist",
+  language: "settings.application.language.label",
+  promptPresetId: "ui.game.gamesetupwizard.basePromptPreset",
+  gameSystemPrompt: "ui.game.gamesetupwizard.gmPrompt",
+  gameSpecialInstructions: "ui.game.gamesetupwizard.extraInstructions",
+  enableAgents: "ui.chat.chatsettingsdrawer.enableAgents",
+  enableQuickTimeEvents: "ui.game.gamesetupwizard.quickTimeEvents",
+  enableSpriteGeneration: "ui.game.gamesetupwizard.illustrator",
+  gameImageDynamicPromptEnabled: "ui.chat.chatsettingsdrawer.dynamicLlmPromptGenerationForGmModeAssets",
+  gameStoryboardAutoIllustrationsEnabled: "ui.game.gamesetupsummary.automaticStoryboardIllustrations",
+  gameStoryboardAutoGenerationEnabled: "ui.game.gamesetupsummary.automaticStoryboardAnimations",
+  useCampaignArtStyle: "ui.chat.chatsettingsdrawer.useCampaignArtStyle",
+  enableCustomWidgets: "ui.game.gamesetupwizard.customHudWidgets",
+  enableSpotifyDj: "ui.game.gamesetupwizard.musicDj",
+  enableLorebookKeeper: "ui.game.gamesetupwizard.lorebookKeeper",
+  enableGameSoundEffects: "ui.game.gamesetupwizard.soundEffects",
+  enableGameMusic: "game.toolbar.volume.music",
+  spatialMapDraftSize: "ui.game.gamesetupwizard.mapSize",
+  spatialMapTargetLocationCount: "ui.game.gamesetupwizard.customPlaceTarget",
+  spatialMapGroundingMode: "ui.game.gamesetupwizard.buildFrom",
+};
+
+function setupFieldLabel(field: string): string {
+  return Object.hasOwn(SETUP_FIELD_LABEL_KEYS, field) ? translate(SETUP_FIELD_LABEL_KEYS[field]!) : field;
+}
+
 function requireString(record: Record<string, unknown>, key: string, label: string, maxLength = 50_000): string {
   const value = record[key];
   if (typeof value !== "string" || !value.trim()) {
@@ -264,7 +311,7 @@ function parseShareConfig(value: unknown): GameSetupConfig {
   for (const [key, maxLength] of Object.entries(optionalStrings)) {
     const entry = value[key];
     if (entry != null && (typeof entry !== "string" || entry.length > maxLength)) {
-      throw new Error(translate("ui.game.gamesetupshare.invalidField", { field: titleCaseToken(key) }));
+      throw new Error(translate("ui.game.gamesetupshare.invalidField", { field: setupFieldLabel(key) }));
     }
   }
 
@@ -285,7 +332,7 @@ function parseShareConfig(value: unknown): GameSetupConfig {
   ];
   for (const key of optionalBooleans) {
     if (value[key] !== undefined && typeof value[key] !== "boolean") {
-      throw new Error(translate("ui.game.gamesetupshare.invalidField", { field: titleCaseToken(key) }));
+      throw new Error(translate("ui.game.gamesetupshare.invalidField", { field: setupFieldLabel(key) }));
     }
   }
 
@@ -336,7 +383,9 @@ function parseShareConfig(value: unknown): GameSetupConfig {
     value.spatialMapDraftSize !== "medium" &&
     value.spatialMapDraftSize !== "large"
   ) {
-    throw new Error(translate("ui.game.gamesetupshare.invalidField", { field: titleCaseToken("spatialMapDraftSize") }));
+    throw new Error(
+      translate("ui.game.gamesetupshare.invalidField", { field: setupFieldLabel("spatialMapDraftSize") }),
+    );
   }
   if (
     value.spatialMapTargetLocationCount !== undefined &&
@@ -346,7 +395,7 @@ function parseShareConfig(value: unknown): GameSetupConfig {
       value.spatialMapTargetLocationCount > 40)
   ) {
     throw new Error(
-      translate("ui.game.gamesetupshare.invalidField", { field: titleCaseToken("spatialMapTargetLocationCount") }),
+      translate("ui.game.gamesetupshare.invalidField", { field: setupFieldLabel("spatialMapTargetLocationCount") }),
     );
   }
   if (
@@ -356,7 +405,7 @@ function parseShareConfig(value: unknown): GameSetupConfig {
     value.spatialMapGroundingMode !== "lore_expand"
   ) {
     throw new Error(
-      translate("ui.game.gamesetupshare.invalidField", { field: titleCaseToken("spatialMapGroundingMode") }),
+      translate("ui.game.gamesetupshare.invalidField", { field: setupFieldLabel("spatialMapGroundingMode") }),
     );
   }
   if (value.gameStyle !== undefined && value.gameStyle !== "classic" && value.gameStyle !== "overworld") {
@@ -428,10 +477,10 @@ function parseShareConfig(value: unknown): GameSetupConfig {
 
   return {
     ...(value as unknown as GameSetupConfig),
-    genre: requireString(value, "genre", "genre", 200),
-    setting: requireString(value, "setting", "setting"),
-    tone: requireString(value, "tone", "tone", 200),
-    difficulty: requireString(value, "difficulty", "difficulty", 100),
+    genre: requireString(value, "genre", setupFieldLabel("genre"), 200),
+    setting: requireString(value, "setting", setupFieldLabel("setting")),
+    tone: requireString(value, "tone", setupFieldLabel("tone"), 200),
+    difficulty: requireString(value, "difficulty", setupFieldLabel("difficulty"), 100),
     playerGoals: value.playerGoals,
     gmMode,
     rating,
@@ -977,7 +1026,7 @@ export function buildGameSetupSummarySections(source: GameSetupShareSource): Gam
     config.spatialMapGroundingMode === "lore_strict"
       ? translate("ui.game.gamesetupsummary.strictLore")
       : config.spatialMapGroundingMode === "lore_expand"
-        ? "Lore + AI"
+        ? translate("ui.game.gamesetupwizard.buildFromLoreExpand")
         : translate("ui.lorebooks.contextfilters.triggerGameSetup");
   const party = config.partyCharacterIds.length
     ? config.partyCharacterIds
@@ -1206,7 +1255,7 @@ export function buildGameSetupSummarySections(source: GameSetupShareSource): Gam
                 label: translate("ui.game.gamesetupsummary.worldMapPlaceTarget"),
                 value: String(config.spatialMapTargetLocationCount ?? 16),
               },
-              { label: translate("ui.game.gamesetupsummary.worldMapBuildFrom"), value: spatialMapGroundingLabel },
+              { label: translate("ui.game.gamesetupsummary.worldMapSource"), value: spatialMapGroundingLabel },
             ]
           : []),
         { label: translate("ui.game.gamesetupsummary.hudWidgets"), value: formatWidgets(config) },

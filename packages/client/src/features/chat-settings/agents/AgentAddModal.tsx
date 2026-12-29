@@ -10,6 +10,7 @@ import { Modal } from "../../../components/ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../../../components/ui/neutral-surface-styles";
 import { useLorebooks } from "../../../hooks/use-lorebooks";
 import { getCadenceInputValue, parseCadenceInputValue, stepCadenceValue } from "../../../lib/agent-cadence";
+import { AGENT_CATEGORY_LABEL_KEYS } from "../../../lib/agent-settings-order";
 import { useLocalizedUiText } from "../../../localization/use-localized-ui-text";
 import { type ChatAgents } from "./use-chat-agents";
 import { normalizeAgentMaxTokens } from "./agent-add-preview";
@@ -80,9 +81,11 @@ export function AgentAddModal({ agents }: { agents: ChatAgents }) {
                 <div className="flex items-center gap-2">
                   <p className="text-sm font-semibold text-[var(--foreground)]">{agentAddPreview.agent.name}</p>
                   <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[0.5625rem] max-sm:text-[13px] uppercase tracking-wide text-[var(--muted-foreground)]">
-                    {agentAddPreview.agent.builtIn
-                      ? agentAddPreview.agent.category
-                      : localizeUi("ui.agents.toolcard.custom")}
+                    {localizeUi(
+                      agentAddPreview.agent.builtIn
+                        ? (AGENT_CATEGORY_LABEL_KEYS[agentAddPreview.agent.category] ?? agentAddPreview.agent.category)
+                        : "ui.agents.toolcard.custom",
+                    )}
                   </span>
                 </div>
                 <p className="mt-2 whitespace-pre-wrap text-xs max-sm:text-[13px] leading-5 text-[var(--muted-foreground)]">

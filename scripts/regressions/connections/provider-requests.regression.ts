@@ -422,8 +422,8 @@ const cases: RegressionCase[] = [
       const providerMessage =
         "Function call is missing a thought_signature in functionCall parts. This is required for tools to work correctly.";
       const hint = formatGenerationParameterError(providerMessage);
-      assert.doesNotMatch(hint, /turn on Send for/);
-      assert.match(hint, /not a setting/);
+      assert.doesNotMatch(hint, /turn on the switch/);
+      assert.match(hint, /No setting can fix this/);
       assert.match(hint, /Provider message: Function call is missing a thought_signature/);
       // A signature that is there but spoiled is the provider's own message.
       assert.equal(formatGenerationParameterError("Corrupted thought signature."), "Corrupted thought signature.");
