@@ -1223,3 +1223,63 @@ Places that a native reader should look at first:
 - Mixed terms already in the interface that I could not settle: Music DJ / 音乐 DJ, Character Tracker / 角色追踪器, Persona Stats 人设属性 / 人设状态, 账号 / 账户, Scenario 情景 / 场景, Chat History 聊天记录 / 聊天历史; 任务 also stands for both Jobs and Quests
 
 These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, second round (2026-12-29)
+
+Buttons, messages and option names that were written in the code until now, and older translations that still used an English or a former name for them. Where this list differs from an earlier section, this list counts.
+
+Chosen terms:
+
+- Latest Stable = 最新稳定版
+- Staging/UAT = 测试版（Staging/UAT）
+- Docked / Floating = 停靠 / 浮动
+- Compact / Standard / Expanded = 紧凑 / 标准 / 展开
+- Glued Side Panel = 贴合侧面板; Small Circles / Small Rectangles = 小圆形 / 小矩形
+- Active & Hovered = 当前和悬停; Every Row = 每一行
+- Classic Dialogue Box = 经典对话框; History Above Dialogue Box = 对话框上方显示历史
+- Bubbles / Linear = 气泡 / 线性; Straight / Typographic (quotes) = 直引号 / 弯引号
+- Prompt markers: Chat History = 聊天记录, Chat Summary = 聊天摘要, Agent Data = 智能体数据, Character Info = 角色信息, Dialogue Examples = 对话示例, ID Macro Cards = ID 宏卡片, Lorebook Marker (All/After/Before) = 世界书标记（全部/之后/之前）, Recalled Scenes = 回忆的场景, Memory Recall = 记忆召回, Recent History = 近期历史
+- AND All / AND Any / NOT All / NOT Any = 与全部 / 与任一 / 非全部 / 非任一
+- Trigger Cadence = 触发频率
+- Backfill (summaries) = 补生成; Backfill (Lorebook Keeper) = 补处理, as the interface already had it
+- Agent Organizer = Agent Organizer (stays English everywhere)
+- Character Tracker = 角色追踪器; Custom Tracker = 自定义追踪器; Quest Tracker = 任务追踪器; World State = 世界状态
+- Persona Stats = 人设属性; Lorebook Keeper = 世界书管理员; Music DJ stays English
+- Built-in decision model = 内置决策模型; built-in model = 内置模型 (replaces 决策辅助服务 / 本地辅助服务)
+- Context Injection = 上下文注入; Prompt Patch = 修补提示词; Text Rewrite = 改写文本
+- Pre-Generation / Parallel / Post-Processing = 生成前 / 并行 / 后处理
+- Conversation commands: Cross-Post = 跨聊天转发, 8-Ball Pool = 美式八球, Haptics = 触觉反馈, Reactions = 表情回应, Schedule Updates = 更新日程, Rock-Paper-Scissors = 石头剪刀布, Tic-Tac-Toe = 井字棋; Last Card stays English
+- Check-in styles Balanced / Quiet / Rare / Social / Very frequent = 均衡 / 安静 / 很少 / 爱社交 / 非常频繁; talkativeness = 主动程度
+- Genres: 赛博朋克 / 历史 / 恐怖 / 现代 / 奇幻 / 末日废土 / 科幻 / 蒸汽朋克 / 武侠
+- Tones: Campy 夸张搞笑, Comedic 喜剧, Dark 黑暗, Gritty 粗粝写实, Heroic 英雄史诗, Serious 严肃, Whimsical 奇趣
+- Difficulties Casual / Normal / Hard / Brutal = 休闲 / 普通 / 困难 / 残酷; Strict lore = 严格遵循设定
+- Widget types: 计数器 / 仪表 / 背包格 / 列表 / 进度条 / 关系条 / 属性区块 / 计时器
+- Reputations Allied / Devoted / Enemy / Friendly / Hostile / Neutral / Unfriendly = 盟友 / 忠诚 / 敌人 / 友好 / 敌对 / 中立 / 不友好
+- Tactical classes Archer / Fighter / Healer / Knight / Mage / Rogue = 弓箭手 / 战士 / 治疗者 / 骑士 / 法师 / 盗贼; Boss Mechanics = 首领机制
+- Library (game journal tab) = 藏书; Spellbook = 法术书
+- Tracker card colors: Surface = 卡面, Display = 显示, Accent = 强调色, Glow = 光晕, Material = 材质; stages Ambient / Haze / Plain / Spotlight = 环境光 / 薄雾 / 素净 / 聚光; presets Crisp / Soft / Vivid = 清晰 / 柔和 / 鲜明
+- Sprite tools Clean / Erase / Brush / Wand / Blur = 清理 / 擦除 / 画笔 / 魔棒 / 模糊
+- Listbox / Radios = 列表框 / 单选按钮; HTML artifact = HTML 制品; tracker art = 追踪器图片; Heads / Tails = 正面 / 反面
+- Experience (file) = 体验包
+- Persona = 人设 everywhere (older texts said 用户角色); Game Assets = 游戏素材 everywhere (older texts said 游戏资源); Impersonate = 代写 everywhere (older texts said 代演)
+
+Places that a native reader should look at first:
+
+- ui.ui.trackercardcolorcontrols.surface, stageHaze, stagePlain, stageAmbient: 卡面, 薄雾, 素净, 环境光 are coined for this window; check that they read well together as short option labels
+- ui.ui.trackercardcolorcontrols.surfaceTitle: 'shelves' (the strips on a tracker card) is 栏位, a guess from the code
+- ui.lorebooks.lorebookentryrow.logicAndAll / logicAndAny / logicNotAll / logicNotAny: 与全部 / 与任一 / 非全部 / 非任一 are literal logic labels; SillyTavern users may know other wording
+- ui.game.gamesetupwizard.tones.gritty / campy / whimsical: 粗粝写实 / 夸张搞笑 / 奇趣 are longer or freer than the English
+- ui.botBrowser.sort.fresh: 新鲜 for a sort order from a card site; its exact meaning is not visible in the text
+- game.narration.badge.direction: 演出 for the badge of a stage-direction command
+- ui.chat.characterscheduleeditormodal.checkInStyle.socialChip and quietChip: 主动程度：爱社交 / 安静 mixes a noun with an adjective; a native speaker may prefer another form
+- ui.chat.conversationcommands.lastCard and settings.controls.musicPlayer.requiresMusicAgent: Last Card and Procedural Music stay English because the interface shows those names in English
+- generation.parameterError.thoughtSignature: kept 'thought signature' in brackets after 思考签名, so users can search for it
+- ui.chat.chatsettingsdrawer.widgetsImported_one/_other: widgets are 组件 there (as in that panel), but 小组件 in the rest of the app
+- ui.agents.agentaddsetupfields.readBehind (ui.chat.agentaddsetupfields.readBehind): changed to 延后读取, as the glossary asked
+- Older texts: about 30 older texts change 用户角色 to 人设 and about 25 change 游戏资源 to 游戏素材, so that they match the panel and section titles
+- ui.agents.secretplotpanel.*: arc is 故事线 there, while the game session texts say 剧情线; I followed each window's own older wording
+- Professor Mari and Mari 教授 are still mixed in older texts; not touched
+- ui.panels.advancedsettings.youReOnTheLatest: the sentence is put together from pieces and now reads 你使用的是最新版本 最新稳定版 目标（…; it needs a new structure in the code
+- ui.ui.generationparameterseditor.sendParameter: 发送 {{label}} 参数 has spaces around the label because some labels are Latin (Top P) and some Chinese; screen readers only
+
+These are translation choices, not a native-reader review.
