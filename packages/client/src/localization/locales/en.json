@@ -10566,7 +10566,7 @@
   "tts.speedHelp": "Controls speech playback speed. 1.0× is normal; range: 0.25×–4.0×.",
   "tts.voiceChangedBeforeSave": "Voice changed before your edits could save.",
   "tts.voiceId.add": "Add voice ID",
-  "tts.voiceId.hint": "There are no ElevenLabs voices to choose from. Connect your ElevenLabs account or refresh the list, or enter a voice ID.",
+  "tts.voiceId.hint": "No ElevenLabs voices are loaded. Connect your ElevenLabs account or refresh the list, or enter a voice ID.",
   "tts.voiceId.label": "ElevenLabs voice ID",
   "ui.achievements.unlocked": "Achievement unlocked",
   "ui.agents.agentcatalogview.agent": "agent",

@@ -84,22 +84,21 @@ export function GameVoicePicker({
   );
 
   const needsVoiceId = enabled && needsElevenLabsVoiceId(source, voicesQuery);
-  // A typed voice ID, saved once it is finished: on Enter, on leaving the field, or when the picker goes away.
-  const [draftVoice, setDraftVoice] = useState<string | null>(null);
+  const sourceKey = voiceSource ? getTTSVoiceSourceKey(voiceSource) : "";
+  const changeVoice = (voice: string) => onChange(voice ? { id: voice, source: sourceKey } : null);
+  // A typed voice ID, saved once it is finished: on Enter, on leaving the field, or when the picker goes away. The field
+  // stays until then, even when a list arrives meanwhile. A draft typed for another source is not used.
+  const [draft, setDraft] = useState<{ voice: string; source: string } | null>(null);
+  const draftVoice = draft?.source === sourceKey ? draft.voice : null;
   const commitDraftRef = useRef(() => {});
   commitDraftRef.current = () => {
-    if (draftVoice !== null && draftVoice.trim() !== chosenVoice) changeVoice(draftVoice.trim());
+    if (draftVoice === null) return;
+    if (draftVoice.trim() === chosenVoice) setDraft(null);
+    else changeVoice(draftVoice.trim());
   };
   useEffect(() => () => commitDraftRef.current(), []);
   // The saved voice shows again once the save has arrived; newer typing stays.
-  useEffect(() => setDraftVoice((draft) => (draft?.trim() === chosenVoice ? null : draft)), [chosenVoice]);
-  useEffect(() => {
-    if (!needsVoiceId) setDraftVoice(null);
-  }, [needsVoiceId]);
-
-  const changeVoice = (voice: string) => {
-    if (voiceSource) onChange(voice ? { id: voice, source: getTTSVoiceSourceKey(voiceSource) } : null);
-  };
+  useEffect(() => setDraft((current) => (current?.voice.trim() === chosenVoice ? null : current)), [chosenVoice]);
 
   if (!voiceSource || !enabled) return null;
   const label = name ?? t("ui.modes.gameMasterShort");
@@ -157,16 +156,16 @@ export function GameVoicePicker({
           )}
           <div className="flex flex-wrap items-center gap-1.5">
             <div className="flex min-w-[min(12rem,100%)] flex-1">
-              {needsVoiceId ? (
+              {needsVoiceId || draftVoice !== null ? (
                 <CustomizableVoiceInput
                   value={draftVoice ?? chosenVoice}
                   options={voiceOptions}
                   placeholder={automaticLabel}
                   ariaLabel={ariaLabel}
-                  describedBy={voiceIdHintId}
+                  describedBy={needsVoiceId ? voiceIdHintId : undefined}
                   testId="game-voice-id-input"
                   compact
-                  onChange={setDraftVoice}
+                  onChange={(voice) => setDraft({ voice, source: sourceKey })}
                   onCommit={() => commitDraftRef.current()}
                 />
               ) : (
@@ -194,7 +193,7 @@ export function GameVoicePicker({
               <button
                 type="button"
                 onClick={() => {
-                  setDraftVoice(null);
+                  setDraft(null);
                   onChange(null);
                 }}
                 className={ACTION_CLS}

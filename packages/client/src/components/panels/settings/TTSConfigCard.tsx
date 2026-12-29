@@ -1400,8 +1400,8 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
 
   const toggleNpcDefaultVoices = (enabled: boolean) => {
     const poolsAreUnpartitioned = sameStringSet(npcDefaultMaleVoices, npcDefaultFemaleVoices);
-    // Without a loaded list there is nothing to fill the pools from but voices saved for other speakers.
-    const fillPools = enabled && !needsVoiceId;
+    // Without a loaded ElevenLabs list there is nothing to fill the pools from but voices saved for other speakers.
+    const fillPools = enabled && (source !== "elevenlabs" || Boolean(voicesData?.voices.length));
     const nextMaleVoices =
       fillPools && (npcDefaultMaleVoices.length === 0 || poolsAreUnpartitioned)
         ? defaultMaleVoiceIds
