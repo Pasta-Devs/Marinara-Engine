@@ -7,14 +7,17 @@ The **Characters** panel is the sidebar list of every character you have created
 From the top of the panel you can:
 
 - Click **Download** to open the [Card Browser](bot-browser.md) and find characters on public sites.
-- Click **Open Library** to open a larger full-page grid of the same characters.
 - Click **Add** to open the **Create character** window.
 - Click **Import / Export** to import character files or export several characters. See [Importing and Exporting Character Cards](import-export.md).
 - Click **More actions** (the **⋯** button beside the sort menu) and choose **Select characters** to turn on selection mode for bulk actions.
 
-The full library keeps your selected card, sort order and scroll position when you open a character for editing and come back.
-
 Each row shows the avatar, name, an optional title line, the creator and version, up to 3 tags, and a rough token estimate. A small star badge marks a favorite. Hover a row to see **Duplicate** and **Delete**. If you have many characters, click **Load more** at the bottom to load the next page.
+
+### Grid view
+
+The **List view** and **Grid view** buttons sit at the end of the **Characters** heading, above the list. Marinara remembers your choice for each panel.
+
+The grid shows a picture for each character, with more columns as the panel gets wider. Click a picture to see the card larger. From there, **Edit Character** opens the editor and **Chat Now** starts a chat.
 
 ### Float the Characters panel (computer)
 
@@ -32,7 +35,7 @@ Type in the search box at the top. The placeholder reads **Search characters/tag
 | `-vampire` | The same, for a one-word tag. You can drop the quotes. |
 | `mage -tag:"villain"` | Cards matching "mage", without the ones tagged "villain". |
 
-Ordinary phrase searches still work. The same search works in the full-page Character Library and for personas.
+Ordinary phrase searches still work. The same search works for personas.
 
 ## Sort
 

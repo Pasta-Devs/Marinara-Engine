@@ -1888,7 +1888,7 @@ export function ChatSidebar() {
 
       {/* Tabs */}
       <div className="px-3 pt-3">
-        {/* Icon before the label, so the row keeps the height of the other panels' Download | Open Library. */}
+        {/* Icon before the label, so the row keeps the height of the other panels' Download. */}
         <Tabs
           variant="pill"
           inlineIcons

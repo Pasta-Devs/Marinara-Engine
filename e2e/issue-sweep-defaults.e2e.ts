@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { waitForPickerWindow } from "./character-picker.js";
 import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
+import { openCardPreview } from "./library-preview.js";
+import { clickTopbarPanel } from "./topbar-navigation.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
@@ -37,12 +39,10 @@ for (const mode of ["roleplay", "conversation"] as const) {
     await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), version);
     try {
       await page.goto("/");
-      await page.evaluate(async (id) => {
-        const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
-        useUIStore.getState().openCharacterLibrary(id);
-      }, character.id);
-      const library = page.locator('[data-component="CharacterLibraryView"]');
-      await library.getByRole("button", { name: "Chat Now", exact: true }).click();
+      await clickTopbarPanel(page, "characters");
+      await page.getByPlaceholder("Search characters/tags").fill("Selected from the library");
+      const preview = await openCardPreview(page, "Selected from the library");
+      await preview.getByRole("button", { name: "Chat Now", exact: true }).click();
       const created = page.waitForResponse(
         (response) => response.url().endsWith("/api/chats") && response.request().method() === "POST",
       );

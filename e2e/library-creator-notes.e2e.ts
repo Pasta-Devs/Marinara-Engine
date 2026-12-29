@@ -103,7 +103,15 @@ test("The preview shows creator notes with HTML as a page in a short box that sc
       await expect(box).toBeFocused();
       await page.keyboard.press("End");
       await expect.poll(() => box.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
-      await expect(preview.getByRole("button", { name: /^Edit /u })).toBeVisible();
+      // The dialog's footer sits below the scrolling body, so Edit never covers the notes.
+      const edit = preview.getByRole("button", { name: /^Edit /u });
+      await expect(edit).toBeVisible();
+      const bodyBottom = await box.evaluate((element) => {
+        let outer = element.parentElement;
+        while (outer && !/auto|scroll/u.test(getComputedStyle(outer).overflowY)) outer = outer.parentElement;
+        return outer!.getBoundingClientRect().bottom;
+      });
+      expect((await edit.boundingBox())!.y).toBeGreaterThanOrEqual(bodyBottom - 1);
 
       // The wheel scrolls the notes, and at their top it goes on to the page. Mobile WebKit has no wheel here.
       if (info.project.name !== "mobile-webkit") {
@@ -258,5 +266,32 @@ test("Creator notes without HTML keep their Markdown look, short or long", async
     }
   } finally {
     for (const id of ids) await request.delete(`/api/characters/${id}`);
+  }
+});
+
+test("Escape from the preview's More actions menu returns focus to the card", async ({ page, request }, info) => {
+  const name = `Focus return ${info.testId}`;
+  const id = await createCard(request, "characters", name, "");
+  try {
+    await prepareApp(page);
+    await page.goto("/");
+    await page.evaluate(async () => {
+      const { useUIStore } = (await import("/src/stores/ui.store.ts" as string)) as PageUiStoreModule;
+      useUIStore.getState().openRightPanel("characters");
+      if (!useUIStore.getState().libraryGridView.characters) useUIStore.getState().toggleLibraryGridView("characters");
+    });
+    const tile = page.locator('[data-touch-drag-card="character"]').filter({ hasText: name });
+    await tile.focus();
+    await page.keyboard.press("Enter");
+    const more = page.locator('[data-component="CardPreviewModal"]').getByRole("button", { name: "More actions" });
+    await more.focus();
+    await page.keyboard.press("Enter");
+    const menu = page.locator(".mari-menu");
+    await expect(menu).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    await expect(tile).toBeFocused();
+  } finally {
+    await request.delete(`/api/characters/${id}`);
   }
 });

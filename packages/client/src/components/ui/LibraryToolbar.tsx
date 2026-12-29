@@ -46,8 +46,7 @@ interface LibraryToolbarProps {
   tabActive?: boolean;
   tone: LibraryToolbarTone;
   /**
-   * The row above the actions. One entry renders a full-width button (Agents' Agent Organizer); two render the
-   * Download / Open Library segmented row of Characters and Personas.
+   * The full-width button above the actions (Download, or the Agents panel's Agent Organizer).
    */
   library?: {
     download: LibraryRowButton & { badge?: string };
@@ -220,7 +219,7 @@ export function ActionContent({
 }
 
 /**
- * One long button split by "|": Download | Open Library, and the Presets panel's Prompts | Regexes | Tools |
+ * One long button split by "|": the library Download row, and the Presets panel's Prompts | Regexes | Tools |
  * Profiles, so every panel's top row has the same height and look.
  */
 export function SegmentedButtons({
@@ -437,7 +436,7 @@ export function LibraryToolbar({
         <Button
           onClick={library.download.onClick}
           variant="primary"
-          className={cn("w-full text-xs", library.download.disabledReason && UNAVAILABLE_BUTTON)}
+          className={cn("w-full whitespace-nowrap text-xs", library.download.disabledReason && UNAVAILABLE_BUTTON)}
           data-component={library.dataComponent}
           data-tour={`download-${tone}`}
           // aria-disabled, not disabled: the click still reaches the handler, which says why.

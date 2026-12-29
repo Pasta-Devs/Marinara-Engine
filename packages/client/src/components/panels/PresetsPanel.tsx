@@ -1597,7 +1597,7 @@ export function PresetsPanel() {
 
   return (
     <div className="flex min-h-full flex-col gap-2 p-3">
-      {/* One long button split by "|", the same height as the other panels' Download | Open Library. */}
+      {/* One long button split by "|", the same height as the other panels' Download. */}
       <SegmentedButtons
         groupLabel={localizeUi("navigation.topbar.presets")}
         buttons={(

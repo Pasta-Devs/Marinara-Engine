@@ -258,7 +258,9 @@ export function CardPreviewModal({
             onClick={(event) => {
               const rect = event.currentTarget.getBoundingClientRect();
               onClose();
-              onMore(rect.left, rect.top);
+              // The menu returns focus to whatever held it when it opened. Wait for the dialog to hand focus back to
+              // the card's tile (it does so a frame after unmounting), or Escape in the menu drops it on the page.
+              requestAnimationFrame(() => requestAnimationFrame(() => onMore(rect.left, rect.top)));
             }}
           >
             <MoreHorizontal size="0.875rem" />
