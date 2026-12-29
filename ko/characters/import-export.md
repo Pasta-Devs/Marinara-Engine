@@ -9,7 +9,7 @@
 시작하기 전에: 기기에 캐릭터 카드 파일을 준비하세요. 대신 온라인에서 카드를 찾으려면 [Card Browser](bot-browser.md)를 참고하세요.
 
 1. 상단 바에서 **Characters**(캐릭터)를 클릭하세요. 보이지 않으면 먼저 **More**(더보기)를 여세요.
-2. 툴바에서 다운로드 화살표가 그려진 아이콘인 **Import**를 클릭하세요. **Import character**(캐릭터 가져오기) 창이 열립니다.
+2. 툴바에서 **Import / Export**(가져오기 / 내보내기)를 클릭한 다음 **Import**(가져오기)를 클릭하세요. **Import character**(캐릭터 가져오기) 창이 열립니다.
 3. 아래의 가져오기 옵션을 설정하세요. 이 옵션은 이번에 가져오는 파일 전체에 적용됩니다.
 4. 창 위에 파일을 놓거나, 창을 탭하거나 클릭해 기기의 파일 선택 창을 여세요. 파일을 여러 개 고를 수 있고, 형식이 서로 달라도 됩니다.
 5. 창이 저절로 닫힐 때까지 기다리세요. `Imported "Name"` 또는 가져온 캐릭터 수가 메시지로 표시됩니다.
@@ -85,7 +85,7 @@ SillyTavern 설치본 전체를 옮기려면 **Settings → Data**(설정 → �
 
 ### 제작자 노트
 
-제작자 노트는 **Characters**에서 각 카드 아래에 나오는 짧은 글이며, 여기에 사용자 지정 CSS를 보관하는 사람도 있습니다. 하나를 고르세요.
+제작자 노트는 카드에 대한 작성자의 메모이며, 여기에 사용자 지정 CSS를 보관하는 사람도 있습니다. 하나를 고르세요.
 
 | 선택지 | 처리 방식 |
 | --- | --- |
@@ -121,8 +121,8 @@ Marinara에 카드의 원래 노트 사본이 없으면 첫 병합에서는 아�
 ## 캐릭터 여러 개 한꺼번에 내보내기
 
 1. 상단 바에서 **Characters**를 클릭하세요(보이지 않으면 먼저 **More**를 여세요).
-2. 툴바에서 체크 표시 아이콘인 **Select**(선택)를 클릭하고 내보낼 캐릭터에 체크하세요.
-3. 아래쪽 막대의 **Export**를 클릭하세요. **Export Character** 창이 열립니다.
+2. 툴바에서 **Import / Export**를 클릭한 다음 **Export**(내보내기)를 클릭하고, 내보낼 캐릭터에 체크하세요.
+3. **Export (N)**을 클릭하세요. **Export Character** 창이 열립니다.
 4. 형식을 고르세요. Marinara가 선택한 형식의 파일을 캐릭터마다 하나씩 담은 zip 하나를 다운로드합니다. 파일 이름은 `marinara-characters.zip`, `compatible-characters.zip`, `compatible-png-characters.zip` 중 하나입니다.
 
 캐릭터를 하나만 선택하면 zip 없이 해당 캐릭터의 파일을 받습니다. 캐릭터를 선택하는 다른 방법은 [캐릭터 라이브러리 정리하기](library-organization.md#export-or-delete-many-characters)를 참고하세요.
@@ -132,9 +132,9 @@ Marinara에 카드의 원래 노트 사본이 없으면 첫 병합에서는 아�
 
 페르소나는 캐릭터와 같은 가져오기 도구와 내보내기 형식을 사용합니다.
 
-- **가져오기**: **Personas**(페르소나) 패널에서 **Import**를 클릭하세요. **Import Persona**(페르소나 가져오기) 창은 **Import character**와 같은 파일 형식과 옵션을 지원하며, 각 카드를 페르소나에 추가합니다.
-- **페르소나 하나 내보내기**: 페르소나를 열고 **…**(**More actions**)를 클릭한 다음 **Export persona**(페르소나 내보내기)를 클릭하세요. **Export Persona**(페르소나 내보내기) 창에는 **Marinara Native**, **Compatible JSON**, **Compatible PNG Card**가 있습니다. **Marinara Native**는 Marinara의 모든 페르소나 세부 정보, 스프라이트, 첨부된 로어북을 유지합니다.
-- **여러 개 내보내기**: **Personas** 패널에서 **Select**를 클릭하고 페르소나를 선택한 다음 **Export**를 클릭하세요. 선택한 형식의 파일을 페르소나마다 하나씩 담은 zip 하나를 받습니다.
+- **가져오기**: **Personas**(페르소나) 패널에서 **Import / Export**를 클릭한 다음 **Import**를 클릭하세요. **Import Persona**(페르소나 가져오기) 창은 **Import character**와 같은 파일 형식과 옵션을 지원하며, 각 카드를 페르소나에 추가합니다.
+- **페르소나 하나 내보내기**: 페르소나를 열고 **…**(**More actions**)를 클릭한 다음 **Export persona**(페르소나 내보내기)를 클릭하세요. **Export Persona**(페르소나 내보내기) 창에는 **Marinara Native**, **Compatible JSON**, **Compatible PNG Card**가 있습니다. **Marinara Native**는 Marinara의 모든 페르소나 세부 정보, 스프라이트, 갤러리 이미지, 첨부된 로어북을 유지합니다.
+- **여러 개 내보내기**: **Personas** 패널에서 **Import / Export**를 클릭한 다음 **Export**를 클릭하세요. 페르소나에 체크하고 **Export (N)**을 클릭하세요. 선택한 형식의 파일을 페르소나마다 하나씩 담은 zip 하나를 받습니다.
 
 캐릭터 카드를 페르소나로 쓰거나 그 반대로 쓰려면 [Characters와 Personas 사이에서 카드 옮기기](personas.md#move-a-card-between-characters-and-personas)를 참고하세요.
 

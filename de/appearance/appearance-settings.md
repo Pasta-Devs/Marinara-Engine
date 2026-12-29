@@ -15,7 +15,7 @@ Suchst du etwas anderes?
 2. Wähle den Tab **Appearance**.
 3. Wähle ein Thema oder **All settings**.
 
-Die Themen sind **App-Stil**, **Design-Bibliothek**, **Text & Skalierung**, **Tracker-Panel**, **Konversations-Anzeige**, **Roleplay-Darstellung**, **Spiel-Präsentation**, **Atmosphäre** und **Hintergründe**.
+Die Themen sind **App-Stil**, **Design-Bibliothek**, **Text & Skalierung**, **Tracker-Panel**, **Conversation-Darstellung**, **Roleplay-Darstellung**, **Spiel-Präsentation**, **Atmosphäre** und **Hintergründe**.
 
 Um neu anzufangen, klick oben in **App Style** auf **Reset Appearance** (Darstellung zurücksetzen). Das setzt den ganzen Tab auf die Marinara-Standardwerte zurück, entfernt den Hintergrund des aktuellen Chats und deaktiviert ein aktives Theme aus der Theme Library.
 
@@ -57,14 +57,14 @@ Fordert dein Gerät reduzierte Bewegung an, entfallen beide Animationen.
 <a id="other-app-style-controls"></a>
 ### Weitere Bedienelemente in App Style
 
-- **Benutzerdefinierter Mauszeiger** (standardmäßig an) nutzt den Marinara-Zeiger in der Akzentfarbe. Schalte die Option aus, um deinen Systemzeiger zu nutzen oder den Zeiger von einem eigenen Theme steuern zu lassen.
+- **Marinara-Mauszeiger** (standardmäßig an) nutzt den Marinara-Zeiger in der Akzentfarbe. Schalte die Option aus, um deinen Systemzeiger zu nutzen oder den Zeiger von einem eigenen Theme steuern zu lassen.
 - **Reduce motion and effects** (Umgebungsanimationen und Effekte reduzieren) stoppt dekorative Animationen, Umgebungspartikel, rotierende Vorschauen und das schrittweise Einblenden von Text. Marinara tut das auch, wenn dein Gerät reduzierte Bewegung anfordert. Die Desktop-App schaltet die Einstellung ein, wenn du **Hardware acceleration** (Hardwarebeschleunigung) im [Menü ihres Tray-Symbols](../installation/desktop-app.md#use-the-tray-icon) ausschaltest. Du kannst sie wieder ausschalten.
 - **Show Dice Rolls as Text** (Würfe als Text anzeigen, standardmäßig aus) zeigt jeden Wurf als kurze Textzeile mit den Würfeln, ihren Ergebnissen und der Summe statt als animierte Würfel. Gewürfelt wird trotzdem, und das Modell und das Game bekommen weiterhin die Ergebnisse. Die Option gilt in jedem Chat-Modus, auch für die Würfel in Fertigkeitsproben.
 - **Breite der Desktop-Seitenleiste** legt die Breite der Seitenleiste auf einem Computer fest, von 280 bis 480 px. **Chats** und die Panels, etwa **Charaktere** und **Einstellungen**, öffnen sich alle in dieser einen Seitenleiste. **Breite zurücksetzen** setzt sie auf 320 px zurück. Du kannst auch den inneren Rand der Seitenleiste ziehen. Auf Smartphones und Tablets bleiben die Panels im Vollbild.
 - **Position der Seitenleiste** dockt die Seitenleiste **Rechts** (Standard) oder **Links** im Fenster an. Bei **Links** wird die obere Leiste gespiegelt: **Chats** und die Panel-Schaltflächen wandern nach links, **Startseite** nach rechts. Auf Smartphones und Tablets wird die obere Leiste ebenfalls gespiegelt: Auf einem Smartphone im Hochformat wandert die Schaltfläche **Mehr** nach links, und ihr Menü öffnet sich von dort. Die Panels öffnen sich dort weiterhin im Vollbild.
 - **Compact app header** fasst die obere Leiste und die Tabs der **Startseite** in einer Zeile zusammen. Bei wenig Platz haben angeheftete Apps Vorrang.
 - **Full-width top bar** platziert die Desktop-Seitenleiste und angedockte Fenster unter der oberen Leiste, damit deren Schaltflächen an ihrem Platz bleiben.
-- **Saisonale ME-Themes deaktivieren** schaltet Feiertagsdekorationen und automatische Mari-Wechsel aus. Wann Feiertags-Maris freigeschaltet werden, ändert sich dadurch nicht.
+- **Seasonal themes** (Saisonale Themes, standardmäßig an) schmückt Marinara an Feiertagen und wechselt Mari automatisch. Feiertags-Maris werden an denselben Tagen freigeschaltet, auch wenn der Schalter aus ist.
 - **Chat Settings in the top bar** (Chat-Einstellungen in der oberen Leiste, standardmäßig aus) verschiebt die Schaltfläche **Chat Settings** am Telefon oder in einem schmalen Fenster (unter 768 Pixeln) in die obere Leiste neben **More**, statt sie über dem Chat schweben zu lassen. Das gilt in jedem Chat-Modus. In breiteren Fenstern schwebt die Schaltfläche weiterhin.
 
 ### App icon
@@ -125,9 +125,9 @@ Drei Schalter unter den Farbauswahlen wenden den Stil auf den Chat an. Alle sind
 
 | Schalter | Was er übernimmt |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Preset-Schrift anwenden** | Die Widget-Schrift für Nachrichten, Eingabefelder und Chat-Bedienelemente. |
-| **Preset-Form anwenden** | Die Rahmenform für Roleplay-Nachrichten (klassisch und Visual Novel), das Game-Dialogfeld, Eingabefelder und Bedienelemente. Conversation-Nachrichten behalten ihre eigene Form. |
-| **Preset-Farben anwenden** | Rahmen-, Hintergrund- und Textfarben für diese Bereiche, einschließlich Conversation-Nachrichten. Auch deine eigenen Farben und Verläufe gelten. Wörtliche Rede behält die eigene Dialoghervorhebungsfarbe des jeweiligen Charakters oder der Persona. Eine HTML-Nachricht, etwa eine gestaltete Karte eines Agenten, behält die Textfarben, die sie selbst festlegt. |
+| **Widget-Schrift im Chat verwenden** | Die Widget-Schrift für Nachrichten, Eingabefelder und Chat-Bedienelemente. |
+| **Widget-Form im Chat verwenden** | Die Rahmenform für Roleplay-Nachrichten (klassisch und Visual Novel), das Game-Dialogfeld, Eingabefelder und Bedienelemente. Conversation-Nachrichten behalten ihre eigene Form. |
+| **Widget-Farben im Chat verwenden** | Rahmen-, Hintergrund- und Textfarben für diese Bereiche, einschließlich Conversation-Nachrichten. Auch deine eigenen Farben und Verläufe gelten. Wörtliche Rede behält die eigene Dialoghervorhebungsfarbe des jeweiligen Charakters oder der Persona. Eine HTML-Nachricht, etwa eine gestaltete Karte eines Agenten, behält die Textfarben, die sie selbst festlegt. |
 
 Die Verlaufsschaltflächen (**Mehr laden**, **Ältere anzeigen**) folgen den Schaltern wie andere Chat-Bedienelemente. In Game Mode erfassen sie außerdem Randbemerkungen, HUD-Widgets, das Kartenpanel, Charakterbögen, Protokolle, das Inventar, Kampfpanels und Dialoge. Professor Mari kann auch für diese Bereiche eigene Themes erstellen.
 
@@ -156,7 +156,7 @@ In **Text & Scale**:
 - **Dialog in Anführungszeichen fett** (standardmäßig an) zeigt wörtliche Rede in Chat-Nachrichten fett, etwa die Wörter innerhalb der Anführungszeichen in `"I missed you," she said.` Die Dialoghervorhebungsfarben gelten weiterhin. Schalte die Option aus, um die Dialogfarbe ohne Fettdruck zu behalten.
 - **Anführungszeichen-Stil** legt fest, wie gerade und geschwungene Anführungszeichen im Nachrichtenfeld und in KI-Antworten vereinheitlicht werden. **Straight** (Standard) behält einfache Zeichen. **Typographic** wandelt sie in geschwungene Anführungszeichen und Apostrophe um. Anders als die beiden Anzeigeschalter ändert diese Einstellung den Text, den du eingibst und speicherst.
 - **LaTeX-Symbole konvertieren** (standardmäßig an) zeigt von Modellen geschriebene LaTeX-Befehle als normale Symbole: `\rightarrow`, `\neq`, `\times` und `\alpha` erscheinen als `→`, `≠`, `×` und `α`. Code bleibt unverändert, und gespeicherte Nachrichten behalten ihren ursprünglichen Text.
-- **Volltonfarben für Namen im Text erzwingen** verwendet die hellste Farbe jedes Namensverlaufs. Dafür müssen die Namensfarben im Text unter **Chat-Einstellungen → Karten-Theming** eingeschaltet sein.
+- **Volltonfarben für Namen im Text verwenden** verwendet die hellste Farbe jedes Namensverlaufs. Dafür müssen die Namensfarben im Text unter **Chat-Einstellungen → Karten-Theming** eingeschaltet sein.
 
 Im selben Abschnitt sitzt das Dropdown-Menü **Font** (Schriftart). Siehe [Eigene Schriftarten und Google Fonts](fonts.md).
 
@@ -165,8 +165,8 @@ Im selben Abschnitt sitzt das Dropdown-Menü **Font** (Schriftart). Siehe [Eigen
 Ebenfalls in **Text & Scale**:
 
 - **Chat Text Color** (Chat-Textfarbe) ist die Hauptfarbe des Nachrichtentexts. Der Standard ist `#d4d4d4` in Dark und `#1a1025` in Light.
-- **Standard-Dialogfarbe** färbt wörtliche Rede, wenn ein Charakter oder eine Persona keine eigene Dialogue Highlight Color hat. Die Farbe des Charakters oder der Persona hat Vorrang. Solange **Preset-Farben anwenden** an ist, nutzt wörtliche Rede die Textfarbe des Chat-Stils.
-- **Chat Chrome Text Color** legt den Text der Bedienelemente rund um den Chat fest: Tracker-Widgets, Ordnerbeschriftungen und Beschreibungen in den Einstellungen. Es gelten dieselben Standardwerte wie bei **Chat Text Color**.
+- **Standard-Dialogfarbe** färbt wörtliche Rede, wenn ein Charakter oder eine Persona keine eigene Dialogue Highlight Color hat. Die Farbe des Charakters oder der Persona hat Vorrang. Solange **Widget-Farben im Chat verwenden** an ist, nutzt wörtliche Rede die Textfarbe des Chat-Stils.
+- **Chat interface text color** legt den Text der Bedienelemente rund um den Chat fest: Tracker-Widgets, Ordnerbeschriftungen und Beschreibungen in den Einstellungen. Es gelten dieselben Standardwerte wie bei **Chat Text Color**.
 - **Text Outline / Stroke** legt eine Kontur um den Text, damit er vor unruhigen Hintergründen lesbar bleibt. Stell die Farbe und eine **Width** (Breite) von 0 bis 5 px ein. Der Standard ist 0,5 px, und 0 schaltet die Kontur aus.
 
 Leerst du ein Farbfeld, springt es auf den Standard des Farbschemas zurück.
@@ -186,8 +186,8 @@ Unter **Hintergründe** wählst du ein Bild und stellst die **Hintergrundunschä
 - **Custom message box width** (Eigene Breite für das Nachrichtenfeld, standardmäßig aus) macht das Nachrichtenfeld unten im Chat schmaler und zentriert es. Schalte die Option ein, um **Message box width** (Breite des Nachrichtenfelds) von 40 % bis 100 % des Chatbereichs einzustellen. Der Regler beginnt bei 75 %.
 - Telefone und Fenster unter 768 Pixeln behalten für beide Optionen die Standardbreite.
 - **Avatar Shape** (Avatar-Form) ist **Circular** oder **Square**. Die Größe der Avatare bleibt gleich.
-- **Always display swipe menu** (Swipe-Menü immer anzeigen) zeigt die Pfeile für Swipes (alternative Antworten) und den Zähler schon ab der ersten Antwort. Schalte die Option aus, damit sie erst nach einer Neugenerierung erscheinen.
-- **Konversations-Design** legt für alle Conversation-Chats einen zweifarbigen Hintergrund fest, mit getrennten Farben für **Dunkel** und **Hell**. **Deckkraft des Hintergrundbilds in Conversation** bestimmt, wie stark das Bild durch diese Tönung scheint.
+- **Always show swipe controls** (Swipe-Steuerung immer anzeigen) zeigt die Pfeile für Swipes (alternative Antworten) und den Zähler schon ab der ersten Antwort. Schalte die Option aus, damit sie erst nach einer Neugenerierung erscheinen.
+- **Conversation-Farbverlauf** legt für alle Conversation-Chats einen zweifarbigen Hintergrund fest, mit getrennten Farben für **Dunkel** und **Hell**. **Deckkraft des Hintergrundbilds in Conversation** bestimmt, wie stark das Bild durch diese Tönung scheint.
 
 ## Darstellung von Roleplay
 
@@ -203,17 +203,17 @@ Unter **Hintergründe** wählst du ein Bild und stellst die **Hintergrundunschä
 | **Visual Novel display** | Zeigt jeweils einen fertigen Absatz mit Dialogporträt und deinen Sprites. Die Einstellung ändert den aktuellen Roleplay-Chat und den Standard für Chats ohne gespeicherten Stil. | Aus |
 | **Roleplay Messages Background Opacity** | Ein Schieberegler von 0 % bis 100 %. Senke den Wert, damit der Hintergrund durch die Sprechblasen scheint. | 90 % |
 | **Roleplay Avatars** | Der Avatar-Stil neben jeder Nachricht: **None**, **Small Circles**, **Small Rectangles** oder **Glued Side Panel**. Nur auf diesem Gerät gespeichert. | **Small Circles** |
-| **Scrollable Avatars** | Hält die Avatare sichtbar, während du durch eine lange Nachricht scrollst. | Aus |
+| **Keep avatars in view** | Hält die Avatare sichtbar, während du durch eine lange Nachricht scrollst. | Aus |
 | **Message avatar scale** | Ein Schieberegler von 75 % bis 250 %. Nur auf diesem Gerät gespeichert. | 100 % |
 | **Standard-Sprite-Skalierung** | Ein Schieberegler von 50 % bis 175 %. Eine eigene Sprite-Größe des Chats hat weiterhin Vorrang. | 100 % |
 
-Dieser Abschnitt enthält außerdem **Custom chat width**, **Always show swipe controls**, **Reduzierte Paint-Effekte** (entfernt Transparenz und Schatten, die die Darstellung verlangsamen, damit die Navigation flüssig bleibt), **Denkprozess in Nachrichten anzeigen**, **Denkprozess nicht einklappen**, **Wechselnde Avatare des Erzählers** und **Avatar-Rahmen des Erzählers** (verwendet die Namensfarbe jedes Charakters oder die erste Farbe eines Verlaufs). Ist **Visual Novel display** an, erscheinen zusätzlich **VN-Absätze automatisch abspielen** mit einer **Absatzverzögerung**, **Skalierung des Dialogporträts** und **Skalierung der Ganzkörper-Sprites**.
+Dieser Abschnitt enthält außerdem **Custom chat width**, **Always show swipe controls**, **Simplify Roleplay effects** (entfernt Transparenz und Schatten, die die Darstellung verlangsamen, damit die Navigation flüssig bleibt), **Denkprozess in Nachrichten anzeigen**, **Denkprozess ausgeklappt lassen**, **Avatare des Erzählers durchwechseln** und **Avatar-Rahmen des Erzählers einfärben** (verwendet die Namensfarbe jedes Charakters oder die erste Farbe eines Verlaufs). **Absätze automatisch abspielen** mit einer **Absatzverzögerung**, **Skalierung des Dialogporträts** und **Skalierung der Ganzkörper-Sprites** wirken nur, wenn **Visual Novel display** an ist.
 
 ## Darstellung von Game Mode
 
 In **Game Presentation** hat **Portraits and sprites** zwei Schieberegler: **Dialogue portrait scale** (75 % bis 175 %, Standard 100 %) und **Full-body sprite scale** (75 % bis 275 %, Standard 135 %).
 
-**Game-Dialoganzeige** bestimmt, wie sich das Dialogfeld verhält.
+**Dialoganzeige** bestimmt, wie sich das Dialogfeld verhält.
 
 - **Classic Dialogue Box** (der Standard) zeigt ein einziges aktives Segment. Ältere Zeilen findest du über die Schaltfläche **Logs** (Protokolle).
 - **History Above Dialogue Box** zeigt frühere Segmente oberhalb des Felds, und die ganze Sitzung bleibt dort scrollbar.
@@ -222,7 +222,7 @@ In **Game Presentation** hat **Portraits and sprites** zwei Schieberegler: **Dia
 
 ## Einstellungen, die nur auf diesem Gerät gelten
 
-Die meisten Appearance-Einstellungen werden mit deinen anderen Geräten synchronisiert. **Display Size**, **Chat Font Size**, **Roleplay Avatars** und **Message avatar scale** nicht. Sie werden im Browser gespeichert, den du gerade nutzt. Was synchronisiert wird, steht unter [Überblick über die Einstellungen](../settings/settings-overview.md).
+Die meisten Appearance-Einstellungen werden mit deinen anderen Geräten synchronisiert. **Display Size**, **Chat Font Size**, **Roleplay Avatars**, **Message avatar scale**, **Pulse accent colors**, **RGB Mode**, **Tint menus with the accent color**, **Marinara mouse pointer** und **Simplify Roleplay effects** nicht. Sie werden im Browser gespeichert, den du gerade nutzt. Was synchronisiert wird, steht unter [Überblick über die Einstellungen](../settings/settings-overview.md).
 
 ## Verwandte Anleitungen
 

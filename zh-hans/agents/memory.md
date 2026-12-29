@@ -58,7 +58,7 @@ Memory Recall 需要一个生成指纹的模型。如果你什么都不设，Mar
 ### 查看和管理已存的记忆
 
 1. 打开 **Chat Settings → Memory Recall**。
-2. 点击 **Access memories for this chat**。**Memories for This Chat** 窗口会打开。开启 Advanced Memory 时，查看器会留在 Roleplay 抽屉里。
+2. 点击 **Access memories for this chat**。**Memories for This Chat** 窗口会打开。开启 Advanced Memory 时，查看器会留在 **Chat Settings** 抽屉里。
 
 窗口里显示已存记忆块的数量和大致的 Token(模型切分文本的最小单位) 数。每张记忆块卡片显示它的日期范围、消息条数、创建时间和状态。
 
@@ -68,11 +68,11 @@ Memory Recall 需要一个生成指纹的模型。如果你什么都不设，Mar
 | **Waiting for vector** | 指纹还在生成中。 |
 | **Embedding unavailable** | 没有可用的嵌入来源，指纹生成不了。 |
 
-工具栏上有导出、导入、重建和清空记忆的图标。
+工具栏上有导出、导入、重新向量化和清空记忆的按钮。
 
 - 记忆块的垃圾桶图标会打开 **Forget Memory**，点击 **Forget** 确认。
 - 清空全部的图标会打开 **Clear Memories**，点击 **Clear** 确认。这只会清掉回忆用的记忆，不会删除聊天消息。
-- 刷新图标会用当前的消息重建全部记忆块。换过嵌入模型之后就用它。
+- **Re-vectorize All**(全部重新向量化) 会用当前的消息重建全部记忆块。换过嵌入模型之后就用它。
 - 导出会保存一个 `.marinara.json` 文件。导入接受 `.json` 或 `.marinara` 文件，并把内容合并进来。
 
 <a id="what-memory-recall-adds"></a>
@@ -94,7 +94,7 @@ Memory Recall 只会找回提示词里已放不下的消息。整个聊天都能
 
 ### Memory Recall 的行为细节
 
-- **Enable Memory Recall** 开启时，Marinara 会在每次回复之后在后台生成记忆块。关闭时，只有聊天用到了同时具备 **Vectors/embeddings**(向量/嵌入) 和 **Recalled memories**(召回的记忆) 来源的[自定义智能体](custom-agents.md)，才会生成。
+- **Enable Memory Recall** 开启时，Marinara 会在每次回复之后在后台生成记忆块。关闭时，只有聊天用到了同时具备 **Access vectors and embeddings**(访问向量和嵌入) 和 **Recalled memories**(召回的记忆) 来源的[自定义智能体](custom-agents.md)，才会生成。
 - 至少要有 5 条新消息，才会生成一个记忆块。
 - 关系不够近的匹配会被跳过，所以哪怕已经存了记忆，回忆也可能什么都找不到。提示词里只有一小部分留给回忆到的记忆。
 - 换过嵌入模型之后，旧记忆块就对不上了，重建它们。
@@ -130,7 +130,7 @@ Chat Summary 把较早的消息压缩成简短的回顾，也就是摘要条目�
 
 ### 摘要提示词、服务商与输出长度
 
-- **Summary Prompt**：点击 **Edit** 修改 AI 使用的指示。点击 **Templates** 管理已保存的提示词，里面有 **New template**、**Duplicate**、**Edit** 和 **Delete**。模板是全局的：在某个 Roleplay 聊天里选用一个模板，所有 Roleplay 聊天的提示词都会跟着变。
+- **Summary Prompt**：在列表里选一个已保存的提示词。**Edit** 会打开提示词，你可以在那里修改 AI 使用的指示，用 **New template** 添加一个，或者复制、编辑和删除已保存的提示词。模板是全局的：在某个 Roleplay 聊天里选用一个模板，所有 Roleplay 聊天的提示词都会跟着变。
 - **Summary Provider**(摘要服务商)：写摘要的账号。它优先使用你的默认智能体账号，其次是聊天自己的账号。
 - **Maximum output size**：一条摘要最长多少。默认 4096 个 Token，范围 1 到 32768。
 
@@ -288,7 +288,7 @@ Advanced Memory Recall 是一个可选模式，会一起管理当前历史窗口
 | 记忆块显示 **Waiting for vector** | 稍等一会儿。**Enable Memory Recall** 开启时，指纹是在回复之后生成的。 |
 | 好像没有相关内容 | 回忆只会补进密切相关的记忆。什么都不加是正常的。 |
 | 聊天较短时 Memory Recall 不添加任何内容 | 这是正常的。记忆功能只会添加上下文窗口里已放不下的消息。见 [Memory Recall 会添加什么](#what-memory-recall-adds)。 |
-| 换了嵌入模型后回忆变差了 | 在 **Memories for This Chat** 中使用重建图标。 |
+| 换了嵌入模型后回忆变差了 | 在 **Memories for This Chat** 中点击 **Re-vectorize All**。 |
 | 摘要生成不出来 | 聊天需要一个可用的文本账号。Chat Summary 使用 **Summary Provider**。一个都不可用时，生成会被跳过。 |
 | AI 摘要一直不出现 | **Review Agent Outputs** 可能在等你批准。 |
 | 某条摘要卡住了 | 失败的摘要会在延迟后重试。运行 **Backfill Summary**(Roleplay) 或 **Backfill**(Conversation)。 |

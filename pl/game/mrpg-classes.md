@@ -59,7 +59,7 @@ Zakładka **Classes** (klasy) arkusza postaci opisuje każdą klasę i wymienia 
 
 ## Wybieranie drzewek postaci
 
-**Główne drzewko.** Wybierz je przed grą w części **Game Mode** sekcji **Game stats** (statystyki gry) na karcie postaci z biblioteki albo persony (zobacz [Wybory MRPG na karcie](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Jeśli pozostawisz opcję **Auto**, Marinara wybiera drzewko na podstawie opisu postaci, a w grze również jej klasy i zdolności. Postać, której karta nie wskazuje żadnego drzewka, zaczyna jako Blade. Dopóki postać nie zdobędzie pierwszego punktu doświadczenia, drzewko można też zmienić w grze na zakładce **Classes** jej arkusza, w polu **Main tree** (główne drzewko).
+**Główne drzewko.** Wybierz je przed grą w bloku **MRPG** sekcji **Game stats** (statystyki gry) na karcie postaci z biblioteki albo persony (zobacz [Wybory MRPG na karcie](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Jeśli pozostawisz opcję **Auto**, Marinara wybiera drzewko na podstawie opisu postaci, a w grze również jej klasy i zdolności. Postać, której karta nie wskazuje żadnego drzewka, zaczyna jako Blade. Dopóki postać nie zdobędzie pierwszego punktu doświadczenia, drzewko można też zmienić w grze na zakładce **Classes** jej arkusza, w polu **Main tree** (główne drzewko).
 
 **Mocne i słabe statystyki.** Ta sama sekcja karty pozwala wybrać maksymalnie dwie statystyki, w których postać jest **Strong in** (mocna), i jedną, w której jest **Weak in** (słaba). Każda gra od nowa losuje ukryte tempo rozwoju każdej postaci. Te wybory zwiększają lub zmniejszają szanse rozwoju wybranych statystyk podczas losowania. Nie ustawiają wartości statystyk.
 
@@ -95,7 +95,7 @@ Te same statystyki są używane w testach umiejętności poza walką. Zobacz [Te
 
 **Doświadczenie.** Gdy drużyna wygrywa walkę, otrzymuje doświadczenie za każdego pokonanego przeciwnika, w tym takiego, który się poddał albo uciekł. Połowa jest dzielona równo między wszystkich uczestników walki, a druga połowa według wkładu każdej postaci: obrażeń, leczenia i wsparcia. Przeciwnicy poniżej poziomu postaci dają mniej doświadczenia, a powyżej jej poziomu więcej. Postać poniżej średniego poziomu drużyny dostaje o 50% więcej doświadczenia. Nie otrzymujesz doświadczenia za przegraną walkę ani za walkę, z której uciekniesz, podobnie jak za [walkę Narrated](combat.md#narrated-battles).
 
-**Poziom postaci.** Postać zdobywa jeden poziom za każde 100 punktów doświadczenia, maksymalnie do poziomu 30. Panel końcowy ekranu walki **What the party gained** (co zdobyła drużyna) pokazuje doświadczenie, każdy zdobyty poziom i statystyki, które wzrosły.
+**Poziom postaci.** Postać zdobywa jeden poziom za każde 100 punktów doświadczenia, maksymalnie do poziomu 30. Panel końcowy ekranu walki pokazuje doświadczenie, każdy zdobyty poziom i statystyki, które wzrosły.
 
 **Poziom klasy.** Aktywna klasa dostaje tyle samo doświadczenia na poczet własnego poziomu klasy. Klasa trenowana poniżej połowy poziomu postaci dostaje podwójne doświadczenie, dzięki czemu klasa, w której zaczniesz szkolić postać później, może nadrobić zaległości. Statystyki postaci wynikają z aktywnej klasy na jej poziomie klasy: na każdym poziomie klasy losowany jest wzrost każdej statystyki zgodnie z rozwojem klasy i ukrytymi predyspozycjami postaci, a za każdym razem rosną co najmniej dwie statystyki.
 

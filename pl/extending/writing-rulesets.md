@@ -16,7 +16,7 @@ Ta strona opisuje tworzenie, testowanie i udostępnianie zestawu zasad. Aby najp
    - Oficjalny [pakiet 5e (SRD 5.1)](https://github.com/Pasta-Devs/Marinara-Agents/tree/staging/packages/ruleset-5e-2014), czyli pełnowymiarowy przykład. Jego `ruleset.json` i `catalogs/` to pliki instalowane przez Agent Organizer.
 2. Zmień `id` na własne. Identyfikator zawiera małe litery, cyfry i pojedyncze łączniki, np. `ember-roads`.
 3. Otwórz kopię w edytorze tekstu, takim jak Notatnik albo VS Code, i zapisz ją z końcówką `.json`. Najpierw zmień `name`, potem nazwy atrybutów w `sheet`, a następnie `rests` i tekst `gm`. Sekcja [Części pliku](#parts-of-the-file) wymienia każdy klucz, a sekcja [Strony referencyjne](#reference-pages) zawiera linki do stron, które je objaśniają.
-4. Zaimportuj plik (zobacz [Wypróbowanie zestawu zasad](#try-your-ruleset)). Import sprawdza cały plik i wskazuje błędy wiersz po wierszu, zanim cokolwiek zapisze.
+4. Zaimportuj plik (zobacz [Wypróbowanie zestawu zasad](#try-your-ruleset)). Import sprawdza cały plik, zanim cokolwiek zapisze, i wskazuje pierwsze trzy problemy wraz z ich miejscem w pliku.
 5. Utwórz nową grę (zobacz [Game Mode: pierwsze kroki](../game/getting-started.md)), wybierz swój zestaw zasad w **Rules** (zasady) i wykonaj kilka testów.
 
 Jeśli to nie zadziała, zobacz sekcję [Rozwiązywanie problemów](#troubleshooting).
@@ -47,7 +47,7 @@ Mechaniki, która nie pasuje do tych postaci, np. przeciwstawnych pul lub pul su
 
 To samo dotyczy wszystkich innych funkcji, których brakuje w Engine do działania twojego zestawu zasad, czy to w testach, arkuszach, przedmiotach, czy walkach: [otwórz zgłoszenie](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) w repozytorium Engine i opisz, czego wymagają twoje zasady, zamiast naginać je do możliwości aplikacji.
 
-Game Mode rozstrzyga walkę albo własnym systemem walki Marinara, albo według zasad twojego zestawu. Opcjonalny blok `battle` pozwala systemowi walki aplikacji Marinara korzystać z liczb w arkuszach postaci: zobacz [Bitwy](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat). Opcjonalny blok `combat` określa, jak zestaw zasad sam rozstrzyga walkę: zobacz [Walka](ruleset-combat.md#combat-a-fight-your-own-rules-resolve). Ustawienie **Combat Preference** (preferowany rodzaj walki) gry wybiera prezentację **Turn-Based** lub, gdy zestaw zasad definiuje odległość, pole bitwy **Tactical**. Zestaw zasad może ograniczyć, których z nich używają jego gry, przez `combat.styles`, gdzie `classic` to identyfikator **Turn-Based** (zobacz [Pozycje: walka na planszy](ruleset-combat.md#positions-a-fight-on-a-board)). To, jak szczegółowo zestaw zasad powinien opisywać walkę, omawia sekcja [Walka](ruleset-design-guide.md#combat) w przewodniku dla twórców.
+Game Mode rozstrzyga walkę albo własnym systemem walki Marinara, albo według zasad twojego zestawu. Opcjonalny blok `battle` pozwala systemowi walki aplikacji Marinara korzystać z liczb w arkuszach postaci: zobacz [Bitwy](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat). Opcjonalny blok `combat` określa, jak zestaw zasad sam rozstrzyga walkę: zobacz [Walka](ruleset-combat.md#combat-a-fight-your-own-rules-resolve). Ustawienie **Combat Preference** (preferowany rodzaj walki) gry wybiera prezentację **Turn-Based**, pole bitwy **Tactical**, gdy zestaw zasad definiuje odległość, lub **Narrated** (walka opowiadana), w którym mistrz gry opowiada walkę w historii i nie rozstrzygają jej żadne zasady. Zestaw zasad może ograniczyć, których z nich używają jego gry, przez `combat.styles`, gdzie `classic` to identyfikator **Turn-Based** (zobacz [Pozycje: walka na planszy](ruleset-combat.md#positions-a-fight-on-a-board)). To, jak szczegółowo zestaw zasad powinien opisywać walkę, omawia sekcja [Walka](ruleset-design-guide.md#combat) w Przewodniku projektowania zestawu zasad.
 
 <a id="parts-of-the-file"></a>
 ## Części pliku
@@ -103,7 +103,7 @@ Strony referencyjne:
 <a id="try-your-ruleset"></a>
 ## Wypróbowanie zestawu zasad
 
-Zanim zaczniesz, włącz **Allow custom Agent imports** (zezwolenie na import własnych agentów) w **Settings → Advanced → Danger Zone** (ustawienia, zaawansowane, strefa zagrożenia). Importowane zestawy zasad używają tego samego przełącznika bezpieczeństwa co importowani agenci, więc jest on wyłączony, dopóki go nie włączysz. Import wymaga też dostępu przez localhost albo sekretu administratora: **Settings → Advanced → Admin Access** (ustawienia, zaawansowane, dostęp administracyjny).
+Zanim zaczniesz, włącz **Allow custom Agent imports** (zezwolenie na import własnych agentów) w **Settings → Advanced → Danger Zone** (ustawienia, zaawansowane, strefa zagrożenia). Importowane zestawy zasad używają tego samego przełącznika bezpieczeństwa co importowani agenci, więc jest on wyłączony, dopóki go nie włączysz. Import wymaga też dostępu przez localhost albo sekretu administratora: **Settings → Advanced → Server & Updates → Admin Access** (ustawienia, zaawansowane, serwer i aktualizacje, dostęp administracyjny).
 
 1. Otwórz panel **Agents** (agenci) i wybierz przycisk **Import agents** (import agentów, ikona pobierania w rzędzie przycisków u góry panelu).
 2. Wybierz **Game Mode ruleset** (zestaw zasad trybu Game Mode) i swój plik JSON albo plik pakietu zestawu zasad z końcówką `.ruleset.json` (zobacz [Udostępnianie zestawu zasad](#sharing-your-ruleset)).
@@ -115,9 +115,9 @@ Twój zestaw zasad pojawi się w sekcji **Rules** panelu oraz w wyborze **Rules*
 
 ### Zmiana już zaimportowanego zestawu zasad
 
-Zaimportowana wersja nigdy nie jest nadpisywana. Jeśli zaimportujesz zmieniony plik z tym samym `version`, import zostanie odrzucony z prośbą o zwiększenie numeru. Gra jest związana z dokładną wersją, na której ją utworzono, więc trwająca kampania nigdy nie zmienia swojej matematyki.
+Zaimportowana wersja nigdy nie jest nadpisywana. Jeśli zaimportujesz zmieniony plik z tym samym `version`, import zostanie odrzucony z prośbą o zwiększenie numeru. Gra pozostaje przy wersji, na której ją utworzono, dopóki gracz nie wybierze **Update this game** (zaktualizuj tę grę) w jej zakładce Journal, więc import nigdy nie zmienia matematyki trwającej kampanii.
 
-Podczas tworzenia cykl wygląda tak: edytuj, zwiększ `version`, zaimportuj, rozpocznij nową grę. Stare wersje pozostają zainstalowane obok nowej, dopóki nie usuniesz zestawu zasad z sekcji **Rules**. Usunięcie zestawu zasad, którego gra nadal używa, sprawia, że ta gra zgłasza jego brak aż do ponownego importu.
+Podczas tworzenia cykl wygląda tak: edytuj, zwiększ `version`, zaimportuj, a potem rozpocznij nową grę lub zaktualizuj tę, w której testujesz. Stare wersje pozostają zainstalowane obok nowej, dopóki nie usuniesz zestawu zasad z sekcji **Rules**. Usunięcie zestawu zasad, którego gra nadal używa, sprawia, że ta gra zgłasza jego brak aż do ponownego importu.
 
 Jeśli zmienisz kształt arkusza (dodasz, usuniesz lub zmienisz nazwy elementów), zwiększ też `sheet.version`. Istniejące arkusze są odczytywane tolerancyjnie: wartości nieznane nowemu arkuszowi zostają zachowane, a brakujące otrzymują wartości domyślne.
 
@@ -202,5 +202,5 @@ Publikuj tylko tekst zasad, który masz prawo udostępniać. Wiele systemów pub
 - **Import zgłasza, że nazwa nie istnieje.** Coś w pliku wskazuje niezadeklarowany identyfikator, np. umiejętność wskazującą usunięty atrybut. Komunikat podaje ścieżkę do wiersza.
 - **Import zgłasza, że wersja jest już zainstalowana z inną zawartością.** Zwiększ `version` i zaimportuj ponownie.
 - **Mojego zestawu zasad nie ma w kreatorze konfiguracji.** Sprawdź, czy **Allow custom Agent imports** jest włączone. Gdy jest wyłączone, importowane zestawy zasad są pomijane w nowych grach, a gry, które już ich używają, nadal działają.
-- **Gra zgłasza brak zestawu zasad.** Dokładna wersja, na której utworzono grę, nie jest zainstalowana. Zaimportuj ponownie tę wersję pliku.
+- **Gra zgłasza brak zestawu zasad.** Dokładna wersja, której używa gra, nie jest zainstalowana. Zaimportuj ponownie tę wersję pliku.
 - **Moje zasady wymagają czegoś, czego Engine nie potrafi.** Jeśli żaden klucz ani żadna wartość na stronach referencyjnych nie obsługuje reguły potrzebnej w twoim systemie, [otwórz zgłoszenie](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) w repozytorium Engine. Opisz, jak działa ta reguła, i podaj w pełni rozpisany przykład z rozgrywki.

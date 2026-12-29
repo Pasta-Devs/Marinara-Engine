@@ -19,11 +19,11 @@ Läuft Intiface Central nicht mit gestartetem Server, kann Marinara keine Berüh
 3. Füge den Agenten **Haptic Feedback** hinzu. In der Liste **Agents** erscheint eine Karte **Haptic Feedback**.
 4. Schalte oben auf der Karte den Schalter **Haptic Feedback** an.
 
-Standardmäßig ist der Schalter aus. Ist er aus, steht in der Beschreibung „Erlaubt diesem Agenten, während des Chats Berührungssignale zu senden.“ Ist er an, steht dort „Berührungssignale sind für diesen Chat aktiviert.“ Bei eingeschaltetem Schalter schickt die KI beim Schreiben verdeckte Berührungsimpulse. Als Chat-Text erscheinen sie nicht. Marinara sendet sie an jedes verbundene Gerät.
+Standardmäßig ist der Schalter aus. Ist er aus, steht in der Beschreibung „Erlaubt diesem Agenten, während des Chats Berührungssignale zu senden.“ Ist er an, steht dort „Berührungssignale sind für diesen Chat aktiviert.“ Bei eingeschaltetem Schalter schickt die KI verdeckte Berührungsimpulse. Als Chat-Text erscheinen sie nicht. Der Agent wählt für jeden Impuls das Gerät aus. Ein Impuls, den ein Charakter in eine Conversation-Nachricht schreibt, geht an jedes verbundene Gerät.
 
 ## Verbinden und suchen
 
-Öffnest du die Karte, versucht Marinara, sich über die gespeicherte Adresse mit Intiface Central zu verbinden. Die Statuszeile zeigt einen grünen Punkt, wenn eine Verbindung besteht, und einen roten, wenn nicht. Daneben steht **Connect** (Verbinden), solange keine Verbindung besteht, und **Disconnect** (Trennen), sobald sie steht.
+Öffnest du die Karte, versucht Marinara, sich über die gespeicherte Adresse mit Intiface Central zu verbinden. In der Statuszeile steht **Connected** (Verbunden) mit der Serveradresse oder **Not connected** (Nicht verbunden). Daneben steht **Connect** (Verbinden), solange keine Verbindung besteht, und **Disconnect** (Trennen), sobald sie steht.
 
 1. Klick auf **Connect**. Klappt es, zeigt die Zeile „Connected“ samt Serveradresse.
 2. Klick auf **Scan for devices** (nach Geräten suchen), um erneut zu suchen. Während der Suche steht auf der Schaltfläche „Scanning...“.
@@ -76,7 +76,7 @@ Der Schalter **Beiläufiger Kontakt** mit der Beschreibung „Tiny taps for acci
 
 Standardmäßig nimmt Marinara haptische Befehle nur von dem Computer an, auf dem der Marinara-Server läuft. So bleibt die Gerätesteuerung privat. Deshalb funktioniert haptisches Feedback nicht, wenn du Marinara vom Handy oder von einem anderen Gerät aus öffnest, das auf einen Server an einem anderen Ort zugreift. Verbinden, Suchen und Befehle werden abgelehnt.
 
-Um das zu erlauben, aktivierst du die Server-Einstellung `HAPTICS_ALLOW_REMOTE` und richtest einen Zugriffsschutz ein: eine Anmeldung oder ein Admin-Secret. Siehe die [Referenz zur Server-Konfiguration](../CONFIGURATION.md) und die [Anleitung zum Fernzugriff](../REMOTE_ACCESS.md). Den Admin-Zugang trägst du unter **Settings → Advanced → Admin Access** ein.
+Um das zu erlauben, aktivierst du die Server-Einstellung `HAPTICS_ALLOW_REMOTE` und richtest einen Zugriffsschutz ein: eine Anmeldung oder ein Admin-Secret. Siehe die [Referenz zur Server-Konfiguration](../CONFIGURATION.md) und die [Anleitung zum Fernzugriff](../REMOTE_ACCESS.md). Den Admin-Zugang trägst du unter **Settings → Advanced → Server & Updates → Admin Access** ein.
 
 ## Wenn etwas nicht funktioniert
 
@@ -84,7 +84,7 @@ Löst die KI dein Gerät nie aus, prüf der Reihe nach:
 
 1. Intiface Central ist geöffnet und sein Server ist gestartet.
 2. Dein Gerät ist gekoppelt und erscheint nach **Scan for devices** in der Liste.
-3. Der Statuspunkt ist grün und der Schalter **Haptic Feedback** ist an.
+3. In der Statuszeile steht **Connected** und der Schalter **Haptic Feedback** ist an.
 4. Bist du am Handy oder an einem entfernten Gerät, siehe [Von einem anderen Gerät aus nutzen](#use-it-from-another-device).
 
 Ist Intiface Central nicht verbunden oder kein Gerät angeschlossen, überspringt Marinara den Impuls und zeigt im Chat keinen Fehler an.

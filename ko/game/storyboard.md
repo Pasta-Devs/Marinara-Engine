@@ -61,8 +61,8 @@ Storyboard 카드에는 스위치가 2개 있습니다.
 | **Keyframes per Turn**(턴당 키프레임 수) | 3(1에서 200까지) | 프레임의 목표 개수입니다. 턴이 짧으면 더 적게 나올 수 있습니다. |
 | **Animation Clip Duration**(애니메이션 클립 길이) | 5초(1에서 15까지) | 클립 하나에 요청하는 길이입니다. 서비스에 따라 허용 범위로 조정될 수 있습니다. |
 | **Viewer Display** | **Floating viewer**(플로팅 뷰어) | **Floating viewer**(끌어서 이동 가능) 또는 **Game background**(게임 배경). |
-| **Illustration Planner**(일러스트 플래너) | Still Keyframes | 완성형 정지 일러스트를 계획합니다. |
-| **Animation Planner**(애니메이션 플래너) | Comic Page Animation | 애니메이션에 바로 쓸 첫 프레임과 움직임 지시를 계획합니다. |
+| **Still planner**(정지 플래너) | Still Keyframes | 완성형 정지 일러스트를 계획합니다. |
+| **Animation planner**(애니메이션 플래너) | Comic Page Animation | 애니메이션에 바로 쓸 첫 프레임과 움직임 지시를 계획합니다. |
 | **Use Storyboard Template**(스토리보드 템플릿 사용) | On | 선택한 최종 일러스트 포맷터를 적용합니다. |
 | **Storyboard Illustration Prompt**(스토리보드 일러스트 프롬프트) | Game Scene Illustration | 계획한 프레임을 이미지 서비스에 맞게 다듬습니다. |
 | **Storyboard Video Prompt**(스토리보드 동영상 프롬프트) | Cinematic Scene Video | 첫 프레임과 움직임 계획을 동영상 서비스에 맞게 다듬습니다. |
@@ -91,7 +91,7 @@ completed GM narration
 - **Floating viewer**(플로팅 뷰어)는 게임 위에 떠 있는 패널로, 끌어서 옮기고 크기를 바꿀 수 있습니다. 서술에서 읽고 있는 위치를 따라가며 그에 맞는 프레임을 보여 줍니다. 동영상이 준비되면 재생하고, 그렇지 않으면 프레임 이미지를 보여 줍니다. 닫으면 현재 턴 동안 숨겨집니다. 다시 열려면 **Gallery → View storyboard**를 쓰세요.
 - **Game background**(게임 배경)는 활성 프레임을 화면의 나머지 요소 뒤에 깝니다. 켜져 있는 동안 생성된 장면 배경을 대신하므로 **Generate background**(배경 생성)를 쓸 수 없습니다. 배경 클립은 한 번 재생되고 마지막 프레임에 멈춰 있습니다.
 
-다시 재생, 재생/일시정지, 음소거는 **Game controls**(게임 컨트롤)를 열어 조작하세요(채팅 오른쪽 위 근처의 게임 컨트롤러 버튼). 컴퓨터에서는 창으로, 휴대폰에서는 패널로 열립니다. Chat Settings 안으로 옮겼다면 그 안의 **Game controls** 섹션을 여세요.
+플로팅 뷰어에는 다시 재생, 재생/일시정지, 음소거 버튼이 따로 있습니다. 배경 클립은 **Game controls**(게임 컨트롤)를 열어 조작하세요(채팅 오른쪽 위 근처의 게임 컨트롤러 버튼). 컴퓨터에서는 창으로, 휴대폰에서는 패널로 열립니다. Chat Settings 안으로 옮겼다면 그 안의 **Game controls** 섹션을 여세요.
 
 ### Storyboard Optimized 연출은 에이전트 스위치가 아닙니다
 
@@ -103,7 +103,7 @@ completed GM narration
 
 #### Google 코믹 스토리보드
 
-체인: **Illustration Planner** Still Keyframes, **Animation Planner** Comic Page Animation, **Storyboard Illustration Prompt** Game Scene Illustration, **Storyboard Video Prompt** Comic Page Video, **Use Storyboard Template** On.
+체인: **Still planner** Still Keyframes, **Animation planner** Comic Page Animation, **Storyboard Illustration Prompt** Game Scene Illustration, **Storyboard Video Prompt** Comic Page Video, **Use Storyboard Template** On.
 
 Game 확인 목록:
 
@@ -118,7 +118,7 @@ Game 확인 목록:
 
 #### NovelAI 태그 그대로 보내기
 
-체인: **Illustration Planner** NovelAI Keyframes. **Storyboard Illustration Prompt**에는 프롬프트에 아래 텍스트만 담은 사용자 지정 선택지를 만드세요. **Use Storyboard Template**은 On으로 두세요. Animation Planner와 Video Prompt는 그대로 두세요.
+체인: **Still planner** NovelAI Keyframes. **Storyboard Illustration Prompt**에는 프롬프트에 아래 텍스트만 담은 사용자 지정 선택지를 만드세요. **Use Storyboard Template**은 On으로 두세요. 애니메이션 플래너와 동영상 프롬프트는 그대로 두세요.
 
 ```text
 ${scenePrompt}
@@ -130,7 +130,7 @@ Game 확인 목록:
 - **Use Campaign Art Style**(캠페인 아트 스타일 사용): Off
 - **Attach Card Appearance**(카드 외형 첨부): Off
 - **Send Avatar References**(아바타 참조 전송): Off
-- **Use NovelAI Character Prompts**(NovelAI 캐릭터 프롬프트 사용): Off
+- **Use NovelAI character prompts**(NovelAI 캐릭터 프롬프트 사용): Off
 - **Queue image and video requests**(미디어 생성 요청 대기열 사용): On
 - 긍정 태그, 부정 태그, 일러스트 태그는 필요에 맞게 조정하세요.
 
@@ -138,7 +138,7 @@ Game 확인 목록:
 
 #### 로컬 Krea 2 + LTX 2.3
 
-체인: **Illustration Planner** Still Keyframes(정지 이미지만 만들 때의 대체 선택지), **Animation Planner** LTX Simple Image-to-Video, **Storyboard Illustration Prompt** Storyboard First Frame, **Storyboard Video Prompt** Narration Passthrough, **Use Storyboard Template** On.
+체인: **Still planner** Still Keyframes(정지 이미지만 만들 때의 대체 선택지), **Animation planner** LTX Simple Image-to-Video, **Storyboard Illustration Prompt** Storyboard First Frame, **Storyboard Video Prompt** Narration Passthrough, **Use Storyboard Template** On.
 
 VRAM이 8 GB인 GPU라면 480p에서 키프레임 1개로 시작하세요. 잘 작동하면 키프레임 3개와 더 큰 크기로 늘려 가세요. ComfyUI 계정, 플레이스홀더, 전체 확인 절차는 [Game Mode의 LTX 2.3 스토리보드](../media/ltx-2-3-storyboards.md)를 참고하세요.
 
@@ -201,7 +201,7 @@ Storyboard는 Illustrator와 별개이며, Illustrator를 직접 실행하는 �
 | **Attach Card Appearance** | On | 이미지 프롬프트에 해당 캐릭터의 외형을 더합니다. **Image tags**(이미지 태그)를 사용 중인 카드나 페르소나는 **Appearance**(모양) 서술문 대신 그 태그를 제공합니다. |
 | **Send Avatar References** | On | 이미지 서비스가 참조 이미지를 받으면 해당 캐릭터와 페르소나의 아바타를 보냅니다. |
 | **Use the final image template**(최종 이미지 템플릿 사용) | On | 계획한 프레임을 이미지 서비스에 보내기 전에 형식을 다듬습니다. Game 채팅에서는 **Use Storyboard Template**입니다. |
-| **Use NovelAI character prompts** | On | 지원되는 공식 NovelAI V4와 V4.5 계정에서만 쓰는 캐릭터별 자체 프롬프트 방식입니다. 다른 서비스는 공용 프롬프트 경로를 씁니다. |
+| **Use NovelAI character prompts** | On | 지원되는 공식 NovelAI V4, V4.5, V5 모델에서만 쓰는 캐릭터별 자체 프롬프트 방식입니다. 다른 서비스는 공용 프롬프트 경로를 씁니다. |
 
 Game Mode용 라이브러리에는 플래너 설정이 두 가지 있으며, Marinara가 게임에서 정지 이미지를 만드는지 클립을 만드는지에 따라 하나를 고릅니다. **Still planner**(정지 플래너)는 기본값이 Still Keyframes이고, **Animation planner**는 기본값이 Comic Page Animation입니다. 플래너 텍스트는 전역 에이전트 설정에서 고칠 수 있고, 각 Game 채팅은 자체 설정에서 그 선택지 중 하나를 고릅니다.
 

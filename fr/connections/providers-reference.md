@@ -109,9 +109,9 @@ La mise en cache économise le plus quand le début du prompt reste identique en
 
 | Pastille | Signification |
 | --- | --- |
-| `1x` en vert | Inclus dans ton abonnement, au tarif normal. |
-| Une valeur supérieure comme `2x` | Inclus, mais chaque token d'entrée coûte autant de tokens de ton quota. |
-| **Paid** (payant) | Non inclus. L'utilisation est facturée sur ton solde payant. |
+| **Plan** (forfait) | Inclus dans ton abonnement, au tarif normal. |
+| Un taux supérieur comme **Plan ×2** | Inclus, mais chaque token consomme d'autant plus ton quota. |
+| **Paid** (payant), ou un prix | Non inclus. L'utilisation est facturée sur ton solde payant. |
 | Pas de pastille | NanoGPT n'avait aucune donnée d'abonnement pour ce modèle. |
 
 #### Consommation de l'abonnement
@@ -141,7 +141,7 @@ Le même indicateur apparaît sous la barre de contexte dans le sélecteur de co
 
 ### Z.AI
 
-**Z.AI** sert les modèles GLM (GLM 5.4, GLM 5.3, GLM 5.3 Flash et les précédents) sur sa propre API. Les modèles GLM 5.2, 5.3 et 5.4 acceptent le niveau de raisonnement **Maximum**. L'adresse par défaut correspond au point d'accès facturé à l'usage. Le Coding Plan de Z.AI utilise un autre point d'accès : une clé Coding Plan risque donc de ne pas fonctionner ici.
+**Z.AI** sert les modèles GLM (GLM 5.4, GLM 5.3, GLM 5.3 Flash et les précédents) sur sa propre API. Les modèles GLM 5.2, 5.3 et 5.4 acceptent le niveau de raisonnement **Max**. L'adresse par défaut correspond au point d'accès facturé à l'usage. Le Coding Plan de Z.AI utilise un autre point d'accès : une clé Coding Plan risque donc de ne pas fonctionner ici.
 
 GLM 5.4 n'est disponible qu'avec le GLM Coding Plan. Pour l'utiliser, règle le champ **Address** du compte sur `https://api.z.ai/api/coding/paas/v4`.
 
@@ -151,7 +151,7 @@ GLM 5.3 et GLM 5.4 réfléchissent toujours : Marinara envoie donc leur **Effort
 
 **DeepSeek** sert `deepseek-flash` et `deepseek-v4-pro`. DeepSeek réfléchit par défaut. Son réglage **Effort de raisonnement** utilise les niveaux propres à DeepSeek, et **Désactivé** coupe la réflexion pour cette requête. DeepSeek traite une requête au niveau **Moyen** comme une requête au niveau **Élevé**. La réflexion apparaît dans la réponse, avec l'affichage habituel des pensées.
 
-Certains paramètres ne s'appliquent pas : le panneau les omet donc. **Verbosité**, **Top K** et les pénalités sont abandonnés et ignorés. DeepSeek n'utilise qu'un seul des paramètres **Température** et **Top P** à la fois. Tu vois **Température** quand la réflexion est désactivée et **Top P** quand elle est active.
+Certains paramètres ne s'appliquent pas : le panneau les omet donc. **Verbosité**, **Top K** et les pénalités sont abandonnés et ignorés. Tu ne vois **Temperature** (température) que quand la réflexion est désactivée. Tu vois **Top P** pour `deepseek-v4-pro` quand la réflexion est désactivée, et pour `deepseek-flash` quand elle est active.
 
 Connecte DeepSeek avec sa propre tuile, plutôt que de diriger **OpenAI** vers l'adresse de DeepSeek. Le service OpenAI attend les modèles d'OpenAI : avec un modèle DeepSeek, il masque donc les commandes de génération et n'envoie presque aucun de tes réglages.
 
@@ -187,7 +187,7 @@ La pastille de type **Décision** dans **Ajouter un compte** liste **TypeSafe** 
 
 ## Audio
 
-Un service audio fait parler les voix des personnages et la narration. Clique sur **Voix** dans **Ajouter un compte** pour afficher ces services. Choisis une **Source audio** :
+Un service audio fait parler les voix des personnages et la narration. Clique sur **Voix** dans **Ajouter un compte** pour afficher ces services. **Audio source** (source audio), dans **Edit model** (modifier le modèle), indique celui que tu as ajouté :
 
 | Source | Ce que c'est |
 | --- | --- |
@@ -206,7 +206,7 @@ Pour choisir le compte de synthèse vocale par défaut, clique sur **Voice** (vo
 
 ## Musique et effets sonores
 
-Ce type de compte génère de la musique instrumentale et des effets sonores, séparément de la parole. Pour en ajouter un, clique sur **Music** (musique) dans **Add account**, puis sur **ElevenLabs**, **SunoAPI** ou **Own music server** (ton propre serveur de musique). Voir [Ajouter un compte Music & Sound Effects](connecting-to-a-provider.md#adding-a-music--sound-effects-account). Une mise à jour (voir plus bas) ou un import peut aussi en créer un. Tu en modifies un avec **Edit model** (modifier le modèle), où tu choisis son service et actives **Music generation** (génération de musique), **Sound-effect generation** (génération d'effets sonores) ou les deux. La configuration de Game en demande un dans **Music & Sound Effects account** (compte de musique et d'effets sonores), dont le choix par défaut est **Use the default Music & Sound Effects account** (utiliser le compte de musique et d'effets sonores par défaut).
+Ce type de compte génère de la musique instrumentale et des effets sonores, séparément de la parole. Pour en ajouter un, clique sur **Music** (musique) dans **Add account**, puis sur **ElevenLabs**, **SunoAPI** ou **Own music server** (ton propre serveur de musique). Voir [Ajouter un compte Music & Sound Effects](connecting-to-a-provider.md#adding-a-music--sound-effects-account). Une mise à jour (voir plus bas) ou un import peut aussi en créer un. Tu en modifies un avec **Edit model**, où tu choisis son service et actives **Music generation** (génération de musique), **Sound-effect generation** (génération d'effets sonores) ou les deux. La configuration de Game en demande un dans **Music & Sound Effects account** (compte de musique et d'effets sonores), dont le choix par défaut est **Use the default Music & Sound Effects account** (utiliser le compte de musique et d'effets sonores par défaut).
 
 Les services :
 
@@ -222,11 +222,11 @@ Les services :
 
 Une mise à jour depuis une version sans ce type de compte peut créer des comptes Music & Sound Effects à partir de tes comptes Audio. Voir [Tes données et les téléchargements optionnels](../UPGRADING.md#your-data-and-optional-downloads).
 
-Active l'audio généré pour chaque Game, ou active **Sound effects** (effets sonores) dans les réglages des commandes de Roleplay pour utiliser `[sound: description]`. Gacha Forge possède son propre réglage d'audio génératif. L'audio fourni avec Game reste disponible quand la génération est désactivée.
+Active l'audio généré pour chaque Game, ou active **Sound Cues** (indices sonores) dans les réglages des commandes de Roleplay pour utiliser `[sound: description="..."]`. Gacha Forge possède son propre réglage d'audio génératif. L'audio fourni avec Game reste disponible quand la génération est désactivée.
 
 ## Embeddings
 
-Les embeddings transforment le texte en listes de nombres pour que Marinara puisse retrouver du texte apparenté. Ils font tourner la recherche sémantique des lorebooks et Memory Recall. La plupart des services de chat te permettent de définir un modèle d'embedding et, en option, une **Embedding endpoint URL** (URL du point d'accès d'embeddings) sous **More** (plus) → **Semantic search (embeddings)** dans **Edit model** (modifier le modèle).
+Les embeddings transforment le texte en listes de nombres pour que Marinara puisse retrouver du texte apparenté. Ils font tourner la recherche sémantique des lorebooks et Memory Recall. La plupart des services de chat te permettent de définir un modèle d'embedding et, en option, une **Embedding endpoint URL** (URL du point d'accès d'embeddings) sous **More** (plus) → **Semantic search (embeddings)** dans **Edit model**.
 
 **Anthropic**, **Claude (Subscription)**, **OpenAI (ChatGPT)** et **Grok CLI (Subscription)** ne savent pas produire d'embeddings. Pour ceux-là, utilise le menu déroulant **Embedding provider** (fournisseur d'embeddings) pour emprunter un autre compte, comme un compte compatible OpenAI, **Google Gemini** ou le **Built-in model** (modèle intégré).
 
@@ -242,7 +242,7 @@ Marinara peut aussi faire tourner un modèle d'embedding sur ton ordinateur, san
 
 ## Délais d'expiration
 
-Les modèles lents peuvent atteindre les délais d'expiration du serveur pour les réponses de chat et les appels d'agents. Les réglages du serveur correspondants se trouvent dans [Configuration](../CONFIGURATION.md).
+Les modèles lents peuvent atteindre les délais d'expiration du serveur pour les réponses de chat et les appels d'agents. Pour les augmenter, ouvre **Settings → Advanced → Request timeouts** (paramètres → avancé → délais d'attente des requêtes). Voir [Configuration](../CONFIGURATION.md#timeouts).
 
 ## Guides associés
 

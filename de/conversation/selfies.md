@@ -25,7 +25,7 @@ Alle liegen in den **Illustrator Settings** und gelten nur für den aktuellen Ch
 
 - **Selfie model**: das Bild-Konto, das das Bild zeichnet. Standard ist **Default Images model**: dein Standard-Bildmodell aus **Connections → Jobs**. Das Feld nennt das Modell, das es verwenden wird. Gibt es kein Standard-Bildmodell, steht dort **None (no default Images model)**.
 - **Prompt Model**: das Textmodell, das die Bildbeschreibung schreibt. Standard ist **Agent default** (Agent-Standard): das eigene Modell des Illustrators, sonst dein Agents-Modell, sonst das Modell des Chats. Das Feld nennt das Modell, das es verwenden wird.
-- **Image Style**: ein gespeicherter Satz von Kunststil-Wörtern, etwa „anime“. Standard ist der Standardstil aus den Style Profiles unter Advanced settings. Siehe [Stilprofile für Bilder](../media/style-profiles.md).
+- **Image Style**: ein gespeicherter Satz von Kunststil-Wörtern, etwa „anime“. Standard ist der Standardstil aus **Settings → Images & Video → Style Profiles** (Einstellungen → Bilder und Videos → Stilprofile). Siehe [Stilprofile für Bilder](../media/style-profiles.md).
 - **Images Per Generation**: wie viele Varianten pro Illustration oder Selfie entstehen.
 - **Resolution**: die Bildgröße. Sie erscheint, sobald Selfies ein Bildmodell haben. Standard ist 896x1152.
 - **Send Avatar References**: sendet den Avatar oder das Sprite des Charakters als Referenzbild. Standardmäßig aus. Es funktioniert nur, wenn der Bilddienst Referenzbilder akzeptiert. Ein [Charakterbogen](../characters/sprites.md#character-sheet) mit eingeschaltetem **Use as reference for illustrations** (als Referenz für Illustrationen verwenden) wird anstelle des Avatars gesendet, auch wenn diese Einstellung aus ist.
@@ -51,7 +51,7 @@ Tippe `/selfie` ins Nachrichtenfeld oder klicke in der **Gallery** des Chats auf
    - `/selfie me in the rain`: deine Persona. `myself` und der Name deiner Persona funktionieren ebenfalls.
    - `/selfie Emma with="James, me" at the beach`: ein Gruppen-Selfie. Emma macht es, und James und du seid darauf zu sehen. `with=` steht nach dem Namen und nimmt bis zu 6 Beteiligte auf. Verwende für jede Person einen vollständigen Namen, einen Vornamen, den nur ein Charakter hat, oder `me`.
 2. Klicke auf **Send** oder drücke <kbd>Enter</kbd>, wenn **Send on Enter** in deinem Chatmodus aktiv ist. Wenn das Befehlsmenü noch offen ist, drück <kbd>Enter</kbd> erneut zum Senden.
-3. Ist **Medien-Prompts vor dem Senden aussetzen** unter **Einstellungen → Bilder und Videos → Allgemeine Generierungen** an, prüfe oder bearbeite den Prompt und klick auf **Generieren**. Beim Abbrechen wird keine Bildanfrage gesendet.
+3. Ist **Bild- und Video-Prompts prüfen** unter **Einstellungen → Bilder und Videos → Allgemeine Generierungen** an, prüfe oder bearbeite den Prompt und klick auf **Generieren**. Beim Abbrechen wird keine Bildanfrage gesendet.
 
 Das Selfie erscheint als neue Nachricht der Person, die darauf zu sehen ist, und wird in der Gallery gespeichert. Dein eigenes Selfie erscheint als deine Nachricht und fordert keine Antwort an. Sende eine Nachricht, wenn die Charaktere antworten sollen. Spätere Antworten erhalten wie bei einem Selfie, das ein Charakter sendet, eine kurze Notiz zum Bildinhalt.
 
@@ -113,7 +113,7 @@ Lässt sich ein Clip nicht zum Chat hinzufügen, ist er trotzdem unter dem Tab *
 - **Video model**: das Video-Konto. **Default video provider** nutzt deinen Standard.
 - **First frame**: das Bild, mit dem der Clip beginnt (siehe unten).
 
-`/video` und die Gallery-Schaltfläche **Video** funktionieren in beiden Fällen und ignorieren das Intervall. Wischst du über eine Antwort, die einen Clip gesendet hat, lässt der neue Swipe seinen eigenen Clip senden. In einem Gruppenchat kann jeder Charakter pro Antwort einen Clip senden, bis zu **Videos pro Antwort** (standardmäßig 3) unter **Einstellungen → Bilder und Videos → Videogenerierung**.
+`/video` und die Gallery-Schaltfläche **Video** funktionieren in beiden Fällen und ignorieren das Intervall. Wischst du über eine Antwort, die einen Clip gesendet hat, lässt der neue Swipe seinen eigenen Clip senden. In einem Gruppenchat kann jeder Charakter pro Antwort einen Clip senden, bis zu **Max. Videos pro Antwort** (standardmäßig 3) unter **Einstellungen → Bilder und Videos → Videogenerierung**.
 
 Optionen für **First frame**:
 
@@ -122,9 +122,9 @@ Optionen für **First frame**:
 - **Avatar or sprite**: der Avatar, oder ein Ganzkörper-Sprite, wenn es keinen Avatar gibt.
 - **Prompt only (no picture)**: kein Bild. Manche ComfyUI-Workflows schlagen ohne eines fehl. Schließt **Send Avatar References** Videos ein, heißt diese Option **Prompt only (avatar from Send Avatar References)** und beginnt vom Avatar aus.
 
-Ist **Medien-Prompts vor dem Senden aussetzen** an, prüfst du den Selfie-Prompt zusammen mit dem Clip-Prompt.
+Ist **Bild- und Video-Prompts prüfen** an, prüfst du den Selfie-Prompt zusammen mit dem Clip-Prompt.
 
-Bilder in anderen Formaten, etwa WebP, werden für den Videodienst umgewandelt. Eine Videonachricht ist eine Videoanfrage, plus eine Bildanfrage, wenn sie mit einem neuen Selfie beginnt. Dein **Prompt Model** schreibt den Videoprompt, und seine Anweisungen stehen unter **Einstellungen → Bilder und Videos → Prompt-Überschreibungen** bei **Video-Generierungs-Prompt-Überride** (siehe [Prompt-Überschreibungen für Bild und Video](../media/prompt-overrides.md)).
+Bilder in anderen Formaten, etwa WebP, werden für den Videodienst umgewandelt. Eine Videonachricht ist eine Videoanfrage, plus eine Bildanfrage, wenn sie mit einem neuen Selfie beginnt. Dein **Prompt Model** schreibt den Videoprompt, und seine Anweisungen stehen unter **Einstellungen → Bilder und Videos → Prompt-Überschreibungen** bei **Vorlagen für Video-Prompts** (siehe [Prompt-Überschreibungen für Bild und Video](../media/prompt-overrides.md)).
 
 ## Referenz: das Selfie-Tag
 

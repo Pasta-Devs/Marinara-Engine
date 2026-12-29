@@ -32,17 +32,17 @@ Game Mode 是三种聊天模式之一（Conversation(对话模式)、Roleplay(�
 - **内置模型提供的场景效果。** Marinara 可以在你自己的电脑上跑一个小模型，免费挑选背景和音乐。下载之后，它就成为默认的 **Scene effects model**(场景效果模型)。在那之前，默认是 **Skip - use inline tags from GM**(跳过，使用 GM 的行内标签)。见[内置模型设置](../connections/local-model.md)。
 - **分镜。** 下载 Storyboard 智能体，然后为这局游戏开启它。见 [Storyboard 智能体指南](storyboard.md)。
 - **视频。** 只有场景视频或动态分镜才需要视频账号。
-- **音乐。** **Music DJ** 智能体会播放来自 Spotify 或本地音乐文件夹的音乐。
+- **音乐。** **Music DJ** 智能体会播放来自 Spotify、YouTube 或本地音乐文件夹的音乐。
 
 ## 开始一局游戏
 
-1. 在聊天侧边栏打开 **GM** 选项卡，点击 **+** 按钮（**New Game**）。也可以在主屏幕上点击 **Game**。设置向导随即打开。见[管理聊天](../chats/managing-chats.md)。
+1. 点击顶栏中的 **Chats**(聊天)，打开 **GM** 选项卡，再点击 **Add**(添加)（**+** 按钮）。也可以在主屏幕上点击 **Game**。设置向导随即打开。见[管理聊天](../chats/managing-chats.md)。
 2. 在第一步选择运行 GM 的 **Model**(模型)。选一个之前添加过的账号。列表为空的话，先添加一个。世界生成建议选一个能力强的付费模型（见[怎么选模型](#choosing-a-model)）。
 3. 每一步都点击 **Next**(下一步)。其他字段都有默认值，所以可以一路点过去。
 4. 在最后一步点击 **Create world**(创建世界)。Marinara 构建世界时，按钮会显示 **Generating World…**。这是发给模型的一次大请求，所以要等它完成。
 5. 世界准备好后，游戏界面会显示 **Start Game**(开始游戏)。点击它，GM 就会写出第一条消息。
 
-如果开着自定义 HUD 小组件（默认开启），**Start Game** 下方会有一个 **Review Starting Widgets**(检查初始小组件) 按钮。可以跳过它，也可以先用它修改初始小组件。见 [Game Mode：HUD 小组件](hud-widgets.md)。
+如果开着自定义 HUD 小组件（默认开启），**Start Game** 下方会有一个 **Review starting widgets**(审阅初始小组件) 按钮。可以跳过它，也可以先用它修改初始小组件。见 [Game Mode：HUD 小组件](hud-widgets.md)。
 
 > **提示：** 第一次玩 Game Mode 的话，**Game Master Mode**(游戏主持人模式) 就留在 **Standalone GM**。Marinara 会替你造一个毒舌的旁白。
 
@@ -74,6 +74,8 @@ Game Mode 是三种聊天模式之一（Conversation(对话模式)、Roleplay(�
 
 下载了 [World Maps](../agents/hierarchical-maps.md) 智能体并开启 **Enable Agents** 后，**Features** 步骤还可以起草一份 **Hierarchical world map**(分层世界地图)、使用已保存的地图模板，或者关联一个共享世界。
 
+<a id="defaults-worth-knowing"></a>
+
 ### 值得先了解的默认值
 
 | 设置项 | 默认值 | 说明 |
@@ -90,7 +92,7 @@ Game Mode 是三种聊天模式之一（Conversation(对话模式)、Roleplay(�
 | Scene effects model | Built-in model | 下载之后才是。在那之前，默认是 **Skip - use inline tags from GM**。 |
 | Enable Agents | Off | 开启后才能看到智能体卡片。 |
 | Illustrator | Off | 需要 Illustrator 智能体和一个图像账号。 |
-| Music DJ | Off | 需要 Spotify 或本地音乐文件夹。 |
+| Music DJ | Off | 需要 Spotify、YouTube 的 API 密钥或本地音乐文件夹。 |
 | Custom HUD Widgets | On | 模型会为新世界设计状态小组件。 |
 | Quick Time Events | On | 使用屏幕阅读器或不想限时游玩时关闭。 |
 | Start Muted | Off | 开局时所有音频静音。 |
@@ -128,7 +130,7 @@ Game Mode 是三种聊天模式之一（Conversation(对话模式)、Roleplay(�
 
 **GM Prompt** 编辑器会预览所选呈现方式的提示词。不改动这段文字，内置预设就保持选中。一旦编辑，你的文字就会覆盖预设。
 
-设置完成后，另一套单镜动画组合仍然可用：Animation Planner 选 **Anime Episode Director**，Storyboard Video Prompt 选 **Anime Game Video**。
+设置完成后，另一套单镜动画组合仍然可用：**Animation planner**(动画规划器) 选 **Anime Episode Director**，Storyboard Video Prompt 选 **Anime Game Video**。
 
 ## 玩第一个回合
 
@@ -152,9 +154,9 @@ GM 正在写作时，可以用 **Interrupt**(打断) 按钮插话。输入的内
 
 1. 点击 **Interrupt**。一个标题为 **Attempt to Interrupt?**(要尝试打断吗？) 的窗口会打开。
 2. 选择一项：
-   - **No**(否) 取消操作，让 GM 继续写。
+   - **取消**：让 GM 继续写。
    - **Force interrupt**(强制打断) 立即停止叙述，不会告诉 GM 你打断了它。输入框会出现绿色边框。
-   - **Yes**(是) 尝试在故事中打断，GM 可能阻止这次行动。输入框变红，应用会提示“using dice recommended”，同时骰子按钮闪动。掷骰可以帮上忙。
+   - **尝试中断**：在故事中尝试打断，GM 可能阻止这次行动。输入框变红，应用会提示“using dice recommended”，同时骰子按钮闪动。掷骰可以帮上忙。
 3. 输入消息并发送。
 
 改变主意时，按 **Resume**(继续)。这会取消尚未提交的打断，让叙述继续。
@@ -235,7 +237,7 @@ Claude 和 Grok 订阅账号不支持原生工具调用。相关控件会说明�
 2. 再试一次。有些失败只是偶发。
 3. 把过长的背景设定或偏好内容缩短。输入太长，留给 JSON 的余地就少了。
 
-如果某次调用差一点就成功了，Marinara 会提供一个 **Repair JSON**(修复 JSON) 窗口，里面是带行号的编辑器和模型的原始输出。状态行会告诉你 JSON 是否合法，或者显示解析错误。点击 **Format**(格式化) 可以把合法的 JSON 整理整齐，然后点击 **Apply Repaired JSON**(应用修复后的 JSON)，直接用你改好的版本，不必为重试付费。会话摘要和其他结构化调用也会出现 **Repair JSON**。更多解决办法见 [Marinara Engine 故障排查](../TROUBLESHOOTING.md)。
+如果某次调用差一点就成功了，Marinara 会提供一个 **Repair Game Setup JSON**(修复游戏设置的 JSON) 窗口，里面是带行号的编辑器和模型的原始输出。状态行会告诉你 JSON 是否合法，或者显示解析错误。点击 **Format**(格式化) 可以把合法的 JSON 整理整齐，然后点击 **Apply Repaired JSON**(应用修复后的 JSON)，直接用你改好的版本，不必为重试付费。会话摘要和其他结构化调用会出现类似的窗口，比如 **Repair Session 2 Summary JSON**。更多解决办法见 [Marinara Engine 故障排查](../TROUBLESHOOTING.md)。
 
 ### 明明选了黑暗基调，GM 却讲得很欢快
 

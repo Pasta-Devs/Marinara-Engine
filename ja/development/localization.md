@@ -57,6 +57,7 @@ packages/client/src/localization/locales/en.json
 - 翻訳するのは値だけです。意味ベースのキー名は変更しません。
 - `{{name}}`のような補間トークンと、`<strong>`のようなリッチテキストのタグはそのまま残します。
 - 翻訳キーはアルファベット順に並べたままにします。
+- 英語の`_one`と`_other`のキーより多くの複数形を持つ言語があります。足りない形は、追加のキーとして加えます。たとえばポーランド語では`chats.count_few`と`chats.count_many`です。省いた形には、`_other`のテキストが表示されます。
 - Marinara Engineのような製品名は変更しません。プロジェクトが公式の訳名を採用した場合だけ例外です。
 - `en.json`の意味とトーンに合わせます。英語の原文にない動作や約束を足さないでください。
 - 訳したラベルがデスクトップでもモバイルでも収まるか確かめます。
@@ -159,7 +160,7 @@ pnpm localization:ui-check
 `SETTINGS_SEARCHABLE_CONTROLS`から読み取ります。そこにある各コントロールは、英語の`label`と`description`の隣に`labelKey`と
 `descriptionKey`を持ちます。英語のテキストが同じなら、そのコントロールの既存のキーを再利用してください。そうでなければ、コントロールIDを
 camelCaseにして、`settings.search.<id>.label`または`.description`を`en.json`に追加します(例:
-`settings.search.hideChatHelpButton.description`)。コントロールにキーがない場合、キーが`en.json`にない場合、レジストリーの英語が
+`settings.search.musicPlayer.description`)。コントロールにキーがない場合、キーが`en.json`にない場合、レジストリーの英語が
 `en.json`のテキストと一致しなくなった場合は、`pnpm localization:check`が失敗します。
 
 ## ダウンロードして追加するエージェントの画面

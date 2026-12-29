@@ -8,7 +8,7 @@
 
 External Extensions는 [서드파티 가져오기 허용](personal-extensions.md#allow-third-party-imports)에 나오는 두 안전 단계를 모두 완료할 때까지 숨겨져 있습니다. 두 단계는 `.env`의 `ENABLE_EXTERNAL_EXTENSIONS=true`와 **Settings → Advanced → Danger Zone**(설정 → 고급 → 위험 구역)의 **Allow third-party extension imports**(서드파티 확장 가져오기 허용)입니다.
 
-확장 기능을 가져오고 관리하려면 localhost 접근이나 관리자 시크릿도 필요합니다. 휴대전화, LAN 주소 또는 원격 브라우저에서 사용한다면 서버에 `ADMIN_SECRET`을 설정하고 **Settings → Advanced → Admin Access**(설정 → 고급 → 관리자 접근)에 같은 값을 입력하세요.
+확장 기능을 가져오고 관리하려면 localhost 접근이나 관리자 시크릿도 필요합니다. 휴대전화, LAN 주소 또는 원격 브라우저에서 사용한다면 서버에 `ADMIN_SECRET`을 설정하고 **Settings → Advanced → Server & Updates → Admin Access**(설정 → 고급 → 서버 및 업데이트 → 관리자 접근)에 같은 값을 입력하세요.
 
 작업을 수행할 수 있는 런타임 중 권한이 가장 적은 것을 선택하세요.
 
@@ -97,7 +97,7 @@ marinara.onCleanup(() => panel.remove());
 1. **Settings → Addons → External Extensions**(설정 → 애드온 → 외부 확장)를 여세요.
 2. **Import Extension Folder**(확장 폴더 가져오기)를 선택해 `Hello Panel`을 지정하거나, 폴더를 ZIP으로 압축한 뒤 **Import Extension File**(확장 파일 가져오기)로 가져오세요.
 3. 비활성화된 초안을 열어 매니페스트와 JavaScript를 검사하세요.
-4. **Review and Run**(검토 및 실행)을 선택하고 표시된 정확한 해시를 승인하세요.
+4. **Enable**(활성화)을 선택하고, 표시된 해시를 확인한 다음 **Run Exact Code**(이 코드 그대로 실행)를 선택하세요.
 5. Extensions 메뉴를 열고 **Hello Panel**을 선택하세요.
 
 같은 실행 가능 예제는 저장소의 `docs/examples/personal-extensions/browser-minimal/`에 있습니다.
@@ -119,6 +119,7 @@ marinara.onCleanup(() => panel.remove());
 | `ui.registerContribution(options)` | 안전한 버튼, Extensions 메뉴 항목 또는 Marinara가 렌더링하는 패널 추가 |
 | `ui.showWindow(options)` | 제한된 iframe 창 열기 |
 | `dice.registerFormat(options)` | `/roll`에 표기법 추가. 지정한 주사위는 Marinara가 굴림 |
+| `estimateTextTokens(text)` | 텍스트의 토큰 수 추정 |
 | `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` | 확장 기능이 멈출 때 제거되는 관리형 타이머 |
 | `onCleanup(callback)` | 추가 정리 로직 등록 |
 
@@ -150,7 +151,7 @@ marinara.onCleanup(() => panel.remove());
 
 ### Browser Extension으로 할 수 있는 일
 
-Browser Extension은 불투명 출처(opaque origin) 샌드박스 iframe 안의 전용 Worker에서 실행됩니다. Marinara의 페이지, DOM, 쿠키, 브라우저 저장소, 출처 API, 네트워크에는 접근할 수 없습니다. 쓸 수 있는 기능은 비공개 확장 기능 저장소, 로깅, 관리형 타이머, 정리 등록, 제한된 창, 안전한 호스트 기여 슬롯, 그리고 활성 채팅과 캐릭터 ID의 읽기 전용 스냅샷입니다. 활성 채팅의 캐릭터 카드나 선택한 페르소나에서 일부 필드를 받을 수도 있지만, 해당 권한을 선언하고 승인받은 경우에만 가능합니다.
+Browser Extension은 불투명 출처(opaque origin) 샌드박스 iframe 안의 전용 Worker에서 실행됩니다. Marinara의 페이지, DOM, 쿠키, 브라우저 저장소, 출처 API, 네트워크에는 접근할 수 없습니다. 쓸 수 있는 기능은 비공개 확장 기능 저장소, 로깅, 관리형 타이머, 정리 등록, 제한된 창, 안전한 호스트 기여 슬롯, 주사위 형식, 텍스트 토큰 수 추정, 그리고 활성 채팅과 캐릭터 ID의 읽기 전용 스냅샷입니다. 활성 채팅의 캐릭터 카드나 선택한 페르소나에서 일부 필드를 받을 수도 있지만, 해당 권한을 선언하고 승인받은 경우에만 가능합니다.
 
 확장 기능은 `marinara.ui.registerContribution(...)`으로 상단 바나 사이드 패널 동작, Extensions 메뉴 항목, 오른쪽에 계속 표시되는 패널을 추가할 수 있습니다. Marinara는 이 화면 요소를 현재 테마와 정해진 컨트롤 묶음으로 렌더링합니다. 그 컨트롤은 제목, 텍스트, 서식이 고정된 출력, 버튼, 텍스트 입력란, 선택 목록, 토글, 슬라이더, 색상 컨트롤, 여백입니다. 확장 기능이 제공하는 것은 콘텐츠와 상태뿐이며, HTML, CSS, URL, React 컴포넌트, 호스트 이벤트 핸들러는 제공하지 않습니다.
 
@@ -198,7 +199,7 @@ const panel = marinara.ui.registerContribution({
 marinara.onCleanup(() => panel.remove());
 ```
 
-간단한 동작에는 `kind: "button"`을, Extensions 메뉴 동작에는 `kind: "menu-item"`을 사용하세요. 같은 확장 기능 리비전에 있는 기존 기여를 실행하는 Command Center 항목에는 `kind: "command"`를 사용하세요. 명령에는 `targetContributionId`가 필요하며 `onActivate`나 `onEvent`를 쓸 수 없습니다.
+간단한 동작에는 `kind: "button"`을, Extensions 메뉴 동작에는 `kind: "menu-item"`을 사용하세요. 같은 확장 기능 리비전에 있는 기존 기여를 실행하는 검색창(<kbd>Ctrl</kbd>+<kbd>K</kbd>) 항목에는 `kind: "command"`를 사용하세요. 명령에는 `targetContributionId`가 필요하며 `onActivate`나 `onEvent`를 쓸 수 없습니다.
 
 ```js
 marinara.ui.registerContribution({
@@ -264,7 +265,7 @@ marinara.onCleanup(unsubscribe);
 
 채팅 ID와 캐릭터 ID는 항상 제공되므로, 확장 기능이 자기 비공개 저장소를 ID별로 나눠 쓸 수 있습니다. `characters`와 `persona` 레코드 필드에는 [컨텍스트 기능](#context-capabilities)의 선택적 권한이 필요합니다.
 
-캐릭터 스냅샷에는 `id`, `name`, `description`, `personality`, `scenario`, `firstMessage`, `exampleDialogue`, `creator`, `characterVersion`, `tags`, `backstory`, `appearance`, `aboutMe`, `conversationDisplayName`만 들어갑니다. 페르소나 스냅샷에는 `id`, `name`, `description`, `personality`, `scenario`, `backstory`, `appearance`, `tags`, `aboutMe`, `conversationDisplayName`만 들어갑니다. 텍스트는 샌드박스 브리지를 넘기 전에 길이가 제한됩니다.
+캐릭터 스냅샷에는 `id`, `name`, `description`, `personality`, `scenario`, `firstMessage`, `exampleDialogue`, `creator`, `characterVersion`, `tags`, `backstory`, `appearance`, `aboutMe`, `conversationDisplayName`만 들어갑니다. 페르소나 스냅샷에는 `id`, `source`(`persona` 또는 `character`), `name`, `description`, `personality`, `scenario`, `backstory`, `appearance`, `tags`, `aboutMe`, `conversationDisplayName`만 들어갑니다. 텍스트는 샌드박스 브리지를 넘기 전에 길이가 제한됩니다.
 
 Marinara는 메시지, 제작자 노트, 시스템 프롬프트, 후행 지시문, 주석, 아바타 경로, 캐릭터나 페르소나 라이브러리 전체, 선언하지 않은 필드, 채팅 메타데이터, 데이터베이스 핸들, 네트워크 접근, 변경 작업을 절대 넘기지 않습니다. 컨텍스트 업데이트는 승인된 코드 해시에 묶여 있으며, 활성 채팅이나 그 채팅의 캐릭터 목록, 선택된 페르소나가 바뀔 때 전달됩니다.
 

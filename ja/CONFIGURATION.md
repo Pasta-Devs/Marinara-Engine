@@ -17,7 +17,7 @@ Marinaraは初回起動時に空の`.env`を作成します。各行は`KEY=valu
 | 公式のDockerイメージまたはPodmanイメージ | `/app/data/.env`(データと同じボリュームの中) |
 | Androidアプリ、iPhoneとiPadのアプリ | ありません。スマートフォンには、編集できるこのファイルがありません。 |
 
-1. プロジェクトのルートフォルダーにある`.env.example`を開きます。すべての設定とそのデフォルト値が並んでいます。デスクトップアプリやコンテナーの場合は、[GitHubの`.env.example`](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example)を参照してください。
+1. プロジェクトのルートフォルダーにある`.env.example`を開きます。ほとんどの設定とそのデフォルト値が並んでいます。デスクトップアプリやコンテナーの場合は、[GitHubの`.env.example`](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example)を参照してください。
 2. 必要な行を`.env`にコピーします。
 3. `=`の後ろの値を変更して、ファイルを保存します。
 
@@ -37,7 +37,7 @@ BASIC_AUTH_PASS=correct-horse-battery-staple
 
 ## 再起動とホットリロード
 
-Marinaraは実行中も`.env`を監視しています。ほとんどの設定は、再起動しなくてもほぼすぐに反映されます。変更のたびに、ログに`[env-watcher]`の行が出ます。監視を開始できない場合、サーバーは30秒ごとにファイルを確認し、そのことをログに出力します。
+Marinaraは実行中も`.env`を監視しています。ほとんどの設定は、再起動しなくてもほぼすぐに反映されます。`LOG_LEVEL=info`または`debug`の場合、変更のたびにログに`[env-watcher]`の行が出ます。監視を開始できない場合、サーバーは30秒ごとにファイルを確認し、そのことをログに出力します。
 
 別のコンピューターから編集した場合や、コンテナーのバインドマウントの中を編集した場合などに、編集が反映されないときは`MARINARA_ENV_WATCH=poll`を設定してください。監視をオフにするには、`MARINARA_ENV_WATCH=0`を設定します。どちらも上級者向けの設定です。
 
@@ -171,7 +171,7 @@ Marinaraはデータをそのままの形のJSONファイルとして保存す�
 
 ## 特権API(ADMIN_SECRET)
 
-バックアップ、データの消去、アップデートの適用、テーマのインストールなど、破壊的な操作や危険な操作には、通常のアクセス確認に加えて追加の秘密の値が必要です。サーバーが動いているコンピューター上の**Settings → Advanced → Admin Access**(設定 → 詳細設定 → 管理者アクセス)で作成するか([Admin Access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)を参照)、サーバー側に長いランダムな値を設定します。
+バックアップ、データの消去、アップデートの適用、テーマのインストールなど、破壊的な操作や危険な操作には、通常のアクセス確認に加えて追加の秘密の値が必要です。サーバーが動いているコンピューター上の**Settings → Advanced → Server & Updates → Admin Access**(設定 → 詳細設定 → サーバーとアップデート → 管理者アクセス)で作成するか([Admin Access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)を参照)、サーバー側に長いランダムな値を設定します。
 
 ```text
 ADMIN_SECRET=replace-this-with-a-long-random-secret
@@ -201,7 +201,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 | 変数 | デフォルト | 説明 |
 | --- | --- | --- |
 | `PROVIDER_LOCAL_URLS_ENABLED` | `false` | AIサービスのURLが、プライベートアドレスやLANのアドレスに接続できるようにします。Androidではデフォルトでオンです。 |
-| `IMAGE_LOCAL_URLS_ENABLED` | `false` | 画像サービスのURLが、プライベートアドレスやLANのアドレスに接続できるようにします。プライベートアドレスの結果URLは、引き続きサービスのオリジンと完全に一致する必要があります。 |
+| `IMAGE_LOCAL_URLS_ENABLED` | `false` | 画像サービスのURLが、プライベートアドレスやLANのアドレスに接続できるようにします。ComfyUI、SwarmUI、SD Web UI、Draw Thingsは、この設定がなくても使えます。プライベートアドレスの結果URLは、引き続きサービスのオリジンと完全に一致する必要があります。 |
 | `TTS_LOCAL_URLS_ENABLED` | `false` | 音声合成のURLが、プライベートアドレスやLANのアドレスに接続できるようにします。PocketTTSとOpenAI互換の音声のアドレスは、この設定がなくても使えます。 |
 | `STT_LOCAL_URLS_ENABLED` | `false` | 音声認識(Speech to text)サーバーのURLが、プライベートアドレスやLANのアドレスに接続できるようにします。同じコンピューター上のサーバーは、この設定がなくても使えます。 |
 | `DEEPLX_LOCAL_URLS_ENABLED` | `false` | DeepLXの翻訳URLが、プライベートアドレスやLANのアドレスに接続できるようにします。 |

@@ -55,13 +55,13 @@ Conversationを開き、Chat Settings(チャット設定)で**Schedule timezone*
 
 いいえ。スケジュールはキャラクターに属するので、そのキャラクターとのConversationチャットはすべて同じスケジュールを使います。編集は**Character Editor → Convo → Weekly schedule**(キャラクターエディター → Convo → 週間スケジュール)で行います。
 
-1つのチャットだけですぐに返信がほしい場合は、そのチャットのChat Settingsで**Conversation schedules**(Conversationのスケジュール)をオフにします。**dnd**のような手動のステータス設定は引き続き適用され、すべてのチャットでそのキャラクターに属します。解除するには**clear**を使います。
+1つのチャットだけですぐに返信がほしい場合は、そのチャットのChat Settingsで**Schedules**(スケジュール)をオフにします。**dnd**のような手動のステータス設定は引き続き適用され、すべてのチャットでそのキャラクターに属します。解除するには**clear**を使います。
 
 ## Marinaraを使うにはAPIキーが必要ですか?
 
-オンラインのAIサービスを使う場合は必要です。**APIキー**とは、AIサービスが発行する秘密の文字列で、Marinaraがそのサービスのアカウントを使えるようにします。チャットを始めるには、アカウントが1つ以上必要です。**Connections**(接続)を開き、**Add**(追加)をクリックし、サービスを選んでキーを貼り付け、**Connect**(接続)をクリックします。[AIプロバイダーへの接続](connections/connecting-to-a-provider.md)を参照してください。
+オンラインのAIサービスの多くで必要です。**APIキー**とは、AIサービスが発行する秘密の文字列で、Marinaraがそのサービスのアカウントを使えるようにします。チャットを始めるには、アカウントが1つ以上必要です。**Connections**(接続)を開き、**Add**(追加)をクリックし、サービスを選んでキーを貼り付け、**Connect**(接続)をクリックします。[AIプロバイダーへの接続](connections/connecting-to-a-provider.md)を参照してください。
 
-キーが不要な選択肢もあります。サブスクリプション方式の選択肢(Claude、ChatGPT、Grok)は、コマンドラインツールでサインインします。**Built-in model**(内蔵モデル)は、自分のコンピューター上で動きます。[内蔵モデルのセットアップ](connections/local-model.md)を参照してください。
+自分のキーが不要な選択肢もあります。**AI Horde**は無料で、アカウントがなくても使えます。サブスクリプション方式の選択肢(Claude、ChatGPT、Grok)は、コマンドラインツールでサインインします。**Built-in model**(内蔵モデル)は、自分のコンピューター上で動きます。[内蔵モデルのセットアップ](connections/local-model.md)を参照してください。
 
 ## 対応しているAIプロバイダーは?
 
@@ -131,7 +131,7 @@ Professor Mariは、ホーム画面に組み込まれたアシスタントです
 
 ## 通話でキャラクターに声を出してもらえますか?
 
-はい。Conversationモードで使えます。**Connections**(接続)で**Voice**(音声)の役割にモデルを設定しておく必要があります。マイクの音声認識を含む手順は、[通話](conversation/calls.md)を参照してください。
+はい。Conversationモードで使えます。**Agents → Agent Organizer**から**Calls**をインストールします。**Connections**(接続)で**Voice**(音声)の役割にモデルを設定しておく必要もあります。マイクの音声認識を含む手順は、[通話](conversation/calls.md)を参照してください。
 
 ## Marinaraは画像を生成できますか?
 

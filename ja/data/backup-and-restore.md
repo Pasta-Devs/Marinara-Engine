@@ -172,7 +172,7 @@ Marinaraは、オンにしてまもなく最初のバックアップを作りま
 
 `.encryption-key`ファイルは`storage`フォルダーと一緒に置いてください。そうしないと、保存済みのAPIキーを読み取れません。iPhoneやiPadのアプリのバックアップにはこのファイルがないため、APIキーを入力し直してください。
 
-**Backup & Restore**の**Existing backups**一覧は、通常は空です。この一覧は使う必要がありません。
+**Backup & Restore**の**Existing backups**(既存のバックアップ)一覧には、[データを消去](clearing-data.md)したときに**Save a backup first**(先にバックアップを保存)が作ったバックアップのフォルダーが表示されます。この一覧で削除するまで、フォルダーは残ります。
 
 ## 関連ガイド
 

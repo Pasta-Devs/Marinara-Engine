@@ -27,7 +27,7 @@ Conversation(对话模式) 是即时通讯风格的聊天模式：一个或多�
 
 打开 **Generate Schedules**，然后在出现的字段中选择你的时区。在 **Chat Settings** 中，同一个开关叫 **Schedules**(日程)。日程以及自主消息的每日上限见[角色日程与自主消息](schedules.md)。
 
-之后可以在 **Chat Settings → Autonomous Messaging**(自主消息设置) 中修改这些选项。如果角色发消息太频繁，请在那里关闭 **Autonomous Messages**，或把你的在线状态设为 **Do Not Disturb**(勿扰)。
+之后可以在 **Chat Settings → Autonomous Messaging**(自主消息设置) 中修改 **Autonomous Messages** 和 **Schedules**，在 **Chat Settings → Agents** 中修改 **Commands**。如果角色发消息太频繁，请关闭 **Autonomous Messages**，或把你的在线状态设为 **Do Not Disturb**(勿扰)。
 
 <a id="choose-which-commands-a-character-can-use"></a>
 ## 选择角色可以使用的命令

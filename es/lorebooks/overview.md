@@ -15,7 +15,7 @@ La coincidencia por palabra clave funciona con cualquier modelo y no necesita co
 ## Crear un lorebook y agregar una entrada
 
 1. Abre el panel **Lorebooks** desde la barra superior.
-2. Haz clic en **New** (Nuevo: el icono del signo más). Se abre la ventana **Create lorebook** (Crear lorebook).
+2. Haz clic en **Add** (Añadir: el icono del signo más). Se abre la ventana **Create lorebook** (Crear lorebook).
 3. Escribe un **Name** (Nombre). Este campo es obligatorio.
 4. Agrega una **Description** (Descripción) si quieres.
 5. Elige una **Category** (Categoría). La predeterminada es **Other**. Si vas a vincular este lorebook a un personaje, elige **Character**, porque el selector del personaje solo muestra esa categoría.
@@ -40,7 +40,7 @@ La IA recibe las entradas de un lorebook solo cuando el lorebook está activo en
 | --- | --- | --- |
 | Global | El interruptor **Global** de la pestaña **Overview** (Descripción general) del lorebook | Todos los chats |
 | Vinculado | La pestaña **Overview** del lorebook, o el editor del personaje o de la persona | Los chats con ese personaje o esa persona |
-| Agregado a un chat | **Chat Settings → Lorebooks** (Ajustes del chat → Lorebooks) | Solo ese chat |
+| Agregado a un chat | **Chat Settings → Lorebooks** (Ajustes del chat → Lorebooks), o el botón de chat de una fila del panel **Lorebooks** | Solo ese chat |
 
 Un lorebook no puede ser global y estar vinculado a la vez. Activar **Global** borra sus vínculos con personajes y personas al guardar.
 
@@ -72,7 +72,7 @@ El panel **Semantic search (embeddings)** (Búsqueda semántica: embeddings), de
 
 ## Añadir una imagen a un lorebook
 
-La imagen aparece en el panel **Lorebooks**, en la biblioteca de lorebooks y en los selectores de lorebooks.
+La imagen aparece en el panel **Lorebooks** y en los selectores de lorebooks.
 
 1. Abre el lorebook y quédate en la pestaña **Overview** (Vista general). **Image** (Imagen) es la primera sección.
 2. Haz clic en **Upload image** (Subir imagen) y elige un archivo o haz clic en **Generate with AI** (Generar con IA) para crear una portada con tu conexión de generación de imágenes. **Generate with AI** está desactivado hasta que configures una conexión.
@@ -81,23 +81,15 @@ La imagen aparece en el panel **Lorebooks**, en la biblioteca de lorebooks y en 
 
 Una imagen nueva aparece sin recortar. Para quitar la imagen, haz clic en **Remove** (Quitar).
 
-<a id="the-lorebook-library"></a>
-
-## La biblioteca de lorebooks
-
-La biblioteca de lorebooks muestra en una página completa tus lorebooks con sus imágenes, descripciones y número de entradas. Ábrela con **Open Library** (Abrir biblioteca) en la parte superior del panel **Lorebooks**.
-
-Haz clic en un lorebook para verlo más grande. **Edit Lorebook** (Editar lorebook) abre el editor y la flecha de regreso te devuelve a la biblioteca. **Active** (Activo) activa o desactiva el lorebook para todos los chats, igual que su interruptor **Enabled**.
-
 ## El panel Lorebooks
 
-En la parte superior del panel, **Download** (Descargar) abre el Card Browser con los lorebooks disponibles para descargar (consulta [Importar y exportar lorebooks](import-export.md#download-a-lorebook-from-chub)) y **Open Library** abre la [biblioteca de lorebooks](#the-lorebook-library).
+En la parte superior del panel, **Download** (Descargar) abre el Card Browser con los lorebooks disponibles para descargar (consulta [Importar y exportar lorebooks](import-export.md#download-a-lorebook-from-chub)).
 
-Debajo hay tres botones de icono que muestran su nombre cuando pasas el cursor sobre ellos.
+Debajo hay dos botones.
 
-- **New** abre la ventana **Create lorebook**.
-- **Import** (Importar) abre la ventana **Import lorebook** (Importar lorebook). Consulta [Importar y exportar lorebooks](import-export.md).
-- **Select** (Seleccionar) activa la selección múltiple, para que puedas usar **Enable** (Activar), **Disable** (Desactivar), exportar o eliminar varios lorebooks a la vez.
+- **Add** abre la ventana **Create lorebook**.
+- **Import / Export** (Importar / Exportar) importa archivos de lorebook o exporta lorebooks. Consulta [Importar y exportar lorebooks](import-export.md).
+- **More actions** (Más acciones: los tres puntos) tiene **Select lorebooks** (Seleccionar lorebooks), que activa la selección múltiple, para que puedas usar **Enable** (Activar), **Disable** (Desactivar), **Move** (Mover), **Export** (Exportar) o **Delete** (Eliminar) con varios lorebooks a la vez.
 
 Debajo de los botones:
 
@@ -105,7 +97,13 @@ Debajo de los botones:
 - **Sort order** (Orden) ofrece **Manual order** (Orden manual), **A-Z**, **Z-A**, **Newest**, **Oldest** , **Most tokens** (Más tokens) y **Fewest tokens** (Menos tokens). La ordenación por tamaño usa el tamaño estimado de todas las entradas de un lorebook, incluidas las desactivadas. La estimación también aparece en cada fila. Con **Manual order**, arrastra los lorebooks a su lugar, o usa <kbd>Alt</kbd>+<kbd>Up</kbd> y <kbd>Alt</kbd>+<kbd>Down</kbd>.
 - **New Folder** (Nueva carpeta) crea una carpeta de biblioteca. Arrastra un lorebook sobre ella. En un teléfono, mantén pulsado el lorebook y luego arrástralo. Estas carpetas son distintas de las carpetas de entradas que hay dentro de un lorebook. Las carpetas pueden contener carpetas: consulta [Carpetas dentro de carpetas](../characters/library-organization.md#folders-inside-folders).
 
-Cada fila tiene los botones **Copy** (Copiar: duplica el lorebook) y **Delete** (Eliminar). Aparecen cuando pasas el cursor sobre la fila y en los teléfonos siempre están visibles. Un lorebook desactivado muestra una insignia **OFF**. Haz clic en la imagen para subirla o reemplazarla.
+Cada fila tiene un botón que agrega el lorebook al chat abierto, **Copy** (Copiar: duplica el lorebook) y **Delete** (Eliminar). Aparecen cuando pasas el cursor sobre la fila y en los teléfonos siempre están visibles. Un lorebook desactivado muestra una insignia **OFF**. Haz clic en la imagen para subirla o reemplazarla.
+
+### Vista de cuadrícula
+
+Los botones **List view** (Vista de lista) y **Grid view** (Vista de cuadrícula) están al final del encabezado **Lorebooks**, encima de la lista. La cuadrícula muestra una imagen por lorebook, con más columnas cuanto más ancho es el panel.
+
+Haz clic en una imagen para ver el lorebook más grande. **Edit Lorebook** (Editar lorebook) abre el editor. **Active** (Activo) activa o desactiva el lorebook para todos los chats, igual que su interruptor **Enabled**.
 
 ### Hacer flotar el panel Lorebooks (computadora)
 

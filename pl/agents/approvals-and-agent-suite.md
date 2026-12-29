@@ -70,7 +70,7 @@ Wynik trafia do bloku jako niezapisana wersja robocza. Przejrzyj go, a potem kli
 
 ## Podgląd panelu Cached prompt injections
 
-Zanim powstanie odpowiedź, część agentów zapisujących dane dopisuje tekst do promptu (tekstu, który Marinara wysyła do AI). Robią tak zwłaszcza **Prose Guardian**, **Narrative Director** i własni agenci od wstawiania tekstu. Panel **Cached prompt injections** pokazuje ten tekst dla najnowszej odpowiedzi. To widok do diagnostyki.
+Zanim powstanie odpowiedź, część agentów dopisuje tekst do promptu (tekstu, który Marinara wysyła do AI). Robią tak zwłaszcza **Knowledge Retrieval**, **Knowledge Router** i własni agenci od wstawiania tekstu. Panel **Cached prompt injections** pokazuje ten tekst dla najnowszej odpowiedzi. To widok do diagnostyki.
 
 Zanim zaczniesz: włącz **Debug mode** (tryb diagnostyczny). Zobacz [Agenci: pomocnicy AI w czatach](agents-overview.md#tell-whether-an-agent-ran). W czacie Roleplay otwórz zakładkę **Injections** (wstawienia do promptu) w **Agent activity** (aktywność agentów). Zobacz [Agent activity](../roleplay/getting-started.md#agent-activity).
 

@@ -7,7 +7,7 @@
 ## カスタムエージェントの作り方
 
 1. **Agents**パネルを開きます。
-2. 上部にある**New**(新規)ボタン(プラスアイコン)をクリックします。全画面のエージェントエディターが開きます。
+2. 上部にある**Add**(追加)ボタン(プラスアイコン)をクリックします。全画面のエージェントエディターが開きます。
 3. タイトル欄に名前を入力します。たとえば`Weather Reporter`のようにします。
 4. **Description**(説明)と**Author**(作者)を記入します。
 5. **Pipeline Phase**(実行フェーズ)を選びます([Pipeline Phase](#pipeline-phase)を参照)。
@@ -34,21 +34,21 @@ Post-Processingのエージェントには、**Turn Data Access**(ターンデ�
 
 権限は、明示的にオンにしたときだけ使える機能です。どの権限も、トグルをオンにするまではブロックされたままです。
 
-- **Create lorebooks**: ロアの出力に対象が指定されていないとき、エージェントが作るロアブックを新しく作成します。
-- **Edit lorebooks**: ロアブックのエントリーを書き込むか、ロアブックの更新結果を返します。
-- **Edit messages**: 生成されたメッセージのテキストを置き換えるか、続きの選択肢を追加します。
-- **Edit trackers**: ゲーム、キャラクター、ペルソナ、カスタムの各トラッカーの状態を更新します。
-- **Frontend styling**: 生成中に一時的な視覚スタイルを適用します。
-- **Change chat backgrounds**: チャットの背景を変更して保存します。
-- **Change character sprites**: チャットに表示されるキャラクターとペルソナの表情を変更します。
-- **Control media playback**: Spotify、YouTube、手元の音楽を操作します。
-- **Control haptic devices**: 接続されたハプティックデバイスに、範囲を限定したコマンドを送ります。
-- **Edit About Me details**: チャットごとのAbout Meのテキストを変更します。公開されるカードの変更には、引き続き承認が必要です。
-- **Image generation**: 画像生成に画像プロンプトを送ります。
-- **Vectors/embeddings**: ベクトルのコンテキストを使います。ベクトルを使うと、Marinaraは意味からテキストを検索できます。
-- **Main prompt edits**: メインのモデルに送るプロンプトを編集します。
-- **Create character cards**: 新しいキャラクターカードを提案します。保存されるのは、内容を確認して受け入れたあとだけです。
-- **Choose active chat characters**: 現在のConversationまたはRoleplayの返信で、チャットに追加されたキャラクターのうちどれを有効にするかを選びます。
+- **Create lorebooks**(ロアブックを作成): ロアの出力に対象が指定されていないとき、エージェントが作るロアブックを新しく作成します。
+- **Edit lorebooks**(ロアブックを編集): ロアブックのエントリーを書き込むか、ロアブックの更新結果を返します。
+- **Edit chat messages**(チャットメッセージを編集): 生成されたメッセージのテキストを置き換えるか、続きの選択肢を追加します。
+- **Edit trackers**(トラッカーを編集): ゲーム、キャラクター、ペルソナ、カスタムの各トラッカーの状態を更新します。
+- **Change frontend styling**(フロントエンドのスタイルを変更): 生成中に一時的な視覚スタイルを適用します。
+- **Change chat backgrounds**(チャットの背景を変更): チャットの背景を変更して保存します。
+- **Change character sprites**(キャラクターのスプライトを変更): チャットに表示されるキャラクターとペルソナの表情を変更します。
+- **Control media playback**(メディアの再生を制御): Spotify、YouTube、手元の音楽を操作します。
+- **Control haptic devices**(ハプティクスデバイスを制御): 接続されたハプティックデバイスに、範囲を限定したコマンドを送ります。
+- **Edit About Me details**(About Meの詳細を編集): チャットごとのAbout Meのテキストを変更します。公開されるカードの変更には、引き続き承認が必要です。
+- **Trigger image generation**(画像生成を実行): 画像生成に画像プロンプトを送ります。
+- **Access vectors and embeddings**(ベクトルと埋め込みへのアクセス): ベクトルのコンテキストを使います。ベクトルを使うと、Marinaraは意味からテキストを検索できます。
+- **Edit the main prompt**(メインプロンプトを編集): メインのモデルに送るプロンプトを編集します。
+- **Create character cards**(キャラクターカードを作成): 新しいキャラクターカードを提案します。保存されるのは、内容を確認して受け入れたあとだけです。
+- **Choose active chat characters**(チャットで有効なキャラクターを選ぶ): 現在のConversationまたはRoleplayの返信で、チャットに追加されたキャラクターのうちどれを有効にするかを選びます。
 
 **Edit lorebooks**をオンにすると、**Lorebook Writer**(ロアブックへの書き込み)セクションが表示されます。**Allow lorebook entry writes**をオンにして、**Target lorebook**でロアブックを1つ選びます。エージェントが書き込めるのは、そのロアブックだけです。
 
@@ -60,7 +60,7 @@ Post-Processingのエージェントには、**Turn Data Access**(ターンデ�
 
 - **Context Injection**: 生成前にテキストを追加するか、生成後にメモを記録します。いちばん始めやすい種類です。
 
-**Edit messages**が必要な種類:
+**Edit chat messages**が必要な種類:
 
 - **Text Rewrite**: 返信のあとに、メッセージのテキストを置き換えます。
 - **Interactive Choices**: メッセージに続きの選択肢を追加します。
@@ -75,10 +75,10 @@ Post-Processingのエージェントには、**Turn Data Access**(ターンデ�
 
 それぞれ専用の権限が必要なその他の種類:
 
-- **Lorebook Update**(Edit lorebooks): ロアブックのエントリーを作成または更新します。
-- **Image Prompt**(Image generation): 画像生成にシーンを描かせます。
-- **Prompt Patch**(Main prompt edits): プロンプトのセクションを追加、先頭に挿入、または置き換えます。
-- **Frontend Style**(Frontend styling): 一時的なスタイル効果を適用します。
+- **Lorebook Update**(Edit lorebooksまたはCreate lorebooks): ロアブックのエントリーを作成または更新します。
+- **Image Prompt**(Trigger image generation): 画像生成にシーンを描かせます。
+- **Prompt Patch**(Edit the main prompt): プロンプトのセクションを追加、先頭に挿入、または置き換えます。
+- **Frontend Style**(Change frontend styling): 一時的なスタイル効果を適用します。
 - **Background Change**(Change chat backgrounds): 使える背景を選んで保存します。
 - **Sprite Change**(Change character sprites): チャットに表示される表情を変更します。
 - **Spotify Control**、**YouTube Control**、**Local Music Control**(Control media playback): 再生を操作します。
@@ -165,7 +165,7 @@ Post-Processingのエージェントには、**Turn Data Access**(ターンデ�
 
 ### チャット内での画像エージェントのコントロール
 
-**Image generation**の権限を持つエージェントには、**Chat Settings → Agents → Custom Agents**(チャット設定 → エージェント → カスタムエージェント)に2つのコントロールが追加されます。
+**Trigger image generation**の権限を持つエージェントには、**Chat Settings → Agents → Custom Agents**(チャット設定 → エージェント → カスタムエージェント)に2つのコントロールが追加されます。
 
 - **Image model**(画像モデル): このチャットでだけ、このエージェントの画像接続を上書きします。エージェント自身の設定を使うには、**Agent default**のままにします。チャットの**Image Style**(画像スタイル)も、カスタムエージェントの画像に適用されます。
 - **Camera button**(カメラボタン): 起動キーワードを待たずに、今すぐ画像を作ります。エージェントのテンプレートがプロンプトを書かなかった場合は、画像の代わりにエラートーストが表示されます。
@@ -206,7 +206,7 @@ Post-Processingのエージェントには、**Turn Data Access**(ターンデ�
 
 ## その他の設定
 
-- **Model override**(モデルの上書き): このエージェントだけ別のモデルを使います。たとえば、より安価なモデルです。空のままにすると、チャットのモデルを使います。エージェントは、その接続に保存された生成パラメーターを送信します。[エージェントのパラメーター](../prompts/generation-parameters.md#parameters-for-agents)を参照してください。
+- **Model override**(モデルの上書き): このエージェントだけ別のモデルを使います。たとえば、より安価なモデルです。空のままにすると、**Agents**の役割に設定したモデルを使い、それがなければチャットのモデルを使います。エージェントは、その接続に保存された生成パラメーターを送信します。[エージェントのパラメーター](../prompts/generation-parameters.md#parameters-for-agents)を参照してください。
 - **Agent Budget**(エージェントの予算): **Context Size**(コンテキストサイズ)は、エージェントが読む直近のメッセージ数です(デフォルトは5)。**Max Output Tokens**(最大出力トークン)は、エージェントの回答用に確保するトークン数です(デフォルトは4096、範囲は128から32768まで)。
 - **Add as Prompt Section**(プロンプトセクションとして追加): エージェントの最新の出力を、プロンプトプリセットに配置できるセクションとして使えるようにします。
 - **Context Sources**(コンテキストのソース): 指示以外にエージェントが読み取る情報です。**Characters**(キャラクター)と**Persona**(ペルソナ)には、それぞれ**Off**(オフ)、**Full card**(カード全体)、**Public Face**(周囲に知られている情報)の3つの選択肢があります。**Public Face**では、名前とカードの**Public Face**欄だけを送ります。その欄が空の場合は名前だけを送ります。書き方は[性格と物語](../characters/creating-and-editing-characters.md#personality--story)を参照してください。複数のエージェントが1つのリクエストを共有する場合、各ソースでは、その中で最も広い選択肢を使います。優先順は**Full card**、**Public Face**、**Off**です。
@@ -219,7 +219,7 @@ Post-Processingのエージェントには、**Turn Data Access**(ターンデ�
 このエージェントは、返信をすべてイギリス英語に書き換えます。
 
 1. 名前を`British English Editor`にします。
-2. **Custom Agent Abilities**で**Edit messages**をオンにします。
+2. **Custom Agent Abilities**で**Edit chat messages**をオンにします。
 3. **Result Type**で**Text Rewrite**を選びます。フェーズは**Post-Processing**に切り替わります。
 4. **Prompt Template**に次の内容を貼り付けます。
 
@@ -245,12 +245,12 @@ Marinaraは`editedText`を返信と差し替えます。`changes`のメモは、
 
 ## エージェントのインポートとエクスポート
 
-1つのエージェントをエクスポートするには、エディターの上部バーにある**Export agent**(エージェントのエクスポート)ボタン(アップロードアイコン)をクリックします。ファイルにはエージェントのプロンプトと設定が入り、カスタムツールの定義は含まれません。複数をエクスポートするには、**Agents**パネルの**Select agents**(エージェントの選択)を使い、対象を選んでエクスポートします。
+1つのエージェントをエクスポートするには、エディターの上部バーにある**Export agent**(エージェントのエクスポート)ボタン(アップロードアイコン)をクリックします。ファイルにはエージェントのプロンプトと設定が入り、カスタムツールの定義は含まれません。複数をエクスポートするには、**Agents**パネルの**⋯**メニューにある**Select agents**(エージェントを選択)を使い、対象を選んでエクスポートします。
 
 外部からのインポートは、デフォルトでロックされています。
 
 1. **Settings → Advanced → Danger Zone**(設定 → 詳細設定 → 危険な操作)を開き、**Allow custom Agent imports**(カスタムエージェントのインポートを許可)をオンにします。`.env`の変更は必要ありません。
-2. **Agents**パネルで**Import agents**(エージェントのインポート)をクリックし、エージェントのファイルかフォルダーを選びます。代わりにリポジトリーからエージェントを同期するには、[独自のエージェントリポジトリーを追加する](agent-repositories.md#add-a-custom-agent-repository)を参照してください。
+2. **Agents**パネルで**Import / Export**(インポート / エクスポート)、**Import**(インポート)の順にクリックし、エージェントのファイルかフォルダーを選びます。代わりにリポジトリーからエージェントを同期するには、[独自のエージェントリポジトリーを追加する](agent-repositories.md#add-a-custom-agent-repository)を参照してください。
 3. Marinaraが表示する権限の一覧を確認します。承認するのは、そのエージェントに必要なものだけにしてください。チェックしていない機能は、ブロックされたままです。
 
 このロックが影響するのは、ファイル、フォルダー、カスタムリポジトリーから取り込むエージェントだけです。自分で作ったエージェントと、**Agent Organizer**の公式エージェントは通常どおり動きます。インポートしたファイルには毎回新しいカスタムの識別子が割り当てられるため、公式エージェントを置き換えることはできません。

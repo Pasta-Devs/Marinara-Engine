@@ -1,13 +1,13 @@
 # Paramètres de génération
 
-Les paramètres de génération sont les réglages qui pilotent la façon dont le modèle rédige chaque réponse, comme **Temperature** (température) et **Max Output Tokens** (nombre maximal de tokens en sortie). Les presets (des modèles de prompt enregistrés) et les comptes fournissent les valeurs par défaut, et la section **Advanced Parameters** (paramètres avancés) de **Chat Settings** (réglages du chat) les remplace pour un chat. Les valeurs par défaut conviennent bien au chat courant et au roleplay : ne modifie ces réglages que pour corriger un problème précis.
+Les paramètres de génération sont les réglages qui pilotent la façon dont le modèle rédige chaque réponse, comme **Temperature** (température) et **Max Output Tokens** (nombre maximal de tokens en sortie). Les presets (des modèles de prompt enregistrés) et les modèles fournissent les valeurs par défaut, et la section **Advanced Parameters** (paramètres avancés) de **Chat Settings** (réglages du chat) les remplace pour un chat. Les valeurs par défaut conviennent bien au chat courant et au roleplay : ne modifie ces réglages que pour corriger un problème précis.
 
 ## Où les trouver
 
 | Quoi | Où |
 | --- | --- |
 | Les valeurs de départ d'un preset | **Presets**, ouvre un preset, onglet **Parameters** (paramètres) |
-| Les valeurs enregistrées sur un compte | **Connections** (Connexions), ouvre le compte, section **Paramètres de chat par défaut** |
+| Les valeurs enregistrées sur un modèle | **Connections** (Connexions), ouvre le modèle, section **Paramètres de chat par défaut** |
 | Les remplacements pour un chat | **Chat Settings**, section **Advanced Parameters** |
 
 Les presets ne fixent pas de limites de tokens de contexte ou de sortie. Règle la fenêtre de contexte dans **Connections**, et les limites de sortie dans **Connections** ou **Advanced Parameters**. Les anciens fichiers de preset se chargent toujours, mais leurs limites de tokens enregistrées sont ignorées. Le **Marinara's Universal Preset** intégré ne fournit aucun paramètre de génération.
@@ -38,7 +38,7 @@ Chaque paramètre numérique a un champ de saisie et, sauf **Min P**, un interru
 
 **Frequency** et **Presence** sont les pénalités de répétition.
 
-**Reasoning Effort** (effort de raisonnement) indique à un modèle capable de réflexion, c'est-à-dire un modèle qui décortique d'abord le problème par étapes cachées, à quel point raisonner avant de répondre. Les choix sont **Off**, **Low**, **Medium**, **High**, **Extra high** et **Maximum**. Si le modèle ne prend pas en charge ton niveau, Marinara le redescend au niveau le plus élevé que le modèle accepte. Une fois un modèle choisi, les boutons portent le nom du niveau que reçoit ce modèle : **Maximum** peut donc s'afficher sous la forme **Max**, **Extra high** ou **High**.
+**Reasoning Effort** (effort de raisonnement) indique à un modèle capable de réflexion, c'est-à-dire un modèle qui décortique d'abord le problème par étapes cachées, à quel point raisonner avant de répondre. Les choix sont **Off**, **Low**, **Medium**, **High**, **Extra high** et **Maximum**. Gemini Helium propose aussi **Minimal**. Si le modèle ne prend pas en charge ton niveau, Marinara le redescend au niveau le plus élevé que le modèle accepte. Une fois un modèle choisi, les boutons portent le nom du niveau que reçoit ce modèle : **Maximum** peut donc s'afficher sous la forme **Max**, **Extra high** ou **High**.
 
 - Quand l'interrupteur Send est activé, **Off** demande au service de désactiver la réflexion, si le modèle est réputé le prendre en charge. Certains modèles ne peuvent pas désactiver la réflexion et peuvent quand même renvoyer du raisonnement. Choisis un modèle sans raisonnement quand la réflexion doit être absente.
 - Quand l'interrupteur Send est désactivé, aucune préférence de raisonnement n'est envoyée, et le service applique son propre comportement par défaut.
@@ -75,7 +75,7 @@ Dans la section **Advanced Parameters** d'un chat, seuls **Max Output Tokens** e
 
 ## Valeurs par défaut
 
-Ce sont les valeurs que l'éditeur affiche, pas toujours celles qui sont envoyées. Sans preset, la génération commence avec 4 096 tokens de sortie, avant les remplacements du compte et du chat. La ligne **Effective** (valeur effective) montre la valeur obtenue.
+Ce sont les valeurs que l'éditeur affiche, pas toujours celles qui sont envoyées. Sans preset, la génération commence avec 4 096 tokens de sortie, avant les remplacements du modèle et du chat. La ligne **Effective** (valeur effective) montre la valeur obtenue.
 
 | Paramètre | Valeur de départ | Envoyé par défaut |
 | --- | --- | --- |
@@ -108,8 +108,8 @@ Une valeur reste affichée dans le champ quand son interrupteur Send est désact
 
 **Custom Parameters** (paramètres personnalisés) permet d'ajouter des réglages bruts pour lesquels Marinara n'a pas de champ. Saisis un objet JSON, et Marinara le fusionne dans la requête.
 
-- Enregistrés comme valeurs par défaut du compte, ils partent avec chaque génération de texte qui utilise ce compte : Conversation, Roleplay, Game, Noodle, résumés, agents et packages d'agents installés. Cela comprend les points d'accès personnalisés sur ta propre machine.
-- Les Custom Parameters propres à un chat s'ajoutent pour ce chat et l'emportent sur les clés identiques du compte.
+- Enregistrés comme valeurs par défaut d'un modèle, ils partent avec chaque génération de texte qui utilise ce modèle : Conversation, Roleplay, Game, Noodle, résumés, agents et packages d'agents installés. Cela comprend les points d'accès personnalisés sur ta propre machine.
+- Les Custom Parameters propres à un chat s'ajoutent pour ce chat et l'emportent sur les clés identiques enregistrées sur le modèle.
 - Une clé erronée peut faire rejeter la requête par le service. Utilise `true`, `false` et `null` en minuscules. Laisse ce champ vide, sauf si le guide d'un service te demande d'ajouter une clé.
 
 ## Service Tier
@@ -118,22 +118,22 @@ Une valeur reste affichée dans le champ quand son interrupteur Send est désact
 
 ## Save as Connection Default
 
-Tout en bas de **Advanced Parameters**, **Save as Connection Default** enregistre tes valeurs actuelles sur le compte. Les nouveaux chats qui utilisent ce compte partent ensuite de ces valeurs. Le bouton n'apparaît que pour un compte normal et enregistré. Il est masqué pour le pool aléatoire et pour le modèle intégré.
+Tout en bas de **Advanced Parameters**, **Save as Connection Default** enregistre tes valeurs actuelles sur le modèle. Les nouveaux chats qui utilisent ce modèle partent ensuite de ces valeurs. Le bouton n'apparaît que pour un modèle normal et enregistré. Il est masqué pour le pool aléatoire et pour le modèle intégré.
 
-**Reset to Defaults** (rétablir les valeurs par défaut) efface toutes les modifications propres au chat et rétablit ses réglages hérités. Les interrupteurs Send hérités suivent le compte sélectionné. Un interrupteur Send que tu as modifié toi-même reste un remplacement propre au chat jusqu'à ce que tu le réinitialises.
+**Reset to Defaults** (rétablir les valeurs par défaut) efface toutes les modifications propres au chat et rétablit ses réglages hérités. Les interrupteurs Send hérités suivent le modèle sélectionné. Un interrupteur Send que tu as modifié toi-même reste un remplacement propre au chat jusqu'à ce que tu le réinitialises.
 
 ## Superposition et priorité des valeurs par défaut
 
 Marinara détermine chaque paramètre en suivant cette liste. Les éléments plus bas l'emportent sur ceux du dessus.
 
-1. Les **Parameters** du preset, ou les valeurs par défaut intégrées si aucun preset n'est utilisé. La sortie commence à 4 096 tokens, car les presets ne peuvent pas fixer de limites de sortie. En Roleplay, le preset imposé par un compte l'emporte sur le preset sélectionné dans le chat.
-2. Les **Paramètres de chat par défaut** du compte.
+1. Les **Parameters** du preset, ou les valeurs par défaut intégrées si aucun preset n'est utilisé. La sortie commence à 4 096 tokens, car les presets ne peuvent pas fixer de limites de sortie. En Roleplay, le **Prompt preset override** (remplacement du preset de prompt) d'un modèle l'emporte sur le preset sélectionné dans le chat.
+2. Les **Paramètres de chat par défaut** du modèle.
 3. Les **Advanced Parameters** de ce chat.
-4. Les limites de sortie. Game applique la limite de sortie connue du modèle, et le réglage **Max output tokens override** (plafond de tokens en sortie) du compte plafonne les requêtes dans tous les modes. Le contexte disponible peut réduire davantage le budget.
+4. Les limites de sortie. Game applique la limite de sortie connue du modèle, et le réglage **Max output tokens override** (plafond de tokens en sortie) enregistré sur le modèle plafonne les requêtes dans tous les modes. Le contexte disponible peut réduire davantage le budget.
 
-La ligne **Effective** à côté d'un paramètre affiche la valeur utilisée et la couche d'où elle vient, par exemple **Effective: 16384 · this chat**, ou **Effective: 4096 · output token cap** quand un plafond du compte s'applique. Un interrupteur Send désactivé affiche **not sent**. Les services peuvent malgré tout imposer des paramètres ou adapter des valeurs non prises en charge. Custom Parameters et l'ajustement au contexte peuvent modifier la requête finale. Réinitialiser les paramètres du chat ne supprime que le remplacement de ce chat (élément 3). La valeur vient alors des **Paramètres de chat par défaut** du compte s'ils sont définis, sinon du preset. Les limites de sortie (élément 4) s'appliquent toujours ensuite.
+La ligne **Effective** à côté d'un paramètre affiche la valeur utilisée et la couche d'où elle vient, par exemple **Effective: 16384 · this chat**, ou **Effective: 4096 · output token cap** quand le plafond enregistré sur le modèle s'applique. Un interrupteur Send désactivé affiche **not sent**. Les services peuvent malgré tout imposer des paramètres ou adapter des valeurs non prises en charge. Custom Parameters et l'ajustement au contexte peuvent modifier la requête finale. Réinitialiser les paramètres du chat ne supprime que le remplacement de ce chat (élément 3). La valeur vient alors des **Paramètres de chat par défaut** du modèle s'ils sont définis, sinon du preset. Les limites de sortie (élément 4) s'appliquent toujours ensuite.
 
-Aucun mode n'ajoute ses propres valeurs par-dessus. Une [scène](../roleplay/scenes.md) suit ces couches comme n'importe quel chat Roleplay. Game utilise les paramètres enregistrés du compte et du chat sans imposer l'échantillonnage, le raisonnement ni une taille minimale de sortie.
+Aucun mode n'ajoute ses propres valeurs par-dessus. Une [scène](../roleplay/scenes.md) suit ces couches comme n'importe quel chat Roleplay. Game utilise les paramètres enregistrés du modèle et du chat sans imposer l'échantillonnage, le raisonnement ni une taille minimale de sortie.
 
 ## Certains modèles ignorent certains paramètres
 
@@ -147,19 +147,19 @@ Avec un modèle à routage automatique, qui change de modèle répondant à chaq
 
 ## Paramètres des agents
 
-Les appels des agents utilisent les **Paramètres de chat par défaut** enregistrés sur le compte avec lequel ils s'exécutent : le compte propre à l'agent, ou celui du chat si l'agent n'en a pas. Les interrupteurs Send et les limites des modèles s'appliquent comme pour une réponse du chat. Les règles ci-dessous indiquent quand les agents utilisent les **Advanced Parameters** d'un chat.
+Les appels des agents utilisent les **Paramètres de chat par défaut** enregistrés sur le modèle avec lequel ils s'exécutent : le modèle propre à l'agent, puis le modèle chargé de la tâche **Agents**, puis le modèle du chat. Les interrupteurs Send et les limites des modèles s'appliquent comme pour une réponse du chat. Les règles ci-dessous indiquent quand les agents utilisent les **Advanced Parameters** d'un chat.
 
 En Roleplay, le réglage **Reasoning Effort** du chat et son interrupteur d'envoi s'appliquent aussi au **Prompt Model** d'Illustrator. Les illustrations automatiques, les commandes du narrateur et les illustrations manuelles utilisent ce réglage si tu l'as défini. Le modèle de secours utilise son propre niveau de raisonnement enregistré s'il en a un.
 
 - **Envoyés aux agents** : Temperature, Top P, Top K, Frequency, Presence, Reasoning Effort, Verbosity, Service Tier, Custom Parameters, les en-têtes personnalisés et les paramètres supplémentaires que tu ajoutes sous **Settings** (Paramètres), puis **Advanced** (avancé), puis **Parameters**, comme Top A ou une seed. Un paramètre dont l'interrupteur Send est désactivé n'est pas envoyé.
 - **Non envoyés aux agents** : Max Output Tokens, les séquences d'arrêt, les préremplissages, Thinking Tags et les autres réglages de format du prompt. Chaque agent garde son propre **Max Output Tokens**.
-- **Temperature** : un agent utilise la température du compte, ou 0,7 si aucune n'est enregistrée. Beholder utilise toujours 0, et le rédacteur de prompts d'Illustrator utilise sa propre valeur. Pendant une réponse du chat, les agents qui utilisent le compte du chat prennent la température et les interrupteurs Send résolus par le chat. Les relances utilisent les valeurs enregistrées du compte.
-- **Reasoning Effort** : le niveau que tu choisis, ou **Off**, s'applique à tous les agents de ce compte dont le modèle l'accepte. **Use custom defaults for this model** (utiliser des valeurs par défaut propres à ce modèle) règle d'abord Reasoning Effort sur **Maximum** pour la plupart des comptes (**Default** sur Codex) : les agents réfléchissent donc au niveau le plus élevé, ce qui est plus lent et coûte plus cher. Choisis un niveau inférieur, ou désactive son interrupteur Send, pour qu'ils réfléchissent moins. Sans niveau enregistré, les agents qui répondent en JSON demandent de désactiver la réflexion, et les autres agents conservent le réglage par défaut du modèle. Gemini 4 Argon et Carbon ne peuvent pas désactiver la réflexion : sur Google AI Studio et Vertex, leurs agents envoient donc **Medium** à la place, et ceux de Gemini 4 Hydrogen et Neon envoient **High**.
-- **Place supplémentaire pour la réflexion** : quand le compte enregistre un Reasoning Effort, ou quand le modèle est Gemini 4 Argon, Carbon, Hydrogen ou Neon, Marinara ajoute de la place pour la réflexion en plus du **Max Output Tokens** de l'agent, dans la limite du plafond de sortie du compte, de la limite du modèle et du contexte libre. Un point d'accès personnalisé en bénéficie même quand il n'envoie pas le niveau.
+- **Temperature** : un agent utilise la température enregistrée sur le modèle, ou 0,7 si aucune n'est enregistrée. Beholder utilise toujours 0, et le rédacteur de prompts d'Illustrator utilise sa propre valeur. Pendant une réponse du chat, les agents qui utilisent le modèle du chat prennent la température et les interrupteurs Send résolus par le chat. Les relances utilisent les valeurs enregistrées du modèle.
+- **Reasoning Effort** : le niveau que tu choisis, ou **Off**, s'applique à tous les agents de ce modèle, si le modèle l'accepte. **Use custom defaults for this model** (utiliser des valeurs par défaut propres à ce modèle) règle d'abord Reasoning Effort sur **Maximum** pour la plupart des services (**Default** sur Codex) : les agents réfléchissent donc au niveau le plus élevé, ce qui est plus lent et coûte plus cher. Choisis un niveau inférieur, ou désactive son interrupteur Send, pour qu'ils réfléchissent moins. Sans niveau enregistré, les agents qui répondent en JSON demandent de désactiver la réflexion, et les autres agents conservent le réglage par défaut du modèle. Gemini 4 Argon et Carbon ne peuvent pas désactiver la réflexion : sur Google AI Studio et Vertex, leurs agents envoient donc **Medium** à la place, et ceux de Gemini 4 Hydrogen, Gemini 4 Neon et Gemini Helium envoient **High**.
+- **Place supplémentaire pour la réflexion** : quand le modèle a un Reasoning Effort enregistré, ou quand c'est Gemini 4 Argon, Carbon, Hydrogen ou Neon, ou Gemini Helium, Marinara ajoute de la place pour la réflexion en plus du **Max Output Tokens** de l'agent, dans la limite du plafond de sortie enregistré sur le modèle, de sa propre limite et du contexte libre. Un point d'accès personnalisé en bénéficie même quand il n'envoie pas le niveau.
 
-Les packages d'agents installés suivent les mêmes valeurs du compte. Une valeur que le compte enregistre et envoie remplace celle que demande le package, et tout ce qui n'est pas défini garde le réglage propre au package. Un **Reasoning Effort** ou un **Max Output Tokens** désactivé sur le compte n'est pas envoyé, même si le package le demande. Temperature et Verbosity démarrent désactivés : la valeur propre au package est donc conservée.
+Les packages d'agents installés suivent les mêmes valeurs enregistrées. Une valeur que le modèle enregistre et envoie remplace celle que demande le package, et tout ce qui n'est pas défini garde le réglage propre au package. Un **Reasoning Effort** ou un **Max Output Tokens** désactivé sur le modèle n'est pas envoyé, même si le package le demande. Temperature et Verbosity démarrent désactivés : la valeur propre au package est donc conservée.
 
-La planification d'une scène et le résumé qu'écrit **Terminer la scène** suivent les valeurs du compte de la même façon. La planification garde sa propre limite de 16 384 tokens de sortie, sauf si le compte en enregistre une plus grande : une petite valeur enregistrée pour **Tokens de sortie maximum** ne coupe donc pas le plan.
+La planification d'une scène et le résumé qu'écrit **Terminer la scène** suivent les valeurs enregistrées du modèle de la même façon. La planification garde sa propre limite de 16 384 tokens de sortie, sauf si le modèle en enregistre une plus grande : une petite valeur enregistrée pour **Tokens de sortie maximum** ne coupe donc pas le plan.
 
 ## Limites de l'historique du chat
 
@@ -196,7 +196,7 @@ Quand **Memory Recall** est activé, les messages sont enregistrés pour le rapp
 
 **Exclude Past Reasoning** (exclure le raisonnement passé) est activé par défaut. Il écarte des nouveaux prompts le raisonnement enregistré lors des tours précédents. Laisse-le activé, sauf raison précise de renvoyer l'ancien raisonnement au modèle.
 
-Le désactiver fait apparaître **Past reasoning blocks** (blocs de raisonnement antérieurs). La valeur par défaut est 1, qui conserve le bloc de raisonnement disponible le plus récent. Une valeur de 0 inclut tous les blocs disponibles. Cela ne supprime pas les pensées enregistrées, et seul le raisonnement que le compte actuel prend en charge peut être renvoyé.
+Le désactiver fait apparaître **Past reasoning blocks** (blocs de raisonnement antérieurs). La valeur par défaut est 1, qui conserve le bloc de raisonnement disponible le plus récent. Une valeur de 0 inclut tous les blocs disponibles. Cela ne supprime pas les pensées enregistrées, et seul le raisonnement que le modèle actuel prend en charge peut être renvoyé.
 
 ## Image captioning
 
@@ -212,7 +212,7 @@ Le champ s'affiche aussi quand l'interrupteur est désactivé mais qu'un modèle
 
 ### Ce qui est demandé au modèle de lecture
 
-Dans le panneau **Connections**, clique sur **All jobs** (toutes les tâches), puis sur la roue dentée à côté de **Image reading**. Tu peux aussi choisir **Image reading settings** (réglages de lecture d'images) sous la liste des modèles dans **Model for Image reading** (modèle pour la lecture d'images). Ces réglages s'appliquent à tous les chats :
+Dans le panneau **Connections**, ouvre l'onglet **Jobs** (tâches), puis clique sur l'icône de curseurs à côté de **Image reading**. Tu peux aussi choisir **Image reading settings** (réglages de lecture d'images) sous la liste des modèles dans **Model for Image reading** (modèle pour la lecture d'images). Ces réglages s'appliquent à tous les chats :
 
 - **Instructions** : le prompt système envoyé avec chaque image. Le **Prompt de description** propre à un chat le remplace.
 - **Requête** : le message envoyé avec chaque image. `{{filename}}` devient le nom de fichier de l'image.
@@ -221,7 +221,7 @@ Dans le panneau **Connections**, clique sur **All jobs** (toutes les tâches), p
 
 **Instructions** et **Requête** ont un bouton de réinitialisation qui remet le texte intégré. Vide **Longueur de réponse** ou **Température** pour réutiliser sa valeur intégrée. Si un modèle local décrit bien une image quand tu le lui demandes directement, mais pas via Marinara, copie le prompt système et la question que tu utilises directement dans **Instructions** et **Requête**. La réflexion intégrée du modèle (`<think>…</think>`) est retirée de la description.
 
-Si ça n'a pas marché : quand la description échoue, parce que le compte utilisé pour les descriptions est défaillant, a été supprimé ou ne renvoie rien, la réponse s'arrête avec l'erreur **Image captioning failed**. Marinara n'envoie pas l'image à la place. Répare ou change le modèle de description, ou désactive **Image captioning**.
+Si ça n'a pas marché : quand la description échoue, parce que le modèle utilisé pour les descriptions est défaillant, a été supprimé ou ne renvoie rien, la réponse s'arrête avec l'erreur **Image captioning failed**. Marinara n'envoie pas l'image à la place. Répare ou change le modèle de description, ou désactive **Image captioning**.
 
 ## Guides associés
 

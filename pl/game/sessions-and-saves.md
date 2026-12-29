@@ -152,7 +152,7 @@ Okno działa jak State Editor w trybie Roleplay. Zobacz [State Editor](../rolepl
 
 Game Mode zapisuje postępy automatycznie. Świat, drużyna, mapa, ekwipunek, czas w grze i podsumowania sesji są przechowywane na bieżąco, w trakcie gry, bez przycisku zapisu.
 
-Marinara odnotowuje też automatyczne punkty kontrolne: na początku sesji, na jej końcu, w chwili rozpoczęcia i zakończenia walki, po dotarciu do nowego miejsca oraz w ustalonych odstępach. Zachowuje pięć najnowszych punktów każdego rodzaju i usuwa starsze. Edytor Game Data też próbuje utworzyć punkt kontrolny przed każdym zapisem.
+Marinara odnotowuje też automatyczne punkty kontrolne: na początku sesji, na jej końcu oraz w chwili rozpoczęcia i zakończenia walki. Zachowuje pięć najnowszych punktów każdego rodzaju i usuwa starsze. Edytor Game Data też próbuje utworzyć punkt kontrolny przed każdym zapisem.
 
 Aby wrócić:
 

@@ -82,7 +82,7 @@ Escribe entre comillas los nombres que contienen espacios. Las formas anteriores
 | `/impersonate_post` | Escribe y publica la respuesta de tu persona de inmediato, sin importar **Result goes to**. También `/impp`, `/imp_post`. Formato: `/impersonate_post [direction (optional)]`. |
 | `/impersonate_prompt` | Establece la instrucción que usa `/impersonate` en este chat. También `/imp_prompt`. Formato: `/impersonate_prompt [prompt or reset]`. |
 
-La mayoría funcionan mejor en Roleplay. `/impersonate` e `/impersonate_prompt` no están disponibles en Conversation.
+La mayoría funcionan mejor en Roleplay. Los comandos `/impersonate` no están disponibles en Conversation.
 
 ### Guiar una respuesta
 
@@ -139,7 +139,7 @@ Con `template=`, el texto que escribes, de hasta 2.000 caracteres, le dice al mo
 /illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
 ```
 
-`/html a terminal readout` no necesita ningún agente y funciona tanto si **HTML Artifacts** (Artefactos HTML) está activado como si no. El narrador puede pedir lo mismo con `[html: prompt="..."]` cuando **HTML Artifacts** está activado en **Roleplay Commands** (Comandos de Roleplay). Consulta [Artefactos bajo demanda](../roleplay/commands.md#artifacts-on-demand).
+`/html a terminal readout` no necesita ningún agente y funciona tanto si **HTML Artifacts** (Artefactos HTML) está activado como si no. El narrador puede pedir lo mismo con `[html: prompt="..."]` cuando **HTML Artifacts** está activado en **Chat Settings → Agents → Commands** (Ajustes del chat → Agentes → Comandos). Consulta [Artefactos bajo demanda](../roleplay/commands.md#artifacts-on-demand).
 
 ### Escribir tu respuesta
 

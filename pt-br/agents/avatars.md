@@ -20,7 +20,7 @@ Um avatar aparece em um chat de Roleplay, Visual Novel ou Game quando os agentes
 
 Abra **Agents**, abra **2D Avatars** ou **3D Avatars** e use a seção **Avatars** perto do topo.
 
-1. Em **Character or persona** (personagem ou persona), escolha quem recebe o avatar. Os nomes marcados com "(has an avatar)" já têm um.
+1. Em **Character or persona** (personagem ou persona), escolha quem recebe o avatar. Os nomes marcados com **Has an avatar** (tem um avatar) já têm um.
 2. Em **Avatar type** (tipo de avatar), escolha o tipo. 2D Avatars oferece **PNGTuber sprites** (sprites PNGTuber) e **Mesh avatar** (avatar de malha). 3D Avatars oferece **VRM model** (modelo VRM), **MMD PMX model** (modelo MMD PMX) e **GLB or FBX model** (modelo GLB ou FBX).
 3. Configure o avatar na seção desse tipo, mais abaixo: use os seus sprites ou importe um arquivo, escolha o rosto de cada sentimento ou remova o avatar.
 4. Use **Preview** (pré-visualização) para conferi-lo. **Try a face** (testar um rosto) troca o sentimento, e **Talk** (falar) mexe a boca. Quando ainda não há nada para mostrar, a pré-visualização mostra um avatar de exemplo.
@@ -164,7 +164,7 @@ Na página **3D Avatars**, escolha o personagem ou a persona. Em **Get a 3D mode
 
 O prompt descreve o personagem para ferramentas que criam uma imagem ou um modelo 3D a partir de texto: um personagem de corpo inteiro no estilo anime, na pose em T, visto de frente sobre um fundo liso. A aparência vem do campo **Appearance** (aparência), das **Tags de imagem** de **Appearance** quando **Usar nos prompts de imagem** está marcado, ou da descrição quando não há aparência. Ele contém apenas o nome e a aparência, nada mais do card e nada dos seus chats. Ele está em inglês. Mude-o como quiser.
 
-Um VRM de outra ferramenta pode ter menos expressões ou nenhuma. **Faces and mouth shapes** mostra quais ele tem. Alguns sites dizem criar um VRM com expressões faciais a partir de uma imagem, mas nenhum pôde ser confirmado em outubro de 2026, então este guia não recomenda nenhum. Um modelo criado antes com o gerador do Tripo, que foi removido, ainda carrega e mexe o corpo, mas o rosto dele não se mexe.
+Um VRM de outra ferramenta pode ter menos expressões ou nenhuma. **Faces and mouth shapes** mostra quais ele tem. Alguns sites dizem criar um VRM com expressões faciais a partir de uma imagem, mas nenhum pôde ser confirmado em outubro de 2026, então este guia não recomenda nenhum.
 
 ## Como os rostos e as bocas acompanham a resposta
 
@@ -183,7 +183,7 @@ Um avatar PNGTuber com rostos para [mais sentimentos](#pngtuber-sprites) pode mo
 **Como o humor é lido.** O seu modelo de chat não é consultado, e o texto do seu chat nunca é enviado a um serviço externo.
 
 - Uma lista de palavras integrada responde na hora, em qualquer lugar, e conhece palavras comuns de humor em vários idiomas.
-- Nos computadores que conseguem rodá-lo, um pequeno modelo de emoções, o leitor de humor, lê as frases no lugar da lista. Ele entende 36 idiomas. Ele é baixado uma única vez, com cerca de 300 MB, na primeira vez que você abre um chat de Roleplay com o 2D Avatars ou o 3D Avatars ativado. A página de cada agente de avatar em **Agents** mostra o progresso. Um download que falha tenta de novo cerca de 10 minutos depois. A lista de palavras responde até o leitor ficar pronto, e depois disso ele funciona offline. Ele usa cerca de 1 GB de memória enquanto está em uso e é descartado da memória depois de 10 minutos sem uso. As instalações Lite, o Android e os computadores com menos de 3 GB de memória continuam com a lista de palavras.
+- Nos computadores que conseguem rodá-lo, um pequeno modelo de emoções, o leitor de humor, lê as frases no lugar da lista. Ele entende 36 idiomas. Ele é baixado uma única vez, com cerca de 300 MB, na primeira vez que você abre um chat de Roleplay com o 2D Avatars ou o 3D Avatars ativado. A página de cada agente de avatar em **Agents** mostra o progresso. Um download que falha tenta de novo cerca de 10 minutos depois. A lista de palavras responde até o leitor ficar pronto, e depois disso ele funciona offline. Ele usa cerca de 1 GB de memória enquanto está em uso e é descartado da memória depois de 10 minutos sem uso. As instalações Lite, o Marinara rodando em um celular e os computadores com menos de 3 GB de memória continuam com a lista de palavras.
 
 **Rostos no Game Mode.** Cada fala que o Game Master mostra vem com uma expressão, e o avatar do personagem que fala usa essa expressão, mesmo quando uma voz lê a fala. Os pensamentos internos mudam o rosto, mas não a boca.
 
@@ -223,7 +223,7 @@ A sincronia labial não muda a forma como a voz toca. Marinara lê uma cópia se
 
 ## Criar um avatar a partir de um sprite
 
-Na página **2D Avatars**, escolha um personagem ou uma persona e depois use **Make an avatar from a sprite** (criar um avatar a partir de um sprite). Esse recurso trabalha com os sprites que o personagem ou a persona já tem. O seu avatar continua igual até você salvar um resultado, então você pode tentar quantas vezes quiser.
+Na página **2D Avatars**, escolha um personagem ou uma persona e depois use **Make an avatar from a sprite** (criar um avatar a partir de um sprite). Esse recurso trabalha com os sprites que o personagem ou a persona já tem. O seu avatar continua igual até você salvar um resultado, então você pode tentar quantas vezes quiser. Quando o app executa o Marinara no próprio celular, essa seção não aparece.
 
 <a id="faces-from-the-avatar"></a>
 
@@ -234,7 +234,7 @@ Na página **2D Avatars**, escolha um personagem ou uma persona e depois use **M
 1. Escolha **All faces** (todos os 29 sentimentos), **Main faces** (os seis), **Missing faces** (os que ainda não foram salvos) ou escolha os rostos você mesmo. Cada sentimento extra fica na linha do rosto principal dele até ter um rosto próprio.
 2. Os rostos são desenhados em lotes, primeiro os principais. Os modelos GPT Image mais antigos desenham um rosto por imagem. Uma imagem que falha é tentada mais uma vez. Se falhar de novo, a execução para com **Retry picture** (tentar a imagem novamente). **Review prompt** (revisar o prompt) mostra o prompt daquela imagem e por que ela falhou. Edite o prompt e clique em **Retry picture** para tentar de novo com a sua edição, que muda só aquela imagem. **Cancel** (cancelar) mantém os rostos já criados.
 3. Com **Review image and video prompts** (mostrar os prompts de mídia antes de enviar) ligado, você revisa todos os prompts de uma vez antes de o primeiro ser enviado. Todo rosto é desenhado com os olhos abertos e a boca fechada, para que as imagens de piscada e de fala tenham o que fechar e abrir.
-4. Marinara desenha os rostos sobre uma cor lisa, remove essa cor e os salva como sprites do personagem ou da persona. Um sprite novo substitui o que tem o mesmo nome, então renomeie-o no último passo para manter o antigo.
+4. Se o seu modelo de imagem não consegue desenhar imagens transparentes, Marinara pede uma cor lisa e a remove. Os rostos são salvos como sprites do personagem ou da persona. Um sprite novo substitui o que tem o mesmo nome, então renomeie-o no último passo para manter o antigo.
 
 Abaixo de **Make faces from the avatar**, uma linha como `Faces saved: 24 of 29. Missing: Love, Relief, Confusion, Fear, Realization.` conta os rostos a partir dos seus sprites salvos, então ela continua certa quando você volta mais tarde. Um rosto conta quando um sprite tem o nome dele, em qualquer pasta, como `happy`, `Happy` ou `happy_2`. Um rosto com outro nome não conta. Por exemplo, se houver apenas `joy`, happy continua faltando. Se uma execução parou antes do fim, selecione **Make missing faces** (criar os rostos que faltam) para abrir a criação de rostos só com os rostos que faltam escolhidos. **Missing faces** nunca escolhe um rosto que você já salvou.
 
@@ -341,7 +341,7 @@ O código de desenho de cada tipo de avatar só é baixado na primeira vez que u
 
 Enquanto um modelo no mesmo dispositivo escreve uma resposta, por exemplo o **Built-in model** (modelo embutido), os avatares em repouso são desenhados com um terço desses quadros por segundo. Assim sobra mais da placa de vídeo para o modelo.
 
-Um chat mostra todos os avatares configurados e ligados na ordem dos personagens dele e depois a sua persona. Ajuste o tamanho e a posição do elenco à sua tela. Os avatares param de ser desenhados enquanto a aba está oculta, a janela está em segundo plano, as configurações de aparência estão abertas ou o chat está fora da tela ou coberto por um painel ou editor. Com **Reduce Ambient Animations & Effects** (reduzir animações e efeitos de ambiente) ou a redução de movimento do seu dispositivo ligada, os avatares ainda mudam de rosto e mexem a boca, mas deixam de respirar, de balançar e de fazer as poses de espera.
+Um chat mostra todos os avatares configurados e ligados na ordem dos personagens dele e depois a sua persona. Ajuste o tamanho e a posição do elenco à sua tela. Os avatares param de ser desenhados enquanto a aba está oculta, a janela está em segundo plano, as configurações de aparência estão abertas ou o chat está fora da tela ou coberto por um painel ou editor. Com **Reduce motion and effects** (reduzir animações e efeitos de ambiente) ou a redução de movimento do seu dispositivo ligada, os avatares ainda mudam de rosto e mexem a boca, mas deixam de respirar, de balançar e de fazer as poses de espera.
 
 ## Guias relacionados
 

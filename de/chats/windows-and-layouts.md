@@ -154,7 +154,7 @@ Der Stern neben **Ansicht zurücksetzen** (**Favorite layout**) macht deine aktu
 
 Der Favorit speichert Positionen, Größen, Anheftungen, Sperren, herausgelöste oder angedockte Tools, die Auswahl für Layout-Tipps und den Modus des Chats für [Scoped Regex Scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting). Ein Chat mit **Preset-Standard verwenden** speichert keinen Modus, sodass neue Chats ihrem Prompt-Preset folgen. Der Favorit enthält keine Charaktere, kein Modell, keine KI-Einstellungen und keine Nachrichten.
 
-Um den Favoriten zu ersetzen, ändere die Anordnung und klick erneut auf den Stern. Um ihn nicht mehr zu verwenden, klick auf den ausgefüllten Stern. Das betrifft nur Chats, die du danach erstellst. Bei einer frischen Installation liegen die Tools in den Chat-Einstellungen, und es gibt keinen Favoriten.
+Um den Favoriten zu ersetzen, ändere die Anordnung und klick erneut auf den Stern. Um ihn nicht mehr zu verwenden, klick auf den ausgefüllten Stern. Das betrifft nur Chats, die du danach erstellst. Bei einer frischen Installation gibt es keinen Favoriten: Die Abschnitte liegen in den Chat-Einstellungen, und die Steuerungsfenster beginnen als Schaltflächen oben rechts im Chat.
 
 Ein [Einstellungsprofil](settings-profiles.md) mit eigenem gespeichertem Layout hat beim Anwenden Vorrang vor dem Favoriten. Ein Profil ohne eigenes Layout lässt die Anordnung bestehen. Profile wenden weiterhin ihre eigene Einstellung für Layout-Tipps und ihren Modus für Scoped Regex Scripts an.
 

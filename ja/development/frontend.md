@@ -35,7 +35,7 @@ Marinara Engineは、Conversation、Roleplay、Game Modeの3つのモードを�
 - 幅: サイドバーの内側の端にある1つの区切り(aria-label "Resize sidebar")で、`SHARED_SIDEBAR_WIDTH_MIN`(280)から`SHARED_SIDEBAR_WIDTH_MAX`(480)までの共有幅を設定します。読み取りには`selectSharedSidebarWidth`を使ってください。ストアは`sidebarWidth`と`rightPanelWidth`を同じ値に保ちます。
 - 配置側: `sidebarSide: "left"`のとき、スロットにCSSの`order: -1`が適用されます。Reactツリー内の位置は変わらないため、配置側を変更してもパネルは再マウントされません。`--mari-chat-ui-inset-left` / `--mari-chat-ui-inset-right`、固定されたTracker Panelのオフセット、モードレスの`Modal`のインセットは、配置側に追従します。
 - スマートフォンとタブレット: `isMobileShellViewport()`がtrueのとき(`MOBILE_SHELL_MEDIA_QUERY`に該当するか、ウィンドウが固定レイアウトには狭すぎる場合)、サイドバーは右から開く全画面シートとなり、`ChatSidebarPanel`または`RightPanelMobile`として描画されます。そこでは`sidebarSide`はトップバーを反転させるだけです。
-- 中央ペイン: アクティブなチャット画面か、全画面のエディター(キャラクター、ロアブック、プリセットなど)のどちらかです。同時に表示するのは片方だけで、エディターを開くとチャット領域と入れ替わります。
+- 中央ペイン: アクティブなチャット画面か、全画面のエディター(キャラクター、ロアブック、プリセットなど)のどちらかです。エディターを開くとチャット領域と入れ替わります。パソコンでは、セクションエディターをチャットの上に独立したウィンドウとして浮かせることもできます(`components/layout/EditorFloatHost.tsx`)。
 - パネル(`components/layout/RightPanel.tsx`): `rightPanel`に対応するパネルコンポーネントを表示し、訪問済みのパネルはマウントしたままにします。[パネルの仕組み](#panel-system-componentspanels)を参照してください。
 - トップバー(`components/layout/TopBar.tsx`): 片側にホームとチャット情報を配置します。サイドバー側では、`[data-tour="panel-buttons"]`の先頭にチャットボタン(`[data-tour="sidebar-toggle"]`)があり、その後に各パネルのボタンが1つずつ並びます。`sidebarSide: "left"`のときはどのデバイスでもバーが反転し(`flex-row-reverse`)、パネルボタンか**More**(その他)とそのメニューが左、ホームが右端になります。どのデバイスでもチャットはパネルボタンと一緒に置かれ、縦向きのスマートフォンではチャットとパネルボタンが**More**メニューに移ります。ホームのブラウザーのタブ列には、ホーム自体のタブがありません。トップバーのホームボタンを押すと、どのタブからでもホームのメインページに戻ります。タブ列のパスタのロゴは、そのボタンの真下で中央がそろう位置に移しています。
 
@@ -49,29 +49,29 @@ Marinara Engineは、Conversation、Roleplay、Game Modeの3つのモードを�
 | ロアブックエディターを開く  | `lorebookDetailId`   | `openLorebookDetail(id)`                           |
 | プリセットエディターを開く  | `presetDetailId`     | `openPresetDetail(id)`                             |
 | 接続エディターを開く      | `connectionDetailId` | `openConnectionDetail(id)`                         |
-| エージェントエディターを開く | `agentDetailId`      | `openAgentDetail(id)`                              |
+| エージェントエディターを開く | `agentDetailId`      | `openAgentDetail(agentType)`                        |
 | ペルソナエディターを開く   | `personaDetailId`    | `openPersonaDetail(id)`                            |
 | パネルを表示する | `rightPanel` | `openRightPanel(name)` / `toggleRightPanel(name)` |
 | チャットを表示する | `sidebarOpen` | `toggleSidebar()` / `setSidebarOpen(open)` |
 | ウィンドウを開く         | `modal`              | `openModal(type, props?)`                          |
 
-チャットとパネルはサイドバーを共有するため、どの画面サイズでも同時には表示されません。`openRightPanel`と`toggleRightPanel`はチャットを閉じ、`toggleSidebar`と`setSidebarOpen(true)`はパネルを閉じます。`setSidebarOpen(false)`は、開いているパネルに影響しません。パネルが開いている間は`selectSidebarShown`がfalseになるため、古い状態で両方のフラグがtrueでもパネルを描画します。また、永続化された状態でも、そのような保存済みの組み合わせはパネルだけに変換されます。
+チャットとパネルはサイドバーを共有するため、どの画面サイズでも同時には表示されません。`openRightPanel`と`toggleRightPanel`はチャットを閉じ、`toggleSidebar`と`setSidebarOpen(true)`はパネルを閉じます。`setSidebarOpen(false)`は、開いているパネルに影響しません。パソコンでは、チャットや、ユーザーがフローティングに設定したパネルは、代わりに自分のウィンドウを開閉し(`panelFloats`、`panelFloatOpen`)、サイドバーの表示は変わりません。パネルが開いている間は`selectSidebarShown`がfalseになるため、古い状態で両方のフラグがtrueでもパネルを描画します。また、永続化された状態でも、そのような保存済みの組み合わせはパネルだけに変換されます。
 
 ### コード分割
 
-主要なエディターと重量級のコンポーネントは、`AppShell.tsx`で`React.lazy()`と`Suspense`を使って遅延読み込みします。これで初期バンドルを小さく保てます(後述のバンドルサイズの上限を参照)。
+主要なエディターと重量級のコンポーネントは、`AppShell.tsx`で`React.lazy()`(コードを早めに読み込める箇所では`lib/preloaded-lazy.tsx`の`preloadedLazy`)と`Suspense`を使って遅延読み込みします。これで初期バンドルを小さく保てます(後述のバンドルサイズの上限を参照)。
 
 ## 状態管理
 
 ### Zustandストア(クライアント側の状態)
 
-UIと実行時の状態には、`packages/client/src/stores/`にあるZustandストア群を使います。永続化しているストアは`ui.store.ts`です。ただし、サイズを変えられるダイアログのサイズだけは`modal-sizes.store.ts`が専用のストレージキーで保持するので、サイズを変えてもUIのスナップショットが書き換えられることはありません。残りは、チャット、エージェント、ゲーム、ローカルモデルのランタイム、翻訳、ダイアログ、バックフィルの実行時状態を保持します。
+UIと実行時の状態には、`packages/client/src/stores/`にあるZustandストア群を使います。永続化しているストアは`ui.store.ts`です。ただし、サイズを変えられるダイアログのサイズだけは`modal-sizes.store.ts`が専用のストレージキーで保持するので、サイズを変えてもUIのスナップショットが書き換えられることはありません。残りは、チャット、エージェント、ゲーム、ローカルモデルのランタイム、翻訳、ダイアログ、バックフィルの実行時状態を保持します。メッセージの下書き(`chat.store.ts`)やピン留めした画像(`gallery.store.ts`)のように、独自の値をlocalStorageに保存するストアもいくつかあります。
 
-現在のストアファイルは次のとおりです: `agent.store.ts`、`backfill.store.ts`、`chat-tools-menu.store.ts`、`chat.store.ts`、`combat-screen.store.ts`、`conversation-games.store.ts`、`dialog.store.ts`、`encounter.store.ts`、`floating-window.store.ts`、`gallery.store.ts`、`game-asset.store.ts`、`game-mode.store.ts`、`game-state.store.ts`、`impersonate-draft.store.ts`、`modal-sizes.store.ts`、`roleplay-sheet.store.ts`、`sidecar.store.ts`、`translation.store.ts`、`ui.store.ts`。テーブルゲームのストアは、それぞれのダウンロードできるパッケージに移りました。`conversation-games.store.ts`が扱うのは、Conversationのゲームの選択と準備だけです。`combat-screen.store.ts`は表示中の戦闘画面とラウンドを追跡し、戦闘画面の表示中だけ上部バーに戦闘操作を表示します。`roleplay-sheet.store.ts`はRoleplayチャットで開いているメンバーのルールセットシートを追跡します。`impersonate-draft.store.ts`は、送信前にImpersonateがメッセージ欄へ書き込む、チャットごとの下書きを保持します。
+現在のストアファイルは次のとおりです: `agent.store.ts`、`backfill.store.ts`、`chat-tools-menu.store.ts`、`chat.store.ts`、`combat-screen.store.ts`、`conversation-games.store.ts`、`dialog.store.ts`、`encounter.store.ts`、`floating-window.store.ts`、`gallery.store.ts`、`game-asset.store.ts`、`game-mode.store.ts`、`game-state.store.ts`、`greeting-filter.store.ts`、`impersonate-draft.store.ts`、`modal-sizes.store.ts`、`provider-permission.store.ts`、`roleplay-sheet.store.ts`、`sidecar.store.ts`、`translation.store.ts`、`ui.store.ts`。テーブルゲームのストアは、それぞれのダウンロードできるパッケージに移りました。`conversation-games.store.ts`が扱うのは、Conversationのゲームの選択と準備だけです。`combat-screen.store.ts`は表示中の戦闘画面とラウンドを追跡し、戦闘画面の表示中だけ上部バーに戦闘操作を表示します。`roleplay-sheet.store.ts`はRoleplayチャットで開いているメンバーのルールセットシートを追跡します。`impersonate-draft.store.ts`は、送信前にImpersonateがメッセージ欄へ書き込む、チャットごとの下書きを保持します。`greeting-filter.store.ts`は、選択中の挨拶に対するタグフィルターを保持します。`provider-permission.store.ts`は、スマートフォンアプリの許可シートが確認しているAIプロバイダーを保持します。
 
 #### `ui.store.ts`: 設定とUIの外枠
 
-永続化ストアです(Zustandの`persist`ミドルウェア経由でlocalStorageに保存します)。ダイアログのサイズ(`modal-sizes.store.ts`)を除き、永続化するものはすべてここに入ります。保持する内容は次のとおりです。
+永続化ストアです(Zustandの`persist`ミドルウェア経由でlocalStorageに保存します)。ダイアログのサイズ(`modal-sizes.store.ts`)を除き、永続化する設定はすべてここに入ります。保持する内容は次のとおりです。
 
 - テーマ: `visualTheme`(「default」または「sillytavern」)、`data-theme`の値(darkまたはlight)、色の個別上書き。
 - 外観: `fontSize`、`chatFontSize`、`fontFamily`、カスタムフォント、カーソルのスタイル。
@@ -80,7 +80,7 @@ UIと実行時の状態には、`packages/client/src/stores/`にあるZustandス
 - ストリーミング: `enableStreaming`と`streamingSpeed`。
 - Conversationのテーマ: メッセージ吹き出しのグラデーション色。
 - サウンド: `convoNotificationSound`と`rpNotificationSound`。
-- 挙動: `confirmBeforeDelete`、`enterToSendRP`、`enterToSendConvo`、`weatherEffects`、`guideGenerations`。
+- 挙動: `enterToSendRP`、`enterToSendConvo`、`weatherEffects`、`guideGenerations`。
 - ナビゲーション: `rightPanel`、`rightPanelOpen`、`sidebarOpen`、`settingsTab`、`*DetailId`のすべての項目、`modal`。
 - サイドバーのレイアウト: `sidebarSide`(`"right"`または`"left"`、デフォルトは`"right"`。端末間で同期され、`resetAppearanceSettings`で`"right"`にリセットされます)と、`sidebarWidth` / `rightPanelWidth`(同じ値に保たれます。読み取りには`selectSharedSidebarWidth`を使ってください)。
 
@@ -88,7 +88,7 @@ UIと実行時の状態には、`packages/client/src/stores/`にあるZustandス
 
 #### `chat.store.ts`: チャットの実行時状態
 
-永続化しません。アクティブなチャットセッションを追跡します。
+アクティブなチャットセッションを追跡します。localStorageに残るのは、アクティブなチャット、下書き、マップで選んだ移動先だけです。
 
 - `activeChatId`: 表示中のチャット。
 - `isStreaming`、`streamingChatId`、`streamBuffer` / `streamBuffers`: 生成中の状態。
@@ -129,7 +129,7 @@ Roleplayモードのシーンと世界の状態を保持します。
 
 #### `gallery.store.ts`: 画像のオーバーレイ
 
-- `pinnedImages`: チャット領域にオーバーレイとしてピン留めした画像。
+- `pinnedImages`: チャット領域にオーバーレイとしてピン留めした画像と動画。localStorageに保存します。
 
 ### React Query(サーバーのデータ)
 
@@ -152,7 +152,7 @@ Roleplayモードのシーンと世界の状態を保持します。
 | ---------------------------------- | -------------- | -------------------------------------------- |
 | `useChats()`                       | クエリー          | すべてのチャット                                    |
 | `useChat(id)`                      | クエリー          | IDで指定した1件のチャット                            |
-| `useChatMessages(chatId, perPage)` | 無限クエリー | チャットのメッセージをページ単位で取得                |
+| `useChatMessages(chatId, pageSize)` | 無限クエリー | チャットのメッセージをページ単位で取得                |
 | `useChatGroup(groupId)`            | クエリー          | チャットグループ                                   |
 | `useCreateChat()`                  | ミューテーション       | チャットを新規作成                            |
 | `useDeleteChat()`                  | ミューテーション       | チャットを削除                            |
@@ -250,7 +250,7 @@ Roleplayモードのシーンと世界の状態を保持します。
 
 #### Conversationモード(`ChatConversationSurface.tsx`)
 
-メッセンジャー風の吹き出しチャットです。ユーザーのメッセージが右、アシスタントのメッセージが左に並びます。主な機能は次のとおりです。
+メッセンジャー風のチャットです。既定のクラシックなメッセージスタイルでは、すべてのメッセージがアバターとともに左に並びます。吹き出しスタイルでは、ユーザーのメッセージが右、アシスタントのメッセージが左に並びます。主な機能は次のとおりです。
 
 - 無限スクロールのページング(上へスクロールすると古いメッセージを読み込みます)。
 - メッセージ単位の操作: 編集、コピー、再生成、削除、分岐、プロンプトの確認。
@@ -310,7 +310,7 @@ AIゲームマスター(GM)の画面です。chatフォルダーの外、`compon
 | `create-persona`           | `CreatePersonaModal`          | ペルソナの簡易作成                      |
 | `create-lorebook`          | `CreateLorebookModal`         | ロアブックの簡易作成                     |
 | `create-preset`            | `CreatePresetModal`           | プリセットの簡易作成                       |
-| `import-character`         | `ImportCharacterModal`        | ファイル(JSONまたはPNG)からインポート             |
+| `import-character`         | `ImportCharacterModal`        | JSON、PNG、CharX、Marinara、ZIPをインポート             |
 | `import-connection`        | `ImportConnectionModal`       | 接続パッケージのインポート              |
 | `import-lorebook`          | `ImportLorebookModal`         | ファイルからインポート                          |
 | `import-preset`            | `ImportPresetModal`           | ファイルからインポート                          |
@@ -330,12 +330,12 @@ AIゲームマスター(GM)の画面です。chatフォルダーの外、`compon
 
 パネルはサイドバー内でチャットと入れ替わって開き、検索、並べ替え、絞り込みができるリソース一覧を表示します。リソースをクリックすると、中央ペインにそのエディターが開きます。
 
-パネルは`RightPanel.tsx`の2か所に登録します。
+パネルは2か所に登録します。
 
-1. `PANEL_CONFIG`: タイトル、アイコン、グラデーションの色。
+1. `PANEL_CONFIG`(`panel-config.tsx`内): タイトル、アイコン、グラデーションの色、ヘルプテキスト。
 2. `RIGHT_PANELS`(`right-panel-panels.ts`内): コンポーネントの対応表。
 
-パネルは`RightPanel`内の`useState`で保持する`mountedPanels` Setを通じて状態を維持します。このSetが訪問済みのパネルを記録します。一度マウントしたパネルは状態を保つためDOMに残り、`display: none`または`aria-hidden`で隠れます。このSetは1回の`RightPanel`のマウントに属するため、スマートフォンのシートを再び開く場合など、再マウント時には現在のパネルだけから始まります。
+パネルは`RightPanel`内の`useState`で保持する`mountedPanels` Setを通じて状態を維持します。このSetが訪問済みのパネルを記録します。一度マウントしたパネルは状態を保つためDOMに残り、`display: none`または`aria-hidden`で隠れます。このSetは1回の`RightPanel`のマウントに属するため、スマートフォンのシートを再び開く場合など、再マウント時には現在のパネルだけから始まります。フローティングにできるパネル(`ui.store.ts`の`FLOAT_PANEL_IDS`)は、その場合も状態を保ちます。`PanelHome.tsx`が一度だけ描画し、サイドバーとウィンドウの間を移動するのはDOMノードだけです。
 
 ### UIプリミティブ(`components/ui/`)
 
@@ -348,15 +348,15 @@ AIゲームマスター(GM)の画面です。chatフォルダーの外、`compon
 | `GifPicker`        | Giphy APIを使ったGIF検索                                          |
 | `HelpTooltip`      | ホバーするとポータルで位置決めしたツールチップを表示するアイコン                     |
 | `LibraryToolbar` | 各ライブラリーパネルで共通のツールバー |
-| `EditorHeader` | すべての全画面エディターで共有するヘッダー(下記参照) |
+| `EditorHeader` | 全画面エディターで共有するヘッダー(下記参照) |
 
 UIコンポーネントはすべて制御コンポーネント(valueとonChange)として作り、オーバーレイはポータルで描画します。
 
-キャラクター、ペルソナ、ロアブック、エージェントの各パネルとPresetsパネルの各タブは、`LibraryToolbar`で上部の操作を表示します。任意のライブラリー行(全幅のボタン1つ、またはDownloadとOpen Libraryの2つ)、作成・インポート・エクスポート・選択、共通の並べ替えメニュー付きの検索欄、New Folder、`children`で渡すパネル固有のフィルターの順です。各行は型付きのpropsとして渡すので、新しいライブラリーパネルにも同じマークアップが適用されます。パネルごとにツールバーを組む代わりに、このコンポーネントにpropを追加してください。
+キャラクター、ペルソナ、ロアブック、エージェント、接続の各パネルとPresetsパネルの各タブは、`LibraryToolbar`で上部の操作を表示します。任意のライブラリー行(全幅の**Download**ボタン)、**Add**(追加)と、その隣の**Import**(インポート)または**Import / Export**(インポート / エクスポート)、共通の並べ替えメニューと`⋯`メニュー(選択と`moreActions`)の付いた検索欄、New Folder、`children`で渡すパネル固有のフィルターの順です。各行は型付きのpropsとして渡すので、新しいライブラリーパネルにも同じマークアップが適用されます。パネルごとにツールバーを組む代わりに、このコンポーネントにpropを追加してください。
 
-`LibraryToolbar.tsx`は、`|`で区切った1本の長い`.mari-chrome-segmented`ボタンである`SegmentedButtons`もエクスポートします。ダウンロード / ライブラリーを開くの組み合わせと、Presetsパネルの**プロンプト** / **正規表現** / **ツール** / **プロファイル**タブを描画するため、すべてのパネルの最上段が同じ高さになります。`groupLabel`を渡すと、その行はタブの`role="group"`となり、`pressed`が各タブの`aria-pressed`を設定します。`.mari-chrome-segmented`には`flex-shrink: 0`が指定されているため、Charactersのようにパネル独自の高さ固定のflexスクロール領域があっても、この行は押し縮められません。
+`LibraryToolbar.tsx`は、`|`で区切った1本の長い`.mari-chrome-segmented`ボタンである`SegmentedButtons`もエクスポートします。ダウンロード / ライブラリーを開くの組み合わせと、Presetsパネルの**プロンプト** / **正規表現** / **ツール** / **プロファイル**タブを描画するため、すべてのパネルの最上段が同じ高さになります。接続パネルのタブも描画します。`groupLabel`を渡すと、その行は`role="group"`となり、`pressed`が各ボタンの`aria-pressed`を設定します。`mode="tabs"`では、行は矢印キーで操作できる`role="tablist"`となり、`pressed`は`aria-selected`を設定します。`.mari-chrome-segmented`には`flex-shrink: 0`が指定されているため、Charactersのようにパネル独自の高さ固定のflexスクロール領域があっても、この行は押し縮められません。
 
-**全画面エディターは`EditorHeader`を使います。** 戻る、アイコンのタイル、名前、任意のセクションタブ、操作ボタン、閉じるを、2種類のレイアウトのいずれかで表示します。`nav`(セクションタブ)がある場合は、`mari-editor-header--with-nav`の密度ルールでタブに合わせて各部のサイズを決めます。ない場合は、スマートフォンでは操作ボタンを別の行に置き、保存ボタンはアイコンだけを表示します。名前、タイルの内容、ボタンはスロットなので、各エディターは独自の名前欄と操作を保てます。ヘッダーボタンには`EditorSaveButton`と`EditorHeaderAction`を使ってください。ラベルは常にツールチップとアクセシブル名の両方になります。エディター内でヘッダーを独自に組み立てるのではなく、これらにスロットや部品を追加してください。
+**全画面エディターは`EditorHeader`を使います。** 戻る、アイコンのタイル、名前、操作ボタン、閉じるを、2種類のレイアウトのいずれかで表示します。セクションのあるエディターは`EditorShell`(`EditorShell.tsx`)を使います。`EditorShell`はヘッダーに`shell`を渡し、セクションの一覧を横のパネルに、幅の狭いエディターではドロワーに表示します。シェルの外では、スマートフォンの操作ボタンは別の行に置かれます。スマートフォンでは、保存ボタンはアイコンだけを表示します。名前、タイルの内容、ボタンはスロットなので、各エディターは独自の名前欄と操作を保てます。ヘッダーボタンには`EditorSaveButton`と`EditorHeaderAction`を使ってください。ラベルは常にツールチップとアクセシブル名の両方になります。エディター内でヘッダーを独自に組み立てるのではなく、これらにスロットや部品を追加してください。
 
 ### 共有要素の使い分け
 
@@ -376,8 +376,8 @@ UIコンポーネントはすべて制御コンポーネント(valueとonChange)
 | ライブラリーフォルダーの見出し行 | `LibraryFolderHeader` | `components/ui/LibraryFolderHeader.tsx` |
 | 数値の入力欄 | `DraftNumberInput`: 入力したテキストを保持し、フォーカスを外すかEnterで確定します | `components/ui/DraftNumberInput.tsx` |
 | 読み込み中の表示 | `Spinner` | `components/ui/Spinner.tsx` |
-| サイドバー、パネル、ツールバーのボタン | `.mari-chrome-control`と、`--primary`、`--small`、`--icon`、`--danger`などの修飾子 | `styles/globals.css` |
-| 同じ外枠のテキスト入力欄 | `.mari-chrome-field`(高さを小さくするには`--compact`) | `styles/globals.css` |
+| サイドバー、パネル、ツールバーのボタン | `Button`、アイコンだけなら`IconButton`。`variant`(`primary`、`danger`、`card`、`chip`)と`size`(`compact`、`small`、`icon`)を指定 | `components/ui/Button.tsx` |
+| 同じ外枠のテキスト入力欄 | `Input`(高さを小さくするには`compact`)と`Textarea` | `components/ui/Input.tsx` |
 | `Modal`のフッターやスマートフォンのシートに置くボタン | `SHEET_BUTTON_PRIMARY`、`SHEET_BUTTON_SECONDARY`、`SHEET_BUTTON_DESTRUCTIVE`、`SHEET_BUTTON_QUIET` | `components/ui/neutral-surface-styles.ts` |
 | 失敗した操作を知らせるトースト | `toastError(error, fallback)` | `lib/error-text.ts` |
 | コンポーネント内のメディアクエリー | `useMatchMedia`と、`PHONE_LAYOUT_QUERY`などの名前付きクエリー | `hooks/use-match-media.ts` |
@@ -449,7 +449,7 @@ import { api, ApiError } from "@/lib/api-client";
 
 ### テーマのアーキテクチャ
 
-`globals.css`はラベル付きのセクションに分かれています。Tailwindの`@theme`マッピング、ダークテーマの変数、ライトテーマの上書き、ベースのリセット、カスタムカーソル、スクロールバー、ガラス風パネル、グロー系ユーティリティー、UIコンポーネント、キーフレームアニメーションなどが含まれます。ほかにも、チャットのアニメーション、モードごとのチャットのスタイル、スプライトとゲームのHUD、関数呼び出しカード、レスポンシブの規則、取り込んだSillyTavernテーマ、アクセシビリティーの規則、パフォーマンスのヒントを扱うセクションがあります。
+`globals.css`はラベル付きのセクションに分かれています。Tailwindの`@theme`マッピング、ダークテーマの変数、ライトテーマの上書き、ベースのリセット、カスタムカーソル、スクロールバー、ガラス風パネル、グロー系ユーティリティー、UIコンポーネント、キーフレームアニメーションなどが含まれます。ほかにも、Professor Mari、フローティングウィンドウとドロワー、メニュー、パネルとエディターの共通部品、チャットのアニメーション、モードごとのチャットのスタイル、レスポンシブの規則、取り込んだSillyTavernテーマ、アクセシビリティーの規則、パフォーマンスのヒント、表示サイズ、Game Modeを扱うセクションがあります。
 
 ### カスタムテーマ
 
@@ -500,7 +500,7 @@ Personal Extensionsは、サーバーに保存され、ハッシュの完全一�
 
 | 型のファイル             | 主なインターフェイス                                                                                              |
 | --------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `agent.ts`            | `AgentConfig`, `AgentResult`, `AgentContext`, `ToolDefinition`, `ToolCall`, `ToolResult`, `BUILT_IN_AGENTS` |
+| `agent.ts`            | `AgentConfig`, `AgentResult`, `AgentContext`, `BUILT_IN_AGENTS`(ツールの型は`features/function-calls/tool-definitions.ts`にあります) |
 | `character.ts`        | `Character`, `CharacterCardV2`, `CharacterData`, `RPGStatsConfig`                                           |
 | `chat.ts`             | `Chat`, `ChatMetadata`, `Message`, `MessageExtra`, `GenerationInfo`, `StreamEvent`                          |
 | `connection.ts`       | `APIConnection`, `ModelInfo`, `ModelCapabilities`, `ConnectionTestResult`                                   |
@@ -522,7 +522,7 @@ Personal Extensionsは、サーバーに保存され、ハッシュの完全一�
 
 ## APIエンドポイント
 
-サーバー(`packages/server`)は`/api`以下にREST APIを公開します。以下は全体像であり、網羅した一覧ではありません。正確な情報は`packages/server/src/routes/index.ts`と個々のルートファイルにあります。そこで登録されていても以下で説明していないプレフィックスには、`/api/access`、`/api/admin`、`/api/android-auth`、`/api/audio`、`/api/chat-insights`、`/api/connection-accounts`、`/api/csrf`、`/api/custom-agent-repositories`、`/api/decision`、`/api/docs`、`/api/library-folders`、`/api/local-models`、`/api/multiplayer`、`/api/notices`、`/api/source-mode`、`/api/ui-languages`、`/api/utility-sidecar`があります。
+サーバー(`packages/server`)は`/api`以下にREST APIを公開します。以下は全体像であり、網羅した一覧ではありません。正確な情報は`packages/server/src/routes/index.ts`と個々のルートファイルにあります。そこで登録されていても以下で説明していないプレフィックスには、`/api/access`、`/api/admin`、`/api/android-auth`、`/api/audio`、`/api/builtin-embedding`、`/api/builtin-tts`、`/api/chat-insights`、`/api/connection-accounts`、`/api/csrf`、`/api/custom-agent-repositories`、`/api/decision`、`/api/desktop-channel`、`/api/docs`、`/api/gallery-descriptions`、`/api/library-folders`、`/api/local-models`、`/api/multiplayer`、`/api/notices`、`/api/notification-sound`、`/api/source-mode`、`/api/ui-languages`、`/api/utility-sidecar`があります。
 
 ### 主要リソース
 
@@ -530,7 +530,7 @@ Personal Extensionsは、サーバーに保存され、ハッシュの完全一�
 | -------------------- | ------------------------ | ----------------------------------------------------------------------------------- |
 | `/api/characters`    | GET, POST, PATCH, DELETE | キャラクターのCRUD、グループ、エクスポート(JSONまたはPNG)                                               |
 | `/api/chats`         | GET, POST, PATCH, DELETE | チャットのCRUD、メッセージ、メタデータ、接続と接続解除                                     |
-| `/api/prompts`       | GET, POST, PATCH, DELETE | プリセットのCRUD、セクション、グループ、choice block、エクスポート                                      |
+| `/api/prompts`       | GET, POST, PATCH, DELETE | プリセットのCRUD、セクション、グループ、変数、エクスポート                                      |
 | `/api/connections`   | GET, POST, PATCH, DELETE | API接続のCRUD、複製、テスト                                                      |
 | `/api/agents`        | GET, POST, PATCH, DELETE | エージェントのCRUD、エコーメッセージ、実行履歴。組み込みエージェントの切り替えは`PUT /api/agents/toggle/:agentType`を使います |
 | `/api/lorebooks`     | GET, POST, PATCH, DELETE | ロアブックのCRUD、エントリー、エクスポート                                                            |
@@ -580,7 +580,7 @@ Personal Extensionsは、サーバーに保存され、ハッシュの完全一�
 | `/api/tts`                    | 音声合成のルート        |
 | `/api/speech-to-text` | 音声認識サーバーの設定とテスト |
 | `/api/avatar-models` | アバターエージェント用の2Dと3Dのアバターモデル |
-| `/api/avatar-generation` | スプライトからのアバターの下書きとTripoのキー |
+| `/api/avatar-generation` | スプライトからのアバターの下書き |
 | `/api/avatar-classify` | アバターの感情分類器とそのローカルモデル |
 | `/api/youtube`                | YouTube DJのルート         |
 | `/api/custom-emojis`          | カスタム絵文字のアセット          |
@@ -597,7 +597,7 @@ Personal Extensionsは、サーバーに保存され、ハッシュの完全一�
 | `/api/bot-browser/wyvern/*`     | Wyvernの検索                  |
 | `/api/bot-browser/datacat/*`    | DataCatの検索                 |
 | `/api/haptic/*`                 | ハプティックデバイスの制御        |
-| `/api/spotify/*`                | Spotifyの認証                 |
+| `/api/spotify/*`                | Spotifyの認証と再生                 |
 | `/api/knowledge-sources`        | 検索用のナレッジベース |
 
 ### システム
@@ -648,7 +648,7 @@ Personal Extensionsは、サーバーに保存され、ハッシュの完全一�
 エージェントシステムは、設定可能なパイプラインでAIの応答を処理します。エージェントは3つのフェーズで動きます。
 
 1. 生成前: メインのLLM呼び出しの前(例: コンテキストの挿入、知識の取得)。
-2. 並行: メインの生成と同時(例: 世界の状態の追跡、戦闘)。
+2. 並行: メインの生成と同時(例: エコーチェンバー、戦闘)。
 3. 後処理: メインの応答の後(例: 文章の書き直し、ロアブックの更新)。
 
 再試行のリクエストは、明示的な`agentTypes`の一覧を付けて`/api/generate/retry-agents`へ送ります。**Re-run Trackers**(トラッカーの再実行)のような広い範囲のUI操作は、有効なトラッカーの種別をすべて渡します。個々のウィジェットの操作は、対象のトラッカーだけを渡します。
@@ -708,6 +708,8 @@ Personal Extensionsは、サーバーに保存され、ハッシュの完全一�
 | `rock-paper-scissors`    | feature         | ConversationにRock-Paper-Scissorsの対戦を追加する                     |
 | `wordle` | feature | Conversationに毎日のFive Lettersのレースを追加する |
 
+カタログには、独自のサウンドトラックを作曲する`procedural-music`(post_processing)もあります。雰囲気はMusic DJとGame Modeが決めます。
+
 ### エージェントの結果の種別
 
 エージェントは型付きの結果を返し、フロントエンドがそれを処理します。`packages/shared/src/types/agent.ts`の`AgentResultType`ユニオンには次の値が含まれます。
@@ -726,7 +728,7 @@ Personal Extensionsは、サーバーに保存され、ハッシュの完全一�
 
 ### Game Mode
 
-AIゲームマスター(GM)によるセッションです。パーティーメンバー、ダイス、ゲームの状態、アセット、絵コンテ、ジャーナル、そして構造化されたセッションの進行を備えます。Game Modeは、ゲームの状態、アセット、テーブルゲーム、シーンの動画、絵コンテのために専用のストアとルートを使います。利用者向けの操作の流れは[Game Mode: はじめに](../game/getting-started.md)を参照してください。
+AIゲームマスター(GM)によるセッションです。パーティーメンバー、ダイス、ゲームの状態、アセット、絵コンテ、ジャーナル、そして構造化されたセッションの進行を備えます。Game Modeは、ゲームの状態、アセット、シーンの動画、絵コンテのために専用のストアとルートを使います。利用者向けの操作の流れは[Game Mode: はじめに](../game/getting-started.md)を参照してください。
 
 ## 開発
 
@@ -771,8 +773,8 @@ pnpm build
 ### バンドルサイズの上限
 
 - メインのエントリー: 最大1 MB。
-- チャンクごと: `chunkSizeWarningLimit`は512 KBです。超えるとビルド時に警告が出ますが、ビルドは続行します。
-- ベンダーの分割: react、tanstack、motion、zustand、icons、misc。
+- チャンクごと: 最大500 KiB。どちらかの上限を超えると、ビルドは失敗します(`vite.config.ts`の`bundleBudget`)。
+- ベンダーの分割: react、tanstack、motion、zustand、icons、zod、3Dアバターのライブラリー、ui、misc。
 
 ### パスエイリアス
 

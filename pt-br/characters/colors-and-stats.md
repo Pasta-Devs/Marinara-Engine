@@ -143,7 +143,7 @@ Um chat que já tem campos da persona mantém a própria lista quando você muda
 
 ### Escolhas de MRPG em um card
 
-As duas seções **Game stats** têm uma seção **Game Mode** com um bloco **MRPG**, para partidas com classes MRPG (toda partida nova). Cada partida rola de novo os status MRPG de cada personagem, então o card não guarda números, só três escolhas. Um assistente guiado pede cada uma delas em uma etapa:
+As duas seções **Game stats** têm um bloco **MRPG**, para partidas com classes MRPG (toda partida nova sem conjunto de regras). Cada partida rola de novo os status MRPG de cada personagem, então o card não guarda números, só três escolhas. Um assistente guiado pede cada uma delas em uma etapa:
 
 1. **Árvore**: a árvore em que o personagem começa. **Auto** deduz a árvore a partir da descrição e da personalidade do card e mostra em qual árvore isso resulta.
 2. **Forte em**: até dois status que crescem mais rápido neste personagem. O assistente mostra o que cada status faz.
@@ -154,7 +154,7 @@ Cada escolha é preservada à medida que você a faz, e **Voltar**, **Avançar**
 
 As escolhas **Forte em** e **Fraco em** tornam o crescimento de alguns status mais ou menos provável em cada partida. A árvore irmã do personagem depende do temperamento dele na partida, e não do card. Veja [Game Mode: classes MRPG](../game/mrpg-classes.md#choose-a-characters-trees).
 
-Os **Status de Roleplay** abaixo do bloco são os pools e os atributos descritos acima. Os chats de Roleplay e as partidas Legacy usam esses valores. Uma partida MRPG usa o bloco MRPG e nunca cria uma ficha a partir deles.
+Os **Roleplay Stats** (status de Roleplay) são os pools e os atributos descritos acima. Os chats de Roleplay e as partidas Legacy usam esses valores. Uma partida MRPG usa o bloco MRPG e nunca cria uma ficha a partir deles.
 
 ### Ícone de Game Mode
 
@@ -201,7 +201,7 @@ A seção **Game stats** define o estado inicial do chat. Os agentes atualizam s
 | **Persona Status Bars** | O agente **Persona Stats**, depois de cada mensagem. |
 | **Pools** da persona, como HP | O agente **Persona Stats**, quando **RPG pools** (recursos de RPG) está ativado em **Persona fields** (campos da persona). Cada chat começa com os valores desta aba. |
 | **Tracker Custom Fields** | Nos personagens, o agente **Character Tracker**. Na sua persona, o agente **Persona Stats**, quando **Custom fields** está ativado em **Persona fields**. |
-| **Roleplay Stats** (Status de Roleplay), como STR e DEX | Nenhum agente. Eles são enviados com o card para o combate e o Game Mode, e para as rolagens opcionais no Roleplay ou no Game Mode. |
+| **Roleplay Stats**, como STR e DEX | Nenhum agente. Eles são enviados com o card para o combate e o Game Mode, e para as rolagens opcionais no Roleplay ou no Game Mode. |
 
 Se você não ativar o agente correspondente, os valores controlados pelos trackers ficam nos padrões que você definiu. A seção **Game stats** sozinha não atualiza nada durante o jogo. Para ativar esses agentes, veja [Referência dos agentes para download](../agents/built-in-agents.md).
 

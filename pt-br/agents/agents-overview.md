@@ -10,12 +10,12 @@ Uma instalação nova não tem nenhum agente opcional. Instale-os pelo **Agent O
 
 ## Adicionar um agente a um chat
 
-Antes de começar: instale o agente primeiro. Abra o painel **Agents** (o ícone de estrelinhas nas abas do lado direito), clique em **Agent Organizer**, abra a página do agente e clique em **Get** (obter). Veja [Instalar e atualizar agentes](#install-and-update-agents).
+Antes de começar: instale o agente primeiro. Abra o painel **Agents** (o ícone de estrelinhas na barra superior), clique em **Agent Organizer**, abra a página do agente e clique em **Get** (obter). Veja [Instalar e atualizar agentes](#install-and-update-agents).
 
 1. Abra o chat.
 2. Abra **Chat Settings** (configurações do chat) e encontre a seção **Agents**.
 3. Ative **Enable Agents** (ativar agentes). Esse é o botão liga/desliga principal: quando ele está desligado, nenhum agente roda neste chat.
-4. Clique em **Add agent** (adicionar agente), abra o grupo ao qual o agente pertence (como **Writer Agents** ou **Misc Agents**) e escolha-o.
+4. Abra o grupo ao qual o agente pertence (como **Writer Agents** ou **Misc Agents**), clique no agente e depois em **Add agent** (adicionar agente) na janela que se abre.
 
 Os agentes que você adicionou aparecem como ativos, cada um com um pequeno botão de remover. Você pode adicionar ou remover agentes a qualquer momento.
 
@@ -67,7 +67,7 @@ Ao executar um agente de novo em uma resposta anterior, o mecanismo parte das [v
 - Os agentes de tracker escrevem no HUD e nos painéis de tracker. Se a hora, o local, o humor ou os status mudaram, um tracker rodou.
 - **Agent activity** (atividade dos agentes), em **Chat Settings**, lista notas curtas dos agentes. O ícone de **Agent activity** gira enquanto os agentes trabalham e mostra um ponto quando um agente falha. Veja [Agent activity](../roleplay/getting-started.md#agent-activity).
 - **Prose Guardian** e **Continuity Checker** mudam o texto da resposta. Se o texto da resposta foi limpo ou corrigido, eles rodaram.
-- Para ver o rastro completo, ative o **Debug mode** (modo de depuração) em **Settings → Advanced → Message Tools** (Configurações → Avançado → Ferramentas de mensagem). Ele registra o prompt e a resposta de cada agente no console do servidor, e as entradas de depuração dos agentes também aparecem no console do navegador. As injeções de prompt guardadas em cache aparecem na aba **Injections** (injeções) de **Agent activity**.
+- Para ver o rastro completo, ative o **Debug mode** (modo de depuração) em **Settings → Advanced → Debug & Support** (Configurações → Avançado → Depuração e suporte). Ele registra o prompt e a resposta de cada agente no console do servidor, e as entradas de depuração dos agentes também aparecem no console do navegador. As injeções de prompt guardadas em cache aparecem na aba **Injections** (injeções) de **Agent activity**.
 
 ### Ler o que um agente pensou
 
@@ -106,7 +106,7 @@ Se você vir o aviso, remova os agentes de que não precisa ou mova alguns para 
 
 ## Instalar e atualizar agentes
 
-Abra o painel **Agents** (o ícone de estrelinhas nas abas do lado direito) e clique em **Agent Organizer**. Ele funciona no computador e no celular.
+Abra o painel **Agents** (o ícone de estrelinhas na barra superior) e clique em **Agent Organizer**. Ele funciona no computador e no celular.
 
 No computador, o painel **Agents** pode flutuar em uma janela própria, para continuar aberto ao lado do chat enquanto a barra lateral continua mostrando Chats. Uma janela larga mostra seus cartões em colunas. Abra um agente ou **Browse agents** (navegar pelos agentes) pela janela, e o painel vai para a barra lateral até você fechar o que abriu, depois volta à própria janela. Veja [Deixar um painel flutuando ao lado do seu trabalho](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 

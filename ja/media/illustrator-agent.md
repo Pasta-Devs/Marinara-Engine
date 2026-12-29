@@ -8,16 +8,17 @@ Illustratorは後処理型のエージェントなので、AIが返信を書き�
 
 すべてのメッセージを絵にするわけではありません。デフォルトでは、1枚作ったあと、採用されたユーザーとアシスタントのメッセージが5件たまるまで、次の画像を作りません。この件数は、Roleplayのチャットごとに変更できます。返信をスワイプしたり再生成したりしても、件数は進みません。絵にする価値がないと判断した場面は飛ばします。
 
-RoleplayとGame Modeのチャットで使えます。インストールすると、Conversationの自撮り写真と[動画メッセージ](../conversation/selfies.md#video-messages)も使えるようになります。このガイドの設定手順はRoleplay向けです。Game Modeではスイッチを1つ使います([Game Mode](#game-mode-the-game-illustrator-toggle)を参照)。
+RoleplayとGame Modeのチャットで使えます。インストールすると、Conversationの自撮り写真と[動画メッセージ](../conversation/selfies.md#video-messages)も使えるようになります。このガイドの設定手順はRoleplay向けです。Game Modeには専用のスイッチと項目があります([Game Mode](#game-mode-the-game-illustrator-toggle)を参照)。
 
 ## 始める前に
 
 Illustratorが書くのはプロンプトで、絵を描くのは別の画像モデルです。画像モデルが1つ必要です。[画像生成プロバイダーと設定](image-providers.md)を参照してください。
 
-Illustratorに画像モデルを渡す方法は2つあります。
+Illustratorに画像モデルを渡す方法は次のとおりです。
 
 1. **Connections**(接続)パネルの**Jobs**(役割)タブで**Images**(画像)の役割を設定します。
 2. または、Illustratorの**Open Setup**(設定を開く)画面で、Illustrator専用の画像モデルを指定します。
+3. または、**Chat Settings**のIllustratorカードにある**Image model**(画像モデル)で、このチャットだけのモデルを選びます。
 
 画像モデルが見つからない場合、画像の生成は失敗し、アプリが画像モデルを選ぶよう求めます。
 
@@ -36,11 +37,11 @@ Illustratorに画像モデルを渡す方法は2つあります。
 
 ### Game Mode: Game Illustratorのトグル
 
-Game Modeには、**Prompt Mode**と**Prompt Model**の項目がありません。ゲームの**Chat Settings**を開き、**Game Illustrator**(ゲームのイラスト生成)をオンにします(説明文は「Auto-generate scene illustrations, NPC portraits, and location backgrounds during gameplay」)。
+Game Modeには、**Prompt Mode**の一覧がありません。ゲームの**Chat Settings**を開き、**Agents**(エージェント)の下にある**Illustrator**を見つけて、**Game Illustrator**(ゲームのイラスト生成)をオンにします。プレイ中に、シーンのイラスト、キャラクターのポートレート、場所の背景を作ります。オンにすると、その下に**Automatic Visuals**(自動ビジュアル)や**Prompt Model**(プロンプトモデル)などの残りの項目が表示されます。
 
 ## 画風を選ぶ
 
-**Prompt Mode**(プロンプトモード)の選択肢(カード上のラベルは**Prompt**)は、Illustratorが書くすべてのプロンプトの画風を決めます。追加したばかりのIllustratorは**Background**から始まります。
+**Prompt Mode**(プロンプトモード)の選択肢(カード上のラベルは**Prompt**)は、Illustratorが書くすべてのプロンプトの画風を決めます。追加したばかりのIllustratorは**Illustration**から始まります。
 
 | 画風 | 描くもの |
 | --- | --- |
@@ -78,7 +79,7 @@ Game Modeには、**Prompt Mode**と**Prompt Model**の項目がありません�
 
 **Send Avatar References**(アバターを参照画像として送信)は、キャラクターとペルソナのアバター、またはそのスプライトを参照画像として画像サービスに送り、モデルが顔立ちや衣装を真似できるようにします。参照画像を受け付けないサービスもあります。Roleplayのチャットでは、**Attach Card Appearance**と同じような一覧になります。動画を含めると、**First frame**(開始フレーム)が**Prompt only**のクリップはキャラクターのアバターかスプライトから始まり、選択肢の表示は**Prompt only (avatar from Send Avatar References)**になります。
 
-[Character Sheet](../characters/sprites.md#character-sheet)の下の**Use as reference for illustrations**(イラストの参照として使う)がオンのキャラクターやペルソナは、アバターの代わりにそのシートを送ります。シートは、**Send Avatar References**がオフでもイラストに送られます。その場合に送るのはシートだけで、アバターやスプライトは送りません。
+[Character Sheet](../characters/sprites.md#character-sheet)の下の**Use as reference for illustrations**(イラストの参照として使う)がオンのキャラクターやペルソナは、アバターの代わりにそのシートを送ります。シートは、**Send Avatar References**がオフでもイラストに送られます。その場合に送るのはシートだけで、アバターやスプライトは送りません。NovelAI V4.5とV5、GPT Image、Geminiのように、画像からキャラクターを写し取る画像サービスにシートが送られる場合、このようなカードに**Appearance**の文章は必要ありません。プロンプトを書くモデルは、容姿の描写をシートに任せます。
 
 **Reference pictures go to**(参照画像の送信先)で、シートも含めた参照画像を送る相手を選びます。
 

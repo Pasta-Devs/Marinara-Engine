@@ -134,7 +134,7 @@ Pole **Decision** (decyzja) pozwala twojemu modelowi decyzyjnemu, czyli małemu 
 
 W stwierdzeniu można używać makr, takich jak `{{user}}` i `{{char}}`.
 
-Zanim zaczniesz: wybierz model decyzyjny w sekcji **Decision model** (model decyzyjny) panelu **Connections** (Połączenia). Bez modelu decyzyjnego albo bez odpowiedzi stwierdzenie liczy się jako nie. Edytor ostrzega, gdy żaden model nie jest ustawiony.
+Zanim zaczniesz: kliknij **Decision** (Decyzja) na zakładce **Jobs** (Zadania) panelu **Connections** (Połączenia) i wybierz model. Bez modelu decyzyjnego albo bez odpowiedzi stwierdzenie liczy się jako nie. Edytor ostrzega, gdy żaden model nie jest ustawiony.
 
 - Wpis z opcją **Require** nie aktywuje się wtedy na nowo, choć wpis nadal objęty działaniem **Sticky** pozostaje aktywny.
 - Stwierdzenie **Trigger** nie aktywuje wtedy wpisu, ale jego słowa kluczowe nadal mogą go aktywować.
@@ -274,7 +274,7 @@ Foldery grupują wpisy wewnątrz jednego lorebooka. To co innego niż foldery bi
 - **Clone folder** (klonowanie folderu) kopiuje folder razem ze wszystkimi wpisami i podfolderami.
 - **Delete folder** (usunięcie folderu) usuwa wyłącznie folder. Jego zawartość przechodzi na najwyższy poziom.
 
-Foldery wyświetlają się jako grupy tylko przy sortowaniu **Prompt order** i bez wyszukiwania. W przeciwnym razie widać płaską listę i notkę **Widok folderów wstrzymany (wyczyść wyszukiwanie i sortuj według kolejności)**.
+Foldery wyświetlają się jako grupy tylko przy sortowaniu **Prompt order** i bez wyszukiwania. W przeciwnym razie widać płaską listę i notkę **Widok folderów wstrzymany (wyczyść wyszukiwanie i sortuj według: Kolejność promptów)**.
 
 ## Rozwiązywanie problemów
 

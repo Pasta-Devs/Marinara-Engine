@@ -6,7 +6,7 @@ La pestaña **Appearance** (Apariencia) cambia el aspecto de Marinara: colores, 
 
 - Otra fuente: [Fuentes personalizadas y Google Fonts](fonts.md).
 - Una imagen de fondo para el chat: [Fondos del chat](chat-backgrounds.md).
-- Un tema personalizado (**Settings → Addons → Theme Library**, Configuración → Complementos → Biblioteca de temas): [Temas de CSS personalizado](custom-css-themes.md).
+- Un tema personalizado (**Settings → Appearance → Theme Library**, Configuración → Apariencia → Biblioteca de temas): [Temas de CSS personalizado](custom-css-themes.md).
 - El aspecto propio de un personaje en el chat: [Guía de temas con CSS de tarjeta](card-css-theming.md).
 
 ## Abrir la configuración de apariencia
@@ -65,7 +65,7 @@ Si tu dispositivo pide reducir el movimiento, ambas animaciones se omiten.
 - **Lado de la barra lateral** coloca la barra lateral a la **Derecha** (la opción predeterminada) o a la **Izquierda** de la ventana. Con **Izquierda**, la barra superior se invierte: **Chats** y los botones de los paneles pasan a la izquierda, e **Inicio** pasa a la derecha. En los teléfonos y las tabletas, la barra superior también se invierte: en un teléfono en vertical, el botón **Más** pasa a la izquierda y su menú se abre desde ahí. Los paneles se siguen abriendo ahí a pantalla completa.
 - **Compact app header** (Cabecera compacta de la app) coloca la barra superior y las pestañas de **Home** (Inicio) en una sola fila. Las apps fijadas tienen prioridad cuando hay poco espacio.
 - **Full-width top bar** (Barra superior de ancho completo) coloca la barra lateral de escritorio y las ventanas acopladas debajo de la barra superior, para que sus botones se queden en su sitio.
-- **Disable seasonal Engine themes** (Desactivar los temas de temporada de ME) desactiva las decoraciones de festividades y los cambios automáticos de Mari. No cambia cuándo se desbloquean las Maris de festividades.
+- **Seasonal themes** (Temas de temporada, activado de forma predeterminada) pone decoraciones y cambia de Mari en las festividades. Las Maris de festividades se desbloquean los mismos días aunque esté desactivado.
 - **Chat Settings in the top bar** (Ajustes del chat en la barra superior) está desactivado de forma predeterminada. En un teléfono o una ventana estrecha (menos de 768 píxeles de ancho), mueve el botón **Chat Settings** a la barra superior, junto a **More**, para que deje de flotar sobre el chat. Funciona en todos los modos de chat. Las ventanas más anchas conservan el botón flotante.
 
 ### App icon
@@ -170,7 +170,7 @@ También en **Text & Scale**:
 
 - **Chat Text Color** (color del texto del chat) es el color principal del texto de los mensajes. El predeterminado es `#d4d4d4` en Dark y `#1a1025` en Light.
 - **Default Dialogue Color** (color de diálogo predeterminado) da color al diálogo entrecomillado cuando un personaje o una persona no tiene su propio Dialogue Highlight Color. El color del personaje o de la persona tiene prioridad. Mientras **Use widget colors in chat** (usar los colores del widget en el chat) está activado, el diálogo usa el color del texto del estilo del chat.
-- **Chat Chrome Text Color** (color del texto de la interfaz del chat) fija el texto de los controles alrededor del chat: los widgets del tracker, las etiquetas de las carpetas y las descripciones de la configuración. Tiene los mismos valores predeterminados que **Chat Text Color**.
+- **Chat interface text color** (color del texto de la interfaz del chat) fija el texto de los controles alrededor del chat: los widgets del tracker, las etiquetas de las carpetas y las descripciones de la configuración. Tiene los mismos valores predeterminados que **Chat Text Color**.
 - **Text Outline / Stroke** (contorno del texto) añade un contorno para que el texto siga siendo legible sobre fondos recargados. Fija el color y un **Width** (ancho) de 0 a 5 px. El predeterminado es 0,5 px, y 0 lo desactiva.
 
 Borrar un campo de color lo devuelve al predeterminado del esquema.
@@ -181,7 +181,7 @@ Borrar un campo de color lo devuelve al predeterminado del esquema.
 
 ### Backgrounds
 
-La sección **Backgrounds** (fondos) contiene el selector **Chat Background** (fondo del chat) y **Background Blur** (desenfoque del fondo). Aquí hay dos controles más. **Conversation background image opacity** (opacidad de la imagen de fondo de Conversation) fija con qué intensidad se ve el fondo del chat en el modo Conversation, sin que deje de verse el degradado. **Chat List Backgrounds** (fondos en la lista de chats) muestra el fondo de cada chat como un banner atenuado detrás de su fila en la lista de chats. Elige **Active & Hovered**, **Every Row** u **Off**. Consulta [Fondos del chat](chat-backgrounds.md).
+Usa **Backgrounds** (fondos) para elegir una imagen y ajustar **Background Blur** (desenfoque del fondo). **Chat List Backgrounds** (fondos en la lista de chats) muestra la imagen de cada chat como un banner atenuado detrás de su fila. Elige **Active & Hovered**, **Every Row** u **Off**. Consulta [Fondos del chat](chat-backgrounds.md).
 
 ## Botón Conversation
 
@@ -190,8 +190,8 @@ La sección **Backgrounds** (fondos) contiene el selector **Chat Background** (f
 - **Custom message box width** (Ancho personalizado del cuadro de mensaje) estrecha y centra el cuadro de mensaje al pie del chat. Está desactivado de forma predeterminada. Actívalo para mostrar el control deslizante **Message box width** (Ancho del cuadro de mensaje), del 40 % al 100 % del área del chat y con un valor inicial del 75 %.
 - En teléfonos y ventanas de menos de 768 píxeles de ancho, ambos ajustes conservan los anchos predeterminados.
 - **Avatar Shape** (forma del avatar) es **Circular** o **Square**. El tamaño del avatar no cambia.
-- **Always display swipe menu** (mostrar siempre el menú de swipes) muestra las flechas de los swipes (respuestas alternativas) y el contador desde la primera respuesta. Desactívalo para mostrarlos solo después de regenerar.
-- **Conversation Theme** (tema de Conversation) fija un degradado de dos colores detrás de cada chat de Conversation. Las pestañas **Dark** y **Light** conservan cada una su propio degradado. Este es un predeterminado para todo el dispositivo, no una configuración por chat.
+- **Always show swipe controls** (mostrar siempre los controles de swipe) muestra las flechas de los swipes (respuestas alternativas) y el contador desde la primera respuesta. Desactívalo para mostrarlos solo después de regenerar.
+- **Conversation gradient** (degradado de Conversation) fija un fondo de dos colores para todos los chats de Conversation, con colores distintos para **Dark** y **Light**. **Conversation background image opacity** (opacidad de la imagen de fondo de Conversation) fija con qué intensidad se ve la imagen a través de ese tinte.
 
 ## Botón Roleplay
 
@@ -207,11 +207,11 @@ La sección **Backgrounds** (fondos) contiene el selector **Chat Background** (f
 | **Visual Novel display** (visualización de novela visual) | Muestra un párrafo terminado a la vez, con un retrato de diálogo y tus sprites (imágenes del personaje). Cambia el Roleplay actual y el predeterminado de los chats que no tienen un estilo guardado. | Desactivado |
 | **Roleplay Messages Background Opacity** | Un control deslizante de 0% a 100%. Bájalo para dejar que el fondo se vea a través de las burbujas de mensaje. | 90% |
 | **Roleplay Avatars** | El estilo del avatar junto a cada mensaje: **None**, **Small Circles**, **Small Rectangles** o **Glued Side Panel**. Se guarda solo en este dispositivo. | **Small Circles** |
-| **Scrollable Avatars** | Mantiene los avatares visibles mientras te desplazas por un mensaje largo. | Desactivado |
+| **Keep avatars in view** | Mantiene los avatares visibles mientras te desplazas por un mensaje largo. | Desactivado |
 | **Message avatar scale** | Un control deslizante de 75% a 250%. Se guarda solo en este dispositivo. | 100% |
 | **Default sprite scale** | Un control deslizante de 50% a 175%. El tamaño de sprite propio de un chat sigue teniendo prioridad. | 100% |
 
-Esta sección también tiene **Custom chat width** (ancho de chat personalizado), **Always display swipe menu**, **Simplify Roleplay effects** (Simplificar los efectos de Roleplay: elimina las transparencias y las sombras que ralentizan el dibujo para que la navegación siga siendo fluida), **Show reasoning in messages** (Mostrar el razonamiento en los mensajes), **Keep reasoning expanded** (Mantener el razonamiento expandido), **Cycle Narrator avatars** (Avatares rotativos del Narrator) y **Color Narrator avatar borders** (Bordes del avatar del narrador: usa el color de nombre de cada personaje, o el primer color de un degradado). Con **Visual Novel display** activado, también aparecen **Auto-play VN paragraphs** (reproducir automáticamente los párrafos de la novela visual) con el ajuste **Paragraph delay** (pausa entre párrafos), **Dialogue portrait scale** (escala de los retratos de diálogo) y **Full-body sprite scale** (escala de los sprites de cuerpo entero).
+Esta sección también tiene **Custom chat width** (ancho de chat personalizado), **Always show swipe controls**, **Simplify Roleplay effects** (Simplificar los efectos de Roleplay: elimina las transparencias y las sombras que ralentizan el dibujo para que la navegación siga siendo fluida), **Show reasoning in messages** (Mostrar el razonamiento en los mensajes), **Keep reasoning expanded** (Mantener el razonamiento expandido), **Cycle Narrator avatars** (Avatares rotativos del Narrator) y **Color Narrator avatar borders** (Bordes del avatar del narrador: usa el color de nombre de cada personaje, o el primer color de un degradado). **Auto-play paragraphs** (reproducir los párrafos automáticamente) con el ajuste **Paragraph delay** (pausa entre párrafos), **Dialogue portrait scale** (escala de los retratos de diálogo) y **Full-body sprite scale** (escala de los sprites de cuerpo entero) solo funcionan con **Visual Novel display** activado.
 
 ## Botón Game
 
@@ -226,7 +226,7 @@ En **Game Presentation** (presentación de Game), **Portraits and sprites** (Art
 
 ## Configuraciones que se quedan en este dispositivo
 
-La mayoría de las configuraciones de Appearance se sincronizan con tus otros dispositivos. **Display Size**, **Chat Font Size**, **Roleplay Avatars** y **Message avatar scale** no. Se guardan en el navegador que usas. Consulta [Resumen de configuración](../settings/settings-overview.md) para ver qué se sincroniza.
+La mayoría de las configuraciones de Appearance se sincronizan con tus otros dispositivos. **Display Size**, **Chat Font Size**, **Roleplay Avatars**, **Message avatar scale**, **Pulse accent colors**, **RGB Mode**, **Tint menus with the accent color**, **Marinara mouse pointer** y **Simplify Roleplay effects** no. Se guardan en el navegador que usas. Consulta [Resumen de configuración](../settings/settings-overview.md) para ver qué se sincroniza.
 
 ## Guías relacionadas
 

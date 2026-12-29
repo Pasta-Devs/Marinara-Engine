@@ -140,7 +140,7 @@ Roleplay und Conversation teilen dasselbe Grundgerüst. Halte dich an die `mari-
 | `[data-card-css] p`, `[data-card-css] span` | Absätze und Inline-Spans im Text. |
 | `[data-grouped]` | Folgenachrichten desselben Charakters. Nur in Conversation. Für die erste Nachricht einer Gruppe nimm `[data-card-css]:not([data-grouped])`. |
 
-Um das Layout zu wechseln, öffne **Settings → Appearance → Conversation** (Einstellungen → Darstellung → Conversation), dann **Conversation Display** und dann **Chat Layout**. In **Linear** gestaltest du `.mari-message-content` (den Text) und `[data-card-css]` (die Zeile), weil es dort keine Bubble gibt.
+Um das Layout zu wechseln, öffne **Settings → Appearance → Conversation Presentation → Chat Layout** (Einstellungen → Erscheinungsbild → Conversation-Darstellung → Chat-Layout). In **Linear** gestaltest du `.mari-message-content` (den Text) und `[data-card-css]` (die Zeile), weil es dort keine Bubble gibt.
 
 Eine gestaltete Bubble:
 
@@ -162,7 +162,7 @@ Eine gestaltete Bubble:
 
 ### Tipp-Anzeige
 
-Im Conversation-Layout **Linear** erscheint eine Zeile „(name) is typing...“, während ein Charakter schreibt.
+Im Conversation-Layout **Linear** erscheint eine Zeile „(name) is typing…“, während ein Charakter schreibt.
 
 | Selektor | Worauf er wirkt |
 | --- | --- |

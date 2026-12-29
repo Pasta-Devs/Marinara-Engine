@@ -1,6 +1,6 @@
 # Card Browser: encontrar e importar personagens
 
-O **Card Browser** (navegador de cards) encontra cards de personagem em sites públicos e os importa para a sua biblioteca de dentro do Marinara, então você não precisa baixar e fazer upload de arquivos à mão. Versões antigas o chamavam de **Bot Browser** ou **Browser**.
+O **Card Browser** (navegador de cards) encontra cards de personagem em sites públicos e os importa para a sua biblioteca de dentro do Marinara, então você não precisa baixar e fazer upload de arquivos à mão.
 
 O card de personagem é um arquivo que contém o nome, a personalidade, a saudação e outros detalhes de um personagem. Nas configurações padrão, você não precisa de conta nem de chave de API para navegar e importar.
 

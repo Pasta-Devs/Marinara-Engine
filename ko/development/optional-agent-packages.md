@@ -179,9 +179,9 @@ Capability API 1.8에서는 패키지가 제공하는 Game Experience, Game 턴�
 
 ### Capability API 1.10의 패키지 자산
 
-Capability API 1.10에서는 패키지 소유 정적 자산의 일반 전달 기능이 추가됩니다. 매니페스트는 패키지에 포함된 이미지(`png`/`webp`/`gif`/`jpg`/`jpeg`)와 JSON 파일을 최대 256개까지 허용하는 `contributions.assets.paths`를 선언할 수 있습니다. Engine은 브라우저 탭 아이콘과 같은 검증 체인을 사용해 `/api/capability-packages/<id>/assets/<path>`에서 자산을 제공합니다. 경로 제한, `files[]` 해시 포함 여부, 수동적 콘텐츠 유형 허용 목록, 읽기마다 무결성 재검증을 거칩니다. 스키마는 능동 문서 유형(SVG, HTML, 스크립트)을 거부합니다. 선언한 모든 경로는 `files[]`에서 해시로 고정되어야 하며, 패키지 내부 `manifest.json`은 선언해도 제공할 수 없습니다. `contributions.assets`를 선언하려면 `schemaVersion` 2와 `capabilityApi` 1.10 이상인 매니페스트가 필요합니다. v1 매니페스트에서는 선언할 수 없습니다. 자산은 항상 재검증됩니다. 클라이언트 번들처럼 매니페스트 해시 기반의 강력한 `ETag`를 가지며, 변경되지 않은 재검증에는 본문 없이 `304 Not Modified`로 응답합니다. 타일셋은 실제 바이트가 바뀔 때만 다시 다운로드됩니다. 응답은 의도적으로 `immutable`이 아닙니다. 같은 버전을 다른 바이트로 다시 게시할 수 있으므로 버전이 있는 URL도 콘텐츠 주소가 아닙니다. 덕분에 `game-surface` Experience는 그림을 클라이언트 번들에 인라인하지 않고 실제 파일로 포함할 수 있습니다.
+Capability API 1.10에서는 패키지 소유 정적 자산의 일반 전달 기능이 추가됩니다. 매니페스트는 패키지에 포함된 이미지(`png`/`webp`/`gif`/`jpg`/`jpeg`), JSON, 그리고 1.345부터는 오디오(`ogg`/`mp3`/`wav`) 파일을 최대 256개까지 허용하는 `contributions.assets.paths`를 선언할 수 있습니다. Engine은 브라우저 탭 아이콘과 같은 검증 체인을 사용해 `/api/capability-packages/<id>/assets/<path>`에서 자산을 제공합니다. 경로 제한, `files[]` 해시 포함 여부, 수동적 콘텐츠 유형 허용 목록, 읽기마다 무결성 재검증을 거칩니다. 스키마는 능동 문서 유형(SVG, HTML, 스크립트)을 거부합니다. 선언한 모든 경로는 `files[]`에서 해시로 고정되어야 하며, 패키지 내부 `manifest.json`은 선언해도 제공할 수 없습니다. `contributions.assets`를 선언하려면 `schemaVersion` 2와 `capabilityApi` 1.10 이상인 매니페스트가 필요합니다. v1 매니페스트에서는 선언할 수 없습니다. 자산은 항상 재검증됩니다. 클라이언트 번들처럼 매니페스트 해시 기반의 강력한 `ETag`를 가지며, 변경되지 않은 재검증에는 본문 없이 `304 Not Modified`로 응답합니다. 타일셋은 실제 바이트가 바뀔 때만 다시 다운로드됩니다. 응답은 의도적으로 `immutable`이 아닙니다. 같은 버전을 다른 바이트로 다시 게시할 수 있으므로 버전이 있는 URL도 콘텐츠 주소가 아닙니다. 덕분에 `game-surface` Experience는 그림을 클라이언트 번들에 인라인하지 않고 실제 파일로 포함할 수 있습니다.
 
-이 규칙을 어긴 매니페스트는 설치 중 다음 메시지 중 하나와 함께 거부됩니다. "A declared package asset must be listed in the package file manifest", "contributions.assets requires schemaVersion 2 and capabilityApi 1.10 or newer", 이미지나 JSON이 아닌 경로에 대한 스키마 확장자 오류, 또는 대소문자만 달라 대소문자를 구분하지 않는 파일 시스템에서 하나로 충돌하는 파일명의 아카이브에 대한 "Package contains duplicate file" / "Package manifest declares files that collide on case-insensitive filesystems"입니다.
+이 규칙을 어긴 매니페스트는 설치 중 다음 메시지 중 하나와 함께 거부됩니다. "A declared package asset must be listed in the package file manifest", "contributions.assets requires schemaVersion 2 and capabilityApi 1.10 or newer", 다른 종류의 파일 경로에 대한 스키마 확장자 오류, 또는 대소문자만 달라 대소문자를 구분하지 않는 파일 시스템에서 하나로 충돌하는 파일명의 아카이브에 대한 "Package contains duplicate file" / "Package manifest declares files that collide on case-insensitive filesystems"입니다.
 
 각 기능 요소에는 이 목적을 위한 자체 ID가 제공됩니다. `capabilityProps.packageId`와 `capabilityProps.packageVersion`이 `localization`과 함께 전달되므로 번들은 자산 URL을 `/api/capability-packages/<packageId>/assets/<path>`로 만들 수 있습니다. 선택적으로 `?v=<packageVersion>`을 사용하면 버전 변경 시 중간 캐시를 무효화할 수 있습니다. 설치 목록을 다시 가져오거나 자체 가져오기 URL을 분석할 필요가 없습니다.
 
@@ -201,7 +201,7 @@ Capability API 1.13에서는 `game-surface` 패키지가 `setExperienceChrome`�
 
 이 플래그는 요청이지 저장되는 환경 설정이 아닙니다. 플레이어가 선택한 접기 설정은 기록되지 않으며 Experience가 활성 화면인 동안에만 플래그가 적용됩니다. 플래그를 제거하거나 활성 화면이 아니게 되면 상자는 플레이어가 선택한 상태로 돌아갑니다. 이것이 나중에 항상 다시 열린다는 보장입니다. 패키지가 접힌 상태를 영구 저장하는 방법은 의도적으로 없습니다.
 
-Engine 안전 규칙이 요청보다 우선합니다. 플레이어의 텍스트 입력이 화면에 보이면, 세그먼트가 생기기 전 장면 시작 시점까지 포함해 상자가 강제로 펼쳐집니다. 세그먼트 진행 컨트롤이 활성화된 동안에도 마찬가지입니다. 이 컨트롤은 턴을 끝내는 유일한 방법이므로 패키지가 숨길 수 있다면 플레이어를 영구적으로 막을 수 있습니다. 대기 중인 장면 분석, 생성 또는 전투 생성 재시도가 있으면 핸들도 주의 표시를 계속 올립니다. 요청 중 플레이어가 상자를 직접 펼치면 요청이 사라질 때까지 열린 상태를 유지합니다. 1.11과 1.12처럼 선언한 `capabilityApi`와 관계없이 필드가 적용됩니다. 1.13이라는 숫자는 필드가 추가된 시점만 나타내므로 필요한 패키지는 1.13을 선언합니다.
+Engine 안전 규칙이 요청보다 우선합니다. 플레이어의 텍스트 입력이 화면에 보이면, 세그먼트가 생기기 전 장면 시작 시점까지 포함해 상자가 강제로 펼쳐집니다. 이 입력은 턴을 진행하는 유일한 방법이므로 패키지가 숨길 수 있다면 플레이어를 영구적으로 막을 수 있습니다. 세그먼트 진행 컨트롤 위에서는 상자를 접을 수 있습니다. 이때 핸들은 화면에 남아 있고, 아직 읽을 서술이 있거나 장면 분석, 생성 또는 전투 생성 재시도가 대기 중이면 주의 표시를 올립니다. 요청 중 플레이어가 상자를 직접 펼치면 요청이 사라질 때까지 열린 상태를 유지합니다. 1.11과 1.12처럼 선언한 `capabilityApi`와 관계없이 필드가 적용됩니다. 1.13이라는 숫자는 필드가 추가된 시점만 나타내므로 필요한 패키지는 1.13을 선언합니다.
 
 ### Capability API 1.14: 트래커 화면과 에이전트 수명 주기
 
@@ -297,7 +297,7 @@ GM에게 허용되는 값을 알려 주는 것은 개략 페이로드입니다. 
 
 패키지가 동사를 거부할 때의 의미는 동사 종류마다 의도적으로 다릅니다. Engine은 인수 이름, 타입, enum 포함 여부, 문자열 길이 제한이라는 형태만 검증합니다. 값의 의미는 패키지만 알기 때문입니다. 채팅별로 세계를 생성하면 NPC 이름은 선언 시점에 열거할 수 없습니다. 상태 동사는 패키지가 볼 때 이미 메타데이터가 커밋되어 패키지의 거부는 권고에 불과합니다. 이벤트 동사는 Engine 쪽에 커밋된 것이 없어 같은 거부가 구속력을 가집니다. 알 수 없는 이름을 거부하면 실제로 거부한 것입니다.
 
-상태 동사의 `metadataKey`는 세 규칙에 따라 선언 패키지 소유여야 합니다. 패키지 ID를 camel case로 정규화한 접두사(`hierarchical-maps` → `hierarchicalMaps`)로 시작하고, 대문자 경계로 시작하는 비어 있지 않은 접미사가 이어져 다른 패키지 이름 공간에 침범하지 못하게 합니다. 또한 정규화 ID는 Engine 소유 메타데이터 이름 공간과 같거나 그 대문자 경계 확장이면 안 됩니다. 이 목록은 모든 최상위 `ChatMetadata` 키, Engine의 메타데이터 키 상수, 인터페이스에 선언되지 않고 인덱스 시그니처로만 허용되는 키에서 도출합니다. 마지막에는 앞의 둘로는 못 보는 `encounterActive`, `internalAssistant`, `imageGenConnectionId` 등 미선언 메타데이터가 포함됩니다. 세 번째 부류는 일곱 소스가 필요합니다. `patchMetadata`/`updateMetadata`에 넘기는 객체, 그만큼 흔한 업데이터 콜백 반환 객체, `patchMetadata`를 전혀 거치지 않는 클라이언트 `useUpdateChatMetadata()`와 `onMetadataChange`, 그 훅도 건너뛰는 직접 `PATCH /chats/:id/metadata` 호출(Game 화면이 전투·장면·서술 키를 쓰는 방식), `chatMetadata.key`와 `chat.metadata.key` 속성 읽기, Engine에서 가장 흔하고 `scenario` 같은 키를 유일하게 보는 `parseChatMetadata(…)` 결과 읽기, 함수 경계를 통해서만 쓰고 읽는 키를 담는 수동 채팅 설정 프로필 메타데이터 목록입니다.
+상태 동사의 `metadataKey`는 세 규칙에 따라 선언 패키지 소유여야 합니다. 패키지 ID를 camel case로 정규화한 접두사(`hierarchical-maps` → `hierarchicalMaps`)로 시작하고, 대문자 경계로 시작하는 비어 있지 않은 접미사가 이어져 다른 패키지 이름 공간에 침범하지 못하게 합니다. 또한 정규화 ID와 키는 모두 Engine 소유 메타데이터 이름 공간과 같거나 그 대문자 경계 확장이면 안 됩니다. 이 목록은 모든 최상위 `ChatMetadata` 키, Engine의 메타데이터 키 상수, 인터페이스에 선언되지 않고 인덱스 시그니처로만 허용되는 키에서 도출합니다. 마지막에는 앞의 둘로는 못 보는 `encounterActive`, `internalAssistant`, `imageGenConnectionId` 등 미선언 메타데이터가 포함됩니다. 세 번째 부류는 일곱 소스가 필요합니다. `patchMetadata`/`updateMetadata`에 넘기는 객체, 그만큼 흔한 업데이터 콜백 반환 객체, `patchMetadata`를 전혀 거치지 않는 클라이언트 `useUpdateChatMetadata()`와 `onMetadataChange`, 그 훅도 건너뛰는 직접 `PATCH /chats/:id/metadata` 호출(Game 화면이 전투·장면·서술 키를 쓰는 방식), `chatMetadata.key`와 `chat.metadata.key` 속성 읽기, Engine에서 가장 흔하고 `scenario` 같은 키를 유일하게 보는 `parseChatMetadata(…)` 결과 읽기, 함수 경계를 통해서만 쓰고 읽는 키를 담는 수동 채팅 설정 프로필 메타데이터 목록입니다.
 
 추출기를 포함한 모든 내용을 회귀 검사로 고정합니다. 의도적으로 스캔 밖인 것은 둘입니다. 변수나 헬퍼 반환값을 넘기는 쓰기(`patchMetadata(id, hydratedMeta)` 또는 메타데이터 경로의 같은 형태)는 정적 스캔이 키를 읽지 못합니다. 현재 20곳이며 그 수를 고정해 21번째는 사람이 읽을 때까지 빌드가 실패합니다. 헬퍼 내부에서 매개변수로 읽는 것도 함수 간 분석이라 읽기 스캔 범위 밖입니다. `spatialContext`는 이 저장소가 아니라 Agents 저장소에서 배포되는 `hierarchical-maps` 클라이언트가 메타데이터에 쓰고 여기서는 헬퍼와 파일 내부 파싱으로 읽습니다. 두 번째 틈은 수동 목록으로 메우므로 일곱 소스 중 하나가 도출물이 아닌 관리 목록입니다. 목록을 만드는 코드는 감지할 수 없는 대상을 명시합니다. 목록의 `persona`는 수동으로 추가되었으며 현재 어떤 소스에서도 나오지 않습니다. 세 번째 규칙은 일부 패키지의 모든 상태 키를 의도적으로 거부합니다. `conversation-calls`는 `conversationCalls`로 정규화되고 `conversationCalls` + `Enabled`가 기존 Engine 키라 자체 ID 밑에서도 메타데이터 키를 소유할 수 없습니다. `noodle`과 `background`도 같으며, `background`는 `background` 자체가 Engine 키이기 때문입니다. 이런 패키지도 키를 소유하지 않는 이벤트 동사는 선언할 수 있습니다. 키가 평평한 최상위인 이유는 기존 패키지 조정기가 읽는 형태이기 때문입니다.
 
@@ -324,7 +324,7 @@ GM에게 허용되는 값을 알려 주는 것은 개략 페이로드입니다. 
 
 ### Capability API 1.19: 패키지가 제공하는 도구
 
-Capability API 1.16에서는 패키지가 모델이 _말한_ 내용에 따라 동작할 수 있습니다. Capability API 1.19에서는 모델이 _호출할_ 대상을 패키지가 제공할 수 있습니다. 새 `tools` 권한을 가진 패키지는 서버 진입점에서 이름이 있는 도구를 등록합니다. Engine은 모든 채팅의 매 턴에 기본 도구와 함께 이를 제공하고, 패키지의 JSON Schema로 호출을 검증한 뒤 인수를 핸들러에 전달합니다.
+Capability API 1.16에서는 패키지가 모델이 _말한_ 내용에 따라 동작할 수 있습니다. Capability API 1.19에서는 모델이 _호출할_ 대상을 패키지가 제공할 수 있습니다. 새 `tools` 권한을 가진 패키지는 서버 진입점에서 이름이 있는 도구를 등록합니다. Engine은 호스팅한 멀티플레이어 방을 제외한 모든 채팅의 매 턴에 기본 도구와 함께 이를 제공하고, 패키지의 JSON Schema로 호출을 검증한 뒤 인수를 핸들러에 전달합니다.
 
 ```ts
 export async function activate({ api }) {
@@ -399,13 +399,13 @@ if (result && (result.answers.danger ?? 0) >= result.threshold) {
 
 ### Game Mode Experience 개발자를 위한 참고
 
-Engine 전투는 일반 적의 행동을 자체 결정합니다. GM 쪽의 보스가 아닌 모든 적은 기술과 클래스에 따른 역할(bruiser, bulwark, skirmisher, marksman, spellcaster, supporter, controller), 직접 지정하지 않으면 레벨에 따른 숙련도(novice, trained, veteran, master), reckless, cautious, opportunistic, protective 같은 기질을 받습니다. beasts와 monstrosities는 항상 mindless입니다. Engine 코드는 모델 호출 없이 시드로 이를 선택하고 게임 난이도는 성향대로 행동하는 일관성을 바꿉니다. 작성된 보스만 GM이 모델 호출로 지휘합니다. [Game Mode 전투 AI](game-combat-ai.md)를 참고하세요.
+Engine 전투는 일반 적의 행동을 자체 결정합니다. GM 쪽의 보스가 아닌 모든 적은 기술과 클래스에 따른 역할(bruiser, bulwark, skirmisher, marksman, spellcaster, supporter, controller), 직접 지정하지 않으면 레벨에 따른 숙련도(novice, trained, veteran, master), reckless, cautious, opportunistic, protective 같은 기질을 받습니다. 적 자체의 데이터나 GM의 힌트가 달리 지정하지 않으면 beast는 instinct로, 그 밖의 모든 적은 tactical로 행동합니다. Engine 코드는 모델 호출 없이 시드로 이를 선택하고 게임 난이도는 성향대로 행동하는 일관성을 바꿉니다. 작성된 보스는 GM이 모델 호출로 지휘합니다. 게임에서 해당 옵션을 켜면 이름 있는 적과 천재적인 적도, 규칙 집합이 요구하면 모든 적도 GM이 지휘합니다. [Game Mode 전투 AI](game-combat-ai.md)를 참고하세요.
 
-전투 개선은 계속될 예정입니다. 전투 처리에 Decision 모델을 넣기 전에 기본 Engine 전투가 이미 필요한 동작을 하는지 확인하세요. 특정 성격이 필요한 적은 우선 맞는 숙련도와 기질을 주세요. 적의 매 턴마다 Decision을 수행하면 모델 작업과 시간 제한이 추가되고, 호스팅 백엔드는 네트워크 요청과 비용도 추가합니다. 사용자가 설정하지 않았을 수 있는 모델의 답에 전투가 의존하므로, 답이 없을 때의 합리적인 대체 동작도 필요합니다.
+전투 처리에 Decision 모델을 넣기 전에 기본 Engine 전투가 이미 필요한 동작을 하는지 확인하세요. 특정 성격이 필요한 적은 우선 맞는 숙련도와 기질을 주세요. 적의 매 턴마다 Decision을 수행하면 모델 작업과 시간 제한이 추가되고, 호스팅 백엔드는 네트워크 요청과 비용도 추가합니다. 사용자가 설정하지 않았을 수 있는 모델의 답에 전투가 의존하므로, 답이 없을 때의 합리적인 대체 동작도 필요합니다.
 
 ## 최초 제공 패키지
 
-- 현재 기본 내장된 모든 에이전트;
+- Engine에 기본 내장되어 있던 모든 에이전트;
 - Roleplay와 Game의 계층형 공간 지도;
 - Conversation의 음성 통화와 영상 통화;
 - Last Card;
@@ -429,7 +429,7 @@ Engine 전투는 일반 적의 행동을 자체 결정합니다. GM 쪽의 보�
 
 엔진은 `GET /api/capability-packages/:id/documentation?guide=overview`로 이 인덱스를 읽습니다. 응답에는 주제 목록과 가이드 하나가 그 원본, 제공 상태와 함께 들어 있습니다. 기존 문서 모달과 Professor Mari도 같은 읽기 서비스를 씁니다. Workspace Mari의 `agent.catalog.get`에는 길이가 제한된 개요가 들어 있고, `agent.documentation.get`은 등록된 주제를 선택적인 `heading`과 `maxChars`(1,000~16,000, 기본값 8,000)로 읽습니다. 가져온 글은 참고 자료일 뿐이며, 모델에 대한 지시도 아니고 저장된 사용자 상태가 바뀌었다는 증거도 아닙니다.
 
-패키지 Markdown은 256 KiB로 제한되며, 게시된 바이트 수와 SHA-256이 일치해야 합니다. 원격 인덱스는 2 MiB로 제한됩니다. 원격 읽기의 기한은 5초이며 리디렉션을 따라가지 않습니다. 로컬 엔진 참조는 정식 영어 사용자 문서의 범위를 따릅니다. 검증된 읽기 결과는 5분 동안 최신으로 취급되고 오프라인에서는 7일 동안 쓸 수 있으며, `DATA_DIR/capability-packages/documentation-cache-v1` 아래에 최대 128개까지 캐시됩니다. 캐시 키는 카탈로그 소스, 채널, 패키지, 주제를 구분하며, 실행 중인 패키지 버전과 일치해야 합니다. 알려진 공식 패키지 README와 엔진 가이드 링크가 예전 방식의 대체 경로가 됩니다. 사용자 지정 외부 링크는 원래 출처를 유지하며, 도움말이 없어도 설치에는 영향이 없습니다.
+패키지 Markdown은 256 KiB로 제한되며, 게시된 바이트 수와 SHA-256이 일치해야 합니다. 원격 인덱스는 2 MiB로 제한됩니다. 원격 읽기의 기한은 5초(캐시된 사본이 대신 답할 수 있으면 750밀리초)이며 리디렉션을 따라가지 않습니다. 로컬 엔진 참조는 정식 영어 사용자 문서의 범위를 따릅니다. 검증된 읽기 결과는 5분 동안 최신으로 취급되고 오프라인에서는 7일 동안 쓸 수 있으며, `DATA_DIR/capability-packages/documentation-cache-v1` 아래에 최대 128개까지 캐시됩니다. 캐시 키는 카탈로그 소스, 채널, 패키지, 주제를 구분하며, 실행 중인 패키지 버전과 일치해야 합니다. 알려진 공식 패키지 README와 엔진 가이드 링크가 예전 방식의 대체 경로가 됩니다. 사용자 지정 외부 링크는 원래 출처를 유지하며, 도움말이 없어도 설치에는 영향이 없습니다.
 
 설치 프로그램은 다음을 지켜야 합니다:
 
@@ -452,7 +452,7 @@ Engine 전투는 일반 적의 행동을 자체 결정합니다. GM 쪽의 보�
 
 매니페스트는 호스트가 해당 진입점을 안전하게 다시 불러올 수 없을 때만 `restartRequired`를 선언할 수 있습니다. 즉시 활성화에 성공하면 `Agent installed. It is ready to use.`라고 안내합니다. 다시 시작이 필요하면 `Agent installed. Restart Marinara Engine to finish setup.`이라고 안내합니다.
 
-턴제 게임 패키지는 즉시 다시 불러올 수 있습니다. 설치하면 서버 엔진과 수동 슬래시 실행 명령어가 바로 등록되고, 제거하면 엔진을 다시 시작하지 않아도 런타임이 분리됩니다. 채팅별 **Conversation Commands**(Conversation 명령어) 설정은 캐릭터가 패키지의 숨은 명령을 내보낼 수 있는지만 제어할 뿐, 직접 입력하는 슬래시 실행 명령어까지 막지는 않습니다. 현재 공식 턴제 게임 매니페스트는 엔진 2.x 호환을 위해 예전의 다시 시작 표시를 보수적으로 그대로 두고 있습니다. 엔진 3.x는 `turn-game` 종류를 인식해 안전하게 즉시 활성화하고, 패키지를 바로 쓸 수 있는 활성 상태로 반환합니다.
+턴제 게임 패키지는 즉시 다시 불러올 수 있습니다. 설치하면 서버 엔진과 수동 슬래시 실행 명령어가 바로 등록되고, 제거하면 엔진을 다시 시작하지 않아도 런타임이 분리됩니다. 채팅별 **Conversation Commands**(Conversation 명령어) 설정은 캐릭터가 패키지의 숨은 명령을 내보낼 수 있는지만 제어할 뿐, 직접 입력하는 슬래시 실행 명령어까지 막지는 않습니다. 현재 공식 턴제 게임 매니페스트는 2.3.2 이전 엔진과의 호환을 위해 예전의 다시 시작 표시를 보수적으로 그대로 두고 있습니다. 2.3.2부터 엔진은 `turn-game` 종류를 인식해 안전하게 즉시 활성화하고, 패키지를 바로 쓸 수 있는 활성 상태로 반환합니다.
 
 ### 디스크 사용량: 런타임 사본과 보관 버전
 
@@ -467,7 +467,7 @@ Engine 전투는 일반 적의 행동을 자체 결정합니다. GM 쪽의 보�
 
 ### Capability API 1.866: 패키지 파일과 웹 라우트
 
-패키지의 서버 쪽은 `activate(context)`를 받습니다. 컨텍스트 멤버 가운데 세 개는 Engine 자체의 서버와 데이터 폴더를 패키지에 넘깁니다. `context.app`은 Fastify 인스턴스이고, `context.dataDir`은 데이터 폴더의 경로이며, `context.api.registerPrivilegedRoutes(plugin, { prefix })`는 Fastify 플러그인을 받습니다. 이 멤버들은 계속 동작하며, 이전 패키지는 계속 써도 됩니다. 하지만 패키지를 Node와 Fastify에 묶어 두는데, 네이티브 앱에는 둘 다 없습니다(#10605). 그래서 새 코드는 웹 표준 값만 받고 반환하는 다음 두 멤버를 사용합니다.
+패키지의 서버 쪽은 `activate(context)`를 받습니다. 컨텍스트 멤버 가운데 세 개는 Engine 자체의 서버와 데이터 폴더를 패키지에 넘깁니다. `context.app`은 Fastify 인스턴스이고, `context.dataDir`은 데이터 폴더의 경로이며, `context.api.registerPrivilegedRoutes(plugin, { prefix })`는 Fastify 플러그인을 받습니다. 이 멤버들은 계속 동작하며, 이전 패키지는 계속 써도 됩니다. 하지만 패키지를 Node와 Fastify에 묶어 두는데, 휴대폰 앱에는 둘 다 없습니다(#11270). 그래서 새 코드는 웹 표준 값만 받고 반환하는 다음 두 멤버를 사용합니다.
 
 - `api.files`: 패키지 전용 폴더인 `DATA_DIR/package-data/<package id>`에 대한 접근.
 - `api.registerRoutes(routes, { prefix })`: 표준 `Request`와 `Response`로 동작하는 라우트.
@@ -859,6 +859,8 @@ difficulty?, onSuccess: "none" | "half" } }`입니다. 각각 따로 굴리고 �
 
 1.20~1.26과 같은 이유로 버전 선언이 필수입니다. `holds`나 항목의 `creature`를 읽지 못하는 Engine은 규칙 집합 전체 또는 해당 카탈로그 전체를 거부하므로, 설치는 `ruleset.json`과 선언된 모든 `catalogs/<id>.json`의 검증된 바이트를 읽어 오래된 선언이면 둘 다 거부합니다. 권한이 필요 없으며 도감 없는 규칙 집합은 변하지 않습니다.
 
+<a id="capability-api-126-ruleset-combat"></a>
+
 ### Capability API 1.26: 규칙 집합 전투
 
 규칙 집합은 선택적 최상위 `combat` 블록으로 전투를 자체 숫자로 어떻게 판정하는지 정할 수 있습니다. 무엇을 무엇에 맞서 굴리는지, 행동 경제, 시트의 어느 목록이 공격이고 어느 목록이 능력인지, 상태가 어떤 효과를 내는지, 집중, 캐릭터가 0이 되면 어떻게 되는지, 어떤 피해 유형이 있는지, 상대를 고르는 위협 단계의 척도를 정합니다. 같은 릴리스에서 카탈로그 항목의 `mechanics`는 대상을 몇 명 고르는지, 항상 명중하는지, 어떤 상태를 적용하는지, 임시 점수를 얼마나 주는지, 시트에 따라 어떻게 커지는지, 어떤 예산을 소모하는지 정할 수 있습니다.
@@ -887,7 +889,7 @@ difficulty?, onSuccess: "none" | "half" } }`입니다. 각각 따로 굴리고 �
 }
 ```
 
-레이어는 정해진 종류의 효과만 가질 수 있으며, 각 효과는 선택지를 제거하거나 텍스트를 덧붙입니다. 규칙 집합 지침 뒤에 안내를 추가하고, enum 필드에서 값을 제거하고, 같은 판정 종류의 난이도 단계로 교체하며, 시트 편집기 선택기에서 카탈로그 항목을 숨깁니다. 새 항목을 추가하지 않아 어떤 레이어를 골라도 시트를 읽을 수 있으며, 패키지 코드나 추가 모델 호출이 없습니다. 규칙 집합 작성자 이외의 사람이 제공하는 레이어는 후속 추가 사항입니다.
+레이어는 정해진 종류의 효과만 가질 수 있으며, 각 효과는 선택지를 제거하거나 텍스트를 덧붙입니다. 규칙 집합 지침 뒤에 안내를 추가하고, enum 필드에서 값을 제거하고, 같은 판정 종류의 난이도 단계로 교체하며, 시트 편집기 선택기에서 카탈로그 항목을 숨깁니다. 1.64부터는 규칙 집합의 화폐에서 동전을 뺄 수 있고, 1.813부터는 시장에서 판매자와 상품을 빼고 전리품 표를 교체할 수도 있습니다. 새 항목을 추가하지 않아 어떤 레이어를 골라도 시트를 읽을 수 있으며, 패키지 코드나 추가 모델 호출이 없습니다. 레이어는 규칙 집합 자체의 파일에서만 선언할 수 있습니다.
 
 1.20~1.24와 같은 이유로 버전 선언이 필수입니다. `layers`나 `gm.worldGuidance`를 모르는 Engine은 규칙 집합 파일 전체를 거부하므로, 설치는 `ruleset.json`의 검증된 바이트를 읽어 오래된 선언이면 둘 다 거부합니다. 권한이 필요 없으며 둘 다 없는 규칙 집합은 변하지 않습니다.
 
@@ -937,7 +939,7 @@ difficulty?, onSuccess: "none" | "half" } }`입니다. 각각 따로 굴리고 �
 }
 ```
 
-이것은 전투 어댑터가 아닙니다. 피해 계산은 계속 Engine이 하며, 카탈로그 항목의 `attackRoll`, `save`, `concentration`, `perCostStep`은 이 블록에서 사용하지 않습니다. 규칙에 정확한 판정은 전투 인계 작업의 규칙 집합별 어댑터가 맡습니다. `coverage.combat`는 독자적인 의미를 유지하며 이 연결은 그 값을 절대 읽지 않습니다.
+이것은 전투 어댑터가 아닙니다. 피해 계산은 계속 Engine이 하며, 카탈로그 항목의 `attackRoll`, `save`, `concentration`, `perCostStep`은 이 블록에서 사용하지 않습니다. 규칙에 정확한 판정은 규칙 집합의 `combat` 블록이 맡습니다([Capability API 1.26](#capability-api-126-ruleset-combat)). `coverage.combat`는 독자적인 의미를 유지하며 이 연결은 그 값을 절대 읽지 않습니다.
 
 블록은 매니페스트가 보여 줄 수 없는 `ruleset.json` 안에 있으므로, 설치는 검증된 바이트를 읽어 1.22보다 오래된 선언 아래의 `battle` 키를 거부합니다. 1.21 아래의 `catalogs`와 똑같은 방식입니다. 오래된 Engine의 엄격한 스키마도 어차피 규칙 집합 파일 전체를 거부합니다. 권한은 필요 없으며 `battle` 블록이 없는 규칙 집합은 변하지 않습니다.
 
@@ -994,7 +996,7 @@ Engine은 선언 크기가 512 KB를 넘는 자산을 읽기 전에 거부하고
 
 Engine은 두 아바타 에이전트 `2d-avatars`(PNGTuber 스프라이트와 메시 아바타)와 `3d-avatars`(VRM 모델)를 호스팅합니다. 패키지에는 아주 적은 내용만 담습니다. 각각 에이전트 정의 하나, 기본 프롬프트, 로케일, 카탈로그 항목만 담습니다. 나머지는 모두 Engine이 소유합니다. `DATA_DIR/avatar-models/` 아래의 소유자별 저장소, 가져오기, 지연 로드되는 렌더러, 각 에이전트의 에이전트 편집기 페이지에 있는 설정, 스트림 디렉터, 표정 분류기, 생성 라우트가 여기에 속합니다. 공유 계약은 `packages/shared/src/types/avatars.ts`(스키마는 `schemas/avatars.schema.ts`)이고, 클라이언트 쪽 절반은 `packages/client/src/features/avatars/contract.ts`입니다. 사용자 가이드는 [`docs/agents/avatars.md`](../agents/avatars.md)입니다.
 
-새 매니페스트 필드는 없습니다. 아바타 패키지는 스키마 버전 2와 Capability API 1.73을 선언하므로, 이 화면이 없는 Engine은 아무것도 보여 주지 않는 에이전트를 목록에 올리는 대신 설치를 거부합니다. 1.73을 도입한 변경은 이 화면을 아무 동작도 하지 않는 스텁으로 넣었습니다. 이제 Engine의 설정, 스테이지, 렌더러가 `staging`에 들어왔고, 두 패키지는 미리보기 카탈로그에 올라 있습니다. 설치가 동작하려면 두 패키지가 참조하는 아티팩트 URL이 먼저 게시되어야 합니다. 카탈로그 항목만으로는 다운로드할 아티팩트가 실제로 있다는 증거가 되지 않습니다. 2D 에이전트의 생성 프롬프트는 `defaultSettings` 안의 `avatarGenerationTemplates` 프롬프트 템플릿 모음으로 제공되며, ID는 `AVATAR_PROMPT_TEMPLATE_IDS`에 있습니다. 에이전트 편집기는 다른 내장 템플릿 모음과 똑같이 이 템플릿을 병합하고 초기화합니다.
+새 매니페스트 필드는 없습니다. 아바타 패키지는 스키마 버전 2와 Capability API 1.73을 선언하므로, 이 화면이 없는 Engine은 아무것도 보여 주지 않는 에이전트를 목록에 올리는 대신 설치를 거부합니다. 두 패키지 모두 공식 카탈로그에 있습니다. 2D 에이전트의 생성 프롬프트는 `defaultSettings` 안의 `avatarGenerationTemplates` 프롬프트 템플릿 모음으로 제공되며, ID는 `AVATAR_PROMPT_TEMPLATE_IDS`에 있습니다. 에이전트 편집기는 다른 내장 템플릿 모음과 똑같이 이 템플릿을 병합하고 초기화합니다.
 
 ### Capability API 1.72: Experience의 지도 팩
 
@@ -1021,7 +1023,7 @@ Game 마법사로 설정하는 `game-surface` 패키지(`gameSurface.setup`, 1.1
 }
 ```
 
-`worlds`(최대 32개)와 `tiles`는 선택 사항입니다. 월드 파일에는 그 월드의 스토리 스크립트(worldgen W10)가 들어 있을 수 있으며, 스토리 스크립트는 지도의 일부로 함께 배포됩니다. 버전 2 월드 파일에는 월드를 만든 당시 모습인 `snapshot`(W11)도 들어 있습니다. 그 뒤로 월드 생성기가 바뀐 Engine도 이 스냅샷에서 월드를 만든 그대로 읽으므로, 팩은 Engine을 업데이트해도 계속 동작합니다. 파일은 게임이나 라이브러리 월드의 **Download**(또는 `GET /api/game/:chatId/world/file`)로 만드세요. 이렇게 만든 파일에는 스냅샷이 들어 있습니다. 팩 파일은 최대 8 MB로, Engine이 읽는 가장 큰 공유 파일 크기입니다(타일 팩은 자체적으로 더 작은 한도를 유지합니다). 따라서 파일이 그보다 큰 월드(아주 큰 월드의 스냅샷)는 팩에 넣어 배포할 수 없습니다. 스토리에서 `intro`를 설정하는 월드는 Capability API 1.339가 필요합니다([도입 메시지](writing-story-scripts.md#the-intro-message) 참고). `tiles`는 이미지 타일 팩(타일 팩 버전 2: 셀 격자 위의 PNG 시트이며, 여러 셀에 걸친 스프라이트를 포함할 수 있음)일 수도 있으며, 이 경우 Capability API 1.80이 필요합니다. Engine은 패키지 버전마다 한 번 시트를 디코딩하고 검사합니다. Experience를 켜면 새 게임은 팩의 키트로 고정됩니다. 팩에 월드가 있으면 플레이어는 그중 하나를(스토리 포함) 고르고 다른 월드는 만들 수 없습니다. Experience를 끄면 플레이어가 다시 직접 고를 수 있습니다. `POST /api/game/create`도 게임에 같은 고정을 적용합니다. 게임은 여느 게임처럼 키트와 월드를 보관하므로 패키지를 제거해도 계속 플레이할 수 있고, 패키지가 설치되어 있는 동안에는 오버월드와 마을을 팩의 타일로 그립니다.
+`worlds`(최대 32개)와 `tiles`는 선택 사항입니다. 월드 파일에는 그 월드의 스토리 스크립트가 들어 있을 수 있으며, 스토리 스크립트는 지도의 일부로 함께 배포됩니다. 버전 2 월드 파일에는 월드를 만든 당시 모습인 `snapshot`도 들어 있습니다. 그 뒤로 월드 생성기가 바뀐 Engine도 이 스냅샷에서 월드를 만든 그대로 읽으므로, 팩은 Engine을 업데이트해도 계속 동작합니다. 파일은 게임이나 라이브러리 월드의 **Download**(또는 `GET /api/game/:chatId/world/file`)로 만드세요. 이렇게 만든 파일에는 스냅샷이 들어 있습니다. 팩 파일은 최대 8 MB로, Engine이 읽는 가장 큰 공유 파일 크기입니다(타일 팩은 자체적으로 더 작은 한도를 유지합니다). 따라서 파일이 그보다 큰 월드(아주 큰 월드의 스냅샷)는 팩에 넣어 배포할 수 없습니다. 스토리에서 `intro`를 설정하는 월드는 Capability API 1.339가 필요합니다([도입 메시지](writing-story-scripts.md#the-intro-message) 참고). `tiles`는 이미지 타일 팩(타일 팩 버전 2: 셀 격자 위의 PNG 시트이며, 여러 셀에 걸친 스프라이트를 포함할 수 있음)일 수도 있으며, 이 경우 Capability API 1.80이 필요합니다. Engine은 패키지 버전마다 한 번 시트를 디코딩하고 검사합니다. Experience를 켜면 새 게임은 팩의 키트로 고정됩니다. 팩에 월드가 있으면 플레이어는 그중 하나를(스토리 포함) 고르고 다른 월드는 만들 수 없습니다. Experience를 끄면 플레이어가 다시 직접 고를 수 있습니다. `POST /api/game/create`도 게임에 같은 고정을 적용합니다. 게임은 여느 게임처럼 키트와 월드를 보관하므로 패키지를 제거해도 계속 플레이할 수 있고, 패키지가 설치되어 있는 동안에는 오버월드와 마을을 팩의 타일로 그립니다.
 
 Engine은 검증된 에셋 경로로 파일을 읽고(파일마다 선언 크기 최대 8 MB, 해시 재확인), 공유 파일을 검사하는 방식 그대로 검사합니다. 파일을 읽을 수 없거나, 월드가 다른 키트로 만들어졌거나 키트에 맞지 않거나, 바이트가 설치된 것과 다르면 팩 전체를 이유와 함께 거부합니다. 그러면 그 Experience로는 게임을 시작할 수 없습니다. 규칙 집합은 지도 팩에 절대 들어가지 않습니다. 자체 규칙이 필요한 Experience는 별도의 규칙 집합 패키지를 배포합니다.
 
@@ -1429,7 +1431,7 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 
 `api.registerLorebookProvider(handler, { timeoutMs })`를 쓰면 패키지가 로어북 항목을 반환해 Engine이 배치하도록 할 수 있습니다. 옵션 인수는 선택 사항입니다. `prompt-context`와 `chat-read` 권한(핸들러가 `scanMessages`로 메시지 텍스트를 받기 때문)과 현재 채팅에 대한 `registerLorebookClaims` 점유가 필요합니다. 선택적 메서드 지원 여부를 확인해 쓰거나, 패키지에 필수이면 Capability API 1.850을 선언하세요. 등록하면 정리 함수가 반환되며, 비활성화하면 제공자가 제거되고 종료된 활성화에서 시도한 등록은 거부됩니다.
 
-핸들러는 `(request, context)`를 받아 `{ entries, handledLorebookIds?, diagnostics? }`를 반환합니다. `request`에는 `chatId`, `chatMeta`, `characterIds`, `personaId`, `activeLorebookIds`, `excludedLorebookIds`, `scanMessages`, `presetOutletNames`, `previewOnly`, `generationTriggers`가 들어 있습니다. 여기서의 제외 목록에는 사용자 제외와 호스트 제외만 들어가며 패키지 점유는 포함되지 않습니다. `presetOutletNames`에는 활성화된 프리셋 섹션의 `{{outlet::name}}` 매크로에서 앞뒤 공백을 제거한 고유한 이름이 나열되며, 비활성화된 섹션과 그룹은 빠집니다. 이름은 대소문자를 구분합니다. `context`는 패키지와 버전을 식별하고 호출자의 기능 컨텍스트를 전달합니다. 각 제공자는 배열과 `chatMeta`를 포함해 `request`의 고유한 사본을 받으므로, 이를 수정해도 Engine 스캔이나 다른 제공자에 영향을 주지 않습니다. 점유 목록과 그 밖의 호스트 스캔 상태는 여기에 포함되지 않습니다. `request.mode`는 `chatMeta.chatMode`와 `chatMeta.mode`보다 우선하는 공식 채팅 모드입니다. `regenerateMessageId`는 스와이프가 교체하는 메시지를 가리키며, 대상이 없을 때(새 답변이나 프리셋 편집기 미리보기처럼 답변 자체가 없는 스캔)는 `undefined`가 아니라 항상 `null`입니다. `currentLocation`은 현재 모드가 소유한 지도가 없으면 null이고, 있으면 해석된 World Maps 위치의 `{ locationId, path, lorebookEntryIds }`를 담습니다. 미리보기도 `previewOnly: true`로 같은 제공자를 실행하므로, 핸들러는 상태를 기록하지 않고 선택한 항목을 반환해야 합니다. 제공자는 호스팅한 멀티플레이어 방이나 플레이어가 정확히 고른 항목 목록에서는 실행되지 않습니다. Conversation 채팅의 Peek Prompt는 아직 로어북 제공자를 실행하지 않으므로(제공자 스캔을 넘기지 않음), 제공자 로어는 생성 시에는 포함되지만 거기서는 보이지 않습니다.
+핸들러는 `(request, context)`를 받아 `{ entries, handledLorebookIds?, diagnostics? }`를 반환합니다. `request`에는 `chatId`, `chatMeta`, `characterIds`, `personaId`, `activeLorebookIds`, `excludedLorebookIds`, `scanMessages`, `presetOutletNames`, `previewOnly`, `generationTriggers`가 들어 있습니다. 여기서의 제외 목록에는 사용자 제외와 호스트 제외만 들어가며 패키지 점유는 포함되지 않습니다. `presetOutletNames`에는 활성화된 프리셋 섹션의 `{{outlet::name}}` 매크로에서 앞뒤 공백을 제거한 고유한 이름이 나열되며, 비활성화된 섹션과 그룹은 빠집니다. 이름은 대소문자를 구분합니다. `context`는 패키지와 버전을 식별하고 호출자의 기능 컨텍스트를 전달합니다. 각 제공자는 배열과 `chatMeta`를 포함해 `request`의 고유한 사본을 받으므로, 이를 수정해도 Engine 스캔이나 다른 제공자에 영향을 주지 않습니다. 점유 목록과 그 밖의 호스트 스캔 상태는 여기에 포함되지 않습니다. `request.mode`는 `chatMeta.chatMode`와 `chatMeta.mode`보다 우선하는 공식 채팅 모드입니다. `regenerateMessageId`는 스와이프가 교체하는 메시지를 가리키며, 대상이 없을 때(새 답변이나 프리셋 편집기 미리보기처럼 답변 자체가 없는 스캔)는 `undefined`가 아니라 항상 `null`입니다. `currentLocation`은 현재 모드가 소유한 지도가 없으면 null이고, 있으면 해석된 World Maps 위치의 `{ locationId, path, lorebookEntryIds }`를 담습니다. 미리보기도 `previewOnly: true`로 같은 제공자를 실행하므로, 핸들러는 상태를 기록하지 않고 선택한 항목을 반환해야 합니다. 제공자는 호스팅한 멀티플레이어 방이나 플레이어가 정확히 고른 항목 목록에서는 실행되지 않습니다. Conversation 채팅의 Peek Prompt는 로어북 제공자를 실행하지 않으므로(제공자 스캔을 넘기지 않음), 제공자 로어는 생성 시에는 포함되지만 거기서는 보이지 않습니다.
 
 모든 기여에는 반환하는 패키지가 점유한 `lorebookId`가 반드시 있어야 합니다. Engine은 점유하지 않은 기여에 대해 경고를 남기고 버립니다. `entryId`가 있으면 Engine은 활성화된 저장 항목을 찾아 그 로어북에 속하는지 확인합니다. 비활성화된 로어북, 항목, 상위 폴더, 제외된 소스 에이전트, 사용자 제외는 여전히 우선합니다. `entryId`가 없으면 `content`를 제공하세요. `id`와 `name`은 선택 사항이며, Engine은 인라인 ID에 패키지별 네임스페이스를 붙입니다. 인라인 기여 역시 존재하고 활성화되어 있으며 점유된 로어북이 필요하고 사용자 제외와 소스 제외를 따릅니다. 모든 기여는 로어북의 채팅 범위를 따릅니다. 원본 메시지 스와이프가 없거나 비활성 상태인 저장 항목은 제외됩니다.
 
@@ -1470,7 +1472,7 @@ Lorebook Manager처럼 그래프, 검색, 턴 후 업데이트 등 로어북을 
 
 **기여자 제한 시간 연장.** `api.registerPromptContext(contributor, { timeoutMs })`는 후보를 대상으로 모델 호출을 한 번 하는 기여자를 위해 기본 2초에서 최대 5초까지의 제한 시간을 요청할 수 있습니다. 1초 늘어날 때마다 답변이 지연되므로 호출이 길어지면 로컬 대체 결과를 반환하고 꼭 필요한 시간만 요청하세요.
 
-**EntityRef.** `LorebookEntry.relationships`의 키는 접두사 없는 항목 ID이거나 다른 대상을 가리키는 형식화된 `<kind>:<id>` 참조(`char:`, `persona:`, `book:`, `loc:`, `npc:`, `item:`, `itemdef:`, `lore:`)입니다. `@marinara-engine/shared`는 `parseEntityRef`, `formatEntityRef`, `toRelationshipKey`(항목은 접두사 없이, 나머지는 형식화해 저장하며 `loc:5`나 `lore:abc`처럼 다른 대상으로 읽힐 수 있는 항목 ID는 명시적인 `lore:` 접두사를 유지합니다) 및 `remapEntryRelationships`를 내보냅니다. 로어북을 복제하면 이제 내부 항목 사이의 링크는 다시 매핑하고, 예전에 사라지던 카드, 페르소나, 다른 로어북으로 가는 링크를 포함해 나머지 링크는 모두 유지합니다.
+**EntityRef.** `LorebookEntry.relationships`의 키는 접두사 없는 항목 ID이거나 다른 대상을 가리키는 형식화된 `<kind>:<id>` 참조(`char:`, `persona:`, `book:`, `loc:`, `npc:`, `item:`, `itemdef:`, `lore:`)입니다. `@marinara-engine/shared`는 `parseEntityRef`, `formatEntityRef`, `toRelationshipKey`(항목은 접두사 없이, 나머지는 형식화해 저장하며 `loc:5`나 `lore:abc`처럼 다른 대상으로 읽힐 수 있는 항목 ID는 명시적인 `lore:` 접두사를 유지합니다) 및 `remapEntryRelationships`를 내보냅니다. 로어북을 복제하면 내부 항목 사이의 링크는 다시 매핑하고 나머지 링크는 모두 유지합니다. 1.849 이전에는 카드, 페르소나, 다른 로어북으로 가는 링크가 사라졌습니다.
 
 <a id="capability-api-1848-host-pickers-floating-window-and-editor-deep-links"></a>
 
@@ -1815,7 +1817,7 @@ const scenes = (await api.runtime.persistence.listChatSummaries?.(chatId))?.adva
 
 ### Capability API 1.390: Engine이 에이전트 페이지 헤더를 그립니다
 
-`contributions.agentDetail`이 있는 패키지는 `"header": "engine"`을 설정할 수 있습니다. 그러면 Engine이 다른 모든 에이전트 페이지와 같은 헤더를 그립니다. 뒤로 가기, 스토어 배너와 로고, 이름, 열린 채팅의 Active 토글, 패키지 관리가 포함됩니다. `detail` 뷰는 두 가지 추가 프롭을 받습니다. `engineHeader: true`와 헤더 작업 영역의 요소인 `headerSlot`입니다. `engineHeader`가 설정되면 자체 헤더를 숨기고, 헤더의 추가 버튼(예: “기억 추가” 또는 도움말)은 React 포털이나 `appendChild`로 `headerSlot`에 렌더링하세요. 첫 렌더링에서 `headerSlot`은 `null`이므로 다음 프롭 업데이트를 기다리세요. 이 플래그가 없으면 패키지는 이전처럼 전체 페이지를 유지합니다. 설정할 때 Capability API 1.390을 선언하세요.
+`contributions.agentDetail`이 있는 패키지는 `"header": "engine"`을 설정할 수 있습니다. 그러면 Engine이 다른 모든 에이전트 페이지와 같은 헤더를 그립니다. 뒤로 가기, 스토어 배너와 로고, 이름, 열린 채팅의 Active 토글, 책 모양 **Read how this agent works**(이 에이전트의 동작 방식 읽기) 버튼(1.846부터), 패키지 관리가 포함됩니다. `detail` 뷰는 두 가지 추가 프롭을 받습니다. `engineHeader: true`와 헤더 작업 영역의 요소인 `headerSlot`입니다. `engineHeader`가 설정되면 자체 헤더를 숨기고, 헤더의 추가 버튼(예: “기억 추가” 또는 도움말)은 React 포털이나 `appendChild`로 `headerSlot`에 렌더링하세요. 첫 렌더링에서 `headerSlot`은 `null`이므로 다음 프롭 업데이트를 기다리세요. 이 플래그가 없으면 패키지는 이전처럼 전체 페이지를 유지합니다. 설정할 때 Capability API 1.390을 선언하세요.
 
 <a id="capability-api-1389-hide-or-show-messages-from-the-ai"></a>
 
@@ -1912,7 +1914,7 @@ export async function activate({ api }) {
 - `list()`는 `{ name, summary?, inputs? }` 항목을 반환합니다. 이름은 문자, 숫자, `.`, `_`, `-`로 된 1~80자이며 다른 항목은 표시하지 않습니다. Mari가 읽는 `summary`와 `inputs`는 쉬운 말로 작성하세요. 처음 50개 동작만 보거나 실행할 수 있습니다. Mari는 동작당 입력을 최대 40개 보고 입력 이름은 80자, 각 텍스트는 300자로 자릅니다. `list()`가 5초 내 응답하지 않으면 패키지 동작을 생략합니다.
 - `run(name, input, { signal })`은 목록에 있는 이름과 최대 64,000자의 일반 JSON 객체로만 호출됩니다. 모델에서 온 입력이므로 작업 전에 자체 스키마로 검증하세요. `{ ok: true, value }` 또는 `{ ok: false, status?, error }`를 반환하며 Mari는 오류 텍스트 앞 2,000자를 봅니다. 사용자가 Mari를 중지하거나 5분이 지나면 `signal`이 취소됩니다. Engine도 기다리지 않으므로 작업을 중지하세요.
 - Engine은 Mari가 읽기 전에 `value`의 데이터 URL을 생략하고 긴 응답을 자릅니다. 파일 대신 ID와 짧은 텍스트를 반환하세요.
-- 목록 조회는 읽기 전용입니다. 모든 실행은 Mari Permissions Mode에서 변경으로 셉니다. Plan은 거부하고 Manual은 사용자의 Accept를 기다립니다. Engine은 패키지 동작을 미리 보거나 되돌릴 수 없어 Keep/Restore 카드를 표시하지 않습니다. 되돌리기 어려운 변경에는 자체 취소 동작을 제공하세요. 이 때문에 Plan은 읽기만 하는 동작도 거부합니다.
+- 목록 조회는 읽기 전용입니다. 모든 실행은 Mari Permissions Mode에서 변경으로 셉니다. Plan은 거부하고 Manual은 사용자의 Accept를 기다립니다. Engine은 패키지 동작을 미리 보거나 되돌릴 수 없어 **Undo**(되돌리기) 버튼이 있는 변경 카드를 표시하지 않습니다. 되돌리기 어려운 변경에는 자체 취소 동작을 제공하세요. 이 때문에 Plan은 읽기만 하는 동작도 거부합니다.
 - 패키지를 비활성화하거나 제거하면 동작도 제거됩니다.
 
 매니페스트의 `capabilityApi`가 1.50보다 오래되면 `mari-actions`를 거부합니다.
@@ -1954,7 +1956,7 @@ export async function activate({ api }) {
 
 ### Capability API 1.35: 에이전트 Home 위젯
 
-에이전트 패키지는 Home 위젯 그리드에 최대 세 카드를 제공할 수 있습니다. Engine이 자동으로 배치하지는 않습니다. 사용자가 **Widget Manager**(위젯 관리자)에서 추가, 숨기기, 복원, 재정렬하며 에이전트 아래에 묶여 표시됩니다. Engine은 그리드, 프레임, 레이아웃을 담당하고 패키지는 카드 내부를 담당합니다.
+에이전트 패키지는 Home 위젯 그리드에 최대 세 카드를 제공할 수 있습니다. Engine이 자동으로 배치하지는 않습니다. 사용자가 **Home Widgets**(홈 위젯) 창에서 추가하고 숨기고 복원하며, 카드는 그곳에서 에이전트 아래에 묶여 표시됩니다. 순서는 Home에서 끌어서 바꿉니다. Engine은 그리드, 프레임, 레이아웃을 담당하고 패키지는 카드 내부를 담당합니다.
 
 `home-widget` 슬롯과 위젯 정의를 함께 선언하세요.
 
@@ -1984,7 +1986,7 @@ export async function activate({ api }) {
 ```
 
 - `id`는 소문자 kebab-case이며 최대 64자, 패키지 안에서 고유해야 합니다.
-- `label`(1~80자)과 `description`(최대 200자)은 Widget Manager 텍스트입니다. 언어 팩은 `localizations.<locale>.homeWidgets.<id>.label`과 `.description`으로 바꿀 수 있습니다.
+- `label`(1~80자)은 **Home Widgets** 창의 텍스트이고, `description`(최대 200자)은 카드에 전달됩니다. 언어 팩은 `localizations.<locale>.homeWidgets.<id>.label`과 `.description`으로 바꿀 수 있습니다.
 - `size`는 `compact` 또는 `large`입니다. 큰 위젯은 그리드 공간을 더 차지합니다.
 - `icon`은 Engine 아이콘 이름(`activity`, `bell`, `calendar`, `chart`, `circle`, `clock`, `file`, `flame`, `heart`, `image`, `list`, `message`, `sparkles`, `star`, `zap`)입니다. `iconPath`는 패키지 이미지(`gif`, `jpg`, `jpeg`, `png`, `webp`)이며 `files[]`에 등록해야 합니다.
 - `accent`, `surface`, `header`는 Engine 표시 프리셋을 선택합니다.

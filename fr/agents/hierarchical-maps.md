@@ -53,7 +53,7 @@ Copier n'est pas relier. Les commandes **Use template** (utiliser un modèle), *
 
 1. Ouvre **Agents**, clique sur **Agent Organizer** et installe **World Maps**. Redémarre Marinara quand l'application te le demande, car le package contient du code serveur.
 2. Ouvre un chat Roleplay ou Game.
-3. Ouvre **Agents → World Maps** (ou le globe World Maps si ta version de Marinara Engine en a un) et active-le pour le chat. Tu peux aussi l'activer dans **Chat Settings → Agents** (réglages du chat → agents).
+3. Ouvre **Agents → World Maps** et active-le pour le chat. Tu peux aussi l'activer dans **Chat Settings → Agents** (réglages du chat → agents).
 4. Crée la carte avec **Use template**, **Create with AI** (créer avec l'IA) ou **Build manually** (construire à la main). Les chats existants peuvent aussi importer un fichier de carte.
 5. Vérifie la hiérarchie de travail, choisis un lieu de départ, active **Enabled** (activé) et clique sur **Save** (enregistrer).
 6. Ouvre la **Story map** (carte de l'histoire) pendant le chat. Sélectionne un lieu, choisis **Step by step** (étape par étape) ou **Travel now** (voyager maintenant), puis envoie ton message suivant. Tu peux aussi indiquer le déplacement de l'équipe dans ton message pour que Maps puisse valider et appliquer l'arrivée.
@@ -72,7 +72,7 @@ La page World Maps affiche la version installée et son état de disponibilité,
 1. Ouvre le chat Roleplay et clique sur **Chat Settings**.
 2. Active **Enable Agents** (activer les agents).
 3. Sous **Tracker Agents** (agents de suivi), active **World Maps**.
-4. Ouvre **Edit world map** (modifier la carte du monde) ou la **World map library** (bibliothèque de cartes du monde). Sur les versions de Marinara Engine compatibles, le globe de la barre supérieure sur ordinateur ouvre la même bibliothèque. Sur mobile, sers-toi du globe dans le panneau latéral Chats.
+4. Ouvre **Edit world map** (modifier la carte du monde) ou la **World map library** (bibliothèque de cartes du monde).
 
 La bibliothèque se comporte de la même façon, où que tu l'ouvres. Utilise **Add to chat** pour obtenir une copie de modèle indépendante, ou **Link to chat** pour un monde partagé durable.
 

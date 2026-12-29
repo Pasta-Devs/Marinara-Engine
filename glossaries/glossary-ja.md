@@ -1038,3 +1038,148 @@ These are translation choices, not a new native-reader review.
 - `roleplay/commands.md`: a *mask* is **マスク**, the *phrase* it shows is **見せる言葉**, and the *truth* behind it is **真実**. **Masks**, **Masked phrases**, **Hidden**, **Spoiler**, **Truth** and **Who else knows the truth** have no value in the UI pack yet.
 
 These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0 (2026-12-29)
+
+Terms chosen for the interface texts that had no translation yet:
+
+- Player Setup = プレイヤー設定
+- Server & Updates = サーバーとアップデート
+- Data (tab) = データ
+- Backup & Restore = バックアップと復元
+- Image/Video prompt templates = 画像/動画プロンプトのテンプレート
+- Debug & Support = デバッグとサポート
+- Reduce motion and effects = 動きとエフェクトを減らす
+- Marinara's host device = Marinaraを実行している端末
+- Professor Mari presets = Professor Mariのプリセット
+- Classic Mari = クラシックMari
+- Golden Chad Mari = ゴールデン・チャドMari
+- After-Party Mari = パーティー明けのMari
+- Party Mari = パーティーMari
+- Feral Raccoon Mari = 野生のアライグマMari
+- Safari Mari = サファリMari
+- Office Mari = オフィスMari
+- Backfill = 遡及処理
+- Scene Summary = シーンの要約
+- Masks = マスク
+- Change speaker = 発言者を変更
+- Agent thoughts = エージェントの思考
+- reasoning = 推論
+- Jobs = 用途
+- Basics = 基本
+- Card details = カードの詳細
+- Greetings & dialogue = 挨拶と会話
+- Personality & story = 性格と物語
+- Prompts & scripts = プロンプトとスクリプト
+- Game stats = ゲームのステータス
+- Model override = モデルの上書き
+- Private chat / private text = 個別チャット / 個別メッセージ
+- Text (to a character) = メッセージ
+- Guide reply = 返信を方向づける
+- critical success / critical failure = 大成功 / 大失敗
+- recovery check = 回復判定
+- Influence (linked chat) = 影響
+- Story phone = 物語のスマホ
+- Shared time = 一緒の時間
+- Follows / Leads / Together = 合わせる / 合わせてもらう / 互いに合わせる
+- Out of date = 古い状態
+- Redraft = 作り直す
+- Icon pack = アイコンパック
+- Party minigames = パーティーのミニゲーム
+- Shared scene = 共有シーン
+- Offer (gear) = 差し出す
+- Terms of use = 利用規約
+- Background Requests = バックグラウンドのリクエスト
+- Custom Script Tools = カスタムスクリプトツール
+- Engine in This App = このアプリのEngine
+- Source mode = ソースモード
+- Beetroot / Carbonara / Midnight / Pesto / Squid Ink = ビーツ / カルボナーラ / ミッドナイト / ジェノベーゼ / イカスミ
+- Private notes = 非公開メモ
+- Re-summarize = 要約し直す
+- Voice script & takes = 音声の台本とテイク
+- Take = テイク
+- Compatible JSON = 互換JSON
+- Marinara Native = Marinaraネイティブ
+- Image appearance (NPC) = 画像での外見
+- Import / Export = インポート/エクスポート
+- Top level (folders) = 最上位
+- Recent History (marker) = 最近の履歴
+- Tracking note = 記録用のメモ
+- Negative tags = ネガティブタグ
+- background cleanup (sprites) = 背景除去
+- Report a problem = 問題を報告
+- Float (window) = フローティング表示
+
+Places that a native reader should look at first:
+
+- Backfill texts (遡及処理): correct but stiff; a native speaker may prefer another word.
+- Player Setup (プレイヤー設定): can also be read as 'player settings'.
+- mari.appearancePacks.raccoon.description: playful line, needs a native ear.
+- Combat label 'Narrated' is still English in the existing interface, so new texts follow it.
+- onboarding.agents.phoneBody: names the button as エージェントをダウンロード because the present button still has that old name, while the window title is エージェント整理. The button text was not in the changed list and should be updated.
+- ui.presets.sectionstab.recentHistory: now 最近の履歴, but the existing recentHistoryWarning.duplicate still says 「Recent History」.
+- desktop.channel.builtInDetail and desktop.channel.noSourceMode: existing texts, not in the changed list, still point to 設定 > 詳細設定 > アップデート (old name).
+- chat.help.actions.branch*: existing texts mix ブランチ and 分岐.
+- navigation.sidebarHelp.agents: existing text uses an old name.
+- Knowledge Retrieval: appears both as 知識の検索 and in English in the existing interface.
+- multiplayer.persona.disclosureGame: 'Classic choices' was guessed as クラシックの選択内容.
+- multiplayer.guest.fight* short labels (向こう側 / 手前側 / 輪の形 / 除外 / 効果を強める相手 / 持ち上げる高さ, and {{name}}を放つ for Channel while the existing combat text uses 操る): written from very short English, should be seen on the combat screen.
+- ui.personas.personastatstab.direction: 'Bad end' = 悪い側, check in place.
+- 2.5.4 release notes: scene and chat names are translated (ベルウォーター橋, 夜勤, 最後の発車, ランタン舞踏会) while the screenshots beside them show the English names.
+- Korean and Japanese differ here on purpose: the Korean release notes keep those names in English.
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, second round (2026-12-29)
+
+Buttons, messages and option names that were written in the code until now, and older translations that still used an English or a former name for them. Where this list differs from an earlier section, this list counts.
+
+Chosen terms:
+
+- Trigger Cadence = 起動の頻度
+- encounter = 遭遇
+- session conclusion = 締めくくり
+- plot arcs = プロットの流れ
+- segment = 区切り
+- Skill Check = スキル判定
+- Cross-Post = クロスポスト
+- Talkativeness Rare / Quiet / Balanced / Social / Very frequent = まれ / 控えめ / バランス / 社交的 / とても頻繁
+- Chess / Poker / 8-Ball Pool / Tic-Tac-Toe / Rock-Paper-Scissors = チェス / ポーカー / エイトボール / 三目並べ / じゃんけん (Last Card stays)
+- Image Appearance Override = 画像での外見の上書き
+- Latest Stable = 最新の安定版
+- Glued Side Panel = 一体型サイドパネル
+- History Above Dialogue Box = ダイアログボックスの上に履歴
+- Active & Hovered = アクティブとホバー中
+- Docked / Floating = ドッキング / フローティング
+- Compact / Standard / Expanded = コンパクト / 標準 / 拡大
+- Bubbles / Linear = 吹き出し / 直線的な行
+- AND All / AND Any / NOT All / NOT Any = AND すべて / AND いずれか / NOT すべて / NOT いずれか
+- Chat Summary (marker) = チャットの要約
+- Recent History = 最近の履歴
+- Popular NSFW = 人気のNSFW
+- Lore + AI / Strict lore = ロアブック + AI / ロアブックに忠実
+- Surface / Material / Glow = 面 / 質感 / 光彩
+- Wand / Erase / Clean = ワンド / 消去 / 除去
+- Allied / Devoted / Enemy / Friendly / Hostile / Neutral / Unfriendly = 同盟 / 心酔 / 敵 / 友好的 / 敵対的 / 中立 / 非友好的
+- Agent Organizer = エージェント整理
+- Built-in model = 内蔵モデル
+- built-in decision model = 内蔵の判断モデル
+- Keep scene / Discard scene = シーンを残す / シーンを破棄
+
+Places that a native reader should look at first:
+
+- ui.chat.conversationcommands.* (games): the game names are now Japanese, while the downloaded games' own setup windows stay English
+- Result-type label for the character tracker is キャラクタートラッカー, while the agent's name stays Character Tracker in English
+- characterscheduleeditormodal Quiet = 控えめ, while the card editor's talkativeness slider says 無口
+- ui.ui.trackercardcolorcontrols.*: 面 / 質感 / 光彩 / かすみ need to be seen on the screen, because they name visual effects
+- ui.game.gamecombatui.log.*: the combat log uses the plain past form (〜した。), as Japanese games do, not です/ます like the rest
+- ui.chat.chatsettingsdrawer.localSidecar: translated as 内蔵モデル(Gemma), because the sibling text says Built-in model; the English still says Local sidecar
+- Backfill = 遡及処理 (the existing term) sounds stiff
+- Genre tones: Campy = わざとらしく大げさ and Gritty = ハードで生々しい are descriptions, there is no fixed Japanese word
+- ui.agents.agenteditor.knowledgeRetrieval: changed to the English agent name so that it matches the agent list
+- Cross-Post description (共通の別のチャットに転送): check that this is what the command does
+- connections.device.*: many older texts say 内蔵のローカルモデル, while the labels now say 内蔵モデル
+- ui.game.gamesurfacecomponent.openLocalAiModel: names the window by its new title 内蔵モデル, although the English still says Local AI Model
+- ui.chat.chatmessage.hiddenFrom and hiddenFromSelectedCharacters: use から隠す like the present neighbours; as a state, に非表示 would be more exact for all of them
+
+These are translation choices, not a native-reader review.

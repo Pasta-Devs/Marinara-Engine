@@ -70,7 +70,7 @@ Das Ergebnis landet als ungespeicherter Entwurf im Block. Prüf es und wähl dan
 
 ## Zwischengespeicherte Prompt-Einfügungen ansehen
 
-Bevor eine Antwort generiert wird, fügen manche schreibenden Agenten Text in den Prompt ein. Typisch ist das bei **Prose Guardian**, **Narrative Director** und eigenen Einfügungs-Agenten. Das Panel **Cached prompt injections** (zwischengespeicherte Prompt-Einfügungen) zeigt diesen Text für die letzte Antwort. Es ist eine Ansicht zur Fehlersuche.
+Bevor eine Antwort generiert wird, fügen manche Agenten Text in den Prompt ein. Typisch ist das bei **Knowledge Retrieval**, **Knowledge Router** und eigenen Einfügungs-Agenten. Das Panel **Cached prompt injections** (zwischengespeicherte Prompt-Einfügungen) zeigt diesen Text für die letzte Antwort. Es ist eine Ansicht zur Fehlersuche.
 
 Bevor du anfängst: Schalte **Debug mode** an (siehe [Agenten im Überblick](agents-overview.md#tell-whether-an-agent-ran)). Öffne in einem Roleplay-Chat den Tab **Injections** von **Agent activity** (Agentenaktivität). Siehe [Agent activity](../roleplay/getting-started.md#agent-activity).
 

@@ -57,6 +57,16 @@ function sameTokens(left, right) {
   );
 }
 
+// A language with more plural forms than English, such as Polish, adds them as extra keys
+// ("chats.count_few"). They are translations of the English "_other" text.
+function pluralSource(key, code, canonicalMessages) {
+  const form = key.slice(key.lastIndexOf("_") + 1);
+  const other = `${key.slice(0, -form.length)}other`;
+  return new Intl.PluralRules(code).resolvedOptions().pluralCategories.includes(form)
+    ? canonicalMessages[other]
+    : undefined;
+}
+
 async function readLocale(filename) {
   const code = basename(filename, extname(filename));
   const canonicalCode = canonicalizeLocale(code);
@@ -126,21 +136,28 @@ async function main() {
 
   for (const locale of locales) {
     const localeKeys = Object.keys(locale.messages);
-    const unknown = localeKeys.filter((key) => !(key in canonical.messages));
+    const extra = localeKeys.filter((key) => !(key in canonical.messages));
+    const unknown = extra.filter((key) => !pluralSource(key, locale.code, canonical.messages));
     if (unknown.length > 0) {
       console.warn(`[localization] ${locale.code}: ${unknown.length} stale keys ignored by Engine: ${unknown.join(", ")}`);
     }
 
     for (const key of localeKeys) {
-      if (!(key in canonical.messages)) continue;
-      const expected = extractTokens(canonical.messages[key], `${canonical.filename}: ${key}`);
+      const isPluralForm = !(key in canonical.messages);
+      const source = isPluralForm ? pluralSource(key, locale.code, canonical.messages) : canonical.messages[key];
+      if (source === undefined) continue;
+      const expected = extractTokens(source, `${canonical.filename}: ${key}`);
       const actual = extractTokens(locale.messages[key], `${locale.filename}: ${key}`);
+      // A form that stands for one number, such as the Arabic dual, may leave the number out.
+      if (isPluralForm && !actual.interpolation.includes("count")) {
+        expected.interpolation = expected.interpolation.filter((token) => token !== "count");
+      }
       if (!sameTokens(expected, actual)) {
         throw new Error(`${locale.filename}: ${key} must preserve English interpolation and rich-text tokens`);
       }
     }
 
-    const translated = localeKeys.length - unknown.length;
+    const translated = localeKeys.length - extra.length;
     const coverage = Math.round((translated / canonicalKeys.length) * 100);
     console.info(`[localization] ${locale.code}: ${translated}/${canonicalKeys.length} keys (${coverage}%), ${unknown.length} stale`);
   }

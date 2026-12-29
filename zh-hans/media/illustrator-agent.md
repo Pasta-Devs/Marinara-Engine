@@ -8,16 +8,17 @@ Illustrator 是一个后处理智能体，所以它在 AI 写完每条回复之�
 
 它不会每条消息都画。默认情况下，画完一张图之后，要再经过 5 条被采纳的用户消息和 AI 回复，它才能画下一张。每个 Roleplay 聊天都可以改这个数字。切换备选回复或重新生成回复，都不会推进这个计数。如果它判断某一刻不值得配图，就直接跳过。
 
-它可以用在 Roleplay(角色扮演) 和 Game Mode(游戏模式) 聊天里。装上它还会一并加入 Conversation(对话模式) 的自拍和[视频消息](../conversation/selfies.md#video-messages)。本指南的设置针对 Roleplay。Game Mode 只用一个开关（见 [Game Mode](#game-mode-the-game-illustrator-toggle)）。
+它可以用在 Roleplay(角色扮演) 和 Game Mode(游戏模式) 聊天里。装上它还会一并加入 Conversation(对话模式) 的自拍和[视频消息](../conversation/selfies.md#video-messages)。本指南的设置针对 Roleplay。Game Mode 有自己的开关和选项（见 [Game Mode](#game-mode-the-game-illustrator-toggle)）。
 
 ## 开始之前
 
 Illustrator 负责写提示词，但画图的是另一个图像模型。你需要一个图像模型。见[图像生成服务商与设置](image-providers.md)。
 
-有两种方式给它指定图像模型。
+可以用下面的方式给它指定图像模型。
 
 1. 在 **Connections**(连接) 面板的 **Jobs**(分工) 选项卡上设置 **Images**(图像) 这项工作。
 2. 或者在 Illustrator 的 **Open Setup**(打开设置) 界面里给它单独指定一个图像模型。
+3. 或者，在 **Chat Settings** 的 Illustrator 卡片上，用 **Image model**(图像模型) 只为这个聊天选一个模型。
 
 找不到任何图像模型时，出图会失败，应用会让你选一个。
 
@@ -36,11 +37,11 @@ Illustrator 负责写提示词，但画图的是另一个图像模型。你需�
 
 ### Game Mode：Game Illustrator 开关
 
-Game Mode 没有 **Prompt Mode**(提示词模式) 和 **Prompt Model**(提示词模型) 选项。打开游戏的 **Chat Settings**，开启 **Game Illustrator**(游戏插图生成)（“Auto-generate scene illustrations, NPC portraits, and location backgrounds during gameplay”）。
+Game Mode 没有 **Prompt Mode**(提示词模式) 列表。打开游戏的 **Chat Settings**，在 **Agents**(智能体) 下找到 **Illustrator**，开启 **Game Illustrator**(游戏插图生成)。游戏过程中，它会生成场景插图、角色肖像和地点背景。开启后，下方会出现其余选项，例如 **Automatic Visuals**(自动视觉内容) 和 **Prompt Model**(提示词模型)。
 
 ## 选择画风
 
-**Prompt Mode** 选择器（卡片上的标签是 **Prompt**）决定 Illustrator 写每段提示词时采用的画风。新的 Illustrator 默认用 **Background**(背景)。
+**Prompt Mode** 选择器（卡片上的标签是 **Prompt**）决定 Illustrator 写每段提示词时采用的画风。新的 Illustrator 默认用 **Illustration**(插图)。
 
 | 画风 | 画什么 |
 |---|---|
@@ -78,7 +79,7 @@ Game Mode 没有 **Prompt Mode**(提示词模式) 和 **Prompt Model**(提示词
 
 **Send Avatar References**(发送头像参考图) 会把角色和用户角色的头像或立绘作为参考图发给图像服务，让模型照着画出同一张脸或同一身衣服。不是每个服务都接受参考图。在 Roleplay 聊天里，它和 **Attach Card Appearance** 一样是一个列表。包含视频时，**First frame**(首帧) 为 **Prompt only** 的短片会从角色的头像或立绘开始，这个选项也会显示为 **Prompt only (avatar from Send Avatar References)**。
 
-角色或用户角色如果打开了[角色设定图](../characters/sprites.md#character-sheet)下方的 **Use as reference for illustrations**(用作插图参考)，就会发送这张设定图，代替头像。即使 **Send Avatar References** 关闭，设定图也会发送给插图。这时只发送设定图，不发送头像和立绘。
+角色或用户角色如果打开了[角色设定图](../characters/sprites.md#character-sheet)下方的 **Use as reference for illustrations**(用作插图参考)，就会发送这张设定图，代替头像。即使 **Send Avatar References** 关闭，设定图也会发送给插图。这时只发送设定图，不发送头像和立绘。如果设定图会发送给能照着图片画出同一个角色的图像服务，例如 NovelAI V4.5 和 V5、GPT Image 或 Gemini，这样的角色卡就不需要填写 **Appearance** 文字：写提示词的模型会把外貌交给设定图。
 
 **Reference pictures go to**(参考图发送给) 决定把参考图交给谁，设定图也包括在内：
 

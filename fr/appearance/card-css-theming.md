@@ -140,7 +140,7 @@ Roleplay et Conversation reposent sur la même structure. Tiens-t'en aux classes
 | `[data-card-css] p`, `[data-card-css] span` | Les paragraphes et les éléments span en ligne dans le texte. |
 | `[data-grouped]` | Les messages qui prolongent ceux du même personnage. Conversation uniquement. Utilise `[data-card-css]:not([data-grouped])` pour le premier message d'un groupe. |
 
-Pour changer de mise en page, ouvre **Settings → Appearance → Conversation** (Paramètres → Apparence → Conversation), puis **Conversation Display** (affichage de Conversation), puis **Chat Layout** (disposition du chat). En **Linear**, stylise `.mari-message-content` (le texte) et `[data-card-css]` (la ligne), puisqu'il n'y a pas de bulle.
+Pour changer de mise en page, ouvre **Settings → Appearance → Conversation Presentation → Chat Layout** (Paramètres → Apparence → Présentation de Conversation → Disposition du chat). En **Linear**, stylise `.mari-message-content` (le texte) et `[data-card-css]` (la ligne), puisqu'il n'y a pas de bulle.
 
 Une bulle stylisée :
 
@@ -162,7 +162,7 @@ Une bulle stylisée :
 
 ### Indicateur de saisie
 
-Dans la mise en page **Linear** de Conversation, une ligne "(name) is typing..." s'affiche pendant qu'un personnage écrit.
+Dans la mise en page **Linear** de Conversation, une ligne "(name) is typing…" s'affiche pendant qu'un personnage écrit.
 
 | Sélecteur | Ce qu'il vise |
 | --- | --- |

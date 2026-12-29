@@ -121,7 +121,7 @@ Pendant que l'application tourne, son icône se trouve dans la zone de notificat
 | **Move data folder…** (déplacer le dossier de données…) | Déplace tes données vers un autre dossier ou un autre disque. |
 | **Quit Marinara Engine** | Arrête Marinara. |
 
-Si tu fais tourner un modèle sur cet ordinateur, désactive **Accélération matérielle** pour lui laisser la mémoire de la carte graphique. C'est alors ton processeur qui dessine la fenêtre, donc l'application active aussi [**Réduire les animations et effets d'ambiance**](../appearance/appearance-settings.md#other-app-style-controls) (réduire les animations et effets d'ambiance). Les autres appareils qui ouvrent ce Marinara partagent ce réglage.
+Si tu fais tourner un modèle sur cet ordinateur, désactive **Accélération matérielle** pour lui laisser la mémoire de la carte graphique. C'est alors ton processeur qui dessine la fenêtre, donc l'application active aussi [**Réduire les animations et les effets**](../appearance/appearance-settings.md#other-app-style-controls) (réduire les animations et effets d'ambiance). Les autres appareils qui ouvrent ce Marinara partagent ce réglage.
 
 Pour garder les effets, désactive **Reduce motion and effects** dans **Settings → Appearance → App Style** (Paramètres → Apparence → Style de l'application). L'application ne le réactive que la prochaine fois que tu désactives **Hardware acceleration**. Quand tu réactives **Hardware acceleration**, les effets reviennent aussi, sauf si tu as changé le réglage toi-même.
 
@@ -205,9 +205,9 @@ Tu peux déplacer tes données, par exemple vers un second disque.
 1. Choisis **Move data folder…** dans le menu de l'icône de notification.
 2. Choisis un dossier vide, ou bien un disque ou un dossier qui contient d'autres fichiers. Dans ces deux derniers cas, l'application propose d'y créer un nouveau dossier nommé `Marinara Engine Data`. Clique sur **Make the folder** (créer le dossier).
 3. Vérifie les deux dossiers, puis clique sur **Déplacer**. Marinara s'arrête, ce qui interrompt toute réponse en cours d'écriture. L'application copie tes données, vérifie la copie et redémarre avec le nouveau dossier.
-4. L'application demande **Do you want to remove the old folder?** (veux-tu supprimer l'ancien dossier ?). Clique sur **No** (non) pour le garder. Tu peux le supprimer toi-même plus tard.
+4. L'application demande **Do you want to remove the old folder?** (veux-tu supprimer l'ancien dossier ?). Clique sur **Keep old folder** (conserver l'ancien dossier) pour le garder. Tu peux le supprimer toi-même plus tard.
 
-> **Avertissement :** **Yes** (oui) supprime l'ancien dossier et tout ce qu'il contient.
+> **Avertissement :** **Remove old folder** (supprimer l'ancien dossier) supprime ce dossier et tout ce qu'il contient.
 
 Si le déplacement échoue ou si tu l'annules, l'application continue d'utiliser l'ancien dossier.
 

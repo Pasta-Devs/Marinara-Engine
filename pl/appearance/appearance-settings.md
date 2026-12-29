@@ -6,7 +6,7 @@ Szukasz czegoś innego?
 
 - Inna czcionka: [Własne czcionki i Google Fonts](fonts.md).
 - Obraz tła czatu: [Tła czatu](chat-backgrounds.md).
-- Własny motyw z sekcji **Settings → Addons → Theme Library** (ustawienia, dodatki, biblioteka motywów): [Własne motywy CSS](custom-css-themes.md).
+- Własny motyw z sekcji **Settings → Appearance → Theme Library** (ustawienia, wygląd, biblioteka motywów): [Własne motywy CSS](custom-css-themes.md).
 - Własny wygląd postaci w czacie: [Przewodnik po stylowaniu kart w CSS](card-css-theming.md).
 
 ## Otwieranie ustawień wyglądu
@@ -52,20 +52,20 @@ Zachowaniem akcentu sterują dwa przełączniki. Naraz może być włączony tyl
 
 Jeśli urządzenie prosi o ograniczenie ruchu, obie animacje są pomijane.
 
-**Tint menus with the accent color** (podbarwianie menu kolorem akcentu; domyślnie wyłączone) dodaje półprzezroczyste zabarwienie w kolorze akcentu do każdego menu, każdej listy i każdego okna wyskakującego, także na telefonach. Zabarwienie jest mocniejsze w lewym górnym rogu i zanika ku prawemu dolnemu. Zmienia kolor razem z **Pulsowanie akcentu** i **Tryb RGB**. Gdy żaden z nich nie jest włączony, a akcent to gradient, zabarwienie używa głównego koloru gradientu. Bardzo jasne akcenty są łagodzone w trybie Dark, a bardzo ciemne w trybie Light, żeby tekst pozostał czytelny. Pływające okna zachowują własny kolor.
+**Tint menus with the accent color** (podbarwianie menu kolorem akcentu; domyślnie wyłączone) dodaje półprzezroczyste zabarwienie w kolorze akcentu do każdego menu, każdej listy i każdego okna wyskakującego, także na telefonach. Zabarwienie jest mocniejsze w lewym górnym rogu i zanika ku prawemu dolnemu. Zmienia kolor razem z **Pulsowanie kolorów akcentu** i **Tryb RGB**. Gdy żaden z nich nie jest włączony, a akcent to gradient, zabarwienie używa głównego koloru gradientu. Bardzo jasne akcenty są łagodzone w trybie Dark, a bardzo ciemne w trybie Light, żeby tekst pozostał czytelny. Pływające okna zachowują własny kolor.
 
 <a id="other-app-style-controls"></a>
 
 ### Pozostałe kontrolki sekcji App Style
 
-- **Własny kursor myszy** (domyślnie włączony) wyświetla kursor aplikacji Marinara Engine w kolorze akcentu. Wyłącz go, żeby korzystać z kursora systemowego albo żeby o kursorze decydował własny motyw.
+- **Kursor myszy Marinara** (domyślnie włączony) wyświetla kursor aplikacji Marinara Engine w kolorze akcentu. Wyłącz go, żeby korzystać z kursora systemowego albo żeby o kursorze decydował własny motyw.
 - **Reduce motion and effects** (ograniczenie animacji i efektów otoczenia) zatrzymuje ozdobne animacje, cząsteczki otoczenia, obracające się podglądy i stopniowe odsłanianie tekstu. Marinara robi to też wtedy, gdy urządzenie prosi o ograniczenie ruchu. Aplikacja na komputer włącza to ustawienie, gdy wyłączysz **Hardware acceleration** (akceleracja sprzętowa) w [menu jej ikony w zasobniku](../installation/desktop-app.md#use-the-tray-icon). Możesz je z powrotem wyłączyć.
 - **Show Dice Rolls as Text** (rzuty kośćmi jako tekst, domyślnie wyłączone) pokazuje każdy rzut kośćmi jako krótki wiersz tekstu z kośćmi, ich wynikami i sumą zamiast animowanych kości. Rzuty nadal się odbywają, a model i gra nadal dostają ich wyniki. Działa to w każdym trybie czatu, także dla kości w testach umiejętności.
 - **Szerokość paska bocznego na komputerze** ustawia szerokość paska bocznego na komputerze w zakresie od 280 do 480 px. **Czaty** i panele, takie jak **Postacie** czy **Ustawienia**, otwierają się w tym samym pasku bocznym. Przycisk **Resetuj szerokość** przywraca 320 px. Możesz też przeciągnąć wewnętrzną krawędź paska. Telefony i tablety zachowują panele pełnoekranowe.
 - **Strona paska bocznego** umieszcza pasek po stronie **Prawa** (domyślnej) lub **Lewa** okna. Przy opcji **Lewa** górny pasek zostaje odbity: **Czaty** i przyciski paneli przesuwają się w lewo, a **Strona główna** w prawo. Na telefonach i tabletach górny pasek też zostaje odbity: na telefonie trzymanym pionowo przycisk **Więcej** przesuwa się w lewo, a jego menu otwiera się z tej strony. Panele nadal otwierają się tam na pełnym ekranie.
 - **Compact app header** (kompaktowy nagłówek aplikacji) umieszcza górny pasek i zakładki **Strona główna** w jednym wierszu. Gdy brakuje miejsca, przypięte aplikacje mają pierwszeństwo.
 - **Full-width top bar** (górny pasek na całą szerokość) umieszcza pasek boczny na komputerze i zadokowane okna pod górnym paskiem, więc jego przyciski pozostają na miejscu.
-- **Wyłącz sezonowe motywy ME** wyłącza świąteczne dekoracje i automatyczne zmiany Mari. Nie zmienia terminów odblokowania świątecznych wersji Mari.
+- **Seasonal themes** (motywy sezonowe, domyślnie włączone) dodaje dekoracje i zmienia Mari w święta. Świąteczne wersje Mari odblokowują się w te same dni, nawet gdy przełącznik jest wyłączony.
 - **Chat Settings in the top bar** (ustawienia czatu na górnym pasku, domyślnie wyłączone) przenosi przycisk **Chat Settings** znad czatu na górny pasek, obok **More** (więcej), na telefonie lub w oknie o szerokości poniżej 768 pikseli. Działa w każdym trybie czatu. W szerszych oknach przycisk nadal pływa nad czatem.
 
 ### App icon
@@ -127,9 +127,9 @@ Trzy przełączniki pod selektorami kolorów stosują ten styl do czatu. Każdy 
 
 | Przełącznik | Co stosuje |
 | --- | --- |
-| **Zastosuj czcionkę presetu** | Czcionkę widgetów do wiadomości, pól wpisywania i kontrolek czatu. |
-| **Zastosuj kształt presetu** | Kształt ramki do wiadomości Roleplay (klasycznych i Visual Novel), pola dialogowego Game, pól wpisywania i kontrolek. Wiadomości Conversation zachowują własny kształt. |
-| **Zastosuj kolory presetu** | Kolory obramowania, tła i tekstu do tych obszarów, w tym wiadomości Conversation. Obowiązują też własne kolory i gradienty. Dialog w cudzysłowie zachowuje własny kolor wyróżnienia dialogów postaci lub persony. Wiadomość z HTML, na przykład stylizowana karta agenta, zachowuje zdefiniowane przez siebie kolory tekstu. |
+| **Używaj czcionki widgetów w czacie** | Czcionkę widgetów do wiadomości, pól wpisywania i kontrolek czatu. |
+| **Używaj kształtu widgetów w czacie** | Kształt ramki do wiadomości Roleplay (klasycznych i Visual Novel), pola dialogowego Game, pól wpisywania i kontrolek. Wiadomości Conversation zachowują własny kształt. |
+| **Używaj kolorów widgetów w czacie** | Kolory obramowania, tła i tekstu do tych obszarów, w tym wiadomości Conversation. Obowiązują też własne kolory i gradienty. Dialog w cudzysłowie zachowuje własny kolor wyróżnienia dialogów postaci lub persony. Wiadomość z HTML, na przykład stylizowana karta agenta, zachowuje zdefiniowane przez siebie kolory tekstu. |
 
 Przyciski historii (**Wczytaj więcej**, **Pokaż starsze**) stosują przełączniki tak jak inne kontrolki czatu. W trybie Game Mode obejmują one też uwagi poboczne, widgety paska HUD, panel mapy, arkusze postaci, dzienniki, Ekwipunek, panele walki i okna dialogowe. Asystentka Professor Mari może też tworzyć własne motywy dla tych obszarów.
 
@@ -168,8 +168,8 @@ W tej samej sekcji jest lista rozwijana **Font** (czcionka). Zobacz [Własne czc
 Również w sekcji **Text & Scale**:
 
 - **Chat Text Color** (kolor tekstu czatu) to główny kolor tekstu wiadomości. Domyślnie jest to `#d4d4d4` w trybie Dark i `#1a1025` w trybie Light.
-- **Domyślny kolor dialogu** koloruje wypowiedzi w cudzysłowie, gdy postać lub persona nie ma własnego koloru Dialogue Highlight Color. Kolor postaci lub persony ma pierwszeństwo. Gdy przełącznik **Zastosuj kolory presetu** jest włączony, wypowiedzi przyjmują kolor tekstu ze stylu czatu.
-- **Chat Chrome Text Color** ustawia tekst kontrolek wokół czatu: widgetów trackerów, etykiet folderów i opisów ustawień. Ma te same wartości domyślne co **Chat Text Color**.
+- **Domyślny kolor dialogu** koloruje wypowiedzi w cudzysłowie, gdy postać lub persona nie ma własnego koloru Dialogue Highlight Color. Kolor postaci lub persony ma pierwszeństwo. Gdy przełącznik **Używaj kolorów widgetów w czacie** jest włączony, wypowiedzi przyjmują kolor tekstu ze stylu czatu.
+- **Chat interface text color** ustawia tekst kontrolek wokół czatu: widgetów trackerów, etykiet folderów i opisów ustawień. Ma te same wartości domyślne co **Chat Text Color**.
 - **Text Outline / Stroke** (obrys tekstu) dodaje obwódkę, dzięki której tekst pozostaje czytelny na niespokojnym tle. Ustaw kolor i szerokość **Width** od 0 do 5 px. Domyślnie jest to 0,5 px, a 0 wyłącza obrys.
 
 Wyczyszczenie pola koloru przywraca wartość domyślną schematu.
@@ -182,7 +182,7 @@ Przełącznik **Weather effects** (efekty pogody) jest domyślnie włączony. Po
 
 ### Sekcja Backgrounds
 
-Sekcja **Backgrounds** (tła) zawiera selektor **Chat Background** (tło czatu) i **Background Blur** (rozmycie tła). Są tu też dwie inne kontrolki. **Conversation background image opacity** (nieprzezroczystość obrazu tła w trybie Conversation) ustawia, jak mocno widać tło czatu w trybie Conversation; gradient nadal pozostaje widoczny. **Chat List Backgrounds** (tła na liście czatów) pokazuje tło każdego czatu jako przygaszony baner za jego wierszem na liście czatów. Wybierz **Active & Hovered** (aktywny i wskazany kursorem), **Every Row** (każdy wiersz) albo **Off** (wyłączone). Zobacz [Tła czatu](chat-backgrounds.md).
+W sekcji **Backgrounds** (tła) wybierz obraz i ustaw **Background Blur** (rozmycie tła). **Chat List Backgrounds** (tła na liście czatów) pokazuje obraz każdego czatu jako przygaszony baner za jego wierszem. Wybierz **Active & Hovered** (aktywny i wskazany kursorem), **Every Row** (każdy wiersz) albo **Off** (wyłączone). Zobacz [Tła czatu](chat-backgrounds.md).
 
 ## Przycisk Conversation
 
@@ -191,8 +191,8 @@ Sekcja **Backgrounds** (tła) zawiera selektor **Chat Background** (tło czatu) 
 - **Custom message box width** (własna szerokość pola wiadomości, domyślnie wyłączone) zwęża pole wiadomości na dole czatu i ustawia je pośrodku. Włącz opcję, aby wyświetlić suwak **Message box width** (szerokość pola wiadomości) od 40% do 100% obszaru czatu, z początkowym ustawieniem 75%.
 - Na telefonach i w oknach węższych niż 768 pikseli oba ustawienia zachowują domyślne szerokości.
 - **Avatar Shape** (kształt awatara) to **Circular** (okrągły) albo **Square** (kwadratowy). Rozmiar awatara się nie zmienia.
-- **Always display swipe menu** (stałe wyświetlanie menu swipe'ów) pokazuje strzałki swipe'ów i licznik od pierwszej odpowiedzi. Wyłącz to ustawienie, żeby pojawiały się dopiero po ponownym wygenerowaniu.
-- **Conversation Theme** (motyw trybu Conversation) ustawia dwukolorowy gradient za każdym czatem w trybie Conversation. Zakładki **Dark** i **Light** mają każda własny gradient. To ustawienie domyślne dla całego urządzenia, a nie dla pojedynczego czatu.
+- **Always show swipe controls** (zawsze pokazuj przyciski swipe'ów) pokazuje strzałki swipe'ów i licznik od pierwszej odpowiedzi. Wyłącz to ustawienie, żeby pojawiały się dopiero po ponownym wygenerowaniu.
+- **Conversation gradient** (gradient w trybie Conversation) ustawia dwukolorowe tło wszystkich czatów w trybie Conversation, z osobnymi kolorami dla **Dark** i **Light**. **Conversation background image opacity** (nieprzezroczystość obrazu tła w trybie Conversation) ustawia, jak mocno obraz widać przez te kolory.
 
 ## Przycisk Roleplay
 
@@ -208,17 +208,17 @@ Sekcja **Roleplay Presentation** (prezentacja trybu Roleplay) odpowiada za styl 
 | **Visual Novel display** (widok visual novel) | Pokazuje po jednym gotowym akapicie naraz, z portretem dialogowym i twoimi sprite'ami. Zmienia bieżący czat w trybie Roleplay oraz ustawienie domyślne dla czatów bez zapisanego stylu. | Wyłączone |
 | **Roleplay Messages Background Opacity** | Suwak od 0% do 100%. Zmniejsz wartość, żeby tło prześwitywało przez dymki wiadomości. | 90% |
 | **Roleplay Avatars** | Styl awatara przy każdej wiadomości: **None**, **Small Circles**, **Small Rectangles** albo **Glued Side Panel**. Zapisywane tylko na tym urządzeniu. | **Small Circles** |
-| **Scrollable Avatars** | Utrzymuje awatary na widoku podczas przewijania długiej wiadomości. | Wyłączone |
+| **Keep avatars in view** | Utrzymuje awatary na widoku podczas przewijania długiej wiadomości. | Wyłączone |
 | **Message avatar scale** | Suwak od 75% do 250%. Zapisywane tylko na tym urządzeniu. | 100% |
 | **Domyślna skala sprite'ów** | Suwak od 50% do 175%. Rozmiar sprite'ów ustawiony dla czatu nadal ma pierwszeństwo. | 100% |
 
-W tej sekcji są też **Własna szerokość czatu**, **Always display swipe menu**, **Ograniczone efekty renderowania** (usuwa przezroczystość i cienie spowalniające wyświetlanie, żeby nawigacja pozostała płynna), **Pokazuj myślenie w wiadomościach**, **Nie zwijaj myślenia**, **Przełączane awatary narratora** i **Obramowania awatara narratora** (używa koloru imienia każdej postaci lub pierwszego koloru gradientu). Przy włączonym **Widok Visual Novel** pojawiają się też **Automatyczne odtwarzanie akapitów VN** z ustawieniem **Opóźnienie akapitów**, **Skala portretu dialogowego** i **Skala sprite'ów całej postaci**.
+W tej sekcji są też **Własna szerokość czatu**, **Always show swipe controls**, **Simplify Roleplay effects** (usuwa przezroczystość i cienie spowalniające wyświetlanie, żeby nawigacja pozostała płynna), **Pokazuj rozumowanie w wiadomościach**, **Zostawiaj rozumowanie rozwinięte**, **Przełączaj awatary narratora** i **Kolorowe obramowania awatarów narratora** (używa koloru imienia każdej postaci lub pierwszego koloru gradientu). **Automatyczne odtwarzanie akapitów** z ustawieniem **Opóźnienie akapitów**, **Skala portretu dialogowego** i **Skala sprite'ów całej postaci** działają tylko przy włączonym **Widok Visual Novel**.
 
 ## Przycisk Game
 
-W sekcji **Game Presentation** grupa **Grafika VN w grze** ma dwa suwaki: **Dialogue portrait scale** (od 75% do 175%, domyślnie 100%) i **Full-body sprite scale** (od 75% do 275%, domyślnie 135%).
+W sekcji **Game Presentation** grupa **Portrety i sprite'y** ma dwa suwaki: **Dialogue portrait scale** (od 75% do 175%, domyślnie 100%) i **Full-body sprite scale** (od 75% do 275%, domyślnie 135%).
 
-**Wyświetlanie dialogów w grze** decyduje o zachowaniu pola dialogowego.
+**Wyświetlanie dialogów** decyduje o zachowaniu pola dialogowego.
 
 - **Classic Dialogue Box** (klasyczne pole dialogowe, domyślnie) pokazuje jeden aktywny fragment. Wcześniejsze linijki są dostępne pod przyciskiem **Logs** (dziennik).
 - **History Above Dialogue Box** (historia nad polem dialogowym) pokazuje wcześniejsze fragmenty nad polem, a cała sesja pozostaje tam do przewijania.
@@ -227,7 +227,7 @@ Przełącznik **Game text effects** (efekty tekstu w trybie Game, domyślnie wł
 
 ## Ustawienia, które zostają na tym urządzeniu
 
-Większość ustawień wyglądu synchronizuje się z pozostałymi urządzeniami. **Display Size**, **Chat Font Size**, **Roleplay Avatars** i **Message avatar scale** nie. Zapisują się w przeglądarce, której używasz. Co się synchronizuje, opisuje [Przegląd ustawień](../settings/settings-overview.md).
+Większość ustawień wyglądu synchronizuje się z pozostałymi urządzeniami. **Display Size**, **Chat Font Size**, **Roleplay Avatars**, **Message avatar scale**, **Pulse accent colors**, **RGB Mode**, **Tint menus with the accent color**, **Marinara mouse pointer** i **Simplify Roleplay effects** nie. Zapisują się w przeglądarce, której używasz. Co się synchronizuje, opisuje [Przegląd ustawień](../settings/settings-overview.md).
 
 ## Powiązane przewodniki
 

@@ -17,7 +17,7 @@ Marinara crea un `.env` vacío la primera vez que arranca. Cada línea es `KEY=v
 | Imagen oficial de Docker o Podman | `/app/data/.env`, en el mismo volumen que tus datos |
 | App de Android y app para iPhone y iPad | No hay. Un teléfono no tiene un archivo así que puedas editar. |
 
-1. Abre `.env.example` en la carpeta raíz del proyecto. Lista cada ajuste con su valor predeterminado. Con la app de escritorio o un contenedor, lee [`.env.example` en GitHub](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example).
+1. Abre `.env.example` en la carpeta raíz del proyecto. Lista la mayoría de los ajustes con sus valores predeterminados. Con la app de escritorio o un contenedor, lee [`.env.example` en GitHub](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example).
 2. Copia en `.env` la línea que quieras.
 3. Cambia el valor después de `=` y guarda el archivo.
 
@@ -37,7 +37,7 @@ La app de escritorio establece por sí misma su carpeta de datos y su archivo `.
 
 ## Reinicio o recarga en caliente
 
-Marinara vigila `.env` mientras se ejecuta. La mayoría de los ajustes se aplican casi de inmediato, sin reinicio. El registro muestra una línea `[env-watcher]` por cada cambio. Si la vigilancia no puede iniciarse, el servidor comprueba el archivo cada 30 segundos y lo indica en el registro.
+Marinara vigila `.env` mientras se ejecuta. La mayoría de los ajustes se aplican casi de inmediato, sin reinicio. Con `LOG_LEVEL=info` o `debug`, el registro muestra una línea `[env-watcher]` por cada cambio. Si la vigilancia no puede iniciarse, el servidor comprueba el archivo cada 30 segundos y lo indica en el registro.
 
 Si no se detectan tus cambios, por ejemplo cuando editas desde otra máquina o dentro del bind mount de un contenedor, establece `MARINARA_ENV_WATCH=poll`. Para desactivar la vigilancia, establece `MARINARA_ENV_WATCH=0`. Ambas son opciones avanzadas.
 
@@ -171,7 +171,7 @@ Cuando guardas en la galería una imagen 4K de la API nativa de Gemini, Marinara
 
 ## APIs privilegiadas (ADMIN_SECRET)
 
-Las acciones destructivas o de riesgo, como las copias de seguridad, borrar datos, aplicar actualizaciones e instalar temas, necesitan un secreto adicional además de las comprobaciones de acceso normales. Puedes crear uno en **Settings → Advanced → Admin Access** (Configuración → Avanzado → Acceso de administrador) en la propia computadora del servidor (consulta [Admin Access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)), o establecer un valor largo y aleatorio en el servidor:
+Las acciones destructivas o de riesgo, como las copias de seguridad, borrar datos, aplicar actualizaciones e instalar temas, necesitan un secreto adicional además de las comprobaciones de acceso normales. Puedes crear uno en **Settings → Advanced → Server & Updates → Admin Access** (Configuración → Avanzado → Servidor y actualizaciones → Acceso de administrador) en la propia computadora del servidor (consulta [Admin Access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)), o establecer un valor largo y aleatorio en el servidor:
 
 ```text
 ADMIN_SECRET=replace-this-with-a-long-random-secret
@@ -201,7 +201,7 @@ De forma predeterminada, las solicitudes salientes a servicios de IA, servicios 
 | Variable | Predeterminado | Qué hace |
 | --- | --- | --- |
 | `PROVIDER_LOCAL_URLS_ENABLED` | `false` | Las URLs de servicios de IA pueden llegar a direcciones privadas o de LAN. Activado de forma predeterminada en Android. |
-| `IMAGE_LOCAL_URLS_ENABLED` | `false` | Las URLs de servicios de imagen pueden llegar a direcciones privadas o de LAN. Las URLs privadas de resultados aún deben coincidir con el origen exacto del servicio. |
+| `IMAGE_LOCAL_URLS_ENABLED` | `false` | Las URLs de servicios de imagen pueden llegar a direcciones privadas o de LAN. ComfyUI, SwarmUI, SD Web UI y Draw Things funcionan sin esta variable. Las URLs privadas de resultados aún deben coincidir con el origen exacto del servicio. |
 | `TTS_LOCAL_URLS_ENABLED` | `false` | Las URLs de texto a voz pueden llegar a direcciones privadas o de LAN. PocketTTS y las direcciones de voz compatibles con OpenAI funcionan sin esta variable. |
 | `STT_LOCAL_URLS_ENABLED` | `false` | La URL del servidor de Speech to text (voz a texto) puede llegar a direcciones privadas o de LAN. Un servidor en la misma máquina funciona sin esta variable. |
 | `DEEPLX_LOCAL_URLS_ENABLED` | `false` | Las URLs de traducción de DeepLX pueden llegar a direcciones privadas o de LAN. |

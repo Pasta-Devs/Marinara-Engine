@@ -80,7 +80,7 @@ Consulta [Bloqueado después de actualizar](../REMOTE_ACCESS.md#locked-out-after
 
 **Un banner rojo dice que los guardados fallarán en silencio.** Esto es una advertencia de confianza de red del servidor, no un problema de tu iPhone o iPad. El dueño del servidor necesita confiar en tu dirección. Consulta [Acceso remoto](../REMOTE_ACCESS.md#why-is-my-save-blocked-csrf).
 
-**Las acciones privilegiadas están bloqueadas.** Algunas acciones de mantenimiento necesitan el secreto de administrador (una segunda contraseña) del dueño del servidor. Guárdalo en tu iPhone o iPad en **Settings → Advanced → Admin Access** (Configuración → Avanzado → Acceso de administrador). Consulta [Acceso remoto](../REMOTE_ACCESS.md#admin-access-and-privileged-actions).
+**Las acciones privilegiadas están bloqueadas.** Algunas acciones de mantenimiento necesitan el secreto de administrador (una segunda contraseña) del dueño del servidor. Guárdalo en tu iPhone o iPad en **Settings → Advanced → Server & Updates → Admin Access** (Configuración → Avanzado → Servidor y actualizaciones → Acceso de administrador). Consulta [Acceso remoto](../REMOTE_ACCESS.md#admin-access-and-privileged-actions).
 
 ## Guías relacionadas
 

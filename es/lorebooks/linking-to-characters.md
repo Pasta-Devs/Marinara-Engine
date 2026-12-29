@@ -32,7 +32,7 @@ Antes de empezar: el selector solo muestra los lorebooks cuya **Category** (Cate
 2. Escribe parte del nombre en el cuadro de búsqueda.
 3. Haz clic en el lorebook. Aparece una marca de verificación.
 4. Deja **Scope** (Alcance) en **All chats with** (Todos los chats con) seguido del nombre, o cámbialo (consulta abajo).
-5. Haz clic en **Assign** (Asignar).
+5. Haz clic en **Assign lorebook** (Asignar).
 
 El lorebook aparece ahora en la lista de asignados. Usa el botón **Scope** de su fila para cambiar el alcance, y el icono de la papelera para quitar el vínculo. Haz clic en el nombre para abrir el lorebook.
 
@@ -48,7 +48,7 @@ Un lorebook global no puede estar también vinculado. Consulta [Resumen de loreb
 | **Disabled for all chats** (Desactivado para todos los chats) | El vínculo se mantiene, pero el lorebook nunca se activa. Úsalo para pausarlo. |
 | **Specific chats** (Chats específicos) | Solo los chats que marques en la lista. Marca al menos uno antes de poder guardar. |
 
-Para cambiar el alcance más tarde, haz clic en **Scope** en la fila, ajústalo y vuelve a hacer clic en **Assign**.
+Para cambiar el alcance más tarde, haz clic en **Scope** en la fila, ajústalo y vuelve a hacer clic en **Assign lorebook**.
 
 ## Incrustar un lorebook en una tarjeta de personaje
 

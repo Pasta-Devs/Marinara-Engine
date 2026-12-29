@@ -4,9 +4,8 @@ Wechsle die Schriftart, die Marinara überall in der App verwendet. Wähle die m
 
 ## Schriftart für die App wählen
 
-1. Öffne **Settings** (Einstellungen) und klick auf den Tab **Appearance** (Darstellung), dann auf die Schaltfläche **App**.
-2. Suche den Abschnitt **Text & Scale** (Text und Skalierung).
-3. Öffne das Dropdown-Menü **Font** (Schriftart) und wähle eine Schriftart.
+1. Öffne **Settings → Appearance → Text & Scale** (Einstellungen → Erscheinungsbild → Text & Skalierung).
+2. Öffne das Dropdown-Menü **Font** (Schriftart) und wähle eine Schriftart.
 
 Am einfachsten kommst du über [Google Fonts](#downloading-from-google-fonts) an eine neue Schriftart. Standard ist **Default (Inter)**, eine klare Schriftart, ausgelegt aufs Lesen am Bildschirm. Schriftarten, die du hinzufügst, erscheinen im selben Dropdown-Menü darunter.
 
@@ -24,7 +23,7 @@ Bevor du anfängst: Schriftarten kommen in einen Ordner auf dem Server. Der Serv
 
 1. Klick neben dem Dropdown-Menü **Schriftart** auf **Schriftenordner öffnen**. Damit öffnet sich `data/fonts/` im Dateimanager des Server-Rechners, nicht auf dem Gerät, das du gerade benutzt. Vom Handy oder einem zweiten Rechner aus musst du den Ordner `data/fonts/` des Servers selbst suchen.
 2. Kopiere deine Schriftdatei hinein.
-3. Geh zu **Settings → Appearance → App → Text & Scale**.
+3. Geh zu **Settings → Appearance → Text & Scale**.
 4. Öffne das Dropdown-Menü **Font**. Deine Schriftart steht in der Liste.
 5. Wähle sie aus. Der Text der App ändert sich sofort.
 
@@ -40,7 +39,7 @@ Wenn es nicht funktioniert hat: Prüf den Dateityp und ob die Datei in `data/fon
 
 Dafür braucht der Server Internetzugang.
 
-1. Geh zu **Settings → Appearance → App → Text & Scale**.
+1. Geh zu **Settings → Appearance → Text & Scale**.
 2. Tipp im Feld **Google Fonts** den exakten Namen der Schriftart ein, etwa `Fira Code` oder `Lora`.
 3. Klick auf **Add** (Hinzufügen).
 4. Warte, bis der Download fertig ist. Danach erscheint die Schriftart im Dropdown-Menü **Font**.

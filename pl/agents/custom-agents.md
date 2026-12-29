@@ -7,7 +7,7 @@ Zanim zaczniesz: przeczytaj przewodnik [Agenci: pomocnicy AI w czatach](agents-o
 ## Tworzenie własnego agenta
 
 1. Otwórz panel **Agents**.
-2. Kliknij **New** (nowy, ikona plusa) u góry. Otwiera się pełnoekranowy edytor agenta.
+2. Kliknij **Add** (dodaj, ikona plusa) u góry. Otwiera się pełnoekranowy edytor agenta.
 3. Wpisz nazwę w polu tytułu, na przykład `Weather Reporter`.
 4. Uzupełnij pola **Description** (opis) i **Author** (autor).
 5. Wybierz fazę w sekcji **Pipeline Phase** (faza potoku). Szczegóły: [Pipeline Phase](#pipeline-phase).
@@ -34,21 +34,21 @@ Agenci w fazie Post-Processing dostają też sekcję **Turn Data Access** (dost�
 
 Uprawnienia to możliwości, które włącza się samodzielnie. Każde z nich pozostaje zablokowane, dopóki nie włączysz jego przełącznika.
 
-- **Create lorebooks**: tworzy nowy lorebook agenta, gdy jego wynik z wiedzą o świecie nie ma wskazanego celu.
-- **Edit lorebooks**: zapisuje wpisy w lorebooku albo zwraca wyniki aktualizujące lorebook.
-- **Edit messages**: zastępuje wygenerowany tekst wiadomości albo dopisuje do niego propozycje dalszego ciągu.
-- **Edit trackers**: aktualizuje stan trackera gry, postaci, persony lub trackera własnego.
-- **Frontend styling**: nakłada tymczasowy styl wizualny na czas generowania.
-- **Change chat backgrounds**: zmienia i zapisuje tło czatu.
-- **Change character sprites**: zmienia wyrazy twarzy postaci i persony pokazywane na czacie.
-- **Control media playback**: steruje usługą Spotify, serwisem YouTube albo muzyką lokalną.
-- **Control haptic devices**: wysyła ograniczone komendy do podłączonego urządzenia haptycznego.
-- **Edit About Me details**: zmienia tekst About Me przypisany do konkretnego czatu. Zmiany w publicznej karcie nadal wymagają twojej zgody.
-- **Image generation**: wysyła prompt obrazu do generatora obrazów.
-- **Vectors/embeddings**: korzysta z kontekstu wektorowego. Wektory pozwalają aplikacji Marinara wyszukiwać tekst według znaczenia.
-- **Main prompt edits**: edytuje prompt wysyłany do głównego modelu.
-- **Create character cards**: proponuje nową kartę postaci. Zapisuje się ona dopiero po tym, jak ją przejrzysz i zaakceptujesz.
-- **Choose active chat characters**: wybiera, które dołączone postacie są włączone w bieżącej odpowiedzi w trybie Conversation lub Roleplay.
+- **Create lorebooks** (Tworzenie lorebooków): tworzy nowy lorebook agenta, gdy jego wynik z wiedzą o świecie nie ma wskazanego celu.
+- **Edit lorebooks** (Edycja lorebooków): zapisuje wpisy w lorebooku albo zwraca wyniki aktualizujące lorebook.
+- **Edit chat messages** (Edycja wiadomości czatu): zastępuje wygenerowany tekst wiadomości albo dopisuje do niego propozycje dalszego ciągu.
+- **Edit trackers** (Edycja trackerów): aktualizuje stan trackera gry, postaci, persony lub trackera własnego.
+- **Change frontend styling** (Zmiana stylu interfejsu): nakłada tymczasowy styl wizualny na czas generowania.
+- **Change chat backgrounds** (Zmiana tła czatu): zmienia i zapisuje tło czatu.
+- **Change character sprites** (Zmiana sprite'ów postaci): zmienia wyrazy twarzy postaci i persony pokazywane na czacie.
+- **Control media playback** (Sterowanie odtwarzaniem multimediów): steruje usługą Spotify, serwisem YouTube albo muzyką lokalną.
+- **Control haptic devices** (Sterowanie urządzeniami haptycznymi): wysyła ograniczone komendy do podłączonego urządzenia haptycznego.
+- **Edit About Me details** (Edycja informacji About Me): zmienia tekst About Me przypisany do konkretnego czatu. Zmiany w publicznej karcie nadal wymagają twojej zgody.
+- **Trigger image generation** (Uruchamianie generowania obrazów): wysyła prompt obrazu do generatora obrazów.
+- **Access vectors and embeddings** (Dostęp do wektorów i embeddingów): korzysta z kontekstu wektorowego. Wektory pozwalają aplikacji Marinara wyszukiwać tekst według znaczenia.
+- **Edit the main prompt** (Edycja głównego promptu): edytuje prompt wysyłany do głównego modelu.
+- **Create character cards** (Tworzenie kart postaci): proponuje nową kartę postaci. Zapisuje się ona dopiero po tym, jak ją przejrzysz i zaakceptujesz.
+- **Choose active chat characters** (Wybór aktywnych postaci czatu): wybiera, które dołączone postacie są włączone w bieżącej odpowiedzi w trybie Conversation lub Roleplay.
 
 Po włączeniu **Edit lorebooks** pojawia się sekcja **Lorebook Writer**. Włącz w niej **Allow lorebook entry writes** i wskaż jeden lorebook w polu **Target lorebook**. Agent może pisać tylko do tego lorebooka.
 
@@ -60,7 +60,7 @@ Typy, które nie wymagają żadnego uprawnienia:
 
 - **Context Injection**: dodaje tekst przed generowaniem albo zapisuje notatkę po nim. Od niego najłatwiej zacząć.
 
-Typy wymagające uprawnienia **Edit messages**:
+Typy wymagające uprawnienia **Edit chat messages**:
 
 - **Text Rewrite**: zastępuje tekst wiadomości po odpowiedzi.
 - **Interactive Choices**: dopisuje do wiadomości propozycje dalszego ciągu.
@@ -75,10 +75,10 @@ Typy wymagające uprawnienia **Edit trackers** (dokładny format opisuje sekcja 
 
 Pozostałe typy, każdy z własnym uprawnieniem:
 
-- **Lorebook Update** (Edit lorebooks): tworzy lub aktualizuje wpisy w lorebooku.
-- **Image Prompt** (Image generation): prosi generator obrazów o narysowanie sceny.
-- **Prompt Patch** (Main prompt edits): dodaje sekcje promptu, wstawia je na początku albo je zastępuje.
-- **Frontend Style** (Frontend styling): nakłada tymczasowy efekt stylu.
+- **Lorebook Update** (Edit lorebooks albo Create lorebooks): tworzy lub aktualizuje wpisy w lorebooku.
+- **Image Prompt** (Trigger image generation): prosi generator obrazów o narysowanie sceny.
+- **Prompt Patch** (Edit the main prompt): dodaje sekcje promptu, wstawia je na początku albo je zastępuje.
+- **Frontend Style** (Change frontend styling): nakłada tymczasowy efekt stylu.
 - **Background Change** (Change chat backgrounds): wybiera i zapisuje jedno z dostępnych teł.
 - **Sprite Change** (Change character sprites): zmienia wyrazy twarzy pokazywane na czacie.
 - **Spotify Control**, **YouTube Control**, **Local Music Control** (Control media playback): sterują odtwarzaniem.
@@ -165,7 +165,7 @@ Nowy własny agent nie widzi trackerów. W sekcji **Context Sources** (źródła
 
 ### Ustawienia agentów obrazowych w czacie
 
-Agent z uprawnieniem **Image generation** dostaje dwie dodatkowe kontrolki w **Chat Settings → Agents → Custom Agents**.
+Agent z uprawnieniem **Trigger image generation** dostaje dwie dodatkowe kontrolki w **Chat Settings → Agents → Custom Agents**.
 
 - **Image model** (model obrazów): zastępuje połączenie obrazowe tego agenta tylko w tym czacie. Zostaw **Agent default** (ustawienie domyślne agenta), żeby zachować własne ustawienie agenta. Ustawienie **Image Style** (styl obrazu) czatu dotyczy też obrazów własnych agentów.
 - **Camera button** (przycisk aparatu): od razu tworzy obraz, bez czekania na słowa kluczowe, które aktywują agenta. Jeśli szablon agenta odmówi napisania promptu, zamiast obrazu pojawi się powiadomienie o błędzie.
@@ -206,7 +206,7 @@ Gdy ktoś doda agenta do czatu, lista rozwijana **Prompt Mode** (tryb promptu) p
 
 ## Inne ustawienia
 
-- **Model override** (zastąpienie modelu): używa dla tego agenta innego modelu, na przykład tańszego. Zostaw puste, żeby agent korzystał z modelu czatu. Agent wysyła parametry generowania zapisane w tym połączeniu. Zobacz [Parametry agentów](../prompts/generation-parameters.md#parameters-for-agents).
+- **Model override** (zastąpienie modelu): używa dla tego agenta innego modelu, na przykład tańszego. Zostaw puste, żeby agent korzystał z modelu przypisanego do zadania **Agents** albo, gdy go nie ma, z modelu czatu. Agent wysyła parametry generowania zapisane w tym połączeniu. Zobacz [Parametry agentów](../prompts/generation-parameters.md#parameters-for-agents).
 - **Agent Budget** (budżet agenta): **Context Size** (rozmiar kontekstu) to liczba ostatnich wiadomości, które agent czyta (domyślnie 5). **Max Output Tokens** (maksymalna liczba tokenów wyniku) to liczba tokenów zarezerwowanych na odpowiedź agenta (domyślnie 4096, od 128 do 32768).
 - **Add as Prompt Section** (dodanie jako sekcji promptu): udostępnia najnowszy wynik agenta jako sekcję, którą da się umieścić w presecie promptu.
 - **Źródła kontekstu**: co agent czyta poza swoimi instrukcjami. **Postacie** i **Persona** mają po trzy opcje: **Wyłączone**, **Full card** (pełna karta) lub **Public Face** (publiczny wizerunek). **Public Face** wysyła tylko imię i pole **Public Face** z karty. Jeśli to pole jest puste, wysyłane jest tylko imię. Jak je napisać, opisuje [Osobowość i historia](../characters/creating-and-editing-characters.md#personality--story). Gdy kilku agentów współdzieli jedno żądanie, każde źródło korzysta z najszerszej spośród wybranych opcji: najpierw **Full card**, potem **Public Face**, a na końcu **Wyłączone**.
@@ -219,7 +219,7 @@ W **Prompt Template** działają makra, takie jak `{{user}}` i `{{char}}`. Zobac
 Ten agent przepisuje każdą odpowiedź na brytyjską odmianę angielskiego.
 
 1. Nazwij go `British English Editor`.
-2. W sekcji **Custom Agent Abilities** włącz **Edit messages**.
+2. W sekcji **Custom Agent Abilities** włącz **Edit chat messages**.
 3. W sekcji **Result Type** wybierz **Text Rewrite**. Faza przełącza się na **Post-Processing**.
 4. Wklej to do **Prompt Template**:
 
@@ -245,12 +245,12 @@ Marinara zastępuje odpowiedź tekstem z `editedText`. Notatki z `changes` są w
 
 ## Import i eksport agentów
 
-Żeby wyeksportować jednego agenta, kliknij **Export agent** (eksport agenta, ikona wgrywania) na górnym pasku edytora. Plik zawiera prompt i ustawienia agenta, ale nigdy definicji własnych narzędzi. Żeby wyeksportować kilku, użyj **Select agents** (zaznaczanie agentów) w panelu **Agents**, zaznacz ich i wyeksportuj.
+Żeby wyeksportować jednego agenta, kliknij **Export agent** (eksport agenta, ikona wgrywania) na górnym pasku edytora. Plik zawiera prompt i ustawienia agenta, ale nigdy definicji własnych narzędzi. Żeby wyeksportować kilku, użyj **Select agents** (zaznaczanie agentów) w menu **⋯** panelu **Agents**, zaznacz ich i wyeksportuj.
 
 Import z zewnątrz jest domyślnie zablokowany.
 
 1. Otwórz **Settings → Advanced → Danger Zone** (ustawienia, zaawansowane, strefa zagrożenia) i włącz **Allow custom Agent imports** (zezwolenie na import własnych agentów). Zmiana w pliku `.env` nie jest potrzebna.
-2. W panelu **Agents** kliknij **Import agents** (import agentów) i wybierz pliki agentów albo folder. Jeśli chcesz zamiast tego synchronizować agentów z repozytorium, zobacz [Dodawanie własnego repozytorium agentów](agent-repositories.md#add-a-custom-agent-repository).
+2. W panelu **Agents** kliknij **Import / Export** (import / eksport), potem **Import** (import), i wybierz pliki agentów albo folder. Jeśli chcesz zamiast tego synchronizować agentów z repozytorium, zobacz [Dodawanie własnego repozytorium agentów](agent-repositories.md#add-a-custom-agent-repository).
 3. Przejrzyj listę uprawnień, którą pokazuje Marinara. Zatwierdź tylko to, czego agent potrzebuje. Niezaznaczone uprawnienia pozostają zablokowane.
 
 Ta blokada dotyczy tylko agentów z plików, folderów lub własnych repozytoriów. Agenci utworzeni przez ciebie i oficjalni agenci z katalogu **Agent Organizer** (organizowanie agentów) działają normalnie. Każdy zaimportowany plik dostaje nową, własną tożsamość, więc nie może zastąpić oficjalnego agenta.

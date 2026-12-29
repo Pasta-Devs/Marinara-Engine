@@ -4,10 +4,10 @@ Usa esta página para diseñar la ficha de personaje de un conjunto de reglas: a
 
 ## La ficha
 
-- `sections` agrupa elementos en el editor. Los campos, valores derivados y listas nombran su sección con `section`, y también pueden hacerlo los atributos, habilidades y salvaciones: el editor, la ficha de la partida y el bloque de ficha del GM los muestran entonces bajo ese encabezado (una ficha que no les asigna sección los muestra exactamente como antes). Una sección también puede llevar una regla `untrained` (abajo).
+- `sections` agrupa elementos en el editor. Los campos, valores derivados y listas nombran su sección con `section`, y también pueden hacerlo los atributos, habilidades y salvaciones: el editor, la ficha de la partida y el bloque de ficha del GM los muestran entonces bajo ese encabezado (una ficha que no les asigna sección los muestra bajo sus encabezados habituales). Una sección también puede llevar una regla `untrained` (abajo).
 - `abilities` son las puntuaciones principales. `skills` y `saves` pueden nombrar el atributo con el que tiran, un `cap` y una regla `untrained` (abajo).
 - `fields` contiene valores individuales. Tipos: `number`, `text`, `longtext`, `boolean`, `enum` (lista fija de opciones) y `dice` (texto como `1d8`). Un campo `text` o una columna de lista puede añadir `suggestions` (Capability API 1.796): hasta 40 palabras ofrecidas como fichas debajo. Hacer clic en una ficha añade esa palabra al texto del campo, y los jugadores pueden seguir escribiendo libremente, como los enemigos predilectos de un explorador elegidos entre los tipos de criatura. Un campo así también puede indicar cuántos elegir con `pick` (Capability API 1.797), un valor leído de la ficha, como un recuento derivado que aumenta con el nivel de clase: el editor dice "Choose N" (Elegir N), muestra cuántos se han elegido y deja de ofrecer más fichas una vez que se han elegido N, aunque nunca se rechaza el texto escrito.
-- Los valores `derived` se calculan a partir de otros y no pueden sobrescribirse a mano. Una ficha puede tener hasta 800 (Capability API 1.729; 400 desde 1.111, 240 desde 1.88, 120 desde 1.84 y 60 antes); un paquete con más de 240 declara 1.111, y uno con más de 400 declara 1.729. Las operaciones son `sum`, `min`, `max`, `scale` (multiplicar por un número fijo y redondear), `multiply` (de dos a seis valores multiplicados entre sí, como el modificador de Constitución por el nivel; Capability API 1.82), `stepTable` (consultar umbrales, como cuando un nivel determina competencia) y `enumTable` (un número para cada valor de un campo enum o de un estado vivo; consulta Estados vivos más abajo).
+- Los valores `derived` se calculan a partir de otros y no pueden sobrescribirse a mano. Una ficha puede tener hasta 800 (Capability API 1.729; 400 desde 1.111, 240 desde 1.88, 120 desde 1.84 y 60 antes); un paquete con más de 240 declara 1.111, y uno con más de 400 declara 1.729. Las operaciones son `sum`, `min`, `max`, `scale` (multiplicar por un número fijo y redondear), `multiply` (de dos a seis valores multiplicados entre sí, como el modificador de Constitución por el nivel; Capability API 1.82), `stepTable` (consultar umbrales, como cuando un nivel determina competencia), `enumTable` (un número para cada valor de un campo enum o de un estado vivo; consulta Estados vivos más abajo) y `wordsTable` (un número para las palabras que contiene un campo de texto; Capability API 1.690, consulta [Mecánicas de las entradas de conjuntos de reglas](ruleset-mechanics.md)).
 - `lists` son tablas con columnas propias, como equipo, conjuros o rasgos. Una lista tiene hasta 24 columnas; un paquete con una lista de más de 12 declara Capability API 1.165. Una lista con `pools` convierte cada fila en un recurso con máximo propio, para rasgos de clase de usos limitados. Una columna numérica puede rellenarse con una tirada: `"roll": { "count": 1, "sides": 8 }`, donde `sides` es un número, otra columna de la misma fila (`{ "column": "die" }`, una columna numérica o un enum cuyos valores se leen como dados, como `d8`) o un valor de la ficha. El editor de la ficha muestra un botón Roll que tira los dados del propio motor y escribe el total, limitado al `min` y al `max` de la columna (Capability API 1.85).
 - `live` es lo que cambia al jugar: `pools` (puntos de golpe, espacios de conjuro, Grit), `tracks` (número en una escala, como agotamiento, o contador de heridas con casillas), `text` (notas breves, como la concentración), `conditions` y `states` (un valor de un conjunto cerrado, como una forma o una postura).
 
@@ -186,18 +186,20 @@ Si la longitud de un contador depende de la resistencia del personaje, dale `box
 
 ## La penalización de las tiradas
 
-`resolution.penaltyFrom` nombra el contador de heridas que penaliza todas las pruebas del conjunto. La penalización solo se aplica si la declaras, así que un conjunto que la omite tira exactamente igual que antes de que existieran los contadores de heridas.
+`resolution.penaltyFrom` nombra el contador de heridas que penaliza todas las pruebas del conjunto. La penalización solo se aplica si la declaras, así que un conjunto que la omite tira sin ninguna.
 
 Lo que HACE la penalización depende del tipo de resolución, igual que el número de la ficha:
 
-- En `dice-pool`, **quita dados de la reserva**, con mínimo `pool.min`. Un `pool.min` de 1 significa que incluso un personaje en el nivel más bajo tira un dado; un `pool.min` de 0 significa que no tira ninguno y falla sin lanzar.
+- En `dice-pool`, **quita dados de la reserva**, con mínimo `pool.min`. Un `pool.min` de 1 significa que incluso un personaje en el nivel más bajo tira un dado; un `pool.min` de 0 significa que no tira ninguno y falla sin lanzar. En `dice-highest` también quita dados de la reserva.
 - En `dice-sum`, es un **modificador fijo**, incorporado al mismo número al que ya contribuyen atributo y entrenamiento.
+- En `roll-against`, **se resta del número contra el que se tira**.
+- En `symbol-pool`, son **dados de contratiempo**.
 
 Debe nombrar un contador de heridas. Uno ordinario no tiene penalización y se rechaza al importar. El resultado indica la aplicada, para que el jugador entienda por qué tiró menos dados; el bloque de ficha del GM también muestra el nivel y su penalización.
 
 ## Modificadores fuera de la ficha
 
-Algunos números de una ficha se aplican a cada tirada con la que se relacionan: una mochila pesada en cada escalada, una penalización de armadura en cada intento de sigilo, una bendición en todo. `resolution.adjust` lo indica, en cualquiera de los dos tipos:
+Algunos números de una ficha se aplican a cada tirada con la que se relacionan: una mochila pesada en cada escalada, una penalización de armadura en cada intento de sigilo, una bendición en todo. `resolution.adjust` lo indica, en todos los tipos:
 
 ```json
 "adjust": [{ "value": { "derived": "burdened" }, "abilities": ["brawn"] }]
@@ -205,7 +207,7 @@ Algunos números de una ficha se aplican a cada tirada con la que se relacionan:
 
 - `value` es un valor de la ficha, escrito en la misma forma que usa un valor derivado, incluido el estado vivo. Un número negativo resta. Ember Roads suma el volumen del equipo que lleva cargado un personaje en un Burden, y una tabla por peldaños convierte cada tres puntos de Burden en un -1 en cada tirada de Brawn. Una tabla basada en un estado vivo permite que una forma o una postura afecte a los dados (consulta Estados vivos).
 - `abilities` es opcional. Con él, el modificador solo se aplica a una prueba que tira con uno de esos atributos: el propio atributo, una habilidad o salvación que lo usa, una habilidad tirada con él mediante `with=` o una pareja de atributos que lo incluye. Sin él, se aplica a todas las pruebas.
-- Se aplica donde se aplica la penalización por heridas: dados en una reserva, con el mismo mínimo `pool.min`, y un número fijo en una suma, dentro del total del modificador en el registro de la tirada. Hasta ocho entradas, que se suman en cada prueba.
+- Se aplica donde se aplica la penalización por heridas, como dados en una reserva, con el mismo mínimo `pool.min`, o un número fijo en una suma, dentro del total del modificador en el registro de la tirada. Hasta ocho entradas, que se suman en cada prueba.
 - Un combate del conjunto lo añade a cada tirada que construye a partir de una ficha, al empezar el combate: un ataque tirado con un atributo o una habilidad, una salvación, una prueba de enfrentamiento y la iniciativa leídas de un atributo, una habilidad o una salvación toman las entradas de ese atributo, y cualquier otra tirada solo toma las entradas que se aplican a todas las tiradas.
 - Un personaje sin ficha no obtiene nada de él, igual que no obtiene ningún modificador.
 
@@ -258,7 +260,7 @@ Los relojes pertenecen al grupo o a la escena, no a un personaje. El recordatori
 
 Los nombres son líneas únicas de 1 a 100 caracteres sin comillas dobles, corchetes, caracteres de control ni llaves de macro. Cada etiqueta pide exactamente una acción. Los comandos se aplican en el orden de la respuesta, así que un reloj se puede crear y avanzar en la misma respuesta. El motor reescribe cada etiqueta con `result="ok" now="4/6"` (o `now="cleared"`), o con `result="refused" reason="..."`. Se descartan los atributos de resultado que aporte el modelo. Se rechazan los relojes desconocidos y las solicitudes mal formadas; se aplican como máximo 40 comandos por respuesta.
 
-Game Mode muestra un círculo segmentado, el nombre y el llenado junto al estado del grupo. Las etiquetas se quedan en la respuesta guardada como registros y se ocultan de la narración. Los relojes se guardan en cada instantánea del estado de la partida como `rulesetClocks`; si faltan datos, no hay relojes. Regenerar parte de la instantánea anterior, continuar parte de la actual, y seleccionar o eliminar swipes o mensajes restaura los relojes junto con el resto de esa instantánea.
+Game Mode muestra un círculo segmentado, el nombre y el llenado cerca del mapa. Las etiquetas se quedan en la respuesta guardada como registros y se ocultan de la narración. Los relojes se guardan en cada instantánea del estado de la partida como `rulesetClocks`; si faltan datos, no hay relojes. Regenerar parte de la instantánea anterior, continuar parte de la actual, y seleccionar o eliminar swipes o mensajes restaura los relojes junto con el resto de esa instantánea.
 
 ## Ficha de grupo: una banda, una nave o Story Points compartidos
 
@@ -278,9 +280,9 @@ Capability API **1.144** añade un `party` opcional de nivel superior, junto a `
 }
 ```
 
-`fields` usa el mismo esquema de campos que `sheet.fields`; `pools` usa el de `sheet.live.pools`, incluidos `start`, `group`, `hideWhen` y `allowTemp`. Se necesita al menos un campo o una reserva, y sus IDs deben ser únicos dentro de la ficha de grupo. Los IDs de personaje y de grupo pueden coincidir. En esta versión menor, las fichas de grupo no tienen secciones, listas, atributos, valores derivados ni migraciones de ficha de personaje. El `max` de una reserva lee una constante o un campo numérico del grupo. Las fórmulas de personaje no pueden leer valores del grupo, y las fórmulas del grupo no pueden leer valores de personaje. `hideWhen` también nombra solo campos del grupo.
+`fields` usa el mismo esquema de campos que `sheet.fields`; `pools` usa el de `sheet.live.pools`, incluidos `start`, `group`, `hideWhen` y `allowTemp`. Se necesita al menos un campo o una reserva, y sus IDs deben ser únicos dentro de la ficha de grupo. Los IDs de personaje y de grupo pueden coincidir. Las fichas de grupo no tienen secciones, atributos, valores derivados ni migraciones de ficha de personaje. El `max` de una reserva lee una constante o un campo numérico del grupo. Las fórmulas de personaje no pueden leer valores del grupo, y las fórmulas del grupo no pueden leer valores de personaje. `hideWhen` también nombra solo campos del grupo.
 
-`advancement.fields` nombra los campos number, text o longtext que el GM puede cambiar de forma permanente. `advancement.text` y `text` aceptan cada uno una línea apta para prompts de como máximo 400 caracteres. El `summary` opcional reutiliza `gm.sheetSummary`: sus `fields` seleccionan campos del grupo; `derived` y `lists` deben estar vacíos. Sin resumen, se muestran todos los campos visibles del grupo. Las reservas aparecen siempre.
+`advancement.fields` nombra los campos number, text o longtext que el GM puede cambiar de forma permanente. `advancement.text` y `text` aceptan cada uno una línea apta para prompts de como máximo 400 caracteres. El `summary` opcional reutiliza `gm.sheetSummary`: sus `fields` seleccionan campos del grupo; `derived` debe estar vacío, y `lists` solo puede nombrar las listas propias del grupo (ver más abajo). Sin resumen, se muestran todos los campos visibles del grupo. Las reservas aparecen siempre.
 
 ```text
 [sheet: sheet="party" op="restore" pool="coin" amount="3"]
@@ -291,7 +293,7 @@ Capability API **1.144** añade un `party` opcional de nivel superior, junto a `
 
 `sheet="party"` selecciona la ficha compartida; omite `who`. El `who="party"` existente sigue aplicándose a cada **personaje** y nunca cambia la ficha compartida. Esta versión menor permite `spend`, `restore` y el `advance` de campos en la ficha de grupo. Las fichas desconocidas, las operaciones no admitidas, las reservas insuficientes, los avances no declarados y los valores no válidos se rechazan y se reescriben con el resultado del motor. Las reservas del grupo siguen la misma aritmética de actual y máximo, y los mismos valores predeterminados, que las reservas de personaje.
 
-El GM recibe en cada turno la etiqueta, los campos y las reservas del grupo junto a los bloques de ficha de los personajes. Game Mode ofrece una ficha de grupo plegable y de solo lectura junto a los retratos de los personajes, con la misma presentación de ficha. Los valores permanentes se guardan una sola vez en los metadatos del chat (`gamePartySheet`), junto a `gameCharacterCards`, y comparten los comprobantes de avance. Las reservas vivas usan la entrada reservada `$party` de `rulesetLive`; los nombres normalizados de personaje no pueden coincidir con ella. Regenerar parte de antes de la respuesta, y seleccionar o eliminar swipes restaura los valores permanentes y vivos mediante el historial existente. Los conjuntos sin `party` mantienen su comportamiento actual.
+El GM recibe en cada turno la etiqueta, los campos y las reservas del grupo junto a los bloques de ficha de los personajes. Game Mode ofrece una ficha de grupo plegable cerca del mapa, con la misma presentación de ficha. El jugador puede editarla cuando el grupo tiene `lists` o un `builder`. Los valores permanentes se guardan una sola vez en los metadatos del chat (`gamePartySheet`), junto a `gameCharacterCards`, y comparten los comprobantes de avance. Las reservas vivas usan la entrada reservada `$party` de `rulesetLive`; los nombres normalizados de personaje no pueden coincidir con ella. Regenerar parte de antes de la respuesta, y seleccionar o eliminar swipes restaura los valores permanentes y vivos mediante el historial existente. Los conjuntos sin `party` mantienen su comportamiento actual.
 
 **Creación compartida del grupo (Capability API 1.163).** Una ficha de grupo puede incluir `lists` (hasta 12, escritas como las listas de la ficha de personaje), un `builder` guiado propio y `fromMembers`: hasta 8 campos numéricos del grupo que se leen de los personajes del grupo, cada uno `{ "field", "count": true }` (cuántos personajes hay) o `{ "field", "sum": "<character number field>" }` (la suma de ese campo entre todos los personajes, como los puntos de Totem). Los campos de miembros se calculan a partir de los personajes tal como están cada vez que se lee la ficha compartida, así que, si un personaje se une o se va, cambian al instante. Con listas, el `summary.lists` del grupo puede nombrarlas.
 
@@ -304,7 +306,9 @@ El creador se escribe exactamente igual que el de un personaje (reservas, pasos,
     { "id": "tier", "label": "Tier", "type": "number", "min": 0, "max": 4, "default": 0 },
     { "id": "size", "label": "Crew size", "type": "number", "min": 0, "max": 12, "default": 0 }
   ],
-  "lists": [{ "id": "upgrades", "label": "Upgrades", "columns": [{ "id": "name", "label": "Name", "type": "text" }] }],
+  "lists": [
+    { "id": "upgrades", "label": "Upgrades", "maxItems": 20, "columns": [{ "id": "name", "label": "Name", "type": "text", "maxLength": 80 }] }
+  ],
   "builder": { "steps": [{ "id": "upgrades", "label": "Upgrades", "kind": "rows", "list": "upgrades" }] },
   "fromMembers": [{ "field": "size", "count": true }]
 }

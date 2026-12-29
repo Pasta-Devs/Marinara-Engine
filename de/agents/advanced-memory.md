@@ -36,7 +36,7 @@ Alle Aufrufe für Gedächtniszusammenfassungen verwenden **Chat-Zusammenfassung 
 
 1. Klick auf **Vorhandenen Verlauf vorbereiten**. Bevor es losgeht, werden die aufgelösten Modelle angezeigt.
 2. Warte. Der ältere Verlauf wird in Teilen abgearbeitet, und die aktuelle Phase wird angezeigt.
-3. Mit **Abbrechen** hältst du an. Fertige Arbeit bleibt erhalten. Mit **Verarbeitung fortsetzen** machst du weiter, auch nachdem du die Seitenleiste geschlossen, den Server neu gestartet oder die App aktualisiert hast.
+3. Mit **Verarbeitung pausieren** hältst du an. Fertige Arbeit bleibt erhalten. Mit **Verarbeitung fortsetzen** machst du weiter, auch nachdem du die Seitenleiste geschlossen, den Server neu gestartet oder die App aktualisiert hast.
 
 Ein fehlgeschlagener Modellaufruf behält das bisherige gültige Gedächtnis und zeigt einen Fehler, den du wiederholen kannst. Setz das Gedächtnis nach einem Fehler nicht zurück: **Verarbeitung fortsetzen** verwendet fertige Zusammenfassungen erneut. Die letzte laufende Szene bleibt offen und wird zusammengefasst, wenn sie endet.
 
@@ -82,10 +82,10 @@ Advanced Memory sucht in diesen Nachrichten erneut nach Szenenwechseln und fasst
 
 ## Optionales Decision-Modell
 
-Ein Decision-Modell ist ein kleines Modell, das Ja-oder-Nein-Fragen beantwortet. Die Option ist standardmäßig aus und wird pro Roleplay-Chat gespeichert.
+Ein Decision-Modell ist ein kleines Modell, das Ja-oder-Nein-Fragen beantwortet. Die Option ist standardmäßig aus und wird pro Chat gespeichert.
 
 1. Schalte in Advanced Memory **Entscheidungsmodell verwenden** ein.
-2. Wähl unter **Entscheidungsverbindung für Erinnerungen** ein Modell. Unter **Integriertes Modell** stehen dieselben Modelle wie beim globalen **Entscheidungsmodell**. Ein Modell, das noch nicht antworten kann, ist samt Begründung ausgegraut, und ein gestopptes Modell startet, sobald es gebraucht wird. Unter **Verbindungen** stehen deine gespeicherten Decision-Konten. Siehe [Decision-Modelle](../connections/decision-models.md).
+2. Wähl unter **Entscheidungsverbindung für Erinnerungen** ein Modell. Zur Wahl stehen die integrierten Decision-Modelle, die antworten können, und deine gespeicherten Decision-Konten. Ein gestopptes integriertes Modell startet, sobald es gebraucht wird. Siehe [Decision-Modelle](../connections/decision-models.md).
 
 Diese Auswahl ist unabhängig vom globalen Decision-Standard.
 

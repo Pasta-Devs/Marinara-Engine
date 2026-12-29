@@ -37,18 +37,17 @@
 | **World State** | World State | 地点、日期、时间、天气、气温，以及自定义的世界字段 |
 | **Persona Stats** | Persona Stats | 用户角色的状态条和一行状态文字，开启相应选项后还会显示 RPG 资源、服装及自定义字段 |
 | **Present Characters** | Character Tracker | 场景里有谁，附带心情、外貌和自定义字段 |
-| **Inventory** | Persona Stats | 身上携带的物品及数量 |
-| **Inventory Tracker** | Inventory Tracker | 货币、已装备的装具和随身携带物品的独立清单 |
+| **Inventory** | Inventory Tracker | 货币、已装备的装具和随身携带物品的独立清单 |
 | **Active Quests** | Quest Tracker | 当前的目标 |
-| **Custom Tracker** | Custom Tracker | 自己命名的字段，比如计数器或货币 |
+| **Custom** | Custom Tracker | 自己命名的字段，比如计数器或货币 |
 
-**Inventory**(物品栏) 小组件来自 **Persona Stats** 智能体，所以开启它就能同时得到这两个。**Inventory Tracker** 是独立的。它把条目分成 **Currencies**、**Equipped** 和 **Inventory** 三组，已装备的装具绝不会列两次。
+**Inventory**(物品栏) 小组件把条目分成 **Currencies**、**Equipped** 和 **Inventory** 三组，已装备的装具绝不会列两次。
 
-每个条目显示为一个圆角小标签。`×4` 这样的数量只有大于 1 时才显示。要修改只有 1 个的条目的数量，打开添加模式或锁定模式：两者都会在每个条目上显示数量控件。添加模式就是 Tracker Panel 顶栏里的 **+** 按钮。[锁定模式](#lock-mode)见下文。
+每个条目显示为一个圆角小标签。`×4` 这样的数量只有大于 1 时才显示。要修改只有 1 个的条目的数量，打开添加模式或锁定模式：两者都会在每个条目上显示数量控件。添加模式就是 Tracker Panel 顶栏里点开滑块图标后出现的 **+** 按钮。[锁定模式](#lock-mode)见下文。
 
 没有表中的智能体，[自定义智能体](../agents/custom-agents.md#what-a-tracker-agent-may-return)也能让小组件显示出来。显示哪一个由它的 **Result Type**(结果类型) 决定。**Game State** 对应 **World State**。**Persona Stats**、**Character Tracker**、**Inventory Tracker** 和 **Custom Tracker** 对应同名智能体的小组件。
 
-**Present Characters** 最多显示 3 个角色 emoji，外加一个“+N”计数。**Inventory** 和 **Custom Tracker** 会把各自的条目逐条轮播。
+在 Trackers 窗口里收起的区域会显示一个小预览：**Inventory** 显示条目数量，**Custom** 会把自己的字段逐条轮播。
 
 ## 编辑追踪器数值
 
@@ -62,11 +61,10 @@
 
 - **World State**：**Location**、**Date**、**Time**、**Weather**、**Temperature** 和自定义的世界字段。
 - **Persona Stats**：一行 **Status**，以及若干带名字的状态条，每条有当前值和最大值。状态条可以增删。[用户角色卡片上设置了区间](../characters/colors-and-stats.md#say-what-a-status-bar-means)的状态条还会显示当前区间的名字。设置了最小值的状态条会显示两端的值，数值始终在两端之间。在智能体的 **Persona fields**(用户角色字段) 中开启相应选项后，状态条下面还会显示一行 **Outfit**(服装)、自定义字段，以及 HP 和 MP 等 RPG 资源。编辑和锁定方式与状态条相同。资源来自用户角色，自定义字段名称来自智能体的设置。
-- **Present Characters**：增删角色。修改每个角色的 emoji、名字、**Mood**、**Look**、**Outfit**、**Thinks**(内心想法) 和自定义字段。每个角色都可以上传头像。**Auto** 按钮用来开关“Auto-generate avatars”。
-- **Inventory**：增删物品，修改名称和数量。
-- **Inventory Tracker**：在 **Currencies**、**Equipped** 和 **Inventory** 下增删条目。要把物品挪到另一组，先删掉它，再在那一组里添加。
+- **Present Characters**：增删角色。修改每个角色的 emoji、名字、**Mood**、**Look**、**Outfit**、**Thinks**(内心想法) 和自定义字段。每个角色都可以上传头像。在 Tracker Panel 和 Trackers 窗口里，带 Sparkles 图标的按钮用来开关自动生成头像。
+- **Inventory**：在 **Currencies**、**Equipped** 和 **Inventory** 下增删条目，修改名称和数量。要把物品挪到另一组，先删掉它，再在那一组里添加。
 - **Active Quests**：增删任务。每个任务都有带复选框的目标。
-- **Custom Tracker**：增删字段，或修改字段的名称和值。
+- **Custom**：增删字段，或修改字段的名称和值。
 
 想一次修正很多值，用 [State Editor](#the-state-editor)。
 
@@ -77,7 +75,7 @@
 每个回合之后，追踪器智能体都会覆盖 HUD 里的值。锁定模式让你可以保护某个值。下一次自动运行不会改动锁定的字段。当 AI 总是把某个值改错时，就用锁定模式。
 
 1. 打开追踪器。
-2. 点击追踪器顶部附近的锁定开关（提示文字是 **Enter lock mode**）。每个可编辑的值旁边都会出现一个小锁按钮。
+2. 点击追踪器顶部附近的锁定开关（提示文字是 **Enter lock mode**）。在 Tracker Panel 里，要先点开顶栏里的滑块图标才能看到它。每个可编辑的值旁边都会出现一个小锁按钮。
 3. 点击那个值旁边的锁按钮（提示文字是 **Lock field**）。锁定的字段带有标记。
 
 再点一次同一个按钮即可解锁（**Unlock field**）。再点一次顶部的开关就退出锁定模式（**Exit lock mode**）。锁定模式对整个 HUD 生效，在一个追踪器里打开它，所有地方都会显示锁按钮。
@@ -92,7 +90,7 @@
 
 想让某个追踪器只在你要求时运行，打开 **Chat Settings → Agents → Trackers Control**(聊天设置 → 智能体 → 追踪器控制)，在 **Individual tracker schedule**(单独的追踪器运行计划) 下开启这个追踪器。手动追踪器不会在每次回复之后运行。
 
-只要至少有一个手动追踪器，就会出现一个刷新按钮：手机上在 HUD 行里，电脑上在 Trackers 窗口标题旁。点它可以为当前回合运行这些手动追踪器。
+只要至少有一个手动追踪器，就会出现一个刷新按钮：手机上在聊天顶部，电脑上在 Trackers 窗口标题旁。点它可以为当前回合运行这些手动追踪器。
 
 重跑全部追踪器、重试失败的智能体和使用 **Clear Trackers**(清空追踪器)，都在 **Agent activity** 里。见[智能体活动](getting-started.md#agent-activity)。
 
@@ -153,7 +151,7 @@ Chat Settings 里的 **Reset View**(重置视图) 会清除保存的排列，之
 
 ### 自定义追踪器字段
 
-面板顶栏的按钮可以改变追踪器的结构：
+点击面板顶栏里的滑块图标（**Open tracker settings**）。里面的按钮可以改变追踪器的结构：
 
 - **+** 进入添加模式。World 部分会多出 **Add world field**，每张在场角色卡会多出 **Add custom field**。字段名在普通模式下也一直可见。
 - 垃圾桶图标进入删除模式，可以删掉自定义的世界字段或角色字段。删除字段时，它的锁定也会一并删除。
@@ -168,7 +166,7 @@ Chat Settings 里的 **Reset View**(重置视图) 会清除保存的排列，之
 
 每个聊天都有自己的状态条和自定义字段。在卡片上新增状态条或字段，或者修改状态条的上限或颜色，已经开始的聊天不会跟着变。**Sync from card**(从卡片同步) 会更新聊天，而且不向模型发送任何内容。
 
-1. 点击 Tracker Panel 顶栏里的齿轮（**Open tracker settings**）。
+1. 点击 Tracker Panel 顶栏里的滑块图标（**Open tracker settings**）。
 2. 点击卡片按钮（**Sync from card**）。提示会列出新增或更新了哪些内容。
 
 [State Editor](#the-state-editor) 里也有这个按钮。只有聊天开启了 **Persona Stats** 或 **Character Tracker** 智能体时，它才会出现。
@@ -202,7 +200,7 @@ Marinara 会保存一份副本，所以之后可以删除原图。对于角色�
 
 ### Tracker Panel 设置
 
-打开 **Settings → Appearance**(设置 → 外观)，展开 **Roleplay** 分组，找到 **Tracker Panel** 部分。
+打开 **Settings → Appearance → Tracker Panel**(设置 → 外观 → 追踪器面板)。
 
 | 设置 | 作用 |
 | --- | --- |
@@ -224,7 +222,7 @@ Marinara 会保存一份副本，所以之后可以删除原图。对于角色�
 
 从下面任一位置打开它：
 
-- Tracker Panel 顶栏里的齿轮（**Tracker panel settings**），然后点 **{ }** 按钮（**Open in State Editor**）。
+- Tracker Panel 顶栏里的滑块图标（**Open tracker settings**），然后点 **{ }** 按钮（**Open in State Editor**）。
 - **Trackers** 窗口或你弹出的某个追踪器，其标题栏里的 **{ }** 按钮。
 - 手机上，**World State** 和 **Player & Tracker** 面板里的 **{ }** 按钮。
 - **Agent Suite** 中 **Tracker Data** 下的 **Open in State Editor** 链接。

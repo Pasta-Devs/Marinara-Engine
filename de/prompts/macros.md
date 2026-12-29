@@ -9,7 +9,7 @@ Wenn Marinara den Text zusammenstellt, den es an die KI schickt, tauscht es jede
 An diesen Stellen kannst du Makros eintippen:
 
 - In den Charakterfeldern im **Character Editor** (Charakter-Editor): Description, Personality, Backstory, Appearance, Scenario, Public Face, Example Dialogue, System Prompt, Post-History Instructions und **Depth Prompt**.
-- In den Persona-Feldern im **Persona Editor** (Persona-Editor) – dieselben Kartenfelder.
+- In den Persona-Feldern im **Persona Editor** (Persona-Editor) – dieselben Kartenfelder, außer System Prompt, Post-History Instructions und **Depth Prompt**, die Personas nicht haben.
 - In den Feldern Description und Content eines Lorebook-Eintrags.
 - In den Prompt-Preset-Abschnitten im **Preset Editor** (Preset-Editor).
 - In den Feldern Find, Replace und Trim eines Regex-Skripts.
@@ -110,7 +110,7 @@ Diese Makros beschreiben den aktuellen Chat und die aktuelle Anfrage.
 | `{{gameStoryboardKeyframeCount}}` | Den aktuellen Zielwert **Keyframes per Turn** im Game Mode, von 1 bis 200. Standard ist `3`. |
 | `{{agent::TYPE}}` | Die gespeicherte Ausgabe eines Agenten des angegebenen Typs. |
 
-`{{reasoning}}` nennt die Stufe, die das Modell erhält, nachdem deine Preset-, Konto- und Chat-Einstellungen übereinandergelegt wurden. **Maximum** erscheint als die höchste Stufe, die das Modell annimmt, und kann deshalb `max`, `xhigh` oder `high` lauten. Weil `off` als falsch gilt, behält `{{#if reasoning}}` einen Block nur, solange das Modell nachdenkt. Hat dein Preset oder Chat bereits eine eigene Variable namens `reasoning`, behält diese Variable den Namen.
+`{{reasoning}}` nennt die Stufe, die das Modell erhält, nachdem deine Preset-, Modell- und Chat-Einstellungen übereinandergelegt wurden. **Maximum** erscheint als die höchste Stufe, die das Modell annimmt, und kann deshalb `max`, `xhigh` oder `high` lauten. Weil `off` als falsch gilt, behält `{{#if reasoning}}` einen Block nur, solange das Modell nachdenkt. Hat dein Preset oder Chat bereits eine eigene Variable namens `reasoning`, behält diese Variable den Namen.
 
 Der Wert von `{{lastGenerationType}}` ist eine schlichte Bezeichnung. In der App tauchen zum Beispiel `normal`, `continue`, `regenerate`, `impersonate`, `guided`, `autonomous`, `turn_game`, `preview`, `game_setup`, `lorebook_scan` und `retry_agents` auf. Die Liste kann wachsen, betrachte sie also als Beispiele, nicht als feste Auswahl.
 
@@ -134,7 +134,7 @@ Outlet-Makros kannst du in Prompt-Abschnitten von Presets und im Prompt eines Co
 
 > **Hinweis:** `{{lorebooksize::ID}}` ist veraltet. Um Einträge automatisch anzuordnen, wähle stattdessen **Wachsend** in **Lorebook Writer**.
 
-`{{lorebooksize::ID}}` ergibt die Gesamtzahl der Einträge im Lorebook mit dieser ID. Ersetze `ID` durch die ID des Lorebooks, die du im Panel **Lorebooks** kopieren kannst. Hat etwa ein Lorebook die ID `V1StGXR8_Z5jdHi6B-myT` und enthält 151 Einträge, ergibt `{{lorebooksize::V1StGXR8_Z5jdHi6B-myT}}` den Wert `151`.
+`{{lorebooksize::ID}}` ergibt die Gesamtzahl der Einträge im Lorebook mit dieser ID. Ersetze `ID` durch die ID des Lorebooks. Um sie zu kopieren, öffne das Lorebook und klick auf **Copy lorebook ID** (Lorebook-ID kopieren). Hat etwa ein Lorebook die ID `V1StGXR8_Z5jdHi6B-myT` und enthält 151 Einträge, ergibt `{{lorebooksize::V1StGXR8_Z5jdHi6B-myT}}` den Wert `151`.
 
 Unbekannte Lorebook-IDs ergeben `0`. Gezählt werden alle Einträge, unabhängig davon, ob sie aktiviert, deaktiviert oder in Ordnern liegen.
 

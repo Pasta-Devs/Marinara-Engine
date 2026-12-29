@@ -15,7 +15,7 @@ Esta es la forma más rápida. En una computadora, el **Quick Persona Switcher**
 
 Las personas se agrupan por carpeta. Las que no tienen carpeta aparecen bajo **Ungrouped** (Sin agrupar).
 
-En un teléfono, el cambio de persona comparte un menú con el cambio de conexión. Toca el chevron **Quick Switcher** (Selector rápido) cerca del cuadro de mensaje y luego abre la pestaña **Personas**. La pestaña **Connections** (Conexiones) está en el mismo menú.
+En un teléfono, el cambio de persona comparte un menú con el cambio de conexión. Toca el chevron **Quick Switcher** (Selector rápido) cerca del cuadro de mensaje y luego abre la pestaña **Personas**. La pestaña **Models** (Modelos) está en el mismo menú.
 
 Cambiar de persona en mitad de un chat no reescribe los mensajes anteriores. Cada mensaje que ya enviaste conserva la persona con la que se envió.
 
@@ -23,14 +23,14 @@ Cambiar de persona en mitad de un chat no reescribe los mensajes anteriores. Cad
 
 1. Abre **Chat Settings** (Ajustes del chat) desde el botón de la parte superior derecha del chat, salvo que lo hayas movido.
 2. Busca la sección **Persona**. Su texto de ayuda empieza con "Your persona defines who you are in this chat."
-3. Haz clic en **Choose Persona** (Elegir persona). El botón muestra **Change Persona** (Cambiar persona) una vez que hay una persona establecida. Antes de eso, la sección dice "No persona selected."
+3. Haz clic en **Choose Persona** (Elegir persona). Una vez que hay una persona establecida, haz clic en la propia persona para cambiarla.
 4. Busca en el selector (marcador de posición **Search personas**, Buscar personas) y haz clic en una persona.
 
 Para quitar la persona, haz clic en la X que está a su lado, o elige **None** en el selector.
 
 Si no funcionó: solo puedes elegir personas que ya hayas creado. Crea una primero, o usa **Create your persona** (Crear tu persona) desde el selector (consulta [Player Setup](interactive-onboarding.md)).
 
-En Game Mode esta sección describe tu grupo dentro del juego, pero aún usa la etiqueta **Persona**.
+En Game Mode eliges tu persona en la sección **Party** (Grupo), junto con los personajes de tu grupo.
 
 <a id="color-your-name-in-messages"></a>
 

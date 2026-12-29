@@ -7,49 +7,50 @@
 1. 상단 바에서 **Connections**, **Add**를 차례로 클릭하세요.
 2. 유형 칩에서 **Voice**(음성)를 클릭하고 서비스를 고른 다음 **API key**(API 키)에 키를 붙여넣으세요. **Connect**(연결)를 클릭하세요.
 3. **Found in … — use it for:** 아래의 **Voice**를 체크하고 **Done**(완료)을 클릭하세요. Voice 모델을 고르면 음성 합성이 켜집니다.
-4. **Jobs**(작업) 탭에서 **Voice** 옆의 톱니바퀴를 클릭하고 **Preview**(미리 듣기)를 클릭해 샘플을 들으세요. 채팅에서는 메시지 아래의 **Speak**(읽어 주기)를 클릭하세요.
+4. **Jobs**(작업) 탭에서 **Voice** 옆의 슬라이더 아이콘을 클릭하고 **Preview**(미리 듣기)를 클릭해 샘플을 들으세요. 채팅에서는 메시지 아래의 **More actions**(추가 작업)를 클릭한 다음 **Speak**(읽어 주기)를 클릭하세요.
 
 ## 음성 합성 켜기
 
-**Voice** 작업에 모델을 고르면 음성 합성이 켜집니다. 켠다고 해서 Marinara가 저절로 무언가를 읽어 주지는 않습니다. 메시지마다 **Speak** 버튼이 생기고 **Auto-play**(자동 재생) 옵션이 표시됩니다. 무엇을 언제 읽을지는 직접 고릅니다.
+**Voice** 작업에 모델을 고르면 음성 합성이 켜집니다. 켠다고 해서 Marinara가 저절로 무언가를 읽어 주지는 않습니다. 각 메시지의 **More actions** 메뉴에 **Speak**가 생기고 **Auto-play**(자동 재생) 옵션이 표시됩니다. 무엇을 언제 읽을지는 직접 고릅니다.
 
-1. 상단 바에서 **Connections**를 클릭한 다음 **Jobs** 아래의 **All jobs**(모든 작업)를 클릭하세요. **Voice**를 찾으세요.
+1. 상단 바에서 **Connections**를 클릭한 다음 **Jobs**(작업) 탭을 여세요. **Voice**를 찾으세요.
 2. 행을 클릭하고 음성 모델이나 음성 서비스를 고르세요. 행에 선택한 항목이 표시됩니다.
-3. 행의 톱니바퀴를 클릭해 음성 설정을 여세요. 음성 계정이 없으면 행의 **Add**를 클릭하거나 빠른 시작 절차대로 추가하세요.
+3. 행의 슬라이더 아이콘을 클릭해 음성 설정을 여세요. 음성 계정이 없으면 행의 **Add**를 클릭하거나 빠른 시작 절차대로 추가하세요.
 4. 음성 합성을 끄려면 행을 클릭하고 **Turn voice off**를 고르세요. 행에 **Off**(꺼짐)가 표시되며 소리 내어 읽지 않습니다.
 
 음성 서비스는 오디오를 생성합니다. Marinara는 다음 서비스를 지원합니다.
 
-- **OpenAI-compatible**: OpenAI, 또는 OpenAI의 TTS 형식을 그대로 따르는 서버입니다. 기본값입니다.
+- **OpenAI-compatible**: OpenAI, 또는 OpenAI의 TTS 형식을 그대로 따르는 서버입니다.
 - **ElevenLabs**: ElevenLabs 음성 서비스입니다.
 - **PocketTTS**: 내 컴퓨터에서 직접 실행하는 무료 음성 서버입니다.
 - **xAI Voice**: xAI의 음성 서비스입니다.
+- **Built-in model (TTS)**(내장 모델): 무료 음성 모델입니다. 감당할 수 있는 컴퓨터라면 Marinara가 직접 다운로드해 실행합니다.
 
-Marinara는 음성 서비스마다 키, 주소, 모델, 목소리, 파라미터를 담은 프로필을 따로 저장합니다. 음성 서비스를 바꾸면 그 음성 서비스에서 쓰던 설정이 되살아납니다. 아직 설정하지 않은 음성 서비스는 기본값에서 시작합니다.
+Marinara는 목소리, 속도와 나머지 읽어 주기 설정을 계정별로 저장합니다. 계정이 필요 없는 **Local PocketTTS**(로컬 PocketTTS)와 **Built-in model (TTS)**의 설정도 각각 따로 저장합니다. 이전 서비스로 돌아가면 그 서비스에서 쓰던 설정이 되살아납니다. 아직 설정하지 않은 서비스는 기본값에서 시작합니다.
 
-요청은 Marinara 자체 서버를 거칩니다. API 키는 서버에 암호화되어 저장됩니다. 키를 저장하고 나면 입력란에는 가림 표시된 점이 나타나고, 실제 키는 브라우저로 다시 돌아오지 않습니다.
+요청은 Marinara 자체 서버를 거칩니다. API 키는 서버에 암호화되어 저장됩니다. 키를 저장하고 나면 입력란에는 마지막 네 글자만 표시되고, 전체 키는 브라우저로 다시 돌아오지 않습니다.
 
 <a id="use-an-audio-connection"></a> <a id="use-a-voice-model-from-an-account"></a>
 
 ### 계정의 Voice 모델 사용하기
 
-이미 **Audio**(오디오) 계정을 추가했다면([지원하는 AI 제공자](../connections/providers-reference.md#audio) 참고) 세부 정보를 다시 입력할 필요가 없습니다. 그 계정의 음성 모델이 **Voice** 선택기에 나타납니다.
+이미 음성 모델이 있는 계정을 추가했다면([지원하는 AI 제공자](../connections/providers-reference.md#audio) 참고) 세부 정보를 다시 입력할 필요가 없습니다. 그 계정의 음성 모델이 **Voice** 선택기에 나타납니다.
 
 1. **Jobs** 탭에서 **Voice**를 클릭하고 모델을 고르세요.
-2. 행의 톱니바퀴를 클릭하세요. 목소리와 나머지 설정을 고르세요.
+2. 행의 슬라이더 아이콘을 클릭하세요. 목소리와 나머지 설정을 고르세요.
 
 Marinara는 계정의 주소, 키, 모델과 **Request timeout (seconds)**(요청 제한 시간, 초)를 쓰므로 음성 설정에 해당 필드가 표시되지 않습니다. 키는 계정에 남으며, 음성 설정에 복사하거나 브라우저로 보내지 않습니다. 새 키처럼 계정에 적용한 변경은 즉시 반영됩니다.
 
-목소리, 속도와 나머지 읽어 주기 설정은 계정별로 저장됩니다. 같은 유형의 두 계정도 공유하지 않습니다. 일반 음성 서비스 4개의 설정은 그대로 유지됩니다.
+목소리, 속도와 나머지 읽어 주기 설정은 계정별로 저장됩니다. 같은 유형의 두 계정도 공유하지 않습니다.
 
 고른 계정이 삭제되거나 사용할 수 없으면 행에 **The voice account is missing**이 표시되며 다른 음성 모델을 고를 때까지 읽어 주지 않습니다. Marinara가 자동으로 바꾸지는 않습니다.
 
 ## 주소, 키, 모델 설정하기
 
-**Add account**(계정 추가) 창에서는 키나 주소만 묻습니다. 나중에 바꾸려면 **Connections**의 계정에서 **⋯**을 클릭한 뒤 **Edit account**(계정 편집)를 여세요. Audio 계정을 골랐다면 이 단계는 건너뛰세요. 해당 계정에서 이 값을 가져옵니다.
+**Add account**(계정 추가) 창에서는 키나 주소만 묻습니다. 나중에 바꾸려면 **Connections**의 계정에서 **⋯**을 클릭한 뒤 **Edit account**(계정 편집)를 여세요.
 
-1. **Address**(주소)를 확인하세요. 서비스마다 아래 표의 기본값을 채웁니다. 프록시나 직접 운영하는 서버에만 값을 바꾸세요. **OpenAI-compatible**에서는 서버의 `/v1` 주소나 `/audio/speech`로 끝나는 전체 음성 URL을 주소로 쓸 수 있습니다.
-2. **API key**에 키를 붙여넣으세요. 기존 키를 유지하려면 가림 표시된 점을 그대로 두세요. 키를 지우려면 입력란을 비우세요.
+1. **Address**(주소)를 확인하세요. 주소가 정해진 서비스에서는 **More options**(추가 옵션) 안에 있습니다. 서비스마다 아래 표의 기본값을 채웁니다. 프록시나 직접 운영하는 서버에만 값을 바꾸세요. **OpenAI-compatible**에서는 서버의 `/v1` 주소나 `/audio/speech`로 끝나는 전체 음성 URL을 주소로 쓸 수 있습니다.
+2. **API key**를 확인하세요. 저장된 키는 마지막 네 글자가 표시됩니다. 바꾸려면 **Replace**(교체)를 클릭하고 새 키를 붙여넣으세요.
 3. 모델을 고르거나 서비스가 지원하는 다른 모델 ID를 입력하세요.
 
 | 음성 서비스 | 기본 주소 | 기본 모델 | 기본 목소리 |
@@ -85,7 +86,7 @@ Kokoro나 AllTalk처럼 OpenAI의 음성 형식을 받는 음성 서버를 직�
 
 ### 요청 타임아웃
 
-Marinara는 읽어 줄 문장마다 최대 60초를 기다립니다. 컴퓨터, 특히 노트북에서 실행하는 음성 서버는 긴 문장에 시간이 더 걸릴 수 있습니다. **Voice settings**의 **More**(더보기)에서 **Request timeout (seconds)**(요청 제한 시간, 초)를 늘리세요. **Jobs** 탭에서 **Voice** 옆의 톱니바퀴로 이 설정을 엽니다. 범위는 10~3,600초입니다.
+Marinara는 읽어 줄 문장마다 최대 60초를 기다립니다. 컴퓨터, 특히 노트북에서 실행하는 음성 서버는 긴 문장에 시간이 더 걸릴 수 있습니다. **Voice settings**의 **More**(더보기)에서 **Request timeout (seconds)**(요청 제한 시간, 초)를 늘리세요. **Jobs** 탭에서 **Voice** 옆의 슬라이더 아이콘으로 이 설정을 엽니다. 범위는 10~3,600초입니다.
 
 Audio 계정에는 별도의 **Request timeout (seconds)**가 있습니다. 모델의 **Edit model**(모델 편집) 창에서 **Default voice** 아래에 있으며 **Voice settings**에도 있습니다. **Voice** 작업에 지정한 계정을 포함해 Audio 계정으로 읽어 주는 채팅은 그 제한을 적용합니다. **Voice settings**의 제한은 **Preview** 등 해당 설정에서 생성하는 오디오에 적용됩니다. 너무 오래 걸리면 오류에 Marinara가 기다린 시간과 늘려야 할 설정이 표시됩니다.
 
@@ -107,7 +108,7 @@ Audio 계정에는 별도의 **Request timeout (seconds)**가 있습니다. 모�
 2. 왼쪽 목록에서 캐릭터나 페르소나를 고르고 오른쪽에서 목소리를 고르세요.
 3. 각 캐릭터나 페르소나에 대해 반복하세요.
 
-캐릭터의 목소리는 **Character Editor**(캐릭터 편집기)의 **Voice** 섹션에서도 정할 수 있습니다. 이 설정은 **Voice settings**와 같은 항목을 바꿉니다. 모든 캐릭터가 한 목소리를 쓰면 섹션에 **All characters share one voice right now.**가 표시됩니다. **Use a voice per character**(캐릭터별 음성 사용)를 클릭해 전환하고 목소리를 고르세요. **Open Text to Speech settings**(TTS 설정 열기)를 클릭하면 **Voice settings**가 열립니다. **Character and persona voices**의 **Refresh**(새로고침)는 목소리 목록을 다시 불러옵니다. 캐릭터를 먼저 만드세요. 한 명도 없으면 목소리를 지정하기 전에 캐릭터나 페르소나를 추가하라는 안내가 표시됩니다.
+캐릭터의 목소리는 **Character Editor**(캐릭터 편집기)의 **Voice** 섹션에서도 정할 수 있습니다. 이 설정은 **Voice settings**와 같은 항목을 바꿉니다. 모든 캐릭터가 한 목소리를 쓰면 섹션에 **All characters share one voice right now.**가 표시됩니다. **Use a voice per character**(캐릭터별 음성 사용)를 클릭해 전환하고 목소리를 고르세요. **Open Text to Speech settings**(TTS 설정 열기)를 클릭하면 **Voice settings**가 열립니다. **Character and persona voices**의 **Refresh**(새로고침)는 목소리 목록을 다시 불러옵니다. 캐릭터를 먼저 만드세요. 한 명도 없으면 버튼에 **Create character**(캐릭터 만들기)가 표시됩니다.
 
 개인 목소리가 없는 캐릭터는 AU 사본의 원본처럼 이름이 일치하는 카드의 목소리를 씁니다. 그런 카드도 없으면 공용 목소리를 씁니다. [캐릭터 만들기와 편집](../characters/creating-and-editing-characters.md)을 참고하세요.
 
@@ -142,7 +143,7 @@ NPC 한 명의 목소리를 직접 고르려면 Adventure Journal에서 그 NPC�
 
 ## 오디오 형식과 속도
 
-**Audio format**(오디오 포맷)은 **MP3**(기본값)나 **WAV**입니다. MP3를 만들지 못하는 로컬 서버라면 WAV를 쓰세요. ElevenLabs는 항상 MP3를 쓰므로 이 컨트롤이 숨겨집니다. xAI Voice에서는 컨트롤이 보이지만 아무 효과가 없습니다. xAI는 항상 MP3를 돌려주기 때문입니다.
+**Audio format**(오디오 포맷)은 **MP3**(기본값), **WAV**, **PCM (converted to WAV for playback)**(재생을 위해 WAV로 변환) 중 하나입니다. MP3를 만들지 못하는 로컬 서버라면 WAV나 PCM을 쓰세요. ElevenLabs는 항상 MP3를 쓰므로 이 컨트롤이 숨겨집니다. xAI Voice에서는 컨트롤이 보이지만 아무 효과가 없습니다. xAI는 항상 MP3를 돌려주기 때문입니다.
 
 **Speed** 슬라이더의 범위는 음성 서비스에 따라 다릅니다.
 
@@ -203,30 +204,30 @@ Roleplay에서는 주 답변이 저장되는 즉시 음성 준비를 시작합�
 
 ## 메시지 하나 읽기
 
-**Voice** 작업에 모델을 지정하면 각 캐릭터나 내레이터 메시지 아래 도구 모음에 **Speak** 버튼이 마이크 아이콘으로 표시됩니다.
+**Voice** 작업에 모델을 지정하면 각 캐릭터나 내레이터 메시지의 **More actions** 메뉴에 **Speak**가 스피커 아이콘으로 표시됩니다.
 
 - **Speak**를 클릭하면 메시지를 읽습니다. 음성을 받아 오는 동안 버튼이 로딩 상태로 표시됩니다.
 - **Roleplay speaker extractor**가 켜져 있으면 Roleplay 답변에서 **Speak**를 클릭할 때 먼저 추출기에 각 줄의 화자를 묻습니다. 자동 재생이 이미 물었다면 다시 묻지 않습니다. 요청이 한 번 더 들어가며, 기다리는 동안에는 버튼이 로딩 상태로 표시됩니다.
 - 재생 중에 다시 클릭하면 멈춥니다. 툴팁에는 **Stop speaking**(말하기 중지)이라고 표시됩니다.
 - 이미지만 있는 메시지나, **Skip emojis and stickers**가 켜져 있을 때 이모지와 스티커만 있는 메시지처럼 읽을 글이 없는 메시지에는 **No dialogue to speak**(말할 대사 없음)가 표시되고, 버튼은 비활성화된 채로 남습니다. **Roleplay speaker extractor**가 켜져 있으면 이모지나 스티커만 있는 Roleplay 답변에서 **Speak**가 활성화된 채로 남지만, 아무것도 읽지 않습니다.
 
-메시지를 읽는 동안에는 **Pause speaking**(말하기 일시 중지), **Resume speaking**(말하기 재개), **Restart speaking**(말하기 다시 시작) 버튼이 나타납니다. 스피커 아이콘 버튼을 누르면 0에서 100퍼센트(기본값 50) 범위의 **Line volume**(대사 음량) 슬라이더가 열립니다. 이 음량은 Game Mode 믹서, Conversation 통화 음량과 별개입니다.
+Roleplay에서는 **More actions** 메뉴의 **Voice controls**(음성 컨트롤, 헤드폰 아이콘)에 버튼이 더 있습니다. 메시지를 읽는 동안에는 **Pause speaking**(말하기 일시 중지), **Resume speaking**(말하기 재개), **Restart speaking**(말하기 다시 시작)이 나타납니다. 0에서 100퍼센트(기본값 50) 범위의 **Line volume**(대사 음량) 슬라이더도 있습니다. 이 음량은 Game Mode 믹서, Conversation 통화 음량과 별개입니다.
 
 작동하지 않는다면 [문제 해결](#troubleshooting)을 참고하세요.
 
 ## 캐시된 클립
 
-Marinara는 같은 줄을 두 번 생성하지 않도록 생성한 오디오를 브라우저에 저장합니다. **Voice settings**의 **Cached clips**(캐시된 클립) 구역에는 현재 개수와 전체 용량이 실시간으로 표시됩니다. **Export cached TTS clips**(캐시된 TTS 클립 내보내기) 버튼(다운로드 아이콘)을 클릭하면 캐시된 클립을 모두 별도의 오디오 파일로 저장합니다. 캐시는 가장 오래된 클립부터 알아서 정리합니다. 앱에는 캐시를 비우는 버튼이 없습니다. 비우려면 브라우저 데이터를 삭제하세요.
+Marinara는 같은 줄을 두 번 생성하지 않도록 생성한 오디오를 브라우저에 저장합니다. **Voice settings**의 **Cached clips**(캐시된 클립) 구역에는 현재 개수와 전체 용량이 실시간으로 표시됩니다. **Export cached TTS clips**(캐시된 TTS 클립 내보내기) 버튼(다운로드 아이콘)을 클릭하면 캐시된 클립을 모두 별도의 오디오 파일로 저장합니다. 캐시는 가장 오래된 클립부터 알아서 정리합니다. Roleplay에서는 메시지의 **Voice controls**에 있는 **Clear cached voice**(캐시된 음성 삭제)로 그 메시지의 클립을 삭제할 수 있습니다. 캐시 전체를 비우는 버튼은 없습니다. 전체를 비우려면 브라우저 데이터를 삭제하세요.
 
 ## 채팅 모드별 TTS
 
 - **Roleplay**는 **Roleplay messages** 토글과 **Speak** 조작을 사용합니다. [Roleplay Mode: 시작하기](../roleplay/getting-started.md)를 참고하세요.
-- **Conversation**은 **Conversation messages** 토글과 같은 조작을 사용합니다. 음성 통화는 [Conversation 음성 통화와 영상 통화](../conversation/calls.md)에서 다룹니다.
+- **Conversation**은 **Conversation messages** 토글과 **Speak**를 사용합니다. **Voice controls**는 없습니다. 음성 통화는 [Conversation 음성 통화와 영상 통화](../conversation/calls.md)에서 다룹니다.
 - **Game Mode**는 **Game narration** 토글을 사용합니다. Game Mode 믹서에는 **Master**(마스터), **Music**(음악), **Sound Effects**(효과음), **Ambient**(앰비언트) 옆에 **TTS**(음성 합성) 채널이 있습니다. 이 채널은 게임 음성의 음량을 정하며 100퍼센트에서 시작합니다. [게임 컨트롤](../game/getting-started.md#the-games-controls)을 참고하세요.
 
 ### Phonetic name(통화 중 발음)
 
-목소리가 캐릭터나 페르소나 이름을 잘못 발음하면 **Phonetic name**(발음 표기 이름)을 추가하고 어떻게 들려야 하는지 적으세요. **Character Editor**에서는 **Voice** 섹션에 있습니다. **Persona Editor**에서는 기본 정보 입력란과 함께 있습니다. 이 이름은 Conversation 음성 통화와 영상 통화에서만 쓰입니다. **Speak**, 자동 재생, Game Mode 서술은 이 이름을 무시합니다.
+목소리가 캐릭터나 페르소나 이름을 잘못 발음하면 **Phonetic name**(발음 표기 이름)을 추가하고 어떻게 들려야 하는지 적으세요. **Character Editor**에서는 **Voice** 섹션에 있습니다. **Persona Editor**에서는 기본 정보 입력란과 함께 있습니다. 이 이름은 Conversation 음성 통화와 영상 통화, **Voice** 섹션의 **Preview**에서만 쓰입니다. **Speak**, 자동 재생, Game Mode 서술은 이 이름을 무시합니다.
 
 <a id="troubleshooting"></a>
 
@@ -234,7 +235,7 @@ Marinara는 같은 줄을 두 번 생성하지 않도록 생성한 오디오를 
 
 - **아무것도 읽어 주지 않음**: **Jobs** 탭에서 **Voice**가 **Off** 아래에 있지 않은지 확인하세요. 알맞은 **Auto-play** 토글을 확인하거나 메시지에서 **Speak**를 쓰세요.
 - **Voice 행에 The voice account is missing이 표시됨**: 음성 모델의 계정이 삭제되었거나 쓸 수 없습니다. 다른 음성 모델을 고르세요. [계정의 Voice 모델 사용하기](#use-a-voice-model-from-an-account)를 참고하세요.
-- **목록에 목소리가 없음**: **Voice** 행에 모델과 올바른 키가 있는지 확인한 다음 **Refresh voices from provider**를 클릭하세요. 공식 PocketTTS 서버는 Marinara의 내장 목록을 씁니다. 호환 PocketTTS 래퍼의 경우 `<Base URL>/v1/voices`가 응답하는지 확인하세요.
+- **목록에 목소리가 없음**: **Voice** 행에 모델과 올바른 키가 있는지 확인한 다음 **Refresh voices from provider**를 클릭하세요. 공식 PocketTTS 서버는 Marinara의 내장 목록을 씁니다. 호환 PocketTTS 래퍼의 경우 `<Address>/v1/voices`가 응답하는지 확인하세요.
 - **ElevenLabs가 말하지 않을 때**: "Select an ElevenLabs voice" 플레이스홀더가 아니라 실제 목소리를 고르세요. **Model**이 ID에 `ttv`가 들어간 목소리 디자인 모델이 아니라 음성 합성 모델인지 확인하세요.
 - **대사가 "No audio after 60 s"로 멈출 때**: 음성 서버에 시간이 더 필요합니다. 오류 메시지에 나온 곳에서 **Request timeout (seconds)**를 늘리세요. [요청 타임아웃](#request-timeout)을 참고하세요.
 - **로컬 주소의 자체 호스팅 서버가 차단될 때**: `.env`에서 `TTS_LOCAL_URLS_ENABLED`를 켜세요. 이 설정을 켜면 Marinara가 ElevenLabs 방식 서버의 로컬 주소나 사설 주소에 접근할 수 있습니다. PocketTTS에도, **Own speech server** 같은 OpenAI-compatible 서버에도 필요 없습니다. [서버 설정 참고 문서](../CONFIGURATION.md)를 참고하세요.
@@ -253,7 +254,7 @@ Marinara는 같은 줄을 두 번 생성하지 않도록 생성한 오디오를 
 
 Gacha Forge는 **Voice** 작업에서 고른 계정과 캐릭터별 목소리 설정을 사용합니다.
 
-- **Read character dialogue**(캐릭터 대사 읽기)를 켜면 목소리가 지정된 가져온 캐릭터의 대사를 읽습니다. 이 옵션은 새 월드의 **Lore**(배경 설정) 설정 단계에 있고, 기존 월드라면 Gacha Forge 자체의 월드 설정에 있습니다. 내레이션, 생각, Engine 캐릭터 ID가 없는 생성 유닛, 목소리가 없는 캐릭터는 소리를 내지 않습니다. Gacha Forge는 이름이 같다는 이유만으로 유닛에 다른 캐릭터의 목소리를 지정하지 않습니다.
+- **Read character dialogue**(캐릭터 대사 읽기)를 켜면 목소리가 지정된 가져온 캐릭터의 대사를 읽습니다. 이 옵션은 새 월드의 **Lore**(배경 설정) 설정 단계에 있고, 기존 월드라면 Gacha Forge 자체의 월드 설정에 있습니다. Engine 캐릭터 ID가 없는 생성 유닛, NPC, 목소리가 없는 캐릭터는 월드 설정에서 이 옵션 옆에 있는 **Voice other characters**(다른 캐릭터도 읽기, 기본값: 꺼짐)까지 켜지 않으면 소리를 내지 않습니다. 켜면 [랜덤 NPC 목소리](#random-npc-voices-game-mode-only)의 목소리를 씁니다. 내레이션과 생각은 읽지 않습니다. Gacha Forge는 이름이 같다는 이유만으로 유닛에 다른 캐릭터의 목소리를 지정하지 않습니다.
 - **Voice** 작업이 **Off**가 아니면 선택한 Audio 계정을 쓸 수 있습니다.
 - 기본 제공 Game 음악과 효과음에는 생성 계정이 필요 없습니다. 새 트랙을 작곡하려면 Gacha Forge에서 **Generate music and sound effects**(음악과 효과음 생성)를 켜고 **Audio connection**(오디오 연결)에서 Music & Sound Effects 계정을 고르세요. 이 항목은 생성을 켜면 나타납니다. 홈, 전투, 보스, 스토리 장면, 캐릭터 스토리 트랙은 처음 필요할 때 생성된 뒤 재사용됩니다. 이 요청은 내 서비스 계정을 사용합니다. [음악과 효과음 생성하기](music.md#generate-music-and-sound-effects)를 참고하세요.
 - 오른쪽 위 음소거 버튼은 음악, 대사, 효과음을 함께 끕니다. Gacha Forge의 화면 설정에는 이 세 가지의 개별 음량 조절(0 포함)과 자동 재생 대기 시간(기본값 **3초**, 텍스트 표시와 음성 대사가 끝난 뒤 시작)이 있습니다. 선택지는 여전히 플레이어를 기다립니다. 장면을 떠나면 음성 대사가 취소됩니다. 월드를 떠나면 그 월드의 오디오가 멈춥니다.

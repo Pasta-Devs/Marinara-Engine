@@ -10,7 +10,7 @@ Music DJが流すのは、すでにある曲です。Marinaraに新しい音楽�
 
 始める前に: **Agents**(エージェント)を開き、**Agent Organizer**を選んで**Music DJ**をインストールしてください。インストール直後はオフです。ほかのエージェントと同じように、チャットごとにオンにします。Roleplayのチャットで使えるほか、Game Modeでは専用のトグルで([Game ModeでのMusic DJ](#music-dj-in-game-mode))、Conversationでは**Music**コマンドで([ConversationのMusicコマンド](#the-conversation-music-command))使えます。
 
-再生するソースは3つあります。
+再生するソースは3つあります。任意のエージェント**Procedural Music**を追加すると、自分で音楽を作曲する4つ目のソース**Procedural**が加わります。
 
 | ソース | 必要なアカウント | 費用 | 向いている用途 |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ Music DJの設定は、共通の1か所で行います。右側の**Agents**パ�
 
 ### 音楽ソースの選択
 
-**Music DJ**の編集画面では、**Music Player**欄に**Spotify**、**YouTube**、**Custom**の3つのボタンがあります。その下の行に、どのプレイヤーが有効かが表示されます。たとえば「Visible player: Spotify. Saved provider: Spotify.」のように表示されます。この選択はアプリ全体で共有され、チャットごとには保存されません。**Custom**で再生するフォルダーは、チャットやキャラクターごとに変えられます。[チャットやキャラクターごとに別のフォルダーを使う](#use-a-different-folder-for-a-chat-or-character)を参照してください。
+**Music DJ**の編集画面では、**Music Player**欄に**Spotify**、**YouTube**、**Custom**など、ソースごとのボタンがあります。その下の行に、どのプレイヤーが有効かが表示されます。たとえば「Visible player: Spotify. Saved provider: Spotify.」のように表示されます。この選択はアプリ全体で共有され、チャットごとには保存されません。**Custom**で再生するフォルダーは、チャットやキャラクターごとに変えられます。[チャットやキャラクターごとに別のフォルダーを使う](#use-a-different-folder-for-a-chat-or-character)を参照してください。
 
 ## Spotifyの設定
 
@@ -128,15 +128,15 @@ Music DJは、最初に見つかったフォルダーを使います。探す順
 
 ## 音楽プレイヤーの使い方
 
-**Music Player**は、デスクトップでは上部バーの小さなバッジ、モバイルではドラッグできるウィジェットです。表示と非表示を切り替えるには、**Settings → General → App Behavior**(設定 → 一般 → アプリの動作)を開き、**Music Player**をオンまたはオフにします。デフォルトではオンです。オンの状態でMusic DJをインストールしていないと、プレイヤーの表示は**Download Music DJ Agent to configure**になり、**Agent Organizer**ボタンが表示されます。
+**Music Player**は、デスクトップでは上部バーの小さなバッジ、モバイルではドラッグできるウィジェットです。表示と非表示を切り替えるには、**Settings → General → App Behavior**(設定 → 一般 → アプリの動作)を開き、**Music Player**をオンまたはオフにします。デフォルトではオンです。Music DJかProcedural Musicをインストールするまで、このスイッチはオフのままで、プレイヤーも表示されません。
 
 新しいプロファイルでは、ソースは最初**YouTube**になっています。ソースは、プレイヤーの丸いソース切り替えボタン(ツールチップは「Switch to ... player」)、編集画面の**Music Player**のボタン、チャットの**Music DJ**設定のどれかで変更できます。
 
 プレイヤーには、曲のカバー画像またはサムネイル、タイトル、アーティスト名またはチャンネル名が表示されます。操作できる内容は、ソースによって変わります。
 
-- **Spotify**: シャッフル、**Previous**、再生と一時停止、**Next**、リピート、ミュート付きの音量、**DJ**、ノート型コンピューターのアイコンの**Marinara player**ボタン、**Music DJ setup**の歯車。Spotifyが接続されていないときは、プレイヤーに「Spotify not connected」と表示され、タップすると**Music DJ setup**が開きます。
+- **Spotify**: シャッフル、**Previous**、再生と一時停止、**Next**、リピート、ミュート付きの音量、**DJ**、ノート型コンピューターのアイコンの**Marinara player**ボタン、**Music DJ setup**の歯車。Spotifyが接続されていないときは、プレイヤーに「Spotify not connected」と表示されます。歯車をクリックして接続してください。
 - **YouTube**: 再生と一時停止、16:9の小さな動画パネルを開く矢印、**Stop**、ミュート付きの音量。
-- **Custom**: 再生と一時停止、音量。
+- **Custom**: 再生と一時停止、**Stop**、ミュート付きの音量。
 
 AndroidアプリやiPhoneアプリが端末自体でMarinaraを動かしている場合、YouTubeはプレーヤーが見えている間だけ再生されます。プレーヤーは、最初の曲と一緒に上部バーの下に開きます。何かに隠れたとき、アプリを離れたとき、**Pause and hide video**(一時停止して動画を隠す)をクリックしたときに一時停止し、また見えるようになると続きを再生します。iPhoneアプリのプレーヤーには音量の調節がありません。iOSでは、アプリからYouTubeの音量を変えられないためです。iPhoneやiPadの音量ボタンを使います。
 
@@ -155,7 +155,7 @@ DJ Mariに必要なものは2つです。
 
 ## Game ModeでのMusic DJ
 
-Game Modeには、Game Assetsを使った独自の背景音楽があります。代わりにMusic DJを使うには、Gameの設定で**Music DJ**トグル(「Use the Music DJ for this game instead of local music assets」)をオンにします。デフォルトではオフです。オンにすると、Roleplayと同じ**Spotify**、**YouTube**、**Custom**の選択肢と設定欄が使えます。
+Game Modeには、Game Assetsを使った独自の背景音楽があります。代わりにMusic DJを使うには、Gameの設定で**Music DJ**トグル(「Use the Music DJ for this game instead of local music assets」)をオンにします。デフォルトではオフです。Gameの設定で選ぶのは、Spotify用の**Music source**(音楽のソース)だけです。Roleplayと同じ**Spotify**、**YouTube**、**Custom**の選択肢と設定欄は、ゲームの**Chat Settings**の**Music DJ**カードにあります。
 
 Spotifyの場合は、シーンのたびに、サーバーが選んだソースから実在する候補曲の短いリストを作り、AIがその中から1曲を選びます。これにより、AIが存在しない曲を作り出すことを防ぎます。Game Modeでは、一度に1曲をループ再生します。現在のシーンの曲を選び直すには、**Game controls**(ゲームの操作)を開き、**Retry Music DJ**を選びます。[Gameの操作](../game/getting-started.md#the-games-controls)を参照してください。
 
@@ -168,7 +168,7 @@ Conversationでは、Music DJをエージェントとして追加できません
 1. チャットの**Commands**(コマンド)セクションを開き、親となる**Commands**トグルをオンにします。
 2. **Music**(「Let characters play songs through the active Music Player」)をオンにします。
 
-これで、キャラクターはSpotify向けに曲名を挙げたり、YouTube向けに曲の雰囲気を書いたりでき、Marinaraが有効なソースで再生します。Music DJをどこでも有効にしていなくても動きます。このコマンドに必要なのは、Spotifyの接続か、保存済みのYouTubeキーだけです。Spotifyが接続されていない場合や再生の権限がない場合、Spotify向けの曲コマンドは何も起こさず、エラーも表示しません。
+これで、キャラクターはSpotify向けに曲名を挙げたり、YouTube向けに曲の雰囲気を書いたりでき、Marinaraが有効なソースで再生します。Music DJのインストールは必要ですが、チャットで有効にする必要はありません。このコマンドに必要なのは、Spotifyの接続か、保存済みのYouTubeキーだけです。Spotifyが接続されていない場合や再生の権限がない場合、Spotify向けの曲コマンドは何も起こさず、エラーも表示しません。
 
 <a id="generate-music-and-sound-effects"></a>
 

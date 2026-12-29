@@ -7,7 +7,7 @@
 ## 新建一个自定义智能体
 
 1. 打开 **Agents** 面板。
-2. 点击顶部附近的 **New**(新建)（加号图标）。整页的智能体编辑器会打开。
+2. 点击顶部附近的 **Add**(添加)（加号图标）。整页的智能体编辑器会打开。
 3. 在标题输入框里填写名称，例如 `Weather Reporter`。
 4. 填好 **Description**(描述) 和 **Author**(作者)。
 5. 选择一个 **Pipeline Phase**(流程阶段)（见 [Pipeline Phase](#pipeline-phase)）。
@@ -36,19 +36,19 @@ Post-Processing 智能体还会多出一个 **Turn Data Access**(回合数据访
 
 - **Create lorebooks**(创建世界书)：世界书类输出没有指定目标时，新建一本由智能体生成的世界书。
 - **Edit lorebooks**(编辑世界书)：写入世界书条目，或返回世界书更新结果。
-- **Edit messages**(编辑消息)：替换生成的消息文本，或给消息添加续写选项。
+- **Edit chat messages**(编辑聊天消息)：替换生成的消息文本，或给消息添加续写选项。
 - **Edit trackers**(编辑追踪器)：更新游戏、角色、用户角色或自定义追踪器的状态。
-- **Frontend styling**(前端样式)：在生成过程中应用临时的视觉样式。
-- **Change chat backgrounds**(更换聊天背景)：更改并保存某个聊天的背景。
-- **Change character sprites**(更换角色立绘)：更改聊天中显示的角色和用户角色表情。
+- **Change frontend styling**(更改前端样式)：在生成过程中应用临时的视觉样式。
+- **Change chat backgrounds**(更改聊天背景)：更改并保存某个聊天的背景。
+- **Change character sprites**(更改角色立绘)：更改聊天中显示的角色和用户角色表情。
 - **Control media playback**(控制媒体播放)：控制 Spotify、YouTube 或本地音乐。
 - **Control haptic devices**(控制触觉设备)：向已连接的触觉设备发送受限指令。
-- **Edit About Me details**(编辑 About Me 信息)：修改聊天专属的 About Me 文本。改动公开卡片仍需你批准。
-- **Image generation**(图像生成)：把一段图像提示词发给图像生成器。
-- **Vectors/embeddings**(向量/嵌入)：使用向量上下文。向量能让 Marinara 按含义搜索文本。
-- **Main prompt edits**(修改主提示词)：修改发给主模型的提示词。
+- **Edit About Me details**(编辑“关于我”信息)：修改聊天专属的 About Me 文本。改动公开卡片仍需你批准。
+- **Trigger image generation**(触发图像生成)：把一段图像提示词发给图像生成器。
+- **Access vectors and embeddings**(访问向量和嵌入)：使用向量上下文。向量能让 Marinara 按含义搜索文本。
+- **Edit the main prompt**(编辑主提示词)：修改发给主模型的提示词。
 - **Create character cards**(创建角色卡)：提议一张新的角色卡。只有在你审阅并接受之后，它才会被保存。
-- **Choose active chat characters**(选择聊天中的活跃角色)：为当前的 Conversation(对话模式) 或 Roleplay(角色扮演) 回复，选择启用聊天里已加入的哪些角色。
+- **Choose active chat characters**(选择聊天中活跃的角色)：为当前的 Conversation(对话模式) 或 Roleplay(角色扮演) 回复，选择启用聊天里已加入的哪些角色。
 
 如果开启了 **Edit lorebooks**，会出现 **Lorebook Writer**(世界书写入) 区域。打开 **Allow lorebook entry writes**(允许写入世界书条目)，再在 **Target lorebook**(目标世界书) 里选一本世界书。智能体只能写入这一本。
 
@@ -60,7 +60,7 @@ Post-Processing 智能体还会多出一个 **Turn Data Access**(回合数据访
 
 - **Context Injection**：在生成前添加文本，或在生成后记录一条备注。最容易上手。
 
-需要 **Edit messages** 的类型：
+需要 **Edit chat messages** 的类型：
 
 - **Text Rewrite**：在回复之后替换消息文本。
 - **Interactive Choices**(互动选项)：给消息添加续写选项。
@@ -75,10 +75,10 @@ Post-Processing 智能体还会多出一个 **Turn Data Access**(回合数据访
 
 其他类型各自需要一项对应的能力：
 
-- **Lorebook Update**(世界书更新)：创建或更新世界书条目（Edit lorebooks）。
-- **Image Prompt**(图像提示词)：让图像生成器画出一个场景（Image generation）。
-- **Prompt Patch**：添加、前置或替换提示词段落（Main prompt edits）。
-- **Frontend Style**(前端样式)：应用临时的样式效果（Frontend styling）。
+- **Lorebook Update**(世界书更新)：创建或更新世界书条目（Edit lorebooks 或 Create lorebooks）。
+- **Image Prompt**(图像提示词)：让图像生成器画出一个场景（Trigger image generation）。
+- **Prompt Patch**：添加、前置或替换提示词段落（Edit the main prompt）。
+- **Frontend Style**(前端样式)：应用临时的样式效果（Change frontend styling）。
 - **Background Change**(更换背景)：选定并保存一张可用的背景（Change chat backgrounds）。
 - **Sprite Change**(更换立绘)：更改聊天中显示的表情（Change character sprites）。
 - **Spotify Control**(Spotify 控制)、**YouTube Control**(YouTube 控制)、**Local Music Control**(本地音乐控制)：控制播放（Control media playback）。
@@ -165,7 +165,7 @@ Post-Processing 智能体还会多出一个 **Turn Data Access**(回合数据访
 
 ### 图像智能体在聊天中的控制项
 
-拥有 **Image generation** 能力的智能体会在 **Chat Settings → Agents → Custom Agents**(聊天设置 → 智能体 → 自定义智能体) 里多出两个控制项。
+拥有 **Trigger image generation** 能力的智能体会在 **Chat Settings → Agents → Custom Agents**(聊天设置 → 智能体 → 自定义智能体) 里多出两个控制项。
 
 - **Image model**(图像模型)：只在这个聊天里为这个智能体覆盖图像连接。保持 **Agent default**(智能体默认值) 就会沿用智能体自己的设置。聊天的 **Image Style**(图像风格) 也会作用于自定义智能体生成的图像。
 - **Camera button**(相机按钮)：立即生成一张图像，不等激活关键词。如果智能体的模板决定不写提示词，你会看到一条错误通知，而不是图像。
@@ -206,7 +206,7 @@ Post-Processing 智能体还会多出一个 **Turn Data Access**(回合数据访
 
 ## 其他设置
 
-- **Model override**(模型覆盖)：给这个智能体换一个模型，比如更便宜的模型。留空就沿用聊天的模型。智能体会发送该连接上保存的生成参数。见[智能体参数](../prompts/generation-parameters.md#parameters-for-agents)。
+- **Model override**(模型覆盖)：给这个智能体换一个模型，比如更便宜的模型。留空就使用 **Agents** 工作所用的模型，没有时使用聊天的模型。智能体会发送该连接上保存的生成参数。见[智能体参数](../prompts/generation-parameters.md#parameters-for-agents)。
 - **Agent Budget**(智能体预算)：**Context Size**(上下文大小) 是智能体读取的最近消息条数（默认 5）。**Max Output Tokens**(最大输出 Token 数) 是为智能体的回答预留的 Token 数（默认 4096，范围 128 到 32768）。
 - **Add as Prompt Section**(作为提示词段落加入)：让智能体的最新输出可以作为一个段落放进提示词预设。
 - **Context Sources**(上下文来源)：智能体除了指令之外还会读取什么。**Characters**(角色) 和 **Persona**(用户角色) 各有三个选项：**Off**(关闭)、**Full card**(完整角色卡) 或 **Public Face**(公开形象)。**Public Face** 只发送名字和卡片的 **Public Face** 字段。字段为空时，只发送名字。填写方法见[性格与故事](../characters/creating-and-editing-characters.md#personality--story)。多个智能体共用一个请求时，每项来源都会采用其中范围最广的选项：依次为 **Full card**、**Public Face**、**Off**。
@@ -219,7 +219,7 @@ Post-Processing 智能体还会多出一个 **Turn Data Access**(回合数据访
 这个智能体会把每条回复改写成英式英语。
 
 1. 命名为 `British English Editor`。
-2. 在 **Custom Agent Abilities** 下开启 **Edit messages**。
+2. 在 **Custom Agent Abilities** 下开启 **Edit chat messages**。
 3. 在 **Result Type** 下选 **Text Rewrite**。阶段会切换到 **Post-Processing**。
 4. 把下面这段粘贴进 **Prompt Template**：
 
@@ -245,12 +245,12 @@ Marinara 用 `editedText` 替换回复。`changes` 里的说明会显示为一�
 
 ## 导入和导出智能体
 
-要导出一个智能体，点击编辑器顶栏的 **Export agent**(导出智能体)（上传图标）。文件里包含智能体的提示词和设置，但永远不包含自定义工具的定义。要导出多个，在 **Agents** 面板里用 **Select agents**(选择智能体)，选好后导出。
+要导出一个智能体，点击编辑器顶栏的 **Export agent**(导出智能体)（上传图标）。文件里包含智能体的提示词和设置，但永远不包含自定义工具的定义。要导出多个，在 **Agents** 面板的 **⋯** 菜单里用 **Select agents**(选择智能体)，选好后导出。
 
 外部导入默认是锁住的。
 
 1. 打开 **Settings → Advanced → Danger Zone**(设置 → 高级 → 危险区域)，开启 **Allow custom Agent imports**(允许导入自定义智能体)。不需要改 `.env`。
-2. 在 **Agents** 面板里点击 **Import agents**(导入智能体)，选择智能体文件或文件夹。要改为从仓库同步智能体，见[添加自定义智能体仓库](agent-repositories.md#add-a-custom-agent-repository)。
+2. 在 **Agents** 面板里点击 **Import / Export**(导入 / 导出)，再点击 **Import**(导入)，选择智能体文件或文件夹。要改为从仓库同步智能体，见[添加自定义智能体仓库](agent-repositories.md#add-a-custom-agent-repository)。
 3. 检查 Marinara 列出的权限清单。只批准这个智能体确实需要的权限。没勾选的能力保持禁用。
 
 这个锁只影响来自文件、文件夹或自定义仓库的智能体。你自己创建的智能体，以及从 **Agent Organizer**(智能体管理器) 安装的官方智能体，照常可用。每个导入的文件都会得到一个新的自定义身份，所以它无法顶替官方智能体。

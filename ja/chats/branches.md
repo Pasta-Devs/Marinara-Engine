@@ -9,7 +9,7 @@
 1. メッセージをタップして(コンピューターではマウスを重ねて)、メッセージのアクションバーを表示します。
 2. 小さな分岐アイコンの**Branch from here**(ここから分岐)をクリックします。
 
-Marinaraは、そのメッセージまでを含めてチャットをコピーし、**New Branch**という名前の新しい分岐を作ります。名前は後から変更できます。
+Marinaraは、そのメッセージまでを含めてチャットを新しい分岐にコピーします。ConversationとRoleplayでは、先に**Create a new branch?**(新しい分岐を作成しますか?)ダイアログが開き、メッセージをもとにした名前が入っています。そのまま使うか、自分で名前を入力して、**Create branch**(分岐を作成)をクリックします。Gameでは、新しい分岐の名前は**New Branch**になります。名前は後から変更できます。
 
 新しい分岐の特徴は次のとおりです。
 
@@ -76,7 +76,7 @@ Marinaraは、そのメッセージまでを含めてチャットをコピーし
 
 削除されるのは、その分岐とそのメッセージだけです。ほかの分岐は残ります。
 
-分岐が2つ以上あるときは、セクションの下部に**Delete All Branches**(すべての分岐を削除)が表示されます。「Delete all N branches? This cannot be undone.」と確認されるので、**Delete All**で確定します。チャット一覧から始めることもできます。分岐のあるチャットを削除しようとすると、**Delete This Branch Only**と**Delete All N branches**の選択肢が表示されます。[チャット一覧の管理](managing-chats.md#delete-a-chat)を参照してください。
+分岐が2つ以上あるときは、セクションの下部に**Delete All Branches**(すべての分岐を削除)が表示されます。「Delete all N branches? This cannot be undone.」と確認されるので、**Delete All**で確定します。チャット一覧から始めることもできます。分岐のあるチャットを削除しようとすると、**Delete This Branch Only**と**Delete All N Branches**の選択肢が表示されます。[チャット一覧の管理](managing-chats.md#delete-a-chat)を参照してください。
 
 ### ファイルを新しい分岐としてインポートする
 

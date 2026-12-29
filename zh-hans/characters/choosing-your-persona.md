@@ -15,7 +15,7 @@
 
 用户角色按文件夹分组显示，没有文件夹的归在 **Ungrouped**(未分组) 下面。
 
-在手机上，用户角色切换和连接切换共用一个菜单。点输入框附近的 **Quick Switcher**(快速切换器) 箭头，再打开 **Personas** 选项卡。**Connections**(连接) 选项卡也在同一个菜单里。
+在手机上，用户角色切换和连接切换共用一个菜单。点输入框附近的 **Quick Switcher**(快速切换器) 箭头，再打开 **Personas** 选项卡。**Models**(模型) 选项卡也在同一个菜单里。
 
 聊天中途换用户角色不会改写之前的消息。已经发出去的每条消息，都保留发送时所用的用户角色。
 
@@ -23,14 +23,14 @@
 
 1. 打开 **Chat Settings**。除非移动过，否则它的按钮在聊天的右上角。
 2. 找到 **Persona**(用户角色) 区域，它的说明文字开头是“Your persona defines who you are in this chat.”
-3. 点击 **Choose Persona**(选择用户角色)。设好用户角色之后，这个按钮会变成 **Change Persona**(更换用户角色)。在那之前，这个区域显示“No persona selected.”
+3. 点击 **Choose Persona**(选择用户角色)。设好用户角色之后，点击用户角色本身就能更换。
 4. 在选择器里搜索（占位文字是 **Search personas**），然后点中一个用户角色。
 
 想清掉用户角色，点它旁边的 X，或者在选择器里选 **None**。
 
 如果没有成功：只能选已经创建好的用户角色。先创建一个，或者使用选择器里的 **Create your persona**(创建你的用户角色)（见 [Player Setup](interactive-onboarding.md)）。
 
-在 Game Mode 里，这一区域描述游戏中的队伍，但标签仍然是 **Persona**。
+在 Game Mode 里，用户角色在 **Party**(队伍) 区域选择，和队伍里的角色放在一起。
 
 <a id="color-your-name-in-messages"></a>
 

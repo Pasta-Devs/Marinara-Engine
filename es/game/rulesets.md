@@ -23,7 +23,7 @@ Después, empieza una partida nueva y elígelo (consulta más abajo). Los conjun
 
 Cualquiera de estos también funciona en un chat de Roleplay. Consulta [Roleplay: jugar con un conjunto de reglas](../roleplay/rulesets.md).
 
-Importarlos usa el mismo interruptor **Allow custom Agent imports** (Permitir importaciones de agentes personalizados) que los agentes importados (**Settings → Advanced → Danger Zone**, Configuración → Avanzado → Zona de peligro). Mientras está desactivado, los conjuntos de reglas importados se dejan fuera de las partidas nuevas, y las partidas que ya usan uno siguen funcionando. Una partida con un conjunto de reglas importado siempre se juega con la versión exacta con la que se creó.
+Importarlos usa el mismo interruptor **Allow custom Agent imports** (Permitir importaciones de agentes personalizados) que los agentes importados (**Settings → Advanced → Danger Zone**, Configuración → Avanzado → Zona de peligro). Mientras está desactivado, los conjuntos de reglas importados se dejan fuera de las partidas nuevas, y las partidas que ya usan uno siguen funcionando. Una partida con un conjunto de reglas importado conserva la versión con la que se creó. Cuando se importa una versión más nueva, el **Journal** (Diario) muestra **Update this game** (Actualizar esta partida), que pasa la partida a esa versión. Una partida no puede volver a una versión anterior.
 
 ### Importar un archivo de conjunto de reglas
 
@@ -155,7 +155,7 @@ En una partida con un conjunto de reglas, cada hoja de personaje empieza con un 
 | **Resources** (Recursos) | Los puntos de vida, los espacios de conjuro o un recurso de clase muestran lo que queda del máximo. Usa los botones de menos y más, o escribe un número. Un recurso con un margen temporal también muestra **Temp**. |
 | **Tracks** (Contadores) | Como el agotamiento. Puedes subir y bajar cada contador dentro de su rango. |
 | **Notes** (Notas) | Cuadros de texto cortos, como aquello en lo que se concentra un personaje. |
-| **Conditions** (Condiciones) | Botones que activas y desactivas. |
+| **Conditions** (Condiciones) | Las condiciones que el personaje tiene ahora. Busca otra en el cuadro de búsqueda para añadirla y selecciona la X de una para quitarla. |
 | **States** (Estados) | Una forma o una postura: un solo valor de una lista cada vez. Un estado puede cambiar los números que lo siguen, como los dados que se añaden a las tiradas, y un descanso puede restablecerlo. |
 | **Botones de descanso** | Aplican uno de los descansos del conjunto de reglas. El conjunto de reglas define lo que recupera un descanso. También puede devolver las cargas de los objetos, como las de una varita, y la línea bajo los botones indica lo que se recuperó. En 5e (SRD 5.1), un descanso largo recupera los puntos de vida y los espacios de conjuro y devuelve la mitad de los dados de golpe, con un mínimo de uno. |
 | Resumen de la construcción | Los modificadores de atributo, las habilidades y salvaciones entrenadas y los valores que elige el conjunto de reglas, como la clase de armadura. |
@@ -237,7 +237,7 @@ Si un conjunto de reglas instalado ya tira de la forma que elegiste, la sección
 2. En **Chat Settings → Ruleset**, haz clic en **Edit ruleset** (Editar conjunto de reglas).
 3. Haz tus cambios y haz clic en **Save new version** (Guardar nueva versión).
 
-El chat pasa a la versión nueva y conserva todas las fichas. Renombrar un atributo, una habilidad, una reserva o una columna de lista conserva lo que cada personaje tiene en ella. Otro chat con el mismo conjunto de reglas pasa a la versión nueva cuando haces clic en **Add missing sheets** (Añadir las fichas que faltan) en ese chat. Una partida de Game Mode conserva la versión exacta con la que se creó.
+El chat pasa a la versión nueva y conserva todas las fichas. Renombrar un atributo, una habilidad, una reserva o una columna de lista conserva lo que cada personaje tiene en ella. Otro chat con el mismo conjunto de reglas pasa a la versión nueva cuando haces clic en **Add missing sheets** (Añadir las fichas que faltan) en ese chat. Una partida de Game Mode conserva su versión hasta que haces clic en **Update this game** (Actualizar esta partida) en su **Journal** (Diario).
 
 **Edit ruleset** aparece para un conjunto de reglas que creaste o importaste desde un archivo, cuando el formulario puede contenerlo entero: uno que hizo el constructor, o un archivo escrito a mano que solo usa lo que muestra el formulario. No aparece para un conjunto de reglas de un paquete o de un repositorio. El constructor nunca abre un conjunto de reglas que tenga algo que el formulario no pueda mostrar, como reglas de combate o comentarios, así que al guardar no se pueden eliminar esas partes. Además, solo aparece en un chat que juega la versión más nueva; en un chat con una más antigua, haz clic primero en **Add missing sheets**.
 

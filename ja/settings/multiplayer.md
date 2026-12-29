@@ -58,7 +58,7 @@
 3. ルームのパスワードを入力し、共有する表示名とペルソナの文章を確認します。
 4. **Request to join**(参加をリクエスト)を選びます。ホストが承認するとルームが開きます。
 
-招待がうまくいかない場合は、[ルームのアドレスと証明書](../TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems)を確認してください。ネイティブのAndroidアプリはゲストとして参加できません。
+招待がうまくいかない場合は、[ルームのアドレスと証明書](../TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems)を確認してください。Termux APKからはゲストとして参加できません。スマートフォン自体で動かすMarinaraには、マルチプレイヤーがありません。
 
 <a id="play-game-mode-as-a-party"></a>
 

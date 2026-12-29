@@ -16,7 +16,7 @@ Una API key (clave de API) es un código secreto que te da un servicio para que 
 
 Para añadir otro modelo de imagen a una cuenta, haz clic en **⋯** en la fila de la cuenta y elige **Add model** (Añadir modelo). Consulta [Conectarse a un proveedor de IA](../connections/connecting-to-a-provider.md) para ver la ventana completa.
 
-Si no funcionó: **Test image** falla cuando la clave o la dirección son incorrectas. Revisa ambas primero. **Test provider** (Probar proveedor) solo comprueba que Marinara puede llegar al servicio. **Test image** crea una imagen real y puede gastar crédito.
+Si no funcionó: **Test image** falla cuando la clave o la dirección son incorrectas. Revisa ambas primero. **Test** (Probar), en el menú **⋯** de la cuenta, solo comprueba que Marinara puede llegar al servicio. **Test image** crea una imagen real y puede gastar crédito.
 
 ## Obtener una imagen en un chat
 
@@ -36,14 +36,14 @@ Marinara rellena por ti la dirección de cada servicio. Los servicios en la nube
 
 | Servicio | API key | Dónde se ejecuta |
 | --- | --- | --- |
-| OpenAI (DALL-E) | Sí | Nube |
-| ChatGPT (Codex login) | No, usa `codex login` | Nube |
+| OpenAI | Sí | Nube |
+| OpenAI (ChatGPT) | No, usa `codex login` | Nube |
 | Stability AI | Sí | Nube |
 | Together AI | Sí | Nube |
 | Arli AI | Sí | Nube |
 | NovelAI | Sí | Nube |
-| OpenRouter Images | Sí | Nube |
-| xAI / Grok Imagine | Sí | Nube |
+| OpenRouter | Sí | Nube |
+| xAI / Grok | Sí | Nube |
 | Venice.ai | Sí | Nube |
 | Z.AI | Sí | Nube |
 | Atlas Cloud | Sí | Nube |
@@ -61,24 +61,24 @@ Marinara rellena por ti la dirección de cada servicio. Los servicios en la nube
 
 Notas sobre los servicios sencillos:
 
-- **OpenAI (DALL-E)**: ofrece modelos DALL-E y GPT Image. Solo GPT Image 2.6 crea GIFs en bucle. Consulta [GPT Image 2.6](#gpt-image-26).
+- **OpenAI**: ofrece modelos DALL-E y GPT Image. Solo GPT Image 2.6 crea GIFs en bucle. Consulta [GPT Image 2.6](#gpt-image-26).
 - **Stability AI**: modelos Stable Diffusion y Stable Image.
 - **Together AI**: FLUX y otros modelos de imagen abiertos.
-- **OpenRouter Images**: accede a los modelos de imagen a través de la interfaz de chat de OpenRouter, así que los modelos varían según la cuenta.
-- **xAI / Grok Imagine**: usa Grok Imagine.
+- **OpenRouter**: accede a los modelos de imagen a través de la interfaz de chat o de imagen de OpenRouter, así que los modelos varían según la cuenta.
+- **xAI / Grok**: usa Grok Imagine.
 - **NanoGPT**: es un agregador, así que usa su lista de modelos. Marinara envía a cada modelo los tamaños que NanoGPT indica para él, por ejemplo `1.5k` con una relación de aspecto en lugar de `1344x768`, y solo tantas imágenes de referencia como acepte el modelo. Si un modelo rechaza un prompt negativo, Marinara dibuja la imagen sin él y registra una advertencia en el servidor.
 - **Pollinations**: la forma más rápida de probar la generación de imágenes. No necesita cuenta.
 - **Stable Horde**: una red de colaboración colectiva. Una API key gratuita da mayor prioridad a tus solicitudes en la cola.
 - **SD Web UI** y **Draw Things**: inicia el software con su interfaz de aplicación activada. Marinara trata Draw Things como un servidor AUTOMATIC1111 (la app se ejecuta en macOS o iOS).
 - **Block Entropy**: Marinara no tiene un manejador dedicado, así que envía solicitudes compatibles con OpenAI. La compatibilidad no está confirmada. Pruébalo con **Test image** antes de depender de él.
 
-En las cuentas **OpenAI (DALL-E)**, **xAI / Grok Imagine**, **Together AI** y **OpenAI-compatible** (Compatible con OpenAI), escribe la dirección que indique la documentación del servicio. Marinara añade `/images/generations` al final, o `/images/edits` cuando envía imágenes de referencia, y conserva una cadena de consulta como `?api-version=…`. Una dirección sin ruta, como `https://example.com`, recibe `/v1/images/generations`. Una dirección que ya termina en `/images/generations` o `/images/edits` se usa tal cual, y su última parte cambia entre las dos según haga falta. Dos excepciones: una dirección de NanoGPT como `https://nano-gpt.com/api/v1` va a `/v1/images/generations` de NanoGPT, y un modelo de imagen de Gemini en una cuenta **OpenAI-compatible** va en su lugar a `/chat/completions` en esa dirección.
+Si rellenas tú la dirección de una cuenta **OpenAI**, **xAI / Grok**, **Together AI** u **OpenAI-compatible** (Compatible con OpenAI), escribe la que indique la documentación del servicio. Marinara añade `/images/generations` al final, o `/images/edits` cuando envía imágenes de referencia, y conserva una cadena de consulta como `?api-version=…`. Una dirección sin ruta, como `https://example.com`, recibe `/v1/images/generations`. Una dirección que ya termina en `/images/generations` o `/images/edits` se usa tal cual, y su última parte cambia entre las dos según haga falta. Dos excepciones: una dirección de NanoGPT como `https://nano-gpt.com/api/v1` va a `/v1/images/generations` de NanoGPT, y un modelo de imagen de Gemini en una cuenta **OpenAI-compatible** va en su lugar a `/chat/completions` en esa dirección.
 
 ## Servicios con configuración especial
 
 ### GPT Image 2.6
 
-GPT Image 2.6 funciona con una cuenta de **OpenAI (DALL-E)**. **GPT Image 2.6 Flare** es el modelo más rápido. **GPT Image 2.6 Sunburst** ofrece mayor calidad y resultados más coherentes entre ediciones. Ambos aceptan los mismos tamaños y fondos transparentes que GPT Image 2.5, y **Image quality** (Calidad de imagen) llega hasta **Max** (Máxima).
+GPT Image 2.6 funciona con una cuenta de **OpenAI**. **GPT Image 2.6 Flare** es el modelo más rápido. **GPT Image 2.6 Sunburst** ofrece mayor calidad y resultados más coherentes entre ediciones. Ambos aceptan los mismos tamaños y fondos transparentes que GPT Image 2.5, y **Image quality** (Calidad de imagen) llega hasta **Max** (Máxima).
 
 El modelo planifica cada imagen antes de dibujarla. Para que planifique menos, añade `{"complexity": "low"}` o `{"complexity": "medium"}` a los **Custom Parameters** (Parámetros personalizados) del modelo de imagen. El valor predeterminado es `high`. Una complejidad más alta puede tardar más y, en una edición, puede cambiar más de lo que pediste.
 
@@ -86,7 +86,7 @@ GPT Image 2.6 también puede crear un GIF corto en bucle. Marinara solo pide uno
 
 | Límite | Valor |
 | --- | --- |
-| Cuenta | **OpenAI (DALL-E)** con una API key |
+| Cuenta | **OpenAI** con una API key |
 | Modelos | GPT Image 2.6 Flare o Sunburst |
 | Fotogramas | De 2 a 12, 9 de forma predeterminada |
 | Duración del fotograma | De 20 a 2000 ms, 200 ms de forma predeterminada |
@@ -94,24 +94,24 @@ GPT Image 2.6 también puede crear un GIF corto en bucle. Marinara solo pide uno
 | Imágenes enviadas | Ninguna. Un GIF se dibuja solo a partir del prompt |
 | Fondo transparente | No |
 
-OpenAI permite más fotogramas, pero no publica cuántos píxeles puede tener un GIF, así que Marinara se limita a 12 fotogramas pequeños. **ChatGPT (Codex login)**, **OpenRouter Images**, **NanoGPT** y otros servicios no pueden crear GIFs. Marinara rechaza esas solicitudes antes de enviar nada, así que no pagas nada. Marinara envía las solicitudes de GIF a una cuenta **OpenAI-compatible** de la misma forma que a OpenAI.
+OpenAI permite más fotogramas, pero no publica cuántos píxeles puede tener un GIF, así que Marinara se limita a 12 fotogramas pequeños. **OpenAI (ChatGPT)**, **OpenRouter**, **NanoGPT** y otros servicios no pueden crear GIFs. Marinara rechaza esas solicitudes antes de enviar nada, así que no pagas nada. Marinara envía las solicitudes de GIF a una cuenta **OpenAI-compatible** de la misma forma que a OpenAI.
 
 Un GIF fallido nunca se sustituye por una imagen fija. Si el servicio responde con una imagen fija, la solicitud falla. Solo se intenta con el modelo **If it fails** (Si falla) de la tarea **Images** si este puede crear GIFs.
 
 > **Advertencia:** OpenAI no publica el precio de un GIF. Cuenta con que un GIF cueste lo mismo que varias imágenes, y también se te cobra si el servicio devuelve una imagen fija en su lugar.
 
-### ChatGPT (Codex login)
+### OpenAI (ChatGPT)
 
 Este servicio usa tu plan de ChatGPT en lugar de una API key, así que las imágenes no necesitan crédito de la API de OpenAI.
 
 1. En la computadora que ejecuta Marinara, instala la Codex CLI y ejecuta `codex login` una sola vez. Es el mismo inicio de sesión que usa la cuenta de chat de ChatGPT. Consulta [Conexiones de suscripción de Claude, ChatGPT y Grok](../connections/subscription-clis.md#openai-chatgpt).
-2. Elige el servicio. No hay clave ni dirección que rellenar. Marinara rellena el modelo `gpt-image-2`, el que usa Codex para las imágenes.
+2. Elige **OpenAI (ChatGPT)**. No hay clave ni dirección que rellenar. Marinara rellena el modelo `gpt-image-2`, el que usa Codex para las imágenes.
 
-**Test provider** solo comprueba que Marinara puede leer tu inicio de sesión de Codex. **Test image** crea una imagen real y cuenta para tus límites de imágenes de ChatGPT. Este servicio no puede crear GIFs, ni siquiera con un ID de modelo de GPT Image 2.6. Con imágenes de referencia, Marinara envía una solicitud de edición con hasta 16 de ellas. ChatGPT puede devolver un tamaño en píxeles distinto, así que Marinara también indica en el prompt la relación de aspecto deseada. Este servicio usa el endpoint de imagen de ChatGPT que usa Codex, no la API pública de OpenAI, así que OpenAI puede cambiarlo sin avisar.
+**Test**, en el menú **⋯** de la cuenta, solo comprueba que Marinara puede leer tu inicio de sesión de Codex. **Test image** crea una imagen real y cuenta para tus límites de imágenes de ChatGPT. Este servicio no puede crear GIFs, ni siquiera con un ID de modelo de GPT Image 2.6. Con imágenes de referencia, Marinara envía una solicitud de edición con hasta 16 de ellas. ChatGPT puede devolver un tamaño en píxeles distinto, así que Marinara también indica en el prompt la relación de aspecto deseada. Este servicio usa el endpoint de imagen de ChatGPT que usa Codex, no la API pública de OpenAI, así que OpenAI puede cambiarlo sin avisar.
 
 ### Arli AI
 
-Ejecuta modelos de Stable Diffusion alojados. Un modelo es obligatorio, así que escribe el nombre del modelo de imagen de Arli AI que quieras. Usa los mismos campos de **Local Image Defaults** (Valores predeterminados de imagen local) que SD Web UI (consulta [Valores predeterminados de imagen local](#local-image-defaults-per-connection)). La primera imagen de referencia se usa como imagen de partida. Este servicio es solo para imágenes. Para los modelos de chat de Arli AI, consulta [Proveedores de IA compatibles](../connections/providers-reference.md#arli-ai).
+Ejecuta modelos de Stable Diffusion alojados. Un modelo es obligatorio, así que escribe el nombre del modelo de imagen de Arli AI que quieras. Usa los mismos campos de **Local image defaults** (Valores predeterminados de imagen local) que SD Web UI (consulta [Valores predeterminados de imagen local](#local-image-defaults-per-connection)). La primera imagen de referencia se usa como imagen de partida. Este servicio es solo para imágenes. Para los modelos de chat de Arli AI, consulta [Proveedores de IA compatibles](../connections/providers-reference.md#arli-ai).
 
 ### NovelAI
 
@@ -131,15 +131,15 @@ Marinara carga el catálogo actual de modelos de texto a imagen y de imagen a im
 
 ### fal.ai
 
-Crea una API key en [fal.ai](https://fal.ai/dashboard/keys). La lista inicial tiene `fal-ai/flux/schnell` y `fal-ai/flux/dev`. Puedes escribir otro ID de endpoint de texto a imagen con una entrada y una salida compatibles. **Test provider** solo comprueba la configuración. **Test image** envía una solicitud real y usa crédito de fal.ai.
+Crea una API key en [fal.ai](https://fal.ai/dashboard/keys). La lista inicial tiene `fal-ai/flux/schnell` y `fal-ai/flux/dev`. Puedes escribir otro ID de endpoint de texto a imagen con una entrada y una salida compatibles. **Test**, en el menú **⋯** de la cuenta, solo comprueba la configuración. **Test image** envía una solicitud real y usa crédito de fal.ai.
 
 Marinara envía el prompt y los tamaños, y descarga la primera imagen devuelta. Los prompts negativos se añaden como texto. Usa **Custom Parameters** para opciones del modelo como `seed`, `num_inference_steps` o `image_size`. Usa solicitudes síncronas de texto a imagen, no envía imágenes de referencia y no reanuda trabajos interrumpidos. Consulta la [referencia de la API](https://fal.ai/models/fal-ai/flux/schnell/api) del modelo.
 
 ### SpicyAPI
 
-Crea una clave en la [consola de SpicyAPI](https://spicyapi.ai/console/keys) y elige **SpicyAPI**. Marinara rellena el modelo `alibaba/z-image-spicy-pro/text-to-image`. Puedes escribir otro ID, como `bytedance/seedream-5.0-pro/text-to-image`. **Test provider** lee la lista de modelos, así que no cuesta nada. **Test image** crea una imagen real y usa tu saldo.
+Crea una clave en la [consola de SpicyAPI](https://spicyapi.ai/console/keys) y elige **SpicyAPI**. Marinara rellena el modelo `alibaba/z-image-spicy-pro/text-to-image`. Puedes escribir otro ID, como `bytedance/seedream-5.0-pro/text-to-image`. **Test**, en el menú **⋯** de la cuenta, lee la lista de modelos, así que no cuesta nada. **Test image** crea una imagen real y usa tu saldo.
 
-Elige el servicio **SpicyAPI**. No uses **OpenAI (DALL-E)** ni una cuenta compatible con OpenAI con una dirección de SpicyAPI. La dirección de estilo OpenAI de SpicyAPI solo maneja texto.
+Elige el servicio **SpicyAPI**. No uses **OpenAI** ni una cuenta compatible con OpenAI con una dirección de SpicyAPI. La dirección de estilo OpenAI de SpicyAPI solo maneja texto.
 
 Cada modelo admite sus propios ajustes. Marinara pregunta a SpicyAPI cuáles acepta el modelo y envía solo esos, con la forma más cercana que ofrece (relación de aspecto, ancho y alto, o un tamaño fijo). Si un modelo no tiene un campo de prompt negativo, el prompt negativo se añade al final del prompt. Usa **Custom Parameters** para otras opciones como `seed`, `resolution` o `loras`.
 
@@ -149,11 +149,11 @@ Cada imagen es una tarea. Marinara espera, vuelve a consultar después de un min
 
 SwarmUI puede repartir el trabajo de ComfyUI en su propia cola. Un servidor local sin cuentas no necesita clave. Si tu servidor requiere una cuenta, pega un Swarm Auth Token en **API key**. La lista de modelos muestra los modelos de tu servidor de SwarmUI.
 
-El campo **ComfyUI workflow (optional)** (Flujo de trabajo de ComfyUI: opcional) puede quedarse vacío. Déjalo vacío para usar los ajustes de imagen propios de SwarmUI, o pega un flujo de trabajo (ver más abajo). Activa **Save images in SwarmUI** (Guardar imágenes en SwarmUI) en **Local Image Defaults** para guardar también cada imagen en la carpeta de salida de SwarmUI. Marinara conserva su propia copia en cualquier caso.
+El campo **ComfyUI workflow (optional)** (Flujo de trabajo de ComfyUI: opcional) puede quedarse vacío. Déjalo vacío para usar los ajustes de imagen propios de SwarmUI, o pega un flujo de trabajo (ver más abajo). Activa **Save images in SwarmUI** (Guardar imágenes en SwarmUI) en **Local image defaults** para guardar también cada imagen en la carpeta de salida de SwarmUI. Marinara conserva su propia copia en cualquier caso.
 
 ### Servicios locales en tu red
 
-`localhost` significa la computadora que ejecuta Marinara. Los servidores de imágenes locales en esa computadora funcionan sin configuración adicional. Si el servidor se ejecuta en otra computadora de tu red, permite las direcciones de red local en la configuración del servidor. Consulta la [Referencia de configuración del servidor](../CONFIGURATION.md).
+`localhost` significa la computadora que ejecuta Marinara. Los servidores de imágenes locales en esa computadora funcionan sin configuración adicional. Si el servidor se ejecuta en otra computadora de tu red, usa la dirección de esa computadora. Para un servidor de imágenes **OpenAI-compatible** ahí, permite además las direcciones de red local en la configuración del servidor. Consulta la [Referencia de configuración del servidor](../CONFIGURATION.md).
 
 Cuando un servicio devuelve una URL en lugar de los datos de la imagen, Marinara descarga las URL públicas de CDN pasando por sus comprobaciones habituales de solicitudes salientes. Una URL de resultado privada o de loopback solo se acepta si su esquema, su nombre de host y su puerto coinciden exactamente con los del servicio de imágenes configurado. Las redirecciones desde ese origen no pueden saltar a otro servicio local. Si un proxy local guarda los resultados en un origen privado distinto, haz que sirva esos archivos a través del mismo origen que su API de imágenes.
 
@@ -181,9 +181,9 @@ Pon estos marcadores de texto en el flujo de trabajo donde Marinara deba rellena
 - `%width%`, `%height%` y `%seed%` para el tamaño y la semilla.
 - `%model%`, `%steps%`, `%cfg%`, `%sampler%`, `%scheduler%` y `%denoise%` para los ajustes de generación.
 - `%reference_image%` y de `%reference_image_01%` a `%reference_image_04%` para los datos de imagen de referencia.
-- `%reference_image_name%` y de `%reference_image_name_01%` a `%reference_image_name_04%` para subir imágenes de referencia y rellenar sus nombres de archivo para un nodo LoadImage de ComfyUI local.
+- `%reference_image_name%` y de `%reference_image_name_01%` a `%reference_image_name_04%` para subir imágenes de referencia y rellenar sus nombres de archivo para un nodo LoadImage de ComfyUI.
 
-`%prompt%` es el más importante. El editor te avisa cuando falta. Para ComfyUI, un campo vacío usa un flujo de trabajo predeterminado integrado. Para SwarmUI, usa los ajustes propios de SwarmUI. RunPod no tiene predeterminado, así que el flujo de trabajo es obligatorio. Los tres aceptan hasta 4 imágenes de referencia en base64 sin procesar. Los marcadores de posición de subida por nombre de archivo solo funcionan para ComfyUI local.
+`%prompt%` es el más importante. El editor te avisa cuando falta. Para ComfyUI, un campo vacío usa un flujo de trabajo predeterminado integrado. Para SwarmUI, usa los ajustes propios de SwarmUI. RunPod no tiene predeterminado, así que el flujo de trabajo es obligatorio. Los tres aceptan hasta 4 imágenes de referencia en base64 sin procesar. Los marcadores de posición de subida por nombre de archivo funcionan para ComfyUI y RunPod, no para SwarmUI.
 
 Consulta [Configuración del flujo de trabajo de ComfyUI](comfyui.md) para ver los pasos de exportación completos, ejemplos, reglas de comillas, imágenes de referencia, flujos de trabajo específicos por personaje, acceso por red y solución de problemas.
 
@@ -211,7 +211,7 @@ Cada servicio tiene un campo **Seed** (Semilla). Un valor de -1 da a cada imagen
 | NovelAI | Sampler | k_euler_ancestral |
 | NovelAI | Noise schedule | karras |
 
-Cada servicio también tiene los campos **Prompt prefix** y **Negative prefix**. El texto que pongas ahí se añade al principio de cada prompt de este modelo. AUTOMATIC1111 / Forge y ComfyUI tienen un campo **Clip skip**. AUTOMATIC1111 / Forge añade un interruptor **Restore faces**. ComfyUI añade un interruptor para subir un marcador de posición de 1x1 cuando no se proporciona ninguna imagen de referencia, que solo importa para flujos de trabajo personalizados con marcadores de posición de referencia. NovelAI añade **Guidance rescale** y **UC preset**.
+Cada servicio también tiene los campos **Prompt prefix** y **Negative prefix**. El texto que pongas ahí se añade al principio de cada prompt de este modelo. AUTOMATIC1111 / Forge y ComfyUI tienen un campo **Clip skip**. AUTOMATIC1111 / Forge añade un interruptor **Restore faces**. ComfyUI añade un interruptor para subir un marcador de posición diminuto cuando no se proporciona ninguna imagen de referencia, que solo importa para flujos de trabajo personalizados con marcadores de posición de referencia. NovelAI añade **Guidance rescale** y **UC preset**.
 
 Los campos **Steps** y **Prompt guidance** de NovelAI están vacíos de forma predeterminada, lo que significa **Automatic** (Automático): Marinara envía el valor predeterminado que NovelAI define para el modelo, que aparece en el campo vacío. Son 23 pasos, con una guía del prompt de 7 en V5, 5 en V4.5 y 5,5 en V4. Escribe un número para usar tu propio valor. Vacía el campo para volver al valor automático.
 
@@ -223,7 +223,7 @@ NovelAI también tiene el ajuste **Background dataset for backgrounds** (Conjunt
 
 Los sprites y las hojas de stickers o emojis se ven mejor con un fondo transparente. Cada modelo de imágenes tiene un ajuste **Transparent backgrounds** (Fondos transparentes) que indica si puede dibujarlo:
 
-- **Automatic** (Automático), el valor predeterminado, usa lo que Marinara sabe del modelo. Muestra **Automatic (supported)** (Automático: compatible) para GPT Image 1, 1.5, 2.5 y 2.6 en OpenAI, OpenRouter o ChatGPT (Codex login), y para NovelAI V5 (Full o Curated) en el propio servicio de NovelAI. Muestra **Automatic (not supported)** (Automático: no compatible) para todos los demás, incluido GPT Image 2.
+- **Automatic** (Automático), el valor predeterminado, usa lo que Marinara sabe del modelo. Muestra **Automatic (supported)** (Automático: compatible) para GPT Image 1, 1.5, 2.5 y 2.6 en OpenAI, OpenRouter o OpenAI (ChatGPT), y para NovelAI V5 (Full o Curated) en el propio servicio de NovelAI. Muestra **Automatic (not supported)** (Automático: no compatible) para todos los demás, incluido GPT Image 2.
 - **Supported** (Compatible): el modelo o flujo de trabajo devuelve imágenes con un fondo realmente transparente, por ejemplo un flujo de ComfyUI que quita el fondo antes de guardar.
 - **Not supported** (No compatible): usa siempre el color plano que Marinara elimina, incluso en un modelo que podría hacerlo mejor.
 
@@ -239,16 +239,16 @@ Una imagen de referencia es una imagen existente que envías con tu prompt para 
 
 | Servicio | Imágenes de referencia |
 | --- | --- |
-| OpenAI (DALL-E) | Hasta 16, solo modelos GPT Image. Ninguna para un GIF |
-| ChatGPT (Codex login) | Hasta 16 |
+| OpenAI | Hasta 16, solo modelos GPT Image. Ninguna para un GIF |
+| OpenAI (ChatGPT) | Hasta 16 |
 | NovelAI | Hasta 16, solo modelos V4.5 y V5 |
-| xAI / Grok Imagine | Hasta 3 |
+| xAI / Grok | Hasta 3 |
 | NanoGPT | Hasta 3, dentro del límite del modelo. Ninguna para los modelos de texto a imagen |
 | ComfyUI, RunPod Serverless (ComfyUI), SwarmUI | Hasta 4, mediante marcadores de posición del flujo de trabajo |
 | Stability AI, Arli AI, SD Web UI, Draw Things | Solo la primera imagen, como imagen a imagen |
 | Atlas Cloud | La primera imagen, para ID de modelo compatibles de imagen a imagen, edición o Kontext |
 | SpicyAPI | Solo modelos de edición, hasta el límite del modelo, reducidas para que quepan |
-| OpenRouter Images | Compatible, sin límite fijo |
+| OpenRouter | GPT Image: hasta 16. Krea, Seedream y similares: 1. Otros: sin límite |
 | Venice.ai, Z.AI | No compatible con texto a imagen |
 | Together AI, Pollinations, Stable Horde, fal.ai | No compatible |
 

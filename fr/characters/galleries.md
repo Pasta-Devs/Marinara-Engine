@@ -8,7 +8,7 @@ Chaque personnage et chaque persona possède sa propre galerie. Ouvre le personn
 
 La galerie compte deux sous-onglets :
 
-- **Images** contient les images que tu téléverses.
+- **Images** contient les images que tu téléverses ou que tu crées avec l'IA.
 - **Vidéos** contient les vidéos que tu téléverses, ainsi que les vidéos de scène et les extraits d'appel vidéo liés à ce personnage.
 
 La **Galerie** propre à un chat, dans **Réglages du chat**, est une autre fonctionnalité. Elle contient les illustrations de scène et les pièces jointes générées pour ce seul chat. Garde-y les images de scène temporaires, et garde ici celles que tu veux conserver à long terme. Voir [La section Galerie](../media/scene-backgrounds.md#the-gallery-section).
@@ -104,7 +104,7 @@ Cela fonctionne dans :
 
 Cela ne fonctionne pas dans :
 
-- **Tes propres messages**. Ils n'ont pas de personnage qui parle : une référence `self` s'affiche donc comme une image cassée. Pour publier toi-même l'image d'un personnage, utilise l'insertion du navigateur de ressources du chat, qui écrit la forme complète `card://characters/<id>/...`.
+- **Tes propres messages**. Ils n'ont pas de personnage qui parle : une référence `self` s'affiche donc comme une image cassée. Pour publier toi-même l'image d'un personnage, tape dans le champ de recherche de la **Gallery** (galerie) du chat et clique sur l'image. La forme complète `card://characters/<id>/...` est alors écrite pour toi.
 - **Les messages système**. Ils n'affichent pas les images Markdown : la référence s'affiche donc comme du texte.
 - **Les galeries de persona**. Tes messages n'ont pas d'intervenant : utilise donc la forme de persona `card://personas/<id>/gallery/<file>`.
 

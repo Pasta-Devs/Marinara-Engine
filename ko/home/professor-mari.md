@@ -13,7 +13,7 @@ Professor Mari의 창이 열립니다. 어느 화면에서든 부를 수도 있�
 
 평소 쓰는 말로 메시지를 입력하고 <kbd>Enter</kbd>를 누르세요. <kbd>Shift</kbd>+<kbd>Enter</kbd>는 줄바꿈을 넣습니다. Professor Mari 설정에서 **Enter sends to Professor Mari**(Enter로 Professor Mari에게 전송)를 끄면 <kbd>Enter</kbd>는 줄바꿈을 넣고 <kbd>Ctrl</kbd>+<kbd>Enter</kbd>나 보내기 버튼으로 보냅니다. 토글은 기기별로 저장되므로 휴대폰에서는 끄고 컴퓨터에서는 켜 둘 수 있습니다. 첫 메시지를 보내면 **Hello World** 업적이 열립니다.
 
-Professor Mari의 설정은 모두 **Settings → General → Search and Professor Mari settings → Open**(설정 → 일반 → 검색 및 Professor Mari 설정 → 열기)이나 Search의 톱니바퀴에 있습니다. 휴대폰에서는 창이 화면을 가득 채웁니다.
+Professor Mari의 설정은 모두 **Settings → General → Search and Professor Mari → Open Search and Professor Mari settings**(설정 → 일반 → 검색 및 Professor Mari → 검색 및 Professor Mari 설정 열기)이나 Search의 슬라이더 아이콘에 있습니다. 휴대폰에서는 창이 화면을 가득 채웁니다.
 
 <a id="float-her-beside-your-work-computer"></a>
 
@@ -42,7 +42,7 @@ Professor Mari의 창은 어두워진 앱 위, 화면 가운데에 열립니다.
 6. 작업이 끝나면 결과의 **Open**(열기)을 클릭해 새 캐릭터를 확인하세요.
 7. 마음에 들지 않는 변경이 있으면 그 변경 카드의 **Undo**(되돌리기)를 클릭하세요.
 
-작동하지 않는 경우: 추가한 계정이 없으면 보내기를 누를 때 **Connections**(연결) 목록이 열립니다. 그곳에서 계정을 고르거나 추가하세요.
+작동하지 않는 경우: 추가한 계정이 없으면 보내기를 누를 때 **Model for Prof. Mari**(Mari 교수님용 모델) 목록이 열립니다. 그곳에서 계정을 추가하세요.
 
 ## Professor Mari가 할 수 있는 일
 
@@ -53,13 +53,13 @@ Professor Mari는 항목을 편집하기 전에 먼저 읽고, 요청이 모호�
 - 캐릭터의 [Player Setup](../characters/interactive-onboarding.md) 작성하기, 설치된 Game Mode 규칙 집합의 [규칙 집합 시트](../characters/colors-and-stats.md#ruleset-sheets) 채우기. 값이 규칙 집합에 맞지 않으면 이유와 함께 변경이 거부됩니다.
 - 테마, 에이전트, 프롬프트 프리셋, Personal Extension(개인 확장) 초안 만들기와 편집하기. 초안은 코드를 직접 읽고 **Settings → Addons**(설정 → 애드온)에서 승인하기 전까지 꺼져 있습니다.
 - 프리셋 전체를 갈아 끼우지 않고 프리셋의 한 섹션만 그 자리에서 편집하기.
-- 다운로드 가능한 에이전트를 비교하고 목적에 맞는 것을 알려 주기. Workspace 모드에서는 에이전트 개요를 읽고, 주제별 가이드가 있으면 요청할 수 있습니다. 아바타 설정처럼 구체적인 작업을 물어보세요. 에이전트 설치는 **Agents → Agent Organizer**(에이전트 → Agent Organizer)로 안내합니다. [다운로드 가능한 에이전트 레퍼런스](../agents/built-in-agents.md)를 참고하세요.
+- 다운로드 가능한 에이전트를 비교하고 목적에 맞는 것을 알려 주기. 에이전트 개요를 읽고, 주제별 가이드가 있으면 요청할 수 있습니다. 아바타 설정처럼 구체적인 작업을 물어보세요. 에이전트 설치는 **Agents → Agent Organizer**(에이전트 → Agent Organizer)로 안내합니다. [다운로드 가능한 에이전트 레퍼런스](../agents/built-in-agents.md)를 참고하세요.
 - 아바타, 스프라이트, 배경 같은 이미지 만들기와 지정하기. 먼저 이미지 생성 계정이 있어야 합니다. 계정을 대신 만들어 주지는 않습니다. 만든 이미지를 클릭하면 원래 크기로 열어 프롬프트를 읽거나 이미지를 다운로드하거나 프롬프트를 수정해 다시 생성할 수 있습니다. 새 이미지가 답변 속 기존 이미지를 대체합니다.
 - 캐릭터나 세계관을 조사할 때 공개된 Fandom 위키 문서 찾아보기.
 
 ### 칩으로 시작하기
 
-비어 있는 Professor Mari 채팅에서는 **Create a character**, **Create a lorebook**, **Create a persona** 시작 칩으로 바로 시작할 수 있습니다. 칩을 클릭해 메시지 상자를 채운 다음, 보내기 전에 텍스트를 고치세요. 안내에 따라 작업하는 동안에는 칩이 다음 단계에 맞게 바뀝니다. 칩은 Professor Mari 채팅에서만 표시됩니다.
+비어 있는 Professor Mari 채팅에서는 **Create a character**, **Create a lorebook**, **Create a persona**, **What can you do?**, **Surprise me** 시작 칩으로 바로 시작할 수 있습니다. 칩을 클릭해 메시지 상자를 채운 다음, 보내기 전에 텍스트를 고치세요. 안내에 따라 작업하는 동안에는 칩이 다음 단계에 맞게 바뀝니다. 칩은 Professor Mari 채팅에서만 표시됩니다.
 
 요청에 정해야 할 사항이 실제로 남아 있으면 Professor Mari는 답변 아래의 질문 카드로 물어볼 수 있습니다. 질문은 최대 네 개이며 한 번에 하나씩 나오고, 선택지가 함께 있으며 Professor Mari가 추천하는 선택지에는 표시가 붙습니다. 선택지를 고르거나 직접 입력한 다음 **Submit**을 클릭하세요. 답은 다음 메시지로 전송됩니다. 카드를 무시하고 대신 메시지를 입력해도 됩니다. 질문과 함께 제안한 작업은 답하기 전까지 실행되지 않습니다.
 
@@ -80,11 +80,11 @@ Professor Mari는 항목을 편집하기 전에 먼저 읽고, 요청이 모호�
 
 시작하기 전에: 텍스트 생성용 계정을 추가하세요. [AI 제공자에 연결하기](../connections/connecting-to-a-provider.md)를 참고하세요.
 
-1. 더하기 버튼 옆의 연결 버튼을 클릭하세요. 선택한 계정 이름이 표시됩니다. 계정을 고르지 않았으면 **Select connection**(연결 선택)이 표시됩니다.
-2. **Connections** 목록에서 텍스트 생성 계정을 고르세요. **Built-in model**(내장 모델)을 다운로드했다면 여기에도 표시됩니다.
-3. 목록에서 모델을 클릭하면 그 모델을 씁니다. 모델은 계정에 저장되므로 그 계정을 쓰는 다른 채팅도 함께 바뀝니다. **Built-in model**에는 모델 목록이 없습니다.
+1. 더하기 버튼 옆의 연결 버튼(사슬 아이콘)을 클릭하세요. 툴팁에 Professor Mari의 모델 이름이 표시됩니다. 모델을 고르지 않았으면 **Select provider**(연결 선택)가 표시됩니다.
+2. **Model for Prof. Mari** 목록에서 텍스트 생성 계정을 골라 그 모델을 확인하세요. **Built-in model**(내장 모델)을 다운로드했다면 여기에도 표시됩니다.
+3. 모델을 클릭하면 그 모델을 씁니다. 이 선택은 Professor Mari에게만 적용되며, 다른 채팅의 모델은 그대로입니다. **Built-in model**에는 모델 목록이 없습니다.
 
-휴대폰에서는 계정을 탭하면 그 계정을 쓰고, 행 끝의 화살표를 탭하면 모델을 먼저 볼 수 있습니다. 아직 계정이 없으면 목록에 **Add a connection**(연결 추가)이 표시됩니다.
+휴대폰에서는 계정을 탭해 모델을 확인한 다음 모델을 탭하세요. 아직 계정이 없으면 목록에 **Add account**(계정 추가)가 표시됩니다.
 
 <a id="reviewing-her-changes"></a>
 
@@ -105,9 +105,9 @@ Professor Mari는 무언가를 바꾸면 곧바로 저장하고 답변 아래에
 
 ### 확인을 기다리는 변경
 
-보류된 변경은 승인할 때까지 저장되지 않습니다. 보류된 변경에는 **Apply**(적용)와 **Don't apply**(적용 안 함)가 표시됩니다. 삭제에는 **Delete**(삭제)와 **Put back**(되돌려 놓기)이 표시됩니다. Manual 모드에서는 변경이 보류되며, 민감한 파일과 의존성 변경도 보류됩니다([파일과 라이브러리의 보류된 변경](#held-changes-for-files-and-libraries) 참고). Search에는 Professor Mari의 변경이 나열되지 않습니다. 적용하거나 되돌리려면 Professor Mari를 여세요.
+보류된 변경은 승인할 때까지 저장되지 않습니다. 보류된 변경에는 **Apply**(적용)와 **Don't apply**(적용 안 함)가 표시됩니다. 삭제에는 **Delete**(삭제)와 **Put it back**(되돌려 놓기)이 표시됩니다. Manual 모드에서는 변경이 보류되며, 민감한 파일과 의존성 변경도 보류됩니다([파일과 라이브러리의 보류된 변경](#held-changes-for-files-and-libraries) 참고). Search에는 Professor Mari의 변경이 나열되지 않습니다. 적용하거나 되돌리려면 Professor Mari를 여세요.
 
-Professor Mari가 캐릭터, 페르소나, 로어북, 프리셋을 만들거나 갱신하면 결과에 **Open**이 표시될 수 있으며, 이를 누르면 그 항목이 열립니다. 갱신된 결과에는 검토가 대기 중일 때 **Review**(검토)도 표시될 수 있습니다.
+Professor Mari가 캐릭터, 페르소나, 로어북, 프리셋을 만들거나 갱신하면 결과에 **Open**이 표시될 수 있으며, 이를 누르면 그 항목이 열립니다.
 
 ## 더하기 메뉴
 
@@ -224,7 +224,7 @@ Professor Mari의 채팅은 평소의 채팅 목록과 따로 보관됩니다.
 | 증상 | 해결 방법 |
 | --- | --- |
 | 답이 없음 | **Context**에 표시된 계정을 확인하거나 연결 버튼으로 계정을 고르세요. 계정이 없으면 **Connections**에서 추가하세요. |
-| 보내기를 누르면 **Connections** 목록이 열림 | 고른 계정이 없습니다. 계정을 고르거나 **Add a connection**을 클릭하세요. |
+| 보내기를 누르면 **Model for Prof. Mari**가 열림 | 고른 모델이 없습니다. 모델을 고르거나 **Add account**를 클릭하세요. |
 | 전달된 항목이 잘못됨 | 해당 컨텍스트 항목을 빼고, 올바른 Professor Mari 채팅으로 바꾼 다음, 원래 위치에서 전달을 다시 여세요. |
 | 결과가 편집기에 나타나지 않음 | 결과 카드의 **Open**을 클릭하세요. 항목 목록이 오래된 상태였을 수 있습니다. |
 | 요청이 실패함 | 실패 내용을 읽고 표시된 문제를 고친 다음 **Retry**를 클릭하세요. |
@@ -256,7 +256,7 @@ Professor Mari가 작업하는 동안 창을 닫아도 됩니다. 상단 바 아
 
 이벤트 중에 다른 Mari를 선택하면 해당 이벤트가 끝날 때까지 선택이 유지됩니다. **Party Mari** 대신 다른 Mari를 골라도 오전 4시에는 **After-Party Mari**로 바뀝니다. 핼러윈이 끝날 때와 1월 4일에는 평소에 쓰던 Mari로 돌아갑니다.
 
-평소에 쓰던 Mari를 유지하고 장식을 숨기려면 **Settings → Appearance**(설정 → 모양)에서 **Disable seasonal Engine themes**(계절별 ME 테마 비활성화)를 켜세요.
+평소에 쓰던 Mari를 유지하고 장식을 숨기려면 **Settings → Appearance**(설정 → 모양)에서 **Seasonal themes**(계절 테마)를 끄세요.
 
 ### 스킬
 
@@ -280,7 +280,7 @@ Professor Mari가 작업하는 동안 창을 닫아도 됩니다. 상단 바 아
 
 ## 신뢰와 복구 상태
 
-머리글의 **Context**를 열면 다음 메시지와 함께 전송되는 내용, 이 채팅에 계속 남는 내용, 그리고 Professor Mari의 작업 방식을 볼 수 있습니다. 작업 방식에는 모델, 컨텍스트 예산, 셸이 샌드박스에서 실행되는지가 포함됩니다. 머리글에는 대기 중인 승인, 스킬, 기억도 표시됩니다. **Context**가 추가 접근 권한을 주지는 않습니다.
+머리글의 **Context**를 열면 다음 메시지와 함께 전송되는 내용, 이 채팅에 계속 남는 내용, 그리고 Professor Mari의 작업 방식을 볼 수 있습니다. 작업 방식에는 모델, 컨텍스트 예산, 셸이 샌드박스에서 실행되는지가 포함됩니다. 머리글에는 **Changes**(변경 사항), **Skills**(스킬), **Memories**(기억)도 있습니다. **Context**가 추가 접근 권한을 주지는 않습니다.
 
 요청이 실패하면 채팅에 그 이유가 남고, 다시 보낼 수 있을 때는 **Retry**(다시 시도)가 표시됩니다. 먼저 표시된 계정, 샌드박스, 접근 문제를 고치세요. 질문이 저장되지 않았다면 첨부 파일과 함께 메시지 상자로 돌아옵니다. 그러면 **Retry**와 **Retry with another model**(다른 모델로 다시 시도)은 상자에 있는 내용을 보냅니다.
 
@@ -294,7 +294,7 @@ Professor Mari가 작업하는 동안 창을 닫아도 됩니다. 상단 바 아
 
 역시 **Runtime** 아래에 있는 **Read the handbook before the first write**(처음 쓰기 전에 핸드북 읽기)는 기본적으로 켜져 있습니다. 내장 스킬이 있는 영역을 처음 바꾸려 하면, Professor Mari가 그 스킬을 읽을 때까지 변경이 거부됩니다. 이는 작은 모델에 도움이 됩니다. 이 설정은 사용자만 끌 수 있습니다.
 
-**Runtime** 아래의 **Turn context placement**(턴 컨텍스트 위치)는 매 턴의 컨텍스트, 즉 현재 시각, 첨부한 채팅, @ 링크, 이전 턴에서 남긴 메모를 읽는 위치를 정합니다. 기본값인 **Above the last 2 messages**(마지막 메시지 2개 위)는 Mari의 마지막 답변과 내 메시지 위에 배치합니다. 따라서 내 요청이 그 뒤에 오므로, 첨부한 채팅의 이야기를 그대로 이어 갈 가능성이 줄어듭니다. **At the end, after your message**(맨 끝, 내 메시지 뒤)는 컨텍스트를 맨 마지막에 읽게 합니다. 프롬프트에서 컨텍스트를 앞쪽에 둘수록 제공자가 프롬프트 캐시에서 재사용할 수 있는 채팅 분량이 줄어듭니다. Mari의 지침은 항상 맨 앞에 있으며 이동하지 않습니다.
+**Runtime** 아래의 **Context placement in Mari’s prompt**(Mari 교수님 프롬프트의 컨텍스트 위치)는 매 턴의 컨텍스트, 즉 현재 시각, 첨부한 채팅, @ 링크, 이전 턴에서 남긴 메모를 읽는 위치를 정합니다. 기본값인 **Above the last 2 messages**(마지막 메시지 2개 위)는 Mari의 마지막 답변과 내 메시지 위에 배치합니다. 따라서 내 요청이 그 뒤에 오므로, 첨부한 채팅의 이야기를 그대로 이어 갈 가능성이 줄어듭니다. **At the end, after your message**(맨 끝, 내 메시지 뒤)는 컨텍스트를 맨 마지막에 읽게 합니다. 프롬프트에서 컨텍스트를 앞쪽에 둘수록 제공자가 프롬프트 캐시에서 재사용할 수 있는 채팅 분량이 줄어듭니다. Mari의 지침은 항상 맨 앞에 있으며 이동하지 않습니다.
 
 ### 내 컴퓨터에서 Professor Mari가 접근할 수 있는 범위
 
@@ -313,7 +313,7 @@ Professor Mari는 앱을 고칠 수 있도록 Marinara 자체의 프로그램 �
 
 ### 파일과 라이브러리의 보류된 변경
 
-- **Sensitive files**(민감한 파일): 의존성 파일, 런처, 설치 프로그램, CI 워크플로가 해당하며, 경로와 새 내용을 **Apply change**(변경 적용), **Discard**(변경 취소)와 함께 보여 줍니다.
+- **Sensitive files**(민감한 파일): 의존성 파일, 런처, 설치 프로그램, CI 워크플로가 해당하며, 경로와 새 내용을 **Apply change**(변경 적용), **Not now**(나중에)와 함께 보여 줍니다.
 - **Dependencies**(종속성)는 npm 패키지, 정확한 버전, 레지스트리 무결성을 **Install**(설치), **Not now**(나중에)와 함께 보여 줍니다. 셸 안에서는 설치 명령이 막혀 있습니다. 라이브러리를 승인한다는 것은 Marinara가 그 코드를 실행할 때 그 코드를 믿겠다는 뜻입니다.
 
 ### Professor Mari가 Decision을 다루는 방식

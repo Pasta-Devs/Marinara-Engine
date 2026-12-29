@@ -1448,3 +1448,168 @@ These are translation choices, not a new native-reader review.
 - `roleplay/commands.md`: a *mask* is **die Maske**, the *phrase* it shows is **die Formulierung**, and the *truth* behind it is **die Wahrheit**. **Masks**, **Masked phrases**, **Hidden**, **Spoiler**, **Truth** and **Who else knows the truth** have no value in the UI pack yet.
 
 These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0 (2026-12-29)
+
+Terms chosen for the interface texts that had no translation yet:
+
+- Player Setup = Spieler-Einrichtung
+- Server & Updates = Server und Updates
+- Backup & Restore = Backup & Wiederherstellung
+- Data (settings tab) = Daten
+- Images & Video = Bilder und Videos
+- Image/Video prompt templates = Vorlagen für Bild-Prompts / Vorlagen für Video-Prompts
+- Admin secret = Admin-Geheimwert; Admin Access = Admin-Zugriff
+- Background Requests = Hintergrundanfragen
+- Source mode = Quellcode-Modus
+- Custom Script Tools = Eigene Skript-Tools
+- Jobs = Aufgaben; Accounts = Konten; Built-in = Eingebaut
+- Speak as = Sprechen als; Text a character = Charakter anschreiben; Guide the reply = Antwort leiten; Unhide = Wieder zeigen; Change speaker = Sprecher ändern
+- text (SMS) = Nachricht; Story phone = Story-Handy; All texts = Alle Nachrichten; Open phone = Handy öffnen
+- phone (the device) = Smartphone, but Handy in the push notification window, whose existing texts say Handy
+- Backfill Trackers = Tracker nachholen
+- Masks = Masken; masked phrase = maskierte Stelle (on screen) / Umschreibung (the shown phrase); truth = Wahrheit
+- Pending Influences = Ausstehende Einflüsse
+- Follows / Leads / Together = Folgt / Gibt vor / Gemeinsam; Shared time = Gemeinsame Zeit; Redraft = Neu entwerfen
+- Get reply now = Jetzt antworten lassen
+- Scene Summary Prompt = Prompt für die Szenenzusammenfassung
+- Voice script & takes = Sprachskript & Aufnahmen; take = Aufnahme
+- Private notes = Private Notizen; Summary headers & present range = Kopfzeilen & aktueller Bereich; Read behind = Rückblickend lesen
+- Wardrobe item = Garderobeneintrag; Transformation = Verwandlung (Form = Gestalt)
+- Image appearance = Bild-Aussehen; GM voice = GM-Stimme
+- RPG pools = RPG-Ressourcen; Tracking note = Tracking-Notiz; Sync from card = Mit Karte abgleichen
+- Icon pack = Symbolpaket; recovery check = Erholungsprobe; basic save = einfacher Rettungswurf
+- Marinara Native = Marinara-Format; batch ZIP = Sammel-ZIP
+- Float (a window) = als schwebendes Fenster öffnen
+- Reduce motion and effects = Bewegung und Effekte reduzieren; Revision history = Versionsverlauf
+- Professor Mari presets = Presets für Professor Mari; Büro-Mari, Klassische Mari, Goldene Chad-Mari, After-Party-Mari, Party-Mari, Safari-Mari, Wilde Waschbär-Mari
+- Introduction to AI roleplay = Einführung in KI-Roleplay
+- Report a problem = Problem melden
+- Multiplayer room = Mehrspielerraum; storage format = Speicherformat
+- Shared voice (help texts) = Stimme für alle Charaktere, as the existing field label
+
+Places that a native reader should look at first:
+
+- settings.navigation.searchHint: the English example is 'bigger text', but that search keyword exists only in English, so a literal German phrase would find nothing. I used „Schriftgröße“, which matches a German setting name. This departs from the English on purpose.
+- agents.thoughts.call.pass.* (flags, holding, species, worn, wounds): names of internal passes of the Beholder agent, translated without seeing them on screen
+- editor.groups.cardLook / cardTalk / cardWho / cardWorld: shortened to „Äußeres“, „Sprechweise“, „Wer das ist“, „Die eigene Welt“ to avoid a gender
+- editor.tabs.agentConnection (Model override) = „Eigenes Modell“: free, but short
+- combat.ruleset.event.contestAgainst*: '{{against}} SG {{dc}}' depends on what the ruleset puts in {{against}}; read once in a real fight
+- ui.cards.gallery.*: {{name}} can be a name or „diesen Charakter“ / „diese Persona“; the sentences are built for the accusative
+- ui.chat.summarypopover.readBehind = „Rückblickend lesen“: hard to say briefly in German
+- roleplay.phone.title = „Story-Handy“ and Handy/Smartphone used side by side: a native speaker may prefer one word everywhere
+- chat.message.actions.names.speak = „Sprechen“ follows the existing label; „Vorlesen“ would be clearer in both places
+- ui.presets.sectionstab.recentHistory: „Recent History“ left in English, because the neighbouring markers Chat History and Chat Summary show in English in the app
+- ui.modals.whatsnewmodal.release254.*: names seen in the screenshots (Night Shift, The Last Departure, The Lantern Ball, Moonlit compass, Midnight masquerade, House uniform, Two blue trains) are left in English
+- multiplayer.guest.build*: class names (Blade, Guard, Herald, Hexer, Marksman, Mender, Scout, Channeler) left in English like the existing game texts
+- Existing German mixes terms that I could not unify: Verkörpern/Impersonate, Game Master/Spielleiter, Gruppe/Party, Zweig/Verzweigung, Key/Schlüssel, Unterhaltung/Conversation, Spiel-Assets/Spielressourcen, Themes/Designs, Revision/Version, Presets/Voreinstellungen, Sprachmodell (used for both voice models and language models, e.g. connections.defaults.found.audio_*)
+- Outdated German, not changed: desktop.channel.builtInDetail and desktop.channel.noSourceMode (say „Einstellungen > Erweitert > Aktualisierungen“, the section is now „Server und Updates“), ui.panels.extensionsettings.personalExtensionManagementNeeds… (says „Admin-Zugang“, now „Admin-Zugriff“)
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, second round (2026-12-29)
+
+Buttons, messages and option names that were written in the code until now, and older translations that still used an English or a former name for them. Where this list differs from an earlier section, this list counts.
+
+Chosen terms:
+
+- Trigger Cadence = Auslösetakt
+- Concurrency limit = Limit gleichzeitiger Anfragen
+- Rate limit = Anfragelimit
+- Context limit = Kontextlimit
+- Local runtime = Lokale Laufzeit
+- Thought signature = Gedankensignatur
+- Context Injection = Kontexteinfügung
+- Frontend Style = Oberflächenstil
+- Game State (agent result) = Spielzustand
+- Prompt Patch = Prompt-Patch
+- Text Rewrite = Textumschreibung
+- Lorebook Update = Lorebook-Update
+- Pre-Generation / Parallel / Post-Processing = Vor der Generierung / Parallel / Nachbearbeitung
+- Writer agents = Writer-Agenten
+- Seasonal themes = Saisonale Themes
+- Choice block = Auswahlblock
+- Library folder = Bibliotheksordner
+- Any Spotify = Ganz Spotify
+- Liked Songs = Lieblingssongs
+- Popular NSFW (sort option) = Beliebtes NSFW
+- Low Quality = Geringe Qualität
+- Image Appearance Override = Eigenes Bild-Aussehen
+- Append to / Prepend to / Replace post-history = An Anweisungen nach dem Verlauf anhängen / Anweisungen nach dem Verlauf voranstellen / Anweisungen nach dem Verlauf ersetzen
+- Check-in = Kontaktaufnahme
+- Vary (schedule) = Variieren
+- Quick reply = Schnellantwort
+- Cross-Post = Weiterleiten
+- Haptics = Haptik
+- Influence = Einfluss
+- 8-Ball Pool = 8-Ball-Billard
+- Rock-Paper-Scissors = Schere, Stein, Papier
+- Last Card stays Last Card
+- Impersonate prompt = Prompt zum Verkörpern
+- Slash command = Slash-Befehl
+- Skill Check = Fertigkeitsprobe
+- Direction (GM badge) = Regieanweisung
+- Joins (badge) = Neu dabei
+- Party card = Gruppenkarte
+- Scene wrap-up = Szenenabschluss
+- Boss Mechanics = Boss-Mechaniken
+- A combatant (fallback name) = Jemand
+- Pool (character sheet) = Vorrat
+- Reputation: Allied/Devoted/Enemy/Friendly/Hostile/Neutral/Unfriendly = Verbündet/Ergeben/Verfeindet/Freundlich/Feindselig/Neutral/Unfreundlich
+- Timeline (journal) = Zeitleiste
+- Exploration = Erkundung; Travel & Rest = Reisen & Rasten
+- Custom Music = Eigene Musik
+- Strict lore = Strikte Lore; Lore + AI = Lore + KI
+- Tones: Campy/Comedic/Dark/Gritty/Heroic/Serious/Whimsical = Überdreht/Humorvoll/Düster/Schonungslos/Heldenhaft/Ernst/Skurril
+- Difficulty: Casual/Normal/Hard/Brutal = Entspannt/Normal/Schwer/Brutal
+- Starting party = Startgruppe; Cast = Besetzung; Storyboard director = Storyboard-Regie
+- World tools = Welt-Tools
+- Widget types: Counter/Gauge/Inventory Grid/List/Progress Bar/Relationship Meter/Stat Block/Timer = Zähler/Rundanzeige/Inventarraster/Liste/Fortschrittsbalken/Beziehungsanzeige/Werteblock/Timer
+- Lock in place = Position fixieren
+- Unit classes: Archer/Fighter/Healer/Knight/Mage/Rogue = Bogenschütze/Kämpfer/Heiler/Ritter/Magier/Schurke
+- Rng (range) = RW
+- AND/NOT All/Any = UND/NICHT Alle/Beliebig; Fired = Ausgelöst
+- Latest Stable = Neueste stabile Version; Staging/UAT stays
+- Glued Side Panel = Festes Seitenpanel; None (avatars) = Keine; Small Circles = Kleine Kreise; Small Rectangles = Kleine Rechtecke
+- Active & Hovered = Aktiv & unterm Zeiger; Every Row = Jede Zeile
+- Classic Dialogue Box = Klassisches Dialogfeld; History Above Dialogue Box = Verlauf über dem Dialogfeld
+- Bubbles = Sprechblasen; Linear = Linear
+- Docked = Angedockt; Floating = Schwebend
+- Compact/Standard/Expanded = Kompakt/Standard/Erweitert
+- Quotes Straight/Typographic = Gerade/Typografisch
+- Automation & Addons = Automatisierung & Add-ons; Media & Assets = Medien & Ressourcen
+- Recovered legacy = Wiederhergestellt (alt)
+- Chat History = Chatverlauf; Recent History = Jüngster Verlauf; Chat Summary = Chat-Zusammenfassung (preset markers)
+- Agent Data = Agentendaten; Character Info = Charakterinfos; Dialogue Examples = Beispieldialoge; Current Scene Summary = Zusammenfassung der aktuellen Szene; Recalled Scenes = Abgerufene Szenen; ID Macro Cards = ID-Makro-Karten
+- Lorebook Marker (All/Before/After) = Lorebook-Marker (Alle/Davor/Danach)
+- Dropdown/Listbox/Radios/Checkboxes = Dropdown/Listenfeld/Optionsfelder/Kontrollkästchen
+- Idle loop = Ruheschleife; Talking loop = Sprechschleife
+- Tracker art = Tracker-Bild
+- Sprite sheet = Bogen; Slice = Zuschnitt; Nudge X/Y = Versatz X/Y; Column/Row gap = Spaltenabstand/Zeilenabstand
+- Tracker card colors: Surface/Display/Accent/Material/Glow/Contrast = Fläche/Anzeige/Akzent/Material/Leuchten/Kontrast
+- Tracker card stage = Bühne; Ambient/Haze/Plain/Spotlight = Ambiente/Dunst/Schlicht/Spotlight
+- Tracker card presets: Crisp/Soft/Vivid = Klar/Weich/Kräftig
+- Stream responses = Antworten streamen
+
+Places that a native reader should look at first:
+
+- ui.panels.advancedsettings.channelStable = „Neueste stabile Version“ is long for a channel name. It is quoted as a name in the desktop.channel.* and settings.desktopChannel.* texts, which reads a little stiffly.
+- ui.panels.advancedsettings.youReOnTheLatest and .target: the line is glued together from fragments. I changed it so it reads „Du bist auf dem neuesten Stand: Neueste stabile Version (v3.0.0)“, which drops the word 'target'.
+- ui.botBrowser.botbrowserview.*PopularNsfw*, settings.search.mariPermissionsMode.description, ui.game.checkpoints.loadMessage, game.combat.ruleset.preferenceIgnored and .preferencePositions: these were not on the glossary's list, but they quoted options in English that the interface shows in German, so I corrected the names.
+- ui.panels.appearancesettings.chatListActiveAndHovered = „Aktiv & unterm Zeiger“: colloquial, there is no short German word for 'hovered'.
+- ui.panels.appearancesettings.avatarGluedSidePanel = „Festes Seitenpanel“: 'glued' is only roughly conveyed.
+- ui.cards.cardrpgfields.poolNumber and ui.game.gamecharactersheet.poolNumber = „Vorrat“, following the existing sheet editor, while the persona side says „RPG-Ressourcen“. A native speaker may want one word.
+- ui.game.gamesetupwizard.tones.*: „Überdreht“ (campy), „Schonungslos“ (gritty) and „Skurril“ (whimsical) are approximations.
+- ui.game.tacticalcombatui.class.*: masculine class names, as is usual in German games. ui.game.tacticalcombatui.range = „RW“ is a tabletop abbreviation some players may not know.
+- ui.game.gamesurfacecomponent.playerName and ui.game.gamesetupsummary.playerGoals / playerPersona use „Spieler“, following the binding „Spieler-Einrichtung“. It is a generic masculine that can refer to the user.
+- ui.chat.conversationcommands.crossPost = „Weiterleiten“: the action redirects a message to another chat, so check that it isn't taken for ordinary forwarding.
+- game.narration.badge.joins = „Neu dabei“ and game.narration.badge.direction = „Regieanweisung“: chosen for short badges without seeing them on screen.
+- ui.chat.characterscheduleeditormodal.afterBusy = „Nach Beschäftigung“ and the check-in texts with „Kontaktaufnahme“ are correct but somewhat formal.
+- generation.parameterError.thoughtSignature: „Gedankensignatur“ is a literal rendering of a provider term.
+- connections.builtIn.named and ui.chat.homeprofessormarichat.builtInModelNamed say „Eingebautes Modell“ as the glossary requires; some older texts still say „Integriert“.
+- ui.chat.homeprofessormarichat.deleteSkill / professorMariSkillsUnavailable use „Fähigkeit“ like the skills window, while mari.composerCommands.skills.label shows „Skills“.
+- ui.chat.chatinput.guidedGenerationFailed says „geführte Generierung“, while the glossary has „Antwort leiten“ for 'Guide the reply'. Both forms exist in the interface.
+- ui.modals.agentwriteapprovalmodal.lorebookPlaceholder keeps 'Keys:' and 'Tag:' in English because the server parses the English 'Keys:' line.
+- ui.ui.trackercardcolorcontrols.stageFinishMGC = „als Bühne, Oberfläche M/L/K“: the stage name precedes it, so the line reads „Schlicht als Bühne, Oberfläche M/L/K …“.
+
+These are translation choices, not a native-reader review.

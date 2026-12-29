@@ -76,7 +76,7 @@ Les sections visibles dépendent du mode du chat. La section **Impersonate** est
 - **Function Calling** (appel de fonctions) : permet au modèle d'utiliser des outils (des fonctions) dans ce chat.
 - **Translation** (traduction) : la traduction automatique des messages. Voir [Traduction des messages](../integrations/message-translation.md).
 
-Les chats Conversation ont aussi les sections Autonomous Messaging (les personnages t'écrivent en premier), Commands (des actions que les personnages font d'eux-mêmes), **Résumé automatique** et des sections de notes. Elles sont décrites dans [Mode Conversation : premiers pas](../conversation/getting-started.md).
+Les chats Conversation ont aussi les sections Autonomous Messaging (les personnages t'écrivent en premier), Commands (des actions que les personnages font d'eux-mêmes) et **Résumé automatique**. Elles sont décrites dans [Mode Conversation : premiers pas](../conversation/getting-started.md).
 
 ## Choisir le modèle d'un chat
 
@@ -109,7 +109,7 @@ Un profil de réglages est un lot enregistré de réglages de chat que tu peux a
 
 Ces boutons se trouvent dans la barre de titre.
 
-- **Help** (le **?**) affiche des étiquettes qui expliquent les contrôles du chat. Sur téléphone, il ferme d'abord Chat Settings. Pour le masquer, active **Settings → General → App Behavior → Hide chat Help button** (Paramètres → Général → Comportement de l'application → masquer le bouton Help du chat).
+- **Help** (le **?**) affiche des étiquettes qui expliquent les contrôles du chat. Sur téléphone, il ferme d'abord Chat Settings. Pour le masquer, désactive **Settings → General → App Behavior → Chat Help button** (Paramètres → Général → Comportement de l'application → bouton d'aide du chat).
 - **Reset View** (réinitialiser la vue), la flèche circulaire, demande confirmation, puis rétablit la disposition de départ de ce chat. Voir [Chaque chat garde sa propre disposition](windows-and-layouts.md#each-chat-keeps-its-own-layout).
 - **Favorite layout** (disposition favorite), l'étoile, enregistre cette disposition pour les nouveaux chats. Voir [Choisir une disposition pour les nouveaux chats](windows-and-layouts.md#choose-a-layout-for-new-chats).
 - **Tracker Panel** (panneau des trackers), le dé, active ou désactive le panneau dans un chat Roleplay qui utilise des agents ou Advanced Memory. Sur ordinateur, il s'ouvre à côté du chat. Sur téléphone ou tablette, un bouton déplaçable l'ouvre. Il modifie aussi la préférence Tracker Panel dans **Settings → Appearance** (Paramètres → Apparence).

@@ -19,9 +19,9 @@ Zanim zaczniesz: wykonaj dwa kroki z sekcji [Zezwolenie na import rozszerzeń od
 1. Otwórz **Settings → Addons**. W sekcji **External Extensions** (rozszerzenia zewnętrzne) wybierz **Import Extension File** (import pliku rozszerzenia) dla pliku `.zip`, `.json`, `.css` lub `.js` albo **Import Extension Folder** (import folderu rozszerzenia) dla folderu.
 2. Otwórz nowy szkic. Jest wyłączony i pokazuje swój kod oraz skrót (hash), czyli krótki odcisk dokładnie tego kodu (Marinara używa algorytmu SHA-256).
 3. Przeczytaj kod i listę **Requested access** (żądany zakres dostępu).
-4. Wybierz **Review and Run** (przegląd i uruchomienie) tylko wtedy, gdy akceptujesz dokładnie tę wersję. Rozszerzenie jest wtedy widoczne jako włączone.
+4. Wybierz **Enable** (włącz), a potem **Run Exact Code** (uruchom dokładnie ten kod), tylko wtedy, gdy akceptujesz dokładnie tę wersję. Rozszerzenie jest wtedy widoczne jako włączone.
 
-Jeśli to nie zadziałało: gdy brakuje przycisków importu, jeden z dwóch kroków nie został wykonany. Pamiętaj, żeby po zmianie pliku `.env` uruchomić aplikację Marinara Engine ponownie.
+Jeśli to nie zadziałało: gdy brakuje przycisków importu, jeden z dwóch kroków nie został wykonany.
 
 ## Przegląd rozszerzenia od Professor Mari
 
@@ -29,7 +29,7 @@ Zanim zaczniesz: poproś [Professor Mari](../home/professor-mari.md) o utworzeni
 
 1. Otwórz **Settings → Addons → Personal Extensions** (ustawienia, dodatki, rozszerzenia osobiste). Gdy nie ma żadnych szkiców, widać komunikat: "Ask Professor Mari to create an extension."
 2. Otwórz szkic i przeczytaj kod. Sprawdź skrót i listę **Requested access**.
-3. Wybierz **Review and Run** tylko wtedy, gdy akceptujesz dokładnie tę wersję.
+3. Wybierz **Enable**, a potem **Run Exact Code**, tylko wtedy, gdy akceptujesz dokładnie tę wersję.
 
 Każdy szkic jest na początku wyłączony. Każda zmiana kodu, zmiana uprawnień albo przywrócona wersja wyłącza rozszerzenie i wymaga ponownego zatwierdzenia.
 
@@ -77,7 +77,7 @@ W systemach Windows i Android nie ma obsługiwanej piaskownicy procesów, więc 
 
 Import rozszerzeń od osób trzecich jest domyślnie zablokowany i ukryty, ponieważ uruchamia kod napisany przez inne osoby. Odblokowują go dwa kroki. Pierwszy to zgoda operatora hosta, a drugi to twoja akceptacja:
 
-1. Na komputerze, na którym działa aplikacja Marinara Engine, ustaw `ENABLE_EXTERNAL_EXTENSIONS=true` w pliku `.env`, a potem uruchom aplikację Marinara Engine ponownie. Zobacz przewodnik [Konfiguracja serwera](../CONFIGURATION.md).
+1. Na komputerze, na którym działa aplikacja Marinara Engine, ustaw `ENABLE_EXTERNAL_EXTENSIONS=true` w pliku `.env` i poczekaj chwilę. Nie musisz uruchamiać aplikacji Marinara Engine ponownie. Zobacz przewodnik [Konfiguracja serwera](../CONFIGURATION.md).
 2. Otwórz **Settings → Advanced → Danger Zone** (ustawienia, zaawansowane, strefa zagrożenia), przewiń poniżej kontrolek usuwania danych, przeczytaj ostrzeżenie i włącz **Allow third-party extension imports** (zezwolenie na import rozszerzeń od osób trzecich).
 
 > **Uwaga:** Te kroki nie działają, gdy Marinara działa na telefonie lub tablecie w [aplikacji na system Android](../installation/android-app.md) albo w [aplikacji na iPhone'a i iPada](../installation/iphone-app.md). Przełącznik pozostaje tam wyłączony. Żeby używać rozszerzeń od innych osób, połącz aplikację z aplikacją Marinara na komputerze: przejdź do **Settings → Advanced → Engine in This App** (ustawienia, zaawansowane, Marinara Engine w tej aplikacji) i dotknij **Connect to another device** (połączenie z innym urządzeniem). Rozszerzenia typu Browser Extension, które Professor Mari pisze dla ciebie na telefonie, działają.
@@ -104,7 +104,7 @@ Wpisy starsze, zaimportowane z profilu, zapisane ręcznie oraz te o nieznanym po
 
 Cofnięcie któregokolwiek z tych kroków wyłącza wszystkie zaimportowane rozszerzenia. Ponowne włączenie nie uruchamia ich znowu. Jeśli rozszerzenie z pełnym dostępem do strony zostawiło po sobie zmiany, odśwież stronę.
 
-Jeśli to nie zadziałało: gdy kontrolki importu się nie pojawiają, sprawdź, czy oba kroki są wykonane i czy korzystasz z komputera z serwerem albo masz zapisany sekret administratora w **Settings → Advanced → Admin Access** (ustawienia, zaawansowane, dostęp administracyjny).
+Jeśli to nie zadziałało: gdy kontrolki importu się nie pojawiają, sprawdź, czy oba kroki są wykonane i czy korzystasz z komputera z serwerem albo masz zapisany sekret administratora w **Settings → Advanced → Server & Updates → Admin Access** (ustawienia, zaawansowane, serwer i aktualizacje, dostęp administracyjny).
 
 <a id="export-revisions-and-recovery"></a>
 

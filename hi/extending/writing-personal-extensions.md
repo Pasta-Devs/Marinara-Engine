@@ -8,7 +8,7 @@
 
 External Extensions तब तक छिपे रहते हैं, जब तक आप [थर्ड-पार्टी इंपोर्ट की इजाज़त देना](personal-extensions.md#allow-third-party-imports) में बताए दोनों सुरक्षा स्टेप पूरे नहीं कर लेते: `.env` में `ENABLE_EXTERNAL_EXTENSIONS=true`, और **Settings → Advanced → Danger Zone** (सेटिंग्स → एडवांस्ड → डेंजर ज़ोन) में **Allow third-party extension imports** (थर्ड-पार्टी एक्सटेंशन इंपोर्ट की इजाज़त दें)।
 
-एक्सटेंशन इंपोर्ट और मैनेज करने के लिए localhost एक्सेस या एडमिन सीक्रेट भी चाहिए। फ़ोन, LAN पते या रिमोट ब्राउज़र से इस्तेमाल करने के लिए सर्वर पर `ADMIN_SECRET` सेट करें और वही वैल्यू **Settings → Advanced → Admin Access** (सेटिंग्स → एडवांस्ड → एडमिन एक्सेस) में भरें।
+एक्सटेंशन इंपोर्ट और मैनेज करने के लिए localhost एक्सेस या एडमिन सीक्रेट भी चाहिए। फ़ोन, LAN पते या रिमोट ब्राउज़र से इस्तेमाल करने के लिए सर्वर पर `ADMIN_SECRET` सेट करें और वही वैल्यू **Settings → Advanced → Server & Updates → Admin Access** (सेटिंग्स → एडवांस्ड → सर्वर और अपडेट → एडमिन एक्सेस) में भरें।
 
 काम पूरा कर सकने वाला सबसे कम अधिकारों वाला रनटाइम चुनें:
 
@@ -97,7 +97,7 @@ marinara.onCleanup(() => panel.remove());
 1. **Settings → Addons → External Extensions** (सेटिंग्स → ऐडऑन → बाहरी एक्सटेंशन) खोलें।
 2. **Import Extension Folder** (एक्सटेंशन फ़ोल्डर इंपोर्ट करें) चुनकर `Hello Panel` चुनें, या फ़ोल्डर की ZIP बनाकर उसे **Import Extension File** (एक्सटेंशन फ़ाइल इंपोर्ट करें) से इंपोर्ट करें।
 3. बंद ड्राफ़्ट खोलकर उसके मैनिफ़ेस्ट और JavaScript की जाँच करें।
-4. **Review and Run** चुनें और ठीक वही हैश मंज़ूर करें जो दिखाया गया है।
+4. **Enable** (चालू करें) चुनें, दिखाया गया हैश जाँचें और **Run Exact Code** (हूबहू कोड चलाएँ) चुनें।
 5. Extensions मेन्यू खोलकर **Hello Panel** चुनें।
 
 यही चलने वाला उदाहरण रिपॉज़िटरी में `docs/examples/personal-extensions/browser-minimal/` पर है।
@@ -119,6 +119,7 @@ marinara.onCleanup(() => panel.remove());
 | `ui.registerContribution(options)` | सुरक्षित बटन, Extensions मेन्यू आइटम या Marinara का रेंडर किया पैनल जोड़ना |
 | `ui.showWindow(options)` | सीमित iframe विंडो खोलना |
 | `dice.registerFormat(options)` | `/roll` में कोई नोटेशन जोड़ना; Marinara उसमें बताए गए डाइस रोल करता है |
+| `estimateTextTokens(text)` | किसी टेक्स्ट में कितने टोकन हैं, इसका अनुमान लगाना |
 | `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` | मैनेज किए गए टाइमर, जो एक्सटेंशन रुकने पर हट जाते हैं |
 | `onCleanup(callback)` | अतिरिक्त क्लीनअप लॉजिक रजिस्टर करना |
 
@@ -150,7 +151,7 @@ marinara.onCleanup(() => panel.remove());
 
 ### Browser Extension क्या कर सकता है
 
-Browser Extension अपने अलग Worker में चलता है, जो opaque-origin वाले सैंडबॉक्स्ड iframe के अंदर होता है। यह Marinara के पेज, DOM, कुकी, ब्राउज़र स्टोरेज, origin API या नेटवर्क तक नहीं पहुँच सकता। इसकी क्षमताएँ ये हैं: एक्सटेंशन का निजी स्टोरेज, लॉगिंग, मैनेज किए गए टाइमर, क्लीनअप रजिस्टर करना, सीमित विंडो, होस्ट में कंट्रिब्यूशन के सुरक्षित स्लॉट, और चालू चैट और कैरेक्टर ID का सिर्फ़-पढ़ने वाला स्नैपशॉट। चालू कैरेक्टर कार्ड या चुने हुए पर्सोना के चुनिंदा फ़ील्ड इसे तभी मिलते हैं, जब उनसे जुड़ी परमिशन घोषित और मंज़ूर हों।
+Browser Extension अपने अलग Worker में चलता है, जो opaque-origin वाले सैंडबॉक्स्ड iframe के अंदर होता है। यह Marinara के पेज, DOM, कुकी, ब्राउज़र स्टोरेज, origin API या नेटवर्क तक नहीं पहुँच सकता। इसकी क्षमताएँ ये हैं: एक्सटेंशन का निजी स्टोरेज, लॉगिंग, मैनेज किए गए टाइमर, क्लीनअप रजिस्टर करना, सीमित विंडो, होस्ट में कंट्रिब्यूशन के सुरक्षित स्लॉट, डाइस फ़ॉर्मैट, टेक्स्ट के टोकन का अनुमान, और चालू चैट और कैरेक्टर ID का सिर्फ़-पढ़ने वाला स्नैपशॉट। चालू कैरेक्टर कार्ड या चुने हुए पर्सोना के चुनिंदा फ़ील्ड इसे तभी मिलते हैं, जब उनसे जुड़ी परमिशन घोषित और मंज़ूर हों।
 
 एक्सटेंशन `marinara.ui.registerContribution(...)` से टॉप बार या साइड पैनल में एक्शन, Extensions मेन्यू में आइटम और दाईं तरफ़ टिके रहने वाले पैनल जोड़ सकते हैं। Marinara इन सतहों को मौजूदा थीम और कंट्रोल के एक तय सेट से रेंडर करता है: हेडिंग, टेक्स्ट, प्रीफ़ॉर्मैटेड आउटपुट, बटन, टेक्स्ट इनपुट, सिलेक्ट, टॉगल, स्लाइडर, कलर कंट्रोल और स्पेसर। एक्सटेंशन सिर्फ़ सामग्री और स्टेट देता है, HTML, CSS, URL, React कंपोनेंट या होस्ट के इवेंट हैंडलर कभी नहीं।
 
@@ -198,7 +199,7 @@ const panel = marinara.ui.registerContribution({
 marinara.onCleanup(() => panel.remove());
 ```
 
-छोटे एक्शन के लिए `kind: "button"` और Extensions मेन्यू के एक्शन के लिए `kind: "menu-item"` इस्तेमाल करें। Command Center (कमांड सेंटर) की ऐसी एंट्री के लिए `kind: "command"` इस्तेमाल करें, जो उसी एक्सटेंशन रिविज़न का कोई मौजूदा कंट्रिब्यूशन चालू करती है। कमांड के लिए `targetContributionId` ज़रूरी है, और उसमें `onActivate` या `onEvent` इस्तेमाल नहीं हो सकते।
+छोटे एक्शन के लिए `kind: "button"` और Extensions मेन्यू के एक्शन के लिए `kind: "menu-item"` इस्तेमाल करें। सर्च बार (<kbd>Ctrl</kbd>+<kbd>K</kbd>) की ऐसी एंट्री के लिए `kind: "command"` इस्तेमाल करें, जो उसी एक्सटेंशन रिविज़न का कोई मौजूदा कंट्रिब्यूशन चालू करती है। कमांड के लिए `targetContributionId` ज़रूरी है, और उसमें `onActivate` या `onEvent` इस्तेमाल नहीं हो सकते।
 
 ```js
 marinara.ui.registerContribution({
@@ -264,7 +265,7 @@ marinara.onCleanup(unsubscribe);
 
 चैट और कैरेक्टर ID हमेशा उपलब्ध रहते हैं और एक्सटेंशन को अपनी निजी स्टोरेज के लिए अलग नेमस्पेस बनाने देते हैं। `characters` और `persona` रिकॉर्ड फ़ील्ड के लिए [कॉन्टेक्स्ट की क्षमताएँ](#context-capabilities) में दी गई वैकल्पिक परमिशन चाहिए।
 
-कैरेक्टर के स्नैपशॉट में सिर्फ़ `id`, `name`, `description`, `personality`, `scenario`, `firstMessage`, `exampleDialogue`, `creator`, `characterVersion`, `tags`, `backstory`, `appearance`, `aboutMe` और `conversationDisplayName` आते हैं। पर्सोना के स्नैपशॉट में सिर्फ़ `id`, `name`, `description`, `personality`, `scenario`, `backstory`, `appearance`, `tags`, `aboutMe` और `conversationDisplayName` आते हैं। सैंडबॉक्स ब्रिज पार करने से पहले टेक्स्ट की लंबाई सीमित कर दी जाती है।
+कैरेक्टर के स्नैपशॉट में सिर्फ़ `id`, `name`, `description`, `personality`, `scenario`, `firstMessage`, `exampleDialogue`, `creator`, `characterVersion`, `tags`, `backstory`, `appearance`, `aboutMe` और `conversationDisplayName` आते हैं। पर्सोना के स्नैपशॉट में सिर्फ़ `id`, `source` (`persona` या `character`), `name`, `description`, `personality`, `scenario`, `backstory`, `appearance`, `tags`, `aboutMe` और `conversationDisplayName` आते हैं। सैंडबॉक्स ब्रिज पार करने से पहले टेक्स्ट की लंबाई सीमित कर दी जाती है।
 
 Marinara संदेश, क्रिएटर नोट, सिस्टम प्रॉम्प्ट, पोस्ट-हिस्ट्री निर्देश, कमेंट, अवतार के पाथ, पूरी कैरेक्टर या पर्सोना लाइब्रेरी, बिना घोषित फ़ील्ड, चैट का मेटाडेटा, डेटाबेस हैंडल, नेटवर्क एक्सेस या बदलाव करने वाले ऑपरेशन कभी नहीं भेजता। कॉन्टेक्स्ट के अपडेट मंज़ूर किए गए कोड हैश से बँधे रहते हैं, और तब भेजे जाते हैं जब चालू चैट, उसकी कैरेक्टर लिस्ट या उसका चुना हुआ पर्सोना बदलता है।
 

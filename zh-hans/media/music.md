@@ -10,7 +10,7 @@ Music DJ 只播放已经存在的歌曲。想让 Marinara 创作新的音乐和�
 
 开始之前：打开 **Agents**(智能体)，选择 **Agent Organizer**(智能体管理器)，安装 **Music DJ**。装好后它默认是关闭的，要像其他智能体一样为聊天开启。它可以用在 Roleplay(角色扮演) 聊天里，在 Game Mode 里通过一个单独的开关使用（[Music DJ 在 Game Mode 中的用法](#music-dj-in-game-mode)），在 Conversation 里则通过 **Music**(音乐) 命令使用（[Conversation 的 Music 命令](#the-conversation-music-command)）。
 
-它可以从三种来源播放。
+它可以从三种来源播放。可选智能体 **Procedural Music** 会加上第四种来源 **Procedural**，它自己作曲。
 
 | 来源 | 需要的账号 | 费用 | 适合 |
 |---|---|---|---|
@@ -24,7 +24,7 @@ Music DJ 的设置集中在一个地方。打开右侧的 **Agents** 面板，�
 
 ### 选择音乐来源
 
-在 **Music DJ** 编辑器里，**Music Player** 设置项有三个按钮：**Spotify**、**YouTube** 和 **Custom**。按钮下面有一行字显示当前启用的播放器，例如“Visible player: Spotify. Saved provider: Spotify.”这个选择对整个应用生效，不是按聊天保存的。**Custom** 从哪个文件夹播放，可以按聊天或角色分别设置：见[为聊天或角色使用不同的文件夹](#use-a-different-folder-for-a-chat-or-character)。
+在 **Music DJ** 编辑器里，**Music Player** 设置项为每种来源提供一个按钮，例如 **Spotify**、**YouTube** 和 **Custom**。按钮下面有一行字显示当前启用的播放器，例如“Visible player: Spotify. Saved provider: Spotify.”这个选择对整个应用生效，不是按聊天保存的。**Custom** 从哪个文件夹播放，可以按聊天或角色分别设置：见[为聊天或角色使用不同的文件夹](#use-a-different-folder-for-a-chat-or-character)。
 
 ## 设置 Spotify
 
@@ -128,15 +128,15 @@ Music DJ 使用它找到的第一个文件夹：先是这个聊天的文件夹�
 
 ## 使用音乐播放器
 
-**Music Player** 在电脑上是顶栏里的一个小胶囊，在手机上是可以拖动的小组件。要显示或隐藏它，打开 **Settings → General → App Behavior**(设置 → 常规 → 应用行为)，切换 **Music Player**。它默认开启。开着但没装 Music DJ 时，播放器会显示 **Download Music DJ Agent to configure**，并提供一个 **Agent Organizer** 按钮。
+**Music Player** 在电脑上是顶栏里的一个小胶囊，在手机上是可以拖动的小组件。要显示或隐藏它，打开 **Settings → General → App Behavior**(设置 → 常规 → 应用行为)，切换 **Music Player**。它默认开启。在安装 Music DJ 或 Procedural Music 之前，这个开关保持关闭，播放器也不显示。
 
 在全新的配置里，来源一开始是 **YouTube**。可以用播放器上的圆形来源切换按钮（提示文字为“Switch to ... player”）、编辑器里的 **Music Player** 按钮，或某个聊天的 **Music DJ** 设置来更换。
 
 播放器会显示曲目的封面或缩略图、标题，以及艺人或频道名。控件取决于来源。
 
-- **Spotify**：随机播放、**Previous**、播放或暂停、**Next**、循环、带静音的音量、**DJ**、笔记本电脑形状的 **Marinara player** 按钮，以及 **Music DJ setup** 齿轮。没连上 Spotify 时，播放器会显示“Spotify not connected”，点播放器会打开 **Music DJ setup**。
+- **Spotify**：随机播放、**Previous**、播放或暂停、**Next**、循环、带静音的音量、**DJ**、笔记本电脑形状的 **Marinara player** 按钮，以及 **Music DJ setup** 齿轮。没连上 Spotify 时，播放器会显示“Spotify not connected”。点击齿轮即可连接。
 - **YouTube**：播放或暂停、一个打开 16:9 小视频面板的箭头、**Stop**，以及带静音的音量。
-- **Custom**：播放或暂停和音量。
+- **Custom**：播放或暂停、**Stop**(停止)，以及带静音的音量。
 
 如果 Android 或 iPhone 应用直接在设备上运行 Marinara，只有在你看得到播放器时 YouTube 才会播放。播放器会随第一首歌在顶部栏下方打开。播放器被遮住、你离开应用，或点击 **Pause and hide video**(暂停并隐藏视频) 时，播放会暂停；再次看到播放器时会继续播放。iPhone 应用的播放器没有音量控件，因为 iOS 不允许应用更改 YouTube 的音量。请使用 iPhone 或 iPad 上的音量键。
 
@@ -155,7 +155,7 @@ DJ Mari 需要两个条件。
 
 ## Music DJ 在 Game Mode 中的用法
 
-Game Mode 有自己来自 Game Assets 的背景音乐。想改用 Music DJ，就在 Game 设置里打开 **Music DJ** 开关（“Use the Music DJ for this game instead of local music assets”）。它默认关闭。之后会有和 Roleplay 里一样的 **Spotify**、**YouTube**、**Custom** 选项和设置项。
+Game Mode 有自己来自 Game Assets 的背景音乐。想改用 Music DJ，就在 Game 设置里打开 **Music DJ** 开关（“Use the Music DJ for this game instead of local music assets”）。它默认关闭。Game 设置只会询问 Spotify 的 **Music source**(音乐来源)。和 Roleplay 里一样的 **Spotify**、**YouTube**、**Custom** 选项和设置项，在游戏 **Chat Settings** 的 **Music DJ** 卡片上。
 
 用 Spotify 时，每个场景之后，服务器会从你选的来源整理出一小批真实存在的候选曲目，再由 AI 从中挑一首。这样 AI 就不会编出不存在的歌。Game Mode 每次只循环播放一首。要为当前场景重新挑一首，打开 **Game controls**(游戏控制)，选择 **Retry Music DJ**。见[游戏控件](../game/getting-started.md#the-games-controls)。
 
@@ -168,7 +168,7 @@ Game Mode 有自己来自 Game Assets 的背景音乐。想改用 Music DJ，就
 1. 打开聊天的 **Commands**(命令) 一节，打开总的 **Commands** 开关。
 2. 打开 **Music**，它的说明是“Let characters play songs through the active Music Player”。
 
-之后角色就可以点名一首 Spotify 歌曲，或者为 YouTube 描述一段曲子，Marinara 会用当前来源播放。即使 Music DJ 在任何地方都没启用，这也能用。这类命令只需要连上 Spotify 或保存好 YouTube 密钥。如果 Spotify 没连上或没有播放权限，Spotify 点歌命令不会有任何反应，也不会报错。
+之后角色就可以点名一首 Spotify 歌曲，或者为 YouTube 描述一段曲子，Marinara 会用当前来源播放。Music DJ 必须已安装，但不用在聊天里启用。这类命令只需要连上 Spotify 或保存好 YouTube 密钥。如果 Spotify 没连上或没有播放权限，Spotify 点歌命令不会有任何反应，也不会报错。
 
 <a id="generate-music-and-sound-effects"></a>
 

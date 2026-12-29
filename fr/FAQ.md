@@ -57,13 +57,13 @@ Ouvre un chat Conversation, puis choisis **Schedule timezone** (fuseau horaire d
 
 Non. Un emploi du temps appartient au personnage : tous les chats Conversation avec ce personnage l'utilisent donc. Modifie-le dans **Character Editor → Convo → Weekly schedule** (éditeur de personnage → Convo → emploi du temps hebdomadaire).
 
-Pour obtenir des réponses immédiates dans un seul chat, désactive **Conversation schedules** (emplois du temps Conversation) dans les Chat Settings de ce chat. Un forçage manuel du statut, comme **dnd**, s'applique toujours, et il appartient au personnage dans tous les chats. Utilise **clear** pour le retirer.
+Pour obtenir des réponses immédiates dans un seul chat, désactive **Schedules** (emplois du temps) dans les Chat Settings de ce chat. Un forçage manuel du statut, comme **dnd**, s'applique toujours, et il appartient au personnage dans tous les chats. Utilise **clear** pour le retirer.
 
 ## Ai-je besoin d'une clé API pour utiliser Marinara ?
 
-Oui, pour les services d'IA en ligne. Une **clé API** est un code secret fourni par un service d'IA, qui permet à Marinara d'utiliser ton compte chez lui. Il te faut au moins un compte avant de pouvoir démarrer un chat. Ouvre **Connections** (Connexions), clique sur **Add** (ajouter), choisis un service, colle ta clé et clique sur **Connect** (connecter). Voir [Se connecter à un fournisseur d'IA](connections/connecting-to-a-provider.md).
+Oui, pour la plupart des services d'IA en ligne. Une **clé API** est un code secret fourni par un service d'IA, qui permet à Marinara d'utiliser ton compte chez lui. Il te faut au moins un compte avant de pouvoir démarrer un chat. Ouvre **Connections** (Connexions), clique sur **Add** (ajouter), choisis un service, colle ta clé et clique sur **Connect** (connecter). Voir [Se connecter à un fournisseur d'IA](connections/connecting-to-a-provider.md).
 
-Certaines options n'ont pas besoin de clé. Les options par abonnement (Claude, ChatGPT et Grok) se connectent via un outil en ligne de commande. Le **Built-in model** (modèle intégré) tourne sur ton ordinateur. Voir [Configuration du modèle intégré](connections/local-model.md).
+Certaines options n'ont pas besoin d'une clé à toi. **AI Horde** est gratuit et fonctionne sans compte sur ce service. Les options par abonnement (Claude, ChatGPT et Grok) se connectent via un outil en ligne de commande. Le **Built-in model** (modèle intégré) tourne sur ton ordinateur. Voir [Configuration du modèle intégré](connections/local-model.md).
 
 ## Quels fournisseurs d'IA sont pris en charge ?
 
@@ -133,7 +133,7 @@ Il transforme un texte d'histoire terminé en images. Installe **Storyboard** de
 
 ## Les personnages peuvent-ils parler à voix haute pendant un appel ?
 
-Oui, en mode Conversation. Il te faut un modèle pour la tâche **Voice** (voix) dans **Connections**. Pour les étapes, y compris la reconnaissance vocale pour ton micro, voir [Appels](conversation/calls.md).
+Oui, en mode Conversation. Installe **Calls** depuis **Agents → Agent Organizer**. Il te faut aussi un modèle pour la tâche **Voice** (voix) dans **Connections**. Pour les étapes, y compris la reconnaissance vocale pour ton micro, voir [Appels](conversation/calls.md).
 
 ## Marinara peut-il générer des images ?
 

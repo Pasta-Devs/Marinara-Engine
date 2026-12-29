@@ -9,9 +9,9 @@ Zanim zaczniesz: potrzebujesz klucza API (tajnego kodu, trochę jak hasło) od u
 1. Zainstaluj aplikację Marinara Engine i otwórz ją w przeglądarce. Wybierz swoją platformę w przewodniku [Instalacja aplikacji Marinara Engine](../INSTALLATION.md).
 2. Dodaj konto. Konto to jeden klucz API do jednej usługi AI. Zobacz [Łączenie z dostawcą AI](../connections/connecting-to-a-provider.md).
 3. Wybierz modele, których ma używać to konto. Ten sam przewodnik pokazuje, jak to zrobić.
-4. Utwórz albo zaimportuj postać. Otwórz panel **Characters** (postacie), a potem kliknij **New** (nowa), żeby otworzyć okno **Create Character** (tworzenie postaci), albo kliknij **Import** (import), żeby wczytać kartę z pliku. Zobacz [Tworzenie i edycja postaci](../characters/creating-and-editing-characters.md).
-5. Kliknij **Czaty** na górnym pasku, aby otworzyć listę czatów. Jej zakładki mają etykiety **CONVO**, **RP** i **GM**. Wybierz jedną z nich, a potem kliknij przycisk **+**. Ma nazwę **Nowa rozmowa**, **Nowy roleplay** lub **Nowa gra**, zależnie od zakładki.
-6. Przejdź przez okno konfiguracji, które się otworzy, a potem kliknij **Create Chat** (utworzenie czatu).
+4. Utwórz albo zaimportuj postać. Otwórz panel **Characters** (postacie), a potem kliknij **Add** (dodaj), żeby otworzyć okno **Create character** (utwórz postać), albo kliknij **Import / Export** (import / eksport), żeby wczytać kartę z pliku. Zobacz [Tworzenie i edycja postaci](../characters/creating-and-editing-characters.md).
+5. Kliknij **Czaty** na górnym pasku, aby otworzyć listę czatów. Jej zakładki mają etykiety **CONVO**, **RP** i **GM**. Wybierz jedną z nich, a potem kliknij **Add** (dodaj). Dymek przycisku pokazuje **Nowa rozmowa**, **Nowy roleplay** lub **Nowa gra**, zależnie od zakładki.
+6. Przejdź przez okno konfiguracji, które się otworzy. Jego ostatni przycisk to, zależnie od trybu, **Start Chatting** (rozpocznij czat), **Start** (rozpocznij) albo **Create world** (utwórz świat).
 
 Co zobaczysz: otworzy się nowy czat i możesz napisać pierwszą wiadomość.
 
@@ -50,9 +50,9 @@ Jeśli pobieranie się nie uda, kliknij **Try again** (spróbuj ponownie) albo *
 
 Ekran główny widać wtedy, gdy nie jest otwarty żaden czat. Wygląda jak przeglądarka internetowa: u góry są zakładki i skróty, a niżej widgety.
 
-- **Zakładki.** **Professor** otwiera asystentkę Professor Mari. Niektórzy zainstalowani agenci dodają własną zakładkę. Aby z dowolnej zakładki wrócić na stronę główną, kliknij **Home** (ekran główny) w lewym górnym rogu górnego paska. Jeśli w **Settings → Appearance → App** (ustawienia, wygląd, aplikacja) opcja **Sidebar side** (strona paska bocznego) jest ustawiona na **Left** (lewa), **Home** jest w prawym górnym rogu.
+- **Zakładki.** **Professor** otwiera asystentkę Professor Mari. Niektórzy zainstalowani agenci dodają własną zakładkę. Aby z dowolnej zakładki wrócić na stronę główną, kliknij **Home** (ekran główny) w lewym górnym rogu górnego paska. Jeśli w **Settings → Appearance → App Style** (ustawienia, wygląd, styl aplikacji) opcja **Sidebar side** (strona paska bocznego) jest ustawiona na **Left** (lewa), **Home** jest w prawym górnym rogu.
 - **Pasek wyszukiwania.** Na komputerze kliknij pasek pod zakładkami albo naciśnij <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> na Macu), żeby znaleźć czaty, postacie, ustawienia i nie tylko. Na telefonach, tabletach i w wąskich oknach ten pasek się nie pokazuje.
-- **Skróty.** Szybkie linki do **Discord**, **Support** (wsparcie), **Credits** (autorzy), **Documentation** (dokumentacja), **Tutorial** (samouczek), **Introduction to AI roleplay** (wprowadzenie do roleplayu z AI), **FAQ** (najczęstsze pytania), **Achievements** (osiągnięcia) i **Widgets** (widgety). Skrót **Achievements** jest widoczny tylko wtedy, gdy ustawienie Achievements jest włączone. Skróty pokazują się tylko na stronie głównej. Na telefonie, tablecie albo w wąskim oknie dotknij przycisku skrótów **Open bookmarks** (otwarcie skrótów) po lewej stronie zakładek, żeby zobaczyć je jako listę.
+- **Skróty.** Szybkie linki do **Discord**, **Support** (wsparcie), **Credits** (autorzy), **Documentation** (dokumentacja), **Tutorial** (samouczek), **Introduction to AI roleplay** (wprowadzenie do roleplayu z AI), **FAQ** (najczęstsze pytania), **Achievements** (osiągnięcia) i **Widgets** (widgety). Skrót **Achievements** jest widoczny tylko wtedy, gdy ustawienie Achievements jest włączone. Aplikacje na telefon mają też **Report a problem** (zgłoś problem). Gdy aplikacja na telefonie uruchamia Marinarę na samym telefonie, skrótu **Support** nie ma. Skróty pokazują się tylko na stronie głównej. Na telefonie, tablecie albo w wąskim oknie dotknij przycisku skrótów **Open bookmarks** (otwarcie skrótów) po lewej stronie zakładek, żeby zobaczyć je jako listę.
 
 Na środku widać logo, napis **Marinara Engine** i numer wersji. Pod nimi przyciski **Conversation**, **Roleplay** i **Game** rozpoczynają nowy czat w danym trybie.
 

@@ -32,7 +32,7 @@ Bevor du anfängst: Die Auswahl zeigt nur Lorebooks, deren **Category** (Kategor
 2. Tipp einen Teil des Namens ins Suchfeld.
 3. Klick auf das Lorebook. Ein Häkchen erscheint.
 4. Lass **Scope** (Geltungsbereich) auf **All chats with** mit dem Namen stehen oder ändere ihn (siehe unten).
-5. Klick auf **Assign** (Zuweisen).
+5. Klick auf **Assign lorebook** (Zuweisen).
 
 Das Lorebook steht jetzt in der Liste der zugewiesenen Lorebooks. Mit der Schaltfläche **Scope** in seiner Zeile änderst du den Geltungsbereich, mit dem Papierkorb-Symbol löst du die Verknüpfung. Klick auf den Namen, um das Lorebook zu öffnen.
 
@@ -48,7 +48,7 @@ Ein globales Lorebook kann nicht zusätzlich verknüpft werden. Siehe [Lorebooks
 | **Disabled for all chats** | Die Verknüpfung bleibt, aber das Lorebook schaltet sich nie ein. Nutze das zum Pausieren. |
 | **Specific chats** | Nur die Chats, die du in der Liste anhakst. Du musst mindestens einen anhaken, bevor du speichern kannst. |
 
-Um den Geltungsbereich später zu ändern, klick in der Zeile auf **Scope**, pass ihn an und klick erneut auf **Assign**.
+Um den Geltungsbereich später zu ändern, klick in der Zeile auf **Scope**, pass ihn an und klick erneut auf **Assign lorebook**.
 
 ## Ein Lorebook in eine Charakterkarte einbetten
 

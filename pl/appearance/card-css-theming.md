@@ -140,7 +140,7 @@ Tryby Roleplay i Conversation mają tę samą strukturę. Trzymaj się klas `mar
 | `[data-card-css] p`, `[data-card-css] span` | Akapity i elementy span w tekście. |
 | `[data-grouped]` | Kolejne wiadomości tej samej postaci. Tylko w trybie Conversation. Do pierwszej wiadomości w grupie użyj `[data-card-css]:not([data-grouped])`. |
 
-Żeby zmienić układ, otwórz **Settings → Appearance → Conversation** (ustawienia, wygląd, Conversation), potem **Conversation Display**, a potem **Chat Layout** (układ czatu). W układzie **Linear** styluj `.mari-message-content` (tekst) i `[data-card-css]` (wiersz), bo nie ma tam dymka.
+Żeby zmienić układ, otwórz **Settings → Appearance → Conversation Presentation → Chat Layout** (ustawienia, wygląd, prezentacja trybu Conversation, układ czatu). W układzie **Linear** styluj `.mari-message-content` (tekst) i `[data-card-css]` (wiersz), bo nie ma tam dymka.
 
 Ostylowany dymek:
 
@@ -162,7 +162,7 @@ Ostylowany dymek:
 
 ### Wskaźnik pisania
 
-W układzie **Linear** trybu Conversation wiersz "(name) is typing..." jest widoczny, gdy postać pisze.
+W układzie **Linear** trybu Conversation wiersz "(name) is typing…" jest widoczny, gdy postać pisze.
 
 | Selektor | Co obejmuje |
 | --- | --- |

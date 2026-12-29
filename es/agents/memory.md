@@ -58,7 +58,7 @@ El mismo ajuste impulsa la búsqueda semántica de los lorebooks (libros de tras
 ### Ver y gestionar las memorias guardadas
 
 1. Abre **Chat Settings → Memory Recall**.
-2. Haz clic en **Access memories for this chat** (Acceder a las memorias de este chat). Se abre la ventana **Memories for This Chat**. Con Advanced Memory activado, el visor permanece dentro del panel lateral de Roleplay.
+2. Haz clic en **Access memories for this chat** (Acceder a las memorias de este chat). Se abre la ventana **Memories for This Chat**. Con Advanced Memory activado, el visor permanece dentro del panel lateral **Chat Settings**.
 
 La ventana muestra el número de fragmentos guardados y un recuento aproximado de tokens (fragmentos de texto). Cada tarjeta de fragmento muestra su rango de fechas, el recuento de mensajes, cuándo se creó y un estado.
 
@@ -68,11 +68,11 @@ La ventana muestra el número de fragmentos guardados y un recuento aproximado d
 | **Waiting for vector** | La huella todavía se está creando. |
 | **Embedding unavailable** | Ninguna fuente de embeddings pudo construirla. |
 
-La barra de herramientas tiene iconos para exportar, importar, reconstruir y borrar memorias.
+La barra de herramientas tiene botones para exportar, importar, revectorizar y borrar memorias.
 
 - El icono de papelera de un fragmento abre **Forget Memory**. Confirma con **Forget**.
 - El icono de borrar todo abre **Clear Memories**. Confirma con **Clear**. Esto elimina las memorias de recuperación, no los mensajes de tu chat.
-- El icono de actualizar reconstruye cada fragmento a partir de los mensajes actuales. Úsalo después de cambiar el modelo de embeddings.
+- **Re-vectorize All** (Revectorizar todo) reconstruye cada fragmento a partir de los mensajes actuales. Úsalo después de cambiar el modelo de embeddings.
 - Exportar guarda un archivo `.marinara.json`. Importar acepta archivos `.json` o `.marinara` y los fusiona con las memorias existentes.
 
 <a id="what-memory-recall-adds"></a>
@@ -94,7 +94,7 @@ La vista previa en vivo de [Ver el prompt](../chats/peek-prompt.md) no ejecuta M
 
 ### Cómo se comporta Memory Recall
 
-- Marinara crea fragmentos en segundo plano después de cada respuesta mientras **Enable Memory Recall** está activado. Si está desactivado, solo los crea cuando el chat usa un [agente personalizado](custom-agents.md) que tiene **Vectors/embeddings** y la fuente **Recalled memories** (Recuerdos recuperados).
+- Marinara crea fragmentos en segundo plano después de cada respuesta mientras **Enable Memory Recall** está activado. Si está desactivado, solo los crea cuando el chat usa un [agente personalizado](custom-agents.md) que tiene **Access vectors and embeddings** (Acceder a vectores y embeddings) y la fuente **Recalled memories** (Recuerdos recuperados).
 - Un fragmento necesita al menos 5 mensajes nuevos antes de crearse.
 - Las coincidencias débiles se omiten, así que la recuperación puede no devolver nada aunque existan memorias. Solo se usa una pequeña parte del prompt para las memorias recuperadas.
 - Después de cambiar el modelo de embeddings, los fragmentos antiguos dejan de coincidir. Reconstrúyelos.
@@ -130,7 +130,7 @@ Cada resumen automático cubre solo los mensajes que todavía no cubre ningún r
 
 ### Prompt de resumen, proveedor y tamaño de salida
 
-- **Summary Prompt**: haz clic en **Edit** para cambiar las instrucciones que usa la IA. Haz clic en **Templates** para gestionar los prompts guardados con **New template**, **Duplicate**, **Edit** y **Delete**. Las plantillas son globales: elegir una en un chat de Roleplay cambia el prompt de todos los chats de Roleplay.
+- **Summary Prompt**: elige un prompt guardado en la lista. **Edit** abre los prompts para que cambies las instrucciones que usa la IA, añadas uno con **New template**, o dupliques, edites y elimines los guardados. Las plantillas son globales: elegir una en un chat de Roleplay cambia el prompt de todos los chats de Roleplay.
 - **Summary Provider** (Proveedor de resúmenes): la cuenta que escribe los resúmenes. Usa primero tu cuenta de agentes predeterminada y, en segundo lugar, la del propio chat.
 - **Maximum output size**: qué longitud puede tener un resumen. El valor predeterminado es 4096 tokens. El rango va de 1 a 32768.
 
@@ -284,7 +284,7 @@ Advanced Memory Recall es un modo opcional que gestiona conjuntamente la ventana
 | Los fragmentos muestran **Waiting for vector** | Dales tiempo. Las huellas se construyen después de las respuestas mientras **Enable Memory Recall** está activado. |
 | Nada parece relacionado | La recuperación solo agrega memorias muy relacionadas. No agregar nada es normal. |
 | Memory Recall no agrega nada mientras el chat es corto | Es lo esperado. Solo agrega mensajes que ya no caben en la ventana de contexto. Consulta [Qué agrega Memory Recall](#what-memory-recall-adds). |
-| La recuperación empeoró después de cambiar de modelo de embeddings | Usa el icono de reconstruir en **Memories for This Chat**. |
+| La recuperación empeoró después de cambiar de modelo de embeddings | Haz clic en **Re-vectorize All** en **Memories for This Chat**. |
 | Los resúmenes no se generan | El chat necesita una cuenta de texto que funcione. Chat Summary usa **Summary Provider**. Si ninguna funciona, se omite la generación. |
 | Los resúmenes de IA nunca aparecen | Puede que **Review Agent Outputs** esté esperando tu aprobación. |
 | Un resumen está atascado | Los resúmenes fallidos se reintentan tras un retardo. Ejecuta **Backfill Summary** (Roleplay) o **Backfill** (Conversation). |

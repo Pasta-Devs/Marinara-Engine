@@ -15,7 +15,7 @@ Este é o jeito mais rápido. No computador, o **Quick Persona Switcher** (troca
 
 As personas ficam agrupadas por pasta. As que não têm pasta aparecem em **Ungrouped** (sem grupo).
 
-No celular, a troca de persona divide o mesmo menu com a troca de conexão. Toque na seta do **Quick Switcher** (troca rápida) perto da caixa de mensagem e abra a aba **Personas**. A aba **Connections** (Conexões) fica nesse mesmo menu.
+No celular, a troca de persona divide o mesmo menu com a troca de conexão. Toque na seta do **Quick Switcher** (troca rápida) perto da caixa de mensagem e abra a aba **Personas**. A aba **Models** (modelos) fica nesse mesmo menu.
 
 Trocar de persona no meio de um chat não reescreve as mensagens anteriores. Cada mensagem já enviada mantém a persona usada no envio.
 
@@ -23,14 +23,14 @@ Trocar de persona no meio de um chat não reescreve as mensagens anteriores. Cad
 
 1. Abra **Chat Settings** (configurações do chat) pelo botão no canto superior direito do chat, a menos que você o tenha movido.
 2. Localize a seção **Persona**. O texto de ajuda começa com "Your persona defines who you are in this chat."
-3. Clique em **Choose Persona** (escolher a persona). O botão passa a mostrar **Change Persona** (trocar a persona) depois que uma persona é definida. Antes disso, a seção diz "No persona selected."
+3. Clique em **Choose Persona** (escolher a persona). Depois que uma persona é definida, clique na própria persona para trocá-la.
 4. Pesquise no seletor (texto de exemplo **Search personas**) e clique em uma persona.
 
 Para remover a persona, clique no X ao lado dela ou escolha **None** no seletor.
 
 Se não funcionou: você só pode escolher personas que já criou. Crie uma primeiro ou use **Create your persona** (criar a sua persona) no seletor (veja [Player Setup](interactive-onboarding.md)).
 
-No Game Mode, essa seção descreve a sua equipe dentro do jogo, mas continua com o rótulo **Persona**.
+No Game Mode, você escolhe a sua persona na seção **Party** (grupo), junto com os personagens do seu grupo.
 
 <a id="color-your-name-in-messages"></a>
 

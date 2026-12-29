@@ -57,6 +57,7 @@ packages/client/src/localization/locales/en.json
 - 값만 번역합니다. 의미 기반 키의 이름은 바꾸지 마세요.
 - `{{name}}` 같은 치환 토큰과 `<strong>` 같은 서식 태그는 그대로 두세요.
 - 번역 키는 알파벳순으로 유지하세요.
+- 영어의 `_one`과 `_other` 키보다 복수형이 많은 언어도 있습니다. 빠진 형태는 추가 키로 넣으세요. 예를 들어 폴란드어에는 `chats.count_few`와 `chats.count_many`를 넣습니다. 생략한 형태에는 `_other` 텍스트가 표시됩니다.
 - Marinara Engine 같은 제품명은 프로젝트가 공식 현지 이름을 채택하기 전까지 그대로 두세요.
 - `en.json`의 의미와 어조를 맞추고, 영어 원문에 없는 동작이나 약속을 덧붙이지 마세요.
 - 번역한 라벨이 데스크톱과 모바일 화면에 들어가는지 확인하세요.
@@ -158,7 +159,7 @@ pnpm localization:ui-check
 설정 검색, 옴니바, Professor Mari는 `packages/client/src/lib/settings-registry.ts`의 `SETTINGS_SEARCHABLE_CONTROLS`에서
 설정 이름을 읽습니다. 그곳의 각 컨트롤에는 영어 `label`, `description`과 함께 `labelKey`, `descriptionKey`가 붙어 있습니다.
 영어 텍스트가 같으면 컨트롤의 기존 키를 재사용하세요. 그렇지 않으면 컨트롤 ID를 camelCase로 써서
-`settings.search.<id>.label` 또는 `.description`을 `en.json`에 추가하세요(예: `settings.search.hideChatHelpButton.description`).
+`settings.search.<id>.label` 또는 `.description`을 `en.json`에 추가하세요(예: `settings.search.musicPlayer.description`).
 컨트롤에 키가 없거나, 키가 `en.json`에 없거나, 레지스트리의 영어가 `en.json` 텍스트와 더 이상 일치하지 않으면
 `pnpm localization:check`가 실패합니다.
 

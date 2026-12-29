@@ -15,7 +15,7 @@ Marinara sama rozpoznaje rodzaj pliku i nie potrzebujesz konta ani klucza API.
 ## Importowanie lorebooka
 
 1. Otwórz panel **Lorebooks** (lorebooki).
-2. Kliknij ikonę strzałki pobierania w górnym rzędzie, środkową z trzech ikon. Jej podpowiedź brzmi **Import**. Ikona plusa to **New**, a ikona znacznika to **Select**.
+2. Kliknij **Import / Export** (importuj / eksportuj), a potem **Import**.
 3. W oknie **Importuj lorebook** dotknij albo kliknij pole z napisem **Drop one or more lorebook files here or click to browse** i wskaż pliki. Na komputerze możesz też upuścić pliki na to pole. Możesz wybrać kilka naraz i łączyć różne typy plików.
 4. Poczekaj, aż okno samo się zamknie. Komunikat podaje nazwę lorebooka albo liczbę zaimportowanych. Nowe lorebooki są w panelu **Lorebooks**.
 5. Jeśli okno pozostaje otwarte, przeczytaj uwagę przy każdym pliku, a potem kliknij **Close**. Dzieje się tak, gdy import pliku się nie udał (czerwony znak z błędem) albo gdy Marinara przeniosła wpisy w inne miejsce promptu, na przykład te, które SillyTavern umieszcza obok notatki autora.
@@ -57,9 +57,9 @@ Zaimportowany lorebook od razu działa ze słowami kluczowymi. Jeśli korzystasz
 
 ## Eksportowanie wielu lorebooków naraz
 
-1. W panelu **Lorebooks** kliknij ikonę znacznika (**Select**).
+1. W panelu **Lorebooks** kliknij **Import / Export**, a potem **Export**.
 2. Zaznacz każdy lorebook, który chcesz wyeksportować.
-3. Kliknij **Export** na pasku na dole. Otwiera się okno **Eksportuj lorebook**.
+3. Kliknij **Export**; przycisk pokazuje, ile lorebooków jest zaznaczonych. Otwiera się okno **Eksportuj lorebook**.
 4. Wybierz format. Przeglądarka pobiera jedno archiwum zip z jednym plikiem na lorebook w tym formacie, na przykład `marinara-lorebooks.zip`.
 
 Gdy zaznaczysz jeden lorebook, otrzymasz jego plik bez archiwum zip. Żeby ponownie wczytać archiwum zip, zaimportuj je w oknie **Importuj lorebook**. Użyj formatu **Marinara Native**, żeby przywrócić każde pole i każdy folder.

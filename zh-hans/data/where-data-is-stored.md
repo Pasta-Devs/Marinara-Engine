@@ -38,11 +38,11 @@ Marinara 运行在你自己的电脑上，角色、聊天和设置都保存在�
 | `knowledge-sources` | 你为知识智能体上传的文件 |
 | `game-assets` | Game Mode 素材 |
 | `game-scene-videos` | Game Mode 场景视频 |
-| `conversation-call-character-videos` | Conversation(对话模式) 通话中使用的角色视频 |
+| `package-data` | 已安装智能体的文件，每个智能体一个文件夹，例如通话片段和音效、长期记忆 |
 | `custom-emojis` | 自定义 emoji 图片 |
 | `custom-stickers` | 自定义贴纸图片 |
 | `notification-sounds` | 你自定义的通知音 |
-| `long-term-memory` | 长期记忆智能体的数据 |
+| `conversation-call-character-videos`, `long-term-memory` | 这些智能体的旧版本留下的通话片段和长期记忆 |
 | `lorebooks/images`、`prompts/images`、`agents/images`、`connections/images` | 附加在世界书、预设、智能体和账号上的图片 |
 
 数据文件夹里还有 `backups/`（你的[自动备份](backup-and-restore.md#automatic-backups)）、加密密钥文件，以及存放从 **Agent Organizer** 安装的智能体的 `capability-packages/`（见[智能体仓库与外部扩展](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)）。登录信息和已登录的浏览器分别保存在 `.remote-login.json` 和 `.remote-sessions.json` 里，管理员密钥的指纹保存在 `.admin-secret.json` 里。**Download Backup** 会包含表格中的所有文件夹、`storage` 文件夹以及密钥文件。开发者可以阅读[文件原生存储](../development/file-storage.md)。

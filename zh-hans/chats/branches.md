@@ -9,7 +9,7 @@
 1. 点一下消息（在电脑上把鼠标指向它），调出消息操作栏。
 2. 点击 **Branch from here**(从这里分支)，图标是一个小的分叉符号。
 
-Marinara 会把截至这条消息（含这条）的聊天复制成一个名为 **New Branch** 的新分支。之后可以改名。
+Marinara 会把截至这条消息（含这条）的聊天复制成一个新分支。在 Conversation 和 Roleplay 中，**Create a new branch?**(要创建新分支吗？) 对话框会先根据这条消息建议一个名称。可以直接用，也可以自己输入，然后点击 **Create branch**(创建分支)。在 Game 中，新分支名为 **New Branch**。之后可以改名。
 
 新分支：
 
@@ -74,7 +74,7 @@ Marinara 会把截至这条消息（含这条）的聊天复制成一个名为 *
 
 这只会删掉这个分支和它的消息，其他分支保持不变。
 
-有两个或更多分支时，区域底部会出现 **Delete All Branches**(删除全部分支)。它会问“Delete all N branches? This cannot be undone.”用 **Delete All**(全部删除) 确认。也可以从聊天列表动手：删除带分支的聊天时，会提供 **Delete This Branch Only**(只删除这个分支) 和 **Delete All N branches**(删除全部 N 个分支)。见[管理聊天列表](managing-chats.md#delete-a-chat)。
+有两个或更多分支时，区域底部会出现 **Delete All Branches**(删除全部分支)。它会问“Delete all N branches? This cannot be undone.”用 **Delete All**(全部删除) 确认。也可以从聊天列表动手：删除带分支的聊天时，会提供 **Delete This Branch Only**(只删除这个分支) 和 **Delete All N Branches**(删除全部 N 个分支)。见[管理聊天列表](managing-chats.md#delete-a-chat)。
 
 ### 把文件导入成新分支
 

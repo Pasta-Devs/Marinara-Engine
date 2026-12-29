@@ -7,14 +7,17 @@ O painel **Characters** (personagens) é a lista do painel lateral com todos os 
 No topo do painel, você pode:
 
 - Clicar em **Download** (baixar) para abrir o [Card Browser](bot-browser.md) e encontrar personagens em sites públicos.
-- Clicar em **Open Library** (abrir a biblioteca) para abrir uma grade maior, em página inteira, com os mesmos personagens.
-- Clicar em **New** (o ícone de mais) para abrir a janela **Create character**.
-- Clicar em **Import** (o ícone de download) para importar um arquivo de personagem. Veja [Importar e exportar cards de personagem](import-export.md).
-- Clicar em **Select** (o ícone de check) para ligar o modo de seleção e agir em lote.
-
-A biblioteca completa preserva o card selecionado, a ordenação e a posição da rolagem quando você abre um personagem para editar e volta.
+- Clicar em **Add** (adicionar) para abrir a janela **Create character** (criar personagem).
+- Clicar em **Import / Export** (importar / exportar) para importar arquivos de personagem ou exportar vários personagens. Veja [Importar e exportar cards de personagem](import-export.md).
+- Clicar em **More actions** (mais ações, o botão **⋯** ao lado do menu de ordenação) e escolher **Select characters** (selecionar personagens) para ligar o modo de seleção e agir em lote.
 
 Cada linha mostra o avatar, o nome, uma linha de título opcional, o criador e a versão, até 3 tags e uma estimativa aproximada de tokens. Um pequeno selo de estrela marca um favorito. Passe o mouse sobre uma linha para ver **Duplicate** (duplicar) e **Delete** (excluir). Se você tiver muitos personagens, clique em **Load more** (carregar mais), no rodapé, para carregar a próxima página.
+
+### Visualização em grade
+
+Os botões **List view** (visualização em lista) e **Grid view** (visualização em grade) ficam no fim do título **Characters**, acima da lista. O Marinara lembra sua escolha em cada painel.
+
+A grade mostra uma imagem de cada personagem, com mais colunas quanto mais largo o painel. Clique em uma imagem para ver o card maior. Ali, **Edit Character** (editar personagem) abre o editor e **Chat Now** (conversar agora) inicia um chat.
 
 ### Deixar o painel Characters flutuando (computador)
 
@@ -34,7 +37,7 @@ Digite na caixa de busca no topo. O texto de exemplo é **Search characters/tags
 | `-vampire` | O mesmo, para uma tag de uma palavra só. As aspas podem ficar de fora. |
 | `mage -tag:"villain"` | Cards que correspondem a "mage", sem os que têm a tag "villain". |
 
-A busca comum por frases continua funcionando. A mesma busca funciona na Character Library em página inteira e para personas.
+A busca comum por frases continua funcionando. A mesma busca funciona para personas.
 
 ## Ordenação
 
@@ -59,8 +62,8 @@ Para definir uma ordem manual, arraste uma linha para cima ou para baixo, ou pre
 
 As pastas agrupam personagens relacionados, por exemplo por história ou série, para que uma lista longa fique mais fácil de percorrer. O uso é opcional.
 
-1. Clique em **New Folder** (nova pasta). Aparece uma pasta chamada **unnamed**.
-2. Renomeie a pasta: dê um duplo clique ou um toque duplo nela, ou selecione-a e pressione <kbd>F2</kbd>. Digite o novo nome e pressione <kbd>Enter</kbd>.
+1. Clique em **New Folder** (nova pasta), digite um nome e clique em **Create** (criar).
+2. Para renomear a pasta depois, dê um duplo clique ou um toque duplo nela, ou selecione-a e pressione <kbd>F2</kbd>. Digite o novo nome e pressione <kbd>Enter</kbd>.
 3. Arraste a linha de um personagem para cima da pasta para colocá-lo dentro dela. Assim que existir uma pasta, uma linha de ajuda mostra **Drag and drop characters to folders, double-click or double-tap to rename**.
 
 Para tirar um personagem, passe o mouse sobre a linha dele dentro da pasta e clique no botão de remover da pasta, ou arraste-o para fora. Clique em uma pasta para expandir ou recolher. O número ao lado do nome indica quantos personagens ela tem.
@@ -107,24 +110,27 @@ Você também pode escolher **Favorites** no menu suspenso de ordenação para l
 
 As tags são etiquetas como `fantasy` ou `slow burn`. Você as adiciona no editor de personagem. Veja [Informações básicas](creating-and-editing-characters.md#basics). No painel, clique em um chip de tag em qualquer linha para filtrar a lista aos personagens que compartilham essa tag.
 
-Quando os seus personagens têm tags, aparece um botão **Tags** com uma contagem, como **Tags (12)**. Clique nele para expandir a lista completa:
+Quando os seus personagens têm tags, aparece um botão **Tags** com uma contagem, como **Tags (12)**. Clique nele para abrir a lista completa:
 
-- Clique em uma tag para incluí-la como filtro. Com várias tags selecionadas, um personagem corresponde se tiver qualquer uma delas.
-- Clique no X de uma tag para excluí-la de todos os personagens que a têm. Marinara pede confirmação: **Remove tag "name" from all characters?**
+- Clique em uma tag para incluí-la como filtro. Clique de novo para excluí-la do resultado e uma terceira vez para limpar.
+- Com várias tags incluídas, **All (AND)** (o padrão) mostra os personagens que têm todas elas. **Any (OR)** mostra os que têm pelo menos uma.
+- Clique no botão de lixeira de uma tag para excluí-la de todos os personagens que a têm. Marinara pede confirmação: **Remove tag "name" from all characters?**
 - **Clear** (limpar) aparece assim que um filtro de tag está ativo. Clique nele para limpar os filtros de tag.
 
-Para esconder uma tag em vez disso, use `-tag:` na caixa de busca, como mostrado em [Busca](#search).
+Você também pode excluir uma tag do resultado com `-tag:` na caixa de busca, como mostrado em [Busca](#search).
 
 <a id="export-or-delete-many-characters"></a>
 
 ## Exportar ou excluir vários personagens
 
-1. Clique em **Select** no topo do painel. Uma caixa de seleção aparece em cada linha.
+1. Clique em **More actions** (o botão **⋯** ao lado do menu de ordenação) e depois em **Select characters**. Uma caixa de seleção aparece em cada linha.
 2. Clique nos personagens que você quer. O cabeçalho do painel mostra quantos estão selecionados.
 3. Use a barra de ações no rodapé.
 
-A barra de ações tem dois botões:
+A barra de ações tem estes botões:
 
+- **Move** (mover) coloca os personagens selecionados em uma pasta.
+- **Tags** adiciona, remove ou renomeia tags em todos eles.
 - **Export** (exportar) abre a janela **Export Character** (exportar personagem), onde você escolhe um formato. Marinara baixa um zip com um arquivo por personagem, ou apenas o arquivo daquele personagem quando só um está selecionado. Veja [Exportar vários personagens de uma vez](import-export.md#export-many-characters-at-once).
 - **Delete** remove os personagens selecionados. Marinara pede confirmação antes: **Delete N characters?**
 

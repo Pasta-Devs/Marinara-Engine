@@ -8,16 +8,17 @@ Illustrator는 후처리 에이전트이므로 AI가 답변을 마칠 때마다 
 
 모든 메시지를 그리지는 않습니다. 이미지를 하나 만든 뒤에는 기본적으로 수락된 사용자 메시지와 어시스턴트 메시지가 5개 쌓일 때까지 기다려야 다음 이미지를 만들 수 있습니다. Roleplay 채팅마다 이 수를 바꿀 수 있습니다. 답변을 스와이프하거나 재생성해도 이 수는 늘어나지 않습니다. 그림으로 남길 만한 순간이 아니라고 판단하면 건너뜁니다.
 
-Roleplay(롤플레이)와 Game Mode(게임 모드) 채팅에서 동작합니다. 설치하면 Conversation(대화) 셀카와 [동영상 메시지](../conversation/selfies.md#video-messages)도 함께 추가됩니다. 이 가이드의 설정은 Roleplay 기준입니다. Game Mode는 스위치 하나를 씁니다([Game Mode](#game-mode-the-game-illustrator-toggle) 참고).
+Roleplay(롤플레이)와 Game Mode(게임 모드) 채팅에서 동작합니다. 설치하면 Conversation(대화) 셀카와 [동영상 메시지](../conversation/selfies.md#video-messages)도 함께 추가됩니다. 이 가이드의 설정은 Roleplay 기준입니다. Game Mode에는 자체 스위치와 옵션이 있습니다([Game Mode](#game-mode-the-game-illustrator-toggle) 참고).
 
 ## 시작하기 전에
 
 Illustrator는 프롬프트를 쓰지만, 그림은 별도의 이미지 모델이 그립니다. 이미지 모델이 하나 필요합니다. [이미지 생성 제공자와 설정](image-providers.md)을 참고하세요.
 
-이미지 모델을 지정하는 방법은 두 가지입니다.
+이미지 모델을 지정하는 방법은 다음과 같습니다.
 
 1. **Connections**(연결) 패널의 **Jobs**(작업) 탭에서 **Images**(이미지) 작업을 설정하세요.
 2. 또는 Illustrator의 **Open Setup**(설정 열기) 화면에서 Illustrator 전용 이미지 모델을 지정하세요.
+3. 또는 **Chat Settings**의 Illustrator 카드에 있는 **Image model**(이미지 모델)에서 이 채팅에만 쓸 모델을 고르세요.
 
 이미지 모델을 찾을 수 없으면 그림 생성이 실패하고 앱이 모델을 고르라고 요청합니다.
 
@@ -36,11 +37,11 @@ Illustrator는 프롬프트를 쓰지만, 그림은 별도의 이미지 모델�
 
 ### Game Mode: Game Illustrator 토글
 
-Game Mode에는 **Prompt Mode**(프롬프트 모드)나 **Prompt Model**(프롬프트 모델) 옵션이 없습니다. 게임의 **Chat Settings**를 열고 **Game Illustrator**(게임 Illustrator)를 켜세요("Auto-generate scene illustrations, NPC portraits, and location backgrounds during gameplay").
+Game Mode에는 **Prompt Mode**(프롬프트 모드) 목록이 없습니다. 게임의 **Chat Settings**를 열고 **Agents**(에이전트) 아래에서 **Illustrator**를 찾아 **Game Illustrator**(게임 Illustrator)를 켜세요. 플레이하는 동안 장면 일러스트, 캐릭터 초상화, 장소 배경을 만듭니다. 켜면 그 아래에 **Automatic Visuals**(자동 비주얼), **Prompt Model**(프롬프트 모델) 같은 나머지 옵션이 나타납니다.
 
 ## 그림체 고르기
 
-**Prompt Mode** 선택기(카드에는 **Prompt**로 표시됨)는 Illustrator가 쓰는 모든 프롬프트의 그림체를 정합니다. 새 Illustrator는 **Background**로 시작합니다.
+**Prompt Mode** 선택기(카드에는 **Prompt**로 표시됨)는 Illustrator가 쓰는 모든 프롬프트의 그림체를 정합니다. 새 Illustrator는 **Illustration**으로 시작합니다.
 
 | 그림체 | 그리는 것 |
 | --- | --- |
@@ -78,7 +79,7 @@ Game Mode에는 **Prompt Mode**(프롬프트 모드)나 **Prompt Model**(프롬�
 
 **Send Avatar References**(아바타 참조 전송)는 캐릭터와 페르소나의 아바타나 스프라이트를 참조 이미지로 이미지 서비스에 보내, 모델이 얼굴이나 복장을 따라 그릴 수 있게 합니다. 참조 이미지를 받지 않는 서비스도 있습니다. Roleplay 채팅에서는 **Attach Card Appearance**와 같은 목록입니다. 동영상을 포함하면 **First frame**(첫 프레임)이 **Prompt only**인 클립은 캐릭터의 아바타나 스프라이트에서 시작하며, 선택지는 **Prompt only (avatar from Send Avatar References)**로 표시됩니다.
 
-[Character Sheet](../characters/sprites.md#character-sheet) 아래의 **Use as reference for illustrations**(일러스트 참조로 사용)를 켠 캐릭터나 페르소나는 아바타 대신 그 시트를 보냅니다. 시트는 **Send Avatar References**가 꺼져 있어도 일러스트에 보냅니다. 이때는 시트만 보내고 아바타나 스프라이트는 보내지 않습니다.
+[Character Sheet](../characters/sprites.md#character-sheet) 아래의 **Use as reference for illustrations**(일러스트 참조로 사용)를 켠 캐릭터나 페르소나는 아바타 대신 그 시트를 보냅니다. 시트는 **Send Avatar References**가 꺼져 있어도 일러스트에 보냅니다. 이때는 시트만 보내고 아바타나 스프라이트는 보내지 않습니다. NovelAI V4.5와 V5, GPT Image, Gemini처럼 이미지를 보고 캐릭터를 따라 그리는 이미지 서비스로 시트를 보낼 때는 이런 카드에 **Appearance** 텍스트가 필요 없습니다. 프롬프트 작성 모델이 외모는 시트에 맡깁니다.
 
 **Reference pictures go to**에서 시트를 포함한 참조 이미지를 받을 대상을 고릅니다.
 

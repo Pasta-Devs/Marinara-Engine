@@ -140,7 +140,7 @@ Roleplay 和 Conversation 使用相同的结构。请只用下表里的 `mari-*`
 | `[data-card-css] p`、`[data-card-css] span` | 正文里的段落和行内 span。 |
 | `[data-grouped]` | 同一角色连续发出的后续消息。仅限 Conversation。想选中一组里的第一条，用 `[data-card-css]:not([data-grouped])`。 |
 
-要切换布局，打开 **Settings → Appearance → Conversation**(设置 → 外观 → Conversation)，找到 **Conversation Display**(Conversation 显示)，再找到 **Chat Layout**(聊天布局)。**Linear** 布局没有气泡，所以给 `.mari-message-content`(正文) 和 `[data-card-css]`(消息行) 设置样式。
+要切换布局，打开 **Settings → Appearance → Conversation Presentation → Chat Layout**(设置 → 外观 → 对话呈现 → 聊天布局)。**Linear** 布局没有气泡，所以给 `.mari-message-content`(正文) 和 `[data-card-css]`(消息行) 设置样式。
 
 一个做过样式的气泡：
 
@@ -162,7 +162,7 @@ Roleplay 和 Conversation 使用相同的结构。请只用下表里的 `mari-*`
 
 ### 正在输入提示
 
-在 Conversation 的 **Linear** 布局中，角色写回复时会显示“(name) is typing...”这一行。
+在 Conversation 的 **Linear** 布局中，角色写回复时会显示“(name) is typing…”这一行。
 
 | 选择器 | 作用对象 |
 | --- | --- |

@@ -37,18 +37,17 @@ HUD(heads-up display)는 Roleplay(롤플레이) 채팅에서 이야기의 실시
 | **World State**(세계 상태) | World State | 장소, 날짜, 시간, 날씨, 온도, 그리고 직접 만든 세계 필드 |
 | **Persona Stats**(페르소나 스탯) | Persona Stats | 내 페르소나의 상태 막대와 상태 문구. 켜 두면 RPG 자원, 옷차림, 사용자 지정 필드도 표시 |
 | **Present Characters**(등장 캐릭터) | Character Tracker | 장면에 있는 캐릭터와 그 기분, 겉모습, 사용자 지정 필드 |
-| **Inventory**(인벤토리) | Persona Stats | 지니고 있는 물품과 수량 |
-| **Inventory Tracker**(인벤토리 트래커) | Inventory Tracker | 화폐, 착용 중인 장비, 지니고 다니는 물품을 나눈 목록 |
+| **Inventory**(인벤토리) | Inventory Tracker | 화폐, 착용 중인 장비, 지니고 다니는 물품을 나눈 목록 |
 | **Active Quests**(진행 중인 퀘스트) | Quest Tracker | 현재 목표 |
-| **Custom Tracker**(커스텀 트래커) | Custom Tracker | 카운터나 화폐처럼 직접 이름을 붙인 필드 |
+| **Custom**(커스텀) | Custom Tracker | 카운터나 화폐처럼 직접 이름을 붙인 필드 |
 
-**Inventory** 위젯은 **Persona Stats** 에이전트가 채우므로, 그 에이전트를 켜면 두 위젯이 함께 나옵니다. **Inventory Tracker**는 별개입니다. 항목을 **Currencies**(화폐), **Equipped**(장착됨), **Inventory** 세 그룹으로 정리하며, 착용 중인 장비를 두 번 나열하지 않습니다.
+**Inventory** 위젯은 항목을 **Currencies**(화폐), **Equipped**(장착됨), **Inventory** 세 그룹으로 정리하며, 착용 중인 장비를 두 번 나열하지 않습니다.
 
-항목은 저마다 작고 둥근 태그 모양으로 표시됩니다. 수량은 2 이상일 때만 `×4`처럼 표시됩니다. 수량이 1인 항목을 바꾸려면 추가 모드나 잠금 모드를 켜세요. 둘 다 모든 항목에 수량 조절 칸을 표시합니다. 추가 모드는 Tracker Panel 머리글의 **+** 버튼입니다. [잠금 모드](#lock-mode)는 아래에서 설명합니다.
+항목은 저마다 작고 둥근 태그 모양으로 표시됩니다. 수량은 2 이상일 때만 `×4`처럼 표시됩니다. 수량이 1인 항목을 바꾸려면 추가 모드나 잠금 모드를 켜세요. 둘 다 모든 항목에 수량 조절 칸을 표시합니다. 추가 모드는 Tracker Panel 머리글의 슬라이더 아이콘을 클릭하면 나오는 **+** 버튼입니다. [잠금 모드](#lock-mode)는 아래에서 설명합니다.
 
 [사용자 지정 에이전트](../agents/custom-agents.md#what-a-tracker-agent-may-return)는 표에 있는 에이전트 없이도 위젯을 표시할 수 있습니다. 어떤 위젯인지는 **Result Type**(결과 유형)이 정합니다. **Game State**는 **World State**를 표시합니다. **Persona Stats**, **Character Tracker**, **Inventory Tracker**, **Custom Tracker**는 같은 이름의 에이전트가 쓰는 위젯을 표시합니다.
 
-**Present Characters**는 캐릭터 이모지를 최대 3개까지 보여 주고 나머지는 "+N"으로 셉니다. **Inventory**와 **Custom Tracker**는 항목을 하나씩 번갈아 보여 줍니다.
+Trackers 창에서 접어 둔 섹션은 작은 미리보기를 보여 줍니다. **Inventory**는 항목 수를, **Custom**은 필드를 하나씩 번갈아 보여 줍니다.
 
 ## 트래커 값 수정하기
 
@@ -62,11 +61,10 @@ HUD(heads-up display)는 Roleplay(롤플레이) 채팅에서 이야기의 실시
 
 - **World State**: **Location**(장소), **Date**(날짜), **Time**(시간), **Weather**(날씨), **Temperature**(온도), 그리고 사용자 지정 세계 필드.
 - **Persona Stats**: **Status**(상태) 문구, 그리고 현재 값과 최대 값을 가진 이름 붙은 막대. 막대를 추가하거나 삭제할 수 있습니다. [페르소나 카드에 구간](../characters/colors-and-stats.md#say-what-a-status-bar-means)이 있는 막대에는 현재 구간의 이름도 표시됩니다. 최솟값을 따로 정한 막대에는 양 끝 값이 표시되고, 값은 그 사이를 벗어나지 않습니다. 에이전트의 **Persona fields**에서 해당 설정을 켜면 막대 아래에 **Outfit** 문구, 사용자 지정 필드, HP나 MP 같은 RPG 자원도 표시됩니다. 막대처럼 편집하거나 잠글 수 있습니다. 자원과 사용자 지정 필드 이름은 페르소나와 에이전트 설정에서 가져옵니다.
-- **Present Characters**: 캐릭터를 추가하거나 삭제하세요. 캐릭터마다 이모지, 이름, **Mood**(기분), **Look**(외형), **Outfit**(복장), **Thinks**(생각, 속마음), 사용자 지정 필드를 수정합니다. 캐릭터마다 아바타를 업로드할 수 있습니다. **Auto**(자동) 버튼은 "Auto-generate avatars"(아바타 자동 생성)를 켜거나 끕니다.
-- **Inventory**: 물품을 추가하거나 삭제하세요. 이름과 수량을 수정합니다.
-- **Inventory Tracker**: **Currencies**, **Equipped**, **Inventory** 아래에서 항목을 추가하거나 삭제하세요. 물품을 다른 그룹으로 옮기려면 삭제한 뒤 그 그룹에 추가하세요.
+- **Present Characters**: 캐릭터를 추가하거나 삭제하세요. 캐릭터마다 이모지, 이름, **Mood**(기분), **Look**(외형), **Outfit**(복장), **Thinks**(생각, 속마음), 사용자 지정 필드를 수정합니다. 캐릭터마다 아바타를 업로드할 수 있습니다. Tracker Panel과 Trackers 창에서는 Sparkles 아이콘 버튼이 아바타 자동 생성을 켜거나 끕니다.
+- **Inventory**: **Currencies**, **Equipped**, **Inventory** 아래에서 항목을 추가하거나 삭제하세요. 이름과 수량을 수정합니다. 물품을 다른 그룹으로 옮기려면 삭제한 뒤 그 그룹에 추가하세요.
 - **Active Quests**: 퀘스트를 추가하거나 삭제하세요. 퀘스트마다 체크박스가 달린 목표가 있습니다.
-- **Custom Tracker**: 이름과 값 필드를 추가, 삭제, 수정하세요.
+- **Custom**: 이름과 값 필드를 추가, 삭제, 수정하세요.
 
 여러 값을 한꺼번에 고치려면 [State Editor](#the-state-editor)를 사용하세요.
 
@@ -77,7 +75,7 @@ HUD(heads-up display)는 Roleplay(롤플레이) 채팅에서 이야기의 실시
 트래커 에이전트는 턴이 끝날 때마다 HUD 값을 덮어씁니다. 잠금 모드를 쓰면 값을 보호할 수 있습니다. 다음 자동 실행은 잠긴 필드를 바꾸지 않습니다. AI가 값을 계속 잘못 바꿀 때 잠금 모드를 쓰세요.
 
 1. 트래커를 여세요.
-2. 트래커 위쪽의 잠금 토글을 클릭하세요(툴팁 **Enter lock mode**(잠금 모드 시작)). 수정 가능한 값마다 옆에 작은 잠금 버튼이 나타납니다.
+2. 트래커 위쪽의 잠금 토글을 클릭하세요(툴팁 **Enter lock mode**(잠금 모드 시작)). Tracker Panel에서는 머리글의 슬라이더 아이콘을 클릭하면 나옵니다. 수정 가능한 값마다 옆에 작은 잠금 버튼이 나타납니다.
 3. 값 옆의 잠금 버튼을 클릭하세요(툴팁 **Lock field**(필드 잠금)). 잠긴 필드에는 표시가 붙습니다.
 
 잠금을 풀려면 같은 버튼을 다시 클릭하세요(**Unlock field**(필드 잠금 해제)). 잠금 모드에서 나가려면 위쪽 토글을 다시 클릭하세요(**Exit lock mode**(잠금 모드 종료)). 잠금 모드는 HUD 전체에 함께 적용되므로, 트래커 한 곳에서 켜면 모든 곳에 잠금 버튼이 나타납니다.
@@ -92,7 +90,7 @@ HUD(heads-up display)는 Roleplay(롤플레이) 채팅에서 이야기의 실시
 
 요청할 때만 트래커가 실행되게 하려면 **Chat Settings → Agents → Trackers Control**(채팅 설정 → 에이전트 → 트래커 제어)을 열고 **Individual tracker schedule**(개별 트래커 스케줄)에서 그 트래커를 켜세요. 수동 트래커는 답변마다 실행되지 않습니다.
 
-수동 트래커가 하나라도 있으면 새로고침 버튼이 나타납니다. 휴대폰에서는 HUD 줄에, 컴퓨터에서는 Trackers 창 제목 옆에 있습니다. 이 버튼을 클릭하면 현재 턴에 대해 수동 트래커를 실행합니다.
+수동 트래커가 하나라도 있으면 새로고침 버튼이 나타납니다. 휴대폰에서는 채팅 위쪽에, 컴퓨터에서는 Trackers 창 제목 옆에 있습니다. 이 버튼을 클릭하면 현재 턴에 대해 수동 트래커를 실행합니다.
 
 모든 트래커를 다시 실행하고, 실패한 에이전트를 재시도하고, **Clear Trackers**(트래커 비우기)를 쓰는 곳은 **Agent activity**(에이전트 활동)입니다. [에이전트 활동](getting-started.md#agent-activity)을 참고하세요.
 
@@ -153,7 +151,7 @@ Chat Settings의 **Reset View**(보기 초기화)는 저장된 배치를 지웁�
 
 ### 트래커 필드 사용자 지정하기
 
-패널 머리글의 버튼으로 트래커 구조를 바꿉니다.
+패널 머리글의 슬라이더 아이콘(**Open tracker settings**)을 클릭하세요. 거기에 나오는 버튼으로 트래커 구조를 바꿉니다.
 
 - **+**는 추가 모드로 들어갑니다. World 섹션에는 **Add world field**(월드 필드 추가)가, 등장 캐릭터 카드마다 **Add custom field**(사용자 지정 필드 추가)가 생깁니다. 필드 이름은 일반 모드에서도 계속 보입니다.
 - 휴지통 아이콘은 삭제 모드로 들어갑니다. 여기서 사용자 지정 세계 필드나 캐릭터 필드를 지웁니다. 필드를 지우면 그 필드의 잠금도 함께 사라집니다.
@@ -168,7 +166,7 @@ Chat Settings의 **Reset View**(보기 초기화)는 저장된 배치를 지웁�
 
 채팅은 자기만의 막대와 사용자 지정 필드를 따로 가지고 있습니다. 카드에 막대나 필드를 추가하거나 막대의 최댓값이나 색을 바꿔도, 이미 시작한 채팅은 그대로입니다. **Sync from card**(카드에서 동기화)를 누르면 채팅에 반영되며, 모델에는 아무것도 보내지 않습니다.
 
-1. Tracker Panel 머리글의 톱니바퀴(**Open tracker settings**)를 클릭하세요.
+1. Tracker Panel 머리글의 슬라이더 아이콘(**Open tracker settings**)을 클릭하세요.
 2. 카드 버튼(**Sync from card**)을 클릭하세요. 추가되거나 바뀐 항목이 메시지에 표시됩니다.
 
 [State Editor](#the-state-editor)에도 같은 버튼이 있습니다. 채팅에 **Persona Stats**나 **Character Tracker** 에이전트가 켜져 있을 때만 나타납니다.
@@ -202,7 +200,7 @@ Marinara는 사본을 저장하므로 원본은 나중에 삭제해도 됩니다
 
 ### Tracker Panel 설정
 
-**Settings → Appearance**를 열고 **Roleplay**(롤플레이) 그룹을 연 다음 **Tracker Panel** 섹션을 찾으세요.
+**Settings → Appearance → Tracker Panel**(설정 → 모양 → 트래커 패널)을 여세요.
 
 | 설정 | 하는 일 |
 | --- | --- |
@@ -224,7 +222,7 @@ Marinara는 사본을 저장하므로 원본은 나중에 삭제해도 됩니다
 
 다음 중 한 곳에서 여세요.
 
-- Tracker Panel 머리글의 톱니바퀴(**Tracker panel settings**(트래커 패널 설정))를 누른 다음 **{ }** 버튼(**Open in State Editor**(상태 편집기에서 열기)).
+- Tracker Panel 머리글의 슬라이더 아이콘(**Open tracker settings**(트래커 설정 열기))을 누른 다음 **{ }** 버튼(**Open in State Editor**(상태 편집기에서 열기)).
 - **Trackers** 창의 제목 표시줄이나 별도 창으로 꺼낸 트래커의 제목 표시줄에 있는 **{ }** 버튼.
 - 휴대폰에서는 **World State**와 **Player & Tracker** 패널의 **{ }** 버튼.
 - **Agent Suite**(에이전트 모음)의 **Tracker Data**(트래커 데이터) 아래에 있는 **Open in State Editor** 링크.

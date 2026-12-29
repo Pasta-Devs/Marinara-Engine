@@ -7,9 +7,9 @@ Konfigurację opracowano na obrazach pierwszej klatki z **Krea 2** i stylu obraz
 Gotowa ścieżka składa się z tych kroków:
 
 1. Mistrz gry (GM) pisze turę narracji.
-2. Animation Planner zwraca `imagePrompt` i `narrationBeat`.
+2. Animation planner zwraca `imagePrompt` i `narrationBeat`.
 3. `imagePrompt` trafia do konta do generowania obrazów i staje się ilustracją pierwszej klatki.
-4. `narrationBeat` przechodzi przez **Narration Passthrough** i staje się `%prompt%`.
+4. Przy włączonym **Image-aware shot planning** (planowanie ujęć z analizą obrazu, ustawienie domyślne) agent najpierw dopasowuje `narrationBeat` do gotowego obrazu. Potem `narrationBeat` przechodzi przez **Narration Passthrough** i staje się `%prompt%`.
 5. Pierwsza klatka i prompt trafiają do workflow LTX 2.3 w ComfyUI, który tworzy klip MP4.
 
 Ilustracja jest pierwszą klatką klipu. LTX dostaje więc zarówno obraz wyjściowy, jak i prompt o tym, jaki ruch nastąpi dalej. Jeśli wszystko działa, klip pojawia się w zakładce **Videos** (filmy) galerii.
@@ -24,7 +24,7 @@ Potrzebne są:
 4. Konto do generowania obrazów w aplikacji Marinara Engine, które tworzy ilustracje pierwszej klatki.
 5. Agent **Storyboard**, pobrany z **Agents → Agent Organizer** (agenci, organizowanie agentów) i włączony w grze w **Chat Settings → Agents** (ustawienia czatu, agenci). Zobacz [Przewodnik po agencie Storyboard](../game/storyboard.md).
 
-Edytowalny workflow i jego eksport API to dwa różne pliki. Otwórz `ltx-director-simple` w ComfyUI, zainstaluj każdy węzeł niestandardowy, który ComfyUI Manager zgłasza jako brakujący, i przetestuj graf na miejscu. Do aplikacji Marinara Engine zaimportuj `ltx-director-simple-api`. Po każdej zmianie węzła lub modelu wyeksportuj graf ponownie w formacie API i podmień plik JSON zapisany na koncie w aplikacji Marinara Engine. Nie wklejaj do aplikacji Marinara Engine zwykłego workflow z edytora wizualnego.
+Edytowalny workflow i jego eksport API to dwa różne pliki. Otwórz `ltx-director-simple` w ComfyUI, zainstaluj każdy węzeł niestandardowy, który ComfyUI Manager zgłasza jako brakujący, i przetestuj graf na miejscu. Do aplikacji Marinara Engine zaimportuj `ltx-director-simple-api`. Po każdej zmianie węzła lub modelu wyeksportuj graf ponownie w formacie API i podmień plik JSON zapisany w modelu wideo w aplikacji Marinara Engine. Nie wklejaj do aplikacji Marinara Engine zwykłego workflow z edytora wizualnego.
 
 ## Przygotowanie workflow API w ComfyUI
 
@@ -50,7 +50,7 @@ W eksporcie API podmień odpowiednie wartości na te symbole zastępcze aplikacj
 
 | Symbol zastępczy | Wartość wstawiana przez aplikację Marinara Engine |
 | --- | --- |
-| `%prompt%` | Kompletny prompt z Animation Planner i szablonu wideo |
+| `%prompt%` | Kompletny prompt z Animation planner i szablonu wideo |
 | `%reference_image_name%` | Obraz pierwszej klatki wgrany do ComfyUI |
 | `%duration_seconds%` | Długość klipu w sekundach |
 | `%length%` | Długość przeliczona na liczbę klatek przy domyślnych 16 FPS aplikacji Marinara Engine |
@@ -79,25 +79,25 @@ Obraz referencyjny należy do tablicy `segments` wewnątrz `timeline_data` węz�
 1. Dodaj edytowalny workflow do kolejki w ComfyUI i sprawdź, czy tworzy odtwarzalny plik MP4.
 2. Wybierz **Save (API Format)**, **Export (API)** albo **Export to API**, zależnie od wersji ComfyUI.
 3. Dodaj symbole zastępcze do nowego pliku JSON w formacie API albo potwierdź, że tam są.
-4. Podmień workflow zapisany na koncie w aplikacji Marinara Engine.
+4. Podmień workflow zapisany w modelu wideo w aplikacji Marinara Engine.
 
 Jeśli usuniesz węzeł i dalej używasz starszego eksportu, zostają w nim odwołania do węzła, którego już nie ma. ComfyUI odrzuca wtedy żądanie.
 
 ## Tworzenie konta wideo
 
-1. Otwórz **Settings → Connections** (ustawienia, połączenia).
-2. Kliknij **Add account** (dodanie konta) i wybierz konto typu **Video Generation**.
-3. Wybierz **ComfyUI**.
-4. Wpisz **Base URL** (adres bazowy), zwykle `http://127.0.0.1:8188`, gdy ComfyUI działa na tym samym komputerze.
-5. Wklej kompletny workflow w formacie API w polu **ComfyUI workflow**.
-6. Na pierwszy test przy małej ilości pamięci VRAM wybierz domyślną długość sześciu sekund, proporcje **16:9** i rozdzielczość 480p.
-7. Zapisz konto.
+1. Kliknij **Connections** (Połączenia) na górnym pasku, a potem **Add** (dodaj).
+2. Kliknij **Video** wśród etykiet typów i wybierz **ComfyUI**.
+3. Wpisz **Address** (adres), zwykle `http://127.0.0.1:8188`, gdy ComfyUI działa na tym samym komputerze, i kliknij **Connect** (połącz).
+4. Zaznacz **Video** i kliknij **Done** (gotowe). Pole modelu może zostać puste. Wpisz tam nazwę tylko wtedy, gdy workflow używa `%model%`.
+5. Otwórz model wideo tego konta i wklej kompletny workflow w formacie API w polu **ComfyUI workflow (required)** (workflow ComfyUI, wymagany).
+6. Na pierwszy test przy małej ilości pamięci VRAM wybierz domyślną długość sześciu sekund, proporcje **16:9** i rozdzielczość 480p w sekcji **Video defaults** (domyślne ustawienia wideo).
+7. Kliknij **Save** (zapisz).
 
 Test połączenia oparty tylko na tekście nie sprawdzi symbolu `%reference_image_name%`. Po zapisaniu przetestuj ścieżkę obraz-do-wideo na obrazie z galerii albo na storyboardzie.
 
 ## Konfiguracja czatu w trybie Game Mode
 
-Otwórz czat w trybie Game Mode, a potem **Chat Settings → Agents**. Najpierw włącz **Enable Agents** (włączenie agentów) i **Enable Storyboards** (włączenie storyboardów). Prezentacja Storyboard Optimized z kreatora nie włącza agenta.
+Otwórz czat w trybie Game Mode, a potem **Chat Settings → Agents**. Najpierw włącz **Enable Agents** (włączenie agentów), **Enable Storyboards** (włączenie storyboardów) i, na karcie **Illustrator**, **Enable Scene Videos** (włączenie wideo scen). Prezentacja Storyboard Optimized z kreatora nie włącza agenta.
 
 ### Illustrator
 
@@ -110,7 +110,7 @@ Otwórz czat w trybie Game Mode, a potem **Chat Settings → Agents**. Najpierw 
 | **Attach Card Appearance** | Off |
 | **Send Avatar References** | Off dla tego przetestowanego workflow |
 
-Animation Planner i tak dostaje kontekst wyglądu postaci z danej tury, dlatego **Attach Card Appearance** zostaje wyłączone, żeby nie dodawać tych informacji dwa razy. **Storyboard First Frame** również nie powtarza wytycznych artystycznych kampanii wokół gotowej sceny pierwszej klatki przygotowanej przez planera.
+Animation planner i tak dostaje kontekst wyglądu postaci z danej tury, dlatego **Attach Card Appearance** zostaje wyłączone, żeby nie dodawać tych informacji dwa razy. **Storyboard First Frame** również nie powtarza wytycznych artystycznych kampanii wokół gotowej sceny pierwszej klatki przygotowanej przez planera.
 
 **Send Avatar References** steruje obrazami referencyjnymi wysyłanymi do usługi, która generuje obraz pierwszej klatki. Nie steruje wejściem pierwszej klatki w LTX: LTX dostaje gotową ilustrację przez `%reference_image_name%`. Referencje awatarów włącz dopiero wtedy, gdy potwierdzisz, że twoje konto do generowania obrazów je obsługuje i że faktycznie pomagają.
 
@@ -131,12 +131,12 @@ Pierwsza klatka bardzo mocno wpływa na jakość animacji. Powinna pokazywać do
 | --- | --- |
 | **Automatic Storyboard Illustrations** | On |
 | **Automatic Storyboard Animations** | On |
-| **Use NovelAI Character Prompts** | Off |
+| **Use NovelAI character prompts** | Off |
 | **Keyframes per Turn** | Zwykle 3. W pierwszym teście na karcie z 8 GB pamięci VRAM zacznij od 1. |
 | **Animation Clip Duration** | 5 sekund |
-| **Viewer Display** | Floating na czas testów |
-| **Illustration Planner** | **Still Keyframes** (wariant zapasowy dla tur bez wideo) |
-| **Animation Planner** | **LTX Simple Image-to-Video** |
+| **Viewer Display** | **Floating viewer** na czas testów |
+| **Still planner** | **Still Keyframes** (wariant zapasowy dla tur bez wideo) |
+| **Animation planner** | **LTX Simple Image-to-Video** |
 | **Use Storyboard Template** | On |
 | **Storyboard Illustration Prompt** | **Storyboard First Frame** |
 | **Storyboard Video Prompt** | **Narration Passthrough** |
@@ -161,13 +161,13 @@ Weź zakończoną turę GM z jedną wyraźną akcją wizualną, na przykład otw
 6. Poczekaj na renderowanie pierwszej klatki, a potem na klip z ComfyUI.
 7. Gdy ręczna ścieżka działa, przywróć **Keyframes per Turn** na 3 i zostaw oba automatyczne ustawienia włączone.
 
-Na czas konfiguracji korzystaj z podglądu **Floating** (pływający), żeby obejrzeć każdy obraz i klip. Później przełącz się na **Background** (tło), jeśli chcesz, żeby materiały storyboardu pojawiały się w scenie gry.
+Na czas konfiguracji korzystaj z opcji **Floating viewer** (pływający podgląd), żeby obejrzeć każdy obraz i klip. Później przełącz się na **Game background** (tło gry), jeśli chcesz, żeby materiały storyboardu pojawiały się w scenie gry.
 
 Jeśli coś nie zadziałało, zobacz [Rozwiązywanie problemów](#troubleshooting).
 
 ## Jak działa przekazanie promptu
 
-Dla każdej klatki kluczowej Animation Planner zwraca `imagePrompt` (wyłącznie widoczną pierwszą klatkę w chwili T=0) i `narrationBeat` (kompletny prompt LTX opisujący, co dzieje się dalej). **Storyboard First Frame** formatuje `imagePrompt` i wysyła go do Krea 2. Kiedy obraz już istnieje, **Narration Passthrough** rozwija się do `narrationBeat`. Marinara umieszcza go w polu `prompt` żądania wideo, podmienia `%prompt%` w workflow ComfyUI, wgrywa pierwszą klatkę i zastępuje `%reference_image_name%` jej nazwą pliku w ComfyUI. Nie potrzebujesz dwóch lokalnych segmentów promptu. Normalną ścieżką jest jeden globalny prompt.
+Dla każdej klatki kluczowej Animation planner zwraca `imagePrompt` (wyłącznie widoczną pierwszą klatkę w chwili T=0) i `narrationBeat` (kompletny prompt LTX opisujący, co dzieje się dalej). **Storyboard First Frame** formatuje `imagePrompt` i wysyła go do Krea 2. Kiedy obraz już istnieje, **Narration Passthrough** rozwija się do `narrationBeat`. Marinara umieszcza go w polu `prompt` żądania wideo, podmienia `%prompt%` w workflow ComfyUI, wgrywa pierwszą klatkę i zastępuje `%reference_image_name%` jej nazwą pliku w ComfyUI. Nie potrzebujesz dwóch lokalnych segmentów promptu. Normalną ścieżką jest jeden globalny prompt.
 
 ## Pisanie dobrego promptu LTX
 

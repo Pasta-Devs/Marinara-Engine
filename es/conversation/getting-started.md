@@ -27,7 +27,7 @@ Si no funcionó: **Start Chatting** necesita una cuenta y al menos un personaje.
 
 Activa **Generate Schedules** y luego elige tu zona horaria en el campo que aparece. En **Chat Settings**, el mismo interruptor se llama **Schedules**. Los horarios y los límites de mensajes de contacto están en [Horarios de personajes y mensajes autónomos](schedules.md).
 
-Cámbialas más tarde en **Chat Settings → Autonomous Messaging**. Si los personajes escriben demasiado, desactiva **Autonomous Messages** allí, o pon tu presencia en **Do Not Disturb**.
+Cambia **Autonomous Messages** y **Schedules** más tarde en **Chat Settings → Autonomous Messaging**, y **Commands** en **Chat Settings → Agents**. Si los personajes escriben demasiado, desactiva **Autonomous Messages** o pon tu presencia en **Do Not Disturb**.
 
 <a id="choose-which-commands-a-character-can-use"></a>
 

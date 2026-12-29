@@ -10,7 +10,7 @@ Music DJ spielt Songs, die es schon gibt. Wie Marinara neue Musik und Soundeffek
 
 Bevor du loslegst: Öffne **Agents** (Agenten), wähle **Agent Organizer** (Agentenverwaltung) und installiere **Music DJ**. Nach der Installation ist er aus. Du schaltest ihn für einen Chat ein wie jeden anderen Agenten. Er funktioniert in Roleplay-Chats, im Game Mode über einen eigenen Schalter ([Music DJ im Game Mode](#music-dj-in-game-mode)) und in Conversation über den Befehl **Music** ([Der Music-Befehl in Conversation](#the-conversation-music-command)).
 
-Er spielt aus drei Quellen.
+Er spielt aus drei Quellen. Der optionale Agent **Procedural Music** bringt eine vierte mit, **Procedural**, die ihre eigene Musik komponiert.
 
 | Quelle | Konto nötig | Kosten | Am besten für |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ Eingerichtet wird Music DJ an einer einzigen gemeinsamen Stelle. Öffne rechts d
 
 ### Musikquelle auswählen
 
-Im Editor von **Music DJ** hat das Feld **Music Player** drei Schaltflächen: **Spotify**, **YouTube** und **Custom**. Eine Zeile darunter zeigt, welcher Player gerade aktiv ist, zum Beispiel „Visible player: Spotify. Saved provider: Spotify.“ Diese Auswahl gilt app-weit und wird nicht pro Chat gespeichert. Der Ordner, aus dem **Custom** spielt, kann sich aber je nach Chat oder Charakter unterscheiden. Siehe [Einen anderen Ordner für einen Chat oder Charakter nutzen](#use-a-different-folder-for-a-chat-or-character).
+Im Editor von **Music DJ** hat das Feld **Music Player** für jede Quelle eine Schaltfläche: **Spotify**, **YouTube** und **Custom**. Eine Zeile darunter zeigt, welcher Player gerade aktiv ist, zum Beispiel „Visible player: Spotify. Saved provider: Spotify.“ Diese Auswahl gilt app-weit und wird nicht pro Chat gespeichert. Der Ordner, aus dem **Custom** spielt, kann sich aber je nach Chat oder Charakter unterscheiden. Siehe [Einen anderen Ordner für einen Chat oder Charakter nutzen](#use-a-different-folder-for-a-chat-or-character).
 
 ## Spotify einrichten
 
@@ -128,15 +128,15 @@ Dieselbe Auswahl **Apply to** erscheint, wenn du Music DJ zu einem Chat hinzufü
 
 ## Den Musikplayer bedienen
 
-Der **Music Player** ist am Desktop eine Plakette in der oberen Leiste und auf dem Handy ein verschiebbares Widget. Zum Ein- oder Ausblenden öffnest du **Settings → General → App Behavior** (Einstellungen → Allgemein → App-Verhalten) und schaltest **Music Player** um. Standardmäßig ist er an. Ist er an, ohne dass Music DJ installiert ist, zeigt der Player **Download Music DJ Agent to configure** und bietet eine Schaltfläche **Agent Organizer** an.
+Der **Music Player** ist am Desktop eine Plakette in der oberen Leiste und auf dem Handy ein verschiebbares Widget. Zum Ein- oder Ausblenden öffnest du **Settings → General → App Behavior** (Einstellungen → Allgemein → App-Verhalten) und schaltest **Music Player** um. Standardmäßig ist er an. Solange weder Music DJ noch Procedural Music installiert ist, bleibt der Schalter aus und der Player ausgeblendet.
 
 In einem frischen Profil startet die Quelle als **YouTube**. Ändern lässt sie sich über den runden Quellen-Umschalter am Player (Tooltip „Switch to ... player“), über die Schaltflächen **Music Player** im Editor oder über die **Music DJ**-Einstellungen eines Chats.
 
 Der Player zeigt Cover oder Vorschaubild des Titels sowie Titel und Interpret oder Kanal. Welche Bedienelemente es gibt, hängt von der Quelle ab.
 
-- **Spotify**: Zufallswiedergabe, **Previous**, Play oder Pause, **Next**, Wiederholung, Lautstärke mit Stummschaltung, **DJ**, die Laptop-Schaltfläche **Marinara player** und das Zahnrad **Music DJ setup**. Ist Spotify nicht verbunden, steht im Player „Spotify not connected“, und ein Tipp auf den Player öffnet **Music DJ setup**.
+- **Spotify**: Zufallswiedergabe, **Previous**, Play oder Pause, **Next**, Wiederholung, Lautstärke mit Stummschaltung, **DJ**, die Laptop-Schaltfläche **Marinara player** und das Zahnrad **Music DJ setup**. Ist Spotify nicht verbunden, steht im Player „Spotify not connected“. Klick auf das Zahnrad, um es zu verbinden.
 - **YouTube**: Play oder Pause, ein Pfeil, der ein kleines 16:9-Videopanel öffnet, **Stop** sowie Lautstärke mit Stummschaltung.
-- **Custom**: Play oder Pause und Lautstärke.
+- **Custom**: Play oder Pause, **Stop** und Lautstärke mit Stummschaltung.
 
 Wenn die Android- oder die iPhone-App Marinara auf dem Gerät selbst ausführt, spielt YouTube nur, solange du den Player siehst. Der Player öffnet sich mit dem ersten Song unter der oberen Leiste. Er pausiert, wenn etwas ihn verdeckt, wenn du die App verlässt oder wenn du auf **Pause and hide video** (Video pausieren und ausblenden) klickst, und spielt weiter, sobald du ihn wieder siehst. Der Player in der iPhone-App hat keinen Lautstärkeregler, weil iOS die App die Lautstärke von YouTube nicht ändern lässt. Nutz die Lautstärketasten an deinem iPhone oder iPad.
 
@@ -155,7 +155,7 @@ Klappt es, siehst du „DJ Mari playlist is ready“ mit einer Schaltfläche **O
 
 ## Music DJ im Game Mode
 
-Der Game Mode hat eigene Hintergrundmusik aus Game Assets. Willst du stattdessen Music DJ nutzen, schalte in der Game-Einrichtung den Schalter **Music DJ** ein („Use the Music DJ for this game instead of local music assets“). Standardmäßig ist er aus. Dann bekommst du dieselben Optionen **Spotify**, **YouTube** und **Custom** samt Feldern wie in Roleplay.
+Der Game Mode hat eigene Hintergrundmusik aus Game Assets. Willst du stattdessen Music DJ nutzen, schalte in der Game-Einrichtung den Schalter **Music DJ** ein („Use the Music DJ for this game instead of local music assets“). Standardmäßig ist er aus. Die Game-Einrichtung fragt nur nach der **Music source** (Musikquelle) von Spotify. Dieselben Optionen **Spotify**, **YouTube** und **Custom** samt Feldern wie in Roleplay stehen in den **Chat Settings** des Spiels auf der Karte **Music DJ**.
 
 Mit Spotify stellt der Server nach jeder Szene aus deiner gewählten Quelle eine kurze Liste echter Songkandidaten zusammen, und die KI wählt einen Song aus dieser Liste. So kann sich die KI keinen Song ausdenken. Der Game Mode spielt immer einen Song in Schleife. Für eine neue Auswahl zur aktuellen Szene öffnest du **Game controls** (Spielsteuerung) und wählst **Retry Music DJ**. Siehe [Die Bedienelemente des Spiels](../game/getting-started.md#the-games-controls).
 
@@ -168,7 +168,7 @@ In Conversation lässt sich Music DJ nicht als Agent hinzufügen. Charaktere spi
 1. Öffne den Bereich **Commands** (Befehle) des Chats und schalte den Hauptschalter **Commands** ein.
 2. Schalte **Music** ein („Let characters play songs through the active Music Player“).
 
-Dann kann ein Charakter einen Song für Spotify nennen oder einen Titel für YouTube beschreiben, und Marinara spielt ihn über die aktive Quelle ab. Das klappt selbst dann, wenn Music DJ nirgends aktiviert ist. Der Befehl braucht nur ein verbundenes Spotify oder ein gespeicherter YouTube-Key. Ist Spotify nicht verbunden oder fehlt die Wiedergabeberechtigung, bewirkt ein Spotify-Song-Befehl nichts und zeigt keinen Fehler an.
+Dann kann ein Charakter einen Song für Spotify nennen oder einen Titel für YouTube beschreiben, und Marinara spielt ihn über die aktive Quelle ab. Music DJ muss installiert sein, aber in keinem Chat eingeschaltet. Der Befehl braucht nur ein verbundenes Spotify oder einen gespeicherten YouTube-Key. Ist Spotify nicht verbunden oder fehlt die Wiedergabeberechtigung, bewirkt ein Spotify-Song-Befehl nichts und zeigt keinen Fehler an.
 
 <a id="generate-music-and-sound-effects"></a>
 

@@ -28,11 +28,10 @@ Antes de empezar: instala el agente desde **Agent Organizer** (Organizador de ag
 
 1. En un chat de Roleplay, abre **Chat Settings** (Ajustes del chat).
 2. Busca la sección **Agents** y activa **Enable Agents**.
-3. Haz clic en **Add agent**.
-4. Abre el grupo **Writer Agents** y elige **Knowledge Retrieval** o **Knowledge Router**.
-5. En la ventana de configuración, elige tus fuentes (consulta más abajo).
+3. Abre el grupo **Writer Agents** y haz clic en **Knowledge Retrieval** o **Knowledge Router**.
+4. En la ventana de configuración, elige tus fuentes (consulta más abajo) y luego haz clic en **Add agent**.
 
-Luego la tarjeta de ajustes del agente aparece en **Agents**, y el agente se ejecuta en cada nuevo turno. Mientras Knowledge Retrieval trabaja, el indicador de progreso puede mostrar **Retrieving knowledge...**.
+Luego la tarjeta de ajustes del agente aparece en **Agents**, y el agente se ejecuta en cada nuevo turno. Mientras Knowledge Retrieval trabaja, el indicador de progreso puede mostrar **Retrieving knowledge…**.
 
 > **Nota:** Estos agentes se ejecutan solo en turnos nuevos. No se ejecutan de nuevo cuando regeneras una respuesta.
 

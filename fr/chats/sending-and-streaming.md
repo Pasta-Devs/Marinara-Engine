@@ -49,7 +49,7 @@ Dans la section **Joindre** du menu plus, **Generate a picture** (générer une 
 2. Facultatif : sous **Qui figure dans l'image**, coche les personnages à représenter et **Me** (moi) pour ton persona. Leur apparence est ajoutée à la description.
 3. Facultatif : active **Write the prompt for me** (écrire le prompt à ma place). Le modèle de prompt du chat transforme ta description et l'apparence des personnes choisies en prompt d'image, au lieu d'envoyer ton texte tel quel. Il ne lit que ces éléments, sans le chat. Le réglage est mémorisé pour tous les chats. Si le chat n'a pas de modèle de prompt ou si ce modèle échoue, le formulaire en indique la raison et aucune image n'est créée.
 4. Choisis une **Forme** : **Carrée**, **Wide** (large) ou **Tall** (vertical). Ces formats utilisent les dimensions **Portraits**, **Arrière-plans** et **Illustrations** définies dans **Settings → Images & Video → Canvases**, adaptées à la forme choisie.
-5. Choisis **Generate** (générer). Une image peut prendre une minute. Si **Afficher les prompts médias avant l'envoi** est activé dans **Paramètres → Images et vidéo → Générations en général**, tu vois d'abord le prompt et tu peux le modifier.
+5. Choisis **Generate** (générer). Une image peut prendre une minute. Si **Vérifier les prompts d'image et de vidéo** est activé dans **Paramètres → Images et vidéo → Générations en général**, tu vois d'abord le prompt et tu peux le modifier.
 6. Dans **How it's sent** (mode d'envoi), choisis comment le modèle reçoit l'image. Avec **Sent in the chat** (envoyée dans le chat), il comprend que tu l'as envoyée. Avec **Reference for the narrator** (référence pour le narrateur), il comprend que tu lui fournis une image de référence hors de l'histoire. À chaque ouverture du formulaire, Conversation choisit **Sent in the chat** et Roleplay **Reference for the narrator**. Le modèle lit ta description pour savoir ce que l'image montre.
 7. Choisis **Joindre**. L'image s'affiche sous forme de pastille au-dessus de la saisie, comme un fichier joint, et part avec ton prochain message.
 
@@ -120,7 +120,7 @@ Les pièces jointes sont là pour que le modèle les voie. Un lien de galerie, l
 ![a caption](card://characters/<character-id>/gallery/<filename>.png)
 ```
 
-En Roleplay, le navigateur de ressources du chat peut insérer un lien pour toi. Tu peux aussi en coller un dans les messages, les salutations et les dialogues d'exemple.
+En Conversation et en Roleplay, la **Gallery** (galerie) du chat peut insérer un lien pour toi : tape dans son champ de recherche et clique sur une image dans les résultats. Tu peux aussi en coller un dans les messages, les salutations et les dialogues d'exemple.
 
 Pour la galerie propre à un personnage, utilise la forme portable `card://self/gallery/<filename>`. Elle continue de fonctionner après l'export et l'import du personnage. Le bouton **Copy image reference** (copier la référence de l'image) de la galerie la produit. Voir [Galeries de personnages](../characters/galleries.md#reuse-a-gallery-image-in-messages-and-greetings).
 
@@ -130,7 +130,7 @@ Le streaming affiche la réponse mot après mot, au lieu de tout d'un coup. Ces 
 
 | Réglage | Par défaut | Ce qu'il fait |
 | --- | --- | --- |
-| **Enable streaming** (activer le streaming) | Activé | Affiche la réponse pendant son écriture. Quand il est désactivé, la réponse entière apparaît une fois que le modèle a fini. |
+| **Stream responses** (activer le streaming) | Activé | Affiche la réponse pendant son écriture. Quand il est désactivé, la réponse entière apparaît une fois que le modèle a fini. |
 | **Streaming speed** (vitesse du streaming) | 50 | Curseur de 1 à 100. Plus la valeur est basse, plus l'effet machine à écrire est lent. Cela ne change pas la vitesse d'écriture du modèle. |
 | **Trim incomplete sentences from the response** (retirer les phrases incomplètes de la réponse) | Désactivé | Supprime une dernière phrase inachevée avant l'enregistrement de la réponse. Les réponses complètes et les fins en style commande restent telles quelles. |
 
@@ -138,13 +138,13 @@ Le streaming affiche la réponse mot après mot, au lieu de tout d'un coup. Ces 
 
 Avant l'arrivée du premier mot, tu vois le nom du personnage avec trois points animés. Dans un chat de groupe, le nom de chaque personnage qui répond s'affiche. Pendant que le serveur prépare le prompt, une ligne de progression fait défiler ces libellés. Certaines étapes ne s'exécutent que si le chat utilise la fonctionnalité concernée : tu ne les verras donc pas forcément toutes.
 
-- **Preparing context...**
-- **Building prompt...**
-- **Scanning lorebooks...**
-- **Recalling memories...**
-- **Running agents...**
-- **Retrieving knowledge...**
-- **Generating...**
+- **Preparing context…**
+- **Building prompt…**
+- **Scanning lorebooks…**
+- **Recalling memories…**
+- **Running agents…**
+- **Retrieving knowledge…**
+- **Generating…**
 
 Si le statut d'un personnage indique qu'il est occupé ou absent, un indicateur d'attente remplace les points. La réponse démarre quand le personnage est disponible.
 
@@ -170,7 +170,7 @@ En Roleplay, un **Send** à vide lance aussi une réponse toute neuve après que
 
 ## Quand une erreur de génération apparaît
 
-Une réponse qui échoue affiche une notification toast (un court message contextuel) en bas de l'écran pendant une quinzaine de secondes. Tu peux copier son texte. Marinara reformule certaines erreurs en prochaine étape à suivre :
+Une réponse qui échoue affiche une notification toast (un court message contextuel) en haut de l'écran pendant une quinzaine de secondes. Tu peux copier son texte. Marinara reformule certaines erreurs en prochaine étape à suivre :
 
 | Cause | Ce que t'indique la notification |
 | --- | --- |
@@ -184,7 +184,7 @@ Si une erreur revient sans cesse, voir [Dépannage](../TROUBLESHOOTING.md).
 
 ## Connexions lentes et onglets sur mobile
 
-Une longue réponse peut prendre du temps. Tu peux l'arrêter à tout moment. Sur un téléphone, le navigateur peut mettre en pause l'onglet d'un chat quand tu passes à autre chose. Si une réponse était en streaming, Marinara affiche **Finishing in background...**, puis vérifie si la réponse s'est terminée sur le serveur. Si elle n'est pas apparue, actualise le chat un peu plus tard. Si la réponse a échoué pendant ton absence, l'erreur t'indique pourquoi.
+Une longue réponse peut prendre du temps. Tu peux l'arrêter à tout moment. Sur un téléphone, le navigateur peut mettre en pause l'onglet d'un chat quand tu passes à autre chose. Si une réponse était en streaming, Marinara affiche **Finishing in background…**, puis vérifie si la réponse s'est terminée sur le serveur. Si elle n'est pas apparue, actualise le chat un peu plus tard. Si la réponse a échoué pendant ton absence, l'erreur t'indique pourquoi.
 
 ## Guides associés
 

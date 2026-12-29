@@ -15,7 +15,7 @@ Dopasowanie po słowach kluczowych działa z każdym modelem i nie wymaga konfig
 ## Tworzenie lorebooka i dodawanie wpisu
 
 1. Otwórz panel **Księgi wiedzy** z górnego paska.
-2. Kliknij **New** (nowy, znak plus). Otwiera się okno **Utwórz lorebook**.
+2. Kliknij **Add** (Dodaj, znak plus). Otwiera się okno **Utwórz lorebook**.
 3. Wpisz nazwę w polu **Name** (nazwa). To pole jest wymagane.
 4. Jeśli chcesz, dodaj opis w polu **Description** (opis).
 5. Wybierz kategorię w polu **Category** (kategoria). Domyślnie jest to **Other**. Jeśli zamierzasz podpiąć ten lorebook do postaci, wybierz **Character**, bo lista wyboru w postaci pokazuje tylko tę kategorię.
@@ -40,7 +40,7 @@ AI dostaje wpisy lorebooka tylko wtedy, gdy lorebook jest aktywny w otwartym cza
 | --- | --- | --- |
 | Globalnie | Przełącznik **Global** (globalny) na zakładce **Overview** (przegląd) lorebooka | Każdym czacie |
 | Przez powiązanie | Zakładka **Overview** lorebooka albo edytor postaci lub persony | Czatach z tą postacią lub personą |
-| Dodany do jednego czatu | **Chat Settings → Lorebooks** (ustawienia czatu, lorebooki) | Tylko tym czacie |
+| Dodany do jednego czatu | **Chat Settings → Lorebooks** (ustawienia czatu, lorebooki) albo przycisk czatu w wierszu panelu **Lorebooks** | Tylko tym czacie |
 
 Lorebook nie może być jednocześnie globalny i powiązany. Włączenie przełącznika **Global** kasuje przy zapisie jego powiązania z postaciami i personami.
 
@@ -72,7 +72,7 @@ Panel **Semantic search (embeddings)** pod przełącznikami opisuje przewodnik [
 
 ## Obraz lorebooka
 
-Obraz pojawia się w panelu **Lorebooks**, w bibliotece lorebooków i w oknach wyboru lorebooków.
+Obraz pojawia się w panelu **Lorebooks** i w oknach wyboru lorebooków.
 
 1. Otwórz lorebook i zostań na zakładce **Overview**. Pierwsza sekcja to **Image** (obraz).
 2. Kliknij **Upload image** (prześlij obraz) i wybierz plik albo kliknij **Generate with AI** (wygeneruj za pomocą AI), żeby utworzyć okładkę z użyciem połączenia do generowania obrazów. **Generate with AI** jest wyszarzone, dopóki nie skonfigurujesz takiego połączenia.
@@ -81,23 +81,15 @@ Obraz pojawia się w panelu **Lorebooks**, w bibliotece lorebooków i w oknach w
 
 Nowy obraz jest początkowo nieprzycięty. Żeby go usunąć, kliknij **Remove** (usuń).
 
-<a id="the-lorebook-library"></a>
-
-## Biblioteka lorebooków
-
-Biblioteka lorebooków to pełnoekranowy widok lorebooków z obrazami, opisami i liczbą wpisów. Otwórz ją przyciskiem **Open Library** (otwórz bibliotekę) u góry panelu **Lorebooks**.
-
-Kliknij lorebook, żeby zobaczyć go w powiększeniu. **Edit Lorebook** (edytuj lorebook) otwiera edytor, a strzałka wstecz prowadzi do biblioteki. **Active** (aktywny) włącza lub wyłącza lorebook we wszystkich czatach, tak jak jego przełącznik **Enabled**.
-
 ## Panel Lorebooks
 
-U góry panelu **Download** (pobranie) otwiera przeglądarkę kart z lorebookami do pobrania (zobacz [Importowanie i eksportowanie lorebooków](import-export.md#download-a-lorebook-from-chub)), a **Open Library** otwiera [bibliotekę lorebooków](#the-lorebook-library).
+U góry panelu **Download** (pobranie) otwiera przeglądarkę kart z lorebookami do pobrania (zobacz [Importowanie i eksportowanie lorebooków](import-export.md#download-a-lorebook-from-chub)).
 
-Pod nimi są trzy przyciski z ikonami. Ich nazwy widać po najechaniu kursorem.
+Pod nimi są dwa przyciski.
 
-- **New** otwiera okno **Utwórz lorebook**.
-- **Import** (import) otwiera okno **Importuj lorebook**. Zobacz [Importowanie i eksportowanie lorebooków](import-export.md).
-- **Select** (wybór) włącza tryb wielokrotnego wyboru, dzięki czemu da się naraz włączyć (**Włącz**), wyłączyć (**Wyłącz**), wyeksportować lub usunąć kilka lorebooków.
+- **Add** otwiera okno **Utwórz lorebook**.
+- **Import / Export** (importuj / eksportuj) importuje pliki lorebooków albo eksportuje lorebooki. Zobacz [Importowanie i eksportowanie lorebooków](import-export.md).
+- **More actions** (Więcej działań, trzy kropki) zawiera **Select lorebooks** (Zaznacz lorebooki), które włącza tryb wielokrotnego wyboru, dzięki czemu da się naraz włączyć (**Włącz**), wyłączyć (**Wyłącz**), przenieść (**Move**), wyeksportować (**Export**) lub usunąć (**Delete**) kilka lorebooków.
 
 Pod przyciskami:
 
@@ -105,7 +97,13 @@ Pod przyciskami:
 - Lista **Sort order** oferuje **Manual order** (kolejność ręczna), **A-Z**, **Z-A**, **Newest**, **Oldest**, **Most tokens** (najwięcej tokenów) i **Fewest tokens** (najmniej tokenów). Sortowanie według rozmiaru korzysta z szacowanego rozmiaru wszystkich wpisów lorebooka, również wyłączonych. Szacunek widać także w każdym wierszu. Przy opcji **Manual order** przeciągnij lorebooki na miejsce albo użyj <kbd>Alt</kbd>+<kbd>Up</kbd> i <kbd>Alt</kbd>+<kbd>Down</kbd>.
 - **New Folder** (nowy folder) tworzy folder biblioteki. Przeciągnij na niego lorebook. Na telefonie przytrzymaj lorebook, a potem go przeciągnij. Te foldery to co innego niż foldery wpisów wewnątrz lorebooka. Foldery mogą zawierać inne foldery: zobacz [Foldery w folderach](../characters/library-organization.md#folders-inside-folders).
 
-Każdy wiersz ma przyciski **Copy** (kopiowanie, tworzy kopię lorebooka) i **Delete** (usunięcie). Pojawiają się po najechaniu kursorem na wiersz, a na urządzeniach mobilnych widać je zawsze. Wyłączony lorebook ma plakietkę **OFF**. Kliknij obrazek, żeby go wgrać albo podmienić.
+Każdy wiersz ma przycisk dodający lorebook do otwartego czatu, **Copy** (kopiowanie, tworzy kopię lorebooka) i **Delete** (usunięcie). Pojawiają się po najechaniu kursorem na wiersz, a na urządzeniach mobilnych widać je zawsze. Wyłączony lorebook ma plakietkę **OFF**. Kliknij obrazek, żeby go wgrać albo podmienić.
+
+### Widok siatki
+
+Przyciski **List view** (widok listy) i **Grid view** (widok siatki) znajdują się na końcu nagłówka **Lorebooks**, nad listą. Siatka pokazuje obraz każdego lorebooka, a im szerszy panel, tym więcej kolumn.
+
+Kliknij obraz, żeby zobaczyć lorebook w powiększeniu. **Edit Lorebook** (edytuj lorebook) otwiera edytor. **Active** (aktywny) włącza lub wyłącza lorebook we wszystkich czatach, tak jak jego przełącznik **Enabled**.
 
 ### Pływające okno panelu Lorebooks (komputer)
 

@@ -6,7 +6,7 @@
 
 - 다른 폰트: [사용자 지정 폰트와 Google Fonts](fonts.md)
 - 채팅 배경 이미지: [채팅 배경](chat-backgrounds.md)
-- **Settings → Addons → Theme Library**(설정 → 애드온 → 테마 라이브러리)의 사용자 지정 테마: [사용자 지정 CSS 테마](custom-css-themes.md)
+- **Settings → Appearance → Theme Library**(설정 → 모양 → 테마 라이브러리)의 사용자 지정 테마: [사용자 지정 CSS 테마](custom-css-themes.md)
 - 채팅에서 캐릭터 고유의 모습: [카드 CSS 테마 가이드](card-css-theming.md)
 
 ## 모양 설정 열기
@@ -64,7 +64,7 @@
 - **Sidebar side**(사이드바 위치)는 사이드바를 창의 **Right**(오른쪽)(기본값) 또는 **Left**(왼쪽)에 배치합니다. **Left**를 고르면 상단 바의 좌우가 바뀌어 **Chats**와 패널 버튼은 왼쪽으로, **Home**(홈)은 오른쪽으로 이동합니다. 휴대폰과 태블릿에서도 상단 바의 좌우가 바뀝니다. 세로 화면의 휴대폰에서는 **More**(더보기) 버튼이 왼쪽으로 이동하고, 메뉴도 그쪽에서 열립니다. 패널은 여전히 전체 화면으로 열립니다.
 - **Compact app header**(간결한 앱 머리글)는 상단 바와 **Home** 탭을 한 줄에 배치합니다. 공간이 부족하면 고정한 앱이 먼저 표시됩니다.
 - **Full-width top bar**(전체 너비 상단 막대)는 데스크톱 사이드바와 도킹된 창을 상단 바 아래에 배치해 상단 바 버튼의 위치를 유지합니다.
-- **Disable seasonal Engine themes**(계절별 ME 테마 비활성화)는 명절 장식과 Mari 자동 전환을 끕니다. 명절 Mari의 잠금 해제 시점은 바꾸지 않습니다.
+- **Seasonal themes**(계절 테마, 기본값 켜짐)는 명절에 장식을 달고 Mari를 바꿉니다. 꺼져 있어도 명절 Mari는 같은 날에 잠금 해제됩니다.
 - **Chat Settings in the top bar**(상단 바에 채팅 설정 표시, 기본값 꺼짐)를 켜면 휴대폰이나 너비 768픽셀 미만의 창에서 **Chat Settings** 버튼이 채팅 위에 뜨는 대신 상단 바의 **More** 버튼 옆에 놓입니다. 모든 채팅 모드에서 작동합니다. 넓은 창에서는 계속 떠 있는 버튼을 사용합니다.
 
 <a id="chat-widget-style"></a>
@@ -167,7 +167,7 @@
 
 - **Chat Text Color**(채팅 글자색)는 메시지 본문의 기본 글자 색입니다. 기본값은 Dark에서 `#d4d4d4`, Light에서 `#1a1025`입니다.
 - **Default Dialogue Color**(기본 대사 색상)는 캐릭터나 페르소나에 자체 Dialogue Highlight Color가 없을 때 따옴표 안의 대사에 쓰입니다. 캐릭터나 페르소나에 지정된 색상이 우선합니다. **Use widget colors in chat**(채팅에서 위젯 색상 사용)이 켜져 있는 동안에는 대사에 채팅 스타일의 글자 색상이 쓰입니다.
-- **Chat Chrome Text Color**(채팅 UI 텍스트 색상)는 트래커 위젯, 폴더 라벨, 설정 설명문처럼 채팅 주변 컨트롤의 글자 색을 정합니다. 기본값은 **Chat Text Color**와 같습니다.
+- **Chat interface text color**(채팅 UI 텍스트 색상)는 트래커 위젯, 폴더 라벨, 설정 설명문처럼 채팅 주변 컨트롤의 글자 색을 정합니다. 기본값은 **Chat Text Color**와 같습니다.
 - **Text Outline / Stroke**(텍스트 윤곽선 / 스트로크)는 글자에 윤곽선을 넣어 복잡한 배경 위에서도 읽기 쉽게 합니다. 색상을 정하고 **Width**(굵기)를 0에서 5 px 사이로 지정하세요. 기본값은 0.5 px이고, 0으로 두면 윤곽선이 꺼집니다.
 
 색상 입력란을 비우면 해당 색상 구성의 기본값으로 돌아갑니다.
@@ -179,7 +179,7 @@
 <a id="backgrounds"></a>
 ### 배경
 
-**Backgrounds** 섹션에는 **Chat Background**(채팅 배경화면) 선택기와 **Background Blur**(배경 흐림)가 있습니다. 컨트롤이 두 개 더 있습니다. **Conversation background image opacity**(대화 배경 이미지 불투명도)는 Conversation 모드에서 그라데이션이 보이는 상태로 채팅 배경이 얼마나 진하게 보일지 정합니다. **Chat List Backgrounds**(채팅 목록 배경)는 채팅 목록에서 각 채팅의 배경을 행 뒤에 은은한 배너로 보여 줍니다. **Active & Hovered**, **Every Row**, **Off** 중에서 고르세요. [채팅 배경](chat-backgrounds.md)을 참고하세요.
+**Backgrounds**에서 이미지를 고르고 **Background Blur**(배경 흐림)를 설정하세요. **Chat List Backgrounds**(채팅 목록 배경)는 각 채팅의 이미지를 행 뒤에 은은한 배너로 보여 줍니다. **Active & Hovered**, **Every Row**, **Off** 중에서 고르세요. [채팅 배경](chat-backgrounds.md)을 참고하세요.
 
 ## Conversation 버튼
 
@@ -188,8 +188,8 @@
 - **Custom message box width**(메시지 입력란 너비 사용자 지정, 기본값 꺼짐)는 채팅 아래쪽의 메시지 입력란을 좁혀 가운데에 둡니다. 켜면 채팅 영역의 40%에서 100%까지 정할 수 있는 **Message box width** 슬라이더가 나타나며, 시작값은 75%입니다.
 - 휴대폰과 너비 768픽셀 미만인 창에서는 두 설정 모두 기본 너비를 유지합니다.
 - **Avatar Shape**(아바타 모양)는 **Circular**(원형) 또는 **Square**(사각형)입니다. 아바타 크기는 그대로입니다.
-- **Always display swipe menu**(항상 스와이프 메뉴 표시)는 첫 응답부터 스와이프 화살표와 카운터를 보여 줍니다. 재생성한 뒤에만 보이게 하려면 끄세요.
-- **Conversation Theme**는 모든 Conversation 채팅 뒤에 깔리는 두 색상 그라데이션을 정합니다. **Dark** 탭과 **Light** 탭은 각자 그라데이션을 따로 가집니다. 채팅별 설정이 아니라 이 기기 전체에 적용되는 기본값입니다.
+- **Always show swipe controls**(항상 스와이프 컨트롤 표시)는 첫 응답부터 스와이프 화살표와 카운터를 보여 줍니다. 재생성한 뒤에만 보이게 하려면 끄세요.
+- **Conversation gradient**(대화 그라데이션)는 모든 Conversation 채팅에 두 색상 배경을 설정하며, **Dark**와 **Light**의 색을 따로 정합니다. **Conversation background image opacity**(대화 배경 이미지 불투명도)는 그 색 너머로 이미지가 얼마나 진하게 보일지 정합니다.
 
 ## Roleplay 버튼
 
@@ -205,11 +205,11 @@
 | **Visual Novel display**(비주얼 노벨 표시) | 완성된 문단을 한 번에 하나씩, 대화 초상화와 설정해 둔 스프라이트와 함께 보여 줍니다. 현재 Roleplay 채팅과, 저장된 스타일이 없는 채팅의 기본값이 함께 바뀝니다. | 꺼짐 |
 | **Roleplay Messages Background Opacity**(롤플레이 메시지 배경 불투명도) | 0%에서 100%까지의 슬라이더입니다. 값을 낮추면 말풍선 너머로 배경이 비쳐 보입니다. | 90% |
 | **Roleplay Avatars**(롤플레이 아바타) | 메시지 옆에 붙는 아바타 스타일입니다. **None**, **Small Circles**, **Small Rectangles**, **Glued Side Panel** 중에서 고릅니다. 이 기기에만 저장됩니다. | **Small Circles** |
-| **Scrollable Avatars**(스크롤 가능한 아바타) | 긴 메시지를 스크롤하는 동안에도 아바타가 계속 보이게 합니다. | 꺼짐 |
+| **Keep avatars in view**(아바타를 화면에 유지) | 긴 메시지를 스크롤하는 동안에도 아바타가 계속 보이게 합니다. | 꺼짐 |
 | **Message avatar scale**(메시지 아바타 크기) | 75%에서 250%까지의 슬라이더입니다. 이 기기에만 저장됩니다. | 100% |
 | **Default sprite scale**(기본 스프라이트 배율) | 50%에서 175%까지의 슬라이더입니다. 채팅별로 지정한 스프라이트 크기가 계속 우선합니다. | 100% |
 
-이 섹션에는 **Custom chat width**(사용자 지정 채팅 너비), **Always show swipe controls**, **Simplify Roleplay effects**(렌더링 효과 간소화), **Show reasoning in messages**(메시지에 추론 표시), **Keep reasoning expanded**(생각 접지 않기), **Cycle Narrator avatars**(내레이터 아바타 순환), **Color Narrator avatar borders**(내레이터 아바타 테두리)도 있습니다. **Simplify Roleplay effects**는 화면을 그리는 속도를 늦추는 투명 효과와 그림자를 제거해 화면 이동을 매끄럽게 유지합니다. **Color Narrator avatar borders**는 각 캐릭터의 이름 색상이나 그라데이션의 첫 번째 색상을 사용합니다. **Visual Novel display**를 켜면 **Paragraph delay**(문단 지연 시간)를 정할 수 있는 **Auto-play paragraphs**(VN 문단 자동 재생), **Dialogue portrait scale**(대화 초상화 배율), **Full-body sprite scale**(전신 스프라이트 크기)도 나타납니다.
+이 섹션에는 **Custom chat width**(사용자 지정 채팅 너비), **Always show swipe controls**, **Simplify Roleplay effects**(렌더링 효과 간소화), **Show reasoning in messages**(메시지에 추론 표시), **Keep reasoning expanded**(생각 접지 않기), **Cycle Narrator avatars**(내레이터 아바타 순환), **Color Narrator avatar borders**(내레이터 아바타 테두리)도 있습니다. **Simplify Roleplay effects**는 화면을 그리는 속도를 늦추는 투명 효과와 그림자를 제거해 화면 이동을 매끄럽게 유지합니다. **Color Narrator avatar borders**는 각 캐릭터의 이름 색상이나 그라데이션의 첫 번째 색상을 사용합니다. **Paragraph delay**(문단 지연 시간)를 정할 수 있는 **Auto-play paragraphs**(VN 문단 자동 재생), **Dialogue portrait scale**(대화 초상화 배율), **Full-body sprite scale**(전신 스프라이트 크기)은 **Visual Novel display**가 켜져 있을 때만 작동합니다.
 
 ## Game 버튼
 
@@ -224,7 +224,7 @@
 
 ## 이 기기에만 저장되는 설정
 
-Appearance 설정 대부분은 다른 기기와 동기화됩니다. **Display Size**, **Chat Font Size**, **Roleplay Avatars**와 **Message avatar scale**은 동기화되지 않으며, 지금 쓰는 브라우저에 저장됩니다. 무엇이 동기화되는지는 [설정 개요](../settings/settings-overview.md)를 참고하세요.
+Appearance 설정 대부분은 다른 기기와 동기화됩니다. **Display Size**, **Chat Font Size**, **Roleplay Avatars**, **Message avatar scale**, **Pulse accent colors**, **RGB Mode**, **Tint menus with the accent color**, **Marinara mouse pointer**, **Simplify Roleplay effects**는 동기화되지 않으며, 지금 쓰는 브라우저에 저장됩니다. 무엇이 동기화되는지는 [설정 개요](../settings/settings-overview.md)를 참고하세요.
 
 ## 관련 가이드
 

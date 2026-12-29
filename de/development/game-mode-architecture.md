@@ -30,7 +30,7 @@ Hier findest du die Übersicht, wenn du den Regelcode von Game Mode ändern möc
 | Teil | Inhalt | Speicherort | Wird mit Swipes zurückgespult |
 | --- | --- | --- | --- |
 | Ausgangsaufbau | Der Charakterbogen, den ein Spieler auf einer Karte oder Persona ausfüllt | Karte `data.extensions.rulesetSheets[rulesetId]`, Persona `personaStats.rulesetSheets[rulesetId]` | Nicht zutreffend |
-| Spielaufbau | Eine bei der Einrichtung angelegte Kopie, die über **Edit sheet** (Bogen bearbeiten) und Stufenaufstiege bearbeitet wird | `chat.metadata.gameCharacterCards[].rulesetSheet` | Nein |
+| Spielaufbau | Eine bei der Einrichtung angelegte Kopie, die über **Edit ruleset sheet** (Regelsatz-Bogen bearbeiten) und Stufenaufstiege bearbeitet wird | `chat.metadata.gameCharacterCards[].rulesetSheet` | Nein |
 | Live-Zustand | Pools, Leisten, Zustände, Live-Zustände, Notizen | `game_state_snapshots.ruleset_live` | Ja |
 | Ein Kampf | Die Begegnung, ihr Seed und Würfelzeiger, wer am Zug ist | Der Speicherdatensatz des Kampf-Directors, einer je Chat | Wird mit dem Zug wiederhergestellt, der ihn gestartet hat |
 
@@ -45,11 +45,11 @@ Der Live-Zustand gehört zum Snapshot, damit ein neu erzeugter Zug niemals doppe
 
 ## Charakterbogenbefehle
 
-Der Game Master ändert einen Charakterbogen mit `[sheet: who="Name" op="…"]`. Die Operationen, die ein Tag angeben darf, sind `spend`, `restore` (Alias `heal`), `damage`, `temp`, `track`, `condition`, `state`, `note`, `rest`, `use` (Alias `cast`), `pass`, `advance`, `dismiss`, `prepare` und `unprepare` (`RULESET_SHEET_OP_NAMES` und `RulesetSheetOp` in `live-state.ts`). `ruleset-sheet-turn.service.ts` prüft jede gegen den Live-Charakterbogen; eine nicht mögliche Operation, etwa das Wirken eines Zaubers ohne verbleibenden Zauberplatz, wird abgelehnt, protokolliert und einmal je Zug angezeigt, und nichts wird teilweise angewendet. `sheet` ist ein reserviertes GM-Tag.
+Der Game Master ändert einen Charakterbogen mit `[sheet: who="Name" op="…"]`. Die Operationen, die ein Tag angeben darf, sind `spend`, `restore` (Alias `heal`), `damage`, `temp`, `track`, `practice`, `condition`, `state`, `note`, `rest`, `use` (Alias `cast`), `pass`, `advance`, `dismiss`, `prepare` und `unprepare` (`RULESET_SHEET_OP_NAMES` und `RulesetSheetOp` in `live-state.ts`). `ruleset-sheet-turn.service.ts` prüft jede gegen den Live-Charakterbogen; eine nicht mögliche Operation, etwa das Wirken eines Zaubers ohne verbleibenden Zauberplatz, wird abgelehnt, protokolliert und einmal je Zug angezeigt, und nichts wird teilweise angewendet. `sheet` ist ein reserviertes GM-Tag.
 
 ## Ein Kampf von Anfang bis Ende
 
-Ein Kampf im Spiel wird in einem von drei Stilen ausgetragen, abhängig vom Regelsatz und der **Combat Preference** (Kampfpräferenz) des Spiels:
+Steht **Combat Preference** (Kampfpräferenz) auf **Narrated** (erzählt), erzählt der Game Master den Kampf in der Geschichte, und der im Folgenden beschriebene Code läuft nicht. Jeder andere Kampf wird in einem von drei Stilen ausgetragen, abhängig vom Regelsatz und der **Combat Preference** des Spiels:
 
 | Regelsatz | Stil | Server |
 | --- | --- | --- |
@@ -66,13 +66,12 @@ Alle drei nutzen das Kampfprotokoll des Directors: einen Speicherdatensatz je Ch
 3. Implementiere ihn zuerst im reinen gemeinsamen Code, binde dann den Server an und danach den Client.
 4. Führe `pnpm ruleset:schema` aus, um `docs/extending/ruleset.schema.json` neu zu erzeugen.
 5. Dokumentiere ihn auf der passenden Seite der Autorenanleitung (`docs/extending/ruleset-*.md`) und in der Dokumentation für Spieler, falls er für sie sichtbar ist.
-6. Ergänze eine Datei `scripts/regressions/*.regression.ts`, die ihn im reinen Code durchläuft und auch eine abgelehnte Eingabe abdeckt.
+6. Ergänze unter `scripts/regressions/game-ruleset/` einen Regressionstest, der ihn im reinen Code ausführt und auch eine abgelehnte Eingabe abdeckt.
 7. Öffne sofort einen Pull Request gegen `docs-i18n`, der die geänderten englischen Seiten übersetzt. Wenn du nicht übersetzen kannst, liste sie stattdessen in einem Issue `[docs-i18n]` auf und nenne den Grund.
 
 `docs/development/ruleset-5e-2014.example.json` ist ein gekürzter 5e-Entwurf, den Hunderte von Regressionstests und Ende-zu-Ende-Tests als Testvorlage lesen. Es ist nicht das ausgelieferte SRD-Paket; dieses liegt in Marinara-Agents unter `packages/ruleset-5e-2014/`.
 
 ## Offene Arbeiten
 
-- Über Hindernisse auf einem Regelsatz-Brett fliegen: Fliegende Kreaturen bewegen sich genauso wie andere Kreaturen.
 - Beschwörungen in Marinaras eigenem Classic- und Tactical-Kampf (Regelsatz-Kämpfe können bereits beschwören). Der Entwurf steht unter [Kampf-KI im Game Mode](game-combat-ai.md#summoning-design-extension).
 - Ein Battlefield Scout Agent, der den Geländeüberblick für einen Kampf vorbereitet, beschrieben unter [Kampf-KI im Game Mode](game-combat-ai.md#encounter-environment-agent-handoff).

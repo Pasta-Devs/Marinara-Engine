@@ -58,7 +58,7 @@ Dieselbe Einstellung treibt auch die semantische Suche in Lorebooks an, du richt
 ### Gespeicherte Erinnerungen ansehen und verwalten
 
 1. Öffne **Chat Settings → Memory Recall**.
-2. Klick auf **Access memories for this chat**. Das Fenster **Memories for This Chat** öffnet sich. Ist Advanced Memory an, bleibt die Ansicht in der Roleplay-Seitenleiste.
+2. Klick auf **Access memories for this chat**. Das Fenster **Memories for This Chat** öffnet sich. Ist Advanced Memory an, bleibt die Ansicht in der Seitenleiste **Chat Settings**.
 
 Das Fenster zeigt die Anzahl gespeicherter Chunks und eine grobe Schätzung in Tokens. Jede Chunk-Karte zeigt ihren Zeitraum, die Anzahl der Nachrichten, den Erstellungszeitpunkt und einen Status.
 
@@ -68,11 +68,11 @@ Das Fenster zeigt die Anzahl gespeicherter Chunks und eine grobe Schätzung in T
 | **Waiting for vector** | Der Fingerabdruck entsteht gerade noch. |
 | **Embedding unavailable** | Keine Embedding-Quelle konnte ihn erzeugen. |
 
-Die Symbolleiste hat Symbole zum Exportieren, Importieren, Neuaufbauen und Leeren der Erinnerungen.
+Die Symbolleiste hat Schaltflächen zum Exportieren, Importieren, Neuvektorisieren und Leeren der Erinnerungen.
 
 - Das Papierkorb-Symbol eines Chunks öffnet **Forget Memory**. Bestätige mit **Forget**.
 - Das Symbol zum Leeren aller Erinnerungen öffnet **Clear Memories**. Bestätige mit **Clear**. Das entfernt die Erinnerungen für den Abruf, nicht deine Chat-Nachrichten.
-- Das Aktualisieren-Symbol baut jeden Chunk aus den aktuellen Nachrichten neu auf. Nutze es, nachdem du das Embedding-Modell gewechselt hast.
+- **Re-vectorize All** (Alle neu vektorisieren) baut jeden Chunk aus den aktuellen Nachrichten neu auf. Nutze es, nachdem du das Embedding-Modell gewechselt hast.
 - Der Export speichert eine `.marinara.json`-Datei. Der Import akzeptiert `.json`- oder `.marinara`-Dateien und führt sie mit den vorhandenen Erinnerungen zusammen.
 
 <a id="what-memory-recall-adds"></a>
@@ -94,7 +94,7 @@ Die Live-Vorschau in [Prompt ansehen](../chats/peek-prompt.md) führt Memory Rec
 
 ### Wie sich Memory Recall verhält
 
-- Marinara erstellt Chunks im Hintergrund nach jeder Antwort, solange **Enable Memory Recall** an ist. Ist es aus, geschieht das nur, wenn der Chat einen [eigenen Agenten](custom-agents.md) nutzt, der **Vectors/embeddings** und die Quelle **Recalled memories** (abgerufene Erinnerungen) hat.
+- Marinara erstellt Chunks im Hintergrund nach jeder Antwort, solange **Enable Memory Recall** an ist. Ist es aus, geschieht das nur, wenn der Chat einen [eigenen Agenten](custom-agents.md) nutzt, der **Access vectors and embeddings** (Auf Vektoren und Embeddings zugreifen) und die Quelle **Recalled memories** (abgerufene Erinnerungen) hat.
 - Ein Chunk entsteht erst, wenn mindestens 5 neue Nachrichten vorliegen.
 - Schwache Treffer werden übersprungen, der Abruf kann also leer ausgehen, obwohl Erinnerungen vorhanden sind. Für abgerufene Erinnerungen wird nur ein kleiner Teil des Prompts genutzt.
 - Nachdem du das Embedding-Modell gewechselt hast, passen alte Chunks nicht mehr. Bau sie neu auf.
@@ -132,7 +132,7 @@ Jede automatische Zusammenfassung deckt nur Nachrichten ab, die noch keine Zusam
 
 ### Summary Prompt, Summary Provider und Ausgabegröße
 
-- **Summary Prompt**: Klick auf **Edit**, um die Anweisungen zu ändern, die die KI verwendet. Mit **Templates** verwaltest du gespeicherte Prompts über **New template**, **Duplicate**, **Edit** und **Delete**. Vorlagen gelten global: Wählst du in einem Roleplay-Chat eine aus, ändert sich der Prompt für jeden Roleplay-Chat.
+- **Summary Prompt**: Wähl in der Liste einen gespeicherten Prompt. **Edit** öffnet die Prompts: Dort änderst du die Anweisungen, die die KI verwendet, legst mit **New template** einen neuen an oder duplizierst, bearbeitest und löschst gespeicherte. Vorlagen gelten global: Wählst du in einem Roleplay-Chat eine aus, ändert sich der Prompt für jeden Roleplay-Chat.
 - **Summary Provider**: das Konto, das die Zusammenfassungen schreibt. Es nimmt zuerst dein Standard-Agent-Konto und danach das Konto des Chats selbst.
 - **Maximum output size**: wie lang eine Zusammenfassung sein darf. Der Standard sind 4096 Tokens, möglich sind 1 bis 32768.
 
@@ -290,7 +290,7 @@ Advanced Memory Recall ist ein optionaler Modus, der das Live-Verlaufsfenster, K
 | Chunks zeigen **Waiting for vector** | Gib ihnen etwas Zeit. Die Fingerabdrücke entstehen nach den Antworten, solange **Enable Memory Recall** an ist. |
 | Nichts scheint zu passen | Der Abruf ergänzt nur eng passende Erinnerungen. Dass nichts dazukommt, ist normal. |
 | Memory Recall fügt nichts hinzu, solange der Chat kurz ist | Das ist zu erwarten. Der Erinnerungsabruf fügt nur Nachrichten hinzu, die nicht mehr ins Kontextfenster passen. Siehe [Was Memory Recall hinzufügt](#what-memory-recall-adds). |
-| Der Abruf ist nach einem Wechsel des Embedding-Modells schlechter geworden | Nutze das Symbol zum Neuaufbauen in **Memories for This Chat**. |
+| Der Abruf ist nach einem Wechsel des Embedding-Modells schlechter geworden | Klick in **Memories for This Chat** auf **Re-vectorize All**. |
 | Es entstehen keine Zusammenfassungen | Der Chat braucht ein funktionierendes Textkonto. Chat Summary nutzt den **Summary Provider**. Funktioniert keins, entfällt die Generierung. |
 | KI-Zusammenfassungen erscheinen nie | **Review Agent Outputs** wartet vielleicht auf deine Freigabe. |
 | Eine Zusammenfassung hängt fest | Fehlgeschlagene Zusammenfassungen werden nach einer Weile erneut versucht. Starte **Backfill Summary** (Roleplay) oder **Backfill** (Conversation). |

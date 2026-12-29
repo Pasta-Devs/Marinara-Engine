@@ -109,9 +109,9 @@ La caché ahorra más cuando el inicio del prompt se mantiene igual entre mensaj
 
 | Etiqueta | Significado |
 | --- | --- |
-| `1x` en verde | Incluido en tu suscripción, a la tasa normal. |
-| Un valor mayor, como `2x` | Incluido, pero cada token de entrada cuesta esa cantidad de tokens de tu cuota. |
-| **Paid** (De pago) | No incluido. El uso se cobra de tu saldo de pago. |
+| **Plan** | Incluido en tu suscripción, a la tasa normal. |
+| Una tasa mayor, como **Plan ×2** | Incluido, pero cada token gasta tu cuota esa cantidad de veces. |
+| **Paid** (De pago), o un precio | No incluido. El uso se cobra de tu saldo de pago. |
 | Sin etiqueta | NanoGPT no tenía datos de suscripción para él. |
 
 #### Uso de la suscripción
@@ -141,17 +141,17 @@ El mismo medidor aparece debajo de la barra de contexto en el selector de conexi
 
 ### Z.AI
 
-**Z.AI** ofrece los modelos GLM (GLM 5.4, GLM 5.3, GLM 5.3 Flash y anteriores) a través de su propia API. Los modelos GLM 5.2, 5.3 y 5.4 aceptan el nivel de razonamiento **Maximum** (Máximo). La dirección predeterminada corresponde al endpoint de pago por uso. El Coding Plan de Z.AI usa otro endpoint, así que es posible que una clave del Coding Plan no funcione aquí.
+**Z.AI** ofrece los modelos GLM (GLM 5.4, GLM 5.3, GLM 5.3 Flash y anteriores) a través de su propia API. Los modelos GLM 5.2, 5.3 y 5.4 aceptan el nivel de razonamiento **Max** (Máximo). La dirección predeterminada corresponde al endpoint de pago por uso. El Coding Plan de Z.AI usa otro endpoint, así que es posible que una clave del Coding Plan no funcione aquí.
 
 GLM 5.4 solo está disponible en el GLM Coding Plan. Para usarlo, establece la **Address** de la cuenta en `https://api.z.ai/api/coding/paas/v4`.
 
-GLM 5.3 y GLM 5.4 siempre razonan, así que Marinara envía su **Reasoning Effort** (Esfuerzo de razonamiento) como **Low** (Bajo), **High** (Alto) o **Max** (Máximo), nunca **Off** (Desactivado).
+GLM 5.3 y GLM 5.4 siempre razonan, así que Marinara envía su **Reasoning Effort** (Esfuerzo de razonamiento) como **Low** (Bajo), **High** (Alto) o **Max**, nunca **Off** (Desactivado).
 
 ### DeepSeek
 
 **DeepSeek** ofrece `deepseek-flash` y `deepseek-v4-pro`. DeepSeek razona de forma predeterminada. Su **Reasoning Effort** usa los niveles propios de DeepSeek, y **Off** (Desactivado) desactiva el razonamiento para esa solicitud. DeepSeek trata una solicitud con nivel **Medio** como **Alto**. El razonamiento aparece en la respuesta con la presentación habitual de los pensamientos.
 
-Algunos parámetros no se aplican, así que el panel los omite: **Verbosity**, **Top K** y las penalizaciones están retirados y se ignoran. DeepSeek usa solo uno de los parámetros **Temperature** (Temperatura) y **Top P** a la vez. Ves **Temperature** cuando el razonamiento está desactivado y **Top P** cuando está activado.
+Algunos parámetros no se aplican, así que el panel los omite: **Verbosity**, **Top K** y las penalizaciones están retirados y se ignoran. Ves **Temperature** (Temperatura) solo cuando el razonamiento está desactivado. Ves **Top P** con `deepseek-v4-pro` cuando el razonamiento está desactivado, y con `deepseek-flash` cuando está activado.
 
 Conecta DeepSeek con su propia ficha, no apuntando **OpenAI** a la dirección de DeepSeek. El servicio OpenAI espera los modelos de OpenAI, así que oculta los controles de generación para un modelo de DeepSeek y no envía casi ninguno de tus ajustes.
 
@@ -187,7 +187,7 @@ La ficha de tipo **Decision** en **Add account** enumera **TypeSafe** (direcció
 
 ## Audio
 
-Un servicio de audio pronuncia las voces de los personajes y la narración. Haz clic en **Voice** en **Add account** para ver estos servicios. Elige una **Audio source** (Fuente de audio):
+Un servicio de audio pronuncia las voces de los personajes y la narración. Haz clic en **Voice** en **Add account** para ver estos servicios. **Audio source** (Fuente de audio), en **Edit model** (Editar modelo), indica el que añadiste:
 
 | Fuente | Qué es |
 | --- | --- |
@@ -206,7 +206,7 @@ Para elegir la cuenta de voz predeterminada, haz clic en **Voice** (Voz) en la p
 
 ## Música y efectos de sonido
 
-Este tipo de cuenta genera música instrumental y efectos de sonido, por separado de la voz. Para añadir una, haz clic en **Music** (Música) en **Add account** y luego en **ElevenLabs**, **SunoAPI** u **Own music server** (Servidor de música propio). Consulta [Añadir una cuenta de música y efectos de sonido](connecting-to-a-provider.md#adding-a-music--sound-effects-account). Una actualización (consulta abajo) o una importación también pueden crear una. Editas una con **Edit model** (Editar modelo), donde eliges su servicio y activas **Music generation** (Generación de música), **Sound-effect generation** (Generación de efectos de sonido) o ambas. La configuración de Game pide una en **Music & Sound Effects account** (Cuenta de música y efectos de sonido), y su opción predeterminada es **Use the default Music & Sound Effects account** (Usar la cuenta predeterminada de música y efectos de sonido).
+Este tipo de cuenta genera música instrumental y efectos de sonido, por separado de la voz. Para añadir una, haz clic en **Music** (Música) en **Add account** y luego en **ElevenLabs**, **SunoAPI** u **Own music server** (Servidor de música propio). Consulta [Añadir una cuenta de música y efectos de sonido](connecting-to-a-provider.md#adding-a-music--sound-effects-account). Una actualización (consulta abajo) o una importación también pueden crear una. Editas una con **Edit model**, donde eliges su servicio y activas **Music generation** (Generación de música), **Sound-effect generation** (Generación de efectos de sonido) o ambas. La configuración de Game pide una en **Music & Sound Effects account** (Cuenta de música y efectos de sonido), y su opción predeterminada es **Use the default Music & Sound Effects account** (Usar la cuenta predeterminada de música y efectos de sonido).
 
 Los servicios:
 
@@ -222,11 +222,11 @@ Notas:
 
 Una actualización desde una versión sin este tipo de cuenta puede crear cuentas de Music & Sound Effects a partir de tus cuentas de Audio. Consulta [Tus datos y las descargas opcionales](../UPGRADING.md#your-data-and-optional-downloads).
 
-Activa el audio generado en cada juego, o activa **Sound effects** (Efectos de sonido) en los ajustes de comandos de Roleplay para usar `[sound: description]`. Gacha Forge tiene su propio ajuste de audio generativo. El audio incluido de Game sigue disponible cuando la generación está desactivada.
+Activa el audio generado en cada juego, o activa **Sound Cues** (Señales de sonido) en los ajustes de comandos de Roleplay para usar `[sound: description="..."]`. Gacha Forge tiene su propio ajuste de audio generativo. El audio incluido de Game sigue disponible cuando la generación está desactivada.
 
 ## Embeddings
 
-Los embeddings convierten el texto en listas de números para que Marinara pueda encontrar texto relacionado. Hacen funcionar la búsqueda semántica de lorebooks (libros de trasfondo) y Memory Recall. La mayoría de los servicios de chat te permiten configurar un modelo de embeddings y una **Embedding endpoint URL** (URL del endpoint de embeddings) opcional en **More** (Más) → **Semantic search (embeddings)** dentro de **Edit model** (Editar modelo).
+Los embeddings convierten el texto en listas de números para que Marinara pueda encontrar texto relacionado. Hacen funcionar la búsqueda semántica de lorebooks (libros de trasfondo) y Memory Recall. La mayoría de los servicios de chat te permiten configurar un modelo de embeddings y una **Embedding endpoint URL** (URL del endpoint de embeddings) opcional en **More** (Más) → **Semantic search (embeddings)** dentro de **Edit model**.
 
 **Anthropic**, **Claude (Subscription)**, **OpenAI (ChatGPT)** y **Grok CLI (Subscription)** no pueden crear embeddings. Para esos, usa el menú desplegable **Embedding provider** (Proveedor de embeddings) para tomar prestada otra cuenta, como una compatible con OpenAI, **Google Gemini** o el **Built-in model** (Modelo integrado).
 
@@ -242,7 +242,7 @@ Marinara también puede ejecutar un modelo de embeddings en tu propia computador
 
 ## Tiempos de espera
 
-Los modelos lentos pueden alcanzar los límites de tiempo del servidor para las respuestas del chat y las llamadas de agentes. Los ajustes del servidor para ellos están en [Configuración](../CONFIGURATION.md).
+Los modelos lentos pueden alcanzar los límites de tiempo del servidor para las respuestas del chat y las llamadas de agentes. Para aumentarlos, abre **Settings → Advanced → Request timeouts** (Configuración → Avanzado → Tiempos de espera de las solicitudes). Consulta [Configuración](../CONFIGURATION.md#timeouts).
 
 ## Guías relacionadas
 

@@ -38,11 +38,11 @@ Marinara работает на вашем компьютере и сохраня
 | `knowledge-sources` | Файлы, загруженные для агентов знаний |
 | `game-assets` | Ресурсы режима Game Mode |
 | `game-scene-videos` | Видео сцен режима Game Mode |
-| `conversation-call-character-videos` | Видео персонажей для звонков Conversation |
+| `package-data` | Файлы установленных агентов, по папке на агента, например клипы и звуки звонков и долговременная память |
 | `custom-emojis` | Собственные изображения эмодзи |
 | `custom-stickers` | Собственные изображения стикеров |
 | `notification-sounds` | Ваш собственный звук уведомления |
-| `long-term-memory` | Данные агента долговременной памяти |
+| `conversation-call-character-videos`, `long-term-memory` | Клипы звонков и долговременная память из старых версий этих агентов |
 | `lorebooks/images`, `prompts/images`, `agents/images`, `connections/images` | Изображения, прикрепленные к лорбукам, пресетам, агентам и аккаунтам |
 
 В папке данных также лежат `backups/` (ваши [автоматические резервные копии](backup-and-restore.md#automatic-backups)), файл ключа шифрования и `capability-packages/` с агентами, которые вы установили через **Agent Organizer** (организатор агентов; см. [Репозитории агентов и внешние расширения](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)). Данные входа и браузеров, в которых выполнен вход, хранятся в `.remote-login.json` и `.remote-sessions.json`, а отпечаток секрета администратора – в `.admin-secret.json`. **Download Backup** включает каждую папку из таблицы, папку `storage` и файл ключа. Разработчики могут прочитать руководство [Файловое хранилище](../development/file-storage.md).

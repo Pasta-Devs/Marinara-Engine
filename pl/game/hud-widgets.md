@@ -21,7 +21,7 @@ GM dobiera typ do każdego tworzonego widgetu. Przy ręcznym budowaniu widgetów
 
 ## Przegląd widgetów przed startem gry
 
-Gdy istnieją własne widgety, pod przyciskiem **Start Game** (rozpoczęcie gry) na ekranie gry znajduje się przycisk **Review Starting Widgets** (przegląd widgetów początkowych). Kliknięcie go otwiera okno **Review Starting Widgets** przed startem gry. Okno zawiera listę wszystkich widgetów startowych, więc możesz je poprawić, zanim gra się rozpocznie.
+Gdy istnieją własne widgety, pod przyciskiem **Start Game** (rozpoczęcie gry) na ekranie gry znajduje się przycisk **Review starting widgets** (przegląd widgetów początkowych). Kliknięcie go otwiera okno **Review Starting Widgets** przed startem gry. Okno zawiera listę wszystkich widgetów startowych, więc możesz je poprawić, zanim gra się rozpocznie.
 
 1. Naciśnij **Edit** (edycja) przy widgecie, żeby zmienić jego wartości początkowe albo nazwy pól typu **Stat Block**.
 2. Naciśnij **Remove** (usunięcie), żeby wyrzucić niepotrzebny widget.

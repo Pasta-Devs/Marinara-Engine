@@ -47,7 +47,7 @@ La carte Storyboard a deux interrupteurs :
 
 La génération automatique ne fonctionne que tant que l'agent est actif pour cette partie, et ne recrée pas de storyboard pour un tour qui en a déjà un. Utilise l'action manuelle de la galerie quand tu en veux un autre pour le dernier tour.
 
-Si **Afficher les prompts médias avant l'envoi** est activé (**Paramètres → Images et vidéo → Générations en général**), un storyboard de jeu créé à la main peut afficher ses prompts d'image compilés pour relecture. Les storyboards automatiques sautent la relecture pour ne pas interrompre la partie.
+Si **Vérifier les prompts d'image et de vidéo** est activé (**Paramètres → Images et vidéo → Générations en général**), un storyboard de jeu créé à la main peut afficher ses prompts d'image compilés pour relecture. Les storyboards automatiques sautent la relecture pour ne pas interrompre la partie.
 
 ### Réglages de la partie
 
@@ -61,8 +61,8 @@ Ouvre **Chat Settings → Agents → Storyboards**.
 | **Keyframes per Turn** | 3 (de 1 à 200) | Nombre d'images visé. Un tour court peut en produire moins. |
 | **Animation Clip Duration** | 5 secondes (de 1 à 15) | Durée demandée pour chaque clip. Un service peut la ramener dans ses propres limites. |
 | **Viewer Display** | **Visionneuse flottante** | **Visionneuse flottante** (déplaçable) ou **Arrière-plan du jeu**. |
-| **Illustration Planner** | Still Keyframes | Planifie des illustrations fixes abouties. |
-| **Animation Planner** | Comic Page Animation | Planifie des premières images prêtes pour l'animation et des indications de mouvement. |
+| **Still planner** (planificateur d'images fixes) | Still Keyframes | Planifie des illustrations fixes abouties. |
+| **Animation planner** (planificateur d'animation) | Comic Page Animation | Planifie des premières images prêtes pour l'animation et des indications de mouvement. |
 | **Use Storyboard Template** | On | Applique le formateur d'illustration final sélectionné. |
 | **Storyboard Illustration Prompt** | Game Scene Illustration | Met en forme l'image planifiée pour le service d'images. |
 | **Storyboard Video Prompt** | Cinematic Scene Video | Met en forme la première image et le plan de mouvement pour le service vidéo. |
@@ -91,7 +91,7 @@ Le planificateur choisit les moments de l'histoire et les met en ordre. Le promp
 - **Floating viewer** (visionneuse flottante) est un panneau déplaçable et redimensionnable posé au-dessus du jeu. Il suit la position de lecture dans la narration et affiche l'image correspondante. Une vidéo se lit quand elle est prête ; sinon, c'est l'image qui s'affiche. Fermer ce panneau le masque pour le tour en cours. Utilise **Gallery → View storyboard** pour le rouvrir.
 - **Game background** (arrière-plan du jeu) place l'image active derrière le reste de l'écran. Tant qu'il est activé, il remplace l'arrière-plan de scène généré, donc **Generate background** (générer un arrière-plan) n'est pas disponible. Les clips d'arrière-plan se lisent une fois et restent sur leur dernière image.
 
-Pour relire, lire/mettre en pause et couper le son, ouvre **Game controls** (contrôles du jeu, le bouton manette près du coin supérieur droit du chat). Il s'ouvre en fenêtre sur ordinateur et en panneau sur téléphone. Si tu l'as déplacé dans Chat Settings, ouvre la section **Game controls** à cet endroit.
+La visionneuse flottante a ses propres boutons pour relire, lire/mettre en pause et couper le son. Pour les clips d'arrière-plan, ouvre **Game controls** (contrôles du jeu, le bouton manette près du coin supérieur droit du chat). Il s'ouvre en fenêtre sur ordinateur et en panneau sur téléphone. Si tu l'as déplacé dans Chat Settings, ouvre la section **Game controls** à cet endroit.
 
 ### Storyboard Optimized n'est pas l'interrupteur de l'agent
 
@@ -103,7 +103,7 @@ Chaque recette associe une chaîne Storyboard aux autres réglages de la partie 
 
 #### Storyboards BD avec Google
 
-Chaîne : **Illustration Planner** Still Keyframes, **Animation Planner** Comic Page Animation, **Storyboard Illustration Prompt** Game Scene Illustration, **Storyboard Video Prompt** Comic Page Video, **Use Storyboard Template** On.
+Chaîne : **Still planner** Still Keyframes, **Animation planner** Comic Page Animation, **Storyboard Illustration Prompt** Game Scene Illustration, **Storyboard Video Prompt** Comic Page Video, **Use Storyboard Template** On.
 
 Liste de vérification de la partie :
 
@@ -118,7 +118,7 @@ Tu obtiens ainsi des storyboards fixes ordinaires. La chaîne d'animation Comic 
 
 #### Tags NovelAI directs
 
-Chaîne : **Illustration Planner** NovelAI Keyframes. Pour **Storyboard Illustration Prompt**, crée une option personnalisée dont le prompt contient uniquement le texte ci-dessous. Règle **Use Storyboard Template** sur On. Laisse Animation Planner et Video Prompt inchangés.
+Chaîne : **Still planner** NovelAI Keyframes. Pour **Storyboard Illustration Prompt**, crée une option personnalisée dont le prompt contient uniquement le texte ci-dessous. Règle **Use Storyboard Template** sur On. Laisse le planificateur d'animation et le prompt vidéo inchangés.
 
 ```text
 ${scenePrompt}
@@ -130,15 +130,15 @@ Liste de vérification de la partie :
 - **Use Campaign Art Style** : Off
 - **Attach Card Appearance** : Off
 - **Send Avatar References** : Off
-- **Use NovelAI Character Prompts** : Off
-- **Mettre les requêtes de génération de médias en file d'attente** : On
+- **Use NovelAI character prompts** : Off
+- **Mettre en file les requêtes d'image et de vidéo** : On
 - Ajuste au besoin les tags positifs, négatifs et d'illustration
 
 Le gabarit de transmission directe envoie les tags NovelAI compacts du planificateur sans les envelopper dans le formateur en prose habituel.
 
 #### Krea 2 en local + LTX 2.3
 
-Chaîne : **Illustration Planner** Still Keyframes, en repli pour les images fixes seules, **Animation Planner** LTX Simple Image-to-Video, **Storyboard Illustration Prompt** Storyboard First Frame, **Storyboard Video Prompt** Narration Passthrough, **Use Storyboard Template** On.
+Chaîne : **Still planner** Still Keyframes, en repli pour les images fixes seules, **Animation planner** LTX Simple Image-to-Video, **Storyboard Illustration Prompt** Storyboard First Frame, **Storyboard Video Prompt** Narration Passthrough, **Use Storyboard Template** On.
 
 Avec un GPU doté de 8 Go de VRAM, commence par une seule image-clé en 480p. Une fois que ça marche, passe progressivement à trois images-clés et à des tailles plus grandes. Pour le compte ComfyUI, les placeholders et le test complet, voir [Storyboards LTX 2.3 dans Game Mode](../media/ltx-2-3-storyboards.md).
 
@@ -201,7 +201,7 @@ Ouvre le panneau **Agents**, choisis **Storyboard** et ouvre sa configuration. C
 | **Joindre l'apparence de la fiche** | Activé | Ajoute l'apparence des personnages correspondants aux prompts d'image. Une fiche ou un persona qui utilise des **Tags d'image** les fournit à la place de la prose de **Apparence**. |
 | **Send Avatar References** | On | Envoie les avatars des personnages et des personas reconnus quand le service d'images accepte les références. |
 | **Use the final image template** | On | Met en forme une image planifiée avant son envoi au service d'images. Dans un chat Game, ce réglage s'appelle **Use Storyboard Template**. |
-| **Use NovelAI character prompts** | On | Prompts natifs par personnage, uniquement sur les comptes officiels NovelAI V4 et V4.5 pris en charge. Les autres services utilisent le chemin de prompt partagé. |
+| **Use NovelAI character prompts** | On | Prompts natifs par personnage, uniquement sur les modèles NovelAI officiels V4, V4.5 et V5 pris en charge. Les autres services utilisent le chemin de prompt partagé. |
 
 En Game Mode, la bibliothèque a deux réglages de planificateur, et Marinara en choisit un selon que la partie produit des images fixes ou des clips : **Still planner** (planificateur d'images fixes, par défaut Still Keyframes) et **Animation planner** (planificateur d'animation, par défaut Comic Page Animation). Le texte des planificateurs se modifie dans la configuration globale de l'agent, et chaque chat Game choisit parmi les options dans ses propres réglages.
 

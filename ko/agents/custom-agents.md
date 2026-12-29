@@ -7,7 +7,7 @@
 ## 사용자 지정 에이전트 새로 만들기
 
 1. **Agents** 패널을 여세요.
-2. 위쪽에 있는 **New**(새로 만들기) 버튼(더하기 아이콘)을 클릭하세요. 전체 화면 에이전트 편집기가 열립니다.
+2. 위쪽에 있는 **Add**(추가) 버튼(더하기 아이콘)을 클릭하세요. 전체 화면 에이전트 편집기가 열립니다.
 3. 제목 입력란에 이름을 입력하세요. 예를 들면 `Weather Reporter`입니다.
 4. **Description**(설명)과 **Author**(작성자)를 채우세요.
 5. **Pipeline Phase**(파이프라인 단계)를 고르세요([Pipeline Phase](#pipeline-phase) 참고).
@@ -34,21 +34,21 @@ Post-Processing 에이전트에는 **Turn Data Access**(턴 데이터 접근) �
 
 능력은 직접 켜야 쓸 수 있는 권한입니다. 토글을 켜기 전까지 각 능력은 차단됩니다.
 
-- **Create lorebooks**: 로어 출력에 대상이 없으면 에이전트가 만든 로어북을 새로 생성합니다.
-- **Edit lorebooks**: 로어북 항목을 쓰거나 로어북 갱신 결과를 반환합니다.
-- **Edit messages**: 생성된 메시지 텍스트를 바꾸거나, 메시지에 이어 갈 선택지를 붙입니다.
-- **Edit trackers**: 게임, 캐릭터, 페르소나, 사용자 지정 트래커의 상태를 갱신합니다.
-- **Frontend styling**: 생성 중에 일시적인 시각 스타일을 적용합니다.
-- **Change chat backgrounds**: 채팅 배경을 바꾸고 저장합니다.
-- **Change character sprites**: 채팅에 표시되는 캐릭터와 페르소나의 표정을 바꿉니다.
-- **Control media playback**: Spotify, YouTube, 로컬 음악을 제어합니다.
-- **Control haptic devices**: 연결된 햅틱 기기에 정해진 범위 안의 명령을 보냅니다.
-- **Edit About Me details**: 채팅별 About Me 텍스트를 바꿉니다. 공개 카드를 바꾸려면 여전히 승인이 필요합니다.
-- **Image generation**: 이미지 생성기에 이미지 프롬프트를 보냅니다.
-- **Vectors/embeddings**: 벡터 컨텍스트를 사용합니다. 벡터를 쓰면 Marinara가 의미로 텍스트를 검색할 수 있습니다.
-- **Main prompt edits**: 메인 모델에 보내는 프롬프트를 고칩니다.
-- **Create character cards**: 새 캐릭터 카드를 제안합니다. 직접 검토하고 수락한 뒤에만 저장됩니다.
-- **Choose active chat characters**: 현재 Conversation(대화)이나 Roleplay(롤플레이) 답변에 쓸 캐릭터를 채팅에 추가된 캐릭터 중에서 고릅니다.
+- **Create lorebooks**(로어북 만들기): 로어 출력에 대상이 없으면 에이전트가 만든 로어북을 새로 생성합니다.
+- **Edit lorebooks**(로어북 편집): 로어북 항목을 쓰거나 로어북 갱신 결과를 반환합니다.
+- **Edit chat messages**(채팅 메시지 편집): 생성된 메시지 텍스트를 바꾸거나, 메시지에 이어 갈 선택지를 붙입니다.
+- **Edit trackers**(트래커 편집): 게임, 캐릭터, 페르소나, 사용자 지정 트래커의 상태를 갱신합니다.
+- **Change frontend styling**(프런트엔드 스타일 변경): 생성 중에 일시적인 시각 스타일을 적용합니다.
+- **Change chat backgrounds**(채팅 배경 변경): 채팅 배경을 바꾸고 저장합니다.
+- **Change character sprites**(캐릭터 스프라이트 변경): 채팅에 표시되는 캐릭터와 페르소나의 표정을 바꿉니다.
+- **Control media playback**(미디어 재생 제어): Spotify, YouTube, 로컬 음악을 제어합니다.
+- **Control haptic devices**(햅틱 기기 제어): 연결된 햅틱 기기에 정해진 범위 안의 명령을 보냅니다.
+- **Edit About Me details**(자기소개 상세 정보 편집): 채팅별 About Me 텍스트를 바꿉니다. 공개 카드를 바꾸려면 여전히 승인이 필요합니다.
+- **Trigger image generation**(이미지 생성 실행): 이미지 생성기에 이미지 프롬프트를 보냅니다.
+- **Access vectors and embeddings**(벡터 및 임베딩 접근): 벡터 컨텍스트를 사용합니다. 벡터를 쓰면 Marinara가 의미로 텍스트를 검색할 수 있습니다.
+- **Edit the main prompt**(메인 프롬프트 편집): 메인 모델에 보내는 프롬프트를 고칩니다.
+- **Create character cards**(캐릭터 카드 생성): 새 캐릭터 카드를 제안합니다. 직접 검토하고 수락한 뒤에만 저장됩니다.
+- **Choose active chat characters**(활성 채팅 캐릭터 선택): 현재 Conversation(대화)이나 Roleplay(롤플레이) 답변에 쓸 캐릭터를 채팅에 추가된 캐릭터 중에서 고릅니다.
 
 **Edit lorebooks**를 켜면 **Lorebook Writer**(로어북 작성) 섹션이 나타납니다. **Allow lorebook entry writes**(로어북 항목 쓰기 허용)를 켜고 **Target lorebook**(대상 로어북)에서 로어북 하나를 고르세요. 에이전트는 그 로어북에만 쓸 수 있습니다.
 
@@ -60,7 +60,7 @@ Post-Processing 에이전트에는 **Turn Data Access**(턴 데이터 접근) �
 
 - **Context Injection**: 생성 전에 텍스트를 더하거나, 생성 후에 메모를 기록합니다. 가장 쉽게 시작할 수 있는 유형입니다.
 
-**Edit messages**가 필요한 유형은 다음과 같습니다.
+**Edit chat messages**가 필요한 유형은 다음과 같습니다.
 
 - **Text Rewrite**: 답변 뒤에 메시지 텍스트를 바꿉니다.
 - **Interactive Choices**: 메시지에 이어 갈 선택지를 붙입니다.
@@ -75,10 +75,10 @@ Post-Processing 에이전트에는 **Turn Data Access**(턴 데이터 접근) �
 
 그 밖의 유형에는 각각 필요한 능력이 따로 있습니다.
 
-- **Lorebook Update** (Edit lorebooks): 로어북 항목을 만들거나 갱신합니다.
-- **Image Prompt** (Image generation): 이미지 생성기에 장면을 그리도록 요청합니다.
-- **Prompt Patch** (Main prompt edits): 프롬프트 섹션을 더하거나, 앞에 붙이거나, 교체합니다.
-- **Frontend Style** (Frontend styling): 일시적인 스타일 효과를 적용합니다.
+- **Lorebook Update** (Edit lorebooks 또는 Create lorebooks): 로어북 항목을 만들거나 갱신합니다.
+- **Image Prompt** (Trigger image generation): 이미지 생성기에 장면을 그리도록 요청합니다.
+- **Prompt Patch** (Edit the main prompt): 프롬프트 섹션을 더하거나, 앞에 붙이거나, 교체합니다.
+- **Frontend Style** (Change frontend styling): 일시적인 스타일 효과를 적용합니다.
 - **Background Change** (Change chat backgrounds): 사용할 수 있는 배경을 골라 저장합니다.
 - **Sprite Change** (Change character sprites): 채팅에 표시되는 표정을 바꿉니다.
 - **Spotify Control**, **YouTube Control**, **Local Music Control** (Control media playback): 재생을 제어합니다.
@@ -165,7 +165,7 @@ Post-Processing 에이전트에는 **Turn Data Access**(턴 데이터 접근) �
 
 ### 이미지 에이전트의 채팅별 제어
 
-**Image generation** 능력이 있는 에이전트에는 **Chat Settings → Agents → Custom Agents**에 제어 항목 2개가 더 생깁니다.
+**Trigger image generation** 능력이 있는 에이전트에는 **Chat Settings → Agents → Custom Agents**에 제어 항목 2개가 더 생깁니다.
 
 - **Image model**(이미지 연결): 이 채팅에서만 이 에이전트의 이미지 연결을 재정의합니다. 에이전트 자체 설정을 유지하려면 **Agent default**(에이전트 기본값)로 두세요. 채팅의 **Image Style**(이미지 스타일)도 사용자 지정 에이전트 이미지에 적용됩니다.
 - **Camera button**: 활성화 키워드를 기다리지 않고 지금 바로 이미지를 만듭니다. 에이전트 템플릿이 프롬프트를 작성하지 않으면 이미지 대신 오류 토스트가 표시됩니다.
@@ -206,7 +206,7 @@ Post-Processing 에이전트에는 **Turn Data Access**(턴 데이터 접근) �
 
 ## 그 밖의 설정
 
-- **Model override**(연결 재정의): 이 에이전트에 다른 모델을 씁니다. 예를 들어 더 저렴한 모델을 쓸 수 있습니다. 비워 두면 채팅의 모델을 씁니다. 에이전트는 해당 연결에 저장된 생성 파라미터를 전송합니다. [에이전트용 파라미터](../prompts/generation-parameters.md#parameters-for-agents)를 참고하세요.
+- **Model override**(연결 재정의): 이 에이전트에 다른 모델을 씁니다. 예를 들어 더 저렴한 모델을 쓸 수 있습니다. 비워 두면 **Agents** 작업에 지정된 모델을 쓰고, 없으면 채팅의 모델을 씁니다. 에이전트는 해당 연결에 저장된 생성 파라미터를 전송합니다. [에이전트용 파라미터](../prompts/generation-parameters.md#parameters-for-agents)를 참고하세요.
 - **Agent Budget**(에이전트 예산): **Context Size**(컨텍스트 크기)는 에이전트가 읽는 최근 메시지 개수입니다(기본값 5). **Max Output Tokens**(최대 출력 토큰)는 에이전트의 답변용으로 확보하는 토큰 수입니다(기본값 4096, 128에서 32768까지).
 - **Add as Prompt Section**(프롬프트 섹션으로 추가): 에이전트의 최신 출력을 프롬프트 프리셋에 배치할 수 있는 섹션으로 제공합니다.
 - **Context Sources**(컨텍스트 소스): 지침 외에 에이전트가 읽을 정보입니다. **Characters**(캐릭터)와 **Persona**(페르소나)에는 각각 **Off**(꺼짐), **Full card**, **Public Face**의 세 가지 선택지가 있습니다. **Public Face**는 이름과 카드의 **Public Face** 필드만 보냅니다. 이 필드가 비어 있으면 이름만 보냅니다. 작성 방법은 [성격과 이야기](../characters/creating-and-editing-characters.md#personality--story)을 참고하세요. 여러 에이전트가 요청 하나를 공유하면 각 소스는 그중 가장 넓은 범위의 선택지를 사용합니다. **Full card**, **Public Face**, **Off** 순입니다.
@@ -219,7 +219,7 @@ Post-Processing 에이전트에는 **Turn Data Access**(턴 데이터 접근) �
 이 에이전트는 모든 답변을 영국식 영어로 다시 씁니다.
 
 1. 이름을 `British English Editor`로 지정하세요.
-2. **Custom Agent Abilities**에서 **Edit messages**를 켜세요.
+2. **Custom Agent Abilities**에서 **Edit chat messages**를 켜세요.
 3. **Result Type**에서 **Text Rewrite**를 고르세요. 단계가 **Post-Processing**으로 바뀝니다.
 4. 다음 내용을 **Prompt Template**에 붙여 넣으세요.
 
@@ -245,12 +245,12 @@ Marinara는 `editedText`를 답변에 갈아 끼웁니다. `changes`에 담긴 �
 
 ## 에이전트 가져오기와 내보내기
 
-에이전트 하나를 내보내려면 편집기 위쪽 막대에서 **Export agent**(에이전트 내보내기) 버튼(업로드 아이콘)을 클릭하세요. 파일에는 에이전트의 프롬프트와 설정이 들어 있으며, 사용자 지정 도구 정의는 절대 들어가지 않습니다. 여러 에이전트를 내보내려면 **Agents** 패널에서 **Select agents**(에이전트 선택)를 사용해 에이전트를 고른 다음 내보내세요.
+에이전트 하나를 내보내려면 편집기 위쪽 막대에서 **Export agent**(에이전트 내보내기) 버튼(업로드 아이콘)을 클릭하세요. 파일에는 에이전트의 프롬프트와 설정이 들어 있으며, 사용자 지정 도구 정의는 절대 들어가지 않습니다. 여러 에이전트를 내보내려면 **Agents** 패널의 **⋯** 메뉴에서 **Select agents**(에이전트 선택)를 사용해 에이전트를 고른 다음 내보내세요.
 
 외부 가져오기는 기본적으로 잠겨 있습니다.
 
 1. **Settings → Advanced → Danger Zone**(설정 → 고급 → 위험 구역)을 열고 **Allow custom Agent imports**(사용자 지정 에이전트 가져오기 허용)를 켜세요. `.env` 수정은 필요 없습니다.
-2. **Agents** 패널에서 **Import agents**(에이전트 가져오기)를 클릭하고 에이전트 파일이나 폴더를 고르세요. 대신 저장소에서 에이전트를 동기화하려면 [사용자 지정 에이전트 저장소 추가하기](agent-repositories.md#add-a-custom-agent-repository)를 참고하세요.
+2. **Agents** 패널에서 **Import / Export**(가져오기 / 내보내기)를 클릭한 다음 **Import**(가져오기)를 클릭하고 에이전트 파일이나 폴더를 고르세요. 대신 저장소에서 에이전트를 동기화하려면 [사용자 지정 에이전트 저장소 추가하기](agent-repositories.md#add-a-custom-agent-repository)를 참고하세요.
 3. Marinara가 보여 주는 권한 목록을 검토하세요. 에이전트에 필요한 것만 승인하세요. 체크하지 않은 기능은 계속 차단됩니다.
 
 이 잠금은 파일, 폴더, 사용자 지정 저장소에서 들어온 에이전트에만 적용됩니다. 직접 만든 에이전트와 **Agent Organizer**의 공식 에이전트는 평소대로 동작합니다. 가져온 파일마다 새로운 사용자 지정 식별자가 부여되므로 공식 에이전트를 대체할 수 없습니다.

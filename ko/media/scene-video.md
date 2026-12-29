@@ -6,38 +6,40 @@
 
 Game Mode와 **Animate illustration**(삽화 애니메이션 만들기)은 항상 그림에서 시작하므로 먼저 그림을 생성하거나 업로드하세요. Roleplay에서 `/video`와 Gallery의 **Video**(비디오) 버튼은 Illustrator의 **First frame**(첫 프레임) 설정을 따릅니다. First frame을 고르지 않으면 그림이 필요 없습니다.
 
-장면 동영상은 일반 이미지 생성이 아니라 **Video Generation**(동영상 생성)이라는 별도 종류의 계정을 씁니다. 완성된 클립은 채팅과 함께 저장되고 Gallery에 표시되며, 거기서 고정하거나 다운로드하거나 볼 수 있습니다.
+장면 동영상에는 이미지 모델이 아니라 동영상 모델이 필요합니다. 완성된 클립은 채팅과 함께 저장되고 Gallery에 표시되며, 거기서 고정하거나 다운로드하거나 볼 수 있습니다.
 
 ## 동영상 서비스 설정하기
 
 1. 상단 바에서 **Connections**(연결)를 클릭한 다음 **Add**(추가)를 클릭하세요. **Add account**(계정 추가) 창이 열립니다.
-2. **Images & video**(이미지 및 동영상) 섹션에서 서비스를 고르세요. 서비스 목록은 아래에 있습니다.
+2. 종류 버튼에서 **Video**(동영상)를 클릭하고 서비스를 고르세요. 서비스 목록은 아래에 있습니다.
 3. 클라우드 서비스라면 API 키를 붙여넣으세요. 로컬 ComfyUI에는 필요 없습니다. SwarmUI는 서버에 계정이 필요한 경우에만 Swarm Auth Token이 필요합니다.
-4. **Connect**(연결)를 클릭한 다음 모델을 고르거나 기본값을 그대로 두세요. NanoGPT에는 기본값이 없으므로 목록에서 하나를 고르세요. ComfyUI는 워크플로가 `%model%`을 쓰지 않는 한 모델을 비워 두세요. SwarmUI에서는 모델이 선택 사항입니다.
+4. **Connect**(연결)를 클릭하세요. **Found in … — use it for:**(찾은 모델의 용도)에서 **Video**에 체크하세요. 그 행에 빈 입력란이 있으면 모델 ID를 입력하세요. **Done**(완료)을 클릭하세요. NanoGPT에는 기본값이 없으므로 목록에서 하나를 고르세요. ComfyUI와 SwarmUI에서는 입력란을 비워 두어도 됩니다. 워크플로가 `%model%`을 쓸 때만 모델을 입력하세요.
 5. 동영상 모델을 열고 **Test video**(영상 테스트)를 클릭해 확인하세요.
 
 서비스마다 기본 주소를 채우고, 해당하는 경우 기본 모델도 채웁니다. NanoGPT에는 기본 모델이 없으므로 하나를 고르세요.
 
 | 동영상 서비스 | 기본 모델 | 비고 |
 | --- | --- | --- |
-| **Google AI Studio** | `gemini-omni-flash-preview` | Gemini API를 통해 Gemini Omni와 Veo 모델을 실행합니다. |
-| **xAI Imagine** | `grok-imagine-video-1.5` | xAI Videos API를 통한 Grok Imagine 동영상입니다. |
-| **OpenRouter Video** | `google/veo-3.1` | OpenRouter의 동영상 모델 ID라면 무엇이든 입력할 수 있습니다. |
+| **Google Gemini** | `gemini-omni-flash-preview` | Gemini API를 통해 Gemini Omni와 Veo 모델을 실행합니다. |
+| **xAI / Grok** | `grok-imagine-video-1.5` | xAI Videos API를 통한 Grok Imagine 동영상입니다. |
+| **OpenRouter** | `google/veo-3.1` | OpenRouter의 동영상 모델 ID라면 무엇이든 입력할 수 있습니다. |
 | **NanoGPT** | 없음, 직접 선택 | NanoGPT를 통한 동영상 모델입니다. |
 | **Atlas Cloud** | `google/veo3.1/text-to-video` | 호스팅되는 텍스트-동영상 및 이미지-동영상 모델입니다. |
 | **Seedance 2.0** | `seedance-2-0` | 텍스트, 첫 프레임, 첫 프레임과 마지막 프레임 모드를 지원합니다. |
 | **ComfyUI** | 워크플로에서 지정 | API 형식의 로컬 WAN 및 기타 동영상 워크플로입니다. |
 | **SwarmUI** | 워크플로에서 지정 | SwarmUI 서버를 통한 ComfyUI 동영상 워크플로입니다. |
 
-**Google AI Studio**는 두 가지 계열을 다룹니다. **Gemini Omni**는 `gemini-omni-flash-preview`를 씁니다. **Google Veo**는 `veo-3.1-generate-preview`를 씁니다. 어느 쪽이 실행되는지는 고른 모델에 따라 정해집니다.
+**Google Gemini**는 두 가지 계열을 다룹니다. **Gemini Omni**는 `gemini-omni-flash-preview`를 씁니다. **Google Veo**는 `veo-3.1-generate-preview`를 씁니다. 어느 쪽이 실행되는지는 고른 모델에 따라 정해집니다.
 
 **ComfyUI**는 `http://127.0.0.1:8188`을 쓰고, API 형식의 동영상 워크플로를 **ComfyUI workflow (required)**(ComfyUI 워크플로, 필수)에 붙여넣으세요. 플레이스홀더와 출력 노드는 [ComfyUI 워크플로 설정](comfyui.md#comfyui-video-workflows)을 참고하세요.
 
 **SwarmUI**를 고르면 Marinara가 `http://127.0.0.1:7801`을 채웁니다. API 형식의 동영상 워크플로를 **ComfyUI workflow (required)**에 붙여넣으세요. SwarmUI는 `%reference_image_name%` 플레이스홀더를 쓸 수 없으므로 `%reference_image%`를 쓰세요. 서버에 계정이 필요하다면 **API key**(API 키)에 Swarm Auth Token을 붙여넣으세요.
 
+<a id="make-it-the-default-video-model"></a>
+
 ### 기본 동영상 모델로 지정하기
 
-채팅에 자체 동영상 모델이 없을 때 쓸 모델을 정하려면 **Connections** 패널의 **Jobs**(작업) 탭에서 **Video** 작업을 설정하세요. Chat Settings(채팅 설정)에는 이 값이 **Default video provider**(기본 동영상 연결)로 표시됩니다. 채팅 모델도 기본값도 없으면 동영상 동작을 할 때 모델을 고르라는 경고가 표시됩니다.
+채팅에 자체 동영상 모델이 없을 때 쓸 모델을 정하려면 **Connections** 패널의 **Jobs**(작업) 탭에서 **Video** 작업을 설정하세요. Chat Settings(채팅 설정)와 게임 설정 마법사에는 이 값이 **Default video provider**(기본 동영상 연결)로 표시됩니다. 채팅 모델도 기본값도 없으면 동영상 동작을 할 때 모델을 고르라는 경고가 표시됩니다.
 
 ### 동영상 프롬프트 지시문
 
@@ -51,8 +53,8 @@ Game Mode와 **Animate illustration**(삽화 애니메이션 만들기)은 항�
 
 - Gemini Omni: 10초, 1초에서 60초, 16:9, 제공자 기본 해상도.
 - Google Veo: 8초, 4초·6초·8초, 16:9, 720p.
-- xAI Imagine: 10초, 1초에서 15초, 16:9, 720p.
-- OpenRouter Video: 10초, 1초에서 60초, 16:9, 720p.
+- xAI / Grok: 10초, 1초에서 15초, 16:9, 720p.
+- OpenRouter: 10초, 1초에서 60초, 16:9, 720p. MiniMax Hailuo 3 Max는 5초에서 15초, Seedance 2.5는 4초에서 30초입니다.
 - Atlas Cloud: 8초, 1초에서 60초, 16:9, 720p.
 - Seedance 2.0: 5초, 4초에서 15초, 16:9, 720p.
 - ComfyUI와 SwarmUI: 5초, 1초에서 60초, 16:9, 720p.
@@ -89,13 +91,17 @@ Gallery 위쪽 동작 줄의 **Video**는 `/video`와 마찬가지로 가장 최
 
 ### Game Mode에서
 
-1. **Images**에 그림이 하나 이상 있는지 확인하세요. **Illustrate**(이미지 생성)를 쓰거나 그림을 업로드하세요.
+시작하기 전에: **Chat Settings → Agents → Illustrator**(채팅 설정 → 에이전트 → Illustrator)에서 **Enable Scene Videos**를 켜세요. 새 게임에서는 꺼져 있으며, 꺼져 있는 동안에는 Gallery에 동영상 버튼이 없습니다.
+
+1. 게임에 장면 일러스트가 있는지 확인하세요. **Illustrate**(이미지 생성)로 만들 수 있습니다. 클립은 가장 최근 일러스트에서 시작합니다.
 2. Gallery 위쪽 동작 줄에서 **Video**를 클릭하세요.
 3. **Review image and video prompts**가 켜져 있다면(**Settings → Images & Video → Overall Generations**(설정 → 이미지 및 동영상 → 전체 생성)) 프롬프트를 확인하거나 수정한 뒤 **Generate**(생성)를 클릭하세요. 취소하면 요청이 시작되지 않습니다.
 4. 버튼에 **Generating...**(생성 중...)이 표시되고, 동영상 생성이 진행 중이라는 배너가 나타납니다.
 5. 완료되면 클립이 **Videos**에 나타납니다.
 
-그림이 없으면 Marinara가 "Add or generate a gallery image before generating a scene video."라고 알립니다. 그림을 만들거나 업로드한 뒤 다시 시도하세요.
+일러스트가 없으면 Marinara가 "Generate a scene illustration before generating a scene video."라고 알립니다. 일러스트를 만든 뒤 다시 시도하세요. 업로드한 그림을 움직이게 하려면 [그림 하나 움직이게 만들기](#animate-one-picture)를 참고하세요.
+
+<a id="animate-one-picture"></a>
 
 ### 그림 하나 움직이게 만들기
 
@@ -111,17 +117,17 @@ Gallery 위쪽 동작 줄의 **Video**는 `/video`와 마찬가지로 가장 최
 
 여덟 가지 서비스 모두 이미지로 짧은 클립을 만듭니다.
 
-- **Google AI Studio (Gemini Omni)**: 길이는 최대 60초이며 프롬프트에 적힙니다.
-- **Google AI Studio (Veo)**: 품질이 뛰어나며 길이는 4초, 6초, 8초로 고정입니다. 이미지를 움직이게 만들 때는 8초를 씁니다.
-- **xAI Imagine**: 1초에서 15초까지이며, 프롬프트 길이 제한이 다른 서비스보다 짧습니다.
-- **OpenRouter Video**: 1초에서 60초까지이며, 내 계정이 지원하는 동영상 모델이라면 무엇이든 쓸 수 있습니다.
+- **Google Gemini (Gemini Omni)**: 길이는 최대 60초이며 프롬프트에 적힙니다.
+- **Google Gemini (Veo)**: 품질이 뛰어나며 길이는 4초, 6초, 8초로 고정입니다. 이미지를 움직이게 만들 때는 8초를 씁니다.
+- **xAI / Grok**: 1초에서 15초까지이며, 프롬프트 길이 제한이 다른 서비스보다 짧습니다.
+- **OpenRouter**: 1초에서 60초까지이며, 내 계정이 지원하는 동영상 모델이라면 무엇이든 쓸 수 있습니다.
 - **NanoGPT**: 1초에서 60초까지이며, 기본 모델이 없습니다.
 - **Atlas Cloud**: Atlas Cloud의 최신 동영상 카탈로그를 불러옵니다. 이미지-동영상 모델이 먼저 표시되고, 모델마다 출력 1초당 시작 가격이 붙습니다. 카탈로그를 불러오지 못하면 Marinara가 Veo 3.1과 Seedance 2.0 기본 모델을 보여 줍니다. 정확한 모델 ID를 직접 입력할 수도 있습니다. 모델별 제한은 그대로 적용됩니다.
 - **Seedance 2.0**: 4초에서 15초까지이며, 첫 프레임 방식과 첫 프레임과 마지막 프레임 방식을 지원합니다. 참조 이미지에 접근할 공개 링크가 필요합니다.
 - **ComfyUI**: API 형식 워크플로로 로컬에서 생성합니다. 워크플로가 `%reference_image_name%`을 쓰면 Marinara가 참조 이미지를 바로 업로드합니다.
 - **SwarmUI**: 워크플로와 SwarmUI 서버를 통해 로컬에서 생성합니다. 참조 이미지는 `%reference_image%`를 통해 들어갑니다.
 
-동영상 작업은 느립니다. 서비스가 작업을 시작하면 Marinara는 클립이 준비될 때까지 기다리면서 상태를 확인합니다. 클립 하나에 몇 분이 걸릴 수 있습니다. 용량이 큰 로컬 WAN 모델은 기본값인 30분보다 오래 걸릴 수 있습니다. `VIDEO_GEN_TIMEOUT_MS`를 늘리고 Marinara를 다시 시작하세요.
+동영상 작업은 느립니다. 서비스가 작업을 시작하면 Marinara는 클립이 준비될 때까지 기다리면서 상태를 확인합니다. 클립 하나에 몇 분이 걸릴 수 있습니다. 용량이 큰 로컬 WAN 모델은 기본값인 30분보다 오래 걸릴 수 있습니다. **Settings → Advanced → Request timeouts**(설정 → 고급 → 요청 제한 시간)에서 **Video generation**(동영상 생성)을 늘리고 Marinara를 다시 시작하세요.
 
 ### Atlas Cloud 모델 간 차이
 
@@ -154,24 +160,24 @@ Game Mode에는 장면 동영상을 만드는 곳이 하나 더 있습니다. �
 2. **Generate video**(영상 생성) 버튼("Generate a scene video from the latest illustration")을 클릭하세요.
 3. 준비되면 가장 최근 클립이 그곳에서 재생됩니다.
 
-**Generate video**는 게임에 동영상 모델과 장면 일러스트가 모두 있을 때까지 비활성 상태입니다. 너무 일찍 클릭하면 "Choose a Video Generation connection in Game Settings first."(게임에 쓸 동영상 모델을 설정하세요)나 "Generate a scene illustration before generating a scene video."가 표시될 수 있습니다. 클립 생성이 실패하면 패널에 "Scene video generation failed."가 표시됩니다. 다시 시도하고, 계속 실패하면 키를 확인하세요.
+**Generate video**는 **Enable Scene Videos**가 켜져 있을 때 표시됩니다. 장면 일러스트와 동영상 모델(게임 자체 모델 또는 기본 **Video** 모델)이 모두 있을 때까지 비활성 상태입니다. Gallery에서는 "Choose a Video Generation connection in Game Settings first."(게임에 쓸 동영상 모델을 고르거나 기본 모델을 지정하세요)나 "Generate a scene illustration before generating a scene video."가 표시될 수 있습니다. 클립 생성이 실패하면 패널에 "Scene video generation failed."가 표시됩니다. 다시 시도하고, 계속 실패하면 키를 확인하세요.
 
 ## 채팅에 쓸 동영상 모델 고르기
 
-채팅마다 **Chat Settings → Agents → Scene Videos**(채팅 설정 → 에이전트 → 장면 비디오)에서 쓸 동영상 모델을 따로 고릅니다.
+채팅마다 **Illustrator** 카드의 **Chat Settings → Agents → Illustrator → Scene Videos**(채팅 설정 → 에이전트 → Illustrator → 장면 동영상)에서 쓸 동영상 모델을 따로 고릅니다.
 
-- **Roleplay**에는 **Scene Videos** 카드("Generate manual MP4 scene videos from gallery images")가 표시됩니다. 컨트롤은 동영상 모델 목록 하나뿐입니다.
-- **Game Mode**에는 컨트롤이 더 많은 **Scene Videos** 카드("Generate MP4 scene videos from game illustrations")가 표시됩니다. 동영상 모델 목록에서 모델을 고릅니다. **Game Video Prompt**(게임 동영상 프롬프트)는 그림을 어떻게 움직이게 만들지 정하는 틀입니다. 내장 기본값은 **Cinematic Scene Video**입니다. **Edit Video Prompt Presets**(동영상 프롬프트 프리셋 편집)로 이 채팅에서 쓸 내 사본을 추가하고 편집합니다.
+- **Roleplay**: **Scene Videos**("Generate manual MP4 scene videos from gallery images")의 컨트롤은 동영상 모델 목록 하나뿐입니다.
+- **Game Mode**: 먼저 **Enable Scene Videos**(장면 동영상 활성화)를 켜세요. 새 게임에서는 꺼져 있습니다. 켜면 그 아래에 컨트롤이 더 많은 **Scene Videos**("Generate MP4 scene videos from game illustrations")가 나타납니다. 동영상 모델 목록에서 모델을 고릅니다. **Game Video Prompt**(게임 동영상 프롬프트)는 그림을 어떻게 움직이게 만들지 정하는 틀입니다. 내장 기본값은 **Cinematic Scene Video**입니다. 그 문구를 바꾸려면 **Settings → Images & Video → Prompt Overrides → Video prompt templates**에서 **Game Video**를 편집하세요.
 
 **Game Video Prompt**는 Game Mode에서 Gallery와 Game Assets의 수동 동영상을 정합니다. Roleplay Gallery 애니메이션은 대신 **Roleplay Gallery Animation Director**를 씁니다. Storyboard 에이전트에는 자체 기본값인 **Storyboard Video Prompt**(스토리보드 동영상 프롬프트)가 있습니다. 채팅마다 **Chat Settings → Agents → Storyboards**(채팅 설정 → 에이전트 → 스토리보드)에서 이 값을 덮어쓸 수 있습니다. 초기화하면 Storyboard 에이전트의 기본값으로 돌아갑니다.
 
-Game Mode 채팅을 만들 때는 설정 마법사의 **Features** 단계에서 시각 생성을 켜면 동영상 모델 선택기가 나타납니다.
+Game Mode 채팅을 만들 때는 설정 마법사의 **Features** 단계에서 **Illustrator**를 켜면 동영상 모델 선택기가 나타납니다.
 
 ## 동영상 생성 설정
 
-일부 동영상 기본값은 앱 전체에 적용됩니다. **Settings → Images & Video**(설정 → 이미지 및 동영상)를 열고 **Video Generation** 항목("Set default clip lengths and edit reusable video prompts for Game, Gallery, and Calls")을 찾으세요.
+일부 동영상 기본값은 앱 전체에 적용됩니다. **Settings → Images & Video**(설정 → 이미지 및 동영상)를 열고 **Video Generation** 항목("Set default clip lengths for Game, Gallery, and Calls")을 찾으세요.
 
-- **Scene video fallback length**(장면 동영상 폴백 길이): 선택한 동영상 모델에 자체 길이가 없을 때만 쓰입니다. 기본값은 10초입니다. 범위는 1에서 60입니다.
+- **Default scene video length**(기본 장면 동영상 길이): 선택한 동영상 모델에 자체 길이가 없을 때만 쓰입니다. 기본값은 10초입니다. 범위는 1에서 60입니다.
 - 같은 탭의 **Prompt Overrides**(프롬프트 재정의) 섹션에 있는 **Video prompt templates**: 재사용하는 동영상 프롬프트 틀을 편집합니다. **Roleplay Gallery Animation Director**는 Roleplay Gallery 클립을 만들기 전에 Prompt Model로 보내는 지시문을 정합니다. 이 지시문의 `${durationSeconds}` 변수는 클립 길이로 바뀝니다.
 - **Max videos per reply**(응답당 동영상 수): Conversation 캐릭터들이 답변 하나에서 보낼 수 있는 동영상 메시지 수이자, Illustrator가 Roleplay 답변 하나에 추가하는 클립 수입니다. 기본값은 3입니다. 범위는 1에서 10입니다. Conversation 캐릭터 하나는 최대 하나만 보냅니다. 이 한도는 그룹 채팅이나 여러 동영상을 한 번에 요청할 때 중요합니다. 더 많은 캐릭터가 클립을 보내게 하려면 값을 높이세요. 요청을 아끼려면 낮추세요. 한도를 넘는 클립은 건너뜁니다. `/video`와 Gallery의 **Video** 버튼은 이 한도에 포함되지 않습니다.
 - **Animated expression length**(애니메이션 표정 길이)는 움직이는 초상화 스프라이트에 속한 설정입니다. [애니메이션 표정](animated-expressions.md)을 참고하세요.
@@ -184,11 +190,11 @@ Game Mode 채팅을 만들 때는 설정 마법사의 **Features** 단계에서 
 
 ### "Choose a Video Generation connection"
 
-채팅에 동영상 모델이 없습니다. **Chat Settings → Agents → Scene Videos**를 열고 모델을 고르세요. 목록이 비어 있으면 **Connections**에서 하나를 추가하세요.
+채팅에 동영상 모델이 없고 기본 모델도 없습니다. **Chat Settings → Agents → Illustrator → Scene Videos**를 열고 모델을 고르거나 [기본 모델을 지정](#make-it-the-default-video-model)하세요. Game Mode에서는 먼저 거기서 **Enable Scene Videos**를 켜세요. 목록이 비어 있으면 **Connections**에서 하나를 추가하세요.
 
-### "Add or generate a gallery image before generating a scene video"
+### "Generate a scene illustration before generating a scene video"
 
-Game Mode와 **Animate illustration**에는 기존 그림이 필요합니다. Roleplay는 첫 프레임을 고르지 않으면 이야기만으로 클립을 만들 수 있습니다. **Illustrate**를 쓰거나, 그림을 업로드하거나, 가진 그림에서 **Animate illustration**을 클릭하세요.
+Game Mode의 **Video** 버튼에는 장면 일러스트가 필요합니다. **Illustrate**로 만들거나, 가진 그림에서 **Animate illustration**을 클릭하세요. Roleplay는 첫 프레임을 고르지 않으면 이야기만으로 클립을 만들 수 있습니다.
 
 ### 동영상 생성이 오래 걸립니다
 

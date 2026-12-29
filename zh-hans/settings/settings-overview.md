@@ -42,7 +42,7 @@
 
 | 部分 | 控制内容 |
 | --- | --- |
-| **App Behavior** | 语言、删除保护、显示和隐藏开关。参见[应用行为](#app-behavior)。 |
+| **App Behavior** | 语言、聊天的 **Help** 按钮、成就和 **Music Player**。参见[应用行为](#app-behavior)。 |
 | **Notifications** | 通知提示音、浏览器和 Android 通知，以及通过 ntfy 发送的推送通知。参见[通知](#notifications)。 |
 | **Responses** | 流式输出、裁剪和 **Messages per page**(每页消息数)。参见[发送消息与流式输出](../chats/sending-and-streaming.md)。 |
 | **Input & Editing** | **Send on Enter**(按 Enter 发送)、**Quick replies**(快捷回复)，以及滑动和编辑快捷操作。参见[输入与编辑](#input-and-editing)。 |
@@ -56,11 +56,10 @@
 | --- | --- |
 | **Language** | 设置界面语言。它不会改变模型提示词或聊天内容。尚未翻译的文字会以英语显示。阿拉伯语采用从右到左的排版。新安装后会先问你用哪种语言。默认值：英语。 |
 | **Documentation Language** | 设置内置指南的语言。见下文。默认值：英语。 |
-| **Confirm before deleting** | 在 Marinara 永久删除聊天、角色或其他条目之前进行询问。默认值：开启。 |
-| **Hide chat Help button** | 隐藏 Conversation、Roleplay 和 Game 聊天中的 **Help** 按钮。默认值：关闭。 |
+| **Chat Help button** | 在 Conversation、Roleplay 和 Game 聊天中显示 **Help** 按钮。默认值：开启。 |
 | **Show Android status bar** | 让时间、电量和通知图标始终显示在 Marinara 上方。仅在 Android 应用中生效。默认值：关闭。 |
 | **Achievements** | 记录成就，显示解锁提示，以及首页书签和小组件。参见[成就](../home/achievements.md)。默认值：开启。 |
-| **Music Player** | 显示紧凑的音乐播放器。它需要先从 **Agents → Agent Organizer** 中安装 **Music DJ** 智能体，安装之前一直是灰显状态。参见[音乐](../media/music.md)。默认值：开启。 |
+| **Music Player** | 显示紧凑的音乐播放器。它需要先从 **Agents → Agent Organizer** 中安装 **Music DJ** 或 **Procedural Music** 智能体，安装其中一个之前一直是灰显状态。参见[音乐](../media/music.md)。默认值：开启。 |
 
 打开 **General → Search and Professor Mari**，就能在这里修改设置。点击 Search 或 Mari 里的设置按钮，也能在各自的窗口打开同一组设置。参见 [Professor Mari](../home/professor-mari.md)。
 
@@ -98,7 +97,7 @@ Marinara 为通知播放内置提示音。想使用你自己的声音：
 两个开关决定哪些内容会通知你：
 
 - **Messages characters send on their own**(角色自行发送的消息)：角色在你没有参与时自己写的 Conversation 消息。即使没有任何设备打开着 Marinara，服务器也会写这类消息。
-- **Replies you started, when you closed Marinara before they finished**(你发起、但完成前关闭了 Marinara 的回复)：只有在回复保存之前你关闭了 Marinara 或离开了页面，这条回复才会发出通知。Marinara 开着的时候，由它自己的通知负责。
+- **Replies that finish after I close Marinara**(关闭 Marinara 之后才完成的回复)：只有在回复保存之前你关闭了 Marinara 或离开了页面，这条回复才会发出通知。Marinara 开着的时候，由它自己的通知负责。
 
 通知会显示是谁写的，以及“Open Marinara to read it.”（打开 Marinara 查看）这句话。开启 **Show a message preview**(显示消息预览) 后，通知会改为发送回复的开头，最多 200 个字符。点按通知会用 **Marinara address**(Marinara 地址) 打开聊天，它就是你开启通知时所用的地址。如果你的手机要通过另一个地址访问 Marinara，就改成那个地址。
 
@@ -122,10 +121,10 @@ Marinara 为通知播放内置提示音。想使用你自己的声音：
 | **Speech-to-text** | 在聊天输入框中显示麦克风按钮。 |
 | **Intuitive swipe navigation** | 使用方向键或触屏滑动，在备选回复（同一条消息上保留的多个回答）之间切换。 |
 | **Reroll past the newest swipe** | 滑过最新的备选回复时，生成一条新回复。 |
-| **Up arrow edits last message** | 输入框为空时按 Up Arrow，即可编辑上一条消息。 |
+| **Up arrow edits last message** | 输入框为空时按 Up Arrow，即可编辑最新一条消息，不论是你的还是角色的。 |
 | **Double-click edits messages in Roleplay**(双击编辑消息) | 双击 Roleplay 消息即可编辑它。 |
 
-**Responses** 部分包含 **Enable streaming**(启用流式输出)、**Streaming speed**(流式速度)、**Trim incomplete sentences from the response**(裁掉回复中不完整的句子)、**Add a new line before /continue text**(在 /continue 文本前添加新行)（默认开启）和 **Messages per page**(每页消息数)。参见[发送消息与流式输出](../chats/sending-and-streaming.md)。消息操作请参见[消息操作](../chats/messages.md)。
+**Responses** 部分包含 **Stream responses**(启用流式输出)、**Streaming speed**(流式速度)、**Trim incomplete sentences from the response**(裁掉回复中不完整的句子)、**Add a new line before /continue text**(在 /continue 文本前添加新行)（默认开启）和 **Messages per page**(每页消息数)。参见[发送消息与流式输出](../chats/sending-and-streaming.md)。消息操作请参见[消息操作](../chats/messages.md)。
 
 ### 文本规则
 
@@ -147,10 +146,10 @@ Marinara 为通知播放内置提示音。想使用你自己的声音：
 | 部分 | 包含什么 | 更多内容 |
 | --- | --- | --- |
 | **Engine in This App**(此应用中的 Engine) | 手机应用打开哪个 Engine：手机上的，还是其他设备上的。仅限手机应用。 | [Android 应用](../installation/android-app.md#switch-between-your-phone-and-another-device)、[iPhone 和 iPad 应用](../installation/iphone-app.md#switch-between-your-iphone-and-another-device) |
-| **Access**(访问) | 设置让其他设备打开 Marinara 的登录信息。手机应用中不显示。 | [远程访问](../REMOTE_ACCESS.md) |
-| **Multiplayer**(多人模式) | 主持和加入共享会话。手机应用中不显示。 | [多人模式](multiplayer.md) |
+| **Access**(访问) | 设置让其他设备打开 Marinara 的登录信息。Marinara 在手机本机上运行时不显示。 | [远程访问](../REMOTE_ACCESS.md) |
+| **Multiplayer**(多人模式) | 主持和加入共享会话。Marinara 在手机本机上运行时不显示。 | [多人模式](multiplayer.md) |
 | **Features**(功能) | 可选的服务器行为，默认全部关闭。 | [功能开关](features.md) |
-| **Server & Updates**(服务器与更新) | 管理员访问、服务器重启、更新和 **Refresh App**(刷新应用)。在手机应用中，这部分叫 **App Version**(应用版本)。 | [升级 Marinara Engine](../UPGRADING.md)和[管理员访问](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) |
+| **Server & Updates**(服务器与更新) | 管理员访问、服务器重启、更新和 **Refresh App**(刷新应用)。Marinara 在手机本机上运行时，这部分叫 **App Version**(应用版本)。 | [升级 Marinara Engine](../UPGRADING.md)和[管理员访问](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) |
 | **Source mode**(源码模式) | 用一份源码副本运行桌面应用。仅在桌面应用窗口中显示。 | [桌面应用](../installation/desktop-app.md#turn-on-source-mode) |
 | **Debug & Support**(调试与支持) | 支持诊断信息、调试日志和服务器控制台。 | [调试与支持](#debug-and-support) |
 | **Background Requests**(后台请求) | Marinara 在手机本机运行时，关闭通知和后台刷新模型列表。 | [Marinara 通知](../CONFIGURATION.md#marinara-notices) |
@@ -200,10 +199,13 @@ Marinara 把大部分设置保存在服务器上，因此你使用的每个浏�
 
 最新的改动优先。如果你在改动后不久就在第二台设备上打开 Marinara，那边较旧的副本可能会覆盖你的改动。切换设备前，请稍等片刻。
 
-部分外观设置依赖屏幕尺寸，因此永远不会同步。请在每台设备上分别设置：
+部分设置永远不会同步。请在每台设备上分别设置：
 
 - **Display Size** 和 **Chat Font Size**，位于 **Settings → Appearance → Text & Scale**(设置 → 外观 → 文字与缩放)
-- **Roleplay Avatars**(Roleplay 头像) 和 **Message avatar scale**(消息头像缩放)，位于 **Settings → Appearance → Roleplay Presentation**(设置 → 外观 → Roleplay 呈现方式)
+- **Pulse accent colors**、**RGB Mode**、**Tint menus with the accent color** 和 **Marinara mouse pointer**，位于 **Settings → Appearance → App Style**(设置 → 外观 → 应用样式)
+- **Roleplay Avatars**(Roleplay 头像)、**Message avatar scale**(消息头像缩放) 和 **Simplify Roleplay effects**(降低绘制特效)，位于 **Settings → Appearance → Roleplay Presentation**(设置 → 外观 → Roleplay 呈现方式)
+- **Send on Enter**，位于 **Settings → General → Input & Editing**(设置 → 常规 → 输入与编辑)
+- **Debug mode**，位于 **Settings → Advanced → Debug & Support**(设置 → 高级 → 调试与支持)
 
 参见[外观设置](../appearance/appearance-settings.md)。如果无法连接服务器，应用会继续使用本地设置，并在你下次改动设置时再次尝试。
 

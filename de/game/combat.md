@@ -24,7 +24,7 @@ Du wählst zwischen Turn-Based, Tactical und Narrated unter **Kampfpräferenz** 
 
 Den Kampf startest du nicht selbst. Der GM eröffnet ihn, sobald die Geschichte es verlangt, etwa wenn du einen Gegner reizt oder in einen Hinterhalt läufst. In einem Turn-Based- oder Tactical-Spiel legt sich dann ein vollständiger Kampfbildschirm über die Erzählung, gebaut aus dem, was gerade in der Geschichte passiert: deine Party, die Gegner, deren Werte und etwaige Sonderregeln.
 
-Der Bildschirm zeigt deine Party auf der einen Seite und die Gegner auf der anderen. Jeder Kämpfer hat eine Lebensleiste (HP, Trefferpunkte) und, sofern er Fertigkeiten einsetzt, eine Magieleiste (MP, Magiepunkte). Oben stehen **Next:** und der Name dessen, der als Nächstes handelt, sowie **Round** mit der Rundennummer.
+Der Bildschirm zeigt deine Party auf der einen Seite und die Gegner auf der anderen. Jeder Kämpfer hat eine Lebensleiste (HP, Trefferpunkte) und, sofern er Fertigkeiten einsetzt, eine Magieleiste (MP, Magiepunkte). Der Bildschirm zeigt außerdem, wer als Nächstes handelt, und die Rundennummer (**Round**).
 
 Wie ein Kampf entschieden wird, hängt vom Charaktersystem des Spiels ab. Jedes neue Spiel nutzt **MRPG**-Klassen: Jeder Kämpfer kämpft mit den Werten, Fertigkeiten und der Ausrüstung seiner Klasse (siehe [Kämpfe in einem MRPG-Spiel](#battles-in-an-mrpg-game)). Ein **Legacy**-Spiel, das vor den MRPG-Klassen angelegt wurde, nutzt die älteren Regeln für Angriff und Verteidigung unter [Referenz: Legacy-Spiele](#reference-legacy-games). Die Bildschirme und Schaltflächen unten sind bei beiden gleich.
 
@@ -34,7 +34,7 @@ Wie du den GM beim Schreiben unterbrichst, erfährst du unter [Den GM unterbrech
 
 ## Einen Turn-Based-Kampf spielen
 
-Ein Turn-Based-Kampf hat kein Spielfeld. Alle Mitglieder der Party nehmen teil. Du wählst die Aktion für einen Charakter, das erste lebende Partymitglied. Die übrigen Begleiter handeln selbstständig.
+Ein Turn-Based-Kampf hat kein Spielfeld. Alle Mitglieder der Party nehmen teil. Du wählst die Aktion für einen Charakter, das erste lebende Partymitglied. Die übrigen Begleiter handeln selbstständig, außer du hast **Companions fight on their own** (Gefährten kämpfen selbstständig) beim Einrichten des Spiels ausgeschaltet oder sie unter **Party control and combat styles** (Gruppensteuerung und Kampfstile) auf **Player** (Spieler) gestellt.
 
 Bist du am Zug, wähle eine Aktion:
 
@@ -42,9 +42,9 @@ Bist du am Zug, wähle eine Aktion:
 | --- | --- |
 | **Attack** (Angriff) | Trifft einen Gegner mit einem einfachen Angriff. |
 | **Skills** (Fertigkeiten) | Setzt eine besondere Fähigkeit ein. Fertigkeiten können MP kosten. Manche heilen einen Verbündeten, manche treffen einen Gegner, manche verteilen einen Buff oder Debuff. |
-| **Special** (Sonderaktion) | Tipp eine frei formulierte Aktion in eigenen Worten ein und drück dann auf **Ask GM** (den GM fragen), zum Beispiel „Ich kicke Sand in die gesprungene Linse des Ruin Guard.“ Was passiert, entscheidet der GM. |
+| **Special** (Sonderaktion) | Nur in Spielen, die vor Version 2.5.0 angelegt wurden. Tipp eine frei formulierte Aktion in eigenen Worten ein und drück dann auf **Ask GM** (den GM fragen), zum Beispiel „Ich kicke Sand in die gesprungene Linse des Ruin Guard.“ Was passiert, entscheidet der GM. |
 | **Defend** (Verteidigen) | Erhöht deine Verteidigung für den Rest der Runde, sodass du weniger Schaden nimmst. |
-| **Items** (Gegenstände) | Setzt einen Gegenstand aus deiner Tasche ein. **Full inventory** (vollständiges Inventar) öffnet deine komplette Gegenstandsliste. |
+| **Items** (Gegenstände) | Setzt einen Gegenstand aus deiner Tasche ein. |
 | **Flee** (Fliehen) | Verlässt den Kampf sofort. Das gelingt immer und beendet den Kampf augenblicklich. |
 
 Nach deiner Wahl läuft die Runde ab. Die Ergebnisse erscheinen als aufsteigende Schadenszahlen, als sich ändernde Lebensleisten und als Zeilen in **Combat Log** (Kampfprotokoll). Gewinnst du, erscheint das Banner **Victory!**, fällt deine Party, das Banner **Defeat...**.
@@ -71,19 +71,19 @@ Um zu ändern, wie viele Angriffe erzählt werden, öffne **Chat-Einstellungen**
 | **Schlüsselmomente: kritische Treffer, K. o., Reaktionen** | Fragt das Modell nur bei kritischen Treffern, K. o., Elementreaktionen und sehr effektiven Treffern. Andere Angriffe bekommen Marinaras eigene Zeilen. |
 | **Aus: einfaches Kampfprotokoll** | Zeigt das einfache Kampfprotokoll. |
 
-Tactical-Kämpfe verwenden keine Kampferzählung.
+Tactical-Kämpfe nach Marinaras eigenen Regeln verwenden keine Kampferzählung. Kämpfe mit einem Regelsatz schon, ob mit oder ohne Schlachtfeld.
 
 ## Einen Tactical-Kampf spielen
 
 Im Tactical-Kampf stehen deine Party und die Gegner auf einem Schlachtfeld mit Raster. Jedes Quadrat ist ein Feld, etwa **Plains** (Ebene) oder **Forest** (Wald).
 
-1. Bist du am Zug (**Player Phase**, oder am Namen einer Einheit steht „'s turn“), klick auf dem Raster auf eine deiner Einheiten. Ihre Bewegungsreichweite erscheint auf dem Spielfeld.
+1. Bist du am Zug (**Player Phase**, oder am Namen einer Einheit steht „'s turn“), klick auf dem Raster auf deine Einheit. Ihre Bewegungsreichweite erscheint auf dem Spielfeld. In der Zugreihenfolge, in der die Party zuerst zieht, wählst du erst unter dem Spielfeld, wer handelt, zum Beispiel mit **Begin Mira’s turn** (Zug von Mira beginnen).
 2. Klick auf ein Zielfeld und dann auf **Confirm Move** (Bewegung bestätigen). Mit **Reset Move** (Bewegung zurücksetzen) wählst du neu.
-3. Nach der Bewegung meldet das Spielfeld „Already moved — choose an action.“ Wähle **Attack**, **Defend** oder **Item** (Gegenstand). Auch **Flee** steht hier.
-4. Bei **Attack** meldet das Spielfeld **Select an enemy**. Klick auf einen Gegner. Die Angriffsvorschau zeigt das erwartete Ergebnis. Klick auf **Confirm** (Bestätigen), um dich festzulegen. **← Back** (zurück) geht einen Schritt zurück.
+3. Nach der Bewegung meldet das Spielfeld „Already moved — choose an action.“ Wähle **Attack**, **Skills**, **Item** (Gegenstand), **Defend** oder **Wait** (Warten). **Attack** erscheint nur, wenn ein Ziel in Reichweite ist. **Flee** steht oben neben **End Turn** und fragt dich nach einer Bestätigung.
+4. Bei **Attack** meldet das Spielfeld **Select a target** (Ziel auswählen). Klick auf einen Gegner. Die Angriffsvorschau zeigt das erwartete Ergebnis. Klick dort auf **Attack** (Angriff), um dich festzulegen. **← Back** (zurück) geht einen Schritt zurück.
 5. Klick auf **End Turn** (Zug beenden), wenn du fertig bist. In der Zugreihenfolge, in der die Party zuerst zieht, folgt dann die **Enemy Phase**.
 
-Zeigt das Spielfeld **Resolving…**, warte einen Moment. **Restart** (Neustart) startet den Kampf nach einer Bestätigung von vorn, auf demselben Schlachtfeld.
+Zeigt das Spielfeld **Resolving…**, warte einen Moment. In Spielen, die vor Version 2.5.0 angelegt wurden, startet **Restart** (Neustart) den Kampf nach einer Bestätigung von vorn, auf demselben Schlachtfeld.
 
 Wer wann handelt, hängt von **Turn order** (Zugreihenfolge) ab. Siehe [Zugreihenfolge](#turn-order). Spielfelder und Geländeregeln stehen unter [Taktische Kämpfe und Gelände](#tactical-battles-and-terrain).
 
@@ -163,7 +163,7 @@ Willst du QTEs ausschalten, etwa für Screenreader oder für Spiel ohne Zeitdruc
 
 ## Kampf auf dem Handy
 
-Auf dem Handy kleben die Aktionsschaltflächen am unteren Bildschirmrand. Panels, die keinen Platz finden, wandern in ein Panel, das sich von unten aufschiebt und vier Tabs hat: **Party** (Mitglieder und Lebensstand), **Boss Mechanics** (die Sonderregeln des Kampfes), **Dialogue** (Kampfsprüche der Kämpfer) und **Combat Log** (der Verlauf Runde für Runde). Tipp auf einen Tab, um sein Panel zu öffnen. Zum Schließen tippst du daneben oder auf die Schließen-Schaltfläche.
+Auf dem Handy kleben die Aktionsschaltflächen am unteren Bildschirmrand. Panels, die keinen Platz finden, wandern in ein Panel, das sich von unten aufschiebt und bis zu vier Tabs hat: **Party** (Mitglieder und Lebensstand), **Mech** (die Sonderregeln des Kampfes, falls es welche gibt), **Cues** (Kampfsprüche der Kämpfer, falls es welche gibt) und **Log** (der Verlauf Runde für Runde). Tipp auf einen Tab, um sein Panel zu öffnen. Zum Schließen tippst du daneben oder auf die Schließen-Schaltfläche.
 
 <a id="reference-legacy-games"></a>
 

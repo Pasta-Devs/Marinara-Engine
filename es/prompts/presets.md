@@ -12,7 +12,7 @@ Desde el panel **Presets**:
 
 1. Abre el chat.
 2. En el panel **Presets**, busca la fila de un preset. En una computadora, pasa el cursor sobre la fila para mostrar sus botones.
-3. Haz clic en el botón de marca **Assign to chat** (Asignar al chat). Una marca indica que el preset está en uso. Vuelve a hacer clic para quitar la asignación.
+3. Haz clic en el botón de chat con un signo más (**Add … to the active chat**, Agregar al chat activo). Una marca indica que el preset está en uso. Haz clic en la marca para quitar la asignación.
 
 Desde **Chat Settings** (Ajustes del chat):
 
@@ -26,19 +26,19 @@ Si el preset tiene variables, se abre la ventana **Configure Preset Variables** 
 ## Crear un preset
 
 1. Abre el panel **Presets** desde la barra superior.
-2. Haz clic en **Create preset** (Crear preset; el icono de más). Se abre la ventana **Create preset**.
+2. Haz clic en **Add** (Añadir; el icono de más). Se abre la ventana **Create preset** (Crear preset).
 3. Escribe un **Name** (Nombre). Es obligatorio. Agrega una **Description** (Descripción) si quieres.
 4. Haz clic en **Create** (Crear). El preset se abre en el **Preset Editor**.
 5. Arma el prompt en la pestaña **Sections** (Secciones).
-6. Haz clic en **Save** (Guardar) en la esquina superior derecha.
+6. Si cambiaste algo en las otras pestañas, haz clic en **Save** (Guardar) en la esquina superior derecha.
 
-El editor no guarda por su cuenta. Haz clic en **Save** después de cada cambio. Si sales con ediciones sin guardar, un aviso ofrece **Keep editing** (Seguir editando), **Discard** (Descartar) y **Save & close** (Guardar y cerrar).
+La pestaña **Sections** (Secciones) guarda por su cuenta: las secciones, los grupos y las variables se guardan mientras los editas. En las otras pestañas, haz clic en **Save** después de un cambio. **Revert** (Revertir) vuelve a la última versión guardada. Si sales del editor con ediciones sin guardar, Marinara las guarda.
 
-Para exportar un preset, haz clic en el icono de flecha hacia arriba de la barra superior (su tooltip dice **Export preset**). Marinara te pide guardar primero si tienes ediciones sin guardar. Para borrarlo, haz clic en el icono de papelera.
+Para exportar un preset, haz clic en **More** (Más; los tres puntos) en la barra superior y luego en **Export preset** (Exportar el preset). Marinara te pide guardar primero si tienes ediciones sin guardar. Para borrarlo, haz clic en **More** y luego en **Delete preset** (Eliminar preset).
 
 ## El panel Presets
 
-El panel tiene cuatro pestañas: **Prompts**, **Regexes**, **Tools** (Herramientas) y **Profiles** (Perfiles). Cada pestaña tiene la misma fila de botones arriba y un campo de búsqueda. En **Prompts**, usa **Create preset** (Crear preset) para crear uno, **Import preset** (Importar preset) para cargar un archivo `.json` o **Select presets** (Seleccionar presets) para exportar o eliminar varios a la vez. **Select all presets** (Seleccionar todos los presets) marca todos los presets que muestra la búsqueda. La pestaña **Regexes** contiene tus scripts regex. Consulta [Scripts regex](../extending/regex-scripts.md#manage-your-scripts). La pestaña **Tools** contiene tus herramientas personalizadas. Consulta [Herramientas personalizadas](../extending/custom-tools.md). La pestaña **Profiles** contiene tus perfiles de ajustes de chat. Consulta [Perfiles de ajustes](../chats/settings-profiles.md#the-profiles-tab).
+El panel tiene cuatro pestañas: **Prompts**, **Regexes**, **Tools** (Herramientas) y **Profiles** (Perfiles). Cada pestaña tiene la misma fila de botones arriba y un campo de búsqueda. En **Prompts**, usa **Add** para crear un preset, o **Import / Export** (Importar / Exportar) para cargar un archivo `.json` o `.zip` o guardar presets como archivos. Para mover, exportar o eliminar varios a la vez, haz clic en **More actions** (Más acciones; los tres puntos junto al campo de búsqueda) y luego en **Select presets** (Seleccionar presets). **Select all** (Seleccionar todo) marca todos los presets que muestra la búsqueda. La pestaña **Regexes** contiene tus scripts regex. Consulta [Scripts regex](../extending/regex-scripts.md#manage-your-scripts). La pestaña **Tools** contiene tus herramientas personalizadas. Consulta [Herramientas personalizadas](../extending/custom-tools.md). La pestaña **Profiles** contiene tus perfiles de ajustes de chat. Consulta [Perfiles de ajustes](../chats/settings-profiles.md#the-profiles-tab).
 
 - **Search presets** (Buscar presets) filtra la lista.
 - El menú de orden ofrece **Manual order** (Orden manual), **A-Z**, **Z-A**, **Newest** , **Oldest**, **Most tokens** (Más tokens) y **Fewest tokens** (Menos tokens). El tamaño corresponde al texto propio de las secciones activadas, es decir, las instrucciones que el preset envía siempre. Las secciones de marcador, como el personaje, el lorebook y el historial del chat, se rellenan por chat y no cuentan. Cada fila muestra la estimación. Con **Manual order**, arrastra una fila, o pulsa <kbd>Alt</kbd>+<kbd>Up</kbd> o <kbd>Alt</kbd>+<kbd>Down</kbd> en una fila con el foco. En una pantalla táctil, mantén pulsada una fila para tomarla.
@@ -54,7 +54,7 @@ Haz clic en **Float Presets** (Hacer flotar Presets) en la cabecera del panel, e
 
 | Pestaña | Qué contiene |
 | --- | --- |
-| **Overview** (Resumen) | Nombre, descripción, formato de envoltura y autor. |
+| **Overview** (Resumen) | Nombre, autor, descripción, imagen y formato de envoltura. |
 | **Parameters** (Parámetros) | Los ajustes de generación iniciales. Consulta [Parámetros de generación](generation-parameters.md). |
 | **Sections** | La estructura del prompt, construida a partir de bloques y marcadores. |
 | **Prompts** | Los prompts de modo de los chats de Conversation y Game. |
@@ -96,14 +96,14 @@ El **Marinara's Universal Preset** es el preset integrado, marcado con **Built-i
 
 Para deshacer tus ediciones, vuelve a poner la versión integrada:
 
-1. Abre el preset. Cuando difiere de la versión integrada, aparece en la barra superior un icono de flecha circular con el tooltip **Restore defaults** (Restaurar valores predeterminados).
-2. Haz clic en él y luego en **Restore defaults** para confirmar. Tus ediciones guardadas y sin guardar del preset se reemplazan.
+1. Abre el preset y haz clic en **More** (los tres puntos) en la barra superior. Cuando el preset difiere de la versión integrada, el menú tiene **Restore defaults** (Restaurar valores predeterminados).
+2. Haz clic en **Restore defaults** y luego otra vez en **Restore defaults** para confirmar. Tus ediciones guardadas y sin guardar del preset se reemplazan.
 
 Borrar el preset desde el panel **Presets** también restaura sus valores predeterminados en lugar de quitarlo, así que los chats que lo usan lo conservan.
 
 Cuando una actualización trae una versión nueva del preset, Marinara la aplica solo si no has editado el preset. Si lo has editado, tus ediciones se conservan, y **Restore defaults** sustituye tu preset por la versión nueva.
 
-El preset aporta el texto del prompt, pero ningún parámetro de generación, así que su pestaña **Parameters** no tiene ajustes. Sus ajustes antiguos guardados de muestreo, razonamiento, formato y tokens se ignoran, y en su lugar se aplican los ajustes de tu cuenta, las sustituciones del chat y los valores predeterminados de la app.
+El preset aporta el texto del prompt, pero ningún parámetro de generación, así que su pestaña **Parameters** no tiene ajustes. Sus ajustes antiguos guardados de muestreo, razonamiento, formato y tokens se ignoran, y en su lugar se aplican los ajustes de tu modelo, las sustituciones del chat y los valores predeterminados de la app.
 
 <a id="sections-and-markers"></a>
 
@@ -149,8 +149,9 @@ Si tienes agentes personalizados con "inject as section" activado, el menú de a
 
 1. Haz clic en el nombre o en la flecha de una sección para expandirla.
 2. Cambia su **Name** o su rol (**System**, **User** o **Assistant**).
-3. En un **Prompt Block**, edita **Content** (Contenido). Admite [macros](macros.md).
-4. Haz clic en **Save** en la esquina superior derecha.
+3. En un **Prompt Block**, edita el texto. Admite [macros](macros.md).
+
+Cada cambio se guarda por su cuenta.
 
 Los controles de la fila:
 
@@ -196,7 +197,7 @@ Para enviar un solo **Prompt Block** sin su etiqueta ni su encabezado, expándel
 
 ## Chats de Conversation y Game
 
-Estos chats no construyen un prompt a partir de Sections. Usan un solo prompt de modo. En **Chat Settings**, la sección **Prompt Preset** tiene un menú desplegable **Prompt source** (Fuente del prompt) con tus presets. Empieza en **Default conversation prompt** o **Default game prompt**, o dice **No presets available** (No hay presets disponibles) cuando no tienes ninguno. En el panel **Presets**, el botón de asignar muestra "Prompt presets are not available in conversation mode."
+Estos chats no construyen un prompt a partir de Sections. Usan un solo prompt de modo. En **Chat Settings**, la sección **Prompt Preset** tiene un menú desplegable **Prompt source** (Fuente del prompt) con tus presets. Empieza en **Default conversation prompt** o **Default game prompt**, o dice **No presets available** (No hay presets disponibles) cuando no tienes ninguno. Mientras hay un chat de Conversation abierto, el panel **Presets** no tiene ningún botón para agregar un preset al chat.
 
 Debajo del menú desplegable, una insignia muestra de dónde viene el prompt.
 
@@ -250,7 +251,6 @@ Las declaraciones en secciones y grupos desactivados nunca se preguntan y no cue
 1. En la pestaña **Sections**, haz clic en **Add Section** y luego en **Recent History**. Se coloca justo después de **Chat History**.
 2. Expándelo y establece **Recent messages** (Mensajes recientes). El valor predeterminado es 4.
 3. Arrastra las secciones que cambian, como un **Lorebook Marker** o una sección de agente, entre **Chat History** y **Recent History**.
-4. Haz clic en **Save**.
 
 Esto ayuda de dos maneras. El modelo lee los detalles que cambian cerca de los mensajes más nuevos, así que los tiene presentes. Los mensajes antiguos se mantienen iguales de un mensaje al siguiente, por lo que un servicio con caché de prompts puede reutilizarlos. Con Claude y la caché activada, el punto de caché del historial va al final de los mensajes antiguos.
 

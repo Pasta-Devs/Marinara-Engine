@@ -1,6 +1,6 @@
 # Optionaler Mehrspielermodus
 
-Die Arbeit an den ersten Räumen findest du in [#6790](https://github.com/Pasta-Devs/Marinara-Engine/issues/6790), das gemeinsame Spielen als Gruppe in [#10984](https://github.com/Pasta-Devs/Marinara-Engine/issues/10984). Dieses Dokument beschreibt die Grenzen der Implementierung und die erforderlichen Nachweise. Es behauptet weder, dass der Mehrspielermodus verfügbar ist, noch dass eine Plattform Tests bestanden hat.
+Die Arbeit an den ersten Räumen findest du in [#6790](https://github.com/Pasta-Devs/Marinara-Engine/issues/6790), das gemeinsame Spielen als Gruppe in [#10984](https://github.com/Pasta-Devs/Marinara-Engine/issues/10984). Dieses Dokument beschreibt die Grenzen der Implementierung und die erforderlichen Nachweise. Es behauptet nicht, dass eine Plattform Tests bestanden hat.
 
 <a id="smallest-architecture"></a>
 
@@ -37,17 +37,15 @@ Auch ein authentifizierter Teilnehmer bleibt nicht vertrauenswürdig. Prompt-Tex
 
 Solange eine der beiden Freigaben fehlt, gibt es keine Sitzungsdurchsuchungen, Zertifikatsverfügbarkeitsprüfungen, Host-/Gast-Abfragen oder autonomen Raumaufgaben. Der Server liest die Aktivierungsflags, der Client speichert eine Verfügbarkeitsabfrage zwischen; ausdrückliche Settings-Aktionen können sie aktualisieren. Direkte API-Anfragen bei deaktivierter Funktion werden weiterhin abgelehnt. Die Bereinigung gespeicherter Sitzungen wartet bis zur Aktivierung und nimmt keinen Netzwerkverkehr wieder auf.
 
-<a id="proof-before-enabling-the-feature"></a>
+<a id="proof-requirements"></a>
 
-## Nachweise vor der Aktivierung
+## Erforderliche Nachweise
 
 - Nachweisen, dass bösartiger Teilnehmertext im unterstützten Gastkontext weder ausgeführt wird noch Assets abruft, navigiert, herunterlädt, lokale APIs erreicht oder native Bridges aufruft.
 - Nachweisen, dass deaktivierte Freigaben, nicht authentifizierte Aufnahme, Besitzrechte, private Zustandsansichten, begrenzter Verkehr und Widerruf im Zweifel sperren.
 - Generierung, Befehle und Autonomie über einen Host-Koordinator wiederverwenden. Die Kompatibilitätstabelle pro Befehl mit ausdrücklichen Einschränkungen veröffentlichen.
 - Nachweisen, dass zwei Game-Spieler erst nach beider Einreichung oder ausdrücklichem Passen genau eine Runde auslösen; Wiederholungen, Trennungen, Abbruch und Neustart dürfen Zustand nicht doppelt anwenden.
 - Bestehende Einrichtung, Drawer, Sidebar und Eingabe auf Desktop und Mobilgeräten prüfen, einschließlich klarer Leave-/Stop- und Wiederherstellungsbedienung. Lücken bei echten Geräten festhalten.
-
-Unvollständige Ausbaustufen bleiben deaktiviert. Alle drei Modi und ihre Sicherheitsgrenzen müssen fertig sein, bevor #6790 als abgeschlossen gilt.
 
 <a id="command-and-feature-compatibility"></a>
 
@@ -119,5 +117,3 @@ Automatisierte Nachweise verwenden temporären Speicher, eine lokale Test-CA und
 Vor dem Merge `pnpm check`, relevante Node-Regressionen, `pnpm regression:prompt`, `pnpm smoke:ui` und die gezielte Browsermatrix am finalen Kandidaten erneut ausführen. Tatsächliche Ergebnisse und Revision im PR festhalten, CodeRabbit und eine gezielte Sicherheitsprüfung abschließen und unterstützte echte Geräte prüfen. Browseremulation ist kein Nachweis für den Home Screen echter iPhones/iPads oder Android-Geräte. Der native Android-Wrapper bleibt als Gast deaktiviert. Echte Geräte gelten bis zur Dokumentation ihrer Ergebnisse als ungeprüft; eine Viewport-Voreinstellung ist kein Unterstützungsnachweis.
 
 Der Gast wird als klassische IIFE gebaut, weil ES-Modulladen mit opaker Origin sonst eine Lockerung von CORS erfordern würde. Produktions- und Entwicklungsstart bauen die festen lokalen Gast-Assets. Nach Änderungen am Gastcode bei laufendem Entwicklungsserver `node packages/client/scripts/build-multiplayer-guest.mjs` ausführen und die Gastansicht neu laden. Die Vollständigkeitsprüfung des Launchers umfasst beide isolierten Assets.
-
-Folgeaufgabe für Übersetzungen: [#6854](https://github.com/Pasta-Devs/Marinara-Engine/issues/6854).

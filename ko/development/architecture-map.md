@@ -71,7 +71,7 @@ React 19와 Vite PWA를 씁니다. 현재 소스 파일이 수백 개 있습니�
 
 - `components/game`은 날씨 효과, 고정 이미지 오버레이, 채팅 도구 모음과 제어 창처럼 공유하는 화면 요소를 `components/chat`에서 가져옵니다. 갤러리는 Chat Settings(`features/chat-settings/ChatGalleryPanel.tsx`)에 있으며, Game Mode는 `hooks/use-chat-gallery-actions.ts`를 통해 갤러리에 이미지를 전달합니다.
 - `components/chat`이 roleplay 기능을 위해 세계 상태와 인카운터 상태를 가져다 씁니다.
-- `hooks/use-generate.ts`가 채팅 상태, 에이전트 상태, 세계 상태, Game Mode 상태, 번역 상태, UI 설정까지 건드립니다.
+- `hooks/use-generate.ts`가 채팅 상태, 에이전트 상태, 세계 상태, Game Mode 상태, 사이드카 상태, 트래커 채우기 상태, UI 설정까지 건드립니다.
 - `lib/game-*` 헬퍼는 게임 전용인데 전역 헬퍼 옆에 놓여 있습니다.
 
 ### packages/server
@@ -80,8 +80,8 @@ Fastify API, 파일 네이티브 저장소, 제공자 연동을 담당합니다.
 
 현재 최상위 구성:
 
-- `app.ts`, `index.ts`: 앱 팩토리, 부트스트랩, 정적 파일 서빙, 파일 저장소 하이드레이션, 시더.
-- `routes`: 라우트 파일이 많습니다. 대부분은 얇은 CRUD API입니다. `game.routes.ts`에는 Game Mode 오케스트레이션 라우트가 있고, 에셋, 보드 팩, 크리처 팩, 인벤토리, 규칙 집합, 타일 팩, 월드는 같은 디렉터리의 `game-*.routes.ts` 파일로 나뉘어 있습니다. `generate.routes.ts`는 생성 라우트를 등록하고, `services/generation/run-generation.ts`가 각 생성을 실행합니다. `routes/generate/` 폴더에는 지금까지 생성 경로에서 떼어낸 조각들이 들어 있습니다. 토큰 출력 체인(`generation-stream-output.ts`), 도구 호출 라운드(`tool-rounds.ts`), 답변 명령 파싱과 텍스트 정리, 답변 저장(`save-generated-reply.ts`)이 여기에 포함됩니다.
+- `app.ts`, `index.ts`, `core-startup.ts`: 앱 팩토리, 부트스트랩, 정적 파일 서빙, 파일 저장소 하이드레이션, 시더.
+- `routes`: 라우트 파일이 많습니다. 대부분은 얇은 CRUD API입니다. `game.routes.ts`에는 Game Mode 오케스트레이션 라우트가 있고, 그 핸들러는 `services/game`에 있습니다. 에셋, 보드 팩, 크리처 팩, 인벤토리, 규칙 집합, 타일 팩, 월드는 같은 디렉터리의 `game-*.routes.ts` 파일로 나뉘어 있습니다. `generate.routes.ts`는 생성 라우트를 등록하고, `services/generation/run-generation.ts`가 각 생성을 실행합니다. `routes/generate/` 폴더에는 지금까지 생성 경로에서 떼어낸 조각들이 들어 있습니다. 토큰 출력 체인(`generation-stream-output.ts`), 도구 호출 라운드(`tool-rounds.ts`), 답변 명령 파싱과 텍스트 정리, 답변 저장(`save-generated-reply.ts`)이 여기에 포함됩니다.
 - `services/storage`: 채팅, 캐릭터, 프롬프트, 로어북, 설정, 에셋, 테마, 세계 상태를 위한 저장소 파사드 계층.
 - `services/llm`: 제공자 레지스트리, 기본 제공자 계약, OpenAI 호환 제공자, 로컬 사이드카 브리지.
 - `services/prompt`: 게임 외 생성에 쓰는 공통 프롬프트 조립.
@@ -101,7 +101,7 @@ Fastify API, 파일 네이티브 저장소, 제공자 연동을 담당합니다.
 
 - 라우트가 저장소, LLM, 프롬프트, 로어북, 게임, 사이드카, 기능 서비스를 직접 가져다 씁니다.
 - `services/generation/run-generation.ts`는 `generate.routes.ts`를 위해 conversation과 roleplay의 주 생성 경로를 처리하면서 에이전트 파이프라인까지 맡습니다.
-- `game.routes.ts`는 게임 오케스트레이션을 담당하는 동시에 LLM, 사이드카, 로어북, 이미지, 저장소, Discord 웹훅 동작까지 손을 뻗습니다.
+- `services/game`은 게임 오케스트레이션을 담당하는 동시에 LLM, 사이드카, 로어북, 이미지, 저장소, Discord 웹훅 동작까지 손을 뻗습니다.
 - 장면 분석은 사이드카 서비스에 있지만, Game Mode는 사이드카로도 돌릴 수 있고 선택한 LLM 연결로도 돌릴 수 있습니다.
 
 ## 모드별 담당 범위
@@ -122,7 +122,7 @@ Fastify API, 파일 네이티브 저장소, 제공자 연동을 담당합니다.
 
 주요 코드:
 
-- 클라이언트: `components/chat/ChatConversationSurface.tsx`, `ConversationView.tsx`, `ConversationMessage.tsx`, `ConversationInput.tsx`, 그리고 `ChatArea.tsx`의 conversation 빠른 시작 연결부.
+- 클라이언트: `components/chat/ChatConversationSurface.tsx`, `ConversationView.tsx`, `ConversationMessage.tsx`, `ConversationInput.tsx`.
 - 클라이언트 훅: `use-autonomous-messaging.ts`, `use-background-autonomous.ts`.
 - 서버: `/api/conversation`, `services/conversation/*`.
 - 공통 메타데이터: `conversationSchedulesEnabled`, `characterSchedules`, `scheduleWeekStart`, 그리고 일간 및 주간 요약.
@@ -294,11 +294,9 @@ packages/shared/src/
 3. `GameSurface.tsx`를 런타임 훅과 더 작은 컨테이너로 나눕니다.
    - 훅 후보: 나레이션 런타임, 에셋 런타임, 장면 분석 런타임, 전투 런타임, 로그 및 히스토리 런타임, 오디오 런타임.
 4. `GameNarration.tsx`를 명령 파싱 및 서식 처리와 표시 컴포넌트로 나눕니다.
-5. `game.routes.ts`를 핸들러 묶음별로 나눕니다.
-   - 묶음 후보: 설정과 세션, 턴 생성, 주사위와 스킬 판정과 퀵타임 이벤트, 저널과 인벤토리, 지도와 이동과 날씨, 전투, 에셋과 장면 분석.
-6. `services/generation/run-generation.ts`를 에이전트 파이프라인 처리, 명령 및 후처리 헬퍼로 나눕니다. 이슈 #7573에서 이 작업을 시작했습니다. 토큰 출력 체인, 도구 라운드, 답변 명령, 답변 텍스트 정리, 저장된 메시지의 생성 정보, 숨은 명령 앵커, 답변 저장이 이제 `routes/generate/`에 있으며 각각 자체 회귀 테스트가 있습니다.
-7. `ChatMetadata`를 모드별 메타데이터 계약으로 나눕니다.
-8. 게임 쪽이 채팅 내부를 더 많이 가져다 쓰기 전에, 공통으로 쓰는 roleplay 및 게임 시각 요소를 `components/chat` 밖으로 옮깁니다.
+5. `services/generation/run-generation.ts`를 에이전트 파이프라인 처리, 명령 및 후처리 헬퍼로 나눕니다. 이슈 #7573에서 이 작업을 시작했습니다. 토큰 출력 체인, 도구 라운드, 답변 명령, 답변 텍스트 정리, 저장된 메시지의 생성 정보, 숨은 명령 앵커, 답변 저장이 이제 `routes/generate/`에 있으며 각각 자체 회귀 테스트가 있습니다.
+6. `ChatMetadata`를 모드별 메타데이터 계약으로 나눕니다.
+7. 게임 쪽이 채팅 내부를 더 많이 가져다 쓰기 전에, 공통으로 쓰는 roleplay 및 게임 시각 요소를 `components/chat` 밖으로 옮깁니다.
 
 ## 실전 시작 순서
 

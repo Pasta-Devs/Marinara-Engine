@@ -10,10 +10,10 @@ Les changements s'appliquent immédiatement, sans redémarrage du serveur ni rec
 
 | Interrupteur | Clé du réglage | Valeur par défaut | Variable d'environnement |
 | --- | --- | --- | --- |
-| **Sélections stables du lorebook** | `stableLorebookGroupPicks` | Désactivé | `LOREBOOK_STABLE_GROUP_WINNERS` |
-| **Réessayer les appels fournisseur échoués** | `providerRetry` | Désactivé | `PROVIDER_RETRY_TRANSIENT_ERRORS` |
+| **Réutiliser les sélections de groupe du lorebook** | `stableLorebookGroupPicks` | Désactivé | `LOREBOOK_STABLE_GROUP_WINNERS` |
+| **Réessayer en cas d'erreur de connexion au fournisseur** | `providerRetry` | Désactivé | `PROVIDER_RETRY_TRANSIENT_ERRORS` |
 | **Lorebook activation stats** (statistiques d'activation du lorebook) | `usageAndActivationStats` | Désactivé | aucune |
-| **Récupérer les messages de chat supprimés** | `messageTrash` | Désactivé | aucune |
+| **Conserver les messages Conversation supprimés** | `messageTrash` | Désactivé | aucune |
 | **Activer Vecteurs pour les nouveaux lorebooks** | `newLorebookVectors` | Désactivé | `LOREBOOK_NEW_BOOK_VECTORS` |
 | **Weighted Shuffle** (mélange pondéré) | `weightedShuffle` | Désactivé | aucune |
 

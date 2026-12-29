@@ -26,7 +26,7 @@ Animated expression GIF conversion requires ffmpeg. Install ffmpeg and make it a
 
 1. 打开角色的 **Character Editor**(角色编辑器)，或者用户角色的 **Persona Editor**(用户角色编辑器)。
 2. 打开 **Images → Sprites**(图片 → 立绘)，再进入 **Facial Expressions**(面部表情) 分类。
-3. 点击 **Generate Sprite**(生成立绘)，**Generate Sprites** 窗口随即打开。
+3. 点击 **Add sprites**(添加立绘)，再点击 **Generate Sprite**(生成立绘)，**Generate Sprites** 窗口随即打开。
 4. 勾选 **Generate animated portraits**(生成动态立绘)。窗口会切换到动态模式：图像选择器变成视频选择器，立绘表用的网格设置消失，Marinara 改为一次生成一个表情。
 5. 选择你的视频账号。
 6. 填写 **Appearance Description**(外观描述)，让服务知道角色长什么样。
@@ -51,7 +51,7 @@ Marinara 一次只生成一个动态表情，所以比生成静态立绘慢。�
 ## 故障排查
 
 - **生成失败，提示里提到 ffmpeg**：装上 ffmpeg，或者设置 `FFMPEG_PATH`。见[开始之前](#before-you-start)。
-- **选择器显示找不到视频账号**：先添加一个。见[场景视频生成](scene-video.md)。
+- **窗口显示 Needs a video model(需要视频模型)**：先添加一个视频账号。见[场景视频生成](scene-video.md)。
 - **Generate Sprite 按钮是灰的**：在某些设备上，比如部分 Android 和 Termux 安装环境，Marinara 加载不了自带的图像库。这会关闭所有立绘生成功能，动态表情也在其中。
 - **保存下来的 GIF 仍然带背景**：这是正常的。见[背景不会被去除](#backgrounds-are-not-removed)。
 

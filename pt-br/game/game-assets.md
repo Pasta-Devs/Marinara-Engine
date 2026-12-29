@@ -117,7 +117,7 @@ No computador, clique com o botão direito em um arquivo ou pasta, ou use o menu
 
 **New** (novo), na barra de ferramentas, cria **New folder**, **New text file** ou **New markdown file** na pasta atual. Para agir sobre vários arquivos, marque as caixas de seleção deles. Uma barra mostra quantos estão selecionados, com **Select all** (selecionar tudo), **Move**, **Copy** e **Delete**. Pastas grandes carregam em partes. Clique em **Load more** (carregar mais) para ver a próxima parte.
 
-Cada pasta pode guardar uma nota curta. Clique no texto de descrição, ou na dica **Add description...** (adicionar descrição), para escrever uma. As cinco pastas de categoria têm descrições fixas.
+Cada pasta pode guardar uma nota curta. Clique no texto de descrição, ou na dica **Add description…** (adicionar descrição), para escrever uma. As cinco pastas de categoria têm descrições fixas.
 
 ### Reanalisar depois de mudanças feitas por fora
 

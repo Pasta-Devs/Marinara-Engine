@@ -66,11 +66,11 @@ Clique sur **Modèle intégré** dans l'onglet **Built-in** une fois le modèle 
 
 | Contrôle | Ce qu'il fait |
 | --- | --- |
-| **Use for tracker agents (roleplay)** (utiliser pour les agents trackers, roleplay) | Garde le modèle en fonctionnement pour les agents trackers. Désactivé par défaut. |
-| **Use for game scene analysis** (utiliser pour l'analyse des scènes de jeu) | Le garde en fonctionnement pour les effets de scène de Game Mode, comme les arrière-plans, la musique et la météo. Activé par défaut. |
+| **Use for tracker agents (roleplay)** (utiliser pour les agents trackers, roleplay) | Exécute le modèle pour les agents trackers. Désactivé par défaut. |
+| **Use for game scene analysis** (utiliser pour l'analyse des scènes de jeu) | L'exécute pour les effets de scène de Game Mode, comme les arrière-plans, la musique et la météo. Activé par défaut. |
 | **Use the built-in model for all tracker agents** (utiliser le modèle intégré pour tous les agents trackers) | Fait pointer tous les agents trackers intégrés vers ce modèle. Cela ne les active pas. |
 
-Si les deux interrupteurs sont désactivés, le modèle ne démarre pas de lui-même. Il démarre quand tu en actives un, ou quand un chat ou une tâche l'utilise. Pour activer les agents, voir [Rappel de mémoire et résumés de chat](../agents/memory.md).
+Si les deux interrupteurs sont désactivés, le modèle ne démarre pas de lui-même. Il démarre quand tu en actives un, ou quand un chat ou une tâche l'utilise. Quand rien ne l'a utilisé pendant 15 minutes, Marinara le décharge jusqu'à ce qu'on en ait de nouveau besoin. **When unused** (sans utilisation), sur la page, change cette durée. Pour activer les agents, voir [Rappel de mémoire et résumés de chat](../agents/memory.md).
 
 Dans la configuration de Game Mode, **Scene effects model** (modèle des effets de scène) peut utiliser le modèle intégré. Voir [Game Mode : premiers pas](../game/getting-started.md).
 
@@ -78,7 +78,7 @@ Dans la configuration de Game Mode, **Scene effects model** (modèle des effets 
 
 Les embeddings sont des nombres qui permettent à un lorebook ou à Memory Recall de chercher par le sens. Pour cela, utilise le **Modèle intégré (embeddings)**, qui est un modèle distinct. Voir [Utiliser le modèle d'embedding intégré](#use-the-built-in-embedding-model).
 
-Le modèle intégré lui-même peut aussi produire des embeddings. Dans le panneau **Recherche sémantique (embeddings)** du lorebook, choisis **Modèle intégré** comme source. Règle **Type de pooling** sur **Moyenne** dans ses réglages d'environnement d'exécution et active d'abord **Utiliser pour les agents trackers (roleplay)** ou **Utiliser pour l'analyse des scènes Game**, sinon la requête échoue. Ce chemin a besoin de l'environnement d'exécution GGUF : il ne fonctionne donc pas sur Apple Silicon MLX. Voir [Recherche sémantique pour les lorebooks](../lorebooks/semantic-search.md).
+Le modèle intégré lui-même peut aussi produire des embeddings. Dans le panneau **Semantic search (embeddings)** (recherche sémantique, embeddings) du lorebook, choisis **Built-in model** comme source. Règle **Embedding endpoint** (point d'accès d'embedding) sur **Mean** (moyenne) dans ses réglages d'environnement d'exécution et active d'abord **Use for tracker agents (roleplay)** ou **Use for game scene analysis**, sinon la requête échoue. Ce chemin a besoin de l'environnement d'exécution GGUF : il ne fonctionne donc pas sur Apple Silicon MLX. Voir [Recherche sémantique pour les lorebooks](../lorebooks/semantic-search.md).
 
 ### Modèle de décision
 
@@ -88,9 +88,9 @@ Tu peux aussi choisir le modèle intégré comme modèle de décision. Voir [Uti
 
 Pour discuter avec le modèle intégré :
 
-1. Ouvre un chat et clique sur le bouton du modèle dans la zone de saisie du chat (l'icône de lien).
-2. Dans **Model for this chat** (modèle pour ce chat), choisis **Built-in model (on this device)**. Il se trouve en bas de la liste et s'affiche une fois le modèle téléchargé.
-3. Envoie un message. Un avertissement indique que le modèle est petit : les réponses peuvent donc être lentes, courtes ou de qualité médiocre.
+1. Ouvre un chat Conversation ou Roleplay et clique sur le bouton du modèle dans la zone de saisie du chat (l'icône de lien).
+2. Dans **Model for this chat** (modèle pour ce chat), choisis **Built-in model**. Il se trouve en bas de la liste. Si le modèle n'est pas encore téléchargé, le choisir ouvre sa configuration.
+3. Envoie un message. Le modèle est petit : les réponses peuvent donc être lentes, courtes ou de qualité médiocre.
 
 <a id="use-the-built-in-embedding-model"></a>
 
@@ -178,13 +178,13 @@ Pour les ouvrir, clique sur **Runtime settings** (réglages du runtime) sur la p
 | --- | --- | --- |
 | **Native tool calls** (appels d'outils natifs) | On | Permet au modèle d'utiliser des outils. Professor Mari et les agents personnalisés ont besoin qu'il soit activé. |
 | **En parallèle** | Auto | Le nombre de requêtes que le modèle traite en même temps. Chacune garde sa propre copie du contexte en mémoire. **Auto** en choisit 2 si la mémoire suffit pour les deux, sinon 1, et affiche son choix, comme **Auto (2 actuellement)**. Tu peux aussi choisir 1, 2, 3, 4, 6 ou 8. |
-| **Pooling type** (type de pooling) | None | La façon dont le modèle transforme le texte en nombres pour la recherche dans les lorebooks. Choisis **Mean** pour les embeddings des lorebooks. |
+| **Embedding endpoint** | None | La façon dont le modèle transforme le texte en nombres pour la recherche dans les lorebooks. Choisis **Mean** pour les embeddings des lorebooks. |
 | **Physical batch size** (taille de lot physique) | 512 | La quantité de texte par lot d'embeddings de lorebook. De 128 à 32 768. Augmente-la quand de longues entrées échouent. Gemma fonctionne souvent avec 1024. |
 
 Certains réglages varient selon le système :
 
 - **Runtime target**, sous Windows et Linux (x64), propose Auto detect, NVIDIA GPU, AMD GPU, Intel GPU, Vulkan GPU, CPU only et System llama-server. Les autres systèmes proposent moins de choix.
-- Sur Apple Silicon, MLX choisit l'accélérateur à ta place. **Runtime target**, **GPU offload**, **KV cache type**, **Native tool calls**, **Pooling type** et **Physical batch size** ne s'affichent pas.
+- Sur Apple Silicon, MLX choisit l'accélérateur à ta place. **Runtime target** et **GPU offload** n'affichent qu'une note, et **KV cache type**, **Native tool calls**, **Embedding endpoint** et **Physical batch size** ne s'affichent pas.
 - **Max response tokens** ne limite pas l'analyse de scène de Game Mode, qui a sa propre limite.
 - **Diagnostics** (diagnostic), dans **Expert**, affiche la build du runtime, la carte graphique détectée et la dernière commande de lancement.
 
@@ -194,7 +194,7 @@ Certains réglages varient selon le système :
 
 Installer ou réinstaller le runtime est une action protégée. Les installations Windows en un clic l'autorisent pour toi. Sur macOS, Linux et Docker, fais l'une de ces opérations, puis réessaie :
 
-- Saisis le secret d'administration dans **Settings → Advanced → Admin Access** (Paramètres → Avancé → Accès administrateur). Le secret d'administration est un second mot de passe pour les actions risquées. Tu le crées dans **Admin Access** sur l'ordinateur du serveur lui-même, ou tu le définis sous le nom `ADMIN_SECRET` dans le fichier `.env` du serveur. Voir [Admin Access](../REMOTE_ACCESS.md#admin-access-and-privileged-actions).
+- Saisis le secret d'administration dans **Settings → Advanced → Server & Updates → Admin Access** (Paramètres → Avancé → Serveur et mises à jour → Accès administrateur). Le secret d'administration est un second mot de passe pour les actions risquées. Tu le crées dans **Admin Access** sur l'ordinateur du serveur lui-même, ou tu le définis sous le nom `ADMIN_SECRET` dans le fichier `.env` du serveur. Voir [Admin Access](../REMOTE_ACCESS.md#admin-access-and-privileged-actions).
 - Ajoute `SIDECAR_RUNTIME_INSTALL_ENABLED=true` au fichier `.env` du serveur, puis redémarre Marinara. Le fichier `.env` est un fichier texte qui se trouve dans le dossier de Marinara. Voir [Modifier le fichier .env](../CONFIGURATION.md#edit-the-env-file).
 
 Marinara ne télécharge que les versions de llama.cpp, MLX et uv approuvées pour ta version de Marinara, et vérifie la taille et la somme de contrôle SHA-256 de chaque fichier avant d'exécuter quoi que ce soit.
@@ -216,7 +216,7 @@ Le **Modèle de reconnaissance vocale local** (**Modèle intégré (dictée)** d
 
 Tiny est le meilleur premier choix pour les téléphones et les ordinateurs anciens. Base est plus précis sur une parole confuse, mais plus lent à démarrer. Clique sur **Supprimer les fichiers** sur sa page pour retirer le modèle téléchargé. Les mêmes choix se trouvent sous **Modèle de reconnaissance vocale local** dans les réglages de la tâche **Dictée**, dans l'onglet **Tâches**. La désinstallation de Calls le supprime aussi.
 
-Ton audio reste sur ton ordinateur. Seul le texte part vers ton modèle de chat. Pour t'en servir pendant un appel, règle l'entrée audio de l'appel sur Local Whisper. Voir [Appels audio et vidéo en Conversation](../conversation/calls.md). Si tu actives plutôt le serveur **Speech to text**, les appels y envoient ta voix. Voir [Utiliser ton propre serveur de reconnaissance vocale](../conversation/calls.md#use-your-own-speech-to-text-server).
+Ton audio reste sur ton ordinateur. Seul le texte part vers ton modèle de chat. Pour t'en servir pendant un appel, règle l'entrée audio de l'appel sur Local Whisper. Voir [Appels audio et vidéo en Conversation](../conversation/calls.md). Si tu indiques plutôt ton propre serveur de reconnaissance vocale dans les réglages de la tâche **Dictation** (dictée), les appels y envoient ta voix. Voir [Utiliser ton propre serveur de reconnaissance vocale](../conversation/calls.md#use-your-own-speech-to-text-server).
 
 <a id="troubleshooting"></a>
 

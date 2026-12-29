@@ -7,9 +7,9 @@
 完成した処理の流れは、次の手順で進みます。
 
 1. GMが語りのターンを書きます。
-2. Animation Plannerが`imagePrompt`と`narrationBeat`を返します。
+2. Animation plannerが`imagePrompt`と`narrationBeat`を返します。
 3. `imagePrompt`が画像のアカウントに送られ、最初のフレームの挿絵になります。
-4. `narrationBeat`が**Narration Passthrough**を通って`%prompt%`になります。
+4. **Image-aware shot planning**(画像を考慮したショットの計画、デフォルトでオン)がオンのときは、完成した画像に合わせてエージェントが先に`narrationBeat`を調整します。その後、`narrationBeat`が**Narration Passthrough**を通って`%prompt%`になります。
 5. 最初のフレームとプロンプトがComfyUIのLTX 2.3ワークフローに送られ、MP4のクリップが作られます。
 
 挿絵が、そのままクリップの最初のフレームになります。LTXは、出発点となる画像と、次に何が動くかを書いたプロンプトの両方を受け取ります。うまくいくと、Galleryの**Videos**タブにクリップが表示されます。
@@ -24,7 +24,7 @@
 4. 最初のフレームの挿絵を作るための、Marinaraの画像のアカウント。
 5. **Agents → Agent Organizer**(エージェント → エージェント管理)からダウンロードし、**Chat Settings → Agents**(チャット設定 → エージェント)でそのゲームに対してオンにした**Storyboard**エージェント。[Storyboardエージェントガイド](../game/storyboard.md)を参照してください。
 
-編集可能なワークフローと、そのAPI書き出しは別々のファイルです。ComfyUIで`ltx-director-simple`を開き、ComfyUI Managerが不足していると報告したカスタムノードをすべてインストールしてから、ComfyUI上でグラフを試します。Marinaraには`ltx-director-simple-api`を読み込みます。ノードやモデルを変更したときは、そのつどグラフをAPI形式で書き出し直し、Marinaraのアカウントに保存されているJSONを置き換えてください。通常のビジュアルエディター用のワークフローをMarinaraに貼り付けないでください。
+編集可能なワークフローと、そのAPI書き出しは別々のファイルです。ComfyUIで`ltx-director-simple`を開き、ComfyUI Managerが不足していると報告したカスタムノードをすべてインストールしてから、ComfyUI上でグラフを試します。Marinaraには`ltx-director-simple-api`を読み込みます。ノードやモデルを変更したときは、そのつどグラフをAPI形式で書き出し直し、Marinaraの動画モデルに保存されているJSONを置き換えてください。通常のビジュアルエディター用のワークフローをMarinaraに貼り付けないでください。
 
 ## ComfyUIのAPIワークフローを準備する
 
@@ -50,7 +50,7 @@ API書き出しの中で、該当する値を次の引用符付きのMarinaraの
 
 | プレースホルダー | Marinaraが渡す値 |
 | --- | --- |
-| `%prompt%` | Animation Plannerと動画テンプレートが作った完成プロンプト |
+| `%prompt%` | Animation plannerと動画テンプレートが作った完成プロンプト |
 | `%reference_image_name%` | ComfyUIにアップロードされた最初のフレームの画像 |
 | `%duration_seconds%` | クリップの長さ(秒) |
 | `%length%` | 長さを、Marinaraのデフォルトである16 FPSでのフレーム数に換算したもの |
@@ -79,25 +79,25 @@ Marinaraは`%length_s%`、`%global_prompt%`、`%local_prompts%`、`%segment_leng
 1. 編集可能なワークフローをComfyUIのキューに入れ、再生できるMP4が作られることを確認します。
 2. ComfyUIのバージョンに応じて、**Save (API Format)**、**Export (API)**、**Export to API**のいずれかを選びます。
 3. 新しいAPI JSONにプレースホルダーを追加するか、入っていることを確認します。
-4. Marinaraのアカウントに保存されているワークフローを置き換えます。
+4. Marinaraの動画モデルに保存されているワークフローを置き換えます。
 
 ノードを削除したまま古い書き出しを使い続けると、すでに存在しないノードへの参照が残ります。その場合、ComfyUIはリクエストを拒否します。
 
 ## 動画のアカウントを作る
 
-1. **Settings → Connections**(設定 → 接続)を開きます。
-2. **Add account**(アカウントの追加)をクリックし、**Video Generation**(動画生成)のアカウントを選びます。
-3. **ComfyUI**を選びます。
-4. **Base URL**(ベースURL)を入力します。ComfyUIを同じコンピューターで動かしている場合は、通常`http://127.0.0.1:8188`です。
-5. API形式のワークフロー全体を**ComfyUI workflow**(ComfyUIワークフロー)に貼り付けます。
-6. 最初の省VRAMのテストでは、デフォルトの長さを6秒、**16:9**、480pにします。
-7. アカウントを保存します。
+1. 上部バーの**Connections**(接続)をクリックし、**Add**(追加)をクリックします。
+2. 種類のボタンで**Video**(動画)をクリックし、**ComfyUI**を選びます。
+3. **Address**(アドレス)を入力します。ComfyUIを同じコンピューターで動かしている場合は、通常`http://127.0.0.1:8188`です。**Connect**(接続)をクリックします。
+4. **Video**にチェックを入れて、**Done**(完了)をクリックします。モデルの欄は空のままでかまいません。ワークフローが`%model%`を使う場合だけ、名前を入力します。
+5. アカウントの動画モデルを開き、API形式のワークフロー全体を**ComfyUI workflow (required)**(ComfyUIワークフロー、必須)に貼り付けます。
+6. 最初の省VRAMのテストでは、**Video defaults**(動画のデフォルト)でデフォルトの長さを6秒、**16:9**、480pにします。
+7. **Save**(保存)をクリックします。
 
 テキストだけの接続テストでは`%reference_image_name%`を試せません。保存したあと、Galleryの画像か絵コンテからimage-to-videoを試してください。
 
 ## Game Modeのチャットを設定する
 
-Game Modeのチャットを開き、**Chat Settings → Agents**(チャット設定 → エージェント)を開きます。まず**Enable Agents**(エージェントを有効にする)と**Enable Storyboards**(絵コンテを有効にする)をオンにします。ウィザードでStoryboard Optimizedの演出を選んでも、エージェントはオンになりません。
+Game Modeのチャットを開き、**Chat Settings → Agents**(チャット設定 → エージェント)を開きます。まず**Enable Agents**(エージェントを有効にする)、**Enable Storyboards**(絵コンテを有効にする)、**Illustrator**カードの**Enable Scene Videos**(シーン動画を有効にする)をオンにします。ウィザードでStoryboard Optimizedの演出を選んでも、エージェントはオンになりません。
 
 ### Illustrator
 
@@ -110,7 +110,7 @@ Game Modeのチャットを開き、**Chat Settings → Agents**(チャット設
 | **Attach Card Appearance** | Off |
 | **Send Avatar References** | この検証済みのワークフローではOff |
 
-Animation Plannerは、そのターンのキャラクターの外見情報をすでに受け取っています。そのため、同じ情報を二重に加えないよう、**Attach Card Appearance**はオフのままにします。**Storyboard First Frame**も、Plannerが仕上げた最初のフレームのシーンの前後に、キャンペーンのアートディレクションを重ねて書き足しません。
+Animation plannerは、そのターンのキャラクターの外見情報をすでに受け取っています。そのため、同じ情報を二重に加えないよう、**Attach Card Appearance**はオフのままにします。**Storyboard First Frame**も、Plannerが仕上げた最初のフレームのシーンの前後に、キャンペーンのアートディレクションを重ねて書き足しません。
 
 **Send Avatar References**が制御するのは、最初のフレームを作る画像サービスに送る参照画像です。LTXの最初のフレームの入力は制御しません。LTXは、完成した挿絵を`%reference_image_name%`経由で受け取ります。アバターの参照は、画像のアカウントがそれに対応していて、効果があると確認できてからオンにしてください。
 
@@ -131,12 +131,12 @@ Animation Plannerは、そのターンのキャラクターの外見情報をす
 | --- | --- |
 | **Automatic Storyboard Illustrations** | On |
 | **Automatic Storyboard Animations** | On |
-| **Use NovelAI Character Prompts** | Off |
+| **Use NovelAI character prompts** | Off |
 | **Keyframes per Turn** | 通常は3。最初の8 GB VRAMのテストでは1から始めます。 |
 | **Animation Clip Duration** | 5秒 |
-| **Viewer Display** | テスト中はFloating |
-| **Illustration Planner** | **Still Keyframes**(動画のないターンのための受け皿) |
-| **Animation Planner** | **LTX Simple Image-to-Video** |
+| **Viewer Display** | テスト中は**Floating viewer** |
+| **Still planner** | **Still Keyframes**(動画のないターンのための受け皿) |
+| **Animation planner** | **LTX Simple Image-to-Video** |
 | **Use Storyboard Template** | On |
 | **Storyboard Illustration Prompt** | **Storyboard First Frame** |
 | **Storyboard Video Prompt** | **Narration Passthrough** |
@@ -161,13 +161,13 @@ Animation Plannerは、そのターンのキャラクターの外見情報をす
 6. 最初のフレームのレンダリングと、続くComfyUIのクリップができるまで待ちます。
 7. 手動の経路がうまくいったら、**Keyframes per Turn**を3に戻し、自動設定は2つともオンのままにします。
 
-設定中は**Floating**のビューアーを使うと、画像とクリップを1つずつ確かめられます。絵コンテのメディアをGameのシーンに表示したい場合は、あとで**Background**に切り替えてください。
+設定中は**Floating viewer**(フローティングビューアー)を使うと、画像とクリップを1つずつ確かめられます。絵コンテのメディアをGameのシーンに表示したい場合は、あとで**Game background**(ゲームの背景)に切り替えてください。
 
 うまくいかなかった場合は、[トラブルシューティング](#troubleshooting)を参照してください。
 
 ## プロンプトの受け渡しの仕組み
 
-キーフレームごとに、Animation Plannerは`imagePrompt`(時刻T=0で見えている最初のフレームだけ)と`narrationBeat`(次に何が起きるかを書いた、完全なLTXのプロンプト)を返します。**Storyboard First Frame**が`imagePrompt`を整形してKrea 2に送ります。画像ができると、**Narration Passthrough**は`narrationBeat`に解決されます。Marinaraはそれを動画リクエストの`prompt`項目に入れ、ComfyUIワークフローの`%prompt%`を置き換え、最初のフレームをアップロードして、`%reference_image_name%`をComfyUI上のファイル名に置き換えます。ローカルのプロンプトセグメントを2つ作る必要はありません。グローバルプロンプトを1つ使うのが通常の経路です。
+キーフレームごとに、Animation plannerは`imagePrompt`(時刻T=0で見えている最初のフレームだけ)と`narrationBeat`(次に何が起きるかを書いた、完全なLTXのプロンプト)を返します。**Storyboard First Frame**が`imagePrompt`を整形してKrea 2に送ります。画像ができると、**Narration Passthrough**は`narrationBeat`に解決されます。Marinaraはそれを動画リクエストの`prompt`項目に入れ、ComfyUIワークフローの`%prompt%`を置き換え、最初のフレームをアップロードして、`%reference_image_name%`をComfyUI上のファイル名に置き換えます。ローカルのプロンプトセグメントを2つ作る必要はありません。グローバルプロンプトを1つ使うのが通常の経路です。
 
 ## よいLTXプロンプトを書く
 

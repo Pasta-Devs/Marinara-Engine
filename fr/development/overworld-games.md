@@ -57,7 +57,7 @@ Un monde se crée à partir d'une **Graine du monde**. La même graine, le même
 
 **Fichiers de monde.** **Télécharger ce monde**, sous **Ton monde**, enregistre le monde que tu es en train de créer, et **Télécharger le monde**, dans l'onglet Monde d'une partie, enregistre le monde de cette partie, modifications manuelles comprises, dans un fichier `.world.json`. **Importer un fichier de monde**, à côté du kit d'univers, en lit un dans la configuration d'une nouvelle partie : il choisit le kit du fichier et crée son monde. **Tes mondes** fait de même avec un monde de ta bibliothèque. Un fichier peut aussi contenir l'histoire du monde : les événements et les scènes que son créateur a écrits. Les scènes d'une histoire apparaissent dans la narration avant la réponse du GM, exactement telles qu'elles ont été écrites, et ses objectifs de quête sont listés sous **Histoire** dans l'onglet Monde du journal. Pour en écrire une, voir [Écrire des scripts d'histoire Game Mode](writing-story-scripts.md). Les modifications manuelles et l'histoire appartiennent à cette graine et à ce brief : elles sont donc écartées si tu changes l'un ou l'autre. Un fichier illisible est refusé, et l'assistant dit pourquoi. Si le contenu d'un fichier ne correspond pas au kit, il est en partie écarté, et l'assistant indique ce qui l'a été.
 
-**Plus tard, et ce qui est enregistré.** Une partie créée sans monde peut en recevoir un plus tard depuis l'onglet **Monde** du journal, avec **Générer un monde pour cette partie**. Le monde commence au tour suivant, et les tours passés, la carte et les personnages restent. Le bouton est grisé tant qu'Overworld RPG est verrouillé. Une partie garde son monde tel qu'il a été créé : une nouvelle session, une branche et un chat exporté gardent donc le même monde. Un monde créé par une version antérieure du générateur continue de se jouer, mais ne peut plus être modifié.
+**Plus tard, et ce qui est enregistré.** Une partie créée sans monde peut en recevoir un plus tard depuis l'onglet **Monde** du journal, avec **Générer un monde pour cette partie**. Le monde commence au tour suivant, et les tours passés, la carte et les personnages restent. Le bouton est grisé tant qu'Overworld est verrouillé. Une partie garde son monde tel qu'il a été créé : une nouvelle session, une branche et un chat exporté gardent donc le même monde. Un monde créé par une version antérieure du générateur continue de se jouer, mais ne peut plus être modifié.
 
 Une partie avec un monde s'ouvre sur l'**overworld**, la carte du monde en pixels où tu fais marcher l'équipe d'une agglomération à l'autre et où tu entres dans les villes. Voir [La carte du monde](#the-overworld).
 
@@ -83,7 +83,7 @@ Pour changer de vue, utilise **Afficher la scène** et **Afficher la carte du mo
 
 ### Les packs de tuiles
 
-Les packs de tuiles contiennent la palette et chaque tuile (chaque type de terrain, les localités selon leur taille, l'équipe, ainsi que les rues, les toits et les habitants d'une ville) sous forme de lignes de pixels. Chaque famille d'univers possède un pack intégré. Ouvre le panneau **Agents** et trouve **Packs de tuiles** pour :
+Les packs de tuiles contiennent la palette et chaque tuile (chaque type de terrain, les localités selon leur taille, l'équipe, ainsi que les rues, les toits et les habitants d'une ville) sous forme de lignes de pixels ou, dans un pack d'images, de planches PNG. Chaque famille d'univers possède un pack intégré. Ouvre le panneau **Agents** et trouve **Packs de tuiles** pour :
 
 - choisir le pack avec lequel chaque univers est dessiné : **Intégré** désigne son propre pack,
 - utiliser **Importer un pack de tuiles** avec un fichier `.tilepack.json`,
@@ -152,7 +152,7 @@ Dans une partie avec un monde, le temps passe aussi tout seul :
 Les éléments qui existent dépendent de l'univers :
 
 - Sans kit d'univers, ou avec un kit qui n'en nomme aucun : les six classiques (feu, glace, foudre, poison, sacré, ombre).
-- Wuxia : les cinq phases (bois, feu, terre, métal, eau), chacune étant forte contre la suivante.
+- Wuxia : les cinq phases (bois, feu, terre, métal, eau), chacune étant forte contre la deuxième qui la suit.
 - Cyberpunk et space opera : cinétique, thermique, EM, et chimique ou plasma.
 - Époque moderne et années 1920 : aucun.
 
@@ -194,7 +194,7 @@ Une partie lancée avec un kit d'univers a une famille artistique, affichée sou
 - **Arrière-plans** : `backgrounds/<family>`. Les arrière-plans générés dans une partie avec un kit d'univers y sont aussi enregistrés.
 - **Sons de combat** : un son placé dans `sfx/combat/<family>` qui porte le même nom qu'un son fourni, comme `sword-swing`, le remplace dans les parties de cette famille. Les sons de combat fournis sont de style fantasy : les combats des autres familles restent donc silencieux tant que tu n'ajoutes pas les leurs.
 
-Les arrière-plans de départ fournis comptent comme partagés, sauf ceux de fantasy (`ancient_library`, `castle_cliff`, `enchanted_forest`) et `city_night`, de la famille modern. Un kit d'univers enregistré avant l'arrivée des familles artistiques fonctionne toujours : un kit créé à partir d'un kit de départ utilise la famille de ce kit de départ, et tout autre kit utilise tous les dossiers jusqu'à ce que tu choisisses une famille sous **Visuels et musique**. La barre de sélection décrite plus haut indique la famille de la partie ouverte.
+Les arrière-plans de départ fournis comptent comme partagés, sauf ceux de fantasy (`ancient_library`, `castle_cliff`, `enchanted_forest`) et `city_night`, de la famille modern. Un kit d'univers enregistré avant l'arrivée des familles artistiques fonctionne toujours : un kit créé à partir d'un kit de départ utilise la famille de ce kit de départ, et tout autre kit utilise tous les dossiers jusqu'à ce que tu choisisses une famille sous **Visuels et musique**. La barre de sélection de **Ressources du jeu** indique la famille de la partie ouverte.
 
 ## World Maps : À partir du monde
 

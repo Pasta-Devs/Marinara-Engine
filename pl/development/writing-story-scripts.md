@@ -140,7 +140,7 @@ W każdej turze Mistrz Gry dostaje najwyżej 12 wpisów. Najpierw trafiają do n
 ]
 ```
 
-Skrypt mieści do 600 wpisów. W jednej turze trafia do promptu najwyżej 12, w kolejności skryptu, więc najważniejsze umieść na początku.
+Skrypt mieści do 600 wpisów. Wpisy każdej osoby są wybierane w kolejności skryptu, więc najważniejsze umieść na początku.
 
 ### Zdarzenia
 
@@ -167,7 +167,7 @@ Zdarzenie zachodzi raz, chyba że ma `"repeat": true` (co `start`, `turn` i `day
 | `arrive` | Gdy drużyna jest w miejscu `place` (identyfikator miejsca) albo w miejscu wewnątrz niego i znalazła się tam, rozpoczynając tam grę, wędrując po mapie świata, odwiedzając miasto albo dlatego, że Mistrz Gry wskazał to miejsce. Z `repeat` – ponownie przy każdym powrocie z innego miejsca. |
 | `meet` | Gdy odpowiedź wymieni pełne imię osoby `person` (identyfikator osoby, np. `p11-3`, albo `p11-e1` dla osoby dodanej ręcznie). Z `repeat` – ponownie przy każdej odpowiedzi, która ją wymienia. Imiona są wyszukiwane tylko w odpowiedziach z bieżącej sesji. |
 | `deed` | Gdy świat zapisze czyn drużyny rodzaju `deed`, a jeśli podano `place`, to w tym miejscu. Z `repeat` – ponownie przy każdej odpowiedzi, która zapisuje taki czyn. |
-| `fight` | Gdy walka zakończy się wynikiem `outcome`: `victory`, `defeat` lub `flee`. Z `fight` (wskazującym jedną z walk skryptu) tylko wtedy, gdy tak zakończyła się ta konkretna walka. Musi to być walka rozpoczęta przez ostatnią odpowiedź Mistrza Gry: przez akcję `fight` fabuły albo przez uruchomienie zdarzenia `gm` przez Mistrza Gry. |
+| `fight` | Gdy walka zakończy się wynikiem `outcome`: `victory`, `defeat` lub `flee`. Z `fight` (wskazującym jedną z walk skryptu) tylko wtedy, gdy tak zakończyła się ta konkretna walka. Musi to być walka rozpoczęta przez ostatnią odpowiedź Mistrza Gry: przez akcję `fight` fabuły albo przez uruchomienie zdarzenia `gm` przez Mistrza Gry. Walka **Narrated** nie podaje wyniku, więc niczego nie uruchamia. |
 | `leave` | Gdy drużyna opuści `place` (identyfikator miejsca) i wszystkie miejsca w jego obrębie: przez wędrówkę, wizytę, miejsce wskazane przez Mistrza Gry albo fabularne `move`, w ostatniej odpowiedzi lub tej turze. Z `repeat` – ponownie za każdym razem, gdy je opuszcza. |
 | `broke` | Gdy walka zniszczy obiekt o nazwie `prop`; wielkość liter nie ma znaczenia. Wskazać można tylko obiekt namalowany na jednym z pól bitwy świata. |
 | `flags` | Gdy jego warunki są spełnione. Z `repeat` – ponownie za każdym razem, gdy z niespełnionych znów staną się spełnione. |
@@ -192,7 +192,7 @@ Powtarzalne zdarzenie `meet`, którego własna scena wymienia tę osobę, albo p
 | `{ "show": "<flag>" }` | Pokazuje w dzienniku ukryty cel zadania. |
 | `{ "world": { "deed": "<kind>", "group": "...", "with": "...", "place": "<place id>", "who": "..." } }` | Zapisuje czyn w świecie. Jest on obsługiwany tak samo jak czyn zapisany przez Mistrza Gry. |
 | `{ "give": { "item": "<catalog/entry or a name>", "count": 1, "who": "...", "summary": "..." } }` | Daje przedmiot: przedmiot z zestawu zasad gry według identyfikatora albo dowolny inny według nazwy (z `summary` opisującym, czym jest), do torby gracza lub członka drużyny wskazanego przez `who`. Trafia tam tak samo jak przedmiot od Mistrza Gry, więc obowiązują zasady ekwipunku. Identyfikator, którego zestaw zasad gry nie oferuje, zostaje odrzucony z powodem w odpowiedzi. |
-| `{ "fight": "<fight id>" }` | Rozpoczyna jedną z walk skryptu. Mistrz Gry dostaje prośbę o wprowadzenie do niej, a następująca walka ma przeciwników wskazanych przez fabułę. |
+| `{ "fight": "<fight id>" }` | Rozpoczyna jedną z walk skryptu. Mistrz Gry dostaje prośbę o wprowadzenie do niej, a następująca walka ma przeciwników wskazanych przez fabułę. W grze z walkami **Narrated** Mistrz Gry opowiada walkę z tymi przeciwnikami w historii. |
 | `{ "move": "<place id>" }` | Umieszcza drużynę w miejscu świata, tak jak wędrówka; wywołane przez to zdarzenie `arrive` zachodzi w tej samej turze. |
 | `{ "ending": "<ending id>" }` | Kończy grę jednym z zakończeń skryptu: odtwarza się jego scena, Mistrz Gry kończy epilogiem, a gracz widzi zakończenie i propozycję zakończenia sesji. Po nim w fabule nic więcej się nie dzieje. |
 | `{ "music": "<track id>" }` lub `{ "music": null }` | Włącza utwór danego Experience zamiast muzyki miejsca, aż do następnego wskazania; `null` przywraca muzykę miejsca. Utwór musi należeć do `music` pakietu map. |

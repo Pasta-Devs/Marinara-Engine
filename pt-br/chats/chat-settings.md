@@ -76,7 +76,7 @@ As seções que você vê dependem do modo do chat. A seção **Impersonate** é
 - **Function Calling** (chamada de funções): permite que o modelo use ferramentas (funções) neste chat.
 - **Translation** (tradução): tradução automática das mensagens. Veja [Tradução de mensagens](../integrations/message-translation.md).
 
-Os chats de Conversation também têm as seções Autonomous Messaging (os personagens mandam mensagem para você primeiro), Commands (ações que os personagens fazem por conta própria), **Automatic Summarization** (resumo automático) e de notas. Elas são explicadas em [Conversation Mode: primeiros passos](../conversation/getting-started.md).
+Os chats de Conversation também têm as seções Autonomous Messaging (os personagens mandam mensagem para você primeiro), Commands (ações que os personagens fazem por conta própria) e **Automatic Summarization** (resumo automático). Elas são explicadas em [Conversation Mode: primeiros passos](../conversation/getting-started.md).
 
 ## Escolha o modelo de um chat
 
@@ -111,7 +111,7 @@ Um perfil de configurações é um pacote salvo de configurações de chat que v
 
 Estes botões ficam na barra de título.
 
-- **Help** (o **?**) mostra etiquetas que explicam os controles do chat. No celular, ele fecha Chat Settings primeiro. Para ocultá-lo, ative **Settings → General → App Behavior → Hide chat Help button** (Configurações → Geral → Comportamento do aplicativo → ocultar o botão Help do chat).
+- **Help** (o **?**) mostra etiquetas que explicam os controles do chat. No celular, ele fecha Chat Settings primeiro. Para ocultá-lo, desative **Settings → General → App Behavior → Chat Help button** (Configurações → Geral → Comportamento do aplicativo → botão de ajuda do chat).
 - **Reset View** (a seta circular) pede confirmação e depois restaura o layout inicial deste chat. Veja [Cada chat guarda seu próprio layout](windows-and-layouts.md#each-chat-keeps-its-own-layout).
 - **Favorite layout** (a estrela) salva esta disposição para novos chats. Veja [Escolher um layout para novos chats](windows-and-layouts.md#choose-a-layout-for-new-chats).
 - **Tracker Panel** (o dado) liga ou desliga o painel em um chat de Roleplay que usa agentes ou Advanced Memory. No computador, ele abre ao lado do chat. No celular ou no tablet, um botão móvel o abre. Ele também muda a preferência de Tracker Panel em **Settings → Appearance** (Configurações → Aparência).

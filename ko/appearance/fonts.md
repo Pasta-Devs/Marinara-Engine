@@ -23,7 +23,7 @@
 
 1. **Font** 드롭다운 옆의 **Open Fonts Folder**(폰트 폴더 열기)를 클릭하세요. 지금 쓰고 있는 기기가 아니라 서버 컴퓨터의 파일 탐색기에서 `data/fonts/`를 엽니다. 휴대폰이나 다른 컴퓨터에서는 서버의 `data/fonts/` 폴더를 직접 찾으세요.
 2. 폰트 파일을 그 폴더에 복사하세요.
-3. **Settings → Appearance → App → Text & Scale**(설정 → 모양 → 앱 → 텍스트 및 배율)로 이동하세요.
+3. **Settings → Appearance → Text & Scale**(설정 → 모양 → 텍스트 및 배율)로 이동하세요.
 4. **Font** 드롭다운을 여세요. 추가한 폰트가 목록에 있습니다.
 5. 그 폰트를 선택하세요. 앱의 글자가 바로 바뀝니다.
 
@@ -39,7 +39,7 @@ Marinara는 `.ttf`, `.otf`, `.woff`, `.woff2` 파일을 읽고 다른 형식은 
 
 이 기능을 쓰려면 서버가 인터넷에 연결되어 있어야 합니다.
 
-1. **Settings → Appearance → App → Text & Scale**로 이동하세요.
+1. **Settings → Appearance → Text & Scale**로 이동하세요.
 2. **Google Fonts** 입력란에 폰트 이름을 정확히 입력하세요. 예를 들면 `Fira Code`나 `Lora`입니다.
 3. **Add**(추가)를 클릭하세요.
 4. 다운로드가 끝날 때까지 기다리세요. 그러면 폰트가 **Font** 드롭다운에 나타납니다.

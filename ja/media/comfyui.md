@@ -8,13 +8,13 @@ Marinaraに貼り付けたJSONはスナップショットです。保存したJS
 
 ComfyUIをインストールし、ワークフローに必要なチェックポイントとカスタムノードを追加して、サーバーを起動します。ローカルのアドレスは通常`http://127.0.0.1:8188`です。
 
-ComfyUIを家庭内ネットワークの別のコンピューターで動かしている場合は、Marinaraから届くアドレスでサーバーが待ち受けている必要があります。画像のアカウントでは、Marinaraの`.env`に`IMAGE_LOCAL_URLS_ENABLED=true`も必要です。[サーバー設定リファレンス](../CONFIGURATION.md)を参照してください。それでも接続できないときは、相手のコンピューターのファイアウォールを確認します。
+ComfyUIを家庭内ネットワークの別のコンピューターで動かしている場合は、Marinaraから届くアドレスでサーバーが待ち受けている必要があります。接続できないときは、相手のコンピューターのファイアウォールを確認します。
 
 ローカルの言語モデルと画像モデルは、GPUメモリーに同時に載りきらないことがあります。8 GBのカードでは特に起こりやすい問題です。Marinaraの画像キューは画像ジョブが同時に走らないようにしますが、読み込んだ2つのモデルを同じVRAMに収めることまではできません。メモリーが足りない場合は、クラウドの言語モデルを使う、ComfyUIを別のデバイスで動かす、もう一方を使う前に片方のモデルを解放する、のいずれかで対処します。
 
 ## Marinaraの接続を作る
 
-1. **Connections**(接続)をクリックし、**Add**(追加)をクリックします。**Add account**(アカウントの追加)ウィンドウの**Images & video**(画像と動画)で、ローカルサーバーなら**ComfyUI**、RunPodのエンドポイントなら**RunPod Serverless (ComfyUI)**を選びます。
+1. **Connections**(接続)をクリックし、**Add**(追加)をクリックします。**Add account**(アカウントの追加)ウィンドウで、ローカルサーバーなら**ComfyUI**、RunPodのエンドポイントなら**RunPod Serverless (ComfyUI)**を選びます。
 2. ローカルのComfyUIでは、そのアドレス(`http://127.0.0.1:8188`)を入力します。ComfyUIの手前にあるプロキシがキーを求める場合を除き、APIキーは不要です([認証付きプロキシを使う](#use-an-authenticated-proxy)を参照)。**ComfyUI workflow (optional)**(ComfyUIワークフロー、任意)欄が空のときは、Marinaraが内蔵の基本的なtext-to-imageワークフローを使います。
 3. RunPodでは、APIキーと**RunPod endpoint ID**(RunPodのエンドポイントID)を入力します。カスタムワークフローが必須です。
 4. 画像モデルで**Local image defaults**(ローカル画像のデフォルト設定)を設定します。ここで指定した値が、ワークフロー内の対応するプレースホルダーに入ります。
@@ -51,7 +51,7 @@ API形式のワークフローは、通常のビジュアルエディターの�
 
 ## ComfyUIの動画ワークフロー
 
-**Images & video**(画像と動画)で**ComfyUI**のアカウントを追加し、その動画モデルを開きます。**ComfyUI workflow (required)**(ComfyUIワークフロー、必須)欄に、API形式のワークフローを貼り付けます。WAN 2.2をはじめとするローカルの動画グラフも、同じワークフローがComfyUIで動作し、コアの**SaveVideo**ノードなどの出力からMP4を保存できるのであれば利用できます。
+**ComfyUI**のアカウントを追加し、その動画モデルを開きます。**ComfyUI workflow (required)**(ComfyUIワークフロー、必須)欄に、API形式のワークフローを貼り付けます。WAN 2.2をはじめとするローカルの動画グラフも、同じワークフローがComfyUIで動作し、コアの**SaveVideo**ノードなどの出力からMP4を保存できるのであれば利用できます。
 
 動画のワークフローでは、次のプレースホルダーを引用符の中に入れて使えます。
 
@@ -71,7 +71,7 @@ LTX 2.3の絵コンテワークフローでは、`%global_prompt%`、`%local_pro
 
 Marinaraは`/prompt`でワークフローをキューに入れ、`/history`を監視して、`gifs`または`images`の出力に記載されたMP4をダウンロードします。画像から動画を作る操作では`%reference_image_name%`が渡されますが、テキストだけの接続テストでは渡されません。同じワークフローで両方に対応させたいときは、この入力を必須にしないでください。
 
-ローカルのWANのレンダリングは、中位クラスのGPUだと30分を超えることがあります。ComfyUIの動画ジョブは、画像専用の`COMFYUI_GEN_TIMEOUT`ではなく`VIDEO_GEN_TIMEOUT_MS`を使います。正しいワークフローが途中で打ち切られる場合は、動画側のタイムアウトを延ばしてMarinaraを再起動します。
+ローカルのWANのレンダリングは、中位クラスのGPUだと30分を超えることがあります。ComfyUIの動画ジョブは、画像専用の`COMFYUI_GEN_TIMEOUT`ではなく`VIDEO_GEN_TIMEOUT_MS`を使います。正しいワークフローが途中で打ち切られる場合は、**Settings → Advanced → Request timeouts**(設定 → 詳細設定 → リクエストのタイムアウト)の**Video generation**(動画生成)を延ばしてMarinaraを再起動します。
 
 ## Marinaraのプレースホルダーを入れる
 
@@ -159,13 +159,13 @@ Marinaraに任せたい値を、以下のプレースホルダーに置き換え
 
 Marinaraは参照画像をComfyUIの入力ディレクトリーにアップロードし、ComfyUIが返したファイル名でプレースホルダーを置き換えます。`%reference_image_name%`は1枚目の画像を指します。参照画像の入力が複数あるワークフローでは、`%reference_image_name_01%`から`%reference_image_name_04%`まで使えます。
 
-ワークフローが常に画像入力を必要とする場合は、**Local image defaults**(ローカル画像のデフォルト設定)で、1x1のプレースホルダー画像をアップロードするオプションをオンにします。すると、実際の参照画像が無いリクエストのときは、Marinaraが極小のプレースホルダー画像を渡します。
+ワークフローが常に画像入力を必要とする場合は、**Local image defaults**(ローカル画像のデフォルト設定)で、**Upload a tiny placeholder when no reference image is provided**(参照画像がないときに極小のプレースホルダーをアップロードする)をオンにします。すると、実際の参照画像が無いリクエストのときは、Marinaraが極小のプレースホルダー画像を渡します。
 
 ### base64の生データ
 
 1枚目の画像をbase64の生データで受け取るには`%reference_image%`を、番号付きの入力には`%reference_image_01%`から`%reference_image_04%`を使います。これらの値には`data:image/...`の接頭辞が付かないbase64データが入るため、その形式をそのまま受け取れるカスタムノードでしか動きません。
 
-RunPodのワークフローはbase64の生データのプレースホルダーに対応しています。ファイル名でアップロードするプレースホルダーはローカルのComfyUI専用で、RunPodのハンドラー経由では使えません。
+RunPodのワークフローは、どちらの種類のプレースホルダーにも対応しています。ファイル名のプレースホルダーでは、Marinaraが画像をジョブと一緒に送ります。SwarmUIのワークフローは、base64の生データのプレースホルダーにだけ対応しています。
 
 ## キャラクターごとのワークフローを用意する
 
@@ -186,11 +186,11 @@ RunPodのワークフローはbase64の生データのプレースホルダー�
 | ノードや入力が見つからないとComfyUIが表示する    | ワークフローを作ったときと同じカスタムノードのパッケージをインストールし、入力名が変わっていないか確かめます。                                                                                                                 |
 | ジョブは完了するのにMarinaraに画像が届かない     | 接続済みの**SaveImage**出力を追加し、ComfyUIでワークフローをもう一度直接テストします。                                                                                                                                       |
 | 参照画像のノードが失敗する                       | 通常のローカルの**LoadImage**ノードには`%reference_image_name...%`のプレースホルダーを使います。base64の生データは、それ専用のノードでのみ使い、Marinaraの機能が実際に参照画像を渡したかどうかも確認します。                |
-| リモートやLANのComfyUIのURLがブロックされる      | 画像の接続では`IMAGE_LOCAL_URLS_ENABLED`を有効にします。ComfyUIがネットワークインターフェイスで待ち受けるように設定し、ホストのファイアウォールも確認します。認証のないComfyUIサーバーをインターネットに公開しないでください。 |
+| リモートやLANのComfyUIのURLに接続できない      | ComfyUIがネットワークインターフェイスで待ち受けるように設定し、ホストのファイアウォールも確認します。認証のないComfyUIサーバーをインターネットに公開しないでください。 |
 | ComfyUIが401または403を返す                      | ComfyUIの手前にあるプロキシがリクエストを拒否しました。プロキシの認証情報を**API key**(APIキー)に、追加のヘッダーを**Custom Request Headers**(カスタムリクエストヘッダー)に入力してから、もう一度**Test image**(画像をテスト)を実行します。[認証付きプロキシを使う](#use-an-authenticated-proxy)を参照してください。 |
 | エラー: `Outbound response exceeded N bytes`     | 応答が設定された上限(デフォルトは30 MiB)を超えました。画像に埋め込まれたワークフローや参照画像のメタデータが原因になることがあります。ComfyUIでメタデータをオフにするか、Marinaraの`.env`で`IMAGE_GEN_MAX_RESPONSE_BYTES`を大きくしてMarinaraを再起動します。 |
-| 時間のかかる画像生成がタイムアウトする           | Marinaraの`.env`で`COMFYUI_GEN_TIMEOUT`を大きくします。単位は秒で、デフォルトは`2400`です。                                                                                                                              |
-| 時間のかかる動画生成がタイムアウトする           | Marinaraの`.env`で`VIDEO_GEN_TIMEOUT_MS`を大きくします。単位はミリ秒で、デフォルトは`1800000`(30分)です。                                                                                                                |
+| 時間のかかる画像生成がタイムアウトする           | **Settings → Advanced → Request timeouts**の**ComfyUI workflows**(ComfyUIワークフロー)を大きくし、Marinaraを再起動します。単位は秒で、デフォルトは2400です。                                                                        |
+| 時間のかかる動画生成がタイムアウトする           | **Settings → Advanced → Request timeouts**の**Video generation**を大きくし、Marinaraを再起動します。単位は秒で、デフォルトは1800(30分)です。                                                                                |
 | 生成中にGPUメモリーが不足する                      | 画像のサイズやモデルのサイズを下げる、ローカルの言語モデルを解放する、リモートの言語モデルを使う、ComfyUIを別のデバイスへ移す、といった方法で対処します。                                                                      |
 
 ## 関連ガイド
@@ -200,5 +200,5 @@ RunPodのワークフローはbase64の生データのプレースホルダー�
 - [Game ModeのLTX 2.3絵コンテ](ltx-2-3-storyboards.md)では、LTX DirectorのAPIワークフロー、プレースホルダー、おすすめのGameの設定を説明しています。
 - [画像スタイルプロファイル](style-profiles.md)では、Marinaraで使い回せるプロンプトのスタイルを説明しています。
 - [Illustratorエージェント](illustrator-agent.md)では、シーンの自動イラスト生成を説明しています。
-- [サーバー設定リファレンス](../CONFIGURATION.md)では、ローカルネットワークからのアクセスとComfyUIのタイムアウトを説明しています。
+- [サーバー設定リファレンス](../CONFIGURATION.md)では、ComfyUIのタイムアウトと画像サイズの上限を説明しています。
 - [ComfyUIのワークフローの考え方](https://docs.comfy.org/development/core-concepts/workflow)では、ComfyUIの公式ドキュメントがワークフローについて説明しています。

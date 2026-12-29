@@ -55,7 +55,7 @@ Dla tur **Impersonate** (podszywanie się) nie rzuca się testów. Pokój gry wi
 
 Kliknij **Open sheet** (Otwórz arkusz) obok członka w sekcji **Ruleset**. Przycisk ze zwojem u góry panelu trackerów otwiera arkusz twojej persony. To ten sam arkusz co w trybie Game Mode, z tymi samymi przyciskami **−** i **+** oraz **Edit ruleset sheet** (Edytuj arkusz zestawu zasad). Zobacz [Arkusz zestawu zasad](../game/rulesets.md#the-ruleset-sheet) i [Edycja arkusza zestawu zasad](../game/rulesets.md#edit-the-ruleset-sheet). Zmiana jest zapisywana z bieżącą wiadomością, więc każdy swipe i każda gałąź zachowują własne wartości.
 
-Narrator czyta arkusze w każdej turze i zmienia je poleceniami arkusza w swojej odpowiedzi, które Marinara stosuje i ukrywa w wiadomości. Aby odpocząć, powiedz to w swojej turze, na przykład "bierzemy długi odpoczynek". Narrator zapisuje odpoczynek, a arkusze odzyskują to, co według zestawu zasad przywraca odpoczynek. Możesz też kliknąć **Rest** (odpoczynek) na arkuszu.
+Narrator czyta arkusze w każdej turze i zmienia je poleceniami arkusza w swojej odpowiedzi, które Marinara stosuje i ukrywa w wiadomości. Aby odpocząć, powiedz to w swojej turze, na przykład "bierzemy długi odpoczynek". Narrator zapisuje odpoczynek, a arkusze odzyskują to, co według zestawu zasad przywraca odpoczynek. Możesz też kliknąć jeden z przycisków odpoczynku na arkuszu.
 
 ## Tworzenie własnego zestawu zasad
 

@@ -61,8 +61,8 @@ Storyboardカードには、スイッチが2つあります。
 | **Keyframes per Turn** | 3(範囲は1から200) | 目標とするフレームの枚数です。ターンが短いと枚数が減ることがあります。 |
 | **Animation Clip Duration** | 5秒(範囲は1から15) | クリップ1本ごとに要求する長さです。サービスによっては範囲内に丸められることがあります。 |
 | **Viewer Display** | **Floating viewer**(フローティングビューアー) | **Floating viewer**(ドラッグ可能)または**Game background**(Gameの背景)。 |
-| **Illustration Planner** | Still Keyframes | 完成した静止画のイラストを計画します。 |
-| **Animation Planner** | Comic Page Animation | アニメーション向きの最初のフレームと動きの指示を計画します。 |
+| **Still planner**(静止画プランナー) | Still Keyframes | 完成した静止画のイラストを計画します。 |
+| **Animation planner**(アニメーションプランナー) | Comic Page Animation | アニメーション向きの最初のフレームと動きの指示を計画します。 |
 | **Use Storyboard Template** | On | 選んだ最終的なイラスト整形プロンプトを適用します。 |
 | **Storyboard Illustration Prompt** | Game Scene Illustration | 計画したフレームを画像サービス向けに整形します。 |
 | **Storyboard Video Prompt** | Cinematic Scene Video | 最初のフレームと動きの計画を動画サービス向けに整形します。 |
@@ -91,7 +91,7 @@ completed GM narration
 - **Floating viewer**(フローティングのビューアー)は、Gameの上に浮かぶ、ドラッグとリサイズができるパネルです。語りを読んでいる位置を追いかけ、対応するフレームを表示します。動画は用意できていれば再生し、そうでなければフレームの画像を表示します。閉じると、現在のターンのあいだだけ隠れます。開き直すには**Gallery → View storyboard**を使います。
 - **Game background**(Gameの背景)は、表示中のフレームを画面のほかの要素の背後に置きます。オンのあいだは生成されたシーン背景を置き換えるため、**Generate background**は使えません。背景のクリップは一度だけ再生され、最後のフレームで止まります。
 
-最初から再生、再生と一時停止、ミュートを操作するには、**Game controls**(ゲームの操作。チャットの右上付近にあるゲームコントローラーのボタン)を開きます。コンピューターではウィンドウ、スマートフォンではパネルとして開きます。Chat Settingsに移した場合は、そこにある**Game controls**セクションを開いてください。
+**Floating viewer**には、最初から再生、再生と一時停止、ミュートの専用ボタンがあります。背景のクリップでこれらを操作するには、**Game controls**(ゲームの操作。チャットの右上付近にあるゲームコントローラーのボタン)を開きます。コンピューターではウィンドウ、スマートフォンではパネルとして開きます。Chat Settingsに移した場合は、そこにある**Game controls**セクションを開いてください。
 
 ### Storyboard Optimizedはエージェントのスイッチではない
 
@@ -103,7 +103,7 @@ completed GM narration
 
 #### Googleでのコミック絵コンテ
 
-流れ: **Illustration Planner**はStill Keyframes、**Animation Planner**はComic Page Animation、**Storyboard Illustration Prompt**はGame Scene Illustration、**Storyboard Video Prompt**はComic Page Video、**Use Storyboard Template**はOnです。
+流れ: **Still planner**はStill Keyframes、**Animation planner**はComic Page Animation、**Storyboard Illustration Prompt**はGame Scene Illustration、**Storyboard Video Prompt**はComic Page Video、**Use Storyboard Template**はOnです。
 
 Gameのチェックリストは次のとおりです。
 
@@ -118,7 +118,7 @@ Gameのチェックリストは次のとおりです。
 
 #### NovelAIへのタグの直接送信
 
-流れ: **Illustration Planner**はNovelAI Keyframesです。**Storyboard Illustration Prompt**には、プロンプトが下のテキストだけの独自の選択肢を作ります。**Use Storyboard Template**はOnにします。Animation PlannerとVideo Promptは変更しません。
+流れ: **Still planner**はNovelAI Keyframesです。**Storyboard Illustration Prompt**には、プロンプトが下のテキストだけの独自の選択肢を作ります。**Use Storyboard Template**はOnにします。アニメーションプランナーと動画プロンプトは変更しません。
 
 ```text
 ${scenePrompt}
@@ -130,7 +130,7 @@ Gameのチェックリストは次のとおりです。
 - **Use Campaign Art Style**: Off
 - **Attach Card Appearance**: Off
 - **Send Avatar References**: Off
-- **Use NovelAI Character Prompts**: Off
+- **Use NovelAI character prompts**: Off
 - **Queue image and video requests**: On
 - ポジティブ、ネガティブ、イラストの各タグは必要に応じて調整します。
 
@@ -138,7 +138,7 @@ Gameのチェックリストは次のとおりです。
 
 #### ローカルのKrea 2 + LTX 2.3
 
-流れ: **Illustration Planner**は静止画だけの場合の受け皿としてStill Keyframes、**Animation Planner**はLTX Simple Image-to-Video、**Storyboard Illustration Prompt**はStoryboard First Frame、**Storyboard Video Prompt**はNarration Passthrough、**Use Storyboard Template**はOnです。
+流れ: **Still planner**は静止画だけの場合の受け皿としてStill Keyframes、**Animation planner**はLTX Simple Image-to-Video、**Storyboard Illustration Prompt**はStoryboard First Frame、**Storyboard Video Prompt**はNarration Passthrough、**Use Storyboard Template**はOnです。
 
 VRAMが8 GBのGPUでは、480pのキーフレーム1枚から始めます。うまく動いたら、キーフレーム3枚やより大きなサイズへ進めます。ComfyUIのアカウント、プレースホルダー、確認手順の全体は[Game ModeのLTX 2.3絵コンテ](../media/ltx-2-3-storyboards.md)を参照してください。
 
@@ -201,7 +201,7 @@ StoryboardはIllustratorとは別のエージェントで、Illustratorの手動
 | **カードの外見を添付** | オン | 一致したキャラクターの外見を画像プロンプトに追加します。カードやペルソナで**画像タグ**を使用中の場合は、**Appearance**の説明文の代わりにそのタグを渡します。 |
 | **Send Avatar References** | On | 画像サービスが参照画像を受け付ける場合に、該当するキャラクターとペルソナのアバターを送ります。 |
 | **Use the final image template** | On | 計画したフレームを、画像サービスへ送る前に整形します。Gameのチャットでは、これが**Use Storyboard Template**です。 |
-| **Use NovelAI character prompts** | On | 対応する公式NovelAI V4/V4.5のアカウントでのみ、キャラクターごとの本来のプロンプト方式を使います。ほかのサービスでは、共通のプロンプトの経路を使います。 |
+| **Use NovelAI character prompts** | On | 対応する公式NovelAIのV4、V4.5、V5モデルでのみ、キャラクターごとの本来のプロンプト方式を使います。ほかのサービスでは、共通のプロンプトの経路を使います。 |
 
 Game Mode向けには、ライブラリーにプランナーの設定が2つあり、ゲームが静止画を作るかクリップを作るかに応じてMarinaraが選びます。**静止画プランナー**(デフォルトはStill Keyframes)と**アニメーションプランナー**(デフォルトはComic Page Animation)です。プランナーの本文は全体のエージェント設定で編集でき、各Gameのチャットは、自分の設定で選択肢から選びます。
 

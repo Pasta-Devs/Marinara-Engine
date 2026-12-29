@@ -40,7 +40,7 @@ O Text to Speech decide quais personagens podem falar e com qual voz. Leia [Conf
 
 1. Abra **Connections** e clique em **Voice** na aba **Jobs** (tarefas).
 2. Escolha um modelo ou serviço de voz. Isso ativa a conversão de texto em fala. A conta do modelo fornece a chave e o endereço.
-3. Clique na engrenagem da linha **Voice** para abrir **Voice settings** (configurações de voz).
+3. Clique no ícone de controles deslizantes da linha **Voice** para abrir **Voice settings** (configurações de voz).
 4. Em **Who speaks** (quem fala), escolha **Shared voice** (voz compartilhada) ou atribua vozes a personagens e personas em **Character and persona voices** (vozes de personagens e personas). Vozes individuais facilitam acompanhar chamadas em grupo.
 5. Clique em **Preview** (ouvir) para confirmar que você ouve áudio.
 
@@ -153,19 +153,18 @@ Se não funcionou: "This device can't run the local model for this." (Este dispo
 
 Se o Local Whisper tem dificuldade com o seu idioma ou sotaque, envie a sua voz a outro servidor de speech-to-text. Qualquer servidor que aceite o formato de speech-to-text da OpenAI (o endereço `/audio/transcriptions`) funciona, seja um que você mesmo executa ou um serviço como OpenAI ou Groq.
 
-1. Abra **Connections** e clique na engrenagem ao lado de **Dictation** (ditado) na aba **Jobs**. As configurações do servidor **Speech to text** (fala para texto) ficam ali. Elas ficam ocultas enquanto o Calls não estiver instalado.
+1. Abra **Connections** e clique no ícone de controles deslizantes ao lado de **Dictation** (ditado) na aba **Jobs**. As configurações do servidor **Speech to text** (fala para texto) ficam ali. Elas ficam ocultas enquanto o Calls não estiver instalado.
 2. Digite a **Server URL**, por exemplo `http://localhost:8000/v1`.
 3. Digite uma **API key** se o servidor precisar de uma. Ela é salva criptografada e mostrada mascarada.
 4. Digite o nome do **Model** que o seu servidor usa. Deixe vazio para enviar `whisper-1`.
 5. Opcional: digite um código de **Language**, como `pl` ou `de`. Deixe vazio para o servidor detectar.
 6. Clique em **Test**. O Marinara envia um clipe silencioso de um segundo. Você vê "The server answered." ou "The test failed."
-7. Ative **Use your own speech-to-text server**.
 
-Enquanto ele está ativado, **Mic recording + Local Whisper** envia a sua fala a este servidor, e você não precisa baixar o Local Whisper. O seu áudio vai para esse servidor, então use um em que você confie.
+Enquanto houver uma **Server URL** preenchida, **Mic recording + Local Whisper** envia a sua fala a este servidor, e você não precisa baixar o Local Whisper. O seu áudio vai para esse servidor, então use um em que você confie.
 
 Um servidor no mesmo computador funciona sem mais nada. Um servidor em outro computador da sua rede é recusado, a menos que você defina `STT_LOCAL_URLS_ENABLED=true` no `.env` (veja a [Referência de configuração do servidor](../CONFIGURATION.md)).
 
-Se não funcionou: leia a mensagem abaixo de **Test**. "Could not reach the speech-to-text server" significa que o endereço está errado ou o servidor está desligado. Uma mensagem que cita `STT_LOCAL_URLS_ENABLED` significa que o servidor está em outro computador. Um número vem do seu servidor: 401 normalmente significa uma chave de API errada, 404 um endereço ou nome de modelo errado. Se as chamadas ainda usam o Local Whisper, atualize o Calls em **Agents → Agent Organizer**.
+Se não funcionou: leia a mensagem abaixo de **Test**. "Could not reach the speech-to-text server" significa que o endereço está errado ou o servidor está desligado. Uma mensagem que cita `STT_LOCAL_URLS_ENABLED` significa que o servidor está em outro computador. Um número vem do seu servidor: 401 normalmente significa uma chave de API errada, 404 um endereço ou nome de modelo errado. Se aparecer "Calls use Local Whisper, not this server." abaixo de **Server URL**, clique em **Use this server**: um endereço salvo em uma versão mais antiga pode continuar desligado. Se as chamadas ainda usarem o Local Whisper, atualize o Calls em **Agents → Agent Organizer**.
 
 ## Configurações e padrões
 

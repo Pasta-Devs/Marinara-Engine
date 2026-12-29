@@ -1,6 +1,6 @@
 # Agenci do pobrania: przegląd pakietów
 
-Ten przewodnik wymienia oficjalnych agentów od twórców aplikacji Marinara Engine, dostępnych w sekcji **Agents → Agent Organizer** (agenci, organizowanie agentów), z podziałem na grupy, w których pojawiają się w **Ustawienia czatu → Agenci**. **Agent Organizer** dzieli tych samych agentów na własne sekcje, takie jak **Chat games** (gry czatowe) i **Adventure tools** (narzędzia przygody). Świeża instalacja nie zawiera żadnych agentów. Ich źródła i katalog są publicznie dostępne w repozytorium [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents). Przy każdym agencie znajdziesz opis tego, co robi, kiedy się uruchamia, gdzie działa i jakie ma najważniejsze ustawienia. O instalacji i włączaniu agentów przeczytaj najpierw w przewodniku [Agenci: pomocnicy AI](agents-overview.md). Pozycje oznaczone jako **staging only** (tylko staging) są dostępne dla użytkowników wersji staging aplikacji Marinara Engine; użytkownicy wersji stabilnej zobaczą je po opublikowaniu pakietu w kanale stabilnym.
+Ten przewodnik wymienia oficjalnych agentów od twórców aplikacji Marinara Engine, dostępnych w sekcji **Agents → Agent Organizer** (agenci, organizowanie agentów), z podziałem na grupy, w których pojawiają się w **Ustawienia czatu → Agenci**. **Agent Organizer** dzieli tych samych agentów na własne sekcje, takie jak **Chat games** (gry czatowe) i **Adventure tools** (narzędzia przygody). Świeża instalacja nie zawiera żadnych agentów. Ich źródła i katalog są publicznie dostępne w repozytorium [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents). Przy każdym agencie znajdziesz opis tego, co robi, kiedy się uruchamia, gdzie działa i jakie ma najważniejsze ustawienia. O instalacji i włączaniu agentów przeczytaj najpierw w przewodniku [Agenci: pomocnicy AI](agents-overview.md).
 
 ## Jak czytać ten przegląd
 
@@ -99,7 +99,7 @@ Przepisuje ostatnią odpowiedź, usuwając zakazane słowa i powtórzenia, bez z
 
 ### Continuity Checker
 
-Naprawia w ostatniej odpowiedzi konkretne błędy logiczne, na przykład postać w dwóch miejscach naraz albo rozjechaną oś czasu. Gdy znajdzie problemy, pokazuje listę do zaznaczenia, na której wybierasz poprawki do wprowadzenia.
+Naprawia w ostatniej odpowiedzi konkretne błędy logiczne, na przykład postać w dwóch miejscach naraz albo rozjechaną oś czasu. Gdy znajdzie problemy, poprawia odpowiedź i wymienia poprawki w **Agent activity** (aktywność agentów).
 
 - **Faza**: Post-Processing.
 - **Gdzie działa**: Roleplay.
@@ -139,11 +139,11 @@ Tańsza alternatywa dla agenta Knowledge Retrieval. Czyta krótkie opisy wpisów
 
 ## Agenci śledzący
 
-Agenci śledzący prowadzą na bieżąco zapis sceny, postaci i twoich statystyk. **Add as Prompt Section** (dodaj jako sekcję promptu) dokłada najnowszy wynik agenta do promptu, dzięki czemu model zachowuje spójność. Ta opcja jest domyślnie włączona dla każdego trackera oprócz Expression Engine i Background.
+Agenci śledzący prowadzą na bieżąco zapis sceny, postaci i twoich statystyk. **Add as Prompt Section** (dodaj jako sekcję promptu) dokłada najnowszy wynik agenta do promptu, dzięki czemu model zachowuje spójność. Ta opcja jest domyślnie włączona dla każdego trackera oprócz Expression Engine, Background, Quartermaster, Relationship Tracker i Memory Nag. Trzy ostatnie same dodają swój kontekst.
 
 ### World State
 
-Śledzi datę, godzinę, pogodę, miejsce oraz to, które postacie są obecne. Dzięki temu scena zostaje osadzona w konkretach, a model nie zapomina, gdzie i kiedy dzieje się fabuła.
+Śledzi datę, godzinę, pogodę, miejsce, temperaturę i twoje własne pola świata. Dzięki temu scena zostaje osadzona w konkretach, a model nie zapomina, gdzie i kiedy dzieje się fabuła.
 
 - **Faza**: Post-Processing.
 - **Gdzie działa**: Roleplay.
@@ -227,7 +227,7 @@ Zarządza ekwipunkiem aktywnej persony, miejscami na wyposażenie, liczbą przed
 
 - **Faza**: Post-Processing, z kontekstem ekwipunku przekazywanym do kolejnych odpowiedzi.
 - **Gdzie działa**: Roleplay. Śledzi aktywną personę, a nie członków drużyny ani postaci NPC.
-- **Dostępność**: wymaga aplikacji Marinara Engine w wersji **2.4.6+**.
+- **Dostępność**: wymaga aplikacji Marinara Engine w wersji **2.5.3+**.
 - **Konfiguracja**: zainstaluj go i uruchom aplikację ponownie, gdy pojawi się prośba. W każdym czacie Roleplay włącz agentów w **Chat Settings → Agents**, dodaj Quartermaster w grupie **Tracker Agents** i wybierz połączenie z modelem. Otwórz pływający panel przyciskiem nad panelem Tracker Panel.
 - **Najważniejsze opcje**: zakładanie i przechowywanie przedmiotów, zapisywanie strojów, przywracanie ekwipunku lub cofanie ostatnich zmian trackera oraz eksport i import konfiguracji czatu. Generowanie obrazów korzysta z własnego połączenia obrazowego. Zanim włączysz makro wyglądu albo zastępowanie awatara, przeczytaj [przewodnik pakietu Quartermaster](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/quartermaster/README.md).
 
@@ -249,7 +249,7 @@ Po każdej odpowiedzi Marinara dopasowuje słowa, żeby przekazać trackerowi ty
 
 - **Faza**: Post-Processing.
 - **Gdzie działa**: tylko Roleplay.
-- **Najważniejsze ustawienia**: **Vault scan connection** (domyślnie: połączenie dla agentów), **Messages per batch** (20), **Maximum memories created per character** (10), **Maximum memories considered per character** (5) oraz **Maximum memories injected** (3). Użyj **Scan chat** do pierwszego przeskanowania historii, a **Open vault**, aby wyszukiwać, dodawać, edytować, rozstrzygać, przywracać lub usuwać wspomnienia.
+- **Najważniejsze ustawienia**: **Vault scan connection** (domyślnie: połączenie dla agentów), **Messages per batch** (20), **Maximum memories created per character** (10), **Maximum memories considered per character** (5) oraz **Maximum memories injected** (3). Użyj **Create Memories** (utworzenie wspomnień) do pierwszego przeskanowania historii, a **Open vault**, aby wyszukiwać, dodawać, edytować, rozstrzygać, przywracać lub usuwać wspomnienia.
 - **Umiejscowienie w prompcie**: bez znacznika w presecie wybrane przypomnienia są dodawane do promptu następnej odpowiedzi wewnątrz `<context><memory_nags>…</memory_nags></context>`. Dodaj sekcję Memory Nag Agent, aby umieścić je samodzielnie.
 - **Dane**: skarbiec należy do jednego czatu i zostaje po wyłączeniu lub odinstalowaniu pakietu. Usunięcie wspomnienia jest trwałe i zawsze wymaga wcześniejszego potwierdzenia.
 
@@ -276,13 +276,13 @@ Symuluje publiczność reagującą na żywo na twoją scenę w pływającym widg
 
 ### Long-Term Memory
 
-Wyciąga trwałe wspomnienia z podsumowań czatu, zapisów o postaciach i lorebooków do skarbca należącego do pakietu, a potem przed główną odpowiedzią przywołuje pasujący kontekst. Obsługuje przeglądanie skarbca, import źródeł, przegląd oczekujących wersji roboczych oraz umieszczanie kontekstu według znacznika w presecie.
+Wyciąga trwałe wspomnienia z wiadomości czatu, podsumowań czatu, zapisów o postaciach i lorebooków do skarbca należącego do pakietu, a potem przed główną odpowiedzią przywołuje pasujący kontekst. Obsługuje przeglądanie skarbca, import źródeł, przegląd oczekujących wersji roboczych oraz umieszczanie kontekstu według znacznika w presecie.
 
 - **Integracja**: pakiet funkcji z kontekstem przed generowaniem i interfejsem zarządzania pamięcią.
 - **Gdzie działa**: Conversation, Roleplay i Game.
-- **Najważniejsze ustawienia**: limit tokenów przywołania (128-16 384), maksymalna liczba przywołanych fragmentów (1-100), próg oceny, kontekst ostatnich wiadomości (1-20), styl przywołania, wagi wyszukiwania, dołączanie rozstrzygniętych wspomnień, wstęp do przywołania, ustawienia wyciągania danych, limity źródeł, szablony promptów, wyciąganie słów kluczowych przez AI oraz wyciąganie danych w trybie Game.
-- **Dane**: do eksportu lub zastąpienia skarbca, wersji roboczych i ustawień służą przyciski kopii zapasowej w sekcji Memory Settings. **Delete all data** (usunięcie wszystkich danych) trwale usuwa wspomnienia, wersje robocze, aktywność i indeksy, ale zachowuje ustawienia. Odinstalowanie zachowuje skarbiec na wypadek ponownej instalacji. Instalacja, aktualizacja i usunięcie wymagają ponownego uruchomienia.
-- **Zgodność**: silnik od wersji `2.3.5` do wersji sprzed `4.0.0`. Uprawnienia: `agent-runtime`, `chat-read`, `chat-write`, `routes`, `storage`, `ui`.
+- **Najważniejsze ustawienia**: limit tokenów przywołania (128-16 384), próg oceny, kontekst ostatnich wiadomości (1-20), styl przywołania, wagi wyszukiwania, dołączanie rozstrzygniętych wspomnień, wstęp do przywołania, ustawienia wyciągania danych, limity źródeł, szablony promptów, wyciąganie słów kluczowych przez AI oraz wyciąganie danych w trybie Game.
+- **Dane**: do eksportu lub zastąpienia skarbca, wersji roboczych i ustawień służą **Back up** (utworzenie kopii zapasowej) i **Restore a backup** (przywrócenie kopii) w menu **⋯** skarbca Memory Vault. **Delete all data** (usunięcie wszystkich danych) trwale usuwa wspomnienia, wersje robocze, aktywność i indeksy, ale zachowuje ustawienia. Odinstalowanie zachowuje skarbiec na wypadek ponownej instalacji. Instalacja, aktualizacja i usunięcie wymagają ponownego uruchomienia.
+- **Zgodność**: silnik od wersji `2.5.3` do wersji sprzed `4.0.0`. Uprawnienia: `agent-runtime`, `chat-read`, `chat-write`, `routes`, `storage`, `ui`.
 
 ### Illustrator
 
@@ -321,7 +321,7 @@ Dodaje do ostatniej odpowiedzi elementy wizualne pasujące do świata, na przyk�
 Odczytuje nastrój sceny i odtwarza pasującą muzykę. Może korzystać z serwisu Spotify, YouTube albo z lokalnych plików audio.
 
 - **Faza**: Post-Processing.
-- **Gdzie działa**: Roleplay i Game.
+- **Gdzie działa**: Roleplay i Game. W trybie Conversation postacie puszczają utwory poleceniem **Music** (muzyka).
 - **Najważniejsze ustawienia**: ustawienie **Music Player** wskazuje dostawcę, a każdy dostawca wymaga własnej konfiguracji. Pełne kroki dla serwisu Spotify, YouTube i muzyki lokalnej opisuje przewodnik [Music DJ](../media/music.md).
 
 ### Haptic Feedback
@@ -338,7 +338,7 @@ Dodaje po każdej odpowiedzi klikalne przyciski wyboru w stylu "What will you do
 
 - **Faza**: Post-Processing.
 - **Gdzie działa**: Roleplay.
-- **Najważniejsze ustawienia**: przycisk **Edit** przepisuje wybory, a **Re-roll** generuje nowe. **Guided** (sterowane losowanie) otwiera okno, w którym wpisujesz, co mają robić nowe wybory, a potem generuje je od nowa zgodnie z tym opisem. Włącz **Add CYOA choices to the message box instead of sending them** (dodawanie wyborów CYOA do pola wiadomości zamiast ich wysyłania) w **Settings → General → Input & Editing** (ustawienia, ogólne, wprowadzanie i edycja), żeby kliknięte wybory trafiały do pola wiadomości.
+- **Najważniejsze ustawienia**: przycisk **Edit** przepisuje wybory, a **Re-roll** generuje nowe. **Guided** (sterowane losowanie) otwiera okno, w którym wpisujesz, co mają robić nowe wybory, a potem generuje je od nowa zgodnie z tym opisem. Włącz **Add CYOA choices to draft** (dodawanie wyborów CYOA do pola wiadomości zamiast ich wysyłania) w **Settings → General → Input & Editing** (ustawienia, ogólne, wprowadzanie i edycja), żeby kliknięte wybory trafiały do pola wiadomości.
 
 ### Storyboard
 
@@ -347,7 +347,7 @@ Planuje nieruchome albo animowane storyboardy na podstawie zakończonych wymian 
 - **Integracja**: pakiet agenta; tryby Game i Roleplay korzystają z jego szablonów promptów i ustawień przez integrację Storyboard w silniku.
 - **Gdzie działa**: Roleplay i Game.
 - **Najważniejsze ustawienia**: planery obrazów nieruchomych albo animacji, połączenia do obrazów i wideo, liczba klatek kluczowych, czas trwania, tryb wyświetlania, obsługa odniesień do postaci, szablony odcinka i stylu dla trybu Roleplay oraz szablony ilustracji i wideo dla trybu Game.
-- **Zgodność**: silnik od wersji `2.3.5` do wersji sprzed `3.0.0`. Uprawnienia: `agent-runtime`, `chat-read`, `prompt-context`, `storage`, `ui`. Nie wymaga ponownego uruchomienia.
+- **Zgodność**: silnik od wersji `2.4.2` do wersji sprzed `4.0.0`. Uprawnienia: `agent-runtime`, `chat-read`, `prompt-context`, `storage`, `ui`. Nie wymaga ponownego uruchomienia.
 - **Pełny przewodnik**: [Przewodnik po agencie Storyboard](../game/storyboard.md).
 
 ### 2D Avatars
@@ -358,7 +358,7 @@ Pokazuje postacie i persony jako animowane awatary 2D, które mrugają, mówią 
 - **Gdzie działa**: Roleplay i Game, dla postaci i person.
 - **Dostępność**: w **Agent Organizer** w każdej instalacji. Wymaga aplikacji Marinara Engine w wersji 2.5.1 lub nowszej.
 - **Najważniejsze ustawienia**: każdy awatar konfigurujesz na stronie agenta w panelu **Agents**. Agent zawiera też prompty, które ze sprite'a tworzą obrazki mrugania i mówienia oraz awatar mesh.
-- **Zgodność**: silnik od wersji `2.5.0` do wersji sprzed `4.0.0`, Capability API 1.73. Uprawnienia: `agent-runtime`, `chat-read`, `storage`, `ui`. Nie wymaga ponownego uruchomienia.
+- **Zgodność**: silnik od wersji `2.5.1` do wersji sprzed `4.0.0`, Capability API 1.73. Uprawnienia: `agent-runtime`, `chat-read`, `storage`, `ui`. Nie wymaga ponownego uruchomienia.
 - **Pełny przewodnik**: [Awatary 2D i 3D](avatars.md).
 
 ### 3D Avatars
@@ -386,7 +386,7 @@ Dodaje stół z pilnowaniem zasad do Last Card, gry karcianej w dopasowywanie ko
 
 - **Integracja**: pakiet gry w trybie Conversation.
 - **Gdzie działa**: Conversation.
-- **Najważniejsze ustawienia**: uruchom grę z listy gier albo komendą `/lastcard`, a potem wybierz graczy i zasady domowe. Instalacja i usunięcie wymagają ponownego uruchomienia.
+- **Najważniejsze ustawienia**: uruchom grę z listy gier albo komendą `/lastcard`, a potem wybierz graczy i zasady domowe. Instalacja wymaga ponownego uruchomienia, a usunięcie nie.
 
 ### Chess
 
@@ -394,7 +394,7 @@ Dodaje szachownicę do gry we dwoje, ze sprawdzaniem legalności ruchów, wykryw
 
 - **Integracja**: pakiet gry w trybie Conversation.
 - **Gdzie działa**: Conversation.
-- **Najważniejsze ustawienia**: uruchom grę z listy gier albo komendą `/chess`, a potem wybierz przeciwnika i swoją stronę. Instalacja i usunięcie wymagają ponownego uruchomienia.
+- **Najważniejsze ustawienia**: uruchom grę z listy gier albo komendą `/chess`, a potem wybierz przeciwnika i swoją stronę. Instalacja wymaga ponownego uruchomienia, a usunięcie nie.
 
 ### Poker
 
@@ -402,7 +402,7 @@ Dodaje stół do gry Texas Hold'em dla dwóch do ośmiu graczy, z ciemnymi, rund
 
 - **Integracja**: pakiet gry w trybie Conversation.
 - **Gdzie działa**: Conversation.
-- **Najważniejsze ustawienia**: uruchom grę z listy gier albo komendą `/poker`, a potem wybierz graczy, początkową liczbę żetonów i ciemne. Instalacja i usunięcie wymagają ponownego uruchomienia.
+- **Najważniejsze ustawienia**: uruchom grę z listy gier albo komendą `/poker`, a potem wybierz graczy, początkową liczbę żetonów i ciemne. Instalacja wymaga ponownego uruchomienia, a usunięcie nie.
 
 ### 8-Ball Pool
 
@@ -410,7 +410,7 @@ Dodaje stół bilardowy do gry we dwoje, z bilami pełnymi i pasiastymi, celowan
 
 - **Integracja**: pakiet gry w trybie Conversation.
 - **Gdzie działa**: Conversation.
-- **Najważniejsze ustawienia**: uruchom grę z listy gier albo komendą `/8ball`, a potem wybierz przeciwnika. Instalacja i usunięcie wymagają ponownego uruchomienia.
+- **Najważniejsze ustawienia**: uruchom grę z listy gier albo komendą `/8ball`, a potem wybierz przeciwnika. Instalacja wymaga ponownego uruchomienia, a usunięcie nie.
 
 ### Tic-Tac-Toe
 
@@ -418,7 +418,7 @@ Dodaje planszę do gry w kółko i krzyżyk we dwoje, z wybranym lub losowym zna
 
 - **Integracja**: pakiet gry w trybie Conversation.
 - **Gdzie działa**: Conversation.
-- **Najważniejsze ustawienia**: uruchom grę z listy gier albo komendą `/tictactoe` (skrót `/ttt`), a potem wybierz przeciwnika i znak. Instalacja i usunięcie wymagają ponownego uruchomienia.
+- **Najważniejsze ustawienia**: uruchom grę z listy gier albo komendą `/tictactoe` (skrót `/ttt`), a potem wybierz przeciwnika i znak. Instalacja wymaga ponownego uruchomienia, a usunięcie nie.
 
 ### Rock-Paper-Scissors
 
@@ -426,7 +426,7 @@ Dodaje pojedynek we dwoje, w którym oba wybory pozostają ukryte aż do odsłon
 
 - **Integracja**: pakiet gry w trybie Conversation.
 - **Gdzie działa**: Conversation.
-- **Najważniejsze ustawienia**: uruchom grę z listy gier albo komendą `/rps`, a potem wybierz przeciwnika oraz pojedynek w wersji do trzech, pięciu albo siedmiu partii. Instalacja i usunięcie wymagają ponownego uruchomienia.
+- **Najważniejsze ustawienia**: uruchom grę z listy gier albo komendą `/rps`, a potem wybierz przeciwnika oraz pojedynek w wersji do trzech, pięciu albo siedmiu partii. Instalacja wymaga ponownego uruchomienia, a usunięcie nie.
 
 ### Blackjack
 

@@ -8,14 +8,14 @@ Wywoływanie funkcji oznacza, że AI prosi aplikację o wykonanie akcji, a potem
 
 ## Tworzenie narzędzia
 
-Zanim zaczniesz, otwórz panel **Presets** (presety) z górnego paska. Narzędzia znajdują się w jego zakładce **Tools** (narzędzia). Jeśli otwierasz aplikację Marinara z innego urządzenia, najpierw zapisz sekret administratora w **Settings → Advanced → Admin Access** (ustawienia, zaawansowane, dostęp administracyjny). Musi on być zgodny z `ADMIN_SECRET` serwera; zobacz przewodnik [Konfiguracja serwera](../CONFIGURATION.md).
+Zanim zaczniesz, otwórz panel **Presets** (presety) z górnego paska. Narzędzia znajdują się w jego zakładce **Tools** (narzędzia). Jeśli otwierasz aplikację Marinara z innego urządzenia, najpierw zapisz sekret administratora w **Settings → Advanced → Server & Updates → Admin Access** (ustawienia, zaawansowane, serwer i aktualizacje, dostęp administracyjny). Musi on być zgodny z `ADMIN_SECRET` serwera; zobacz przewodnik [Konfiguracja serwera](../CONFIGURATION.md).
 
 Na pierwszą próbę wybierz **Static Result** (stały wynik): nie potrzebuje niczego więcej.
 
 <a id="creating-a-tool"></a>
 
 1. Na górnym pasku otwórz **Presets → Tools**.
-2. Kliknij **Create tool** (utworzenie narzędzia, ikona plusa). Otwiera się pusty edytor narzędzia.
+2. Kliknij **Add** (dodaj). Otwiera się pusty edytor narzędzia.
 3. Wpisz nazwę małymi literami w formacie snake_case, np. `check_weather`. Dokładnie tej nazwy AI używa do wywołania narzędzia. Nazwa zaczyna się od małej litery, a dalej zawiera małe litery, cyfry i podkreślenia.
 4. Wypełnij pole **Description** (opis). Napisz je jak instrukcję dla AI, bo AI czyta je, żeby zdecydować, kiedy wywołać narzędzie. Przykład: `Get the current weather for a city the user names.`
 5. Dodaj parametry, których narzędzie potrzebuje (zobacz [Dodawanie parametrów](#add-parameters)).
@@ -33,18 +33,16 @@ Zasady dotyczące nazw i opisów:
 
 U góry zakładki **Tools** są przyciski:
 
-- **Create tool** (ikona plusa)
-- **Import tools from ZIP or JSON** (import narzędzi z pliku ZIP lub JSON)
-- **Export tools to ZIP** (eksport narzędzi do pliku ZIP), wyszarzony, gdy nie masz żadnych narzędzi
-- **Select tools** (wybierz narzędzia, ikona zaznaczenia)
+- **Add**, który tworzy narzędzie
+- **Import / Export** (import i eksport), który otwiera okno **Import / Export Tools** (import i eksport narzędzi)
 
-Pole **Search tools** (szukaj narzędzi) poniżej przeszukuje nazwy i opisy narzędzi.
+Pole **Search tools** (szukaj narzędzi) poniżej przeszukuje nazwy i opisy narzędzi. Menu **More actions** (więcej działań, **…**) obok niego zawiera **Select tools** (wybierz narzędzia) i **Export tools to ZIP** (eksport narzędzi do pliku ZIP, wyszarzony, gdy nie masz żadnych narzędzi).
 
 Każde narzędzie na liście pokazuje:
 
 - nazwę, typ, liczbę parametrów i opis;
 - przełącznik włącz/wyłącz;
-- **Edit tool** (edycja narzędzia) i **Delete Tool** (usunięcie narzędzia).
+- **Edit tool** (edycja narzędzia) i **Delete tool** (usunięcie narzędzia).
 
 Przeciągnij narzędzie za uchwyt, żeby zmienić kolejność listy. Kolejność służy tylko do wyświetlania. Podczas wyszukiwania nie da się przeciągać narzędzi. Gdy nie ma żadnych narzędzi, lista pokazuje napis **No tools yet**.
 
@@ -60,11 +58,11 @@ Gdy są foldery, lista grupuje narzędzia według folderu. Kliknij **Manual orde
 
 ### Zmiana kilku narzędzi naraz
 
-1. Kliknij **Select tools**.
-2. Zaznacz narzędzia do zmiany albo zaznacz **Select all tools** (wybierz wszystkie narzędzia).
-3. Kliknij **Enable selected** (włącz zaznaczone), **Disable selected** (wyłącz zaznaczone) albo **Move to folder**. Zaznaczone narzędzia możesz też wyeksportować lub usunąć.
+1. Otwórz **More actions** (**…**) i wybierz **Select tools**.
+2. Zaznacz narzędzia do zmiany albo zaznacz **Select all** (zaznacz wszystko).
+3. Kliknij **Enable** (włącz), **Disable** (wyłącz) albo **Move** (przenieś). Zaznaczone narzędzia możesz też wyeksportować lub usunąć.
 
-**Enable selected** zmienia ustawienia poszczególnych przełączników. Wznów wstrzymany folder, aby jego narzędzia znów były dostępne.
+**Enable** zmienia ustawienia poszczególnych przełączników. Wznów wstrzymany folder, aby jego narzędzia znów były dostępne.
 
 <a id="add-parameters"></a>
 
@@ -135,7 +133,7 @@ Jeśli to nie zadziałało: sprawdź, czy adres zaczyna się od `https://` i czy
 
 Narzędzie typu **Script** uruchamia krótki fragment kodu JavaScript na serwerze i zwraca wynik. JavaScript to popularny język programowania. Na jego kafelku widnieje napis **Runs a JavaScript expression server-side.**
 
-Narzędzia skryptowe są domyślnie wyłączone. Jeśli serwer ich nie włączył, kafelek **Script** jest wyszarzony i pojawia się bursztynowa plakietka **Script disabled**. Żeby je włączyć, administrator serwera dopisuje tę linię do pliku `.env` serwera i uruchamia ponownie aplikację Marinara:
+Narzędzia skryptowe są domyślnie wyłączone. Jeśli serwer ich nie włączył, kafelek **Script** jest wyszarzony, a pod nim widać komunikat **Script tools are disabled on this server.** (narzędzia skryptowe są wyłączone na tym serwerze). Żeby je włączyć, administrator serwera dopisuje tę linię do pliku `.env` serwera. Zmiana działa po chwili, bez ponownego uruchamiania:
 
 ```text
 CUSTOM_TOOL_SCRIPT_ENABLED=true
@@ -162,7 +160,7 @@ Skrypt uruchamia prawdziwy kod na twoim serwerze, wewnątrz piaskownicy (odgrodz
 
 Piaskownica nie jest pełną izolacją na poziomie systemu operacyjnego. Ktoś, kto może tworzyć narzędzia, nadal może napisać skrypt marnujący procesor albo pamięć. Włączaj narzędzia skryptowe tylko na serwerach, którym ufasz, i zachowaj ostrożność przy skryptach napisanych przez inne osoby.
 
-Jeśli to nie zadziałało: gdy kafelek **Script** jest wyszarzony, poproś administratora o ustawienie `CUSTOM_TOOL_SCRIPT_ENABLED=true` i ponowne uruchomienie. Gdy Marinara działa na telefonie, włącz zamiast tego **Run custom script tools**.
+Jeśli to nie zadziałało: gdy kafelek **Script** jest wyszarzony, poproś administratora o ustawienie `CUSTOM_TOOL_SCRIPT_ENABLED=true`. Gdy Marinara działa na telefonie, włącz zamiast tego **Run custom script tools**.
 
 ### Dołączanie ukrytego kontekstu czatu
 
@@ -191,10 +189,9 @@ Gdy **Enable Tool Use** jest włączone, a poniżej nic nie dodano, czat może k
 Aby ograniczyć czat do wybranego zestawu:
 
 1. Kliknij **Add Functions** (dodanie funkcji). Otwiera się okno wyboru z polem wyszukiwania, które dopasowuje tylko nazwy narzędzi.
-2. Zaznacz narzędzia, które chcesz. Lista łączy narzędzia wbudowane i własne.
-3. Kliknij **Add Selected** (dodanie zaznaczonych).
+2. Zaznacz narzędzia, które chcesz. Lista łączy narzędzia wbudowane i własne. Każde zaznaczenie działa od razu.
 
-Po dodaniu choćby jednego narzędzia w tym czacie działają tylko dodane narzędzia. Przycisk **New Custom Function** (nowa własna funkcja) w oknie wyboru przenosi do edytora narzędzia.
+Po dodaniu choćby jednego narzędzia w tym czacie działają tylko dodane narzędzia. Przycisk **New Custom Function** (nowa własna funkcja) obok **Add Functions** otwiera edytor narzędzia.
 
 Czaty Game mogą używać osobnego połączenia do planowania narzędzi. Jego koszt i działanie opisuje sekcja [Opcjonalne planowanie narzędzi i wyszukiwanie w lorebookach](../game/getting-started.md#optional-tool-planning-and-lore-searches).
 
@@ -213,8 +210,8 @@ Nadal trzeba włączyć **Enable Tool Use** w sekcji **Function Calling** czatu.
 ## Eksport i import narzędzi
 
 - Żeby wyeksportować jedno narzędzie, otwórz je i kliknij **Export tool** (eksport narzędzia). Zapisuje się plik `.json`.
-- Żeby wyeksportować wszystkie narzędzia, kliknij **Export tools to ZIP**.
-- Żeby zaimportować, kliknij **Import tools from ZIP or JSON** i wskaż plik `.json` albo `.zip`. Komunikat podaje, ile narzędzi zaimportowano.
+- Żeby wyeksportować wybrane narzędzia, kliknij **Import / Export**, potem **Export** (eksportuj), i zaznacz narzędzia. Żeby wyeksportować wszystkie, otwórz **More actions** (**…**) i wybierz **Export tools to ZIP**.
+- Żeby zaimportować, kliknij **Import / Export**, potem **Import** (importuj), i wskaż plik `.json` albo `.zip`. Komunikat podaje, ile narzędzi zaimportowano.
 
 Eksport pomija każdy zapisany **Webhook URL**. Po zaimportowaniu narzędzia typu webhook wpisz jego adres ponownie.
 

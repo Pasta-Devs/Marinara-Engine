@@ -5,7 +5,7 @@
 Перед началом: если вы открываете Marinara с другого устройства, например с телефона, серверу нужен секрет администратора, прежде чем вы сможете создавать, править, импортировать или удалять темы оформления. Для переключения на уже установленную тему секрет не нужен. На компьютере, где работает сервер, секрет не нужен.
 
 1. На сервере задайте `ADMIN_SECRET` в файле `.env`.
-2. В приложении откройте **Settings → Advanced → Admin Access** (настройки → дополнительно → доступ администратора) и введите то же значение.
+2. В приложении откройте **Settings → Advanced → Server & Updates → Admin Access** (настройки → дополнительно → сервер и обновления → доступ администратора) и введите то же значение.
 
 См. [Настройки сервера: справочник](../CONFIGURATION.md) и руководство [Удаленный доступ: вход и список разрешенных адресов](../REMOTE_ACCESS.md). Чтобы включить тему, которую вам передали, перейдите к разделу [Включение темы оформления](#activating-a-theme).
 
@@ -18,7 +18,7 @@ CSS (сокращение от Cascading Style Sheets) – это код, зад
 ## Где найти раздел Theme Library
 
 1. Откройте панель **Settings**.
-2. Перейдите на вкладку **Addons** (дополнения).
+2. Перейдите на вкладку **Appearance** (оформление).
 3. Найдите раздел **Theme Library**.
 
 ## Создание темы оформления
@@ -180,7 +180,7 @@ CSS (сокращение от Cascading Style Sheets) – это код, зад
 - `data-drawer` задает имя раздела, например `chat-name`. Некоторые имена начинаются с режима чата, как `roleplay-agents` или `conversation-agents`. Трекеры используют `tracker-world`, `tracker-persona`, `tracker-characters`, `tracker-quests`, `tracker-inventory`, `tracker-custom` и `agent-activity`.
 - `data-presentation` имеет значение `"window"` у окна на компьютере или `"sheet"` у панели на телефоне.
 - `data-pinned` и `data-locked` имеют значение `"true"`, пока окно закреплено или заблокировано.
-- `data-window-control` задает имя кнопки в строке заголовка: `"pin"`, `"lock"`, `"close"` или `"put-back"`. У нажатой кнопки закрепления или блокировки также есть `aria-pressed="true"`.
+- `data-window-control` задает имя кнопки в строке заголовка: `"pop-out"`, `"pin"`, `"lock"`, `"close"` или `"put-back"`. У нажатой кнопки закрепления или блокировки также есть `aria-pressed="true"`.
 - `data-chat-settings-control` отмечает дополнительные кнопки строки заголовка Chat Settings: `"reset-view"`, `"favorite-layout"` и `"tracker-panel"`. У звездочки избранного есть `aria-pressed="true"` и заполненный значок, когда текущее расположение совпадает с сохраненным избранным.
 - `data-edge` имеет значение `"n"`, `"s"`, `"e"`, `"w"`, `"ne"`, `"nw"`, `"se"` или `"sw"` на соответствующем участке для изменения размера.
 - У кнопки раскрытого раздела внутри `.mari-drawer__header` есть `aria-expanded="true"`.
@@ -192,7 +192,7 @@ CSS (сокращение от Cascading Style Sheets) – это код, зад
 - У кнопки окна есть `data-window` этого окна и `data-minimized="true"`, например `.mari-window-bubble[data-window="control:volume"]`. Окна управления называются `control:game`, `control:session`, `control:volume`, `control:assets`, `control:connected-chat`, `control:package:<package>` и `control:beholder:<package>`. Во время перетаскивания кнопки ее `data-dragging` имеет значение `"true"`. Кнопка, которая вместо значка показывает обновляемую сводку, например свернутый трекер World State, имеет `data-banner="true"` и растягивается по ширине сводки.
 - У заблокированной кнопки есть `data-locked="true"`, в том числе у кнопки Chat Settings. Она по-прежнему открывает окно, но не перемещается, пока окно не разблокировано. Селектор `.mari-window-bubble[data-locked="true"]` позволяет оформить такие кнопки иначе.
 - На телефоне окна и их немного увеличенные кнопки имеют `data-presentation="sheet"`. Кнопка Tracker Panel – `.mari-window-bubble[data-tracker-panel-toggle="bubble"]`.
-- Кнопка Chat Settings тоже относится к bubble: `.mari-window-bubble[data-chat-settings-button]`. Пока Chat Settings открыто, у нее есть `data-open="true"`.
+- Кнопка Chat Settings тоже относится к bubble: `.mari-window-bubble[data-chat-settings-button]`. Пока Chat Settings открыто, у нее есть `data-open="true"`. Если включено **Chat Settings in the top bar** (настройки чата на верхней панели), на телефоне это кнопка верхней панели: у нее те же два атрибута, но нет этого класса.
 - Вынесенный раздел сворачивается в кнопку с `data-drawer-host` (исходным окном). Кнопка **Put back** в его окне – `[data-window-control="put-back"]`.
 
 ### Переменные

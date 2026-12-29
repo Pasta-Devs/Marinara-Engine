@@ -55,13 +55,13 @@ Wie du einen auswählst, steht in [Erste Schritte mit Marinara Engine](home/welc
 
 Nein. Ein Zeitplan gehört zum Charakter, deshalb nutzt ihn jeder Conversation-Chat mit diesem Charakter. Du bearbeitest ihn unter **Character Editor → Convo → Weekly schedule** (Charakter-Editor → Convo → Wochenplan).
 
-Für sofortige Antworten in einem einzelnen Chat schaltest du in dessen Chat-Einstellungen **Conversation schedules** (Conversation-Zeitpläne) aus. Eine manuelle Statusüberschreibung wie **dnd** gilt trotzdem, und sie gehört in jedem Chat zum Charakter. Mit **clear** entfernst du sie.
+Für sofortige Antworten in einem einzelnen Chat schaltest du in dessen Chat-Einstellungen **Schedules** (Zeitpläne) aus. Eine manuelle Statusüberschreibung wie **dnd** gilt trotzdem, und sie gehört in jedem Chat zum Charakter. Mit **clear** entfernst du sie.
 
 ## Brauche ich einen API-Key für Marinara?
 
-Ja, für Online-KI-Dienste. Ein **API-Key** ist ein geheimer Code eines KI-Dienstes, mit dem Marinara dein Konto dort nutzen kann. Bevor du einen Chat starten kannst, brauchst du mindestens ein Konto. Öffne **Connections** (Verbindungen), klick auf **Add** (Hinzufügen), wähl einen Dienst, füg deinen Key ein und klick auf **Connect** (Verbinden). Siehe [Verbindung zu einem KI-Anbieter herstellen](connections/connecting-to-a-provider.md).
+Ja, für die meisten Online-KI-Dienste. Ein **API-Key** ist ein geheimer Code eines KI-Dienstes, mit dem Marinara dein Konto dort nutzen kann. Bevor du einen Chat starten kannst, brauchst du mindestens ein Konto. Öffne **Connections** (Verbindungen), klick auf **Add** (Hinzufügen), wähl einen Dienst, füg deinen Key ein und klick auf **Connect** (Verbinden). Siehe [Verbindung zu einem KI-Anbieter herstellen](connections/connecting-to-a-provider.md).
 
-Manche Optionen brauchen keinen Key. Die Abo-Optionen (Claude, ChatGPT und Grok) melden sich über ein Kommandozeilenwerkzeug an. Das **Built-in model** (eingebautes Modell) läuft auf deinem Computer. Siehe [Eingebautes Modell einrichten](connections/local-model.md).
+Manche Optionen brauchen keinen eigenen Key. **AI Horde** ist kostenlos und funktioniert dort ohne Konto. Die Abo-Optionen (Claude, ChatGPT und Grok) melden sich über ein Kommandozeilenwerkzeug an. Das **Built-in model** (eingebautes Modell) läuft auf deinem Computer. Siehe [Eingebautes Modell einrichten](connections/local-model.md).
 
 ## Welche KI-Anbieter werden unterstützt?
 
@@ -131,7 +131,7 @@ Er macht aus fertigem Erzähltext Bilder. Installiere **Storyboard** über **Age
 
 ## Können Charaktere in einem Anruf laut sprechen?
 
-Ja, im Conversation Mode. Dafür brauchst du ein Modell für die Aufgabe **Voice** (Stimme) unter **Connections**. Die Schritte, auch zur Spracherkennung für dein Mikrofon, stehen unter [Anrufe](conversation/calls.md).
+Ja, im Conversation Mode. Installiere **Calls** über **Agents → Agent Organizer**. Außerdem brauchst du ein Modell für die Aufgabe **Voice** (Stimme) unter **Connections**. Die Schritte, auch zur Spracherkennung für dein Mikrofon, stehen unter [Anrufe](conversation/calls.md).
 
 ## Kann Marinara Bilder generieren?
 

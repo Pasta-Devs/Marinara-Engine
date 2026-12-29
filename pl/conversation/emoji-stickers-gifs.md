@@ -4,14 +4,13 @@ Wgraj własne emoji i naklejki, szukaj GIF-ów i kontroluj, których własnych e
 
 ## Gdzie znaleźć te narzędzia
 
-W czacie Conversation kliknij okrągły przycisk z uśmiechniętą buźką **Emoji, GIFs & stickers** obok pola wiadomości. Nad nim otwiera się panel (na telefonie jest to arkusz nad klawiaturą). Ma zakładki:
+W czacie Conversation kliknij okrągły przycisk z uśmiechniętą buźką **Emoji, GIFs, stickers & tools** obok pola wiadomości. Nad nim otwiera się panel (na telefonie jest to arkusz nad klawiaturą). Ma zakładki:
 
 - **Emoji**: standardowa siatka emoji oraz zakładka z gwiazdką **Custom emojis** dla wgranych obrazów.
-- **GIFs**: wyszukiwarka GIF-ów na żywo.
+- **GIFs**: wyszukiwarka GIF-ów na żywo. Nie ma jej, gdy Marinara działa w aplikacji mobilnej na samym telefonie.
 - **Kaomoji**: buźki z tekstu, takie jak `(^_^)`.
 - **Stickers**: wgrane naklejki.
-
-Zakładka **Tools** pokazuje się też wtedy, gdy włączone są inne narzędzia wprowadzania.
+- **Tools**: **Translate draft** (przetłumacz szkic) oraz twoje szybkie odpowiedzi, gdy są włączone.
 
 ## Wgraj własne emoji
 
@@ -63,7 +62,7 @@ Aby wysłać naklejkę, kliknij jej kafelek. Okno **Send sticker** oferuje:
 
 Zakładka **GIFs** przeszukuje Giphy, internetową bibliotekę GIF-ów. Wpisz hasło w polu wyszukiwania albo przeglądaj listę popularnych, a potem kliknij GIF, aby go wysłać.
 
-Zanim zaczniesz: wyszukiwanie GIF-ów wymaga darmowego klucza API Giphy. Klucz to tajny kod, dzięki któremu usługa Giphy zna twoją aplikację. Bez niego zakładka pokazuje kartę konfiguracji. Ustawienie go oznacza edycję pliku `.env`, czyli zwykłego pliku ustawień tekstowych aplikacji Marinara Engine. Leży on w folderze projektu aplikacji albo w `/app/data/.env` w Dockerze (zobacz [Edycja pliku .env](../CONFIGURATION.md#edit-the-env-file)).
+Zanim zaczniesz: wyszukiwanie GIF-ów wymaga darmowego klucza API Giphy. Klucz to tajny kod, dzięki któremu usługa Giphy zna twoją aplikację. Bez niego zakładka pokazuje kartę konfiguracji. Ustawienie go oznacza edycję pliku `.env`, czyli zwykłego pliku ustawień tekstowych aplikacji Marinara Engine. Jego położenie zależy od sposobu instalacji aplikacji (zobacz [Edycja pliku .env](../CONFIGURATION.md#edit-the-env-file)).
 
 1. Otwórz panel deweloperski Giphy pod adresem `https://developers.giphy.com/dashboard/`.
 2. Utwórz klucz API dla aplikacji internetowej i skopiuj go.
@@ -74,7 +73,7 @@ Zanim zaczniesz: wyszukiwanie GIF-ów wymaga darmowego klucza API Giphy. Klucz t
    GIPHY_API_KEY=your_key_here
    ```
 
-5. Uruchom aplikację Marinara Engine ponownie. To znaczy: zatrzymaj ją i uruchom tak, jak zwykle ją uruchamiasz (zobacz [Instalacja aplikacji Marinara Engine](../INSTALLATION.md)).
+5. Otwórz ponownie zakładkę **GIFs**. Aplikacja Marinara Engine odczyta klucz bez ponownego uruchamiania. Jeśli nadal widzisz kartę konfiguracji, odczekaj 30 sekund i otwórz zakładkę jeszcze raz. Jeśli karta nie zniknie, uruchom aplikację ponownie.
 
 Wyniki GIF-ów używają dojrzałej klasyfikacji Giphy. Nie możesz jej zmienić w aplikacji, więc wyniki mogą zawierać GIF-y dla dorosłych. Nie ma źródła GIF-ów tylko bezpiecznych.
 

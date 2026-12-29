@@ -140,7 +140,7 @@ Before replying, write your plan inside <plan></plan> tags.
 
 Una condición puede preguntar a tu Decision model qué ocurre en el chat. El Decision model es un modelo pequeño que lee los últimos mensajes y una declaración que escribes, y dice si la declaración es verdadera. Nunca escribe nada en el chat. Así un preset, una tarjeta, una entrada de lorebook o un prompt de agente puede enviar una instrucción solo en los turnos en que corresponde.
 
-Antes de empezar: elige un Decision model en **Decision model** (modelo de decisión) del panel **Connections** (Conexiones). Consulta [Modelos de decisión](../connections/decision-models.md) para saber qué es y cómo elegir uno. Para decidir si se activa una entrada de lorebook completa, usa en su lugar el campo [Decision](../lorebooks/entries.md#decision-activation) de la entrada.
+Antes de empezar: haz clic en **Decision** (Decisión) en la pestaña **Jobs** (Tareas) del panel **Connections** (Conexiones) y elige un modelo. Consulta [Modelos de decisión](../connections/decision-models.md) para saber qué es y cómo elegir uno. Para decidir si se activa una entrada de lorebook completa, usa en su lugar el campo [Decision](../lorebooks/entries.md#decision-activation) de la entrada.
 
 Puede responder sí o no (`decision:`) o elegir una de varias respuestas (`decision_choice:`), y un modelo integrado que lee imágenes también puede examinar las imágenes y los clips del chat. Para conocer los tipos de respuestas con más ejemplos, consulta [Qué puede responder un modelo de decisión](../connections/decision-models.md#what-a-decision-model-can-answer).
 
@@ -296,7 +296,7 @@ Cualquier modelo puede equivocarse. Para el resto de estos consejos, consulta [P
 
 Para probar la redacción:
 
-1. Selecciona un modelo en **Decision model** y haz clic en **Test** (probar). Esto comprueba la conexión con una muestra fija. No prueba tu declaración.
+1. En la pestaña **Jobs** del panel **Connections**, haz clic en el icono de controles deslizantes junto a **Decision** y luego en **Test** (probar). Para un modelo de una cuenta, abre en su lugar **Edit model** (editar modelo) y haz clic en **Test provider** (probar proveedor). Esto comprueba la conexión con una muestra fija. No prueba tu declaración.
 2. Añade la declaración al prompt y envía mensajes en los que deba ser verdadera y mensajes en los que deba ser falsa.
 3. Usa **Peek Prompt** para ver qué rama se envió. Abre **Decision diagnostics** (diagnóstico de decisiones) y luego elige **Test decisions** (probar decisiones) para obtener respuestas nuevas sin generar una respuesta de chat. Las pruebas alojadas pueden costar dinero. Consulta [Probar declaraciones de decisión](../chats/peek-prompt.md#testing-decision-statements).
 4. Ajusta la redacción y vuelve a probar. Para ver las respuestas de las generaciones en curso, activa Debug Mode o el [registro de depuración](../CONFIGURATION.md#logging-levels).
@@ -309,7 +309,7 @@ Para probar la redacción:
 
 #### Presupuesto de declaraciones
 
-**Decision statements per turn**, en **Decision model**, tiene un valor predeterminado de 32. No es un límite único para todas las solicitudes Decision ni para el gasto. Marinara lo aplica por etapas.
+**Decision statements per turn**, en **Decision settings** (ajustes de decisión, el icono de controles deslizantes junto a **Decision**), tiene un valor predeterminado de 32. No es un límite único para todas las solicitudes Decision ni para el gasto. Marinara lo aplica por etapas.
 
 1. Las declaraciones del prompt principal del chat se planifican dentro del presupuesto. Las decisiones de lorebook usan lo que queda.
 2. Los agentes que se ejecutan antes o durante la respuesta reciben un plan combinado con el prompt principal, que vuelve a usar el presupuesto. Esta etapa no descuenta el uso del lorebook, así que el total puede superar el ajuste.
@@ -349,7 +349,7 @@ Causas probables, en orden:
 4. Hay demasiadas declaraciones en la etapa de planificación, por encima del presupuesto.
 5. Responde, pero por debajo de su umbral. Suele deberse a la redacción.
 
-Comprueba qué informa **Test** y usa **Peek Prompt** para ver las ramas que se enviaron. Enumera las declaraciones que aún no tienen respuesta, que cuentan como no. Con el nivel de registro en debug, se registran cada declaración, su respuesta y si contó como sí. Consulta [Niveles de registro](../CONFIGURATION.md#logging-levels). La estructura del preset rara vez es el problema. La causa habitual es la redacción de la declaración o una rama que contiene texto que el prompt necesita siempre.
+Comprueba qué informa **Test** o **Test provider** y usa **Peek Prompt** para ver las ramas que se enviaron. Enumera las declaraciones que aún no tienen respuesta, que cuentan como no. Con el nivel de registro en debug, se registran cada declaración, su respuesta y si contó como sí. Consulta [Niveles de registro](../CONFIGURATION.md#logging-levels). La estructura del preset rara vez es el problema. La causa habitual es la redacción de la declaración o una rama que contiene texto que el prompt necesita siempre.
 
 ## Guías relacionadas
 

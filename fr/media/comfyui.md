@@ -8,13 +8,13 @@ Le JSON que tu colles dans Marinara n'est qu'un instantané. Le JSON enregistré
 
 Installe ComfyUI, ajoute les checkpoints et les nodes personnalisés dont le workflow a besoin, puis démarre son serveur. L'adresse locale habituelle est `http://127.0.0.1:8188`.
 
-Si ComfyUI tourne sur un autre ordinateur du réseau domestique, son serveur doit écouter sur une adresse joignable par Marinara. Les comptes d'images exigent en plus `IMAGE_LOCAL_URLS_ENABLED=true` dans le fichier `.env` de Marinara ; voir la [référence de configuration du serveur](../CONFIGURATION.md). Si la connexion échoue toujours, vérifie le pare-feu de l'autre ordinateur.
+Si ComfyUI tourne sur un autre ordinateur du réseau domestique, son serveur doit écouter sur une adresse joignable par Marinara. Si la connexion échoue, vérifie le pare-feu de l'autre ordinateur.
 
 Un modèle de langage local et un modèle d'image ne tiennent pas forcément en même temps dans la mémoire du GPU, surtout sur une carte de 8 Go. La file d'attente d'images de Marinara empêche les tâches d'images de s'exécuter ensemble, mais elle ne peut pas faire entrer deux modèles chargés dans la même VRAM. En cas de mémoire insuffisante, prends un modèle de langage dans le cloud, fais tourner ComfyUI sur un autre appareil, ou décharge un modèle avant d'utiliser l'autre.
 
 ## Créer la connexion Marinara
 
-1. Clique sur **Connections** (Connexions), puis sur **Add** (ajouter). Dans la fenêtre **Add account** (ajouter un compte), choisis **ComfyUI** pour un serveur local ou **RunPod Serverless (ComfyUI)** pour un point d'accès RunPod, sous **Images & video** (images et vidéo).
+1. Clique sur **Connections** (Connexions), puis sur **Add** (ajouter). Dans la fenêtre **Add account** (ajouter un compte), choisis **ComfyUI** pour un serveur local ou **RunPod Serverless (ComfyUI)** pour un point d'accès RunPod.
 2. Pour ComfyUI en local, saisis son adresse (`http://127.0.0.1:8188`). Aucune clé API n'est nécessaire, sauf si un proxy placé devant ComfyUI en demande une (voir [Utiliser un proxy avec authentification](#use-an-authenticated-proxy)). Si le champ **ComfyUI workflow (optional)** est vide, Marinara utilise un workflow texte-vers-image de base intégré.
 3. Pour RunPod, saisis ta clé API et le **RunPod endpoint ID** (identifiant du point d'accès RunPod). Un workflow personnalisé est obligatoire.
 4. Règle **Local image defaults** (valeurs par défaut des images locales) sur le modèle d'images. Ces valeurs remplacent les placeholders correspondants dans ton workflow.
@@ -51,7 +51,7 @@ Un workflow au format API n'a rien à voir avec le workflow normal de l'éditeur
 
 ## Workflows vidéo ComfyUI
 
-Ajoute un compte **ComfyUI** sous **Images & video** et ouvre son modèle vidéo. Colle un workflow au format API dans le champ **Workflow ComfyUI (obligatoire)**. WAN 2.2 et les autres graphes vidéo locaux fonctionnent, à condition que le même workflow s'exécute dans ComfyUI et enregistre un MP4 via une sortie comme le node **SaveVideo** du cœur de ComfyUI.
+Ajoute un compte **ComfyUI** et ouvre son modèle vidéo. Colle un workflow au format API dans le champ **Workflow ComfyUI (obligatoire)**. WAN 2.2 et les autres graphes vidéo locaux fonctionnent, à condition que le même workflow s'exécute dans ComfyUI et enregistre un MP4 via une sortie comme le node **SaveVideo** du cœur de ComfyUI.
 
 Les workflows vidéo acceptent ces placeholders, à garder entre guillemets :
 
@@ -71,7 +71,7 @@ Les workflows de storyboard LTX 2.3 peuvent aussi utiliser `%global_prompt%`, `%
 
 Marinara met le workflow en file via `/prompt`, interroge `/history`, puis télécharge le MP4 indiqué dans une sortie `gifs` ou `images`. Les actions image-vers-vidéo fournissent `%reference_image_name%` ; les tests de connexion en texte seul, non. Garde donc cette entrée facultative si le même workflow doit gérer les deux cas.
 
-Un rendu WAN local peut dépasser 30 minutes sur un GPU de milieu de gamme. Les tâches vidéo ComfyUI suivent `VIDEO_GEN_TIMEOUT_MS`, et non `COMFYUI_GEN_TIMEOUT` qui ne concerne que les images. Si un workflow valide est interrompu trop tôt, augmente le délai d'expiration vidéo et redémarre Marinara.
+Un rendu WAN local peut dépasser 30 minutes sur un GPU de milieu de gamme. Les tâches vidéo ComfyUI suivent `VIDEO_GEN_TIMEOUT_MS`, et non `COMFYUI_GEN_TIMEOUT` qui ne concerne que les images. Si un workflow valide est interrompu trop tôt, augmente **Video generation** (génération de vidéos) dans **Settings → Advanced → Request timeouts** (Paramètres → Avancé → Délais d'attente des requêtes) et redémarre Marinara.
 
 ## Ajouter les placeholders de Marinara
 
@@ -159,13 +159,13 @@ Pour un node **LoadImage** standard de ComfyUI, utilise un placeholder de nom de
 
 Marinara téléverse la référence dans le dossier d'entrée de ComfyUI, puis remplace le placeholder par le nom de fichier renvoyé par ComfyUI. `%reference_image_name%` désigne la première image. Un workflow comptant plusieurs entrées de référence peut utiliser `%reference_image_name_01%` jusqu'à `%reference_image_name_04%`.
 
-Si le workflow exige toujours une image en entrée, active l'option de téléversement d'une image de remplacement de 1x1 dans **Local image defaults**. Marinara fournit alors une minuscule image de remplacement quand la demande n'a aucune référence réelle.
+Si le workflow exige toujours une image en entrée, active **Upload a tiny placeholder when no reference image is provided** dans **Local image defaults**. Marinara fournit alors une minuscule image de remplacement quand la demande n'a aucune référence réelle.
 
 ### Données d'image brutes en base64
 
 Utilise `%reference_image%` pour la première image brute en base64, ou `%reference_image_01%` jusqu'à `%reference_image_04%` pour des entrées numérotées. Ces valeurs contiennent des données base64 sans préfixe `data:image/...` et ne fonctionnent qu'avec les nodes personnalisés qui acceptent ce format tel quel.
 
-Les workflows RunPod acceptent les placeholders base64 bruts. Les placeholders de nom de fichier téléversé, eux, sont réservés à ComfyUI en local et ne passent pas par le gestionnaire RunPod.
+Les workflows RunPod acceptent les deux types de placeholders. Pour un placeholder de nom de fichier, Marinara envoie l'image avec la tâche. Les workflows SwarmUI n'acceptent que les placeholders base64 bruts.
 
 ## Garder des workflows propres à chaque personnage
 
@@ -186,11 +186,11 @@ Le résultat peut être plus cohérent qu'avec un workflow générique unique, m
 | ComfyUI signale un node ou une entrée manquante | Installe les mêmes paquets de nodes personnalisés que ceux utilisés à la construction du workflow, et vérifie que leurs noms d'entrée n'ont pas changé. |
 | Le travail se termine, mais Marinara ne reçoit aucune image | Ajoute une sortie **SaveImage** correctement reliée, puis teste de nouveau le workflow directement dans ComfyUI. |
 | Un node d'image de référence échoue | Pour un node **LoadImage** local normal, utilise un placeholder `%reference_image_name...%`. Ne recours au base64 brut qu'avec un node prévu pour, et vérifie que la fonctionnalité Marinara a bien fourni une référence. |
-| Une URL ComfyUI distante ou en réseau local est bloquée | Pour les connexions d'image, active `IMAGE_LOCAL_URLS_ENABLED`. Fais écouter ComfyUI sur l'interface réseau et vérifie le pare-feu de la machine hôte. N'expose pas un serveur ComfyUI sans authentification sur l'internet public. |
+| Une URL ComfyUI distante ou en réseau local est injoignable | Fais écouter ComfyUI sur l'interface réseau et vérifie le pare-feu de la machine hôte. N'expose pas un serveur ComfyUI sans authentification sur l'internet public. |
 | ComfyUI renvoie une erreur 401 ou 403 | Le proxy placé devant ComfyUI a refusé la requête. Saisis ses identifiants dans **API key** et les éventuels en-têtes supplémentaires dans **Custom Request Headers**, puis relance **Test image**. Voir [Utiliser un proxy avec authentification](#use-an-authenticated-proxy). |
 | Erreur : `Outbound response exceeded N bytes` | La réponse a dépassé la limite configurée, de 30 Mio par défaut. Les métadonnées de workflow ou d'images de référence intégrées au fichier peuvent en être la cause. Désactive les métadonnées dans ComfyUI, ou augmente `IMAGE_GEN_MAX_RESPONSE_BYTES` dans le fichier `.env` de Marinara et redémarre Marinara. |
-| Une longue génération d'images dépasse le délai | Augmente `COMFYUI_GEN_TIMEOUT` dans le fichier `.env` de Marinara. La valeur s'exprime en secondes et vaut `2400` par défaut. |
-| Une longue génération de vidéos dépasse le délai | Augmente `VIDEO_GEN_TIMEOUT_MS` dans le fichier `.env` de Marinara. La valeur s'exprime en millisecondes et vaut `1800000` (30 minutes) par défaut. |
+| Une longue génération d'images dépasse le délai | Augmente **ComfyUI workflows** (workflows ComfyUI) dans **Settings → Advanced → Request timeouts** et redémarre Marinara. La valeur s'exprime en secondes et vaut 2400 par défaut. |
+| Une longue génération de vidéos dépasse le délai | Augmente **Video generation** dans **Settings → Advanced → Request timeouts** et redémarre Marinara. La valeur s'exprime en secondes et vaut 1800 (30 minutes) par défaut. |
 | La génération épuise la mémoire du GPU | Réduis les dimensions de l'image ou la taille du modèle, décharge le modèle de langage local, prends un modèle de langage distant, ou déplace ComfyUI sur un autre appareil. |
 
 ## Guides associés
@@ -200,5 +200,5 @@ Le résultat peut être plus cohérent qu'avec un workflow générique unique, m
 - [Storyboards LTX 2.3 dans Game Mode](ltx-2-3-storyboards.md) présente un workflow LTX Director API, ses placeholders et les réglages Game recommandés.
 - [Profils de style d'image](style-profiles.md) explique les styles de prompt réutilisables de Marinara.
 - [Agent Illustrator](illustrator-agent.md) présente l'illustration automatique des scènes.
-- [Référence de configuration du serveur](../CONFIGURATION.md) documente l'accès depuis le réseau local et les délais d'expiration ComfyUI.
+- [Référence de configuration du serveur](../CONFIGURATION.md) documente les délais d'expiration et la taille maximale des images ComfyUI.
 - [Les concepts de workflow ComfyUI](https://docs.comfy.org/development/core-concepts/workflow) expliquent les workflows dans la documentation officielle de ComfyUI.

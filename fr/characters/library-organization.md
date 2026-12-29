@@ -7,14 +7,17 @@ Le panneau **Characters** (personnages) est la liste, dans la barre latérale, d
 Depuis le haut du panneau, tu peux :
 
 - Cliquer sur **Download** (télécharger) pour ouvrir le [Card Browser](bot-browser.md) et trouver des personnages sur des sites publics.
-- Cliquer sur **Open Library** (ouvrir la bibliothèque) pour ouvrir une grille plus grande, en pleine page, des mêmes personnages.
-- Cliquer sur **New** (nouveau), l'icône plus, pour ouvrir la fenêtre **Créer un personnage**.
-- Cliquer sur **Import** (importer), l'icône de téléchargement, pour importer un fichier de personnage. Voir [Importer et exporter des fiches de personnage](import-export.md).
-- Cliquer sur **Select** (sélectionner), l'icône de coche, pour activer le mode sélection et agir en bloc.
-
-La bibliothèque complète conserve la fiche sélectionnée, l'ordre de tri et la position de défilement quand tu ouvres un personnage pour le modifier, puis que tu reviens.
+- Cliquer sur **Add** (ajouter) pour ouvrir la fenêtre **Create character** (créer un personnage).
+- Cliquer sur **Import / Export** (importer / exporter) pour importer des fichiers de personnage ou exporter plusieurs personnages. Voir [Importer et exporter des fiches de personnage](import-export.md).
+- Cliquer sur **More actions** (plus d'actions), le bouton **⋯** à côté du menu de tri, et choisir **Select characters** (sélectionner des personnages) pour activer le mode sélection et agir en bloc.
 
 Chaque ligne affiche l'avatar, le nom, une ligne de titre facultative, le créateur et la version, jusqu'à 3 tags et une estimation approximative du nombre de tokens (un token est un petit morceau de texte). Une petite étoile signale un favori. Passe le pointeur sur une ligne pour voir **Duplicate** (dupliquer) et **Delete** (supprimer). Si tu as beaucoup de personnages, clique sur **Load more** (charger plus) en bas pour charger la page suivante.
+
+### Vue en grille
+
+Les boutons **List view** (vue en liste) et **Grid view** (vue en grille) se trouvent au bout du titre **Characters**, au-dessus de la liste. Marinara retient ton choix pour chaque panneau.
+
+La grille montre une image par personnage, avec plus de colonnes quand le panneau s'élargit. Clique sur une image pour voir la fiche en plus grand. De là, **Edit Character** (modifier le personnage) ouvre l'éditeur et **Chat Now** (discuter maintenant) lance un chat.
 
 ### Faire flotter le panneau Characters (ordinateur)
 
@@ -34,7 +37,7 @@ Saisis du texte dans le champ de recherche en haut. Le texte indicatif affiche *
 | `-vampire` | La même chose, pour un tag d'un seul mot. Tu peux omettre les guillemets. |
 | `mage -tag:"villain"` | Les fiches correspondant à "mage", sans celles taguées "villain". |
 
-Les recherches de phrases habituelles fonctionnent toujours. La même recherche fonctionne dans la Character Library en pleine page et pour les personas.
+Les recherches de phrases habituelles fonctionnent toujours. La même recherche fonctionne pour les personas.
 
 ## Tri
 
@@ -59,8 +62,8 @@ Pour définir un ordre manuel, fais glisser une ligne vers le haut ou vers le ba
 
 Les dossiers regroupent des personnages liés, par exemple par histoire ou par série, pour qu'une longue liste soit plus facile à parcourir. Ils sont facultatifs.
 
-1. Clique sur **New Folder** (nouveau dossier). Un dossier nommé **unnamed** apparaît.
-2. Renomme-le : double-clique ou double-tape dessus, ou sélectionne-le et appuie sur <kbd>F2</kbd>. Saisis le nouveau nom et appuie sur <kbd>Enter</kbd>.
+1. Clique sur **New Folder** (nouveau dossier), saisis un nom et clique sur **Create** (créer).
+2. Pour le renommer plus tard, double-clique ou double-tape dessus, ou sélectionne-le et appuie sur <kbd>F2</kbd>. Saisis le nouveau nom et appuie sur <kbd>Enter</kbd>.
 3. Fais glisser une ligne de personnage sur le dossier pour l'y ranger. Dès que tu as un dossier, une ligne d'aide indique **Drag and drop characters to folders, double-click or double-tap to rename**.
 
 Pour ressortir un personnage, passe le pointeur sur sa ligne dans le dossier et clique sur le bouton de retrait du dossier, ou fais-le glisser en dehors. Clique sur un dossier pour le déplier ou le replier. Le nombre à côté de son nom indique combien de personnages il contient.
@@ -107,24 +110,27 @@ Tu peux aussi choisir **Favorites** dans le menu déroulant de tri pour placer l
 
 Les tags sont des étiquettes comme `fantasy` ou `slow burn`. Tu les ajoutes dans l'éditeur de personnage. Voir [Informations de base](creating-and-editing-characters.md#basics). Dans le panneau, clique sur une pastille de tag, sur n'importe quelle ligne, pour ne garder que les personnages qui partagent ce tag.
 
-Dès que tes personnages ont des tags, un bouton **Tags** apparaît avec un nombre, par exemple **Tags (12)**. Clique dessus pour déplier la liste complète :
+Dès que tes personnages ont des tags, un bouton **Tags** apparaît avec un nombre, par exemple **Tags (12)**. Clique dessus pour ouvrir la liste complète :
 
-- Clique sur un tag pour l'ajouter comme filtre. Avec plusieurs tags sélectionnés, un personnage correspond s'il porte au moins l'un d'eux.
-- Clique sur le X d'un tag pour supprimer ce tag de tous les personnages qui le portent. Une confirmation t'est demandée : **Remove tag "name" from all characters?**
+- Clique sur un tag pour l'inclure comme filtre. Clique une deuxième fois pour l'exclure, et une troisième pour l'enlever.
+- Avec plusieurs tags inclus, **All (AND)** (par défaut) affiche les personnages qui les portent tous. **Any (OR)** affiche ceux qui en portent au moins un.
+- Clique sur le bouton corbeille d'un tag pour supprimer ce tag de tous les personnages qui le portent. Une confirmation t'est demandée : **Remove tag "name" from all characters?**
 - **Clear** (effacer) apparaît dès qu'un filtre de tag est actif. Clique dessus pour effacer les filtres de tag.
 
-Pour exclure un tag à la place, utilise `-tag:` dans le champ de recherche, comme le montre [Recherche](#search).
+Tu peux aussi exclure un tag avec `-tag:` dans le champ de recherche, comme le montre [Recherche](#search).
 
 <a id="export-or-delete-many-characters"></a>
 
 ## Exporter ou supprimer plusieurs personnages
 
-1. Clique sur **Select** en haut du panneau. Une case à cocher apparaît sur chaque ligne.
+1. Clique sur **More actions** (le bouton **⋯** à côté du menu de tri), puis sur **Select characters**. Une case à cocher apparaît sur chaque ligne.
 2. Clique sur les personnages voulus. L'en-tête du panneau indique combien sont sélectionnés.
 3. Sers-toi de la barre d'actions en bas.
 
-La barre d'actions comporte deux boutons :
+La barre d'actions comporte ces boutons :
 
+- **Move** (déplacer) place les personnages sélectionnés dans un dossier.
+- **Tags** ajoute, retire ou renomme des tags sur tous ces personnages.
 - **Exporter** ouvre la fenêtre **Exporter le personnage**, où tu choisis un format. Marinara télécharge un seul zip avec un fichier par personnage, ou seulement le fichier du personnage si un seul est sélectionné. Voir [Exporter plusieurs personnages à la fois](import-export.md#export-many-characters-at-once).
 - **Delete** supprime les personnages sélectionnés. Une confirmation t'est d'abord demandée : **Delete N characters?**
 

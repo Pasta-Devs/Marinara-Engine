@@ -1,6 +1,6 @@
 # Profile w trybie Conversation Mode (nazwa wyświetlana, About Me, zachowanie)
 
-Każda postać i każda persona ma mały profil w stylu komunikatora dla trybu Conversation: nazwę wyświetlaną, biogram "o mnie" i instrukcję zachowania. Te pola nigdy nie są używane w trybach Roleplay i Game Mode.
+Każda postać i każda persona ma mały profil w stylu komunikatora dla trybu Conversation: nazwę wyświetlaną i biogram "o mnie". Postacie mają też instrukcję zachowania. Te pola nigdy nie są używane w trybach Roleplay i Game Mode.
 
 To nie jest profil ustawień (zapisany zestaw opcji czatu, zobacz [Profile ustawień](../chats/settings-profiles.md)). Jeśli dopiero poznajesz ten tryb, przeczytaj najpierw [Tryb Conversation: pierwsze kroki](getting-started.md). Persona to karta postaci, która reprezentuje ciebie.
 
@@ -11,7 +11,7 @@ Pola znajdują się w sekcji **Conversation** edytora.
 1. Otwórz postać w panelu **Character Editor** (edytor postaci) albo personę w panelu **Persona Editor** (edytor persony). Aby tam trafić, otwórz panel **Postacie** lub **Persony** z górnego paska, a potem kliknij kartę (zobacz [Tworzenie i edycja postaci](../characters/creating-and-editing-characters.md) i [Persony użytkownika: tworzenie i edycja](../characters/personas.md)).
 2. Kliknij **Conversation** w panelu bocznym edytora.
 
-Sekcja zawiera **Convo Display Name**, **About Me** i **Convo Behavior**. Przy postaci ma też **Weekly schedule** (z przyciskiem **Edit schedule** lub **Create schedule**, zobacz [harmonogramy](schedules.md)). Wskazówki dla selfie postaci są w sekcji **Images** (obrazy), w polu **Selfie instructions** (instrukcje do selfie). Zobacz [Selfie](selfies.md).
+Sekcja zawiera **Convo Display Name** i **About Me**. Przy postaci ma też **Convo Behavior** i **Weekly schedule** (z przyciskiem **Edit schedule** lub **Create schedule**, zobacz [harmonogramy](schedules.md)). Wskazówki dla selfie postaci są w sekcji **Images** (obrazy), w polu **Selfie instructions** (instrukcje do selfie). Zobacz [Selfie](selfies.md).
 
 ## Ustaw nazwę wyświetlaną
 
@@ -35,7 +35,7 @@ Jeśli to nie zadziałało: na karcie, która nie jest jeszcze zapisana, brakuje
 
 ## Ustaw Convo Behavior
 
-**Convo Behavior** (zachowanie w trybie Conversation) to instrukcja, jak postać lub persona zachowuje się w trybie Conversation, na przykład: pisz krótkie odpowiedzi małymi literami i pisz jak prawdziwa osoba. Instrukcje post-history to tekst promptu umieszczany po niedawnej historii czatu. Zostaw ustawienie domyślne, jeśli nie piszesz własnych promptów. Użyj listy **Insertion** (miejsce wstawienia), aby wybrać, gdzie instrukcja trafia w prompcie:
+**Convo Behavior** (zachowanie w trybie Conversation) to instrukcja, jak postać zachowuje się w trybie Conversation, na przykład: pisz krótkie odpowiedzi małymi literami i pisz jak prawdziwa osoba. Instrukcje post-history to tekst promptu umieszczany po niedawnej historii czatu. Zostaw ustawienie domyślne, jeśli nie piszesz własnych promptów. Użyj listy **Insertion** (miejsce wstawienia), aby wybrać, gdzie instrukcja trafia w prompcie:
 
 | Opcja | Gdzie trafia instrukcja |
 | --- | --- |

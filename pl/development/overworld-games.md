@@ -57,7 +57,7 @@ Po wybraniu zestawu sekcja **Twój świat** generuje przed startem gry świat z 
 
 **Pliki świata.** **Pobierz ten świat** (w sekcji **Twój świat**) zapisuje tworzony świat, a **Pobierz świat** na zakładce Świat gry zapisuje świat tej gry razem z ręcznymi zmianami jako plik `.world.json`. **Importuj plik świata** (obok zestawu realiów) wczytuje taki plik do konfiguracji nowej gry: wybiera zestaw realiów z pliku i tworzy jego świat. **Twoje światy** robi to samo ze światem z twojej biblioteki. Plik może też zawierać fabułę świata: wydarzenia i sceny napisane przez twórcę. Sceny fabuły pojawiają się w narracji przed odpowiedzią postaci GM, dokładnie tak, jak je napisano, a cele zadań z fabuły są wymienione w sekcji **Historia** na zakładce Świat dziennika. Jak napisać fabułę, opisuje przewodnik [Pisanie skryptów fabuły Game Mode](writing-story-scripts.md). Ręczne zmiany i fabuła należą do określonego ziarna i opisu świata, więc są pomijane, jeśli zmienisz którekolwiek z nich. Plik, którego nie da się odczytać, jest odrzucany, a kreator podaje powód. Z pliku, którego treść nie pasuje do zestawu, część zostaje pominięta, a kreator mówi, co to było.
 
-**Dodawanie świata później i zapis.** Grze utworzonej bez świata można później dodać świat na zakładce **Świat** dziennika przyciskiem **Wygeneruj świat dla tej gry**. Świat działa od następnej tury, a wcześniejsze tury, mapa i ludzie pozostają. Przycisk jest wyszarzony, dopóki Overworld RPG jest zablokowany. Gra zachowuje swój świat w postaci, w jakiej powstał, więc nowa sesja, gałąź i wyeksportowany czat zachowują ten sam świat. Świat utworzony przez wcześniejszą wersję generatora działa dalej, ale nie da się go już edytować.
+**Dodawanie świata później i zapis.** Grze utworzonej bez świata można później dodać świat na zakładce **Świat** dziennika przyciskiem **Wygeneruj świat dla tej gry**. Świat działa od następnej tury, a wcześniejsze tury, mapa i ludzie pozostają. Przycisk jest wyszarzony, dopóki Overworld jest zablokowany. Gra zachowuje swój świat w postaci, w jakiej powstał, więc nowa sesja, gałąź i wyeksportowany czat zachowują ten sam świat. Świat utworzony przez wcześniejszą wersję generatora działa dalej, ale nie da się go już edytować.
 
 Gra ze światem otwiera się na **mapie świata** (overworld), czyli mapie pikselowej, na której prowadzisz drużynę od osady do osady i wchodzisz do miast. Zobacz [Mapa świata](#the-overworld).
 
@@ -83,7 +83,7 @@ Do przełączania widoków służą **Pokaż scenę** i **Pokaż mapę świata**
 
 ### Pakiety kafelków
 
-Pakiety kafelków przechowują paletę i każdy kafelek (każdy rodzaj terenu, osady według wielkości, drużynę oraz ulice, dachy i mieszkańców miasta) jako wiersze pikseli. Każda rodzina realiów ma wbudowany pakiet. Otwórz panel **Agenci** i znajdź **Pakiety kafelków**, aby:
+Pakiety kafelków przechowują paletę i każdy kafelek (każdy rodzaj terenu, osady według wielkości, drużynę oraz ulice, dachy i mieszkańców miasta) jako wiersze pikseli albo, w pakiecie obrazów, jako arkusze PNG. Każda rodzina realiów ma wbudowany pakiet. Otwórz panel **Agenci** i znajdź **Pakiety kafelków**, aby:
 
 - wybrać, którym pakietem rysowany jest każdy zestaw realiów (**Wbudowane** to jego własny pakiet),
 - zaimportować pakiet przyciskiem **Importuj pakiet kafelków** z pliku `.tilepack.json`,
@@ -152,7 +152,7 @@ W grze ze światem czas płynie też sam:
 To, jakie żywioły istnieją, zależy od realiów:
 
 - Brak zestawu realiów albo zestaw, który żadnych nie wymienia: klasyczna szóstka (ogień, lód, błyskawica, trucizna, świętość, cień).
-- Wuxia: pięć faz (drewno, ogień, ziemia, metal, woda), z których każda ma przewagę nad następną.
+- Wuxia: pięć faz (drewno, ogień, ziemia, metal, woda), z których każda ma przewagę nad drugą po niej.
 - Cyberpunk i space opera: żywioł kinetyczny, termiczny, EM oraz chemiczny lub plazmowy.
 - Współczesność i lata dwudzieste XX wieku: brak.
 
@@ -194,7 +194,7 @@ Gra rozpoczęta z zestawem realiów ma rodzinę stylistyczną, widoczną w sekcj
 - **Tła**: `backgrounds/<family>`. Tła wygenerowane w grze z zestawem realiów też trafiają do tego folderu.
 - **Dźwięki walki**: dźwięk w `sfx/combat/<family>` o tej samej nazwie co wbudowany, na przykład `sword-swing`, zastępuje go w grach tej rodziny. Wbudowane dźwięki walki są w stylu fantasy, więc walki innych rodzin są ciche, dopóki nie dodasz dla nich własnych.
 
-Wbudowane tła startowe liczą się jako wspólne, z wyjątkiem teł fantasy (`ancient_library`, `castle_cliff`, `enchanted_forest`) i współczesnego `city_night`. Zestaw realiów zapisany, zanim pojawiły się rodziny stylistyczne, nadal działa: zestaw utworzony na podstawie zestawu startowego korzysta z rodziny tamtego zestawu, a każdy inny korzysta ze wszystkich folderów, dopóki nie wybierzesz rodziny w sekcji **Grafika i muzyka**. Opisany wyżej pasek wyboru podaje rodzinę otwartej gry.
+Wbudowane tła startowe liczą się jako wspólne, z wyjątkiem teł fantasy (`ancient_library`, `castle_cliff`, `enchanted_forest`) i współczesnego `city_night`. Zestaw realiów zapisany, zanim pojawiły się rodziny stylistyczne, nadal działa: zestaw utworzony na podstawie zestawu startowego korzysta z rodziny tamtego zestawu, a każdy inny korzysta ze wszystkich folderów, dopóki nie wybierzesz rodziny w sekcji **Grafika i muzyka**. Pasek wyboru w oknie **Zasoby gry** podaje rodzinę otwartej gry.
 
 ## World Maps: Ze świata
 

@@ -53,7 +53,7 @@ Kopieren ist kein Verknüpfen. **Use template**, **Add to chat** und **Independe
 
 1. Öffne **Agents** (Agenten), klick auf **Agent Organizer** und installiere **World Maps**. Starte Marinara neu, wenn du dazu aufgefordert wirst, denn das Paket enthält Servercode.
 2. Öffne einen Roleplay- oder Game-Chat.
-3. Öffne **Agents → World Maps** (oder den Globus von World Maps, falls deine Engine einen hat) und aktiviere World Maps für den Chat. Du kannst es auch unter **Chat Settings → Agents** aktivieren.
+3. Öffne **Agents → World Maps** und aktiviere World Maps für den Chat. Du kannst es auch unter **Chat Settings → Agents** aktivieren.
 4. Leg die Karte mit **Use template**, **Create with AI** oder **Build manually** an. Bestehende Chats können außerdem eine Kartendatei importieren.
 5. Prüf die Arbeitshierarchie, wähl einen Startort, schalte **Enabled** ein und klick auf **Save** (Speichern).
 6. Öffne beim Chatten die **Story map**. Wähl einen Ort, nimm **Step by step** oder **Travel now** und schick deine nächste Nachricht ab. Du kannst die Bewegung der Party auch in deiner Nachricht nennen, damit Maps die Ankunft prüfen und übernehmen kann.
@@ -72,7 +72,7 @@ Die Seite von World Maps zeigt die installierte Version und den Bereitschaftssta
 1. Öffne den Roleplay-Chat und klick auf **Chat Settings** (Chat-Einstellungen).
 2. Schalte **Enable Agents** (Agenten aktivieren) ein.
 3. Aktiviere unter **Tracker Agents** den Eintrag **World Maps**.
-4. Öffne **Edit world map** oder die **World map library**. In unterstützten Engine-Versionen öffnet der Globus in der oberen Leiste am Desktop dieselbe Bibliothek. Am Handy nutzt du den Globus in der Chats-Leiste.
+4. Öffne **Edit world map** oder die **World map library**.
 
 Die Bibliothek verhält sich gleich, egal wo du sie öffnest. Nimm **Add to chat** für eine unabhängige Kopie einer Vorlage oder **Link to chat** für eine dauerhafte gemeinsame Welt.
 

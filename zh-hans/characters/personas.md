@@ -5,7 +5,7 @@
 ## 创建用户角色
 
 1. 点击顶部导航栏里的 **Personas**(用户角色)。如果没看到它，先打开 **More**(更多)。
-2. 点击 **New**(新建)，打开 **Create Persona**(创建用户角色) 窗口。
+2. 点击 **Add**(添加)，打开 **Create persona**(创建用户角色) 窗口。
 3. 在 **Name**(名称) 里输入名字。这是唯一必填的字段。
 4. 点击 **Create**(创建)。
 
@@ -24,19 +24,19 @@ Marinara 会在每一次提示词里把你的用户角色发给 AI。在聊天�
 
 ## Personas 面板
 
-**Personas** 面板就是你的用户角色库。点击某一行，就能在 Persona Editor 里打开这个用户角色。
+**Personas** 面板就是你的用户角色库。在 **List view** 中点击某一行，就能在 Persona Editor 里打开这个用户角色。在 **Grid view** 中点击图片放大查看，再点击 **Edit Persona**(编辑用户角色)打开编辑器。
 
 | 控件 | 作用 |
 | --- | --- |
 | **Download**(下载) | 打开 [Card Browser](bot-browser.md)，在那里也能找到 PlotLight 上的用户角色。 |
-| **Open Library**(打开资料库) | 打开整页的 Persona Library(用户角色库)，它和 Character Library 用的是同一套网格和预览。 |
-| **New** | 创建用户角色。 |
-| **Import**(导入) | 打开 **Import Persona**(导入用户角色) 窗口。 |
-| **Select**(选择) | 开启选择模式，用于批量删除和导出。 |
+| **List view**(列表视图) / **Grid view**(网格视图) | 位于 **Personas** 标题末尾。**Grid view** 显示图片。点击图片可以放大查看用户角色。 |
+| **Add** | 创建用户角色。 |
+| **Import / Export**(导入 / 导出) | 打开 **Import / Export Personas** 窗口。 |
+| **More actions**(更多操作，**⋯**) | **Select personas**(选择用户角色) 开启选择模式，可以一次移动、导出或删除多个。 |
 | 搜索框 | 占位文字是 **Search personas/tags**(搜索用户角色/标签)。它会匹配名称、描述、备注和标签。按标签搜索的方法见[搜索](library-organization.md#search)。 |
 | 排序下拉菜单 | **Manual order**(手动排序)、**A-Z**、**Z-A**、**Newest**、**Oldest** 或 **Most tokens**(Token 数从多到少) 或 **Fewest tokens**(Token 数从少到多，各行也显示估算大小)。 |
 | **New Folder**(新建文件夹) | 新建一个文件夹。文件夹里还可以再放文件夹，见[嵌套文件夹](library-organization.md#folders-inside-folders)。 |
-| **Tags**(标签) | 展开用于筛选的标签列表。 |
+| **Tags**(标签) | 打开用于筛选的标签列表。见[标签](library-organization.md#tags)。 |
 
 在 **Manual order** 下，拖动某一行，或者在获得焦点的行上按 <kbd>Alt</kbd>+<kbd>Up</kbd> 或 <kbd>Alt</kbd>+<kbd>Down</kbd>。在触屏上，长按某一行即可把它拿起来。鼠标悬停在某一行上会出现 **Duplicate**(复制) 和 **Delete**(删除)。用户角色多到一页放不下时，会出现 **Load more**(加载更多) 按钮。一个用户角色都没有时，面板会显示 **No personas yet**。
 
@@ -52,11 +52,11 @@ Marinara 会在每一次提示词里把你的用户角色发给 AI。在聊天�
 - 头像图块。点击可以上传图片。如果已经配好图像生成用的连接，还会有一个魔杖按钮，也能生成头像。
 - 名称输入框和一个备注输入框，备注用来写 `Modern AU version` 这类简短标签。
 - **Save**，在你做出改动之前它是禁用的。
-- **…**（**More actions**(更多操作)）菜单，包含 **Ask Professor Mari**(问问 Mari 教授)、**Export persona**(导出用户角色)、**Move to Characters**(移至角色)、**Add persona as character**(把用户角色添加为角色)、**Duplicate persona**(复制用户角色) 和 **Delete persona**(删除用户角色)。
+- **…**（**More actions**）菜单，包含 **Ask Professor Mari**(问问 Mari 教授)、**Export persona**(导出用户角色)、**Move to Characters**(移至角色)、**Add persona as character**(把用户角色添加为角色)、**Duplicate persona**(复制用户角色) 和 **Delete persona**(删除用户角色)。
 
 离开编辑器时，会先保存你的改动。如果保存失败，编辑器会保持打开，草稿也会保留。
 
-用户角色编辑器的用法和[角色编辑器](creating-and-editing-characters.md#the-character-editor-at-a-glance)一样：侧面板按组列出各个分区，编辑器一次显示一个。下面只说明不同之处。
+用户角色编辑器的用法和[角色编辑器](creating-and-editing-characters.md#the-character-editor-at-a-glance)一样：侧面板按组列出各个分区，所有分区都在同一个可以滚动的页面上。下面只说明不同之处。
 
 | 分区 | 用户角色的特别说明 |
 | --- | --- |
@@ -107,13 +107,13 @@ Marinara 会在每一次提示词里把你的用户角色发给 AI。在聊天�
 
 ## 导入和导出用户角色
 
-用户角色与角色使用相同的导入窗口和导出格式。要导入，在 **Personas** 面板里点击 **Import**。**Import Persona** 窗口接受与 **Import character**(导入角色) 相同的文件，也可以一次导入多个。要导出，在编辑器里点击 **…**，再点击 **Export persona**，或者在选择模式下用 **Export**(导出)。**Export Persona**(导出用户角色) 窗口提供 **Marinara Native**(Marinara 原生格式)、**Compatible JSON**(兼容 JSON) 和 **Compatible PNG Card**(兼容 PNG 角色卡)。见[导入和导出用户角色](import-export.md#import-and-export-personas)。
+用户角色与角色使用相同的导入窗口和导出格式。要导入，在 **Personas** 面板里点击 **Import / Export**，再点击 **Import**(导入)。**Import Persona**(导入用户角色) 窗口接受与 **Import character**(导入角色) 相同的文件，也可以一次导入多个。要导出，在编辑器里点击 **…**，再点击 **Export persona**。要导出多个，点击 **Import / Export**，再点击 **Export**(导出)，勾选用户角色，然后点击 **Export (N)**。**Export Persona**(导出用户角色) 窗口提供 **Marinara Native**(Marinara 原生格式)、**Compatible JSON**(兼容 JSON) 和 **Compatible PNG Card**(兼容 PNG 角色卡)。见[导入和导出用户角色](import-export.md#import-and-export-personas)。
 
 ## 复制或删除用户角色
 
 要复制，点击某一行上的 **Duplicate**，或者编辑器 **…** 菜单里的 **Duplicate persona**。副本名为“{original name} (Copy)”，保留全部卡片字段、颜色、属性和 Convo 字段。任何聊天所用的用户角色都不会改变。
 
-要删除，点击某一行上的 **Delete**，或者编辑器 **…** 菜单里的 **Delete persona**，然后确认。删除无法撤销。要一次删除多个，点击 **Select**，勾选要删的用户角色，然后用选择栏里的 **Delete**。如果有删除失败的，这些用户角色会保持勾选，方便你重试。
+要删除，点击某一行上的 **Delete**，或者编辑器 **…** 菜单里的 **Delete persona**，然后确认。删除无法撤销。要一次删除多个，点击 **More actions**(**⋯**)，再点击 **Select personas**，勾选要删的用户角色，然后用选择栏里的 **Delete**。如果有删除失败的，这些用户角色会保持勾选，方便你重试。
 
 <a id="move-a-card-between-characters-and-personas"></a>
 
@@ -132,7 +132,7 @@ Persona Editor 的 **…** 菜单里的 **Move to Characters**，以及 Characte
 
 ## 把用户角色添加为角色
 
-编辑器标题栏 **…** 菜单中的 **Add persona as character** 会在你的角色里新建一张角色卡。它会复制名称、描述、性格、场景设定、背景故事、外观、标签、作者、版本和头像。用户角色本身保持不变。要编辑新卡片，见[创建和编辑角色](creating-and-editing-characters.md)。
+编辑器标题栏 **…** 菜单中的 **Add persona as character** 会在你的角色里新建一张角色卡。它会复制卡片的字段和头像，但不包括图库和角色设定图。请在新卡片上重新设置三项：头像的裁剪、从图库选取的 **Game Mode Icon**，以及使用替代字段的聊天。用户角色本身保持不变。要编辑新卡片，见[创建和编辑角色](creating-and-editing-characters.md)。
 
 ## 相关指南
 

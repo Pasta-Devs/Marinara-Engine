@@ -36,9 +36,9 @@ Todas las llamadas de resumen de memoria usan **Chat Summary → Maximum output 
 
 1. Haz clic en **Prepare existing history**. Los modelos resueltos aparecen antes de que empiece.
 2. Espera. Procesa el historial antiguo por lotes y muestra su fase actual.
-3. Usa **Cancel** (Cancelar) para detenerlo. El trabajo completado se conserva. Usa **Resume** (Reanudar el procesamiento) para continuar, incluso después de cerrar el panel lateral, reiniciar el servidor o actualizar la app.
+3. Usa **Pause processing** (Pausar el procesamiento) para detenerlo. El trabajo completado se conserva. Usa **Resume processing** (Reanudar el procesamiento) para continuar, incluso después de cerrar el panel lateral, reiniciar el servidor o actualizar la app.
 
-Una llamada al modelo fallida conserva la memoria válida anterior y muestra un error para reintentar. No restablezcas la memoria después de un fallo: **Resume** reutiliza los resúmenes completados. La última escena en curso permanece abierta y se resume cuando se cierra.
+Una llamada al modelo fallida conserva la memoria válida anterior y muestra un error para reintentar. No restablezcas la memoria después de un fallo: **Resume processing** reutiliza los resúmenes completados. La última escena en curso permanece abierta y se resume cuando se cierra.
 
 Si el historial recuperado cambia una escena cubierta por una corrección manual, desactiva esa memoria para conservar su texto como referencia, o elimínala, y luego vuelve a preparar el historial. **Fix** (Reparar) omite esa escena y la incluye en la lista en lugar de detenerse.
 
@@ -82,10 +82,10 @@ Advanced Memory vuelve a buscar los cambios de escena en esos mensajes y resume 
 
 ## Modelo de decisión opcional
 
-Un modelo de decisión es un modelo pequeño que responde preguntas de sí o no. Está desactivado de forma predeterminada y se guarda por cada chat de Roleplay.
+Un modelo de decisión es un modelo pequeño que responde preguntas de sí o no. Está desactivado de forma predeterminada y se guarda por cada chat.
 
 1. Activa **Use Decision model** en Advanced Memory.
-2. Elige un modelo en **Memory Decision connection** (Conexión de decisión para la memoria). En **Built-in model** (Modelo integrado) aparecen los mismos modelos que en el **Decision model** (modelo de decisión) global. Uno que todavía no puede responder aparece atenuado con el motivo, y un modelo detenido se inicia cuando se necesita. En **Connections** (Conexiones) aparecen tus cuentas de decisión guardadas. Consulta [Modelos de decisión](../connections/decision-models.md).
+2. Elige un modelo en **Memory Decision connection** (Conexión de decisión para la memoria). Aparecen los modelos de decisión integrados que pueden responder y tus cuentas de decisión guardadas. Un modelo integrado detenido se inicia cuando se necesita. Consulta [Modelos de decisión](../connections/decision-models.md).
 
 Esta elección es independiente del valor predeterminado global de decisión.
 
@@ -132,7 +132,7 @@ Cómo se mantienen correctos:
 
 - Un recuerdo personal solo cuenta mientras su personaje puede leer exactamente lo mismo que cuando se escribió. Si más tarde un mensaje de la escena se le oculta o se le muestra, un recuerdo personal generado se vuelve a escribir. Uno que editaste queda fuera de los prompts hasta que lo revises y lo guardes de nuevo.
 - Los recuerdos personales de una escena nueva salen de la misma solicitud que su resumen. Si una tarjeta de personaje es demasiado grande para eso, los recuerdos personales se solicitan por separado después. Si una tarjeta de personaje ocupa más de la mitad del espacio que tiene el modelo auxiliar para la escena, ese personaje no recibe ningún recuerdo personal.
-- Al activarlo en un chat con escenas ya resumidas, se añaden recuerdos personales escena por escena, y el proceso aparece como **Writing character recollections** (Escribiendo recuerdos personales de los personajes). Los resúmenes de escena nunca cambian. **Resume** vuelve a intentar las escenas que fallaron.
+- Al activarlo en un chat con escenas ya resumidas, se añaden recuerdos personales escena por escena, y el proceso aparece como **Writing character recollections** (Escribiendo recuerdos personales de los personajes). Los resúmenes de escena nunca cambian. **Resume processing** vuelve a intentar las escenas que fallaron.
 - Si el modelo no escribe nada útil, la escena conserva un recuerdo personal vacío hasta que cambien su resumen o el texto que se puede leer. Puedes escribir uno en **Access memories for this chat**.
 
 Dónde aparecen y cuánto cuestan:
@@ -140,7 +140,7 @@ Dónde aparecen y cuánto cuestan:
 - Los recuerdos personales solo aparecen con las escenas recuperadas, debajo del resumen de la escena y antes de su fragmento, una línea por personaje. En un chat grupal en el que los personajes responden de uno en uno, cada personaje solo ve los suyos. En una respuesta combinada se muestran, con su nombre, los de todos los personajes presentes que recuerdan la escena.
 - Cuentan para **Summary and recall budget**. Primero van los resúmenes, luego los recuerdos personales y después los fragmentos. Cuando se agota el espacio, primero se acortan los fragmentos y luego se omiten recuerdos personales completos. Un recuerdo personal nunca se recorta.
 - Los recuerdos personales nunca se copian en **Chat Summaries** ni deciden qué escenas se recuperan.
-- Cuando cambia el resumen de una escena, sus recuerdos personales generados se vuelven a escribir después de cada respuesta, hasta tres escenas cada vez, empezando por las más recientes. **Prepare existing history**, **Re-scan scenes** y **Resume** los rehacen todos.
+- Cuando cambia el resumen de una escena, sus recuerdos personales generados se vuelven a escribir después de cada respuesta, hasta tres escenas cada vez, empezando por las más recientes. **Prepare existing history**, **Re-scan scenes** y **Resume processing** los rehacen todos.
 
 Edición y desactivación:
 

@@ -58,7 +58,7 @@ Memory Recall에는 지문을 만드는 모델이 필요합니다. 아무것도 
 ### 저장된 기억 보기와 관리하기
 
 1. **Chat Settings → Memory Recall**을 여세요.
-2. **Access memories for this chat**(이 채팅의 기억에 접근)을 클릭하세요. **Memories for This Chat**(이 채팅의 기억) 창이 열립니다. Advanced Memory가 켜져 있으면 뷰어가 Roleplay 서랍 안에 표시됩니다.
+2. **Access memories for this chat**(이 채팅의 기억에 접근)을 클릭하세요. **Memories for This Chat**(이 채팅의 기억) 창이 열립니다. Advanced Memory가 켜져 있으면 뷰어가 **Chat Settings**(채팅 설정) 서랍 안에 표시됩니다.
 
 이 창에는 저장된 조각의 개수와 대략적인 토큰 수가 표시됩니다. 각 조각 카드에는 날짜 범위, 메시지 개수, 만들어진 시각, 상태가 나옵니다.
 
@@ -68,11 +68,11 @@ Memory Recall에는 지문을 만드는 모델이 필요합니다. 아무것도 
 | **Waiting for vector** | 지문을 아직 만드는 중입니다. |
 | **Embedding unavailable** | 지문을 만들 수 있는 임베딩 소스가 없습니다. |
 
-도구 모음에는 기억을 내보내고, 가져오고, 다시 만들고, 지우는 아이콘이 있습니다.
+도구 모음에는 기억을 내보내고, 가져오고, 재벡터화하고, 지우는 버튼이 있습니다.
 
 - 조각의 휴지통 아이콘을 누르면 **Forget Memory**(기억 잊기)가 열립니다. **Forget**(잊기)으로 확인하세요.
 - 전체 삭제 아이콘을 누르면 **Clear Memories**(기억 지우기)가 열립니다. **Clear**(지우기)로 확인하세요. 회상용 기억만 지워지고 채팅 메시지는 지워지지 않습니다.
-- 새로고침 아이콘은 현재 메시지로 모든 조각을 다시 만듭니다. 임베딩 모델을 바꾼 뒤에 사용하세요.
+- **Re-vectorize All**(전체 재벡터화)은 현재 메시지로 모든 조각을 다시 만듭니다. 임베딩 모델을 바꾼 뒤에 사용하세요.
 - 내보내기는 `.marinara.json` 파일로 저장합니다. 가져오기는 `.json` 또는 `.marinara` 파일을 받아 기존 기억에 합칩니다.
 
 <a id="what-memory-recall-adds"></a>
@@ -94,7 +94,7 @@ Memory Recall은 프롬프트에 더 이상 없는 메시지만 다시 가져옵
 
 ### Memory Recall의 동작 방식
 
-- **Enable Memory Recall**이 켜져 있는 동안 Marinara는 답변이 끝날 때마다 백그라운드에서 조각을 만듭니다. 꺼져 있으면 **Vectors/embeddings**와 **Recalled memories**(회상된 기억) 소스를 모두 가진 [사용자 지정 에이전트](custom-agents.md)를 채팅에서 사용할 때만 만듭니다.
+- **Enable Memory Recall**이 켜져 있는 동안 Marinara는 답변이 끝날 때마다 백그라운드에서 조각을 만듭니다. 꺼져 있으면 **Access vectors and embeddings**(벡터 및 임베딩 접근)와 **Recalled memories**(회상된 기억) 소스를 모두 가진 [사용자 지정 에이전트](custom-agents.md)를 채팅에서 사용할 때만 만듭니다.
 - 조각 하나가 만들어지려면 새 메시지가 5개 이상 있어야 합니다.
 - 약하게 일치하는 조각은 건너뛰므로, 기억이 있어도 아무것도 불러오지 않을 수 있습니다. 회상된 기억에는 프롬프트의 작은 부분만 쓰입니다.
 - 임베딩 모델을 바꾸면 예전 조각은 더 이상 맞지 않습니다. 조각을 다시 만드세요.
@@ -132,7 +132,7 @@ Chat Summary는 오래된 메시지를 요약 항목이라고 부르는 짧은 �
 
 ### 요약 프롬프트, 제공자, 출력 크기
 
-- **Summary Prompt**(요약 프롬프트): AI가 사용하는 지시를 바꾸려면 **Edit**를 클릭하세요. **Templates**(템플릿)를 클릭하면 **New template**(새 템플릿), **Duplicate**(복제), **Edit**, **Delete**로 저장된 프롬프트를 관리할 수 있습니다. 템플릿은 전역 설정입니다. 한 Roleplay 채팅에서 템플릿을 고르면 모든 Roleplay 채팅의 프롬프트가 바뀝니다.
+- **Summary Prompt**(요약 프롬프트): 목록에서 저장된 프롬프트를 고르세요. **Edit**를 클릭하면 프롬프트가 열려 AI가 사용하는 지시를 바꾸거나, **New template**(새 템플릿)으로 추가하거나, 저장된 프롬프트를 복제, 편집, 삭제할 수 있습니다. 템플릿은 전역 설정입니다. 한 Roleplay 채팅에서 템플릿을 고르면 모든 Roleplay 채팅의 프롬프트가 바뀝니다.
 - **Summary Provider**(요약 연결): 요약을 쓰는 계정입니다. 기본 에이전트 계정을 먼저 쓰고, 그다음으로 채팅 자체의 계정을 씁니다.
 - **Maximum output size**(최대 출력 크기): 요약의 최대 길이입니다. 기본값은 4096토큰이고, 1에서 32768까지 지정할 수 있습니다.
 
@@ -290,7 +290,7 @@ Advanced Memory Recall은 현재 기록 창, 연속성 요약, 오래된 발췌�
 | 조각이 **Waiting for vector** 상태일 때 | 잠시 기다리세요. **Enable Memory Recall**이 켜져 있는 동안 지문은 응답이 끝난 뒤에 만들어집니다. |
 | 관련된 내용이 없는 것 같을 때 | 회상은 관련이 깊은 기억만 추가합니다. 아무것도 추가하지 않는 것은 정상입니다. |
 | 채팅이 짧을 때 Memory Recall이 아무것도 추가하지 않음 | 정상입니다. 회상은 컨텍스트 창에 더 이상 들어가지 않는 메시지만 추가합니다. [Memory Recall이 추가하는 내용](#what-memory-recall-adds)을 참고하세요. |
-| 임베딩 모델을 바꾼 뒤 회상이 나빠졌을 때 | **Memories for This Chat**에서 다시 만들기 아이콘을 사용하세요. |
+| 임베딩 모델을 바꾼 뒤 회상이 나빠졌을 때 | **Memories for This Chat**에서 **Re-vectorize All**을 클릭하세요. |
 | 요약이 생성되지 않을 때 | 채팅에 작동하는 텍스트 계정이 필요합니다. Chat Summary는 **Summary Provider**를 사용합니다. 쓸 수 있는 계정이 없으면 생성을 건너뜁니다. |
 | AI 요약이 나타나지 않을 때 | **Review Agent Outputs**가 승인을 기다리고 있을 수 있습니다. |
 | 요약이 멈춰 있을 때 | 실패한 요약은 잠시 뒤 다시 시도합니다. **Backfill Summary**(Roleplay)나 **Backfill**(Conversation)을 실행하세요. |

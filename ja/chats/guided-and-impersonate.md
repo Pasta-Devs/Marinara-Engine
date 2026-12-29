@@ -25,7 +25,7 @@
 
 再生成するときに、Marinaraはメッセージ入力欄の文章を新しい返信への指示として使えます。
 
-1. **Settings → Advanced → Message Tools**(設定 → 詳細設定 → メッセージツール)を開き、**Guide swipes/regens with chat input**(チャットの入力でスワイプと再生成を導く)をオンにします。デフォルトではオフです。
+1. **Settings → General → Input & Editing**(設定 → 一般 → 入力と編集)を開き、**Use drafts to guide replies**(下書きで返信を方向づける)をオンにします。デフォルトではオフです。
 2. チャットで、メッセージ入力欄に指示を入力します。送信はしません。
 3. AIのメッセージで**Regenerate**(再生成)をクリックします。入力欄に文章があるときは、ボタンのラベルが**Regenerate (guided)**になります。
 

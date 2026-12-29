@@ -117,7 +117,7 @@ Am Computer führt ein Rechtsklick auf eine Datei oder einen Ordner zu den Aktio
 
 **Neu** in der Werkzeugleiste legt im aktuellen Ordner **Neuer Ordner**, **Neue Textdatei** oder **Neue Markdown-Datei** an. Für viele Dateien auf einmal setzt du Häkchen in ihren Kontrollkästchen. Eine Leiste zeigt, wie viele ausgewählt sind, mit **Alle auswählen**, **Verschieben**, **Kopieren** und **Löschen**. Große Ordner werden in Teilen geladen. Klick auf **Mehr laden**, um den nächsten Teil zu sehen.
 
-Jeder Ordner kann eine kurze Notiz tragen. Klick auf den Beschreibungstext oder auf den Hinweis **Add description...** (Beschreibung hinzufügen), um eine zu schreiben. Die fünf Kategorie-Ordner haben feste Beschreibungen.
+Jeder Ordner kann eine kurze Notiz tragen. Klick auf den Beschreibungstext oder auf den Hinweis **Add description…** (Beschreibung hinzufügen), um eine zu schreiben. Die fünf Kategorie-Ordner haben feste Beschreibungen.
 
 ### Neu einlesen nach Änderungen von außen
 

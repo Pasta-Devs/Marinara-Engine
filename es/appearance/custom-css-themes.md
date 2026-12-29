@@ -5,7 +5,7 @@ Un tema de CSS personalizado cambia el aspecto de toda la app de Marinara. Usa l
 Antes de empezar: si abres Marinara desde otro dispositivo, como un teléfono, el servidor necesita un secreto de administrador antes de que puedas crear, editar, importar o eliminar temas. Cambiar a un tema que ya está instalado no necesita ningún secreto. En la computadora que ejecuta el servidor no hace falta ningún secreto.
 
 1. En el servidor, define `ADMIN_SECRET` en el archivo `.env`.
-2. En la app, abre **Settings → Advanced → Admin Access** (Configuración → Avanzado → Acceso de administrador) e ingresa el mismo valor.
+2. En la app, abre **Settings → Advanced → Server & Updates → Admin Access** (Configuración → Avanzado → Servidor y actualizaciones → Acceso de administrador) e ingresa el mismo valor.
 
 Consulta la [Server Configuration Reference](../CONFIGURATION.md) y la [guía de Remote Access](../REMOTE_ACCESS.md). Para cambiar a un tema que alguien te dio, ve a [Activar un tema](#activating-a-theme).
 
@@ -18,7 +18,7 @@ Los temas viven en la **Theme Library** de tu servidor de Marinara, así que se 
 ## Dónde encontrar la Theme Library
 
 1. Abre **Settings**.
-2. Abre la pestaña **Addons**.
+2. Abre la pestaña **Appearance**.
 3. Busca la sección **Theme Library**.
 
 ## Crear un tema
@@ -180,7 +180,7 @@ Las clases, los atributos de datos y las variables siguientes permiten dar estil
 - `data-drawer` identifica una sección, por ejemplo `chat-name`. Algunos nombres empiezan con el modo del chat, como `roleplay-agents` o `conversation-agents`. Los trackers usan `tracker-world`, `tracker-persona`, `tracker-characters`, `tracker-quests`, `tracker-inventory`, `tracker-custom` y `agent-activity`.
 - `data-presentation` es `"window"` en una ventana de computadora o `"sheet"` en un panel de teléfono.
 - `data-pinned` y `data-locked` valen `"true"` mientras la ventana está fijada o bloqueada.
-- `data-window-control` identifica cada botón de la barra de título: `"pin"`, `"lock"`, `"close"` o `"put-back"`. Un botón de fijar o bloquear pulsado también tiene `aria-pressed="true"`.
+- `data-window-control` identifica cada botón de la barra de título: `"pop-out"`, `"pin"`, `"lock"`, `"close"` o `"put-back"`. Un botón de fijar o bloquear pulsado también tiene `aria-pressed="true"`.
 - `data-chat-settings-control` identifica los botones adicionales de la barra de título de Chat Settings: `"reset-view"`, `"favorite-layout"` y `"tracker-panel"`. La estrella favorita tiene `aria-pressed="true"` y un icono relleno cuando el diseño actual coincide con el favorito guardado.
 - `data-edge` vale `"n"`, `"s"`, `"e"`, `"w"`, `"ne"`, `"nw"`, `"se"` o `"sw"` en cada tirador de redimensionado.
 - El botón de una sección abierta dentro de `.mari-drawer__header` tiene `aria-expanded="true"`.
@@ -192,7 +192,7 @@ Las clases, los atributos de datos y las variables siguientes permiten dar estil
 - Una burbuja tiene el `data-window` de su ventana y `data-minimized="true"`, por ejemplo `.mari-window-bubble[data-window="control:volume"]`. Las ventanas de controles se llaman `control:game`, `control:session`, `control:volume`, `control:assets`, `control:connected-chat`, `control:package:<package>` y `control:beholder:<package>`. `data-dragging` vale `"true"` en una burbuja mientras se arrastra. Una burbuja que muestra un resumen en vivo en lugar de su icono, como un tracker World State minimizado, tiene `data-banner="true"` y se ensancha hasta el ancho del resumen.
 - Una burbuja bloqueada tiene `data-locked="true"`, incluido el botón Chat Settings. Sigue abriendo su ventana, pero no se puede mover hasta desbloquearla. Usa `.mari-window-bubble[data-locked="true"]` para dar a estos botones un aspecto distinto.
 - En un teléfono, las ventanas tienen `data-presentation="sheet"`, al igual que sus burbujas, que son algo mayores. La burbuja de Tracker Panel es `.mari-window-bubble[data-tracker-panel-toggle="bubble"]`.
-- El botón Chat Settings también es una burbuja: `.mari-window-bubble[data-chat-settings-button]`, con `data-open="true"` mientras Chat Settings está abierto.
+- El botón Chat Settings también es una burbuja: `.mari-window-bubble[data-chat-settings-button]`, con `data-open="true"` mientras Chat Settings está abierto. Con **Chat Settings in the top bar** (Ajustes del chat en la barra superior) activado, un teléfono lo muestra como un botón de la barra superior, que tiene los mismos dos atributos pero no la clase.
 - Una sección separada se reduce a una burbuja con `data-drawer-host` (su ventana de origen), y el botón **Put back** de su ventana es `[data-window-control="put-back"]`.
 
 ### Variables

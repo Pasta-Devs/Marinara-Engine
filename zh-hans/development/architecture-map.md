@@ -71,7 +71,7 @@ React 19 加 Vite PWA，目前有好几百个源文件。
 
 - `components/game` 会从 `components/chat` 导入天气效果、固定图片浮层、聊天工具栏和控制窗口等共享界面组件。图库位于 Chat Settings（`features/chat-settings/ChatGalleryPanel.tsx`）中，Game Mode 通过 `hooks/use-chat-gallery-actions.ts` 向图库传递图片。
 - `components/chat` 为了 roleplay 功能引入了 game state 和遭遇战状态。
-- `hooks/use-generate.ts` 同时碰了聊天状态、智能体状态、game state、game mode 状态、翻译状态和 UI 设置。
+- `hooks/use-generate.ts` 同时碰了聊天状态、智能体状态、game state、game mode 状态、sidecar 状态、追踪器补填状态和 UI 设置。
 - `lib/game-*` 系列辅助函数只服务于 Game Mode，却和全局辅助函数放在一起。
 
 ### packages/server
@@ -80,8 +80,8 @@ Fastify API、文件原生存储和服务商集成，目前有好几百个源文
 
 当前顶层结构：
 
-- `app.ts`、`index.ts`：应用工厂、启动流程、静态资源服务、文件存储水合、种子数据。
-- `routes`：路由文件很多。大部分是薄薄一层 CRUD API。`game.routes.ts` 放的是 Game Mode 的编排路由，素材、棋盘包、生物包、物品栏、规则集、地块包和世界已拆到同级的 `game-*.routes.ts` 文件里。`generate.routes.ts` 注册生成路由，`services/generation/run-generation.ts` 负责执行每一次生成。`routes/generate/` 文件夹里放的是目前为止从生成路径中抽出来的部分，包括 Token 输出链（`generation-stream-output.ts`）、工具调用轮次（`tool-rounds.ts`）、回复命令解析和文本清理，以及回复保存（`save-generated-reply.ts`）。
+- `app.ts`、`index.ts`、`core-startup.ts`：应用工厂、启动流程、静态资源服务、文件存储水合、种子数据。
+- `routes`：路由文件很多。大部分是薄薄一层 CRUD API。`game.routes.ts` 放的是 Game Mode 的编排路由，它们的处理器在 `services/game` 里；素材、棋盘包、生物包、物品栏、规则集、地块包和世界已拆到同级的 `game-*.routes.ts` 文件里。`generate.routes.ts` 注册生成路由，`services/generation/run-generation.ts` 负责执行每一次生成。`routes/generate/` 文件夹里放的是目前为止从生成路径中抽出来的部分，包括 Token 输出链（`generation-stream-output.ts`）、工具调用轮次（`tool-rounds.ts`）、回复命令解析和文本清理，以及回复保存（`save-generated-reply.ts`）。
 - `services/storage`：聊天、角色、提示词、世界书、设置、素材、主题、game state 的存储门面层。
 - `services/llm`：服务商注册表、基础服务商契约、OpenAI 兼容服务商、本地 sidecar 桥接。
 - `services/prompt`：非 Game Mode 生成路径共用的提示词组装逻辑。
@@ -101,7 +101,7 @@ Fastify API、文件原生存储和服务商集成，目前有好几百个源文
 
 - 路由直接引入存储、LLM、提示词、世界书、game、sidecar 和各功能服务。
 - `services/generation/run-generation.ts` 替 `generate.routes.ts` 执行 Conversation 和 Roleplay 的主生成路径以及智能体流水线。
-- `game.routes.ts` 掌管 Game Mode 的编排，同时还伸手去动 LLM、sidecar、世界书、图像、存储和 Discord webhook 的行为。
+- `services/game` 掌管 Game Mode 的编排，同时还伸手去动 LLM、sidecar、世界书、图像、存储和 Discord webhook 的行为。
 - 场景分析的代码放在 sidecar 服务里，但 Game Mode 既可以走 sidecar，也可以走选定的 LLM 连接来跑它。
 
 ## 模式归属
@@ -127,7 +127,7 @@ Fastify API、文件原生存储和服务商集成，目前有好几百个源文
 
 主要代码：
 
-- 客户端：`components/chat/ChatConversationSurface.tsx`、`ConversationView.tsx`、`ConversationMessage.tsx`、`ConversationInput.tsx`，以及 `ChatArea.tsx` 里的 conversation 快速开始接线。
+- 客户端：`components/chat/ChatConversationSurface.tsx`、`ConversationView.tsx`、`ConversationMessage.tsx` 和 `ConversationInput.tsx`。
 - 客户端 hook：`use-autonomous-messaging.ts`、`use-background-autonomous.ts`。
 - 服务器：`/api/conversation`、`services/conversation/*`。
 - 共享元数据：`conversationSchedulesEnabled`、`characterSchedules`、`scheduleWeekStart`，以及按天和按周的摘要。
@@ -299,11 +299,9 @@ packages/shared/src/
 3. 把 `GameSurface.tsx` 拆成运行时 hook 和更小的容器组件。
    - 候选 hook：旁白运行时、素材运行时、场景分析运行时、战斗运行时、日志与历史运行时、音频运行时。
 4. 把 `GameNarration.tsx` 拆成命令解析与格式化，再加上展示组件。
-5. 按处理器分组拆分 `game.routes.ts`。
-   - 候选分组：初始化与会话，回合生成，骰子、技能与快速反应事件，日志与物品栏，地图、旅行与天气，战斗，素材与场景分析。
-6. 把 `services/generation/run-generation.ts` 拆成智能体流水线处理，以及命令与后处理辅助逻辑。Issue #7573 已经开始做这件事：Token 输出链、工具轮次、回复命令、回复文本清理、已保存消息的生成信息、隐藏的命令锚点和回复保存，现在都放在 `routes/generate/` 里，各自带有回归测试。
-7. 把 `ChatMetadata` 拆成各模式专属的元数据契约。
-8. 趁 Game Mode 还没引入更多聊天内部实现，先把共享的 Roleplay 和 Game Mode 视觉模块从 `components/chat` 里挪出去。
+5. 把 `services/generation/run-generation.ts` 拆成智能体流水线处理，以及命令与后处理辅助逻辑。Issue #7573 已经开始做这件事：Token 输出链、工具轮次、回复命令、回复文本清理、已保存消息的生成信息、隐藏的命令锚点和回复保存，现在都放在 `routes/generate/` 里，各自带有回归测试。
+6. 把 `ChatMetadata` 拆成各模式专属的元数据契约。
+7. 趁 Game Mode 还没引入更多聊天内部实现，先把共享的 Roleplay 和 Game Mode 视觉模块从 `components/chat` 里挪出去。
 
 ## 实际动手顺序
 

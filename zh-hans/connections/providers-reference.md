@@ -109,9 +109,9 @@ OpenAI 自己运行 GPT-5.6 及更新版本时，聊天历史会一直留在缓�
 
 | 标记 | 含义 |
 | --- | --- |
-| 绿色的 `1x` | 包含在订阅里，按正常速率消耗。 |
-| 更高的数值，例如 `2x` | 包含在订阅里，但每个输入 Token 会消耗额度里相应倍数的 Token。 |
-| **Paid**(付费) | 不包含在订阅里。用量从付费余额里扣除。 |
+| **Plan**(套餐) | 包含在订阅里，按正常速率消耗。 |
+| 更高的速率，例如 **Plan ×2** | 包含在订阅里，但每个 Token 会按相应倍数消耗额度。 |
+| **Paid**(付费)，或者一个价格 | 不包含在订阅里。用量从付费余额里扣除。 |
 | 没有标记 | NanoGPT 没有它的订阅数据。 |
 
 #### 订阅用量
@@ -141,7 +141,7 @@ OpenAI 自己运行 GPT-5.6 及更新版本时，聊天历史会一直留在缓�
 
 ### Z.AI
 
-**Z.AI** 通过自有 API 提供 GLM 模型（GLM 5.4、GLM 5.3、GLM 5.3 Flash 及更早的模型）。GLM 5.2、5.3 和 5.4 模型接受 **Maximum**(最高) 推理级别。默认地址是按用量付费的端点。Z.AI 的 Coding Plan 使用另一个端点，所以 Coding Plan 的密钥在这里可能用不了。
+**Z.AI** 通过自有 API 提供 GLM 模型（GLM 5.4、GLM 5.3、GLM 5.3 Flash 及更早的模型）。GLM 5.2、5.3 和 5.4 模型接受 **Max**(最大) 推理级别。默认地址是按用量付费的端点。Z.AI 的 Coding Plan 使用另一个端点，所以 Coding Plan 的密钥在这里可能用不了。
 
 GLM 5.4 只在 GLM Coding Plan 里提供。要使用它，把账号的 **Address** 设为 `https://api.z.ai/api/coding/paas/v4`。
 
@@ -151,7 +151,7 @@ GLM 5.3 和 GLM 5.4 始终会思考，所以 Marinara 发送给它们的 **Reaso
 
 **DeepSeek** 提供 `deepseek-flash` 和 `deepseek-v4-pro`。DeepSeek 默认会思考。它的 **Reasoning Effort** 使用 DeepSeek 自己的级别，**Off** 会为该次请求关闭思考。DeepSeek 会把 **Medium**(中) 请求按 **High** 处理。思考内容会以平常的思考显示方式出现在回复里。
 
-有些参数不适用，所以面板不显示它们：**Verbosity**(详细度)、**Top K** 和各项惩罚都已弃用，发送了也会被忽略。DeepSeek 一次只使用 **Temperature**(温度) 和 **Top P** 中的一个。关闭思考时看到的是 **Temperature**，开启思考时看到的是 **Top P**。
+有些参数不适用，所以面板不显示它们：**Verbosity**(详细度)、**Top K** 和各项惩罚都已弃用，发送了也会被忽略。只有关闭思考时才会看到 **Temperature**(温度)。**Top P** 在 `deepseek-v4-pro` 上是关闭思考时显示，在 `deepseek-flash` 上是开启思考时显示。
 
 请用 DeepSeek 自己的按钮连接 DeepSeek，不要把 **OpenAI** 指向 DeepSeek 的地址。OpenAI 服务只认 OpenAI 自家的模型，所以配上 DeepSeek 模型时会隐藏生成参数控件，你的设置也几乎都不会发送出去。
 
@@ -189,7 +189,7 @@ OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI 和 Google 的图像和视�
 
 ## 音频
 
-音频服务负责说出角色的声音和旁白。在 **Add account** 中点击 **Voice**，即可列出这些服务。选择一个 **Audio source**(音频来源)：
+音频服务负责说出角色的声音和旁白。在 **Add account** 中点击 **Voice**，即可列出这些服务。**Edit model**(编辑模型) 里的 **Audio source**(音频来源) 显示你添加的是哪一个：
 
 | 来源 | 说明 |
 | --- | --- |
@@ -208,7 +208,7 @@ OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI 和 Google 的图像和视�
 
 ## 音乐与音效
 
-这类账号用于生成纯器乐音乐和音效，与语音分开。要添加一个，在 **Add account** 里点击 **Music**(音乐)，再点击 **ElevenLabs**、**SunoAPI** 或 **Own music server**(自有音乐服务器)。见[添加音乐与音效账号](connecting-to-a-provider.md#adding-a-music--sound-effects-account)。升级（见下文）或导入也能创建这类账号。用 **Edit model**(编辑模型) 编辑它，在里面选择服务，并开启 **Music generation**(音乐生成)、**Sound-effect generation**(音效生成)，或同时开启两项。Game 设置会在 **Music & Sound Effects account**(音乐与音效账号) 里要求选一个，默认选项是 **Use the default Music & Sound Effects account**(使用默认的音乐与音效账号)。
+这类账号用于生成纯器乐音乐和音效，与语音分开。要添加一个，在 **Add account** 里点击 **Music**(音乐)，再点击 **ElevenLabs**、**SunoAPI** 或 **Own music server**(自有音乐服务器)。见[添加音乐与音效账号](connecting-to-a-provider.md#adding-a-music--sound-effects-account)。升级（见下文）或导入也能创建这类账号。用 **Edit model** 编辑它，在里面选择服务，并开启 **Music generation**(音乐生成)、**Sound-effect generation**(音效生成)，或同时开启两项。Game 设置会在 **Music & Sound Effects account**(音乐与音效账号) 里要求选一个，默认选项是 **Use the default Music & Sound Effects account**(使用默认的音乐与音效账号)。
 
 可用的服务：
 
@@ -224,7 +224,7 @@ OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI 和 Google 的图像和视�
 
 从还没有这种账号类型的版本升级时，可能会根据 Audio 账号创建 Music & Sound Effects 账号。见[数据与可选下载](../UPGRADING.md#your-data-and-optional-downloads)。
 
-按游戏单独开启生成音频，或者在 Roleplay 的命令设置里开启 **Sound effects**(音效)，就能使用 `[sound: description]`。Gacha Forge 有自己的生成音频设置。关闭生成时，Game 自带的音频仍然可用。
+按游戏单独开启生成音频，或者在 Roleplay 的命令设置里开启 **Sound Cues**(音效提示)，就能使用 `[sound: description="..."]`。Gacha Forge 有自己的生成音频设置。关闭生成时，Game 自带的音频仍然可用。
 
 <a id="embeddings"></a>
 
@@ -246,7 +246,7 @@ Marinara 也能在自己的电脑上运行嵌入模型，不需要账号：它�
 
 ## 超时
 
-较慢的模型可能会碰到服务器对聊天回复和智能体调用设定的时限。相关的服务器设置见[服务器配置参考](../CONFIGURATION.md)。
+较慢的模型可能会碰到服务器对聊天回复和智能体调用设定的时限。想延长时限，打开 **Settings → Advanced → Request timeouts**(设置 → 高级 → 请求超时)。见[服务器配置参考](../CONFIGURATION.md#timeouts)。
 
 ## 相关指南
 

@@ -121,7 +121,7 @@ Solange die App läuft, findest du ihr Symbol unter Windows im Infobereich der T
 | **Move data folder…** (Datenordner verschieben…) | Verschiebt deine Daten in einen anderen Ordner oder auf ein anderes Laufwerk. |
 | **Quit Marinara Engine** | Beendet Marinara. |
 
-Wenn du auf diesem Computer ein Modell ausführst, schalte **Hardwarebeschleunigung** aus, damit das Modell den Speicher der Grafikkarte nutzen kann. Dein Prozessor zeichnet dann das Fenster, deshalb schaltet die App auch [**Umgebungsanimationen & -effekte reduzieren**](../appearance/appearance-settings.md#other-app-style-controls) ein. Andere Geräte, die dieses Marinara öffnen, teilen diese Einstellung.
+Wenn du auf diesem Computer ein Modell ausführst, schalte **Hardwarebeschleunigung** aus, damit das Modell den Speicher der Grafikkarte nutzen kann. Dein Prozessor zeichnet dann das Fenster, deshalb schaltet die App auch [**Bewegung und Effekte reduzieren**](../appearance/appearance-settings.md#other-app-style-controls) ein. Andere Geräte, die dieses Marinara öffnen, teilen diese Einstellung.
 
 Um die Effekte zu behalten, schalte **Reduce motion and effects** in **Settings → Appearance → App Style** (Einstellungen → Erscheinungsbild → App-Stil) aus. Die App schaltet die Einstellung erst wieder ein, wenn du **Hardware acceleration** das nächste Mal ausschaltest. Wenn du **Hardware acceleration** wieder einschaltest, kommen auch die Effekte zurück, außer du hast die Einstellung selbst geändert.
 
@@ -205,9 +205,9 @@ Du kannst deine Daten verschieben, zum Beispiel auf ein zweites Laufwerk.
 1. Wähl im Menü des Tray-Symbols **Move data folder…**.
 2. Wähl einen leeren Ordner. Du kannst auch ein Laufwerk wählen oder einen Ordner, in dem schon andere Dateien liegen. Dann bietet die App an, dort einen neuen Ordner namens `Marinara Engine Data` anzulegen. Klick dann auf **Make the folder** (Ordner anlegen).
 3. Prüf beide Ordner und klick dann auf **Verschieben**. Marinara hält an, und eine Antwort, die es gerade schreibt, bricht ab. Die App kopiert deine Daten, prüft die Kopie und startet mit dem neuen Ordner wieder.
-4. Die App fragt **Do you want to remove the old folder?** (Möchtest du den alten Ordner entfernen?) Klick auf **No** (Nein), um ihn zu behalten. Du kannst ihn später selbst löschen.
+4. Die App fragt **Do you want to remove the old folder?** (Möchtest du den alten Ordner entfernen?) Klick auf **Keep old folder** (Alten Ordner behalten), um ihn zu behalten. Du kannst ihn später selbst löschen.
 
-> **Warnung:** **Yes** (Ja) löscht den alten Ordner und alles, was darin ist.
+> **Warnung:** **Remove old folder** (Alten Ordner entfernen) löscht diesen Ordner und alles, was darin ist.
 
 Schlägt das Verschieben fehl oder brichst du es ab, nutzt die App weiter den alten Ordner.
 

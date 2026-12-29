@@ -10,12 +10,12 @@ Eine frische Installation bringt keine optionalen Agenten mit. Du installierst s
 
 ## Einen Agenten zu einem Chat hinzufügen
 
-Bevor du loslegst: Installier zuerst den Agenten. Öffne das Panel **Agents** (Agenten) über das Symbol mit den Funkeln in den Tabs rechts, klick auf **Agent Organizer**, öffne die Seite des Agenten und klick auf **Get** (Herunterladen). Siehe [Agenten installieren und aktualisieren](#install-and-update-agents).
+Bevor du loslegst: Installier zuerst den Agenten. Öffne das Panel **Agents** (Agenten) über das Symbol mit den Funkeln in der oberen Leiste, klick auf **Agent Organizer**, öffne die Seite des Agenten und klick auf **Get** (Herunterladen). Siehe [Agenten installieren und aktualisieren](#install-and-update-agents).
 
 1. Öffne den Chat.
 2. Öffne **Chat Settings** (Chat-Einstellungen) und such den Abschnitt **Agents**.
 3. Schalte **Enable Agents** (Agenten aktivieren) ein. Das ist der Hauptschalter: Steht er aus, läuft in diesem Chat kein Agent.
-4. Klick auf **Agent hinzufügen**, öffne die Gruppe, zu der der Agent gehört (etwa **Writer Agents** oder **Misc Agents**), und wähl ihn aus.
+4. Öffne die Gruppe, zu der der Agent gehört (etwa **Writer Agents** oder **Misc Agents**), klick auf den Agenten und dann im Fenster, das sich öffnet, auf **Agent hinzufügen**.
 
 Die hinzugefügten Agenten erscheinen als aktiv, jeweils mit einer kleinen Schaltfläche zum Entfernen. Du kannst Agenten jederzeit hinzufügen oder entfernen.
 
@@ -67,7 +67,7 @@ Wenn du einen Agenten für eine frühere Antwort erneut ausführst, macht die En
 - Tracker-Agenten schreiben ins HUD und in die Tracker-Panels. Haben sich Zeit, Ort, Stimmung oder Werte geändert, ist ein Tracker gelaufen.
 - **Agentenaktivität** in **Chat-Einstellungen** listet kurze Notizen der Agenten auf. Das Symbol **Agentenaktivität** dreht sich, während Agenten arbeiten, und zeigt einen Punkt, wenn ein Agent fehlschlägt. Siehe [Agent activity](../roleplay/getting-started.md#agent-activity).
 - **Prose Guardian** und **Continuity Checker** verändern den Antworttext. Wurde der Antworttext bereinigt oder korrigiert, sind sie gelaufen.
-- Für eine lückenlose Spur schalte **Debug mode** (Debug-Modus) unter **Settings → Advanced → Message Tools** ein. Er protokolliert Prompt und Antwort jedes Agenten in der Server-Konsole, und Debug-Einträge der Agenten erscheinen zusätzlich in der Browser-Konsole. Zwischengespeicherte Prompt-Injektionen zeigt der Tab **Injections** (Injektionen) von **Agent activity**.
+- Für eine lückenlose Spur schalte **Debug mode** (Debug-Modus) unter **Settings → Advanced → Debug & Support** ein. Er protokolliert Prompt und Antwort jedes Agenten in der Server-Konsole, und Debug-Einträge der Agenten erscheinen zusätzlich in der Browser-Konsole. Zwischengespeicherte Prompt-Injektionen zeigt der Tab **Injections** (Injektionen) von **Agent activity**.
 
 ### Lesen, was ein Agent gedacht hat
 
@@ -106,7 +106,7 @@ Erscheint die Warnung, entferne Agenten, die du nicht brauchst, oder verschiebe 
 
 ## Agenten installieren und aktualisieren
 
-Öffne das Panel **Agents** über das Symbol mit den Funkeln in den Tabs rechts und klick auf **Agent Organizer**. Das funktioniert am Rechner wie am Handy.
+Öffne das Panel **Agents** über das Symbol mit den Funkeln in der oberen Leiste und klick auf **Agent Organizer**. Das funktioniert am Rechner wie am Handy.
 
 Am Computer kann das Panel **Agenten** in einem eigenen Fenster schweben. So bleibt es neben dem Chat offen, während die Seitenleiste weiterhin Chats zeigt. Ein breites Fenster zeigt seine Karten in Spalten. Öffnest du einen Agenten oder **Agenten durchstöbern** aus dem Fenster, wandert das Panel in die Seitenleiste, bis du das Geöffnete schließt, und kehrt dann in sein eigenes Fenster zurück. Siehe [Ein Panel neben deiner Arbeit schweben lassen](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 

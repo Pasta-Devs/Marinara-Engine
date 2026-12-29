@@ -1,6 +1,6 @@
 # Conversation-Mode-Profile (Display Name, About Me, Behavior)
 
-Jeder Charakter und jede Persona hat ein kleines Chat-App-Profil für Conversation Mode: einen Anzeigenamen, eine Kurzbiografie („about me“) und eine Verhaltensanweisung. Diese Felder werden in Roleplay oder Game Mode nie verwendet.
+Jeder Charakter und jede Persona hat ein kleines Chat-App-Profil für Conversation Mode: einen Anzeigenamen und eine Kurzbiografie („about me“). Charaktere haben außerdem eine Verhaltensanweisung. Diese Felder werden in Roleplay oder Game Mode nie verwendet.
 
 Das ist kein Einstellungsprofil (ein gespeicherter Satz von Chat-Optionen, siehe [Einstellungsprofile](../chats/settings-profiles.md)). Neu im Modus? Lies zuerst [Conversation Mode: Erste Schritte](getting-started.md). Eine Persona ist die Charakterkarte, die dich vertritt.
 
@@ -11,7 +11,7 @@ Die Felder liegen im Abschnitt **Conversation** des Editors.
 1. Öffne den Charakter im **Charakter-Editor** oder die Persona im **Persona-Editor**. Öffne dazu das Panel **Charaktere** oder **Personas** über die obere Leiste und klick auf die Karte (siehe [Charaktere erstellen und bearbeiten](../characters/creating-and-editing-characters.md) und [Benutzer-Personas](../characters/personas.md)).
 2. Klick in der Seitenleiste des Editors auf **Conversation**.
 
-Der Abschnitt enthält **Convo Display Name**, **About Me** und **Convo Behavior**. Bei einem Charakter hat er außerdem **Weekly schedule** (mit **Edit schedule** oder **Create schedule**, siehe [Zeitpläne](schedules.md)). Vorgaben für die Selfies des Charakters findest du im Abschnitt **Bilder** unter **Selfie instructions** (Selfie-Anweisungen) (siehe [Selfies](selfies.md)).
+Der Abschnitt enthält **Convo Display Name** und **About Me**. Bei einem Charakter hat er außerdem **Convo Behavior** und **Weekly schedule** (mit **Edit schedule** oder **Create schedule**, siehe [Zeitpläne](schedules.md)). Vorgaben für die Selfies des Charakters findest du im Abschnitt **Bilder** unter **Selfie instructions** (Selfie-Anweisungen) (siehe [Selfies](selfies.md)).
 
 ## Einen Anzeigenamen festlegen
 
@@ -35,7 +35,7 @@ Wenn es nicht funktioniert hat: Fehlt der Zauberstab bei einer Karte, ist sie no
 
 ## Convo Behavior festlegen
 
-**Convo Behavior** ist eine Anweisung dafür, wie der Charakter oder die Persona sich in Conversation Mode verhält, zum Beispiel: kurze Antworten in Kleinschreibung halten und wie ein echter Mensch schreiben. Post-History-Anweisungen sind Prompt-Text, der nach dem jüngsten Chatverlauf steht. Behalte den Standard, wenn du keine eigenen Prompts schreibst. Mit **Insertion** wählst du, wohin die Anweisung im Prompt kommt:
+**Convo Behavior** ist eine Anweisung dafür, wie sich der Charakter in Conversation Mode verhält, zum Beispiel: kurze Antworten in Kleinschreibung halten und wie ein echter Mensch schreiben. Post-History-Anweisungen sind Prompt-Text, der nach dem jüngsten Chatverlauf steht. Behalte den Standard, wenn du keine eigenen Prompts schreibst. Mit **Insertion** wählst du, wohin die Anweisung im Prompt kommt:
 
 | Option | Wohin die Anweisung kommt |
 | --- | --- |

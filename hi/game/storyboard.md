@@ -61,8 +61,8 @@ Storyboard कार्ड में दो स्विच हैं:
 | **Keyframes per Turn** | 3 (1 से 200) | फ़्रेम की लक्ष्य संख्या। छोटे टर्न में इससे कम भी बन सकते हैं। |
 | **Animation Clip Duration** | 5 सेकंड (1 से 15) | हर क्लिप की माँगी गई लंबाई। कोई सेवा इसे अपनी सीमा तक घटा सकती है। |
 | **Viewer Display** | **Floating viewer** | **Floating viewer** (खींचकर ले जा सकते हैं) या **Game background**। |
-| **Illustration Planner** | Still Keyframes | पूरी स्टिल इलस्ट्रेशन की योजना बनाता है। |
-| **Animation Planner** | Comic Page Animation | एनिमेशन के लिए तैयार पहले फ़्रेम और मोशन निर्देशों की योजना बनाता है। |
+| **Still planner** (स्टिल प्लानर) | Still Keyframes | पूरी स्टिल इलस्ट्रेशन की योजना बनाता है। |
+| **Animation planner** (एनिमेशन प्लानर) | Comic Page Animation | एनिमेशन के लिए तैयार पहले फ़्रेम और मोशन निर्देशों की योजना बनाता है। |
 | **Use Storyboard Template** | On | चुना हुआ अंतिम इलस्ट्रेशन फ़ॉर्मैटर लगाता है। |
 | **Storyboard Illustration Prompt** | Game Scene Illustration | प्लान किए हुए फ़्रेम को इमेज सेवा के लिए फ़ॉर्मैट करता है। |
 | **Storyboard Video Prompt** | Cinematic Scene Video | पहले फ़्रेम और मोशन प्लान को वीडियो सेवा के लिए फ़ॉर्मैट करता है। |
@@ -91,7 +91,7 @@ completed GM narration
 - **Floating viewer** गेम के ऊपर रहने वाला एक पैनल है, जिसे खींचकर हिलाया और छोटा-बड़ा किया जा सकता है। यह नैरेशन में आपकी पढ़ने की जगह के साथ चलता है और उससे मेल खाता फ़्रेम दिखाता है। वीडियो तैयार हो तो वह चलता है, वरना फ़्रेम की इमेज दिखती है। इसे बंद करने पर यह मौजूदा टर्न के लिए छिप जाता है। दोबारा खोलने के लिए **Gallery → View storyboard** इस्तेमाल करें।
 - **Game background** सक्रिय फ़्रेम को बाकी स्क्रीन के पीछे लगा देता है। चालू रहने तक यह जेनरेट किए गए सीन बैकग्राउंड की जगह ले लेता है, इसलिए **Generate background** उपलब्ध नहीं रहता। बैकग्राउंड की क्लिप एक ही बार चलती हैं और अपने आखिरी फ़्रेम पर रुकी रहती हैं।
 
-रीप्ले, प्ले/पॉज़ और म्यूट के लिए **Game controls** (गेम कंट्रोलर वाला बटन, चैट के ऊपर दाईं तरफ़ के पास) खोलें। कंप्यूटर पर यह विंडो में खुलता है और फ़ोन पर पैनल में। अगर आपने इसे Chat Settings में रख दिया है, तो वहाँ **Game controls** सेक्शन खोलें।
+**Floating viewer** के रीप्ले, प्ले/पॉज़ और म्यूट के अपने बटन हैं। बैकग्राउंड की क्लिप के लिए **Game controls** (गेम कंट्रोलर वाला बटन, चैट के ऊपर दाईं तरफ़ के पास) खोलें। कंप्यूटर पर यह विंडो में खुलता है और फ़ोन पर पैनल में। अगर आपने इसे Chat Settings में रख दिया है, तो वहाँ **Game controls** सेक्शन खोलें।
 
 ### Storyboard Optimized एजेंट का स्विच नहीं है
 
@@ -103,7 +103,7 @@ completed GM narration
 
 #### Google Comic Storyboards
 
-कड़ी: **Illustration Planner** Still Keyframes, **Animation Planner** Comic Page Animation, **Storyboard Illustration Prompt** Game Scene Illustration, **Storyboard Video Prompt** Comic Page Video, **Use Storyboard Template** On।
+कड़ी: **Still planner** Still Keyframes, **Animation planner** Comic Page Animation, **Storyboard Illustration Prompt** Game Scene Illustration, **Storyboard Video Prompt** Comic Page Video, **Use Storyboard Template** On।
 
 Game की चेकलिस्ट:
 
@@ -118,7 +118,7 @@ Game की चेकलिस्ट:
 
 #### NovelAI Direct Tags
 
-कड़ी: **Illustration Planner** NovelAI Keyframes। **Storyboard Illustration Prompt** के लिए अपना एक विकल्प बनाएँ, जिसके प्रॉम्प्ट में सिर्फ़ नीचे वाला टेक्स्ट हो। **Use Storyboard Template** को On पर रखें। Animation Planner और Video Prompt को बिना बदले रहने दें।
+कड़ी: **Still planner** NovelAI Keyframes। **Storyboard Illustration Prompt** के लिए अपना एक विकल्प बनाएँ, जिसके प्रॉम्प्ट में सिर्फ़ नीचे वाला टेक्स्ट हो। **Use Storyboard Template** को On पर रखें। एनिमेशन प्लानर और वीडियो प्रॉम्प्ट को बिना बदले रहने दें।
 
 ```text
 ${scenePrompt}
@@ -130,7 +130,7 @@ Game की चेकलिस्ट:
 - **Use Campaign Art Style**: Off
 - **Attach Card Appearance**: Off
 - **Send Avatar References**: Off
-- **Use NovelAI Character Prompts**: Off
+- **Use NovelAI character prompts**: Off
 - **Queue image and video requests**: On
 - पॉज़िटिव, नेगेटिव और इलस्ट्रेशन टैग ज़रूरत के मुताबिक बदलें
 
@@ -138,7 +138,7 @@ Game की चेकलिस्ट:
 
 #### Local Krea 2 + LTX 2.3
 
-कड़ी: **Illustration Planner** Still Keyframes, सिर्फ़ स्टिल वाले फ़ॉलबैक के तौर पर, **Animation Planner** LTX Simple Image-to-Video, **Storyboard Illustration Prompt** Storyboard First Frame, **Storyboard Video Prompt** Narration Passthrough, **Use Storyboard Template** On।
+कड़ी: **Still planner** Still Keyframes, सिर्फ़ स्टिल वाले फ़ॉलबैक के तौर पर, **Animation planner** LTX Simple Image-to-Video, **Storyboard Illustration Prompt** Storyboard First Frame, **Storyboard Video Prompt** Narration Passthrough, **Use Storyboard Template** On।
 
 8 GB VRAM वाले GPU पर शुरुआत 480p के एक कीफ़्रेम से करें। वह चल जाए, तब तीन कीफ़्रेम और बड़े साइज़ की तरफ़ बढ़ें। ComfyUI अकाउंट, प्लेसहोल्डर और पूरी जाँच के लिए [Game Mode में LTX 2.3 स्टोरीबोर्ड](../media/ltx-2-3-storyboards.md) देखें।
 
@@ -201,7 +201,7 @@ Storyboard, Illustrator से अलग है, और Illustrator के म�
 | **कार्ड की दिखावट जोड़ें** | चालू | मेल खाने वाले कैरेक्टर की दिखावट इमेज प्रॉम्प्ट में जोड़ता है। जिन कार्ड या पर्सोना में **इमेज टैग** (इमेज टैग) इस्तेमाल हो रहे हैं, वे **रूप** के गद्य की जगह वही भेजते हैं। |
 | **Send Avatar References** | On | इमेज सेवा रेफ़रेंस लेती हो तो मेल खाते कैरेक्टर और पर्सोना के अवतार भेजता है। |
 | **Use the final image template** | On | प्लान किए हुए फ़्रेम को इमेज सेवा तक जाने से पहले फ़ॉर्मैट करता है। Game चैट में इसका नाम **Use Storyboard Template** है। |
-| **Use NovelAI character prompts** | On | हर कैरेक्टर के लिए नेटिव प्रॉम्प्टिंग, सिर्फ़ समर्थित आधिकारिक NovelAI V4 और V4.5 अकाउंट पर। दूसरी सेवाएँ साझा प्रॉम्प्ट वाला रास्ता इस्तेमाल करती हैं। |
+| **Use NovelAI character prompts** | On | हर कैरेक्टर के लिए नेटिव प्रॉम्प्टिंग, सिर्फ़ समर्थित आधिकारिक NovelAI V4, V4.5 और V5 मॉडल पर। दूसरी सेवाएँ साझा प्रॉम्प्ट वाला रास्ता इस्तेमाल करती हैं। |
 
 Game Mode के लिए लाइब्रेरी में प्लानर की दो सेटिंग्स हैं। Marinara इनमें से एक इस आधार पर चुनता है कि गेम स्टिल बनाता है या क्लिप: **Still planner** (डिफ़ॉल्ट Still Keyframes) और **Animation planner** (डिफ़ॉल्ट Comic Page Animation)। प्लानर का टेक्स्ट ग्लोबल एजेंट सेटअप में एडिट किया जा सकता है, और हर Game चैट अपनी सेटिंग्स में इन विकल्पों में से चुनती है।
 

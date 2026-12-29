@@ -217,7 +217,7 @@ Marinara peut interroger GitHub pour repérer une version plus récente. Certain
 
 1. Ouvre **Settings**.
 2. Va dans l'onglet **Advanced**.
-3. Repère la section **Updates** (mises à jour).
+3. Repère la section **Server & Updates** (serveur et mises à jour).
 
 ### Choisir un canal de publication
 
@@ -263,7 +263,7 @@ Appliquer une mise à jour depuis un autre appareil est désactivé par défaut.
 
 - `UPDATES_ALLOW_REMOTE_APPLY=true` dans le `.env` du serveur.
 - `ADMIN_SECRET` défini dans le `.env` du serveur. C'est un second mot de passe pour les actions risquées.
-- Le même secret enregistré sur ton appareil dans **Settings → Advanced → Admin Access** (Paramètres → Avancé → Accès administrateur).
+- Le même secret enregistré sur ton appareil dans **Settings → Advanced → Server & Updates → Admin Access** (Paramètres → Avancé → Serveur et mises à jour → Accès administrateur).
 
 Clique sur **Apply Update**. Le bouton affiche **Updating…** pendant que le serveur récupère le code, réinstalle, reconstruit et s'arrête. Tu vois ensuite "Update applied successfully. Please relaunch the app to use the new version." Relance Marinara pour terminer.
 
@@ -278,7 +278,7 @@ Si ça n'a pas marché : quand le bouton **Apply Update** n'apparaît pas, Marin
 
 ## Rafraîchir l'application dans ton navigateur
 
-Le bouton **Refresh App** (rafraîchir l'application) se trouve dans la même section **Updates**. Il ne met pas le serveur à jour. Il supprime le service worker (un petit script que ton navigateur utilise pour afficher les notifications) et tout ce qu'une ancienne version de Marinara avait stocké pour l'application, puis charge la version actuelle de la page. Tes chats et tes réglages restent.
+Le bouton **Refresh App** (rafraîchir l'application) se trouve dans la même section **Server & Updates**. Il ne met pas le serveur à jour. Il supprime le service worker (un petit script que ton navigateur utilise pour afficher les notifications) et tout ce qu'une ancienne version de Marinara avait stocké pour l'application, puis charge la version actuelle de la page. Tes chats et tes réglages restent.
 
 Utilise-le quand l'application semble ancienne ou reste blanche alors que le serveur est déjà à jour. Le bouton affiche **Refreshing…** pendant le traitement.
 

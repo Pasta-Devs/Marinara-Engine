@@ -117,7 +117,7 @@ Sur ordinateur, fais un clic droit sur un fichier ou un dossier, ou passe par so
 
 **Nouveau**, dans la barre d'outils, crée **Nouveau dossier**, **Nouveau fichier texte** ou **Nouveau fichier Markdown** dans le dossier courant. Pour agir sur plusieurs fichiers, coche leurs cases. Une barre indique combien sont sélectionnés, avec **Tout sélectionner**, **Déplacer**, **Copier** et **Supprimer**. Les gros dossiers se chargent par parties. Clique sur **Charger plus** pour voir la partie suivante.
 
-Chaque dossier peut porter une courte note. Clique sur le texte de description, ou sur l'indication **Add description...** (ajouter une description), pour en écrire une. Les cinq dossiers de catégorie ont des descriptions fixes.
+Chaque dossier peut porter une courte note. Clique sur le texte de description, ou sur l'indication **Add description…** (ajouter une description), pour en écrire une. Les cinq dossiers de catégorie ont des descriptions fixes.
 
 ### Réanalyser après une modification extérieure
 

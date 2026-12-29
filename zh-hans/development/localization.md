@@ -53,6 +53,7 @@ packages/client/src/localization/locales/en.json
 - 只翻译值，不要改语义化的键名。
 - 保留 `{{name}}` 这类插值标记和 `<strong>` 这类富文本标签。
 - 翻译键保持按字母顺序排列。
+- 有些语言的复数形式比英语的 `_one` 和 `_other` 两个键更多。缺少的形式请作为额外的键添加，例如波兰语的 `chats.count_few` 和 `chats.count_many`。省略的形式会显示 `_other` 的文本。
 - Marinara Engine 这类产品名保持不变，除非项目正式启用了本地化名称。
 - 含义和语气与 `en.json` 保持一致，不要添加英文原文没有的行为描述或承诺。
 - 检查译好的标签在桌面端和移动端都放得下。
@@ -138,7 +139,7 @@ pnpm localization:ui-check
 
 检查范围包括可见的 JSX、直接插值的标签和提示、无障碍名称、占位文字、加载和空状态、toast 提示以及确认框。`code`、`pre`、`script` 和 `style` 元素内部的字面内容有意不在检查范围内，这样命令、配置、URL、宏和其他面向机器的示例才能保持精确。动态的用户创作内容、生成内容、持久化内容、提示词和协议值，同样必须留在界面翻译器之外。
 
-设置搜索、omnibar 和 Professor Mari 从 `packages/client/src/lib/settings-registry.ts` 的 `SETTINGS_SEARCHABLE_CONTROLS` 读取设置名称。那里的每个控件都在英文 `label` 和 `description` 旁边带有 `labelKey` 和 `descriptionKey`。如果控件的英文文字相同，就复用它已有的键；否则在 `en.json` 里添加 `settings.search.<id>.label` 或 `.description`，控件 id 用 camelCase(例如 `settings.search.hideChatHelpButton.description`)。如果某个控件没有键、某个键在 `en.json` 里缺失，或者注册表里的英文与 `en.json` 的文字不再一致，`pnpm localization:check` 就会失败。
+设置搜索、omnibar 和 Professor Mari 从 `packages/client/src/lib/settings-registry.ts` 的 `SETTINGS_SEARCHABLE_CONTROLS` 读取设置名称。那里的每个控件都在英文 `label` 和 `description` 旁边带有 `labelKey` 和 `descriptionKey`。如果控件的英文文字相同，就复用它已有的键；否则在 `en.json` 里添加 `settings.search.<id>.label` 或 `.description`，控件 id 用 camelCase(例如 `settings.search.musicPlayer.description`)。如果某个控件没有键、某个键在 `en.json` 里缺失，或者注册表里的英文与 `en.json` 的文字不再一致，`pnpm localization:check` 就会失败。
 
 ## 可下载智能体的界面
 

@@ -40,7 +40,7 @@ Text to Speech décide quels personnages peuvent parler et avec quelle voix. Lis
 
 1. Ouvre **Connections** et clique sur **Voice** (voix) sur l'onglet **Jobs** (tâches).
 2. Choisis un modèle ou un service vocal. Ce choix active le Text to Speech. Le compte du modèle fournit la clé et l'adresse.
-3. Clique sur la roue dentée de la ligne **Voice** pour ouvrir **Voice settings** (réglages de la voix).
+3. Clique sur l'icône de curseurs de la ligne **Voice** pour ouvrir **Voice settings** (réglages de la voix).
 4. Dans **Who speaks** (qui parle), choisis une **Shared voice** (voix partagée) ou attribue des voix dans **Character and persona voices**. Des voix par personnage rendent les appels de groupe plus faciles à suivre.
 5. Clique sur **Preview** (aperçu) pour vérifier que tu entends le son.
 
@@ -153,19 +153,18 @@ Si ça n'a pas marché : "This device can't run the local model for this." (Cet 
 
 Si Local Whisper a du mal avec ta langue ou ton accent, envoie plutôt ta voix à un autre serveur de reconnaissance vocale. Tout serveur qui accepte le format de reconnaissance vocale d'OpenAI (l'adresse `/audio/transcriptions`) convient, que tu l'exécutes toi-même ou que tu utilises un service comme OpenAI ou Groq.
 
-1. Ouvre **Connections** et clique sur la roue dentée à côté de **Dictation** (dictée) sur l'onglet **Jobs**. Les réglages du serveur **Speech to text** s'y trouvent. Ils restent masqués tant que Calls n'est pas installé.
+1. Ouvre **Connections** et clique sur l'icône de curseurs à côté de **Dictation** (dictée) sur l'onglet **Jobs**. Les réglages du serveur **Speech to text** s'y trouvent. Ils restent masqués tant que Calls n'est pas installé.
 2. Saisis le champ **Server URL**, par exemple `http://localhost:8000/v1`.
 3. Saisis une **API key** si le serveur en a besoin. Elle est enregistrée chiffrée et affichée masquée.
 4. Saisis le **Model** que ton serveur utilise. Laisse vide pour envoyer `whisper-1`.
 5. Facultatif : saisis un code de **Language** comme `pl` ou `de`. Laisse vide pour que le serveur la détecte.
 6. Clique sur **Test**. Marinara envoie un clip silencieux d'une seconde. Tu vois "The server answered." ou "The test failed."
-7. Active **Use your own speech-to-text server**.
 
-Tant qu'il est activé, **Mic recording + Local Whisper** envoie ta voix à ce serveur, et tu n'as pas besoin de télécharger Local Whisper. Ton audio va à ce serveur, donc utilise-en un en qui tu as confiance.
+Tant qu'une **Server URL** est renseignée, **Mic recording + Local Whisper** envoie ta voix à ce serveur, et tu n'as pas besoin de télécharger Local Whisper. Ton audio va à ce serveur, donc utilise-en un en qui tu as confiance.
 
 Un serveur sur le même ordinateur fonctionne tel quel. Un serveur sur un autre ordinateur de ton réseau est refusé sauf si tu définis `STT_LOCAL_URLS_ENABLED=true` dans `.env` (voir [Référence de configuration du serveur](../CONFIGURATION.md)).
 
-Si ça n'a pas marché : lis le message sous **Test**. "Could not reach the speech-to-text server" veut dire que l'adresse est mauvaise ou que le serveur est éteint. Un message qui nomme `STT_LOCAL_URLS_ENABLED` veut dire que le serveur est sur un autre ordinateur. Un nombre vient de ton serveur : 401 veut généralement dire une mauvaise clé API, 404 une mauvaise adresse ou un mauvais nom de modèle. Si les appels utilisent encore Local Whisper, mets à jour Calls depuis **Agents → Agent Organizer**.
+Si ça n'a pas marché : lis le message sous **Test**. "Could not reach the speech-to-text server" veut dire que l'adresse est mauvaise ou que le serveur est éteint. Un message qui nomme `STT_LOCAL_URLS_ENABLED` veut dire que le serveur est sur un autre ordinateur. Un nombre vient de ton serveur : 401 veut généralement dire une mauvaise clé API, 404 une mauvaise adresse ou un mauvais nom de modèle. Si tu vois "Calls use Local Whisper, not this server." sous **Server URL**, clique sur **Use this server** : une adresse enregistrée dans une ancienne version peut être encore désactivée. Si les appels utilisent encore Local Whisper, mets à jour Calls depuis **Agents → Agent Organizer**.
 
 ## Réglages et valeurs par défaut
 

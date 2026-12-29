@@ -4,11 +4,7 @@ Tła scen generowane przez AI to obrazy tła, które aplikacja Marinara Engine t
 
 ## Gdzie działają tła scen
 
-Tła scen działają w trybie Roleplay i w trybie Game Mode. W trybie Conversation nie są dostępne. Przy próbie wygenerowania tła w trybie Conversation aplikacja pokazuje taki komunikat:
-
-```
-Scene background generation is available in Roleplay and Game modes.
-```
+Tła scen działają w trybie Roleplay i w trybie Game Mode. W trybie Conversation nie są dostępne, dlatego jego galeria nie ma przycisku **Background**.
 
 Zanim zaczniesz: potrzebny jest model obrazów. Jeśli jeszcze go nie masz, najpierw go skonfiguruj. Zobacz [Dostawcy generowania obrazów i konfiguracja](image-providers.md).
 
@@ -30,13 +26,13 @@ Jak wygenerować tło:
 
 Tło powstaje na podstawie bieżącej sceny. W grze liczą się też gatunek, świat, lokalizacja, pogoda i pora dnia. Wygenerowane tła mają rozmiar obszaru roboczego **Backgrounds**, domyślnie 1280 na 720 pikseli. Rozmiar da się zmienić w sekcji **Settings** (ustawienia), dalej **Images & Video** (obrazy i wideo), dalej **Canvases** (obszary robocze).
 
-Jeśli się nie udało: gdy Marinara nie znajdzie modelu obrazów, którego mogłaby użyć, ten krok kończy się takim komunikatem:
+Jeśli się nie udało: gdy Marinara nie znajdzie modelu obrazów, którego mogłaby użyć, ten krok kończy się w trybie Roleplay takim komunikatem:
 
 ```
-Choose an image generation connection for the Illustrator agent, or mark one as the default image connection.
+No image model is set for Illustrator or as the Images default in the Connections sidebar.
 ```
 
-Marinara używa najpierw własnego modelu obrazów agenta **Illustrator**, a potem zadania **Images**. Aby to naprawić, ustaw zadanie **Images** (obrazy) na zakładce **Jobs** (zadania) panelu **Connections** (Połączenia) albo przypisz agentowi **Illustrator** jego własny model obrazów.
+Marinara używa najpierw własnego **Image model** (model obrazów) czatu, potem modelu agenta **Illustrator**, a na końcu zadania **Images**. Aby to naprawić, ustaw zadanie **Images** (obrazy) na zakładce **Jobs** (zadania) panelu **Connections** (Połączenia) albo przypisz agentowi **Illustrator** jego własny model obrazów. Gra nie korzysta tu z zadania **Images**: włącz **Game Illustrator** i wybierz jego **Image model** w **Chat Settings** gry.
 
 <a id="the-gallery-section"></a>
 
@@ -53,10 +49,9 @@ Na górze sekcji przyciski akcji pojawiają się tylko wtedy, gdy dana funkcja d
 - **Background**: generuje i ustawia tło sceny, tak jak opisano wyżej.
 - **Video**: tworzy wideo ze sceny na podstawie najnowszej ilustracji. W trybie Conversation zamiast tego wysyła wiadomość wideo od postaci; zobacz [Wiadomości wideo](../conversation/selfies.md#video-messages).
 - **Create storyboard**: generuje klatki kluczowe dla ostatniej tury w trybie Game Mode albo dla zakończonego odcinka w trybie Roleplay, gdy storyboard jest aktywny.
-- **Browse Images**: otwiera przeglądarkę zapisanych obrazów do wstawienia.
 - **View storyboard**: otwiera najnowszy storyboard z trybu Game Mode.
 
-Pod przyciskami znajduje się pole **Upload Images** (wgrywanie obrazów). Przeciągnij na nie obrazy, żeby dodać własne zdjęcia do sekcji **Gallery** tego czatu.
+Pod przyciskami znajduje się pole wyszukiwania obrazów czatu, postaci, persony i sprite'ów. Kliknij wynik, żeby dodać go do wiadomości. W zakładce **Images** (obrazy) znajduje się pole **Upload Images** (wgrywanie obrazów). Przeciągnij na nie obrazy, żeby dodać własne zdjęcia do sekcji **Gallery** tego czatu.
 
 ### Akcje dla pojedynczego obrazu
 
@@ -105,7 +100,7 @@ Te opcje trwale usuwają zapisane wersje. Przycisk **Anuluj** zachowuje je wszys
 Prompt da się sprawdzić i poprawić, zanim Marinara wyśle żądanie tła do usługi generowania obrazów.
 
 1. Otwórz **Settings**, dalej **Images & Video**, dalej **Overall Generations**.
-2. Włącz opcję **Expose media prompts before sending**.
+2. Włącz opcję **Review image and video prompts**.
 
 Przy włączonej opcji przed każdym żądaniem otwiera się okno **Review Image Prompt**. Tekst pomocy brzmi: "Edit the prompt below before Marinara sends the image request to your provider."
 

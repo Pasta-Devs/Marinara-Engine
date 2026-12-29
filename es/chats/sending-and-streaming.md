@@ -120,7 +120,7 @@ Los adjuntos sirven para que el modelo los vea. Un enlace de galería te muestra
 ![a caption](card://characters/<character-id>/gallery/<filename>.png)
 ```
 
-En Roleplay, el navegador de recursos del chat puede insertar un enlace por ti. También puedes pegar uno en mensajes, saludos y diálogos de ejemplo.
+En Conversation y Roleplay, la **Gallery** (Galería) del chat puede insertar un enlace por ti: escribe en su cuadro de búsqueda y haz clic en una imagen de los resultados. También puedes pegar uno en mensajes, saludos y diálogos de ejemplo.
 
 Para la propia galería de un personaje, usa la forma portátil `card://self/gallery/<filename>`. Sigue funcionando después de exportar e importar el personaje. El botón **Copy image reference** (Copiar referencia de imagen) de la galería la genera. Consulta [Galerías de personajes](../characters/galleries.md#reuse-a-gallery-image-in-messages-and-greetings).
 
@@ -130,7 +130,7 @@ El streaming muestra la respuesta palabra por palabra en lugar de toda de una ve
 
 | Ajuste | Predeterminado | Qué hace |
 | --- | --- | --- |
-| **Enable streaming** | Activado | Muestra la respuesta a medida que se escribe. Cuando está desactivado, la respuesta completa aparece cuando el modelo termina. |
+| **Stream responses** | Activado | Muestra la respuesta a medida que se escribe. Cuando está desactivado, la respuesta completa aparece cuando el modelo termina. |
 | **Streaming speed** | 50 | Control deslizante de 1 a 100. Un valor más bajo da un efecto de máquina de escribir más lento. No cambia lo rápido que escribe el modelo. |
 | **Trim incomplete sentences from the response** | Desactivado | Quita una última frase sin terminar antes de guardar la respuesta. Las respuestas completas y los finales con estilo de comando se quedan como están. |
 
@@ -138,13 +138,13 @@ El streaming muestra la respuesta palabra por palabra en lugar de toda de una ve
 
 Antes de que llegue la primera palabra, ves el nombre del personaje con tres puntos animados. En un chat grupal, aparece el nombre de cada personaje que responde. Mientras el servidor prepara el prompt (las instrucciones enviadas a la IA), una línea de progreso pasa por estas etiquetas. Algunos pasos solo se ejecutan cuando el chat usa esa función, así que puede que no las veas todas.
 
-- **Preparing context...**
-- **Building prompt...**
-- **Scanning lorebooks...**
-- **Recalling memories...**
-- **Running agents...**
-- **Retrieving knowledge...**
-- **Generating...**
+- **Preparing context…**
+- **Building prompt…**
+- **Scanning lorebooks…**
+- **Recalling memories…**
+- **Running agents…**
+- **Retrieving knowledge…**
+- **Generating…**
 
 Si el estado de un personaje es ocupado o ausente, aparece un indicador de espera en lugar de los puntos. La respuesta empieza cuando el personaje está disponible.
 
@@ -170,7 +170,7 @@ En Roleplay, un **Send** vacío también empieza una respuesta completamente nue
 
 ## Cuando aparece un error de generación
 
-Una respuesta fallida muestra un toast (un mensaje emergente breve) en la parte inferior de la pantalla durante unos 15 segundos. Puedes copiar su texto. Marinara reescribe algunos errores como un paso siguiente:
+Una respuesta fallida muestra un toast (un mensaje emergente breve) en la parte superior de la pantalla durante unos 15 segundos. Puedes copiar su texto. Marinara reescribe algunos errores como un paso siguiente:
 
 | Causa | Lo que te dice el toast |
 | --- | --- |
@@ -184,7 +184,7 @@ Si un error sigue ocurriendo, consulta [Solución de problemas](../TROUBLESHOOTI
 
 ## Conexiones lentas y pestañas en el teléfono
 
-Una respuesta larga puede tardar un rato. Puedes detenerla en cualquier momento. En un teléfono, el navegador puede pausar una pestaña de chat cuando cambias a otra. Si una respuesta estaba en streaming, Marinara muestra **Finishing in background...** (Terminando en segundo plano) y luego comprueba si la respuesta terminó en el servidor. Si no ha aparecido, actualiza el chat en un momento. Si la respuesta falló mientras no estabas, el error te dice por qué.
+Una respuesta larga puede tardar un rato. Puedes detenerla en cualquier momento. En un teléfono, el navegador puede pausar una pestaña de chat cuando cambias a otra. Si una respuesta estaba en streaming, Marinara muestra **Finishing in background…** (Terminando en segundo plano) y luego comprueba si la respuesta terminó en el servidor. Si no ha aparecido, actualiza el chat en un momento. Si la respuesta falló mientras no estabas, el error te dice por qué.
 
 ## Guías relacionadas
 

@@ -13,7 +13,7 @@ Professor Mari 是主页上的内置助手。她能讲解这个应用、帮你�
 
 用日常语言写好消息，按 <kbd>Enter</kbd> 发送。<kbd>Shift</kbd>+<kbd>Enter</kbd> 换行。如果在她的设置里关掉 **Enter sends to Professor Mari**(按 Enter 发送给 Professor Mari)，<kbd>Enter</kbd> 就变成换行，按 <kbd>Ctrl</kbd>+<kbd>Enter</kbd> 才发送。也可以点击发送按钮。这个开关按设备保存，可以在手机上关闭、在电脑上保持开启。你的第一条消息会解锁 **Hello World** 成就。
 
-她的所有设置都在 **Settings → General → Search and Professor Mari settings → Open**(设置 → 常规 → Search 与 Professor Mari 设置 → 打开) 里，也可以点 Search 里的齿轮图标。在手机上，她的窗口会占满屏幕。
+她的所有设置都在 **Settings → General → Search and Professor Mari → Open Search and Professor Mari settings**(设置 → 常规 → Search 与 Professor Mari → 打开 Search 与 Professor Mari 设置) 里，也可以点 Search 里的滑块图标。在手机上，她的窗口会占满屏幕。
 
 <a id="float-her-beside-your-work-computer"></a>
 
@@ -42,7 +42,7 @@ Professor Mari 是主页上的内置助手。她能讲解这个应用、帮你�
 6. 她完成后，点击结果上的 **Open**(打开)，查看新角色。
 7. 如果不喜欢某处改动，就点击它改动卡片上的 **Undo**(撤销)。
 
-如果没有成功：还没添加账号时，按下发送会打开 **Connections**(连接) 列表。在那里选择或添加一个账号。
+如果没有成功：还没添加账号时，按下发送会打开 **Model for Prof. Mari**(用于 Mari 教授的模型) 列表。在那里添加一个账号。
 
 ## 她能做什么
 
@@ -53,13 +53,13 @@ Professor Mari 是主页上的内置助手。她能讲解这个应用、帮你�
 - 为角色编写 [Player Setup](../characters/interactive-onboarding.md)，并为已安装的 Game Mode(游戏模式) 规则集填写[规则集人物卡](../characters/colors-and-stats.md#ruleset-sheets)。数值不符合规则集时，她的改动会被拒绝，并附上原因。
 - 创建或编辑主题、智能体、提示词预设或 Personal Extension(个人扩展) 草稿。在你读过草稿的代码并在 **Settings → Addons**(设置 → 插件) 里批准之前，它一直处于关闭状态。
 - 就地编辑预设的某一部分，而不必替换整份预设。
-- 对比各个可下载的智能体，告诉你哪些适合你的目标。在 Workspace(工作区) 模式下，她可以阅读智能体的概览，并在有主题指南时调取它们。可以问她某个具体任务，比如怎么设置虚拟形象。她会让你去 **Agents → Agent Organizer**(智能体 → 智能体管理器) 安装智能体。见[可下载智能体参考](../agents/built-in-agents.md)。
+- 对比各个可下载的智能体，告诉你哪些适合你的目标。她可以阅读智能体的概览，并在有主题指南时调取它们。可以问她某个具体任务，比如怎么设置虚拟形象。她会让你去 **Agents → Agent Organizer**(智能体 → 智能体管理器) 安装智能体。见[可下载智能体参考](../agents/built-in-agents.md)。
 - 生成或指定图像，比如头像、立绘和背景。你需要先有一个图像生成账号，她不会替你创建。点击她生成的图像，可以按原尺寸打开、查看生成用的提示词、下载，或编辑提示词后重新生成。新图像会替换她回复里的旧图像。
 - 你研究某个角色或世界观时，查阅公开的 Fandom wiki 页面。
 
 ### 从小标签开始
 
-在空白的 Professor Mari 聊天里，起步小标签帮你开个头：**Create a character**、**Create a lorebook**(创建世界书) 和 **Create a persona**(创建用户角色)。点击一个小标签会填好输入框，发送前可以修改文字。在引导式任务中，小标签会随下一步变化。小标签只在 Professor Mari 聊天里显示。
+在空白的 Professor Mari 聊天里，起步小标签帮你开个头：**Create a character**、**Create a lorebook**(创建世界书)、**Create a persona**(创建用户角色)、**What can you do?**(你能做什么？) 和 **Surprise me**(给我个惊喜)。点击一个小标签会填好输入框，发送前可以修改文字。在引导式任务中，小标签会随下一步变化。小标签只在 Professor Mari 聊天里显示。
 
 当你的请求里还有真正需要拿主意的地方，她可以在回复下方的问题卡片上提问：最多四个问题，一次一个，附带选项，她推荐的选项会做上标记。选一个选项或自己输入，然后点击 **Submit**。你的回答会作为你的下一条消息发出。你也可以不理会卡片，直接输入一条消息。她随问题一起提出的内容，在你回答之前都不会执行。
 
@@ -80,11 +80,11 @@ Professor Mari 是主页上的内置助手。她能讲解这个应用、帮你�
 
 开始之前：先添加一个用于文本生成的账号。见[连接 AI 服务商](../connections/connecting-to-a-provider.md)。
 
-1. 点击加号按钮旁边的连接按钮。它显示她所用账号的名称，还没选时显示 **Select connection**(选择连接)。
-2. 从 **Connections** 列表里选一个文本生成账号。如果你下载了 **Built-in model**(内置模型)，它也会出现在这里。
-3. 点击列表里的某个模型来使用它。模型会保存到这个账号上，所以使用这个账号的其他聊天也会一起切换。**Built-in model** 没有模型列表。
+1. 点击加号按钮旁边的连接按钮（链条图标）。它的提示文字显示她所用的模型，还没选时显示 **Select provider**(选择连接)。
+2. 在 **Model for Prof. Mari** 列表里选一个文本生成账号，查看它的模型。如果你下载了 **Built-in model**(内置模型)，它也会出现在这里。
+3. 点击某个模型来使用它。这个选择只对她有效，你的其他聊天仍用各自的模型。**Built-in model** 没有模型列表。
 
-在手机上，点按某个账号即可使用它，或者点按那一行末尾的箭头先查看它的模型。还没有任何账号时，列表显示 **Add a connection**(添加连接)。
+在手机上，点按某个账号查看它的模型，再点按一个模型。还没有任何账号时，列表显示 **Add account**(添加账号)。
 
 <a id="reviewing-her-changes"></a>
 
@@ -105,9 +105,9 @@ Professor Mari 是主页上的内置助手。她能讲解这个应用、帮你�
 
 ### 等你决定的改动
 
-被暂缓的改动要等你批准后才会保存。它显示 **Apply**(应用) 和 **Don't apply**(不应用)。删除操作显示 **Delete**(删除) 和 **Put back**(放回)。在 Manual 模式下，以及涉及敏感文件和依赖时，改动都会被暂缓（见[文件和库的暂缓改动](#held-changes-for-files-and-libraries)）。Search 不会列出她的改动：要应用或撤销它们，请打开 Professor Mari。
+被暂缓的改动要等你批准后才会保存。它显示 **Apply**(应用) 和 **Don't apply**(不应用)。删除操作显示 **Delete**(删除) 和 **Put it back**(放回)。在 Manual 模式下，以及涉及敏感文件和依赖时，改动都会被暂缓（见[文件和库的暂缓改动](#held-changes-for-files-and-libraries)）。Search 不会列出她的改动：要应用或撤销它们，请打开 Professor Mari。
 
-她创建或更新角色、用户角色、世界书或预设后，结果上可能显示 **Open**，用它可以打开那个项目。有待处理的审查时，更新的结果上还可能显示 **Review**(审查)。
+她创建或更新角色、用户角色、世界书或预设后，结果上可能显示 **Open**，用它可以打开那个项目。
 
 ## 加号菜单
 
@@ -224,7 +224,7 @@ Send now 只适用于纯文字。带文件、`@` 链接或从编辑器交给她�
 | 症状 | 解决办法 |
 | --- | --- |
 | 没有回复 | 看看 **Context** 里显示的账号，或者用连接按钮选一个。一个都没有的话，在 **Connections** 里添加一个。 |
-| 按下发送时打开了 **Connections** 列表 | 还没有选账号。选一个，或者点击 **Add a connection**。 |
+| 按下发送时打开了 **Model for Prof. Mari** | 还没有选模型。选一个，或者点击 **Add account**。 |
 | 交接带错了项目 | 删掉那个上下文项，切换到正确的 Professor Mari 聊天，再从原来的地方重新发起交接。 |
 | 结果没有出现在编辑器里 | 点击结果卡片上的 **Open**。项目列表可能还没刷新。 |
 | 请求失败 | 看清失败原因，解决其中指出的问题，然后点击 **Retry**。 |
@@ -256,7 +256,7 @@ Send now 只适用于纯文字。带文件、`@` 链接或从编辑器交给她�
 
 如果你在活动期间改选了其他 Mari，她会留到这次活动结束。即使你换掉了 **Party Mari**，凌晨 4 点也会自动切换到 **After-Party Mari**。万圣节活动结束时和 1 月 4 日，系统会切回你平时使用的 Mari。
 
-如果想保留平时使用的 Mari 并隐藏装饰，请在 **Settings → Appearance**(设置 → 外观)中开启 **Disable seasonal Engine themes**(禁用节日主题)。
+如果想保留平时使用的 Mari 并隐藏装饰，请在 **Settings → Appearance**(设置 → 外观)中关闭 **Seasonal themes**(节日主题)。
 
 ### Skill
 
@@ -280,7 +280,7 @@ Skill 是一份简短的说明文档，用来改变她处理某一类请求的�
 
 ## 信任与恢复状态
 
-打开她标题栏里的 **Context**，可以看到下一条消息会带上什么、哪些内容会留在这个聊天里，以及她的配置：所用的模型、上下文预算，以及她的 shell 是否在沙箱里运行。标题栏还会显示待批准的事项、Skills 和 Memories。**Context** 不会授予额外的访问权限。
+打开她标题栏里的 **Context**，可以看到下一条消息会带上什么、哪些内容会留在这个聊天里，以及她的配置：所用的模型、上下文预算，以及她的 shell 是否在沙箱里运行。标题栏里还有 **Changes**(更改)、**Skills**(技能) 和 **Memories**(记忆)。**Context** 不会授予额外的访问权限。
 
 请求失败时，聊天会保留失败原因；可以重新发送时，还会显示 **Retry**(重试)。先解决界面上指出的账号、沙箱或访问问题。如果你的问题没有保存下来，它会连同文件一起回到输入框里。之后 **Retry** 和 **Retry with another model**(换个模型重试) 会发送输入框里的内容。
 
@@ -313,7 +313,7 @@ Skill 是一份简短的说明文档，用来改变她处理某一类请求的�
 
 ### 文件和库的暂缓改动
 
-- **Sensitive files**(敏感文件)（依赖文件、启动脚本、安装程序、CI 工作流）会显示路径和新内容，配 **Apply change**(应用改动) 和 **Discard**(丢弃) 两个按钮。
+- **Sensitive files**(敏感文件)（依赖文件、启动脚本、安装程序、CI 工作流）会显示路径和新内容，配 **Apply change**(应用改动) 和 **Not now**(暂不) 两个按钮。
 - **Dependencies**(依赖) 会显示 npm 包、确切版本和仓库完整性校验值，配 **Install**(安装) 和 **Not now**(暂不) 两个按钮。她的 shell 里禁止执行安装命令。批准一个库，就意味着在 Marinara 运行它时信任它的代码。
 
 ### 她如何处理 Decision

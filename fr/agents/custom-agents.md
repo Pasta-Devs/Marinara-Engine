@@ -7,7 +7,7 @@ Avant de commencer : lis [Agents : des aides IA pour tes chats](agents-overview.
 ## Créer un agent personnalisé
 
 1. Ouvre le panneau **Agents**.
-2. Clique sur **New** (nouveau), l'icône plus, près du haut. L'éditeur d'agent pleine page s'ouvre.
+2. Clique sur **Add** (ajouter), l'icône plus, près du haut. L'éditeur d'agent pleine page s'ouvre.
 3. Saisis un nom dans le champ de titre, par exemple `Weather Reporter`.
 4. Remplis **Description** et **Author** (auteur).
 5. Choisis une **Pipeline Phase** (phase du pipeline). Voir [Pipeline Phase](#pipeline-phase).
@@ -34,21 +34,21 @@ Les agents en Post-Processing disposent aussi d'une section **Turn Data Access**
 
 Les capacités sont des pouvoirs que tu actives toi-même. Chacune reste bloquée tant que tu n'as pas activé son interrupteur.
 
-- **Create lorebooks** : créer un nouveau lorebook produit par l'agent quand sa sortie de lore n'a pas de cible.
-- **Edit lorebooks** : écrire des entrées de lorebook ou renvoyer des résultats de mise à jour de lorebook.
-- **Edit messages** : remplacer le texte du message généré, ou y ajouter des choix de continuation.
-- **Edit trackers** : mettre à jour l'état des trackers de jeu, de personnage, de persona ou personnalisés.
-- **Frontend styling** : appliquer un style visuel temporaire pendant la génération.
-- **Change chat backgrounds** : changer et enregistrer l'arrière-plan d'un chat.
-- **Change character sprites** : changer les expressions des personnages et des personas affichées dans le chat.
-- **Control media playback** : piloter Spotify, YouTube ou la musique locale.
-- **Control haptic devices** : envoyer des commandes encadrées à un appareil haptique connecté.
-- **Edit About Me details** : modifier le texte About Me propre au chat. Les modifications de la fiche publique demandent toujours ton approbation.
-- **Image generation** : envoyer un prompt d'image au générateur d'images.
-- **Vectors/embeddings** : utiliser un contexte vectoriel. Les vecteurs permettent à Marinara de rechercher du texte par le sens.
-- **Main prompt edits** : modifier le prompt envoyé au modèle principal.
-- **Create character cards** : proposer une nouvelle fiche de personnage. Elle n'est enregistrée qu'après que tu l'as examinée et acceptée.
-- **Choose active chat characters** : choisir lesquels des personnages rattachés au chat sont activés pour la réponse en cours, en Conversation ou en Roleplay.
+- **Create lorebooks** (Créer des lorebooks) : créer un nouveau lorebook produit par l'agent quand sa sortie de lore n'a pas de cible.
+- **Edit lorebooks** (Modifier les lorebooks) : écrire des entrées de lorebook ou renvoyer des résultats de mise à jour de lorebook.
+- **Edit chat messages** (Modifier les messages du chat) : remplacer le texte du message généré, ou y ajouter des choix de continuation.
+- **Edit trackers** (Modifier les trackers) : mettre à jour l'état des trackers de jeu, de personnage, de persona ou personnalisés.
+- **Change frontend styling** (Modifier le style de l'interface) : appliquer un style visuel temporaire pendant la génération.
+- **Change chat backgrounds** (Changer les arrière-plans du chat) : changer et enregistrer l'arrière-plan d'un chat.
+- **Change character sprites** (Changer les sprites des personnages) : changer les expressions des personnages et des personas affichées dans le chat.
+- **Control media playback** (Contrôler la lecture des médias) : piloter Spotify, YouTube ou la musique locale.
+- **Control haptic devices** (Contrôler les appareils haptiques) : envoyer des commandes encadrées à un appareil haptique connecté.
+- **Edit About Me details** (Modifier les détails About Me) : modifier le texte About Me propre au chat. Les modifications de la fiche publique demandent toujours ton approbation.
+- **Trigger image generation** (Déclencher la génération d'images) : envoyer un prompt d'image au générateur d'images.
+- **Access vectors and embeddings** (Accéder aux vecteurs et aux embeddings) : utiliser un contexte vectoriel. Les vecteurs permettent à Marinara de rechercher du texte par le sens.
+- **Edit the main prompt** (Modifier le prompt principal) : modifier le prompt envoyé au modèle principal.
+- **Create character cards** (Créer des fiches de personnage) : proposer une nouvelle fiche de personnage. Elle n'est enregistrée qu'après que tu l'as examinée et acceptée.
+- **Choose active chat characters** (Choisir les personnages actifs du chat) : choisir lesquels des personnages rattachés au chat sont activés pour la réponse en cours, en Conversation ou en Roleplay.
 
 Si tu actives **Edit lorebooks**, une section **Lorebook Writer** (rédacteur de lorebook) apparaît. Active **Allow lorebook entry writes** (autoriser l'écriture d'entrées de lorebook) et choisis un lorebook dans **Target lorebook** (lorebook cible). L'agent ne peut écrire que dans ce lorebook.
 
@@ -60,7 +60,7 @@ Types qui ne demandent aucune capacité :
 
 - **Context Injection** : ajoute du texte avant la génération, ou enregistre une note après. Le plus simple pour commencer.
 
-Types qui demandent **Edit messages** :
+Types qui demandent **Edit chat messages** :
 
 - **Text Rewrite** : remplace le texte du message après la réponse.
 - **Interactive Choices** : ajoute des choix de continuation au message.
@@ -75,10 +75,10 @@ Types qui demandent **Edit trackers** (pour le format exact, voir [Ce qu'un agen
 
 Autres types, chacun avec sa propre capacité :
 
-- **Lorebook Update** (Edit lorebooks) : crée ou met à jour des entrées de lorebook.
-- **Image Prompt** (Image generation) : demande au générateur d'images de dessiner une scène.
-- **Prompt Patch** (Main prompt edits) : ajoute, préfixe ou remplace des sections de prompt.
-- **Frontend Style** (Frontend styling) : applique un effet de style temporaire.
+- **Lorebook Update** (Edit lorebooks ou Create lorebooks) : crée ou met à jour des entrées de lorebook.
+- **Image Prompt** (Trigger image generation) : demande au générateur d'images de dessiner une scène.
+- **Prompt Patch** (Edit the main prompt) : ajoute, préfixe ou remplace des sections de prompt.
+- **Frontend Style** (Change frontend styling) : applique un effet de style temporaire.
 - **Background Change** (Change chat backgrounds) : choisit et enregistre un arrière-plan disponible.
 - **Sprite Change** (Change character sprites) : change les expressions affichées dans le chat.
 - **Spotify Control**, **YouTube Control**, **Local Music Control** (Control media playback) : pilotent la lecture.
@@ -165,7 +165,7 @@ Un nouvel agent personnalisé ne voit pas les trackers. Sous **Context Sources**
 
 ### Contrôles des agents d'image dans un chat
 
-Un agent doté de la capacité **Image generation** reçoit deux contrôles supplémentaires dans **Chat Settings → Agents → Custom Agents** (réglages du chat → Agents → agents personnalisés).
+Un agent doté de la capacité **Trigger image generation** reçoit deux contrôles supplémentaires dans **Chat Settings → Agents → Custom Agents** (réglages du chat → Agents → agents personnalisés).
 
 - **Image model** (modèle d'image) : remplace la connexion d'image de cet agent, dans ce chat uniquement. Laisse-le sur **Agent default** (valeur par défaut de l'agent) pour garder le réglage propre à l'agent. Le réglage **Image Style** (style d'image) du chat s'applique aussi aux images des agents personnalisés.
 - **Camera button** (bouton appareil photo) : crée une image tout de suite, sans attendre les mots-clés d'activation. Si le modèle de prompt de l'agent renonce à écrire un prompt, tu reçois une notification d'erreur au lieu d'une image.
@@ -206,7 +206,7 @@ Quand quelqu'un ajoute l'agent à un chat, un menu déroulant **Prompt Mode** (m
 
 ## Autres réglages
 
-- **Model override** (modèle de remplacement) : utilise un autre modèle pour cet agent, par exemple un modèle moins cher. Laisse-le vide pour utiliser le modèle du chat. L'agent envoie les paramètres de génération enregistrés sur cette connexion. Voir [Paramètres des agents](../prompts/generation-parameters.md#parameters-for-agents).
+- **Model override** (modèle de remplacement) : utilise un autre modèle pour cet agent, par exemple un modèle moins cher. Laisse-le vide pour utiliser le modèle de la tâche **Agents** ou, s'il n'y en a pas, le modèle du chat. L'agent envoie les paramètres de génération enregistrés sur cette connexion. Voir [Paramètres des agents](../prompts/generation-parameters.md#parameters-for-agents).
 - **Agent Budget** (budget de l'agent) : **Context Size** (taille du contexte) est le nombre de messages récents que l'agent lit (5 par défaut). **Max Output Tokens** (nombre maximal de tokens en sortie) est le nombre de tokens réservés pour la réponse de l'agent (4 096 par défaut, de 128 à 32 768).
 - **Add as Prompt Section** (ajouter comme section du prompt) : rend la dernière sortie de l'agent disponible sous forme de section que tu peux placer dans un preset de prompt.
 - **Context Sources** (sources de contexte) : ce que l'agent lit en plus de ses instructions. **Characters** (personnages) et **Persona** ont chacun trois choix : **Off** (désactivé), **Full card** (fiche complète) ou **Public Face** (image publique). **Public Face** envoie uniquement le nom et le champ **Public Face** de la fiche. Si ce champ est vide, seul le nom est envoyé. Pour le remplir, voir [Personnalité et histoire](../characters/creating-and-editing-characters.md#personality--story). Quand plusieurs agents partagent une requête, chaque source utilise le choix le plus large parmi eux : **Full card**, puis **Public Face**, puis **Off**.
@@ -219,7 +219,7 @@ Les macros comme `{{user}}` et `{{char}}` fonctionnent dans **Prompt Template**.
 Cet agent réécrit chaque réponse en anglais britannique.
 
 1. Nomme-le `British English Editor`.
-2. Sous **Custom Agent Abilities**, active **Edit messages**.
+2. Sous **Custom Agent Abilities**, active **Edit chat messages**.
 3. Sous **Result Type**, choisis **Text Rewrite**. La phase bascule sur **Post-Processing**.
 4. Colle ceci dans **Prompt Template** :
 
@@ -245,12 +245,12 @@ Marinara remplace la réponse par `editedText`. Les notes de `changes` s'affiche
 
 ## Importer et exporter des agents
 
-Pour exporter un agent, clique sur **Export agent** (exporter l'agent), l'icône de téléversement, dans la barre du haut de l'éditeur. Le fichier contient le prompt et les réglages de l'agent, jamais les définitions d'outils personnalisés. Pour en exporter plusieurs, utilise **Select agents** (sélectionner des agents) dans le panneau **Agents**, choisis-les et exporte-les.
+Pour exporter un agent, clique sur **Export agent** (exporter l'agent), l'icône de téléversement, dans la barre du haut de l'éditeur. Le fichier contient le prompt et les réglages de l'agent, jamais les définitions d'outils personnalisés. Pour en exporter plusieurs, utilise **Select agents** (sélectionner des agents) dans le menu **⋯** du panneau **Agents**, choisis-les et exporte-les.
 
 Les imports externes sont verrouillés par défaut.
 
 1. Ouvre **Settings → Advanced → Danger Zone** (Paramètres → Avancé → Zone de danger) et active **Allow custom Agent imports** (autoriser l'import d'agents personnalisés). Aucune modification du fichier `.env` n'est nécessaire.
-2. Dans le panneau **Agents**, clique sur **Import agents** (importer des agents) et choisis des fichiers d'agent ou un dossier. Pour synchroniser plutôt les agents depuis un dépôt, voir [Ajouter un dépôt d'agents personnalisé](agent-repositories.md#add-a-custom-agent-repository).
+2. Dans le panneau **Agents**, clique sur **Import / Export** (importer / exporter), puis sur **Import** (importer), et choisis des fichiers d'agent ou un dossier. Pour synchroniser plutôt les agents depuis un dépôt, voir [Ajouter un dépôt d'agents personnalisé](agent-repositories.md#add-a-custom-agent-repository).
 3. Examine la liste des permissions que Marinara affiche. N'approuve que ce dont l'agent a besoin. Les capacités non cochées restent bloquées.
 
 Ce verrou ne concerne que les agents issus de fichiers, de dossiers ou de dépôts personnalisés. Les agents que tu crées et les agents officiels d'**Agent Organizer** (organisateur d'agents) fonctionnent normalement. Chaque fichier importé reçoit une nouvelle identité personnalisée : il ne peut donc pas remplacer un agent officiel.

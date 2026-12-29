@@ -25,7 +25,7 @@ Bevor du anfängst: Füge unter **Connections** (Verbindungen) mindestens ein Ko
 1. Klick auf den Tab des gewünschten Modus.
 2. Tipp oben im Panel auf **Hinzufügen** (die Schaltfläche **+**).
 
-Marinara legt den Chat an und öffnet ihn. Daneben öffnen sich **Chat Settings** (Chat-Einstellungen) und ein Einrichtungsassistent. Der Chat heißt anfangs **New Conversation**, **New Roleplay** oder **New Game**. Hast du für Conversation oder Roleplay ein mit Stern markiertes Standard-Einstellungsprofil gespeichert, wendet Marinara es auf den neuen Chat an. Siehe [Einstellungsprofile](settings-profiles.md).
+Marinara legt den Chat an und öffnet ihn zusammen mit einem Einrichtungsassistenten. In Conversation und Roleplay öffnet sich **Chat Settings** (Chat-Einstellungen), wenn du den Assistenten abschließt. Der Chat heißt anfangs **New Conversation**, **New Roleplay** oder **New Game**. Hast du für Conversation oder Roleplay ein mit Stern markiertes Standard-Einstellungsprofil gespeichert, wendet Marinara es auf den neuen Chat an. Siehe [Einstellungsprofile](settings-profiles.md).
 
 Wenn es nicht funktioniert hat: Ist noch kein Konto gespeichert, öffnet sich statt eines Chats das Fenster **Add account** (Konto hinzufügen). Wähl einen Dienst, klick auf **Connect** (Verbinden) und wähl dann ein Modell. Die vollständigen Schritte stehen in [Verbindung zu einem KI-Anbieter herstellen](../connections/connecting-to-a-provider.md).
 
@@ -54,14 +54,12 @@ Löschen ist endgültig. Es stoppt außerdem eine Antwort, die für diesen Chat 
 
 Hat der Chat mehrere Verzweigungen, nennt das Dialogfenster die Anzahl und bietet **Nur diese Verzweigung löschen** oder **Alle N Verzweigungen löschen** an. Um Verzweigungen zu verwalten, ohne den Chat zu löschen, siehe [Eine Verzweigung löschen](branches.md#delete-a-branch).
 
-Die appweite Einstellung **Confirm before deleting** (Vor dem Löschen nachfragen) steuert diese Dialogfenster. Sie ist standardmäßig an. Du findest sie unter **Settings → General**.
-
 ## Chat-Ordner
 
 Ordner gruppieren Chats innerhalb eines Modus-Tabs.
 
 1. Öffne einen Tab mit mindestens einem Chat. Nur dann erscheint unter den Tabs **New Folder** (Neuer Ordner).
-2. Klick auf **New Folder**. Der Ordner heißt **unnamed** (danach **unnamed 2**, **unnamed 3**).
+2. Klick auf **New Folder**, tipp im Dialogfenster **New folder** einen Namen ein und klick auf **Create** (Erstellen).
 
 | Vorhaben | So geht's |
 | --- | --- |

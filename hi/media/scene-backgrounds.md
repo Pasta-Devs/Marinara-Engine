@@ -4,11 +4,7 @@ AI से बने सीन बैकग्राउंड वे बैकड
 
 ## सीन बैकग्राउंड कहाँ काम करते हैं
 
-सीन बैकग्राउंड Roleplay और Game Mode में काम करते हैं। Conversation मोड में ये उपलब्ध नहीं हैं। Conversation मोड में जेनरेट करने की कोशिश करने पर ऐप यह संदेश दिखाता है:
-
-```
-Scene background generation is available in Roleplay and Game modes.
-```
+सीन बैकग्राउंड Roleplay और Game Mode में काम करते हैं। Conversation मोड में ये उपलब्ध नहीं हैं, इसलिए उसकी Gallery में **Background** बटन नहीं होता।
 
 शुरू करने से पहले: आपको एक इमेज मॉडल चाहिए। अगर अब तक सेट नहीं किया है, तो पहले सेट कर लें। [इमेज जेनरेशन प्रोवाइडर और सेटअप](image-providers.md) देखें।
 
@@ -30,13 +26,13 @@ Roleplay में **Background** बटन **Illustrator** एजेंट इ�
 
 बैकग्राउंड आपके मौजूदा सीन के आधार पर बनता है। गेम में इसमें जॉनर, सेटिंग, जगह, मौसम और दिन का समय शामिल रहता है। जेनरेट किए गए बैकग्राउंड **Backgrounds** कैनवास साइज़ पर बनते हैं, जो डिफ़ॉल्ट रूप से 1280 गुणा 720 पिक्सेल है। यह साइज़ **Settings** (सेटिंग्स), फिर **Images & Video** (इमेज और वीडियो), फिर **Canvases** (कैनवास) में बदल सकते हैं।
 
-अगर यह काम नहीं किया: अगर Marinara को इस्तेमाल करने लायक कोई इमेज मॉडल नहीं मिलता, तो यह स्टेप इस संदेश के साथ नाकाम हो जाता है:
+अगर यह काम नहीं किया: अगर Marinara को इस्तेमाल करने लायक कोई इमेज मॉडल नहीं मिलता, तो Roleplay में यह स्टेप इस संदेश के साथ नाकाम हो जाता है:
 
 ```
-Choose an image generation connection for the Illustrator agent, or mark one as the default image connection.
+No image model is set for Illustrator or as the Images default in the Connections sidebar.
 ```
 
-Marinara पहले **Illustrator** एजेंट का अपना इमेज मॉडल इस्तेमाल करता है, फिर **Images** (इमेज) वाला काम। इसे ठीक करने के लिए **Connections** (कनेक्शन) पैनल में **Jobs** (काम) टैब पर **Images** काम सेट करें, या **Illustrator** एजेंट को उसका अपना इमेज मॉडल दें।
+Marinara पहले चैट का अपना **Image model** (इमेज मॉडल) इस्तेमाल करता है, फिर **Illustrator** एजेंट का मॉडल, फिर **Images** (इमेज) वाला काम। इसे ठीक करने के लिए **Connections** (कनेक्शन) पैनल में **Jobs** (काम) टैब पर **Images** काम सेट करें, या **Illustrator** एजेंट को उसका अपना इमेज मॉडल दें। गेम यहाँ **Images** काम इस्तेमाल नहीं करता: गेम की **Chat Settings** में **Game Illustrator** चालू करें और उसका **Image model** चुनें।
 
 <a id="the-gallery-section"></a>
 
@@ -53,10 +49,9 @@ Marinara पहले **Illustrator** एजेंट का अपना इम
 - **Background**: सीन बैकग्राउंड जेनरेट करके लगा देता है, जैसा ऊपर बताया गया है।
 - **Video**: सबसे नई इलस्ट्रेशन से सीन वीडियो बनाता है। Conversation मोड में यह इसकी जगह किसी कैरेक्टर की तरफ़ से वीडियो संदेश भेजता है; देखें [वीडियो संदेश](../conversation/selfies.md#video-messages)।
 - **Create storyboard**: Storyboard चालू होने पर सबसे नए Game Mode टर्न या पूरे हो चुके Roleplay एपिसोड के कीफ़्रेम जेनरेट करता है।
-- **Browse Images**: सेव की हुई इमेज का ब्राउज़र खोलता है, जहाँ से इमेज डाली जा सकती है।
 - **View storyboard**: सबसे नया Game Mode स्टोरीबोर्ड खोलता है।
 
-बटन के नीचे **Upload Images** ड्रॉपज़ोन है। अपनी तस्वीरें इस चैट की Gallery में जोड़ने के लिए इमेज को उस पर खींचकर छोड़ें।
+बटन के नीचे चैट, कैरेक्टर, पर्सोना और स्प्राइट की इमेज ढूँढने के लिए एक सर्च बॉक्स है। किसी नतीजे पर क्लिक करके उसे अपने संदेश में जोड़ें। **Images** (इमेज) टैब पर **Upload Images** ड्रॉपज़ोन है। अपनी तस्वीरें इस चैट की Gallery में जोड़ने के लिए इमेज को उस पर खींचकर छोड़ें।
 
 ### हर इमेज के बटन
 
@@ -105,7 +100,7 @@ Marinara पहले **Illustrator** एजेंट का अपना इम
 Marinara आपकी इमेज सेवा को बैकग्राउंड की रिक्वेस्ट भेजे, उससे पहले प्रॉम्प्ट देख और बदल सकते हैं।
 
 1. **Settings**, फिर **Images & Video**, फिर **Overall Generations** खोलें।
-2. **Expose media prompts before sending** चालू करें।
+2. **Review image and video prompts** चालू करें।
 
 यह सेटिंग चालू होने पर हर रिक्वेस्ट भेजे जाने से पहले **Review Image Prompt** विंडो खुलती है। उसका हेल्प टेक्स्ट है: "Edit the prompt below before Marinara sends the image request to your provider."
 

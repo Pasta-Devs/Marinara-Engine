@@ -11,7 +11,7 @@ Mientras una escena está en curso, sus personajes no responden en el chat de Co
 Antes de empezar: abre un chat de Conversation que ya tenga algunos mensajes. Consulta [Conversation Mode: primeros pasos](../conversation/getting-started.md).
 
 1. En el cuadro de mensaje, escribe `/scene` y una descripción breve. `/rp` hace lo mismo. Por ejemplo: `/scene we sneak into the old library at midnight`
-2. pulsa <kbd>Enter</kbd>. se abre **Scene Prompt Setup** (Preparación del prompt de escena).
+2. Pulsa <kbd>Enter</kbd>. Se abre **Scene prompt setup** (Preparación del prompt de escena).
 3. Si ves **Scene persona** (Persona de la escena), elige qué persona te representa. **Use the Conversation persona** (Usar la persona de Conversation) conserva la persona de la Conversation.
 4. Si ves **Scene characters** (Personajes de la escena), deja activado **Let the scene planner choose characters** (Dejar que el planificador de escenas elija los personajes) para que Marinara elija. O desactívalo y elige al menos un personaje.
 5. Elige un **Prompt preset** (Preset de prompt). Déjalo en **None** (Ninguno) para usar el preset de tu [perfil de ajustes](../chats/settings-profiles.md#choosing-the-default-profile) predeterminado de Roleplay. Marinara recuerda tu elección para la siguiente escena.
@@ -41,7 +41,7 @@ Dentro de una escena, los botones de una barra encima del cuadro de mensaje cont
 | --- | --- |
 | **Back to conversation** (Volver a la conversación) | Vuelve al chat de Conversation que inició la escena. La escena sigue abierta. Solo aparece cuando la escena empezó desde un chat de Conversation. |
 | **End Scene** (Terminar escena) | Guarda un resumen y termina la escena. Primero se abre la ventana **End Scene**. |
-| **Discard** (Descartar) | Borra la escena y no guarda nada. Haz clic en **Yes** en **Discard scene?** (¿Descartar la escena?). |
+| **Discard** (Descartar) | Borra la escena y no guarda nada. Haz clic en **Discard scene** (Descartar la escena) para confirmarlo. |
 | **Convert** (Convertir) | Convierte la escena en un Roleplay independiente propio. Consulta más abajo. |
 
 Para terminar la escena, haz clic en **End Scene** en la ventana **End Scene**. El botón muestra **Saving...** mientras Marinara escribe un resumen corto en la conversación como una memoria, y luego te devuelve allí. **Cancel** mantiene la escena abierta. **Discard** no conserva nada. Tanto terminar como descartar quitan la escena de tu conversación.

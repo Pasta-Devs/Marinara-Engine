@@ -64,7 +64,7 @@
 - **Sidebar side**(侧边栏位置) 把侧边栏固定在窗口的 **Right**(右侧，默认) 或 **Left**(左侧)。选择 **Left** 时，顶栏也会镜像排列：**Chats** 和面板按钮移到左侧，**Home**(主页) 移到右侧。手机和平板上的顶栏同样会镜像排列：在竖屏手机上，**More**(更多) 按钮移到左侧，它的菜单也从左侧打开。面板仍以全屏方式打开。
 - **Compact app header**(紧凑应用顶栏) 把顶栏和 **Home** 选项卡放在同一行。空间不足时，固定的应用优先显示。
 - **Full-width top bar**(全宽顶栏) 把桌面端侧边栏和停靠窗口放在顶栏下方，让顶栏按钮保持原位。
-- **Disable seasonal Engine themes**(禁用 ME 节日主题) 关闭节日装饰和 Mari 的自动切换，不改变节日 Mari 的解锁时间。
+- **Seasonal themes**(节日主题，默认开启) 会在节日期间挂上装饰并切换 Mari。关闭后，节日 Mari 仍会在同样的日子解锁。
 - **Chat Settings in the top bar**(将聊天设置放到顶栏，默认关闭) 在手机或不足 768 像素宽的窗口上，把 **Chat Settings** 按钮从聊天上方移到顶栏，放在 **More** 旁边。所有聊天模式都适用。窗口较宽时，按钮仍然浮在聊天上方。
 
 <a id="chat-widget-style"></a>
@@ -209,7 +209,7 @@
 | **Message avatar scale**(消息头像缩放) | 75% 到 250% 的滑块。仅保存在本设备上。 | 100% |
 | **Default sprite scale**(默认立绘缩放) | 50% 到 175% 的滑块。聊天自己设置的立绘尺寸依然优先。 | 100% |
 
-这个板块还有 **Custom chat width**(自定义聊天宽度)、**Always show swipe controls**、**Simplify Roleplay effects**(降低绘制特效：移除会拖慢绘制的透明和阴影效果，让导航保持流畅)、**Show reasoning in messages**(在消息中显示推理)、**Keep reasoning expanded**(保持推理展开)、**Cycle Narrator avatars**(旁白头像轮换) 和 **Color Narrator avatar borders**(旁白头像边框)（使用各角色的名字颜色，渐变则使用第一种颜色）。开启 **Visual Novel display** 后，还会出现 **Auto-play paragraphs**(自动播放段落) 及其 **Paragraph delay**(段落间隔)、**Dialogue portrait scale**(对白半身像缩放) 和 **Full-body sprite scale**(全身立绘缩放)。
+这个板块还有 **Custom chat width**(自定义聊天宽度)、**Always show swipe controls**、**Simplify Roleplay effects**(降低绘制特效：移除会拖慢绘制的透明和阴影效果，让导航保持流畅)、**Show reasoning in messages**(在消息中显示推理)、**Keep reasoning expanded**(保持推理展开)、**Cycle Narrator avatars**(旁白头像轮换) 和 **Color Narrator avatar borders**(旁白头像边框)（使用各角色的名字颜色，渐变则使用第一种颜色）。**Auto-play paragraphs**(自动播放段落) 及其 **Paragraph delay**(段落间隔)、**Dialogue portrait scale**(对白半身像缩放) 和 **Full-body sprite scale**(全身立绘缩放) 只在开启 **Visual Novel display** 时起作用。
 
 ## Game 外观
 
@@ -224,7 +224,7 @@
 
 ## 只保存在本设备的设置
 
-大多数外观设置会同步到你的其他设备，**Display Size**、**Chat Font Size**、**Roleplay Avatars** 和 **Message avatar scale** 不会。它们保存在你使用的浏览器里。哪些设置会同步，见[设置总览](../settings/settings-overview.md)。
+大多数外观设置会同步到你的其他设备，**Display Size**、**Chat Font Size**、**Roleplay Avatars**、**Message avatar scale**、**Pulse accent colors**、**RGB Mode**、**Tint menus with the accent color**、**Marinara mouse pointer** 和 **Simplify Roleplay effects** 不会。它们保存在你使用的浏览器里。哪些设置会同步，见[设置总览](../settings/settings-overview.md)。
 
 ## 相关指南
 

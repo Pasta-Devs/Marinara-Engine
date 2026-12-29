@@ -5,7 +5,7 @@ A persona é o card de personagem que representa você em um chat: o seu nome, a
 ## Criar uma persona
 
 1. Clique em **Personas** na barra de navegação superior. Se não aparecer, abra **More** (mais) primeiro.
-2. Clique em **New** (novo). A janela **Create Persona** abre.
+2. Clique em **Add** (adicionar). A janela **Create persona** (criar persona) abre.
 3. Digite um nome em **Name**. Esse é o único campo obrigatório.
 4. Clique em **Create**.
 
@@ -24,19 +24,19 @@ A macro `{{user}}` é um marcador. Marinara troca esse marcador pelo nome da per
 
 ## O painel Personas
 
-O painel **Personas** é a sua biblioteca de personas. Clique em uma linha para abrir essa persona no Persona Editor.
+O painel **Personas** é a sua biblioteca de personas. Em **List view**, clique em uma linha para abrir essa persona no Persona Editor. Em **Grid view**, clique em uma imagem para ver a persona maior e depois em **Edit Persona** (editar persona) para abrir o editor.
 
 | Controle | O que faz |
 | --- | --- |
 | **Download** (baixar) | Abre o [Card Browser](bot-browser.md), onde você também encontra personas no PlotLight. |
-| **Open Library** (abrir a biblioteca) | Abre a Persona Library em página inteira, com a mesma grade e a mesma prévia da Character Library. |
-| **New** | Cria uma persona. |
-| **Import** (importar) | Abre a janela **Import Persona**. |
-| **Select** (selecionar) | Liga o modo de seleção para excluir e exportar em massa. |
+| **List view** (visualização em lista) / **Grid view** (visualização em grade) | No fim do título **Personas**. **Grid view** mostra imagens. Clique em uma para ver a persona maior. |
+| **Add** | Cria uma persona. |
+| **Import / Export** (importar / exportar) | Abre a janela **Import / Export Personas**. |
+| **More actions** (mais ações, **⋯**) | **Select personas** (selecionar personas) liga o modo de seleção para mover, exportar ou excluir várias de uma vez. |
 | Caixa de busca | Texto de exemplo **Search personas/tags** (buscar personas/tags). Procura no nome, na descrição, no comentário e nas tags. Para buscas por tag, veja [Busca](library-organization.md#search). |
 | Menu suspenso de ordenação | **Manual order** (ordem manual), **A-Z**, **Z-A**, **Newest**, **Oldest**, **Most tokens** (mais tokens) ou **Fewest tokens** (menos tokens) (tamanho estimado, também exibido em cada linha). |
 | **New Folder** (nova pasta) | Cria uma pasta. As pastas podem conter pastas: veja [Pastas dentro de pastas](library-organization.md#folders-inside-folders). |
-| **Tags** | Expande a lista de tags para filtrar. |
+| **Tags** | Abre a lista de tags para filtrar. Veja [Tags](library-organization.md#tags). |
 
 Em **Manual order**, arraste uma linha ou pressione <kbd>Alt</kbd>+<kbd>Up</kbd> ou <kbd>Alt</kbd>+<kbd>Down</kbd> em uma linha com foco. Em uma tela sensível ao toque, mantenha uma linha pressionada para pegá-la. Passe o mouse sobre uma linha para ver **Duplicate** (duplicar) e **Delete** (excluir). Um botão **Load more** (carregar mais) aparece quando há mais personas do que cabe em uma página. Sem nenhuma persona, o painel mostra **No personas yet**.
 
@@ -56,7 +56,7 @@ Abrir uma persona troca a área do chat pelo Persona Editor em página inteira. 
 
 Sair do editor salva as suas mudanças antes. Se o salvamento falhar, o editor continua aberto com o seu rascunho.
 
-O editor de persona funciona como o [Character Editor](creating-and-editing-characters.md#the-character-editor-at-a-glance): um painel lateral lista as seções em grupos, e o editor mostra uma por vez. As observações abaixo tratam do que é diferente.
+O editor de persona funciona como o [Character Editor](creating-and-editing-characters.md#the-character-editor-at-a-glance): um painel lateral lista as seções em grupos, e todas as seções ficam em uma única página que você rola. As observações abaixo tratam do que é diferente.
 
 | Seção | Observações específicas da persona |
 | --- | --- |
@@ -107,13 +107,13 @@ A seção **Game stats** tem dois blocos separados: **Enable Persona Stats** (ba
 
 ## Importar e exportar personas
 
-As personas usam a mesma janela de importação e os mesmos formatos de exportação dos personagens. Para importar, clique em **Import** no painel **Personas**. A janela **Import Persona** aceita os mesmos arquivos de **Import character**, vários de uma vez. Para exportar, clique em **…** e depois em **Export persona** no editor ou use **Export** (exportar) no modo de seleção. A janela **Export Persona** oferece **Marinara Native**, **Compatible JSON** e **Compatible PNG Card**. Veja [Importar e exportar personas](import-export.md#import-and-export-personas).
+As personas usam a mesma janela de importação e os mesmos formatos de exportação dos personagens. Para importar, clique em **Import / Export** no painel **Personas** e depois em **Import** (importar). A janela **Import Persona** (importar persona) aceita os mesmos arquivos de **Import character**, vários de uma vez. Para exportar, clique em **…** e depois em **Export persona** no editor. Para exportar várias, clique em **Import / Export** e depois em **Export** (exportar), marque as personas e clique em **Export (N)**. A janela **Export Persona** oferece **Marinara Native**, **Compatible JSON** e **Compatible PNG Card**. Veja [Importar e exportar personas](import-export.md#import-and-export-personas).
 
 ## Duplicar ou excluir uma persona
 
 Para duplicar, clique em **Duplicate** em uma linha ou em **Duplicate persona** no menu **…** do editor. A cópia recebe o nome "{original name} (Copy)" e mantém todos os campos do card, as cores, os stats e os campos de Convo. Nenhum chat muda de persona.
 
-Para excluir, clique em **Delete** em uma linha ou em **Delete persona** no menu **…** do editor e confirme. Não é possível desfazer. Para excluir várias, clique em **Select**, marque as personas e use **Delete** na barra de seleção. Se uma exclusão falhar, essas personas continuam selecionadas para você tentar de novo.
+Para excluir, clique em **Delete** em uma linha ou em **Delete persona** no menu **…** do editor e confirme. Não é possível desfazer. Para excluir várias, clique em **More actions** (**⋯**) e depois em **Select personas**, marque as personas e use **Delete** na barra de seleção. Se uma exclusão falhar, essas personas continuam selecionadas para você tentar de novo.
 
 <a id="move-a-card-between-characters-and-personas"></a>
 
@@ -132,7 +132,7 @@ Para manter o card e fazer uma cópia independente na outra biblioteca, use **Ad
 
 ## Adicionar a persona como personagem
 
-**Add persona as character**, no menu **…** do cabeçalho do editor, cria um card novo entre os seus personagens. Ele copia o nome, a descrição, a personalidade, o cenário, a história de fundo, a aparência, as tags, o criador, a versão e o avatar. A persona continua como estava. Para editar o card novo, veja [Criando e editando personagens](creating-and-editing-characters.md).
+**Add persona as character**, no menu **…** do cabeçalho do editor, cria um card novo entre os seus personagens. Ele copia os campos do card e o avatar, mas não a galeria nem a ficha do personagem. Ajuste de novo três coisas no card novo: o recorte do avatar, um **Game Mode Icon** tirado da galeria e os chats que usam um campo alternativo. A persona continua como estava. Para editar o card novo, veja [Criando e editando personagens](creating-and-editing-characters.md).
 
 ## Guias relacionados
 

@@ -1,6 +1,6 @@
 # Opcjonalna gra wieloosobowa
 
-Prace nad pokojami opisuje zgłoszenie [#6790](https://github.com/Pasta-Devs/Marinara-Engine/issues/6790), a grę drużynową [#10984](https://github.com/Pasta-Devs/Marinara-Engine/issues/10984). Dokument opisuje granice implementacji i wymagane dowody. Nie stwierdza, że gra wieloosobowa jest dostępna ani że dana platforma przeszła testy.
+Prace nad pokojami opisuje zgłoszenie [#6790](https://github.com/Pasta-Devs/Marinara-Engine/issues/6790), a grę drużynową [#10984](https://github.com/Pasta-Devs/Marinara-Engine/issues/10984). Dokument opisuje granice implementacji i wymagane dowody. Nie stwierdza, że dana platforma przeszła testy.
 
 <a id="smallest-architecture"></a>
 
@@ -37,17 +37,15 @@ Uwierzytelniony uczestnik nadal nie jest zaufany. Tekst promptu pozostaje dosło
 
 Gdy choć jedna zgoda jest wyłączona, nie ma przeglądania sesji, kontroli dostępności certyfikatów, odpytywania gospodarza/gościa ani autonomicznych zadań pokoju. Serwer odczytuje flagi, a klient buforuje jeden odczyt dostępności, odświeżany jawną czynnością Settings. Bezpośrednie żądania do wyłączonego API nadal są odrzucane. Sprzątanie zapisanych sesji czeka na aktywację i nie wznawia sieci.
 
-<a id="proof-before-enabling-the-feature"></a>
+<a id="proof-requirements"></a>
 
-## Dowody przed włączeniem
+## Wymagane dowody
 
 - Udowodnij, że złośliwy tekst nie może się wykonać, pobrać zasobów, nawigować, pobierać plików, dotrzeć do lokalnych API ani wywołać mostka natywnego w obsługiwanym kontekście gościa.
 - Udowodnij, że wyłączone zgody, nieuwierzytelnione przyjęcie, własność, projekcja prywatnego stanu, ograniczony ruch i cofnięcie dostępu blokują niedozwolone operacje.
 - Wykorzystaj istniejące generowanie, polecenia i autonomię przez jednego koordynatora gospodarza. Opublikuj tabelę zgodności poleceń z jawnymi ograniczeniami.
 - Udowodnij, że dwóch graczy Game tworzy jedną rundę dopiero po akcji lub jawnym spasowaniu obu; ponowienia, rozłączenia, anulowanie i restart nie mogą podwójnie zastosować stanu.
 - Sprawdź konfigurację, szufladę, panel boczny i pole wiadomości na komputerach oraz urządzeniach mobilnych, z czytelnymi Leave/Stop i odzyskiwaniem. Zapisz braki testów fizycznych urządzeń.
-
-Niepełne etapy pozostają wyłączone. Wszystkie trzy tryby i ich granice bezpieczeństwa muszą być gotowe przed zamknięciem #6790 jako ukończonego.
 
 <a id="command-and-feature-compatibility"></a>
 
@@ -119,5 +117,3 @@ Automatyczne dowody używają jednorazowego magazynu, lokalnego testowego CA i s
 Przed scaleniem ponów `pnpm check`, odpowiednie regresje Node, `pnpm regression:prompt`, `pnpm smoke:ui` i ukierunkowaną macierz przeglądarek dla końcowej wersji. Zapisz rzeczywiste wyniki i rewizję w PR, ukończ CodeRabbit i skupiony przegląd bezpieczeństwa oraz sprawdź obsługiwane fizyczne urządzenia. Emulacja nie dowodzi działania na ekranie początkowym prawdziwego iPhone'a/iPada ani Androida. Natywna aplikacja opakowująca Android pozostaje wyłączona dla gości. Wyniki fizyczne są oczekujące do zapisania; profil viewportu nie potwierdza obsługi.
 
 Gość jest budowany jako klasyczne IIFE, ponieważ ładowanie modułów ES z nieprzezroczystego pochodzenia wymagałoby poluzowania CORS. Start produkcyjny i deweloperski buduje stałe lokalne zasoby gościa; po zmianie kodu przy działającym serwerze deweloperskim uruchom `node packages/client/scripts/build-multiplayer-guest.mjs` i odśwież widok. Kontrola kompletności programu uruchamiającego obejmuje oba izolowane zasoby.
-
-Zadanie tłumaczenia: [#6854](https://github.com/Pasta-Devs/Marinara-Engine/issues/6854).

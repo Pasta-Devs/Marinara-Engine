@@ -16,7 +16,7 @@ Auf dieser Seite geht es darum, einen Regelsatz anzufangen, auszuprobieren und z
    - Das offizielle [Paket für 5e (SRD 5.1)](https://github.com/Pasta-Devs/Marinara-Agents/tree/staging/packages/ruleset-5e-2014) ist ein vollständiges Beispiel. Der Agent Organizer installiert dessen `ruleset.json` und `catalogs/`.
 2. Ersetze `id` durch deine eigene ID. Sie besteht aus Kleinbuchstaben, Ziffern und einzelnen Bindestrichen, etwa `ember-roads`.
 3. Öffne deine Kopie in einem Texteditor wie Notepad oder VS Code und speichere sie mit der Endung `.json`. Ändere zuerst `name`, dann die Namen der Attribute in `sheet`, danach `rests` und den Text unter `gm`. [Bestandteile der Datei](#parts-of-the-file) führt jeden Schlüssel auf, und unter [Referenzseiten](#reference-pages) findest du die Seiten, die sie erklären.
-4. Importiere die Datei (siehe [Deinen Regelsatz ausprobieren](#try-your-ruleset)). Der Import prüft die gesamte Datei und nennt dir Zeile für Zeile die Fehler, bevor er etwas speichert.
+4. Importiere die Datei (siehe [Deinen Regelsatz ausprobieren](#try-your-ruleset)). Der Import prüft die gesamte Datei, bevor er etwas speichert, und nennt dir die ersten drei Fehler mit ihrer Stelle in der Datei.
 5. Erstelle ein neues Spiel (siehe [Game Mode: Erste Schritte](../game/getting-started.md)), wähle deinen Regelsatz unter **Rules** (Regeln) und spiele einige Proben.
 
 Wenn es nicht funktioniert hat, siehe [Fehlerbehebung](#troubleshooting).
@@ -47,7 +47,7 @@ Eine Mechanik, die in keine dieser Formen passt, etwa vergleichende Pools oder S
 
 Dasselbe gilt für alles andere, was der Engine fehlt, damit dein Regelsatz funktioniert, ob bei Proben, Charakterbögen, Gegenständen oder Kämpfen: [Öffne ein Issue](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) im Engine-Repository und beschreibe, was deine Regeln brauchen, statt sie passend zu machen.
 
-Game Mode löst einen Kampf entweder nach den eigenen Kampfregeln von Marinara oder nach den Regeln deines Regelsatzes auf. Ein optionaler `battle`-Block stellt Marinaras Kampfsystem die Zahlen deiner Charakterbögen bereit; siehe [Kämpfe](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat). Ein optionaler `combat`-Block legt fest, wie der Regelsatz den Kampf selbst auflöst; siehe [Kampfregeln](ruleset-combat.md#combat-a-fight-your-own-rules-resolve). Die **Kampfpräferenz** des Spiels wählt die Darstellung **Turn-Based** oder, wenn der Regelsatz Entfernungen definiert, ein Schlachtfeld in **Tactical**. Ein Regelsatz kann mit `combat.styles` einschränken, welche dieser Stile seine Spiele verwenden, wobei `classic` die ID von **Turn-Based** ist (siehe [Positionen: ein Kampf auf einem Brett](ruleset-combat.md#positions-a-fight-on-a-board)). Wie tief die Kampfregeln eines Regelsatzes gehen sollten, steht unter [Kampf](ruleset-design-guide.md#combat) in der Anleitung für Ersteller.
+Game Mode löst einen Kampf entweder nach den eigenen Kampfregeln von Marinara oder nach den Regeln deines Regelsatzes auf. Ein optionaler `battle`-Block stellt Marinaras Kampfsystem die Zahlen deiner Charakterbögen bereit; siehe [Kämpfe](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat). Ein optionaler `combat`-Block legt fest, wie der Regelsatz den Kampf selbst auflöst; siehe [Kampfregeln](ruleset-combat.md#combat-a-fight-your-own-rules-resolve). Die **Kampfpräferenz** des Spiels wählt die Darstellung **Turn-Based**, ein Schlachtfeld in **Tactical**, wenn der Regelsatz Entfernungen definiert, oder **Narrated** (erzählt): Dabei erzählt der Game Master den Kampf in der Geschichte, und keine Regeln lösen ihn auf. Ein Regelsatz kann mit `combat.styles` einschränken, welche dieser Stile seine Spiele verwenden, wobei `classic` die ID von **Turn-Based** ist (siehe [Positionen: ein Kampf auf einem Brett](ruleset-combat.md#positions-a-fight-on-a-board)). Wie tief die Kampfregeln eines Regelsatzes gehen sollten, steht unter [Kampf](ruleset-design-guide.md#combat) im Leitfaden zum Regelsatz-Design.
 
 <a id="parts-of-the-file"></a>
 
@@ -106,7 +106,7 @@ Die Referenzseiten:
 
 ## Deinen Regelsatz ausprobieren
 
-Bevor du anfängst, schalte **Allow custom Agent imports** (Import eigener Agenten erlauben) unter **Settings → Advanced → Danger Zone** (Einstellungen → Erweitert → Gefahrenbereich) ein. Importierte Regelsätze verwenden denselben Sicherheitsschalter wie importierte Agenten, deshalb ist er aus, bis du ihn einschaltest. Der Import braucht außerdem Zugriff über localhost oder das Admin-Secret (**Settings → Advanced → Admin Access**).
+Bevor du anfängst, schalte **Allow custom Agent imports** (Import eigener Agenten erlauben) unter **Settings → Advanced → Danger Zone** (Einstellungen → Erweitert → Gefahrenbereich) ein. Importierte Regelsätze verwenden denselben Sicherheitsschalter wie importierte Agenten, deshalb ist er aus, bis du ihn einschaltest. Der Import braucht außerdem Zugriff über localhost oder das Admin-Secret (**Settings → Advanced → Server & Updates → Admin Access**).
 
 1. Öffne das Panel **Agents** und wähle **Import agents** (Agenten importieren), das Download-Symbol in der Schaltflächenreihe oben im Panel.
 2. Wähle **Game Mode ruleset** (Regelsatz für Game Mode) und deine JSON-Datei oder eine Regelsatz-Paketdatei mit der Endung `.ruleset.json` (siehe [Deinen Regelsatz teilen](#sharing-your-ruleset)).
@@ -118,9 +118,9 @@ Dein Regelsatz erscheint im Bereich **Rules** des Panels und in der Auswahl **Ru
 
 ### Einen bereits importierten Regelsatz ändern
 
-Eine importierte Version wird niemals überschrieben. Importierst du eine geänderte Datei mit derselben `version`, wird der Import abgelehnt und fordert eine höhere Nummer. Ein Spiel ist an genau die Version gebunden, mit der es erstellt wurde, deshalb ändert sich die Mathematik einer laufenden Kampagne nie.
+Eine importierte Version wird niemals überschrieben. Importierst du eine geänderte Datei mit derselben `version`, wird der Import abgelehnt und fordert eine höhere Nummer. Ein Spiel bleibt bei der Version, mit der es erstellt wurde, bis der Spieler in seinem Journal **Dieses Spiel aktualisieren** wählt. Ein Import ändert die Mathematik einer laufenden Kampagne deshalb nie.
 
-Beim Entwerfen lautet die Folge: bearbeiten, `version` erhöhen, importieren, neues Spiel beginnen. Alte Versionen bleiben neben der neuen installiert, bis du den Regelsatz aus dem Bereich **Rules** entfernst. Verwendet ein Spiel einen entfernten Regelsatz noch, meldet es ihn als fehlend, bis du ihn erneut importierst.
+Beim Entwerfen lautet die Folge: bearbeiten, `version` erhöhen, importieren, dann ein neues Spiel beginnen oder das Spiel, in dem du testest, aktualisieren. Alte Versionen bleiben neben der neuen installiert, bis du den Regelsatz aus dem Bereich **Rules** entfernst. Verwendet ein Spiel einen entfernten Regelsatz noch, meldet es ihn als fehlend, bis du ihn erneut importierst.
 
 Änderst du die Form des Bogens durch Hinzufügen, Entfernen oder Umbenennen von Einträgen, erhöhe auch `sheet.version`. Vorhandene Bögen werden tolerant gelesen: Dem neuen Bogen unbekannte Werte bleiben erhalten, fehlende Werte verwenden ihre Standards.
 
@@ -207,5 +207,5 @@ Veröffentliche nur Regeltexte, die du teilen darfst. Viele Systeme bieten ein R
 - **Der Import meldet einen unbekannten Namen.** Etwas in der Datei verweist auf eine nicht deklarierte ID, etwa eine Fertigkeit auf ein entferntes Attribut. Die Meldung nennt den Pfad zur betroffenen Zeile.
 - **Der Import meldet eine bereits installierte Version mit anderem Inhalt.** Erhöhe `version` und importiere erneut.
 - **Mein Regelsatz fehlt im Einrichtungsassistenten.** Prüfe, ob **Allow custom Agent imports** eingeschaltet ist. Solange der Schalter aus ist, werden importierte Regelsätze für neue Spiele ausgeblendet, und Spiele, die bereits einen verwenden, funktionieren weiter.
-- **Ein Spiel meldet seinen Regelsatz als fehlend.** Die genaue Version, mit der es erstellt wurde, ist nicht installiert. Importiere diese Dateiversion erneut.
+- **Ein Spiel meldet seinen Regelsatz als fehlend.** Die genaue Version, die es verwendet, ist nicht installiert. Importiere diese Dateiversion erneut.
 - **Meine Regeln brauchen etwas, das die Engine nicht kann.** Wenn kein Schlüssel oder Wert auf den Referenzseiten eine Regel abdeckt, die dein System braucht, [öffne ein Issue](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) im Engine-Repository. Beschreibe, was die Regel bewirkt, und gib ein durchgerechnetes Beispiel aus dem Spiel an.

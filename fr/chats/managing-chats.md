@@ -25,7 +25,7 @@ Avant de commencer : ajoute au moins un compte dans **Connections** (Connexions)
 1. Clique sur l'onglet du mode voulu.
 2. Touche **Ajouter** (le bouton **+**) en haut du panneau.
 
-Marinara crée et ouvre le chat. **Chat Settings** (réglages du chat) et un assistant de configuration s'ouvrent à côté. Le chat porte d'abord le nom **New Conversation**, **New Roleplay** ou **New Game**. Si tu as enregistré un profil de réglages par défaut marqué d'une étoile pour Conversation ou Roleplay, Marinara l'applique au nouveau chat. Voir [Profils de réglages](settings-profiles.md).
+Marinara crée et ouvre le chat, avec un assistant de configuration. En Conversation et en Roleplay, **Chat Settings** (réglages du chat) s'ouvre quand tu termines l'assistant. Le chat porte d'abord le nom **New Conversation**, **New Roleplay** ou **New Game**. Si tu as enregistré un profil de réglages par défaut marqué d'une étoile pour Conversation ou Roleplay, Marinara l'applique au nouveau chat. Voir [Profils de réglages](settings-profiles.md).
 
 Si ça n'a pas marché : sans compte enregistré, la fenêtre **Add account** (ajouter un compte) s'ouvre à la place d'un chat. Choisis un service, clique sur **Connect** (connecter), puis choisis un modèle. La marche à suivre complète se trouve dans [Se connecter à un fournisseur d'IA](../connections/connecting-to-a-provider.md).
 
@@ -52,16 +52,14 @@ Voir [Vue d'ensemble des Chat Settings](chat-settings.md) pour savoir comment ou
 
 La suppression est définitive. Elle interrompt aussi toute réponse encore en cours d'écriture pour ce chat.
 
-Si le chat a plusieurs branches, la boîte de dialogue en indique le nombre et propose **Supprimer uniquement cette branche** ou **Delete All N branches**. Pour gérer les branches sans supprimer le chat, voir [Supprimer une branche](branches.md#delete-a-branch).
-
-Le réglage global de l'application **Confirm before deleting** (confirmer avant de supprimer) contrôle ces boîtes de dialogue. Il est activé par défaut. Il se trouve dans **Settings → General** (Paramètres → Général).
+Si le chat a plusieurs branches, la boîte de dialogue en indique le nombre et propose **Supprimer uniquement cette branche** ou **Delete All N Branches**. Pour gérer les branches sans supprimer le chat, voir [Supprimer une branche](branches.md#delete-a-branch).
 
 ## Les dossiers de chat
 
 Les dossiers regroupent des chats à l'intérieur d'un onglet de mode.
 
 1. Ouvre un onglet qui contient au moins un chat. **New Folder** (nouveau dossier) n'apparaît sous les onglets que dans ce cas.
-2. Clique sur **New Folder**. Le dossier s'appelle **unnamed** (puis **unnamed 2**, **unnamed 3**).
+2. Clique sur **New Folder**, saisis un nom dans la boîte de dialogue **New folder** (nouveau dossier) et clique sur **Create** (créer).
 
 | Pour faire ceci | Fais cela |
 | --- | --- |

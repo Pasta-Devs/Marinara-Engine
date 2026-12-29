@@ -120,7 +120,7 @@ Roleplay 和 Conversation 分别保留自己的固定设置。它们会随设置
 ![a caption](card://characters/<character-id>/gallery/<filename>.png)
 ```
 
-在 Roleplay 中，聊天的资源浏览器可以帮你插入链接。你也可以把链接粘贴到消息、开场白和示例对话里。
+在 Conversation 和 Roleplay 中，聊天的 **Gallery**(图库) 可以帮你插入链接：在它的搜索框中输入内容，再点击结果里的图片。你也可以把链接粘贴到消息、开场白和示例对话里。
 
 引用角色自己图库里的图片时，使用可移植的 `card://self/gallery/<filename>` 形式。角色经过导出和导入后，它仍能正常工作。图库的 **Copy image reference**(复制图片引用) 按钮会生成这种链接。见[角色图库](../characters/galleries.md#reuse-a-gallery-image-in-messages-and-greetings)。
 
@@ -130,7 +130,7 @@ Roleplay 和 Conversation 分别保留自己的固定设置。它们会随设置
 
 | 设置 | 默认 | 作用 |
 | --- | --- | --- |
-| **Enable streaming**(启用流式输出) | 开启 | 回复一边写一边显示。关闭后，模型写完时整段回复才会出现。 |
+| **Stream responses**(启用流式输出) | 开启 | 回复一边写一边显示。关闭后，模型写完时整段回复才会出现。 |
 | **Streaming speed**(流式速度) | 50 | 1 到 100 的滑块。数值越低，打字机效果越慢。它不会改变模型写作的速度。 |
 | **Trim incomplete sentences from the response**(裁掉回复中不完整的句子) | 关闭 | 保存回复前删掉结尾没写完的那句话。完整的回复和命令式结尾保持原样。 |
 
@@ -138,13 +138,13 @@ Roleplay 和 Conversation 分别保留自己的固定设置。它们会随设置
 
 在第一个字出现之前，你会看到角色名字后面跟着三个跳动的点。在群聊里，每个正在回复的角色名字都会显示。服务器准备提示词期间，会有一行进度提示轮换显示下面这些文案。有些步骤只在聊天用到对应功能时才执行，所以不一定每条都能看到。
 
-- **Preparing context...**(准备上下文)
-- **Building prompt...**(拼装提示词)
-- **Scanning lorebooks...**(扫描世界书)
-- **Recalling memories...**(唤起记忆)
-- **Running agents...**(运行智能体)
-- **Retrieving knowledge...**(检索知识)
-- **Generating...**(生成中)
+- **Preparing context…**(准备上下文)
+- **Building prompt…**(拼装提示词)
+- **Scanning lorebooks…**(扫描世界书)
+- **Recalling memories…**(唤起记忆)
+- **Running agents…**(运行智能体)
+- **Retrieving knowledge…**(检索知识)
+- **Generating…**(生成中)
 
 如果某个角色的状态是忙碌或离开，显示的就不是那三个点，而是等待提示。角色恢复可用后，回复才会开始。
 
@@ -170,7 +170,7 @@ Roleplay 和 Conversation 分别保留自己的固定设置。它们会随设置
 
 ## 生成出错时
 
-回复失败时，屏幕底部会弹出一条通知（一条简短的弹出消息），停留大约 15 秒。通知里的文字可以复制。对于某些错误，Marinara 会把它改写成下一步该怎么做：
+回复失败时，屏幕顶部会弹出一条通知（一条简短的弹出消息），停留大约 15 秒。通知里的文字可以复制。对于某些错误，Marinara 会把它改写成下一步该怎么做：
 
 | 原因 | 通知告诉你的内容 |
 | --- | --- |
@@ -184,7 +184,7 @@ Roleplay 和 Conversation 分别保留自己的固定设置。它们会随设置
 
 ## 网络慢和手机上的选项卡
 
-长回复可能要花一些时间，你随时都可以中断它。在手机上，切到别处后浏览器可能会暂停聊天选项卡。如果当时回复正在流式输出，Marinara 会显示 **Finishing in background...**(正在后台完成)，然后检查服务器上的回复是否已经写完。如果回复还没出现，稍等片刻再刷新聊天。如果回复在你离开期间失败了，错误信息会告诉你原因。
+长回复可能要花一些时间，你随时都可以中断它。在手机上，切到别处后浏览器可能会暂停聊天选项卡。如果当时回复正在流式输出，Marinara 会显示 **Finishing in background…**(正在后台完成)，然后检查服务器上的回复是否已经写完。如果回复还没出现，稍等片刻再刷新聊天。如果回复在你离开期间失败了，错误信息会告诉你原因。
 
 ## 相关指南
 

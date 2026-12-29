@@ -40,6 +40,7 @@ Roleplay e Conversation guardam escolhas separadas. A escolha vale para todos os
 | **Change speaker** (mudar quem fala) | Só em chats em grupo. Atribui uma mensagem da IA a outro personagem ou, em Roleplay, ao narrador. Veja [Mudar quem disse uma mensagem](#change-who-said-a-message). |
 | **Hide from AI** / **Unhide from AI** (ocultar da IA / mostrar para a IA) | Interrompe ou retoma o envio desta mensagem para o modelo. Em um chat em grupo de Roleplay, abre um seletor de personagens. |
 | **Bookmark, pin or note** (marcar, fixar ou adicionar nota) | Marca a mensagem como favorita, fixa a mensagem para que ela continue no prompt além do limite do histórico (até 10 por chat) ou adiciona uma **Private note** (nota privada). O modelo nunca vê uma nota, a menos que você ative **Show the note to the narrator character** (mostrar a nota ao personagem narrador), que funciona em chats com um só personagem e em chats em grupo com respostas individuais. |
+| **Masks** (máscaras) | Só em Roleplay, enquanto o comando **Masks** estiver ativado. Mostra a verdade por trás das expressões mascaradas da mensagem, para você ler, mudar ou remover. Veja [Esconder uma verdade atrás de uma expressão](../roleplay/commands.md#hide-a-truth-behind-a-phrase). |
 | **Branch from here** (ramificar a partir daqui) | Copia o chat até esta mensagem para uma nova ramificação. Não aparece em chats de cena. |
 | **Clone from here** (clonar a partir daqui) | Copia um chat de cena até esta mensagem para um novo Roleplay. Só em chats de cena. |
 | **Peek prompt** (espiar o prompt) | Mostra o prompt exato desta resposta. Só na mensagem mais recente da IA. |
@@ -80,11 +81,9 @@ Duas configurações em **Settings → General → Input & Editing** (Configura�
 
 Na barra de seleção, clique nas mensagens para adicioná-las. **Select all messages above** (selecionar todas as mensagens acima) e **Select all messages below** (selecionar todas as mensagens abaixo) ampliam a seleção. **Unselect all** (desmarcar todas) limpa a seleção, e **Delete selected** (excluir selecionadas) remove as que restam selecionadas. A barra mostra quantas estão selecionadas.
 
-Mensagens do sistema, como uma linha "joined the chat", são excluídas com um clique, sem caixa de diálogo.
-
 ## Swipes: respostas alternativas
 
-Um swipe é uma versão de uma resposta da IA. Uma mensagem pode guardar vários, então você compara as respostas e fica com a que preferir. Um controle de swipe aparece assim que a mensagem tem dois ou mais. Ele mostra o swipe ativo e o total, por exemplo "2/4".
+Um swipe é uma versão de uma resposta da IA. Uma mensagem pode guardar vários, então você compara as respostas e fica com a que preferir. Em Conversation e Roleplay, as respostas da IA têm um controle de swipe que mostra o swipe ativo e o total, por exemplo "2/4". Para mostrá-lo só quando a mensagem tem dois swipes ou mais, desative **Always show swipe controls** (Sempre mostrar o menu de swipe) em **Settings → Appearance** (Configurações → Aparência).
 
 - **Previous swipe** (swipe anterior) e **Next swipe** (próximo swipe) passam de um swipe para outro.
 - A caixa numérica vai direto até um swipe. Digite um número e pressione <kbd>Enter</kbd>. O rótulo dela é **Jump to swipe 1-N**.

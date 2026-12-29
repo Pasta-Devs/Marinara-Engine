@@ -9,7 +9,7 @@ MarinaraはAIに送るテキストを組み立てるときに、`{{tag}}`を1つ
 マクロは次の場所で入力できます。
 
 - **Character Editor**(キャラクターエディター)のキャラクターの各欄: Description、Personality、Backstory、Appearance、Scenario、Public Face、Example Dialogue、System Prompt、Post-History Instructions、そして**Depth Prompt**。
-- **Persona Editor**(ペルソナエディター)のペルソナの各欄(カードの同じ欄)。
+- **Persona Editor**(ペルソナエディター)のペルソナの各欄(カードの同じ欄。ただし、ペルソナにないSystem Prompt、Post-History Instructions、**Depth Prompt**は除きます)。
 - ロアブックのエントリーのDescription欄とContent欄。
 - **Preset Editor**(プリセットエディター)のプロンプトプリセットのセクション。
 - 正規表現スクリプトのFind欄、Replace欄、Trim欄。
@@ -110,7 +110,7 @@ Conversation Modeは、いくつかのブロックを自動でプロンプトに
 | `{{gameStoryboardKeyframeCount}}` | Game Modeの現在の**Keyframes per Turn**(1ターンあたりのキーフレーム数)の目標値。1から200までで、デフォルトは`3`です。 |
 | `{{agent::TYPE}}` | 指定した種類のエージェントの保存済み出力。 |
 
-`{{reasoning}}`は、プリセット、アカウント、チャットの設定を重ねたあとに、モデルに送られるレベルを表します。**Maximum**は、そのモデルが受け付ける最も高いレベルとして表示されるため、`max`、`xhigh`、`high`のいずれかになりえます。`off`は偽として扱われるので、`{{#if reasoning}}`はモデルが考えている間だけブロックを残します。プリセットやチャットに`reasoning`という名前の独自の変数がすでにある場合は、その変数が名前を優先します。
+`{{reasoning}}`は、プリセット、モデル、チャットの設定を重ねたあとに、モデルに送られるレベルを表します。**Maximum**は、そのモデルが受け付ける最も高いレベルとして表示されるため、`max`、`xhigh`、`high`のいずれかになりえます。`off`は偽として扱われるので、`{{#if reasoning}}`はモデルが考えている間だけブロックを残します。プリセットやチャットに`reasoning`という名前の独自の変数がすでにある場合は、その変数が名前を優先します。
 
 `{{lastGenerationType}}`の値は単純なラベルです。アプリで実際に見られる値には`normal`、`continue`、`regenerate`、`impersonate`、`guided`、`autonomous`、`turn_game`、`preview`、`game_setup`、`lorebook_scan`、`retry_agents`などがあります。今後増える可能性があるので、固定の一覧ではなく例として考えてください。
 
@@ -134,7 +134,7 @@ Outletマクロは、プリセットのプロンプトのセクションと、Co
 
 > **注:** `{{lorebooksize::ID}}`は非推奨です。エントリーを自動で並べるには、代わりに**Lorebook Writer**で**Growing**(増加順)を選んでください。
 
-`{{lorebooksize::ID}}`は指定IDのロアブック内のエントリー総数に展開されます。`ID`はそのロアブックのIDに置き換えてください。IDは**Lorebooks**(ロアブック)パネルからコピーできます。たとえばIDが`V1StGXR8_Z5jdHi6B-myT`で151件を含む場合、`{{lorebooksize::V1StGXR8_Z5jdHi6B-myT}}`は`151`になります。
+`{{lorebooksize::ID}}`は指定IDのロアブック内のエントリー総数に展開されます。`ID`はそのロアブックのIDに置き換えてください。IDをコピーするには、ロアブックを開いて**Copy lorebook ID**(ロアブックIDをコピー)をクリックします。たとえばIDが`V1StGXR8_Z5jdHi6B-myT`で151件を含む場合、`{{lorebooksize::V1StGXR8_Z5jdHi6B-myT}}`は`151`になります。
 
 不明なIDは`0`になります。有効、無効、フォルダー内を問わず、すべてのエントリーを数えます。
 

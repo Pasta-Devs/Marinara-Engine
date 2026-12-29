@@ -5,7 +5,7 @@ Eine Charakterkarte ist die Datei, die einen KI-Charakter definiert: wer er ist,
 ## Einen Charakter anlegen
 
 1. Klick in der oberen Navigationsleiste auf **Characters** (Charaktere). Siehst du den Eintrag nicht, öffne zuerst **More** (Mehr).
-2. Klick auf **Neu** (das Plus-Symbol). Das Fenster **Charakter erstellen** öffnet sich.
+2. Klick auf **Add** (Hinzufügen). Das Fenster **Create character** (Charakter erstellen) öffnet sich.
 3. Gib in **Name \*** einen Namen ein. Ein Name ist Pflicht.
 4. Klick auf den runden Avatar-Kreis, um ein Bild hinzuzufügen. Dieser Schritt ist optional.
 5. Klick auf **Charakter erstellen**.
@@ -15,7 +15,7 @@ Die Karte wird mit leeren Feldern gespeichert, und der Character Editor öffnet 
 6. Öffne den Abschnitt **Personality & story** und schreib die **Beschreibung**: wer der Charakter ist. Öffne dann **Greetings & dialogue** und füge eine **Erste Nachricht** hinzu – damit beginnt ein Roleplay-Chat.
 7. Klick in der Kopfzeile auf **Save** (Speichern).
 
-Wenn du bereits eine Kartendatei hast, klick stattdessen auf **Import** (Importieren). Siehe [Charakterkarten importieren und exportieren](import-export.md).
+Wenn du bereits eine Kartendatei hast, klick stattdessen auf **Import / Export** (Importieren / Exportieren). Siehe [Charakterkarten importieren und exportieren](import-export.md).
 
 ### Einen Chat mit deinem Charakter starten
 
@@ -25,7 +25,7 @@ Wähl den Charakter aus, wenn du einen Chat startest. Siehe [Roleplay Mode: Erst
 
 ## Der Character Editor im Überblick
 
-Der Charakter-Editor ersetzt den Chatbereich durch eine ganzseitige Arbeitsfläche. Ein Seitenpanel listet seine Abschnitte in fünf Gruppen auf, und der Editor zeigt jeweils einen Abschnitt. Jeder Abschnitt in der Liste zeigt einen kurzen Status, etwa **Needs a name** oder **3 of 5**. Tippe oben in der Liste in **Find a setting**, um den Abschnitt mit einem bestimmten Feld zu finden. Auf einem schmalen Bildschirm klappt die Liste in ein Panel ein, das du über den Abschnittsnamen oberhalb des Formulars öffnest.
+Der Charakter-Editor ersetzt den Chatbereich durch eine ganzseitige Arbeitsfläche. Ein Seitenpanel listet seine Abschnitte in fünf Gruppen auf. Alle Abschnitte stehen auf einer Seite, durch die du scrollst, und ein Klick auf einen Abschnitt in der Liste bringt dich dorthin. Jeder Abschnitt in der Liste zeigt einen kurzen Status, etwa **Needs a name** oder **3 of 5**. Tippe oben in der Liste in **Find a setting**, um den Abschnitt mit einem bestimmten Feld zu finden. Auf einem schmalen Bildschirm klappt die Liste in ein Panel ein, das du über den Abschnittsnamen oberhalb des Formulars öffnest.
 
 | Gruppe | Abschnitte |
 | --- | --- |
@@ -86,7 +86,7 @@ Der Abschnitt **Basics** enthält den Avatar und die Angaben, mit denen du eine 
 
 ## Persönlichkeit und Geschichte
 
-Der Abschnitt **Personality & story** enthält die Felder, die festlegen, wie das Modell den Charakter sieht und spielt. Jedes Feld hat einen Zeichenzähler, der sich beim Schreiben aktualisiert.
+Der Abschnitt **Personality & story** enthält die Felder, die festlegen, wie das Modell den Charakter sieht und spielt. Jedes Feld zeigt seine geschätzte Größe in Tokens (kleine Textstücke, die das Modell liest).
 
 | Feld | Was du schreibst | Geht an die KI |
 | --- | --- | --- |
@@ -159,7 +159,7 @@ Bevor du anfängst: Richte eine funktionierende Textverbindung ein. Siehe [Verbi
 3. Klick auf den Zauberstab des Feldes. Marinara fordert 100–300 Wörter für dieses Feld an und nutzt deinen Text als Ausgangspunkt. Für Beispieldialog werden beispielhafte Dialogwechsel angefordert. **Erste Nachricht** und jede **Alternative Begrüßung** fordern eine einzelne Eröffnungsnachricht an, die deine Antwort offenlässt. Für **Public Face** gibt es keine Wortvorgabe: Der Zauberstab schreibt den Rest der Karte ohne die privaten Teile um, sodass die Länge deiner Karte folgt. Im Tab **Bild-Tags** unter **Aussehen** wandelt der Zauberstab das Aussehen der Karte stattdessen in eine Zeile mit Bild-Tags um. Siehe [Bild-Tags mit dem Zauberstab erstellen](#image-tags-from-the-wand).
 4. Bearbeite das Ergebnis und klick dann auf **Save**.
 
-Der Zauberstab verwendet deine Standard-Textverbindung für Agenten oder, falls es keine gibt, deine Standard-Textverbindung. Eine eingerichtete Ausweichverbindung für Agenten gilt weiterhin.
+Der Zauberstab verwendet das Modell mit der Aufgabe **Agents** (Agenten) in **Connections** (Verbindungen) oder, falls es keines gibt, das **Main**-Modell. Schlägt dieses Modell fehl, springt das ein, das du unter **If it fails** (falls es fehlschlägt) festgelegt hast.
 
 Der Zauberstab ersetzt nur das gewählte Feld in deinem ungespeicherten Entwurf. Schlägt die Generierung fehl, bleibt dein Text erhalten. Bearbeitest du das Feld während des Wartens oder wechselst zu einer anderen Karte, überschreibt ein verspätetes Ergebnis deine Arbeit nicht. Für den Zauberstab brauchst du Professor Mari nicht.
 
@@ -200,7 +200,7 @@ Bevor du anfängst: Füg eine Verbindung zur Bildgenerierung hinzu. Die Schaltfl
 5. Klick auf **Generate**. Für einen weiteren Versuch klick auf **Regenerate**.
 6. Gefällt dir das Ergebnis, klick auf **Use Avatar**.
 
-Die Bildgröße stammt aus der Bildgröße **Porträts** in den Einstellungen zur Bildgenerierung. Standardmäßig sind das 1024 mal 1024. Ist **Medien-Prompts vor dem Senden aussetzen** an, erscheint vor jeder Anfrage ein Prüfschritt für den Prompt.
+Die Bildgröße stammt aus der Bildgröße **Porträts** in den Einstellungen zur Bildgenerierung. Standardmäßig sind das 1024 mal 1024. Ist **Bild- und Video-Prompts prüfen** an, erscheint vor jeder Anfrage ein Prüfschritt für den Prompt.
 
 <a id="voice-tab"></a>
 

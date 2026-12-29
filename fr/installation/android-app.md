@@ -33,7 +33,7 @@ L'application demande ton âge une seule fois. Si les conditions changent plus t
 
 La prochaine fois que tu ouvriras l'application, elle démarrera Marinara toute seule.
 
-Tes chats et tes personnages restent sur le téléphone. Seule l'application peut ouvrir ce Marinara. Un navigateur ou un autre appareil ne le peut pas.
+Tes chats et tes personnages sont enregistrés sur le téléphone. Seule l'application peut ouvrir ce Marinara. Un navigateur ou un autre appareil ne le peut pas.
 
 Si ça n'a pas marché :
 
@@ -73,11 +73,12 @@ Certaines choses ne fonctionnent pas quand Marinara tourne sur le téléphone lu
 | Le modèle intégré, la reconnaissance vocale locale et les voix intégrées | Utilise un compte auprès d'un service. |
 | Les abonnements Claude, ChatGPT et Grok | Utilise une clé API. Les abonnements ont besoin d'un programme sur un ordinateur. |
 | Les agents sans version pour téléphone, comme Calls, Noodle et Slurp | Regarde dans **Agent Organizer** (organisateur d'agents). Il affiche **No phone version yet** pour ces agents. |
+| Télécharger des cartes de personnage et des lorebooks dans Marinara | Télécharge le fichier dans ton navigateur, puis [importe-le](../characters/import-export.md#importing-a-character). |
 | Créer des sprites, supprimer des arrière-plans et retoucher des images | Fais-le sur un ordinateur. |
 | Importer un dossier SillyTavern entier | Importe les personnages, les chats, les presets et les lorebooks un par un. |
 | Le travail de Professor Mari sur les fichiers du programme | Il n'y a pas de solution de remplacement. Elle crée et modifie toujours des personnages, des personas, des lorebooks et des presets. |
 | Les extensions d'autres personnes | Utilise un Marinara sur un ordinateur. Celles que Professor Mari écrit pour toi sur le téléphone fonctionnent. |
-| Le multijoueur, les fenêtres séparées et le fichier `.env` des réglages du serveur | Utilise un Marinara sur un ordinateur. |
+| Le multijoueur, la recherche de GIF, les fenêtres séparées et le fichier `.env` des réglages du serveur | Utilise un Marinara sur un ordinateur. |
 
 Les outils personnalisés qui exécutent un script fonctionnent sur le téléphone, mais ils sont désactivés au départ. Active **Run custom script tools** (exécuter les outils de script personnalisés) dans **Settings → Advanced → Custom Script Tools** (Paramètres → Avancé → Outils de script personnalisés).
 
@@ -85,7 +86,7 @@ Quand l'application affiche un Marinara qui tourne sur un autre appareil, c'est 
 
 Quand Marinara tourne sur le téléphone lui-même, tu peux désactiver deux téléchargements en arrière-plan dans **Settings → Advanced → Background Requests** (Paramètres → Avancé → Requêtes en arrière-plan). **Marinara notices** (avis de Marinara) est le téléchargement, toutes les heures, des [avertissements des mainteneurs](../CONFIGURATION.md#marinara-notices), par exemple sur un problème de sécurité. **Background model list refresh** (actualisation des listes de modèles en arrière-plan) est le téléchargement quotidien des [listes de modèles de tes services en ligne](../CONFIGURATION.md#background-model-list-refresh). Après avoir activé ou désactivé le second, ferme l'application et rouvre-la.
 
-Quand Marinara tourne sur le téléphone lui-même, il pose une question une seule fois par service d'IA avant que tes chats y partent. La question est **Send your chats to …?** (envoyer tes chats à … ?) avec le nom du service. Touche **Allow** (autoriser) pour accepter. Si tu touches **Not now** (pas maintenant), rien n'y est envoyé. Pour changer ta réponse, ouvre **Connections** (Connexions), touche **⋯** sur le compte, choisis **Edit account** (modifier le compte) et regarde sous **What this phone sends** (ce que ce téléphone envoie). Il n'y a pas de question pour un modèle sur ton téléphone ou sur ton réseau domestique. La même question apparaît quand tu traduis un message pour la première fois avec Google Translate ou DeepL. Cette réponse se change dans **Chat Settings** (réglages du chat), sous **Translation** (traduction).
+Quand Marinara tourne sur le téléphone lui-même, il pose une question une seule fois par service d'IA avant que tes chats y partent. La question est par exemple **Send your chats to …?** (envoyer tes chats à … ?) avec le nom du service. Touche **Allow** (autoriser) pour accepter. Si tu touches **Not now** (pas maintenant), rien n'y est envoyé. Pour changer ta réponse, ouvre **Connections** (Connexions), touche **⋯** sur le compte, choisis **Edit account** (modifier le compte) et regarde sous **What this phone sends** (ce que ce téléphone envoie). Il n'y a pas de question pour un modèle sur ton téléphone ou sur ton réseau domestique. La même question apparaît quand tu traduis un message pour la première fois avec Google Translate ou DeepL. Cette réponse se change dans **Chat Settings** (réglages du chat), sous **Translation** (traduction). Pour les autres services que tu configures toi-même, comme le [miroir Discord](../integrations/discord-mirror.md) ou le webhook d'un outil personnalisé, il n'y a pas de question.
 
 ### Changer l'icône de l'application
 
@@ -151,7 +152,7 @@ Avant de commencer, [installe l'application](#install-the-app). Libère de la pl
 1. Démarre Marinara dans Termux et ouvre `http://127.0.0.1:7860` dans Chrome sur le même téléphone. Si tu as modifié `PORT` ou `HOST`, ou défini un certificat (`SSL_CERT`), ouvre plutôt l'adresse que Termux affiche après `Local browser URL`. Si cette ligne manque, ouvre celle qui suit `Starting Marinara Engine on`.
    Si tu utilises l'APK Termux, touche **Open in browser** (ouvrir dans le navigateur) dans son lanceur, puis **Retry connection** (réessayer la connexion). N'utilise pas la fenêtre de l'APK elle-même, car elle ne peut pas enregistrer la sauvegarde.
 2. Attends que Marinara ait terminé ses réponses et ses images. Ouvre ensuite **Settings → Data → Backup & Restore** et touche **Download Backup**. Chrome enregistre dans Téléchargements un fichier dont le nom est `marinara-backup-` suivi de la date.
-3. Ouvre l'application Android et touche **Start Marinara Engine**. Va dans **Paramètres → Données → Sauvegarde et export**, touche **Importer un profil (JSON/ZIP)** et choisis le fichier. L'application liste ce qu'elle a trouvé. Touche **Importer** et attends **Import du profil terminé avec des avertissements**. Les avertissements indiquent les éléments importés qui sont désactivés.
+3. Ouvre l'application Android et touche **Start Marinara Engine**. Va dans **Paramètres → Données → Sauvegarde et restauration**, touche **Importer un profil (JSON/ZIP)** et choisis le fichier. L'application liste ce qu'elle a trouvé. Touche **Importer** et attends **Import du profil terminé avec des avertissements**. Les avertissements indiquent les éléments importés qui sont désactivés.
 4. Saisis à nouveau tes clés API, active ce que tu veux utiliser et réinstalle tes agents.
 5. Avant de supprimer Termux, vérifie que tout a été importé, car supprimer Termux supprime aussi ses données. Regarde tes chats et tes images. Ouvre ensuite le fichier de sauvegarde dans une application de gestion de fichiers et lis le `RESTORE.txt` qu'il contient. Si Marinara n'a pas pu lire un fichier ou un dossier, la note se termine par un avertissement qui le nomme, et cette partie n'a pas été importée. Quand rien ne manque, supprime le fichier de sauvegarde de Téléchargements ou déplace-le en lieu sûr. Il contient tous tes chats et tes clés API enregistrées.
 

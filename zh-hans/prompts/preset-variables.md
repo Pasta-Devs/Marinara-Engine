@@ -25,7 +25,8 @@
 5. 填写 **Question (shown to user)**(向用户展示的提问)。用户挑选时会读到它。
 6. 编辑 **Options**(选项) 列表。每个选项都有 **Label**(标题)，即用户看到的文字，还有 **Value**(值)，即插入提示词的文本。值留空就什么都不插入。
 7. 在 **Presentation**(呈现方式) 下，选择 **Auto**、按钮样式（**Radios** 或 **Checkboxes**）或紧凑样式（**Dropdown** 或 **Listbox**）。打开 **Alphabetical option display**(选项按字母排序显示)，选项就会按标题排序。
-8. 按 <kbd>Escape</kbd> 或点击 **Done**(完成)。改动会自动保存，底部写着“Changes auto-save. Press Escape to close.”
+
+改动会自动保存。值比较长时，**Expand value editor**(展开值编辑器) 会打开一个更大的窗口。按 <kbd>Escape</kbd> 或点击 **Done**(完成) 关闭它。
 
 现在，在某个提示词小节里写上花括号名字。举个例子，在一个小节里放上 `{{tone}}`，再建一个名为 `tone` 的变量，给它一个 **Gentle** 选项和一个 **Harsh** 选项。用户选了 **Harsh**，这个小节就会收到它的值。
 
@@ -40,9 +41,9 @@
 1. 为每个变量选一个值。
 2. 点击 **Confirm Choices**(确认选择)。
 
-其他按钮：
+其他控件：
 
-- **Save as default**(保存为默认) 把你的选择存到预设上，下次会预先填好。
+- **Save as default**(保存为默认) 是一个开关。点击 **Confirm Choices**(确认选择) 之前先打开它，就会把你的选择存到预设上，下次会预先填好。
 - **Skip**(跳过) 关闭窗口，不保存。
 
 只要还有单选变量没有取值，**Confirm Choices** 就一直不可用。**Boolean toggle** 和 **Multi-select** 变量无需选择。切换到别的预设，会清空你对旧预设做的选择。

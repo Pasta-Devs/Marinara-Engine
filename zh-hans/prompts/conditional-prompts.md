@@ -139,7 +139,7 @@ Before replying, write your plan inside <plan></plan> tags.
 
 条件可以向你的 Decision 模型询问聊天里正在发生什么。Decision 模型是一个小模型，它读取最近几条消息和你写的陈述，判断陈述是否为真。它从不往聊天里写内容。这样，预设、角色卡、世界书条目或智能体提示词就能只在适用的回合发送某条指令。
 
-开始之前：先在 **Connections**(连接) 面板的 **Decision model**(判定模型) 下选好一个 Decision 模型。它是什么、怎么挑，见 [Decision 模型](../connections/decision-models.md)。要决定整个世界书条目是否激活，改用条目的 [Decision](../lorebooks/entries.md#decision-activation) 字段。
+开始之前：先在 **Connections**(连接) 面板的 **Jobs**(分工) 选项卡里点击 **Decision**(判定)，选好一个模型。它是什么、怎么挑，见 [Decision 模型](../connections/decision-models.md)。要决定整个世界书条目是否激活，改用条目的 [Decision](../lorebooks/entries.md#decision-activation) 字段。
 
 它可以回答是或否（`decision:`），也可以从几个答案中选一个（`decision_choice:`）；能读取图片的内置模型还可以查看聊天里的图片和视频片段。各种答案类型和更多示例，见[判定模型能回答什么](../connections/decision-models.md#what-a-decision-model-can-answer)。
 
@@ -289,7 +289,7 @@ Describe the new weather in a sentence.
 
 测试措辞的方法：
 
-1. 在 **Decision model** 下选择一个模型，点击 **Test**(测试)。这会用固定样本检查连接，不会测试你的陈述。
+1. 在 **Connections** 面板的 **Jobs** 选项卡里，点击 **Decision** 旁边的滑块图标，再点击 **Test**(测试)。如果是账号里的模型，则打开该模型的 **Edit model**(编辑模型)，点击 **Test provider**(测试服务商)。这会用固定样本检查连接，不会测试你的陈述。
 2. 把陈述加进提示词，分别发送它应为真和应为假的消息。
 3. 用 **Peek Prompt** 查看发送的是哪个分支。打开 **Decision diagnostics**(决策诊断)，再选择 **Test decisions**(测试决策)，无需生成回复就能拿到新的答案。托管测试可能收费。见[测试 Decision 语句](../chats/peek-prompt.md#testing-decision-statements)。
 4. 调整措辞后再测一次。要查看实际生成时的答案，开启 Debug Mode 或[调试日志](../CONFIGURATION.md#logging-levels)。
@@ -300,7 +300,7 @@ Describe the new weather in a sentence.
 <a id="statement-allowance"></a>
 #### 陈述额度
 
-**Decision model** 下的 **Decision statements per turn** 默认是 32。它不是所有 Decision 请求或花费的统一上限。Marinara 分阶段应用它。
+**Decision settings**(判定设置，**Decision** 旁边的滑块图标) 里的 **Decision statements per turn** 默认是 32。它不是所有 Decision 请求或花费的统一上限。Marinara 分阶段应用它。
 
 1. 主聊天提示词的陈述在额度内规划。世界书判定使用剩下的部分。
 2. 在回复之前或与回复同时运行的智能体，会和主提示词合并规划，再次使用这份额度。这个阶段不扣除世界书已用的部分，所以总量可能超过设置值。
@@ -337,7 +337,7 @@ Marinara 通常会在同一回合、同一 Decision 模型下复用成功的答�
 4. 规划阶段的陈述太多，超过了额度。
 5. 它回答了，但低于阈值。这通常是措辞的问题。
 
-看看 **Test** 报告了什么，再用 **Peek Prompt** 查看实际发送的分支。它会列出还没有答案的陈述，这些陈述按否处理。日志级别设为 debug 时，会记录每条陈述、它的答案以及是否按是处理。见[日志级别](../CONFIGURATION.md#logging-levels)。预设结构通常不是问题所在。常见原因是陈述的措辞，或者某个分支包含了提示词每次都需要的文字。
+看看 **Test** 或 **Test provider** 报告了什么，再用 **Peek Prompt** 查看实际发送的分支。它会列出还没有答案的陈述，这些陈述按否处理。日志级别设为 debug 时，会记录每条陈述、它的答案以及是否按是处理。见[日志级别](../CONFIGURATION.md#logging-levels)。预设结构通常不是问题所在。常见原因是陈述的措辞，或者某个分支包含了提示词每次都需要的文字。
 
 ## 相关指南
 

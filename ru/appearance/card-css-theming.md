@@ -140,7 +140,7 @@ Marinara переписывает ваш код CSS так, чтобы он до
 | `[data-card-css] p`, `[data-card-css] span` | Абзацы и строчные элементы span внутри текста. |
 | `[data-grouped]` | Сообщения-продолжения от того же персонажа. Только в режиме Conversation. Для первого сообщения в группе используйте `[data-card-css]:not([data-grouped])`. |
 
-Чтобы сменить раскладку, откройте **Settings → Appearance → Conversation** (настройки → оформление → Conversation), затем **Conversation Display**, затем **Chat Layout**. В раскладке **Linear** пузыря нет, поэтому оформляйте `.mari-message-content` (текст) и `[data-card-css]` (строку).
+Чтобы сменить раскладку, откройте **Settings → Appearance → Conversation Presentation → Chat Layout** (настройки → оформление → представление Conversation → раскладка чата). В раскладке **Linear** пузыря нет, поэтому оформляйте `.mari-message-content` (текст) и `[data-card-css]` (строку).
 
 Оформленный пузырь:
 
@@ -162,7 +162,7 @@ Marinara переписывает ваш код CSS так, чтобы он до
 
 ### Индикатор набора текста
 
-В раскладке **Linear** режима Conversation, пока персонаж пишет, показывается строка "(name) is typing...".
+В раскладке **Linear** режима Conversation, пока персонаж пишет, показывается строка "(name) is typing…".
 
 | Селектор | На что нацелен |
 | --- | --- |

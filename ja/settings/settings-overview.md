@@ -44,7 +44,7 @@
 
 | セクション | 制御する内容 |
 | --- | --- |
-| **App Behavior** | 言語、削除時の安全確認、表示と非表示のスイッチ。[App Behavior](#app-behavior)を参照してください。 |
+| **App Behavior** | 言語、チャットの**Help**ボタン、実績、**Music Player**。[App Behavior](#app-behavior)を参照してください。 |
 | **Notifications** | 通知音、ブラウザーとAndroidの通知、ntfyによるプッシュ通知。[Notifications](#notifications)を参照してください。 |
 | **Responses** | ストリーミング、トリミング、**Messages per page**。[メッセージの送信とストリーミング](../chats/sending-and-streaming.md)を参照してください。 |
 | **Input & Editing** | **Send on Enter**、**Quick replies**、スワイプと編集のショートカット。[Input and Editing](#input-and-editing)を参照してください。 |
@@ -56,11 +56,10 @@
 | --- | --- |
 | **Language** | 画面の表示言語を設定します。モデルへのプロンプトやチャットの内容は変わりません。まだ翻訳されていないテキストは英語で表示されます。アラビア語では右から左に読むレイアウトになります。新しくインストールしたときは、最初に言語を尋ねられます。デフォルトは英語です。 |
 | **Documentation Language** | 組み込みのガイドの言語を設定します。下記を参照してください。デフォルトは英語です。 |
-| **Confirm before deleting** | チャット、キャラクター、その他の項目を完全に削除する前に、Marinaraが確認します。デフォルトはオンです。 |
-| **Hide chat Help button** | Conversation、Roleplay、Gameのチャットから**Help**ボタンを隠します。デフォルトはオフです。 |
+| **Chat Help button** | Conversation、Roleplay、Gameのチャットに**Help**ボタンを表示します。デフォルトはオンです。 |
 | **Show Android status bar** | 時刻、バッテリー、通知アイコンをMarinaraの上に表示したままにします。Androidアプリでだけ働きます。デフォルトはオフです。 |
 | **Achievements** | 実績を記録し、解除の通知、ホームのブックマーク、ウィジェットを表示します。[実績](../home/achievements.md)を参照してください。デフォルトはオンです。 |
-| **Music Player** | コンパクトなMusic Playerを表示します。**Agents → Agent Organizer**の**Music DJ**エージェントが必要で、インストールするまでグレー表示のままです。[Music DJ](../media/music.md)を参照してください。デフォルトはオンです。 |
+| **Music Player** | コンパクトなMusic Playerを表示します。**Agents → Agent Organizer**の**Music DJ**または**Procedural Music**エージェントが必要で、どちらかをインストールするまでグレー表示のままです。[Music DJ](../media/music.md)を参照してください。デフォルトはオンです。 |
 
 **General → Search and Professor Mari**を開くと、その場で設定を変更できます。SearchとMariの設定ボタンからも、それぞれのウィンドウで同じ項目を開けます。[Professor Mari](../home/professor-mari.md)を参照してください。
 
@@ -96,7 +95,7 @@ Marinaraは、通知に標準の音を鳴らします。自分の音を使うに
 何を通知するかは、2つのスイッチで選びます。
 
 - **Messages characters send on their own**(キャラクターが自分から送るメッセージ): 何も送らなくてもキャラクターが書く、Conversationのメッセージです。どのデバイスでもMarinaraを開いていないあいだも、サーバーがこのメッセージを書きます。
-- **Replies you started, when you closed Marinara before they finished**(完了前にMarinaraを閉じた、自分で始めた返信): 返信が保存される前にMarinaraを閉じたか、ページを離れた場合にだけ通知します。Marinaraを開いているあいだは、Marinara自身の通知が知らせます。
+- **Replies that finish after I close Marinara**(Marinaraを閉じたあとに完了した返信): 返信が保存される前にMarinaraを閉じたか、ページを離れた場合にだけ通知します。Marinaraを開いているあいだは、Marinara自身の通知が知らせます。
 
 通知には、誰が書いたかと「Open Marinara to read it.」が表示されます。**Show a message preview**(メッセージのプレビューを表示)をオンにすると、その代わりに返信の冒頭を最大200文字まで送ります。通知をタップすると、**Marinara address**(Marinaraのアドレス)でチャットが開きます。これは、通知をオンにしたときに使っていたアドレスです。スマートフォンから別のアドレスでMarinaraに接続する場合は、このアドレスを変更してください。
 
@@ -118,10 +117,10 @@ Marinaraは、通知に標準の音を鳴らします。自分の音を使うに
 | **Speech-to-text** | チャットの入力欄にマイクのボタンを表示します。 |
 | **Intuitive swipe navigation** | 矢印キーや画面のスワイプで、スワイプ(1つのメッセージに残した複数の回答)を切り替えます。 |
 | **Reroll past the newest swipe** | いちばん新しいスワイプの先へ進んだときに、新しい返信を生成します。 |
-| **Up arrow edits last message** | 入力欄が空の状態でUp Arrowを押すと、直前のメッセージを編集できます。 |
+| **Up arrow edits last message** | 入力欄が空の状態でUp Arrowを押すと、自分のものでもキャラクターのものでも、最新のメッセージを編集できます。 |
 | **Double-click edits messages in Roleplay**(ダブルクリックでメッセージを編集) | Roleplayのメッセージをダブルクリックすると編集できます。 |
 
-**Responses**セクションには、**Enable streaming**、**Streaming speed**、**Trim incomplete sentences from the response**、**Add a new line before /continue text**(デフォルトでオン)、**Messages per page**があります。[メッセージの送信とストリーミング](../chats/sending-and-streaming.md)を参照してください。メッセージの操作については、[メッセージの操作](../chats/messages.md)を参照してください。
+**Responses**セクションには、**Stream responses**、**Streaming speed**、**Trim incomplete sentences from the response**、**Add a new line before /continue text**(デフォルトでオン)、**Messages per page**があります。[メッセージの送信とストリーミング](../chats/sending-and-streaming.md)を参照してください。メッセージの操作については、[メッセージの操作](../chats/messages.md)を参照してください。
 
 ### Text Rules
 
@@ -145,10 +144,10 @@ Marinaraは、通知に標準の音を鳴らします。自分の音を使うに
 | セクション | 内容 | 詳しい情報 |
 | --- | --- | --- |
 | **Engine in This App**(このアプリのEngine) | スマートフォンのアプリが開くEngineを、スマートフォン内か別のデバイス上かで選びます。スマートフォンのアプリのみです。 | [Androidアプリ](../installation/android-app.md#switch-between-your-phone-and-another-device)、[iPhoneとiPadのアプリ](../installation/iphone-app.md#switch-between-your-iphone-and-another-device) |
-| **Access**(アクセス) | ほかのデバイスからMarinaraを開くためのログインです。スマートフォンのアプリにはありません。 | [リモートアクセス](../REMOTE_ACCESS.md) |
-| **Multiplayer**(マルチプレイヤー) | 共有セッションのホストと参加です。スマートフォンのアプリにはありません。 | [マルチプレイヤー](multiplayer.md) |
+| **Access**(アクセス) | ほかのデバイスからMarinaraを開くためのログインです。Marinaraがスマートフォン自体で動いているあいだは表示されません。 | [リモートアクセス](../REMOTE_ACCESS.md) |
+| **Multiplayer**(マルチプレイヤー) | 共有セッションのホストと参加です。Marinaraがスマートフォン自体で動いているあいだは表示されません。 | [マルチプレイヤー](multiplayer.md) |
 | **Features**(機能) | サーバーのオプションの動作です。デフォルトではすべてオフです。 | [機能スイッチ](features.md) |
-| **Server & Updates**(アップデート) | 管理者アクセス、サーバーの再起動、アップデート、**Refresh App**(アプリを更新)です。スマートフォンのアプリでは、このセクションは**App Version**(アプリのバージョン)です。 | [Marinara Engineのアップデート](../UPGRADING.md)と[管理者アクセス](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) |
+| **Server & Updates**(アップデート) | 管理者アクセス、サーバーの再起動、アップデート、**Refresh App**(アプリを更新)です。Marinaraがスマートフォン自体で動いているあいだは、このセクションは**App Version**(アプリのバージョン)です。 | [Marinara Engineのアップデート](../UPGRADING.md)と[管理者アクセス](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) |
 | **Source mode**(ソースモード) | ソースコードのコピーからデスクトップアプリを実行します。デスクトップアプリのウィンドウのみです。 | [デスクトップアプリ](../installation/desktop-app.md#turn-on-source-mode) |
 | **Debug & Support**(デバッグとサポート) | サポート用の診断情報、デバッグログ、サーバーのコンソールです。 | [デバッグとサポート](#debug-and-support) |
 | **Background Requests**(バックグラウンドのリクエスト) | Marinaraをスマートフォン自体で実行するとき、お知らせとモデル一覧のバックグラウンド更新をオフにします。 | [Marinaraのお知らせ](../CONFIGURATION.md#marinara-notices) |
@@ -196,10 +195,13 @@ Marinaraはほとんどの設定をサーバーに保存します。そのため
 
 いちばん新しい変更が優先されます。変更の直後に2台目のデバイスでMarinaraを開くと、そちらの古いコピーが、変更内容を上書きすることがあります。デバイスを切り替える前に、少し待ってください。
 
-一部のAppearance設定は画面サイズに依存するため、同期されません。デバイスごとに設定し直してください。
+一部の設定は同期されません。デバイスごとに設定し直してください。
 
 - **Display Size**(画面のテキストの大きさ)と**Chat Font Size**(チャットのテキストの大きさ): **Settings → Appearance → Text & Scale**
-- **Roleplay Avatars**と**Message avatar scale**: **Settings → Appearance → Roleplay Presentation**
+- **Pulse accent colors**、**RGB Mode**、**Tint menus with the accent color**、**Marinara mouse pointer**: **Settings → Appearance → App Style**
+- **Roleplay Avatars**、**Message avatar scale**、**Simplify Roleplay effects**: **Settings → Appearance → Roleplay Presentation**
+- **Send on Enter**: **Settings → General → Input & Editing**
+- **Debug mode**: **Settings → Advanced → Debug & Support**
 
 [外観の設定](../appearance/appearance-settings.md)を参照してください。サーバーに接続できないときは、アプリは手元の設定で動き続け、次に変更したときに再送を試みます。
 

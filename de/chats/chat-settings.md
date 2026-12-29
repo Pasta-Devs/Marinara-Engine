@@ -76,7 +76,7 @@ Welche Abschnitte du siehst, hängt vom Chat-Modus ab. Den Abschnitt **Impersona
 - **Function Calling** (Funktionsaufrufe): Lässt das Modell in diesem Chat Tools (Funktionen) nutzen.
 - **Translation** (Übersetzung): Automatische Übersetzung von Nachrichten. Siehe [Nachrichtenübersetzung](../integrations/message-translation.md).
 
-Conversation-Chats haben außerdem die Abschnitte Autonomous Messaging (Charaktere schreiben dir von sich aus zuerst), Commands (Aktionen, die Charaktere selbst ausführen), **Automatische Zusammenfassung** und Notizen. Sie werden in [Conversation Mode: Erste Schritte](../conversation/getting-started.md) beschrieben.
+Conversation-Chats haben außerdem die Abschnitte Autonomous Messaging (Charaktere schreiben dir von sich aus zuerst), Commands (Aktionen, die Charaktere selbst ausführen) und **Automatische Zusammenfassung**. Sie werden in [Conversation Mode: Erste Schritte](../conversation/getting-started.md) beschrieben.
 
 ## Das Modell für einen Chat wählen
 
@@ -111,7 +111,7 @@ Ein Einstellungsprofil ist ein gespeichertes Bündel von Chat-Einstellungen, das
 
 Diese Schaltflächen sitzen in der Titelleiste.
 
-- **Help** (das **?**) blendet Beschriftungen ein, die die Bedienelemente des Chats erklären. Am Telefon schließt es zuerst Chat Settings. Zum Ausblenden schaltest du **Settings → General → App Behavior → Hide chat Help button** ein.
+- **Help** (das **?**) blendet Beschriftungen ein, die die Bedienelemente des Chats erklären. Am Telefon schließt es zuerst Chat Settings. Zum Ausblenden schaltest du **Settings → General → App Behavior → Chat Help button** aus.
 - **Ansicht zurücksetzen** (der kreisförmige Pfeil) fragt nach einer Bestätigung und stellt dann die ursprüngliche Anordnung dieses Chats wieder her. Siehe [Jeder Chat behält seine eigene Anordnung](windows-and-layouts.md#each-chat-keeps-its-own-layout).
 - **Lieblingsanordnung** (der Stern) speichert diese Anordnung für neue Chats. Siehe [Eine Anordnung für neue Chats wählen](windows-and-layouts.md#choose-a-layout-for-new-chats).
 - **Tracker Panel** (der Würfel) schaltet das Panel in einem Roleplay-Chat mit Agenten oder Advanced Memory ein und aus. Am Computer öffnet es sich neben dem Chat. Am Telefon oder Tablet öffnet es eine verschiebbare Schaltfläche. Der Würfel ändert auch die Einstellung Tracker Panel unter **Settings → Appearance**.

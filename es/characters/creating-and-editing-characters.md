@@ -5,7 +5,7 @@ Una tarjeta de personaje es el archivo que define un personaje de IA: quién es,
 ## Crear un personaje
 
 1. Haz clic en **Characters** (Personajes) en la barra de navegación superior. Si no lo ves, abre primero **More** (Más).
-2. Haz clic en **New** (Nuevo, el icono del signo más). Se abre la ventana **Create character** (Crear personaje).
+2. Haz clic en **Add** (Añadir). Se abre la ventana **Create character** (Crear personaje).
 3. Escribe un nombre en **Name \*** (Nombre). El nombre es obligatorio.
 4. Haz clic en el círculo redondo del avatar para añadir una imagen. Este paso es opcional.
 5. Haz clic en **Create character**.
@@ -15,7 +15,7 @@ La tarjeta se guarda con los campos vacíos y se abre el Character Editor.
 6. Abre la sección **Personality & story** (Personalidad e historia) y escribe la **Description**: quién es el personaje. Luego abre **Greetings & dialogue** (Saludos y diálogo) y añade un **First Message**, que es como empieza un chat de Roleplay.
 7. Haz clic en **Save** (Guardar) en el encabezado.
 
-Si ya tienes un archivo de tarjeta, haz clic en **Import** (Importar) en su lugar. Consulta [Importar y exportar tarjetas de personaje](import-export.md).
+Si ya tienes un archivo de tarjeta, haz clic en **Import / Export** (Importar / Exportar) en su lugar. Consulta [Importar y exportar tarjetas de personaje](import-export.md).
 
 ### Empezar un chat con tu personaje
 
@@ -25,7 +25,7 @@ Elige el personaje cuando empieces un chat. Consulta [Modo Roleplay: primeros pa
 
 ## El Character Editor de un vistazo
 
-El Character Editor reemplaza el área de chat con un espacio de trabajo a página completa. Un panel lateral enumera sus secciones en cinco grupos, y el editor muestra una sección a la vez. Cada sección de la lista muestra un estado breve, como **Needs a name** (Necesita un nombre) o **3 of 5** (3 de 5). Escribe en **Find a setting** (Buscar un ajuste) en la parte superior de la lista para encontrar la sección que contiene un campo. En una pantalla estrecha, la lista se pliega en un panel que abres desde el nombre de la sección encima del formulario.
+El Character Editor reemplaza el área de chat con un espacio de trabajo a página completa. Un panel lateral enumera sus secciones en cinco grupos. Todas las secciones están en una misma página por la que te desplazas, y un clic en una sección de la lista te lleva a ella. Cada sección de la lista muestra un estado breve, como **Needs a name** (Necesita un nombre) o **3 of 5** (3 de 5). Escribe en **Find a setting** (Buscar un ajuste) en la parte superior de la lista para encontrar la sección que contiene un campo. En una pantalla estrecha, la lista se pliega en un panel que abres desde el nombre de la sección encima del formulario.
 
 | Grupo | Secciones |
 | --- | --- |
@@ -76,8 +76,8 @@ La sección **Basics** contiene el avatar y los detalles que dan nombre a una ta
 - **Name**. El nombre mostrado. Es `{{char}}` en los prompts (las instrucciones enviadas a la IA), un marcador de posición que Marinara reemplaza por el nombre del personaje.
 - **Creator**. Quién creó la tarjeta, para dar crédito cuando la compartes.
 - **Title / comment** (Título / comentario). Una etiqueta breve como `Modern AU version`, que aparece debajo del nombre.
-- **Other names** (Otros nombres). Apodos, nombres completos o títulos por los que también se conoce al personaje, como `Clark Kent, Kal-El, Mr. Kent`. Escribe varios separados por comas y pulsa <kbd>Enter</kbd> o haz clic en **Add** (Añadir). Los chats de Roleplay pueden mostrarlos con el color del nombre. El Character Tracker vincula con la tarjeta al personaje que sigue bajo uno de esos nombres. Consulta [Colores del personaje](colors-and-stats.md#the-three-colors).
-- **Tags**. Escribe etiquetas en el campo de añadir etiqueta y pulsa <kbd>Enter</kbd> o haz clic en **Add** (Añadir). Separa varias etiquetas con comas. El campo sugiere etiquetas que tu biblioteca ya usa, primero las más usadas. Quita una etiqueta con su X, o quítalas todas con **Remove All** (Quitar todas).
+- **Other names** (Otros nombres). Apodos, nombres completos o títulos por los que también se conoce al personaje, como `Clark Kent, Kal-El, Mr. Kent`. Escribe varios separados por comas y pulsa <kbd>Enter</kbd> o haz clic en **Add**. Los chats de Roleplay pueden mostrarlos con el color del nombre. El Character Tracker vincula con la tarjeta al personaje que sigue bajo uno de esos nombres. Consulta [Colores del personaje](colors-and-stats.md#the-three-colors).
+- **Tags**. Escribe etiquetas en el campo de añadir etiqueta y pulsa <kbd>Enter</kbd> o haz clic en **Add**. Separa varias etiquetas con comas. El campo sugiere etiquetas que tu biblioteca ya usa, primero las más usadas. Quita una etiqueta con su X, o quítalas todas con **Remove All** (Quitar todas).
 - **Talkativeness**. Un control deslizante del 0 al 100 por ciento. Define con qué frecuencia habla este personaje en los chats grupales. El valor predeterminado es 50 por ciento.
 
 <a id="card-tab"></a>
@@ -86,7 +86,7 @@ La sección **Basics** contiene el avatar y los detalles que dan nombre a una ta
 
 ## Personalidad e historia
 
-La sección **Personality & story** contiene los campos que definen cómo el modelo ve e interpreta al personaje. Cada campo tiene un contador de caracteres en tiempo real.
+La sección **Personality & story** contiene los campos que definen cómo el modelo ve e interpreta al personaje. Cada campo muestra su tamaño estimado en tokens (pequeños fragmentos de texto que lee el modelo).
 
 | Campo | Qué escribir | Se envía a la IA |
 | --- | --- | --- |
@@ -159,7 +159,7 @@ Antes de empezar: configura una conexión de texto que funcione. Consulta [Conec
 3. Haz clic en la varita del campo. Marinara pide entre 100 y 300 palabras para ese campo, usando tu texto como detalles de partida. Example Dialogue pide intercambios de ejemplo. **Primer mensaje** y cada **Alternate Greeting** piden un mensaje de apertura que deja tu respuesta en tus manos. **Faceta pública** no tiene un intervalo de palabras. Su varita reescribe el resto de la tarjeta sin las partes privadas, así que la longitud depende de tu tarjeta. En la pestaña **Etiquetas de imagen** de **Apariencia**, la varita convierte la apariencia de la tarjeta en una línea de etiquetas de imagen. Consulta [Etiquetas de imagen con la varita](#image-tags-from-the-wand).
 4. Edita el resultado y luego haz clic en **Save**.
 
-La varita usa tu conexión de texto predeterminada para agentes o, si no hay ninguna, tu conexión de texto predeterminada. Una conexión de respaldo de agentes configurada sigue aplicándose.
+La varita usa el modelo que tiene la tarea **Agents** (Agentes) en **Connections** (Conexiones) o, si no hay ninguno, el modelo **Main** (Principal). Si ese modelo falla, lo sustituye el que hayas elegido en **If it fails** (Si falla).
 
 La varita solo reemplaza el campo elegido en tu borrador sin guardar. Si la generación falla, tu texto se queda. Si editas ese campo mientras esperas, o cambias a otra tarjeta, un resultado tardío no sobrescribe tu trabajo. No necesitas Professor Mari para usar la varita.
 

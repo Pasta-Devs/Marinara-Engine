@@ -8,16 +8,17 @@ O Illustrator é um agente de pós-processamento, então roda depois que a IA te
 
 Ele não desenha a cada mensagem. Depois de criar uma imagem, por padrão ele espera 5 mensagens aceitas do usuário e do assistente antes de poder criar outra. Cada chat de Roleplay pode mudar esse número. Dar swipe ou regenerar uma resposta não faz a contagem avançar. Se ele decidir que um momento não vale uma imagem, pula esse momento.
 
-Ele funciona em chats de Roleplay e de Game Mode. Instalá-lo também adiciona as selfies e as [mensagens em vídeo](../conversation/selfies.md#video-messages) do Conversation. A configuração deste guia é para Roleplay. O Game Mode usa um único botão liga/desliga (veja [Game Mode](#game-mode-the-game-illustrator-toggle)).
+Ele funciona em chats de Roleplay e de Game Mode. Instalá-lo também adiciona as selfies e as [mensagens em vídeo](../conversation/selfies.md#video-messages) do Conversation. A configuração deste guia é para Roleplay. O Game Mode tem um botão liga/desliga e opções próprios (veja [Game Mode](#game-mode-the-game-illustrator-toggle)).
 
 ## Antes de começar
 
 O Illustrator escreve o prompt, mas quem desenha a imagem é um modelo de imagem separado. Você precisa de um. Veja [Provedores de geração de imagens e configuração](image-providers.md).
 
-Há dois jeitos de dar um modelo de imagem a ele.
+Há alguns jeitos de dar um modelo de imagem a ele.
 
 1. Defina a tarefa **Images** na aba **Jobs** (tarefas), no painel **Connections** (conexões).
 2. Ou dê ao Illustrator um modelo de imagem próprio na tela **Open Setup** (abrir a configuração) dele.
+3. Ou escolha um só para este chat na lista **Image model** (modelo de imagem) do cartão do Illustrator, em **Chat Settings**.
 
 Se nenhum modelo de imagem for encontrado, a imagem falha e o aplicativo pede que você escolha um.
 
@@ -36,11 +37,11 @@ Aparece um cartão do **Illustrator** com opções próprias. Os agentes consome
 
 ### Game Mode: o botão Game Illustrator
 
-O Game Mode não tem as opções **Prompt Mode** nem **Prompt Model**. Abra o **Chat Settings** do jogo e ative **Game Illustrator** ("Auto-generate scene illustrations, NPC portraits, and location backgrounds during gameplay").
+O Game Mode não tem o seletor **Prompt Mode**. Abra o **Chat Settings** do jogo, encontre **Illustrator** em **Agents** (agentes) e ative **Game Illustrator**. Ele cria ilustrações de cena, retratos de personagens e planos de fundo de lugares enquanto você joga. As outras opções dele, como **Automatic Visuals** (visuais automáticos) e **Prompt Model** (modelo de prompt), aparecem então logo abaixo.
 
 ## Escolha um estilo de arte
 
-O seletor **Prompt Mode** (que aparece como **Prompt** no cartão) define o estilo de arte de todo prompt que o Illustrator escreve. Um Illustrator novo começa em **Background**.
+O seletor **Prompt Mode** (que aparece como **Prompt** no cartão) define o estilo de arte de todo prompt que o Illustrator escreve. Um Illustrator novo começa em **Illustration**.
 
 | Estilo | O que desenha |
 |---|---|
@@ -78,7 +79,7 @@ As **Negative tags** de um card ou de uma persona chegam ao modelo que escreve o
 
 **Send Avatar References** (enviar avatares como referência) envia ao serviço de imagens os avatares de personagens e personas, ou os sprites deles, como imagens de referência, para que o modelo possa copiar um rosto ou uma roupa. Nem todo serviço aceita essas imagens. Em um chat de Roleplay, é uma lista como **Attach Card Appearance**. Com vídeos incluídos, um clipe cujo **First frame** (primeiro quadro) é **Prompt only** começa com o avatar ou o sprite do personagem, e a opção aparece como **Prompt only (avatar from Send Avatar References)**.
 
-Um personagem ou persona com **Use as reference for illustrations** (usar como referência para ilustrações) ativado, abaixo da [Character Sheet](../characters/sprites.md#character-sheet), envia essa ficha no lugar do avatar. A ficha vai para as ilustrações mesmo com **Send Avatar References** desativado. Nesse caso, só as fichas são enviadas, sem avatares nem sprites.
+Um personagem ou persona com **Use as reference for illustrations** (usar como referência para ilustrações) ativado, abaixo da [Character Sheet](../characters/sprites.md#character-sheet), envia essa ficha no lugar do avatar. A ficha vai para as ilustrações mesmo com **Send Avatar References** desativado. Nesse caso, só as fichas são enviadas, sem avatares nem sprites. Um card assim não precisa de texto em **Aparência** quando a ficha é enviada a um serviço de imagens que copia um personagem de uma imagem, como NovelAI V4.5 e V5, GPT Image ou Gemini: o redator do prompt deixa a aparência por conta da ficha.
 
 **Reference pictures go to** (destino das imagens de referência) define quem recebe as imagens de referência, incluindo as fichas:
 

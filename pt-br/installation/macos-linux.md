@@ -92,8 +92,8 @@ Se não funcionou:
 
 Sempre que você executa `./start.sh` em uma cópia baixada com o Git, o inicializador:
 
-1. Procura uma versão mais nova e atualiza Marinara se encontrar uma.
-2. Confere o Node.js e a versão correta do pnpm.
+1. Confere o Node.js e a versão correta do pnpm.
+2. Procura uma versão mais nova e atualiza Marinara se encontrar uma.
 3. Instala as partes que faltam e recompila o aplicativo se o código mudou.
 4. Inicia o servidor e abre o navegador.
 
