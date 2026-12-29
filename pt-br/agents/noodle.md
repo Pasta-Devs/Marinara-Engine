@@ -17,13 +17,13 @@ Você escreve as publicações à mão, como a sua persona. Também pode clicar 
 
 A atividade do Noodle vem desativada por padrão. Nada é gerado até você convidar um personagem (ou ativar os usuários aleatórios) e clicar em **Refresh timeline**.
 
-> **Observação:** as instruções embutidas que Noodle envia para a IA tratam toda conta da linha do tempo como adulta (18+) e permitem publicações e imagens de conteúdo adulto ou explícito. Para as publicações, você pode mudar isso no **Noodle Prompt** (prompt do Noodle), na página **Advanced** (avançado) das [configurações do Noodle](noodle-settings.md). As instruções para escrever perfis sempre mantêm isso. Se você não quer conteúdo adulto, confira o que cada atualização produz.
+> **Observação:** as instruções embutidas que Noodle envia para a IA tratam toda conta da linha do tempo como adulta (18+) e permitem publicações e imagens de conteúdo adulto ou explícito. Para as publicações, você pode mudar isso no **Noodle prompt** (prompt do Noodle), na página **Advanced** (avançado) das [configurações do Noodle](noodle-settings.md). As instruções para escrever perfis sempre mantêm isso. Se você não quer conteúdo adulto, confira o que cada atualização produz.
 
 ## Abrir o Noodle
 
 Noodle é um pacote de agente para download. Instale-o uma vez.
 
-1. Abra o painel **Agents** (agentes) pelo ícone de estrelinhas, na barra superior, e clique em **Agent Organizer** (organizador de agentes).
+1. Abra o painel **Agents** (agentes) pelo ícone de estrelinhas, na barra superior, e clique em **Agent organizer** (organizador de agentes).
 2. Encontre o **Noodle** e clique em **Get** (obter).
 3. Reinicie o Marinara Engine quando o aplicativo pedir, para que o código de servidor do Noodle possa carregar. Para reiniciar, feche o Marinara e inicie-o de novo do jeito que você costuma iniciá-lo. Veja [Instalação](../INSTALLATION.md).
 4. Abra **Home** (início) e clique na aba **Noodle**, ao lado de **Professor**.
@@ -80,7 +80,7 @@ As notificações exigem uma persona ativa. Sem uma, o painel fica vazio.
 
 Abra **Profile** (perfil) na barra lateral esquerda ou clique no nome ou no avatar de qualquer conta.
 
-O seu próprio perfil tem o botão **Edit Profile** (editar perfil). Mude os campos **Display name**, **@name**, **Bio** e **Location** e depois clique em **Save** (salvar). Você também pode clicar no banner ou no avatar para fazer upload de uma imagem. A IA escreve o perfil de um personagem, e você pode editá-lo do mesmo jeito depois que o personagem for convidado.
+O seu próprio perfil tem o botão **Edit profile** (editar perfil). Mude os campos **Display name**, **@name**, **Bio** e **Location** e depois clique em **Save** (salvar). Você também pode clicar no banner ou no avatar para fazer upload de uma imagem. A IA escreve o perfil de um personagem, e você pode editá-lo do mesmo jeito depois que o personagem for convidado.
 
 Quando você edita o perfil de um personagem, mais duas configurações aparecem abaixo dos campos. Elas são salvas na hora.
 

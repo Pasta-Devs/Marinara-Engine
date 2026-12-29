@@ -67,7 +67,7 @@ AppImageは、アプリ全体が入った1つのファイルです。システ�
 - **Start fresh**(新しく始める)を選ぶと、空の新しいMarinaraが開きます。
 - **Bring my data**(データを引き継ぐ)を選ぶと、すでにあるインストールからキャラクター、チャット、接続、設定をコピーします。手順は下で説明します。
 
-この質問が表示されるのは、アプリにまだデータがないあいだだけです。あとからデータを移す場合や、別のコンピューターから移す場合は、移行元で**Download Backup**(バックアップのダウンロード)を、このアプリで**Import Profile**(プロファイルをインポート)を使います。[Marinaraのバックアップと復元](../data/backup-and-restore.md)を参照してください。
+この質問が表示されるのは、アプリにまだデータがないあいだだけです。あとからデータを移す場合や、別のコンピューターから移す場合は、移行元で**Download backup**(バックアップのダウンロード)を、このアプリで**Import profile**(プロファイルをインポート)を使います。[Marinaraのバックアップと復元](../data/backup-and-restore.md)を参照してください。
 
 <a id="bring-your-data-from-an-earlier-install"></a>
 
@@ -123,13 +123,13 @@ AppImageは、アプリ全体が入った1つのファイルです。システ�
 
 このコンピューターでモデルを動かす場合は、**Hardware acceleration**をオフにすると、モデルがグラフィックカードのメモリーを使えるようになります。その場合はプロセッサーがウィンドウを描画するため、アプリは[**Reduce motion and effects**](../appearance/appearance-settings.md#other-app-style-controls)(環境アニメーションとエフェクトを減らす)もオンにします。この設定は、同じMarinaraを開くほかのデバイスにも共有されます。
 
-エフェクトを残すには、**Settings → Appearance → App Style**(設定 → 外観 → アプリのスタイル)で**Reduce motion and effects**をオフにします。アプリがもう一度オンにするのは、次に**Hardware acceleration**をオフにしたときだけです。**Hardware acceleration**をオンに戻すと、エフェクトも元に戻ります。ただし、この設定を自分で変更した場合は変わりません。
+エフェクトを残すには、**Settings → Appearance → App style**(設定 → 外観 → アプリのスタイル)で**Reduce motion and effects**をオフにします。アプリがもう一度オンにするのは、次に**Hardware acceleration**をオフにしたときだけです。**Hardware acceleration**をオンに戻すと、エフェクトも元に戻ります。ただし、この設定を自分で変更した場合は変わりません。
 
 Linuxデスクトップにアイコンが表示されない場合は、アプリをもう一度起動するとウィンドウが戻ります。終了するには<kbd>Ctrl</kbd>+<kbd>Q</kbd>を押します。
 
-アプリのアイコンを変えるには、**Settings → Appearance → App Style**の[**App icon**](../appearance/appearance-settings.md#app-icon)(アプリのアイコン)を使います。macOSのメニューバーのアイコンは変わりません。
+アプリのアイコンを変えるには、**Settings → Appearance → App style**の[**App icon**](../appearance/appearance-settings.md#app-icon)(アプリのアイコン)を使います。macOSのメニューバーのアイコンは変わりません。
 
-メニューとアプリ自身のメッセージは、**Settings → General → App Behavior → Language**(設定 → 一般 → アプリの動作 → 言語)で選んだ言語で表示されます。
+メニューとアプリ自身のメッセージは、**Settings → General → App behavior → Language**(設定 → 一般 → アプリの動作 → 言語)で選んだ言語で表示されます。
 
 <a id="update-the-app"></a>
 
@@ -148,9 +148,9 @@ Linuxデスクトップにアイコンが表示されない場合は、アプリ
 
 ## プレリリースのチャンネルに切り替える
 
-アプリには最新のリリースである **Latest Stable** が入っています。**Staging/UAT** のようなプレリリースのブランチに切り替えると、新機能をリリース前に試せます。プレリリース版は未完成の場合があります。
+アプリには最新のリリースである **Latest stable** が入っています。**Staging/UAT** のようなプレリリースのブランチに切り替えると、新機能をリリース前に試せます。プレリリース版は未完成の場合があります。
 
-1. **Settings → Advanced → Server & Updates**(設定 → 詳細 → サーバーと更新)を開き、**Release Channel**(リリースチャンネル)を探します。
+1. **Settings → Advanced → Server & updates**(設定 → 詳細 → サーバーと更新)を開き、**Release channel**(リリースチャンネル)を探します。
 2. チャンネルを選びます。その下の行に、そのチャンネルの説明が出ます。
 3. **Switch channel**(チャンネルを切り替え)をクリックし、アプリの確認で **Accept**(承認)をクリックします。
 4. **Restart now**(今すぐ再起動)をクリックします。次にアプリを起動したときに切り替えるなら **Later**(後で)をクリックします。
@@ -167,13 +167,13 @@ Linuxデスクトップにアイコンが表示されない場合は、アプリ
 
 <a id="go-back-to-latest-stable"></a>
 
-### Latest Stable に戻す
+### Latest stable に戻す
 
-**Release Channel** で **Latest Stable** を選び、**Switch channel** をクリックしてから、アプリを再起動します。次の起動時に、アプリはチャンネルのファイルを削除します。
+**Release channel** で **Latest stable** を選び、**Switch channel** をクリックしてから、アプリを再起動します。次の起動時に、アプリはチャンネルのファイルを削除します。
 
-チャンネルがすでにデータを新しい保存形式で保存している場合、Latest Stable はそのデータを開けないため、アプリは元に戻すことを拒否します。Latest Stable が追いつくまでチャンネルにとどまるか、`storage-backups` のコピーを復元してください。
+チャンネルがすでにデータを新しい保存形式で保存している場合、Latest stable はそのデータを開けないため、アプリは元に戻すことを拒否します。Latest stable が追いつくまでチャンネルにとどまるか、`storage-backups` のコピーを復元してください。
 
-チャンネルのビルドが失敗した場合や起動しない場合、Marinaraはその回だけ Latest Stable で動き、理由を伝えて、次の起動時にもう一度試します。チャンネルと[ソースモード](#let-professor-mari-change-marinaras-own-code)は同時にオンにできません。チャンネルに切り替えるとソースモードはオフになります。
+チャンネルのビルドが失敗した場合や起動しない場合、Marinaraはその回だけ Latest stable で動き、理由を伝えて、次の起動時にもう一度試します。チャンネルと[ソースモード](#let-professor-mari-change-marinaras-own-code)は同時にオンにできません。チャンネルに切り替えるとソースモードはオフになります。
 
 <a id="find-your-data-and-settings"></a>
 
@@ -228,7 +228,7 @@ Windowsでは、2台目のドライブに作った新しいフォルダーは、
    HOST=0.0.0.0
    ```
 
-3. Marinaraの**Settings → Advanced → Server & Updates**(設定 → 詳細設定 → サーバーとアップデート)で、**Restart Server**(サーバーを再起動)をクリックします。
+3. Marinaraの**Settings → Advanced → Server & updates**(設定 → 詳細設定 → サーバーとアップデート)で、**Restart server**(サーバーを再起動)をクリックします。
 4. ログインを設定します。[リモートアクセス](../REMOTE_ACCESS.md#option-1-login-recommended)を参照してください。
 
 これで、**Settings → Advanced → Access**(設定 → 詳細設定 → アクセス)に、スマートフォンで開くアドレスとそのQRコードが表示されます。続きの手順は、[スマートフォンやタブレットからのアクセス](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet)を参照してください。
@@ -314,11 +314,11 @@ Windowsでは、2台目のドライブに作った新しいフォルダーは、
 - **Professor Mari**は、プログラムファイルの読み取りや変更、シェルコマンドの実行、ライブラリーのインストールができません。[ソースモード](#let-professor-mari-change-marinaras-own-code)をオンにするまで、アプリには変更できるプログラムファイルがないためです。キャラクター、ペルソナ、ロアブック、プリセットの作成と編集は、これまでどおりできます。
 - **Claude (Subscription)**には、内部で使うプログラムのClaude Codeにサインインしていないあいだ、**Sign in**(サインイン)ボタンが表示されます。このボタンはアプリ自身のウィンドウにだけ表示され、ブラウザーには表示されません。
 - **Claude Code**はアプリに含まれていません。コンピューターにあるClaude Codeが十分に新しければ、Marinaraはそれを使います。そうでなければ、アカウントを初めてテストしたとき、または使ったときに、Marinara自身のコピーをダウンロードします。[MarinaraによるClaude Codeのダウンロード](../connections/subscription-clis.md#when-marinara-downloads-claude-code)を参照してください。
-- **Intelプロセッサーを搭載したMac**では、Memory Recall、音声認識、読み上げの声、アバターの気分リーダーに使う小さなローカルモデルが動きません。最初の3つについては、代わりにサービスのアカウントを使えます。
+- **Intelプロセッサーを搭載したMac**では、Memory recall、音声認識、読み上げの声、アバターの気分リーダーに使う小さなローカルモデルが動きません。最初の3つについては、代わりにサービスのアカウントを使えます。
 - **Speech-to-text**(音声入力のマイク)、つまりチャットの入力欄にあるマイクのボタンは、アプリのウィンドウでは動きません。トレイアイコンのメニューで**Open in browser**(ブラウザーで開く)を選び、ChromeやSafariなど、音声入力に対応したブラウザーで使ってください。Macでは、アプリはマイクをまったく使えません。
 - **スペルチェック**は、WindowsとLinuxではシステムの言語に合わせて動作し、英語、フランス語、ドイツ語、ヒンディー語、韓国語、ポーランド語、ポルトガル語、ロシア語、スペイン語ではインターネット接続なしで使えます。それ以外の言語の場合、Linuxではスペルチェックを使えません。Windowsでは、その言語がインストールされていれば、Windows自身のスペルチェックが使われます。macOSでは、macOS自身のスペルチェックが使われます。
 - **右クリック**で、下線の付いた単語の修正候補か**Add to dictionary**(辞書に追加)を選べます。macOSとWindowsでは、**Add to dictionary**を選ぶと、単語がシステムの辞書にも追加されます。この辞書はほかのプログラムも使います。どのテキスト入力欄でも、右クリックすると**Cut**(切り取り)、**Copy**、**Paste**(貼り付け)を選べます。
-- **アップデート**はアプリ自身が行います。**Settings** には **Release Channel**(リリースチャンネル)はありますが、**Apply Update**(アップデートを適用)はありません。[プレリリースのチャンネルに切り替える](#switch-to-a-pre-release-channel)を参照してください。
+- **アップデート**はアプリ自身が行います。**Settings** には **Release channel**(リリースチャンネル)はありますが、**Apply update**(アップデートを適用)はありません。[プレリリースのチャンネルに切り替える](#switch-to-a-pre-release-channel)を参照してください。
 
 ## アプリをアンインストールする
 

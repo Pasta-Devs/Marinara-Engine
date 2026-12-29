@@ -128,7 +128,7 @@ docker logs <container> 2>&1 | grep "setup code"
 docker compose pull && docker compose up -d
 ```
 
-用 Podman 时改用 `podman compose`。在应用里，**Settings → Advanced → Server & Updates → Check for Updates**(设置 → 高级 → 服务器与更新 → 检查更新) 会显示镜像标签和这条命令。对于容器，应用没法自己应用更新。
+用 Podman 时改用 `podman compose`。在应用里，**Settings → Advanced → Server & updates → Check for updates**(设置 → 高级 → 服务器与更新 → 检查更新) 会显示镜像标签和这条命令。对于容器，应用没法自己应用更新。
 
 要回到较早的发布版本，在 `docker-compose.yml` 的 `image:` 一行写上它的标签，然后运行 `docker compose up -d`。在这之前先读[回到旧版本](../UPGRADING.md#downgrading-to-an-older-version)。旧构建打不开新构建保存的数据。
 
@@ -159,12 +159,12 @@ lite 镜像的下载体积更小，它基于 Wolfi 构建，那是一个为容�
 | --- | --- |
 | 内置模型 | 无法在自己的硬件上运行 AI 模型。 |
 | 本地嵌入模型 | 没有本地的文本嵌入。 |
-| Memory Recall(记忆功能，即语义搜索) | 它依赖本地嵌入模型。 |
+| Memory recall(记忆功能，即语义搜索) | 它依赖本地嵌入模型。 |
 | 本地 Whisper 语音输入 | 没有本地语音转文字。你可以使用自己的语音识别服务器。 |
 | 内置语音 | 朗读需要语音服务或自有语音服务器。 |
 | 虚拟形象情绪识别 | 2D 和 3D 虚拟形象改为根据词表挑选表情，而不是使用小型本地情绪模型。 |
 
-其余功能都照常可用：聊天、角色扮演、Game Mode、智能体、世界书、角色和远程 AI 服务。想使用 AI 功能，必须为外部服务添加一个账号。见[连接 AI 服务商](../connections/connecting-to-a-provider.md)。
+其余功能都照常可用：聊天、角色扮演、Game mode、智能体、世界书、角色和远程 AI 服务。想使用 AI 功能，必须为外部服务添加一个账号。见[连接 AI 服务商](../connections/connecting-to-a-provider.md)。
 
 ```bash
 docker run -d --name marinara-lite \

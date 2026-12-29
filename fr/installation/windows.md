@@ -117,7 +117,7 @@ L'installateur, son raccourci et `start.bat` laissent les autres appareils de to
 
 ## Mettre à jour Marinara
 
-Chaque fois que tu démarres Marinara depuis le raccourci ou `start.bat`, le lanceur cherche les mises à jour, les installe, recompile et démarre. Tes chats, tes personnages et tes réglages restent en place. Si tu as modifié le code toi-même, le lanceur met tes modifications de côté et les remet en place après la mise à jour. S'il n'y arrive pas, il garde ta version actuelle et affiche une note. Pour le bouton **Apply Update** (appliquer la mise à jour) de l'application, pour sauter une mise à jour et pour les commandes manuelles, voir [Mettre à jour Marinara Engine](../UPGRADING.md#windows).
+Chaque fois que tu démarres Marinara depuis le raccourci ou `start.bat`, le lanceur cherche les mises à jour, les installe, recompile et démarre. Tes chats, tes personnages et tes réglages restent en place. Si tu as modifié le code toi-même, le lanceur met tes modifications de côté et les remet en place après la mise à jour. S'il n'y arrive pas, il garde ta version actuelle et affiche une note. Pour le bouton **Apply update** (appliquer la mise à jour) de l'application, pour sauter une mise à jour et pour les commandes manuelles, voir [Mettre à jour Marinara Engine](../UPGRADING.md#windows).
 
 ## Trouver tes données ou désinstaller
 

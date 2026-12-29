@@ -1,6 +1,6 @@
 # Przedmioty zestawu zasad
 
-Ta strona pomoże ci opisać, co nosi drużyna: kategorie, broń, pancerz, amunicja, łupy, pieniądze, początkowy sprzęt i targi. Jest przeznaczona dla osób piszących zestawy zasad. Zanim zaczniesz, przeczytaj przewodnik [Pisanie zestawów zasad Game Mode](writing-rulesets.md).
+Ta strona pomoże ci opisać, co nosi drużyna: kategorie, broń, pancerz, amunicja, łupy, pieniądze, początkowy sprzęt i targi. Jest przeznaczona dla osób piszących zestawy zasad. Zanim zaczniesz, przeczytaj przewodnik [Pisanie zestawów zasad Game mode](writing-rulesets.md).
 
 Sekcje na tej stronie:
 
@@ -13,7 +13,7 @@ Sekcje na tej stronie:
 - [Broń w walce](#weapons-in-a-fight)
 - [Pancerz i efekty założonych przedmiotów w walce](#armor-and-worn-effects-in-a-fight)
 - [Używanie przedmiotów w walce](#using-items-in-a-fight)
-- [Przedmioty w bitwach Turn-Based i Tactical](#items-in-turn-based-and-tactical-battles)
+- [Przedmioty w bitwach Turn-based i Tactical](#items-in-turn-based-and-tactical-battles)
 - [Łupy](#loot)
 - [Zbieranie surowców i receptury](#gathering-and-recipes)
 - [Zapasy](#supplies)
@@ -102,7 +102,7 @@ Blok trafia do `items` na najwyższym poziomie pliku. Oto blok Ember Roads, niec
   - Monety to pieniądze drużyny, noszone w torbach jak każdy przedmiot (zobacz niżej Pieniądze).
 - `rarityCaps`: opcjonalne, najwyżej jeden na rzadkość. Najwięcej, ile może dać przedmiot wymyślony przez Mistrza Gry przy tej rzadkości: największa wartość każdej statystyki liczbowej wskazanej w `stats`, w jej własnym zakresie i jako liczba całkowita dla statystyki przyjmującej liczby całkowite, oraz `bonus` (Capability API 1.53), największa stała premia, jaką może dodać jeden z jego modyfikatorów działających, gdy przedmiot jest założony lub niesiony. Przy rzadkości z `bonus` premie w kościach są usuwane, bo kości nie da się ograniczyć do liczby. Kary nigdy nie są ograniczane. Limity dotyczą tylko wymyślonych przedmiotów; przedmioty wymienione w twoich katalogach nigdy nie są ograniczane.
 - `propose`: domyślnie `true`. `false` zabrania Mistrzowi Gry wymyślania przedmiotów twojego zestawu zasad.
-- `native`: domyślnie `true`. `false` wyłącza w grach z twoim zestawem zasad własne przedmioty trybu Game Mode, które nie mają typu (zobacz **Co odczytuje przedmioty**). Mistrz Gry nadal może wymyślać przedmioty, opisane słowami twojego zestawu.
+- `native`: domyślnie `true`. `false` wyłącza w grach z twoim zestawem zasad własne przedmioty trybu Game mode, które nie mają typu (zobacz **Co odczytuje przedmioty**). Mistrz Gry nadal może wymyślać przedmioty, opisane słowami twojego zestawu.
 - `freeform`: jak obsługiwany jest przedmiot wpisany przez gracza. `"plain"` (domyślnie) zachowuje go jako przedmiot bez zasad. `"refuse"` dopuszcza tylko przedmioty twojego zestawu zasad.
 - `lootTables` (Capability API 1.63): opcjonalne, do 24. Tabele określające, co zostawiają stworzenia po wygranej walce i co daje `[loot:]` Mistrza Gry (zobacz niżej Łupy).
 - `gathering` (Capability API 1.870): opcjonalne, do 40. Z której tabeli łupów losuje miejsce zbierania surowców na mapie świata (zobacz niżej Zbieranie surowców i receptury).
@@ -140,7 +140,7 @@ Każdy wpis zawiera `item` zamiast `rows` lub `creature`:
 - `category` jest wymagane. `rarity` i `tags` są opcjonalne, a wszystkie trzy wskazują identyfikatory z bloku. Przedmiot może mieć rzadkość tylko wtedy, gdy blok jakieś deklaruje.
 - `stats`: wartości statystyk bloku. Każda jest wartością dopuszczalną dla swojej statystyki.
 - `slots`: ile miejsc każdego rodzaju zajmuje przedmiot, nigdy więcej, niż ma postać.
-- `stack`: najwięcej, ile mieści jeden stos, od 1 do 999 999. Bez tego stos mieści tyle, co każdy stos w trybie Game Mode. Przedmiot z `charges` występuje w stosie pojedynczo.
+- `stack`: najwięcej, ile mieści jeden stos, od 1 do 999 999. Bez tego stos mieści tyle, co każdy stos w trybie Game mode. Przedmiot z `charges` występuje w stosie pojedynczo.
 - `cost`: całkowita liczba `amount` jednej monety, wskazanej przez identyfikator `unit`. Pokazuje go selektor, a Mistrz Gry widzi go obok przedmiotu (zobacz niżej Pieniądze).
 - `sold` (Capability API 1.65): `{ "place": "city" }` wskazuje najmniejszą z miejscowości twojego targu, w której przedmiot jest sprzedawany, i ma pierwszeństwo przed każdą regułą targu. Od 1.69 `sold` może zamiast tego lub dodatkowo określać, ile sztuk miejscowość ma do sprzedania w ciągu dnia (`"limited": 2` lub `"limited": "1d3"`) (zobacz niżej Targi).
 - `service` (Capability API 1.65): `true` dla noclegu, przejazdu, błogosławieństwa: kupowanych jak przedmiot i nigdy nienoszonych. Zakup usługi tylko płaci; nic innego nie umieszcza jej w torbie (dodanie usługi jest odrzucane jako `service`), a selektor pomija usługi. Usługa ma `cost` i nie ma kluczy dotyczących noszenia lub używania (`slots`, `stack`, `binds`, `worn`, `carried`, `requires`, `attack`, `use`, `charges`).
@@ -156,13 +156,13 @@ Przedmiot nie ma `mechanics`: jego działanie zapisuje się w bloku `item`.
 <a id="what-reads-items"></a>
 ## Co odczytuje przedmioty
 
-Wszystko powyższe jest sprawdzane przy imporcie zestawu zasad, a twoje katalogi przedmiotów są dostarczane razem z nim. W grze odczytuje je ekwipunek trybu Game Mode:
+Wszystko powyższe jest sprawdzane przy imporcie zestawu zasad, a twoje katalogi przedmiotów są dostarczane razem z nim. W grze odczytuje je ekwipunek trybu Game mode:
 
 - **Twoje przedmioty są w torbie.** Stos może być jednym z twoich przedmiotów i pozostaje nim, nawet jeśli gracz zmieni jego nazwę. Przycisk **From the ruleset** (z zestawu zasad) w ekwipunku otwiera selektor wszystkich przedmiotów z twoich katalogów, z wyszukiwaniem i filtrami katalogu, a warstwa ukrywająca wpis ukrywa go także tam.
 - **Nazwy odnajdują twoje przedmioty.** Nazwa wpisana przez gracza lub zapisana przez Mistrza Gry w `[inventory: action="add"]`, będąca `label` jednego z twoich przedmiotów, niezależnie od wielkości liter, dodaje ten przedmiot. Gdy dwa przedmioty mają tę samą etykietę, nazwa odnajduje ten, który twoje katalogi wymieniają jako pierwszy.
 - **`stack`** jest przestrzegane: dodanie, ustawienie, połączenie lub przekazanie ponad ten limit wypełnia stos i zaczyna nowy.
 - **`freeform: "refuse"`** zostawia graczowi tylko twoje przedmioty: selektor i nazwy, które są twoimi przedmiotami.
-- **`native: false`** ogranicza Mistrza Gry do twoich przedmiotów i tych, które sam wymyśli. Każda inna nazwa jest odrzucana (`not-ruleset-item`), choć nadal można dodać więcej sztuk przedmiotu, który drużyna już ma. Instrukcje Mistrza Gry o tym informują. Walka nie pyta modelu, co robią przedmioty z ekwipunku, więc w walce działają tylko twoje przedmioty: w walce według zestawu zasad trzymana broń i użycia twoich przedmiotów (zobacz niżej Broń w walce), a w bitwie Turn-Based lub Tactical twoje przedmioty z `use` (zobacz niżej Przedmioty w bitwach Turn-Based i Tactical). To, co wpisuje gracz, nadal podlega `freeform`, a rzeczy niesione przez drużynę w obu przypadkach wracają w nowej sesji.
+- **`native: false`** ogranicza Mistrza Gry do twoich przedmiotów i tych, które sam wymyśli. Każda inna nazwa jest odrzucana (`not-ruleset-item`), choć nadal można dodać więcej sztuk przedmiotu, który drużyna już ma. Instrukcje Mistrza Gry o tym informują. Walka nie pyta modelu, co robią przedmioty z ekwipunku, więc w walce działają tylko twoje przedmioty: w walce według zestawu zasad trzymana broń i użycia twoich przedmiotów (zobacz niżej Broń w walce), a w bitwie Turn-based lub Tactical twoje przedmioty z `use` (zobacz niżej Przedmioty w bitwach Turn-based i Tactical). To, co wpisuje gracz, nadal podlega `freeform`, a rzeczy niesione przez drużynę w obu przypadkach wracają w nowej sesji.
 - **Czym jest przedmiot**, widać na wybranym stosie: jego kategorię, rzadkość i tagi według etykiet, dawane statystyki, opis i pojemność jednego stosu. Selektor pokazuje też jego `cost`. Mistrz Gry widzi każdy twój przedmiot z ekwipunku z kategorią, rzadkością, tagami i statystykami pozostawionymi jako `promptVisible`, np. `Hand axe [Weapon, Common, Thrown; Damage 1d6, Reach close]`.
 
 - **`slots`**: przedmiot zajmujący miejsca może założyć ten, kto go niesie, jeśli ma te miejsca wolne, a po założeniu jednej sztuki z większego stosu trafia ona do osobnego stosu. Ekwipunek pokazuje zajęte miejsca każdej postaci.
@@ -175,7 +175,7 @@ Wszystko powyższe jest sprawdzane przy imporcie zestawu zasad, a twoje katalogi
 - **Działanie broni** widać tak samo ("Attack (Action): Brawn to hit, 1d6 + Brawn cut damage"), a walka oferuje broń, gdy jest trzymana (zobacz niżej Broń w walce).
 - **Działanie użycia przedmiotu** widać tak samo ("Use (Action): heals 1d4 + 1, range 0 paces, used up"), wraz z pozostałymi ładunkami. Oferuje je walka, a także przycisk **Use** (użyj) w ekwipunku i `[inventory: action="use"]` Mistrza Gry (zobacz niżej Używanie przedmiotów w walce i Używanie przedmiotów poza walką).
 
-W bitwie Turn-Based lub Tactical każdy twój przedmiot z `use` robi to, co tam zapisano, a przedmiot bez niego nie jest oferowany (zobacz niżej Przedmioty w bitwach Turn-Based i Tactical). Niezależnie od `native` arkusz może odczytywać twoje przedmioty (niżej), trzymanej broni można używać do ataku w walce według zestawu zasad, z amunicją pobieraną z torby, działanie przedmiotu założonego lub niesionego liczy się w takiej walce (zobacz niżej Pancerz i efekty założonych przedmiotów w walce), przedmiot z `use` jest używany według własnych zasad, w walce i poza nią (zobacz niżej Używanie przedmiotów w walce i Używanie przedmiotów poza walką), a twoje `currencies` są pieniędzmi drużyny (zobacz niżej Pieniądze).
+W bitwie Turn-based lub Tactical każdy twój przedmiot z `use` robi to, co tam zapisano, a przedmiot bez niego nie jest oferowany (zobacz niżej Przedmioty w bitwach Turn-based i Tactical). Niezależnie od `native` arkusz może odczytywać twoje przedmioty (niżej), trzymanej broni można używać do ataku w walce według zestawu zasad, z amunicją pobieraną z torby, działanie przedmiotu założonego lub niesionego liczy się w takiej walce (zobacz niżej Pancerz i efekty założonych przedmiotów w walce), przedmiot z `use` jest używany według własnych zasad, w walce i poza nią (zobacz niżej Używanie przedmiotów w walce i Używanie przedmiotów poza walką), a twoje `currencies` są pieniędzmi drużyny (zobacz niżej Pieniądze).
 
 <a id="items-on-the-sheet"></a>
 ## Przedmioty w arkuszu
@@ -328,7 +328,7 @@ Broń może czymś strzelać i może mieć własną liczbę załadowanych pocisk
 - `ammo`: czym strzela broń, według jednego z `tags` twoich przedmiotów. Każdy atak zabiera `perAttack` (1, gdy nic nie podano) przedmiotów z tym tagiem niesionych przez posiadacza, założonych lub nie, z pierwszego takiego stosu w jego torbie, potem z następnego. Broń jest oferowana tylko wtedy, gdy ma ich dość, a menu walki podaje, ile zostało. Po walce wygranej przez drużynę `recover` (od 0 do 1) tego, co każdy wystrzelił, wraca do stosu, z którego pochodziło: udział jest sumowany przez całą walkę i zaokrąglany w dół raz dla każdego stosu, więc połowa z pięciu strzał wystrzelonych z jednego kołczanu to dwie. Przegrana walka lub ucieczka nic nie zwraca.
 - `clip`: liczba załadowanych pocisków przechowywana w samej broni. `max` to jej pojemność, zapisana wprost lub odczytana ze statystyki liczbowej przedmiotu, a `reload` to budżet zużywany przy przeładowaniu. Atak zużywa to, co załadowane, zamiast brać z torby, a broń jest oferowana tylko wtedy, gdy ma załadowane dość na jeden atak. Opcja **Reload** (przeładowanie) w menu walki zużywa `reload` i ładuje broń: z torby, gdy broń ma `ammo` (tyle, ile torba jeszcze ma, jeśli to mniej), a do pełna, gdy go nie ma. Liczba jest przechowywana na stosie broni w ekwipunku, więc pistolet opróżniony w jednej walce jest pusty także w następnej. Broń, z której nikt jeszcze nie strzelał, jest załadowana; tak samo broń, którą gracz dołoży do stosu kilku takich samych, bo liczba załadowanych pocisków należy do jednej broni. Pocisków z magazynka nie zbiera się po walce, więc `recover` dotyczy broni bez magazynka.
 
-To, co walka wystrzeliwuje, ładuje i zbiera, jest zapisywane w ekwipunku przy każdym kroku, tak jak zdrowie drużyny, a dziennik przygody (Adventure Journal) podaje, co zużyto. Krok, którego stos zniknął lub zawiera mniej, niż zakładała walka, jest odrzucany, tak jak zużyty przedmiot, którego walka nie może znaleźć. Dziennik walki podaje każdy strzał, przeładowanie i zebranie ("Hunting bow: 2 remaining.", "Ada loads 1 into Watch pistol: 1 of 1 loaded."), a szczegóły przedmiotu i wiersz dla Mistrza Gry podają, czym broń strzela i ile mieści: `ammunition Arrow (1 an attack, 50% picked up after a won fight)` i `holds 1, reload (Act)`.
+To, co walka wystrzeliwuje, ładuje i zbiera, jest zapisywane w ekwipunku przy każdym kroku, tak jak zdrowie drużyny, a dziennik przygody (Adventure journal) podaje, co zużyto. Krok, którego stos zniknął lub zawiera mniej, niż zakładała walka, jest odrzucany, tak jak zużyty przedmiot, którego walka nie może znaleźć. Dziennik walki podaje każdy strzał, przeładowanie i zebranie ("Hunting bow: 2 remaining.", "Ada loads 1 into Watch pistol: 1 of 1 loaded."), a szczegóły przedmiotu i wiersz dla Mistrza Gry podają, czym broń strzela i ile mieści: `ammunition Arrow (1 an attack, 50% picked up after a won fight)` i `holds 1, reload (Act)`.
 
 <a id="modes-a-second-weapon-a-floor-and-conditions-on-a-hit"></a>
 ### Tryby, druga broń, minimum obrażeń i stany przy trafieniu
@@ -437,9 +437,9 @@ Przedmiotu można użyć w walce (Capability API 1.59), np. okładu, toniku lub 
 To, co walka zużywa, i pozostawione ładunki są zapisywane w ekwipunku przy każdym kroku, tak jak strzały broni, a dziennik przygody podaje, co zużyto. Dziennik walki podaje każde użycie ("Poultice: 1 of 2 left.", "Dawn bell: 2 of 3 left."). Członek drużyny prowadzony przez Engine leczy tylko kogoś rannego, a nikt nie używa przedmiotu do uderzenia w odchodzącego. Szczegóły przedmiotu i wiersz dla Mistrza Gry podają działanie użycia: "Use (Action): heals 1d4 + 1, range 0 paces, used up" i `use (Act): Steel 7 save negates it, Rattled, 1 of 3 charges`, a szczegóły pokazują pozostałe ładunki. Przedmiot wymyślony przez Mistrza Gry przez `like=` na wzór jednego z twoich jest używany tak jak tamten, łącznie z ładunkami.
 
 <a id="items-in-turn-based-and-tactical-battles"></a>
-## Przedmioty w bitwach Turn-Based i Tactical
+## Przedmioty w bitwach Turn-based i Tactical
 
-Zestaw zasad, który nie rozstrzyga własnych walk, korzysta z bitew Turn-Based i Tactical trybu Game Mode, w których na początku walki model jest pytany, co robią przedmioty z ekwipunku. Działanie twoich przedmiotów nie jest zgadywane: każdy przedmiot z `use` robi to, co zapisano w jego `use`, z użyciem liczb samego Engine, a model jest pytany tylko o przedmioty, które nie są twoje (i o żadne przy `native: false`).
+Zestaw zasad, który nie rozstrzyga własnych walk, korzysta z bitew Turn-based i Tactical trybu Game mode, w których na początku walki model jest pytany, co robią przedmioty z ekwipunku. Działanie twoich przedmiotów nie jest zgadywane: każdy przedmiot z `use` robi to, co zapisano w jego `use`, z użyciem liczb samego Engine, a model jest pytany tylko o przedmioty, które nie są twoje (i o żadne przy `native: false`).
 
 - `heal` leczy, a `attack` rani o część maksymalnego zdrowia celu wyznaczoną ze średniej `amount`: średnia 7, czyli `1d8+3` podstawowej broni, to nieco ponad jedna piąta, nigdy mniej niż jedna dwudziesta i najwyżej całość. W tej skali pomost walki odczytuje liczby wpisu katalogu. `damageType` jest żywiołem.
 - Pierwszy stan w `applies` jest nakładany jako status pod własną nazwą, na swoje `rounds` (2, jeśli ich nie podano), a `buff` lub `debuff` to sam ten status, który podnosi lub obniża obronę jak własne statusy Engine.
@@ -456,7 +456,7 @@ Engine sam oblicza działanie każdego przedmiotu, więc to, co wysyła ekran, n
 <a id="loot"></a>
 ## Łupy
 
-Wygrana walka daje łupy w każdej grze w trybie Game Mode, jednorazowo, do toreb drużyny (bitwa **Narrated** (walka opowiadana) nie daje żadnych). Bez zestawu zasad pochodzą z własnych tabel trybu Game Mode (więcej i rzadszych w trudniejszej grze); tak samo jest w zestawie, który nie deklaruje tabel łupów i zostawia włączone `native`. Zestaw deklarujący tabele łupów daje zamiast tego własne przedmioty, a zestaw z `native: false` i bez tabel nie daje nic.
+Wygrana walka daje łupy w każdej grze w trybie Game mode, jednorazowo, do toreb drużyny (bitwa **Narrated** (walka opowiadana) nie daje żadnych). Bez zestawu zasad pochodzą z własnych tabel trybu Game mode (więcej i rzadszych w trudniejszej grze); tak samo jest w zestawie, który nie deklaruje tabel łupów i zostawia włączone `native`. Zestaw deklarujący tabele łupów daje zamiast tego własne przedmioty, a zestaw z `native: false` i bez tabel nie daje nic.
 
 Wymienia je `lootTables` w bloku `items` (Capability API 1.63), tak jak dary grobowe z Gravewatch:
 
@@ -486,7 +486,7 @@ Wymienia je `lootTables` w bloku `items` (Capability API 1.63), tak jak dary gro
 <a id="gathering-and-recipes"></a>
 ## Zbieranie surowców i receptury
 
-Mapa świata w trybie Game Mode ma otrzymać miejsca zbierania surowców (ziół, rudy, drewna, materiałów z odzysku i łowienia ryb) oraz możliwość wytwarzania rzeczy przez drużynę w obozie w terenie lub w miejskim warsztacie, bez pytania modelu o każdą czynność. To osobne, planowane prace: Capability API 1.870 dodaje deklaracje, które mapa będzie odczytywać, czyli `gathering` i `recipes` w bloku `items`, aby gry z twoim zestawem zasad mogły używać tam twoich własnych przedmiotów. Dopóki mapa świata nie zacznie ich odczytywać, są sprawdzane przy imporcie i nic innego z nich nie korzysta:
+Mapa świata w trybie Game mode ma otrzymać miejsca zbierania surowców (ziół, rudy, drewna, materiałów z odzysku i łowienia ryb) oraz możliwość wytwarzania rzeczy przez drużynę w obozie w terenie lub w miejskim warsztacie, bez pytania modelu o każdą czynność. To osobne, planowane prace: Capability API 1.870 dodaje deklaracje, które mapa będzie odczytywać, czyli `gathering` i `recipes` w bloku `items`, aby gry z twoim zestawem zasad mogły używać tam twoich własnych przedmiotów. Dopóki mapa świata nie zacznie ich odczytywać, są sprawdzane przy imporcie i nic innego z nich nie korzysta:
 
 ```json
 "gathering": [
@@ -505,7 +505,7 @@ Mapa świata w trybie Game Mode ma otrzymać miejsca zbierania surowców (ziół
 ]
 ```
 
-- Pozycja zbierania surowców wskazuje jedną z twoich tabel `lootTables`, tereny, których dotyczy, przez `habitats` (nazwy terenów mapy świata: `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`, `underground`, `urban`, te same nazwy, których używa `habitats` stworzenia), oraz opcjonalnie rodzaje miejsc przez `kinds` (`herb`, `ore`, `timber`, `salvage`, `fish`). Gdy mapa świata zacznie je odczytywać, miejsce wybierze pierwszą pasującą pozycję i wylosuje z jej tabeli, więc wagi, liczby sztuk i kości będą działać tak jak przy łupach, a miejsce, do którego nie pasuje żadna pozycja, będzie dawać własne zwykłe rzeczy trybu Game Mode.
+- Pozycja zbierania surowców wskazuje jedną z twoich tabel `lootTables`, tereny, których dotyczy, przez `habitats` (nazwy terenów mapy świata: `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`, `underground`, `urban`, te same nazwy, których używa `habitats` stworzenia), oraz opcjonalnie rodzaje miejsc przez `kinds` (`herb`, `ore`, `timber`, `salvage`, `fish`). Gdy mapa świata zacznie je odczytywać, miejsce wybierze pierwszą pasującą pozycję i wylosuje z jej tabeli, więc wagi, liczby sztuk i kości będą działać tak jak przy łupach, a miejsce, do którego nie pasuje żadna pozycja, będzie dawać własne zwykłe rzeczy trybu Game mode.
 - Receptura ma `id`, opcjonalne `label`, `station` (`camp` lub `workshop`), do sześciu `inputs` i jeden `output`, każdy będący jednym z twoich przedmiotów jako `<catalog>/<entry>` z `count` (domyślnie 1), oraz opcjonalnie czas potrzebny w grze w minutach (`minutes`).
 - Działanie zebranej lub wytworzonej rzeczy określa `use` jej przedmiotu (zobacz **Używanie przedmiotów poza walką**). Surowy korzeń, który wywołuje chorobę u tego, kto go zje, i uwarzony z niego tonik, który rozgrzewa i leczy, to dwa przedmioty: `use` korzenia szkodzi lub nakłada stan, a toniku leczy.
 
@@ -514,7 +514,7 @@ Engine odrzuca pozycję, której tabeli nie deklarujesz, przedmiot receptury, kt
 <a id="supplies"></a>
 ## Zapasy
 
-W niektórych grach drużyna musi liczyć racje żywnościowe, pochodnie i paszę. Capability API 1.873 dodaje `supplies` do bloku `items`: które z twoich przedmiotów drużyna zużywa w terenie, jak szybko i co się dzieje, gdy ich zabraknie. Podobnie jak zbieranie surowców i receptury, są przeznaczone dla mapy świata trybu Game Mode, nad którą prace są planowane osobno. Dopóki mapa ich nie odczytuje, są sprawdzane przy imporcie i nic innego z nich nie korzysta:
+W niektórych grach drużyna musi liczyć racje żywnościowe, pochodnie i paszę. Capability API 1.873 dodaje `supplies` do bloku `items`: które z twoich przedmiotów drużyna zużywa w terenie, jak szybko i co się dzieje, gdy ich zabraknie. Podobnie jak zbieranie surowców i receptury, są przeznaczone dla mapy świata trybu Game mode, nad którą prace są planowane osobno. Dopóki mapa ich nie odczytuje, są sprawdzane przy imporcie i nic innego z nich nie korzysta:
 
 ```json
 "supplies": [
@@ -694,7 +694,7 @@ Capability API 1.79 pozwala, by przedmiot był ryzykowny lub był podróbką, a 
 - **Podróbka w torbie** wygląda jak przedmiot, który udaje, wszędzie tam, gdzie patrzy gracz (torba, dziennik przygody, powiadomienia, walki), i zachowuje to, czym naprawdę jest. Blok ekwipunku dla Mistrza Gry oznacza ją `(FAKE: really <name>)` i prosi, aby nadal nazywał ją tak, jak jest pokazywana.
 - **Wykrycie**: `[inventory: action="reveal" item="Bag of Holding" who="Ada"]`, związanie (dostrojenie ujawnia klątwę), użycie (dzieje się to, co naprawdę robi; gdy według zasad nic się nie dzieje, mówi o tym Mistrz Gry) albo sprzedaż uczciwemu kupcowi, który mówi, czym przedmiot naprawdę jest, i płaci tyle, ile jest wart (jego własne `cost`), albo odmawia, gdy przedmiot go nie ma. Nieuczciwy kupiec bierze podróbkę za to, czym się wydaje. Od tej chwili jest swoim prawdziwym przedmiotem.
 - **Założona lub niesiona**: podróbka robi na arkuszu postaci to, co naprawdę robi (jej efekty `worn` lub `carried` i statystyki). Pierwsza zmiana ekwipunku, po której arkusz pokazuje liczbę lub dodatek do testu, jakich nie dałby udawany przedmiot, ujawnia ją, a dziennik przygody i ekran podają, czym była. Różnica odczytywana tylko w walce (odporność) jej nie ujawnia, podobnie jak sama zmiana arkusza aż do następnej zmiany ekwipunku. W walce założona podrobiona broń nadal atakuje jak broń, którą udaje.
-- W trybie zaufania dla jednego gracza Peek Prompt pokazuje widok Mistrza Gry, łącznie z prawdą.
+- W trybie zaufania dla jednego gracza Peek prompt pokazuje widok Mistrza Gry, łącznie z prawdą.
 
 <a id="spotting-fakes"></a>
 ### Rozpoznawanie podróbek

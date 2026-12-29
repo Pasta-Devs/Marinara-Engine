@@ -1,6 +1,6 @@
 # Gegenstände im Regelsatz
 
-Diese Seite zeigt dir, wie du beschreibst, was eine Gruppe mit sich führt: Kategorien, Waffen, Rüstungen, Munition, Beute, Geld, Startausrüstung und Märkte. Sie richtet sich an Regelsatz-Autoren. Bevor du anfängst, lies [Regelsätze für Game Mode schreiben](writing-rulesets.md).
+Diese Seite zeigt dir, wie du beschreibst, was eine Gruppe mit sich führt: Kategorien, Waffen, Rüstungen, Munition, Beute, Geld, Startausrüstung und Märkte. Sie richtet sich an Regelsatz-Autoren. Bevor du anfängst, lies [Regelsätze für Game mode schreiben](writing-rulesets.md).
 
 Abschnitte auf dieser Seite:
 
@@ -13,7 +13,7 @@ Abschnitte auf dieser Seite:
 - [Waffen im Kampf](#weapons-in-a-fight)
 - [Rüstung und getragene Wirkungen im Kampf](#armor-and-worn-effects-in-a-fight)
 - [Gegenstände im Kampf nutzen](#using-items-in-a-fight)
-- [Gegenstände in Turn-Based- und Tactical-Kämpfen](#items-in-turn-based-and-tactical-battles)
+- [Gegenstände in Turn-based- und Tactical-Kämpfen](#items-in-turn-based-and-tactical-battles)
 - [Beute](#loot)
 - [Sammeln und Rezepte](#gathering-and-recipes)
 - [Vorräte](#supplies)
@@ -103,7 +103,7 @@ Der Block steht in `items` auf der obersten Ebene der Datei. Hier der Block aus 
   - Münzen sind das Geld der Gruppe und werden wie jeder Gegenstand in den Taschen getragen (siehe unten „Geld“).
 - `rarityCaps`: Optional, höchstens einer je Seltenheit. Das Höchste, was ein vom Game Master erfundener Gegenstand bei dieser Seltenheit geben darf: den größten Wert jedes in `stats` genannten Zahlenwerts, innerhalb des eigenen Bereichs dieses Werts und als ganze Zahl bei einem Wert, der ganze Zahlen nimmt, sowie `bonus` (Capability API 1.53), den größten festen Bonus, den einer seiner Modifikatoren beim Tragen oder Mitführen addieren darf. Bei einer Seltenheit mit `bonus` wird ein Bonus in Würfeln weggelassen, weil sich Würfel nicht auf eine Zahl begrenzen lassen; ein Abzug wird nie begrenzt. Diese Grenzen gelten nur für erfundene Gegenstände. Gegenstände aus deinen Katalogen werden nie begrenzt.
 - `propose`: Standardmäßig `true`. `false` verbietet dem Game Master, Gegenstände deines Regelsatzes zu erfinden.
-- `native`: Standardmäßig `true`. `false` schaltet in den Spielen deines Regelsatzes die eigenen Gegenstände von Game Mode ohne Typ ab (siehe **Was Gegenstände liest**). Der Game Master kann weiterhin Gegenstände erfinden, geschrieben in den Begriffen deines Regelsatzes.
+- `native`: Standardmäßig `true`. `false` schaltet in den Spielen deines Regelsatzes die eigenen Gegenstände von Game mode ohne Typ ab (siehe **Was Gegenstände liest**). Der Game Master kann weiterhin Gegenstände erfinden, geschrieben in den Begriffen deines Regelsatzes.
 - `freeform`: Wie ein Gegenstand behandelt wird, den der Spieler eintippt. `"plain"` (Standard) behält ihn als Gegenstand ohne Regeln. `"refuse"` erlaubt nur Gegenstände deines Regelsatzes.
 - `lootTables` (Capability API 1.63): Optional, höchstens 24. Die Tabellen dafür, was Kreaturen nach einem gewonnenen Kampf fallen lassen und was das `[loot:]` des Game Master ergibt (siehe unten „Beute“).
 - `gathering` (Capability API 1.870): Optional, höchstens 40. Welche Beutetabelle eine Sammelstelle auf der Weltkarte würfelt (siehe unten „Sammeln und Rezepte“).
@@ -142,7 +142,7 @@ Jeder Eintrag hat ein `item` statt `rows` oder einer `creature`:
 - `category` ist erforderlich. `rarity` und `tags` sind optional, und alle drei nennen die eigenen IDs des Blocks. Eine Seltenheit kann ein Gegenstand nur haben, wenn der Block welche deklariert.
 - `stats`: Werte für die Gegenstandswerte des Blocks. Jeder muss ein Wert sein, den der jeweilige Gegenstandswert annehmen kann.
 - `slots`: wie viele Trageplätze jeder Art der Gegenstand belegt, nie mehr, als ein Charakter hat.
-- `stack`: wie viele ein Stapel höchstens fasst, von 1 bis 999.999. Ohne Angabe fasst ein Stapel so viele wie jeder Stapel in Game Mode. Ein Gegenstand mit `charges` bildet immer einen Stapel für sich allein.
+- `stack`: wie viele ein Stapel höchstens fasst, von 1 bis 999.999. Ohne Angabe fasst ein Stapel so viele wie jeder Stapel in Game mode. Ein Gegenstand mit `charges` bildet immer einen Stapel für sich allein.
 - `cost`: ein ganzzahliger `amount` einer Münze, benannt über ihre `unit`-ID. Die Auswahl zeigt ihn, und der Game Master sieht ihn neben dem Gegenstand (siehe unten „Geld“).
 - `sold` (Capability API 1.65): `{ "place": "city" }`, der kleinste Ort deines Markts, der den Gegenstand verkauft, mit Vorrang vor jeder Marktregel. Ab 1.69 darf `sold` stattdessen oder zusätzlich angeben, wie viele ein Ort an einem Tag vorrätig hat (`"limited": 2` oder `"limited": "1d3"`) (siehe unten „Märkte“).
 - `service` (Capability API 1.65): `true` für Unterkunft, Überfahrt, einen Segen: wie ein Gegenstand gekauft, aber nie mitgeführt. Der Kauf bezahlt nur; nichts anderes legt eine Dienstleistung in eine Tasche (ein Hinzufügen wird als `service` abgelehnt), und die Auswahl lässt Dienstleistungen weg. Eine Dienstleistung hat eine `cost` und keine Schlüssel für das Tragen oder Nutzen (`slots`, `stack`, `binds`, `worn`, `carried`, `requires`, `attack`, `use`, `charges`).
@@ -159,13 +159,13 @@ Ein Gegenstand hat kein `mechanics`: Was er bewirkt, steht in seinem `item`-Bloc
 
 ## Was Gegenstände liest
 
-Alles oben Genannte wird beim Import des Regelsatzes geprüft, und deine Gegenstandskataloge werden mit ihm ausgeliefert. Im Spiel liest das Inventar von Game Mode sie:
+Alles oben Genannte wird beim Import des Regelsatzes geprüft, und deine Gegenstandskataloge werden mit ihm ausgeliefert. Im Spiel liest das Inventar von Game mode sie:
 
 - **Deine Gegenstände liegen in der Tasche.** Ein Stapel kann einer deiner Gegenstände sein und bleibt dieser Gegenstand, auch wenn der Spieler ihn umbenennt. Die Schaltfläche **Aus dem Regelsatz** im Inventar öffnet eine Auswahl aller Gegenstände, die deine Kataloge auflisten, mit Suche und Filtern des Katalogs. Ein Eintrag, den eine Ebene ausblendet, ist auch dort ausgeblendet.
 - **Namen finden deine Gegenstände.** Ein Name, den der Spieler eintippt oder den der Game Master in `[inventory: action="add"]` schreibt und der ohne Beachtung der Groß- und Kleinschreibung dem `label` eines deiner Gegenstände entspricht, fügt diesen Gegenstand hinzu. Teilen sich zwei Gegenstände eine Beschriftung, findet ein Name den, den deine Kataloge zuerst auflisten.
 - **`stack`** wird eingehalten: Hinzufügen, Setzen, Zusammenführen oder Weitergeben über die Grenze hinaus füllt den Stapel und beginnt einen neuen.
 - **`freeform: "refuse"`** lässt dem Spieler nur deine Gegenstände: die Auswahl und Namen, die deine Gegenstände sind.
-- **`native: false`** lässt dem Game Master nur deine Gegenstände und die, die er erfindet: Ein Name, der keines von beiden ist, wird abgelehnt (`not-ruleset-item`). Mehr von etwas bereits Vorhandenem kann weiterhin hinzugefügt werden, und seine Anweisungen sagen ihm das. Ein Kampf fragt kein Modell, was die Gegenstände im Inventar bewirken; deshalb funktionieren im Kampf nur deine Gegenstände: in einem Regelsatzkampf deine gehaltenen Waffen und die Nutzungen deiner Gegenstände (siehe unten „Waffen im Kampf“), in einem Turn-Based- oder Tactical-Kampf deine Gegenstände mit `use` (siehe unten „Gegenstände in Turn-Based- und Tactical-Kämpfen“). Was der Spieler eintippt, folgt weiterhin `freeform`, und was die Gruppe mit sich führte, kehrt in jedem Fall in einer neuen Sitzung zurück.
+- **`native: false`** lässt dem Game Master nur deine Gegenstände und die, die er erfindet: Ein Name, der keines von beiden ist, wird abgelehnt (`not-ruleset-item`). Mehr von etwas bereits Vorhandenem kann weiterhin hinzugefügt werden, und seine Anweisungen sagen ihm das. Ein Kampf fragt kein Modell, was die Gegenstände im Inventar bewirken; deshalb funktionieren im Kampf nur deine Gegenstände: in einem Regelsatzkampf deine gehaltenen Waffen und die Nutzungen deiner Gegenstände (siehe unten „Waffen im Kampf“), in einem Turn-based- oder Tactical-Kampf deine Gegenstände mit `use` (siehe unten „Gegenstände in Turn-based- und Tactical-Kämpfen“). Was der Spieler eintippt, folgt weiterhin `freeform`, und was die Gruppe mit sich führte, kehrt in jedem Fall in einer neuen Sitzung zurück.
 - **Was ein Gegenstand ist**, zeigt der ausgewählte Stapel: Kategorie, Seltenheit und Tags mit ihren Beschriftungen, die Werte, die er gibt, seine Zusammenfassung und wie viele ein Stapel fasst. Die Auswahl zeigt außerdem seine `cost`. Der Game Master sieht jeden deiner Gegenstände im Inventar mit Kategorie, Seltenheit, Tags und den Werten, die du `promptVisible` gelassen hast, etwa `Hand axe [Weapon, Common, Thrown; Damage 1d6, Reach close]`.
 
 - **`slots`**: Ein Gegenstand, der Trageplätze belegt, kann von seinem Träger angelegt werden, solange dieser die Plätze frei hat. Aus einem größeren Stapel wird dafür ein Stück in einen eigenen Stapel genommen. Das Inventar zeigt für jeden Charakter die belegten Trageplätze.
@@ -178,7 +178,7 @@ Alles oben Genannte wird beim Import des Regelsatzes geprüft, und deine Gegenst
 - **Was eine Waffe bewirkt**, wird auf dieselbe Weise angezeigt („Attack (Action): Brawn to hit, 1d6 + Brawn cut damage“), und ein Kampf bietet sie an, solange sie gehalten wird (siehe unten „Waffen im Kampf“).
 - **Was die Nutzung eines Gegenstands bewirkt**, wird ebenso angezeigt („Use (Action): heals 1d4 + 1, range 0 paces, used up“), zusammen mit den verbleibenden Ladungen. Ein Kampf bietet sie an, ebenso die Schaltfläche **Use** (benutzen) im Inventar und das `[inventory: action="use"]` des Game Master (siehe unten „Gegenstände im Kampf nutzen“ und „Gegenstände außerhalb eines Kampfes nutzen“).
 
-In einem Turn-Based- oder Tactical-Kampf tut jeder deiner Gegenstände mit `use` dort, was dieses angibt, und einer ohne wird nicht angeboten (siehe unten „Gegenstände in Turn-Based- und Tactical-Kämpfen“). Unabhängig von `native` kann der Bogen deine Gegenstände lesen (siehe unten), eine gehaltene Waffe kann in einem Regelsatzkampf zum Angriff genutzt werden, wobei die Munition aus der Tasche genommen wird, was ein Gegenstand beim Tragen oder Mitführen bewirkt, zählt dort (siehe unten „Rüstung und getragene Wirkungen im Kampf“), ein Gegenstand mit `use` wird nach seinen eigenen Regeln genutzt, im Kampf und außerhalb (siehe unten „Gegenstände im Kampf nutzen“ und „Gegenstände außerhalb eines Kampfes nutzen“), und deine `currencies` sind das Geld der Gruppe (siehe unten „Geld“).
+In einem Turn-based- oder Tactical-Kampf tut jeder deiner Gegenstände mit `use` dort, was dieses angibt, und einer ohne wird nicht angeboten (siehe unten „Gegenstände in Turn-based- und Tactical-Kämpfen“). Unabhängig von `native` kann der Bogen deine Gegenstände lesen (siehe unten), eine gehaltene Waffe kann in einem Regelsatzkampf zum Angriff genutzt werden, wobei die Munition aus der Tasche genommen wird, was ein Gegenstand beim Tragen oder Mitführen bewirkt, zählt dort (siehe unten „Rüstung und getragene Wirkungen im Kampf“), ein Gegenstand mit `use` wird nach seinen eigenen Regeln genutzt, im Kampf und außerhalb (siehe unten „Gegenstände im Kampf nutzen“ und „Gegenstände außerhalb eines Kampfes nutzen“), und deine `currencies` sind das Geld der Gruppe (siehe unten „Geld“).
 
 <a id="items-on-the-sheet"></a>
 
@@ -449,9 +449,9 @@ Was ein Kampf verbraucht und welche Ladungen er übrig lässt, wird bei jedem Sc
 
 <a id="items-in-turn-based-and-tactical-battles"></a>
 
-## Gegenstände in Turn-Based- und Tactical-Kämpfen
+## Gegenstände in Turn-based- und Tactical-Kämpfen
 
-Ein Regelsatz, der seine Kämpfe nicht selbst auflöst, überlässt sie den eigenen Turn-Based- und Tactical-Kämpfen von Game Mode, in denen zu Kampfbeginn ein Modell gefragt wird, was die Gegenstände im Inventar bewirken. Bei deinen Gegenständen rät das Modell nicht: Jeder Gegenstand mit `use` tut, was seine `use` angibt, mit den eigenen Zahlen der Engine. Das Modell wird nur nach Gegenständen gefragt, die nicht deine sind (und bei `native: false` nach keinen).
+Ein Regelsatz, der seine Kämpfe nicht selbst auflöst, überlässt sie den eigenen Turn-based- und Tactical-Kämpfen von Game mode, in denen zu Kampfbeginn ein Modell gefragt wird, was die Gegenstände im Inventar bewirken. Bei deinen Gegenständen rät das Modell nicht: Jeder Gegenstand mit `use` tut, was seine `use` angibt, mit den eigenen Zahlen der Engine. Das Modell wird nur nach Gegenständen gefragt, die nicht deine sind (und bei `native: false` nach keinen).
 
 - Ein `heal` heilt und ein `attack` verletzt um einen Anteil der maximalen Gesundheit des Ziels, ausgehend vom Durchschnitt seines `amount`: Ein Durchschnitt von 7, die `1d8+3` einer einfachen Waffe, ist etwas mehr als ein Fünftel davon, nie weniger als ein Zwanzigstel und höchstens alles. Auf dieser Skala liest die Kampfanbindung die Zahlen eines Katalogeintrags. Der `damageType` ist das Element.
 - Der erste Zustand in `applies` wird als Status unter seinem eigenen Namen auferlegt, für seine `rounds` (ohne Angabe 2), und ein `buff` oder `debuff` ist allein dieser Status, der die Verteidigung erhöht oder senkt, wie die eigenen Status der Engine.
@@ -469,7 +469,7 @@ Die Engine berechnet die Wirkung jedes Gegenstands selbst; was der Bildschirm se
 
 ## Beute
 
-Ein gewonnener Kampf lässt in jedem Game-Mode-Spiel einmal Beute fallen, direkt in die Taschen der Gruppe (ein Kampf mit **Narrated** (erzählt) lässt keine fallen). Ohne Regelsatz stammt sie aus den eigenen Tabellen von Game Mode (mehr und seltener bei höherer Schwierigkeit), ebenso bei einem Regelsatz, der keine Beutetabellen deklariert und `native` eingeschaltet lässt. Ein Regelsatz, der Beutetabellen deklariert, lässt stattdessen seine eigenen Gegenstände fallen, und einer mit `native: false` und ohne Tabellen lässt nichts fallen.
+Ein gewonnener Kampf lässt in jedem Game-Mode-Spiel einmal Beute fallen, direkt in die Taschen der Gruppe (ein Kampf mit **Narrated** (erzählt) lässt keine fallen). Ohne Regelsatz stammt sie aus den eigenen Tabellen von Game mode (mehr und seltener bei höherer Schwierigkeit), ebenso bei einem Regelsatz, der keine Beutetabellen deklariert und `native` eingeschaltet lässt. Ein Regelsatz, der Beutetabellen deklariert, lässt stattdessen seine eigenen Gegenstände fallen, und einer mit `native: false` und ohne Tabellen lässt nichts fallen.
 
 `lootTables` im `items`-Block (Capability API 1.63) listet sie auf, wie die Grabbeigaben aus Gravewatch:
 
@@ -500,7 +500,7 @@ Ein gewonnener Kampf lässt in jedem Game-Mode-Spiel einmal Beute fallen, direkt
 
 ## Sammeln und Rezepte
 
-Die Weltkarte von Game Mode soll Sammelstellen (Kräuter, Erz, Holz, verwertbare Reste und Angelstellen) und eine Möglichkeit erhalten, mit der die Gruppe in einem Lager draußen im Gelände oder in der Werkstatt einer Stadt Dinge herstellen kann, ohne für jede Aktion das Modell zu fragen. Das ist als separate Arbeit geplant: Capability API 1.870 ergänzt die Deklarationen, die die Weltkarte dafür lesen wird, `gathering` und `recipes` im `items`-Block, damit die Spiele deines Regelsatzes dort deine eigenen Gegenstände nutzen können. Bis die Weltkarte sie liest, werden sie nur beim Import geprüft und von nichts anderem genutzt:
+Die Weltkarte von Game mode soll Sammelstellen (Kräuter, Erz, Holz, verwertbare Reste und Angelstellen) und eine Möglichkeit erhalten, mit der die Gruppe in einem Lager draußen im Gelände oder in der Werkstatt einer Stadt Dinge herstellen kann, ohne für jede Aktion das Modell zu fragen. Das ist als separate Arbeit geplant: Capability API 1.870 ergänzt die Deklarationen, die die Weltkarte dafür lesen wird, `gathering` und `recipes` im `items`-Block, damit die Spiele deines Regelsatzes dort deine eigenen Gegenstände nutzen können. Bis die Weltkarte sie liest, werden sie nur beim Import geprüft und von nichts anderem genutzt:
 
 ```json
 "gathering": [
@@ -519,7 +519,7 @@ Die Weltkarte von Game Mode soll Sammelstellen (Kräuter, Erz, Holz, verwertbare
 ]
 ```
 
-- Eine Sammelzeile nennt eine deiner `lootTables`, mit `habitats` die Geländearten, für die sie gilt (die Geländenamen der Weltkarte: `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`, `underground`, `urban`, dieselben Namen, die auch die `habitats` einer Kreatur nutzen), und optional mit `kinds` die Arten von Sammelstellen (`herb`, `ore`, `timber`, `salvage`, `fish`). Sobald die Weltkarte diese Angaben liest, wird eine Sammelstelle die erste passende Zeile nehmen und deren Tabelle würfeln. Gewichtungen, Mengen und Würfel werden dann wie bei **Beute** funktionieren, und eine Sammelstelle, zu der keine Zeile passt, wird die eigenen einfachen Gegenstände von Game Mode ergeben.
+- Eine Sammelzeile nennt eine deiner `lootTables`, mit `habitats` die Geländearten, für die sie gilt (die Geländenamen der Weltkarte: `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`, `underground`, `urban`, dieselben Namen, die auch die `habitats` einer Kreatur nutzen), und optional mit `kinds` die Arten von Sammelstellen (`herb`, `ore`, `timber`, `salvage`, `fish`). Sobald die Weltkarte diese Angaben liest, wird eine Sammelstelle die erste passende Zeile nehmen und deren Tabelle würfeln. Gewichtungen, Mengen und Würfel werden dann wie bei **Beute** funktionieren, und eine Sammelstelle, zu der keine Zeile passt, wird die eigenen einfachen Gegenstände von Game mode ergeben.
 - Ein Rezept hat eine `id`, eine optionale `label`, eine `station` (`camp` oder `workshop`), bis zu sechs `inputs` und einen `output`, jeweils einen deiner Gegenstände als `<catalog>/<entry>` mit einem `count` (standardmäßig 1), und optional die `minutes`, die es in der Spielzeit dauert.
 - Was etwas Gesammeltes oder Hergestelltes bewirkt, steht im eigenen `use` des Gegenstands (siehe **Gegenstände außerhalb eines Kampfes nutzen**). Eine rohe Wurzel, die jeden krank macht, der sie isst, und das daraus gebraute Tonikum, das wärmt und heilt, sind zwei Gegenstände: Das `use` der Wurzel schadet oder legt einen Zustand auf, das des Tonikums heilt.
 
@@ -528,7 +528,7 @@ Die Engine lehnt eine Zeile ab, deren Tabelle du nicht deklarierst, einen Rezept
 <a id="supplies"></a>
 ## Vorräte
 
-In manchen Spielen muss die Gruppe Rationen, Fackeln und Tierfutter im Blick behalten. Capability API 1.873 ergänzt den `items`-Block um `supplies`: welche deiner Gegenstände die Gruppe unterwegs verbraucht, wie schnell und was passiert, wenn sie ausgehen. Wie Sammeln und Rezepte sind sie für die Weltkarte von Game Mode gedacht, die als separate Arbeit geplant ist. Bis die Weltkarte diese Angaben liest, werden sie nur beim Import geprüft und sonst nirgends verwendet:
+In manchen Spielen muss die Gruppe Rationen, Fackeln und Tierfutter im Blick behalten. Capability API 1.873 ergänzt den `items`-Block um `supplies`: welche deiner Gegenstände die Gruppe unterwegs verbraucht, wie schnell und was passiert, wenn sie ausgehen. Wie Sammeln und Rezepte sind sie für die Weltkarte von Game mode gedacht, die als separate Arbeit geplant ist. Bis die Weltkarte diese Angaben liest, werden sie nur beim Import geprüft und sonst nirgends verwendet:
 
 ```json
 "supplies": [
@@ -711,7 +711,7 @@ Capability API 1.79 lässt einen Gegenstand riskant oder eine Fälschung sein un
 - **Eine Fälschung in der Tasche** erscheint überall, wo der Spieler hinsieht (in der Tasche, im Journal, in Benachrichtigungen, in Kämpfen), als der Gegenstand, für den sie sich ausgibt, und behält, was sie wirklich ist. Der Inventarblock des Game Master markiert sie mit `(FAKE: really <name>)` und bittet ihn, sie weiter bei dem Namen zu nennen, unter dem sie angezeigt wird.
 - **Entdeckt** wird sie durch `[inventory: action="reveal" item="Bag of Holding" who="Ada"]`, durch Binden (Einstimmen zeigt einen Fluch), durch Nutzen (es geschieht, was sie wirklich bewirkt; wenn die Regeln dabei nichts berechnen, erzählt es der Game Master) oder durch den Verkauf an einen ehrlichen Käufer, der sagt, was sie wirklich ist, und zahlt, was das wert ist (ihre eigene `cost`), oder ablehnt, wo sie keine hat. Ein unehrlicher Käufer nimmt eine Fälschung als das, was sie zu sein scheint. Von da an ist sie ihr wahrer Gegenstand.
 - **Getragen oder mitgeführt**: Eine Fälschung bewirkt auf dem Bogen des Charakters, was sie wirklich bewirkt (ihre `worn`- oder `carried`-Wirkungen und ihre Werte). Die erste Inventaränderung, nach der der Bogen eine Zahl zeigt oder eine Probe etwas addiert, was der Gegenstand, für den sie sich ausgibt, nicht täte, deckt sie auf, und Journal und Bildschirm sagen, was sie war. Ein Unterschied, den nur ein Kampf liest (eine Resistenz), deckt sie nicht auf, ebenso wenig eine Änderung allein am Bogen bis zur nächsten Inventaränderung. Im Kampf greift eine getragene gefälschte Waffe weiterhin als die Waffe an, für die sie sich ausgibt.
-- Im Vertrauensmodus für Einzelspieler zeigt Peek Prompt die Sicht des Game Master, einschließlich der Wahrheit.
+- Im Vertrauensmodus für Einzelspieler zeigt Peek prompt die Sicht des Game Master, einschließlich der Wahrheit.
 
 <a id="spotting-fakes"></a>
 

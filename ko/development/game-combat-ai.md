@@ -1,6 +1,6 @@
-# Game Mode(게임 모드) 전투 AI
+# Game mode(게임 모드) 전투 AI
 
-Classic, Tactical 및 규칙 집합 전투에서 Engine이 상대와 AI가 제어하는 동료의 행동을 결정하는 방식과 Game Master가 보스를 플레이하는 방식을 설명합니다. 코드는 `packages/shared/src/features/combat-ai.ts`, `combat-minds.ts`, `marinara-ai.ts` (MRPG 클래스 전투), `tactical-combat/ai.ts`, `tactical-combat/profile-ai.ts`에 있으며, 서버 측 코드는 `packages/server/src/services/game/combat-director.service.ts`, `marinara-director.service.ts`, `combat-ai.service.ts`, `combat-boss.service.ts`, `ruleset-combat-director.service.ts`에 있습니다. Game Mode 전체에서 전투가 차지하는 위치는 [Game Mode 아키텍처](game-mode-architecture.md)를 참고하세요.
+Classic, Tactical 및 규칙 집합 전투에서 Engine이 상대와 AI가 제어하는 동료의 행동을 결정하는 방식과 Game Master가 보스를 플레이하는 방식을 설명합니다. 코드는 `packages/shared/src/features/combat-ai.ts`, `combat-minds.ts`, `marinara-ai.ts` (MRPG 클래스 전투), `tactical-combat/ai.ts`, `tactical-combat/profile-ai.ts`에 있으며, 서버 측 코드는 `packages/server/src/services/game/combat-director.service.ts`, `marinara-director.service.ts`, `combat-ai.service.ts`, `combat-boss.service.ts`, `ruleset-combat-director.service.ts`에 있습니다. Game mode 전체에서 전투가 차지하는 위치는 [Game mode 아키텍처](game-mode-architecture.md)를 참고하세요.
 
 구현 절([현재 일반 AI 구현 경계](#current-ordinary-ai-implementation-boundary) 및 이름이 있는 상수와 연결된 절)의 수치는 Engine의 현재 조정값입니다. 예시, 제안, 잠정값 또는 설계 목표로 표시된 수치는 현재 조정값이 아니며, 어느 수치도 플레이테스트를 거친 밸런스라는 주장은 아닙니다. Marinara 자체의 Classic과 Tactical 전투에서 소환은 여전히 제안 단계입니다([Summoning 설계 확장](#summoning-design-extension)). 규칙 집합 전투는 자체 `summons` 규칙으로 소환합니다.
 
@@ -342,7 +342,7 @@ v1 배정은 [프로필 배정: 역할, 경험, 성격 다음 시드 기반 다�
 - **Patient:** 불리한 교전보다 제한된 방어적 유지를 선호합니다. Classic은 가상의 이동 대신 곧 준비될 쿨다운을 기다립니다. 유용한 행동이 있는데 무한히 유지할 수는 없습니다.
 - **Methodical:** 지원되는 방어 감소 준비를 선호하고 선택한 대상을 유지하며 상태가 유용해지면 공격합니다. 만들어 낸 연계 트리나 미래 굴림 탐색은 없습니다.
 - **Coordinated:** 아군이 기록한 대상과 유용한 디버프 지원을 고려하고 확정 행동마다 다시 계산합니다. 전지적 팀 계획기나 제출하지 않은 플레이어 행동 예약은 없습니다.
-- **동료:** 전투 안에서 구성원별 Player/AI 선택을 현지화해 제공하고 활성 리더는 수동으로 유지합니다. Tactical 동료는 남은 수동 명령 뒤 또는 End Turn 선택 때 행동합니다. 동료가 행동하기 전에는 수동 전환이 가능합니다. 컨트롤러 변경, 프로필과 기억은 전투원 및 Tactical 스냅샷에 저장합니다.
+- **동료:** 전투 안에서 구성원별 Player/AI 선택을 현지화해 제공하고 활성 리더는 수동으로 유지합니다. Tactical 동료는 남은 수동 명령 뒤 또는 End turn 선택 때 행동합니다. 동료가 행동하기 전에는 수동 전환이 가능합니다. 컨트롤러 변경, 프로필과 기억은 전투원 및 Tactical 스냅샷에 저장합니다.
 - **Classic 저장(디렉터가 없는 게임):** 시각적 애니메이션 전에 확정 라운드 결과와 다음 라운드 번호를 기존 스냅샷 콜백에 전달합니다. 실제 사용별 쿨다운은 그 왕복 뒤에도 유지됩니다. Classic은 여전히 기존 무작위 전투 굴림을 사용합니다. 정확한 굴림 재생이나 서버 소유 멱등 행동 원장은 아닙니다.
 
 첫 중간 목표는 보스 제공자 호출과 반응 전에 멈췄으며, 이후 구현은 [GM 보스, 전설 행동과 반응](#gm-bosses-legendary-actions-and-reactions)에 기록합니다. 남은 한계에는 더 풍부한 목표와 재등장 NPC 프로필 레지스트리가 있습니다. 원래 제안의 미구현 부분은 여전히 수용 작업이며 이미 출시한 기능이 아닙니다. 데스크톱 합성 벤치마크는 실제 모바일 기기의 성능 보정이 아닙니다.
@@ -443,7 +443,7 @@ Classic에서 디렉터는 우선권 차례마다 멈추고, 활성 유닛이 �
 - 보스 신원과 작은 적법 전설 메뉴를 명시적으로 작성합니다. 가장 높은 HP에서 GM 특권을 추론하지 마세요.
 - 보이는 예산 3점과 비용 1–3의 행동으로 시작하고, 보스의 일반 활성화 시작에 보충합니다. 초기 예산과 기습 및 행동 불능 정책을 조우 시작에 고정합니다. Marinara의 조정 제안이지 출판된 몬스터를 복사해야 한다는 요구가 아닙니다.
 - 적격한 다른 유닛 활성화당 보스별 예측 및 턴 이후 전설 선택을 각각 최대 한 번 허용하고 같은 유한 풀을 씁니다. 포인트를 늘리지 않고 요청한 예측을 제공하는 조정입니다. 넘기기도 그 창을 닫습니다. 다음 활성화 전에 이전 턴 이후 창을 판정합니다.
-- Tactical의 턴 이후 창은 이동 클릭, 개별 타격, 반격, 애니메이션 프레임이나 플레이어 페이즈 전체가 아니라 이동과 행동 또는 Wait 뒤에 옵니다. Classic에서는 판정한 우선권 차례 뒤입니다. End Turn은 건너뛴 적격 활성화를 각각 최대 한 번 닫고, 소환수는 고정된 자격 규칙을 따릅니다.
+- Tactical의 턴 이후 창은 이동 클릭, 개별 타격, 반격, 애니메이션 프레임이나 플레이어 페이즈 전체가 아니라 이동과 행동 또는 Wait 뒤에 옵니다. Classic에서는 판정한 우선권 차례 뒤입니다. End turn은 건너뛴 적격 활성화를 각각 최대 한 번 닫고, 소환수는 고정된 자격 규칙을 따릅니다.
 - `pass`와 예산 내 적법 후보만 제공합니다. 전설 행동이 또 다른 전설 창이나 속도 두 배 효과를 주지 않습니다. 전설 행동으로 시전한 주문은 선택한 규칙 어댑터가 지원할 때만 Counterspell을 트리거합니다. 예산은 별도입니다.
 - 결정 요청 전과 접수 전에 보스 생존과 행동 가능 여부, 대상 적법성과 전투 결과를 재검사합니다. 쓰러진 보스는 늦은 응답으로 소비할 수 없습니다. 전설 선택까지 포함해 대상과 추적에 Mindless 제약이 적용됩니다.
 - 일반 행동, 반응, 전설 행동, 둥지 및 페이즈 이벤트를 구분합니다. 각각 다른 예산과 트리거이며 설명이 새 피해나 무료 활성화를 만들게 하지 마세요.
@@ -486,7 +486,7 @@ UI는 남은 전설 포인트, 반응 사용 가능 여부와 제시 능력의 �
 
 ## 조우 환경 에이전트 인계
 
-게임 생성의 **Terrain guidance** 텍스트 영역과 요약 행을 제거했습니다. 옛 설정 파일에는 호환성을 위해 필드가 남을 수 있지만 조우 생성에 매번 주입하지는 않습니다. Battlefield Size는 재사용 가능한 설정으로 남습니다. 새 전투에는 개별 내부 시드를 주고 저장 지도와 재시작은 확정 시드를 보존합니다. Tactical 레이블은 다른 게임 이름 없이 이동, 지형과 예측을 설명합니다.
+게임 생성의 **Terrain guidance** 텍스트 영역과 요약 행을 제거했습니다. 옛 설정 파일에는 호환성을 위해 필드가 남을 수 있지만 조우 생성에 매번 주입하지는 않습니다. Battlefield size는 재사용 가능한 설정으로 남습니다. 새 전투에는 개별 내부 시드를 주고 저장 지도와 재시작은 확정 시드를 보존합니다. Tactical 레이블은 다른 게임 이름 없이 이동, 지형과 예측을 설명합니다.
 
 향후 **Battlefield Scout** 에이전트는 조우 준비 시 플레이어의 현재 위치, 최신 장면과 환경, 작성된 지도 정보, 날씨와 관련 최근 이벤트를 사용해야 합니다. 월드 생성 때나 일반 턴마다가 아니라 조우 생성 전에 GM에게 간결한 환경 브리프를 보냅니다.
 

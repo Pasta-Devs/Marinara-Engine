@@ -1,6 +1,6 @@
 # Construtor de personagens de conjuntos de regras
 
-Use esta página para adicionar um construtor guiado que cria um personagem em etapas, de raça e classe a pontuações, proficiências, magias e equipamento. Ela é para autores de conjuntos de regras. Antes de começar, leia [Escrever conjuntos de regras de Game Mode](writing-rulesets.md).
+Use esta página para adicionar um construtor guiado que cria um personagem em etapas, de raça e classe a pontuações, proficiências, magias e equipamento. Ela é para autores de conjuntos de regras. Antes de começar, leia [Escrever conjuntos de regras de Game mode](writing-rulesets.md).
 
 Seções desta página:
 

@@ -10,7 +10,7 @@
 
 에이전트에게 맡기지 않고, 지금 열려 있는 채팅 뒤에 이미지 하나를 계속 두려면 이 방법을 쓰세요. 그 채팅만 바뀝니다.
 
-1. 채팅을 연 다음 채팅 안의 슬라이더 버튼으로 **Chat Settings**를 열고 **Background**를 펼치세요.
+1. 채팅을 연 다음 채팅 안의 슬라이더 버튼으로 **Chat settings**를 열고 **Background**를 펼치세요.
 2. **Choose from library**를 클릭하고 업로드한 이미지나 게임 에셋 배경 중 하나를 고르세요.
 
 메시지 뒤에 이미지가 표시됩니다. 기본값으로 돌아가려면 미리보기의 **Reset to default**(기본값으로 초기화)를 클릭하세요. **Settings → Appearance → Backgrounds**(설정 → 모양 → 배경)에도 같은 선택기가 있습니다. 업로드, 폴더, 태그, 새 Roleplay 채팅의 기본 배경은 [채팅 배경](../appearance/chat-backgrounds.md)을 참고하세요.
@@ -19,11 +19,11 @@
 
 **Background** 에이전트는 답변과 나란히 실행되는 도우미입니다. 답변이 끝날 때마다 현재 장면을 읽고, 모든 배경 중에서 가장 잘 어울리는 이미지를 고릅니다. 이미 있는 이미지만 고릅니다. 새 이미지를 자동으로 만드는 것은 **Illustrator** 에이전트입니다.
 
-시작하기 전에: **Agents → Agent Organizer**(에이전트 → 에이전트 오거나이저)에서 **Background**를 설치하세요.
+시작하기 전에: **Agents → Agent organizer**(에이전트 → 에이전트 오거나이저)에서 **Background**를 설치하세요.
 
 1. Roleplay 채팅을 여세요.
-2. 채팅 안의 슬라이더 버튼으로 **Chat Settings**(채팅 설정)를 여세요.
-3. **Agents**(에이전트)를 열고 **Enable Agents**(에이전트 활성화)를 켜세요.
+2. 채팅 안의 슬라이더 버튼으로 **Chat settings**(채팅 설정)를 여세요.
+3. **Agents**(에이전트)를 열고 **Enable agents**(에이전트 활성화)를 켜세요.
 4. **Background** 에이전트를 추가하세요.
 
 이제 이야기가 다른 장소로 옮겨 갈 때마다 배경이 알아서 바뀝니다.
@@ -54,7 +54,7 @@ World State 위치가 없으면 Illustrator가 새 배경에 붙인 장소 이�
 
 이 기능을 켜면 배경이 이야기의 날씨를 따릅니다. 여관에 비가 내리기 시작하면 Illustrator가 여관 배경을 창문에 비가 내리는 모습으로 다시 그립니다. 실내에서는 움직이는 비가 유리창 뒤에만 내리며 방 안에는 내리지 않습니다.
 
-1. **Chat Settings → Agents → Illustrator**를 여세요.
+1. **Chat settings → Agents → Illustrator**를 여세요.
 2. **배경의 날씨별 버전**을 켜세요.
 
 그림을 입력받아 시작할 수 있는 이미지 모델이 필요합니다. OpenAI, Gemini, NovelAI, 이미지 입력이 있는 ComfyUI를 비롯해 대부분의 모델이 지원합니다. 지원하지 않는 모델이면 그림은 그대로 유지됩니다.
@@ -81,7 +81,7 @@ World State 위치가 없으면 Illustrator가 새 배경에 붙인 장소 이�
 
 ### 날씨 그림이나 창문 다시 만들기
 
-채팅에 날씨 버전이 표시되는 동안 **Chat Settings → Agents → Illustrator**의 **배경의 날씨별 버전** 아래에는 **이 rain 사진**처럼 날씨 이름이 붙은 행이 나타납니다.
+채팅에 날씨 버전이 표시되는 동안 **Chat settings → Agents → Illustrator**의 **배경의 날씨별 버전** 아래에는 **이 rain 사진**처럼 날씨 이름이 붙은 행이 나타납니다.
 
 - **사진 다시 만들기**는 기본 그림에서 이 날씨 버전을 다시 그립니다.
 - **창문 다시 만들기**는 이미지 모델에 창문 마스크를 다시 요청합니다. 비가 쿠션 위에 내리거나 창문에 내리지 않을 때 쓰세요.
@@ -122,7 +122,7 @@ Illustrator는 보통 실행 간격에 따라 장면을 확인하므로 새 장�
 
 시작하기 전에 **연결**에서 판단 모델을 선택하고 **장면 배경 생성**, **배경의 날씨별 버전**, **배경 시간대 버전** 중 원하는 조합을 켜세요.
 
-1. **Chat Settings → Agents → Illustrator**를 여세요.
+1. **Chat settings → Agents → Illustrator**를 여세요.
 2. **결정 모델 확인**에서 **장면이 새 장소로 이동함**, **날씨가 바뀜**, **시간대 변경** 같은 확인을 하나 고르거나, **새 위치, 날씨 및 시간대 변경**처럼 켜진 확인을 모두 선택하세요. 켜진 설정에 해당하는 확인만 표시됩니다. 기본값은 **비활성화됨**입니다.
 
 답변마다 다음을 수행합니다.
@@ -137,7 +137,7 @@ Illustrator는 보통 실행 간격에 따라 장면을 확인하므로 새 장�
 
 ## 배경 직접 생성하기
 
-현재 장면으로 새 배경을 만들려면 **Chat Settings**의 **Gallery** 섹션에서 **Background**를 클릭하세요. **Illustrator** 에이전트가 설치되어 있어야 하며(채팅에 추가할 필요는 없습니다), 이미지 계정도 필요합니다. 새 이미지는 배경 라이브러리에 추가되고 장면에 적용됩니다. 절차와 실패 시 해결 방법은 [Gallery에서 배경 생성하고 적용하기](../media/scene-backgrounds.md#generating-and-applying-a-background-from-the-gallery)를 참고하세요.
+현재 장면으로 새 배경을 만들려면 **Chat settings**의 **Gallery** 섹션에서 **Background**를 클릭하세요. **Illustrator** 에이전트가 설치되어 있어야 하며(채팅에 추가할 필요는 없습니다), 이미지 계정도 필요합니다. 새 이미지는 배경 라이브러리에 추가되고 장면에 적용됩니다. 절차와 실패 시 해결 방법은 [Gallery에서 배경 생성하고 적용하기](../media/scene-backgrounds.md#generating-and-applying-a-background-from-the-gallery)를 참고하세요.
 
 <a id="make-a-weather-or-time-of-day-version-yourself"></a>
 
@@ -157,7 +157,7 @@ Illustrator의 이미지 계정이 원본 그림을 바탕으로 다시 그리�
 
 이야기 속 장소가 항상 같은 모습이어야 할 때 사용하세요. John의 침실에는 항상 `john-bedroom`이, 내 침실에는 항상 `my-bedroom`이 표시되게 할 수 있습니다. 이야기가 고정한 장소에 도착하면 Background 에이전트가 무엇을 골랐든 그 장소의 그림이 표시됩니다.
 
-1. 채팅 안의 슬라이더 버튼으로 **Chat Settings**를 열고 **Background**를 여세요.
+1. 채팅 안의 슬라이더 버튼으로 **Chat settings**를 열고 **Background**를 여세요.
 2. **Pinned places**(고정한 장소) 아래에서 **Add place**(장소 추가)를 클릭하세요.
 3. 빈 그림을 클릭하고 배경을 고르세요. `John's bedroom`처럼 이야기에서 쓰는 그대로 장소를 입력하세요.
 4. 선택 사항: 그 아래에 `John's room, the master bedroom`처럼 이야기에서 쓸 수 있는 다른 이름을 쉼표로 구분해 추가하세요.
@@ -188,14 +188,14 @@ Illustrator의 이미지 계정이 원본 그림을 바탕으로 다시 그리�
 1. 캐릭터의 **Gallery**를 열고 그림의 태그 버튼을 클릭한 다음 **Use as background**(배경으로 사용)를 고르세요.
 2. `{{char}}'s bedroom, {{char}}'s room`처럼 그림에 나온 장소를 쉼표로 구분해 입력하세요. 캐릭터 갤러리에서 `{{char}}`는 그 캐릭터이고, 페르소나 갤러리에서 `{{user}}`는 그 페르소나입니다. 그림이 특정 장소를 나타내지 않으면 비워 두세요.
 
-장소 이름을 지정한 그림은 그 캐릭터가 있는 모든 채팅에서 고정한 장소처럼 작동하며, **Chat Settings → Background**(채팅 설정 → 배경)의 **Pinned places** 아래에 나열됩니다. 채팅 자체에서 고정한 배경은 같은 이름의 갤러리 그림보다 우선합니다.
+장소 이름을 지정한 그림은 그 캐릭터가 있는 모든 채팅에서 고정한 장소처럼 작동하며, **Chat settings → Background**(채팅 설정 → 배경)의 **Pinned places** 아래에 나열됩니다. 채팅 자체에서 고정한 배경은 같은 이름의 갤러리 그림보다 우선합니다.
 
 ## 라이브러리와 흐림 효과
 
-Background 에이전트는 배경 라이브러리에서 이미지를 고릅니다. 그림 가져오기, 태그 지정, 이름 바꾸기, 삭제, **Background Blur**(배경 흐림) 슬라이더 설정, 새 Roleplay 채팅의 기본 배경 선택은 [채팅 배경](../appearance/chat-backgrounds.md)을 참고하세요.
+Background 에이전트는 배경 라이브러리에서 이미지를 고릅니다. 그림 가져오기, 태그 지정, 이름 바꾸기, 삭제, **Background blur**(배경 흐림) 슬라이더 설정, 새 Roleplay 채팅의 기본 배경 선택은 [채팅 배경](../appearance/chat-backgrounds.md)을 참고하세요.
 
 ## 관련 가이드
 
 - [채팅 배경](../appearance/chat-backgrounds.md): 업로드 라이브러리와 모양 관련 설정.
 - [장면 배경](../media/scene-backgrounds.md): Gallery에서 만드는 AI 장면 그림.
-- [Roleplay Mode: 시작하기](getting-started.md): Roleplay 무대, 스프라이트, HUD.
+- [Roleplay mode: 시작하기](getting-started.md): Roleplay 무대, 스프라이트, HUD.

@@ -1,6 +1,6 @@
 # Emojis, stickers e GIFs personalizados
 
-Envie os seus próprios emojis e stickers, busque GIFs e controle quais emojis e stickers personalizados um personagem pode usar nas respostas. Essas ferramentas funcionam só no Conversation Mode. O Roleplay e o Game Mode usam o seletor de emojis simples.
+Envie os seus próprios emojis e stickers, busque GIFs e controle quais emojis e stickers personalizados um personagem pode usar nas respostas. Essas ferramentas funcionam só no Conversation mode. O Roleplay e o Game mode usam o seletor de emojis simples.
 
 ## Onde encontrar essas ferramentas
 
@@ -81,13 +81,13 @@ Os resultados de GIF usam a classificação adulta do Giphy. Você não pode mud
 
 ## Marque uma imagem da galeria como emoji ou sticker
 
-Qualquer imagem em uma Character Gallery ou Persona Gallery pode virar um emoji ou sticker. Ela funciona só em chats que incluem esse personagem ou persona.
+Qualquer imagem em uma Character gallery ou Persona gallery pode virar um emoji ou sticker. Ela funciona só em chats que incluem esse personagem ou persona.
 
-1. Abra o **Character Editor** ou o **Persona Editor**.
+1. Abra o **Character editor** ou o **Persona editor**.
 2. Abra a seção **Images**, vá para **Gallery** e depois abra **Images**.
 3. Passe o mouse sobre uma imagem e clique no botão de tag no canto superior esquerdo.
 4. Escolha **Make emoji** ou **Make sticker**.
-5. Na janela **Custom Emoji** ou **Custom Sticker**, digite um nome.
+5. Na janela **Custom emoji** ou **Custom sticker**, digite um nome.
 
 O botão de tag agora mostra o nome. Os mesmos limites de tamanho valem, e uma imagem grande demais mostra um erro vermelho. Para mudar depois, clique no botão de tag de novo para **Rename**, uma opção de troca como **Switch to sticker**, ou uma opção de remoção como **Remove emoji**. A imagem também continua sendo uma imagem normal da galeria.
 
@@ -141,6 +141,6 @@ Você pode reagir a uma mensagem com um emoji personalizado, mas só com os emoj
 
 ## Guias relacionados
 
-- [Conversation Mode: primeiros passos](getting-started.md)
+- [Conversation mode: primeiros passos](getting-started.md)
 - [Galerias de personagens e personas](../characters/galleries.md)
 - [Referência de configuração do servidor](../CONFIGURATION.md)

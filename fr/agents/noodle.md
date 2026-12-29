@@ -17,13 +17,13 @@ Tu rédiges les publications à la main, en tant que persona. Tu peux aussi cliq
 
 L'activité Noodle est désactivée par défaut. Rien n'est généré tant que tu n'as pas invité un personnage (ou activé les utilisateurs aléatoires) puis appuyé sur **Refresh timeline**.
 
-> **Remarque :** les instructions intégrées que Noodle envoie à l'IA considèrent chaque compte de la timeline comme adulte (18+) et autorisent les publications et les images pour adultes ou explicites. Pour les publications, tu peux changer cela dans le **Noodle Prompt** (prompt Noodle) de la page **Advanced** (avancé) des [réglages de Noodle](noodle-settings.md). Les instructions qui servent à écrire les profils le conservent toujours. Si tu ne veux pas de contenu pour adultes, vérifie ce que produit chaque actualisation.
+> **Remarque :** les instructions intégrées que Noodle envoie à l'IA considèrent chaque compte de la timeline comme adulte (18+) et autorisent les publications et les images pour adultes ou explicites. Pour les publications, tu peux changer cela dans le **Noodle prompt** (prompt Noodle) de la page **Advanced** (avancé) des [réglages de Noodle](noodle-settings.md). Les instructions qui servent à écrire les profils le conservent toujours. Si tu ne veux pas de contenu pour adultes, vérifie ce que produit chaque actualisation.
 
 ## Ouvrir Noodle
 
 Noodle est un package d'agent téléchargeable. Installe-le une fois.
 
-1. Ouvre le panneau **Agents** (l'icône Sparkles dans la barre du haut) et clique sur **Agent Organizer** (organisateur d'agents).
+1. Ouvre le panneau **Agents** (l'icône Sparkles dans la barre du haut) et clique sur **Agent organizer** (organisateur d'agents).
 2. Trouve **Noodle** et clique sur **Get** (obtenir).
 3. Redémarre Marinara Engine quand l'application te le demande, pour que son code serveur puisse se charger. Pour redémarrer, ferme Marinara Engine et démarre-le à nouveau comme tu le fais d'habitude. Voir [Installation](../INSTALLATION.md).
 4. Ouvre **Home** (accueil) et clique sur l'onglet **Noodle**, à côté de **Professor**.
@@ -80,7 +80,7 @@ Les notifications demandent un persona actif. Sans persona, le panneau est vide.
 
 Ouvre **Profile** (profil) dans la barre latérale de gauche, ou clique sur le nom ou l'avatar de n'importe quel compte.
 
-Ton propre profil propose **Edit Profile** (modifier le profil). Modifie les champs **Display name** (nom affiché), **@name**, **Bio** et **Location** (lieu), puis clique sur **Save** (enregistrer). Tu peux aussi cliquer sur la bannière ou sur l'avatar pour téléverser une image. L'IA rédige le profil d'un personnage, et tu peux le modifier de la même façon une fois le personnage invité.
+Ton propre profil propose **Edit profile** (modifier le profil). Modifie les champs **Display name** (nom affiché), **@name**, **Bio** et **Location** (lieu), puis clique sur **Save** (enregistrer). Tu peux aussi cliquer sur la bannière ou sur l'avatar pour téléverser une image. L'IA rédige le profil d'un personnage, et tu peux le modifier de la même façon une fois le personnage invité.
 
 Quand tu modifies le profil d'un personnage, deux réglages supplémentaires apparaissent sous les champs. Ils s'enregistrent aussitôt.
 

@@ -1,14 +1,14 @@
 # Perfiles de ajustes
 
-Un perfil de ajustes es un paquete con nombre de ajustes de chat reutilizables: la conexión, el preset de prompt, los agentes, las herramientas, la traducción, Memory Recall, Advanced Parameters y más. Aplícalo a otro chat en lugar de volver a configurar esas opciones.
+Un perfil de ajustes es un paquete con nombre de ajustes de chat reutilizables: la conexión, el preset de prompt, los agentes, las herramientas, la traducción, Memory recall, Advanced parameters y más. Aplícalo a otro chat en lugar de volver a configurar esas opciones.
 
-Los perfiles están en la parte superior de **Chat Settings** (Ajustes del chat). Funcionan en Conversation y Roleplay. Los chats de Game no muestran los controles de perfil.
+Los perfiles están en la parte superior de **Chat settings** (Ajustes del chat). Funcionan en Conversation y Roleplay. Los chats de Game no muestran los controles de perfil.
 
 Un **preset de prompt** es algo distinto. Controla la estructura del system prompt y los valores de generación, y se edita en el panel Presets. Consulta [Editor de presets y gestor de prompts](../prompts/presets.md). Un perfil de ajustes es el paquete más amplio, y puede incluir un preset de prompt como uno de sus elementos.
 
 ## Aplicar un perfil
 
-1. Abre el chat que quieres cambiar y luego abre **Chat Settings**. Consulta [Chat Settings](chat-settings.md).
+1. Abre el chat que quieres cambiar y luego abre **Chat settings**. Consulta [Chat settings](chat-settings.md).
 2. Abre el menú desplegable **Profile** (Perfil), con la etiqueta **Apply a settings profile to this chat** (Aplicar un perfil de ajustes a este chat).
 3. Elige un perfil por su nombre.
 
@@ -42,9 +42,9 @@ Cómo rellenar los espacios:
 - Toca el campo de un espacio para abrir una ventana de selección con búsqueda y las carpetas de tu biblioteca, como en los selectores de presets y lorebooks. En un espacio de un solo elemento, elige **None** (Ninguno) para vaciarlo.
 - **Agents** y **Lorebooks** admiten varias selecciones. Marca los elementos en la ventana o usa **Add all** (Añadir todo) en una carpeta. Cada elemento elegido aparece debajo del campo con un botón para quitarlo. **Clear selection** (Borrar la selección) vacía el espacio. **Tools** es una lista de casillas. Marca cada herramienta que quieras activar.
 - En una computadora puedes abrir una barra lateral de biblioteca mientras el creador sigue abierto y arrastrar un elemento a su campo.
-- **Parameters**, **Memory & summary** y **Translation** solo indican si el perfil los incluye. Cámbialos en Chat Settings y luego guarda en el perfil.
+- **Parameters**, **Memory & summary** y **Translation** solo indican si el perfil los incluye. Cámbialos en Chat settings y luego guarda en el perfil.
 
-En el asistente de chat nuevo, el paso **Use a Profile** (Usar un perfil) tiene **New** (Nuevo) junto al campo del perfil y **Edit** junto a un perfil guardado. Después de guardar, el asistente selecciona ese perfil.
+En el asistente de chat nuevo, el paso **Use a profile** (Usar un perfil) tiene **New** (Nuevo) junto al campo del perfil y **Edit** junto a un perfil guardado. Después de guardar, el asistente selecciona ese perfil.
 
 <a id="the-profiles-tab"></a>
 
@@ -58,7 +58,7 @@ Para administrar perfiles fuera de un chat, abre el panel **Presets** y elige la
 - **Select profiles** (Seleccionar perfiles) exporta o elimina varios perfiles a la vez. **Select all profiles** (Seleccionar todos los perfiles) omite los perfiles **Default**, que no se pueden eliminar. Cada perfil se exporta en un archivo propio.
 - **Import settings profile (.json)** (Importar perfil de ajustes (.json)) carga un archivo `.marinara-settings-profile.json`.
 
-**Edit** en Chat Settings sigue abriendo el editor en una ventana sobre el chat.
+**Edit** en Chat settings sigue abriendo el editor en una ventana sobre el chat.
 
 ## Guardar los ajustes del chat en un perfil
 
@@ -77,7 +77,7 @@ Para actualizar un perfil desde un chat, aplícalo, cambia el chat y luego usa l
 Cada chat conserva su propia copia de los ajustes de un perfil, así que guardar un perfil no cambia otros chats por sí solo. Cuando otros chats del mismo modo lo usan, el cuadro de diálogo **Other chats use this profile** (Otros chats usan este perfil) pregunta:
 
 - **Save to this profile only** (Guardar solo en este perfil) guarda el perfil y deja los otros chats como están.
-- **Save and update N other chats** (Guardar y actualizar otros N chats) también copia los ajustes de Chat Settings del perfil en esos chats. Reemplaza sus propios cambios en esos ajustes, y un ajuste que dejaste en su valor predeterminado en el chat desde el que guardas vuelve a su valor predeterminado en ellos.
+- **Save and update N other chats** (Guardar y actualizar otros N chats) también copia los ajustes de Chat settings del perfil en esos chats. Reemplaza sus propios cambios en esos ajustes, y un ajuste que dejaste en su valor predeterminado en el chat desde el que guardas vuelve a su valor predeterminado en ellos.
 
 Cuando ningún otro chat usa el perfil, **Save** funciona sin preguntar. Las salas multijugador nunca se actualizan de esta forma.
 
@@ -91,7 +91,7 @@ La estrella junto al menú desplegable marca el perfil que se usa automáticamen
 
 **Export settings profile (.json)** descarga un archivo `.marinara-settings-profile.json` que puedes guardar como copia de seguridad o compartir. **Import settings profile (.json)** crea un perfil nuevo a partir de un archivo compatible y nunca sobrescribe uno existente. Las exportaciones anteriores también se pueden importar. Una importación fallida muestra **Import failed** (No se pudo importar).
 
-Los perfiles guardan ajustes, no secretos del proveedor. Un perfil exportado o importado también deja fuera el webhook de Discord Mirror, la dirección de DeepLX, la clave de DeepL, la dirección de Intiface y la carpeta de Music DJ. Los perfiles que guardas en esta instalación los conservan. Los archivos exportados omiten la persona, los lorebooks y las elecciones de variables del preset, porque pertenecen a esta instalación.
+Los perfiles guardan ajustes, no secretos del proveedor. Un perfil exportado o importado también deja fuera el webhook de Discord mirror, la dirección de DeepLX, la clave de DeepL, la dirección de Intiface y la carpeta de Music DJ. Los perfiles que guardas en esta instalación los conservan. Los archivos exportados omiten la persona, los lorebooks y las elecciones de variables del preset, porque pertenecen a esta instalación.
 
 ## El perfil Default
 
@@ -101,7 +101,7 @@ Conversation y Roleplay tienen cada uno un perfil integrado **Default** (Predete
 
 ## Diseños de ventanas favoritos
 
-Un perfil con un diseño guardado tiene prioridad sobre el diseño favorito (la estrella junto a **Reset View**, no la estrella junto al menú desplegable **Profile**), y un perfil sin él conserva la disposición del chat. Consulta [Elegir un diseño para chats nuevos](windows-and-layouts.md#choose-a-layout-for-new-chats).
+Un perfil con un diseño guardado tiene prioridad sobre el diseño favorito (la estrella junto a **Reset view**, no la estrella junto al menú desplegable **Profile**), y un perfil sin él conserva la disposición del chat. Consulta [Elegir un diseño para chats nuevos](windows-and-layouts.md#choose-a-layout-for-new-chats).
 
 ## Qué incluye un perfil
 
@@ -110,8 +110,8 @@ Un perfil guarda cómo se comunica el chat con el modelo:
 - La conexión.
 - El preset de prompt (llamado prompt source en Conversation), con las elecciones que hiciste para sus [variables del preset](../prompts/preset-variables.md). Aplicar el perfil le da al chat esas elecciones. Si un perfil se guardó antes de que los perfiles almacenaran estas elecciones, el chat conserva sus elecciones actuales.
 - Los agentes y las herramientas.
-- La traducción, Memory Recall y Advanced Parameters.
-- El diseño de ventanas y botones: posiciones, tamaños, fijaciones, bloqueos, qué herramientas están dentro de Chat Settings o separadas, las ventanas de controles abiertas y las posiciones de los botones en computadoras y teléfonos. Los perfiles sin diseño guardado, como **Default**, dejan el diseño del chat tal como está.
+- La traducción, Memory recall y Advanced parameters.
+- El diseño de ventanas y botones: posiciones, tamaños, fijaciones, bloqueos, qué herramientas están dentro de Chat settings o separadas, las ventanas de controles abiertas y las posiciones de los botones en computadoras y teléfonos. Los perfiles sin diseño guardado, como **Default**, dejan el diseño del chat tal como está.
 - Si los consejos de diseño están ocultos. Aplicar **Default**, o un perfil antiguo sin esta elección, vuelve a mostrar los consejos.
 - Otras opciones de chat reutilizables.
 
@@ -120,10 +120,10 @@ Un perfil también puede guardar **selecciones iniciales**: una persona, loreboo
 - Aplicar el perfil copia las selecciones al chat. Si el perfil no tiene una selección para alguna de ellas, el chat conserva lo que ya tiene.
 - Los demás ajustes del perfil sí reemplazan los del chat.
 - Las selecciones no quedan vinculadas al perfil. Los cambios posteriores en el chat no cambian el perfil.
-- **Save current chat settings into this profile** reemplaza los lorebooks del perfil por los que se añadieron al chat, con **Add Lorebook** (Agregar lorebook) o al aplicar un perfil. Un lorebook que Lorebook Keeper creó para el chat no se guarda. Si no se añadió ningún lorebook, el perfil no tiene ninguno después de guardar. El perfil conserva su propia persona y su propio fondo. Un perfil sin fondo toma el fondo del chat cuando guardas en él.
+- **Save current chat settings into this profile** reemplaza los lorebooks del perfil por los que se añadieron al chat, con **Add lorebook** (Agregar lorebook) o al aplicar un perfil. Un lorebook que Lorebook Keeper creó para el chat no se guarda. Si no se añadió ningún lorebook, el perfil no tiene ninguno después de guardar. El perfil conserva su propia persona y su propio fondo. Un perfil sin fondo toma el fondo del chat cuando guardas en él.
 - Actualizar otros chats nunca cambia su persona, sus lorebooks ni su fondo.
 
-Un perfil no reemplaza el contenido propio del chat: los personajes, los sprites, el resumen, las etiquetas, el prompt de escena y **Author's Notes** (Notas del autor). Tampoco guarda el historial de conversación ni ningún estado de ejecución, como las variables de macro, los personajes que desactivaste o una sala multijugador. Un perfil guardado en una versión anterior puede incluir todavía **Author's Notes**, pero al aplicarlo se conservan las notas existentes del chat.
+Un perfil no reemplaza el contenido propio del chat: los personajes, los sprites, el resumen, las etiquetas, el prompt de escena y **Author's notes** (Notas del autor). Tampoco guarda el historial de conversación ni ningún estado de ejecución, como las variables de macro, los personajes que desactivaste o una sala multijugador. Un perfil guardado en una versión anterior puede incluir todavía **Author's notes**, pero al aplicarlo se conservan las notas existentes del chat.
 
 ### Qué copia Save and update
 
@@ -143,15 +143,15 @@ Cada chat conserva:
 - Su conexión, su preset de prompt y su prompt personalizado.
 - Su historia y sus personajes.
 - Sus lorebooks y su fondo.
-- Sus **Author's Notes** y su progreso.
+- Sus **Author's notes** y su progreso.
 - Su elección de qué comandos de Roleplay solo puede usar su narrador.
 - Su elección de si Noodle puede usar sus mensajes.
 
-Advanced Parameters y la descripción de imágenes (activada o desactivada, y qué conexión describe las imágenes) solo cambian en los chats que usan la conexión del perfil, porque se configuran para esa conexión. Los horarios de los personajes solo cambian si se activaron o desactivaron en el chat desde el que guardas. Knowledge Retrieval, Knowledge Router, Lorebook Keeper y Expression Engine siguen activados o desactivados en cada chat como antes, con las mismas plantillas de prompt. Cada chat conserva su propia elección de fuentes, lorebook o sprites para ellos.
+Advanced parameters y la descripción de imágenes (activada o desactivada, y qué conexión describe las imágenes) solo cambian en los chats que usan la conexión del perfil, porque se configuran para esa conexión. Los horarios de los personajes solo cambian si se activaron o desactivaron en el chat desde el que guardas. Knowledge Retrieval, Knowledge Router, Lorebook Keeper y Expression Engine siguen activados o desactivados en cada chat como antes, con las mismas plantillas de prompt. Cada chat conserva su propia elección de fuentes, lorebook o sprites para ellos.
 
 ## Guías relacionadas
 
-- [Descripción general de Chat Settings](chat-settings.md): los ajustes que guarda un perfil.
+- [Descripción general de Chat settings](chat-settings.md): los ajustes que guarda un perfil.
 - [Editor de presets y administrador de prompts](../prompts/presets.md): presets de prompt que puede incluir un perfil.
 - [Ventanas, paneles y diseños](windows-and-layouts.md): el diseño de ventanas que puede guardar un perfil.
 - [Administrar tu lista de chats](managing-chats.md#applying-a-profile-to-several-chats): aplicar un perfil a varios chats.

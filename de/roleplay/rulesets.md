@@ -1,26 +1,26 @@
 # Roleplay: Mit einem Regelsatz spielen
 
-Ein Roleplay-Chat kann nach einem Regelsatz für Tischrollenspiele gespielt werden, demselben, den Game Mode verwendet. Der Erzähler fordert eine Probe an, wenn etwas Ungewisses passiert, Marinara würfelt anhand des Charakterbogens, und die Antwort beschreibt das Ergebnis des Wurfs. Nutze das, wenn du echtes Würfeln und einen Charakterbogen in einem Roleplay willst, ohne ein Spiel im Game Mode zu starten.
+Ein Roleplay-Chat kann nach einem Regelsatz für Tischrollenspiele gespielt werden, demselben, den Game mode verwendet. Der Erzähler fordert eine Probe an, wenn etwas Ungewisses passiert, Marinara würfelt anhand des Charakterbogens, und die Antwort beschreibt das Ergebnis des Wurfs. Nutze das, wenn du echtes Würfeln und einen Charakterbogen in einem Roleplay willst, ohne ein Spiel im Game mode zu starten.
 
-Jeder Regelsatz, den du für Game Mode installiert hast, funktioniert, etwa 5e (SRD 5.1), und auch die Bögen, die du dafür schon im Charakter- und Persona-Editor angelegt hast.
+Jeder Regelsatz, den du für Game mode installiert hast, funktioniert, etwa 5e (SRD 5.1), und auch die Bögen, die du dafür schon im Charakter- und Persona-Editor angelegt hast.
 
 ## Einen Regelsatz für einen Chat einschalten
 
 Bevor du anfängst: Installiere einen Regelsatz. Siehe [Einen Regelsatz bekommen](../game/rulesets.md#get-a-ruleset).
 
 1. Öffne den Roleplay-Chat.
-2. Öffne **Chat Settings** (Chat-Einstellungen) und such den Abschnitt **Ruleset** (Regelsatz).
+2. Öffne **Chat settings** (Chat-Einstellungen) und such den Abschnitt **Ruleset** (Regelsatz).
 3. Wähl einen Regelsatz aus der Liste. Sie zeigt die Regelsätze, die du installiert hast.
 4. Marinara gibt jedem Mitglied des Chats einen Bogen und sagt, wie viele es hinzugefügt hat. Jedes Mitglied steht unter dem Regelsatz.
 
 Jedes Mitglied bekommt eine Kopie seines eigenen Bogens für diesen Regelsatz aus dem Charakter- oder Persona-Editor (siehe [Regelsatzbögen](../characters/colors-and-stats.md#ruleset-sheets)). Ein Mitglied ohne Bogen bekommt einen leeren Bogen, in der Liste mit **leerer Bogen** markiert, den du im Chat ausfüllst. Deine Persona kommt zuerst. Änderungen im Chat bleiben im Chat und gehen nie an den Charakter oder die Persona zurück.
 
-Wenn es nicht funktioniert hat: Ein importierter Regelsatz braucht **Allow custom Agent imports** (Import eigener Agenten erlauben) eingeschaltet. Siehe [Einen Regelsatz bekommen](../game/rulesets.md#get-a-ruleset).
+Wenn es nicht funktioniert hat: Ein importierter Regelsatz braucht **Allow custom agent imports** (Import eigener Agenten erlauben) eingeschaltet. Siehe [Einen Regelsatz bekommen](../game/rulesets.md#get-a-ruleset).
 
 ### Einen leeren Bogen ausfüllen
 
 1. Klick im Abschnitt **Ruleset** neben dem Mitglied auf **Build sheet** (Bogen erstellen).
-2. Der Charakterbogen öffnet sich im Bogen-Editor. Hat der Regelsatz einen Schritt-für-Schritt-Assistenten, öffnet er sich zuerst dort, genau wie in Game Mode und im Charakter-Editor.
+2. Der Charakterbogen öffnet sich im Bogen-Editor. Hat der Regelsatz einen Schritt-für-Schritt-Assistenten, öffnet er sich zuerst dort, genau wie in Game mode und im Charakter-Editor.
 3. Triff deine Entscheidungen und klick auf **Save sheet** (Bogen speichern).
 
 ### Einen Bogen für ein neues Mitglied hinzufügen
@@ -53,13 +53,13 @@ Für **Impersonate**-Züge werden keine Proben gewürfelt. Ein Raum im Mehrspiel
 
 ## Die Charakterbögen nutzen
 
-Klick im Abschnitt **Regelsatz** neben einem Mitglied auf **Bogen öffnen**. Die Schaltfläche mit der Schriftrolle oben im Tracker-Panel öffnet den Bogen deiner Persona. Es ist derselbe Bogen wie in Game Mode, mit denselben Schaltflächen **−** und **+** und **Regelsatzbogen bearbeiten**. Siehe [Der Regelsatzbogen](../game/rulesets.md#the-ruleset-sheet) und [Den Regelsatzbogen bearbeiten](../game/rulesets.md#edit-the-ruleset-sheet). Eine Änderung wird mit der aktuellen Nachricht gespeichert, sodass jeder Swipe und jede Verzweigung eigene Werte behält.
+Klick im Abschnitt **Regelsatz** neben einem Mitglied auf **Bogen öffnen**. Die Schaltfläche mit der Schriftrolle oben im Tracker-Panel öffnet den Bogen deiner Persona. Es ist derselbe Bogen wie in Game mode, mit denselben Schaltflächen **−** und **+** und **Regelsatzbogen bearbeiten**. Siehe [Der Regelsatzbogen](../game/rulesets.md#the-ruleset-sheet) und [Den Regelsatzbogen bearbeiten](../game/rulesets.md#edit-the-ruleset-sheet). Eine Änderung wird mit der aktuellen Nachricht gespeichert, sodass jeder Swipe und jede Verzweigung eigene Werte behält.
 
 Der Erzähler liest die Bögen in jedem Zug und ändert sie mit Befehlen für den Bogen in seiner Antwort, die Marinara anwendet und aus der Nachricht ausblendet. Zum Rasten sag es in deinem Zug, etwa „wir machen eine lange Rast“. Der Erzähler hält die Rast fest, und die Bögen bekommen zurück, was die Rast des Regelsatzes wiederherstellt. Du kannst auf einem Bogen auch auf eine der Rast-Schaltflächen klicken.
 
 ## Einen eigenen Regelsatz erstellen
 
-Mit dem Regelsatz-Baukasten erstellst du über ein Formular einen kleinen Regelsatz für ein System, das Marinara noch nicht hat. Du öffnest ihn im Abschnitt **Chat-Einstellungen → Regelsatz** dieses Chats: Klick auf **Neuer Regelsatz…**. Ein selbst erstellter Regelsatz funktioniert in Roleplay und in Game Mode. In einem Chat ohne Regelsatz wird der neue eingeschaltet.
+Mit dem Regelsatz-Baukasten erstellst du über ein Formular einen kleinen Regelsatz für ein System, das Marinara noch nicht hat. Du öffnest ihn im Abschnitt **Chat-Einstellungen → Regelsatz** dieses Chats: Klick auf **Neuer Regelsatz…**. Ein selbst erstellter Regelsatz funktioniert in Roleplay und in Game mode. In einem Chat ohne Regelsatz wird der neue eingeschaltet.
 
 <a id="lay-out-the-sheet"></a>
 <a id="tell-the-narrator-about-your-rules"></a>
@@ -80,6 +80,6 @@ Um einen selbst erstellten Regelsatz zu ändern, schalte ihn für einen Chat ein
 
 ## Verwandte Anleitungen
 
-- [Game Mode: Mit einem Regelsatz spielen](../game/rulesets.md)
-- [Game Mode: Würfel und Fertigkeitsproben](../game/dice-and-skill-checks.md)
-- [Roleplay Mode: Erste Schritte](getting-started.md)
+- [Game mode: Mit einem Regelsatz spielen](../game/rulesets.md)
+- [Game mode: Würfel und Fertigkeitsproben](../game/dice-and-skill-checks.md)
+- [Roleplay mode: Erste Schritte](getting-started.md)

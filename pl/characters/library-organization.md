@@ -6,7 +6,7 @@ Panel **Characters** (postacie) to lista na pasku bocznym ze wszystkimi postacia
 
 Z górnej części panelu możesz:
 
-- Kliknąć **Download** (pobranie), żeby otworzyć [Card Browser](bot-browser.md) i znaleźć postacie w publicznych serwisach.
+- Kliknąć **Download** (pobranie), żeby otworzyć [Card browser](bot-browser.md) i znaleźć postacie w publicznych serwisach.
 - Kliknąć **Add** (dodaj), żeby otworzyć okno **Create character** (tworzenie postaci).
 - Kliknąć **Import / Export** (import i eksport), żeby zaimportować pliki postaci albo wyeksportować kilka postaci. Zobacz [Importowanie i eksportowanie kart postaci](import-export.md).
 - Kliknąć **More actions** (więcej działań, przycisk **⋯** obok menu sortowania) i wybrać **Select characters** (zaznaczanie postaci), żeby włączyć tryb zaznaczania do działań zbiorczych.
@@ -17,7 +17,7 @@ Każdy wiersz pokazuje awatar, nazwę, opcjonalną linię z tytułem, autora i w
 
 Przyciski **List view** (widok listy) i **Grid view** (widok siatki) znajdują się na końcu nagłówka **Characters**, nad listą. Marinara zapamiętuje wybór dla każdego panelu.
 
-Siatka pokazuje obraz każdej postaci, a im szerszy panel, tym więcej kolumn. Kliknij obraz, żeby zobaczyć kartę w powiększeniu. Stamtąd **Edit Character** (edytuj postać) otwiera edytor, a **Chat Now** (rozpocznij czat) zaczyna czat.
+Siatka pokazuje obraz każdej postaci, a im szerszy panel, tym więcej kolumn. Kliknij obraz, żeby zobaczyć kartę w powiększeniu. Stamtąd **Edit character** (edytuj postać) otwiera edytor, a **Chat now** (rozpocznij czat) zaczyna czat.
 
 ### Pływające okno panelu Characters (komputer)
 
@@ -62,7 +62,7 @@ Sortowanie według rozmiaru pomaga znaleźć karty do skrócenia lub rozbudowani
 
 Foldery grupują pokrewne postacie, na przykład według historii albo serii, dzięki czemu długą listę łatwiej przejrzeć. Są opcjonalne.
 
-1. Kliknij **New Folder** (nowy folder), wpisz nazwę i kliknij **Create** (utwórz).
+1. Kliknij **New folder** (nowy folder), wpisz nazwę i kliknij **Create** (utwórz).
 2. Żeby później zmienić jego nazwę, kliknij go dwukrotnie, dotknij go dwukrotnie albo zaznacz go i naciśnij <kbd>F2</kbd>. Wpisz nową nazwę i naciśnij <kbd>Enter</kbd>.
 3. Przeciągnij wiersz postaci na folder, żeby umieścić ją w środku. Gdy masz już folder, wyświetla się wskazówka **Drag and drop characters to folders, double-click or double-tap to rename**.
 

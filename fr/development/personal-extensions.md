@@ -15,7 +15,7 @@ Ces propriétés doivent rester vraies :
 5. La sauvegarde et l'import d'un profil effacent l'approbation et l'état activé.
 6. Professor Mari peut créer et mettre à jour des brouillons, mais aucune de ses actions ne les approuve ni ne les active.
 7. Toute source autre que `professor_mari` est externe, y compris `external`, `local`, `legacy`, `profile_import`, ainsi que les valeurs inconnues, normalisées en `legacy`.
-8. Les enregistrements externes n'apparaissent ni dans les réponses de gestion ni dans celles de l'environnement d'exécution, sauf si `ENABLE_EXTERNAL_EXTENSIONS=true` et si l'option **Danger Zone** (zone de danger) enregistrée est elle aussi activée.
+8. Les enregistrements externes n'apparaissent ni dans les réponses de gestion ni dans celles de l'environnement d'exécution, sauf si `ENABLE_EXTERNAL_EXTENSIONS=true` et si l'option **Danger zone** (zone de danger) enregistrée est elle aussi activée.
 9. Fermer l'un ou l'autre verrou désactive les enregistrements externes stockés et arrête les processus serveur en cours. Côté navigateur, l'interrogation périodique de l'environnement d'exécution supprime les workers actifs.
 10. Le code navigateur en bac à sable ne s'exécute jamais dans le document de Marinara. Seule une extension navigateur externe dont la permission `full_page_access` est approuvée sur empreinte exacte peut utiliser l'environnement d'exécution de page distinct. Le code serveur ne s'exécute jamais dans le processus du serveur de Marinara.
 11. Marinara n'a ni installation par URL, ni catalogue distant, ni système de mise à jour automatique.
@@ -29,7 +29,7 @@ Les verrous sont appliqués dans les routes et dans les services d'exécution. M
 
 ## Stockage et politique
 
-La table de fichiers `installed_extensions` stocke les métadonnées, le code exécutable, `contentHash`, `approvedHash`, la source et les révisions antérieures du code exécutable, jusqu'à la limite de révisions configurée (0–10, 10 par défaut, `PERSONAL_EXTENSION_MAX_REVISIONS`). Les réglages privés d'une extension sont stockés dans `app_settings`, sous des clés préfixées par `extension-storage:`. L'option **Danger Zone** utilise la clé `external-extensions-enabled`.
+La table de fichiers `installed_extensions` stocke les métadonnées, le code exécutable, `contentHash`, `approvedHash`, la source et les révisions antérieures du code exécutable, jusqu'à la limite de révisions configurée (0–10, 10 par défaut, `PERSONAL_EXTENSION_MAX_REVISIONS`). Les réglages privés d'une extension sont stockés dans `app_settings`, sous des clés préfixées par `extension-storage:`. L'option **Danger zone** utilise la clé `external-extensions-enabled`.
 
 Au démarrage, Marinara exécute `preparePersonalExtensionTrust`. Une ligne héritée d'une ancienne version, sans empreinte, est conservée, mais désactivée et non approuvée. Une ligne dont l'empreinte stockée ne correspond plus à ses champs exécutables est elle aussi désactivée, et son empreinte est recalculée.
 
@@ -40,7 +40,7 @@ Le fichier `personal-extension-policy.service.ts` combine le verrou `.env` en vi
 La surface de gestion se trouve sous `/api/personal-extensions` :
 
 - `GET /policy` renvoie l'état des deux verrous et la disponibilité du bac à sable serveur.
-- `PATCH /policy/external` modifie l'option **Danger Zone** et refuse la valeur `true` tant que le verrou `.env` est fermé.
+- `PATCH /policy/external` modifie l'option **Danger zone** et refuse la valeur `true` tant que le verrou `.env` est fermé.
 - `GET /revision-history` et `PATCH /revision-history` lisent et modifient la limite de révisions. L'abaisser supprime les révisions les plus anciennes et renvoie `409 confirmation_required` tant que la requête ne confirme pas la suppression.
 - `GET /` liste les brouillons de Professor Mari, et les brouillons externes seulement lorsque les deux verrous sont ouverts.
 - `POST /` importe une extension externe ; la requête est rejetée si les deux verrous ne sont pas ouverts.

@@ -1,6 +1,6 @@
-# Game Mode: Kämpfe mit einem Regelsatz
+# Game mode: Kämpfe mit einem Regelsatz
 
-Manche Regelsätze, etwa 5e (SRD 5.1), tragen einen ganzen Kampf nach ihren eigenen Regeln aus, statt Marinaras Kampfsystem nur ein paar Zahlen beizusteuern. Diese Anleitung zeigt, wie ein solcher Kampf aussieht und wie du deinen Zug machst. Für Spiele mit Marinaras eigenen Regeln siehe [Game Mode: Kampf](combat.md). Wie du einen Regelsatz auswählst, erfährst du unter [Mit einem Regelsatz spielen](rulesets.md).
+Manche Regelsätze, etwa 5e (SRD 5.1), tragen einen ganzen Kampf nach ihren eigenen Regeln aus, statt Marinaras Kampfsystem nur ein paar Zahlen beizusteuern. Diese Anleitung zeigt, wie ein solcher Kampf aussieht und wie du deinen Zug machst. Für Spiele mit Marinaras eigenen Regeln siehe [Game mode: Kampf](combat.md). Wie du einen Regelsatz auswählst, erfährst du unter [Mit einem Regelsatz spielen](rulesets.md).
 
 Diese Kämpfe startest du nicht selbst. Der Game Master (GM) startet einen, wenn die Geschichte es verlangt, wie in jedem Spiel. Marinara baut ihn aus den Bögen der Party und den Kreaturen des Regelsatzes oder aus Gegnern, die der GM mit den Begriffen des Regelsatzes beschreibt.
 
@@ -117,7 +117,7 @@ Auch Gegner können reagieren, zum Beispiel mit einer Parade. Ein Konter kann di
 
 ## Auf einem Schlachtfeld
 
-Ein Regelsatz kann festlegen, welcher Entfernung ein Feld auf dem Schlachtfeld entspricht, in Fuß, Schritten oder seiner eigenen Einheit. Tut er das und ist die **Kampfpräferenz** deines Spiels **Taktisch**, wird der Kampf auf einem Schlachtfeld ausgetragen: mit denselben generierten Spielfeldern, demselben Gelände und derselben Aufstellung wie bei Marinaras eigenen [Tactical-Kämpfen](combat.md#tactical-battles-and-terrain). Ein Regelsatz ohne Entfernung oder ein auf **Turn-Based** eingestelltes Spiel kämpft ohne Positionen, und jeder kann jeden als Ziel wählen.
+Ein Regelsatz kann festlegen, welcher Entfernung ein Feld auf dem Schlachtfeld entspricht, in Fuß, Schritten oder seiner eigenen Einheit. Tut er das und ist die **Kampfpräferenz** deines Spiels **Taktisch**, wird der Kampf auf einem Schlachtfeld ausgetragen: mit denselben generierten Spielfeldern, demselben Gelände und derselben Aufstellung wie bei Marinaras eigenen [Tactical-Kämpfen](combat.md#tactical-battles-and-terrain). Ein Regelsatz ohne Entfernung oder ein auf **Turn-based** eingestelltes Spiel kämpft ohne Positionen, und jeder kann jeden als Ziel wählen.
 
 Auf dem Schlachtfeld entscheiden die eigenen Werte des Regelsatzes über alles:
 
@@ -144,7 +144,7 @@ Ein Regelsatz kann mehr vom Schlachtfeld nutzen: Deckung in Abstufungen bis zur 
 
 ## Verwandte Anleitungen
 
-- [Game Mode: Mit einem Regelsatz spielen](rulesets.md)
-- [Game Mode: Kampf](combat.md)
-- [Game Mode: Würfel und Fertigkeitsproben](dice-and-skill-checks.md)
-- [Regelsätze für Game Mode schreiben](../extending/writing-rulesets.md)
+- [Game mode: Mit einem Regelsatz spielen](rulesets.md)
+- [Game mode: Kampf](combat.md)
+- [Game mode: Würfel und Fertigkeitsproben](dice-and-skill-checks.md)
+- [Regelsätze für Game mode schreiben](../extending/writing-rulesets.md)

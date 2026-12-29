@@ -1,6 +1,6 @@
-# Game Mode：战斗
+# Game mode：战斗
 
-Game Mode(游戏模式) 的战斗分三种：**Turn-Based**(回合制) 菜单战斗、**Tactical**(网格战斗)，以及没有战斗界面、由游戏主持人在剧情中叙述的 **Narrated**(叙述式战斗)。在 Turn-Based 或 Tactical 战斗中，游戏主持人（GM，也就是主持游戏的 AI）设定战斗并叙述结果，但 Marinara 用固定的掷骰计算结算每个行动，所以谁命中永远不由 AI 决定。
+Game mode(游戏模式) 的战斗分三种：**Turn-based**(回合制) 菜单战斗、**Tactical**(网格战斗)，以及没有战斗界面、由游戏主持人在剧情中叙述的 **Narrated**(叙述式战斗)。在 Turn-based 或 Tactical 战斗中，游戏主持人（GM，也就是主持游戏的 AI）设定战斗并叙述结果，但 Marinara 用固定的掷骰计算结算每个行动，所以谁命中永远不由 AI 决定。
 
 <a id="which-combat-is-this"></a>
 
@@ -11,18 +11,18 @@ Marinara 有三类战斗，各有对应的指南：
 | 在哪里战斗 | 谁决定结果 | 指南 |
 | --- | --- | --- |
 | 使用 **Combat**(战斗) 智能体的 Roleplay(角色扮演) 聊天 | 智能体的战斗画面 | [战斗遭遇（Roleplay）](../roleplay/combat-encounters.md) |
-| 使用 Marinara 自己规则（MRPG 或 Legacy）的 Game Mode 游戏 | Marinara 的掷骰公式 | 本页 |
-| 使用自行结算战斗的规则集（如 5e (SRD 5.1)）的 Game Mode 游戏 | 规则集的规则 | [按规则集战斗](fighting-on-a-ruleset.md) |
+| 使用 Marinara 自己规则（MRPG 或 Legacy）的 Game mode 游戏 | Marinara 的掷骰公式 | 本页 |
+| 使用自行结算战斗的规则集（如 5e (SRD 5.1)）的 Game mode 游戏 | 规则集的规则 | [按规则集战斗](fighting-on-a-ruleset.md) |
 
 在 Marinara 自己的战斗中使用其人物卡的规则集，仍然采用本页的战斗方式。见[战斗中会发生什么](rulesets.md#what-happens-in-battles)。
 
 ## 选择战斗系统
 
-在设置向导的 **World**(世界) 步骤里，用 **Combat Preference**(战斗偏好) 在 Turn-Based、Tactical 和 Narrated 之间选择。之后想改，打开 **Chat Settings**(聊天设置)，展开 **Combat Style**(战斗风格)，选择一个 **Battle system**(战斗系统)。自行结算战斗的规则集可能会限制可选项。在 Narrated 战斗中，一切由 GM 决定。见 [Narrated 战斗](#narrated-battles)。
+在设置向导的 **World**(世界) 步骤里，用 **Combat preference**(战斗偏好) 在 Turn-based、Tactical 和 Narrated 之间选择。之后想改，打开 **Chat settings**(聊天设置)，展开 **Combat style**(战斗风格)，选择一个 **Battle system**(战斗系统)。自行结算战斗的规则集可能会限制可选项。在 Narrated 战斗中，一切由 GM 决定。见 [Narrated 战斗](#narrated-battles)。
 
 ## 发起遭遇战
 
-战斗不由你主动发起。剧情需要打起来的时候，GM 就会开战，比如你激怒了敌人，或者一头撞进埋伏。在 Turn-Based 或 Tactical 游戏中，这时叙述上方会打开完整的战斗界面，内容根据当前剧情组建：你的队伍、敌人、双方属性以及各种特殊规则。
+战斗不由你主动发起。剧情需要打起来的时候，GM 就会开战，比如你激怒了敌人，或者一头撞进埋伏。在 Turn-based 或 Tactical 游戏中，这时叙述上方会打开完整的战斗界面，内容根据当前剧情组建：你的队伍、敌人、双方属性以及各种特殊规则。
 
 界面一侧是你的队伍，另一侧是敌人。每个战斗者都有一条生命条（HP，生命值），会用技能的还有一条魔力条（MP，魔力值）。界面还会显示下一个行动者是谁，以及 **Round**(回合) 数。
 
@@ -32,9 +32,9 @@ Marinara 有三类战斗，各有对应的指南：
 
 想在 GM 撰写时插话，见[打断 GM](getting-started.md#interrupt-the-gm)。
 
-## 进行 Turn-Based 战斗
+## 进行 Turn-based 战斗
 
-Turn-Based 战斗没有棋盘。所有队伍成员都会参战。你只为一个角色选择行动，也就是队伍中第一个仍存活的成员。其他同伴自行行动，除非你在设置游戏时关掉了 **Companions fight on their own**(同伴自主战斗)，或在 **Party control and combat styles**(队伍控制与战斗风格) 里把他们设成了 **Player**(玩家)。
+Turn-based 战斗没有棋盘。所有队伍成员都会参战。你只为一个角色选择行动，也就是队伍中第一个仍存活的成员。其他同伴自行行动，除非你在设置游戏时关掉了 **Companions fight on their own**(同伴自主战斗)，或在 **Party control and combat styles**(队伍控制与战斗风格) 里把他们设成了 **Player**(玩家)。
 
 轮到你时，选择一个行动：
 
@@ -47,13 +47,13 @@ Turn-Based 战斗没有棋盘。所有队伍成员都会参战。你只为一个
 | **Items**(道具) | 使用包里的道具。 |
 | **Flee**(逃跑) | 立刻脱离战斗。逃跑总会成功，并当场结束战斗。 |
 
-选定之后，这一回合就会结算。结果以浮动的伤害数字、变化的生命条和 **Combat Log**(战斗日志) 里的文字呈现。获胜时出现 **Victory!** 横幅，队伍全灭则出现 **Defeat...** 横幅。
+选定之后，这一回合就会结算。结果以浮动的伤害数字、变化的生命条和 **Combat log**(战斗日志) 里的文字呈现。获胜时出现 **Victory!** 横幅，队伍全灭则出现 **Defeat...** 横幅。
 
-在使用规则集的游戏里，规则集自己的道具在 **Items** 中按规则集的规定生效：治疗或伤害多少，以及施加哪些状态。带充能的道具在还有使用次数时才会提供。如果道具需要检定，Marinara 会先掷检定；检定失败时，道具会用掉但没有任何效果。规则集没有给出用途的道具不会提供。其余道具按 GM 在开战时的判定生效，除非规则集关闭了 Game Mode 自带的道具。
+在使用规则集的游戏里，规则集自己的道具在 **Items** 中按规则集的规定生效：治疗或伤害多少，以及施加哪些状态。带充能的道具在还有使用次数时才会提供。如果道具需要检定，Marinara 会先掷检定；检定失败时，道具会用掉但没有任何效果。规则集没有给出用途的道具不会提供。其余道具按 GM 在开战时的判定生效，除非规则集关闭了 Game mode 自带的道具。
 
 ## 战斗叙述
 
-在 Turn-Based 战斗中，**战斗日志** 会用一句简短的文字描述每次攻击，例如“Xerneas 的鹿角泛起耀眼的银光，一道能量冲击随即撞上 Houndoom 的侧身”。伤害、治疗以及命中或落空始终由游戏决定，并在描述后以粗体显示。模型只描写攻击的样子。
+在 Turn-based 战斗中，**战斗日志** 会用一句简短的文字描述每次攻击，例如“Xerneas 的鹿角泛起耀眼的银光，一道能量冲击随即撞上 Houndoom 的侧身”。伤害、治疗以及命中或落空始终由游戏决定，并在描述后以粗体显示。模型只描写攻击的样子。
 
 普通日志先显示，稍后再替换成叙述。Marinara 用一次请求获取整轮描述，不会为每次攻击单独请求。按以下顺序使用第一个可用来源：
 
@@ -77,11 +77,11 @@ Turn-Based 战斗没有棋盘。所有队伍成员都会参战。你只为一个
 
 Tactical 战斗把你的队伍和敌人放到网格战场上。战场由一个个方格组成，每格是一种地块，比如 **Plains**(平原) 或 **Forest**(森林)。
 
-1. 轮到你时（显示 **Player Phase**(玩家阶段)，或者某个单位的名字后面显示“'s turn”），在网格上点击你的单位。棋盘上会显示它的移动范围。在先队伍后敌人的行动顺序下，先在棋盘下方选择由谁行动，比如 **Begin Mira’s turn**(开始 Mira 的回合)。
-2. 点击目的地格，再点击 **Confirm Move**(确认移动)。想重新选，点击 **Reset Move**(重置移动)。
-3. 移动之后，棋盘会提示“Already moved — choose an action.”选择 **Attack**、**Skills**、**Item**(道具)、**Defend** 或 **Wait**(等待)。只有攻击范围内有目标时才会显示 **Attack**。**Flee** 在顶部，**End Turn** 旁边，点击后会请你确认。
+1. 轮到你时（显示 **Player phase**(玩家阶段)，或者某个单位的名字后面显示“'s turn”），在网格上点击你的单位。棋盘上会显示它的移动范围。在先队伍后敌人的行动顺序下，先在棋盘下方选择由谁行动，比如 **Begin Mira’s turn**(开始 Mira 的回合)。
+2. 点击目的地格，再点击 **Confirm move**(确认移动)。想重新选，点击 **Reset move**(重置移动)。
+3. 移动之后，棋盘会提示“Already moved — choose an action.”选择 **Attack**、**Skills**、**Item**(道具)、**Defend** 或 **Wait**(等待)。只有攻击范围内有目标时才会显示 **Attack**。**Flee** 在顶部，**End turn** 旁边，点击后会请你确认。
 4. 选 **Attack** 时，棋盘会显示 **Select a target**(选择目标)，点击一个敌人。攻击预测会显示预期结果。点击其中的 **Attack**(攻击) 执行。**← Back**(返回) 会退回上一步。
-5. 完成后点击 **End Turn**(结束回合)。在先队伍后敌人的行动顺序下，接着进行 **Enemy Phase**(敌方阶段)。
+5. 完成后点击 **End turn**(结束回合)。在先队伍后敌人的行动顺序下，接着进行 **Enemy phase**(敌方阶段)。
 
 如果棋盘显示 **Resolving…**，稍等片刻。在 2.5.0 版之前创建的游戏里，**Restart**(重新开始) 会在你确认后，在同一个战场上从头重新开始这场战斗。
 
@@ -93,8 +93,8 @@ Tactical 战斗把你的队伍和敌人放到网格战场上。战场由一个�
 
 如果你想用文字写完一场战斗，而不是在战斗界面上打，就选择 **Narrated**(叙述式战斗)。GM 在剧情中开始并结束战斗。你继续在同一个输入框里写：说明你的角色做什么，GM 会讲述发生了什么并决定结果。如果你的游戏有音乐，战斗期间会播放战斗音乐。
 
-- **在新游戏中**，在向导的 **World** 步骤里，在 **Combat Preference** 下选择 **Narrated**。
-- **在已经开始的游戏中**，打开 **Chat Settings**，展开 **Combat Style**，把 **Battle system** 设为 **Narrated: no battle screen, the Game Master narrates fights**(没有战斗界面，由游戏主持人叙述战斗)。修改从下一场战斗开始生效。
+- **在新游戏中**，在向导的 **World** 步骤里，在 **Combat preference** 下选择 **Narrated**。
+- **在已经开始的游戏中**，打开 **Chat settings**，展开 **Combat style**，把 **Battle system** 设为 **Narrated: no battle screen, the Game Master narrates fights**(没有战斗界面，由游戏主持人叙述战斗)。修改从下一场战斗开始生效。
 
 Narrated 战斗会省去属于战斗界面的一切：
 
@@ -131,7 +131,7 @@ Narrated 战斗会省去属于战斗界面的一切：
 
 ### 排位
 
-Turn-Based 战斗中，双方各有前排和后排。近战攻击中，只要攻击者或目标在后排，就只造成一半伤害；远程攻击和法术攻击任一排都造成完整伤害。某一方前排无人时，后排就会变成前排。每个职业都有默认排位，也可以在角色人物卡的 **Status**(状态) 选项卡上修改。Tactical 战斗没有排位，能否攻击到对方取决于棋盘上的位置。
+Turn-based 战斗中，双方各有前排和后排。近战攻击中，只要攻击者或目标在后排，就只造成一半伤害；远程攻击和法术攻击任一排都造成完整伤害。某一方前排无人时，后排就会变成前排。每个职业都有默认排位，也可以在角色人物卡的 **Status**(状态) 选项卡上修改。Tactical 战斗没有排位，能否攻击到对方取决于棋盘上的位置。
 
 ### 挑衅、投降与驯服
 
@@ -147,19 +147,19 @@ Turn-Based 战斗中，双方各有前排和后排。近战攻击中，只要攻
 
 ## Boss 机制与战利品
 
-强敌可以有 Boss 机制，也就是 GM 为这场战斗专门写的特殊规则。机制按节奏触发，比如每隔几回合一次，或者在 Boss 生命降到某个数值以下时触发。它可以打击整支队伍、强化 Boss，或者施加一个状态效果。机制触发时，**Combat Log** 会显示出来，方便你应对。
+强敌可以有 Boss 机制，也就是 GM 为这场战斗专门写的特殊规则。机制按节奏触发，比如每隔几回合一次，或者在 Boss 生命降到某个数值以下时触发。它可以打击整支队伍、强化 Boss，或者施加一个状态效果。机制触发时，**Combat log** 会显示出来，方便你应对。
 
 在 MRPG 游戏中，每个 Boss 还会在战斗中途变化一次。当 HP 降到一半以下时，它会清除自身的异常状态，并改用另一种方式战斗。敏捷的 Boss 会变得更快，但防御减弱；穿着护甲的 Boss 会卸下护甲来换取速度。从远处攻击或使用法术的 Boss 会花一个回合准备攻击整支队伍，让你有机会防御或先击败它。治疗型 Boss 会撑起护盾。
 
 打赢之后，敌人会掉落战利品，直接进入队伍的背包。物品有稀有度，从 common 到 uncommon、rare、epic 和 legendary。难度越高，掉落越偏向稀有物品，数量也略多一些。一条通知会说明掉了什么，GM 也会得知这些东西已经在你的背包里。
 
-掉落哪些物品取决于你的游戏。如果游戏的规则集有自己的战利品表，敌人改为掉落规则集的物品；关闭了 Game Mode 自带道具的规则集只掉落它自己的物品。
+掉落哪些物品取决于你的游戏。如果游戏的规则集有自己的战利品表，敌人改为掉落规则集的物品；关闭了 Game mode 自带道具的规则集只掉落它自己的物品。
 
 ## 快速反应事件
 
 GM 可以为闪避、追逐这类节奏很快的场面触发快速反应事件（QTE）。屏幕上会出现一个面板，上面有一条不断缩短的倒计时条、一句 **React quickly!** 提示，以及每个选项对应的一个带编号的按钮。在倒计时结束前点击想要的行动，就能拿到加成。反应越快，加成越大。如果时间耗尽，则会吃到惩罚。QTE 不掷骰子。
 
-如果使用屏幕阅读器，或者想不限时游玩，可以在向导的 **Features**(功能) 步骤里关闭 **Quick Time Events**(快速反应事件)，把 QTE 关掉。
+如果使用屏幕阅读器，或者想不限时游玩，可以在向导的 **Features**(功能) 步骤里关闭 **Quick time events**(快速反应事件)，把 QTE 关掉。
 
 ## 手机上的战斗
 
@@ -255,7 +255,7 @@ Tactical 战斗的回合有两种进行方式：
 - **One at a time, by initiative**(按先攻逐个行动)：每个单位在掷出的顺序里都有一个位置，只有轮到的那个单位可以行动。棋盘上会显示行动顺序。
 - **Your whole party, then the enemies**(先是你的整支队伍，再轮到敌人)：每个队伍单位都可以行动，然后进行敌方阶段。VN 游戏使用这种方式。
 
-要修改它，打开 **Chat Settings**，展开 **Combat Style**，选择一个 **Turn order**。只要 **Battle system** 是 Tactical，这一项就会出现，除非游戏的规则集自行结算战斗。修改从下一场战斗开始生效。正在进行的战斗保持原来的顺序。
+要修改它，打开 **Chat settings**，展开 **Combat style**，选择一个 **Turn order**。只要 **Battle system** 是 Tactical，这一项就会出现，除非游戏的规则集自行结算战斗。修改从下一场战斗开始生效。正在进行的战斗保持原来的顺序。
 
 <a id="sight-cover-and-height"></a>
 
@@ -267,8 +267,8 @@ Tactical 战斗的回合有两种进行方式：
 
 ## 相关指南
 
-- [Game Mode：按规则集战斗](fighting-on-a-ruleset.md)
-- [Game Mode：骰子与技能检定](dice-and-skill-checks.md)
-- [Game Mode：队伍与 NPC](party-and-npcs.md)
-- [Game Mode：入门](getting-started.md)
+- [Game mode：按规则集战斗](fighting-on-a-ruleset.md)
+- [Game mode：骰子与技能检定](dice-and-skill-checks.md)
+- [Game mode：队伍与 NPC](party-and-npcs.md)
+- [Game mode：入门](getting-started.md)
 - [战斗遭遇（Roleplay）](../roleplay/combat-encounters.md)

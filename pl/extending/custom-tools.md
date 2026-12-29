@@ -4,13 +4,13 @@ Własne narzędzie (nazywane też funkcją) pozwala AI wykonać drobną akcję w
 
 Wywoływanie funkcji oznacza, że AI prosi aplikację o wykonanie akcji, a potem wykorzystuje wynik w odpowiedzi. Aplikacja Marinara Engine ma już wbudowane narzędzia, takie jak rzuty kością, wyszukiwanie w lorebookach i aktualizacje stanu gry. Twoje własne narzędzia działają obok nich. Własne narzędzie nie jest przypięte do karty postaci. Włączasz je dla czatu albo przypinasz do agenta (pomocnika, który działa obok czatu).
 
-> **Uwaga:** Narzędzia wymagają połączenia, które je obsługuje. Połączenia subskrypcyjne Claude i Grok ignorują definicje narzędzi, dlatego panel **Chat Settings** (ustawienia czatu) pokazuje dla nich informację i wyłącza kontrolki narzędzi. Polecenia tekstowe i znaczniki kości nadal działają.
+> **Uwaga:** Narzędzia wymagają połączenia, które je obsługuje. Połączenia subskrypcyjne Claude i Grok ignorują definicje narzędzi, dlatego panel **Chat settings** (ustawienia czatu) pokazuje dla nich informację i wyłącza kontrolki narzędzi. Polecenia tekstowe i znaczniki kości nadal działają.
 
 ## Tworzenie narzędzia
 
-Zanim zaczniesz, otwórz panel **Presets** (presety) z górnego paska. Narzędzia znajdują się w jego zakładce **Tools** (narzędzia). Jeśli otwierasz aplikację Marinara z innego urządzenia, najpierw zapisz sekret administratora w **Settings → Advanced → Server & Updates → Admin Access** (ustawienia, zaawansowane, serwer i aktualizacje, dostęp administracyjny). Musi on być zgodny z `ADMIN_SECRET` serwera; zobacz przewodnik [Konfiguracja serwera](../CONFIGURATION.md).
+Zanim zaczniesz, otwórz panel **Presets** (presety) z górnego paska. Narzędzia znajdują się w jego zakładce **Tools** (narzędzia). Jeśli otwierasz aplikację Marinara z innego urządzenia, najpierw zapisz sekret administratora w **Settings → Advanced → Server & updates → Admin access** (ustawienia, zaawansowane, serwer i aktualizacje, dostęp administracyjny). Musi on być zgodny z `ADMIN_SECRET` serwera; zobacz przewodnik [Konfiguracja serwera](../CONFIGURATION.md).
 
-Na pierwszą próbę wybierz **Static Result** (stały wynik): nie potrzebuje niczego więcej.
+Na pierwszą próbę wybierz **Static result** (stały wynik): nie potrzebuje niczego więcej.
 
 <a id="creating-a-tool"></a>
 
@@ -19,7 +19,7 @@ Na pierwszą próbę wybierz **Static Result** (stały wynik): nie potrzebuje ni
 3. Wpisz nazwę małymi literami w formacie snake_case, np. `check_weather`. Dokładnie tej nazwy AI używa do wywołania narzędzia. Nazwa zaczyna się od małej litery, a dalej zawiera małe litery, cyfry i podkreślenia.
 4. Wypełnij pole **Description** (opis). Napisz je jak instrukcję dla AI, bo AI czyta je, żeby zdecydować, kiedy wywołać narzędzie. Przykład: `Get the current weather for a city the user names.`
 5. Dodaj parametry, których narzędzie potrzebuje (zobacz [Dodawanie parametrów](#add-parameters)).
-6. Wybierz **Execution Type** (typ wykonania): **Static Result**, **Webhook** albo **Script** (skrypt).
+6. Wybierz **Execution type** (typ wykonania): **Static result**, **Webhook** albo **Script** (skrypt).
 7. Wypełnij pole właściwe dla tego typu (zobacz [Wybór typu wykonania](#choose-an-execution-type)).
 8. Kliknij **Save** (zapis). Obok przycisku mignie zielony napis **Saved**.
 
@@ -34,7 +34,7 @@ Zasady dotyczące nazw i opisów:
 U góry zakładki **Tools** są przyciski:
 
 - **Add**, który tworzy narzędzie
-- **Import / Export** (import i eksport), który otwiera okno **Import / Export Tools** (import i eksport narzędzi)
+- **Import / Export** (import i eksport), który otwiera okno **Import / Export tools** (import i eksport narzędzi)
 
 Pole **Search tools** (szukaj narzędzi) poniżej przeszukuje nazwy i opisy narzędzi. Menu **More actions** (więcej działań, **…**) obok niego zawiera **Select tools** (wybierz narzędzia) i **Export tools to ZIP** (eksport narzędzi do pliku ZIP, wyszarzony, gdy nie masz żadnych narzędzi).
 
@@ -48,7 +48,7 @@ Przeciągnij narzędzie za uchwyt, żeby zmienić kolejność listy. Kolejność
 
 ### Porządkowanie narzędzi w folderach
 
-1. Kliknij **New Folder** (nowy folder) i nazwij folder.
+1. Kliknij **New folder** (nowy folder) i nazwij folder.
 2. Kliknij ikonę folderu w wierszu narzędzia, żeby otworzyć **Move to folder** (przeniesienie do folderu).
 3. Wybierz folder. Żeby przenieść narzędzie poza folder, wybierz **No folder (top level)** (bez folderu, poziom główny).
 
@@ -70,13 +70,13 @@ Gdy są foldery, lista grupuje narzędzia według folderu. Kliknij **Manual orde
 
 Parametry to dane wejściowe, które AI przesyła przy wywołaniu narzędzia. Każdy ma nazwę, typ, znacznik wymagalności i opis.
 
-1. W grupie **Parameters** (parametry) kliknij **Add Parameter** (dodanie parametru).
+1. W grupie **Parameters** (parametry) kliknij **Add parameter** (dodanie parametru).
 2. Wpisz nazwę, np. `city`.
 3. Wybierz typ: `string`, `number`, `boolean`, `array` albo `object`.
 4. Włącz **Required** (wymagany), jeśli AI zawsze musi przesłać tę wartość.
 5. Napisz opis, który mówi AI, co ta wartość oznacza, np. `The city name to look up, such as Tokyo.`
 
-Kolejne wiersze dodaje przycisk **Add Parameter**, a wiersz usuwa jego przycisk z minusem. Wiersz z pustą nazwą znika przy zapisie.
+Kolejne wiersze dodaje przycisk **Add parameter**, a wiersz usuwa jego przycisk z minusem. Wiersz z pustą nazwą znika przy zapisie.
 
 Jeśli AI nigdy nie wywołuje zaimportowanego narzędzia, jego parametry mogą być niepoprawne, a wtedy aplikacja pomija narzędzie bez informowania cię o tym. Usuń parametry i dodaj je ponownie ręcznie.
 
@@ -84,13 +84,13 @@ Jeśli AI nigdy nie wywołuje zaimportowanego narzędzia, jego parametry mogą b
 
 ## Wybór typu wykonania
 
-### Static Result
+### Static result
 
-Narzędzie typu **Static Result** za każdym razem zwraca ten sam tekst. Nie potrzebuje żadnej zewnętrznej usługi. Na jego kafelku widnieje napis **Returns a fixed string when called.**
+Narzędzie typu **Static result** za każdym razem zwraca ten sam tekst. Nie potrzebuje żadnej zewnętrznej usługi. Na jego kafelku widnieje napis **Returns a fixed string when called.**
 
-Jedyne pole to **Static Result**, wieloliniowe pole tekstowe. Jeśli zostawisz je puste, narzędzie zwraca `OK`.
+Jedyne pole to **Static result**, wieloliniowe pole tekstowe. Jeśli zostawisz je puste, narzędzie zwraca `OK`.
 
-Przykład: narzędzie o nazwie `store_hours` bez parametrów, z takim polem **Static Result**:
+Przykład: narzędzie o nazwie `store_hours` bez parametrów, z takim polem **Static result**:
 
 ```text
 We are open Monday to Friday, 9am to 5pm. We are closed on weekends.
@@ -139,11 +139,11 @@ Narzędzia skryptowe są domyślnie wyłączone. Jeśli serwer ich nie włączy�
 CUSTOM_TOOL_SCRIPT_ENABLED=true
 ```
 
-Gdy Marinara działa w aplikacji mobilnej na samym telefonie, włącz zamiast tego **Run custom script tools** (uruchamianie własnych narzędzi skryptowych) w **Settings → Advanced → Custom Script Tools** (ustawienia, zaawansowane, własne narzędzia skryptowe). Zmiana działa od razu.
+Gdy Marinara działa w aplikacji mobilnej na samym telefonie, włącz zamiast tego **Run custom script tools** (uruchamianie własnych narzędzi skryptowych) w **Settings → Advanced → Custom script tools** (ustawienia, zaawansowane, własne narzędzia skryptowe). Zmiana działa od razu.
 
-Jedyne pole to **Script Body** (treść skryptu). Skrypt czyta `args` (wartości przesłane przez AI) i musi zwrócić wynik instrukcją `return`. Dostępne są `JSON`, `Math` i `Date`.
+Jedyne pole to **Script body** (treść skryptu). Skrypt czyta `args` (wartości przesłane przez AI) i musi zwrócić wynik instrukcją `return`. Dostępne są `JSON`, `Math` i `Date`.
 
-Przykład: narzędzie o nazwie `add_numbers` z dwoma wymaganymi parametrami liczbowymi `x` i `y` oraz takim polem **Script Body**:
+Przykład: narzędzie o nazwie `add_numbers` z dwoma wymaganymi parametrami liczbowymi `x` i `y` oraz takim polem **Script body**:
 
 ```js
 const result = args.x + args.y;
@@ -169,7 +169,7 @@ Narzędzia typu **Webhook** i **Script** mogą otrzymywać dodatkowe dane czatu,
 - tryb czatu;
 - nazwę aktywnej persony i nazwy postaci;
 - zapisane zmienne czatu;
-- w trybie Game Mode stan gry.
+- w trybie Game mode stan gry.
 
 Dzięki temu narzędzie może dopasować wynik, a AI nie musi przesyłać wszystkich tych danych.
 
@@ -177,35 +177,35 @@ Dzięki temu narzędzie może dopasować wynik, a AI nie musi przesyłać wszyst
 
 Samo utworzenie narzędzia nie sprawia, że AI z niego korzysta. Trzeba jeszcze włączyć korzystanie z narzędzi w czacie.
 
-1. Otwórz czat, a potem **Chat Settings**.
-2. Otwórz sekcję **Function Calling** (wywoływanie funkcji, ikona klucza).
-3. Włącz **Enable Tool Use** (zezwolenie na korzystanie z narzędzi). Jego opis brzmi **Allow AI to call functions (dice rolls, game state, etc.)**. W nowym czacie jest domyślnie wyłączony.
+1. Otwórz czat, a potem **Chat settings**.
+2. Otwórz sekcję **Function calling** (wywoływanie funkcji, ikona klucza).
+3. Włącz **Enable tool use** (zezwolenie na korzystanie z narzędzi). Jego opis brzmi **Allow AI to call functions (dice rolls, game state, etc.)**. W nowym czacie jest domyślnie wyłączony.
 4. Sprawdź, czy działa: zadaj AI pytanie, na które odpowiada twoje narzędzie, np. "Jakie są godziny otwarcia sklepu?" w przypadku przykładu `store_hours`. Odpowiedź powinna wykorzystać tekst narzędzia.
 
-Gdy **Enable Tool Use** jest włączone, a poniżej nic nie dodano, czat może korzystać ze wszystkich globalnie włączonych narzędzi, które obsługuje: z narzędzi wbudowanych oraz z każdego własnego narzędzia, którego przełącznik w zakładce **Tools** jest włączony. Czaty Game wymagają też **Let the GM search lore** (pozwól postaci GM przeszukiwać lorebooki) dla `search_lorebook`.
+Gdy **Enable tool use** jest włączone, a poniżej nic nie dodano, czat może korzystać ze wszystkich globalnie włączonych narzędzi, które obsługuje: z narzędzi wbudowanych oraz z każdego własnego narzędzia, którego przełącznik w zakładce **Tools** jest włączony. Czaty Game wymagają też **Let the GM search lore** (pozwól postaci GM przeszukiwać lorebooki) dla `search_lorebook`.
 
-> **Uwaga:** Niektóre wbudowane narzędzia pozostają wyłączone, nawet przy włączonej opcji **Enable Tool Use**, dopóki ich nie zaznaczysz. Jednym z nich jest `web_fetch`, które pozwala AI wybrać adres strony do odczytania. Narzędzia Spotify działają tak samo.
+> **Uwaga:** Niektóre wbudowane narzędzia pozostają wyłączone, nawet przy włączonej opcji **Enable tool use**, dopóki ich nie zaznaczysz. Jednym z nich jest `web_fetch`, które pozwala AI wybrać adres strony do odczytania. Narzędzia Spotify działają tak samo.
 
 Aby ograniczyć czat do wybranego zestawu:
 
-1. Kliknij **Add Functions** (dodanie funkcji). Otwiera się okno wyboru z polem wyszukiwania, które dopasowuje tylko nazwy narzędzi.
+1. Kliknij **Add functions** (dodanie funkcji). Otwiera się okno wyboru z polem wyszukiwania, które dopasowuje tylko nazwy narzędzi.
 2. Zaznacz narzędzia, które chcesz. Lista łączy narzędzia wbudowane i własne. Każde zaznaczenie działa od razu.
 
-Po dodaniu choćby jednego narzędzia w tym czacie działają tylko dodane narzędzia. Przycisk **New Custom Function** (nowa własna funkcja) obok **Add Functions** otwiera edytor narzędzia.
+Po dodaniu choćby jednego narzędzia w tym czacie działają tylko dodane narzędzia. Przycisk **New custom function** (nowa własna funkcja) obok **Add functions** otwiera edytor narzędzia.
 
 Czaty Game mogą używać osobnego połączenia do planowania narzędzi. Jego koszt i działanie opisuje sekcja [Opcjonalne planowanie narzędzi i wyszukiwanie w lorebookach](../game/getting-started.md#optional-tool-planning-and-lore-searches).
 
-Jeśli to nie zadziałało: upewnij się, że **Enable Tool Use** jest włączone, że narzędzie jest na liście czatu (jeśli dodano konkretne narzędzia) i że przełącznik narzędzia w zakładce **Tools** jest włączony. Jaśniejszy opis w polu **Description** i jaśniejsze opisy parametrów pomagają AI zdecydować, kiedy je wywołać.
+Jeśli to nie zadziałało: upewnij się, że **Enable tool use** jest włączone, że narzędzie jest na liście czatu (jeśli dodano konkretne narzędzia) i że przełącznik narzędzia w zakładce **Tools** jest włączony. Jaśniejszy opis w polu **Description** i jaśniejsze opisy parametrów pomagają AI zdecydować, kiedy je wywołać.
 
 ## Przypinanie narzędzi do agenta
 
 Narzędzie można też dać agentowi zamiast czatowi.
 
 1. Otwórz panel **Agents** (agenci) i otwórz agenta.
-2. Otwórz jego grupę **Tools / Function Calling** (narzędzia i wywoływanie funkcji).
+2. Otwórz jego grupę **Tools / Function calling** (narzędzia i wywoływanie funkcji).
 3. Włącz narzędzia, z których ten agent może korzystać.
 
-Nadal trzeba włączyć **Enable Tool Use** w sekcji **Function Calling** czatu. Przypomina o tym stopka edytora agenta. Agentów ogólnie opisuje przewodnik [Tworzenie własnych agentów](../agents/custom-agents.md).
+Nadal trzeba włączyć **Enable tool use** w sekcji **Function calling** czatu. Przypomina o tym stopka edytora agenta. Agentów ogólnie opisuje przewodnik [Tworzenie własnych agentów](../agents/custom-agents.md).
 
 ## Eksport i import narzędzi
 

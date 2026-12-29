@@ -1,4 +1,4 @@
-# Game Mode: classes MRPG
+# Game mode: classes MRPG
 
 Toda partida nova usa classes **MRPG** (Marinara RPG), inclusive as partidas criadas a partir de uma Experience. Cada integrante da equipe tem uma classe, ganha níveis nas lutas que a equipe vence e abre novas classes conforme progride. Esta página é o guia do jogador para essas classes: como escolher uma classe, o que os status significam, como os níveis e as promoções funcionam e como é a ficha do personagem.
 
@@ -117,9 +117,9 @@ Um personagem usa apenas as habilidades da classe ativa, mais até quatro habili
 
 ## A ficha do personagem
 
-Abra a ficha de um integrante da equipe em **Character Profiles** (perfis dos personagens). Ela tem quatro abas:
+Abra a ficha de um integrante da equipe em **Character profiles** (perfis dos personagens). Ela tem quatro abas:
 
-- **Status**: nível, experiência, classe ativa, status incluindo os bônus do equipamento e HP, MP e Stamina no início de uma luta. **Row** (fileira) define se o personagem fica na fileira da frente ou de trás nas batalhas Turn-Based; cada classe tem um padrão.
+- **Status**: nível, experiência, classe ativa, status incluindo os bônus do equipamento e HP, MP e Stamina no início de uma luta. **Row** (fileira) define se o personagem fica na fileira da frente ou de trás nas batalhas Turn-based; cada classe tem um padrão.
 - **Classes**: as duas árvores e todas as classes delas, com o que está aberto, os requisitos de cada classe e as promoções.
 - **Skills**: as habilidades da classe ativa e aquelas levadas de outras classes, com os respectivos custos.
 - **Gear** (equipamento): um espaço de **Weapon** (arma), um de **Armour** (armadura) e dois de **Accessory** (acessório), preenchidos com o que a equipe carrega e a classe pode usar. Cada peça mostra os status antes de você equipá-la. Com o espaço de arma ou armadura vazio, o personagem luta com a peça padrão da classe para o nível dele.
@@ -142,7 +142,7 @@ Os testes fora da batalha usam os status MRPG do personagem, aqueles concedidos 
 
 **Quem entra numa partida em andamento.** Um companheiro que entra depois do início da partida começa no nível que o Game Master determinar. A maioria começa em um nível baixo, e um combatente experiente pode começar perto do nível da equipe. O Game Master também pode dar a um recém-chegado talentoso um crescimento mais rápido em alguns status para que alcance os outros, ou dar status melhores desde o início a alguém que já tenha competência. Se o Game Master não definir um nível, o recém-chegado começa no nível 1.
 
-**Convidados numa partida compartilhada.** As partidas compartilhadas ficam desativadas, a menos que o dono do servidor ative o multijogador. Veja [Multijogador](../settings/multiplayer.md). Cada convidado monta o próprio personagem ao entrar na sala: nome, descrição, um **conceito do personagem** para o Game Master e as mesmas escolhas de **Game Mode** de um card (árvore inicial, status fortes e status fraco). Ao escolher uma das suas personas, esses campos são preenchidos a partir dela. Use o conceito para dizer ao Game Master quem é o seu personagem e como gostaria que ele entrasse na história. O Game Master encaixa o personagem na história e escolhe a árvore irmã dele.
+**Convidados numa partida compartilhada.** As partidas compartilhadas ficam desativadas, a menos que o dono do servidor ative o multijogador. Veja [Multijogador](../settings/multiplayer.md). Cada convidado monta o próprio personagem ao entrar na sala: nome, descrição, um **conceito do personagem** para o Game Master e as mesmas escolhas de **Game mode** de um card (árvore inicial, status fortes e status fraco). Ao escolher uma das suas personas, esses campos são preenchidos a partir dela. Use o conceito para dizer ao Game Master quem é o seu personagem e como gostaria que ele entrasse na história. O Game Master encaixa o personagem na história e escolhe a árvore irmã dele.
 
 - **Uma partida nova.** Todos, o anfitrião e os convidados, começam no nível 1.
 - **Uma partida em andamento.** O Game Master também define o nível inicial, o crescimento e os status do convidado, como faria com qualquer recém-chegado.
@@ -176,7 +176,7 @@ A atualização não é oferecida durante uma luta. Termine a luta primeiro. Uma
 
 ## Guias relacionados
 
-- [Game Mode: combate](combat.md)
-- [Game Mode: equipe e NPCs](party-and-npcs.md)
-- [Game Mode: dados e testes de perícia](dice-and-skill-checks.md)
+- [Game mode: combate](combat.md)
+- [Game mode: equipe e NPCs](party-and-npcs.md)
+- [Game mode: dados e testes de perícia](dice-and-skill-checks.md)
 - [Cores do personagem e Status de Roleplay](../characters/colors-and-stats.md)

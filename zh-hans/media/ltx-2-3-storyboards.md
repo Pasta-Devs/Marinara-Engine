@@ -1,15 +1,15 @@
-# Game Mode 中的 LTX 2.3 分镜
+# Game mode 中的 LTX 2.3 分镜
 
-本指南介绍如何把本地的 LTX 2.3 ComfyUI 图生视频工作流接到 Game Mode(游戏模式) 的分镜上，让每一帧分镜都变成一段短视频片段。这是一套进阶配置，面向有本地 GPU 和 ComfyUI 的玩家，以 [ComfyUI 视频工作流](comfyui.md#comfyui-video-workflows)为基础。有些玩家把它叫作 Story Mode。在 Marinara 里，相关控件的名称是 **Game Mode** 和 **Storyboards**(分镜)。
+本指南介绍如何把本地的 LTX 2.3 ComfyUI 图生视频工作流接到 Game mode(游戏模式) 的分镜上，让每一帧分镜都变成一段短视频片段。这是一套进阶配置，面向有本地 GPU 和 ComfyUI 的玩家，以 [ComfyUI 视频工作流](comfyui.md#comfyui-video-workflows)为基础。有些玩家把它叫作 Story Mode。在 Marinara 里，相关控件的名称是 **Game mode** 和 **Storyboards**(分镜)。
 
-这套配置是配合 **Krea 2** 生成的首帧图像和 **Z-Image Turbo Narrative** 这个 Image Style(图像风格) 调出来的。只要图像账号能接受描述性的自然语言场景提示词，别的图像账号应该也能用。LTX 视频在本地的 ComfyUI 里渲染。首帧图像是在本地生成还是走托管服务，取决于你选的图像账号。
+这套配置是配合 **Krea 2** 生成的首帧图像和 **Z-Image Turbo Narrative** 这个 Image style(图像风格) 调出来的。只要图像账号能接受描述性的自然语言场景提示词，别的图像账号应该也能用。LTX 视频在本地的 ComfyUI 里渲染。首帧图像是在本地生成还是走托管服务，取决于你选的图像账号。
 
 完整链路分这几步：
 
 1. 游戏主持人（GM）写出一个叙述回合。
 2. Animation planner(动画规划器) 返回一个 `imagePrompt` 和一个 `narrationBeat`。
 3. `imagePrompt` 发给图像账号，生成首帧插图。
-4. 开启 **Image-aware shot planning**(图像感知镜头规划，默认开启) 时，智能体会先按成品图像调整 `narrationBeat`。然后 `narrationBeat` 经过 **Narration Passthrough**，成为 `%prompt%`。
+4. 开启 **Image-aware shot planning**(图像感知镜头规划，默认开启) 时，智能体会先按成品图像调整 `narrationBeat`。然后 `narrationBeat` 经过 **Narration passthrough**，成为 `%prompt%`。
 5. 首帧和提示词一起发给 ComfyUI 的 LTX 2.3 工作流，由它生成一段 MP4 片段。
 
 生成的插图就是片段的第一帧。这样 LTX 既拿到了画面的起点，也拿到了一段描述接下来怎么动的提示词。如果一切顺利，片段会出现在 Gallery(图库) 的 **Videos**(视频) 选项卡里。
@@ -22,7 +22,7 @@
 2. 一块显存够用的 GPU(显存就是显卡上的内存)。8 GB 显存的显卡可以做第一次测试，用 480p 和 1 个关键帧。
 3. 可编辑的 `ltx-director-simple` 工作流（或者任何一张能在 ComfyUI 里完整跑通的等价 LTX 2.3 图生视频流程图），以及它的 API 格式导出文件 `ltx-director-simple-api`。
 4. Marinara 里一个用来生成首帧插图的图像账号。
-5. **Storyboard** 智能体：从 **Agents → Agent Organizer**(智能体 → 智能体管理器) 下载，并在 **Chat Settings → Agents**(聊天设置 → 智能体) 里为这局游戏开启。见 [Storyboard 智能体指南](../game/storyboard.md)。
+5. **Storyboard** 智能体：从 **Agents → Agent organizer**(智能体 → 智能体管理器) 下载，并在 **Chat settings → Agents**(聊天设置 → 智能体) 里为这局游戏开启。见 [Storyboard 智能体指南](../game/storyboard.md)。
 
 可编辑的工作流和它的 API 导出是两个不同的文件。先在 ComfyUI 里打开 `ltx-director-simple`，把 ComfyUI Manager 报告缺失的自定义节点全部装上，并在 ComfyUI 里测通这张流程图。然后把 `ltx-director-simple-api` 导入 Marinara。之后每改一次节点或模型，都要重新按 API 格式导出流程图，并替换 Marinara 视频模型里保存的 JSON。不要把普通的可视化编辑器工作流粘贴进 Marinara。
 
@@ -95,9 +95,9 @@ Marinara 还可以填 `%length_s%`、`%global_prompt%`、`%local_prompts%` 和 `
 
 纯文本的连接测试验证不了 `%reference_image_name%`。保存之后，用 Gallery 里的一张图或者一次分镜来测试图生视频。
 
-## 配置 Game Mode 聊天
+## 配置 Game mode 聊天
 
-打开 Game Mode 聊天，然后打开 **Chat Settings → Agents**。先开启 **Enable Agents**(启用智能体)、**Enable Storyboards**(启用分镜)，以及 **Illustrator** 卡片上的 **Enable Scene Videos**(启用场景视频)。设置向导里的 Storyboard Optimized 呈现方式不会开启这个智能体。
+打开 Game mode 聊天，然后打开 **Chat settings → Agents**。先开启 **Enable agents**(启用智能体)、**Enable storyboards**(启用分镜)，以及 **Illustrator** 卡片上的 **Enable scene videos**(启用场景视频)。设置向导里的 Storyboard optimized 呈现方式不会开启这个智能体。
 
 ### Illustrator
 
@@ -105,47 +105,47 @@ Marinara 还可以填 `%length_s%`、`%global_prompt%`、`%local_prompts%` 和 `
 | --- | --- |
 | **Game Illustrator** | On |
 | **Image model** | **Krea 2** |
-| **Image Style** | **Z-Image Turbo Narrative** |
-| **Use Campaign Art Style** | Off |
-| **Attach Card Appearance** | Off |
-| **Send Avatar References** | 在这套已验证的工作流里设为 Off |
+| **Image style** | **Z-Image Turbo Narrative** |
+| **Use campaign art style** | Off |
+| **Attach card appearance** | Off |
+| **Send avatar references** | 在这套已验证的工作流里设为 Off |
 
-Animation planner 已经拿到了本回合的角色外观上下文，所以 **Attach Card Appearance** 保持关闭，免得同样的信息加两遍。**Storyboard First Frame** 同样不会在规划器写好的首帧场景外面再重复战役的美术方向。
+Animation planner 已经拿到了本回合的角色外观上下文，所以 **Attach card appearance** 保持关闭，免得同样的信息加两遍。**Storyboard first frame** 同样不会在规划器写好的首帧场景外面再重复战役的美术方向。
 
-**Send Avatar References** 控制的是发给首帧图像服务的参考图，管不到 LTX 的首帧输入：LTX 拿到的成品插图是通过 `%reference_image_name%` 传过去的。先确认你的图像账号支持头像参考、而且用了确实有帮助，再把它开启。
+**Send avatar references** 控制的是发给首帧图像服务的参考图，管不到 LTX 的首帧输入：LTX 拿到的成品插图是通过 `%reference_image_name%` 传过去的。先确认你的图像账号支持头像参考、而且用了确实有帮助，再把它开启。
 
 首帧对动画质量影响很大。它应该正好停在计划中的动作发生之前的那一瞬间，主体、路线、手、门、道具或目标都要清晰可见。
 
-### Scene Videos
+### Scene videos
 
 | 设置项 | 建议值 |
 | --- | --- |
 | **Video model** | 你创建的那个 LTX 2.3 ComfyUI 账号 |
-| **Game Video Prompt** | **Narration Passthrough** |
+| **Game video prompt** | **Narration passthrough** |
 
-**Game Video Prompt** 管的是 Gallery 和 Game Assets 里手动触发的动画。分镜片段可以用自己的提示词，不会改动这些。
+**Game video prompt** 管的是 Gallery 和 Game assets 里手动触发的动画。分镜片段可以用自己的提示词，不会改动这些。
 
 ### Storyboards
 
 | 设置项 | 建议起始值 |
 | --- | --- |
-| **Automatic Storyboard Illustrations** | On |
-| **Automatic Storyboard Animations** | On |
+| **Automatic storyboard illustrations** | On |
+| **Automatic storyboard animations** | On |
 | **Use NovelAI character prompts** | Off |
-| **Keyframes per Turn** | 平时用 3。第一次做 8 GB 显存测试时先用 1。 |
-| **Animation Clip Duration** | 5 秒 |
-| **Viewer Display** | 测试期间用 **Floating viewer** |
-| **Still planner** | **Still Keyframes**，作为不出视频的回合的兜底 |
-| **Animation planner** | **LTX Simple Image-to-Video** |
-| **Use Storyboard Template** | On |
-| **Storyboard Illustration Prompt** | **Storyboard First Frame** |
-| **Storyboard Video Prompt** | **Narration Passthrough** |
+| **Keyframes per turn** | 平时用 3。第一次做 8 GB 显存测试时先用 1。 |
+| **Animation clip duration** | 5 秒 |
+| **Viewer display** | 测试期间用 **Floating viewer** |
+| **Still planner** | **Still keyframes**，作为不出视频的回合的兜底 |
+| **Animation planner** | **LTX simple image-to-video** |
+| **Use storyboard template** | On |
+| **Storyboard illustration prompt** | **Storyboard first frame** |
+| **Storyboard video prompt** | **Narration passthrough** |
 
-- **LTX Simple Image-to-Video** 是推荐的规划器。它会规划一张适合做动画的首帧，外加一段 4 到 8 句的直白运动提示词：一个主要动作、一种镜头行为、围绕它的克制运动，以及相关的音频或简短对白。
-- **LTX Director Storyboard** 是进阶选项，指导更细，会考虑时长，还带连贯性规则。等简化路径跑稳之后再试，或者在较长的片段需要更多衔接阶段时再用。两者通过 `%prompt%` 发送提示词的方式相同。
-- 开启动画时，**LTX Simple Image-to-Video** 会同时写出两份内容：给 Krea 的 `imagePrompt` 和给 LTX 的 `narrationBeat`。**Still Keyframes** 只用于不出视频的回合。
-- **Storyboard First Frame** 会把规划器写好的完整自然语言首帧场景原样交给 Krea，不加关键帧标题、提示词标签、重复的外观说明或战役美术方向。**Use Storyboard Template** 要保持开启，它才会生效。
-- **Narration Passthrough** 把规划器写好的 `narrationBeat` 作为视频提示词发送，不再额外添加场景复述。
+- **LTX simple image-to-video** 是推荐的规划器。它会规划一张适合做动画的首帧，外加一段 4 到 8 句的直白运动提示词：一个主要动作、一种镜头行为、围绕它的克制运动，以及相关的音频或简短对白。
+- **LTX Director storyboard** 是进阶选项，指导更细，会考虑时长，还带连贯性规则。等简化路径跑稳之后再试，或者在较长的片段需要更多衔接阶段时再用。两者通过 `%prompt%` 发送提示词的方式相同。
+- 开启动画时，**LTX simple image-to-video** 会同时写出两份内容：给 Krea 的 `imagePrompt` 和给 LTX 的 `narrationBeat`。**Still keyframes** 只用于不出视频的回合。
+- **Storyboard first frame** 会把规划器写好的完整自然语言首帧场景原样交给 Krea，不加关键帧标题、提示词标签、重复的外观说明或战役美术方向。**Use storyboard template** 要保持开启，它才会生效。
+- **Narration passthrough** 把规划器写好的 `narrationBeat` 作为视频提示词发送，不再额外添加场景复述。
 
 每个关键帧会产生一个 Krea 图像任务和一个本地 LTX 视频任务，所以 3 个关键帧会启动 3 次图像渲染和 3 次视频渲染。
 
@@ -153,13 +153,13 @@ Animation planner 已经拿到了本回合的角色外观上下文，所以 **At
 
 挑一个已经完成的 GM 回合，里面要有一个明显的视觉动作，比如推开一扇门、朝声音的方向看过去，或者说一句短台词。
 
-1. 想最快做完低显存检查，就把 **Keyframes per Turn** 设成 1，**Animation Clip Duration** 保持 5 秒。
+1. 想最快做完低显存检查，就把 **Keyframes per turn** 设成 1，**Animation clip duration** 保持 5 秒。
 2. 等 GM 回合完成之后，再把两个自动分镜设置都打开。
-3. 打开 **Chat Settings → Gallery**(聊天设置 → 图库)，选择 **Create storyboard**(创建分镜)。这会启动完整的插图加动画流程，不用等下一个回合。
+3. 打开 **Chat settings → Gallery**(聊天设置 → 图库)，选择 **Create storyboard**(创建分镜)。这会启动完整的插图加动画流程，不用等下一个回合。
 4. 如果开了提示词审查，提交之前先检查一下首帧提示词。
 5. 确认首帧是一个在物理上可用的起始姿势。
 6. 等首帧渲染完，再等 ComfyUI 的片段。
-7. 手动流程跑通之后，把 **Keyframes per Turn** 调回 3，两个自动设置都保持开启。
+7. 手动流程跑通之后，把 **Keyframes per turn** 调回 3，两个自动设置都保持开启。
 
 配置阶段用 **Floating viewer**(浮动查看器)，方便逐张检查图像和片段。之后如果想让分镜媒体显示在 Game 场景里，再切到 **Game background**(游戏背景)。
 
@@ -167,7 +167,7 @@ Animation planner 已经拿到了本回合的角色外观上下文，所以 **At
 
 ## 提示词是怎么交接的
 
-对每个关键帧，Animation planner 会返回 `imagePrompt`(只写 T=0 时刻可见的首帧) 和 `narrationBeat`(完整的 LTX 提示词，描述接下来发生什么)。**Storyboard First Frame** 负责排版 `imagePrompt`，并把它发给 Krea 2。图像生成之后，**Narration Passthrough** 解析为 `narrationBeat`。Marinara 把它放进视频请求的 `prompt` 字段，替换 ComfyUI 工作流里的 `%prompt%`，上传首帧，再把 `%reference_image_name%` 换成首帧在 ComfyUI 里的文件名。不需要两段局部提示词。单个全局提示词就是常规做法。
+对每个关键帧，Animation planner 会返回 `imagePrompt`(只写 T=0 时刻可见的首帧) 和 `narrationBeat`(完整的 LTX 提示词，描述接下来发生什么)。**Storyboard first frame** 负责排版 `imagePrompt`，并把它发给 Krea 2。图像生成之后，**Narration passthrough** 解析为 `narrationBeat`。Marinara 把它放进视频请求的 `prompt` 字段，替换 ComfyUI 工作流里的 `%prompt%`，上传首帧，再把 `%reference_image_name%` 换成首帧在 ComfyUI 里的文件名。不需要两段局部提示词。单个全局提示词就是常规做法。
 
 ## 写一段好的 LTX 提示词
 
@@ -197,7 +197,7 @@ API 工作流和已安装的流程图对不上。检查是不是删了某个节�
 
 ### 图像生成了，视频没有
 
-检查 **Automatic Storyboard Animations** 和 Game Mode 的 **Video model**。动画既需要首帧插图，也需要选好的视频账号，缺一不可。
+检查 **Automatic storyboard animations** 和 Game mode 的 **Video model**。动画既需要首帧插图，也需要选好的视频账号，缺一不可。
 
 ### LTX 收不到起始图像
 
@@ -205,7 +205,7 @@ API 工作流和已安装的流程图对不上。检查是不是删了某个节�
 
 ### 片段画面变形、角色换人或者一片混乱
 
-回到 **LTX Simple Image-to-Video**，用 1 个关键帧，拿只有一个动作的回合来测。短片没法把一张图变成好几个地点、姿势和结果而不失真。首帧也要检查：起始姿势含糊，动画就更难做。
+回到 **LTX simple image-to-video**，用 1 个关键帧，拿只有一个动作的回合来测。短片没法把一张图变成好几个地点、姿势和结果而不失真。首帧也要检查：起始姿势含糊，动画就更难做。
 
 ### 每次生成看起来都太像
 
@@ -257,4 +257,4 @@ API 工作流和已安装的流程图对不上。检查是不是删了某个节�
 - [ComfyUI 工作流设置](comfyui.md)
 - [场景视频生成](scene-video.md)
 - [Storyboard 智能体指南](../game/storyboard.md)
-- [Game Mode：入门](../game/getting-started.md)
+- [Game mode：入门](../game/getting-started.md)

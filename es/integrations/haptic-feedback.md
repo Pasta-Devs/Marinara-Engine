@@ -15,7 +15,7 @@ Si Intiface Central no se está ejecutando con su servidor iniciado, Marinara no
 ## Agrega el agente Haptic Feedback
 
 1. Abre un chat de Conversation, Roleplay o Game.
-2. Abre **Chat Settings** (Ajustes del chat) y ve a **Agents** (Agentes).
+2. Abre **Chat settings** (Ajustes del chat) y ve a **Agents** (Agentes).
 3. Agrega el agente **Haptic Feedback**. Aparece una tarjeta **Haptic Feedback** en la lista **Agents**.
 4. Activa el interruptor **Haptic Feedback** en la parte superior de la tarjeta.
 
@@ -48,7 +48,7 @@ ws://127.0.0.1:12345
 
 `127.0.0.1` significa esta misma computadora. Si dejas el campo en blanco, Marinara usa el valor predeterminado del servidor, que puedes cambiar con la variable de entorno `INTIFACE_URL` en `.env`. Consulta la [Referencia de configuración del servidor](../CONFIGURATION.md). Marinara guarda tu dirección con el chat y la recuerda en este navegador, así que los demás chats que abras aquí empiezan con ella.
 
-La dirección se queda en esta instalación de Marinara. Las exportaciones de chats, los perfiles de ajustes exportados y los archivos de **Export Profile** (Exportar perfil) la dejan fuera, e importar cualquiera de ellos nunca la configura. Vuelve a introducirla después de llevar un chat a otra instalación.
+La dirección se queda en esta instalación de Marinara. Las exportaciones de chats, los perfiles de ajustes exportados y los archivos de **Export profile** (Exportar perfil) la dejan fuera, e importar cualquiera de ellos nunca la configura. Vuelve a introducirla después de llevar un chat a otra instalación.
 
 Si ejecutas Marinara en Docker, o la abres en un navegador en un dispositivo diferente, `127.0.0.1` no alcanzará Intiface Central. Ingresa la dirección de la computadora que la ejecuta, reemplazando los números por su dirección real:
 
@@ -76,7 +76,7 @@ El interruptor **Incidental contact** (Contacto incidental), que dice "Tiny taps
 
 De forma predeterminada, Marinara solo acepta comandos hápticos de la computadora que ejecuta el servidor de Marinara. Esto mantiene privado el control del dispositivo. Por eso, la respuesta háptica no funciona cuando abres Marinara desde un teléfono u otro dispositivo que accede a un servidor que está en otro lugar. Las acciones de conectar, escanear y enviar comandos se rechazan.
 
-Para permitirlo, activa el ajuste del servidor `HAPTICS_ALLOW_REMOTE` y configura una protección de acceso: un inicio de sesión o un secreto de administrador. Consulta la [Referencia de configuración del servidor](../CONFIGURATION.md) y la [guía de acceso remoto](../REMOTE_ACCESS.md). El acceso de administrador se introduce en **Settings → Advanced → Server & Updates → Admin Access** (Configuración → Avanzado → Servidor y actualizaciones → Acceso de administrador).
+Para permitirlo, activa el ajuste del servidor `HAPTICS_ALLOW_REMOTE` y configura una protección de acceso: un inicio de sesión o un secreto de administrador. Consulta la [Referencia de configuración del servidor](../CONFIGURATION.md) y la [guía de acceso remoto](../REMOTE_ACCESS.md). El acceso de administrador se introduce en **Settings → Advanced → Server & updates → Admin access** (Configuración → Avanzado → Servidor y actualizaciones → Acceso de administrador).
 
 ## Si algo no funciona
 

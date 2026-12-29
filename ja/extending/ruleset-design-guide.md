@@ -2,7 +2,7 @@
 
 <a id="ruleset-creators-guide"></a>
 
-自分の卓上ゲームシステム用のGame Modeルールセットを設計するときは、リファレンスページを開く前にこのページを使ってください。ルールセットの各部分のつながり、特に重要な選択、そして大きく異なる16のシステムを変換して学んだことを説明します。ルールセットファイルの作成、試用、共有の方法と、読む順に並べたリファレンスページは、[Game Modeのルールセットを作成する](writing-rulesets.md)を参照してください。以下の各節にも、その内容を詳しく説明するページへのリンクがあります。
+自分の卓上ゲームシステム用のGame modeルールセットを設計するときは、リファレンスページを開く前にこのページを使ってください。ルールセットの各部分のつながり、特に重要な選択、そして大きく異なる16のシステムを変換して学んだことを説明します。ルールセットファイルの作成、試用、共有の方法と、読む順に並べたリファレンスページは、[Game modeのルールセットを作成する](writing-rulesets.md)を参照してください。以下の各節にも、その内容を詳しく説明するページへのリンクがあります。
 
 Engineはすべての判定を振り、シートの変更をすべて適用し、戦闘全体を独自のルールで進めることもできます。Engineがすでに知っている仕組みの空所を埋めて設計します。使うシステムに必要な仕組みがEngineにない場合は、Engineのリポジトリーで[issueを作成](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md)し、ルールに何が必要かを説明してください。
 
@@ -10,12 +10,12 @@ Engineはすべての判定を振り、シートの変更をすべて適用し�
 
 次の二つの用語は混同しやすいものです。
 
-- **Turn-Based**と**Tactical**は_戦闘スタイル_です。前列と後列のあるメニュー式の戦闘と、盤面上の戦闘を指します。ルールセットの有無にかかわらず、どのゲームもいずれかを使います。ルールセットファイルでは、Turn-Basedスタイルのidは`classic`です。3つ目のスタイル**Narrated**には戦闘画面がありません。ゲームマスターが戦闘を語り、ルールによる戦闘の処理は行いません。
+- **Turn-based**と**Tactical**は_戦闘スタイル_です。前列と後列のあるメニュー式の戦闘と、盤面上の戦闘を指します。ルールセットの有無にかかわらず、どのゲームもいずれかを使います。ルールセットファイルでは、Turn-basedスタイルのidは`classic`です。3つ目のスタイル**Narrated**には戦闘画面がありません。ゲームマスターが戦闘を語り、ルールによる戦闘の処理は行いません。
 - **Marinara独自のルール**は、ルールセットのないゲームが使うものです。ルールセットはこれを置き換えます。
 
 ## ルールセットの構成
 
-ルールセットは一つのJSONファイルで、インポート時に全体を検証します。より大きいルールセットは、カタログと翻訳を分割してパッケージファイルにまとめます。始めるために必要な情報は、[Game Modeのルールセットを作成する](writing-rulesets.md)にあります。
+ルールセットは一つのJSONファイルで、インポート時に全体を検証します。より大きいルールセットは、カタログと翻訳を分割してパッケージファイルにまとめます。始めるために必要な情報は、[Game modeのルールセットを作成する](writing-rulesets.md)にあります。
 
 - コピーして使う[サンプルファイル](writing-rulesets.md#start-a-ruleset)と、エディターで自動補完や入力ミスの確認を使えるようにする`$schema`の行
 - [ファイルの構成](writing-rulesets.md#parts-of-the-file): 最上位のすべてのキー、サイズの上限、idのルール
@@ -68,7 +68,7 @@ Game Masterは、Engineが自動的に教えるシートコマンドを通じて
 
 | 深さ | 書くもの | 戦闘で起こること | 適した用途 |
 | --- | --- | --- | --- |
-| なし | `battle`も`combat`も書きません | Marinara独自のTurn-BasedかTacticalの戦闘が、自ら戦闘参加者を作ります。シートは変わりません | 戦闘を物語として扱うナラティブ系システム(Fate、Blades、Trophy) |
+| なし | `battle`も`combat`も書きません | Marinara独自のTurn-basedかTacticalの戦闘が、自ら戦闘参加者を作ります。シートは変わりません | 戦闘を物語として扱うナラティブ系システム(Fate、Blades、Trophy) |
 | シートを貸し出す | `battle`ブロックです。体力プール、任意のエネルギープール、呪文スロット、最大8個のスキルリストを指定します | 計算とダイスはMarinaraのものですが、各体力バーはシート上の体力と同じ残量の割合から始まり、結果はシートへ書き戻されます | 結果を後に残したい軽量なシステム |
 | 独自のルール | `combat`ブロックです | 独自のダイスで、すべての攻撃、セーヴ、対抗判定を解決します。相手はベスティアリか脅威尺度から選ばれ、消費は発生するたびにすべてシートへ書き込まれます | 詳細な戦術システム(5e、Pathfinder、Storyteller、Genesys) |
 
@@ -82,7 +82,7 @@ Game Masterは、Engineが自動的に教えるシートコマンドを通じて
 - **クリーチャー**: 戦闘が読み取るベスティアリのカタログで、ステータスブロック、アクション、感覚、呪文発動を持ちます。**脅威尺度**を使うとGame Masterが一戦用の相手を作れ、`combat.threat.budget`(1.803)は難易度ごとの経験値予算に合わせて遭遇を作ります。
 - カタログのエントリーの**仕組み**: 範囲の形、持続するゾーン、壁、召喚、治療、感覚です。[ルールセットのエントリーの仕組み](ruleset-mechanics.md)を参照してください。
 
-**Turn-BasedかTacticalか。** 独自の戦闘に盤面が付くのは、`combat`が`distance`(`label`、`perCell`)を宣言し、シートかクリーチャーが移動量を指定する場合だけです。それらがなければ、Tacticalのゲームでも、盤面を使わず、頭の中で状況を描いて独自のルールを使います。ルールが位置に依存する場合(範囲、リーチ、挟撃)は、`"styles": ["tactical"]`(1.379)を指定して、そのルールセットを使うすべてのゲームに盤面を付けてください。
+**Turn-basedかTacticalか。** 独自の戦闘に盤面が付くのは、`combat`が`distance`(`label`、`perCell`)を宣言し、シートかクリーチャーが移動量を指定する場合だけです。それらがなければ、Tacticalのゲームでも、盤面を使わず、頭の中で状況を描いて独自のルールを使います。ルールが位置に依存する場合(範囲、リーチ、挟撃)は、`"styles": ["tactical"]`(1.379)を指定して、そのルールセットを使うすべてのゲームに盤面を付けてください。
 
 **クリーチャーの画像**はルールとは別です。[クリーチャーパック](writing-creature-packs.md)(`.creatures.json`、Pixelforgeで作るのが最も簡単です)が、クリーチャーのIDを照合してベスティアリをTacticalの盤面に描きます。画像のないものはトークンのままです。
 
@@ -90,7 +90,7 @@ Game Masterは、Engineが自動的に教えるシートコマンドを通じて
 
 ## 戦闘AI: 思考、性格、相手の操作主体
 
-Engineは、ほかの誰も操作しないすべての相手とAIの仲間を操作し、ターンごとのモデル呼び出しは行いません。特定のルールセットに依存せず、5eに加えて、Storyteller、Exalted、オールドスクール、Call of Cthulhu、GURPS、Genesysの変換でもテストしました。以下のキーがなくても動きますが、指定すると各クリーチャーがそれぞれに合った戦い方をします。すべて[ルールセットのエントリーの仕組み](ruleset-mechanics.md)にあり、設計は[Game Modeの戦闘AI](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)にあります。
+Engineは、ほかの誰も操作しないすべての相手とAIの仲間を操作し、ターンごとのモデル呼び出しは行いません。特定のルールセットに依存せず、5eに加えて、Storyteller、Exalted、オールドスクール、Call of Cthulhu、GURPS、Genesysの変換でもテストしました。以下のキーがなくても動きますが、指定すると各クリーチャーがそれぞれに合った戦い方をします。すべて[ルールセットのエントリーの仕組み](ruleset-mechanics.md)にあり、設計は[Game modeの戦闘AI](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)にあります。
 
 | キー | 制御するもの | API |
 | --- | --- | --- |
@@ -109,7 +109,7 @@ Engineは、ほかの誰も操作しないすべての相手とAIの仲間を操
 
 **ナラティブ系システム。** デフォルトではEngineが通常の敵を、Game Masterがボスを操作します。相手との対立をダメージではなく物語で扱うシステム(Fate、Blades、Trophy、Lasers & Feelings)では、`gm.opposition: "game-master"`によって、モデルがすべての相手をその人物らしく操作できます。これは、**GM directs bosses**(GMがボスを指揮)をオン(デフォルト)にして設定したゲームだけで有効です。その設定が、戦闘中のモデル呼び出しへのプレイヤーの同意になるためです。
 
-**combatブロックがなくても**、Turn-BasedとTacticalの戦闘には士気があります。ボスでも思考を持たない者でもない各敵には、思考と性格に基づく2から12の評価値が付き、知能を持つ敵は降伏することもあります。遭遇の作成者は、陣営の`leader`を指定できます。
+**combatブロックがなくても**、Turn-basedとTacticalの戦闘には士気があります。ボスでも思考を持たない者でもない各敵には、思考と性格に基づく2から12の評価値が付き、知能を持つ敵は降伏することもあります。遭遇の作成者は、陣営の`leader`を指定できます。
 
 **パーティーの性格。** ゲーム開始時に、各パーティーメンバーの**Description**(説明)から性格が決まり、セッション終了時の振り返りで物語上の理由がある場合だけ変わります。AIの仲間はその性格に従って戦います。ルールセットで設定するものではありませんが、Game Master向けの文章でその性格に言及することはできます。
 
@@ -118,7 +118,7 @@ Engineは、ほかの誰も操作しないすべての相手とAIの仲間を操
 
 ルールセットをフォークせずに変更する仕組みは三つあります。プレイヤーが選ぶバリエーションにはレイヤー、一つの冒険に属する内容にはオーバーレイ、シートの形を変えるときは移行を使ってください。
 
-**レイヤー**(`layers`、最大12個)は、**New Game**(新しいゲーム)ウィザードで切り替えるもので、そのゲームが続く間は固定されます。レイヤーができるのは、ルールセットにあるものを絞るか置き換えることと、文章の追加だけで、ルールの追加はできません。
+**レイヤー**(`layers`、最大12個)は、**New game**(新しいゲーム)ウィザードで切り替えるもので、そのゲームが続く間は固定されます。レイヤーができるのは、ルールセットにあるものを絞るか置き換えることと、文章の追加だけで、ルールの追加はできません。
 
 - Game Masterへの指示を追加します(`gm.guidance`、`gm.worldGuidance`、レイヤーごとに4,000文字)。
 - 列挙型フィールドから値を取り除き、難易度の段階を置き換え、宣言済みのフィルターでカタログのエントリーを隠します。
@@ -223,7 +223,7 @@ Marinara-Agentsの[ruleset-5e-2014パッケージ](https://github.com/Pasta-Devs
 
 ## 関連ガイド
 
-- [Game Modeのルールセットを作成する](writing-rulesets.md)
-- [Game Modeのアーキテクチャー](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-mode-architecture.md): Engineのルールのコードを変更する場合
-- [Game Modeの戦闘AI](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)
+- [Game modeのルールセットを作成する](writing-rulesets.md)
+- [Game modeのアーキテクチャー](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-mode-architecture.md): Engineのルールのコードを変更する場合
+- [Game modeの戦闘AI](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)
 - [ルールセットで遊ぶ](../game/rulesets.md)

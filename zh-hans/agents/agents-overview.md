@@ -6,41 +6,41 @@
 
 智能体按聊天开启，不按角色开启。同一个角色的两个聊天，可以运行不同的智能体。
 
-全新安装不带任何可选智能体。从 **Agent Organizer**(智能体管理器) 安装它们，这是官方一键安装包的商店。源码和目录都公开在 [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents)。通过 **Agent Organizer** 安装，Marinara 才能校验兼容性、权限和文件哈希。每个智能体是做什么的，见[可下载智能体参考](built-in-agents.md)。想自己做一个，见[创建自定义智能体](custom-agents.md)。
+全新安装不带任何可选智能体。从 **Agent organizer**(智能体管理器) 安装它们，这是官方一键安装包的商店。源码和目录都公开在 [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents)。通过 **Agent organizer** 安装，Marinara 才能校验兼容性、权限和文件哈希。每个智能体是做什么的，见[可下载智能体参考](built-in-agents.md)。想自己做一个，见[创建自定义智能体](custom-agents.md)。
 
 ## 把智能体加进聊天
 
-开始之前：先安装智能体。打开 **Agents**(智能体) 面板（顶栏里的 Sparkles 图标），点击 **Agent Organizer**，打开该智能体的页面，再点击 **Get**(获取)。见[安装和更新智能体](#install-and-update-agents)。
+开始之前：先安装智能体。打开 **Agents**(智能体) 面板（顶栏里的 Sparkles 图标），点击 **Agent organizer**，打开该智能体的页面，再点击 **Get**(获取)。见[安装和更新智能体](#install-and-update-agents)。
 
 1. 打开聊天。
-2. 打开 **Chat Settings**(聊天设置)，找到 **Agents** 部分。
-3. 开启 **Enable Agents**(启用智能体)。这是总开关，关闭时这个聊天不会运行任何智能体。
-4. 打开该智能体所属的分组（比如 **Writer Agents**(写作智能体) 或 **Misc Agents**(其他智能体)），点击该智能体，然后在打开的窗口里点击 **Add agent**(添加智能体)。
+2. 打开 **Chat settings**(聊天设置)，找到 **Agents** 部分。
+3. 开启 **Enable agents**(启用智能体)。这是总开关，关闭时这个聊天不会运行任何智能体。
+4. 打开该智能体所属的分组（比如 **Writer agents**(写作智能体) 或 **Misc agents**(其他智能体)），点击该智能体，然后在打开的窗口里点击 **Add agent**(添加智能体)。
 
 添加过的智能体会列为已激活，每个后面带一个小的移除按钮。智能体随时都可以添加或移除。
 
-> **注意：** 每个聊天模式只显示能在该模式下工作的智能体。在 Conversation(对话模式) 里，已安装的游戏会出现在游戏选择器里，**Calls**(通话) 会加上工具栏控件。在 Game Mode(游戏模式) 里，创建游戏时选择智能体，或者之后再添加。
+> **注意：** 每个聊天模式只显示能在该模式下工作的智能体。在 Conversation(对话模式) 里，已安装的游戏会出现在游戏选择器里，**Calls**(通话) 会加上工具栏控件。在 Game mode(游戏模式) 里，创建游戏时选择智能体，或者之后再添加。
 
-如果某个智能体没有运行，检查 **Enable Agents** 是否开着、这个智能体在当前聊天里是否已激活，以及它的模式和你的聊天是否相符。
+如果某个智能体没有运行，检查 **Enable agents** 是否开着、这个智能体在当前聊天里是否已激活，以及它的模式和你的聊天是否相符。
 
 ### Agents 部分里的更多控制项
 
 这些控制项也在同一个 **Agents** 部分里。
 
-- **Agent Menus**(智能体菜单)（仅限 Roleplay）：点击某个智能体的名字，就能跳到它的设置。
-- **Trackers Control**(追踪器控制)（仅限 Roleplay）：一张默认收起的卡片，里面是下面这些追踪器选项。
-- **Agent Suite**：打开一个查看器，可以读取和编辑智能体为这个聊天存下的内容。
-- **Review Agent Outputs**(审核智能体输出)：让世界书、摘要和角色卡的改动先等你批准。在 Roleplay 里，它位于 **Trackers Control** 中。见[智能体审批与 Agent Suite](approvals-and-agent-suite.md)。
+- **Agent menus**(智能体菜单)（仅限 Roleplay）：点击某个智能体的名字，就能跳到它的设置。
+- **Trackers control**(追踪器控制)（仅限 Roleplay）：一张默认收起的卡片，里面是下面这些追踪器选项。
+- **Agent suite**：打开一个查看器，可以读取和编辑智能体为这个聊天存下的内容。
+- **Review agent outputs**(审核智能体输出)：让世界书、摘要和角色卡的改动先等你批准。在 Roleplay 里，它位于 **Trackers control** 中。见[智能体审批与 Agent suite](approvals-and-agent-suite.md)。
 
-**Trackers Control** 里的选项：
+**Trackers control** 里的选项：
 
 - **Attach chat summaries**(附加聊天摘要)：默认关闭。把已保存的聊天摘要加进智能体请求，重试时也一样。这不会从主回复中删除摘要，也不会停止生成摘要。能访问完整主提示词的智能体仍可在那里读到摘要。
-- **Attach Lorebooks to Trackers**(将世界书附加到追踪器)：追踪器智能体也会收到主回复用到的世界书条目。聊天里有了追踪器智能体之后才会显示这个选项。
+- **Attach lorebooks to trackers**(将世界书附加到追踪器)：追踪器智能体也会收到主回复用到的世界书条目。聊天里有了追踪器智能体之后才会显示这个选项。
 - **Individual tracker schedule**(单独的追踪器运行计划)：让某个追踪器不再每次回复之后都运行，改由你从 HUD(Roleplay 里屏幕上的状态浮层) 手动运行。
 
 ### 为单个智能体设置参考世界书
 
-1. 在 **Chat Settings** 中打开 **Agents**，再打开这个智能体的设置。
+1. 在 **Chat settings** 中打开 **Agents**，再打开这个智能体的设置。
 2. 开启 **Attach lorebook for the specific agent**(为此智能体附加世界书)。它默认关闭。
 3. 在 **Reference lorebook**(参考世界书) 里选择一本世界书。
 
@@ -54,9 +54,9 @@
 
 | 阶段 | 运行时机 | 例子 |
 | --- | --- | --- |
-| **Pre-Generation**(生成前) | 在回复之前。它可以往提示词里补充上下文。 | 知识查询 |
+| **Pre-generation**(生成前) | 在回复之前。它可以往提示词里补充上下文。 | 知识查询 |
 | **Parallel**(并行) | 和回复同时。它改不了回复。 | 实时观众反应 |
-| **Post-Processing**(后处理) | 在回复之后。它能读到回复，重写类智能体还能修改回复。 | 大多数追踪器、文风清理、图像 |
+| **Post-processing**(后处理) | 在回复之后。它能读到回复，重写类智能体还能修改回复。 | 大多数追踪器、文风清理、图像 |
 
 在较早的回复上重新运行智能体时，引擎会从已保存的[聊天变量](../prompts/macros.md#chat-variables)开始，按逆序撤销后续回复中记录的更改。在聊天设置中手动进行的更改不会记录在任何回复中，因此重新运行时仍可能生效。
 
@@ -65,20 +65,20 @@
 ## 怎么判断智能体运行过
 
 - 追踪器智能体会写入 HUD 和追踪器面板。时间、地点、心情或数值有变化，就说明有追踪器运行过。
-- **Chat Settings** 里的 **Agent activity**(智能体动态) 会列出智能体留下的简短记录。智能体工作时，**Agent activity** 图标会旋转，有智能体失败时图标上会出现一个圆点。见[智能体活动](../roleplay/getting-started.md#agent-activity)。
+- **Chat settings** 里的 **Agent activity**(智能体动态) 会列出智能体留下的简短记录。智能体工作时，**Agent activity** 图标会旋转，有智能体失败时图标上会出现一个圆点。见[智能体活动](../roleplay/getting-started.md#agent-activity)。
 - **Prose Guardian** 和 **Continuity Checker** 会改动回复文本。回复经过清理或错误得到纠正，就说明它们运行过。
-- 想看完整的追踪记录，在 **Settings → Advanced → Debug & Support**(设置 → 高级 → 调试与支持) 里开启 **Debug mode**(调试模式)。它会把每个智能体的提示词和响应记到服务器控制台，智能体的调试条目也会出现在浏览器控制台里。缓存的提示词注入显示在 **Agent activity** 的 **Injections**(注入) 选项卡里。
+- 想看完整的追踪记录，在 **Settings → Advanced → Debug & support**(设置 → 高级 → 调试与支持) 里开启 **Debug mode**(调试模式)。它会把每个智能体的提示词和响应记到服务器控制台，智能体的调试条目也会出现在浏览器控制台里。缓存的提示词注入显示在 **Agent activity** 的 **Injections**(注入) 选项卡里。
 
 ### 查看智能体的思考过程
 
 有些模型会先思考再回答。从思考内容能看出智能体为什么做出这样的决定，调整它的提示词或为它挑选模型时很有帮助。
 
-1. 在 **Settings → Advanced → Debug & Support**(设置 → 高级 → 调试与支持) 里开启 **Debug mode**。
+1. 在 **Settings → Advanced → Debug & support**(设置 → 高级 → 调试与支持) 里开启 **Debug mode**。
 2. 发送一条消息，或重新运行智能体。
 3. 打开 **Agent activity** 的 **Injections** 选项卡。
 4. 在 **Agent thoughts**(智能体的思考) 下点击一个智能体。如果它调用了好几次模型，每次调用都有自己的标签。
 
-如果列表显示某个智能体没有发送思考内容，说明它的模型没有思考，或者没有提供思考内容。大多数智能体只有在所用账号设置了 **Reasoning Effort**(推理强度) 时才会思考。见[智能体参数](../prompts/generation-parameters.md#parameters-for-agents)。
+如果列表显示某个智能体没有发送思考内容，说明它的模型没有思考，或者没有提供思考内容。大多数智能体只有在所用账号设置了 **Reasoning effort**(推理强度) 时才会思考。见[智能体参数](../prompts/generation-parameters.md#parameters-for-agents)。
 
 Marinara 会显示每次调用思考内容的最后 20,000 个字符，不会把它们和聊天一起保存。下一条回复开始时、使用 **Clear all**(全部清除) 时、打开另一个聊天时，以及重新加载页面时，它们都会消失。服务器控制台里也能看到这些内容。
 
@@ -100,13 +100,13 @@ Marinara 会显示每次调用思考内容的最后 20,000 个字符，不会把
 
 智能体列表上方有一处读数，估算每一轮额外多出的 Token 和调用次数。点读数旁边的帮助图标可以看详细说明。负担很重时，读数会变成琥珀色并带上警告图标。实际开销比估算值更高，因为每次调用都会带上聊天历史，很多调用还会带上角色详情。
 
-看到警告的话，可以移除用不上的智能体，或者把一部分挪到更便宜的连接或本地连接上。连接上保存的 **Reasoning Effort**(推理强度) 也会应用到使用这个连接的智能体。见[智能体参数](../prompts/generation-parameters.md#parameters-for-agents)。
+看到警告的话，可以移除用不上的智能体，或者把一部分挪到更便宜的连接或本地连接上。连接上保存的 **Reasoning effort**(推理强度) 也会应用到使用这个连接的智能体。见[智能体参数](../prompts/generation-parameters.md#parameters-for-agents)。
 
 <a id="install-and-update-agents"></a>
 
 ## 安装和更新智能体
 
-打开 **Agents** 面板（顶栏里的 Sparkles 图标），点击 **Agent Organizer**。桌面端和移动端都能用。
+打开 **Agents** 面板（顶栏里的 Sparkles 图标），点击 **Agent organizer**。桌面端和移动端都能用。
 
 在电脑上，**Agents** 面板可以浮成独立窗口，在聊天旁边保持打开，同时侧边栏继续显示 Chats。宽窗口会把卡片分列显示。从窗口里打开智能体或 **Browse agents**(浏览智能体)，面板就会移进侧边栏，等你关闭所打开的内容后，再回到自己的窗口。见[让面板浮在你的工作旁边](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer)。
 
@@ -115,11 +115,11 @@ Marinara 会显示每次调用思考内容的最后 20,000 个字符，不会把
 - **Updates**(更新) 列出有新版本的已安装智能体。**Installed**(已安装) 列出你拥有的全部内容，附带版本和大小。
 - 搜索和模式筛选可以缩小每份列表的范围。
 - 选中一个智能体，可以看到它的说明、下载体积、权限、兼容性和 **Version history**(版本历史)。点击 **Get** 安装。**⋯** 菜单里有 **Uninstall**(卸载)。
-- 标题旁的 **⋯** 菜单里有 **Update all**(全部更新)（有更新时）、**Install all**(全部安装)、**Custom Sources**(自定义来源)（服务器允许时，见[智能体仓库与外部扩展](agent-repositories.md)）、**Refresh catalog**(刷新目录) 和 **Uninstall All**(全部卸载)。
+- 标题旁的 **⋯** 菜单里有 **Update all**(全部更新)（有更新时）、**Install all**(全部安装)、**Custom sources**(自定义来源)（服务器允许时，见[智能体仓库与外部扩展](agent-repositories.md)）、**Refresh catalog**(刷新目录) 和 **Uninstall all**(全部卸载)。
 
-已安装的智能体分成 **Apps**、**Writer Agents**、**Tracker Agents**(追踪器智能体) 和 **Misc Agents** 几组，你自己做的则放在 **Custom Agents**(自定义智能体)。**Apps** 是有自己 Home 标签页的包，比如 Noodle 和 Slurp。它们单独使用，不用添加到聊天里。
+已安装的智能体分成 **Apps**、**Writer agents**、**Tracker agents**(追踪器智能体) 和 **Misc agents** 几组，你自己做的则放在 **Custom agents**(自定义智能体)。**Apps** 是有自己 Home 标签页的包，比如 Noodle 和 Slurp。它们单独使用，不用添加到聊天里。
 
-标为 **Rules**(规则) 的包不是智能体。它添加一个 Game Mode 规则集，例如 5e (SRD 5.1)，创建游戏时在 **Rules** 下选择它。见[使用规则集游玩](../game/rulesets.md)。5e 包仍是预览版，所以只有 `staging` 分支上的 Engine 会列出它。
+标为 **Rules**(规则) 的包不是智能体。它添加一个 Game mode 规则集，例如 5e (SRD 5.1)，创建游戏时在 **Rules** 下选择它。见[使用规则集游玩](../game/rulesets.md)。5e 包仍是预览版，所以只有 `staging` 分支上的 Engine 会列出它。
 
 卸载一个包会删掉它的代码和设置，但会保留你的聊天消息和历史记录。删除自定义智能体则是彻底删除。
 
@@ -127,7 +127,7 @@ Marinara 会显示每次调用思考内容的最后 20,000 个字符，不会把
 
 ### 阅读智能体的指南
 
-在 **Agent Organizer** 里打开智能体的页面，点击 **Read how this agent works**(了解此智能体的工作方式)。它的概览会在文档窗口里打开。已下载智能体的页面标题栏里也有一个书本按钮，可以打开同一个窗口。在列表里选一个主题，可以读到更多内容。在手机上，用返回箭头回到主题列表。关闭窗口就会回到智能体的页面。
+在 **Agent organizer** 里打开智能体的页面，点击 **Read how this agent works**(了解此智能体的工作方式)。它的概览会在文档窗口里打开。已下载智能体的页面标题栏里也有一个书本按钮，可以打开同一个窗口。在列表里选一个主题，可以读到更多内容。在手机上，用返回箭头回到主题列表。关闭窗口就会回到智能体的页面。
 
 **View source**(查看来源) 会打开原始指南。作者补充主题指南期间，有些智能体暂时只有一段简短摘要或一个外部链接。指南加载不出来时，等联网后再试。打开过的指南最多可保留七天；保存下来的指南可能已经过时。
 
@@ -142,7 +142,7 @@ Marinara 会显示每次调用思考内容的最后 20,000 个字符，不会把
 3. 点击 **Update all**；如果取消了部分勾选，按钮会显示 **Update 2 of 3**(更新 3 项中的 2 项)。每一行会显示 **Updated**(已更新) 或 **Failed**(失败)。失败的行会显示原因和 **Retry**(重试)。
 4. 如果某项更新需要重启，点击 **Restart now**(立即重启)，或者稍后再重启 Marinara。
 
-点击 **Not now**(暂不更新) 保留当前版本。你跳过的版本，Marinara 不会再问。你随时都可以在 **Agent Organizer** 里更新。已安装的包会一直以当前版本工作，即使连不上目录也一样。**See in Agent Organizer**(在智能体管理器中查看) 会打开该智能体的页面。
+点击 **Not now**(暂不更新) 保留当前版本。你跳过的版本，Marinara 不会再问。你随时都可以在 **Agent organizer** 里更新。已安装的包会一直以当前版本工作，即使连不上目录也一样。**See in Agent organizer**(在智能体管理器中查看) 会打开该智能体的页面。
 
 更新只针对你安装过的包。包保存在 Marinara 服务器上，所以浏览器客户端使用的是服务器上安装的包。
 
@@ -154,5 +154,5 @@ Marinara 会显示每次调用思考内容的最后 20,000 个字符，不会把
 - [2D 和 3D 虚拟形象](avatars.md)
 - [创建自定义智能体](custom-agents.md)
 - [智能体仓库与外部扩展](agent-repositories.md)
-- [智能体审批与 Agent Suite](approvals-and-agent-suite.md)
+- [智能体审批与 Agent suite](approvals-and-agent-suite.md)
 - [Roleplay 的 HUD 与追踪器](../roleplay/hud-and-trackers.md)

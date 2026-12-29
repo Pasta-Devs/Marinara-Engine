@@ -1,6 +1,6 @@
 # Emojis, stickers y GIF personalizados
 
-Sube tus propios emojis y stickers, busca GIF y controla qué emojis y stickers personalizados puede usar un personaje en sus respuestas. Estas herramientas funcionan solo en Conversation Mode (modo Conversación). Roleplay y Game Mode tienen el selector de emoji simple.
+Sube tus propios emojis y stickers, busca GIF y controla qué emojis y stickers personalizados puede usar un personaje en sus respuestas. Estas herramientas funcionan solo en Conversation mode (modo Conversación). Roleplay y Game mode tienen el selector de emoji simple.
 
 ## Dónde encontrar estas herramientas
 
@@ -81,13 +81,13 @@ Los resultados de GIF usan la clasificación para adultos de Giphy. No puedes ca
 
 ## Etiquetar una imagen de la galería como emoji o sticker
 
-Cualquier imagen de una Character Gallery o una Persona Gallery puede convertirse en un emoji o un sticker. Funciona solo en los chats que incluyen ese personaje o persona.
+Cualquier imagen de una Character gallery o una Persona gallery puede convertirse en un emoji o un sticker. Funciona solo en los chats que incluyen ese personaje o persona.
 
-1. Abre el **Character Editor** o el **Persona Editor**.
+1. Abre el **Character editor** o el **Persona editor**.
 2. Abre la sección **Images**, ve a **Gallery** y luego abre **Images**.
 3. Pasa el cursor sobre una imagen y haz clic en el botón de etiqueta de su esquina superior izquierda.
 4. Elige **Make emoji** o **Make sticker**.
-5. En el cuadro de diálogo **Custom Emoji** o **Custom Sticker**, escribe un nombre.
+5. En el cuadro de diálogo **Custom emoji** o **Custom sticker**, escribe un nombre.
 
 El botón de etiqueta ahora muestra el nombre. Se aplican las mismas reglas de tamaño, y una imagen demasiado grande muestra un borde rojo. Para cambiarlo más tarde, haz clic en el botón de etiqueta de nuevo para ver **Rename**, una opción de cambio como **Switch to sticker**, o una opción de quitar como **Remove emoji**. La imagen también sigue siendo una imagen normal de la galería.
 
@@ -141,6 +141,6 @@ Puedes reaccionar a un mensaje con un emoji personalizado, pero solo con los emo
 
 ## Guías relacionadas
 
-- [Conversation Mode: primeros pasos](getting-started.md)
+- [Conversation mode: primeros pasos](getting-started.md)
 - [Galerías de personajes y personas](../characters/galleries.md)
 - [Referencia de configuración del servidor](../CONFIGURATION.md)

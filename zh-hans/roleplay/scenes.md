@@ -2,7 +2,7 @@
 
 场景是从另一个聊天（通常是 Conversation(对话模式) 聊天）里分支出来的一段短小的角色扮演。想插一段闪回、一次约会或一场打斗，又不想丢掉主线时，就用它。
 
-每个场景都是一段独立的 Roleplay 聊天，有自己的背景、角色和开场消息。场景开着的时候，原来的 Conversation 聊天里会出现一张卡片，写着 **A scene is in progress**，上面有一个 **Go to Scene**(前往场景) 按钮。
+每个场景都是一段独立的 Roleplay 聊天，有自己的背景、角色和开场消息。场景开着的时候，原来的 Conversation 聊天里会出现一张卡片，写着 **A scene is in progress**，上面有一个 **Go to scene**(前往场景) 按钮。
 
 场景进行期间，场景里的角色不会在 Conversation 聊天里回复，聊天里会有提示说明它们正在一个进行中的场景里。如果仍想让它们在那里回答你，就在卡片上开启 **Allow replies here**(允许在这里回复)。这个开关默认关闭。开启后，你给场景角色发消息时它们会回复，但它们仍不会主动在那里发消息。
 
@@ -12,10 +12,10 @@
 
 1. 在消息框里输入 `/scene` 和一句简短描述。`/rp` 的效果一样。例如：`/scene we sneak into the old library at midnight`
 2. 按 <kbd>Enter</kbd>。**Scene prompt setup**(场景提示词设置) 会打开。
-3. 如果看到 **Scene persona**(场景用户角色)，选择由谁来扮演你。**Use the Conversation persona**(使用 Conversation 聊天的用户角色) 会沿用这段 Conversation 的用户角色。
+3. 如果看到 **Scene persona**(场景用户角色)，选择由谁来扮演你。**Use the conversation persona**(使用 Conversation 聊天的用户角色) 会沿用这段 Conversation 的用户角色。
 4. 如果看到 **Scene characters**(场景角色)，保持 **Let the scene planner choose characters**(让场景规划器选择角色) 开启，就由 Marinara 来挑。也可以关掉它，自己选择至少一个角色。
 5. 选择一个 **Prompt preset**(提示词预设)。保留 **None**(无)，就使用默认 Roleplay [设置方案](../chats/settings-profiles.md#choosing-the-default-profile)的预设。Marinara 会记住你的选择，供下一个场景使用。
-6. 在 **POV**(视角) 下选择 **First Person**、**Second Person** 或 **Third Person**。
+6. 在 **POV**(视角) 下选择 **First person**、**Second person** 或 **Third person**。
 7. 在 **Tense**(时态) 下选择 **Past**、**Present** 或 **Future**。
 8. 可选：在 **Extra instructions**(额外说明) 里写点提示，引导场景走向。
 9. 点击 **Plan scene**(规划场景)。
@@ -31,7 +31,7 @@
 - 和任何新建的 Roleplay 聊天一样，它以你的默认 Roleplay 设置方案为基础。[设置方案](../chats/settings-profiles.md)是一组保存下来的聊天设置。
 - Marinara 会先发出最多两条旁白消息：第一条简短说明这个场景怎么演，第二条描述场景。场景规划里没有说明或描述时，就跳过对应的消息。
 - 只有一个角色时，开场以这个角色的口吻写成，说出口的话放在双引号里，除非你的写作指令规定了别的风格。
-- 群组场景的开场遵循方案里的群聊模式。默认是 **Merged (Narrator)**(合并叙述)：一条回复演完所有角色。在 **Individual**(各自独立) 模式下，由负责开场的角色来写。见[群聊](../chats/group-chats.md#choose-who-speaks)。
+- 群组场景的开场遵循方案里的群聊模式。默认是 **Merged (narrator)**(合并叙述)：一条回复演完所有角色。在 **Individual**(各自独立) 模式下，由负责开场的角色来写。见[群聊](../chats/group-chats.md#choose-who-speaks)。
 
 ## 使用场景操作条
 
@@ -40,23 +40,23 @@
 | 按钮 | 作用 |
 | --- | --- |
 | **Back to conversation**(返回聊天) | 回到开启这个场景的 Conversation 聊天。场景仍然开着。只有从 Conversation 聊天开始的场景才显示。 |
-| **End Scene**(结束场景) | 保存一份摘要并结束场景。会先打开 **End Scene** 窗口。 |
+| **End scene**(结束场景) | 保存一份摘要并结束场景。会先打开 **End scene** 窗口。 |
 | **Discard**(丢弃) | 删除场景，什么都不保存。点击 **Discard scene**(放弃场景) 确认。 |
 | **Convert**(转换) | 把场景变成一段独立的 Roleplay。见下文。 |
 
-要结束场景，就在 **End Scene** 窗口里点击 **End Scene**。Marinara 把一份简短摘要作为记忆写进来源聊天时，按钮会显示 **Saving...**，然后把你带回那里。**Cancel** 会让场景保持打开。**Discard** 什么都不留。结束和丢弃都会把场景从你的聊天里移除。
+要结束场景，就在 **End scene** 窗口里点击 **End scene**。Marinara 把一份简短摘要作为记忆写进来源聊天时，按钮会显示 **Saving...**，然后把你带回那里。**Cancel** 会让场景保持打开。**Discard** 什么都不留。结束和丢弃都会把场景从你的聊天里移除。
 
 ## 更改场景摘要的写法
 
-摘要遵循 **Scene Summary Prompt**(场景摘要提示词)，也就是在场景消息之后发给模型的指令。默认情况下，它要求写一份生动而简洁、最多 200 个词的摘要。这些设置适用于每个场景，与 Roleplay 的 **Chat Summary**(聊天摘要) 提示词相互独立。见[记忆功能](../agents/memory.md#chat-summary-roleplay)。
+摘要遵循 **Scene summary prompt**(场景摘要提示词)，也就是在场景消息之后发给模型的指令。默认情况下，它要求写一份生动而简洁、最多 200 个词的摘要。这些设置适用于每个场景，与 Roleplay 的 **Chat summary**(聊天摘要) 提示词相互独立。见[记忆功能](../agents/memory.md#chat-summary-roleplay)。
 
-1. 点击场景操作条上的 **End Scene**。
+1. 点击场景操作条上的 **End scene**。
 2. 点击 **Save as template**(另存为模板)，输入一个名字，然后在弹出的对话框里点击 **Save as template**。内置默认值无法修改，所以你编辑的是自己的副本。
-3. 编辑 **Scene Summary Prompt** 下面的文字。在字段以外的地方点击一下，改动就会保存。
+3. 编辑 **Scene summary prompt** 下面的文字。在字段以外的地方点击一下，改动就会保存。
 4. 在 **Maximum words**(最大词数) 里输入一个数字。指令里的 `{{maxWords}}` 会替换成这个数字。
-5. 点击 **End Scene** 立即写出摘要，或者点击 **Cancel**。无论选哪个，你的设置都会保留。
+5. 点击 **End scene** 立即写出摘要，或者点击 **Cancel**。无论选哪个，你的设置都会保留。
 
-要切换提示词，就在 **Scene Summary Prompt** 旁边的列表里选一个已保存的模板，或者选 **Built-in default**(内置默认值)。**Delete template**(删除模板) 会删除选中的模板。**Restore defaults**(恢复默认值) 会改回内置默认值和 200 个词，同时保留你的模板。
+要切换提示词，就在 **Scene summary prompt** 旁边的列表里选一个已保存的模板，或者选 **Built-in default**(内置默认值)。**Delete template**(删除模板) 会删除选中的模板。**Restore defaults**(恢复默认值) 会改回内置默认值和 200 个词，同时保留你的模板。
 
 ## 从某条消息复刻场景
 
@@ -79,7 +79,7 @@ Clone 会保留原场景，Convert 不会。
 
 ## 场景的内容分级
 
-Marinara 规划场景时，会根据场景内容将其分为 **SFW** 或 **NSFW**，场景的内容规则也遵循这个分级。从 Game Mode(游戏模式) 聊天发起的场景则沿用游戏的内容分级、分级指南、暴力程度、故事风格和内容边界。见[故事风格、暴力程度和内容边界](../game/story-settings.md#story-style-violence-and-content-boundaries)。
+Marinara 规划场景时，会根据场景内容将其分为 **SFW** 或 **NSFW**，场景的内容规则也遵循这个分级。从 Game mode(游戏模式) 聊天发起的场景则沿用游戏的内容分级、分级指南、暴力程度、故事风格和内容边界。见[故事风格、暴力程度和内容边界](../game/story-settings.md#story-style-violence-and-content-boundaries)。
 
 ## 场景与已连接聊天
 

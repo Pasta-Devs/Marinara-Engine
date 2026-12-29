@@ -66,7 +66,7 @@ Un agregador es un servicio en el que una sola clave da acceso a modelos de much
 
 ### Google Gemini y Google Vertex AI
 
-**Google Gemini** ejecuta los modelos Gemini a través de Google AI Studio. Es la opción de Google más sencilla. En las dos opciones de Google, Marinara desactiva los filtros de seguridad ajustables de Google, salvo en cualquier categoría que configures tú en **Custom Parameters** (Parámetros personalizados). Las protecciones básicas de Google, como la seguridad infantil, se siguen aplicando.
+**Google Gemini** ejecuta los modelos Gemini a través de Google AI Studio. Es la opción de Google más sencilla. En las dos opciones de Google, Marinara desactiva los filtros de seguridad ajustables de Google, salvo en cualquier categoría que configures tú en **Custom parameters** (Parámetros personalizados). Las protecciones básicas de Google, como la seguridad infantil, se siguen aplicando.
 
 **Google Vertex AI** ejecuta Gemini a través de un proyecto de Google Cloud y necesita más configuración. Edita la dirección y reemplaza `YOUR_PROJECT_ID` por el ID de tu proyecto. Cambia la región si no es `us-central1`. El campo **API key** acepta cualquiera de estas opciones, y Marinara detecta cuál pegaste:
 
@@ -145,11 +145,11 @@ El mismo medidor aparece debajo de la barra de contexto en el selector de conexi
 
 GLM 5.4 solo está disponible en el GLM Coding Plan. Para usarlo, establece la **Address** de la cuenta en `https://api.z.ai/api/coding/paas/v4`.
 
-GLM 5.3 y GLM 5.4 siempre razonan, así que Marinara envía su **Reasoning Effort** (Esfuerzo de razonamiento) como **Low** (Bajo), **High** (Alto) o **Max**, nunca **Off** (Desactivado).
+GLM 5.3 y GLM 5.4 siempre razonan, así que Marinara envía su **Reasoning effort** (Esfuerzo de razonamiento) como **Low** (Bajo), **High** (Alto) o **Max**, nunca **Off** (Desactivado).
 
 ### DeepSeek
 
-**DeepSeek** ofrece `deepseek-flash` y `deepseek-v4-pro`. DeepSeek razona de forma predeterminada. Su **Reasoning Effort** usa los niveles propios de DeepSeek, y **Off** (Desactivado) desactiva el razonamiento para esa solicitud. DeepSeek trata una solicitud con nivel **Medio** como **Alto**. El razonamiento aparece en la respuesta con la presentación habitual de los pensamientos.
+**DeepSeek** ofrece `deepseek-flash` y `deepseek-v4-pro`. DeepSeek razona de forma predeterminada. Su **Reasoning effort** usa los niveles propios de DeepSeek, y **Off** (Desactivado) desactiva el razonamiento para esa solicitud. DeepSeek trata una solicitud con nivel **Medio** como **Alto**. El razonamiento aparece en la respuesta con la presentación habitual de los pensamientos.
 
 Algunos parámetros no se aplican, así que el panel los omite: **Verbosity**, **Top K** y las penalizaciones están retirados y se ignoran. Ves **Temperature** (Temperatura) solo cuando el razonamiento está desactivado. Ves **Top P** con `deepseek-v4-pro` cuando el razonamiento está desactivado, y con `deepseek-flash` cuando está activado.
 
@@ -202,13 +202,13 @@ El filtro de tipo **Voice** en **Add** enumera **ElevenLabs**, **PocketTTS**, **
 
 Cada fuente rellena una dirección y un modelo predeterminados. **Default voice** (Voz predeterminada) es la voz que se usa cuando no hay nada más específico configurado, como una voz por personaje. **Request timeout (seconds)** (Tiempo de espera de la solicitud, en segundos) es cuánto espera Marinara por una línea hablada. Súbelo para un servidor de voz lento.
 
-Para elegir la cuenta de voz predeterminada, haz clic en **Voice** (Voz) en la pestaña **Jobs** (Tareas). Para leer mensajes en voz alta con una, elige su modelo para **Voice**. Consulta [Configuración de Text to Speech (TTS)](../media/tts-setup.md) y [Usar un modelo de voz de una cuenta](../media/tts-setup.md#use-a-voice-model-from-an-account).
+Para elegir la cuenta de voz predeterminada, haz clic en **Voice** (Voz) en la pestaña **Jobs** (Tareas). Para leer mensajes en voz alta con una, elige su modelo para **Voice**. Consulta [Configuración de Text to speech (TTS)](../media/tts-setup.md) y [Usar un modelo de voz de una cuenta](../media/tts-setup.md#use-a-voice-model-from-an-account).
 
 <a id="music--sound-effects"></a>
 
 ## Música y efectos de sonido
 
-Este tipo de cuenta genera música instrumental y efectos de sonido, por separado de la voz. Para añadir una, haz clic en **Music** (Música) en **Add account** y luego en **ElevenLabs**, **SunoAPI** u **Own music server** (Servidor de música propio). Consulta [Añadir una cuenta de música y efectos de sonido](connecting-to-a-provider.md#adding-a-music--sound-effects-account). Una actualización (consulta abajo) o una importación también pueden crear una. Editas una con **Edit model**, donde eliges su servicio y activas **Music generation** (Generación de música), **Sound-effect generation** (Generación de efectos de sonido) o ambas. La configuración de Game pide una en **Music & Sound Effects account** (Cuenta de música y efectos de sonido), y su opción predeterminada es **Use the default Music & Sound Effects account** (Usar la cuenta predeterminada de música y efectos de sonido).
+Este tipo de cuenta genera música instrumental y efectos de sonido, por separado de la voz. Para añadir una, haz clic en **Music** (Música) en **Add account** y luego en **ElevenLabs**, **SunoAPI** u **Own music server** (Servidor de música propio). Consulta [Añadir una cuenta de música y efectos de sonido](connecting-to-a-provider.md#adding-a-music--sound-effects-account). Una actualización (consulta abajo) o una importación también pueden crear una. Editas una con **Edit model**, donde eliges su servicio y activas **Music generation** (Generación de música), **Sound-effect generation** (Generación de efectos de sonido) o ambas. La configuración de Game pide una en **Music & sound effects account** (Cuenta de música y efectos de sonido), y su opción predeterminada es **Use the default music & sound effects account** (Usar la cuenta predeterminada de música y efectos de sonido).
 
 Los servicios:
 
@@ -222,13 +222,13 @@ Notas:
 - Los prompts de estilo musical pueden tener hasta 1.000 caracteres. Los prompts de efectos de sonido pueden tener hasta 500.
 - Cada solicitud puede costar dinero con tu proveedor. Consulta la [API de música](https://docs.sunoapi.org/suno-api/generate-music) y la [API de efectos de sonido](https://docs.sunoapi.org/suno-api/generate-sounds). Los efectos de sonido de SunoAPI no se han verificado con una cuenta de pago.
 
-Una actualización desde una versión sin este tipo de cuenta puede crear cuentas de Music & Sound Effects a partir de tus cuentas de Audio. Consulta [Tus datos y las descargas opcionales](../UPGRADING.md#your-data-and-optional-downloads).
+Una actualización desde una versión sin este tipo de cuenta puede crear cuentas de Music & sound effects a partir de tus cuentas de Audio. Consulta [Tus datos y las descargas opcionales](../UPGRADING.md#your-data-and-optional-downloads).
 
-Activa el audio generado en cada juego, o activa **Sound Cues** (Señales de sonido) en los ajustes de comandos de Roleplay para usar `[sound: description="..."]`. Gacha Forge tiene su propio ajuste de audio generativo. El audio incluido de Game sigue disponible cuando la generación está desactivada.
+Activa el audio generado en cada juego, o activa **Sound cues** (Señales de sonido) en los ajustes de comandos de Roleplay para usar `[sound: description="..."]`. Gacha Forge tiene su propio ajuste de audio generativo. El audio incluido de Game sigue disponible cuando la generación está desactivada.
 
 ## Embeddings
 
-Los embeddings convierten el texto en listas de números para que Marinara pueda encontrar texto relacionado. Hacen funcionar la búsqueda semántica de lorebooks (libros de trasfondo) y Memory Recall. La mayoría de los servicios de chat te permiten configurar un modelo de embeddings y una **Embedding endpoint URL** (URL del endpoint de embeddings) opcional en **More** (Más) → **Semantic search (embeddings)** dentro de **Edit model**.
+Los embeddings convierten el texto en listas de números para que Marinara pueda encontrar texto relacionado. Hacen funcionar la búsqueda semántica de lorebooks (libros de trasfondo) y Memory recall. La mayoría de los servicios de chat te permiten configurar un modelo de embeddings y una **Embedding endpoint URL** (URL del endpoint de embeddings) opcional en **More** (Más) → **Semantic search (embeddings)** dentro de **Edit model**.
 
 **Anthropic**, **Claude (Subscription)**, **OpenAI (ChatGPT)** y **Grok CLI (Subscription)** no pueden crear embeddings. Para esos, usa el menú desplegable **Embedding provider** (Proveedor de embeddings) para tomar prestada otra cuenta, como una compatible con OpenAI, **Google Gemini** o el **Built-in model** (Modelo integrado).
 
@@ -254,4 +254,4 @@ Los modelos lentos pueden alcanzar los límites de tiempo del servidor para las 
 - [Proveedores y configuración de generación de imágenes](../media/image-providers.md)
 - [Generación de video de escenas](../media/scene-video.md)
 - [Modelos de decisión](decision-models.md)
-- [Configuración de Text to Speech (TTS)](../media/tts-setup.md)
+- [Configuración de Text to speech (TTS)](../media/tts-setup.md)

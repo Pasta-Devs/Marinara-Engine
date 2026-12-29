@@ -1,10 +1,10 @@
-# Game Mode: walki z zestawem zasad
+# Game mode: walki z zestawem zasad
 
-Niektóre zestawy zasad, na przykład 5e (SRD 5.1), rozstrzygają całą bitwę według własnych zasad, zamiast udostępniać systemowi walki aplikacji Marinara Engine kilka liczb. Ten przewodnik pokazuje, jak wygląda taka walka i jak rozegrać swoją turę. Jeśli grasz według własnych zasad aplikacji Marinara Engine, zobacz [Game Mode: walka](combat.md). Wybór zestawu zasad opisuje przewodnik [Gra z zestawem zasad](rulesets.md).
+Niektóre zestawy zasad, na przykład 5e (SRD 5.1), rozstrzygają całą bitwę według własnych zasad, zamiast udostępniać systemowi walki aplikacji Marinara Engine kilka liczb. Ten przewodnik pokazuje, jak wygląda taka walka i jak rozegrać swoją turę. Jeśli grasz według własnych zasad aplikacji Marinara Engine, zobacz [Game mode: walka](combat.md). Wybór zestawu zasad opisuje przewodnik [Gra z zestawem zasad](rulesets.md).
 
 Tych walk nie rozpoczynasz. Game Master (GM, mistrz gry) rozpoczyna walkę, gdy wymaga tego fabuła, jak w każdej grze. Marinara buduje ją na podstawie arkuszy postaci z drużyny i stworzeń z zestawu zasad albo z przeciwników, których GM opisuje w terminach zestawu zasad.
 
-> **Uwaga:** Gdy **Combat Preference** (preferowany rodzaj walki) to **Narrated** (walka opowiadana), walka według zestawu zasad się nie zaczyna. Mistrz gry opisuje wtedy przebieg walki w fabule. Zobacz [Walki Narrated](combat.md#narrated-battles).
+> **Uwaga:** Gdy **Combat preference** (preferowany rodzaj walki) to **Narrated** (walka opowiadana), walka według zestawu zasad się nie zaczyna. Mistrz gry opisuje wtedy przebieg walki w fabule. Zobacz [Walki Narrated](combat.md#narrated-battles).
 
 ## Ekran walki
 
@@ -117,7 +117,7 @@ Przeciwnicy też mogą odpowiadać, na przykład własną paradą. Kontra może 
 
 ## Na polu bitwy
 
-Zestaw zasad może określać odległość odpowiadającą jednemu polu planszy, w stopach, krokach albo własnej jednostce. Jeżeli tak jest, a **Combat Preference** (preferowany rodzaj walki) twojej gry to **Tactical**, walka odbywa się na polu bitwy: z tymi samymi wygenerowanymi planszami, terenem i rozstawieniem co własna [walka taktyczna](combat.md#tactical-battles-and-terrain) aplikacji Marinara Engine. Zestaw zasad bez odległości albo gra ustawiona na **Turn-Based** prowadzi walkę bez pozycji, a każdy może wskazać jako cel każdego.
+Zestaw zasad może określać odległość odpowiadającą jednemu polu planszy, w stopach, krokach albo własnej jednostce. Jeżeli tak jest, a **Combat preference** (preferowany rodzaj walki) twojej gry to **Tactical**, walka odbywa się na polu bitwy: z tymi samymi wygenerowanymi planszami, terenem i rozstawieniem co własna [walka taktyczna](combat.md#tactical-battles-and-terrain) aplikacji Marinara Engine. Zestaw zasad bez odległości albo gra ustawiona na **Turn-based** prowadzi walkę bez pozycji, a każdy może wskazać jako cel każdego.
 
 Na polu bitwy o wszystkim decydują liczby zestawu zasad:
 
@@ -144,7 +144,7 @@ Zestaw zasad może korzystać z większej części pola bitwy: stopniowanej osł
 
 ## Powiązane przewodniki
 
-- [Game Mode: gra z zestawem zasad](rulesets.md)
-- [Game Mode: walka](combat.md)
-- [Game Mode: rzuty kośćmi i testy umiejętności](dice-and-skill-checks.md)
-- [Pisanie zestawów zasad Game Mode](../extending/writing-rulesets.md)
+- [Game mode: gra z zestawem zasad](rulesets.md)
+- [Game mode: walka](combat.md)
+- [Game mode: rzuty kośćmi i testy umiejętności](dice-and-skill-checks.md)
+- [Pisanie zestawów zasad Game mode](../extending/writing-rulesets.md)

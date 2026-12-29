@@ -87,7 +87,7 @@ Les zones de saisie du chat ont besoin d'une marge intérieure basse sur leur co
 
 - `packages/client/src/components/chat/ChatInput.tsx` : le conteneur contient `mari-chat-input chat-input-container px-3 pb-3`.
 - `packages/client/src/components/chat/ConversationInput.tsx` : le conteneur contient `mari-chat-input chat-input-container relative px-2 sm:px-3 pb-3`.
-- `packages/client/src/components/game/GameNarration.tsx`, qui contient la saisie de Game Mode : le conteneur contient `pb-[max(0.75rem,var(--mari-bottom-clearance))]`.
+- `packages/client/src/components/game/GameNarration.tsx`, qui contient la saisie de Game mode : le conteneur contient `pb-[max(0.75rem,var(--mari-bottom-clearance))]`.
 
 ## Reconstruire
 

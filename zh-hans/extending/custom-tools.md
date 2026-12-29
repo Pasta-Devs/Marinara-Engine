@@ -4,13 +4,13 @@
 
 函数调用就是 AI 请求应用执行一个动作，再把结果用到回复里。Marinara 本身已经内置了一些工具，比如掷骰、世界书搜索和游戏状态更新。你的自定义工具与它们并列工作。自定义工具不挂在角色卡上。你要为某个聊天开启它，或者把它挂到智能体（在聊天旁边运行的辅助程序）上。
 
-> **注意：** 工具需要支持它们的连接。Claude 和 Grok 的订阅连接会忽略工具定义，因此 **Chat Settings**(聊天设置) 会显示提示，并为这些连接禁用工具控件。文本命令和骰子标签仍然可用。
+> **注意：** 工具需要支持它们的连接。Claude 和 Grok 的订阅连接会忽略工具定义，因此 **Chat settings**(聊天设置) 会显示提示，并为这些连接禁用工具控件。文本命令和骰子标签仍然可用。
 
 ## 创建工具
 
-开始之前，从顶栏打开 **Presets**(预设) 面板。工具位于它的 **Tools**(工具) 选项卡。如果你从另一台设备打开 Marinara，先在 **Settings → Advanced → Server & Updates → Admin Access**(设置 → 高级 → 服务器与更新 → 管理员访问) 下保存管理员密钥。它必须与服务器的 `ADMIN_SECRET` 一致；见[服务器配置参考](../CONFIGURATION.md)。
+开始之前，从顶栏打开 **Presets**(预设) 面板。工具位于它的 **Tools**(工具) 选项卡。如果你从另一台设备打开 Marinara，先在 **Settings → Advanced → Server & updates → Admin access**(设置 → 高级 → 服务器与更新 → 管理员访问) 下保存管理员密钥。它必须与服务器的 `ADMIN_SECRET` 一致；见[服务器配置参考](../CONFIGURATION.md)。
 
-第一次尝试时，选 **Static Result**(静态结果)：它不需要任何其他东西。
+第一次尝试时，选 **Static result**(静态结果)：它不需要任何其他东西。
 
 <a id="creating-a-tool"></a>
 
@@ -19,7 +19,7 @@
 3. 用小写 snake_case 填一个名称，例如 `check_weather`。AI 调用时用的就是这个确切的名称。名称以小写字母开头，之后使用小写字母、数字和下划线。
 4. 填写 **Description**(说明)。把它写成给 AI 的指令，因为 AI 要靠它判断何时调用该工具。例如：`Get the current weather for a city the user names.`
 5. 添加工具需要的参数（见[添加参数](#add-parameters)）。
-6. 选择一个 **Execution Type**(执行类型)：**Static Result**、**Webhook** 或 **Script**(脚本)。
+6. 选择一个 **Execution type**(执行类型)：**Static result**、**Webhook** 或 **Script**(脚本)。
 7. 填写该类型对应的字段（见[选择执行类型](#choose-an-execution-type)）。
 8. 点击 **Save**(保存)。按钮附近会闪现绿色的 **Saved** 提示。
 
@@ -34,7 +34,7 @@
 **Tools** 选项卡顶部有以下按钮：
 
 - **Add**，用来创建工具
-- **Import / Export**(导入 / 导出)，打开 **Import / Export Tools**(导入 / 导出工具) 窗口
+- **Import / Export**(导入 / 导出)，打开 **Import / Export tools**(导入 / 导出工具) 窗口
 
 下方的 **Search tools**(搜索工具) 可以按工具名称和描述搜索。旁边的 **More actions**(更多操作，**…**) 里有 **Select tools**(选择工具) 和 **Export tools to ZIP**(导出工具为 ZIP)（没有任何工具时显示为灰色）。
 
@@ -48,7 +48,7 @@
 
 ### 用文件夹整理工具
 
-1. 点击 **New Folder**(新建文件夹)，给文件夹命名。
+1. 点击 **New folder**(新建文件夹)，给文件夹命名。
 2. 点击工具所在行的文件夹图标，打开 **Move to folder**(移到文件夹)。
 3. 选择文件夹。要把工具移出文件夹，选择 **No folder (top level)**(无文件夹，顶层)。
 
@@ -70,13 +70,13 @@
 
 参数是 AI 调用你的工具时传入的输入。每个参数都有名称、类型、必填标记和说明。
 
-1. 在 **Parameters**(参数) 分组中点击 **Add Parameter**(添加参数)。
+1. 在 **Parameters**(参数) 分组中点击 **Add parameter**(添加参数)。
 2. 填一个名称，例如 `city`。
 3. 选择类型：`string`、`number`、`boolean`、`array` 或 `object`。
 4. 如果 AI 每次都必须传这个值，就开启 **Required**(必填)。
 5. 写一段说明，告诉 AI 这个值代表什么，例如 `The city name to look up, such as Tokyo.`
 
-用 **Add Parameter** 再加几行，或者用某行的减号按钮删掉这一行。名称为空的行会在保存时被丢弃。
+用 **Add parameter** 再加几行，或者用某行的减号按钮删掉这一行。名称为空的行会在保存时被丢弃。
 
 如果 AI 似乎从不调用某个导入的工具，可能是它的参数不合法，这时应用会跳过该工具，而且不会告诉你。删掉这些参数，再手动重新添加。
 
@@ -84,13 +84,13 @@
 
 ## 选择执行类型
 
-### Static Result
+### Static result
 
-**Static Result** 工具每次都返回同一段文字。它不需要任何外部服务。它的卡片上写着 **Returns a fixed string when called.**
+**Static result** 工具每次都返回同一段文字。它不需要任何外部服务。它的卡片上写着 **Returns a fixed string when called.**
 
-唯一的字段是 **Static Result**，一个多行文本框。如果留空，工具会返回 `OK`。
+唯一的字段是 **Static result**，一个多行文本框。如果留空，工具会返回 `OK`。
 
-示例：一个名为 `store_hours`、没有参数的工具，**Static Result** 填写如下：
+示例：一个名为 `store_hours`、没有参数的工具，**Static result** 填写如下：
 
 ```text
 We are open Monday to Friday, 9am to 5pm. We are closed on weekends.
@@ -139,11 +139,11 @@ AI 以 `city` 为 Tokyo 调用它时，你的服务会查好天气并回复，AI
 CUSTOM_TOOL_SCRIPT_ENABLED=true
 ```
 
-如果手机应用直接在手机上运行 Marinara，请改为在 **Settings → Advanced → Custom Script Tools**(设置 → 高级 → 自定义脚本工具) 中开启 **Run custom script tools**(运行自定义脚本工具)。设置立即生效。
+如果手机应用直接在手机上运行 Marinara，请改为在 **Settings → Advanced → Custom script tools**(设置 → 高级 → 自定义脚本工具) 中开启 **Run custom script tools**(运行自定义脚本工具)。设置立即生效。
 
-唯一的字段是 **Script Body**(脚本正文)。脚本读取 `args`(AI 传来的值)，并且必须 `return` 一个结果。可以使用 `JSON`、`Math` 和 `Date`。
+唯一的字段是 **Script body**(脚本正文)。脚本读取 `args`(AI 传来的值)，并且必须 `return` 一个结果。可以使用 `JSON`、`Math` 和 `Date`。
 
-示例：一个名为 `add_numbers` 的工具，带两个必填的数字参数 `x` 和 `y`，**Script Body** 填写如下：
+示例：一个名为 `add_numbers` 的工具，带两个必填的数字参数 `x` 和 `y`，**Script body** 填写如下：
 
 ```js
 const result = args.x + args.y;
@@ -169,7 +169,7 @@ AI 以 `x` 为 2、`y` 为 3 调用它时，工具返回的和为 5。如果脚�
 - 聊天模式
 - 当前用户角色的名字和各角色的名字
 - 已保存的聊天变量
-- 在 Game Mode(游戏模式) 中，还有游戏状态
+- 在 Game mode(游戏模式) 中，还有游戏状态
 
 这样工具就能把结果个性化，而不必让 AI 把这些数据全部传一遍。
 
@@ -177,35 +177,35 @@ AI 以 `x` 为 2、`y` 为 3 调用它时，工具返回的和为 5。如果脚�
 
 创建了工具，AI 并不会因此就去使用它。你还需要为聊天开启工具调用。
 
-1. 打开一个聊天，然后打开 **Chat Settings**。
-2. 打开 **Function Calling**(函数调用) 区块（扳手图标）。
-3. 开启 **Enable Tool Use**(启用工具调用)。它的说明写着 **Allow AI to call functions (dice rolls, game state, etc.)**。新聊天默认关闭此项。
+1. 打开一个聊天，然后打开 **Chat settings**。
+2. 打开 **Function calling**(函数调用) 区块（扳手图标）。
+3. 开启 **Enable tool use**(启用工具调用)。它的说明写着 **Allow AI to call functions (dice rolls, game state, etc.)**。新聊天默认关闭此项。
 4. 检查是否生效：问 AI 一个你的工具能回答的问题，比如针对 `store_hours` 示例问“你们的营业时间是几点？”，回复里应该会用上工具的文字。
 
-开启 **Enable Tool Use** 且下方没有添加任何工具时，聊天可以使用所有全局启用、且它支持的工具：内置工具，加上每个在 **Tools** 中开关已开启的自定义工具。Game 聊天要使用 `search_lorebook`，还需要开启 **Let the GM search lore**(允许 GM 搜索世界设定)。
+开启 **Enable tool use** 且下方没有添加任何工具时，聊天可以使用所有全局启用、且它支持的工具：内置工具，加上每个在 **Tools** 中开关已开启的自定义工具。Game 聊天要使用 `search_lorebook`，还需要开启 **Let the GM search lore**(允许 GM 搜索世界设定)。
 
-> **注意：** 即使开启了 **Enable Tool Use**，有些内置工具也要单独勾选才会启用。`web_fetch` 就是其中之一，因为它允许 AI 自行选择要读取的网址。Spotify 工具也是如此。
+> **注意：** 即使开启了 **Enable tool use**，有些内置工具也要单独勾选才会启用。`web_fetch` 就是其中之一，因为它允许 AI 自行选择要读取的网址。Spotify 工具也是如此。
 
 要把聊天限定在一组选定的工具：
 
-1. 点击 **Add Functions**(添加函数)。会打开一个选择器，其中的搜索框只匹配工具名称。
+1. 点击 **Add functions**(添加函数)。会打开一个选择器，其中的搜索框只匹配工具名称。
 2. 勾选你想要的工具。列表中内置工具和自定义工具混在一起。每次勾选都会立即生效。
 
-一旦添加了任何工具，该聊天中就只有这些工具可用。**Add Functions** 旁边的 **New Custom Function**(新建自定义函数) 会打开工具编辑器。
+一旦添加了任何工具，该聊天中就只有这些工具可用。**Add functions** 旁边的 **New custom function**(新建自定义函数) 会打开工具编辑器。
 
 Game 聊天可以为工具规划使用单独的连接。其费用和行为见[可选的工具规划与世界设定搜索](../game/getting-started.md#optional-tool-planning-and-lore-searches)。
 
-如果没有成功：确认 **Enable Tool Use** 已开启；如果你添加过具体工具，确认该工具在聊天的列表里；并确认该工具在 **Tools** 中的开关已开启。把 **Description** 和参数说明写得更清楚，能帮助 AI 判断何时调用它。
+如果没有成功：确认 **Enable tool use** 已开启；如果你添加过具体工具，确认该工具在聊天的列表里；并确认该工具在 **Tools** 中的开关已开启。把 **Description** 和参数说明写得更清楚，能帮助 AI 判断何时调用它。
 
 ## 把工具挂到智能体上
 
 你也可以把工具交给智能体，而不是交给聊天。
 
 1. 打开 **Agents**(智能体) 面板，打开一个智能体。
-2. 打开它的 **Tools / Function Calling**(工具/函数调用) 分组。
+2. 打开它的 **Tools / Function calling**(工具/函数调用) 分组。
 3. 开启该智能体可以使用的工具。
 
-你仍然需要在聊天的 **Function Calling** 区块中开启 **Enable Tool Use**。智能体编辑器的底部会提醒你这一点。关于智能体的一般介绍，见[创建自定义智能体](../agents/custom-agents.md)。
+你仍然需要在聊天的 **Function calling** 区块中开启 **Enable tool use**。智能体编辑器的底部会提醒你这一点。关于智能体的一般介绍，见[创建自定义智能体](../agents/custom-agents.md)。
 
 ## 导出与导入工具
 

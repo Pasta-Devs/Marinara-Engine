@@ -6,7 +6,7 @@
 
 ## 명령어 켜기
 
-1. **Chat Settings → Agents**(채팅 설정 → 에이전트)를 열고 **Commands**(명령어)를 펼치세요.
+1. **Chat settings → Agents**(채팅 설정 → 에이전트)를 열고 **Commands**(명령어)를 펼치세요.
 2. 맨 위의 **Commands** 스위치를 켜세요. 안에 있는 각 명령어는 처음에는 꺼져 있습니다.
 3. 원하는 명령어를 켜세요. 회색으로 비활성화된 명령어에는 아직 필요한 조건이 표시됩니다.
 
@@ -14,9 +14,9 @@
 - **Combat**(전투): 이 채팅에 Combat 에이전트를 추가하세요.
 - **Soundtrack**(사운드트랙): Music DJ 에이전트를 추가하고 에이전트를 켜세요.
 - **Whisper**(귓속말): 1:1 채팅 또는 **Individual**(개별) 생성 방식의 그룹 채팅을 사용하세요.
-- **Sound Cues**(사운드 큐): Game Assets의 소리를 재생하는 데는 추가 조건이 없습니다. 새 소리를 생성하려면 효과음이 켜진 Music & Sound Effects 계정을 고르세요.
-- **Gallery Pictures**: 각 캐릭터의 Gallery에 설명이 있는 그림이 필요합니다. 이모지와 스티커를 제외한 최신 그림 최대 20개가 제공됩니다. [그림 설명하기](../characters/galleries.md#describe-pictures)를 참고하세요.
-- **Documents**(문서), **HTML Artifacts**(HTML 아티팩트), **Masks**(가면), **Personal Notes**(개인 메모), **Reminders**(미리 알림), **Rolls**(주사위 굴리기), **Direct Messages**(DM), **Interruptions**(끼어들기): 추가 조건이 없습니다.
+- **Sound cues**(사운드 큐): Game assets의 소리를 재생하는 데는 추가 조건이 없습니다. 새 소리를 생성하려면 효과음이 켜진 Music & sound effects 계정을 고르세요.
+- **Gallery pictures**: 각 캐릭터의 Gallery에 설명이 있는 그림이 필요합니다. 이모지와 스티커를 제외한 최신 그림 최대 20개가 제공됩니다. [그림 설명하기](../characters/galleries.md#describe-pictures)를 참고하세요.
+- **Documents**(문서), **HTML artifacts**(HTML 아티팩트), **Masks**(가면), **Personal notes**(개인 메모), **Reminders**(미리 알림), **Rolls**(주사위 굴리기), **Direct messages**(DM), **Interruptions**(끼어들기): 추가 조건이 없습니다.
 
 **Rolls**, **Combat**, **Documents**, **Whisper**, **Masks**는 사용할 대상도 정합니다. **All**(모두) 캐릭터 또는 **Narrator**(내레이터)만 허용할 수 있습니다. 내레이터는 **Narrator character**(내레이터 캐릭터)에서 고른 캐릭터입니다. 내레이터 전용 명령어를 사용하고 모두의 메모, 미리 알림, 귓속말, 가면을 읽을 수 있습니다.
 
@@ -30,7 +30,7 @@
 
 캐릭터는 `[illustrate: subject="..." characters="..."]`로 이미지를 요청할 수 있습니다. 이미지는 채팅의 Illustrator 설정을 사용하며 메시지 아래에 나타납니다.
 
-**Render in-line**(본문 안에 표시)을 켜면 캐릭터가 명령어를 쓴 위치에 각 이미지가 메시지 안에 표시됩니다. 이미지를 선택해 프롬프트를 보거나 **X**로 제거하세요. 이 설정은 새 이미지에만 적용됩니다. Illustrator 에이전트가 스스로 만드는 이미지와 Visual Novel 레이아웃은 바뀌지 않습니다.
+**Render in-line**(본문 안에 표시)을 켜면 캐릭터가 명령어를 쓴 위치에 각 이미지가 메시지 안에 표시됩니다. 이미지를 선택해 프롬프트를 보거나 **X**로 제거하세요. 이 설정은 새 이미지에만 적용됩니다. Illustrator 에이전트가 스스로 만드는 이미지와 Visual novel 레이아웃은 바뀌지 않습니다.
 
 `/illustrate`로 직접 일러스트를 만들 수도 있습니다. Roleplay에서는 Illustrator 에이전트가 필요합니다.
 
@@ -38,13 +38,13 @@
 
 ## 사운드 큐
 
-**Sound Cues**를 켜면 캐릭터가 `[sound: description="..."]`로 짧은 소리를 재생할 수 있습니다. Marinara는 먼저 [게임 에셋](../game/game-assets.md)에서 일치하는 효과음을 찾습니다. 기본 제공 소리, 업로드한 소리, 이전에 생성한 소리가 대상입니다. Game Mode(게임 모드)와 같은 방식으로 폴더명과 파일명의 단어로 찾으며, [의미로 에셋 찾기](../game/game-assets.md#match-assets-by-meaning)가 켜져 있으면 의미로도 찾습니다.
+**Sound cues**를 켜면 캐릭터가 `[sound: description="..."]`로 짧은 소리를 재생할 수 있습니다. Marinara는 먼저 [게임 에셋](../game/game-assets.md)에서 일치하는 효과음을 찾습니다. 기본 제공 소리, 업로드한 소리, 이전에 생성한 소리가 대상입니다. Game mode(게임 모드)와 같은 방식으로 폴더명과 파일명의 단어로 찾으며, [의미로 에셋 찾기](../game/game-assets.md#match-assets-by-meaning)가 켜져 있으면 의미로도 찾습니다.
 
 일치하는 소리가 없을 때의 동작은 **Sound source**(사운드 소스)로 정합니다.
 
 | 선택지 | 일치하는 효과음이 없을 때 |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| **Library, then generate**(라이브러리에 없으면 생성)(기본값) | Marinara가 **Sound effects account**(효과음 계정)으로 새 소리를 생성해 Game Assets에 저장합니다. 이후 사운드 큐에서도 찾을 수 있습니다. |
+| **Library, then generate**(라이브러리에 없으면 생성)(기본값) | Marinara가 **Sound effects account**(효과음 계정)으로 새 소리를 생성해 Game assets에 저장합니다. 이후 사운드 큐에서도 찾을 수 있습니다. |
 | **Library only**(라이브러리만) | 소리가 재생되지 않습니다. Marinara가 아무것도 생성하지 않으므로 계정이 필요하지 않습니다. |
 
 작동하지 않는 경우: **Library only**에서는 소리의 내용을 알 수 있는 파일명으로 소리를 업로드하거나 **Match assets by meaning**(의미로 에셋 찾기)을 켜세요.
@@ -53,9 +53,9 @@
 
 ## 요청형 아티팩트
 
-**HTML Artifacts**를 켜면 내레이터가 마법서 한 페이지, 표지판, 편지에 그린 스케치, 터미널 출력처럼 이야기 속 사물 하나를 만들 수 있습니다. 명령어는 `[html: prompt="..."]`입니다. 에이전트는 필요하지 않습니다. `/html <what you want>`로 직접 요청할 수도 있습니다.
+**HTML artifacts**를 켜면 내레이터가 마법서 한 페이지, 표지판, 편지에 그린 스케치, 터미널 출력처럼 이야기 속 사물 하나를 만들 수 있습니다. 명령어는 `[html: prompt="..."]`입니다. 에이전트는 필요하지 않습니다. `/html <what you want>`로 직접 요청할 수도 있습니다.
 
-답변이 끝나면 내레이터가 명령어를 넣은 위치에 아티팩트가 나타납니다. Visual Novel 레이아웃에서는 표시만 보입니다. 답변 하나에서 최대 3개를 만들 수 있으며 각각 별도의 모델 요청입니다. **Immersive HTML** 에이전트에 연결이 있으면 그 연결을 쓰고, 없으면 기본 에이전트 연결, 그마저 없으면 채팅의 연결을 씁니다. 계정 편집기에 있는 해당 연결의 **Parallel requests**(병렬 요청) 설정이 동시 실행 수를 정합니다. 간단히 스타일을 적용한 페이지라면 기본 제공 **Documents** 종류는 비용 없이 즉시 만들어집니다.
+답변이 끝나면 내레이터가 명령어를 넣은 위치에 아티팩트가 나타납니다. Visual novel 레이아웃에서는 표시만 보입니다. 답변 하나에서 최대 3개를 만들 수 있으며 각각 별도의 모델 요청입니다. **Immersive HTML** 에이전트에 연결이 있으면 그 연결을 쓰고, 없으면 기본 에이전트 연결, 그마저 없으면 채팅의 연결을 씁니다. 계정 편집기에 있는 해당 연결의 **Parallel requests**(병렬 요청) 설정이 동시 실행 수를 정합니다. 간단히 스타일을 적용한 페이지라면 기본 제공 **Documents** 종류는 비용 없이 즉시 만들어집니다.
 
 내레이터는 아티팩트의 HTML을 보지 않습니다. 이후 턴에는 아티팩트의 읽을 수 있는 텍스트와 모습에 대한 한 줄 설명으로 이루어진 짧은 일반 텍스트 버전을 봅니다. 메시지 아래의 "used html command" 표시를 열어 그 텍스트를 읽거나 편집하거나 아티팩트를 삭제하세요. 삭제하면 내레이터의 기억에서도 사라집니다. 아티팩트 생성에 실패하면 표시에서 이유를 알려 줍니다.
 
@@ -63,7 +63,7 @@
 
 ## 캐릭터가 전투를 시작하게 하기
 
-시작 전: **Agents → Agent Organizer**(에이전트 → 에이전트 오거나이저)에서 **Combat**을 설치하고, 이 채팅에 **Combat** 에이전트를 추가한 다음 **Combat** 명령어를 켜세요.
+시작 전: **Agents → Agent organizer**(에이전트 → 에이전트 오거나이저)에서 **Combat**을 설치하고, 이 채팅에 **Combat** 에이전트를 추가한 다음 **Combat** 명령어를 켜세요.
 
 그러면 캐릭터가 장면이 전투로 이어질 때 `[combat]`으로 전투를 시작할 수 있습니다. 그러면 Combat 에이전트가 현재 장면을 바탕으로 전투 추적을 시작합니다. 이 명령어가 켜져 있으면 Combat 에이전트는 답변마다 실행되지 않습니다. `[combat]` 명령어가 나온 뒤나 이미 전투가 진행 중일 때만 실행됩니다.
 
@@ -96,7 +96,7 @@
 
 프롬프트로 진실을 받는 대상은 다음과 같습니다.
 
-- 1:1 채팅 또는 **Merged (Narrator)**(병합, 나레이터) 생성 방식: 답변하는 캐릭터나 내레이터.
+- 1:1 채팅 또는 **Merged (narrator)**(병합, 나레이터) 생성 방식: 답변하는 캐릭터나 내레이터.
 - **Individual**(개별) 생성 방식: 가면을 작성한 캐릭터, 내레이터, 그리고 `known="name, name"`로 지정한 캐릭터. Marinara는 알 수 없는 이름이나 두 캐릭터에 해당하는 이름을 무시합니다. 나머지는 문구만 받습니다.
 - **Impersonate**(페르소나로 쓰기)를 사용할 때의 내 페르소나: 문구만 받습니다.
 
@@ -115,13 +115,13 @@
 
 자신의 메시지나 편집하는 모든 메시지에 가면을 쓸 수 있습니다. 가면이 있는 메시지를 편집할 때는 해당 문구를 텍스트에 그대로 두세요. 문구를 지우거나 바꾸면 가면도 사라집니다.
 
-> **참고:** 진실은 다른 방법으로도 알려질 수 있습니다. 캐릭터가 답변에서 무심코 말할 수 있습니다. 트래커와 Lorebook Keeper처럼 귓속말을 읽는 에이전트는 가면도 읽으므로, 작성한 내용에 진실이 드러날 수 있습니다. [Peek Prompt](../chats/peek-prompt.md)는 모든 진실이 들어 있는 전체 프롬프트를 보여 줍니다.
+> **참고:** 진실은 다른 방법으로도 알려질 수 있습니다. 캐릭터가 답변에서 무심코 말할 수 있습니다. 트래커와 Lorebook Keeper처럼 귓속말을 읽는 에이전트는 가면도 읽으므로, 작성한 내용에 진실이 드러날 수 있습니다. [Peek prompt](../chats/peek-prompt.md)는 모든 진실이 들어 있는 전체 프롬프트를 보여 줍니다.
 
-채팅 요약과 [Advanced Memory Recall](../agents/advanced-memory.md)은 문구만 읽습니다. 호스팅된 멀티플레이어 방에서는 게스트와 에이전트도 문구만 받습니다.
+채팅 요약과 [Advanced memory recall](../agents/advanced-memory.md)은 문구만 읽습니다. 호스팅된 멀티플레이어 방에서는 게스트와 에이전트도 문구만 받습니다.
 
 ## Merged 그룹의 메모
 
-**Merged (Narrator)**(병합, 나레이터) 생성 방식에서는 답변 하나가 모든 캐릭터를 대신해 말하므로 내레이터가 모든 메모와 미리 알림을 관리합니다.
+**Merged (narrator)**(병합, 나레이터) 생성 방식에서는 답변 하나가 모든 캐릭터를 대신해 말하므로 내레이터가 모든 메모와 미리 알림을 관리합니다.
 
 - 캐릭터를 지정하지 않은 메모는 내레이터 자신의 메모이며, 기억해 두려는 이야기 흐름에 사용합니다. **Narrator character**를 골랐다면 그 캐릭터의 메모가 됩니다.
 - 내레이터는 특정 캐릭터의 비밀이나 계획처럼 캐릭터 한 명을 위한 메모도 보관할 수 있습니다. 프롬프트에서 그 메모는 해당 캐릭터만 아는 내용으로 표시됩니다.
@@ -131,7 +131,7 @@
 
 ## 나만의 비공개 메모
 
-**Personal Notes**를 켜고 자신의 메시지에 `[notes: content="your private note"]`를 쓰세요. 이 메모는 내레이터만 받으며 다른 캐릭터나 공용 에이전트는 받지 않습니다. 메시지의 명령어 상세 정보에서 편집하거나 삭제하세요. 그룹에서 캐릭터를 비활성화하거나 제거하면 내레이터는 그 캐릭터의 메모를 더 이상 받지 않습니다. 캐릭터를 다시 켜면 메모도 돌아옵니다.
+**Personal notes**를 켜고 자신의 메시지에 `[notes: content="your private note"]`를 쓰세요. 이 메모는 내레이터만 받으며 다른 캐릭터나 공용 에이전트는 받지 않습니다. 메시지의 명령어 상세 정보에서 편집하거나 삭제하세요. 그룹에서 캐릭터를 비활성화하거나 제거하면 내레이터는 그 캐릭터의 메모를 더 이상 받지 않습니다. 캐릭터를 다시 켜면 메모도 돌아옵니다.
 
 메시지 하나에 메모를 남길 수도 있습니다.
 
@@ -145,9 +145,9 @@
 
 ## 동영상 클립
 
-시작 전: 채팅에 Illustrator 에이전트를 추가하고 Illustrator의 **Scene Videos**(장면 비디오)에서 동영상 연결을 고르세요.
+시작 전: 채팅에 Illustrator 에이전트를 추가하고 Illustrator의 **Scene videos**(장면 비디오)에서 동영상 연결을 고르세요.
 
-**Video clips**를 켜면 캐릭터가 `[video: subject="the moment" motion="what moves and how the camera moves" characters="names"]`로 중요한 순간의 짧은 클립을 요청할 수 있습니다. 모델에는 움직임이 중요한 순간이면 `[illustrate]`보다 클립을 우선하도록 안내합니다. 클립은 Illustrator의 **First frame**(첫 프레임)에 지정된 그림에서 시작합니다(새 Illustrator 그림, 캐릭터의 아바타나 스프라이트, 또는 없음). 준비되면 답변 안에서 재생됩니다. 캐릭터는 **Video Run Interval**(동영상 실행 간격)이 허용할 때만 클립을 요청할 수 있으며, 각 클립은 **Max videos per reply**(응답당 동영상 수) 한도에 포함됩니다(**Settings → Images & Video → Video Generation**(설정 → 이미지 및 동영상 → 동영상 생성)).
+**Video clips**를 켜면 캐릭터가 `[video: subject="the moment" motion="what moves and how the camera moves" characters="names"]`로 중요한 순간의 짧은 클립을 요청할 수 있습니다. 모델에는 움직임이 중요한 순간이면 `[illustrate]`보다 클립을 우선하도록 안내합니다. 클립은 Illustrator의 **First frame**(첫 프레임)에 지정된 그림에서 시작합니다(새 Illustrator 그림, 캐릭터의 아바타나 스프라이트, 또는 없음). 준비되면 답변 안에서 재생됩니다. 캐릭터는 **Video run interval**(동영상 실행 간격)이 허용할 때만 클립을 요청할 수 있으며, 각 클립은 **Max videos per reply**(응답당 동영상 수) 한도에 포함됩니다(**Settings → Images & video → Video generation**(설정 → 이미지 및 동영상 → 동영상 생성)).
 
 <a id="character-interruptions"></a>
 

@@ -33,7 +33,7 @@ O cliente fica em `packages/client`. Ele conversa com um servidor de API Fastify
 
 - Barra lateral (`[data-component="SidebarSlot"]` em `AppShell.tsx`): um único espaço no desktop. Dentro do contêiner deslizante (`SidebarSlotPanel`) há duas camadas empilhadas. `ChatSidebarPanel` renderiza `components/layout/ChatSidebar.tsx`, a lista de chats com pastas e as abas de modo (Conversation, Roleplay, Game). Ele fica sempre montado no desktop, porque as contagens de mensagens não lidas e os balões de notificação são carregados a partir dele. `RightPanelDesktop` renderiza `components/layout/RightPanel.tsx` e é montado na primeira vez que um painel abre. A camada oculta fica `invisible`, `inert` e `aria-hidden`. A troca entre Chats e um painel é instantânea, e a abertura ou o fechamento da barra lateral usa uma animação de deslizamento.
 - Largura: um separador na borda interna da barra lateral (aria-label "Resize sidebar") define a largura compartilhada, de `SHARED_SIDEBAR_WIDTH_MIN` (280) a `SHARED_SIDEBAR_WIDTH_MAX` (480). Leia o valor com `selectSharedSidebarWidth`; a store mantém `sidebarWidth` e `rightPanelWidth` iguais.
-- Lado: com `sidebarSide: "left"`, o espaço recebe o CSS `order: -1`. Ele mantém sua posição na árvore React, então trocar de lado nunca remonta um painel. `--mari-chat-ui-inset-left` / `--mari-chat-ui-inset-right`, o deslocamento do Tracker Panel acoplado e os recuos de `Modal` não modal acompanham o lado.
+- Lado: com `sidebarSide: "left"`, o espaço recebe o CSS `order: -1`. Ele mantém sua posição na árvore React, então trocar de lado nunca remonta um painel. `--mari-chat-ui-inset-left` / `--mari-chat-ui-inset-right`, o deslocamento do Tracker panel acoplado e os recuos de `Modal` não modal acompanham o lado.
 - Celulares e tablets: quando `isMobileShellViewport()` é verdadeiro (`MOBILE_SHELL_MEDIA_QUERY`, ou uma janela estreita demais para o layout acoplado), a barra lateral é um painel de tela cheia que vem da direita, renderizado como `ChatSidebarPanel` ou `RightPanelMobile`. Nesse caso, `sidebarSide` só afeta a barra superior, espelhando-a.
 - Painel central: a superfície do chat ativo ou um editor de tela cheia (personagem, lorebook, preset e assim por diante). Os editores substituem a área do chat. No computador, um editor de seção também pode flutuar em sua própria janela sobre o chat (`components/layout/EditorFloatHost.tsx`).
 - Painéis (`components/layout/RightPanel.tsx`): encaminha `rightPanel` para um componente de painel e mantém os painéis visitados montados. Veja [Sistema de painéis](#panel-system-componentspanels).
@@ -112,7 +112,7 @@ Acompanha o estado do pipeline de agentes durante e depois da geração:
 
 #### `game-state.store.ts`: companheiro de RPG
 
-Guarda o contexto de cena e de mundo do Roleplay Mode:
+Guarda o contexto de cena e de mundo do Roleplay mode:
 
 - `current` (GameState): data, hora, local, clima, personagens presentes, eventos, atributos do jogador, missões e inventário.
 - `isVisible`, `expandedSections`: estado de exibição do HUD (a faixa de informações no topo do chat).
@@ -246,7 +246,7 @@ A pasta `src/hooks/` também tem muitos hooks específicos de cada recurso. Uma 
 
 ### Sistema de chat (`components/chat/`)
 
-O sistema de chat é a maior área de recursos. O arquivo `ChatArea.tsx` carrega sob demanda três superfícies de renderização: Conversation, Roleplay e Game Mode.
+O sistema de chat é a maior área de recursos. O arquivo `ChatArea.tsx` carrega sob demanda três superfícies de renderização: Conversation, Roleplay e Game mode.
 
 #### Modo Conversation (`ChatConversationSurface.tsx`)
 
@@ -273,7 +273,7 @@ Uma interface escura e imersiva, com tema de RPG. Tem tudo o que o Conversation 
 - Um sistema de cenas para mini-roleplays ramificados.
 - Imagens de plano de fundo com transição em crossfade.
 
-#### Game Mode (`GameSurface.tsx`)
+#### Game mode (`GameSurface.tsx`)
 
 A superfície do Game Master (o mestre do jogo) por IA. Ela fica fora da pasta do chat, em `components/game/GameSurface.tsx`. O arquivo `ChatArea.tsx` a renderiza quando o modo do chat é `game`. Ela lê as stores dedicadas ao jogo (`game-mode.store.ts`, `game-asset.store.ts`, `game-state.store.ts`) e comanda sessões, rolagens de dados, testes de perícia, mapas e storyboards de turno pelos hooks de `use-game.ts` e `use-game-storyboards.ts`.
 
@@ -319,7 +319,7 @@ Os tipos de janela atuais incluem (a lista é ilustrativa, não completa):
 | `agent-write-approval`     | `AgentWriteApprovalModal`     | Consentimento e revisão de escrita do agente            |
 | `docs-viewer`              | `DocsViewerModal`             | Navegador de documentação dentro do aplicativo              |
 | `st-bulk-import`           | `STBulkImportModal`           | Importação em massa de dados do SillyTavern           |
-| `about-me-viewer`          | `AboutMeViewerModal`          | Visualização de um About Me do Conversation Mode          |
+| `about-me-viewer`          | `AboutMeViewerModal`          | Visualização de um About me do Conversation mode          |
 | `scene-prompt-preferences` | `ScenePromptPreferencesModal` | Preferências de prompt de cena          |
 
 Padrão das janelas: todas aceitam `{ open, onClose }`, envolvem o conteúdo no componente base `Modal`, usam mutações para as chamadas de API e mostram o estado de carregamento a partir de `mutation.isPending`.
@@ -352,7 +352,7 @@ Os painéis preservam o estado por meio de um Set `mountedPanels` mantido em um 
 
 Todos os componentes de interface usam props controladas (value mais onChange) e renderização em portal para as sobreposições.
 
-**Os painéis de biblioteca usam `LibraryToolbar`.** Os painéis Characters, Personas, Lorebooks, Agents e Connections e as abas do painel Presets renderizam por ele os controles do topo: uma linha opcional de biblioteca (um botão **Download** de largura total), **Add** (Adicionar) ao lado de **Import** (Importar) ou **Import / Export** (Importar / Exportar), a busca com o menu de ordenação compartilhado e um menu `⋯` (Selecionar e `moreActions`), New Folder e os filtros do painel como `children`. As linhas são props tipadas, e não slots, para que os painéis de biblioteca usem a mesma marcação. Adicione uma prop ali em vez de montar uma barra de ferramentas à mão em um painel.
+**Os painéis de biblioteca usam `LibraryToolbar`.** Os painéis Characters, Personas, Lorebooks, Agents e Connections e as abas do painel Presets renderizam por ele os controles do topo: uma linha opcional de biblioteca (um botão **Download** de largura total), **Add** (Adicionar) ao lado de **Import** (Importar) ou **Import / Export** (Importar / Exportar), a busca com o menu de ordenação compartilhado e um menu `⋯` (Selecionar e `moreActions`), New folder e os filtros do painel como `children`. As linhas são props tipadas, e não slots, para que os painéis de biblioteca usem a mesma marcação. Adicione uma prop ali em vez de montar uma barra de ferramentas à mão em um painel.
 
 `LibraryToolbar.tsx` também exporta `SegmentedButtons`, um botão longo `.mari-chrome-segmented` dividido por `|`. Ele desenha o par Baixar / Abrir a biblioteca e as abas **Prompts** / **Regexes** / **Ferramentas** / **Perfis** do painel Presets, para que a linha superior de todos os painéis tenha a mesma altura. Ele também desenha as abas do painel de conexões. Passar `groupLabel` transforma a linha em um `role="group"`, e `pressed` define o `aria-pressed` de cada botão. Com `mode="tabs"`, a linha é um `role="tablist"` com teclas de seta, e `pressed` define `aria-selected`. `.mari-chrome-segmented` tem `flex-shrink: 0`, então o contêiner de rolagem flex de altura fixa de um painel (como em Personagens) não consegue comprimir a linha.
 
@@ -426,7 +426,7 @@ Como adicionar um seletor:
 - **Um valor de uma lista:** `Select`. Passe um `label` para nomear o campo e dar título à janela.
 - **Um item da biblioteca** (com pastas, imagens e a opção None): `PickerField` ou o campo correspondente em `LibraryPickers.tsx`.
 - **Vários itens:** `PickerListField`. Escape e cliques fora fecham a janela. Escolher um item a mantém aberta.
-- **Um controle que não é campo** (por exemplo, um botão que abre poucas opções, como "Link to Conversation"): use `useFieldWindow` para o estado de abertura e o foco, `PickerWindow` ancorado ao botão e `PickerFolderList` ou linhas `PickRow` dentro da janela.
+- **Um controle que não é campo** (por exemplo, um botão que abre poucas opções, como "Link to conversation"): use `useFieldWindow` para o estado de abertura e o foco, `PickerWindow` ancorado ao botão e `PickerFolderList` ou linhas `PickRow` dentro da janela.
 
 Ainda não está no seletor compartilhado: o seletor de conexão e modelo (`ConnectionSelect` / `ModelPicker`, com janela própria) e o menu de status da entrada do lorebook (`LorebookEntryRow.tsx`, um menu que ele mesmo posiciona). Os demais controles com interfaces próprias não são seletores: galerias de ícones (`StatIconPicker`), preenchimento automático de tags e menus de contexto e ação.
 
@@ -449,7 +449,7 @@ O projeto usa Tailwind CSS v4 com o plugin `@tailwindcss/vite` (sem precisar de 
 
 ### Arquitetura de temas
 
-O arquivo `globals.css` está dividido em seções nomeadas. Entre elas estão o mapeamento `@theme` do Tailwind, as variáveis do tema escuro, os ajustes do tema claro, o reset base, os cursores personalizados, as barras de rolagem, os painéis de vidro, os utilitários de brilho, os componentes de interface e as animações de keyframe. Outras seções cuidam da Professor Mari, das janelas flutuantes e gavetas, dos menus, dos elementos comuns de painéis e editores, das animações do chat, do estilo de chat por modo, das regras responsivas, do tema importado do SillyTavern, das regras de acessibilidade, das dicas de desempenho, do tamanho de exibição e do Game Mode.
+O arquivo `globals.css` está dividido em seções nomeadas. Entre elas estão o mapeamento `@theme` do Tailwind, as variáveis do tema escuro, os ajustes do tema claro, o reset base, os cursores personalizados, as barras de rolagem, os painéis de vidro, os utilitários de brilho, os componentes de interface e as animações de keyframe. Outras seções cuidam da Professor Mari, das janelas flutuantes e gavetas, dos menus, dos elementos comuns de painéis e editores, das animações do chat, do estilo de chat por modo, das regras responsivas, do tema importado do SillyTavern, das regras de acessibilidade, das dicas de desempenho, do tamanho de exibição e do Game mode.
 
 ### Temas personalizados
 
@@ -457,11 +457,11 @@ Os usuários podem criar temas próprios. As definições de tema ficam no servi
 
 O CSS de um tema sincronizado pode pedir o motor nativo Accent Pulse com `--marinara-theme-accent-pulse: enabled`. Acrescente `--marinara-theme-accent-pulse-source: #a78bfa` (ou um gradiente) quando o pulso precisar usar uma cor de destaque específica do tema em vez da cor de destaque atual de Appearance.
 
-### Personal Extensions
+### Personal extensions
 
-As Personal Extensions são código em sandbox, guardado no servidor e aprovado por hash exato. A interface de Addons usa `use-personal-extensions.ts`; `PersonalExtensionInjector.tsx` hospeda o código de Browser aprovado em um Worker dedicado, dentro de um iframe em sandbox de origem opaca, e intermedeia instantâneos imutáveis do contexto do chat ativo. Os campos de contexto estão sempre presentes; fora de um chat ativo, `chatId` e `characterId` ficam como `null` e `characterIds` fica vazio. Os campos limitados do card de personagem ativo e da persona selecionada exigem permissões declaradas separadamente e vinculadas ao hash. As extensões de servidor rodam em um processo Node separado, dentro do Seatbelt do macOS ou do Bubblewrap do Linux, e falham de forma fechada quando nenhum dos dois está disponível. Fontes externas exigem a liberação pelo arquivo `.env` e a ativação em Danger Zone nas fronteiras de listagem, aprovação e execução.
+As Personal extensions são código em sandbox, guardado no servidor e aprovado por hash exato. A interface de Addons usa `use-personal-extensions.ts`; `PersonalExtensionInjector.tsx` hospeda o código de Browser aprovado em um Worker dedicado, dentro de um iframe em sandbox de origem opaca, e intermedeia instantâneos imutáveis do contexto do chat ativo. Os campos de contexto estão sempre presentes; fora de um chat ativo, `chatId` e `characterId` ficam como `null` e `characterIds` fica vazio. Os campos limitados do card de personagem ativo e da persona selecionada exigem permissões declaradas separadamente e vinculadas ao hash. As extensões de servidor rodam em um processo Node separado, dentro do Seatbelt do macOS ou do Bubblewrap do Linux, e falham de forma fechada quando nenhum dos dois está disponível. Fontes externas exigem a liberação pelo arquivo `.env` e a ativação em Danger zone nas fronteiras de listagem, aprovação e execução.
 
-Leia [Arquitetura das Personal Extensions](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md) antes de mexer nesse recurso.
+Leia [Arquitetura das Personal extensions](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md) antes de mexer nesse recurso.
 
 ## Pacote compartilhado (`packages/shared`)
 
@@ -490,7 +490,7 @@ Toda validação de entrada usa schemas Zod de `packages/shared/src/schemas/`. A
 | `lorebook.schema.ts`    | Criação e atualização de lorebook e entradas, condições de ativação, agendas |
 | `prompt.schema.ts`      | Preset, seção, grupo, bloco de escolha, parâmetros de geração          |
 | `regex.schema.ts`       | Criação e atualização de scripts de regex                                   |
-| `personal-extension.schema.ts` | Rascunhos de Personal Extension, aprovação por hash exato, reversão e armazenamento privado |
+| `personal-extension.schema.ts` | Rascunhos de Personal extension, aprovação por hash exato, reversão e armazenamento privado |
 
 A pasta também guarda os schemas das configurações do aplicativo, dos perfis de configurações de chat, das chamadas do Conversation, dos emojis e stickers personalizados, do Noodle e dos temas.
 
@@ -559,9 +559,9 @@ As ferramentas de memória dos agentes usam `/api/agents/memory/:agentType/:chat
 | `/api/scene`              | create, plan, conclude           | Ramificação de cenas             |
 | `/api/encounter`          | init, action, summary            | Encontros de combate            |
 | `/api/translate`          | POST                             | Tradução de texto             |
-| `/api/game`               | CRUD e ações                 | Sessões e estado do Game Mode |
+| `/api/game`               | CRUD e ações                 | Sessões e estado do Game mode |
 | `/api/game-assets`        | CRUD e upload                 | Recursos de jogo                  |
-| `/api/game-rulesets` | import, schema, source, remove | Conjuntos de regras do Game Mode importados |
+| `/api/game-rulesets` | import, schema, source, remove | Conjuntos de regras do Game mode importados |
 | `/api/game-worlds` | CRUD da biblioteca e edição de mundos | Biblioteca de mundos para jogos novos e pacotes de mapa |
 | `/api/game-tile-packs` | pacotes de tiles, mais `/creatures` e `/boards` | Pacotes de arte de mapa, de criaturas e de tabuleiros de luta |
 | `/api/turn-games` | catalog, state, start, move, resign | Jogos de mesa do Conversation (os jogos vêm de pacotes) |
@@ -577,7 +577,7 @@ As ferramentas de memória dos agentes usam `/api/agents/memory/:agentType/:chat
 | `/api/fonts`                  | Gerenciamento de fontes personalizadas       |
 | `/api/gallery/:chatId`        | Imagens da galeria de cada chat      |
 | `/api/global-gallery`         | Imagens da galeria global        |
-| `/api/tts`                    | Rotas de Text to Speech (conversão de texto em voz)        |
+| `/api/tts`                    | Rotas de Text to speech (conversão de texto em voz)        |
 | `/api/speech-to-text` | Configurações e teste do servidor de Speech to Text |
 | `/api/avatar-models` | Modelos de avatar 2D e 3D dos agentes de avatar |
 | `/api/avatar-generation` | Rascunhos de avatar a partir de sprites |
@@ -651,9 +651,9 @@ O sistema de agentes processa as respostas da IA por pipelines configuráveis. O
 2. Paralela: junto com a geração principal (por exemplo, a câmara de eco ou o combate).
 3. Pós-processamento: depois da resposta principal (por exemplo, reescrita da prosa ou atualização de lorebooks).
 
-As novas tentativas passam por `/api/generate/retry-agents` com uma lista explícita em `agentTypes`. Uma ação ampla da interface, como o botão **Re-run Trackers** (rodar os trackers de novo), envia todos os tipos de tracker ativos. Um controle de widget individual envia só o tracker que ele acompanha.
+As novas tentativas passam por `/api/generate/retry-agents` com uma lista explícita em `agentTypes`. Uma ação ampla da interface, como o botão **Re-run trackers** (rodar os trackers de novo), envia todos os tipos de tracker ativos. Um controle de widget individual envia só o tracker que ele acompanha.
 
-As ferramentas de memória dos agentes, como o painel Secret Plot do Narrative Director, usam `/api/agents/memory/:agentType/:chatId`. A rota vale para os agentes configurados que guardam memória por chat. A memória de Secret Plot fica sob `director` nas configurações atuais, e `secret-plot-driver` continua aceito para os chats antigos.
+As ferramentas de memória dos agentes, como o painel Secret plot do Narrative Director, usam `/api/agents/memory/:agentType/:chatId`. A rota vale para os agentes configurados que guardam memória por chat. A memória de Secret plot fica sob `director` nas configurações atuais, e `secret-plot-driver` continua aceito para os chats antigos.
 
 ### Agentes oficiais para download
 
@@ -663,7 +663,7 @@ A Engine, na versão leve, vem com o registro de agentes em tempo de execução 
 | ------------------------ | --------------- | ----------------------------------------------------------------- |
 | `prose-guardian`         | post_processing | Cuida da qualidade da escrita (evita repetição, mostra em vez de contar)       |
 | `continuity`             | post_processing | Detecta problemas de continuidade e pode gerar orientações de reescrita        |
-| `director`               | pre_generation  | Insere direções narrativas e, opcionalmente, o estado do Secret Plot       |
+| `director`               | pre_generation  | Insere direções narrativas e, opcionalmente, o estado do Secret plot       |
 | `echo-chamber`           | parallel        | Simula as reações da plateia                                      |
 | `world-state`            | post_processing | Extrai data, hora, local e clima a partir da narrativa     |
 | `expression`             | post_processing | Escolhe as expressões dos sprites dos personagens                                |
@@ -692,7 +692,7 @@ A Engine, na versão leve, vem com o registro de agentes em tempo de execução 
 | `2d-avatars` | feature | Renderiza avatares animados 2D de personagem, com sprites ou malhas |
 | `3d-avatars` | feature | Renderiza avatares 3D animados em VRM, MMD PMX, GLB e FBX |
 | `conversation-calls`     | feature         | Acrescenta chamadas de áudio e vídeo ao Conversation, além das configurações relacionadas          |
-| `hierarchical-maps`      | feature         | Acrescenta mapas, contexto espacial e movimentação ao Roleplay e ao Game Mode             |
+| `hierarchical-maps`      | feature         | Acrescenta mapas, contexto espacial e movimentação ao Roleplay e ao Game mode             |
 | `noodle` | feature | Adiciona o feed social local do Noodle à Home |
 | `otome-forge` | feature | Adiciona à Home o Otome Hearth, um jogo otome feito a partir de personagens |
 | `saucelings` | feature | Adiciona à Home o Saucelings, um bichinho virtual criado por personagens |
@@ -708,7 +708,7 @@ A Engine, na versão leve, vem com o registro de agentes em tempo de execução 
 | `rock-paper-scissors`    | feature         | Acrescenta as partidas de Rock-Paper-Scissors ao Conversation                     |
 | `wordle` | feature | Acrescenta a corrida diária de Five Letters ao Conversation |
 
-O catálogo também tem `procedural-music` (post_processing), que compõe a própria trilha sonora. O Music DJ e o Game Mode definem o clima.
+O catálogo também tem `procedural-music` (post_processing), que compõe a própria trilha sonora. O Music DJ e o Game mode definem o clima.
 
 ### Tipos de resultado dos agentes
 
@@ -726,9 +726,9 @@ Diálogo simples com um ou mais personagens de IA. Os personagens podem ter stat
 
 Uma experiência narrativa imersiva com acompanhamento do estado do jogo: contexto de cena (local, hora, clima), presença e humor dos personagens, atributos do jogador, inventário e missões, encontros de combate, World Info vinda dos lorebooks e expressões dos sprites.
 
-### Game Mode
+### Game mode
 
-Sessões com um Game Master por IA, com membros de equipe, dados, estado do jogo, recursos, storyboards, um diário e um ciclo de sessão estruturado. O Game Mode usa stores e rotas dedicadas para o estado do jogo, os recursos, os vídeos de cena e os storyboards. Veja [Game Mode: primeiros passos](../game/getting-started.md) para o fluxo do ponto de vista de quem joga.
+Sessões com um Game Master por IA, com membros de equipe, dados, estado do jogo, recursos, storyboards, um diário e um ciclo de sessão estruturado. O Game mode usa stores e rotas dedicadas para o estado do jogo, os recursos, os vídeos de cena e os storyboards. Veja [Game mode: primeiros passos](../game/getting-started.md) para o fluxo do ponto de vista de quem joga.
 
 ## Desenvolvimento
 

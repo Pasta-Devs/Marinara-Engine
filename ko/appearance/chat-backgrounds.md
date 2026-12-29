@@ -2,7 +2,7 @@
 
 이 가이드에서는 배경 라이브러리를 설명합니다. 배경 라이브러리에는 직접 올린 다음 손수 골라 채팅 뒤에 까는 이미지가 들어 있습니다. 매 턴 배경을 알아서 골라 주는 **Background** 에이전트는 [Roleplay 배경](../roleplay/backgrounds.md)을 참고하세요. Gallery에서 AI로 만드는 배경은 [장면 배경과 Gallery](../media/scene-backgrounds.md)를 참고하세요.
 
-채팅 배경은 모든 채팅 모드에서 보입니다. Conversation 채팅에서는 **Settings → Appearance → Conversation Presentation**으로 이동해 **Conversation gradient**(대화 그라데이션)로 이미지에 색을 입히고, **Conversation background image opacity**(대화 배경 이미지 불투명도)로 이미지가 얼마나 진하게 보일지 정하세요. [모양 설정](appearance-settings.md)을 참고하세요.
+채팅 배경은 모든 채팅 모드에서 보입니다. Conversation 채팅에서는 **Settings → Appearance → Conversation presentation**으로 이동해 **Conversation gradient**(대화 그라데이션)로 이미지에 색을 입히고, **Conversation background image opacity**(대화 배경 이미지 불투명도)로 이미지가 얼마나 진하게 보일지 정하세요. [모양 설정](appearance-settings.md)을 참고하세요.
 
 <a id="where-to-find-backgrounds"></a>
 <a id="pick-a-background-for-the-current-chat"></a>
@@ -17,7 +17,7 @@
 
 기본 배경으로 돌아가려면 미리보기의 **Reset to default**(기본값으로 초기화)를 클릭하거나 선택한 썸네일을 다시 클릭하세요. 내 이미지를 쓰려면 먼저 가져오세요([배경 가져오기](#import-a-background) 참고).
 
-**Backgrounds** 섹션에는 **Background Blur**(배경 흐림) 슬라이더와 **Chat List Backgrounds**(채팅 목록 배경) 컨트롤도 있습니다([모양 설정](appearance-settings.md#backgrounds) 참고).
+**Backgrounds** 섹션에는 **Background blur**(배경 흐림) 슬라이더와 **Chat list backgrounds**(채팅 목록 배경) 컨트롤도 있습니다([모양 설정](appearance-settings.md#backgrounds) 참고).
 
 ## 배경 라이브러리
 
@@ -34,7 +34,7 @@
 
 ### 배경 가져오기
 
-1. **Background library** 창에서 검색창 옆의 **Import Backgrounds**(배경 등록)를 찾으세요.
+1. **Background library** 창에서 검색창 옆의 **Import backgrounds**(배경 등록)를 찾으세요.
 2. 탭하거나 클릭해서 이미지 파일을 고르세요. 여러 개를 한 번에 고를 수 있습니다. 컴퓨터에서는 파일을 그 위로 끌어다 놓아도 됩니다.
 3. 기다리세요. 진행되는 동안 **Importing…**(가져오는 중…)이 표시됩니다.
 
@@ -55,7 +55,7 @@
 
 폴더는 이미지 파일을 옮기거나 숨기지 않고 라이브러리만 정리합니다.
 
-1. **New Folder**(새 폴더)를 클릭하고 이름을 입력한 다음 **Add**(추가)를 클릭하세요.
+1. **New folder**(새 폴더)를 클릭하고 이름을 입력한 다음 **Add**(추가)를 클릭하세요.
 2. 이미지의 **Move to folder**(폴더로 이동) 버튼을 탭하고 폴더를 고르세요. 이미지를 폴더 칩 위로 끌어다 놓아도 됩니다. 휴대폰이나 태블릿에서는 이미지를 길게 누른 다음 끌어다 놓으세요.
 3. 이미지를 다시 빼려면 **Unfiled**로 끌어다 놓으세요.
 4. 폴더 칩을 선택하면 연필(**Rename folder**, 폴더 이름 변경) 버튼과 휴지통(**Delete folder**, 폴더 삭제) 버튼이 나타납니다.
@@ -104,11 +104,11 @@ Roleplay 기본 배경은 모든 새 Roleplay 채팅이 처음 쓰는 이미지�
 
 썸네일에 **Default**(기본값) 라벨이 나타납니다. 되돌리려면 그 이미지의 핀을 다시 클릭하거나, 격자 위쪽의 **Reset Roleplay default**(롤플레이 기본값 초기화)를 클릭하세요. 이 버튼은 기본 배경이 기본 포함 이미지와 다를 때만 나타납니다.
 
-## Background Blur
+## Background blur
 
-**Background Blur**는 채팅 뒤의 배경을 흐리게 만들어 글자를 읽기 쉽게 합니다. 모든 채팅 모드의 배경에 적용됩니다.
+**Background blur**는 채팅 뒤의 배경을 흐리게 만들어 글자를 읽기 쉽게 합니다. 모든 채팅 모드의 배경에 적용됩니다.
 
-1. **Backgrounds** 섹션에서 **Background Blur** 슬라이더를 찾으세요.
+1. **Backgrounds** 섹션에서 **Background blur** 슬라이더를 찾으세요.
 2. 0에서 24 사이로 끌어 조절하세요. 값이 클수록 더 흐려집니다.
 
 0에서는 **Off**(꺼짐)로 표시되고 배경은 선명하게 유지됩니다. 기본값은 0입니다.
@@ -119,7 +119,7 @@ Roleplay 기본 배경은 모든 새 Roleplay 채팅이 처음 쓰는 이미지�
 | --- | --- |
 | 채팅에 선택한 배경 이미지 | 해당 채팅과 함께 서버에 저장됩니다. 어느 기기에서든 채팅을 열면 같은 이미지가 표시됩니다. |
 | 폴더와 폴더 배정 정보 | 서버에 라이브러리와 함께 저장됩니다. |
-| Roleplay 기본 배경과 **Background Blur** | 앱 설정과 함께 저장됩니다. 같은 서버를 쓰는 다른 브라우저와 기기에 동기화됩니다. |
+| Roleplay 기본 배경과 **Background blur** | 앱 설정과 함께 저장됩니다. 같은 서버를 쓰는 다른 브라우저와 기기에 동기화됩니다. |
 
 전체 동기화 방식은 [기기 간 설정 동기화 방식](../settings/settings-overview.md#how-settings-sync-across-devices)을 참고하세요.
 

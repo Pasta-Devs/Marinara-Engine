@@ -1,10 +1,10 @@
-# Escrever conjuntos de regras de Game Mode
+# Escrever conjuntos de regras de Game mode
 
-Um conjunto de regras informa ao Game Mode como funciona um sistema de mesa: quais dados um teste rola, o que há na ficha de personagem, quais recursos são gastos e o que um descanso recupera. Escreva um para trazer o seu próprio sistema para o Game Mode e compartilhá-lo. Para jogar com um conjunto de regras criado por outra pessoa, veja [Jogar com um conjunto de regras](../game/rulesets.md).
+Um conjunto de regras informa ao Game mode como funciona um sistema de mesa: quais dados um teste rola, o que há na ficha de personagem, quais recursos são gastos e o que um descanso recupera. Escreva um para trazer o seu próprio sistema para o Game mode e compartilhá-lo. Para jogar com um conjunto de regras criado por outra pessoa, veja [Jogar com um conjunto de regras](../game/rulesets.md).
 
 Um conjunto de regras é um arquivo JSON. São dados, não código, então nada nele é executado e importá-lo não pode prejudicar o seu computador. Leia o texto do Game Master antes de importar o arquivo de outra pessoa, porque esse texto é enviado ao modelo em toda partida que usa o conjunto de regras.
 
-Esta página trata de começar, testar e compartilhar um conjunto de regras. Para planejá-lo primeiro (como as partes se encaixam, até onde aprofundar o combate e o que funcionou para outros sistemas), leia o [Guia de criação de conjuntos de regras](ruleset-design-guide.md). Para criar um conjunto de regras pequeno em um formulário em vez de um arquivo JSON, use **Chat Settings → Ruleset → New ruleset…** (Configurações do chat → Conjunto de regras → Novo conjunto de regras…) (veja [Crie seu próprio conjunto de regras](../game/rulesets.md#make-your-own-ruleset)).
+Esta página trata de começar, testar e compartilhar um conjunto de regras. Para planejá-lo primeiro (como as partes se encaixam, até onde aprofundar o combate e o que funcionou para outros sistemas), leia o [Guia de criação de conjuntos de regras](ruleset-design-guide.md). Para criar um conjunto de regras pequeno em um formulário em vez de um arquivo JSON, use **Chat settings → Ruleset → New ruleset…** (Configurações do chat → Conjunto de regras → Novo conjunto de regras…) (veja [Crie seu próprio conjunto de regras](../game/rulesets.md#make-your-own-ruleset)).
 
 <a id="start-a-ruleset"></a>
 
@@ -13,11 +13,11 @@ Esta página trata de começar, testar e compartilhar um conjunto de regras. Par
 1. Copie o arquivo de exemplo que corresponde ao jeito como o seu sistema rola os dados:
    - [`ember-roads.json`](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/examples/rulesets/ember-roads.json) é um pequeno sistema de 2d6 com três atributos. Ele mostra que nada no formato pressupõe um d20 ou seis atributos.
    - [`gravewatch.json`](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/examples/rulesets/gravewatch.json) é uma pequena reserva de dados de dez faces com três pontuações e seis ofícios.
-   - O [pacote 5e (SRD 5.1)](https://github.com/Pasta-Devs/Marinara-Agents/tree/staging/packages/ruleset-5e-2014) oficial, um exemplo completo. O `ruleset.json` e os `catalogs/` dele são o que o Agent Organizer instala.
+   - O [pacote 5e (SRD 5.1)](https://github.com/Pasta-Devs/Marinara-Agents/tree/staging/packages/ruleset-5e-2014) oficial, um exemplo completo. O `ruleset.json` e os `catalogs/` dele são o que o Agent organizer instala.
 2. Troque `id` pelo seu. Um ID é feito de letras minúsculas, dígitos e hífens simples, como `ember-roads`.
 3. Abra a sua cópia em um editor de texto, como o Bloco de Notas ou o VS Code, e salve-a com a terminação `.json`. Mude primeiro `name`, depois os nomes dos atributos em `sheet` e, por fim, `rests` e o texto de `gm`. [Partes do arquivo](#parts-of-the-file) lista cada chave, e [Páginas de referência](#reference-pages) traz os links para as páginas que as explicam.
 4. Importe o arquivo (veja [Experimentar o seu conjunto de regras](#try-your-ruleset)). A importação verifica o arquivo inteiro antes de salvar qualquer coisa e informa os três primeiros problemas com o lugar deles no arquivo.
-5. Crie uma partida nova (veja [Game Mode: primeiros passos](../game/getting-started.md)), escolha o seu conjunto de regras em **Rules** (regras) e jogue alguns testes.
+5. Crie uma partida nova (veja [Game mode: primeiros passos](../game/getting-started.md)), escolha o seu conjunto de regras em **Rules** (regras) e jogue alguns testes.
 
 Se não funcionou, veja [Solução de problemas](#troubleshooting).
 
@@ -47,7 +47,7 @@ Uma mecânica que não se encaixa nessas formas, como reservas opostas ou reserv
 
 O mesmo vale para qualquer outra coisa que falte no Engine para o seu conjunto de regras funcionar, em testes, fichas, itens ou lutas: [abra uma issue](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) no repositório do Engine e diga do que as suas regras precisam, em vez de adaptar as regras para que se encaixem.
 
-O Game Mode resolve uma luta com o combate próprio do Marinara ou com as regras do seu conjunto de regras. Um bloco opcional `battle` permite que o combate do Marinara use os números das suas fichas de personagem: veja [Batalhas](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat). Um bloco opcional `combat` define como o próprio conjunto de regras resolve a luta: veja [Combate](ruleset-combat.md#combat-a-fight-your-own-rules-resolve). A **Combat Preference** (preferência de combate) da partida escolhe a apresentação **Turn-Based**, um campo de batalha **Tactical** quando o conjunto de regras define distância, ou **Narrated** (narrado), em que o Game Master conta a luta na história e nenhuma regra a resolve. Um conjunto de regras pode limitar quais dessas opções as partidas dele usam com `combat.styles`, em que `classic` é o id de **Turn-Based** (veja [Posições: uma luta no tabuleiro](ruleset-combat.md#positions-a-fight-on-a-board)). Até onde um conjunto de regras deve aprofundar as lutas está em [Combate](ruleset-design-guide.md#combat), no Guia de design de conjuntos de regras.
+O Game mode resolve uma luta com o combate próprio do Marinara ou com as regras do seu conjunto de regras. Um bloco opcional `battle` permite que o combate do Marinara use os números das suas fichas de personagem: veja [Batalhas](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat). Um bloco opcional `combat` define como o próprio conjunto de regras resolve a luta: veja [Combate](ruleset-combat.md#combat-a-fight-your-own-rules-resolve). A **Combat preference** (preferência de combate) da partida escolhe a apresentação **Turn-based**, um campo de batalha **Tactical** quando o conjunto de regras define distância, ou **Narrated** (narrado), em que o Game Master conta a luta na história e nenhuma regra a resolve. Um conjunto de regras pode limitar quais dessas opções as partidas dele usam com `combat.styles`, em que `classic` é o id de **Turn-based** (veja [Posições: uma luta no tabuleiro](ruleset-combat.md#positions-a-fight-on-a-board)). Até onde um conjunto de regras deve aprofundar as lutas está em [Combate](ruleset-design-guide.md#combat), no Guia de design de conjuntos de regras.
 
 <a id="parts-of-the-file"></a>
 
@@ -86,7 +86,7 @@ Os ids dentro da ficha (atributos, perícias, campos, reservas e assim por diant
 
 Leia as páginas de conjuntos de regras nesta ordem:
 
-1. Escrever conjuntos de regras para Game Mode (esta página): começar, testar e compartilhar um conjunto de regras.
+1. Escrever conjuntos de regras para Game mode (esta página): começar, testar e compartilhar um conjunto de regras.
 2. [Guia de criação de conjuntos de regras](ruleset-design-guide.md): planejar um conjunto de regras, escolher o quanto ele aprofunda as lutas e aprender com sistemas já convertidos.
 3. As páginas de referência abaixo, um assunto por página, na ordem em que você provavelmente vai precisar delas.
 4. [Escrever pacotes de criaturas](writing-creature-packs.md): arte para o seu bestiário no tabuleiro de batalha.
@@ -106,10 +106,10 @@ As páginas de referência:
 
 ## Experimentar o seu conjunto de regras
 
-Antes de começar, ative **Allow custom Agent imports** (permitir importações de agentes personalizados) em **Settings → Advanced → Danger Zone** (Configurações → Avançado → Zona de perigo). Os conjuntos de regras importados usam o mesmo botão liga/desliga de segurança dos agentes importados, então ele fica desligado até você ativá-lo. A importação também precisa de acesso por localhost ou do segredo de administrador (em **Settings → Advanced → Server & Updates → Admin Access**).
+Antes de começar, ative **Allow custom agent imports** (permitir importações de agentes personalizados) em **Settings → Advanced → Danger zone** (Configurações → Avançado → Zona de perigo). Os conjuntos de regras importados usam o mesmo botão liga/desliga de segurança dos agentes importados, então ele fica desligado até você ativá-lo. A importação também precisa de acesso por localhost ou do segredo de administrador (em **Settings → Advanced → Server & updates → Admin access**).
 
 1. Abra o painel **Agents** (agentes) e escolha o botão **Import agents** (importar agentes), o ícone de download na fileira de botões no topo do painel.
-2. Escolha **Game Mode ruleset** (conjunto de regras do Game Mode) e selecione o seu arquivo JSON, ou um arquivo de pacote de conjunto de regras terminado em `.ruleset.json` (veja [Compartilhar o seu conjunto de regras](#sharing-your-ruleset)).
+2. Escolha **Game mode ruleset** (conjunto de regras do Game mode) e selecione o seu arquivo JSON, ou um arquivo de pacote de conjunto de regras terminado em `.ruleset.json` (veja [Compartilhar o seu conjunto de regras](#sharing-your-ruleset)).
 3. Leia a revisão. Ela mostra o nome, a versão, a licença, o que o conjunto de regras cobre e o texto do Game Master. Escolha **Import** (importar).
 
 O seu conjunto de regras aparece na seção **Rules** do painel e na opção **Rules** do assistente de configuração para novas partidas. Um conjunto de regras importado de um arquivo é classificado como `local/<your id>`, então ele nunca é confundido com um conjunto oficial ou com o de outra pessoa.
@@ -153,7 +153,7 @@ Um conjunto de regras grande demais para um único arquivo, com catálogos em ar
 }
 ```
 
-O manifesto lista `ruleset.json`, cada `catalogs/<id>.json` e cada tradução em `locales/<language>.json` em `contributions.assets.paths` e em `files`, com o tamanho e o sha256 (uma impressão digital do arquivo) de cada um. Um editor de conjuntos de regras como o Pixelforge cria esse arquivo. **Import agents** → **Game Mode ruleset** recebe o arquivo e mostra a mesma revisão de um arquivo de conjunto de regras, com cada catálogo e o número de entradas dele. Um pacote de idioma (uma tradução em seu próprio arquivo) é escolhido junto com o arquivo `.ruleset.json` na mesma importação. Só é usado o pacote do idioma atual do Marinara, ou o pacote do seu idioma-base (`pt` para `pt-BR`).
+O manifesto lista `ruleset.json`, cada `catalogs/<id>.json` e cada tradução em `locales/<language>.json` em `contributions.assets.paths` e em `files`, com o tamanho e o sha256 (uma impressão digital do arquivo) de cada um. Um editor de conjuntos de regras como o Pixelforge cria esse arquivo. **Import agents** → **Game mode ruleset** recebe o arquivo e mostra a mesma revisão de um arquivo de conjunto de regras, com cada catálogo e o número de entradas dele. Um pacote de idioma (uma tradução em seu próprio arquivo) é escolhido junto com o arquivo `.ruleset.json` na mesma importação. Só é usado o pacote do idioma atual do Marinara, ou o pacote do seu idioma-base (`pt` para `pt-BR`).
 
 O arquivo é lido como dados e nunca é instalado como pacote. Nada nele é compactado, então seu conteúdo nunca é maior que o próprio arquivo. Limites:
 
@@ -182,13 +182,13 @@ your-repository/
     another-system.json
 ```
 
-Um usuário adiciona o seu repositório uma vez, revisa o que ele contém e sincroniza depois para receber novas versões. A lista de repositórios personalizados é um recurso avançado. A pessoa que executa o servidor a ativa com `ENABLE_CUSTOM_AGENT_REPOS=true` e depois abre **Agents → Agent Organizer → Custom Sources** (Agentes → Organizador de agentes → Fontes personalizadas). Os conjuntos de regras de um repositório são classificados sob o nome do dono do repositório, como `alice/ember-roads`, para que dois autores possam publicar um conjunto de regras chamado `v20` sem conflito.
+Um usuário adiciona o seu repositório uma vez, revisa o que ele contém e sincroniza depois para receber novas versões. A lista de repositórios personalizados é um recurso avançado. A pessoa que executa o servidor a ativa com `ENABLE_CUSTOM_AGENT_REPOS=true` e depois abre **Agents → Agent organizer → Custom sources** (Agentes → Organizador de agentes → Fontes personalizadas). Os conjuntos de regras de um repositório são classificados sob o nome do dono do repositório, como `alice/ember-roads`, para que dois autores possam publicar um conjunto de regras chamado `v20` sem conflito.
 
 Dois limites se aplicam. Um repositório pode conter no máximo 32 arquivos JSON diretamente dentro de `rulesets`, e um que tenha mais é recusado. Uma conta chamada `local` não pode publicar conjuntos de regras, porque `local/` é reservado aos conjuntos de regras importados de um arquivo.
 
 ### No catálogo oficial
 
-Um sistema muito jogado e com licenciamento claro pode ser oferecido a todos pelo **Agent Organizer**. Para propor um, abra um pull request no repositório [Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents). Veja o pacote `ruleset-5e-2014` de lá para conferir a estrutura.
+Um sistema muito jogado e com licenciamento claro pode ser oferecido a todos pelo **Agent organizer**. Para propor um, abra um pull request no repositório [Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents). Veja o pacote `ruleset-5e-2014` de lá para conferir a estrutura.
 
 <a id="through-the-official-agents-catalog"></a>
 
@@ -206,6 +206,6 @@ Publique apenas textos de regras que você tem o direito de compartilhar. Muitos
 
 - **A importação diz que um nome não existe.** Algo no arquivo aponta para um ID que não foi declarado, como uma perícia que nomeia um atributo que você removeu. A mensagem informa o caminho até a linha.
 - **A importação diz que uma versão já está instalada com conteúdo diferente.** Aumente `version` e importe de novo.
-- **O meu conjunto de regras não aparece no assistente de configuração.** Confira se **Allow custom Agent imports** está ativado. Enquanto estiver desativado, os conjuntos de regras importados ficam fora das partidas novas, e as partidas que já usam um continuam funcionando.
+- **O meu conjunto de regras não aparece no assistente de configuração.** Confira se **Allow custom agent imports** está ativado. Enquanto estiver desativado, os conjuntos de regras importados ficam fora das partidas novas, e as partidas que já usam um continuam funcionando.
 - **Uma partida diz que o conjunto de regras dela está ausente.** A versão exata que a partida usa não está instalada. Importe essa versão do arquivo de novo.
 - **As minhas regras precisam de algo que o Engine não consegue fazer.** Se nenhuma chave ou valor nas páginas de referência cobre uma regra de que o seu sistema precisa, [abra uma issue](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) no repositório do Engine. Diga o que a regra faz e dê um exemplo resolvido de uma partida.

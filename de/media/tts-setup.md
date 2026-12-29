@@ -1,6 +1,6 @@
-# Text to Speech (TTS) einrichten
+# Text to speech (TTS) einrichten
 
-Text to Speech (TTS) liest Chat-Nachrichten und Spielerzählungen laut vor. In dieser Anleitung erfährst du, wie du es einschaltest, einen Sprachdienst und Stimmen wählst, die automatische Wiedergabe einrichtest und die Steuerung an einzelnen Nachrichten nutzt.
+Text to speech (TTS) liest Chat-Nachrichten und Spielerzählungen laut vor. In dieser Anleitung erfährst du, wie du es einschaltest, einen Sprachdienst und Stimmen wählst, die automatische Wiedergabe einrichtest und die Steuerung an einzelnen Nachrichten nutzt.
 
 ## Schnellstart
 
@@ -9,7 +9,7 @@ Text to Speech (TTS) liest Chat-Nachrichten und Spielerzählungen laut vor. In d
 3. Hake unter **Found in … — use it for:** die Option **Voice** an und klick auf **Done** (Fertig). Ein Voice-Modell zu wählen, schaltet die Sprachausgabe ein.
 4. Klick auf dem Tab **Jobs** (Aufgaben) auf das Reglersymbol neben **Voice** und dann auf **Preview** (Vorschau), um eine Probe zu hören. In einem Chat klickst du unter einer Nachricht auf **More actions** (weitere Aktionen) und dann auf **Speak** (Vorlesen).
 
-## Text to Speech einschalten
+## Text to speech einschalten
 
 Ein Modell für die Aufgabe **Voice** zu wählen, schaltet die Sprachausgabe ein. Dadurch wird noch nichts von selbst vorgelesen. Unter **More actions** jeder Nachricht erscheint **Speak**, und die Optionen für **Auto-play** werden sichtbar. Du wählst weiterhin, was wann vorgelesen wird.
 
@@ -114,11 +114,11 @@ Werden keine ElevenLabs-Stimmen geladen, zeigt jede Stimmenauswahl stattdessen e
 2. Wähle in der linken Liste einen Charakter oder eine Persona und in der rechten Liste eine Stimme.
 3. Wiederhol das für jeden weiteren Eintrag.
 
-Die Stimme eines Charakters kannst du auch im **Character Editor** im Abschnitt **Stimme** festlegen. Diese Einstellung ändert denselben Eintrag wie **Voice settings**. Solange die Charaktere eine Stimme teilen, steht im Abschnitt **All characters share one voice right now.** Klick auf **Use a voice per character**, um umzuschalten, und wähl dann eine Stimme. Über **Open Text to Speech settings** öffnest du **Voice settings**. **Refresh** (Aktualisieren) in **Character and persona voices** lädt die Stimmenliste neu. Leg deine Charaktere zuerst an. Gibt es noch keine, heißt die Schaltfläche **Create character** (Charakter erstellen).
+Die Stimme eines Charakters kannst du auch im **Character editor** im Abschnitt **Stimme** festlegen. Diese Einstellung ändert denselben Eintrag wie **Voice settings**. Solange die Charaktere eine Stimme teilen, steht im Abschnitt **All characters share one voice right now.** Klick auf **Use a voice per character**, um umzuschalten, und wähl dann eine Stimme. Über **Open Text to speech settings** öffnest du **Voice settings**. **Refresh** (Aktualisieren) in **Character and persona voices** lädt die Stimmenliste neu. Leg deine Charaktere zuerst an. Gibt es noch keine, heißt die Schaltfläche **Create character** (Charakter erstellen).
 
 Ein Charakter ohne eigene Stimme verwendet die Stimme einer Karte mit passendem Namen, etwa die des Originals einer AU-Kopie. Andernfalls nutzt er die gemeinsame Stimme. Siehe [Charaktere anlegen und bearbeiten](../characters/creating-and-editing-characters.md).
 
-Eine Zeile, die mit dem Namen eines Charakters im Chat oder deiner Persona und einem Doppelpunkt beginnt, etwa `Lilya: I was hoping you'd stop by!`, wird mit der Stimme dieses Charakters vorgelesen. Name und Doppelpunkt selbst werden nicht vorgelesen. Der **Convo Display Name** eines Charakters funktioniert genauso.
+Eine Zeile, die mit dem Namen eines Charakters im Chat oder deiner Persona und einem Doppelpunkt beginnt, etwa `Lilya: I was hoping you'd stop by!`, wird mit der Stimme dieses Charakters vorgelesen. Name und Doppelpunkt selbst werden nicht vorgelesen. Der **Convo display name** eines Charakters funktioniert genauso.
 
 ### Erzählerstimme
 
@@ -128,7 +128,7 @@ Erzählung ist Text, den kein einzelner Charakter spricht, etwa eine Szenenbesch
 2. Lass **Narrator source** (Erzählerquelle) auf **Same as character voices** (wie die Charakterstimmen) oder wähl ein anderes Sprachmodell für die Erzählung.
 3. Wähle eine Stimme.
 
-Marinara verwendet die Erzählerstimme, wenn der Sprecher einer Zeile Narrator, GM, Game Master oder System ist, in Nachrichten in Roleplay und Conversation, für den Erzähltext, den **Roleplay speaker extractor** (Sprechererkennung in Roleplay) vom Dialog trennt, sowie bei Erzählung im Game Mode ohne benannten Sprecher. Bei ElevenLabs wählst du hier eine Erzählerstimme. Lässt du das Feld leer, greift die Erzählung nur dann auf eine Ersatzstimme zurück, wenn eine globale Stimme gesetzt ist.
+Marinara verwendet die Erzählerstimme, wenn der Sprecher einer Zeile Narrator, GM, Game Master oder System ist, in Nachrichten in Roleplay und Conversation, für den Erzähltext, den **Roleplay speaker extractor** (Sprechererkennung in Roleplay) vom Dialog trennt, sowie bei Erzählung im Game mode ohne benannten Sprecher. Bei ElevenLabs wählst du hier eine Erzählerstimme. Lässt du das Feld leer, greift die Erzählung nur dann auf eine Ersatzstimme zurück, wenn eine globale Stimme gesetzt ist.
 
 **Narrator source** listet die Sprachmodelle deiner Audio-Konten und die Sprachdienste, die die Auswahl für **Voice** mit **This device** (Dieses Gerät) kennzeichnet, etwa **Local PocketTTS** (Lokales PocketTTS) und, sobald ein eingebautes Sprachmodell heruntergeladen ist, **Built-in model (TTS)** (eingebautes Modell). Die Erzählung spricht dann über diese Quelle und die Stimme, die du darunter wählst, während Charaktere und Personas beim Haupt-Sprachmodell bleiben. So kann etwa das eingebaute Modell die Erzählung kostenlos vorlesen, während ElevenLabs die Dialoge liest. Lässt du die Stimme leer, nutzt die Erzählung die Standardstimme dieser Quelle. ElevenLabs hat keine eigene, wähl für ElevenLabs deshalb hier eine Stimme oder setz **Default voice** an seinem Modell. Ohne eine solche Stimme kehrt die Erzählung zum Modell der Charakterstimmen zurück.
 
@@ -138,7 +138,7 @@ Wird dieses Konto gelöscht oder wird diese Quelle nicht mehr angeboten, etwa na
 
 ### Zufällige NPC-Stimmen
 
-Diese Einstellung gibt Nebencharakteren, die der Game Mode mitführt, eine der Stimmen, die du anhakst. In Conversation hat sie keine Wirkung. In Roleplay wirkt sie nur, wenn **Roleplay speaker extractor** eingeschaltet ist, und zwar bei Sprechern ohne Stimme.
+Diese Einstellung gibt Nebencharakteren, die der Game mode mitführt, eine der Stimmen, die du anhakst. In Conversation hat sie keine Wirkung. In Roleplay wirkt sie nur, wenn **Roleplay speaker extractor** eingeschaltet ist, und zwar bei Sprechern ohne Stimme.
 
 1. Schalte in **Random NPC voices** (zufällige NPC-Stimmen) die Option **Choose voices for random NPCs** (Stimmen für zufällige NPCs auswählen) ein. Marinara hakt dann die Stimmen an, die als männlich oder weiblich bekannt sind.
 2. Hak in **Voices for male NPCs** (Stimmen für männliche NPCs) und **Voices for female NPCs** (Stimmen für weibliche NPCs) alle deine Stimmen an, die NPCs verwenden dürfen. Werden keine ElevenLabs-Stimmen geladen, gib dort eine Stimm-ID ein und klick auf **Add voice ID** (Stimm-ID hinzufügen).
@@ -147,7 +147,7 @@ Jede Liste beginnt mit den Stimmen, deren Geschlecht bekannt ist und zur Liste p
 
 Ein mitgeführter NPC (Nicht-Spieler-Charakter) ohne eigene Stimme bekommt eine feste Zuteilung aus der passenden Liste und behält sie für die Sitzung. Ein NPC mit zugewiesener Stimme behält diese Stimme. NPCs mit unklarem Geschlecht wählen aus beiden Listen.
 
-Um die Stimme eines einzelnen NPCs selbst zu wählen, nutze seine Zeile im Adventure Journal. Siehe [NPC-Stimmen](../game/party-and-npcs.md#npc-voices).
+Um die Stimme eines einzelnen NPCs selbst zu wählen, nutze seine Zeile im Adventure journal. Siehe [NPC-Stimmen](../game/party-and-npcs.md#npc-voices).
 
 ## Audioformat und Tempo
 
@@ -170,7 +170,7 @@ Jeder Schalter für **Auto-play** liest eine Art neuer Nachricht vor, sobald der
 
 - **Roleplay messages**: neue Antworten in Roleplay.
 - **Conversation messages**: neue Antworten in Conversation.
-- **Game narration**: neue Erzähl- und Kampfzeilen im Game Mode.
+- **Game narration**: neue Erzähl- und Kampfzeilen im Game mode.
 - **Progressive playback**: startet bei einer Antwort aus mehreren Zeilen sofort die erste Zeile, statt auf die ganze Antwort zu warten.
 - **Only read dialogues**: liest nur zitierte oder markierte Sprechzeilen und überspringt reine Erzählung.
 
@@ -180,7 +180,7 @@ In Roleplay beginnt die Vorbereitung der Sprachausgabe, sobald die Hauptantwort 
 
 ### Sound-Cues in Roleplay
 
-Liest Auto-play oder **Speak** eine Roleplay-Antwort vor, wird jeder Sound aus **Sound Cues** (Sound-Cues) dort abgespielt, wo der Charakter ihn geschrieben hat, zwischen zwei gesprochenen Zeilen. Steht ein Sound mitten in einer Zeile, wird die Zeile in zwei Teilen vorgelesen, mit dem Sound dazwischen. Die nächste Zeile wartet nicht, bis der Sound zu Ende ist.
+Liest Auto-play oder **Speak** eine Roleplay-Antwort vor, wird jeder Sound aus **Sound cues** (Sound-Cues) dort abgespielt, wo der Charakter ihn geschrieben hat, zwischen zwei gesprochenen Zeilen. Steht ein Sound mitten in einer Zeile, wird die Zeile in zwei Teilen vorgelesen, mit dem Sound dazwischen. Die nächste Zeile wartet nicht, bis der Sound zu Ende ist.
 
 - Wird ein Sound noch erzeugt, wartet das Vorlesen bis zu 20 Sekunden auf ihn. Schlägt die Generierung des Sounds fehl, geht das Vorlesen ohne ihn weiter.
 - Ist **Only read dialogues** eingeschaltet, wird ein Sound in Erzähltext, der nicht vorgelesen wird, vor der nächsten gesprochenen Zeile abgespielt.
@@ -208,7 +208,7 @@ Diese Filter gelten für die manuelle und die automatische Wiedergabe, einschlie
 - **Skip text inside square brackets** (Text in eckigen Klammern überspringen).
 - **Skip emojis and stickers** (Emojis und Sticker überspringen): lässt Emojis, Emoji-Codes wie `:wave:` und Sticker weg. Eine Nachricht, die nur aus Emojis oder Stickern besteht, wird nicht vorgelesen.
 
-Schalte **Roleplay speaker extractor** ein, damit **Enable emotion indicators** (Emotionshinweise aktivieren) erscheint. Damit kommen Sprechanweisungen hinzu, ohne dass sich der Wortlaut der Dialoge ändert. Sind die Emotionshinweise eingeschaltet, geht Text in eckigen Klammern an den Sprachdienst, auch wenn **Skip text inside square brackets** eingeschaltet ist. Das kann auch Notizen einschließen. Sollen Notizen in Klammern nicht vorgelesen werden, schalte die Emotionshinweise aus und lass das Überspringen eingeschaltet. Anweisungen wie `[Low, steady voice, restrained urgency]` bleiben vollständig, wenn eine lange Zeile aufgeteilt wird. Bekannte Sprecher- und Szenenmarkierungen werden weiterhin entfernt. Das Sprachmodell entscheidet, wie es jede Anweisung umsetzt. Ist für die Aufgabe **Voice** ein Modell gewählt und sind **Game narration** und die Emotionshinweise eingeschaltet, können auch Szenen-, Party- und Kampfdialoge im Game Mode Anweisungen enthalten.
+Schalte **Roleplay speaker extractor** ein, damit **Enable emotion indicators** (Emotionshinweise aktivieren) erscheint. Damit kommen Sprechanweisungen hinzu, ohne dass sich der Wortlaut der Dialoge ändert. Sind die Emotionshinweise eingeschaltet, geht Text in eckigen Klammern an den Sprachdienst, auch wenn **Skip text inside square brackets** eingeschaltet ist. Das kann auch Notizen einschließen. Sollen Notizen in Klammern nicht vorgelesen werden, schalte die Emotionshinweise aus und lass das Überspringen eingeschaltet. Anweisungen wie `[Low, steady voice, restrained urgency]` bleiben vollständig, wenn eine lange Zeile aufgeteilt wird. Bekannte Sprecher- und Szenenmarkierungen werden weiterhin entfernt. Das Sprachmodell entscheidet, wie es jede Anweisung umsetzt. Ist für die Aufgabe **Voice** ein Modell gewählt und sind **Game narration** und die Emotionshinweise eingeschaltet, können auch Szenen-, Party- und Kampfdialoge im Game mode Anweisungen enthalten.
 
 ## Eine einzelne Nachricht vorlesen
 
@@ -219,7 +219,7 @@ Sobald für die Aufgabe **Voice** ein Modell gewählt ist, erscheint bei jeder C
 - Ein erneuter Klick während der Wiedergabe stoppt sie. Der Tooltip lautet dann **Stop speaking**.
 - Eine Nachricht ohne lesbaren Text, etwa nur mit einem Bild oder, bei eingeschaltetem **Skip emojis and stickers**, nur mit Emojis und Stickern, zeigt **No dialogue to speak** und bleibt deaktiviert. Ist **Roleplay speaker extractor** eingeschaltet, bleibt **Speak** bei einer Roleplay-Antwort, die nur aus Emojis oder Stickern besteht, aktiviert, liest aber nichts vor.
 
-In Roleplay hat **Voice controls** (Stimmsteuerung, das Kopfhörersymbol) unter **More actions** weitere Schaltflächen. Während eine Nachricht gesprochen wird, zeigt es **Pause speaking**, **Resume speaking** und **Restart speaking**. Dort liegt auch der Regler **Line volume** (Zeilenlautstärke) von 0 bis 100 Prozent (Standard 50). Er ist unabhängig vom Mischpult im Game Mode und von der Anruflautstärke in Conversation.
+In Roleplay hat **Voice controls** (Stimmsteuerung, das Kopfhörersymbol) unter **More actions** weitere Schaltflächen. Während eine Nachricht gesprochen wird, zeigt es **Pause speaking**, **Resume speaking** und **Restart speaking**. Dort liegt auch der Regler **Line volume** (Zeilenlautstärke) von 0 bis 100 Prozent (Standard 50). Er ist unabhängig vom Mischpult im Game mode und von der Anruflautstärke in Conversation.
 
 Wenn es nicht funktioniert hat, sieh unter [Fehlerbehebung](#troubleshooting) nach.
 
@@ -229,13 +229,13 @@ Marinara legt generiertes Audio in deinem Browser ab, damit dieselbe Zeile nicht
 
 ## TTS in den einzelnen Chat-Modi
 
-- **Roleplay** nutzt den Schalter **Roleplay messages** und die **Speak**-Steuerung. Siehe [Roleplay Mode: Erste Schritte](../roleplay/getting-started.md).
+- **Roleplay** nutzt den Schalter **Roleplay messages** und die **Speak**-Steuerung. Siehe [Roleplay mode: Erste Schritte](../roleplay/getting-started.md).
 - **Conversation** nutzt den Schalter **Conversation messages** und **Speak**, ohne **Voice controls**. Audioanrufe sind in [Audio- und Videoanrufe in Conversation](../conversation/calls.md) beschrieben.
-- **Game Mode** nutzt den Schalter **Game narration**. Sein Mischpult hat einen Kanal **TTS** neben **Master**, **Music**, **Sound Effects** und **Ambient**. Er regelt die Lautstärke des gesprochenen Spiel-Audios und startet bei 100 Prozent. Siehe [Die Bedienelemente des Spiels](../game/getting-started.md#the-games-controls).
+- **Game mode** nutzt den Schalter **Game narration**. Sein Mischpult hat einen Kanal **TTS** neben **Master**, **Music**, **Sound effects** und **Ambient**. Er regelt die Lautstärke des gesprochenen Spiel-Audios und startet bei 100 Prozent. Siehe [Die Bedienelemente des Spiels](../game/getting-started.md#the-games-controls).
 
 ### Phonetic name (Aussprache in Anrufen)
 
-Spricht die Stimme einen Charakter- oder Persona-Namen falsch aus, füge einen **Phonetic name** (phonetischer Name) hinzu und tipp ein, wie er klingen soll. Im **Character Editor** liegt das Feld im Abschnitt **Stimme**. Im **Persona Editor** steht es bei den Basisangaben. Der phonetische Name wird nur bei Audio- und Videoanrufen in Conversation und in der **Preview** des Abschnitts **Stimme** gesprochen. **Speak**, die automatische Wiedergabe und die Erzählung im Game Mode ignorieren es.
+Spricht die Stimme einen Charakter- oder Persona-Namen falsch aus, füge einen **Phonetic name** (phonetischer Name) hinzu und tipp ein, wie er klingen soll. Im **Character editor** liegt das Feld im Abschnitt **Stimme**. Im **Persona editor** steht es bei den Basisangaben. Der phonetische Name wird nur bei Audio- und Videoanrufen in Conversation und in der **Preview** des Abschnitts **Stimme** gesprochen. **Speak**, die automatische Wiedergabe und die Erzählung im Game mode ignorieren es.
 
 <a id="troubleshooting"></a>
 
@@ -265,15 +265,15 @@ Gacha Forge verwendet das für die Aufgabe **Voice** gewählte Konto und dessen 
 
 - Schalte **Read character dialogue** (Charakterdialoge vorlesen) ein, um Dialoge importierter Charaktere mit zugewiesener Stimme vorlesen zu lassen. Die Option steht bei einer neuen Welt im Einrichtungsschritt **Lore** (Hintergrundwissen) und bei einer bestehenden Welt in den eigenen Welteinstellungen von Gacha Forge. Generierte Einheiten ohne Engine-Charakter-ID, NPCs und Charaktere ohne Stimme bleiben stumm, solange du nicht auch **Voice other characters** (andere Charaktere vertonen, standardmäßig aus) neben dieser Option in den Welteinstellungen einschaltest. Das nutzt die Stimmen aus [Zufällige NPC-Stimmen](#random-npc-voices). Erzähltext und Gedanken bleiben immer stumm. Gacha Forge gibt einer Einheit nie allein wegen übereinstimmender Namen die Stimme eines anderen Charakters.
 - Ein gewähltes Audio-Konto lässt sich verwenden, wenn die Aufgabe **Voice** nicht auf **Off** steht.
-- Die mitgelieferte Game-Musik und die Soundeffekte brauchen kein Generierungskonto. Um neue Titel zu komponieren, schalte in Gacha Forge **Generate music and sound effects** (Musik und Soundeffekte generieren) ein und wähle unter **Audio connection** (Audioverbindung) ein Konto für Music & Sound Effects. Dieses Feld erscheint, wenn die Generierung eingeschaltet ist. Titel für Home, Kampf, Boss, Story-Szenen und Charaktergeschichten werden beim ersten Bedarf erzeugt und danach wiederverwendet. Diese Anfragen laufen über dein Konto bei dem jeweiligen Dienst. Siehe [Musik und Soundeffekte generieren](music.md#generate-music-and-sound-effects).
+- Die mitgelieferte Game-Musik und die Soundeffekte brauchen kein Generierungskonto. Um neue Titel zu komponieren, schalte in Gacha Forge **Generate music and sound effects** (Musik und Soundeffekte generieren) ein und wähle unter **Audio connection** (Audioverbindung) ein Konto für Music & sound effects. Dieses Feld erscheint, wenn die Generierung eingeschaltet ist. Titel für Home, Kampf, Boss, Story-Szenen und Charaktergeschichten werden beim ersten Bedarf erzeugt und danach wiederverwendet. Diese Anfragen laufen über dein Konto bei dem jeweiligen Dienst. Siehe [Musik und Soundeffekte generieren](music.md#generate-music-and-sound-effects).
 - Die Stummschaltung oben rechts schaltet Musik, Dialoge und Soundeffekte gemeinsam stumm. Die visuellen Einstellungen von Gacha Forge haben getrennte Lautstärkeregler für alle drei, auch bis auf null, und dazu die Pause beim automatischen Weiterblättern (standardmäßig **3 Sekunden**, nach dem Einblenden des Textes und einem möglichen gesprochenen Dialog). Entscheidungen warten weiterhin auf den Spieler. Gesprochene Dialoge werden abgebrochen, wenn du eine Szene verlässt. Beim Verlassen der Welt stoppt ihr Audio.
 
 ## Weiterführende Anleitungen
 
 - [Audio- und Videoanrufe in Conversation](../conversation/calls.md)
 - [Lippensynchronisation mit Sprachausgabe](../agents/avatars.md#lip-sync-with-text-to-speech) für 2D- und 3D-Avatare
-- [Roleplay Mode: Erste Schritte](../roleplay/getting-started.md)
-- [Game Mode: Erste Schritte](../game/getting-started.md)
+- [Roleplay mode: Erste Schritte](../roleplay/getting-started.md)
+- [Game mode: Erste Schritte](../game/getting-started.md)
 - [Unterstützte KI-Anbieter](../connections/providers-reference.md)
 - [Charaktere anlegen und bearbeiten](../characters/creating-and-editing-characters.md)
 - [Referenz zur Server-Konfiguration](../CONFIGURATION.md)

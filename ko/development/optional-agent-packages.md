@@ -13,7 +13,7 @@ Marinara Engine의 기본 배포본은 선택 설치 에이전트와 기능 구�
 에이전트 패키지 하나는 선언형 에이전트를 하나 이상 제공할 수 있고, 신뢰된 실행 코드 기능을 함께 담을 수도 있습니다:
 
 - 라우트, 수명 주기 훅, 프롬프트 제공, 결과 처리, 저장소 마이그레이션을 담당하는 서버 진입점;
-- 패널, 채팅 화면, 설정 섹션, 설정 마법사 선택지, 실행 중 표시, 전체 Game Mode 화면을 담당하는 클라이언트 진입점;
+- 패널, 채팅 화면, 설정 섹션, 설정 마법사 선택지, 실행 중 표시, 전체 Game mode 화면을 담당하는 클라이언트 진입점;
 - 공유 JSON 스키마와 안정적인 통신 규약;
 - 패키지가 소유하는 리소스, 문서, Professor Mari 지식 조각.
 
@@ -171,7 +171,7 @@ branch: {
 
 Capability API 1.8에서는 패키지가 제공하는 Game Experience, Game 턴별 프롬프트 컨텍스트, 리소스 쓰기가 추가됩니다.
 
-패키지는 내장 Game Mode의 부가 기능이 아니라 Game Mode 전체를 제공할 수 있습니다. `game-surface` 슬롯을 선언하고 게임을 만들 때 설정 마법사의 Experiences 블록에서 선택합니다. 선택은 게임에 기록되어 전체 수명 동안 고정되므로 플레이 도중 Experience가 켜지거나 꺼지지 않습니다. 표면은 공용 내레이션 위에 자체 HUD, 메뉴, 전투를 그리고 어떤 내장 시스템을 대체하는지 선언합니다. 선언하지 않은 항목은 내장 상태를 유지하므로 Experience는 실제로 구현하는 항목만 제외합니다. 선택적 `contributions.gameSurface.surfaceClass`는 표면이 마운트된 동안 Engine이 게임 영역에 적용할 클래스를 지정합니다. 패키지 스타일시트는 이를 통해 자체 요소 밖에서 렌더링되는 공용 인터페이스도 꾸밀 수 있습니다.
+패키지는 내장 Game mode의 부가 기능이 아니라 Game mode 전체를 제공할 수 있습니다. `game-surface` 슬롯을 선언하고 게임을 만들 때 설정 마법사의 Experiences 블록에서 선택합니다. 선택은 게임에 기록되어 전체 수명 동안 고정되므로 플레이 도중 Experience가 켜지거나 꺼지지 않습니다. 표면은 공용 내레이션 위에 자체 HUD, 메뉴, 전투를 그리고 어떤 내장 시스템을 대체하는지 선언합니다. 선언하지 않은 항목은 내장 상태를 유지하므로 Experience는 실제로 구현하는 항목만 제외합니다. 선택적 `contributions.gameSurface.surfaceClass`는 표면이 마운트된 동안 Engine이 게임 영역에 적용할 클래스를 지정합니다. 패키지 스타일시트는 이를 통해 자체 요소 밖에서 렌더링되는 공용 인터페이스도 꾸밀 수 있습니다.
 
 `prompt-context` 권한이 있는 패키지는 생성된 각 Game 턴의 시스템 프롬프트에 텍스트를 추가합니다. 활성 상태를 소유한 패키지는 모델의 이해를 플레이어가 보는 내용과 일치시킬 수 있습니다. 기여 요소는 대체하는 내장 게임 시스템도 선언할 수 있으며, Engine은 모델에게 해당 시스템을 조작하라고 지시하지 않습니다. 기여 요소는 턴마다 수집되며 필수가 아닙니다. 아무것도 반환하지 않으면 건너뛰고, 오류가 발생하거나 기한 안에 끝나지 않으면 기록 후 건너뛰며 생성에는 영향을 주지 않습니다.
 
@@ -187,7 +187,7 @@ Capability API 1.10에서는 패키지 소유 정적 자산의 일반 전달 기
 
 ### Capability API 1.11의 Experience 전투 인터페이스
 
-Capability API 1.11에서는 `game-surface` 기능 속성에 전투 제어 속성이 추가됩니다. `combatActive`는 내장 전투 UI가 마운트되는 즉시 true가 됩니다. GM의 서사 장면 상태인 `chatMeta.gameActiveState`는 전환보다 늦을 수 있고 조우가 없어도 "combat"을 나타낼 수 있지만 이 속성에는 그런 문제가 없습니다. `combatStyle`은 적용된 스타일(`classic`, `tactical` 또는 1.878부터 `narrated`)을 전달합니다. `narrated` 게임에는 전투 UI가 없으므로 `combatActive`는 계속 false이고, 전투가 진행 중인지는 GM의 장면 상태가 알려 줍니다. 이때 `requestCombat()`은 조우 없이 전투를 시작합니다. `requestCombat()`은 수동 Start Combat 버튼과 같은 과정으로 Engine에 조우 생성을 요청하지만, Experience 자체 인터페이스가 이미 의도를 표현했으므로 확인 대화 상자는 생략합니다. 조우 내용은 여전히 Engine 생성 과정에서 결정합니다. 패키지가 전투원이나 전투 상태를 직접 제공하는 방법은 의도적으로 없습니다. 전투는 Engine이 소유합니다.
+Capability API 1.11에서는 `game-surface` 기능 속성에 전투 제어 속성이 추가됩니다. `combatActive`는 내장 전투 UI가 마운트되는 즉시 true가 됩니다. GM의 서사 장면 상태인 `chatMeta.gameActiveState`는 전환보다 늦을 수 있고 조우가 없어도 "combat"을 나타낼 수 있지만 이 속성에는 그런 문제가 없습니다. `combatStyle`은 적용된 스타일(`classic`, `tactical` 또는 1.878부터 `narrated`)을 전달합니다. `narrated` 게임에는 전투 UI가 없으므로 `combatActive`는 계속 false이고, 전투가 진행 중인지는 GM의 장면 상태가 알려 줍니다. 이때 `requestCombat()`은 조우 없이 전투를 시작합니다. `requestCombat()`은 수동 Start combat 버튼과 같은 과정으로 Engine에 조우 생성을 요청하지만, Experience 자체 인터페이스가 이미 의도를 표현했으므로 확인 대화 상자는 생략합니다. 조우 내용은 여전히 Engine 생성 과정에서 결정합니다. 패키지가 전투원이나 전투 상태를 직접 제공하는 방법은 의도적으로 없습니다. 전투는 Engine이 소유합니다.
 
 `requestCombat()`은 ID가 안정적이고 패키지 경로에서 알림을 표시하지 않으며 Experience가 자체 피드백을 렌더링할 코드를 반환합니다. 성공은 `"started"`, 거부는 `"combat-active"`, `"pending"`(이미 생성 중), `"no-turn"`(GM이 아직 턴을 작성하지 않음), `"unavailable"`(종료된 세션 또는 리플레이)입니다. `combatPending`과 `combatError`는 생성 진행과 실패를 반영하므로 생성 실패 후 패키지가 `combatActive`를 계속 기다리지 않습니다. 1.7과 1.8에서 추가된 속성과 마찬가지로, 이전 버전을 선언하면 쓸 수 없는 1.10의 `contributions.assets`와 달리 이 속성은 선언한 `capabilityApi`와 관계없이 모든 `game-surface` 패키지에 전달됩니다. 1.11이라는 숫자는 추가된 시점만 나타냅니다. 필요한 패키지는 1.11을 선언하고 이전 Engine은 해당 패키지를 명확히 거부합니다.
 
@@ -197,7 +197,7 @@ Capability API 1.12에서는 게임을 소유한 Experience 패키지에도 공�
 
 ### Capability API 1.13: 일시적 내레이션 접기
 
-Capability API 1.13에서는 `game-surface` 패키지가 `setExperienceChrome`에 전달하는 chrome 선언에 `requestsCollapsedNarration`이 추가됩니다. 플래그가 true인 동안 Game Mode 내레이션 상자는 얇은 핸들까지 접히므로 Experience가 컷신이나 전체 화면 연출에 화면을 넓게 쓸 수 있습니다.
+Capability API 1.13에서는 `game-surface` 패키지가 `setExperienceChrome`에 전달하는 chrome 선언에 `requestsCollapsedNarration`이 추가됩니다. 플래그가 true인 동안 Game mode 내레이션 상자는 얇은 핸들까지 접히므로 Experience가 컷신이나 전체 화면 연출에 화면을 넓게 쓸 수 있습니다.
 
 이 플래그는 요청이지 저장되는 환경 설정이 아닙니다. 플레이어가 선택한 접기 설정은 기록되지 않으며 Experience가 활성 화면인 동안에만 플래그가 적용됩니다. 플래그를 제거하거나 활성 화면이 아니게 되면 상자는 플레이어가 선택한 상태로 돌아갑니다. 이것이 나중에 항상 다시 열린다는 보장입니다. 패키지가 접힌 상태를 영구 저장하는 방법은 의도적으로 없습니다.
 
@@ -209,9 +209,9 @@ Capability API 1.14는 클라이언트 진입점이 있으며 활성 상태이�
 
 - `roleplay-tracker`는 Roleplay HUD에 패키지의 `toolbar` 뷰를 마운트합니다. 속성에는 `chatId`, `chatMode`, `mobileCompact`, 호스트의 `toolbarButtonClass`, `onRerunTracker`, `trackerRetryBusy`, `lockMode`, `onToggleLockMode`가 있습니다. 콜백은 선택 사항이므로 존재하는지 확인한 뒤 사용하세요.
 - `chat-activity`(Capability API 1.820)는 채팅의 Agent activity 패널에 패키지의 `activity` 뷰를 마운트합니다. [Capability API 1.820](#capability-api-1820-showing-a-package-in-agent-activity)을 참고하세요.
-- `tracker-panel`은 기존 Tracker Panel 안에 패키지의 `tracker` 뷰를 마운트하고 `chatId`, `chatMode`, `detached`를 받습니다. 두 번째 패널을 열지 말고 호스트 화면을 재사용하세요. 두 슬롯 모두 일반 기능 식별 정보와 현지화 속성을 받습니다.
+- `tracker-panel`은 기존 Tracker panel 안에 패키지의 `tracker` 뷰를 마운트하고 `chatId`, `chatMode`, `detached`를 받습니다. 두 번째 패널을 열지 말고 호스트 화면을 재사용하세요. 두 슬롯 모두 일반 기능 식별 정보와 현지화 속성을 받습니다.
 
-프롬프트 컨텍스트 기여는 여전히 `api.registerPromptContext`로 등록하고 `prompt-context` 권한이 필요합니다. 요청에는 이제 `targetCharacterIds`, `personaId`, `placedAgentTypes`(호환성을 위해 선택 사항)가 있습니다. `placedAgentTypes`는 프리셋이 이미 배치한 에이전트 데이터 섹션을 알려 컨텍스트 중복을 피하게 합니다. 호스트는 각 기여의 패키지 식별 정보를 `packageBlocks`에 보관해 해당 에이전트 섹션에 패키지 텍스트를 배치합니다. 대상별 텍스트를 반환하는 기여자는 주어진 대상 캐릭터 ID를 존중해야 합니다. Capability API 1.849부터 `api.registerPromptContext(contributor, { timeoutMs })`는 기본값인 2초보다 긴 최대 5초까지의 제한 시간을 요청할 수 있습니다([Capability API 1.849](#capability-api-1849-lorebook-management-for-packages) 참고). 1.849부터 요청은 재생성이나 스와이프 시 교체 대상 메시지인 `regenerateMessageId`도 함께 전달합니다. Engine 자체의 로어북 스캔은 이 메시지와 그 이후의 메시지를 모두 제외하므로, 채팅을 읽는 기여자도 마찬가지로 제외해야 합니다. 또한 World Maps가 채팅에 추가되어 있고 그 지도가 채팅의 모드에 속하면 `currentLocation`(`locationId`, 브레드크럼 `path`, 연결된 `lorebookEntryIds`)도 전달합니다. 로어북을 점유하는 패키지는 연결된 이 항목들도 직접 주입해야 합니다. 점유하면 Engine의 스캔에서도 그 항목들을 건너뛰기 때문입니다. Peek Prompt의 실시간 미리보기와 드라이런도 `preview: true`를 붙여 기여자를 호출합니다. 같은 텍스트를 반환하되 아무것도 기록하지 마세요.
+프롬프트 컨텍스트 기여는 여전히 `api.registerPromptContext`로 등록하고 `prompt-context` 권한이 필요합니다. 요청에는 이제 `targetCharacterIds`, `personaId`, `placedAgentTypes`(호환성을 위해 선택 사항)가 있습니다. `placedAgentTypes`는 프리셋이 이미 배치한 에이전트 데이터 섹션을 알려 컨텍스트 중복을 피하게 합니다. 호스트는 각 기여의 패키지 식별 정보를 `packageBlocks`에 보관해 해당 에이전트 섹션에 패키지 텍스트를 배치합니다. 대상별 텍스트를 반환하는 기여자는 주어진 대상 캐릭터 ID를 존중해야 합니다. Capability API 1.849부터 `api.registerPromptContext(contributor, { timeoutMs })`는 기본값인 2초보다 긴 최대 5초까지의 제한 시간을 요청할 수 있습니다([Capability API 1.849](#capability-api-1849-lorebook-management-for-packages) 참고). 1.849부터 요청은 재생성이나 스와이프 시 교체 대상 메시지인 `regenerateMessageId`도 함께 전달합니다. Engine 자체의 로어북 스캔은 이 메시지와 그 이후의 메시지를 모두 제외하므로, 채팅을 읽는 기여자도 마찬가지로 제외해야 합니다. 또한 World Maps가 채팅에 추가되어 있고 그 지도가 채팅의 모드에 속하면 `currentLocation`(`locationId`, 브레드크럼 `path`, 연결된 `lorebookEntryIds`)도 전달합니다. 로어북을 점유하는 패키지는 연결된 이 항목들도 직접 주입해야 합니다. 점유하면 Engine의 스캔에서도 그 항목들을 건너뛰기 때문입니다. Peek prompt의 실시간 미리보기와 드라이런도 `preview: true`를 붙여 기여자를 호출합니다. 같은 텍스트를 반환하되 아무것도 기록하지 마세요.
 
 서버 진입점은 `api.registerService("agent-runtime:<package-id>", service)`로 자체 후처리 수명 주기 서비스를 등록할 수도 있습니다. `agent-runtime` 권한이 필요하며 다른 패키지 ID로 등록하면 거부됩니다. 선택적 훅은 다음과 같습니다.
 
@@ -303,20 +303,20 @@ GM에게 허용되는 값을 알려 주는 것은 개략 페이로드입니다. 
 
 패키지가 선언한 모델 명령은 패키지가 `chat-write`를 선언하고 설치되어 준비된 경우에만 실행됩니다. 이 권한은 메시지, 채팅 메타데이터, roleplay 이벤트, 공간 스냅샷을 비롯해 패키지 영속성 API를 통한 쓰기도 제어합니다. `chat-read`는 채팅, 메시지, 게임 상태, 공간 스냅샷 읽기를 제어합니다. 영속성 트랜잭션과 채팅 잠금 안에서도 같은 검사가 적용되며 쓰기 권한이 읽기 권한을 암묵적으로 부여하지 않습니다. 엔진 자체의 영속성 호출은 계속 신뢰됩니다.
 
-설치 후 **Agent Organizer** (에이전트 관리) 상세 화면은 설치된 버전이 선언한 권한을 보여 줍니다. 카탈로그 버전이 다른 권한을 요청하면 별도로 표시합니다. 코드 설치나 업데이트에는 정확한 버전과 체크섬에 연결된 기존 승인이 계속 필요하며 모델 명령은 턴마다 별도 승인을 요청하지 않습니다.
+설치 후 **Agent organizer** (에이전트 관리) 상세 화면은 설치된 버전이 선언한 권한을 보여 줍니다. 카탈로그 버전이 다른 권한을 요청하면 별도로 표시합니다. 코드 설치나 업데이트에는 정확한 버전과 체크섬에 연결된 기존 승인이 계속 필요하며 모델 명령은 턴마다 별도 승인을 요청하지 않습니다.
 
 이는 API 검사이며 JavaScript 샌드박스가 아닙니다. 네트워크, 저장소, UI 권한은 접근 선언입니다. 패키지의 브라우저 및 서버 코드는 신뢰된 코드로 남아 호스트 환경에 접근할 수 있으므로 신뢰하는 패키지만 설치하세요. 파일 제공 가능 여부가 아니라 준비 상태를 검사하므로 업데이트 후 패키지가 `restart-required` 상태가 되면 엔진을 다시 시작할 때까지 해당 명령을 해석하지 않습니다.
 
 ### Capability API 1.17: 첫 턴 전에 Experience 준비
 
-`game-surface` 패키지는 스키마 버전 2와 Capability API 1.17에서 `contributions.gameSurface.prepareBeforeStart: true`를 선언할 수 있습니다. Engine은 게임이 준비 상태가 되면 **Start Game**(게임 시작)을 활성화하기 전에 해당 화면을 마운트합니다. 클래식 게임과 이 플래그가 없는 패키지는 기존 시작 흐름을 유지합니다.
+`game-surface` 패키지는 스키마 버전 2와 Capability API 1.17에서 `contributions.gameSurface.prepareBeforeStart: true`를 선언할 수 있습니다. Engine은 게임이 준비 상태가 되면 **Start game**(게임 시작)을 활성화하기 전에 해당 화면을 마운트합니다. 클래식 게임과 이 플래그가 없는 패키지는 기존 시작 흐름을 유지합니다.
 
 이 옵션을 사용하는 기본 화면에는 두 가지 속성이 추가됩니다.
 
 - `startup: boolean`은 플레이어가 **Continue**(계속)로 Engine 도입부를 마칠 때까지 true로 유지됩니다. 그동안 월드 시뮬레이션과 플레이어 행동을 일시 중지하세요.
 - `setStartupReady(context: string | null): void`는 준비 상태를 알립니다. 로딩, 저장 또는 오류 복구 중에는 `null`을 보내세요. 실제 월드가 영구 저장되고 사용 가능한 상태가 된 뒤에만 문자열을 보내세요. 빈 문자열은 추가 컨텍스트 없이 시작하도록 허용합니다.
 
-호스트는 준비 완료 문자열을 받을 때까지 **Start Game**, 위젯 준비 확인, 첫 턴 재시도를 차단합니다. 차단된 동안에도 패키지 자체의 로딩 및 오류·재시도 화면은 표시됩니다. 준비가 끝나면 패키지는 일반 Engine 도입부 뒤에 숨겨집니다. **Continue**를 누르면 일반 화면이 열리며 다시 마운트될 수 있습니다. 월드 준비가 멱등성을 유지하도록 하고, 다시 생성하는 대신 저장된 상태를 복원하세요. 도입부를 이미 마친 게임으로 돌아오면 시작 준비를 반복하지 않습니다.
+호스트는 준비 완료 문자열을 받을 때까지 **Start game**, 위젯 준비 확인, 첫 턴 재시도를 차단합니다. 차단된 동안에도 패키지 자체의 로딩 및 오류·재시도 화면은 표시됩니다. 준비가 끝나면 패키지는 일반 Engine 도입부 뒤에 숨겨집니다. **Continue**를 누르면 일반 화면이 열리며 다시 마운트될 수 있습니다. 월드 준비가 멱등성을 유지하도록 하고, 다시 생성하는 대신 저장된 상태를 복원하세요. 도입부를 이미 마친 게임으로 돌아오면 시작 준비를 반복하지 않습니다.
 
 시작 컨텍스트는 **8,000자**로 제한됩니다. 유효하지 않거나 너무 긴 컨텍스트는 시작을 차단한 상태로 오류를 표시합니다. 호스트가 월드의 사실을 잘라 내지는 않습니다. 준비된 시작 위치와 실제로 그곳에 있는 캐릭터를 간결하게 설명하세요. Engine은 이 텍스트를 `game_start` 소스로 기존 첫 턴 `generationGuide`에 추가하므로 도입부가 실제로 존재하는 월드를 사용합니다. 이후 턴의 컨텍스트를 등록하는 것은 아닙니다. 이후에는 패키지의 일반 프롬프트 기여나 턴 생성 컨텍스트를 계속 사용하세요.
 
@@ -397,9 +397,9 @@ if (result && (result.answers.danger ?? 0) >= result.threshold) {
 
 모든 사용처는 Decision 모델이 없는 사용자를 고려해 설계하세요. 답이 없는 문은 아니요로 읽으므로 `{{else}}` 분기나 아무것도 없는 상태가 합리적인 기본값이어야 합니다. Jev를 필수로 요구하지 말고 일반적인 Decision 모델을 대상으로 작성하세요. 로컬 채팅 모델과 다른 지원 백엔드도 같은 구문을 쓰지만 답은 다를 수 있습니다. 특정 점수, 요청 횟수 또는 캐시된 답에 의존하기 전에 [임계값](../connections/decision-models.md#thresholds)과 [제한과 비용](../prompts/conditional-prompts.md#limits-and-cost)을 확인하세요.
 
-### Game Mode Experience 개발자를 위한 참고
+### Game mode Experience 개발자를 위한 참고
 
-Engine 전투는 일반 적의 행동을 자체 결정합니다. GM 쪽의 보스가 아닌 모든 적은 기술과 클래스에 따른 역할(bruiser, bulwark, skirmisher, marksman, spellcaster, supporter, controller), 직접 지정하지 않으면 레벨에 따른 숙련도(novice, trained, veteran, master), reckless, cautious, opportunistic, protective 같은 기질을 받습니다. 적 자체의 데이터나 GM의 힌트가 달리 지정하지 않으면 beast는 instinct로, 그 밖의 모든 적은 tactical로 행동합니다. Engine 코드는 모델 호출 없이 시드로 이를 선택하고 게임 난이도는 성향대로 행동하는 일관성을 바꿉니다. 작성된 보스는 GM이 모델 호출로 지휘합니다. 게임에서 해당 옵션을 켜면 이름 있는 적과 천재적인 적도, 규칙 집합이 요구하면 모든 적도 GM이 지휘합니다. [Game Mode 전투 AI](game-combat-ai.md)를 참고하세요.
+Engine 전투는 일반 적의 행동을 자체 결정합니다. GM 쪽의 보스가 아닌 모든 적은 기술과 클래스에 따른 역할(bruiser, bulwark, skirmisher, marksman, spellcaster, supporter, controller), 직접 지정하지 않으면 레벨에 따른 숙련도(novice, trained, veteran, master), reckless, cautious, opportunistic, protective 같은 기질을 받습니다. 적 자체의 데이터나 GM의 힌트가 달리 지정하지 않으면 beast는 instinct로, 그 밖의 모든 적은 tactical로 행동합니다. Engine 코드는 모델 호출 없이 시드로 이를 선택하고 게임 난이도는 성향대로 행동하는 일관성을 바꿉니다. 작성된 보스는 GM이 모델 호출로 지휘합니다. 게임에서 해당 옵션을 켜면 이름 있는 적과 천재적인 적도, 규칙 집합이 요구하면 모든 적도 GM이 지휘합니다. [Game mode 전투 AI](game-combat-ai.md)를 참고하세요.
 
 전투 처리에 Decision 모델을 넣기 전에 기본 Engine 전투가 이미 필요한 동작을 하는지 확인하세요. 특정 성격이 필요한 적은 우선 맞는 숙련도와 기질을 주세요. 적의 매 턴마다 Decision을 수행하면 모델 작업과 시간 제한이 추가되고, 호스팅 백엔드는 네트워크 요청과 비용도 추가합니다. 사용자가 설정하지 않았을 수 있는 모델의 답에 전투가 의존하므로, 답이 없을 때의 합리적인 대체 동작도 필요합니다.
 
@@ -421,7 +421,7 @@ Engine 전투는 일반 적의 행동을 자체 결정합니다. GM 쪽의 보�
 
 공식 카탈로그는 스키마로 검증하고 버전을 매긴 JSON 문서이며 HTTPS로 다운로드합니다. 릴리스 항목마다 변하지 않는 아티팩트 URL, SHA-256 다이제스트, 바이트 크기, 엔진 호환 정보, 권한, 실행에 다시 시작이 필요한지 여부가 들어 있습니다. 규칙 집합 항목은 `locales`에 언어별 언어 팩을 나열할 수도 있습니다(Capability API 1.811). 각 팩에는 자체 URL, SHA-256 다이제스트와 바이트 크기, 스토어 카드의 번역된 이름과 설명이 포함됩니다. Engine은 규칙 집합을 설치한 뒤 현재 언어의 팩만 가져오며, 언어가 바뀔 때마다 다시 가져옵니다(`POST /api/capability-packages/rulesets/language`, 페이지가 열릴 때와 변경될 때마다 페이지에서 전송). 해당 팩을 설치된 버전과 함께 보관하고 나머지 팩은 제거합니다. [규칙 집합 작성하기](../extending/writing-rulesets.md)를 참고하세요.
 
-업데이트에는 사용자의 동의가 필요합니다. 업그레이드한 설치의 예전 내장 기능을 유지하는 일회성 마이그레이션([호환성 마이그레이션](#compatibility-migration) 참고)을 제외하면, 시작할 때 패키지를 다운로드하거나 설치하는 일은 없습니다. `GET /api/capability-packages/updates/pending`은 카탈로그 버전이 더 새롭고 실행 중인 엔진 및 Capability API와 호환되는 설치된 공식 패키지를 나열하되, 사용자가 이미 거절한 버전은 뺍니다. 클라이언트는 이를 **Agent updates available**(에이전트 업데이트 있음) 안내 하나로 보여 줍니다. 이 안내 창은 선택한 각 업데이트를 제시된 버전과 아티팩트 SHA-256에 고정해 일반 설치 파이프라인으로 설치합니다. 선택하지 않은 업데이트는 **Not now**와 같은 방식으로 거절됩니다. **Not now**(나중에)는 거절한 버전을 `DATA_DIR/capability-packages/update-decisions-v1.json`에 기록하므로(`POST /api/capability-packages/updates/decline`) 그 버전은 다시 제시되지 않지만, 더 새 버전은 제시됩니다. 어느 쪽이든 **Agent Organizer (에이전트 관리)**의 **Update**는 계속 쓸 수 있습니다. 실패는 패키지 단위로 격리합니다. 카탈로그에 연결하지 못하거나 검증에 실패해도 이미 있는 파일과 레지스트리 상태는 그대로 쓸 수 있고, 서버 런타임 준비에 실패하면 이전 버전으로 되돌리는 경로를 탑니다.
+업데이트에는 사용자의 동의가 필요합니다. 업그레이드한 설치의 예전 내장 기능을 유지하는 일회성 마이그레이션([호환성 마이그레이션](#compatibility-migration) 참고)을 제외하면, 시작할 때 패키지를 다운로드하거나 설치하는 일은 없습니다. `GET /api/capability-packages/updates/pending`은 카탈로그 버전이 더 새롭고 실행 중인 엔진 및 Capability API와 호환되는 설치된 공식 패키지를 나열하되, 사용자가 이미 거절한 버전은 뺍니다. 클라이언트는 이를 **Agent updates available**(에이전트 업데이트 있음) 안내 하나로 보여 줍니다. 이 안내 창은 선택한 각 업데이트를 제시된 버전과 아티팩트 SHA-256에 고정해 일반 설치 파이프라인으로 설치합니다. 선택하지 않은 업데이트는 **Not now**와 같은 방식으로 거절됩니다. **Not now**(나중에)는 거절한 버전을 `DATA_DIR/capability-packages/update-decisions-v1.json`에 기록하므로(`POST /api/capability-packages/updates/decline`) 그 버전은 다시 제시되지 않지만, 더 새 버전은 제시됩니다. 어느 쪽이든 **Agent organizer (에이전트 관리)**의 **Update**는 계속 쓸 수 있습니다. 실패는 패키지 단위로 격리합니다. 카탈로그에 연결하지 못하거나 검증에 실패해도 이미 있는 파일과 레지스트리 상태는 그대로 쓸 수 있고, 서버 런타임 준비에 실패하면 이전 버전으로 되돌리는 경로를 탑니다.
 
 릴리스 노트는 설명 대상인 `catalog.json` 옆에 `notes.json`으로 게시하며, 카탈로그 항목이나 매니페스트 안에는 절대 넣지 않습니다. 오래된 엔진은 모르는 키가 있는 카탈로그 항목을 버리기 때문입니다. 대기 중인 각 업데이트에는 설치된 버전 다음부터 제시된 버전까지 모든 버전의 노트가 최신순으로 `releaseNotes`에 담기며, 그중 하나라도 사용자가 알아챌 변경으로 표시되어 있으면 `releaseHighlight`가 true입니다. 노트는 일반 텍스트이며 Markdown이나 HTML로 렌더링하지 않습니다.
 
@@ -452,7 +452,7 @@ Engine 전투는 일반 적의 행동을 자체 결정합니다. GM 쪽의 보�
 
 매니페스트는 호스트가 해당 진입점을 안전하게 다시 불러올 수 없을 때만 `restartRequired`를 선언할 수 있습니다. 즉시 활성화에 성공하면 `Agent installed. It is ready to use.`라고 안내합니다. 다시 시작이 필요하면 `Agent installed. Restart Marinara Engine to finish setup.`이라고 안내합니다.
 
-턴제 게임 패키지는 즉시 다시 불러올 수 있습니다. 설치하면 서버 엔진과 수동 슬래시 실행 명령어가 바로 등록되고, 제거하면 엔진을 다시 시작하지 않아도 런타임이 분리됩니다. 채팅별 **Conversation Commands**(Conversation 명령어) 설정은 캐릭터가 패키지의 숨은 명령을 내보낼 수 있는지만 제어할 뿐, 직접 입력하는 슬래시 실행 명령어까지 막지는 않습니다. 현재 공식 턴제 게임 매니페스트는 2.3.2 이전 엔진과의 호환을 위해 예전의 다시 시작 표시를 보수적으로 그대로 두고 있습니다. 2.3.2부터 엔진은 `turn-game` 종류를 인식해 안전하게 즉시 활성화하고, 패키지를 바로 쓸 수 있는 활성 상태로 반환합니다.
+턴제 게임 패키지는 즉시 다시 불러올 수 있습니다. 설치하면 서버 엔진과 수동 슬래시 실행 명령어가 바로 등록되고, 제거하면 엔진을 다시 시작하지 않아도 런타임이 분리됩니다. 채팅별 **Conversation commands**(Conversation 명령어) 설정은 캐릭터가 패키지의 숨은 명령을 내보낼 수 있는지만 제어할 뿐, 직접 입력하는 슬래시 실행 명령어까지 막지는 않습니다. 현재 공식 턴제 게임 매니페스트는 2.3.2 이전 엔진과의 호환을 위해 예전의 다시 시작 표시를 보수적으로 그대로 두고 있습니다. 2.3.2부터 엔진은 `turn-game` 종류를 인식해 안전하게 즉시 활성화하고, 패키지를 바로 쓸 수 있는 활성 상태로 반환합니다.
 
 ### 디스크 사용량: 런타임 사본과 보관 버전
 
@@ -608,10 +608,10 @@ export async function activate({ api }) {
 | `/api/gallery/file/<chat id>/<name>` | 채팅 갤러리의 이미지 | `chat-read` |
 | `/api/characters/<id>/gallery/file/<name>` | 캐릭터 갤러리의 이미지 | 없음 |
 | `/api/characters/personas/<id>/gallery/file/<name>` | 페르소나 갤러리의 이미지 | 없음 |
-| `/api/global-gallery/file/<name>` | Global Gallery의 이미지 | 없음 |
+| `/api/global-gallery/file/<name>` | Global gallery의 이미지 | 없음 |
 | `/sprites/<path>` | 앱과 함께 제공되는 스프라이트(예: `/sprites/mari/Mari_profile.png`) | 없음 |
 
-이 호출은 Engine 자체 파일 라우트와 같은 확인을 합니다. 링크를 따라간 뒤에도 파일이 데이터 폴더(함께 제공되는 스프라이트라면 앱 자체의 폴더) 안에 있어야 하고, 바이트가 확장자와 맞는 PNG, JPEG, WebP, GIF, AVIF 이미지여야 합니다. 갤러리 이미지는 갤러리에 항목이 없더라도 소유자의 폴더나 갤러리의 공유 폴더에서 읽습니다. 완전한 `https://` 주소 같은 다른 URL은 `null`을 반환합니다. `chat-read`가 없으면 채팅의 이미지를 읽을 때 메시지를 읽을 때처럼 오류가 발생합니다. 카드나 Global Gallery의 이미지는 `api.runtime.resources`, `api.runtime.sprites`처럼 권한이 필요하지 않습니다.
+이 호출은 Engine 자체 파일 라우트와 같은 확인을 합니다. 링크를 따라간 뒤에도 파일이 데이터 폴더(함께 제공되는 스프라이트라면 앱 자체의 폴더) 안에 있어야 하고, 바이트가 확장자와 맞는 PNG, JPEG, WebP, GIF, AVIF 이미지여야 합니다. 갤러리 이미지는 갤러리에 항목이 없더라도 소유자의 폴더나 갤러리의 공유 폴더에서 읽습니다. 완전한 `https://` 주소 같은 다른 URL은 `null`을 반환합니다. `chat-read`가 없으면 채팅의 이미지를 읽을 때 메시지를 읽을 때처럼 오류가 발생합니다. 카드나 Global gallery의 이미지는 `api.runtime.resources`, `api.runtime.sprites`처럼 권한이 필요하지 않습니다.
 
 <a id="save-a-picture-as-a-chats-avatar"></a>
 
@@ -776,7 +776,7 @@ const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
 
 ## 카탈로그 화면
 
-**Agents**(에이전트) 패널에는 Characters 패널과 Personas 패널에서 Card Browser를 여는 `Download` 버튼에 대응하는 `Agent Organizer` 컨트롤이 있습니다. 이 컨트롤을 누르면 전체 화면 라이브러리가 열리고, 검색, 패키지 종류, 호환 정보, 설치/업데이트 상태, 권한, 저장 공간 사용량, 문서, 제거 컨트롤을 화면 크기에 맞춰 보여 줍니다.
+**Agents**(에이전트) 패널에는 Characters 패널과 Personas 패널에서 Card browser를 여는 `Download` 버튼에 대응하는 `Agent organizer` 컨트롤이 있습니다. 이 컨트롤을 누르면 전체 화면 라이브러리가 열리고, 검색, 패키지 종류, 호환 정보, 설치/업데이트 상태, 권한, 저장 공간 사용량, 문서, 제거 컨트롤을 화면 크기에 맞춰 보여 줍니다.
 
 데스크톱에서는 스토어 페이지 옆의 사이드바에 검색, 모드 필터, 섹션을 보여 줍니다. 모바일에서는 페이지 위에 검색, 모드 필터, 섹션 칩을 보여 줍니다. 에이전트 페이지가 목록을 대신하며, 명확한 뒤로 가기와 손가락으로 누르기 쉬운 크기의 조작 버튼을 제공합니다. 비어 있음, 오프라인, 호환되지 않음, 다운로드 손상, 설치 중단, 업데이트, 롤백, 다시 시작 필요 상태도 모두 완전히 지원합니다.
 
@@ -965,7 +965,7 @@ difficulty?, onSuccess: "none" | "half" } }`입니다. 각각 따로 굴리고 �
 
 1.20과 마찬가지로 버전 선언이 필수이며, 카탈로그가 매니페스트가 아니라 규칙 집합 파일 안에 있으므로 검사도 두 부분으로 나뉩니다. `catalogs/<id>.json` 자산을 선언하려면 1.21이 필요하고, `catalogs` 키가 있는 `ruleset.json`은 매니페스트가 그보다 낮게 선언하면 설치 시 거부됩니다. 오래된 Engine의 엄격한 스키마도 어차피 규칙 집합 파일 전체를 거부하기 때문입니다. 이전처럼 권한은 필요 없습니다.
 
-### Capability API 1.20: Game Mode 규칙 집합
+### Capability API 1.20: Game mode 규칙 집합
 
 규칙 집합은 검증된 데이터로 표현한 게임 규칙입니다. Engine이 이미 구현한 판정 방식, 정해진 기본 요소 집합으로 선언한 캐릭터 시트, 휴식, Game Master 프롬프트용 지침으로 이루어집니다. 패키지는 이를 예약 파일명 자산 `ruleset.json`으로 배포하며, `gm-verbs.json`과 똑같이 관례로 찾습니다. `contributions.assets.paths`에 나열하고 `files[]`에서 해시로 고정합니다.
 
@@ -984,7 +984,7 @@ difficulty?, onSuccess: "none" | "half" } }`입니다. 각각 따로 굴리고 �
 
 예시는 규칙 집합에 중요한 키만 보여 줍니다. 일반 매니페스트 필드(`name`, `version`, `description`, `engine`, `builtAgainst`)는 여전히 필수입니다.
 
-규칙 집합 패키지에는 권한, 서버나 클라이언트 진입점, 에이전트가 필요 없습니다. 종류와 자산은 함께 갑니다. `ruleset` 종류의 패키지는 `ruleset.json`을 나열해야 하고, `ruleset.json`을 나열한 패키지는 그 종류를 선언해야 하므로, 규칙 집합이 다른 종류에 섞여 들어올 수 없습니다. 파일 안의 어떤 것도 실행되지 않습니다. 표현식 문자열이 없으며, 어떤 판정 방식으로도 표현할 수 없는 메커니즘은 규칙 집합이 할 수 있는 일이 아니라 새 판정 방식을 추가하는 Engine 변경입니다. 형식은 작성자 가이드인 [`writing-rulesets.md`](../extending/writing-rulesets.md)에, 이를 읽는 코드는 [Game Mode 아키텍처](game-mode-architecture.md)에 문서화되어 있습니다.
+규칙 집합 패키지에는 권한, 서버나 클라이언트 진입점, 에이전트가 필요 없습니다. 종류와 자산은 함께 갑니다. `ruleset` 종류의 패키지는 `ruleset.json`을 나열해야 하고, `ruleset.json`을 나열한 패키지는 그 종류를 선언해야 하므로, 규칙 집합이 다른 종류에 섞여 들어올 수 없습니다. 파일 안의 어떤 것도 실행되지 않습니다. 표현식 문자열이 없으며, 어떤 판정 방식으로도 표현할 수 없는 메커니즘은 규칙 집합이 할 수 있는 일이 아니라 새 판정 방식을 추가하는 Engine 변경입니다. 형식은 작성자 가이드인 [`writing-rulesets.md`](../extending/writing-rulesets.md)에, 이를 읽는 코드는 [Game mode 아키텍처](game-mode-architecture.md)에 문서화되어 있습니다.
 
 버전 선언이 필수입니다. 규칙 집합 패키지는 그것을 읽지 못하는 Engine에서 아무 일도 하지 않으므로, `ruleset.json`을 나열한 매니페스트는 Capability API 1.20을 선언해야 하며 오래된 Engine은 설치를 명확하게 거부합니다.
 
@@ -1000,7 +1000,7 @@ Engine은 두 아바타 에이전트 `2d-avatars`(PNGTuber 스프라이트와 �
 
 ### Capability API 1.72: Experience의 지도 팩
 
-Game 마법사로 설정하는 `game-surface` 패키지(`gameSurface.setup`, 1.18)는 스키마 버전 2와 Capability API 1.72로 지도 팩을 함께 배포할 수 있습니다. 지도 팩에는 자체 세계관 키트, 그 키트로 미리 만든 월드, 자체 타일 팩이 들어갑니다. 각각은 Game Mode와 Pixelforge가 이미 읽고 쓰는 공유 파일(`.worldkit.json` 하나, `.world.json` 파일들, `.tilepack.json` 하나)이며, 동시에 선언되고 해시가 고정된 에셋입니다.
+Game 마법사로 설정하는 `game-surface` 패키지(`gameSurface.setup`, 1.18)는 스키마 버전 2와 Capability API 1.72로 지도 팩을 함께 배포할 수 있습니다. 지도 팩에는 자체 세계관 키트, 그 키트로 미리 만든 월드, 자체 타일 팩이 들어갑니다. 각각은 Game mode와 Pixelforge가 이미 읽고 쓰는 공유 파일(`.worldkit.json` 하나, `.world.json` 파일들, `.tilepack.json` 하나)이며, 동시에 선언되고 해시가 고정된 에셋입니다.
 
 ```json
 {
@@ -1048,7 +1048,7 @@ Engine은 검증된 에셋 경로로 파일을 읽고(파일마다 선언 크기
 }
 ```
 
-각 트랙도 선언된 에셋이며, 지정한 모든 트랙 ID는 `tracks` 중 하나여야 합니다. `places`의 장소는 팩의 월드 중 하나에 있는 장소를 ID로 지정합니다. 전투 밖에서는 해당 장소의 트랙, 없으면 파티가 속한 가장 가까운 상위 장소의 트랙, 그것도 없으면 `default`를 재생합니다. 전투 중에는 `combat`을 재생합니다. 스토리의 `music` 동작([Game Mode 스토리 스크립트 작성하기](writing-story-scripts.md) 참고)은 이 모든 음악보다 우선해 트랙 하나를 재생하며, 동작이 끝날 때까지 유지됩니다. 해당 설정이 모두 없으면 Engine 자체 음악을 재생합니다. 플레이어가 직접 음악 소스(Music DJ, Spotify)를 골랐다면 그것을 듣습니다. 플레이어의 선택이 항상 우선합니다.
+각 트랙도 선언된 에셋이며, 지정한 모든 트랙 ID는 `tracks` 중 하나여야 합니다. `places`의 장소는 팩의 월드 중 하나에 있는 장소를 ID로 지정합니다. 전투 밖에서는 해당 장소의 트랙, 없으면 파티가 속한 가장 가까운 상위 장소의 트랙, 그것도 없으면 `default`를 재생합니다. 전투 중에는 `combat`을 재생합니다. 스토리의 `music` 동작([Game mode 스토리 스크립트 작성하기](writing-story-scripts.md) 참고)은 이 모든 음악보다 우선해 트랙 하나를 재생하며, 동작이 끝날 때까지 유지됩니다. 해당 설정이 모두 없으면 Engine 자체 음악을 재생합니다. 플레이어가 직접 음악 소스(Music DJ, Spotify)를 골랐다면 그것을 듣습니다. 플레이어의 선택이 항상 우선합니다.
 
 #### Capability API 1.346: 인물
 
@@ -1234,7 +1234,7 @@ Experience에서 직접 만든 지도는 라이브러리의 동굴, 지하 묘�
 
 ### Capability API 1.373: Experience 파일
 
-그림, 음악, 데이터만 담는 Experience는 패키지 zip 대신 `<id>.experience.json` 파일 하나로 전달할 수 있습니다. 플레이어는 Game 마법사의 Experiences 구역에서 **Import an Experience file**로 가져오며, 에이전트 카탈로그는 필요하지 않습니다.
+그림, 음악, 데이터만 담는 Experience는 패키지 zip 대신 `<id>.experience.json` 파일 하나로 전달할 수 있습니다. 플레이어는 Game 마법사의 Experiences 구역에서 **Import an experience file**로 가져오며, 에이전트 카탈로그는 필요하지 않습니다.
 
 매니페스트의 `kind`는 `"kind": ["experience"]`만 담고, `capabilityApi` 1.373 이상이 필요하며 코드를 담지 않습니다. `entrypoints`는 `{}`, `permissions`는 빈 값이고, `restartRequired`나 `prepareBeforeStart`는 없으며 `contributions.slots`는 정확히 `["game-surface"]`입니다. `files`의 모든 파일은 `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.ogg`, `.mp3`, `.wav`, `.json` 중 하나입니다. 패키지는 자체 게임 화면을 그리지 않으며, Experience는 `gameSurface` 기여(설정, 지도, 월드, 생물 팩, 음악)를 통해 동작합니다.
 
@@ -1253,7 +1253,7 @@ Experience에서 직접 만든 지도는 라이브러리의 동굴, 지하 묘�
 - `files`는 매니페스트의 `files`에 있는 각 경로를 표준 base64로 인코딩한 바이트에 매핑합니다(패딩은 끝에만 있으며 안에 공백이나 줄바꿈은 없음). 나열된 모든 파일이 정확히 한 번씩 나타나고 그 밖의 파일은 없어야 합니다.
 - 경로는 이스케이프 없이 쓰므로 따옴표, 역슬래시, 제어 문자, 짝이 없는 서로게이트가 있는 경로는 거부합니다.
 
-무엇이든 보내기 전에 마법사는 파일 시작부터 매니페스트 끝까지만 읽고 검토 화면을 보여 줍니다. 이름, 버전, 설명, 가져오기 크기, 그중 그림·음악·데이터의 비중, Import와 Don't Import가 표시됩니다. 가져오기는 파일을 `POST /api/capability-packages/experience-file`로 보냅니다(콘텐츠 타입 `application/vnd.marinara.experience+json`). 서버는 수신하면서 파일을 읽고 각 파일을 임시 폴더에 쓴 뒤 크기와 `sha256`을 매니페스트와 대조합니다. 일치하지 않는 파일, 누락되거나 추가된 파일, 중간에 잘린 파일, 설치된 것보다 이전 버전이면 거부하고 기록한 것은 아무것도 보관하지 않습니다.
+무엇이든 보내기 전에 마법사는 파일 시작부터 매니페스트 끝까지만 읽고 검토 화면을 보여 줍니다. 이름, 버전, 설명, 가져오기 크기, 그중 그림·음악·데이터의 비중, Import와 Don't import가 표시됩니다. 가져오기는 파일을 `POST /api/capability-packages/experience-file`로 보냅니다(콘텐츠 타입 `application/vnd.marinara.experience+json`). 서버는 수신하면서 파일을 읽고 각 파일을 임시 폴더에 쓴 뒤 크기와 `sha256`을 매니페스트와 대조합니다. 일치하지 않는 파일, 누락되거나 추가된 파일, 중간에 잘린 파일, 설치된 것보다 이전 버전이면 거부하고 기록한 것은 아무것도 보관하지 않습니다.
 
 각 파일의 내용은 확장자와 일치해야 합니다. 그림은 캐릭터 카드 가져오기에 사용하는 시그니처 검사(`isAllowedImageBuffer`)를 통과해야 하며 확장자가 나타내는 타입이어야 하므로, `.png`라는 이름의 페이지나 SVG는 거부합니다. 그림은 메타데이터를 제거하고 저장합니다. PNG는 그리는 데 필요한 청크만 남깁니다(`tEXt`, `zTXt`, `iTXt`, `eXIf`, `iCCP` 제외). JPEG는 JFIF와 Adobe를 제외한 APP 세그먼트 및 주석을 제거합니다(따라서 EXIF 방향은 유지하지 않음). GIF는 반복 횟수를 제외한 주석, 일반 텍스트, 애플리케이션 확장을 제거하고 WebP는 EXIF, XMP, ICC 청크를 제거합니다. 음악은 올바른 형식의 Ogg Vorbis나 Opus(모든 페이지의 체크섬 검사, 주석과 표지 그림은 제자리에서 비움), MP3(ID3와 APE 태그 제거), WAV(`fmt `, `fact`, `data` 청크만 유지)여야 합니다. 데이터 파일은 UTF-8 JSON이어야 합니다. 그림이나 소리의 끝 이후 내용은 제거합니다. 설치된 매니페스트에는 저장된 파일의 크기와 해시를 기록합니다. 카탈로그 업데이트처럼 새 버전이 설치된 버전을 교체합니다. Experience 파일은 ID가 같아도 다른 종류의 패키지를 교체할 수 없습니다.
 
@@ -1322,7 +1322,7 @@ if (typeof props.openCharacter === "function") props.openCharacter(characterId, 
 
 ### Capability API 1.66: 패키지 스레드에서 시작하는 장면
 
-Roleplay 장면은 보통 Conversation에서 분기합니다(`/scene`). 새 `scenes` 권한을 가진 패키지는 다이렉트 메시지 스레드 같은 자체 스레드를 대신 출발점으로 삼을 수 있습니다. 장면은 일반 장면 채팅입니다. 같은 플래너, 프롬프트 선호 대화 상자, 장면 지침, End Scene, Discard, Convert 컨트롤을 쓰며, 결말이 나면 같은 캐릭터 기억을 남깁니다. 스레드 쪽은 패키지가 소유합니다. 플래너가 읽는 내용, 장면이 진행되는 동안의 잠금, 요약을 어떻게 처리할지를 패키지가 정합니다.
+Roleplay 장면은 보통 Conversation에서 분기합니다(`/scene`). 새 `scenes` 권한을 가진 패키지는 다이렉트 메시지 스레드 같은 자체 스레드를 대신 출발점으로 삼을 수 있습니다. 장면은 일반 장면 채팅입니다. 같은 플래너, 프롬프트 선호 대화 상자, 장면 지침, End scene, Discard, Convert 컨트롤을 쓰며, 결말이 나면 같은 캐릭터 기억을 남깁니다. 스레드 쪽은 패키지가 소유합니다. 플래너가 읽는 내용, 장면이 진행되는 동안의 잠금, 요약을 어떻게 처리할지를 패키지가 정합니다.
 
 ```ts
 export async function activate({ api }) {
@@ -1351,7 +1351,7 @@ export async function activate({ api }) {
 
 - `startScene({ originId, prompt?, planHint?, plan?, data?, initiatorCharacterId?, initiatorName? })`는 장면 프롬프트 선호 대화 상자를 열고, 장면을 계획해 만든 다음 그 채팅을 엽니다. 장면을 직접 작성하려면 `plan`(이름, 설명, 숨겨진 시나리오, 첫 메시지, 장면 시스템 프롬프트, 등급, 관계 이력, 참여 안내, 배경, 출연진을 담은 `SceneFullPlan`)을 넘기세요. 그러면 대화 상자와 Engine 플래너를 건너뛰고 계획한 그대로 장면을 만듭니다. 결과는 `{ chatId }`이며, 사용자가 취소하거나 생성에 실패하면 `null`입니다(사용자에게는 이유가 표시됩니다). 이 헬퍼는 항상 패키지 자체 ID를 씁니다. 편의 기능일 뿐 보안 경계가 아닙니다. 장면 라우트는 어떤 패키지 ID든 받으므로 `getContext`는 어차피 그 스레드에서 플레이어가 볼 수 있는 내용만 반환해야 합니다.
 - `openChat(chatId)`는 채팅으로 이동합니다. 잠긴 스레드의 "Go to scene" 버튼에 씁니다.
-- `focusSceneOriginId`는 사용자가 장면에서 돌아올 때(Back, End Scene, Discard) 보여 줄 스레드입니다. 보여 준 뒤에는 `onFocusSceneOriginHandled()`를 호출하세요.
+- `focusSceneOriginId`는 사용자가 장면에서 돌아올 때(Back, End scene, Discard) 보여 줄 스레드입니다. 보여 준 뒤에는 `onFocusSceneOriginHandled()`를 호출하세요.
 
 알아 두어야 할 규칙은 다음과 같습니다.
 
@@ -1431,7 +1431,7 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 
 `api.registerLorebookProvider(handler, { timeoutMs })`를 쓰면 패키지가 로어북 항목을 반환해 Engine이 배치하도록 할 수 있습니다. 옵션 인수는 선택 사항입니다. `prompt-context`와 `chat-read` 권한(핸들러가 `scanMessages`로 메시지 텍스트를 받기 때문)과 현재 채팅에 대한 `registerLorebookClaims` 점유가 필요합니다. 선택적 메서드 지원 여부를 확인해 쓰거나, 패키지에 필수이면 Capability API 1.850을 선언하세요. 등록하면 정리 함수가 반환되며, 비활성화하면 제공자가 제거되고 종료된 활성화에서 시도한 등록은 거부됩니다.
 
-핸들러는 `(request, context)`를 받아 `{ entries, handledLorebookIds?, diagnostics? }`를 반환합니다. `request`에는 `chatId`, `chatMeta`, `characterIds`, `personaId`, `activeLorebookIds`, `excludedLorebookIds`, `scanMessages`, `presetOutletNames`, `previewOnly`, `generationTriggers`가 들어 있습니다. 여기서의 제외 목록에는 사용자 제외와 호스트 제외만 들어가며 패키지 점유는 포함되지 않습니다. `presetOutletNames`에는 활성화된 프리셋 섹션의 `{{outlet::name}}` 매크로에서 앞뒤 공백을 제거한 고유한 이름이 나열되며, 비활성화된 섹션과 그룹은 빠집니다. 이름은 대소문자를 구분합니다. `context`는 패키지와 버전을 식별하고 호출자의 기능 컨텍스트를 전달합니다. 각 제공자는 배열과 `chatMeta`를 포함해 `request`의 고유한 사본을 받으므로, 이를 수정해도 Engine 스캔이나 다른 제공자에 영향을 주지 않습니다. 점유 목록과 그 밖의 호스트 스캔 상태는 여기에 포함되지 않습니다. `request.mode`는 `chatMeta.chatMode`와 `chatMeta.mode`보다 우선하는 공식 채팅 모드입니다. `regenerateMessageId`는 스와이프가 교체하는 메시지를 가리키며, 대상이 없을 때(새 답변이나 프리셋 편집기 미리보기처럼 답변 자체가 없는 스캔)는 `undefined`가 아니라 항상 `null`입니다. `currentLocation`은 현재 모드가 소유한 지도가 없으면 null이고, 있으면 해석된 World Maps 위치의 `{ locationId, path, lorebookEntryIds }`를 담습니다. 미리보기도 `previewOnly: true`로 같은 제공자를 실행하므로, 핸들러는 상태를 기록하지 않고 선택한 항목을 반환해야 합니다. 제공자는 호스팅한 멀티플레이어 방이나 플레이어가 정확히 고른 항목 목록에서는 실행되지 않습니다. Conversation 채팅의 Peek Prompt는 로어북 제공자를 실행하지 않으므로(제공자 스캔을 넘기지 않음), 제공자 로어는 생성 시에는 포함되지만 거기서는 보이지 않습니다.
+핸들러는 `(request, context)`를 받아 `{ entries, handledLorebookIds?, diagnostics? }`를 반환합니다. `request`에는 `chatId`, `chatMeta`, `characterIds`, `personaId`, `activeLorebookIds`, `excludedLorebookIds`, `scanMessages`, `presetOutletNames`, `previewOnly`, `generationTriggers`가 들어 있습니다. 여기서의 제외 목록에는 사용자 제외와 호스트 제외만 들어가며 패키지 점유는 포함되지 않습니다. `presetOutletNames`에는 활성화된 프리셋 섹션의 `{{outlet::name}}` 매크로에서 앞뒤 공백을 제거한 고유한 이름이 나열되며, 비활성화된 섹션과 그룹은 빠집니다. 이름은 대소문자를 구분합니다. `context`는 패키지와 버전을 식별하고 호출자의 기능 컨텍스트를 전달합니다. 각 제공자는 배열과 `chatMeta`를 포함해 `request`의 고유한 사본을 받으므로, 이를 수정해도 Engine 스캔이나 다른 제공자에 영향을 주지 않습니다. 점유 목록과 그 밖의 호스트 스캔 상태는 여기에 포함되지 않습니다. `request.mode`는 `chatMeta.chatMode`와 `chatMeta.mode`보다 우선하는 공식 채팅 모드입니다. `regenerateMessageId`는 스와이프가 교체하는 메시지를 가리키며, 대상이 없을 때(새 답변이나 프리셋 편집기 미리보기처럼 답변 자체가 없는 스캔)는 `undefined`가 아니라 항상 `null`입니다. `currentLocation`은 현재 모드가 소유한 지도가 없으면 null이고, 있으면 해석된 World Maps 위치의 `{ locationId, path, lorebookEntryIds }`를 담습니다. 미리보기도 `previewOnly: true`로 같은 제공자를 실행하므로, 핸들러는 상태를 기록하지 않고 선택한 항목을 반환해야 합니다. 제공자는 호스팅한 멀티플레이어 방이나 플레이어가 정확히 고른 항목 목록에서는 실행되지 않습니다. Conversation 채팅의 Peek prompt는 로어북 제공자를 실행하지 않으므로(제공자 스캔을 넘기지 않음), 제공자 로어는 생성 시에는 포함되지만 거기서는 보이지 않습니다.
 
 모든 기여에는 반환하는 패키지가 점유한 `lorebookId`가 반드시 있어야 합니다. Engine은 점유하지 않은 기여에 대해 경고를 남기고 버립니다. `entryId`가 있으면 Engine은 활성화된 저장 항목을 찾아 그 로어북에 속하는지 확인합니다. 비활성화된 로어북, 항목, 상위 폴더, 제외된 소스 에이전트, 사용자 제외는 여전히 우선합니다. `entryId`가 없으면 `content`를 제공하세요. `id`와 `name`은 선택 사항이며, Engine은 인라인 ID에 패키지별 네임스페이스를 붙입니다. 인라인 기여 역시 존재하고 활성화되어 있으며 점유된 로어북이 필요하고 사용자 제외와 소스 제외를 따릅니다. 모든 기여는 로어북의 채팅 범위를 따릅니다. 원본 메시지 스와이프가 없거나 비활성 상태인 저장 항목은 제외됩니다.
 
@@ -1466,7 +1466,7 @@ Lorebook Manager처럼 그래프, 검색, 턴 후 업데이트 등 로어북을 
 
 - 리졸버는 동기식이고 가벼워야 하므로 패키지가 메모리에 유지하는 상태(예: 채팅 연결 정보)에서 응답하세요. 예외를 던지거나 프로미스를 반환하는 리졸버는 아무것도 점유하지 않습니다.
 - 채팅에는 아무것도 기록되지 않습니다. 패키지를 비활성화하거나 제거하면 점유가 끝나며, 패키지 컨텍스트가 실행되지 않는 호스팅한 멀티플레이어 방에서는 적용되지 않습니다.
-- 점유는 프롬프트를 구성하는 스캔(생성, 채팅의 Peek Prompt, 재시도, 로어북 테스트 스캔)과 거기서 에이전트가 읽는 로어북 컨텍스트에 적용됩니다. 프리셋 편집기의 자체 미리보기는 프롬프트를 직접 구성하고 패키지 컨텍스트를 실행하지 않으므로 점유된 로어북을 기본 스캔에 그대로 둡니다. Advanced Memory가 켜진 Roleplay 채팅은 예외입니다. 이 미리보기는 드라이런을 거치므로 패키지 컨텍스트가 실행되고 점유가 적용됩니다. 점유는 소속 여부 확인, `{{include::}}`, 에이전트 로어북 트리거, 사용자가 직접 고른 항목(Game 설정, Game 로어 선택)에서는 로어북을 숨기지 않습니다.
+- 점유는 프롬프트를 구성하는 스캔(생성, 채팅의 Peek prompt, 재시도, 로어북 테스트 스캔)과 거기서 에이전트가 읽는 로어북 컨텍스트에 적용됩니다. 프리셋 편집기의 자체 미리보기는 프롬프트를 직접 구성하고 패키지 컨텍스트를 실행하지 않으므로 점유된 로어북을 기본 스캔에 그대로 둡니다. Advanced memory가 켜진 Roleplay 채팅은 예외입니다. 이 미리보기는 드라이런을 거치므로 패키지 컨텍스트가 실행되고 점유가 적용됩니다. 점유는 소속 여부 확인, `{{include::}}`, 에이전트 로어북 트리거, 사용자가 직접 고른 항목(Game 설정, Game 로어 선택)에서는 로어북을 숨기지 않습니다.
 - 스캔은 기여자보다 먼저 실행되므로 점유된 로어북은 패키지만 주입합니다. 기여자가 예외를 던지거나, 시간 초과되거나, 턴이 실행될 때 등록되어 있지 않으면, Engine은 그 패키지가 점유한 로어북을 점유가 없었을 때와 같은 방식(키워드, 상시 항목, 현재 위치 항목. 임베딩과 판정문은 제외)으로 해당 턴 스캔의 남은 로어북 토큰 예산 안에서 다시 스캔해 패키지 텍스트가 들어갈 자리에 넣으므로 로어가 유실되지 않습니다. 그 턴에 다른 점유자가 전달한 로어북이나 1.850 로어북 제공자가 스캔에서 처리한 로어북(배치했거나 기본 스캔으로 되돌려 준 것)은 다시 스캔하지 않습니다. 복원된 항목은 그 턴의 항목으로 취급되어 Individual 그룹 턴에서는 다른 캐릭터로 제한된 항목을 여전히 제외하며 이미지도 포함됩니다. 예외가 하나 있습니다. 응답자마다 로어북을 스캔하는 Individual 그룹 대화에서는 그 턴에 재스캔하지 않습니다. 선택적 모델 호출이 실패해도 로컬 결과를 반환하세요. 대체 스캔은 안전망일 뿐입니다.
 - 채팅의 Lorebooks 섹션에서는 점유된 로어북에 "Handled by <package name>"이 표시됩니다. `GET /api/chats/:id/lorebook-claims`는 `{ claims: [{ packageId, packageName, lorebookIds }] }`를 반환합니다.
 
@@ -1625,7 +1625,7 @@ if (item) {
 
 `runtime.resources.listPersonas()`와 `createPersona()`는 `listCharacters()`가 캐릭터를 반환하는 것과 같은 방식으로 페르소나를 반환합니다.
 
-- `data`는 페르소나의 작성된 카드(CharacterData 객체)입니다. 이름, 설명, 성격, 시나리오, 대화 예시, 태그는 최상위에 있고, 배경 이야기, 외형, About Me, 색상, 이미지용 외형, 상태 바(`personaStats`)는 `data.extensions`에 있습니다.
+- `data`는 페르소나의 작성된 카드(CharacterData 객체)입니다. 이름, 설명, 성격, 시나리오, 대화 예시, 태그는 최상위에 있고, 배경 이야기, 외형, About me, 색상, 이미지용 외형, 상태 바(`personaStats`)는 `data.extensions`에 있습니다.
 - `comment`, `avatarPath`, `isActive`(저장된 텍스트 `"true"` / `"false"`), `createdAt`, `updatedAt`은 레코드에 있습니다.
 - `data.avatarPath`는 레코드의 `avatarPath`를 그대로 복사한 값이라서, 아직 평면 행을 읽는 패키지도 실제 초상화 경로를 얻습니다. 이것은 카드의 일부가 아니라 호환성을 위한 복사본이므로, `avatarPath`는 레코드에서 읽으세요.
 
@@ -1755,7 +1755,7 @@ const [queryVector] = (await embeddings?.embed([query], signal, "query")) ?? [];
 
 ### Capability API 1.820: 에이전트 활동에 패키지 표시하기
 
-`chat-activity` 슬롯은 채팅의 Agent activity(에이전트 활동) 패널에 자체 카드를 추가합니다. 채팅 서랍과 Tracker Panel에서 Agent activity 아이콘으로 여는 패널입니다. `contributions.slots`에 슬롯을 선언하고 `activity` 뷰를 등록하세요. Engine은 클라이언트 진입점이 있고 해당 채팅에서 실행하는 활성 패키지마다 요소 하나를 마운트합니다(패키지 ID가 채팅의 활성화된 에이전트 목록에 있어야 합니다). 에이전트 상태와 출력 뒤, 사용자 지정 에이전트의 저장된 출력 앞에 표시됩니다.
+`chat-activity` 슬롯은 채팅의 Agent activity(에이전트 활동) 패널에 자체 카드를 추가합니다. 채팅 서랍과 Tracker panel에서 Agent activity 아이콘으로 여는 패널입니다. `contributions.slots`에 슬롯을 선언하고 `activity` 뷰를 등록하세요. Engine은 클라이언트 진입점이 있고 해당 채팅에서 실행하는 활성 패키지마다 요소 하나를 마운트합니다(패키지 ID가 채팅의 활성화된 에이전트 목록에 있어야 합니다). 에이전트 상태와 출력 뒤, 사용자 지정 에이전트의 저장된 출력 앞에 표시됩니다.
 
 ```json
 { "contributions": { "slots": ["chat-activity"] } }
@@ -1767,7 +1767,7 @@ const [queryVector] = (await embeddings?.embed([query], signal, "query")) ?? [];
 
 #### 패키지가 작업 중이거나 주의가 필요함을 표시하기
 
-`__MARINARA_HOST__.stores.agent.getState().setPackageActivity(packageId, chatId, { busy?, alert? })`는 해당 채팅의 Agent activity 아이콘을 켭니다(`packageId`는 매니페스트의 `id`입니다). 채팅 서랍, 별도 창, Tracker Panel 등 아이콘이 어디에 있든 적용됩니다. 패키지가 하나라도 `busy: true`를 보고하면 채팅 자체 에이전트가 작업할 때처럼 아이콘이 회전하며, `alert: true`는 점을 표시합니다. 생략한 필드는 기존 값을 유지하며 두 값이 모두 false인 항목은 제거됩니다. 신호는 채팅별로 보관되므로 채팅을 전환하면 해당 채팅의 신호만 표시됩니다.
+`__MARINARA_HOST__.stores.agent.getState().setPackageActivity(packageId, chatId, { busy?, alert? })`는 해당 채팅의 Agent activity 아이콘을 켭니다(`packageId`는 매니페스트의 `id`입니다). 채팅 서랍, 별도 창, Tracker panel 등 아이콘이 어디에 있든 적용됩니다. 패키지가 하나라도 `busy: true`를 보고하면 채팅 자체 에이전트가 작업할 때처럼 아이콘이 회전하며, `alert: true`는 점을 표시합니다. 생략한 필드는 기존 값을 유지하며 두 값이 모두 false인 항목은 제거됩니다. 신호는 채팅별로 보관되므로 채팅을 전환하면 해당 채팅의 신호만 표시됩니다.
 
 ```ts
 const agent = globalThis.__MARINARA_HOST__?.stores.agent?.getState();
@@ -1799,9 +1799,9 @@ const states = (await api.runtime.persistence.listGameStates?.(chatId)) ?? [];
 
 <a id="capability-api-1391-advanced-memory-scene-summaries-and-the-memory-block"></a>
 
-### Capability API 1.391: Advanced Memory 장면 요약과 기억 블록
+### Capability API 1.391: Advanced memory 장면 요약과 기억 블록
 
-`persistence.listChatSummaries(chatId)`는 `advancedMemory`도 반환합니다. 이는 채팅에서 활성화되어 있고 완료된 Advanced Memory 장면 요약이며, 작성된 순서대로 정렬됩니다. 다시 요약한 장면은 끝으로 이동하므로 이야기 순서가 필요하면 `startMessageId`를 사용하세요. 각 요약에는 `id`, `sceneId`, `kind`(`"scene"`), `title`, `content`, `timeline`, `startMessageId`, `endMessageId`, `audienceCharacterIds`, `sourceFingerprint`, `updatedAt`, `memory`가 있습니다. 오래된 채팅에는 `sceneId`가 같은 한 장면의 복사본이 여러 개 있을 수 있습니다. 상시, 임시, 발췌 및 회고 레코드는 나열되지 않습니다.
+`persistence.listChatSummaries(chatId)`는 `advancedMemory`도 반환합니다. 이는 채팅에서 활성화되어 있고 완료된 Advanced memory 장면 요약이며, 작성된 순서대로 정렬됩니다. 다시 요약한 장면은 끝으로 이동하므로 이야기 순서가 필요하면 `startMessageId`를 사용하세요. 각 요약에는 `id`, `sceneId`, `kind`(`"scene"`), `title`, `content`, `timeline`, `startMessageId`, `endMessageId`, `audienceCharacterIds`, `sourceFingerprint`, `updatedAt`, `memory`가 있습니다. 오래된 채팅에는 `sceneId`가 같은 한 장면의 복사본이 여러 개 있을 수 있습니다. 상시, 임시, 발췌 및 회고 레코드는 나열되지 않습니다.
 
 `long-term-memory:runtime` 서비스에는 문단 하나 또는 `null`을 반환하는 선택적 메서드 `summaryMemoryInstruction()`를 추가할 수 있습니다. 채팅의 활성 에이전트 목록에 Long-Term Memory가 있으면 Engine은 장면 요약의 각 첫 단계 요청(여러 부분으로 나눈 장면은 각 부분의 요청)에 해당 문단을 덧붙이고, 같은 JSON 응답에 `"memory"` 문자열을 포함하도록 요청합니다. 이 문자열은 그대로 저장하고 `memory`로 반환합니다. Engine은 이를 파싱하지 않으므로 형식은 패키지가 정합니다. 여러 부분으로 요약한 장면은 각 부분의 블록을 빈 줄로 연결하여 받습니다. 요약을 합치는 요청에는 이 블록이 전달되지 않습니다. 문단은 최대 4,000자로 제한됩니다.
 
@@ -1914,7 +1914,7 @@ export async function activate({ api }) {
 - `list()`는 `{ name, summary?, inputs? }` 항목을 반환합니다. 이름은 문자, 숫자, `.`, `_`, `-`로 된 1~80자이며 다른 항목은 표시하지 않습니다. Mari가 읽는 `summary`와 `inputs`는 쉬운 말로 작성하세요. 처음 50개 동작만 보거나 실행할 수 있습니다. Mari는 동작당 입력을 최대 40개 보고 입력 이름은 80자, 각 텍스트는 300자로 자릅니다. `list()`가 5초 내 응답하지 않으면 패키지 동작을 생략합니다.
 - `run(name, input, { signal })`은 목록에 있는 이름과 최대 64,000자의 일반 JSON 객체로만 호출됩니다. 모델에서 온 입력이므로 작업 전에 자체 스키마로 검증하세요. `{ ok: true, value }` 또는 `{ ok: false, status?, error }`를 반환하며 Mari는 오류 텍스트 앞 2,000자를 봅니다. 사용자가 Mari를 중지하거나 5분이 지나면 `signal`이 취소됩니다. Engine도 기다리지 않으므로 작업을 중지하세요.
 - Engine은 Mari가 읽기 전에 `value`의 데이터 URL을 생략하고 긴 응답을 자릅니다. 파일 대신 ID와 짧은 텍스트를 반환하세요.
-- 목록 조회는 읽기 전용입니다. 모든 실행은 Mari Permissions Mode에서 변경으로 셉니다. Plan은 거부하고 Manual은 사용자의 Accept를 기다립니다. Engine은 패키지 동작을 미리 보거나 되돌릴 수 없어 **Undo**(되돌리기) 버튼이 있는 변경 카드를 표시하지 않습니다. 되돌리기 어려운 변경에는 자체 취소 동작을 제공하세요. 이 때문에 Plan은 읽기만 하는 동작도 거부합니다.
+- 목록 조회는 읽기 전용입니다. 모든 실행은 Mari Permissions mode에서 변경으로 셉니다. Plan은 거부하고 Manual은 사용자의 Accept를 기다립니다. Engine은 패키지 동작을 미리 보거나 되돌릴 수 없어 **Undo**(되돌리기) 버튼이 있는 변경 카드를 표시하지 않습니다. 되돌리기 어려운 변경에는 자체 취소 동작을 제공하세요. 이 때문에 Plan은 읽기만 하는 동작도 거부합니다.
 - 패키지를 비활성화하거나 제거하면 동작도 제거됩니다.
 
 매니페스트의 `capabilityApi`가 1.50보다 오래되면 `mari-actions`를 거부합니다.
@@ -1956,7 +1956,7 @@ export async function activate({ api }) {
 
 ### Capability API 1.35: 에이전트 Home 위젯
 
-에이전트 패키지는 Home 위젯 그리드에 최대 세 카드를 제공할 수 있습니다. Engine이 자동으로 배치하지는 않습니다. 사용자가 **Home Widgets**(홈 위젯) 창에서 추가하고 숨기고 복원하며, 카드는 그곳에서 에이전트 아래에 묶여 표시됩니다. 순서는 Home에서 끌어서 바꿉니다. Engine은 그리드, 프레임, 레이아웃을 담당하고 패키지는 카드 내부를 담당합니다.
+에이전트 패키지는 Home 위젯 그리드에 최대 세 카드를 제공할 수 있습니다. Engine이 자동으로 배치하지는 않습니다. 사용자가 **Home widgets**(홈 위젯) 창에서 추가하고 숨기고 복원하며, 카드는 그곳에서 에이전트 아래에 묶여 표시됩니다. 순서는 Home에서 끌어서 바꿉니다. Engine은 그리드, 프레임, 레이아웃을 담당하고 패키지는 카드 내부를 담당합니다.
 
 `home-widget` 슬롯과 위젯 정의를 함께 선언하세요.
 
@@ -1986,7 +1986,7 @@ export async function activate({ api }) {
 ```
 
 - `id`는 소문자 kebab-case이며 최대 64자, 패키지 안에서 고유해야 합니다.
-- `label`(1~80자)은 **Home Widgets** 창의 텍스트이고, `description`(최대 200자)은 카드에 전달됩니다. 언어 팩은 `localizations.<locale>.homeWidgets.<id>.label`과 `.description`으로 바꿀 수 있습니다.
+- `label`(1~80자)은 **Home widgets** 창의 텍스트이고, `description`(최대 200자)은 카드에 전달됩니다. 언어 팩은 `localizations.<locale>.homeWidgets.<id>.label`과 `.description`으로 바꿀 수 있습니다.
 - `size`는 `compact` 또는 `large`입니다. 큰 위젯은 그리드 공간을 더 차지합니다.
 - `icon`은 Engine 아이콘 이름(`activity`, `bell`, `calendar`, `chart`, `circle`, `clock`, `file`, `flame`, `heart`, `image`, `list`, `message`, `sparkles`, `star`, `zap`)입니다. `iconPath`는 패키지 이미지(`gif`, `jpg`, `jpeg`, `png`, `webp`)이며 `files[]`에 등록해야 합니다.
 - `accent`, `surface`, `header`는 Engine 표시 프리셋을 선택합니다.
@@ -2101,7 +2101,7 @@ Capability API **1.857**부터 `registerMusicSource(packageId, source)`를 쓰�
 음악 플레이어 자체가 될 수 있습니다. Engine은 이 소스를 음악 소스 선택기에 `package:<id>`로 표시하며,
 `<id>`는 Music DJ 에이전트 설정에 있는 그 패키지의 Music DJ 프롬프트 템플릿 이름이기도 합니다.
 그러면 Music DJ는 Spotify나 YouTube 도구 없이 실행되며 각 `local_music_control` 의도를 `source.play(intent)`에
-넘깁니다. Game Mode에서는 장면이 바뀔 때마다 Engine이 `source.setScene({ state, tier })`를 호출합니다.
+넘깁니다. Game mode에서는 장면이 바뀔 때마다 Engine이 `source.setScene({ state, tier })`를 호출합니다.
 소스는 `{ id, label, play(intent), stop() }`이며, 선택 사항으로 `setVolume(v)`, `setMuted(m)`,
 `setActive(active, chatId?)`, `setScene(scene)`을 더할 수 있습니다. 오디오와 플레이어 상태는 패키지가 관리하며,
 Engine은 공용 미니 플레이어를 표시하고 사용자가 고른 내용을 전달하기만 합니다. `registerMusicSource`는
@@ -2123,7 +2123,7 @@ Engine이 반환한 생성 결과 `{ tag, path }`는
 - `runtime.services.get(key)`는 패키지가 `api.registerService`로 등록한 서비스를 반환하고, 서비스가 없거나 공유방에서 생성하는 동안에는 `null`을 반환합니다. Engine 자체 레지스트리를 읽으므로 모든 패키지에서 같은 서비스를 봅니다. `agent-runtime:`과 `mari-actions:` 키는 항상 `null`을 반환합니다. 이 키는 Engine만 읽습니다. `hostOnly`로 등록한 서비스(Capability API 1.388)에 대해서도 소유자를 포함한 모든 패키지에 `null`을 반환합니다.
 - `runtime.commands.parse(content)`, `strip(content)`, `instructions()`는 Engine의 문법과 모든 패키지가 등록한 태그로 Conversation 명령을 읽습니다.
 - `runtime.logger.isLevelEnabled(level)`은 Engine 로거가 현재 그 수준의 로그를 기록하는지 알려 줍니다.
-- `runtime.persistence.patchChatMetadata(chatId, patch, { touchUpdatedAt })`는 Engine의 큐를 거치는 메타데이터 패치입니다. 채팅마다 큐가 하나씩 있으며 Engine 자체 쓰기 작업과 공유하고, 공유방 가드와 쓰기 순번을 사용합니다. 패치에 포함된 키는 해당 키를 바꾸고 다른 키는 모두 유지합니다. `patch`는 현재 메타데이터를 인자로 받는 함수일 수도 있습니다. 같은 채팅의 `withChatLock` 안에서는 그 잠금 안에서 실행됩니다. 그 안에서 만든 패치는 한 번에 하나씩 실행되며 각 패치는 이전 패치의 결과를 읽습니다. 모든 패치가 끝나면 잠금이 해제됩니다. 실행 중인 패치 함수가 기다리는 패치(예: `await wardrobe.setActive(...)`)는 그 함수 자체의 쓰기보다 먼저 기록되므로 변경한 키만 반환하세요. 그 안에서 `await` 없이 시작한 패치는 해당 쓰기와의 순서가 보장되지 않으므로 반드시 기다리세요. `updateChatMetadata`처럼, 더는 존재하지 않는 Global Gallery 이미지에 대한 새 참조를 거부합니다.
+- `runtime.persistence.patchChatMetadata(chatId, patch, { touchUpdatedAt })`는 Engine의 큐를 거치는 메타데이터 패치입니다. 채팅마다 큐가 하나씩 있으며 Engine 자체 쓰기 작업과 공유하고, 공유방 가드와 쓰기 순번을 사용합니다. 패치에 포함된 키는 해당 키를 바꾸고 다른 키는 모두 유지합니다. `patch`는 현재 메타데이터를 인자로 받는 함수일 수도 있습니다. 같은 채팅의 `withChatLock` 안에서는 그 잠금 안에서 실행됩니다. 그 안에서 만든 패치는 한 번에 하나씩 실행되며 각 패치는 이전 패치의 결과를 읽습니다. 모든 패치가 끝나면 잠금이 해제됩니다. 실행 중인 패치 함수가 기다리는 패치(예: `await wardrobe.setActive(...)`)는 그 함수 자체의 쓰기보다 먼저 기록되므로 변경한 키만 반환하세요. 그 안에서 `await` 없이 시작한 패치는 해당 쓰기와의 순서가 보장되지 않으므로 반드시 기다리세요. `updateChatMetadata`처럼, 더는 존재하지 않는 Global gallery 이미지에 대한 새 참조를 거부합니다.
 - `runtime.persistence.appendMessages(chatId, messages)`는 각 메시지를 첫 스와이프와 함께 한 번에 추가하고 반환합니다. `createChatNote`와 `createChatInfluence`는 Conversation에서 연결된 Roleplay에 노트나 일회성 영향을 추가합니다. 이 네 영속화 멤버에는 `chat-write`가 필요합니다.
 - `runtime.persistence.updateCharacterStatus(chatId, characterId, { status, activity, duration })`는 Conversation
   답변 뒤에 Engine이 처리하는 방식으로 `[schedule_update]`를 적용합니다. 캐릭터 카드에 임시 상태를 설정해

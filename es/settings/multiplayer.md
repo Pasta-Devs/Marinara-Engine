@@ -1,6 +1,6 @@
 # Multijugador
 
-Comparte una sesión nueva de Conversation, Roleplay o Game Mode con amigos. Cada participante ejecuta su propio Marinara. Solo el anfitrión necesita una cuenta de IA para las respuestas. Puedes usar un chat existente para la configuración, pero sus mensajes, notas y memorias siguen siendo privados.
+Comparte una sesión nueva de Conversation, Roleplay o Game mode con amigos. Cada participante ejecuta su propio Marinara. Solo el anfitrión necesita una cuenta de IA para las respuestas. Puedes usar un chat existente para la configuración, pero sus mensajes, notas y memorias siguen siendo privados.
 
 > **Advertencia:** Juega solo con gente en la que confíes. El anfitrión puede ver tu dirección de red, conservar lo que compartes y enviarlo a sus servicios de IA. Nunca compartas datos de inicio de sesión, API keys (claves de API) ni información personal, ni instales archivos, extensiones o clientes que te proporcione un anfitrión.
 
@@ -62,7 +62,7 @@ Si la invitación falla, comprueba la [dirección y el certificado de la sala](.
 
 <a id="play-game-mode-as-a-party"></a>
 
-## Jugar Game Mode en grupo
+## Jugar Game mode en grupo
 
 1. Como anfitrión, revisa el grupo en **Players** y selecciona **Start game** (Empezar la partida). Los acompañantes de IA son opcionales.
 2. Como invitado, abre **Game status** (Estado de la partida) para consultar tu personaje, tu bolsa, las misiones del grupo y los lugares descubiertos. Selecciona un objeto, una habilidad, un destino o una acción sugerida para añadirlo a tu borrador. **Roll dice** (Tirar dados) inicia una tirada editable en un borrador vacío.
@@ -115,18 +115,18 @@ Todo se ejecuta en el Engine del anfitrión. Un invitado nunca ejecuta un comand
 
 | Función | En una sala compartida |
 | --- | --- |
-| Mensajes y `/send` | Todos los jugadores pueden publicar. `/send` publica sin una respuesta automática. En Game Mode, las publicaciones pasan a formar parte de la ronda. |
-| `/roll`, `/r`, `/dice` | Todos los jugadores pueden tirar dados. El resultado aparece con su nombre. En Game Mode, una tirada cuenta como la acción de ese jugador para la ronda. |
-| Generar y `/trigger` | Todos los jugadores pueden pedir una respuesta en Conversation y Roleplay. Game Mode no tiene una activación independiente: la ronda se resuelve cuando todos están listos. |
+| Mensajes y `/send` | Todos los jugadores pueden publicar. `/send` publica sin una respuesta automática. En Game mode, las publicaciones pasan a formar parte de la ronda. |
+| `/roll`, `/r`, `/dice` | Todos los jugadores pueden tirar dados. El resultado aparece con su nombre. En Game mode, una tirada cuenta como la acción de ese jugador para la ronda. |
+| Generar y `/trigger` | Todos los jugadores pueden pedir una respuesta en Conversation y Roleplay. Game mode no tiene una activación independiente: la ronda se resuelve cuando todos están listos. |
 | Otros comandos con barra | No están disponibles. |
 | Chats grupales | El anfitrión elige los personajes de IA. `{{user}}` significa la persona del anfitrión, no el último invitado que habló. |
-| Horarios de Conversation | Solo los ejecuta el anfitrión. Se pausan cuando no se ha visto a ningún jugador durante 45 segundos, y nunca se ejecutan en Game Mode. |
+| Horarios de Conversation | Solo los ejecuta el anfitrión. Se pausan cuando no se ha visto a ningún jugador durante 45 segundos, y nunca se ejecutan en Game mode. |
 | Memorias, cambios de horario, reacciones | Se quedan en el chat de esta sala. Nunca cambian las memorias de un personaje en otros chats. |
 | Notas, susurros y máscaras de Roleplay | Las notas privadas siguen siendo privadas. Un susurro solo se muestra al jugador al que va dirigido, pero el anfitrión lo almacena de todos modos. Los invitados solo ven la frase de una máscara, nunca su verdad. Los agentes nunca leen los susurros ni la verdad que hay tras una máscara. |
 | Escenas entre chats y recordatorios del navegador | No están disponibles. Describe una escena en el chat o usa los horarios de Conversation. |
 | Lorebooks | Solo los libros que el anfitrión adjuntó a la sala. Se omiten los lorebooks globales y las memorias de otros chats. |
 | Trackers, resúmenes y estado de Game | Los jugadores solo ven las partes públicas. El razonamiento oculto, los prompts de depuración y las notas privadas del Game Master se quedan con el anfitrión. |
-| Acciones, fichas y bolsas de Game | Cada invitado ve sus propias estadísticas y su bolsa, las misiones públicas y los lugares descubiertos. Consulta [Jugar Game Mode en grupo](#play-game-mode-as-a-party). |
+| Acciones, fichas y bolsas de Game | Cada invitado ve sus propias estadísticas y su bolsa, las misiones públicas y los lugares descubiertos. Consulta [Jugar Game mode en grupo](#play-game-mode-as-a-party). |
 | Combate | El anfitrión ejecuta la pelea. Cada invitado dirige a su propio personaje y solo puede actuar en su turno. |
 | Respuestas sugeridas y dados | Seleccionar una respuesta sugerida (Conversation y Roleplay) o usar el selector de dados (todos los modos) completa tu borrador para que lo revises antes de enviarlo. |
 | Herramientas personalizadas, extensiones y dispositivos | Un invitado no puede ejecutar el código de otro jugador, usar funciones del dispositivo como la respuesta háptica ni instalar paquetes mediante una invitación. |

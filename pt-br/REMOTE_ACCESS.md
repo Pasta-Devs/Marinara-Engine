@@ -1,6 +1,6 @@
 # Acesso remoto: login e lista de IPs permitidos
 
-Este guia explica como acessar Marinara Engine de outro dispositivo, como um celular ou notebook, e como impedir o acesso de desconhecidos. Ele cobre a opção principal, um login. Também cobre a lista de IPs permitidos, proxies de login, HTTPS, Admin Access e a mensagem de CSRF "save blocked". A maioria das configurações fica no arquivo `.env` do servidor. Você também pode configurar o login pelo aplicativo.
+Este guia explica como acessar Marinara Engine de outro dispositivo, como um celular ou notebook, e como impedir o acesso de desconhecidos. Ele cobre a opção principal, um login. Também cobre a lista de IPs permitidos, proxies de login, HTTPS, Admin access e a mensagem de CSRF "save blocked". A maioria das configurações fica no arquivo `.env` do servidor. Você também pode configurar o login pelo aplicativo.
 
 Um rápido glossário para acompanhar o guia:
 
@@ -60,7 +60,7 @@ Se a página não carregar, verifique se o Tailscale está ativado nos dois disp
 
 > **Observação:** isso não funciona em instalações Docker. O tráfego do Tailscale chega ao contêiner pelo gateway do Docker, então Marinara não consegue ver que ele veio do Tailscale. Defina um login primeiro ([Opção 1](#option-1-login-recommended)) e depois publique a porta além de `127.0.0.1`.
 
-Backups, importações, atualizações e outras ações arriscadas ainda precisam do segredo de administrador a partir de um dispositivo remoto. Veja [Admin Access e ações privilegiadas](#admin-access-and-privileged-actions).
+Backups, importações, atualizações e outras ações arriscadas ainda precisam do segredo de administrador a partir de um dispositivo remoto. Veja [Admin access e ações privilegiadas](#admin-access-and-privileged-actions).
 
 ## O que Marinara bloqueia por padrão
 
@@ -324,7 +324,7 @@ Você precisa de um certificado e de uma chave antes de definir as variáveis `S
 
 <a id="admin-access-and-privileged-actions"></a>
 
-## Admin Access e ações privilegiadas
+## Admin access e ações privilegiadas
 
 Algumas ações são especialmente sensíveis: limpar dados, criar ou baixar backups, importar e exportar perfis, instalar temas e agentes e instalar o ambiente de execução do **Built-in model** (modelo embutido). Elas precisam de um segredo compartilhado separado, chamado segredo de administrador, além da opção de acesso que você escolheu acima.
 
@@ -334,9 +334,9 @@ Os agentes instalados, como os da tela inicial, não precisam do segredo de admi
 
 ### Criar o segredo de administrador no aplicativo
 
-1. No computador que roda Marinara, abra **Settings** (Configurações), depois a aba **Advanced**, o tópico **Server & Updates** (Servidor e atualizações) e então a seção **Admin Access** (acesso de administrador).
+1. No computador que roda Marinara, abra **Settings** (Configurações), depois a aba **Advanced**, o tópico **Server & updates** (Servidor e atualizações) e então a seção **Admin access** (acesso de administrador).
 2. Clique em **Make admin secret** (criar segredo de administrador). Marinara mostra o novo segredo uma única vez e lembra o acesso de administrador neste navegador.
-3. Em cada dispositivo remoto, abra **Settings** → **Advanced** → **Server & Updates** → **Admin Access**, digite o segredo no campo e clique em **Save**. Letras maiúsculas, espaços e traços não importam.
+3. Em cada dispositivo remoto, abra **Settings** → **Advanced** → **Server & updates** → **Admin access**, digite o segredo no campo e clique em **Save**. Letras maiúsculas, espaços e traços não importam.
 
 Um navegador com o acesso de administrador salvo também pode criar um segredo. Um navegador que só entrou com o login não pode. Para apagar o acesso de administrador em um único navegador, esvazie o campo do segredo e clique em **Save**.
 
@@ -354,11 +354,11 @@ Para mudar o segredo, clique em **Replace admin secret** (substituir segredo de 
 ADMIN_SECRET=some-long-random-string
 ```
 
-2. No dispositivo remoto, abra **Settings** → **Advanced** → **Server & Updates** → **Admin Access**.
+2. No dispositivo remoto, abra **Settings** → **Advanced** → **Server & updates** → **Admin access**.
 3. Cole o mesmo valor no campo (o texto de exemplo dele diz **ADMIN_SECRET**) e clique em **Save**.
 4. A mensagem **Admin access saved for this browser** deve aparecer.
 
-O `ADMIN_SECRET` do `.env` prevalece sobre um segredo criado no aplicativo. Enquanto ele estiver definido, a seção **Admin Access** informa isso, e você muda o segredo apenas no `.env`.
+O `ADMIN_SECRET` do `.env` prevalece sobre um segredo criado no aplicativo. Enquanto ele estiver definido, a seção **Admin access** informa isso, e você muda o segredo apenas no `.env`.
 
 ### Bom saber
 

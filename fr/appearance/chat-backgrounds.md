@@ -2,7 +2,7 @@
 
 La bibliothèque d'arrière-plans rassemble les images que tu téléverses et que tu choisis à la main pour les afficher derrière le chat. Pour l'agent **Background** (arrière-plan), qui choisit un décor à ta place à chaque tour, voir [Les arrière-plans en Roleplay](../roleplay/backgrounds.md). Pour les arrière-plans générés par IA depuis la galerie, voir [Les arrière-plans de scène et la galerie](../media/scene-backgrounds.md).
 
-Un arrière-plan de chat s'affiche dans tous les modes de chat. Dans les chats Conversation, va dans **Settings → Appearance → Conversation Presentation** et utilise **Conversation gradient** (dégradé de Conversation) pour teinter l'image et **Conversation background image opacity** (opacité de l'image d'arrière-plan en Conversation) pour régler sa visibilité. Voir [Réglages d'apparence](appearance-settings.md).
+Un arrière-plan de chat s'affiche dans tous les modes de chat. Dans les chats Conversation, va dans **Settings → Appearance → Conversation presentation** et utilise **Conversation gradient** (dégradé de Conversation) pour teinter l'image et **Conversation background image opacity** (opacité de l'image d'arrière-plan en Conversation) pour régler sa visibilité. Voir [Réglages d'apparence](appearance-settings.md).
 
 <a id="where-to-find-backgrounds"></a>
 <a id="pick-a-background-for-the-current-chat"></a>
@@ -34,7 +34,7 @@ Les boutons **Filter by source** (filtrer par source), **All sources**, **My upl
 
 ### Importer un arrière-plan
 
-1. Dans la fenêtre **Background library**, repère **Import Backgrounds** (importer des arrière-plans) à côté du champ de recherche.
+1. Dans la fenêtre **Background library**, repère **Import backgrounds** (importer des arrière-plans) à côté du champ de recherche.
 2. Touche-le ou clique dessus, puis choisis des fichiers image. Tu peux en choisir plusieurs d'un coup. Sur ordinateur, tu peux aussi y déposer des fichiers.
 3. Attends. **Importing…** s'affiche pendant l'opération.
 
@@ -55,7 +55,7 @@ Clique sur l'étoile d'une image pour l'ajouter à tes favoris. Cela ne change p
 
 Les dossiers organisent la bibliothèque sans déplacer ni masquer les fichiers image.
 
-1. Clique sur **New Folder** (nouveau dossier), saisis un nom et clique sur **Add** (ajouter).
+1. Clique sur **New folder** (nouveau dossier), saisis un nom et clique sur **Add** (ajouter).
 2. Touche le bouton **Move to folder** (déplacer vers un dossier) d'une image et choisis le dossier. Tu peux aussi faire glisser l'image sur une pastille de dossier. Sur téléphone ou tablette, appuie longuement sur l'image, puis fais-la glisser.
 3. Pour sortir une image de son dossier, fais-la glisser sur **Unfiled**.
 4. Sélectionne une pastille de dossier pour afficher les boutons crayon (**Rename folder**, renommer le dossier) et corbeille (**Delete folder**, supprimer le dossier).
@@ -102,11 +102,11 @@ L'arrière-plan Roleplay par défaut est l'image avec laquelle démarre chaque n
 
 La miniature affiche l'étiquette **Default** (par défaut). Pour annuler, clique de nouveau sur l'épingle de cette image, ou clique sur **Reset Roleplay default** (réinitialiser l'arrière-plan Roleplay par défaut) au-dessus de la grille. Ce bouton n'apparaît que si ton arrière-plan par défaut diffère de celui intégré.
 
-## Background Blur
+## Background blur
 
-Le réglage **Background Blur** adoucit l'arrière-plan derrière le chat pour rendre le texte plus lisible. Il s'applique aux arrière-plans de tous les modes de chat.
+Le réglage **Background blur** adoucit l'arrière-plan derrière le chat pour rendre le texte plus lisible. Il s'applique aux arrière-plans de tous les modes de chat.
 
-1. Dans la section **Backgrounds**, repère le curseur **Background Blur**.
+1. Dans la section **Backgrounds**, repère le curseur **Background blur**.
 2. Fais-le glisser entre 0 et 24. Plus la valeur est élevée, plus le flou est marqué.
 
 À 0, il affiche **Off**, et les arrière-plans restent nets. La valeur par défaut est 0.
@@ -117,7 +117,7 @@ Le réglage **Background Blur** adoucit l'arrière-plan derrière le chat pour r
 | --- | --- |
 | L'image d'arrière-plan que tu choisis pour un chat | Avec ce chat, sur le serveur. Tu la vois sur tous les appareils où tu ouvres le chat. |
 | Les dossiers et leurs affectations | Sur le serveur, avec la bibliothèque. |
-| L'arrière-plan Roleplay par défaut et **Background Blur** | Avec tes réglages de l'application. Ils se synchronisent avec les autres navigateurs et appareils qui utilisent le même serveur. |
+| L'arrière-plan Roleplay par défaut et **Background blur** | Avec tes réglages de l'application. Ils se synchronisent avec les autres navigateurs et appareils qui utilisent le même serveur. |
 
 Pour le fonctionnement complet de la synchronisation, voir [Comment les réglages se synchronisent entre appareils](../settings/settings-overview.md#how-settings-sync-across-devices).
 

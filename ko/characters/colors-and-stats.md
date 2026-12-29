@@ -1,6 +1,6 @@
 # 캐릭터 색상과 롤플레이 스탯
 
-**Colors**(색상) 섹션과 **Game stats**(게임 능력치) 섹션은 Character Editor(캐릭터 편집기)와 Persona Editor(페르소나 편집기)에 모두 있습니다. 색상은 캐릭터나 페르소나가 채팅에서 보이는 모습을 바꿉니다. 스탯은 체력이나 허기처럼 값의 변화를 따라갈 수 있는 항목을 설정합니다.
+**Colors**(색상) 섹션과 **Game stats**(게임 능력치) 섹션은 Character editor(캐릭터 편집기)와 Persona editor(페르소나 편집기)에 모두 있습니다. 색상은 캐릭터나 페르소나가 채팅에서 보이는 모습을 바꿉니다. 스탯은 체력이나 허기처럼 값의 변화를 따라갈 수 있는 항목을 설정합니다.
 
 <a id="the-colors-tab"></a>
 
@@ -12,9 +12,9 @@
 2. **Colors** 섹션을 여세요.
 3. 실시간 **Preview**(미리보기) 카드에 예시 이름과 메시지 말풍선이 나오고, 그 아래에 색상 입력란이 있습니다. 미리보기는 색상을 바꿀 때마다 저장하기 전에 바로 반영됩니다.
 
-### Extract Colors from Avatar
+### Extract colors from avatar
 
-**Extract Colors from Avatar**(아바타에서 색상 추출)는 아바타 이미지에서 3가지 색상을 모두 뽑아냅니다. 아바타가 생기기 전에는 버튼이 꺼져 있고 **Upload an avatar first**(먼저 아바타를 업로드하세요)라고 표시됩니다. 추출한 뒤에도 어떤 색상이든 직접 바꿀 수 있습니다.
+**Extract colors from avatar**(아바타에서 색상 추출)는 아바타 이미지에서 3가지 색상을 모두 뽑아냅니다. 아바타가 생기기 전에는 버튼이 꺼져 있고 **Upload an avatar first**(먼저 아바타를 업로드하세요)라고 표시됩니다. 추출한 뒤에도 어떤 색상이든 직접 바꿀 수 있습니다.
 
 <a id="the-three-colors"></a>
 
@@ -24,19 +24,19 @@
 
 | 입력란 | 색이 적용되는 곳 | 값 예시 |
 | --- | --- | --- |
-| **Name Display Color**(이름 색상) | 이름. 그라데이션도 쓸 수 있습니다. 아래를 참고하세요. | `#f59e0b` |
-| **Dialogue Highlight Color**(대사 하이라이트 색상) | 대사 따옴표 안쪽 글자. | `#ffd700` |
-| **Message Box Color**(메시지 말풍선 색상) | Roleplay(롤플레이) 메시지 말풍선의 배경. | `#123456` |
+| **Name display color**(이름 색상) | 이름. 그라데이션도 쓸 수 있습니다. 아래를 참고하세요. | `#f59e0b` |
+| **Dialogue highlight color**(대사 하이라이트 색상) | 대사 따옴표 안쪽 글자. | `#ffd700` |
+| **Message box color**(메시지 말풍선 색상) | Roleplay(롤플레이) 메시지 말풍선의 배경. | `#123456` |
 
-**Name Display Color**에는 여러 색이 부드럽게 섞이는 CSS 그라데이션도 넣을 수 있습니다.
+**Name display color**에는 여러 색이 부드럽게 섞이는 CSS 그라데이션도 넣을 수 있습니다.
 
 ```text
 linear-gradient(90deg, #f59e0b, #ef4444)
 ```
 
-**Other names**(다른 이름)는 **Basics**(기본 정보) 섹션에서 **Name**(이름) 아래에 있습니다. `Clark Kent, Kal-El, Mr. Kent`처럼 별명, 전체 이름, 호칭을 입력할 수 있습니다. Roleplay 채팅 메시지에서 기본 이름과 같은 색상으로 표시됩니다. 채팅별로 **Chat Settings → Characters**(채팅 설정 → 캐릭터)의 **Color Character Names in Text**(본문의 캐릭터 이름에 색상 적용)와 **Chat Settings → Persona**(채팅 설정 → 페르소나)의 **Color Persona Name in Text**(본문의 페르소나 이름에 색상 적용)를 켜세요.
+**Other names**(다른 이름)는 **Basics**(기본 정보) 섹션에서 **Name**(이름) 아래에 있습니다. `Clark Kent, Kal-El, Mr. Kent`처럼 별명, 전체 이름, 호칭을 입력할 수 있습니다. Roleplay 채팅 메시지에서 기본 이름과 같은 색상으로 표시됩니다. 채팅별로 **Chat settings → Characters**(채팅 설정 → 캐릭터)의 **Color character names in text**(본문의 캐릭터 이름에 색상 적용)와 **Chat settings → Persona**(채팅 설정 → 페르소나)의 **Color persona name in text**(본문의 페르소나 이름에 색상 적용)를 켜세요.
 
-투명도를 바꾸려면 **Settings → Appearance → Roleplay Presentation → Roleplay Messages Background Opacity**(설정 → 모양 → 롤플레이 표시 방식 → 롤플레이 메시지 배경 불투명도)를 사용하세요.
+투명도를 바꾸려면 **Settings → Appearance → Roleplay presentation → Roleplay messages background opacity**(설정 → 모양 → 롤플레이 표시 방식 → 롤플레이 메시지 배경 불투명도)를 사용하세요.
 
 이 슬라이더는 캐릭터와 페르소나의 메시지 말풍선 색상에 저장된 투명도에 슬라이더 값을 곱합니다. `rgba(255, 255, 255, 0.25)`나 `#FFFFFF40`처럼 색상에 자체 알파(투명도) 값이 있으면, 말풍선에는 그 값에 슬라이더 값을 곱한 값이 적용됩니다. 저장된 색상 값 자체는 그대로 유지됩니다. 이름 색상과 대사 색상에는 영향을 주지 않습니다.
 
@@ -62,7 +62,7 @@ linear-gradient(90deg, #f59e0b, #ef4444)
 
 ### 캐릭터 스탯
 
-캐릭터에는 **Enable Roleplay Stats**(롤플레이 스탯 활성화) 스위치 하나가 있습니다. 꺼 두면 아래 항목이 표시되지도, 전송되지도 않습니다. 켜면 두 구역이 나타납니다.
+캐릭터에는 **Enable Roleplay stats**(롤플레이 스탯 활성화) 스위치 하나가 있습니다. 꺼 두면 아래 항목이 표시되지도, 전송되지도 않습니다. 켜면 두 구역이 나타납니다.
 
 - **Pools**(풀)는 현재 값, 최댓값, 색상을 가진 이름 붙은 막대입니다. 새 캐릭터는 HP와 MP를 각각 100 중 100으로 가지고 시작합니다.
 - **Attributes**(속성)는 이름 붙은 숫자입니다. 새 캐릭터는 STR, DEX, CON, INT, WIS, CHA를 각각 10으로 가지고 시작합니다.
@@ -75,8 +75,8 @@ linear-gradient(90deg, #f59e0b, #ef4444)
 
 페르소나의 **Game stats** 섹션에는 각자 스위치를 가진 두 블록이 따로 있습니다.
 
-- **Enable Persona Stats**(페르소나 능력치 활성화)로 켜는 **Persona Status Bars**(페르소나 상태바)는 신체적, 정신적 욕구를 추적합니다. 기본 막대는 Satiety, Energy, Hygiene, Mood이며 각각 100 중 100입니다. **Status Bars**(상태바) 아래에서 막대마다 색상, 아이콘, 이름, 최댓값을 정합니다. **Add**를 클릭하면 막대를 만들고 X를 클릭하면 삭제합니다.
-- **Enable Roleplay Stats**(롤플레이 스탯 활성화)는 캐릭터 카드와 같은 방식으로 동작합니다. 페르소나에 **Pools**(HP와 MP가 100 중 100으로 시작)와 **Attributes**(STR, DEX, CON, INT, WIS, CHA가 10으로 시작)가 생깁니다.
+- **Enable Persona Stats**(페르소나 능력치 활성화)로 켜는 **Persona status bars**(페르소나 상태바)는 신체적, 정신적 욕구를 추적합니다. 기본 막대는 Satiety, Energy, Hygiene, Mood이며 각각 100 중 100입니다. **Status bars**(상태바) 아래에서 막대마다 색상, 아이콘, 이름, 최댓값을 정합니다. **Add**를 클릭하면 막대를 만들고 X를 클릭하면 삭제합니다.
+- **Enable Roleplay stats**(롤플레이 스탯 활성화)는 캐릭터 카드와 같은 방식으로 동작합니다. 페르소나에 **Pools**(HP와 MP가 100 중 100으로 시작)와 **Attributes**(STR, DEX, CON, INT, WIS, CHA가 10으로 시작)가 생깁니다.
 
 <a id="say-what-a-status-bar-means"></a>
 
@@ -114,7 +114,7 @@ linear-gradient(90deg, #f59e0b, #ef4444)
 JSON은 일반 텍스트로 된 데이터 형식입니다. JSON을 쓰면 상태바 한 세트를 통째로 다른 페르소나에 복사하거나, 가이드에 있는 세트를 붙여넣을 수 있습니다.
 
 1. 페르소나의 **Game stats** 섹션에서 **Enable Persona Stats**를 켜세요.
-2. **Status Bars** 옆의 **JSON**을 클릭하세요. 막대가 목록으로 표시되며, 막대마다 `name`, `value`, `max`, `color`가 있습니다. `value`는 새 채팅에서 막대가 시작하는 값입니다.
+2. **Status bars** 옆의 **JSON**을 클릭하세요. 막대가 목록으로 표시되며, 막대마다 `name`, `value`, `max`, `color`가 있습니다. `value`는 새 채팅에서 막대가 시작하는 값입니다.
    [추가 옵션](#say-what-a-status-bar-means)이 있는 막대에는 `min`, `direction`(`low_bad`, `high_bad`, `neutral`), `trackingNote`, `ranges`도 있습니다. 구간에는 `min`, `max`, `label`이 있고, `color`와 `effect`를 넣을 수도 있습니다.
 3. 텍스트를 복사하거나, 원하는 목록으로 바꾸세요.
 4. 헤더의 **Save**(저장)를 클릭하세요.
@@ -125,14 +125,14 @@ JSON은 일반 텍스트로 된 데이터 형식입니다. JSON을 쓰면 상태
 
 ### 트래커 커스텀 필드
 
-**Tracker Custom Fields**(트래커 커스텀 필드)는 부상이나 평판처럼 트래커가 최신 상태로 유지하는 텍스트 필드입니다. 필드마다 이름과 초기값이 있습니다. 캐릭터와 페르소나 모두에 있으며, 스탯 스위치가 꺼져 있어도 작동합니다.
+**Tracker custom fields**(트래커 커스텀 필드)는 부상이나 평판처럼 트래커가 최신 상태로 유지하는 텍스트 필드입니다. 필드마다 이름과 초기값이 있습니다. 캐릭터와 페르소나 모두에 있으며, 스탯 스위치가 꺼져 있어도 작동합니다.
 
 - 캐릭터의 필드는 그 캐릭터와 시작하는 새 Roleplay 채팅마다 복사됩니다. **Character Tracker** 에이전트가 갱신합니다.
 - 페르소나의 필드를 쓰려면 **Persona Stats** 에이전트의 **Persona fields** 아래에서 **Custom fields**(사용자 정의 필드)를 켜야 합니다. 아직 페르소나 필드가 없는 채팅은 에이전트 설정에 있는 이름과 페르소나의 필드로 시작합니다. 같은 이름이 양쪽에 있으면 페르소나의 초기값을 씁니다.
 
 페르소나에 필드를 추가하려면:
 
-1. 페르소나의 **Game stats** 섹션에서 **Tracker Custom Fields**를 찾아 **Add**를 클릭하세요.
+1. 페르소나의 **Game stats** 섹션에서 **Tracker custom fields**를 찾아 **Add**를 클릭하세요.
 2. **Field name**(필드 이름)과 **Initial value**(초기값)를 입력하세요.
 3. 선택 사항: 그 아래 상자에 언제 바꿀지 등 에이전트가 이 필드를 추적하는 방법을 적으세요. 이 메모는 Persona Stats 에이전트만 읽습니다.
 4. 헤더에서 **Save**를 클릭하세요.
@@ -152,15 +152,15 @@ JSON은 일반 텍스트로 된 데이터 형식입니다. JSON을 쓰면 상태
 
 각 선택은 선택하는 즉시 유지됩니다. **Back**(뒤로), **Next**(다음), 단계 이름으로 단계 사이를 이동하세요. 마지막 단계에서 **Finish**(마침)를 클릭하세요. 그러면 블록에 시작 클래스와 스탯이 검토 화면으로 표시되고 강한 능력치와 약한 능력치가 표시됩니다. 빌더를 다시 실행하려면 **Edit**(편집)을 클릭하세요. 변경 사항을 유지하려면 평소처럼 카드를 저장하세요.
 
-**Strong in**과 **Weak in** 선택에 따라 게임에서 특정 스탯이 성장할 가능성이 높아지거나 낮아집니다. 자매 트리는 카드가 아니라 게임 속 성향에서 정해집니다. [Game Mode: MRPG 클래스](../game/mrpg-classes.md#choose-a-characters-trees)를 참고하세요.
+**Strong in**과 **Weak in** 선택에 따라 게임에서 특정 스탯이 성장할 가능성이 높아지거나 낮아집니다. 자매 트리는 카드가 아니라 게임 속 성향에서 정해집니다. [Game mode: MRPG 클래스](../game/mrpg-classes.md#choose-a-characters-trees)를 참고하세요.
 
-**Roleplay Stats**(롤플레이 스탯)는 위에서 설명한 풀과 속성입니다. Roleplay 채팅과 Legacy 게임에서 이 값을 사용합니다. MRPG 게임은 대신 MRPG 블록을 사용하며 이 값으로 시트를 만들지 않습니다.
+**Roleplay stats**(롤플레이 스탯)는 위에서 설명한 풀과 속성입니다. Roleplay 채팅과 Legacy 게임에서 이 값을 사용합니다. MRPG 게임은 대신 MRPG 블록을 사용하며 이 값으로 시트를 만들지 않습니다.
 
 <a id="game-mode-icon"></a>
 
-### Game Mode 아이콘
+### Game mode 아이콘
 
-두 **Game stats** 섹션 모두 **Game Mode Icon**(Game Mode 아이콘) 블록이 있습니다. Game Mode(게임 모드) 전투에서 보드 위에 놓이는 이 캐릭터나 페르소나의 원형 토큰 그림을 정합니다. 선택 항목 옆의 작은 토큰에서 보드에 그려질 모습을 확인할 수 있습니다.
+두 **Game stats** 섹션 모두 **Game mode icon**(Game mode 아이콘) 블록이 있습니다. Game mode(게임 모드) 전투에서 보드 위에 놓이는 이 캐릭터나 페르소나의 원형 토큰 그림을 정합니다. 선택 항목 옆의 작은 토큰에서 보드에 그려질 모습을 확인할 수 있습니다.
 
 - **Avatar**(아바타)가 기본값입니다. 아바타를 사용하며, 아바타가 없으면 이름의 머리글자를 표시합니다.
 - **Custom image**(사용자 지정 이미지)는 카드 자체 갤러리의 그림을 사용합니다. 갤러리에 표시된 그림 중 하나를 고르거나 새 그림을 업로드하세요. 업로드한 그림은 갤러리에 추가됩니다. 이 기능을 쓰기 전에 카드를 한 번 저장하세요.
@@ -172,7 +172,7 @@ JSON은 일반 텍스트로 된 데이터 형식입니다. JSON을 쓰면 상태
 
 ### 규칙 집합 시트
 
-5e (SRD 5.1) 같은 Game Mode 규칙 집합을 설치하면 두 **Game stats** 섹션 모두 위 구역 아래에 **Ruleset sheets**(룰셋 시트) 블록이 생깁니다. 설치한 규칙 집합마다 펼칠 수 있는 항목이 하나씩 있습니다. 더 이상 설치되어 있지 않은 규칙 집합의 시트를 카드가 아직 가지고 있을 때도 이 블록이 나타납니다.
+5e (SRD 5.1) 같은 Game mode 규칙 집합을 설치하면 두 **Game stats** 섹션 모두 위 구역 아래에 **Ruleset sheets**(룰셋 시트) 블록이 생깁니다. 설치한 규칙 집합마다 펼칠 수 있는 항목이 하나씩 있습니다. 더 이상 설치되어 있지 않은 규칙 집합의 시트를 카드가 아직 가지고 있을 때도 이 블록이 나타납니다.
 
 시트는 그 규칙 집합에서 쓰는 해당 캐릭터의 시작 빌드입니다. 그 규칙 집합으로 새 게임을 시작하면 시트를 복사해 갑니다. 게임 안에서 바꾼 내용은 그 게임에만 남고 카드로 돌아오지 않습니다.
 
@@ -189,7 +189,7 @@ Professor Mari에게 시트를 채우거나 바꿔 달라고 요청할 수도 �
 
 설치되어 있지 않은 규칙 집합의 시트는 보관됩니다. 이 시트는 **Remove**(삭제) 버튼이 있는 한 줄로 표시되며 AI에는 전송되지 않습니다. 그 규칙 집합을 설치하면 다시 편집할 수 있습니다. 카드를 내보낼 때도 함께 들어갑니다. 설치된 규칙 집합의 시트라도 더 새로운 버전에서 저장한 시트처럼 이 버전이 읽을 수 없는 시트는 있는 그대로 보관합니다. 이런 항목에는 **Remove this sheet**(이 시트 삭제)만 표시되므로 새 시트가 실수로 덮어쓸 일이 없습니다. 시트 하나의 크기는 64 KB로 제한됩니다.
 
-규칙 집합 시트는 **Enable Roleplay Stats**(롤플레이 스탯 활성화)와 별개입니다. Marinara 자체 규칙으로 진행하는 게임은 시트를 무시합니다. 규칙 집합으로 진행하는 게임은 판정에 위의 Attributes 대신 시트를 사용합니다.
+규칙 집합 시트는 **Enable Roleplay stats**(롤플레이 스탯 활성화)와 별개입니다. Marinara 자체 규칙으로 진행하는 게임은 시트를 무시합니다. 규칙 집합으로 진행하는 게임은 판정에 위의 Attributes 대신 시트를 사용합니다.
 
 <a id="how-agents-update-your-stats"></a>
 
@@ -201,9 +201,9 @@ Professor Mari에게 시트를 채우거나 바꿔 달라고 요청할 수도 �
 | --- | --- |
 | HP 같은 캐릭터 **Pools** | **Character Tracker** 에이전트가 전투, 치료, 이야기 속 사건에 따라 바꿉니다. 플레이어의 페르소나는 추적하지 않습니다. |
 | HP 같은 페르소나 **Pools** | **Persona Stats** 에이전트의 **Persona fields** 아래 **RPG pools**가 켜져 있으면 이 에이전트가 바꿉니다. 채팅마다 여기 적힌 값에서 시작합니다. |
-| **Persona Status Bars** | **Persona Stats**(페르소나 스탯) 에이전트가 매 메시지 후에 바꿉니다. |
-| **Tracker Custom Fields** | 캐릭터의 필드는 **Character Tracker** 에이전트가 바꿉니다. 페르소나의 필드는 **Persona Stats** 에이전트의 **Persona fields** 아래 **Custom fields**가 켜져 있으면 이 에이전트가 바꿉니다. |
-| STR, DEX 같은 **Roleplay Stats**(롤플레이 스탯) | 어떤 에이전트도 바꾸지 않습니다. 전투와 Game Mode, 그리고 Roleplay나 Game Mode의 선택적 굴림에 쓰도록 카드와 함께 전송됩니다. |
+| **Persona status bars** | **Persona Stats**(페르소나 스탯) 에이전트가 매 메시지 후에 바꿉니다. |
+| **Tracker custom fields** | 캐릭터의 필드는 **Character Tracker** 에이전트가 바꿉니다. 페르소나의 필드는 **Persona Stats** 에이전트의 **Persona fields** 아래 **Custom fields**가 켜져 있으면 이 에이전트가 바꿉니다. |
+| STR, DEX 같은 **Roleplay stats**(롤플레이 스탯) | 어떤 에이전트도 바꾸지 않습니다. 전투와 Game mode, 그리고 Roleplay나 Game mode의 선택적 굴림에 쓰도록 카드와 함께 전송됩니다. |
 
 짝이 되는 에이전트를 켜지 않으면 트래커 소유 값은 지정한 기본값 그대로 머무릅니다. **Game stats** 섹션만으로는 플레이 중에 아무것도 갱신되지 않습니다. 이 에이전트를 켜는 방법은 [다운로드 가능한 에이전트 레퍼런스](../agents/built-in-agents.md)를 참고하세요.
 

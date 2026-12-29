@@ -76,11 +76,11 @@ Safari 有时会一直保留旧版本的应用，或者保存下来的应用卡�
 
 **Safari 一直显示旧版本。** 刷新页面。如果还是旧的，按上面的步骤重装 PWA。
 
-**生成期间，主屏幕应用关闭或变成空白。** 重新打开并返回聊天即可。正常的服务器会继续工作：聊天回复和 Illustrator 的图像请求仍在服务器上运行，完成后，重新打开的聊天会刷新。**Stop**(停止) 仍可取消所选聊天里的生成。如果空白屏幕反复出现，请附上 Support Diagnostics(支持诊断信息) 报告这个问题。
+**生成期间，主屏幕应用关闭或变成空白。** 重新打开并返回聊天即可。正常的服务器会继续工作：聊天回复和 Illustrator 的图像请求仍在服务器上运行，完成后，重新打开的聊天会刷新。**Stop**(停止) 仍可取消所选聊天里的生成。如果空白屏幕反复出现，请附上 Support diagnostics(支持诊断信息) 报告这个问题。
 
 **出现红色横幅，提示保存会静默失败。** 这是服务器发出的网络信任警告，不是 iPhone 或 iPad 的问题。需要服务器所有者信任你的地址。见[远程访问](../REMOTE_ACCESS.md#why-is-my-save-blocked-csrf)。
 
-**高权限操作被拦住。** 有些维护操作需要服务器所有者提供的管理员密钥（第二个密码）。在 iPhone 或 iPad 上把它保存到 **Settings → Advanced → Server & Updates → Admin Access**(设置 → 高级 → 服务器与更新 → 管理员访问)。见[远程访问](../REMOTE_ACCESS.md#admin-access-and-privileged-actions)。
+**高权限操作被拦住。** 有些维护操作需要服务器所有者提供的管理员密钥（第二个密码）。在 iPhone 或 iPad 上把它保存到 **Settings → Advanced → Server & updates → Admin access**(设置 → 高级 → 服务器与更新 → 管理员访问)。见[远程访问](../REMOTE_ACCESS.md#admin-access-and-privileged-actions)。
 
 ## 相关指南
 

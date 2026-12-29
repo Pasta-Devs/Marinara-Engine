@@ -53,7 +53,7 @@ Si eliminas un agente, su sección desaparece y tus desbloqueos se conservan. Si
 ## Activar o desactivar los logros
 
 1. Abre **Settings → General** (Configuración → General).
-2. En la sección **App Behavior** (Comportamiento de la app), activa o desactiva el interruptor **Achievements**. Está activado de forma predeterminada.
+2. En la sección **App behavior** (Comportamiento de la app), activa o desactiva el interruptor **Achievements**. Está activado de forma predeterminada.
 
 - Activado: el marcador y la ventana están disponibles, y aparece un aviso emergente cuando algo se desbloquea.
 - Desactivado: el marcador, el widget y los avisos emergentes se ocultan. La app sigue registrando los desbloqueos en segundo plano, así que no se pierde nada cuando vuelves a activarlo.

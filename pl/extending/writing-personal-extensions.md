@@ -1,26 +1,26 @@
 # Pisanie własnych rozszerzeń
 
-Ten przewodnik pokazuje, jak napisać rozszerzenie Browser Extension albo Server Extension, spakować je i zaimportować. Jest przeznaczony dla osób, które umieją pisać w języku JavaScript. Informacje o sprawdzaniu i uruchamianiu rozszerzenia znajdziesz w przewodniku [Rozszerzenia osobiste](personal-extensions.md).
+Ten przewodnik pokazuje, jak napisać rozszerzenie Browser extension albo Server extension, spakować je i zaimportować. Jest przeznaczony dla osób, które umieją pisać w języku JavaScript. Informacje o sprawdzaniu i uruchamianiu rozszerzenia znajdziesz w przewodniku [Rozszerzenia osobiste](personal-extensions.md).
 
-Kod, który samodzielnie napiszesz i zaimportujesz, jest traktowany jako **External Extension** (rozszerzenie zewnętrzne). Początkowo jest wyłączony i nie może działać, dopóki nie sprawdzisz go i nie zatwierdzisz jego dokładnego skrótu SHA-256.
+Kod, który samodzielnie napiszesz i zaimportujesz, jest traktowany jako **External extension** (rozszerzenie zewnętrzne). Początkowo jest wyłączony i nie może działać, dopóki nie sprawdzisz go i nie zatwierdzisz jego dokładnego skrótu SHA-256.
 
 ## Zanim zaczniesz
 
-External Extensions są ukryte, dopóki nie wykonasz obu kroków zabezpieczających z sekcji [Zezwalanie na import od osób trzecich](personal-extensions.md#allow-third-party-imports): `ENABLE_EXTERNAL_EXTENSIONS=true` w pliku `.env` oraz przełącznik **Allow third-party extension imports** (zezwolenie na import rozszerzeń od osób trzecich) w **Settings → Advanced → Danger Zone** (ustawienia, zaawansowane, strefa zagrożenia).
+External extensions są ukryte, dopóki nie wykonasz obu kroków zabezpieczających z sekcji [Zezwalanie na import od osób trzecich](personal-extensions.md#allow-third-party-imports): `ENABLE_EXTERNAL_EXTENSIONS=true` w pliku `.env` oraz przełącznik **Allow third-party extension imports** (zezwolenie na import rozszerzeń od osób trzecich) w **Settings → Advanced → Danger zone** (ustawienia, zaawansowane, strefa zagrożenia).
 
-Importowanie rozszerzeń i zarządzanie nimi wymaga także dostępu przez localhost albo sekretu administratora. Jeśli korzystasz z telefonu, adresu LAN lub zdalnej przeglądarki, ustaw `ADMIN_SECRET` na serwerze i wpisz tę samą wartość w **Settings → Advanced → Server & Updates → Admin Access** (ustawienia, zaawansowane, serwer i aktualizacje, dostęp administracyjny).
+Importowanie rozszerzeń i zarządzanie nimi wymaga także dostępu przez localhost albo sekretu administratora. Jeśli korzystasz z telefonu, adresu LAN lub zdalnej przeglądarki, ustaw `ADMIN_SECRET` na serwerze i wpisz tę samą wartość w **Settings → Advanced → Server & updates → Admin access** (ustawienia, zaawansowane, serwer i aktualizacje, dostęp administracyjny).
 
 Wybierz środowisko o najmniejszych uprawnieniach, które wystarczy do wykonania zadania:
 
 | Środowisko | Zastosowanie | Ważne ograniczenie |
 | --- | --- | --- |
-| Sandboxed Browser Extension | Prywatny stan, kontekst aktywnego czatu, przyciski, akcje menu i panele renderowane przez aplikację Marinara | Brak dostępu do DOM aplikacji Marinara, ciasteczek, pamięci przeglądarki, sieci i dowolnego HTML |
-| Server Extension | Logika działająca w tle, która potrzebuje zarządzanych timerów i prywatnej pamięci rozszerzenia | Osobna piaskownica systemu operacyjnego; brak dostępu do plików i sekretów aplikacji Marinara, sieci, procesów potomnych i modułów natywnych |
-| Full page External Extension | Starszy kod, który potrzebuje dostępu do strony aplikacji Marinara lub interfejsów API tego samego źródła | Brak piaskownicy; używaj tylko w przypadku dokładnie sprawdzonego i w pełni zaufanego kodu |
+| Sandboxed Browser extension | Prywatny stan, kontekst aktywnego czatu, przyciski, akcje menu i panele renderowane przez aplikację Marinara | Brak dostępu do DOM aplikacji Marinara, ciasteczek, pamięci przeglądarki, sieci i dowolnego HTML |
+| Server extension | Logika działająca w tle, która potrzebuje zarządzanych timerów i prywatnej pamięci rozszerzenia | Osobna piaskownica systemu operacyjnego; brak dostępu do plików i sekretów aplikacji Marinara, sieci, procesów potomnych i modułów natywnych |
+| Full page External extension | Starszy kod, który potrzebuje dostępu do strony aplikacji Marinara lub interfejsów API tego samego źródła | Brak piaskownicy; używaj tylko w przypadku dokładnie sprawdzonego i w pełni zaufanego kodu |
 
-Browser Extensions działają na każdej obsługiwanej platformie. Server Extensions wymagają mechanizmu Seatbelt w systemie macOS albo Bubblewrap w systemie Linux. Przed wybraniem Server Extension sprawdź [tabelę platform](personal-extensions.md#platform-support).
+Browser extensions działają na każdej obsługiwanej platformie. Server extensions wymagają mechanizmu Seatbelt w systemie macOS albo Bubblewrap w systemie Linux. Przed wybraniem Server extension sprawdź [tabelę platform](personal-extensions.md#platform-support).
 
-## Szybki start z Browser Extension
+## Szybki start z Browser extension
 
 Utwórz folder o takim układzie:
 
@@ -94,17 +94,17 @@ Użyj następującego pliku `extension.css`, aby nadać styl ograniczonemu oknu 
 
 Następnie zaimportuj i uruchom rozszerzenie:
 
-1. Otwórz **Settings → Addons → External Extensions** (ustawienia, dodatki, rozszerzenia zewnętrzne).
-2. Wybierz **Import Extension Folder** (import folderu rozszerzenia) i wskaż folder `Hello Panel` albo spakuj folder do archiwum ZIP i zaimportuj je przyciskiem **Import Extension File** (import pliku rozszerzenia).
+1. Otwórz **Settings → Addons → External extensions** (ustawienia, dodatki, rozszerzenia zewnętrzne).
+2. Wybierz **Import extension folder** (import folderu rozszerzenia) i wskaż folder `Hello Panel` albo spakuj folder do archiwum ZIP i zaimportuj je przyciskiem **Import extension file** (import pliku rozszerzenia).
 3. Otwórz wyłączoną wersję roboczą i sprawdź jej manifest oraz kod JavaScript.
-4. Wybierz **Enable** (włącz), sprawdź wyświetlony skrót i wybierz **Run Exact Code** (uruchom dokładnie ten kod).
+4. Wybierz **Enable** (włącz), sprawdź wyświetlony skrót i wybierz **Run exact code** (uruchom dokładnie ten kod).
 5. Otwórz menu Extensions i wybierz **Hello Panel**.
 
 Ten sam działający przykład znajduje się w repozytorium w katalogu `docs/examples/personal-extensions/browser-minimal/`.
 
 ## Opis interfejsu Browser API
 
-Browser Extensions działające w piaskownicy otrzymują jeden zamrożony obiekt globalny o nazwie `marinara`:
+Browser extensions działające w piaskownicy otrzymują jeden zamrożony obiekt globalny o nazwie `marinara`:
 
 | API | Przeznaczenie |
 | --- | --- |
@@ -143,19 +143,19 @@ Zadeklaruj opcjonalny dostęp do rekordów w `config.capabilities`:
 
 - `read_active_characters` wypełnia `characters` ograniczonym zestawem pól kart postaci z aktywnego czatu.
 - `read_active_persona` wypełnia `persona` ograniczonym zestawem pól persony wybranej dla aktywnego czatu.
-- `full_page_access` wybiera środowisko zgodności bez piaskownicy i jest dostępne tylko dla External Extensions. Zobacz [Starsze rozszerzenia i rozszerzenia z dostępem do całej strony](#legacy-and-full-page-extensions).
+- `full_page_access` wybiera środowisko zgodności bez piaskownicy i jest dostępne tylko dla External extensions. Zobacz [Starsze rozszerzenia i rozszerzenia z dostępem do całej strony](#legacy-and-full-page-extensions).
 
 Bez odpowiedniego uprawnienia `characters` pozostaje `[]`, a `persona` pozostaje `null`. Marinara pokazuje każde żądane uprawnienie na liście **Requested access** (Żądany dostęp), a potem jeszcze raz w oknie zatwierdzania dokładnego skrótu. Dodanie lub usunięcie możliwości zmienia skrót kodu wykonywalnego, wyłącza rozszerzenie i wymaga ponownego zatwierdzenia. Dokładne pola zwracane przez każde uprawnienie wymienia sekcja [Korzystanie z kontekstu aktywnego czatu](#use-active-chat-context).
 
 <a id="what-a-browser-extension-can-do"></a>
 
-### Co może zrobić Browser Extension
+### Co może zrobić Browser extension
 
-Browser Extension działa w osobnym wątku Worker wewnątrz ramki iframe z piaskownicą i nieprzezroczystym pochodzeniem. Nie ma dostępu do strony aplikacji Marinara, drzewa DOM, ciasteczek, pamięci przeglądarki, interfejsów API danego pochodzenia ani do sieci. Ma do dyspozycji prywatną pamięć rozszerzenia, logi, zarządzane timery, rejestrację sprzątania, ograniczone okna, bezpieczne miejsca na wkład w interfejs hosta, formaty kości, szacowanie liczby tokenów w tekście oraz migawkę aktywnego czatu i identyfikatorów postaci tylko do odczytu. Wybrane pola z kart aktywnych postaci albo z wybranej persony trafiają do rozszerzenia dopiero wtedy, gdy odpowiednie uprawnienia są zadeklarowane i zatwierdzone.
+Browser extension działa w osobnym wątku Worker wewnątrz ramki iframe z piaskownicą i nieprzezroczystym pochodzeniem. Nie ma dostępu do strony aplikacji Marinara, drzewa DOM, ciasteczek, pamięci przeglądarki, interfejsów API danego pochodzenia ani do sieci. Ma do dyspozycji prywatną pamięć rozszerzenia, logi, zarządzane timery, rejestrację sprzątania, ograniczone okna, bezpieczne miejsca na wkład w interfejs hosta, formaty kości, szacowanie liczby tokenów w tekście oraz migawkę aktywnego czatu i identyfikatorów postaci tylko do odczytu. Wybrane pola z kart aktywnych postaci albo z wybranej persony trafiają do rozszerzenia dopiero wtedy, gdy odpowiednie uprawnienia są zadeklarowane i zatwierdzone.
 
 Rozszerzenia mogą dodawać akcje na górnym pasku lub w panelu bocznym, pozycje w menu Extensions i trwałe panele po prawej stronie za pomocą `marinara.ui.registerContribution(...)`. Marinara renderuje te elementy w aktywnym motywie i korzysta ze stałego zestawu kontrolek: nagłówki, tekst, wynik w formacie preformatowanym, przyciski, pola tekstowe, listy rozwijane, przełączniki, suwaki, kontrolki koloru i odstępy. Rozszerzenie dostarcza treść i stan, nigdy kod HTML, CSS, adresy URL, komponenty React ani obsługę zdarzeń hosta.
 
-Te możliwości interfejsu i te zasady są takie same dla każdego Browser Extension w piaskownicy, niezależnie od jego pochodzenia. Zaimportowane rozszerzenie od osób trzecich (External) korzysta z tego bezpiecznego środowiska, chyba że jego pakiet wprost prosi o **Full page access** (pełny dostęp do strony) albo używa opisanego niżej formatu `marinara.extension` sprzed piaskownicy.
+Te możliwości interfejsu i te zasady są takie same dla każdego Browser extension w piaskownicy, niezależnie od jego pochodzenia. Zaimportowane rozszerzenie od osób trzecich (External) korzysta z tego bezpiecznego środowiska, chyba że jego pakiet wprost prosi o **Full page access** (pełny dostęp do strony) albo używa opisanego niżej formatu `marinara.extension` sprzed piaskownicy.
 
 <a id="add-a-marinara-rendered-panel"></a>
 
@@ -314,7 +314,7 @@ Sterowniki pogody, edytory promptów i inne rozbudowane procesy to dobre zastoso
 
 Elementy dodawane do interfejsu zapewniają tylko interfejs. Nie dają rozszerzeniu dodatkowego dostępu. Interfejs kontekstu zawsze udostępnia identyfikatory aktywnego czatu i postaci, a poza tym wyłącznie wymienione wyżej zadeklarowane pola aktywnych rekordów. Funkcje, które potrzebują wiadomości, presetów, lorebooków, niezadeklarowanych danych postaci lub persony albo efektów wizualnych sceny, nadal wymagają osobnej, wąsko zakrojonej możliwości pośredniczącej udostępnionej przez aplikację Marinara Engine. Rozszerzenie nie może jej udawać przez dostęp do drzewa DOM hosta ani przez nieograniczone zapytania sieciowe.
 
-Jeśli External Extension zależy od dostępu do drzewa DOM hosta, może o niego poprosić:
+Jeśli External extension zależy od dostępu do drzewa DOM hosta, może o niego poprosić:
 
 ```json
 {
@@ -325,13 +325,13 @@ Jeśli External Extension zależy od dostępu do drzewa DOM hosta, może o niego
 
 **Full page access nie jest możliwością piaskownicy.** Zatwierdzony kod JavaScript i CSS działa wewnątrz strony aplikacji Marinara Engine. Taki kod może odczytać lub zmienić wszystko, co widzi bieżąca sesja przeglądarki, zajrzeć do czatów i kart, korzystać z pamięci przeglądarki, wysyłać zapytania sieciowe oraz wywoływać interfejsy API aplikacji Marinara Engine z tego samego pochodzenia. W praktyce ma na stronie takie same uprawnienia jak kod wklejony do konsoli przeglądarki. Szkice od Professor Mari nie mogą o niego prosić.
 
-Rozszerzenia z pełnym dostępem do strony powinny używać `marinara.fetch(...)` do żądań sieciowych. Funkcja ma taką samą sygnaturę i zwraca taki sam wynik jak `window.fetch`, a jednocześnie pozwala sekcji **Settings → Addons → External Extensions** wyświetlać liczbę żądań tego rozszerzenia w bieżącej sesji, liczbę przesłanych bajtów zgłaszaną przez odpowiedzi, ostatnią częstotliwość żądań oraz ostrzeżenie o utrzymującym się dużym ruchu. Bezpośrednie wywołania `window.fetch` pozostają dostępne, ponieważ pełny dostęp oznacza uruchamianie zaufanego kodu strony, ale tych żądań nie można przypisać do rozszerzenia.
+Rozszerzenia z pełnym dostępem do strony powinny używać `marinara.fetch(...)` do żądań sieciowych. Funkcja ma taką samą sygnaturę i zwraca taki sam wynik jak `window.fetch`, a jednocześnie pozwala sekcji **Settings → Addons → External extensions** wyświetlać liczbę żądań tego rozszerzenia w bieżącej sesji, liczbę przesłanych bajtów zgłaszaną przez odpowiedzi, ostatnią częstotliwość żądań oraz ostrzeżenie o utrzymującym się dużym ruchu. Bezpośrednie wywołania `window.fetch` pozostają dostępne, ponieważ pełny dostęp oznacza uruchamianie zaufanego kodu strony, ale tych żądań nie można przypisać do rozszerzenia.
 
 Starszą kopertę `kind: "marinara.extension"` w wersji 1, bez wyraźnego pola `capabilities`, Marinara rozpoznaje jako pakiet sprzed piaskownicy i przy imporcie przypisuje jej **Full page access**. Dzięki temu starsze pakiety, na przykład WeatherTweaker, trafiają do właściwej ścieżki przeglądu, zamiast po cichu zawodzić w wątku Worker. Nowoczesny pakiet, który używa tej koperty, ale chce bezpiecznego środowiska, musi zawierać `"capabilities": []`.
 
-Oba zabezpieczenia External Extension oraz zatwierdzenie dokładnego skrótu nadal obowiązują. Zmiana kodu, arkusza CSS lub uprawnień wyłącza rozszerzenie i wymaga ponownego zatwierdzenia. Wyłączenie usuwa węzły skryptu i arkusza stylów dodane przez aplikację Marinara Engine, anuluje timery utworzone przez interfejs zgodności i uruchamia funkcje zarejestrowane przez `marinara.onCleanup(...)`. Kod działający na stronie może jednak tworzyć niezarejestrowane nasłuchy, timery, zmienne globalne i zmiany w drzewie DOM, więc sprzątanie bywa niepełne. Jeśli coś zostanie, odśwież stronę po wyłączeniu rozszerzenia.
+Oba zabezpieczenia External extension oraz zatwierdzenie dokładnego skrótu nadal obowiązują. Zmiana kodu, arkusza CSS lub uprawnień wyłącza rozszerzenie i wymaga ponownego zatwierdzenia. Wyłączenie usuwa węzły skryptu i arkusza stylów dodane przez aplikację Marinara Engine, anuluje timery utworzone przez interfejs zgodności i uruchamia funkcje zarejestrowane przez `marinara.onCleanup(...)`. Kod działający na stronie może jednak tworzyć niezarejestrowane nasłuchy, timery, zmienne globalne i zmiany w drzewie DOM, więc sprzątanie bywa niepełne. Jeśli coś zostanie, odśwież stronę po wyłączeniu rozszerzenia.
 
-## Szybki start z Server Extension
+## Szybki start z Server extension
 
 Utwórz następujący folder:
 
@@ -378,7 +378,7 @@ Ten sam działający pakiet jest dostępny w katalogu `docs/examples/personal-ex
 
 Kod serwera otrzymuje `marinara.runtime`, `marinara.version`, tożsamość rozszerzenia, `log`, `storage`, `estimateTextTokens`, zarządzane timery i `onCleanup`. Nie otrzymuje dostępu do systemu plików, procesów, sieci, ładowania modułów ani bazy danych aplikacji Marinara.
 
-Server Extensions pozostają wyłączone, jeśli host nie może uruchomić mechanizmu Seatbelt albo Bubblewrap. Jest to ograniczenie platformy, a nie błąd rozszerzenia.
+Server extensions pozostają wyłączone, jeśli host nie może uruchomić mechanizmu Seatbelt albo Bubblewrap. Jest to ograniczenie platformy, a nie błąd rozszerzenia.
 
 ## Szacowanie liczby tokenów w tekście
 
@@ -400,7 +400,7 @@ Sygnatura funkcji to `estimateTextTokens(text: string): number`. Opisuje ją ró
 | `config.version` | Opcjonalna wersja rozszerzenia, np. `1.2.0`; numeryczne wersje rozdzielone kropkami pozwalają ostrzegać o obniżeniu wersji |
 | `config.description` | Opcjonalny opis o długości do 2000 znaków |
 | `config.runtime` | `client` albo `server`; domyślnie `client` |
-| `config.capabilities` | Żądane możliwości Browser; Server Extensions muszą używać pustej listy |
+| `config.capabilities` | Żądane możliwości Browser; Server extensions muszą używać pustej listy |
 | `config.jsPath` / `config.serverJsPath` | Ścieżka do pliku JavaScript albo uporządkowana tablica ścieżek względem manifestu |
 | `config.cssPath` | Opcjonalna ścieżka do pliku CSS albo uporządkowana tablica; CSS bezpiecznego środowiska pozostaje w ramce iframe piaskownicy |
 | `config.js`, `config.serverJs`, `config.css` | Alternatywny kod wbudowany, gdy osobne pliki nie są potrzebne |
@@ -435,14 +435,14 @@ Historię rewizji, przywracanie, usuwanie i odzyskiwanie uszkodzonego rozszerzen
 
 | Objaw | Sprawdź |
 | --- | --- |
-| Nie ma kontrolek importu zewnętrznego | Wykonaj oba opisane wyżej kroki zabezpieczające External Extension |
-| Zarządzanie zgłasza, że wymagany jest localhost lub Admin Access | Skonfiguruj `ADMIN_SECRET` i zapisz go w **Admin Access** |
+| Nie ma kontrolek importu zewnętrznego | Wykonaj oba opisane wyżej kroki zabezpieczające External extension |
+| Zarządzanie zgłasza, że wymagany jest localhost lub Admin access | Skonfiguruj `ADMIN_SECRET` i zapisz go w **Admin access** |
 | Import nie znajduje rozszerzenia | Sprawdź `manifest.json` i ścieżki względne; Server potrzebuje JS, a Browser potrzebuje CSS lub JS |
 | Rozszerzenie wyłącza się po edycji | To oczekiwane: sprawdź i zatwierdź nowy dokładny skrót |
 | Kod Browser nie może użyć `document`, `window`, `fetch` ani pamięci lokalnej | To oczekiwane w bezpiecznej piaskownicy; użyj udokumentowanych interfejsów pośredniczących |
-| Server Extension jest niedostępne | Użyj mechanizmu Seatbelt w systemie macOS albo systemu Linux z Bubblewrap lub przełącz się na Browser Extension |
-| Browser Extension zgłasza wyjątek | Otwórz narzędzia deweloperskie przeglądarki; wpisy `marinara.log` i błędy uruchamiania są oznaczone nazwą rozszerzenia |
-| Server Extension zgłasza wyjątek | Sprawdź jego stan w **Settings → Addons** (ustawienia, dodatki) oraz dziennik serwera Marinara |
+| Server extension jest niedostępne | Użyj mechanizmu Seatbelt w systemie macOS albo systemu Linux z Bubblewrap lub przełącz się na Browser extension |
+| Browser extension zgłasza wyjątek | Otwórz narzędzia deweloperskie przeglądarki; wpisy `marinara.log` i błędy uruchamiania są oznaczone nazwą rozszerzenia |
+| Server extension zgłasza wyjątek | Sprawdź jego stan w **Settings → Addons** (ustawienia, dodatki) oraz dziennik serwera Marinara |
 
 Kod CSS, prywatna pamięć, archiwa importu i wiadomości środowiska mają osobne limity bezpieczeństwa. Marinara powinna zgłosić granicę, która odrzuciła pakiet, zamiast przedstawiać problem jako błąd wykonania.
 

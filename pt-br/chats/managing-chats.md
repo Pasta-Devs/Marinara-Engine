@@ -25,23 +25,23 @@ Antes de começar: adicione pelo menos uma conta em **Connections** (Conexões).
 1. Clique na aba do modo que você quer.
 2. Toque em **Add** (adicionar, o botão **+**) no topo do painel.
 
-Marinara cria e abre o chat junto com um assistente de configuração. Em Conversation e Roleplay, **Chat Settings** (configurações do chat) abre quando você termina o assistente. O chat começa com o nome **New Conversation**, **New Roleplay** ou **New Game**. Se você salvou um perfil de configurações padrão marcado com estrela para Conversation ou Roleplay, Marinara o aplica ao chat novo. Veja [Perfis de configurações](settings-profiles.md).
+Marinara cria e abre o chat junto com um assistente de configuração. Em Conversation e Roleplay, **Chat settings** (configurações do chat) abre quando você termina o assistente. O chat começa com o nome **New Conversation**, **New Roleplay** ou **New Game**. Se você salvou um perfil de configurações padrão marcado com estrela para Conversation ou Roleplay, Marinara o aplica ao chat novo. Veja [Perfis de configurações](settings-profiles.md).
 
 Se não funcionou: sem nenhuma conta salva, a janela **Add account** (adicionar conta) abre no lugar de um chat. Escolha um serviço, clique em **Connect** (conectar) e depois escolha um modelo. O passo a passo completo está em [Conectando a um provedor de IA](../connections/connecting-to-a-provider.md).
 
 ## Importar um chat
 
-**Import / Export** (importar / exportar) no topo do painel abre a janela **Import / Export Chats** (importar / exportar chats). Ela importa chats `.jsonl` do SillyTavern ou do Marinara, ou um `.zip` deles, e exporta chats em um único `.zip`. Veja [Importar um chat como um novo chat](export-import.md#import-a-chat-as-a-new-chat) e [Exportar vários chats de uma vez](export-import.md#export-several-chats-at-once).
+**Import / Export** (importar / exportar) no topo do painel abre a janela **Import / Export chats** (importar / exportar chats). Ela importa chats `.jsonl` do SillyTavern ou do Marinara, ou um `.zip` deles, e exporta chats em um único `.zip`. Veja [Importar um chat como um novo chat](export-import.md#import-a-chat-as-a-new-chat) e [Exportar vários chats de uma vez](export-import.md#export-several-chats-at-once).
 
 ## Renomear um chat
 
 O nome do chat é só para você. Ele não é enviado ao modelo.
 
-1. Abra o chat e depois abra **Chat Settings**.
-2. Em **Chat Name** (nome do chat), clique no nome atual.
+1. Abra o chat e depois abra **Chat settings**.
+2. Em **Chat name** (nome do chat), clique no nome atual.
 3. Digite o nome novo e pressione <kbd>Enter</kbd> ou clique na marca de seleção.
 
-Veja [Chat Settings](chat-settings.md) para saber como abrir o painel.
+Veja [Chat settings](chat-settings.md) para saber como abrir o painel.
 
 <a id="delete-a-chat"></a>
 
@@ -52,14 +52,14 @@ Veja [Chat Settings](chat-settings.md) para saber como abrir o painel.
 
 A exclusão é definitiva. Ela também interrompe qualquer resposta que ainda esteja sendo escrita para aquele chat.
 
-Se o chat tiver várias ramificações, a janela informa quantas e oferece **Delete This Branch Only** (excluir só esta ramificação) ou **Delete All N Branches** (excluir todas as N ramificações). Para gerenciar ramificações sem excluir o chat, veja [Excluir uma ramificação](branches.md#delete-a-branch).
+Se o chat tiver várias ramificações, a janela informa quantas e oferece **Delete this branch only** (excluir só esta ramificação) ou **Delete all N Branches** (excluir todas as N ramificações). Para gerenciar ramificações sem excluir o chat, veja [Excluir uma ramificação](branches.md#delete-a-branch).
 
 ## Pastas de chats
 
 As pastas agrupam chats dentro de uma aba de modo.
 
-1. Abra uma aba que tenha pelo menos um chat. Só então **New Folder** (nova pasta) aparece abaixo das abas.
-2. Clique em **New Folder**, digite um nome na janela **New folder** (nova pasta) e clique em **Create** (criar).
+1. Abra uma aba que tenha pelo menos um chat. Só então **New folder** (nova pasta) aparece abaixo das abas.
+2. Clique em **New folder**, digite um nome na janela **New folder** (nova pasta) e clique em **Create** (criar).
 
 | Para fazer isto | Faça isto |
 | --- | --- |
@@ -113,7 +113,7 @@ Este painel não pode acrescentar tags a um chat.
 2. Clique em cada chat que você quer. As linhas mostram uma caixa de seleção em vez de abrir o chat.
 3. Use a barra na parte de baixo, que mostra quantos chats estão selecionados.
 
-**Export** baixa os chats selecionados em um único arquivo `.zip` de arquivos `.jsonl` (veja [Exportar vários chats de uma vez](export-import.md#export-several-chats-at-once)). **Delete** pede confirmação na janela **Delete Chats** (excluir chats) e depois os remove. **Move** coloca os chats em uma pasta que você escolhe. Para sair do modo de seleção, clique em **Done** na barra ou escolha **More actions → Cancel selection** (mais ações → cancelar seleção). Mudar de aba também limpa a seleção.
+**Export** baixa os chats selecionados em um único arquivo `.zip` de arquivos `.jsonl` (veja [Exportar vários chats de uma vez](export-import.md#export-several-chats-at-once)). **Delete** pede confirmação na janela **Delete chats** (excluir chats) e depois os remove. **Move** coloca os chats em uma pasta que você escolhe. Para sair do modo de seleção, clique em **Done** na barra ou escolha **More actions → Cancel selection** (mais ações → cancelar seleção). Mudar de aba também limpa a seleção.
 
 <a id="applying-a-profile-to-several-chats"></a>
 
@@ -131,7 +131,7 @@ Se um chat não puder ser alterado, ele continua selecionado e uma mensagem info
 
 ## Chats recentes na tela inicial
 
-A tela inicial tem um widget **Recent Chats** (chats recentes) com os seus chats mais recentes. Cada um mostra o nome, um selo do modo e a última mensagem. Clique em um chat para abri-lo. Sem nenhum chat, o widget mostra **Your chats will show here** (os seus chats vão aparecer aqui). Veja [Widgets da tela inicial](../home/welcome.md#home-widgets).
+A tela inicial tem um widget **Recent chats** (chats recentes) com os seus chats mais recentes. Cada um mostra o nome, um selo do modo e a última mensagem. Clique em um chat para abri-lo. Sem nenhum chat, o widget mostra **Your chats will show here** (os seus chats vão aparecer aqui). Veja [Widgets da tela inicial](../home/welcome.md#home-widgets).
 
 ## Guias relacionados
 

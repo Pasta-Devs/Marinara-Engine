@@ -1,6 +1,6 @@
 # 규칙 집합 항목 메커니즘
 
-이 페이지에서는 카탈로그 항목의 수치 효과, 즉 판정, 휴식과 전투가 읽는 항목의 `mechanics` 블록을 찾아볼 수 있습니다. 규칙 집합 작성자를 위한 참고 자료입니다. 시작하기 전에 [Game Mode 규칙 집합 작성하기](writing-rulesets.md)를 읽으세요.
+이 페이지에서는 카탈로그 항목의 수치 효과, 즉 판정, 휴식과 전투가 읽는 항목의 `mechanics` 블록을 찾아볼 수 있습니다. 규칙 집합 작성자를 위한 참고 자료입니다. 시작하기 전에 [Game mode 규칙 집합 작성하기](writing-rulesets.md)를 읽으세요.
 
 규칙 집합에 Engine이 아직 지원하지 않는 기능이 필요하다면 Marinara Engine 저장소에 [이슈를 열어](https://github.com/Pasta-Devs/Marinara-Engine/issues/new/choose) 규칙에 무엇이 필요한지 설명하세요.
 
@@ -1296,7 +1296,7 @@ Engine이 생물을 조종할 때 각 역할의 행동 방식. `bruiser`는 특�
 
 지휘자(별도의 Capability API 버전 필요 없음). 자기편을 이끄는 생물(능력치 블록의 `"leader": true` 또는 이야기에서 표시한 생물)은 처음 두 라운드에 자기편 여럿을 한 번에 돕는 것으로 시작합니다(대상이 하나보다 많거나 범위가 있는 아군 대상 선택지인 전투 함성, Bless, 또는 자신의 편에 닿는 `auras`를 가진 상태를 자신에게 거는 것인 5e의 Leadership). 자기편은 지휘자가 마지막으로 노린 상대를 우선 공격합니다. `combat.morale`이 있는 규칙 집합에서는 지휘자의 여섯 칸 이내에서 전투를 피해 달아나는 같은 편 생물이 자신의 턴 시작 시 멈추고, 다음 자신의 턴에 다시 용기를 시험합니다.
 
-광신적인 생물(Capability API 1.778). `behavior.temperament`의 `fanatical`은 무작위로 배정되지 않으며, 생물의 데이터나 이야기에서만 지정합니다. 어떤 위험에 처해 있든 최대한 강하게 공격하고, 자기 편을 지키며, `combat.morale`을 판정하지 않고, Turn-Based와 Tactical 전투에서는 사기 점수가 없습니다. `disciplined` 생물(별도의 마이너 버전 없음)은 대형을 유지하고, 자기 편이 가는 곳으로 가는 것을 고려하며, 지도자가 고른 대상을 공격하고, 자기 편에서 처음 쓰러진 생물 때문에 동요하지 않습니다(`first-fall`). 5e: 광신도와 그 추종자들의 `{"temperament": "fanatical"}`입니다. `fanatical`을 지정하는 규칙 집합은 Capability API 1.778이 필요합니다.
+광신적인 생물(Capability API 1.778). `behavior.temperament`의 `fanatical`은 무작위로 배정되지 않으며, 생물의 데이터나 이야기에서만 지정합니다. 어떤 위험에 처해 있든 최대한 강하게 공격하고, 자기 편을 지키며, `combat.morale`을 판정하지 않고, Turn-based와 Tactical 전투에서는 사기 점수가 없습니다. `disciplined` 생물(별도의 마이너 버전 없음)은 대형을 유지하고, 자기 편이 가는 곳으로 가는 것을 고려하며, 지도자가 고른 대상을 공격하고, 자기 편에서 처음 쓰러진 생물 때문에 동요하지 않습니다(`first-fall`). 5e: 광신도와 그 추종자들의 `{"temperament": "fanatical"}`입니다. `fanatical`을 지정하는 규칙 집합은 Capability API 1.778이 필요합니다.
 
 바뀌는 성향(Capability API 1.779). `behavior`는 `shifts`를 지정할 수 있습니다. `{"on": trigger, "to": temperament}`를 하나에서 네 개까지 지정하며, 각 계기는 한 번씩만 쓸 수 있습니다. 계기는 `bloodied`(체력이 절반 미만), `ally-down`(자기 편 하나가 쓰러지거나 사라짐), `leader-down`(자기 편의 지도자가 쓰러짐), `cornered`(체력이 사분의 일 미만이고, 옆에 상대가 있으며, 달아날 곳이 없음)입니다. 자기 턴이 시작될 때마다 계기가 발생한 첫 항목으로 성향을 바꾸며, 전투마다 한 번만 바뀝니다. 그 뒤에는 원래의 `temperament`가 더 이상 적용되지 않습니다. Game Master가 한 전투에 지정한 `shifts`가 이것보다 우선합니다. 지성이 없는 생물은 성향이 바뀌지 않습니다. 5e: 오만한 드래곤의 `{"temperament": "opportunistic", "shifts": [{"on": "bloodied", "to": "methodical"}]}`, 절박한 도적의 `{"shifts": [{"on": "cornered", "to": "reckless"}]}`입니다. `shifts`를 쓰는 규칙 집합은 Capability API 1.779가 필요합니다.
 

@@ -192,7 +192,7 @@ Keep combat pacing rules in effect.
 - Gdy obowiązuje sticky lub cooldown, stwierdzenie nie jest zadawane i nie liczy się do **Stwierdzenia decyzyjne na turę**.
 - Dla `decision_choice:` sticky zachowuje wybraną opcję, a podczas cooldown każde porównanie jest fałszywe.
 - Stwierdzenie zapisane w kilku miejscach używa najdłuższego sticky i cooldown.
-- Peek Prompt pokazuje zachowaną odpowiedź i nigdy nie przesuwa licznika.
+- Peek prompt pokazuje zachowaną odpowiedź i nigdy nie przesuwa licznika.
 
 Dla wpisu lorebooka aktywowanego przez jego pole **Decision** (decyzja) użyj zamiast tego własnych ustawień **Sticky** (utrzymanie aktywności) i **Cooldown** (przerwa) wpisu.
 
@@ -253,7 +253,7 @@ Gdy plan promptu zawiera więcej stwierdzeń, niż pozwala limit **Decision stat
 ```
 
 - Stwierdzenia o wysokim priorytecie są zadawane pierwsze, a o niskim ostatnie. Przy jednakowym priorytecie decyduje kolejność w prompcie.
-- Stwierdzenia ponad limit są traktowane jako nie, począwszy od najniższego priorytetu, a Peek Prompt je wymienia.
+- Stwierdzenia ponad limit są traktowane jako nie, począwszy od najniższego priorytetu, a Peek prompt je wymienia.
 - Stwierdzenie zapisane w kilku miejscach używa najwyższego priorytetu.
 - Najpierw planowane są własne stwierdzenia promptu (preset, karty, persona, notatki autora). Stwierdzenia lorebooków wykorzystują miejsca, które zostały, niezależnie od priorytetu.
 
@@ -298,8 +298,8 @@ Jak sprawdzić sformułowanie:
 
 1. Na zakładce **Jobs** w panelu **Connections** kliknij ikonę suwaków obok **Decision**, a potem **Test** (test). Przy modelu z konta otwórz zamiast tego jego okno **Edit model** (edycja modelu) i kliknij **Test provider** (test dostawcy). To sprawdza połączenie na stałym przykładzie. Nie testuje twojego stwierdzenia.
 2. Dodaj stwierdzenie do promptu i wyślij wiadomości, dla których powinno być prawdziwe, oraz takie, dla których powinno być fałszywe.
-3. Użyj **Peek Prompt**, żeby zobaczyć, która gałąź została wysłana. Otwórz **Decision diagnostics** (diagnostyka decyzji), a potem wybierz **Test decisions** (testowanie decyzji), żeby otrzymać świeże odpowiedzi bez generowania odpowiedzi na czacie. Testy hostowane mogą kosztować. Zobacz [Testowanie stwierdzeń decyzyjnych](../chats/peek-prompt.md#testing-decision-statements).
-4. Popraw sformułowanie i sprawdź ponownie. Żeby zobaczyć odpowiedzi z bieżących generowań, włącz Debug Mode albo [logowanie debug](../CONFIGURATION.md#logging-levels).
+3. Użyj **Peek prompt**, żeby zobaczyć, która gałąź została wysłana. Otwórz **Decision diagnostics** (diagnostyka decyzji), a potem wybierz **Test decisions** (testowanie decyzji), żeby otrzymać świeże odpowiedzi bez generowania odpowiedzi na czacie. Testy hostowane mogą kosztować. Zobacz [Testowanie stwierdzeń decyzyjnych](../chats/peek-prompt.md#testing-decision-statements).
+4. Popraw sformułowanie i sprawdź ponownie. Żeby zobaczyć odpowiedzi z bieżących generowań, włącz Debug mode albo [logowanie debug](../CONFIGURATION.md#logging-levels).
 
 <a id="limits-and-cost"></a>
 
@@ -349,7 +349,7 @@ Najbardziej prawdopodobne przyczyny, w kolejności:
 4. Zbyt wiele stwierdzeń na etapie planowania, ponad limit.
 5. Odpowiada, ale poniżej swojego progu. Zwykle chodzi o sformułowanie.
 
-Sprawdź, co zgłasza **Test** albo **Test provider**, i użyj **Peek Prompt**, żeby zobaczyć wysłane gałęzie. Peek Prompt wymienia stwierdzenia, które nie mają jeszcze odpowiedzi i są traktowane jako nie. Przy poziomie logowania debug każde stwierdzenie, jego odpowiedź i to, czy potraktowano ją jako tak, trafiają do logów. Zobacz [Poziomy logowania](../CONFIGURATION.md#logging-levels). Problem rzadko leży w strukturze presetu. Przyczyną zwykle jest sformułowanie stwierdzenia albo gałąź zawierająca tekst, którego prompt potrzebuje za każdym razem.
+Sprawdź, co zgłasza **Test** albo **Test provider**, i użyj **Peek prompt**, żeby zobaczyć wysłane gałęzie. Peek prompt wymienia stwierdzenia, które nie mają jeszcze odpowiedzi i są traktowane jako nie. Przy poziomie logowania debug każde stwierdzenie, jego odpowiedź i to, czy potraktowano ją jako tak, trafiają do logów. Zobacz [Poziomy logowania](../CONFIGURATION.md#logging-levels). Problem rzadko leży w strukturze presetu. Przyczyną zwykle jest sformułowanie stwierdzenia albo gałąź zawierająca tekst, którego prompt potrzebuje za każdym razem.
 
 ## Powiązane przewodniki
 

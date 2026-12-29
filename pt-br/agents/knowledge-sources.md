@@ -24,11 +24,11 @@ Você pode adicionar os dois ao mesmo chat, mas eles se sobrepõem e aumentam o 
 
 ## Adicione um agente de conhecimento a um chat
 
-Antes de começar: instale o agente pelo **Agent Organizer** (organizador de agentes). Veja [Agentes: ajudantes de IA para os seus chats](agents-overview.md).
+Antes de começar: instale o agente pelo **Agent organizer** (organizador de agentes). Veja [Agentes: ajudantes de IA para os seus chats](agents-overview.md).
 
-1. Em um chat de Roleplay, abra **Chat Settings** (configurações do chat).
-2. Encontre a seção **Agents** e ative **Enable Agents** (ativar agentes).
-3. Abra o grupo **Writer Agents** e clique em **Knowledge Retrieval** ou **Knowledge Router**.
+1. Em um chat de Roleplay, abra **Chat settings** (configurações do chat).
+2. Encontre a seção **Agents** e ative **Enable agents** (ativar agentes).
+3. Abra o grupo **Writer agents** e clique em **Knowledge Retrieval** ou **Knowledge Router**.
 4. Na janela de configuração, escolha as fontes (veja abaixo) e clique em **Add agent** (adicionar agente).
 
 O cartão de configurações do agente aparece então em **Agents**, e ele roda a cada novo turno. Enquanto o Knowledge Retrieval trabalha, o indicador de progresso pode mostrar **Retrieving knowledge…**.
@@ -42,7 +42,7 @@ O cartão de configurações do agente aparece então em **Agents**, e ele roda 
 Os dois agentes têm os mesmos controles de fonte.
 
 - **Use chat-active lorebooks** (usar os lorebooks ativos do chat) vem ativado por padrão. No editor de agentes, o mesmo botão liga/desliga se chama **Use this chat's active lorebooks**. Enquanto ele estiver ativado e você não escolher nenhum lorebook fixo, o agente lê os lorebooks ativos no chat atual.
-- **Fixed source override** (**Fixed Source Lorebooks** na janela de configuração) prende o agente aos lorebooks que você escolher. Uma seleção fixa sempre vence os lorebooks ativos do chat, em todos os chats que usam esse agente.
+- **Fixed source override** (**Fixed source lorebooks** na janela de configuração) prende o agente aos lorebooks que você escolher. Uma seleção fixa sempre vence os lorebooks ativos do chat, em todos os chats que usam esse agente.
 
 Use fontes fixas quando um agente deve ler sempre o mesmo lorebook de referência. Deixe o botão liga/desliga ativado, sem escolhas fixas, para acompanhar o que o chat estiver usando.
 

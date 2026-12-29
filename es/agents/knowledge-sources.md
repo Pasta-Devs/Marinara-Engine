@@ -24,11 +24,11 @@ Puedes añadir ambos a un mismo chat, pero se superponen y suben el costo. El ed
 
 ## Añadir un agente de conocimiento a un chat
 
-Antes de empezar: instala el agente desde **Agent Organizer** (Organizador de agentes). Consulta [Descripción general de los agentes](agents-overview.md).
+Antes de empezar: instala el agente desde **Agent organizer** (Organizador de agentes). Consulta [Descripción general de los agentes](agents-overview.md).
 
-1. En un chat de Roleplay, abre **Chat Settings** (Ajustes del chat).
-2. Busca la sección **Agents** y activa **Enable Agents**.
-3. Abre el grupo **Writer Agents** y haz clic en **Knowledge Retrieval** o **Knowledge Router**.
+1. En un chat de Roleplay, abre **Chat settings** (Ajustes del chat).
+2. Busca la sección **Agents** y activa **Enable agents**.
+3. Abre el grupo **Writer agents** y haz clic en **Knowledge Retrieval** o **Knowledge Router**.
 4. En la ventana de configuración, elige tus fuentes (consulta más abajo) y luego haz clic en **Add agent**.
 
 Luego la tarjeta de ajustes del agente aparece en **Agents**, y el agente se ejecuta en cada nuevo turno. Mientras Knowledge Retrieval trabaja, el indicador de progreso puede mostrar **Retrieving knowledge…**.
@@ -42,7 +42,7 @@ Luego la tarjeta de ajustes del agente aparece en **Agents**, y el agente se eje
 Ambos agentes comparten los mismos controles de fuente.
 
 - **Use chat-active lorebooks** está activado de forma predeterminada. El editor de agentes llama a ese mismo interruptor **Use this chat's active lorebooks**. Mientras está activado y no eliges ningún lorebook fijo, el agente lee los lorebooks activos en el chat actual.
-- **Fixed source override** (**Fixed Source Lorebooks** en la ventana de configuración) fija el agente a los lorebooks que elijas. Una selección fija siempre gana sobre los lorebooks activos del chat, en todos los chats que usan este agente.
+- **Fixed source override** (**Fixed source lorebooks** en la ventana de configuración) fija el agente a los lorebooks que elijas. Una selección fija siempre gana sobre los lorebooks activos del chat, en todos los chats que usan este agente.
 
 Usa fuentes fijas cuando un agente deba leer siempre el mismo lorebook de referencia. Deja el interruptor activado, sin elecciones fijas, para seguir lo que use el chat.
 

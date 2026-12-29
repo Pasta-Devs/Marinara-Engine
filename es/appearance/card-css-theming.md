@@ -1,6 +1,6 @@
 # Guía de personalización con Card CSS
 
-Card CSS le da a una tarjeta de personaje o de persona su propio aspecto en el chat. Insertas CSS en las **Creator Notes** (Notas del creador) de la tarjeta, y Marinara lo aplica a los mensajes de ese personaje. Solo puede dar estilo al chat, nunca al resto de la app. Esta guía es para quienes crean tarjetas.
+Card CSS le da a una tarjeta de personaje o de persona su propio aspecto en el chat. Insertas CSS en las **Creator notes** (Notas del creador) de la tarjeta, y Marinara lo aplica a los mensajes de ese personaje. Solo puede dar estilo al chat, nunca al resto de la app. Esta guía es para quienes crean tarjetas.
 
 ## Antes de empezar
 
@@ -8,7 +8,7 @@ Términos que se usan en esta guía:
 
 - **CSS** controla los colores, las fuentes, los bordes y el espaciado.
 - **Card CSS** es el CSS insertado en una tarjeta. Da estilo a los mensajes de esa tarjeta.
-- **Card Theming** es el control por chat que activa Card CSS. Está en **Chat Settings → Characters** (Ajustes del chat → Personajes), o en **Party** (Grupo) en Game.
+- **Card theming** es el control por chat que activa Card CSS. Está en **Chat settings → Characters** (Ajustes del chat → Personajes), o en **Party** (Grupo) en Game.
 - Un **selector** es la parte de una regla CSS que elige a qué elementos dar estilo. Un espacio entre dos selectores significa "dentro de", así que `.a .b` coincide con un `.b` que está dentro de un `.a`.
 - Una **disposición** (layout) es cómo se ordenan los mensajes. Conversation tiene una disposición en filas **Linear** y una disposición **Bubbles**.
 
@@ -37,15 +37,15 @@ Aquí tienes un bloque inicial para pegar en el paso 2:
 
 Añades CSS a la tarjeta y luego lo activas en el chat.
 
-1. Abre el personaje en el Character Editor (Editor de personajes) y busca **Creator Notes**. Las personas tienen el mismo campo en el Persona Editor (Editor de personas).
-2. Pega el bloque inicial en **Creator Notes** y guarda la tarjeta.
+1. Abre el personaje en el Character editor (Editor de personajes) y busca **Creator notes**. Las personas tienen el mismo campo en el Persona editor (Editor de personas).
+2. Pega el bloque inicial en **Creator notes** y guarda la tarjeta.
 3. Abre un chat con ese personaje.
-4. Abre **Chat Settings** y luego **Characters** (o **Party** en Game).
-5. Elige **Exclusive** o **Chat** en **Card Theming**. Empieza en **Disabled**.
+4. Abre **Chat settings** y luego **Characters** (o **Party** en Game).
+5. Elige **Exclusive** o **Chat** en **Card theming**. Empieza en **Disabled**.
 
 Los mensajes del personaje cambian de inmediato.
 
-Si no funcionó: los botones **Disabled**, **Exclusive** y **Chat** solo aparecen cuando un personaje activo del chat tiene CSS en sus **Creator Notes**. El CSS de una persona por sí solo no los muestra, así que el tema de una persona también necesita un personaje en el chat con un bloque `<style>`. Comprueba que tu bloque `<style>` se guardó.
+Si no funcionó: los botones **Disabled**, **Exclusive** y **Chat** solo aparecen cuando un personaje activo del chat tiene CSS en sus **Creator notes**. El CSS de una persona por sí solo no los muestra, así que el tema de una persona también necesita un personaje en el chat con un bloque `<style>`. Comprueba que tu bloque `<style>` se guardó.
 
 El nombre brilla en rosa y el texto se vuelve rosa suave en todas las disposiciones. La regla de la burbuja añade un degradado morado con un borde rosa. `.mari-message-bubble` solo existe en la disposición **Bubbles** y en roleplay, así que en la disposición predeterminada **Linear** de Conversation la regla de la burbuja no hace nada.
 
@@ -57,11 +57,11 @@ Para una prueba muy visible, usa esta regla. Apunta al texto del mensaje, que ex
 }
 ```
 
-## Cómo funciona Card Theming
+## Cómo funciona Card theming
 
-Cuando un personaje con CSS en **Creator Notes** está activo, Marinara lee cada bloque `<style>`, elimina todo lo peligroso (consulta [Lo que no puedes estilizar](#what-you-cannot-style)), limita el alcance del CSS para que solo pueda llegar al chat y lo inyecta de modo que sus selectores anulen el estilo de mensajes de la propia app.
+Cuando un personaje con CSS en **Creator notes** está activo, Marinara lee cada bloque `<style>`, elimina todo lo peligroso (consulta [Lo que no puedes estilizar](#what-you-cannot-style)), limita el alcance del CSS para que solo pueda llegar al chat y lo inyecta de modo que sus selectores anulen el estilo de mensajes de la propia app.
 
-Eliges cómo se aplica por chat en **Chat Settings → Characters** (o **Party** en Game).
+Eliges cómo se aplica por chat en **Chat settings → Characters** (o **Party** en Game).
 
 | Modo | Qué hace |
 | --- | --- |
@@ -140,7 +140,7 @@ Roleplay y Conversation comparten la misma estructura. Quédate con las clases `
 | `[data-card-css] p`, `[data-card-css] span` | Párrafos y spans en línea dentro del texto. |
 | `[data-grouped]` | Mensajes de continuación del mismo personaje. Solo en Conversation. Usa `[data-card-css]:not([data-grouped])` para el primer mensaje de un grupo. |
 
-Para cambiar la disposición, abre **Settings → Appearance → Conversation Presentation → Chat Layout** (Configuración → Apariencia → Presentación de Conversation → Distribución del chat). En **Linear**, da estilo a `.mari-message-content` (el texto) y a `[data-card-css]` (la fila), ya que no hay burbuja.
+Para cambiar la disposición, abre **Settings → Appearance → Conversation presentation → Chat layout** (Configuración → Apariencia → Presentación de Conversation → Distribución del chat). En **Linear**, da estilo a `.mari-message-content` (el texto) y a `[data-card-css]` (la fila), ya que no hay burbuja.
 
 Una burbuja con estilo:
 
@@ -196,7 +196,7 @@ El avatar es un círculo de forma predeterminada. El ejemplo apunta al botón de
 }
 ```
 
-### Panel emergente de perfil "About Me" (solo Conversation)
+### Panel emergente de perfil "About me" (solo Conversation)
 
 En el modo Conversation, hacer clic en un avatar abre un panel emergente de perfil con el "about me". Las tarjetas de personaje y las personas pueden dar estilo a su propio panel emergente. No existe en roleplay ni en el juego, así que envuelve estas reglas en `@chat-mode conversation` si también entregas otros modos.
 
@@ -211,7 +211,7 @@ La tarjeta del panel emergente es el elemento de alcance. Apunta a ella con `[da
 | `[data-card-css] .mari-about-me-name` | El encabezado del nombre visible. |
 | `[data-card-css] .mari-about-me-handle` | La línea secundaria @name, que se muestra cuando un nombre visible de Convo es distinto. |
 | `[data-card-css] .mari-about-me-presence` | La línea de estado o actividad (solo personajes). |
-| `[data-card-css] .mari-about-me-box` | La caja contenedora de About Me. |
+| `[data-card-css] .mari-about-me-box` | La caja contenedora de About me. |
 | `[data-card-css] .mari-about-me-label` | El texto "ABOUT ME". |
 | `[data-card-css] .mari-about-me-badge` | La pastilla Default o Chat-specific. |
 | `[data-card-css] .mari-about-me-text` | El cuerpo de texto del about-me. |
@@ -272,7 +272,7 @@ Para una fuente personalizada, insértala con un URI `data:` en base64, o usa un
 
 ## Muestra: Eldritch Grimoire
 
-Este ejemplo toca los enganches principales en cada modo: nombres brillantes, texto serif con estilo, un avatar con anillo, una burbuja de roleplay animada con una runa en la esquina, una burbuja de Conversation, un indicador de escritura inquietante y la superficie del juego. Pégalo en **Creator Notes** y luego elige un modo de Card Theming en **Chat Settings → Characters** (o **Party** en Game). Pon **Chat** para la superficie del juego. Cambia los colores, el glifo de `content` y las fuentes para hacerlo tuyo.
+Este ejemplo toca los enganches principales en cada modo: nombres brillantes, texto serif con estilo, un avatar con anillo, una burbuja de roleplay animada con una runa en la esquina, una burbuja de Conversation, un indicador de escritura inquietante y la superficie del juego. Pégalo en **Creator notes** y luego elige un modo de Card theming en **Chat settings → Characters** (o **Party** en Game). Pon **Chat** para la superficie del juego. Cambia los colores, el glifo de `content` y las fuentes para hacerlo tuyo.
 
 ```html
 <style>

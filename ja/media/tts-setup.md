@@ -1,6 +1,6 @@
-# Text to Speech (TTS)の設定
+# Text to speech (TTS)の設定
 
-Text to Speech (TTS)は、チャットのメッセージとゲームの語りを音声で読み上げます。このガイドでは、TTSをオンにする方法、音声サービスと声の選び方、自動再生の設定、メッセージごとの操作を説明します。
+Text to speech (TTS)は、チャットのメッセージとゲームの語りを音声で読み上げます。このガイドでは、TTSをオンにする方法、音声サービスと声の選び方、自動再生の設定、メッセージごとの操作を説明します。
 
 ## クイックスタート
 
@@ -114,11 +114,11 @@ ElevenLabsの声が1つも読み込まれない場合、声を選ぶ場所には
 2. 左の一覧からキャラクターかペルソナを選び、右の一覧から声を選びます。
 3. 必要な人数分、繰り返します。
 
-キャラクターの声は、**Character Editor**(キャラクターエディター)の**Voice**(声)セクションでも設定できます。この設定は、**Voice settings**と同じ項目を変更します。声を共有している場合は、セクションに**All characters share one voice right now.**と表示されます。**Use a voice per character**(キャラクターごとの声を使う)をクリックし、声を選びます。**Open Text to Speech settings**(音声合成の設定を開く)から**Voice settings**(音声の設定)へ移動できます。**Character and persona voices**内の**Refresh**(再読み込み)で声の一覧を読み込み直します。先にキャラクターを作成してください。キャラクターがいないときは、ボタンに**Create character**(キャラクターを作成)と表示されます。
+キャラクターの声は、**Character editor**(キャラクターエディター)の**Voice**(声)セクションでも設定できます。この設定は、**Voice settings**と同じ項目を変更します。声を共有している場合は、セクションに**All characters share one voice right now.**と表示されます。**Use a voice per character**(キャラクターごとの声を使う)をクリックし、声を選びます。**Open Text to speech settings**(音声合成の設定を開く)から**Voice settings**(音声の設定)へ移動できます。**Character and persona voices**内の**Refresh**(再読み込み)で声の一覧を読み込み直します。先にキャラクターを作成してください。キャラクターがいないときは、ボタンに**Create character**(キャラクターを作成)と表示されます。
 
 個別の声がないキャラクターは、名前が一致するカード(AU版のコピー元など)の声を使います。それもなければ、共有の声を使います。[キャラクターの作成と編集](../characters/creating-and-editing-characters.md)を参照してください。
 
-`Lilya: I was hoping you'd stop by!`のように、チャットにいるキャラクターか自分のペルソナの名前とコロンで始まる行は、そのキャラクターの声で読み上げられます。名前とコロンは読み上げられません。キャラクターの**Convo Display Name**(Conversationでの表示名)でも同じように動作します。
+`Lilya: I was hoping you'd stop by!`のように、チャットにいるキャラクターか自分のペルソナの名前とコロンで始まる行は、そのキャラクターの声で読み上げられます。名前とコロンは読み上げられません。キャラクターの**Convo display name**(Conversationでの表示名)でも同じように動作します。
 
 ### 語り手の声
 
@@ -128,7 +128,7 @@ ElevenLabsの声が1つも読み込まれない場合、声を選ぶ場所には
 2. **Narrator source**(語り手の音声ソース)は**Same as character voices**(キャラクターの声と同じ)のままにするか、語りに使う別の音声モデルを選びます。
 3. 声を選びます。
 
-この声は、RoleplayとConversationのメッセージで行の話し手がNarrator、GM、Game Master、Systemのいずれかのとき、**Roleplay speaker extractor**(Roleplayの話者抽出)がせりふから切り分けた語り、およびGame Modeで話し手の名前がない語りに使われます。ElevenLabsでは、ここで語り手の声を選んでください。空のままにすると、全体の声が設定されているときだけ、語りがその声に切り替わります。
+この声は、RoleplayとConversationのメッセージで行の話し手がNarrator、GM、Game Master、Systemのいずれかのとき、**Roleplay speaker extractor**(Roleplayの話者抽出)がせりふから切り分けた語り、およびGame modeで話し手の名前がない語りに使われます。ElevenLabsでは、ここで語り手の声を選んでください。空のままにすると、全体の声が設定されているときだけ、語りがその声に切り替わります。
 
 **Narrator source**には、Audioアカウントの音声モデルと、**Voice**(音声)の選択画面で**This device**(この端末)と表示される音声サービスが並びます。後者は**Local PocketTTS**(ローカルPocketTTS)や、内蔵の音声モデルをダウンロードした後の**Built-in model (TTS)**(内蔵モデル)などです。語りはそのソースと、その下で選んだ声で読み上げられ、キャラクターとペルソナには引き続きメインの音声モデルが使われます。たとえば、語りは内蔵モデルで無料で読み上げ、せりふはElevenLabsで読み上げる、という使い分けができます。声を空のままにすると、語りにはそのソースのデフォルトの声が使われます。ElevenLabsには独自のデフォルトの声がないため、ElevenLabsの場合はここで声を選ぶか、そのモデルに**Default voice**(デフォルトの声)を設定してください。どちらもなければ、語りはキャラクターの声のモデルに戻ります。
 
@@ -138,7 +138,7 @@ ElevenLabsの声が1つも読み込まれない場合、声を選ぶ場所には
 
 ### NPCのランダムな声
 
-この設定は、Game Modeが追跡している脇役のキャラクターに、チェックを入れた声の中から1つを割り当てます。Conversationでは効果がありません。Roleplayでは、**Roleplay speaker extractor**(Roleplayの話者抽出)がオンのときだけ、声が設定されていない話者に使われます。
+この設定は、Game modeが追跡している脇役のキャラクターに、チェックを入れた声の中から1つを割り当てます。Conversationでは効果がありません。Roleplayでは、**Roleplay speaker extractor**(Roleplayの話者抽出)がオンのときだけ、声が設定されていない話者に使われます。
 
 1. **Random NPC voices**(NPCのランダムな声)で、**Choose voices for random NPCs**(ランダムなNPCに使う声を選ぶ)をオンにします。男性または女性とわかっている声には、Marinaraがチェックを入れます。
 2. **Voices for male NPCs**(男性NPCの声)と**Voices for female NPCs**(女性NPCの声)で、手持ちの声のうち、NPCに使ってよいものすべてにチェックを入れます。ElevenLabsの声が読み込まれない場合は、そこに声のIDを入力し、**Add voice ID**(声のIDを追加)をクリックします。
@@ -147,7 +147,7 @@ ElevenLabsの声が1つも読み込まれない場合、声を選ぶ場所には
 
 個別の声を持たない追跡中のNPCには、対応する一覧から一定の規則で声が選ばれ、そのセッションのあいだ同じ声を保ちます。声を割り当て済みのNPCは、その声を使います。性別がはっきりしないNPCの声は、両方の一覧から選ばれます。
 
-特定のNPCの声を自分で選ぶには、Adventure JournalでそのNPCの行を使います。[NPCの声](../game/party-and-npcs.md#npc-voices)を参照してください。
+特定のNPCの声を自分で選ぶには、Adventure journalでそのNPCの行を使います。[NPCの声](../game/party-and-npcs.md#npc-voices)を参照してください。
 
 ## 音声形式と速さ
 
@@ -170,7 +170,7 @@ ElevenLabsの声が1つも読み込まれない場合、声を選ぶ場所には
 
 - **Roleplay messages**: Roleplayの新しい返信
 - **Conversation messages**: Conversationの新しい返信
-- **Game narration**: Game Modeの新しい語りと戦闘の行
+- **Game narration**: Game modeの新しい語りと戦闘の行
 - **Progressive playback**: 複数行の返信で、全体を待たずに最初の行からすぐ再生を始めます。
 - **Only read dialogues**: 引用符やタグの付いたせりふだけを読み上げ、地の語りは飛ばします。
 
@@ -180,7 +180,7 @@ Roleplayでは、メインの返信が保存されるとすぐに音声の準備
 
 ### Roleplayの効果音の合図
 
-自動再生か**Speak**(読み上げ)でRoleplayの返信を読み上げるときは、**Sound Cues**(効果音の合図)の各音が、キャラクターが書いた位置で、読み上げる2つの行のあいだに鳴ります。途中に音がある行は2つに分けて読み上げられ、そのあいだで音が鳴ります。次の行は、音が鳴り終わるのを待ちません。
+自動再生か**Speak**(読み上げ)でRoleplayの返信を読み上げるときは、**Sound cues**(効果音の合図)の各音が、キャラクターが書いた位置で、読み上げる2つの行のあいだに鳴ります。途中に音がある行は2つに分けて読み上げられ、そのあいだで音が鳴ります。次の行は、音が鳴り終わるのを待ちません。
 
 - 音がまだ生成中の場合、読み上げは最大20秒までその音を待ちます。音の生成に失敗した場合は、その音なしで読み上げを続けます。
 - **Only read dialogues**(せりふだけを読み上げる)がオンのときは、読み上げられない地の語りの中にある音は、次に読み上げる行の前に鳴ります。
@@ -219,7 +219,7 @@ Roleplayでは、メインの返信が保存されるとすぐに音声の準備
 - 再生中にもう一度クリックすると停止します。ツールチップは**Stop speaking**になります。
 - 読み上げられる文章がないメッセージ(画像だけの場合や、**Skip emojis and stickers**がオンのときに絵文字とスタンプだけの場合など)は**No dialogue to speak**と表示され、ボタンは無効のままです。**Roleplay speaker extractor**がオンのときは、絵文字やスタンプだけのRoleplayの返信でも**Speak**は有効のままですが、何も読み上げません。
 
-Roleplayでは、**More actions**メニューの**Voice controls**(音声の操作、ヘッドホンのアイコン)にほかのボタンがあります。読み上げ中は、**Pause speaking**、**Resume speaking**、**Restart speaking**が表示されます。0から100パーセントの**Line volume**(この読み上げの音量)スライダーもあります(デフォルトは50)。この音量は、Game Modeのミキサーとも、Conversationの通話の音量とも別です。
+Roleplayでは、**More actions**メニューの**Voice controls**(音声の操作、ヘッドホンのアイコン)にほかのボタンがあります。読み上げ中は、**Pause speaking**、**Resume speaking**、**Restart speaking**が表示されます。0から100パーセントの**Line volume**(この読み上げの音量)スライダーもあります(デフォルトは50)。この音量は、Game modeのミキサーとも、Conversationの通話の音量とも別です。
 
 うまくいかなかった場合は、[トラブルシューティング](#troubleshooting)を参照してください。
 
@@ -231,11 +231,11 @@ Marinaraは生成した音声をブラウザーに保存し、同じ行を2回�
 
 - **Roleplay**では、**Roleplay messages**のトグルと**Speak**の操作を使います。[Roleplayモード: はじめに](../roleplay/getting-started.md)を参照してください。
 - **Conversation**では、**Conversation messages**のトグルと**Speak**を使います。**Voice controls**はありません。音声通話については、[Conversationの音声通話とビデオ通話](../conversation/calls.md)で説明します。
-- **Game Mode**では、**Game narration**のトグルを使います。ミキサーには、**Master**、**Music**、**Sound Effects**、**Ambient**と並んで**TTS**のチャンネルがあります。このチャンネルはゲーム内の読み上げ音声の音量を決め、最初は100パーセントです。[Gameの操作](../game/getting-started.md#the-games-controls)を参照してください。
+- **Game mode**では、**Game narration**のトグルを使います。ミキサーには、**Master**、**Music**、**Sound effects**、**Ambient**と並んで**TTS**のチャンネルがあります。このチャンネルはゲーム内の読み上げ音声の音量を決め、最初は100パーセントです。[Gameの操作](../game/getting-started.md#the-games-controls)を参照してください。
 
 ### Phonetic name(通話での読み方)
 
-声がキャラクターやペルソナの名前を正しく読めないときは、**Phonetic name**(読み仮名)を追加し、どう読むかを入力してください。**Character Editor**(キャラクターエディター)では、**Voice**セクションにあります。**Persona Editor**(ペルソナエディター)では、基本情報の欄と並んでいます。読み仮名が使われるのは、Conversationの音声通話とビデオ通話、**Voice**セクションの**Preview**だけです。**Speak**、自動再生、Game Modeの語りでは使われません。
+声がキャラクターやペルソナの名前を正しく読めないときは、**Phonetic name**(読み仮名)を追加し、どう読むかを入力してください。**Character editor**(キャラクターエディター)では、**Voice**セクションにあります。**Persona editor**(ペルソナエディター)では、基本情報の欄と並んでいます。読み仮名が使われるのは、Conversationの音声通話とビデオ通話、**Voice**セクションの**Preview**だけです。**Speak**、自動再生、Game modeの語りでは使われません。
 
 <a id="troubleshooting"></a>
 
@@ -255,7 +255,7 @@ Marinaraは生成した音声をブラウザーに保存し、同じ行を2回�
 
 ## 音楽と効果音
 
-音楽と効果音の生成には、**Voice**の役割とは別の**Music & Sound Effects**(音楽と効果音)アカウントを使います。独自の互換オーディオサーバーも含め、設定方法は[音楽と効果音の生成](music.md#generate-music-and-sound-effects)を参照してください。
+音楽と効果音の生成には、**Voice**の役割とは別の**Music & sound effects**(音楽と効果音)アカウントを使います。独自の互換オーディオサーバーも含め、設定方法は[音楽と効果音の生成](music.md#generate-music-and-sound-effects)を参照してください。
 
 <a id="gacha-forge-dialogue-and-audio"></a>
 
@@ -265,7 +265,7 @@ Gacha Forgeでは、**Voice**(音声)の役割で選んだアカウントと、�
 
 - **Read character dialogue**(キャラクターの会話を読み上げる)をオンにすると、声が割り当てられたインポート済みキャラクターの会話を読み上げます。この設定は、新しいワールドの**Lore**(背景設定)のセットアップステップ、または既存のワールドの場合はGacha Forge自体のワールド設定にあります。EngineのキャラクターIDを持たない生成ユニット、NPC、声のないキャラクターは、ワールド設定でこの項目の隣にある**Voice other characters**(ほかのキャラクターも読み上げる、デフォルトはオフ)もオンにしないかぎり読み上げません。その場合は、[NPCのランダムな声](#random-npc-voices)の声を使います。ナレーションと思考は読み上げません。Gacha Forgeが、名前が一致するという理由だけでユニットにほかのキャラクターの声を割り当てることはありません。
 - **Voice**の役割が**Off**でなければ、選んだAudioアカウントを使えます。
-- 同梱のGameの音楽と効果音には、生成用のアカウントは不要です。新しいトラックを作曲するには、Gacha Forgeで**Generate music and sound effects**(音楽と効果音を生成する)をオンにし、**Audio connection**(オーディオ接続)でMusic & Sound Effectsのアカウントを選んでください。この欄は、生成がオンのときに表示されます。Home、戦闘、ボス、ストーリーシーン、キャラクターストーリーのトラックは、初めて必要になったときに生成され、その後は再利用されます。これらのリクエストには、自分のサービスのアカウントが使われます。[音楽と効果音の生成](music.md#generate-music-and-sound-effects)を参照してください。
+- 同梱のGameの音楽と効果音には、生成用のアカウントは不要です。新しいトラックを作曲するには、Gacha Forgeで**Generate music and sound effects**(音楽と効果音を生成する)をオンにし、**Audio connection**(オーディオ接続)でMusic & sound effectsのアカウントを選んでください。この欄は、生成がオンのときに表示されます。Home、戦闘、ボス、ストーリーシーン、キャラクターストーリーのトラックは、初めて必要になったときに生成され、その後は再利用されます。これらのリクエストには、自分のサービスのアカウントが使われます。[音楽と効果音の生成](music.md#generate-music-and-sound-effects)を参照してください。
 - 右上のミュートボタンは、音楽、会話、効果音をまとめて消音します。Gacha Forgeの見た目の設定には、この3つの個別の音量調整(0を含む)と、自動再生の待ち時間(デフォルトは**3秒**で、テキストの表示と会話の読み上げが終わったあとに始まります)があります。選択肢は引き続きプレイヤーを待ちます。シーンを離れると、会話の読み上げは取り消されます。ワールドを離れると、そのワールドの音声は止まります。
 
 ## 関連ガイド
@@ -273,7 +273,7 @@ Gacha Forgeでは、**Voice**(音声)の役割で選んだアカウントと、�
 - [Conversationの音声通話とビデオ通話](../conversation/calls.md)
 - 2Dと3Dのアバター向けの[音声合成によるリップシンク](../agents/avatars.md#lip-sync-with-text-to-speech)
 - [Roleplayモード: はじめに](../roleplay/getting-started.md)
-- [Game Mode: はじめに](../game/getting-started.md)
+- [Game mode: はじめに](../game/getting-started.md)
 - [対応しているAIプロバイダー](../connections/providers-reference.md)
 - [キャラクターの作成と編集](../characters/creating-and-editing-characters.md)
 - [サーバー設定リファレンス](../CONFIGURATION.md)

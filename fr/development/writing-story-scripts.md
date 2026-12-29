@@ -1,8 +1,8 @@
-# Écrire des scripts d'histoire Game Mode
+# Écrire des scripts d'histoire Game mode
 
 > **Note :** Les scripts d'histoire appartiennent aux parties Overworld, qui ne sont pas encore disponibles. Cette page est destinée aux développeurs ; elle est exclue de la documentation intégrée et de Professor Mari. Voir [Parties Overworld (non disponibles)](overworld-games.md).
 
-Un script d'histoire oriente le déroulement d'une partie Game Mode : des scènes qui se jouent quand l'équipe arrive quelque part, des choses que le Game Master (le maître du jeu) doit faire une fois une condition remplie, des objectifs que le joueur suit dans le journal, et des moments de l'histoire que le Game Master peut déclencher lui-même. Écris-en un si tu crées des mondes pour d'autres. Pour jouer dans un monde qui a une histoire, consulte [Créer un monde](overworld-games.md#making-a-world).
+Un script d'histoire oriente le déroulement d'une partie Game mode : des scènes qui se jouent quand l'équipe arrive quelque part, des choses que le Game Master (le maître du jeu) doit faire une fois une condition remplie, des objectifs que le joueur suit dans le journal, et des moments de l'histoire que le Game Master peut déclencher lui-même. Écris-en un si tu crées des mondes pour d'autres. Pour jouer dans un monde qui a une histoire, consulte [Créer un monde](overworld-games.md#making-a-world).
 
 Un script d'histoire, ce sont des données, pas du code. Le moteur ne l'exécute jamais. Le moteur le vérifie par rapport au monde auquel il est destiné, le joue tour par tour et refuse tout ce qui ne convient pas.
 

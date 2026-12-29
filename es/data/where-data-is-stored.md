@@ -36,8 +36,8 @@ Tus imágenes, audio y otros archivos están en sus propias carpetas junto a `st
 | `gallery` | Imágenes de la galería |
 | `fonts` | Fuentes personalizadas que agregaste |
 | `knowledge-sources` | Archivos que subiste para los agentes de conocimiento |
-| `game-assets` | Recursos de Game Mode |
-| `game-scene-videos` | Videos de escenas de Game Mode |
+| `game-assets` | Recursos de Game mode |
+| `game-scene-videos` | Videos de escenas de Game mode |
 | `package-data` | Archivos de los agentes instalados, una carpeta por agente, como los clips y sonidos de llamadas y la memoria a largo plazo |
 | `custom-emojis` | Imágenes de emoji personalizados |
 | `custom-stickers` | Imágenes de stickers personalizados |
@@ -45,7 +45,7 @@ Tus imágenes, audio y otros archivos están en sus propias carpetas junto a `st
 | `conversation-call-character-videos`, `long-term-memory` | Clips de llamadas y memoria a largo plazo de versiones anteriores de esos agentes |
 | `lorebooks/images`, `prompts/images`, `agents/images`, `connections/images` | Imágenes adjuntas a lorebooks, presets, agentes y cuentas |
 
-La carpeta de datos también contiene `backups/` (tus [copias de seguridad automáticas](backup-and-restore.md#automatic-backups)), el archivo de la clave de cifrado y `capability-packages/` con los agentes que instalaste desde **Agent Organizer** (consulta [Repositorios de agentes y extensiones externas](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)). El inicio de sesión y los navegadores con la sesión iniciada están en `.remote-login.json` y `.remote-sessions.json`, y la huella del secreto de admin en `.admin-secret.json`. **Download Backup** incluye todas las carpetas de la tabla, la carpeta `storage` y el archivo de la clave. Los desarrolladores pueden leer [Almacenamiento basado en archivos](../development/file-storage.md).
+La carpeta de datos también contiene `backups/` (tus [copias de seguridad automáticas](backup-and-restore.md#automatic-backups)), el archivo de la clave de cifrado y `capability-packages/` con los agentes que instalaste desde **Agent organizer** (consulta [Repositorios de agentes y extensiones externas](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)). El inicio de sesión y los navegadores con la sesión iniciada están en `.remote-login.json` y `.remote-sessions.json`, y la huella del secreto de admin en `.admin-secret.json`. **Download backup** incluye todas las carpetas de la tabla, la carpeta `storage` y el archivo de la clave. Los desarrolladores pueden leer [Almacenamiento basado en archivos](../development/file-storage.md).
 
 <a id="keep-the-encryption-key-file"></a>
 
@@ -63,7 +63,7 @@ En la app para iPhone y iPad, la clave está en el llavero del dispositivo, dond
 
 ## Copiar tus datos desde Android
 
-En Android, la carpeta de datos está en el almacenamiento de la app, al que no puedes acceder sin acceso root, así que no puedes copiarla. Esto vale tanto para la app de Android como para Termux. Usa **Settings → Data → Backup & Restore → Download Backup** (Configuración → Datos → Copia de seguridad y restauración → Descargar copia de seguridad). El `.zip` incluye el archivo `.encryption-key` cuando existe. Consulta [Copia de seguridad y restauración de Marinara](backup-and-restore.md).
+En Android, la carpeta de datos está en el almacenamiento de la app, al que no puedes acceder sin acceso root, así que no puedes copiarla. Esto vale tanto para la app de Android como para Termux. Usa **Settings → Data → Backup & restore → Download backup** (Configuración → Datos → Copia de seguridad y restauración → Descargar copia de seguridad). El `.zip` incluye el archivo `.encryption-key` cuando existe. Consulta [Copia de seguridad y restauración de Marinara](backup-and-restore.md).
 
 Las copias de seguridad automáticas se guardan en el mismo almacenamiento de la app. Desinstalar o restablecer la app puede eliminarlas junto con los datos activos, así que guarda una copia en otro lugar.
 

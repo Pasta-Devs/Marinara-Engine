@@ -2,7 +2,7 @@
 
 El **Built-in model** (Modelo integrado) es un pequeño modelo de IA que Marinara descarga y ejecuta en tu propia computadora. No necesita ninguna API key (clave de API) ni una cuenta en línea, y nada sale de tu computadora.
 
-Es pequeño, así que sirve para el trabajo de ayudante en segundo plano: los agentes de seguimiento (ayudantes que llevan la cuenta de los detalles de la historia), los efectos de escena del Game Mode, los embeddings de los lorebooks (libros de trasfondo) y las comprobaciones de decisión. Es demasiado débil para un buen roleplay o para las ediciones de Professor Mari. Para eso, usa una cuenta más potente. Consulta [Conectarse a un proveedor de IA](connecting-to-a-provider.md).
+Es pequeño, así que sirve para el trabajo de ayudante en segundo plano: los agentes de seguimiento (ayudantes que llevan la cuenta de los detalles de la historia), los efectos de escena del Game mode, los embeddings de los lorebooks (libros de trasfondo) y las comprobaciones de decisión. Es demasiado débil para un buen roleplay o para las ediciones de Professor Mari. Para eso, usa una cuenta más potente. Consulta [Conectarse a un proveedor de IA](connecting-to-a-provider.md).
 
 Lo encontrarás en la pestaña **Built-in** (Integrados) del panel **Connections** (Conexiones), en **On this device** (En este dispositivo), junto a los otros modelos que Marinara puede ejecutar ahí: el **Built-in decision model** (Modelo de decisión integrado), el **Built-in model (embeddings)** (Modelo integrado: embeddings), una voz integrada y el modelo de dictado. Si falta ahí el **Built-in model**, tienes una instalación "Lite", una versión reducida sin el runtime local.
 
@@ -67,16 +67,16 @@ Haz clic en **Built-in model** en la pestaña **Built-in** cuando el modelo est�
 | Control | Qué hace |
 | --- | --- |
 | **Use for tracker agents (roleplay)** | Ejecuta el modelo para los agentes de seguimiento. Desactivado de forma predeterminada. |
-| **Use for game scene analysis** | Lo ejecuta para los efectos de escena del Game Mode, como fondos, música y clima. Activado de forma predeterminada. |
+| **Use for game scene analysis** | Lo ejecuta para los efectos de escena del Game mode, como fondos, música y clima. Activado de forma predeterminada. |
 | **Use the built-in model for all tracker agents** | Apunta todos los agentes de seguimiento integrados a este modelo. No activa los agentes. |
 
-Si ambos interruptores están desactivados, el modelo no se inicia por sí solo. Se inicia cuando activas uno, o cuando un chat o una tarea lo usa. Si nada lo usa durante 15 minutos, Marinara lo descarga de la memoria hasta que vuelva a hacer falta. **When unused** (Cuando no se use), en la página, cambia ese tiempo. Consulta [Memory Recall y resúmenes de chat](../agents/memory.md) para activar agentes.
+Si ambos interruptores están desactivados, el modelo no se inicia por sí solo. Se inicia cuando activas uno, o cuando un chat o una tarea lo usa. Si nada lo usa durante 15 minutos, Marinara lo descarga de la memoria hasta que vuelva a hacer falta. **When unused** (Cuando no se use), en la página, cambia ese tiempo. Consulta [Memory recall y resúmenes de chat](../agents/memory.md) para activar agentes.
 
-En la configuración del Game Mode, **Scene effects model** (Modelo de efectos de escena) puede usar el modelo integrado. Consulta [Game Mode: primeros pasos](../game/getting-started.md).
+En la configuración del Game mode, **Scene effects model** (Modelo de efectos de escena) puede usar el modelo integrado. Consulta [Game mode: primeros pasos](../game/getting-started.md).
 
 ### Embeddings de lorebooks
 
-Los embeddings son números que permiten que un lorebook o Memory Recall busquen por significado. Para eso, usa el **Built-in model (embeddings)** independiente. Consulta [Usar el modelo de embeddings integrado](#use-the-built-in-embedding-model).
+Los embeddings son números que permiten que un lorebook o Memory recall busquen por significado. Para eso, usa el **Built-in model (embeddings)** independiente. Consulta [Usar el modelo de embeddings integrado](#use-the-built-in-embedding-model).
 
 El propio modelo integrado también puede crear embeddings. En el panel **Semantic search (embeddings)** (Búsqueda semántica: embeddings) del lorebook, elige **Built-in model** como origen. Establece **Embedding endpoint** (Endpoint de embeddings) en **Mean** (Media) en sus ajustes de ejecución y activa primero **Use for tracker agents (roleplay)** o **Use for game scene analysis**, o la solicitud falla. Esta ruta necesita el runtime GGUF, así que no funciona con MLX en Apple Silicon. Consulta [Búsqueda semántica para lorebooks](../lorebooks/semantic-search.md).
 
@@ -96,7 +96,7 @@ Para chatear con el modelo integrado:
 
 ## Usar el modelo de embeddings integrado
 
-El **Built-in model (embeddings)** es un modelo de embeddings independiente que Marinara ejecuta en tu propia computadora, sin cuenta. Permite la búsqueda semántica de lorebooks y Memory Recall. Se ejecuta con el programa llama.cpp que instala el modelo integrado, así que descarga primero el modelo integrado.
+El **Built-in model (embeddings)** es un modelo de embeddings independiente que Marinara ejecuta en tu propia computadora, sin cuenta. Permite la búsqueda semántica de lorebooks y Memory recall. Se ejecuta con el programa llama.cpp que instala el modelo integrado, así que descarga primero el modelo integrado.
 
 1. Haz clic en **Connections** en la barra superior y luego en la pestaña **Built-in**.
 2. Haz clic en **Built-in model** y luego desplázate hasta **Built-in model (embeddings)**.
@@ -185,7 +185,7 @@ Algunos ajustes cambian según el sistema:
 
 - **Runtime target** en Windows y Linux (x64) ofrece Auto detect, NVIDIA GPU, AMD GPU, Intel GPU, Vulkan GPU, CPU only y System llama-server. Los demás sistemas ofrecen menos opciones.
 - En Apple Silicon, MLX elige el acelerador por ti. **Runtime target** y **GPU offload** solo muestran una nota, y **KV cache type**, **Native tool calls**, **Embedding endpoint** y **Physical batch size** no aparecen.
-- **Max response tokens** no limita el análisis de escena del Game Mode, que tiene su propio tope.
+- **Max response tokens** no limita el análisis de escena del Game mode, que tiene su propio tope.
 - **Diagnostics** (Diagnóstico), en **Expert**, muestra la compilación del runtime, la tarjeta gráfica detectada y el último comando de inicio.
 
 <a id="allow-runtime-installs"></a>
@@ -194,14 +194,14 @@ Algunos ajustes cambian según el sistema:
 
 Instalar o reinstalar el runtime es una acción protegida. Las instalaciones de un clic de Windows lo permiten por ti. En macOS, Linux y Docker, haz una de estas cosas y luego inténtalo de nuevo:
 
-- Introduce el secreto de administrador en **Settings → Advanced → Server & Updates → Admin Access** (Configuración → Avanzado → Servidor y actualizaciones → Acceso de administrador). El secreto de administrador es una segunda contraseña para las acciones de riesgo. Lo creas en **Admin Access** en la propia computadora del servidor, o lo defines como `ADMIN_SECRET` en el archivo `.env` del servidor. Consulta [Acceso de administrador](../REMOTE_ACCESS.md#admin-access-and-privileged-actions).
+- Introduce el secreto de administrador en **Settings → Advanced → Server & updates → Admin access** (Configuración → Avanzado → Servidor y actualizaciones → Acceso de administrador). El secreto de administrador es una segunda contraseña para las acciones de riesgo. Lo creas en **Admin access** en la propia computadora del servidor, o lo defines como `ADMIN_SECRET` en el archivo `.env` del servidor. Consulta [Acceso de administrador](../REMOTE_ACCESS.md#admin-access-and-privileged-actions).
 - Añade `SIDECAR_RUNTIME_INSTALL_ENABLED=true` al archivo `.env` del servidor y luego reinicia Marinara. El archivo `.env` es un archivo de texto en la carpeta de Marinara. Consulta [Editar el archivo .env](../CONFIGURATION.md#edit-the-env-file).
 
 Marinara solo descarga las versiones de llama.cpp, MLX y uv aprobadas para tu versión, y comprueba el tamaño y la suma de verificación SHA-256 de cada archivo antes de ejecutar nada.
 
 ## Modelo de voz local
 
-El **Local speech model** (Modelo de voz local; **Built-in model (dictation)**, Modelo integrado: dictado, en la pestaña **Built-in**) convierte tu voz en texto en tu propia computadora para las llamadas de Conversation. Es un modelo Whisper, un modelo de voz a texto. Necesita el paquete de agente **Calls**, que instalas en **Agents → Agent Organizer** (Agentes → Organizador de agentes).
+El **Local speech model** (Modelo de voz local; **Built-in model (dictation)**, Modelo integrado: dictado, en la pestaña **Built-in**) convierte tu voz en texto en tu propia computadora para las llamadas de Conversation. Es un modelo Whisper, un modelo de voz a texto. Necesita el paquete de agente **Calls**, que instalas en **Agents → Agent organizer** (Agentes → Organizador de agentes).
 
 1. Haz clic en **Connections** en la barra superior y luego en la pestaña **Built-in**.
 2. Haz clic en **Built-in model (dictation)**.
@@ -228,7 +228,7 @@ Tu audio se queda en tu computadora. Solo el texto va a tu modelo de chat. Para 
 | **Local runtime failed to start.** La ventana muestra el error y la ruta de un archivo de registro. La página del modelo muestra **Local runtime unavailable**. | Haz clic en **Retry startup** (Reintentar el inicio). Si eso falla, haz clic en **Reinstall runtime** (Reinstalar el runtime) o elige otro **Runtime target**. **Continue without local AI** (Continuar sin IA local) desactiva los interruptores de ayudante y mantiene Marinara funcionando sin el modelo. |
 | La descarga del runtime informa de una discrepancia de tamaño o de SHA-256. | Marinara desechó el archivo. Actualiza Marinara e inténtalo de nuevo. Si sigue fallando, no abras el archivo tú mismo. Informa del runtime target y del error. |
 | La búsqueda de lorebooks dice que el modelo local no está activado. | Activa **Use for tracker agents (roleplay)** o **Use for game scene analysis**, y luego vuelve a vectorizar. |
-| Un banner del Game Mode dice **Local scene helper failed to start**. | Haz clic en **Open Built-in model** en el banner para reintentar, cambiar de modelo o desactivar el análisis de escena local. |
+| Un banner del Game mode dice **Local scene helper failed to start**. | Haz clic en **Open Built-in model** en el banner para reintentar, cambiar de modelo o desactivar el análisis de escena local. |
 
 Para más ayuda, consulta [Solución de problemas de Marinara Engine](../TROUBLESHOOTING.md).
 
@@ -237,7 +237,7 @@ Para más ayuda, consulta [Solución de problemas de Marinara Engine](../TROUBLE
 - [Conectarse a un proveedor de IA](connecting-to-a-provider.md)
 - [Modelos de decisión](decision-models.md)
 - [Conectar un modelo local o autoalojado](local-self-hosted.md)
-- [Memory Recall y resúmenes de chat](../agents/memory.md)
+- [Memory recall y resúmenes de chat](../agents/memory.md)
 - [Llamadas de audio y video de Conversation](../conversation/calls.md)
-- [Game Mode: primeros pasos](../game/getting-started.md)
+- [Game mode: primeros pasos](../game/getting-started.md)
 - [Búsqueda semántica para lorebooks](../lorebooks/semantic-search.md)

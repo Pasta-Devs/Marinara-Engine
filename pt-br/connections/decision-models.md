@@ -41,7 +41,7 @@ Jev e Open-Jev são modelos diferentes. Jev é o modelo hospedado da TypeSafe, d
 
 No Android (Termux), apenas JevK5 e Liquid d1 são oferecidos como **Built-in decision model** (modelo de decisão embutido), e o processador de um celular pode ser lento demais para eles. Uma conta hospedada é a escolha prática, por exemplo Jev pelo OpenRouter. Veja [Configurar uma conta Decision](#set-up-a-decision-account).
 
-Escreva presets, cards e agentes para "um modelo de decisão", nunca "exige Jev". Uma declaração que pede imagens continua funcionando com um modelo que lê apenas texto: ele recebe só o texto. Eles usam a mesma sintaxe de declarações com qualquer modelo, mas os modelos podem dar respostas diferentes. Quando você importa conteúdo que usa decisões, inclusive agentes personalizados e instalações do Agent Organizer, Marinara mostra um aviso com um link para esta página. Restaurar um ZIP de perfil completo não mostra esse aviso.
+Escreva presets, cards e agentes para "um modelo de decisão", nunca "exige Jev". Uma declaração que pede imagens continua funcionando com um modelo que lê apenas texto: ele recebe só o texto. Eles usam a mesma sintaxe de declarações com qualquer modelo, mas os modelos podem dar respostas diferentes. Quando você importa conteúdo que usa decisões, inclusive agentes personalizados e instalações do Agent organizer, Marinara mostra um aviso com um link para esta página. Restaurar um ZIP de perfil completo não mostra esse aviso.
 
 <a id="use-the-built-in-model"></a>
 
@@ -132,7 +132,7 @@ O modelo de decisão tem os campos a seguir. Clique no modelo no painel para abr
 | **API key source** (origem da chave de API) | **Enter a separate key (optional for local servers)** (informar uma chave separada: opcional para servidores locais) ou **Use key from …** (usar a chave de) outra conta. As chaves vinculadas acompanham as alterações posteriores da chave. Um modelo System One personalizado ou compatível com OpenAI só pode emprestar a chave de uma conta de chat personalizada quando os dois endereços têm o mesmo esquema, host e porta. |
 | **Recent-message token budget** (orçamento de tokens de mensagens recentes) | Quantos tokens estimados do chat enviar. De 1 a 30.000. O padrão é 30.000 para TypeSafe, OpenRouter, NanoGPT e Google Gemini e 3.500 para servidores próprios. Um modelo de decisão de uma conta NanoGPT, OpenRouter ou Google Gemini com limite de entrada menor recebe três quartos desse limite. Marinara descarta primeiro as mensagens mais antigas e depois corta a parte inicial da mensagem mais recente. Uma solicitação recusada ou acima do orçamento fica sem resposta. |
 | **Time limit (seconds)** (limite de tempo em segundos) | Quanto tempo esperar por cada declaração durante os chats. De 0,5 a 30. O padrão é 1,5 segundo, ou 4 segundos para NanoGPT e modelos de chat compatíveis com OpenAI. Veja [Tempos limite](#time-limits). |
-| **Custom Request Headers** (cabeçalhos personalizados da solicitação) | Cabeçalhos extras enviados com cada solicitação de decisão, como um objeto JSON, por exemplo `{"x-billing-mode": "paygo"}`. Os cabeçalhos de autenticação são recusados, então deixe as chaves fora daqui. |
+| **Custom request headers** (cabeçalhos personalizados da solicitação) | Cabeçalhos extras enviados com cada solicitação de decisão, como um objeto JSON, por exemplo `{"x-billing-mode": "paygo"}`. Os cabeçalhos de autenticação são recusados, então deixe as chaves fora daqui. |
 
 TypeSafe envia para `https://api.typesafe.ai`. Você pode trocar a **Base URL** (URL base) dela pelo endereço de outro servidor que execute a API da TypeSafe, sem `/v1/systemone`. A chave da TypeSafe continua necessária e é enviada a esse servidor. **Custom System One endpoint** aceita um servidor System One que você executa, como Open-Jev ou [Strands decider](#run-strands-decider-yourself). Informe o endereço dele sem `/v1/systemone`. Um servidor de modelos de chat como o Ollama não fala System One. Para ele, veja [Em um servidor que você já executa](#on-a-server-you-already-run).
 
@@ -148,7 +148,7 @@ O NanoGPT lista seus próprios modelos de decisão, como Jev Latest, e responde 
 
 Os modelos de decisão ficam fora das listas de modelos de chat porque não conseguem conversar.
 
-Por padrão, o NanoGPT decide se a solicitação usa a assinatura ou o saldo. Para sempre usar o saldo, abra **Edit model** no modelo de decisão e informe `{"x-billing-mode": "paygo"}` em **Custom Request Headers**.
+Por padrão, o NanoGPT decide se a solicitação usa a assinatura ou o saldo. Para sempre usar o saldo, abra **Edit model** no modelo de decisão e informe `{"x-billing-mode": "paygo"}` em **Custom request headers**.
 
 <a id="through-openrouter-or-google-gemini"></a>
 
@@ -174,12 +174,12 @@ Excluir uma conta cuja chave é usada para decisões mostra um aviso. A conta De
 
 ## Onde Marinara o usa
 
-- As [perguntas de ativação](../agents/custom-agents.md#activation-questions) decidem se um agente personalizado roda. Sem resposta: a pergunta não impede o agente de rodar. As palavras-chave e a **Trigger Cadence** (cadência de ativação) continuam valendo.
+- As [perguntas de ativação](../agents/custom-agents.md#activation-questions) decidem se um agente personalizado roda. Sem resposta: a pergunta não impede o agente de rodar. As palavras-chave e a **Trigger cadence** (cadência de ativação) continuam valendo.
 - As [declarações em prompts](../prompts/conditional-prompts.md#asking-the-decision-model) escolhem texto quando o prompt de um chat ou agente é montado. Sem resposta: a decisão vale não; assim, um bloco de decisão usa o seu ramo `{{else}}`, se houver.
 - Os [campos Decision de lorebooks](../lorebooks/entries.md#decision-activation) verificam Require ou Trigger durante a análise dos lorebooks. Sem resposta: uma entrada Require não pode ser ativada, e a declaração Trigger não ativa uma entrada. Uma entrada que **Fixa** já mantém ativa continua ativa, e uma entrada Trigger ainda pode ser ativada pelas suas chaves.
 - A [ordem de resposta Smart](../chats/group-chats.md#response-order-individual-only) pontua quem fala em seguida em um chat em grupo, se estiver ativada. Sem resposta: a ordem Smart faz a chamada normal à IA.
 - [Automate active characters](../chats/group-chats.md#automate-active-characters-merged-only) pergunta quem está na cena antes de cada resposta em um grupo de Roleplay no modo Merged, se estiver definido como **Decision model** (modelo de decisão). Sem resposta: se nenhum personagem receber resposta, Marinara usa a última cena do Character Tracker ou mantém a lista atual.
-- O [Advanced Memory Recall](../agents/advanced-memory.md#optional-decision-model) pode usar um modelo de decisão próprio para os limites de cena e a seleção de memórias em Roleplay. Ative **Use Decision model** (usar modelo de decisão) nas configurações de Advanced Memory desse chat. Sem resposta: as decisões que falham recorrem à recuperação normal ou às verificações de cena normais. Os resumos continuam usando o modelo auxiliar.
+- O [Advanced memory recall](../agents/advanced-memory.md#optional-decision-model) pode usar um modelo de decisão próprio para os limites de cena e a seleção de memórias em Roleplay. Ative **Use decision model** (usar modelo de decisão) nas configurações de Advanced memory desse chat. Sem resposta: as decisões que falham recorrem à recuperação normal ou às verificações de cena normais. Os resumos continuam usando o modelo auxiliar.
 
 - Os [recursos que analisam imagens](#features-that-look-at-pictures) verificam novas imagens, pulam repetições, reutilizam planos de fundo e sinalizam rostos de sprites, se estiverem ativados. Eles precisam de um modelo de decisão que lê imagens.
 
@@ -193,11 +193,11 @@ Esses recursos precisam de um modelo de decisão embutido que lê imagens (Liqui
 
 | Recurso | Onde | O que faz |
 | --- | --- | --- |
-| **Picture check** (verificação de imagens) | **Chat Settings → Agents → Illustrator** (configurações do chat → agentes → Illustrator) | Analisa cada nova imagem do Illustrator e selfie e verifica se mostra o que foi pedido. Uma selfie também é comparada com o avatar do personagem. **Make another if it doesn't match** (criar outra se não corresponder) desenha mais uma vez quando não corresponde. **Always make two, keep the better** (sempre criar duas e manter a melhor) desenha duas e mantém a que corresponde melhor. Cada imagem extra custa mais uma geração de imagem. |
+| **Picture check** (verificação de imagens) | **Chat settings → Agents → Illustrator** (configurações do chat → agentes → Illustrator) | Analisa cada nova imagem do Illustrator e selfie e verifica se mostra o que foi pedido. Uma selfie também é comparada com o avatar do personagem. **Make another if it doesn't match** (criar outra se não corresponder) desenha mais uma vez quando não corresponde. **Always make two, keep the better** (sempre criar duas e manter a melhor) desenha duas e mantém a que corresponde melhor. Cada imagem extra custa mais uma geração de imagem. |
 | **Also check** (verificar também) | Abaixo de **Picture check** | Suas próprias verificações, uma por linha, até 6, como `Kaelen has short red hair`. Comece uma linha com `not:` para algo que a imagem não deve mostrar, como `not: The picture has writing or a watermark`. |
 | **Skip a picture the newest one already shows** (pular uma imagem se a mais recente já mostra o mesmo) | Cartão do Illustrator | Antes de desenhar, compara a imagem mais recente do chat com o que está prestes a ser desenhado e pula a geração quando mostraria a mesma cena de novo. As imagens que você pede são sempre criadas. |
 | **Reuse a library background that looks like the place** (reutilizar um plano de fundo da biblioteca parecido com o local) | Cartão do Illustrator | Quando nenhum plano de fundo da biblioteca tem o nome de um novo local, analisa até 4 que compartilham palavras com ele e mostra um que corresponda, em vez de pintar um novo. Veja [Verificar imagens com um modelo de decisão](../media/illustrator-agent.md#check-pictures-with-a-decision-model). |
-| **Flag faces that don't match their expression** (sinalizar rostos que não correspondem à expressão) | Janela **Generate Sprites** (gerar sprites), apenas expressões | Analisa cada rosto depois de desenhado e marca os que talvez não mostrem a expressão esperada, para você desmarcar ou redesenhar. Veja [Gerar sprites com IA](../characters/sprites.md#generate-sprites-with-ai). |
+| **Flag faces that don't match their expression** (sinalizar rostos que não correspondem à expressão) | Janela **Generate sprites** (gerar sprites), apenas expressões | Analisa cada rosto depois de desenhado e marca os que talvez não mostrem a expressão esperada, para você desmarcar ou redesenhar. Veja [Gerar sprites com IA](../characters/sprites.md#generate-sprites-with-ai). |
 
 Uma verificação que não consegue rodar porque o modelo está desligado, lento ou falha conta como aprovada: a imagem é mantida como foi criada.
 
@@ -236,7 +236,7 @@ Outras listas que funcionam bem: o tipo de cena (`combat`, `dialogue`, `explorat
 
 ### Uma pontuação
 
-Alguns recursos usam o próprio número em vez de um sim ou não. A [ordem de resposta Smart](../chats/group-chats.md#response-order-individual-only) pontua a probabilidade de cada personagem falar em seguida e escolhe a maior. O [Advanced Memory](../agents/advanced-memory.md#optional-decision-model) pontua a relevância de cada cena passada. **Test decisions** (testar decisões), no Peek Prompt, mostra a pontuação de cada declaração, o que ajuda você a escolher um limiar. Veja [Como testar declarações de decisão](../chats/peek-prompt.md#testing-decision-statements).
+Alguns recursos usam o próprio número em vez de um sim ou não. A [ordem de resposta Smart](../chats/group-chats.md#response-order-individual-only) pontua a probabilidade de cada personagem falar em seguida e escolhe a maior. O [Advanced memory](../agents/advanced-memory.md#optional-decision-model) pontua a relevância de cada cena passada. **Test decisions** (testar decisões), no Peek prompt, mostra a pontuação de cada declaração, o que ajuda você a escolher um limiar. Veja [Como testar declarações de decisão](../chats/peek-prompt.md#testing-decision-statements).
 
 <a id="pictures-and-clips"></a>
 
@@ -286,7 +286,7 @@ Qualquer modelo pode responder errado, e respostas sim corretas podem ficar pert
 - **Um modelo diz que não pode rodar aqui.** O motivo abaixo da lista informa o que falta, como um recurso do processador, uma geração de placa de vídeo ou uma biblioteca. Escolha outro modelo; Liquid d1 e JevK5 rodam em quase qualquer computador.
 - **Automate active characters segue o Character Tracker.** O modelo não respondeu para todos os personagens, ele raciocina antes e **Also gate agents that run before the reply** está desativada, ou o elenco é grande demais para a entrada do modelo, mesmo só com os nomes.
 
-Para ver as pontuações e as saídas das decisões durante a geração, ative o Debug Mode ou defina o nível de log como debug. Veja [Níveis de log](../CONFIGURATION.md#logging-levels). Para testar as suas próprias declarações sem gerar uma resposta, abra **Peek Prompt → Decision diagnostics → Test decisions** (Peek Prompt → diagnóstico de decisões → testar decisões). Os testes explícitos chamam o modelo selecionado e podem gerar cobranças em um serviço hospedado. Veja [Como testar declarações de decisão](../chats/peek-prompt.md#testing-decision-statements).
+Para ver as pontuações e as saídas das decisões durante a geração, ative o Debug mode ou defina o nível de log como debug. Veja [Níveis de log](../CONFIGURATION.md#logging-levels). Para testar as suas próprias declarações sem gerar uma resposta, abra **Peek prompt → Decision diagnostics → Test decisions** (Peek prompt → diagnóstico de decisões → testar decisões). Os testes explícitos chamam o modelo selecionado e podem gerar cobranças em um serviço hospedado. Veja [Como testar declarações de decisão](../chats/peek-prompt.md#testing-decision-statements).
 
 <a id="what-the-model-sees"></a>
 
@@ -295,7 +295,7 @@ Para ver as pontuações e as saídas das decisões durante a geração, ative o
 Nas perguntas de ativação e nas declarações de prompts e lorebooks, o modelo recebe a declaração e as mensagens recentes como foram salvas no chat. Ele não recebe o seu preset, card de personagem, persona, entradas de lorebook (nem as Constant), resumos ou resultados de agentes. Textos colocados entre mensagens, como uma entrada definida como **@ Depth** (em uma profundidade), também ficam de fora. Uma declaração que depende de um desses itens precisa informar o próprio fato.
 
 - As declarações de prompts e lorebooks, a ordem de resposta Smart e Automate active characters leem as últimas 5 mensagens. Esse número é fixo.
-- As perguntas de ativação leem a **Scan Depth** (profundidade de varredura) do agente, 5 por padrão.
+- As perguntas de ativação leem a **Scan depth** (profundidade de varredura) do agente, 5 por padrão.
 - Cada mensagem leva o nome de quem fala. Mensagens ocultas da IA ficam de fora.
 - Uma verificação que roda depois da resposta, como a pergunta de um agente de pós-processamento, também vê a resposta que foi escrita.
 - As macros da declaração são preenchidas primeiro; assim, `{{char}}` chega como o nome do personagem.
@@ -307,7 +307,7 @@ A **ordem de resposta Smart** também envia uma lista de personagens: nome, stat
 
 Um serviço de decisão hospedado recebe essas listas junto com as mensagens.
 
-**Advanced Memory** usa um modelo de decisão próprio por chat, e não a regra das últimas 5 mensagens. As verificações de cena leem a janela relevante do histórico. A recuperação envia o texto da conversa recente e até 24 resumos arquivados pré-selecionados, ou mais, se **Maximum recalled scenes** (máximo de cenas recuperadas) for maior, e depois as mensagens originais das cenas que o modelo escolheu, após as verificações de acesso dos personagens. Os serviços hospedados recebem esses textos, às vezes em vários lotes. Cada etapa da recuperação normalmente recebe de 10 a 25 segundos, de acordo com a velocidade do modelo. As duas etapas dividem 40 segundos por resposta, então uma etapa pode receber menos de 10 segundos. As memórias sem resposta a tempo recorrem à recuperação normal. Veja [Modelo de decisão opcional](../agents/advanced-memory.md#optional-decision-model).
+**Advanced memory** usa um modelo de decisão próprio por chat, e não a regra das últimas 5 mensagens. As verificações de cena leem a janela relevante do histórico. A recuperação envia o texto da conversa recente e até 24 resumos arquivados pré-selecionados, ou mais, se **Maximum recalled scenes** (máximo de cenas recuperadas) for maior, e depois as mensagens originais das cenas que o modelo escolheu, após as verificações de acesso dos personagens. Os serviços hospedados recebem esses textos, às vezes em vários lotes. Cada etapa da recuperação normalmente recebe de 10 a 25 segundos, de acordo com a velocidade do modelo. As duas etapas dividem 40 segundos por resposta, então uma etapa pode receber menos de 10 segundos. As memórias sem resposta a tempo recorrem à recuperação normal. Veja [Modelo de decisão opcional](../agents/advanced-memory.md#optional-decision-model).
 
 <a id="thresholds"></a>
 
@@ -341,7 +341,7 @@ As solicitações de decisão param quando você cancela uma geração.
 
 Essas configurações ficam em **Decision settings**, atrás do ícone de controles deslizantes:
 
-- **Also use it to pick who speaks when Response Order is Smart** (usar também para escolher quem fala na ordem Smart) vem desativada por padrão. Veja [Chats em grupo](../chats/group-chats.md#response-order-individual-only).
+- **Also use it to pick who speaks when Response order is Smart** (usar também para escolher quem fala na ordem Smart) vem desativada por padrão. Veja [Chats em grupo](../chats/group-chats.md#response-order-individual-only).
 - **Decision statements per turn** (declarações de decisão por turno) limita o planejamento das declarações de prompts e lorebooks. Padrão de 32, até 255. Essa cota se aplica em várias etapas e não é um limite único para todas as solicitações ou gastos de um turno. As perguntas de ativação de agentes e a ordem de resposta Smart são separadas. Veja [Limites e custo](../prompts/conditional-prompts.md#limits-and-cost).
 - **Also gate agents that run before the reply** e **Thinking** aparecem nas opções do modelo embutido que podem raciocinar. O **Built-in decision model** nunca raciocina, então não tem nenhuma das duas.
 

@@ -81,13 +81,13 @@ Les résultats de GIF utilisent la classification pour adultes de Giphy. Tu ne p
 
 ## Taguer une image de galerie comme emoji ou sticker
 
-N'importe quelle image d'une Character Gallery ou d'une Persona Gallery peut devenir un emoji ou un sticker. Cela fonctionne seulement dans les chats qui incluent ce personnage ou cette persona.
+N'importe quelle image d'une Character gallery ou d'une Persona gallery peut devenir un emoji ou un sticker. Cela fonctionne seulement dans les chats qui incluent ce personnage ou cette persona.
 
-1. Ouvre le **Character Editor** ou le **Persona Editor**.
+1. Ouvre le **Character editor** ou le **Persona editor**.
 2. Ouvre la section **Images**, va dans **Galerie**, puis ouvre **Images**.
 3. Survole une image et clique sur le bouton de tag dans son coin en haut à gauche.
 4. Choisis **Make emoji** ou **Make sticker**.
-5. Dans la fenêtre **Custom Emoji** ou **Custom Sticker**, tape un nom.
+5. Dans la fenêtre **Custom emoji** ou **Custom sticker**, tape un nom.
 
 Le bouton de tag affiche maintenant le nom. Les mêmes limites de taille s'appliquent, et une image trop grande affiche une erreur rouge. Pour le changer plus tard, clique à nouveau sur le bouton de tag : tu y trouves une option **Rename**, une option de bascule comme **Switch to sticker**, ou une option de retrait comme **Remove emoji**. L'image reste aussi une image de galerie normale.
 

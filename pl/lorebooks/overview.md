@@ -23,14 +23,14 @@ Dopasowanie po słowach kluczowych działa z każdym modelem i nie wymaga konfig
 7. Kliknij **Utwórz lorebook**. Nowy lorebook pojawia się na liście.
 8. Kliknij wiersz lorebooka. Otwiera się edytor na całą stronę.
 9. Kliknij zakładkę **Entries** (wpisy).
-10. Kliknij **Add Entry** (dodanie wpisu). Pojawia się nowy, pusty wiersz wpisu.
+10. Kliknij **Add entry** (dodanie wpisu). Pojawia się nowy, pusty wiersz wpisu.
 11. Wpisz w wierszu nazwę, na przykład `Eldoria`, a potem kliknij wiersz, żeby go otworzyć.
-12. W polu **Primary Keys** (główne słowa kluczowe) wpisz `Eldoria` i naciśnij <kbd>Enter</kbd>.
+12. W polu **Primary keys** (główne słowa kluczowe) wpisz `Eldoria` i naciśnij <kbd>Enter</kbd>.
 13. W polu **Content** (treść) napisz tekst dla AI.
 
 Wpis zapisuje się automatycznie chwilę po zakończeniu pisania, a na ekranie widać napis **Saved automatically**. Od teraz wpis dołącza do promptu za każdym razem, gdy jego słowo kluczowe pasuje. Słowa kluczowe, pozycję i czas działania opisuje przewodnik [Wpisy lorebooka: słowa kluczowe, pozycja i czas działania](entries.md).
 
-Jeśli to nie zadziałało: sprawdź, czy lorebook jest aktywny w czacie (zobacz niżej), czy jego przełącznik **Enabled** (włączony) jest włączony i czy słowo kluczowe pada w kilku ostatnich wiadomościach. Marinara przeszukuje tylko tyle wiadomości, ile wskazuje ustawienie **Scan Depth**.
+Jeśli to nie zadziałało: sprawdź, czy lorebook jest aktywny w czacie (zobacz niżej), czy jego przełącznik **Enabled** (włączony) jest włączony i czy słowo kluczowe pada w kilku ostatnich wiadomościach. Marinara przeszukuje tylko tyle wiadomości, ile wskazuje ustawienie **Scan depth**.
 
 ## Włączanie lorebooka w czacie
 
@@ -40,7 +40,7 @@ AI dostaje wpisy lorebooka tylko wtedy, gdy lorebook jest aktywny w otwartym cza
 | --- | --- | --- |
 | Globalnie | Przełącznik **Global** (globalny) na zakładce **Overview** (przegląd) lorebooka | Każdym czacie |
 | Przez powiązanie | Zakładka **Overview** lorebooka albo edytor postaci lub persony | Czatach z tą postacią lub personą |
-| Dodany do jednego czatu | **Chat Settings → Lorebooks** (ustawienia czatu, lorebooki) albo przycisk czatu w wierszu panelu **Lorebooks** | Tylko tym czacie |
+| Dodany do jednego czatu | **Chat settings → Lorebooks** (ustawienia czatu, lorebooki) albo przycisk czatu w wierszu panelu **Lorebooks** | Tylko tym czacie |
 
 Lorebook nie może być jednocześnie globalny i powiązany. Włączenie przełącznika **Global** kasuje przy zapisie jego powiązania z postaciami i personami.
 
@@ -54,10 +54,10 @@ Otwórz lorebook i kliknij **Overview**, żeby ustawić zachowanie całego loreb
 
 | Ustawienie | Do czego służy | Domyślnie |
 | --- | --- | --- |
-| **Scan Depth** | Ile ostatnich wiadomości Marinara sprawdza pod kątem słów kluczowych. 0 przeszukuje cały czat. | 2 |
-| **Token Budget** | Największa liczba tokenów, jaką ten lorebook może dodać do jednej odpowiedzi. 0 oznacza brak limitu. | 2048 |
-| **Entry Limit** | Największa liczba wpisów, jaką ten lorebook może dodać do jednej odpowiedzi. Zakres od 1 do 1000. | 100 |
-| **Max Depth** | Dodatkowe przebiegi rekurencji. Widoczne tylko przy włączonym przełączniku **Recursive**. Zakres od 1 do 10. | 3 |
+| **Scan depth** | Ile ostatnich wiadomości Marinara sprawdza pod kątem słów kluczowych. 0 przeszukuje cały czat. | 2 |
+| **Token budget** | Największa liczba tokenów, jaką ten lorebook może dodać do jednej odpowiedzi. 0 oznacza brak limitu. | 2048 |
+| **Entry limit** | Największa liczba wpisów, jaką ten lorebook może dodać do jednej odpowiedzi. Zakres od 1 do 1000. | 100 |
+| **Max depth** | Dodatkowe przebiegi rekurencji. Widoczne tylko przy włączonym przełączniku **Recursive**. Zakres od 1 do 10. | 3 |
 
 Tokeny to małe kawałki tekstu, które liczą modele; w języku angielskim token to mniej więcej trzy czwarte słowa. Działanie każdego limitu i znaczenie rekurencji opisuje przewodnik [Limity tokenów i rekurencja w lorebookach](token-budgets.md).
 
@@ -95,7 +95,7 @@ Pod przyciskami:
 
 - Pole **Search lorebooks** filtruje po nazwie, opisie, nazwach powiązanych postaci i person oraz po tagach.
 - Lista **Sort order** oferuje **Manual order** (kolejność ręczna), **A-Z**, **Z-A**, **Newest**, **Oldest**, **Most tokens** (najwięcej tokenów) i **Fewest tokens** (najmniej tokenów). Sortowanie według rozmiaru korzysta z szacowanego rozmiaru wszystkich wpisów lorebooka, również wyłączonych. Szacunek widać także w każdym wierszu. Przy opcji **Manual order** przeciągnij lorebooki na miejsce albo użyj <kbd>Alt</kbd>+<kbd>Up</kbd> i <kbd>Alt</kbd>+<kbd>Down</kbd>.
-- **New Folder** (nowy folder) tworzy folder biblioteki. Przeciągnij na niego lorebook. Na telefonie przytrzymaj lorebook, a potem go przeciągnij. Te foldery to co innego niż foldery wpisów wewnątrz lorebooka. Foldery mogą zawierać inne foldery: zobacz [Foldery w folderach](../characters/library-organization.md#folders-inside-folders).
+- **New folder** (nowy folder) tworzy folder biblioteki. Przeciągnij na niego lorebook. Na telefonie przytrzymaj lorebook, a potem go przeciągnij. Te foldery to co innego niż foldery wpisów wewnątrz lorebooka. Foldery mogą zawierać inne foldery: zobacz [Foldery w folderach](../characters/library-organization.md#folders-inside-folders).
 
 Każdy wiersz ma przycisk dodający lorebook do otwartego czatu, **Copy** (kopiowanie, tworzy kopię lorebooka) i **Delete** (usunięcie). Pojawiają się po najechaniu kursorem na wiersz, a na urządzeniach mobilnych widać je zawsze. Wyłączony lorebook ma plakietkę **OFF**. Kliknij obrazek, żeby go wgrać albo podmienić.
 
@@ -103,7 +103,7 @@ Każdy wiersz ma przycisk dodający lorebook do otwartego czatu, **Copy** (kopio
 
 Przyciski **List view** (widok listy) i **Grid view** (widok siatki) znajdują się na końcu nagłówka **Lorebooks**, nad listą. Siatka pokazuje obraz każdego lorebooka, a im szerszy panel, tym więcej kolumn.
 
-Kliknij obraz, żeby zobaczyć lorebook w powiększeniu. **Edit Lorebook** (edytuj lorebook) otwiera edytor. **Active** (aktywny) włącza lub wyłącza lorebook we wszystkich czatach, tak jak jego przełącznik **Enabled**.
+Kliknij obraz, żeby zobaczyć lorebook w powiększeniu. **Edit lorebook** (edytuj lorebook) otwiera edytor. **Active** (aktywny) włącza lub wyłącza lorebook we wszystkich czatach, tak jak jego przełącznik **Enabled**.
 
 ### Pływające okno panelu Lorebooks (komputer)
 
@@ -117,15 +117,15 @@ Kategoria to etykieta porządkująca bibliotekę. Nie zmienia tego, kiedy lorebo
 
 Zestaw lorebooków to nazwana grupa lorebooków, których używasz razem, na przykład lorebooków jednego świata. Wybierasz od razu całą grupę zamiast każdego lorebooka osobno. Zestaw wskazuje twoje lorebooki i ich nie kopiuje.
 
-1. W panelu **Lorebooks** kliknij **New set** (nowy zestaw). Nowy zestaw otwiera się w sekcji **Lorebook Sets** (zestawy lorebooków).
+1. W panelu **Lorebooks** kliknij **New set** (nowy zestaw). Nowy zestaw otwiera się w sekcji **Lorebook sets** (zestawy lorebooków).
 2. Wpisz nazwę w polu **Set name** (nazwa zestawu).
 3. Kliknij **Choose lorebooks** (wybór lorebooków) i zaznacz lorebooki należące do zestawu. Każda zmiana zapisuje się automatycznie.
 
-Aby później edytować zestaw, kliknij go w sekcji **Lorebook Sets**. Jego przycisk **Delete set** (usunięcie zestawu) usuwa zestaw, a jego lorebooki zostają w bibliotece. Usunięty lorebook znika ze wszystkich zestawów.
+Aby później edytować zestaw, kliknij go w sekcji **Lorebook sets**. Jego przycisk **Delete set** (usunięcie zestawu) usuwa zestaw, a jego lorebooki zostają w bibliotece. Usunięty lorebook znika ze wszystkich zestawów.
 
 Wybierz zestaw w polu **Use a saved set** (użycie zapisanego zestawu), nad **Choose lorebooks**. Pole pojawia się, gdy masz już jakiś zestaw, w tych miejscach:
 
-- W kroku **Attach Lorebooks** (dołączenie lorebooków) przy tworzeniu nowego czatu Roleplay.
+- W kroku **Attach lorebooks** (dołączenie lorebooków) przy tworzeniu nowego czatu Roleplay.
 - Przy stałych źródłowych lorebookach agenta, takiego jak Knowledge Router. Zobacz [Źródła wiedzy: agenci Knowledge Retrieval i Knowledge Router](../agents/knowledge-sources.md#choose-the-sources).
 
 Wybranie zestawu zastępuje lorebooki wybrane w tym miejscu. Potem możesz dodać lub usunąć lorebooki dla tego czatu lub agenta, a zapisany zestaw się nie zmienia.

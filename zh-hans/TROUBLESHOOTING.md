@@ -9,7 +9,7 @@
 ## 先试这几步
 
 1. 强制刷新页面：Windows 或 Linux 上按 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>，Mac 上按 <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>。
-2. 看服务器控制台（运行 Marinara 的那个终端窗口）里有没有红色报错行。这些行通常会点明真正的问题。 如果服务器运行在别处（NAS、VPS 或 Docker），打开 **Settings → Advanced → Open Console**(设置 → 高级 → 打开控制台)，即可在应用里查看同样的日志行。桌面应用没有控制台窗口。它把这些行写到[数据文件夹](installation/desktop-app.md#find-your-data-and-settings)里的 `logs/server.log`。
+2. 看服务器控制台（运行 Marinara 的那个终端窗口）里有没有红色报错行。这些行通常会点明真正的问题。 如果服务器运行在别处（NAS、VPS 或 Docker），打开 **Settings → Advanced → Open console**(设置 → 高级 → 打开控制台)，即可在应用里查看同样的日志行。桌面应用没有控制台窗口。它把这些行写到[数据文件夹](installation/desktop-app.md#find-your-data-and-settings)里的 `logs/server.log`。
 3. 要求助的话，先打开 **Debug mode**(调试模式)。见[获取更多帮助](#get-more-help)。
 
 <a id="my-character-does-not-reply"></a>
@@ -19,7 +19,7 @@
 按顺序检查下面几项。
 
 1. 留意弹出提示（屏幕顶部出现的一条简短消息）。它通常会点明问题。见[连接和生成报错](#connection-and-generation-errors)。
-2. 确认聊天有账号和模型：打开 **Chat Settings**(聊天设置)，查看连接。如果没有，就在 **Connections**(连接) 里添加一个账号。见[连接 AI 服务商](connections/connecting-to-a-provider.md)。
+2. 确认聊天有账号和模型：打开 **Chat settings**(聊天设置)，查看连接。如果没有，就在 **Connections**(连接) 里添加一个账号。见[连接 AI 服务商](connections/connecting-to-a-provider.md)。
 3. 确认 API 密钥正确，账号里也还有额度。密钥填错或余额用完是常见原因。
 4. 检查模型名称；如果用的是 Ollama 或 LM Studio 这类本地服务器，确认服务器正在运行。
 5. 重新发送消息，或者换一个模型。
@@ -45,7 +45,7 @@
 - **Too many wrong passwords.** 等 15 分钟再登录。忘了密码？在运行 Marinara 的那台电脑上，在 Marinara 文件夹里运行 `node scripts/reset-login.mjs`。在 Docker 里，运行 `docker exec <container> node scripts/reset-login.mjs`。重启服务器也能让它重新尝试。
 - **Untrusted request host.** 如果用的是公网域名或反向代理域名，把它准确的主机名加进 `.env` 的 `TRUSTED_HOSTS`。直连 IP 地址仍然会被接受。
 - **用本地名称打开时被要求登录。** 在 `IP_ALLOWLIST` 里、通过 Tailscale 连接，或者由[私有网络放行](REMOTE_ACCESS.md#private-network-bypass-reference)开关放行的设备，只有在通过 IP 地址、这台电脑自己的名称或 `TRUSTED_HOSTS` 里的名称打开 Marinara 时才能免密码进入。其他 `.local`、`.home.arpa` 名称和单段名称需要登录。用 IP 地址打开 Marinara，或者把这个名称加进 `.env` 的 `TRUSTED_HOSTS`。在 Docker 里，加上你使用的局域网名称。服务器日志会写明是哪台设备、哪个名称。
-- **Too many wrong admin secrets.** 15 分钟内输错 10 个不同的管理员密钥后，来自那台设备的高风险操作会以 **429 Too Many Requests** 失败。等 15 分钟或者重启服务器，然后在 **Admin Access**(管理员访问) 里输入正确的密钥。
+- **Too many wrong admin secrets.** 15 分钟内输错 10 个不同的管理员密钥后，来自那台设备的高风险操作会以 **429 Too Many Requests** 失败。等 15 分钟或者重启服务器，然后在 **Admin access**(管理员访问) 里输入正确的密钥。
 - 该设备上的**高风险操作被拦截**（备份、清空数据、更新）。在服务器所在的电脑上创建管理员密钥，再把它保存到另一台设备上。见[管理员访问](REMOTE_ACCESS.md#admin-access-and-privileged-actions)。
 - <a id="installing-as-a-pwa-on-android-chrome-fails-behind-a-login"></a>**启用登录后，Android Chrome 无法将 Marinara 安装为应用。** 使用 HTTPS 地址，登录，并在更新 Marinara 后重新加载。应用会携带凭据请求清单，因此可以保持登录功能开启。如果仍无法安装，检查代理是否将 `/manifest.json` 作为 JSON 返回，而不是登录页或错误。
 
@@ -70,11 +70,11 @@ CSRF_TRUSTED_ORIGINS=http://203.0.113.10:7831,https://chat.example.com
 | 消息或症状 | 解决办法 |
 | --- | --- |
 | **No API connection configured for this chat** | 这个聊天没有账号。在 **Connections** 里添加一个，然后给聊天选上。见[连接 AI 服务商](connections/connecting-to-a-provider.md)。 |
-| 模型不接受某个参数 | 打开 **Chat Settings → Advanced Parameters**(聊天设置 → 高级参数)，关掉提示里点名的那个参数旁边的开关。 |
+| 模型不接受某个参数 | 打开 **Chat settings → Advanced parameters**(聊天设置 → 高级参数)，关掉提示里点名的那个参数旁边的开关。 |
 | 模型说某个参数是必需的 | 把那个参数的开关打开。 |
-| **This model's chat template needs user and assistant messages to take turns** | 有些本地模型，比如在 llama.cpp 上运行的 Mistral 系模型，需要消息轮流交替。Marinara 会合并连续的消息并重试一次。如果问题依旧，在 **Chat Settings → Advanced Parameters** 里把 **Post-Processing Messages**(消息后处理) 设为 **Single User Message**(单条用户消息)，或者改用没那么严格的聊天模板来运行模型。 |
+| **This model's chat template needs user and assistant messages to take turns** | 有些本地模型，比如在 llama.cpp 上运行的 Mistral 系模型，需要消息轮流交替。Marinara 会合并连续的消息并重试一次。如果问题依旧，在 **Chat settings → Advanced parameters** 里把 **Post-processing messages**(消息后处理) 设为 **Single user message**(单条用户消息)，或者改用没那么严格的聊天模板来运行模型。 |
 | **The AI returned an empty response. Try sending your message again.** | 重新发送。如果反复出现，换一个模型或账号试试。 |
-| **The model declined this request** | 模型拒绝编写这条回复。在 Game Mode 中，见[模型拒绝生成回合](game/getting-started.md#the-model-declines-a-turn)。其他情况下，先重试，再试试其他模型、预设或角色卡。 |
+| **The model declined this request** | 模型拒绝编写这条回复。在 Game mode 中，见[模型拒绝生成回合](game/getting-started.md#the-model-declines-a-turn)。其他情况下，先重试，再试试其他模型、预设或角色卡。 |
 | **A generation is already in progress for this chat** | 还有一条回复正在流式输出。等它结束，或者点击 **Stop**(停止)，然后再试。 |
 | **No connections are marked for the random pool** | 聊天使用 **Shuffle**，但随机池里没有任何模型。在某个模型的 **⋯** 菜单里选择 **Add to Shuffle**(加入随机轮换)，或者给聊天选一个模型。见 [Shuffle](connections/organizing-connections.md#shuffle)。 |
 | 每条消息都以网络错误失败，而你的电脑只能通过代理上网 | 把这个代理告诉 Marinara。见[出站 HTTP 代理](CONFIGURATION.md#outbound-http-proxy)。 |
@@ -94,9 +94,9 @@ CSRF_TRUSTED_ORIGINS=http://203.0.113.10:7831,https://chat.example.com
 服务器在运行，浏览器却显示空白页面；或者更新后应用看起来还是旧版。这是因为浏览器还留着网页应用的缓存副本。
 
 1. 强制刷新。
-2. 如果没用，打开 **Settings → Advanced → Server & Updates**(设置 → 高级 → 服务器与更新)，点击 **Refresh App**(刷新应用)。
+2. 如果没用，打开 **Settings → Advanced → Server & updates**(设置 → 高级 → 服务器与更新)，点击 **Refresh app**(刷新应用)。
 
-**Refresh App** 会重新加载当前版本的页面，并保留数据。见[在浏览器中刷新应用](UPGRADING.md#refresh-the-app-in-your-browser)。
+**Refresh app** 会重新加载当前版本的页面，并保留数据。见[在浏览器中刷新应用](UPGRADING.md#refresh-the-app-in-your-browser)。
 
 <a id="blank-page-or-javascript-served-as-html-after-an-update"></a>
 
@@ -151,7 +151,7 @@ docker compose run --rm marinara node scripts/protect-launcher-data.mjs unshard
 
 构建停止并提示 `The client type-check needs about 2.5 GiB of Node.js heap`。这说明你在 `NODE_OPTIONS` 里设置的上限太小，而构建会沿用你设置的上限。把 `--max-old-space-size` 调到 2560 或更高。如果 `NODE_OPTIONS` 里有 `--max-old-space-size-percentage`，就改为调高它，因为它会覆盖另一个。也可以把这两个选项都删掉。然后重新运行启动脚本。你的数据不受影响。
 
-### 执行 Restart Server 后服务器没有恢复
+### 执行 Restart server 后服务器没有恢复
 
 请用 `start.bat`、`start-local.bat`、`start.sh`、`start-termux.sh` 或 `pnpm start` 启动 Marinara。这些方式会让服务器挂在启动脚本下，并在旧进程退出后启动替代进程。从应用内重启时，会在 4 秒后关闭仍未结束的连接，8 秒后强制退出。强制退出可能中断待完成的写入。直接用 `node` 运行的进程和开发模式下的文件监视进程不会被替换：请自己停止并重新启动它们。在 Docker 里，官方镜像会在同一个容器里启动新的服务器。在 Windows 上，在启动脚本的控制台里按 <kbd>Ctrl</kbd>+<kbd>C</kbd>，等出现 **Shutdown complete** 后再关闭窗口。
 
@@ -193,18 +193,18 @@ rm -rf node_modules .pnpm .pnpm-store
 
 **Built-in model**(内置模型) 在你的电脑上运行，不需要 API 密钥。有些报错信息把它称作 sidecar。设置方法见[内置模型设置](connections/local-model.md)。
 
-- **Sidecar runtime install is disabled.** 在你自己的电脑上，在 `.env` 里设置 `SIDECAR_RUNTIME_INSTALL_ENABLED=true`。从其他设备操作时，先把管理员密钥保存到 **Settings → Advanced → Server & Updates → Admin Access**。
+- **Sidecar runtime install is disabled.** 在你自己的电脑上，在 `.env` 里设置 `SIDECAR_RUNTIME_INSTALL_ENABLED=true`。从其他设备操作时，先把管理员密钥保存到 **Settings → Advanced → Server & updates → Admin access**。
 - **从其他设备下载模型或完成设置失败**（网络地址或 Docker）。这可能同样需要管理员密钥。在你自己的电脑上则不需要。
 - **大小或 SHA-256 不匹配**：出在内置的 llama.cpp、MLX 或 uv 文件上。Marinara 在使用这个文件之前就已经拒绝了它。更新或重装 Marinara 后重试。不要解包、修改或绕过这个文件。
 
 ## 记忆和摘要
 
-### Memory Recall 什么都想不起来
+### Memory recall 什么都想不起来
 
-**Memory Recall**(记忆功能) 会搜索提示词里已放不下的较早消息，把最相关的内容加回来。整个聊天都能装进上下文窗口时，它不会添加任何内容。见 [Memory Recall 会添加什么](agents/memory.md#what-memory-recall-adds)。
+**Memory recall**(记忆功能) 会搜索提示词里已放不下的较早消息，把最相关的内容加回来。整个聊天都能装进上下文窗口时，它不会添加任何内容。见 [Memory recall 会添加什么](agents/memory.md#what-memory-recall-adds)。
 
-1. 打开 **Chat Settings → Memory Recall**(聊天设置 → 记忆功能)，确认 **Enable Memory Recall** 已开启。
-2. 打开 **Access memories for this chat**。在 **Memories for This Chat** 里查看每个记忆块的状态。
+1. 打开 **Chat settings → Memory recall**(聊天设置 → 记忆功能)，确认 **Enable memory recall** 已开启。
+2. 打开 **Access memories for this chat**。在 **Memories for this chat** 里查看每个记忆块的状态。
 3. **Waiting for vector** 表示这条记忆还在处理。等一会儿，再继续聊。
 4. **Embedding unavailable** 表示没有可用的嵌入来源。设置一个嵌入账号，或者等内置模型加载完成。想让所有聊天都用同一个来源，就在 **Connections** 的 **Jobs**(分工) 标签页上，为 **Embeddings**(嵌入) 工作选择它。
 
@@ -212,11 +212,11 @@ rm -rf node_modules .pnpm .pnpm-store
 
 <a id="advanced-memory-says-scenes-need-attention"></a>
 
-### Advanced Memory 提示有场景需要处理
+### Advanced memory 提示有场景需要处理
 
-**Chat Settings** 按钮上出现一个常亮的小圆点，或者弹出通知说 Advanced Memory 发现了问题，就表示有些场景记忆不清楚、已经过时或者缺失。
+**Chat settings** 按钮上出现一个常亮的小圆点，或者弹出通知说 Advanced memory 发现了问题，就表示有些场景记忆不清楚、已经过时或者缺失。
 
-1. 打开 **Chat Settings → Memory Recall**，或者点击通知里的 **Fix**(修复)。
+1. 打开 **Chat settings → Memory recall**，或者点击通知里的 **Fix**(修复)。
 2. 点击 **Fix**。它会用 Helper model(辅助模型) 修复所有能修的场景，而且绝不会改动你编辑过的摘要。
 3. 选中 **need your review**(需要你检查) 下面的每个场景编号，在 **Access memories for this chat** 里核对它的文本和角色，然后点击 **Save correction**(保存修正)。
 
@@ -226,23 +226,23 @@ rm -rf node_modules .pnpm .pnpm-store
 
 摘要需要一个能正常工作的文本账号。
 
-- Roleplay(角色扮演)：打开 **Chat Settings → Chat Summary**(聊天设置 → 聊天摘要)，确认已经设好账号，然后用 **Backfill Summary** 给较早的聊天补齐摘要。
-- Conversation(对话模式)：打开 **Automatic Summarization**(自动摘要)，用 **Backfill** 重试失败的日期。
+- Roleplay(角色扮演)：打开 **Chat settings → Chat summary**(聊天设置 → 聊天摘要)，确认已经设好账号，然后用 **Backfill summary** 给较早的聊天补齐摘要。
+- Conversation(对话模式)：打开 **Automatic summarization**(自动摘要)，用 **Backfill** 重试失败的日期。
 - 如果这个聊天要求智能体写入前先审批，AI 生成的摘要会等你审阅。
 - 一直失败的摘要（例如 API 密钥有误）会稍后重试。修好账号，然后用 **Backfill**。
 
 ## 可下载智能体的问题
 
-- **Agent Organizer 无法连接到目录。** 已安装的智能体离线时也能继续工作。请确认运行服务器的电脑能通过 HTTPS 访问 `raw.githubusercontent.com` 上的 [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents) 目录。连接恢复后，点击 **Try again**(再试一次) 或选择 **Refresh catalog**(刷新目录)。
+- **Agent organizer 无法连接到目录。** 已安装的智能体离线时也能继续工作。请确认运行服务器的电脑能通过 HTTPS 访问 `raw.githubusercontent.com` 上的 [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents) 目录。连接恢复后，点击 **Try again**(再试一次) 或选择 **Refresh catalog**(刷新目录)。
 - **装好的地图或通话没有出现。** 把 Marinara 完全关掉，再重新启动。这些包会一直处于 **Restart required** 状态，直到下一次启动。Conversation 游戏会立即生效。如果安装失败，刷新目录，然后确认游戏显示为就绪。只有想让角色自己发起游戏时，才需要在聊天的 **Commands**(命令) 设置里添加它；用它的斜杠命令手动启动则不需要。
 - **首次包迁移无法完成。** 不要删除 `data/capability-packages` 或你的聊天数据。Marinara 会在下次启动时重试，你的聊天选择也会保留。
 - **`data/capability-runtime-snapshots` 或 `data/capability-packages/versions` 变得很大。** 不需要清理。Marinara 启动时会删除旧副本，每个智能体只保留当前版本和上一个版本。
 - **包下载被拒绝。** 校验和、文件列表、Marinara 版本范围或压缩包内路径与官方目录对不上。更新 Marinara，刷新目录，然后重试。不要手动把产物解压进数据文件夹。
-- **更新。** 智能体更新绝不会在启动时自动应用。Marinara 会先询问。**Not now**(暂不更新) 会保留已安装的版本，**Update**(更新) 会一直留在 **Agents → Agent Organizer**(智能体 → 智能体管理器) 里。更新失败时，已安装的版本保持不变。启动自检没通过的服务器运行时会回滚。
+- **更新。** 智能体更新绝不会在启动时自动应用。Marinara 会先询问。**Not now**(暂不更新) 会保留已安装的版本，**Update**(更新) 会一直留在 **Agents → Agent organizer**(智能体 → 智能体管理器) 里。更新失败时，已安装的版本保持不变。启动自检没通过的服务器运行时会回滚。
 
-## Card Browser 相关问题
+## Card browser 相关问题
 
-**Card Browser**(角色卡浏览器) 用来搜索公开的角色站点。用 **Characters**(角色) 或 **Personas**(用户角色) 面板顶部的 **Download**(下载) 按钮打开它。
+**Card browser**(角色卡浏览器) 用来搜索公开的角色站点。用 **Characters**(角色) 或 **Personas**(用户角色) 面板顶部的 **Download**(下载) 按钮打开它。
 
 - **JannyAI 显示 Cloudflare 拦截。** 用同一个浏览器访问一次 JannyAI 网站，通过验证后再重试。
 - **重启后 Pygmalion 登录失效。** 这是正常现象。这个登录只保存在服务器内存里。打开登录窗口，重新粘贴你的 Token。
@@ -258,38 +258,38 @@ rm -rf node_modules .pnpm .pnpm-store
 pnpm backgroundremover:install
 ```
 
-然后重启 Marinara，在立绘生成窗口里点击 **Reapply Cleanup**。Marinara 会先尝试内置的清理流程，只有边缘看起来不均匀时才动用 AI 模型。如果安装失败：
+然后重启 Marinara，在立绘生成窗口里点击 **Reapply cleanup**。Marinara 会先尝试内置的清理流程，只有边缘看起来不均匀时才动用 AI 模型。如果安装失败：
 
 - 确认装的是 Python 3.9 到 3.11。更新的版本可能会触发很慢的原生编译。
 - 运行 `pnpm backgroundremover:reinstall`。
 - 排查期间想跳过 AI 兜底，在 `.env` 里设置 `SPRITE_BACKGROUND_REMOVAL_ENGINE=builtin`。
 
-### Game Mode 或 Roleplay 的分镜不出现
+### Game mode 或 Roleplay 的分镜不出现
 
-分镜会把完成的叙述变成关键帧图像和可选的短片。见 [Storyboard 智能体指南](game/storyboard.md)和 [Game Mode：入门](game/getting-started.md)。
+分镜会把完成的叙述变成关键帧图像和可选的短片。见 [Storyboard 智能体指南](game/storyboard.md)和 [Game mode：入门](game/getting-started.md)。
 
-- 从 **Agents → Agent Organizer** 安装 **Storyboard**(分镜)，然后为这个聊天开启 **Enable Agents**(启用智能体) 和 **Enable Storyboards**(启用分镜)。
+- 从 **Agents → Agent organizer** 安装 **Storyboard**(分镜)，然后为这个聊天开启 **Enable agents**(启用智能体) 和 **Enable storyboards**(启用分镜)。
 - 关键帧需要图像账号。短片还需要视频账号。
-- Game Mode(游戏模式) 自动分镜：打开 **Chat Settings → Agents → Storyboards**(聊天设置 → 智能体 → 分镜)，确认 **Automatic Storyboard Illustrations**(自动分镜插图) 已开启。要短片的话，开启 **Automatic Storyboard Animations**(自动分镜动画)。
-- 手动场景视频：打开 **Chat Settings → Gallery**(聊天设置 → 图库)，生成或上传一张图像，然后使用 **Video**(视频) 或 **Animate illustration**(让插图动起来)。去 **Videos**(视频) 选项卡查看。
-- Roleplay：把 **Storyboard** 智能体加进聊天。选择 **Still images** 或 **Animations**，设置 **Messages per episode**，再选好图像账号。**Manual only** 需要从 **Chat Settings** 的 **Gallery** 区域里点击 **Create storyboard**(创建分镜) 来运行。
+- Game mode(游戏模式) 自动分镜：打开 **Chat settings → Agents → Storyboards**(聊天设置 → 智能体 → 分镜)，确认 **Automatic storyboard illustrations**(自动分镜插图) 已开启。要短片的话，开启 **Automatic storyboard animations**(自动分镜动画)。
+- 手动场景视频：打开 **Chat settings → Gallery**(聊天设置 → 图库)，生成或上传一张图像，然后使用 **Video**(视频) 或 **Animate illustration**(让插图动起来)。去 **Videos**(视频) 选项卡查看。
+- Roleplay：把 **Storyboard** 智能体加进聊天。选择 **Still images** 或 **Animations**，设置 **Messages per episode**，再选好图像账号。**Manual only** 需要从 **Chat settings** 的 **Gallery** 区域里点击 **Create storyboard**(创建分镜) 来运行。
 - 如果自定义提示词在所有角色合并处理时效果更好，关掉 **Use NovelAI character prompts**。
 - 服务太慢可能会超时。在 `.env` 里调大 `IMAGE_GEN_TIMEOUT_MS` 或 `VIDEO_GEN_TIMEOUT_MS`，然后重启 Marinara。
 - 如果看到 `Outbound response exceeded 31457280 bytes`，说明图像服务的响应超过了默认的 30 MiB 上限，这个上限针对的是 Marinara 读入内存的响应。ComfyUI 把工作流或参考图嵌入文件时，可能会达到这个上限。在 ComfyUI 里关闭元数据，或者在 `.env` 里调大 `IMAGE_GEN_MAX_RESPONSE_BYTES` 并重启 Marinara。从原生 Gemini API 流式接收的 4K 图像另有上限，见[超时与图像响应上限](CONFIGURATION.md#timeouts)。
 
-### Game Mode 世界生成报 JSON 错误
+### Game mode 世界生成报 JSON 错误
 
-如果模型返回了损坏的 JSON(结构化文本)，Marinara 会打开 **Repair Game Setup JSON**(修复游戏设置 JSON) 之类的窗口，而不是丢弃这个回合。
+如果模型返回了损坏的 JSON(结构化文本)，Marinara 会打开 **Repair game setup JSON**(修复游戏设置 JSON) 之类的窗口，而不是丢弃这个回合。
 
 1. 在编辑器里修好括号、逗号或字段。文本能解析时，横幅会显示 **JSON is valid.**
 2. 点击 **Format**(格式化) 整理排版。
-3. 点击 **Apply Repaired JSON**(应用修复后的 JSON)，不用重新生成回复就能直接使用。
+3. 点击 **Apply repaired JSON**(应用修复后的 JSON)，不用重新生成回复就能直接使用。
 
 ## 语音、通话和 TTS
 
 - **通话中角色不出声。** **Voice**(声音) 工作还没有模型。打开 **Connections** 中的 **Jobs**(工作) 标签页，点击 **Voice**，选择一个语音模型。然后点击旁边的滑块图标，选择声音。没有声音的角色只会以文字显示。
 - **语音播放停下并提示“No audio after N s”。** 你的语音服务器比 Marinara 等待的时间更慢，笔记本上的本地服务器经常这样。`N` 是你当前的超时时间。在 **Voice settings**(声音设置) 的 **More**(更多) 下调高 **Request timeout (seconds)**(请求超时，单位为秒)；该窗口通过 **Jobs** 标签页上 **Voice** 旁边的滑块图标打开。也可以在消息中点名的音频模型的 **Edit model**(编辑模型) 窗口里调整。见[请求超时](media/tts-setup.md#request-timeout)。
-- **麦克风不工作。** 从 **Agents → Agent Organizer** 安装 **Calls**(通话)。然后打开 **Connections**，在 **On this device**(在你的电脑上) 卡片中找到 **Local speech model**(本地语音模型)，选一个 Whisper 模型，然后点击 **Download Whisper**(下载 Whisper)。Firefox 需要这一步，因为它没有浏览器语音识别。卸载 Calls 会删掉它的 Whisper 模型。你也可以使用自己的服务器：见[使用你自己的语音识别服务器](conversation/calls.md#use-your-own-speech-to-text-server)。
+- **麦克风不工作。** 从 **Agents → Agent organizer** 安装 **Calls**(通话)。然后打开 **Connections**，在 **On this device**(在你的电脑上) 卡片中找到 **Local speech model**(本地语音模型)，选一个 Whisper 模型，然后点击 **Download Whisper**(下载 Whisper)。Firefox 需要这一步，因为它没有浏览器语音识别。卸载 Calls 会删掉它的 Whisper 模型。你也可以使用自己的服务器：见[使用你自己的语音识别服务器](conversation/calls.md#use-your-own-speech-to-text-server)。
 - **“This device can't run the local model for this.”**(此设备无法运行用于这项功能的本地模型。) Android 和使用 Intel 处理器的 Mac 无法运行 Marinara 的小型模型：自带的搜索、内置语音、本地语音模型和虚拟形象情绪识别。提示里会说明可以改用什么，例如[你自己的语音识别服务器](conversation/calls.md#use-your-own-speech-to-text-server)。Lite 版本不包含这些模型，所以那里的提示会说明它们需要完整安装。
 
 ### 远程或局域网安装时 Music DJ 的 Spotify 登录失败
@@ -307,7 +307,7 @@ Music DJ 智能体的 Spotify 模式使用 OAuth。这是一种登录交接方�
 
 ### Conversation 日程或 Noodle 用错了时区，或者显示 `Etc/Unknown`
 
-Conversation 日程要在 Conversation 的 Chat Settings 或角色的日程编辑器里选择 **Schedule timezone**(日程时区)。**Use device**(使用设备时区) 可以把它重置。
+Conversation 日程要在 Conversation 的 Chat settings 或角色的日程编辑器里选择 **Schedule timezone**(日程时区)。**Use device**(使用设备时区) 可以把它重置。
 
 如果是 Noodle 或其他服务器任务，把 `.env` 里空的 `TZ=` 行删掉，然后重启 Marinara，让它使用主机时区。要指定时区，就用一个 IANA 名称，例如 `TZ=Europe/Warsaw`。
 
@@ -338,7 +338,7 @@ Marinara 只把数据保存在它的数据文件夹里，SillyTavern 文件夹�
 
 ### 备份或导出返回 403
 
-同一台电脑上的会话不需要管理员密钥就能备份。来自其他设备、网络地址、Docker，或者同一台电脑上的代理或隧道的请求则需要。在服务器所在的电脑上到 **Settings → Advanced → Server & Updates → Admin Access** 里生成它，或者在服务器上设置 `ADMIN_SECRET`，然后在另一台设备的 **Admin Access** 里保存同一个值。要让环回访问也必须提供密钥，设置 `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`。如果设置了 `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`，被转发的访客也会走本地放行。面向公网的代理或隧道请让它保持开启。
+同一台电脑上的会话不需要管理员密钥就能备份。来自其他设备、网络地址、Docker，或者同一台电脑上的代理或隧道的请求则需要。在服务器所在的电脑上到 **Settings → Advanced → Server & updates → Admin access** 里生成它，或者在服务器上设置 `ADMIN_SECRET`，然后在另一台设备的 **Admin access** 里保存同一个值。要让环回访问也必须提供密钥，设置 `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`。如果设置了 `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`，被转发的访客也会走本地放行。面向公网的代理或隧道请让它保持开启。
 
 ### 导入时提示文件不是可读的 ZIP 压缩包
 
@@ -381,7 +381,7 @@ Marinara 把 `.charx` 角色卡、`.marinara` 包、智能体包和自定义智�
 | **This phone does not trust the Engine's certificate.** | 使用受信任机构颁发的证书，或者在家庭网络里使用 `http://` 地址。 |
 | 离开应用时回复中断 | 见[在生成回复时离开应用](installation/android-app.md#leave-the-app-during-a-reply)。 |
 | 通过登录代理登录时，Google 的登录页面打不开 | Google 只在浏览器里显示这个页面。请换一种登录方式，或者使用 Marinara 自己的登录。 |
-| JSON 文件太大，无法导入 | 在生成这个文件的 Marinara 里使用 **Download Backup**(下载备份)，然后导入得到的 ZIP 文件。 |
+| JSON 文件太大，无法导入 | 在生成这个文件的 Marinara 里使用 **Download backup**(下载备份)，然后导入得到的 ZIP 文件。 |
 | `Import failed: ENOSPC: no space left on device` | 导入需要大约两倍于文件大小的可用空间。腾出一些空间，然后重新导入。 |
 
 <a id="iphone-and-ipad-app-problems"></a>
@@ -403,8 +403,8 @@ Marinara 把 `.charx` 角色卡、`.marinara` 包、智能体包和自定义智�
 | 离开应用时回复中断 | 见[在生成回复时离开应用](installation/iphone-app.md#leave-the-app-during-a-reply)。 |
 | 通过登录代理登录时，Google 的登录页面打不开 | Google 只在浏览器里显示这个页面。请换一种登录方式，或者使用 Marinara 自己的登录。 |
 | **Some API keys are needed again** | 你的数据来自另一台设备，但没有带上能解锁 API 密钥的密钥。请在 **Connections**(连接) 中重新填写每个 API 密钥。 |
-| 某个智能体显示“Not downloaded on this device. Get it again to use it.” | 在 **Agent Organizer**(智能体管理器) 里重新下载这个智能体。它的数据还在。 |
-| JSON 文件太大，无法导入 | 在生成这个文件的 Marinara 里使用 **Download Backup**(下载备份)，然后导入得到的 ZIP 文件。 |
+| 某个智能体显示“Not downloaded on this device. Get it again to use it.” | 在 **Agent organizer**(智能体管理器) 里重新下载这个智能体。它的数据还在。 |
+| JSON 文件太大，无法导入 | 在生成这个文件的 Marinara 里使用 **Download backup**(下载备份)，然后导入得到的 ZIP 文件。 |
 | `Import failed: ENOSPC: no space left on device` | 导入需要的可用空间比文件本身更大。腾出一些空间，然后重新导入。 |
 
 <a id="android-problems"></a>
@@ -438,7 +438,7 @@ Termux APK 只是套在 Termux 外面的一层轻壳。Termux 是 Android 上的
 
 提到来源 `null` 的错误，说明你用的是较旧的 APK 和服务器组合。编辑 `.env` 解决不了。请更新 APK 和 Marinara。
 
-要在同一部手机的浏览器里打开，在 Android 启动界面点击 **Open in browser**(在浏览器中打开)，然后点击 **Retry connection**(重试连接)。服务器重启或会话过期后，也用这种方式重新打开。要回到启动界面，使用 **Settings → General → App Behavior → Open Android launcher (app or browser)**(设置 → 常规 → 应用行为 → 打开 Android 启动界面（应用或浏览器）)。
+要在同一部手机的浏览器里打开，在 Android 启动界面点击 **Open in browser**(在浏览器中打开)，然后点击 **Retry connection**(重试连接)。服务器重启或会话过期后，也用这种方式重新打开。要回到启动界面，使用 **Settings → General → App behavior → Open Android launcher (app or browser)**(设置 → 常规 → 应用行为 → 打开 Android 启动界面（应用或浏览器）)。
 
 旧版 APK 在 `/android-login` 用 `cat ~/.marinara-engine/android-secret` 显示的值登录。浏览器链接只能用一次，一分钟后过期，所以请从启动界面重新打开一个。
 
@@ -500,7 +500,7 @@ Android 在构建步骤中耗尽了内存。重新运行启动脚本：
 
 ### Marinara 停止响应，把 Termux 切到前台才恢复
 
-聊天卡在“正在打开聊天...”，应用报出 **Server unreachable**，Support Diagnostics(支持诊断信息) 复制出来的内容在服务器相关字段上显示 **Unreachable (request timed out)**，而一打开 Termux 一切立刻恢复。这是 Android 的缓存应用冻结器挂起了 Termux 进程。手机仍然会接受连接，但被冻结的服务器永远不会回应。唤醒锁防止不了这种情况。会话日志在被冻结的那段时间里只会留下一段时间戳空档，而不是一条报错。
+聊天卡在“正在打开聊天...”，应用报出 **Server unreachable**，Support diagnostics(支持诊断信息) 复制出来的内容在服务器相关字段上显示 **Unreachable (request timed out)**，而一打开 Termux 一切立刻恢复。这是 Android 的缓存应用冻结器挂起了 Termux 进程。手机仍然会接受连接，但被冻结的服务器永远不会回应。唤醒锁防止不了这种情况。会话日志在被冻结的那段时间里只会留下一段时间戳空档，而不是一条报错。
 
 在 Android 设置中取消 Termux 的电池优化并允许后台活动；如果手机支持，就在最近任务界面里锁定 Termux，并让它的通知一直显示。如果还是会被冻结，在使用 Marinara 期间让 Termux 保持在前台，或者让屏幕保持常亮。
 
@@ -543,22 +543,22 @@ pnpm store prune
 
 ## 扩展相关问题
 
-### Addons 里找不到 External Extensions
+### Addons 里找不到 External extensions
 
 只有下面两项设置都开启，这一节才会出现。
 
 1. 在宿主机的 `.env` 里设置 `ENABLE_EXTERNAL_EXTENSIONS=true`。
-2. 稍等片刻，然后打开 **Settings → Advanced → Danger Zone**(设置 → 高级 → 危险区域)，滚动到数据删除控件下方，开启 **Allow third-party extension imports**(允许导入第三方扩展)。
+2. 稍等片刻，然后打开 **Settings → Advanced → Danger zone**(设置 → 高级 → 危险区域)，滚动到数据删除控件下方，开启 **Allow third-party extension imports**(允许导入第三方扩展)。
 
 如果这个开关是禁用状态，说明宿主机的标志仍然是 false，或者应用还没察觉到这次改动。确认你改的是[服务器配置](CONFIGURATION.md)里说明的那个生效中的 `.env`。在 Docker 上，它通常是 `/app/data/.env`。
 
-如果 Marinara 是在手机或平板上的 [Android 应用](installation/android-app.md)或 [iPhone 和 iPad 应用](installation/iphone-app.md)里运行的，这个开关始终是禁用状态，**External Extensions** 里显示的是一条消息，而不是导入按钮。要使用别人写的扩展，打开 **Settings → Advanced → Engine in This App**(设置 → 高级 → 此应用中的 Engine)，点击 **Connect to another device**(连接到其他设备)，然后连接到电脑上的 Marinara。
+如果 Marinara 是在手机或平板上的 [Android 应用](installation/android-app.md)或 [iPhone 和 iPad 应用](installation/iphone-app.md)里运行的，这个开关始终是禁用状态，**External extensions** 里显示的是一条消息，而不是导入按钮。要使用别人写的扩展，打开 **Settings → Advanced → Engine in this app**(设置 → 高级 → 此应用中的 Engine)，点击 **Connect to another device**(连接到其他设备)，然后连接到电脑上的 Marinara。
 
 只要有一项设置关闭，外部扩展记录就不会显示，也无法运行。重新开启这些设置也不会自动重新启用扩展。
 
 ### 导入的浏览器扩展出现了却不工作
 
-在 **Settings → Addons → External Extensions**(设置 → 插件 → 外部扩展) 里打开它，查看 **Requested access**(申请的权限)。没有能力声明的旧版 `marinara.extension` v1 包会显示 **Full page access**(整页访问)。只批准你检查过并且信任的那个准确哈希值。
+在 **Settings → Addons → External extensions**(设置 → 插件 → 外部扩展) 里打开它，查看 **Requested access**(申请的权限)。没有能力声明的旧版 `marinara.extension` v1 包会显示 **Full page access**(整页访问)。只批准你检查过并且信任的那个准确哈希值。
 
 能力列表为空的重新导出包会被当作安全的沙箱扩展，需要页面 DOM 的代码将无法工作。只有在你接受代码会拿到整个页面、浏览器存储、网络 API 和你的会话时，才给它的清单加上 `full_page_access`。
 
@@ -614,7 +614,7 @@ Windows、Android 和其他不受支持的宿主环境会拒绝执行服务器�
 
 ## 获取更多帮助
 
-1. 打开 **Settings → Advanced → Debug & Support**(设置 → 高级 → 调试与支持)，开启 **Debug mode**。它会把提示词和回复记录到服务器控制台。
+1. 打开 **Settings → Advanced → Debug & support**(设置 → 高级 → 调试与支持)，开启 **Debug mode**。它会把提示词和回复记录到服务器控制台。
 2. 记下操作系统、Node.js 版本，以及控制台里完整的报错文本。
 3. 分享任何内容之前，先删掉 API 密钥、访问 Token、管理员密钥和私密聊天内容。
 
@@ -632,7 +632,7 @@ Windows、Android 和其他不受支持的宿主环境会拒绝执行服务器�
 - [升级 Marinara Engine](UPGRADING.md)
 - [连接 AI 服务商](connections/connecting-to-a-provider.md)
 - [内置模型设置](connections/local-model.md)
-- [Game Mode：入门](game/getting-started.md)
+- [Game mode：入门](game/getting-started.md)
 - [设置总览](settings/settings-overview.md)
 - [多人模式](settings/multiplayer.md)
 

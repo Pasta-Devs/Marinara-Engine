@@ -109,7 +109,7 @@ AUTO_OPEN_BROWSER=false
 
 ## Mettre à jour Marinara
 
-Lancer `./start.sh` met d'abord Marinara à jour. Tes chats, tes personnages et tes réglages restent en place. Si tu as modifié le code toi-même, le lanceur met tes modifications de côté et les remet en place après la mise à jour. Pour sauter une mise à jour, pour le bouton **Apply Update** (appliquer la mise à jour) de l'application et pour les commandes manuelles, voir [Mettre à jour Marinara Engine](../UPGRADING.md#macos-and-linux).
+Lancer `./start.sh` met d'abord Marinara à jour. Tes chats, tes personnages et tes réglages restent en place. Si tu as modifié le code toi-même, le lanceur met tes modifications de côté et les remet en place après la mise à jour. Pour sauter une mise à jour, pour le bouton **Apply update** (appliquer la mise à jour) de l'application et pour les commandes manuelles, voir [Mettre à jour Marinara Engine](../UPGRADING.md#macos-and-linux).
 
 <a id="manual-setup-without-the-launcher"></a>
 

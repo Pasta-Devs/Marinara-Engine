@@ -1,6 +1,6 @@
-# Game Modeのアーキテクチャー: ルールセット、判定、戦闘
+# Game modeのアーキテクチャー: ルールセット、判定、戦闘
 
-Game Modeのルールに関するコードを変更する際の案内です。ルールセットを読み取る場所、判定と戦闘を解決する仕組み、状態を保持する場所、新しいルールセットキーに必要なものを説明します。プレイヤー向けドキュメントは`docs/game/`にあり、ルールセット作者向けガイドは[`docs/extending/writing-rulesets.md`](../extending/writing-rulesets.md)から始まります。戦闘AIには専用のページ、[Game Modeの戦闘AI](game-combat-ai.md)があります。
+Game modeのルールに関するコードを変更する際の案内です。ルールセットを読み取る場所、判定と戦闘を解決する仕組み、状態を保持する場所、新しいルールセットキーに必要なものを説明します。プレイヤー向けドキュメントは`docs/game/`にあり、ルールセット作者向けガイドは[`docs/extending/writing-rulesets.md`](../extending/writing-rulesets.md)から始まります。戦闘AIには専用のページ、[Game modeの戦闘AI](game-combat-ai.md)があります。
 
 ## 各要素の配置
 
@@ -11,7 +11,7 @@ Game Modeのルールに関するコードを変更する際の案内です。�
 | シートの計算とライブステート | `packages/shared/src/features/rulesets/`: `sheet-math.ts`、`live-state.ts`(`[sheet:]`操作)、`sheet-commands.ts`、`sheet-builder.ts`、`layers.ts`、`item-*.ts`、`loot.ts`、`market.ts`、`combat-bridge.ts`(`battle`ブロック)です。 |
 | ルールセットの戦闘 | `packages/shared/src/features/ruleset-combat/`: `resolve.ts`、`options.ts`(戦闘メニューに表示する選択肢)、`grid.ts`、`sight.ts`、`zones.ts`、`creatures.ts`、`pool.ts`、`symbols.ts`、`dice.ts`です。すべて`(definition, state)`に対する純粋な処理です。 |
 | Marinara独自の戦闘 | `packages/shared/src/features/tactical-combat/`(Tacticalのエンジン、グリッド生成、AI)、`combat-director.ts`、`combat-conditions.ts`です。 |
-| 戦闘AI | `packages/shared/src/features/combat-ai.ts`、`combat-minds.ts`です。[Game Modeの戦闘AI](game-combat-ai.md)を参照してください。 |
+| 戦闘AI | `packages/shared/src/features/combat-ai.ts`、`combat-minds.ts`です。[Game modeの戦闘AI](game-combat-ai.md)を参照してください。 |
 | サーバー: ルールセット | `packages/server/src/services/game/ruleset-registry.service.ts`(インストール済みとインポート済みのルールセットを読み取り、ゲームの固定情報を解決)、`ruleset-catalog.service.ts`、`ruleset-sheet-turn.service.ts`(ターンの`[sheet:]`コマンドを適用)、`game-ruleset-version.service.ts`、`routes/game-rulesets.routes.ts`です。 |
 | サーバー: 判定とダイス | `skill-check-resolution.service.ts`、`skill-check.service.ts`、`dice.service.ts`、`dice-pool.service.ts`、`one-request-dice.ts`、`dice-rng.ts`です。 |
 | サーバー: 戦闘 | `combat-director.service.ts`(ClassicとTactical)、`combat.service.ts`(Classicのラウンド計算、`resolveCombatRound`)、`ruleset-combat-director.service.ts`(ルールセットが解決する戦闘)、`combat-ai.service.ts`、`combat-boss.service.ts`、`tactical-battlefield.service.ts`、`made-battlefield.service.ts`です。ルートは`routes/combat-director.routes.ts`(ディレクターの開始、状態、コマンド)、`routes/encounter.routes.ts`、および`routes/game.routes.ts`にある旧来の`POST /game/combat/round`、`/game/combat/tactical/start`、`/game/combat/tactical/action`です。 |
@@ -49,7 +49,7 @@ Game Masterは`[sheet: who="Name" op="…"]`でシートを変更します。タ
 
 ## 戦闘の全体の流れ
 
-**Combat Preference**(戦闘の好み)が**Narrated**(語りによる戦闘)のときは、Game Masterが物語の中で戦闘を語り、以下のコードは動きません。それ以外の戦闘は、ルールセットとゲームの**Combat Preference**に応じて選ばれる、三種類の形式のいずれかで行います。
+**Combat preference**(戦闘の好み)が**Narrated**(語りによる戦闘)のときは、Game Masterが物語の中で戦闘を語り、以下のコードは動きません。それ以外の戦闘は、ルールセットとゲームの**Combat preference**に応じて選ばれる、三種類の形式のいずれかで行います。
 
 | ルールセット | 形式 | サーバー |
 | --- | --- | --- |
@@ -73,5 +73,5 @@ Game Masterは`[sheet: who="Name" op="…"]`でシートを変更します。タ
 
 ## 未完了の作業
 
-- Marinara独自のClassicとTacticalの戦闘における召喚(ルールセットの戦闘ではすでに召喚できます)。設計は[Game Modeの戦闘AI](game-combat-ai.md#summoning-design-extension)にあります。
-- 戦闘の地形概要を用意するBattlefield Scout Agent。[Game Modeの戦闘AI](game-combat-ai.md#encounter-environment-agent-handoff)で説明しています。
+- Marinara独自のClassicとTacticalの戦闘における召喚(ルールセットの戦闘ではすでに召喚できます)。設計は[Game modeの戦闘AI](game-combat-ai.md#summoning-design-extension)にあります。
+- 戦闘の地形概要を用意するBattlefield Scout Agent。[Game modeの戦闘AI](game-combat-ai.md#encounter-environment-agent-handoff)で説明しています。

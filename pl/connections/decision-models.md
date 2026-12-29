@@ -41,7 +41,7 @@ Jev i Open-Jev to różne modele. Jev to hostowany model firmy TypeSafe, dostęp
 
 W systemie Android (środowisko Termux) jako **Wbudowany model decyzyjny** dostępne są tylko JevK5 i Liquid d1, a procesor telefonu może być dla nich zbyt wolny. Praktycznym wyborem jest konto usługi hostowanej, na przykład Jev przez OpenRouter. Zobacz [Konfiguracja konta Decision](#set-up-a-decision-account).
 
-Pisz presety, karty i agentów dla "modelu decyzyjnego", nigdy jako "wymaga Jev". Stwierdzenie proszące o obrazy nadal działa z modelem odczytującym tylko tekst: dostaje on sam tekst. Składnia stwierdzeń jest taka sama dla każdego modelu, ale modele mogą dawać różne odpowiedzi. Gdy importujesz treści korzystające z decyzji, w tym własnych agentów i instalacje z Agent Organizer, Marinara pokazuje informację z linkiem tutaj. Przywrócenie całego profilu z pliku ZIP jej nie pokazuje.
+Pisz presety, karty i agentów dla "modelu decyzyjnego", nigdy jako "wymaga Jev". Stwierdzenie proszące o obrazy nadal działa z modelem odczytującym tylko tekst: dostaje on sam tekst. Składnia stwierdzeń jest taka sama dla każdego modelu, ale modele mogą dawać różne odpowiedzi. Gdy importujesz treści korzystające z decyzji, w tym własnych agentów i instalacje z Agent organizer, Marinara pokazuje informację z linkiem tutaj. Przywrócenie całego profilu z pliku ZIP jej nie pokazuje.
 
 <a id="use-the-built-in-model"></a>
 
@@ -130,7 +130,7 @@ Model decyzyjny ma poniższe pola. Kliknij model w panelu, aby otworzyć **Edit 
 | **API key source** (źródło klucza API) | **Enter a separate key (optional for local servers)** (wpisanie osobnego klucza, opcjonalne dla serwerów lokalnych) albo **Use key from …** (użycie klucza z innego konta). Powiązane klucze uwzględniają późniejsze zmiany klucza. Własny model System One lub zgodny z OpenAI może pożyczyć klucz własnego konta czatu tylko wtedy, gdy oba adresy mają ten sam schemat, host i port. |
 | **Recent-message token budget** (limit tokenów ostatnich wiadomości) | Ile szacowanych tokenów czatu wysłać. Od 1 do 30 000. Domyślnie 30 000 dla TypeSafe, OpenRouter, NanoGPT i Google Gemini oraz 3 500 dla własnych serwerów. Model decyzyjny z konta NanoGPT, OpenRouter lub Google Gemini, który ma mniejszy limit danych wejściowych, dostaje trzy czwarte swojego limitu. Marinara najpierw odrzuca starsze wiadomości, potem przycina najstarszą część najnowszej wiadomości. Odrzucone żądanie lub żądanie przekraczające limit nie daje odpowiedzi. |
 | **Time limit (seconds)** (limit czasu w sekundach) | Jak długo czekać na każde stwierdzenie podczas czatu. Od 0,5 do 30. Domyślnie 1,5 sekundy, a dla NanoGPT i modeli czatu zgodnych z OpenAI 4 sekundy. Zobacz [Limity czasu](#time-limits). |
-| **Custom Request Headers** (własne nagłówki żądania) | Dodatkowe nagłówki wysyłane z każdym żądaniem decyzyjnym jako obiekt JSON, np. `{"x-billing-mode": "paygo"}`. Nagłówki uwierzytelniania są odrzucane, więc nie wpisuj tu kluczy. |
+| **Custom request headers** (własne nagłówki żądania) | Dodatkowe nagłówki wysyłane z każdym żądaniem decyzyjnym jako obiekt JSON, np. `{"x-billing-mode": "paygo"}`. Nagłówki uwierzytelniania są odrzucane, więc nie wpisuj tu kluczy. |
 
 TypeSafe wysyła żądania do `https://api.typesafe.ai`. Jego pole **Base URL** (adres bazowy) możesz zastąpić adresem innego serwera, który udostępnia API firmy TypeSafe, bez `/v1/systemone`. Nadal potrzebny jest twój klucz TypeSafe, który trafia do tego serwera. **Custom System One endpoint** przyjmuje uruchomiony przez ciebie serwer System One, na przykład Open-Jev albo [Strands decider](#run-strands-decider-yourself). Wpisz jego adres bez `/v1/systemone`. Serwer modeli czatu, taki jak Ollama, nie obsługuje System One. Opisuje to sekcja [Na już działającym serwerze](#on-a-server-you-already-run).
 
@@ -146,7 +146,7 @@ NanoGPT udostępnia własne modele decyzyjne, takie jak Jev Latest, i odpowiada 
 
 Modele decyzyjne nie pojawiają się na listach modeli czatu, ponieważ nie prowadzą rozmów.
 
-Domyślnie NanoGPT rozstrzyga, czy żądanie rozliczyć w ramach subskrypcji, czy z salda. Żeby zawsze używać salda, otwórz **Edit model** przy modelu decyzyjnym i wpisz `{"x-billing-mode": "paygo"}` w polu **Custom Request Headers**.
+Domyślnie NanoGPT rozstrzyga, czy żądanie rozliczyć w ramach subskrypcji, czy z salda. Żeby zawsze używać salda, otwórz **Edit model** przy modelu decyzyjnym i wpisz `{"x-billing-mode": "paygo"}` w polu **Custom request headers**.
 
 <a id="through-openrouter-or-google-gemini"></a>
 
@@ -172,12 +172,12 @@ Usunięcie konta, którego klucz służy do decyzji, pokazuje ostrzeżenie. Kont
 
 ## Gdzie Marinara go używa
 
-- [Pytania aktywacyjne](../agents/custom-agents.md#activation-questions) decydują, czy niestandardowy agent się uruchomi. Bez odpowiedzi: pytanie nie blokuje uruchomienia agenta. Nadal obowiązują słowa kluczowe i **Trigger Cadence** (częstotliwość uruchamiania).
+- [Pytania aktywacyjne](../agents/custom-agents.md#activation-questions) decydują, czy niestandardowy agent się uruchomi. Bez odpowiedzi: pytanie nie blokuje uruchomienia agenta. Nadal obowiązują słowa kluczowe i **Trigger cadence** (częstotliwość uruchamiania).
 - [Stwierdzenia w promptach](../prompts/conditional-prompts.md#asking-the-decision-model) wybierają tekst podczas budowania promptu czatu lub agenta. Bez odpowiedzi: decyzja oznacza nie, więc blok decyzyjny używa swojej gałęzi `{{else}}`, jeśli ją ma.
 - [Pola Decision w lorebooku](../lorebooks/entries.md#decision-activation) sprawdzają Require lub Trigger podczas skanowania lorebooka. Bez odpowiedzi: wpis Require nie może się na nowo aktywować, a stwierdzenie Trigger nie aktywuje wpisu. Wpis utrzymywany już przez **Przyklejony** pozostaje aktywny, a wpis Trigger nadal może się aktywować dzięki słowom kluczowym.
 - [Smart response order](../chats/group-chats.md#response-order-individual-only) ocenia, kto mówi następny w czacie grupowym, jeśli ta opcja jest włączona. Bez odpowiedzi: kolejność Smart wykonuje zwykłe wywołanie AI.
 - [Automate active characters](../chats/group-chats.md#automate-active-characters-merged-only) przed każdą odpowiedzią w grupie Merged w trybie Roleplay pyta, kto jest w scenie, jeśli ustawiono **Decision model** (model decyzyjny). Bez odpowiedzi: jeśli żadna postać nie dostanie odpowiedzi, Marinara używa ostatniej sceny agenta Character Tracker albo zachowuje bieżącą listę.
-- [Advanced Memory Recall](../agents/advanced-memory.md#optional-decision-model) może używać własnego modelu decyzyjnego do wykrywania granic scen i wybierania wspomnień w trybie Roleplay. Włącz **Use Decision model** (używaj modelu decyzyjnego) w ustawieniach Advanced Memory tego czatu. Bez odpowiedzi: nieudane decyzje przechodzą na zwykłe przywoływanie lub sprawdzenia scen. Podsumowania nadal pisze model pomocniczy.
+- [Advanced memory recall](../agents/advanced-memory.md#optional-decision-model) może używać własnego modelu decyzyjnego do wykrywania granic scen i wybierania wspomnień w trybie Roleplay. Włącz **Use decision model** (używaj modelu decyzyjnego) w ustawieniach Advanced memory tego czatu. Bez odpowiedzi: nieudane decyzje przechodzą na zwykłe przywoływanie lub sprawdzenia scen. Podsumowania nadal pisze model pomocniczy.
 
 - [Funkcje oglądające obrazy](#features-that-look-at-pictures) po włączeniu sprawdzają nowe obrazy, pomijają powtórki, ponownie wykorzystują tła i oznaczają twarze sprite'ów. Wymagają modelu decyzyjnego odczytującego obrazy.
 
@@ -234,7 +234,7 @@ Inne listy, które dobrze się sprawdzają: rodzaj sceny (`combat`, `dialogue`, 
 
 ### Ocena
 
-Niektóre funkcje używają samej liczby zamiast odpowiedzi tak lub nie. [Inteligentna kolejność odpowiedzi](../chats/group-chats.md#response-order-individual-only) ocenia prawdopodobieństwo, że każda postać zabierze głos jako następna, i wybiera najwyższą ocenę. [Advanced Memory](../agents/advanced-memory.md#optional-decision-model) ocenia istotność każdej wcześniejszej sceny. Opcja **Testuj decyzje** w podglądzie promptu pokazuje ocenę każdego stwierdzenia, co pomaga wybrać próg. Zobacz [Testowanie stwierdzeń decyzyjnych](../chats/peek-prompt.md#testing-decision-statements).
+Niektóre funkcje używają samej liczby zamiast odpowiedzi tak lub nie. [Inteligentna kolejność odpowiedzi](../chats/group-chats.md#response-order-individual-only) ocenia prawdopodobieństwo, że każda postać zabierze głos jako następna, i wybiera najwyższą ocenę. [Advanced memory](../agents/advanced-memory.md#optional-decision-model) ocenia istotność każdej wcześniejszej sceny. Opcja **Testuj decyzje** w podglądzie promptu pokazuje ocenę każdego stwierdzenia, co pomaga wybrać próg. Zobacz [Testowanie stwierdzeń decyzyjnych](../chats/peek-prompt.md#testing-decision-statements).
 
 <a id="pictures-and-clips"></a>
 
@@ -284,7 +284,7 @@ Każdy model może odpowiedzieć błędnie, a poprawne odpowiedzi tak mogą wypa
 - **Model informuje, że nie może tu działać.** Powód pod listą wskazuje, czego brakuje, na przykład funkcji procesora, odpowiedniej generacji karty graficznej albo biblioteki. Wybierz inny model; Liquid d1 i JevK5 działają na niemal każdym komputerze.
 - **Automate active characters idzie za agentem Character Tracker.** Model nie odpowiedział dla każdej postaci, najpierw rozumuje, a **Also gate agents that run before the reply** jest wyłączone, albo obsada jest zbyt duża na dane wejściowe modelu nawet w postaci samych imion.
 
-Żeby zobaczyć wyniki i dane wyjściowe decyzji podczas generowania, włącz Debug Mode albo ustaw poziom logowania na debug. Zobacz [Poziomy logowania](../CONFIGURATION.md#logging-levels). Żeby przetestować własne stwierdzenia bez generowania odpowiedzi, otwórz **Peek Prompt → Decision diagnostics → Test decisions** (Peek Prompt, diagnostyka decyzji, testowanie decyzji). Jawne testy wywołują wybrany model i w usłudze hostowanej mogą kosztować. Zobacz [Testowanie stwierdzeń decyzyjnych](../chats/peek-prompt.md#testing-decision-statements).
+Żeby zobaczyć wyniki i dane wyjściowe decyzji podczas generowania, włącz Debug mode albo ustaw poziom logowania na debug. Zobacz [Poziomy logowania](../CONFIGURATION.md#logging-levels). Żeby przetestować własne stwierdzenia bez generowania odpowiedzi, otwórz **Peek prompt → Decision diagnostics → Test decisions** (Peek prompt, diagnostyka decyzji, testowanie decyzji). Jawne testy wywołują wybrany model i w usłudze hostowanej mogą kosztować. Zobacz [Testowanie stwierdzeń decyzyjnych](../chats/peek-prompt.md#testing-decision-statements).
 
 <a id="what-the-model-sees"></a>
 
@@ -293,7 +293,7 @@ Każdy model może odpowiedzieć błędnie, a poprawne odpowiedzi tak mogą wypa
 Przy pytaniach aktywacyjnych oraz stwierdzeniach w promptach i lorebookach model dostaje stwierdzenie i ostatnie wiadomości w postaci zapisanej na czacie. Nie dostaje twojego presetu, karty postaci, persony, wpisów lorebooka (także Constant), podsumowań ani wyników agentów. Pomijany jest też tekst wstawiony między wiadomości, na przykład wpis ustawiony na **@ Depth** (na wskazanej głębokości). Stwierdzenie zależne od jednej z tych rzeczy musi samo podawać ten fakt.
 
 - Stwierdzenia w promptach i lorebookach, Smart response order i Automate active characters czytają ostatnie 5 wiadomości. Ta liczba jest stała.
-- Pytania aktywacyjne czytają tyle wiadomości, ile wynosi **Scan Depth** (głębokość skanowania) agenta, domyślnie 5.
+- Pytania aktywacyjne czytają tyle wiadomości, ile wynosi **Scan depth** (głębokość skanowania) agenta, domyślnie 5.
 - Każda wiadomość ma imię swojego autora. Wiadomości ukryte przed AI są pomijane.
 - Sprawdzenie wykonywane po odpowiedzi, na przykład pytanie agenta przetwarzania końcowego, widzi także napisaną odpowiedź.
 - Makra w stwierdzeniu są najpierw rozwijane, więc `{{char}}` dociera jako imię postaci.
@@ -305,7 +305,7 @@ Przy pytaniach aktywacyjnych oraz stwierdzeniach w promptach i lorebookach model
 
 Hostowana usługa decyzyjna otrzymuje te listy postaci razem z wiadomościami.
 
-**Advanced Memory** używa własnego modelu decyzyjnego ustawianego dla każdego czatu i nie stosuje reguły ostatnich 5 wiadomości. Sprawdzenia scen czytają odpowiednie okno transkryptu. Przywoływanie wysyła tekst niedawnej rozmowy i do 24 wstępnie wybranych archiwalnych podsumowań – więcej, jeśli **Maximum recalled scenes** (maksymalna liczba przywołanych scen) ma wyższą wartość – a potem oryginalne wiadomości ze scen wybranych przez model, po sprawdzeniu dostępu postaci. Usługi hostowane otrzymują te teksty, czasem w kilku partiach. Każdy przebieg przywoływania dostaje zwykle od 10 do 25 sekund, zależnie od szybkości modelu. Oba przebiegi dzielą 40 sekund na odpowiedź, więc przebieg może dostać mniej niż 10 sekund. Wspomnienia bez odpowiedzi na czas przechodzą na zwykłe przywoływanie. Zobacz [Opcjonalny model decyzyjny](../agents/advanced-memory.md#optional-decision-model).
+**Advanced memory** używa własnego modelu decyzyjnego ustawianego dla każdego czatu i nie stosuje reguły ostatnich 5 wiadomości. Sprawdzenia scen czytają odpowiednie okno transkryptu. Przywoływanie wysyła tekst niedawnej rozmowy i do 24 wstępnie wybranych archiwalnych podsumowań – więcej, jeśli **Maximum recalled scenes** (maksymalna liczba przywołanych scen) ma wyższą wartość – a potem oryginalne wiadomości ze scen wybranych przez model, po sprawdzeniu dostępu postaci. Usługi hostowane otrzymują te teksty, czasem w kilku partiach. Każdy przebieg przywoływania dostaje zwykle od 10 do 25 sekund, zależnie od szybkości modelu. Oba przebiegi dzielą 40 sekund na odpowiedź, więc przebieg może dostać mniej niż 10 sekund. Wspomnienia bez odpowiedzi na czas przechodzą na zwykłe przywoływanie. Zobacz [Opcjonalny model decyzyjny](../agents/advanced-memory.md#optional-decision-model).
 
 <a id="thresholds"></a>
 
@@ -339,7 +339,7 @@ Anulowanie generowania zatrzymuje żądania decyzyjne.
 
 Te ustawienia znajdują się pod ikoną suwaków **Decision settings**:
 
-- **Also use it to pick who speaks when Response Order is Smart** (używaj także do wyboru mówiącego w kolejności Smart) jest domyślnie wyłączone. Zobacz [Czaty grupowe](../chats/group-chats.md#response-order-individual-only).
+- **Also use it to pick who speaks when Response order is Smart** (używaj także do wyboru mówiącego w kolejności Smart) jest domyślnie wyłączone. Zobacz [Czaty grupowe](../chats/group-chats.md#response-order-individual-only).
 - **Decision statements per turn** (stwierdzenia decyzyjne na turę) ogranicza planowanie stwierdzeń w promptach i lorebookach. Domyślnie 32, maksymalnie 255. Limit działa na kilku etapach i nie jest jednym limitem wszystkich żądań ani wydatków w turze. Pytania aktywacyjne agentów i Smart response order są liczone osobno. Zobacz [Limity i koszty](../prompts/conditional-prompts.md#limits-and-cost).
 - **Also gate agents that run before the reply** i **Thinking** pojawiają się przy pozycjach modelu wbudowanego, które potrafią rozumować. **Built-in decision model** nigdy nie rozumuje, więc nie ma żadnej z tych opcji.
 

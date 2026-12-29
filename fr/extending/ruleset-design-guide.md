@@ -2,7 +2,7 @@
 
 <a id="ruleset-creators-guide"></a>
 
-Utilise cette page pour préparer un ensemble de règles Game Mode pour ton propre système sur table avant d'ouvrir les pages de référence. Elle explique comment les parties d'un ensemble de règles s'articulent, quels choix comptent le plus et ce que nous avons appris en convertissant 16 systèmes très différents. Pour commencer, essayer et partager un fichier d'ensemble de règles, et pour les pages de référence dans l'ordre de lecture, voir [Écrire des ensembles de règles Game Mode](writing-rulesets.md). Chaque section ci-dessous renvoie à la page qu'elle résume.
+Utilise cette page pour préparer un ensemble de règles Game mode pour ton propre système sur table avant d'ouvrir les pages de référence. Elle explique comment les parties d'un ensemble de règles s'articulent, quels choix comptent le plus et ce que nous avons appris en convertissant 16 systèmes très différents. Pour commencer, essayer et partager un fichier d'ensemble de règles, et pour les pages de référence dans l'ordre de lecture, voir [Écrire des ensembles de règles Game mode](writing-rulesets.md). Chaque section ci-dessous renvoie à la page qu'elle résume.
 
 Le moteur lance chaque test, applique chaque modification de fiche et peut gérer des combats entiers selon tes règles. Tu conçois ton système en renseignant des mécaniques que le moteur connaît déjà. Si ton système a besoin d'une fonctionnalité qui manque au moteur, [ouvre une issue](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) sur le dépôt du moteur et explique ce dont tes règles ont besoin.
 
@@ -10,12 +10,12 @@ Un nombre entre parenthèses après une clé, comme (1.135), indique la version 
 
 Deux termes se confondent facilement :
 
-- **Turn-Based** et **Tactical** sont des _styles de combat_ : une bataille à menus avec des rangées avant et arrière, ou une bataille sur un plateau. Toute partie, avec ou sans ensemble de règles, utilise l'un des deux. Dans un fichier d'ensemble de règles, l'identifiant du style Turn-Based est `classic`. Le troisième style, **Narrated**, n'a pas d'écran de combat : le Game Master raconte le combat, et aucune règle ne le résout.
+- **Turn-based** et **Tactical** sont des _styles de combat_ : une bataille à menus avec des rangées avant et arrière, ou une bataille sur un plateau. Toute partie, avec ou sans ensemble de règles, utilise l'un des deux. Dans un fichier d'ensemble de règles, l'identifiant du style Turn-based est `classic`. Le troisième style, **Narrated**, n'a pas d'écran de combat : le Game Master raconte le combat, et aucune règle ne le résout.
 - **Les règles propres à Marinara** sont celles qu'une partie utilise quand elle n'a pas d'ensemble de règles. Un ensemble de règles les remplace.
 
 ## Anatomie d'un ensemble de règles
 
-Un ensemble de règles est un fichier JSON, validé en entier à l'import. Les ensembles plus volumineux répartissent leurs catalogues et traductions dans un fichier de package. [Écrire des ensembles de règles Game Mode](writing-rulesets.md) contient ce qu'il te faut pour commencer :
+Un ensemble de règles est un fichier JSON, validé en entier à l'import. Les ensembles plus volumineux répartissent leurs catalogues et traductions dans un fichier de package. [Écrire des ensembles de règles Game mode](writing-rulesets.md) contient ce qu'il te faut pour commencer :
 
 - les [fichiers d'exemple](writing-rulesets.md#start-a-ruleset) à copier et la ligne `$schema` qui donne à ton éditeur l'autocomplétion et la vérification des fautes de frappe
 - [Parties du fichier](writing-rulesets.md#parts-of-the-file) : chaque clé de premier niveau, la limite de taille et les règles des identifiants
@@ -66,7 +66,7 @@ Un ensemble de règles intervient dans les combats à l'un de trois degrés. Tu 
 
 | Degré          | Ce que tu écris                                                                        | Ce qui se passe pendant un combat                                                                                                                                   | Adapté à                                                          |
 | -------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Aucun           | Aucun bloc `battle` ou `combat`                                                         | Le combat Turn-Based ou Tactical propre à Marinara crée lui-même les combattants. La fiche reste intacte                                                              | Systèmes narratifs où les combats relèvent de la fiction (Fate, Blades, Trophy) |
+| Aucun           | Aucun bloc `battle` ou `combat`                                                         | Le combat Turn-based ou Tactical propre à Marinara crée lui-même les combattants. La fiche reste intacte                                                              | Systèmes narratifs où les combats relèvent de la fiction (Fate, Blades, Trophy) |
 | Prêter la fiche | Un bloc `battle` : réserve de santé, réserve d'énergie facultative, emplacements de sort, jusqu'à 8 listes de compétences | Les calculs et les dés de Marinara, mais chaque barre de santé commence avec la même proportion de santé que sur la fiche, et le résultat y est réécrit                                  | Systèmes légers qui veulent conserver les conséquences                     |
 | Tes propres règles | Un bloc `combat`                                                                      | Tes dés résolvent chaque attaque, sauvegarde et confrontation. Les adversaires viennent de ton bestiaire ou de ton échelle de menace, et chaque coût est inscrit sur la fiche au moment où il survient | Systèmes tactiques détaillés (5e, Pathfinder, Storyteller, Genesys)   |
 
@@ -80,7 +80,7 @@ Au-delà de ces bases, ajoute ce dont ton système a besoin :
 - **Créatures** : un catalogue de bestiaire lu par le combat, avec des blocs de statistiques, des actions, des sens et de l'incantation. Une **échelle de menace** permet au GM d'inventer un adversaire pour un combat, et `combat.threat.budget` (1.803) crée des rencontres selon un budget d'expérience par difficulté.
 - **Mécaniques des entrées** sur les entrées de catalogue : formes de zone, zones persistantes, murs, invocations, guérisons et sens. Voir [Mécaniques des entrées des ensembles de règles](ruleset-mechanics.md).
 
-**Turn-Based ou Tactical.** Tes propres combats n'ont un plateau que si `combat` déclare `distance` (`label`, `perCell`) et si la fiche ou les créatures indiquent un déplacement. Sans cela, une partie Tactical utilise quand même tes règles, mais sans plateau (en théâtre de l'esprit). Si tes règles dépendent de la position (zones, allonge, prise en tenaille), définis `"styles": ["tactical"]` (1.379) pour que chaque partie utilisant ton ensemble de règles ait un plateau.
+**Turn-based ou Tactical.** Tes propres combats n'ont un plateau que si `combat` déclare `distance` (`label`, `perCell`) et si la fiche ou les créatures indiquent un déplacement. Sans cela, une partie Tactical utilise quand même tes règles, mais sans plateau (en théâtre de l'esprit). Si tes règles dépendent de la position (zones, allonge, prise en tenaille), définis `"styles": ["tactical"]` (1.379) pour que chaque partie utilisant ton ensemble de règles ait un plateau.
 
 **Les illustrations des créatures** sont distinctes des règles : un [pack de créatures](writing-creature-packs.md) (`.creatures.json`, plus facile à créer dans Pixelforge) dessine ton bestiaire sur le plateau Tactical en faisant correspondre les identifiants des créatures. Tout ce qui n'a pas d'illustration garde un pion.
 
@@ -88,7 +88,7 @@ Au-delà de ces bases, ajoute ce dont ton système a besoin :
 
 ## L'IA de combat : esprits, tempéraments et contrôle des adversaires
 
-Le moteur joue chaque adversaire et compagnon IA que personne d'autre ne contrôle, sans appel au modèle à chaque tour. Il est indépendant de l'ensemble de règles : nous l'avons testé sur des conversions de Storyteller, Exalted, de systèmes à l'ancienne, de Call of Cthulhu, GURPS et Genesys, ainsi que de 5e. Il fonctionne sans aucune des clés ci-dessous ; ces clés font combattre chaque créature à sa manière. Toutes figurent dans [Mécaniques des entrées des ensembles de règles](ruleset-mechanics.md), et la conception est décrite dans [IA de combat de Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md).
+Le moteur joue chaque adversaire et compagnon IA que personne d'autre ne contrôle, sans appel au modèle à chaque tour. Il est indépendant de l'ensemble de règles : nous l'avons testé sur des conversions de Storyteller, Exalted, de systèmes à l'ancienne, de Call of Cthulhu, GURPS et Genesys, ainsi que de 5e. Il fonctionne sans aucune des clés ci-dessous ; ces clés font combattre chaque créature à sa manière. Toutes figurent dans [Mécaniques des entrées des ensembles de règles](ruleset-mechanics.md), et la conception est décrite dans [IA de combat de Game mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md).
 
 | Clé                                                               | Ce qu'elle contrôle                                                                                                                                                                                                          | API            |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
@@ -107,7 +107,7 @@ Le moteur joue chaque adversaire et compagnon IA que personne d'autre ne contrô
 
 **Systèmes narratifs.** Par défaut, le moteur joue les ennemis ordinaires et le GM joue les boss. Pour un système où l'opposition relève de la fiction plutôt que des dégâts (Fate, Blades, Trophy, Lasers & Feelings), `gm.opposition: "game-master"` permet au modèle de jouer chaque adversaire selon son personnage. Cela ne prend effet que dans une partie configurée avec **Le GM dirige les boss** activé (valeur par défaut), car c'est ainsi que le joueur consent aux appels au modèle pendant les combats.
 
-**Sans bloc de combat**, tes parties ont quand même du moral dans les combats Turn-Based et Tactical : chaque ennemi qui n'est ni un boss ni une créature sans réflexion reçoit un score de 2 à 12 selon son esprit et son tempérament, et les ennemis capables de réfléchir peuvent se rendre. L'auteur de la rencontre peut marquer le `leader` d'un camp.
+**Sans bloc de combat**, tes parties ont quand même du moral dans les combats Turn-based et Tactical : chaque ennemi qui n'est ni un boss ni une créature sans réflexion reçoit un score de 2 à 12 selon son esprit et son tempérament, et les ennemis capables de réfléchir peuvent se rendre. L'auteur de la rencontre peut marquer le `leader` d'un camp.
 
 **Tempérament de l'équipe.** Chaque membre de l'équipe reçoit un tempérament d'après sa Description au début d'une partie, et il ne change que pour des raisons narratives lors du bilan de fin de session. Les compagnons IA combattent selon ce tempérament. Un ensemble de règles ne le définit pas, mais ton texte du GM peut s'appuyer dessus.
 
@@ -117,7 +117,7 @@ Le moteur joue chaque adversaire et compagnon IA que personne d'autre ne contrô
 
 Trois mécanismes modifient un ensemble de règles sans en créer une version dérivée. Utilise une couche pour une variante choisie par le joueur, une surcouche pour le contenu propre à une aventure et une migration quand tu remanies la fiche.
 
-**Les couches** (`layers`, jusqu'à 12) sont des interrupteurs dans l'assistant **New Game** (nouvelle partie), fixés pour toute la durée de vie de cette partie. Une couche ne peut que restreindre ou remplacer ce que contient ton ensemble de règles, ou ajouter du texte, jamais ajouter des règles :
+**Les couches** (`layers`, jusqu'à 12) sont des interrupteurs dans l'assistant **New game** (nouvelle partie), fixés pour toute la durée de vie de cette partie. Une couche ne peut que restreindre ou remplacer ce que contient ton ensemble de règles, ou ajouter du texte, jamais ajouter des règles :
 
 - ajouter à la fin des consignes du GM (`gm.guidance`, `gm.worldGuidance` ; 4,000 caractères par couche) ;
 - retirer des valeurs d'un champ énuméré, remplacer l'échelle de difficulté ou masquer des entrées de catalogue selon un filtre déclaré ;
@@ -223,7 +223,7 @@ Nous avons converti à ce format 16 systèmes issus d'une collection communautai
 
 ## Guides associés
 
-- [Écrire des ensembles de règles Game Mode](writing-rulesets.md)
-- [Architecture de Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-mode-architecture.md), pour modifier le code des règles du moteur
-- [IA de combat de Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)
+- [Écrire des ensembles de règles Game mode](writing-rulesets.md)
+- [Architecture de Game mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-mode-architecture.md), pour modifier le code des règles du moteur
+- [IA de combat de Game mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)
 - [Jouer avec un ensemble de règles](../game/rulesets.md)

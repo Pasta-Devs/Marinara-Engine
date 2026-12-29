@@ -1,26 +1,26 @@
-# Game Mode: drużyna i postacie NPC
+# Game mode: drużyna i postacie NPC
 
-Ten przewodnik opisuje osoby z twojej kampanii w trybie Game Mode: członków drużyny oraz postacie NPC (postacie niezależne), które wprowadza mistrz gry (Game Master, w skrócie GM). Dowiesz się z niego, jak otwierać i edytować arkusze postaci, zarządzać ekwipunkiem, czytać Adventure Journal (dziennik przygody) i wybrać tryb GM. Konfigurację i podstawy opisuje przewodnik [Game Mode: pierwsze kroki](getting-started.md).
+Ten przewodnik opisuje osoby z twojej kampanii w trybie Game mode: członków drużyny oraz postacie NPC (postacie niezależne), które wprowadza mistrz gry (Game Master, w skrócie GM). Dowiesz się z niego, jak otwierać i edytować arkusze postaci, zarządzać ekwipunkiem, czytać Adventure journal (dziennik przygody) i wybrać tryb GM. Konfigurację i podstawy opisuje przewodnik [Game mode: pierwsze kroki](getting-started.md).
 
 ## Sprawdzanie drużyny i ekwipunku
 
-1. Kliknij **Character Profiles** (profile postaci) i wybierz portret, żeby zobaczyć arkusz tej postaci.
+1. Kliknij **Character profiles** (profile postaci) i wybierz portret, żeby zobaczyć arkusz tej postaci.
 2. Kliknij **Inventory** (ekwipunek) nad tekstem opowieści, żeby zobaczyć, co kto niesie.
 
 Szczegóły obu opisano niżej.
 
 <a id="character-profiles"></a>
 
-## Character Profiles
+## Character profiles
 
-**Character Profiles** to przycisk z portretem, który pokazuje, kto podróżuje razem z tobą. Zostaje poza menu **Chat tools** (narzędzia czatu; zobacz [Kontrolki gry](getting-started.md#the-games-controls)). Przy kilku członkach drużyny pokazuje po kolei ich portrety i plakietkę z liczbą. Zanim opowieść kogokolwiek doda, drużyna składa się tylko z twojej persony.
+**Character profiles** to przycisk z portretem, który pokazuje, kto podróżuje razem z tobą. Zostaje poza menu **Chat tools** (narzędzia czatu; zobacz [Kontrolki gry](getting-started.md#the-games-controls)). Przy kilku członkach drużyny pokazuje po kolei ich portrety i plakietkę z liczbą. Zanim opowieść kogokolwiek doda, drużyna składa się tylko z twojej persony.
 
-1. Kliknij albo dotknij przycisku **Character Profiles**.
+1. Kliknij albo dotknij przycisku **Character profiles**.
 2. Kliknij albo dotknij portretu, żeby otworzyć arkusz tej postaci.
 
 Żeby usunąć towarzysza, na komputerze najedź na jego portret i kliknij **X**. Działa to przy każdym towarzyszu zwerbowanym przez GM, zarówno podczas konfiguracji, jak i później. Twoja persona (postać, w którą się wcielasz) nie ma przycisku **X**.
 
-Ten przycisk możesz przeciągać po czacie na komputerze i na telefonie. Otwórz go i użyj **Lock window** (Zablokuj okno), żeby pozostał na miejscu. Na komputerze możesz też przesuwać okno i zmieniać jego rozmiar, a **Close** (Zamknij) zmienia je z powrotem w przycisk. Jego położenie zapisuje się razem z czatem, a wygląd dopasowuje się do stylu widgetów czatu z **Settings → Appearance → App Style** (ustawienia, wygląd, styl aplikacji). Na telefonie pozostaje osobno, poza menu **Chat tools** z trzema kropkami.
+Ten przycisk możesz przeciągać po czacie na komputerze i na telefonie. Otwórz go i użyj **Lock window** (Zablokuj okno), żeby pozostał na miejscu. Na komputerze możesz też przesuwać okno i zmieniać jego rozmiar, a **Close** (Zamknij) zmienia je z powrotem w przycisk. Jego położenie zapisuje się razem z czatem, a wygląd dopasowuje się do stylu widgetów czatu z **Settings → Appearance → App style** (ustawienia, wygląd, styl aplikacji). Na telefonie pozostaje osobno, poza menu **Chat tools** z trzema kropkami.
 
 ## Arkusze postaci
 
@@ -44,17 +44,17 @@ Przy nowej postaci może pojawić się napis "Character data will populate as th
 
 ### Ręczna edycja arkusza
 
-Przyciski **Retry** (ponów), **Save Sheet** (zapisanie arkusza) i **Cancel** (anuluj) pojawiają się dopiero po kliknięciu **Edit card** (edycja karty).
+Przyciski **Retry** (ponów), **Save sheet** (zapisanie arkusza) i **Cancel** (anuluj) pojawiają się dopiero po kliknięciu **Edit card** (edycja karty).
 
 1. Otwórz arkusz postaci i kliknij **Edit card**.
 2. Zmień to, czego potrzebujesz:
-   - **Class** (klasa) i krótki opis w sekcji **Sheet Details** (szczegóły arkusza).
-   - **Roleplay Stats** (Statystyki Roleplay; gry Legacy): włącz **Enable** (włącz), żeby śledzić pule i atrybuty. **Add Pool** (dodanie puli) dodaje pasek (nazwa, wartość bieżąca, wartość maksymalna, kolor). **Add Attribute** (dodanie atrybutu) dodaje wartość taką jak STR. Gra korzystająca z klas MRPG nie używa ich w testach ani walkach.
+   - **Class** (klasa) i krótki opis w sekcji **Sheet details** (szczegóły arkusza).
+   - **Roleplay stats** (Statystyki Roleplay; gry Legacy): włącz **Enable** (włącz), żeby śledzić pule i atrybuty. **Add pool** (dodanie puli) dodaje pasek (nazwa, wartość bieżąca, wartość maksymalna, kolor). **Add attribute** (dodanie atrybutu) dodaje wartość taką jak STR. Gra korzystająca z klas MRPG nie używa ich w testach ani walkach.
    - **Abilities**, **Strengths** i **Weaknesses**: **Add** (dodaj) dopisuje kolejną linię.
-   - **Details**: **Add Detail** (dodanie szczegółu) dodaje opisany fakt.
-3. Kliknij **Save Sheet**. Kliknij **Cancel**, żeby odrzucić zmiany.
+   - **Details**: **Add detail** (dodanie szczegółu) dodaje opisany fakt.
+3. Kliknij **Save sheet**. Kliknij **Cancel**, żeby odrzucić zmiany.
 
-Żeby AI utworzyła arkusz od nowa, kliknij **Retry** w trakcie edycji. Korzysta przy tym z postaci i bieżącej historii gry, a także wysyła żądanie do twojego modelu. Tworzy szkic: "new sheet draft is ready. Review it, then save to apply." Przejrzyj szkic, a potem kliknij **Save Sheet**. Przydaje się to wtedy, gdy historia mocno odmieniła postać. Na wąskim ekranie przycisk pokazuje tylko ikonę.
+Żeby AI utworzyła arkusz od nowa, kliknij **Retry** w trakcie edycji. Korzysta przy tym z postaci i bieżącej historii gry, a także wysyła żądanie do twojego modelu. Tworzy szkic: "new sheet draft is ready. Review it, then save to apply." Przejrzyj szkic, a potem kliknij **Save sheet**. Przydaje się to wtedy, gdy historia mocno odmieniła postać. Na wąskim ekranie przycisk pokazuje tylko ikonę.
 
 <a id="the-ruleset-sheet"></a>
 
@@ -101,9 +101,9 @@ GM w miarę rozwoju opowieści dodaje, usuwa i przekazuje przedmioty, podając, 
 - W walce używasz przedmiotów przez akcję **Items** (przedmioty), a wszystkie stosy tego samego przedmiotu są liczone razem.
 - Każda torba, każdy podział i każdy przydomek przechodzą do następnej sesji.
 
-## Panel Adventure Journal
+## Panel Adventure journal
 
-Panel Adventure Journal to bieżąca kronika kampanii. Powstaje z zapisanych zdarzeń gry, a nie z tekstu pisanego przez AI, więc trzyma się faktów.
+Panel Adventure journal to bieżąca kronika kampanii. Powstaje z zapisanych zdarzeń gry, a nie z tekstu pisanego przez AI, więc trzyma się faktów.
 
 1. Otwórz **Session** (sesja; zobacz [Otwieranie Session](sessions-and-saves.md#opening-session)).
 2. Wybierz zakładkę **Journal** (dziennik).
@@ -153,7 +153,7 @@ Gdy postać NPC ma takie samo imię jak jedna z twoich kart postaci, ilustracje 
 
 ### Głosy postaci NPC
 
-Gdy synteza mowy jest włączona, każdy wiersz postaci NPC pokazuje **Voice:** (głos) i głos, którym ta postać mówi. **Automatic** (automatyczny) to głos, który przydziela jej tryb Game Mode: głos postaci o tym samym imieniu, wybór z **Random NPC voices** (losowe głosy postaci NPC) albo twój domyślny głos. Zobacz [Konfiguracja syntezy mowy (TTS)](../media/tts-setup.md#random-npc-voices).
+Gdy synteza mowy jest włączona, każdy wiersz postaci NPC pokazuje **Voice:** (głos) i głos, którym ta postać mówi. **Automatic** (automatyczny) to głos, który przydziela jej tryb Game mode: głos postaci o tym samym imieniu, wybór z **Random NPC voices** (losowe głosy postaci NPC) albo twój domyślny głos. Zobacz [Konfiguracja syntezy mowy (TTS)](../media/tts-setup.md#random-npc-voices).
 
 1. Wybierz **Voice:** pod postacią NPC.
 2. Wybierz głos z listy. Zapisuje się od razu i czyta kwestie postaci NPC w narracji i w walce, tylko w tej grze.
@@ -165,7 +165,7 @@ Każdy wybrany głos działa tylko z modelem głosowym, na którym go wybrano. J
 
 ## Tryby mistrza gry
 
-To, kto prowadzi grę, wybierasz w kreatorze konfiguracji, w kroku **Party** (drużyna), w sekcji **Game Master Mode** (tryb mistrza gry). Tryb ustawia się przy tworzeniu gry.
+To, kto prowadzi grę, wybierasz w kreatorze konfiguracji, w kroku **Party** (drużyna), w sekcji **Game Master mode** (tryb mistrza gry). Tryb ustawia się przy tworzeniu gry.
 
 - **Standalone GM** (domyślnie): Marinara buduje mistrza gry za ciebie. Kreator opisuje go słowami "A snarky narrator running the show". Karta postaci nie jest potrzebna.
 - **Character GM**: mistrzem gry jest jedna z twoich własnych kart postaci. Model wciela się w tę postać i jednocześnie prowadzi grę. Wybierz tę opcję, jeśli chcesz, żeby ta postać opowiadała historię po swojemu.
@@ -200,7 +200,7 @@ Te kontrolki pojawiają się tylko wtedy, gdy gra korzysta z zestawu zasad, któ
   - Niektóre przedmioty najpierw wymagają testu, na przykład zwój powyżej poziomu, który potrafisz odczytać. Marinara wykonuje rzut testu, a jeśli test się nie uda, przedmiot zostaje zużyty bez żadnego efektu.
 - Zaznaczony przedmiot z zestawu pokazuje swój rodzaj, rzadkość, tagi, statystyki i opis. Stos mieści tylko tyle sztuk, ile określa zestaw, a nadmiar zaczyna nowy stos.
 - GM może wymyślić przedmiot w słownictwie zestawu, na przykład ostrze z własną nazwą. Działa on jak przedmiot zestawu, a jego szczegóły podają, że został wymyślony, i co Marinara zmieniła, żeby pasował do zestawu, na przykład premię ograniczoną do tego, na co pozwala jego rzadkość.
-- Niektóre zestawy wyłączają własne przedmioty trybu Game Mode. GM daje wtedy tylko przedmioty zestawu i te, które wymyśli, a ty nadal możesz wpisywać własne przedmioty, chyba że zestaw przyjmuje wyłącznie własne.
+- Niektóre zestawy wyłączają własne przedmioty trybu Game mode. GM daje wtedy tylko przedmioty zestawu i te, które wymyśli, a ty nadal możesz wpisywać własne przedmioty, chyba że zestaw przyjmuje wyłącznie własne.
 
 ### Noszenie, wiązanie i dźwiganie
 
@@ -230,6 +230,6 @@ Zestaw może też mieć rynki, więc to, co można kupić, zależy od miejsca, w
 
 ## Powiązane przewodniki
 
-- [Game Mode: gra z zestawem zasad](rulesets.md)
-- [Game Mode: pierwsze kroki](getting-started.md)
-- [Game Mode: sesje i zapisy gry](sessions-and-saves.md)
+- [Game mode: gra z zestawem zasad](rulesets.md)
+- [Game mode: pierwsze kroki](getting-started.md)
+- [Game mode: sesje i zapisy gry](sessions-and-saves.md)

@@ -13,17 +13,17 @@ La barra de herramientas tiene estos controles.
 - **Search entries…** (Buscar entradas…) filtra por nombre, palabras clave o contenido.
 - El menú de orden ofrece **Prompt order** (Orden del prompt; dónde se colocan las entradas en el prompt y luego **Order** dentro de cada posición), **Entries**, **Name A→Z**, **Name Z→A**, **Tokens ↓**, **Keys ↓**, **Fired ↓**, **Newest** y **Oldest**. Las opciones ↓ ordenan de mayor a menor.
 - **Select** (Seleccionar) activa la edición por lotes, para que puedas cambiar, copiar, mover o eliminar varias entradas a la vez. Consulta [Editar muchas entradas a la vez](#edit-many-entries-at-once).
-- **Add Folder** (Agregar carpeta) crea una carpeta (consulta [Carpetas de entradas](#entry-folders)).
-- **Add Entry** (Agregar entrada) agrega una entrada en blanco en la parte superior.
+- **Add folder** (Agregar carpeta) crea una carpeta (consulta [Carpetas de entradas](#entry-folders)).
+- **Add entry** (Agregar entrada) agrega una entrada en blanco en la parte superior.
 
 Una línea debajo de la barra de herramientas muestra el número de entradas, el número de carpetas y el total estimado de tokens (fragmentos de texto) de todo el contenido de las entradas.
 
 ## Agregar y editar una entrada
 
-1. Haz clic en **Add Entry**. Aparece una fila nueva.
+1. Haz clic en **Add entry**. Aparece una fila nueva.
 2. Escribe un nombre en la fila. Cada entrada necesita uno. El nombre es para ti y para la búsqueda, no para la IA.
 3. Haz clic en la fila, o en su flecha. Se abre un panel debajo de la fila con todos los campos.
-4. Escribe una palabra clave en **Primary Keys** (Palabras clave principales) y pulsa <kbd>Enter</kbd>. Después escribe el texto para la IA en **Content** (Contenido). Consulta [Contenido y palabras clave](#content-and-keys).
+4. Escribe una palabra clave en **Primary keys** (Palabras clave principales) y pulsa <kbd>Enter</kbd>. Después escribe el texto para la IA en **Content** (Contenido). Consulta [Contenido y palabras clave](#content-and-keys).
 
 Los cambios se guardan solos. El panel muestra **Autosaving…** (Guardando automáticamente…), luego **Saving…** (Guardando…) y luego **Saved automatically** (Guardado automáticamente). Si un guardado falla, tu texto se queda y Marinara lo reintenta en tu siguiente edición.
 
@@ -35,9 +35,9 @@ Para copiar una entrada, haz clic en **Duplicate entry** (Duplicar entrada) en s
 
 | Campo | Qué es |
 | --- | --- |
-| **Primary Keys** | Las palabras que disparan la entrada. Escribe una palabra clave y pulsa <kbd>Enter</kbd> para agregarla. Basta con una coincidencia para activar una entrada **Normal**. |
+| **Primary keys** | Las palabras que disparan la entrada. Escribe una palabra clave y pulsa <kbd>Enter</kbd> para agregarla. Basta con una coincidencia para activar una entrada **Normal**. |
 | **Content** | El texto que se envía a la IA. Escribe un dato simple. Puede usar [macros](../prompts/macros.md), y debajo del cuadro se muestra una estimación de tokens. |
-| **Secondary Keys** (Palabras clave secundarias) | Palabras clave adicionales, que solo usan las entradas **Selective**. |
+| **Secondary keys** (Palabras clave secundarias) | Palabras clave adicionales, que solo usan las entradas **Selective**. |
 | **Description** (Descripción) | Un resumen corto que solo lee el agente **Knowledge Router**. Nunca se envía al modelo principal. Consulta [Fuentes de conocimiento](../agents/knowledge-sources.md). |
 
 Una lista de más de 10 palabras clave muestra las 10 primeras. Haz clic en **Show N more** (Mostrar N más) para ver el resto y en **Collapse** (Contraer) para ocultarlas. Las palabras clave ocultas siguen coincidiendo.
@@ -48,8 +48,8 @@ Por ejemplo, una entrada llamada `Silverhaven` con las palabras clave `Silverhav
 
 De forma predeterminada, una palabra clave coincide cuando aparece en cualquier parte del chat reciente, sin distinguir mayúsculas de minúsculas. Tres controles cambian eso.
 
-- **Whole Words** (Palabras completas; en el panel de la entrada, desactivado de forma predeterminada): la palabra clave debe ser una palabra completa. `Ash` coincide con "Ash", pero no con "cash".
-- **Case Sensitive** (Distinguir mayúsculas; en el panel de la entrada, desactivado de forma predeterminada): las mayúsculas y minúsculas deben coincidir. `IT` coincide con "IT", pero no con "it".
+- **Whole words** (Palabras completas; en el panel de la entrada, desactivado de forma predeterminada): la palabra clave debe ser una palabra completa. `Ash` coincide con "Ash", pero no con "cash".
+- **Case sensitive** (Distinguir mayúsculas; en el panel de la entrada, desactivado de forma predeterminada): las mayúsculas y minúsculas deben coincidir. `IT` coincide con "IT", pero no con "it".
 - **Regex** (un icono en la fila cuyo tooltip dice **Enable regex key matching**; desactivado de forma predeterminada): trata cada palabra clave como una expresión regular, un patrón para buscar coincidencias en el texto. El icono se vuelve naranja cuando está activado.
 
 Usa **Regex** solo si sabes usar expresiones regulares. Cada patrón se ejecuta con un límite de tiempo corto, y un patrón que tarda demasiado no coincide, así que mantén los patrones simples. Por ejemplo, `\bVlad(?:'s)?\b` coincide con "Vlad" y con "Vlad's".
@@ -64,16 +64,16 @@ Haz clic en el punto de color de la fila para abrir el menú de tipos.
 
 Cada entrada **Constant** gasta tokens en cada mensaje, así que no uses muchas.
 
-Para una entrada **Selective**, agrega **Secondary Keys** y elige un botón de **Logic** (Lógica).
+Para una entrada **Selective**, agrega **Secondary keys** y elige un botón de **Logic** (Lógica).
 
 | Lógica | La entrada se dispara cuando |
 | --- | --- |
-| **AND Any** | También aparece al menos una palabra clave secundaria. |
-| **AND All** | También aparecen todas las palabras clave secundarias. |
-| **NOT Any** | No aparece ninguna palabra clave secundaria. |
-| **NOT All** | No aparecen juntas todas las palabras clave secundarias. |
+| **AND any** | También aparece al menos una palabra clave secundaria. |
+| **AND all** | También aparecen todas las palabras clave secundarias. |
+| **NOT any** | No aparece ninguna palabra clave secundaria. |
+| **NOT all** | No aparecen juntas todas las palabras clave secundarias. |
 
-Por ejemplo, la palabra clave principal `king` con la palabra clave secundaria `Silverhaven` y **AND Any** solo se dispara cuando el chat menciona ambas.
+Por ejemplo, la palabra clave principal `king` con la palabra clave secundaria `Silverhaven` y **AND any** solo se dispara cuando el chat menciona ambas.
 
 Si no funcionó: una entrada **Normal** sin palabras clave no tiene nada con qué coincidir. Agrega palabras clave o hazla **Constant**. Una entrada sin palabras clave todavía puede encontrarse por su significado, pero solo cuando la [búsqueda semántica](semantic-search.md) está configurada del todo.
 
@@ -91,7 +91,7 @@ Estos controles deciden dónde se coloca en el prompt una entrada activada. En u
 | **Depth** (Profundidad) | Solo aparece con **@ Depth**. Cuántos mensajes hacia atrás desde el último se sitúa la entrada. Predeterminado: 4. |
 | **Order** (Orden) | La secuencia cuando se activan varias entradas. Un número más bajo va primero y se conserva cuando el presupuesto no alcanza para todas las entradas. Predeterminado: 100. |
 
-**Antes de las definiciones del personaje** y **Después de las definiciones del personaje** van donde el preset coloca sus marcadores de lorebook. Un **Lorebook Marker (All)** (Marcador de lorebook: todos) coloca los que un marcador anterior aún no haya colocado, por lo que, si se usa solo, coloca ambos juntos. El preset integrado **Marinara's Universal Preset** tiene uno antes del historial del chat. Consulta [Secciones y marcadores](../prompts/presets.md#sections-and-markers).
+**Antes de las definiciones del personaje** y **Después de las definiciones del personaje** van donde el preset coloca sus marcadores de lorebook. Un **Lorebook marker (all)** (Marcador de lorebook: todos) coloca los que un marcador anterior aún no haya colocado, por lo que, si se usa solo, coloca ambos juntos. El preset integrado **Marinara's Universal Preset** tiene uno antes del historial del chat. Consulta [Secciones y marcadores](../prompts/presets.md#sections-and-markers).
 
 **Role** (Rol) está en el panel expandido de la entrada, no en los controles rápidos. Etiqueta el texto inyectado como **System**, **User** o **Assistant**, solo importa con **@ Depth** y su valor predeterminado es **System**.
 
@@ -105,7 +105,7 @@ Una entrada **Outlet** solo aparece donde colocas una macro.
 2. Escribe un nombre exacto, que distingue mayúsculas de minúsculas, como `character_rules`.
 3. Pon `{{outlet::character_rules}}` en una sección del prompt de tu [preset](../prompts/presets.md) (ajuste guardado) o en el prompt de un [chat de Conversation](../prompts/presets.md#conversation-and-game-chats).
 
-Las entradas que comparten un nombre se unen según su **Order**, separadas por saltos de línea. Las macros Outlet funcionan en las secciones de prompt de los presets y en el prompt de Conversation. Los chats de Game las dejan vacías. En un chat de Conversation, una entrada Outlet cuyo nombre el prompt nunca usa se añade al bloque de trasfondo con las demás entradas, así que igualmente se envía al modelo. Solo aparecen las entradas que se activaron para esta respuesta. Siguen obedeciendo las palabras clave, la probabilidad, los filtros, los tiempos, el **Entry Limit** (Límite de entradas) y el **Token Budget** (Presupuesto de tokens). Sin entradas activas, la macro no agrega nada. Una entrada Outlet no puede llamar a otra macro Outlet. Consulta [macros](../prompts/macros.md) para ver la macro.
+Las entradas que comparten un nombre se unen según su **Order**, separadas por saltos de línea. Las macros Outlet funcionan en las secciones de prompt de los presets y en el prompt de Conversation. Los chats de Game las dejan vacías. En un chat de Conversation, una entrada Outlet cuyo nombre el prompt nunca usa se añade al bloque de trasfondo con las demás entradas, así que igualmente se envía al modelo. Solo aparecen las entradas que se activaron para esta respuesta. Siguen obedeciendo las palabras clave, la probabilidad, los filtros, los tiempos, el **Entry limit** (Límite de entradas) y el **Token budget** (Presupuesto de tokens). Sin entradas activas, la macro no agrega nada. Una entrada Outlet no puede llamar a otra macro Outlet. Consulta [macros](../prompts/macros.md) para ver la macro.
 
 ## Probabilidad y tiempos
 
@@ -151,7 +151,7 @@ Más detalles:
 
 - La declaración no se vuelve a consultar mientras una entrada está **Persistente**, y no se consulta mientras una entrada está en enfriamiento.
 - La lista de lorebooks activos muestra **decision** para una entrada que activó una declaración **Trigger**.
-- **Peek Prompt** nunca pregunta. Muestra las respuestas que ya tiene el turno.
+- **Peek prompt** nunca pregunta. Muestra las respuestas que ya tiene el turno.
 - La activación por decisión solo se aplica a los turnos de chat. Durante la configuración de una partida, y cuando los agentes analizan lorebooks por su cuenta, todas las declaraciones de decisión cuentan como un no.
 - Un `{{#if decision:"..."}}` dentro del contenido de la entrada es distinto. Controla qué partes del texto se incluyen en una entrada que ya se activó.
 
@@ -173,10 +173,10 @@ El panel expandido contiene más campos.
 | **Group** (Grupo) | Las entradas del mismo grupo son mutuamente excluyentes. Solo se activa una por respuesta. Úsalo para alternativas, como tres entradas de "el clima de hoy". Combínalo con una **Probability** baja para que los rumores salgan solo de vez en cuando. |
 | **Tag** (Etiqueta) | Una etiqueta de texto libre para tu propia clasificación. No afecta a la activación. |
 | **Locked** (Bloqueado) | Impide que el agente **Lorebook Keeper** cambie esta entrada. Consulta [Referencia de agentes descargables](../agents/built-in-agents.md). |
-| **No Vector** | Deja la entrada fuera de la búsqueda semántica. Consulta [Búsqueda semántica para lorebooks](semantic-search.md). |
+| **No vector** | Deja la entrada fuera de la búsqueda semántica. Consulta [Búsqueda semántica para lorebooks](semantic-search.md). |
 | **Recursion** (Recursión) | Permite que el contenido de esta entrada dispare más entradas. Desactivado de forma predeterminada. Consulta [Presupuestos de tokens y recursión de los lorebooks](token-budgets.md). |
 
-La sección **Context filters & matching sources** (Filtros de contexto y fuentes de coincidencia) limita una entrada a ciertos personajes, etiquetas de personaje o tipos de generación. También te permite escanear campos adicionales de la tarjeta, como la descripción del personaje, en busca de las palabras clave de la entrada. En un chat grupal en modo **Individual**, cada respuesta solo cuenta al personaje que la escribe, así que un filtro de personaje mantiene la entrada fuera de las respuestas de los demás personajes. En una respuesta **Merged (Narrator)** (Fusionado: narrador), cuenta cada personaje del chat, así que la entrada se mantiene si cualquier personaje filtrado está en el chat. Usa este filtro para secretos que solo conoce un personaje.
+La sección **Context filters & matching sources** (Filtros de contexto y fuentes de coincidencia) limita una entrada a ciertos personajes, etiquetas de personaje o tipos de generación. También te permite escanear campos adicionales de la tarjeta, como la descripción del personaje, en busca de las palabras clave de la entrada. En un chat grupal en modo **Individual**, cada respuesta solo cuenta al personaje que la escribe, así que un filtro de personaje mantiene la entrada fuera de las respuestas de los demás personajes. En una respuesta **Merged (narrator)** (Fusionado: narrador), cuenta cada personaje del chat, así que la entrada se mantiene si cualquier personaje filtrado está en el chat. Usa este filtro para secretos que solo conoce un personaje.
 
 ## Elegir los ajustes para un dato
 
@@ -186,7 +186,7 @@ Pregúntate cuándo debería ver la IA el dato y luego usa esta tabla.
 | --- | --- |
 | Siempre es cierto | **Constant**. Que sean pocas. |
 | Solo importa cuando se nombra | **Normal** con palabras clave específicas, como `Castle Dracul`, `the castle`, `the fortress`. |
-| Su palabra clave es una palabra común, como `king` o `home` | **Whole Words**, o **Selective** con palabras clave secundarias. |
+| Su palabra clave es una palabra común, como `king` o `home` | **Whole words**, o **Selective** con palabras clave secundarias. |
 | Es importante, pero rara vez se nombra | **Normal** con [búsqueda semántica](semantic-search.md), o palabras clave más amplias. |
 | Varias versiones que no deben aparecer juntas | El mismo **Group**. |
 | Una regla que el modelo olvida a mitad de escena | **@ Depth** de alrededor de 1 a 4. |
@@ -198,7 +198,7 @@ Hábitos que mantienen pequeño un lorebook:
 - Construye las ambientaciones grandes como un árbol. Agrega una entrada eje para un grupo, como una para El Imperio que liste a sus miembros, junto a una entrada para cada miembro.
 - Deja **Recursion** desactivado en los ejes. Si no, nombrar al grupo mete de golpe en el prompt la entrada completa de cada miembro.
 
-Por ejemplo, toma la regla de cómo se puede matar al villano, que la IA tiende a olvidar. Hazla **Selective** con **AND Any**, **Whole Words** activado y **Order** 10. Usa las palabras clave principales `weakness`, `kill`, `destroy`, `stake` y las palabras clave secundarias `Vlad`, `the count`. Las palabras clave secundarias la mantienen callada cuando el grupo mata a un lobo. **Whole Words** impide que `stake` coincida con "mistake". Un número bajo de **Order** evita que se descarte cuando se activan muchas entradas.
+Por ejemplo, toma la regla de cómo se puede matar al villano, que la IA tiende a olvidar. Hazla **Selective** con **AND any**, **Whole words** activado y **Order** 10. Usa las palabras clave principales `weakness`, `kill`, `destroy`, `stake` y las palabras clave secundarias `Vlad`, `the count`. Las palabras clave secundarias la mantienen callada cuando el grupo mata a un lobo. **Whole words** impide que `stake` coincida con "mistake". Un número bajo de **Order** evita que se descarte cuando se activan muchas entradas.
 
 La configuración de un lorebook (global, vinculado o incrustado) determina qué chats lo usan. Consulta [Visión general de los lorebooks](overview.md) y [Vincular lorebooks a personajes y personas](linking-to-characters.md) para más detalles.
 
@@ -270,7 +270,7 @@ La prueba ignora los tiempos, la probabilidad, los filtros de personaje y de per
 
 Las carpetas agrupan entradas dentro de un mismo lorebook. Son distintas de las carpetas de biblioteca del panel **Lorebooks**.
 
-- Haz clic en **Add Folder** y luego cámbiale el nombre a la carpeta ahí mismo.
+- Haz clic en **Add folder** y luego cámbiale el nombre a la carpeta ahí mismo.
 - Arrastra una entrada sobre una carpeta, o usa el selector **Folder** (Carpeta) de la entrada (funciona con un toque).
 - Arrastra una carpeta sobre otra para anidarla, o sobre la franja superior para desanidarla.
 - Cada carpeta tiene un interruptor de activación (su tooltip dice "Folder enabled"). Cuando está desactivado, cada entrada que contiene deja de activarse.
@@ -284,10 +284,10 @@ Las carpetas solo se muestran como grupos cuando ordenas por **Prompt order** si
 | Síntoma | Solución |
 | --- | --- |
 | Una entrada nunca se dispara. | Dale palabras clave o hazla **Constant**. Comprueba que el lorebook esté habilitado y activo en el chat. |
-| Una palabra clave funcionaba y dejó de funcionar. | Marinara solo escanea los últimos mensajes (**Scan Depth**, Profundidad de escaneo; 2 de forma predeterminada). Sube **Scan Depth**, agrega **Sticky** o haz la entrada **Constant**. |
-| Una entrada se dispara en las escenas equivocadas. | Usa **Whole Words**, palabras clave secundarias **Selective** o un filtro de personaje. |
-| El trasfondo importante se pierde. | Dale un **Order** más bajo o sube el **Token Budget**. **Active Context** (Contexto activo) en **Chat Settings** (Ajustes del chat) muestra qué se omitió y por qué. Consulta [Presupuestos de tokens y recursión de los lorebooks](token-budgets.md). |
-| La IA ignora una entrada. | Revisa **Active Context** para confirmar que se activó. Un dato lejos del último mensaje tiene menos peso que uno colocado cerca del último mensaje con **@ Depth**. |
+| Una palabra clave funcionaba y dejó de funcionar. | Marinara solo escanea los últimos mensajes (**Scan depth**, Profundidad de escaneo; 2 de forma predeterminada). Sube **Scan depth**, agrega **Sticky** o haz la entrada **Constant**. |
+| Una entrada se dispara en las escenas equivocadas. | Usa **Whole words**, palabras clave secundarias **Selective** o un filtro de personaje. |
+| El trasfondo importante se pierde. | Dale un **Order** más bajo o sube el **Token budget**. **Active context** (Contexto activo) en **Chat settings** (Ajustes del chat) muestra qué se omitió y por qué. Consulta [Presupuestos de tokens y recursión de los lorebooks](token-budgets.md). |
+| La IA ignora una entrada. | Revisa **Active context** para confirmar que se activó. Un dato lejos del último mensaje tiene menos peso que uno colocado cerca del último mensaje con **@ Depth**. |
 
 ## Guías relacionadas
 

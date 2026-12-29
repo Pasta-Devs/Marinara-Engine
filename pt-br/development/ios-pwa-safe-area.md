@@ -87,7 +87,7 @@ As entradas de chat precisam de preenchimento inferior no wrapper externo, para 
 
 - `packages/client/src/components/chat/ChatInput.tsx`: o wrapper é `mari-chat-input chat-input-container px-3 pb-3`.
 - `packages/client/src/components/chat/ConversationInput.tsx`: o wrapper é `mari-chat-input chat-input-container relative px-2 sm:px-3 pb-3`.
-- `packages/client/src/components/game/GameNarration.tsx`, que contém a entrada do Game Mode: o wrapper é `pb-[max(0.75rem,var(--mari-bottom-clearance))]`.
+- `packages/client/src/components/game/GameNarration.tsx`, que contém a entrada do Game mode: o wrapper é `pb-[max(0.75rem,var(--mari-bottom-clearance))]`.
 
 ## Recompilação
 

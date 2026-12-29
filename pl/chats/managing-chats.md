@@ -25,23 +25,23 @@ Zanim zaczniesz: dodaj co najmniej jedno konto w **Connections** (Połączenia).
 1. Kliknij zakładkę wybranego trybu.
 2. Dotknij **Add** (Dodaj, przycisk **+**) u góry panelu.
 
-Marinara tworzy czat i otwiera go razem z kreatorem konfiguracji. W trybach Conversation i Roleplay po ukończeniu kreatora otwiera się panel **Chat Settings** (ustawienia czatu). Czat startuje z nazwą **New Conversation**, **New Roleplay** albo **New Game**. Jeśli dla trybu Conversation lub Roleplay zapisano domyślny profil ustawień oznaczony gwiazdką, Marinara stosuje go do nowego czatu. Zobacz [Profile ustawień](settings-profiles.md).
+Marinara tworzy czat i otwiera go razem z kreatorem konfiguracji. W trybach Conversation i Roleplay po ukończeniu kreatora otwiera się panel **Chat settings** (ustawienia czatu). Czat startuje z nazwą **New Conversation**, **New Roleplay** albo **New Game**. Jeśli dla trybu Conversation lub Roleplay zapisano domyślny profil ustawień oznaczony gwiazdką, Marinara stosuje go do nowego czatu. Zobacz [Profile ustawień](settings-profiles.md).
 
 Jeśli to nie zadziałało: gdy nie ma zapisanego konta, zamiast czatu otwiera się okno **Add account** (dodanie konta). Wybierz usługę, kliknij **Connect** (połącz), a potem wybierz model. Pełny opis krok po kroku znajdziesz w przewodniku [Łączenie z dostawcą AI](../connections/connecting-to-a-provider.md).
 
 ## Importowanie czatu
 
-**Import / Export** (import / eksport) u góry panelu otwiera okno **Import / Export Chats** (import / eksport czatów). Importuje ono czaty `.jsonl` z aplikacji SillyTavern lub Marinara albo archiwum `.zip` z takimi czatami i eksportuje czaty jako jeden plik `.zip`. Zobacz [Import czatu jako nowego czatu](export-import.md#import-a-chat-as-a-new-chat) i [Eksport kilku czatów naraz](export-import.md#export-several-chats-at-once).
+**Import / Export** (import / eksport) u góry panelu otwiera okno **Import / Export chats** (import / eksport czatów). Importuje ono czaty `.jsonl` z aplikacji SillyTavern lub Marinara albo archiwum `.zip` z takimi czatami i eksportuje czaty jako jeden plik `.zip`. Zobacz [Import czatu jako nowego czatu](export-import.md#import-a-chat-as-a-new-chat) i [Eksport kilku czatów naraz](export-import.md#export-several-chats-at-once).
 
 ## Zmiana nazwy czatu
 
 Nazwa czatu jest tylko dla ciebie. Nie trafia do modelu.
 
-1. Otwórz czat, a potem panel **Chat Settings**.
-2. W sekcji **Chat Name** (nazwa czatu) kliknij bieżącą nazwę.
+1. Otwórz czat, a potem panel **Chat settings**.
+2. W sekcji **Chat name** (nazwa czatu) kliknij bieżącą nazwę.
 3. Wpisz nową nazwę, a potem naciśnij <kbd>Enter</kbd> albo kliknij znak zaznaczenia.
 
-Jak otworzyć ten panel, opisuje [Panel **Chat Settings** – przegląd](chat-settings.md).
+Jak otworzyć ten panel, opisuje [Panel **Chat settings** – przegląd](chat-settings.md).
 
 <a id="delete-a-chat"></a>
 ## Usuwanie czatu
@@ -51,14 +51,14 @@ Jak otworzyć ten panel, opisuje [Panel **Chat Settings** – przegląd](chat-se
 
 Usunięcie jest nieodwracalne. Zatrzymuje też odpowiedź, która wciąż się pisze w tym czacie.
 
-Jeśli czat ma kilka gałęzi, okno podaje ich liczbę i oferuje **Delete This Branch Only** (usunięcie tylko tej gałęzi) albo **Delete All N Branches** (usunięcie wszystkich N gałęzi). Zarządzanie gałęziami bez usuwania czatu opisuje sekcja [Usuwanie gałęzi](branches.md#delete-a-branch).
+Jeśli czat ma kilka gałęzi, okno podaje ich liczbę i oferuje **Delete this branch only** (usunięcie tylko tej gałęzi) albo **Delete all N Branches** (usunięcie wszystkich N gałęzi). Zarządzanie gałęziami bez usuwania czatu opisuje sekcja [Usuwanie gałęzi](branches.md#delete-a-branch).
 
 ## Foldery czatów
 
 Foldery grupują czaty w obrębie jednej zakładki trybu.
 
-1. Otwórz zakładkę, która ma co najmniej jeden czat. Dopiero wtedy pod zakładkami pojawia się **New Folder** (nowy folder).
-2. Kliknij **New Folder**, wpisz nazwę w oknie **New folder** (nowy folder) i kliknij **Create** (utwórz).
+1. Otwórz zakładkę, która ma co najmniej jeden czat. Dopiero wtedy pod zakładkami pojawia się **New folder** (nowy folder).
+2. Kliknij **New folder**, wpisz nazwę w oknie **New folder** (nowy folder) i kliknij **Create** (utwórz).
 
 | Cel | Co zrobić |
 | --- | --- |
@@ -111,7 +111,7 @@ Ten panel nie pozwala dodawać tagów do czatu.
 2. Kliknij każdy czat, który chcesz zaznaczyć. Zamiast się otwierać, wiersze pokazują pole wyboru.
 3. Użyj paska na dole, który pokazuje liczbę zaznaczonych czatów.
 
-**Export** pobiera zaznaczone czaty jako jeden plik `.zip` z plikami `.jsonl` (zobacz [Eksport kilku czatów naraz](export-import.md#export-several-chats-at-once)). **Delete** prosi o potwierdzenie w oknie **Delete Chats**, a potem je usuwa. **Move** umieszcza je w wybranym folderze. Aby wyjść z trybu zaznaczania, kliknij **Done** (Gotowe) na pasku albo wybierz **More actions → Cancel selection** (Więcej działań → anulowanie zaznaczenia). Zmiana zakładki też czyści zaznaczenie.
+**Export** pobiera zaznaczone czaty jako jeden plik `.zip` z plikami `.jsonl` (zobacz [Eksport kilku czatów naraz](export-import.md#export-several-chats-at-once)). **Delete** prosi o potwierdzenie w oknie **Delete chats**, a potem je usuwa. **Move** umieszcza je w wybranym folderze. Aby wyjść z trybu zaznaczania, kliknij **Done** (Gotowe) na pasku albo wybierz **More actions → Cancel selection** (Więcej działań → anulowanie zaznaczenia). Zmiana zakładki też czyści zaznaczenie.
 
 <a id="applying-a-profile-to-several-chats"></a>
 ### Zastosowanie profilu do wielu czatów
@@ -128,7 +128,7 @@ Jeśli czatu nie da się zmienić, pozostaje on zaznaczony, a komunikat podaje, 
 
 ## Ostatnie czaty na ekranie startowym
 
-Ekran startowy ma widget **Recent Chats** (ostatnie czaty) z twoimi najnowszymi czatami. Każdy czat pokazuje swoją nazwę, plakietkę trybu i ostatnią wiadomość. Kliknij czat, żeby go otworzyć. Gdy nie ma czatów, widget pokazuje napis **Your chats will show here**. Zobacz [Widgety ekranu głównego](../home/welcome.md#home-widgets).
+Ekran startowy ma widget **Recent chats** (ostatnie czaty) z twoimi najnowszymi czatami. Każdy czat pokazuje swoją nazwę, plakietkę trybu i ostatnią wiadomość. Kliknij czat, żeby go otworzyć. Gdy nie ma czatów, widget pokazuje napis **Your chats will show here**. Zobacz [Widgety ekranu głównego](../home/welcome.md#home-widgets).
 
 ## Powiązane przewodniki
 

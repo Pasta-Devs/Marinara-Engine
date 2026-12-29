@@ -109,7 +109,7 @@ AUTO_OPEN_BROWSER=false
 
 ## Marinara aktualisieren
 
-`./start.sh` aktualisiert Marinara zuerst. Deine Chats, Charaktere und Einstellungen bleiben, wo sie sind. Hast du den Code selbst geändert, legt der Launcher deine Änderungen beiseite und holt sie nach dem Update zurück. Zum Überspringen eines Updates, zur Schaltfläche **Apply Update** (Update einspielen) in der App und zu manuellen Befehlen siehe [Marinara Engine aktualisieren](../UPGRADING.md#macos-and-linux).
+`./start.sh` aktualisiert Marinara zuerst. Deine Chats, Charaktere und Einstellungen bleiben, wo sie sind. Hast du den Code selbst geändert, legt der Launcher deine Änderungen beiseite und holt sie nach dem Update zurück. Zum Überspringen eines Updates, zur Schaltfläche **Apply update** (Update einspielen) in der App und zu manuellen Befehlen siehe [Marinara Engine aktualisieren](../UPGRADING.md#macos-and-linux).
 
 <a id="manual-setup-without-the-launcher"></a>
 

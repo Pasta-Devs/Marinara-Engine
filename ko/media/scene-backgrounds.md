@@ -4,7 +4,7 @@ AI가 생성하는 장면 배경은 Marinara Engine이 **Gallery**(갤러리)에
 
 ## 장면 배경을 쓸 수 있는 곳
 
-장면 배경은 Roleplay(롤플레이)와 Game Mode(게임 모드)에서 쓸 수 있습니다. Conversation(대화)에서는 쓸 수 없으므로 그 Gallery에는 **Background** 버튼이 없습니다.
+장면 배경은 Roleplay(롤플레이)와 Game mode(게임 모드)에서 쓸 수 있습니다. Conversation(대화)에서는 쓸 수 없으므로 그 Gallery에는 **Background** 버튼이 없습니다.
 
 시작하기 전에: 이미지 모델이 필요합니다. 아직 없다면 먼저 설정하세요. [이미지 생성 제공자와 설정](image-providers.md)을 참고하세요.
 
@@ -12,19 +12,19 @@ AI가 생성하는 장면 배경은 Marinara Engine이 **Gallery**(갤러리)에
 
 ## Gallery에서 배경 생성하고 적용하기
 
-**Gallery**에는 채팅의 이미지와 동영상이 모여 있습니다. **Chat Settings**(채팅 설정)의 한 섹션입니다. 컴퓨터에서는 별도 창으로 꺼낼 수 있습니다([섹션을 별도 창으로 꺼내기](../chats/windows-and-layouts.md#pop-a-section-out-into-its-own-window) 참고). **Background**(배경) 버튼은 현재 장면에 맞는 배경 그림을 만듭니다.
+**Gallery**에는 채팅의 이미지와 동영상이 모여 있습니다. **Chat settings**(채팅 설정)의 한 섹션입니다. 컴퓨터에서는 별도 창으로 꺼낼 수 있습니다([섹션을 별도 창으로 꺼내기](../chats/windows-and-layouts.md#pop-a-section-out-into-its-own-window) 참고). **Background**(배경) 버튼은 현재 장면에 맞는 배경 그림을 만듭니다.
 
 Roleplay에서는 **Illustrator** 에이전트를 설치하기만 하면 **Background** 버튼이 나타납니다. Illustrator를 채팅에 추가하거나 에이전트를 켤 필요는 없습니다. **Illustrate**(이미지 생성)와 마찬가지로 **Background** 버튼은 Illustrator를 한 번 실행하며 자동 실행을 시작하지 않습니다.
 
 배경을 생성하는 방법은 다음과 같습니다.
 
-1. **Chat Settings**의 **Gallery** 섹션을 여세요.
+1. **Chat settings**의 **Gallery** 섹션을 여세요.
 2. **Background** 버튼을 클릭하세요.
 3. 이미지를 만드는 동안 버튼 이름이 **Generating...**으로 바뀝니다.
 4. "Illustrator is generating a background image for this scene."라는 상태 메시지가 표시됩니다.
 5. 생성이 끝나면 새 이미지가 배경 라이브러리에 추가되고 현재 장면에 곧바로 적용됩니다.
 
-배경은 현재 장면을 바탕으로 만듭니다. 게임에서는 장르, 설정, 장소, 날씨, 시간대까지 반영합니다. 생성한 배경에는 **Backgrounds** 캔버스 크기가 적용되며, 기본값은 1280 x 720 픽셀입니다. 이 크기는 **Settings**(설정) → **Images & Video**(이미지 및 동영상) → **Canvases**(캔버스)에서 바꿀 수 있습니다.
+배경은 현재 장면을 바탕으로 만듭니다. 게임에서는 장르, 설정, 장소, 날씨, 시간대까지 반영합니다. 생성한 배경에는 **Backgrounds** 캔버스 크기가 적용되며, 기본값은 1280 x 720 픽셀입니다. 이 크기는 **Settings**(설정) → **Images & video**(이미지 및 동영상) → **Canvases**(캔버스)에서 바꿀 수 있습니다.
 
 작동하지 않는 경우: Marinara가 사용할 이미지 모델을 찾지 못하면 Roleplay에서는 이 단계가 실패하고 다음 메시지가 표시됩니다.
 
@@ -32,7 +32,7 @@ Roleplay에서는 **Illustrator** 에이전트를 설치하기만 하면 **Backg
 No image model is set for Illustrator or as the Images default in the Connections sidebar.
 ```
 
-Marinara는 채팅 자체의 **Image model**(이미지 모델)을 먼저 쓰고, 그다음 **Illustrator** 에이전트의 모델, 그다음 **Images**(이미지) 작업을 씁니다. 해결하려면 **Connections**(연결) 패널의 **Jobs**(작업) 탭에서 **Images** 작업을 지정하거나, **Illustrator** 에이전트에 이미지 모델을 따로 지정하세요. 게임은 여기서 **Images** 작업을 쓰지 않습니다. 게임의 **Chat Settings**에서 **Game Illustrator**를 켜고 그 **Image model**을 고르세요.
+Marinara는 채팅 자체의 **Image model**(이미지 모델)을 먼저 쓰고, 그다음 **Illustrator** 에이전트의 모델, 그다음 **Images**(이미지) 작업을 씁니다. 해결하려면 **Connections**(연결) 패널의 **Jobs**(작업) 탭에서 **Images** 작업을 지정하거나, **Illustrator** 에이전트에 이미지 모델을 따로 지정하세요. 게임은 여기서 **Images** 작업을 쓰지 않습니다. 게임의 **Chat settings**에서 **Game Illustrator**를 켜고 그 **Image model**을 고르세요.
 
 <a id="the-gallery-section"></a>
 
@@ -48,10 +48,10 @@ Marinara는 채팅 자체의 **Image model**(이미지 모델)을 먼저 쓰고,
 - **Selfie**(셀카): Conversation에서 캐릭터의 셀카를 생성합니다.
 - **Background**: 위에서 설명한 대로 장면 배경을 생성하고 적용합니다.
 - **Video**(비디오): 가장 최근 삽화로 장면 동영상을 만듭니다. Conversation에서는 대신 캐릭터의 동영상 메시지를 보냅니다. [동영상 메시지](../conversation/selfies.md#video-messages)를 참고하세요.
-- **Create storyboard**(스토리보드 만들기): Storyboard가 켜져 있을 때 가장 최근 Game Mode 턴이나 완료된 Roleplay 에피소드의 키프레임을 생성합니다.
-- **View storyboard**(스토리보드 보기): 가장 최근 Game Mode 스토리보드를 엽니다.
+- **Create storyboard**(스토리보드 만들기): Storyboard가 켜져 있을 때 가장 최근 Game mode 턴이나 완료된 Roleplay 에피소드의 키프레임을 생성합니다.
+- **View storyboard**(스토리보드 보기): 가장 최근 Game mode 스토리보드를 엽니다.
 
-버튼 아래에는 채팅, 캐릭터, 페르소나, 스프라이트의 이미지를 찾는 검색란이 있습니다. 결과를 클릭하면 메시지에 추가됩니다. **Images**(이미지) 탭에는 **Upload Images**(이미지 업로드) 드롭존이 있습니다. 여기에 이미지를 끌어다 놓으면 직접 준비한 그림을 이 채팅의 Gallery에 추가할 수 있습니다.
+버튼 아래에는 채팅, 캐릭터, 페르소나, 스프라이트의 이미지를 찾는 검색란이 있습니다. 결과를 클릭하면 메시지에 추가됩니다. **Images**(이미지) 탭에는 **Upload images**(이미지 업로드) 드롭존이 있습니다. 여기에 이미지를 끌어다 놓으면 직접 준비한 그림을 이 채팅의 Gallery에 추가할 수 있습니다.
 
 ### 이미지별 동작
 
@@ -99,10 +99,10 @@ Marinara는 채팅 자체의 **Image model**(이미지 모델)을 먼저 쓰고,
 
 Marinara가 이미지 서비스에 배경 요청을 보내기 전에 프롬프트를 확인하고 고칠 수 있습니다.
 
-1. **Settings** → **Images & Video** → **Overall Generations**(전체 생성)를 여세요.
+1. **Settings** → **Images & video** → **Overall generations**(전체 생성)를 여세요.
 2. **Review image and video prompts**(이미지 및 동영상 프롬프트 검토)를 켜세요.
 
-이 설정을 켜면 요청을 보내기 전에 **Review Image Prompt** 창이 열립니다. 창의 안내 문구는 "Edit the prompt below before Marinara sends the image request to your provider."입니다.
+이 설정을 켜면 요청을 보내기 전에 **Review image prompt** 창이 열립니다. 창의 안내 문구는 "Edit the prompt below before Marinara sends the image request to your provider."입니다.
 
 이 창에서는 다음을 할 수 있습니다.
 
@@ -118,12 +118,12 @@ Marinara가 이미지 서비스에 배경 요청을 보내기 전에 프롬프�
 
 직접 추가한 배경에는 태그를 달거나 이름을 바꾸거나 삭제할 수 있습니다. 태그는 소문자로 저장되고 영문자, 숫자, 공백, 하이픈, 밑줄을 쓸 수 있으며 하나당 최대 40자입니다. 기본 제공 게임 에셋 배경도 함께 표시되지만, 이름 변경과 태그 지정, 삭제는 할 수 없습니다.
 
-이 라이브러리를 관리하고 채팅별 배경이나 기본 배경을 지정하는 일은 모양 설정에서 합니다. 라이브러리 전체와 선택 화면, **Background Blur**(배경 흐림)는 [채팅 배경](../appearance/chat-backgrounds.md)에서 확인하세요.
+이 라이브러리를 관리하고 채팅별 배경이나 기본 배경을 지정하는 일은 모양 설정에서 합니다. 라이브러리 전체와 선택 화면, **Background blur**(배경 흐림)는 [채팅 배경](../appearance/chat-backgrounds.md)에서 확인하세요.
 
 ## 관련 가이드
 
 - [채팅 배경](../appearance/chat-backgrounds.md): 직접 골라 쓰는 업로드 라이브러리입니다.
 - [Roleplay 배경](../roleplay/backgrounds.md): 턴마다 배경을 자동으로 골라 주는 에이전트입니다.
-- [Illustrator 에이전트](illustrator-agent.md): Roleplay와 Game Mode의 장면 삽화입니다.
+- [Illustrator 에이전트](illustrator-agent.md): Roleplay와 Game mode의 장면 삽화입니다.
 - [이미지 생성 제공자와 설정](image-providers.md): 이미지 모델을 설정합니다.
 - [장면 동영상 생성](scene-video.md): Gallery의 이미지를 동영상으로 만듭니다.

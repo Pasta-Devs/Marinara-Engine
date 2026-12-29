@@ -34,7 +34,7 @@
 | `/hide` | 在之后的回合里对模型隐藏消息。格式：`/hide [range] [name (optional)]`。 |
 | `/unhide` | 把隐藏的消息重新发给模型。格式：`/unhide [range] [name (optional)]`。 |
 | `/sys` | 添加一条系统消息。它会显示在聊天里并影响模型，但不属于任何角色的发言。也可以用 `/system`。格式：`/sys [message]`。 |
-| `/prompt` | 打开当前聊天的提示词预览，不发送消息。输入 `{{prompt}}` 效果相同。见[Peek Prompt](peek-prompt.md)。 |
+| `/prompt` | 打开当前聊天的提示词预览，不发送消息。输入 `{{prompt}}` 效果相同。见[Peek prompt](peek-prompt.md)。 |
 | `/macros` | 列出 `{{user}}`、`{{char}}` 这类提示词宏。也可以用 `/macro`。 |
 | `/photo` | 打开 **Generate a picture**(生成图片)，制作一张图片并附到下一条消息中。命令后的文字用作描述。需要 Illustrator 智能体。见[生成图片](sending-and-streaming.md#generate-a-picture)。格式：`/photo [what it shows (optional)]`。 |
 | `/remind` | 设一个定时器，到点在聊天里发出提醒。也可以用 `/reminder`、`/timer`。格式：`/remind [time] [message]`。 |
@@ -121,16 +121,16 @@
 
 ### 生成插图和物件
 
-`/illustrate range=12` 为第 12 条消息生成插图，`/illustrate range=12-18` 把第 12 到 18 条消息交给 Illustrator。消息编号与 `/goto` 相同，按升序指定，最多 200 条。隐藏的消息会被排除。图片会附加到范围内最后一条可见消息上。开启 Advanced Memory 后，较早的消息仍可选。不带 `range=` 时，命令作用于当前场景。不带 `template=` 时，你输入的提示词会原样使用。
+`/illustrate range=12` 为第 12 条消息生成插图，`/illustrate range=12-18` 把第 12 到 18 条消息交给 Illustrator。消息编号与 `/goto` 相同，按升序指定，最多 200 条。隐藏的消息会被排除。图片会附加到范围内最后一条可见消息上。开启 Advanced memory 后，较早的消息仍可选。不带 `range=` 时，命令作用于当前场景。不带 `template=` 时，你输入的提示词会原样使用。
 
-`template=` 会用 Illustrator 的 **Prompt Mode**(提示词模式) 选择器里的另一种画风画一张图。聊天会保留自己的 **Prompt Mode**。按选择器里显示的样子输入画风名称，大小写不限。空格、`-` 和 `_` 视为相同，含空格的名称要加引号。`template=default` 就是 **Illustration**(插图)。
+`template=` 会用 Illustrator 的 **Prompt mode**(提示词模式) 选择器里的另一种画风画一张图。聊天会保留自己的 **Prompt mode**。按选择器里显示的样子输入画风名称，大小写不限。空格、`-` 和 `_` 视为相同，含空格的名称要加引号。`template=default` 就是 **Illustration**(插图)。
 
 ```text
 /illustrate template=comic-page
 /illustrate range=17 template="Comic Page" Aster holds the gate open and looks back
 ```
 
-带 `template=` 时，你输入的文字（最多 2,000 个字符）会告诉写提示词的模型要画什么，画风仍由该模式决定。**Attach Card Appearance**(附带角色卡外貌) 和 **Send Avatar References**(发送头像参考图) 的作用与用 Gallery(图库) 的 **Illustrate**(生成插图) 按钮时相同。把 `range=` 和 `template=` 放在你的文字前面，顺序不限。名称匹配不到任何画风时，会列出你可以用的画风。如果两种画风同名，就输入消息里括号中显示的 ID。
+带 `template=` 时，你输入的文字（最多 2,000 个字符）会告诉写提示词的模型要画什么，画风仍由该模式决定。**Attach card appearance**(附带角色卡外貌) 和 **Send avatar references**(发送头像参考图) 的作用与用 Gallery(图库) 的 **Illustrate**(生成插图) 按钮时相同。把 `range=` 和 `template=` 放在你的文字前面，顺序不限。名称匹配不到任何画风时，会列出你可以用的画风。如果两种画风同名，就输入消息里括号中显示的 ID。
 
 `characters=` 用于指定入镜人物，名字用逗号分隔。输入聊天中使用的名字，或者只写名（不写姓）。用 `me` 表示你的用户角色。如果有角色和你的用户角色同名，命令不会接受 `me`，可以写该角色的名字，或者省略这个人。写提示词的模型只会收到选中人物的外貌和参考图。使用 NovelAI 时，它还会收到这些人物各自的角色描述。不加 `characters=` 就由场景决定谁入镜。加了 `characters=` 后，你写的文字会作为指引交给写提示词的模型，最多 2,000 个字符，不会原样使用。最多可以指定 12 个名字。
 
@@ -139,7 +139,7 @@
 /illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
 ```
 
-`/html a terminal readout` 不需要智能体，无论 **HTML Artifacts**(HTML 物件) 是否开启都能用。在 **Chat Settings → Agents → Commands**(聊天设置 → 智能体 → 命令) 中开启 **HTML Artifacts** 后，旁白也可以用 `[html: prompt="..."]` 发出同样的请求。见[按需生成物件](../roleplay/commands.md#artifacts-on-demand)。
+`/html a terminal readout` 不需要智能体，无论 **HTML artifacts**(HTML 物件) 是否开启都能用。在 **Chat settings → Agents → Commands**(聊天设置 → 智能体 → 命令) 中开启 **HTML artifacts** 后，旁白也可以用 `[html: prompt="..."]` 发出同样的请求。见[按需生成物件](../roleplay/commands.md#artifacts-on-demand)。
 
 ### 代写你的回复
 

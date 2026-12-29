@@ -2,7 +2,7 @@
 
 Biblioteka teł zawiera obrazy, które wgrywasz i ręcznie wybierasz, żeby pojawiły się za czatem. Agenta **Background**, który sam dobiera tło w każdej turze, opisuje przewodnik [Tła w trybie Roleplay](../roleplay/backgrounds.md). Tła generowane przez AI w galerii opisuje [Tła scen i galeria](../media/scene-backgrounds.md).
 
-Tło czatu widać we wszystkich trybach czatu. W przypadku czatów w trybie Conversation przejdź do **Settings → Appearance → Conversation Presentation**. **Conversation gradient** (gradient w trybie Conversation) zabarwia obraz, a **Conversation background image opacity** (nieprzezroczystość obrazu tła w trybie Conversation) ustawia, jak mocno go widać. Zobacz [Ustawienia wyglądu](appearance-settings.md).
+Tło czatu widać we wszystkich trybach czatu. W przypadku czatów w trybie Conversation przejdź do **Settings → Appearance → Conversation presentation**. **Conversation gradient** (gradient w trybie Conversation) zabarwia obraz, a **Conversation background image opacity** (nieprzezroczystość obrazu tła w trybie Conversation) ustawia, jak mocno go widać. Zobacz [Ustawienia wyglądu](appearance-settings.md).
 
 <a id="where-to-find-backgrounds"></a>
 <a id="pick-a-background-for-the-current-chat"></a>
@@ -34,7 +34,7 @@ Przyciski **Filter by source** (filtrowanie według źródła), czyli **All sour
 
 ### Import tła
 
-1. W oknie **Background library** znajdź **Import Backgrounds** (import teł) obok pola wyszukiwania.
+1. W oknie **Background library** znajdź **Import backgrounds** (import teł) obok pola wyszukiwania.
 2. Dotknij go albo kliknij i wskaż pliki graficzne. Możesz wybrać kilka naraz. Na komputerze możesz też upuścić na nie pliki.
 3. Zaczekaj. W trakcie pracy widać napis **Importing…**.
 
@@ -55,7 +55,7 @@ Kliknij gwiazdkę na obrazie, żeby dodać go do ulubionych. Nie zmienia to tła
 
 Foldery porządkują bibliotekę, ale nie przenoszą ani nie ukrywają plików graficznych.
 
-1. Kliknij **New Folder** (nowy folder), wpisz nazwę i kliknij **Add** (dodaj).
+1. Kliknij **New folder** (nowy folder), wpisz nazwę i kliknij **Add** (dodaj).
 2. Dotknij przycisku **Move to folder** (przeniesienie do folderu) na obrazie i wybierz folder. Możesz też przeciągnąć obraz na kafelek folderu. Na telefonie lub tablecie naciśnij i przytrzymaj obraz, a potem go przeciągnij.
 3. Żeby wyjąć obraz z folderu, przeciągnij go na **Unfiled**.
 4. Wybierz kafelek folderu, żeby zobaczyć przyciski z ołówkiem (**Rename folder**, zmiana nazwy folderu) i koszem (**Delete folder**, usunięcie folderu).
@@ -104,11 +104,11 @@ Domyślne tło trybu Roleplay to obraz, od którego zaczyna każdy nowy czat w t
 
 Na miniaturze pojawia się etykieta **Default** (domyślne). Żeby to cofnąć, kliknij pinezkę na tym obrazie ponownie albo kliknij **Reset Roleplay default** (przywrócenie domyślnego tła trybu Roleplay) nad siatką. Ten przycisk pojawia się tylko wtedy, gdy tło domyślne różni się od wbudowanego.
 
-## Background Blur
+## Background blur
 
-**Background Blur** rozmywa tło za czatem, dzięki czemu tekst czyta się łatwiej. Działa na tła we wszystkich trybach czatu.
+**Background blur** rozmywa tło za czatem, dzięki czemu tekst czyta się łatwiej. Działa na tła we wszystkich trybach czatu.
 
-1. Znajdź suwak **Background Blur** w sekcji **Backgrounds**.
+1. Znajdź suwak **Background blur** w sekcji **Backgrounds**.
 2. Przesuń go w zakresie od 0 do 24. Im wyższa wartość, tym mocniejsze rozmycie.
 
 Przy 0 wartość wyświetla się jako **Off**, a tła pozostają ostre. Domyślnie jest to 0.
@@ -119,7 +119,7 @@ Przy 0 wartość wyświetla się jako **Off**, a tła pozostają ostre. Domyśln
 | --- | --- |
 | Obraz wybrany jako tło czatu | Razem z tym czatem na serwerze. Widzisz go na każdym urządzeniu, na którym otworzysz czat. |
 | Foldery i przypisania do nich | Na serwerze, razem z biblioteką. |
-| Domyślne tło trybu Roleplay i **Background Blur** | W ustawieniach aplikacji. Synchronizują się z innymi przeglądarkami i urządzeniami korzystającymi z tego samego serwera. |
+| Domyślne tło trybu Roleplay i **Background blur** | W ustawieniach aplikacji. Synchronizują się z innymi przeglądarkami i urządzeniami korzystającymi z tego samego serwera. |
 
 Pełny model synchronizacji opisują [Synchronizacja ustawień między urządzeniami](../settings/settings-overview.md#how-settings-sync-across-devices).
 

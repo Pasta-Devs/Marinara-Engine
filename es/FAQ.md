@@ -27,7 +27,7 @@ Una versión puede tener dos archivos de Android, y son apps distintas.
 - `marinara-engine-android-app.apk` es la app de Android. Ejecuta Marinara en el teléfono por sí sola. Usa este.
 - `marinara-engine-android.apk` es el APK para Termux, la forma anterior. Abre un Marinara que se ejecuta en Termux, y puede configurar Termux por ti. Consulta [Instalación en Android con Termux](installation/android-termux.md).
 
-En el APK para Termux, el lanzador ofrece **Open in browser** (Abrir en el navegador), **Retry connection** (Reintentar conexión) e **Install / Start Marinara**. Para cambiar tu elección más tarde, usa **Settings → General → App Behavior → Open Android launcher (app or browser)** (Configuración → General → Comportamiento de la app → Abrir el lanzador de Android: app o navegador). Los APK anteriores inician sesión de forma manual en `/android-login`.
+En el APK para Termux, el lanzador ofrece **Open in browser** (Abrir en el navegador), **Retry connection** (Reintentar conexión) e **Install / Start Marinara**. Para cambiar tu elección más tarde, usa **Settings → General → App behavior → Open Android launcher (app or browser)** (Configuración → General → Comportamiento de la app → Abrir el lanzador de Android: app o navegador). Los APK anteriores inician sesión de forma manual en `/android-login`.
 
 ## ¿Puedo seguir usando el instalador de Windows, los scripts de inicio o Termux?
 
@@ -49,13 +49,13 @@ Consulta [Primeros pasos con Marinara Engine](home/welcome.md#choose-a-chat-mode
 
 ## ¿Cómo cambio la zona horaria que usan los horarios de Conversation?
 
-Abre una Conversation y elige **Schedule timezone** (Zona horaria del horario) en Chat Settings. **Use device** (Usar dispositivo) la restablece a la zona horaria de tu dispositivo. Es un único ajuste global para todos los chats de Conversation, y se sincroniza con otros dispositivos en el mismo servidor. Consulta [Conversation Mode: primeros pasos](conversation/getting-started.md).
+Abre una Conversation y elige **Schedule timezone** (Zona horaria del horario) en Chat settings. **Use device** (Usar dispositivo) la restablece a la zona horaria de tu dispositivo. Es un único ajuste global para todos los chats de Conversation, y se sincroniza con otros dispositivos en el mismo servidor. Consulta [Conversation mode: primeros pasos](conversation/getting-started.md).
 
 ## ¿Cada chat de Conversation tiene su propio horario?
 
-No. Un horario pertenece al personaje, así que todos los chats de Conversation con ese personaje lo usan. Edítalo en **Character Editor → Convo → Weekly schedule** (Editor de personajes → Convo → Horario semanal).
+No. Un horario pertenece al personaje, así que todos los chats de Conversation con ese personaje lo usan. Edítalo en **Character editor → Convo → Weekly schedule** (Editor de personajes → Convo → Horario semanal).
 
-Para recibir respuestas instantáneas en un chat, desactiva **Schedules** (Horarios) en el Chat Settings de ese chat. Una anulación manual de estado, como **dnd** (no molestar), se sigue aplicando, y pertenece al personaje en todos los chats. Usa **clear** (borrar) para quitarla.
+Para recibir respuestas instantáneas en un chat, desactiva **Schedules** (Horarios) en el Chat settings de ese chat. Una anulación manual de estado, como **dnd** (no molestar), se sigue aplicando, y pertenece al personaje en todos los chats. Usa **clear** (borrar) para quitarla.
 
 ## ¿Necesito una API key para usar Marinara?
 
@@ -73,29 +73,29 @@ Marinara es gratis. Pagas lo que cobre tu servicio de IA. Algunas opciones no cu
 
 ## ¿Mis API keys están seguras?
 
-Sí. Cada API key se cifra con AES-256 antes de guardarse. Las exportaciones de cuentas y de perfiles dejan fuera los valores secretos, así que vuelve a ingresar tus claves después de usar **Import Profile** (Importar perfil), incluso con un ZIP de copia de seguridad completa. Un ZIP de copia de seguridad completa contiene los registros cifrados y el archivo de clave que los desbloquea, así que mantenlo privado. Consulta [Copia de seguridad y restauración](data/backup-and-restore.md).
+Sí. Cada API key se cifra con AES-256 antes de guardarse. Las exportaciones de cuentas y de perfiles dejan fuera los valores secretos, así que vuelve a ingresar tus claves después de usar **Import profile** (Importar perfil), incluso con un ZIP de copia de seguridad completa. Un ZIP de copia de seguridad completa contiene los registros cifrados y el archivo de clave que los desbloquea, así que mantenlo privado. Consulta [Copia de seguridad y restauración](data/backup-and-restore.md).
 
 ## ¿Qué es una tarjeta de personaje?
 
-Una tarjeta de personaje (character card) es el perfil guardado de un personaje de IA: nombre, avatar, personalidad, trasfondo y saludo. Creas tarjetas en el **Character Editor** (Editor de personajes) o las importas de otras apps. Consulta [Crear y editar personajes](characters/creating-and-editing-characters.md).
+Una tarjeta de personaje (character card) es el perfil guardado de un personaje de IA: nombre, avatar, personalidad, trasfondo y saludo. Creas tarjetas en el **Character editor** (Editor de personajes) o las importas de otras apps. Consulta [Crear y editar personajes](characters/creating-and-editing-characters.md).
 
 ## ¿Qué es un lorebook, y cómo uso uno con varios personajes?
 
 Un lorebook (libro de trasfondo) es un conjunto de datos del mundo. Cada entrada se añade al prompt (las instrucciones enviadas a la IA) solo cuando sus palabras disparadoras aparecen en el chat. Puedes:
 
-1. Completar **Linked Characters** (Personajes vinculados) o **Linked Personas** (Personas vinculadas) en el editor de lorebook. Entonces funciona en cualquier chat con ellos.
-2. Abrir **Chat Settings → Lorebooks → Add Lorebook** (Ajustes del chat → Lorebooks → Agregar lorebook) para adjuntarlo a un solo chat.
+1. Completar **Linked characters** (Personajes vinculados) o **Linked personas** (Personas vinculadas) en el editor de lorebook. Entonces funciona en cualquier chat con ellos.
+2. Abrir **Chat settings → Lorebooks → Add lorebook** (Ajustes del chat → Lorebooks → Agregar lorebook) para adjuntarlo a un solo chat.
 3. Limitar entradas individuales a ciertos personajes.
 
 Consulta [Lorebooks](lorebooks/overview.md).
 
 ## ¿Qué es un agente?
 
-Un agente es un ayudante de IA opcional que se ejecuta durante un chat para hacer una tarea concreta, como seguir la escena o añadir mapas. Las instalaciones nuevas no tienen ninguno. Abre **Agents → Agent Organizer** (Agentes → Organizador de agentes), elige uno e instálalo. Luego actívalo por chat en **Chat Settings**. Consulta [Agentes](agents/agents-overview.md).
+Un agente es un ayudante de IA opcional que se ejecuta durante un chat para hacer una tarea concreta, como seguir la escena o añadir mapas. Las instalaciones nuevas no tienen ninguno. Abre **Agents → Agent organizer** (Agentes → Organizador de agentes), elige uno e instálalo. Luego actívalo por chat en **Chat settings**. Consulta [Agentes](agents/agents-overview.md).
 
 ## ¿Cómo configuro Noodle?
 
-Noodle es una red social ficticia y local para tus personajes. Instala **Noodle** desde **Agents → Agent Organizer**, reinicia Marinara cuando se te pida y luego abre **Home → Noodle** (Inicio → Noodle). Consulta [Noodle: la línea de tiempo social dentro de la app](agents/noodle.md).
+Noodle es una red social ficticia y local para tus personajes. Instala **Noodle** desde **Agents → Agent organizer**, reinicia Marinara cuando se te pida y luego abre **Home → Noodle** (Inicio → Noodle). Consulta [Noodle: la línea de tiempo social dentro de la app](agents/noodle.md).
 
 ## ¿Por qué no responde mi personaje?
 
@@ -103,15 +103,15 @@ Normalmente el chat no tiene cuenta ni modelo, la API key es incorrecta o la cue
 
 ## ¿Por qué mi personaje no recuerda mensajes anteriores?
 
-Los modelos solo pueden leer una cantidad limitada de texto a la vez, así que los mensajes antiguos quedan fuera en los chats largos. Hay dos herramientas que ayudan. **Memory Recall** vuelve a traer mensajes antiguos relevantes, y los resúmenes comprimen los mensajes antiguos en recapitulaciones. Ambas están en **Chat Settings**. Para chats largos de Roleplay, usa **Advanced Memory Recall** (Recuperación avanzada de memoria) en **Chat Settings → Memory Recall**. Consulta [Memoria y resúmenes](agents/memory.md).
+Los modelos solo pueden leer una cantidad limitada de texto a la vez, así que los mensajes antiguos quedan fuera en los chats largos. Hay dos herramientas que ayudan. **Memory recall** vuelve a traer mensajes antiguos relevantes, y los resúmenes comprimen los mensajes antiguos en recapitulaciones. Ambas están en **Chat settings**. Para chats largos de Roleplay, usa **Advanced memory recall** (Recuperación avanzada de memoria) en **Chat settings → Memory recall**. Consulta [Memoria y resúmenes](agents/memory.md).
 
 ## ¿Cómo hago una copia de seguridad de mis datos?
 
-Abre **Settings → Data → Backup & Restore** (Configuración → Datos → Copia de seguridad y restauración) y haz clic en **Download Backup** (Descargar copia de seguridad). Esto guarda un `.zip` con tus datos y tus archivos subidos. Para restaurarlo, haz clic en **Import Profile (JSON/ZIP)** en la misma sección. Esa sección también puede hacer una copia de seguridad diaria, semanal o mensual. Consulta [Copia de seguridad y restauración](data/backup-and-restore.md).
+Abre **Settings → Data → Backup & restore** (Configuración → Datos → Copia de seguridad y restauración) y haz clic en **Download backup** (Descargar copia de seguridad). Esto guarda un `.zip` con tus datos y tus archivos subidos. Para restaurarlo, haz clic en **Import profile (JSON/ZIP)** en la misma sección. Esa sección también puede hacer una copia de seguridad diaria, semanal o mensual. Consulta [Copia de seguridad y restauración](data/backup-and-restore.md).
 
 ## ¿Cómo funcionan las extensiones, y puedo importar código de terceros?
 
-De forma predeterminada, solo Professor Mari crea borradores de Personal Extension (Extensión personal). Un borrador empieza desactivado, y apruebas su código exacto antes de que se ejecute. Las importaciones de terceros están ocultas hasta que el operador del anfitrión establece `ENABLE_EXTERNAL_EXTENSIONS=true` en `.env` y tú aceptas la advertencia en **Settings → Advanced → Danger Zone** (Configuración → Avanzado → Zona de peligro). Cuando Marinara se ejecuta en tu teléfono o tableta con la app de Android o la app para iPhone y iPad, las extensiones de otras personas no funcionan. Para usarlas, conecta la app a un Marinara en una computadora. Consulta [Extensiones personales](extending/personal-extensions.md).
+De forma predeterminada, solo Professor Mari crea borradores de Personal extension (Extensión personal). Un borrador empieza desactivado, y apruebas su código exacto antes de que se ejecute. Las importaciones de terceros están ocultas hasta que el operador del anfitrión establece `ENABLE_EXTERNAL_EXTENSIONS=true` en `.env` y tú aceptas la advertencia en **Settings → Advanced → Danger zone** (Configuración → Avanzado → Zona de peligro). Cuando Marinara se ejecuta en tu teléfono o tableta con la app de Android o la app para iPhone y iPad, las extensiones de otras personas no funcionan. Para usarlas, conecta la app a un Marinara en una computadora. Consulta [Extensiones personales](extending/personal-extensions.md).
 
 ## ¿Dónde se almacenan mis datos?
 
@@ -125,13 +125,13 @@ No. Actualizar conserva tus personajes, chats y ajustes. Aun así, haz antes una
 
 Professor Mari es el asistente integrado en la pantalla de inicio. Explica la app y crea o edita personajes, personas, lorebooks y presets (ajustes guardados) cuando se lo pides. Cada cambio muestra una tarjeta con **Undo** (Deshacer). Consulta [Professor Mari](home/professor-mari.md).
 
-## ¿Qué es el agente Storyboard y cómo lo uso en Game Mode?
+## ¿Qué es el agente Storyboard y cómo lo uso en Game mode?
 
-Convierte texto de historia ya terminado en imágenes. Instala **Storyboard** desde **Agents → Agent Organizer** y luego actívalo en el chat. Consulta la [Guía del agente Storyboard](game/storyboard.md).
+Convierte texto de historia ya terminado en imágenes. Instala **Storyboard** desde **Agents → Agent organizer** y luego actívalo en el chat. Consulta la [Guía del agente Storyboard](game/storyboard.md).
 
 ## ¿Los personajes pueden hablar en voz alta en una llamada?
 
-Sí, en el modo Conversation. Instala **Calls** desde **Agents → Agent Organizer**. También necesitas un modelo en la tarea **Voice** (Voz) de **Connections**. Consulta [Llamadas](conversation/calls.md) para ver los pasos, incluido el reconocimiento de voz para tu micrófono.
+Sí, en el modo Conversation. Instala **Calls** desde **Agents → Agent organizer**. También necesitas un modelo en la tarea **Voice** (Voz) de **Connections**. Consulta [Llamadas](conversation/calls.md) para ver los pasos, incluido el reconocimiento de voz para tu micrófono.
 
 ## ¿Puede Marinara generar imágenes?
 
@@ -139,7 +139,7 @@ Sí. Añade una cuenta de generación de imágenes, como **Pollinations** (no ne
 
 ## ¿Cómo leo la documentación dentro de la app?
 
-En la pantalla de inicio, haz clic en **Documentation** (Documentación) en los marcadores. En un teléfono, abre primero el menú de marcadores. En la FAQ de la pantalla de inicio, también puedes hacer clic en **Open Documentation** (Abrir documentación).
+En la pantalla de inicio, haz clic en **Documentation** (Documentación) en los marcadores. En un teléfono, abre primero el menú de marcadores. En la FAQ de la pantalla de inicio, también puedes hacer clic en **Open documentation** (Abrir documentación).
 
 ## ¿Dónde consigo ayuda o reporto un error?
 

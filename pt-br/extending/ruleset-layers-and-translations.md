@@ -1,6 +1,6 @@
 # Camadas, traduções e migrações de conjuntos de regras
 
-Use esta página para oferecer variantes que um jogador ativa para uma partida, para traduzir o texto de um conjunto de regras e para transferir valores salvos para novos IDs quando uma ficha muda. Ela é para autores de conjuntos de regras. Antes de começar, leia [Escrever conjuntos de regras de Game Mode](writing-rulesets.md).
+Use esta página para oferecer variantes que um jogador ativa para uma partida, para traduzir o texto de um conjunto de regras e para transferir valores salvos para novos IDs quando uma ficha muda. Ela é para autores de conjuntos de regras. Antes de começar, leia [Escrever conjuntos de regras de Game mode](writing-rulesets.md).
 
 ## Camadas: variantes do seu próprio conjunto de regras
 

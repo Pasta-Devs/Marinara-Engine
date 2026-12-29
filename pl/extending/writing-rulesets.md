@@ -1,10 +1,10 @@
-# Pisanie zestawów zasad Game Mode
+# Pisanie zestawów zasad Game mode
 
-Zestaw zasad mówi trybowi Game Mode, jak działa system stołowy: jakie kości rzuca test, co znajduje się w arkuszu postaci, jakie zasoby są wydawane i co odnawia odpoczynek. Napisz własny, żeby przenieść swój system do trybu Game Mode i udostępnić go innym. Jeśli chcesz grać z zestawem zasad przygotowanym przez kogoś innego, zobacz przewodnik [Game Mode: gra z zestawem zasad](../game/rulesets.md).
+Zestaw zasad mówi trybowi Game mode, jak działa system stołowy: jakie kości rzuca test, co znajduje się w arkuszu postaci, jakie zasoby są wydawane i co odnawia odpoczynek. Napisz własny, żeby przenieść swój system do trybu Game mode i udostępnić go innym. Jeśli chcesz grać z zestawem zasad przygotowanym przez kogoś innego, zobacz przewodnik [Game mode: gra z zestawem zasad](../game/rulesets.md).
 
 Zestaw zasad to jeden plik JSON. Zawiera dane, nie kod, więc nic się w nim nie wykonuje, a import nie może zaszkodzić twojemu komputerowi. Zanim zaimportujesz cudzy plik, przeczytaj tekst mistrza gry, bo ten tekst trafia do modelu w każdej grze, która używa tego zestawu zasad.
 
-Ta strona opisuje tworzenie, testowanie i udostępnianie zestawu zasad. Aby najpierw go zaplanować (jak łączą się jego części, jak szczegółowo opisać walkę i co sprawdziło się w innych systemach), przeczytaj [Przewodnik projektowania zestawów zasad](ruleset-design-guide.md). Aby utworzyć mały zestaw zasad za pomocą formularza zamiast pliku JSON, użyj **Chat Settings → Ruleset → New ruleset…** (ustawienia czatu → zestaw zasad → Nowy zestaw zasad...) (zobacz [Tworzenie własnego zestawu zasad](../game/rulesets.md#make-your-own-ruleset)).
+Ta strona opisuje tworzenie, testowanie i udostępnianie zestawu zasad. Aby najpierw go zaplanować (jak łączą się jego części, jak szczegółowo opisać walkę i co sprawdziło się w innych systemach), przeczytaj [Przewodnik projektowania zestawów zasad](ruleset-design-guide.md). Aby utworzyć mały zestaw zasad za pomocą formularza zamiast pliku JSON, użyj **Chat settings → Ruleset → New ruleset…** (ustawienia czatu → zestaw zasad → Nowy zestaw zasad...) (zobacz [Tworzenie własnego zestawu zasad](../game/rulesets.md#make-your-own-ruleset)).
 
 <a id="start-a-ruleset"></a>
 
@@ -13,11 +13,11 @@ Ta strona opisuje tworzenie, testowanie i udostępnianie zestawu zasad. Aby najp
 1. Skopiuj przykładowy plik pasujący do sposobu rzucania w twoim systemie:
    - [`ember-roads.json`](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/examples/rulesets/ember-roads.json) to niewielki system 2d6 z trzema cechami. Pokazuje, że format nie zakłada d20 ani sześciu atrybutów.
    - [`gravewatch.json`](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/examples/rulesets/gravewatch.json) to niewielka pula kości dziesięciościennych z trzema cechami i sześcioma umiejętnościami zawodowymi.
-   - Oficjalny [pakiet 5e (SRD 5.1)](https://github.com/Pasta-Devs/Marinara-Agents/tree/staging/packages/ruleset-5e-2014), czyli pełnowymiarowy przykład. Jego `ruleset.json` i `catalogs/` to pliki instalowane przez Agent Organizer.
+   - Oficjalny [pakiet 5e (SRD 5.1)](https://github.com/Pasta-Devs/Marinara-Agents/tree/staging/packages/ruleset-5e-2014), czyli pełnowymiarowy przykład. Jego `ruleset.json` i `catalogs/` to pliki instalowane przez Agent organizer.
 2. Zmień `id` na własne. Identyfikator zawiera małe litery, cyfry i pojedyncze łączniki, np. `ember-roads`.
 3. Otwórz kopię w edytorze tekstu, takim jak Notatnik albo VS Code, i zapisz ją z końcówką `.json`. Najpierw zmień `name`, potem nazwy atrybutów w `sheet`, a następnie `rests` i tekst `gm`. Sekcja [Części pliku](#parts-of-the-file) wymienia każdy klucz, a sekcja [Strony referencyjne](#reference-pages) zawiera linki do stron, które je objaśniają.
 4. Zaimportuj plik (zobacz [Wypróbowanie zestawu zasad](#try-your-ruleset)). Import sprawdza cały plik, zanim cokolwiek zapisze, i wskazuje pierwsze trzy problemy wraz z ich miejscem w pliku.
-5. Utwórz nową grę (zobacz [Game Mode: pierwsze kroki](../game/getting-started.md)), wybierz swój zestaw zasad w **Rules** (zasady) i wykonaj kilka testów.
+5. Utwórz nową grę (zobacz [Game mode: pierwsze kroki](../game/getting-started.md)), wybierz swój zestaw zasad w **Rules** (zasady) i wykonaj kilka testów.
 
 Jeśli to nie zadziała, zobacz sekcję [Rozwiązywanie problemów](#troubleshooting).
 
@@ -47,7 +47,7 @@ Mechaniki, która nie pasuje do tych postaci, np. przeciwstawnych pul lub pul su
 
 To samo dotyczy wszystkich innych funkcji, których brakuje w Engine do działania twojego zestawu zasad, czy to w testach, arkuszach, przedmiotach, czy walkach: [otwórz zgłoszenie](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) w repozytorium Engine i opisz, czego wymagają twoje zasady, zamiast naginać je do możliwości aplikacji.
 
-Game Mode rozstrzyga walkę albo własnym systemem walki Marinara, albo według zasad twojego zestawu. Opcjonalny blok `battle` pozwala systemowi walki aplikacji Marinara korzystać z liczb w arkuszach postaci: zobacz [Bitwy](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat). Opcjonalny blok `combat` określa, jak zestaw zasad sam rozstrzyga walkę: zobacz [Walka](ruleset-combat.md#combat-a-fight-your-own-rules-resolve). Ustawienie **Combat Preference** (preferowany rodzaj walki) gry wybiera prezentację **Turn-Based**, pole bitwy **Tactical**, gdy zestaw zasad definiuje odległość, lub **Narrated** (walka opowiadana), w którym mistrz gry opowiada walkę w historii i nie rozstrzygają jej żadne zasady. Zestaw zasad może ograniczyć, których z nich używają jego gry, przez `combat.styles`, gdzie `classic` to identyfikator **Turn-Based** (zobacz [Pozycje: walka na planszy](ruleset-combat.md#positions-a-fight-on-a-board)). To, jak szczegółowo zestaw zasad powinien opisywać walkę, omawia sekcja [Walka](ruleset-design-guide.md#combat) w Przewodniku projektowania zestawu zasad.
+Game mode rozstrzyga walkę albo własnym systemem walki Marinara, albo według zasad twojego zestawu. Opcjonalny blok `battle` pozwala systemowi walki aplikacji Marinara korzystać z liczb w arkuszach postaci: zobacz [Bitwy](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat). Opcjonalny blok `combat` określa, jak zestaw zasad sam rozstrzyga walkę: zobacz [Walka](ruleset-combat.md#combat-a-fight-your-own-rules-resolve). Ustawienie **Combat preference** (preferowany rodzaj walki) gry wybiera prezentację **Turn-based**, pole bitwy **Tactical**, gdy zestaw zasad definiuje odległość, lub **Narrated** (walka opowiadana), w którym mistrz gry opowiada walkę w historii i nie rozstrzygają jej żadne zasady. Zestaw zasad może ograniczyć, których z nich używają jego gry, przez `combat.styles`, gdzie `classic` to identyfikator **Turn-based** (zobacz [Pozycje: walka na planszy](ruleset-combat.md#positions-a-fight-on-a-board)). To, jak szczegółowo zestaw zasad powinien opisywać walkę, omawia sekcja [Walka](ruleset-design-guide.md#combat) w Przewodniku projektowania zestawu zasad.
 
 <a id="parts-of-the-file"></a>
 ## Części pliku
@@ -84,7 +84,7 @@ Identyfikatory w arkuszu (atrybutów, umiejętności, pól, pul itd.) zaczynają
 
 Czytaj strony o zestawach zasad w tej kolejności:
 
-1. Pisanie zestawów zasad dla trybu Game Mode (ta strona): tworzenie, testowanie i udostępnianie zestawu zasad.
+1. Pisanie zestawów zasad dla trybu Game mode (ta strona): tworzenie, testowanie i udostępnianie zestawu zasad.
 2. [Przewodnik projektowania zestawów zasad](ruleset-design-guide.md): planowanie zestawu zasad, wybór poziomu szczegółowości walki i nauka na przykładach już przeniesionych systemów.
 3. Poniższe strony referencyjne, każda na jeden temat, w kolejności, w jakiej prawdopodobnie będą potrzebne.
 4. [Tworzenie pakietów stworzeń](writing-creature-packs.md): grafiki bestiariusza na planszy walki.
@@ -103,10 +103,10 @@ Strony referencyjne:
 <a id="try-your-ruleset"></a>
 ## Wypróbowanie zestawu zasad
 
-Zanim zaczniesz, włącz **Allow custom Agent imports** (zezwolenie na import własnych agentów) w **Settings → Advanced → Danger Zone** (ustawienia, zaawansowane, strefa zagrożenia). Importowane zestawy zasad używają tego samego przełącznika bezpieczeństwa co importowani agenci, więc jest on wyłączony, dopóki go nie włączysz. Import wymaga też dostępu przez localhost albo sekretu administratora: **Settings → Advanced → Server & Updates → Admin Access** (ustawienia, zaawansowane, serwer i aktualizacje, dostęp administracyjny).
+Zanim zaczniesz, włącz **Allow custom agent imports** (zezwolenie na import własnych agentów) w **Settings → Advanced → Danger zone** (ustawienia, zaawansowane, strefa zagrożenia). Importowane zestawy zasad używają tego samego przełącznika bezpieczeństwa co importowani agenci, więc jest on wyłączony, dopóki go nie włączysz. Import wymaga też dostępu przez localhost albo sekretu administratora: **Settings → Advanced → Server & updates → Admin access** (ustawienia, zaawansowane, serwer i aktualizacje, dostęp administracyjny).
 
 1. Otwórz panel **Agents** (agenci) i wybierz przycisk **Import agents** (import agentów, ikona pobierania w rzędzie przycisków u góry panelu).
-2. Wybierz **Game Mode ruleset** (zestaw zasad trybu Game Mode) i swój plik JSON albo plik pakietu zestawu zasad z końcówką `.ruleset.json` (zobacz [Udostępnianie zestawu zasad](#sharing-your-ruleset)).
+2. Wybierz **Game mode ruleset** (zestaw zasad trybu Game mode) i swój plik JSON albo plik pakietu zestawu zasad z końcówką `.ruleset.json` (zobacz [Udostępnianie zestawu zasad](#sharing-your-ruleset)).
 3. Przeczytaj podgląd. Pokazuje nazwę, wersję, licencję, zakres zestawu zasad i tekst mistrza gry. Wybierz **Import** (import).
 
 Twój zestaw zasad pojawi się w sekcji **Rules** panelu oraz w wyborze **Rules** kreatora konfiguracji nowych gier. Zestaw zasad zaimportowany z pliku jest zapisywany jako `local/<your id>`, więc nigdy nie zostanie pomylony z oficjalnym zestawem zasad ani z cudzym.
@@ -149,7 +149,7 @@ Zestaw zasad zbyt duży na jeden plik, z katalogami we własnych plikach, udost�
 }
 ```
 
-Manifest wymienia `ruleset.json`, każdy `catalogs/<id>.json` i każde tłumaczenie w `locales/<language>.json` w `contributions.assets.paths` oraz w `files`, z rozmiarem i sha256 (odciskiem pliku) każdego z nich. Tworzy go edytor zestawów zasad, np. Pixelforge. **Import agents** → **Game Mode ruleset** przyjmuje plik i pokazuje ten sam podgląd co dla pliku zestawu zasad, z każdym katalogiem i liczbą jego wpisów. Pakiet językowy (jedno tłumaczenie w osobnym pliku) wybiera się razem z jego plikiem `.ruleset.json` podczas tego samego importu. Używany jest tylko pakiet w bieżącym języku aplikacji Marinara lub pakiet w języku bazowym (`pt` dla `pt-BR`).
+Manifest wymienia `ruleset.json`, każdy `catalogs/<id>.json` i każde tłumaczenie w `locales/<language>.json` w `contributions.assets.paths` oraz w `files`, z rozmiarem i sha256 (odciskiem pliku) każdego z nich. Tworzy go edytor zestawów zasad, np. Pixelforge. **Import agents** → **Game mode ruleset** przyjmuje plik i pokazuje ten sam podgląd co dla pliku zestawu zasad, z każdym katalogiem i liczbą jego wpisów. Pakiet językowy (jedno tłumaczenie w osobnym pliku) wybiera się razem z jego plikiem `.ruleset.json` podczas tego samego importu. Używany jest tylko pakiet w bieżącym języku aplikacji Marinara lub pakiet w języku bazowym (`pt` dla `pt-BR`).
 
 Plik jest odczytywany jako dane i nigdy nie jest instalowany jako pakiet. Nic w nim nie jest skompresowane, więc jego zawartość nigdy nie jest większa od samego pliku. Limity:
 
@@ -178,13 +178,13 @@ your-repository/
     another-system.json
 ```
 
-Użytkownik dodaje twoje repozytorium raz, przegląda jego zawartość i później je synchronizuje, żeby otrzymać nowe wersje. Lista własnych repozytoriów to zaawansowana funkcja. Osoba prowadząca serwer włącza ją przez `ENABLE_CUSTOM_AGENT_REPOS=true`, a potem otwiera **Agents → Agent Organizer → Custom Sources** (agenci, organizowanie agentów, własne źródła). Zestawy zasad z repozytorium są zapisywane pod nazwą właściciela repozytorium, np. `alice/ember-roads`, więc dwie różne osoby mogą opublikować zestaw zasad o nazwie `v20` bez kolizji.
+Użytkownik dodaje twoje repozytorium raz, przegląda jego zawartość i później je synchronizuje, żeby otrzymać nowe wersje. Lista własnych repozytoriów to zaawansowana funkcja. Osoba prowadząca serwer włącza ją przez `ENABLE_CUSTOM_AGENT_REPOS=true`, a potem otwiera **Agents → Agent organizer → Custom sources** (agenci, organizowanie agentów, własne źródła). Zestawy zasad z repozytorium są zapisywane pod nazwą właściciela repozytorium, np. `alice/ember-roads`, więc dwie różne osoby mogą opublikować zestaw zasad o nazwie `v20` bez kolizji.
 
 Obowiązują dwa limity. Repozytorium może zawierać najwyżej 32 pliki JSON bezpośrednio w `rulesets`, a repozytorium z większą liczbą plików zostaje odrzucone. Konto o nazwie `local` nie może publikować zestawów zasad, ponieważ `local/` jest zarezerwowane dla zestawów zasad zaimportowanych z pliku.
 
 ### W oficjalnym katalogu
 
-Popularny system z jasną licencją może być oferowany wszystkim przez **Agent Organizer**. Aby go zaproponować, otwórz pull request do repozytorium [Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents). Układ można sprawdzić w tamtejszym pakiecie `ruleset-5e-2014`.
+Popularny system z jasną licencją może być oferowany wszystkim przez **Agent organizer**. Aby go zaproponować, otwórz pull request do repozytorium [Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents). Układ można sprawdzić w tamtejszym pakiecie `ruleset-5e-2014`.
 
 <a id="through-the-official-agents-catalog"></a>
 
@@ -201,6 +201,6 @@ Publikuj tylko tekst zasad, który masz prawo udostępniać. Wiele systemów pub
 
 - **Import zgłasza, że nazwa nie istnieje.** Coś w pliku wskazuje niezadeklarowany identyfikator, np. umiejętność wskazującą usunięty atrybut. Komunikat podaje ścieżkę do wiersza.
 - **Import zgłasza, że wersja jest już zainstalowana z inną zawartością.** Zwiększ `version` i zaimportuj ponownie.
-- **Mojego zestawu zasad nie ma w kreatorze konfiguracji.** Sprawdź, czy **Allow custom Agent imports** jest włączone. Gdy jest wyłączone, importowane zestawy zasad są pomijane w nowych grach, a gry, które już ich używają, nadal działają.
+- **Mojego zestawu zasad nie ma w kreatorze konfiguracji.** Sprawdź, czy **Allow custom agent imports** jest włączone. Gdy jest wyłączone, importowane zestawy zasad są pomijane w nowych grach, a gry, które już ich używają, nadal działają.
 - **Gra zgłasza brak zestawu zasad.** Dokładna wersja, której używa gra, nie jest zainstalowana. Zaimportuj ponownie tę wersję pliku.
 - **Moje zasady wymagają czegoś, czego Engine nie potrafi.** Jeśli żaden klucz ani żadna wartość na stronach referencyjnych nie obsługuje reguły potrzebnej w twoim systemie, [otwórz zgłoszenie](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) w repozytorium Engine. Opisz, jak działa ta reguła, i podaj w pełni rozpisany przykład z rozgrywki.

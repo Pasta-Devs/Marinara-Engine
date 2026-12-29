@@ -1,6 +1,6 @@
 # Objetos de conjuntos de reglas
 
-Usa esta página para describir lo que lleva un grupo: categorías, armas, armaduras, munición, botín, dinero, equipo inicial y mercados. Es para quienes escriben conjuntos de reglas. Antes de empezar, lee [Escribir conjuntos de reglas de Game Mode](writing-rulesets.md).
+Usa esta página para describir lo que lleva un grupo: categorías, armas, armaduras, munición, botín, dinero, equipo inicial y mercados. Es para quienes escriben conjuntos de reglas. Antes de empezar, lee [Escribir conjuntos de reglas de Game mode](writing-rulesets.md).
 
 Secciones de esta página:
 
@@ -13,7 +13,7 @@ Secciones de esta página:
 - [Armas en un combate](#weapons-in-a-fight)
 - [Armadura y efectos puestos en un combate](#armor-and-worn-effects-in-a-fight)
 - [Usar objetos en un combate](#using-items-in-a-fight)
-- [Objetos en batallas Turn-Based y Tactical](#items-in-turn-based-and-tactical-battles)
+- [Objetos en batallas Turn-based y Tactical](#items-in-turn-based-and-tactical-battles)
 - [Botín](#loot)
 - [Recolección y recetas](#gathering-and-recipes)
 - [Suministros](#supplies)
@@ -103,7 +103,7 @@ El bloque va en `items`, en el nivel superior del archivo. Este es el bloque de 
   - Las monedas son el dinero del grupo y se llevan en las bolsas como cualquier objeto (consulta Dinero, más abajo).
 - `rarityCaps`: opcional, como máximo una por rareza. Lo máximo que puede dar un objeto que inventa el Game Master en esa rareza: el valor más alto de cada estadística numérica nombrada en `stats`, dentro del rango de esa estadística y como número entero si la estadística admite enteros, y `bonus` (Capability API 1.53), la bonificación fija más alta que puede sumar uno de sus modificadores al llevarse puesto o encima. En una rareza con `bonus`, se eliminan las bonificaciones en dados, porque los dados no pueden limitarse a un número. Las penalizaciones nunca se limitan. Los límites solo se aplican a los objetos inventados; los objetos enumerados en tus catálogos nunca se limitan.
 - `propose`: `true` de forma predeterminada. `false` prohíbe al Game Master inventar objetos de tu conjunto.
-- `native`: `true` de forma predeterminada. `false` desactiva los objetos sin tipo propios de Game Mode en las partidas de tu conjunto (consulta **Dónde se leen los objetos**). El Game Master puede seguir inventando objetos, escritos con las palabras de tu conjunto.
+- `native`: `true` de forma predeterminada. `false` desactiva los objetos sin tipo propios de Game mode en las partidas de tu conjunto (consulta **Dónde se leen los objetos**). El Game Master puede seguir inventando objetos, escritos con las palabras de tu conjunto.
 - `freeform`: cómo se trata un objeto que escribe el jugador. `"plain"` (predeterminado) lo conserva como objeto sin reglas. `"refuse"` solo permite objetos de tu conjunto.
 - `lootTables` (Capability API 1.63): opcional, hasta 24. Las tablas de lo que sueltan las criaturas tras ganar un combate y de lo que suelta el `[loot:]` del Game Master (consulta Botín, más abajo).
 - `gathering` (Capability API 1.870): opcional, hasta 40. Qué tabla de botín tira un punto de recolección en el mapa del mundo (consulta Recolección y recetas, más abajo).
@@ -142,7 +142,7 @@ Cada entrada lleva un `item` en vez de `rows` o una `creature`:
 - `category` es obligatorio. `rarity` y `tags` son opcionales, y los tres nombran IDs propios del bloque. Un objeto solo puede tener rareza si el bloque declara alguna.
 - `stats`: valores para las estadísticas del bloque. Cada uno es un valor que su estadística podría contener.
 - `slots`: cuántas ranuras de cada tipo ocupa el objeto, nunca más de las que tiene un personaje.
-- `stack`: lo máximo que contiene una pila, de 1 a 999.999. Sin él, una pila contiene tantos como cualquier pila de Game Mode. Un objeto que contiene `charges` va solo en su pila.
+- `stack`: lo máximo que contiene una pila, de 1 a 999.999. Sin él, una pila contiene tantos como cualquier pila de Game mode. Un objeto que contiene `charges` va solo en su pila.
 - `cost`: una cantidad entera (`amount`) de una moneda, nombrada por su ID en `unit`. El selector la muestra, y el Game Master la ve junto al objeto (consulta Dinero, más abajo).
 - `sold` (Capability API 1.65): `{ "place": "city" }` es el más pequeño de los lugares de tu mercado que vende el objeto y tiene prioridad sobre cualquier regla del mercado. Desde 1.69, `sold` también puede indicar, además o en su lugar, cuántos tiene disponibles un lugar por día (`"limited": 2` o `"limited": "1d3"`) (consulta Mercados, más abajo).
 - `service` (Capability API 1.65): `true` para alojamiento, un pasaje o una bendición: se compra como un objeto y nunca se lleva encima. Comprarlo solo paga; nada más lo mete en una bolsa (añadir uno se rechaza como `service`), y el selector omite los servicios. Un servicio tiene un `cost` y ninguna clave para llevarlo o usarlo (`slots`, `stack`, `binds`, `worn`, `carried`, `requires`, `attack`, `use`, `charges`).
@@ -159,13 +159,13 @@ Un objeto no lleva `mechanics`: lo que hace se escribe en su bloque `item`.
 
 ## Dónde se leen los objetos
 
-Todo lo anterior se comprueba al importar el conjunto, y tus catálogos de objetos se distribuyen con él. En una partida, los lee el inventario de Game Mode:
+Todo lo anterior se comprueba al importar el conjunto, y tus catálogos de objetos se distribuyen con él. En una partida, los lee el inventario de Game mode:
 
 - **Tus objetos están en la bolsa.** Una pila puede ser uno de tus objetos y sigue siendo ese objeto aunque el jugador le cambie el nombre. El botón **From the ruleset** (Del conjunto de reglas) del inventario abre un selector con todos los objetos que enumeran tus catálogos, con la búsqueda y los filtros del catálogo, y una capa que oculta una entrada también la oculta ahí.
 - **Los nombres encuentran tus objetos.** Un nombre que escribe el jugador, o uno que escribe el Game Master en `[inventory: action="add"]`, que sea la `label` de uno de tus objetos, con cualquier combinación de mayúsculas, añade ese objeto. Si dos objetos comparten etiqueta, un nombre encuentra el que tus catálogos enumeran primero.
 - **`stack`** se respeta: añadir, fijar, combinar o dar por encima de él llena la pila y empieza una nueva.
 - **`freeform: "refuse"`** deja al jugador solo tus objetos: el selector y los nombres que son tus objetos.
-- **`native: false`** limita al Game Master a tus objetos y los que inventa. Cualquier otro nombre se rechaza (`not-ruleset-item`), aunque pueden añadirse más unidades de un objeto que el grupo ya tiene, y las instrucciones del Game Master lo indican. Un combate no pregunta a un modelo qué hacen los objetos del inventario, así que solo tus objetos funcionan en un combate: en un combate del conjunto, tus armas empuñadas y los usos de tus objetos (consulta Armas en un combate, más abajo), y en una batalla Turn-Based o Tactical, tus objetos con un `use` (consulta Objetos en batallas Turn-Based y Tactical, más abajo). Lo que escribe el jugador sigue rigiéndose por `freeform`, y lo que llevaba el grupo vuelve en una sesión nueva en cualquier caso.
+- **`native: false`** limita al Game Master a tus objetos y los que inventa. Cualquier otro nombre se rechaza (`not-ruleset-item`), aunque pueden añadirse más unidades de un objeto que el grupo ya tiene, y las instrucciones del Game Master lo indican. Un combate no pregunta a un modelo qué hacen los objetos del inventario, así que solo tus objetos funcionan en un combate: en un combate del conjunto, tus armas empuñadas y los usos de tus objetos (consulta Armas en un combate, más abajo), y en una batalla Turn-based o Tactical, tus objetos con un `use` (consulta Objetos en batallas Turn-based y Tactical, más abajo). Lo que escribe el jugador sigue rigiéndose por `freeform`, y lo que llevaba el grupo vuelve en una sesión nueva en cualquier caso.
 - **Qué es un objeto** se muestra en la pila seleccionada: su categoría, rareza y propiedades por sus etiquetas, las estadísticas que da, su resumen y cuántos contiene una pila. El selector también muestra su `cost`. El Game Master ve cada uno de tus objetos que tiene con su categoría, rareza, propiedades y las estadísticas que dejaste en `promptVisible`, como `Hand axe [Weapon, Common, Thrown; Damage 1d6, Reach close]`.
 
 - **`slots`**: un objeto que ocupa ranuras puede equiparlo quien lo lleva mientras tenga esas ranuras libres, y un objeto de una pila mayor se separa en su propia pila para llevarlo puesto. El inventario muestra cada ranura en uso por personaje.
@@ -178,7 +178,7 @@ Todo lo anterior se comprueba al importar el conjunto, y tus catálogos de objet
 - **Lo que hace un arma** se muestra igual ("Attack (Action): Brawn to hit, 1d6 + Brawn cut damage"), y un combate la ofrece mientras se empuña (consulta Armas en un combate, más abajo).
 - **Lo que hace usar un objeto** se muestra igual ("Use (Action): heals 1d4 + 1, range 0 paces, used up"), con las cargas que le quedan. Lo ofrece un combate, y también el botón **Use** (Usar) del inventario y el `[inventory: action="use"]` del Game Master (consulta Usar objetos en un combate y Usar objetos fuera de un combate, más abajo).
 
-En una batalla Turn-Based o Tactical, cada uno de tus objetos con un `use` hace ahí lo que indica, y uno sin él no se ofrece (consulta Objetos en batallas Turn-Based y Tactical, más abajo). Diga lo que diga `native`, la ficha puede leer tus objetos (abajo), un arma empuñada puede usarse para atacar en un combate del conjunto, con munición tomada de la bolsa, lo que hace un objeto mientras se lleva puesto o encima cuenta en un combate del conjunto (consulta Armadura y efectos puestos en un combate, más abajo), un objeto con un `use` se usa según sus propias reglas, en un combate y fuera de él (consulta Usar objetos en un combate y Usar objetos fuera de un combate, más abajo), y tus `currencies` son el dinero del grupo (consulta Dinero, más abajo).
+En una batalla Turn-based o Tactical, cada uno de tus objetos con un `use` hace ahí lo que indica, y uno sin él no se ofrece (consulta Objetos en batallas Turn-based y Tactical, más abajo). Diga lo que diga `native`, la ficha puede leer tus objetos (abajo), un arma empuñada puede usarse para atacar en un combate del conjunto, con munición tomada de la bolsa, lo que hace un objeto mientras se lleva puesto o encima cuenta en un combate del conjunto (consulta Armadura y efectos puestos en un combate, más abajo), un objeto con un `use` se usa según sus propias reglas, en un combate y fuera de él (consulta Usar objetos en un combate y Usar objetos fuera de un combate, más abajo), y tus `currencies` son el dinero del grupo (consulta Dinero, más abajo).
 
 <a id="items-on-the-sheet"></a>
 
@@ -449,9 +449,9 @@ Lo que un combate consume y las cargas que deja se escriben en el inventario a m
 
 <a id="items-in-turn-based-and-tactical-battles"></a>
 
-## Objetos en batallas Turn-Based y Tactical
+## Objetos en batallas Turn-based y Tactical
 
-Un conjunto que no resuelve sus propios combates usa las batallas Turn-Based y Tactical de Game Mode, donde se pregunta a un modelo qué hacen los objetos del inventario cuando empieza un combate. El modelo no intenta adivinar lo que hacen tus objetos: cada objeto con un `use` hace lo que su `use` indica, con los números propios del Engine. Solo se pregunta al modelo por los objetos que no son tuyos (y por ninguno con `native: false`).
+Un conjunto que no resuelve sus propios combates usa las batallas Turn-based y Tactical de Game mode, donde se pregunta a un modelo qué hacen los objetos del inventario cuando empieza un combate. El modelo no intenta adivinar lo que hacen tus objetos: cada objeto con un `use` hace lo que su `use` indica, con los números propios del Engine. Solo se pregunta al modelo por los objetos que no son tuyos (y por ninguno con `native: false`).
 
 - Un `heal` cura y un `attack` daña en una proporción de la salud máxima del objetivo, según la media de su `amount`: una media de 7, el `1d8+3` de un arma básica, es algo más de una quinta parte, nunca menos de una vigésima parte y como mucho toda. Esa es la escala con la que el puente de combate lee los números de una entrada de catálogo. El `damageType` es el elemento.
 - El primer estado de `applies` se aplica como estado con su propio nombre, durante sus `rounds` (2 si no las tiene), y un `buff` o `debuff` es solo ese estado, que sube o baja la defensa como lo hacen los estados propios del motor.
@@ -469,7 +469,7 @@ El motor calcula por sí mismo el efecto de cada objeto, así que lo que envía 
 
 ## Botín
 
-Un combate ganado suelta botín en toda partida de Game Mode, una vez, en las bolsas del grupo (una batalla **Narrated** (Narrada) no suelta nada). Sin conjunto, procede de las tablas propias de Game Mode (más y más raro en una partida más difícil), y lo mismo ocurre en un conjunto que no declara tablas de botín y deja `native` activado. Un conjunto que declara tablas de botín suelta en su lugar sus propios objetos, y uno con `native: false` y sin tablas no suelta nada.
+Un combate ganado suelta botín en toda partida de Game mode, una vez, en las bolsas del grupo (una batalla **Narrated** (Narrada) no suelta nada). Sin conjunto, procede de las tablas propias de Game mode (más y más raro en una partida más difícil), y lo mismo ocurre en un conjunto que no declara tablas de botín y deja `native` activado. Un conjunto que declara tablas de botín suelta en su lugar sus propios objetos, y uno con `native: false` y sin tablas no suelta nada.
 
 `lootTables` en el bloque `items` (Capability API 1.63) las enumera, como hacen los ajuares funerarios de Gravewatch:
 
@@ -500,7 +500,7 @@ Un combate ganado suelta botín en toda partida de Game Mode, una vez, en las bo
 
 ## Recolección y recetas
 
-Está previsto añadir al mapa del mundo de Game Mode puntos de recolección (hierbas, mineral, madera, materiales recuperables y puntos de pesca) y una forma de que el grupo haga cosas en un campamento en el campo o en el taller de una población, sin preguntar al modelo por cada acción. Ese es un trabajo aparte, previsto para más adelante: Capability API 1.870 añade las declaraciones que leerá, `gathering` y `recipes` en el bloque `items`, para que las partidas de tu conjunto de reglas puedan usar allí tus propios objetos. Hasta que el mapa del mundo las lea, se comprueban al importar y nada más las usa:
+Está previsto añadir al mapa del mundo de Game mode puntos de recolección (hierbas, mineral, madera, materiales recuperables y puntos de pesca) y una forma de que el grupo haga cosas en un campamento en el campo o en el taller de una población, sin preguntar al modelo por cada acción. Ese es un trabajo aparte, previsto para más adelante: Capability API 1.870 añade las declaraciones que leerá, `gathering` y `recipes` en el bloque `items`, para que las partidas de tu conjunto de reglas puedan usar allí tus propios objetos. Hasta que el mapa del mundo las lea, se comprueban al importar y nada más las usa:
 
 ```json
 "gathering": [
@@ -519,7 +519,7 @@ Está previsto añadir al mapa del mundo de Game Mode puntos de recolección (hi
 ]
 ```
 
-- Una línea de recolección nombra una de tus `lootTables`, los terrenos a los que se aplica con `habitats` (los nombres de terreno del mapa del mundo: `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`, `underground`, `urban`, los mismos nombres que usa el `habitats` de una criatura) y, opcionalmente, los tipos de punto con `kinds` (`herb`, `ore`, `timber`, `salvage`, `fish`). Una vez que el mapa del mundo las lea, un punto tomará la primera línea que encaje con él y tirará esa tabla, así que los pesos, las cantidades y los dados funcionarán como lo hacen para el botín, y un punto con el que no encaje ninguna línea dará las cosas sin reglas propias de Game Mode.
+- Una línea de recolección nombra una de tus `lootTables`, los terrenos a los que se aplica con `habitats` (los nombres de terreno del mapa del mundo: `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`, `underground`, `urban`, los mismos nombres que usa el `habitats` de una criatura) y, opcionalmente, los tipos de punto con `kinds` (`herb`, `ore`, `timber`, `salvage`, `fish`). Una vez que el mapa del mundo las lea, un punto tomará la primera línea que encaje con él y tirará esa tabla, así que los pesos, las cantidades y los dados funcionarán como lo hacen para el botín, y un punto con el que no encaje ninguna línea dará las cosas sin reglas propias de Game mode.
 - Una receta tiene un `id`, una `label` opcional, una `station` (`camp` o `workshop`), hasta seis `inputs` y un `output`, cada uno de ellos uno de tus objetos como `<catalog>/<entry>` con un `count` (1 de forma predeterminada), y, opcionalmente, los `minutes` de juego que tarda.
 - Lo que hace algo recolectado o elaborado es el `use` de su propio objeto (consulta Usar objetos fuera de un combate). Una raíz cruda que enferma a quien la come y el tónico preparado con ella que da calor y cura son dos objetos: el `use` de la raíz daña o aplica un estado, el del tónico cura.
 
@@ -529,7 +529,7 @@ El Engine rechaza una línea cuya tabla no declares, un objeto de receta que tus
 
 ## Suministros
 
-En algunos juegos, el grupo debe llevar la cuenta de las raciones, las antorchas y el forraje. Capability API 1.873 añade `supplies` al bloque `items`: cuáles de tus objetos consume el grupo durante sus viajes, a qué ritmo y qué ocurre cuando se agotan. Al igual que la recolección y las recetas, están destinados al mapa del mundo de Game Mode, un trabajo aparte que está previsto. Hasta que este los lea, se comprueban al importar y nada más los usa:
+En algunos juegos, el grupo debe llevar la cuenta de las raciones, las antorchas y el forraje. Capability API 1.873 añade `supplies` al bloque `items`: cuáles de tus objetos consume el grupo durante sus viajes, a qué ritmo y qué ocurre cuando se agotan. Al igual que la recolección y las recetas, están destinados al mapa del mundo de Game mode, un trabajo aparte que está previsto. Hasta que este los lea, se comprueban al importar y nada más los usa:
 
 ```json
 "supplies": [
@@ -712,7 +712,7 @@ Capability API 1.79 permite que un objeto sea arriesgado o una falsificación, y
 - **Una falsificación en la bolsa** se muestra como el objeto por el que se hace pasar en todos los sitios que mira el jugador (la bolsa, el diario, las notificaciones, los combates), y conserva lo que es en realidad. El bloque de inventario del Game Master la marca como `(FAKE: really <name>)` y le pide que la siga llamando por el nombre con el que se muestra.
 - **Descubierta**: `[inventory: action="reveal" item="Bag of Holding" who="Ada"]`, vincularla (al sintonizarla se revela una maldición), usarla (ocurre lo que hace en realidad; cuando eso es nada que las reglas puedan calcular, lo cuenta el Game Master) o vendérsela a un comprador honrado, que dice lo que es en realidad y paga lo que vale eso (su propio `cost`), o la rechaza si no tiene. Un comprador deshonesto acepta una falsificación como lo que parece. A partir de entonces es su objeto verdadero.
 - **Puesta o llevada**: una falsificación hace en la ficha del personaje lo que hace en realidad (sus efectos `worn` o `carried` y sus estadísticas). El primer cambio de inventario tras el cual la ficha muestra un número, o lo que suma una prueba, que no daría el objeto por el que se hace pasar la descubre, y el diario y la pantalla indican lo que era. Una diferencia que solo lee un combate (una resistencia) no la descubre, ni tampoco un cambio solo en la ficha hasta el siguiente cambio de inventario. En un combate, un arma falsa puesta sigue atacando como el arma por la que se hace pasar.
-- Con la confianza de un solo jugador, Peek Prompt muestra la vista del Game Master, incluida la verdad.
+- Con la confianza de un solo jugador, Peek prompt muestra la vista del Game Master, incluida la verdad.
 
 <a id="spotting-fakes"></a>
 

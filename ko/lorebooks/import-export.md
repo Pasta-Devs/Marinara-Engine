@@ -45,11 +45,11 @@ Chub은 성인용 로어북을 필터링할 수 없어 목록에 항상 표시�
 
 1. **Lorebooks** 패널에서 로어북을 클릭해 여세요.
 2. 편집기 헤더에서 **…**(**More actions**(추가 작업))를 클릭한 다음 **Export lorebook**(로어북 내보내기)를 클릭하세요.
-3. **Export Lorebook** 창에서 형식을 고르세요. 브라우저가 파일을 다운로드합니다.
+3. **Export lorebook** 창에서 형식을 고르세요. 브라우저가 파일을 다운로드합니다.
 
 | 형식 | 만들어지는 것 | 쓰는 경우 |
 | --- | --- | --- |
-| **Marinara Native** | 모든 항목 필드와 폴더. 파일 이름은 `.marinara.json`으로 끝납니다. | 로어북을 다른 Marinara 설치본으로 옮길 때. |
+| **Marinara native** | 모든 항목 필드와 폴더. 파일 이름은 `.marinara.json`으로 끝납니다. | 로어북을 다른 Marinara 설치본으로 옮길 때. |
 | **Compatible JSON** | 폴더가 없는 World Info 파일로, 이름이 `.json`으로 끝납니다. Marinara에만 있는 일부 정보는 빠집니다. | 다른 롤플레이 도구. |
 | **Markdown**(마크다운) | 항목마다 `## Name` 제목 하나와 `Keys:` 줄이 들어갑니다. | 텍스트 편집기에서 읽고 편집할 때. |
 | **CSV** | name, keys, content, folder, enabled, constant, probability 열이 있는 스프레드시트. | 스프레드시트에서 여러 항목을 편집할 때. |
@@ -58,10 +58,10 @@ Chub은 성인용 로어북을 필터링할 수 없어 목록에 항상 표시�
 
 1. **Lorebooks** 패널에서 **Import / Export**를 클릭한 다음 **Export**(내보내기)를 클릭하세요.
 2. 원하는 로어북을 하나씩 체크하세요.
-3. 고른 개수가 표시된 **Export**를 클릭하세요. **Export Lorebook** 창이 열립니다.
+3. 고른 개수가 표시된 **Export**를 클릭하세요. **Export lorebook** 창이 열립니다.
 4. 형식을 고르세요. 브라우저가 선택한 형식의 파일을 로어북마다 하나씩 담은 zip 하나를 다운로드합니다. 파일 이름은 `marinara-lorebooks.zip` 등입니다.
 
-로어북을 하나만 선택하면 zip 없이 해당 로어북의 파일을 받습니다. zip을 다시 가져오려면 **Import lorebook** 창에서 가져오세요. 모든 필드와 폴더를 되살리려면 **Marinara Native**를 쓰세요.
+로어북을 하나만 선택하면 zip 없이 해당 로어북의 파일을 받습니다. zip을 다시 가져오려면 **Import lorebook** 창에서 가져오세요. 모든 필드와 폴더를 되살리려면 **Marinara native**를 쓰세요.
 
 <a id="import-entries-from-markdown-or-csv"></a>
 

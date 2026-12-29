@@ -87,7 +87,7 @@ Pola wpisywania wiadomości potrzebują dolnego odstępu wewnętrznego na zewnę
 
 - `packages/client/src/components/chat/ChatInput.tsx`: opakowanie brzmi `mari-chat-input chat-input-container px-3 pb-3`.
 - `packages/client/src/components/chat/ConversationInput.tsx`: opakowanie brzmi `mari-chat-input chat-input-container relative px-2 sm:px-3 pb-3`.
-- `packages/client/src/components/game/GameNarration.tsx`, który zawiera pole wpisywania trybu Game Mode: opakowanie brzmi `pb-[max(0.75rem,var(--mari-bottom-clearance))]`.
+- `packages/client/src/components/game/GameNarration.tsx`, który zawiera pole wpisywania trybu Game mode: opakowanie brzmi `pb-[max(0.75rem,var(--mari-bottom-clearance))]`.
 
 ## Ponowna kompilacja
 

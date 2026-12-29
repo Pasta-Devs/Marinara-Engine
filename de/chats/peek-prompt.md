@@ -1,12 +1,12 @@
-# Peek Prompt: Sieh nach, was die KI bekommen hat
+# Peek prompt: Sieh nach, was die KI bekommen hat
 
-Peek Prompt zeigt genau den Text, den Marinara Engine für eine Antwort an das Modell geschickt hat, oder eine Live-Vorschau der nächsten. Nutze es, wenn eine Antwort nicht deinen Erwartungen entspricht und du wissen willst, was das Modell gesehen hat.
+Peek prompt zeigt genau den Text, den Marinara Engine für eine Antwort an das Modell geschickt hat, oder eine Live-Vorschau der nächsten. Nutze es, wenn eine Antwort nicht deinen Erwartungen entspricht und du wissen willst, was das Modell gesehen hat.
 
 Der Prompt ist der komplette Block aus Anweisungen und Chatverlauf, den Marinara zusammenstellt und abschickt. Das Modell liest ihn und schreibt die Antwort.
 
-## Peek Prompt öffnen
+## Peek prompt öffnen
 
-Das Fenster **Assembled Prompt** (zusammengesetzter Prompt) öffnest du auf zwei Wegen.
+Das Fenster **Assembled prompt** (zusammengesetzter Prompt) öffnest du auf zwei Wegen.
 
 Über eine Nachricht:
 
@@ -29,21 +29,21 @@ Ein Badge neben dem Titel sagt dir, welche Version des Prompts du liest.
 
 | Badge | Bedeutung |
 | --- | --- |
-| **Exact Text Model Request** | Die wörtliche Anfrage, die an das Modell ging. |
-| **Live Preview** | Eine Vorschau, die gerade eben erstellt wurde. |
-| **Raw Messages** | Die rohe Liste der Nachrichten. |
-| **Prompt Preview** | Eine allgemeine Vorschau. |
+| **Exact text model request** | Die wörtliche Anfrage, die an das Modell ging. |
+| **Live preview** | Eine Vorschau, die gerade eben erstellt wurde. |
+| **Raw messages** | Die rohe Liste der Nachrichten. |
+| **Prompt preview** | Eine allgemeine Vorschau. |
 | **Decision test preview** | Ein Prompt mit den Antworten aus einem Entscheidungstest. Er wurde nicht an das Chat-Modell gesendet. |
 
-Darunter kann ein Info-Panel den Dienst und das Modell zeigen, eine geschätzte Token-Zahl und, sobald eine Antwort fertig ist, die echte Token-Zahl des Prompts. Ein Token ist ein kleines Textstück; Modelle zählen in Tokens statt in Wörtern. Außerdem zeigt das Panel Tags für die verwendeten Werte, etwa **Temperature**, **Max Output Tokens**, **Thinking**, **Reasoning**, **Verbosity**, **Service Tier** und **Assistant Prefill**, sowie Sampling-Werte wie **Top P**, **Top K** und **Min P**. Tags wie **Service Tier** und **Assistant Prefill** und die Sampling-Werte sind fortgeschrittene Modelleinstellungen. Am Anfang kannst du sie ignorieren. Ist das erste Modell gescheitert und hat dein Fallback-Modell die Antwort geschrieben, nennt das Panel das gescheiterte Modell und einen kurzen Grund, etwa „key rejected“ oder „rate limited“.
+Darunter kann ein Info-Panel den Dienst und das Modell zeigen, eine geschätzte Token-Zahl und, sobald eine Antwort fertig ist, die echte Token-Zahl des Prompts. Ein Token ist ein kleines Textstück; Modelle zählen in Tokens statt in Wörtern. Außerdem zeigt das Panel Tags für die verwendeten Werte, etwa **Temperature**, **Max output tokens**, **Thinking**, **Reasoning**, **Verbosity**, **Service tier** und **Assistant prefill**, sowie Sampling-Werte wie **Top P**, **Top K** und **Min P**. Tags wie **Service tier** und **Assistant prefill** und die Sampling-Werte sind fortgeschrittene Modelleinstellungen. Am Anfang kannst du sie ignorieren. Ist das erste Modell gescheitert und hat dein Fallback-Modell die Antwort geschrieben, nennt das Panel das gescheiterte Modell und einen kurzen Grund, etwa „key rejected“ oder „rate limited“.
 
 Der Rest ist der Prompt in ausklappbaren Abschnitten, jeder mit seiner eigenen groben Token-Schätzung. Chat-Nachrichten stehen gesammelt unter **Chatverlauf**. Bei einer exakt gespeicherten Anfrage kann der Dienst mehrere Chat-Züge zu einem Block zusammengefasst haben; klapp also jeden Block auf, um den ganzen Text zu sehen. Ein Klick auf eine Abschnittsüberschrift öffnet oder schließt den Abschnitt.
 
 Mancher Text wird in einer bestimmten Tiefe des Chatverlaufs eingefügt: die **Autorennotiz**, World-Info-Einträge mit **@Depth** und der **Tiefen-Prompt** eines Charakters. Steht **Nachbearbeitung der Nachrichten** auf **Anwenden** (Standard), erhält das Modell diesen Text innerhalb der benachbarten Nutzernachricht. Er erscheint deshalb in einer Nachricht von **Du**. Die Prompt-Ansicht kennzeichnet ihn dort mit einer eigenen Überschrift, etwa **Autorennotiz · wird innerhalb deiner Nachricht gesendet**, **World Info @depth 4 · wird innerhalb deiner Nachricht gesendet** oder **Character depth prompt @depth 4 · sent inside this message**. Bei **Nicht anwenden** wird er stattdessen als eigene **System**-Nachricht gesendet. Der Tiefen-Prompt eines Charakters wird mit der auf der Karte eingestellten Rolle eingefügt. Ist dort die Assistentenrolle eingestellt, wird er Teil einer Assistentennachricht oder als eigene Assistentennachricht gesendet.
 
-Eine **Exact Text Model Request** ist die Anfrage, so wie sie für diese Antwort gesendet wurde. Sie wurde gespeichert, bevor irgendetwas lief, was nach der Antwort kam, etwa eine automatische Zusammenfassung oder das Ausblenden von Nachrichten. Deshalb kann sie Nachrichten enthalten, die die nächste Antwort nicht bekommt. Klick auf **Aktuellen Kontext anzeigen**, um den Prompt aus dem Chat in seinem jetzigen Stand zusammenzustellen, ohne ihn zu senden. Klick auf **Gesendete Anfrage anzeigen**, um zurückzukehren.
+Eine **Exact text model request** ist die Anfrage, so wie sie für diese Antwort gesendet wurde. Sie wurde gespeichert, bevor irgendetwas lief, was nach der Antwort kam, etwa eine automatische Zusammenfassung oder das Ausblenden von Nachrichten. Deshalb kann sie Nachrichten enthalten, die die nächste Antwort nicht bekommt. Klick auf **Aktuellen Kontext anzeigen**, um den Prompt aus dem Chat in seinem jetzigen Stand zusammenzustellen, ohne ihn zu senden. Klick auf **Gesendete Anfrage anzeigen**, um zurückzukehren.
 
-In einem Individual-Gruppenchat in Roleplay mit eingeschaltetem **Public Faces der anderen** und mehr als einem aktiven Charakter zeigt eine Live-Vorschau das Public Face jedes aktiven Charakters dort, wo die nächste Antwort sie bekommt, und ein Hinweis weist darauf hin. Im eigenen Zug eines Charakters fehlt sein eigenes Public Face. Öffne Peek Prompt also bei der neuesten Antwort, um genau zu sehen, was dieser Charakter bekommen hat. Ist Advanced Memory an, zeigt die Vorschau stattdessen den Zug des ersten aktiven Charakters, ohne dessen eigenes Public Face. Siehe [Gruppenchats und Gruppen-Conversations](group-chats.md).
+In einem Individual-Gruppenchat in Roleplay mit eingeschaltetem **Public faces der anderen** und mehr als einem aktiven Charakter zeigt eine Live-Vorschau das Public face jedes aktiven Charakters dort, wo die nächste Antwort sie bekommt, und ein Hinweis weist darauf hin. Im eigenen Zug eines Charakters fehlt sein eigenes Public face. Öffne Peek prompt also bei der neuesten Antwort, um genau zu sehen, was dieser Charakter bekommen hat. Ist Advanced memory an, zeigt die Vorschau stattdessen den Zug des ersten aktiven Charakters, ohne dessen eigenes Public face. Siehe [Gruppenchats und Gruppen-Conversations](group-chats.md).
 
 ### Den Prompt kopieren
 
@@ -68,11 +68,11 @@ Wo es hilft, springt ein Link zu der Einstellung, die du ändern solltest, etwa 
 
 ## Eine unerwartete Antwort analysieren
 
-Öffne **Assembled Prompt** und prüf:
+Öffne **Assembled prompt** und prüf:
 
 - **Fehlende Informationen.** Steht ein Lorebook-Eintrag, eine Erinnerung oder ein Detail der Persona in keinem Abschnitt, hat das Modell es nie gesehen.
-- **Parameter-Tags.** Ein hoher Wert bei **Temperature** kann Antworten zufällig machen, ein niedriger bei **Max Output Tokens** kann sie abschneiden.
-- **Chat History.** Prüf, ob die erwarteten Nachrichten da sind, in der richtigen Reihenfolge.
+- **Parameter-Tags.** Ein hoher Wert bei **Temperature** kann Antworten zufällig machen, ein niedriger bei **Max output tokens** kann sie abschneiden.
+- **Chat history.** Prüf, ob die erwarteten Nachrichten da sind, in der richtigen Reihenfolge.
 - **Token-Zahl.** Ein großer Prompt kann ältere Nachrichten aus dem Limit des Modells drängen.
 
 Behebe dann die Ursache: Überarbeite eine Charakterkarte, pass einen Lorebook-Eintrag an oder ändere eine Generierungseinstellung. Siehe [Generierungsparameter](../prompts/generation-parameters.md).
@@ -82,9 +82,9 @@ Die Vorgabe hinter einer gelenkten Antwort liest du über **Stored guidance** (g
 <a id="testing-decision-statements"></a>
 ## Entscheidungsaussagen testen
 
-Ein [Decision-Modell](../connections/decision-models.md) beantwortet Ja-Nein-Fragen für Funktionen wie Lorebooks. Mit **Decision diagnostics** (Entscheidungsdiagnose) in Peek Prompt prüfst und testest du diese Fragen für den aktuellen Chat.
+Ein [Decision-Modell](../connections/decision-models.md) beantwortet Ja-Nein-Fragen für Funktionen wie Lorebooks. Mit **Decision diagnostics** (Entscheidungsdiagnose) in Peek prompt prüfst und testest du diese Fragen für den aktuellen Chat.
 
-1. Öffne Peek Prompt und such **Decision diagnostics**.
+1. Öffne Peek prompt und such **Decision diagnostics**.
 2. Öffnest du den Bereich oder klickst du auf **Preview inputs** (Eingaben ansehen), werden die Anfrageinhalte vorbereitet, ohne ein Modell zu fragen. Klapp **Prepared request bodies** (vorbereitete Anfrageinhalte) auf, um die jüngsten Nachrichten, die aufgelösten Aussagen, die Optionen und das Anfrageformat zu sehen.
 3. Klick auf **Test decisions** (Entscheidungen testen), um deinem Decision-Modell die zulässigen Fragen zu stellen.
 
@@ -96,9 +96,9 @@ Nach einem Test verwendet der Prompt darunter die Antworten des Tests. Klick auf
 
 Wenn es nicht funktioniert hat: **Could not prepare the decision test. Check the chat connection and try again.** Prüf, ob der Chat ein funktionierendes Modell hat, und versuch es dann erneut.
 
-Tests verwenden den aktuellen Chat und die aktuellen Einstellungen, auch wenn du Peek Prompt über eine ältere Antwort geöffnet hast. Sie bauen die ursprünglichen Entscheidungsanfragen nicht nach. Sie decken Prompt-Aussagen und Lorebook-Entscheidungen ab, nicht die Agentenaktivierung oder Entscheidungen nach der Antwort.
+Tests verwenden den aktuellen Chat und die aktuellen Einstellungen, auch wenn du Peek prompt über eine ältere Antwort geöffnet hast. Sie bauen die ursprünglichen Entscheidungsanfragen nicht nach. Sie decken Prompt-Aussagen und Lorebook-Entscheidungen ab, nicht die Agentenaktivierung oder Entscheidungen nach der Antwort.
 
-Ist **Use Decision model** (Entscheidungsmodell verwenden) für Advanced Memory eingeschaltet (die Langzeitgedächtnis-Funktion von Marinara, siehe [Advanced Memory Recall](../agents/advanced-memory.md)), zeigt das Panel außerdem **Advanced Memory activity** (Advanced-Memory-Aktivität). Diese gespeicherten Berichte zeigen den letzten Abruf und die letzte Prüfung auf ein Szenenende mit Modell, Zeit, Werten, Auswahl und Fallback-Status. Sie beschreiben vergangene Aufrufe, nicht die aktuelle Vorschau, und können auch erscheinen, wenn der Prompt keine Entscheidungsaussagen enthält. Kompatible Swipes können einen früheren Abrufbericht wiederverwenden. Jeder Bericht behält bis zu 128 Ergebnisse, ausgewählte zuerst, und zählt den Rest. Neue Berichte erscheinen nach dem nächsten zulässigen Aufruf des Decision-Modells. Ihre Anzeige stellt keine Modellanfragen.
+Ist **Use decision model** (Entscheidungsmodell verwenden) für Advanced memory eingeschaltet (die Langzeitgedächtnis-Funktion von Marinara, siehe [Advanced memory recall](../agents/advanced-memory.md)), zeigt das Panel außerdem **Advanced memory activity** (Advanced-Memory-Aktivität). Diese gespeicherten Berichte zeigen den letzten Abruf und die letzte Prüfung auf ein Szenenende mit Modell, Zeit, Werten, Auswahl und Fallback-Status. Sie beschreiben vergangene Aufrufe, nicht die aktuelle Vorschau, und können auch erscheinen, wenn der Prompt keine Entscheidungsaussagen enthält. Kompatible Swipes können einen früheren Abrufbericht wiederverwenden. Jeder Bericht behält bis zu 128 Ergebnisse, ausgewählte zuerst, und zählt den Rest. Neue Berichte erscheinen nach dem nächsten zulässigen Aufruf des Decision-Modells. Ihre Anzeige stellt keine Modellanfragen.
 
 ## Verwandte Anleitungen
 

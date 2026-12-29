@@ -36,8 +36,8 @@ Twoje obrazy, dźwięki i inne pliki leżą we własnych folderach obok folderu 
 | `gallery` | Obrazy z galerii |
 | `fonts` | Dodane własne czcionki |
 | `knowledge-sources` | Pliki wgrane dla agentów wiedzy |
-| `game-assets` | Zasoby trybu Game Mode |
-| `game-scene-videos` | Filmy scen w trybie Game Mode |
+| `game-assets` | Zasoby trybu Game mode |
+| `game-scene-videos` | Filmy scen w trybie Game mode |
 | `package-data` | Pliki zainstalowanych agentów, po jednym folderze na agenta, na przykład klipy i dźwięki z połączeń oraz pamięć długoterminowa |
 | `custom-emojis` | Własne obrazki emoji |
 | `custom-stickers` | Własne obrazki naklejek |
@@ -45,7 +45,7 @@ Twoje obrazy, dźwięki i inne pliki leżą we własnych folderach obok folderu 
 | `conversation-call-character-videos`, `long-term-memory` | Klipy z połączeń i pamięć długoterminowa ze starszych wersji tych agentów |
 | `lorebooks/images`, `prompts/images`, `agents/images`, `connections/images` | Obrazy dołączone do lorebooków, presetów, agentów i kont |
 
-W folderze danych leżą też folder `backups/` (twoje [automatyczne kopie zapasowe](backup-and-restore.md#automatic-backups)), plik z kluczem szyfrowania oraz folder `capability-packages/` z agentami zainstalowanymi z **Agent Organizer** (zobacz [Repozytoria agentów i rozszerzenia zewnętrzne](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)). Dane logowania i zalogowanych przeglądarek są w plikach `.remote-login.json` i `.remote-sessions.json`, a odcisk sekretu administratora w pliku `.admin-secret.json`. Przycisk **Download Backup** (pobranie kopii zapasowej) obejmuje każdy folder z tabeli, folder `storage` i plik z kluczem. Programiści mogą przeczytać [Przechowywanie danych w plikach](../development/file-storage.md).
+W folderze danych leżą też folder `backups/` (twoje [automatyczne kopie zapasowe](backup-and-restore.md#automatic-backups)), plik z kluczem szyfrowania oraz folder `capability-packages/` z agentami zainstalowanymi z **Agent organizer** (zobacz [Repozytoria agentów i rozszerzenia zewnętrzne](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)). Dane logowania i zalogowanych przeglądarek są w plikach `.remote-login.json` i `.remote-sessions.json`, a odcisk sekretu administratora w pliku `.admin-secret.json`. Przycisk **Download backup** (pobranie kopii zapasowej) obejmuje każdy folder z tabeli, folder `storage` i plik z kluczem. Programiści mogą przeczytać [Przechowywanie danych w plikach](../development/file-storage.md).
 
 <a id="keep-the-encryption-key-file"></a>
 
@@ -63,7 +63,7 @@ W aplikacji na iPhone'a i iPada klucz jest w pęku kluczy urządzenia, czyli tam
 
 ## Skopiuj dane z Androida
 
-W systemie Android folder danych leży w pamięci aplikacji, do której nie masz dostępu bez uprawnień roota, więc nie możesz go skopiować. Dotyczy to zarówno aplikacji na system Android, jak i środowiska Termux. Użyj **Settings → Data → Backup & Restore → Download Backup** (ustawienia, dane, kopia zapasowa i przywracanie, pobranie kopii zapasowej). Plik `.zip` zawiera plik `.encryption-key`, jeśli on istnieje. Zobacz [Kopia zapasowa i przywracanie danych aplikacji Marinara](backup-and-restore.md).
+W systemie Android folder danych leży w pamięci aplikacji, do której nie masz dostępu bez uprawnień roota, więc nie możesz go skopiować. Dotyczy to zarówno aplikacji na system Android, jak i środowiska Termux. Użyj **Settings → Data → Backup & restore → Download backup** (ustawienia, dane, kopia zapasowa i przywracanie, pobranie kopii zapasowej). Plik `.zip` zawiera plik `.encryption-key`, jeśli on istnieje. Zobacz [Kopia zapasowa i przywracanie danych aplikacji Marinara](backup-and-restore.md).
 
 Automatyczne kopie zapasowe trafiają do tej samej pamięci aplikacji. Odinstalowanie lub zresetowanie aplikacji może usunąć je razem z bieżącymi danymi, więc trzymaj kopię w innym miejscu.
 

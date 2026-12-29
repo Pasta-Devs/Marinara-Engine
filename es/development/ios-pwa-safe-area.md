@@ -87,7 +87,7 @@ Las entradas de chat necesitan relleno inferior en su contenedor exterior para u
 
 - `packages/client/src/components/chat/ChatInput.tsx`: el contenedor dice `mari-chat-input chat-input-container px-3 pb-3`.
 - `packages/client/src/components/chat/ConversationInput.tsx`: el contenedor dice `mari-chat-input chat-input-container relative px-2 sm:px-3 pb-3`.
-- `packages/client/src/components/game/GameNarration.tsx`, que contiene la entrada de Game Mode: el contenedor dice `pb-[max(0.75rem,var(--mari-bottom-clearance))]`.
+- `packages/client/src/components/game/GameNarration.tsx`, que contiene la entrada de Game mode: el contenedor dice `pb-[max(0.75rem,var(--mari-bottom-clearance))]`.
 
 ## Reconstrucción
 

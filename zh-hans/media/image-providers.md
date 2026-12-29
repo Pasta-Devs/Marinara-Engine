@@ -23,7 +23,7 @@ API 密钥是服务给你的一串秘密代码，Marinara 靠它使用你的账�
 把某个图像模型设为 **Images** 这项工作之后，就可以在聊天里要图了。
 
 1. 把 Illustrator 智能体添加到一个 Roleplay(角色扮演) 聊天里。见 [Illustrator 智能体](illustrator-agent.md)。
-2. 打开 **Chat Settings**(聊天设置)，展开 **Gallery**(图库)，点击 **Illustrate**(生成插图)。
+2. 打开 **Chat settings**(聊天设置)，展开 **Gallery**(图库)，点击 **Illustrate**(生成插图)。
 3. 等 **Generating...** 结束。图片会出现在 Gallery 里。
 
 在 Roleplay 聊天里，也可以用 `/illustrate` 命令。见[斜杠命令](../chats/slash-commands.md)。
@@ -80,7 +80,7 @@ API 密钥是服务给你的一串秘密代码，Marinara 靠它使用你的账�
 
 GPT Image 2.6 要通过 **OpenAI** 账号使用。**GPT Image 2.6 Flare** 是速度更快的模型。**GPT Image 2.6 Sunburst** 画质更高，多次编辑时也更稳定。两者支持的尺寸和透明背景都与 GPT Image 2.5 相同，**Image quality**(图像质量) 可以一直调到 **Max**(最高) 档。
 
-这个模型在作画之前会先规划每张图片。想让它少规划一些，就在图像模型的 **Custom Parameters**(自定义参数) 里加上 `{"complexity": "low"}` 或 `{"complexity": "medium"}`。默认值是 `high`。复杂度越高，耗时可能越长，编辑时也可能改动超出你要求的范围。
+这个模型在作画之前会先规划每张图片。想让它少规划一些，就在图像模型的 **Custom parameters**(自定义参数) 里加上 `{"complexity": "low"}` 或 `{"complexity": "medium"}`。默认值是 `high`。复杂度越高，耗时可能越长，编辑时也可能改动超出你要求的范围。
 
 GPT Image 2.6 还能生成一小段循环播放的 GIF。只有在某个功能或下载的智能体提供 GIF 时，Marinara 才会请求生成：
 
@@ -133,7 +133,7 @@ Marinara 会加载 Atlas Cloud 当前的文生图和图生图模型目录。加�
 
 在 [fal.ai](https://fal.ai/dashboard/keys) 创建 API 密钥。初始列表提供 `fal-ai/flux/schnell` 和 `fal-ai/flux/dev`。也可以输入其他文生图端点 ID，只要输入和输出兼容就行。账号 **⋯** 菜单里的 **Test** 只检查配置。**Test image** 会发送真实请求，消耗 fal.ai 额度。
 
-Marinara 发送提示词和尺寸，然后下载返回的第一张图像。负面提示词会以文字形式追加。模型选项（例如 `seed`、`num_inference_steps` 或 `image_size`）用 **Custom Parameters** 设置。它使用同步的文生图请求，不发送参考图，也不会恢复中断的任务。见该模型的 [API 参考](https://fal.ai/models/fal-ai/flux/schnell/api)。
+Marinara 发送提示词和尺寸，然后下载返回的第一张图像。负面提示词会以文字形式追加。模型选项（例如 `seed`、`num_inference_steps` 或 `image_size`）用 **Custom parameters** 设置。它使用同步的文生图请求，不发送参考图，也不会恢复中断的任务。见该模型的 [API 参考](https://fal.ai/models/fal-ai/flux/schnell/api)。
 
 ### SpicyAPI
 
@@ -141,13 +141,13 @@ Marinara 发送提示词和尺寸，然后下载返回的第一张图像。负�
 
 请选择 **SpicyAPI** 服务。不要用 **OpenAI** 或 OpenAI 兼容账号搭配 SpicyAPI 的地址。SpicyAPI 的 OpenAI 风格地址只处理文本。
 
-每个模型接受的设置各不相同。Marinara 会向 SpicyAPI 查询模型接受哪些设置，并且只发送这些设置，选用模型提供的最接近的尺寸形式（宽高比、宽和高，或者固定尺寸）。如果模型没有负面提示词字段，负面提示词会追加到提示词末尾。其他选项（例如 `seed`、`resolution` 或 `loras`）用 **Custom Parameters** 设置。
+每个模型接受的设置各不相同。Marinara 会向 SpicyAPI 查询模型接受哪些设置，并且只发送这些设置，选用模型提供的最接近的尺寸形式（宽高比、宽和高，或者固定尺寸）。如果模型没有负面提示词字段，负面提示词会追加到提示词末尾。其他选项（例如 `seed`、`resolution` 或 `loras`）用 **Custom parameters** 设置。
 
 每张图像都是一个任务。Marinara 会等待，大约一分钟后回头查询，然后下载结果。如果连接中断，它会接着处理同一个任务，而不是花钱重新开一个。编辑模型（ID 以 `/edit` 结尾）会收到你的参考图。SpicyAPI 每张图最大接受 1 MB、每次请求合计最大 2 MB，所以 Marinara 会缩小较大的图像，并舍弃放不下的多余图像。
 
 ### SwarmUI
 
-SwarmUI 可以把 ComfyUI 任务分配到自己的队列中处理。没有账号体系的本地服务器不需要密钥。如果你的服务器要求账号，就把 Swarm Auth Token 粘贴到 **API key**。模型列表显示的是 SwarmUI 服务器上的模型。
+SwarmUI 可以把 ComfyUI 任务分配到自己的队列中处理。没有账号体系的本地服务器不需要密钥。如果你的服务器要求账号，就把 Swarm Auth token 粘贴到 **API key**。模型列表显示的是 SwarmUI 服务器上的模型。
 
 **ComfyUI workflow (optional)**(ComfyUI 工作流，可选) 输入框可以留空。留空就使用 SwarmUI 自己的图像设置，也可以粘贴一份工作流（见下文）。在 **Local image defaults** 里开启 **Save images in SwarmUI**(在 SwarmUI 中保存图像)，每张图像还会另外保存在 SwarmUI 的输出文件夹里。无论哪种方式，Marinara 都会保留自己的一份副本。
 
@@ -233,7 +233,7 @@ NovelAI 还有 **Background dataset for backgrounds**(背景图使用背景数�
 
 请求 NovelAI 时会使用它自己的标签 `transparent background, alpha transparency`，不附加纯色背景的备用方案，因为使用标签的模型会把它理解为要画出来的内容。
 
-如果兼容 OpenAI 的服务器需要专用的透明背景选项，可以通过 **Custom Parameters** 传入，例如 `"background": "transparent"`。
+如果兼容 OpenAI 的服务器需要专用的透明背景选项，可以通过 **Custom parameters** 传入，例如 `"background": "transparent"`。
 
 ## 参考图支持因服务而异
 
@@ -258,7 +258,7 @@ NovelAI 的精确参考图可以在 V4.5 和 V5 模型上使用，比如 `nai-di
 
 想限制这项开销，在连接的 NovelAI 设置里设置 **Reference pictures per image**(每张生成图片的参考图数)。留空表示不限。风格参考图也计入其中。聊天图片（Illustrator、自拍、Regenerate）的参考图超过上限时，Marinara 会先丢弃世界书图片，再丢弃 Maps 地点图片，然后丢弃服装图片，尽可能保留角色自己的图片。使用该连接的其他功能，例如 Game mode 和智能体包，会保留列表最前面的图片，丢弃其余图片。上限为 0 时不发送任何参考图。
 
-在 V5 上，聊天图片（Illustrator、自拍、Regenerate）会告诉 NovelAI 每张参考图的用途。头像、Character Sheet 或变身形态图片说明角色是谁，因此发送时会关闭 **Prefer same outfit**(优先保持相同服装)，使用提示词里描述的衣服。发送当前穿着的服装图片时，Marinara 则会开启 **Prefer same outfit**，让角色保持穿着这套服装。衣橱里标为 **Only the outfit**(仅服装) 的图片，会作为 NovelAI 的 Outfit 参考图发送，只提取衣服，不提取脸部。提示词提到衣服时，即使只有一两个词，效果也最好：提示词完全不写衣着时，NovelAI 仍会复制参考图里的服装。地点和世界书图片保持原有设置。
+在 V5 上，聊天图片（Illustrator、自拍、Regenerate）会告诉 NovelAI 每张参考图的用途。头像、Character sheet 或变身形态图片说明角色是谁，因此发送时会关闭 **Prefer same outfit**(优先保持相同服装)，使用提示词里描述的衣服。发送当前穿着的服装图片时，Marinara 则会开启 **Prefer same outfit**，让角色保持穿着这套服装。衣橱里标为 **Only the outfit**(仅服装) 的图片，会作为 NovelAI 的 Outfit 参考图发送，只提取衣服，不提取脸部。提示词提到衣服时，即使只有一两个词，效果也最好：提示词完全不写衣着时，NovelAI 仍会复制参考图里的服装。地点和世界书图片保持原有设置。
 
 **Character references without their art style**(仅参考角色，不参考画风) 会把这些图片作为 NovelAI 的 Character 参考图发送，代替 Character & Style，让图片提供角色身份和穿着，由提示词的风格标签决定画风。它也适用于在角色衣橱里生成服装时发送的头像图片，以及 Otome Hearth 等智能体包绘制的角色。它默认关闭，仅对 V5 生效。
 
@@ -266,7 +266,7 @@ NovelAI 的精确参考图可以在 V4.5 和 V5 模型上使用，比如 `nai-di
 
 ## 图片和视频请求排队
 
-**Queue image and video requests**(媒体生成请求排队) 开关位于 **Settings → Images & Video → Overall Generations**(设置 → 图像与视频 → 通用生成设置)。默认开启。
+**Queue image and video requests**(媒体生成请求排队) 开关位于 **Settings → Images & video → Overall generations**(设置 → 图像与视频 → 通用生成设置)。默认开启。
 
 开启时，Marinara 用两条独立的队列：每个图像账号的图像任务一次只发一个，每个视频账号的视频任务也一次只发一个。同一个账号的图像和视频可以同时进行。所有会请求图像或视频的功能都适用：Illustrator、追踪器、命令、Gallery、Game 素材，以及 Slurp 等下载的智能体。地址和 API 密钥都相同的两个模型共用一条队列。不同的账号仍然可以同时工作。NovelAI 的任务之间还会稍作停顿；NovelAI 回复正忙时，Marinara 会等一会儿再重试两次。
 

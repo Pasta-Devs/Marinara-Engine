@@ -67,7 +67,7 @@ AppImage는 앱 전체가 들어 있는 파일 하나입니다. 시스템에는 
 - **Start fresh**(새로 시작)를 고르면 비어 있는 새 Marinara가 열립니다.
 - **Bring my data**(내 데이터 가져오기)를 고르면 이미 쓰고 있는 설치에서 캐릭터, 채팅, 연결, 설정을 복사합니다. 단계는 아래에서 설명합니다.
 
-앱은 자체 데이터가 아직 없을 때만 이 질문을 합니다. 데이터를 나중에 옮기거나 다른 컴퓨터에서 옮기려면, 데이터가 있는 Marinara에서 **Download Backup**(백업 다운로드)을 쓴 다음 이 앱에서 **Import Profile**(프로필 가져오기)을 쓰세요. [Marinara 백업과 복원](../data/backup-and-restore.md)을 참고하세요.
+앱은 자체 데이터가 아직 없을 때만 이 질문을 합니다. 데이터를 나중에 옮기거나 다른 컴퓨터에서 옮기려면, 데이터가 있는 Marinara에서 **Download backup**(백업 다운로드)을 쓴 다음 이 앱에서 **Import profile**(프로필 가져오기)을 쓰세요. [Marinara 백업과 복원](../data/backup-and-restore.md)을 참고하세요.
 
 <a id="bring-your-data-from-an-earlier-install"></a>
 
@@ -123,13 +123,13 @@ AppImage는 앱 전체가 들어 있는 파일 하나입니다. 시스템에는 
 
 이 컴퓨터에서 모델을 실행한다면 **Hardware acceleration**을 꺼서 그래픽 카드의 메모리를 모델에 남겨 두세요. 그러면 프로세서가 창을 그리므로, 앱이 [**Reduce motion and effects**](../appearance/appearance-settings.md#other-app-style-controls)(앰비언트 애니메이션 및 효과 줄이기)도 켭니다. 이 Marinara를 여는 다른 기기도 이 설정을 함께 씁니다.
 
-효과를 유지하려면 **Settings → Appearance → App Style**(설정 → 모양 → 앱 스타일)에서 **Reduce motion and effects**를 끄세요. 앱은 다음에 **Hardware acceleration**을 끌 때만 이 설정을 다시 켭니다. **Hardware acceleration**을 다시 켜면 효과도 돌아옵니다. 단, 설정을 직접 바꾼 경우에는 그대로 둡니다.
+효과를 유지하려면 **Settings → Appearance → App style**(설정 → 모양 → 앱 스타일)에서 **Reduce motion and effects**를 끄세요. 앱은 다음에 **Hardware acceleration**을 끌 때만 이 설정을 다시 켭니다. **Hardware acceleration**을 다시 켜면 효과도 돌아옵니다. 단, 설정을 직접 바꾼 경우에는 그대로 둡니다.
 
 Linux 데스크톱에 아이콘이 보이지 않는다면 앱을 한 번 더 시작하세요. 그러면 창이 다시 나타납니다. 종료하려면 <kbd>Ctrl</kbd>+<kbd>Q</kbd>를 누르세요.
 
-앱 아이콘을 바꾸려면 **Settings → Appearance → App Style**의 [**App icon**](../appearance/appearance-settings.md#app-icon)(앱 아이콘)을 쓰세요. macOS 메뉴 막대의 아이콘은 바뀌지 않습니다.
+앱 아이콘을 바꾸려면 **Settings → Appearance → App style**의 [**App icon**](../appearance/appearance-settings.md#app-icon)(앱 아이콘)을 쓰세요. macOS 메뉴 막대의 아이콘은 바뀌지 않습니다.
 
-메뉴와 앱 자체 메시지는 **Settings → General → App Behavior → Language**(설정 → 일반 → 앱 동작 → 언어)에서 고른 언어로 표시됩니다.
+메뉴와 앱 자체 메시지는 **Settings → General → App behavior → Language**(설정 → 일반 → 앱 동작 → 언어)에서 고른 언어로 표시됩니다.
 
 <a id="update-the-app"></a>
 
@@ -148,9 +148,9 @@ Linux 데스크톱에 아이콘이 보이지 않는다면 앱을 한 번 더 시
 
 ## 프리릴리스 채널로 바꾸기
 
-앱에는 최신 릴리스인 **Latest Stable**이 들어 있습니다. **Staging/UAT** 같은 프리릴리스 브랜치로 바꾸면 새 기능을 출시 전에 써 볼 수 있습니다. 프리릴리스 빌드는 완성되지 않았을 수 있습니다.
+앱에는 최신 릴리스인 **Latest stable**이 들어 있습니다. **Staging/UAT** 같은 프리릴리스 브랜치로 바꾸면 새 기능을 출시 전에 써 볼 수 있습니다. 프리릴리스 빌드는 완성되지 않았을 수 있습니다.
 
-1. **Settings → Advanced → Server & Updates**(설정 → 고급 → 서버 및 업데이트)를 열고 **Release Channel**(릴리스 채널)을 찾습니다.
+1. **Settings → Advanced → Server & updates**(설정 → 고급 → 서버 및 업데이트)를 열고 **Release channel**(릴리스 채널)을 찾습니다.
 2. 채널을 고릅니다. 아래 줄에 그 채널이 무엇인지 나옵니다.
 3. **Switch channel**(채널 바꾸기)을 클릭한 다음, 앱의 질문에서 **Accept**(수락)를 클릭합니다.
 4. **Restart now**(지금 다시 시작)를 클릭합니다. 다음에 앱을 시작할 때 바꾸려면 **Later**(나중에)를 클릭합니다.
@@ -167,13 +167,13 @@ Linux 데스크톱에 아이콘이 보이지 않는다면 앱을 한 번 더 시
 
 <a id="go-back-to-latest-stable"></a>
 
-### Latest Stable로 돌아가기
+### Latest stable로 돌아가기
 
-**Release Channel**에서 **Latest Stable**을 고르고 **Switch channel**을 클릭한 다음 앱을 다시 시작합니다. 다음에 시작할 때 앱이 채널의 파일을 지웁니다.
+**Release channel**에서 **Latest stable**을 고르고 **Switch channel**을 클릭한 다음 앱을 다시 시작합니다. 다음에 시작할 때 앱이 채널의 파일을 지웁니다.
 
-채널이 이미 데이터를 새로운 저장 형식으로 저장했다면, Latest Stable은 그 데이터를 열 수 없으므로 앱이 되돌아가기를 거부합니다. Latest Stable이 따라잡을 때까지 그 채널에 머물거나, `storage-backups`의 사본을 복원하세요.
+채널이 이미 데이터를 새로운 저장 형식으로 저장했다면, Latest stable은 그 데이터를 열 수 없으므로 앱이 되돌아가기를 거부합니다. Latest stable이 따라잡을 때까지 그 채널에 머물거나, `storage-backups`의 사본을 복원하세요.
 
-채널의 빌드가 실패하거나 시작되지 않으면, Marinara는 그번 시작에는 Latest Stable로 실행하고 이유를 알려 준 다음 다음 시작 때 다시 시도합니다. 채널과 [소스 모드](#let-professor-mari-change-marinaras-own-code)는 동시에 켤 수 없습니다. 채널로 바꾸면 소스 모드가 꺼집니다.
+채널의 빌드가 실패하거나 시작되지 않으면, Marinara는 그번 시작에는 Latest stable로 실행하고 이유를 알려 준 다음 다음 시작 때 다시 시도합니다. 채널과 [소스 모드](#let-professor-mari-change-marinaras-own-code)는 동시에 켤 수 없습니다. 채널로 바꾸면 소스 모드가 꺼집니다.
 
 <a id="find-your-data-and-settings"></a>
 
@@ -228,7 +228,7 @@ Windows에서는 두 번째 드라이브에 만든 새 폴더가 그 위치의 �
    HOST=0.0.0.0
    ```
 
-3. Marinara의 **Settings → Advanced → Server & Updates**(설정 → 고급 → 서버 및 업데이트)에서 **Restart Server**(서버 재시작)를 클릭하세요.
+3. Marinara의 **Settings → Advanced → Server & updates**(설정 → 고급 → 서버 및 업데이트)에서 **Restart server**(서버 재시작)를 클릭하세요.
 4. 로그인을 설정하세요. [원격 접근](../REMOTE_ACCESS.md#option-1-login-recommended)을 참고하세요.
 
 그러면 **Settings → Advanced → Access**(설정 → 고급 → 접근)에 휴대폰에서 열 주소와 그 주소의 QR 코드가 표시됩니다. 나머지 단계는 [휴대폰이나 태블릿에서 접속하기](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet)를 참고하세요.
@@ -314,11 +314,11 @@ Professor Mari에게 Marinara 자체 코드의 변경을 부탁하세요. 버튼
 - **Professor Mari**는 프로그램 파일을 읽거나 바꿀 수 없고, 셸 명령을 실행하거나 라이브러리를 설치할 수도 없습니다. [소스 모드](#let-professor-mari-change-marinaras-own-code)를 켜기 전에는 앱에 Professor Mari가 바꿀 수 있는 프로그램 파일이 없습니다. 캐릭터, 페르소나, 로어북, 프리셋은 똑같이 만들고 편집할 수 있습니다.
 - **Claude (Subscription)** 계정에는 바탕이 되는 프로그램인 Claude Code에 로그인되어 있지 않은 동안 **Sign in**(로그인) 버튼이 있습니다. 이 버튼은 앱 자체 창에만 표시되고 브라우저에는 표시되지 않습니다.
 - **Claude Code**는 앱에 들어 있지 않습니다. 컴퓨터에 있는 Claude Code가 충분히 새로우면 Marinara는 그것을 씁니다. 그렇지 않으면 계정을 처음 테스트하거나 사용할 때 자체 사본을 다운로드합니다. [Marinara의 Claude Code 다운로드](../connections/subscription-clis.md#when-marinara-downloads-claude-code)를 참고하세요.
-- **Intel 프로세서를 쓰는 Mac에서는** Memory Recall(기억 회상), 음성 인식, 음성 합성, 아바타의 감정 판독기에 쓰는 작은 로컬 모델이 실행되지 않습니다. 앞의 세 가지는 대신 서비스 계정을 쓸 수 있습니다.
+- **Intel 프로세서를 쓰는 Mac에서는** Memory recall(기억 회상), 음성 인식, 음성 합성, 아바타의 감정 판독기에 쓰는 작은 로컬 모델이 실행되지 않습니다. 앞의 세 가지는 대신 서비스 계정을 쓸 수 있습니다.
 - **Speech-to-text**(음성-텍스트 변환), 즉 채팅 입력란의 마이크 버튼은 앱 창에서 작동하지 않습니다. 트레이 아이콘 메뉴에서 **Open in browser**를 고른 다음, Chrome이나 Safari처럼 이 기능을 지원하는 브라우저에서 음성으로 입력하세요. Mac에서는 앱이 마이크를 전혀 쓸 수 없습니다.
 - **맞춤법 검사**는 Windows와 Linux에서 시스템 언어를 따르며, 영어, 프랑스어, 독일어, 힌디어, 한국어, 폴란드어, 포르투갈어, 러시아어, 스페인어에서는 인터넷 연결 없이 작동합니다. 그 밖의 언어는 Linux에서 맞춤법 검사를 쓸 수 없고, Windows에서는 해당 언어가 설치되어 있으면 Windows의 자체 맞춤법 검사를 씁니다. macOS는 자체 맞춤법 검사를 씁니다.
 - **마우스 오른쪽 버튼**으로 밑줄이 그어진 단어를 클릭하면 제안된 단어나 **Add to dictionary**(사전에 추가)를 고를 수 있습니다. macOS와 Windows에서는 **Add to dictionary**가 다른 프로그램이 사용하는 시스템 사전에도 단어를 추가합니다. 어느 텍스트 입력란에서든 마우스 오른쪽 버튼으로 클릭하면 **Cut**(잘라내기), **Copy**, **Paste**(붙여넣기)가 나옵니다.
-- **업데이트**는 앱이 직접 합니다. **Settings**에는 **Release Channel**(릴리스 채널)은 있지만 **Apply Update**(업데이트 적용)는 없습니다. [프리릴리스 채널로 바꾸기](#switch-to-a-pre-release-channel)를 참고하세요.
+- **업데이트**는 앱이 직접 합니다. **Settings**에는 **Release channel**(릴리스 채널)은 있지만 **Apply update**(업데이트 적용)는 없습니다. [프리릴리스 채널로 바꾸기](#switch-to-a-pre-release-channel)를 참고하세요.
 
 ## 앱 제거하기
 

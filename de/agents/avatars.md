@@ -1,16 +1,16 @@
 # 2D- und 3D-Avatare
 
-Zwei herunterladbare Agenten geben Charakteren und Personas einen animierten Avatar, der reagiert, während eine Antwort eintrifft. **2D Avatars** (2D-Avatare) zeigt Sprites im PNGTuber-Stil oder Mesh-Avatare. **3D Avatars** (3D-Avatare) zeigt VRM-, MMD-PMX-, GLB- und FBX-Modelle. Die Gesichter folgen der Antwort, und die Münder bewegen sich mit dem Text oder mit der Sprachausgabe (Text to Speech).
+Zwei herunterladbare Agenten geben Charakteren und Personas einen animierten Avatar, der reagiert, während eine Antwort eintrifft. **2D Avatars** (2D-Avatare) zeigt Sprites im PNGTuber-Stil oder Mesh-Avatare. **3D Avatars** (3D-Avatare) zeigt VRM-, MMD-PMX-, GLB- und FBX-Modelle. Die Gesichter folgen der Antwort, und die Münder bewegen sich mit dem Text oder mit der Sprachausgabe (Text to speech).
 
 Live2D-Modelle werden nicht unterstützt. Die Lizenz von Live2D verlangt selbst für kostenlose Open-Source-Apps eine eigene Vereinbarung, und die Live2D-Laufzeitumgebung kann nicht mit Marinara Engine ausgeliefert werden.
 
 ## Die Avatar-Agenten installieren
 
-Beide Agenten stehen bei jeder Installation unter **Agent Organizer** (Agentenverwaltung) in den Filtern **Roleplay** und **Game** bereit. Sie brauchen Marinara Engine 2.5.1 oder neuer. Eine ältere Engine verweigert ihre Installation. Es sind getrennte Downloads, installiere also nur den, den du willst. Beide funktionieren für Charaktere und Personas in Roleplay- und Game-Chats und schicken keine zusätzlichen Anfragen an deine KI-Modelle, während du chattest.
+Beide Agenten stehen bei jeder Installation unter **Agent organizer** (Agentenverwaltung) in den Filtern **Roleplay** und **Game** bereit. Sie brauchen Marinara Engine 2.5.1 oder neuer. Eine ältere Engine verweigert ihre Installation. Es sind getrennte Downloads, installiere also nur den, den du willst. Beide funktionieren für Charaktere und Personas in Roleplay- und Game-Chats und schicken keine zusätzlichen Anfragen an deine KI-Modelle, während du chattest.
 
-1. Öffne **Agents → Agent Organizer** (Agenten → Agentenverwaltung) und installiere **2D Avatars**, **3D Avatars** oder beide. Keiner der beiden braucht einen Neustart.
+1. Öffne **Agents → Agent organizer** (Agenten → Agentenverwaltung) und installiere **2D Avatars**, **3D Avatars** oder beide. Keiner der beiden braucht einen Neustart.
 2. Richte jeden Avatar auf der Seite des Agenten ein (siehe [Einen Avatar einrichten](#set-up-an-avatar)).
-3. Öffne in einem Roleplay- oder Game-Chat **Chat Settings → Agents → Misc Agents** (Chat-Einstellungen → Agenten → sonstige Agenten) und füge den Agenten hinzu.
+3. Öffne in einem Roleplay- oder Game-Chat **Chat settings → Agents → Misc agents** (Chat-Einstellungen → Agenten → sonstige Agenten) und füge den Agenten hinzu.
 
 Ein Avatar erscheint in einem Roleplay-, Visual-Novel- oder Game-Chat, wenn die Agenten eingeschaltet sind und der passende Agent hinzugefügt ist. Er funktioniert mit und ohne Expression Engine. Der Avatar blendet das Ganzkörper-Sprite nicht aus. Schalte es also selbst aus, wenn der Avatar es ersetzt. Avatare erscheinen dort, wo das Ganzkörper-Sprite erscheinen würde, und verwenden dieselbe Größe.
 
@@ -32,7 +32,7 @@ Ein Avatar erscheint in einem Roleplay-, Visual-Novel- oder Game-Chat, wenn die 
 
 ### Größe und Position der Avatare in einem Chat ändern
 
-1. Öffne **Chat Settings → Agents** und dann **Avatars**.
+1. Öffne **Chat settings → Agents** und dann **Avatars**.
 2. Wähle in der Liste einen Avatar und nutze seinen Größenregler.
 3. Wähle **Arrange** (Anordnen), um Avatare zu verschieben. Zieh sie mit der Maus oder dem Finger, oder fokussiere einen und nutze die Pfeiltasten (halt <kbd>Shift</kbd> gedrückt, um ihn weiter zu verschieben).
 4. Wähle **Done** (Fertig). Die Avatare bleiben dort, wo du sie hingestellt hast, und Klicks erreichen wieder den Chat. **Reset** (Zurücksetzen) stellt jeden Avatar an seinen Platz zurück.
@@ -43,11 +43,11 @@ Die Anordnung wird für diesen Chat auf diesem Gerät gespeichert. Mit anderen G
 
 ### Wo Avatar-Dateien liegen
 
-Importierte Dateien werden geprüft, bevor sie gespeichert werden. Das einzige Größenlimit ist das normale Upload-Limit des Servers. Die Dateien liegen im Datenordner unter `avatar-models/<character or persona>/<id>/`, neben einer `avatar.json` mit den Einstellungen. Backups und Profil-Exporte enthalten diesen Ordner. Löschst du einen Charakter oder eine Persona, wird auch der Avatar gelöscht, und dasselbe gilt, wenn du in der Danger Zone der Einstellungen alle **Characters** (Charaktere), **Personas** oder **Media & Assets** leerst. Charakterkarten-Exporte enthalten nie Avatare.
+Importierte Dateien werden geprüft, bevor sie gespeichert werden. Das einzige Größenlimit ist das normale Upload-Limit des Servers. Die Dateien liegen im Datenordner unter `avatar-models/<character or persona>/<id>/`, neben einer `avatar.json` mit den Einstellungen. Backups und Profil-Exporte enthalten diesen Ordner. Löschst du einen Charakter oder eine Persona, wird auch der Avatar gelöscht, und dasselbe gilt, wenn du in der Danger zone der Einstellungen alle **Characters** (Charaktere), **Personas** oder **Media & assets** leerst. Charakterkarten-Exporte enthalten nie Avatare.
 
 ### Gruppenchats
 
-Gruppenchats zeigen jedes Mitglied mit einem gespeicherten, eingeschalteten Avatar, dessen Agent an ist, ohne festes Limit. Im Modus **Individual** spricht und reagiert der antwortende Charakter. Im Modus **Merged (Narrator)** steuern Sprecher-Tags und namentlich zugeordnete Dialoge den passenden Charakter. Sind Stimmen an, folgt die Lippensynchronisation dem Charakter, dessen Stimme gerade spielt.
+Gruppenchats zeigen jedes Mitglied mit einem gespeicherten, eingeschalteten Avatar, dessen Agent an ist, ohne festes Limit. Im Modus **Individual** spricht und reagiert der antwortende Charakter. Im Modus **Merged (narrator)** steuern Sprecher-Tags und namentlich zugeordnete Dialoge den passenden Charakter. Sind Stimmen an, folgt die Lippensynchronisation dem Charakter, dessen Stimme gerade spielt.
 
 <a id="2d-avatars-pngtuber-sprites-and-mesh-avatars"></a>
 
@@ -183,7 +183,7 @@ Ein PNGTuber-Avatar mit Gesichtern für [weitere Gefühle](#pngtuber-sprites) ka
 - Eine eingebaute Wortliste antwortet sofort, überall, und kennt gängige Stimmungswörter in mehreren Sprachen.
 - Auf Rechnern, die es ausführen können, liest stattdessen ein kleines Emotionsmodell die Sätze, die Stimmungserkennung. Sie versteht 36 Sprachen. Sie wird einmalig heruntergeladen, etwa 300 MB, wenn du zum ersten Mal einen Roleplay-Chat öffnest, in dem 2D Avatars oder 3D Avatars eingeschaltet ist. Die Seite jedes Avatar-Agenten unter **Agents** zeigt den Fortschritt. Ein gescheiterter Download startet etwa 10 Minuten später neu. Bis die Stimmungserkennung bereit ist, antwortet die Wortliste. Danach funktioniert die Stimmungserkennung offline. Im Einsatz belegt sie etwa 1 GB Arbeitsspeicher, und nach 10 Minuten ohne Nutzung wird sie entladen. Lite-Installationen, Marinara auf dem Handy selbst und Rechner mit weniger als 3 GB Arbeitsspeicher behalten die Wortliste.
 
-**Gesichter im Game Mode.** Jede Zeile, die der Game Master zeigt, bringt einen Ausdruck mit, und der Avatar des sprechenden Charakters verwendet ihn, auch wenn eine Stimme die Zeile vorliest. Innere Gedanken ändern das Gesicht, aber nicht den Mund.
+**Gesichter im Game mode.** Jede Zeile, die der Game Master zeigt, bringt einen Ausdruck mit, und der Avatar des sprechenden Charakters verwendet ihn, auch wenn eine Stimme die Zeile vorliest. Innere Gedanken ändern das Gesicht, aber nicht den Mund.
 
 **Expression Engine.** Ist sie eingeschaltet, ist ihre Wahl nach der Antwort das endgültige Gesicht für diese Antwort. Kommt die Wahl erst an, nachdem du deine nächste Nachricht geschickt hast, gilt sie nur für die Antwort, für die sie getroffen wurde. Mit Sprachausgabe erscheint die Wahl, sobald die Stimme fertig ist.
 
@@ -197,7 +197,7 @@ Ein PNGTuber-Avatar mit Gesichtern für [weitere Gefühle](#pngtuber-sprites) ka
 
 ## Lippensynchronisation mit Sprachausgabe
 
-Liest die Sprachausgabe eine Roleplay-Antwort vor, bewegt der Avatar des sprechenden Charakters seinen Mund mit der Stimme. Bei lauten Lauten öffnet sich der Mund weiter, in Pausen schließt er sich, bei Lauten wie „u“ rundet er sich, und bei Lauten wie „s“ zeigt er die Zähne. Um die Lippensynchronisation einzuschalten, richte die Sprachausgabe ein, wie in [Text to Speech (TTS) einrichten](../media/tts-setup.md) beschrieben. Dann funktioniert sie mit **Auto-play** (automatische Wiedergabe) und mit der Schaltfläche **Speak** (Vorlesen) an einer Nachricht, auch im Visual-Novel-Layout.
+Liest die Sprachausgabe eine Roleplay-Antwort vor, bewegt der Avatar des sprechenden Charakters seinen Mund mit der Stimme. Bei lauten Lauten öffnet sich der Mund weiter, in Pausen schließt er sich, bei Lauten wie „u“ rundet er sich, und bei Lauten wie „s“ zeigt er die Zähne. Um die Lippensynchronisation einzuschalten, richte die Sprachausgabe ein, wie in [Text to speech (TTS) einrichten](../media/tts-setup.md) beschrieben. Dann funktioniert sie mit **Auto-play** (automatische Wiedergabe) und mit der Schaltfläche **Speak** (Vorlesen) an einer Nachricht, auch im Visual-Novel-Layout.
 
 Wird die Antwort mit eingeschaltetem **Auto-play** vorgelesen, setzt die Stimme meist erst ein paar Sekunden nach dem Erscheinen des Textes ein. Der Avatar wartet deshalb auf sie.
 
@@ -213,7 +213,7 @@ Einzelheiten:
 - **Pause, Stopp und Chatwechsel**: Pausierst oder stoppst du die Stimme, stoppt auch der Mund. Wechselst du in einen anderen Chat, während eine Antwort vorgelesen wird, bleiben die Avatare dort still. Kehrst du zurück, während die Stimme noch läuft, folgt ihr der Avatar wieder.
 - **Lautstärke**: **Line volume** (Zeilenlautstärke) ändert die Lautstärke, nicht wie weit sich der Mund öffnet.
 - **Personas**: Der Mund einer Persona bewegt sich bei deinen eigenen Nachrichten nicht.
-- **Game Mode**: Sind Sprachausgabe und **Auto-play** eingeschaltet, warten die Münder auf die Stimme ihres Charakters und folgen ihr. Zeilen ohne Stimme behalten ihre Textanimation. Erzähler- und Spielerstimmen bewegen keinen Charaktermund. Innere Gedanken werden nicht vorgelesen.
+- **Game mode**: Sind Sprachausgabe und **Auto-play** eingeschaltet, warten die Münder auf die Stimme ihres Charakters und folgen ihr. Zeilen ohne Stimme behalten ihre Textanimation. Erzähler- und Spielerstimmen bewegen keinen Charaktermund. Innere Gedanken werden nicht vorgelesen.
 
 Die Lippensynchronisation ändert nichts daran, wie die Stimme abgespielt wird. Marinara liest eine separate Kopie jedes Clips, um den Mund zu takten. Die Wiedergabe funktioniert also wie bisher, auch in Safari und auf iPhone und iPad. Beginnt der erste Clip, bevor das Timing bereit ist, bewegt sein Text den Mund, bis das Timing der Stimme übernimmt. Kann dein Browser einen Clip nicht lesen, läuft die Stimme trotzdem, und nur der Mund folgt ihr nicht mehr.
 
@@ -281,7 +281,7 @@ Ein Charakter oder eine Persona kann die eigenen Ausdrucks-Sprites ganz ohne Zei
 
 1. Zeichne ein Bild pro Gefühl, alle gleich groß und mit dem Charakter an derselben Stelle. Benenne jedes nach seinem Gefühl: `neutral`, `happy`, `angry`, `sad`, `relaxed`, `surprised`. Namen, die ein Gefühlswort enthalten, funktionieren auch, etwa `smile`, `cry`, `calm` oder `shock`. Für die optionalen [weiteren Gefühle](#pngtuber-sprites) benenne Bilder etwa `amusement`, `fear` oder `gratitude`.
 2. Für einen beweglichen Mund zeichne dasselbe Bild mit offenem Mund und häng `_talk` an, zum Beispiel `happy_talk`. Fürs Blinzeln schließ die Augen und häng `_blink` an. Für beides häng `_blink_talk` an.
-3. Füge die Bilder unter **Images → Sprites**, unter **Facial Expressions** (Gesichtsausdrücke) hinzu. Jeder Dateiname wird zum Namen seines Sprites. Siehe [Charakter-Sprites](../characters/sprites.md#upload-your-own-sprites).
+3. Füge die Bilder unter **Images → Sprites**, unter **Facial expressions** (Gesichtsausdrücke) hinzu. Jeder Dateiname wird zum Namen seines Sprites. Siehe [Charakter-Sprites](../characters/sprites.md#upload-your-own-sprites).
 4. Öffne **2D Avatars** unter **Agents**, wähle den Charakter oder die Persona und schalte **Show this avatar in chats** ein.
 
 ### PNGTuber Plus

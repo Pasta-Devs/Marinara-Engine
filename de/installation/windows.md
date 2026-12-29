@@ -117,7 +117,7 @@ Der Installer, seine Verknüpfung und `start.bat` lassen andere Geräte in deine
 
 ## Marinara aktualisieren
 
-Jedes Mal, wenn du Marinara über die Verknüpfung oder `start.bat` startest, sucht der Launcher nach Updates, installiert sie, baut die App neu und startet sie. Deine Chats, Charaktere und Einstellungen bleiben, wo sie sind. Hast du den Code selbst geändert, legt der Launcher deine Änderungen beiseite und holt sie nach dem Update zurück. Gelingt das nicht, behält er deine aktuelle Version und gibt einen Hinweis aus. Zur Schaltfläche **Apply Update** (Update einspielen) in der App, zum Überspringen eines Updates und zu manuellen Befehlen siehe [Marinara Engine aktualisieren](../UPGRADING.md#windows).
+Jedes Mal, wenn du Marinara über die Verknüpfung oder `start.bat` startest, sucht der Launcher nach Updates, installiert sie, baut die App neu und startet sie. Deine Chats, Charaktere und Einstellungen bleiben, wo sie sind. Hast du den Code selbst geändert, legt der Launcher deine Änderungen beiseite und holt sie nach dem Update zurück. Gelingt das nicht, behält er deine aktuelle Version und gibt einen Hinweis aus. Zur Schaltfläche **Apply update** (Update einspielen) in der App, zum Überspringen eines Updates und zu manuellen Befehlen siehe [Marinara Engine aktualisieren](../UPGRADING.md#windows).
 
 ## Deine Daten finden oder deinstallieren
 

@@ -1,17 +1,17 @@
-# Card Browser: encontrar e importar personagens
+# Card browser: encontrar e importar personagens
 
-O **Card Browser** (navegador de cards) encontra cards de personagem em sites públicos e os importa para a sua biblioteca de dentro do Marinara, então você não precisa baixar e fazer upload de arquivos à mão.
+O **Card browser** (navegador de cards) encontra cards de personagem em sites públicos e os importa para a sua biblioteca de dentro do Marinara, então você não precisa baixar e fazer upload de arquivos à mão.
 
 O card de personagem é um arquivo que contém o nome, a personalidade, a saudação e outros detalhes de um personagem. Nas configurações padrão, você não precisa de conta nem de chave de API para navegar e importar.
 
-Quando o aplicativo do celular roda Marinara no próprio celular, ele não tem o Card Browser. Os botões **Download** ficam cinza e, se você tocar em um deles, o aplicativo avisa. Você ainda pode [importar um arquivo de card](import-export.md#importing-a-character).
+Quando o aplicativo do celular roda Marinara no próprio celular, ele não tem o Card browser. Os botões **Download** ficam cinza e, se você tocar em um deles, o aplicativo avisa. Você ainda pode [importar um arquivo de card](import-export.md#importing-a-character).
 
-## Abra o Card Browser
+## Abra o Card browser
 
 1. Clique em **Characters** (personagens) ou **Personas** na barra de navegação superior. Se não os encontrar, abra **More** (mais) primeiro.
 2. Clique no botão **Download** (baixar), no topo. A dica dele diz **Download character cards** (baixar cards de personagem).
 
-O Card Browser ocupa toda a área de conteúdo, com o título **Browse character cards online**. Para sair, clique na seta para trás, no canto superior esquerdo.
+O Card browser ocupa toda a área de conteúdo, com o título **Browse character cards online**. Para sair, clique na seta para trás, no canto superior esquerdo.
 
 O botão **Download** no painel **Lorebooks** (lorebooks) abre o mesmo navegador com lorebooks disponíveis para baixar. Veja [Baixar um lorebook do Chub](../lorebooks/import-export.md#download-a-lorebook-from-chub).
 
@@ -19,7 +19,7 @@ Se você fechar e abrir de novo, a última busca, os filtros e o personagem sele
 
 ## Escolha uma fonte
 
-Clique no botão de fonte no cabeçalho. O menu lista, nesta ordem: **ChubAI**, **JannyAI**, **CharacterTavern**, **Pygmalion**, **Wyvern**, **DataCat**, **PlotLight** e **PlotLight Personas**. **ChubAI** vem selecionada na primeira vez. Trocar de fonte limpa o texto de busca, as tags e os filtros. Cada fonte guarda a própria configuração de conteúdo adulto e o próprio login.
+Clique no botão de fonte no cabeçalho. O menu lista, nesta ordem: **ChubAI**, **JannyAI**, **CharacterTavern**, **Pygmalion**, **Wyvern**, **DataCat**, **PlotLight** e **PlotLight personas**. **ChubAI** vem selecionada na primeira vez. Trocar de fonte limpa o texto de busca, as tags e os filtros. Cada fonte guarda a própria configuração de conteúdo adulto e o próprio login.
 
 | Fonte | Conteúdo adulto (NSFW) |
 | --- | --- |
@@ -28,7 +28,7 @@ Clique no botão de fonte no cabeçalho. O menu lista, nesta ordem: **ChubAI**, 
 | **Pygmalion** | Fica esmaecida até você [fazer login](#log-in-to-pygmalion). Depois, segue as configurações da sua conta no Pygmalion. |
 | **Wyvern** | Sempre esmaecida. Em vez disso, escolha a ordenação **🔞 Popular NSFW**. |
 | **DataCat** | Todo card tem marcação adulta, então a caixa fica travada como marcada. |
-| **PlotLight** e **PlotLight Personas** | Sempre esmaecida. PlotLight aplica as próprias regras. Os resultados com marcação adulta recebem o selo **NSFW**. |
+| **PlotLight** e **PlotLight personas** | Sempre esmaecida. PlotLight aplica as próprias regras. Os resultados com marcação adulta recebem o selo **NSFW**. |
 
 Não sabe por onde começar? Use **ChubAI**, a primeira fonte. Cada fonte começa com a própria ordenação, e você pode mudá-la no menu suspenso de ordenação.
 
@@ -50,7 +50,7 @@ Os personagens que você já importou de lá continuam na sua biblioteca.
 
 ### PlotLight
 
-PlotLight compartilha personagens e personas públicos. **PlotLight** lista cards de personagem. **PlotLight Personas** lista personas, os personagens que representam você nos chats. Você não precisa de uma conta no PlotLight. A tela de detalhes tem um link **View on PlotLight** para a página original.
+PlotLight compartilha personagens e personas públicos. **PlotLight** lista cards de personagem. **PlotLight personas** lista personas, os personagens que representam você nos chats. Você não precisa de uma conta no PlotLight. A tela de detalhes tem um link **View on PlotLight** para a página original.
 
 Marinara baixa o arquivo que PlotLight oferece. Um card de personagem normalmente vem como PNG, com o retrato e qualquer lorebook que o criador permita. Uma persona vem como arquivo de texto, e Marinara copia a imagem dela separadamente. Você pode importar qualquer um dos dois como personagem ou como persona.
 
@@ -77,18 +77,18 @@ Na maioria das fontes, a lista é montada a partir dos personagens das suas busc
 
 A maioria das fontes acrescenta um botão **Filters** (filtros), com um selo que conta os filtros ativos. Ele não aparece em **DataCat** nem em **PlotLight**. O painel pode conter:
 
-- Caixas de seleção de conteúdo, como **Lorebook** ou **Alt Greetings**, que mantêm só os personagens com esse recurso. O lorebook é um conjunto de informações de fundo que vem com o personagem.
-- **Sort Direction** (direção da ordenação), **Descending** ou **Ascending**, em **ChubAI** e **Pygmalion**.
-- As caixas **Min Tokens** e **Max Output Tokens**, que limitam os resultados por tamanho. Deixe-as em branco para usar o padrão da fonte.
-- Um botão liga/desliga **Show Low Quality** em **JannyAI**. Ele vem desativado, o que esconde os cards que JannyAI marcou como de baixa qualidade.
+- Caixas de seleção de conteúdo, como **Lorebook** ou **Alt greetings**, que mantêm só os personagens com esse recurso. O lorebook é um conjunto de informações de fundo que vem com o personagem.
+- **Sort direction** (direção da ordenação), **Descending** ou **Ascending**, em **ChubAI** e **Pygmalion**.
+- As caixas **Min tokens** e **Max output tokens**, que limitam os resultados por tamanho. Deixe-as em branco para usar o padrão da fonte.
+- Um botão liga/desliga **Show low quality** em **JannyAI**. Ele vem desativado, o que esconde os cards que JannyAI marcou como de baixa qualidade.
 
-Em **Wyvern**, as caixas de seleção **Lorebook** e **Alt Greetings** e as caixas de tokens aparecem, mas não mudam os resultados. Use o menu suspenso de ordenação e as tags.
+Em **Wyvern**, as caixas de seleção **Lorebook** e **Alt greetings** e as caixas de tokens aparecem, mas não mudam os resultados. Use o menu suspenso de ordenação e as tags.
 
 ## Confira um personagem
 
 Clique em um resultado para abrir a tela de detalhes dele. **Back to results** (voltar aos resultados) retorna à lista.
 
-A tela de detalhes mostra o avatar, o nome, o criador, uma frase curta de apresentação, até vinte etiquetas de tag e um link **View on** para a página original. Abaixo disso vêm os detalhes completos, quando a fonte os fornece, sob títulos como **Creator's Notes**, **Personality**, **Scenario**, **First Message** e **Alternate Greetings**. Um selo âmbar **Has embedded lorebook** aparece quando o card carrega um lorebook. Se uma fonte não devolver detalhes, a tela avisa que você ainda pode importar com as informações básicas.
+A tela de detalhes mostra o avatar, o nome, o criador, uma frase curta de apresentação, até vinte etiquetas de tag e um link **View on** para a página original. Abaixo disso vêm os detalhes completos, quando a fonte os fornece, sob títulos como **Creator's notes**, **Personality**, **Scenario**, **First message** e **Alternate greetings**. Um selo âmbar **Has embedded lorebook** aparece quando o card carrega um lorebook. Se uma fonte não devolver detalhes, a tela avisa que você ainda pode importar com as informações básicas.
 
 ## Importe um personagem
 
@@ -96,9 +96,9 @@ Antes de começar: para conversar com o personagem, você vai precisar de uma co
 
 1. Abra a tela de detalhes de um personagem.
 2. Escolha uma opção em **Imported tags** (tags importadas), ao lado do avatar. O padrão é **All tags**. Veja [Opções de importação](import-export.md#import-options).
-3. Clique em **Import** (importar). A janela **Import Card** abre e pergunta **Where should this card live?**
+3. Clique em **Import** (importar). A janela **Import card** abre e pergunta **Where should this card live?**
 4. Se quiser, marque **Split description into fields** (dividir a descrição em campos). Veja [Opções de importação](import-export.md#import-options).
-5. Clique em **Import as Character** para adicioná-lo a **Characters**, ou em **Import as Persona** para adicioná-lo a **Personas**.
+5. Clique em **Import as character** para adicioná-lo a **Characters**, ou em **Import as persona** para adicioná-lo a **Personas**.
 6. Se o card tiver um lorebook embutido, um painel **Embedded lorebook found** mostra quantas entradas ele tem. Clique em **Import lorebook** para criar também um lorebook independente, ou em **Skip lorebook** (pular lorebook) para mantê-lo só dentro do card. Veja [Cards com um lorebook embutido](import-export.md#cards-with-a-built-in-lorebook). **Back** volta para o passo 5.
 7. Espere enquanto o botão mostra **Importing...**. Uma mensagem diz `Imported "Name" successfully!`
 8. Abra **Characters** (ou **Personas**) para encontrá-lo.
@@ -107,9 +107,9 @@ Se não funcionou: leia a mensagem de erro no aviso que aparece na tela. Em **Ja
 
 ### Atualizar um personagem que você já tem
 
-Se o card que você importa já está na sua biblioteca (baixado antes da mesma página, ou com o mesmo nome e criador), a importação pausa em **Já está na biblioteca**. Escolha **Atualizar "Nome"** para atualizar a sua cópia no próprio lugar, **Adicionar como novo personagem** para manter os dois, ou **Pular este card**. Para vincular o card a um personagem que chegou por outro caminho, clique em **Atualizar um personagem que você já tem…** na janela **Import Card** e escolha o personagem na lista. Veja [Atualizar um personagem que você já tem](import-export.md#update-a-character-you-already-have).
+Se o card que você importa já está na sua biblioteca (baixado antes da mesma página, ou com o mesmo nome e criador), a importação pausa em **Já está na biblioteca**. Escolha **Atualizar "Nome"** para atualizar a sua cópia no próprio lugar, **Adicionar como novo personagem** para manter os dois, ou **Pular este card**. Para vincular o card a um personagem que chegou por outro caminho, clique em **Atualizar um personagem que você já tem…** na janela **Import card** e escolha o personagem na lista. Veja [Atualizar um personagem que você já tem](import-export.md#update-a-character-you-already-have).
 
-Para procurar uma versão mais nova de um card que você baixou aqui, abra o personagem, clique em **…** (**More actions**, mais ações) ao lado de **Save** (salvar) e escolha **Procurar atualização**. O Card Browser abre nesse card.
+Para procurar uma versão mais nova de um card que você baixou aqui, abra o personagem, clique em **…** (**More actions**, mais ações) ao lado de **Save** (salvar) e escolha **Procurar atualização**. O Card browser abre nesse card.
 
 ### Download as PNG
 
@@ -132,19 +132,19 @@ Clique em **Download as PNG** (baixar como PNG) na tela de detalhes para salvar 
 
 Pygmalion esconde o conteúdo adulto atrás de um login. Os personagens públicos não precisam de login. Marinara nunca pede a sua senha. Você cola um valor copiado da sua própria conta.
 
-1. Clique em **Log In** (entrar) na barra de ferramentas. A janela **Pygmalion Authentication** abre.
+1. Clique em **Log in** (entrar) na barra de ferramentas. A janela **Pygmalion authentication** abre.
 2. Acesse pygmalion.chat no navegador e entre na sua conta.
 3. Abra as ferramentas de desenvolvedor do navegador, um painel embutido para usuários avançados. Na maioria dos navegadores de computador, pressione <kbd>F12</kbd>. Os navegadores de celular normalmente não têm essas ferramentas, então use um computador nesta etapa.
 4. Abra a aba **Application** e depois **Local Storage**.
 5. Encontre a entrada chamada `authn` e copie o valor dela.
-6. Cole o valor em **Auth Token** no Marinara. A caixa esconde o que você colar.
-7. Clique em **Save & Connect**. Uma mensagem avisa que o conteúdo NSFW foi ativado.
+6. Cole o valor em **Auth token** no Marinara. A caixa esconde o que você colar.
+7. Clique em **Save & connect**. Uma mensagem avisa que o conteúdo NSFW foi ativado.
 
 A janela tem uma seção de ajuda que repete esses passos e um link **Website** para pygmalion.chat.
 
 Marinara verifica o token com Pygmalion primeiro. Se Pygmalion recusar o token, nada é salvo e uma mensagem explica o motivo. Se Pygmalion deixar de aceitá-lo mais tarde, Marinara tira você da conta e pede um novo login.
 
-O login é mantido apenas na memória do servidor. Ele nunca é salvo em arquivo, então reiniciar o servidor do Marinara tira você da conta. Para sair por conta própria, abra a janela de novo e clique em **Log Out**. Para sair por completo, saia também da conta em pygmalion.chat.
+O login é mantido apenas na memória do servidor. Ele nunca é salvo em arquivo, então reiniciar o servidor do Marinara tira você da conta. Para sair por conta própria, abra a janela de novo e clique em **Log out**. Para sair por completo, saia também da conta em pygmalion.chat.
 
 ## Guias relacionados
 

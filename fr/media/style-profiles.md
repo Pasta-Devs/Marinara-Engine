@@ -6,7 +6,7 @@ Un profil de style est un "style maison" réutilisable qui façonne chaque promp
 
 Chaque image générée part d'un prompt textuel : avatars, portraits, selfies de Conversation, arrière-plans de scène, illustrations et sprites. Un profil de style est un ensemble de règles enregistré que Marinara ajoute à ce prompt. Il peut ajouter des mots positifs (ce que tu veux), des mots négatifs (ce que tu veux éviter) et un style de prompt préféré. Tu choisis un profil comme valeur par défaut pour toute l'application. Tu peux le remplacer pour un chat ou pour un modèle d'image.
 
-Pour ouvrir l'éditeur, va dans **Settings → Images & Video → Style Profiles** (Paramètres → Images et vidéo → Profils de style). Quand l'éditeur est dans la barre latérale, choisis le profil dans le menu déroulant. Si la fenêtre des paramètres est assez large, la liste des profils et un champ de recherche apparaissent à côté de l'éditeur.
+Pour ouvrir l'éditeur, va dans **Settings → Images & video → Style profiles** (Paramètres → Images et vidéo → Profils de style). Quand l'éditeur est dans la barre latérale, choisis le profil dans le menu déroulant. Si la fenêtre des paramètres est assez large, la liste des profils et un champ de recherche apparaissent à côté de l'éditeur.
 
 ## Les profils intégrés
 
@@ -35,7 +35,7 @@ Voici les profils intégrés :
 
 Le profil par défaut s'applique à toutes les images, sauf si un chat ou un modèle d'image le remplace.
 
-1. Ouvre **Settings → Images & Video → Style Profiles**.
+1. Ouvre **Settings → Images & video → Style profiles**.
 2. Choisis un profil.
 3. Clique sur **Use as default** (utiliser par défaut). Le bouton affiche ensuite **Default style** (style par défaut).
 

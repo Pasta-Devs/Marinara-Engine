@@ -2,7 +2,7 @@
 
 Zagraj w Last Card, szachy, pokera, bilard 8-Ball Pool, kółko i krzyżyk oraz papier-kamień-nożyce z postaciami z czatu Conversation. Aplikacja rozdaje karty lub ustawia planszę, pilnuje każdej reguły i sprawia, że każda zasiadająca postać opisuje swoje ruchy w swojej roli. Podczas gry nad polem wiadomości pojawia się plansza na żywo.
 
-Każda gra to opcjonalny pakiet. Zainstaluj te, które chcesz mieć, w **Agents → Agent Organizer** (organizator agentów) i uruchom aplikację Marinara Engine ponownie, jeśli katalog o to poprosi. Gra, której nie zainstalowano, nie ma komendy slash, nie pojawia się w wyborze gier, a jej przełącznik **Commands** pozostaje ukryty.
+Każda gra to opcjonalny pakiet. Zainstaluj te, które chcesz mieć, w **Agents → Agent organizer** (organizator agentów) i uruchom aplikację Marinara Engine ponownie, jeśli katalog o to poprosi. Gra, której nie zainstalowano, nie ma komendy slash, nie pojawia się w wyborze gier, a jej przełącznik **Commands** pozostaje ukryty.
 
 Reguły dla każdej gry:
 
@@ -119,9 +119,9 @@ Przedwczesne zakończenie gry usuwa jej stan i nie zapisuje zwycięzcy.
 
 ## Pozwól postaciom rozpoczynać gry samodzielnie
 
-Otwórz **Chat Settings → Agents → Commands** albo użyj kroku **Automation** przy tworzeniu czatu. Główny przełącznik **Commands** steruje wszystkimi działaniami uruchamianymi przez postacie, w tym grami stołowymi, selfie i rozmowami. Gdy jest wyłączony, postacie nie rozpoczynają niczego samodzielnie.
+Otwórz **Chat settings → Agents → Commands** albo użyj kroku **Automation** przy tworzeniu czatu. Główny przełącznik **Commands** steruje wszystkimi działaniami uruchamianymi przez postacie, w tym grami stołowymi, selfie i rozmowami. Gdy jest wyłączony, postacie nie rozpoczynają niczego samodzielnie.
 
-Każda zainstalowana gra ma własny przełącznik, który jest włączony, chyba że go wyłączysz: **Last Card**, **Chess**, **Poker**, **8-Ball Pool**, **Tic-Tac-Toe** i **Rock-Paper-Scissors**. Inne pakiety gier, np. Blackjack lub Five Letters, mają przełącznik o nazwie gry. Zobacz [Wybierz, których komend może używać postać](getting-started.md#choose-which-commands-a-character-can-use).
+Każda zainstalowana gra ma własny przełącznik, który jest włączony, chyba że go wyłączysz: **Last Card**, **Chess**, **Poker**, **8-Ball Pool**, **Tic-tac-toe** i **Rock-paper-scissors**. Inne pakiety gier, np. Blackjack lub Five Letters, mają przełącznik o nazwie gry. Zobacz [Wybierz, których komend może używać postać](getting-started.md#choose-which-commands-a-character-can-use).
 
 Te przełączniki kontrolują tylko to, co robią postacie. Komenda slash gry i fraza "let's play" działają nawet wtedy, gdy przełącznik jest wyłączony.
 

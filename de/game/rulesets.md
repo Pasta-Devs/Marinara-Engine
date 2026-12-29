@@ -1,6 +1,6 @@
-# Game Mode: Mit einem Regelsatz spielen
+# Game mode: Mit einem Regelsatz spielen
 
-Ein Regelsatz sagt Marinara, wie ein Tabletop-System funktioniert: welche Würfel eine Probe wirft, was auf dem Charakterbogen steht, welche Ressourcen verbraucht werden, was eine Rast wiederherstellt und bei manchen Regelsätzen, wie ein ganzer Kampf ausgewertet wird. In dieser Anleitung erfährst du, wie du einen Regelsatz bekommst oder erstellst und seine Proben und Bögen nutzt, in Game Mode und in Roleplay. Ein Spiel ohne Regelsatz nutzt Marinaras eigene Regeln, die in den anderen Game-Mode-Anleitungen beschrieben sind.
+Ein Regelsatz sagt Marinara, wie ein Tabletop-System funktioniert: welche Würfel eine Probe wirft, was auf dem Charakterbogen steht, welche Ressourcen verbraucht werden, was eine Rast wiederherstellt und bei manchen Regelsätzen, wie ein ganzer Kampf ausgewertet wird. In dieser Anleitung erfährst du, wie du einen Regelsatz bekommst oder erstellst und seine Proben und Bögen nutzt, in Game mode und in Roleplay. Ein Spiel ohne Regelsatz nutzt Marinaras eigene Regeln, die in den anderen Game-Mode-Anleitungen beschrieben sind.
 
 Wenn du einen Roleplay-Chat nach einem Regelsatz spielen möchtest, siehe [Roleplay: Nach einem Regelsatz spielen](../roleplay/rulesets.md).
 
@@ -11,7 +11,7 @@ Wenn du einen Roleplay-Chat nach einem Regelsatz spielen möchtest, siehe [Rolep
 So installierst du einen offiziellen Regelsatz wie 5e (SRD 5.1):
 
 1. Öffne über das Sparkles-Symbol das Panel **Agents** (Agenten).
-2. Wähle **Agent Organizer** (Agentenverwaltung).
+2. Wähle **Agent organizer** (Agentenverwaltung).
 3. Such den Regelsatz. Regelsätze sind mit **Rules** gekennzeichnet.
 4. Klick auf **Install** (Installieren).
 
@@ -30,7 +30,7 @@ Der Import nutzt denselben Schalter **Import eigener Agenten erlauben** wie impo
 Bevor du anfängst: Schalte **Import eigener Agenten erlauben** ein.
 
 1. Öffne das Panel **Agenten** und wähle **Agenten importieren** (das Download-Symbol oben im Panel).
-2. Wähle **Regelsatz für Game Mode** und die `.json`- oder `.ruleset.json`-Datei des Regelsatzes.
+2. Wähle **Regelsatz für Game mode** und die `.json`- oder `.ruleset.json`-Datei des Regelsatzes.
 3. Lies die Prüfung und wähle **Importieren**.
 
 Der Regelsatz erscheint im Abschnitt **Regeln** des Panels und in der Auswahl **Regeln** des Einrichtungsassistenten. Mehr dazu, etwa zum Import einer geänderten Version, findest du unter [Deinen Regelsatz ausprobieren](../extending/writing-rulesets.md#try-your-ruleset). Wenn du eine Regelsatzdatei von Hand schreiben möchtest, siehe [Game-Mode-Regelsätze schreiben](../extending/writing-rulesets.md).
@@ -39,7 +39,7 @@ Die eigenen Texte eines Regelsatzes, etwa Fertigkeitsnamen, Zauber und Texte fü
 
 ## Einen Regelsatz für ein Spiel auswählen
 
-**Rules** (Regeln) erscheint im Schritt **World** des Einrichtungsassistenten nur, wenn mindestens ein Regelsatz installiert ist, und nur bei einem neuen Spiel. Es ist unabhängig von **Combat Preference**: **Rules** legt fest, wie Proben und Bögen funktionieren, und **Combat Preference**, wie Kämpfe dargestellt werden.
+**Rules** (Regeln) erscheint im Schritt **World** des Einrichtungsassistenten nur, wenn mindestens ein Regelsatz installiert ist, und nur bei einem neuen Spiel. Es ist unabhängig von **Combat preference**: **Rules** legt fest, wie Proben und Bögen funktionieren, und **Combat preference**, wie Kämpfe dargestellt werden.
 
 1. Öffne im Einrichtungsassistenten den Schritt **World**.
 2. Behalte unter **Rules** die Option **Marinara's own rules** (die eingebauten d20-Proben und der Bogen mit sechs Attributen) oder wähl einen Regelsatz wie **5e (SRD 5.1)**.
@@ -75,7 +75,7 @@ Was ein Regelsatz im Kampf tut, hängt davon ab, wie er geschrieben wurde. Die Z
 | Nutzt seinen Charakterbogen in Marinaras Kämpfen | Marinaras eigenes Kampfsystem mit Gesundheit, Zauberplätzen und Fähigkeiten aus dem Bogen (siehe unten). |
 | Hat keine Kampfregeln | Marinaras eigenes Kampfsystem, genau wie ohne Regelsatz. Siehe [Kampf](combat.md). |
 
-Steht **Combat Preference** (bevorzugte Kampfart) auf **Narrated** (erzählt), gilt nichts davon: Der GM erzählt Kämpfe in der Geschichte. Siehe [Narrated-Kämpfe](combat.md#narrated-battles).
+Steht **Combat preference** (bevorzugte Kampfart) auf **Narrated** (erzählt), gilt nichts davon: Der GM erzählt Kämpfe in der Geschichte. Siehe [Narrated-Kämpfe](combat.md#narrated-battles).
 
 Nutzt ein Regelsatz seinen Charakterbogen in Marinaras Kampfsystem, wird der Bogen dabei so verwendet:
 
@@ -148,7 +148,7 @@ Marinara wirft weiterhin die Würfel, und die Würfelkarte folgt dem Regelsatz:
 
 ## Der Regelsatzbogen
 
-In einem Spiel mit Regelsatz beginnt jeder Charakterbogen mit einem Block **Ruleset sheet** (Regelsatzbogen). Sein Aufbau kommt aus dem Regelsatz, deshalb sieht ein 5e-Bogen anders aus als der Bogen eines anderen Systems. Ein Spiel ohne Regelsatz hat keinen solchen Block. Siehe auch [Character Profiles](party-and-npcs.md#character-profiles).
+In einem Spiel mit Regelsatz beginnt jeder Charakterbogen mit einem Block **Ruleset sheet** (Regelsatzbogen). Sein Aufbau kommt aus dem Regelsatz, deshalb sieht ein 5e-Bogen anders aus als der Bogen eines anderen Systems. Ein Spiel ohne Regelsatz hat keinen solchen Block. Siehe auch [Character profiles](party-and-npcs.md#character-profiles).
 
 | Teil | So funktioniert es |
 | --- | --- |
@@ -203,7 +203,7 @@ Ein Regelsatz kann außerdem **Progress clocks** (Fortschrittsuhren) nutzen: Kre
 
 ## Einen eigenen Regelsatz erstellen
 
-Mit dem Regelsatz-Baukasten erstellst du über ein Formular einen kleinen Regelsatz: wie Proben gewürfelt werden, was auf dem Bogen steht und welche Anweisungen der Erzähler oder GM erhält. Nutze ihn für ein System, das Marinara noch nicht hat. Ein selbst erstellter Regelsatz funktioniert wie ein installierter, in Roleplay und in Game Mode: Er erscheint bei neuen Spielen in der Auswahl **Regeln** des Einrichtungsassistenten.
+Mit dem Regelsatz-Baukasten erstellst du über ein Formular einen kleinen Regelsatz: wie Proben gewürfelt werden, was auf dem Bogen steht und welche Anweisungen der Erzähler oder GM erhält. Nutze ihn für ein System, das Marinara noch nicht hat. Ein selbst erstellter Regelsatz funktioniert wie ein installierter, in Roleplay und in Game mode: Er erscheint bei neuen Spielen in der Auswahl **Regeln** des Einrichtungsassistenten.
 
 Du öffnest den Editor im Abschnitt **Chat-Einstellungen → Regelsatz** eines Roleplay-Chats. Räume im Mehrspielermodus haben diesen Abschnitt nicht.
 
@@ -234,7 +234,7 @@ Wenn ein installierter Regelsatz schon so würfelt, wie du es gewählt hast, nen
 ### Einen selbst erstellten Regelsatz ändern
 
 1. Schalte den Regelsatz für einen Roleplay-Chat ein.
-2. Klick in **Chat Settings → Ruleset** auf **Edit ruleset** (Regelsatz bearbeiten).
+2. Klick in **Chat settings → Ruleset** auf **Edit ruleset** (Regelsatz bearbeiten).
 3. Nimm deine Änderungen vor und klick auf **Save new version** (neue Version speichern).
 
 Der Chat wechselt zur neuen Version und behält jeden Bogen. Benennst du ein Attribut, eine Fertigkeit, eine Ressource oder eine Listenspalte um, bleibt erhalten, was jeder Charakter darin stehen hat. Ein anderer Chat mit demselben Regelsatz wechselt zur neuen Version, wenn du in diesem Chat auf **Add missing sheets** klickst. Ein Game-Mode-Spiel behält seine Version, bis du in seinem **Journal** auf **Dieses Spiel aktualisieren** klickst.
@@ -267,12 +267,12 @@ Der Abschnitt **Prompts** enthält die Anweisungen zu deinem Regelsatz, die der 
 | **Checks** | Wann eine Probe angefordert wird und wie Fertigkeit und Schwierigkeit gewählt werden. |
 | **Keeping the sheets** | Wie sich die Bögen im Spiel ändern. |
 | **Rules reference** (Regelreferenz) | Hausregeln und alles andere, was der Erzähler immer vor sich haben soll. |
-| **World (Game Mode)** | Wird einmal gelesen, wenn ein Spiel in Game Mode mit dem Regelsatz angelegt wird, damit seine Welt zu den Regeln passt. |
+| **World (Game mode)** | Wird einmal gelesen, wenn ein Spiel in Game mode mit dem Regelsatz angelegt wird, damit seine Welt zu den Regeln passt. |
 
 ## Verwandte Anleitungen
 
-- [Game Mode: Kämpfe mit einem Regelsatz](fighting-on-a-ruleset.md)
-- [Game Mode: Würfel und Fertigkeitsproben](dice-and-skill-checks.md)
-- [Game Mode: Party und NPCs](party-and-npcs.md)
+- [Game mode: Kämpfe mit einem Regelsatz](fighting-on-a-ruleset.md)
+- [Game mode: Würfel und Fertigkeitsproben](dice-and-skill-checks.md)
+- [Game mode: Party und NPCs](party-and-npcs.md)
 - [Charakterfarben und Roleplay-Werte: Regelsatzbögen](../characters/colors-and-stats.md#ruleset-sheets)
-- [Regelsätze für Game Mode schreiben](../extending/writing-rulesets.md)
+- [Regelsätze für Game mode schreiben](../extending/writing-rulesets.md)

@@ -48,9 +48,9 @@
 
 <a id="adding-a-music--sound-effects-account"></a>
 
-### Music & Sound Effects 계정 추가하기
+### Music & sound effects 계정 추가하기
 
-**Music & Sound Effects**(음악 및 효과음) 계정은 Game Mode(게임 모드), Roleplay(롤플레이)의 **Sound Cues**(사운드 큐), Gacha Forge 같은 에이전트에 쓸 음악을 작곡하고 효과음을 만듭니다. 메시지를 소리 내어 읽어 주는 음성 계정과는 별개입니다.
+**Music & sound effects**(음악 및 효과음) 계정은 Game mode(게임 모드), Roleplay(롤플레이)의 **Sound cues**(사운드 큐), Gacha Forge 같은 에이전트에 쓸 음악을 작곡하고 효과음을 만듭니다. 메시지를 소리 내어 읽어 주는 음성 계정과는 별개입니다.
 
 1. **Add account**에서 **Music**을 클릭하세요. 목록에 **ElevenLabs**, **SunoAPI**, **Own music server**(자체 음악 서버)가 표시됩니다.
 2. 사용할 서비스를 클릭하세요.
@@ -58,7 +58,7 @@
 4. **Connect**를 클릭하세요. Marinara는 키를 테스트하지 않고 계정을 저장합니다. 효과음은 켜집니다. 음악은 **ElevenLabs**와 **Own music server**에서 켜집니다. SunoAPI 음악은 다음 단계에서 콜백 URL을 추가할 때까지 꺼져 있습니다. **ElevenLabs**라면 창이 닫히고 계정을 바로 쓸 수 있습니다.
 5. **SunoAPI**나 **Own music server**라면 계정의 모델 편집기가 열립니다. SunoAPI라면 **SunoAPI music callback URL**(SunoAPI 음악 콜백 URL)을 입력하고 **Music generation**(음악 생성)을 켜세요. 직접 운영하는 서버라면 **Generation API format**(생성 API 형식)을 고르고 엔드포인트 경로를 입력하세요. 그런 다음 저장하세요.
 
-처음 추가한 Music & Sound Effects 계정이 기본 계정이 되며, Game 설정의 **Use the default Music & Sound Effects account**(기본 음악 및 효과음 연결 사용)는 이 계정을 씁니다. 키를 확인하려면 **Edit model**(모델 편집)로 계정의 모델을 열고 **Generate test music**(테스트 음악 생성)을 클릭하세요. 테스트 트랙마다 서비스 요금이 발생할 수 있습니다. 서비스별 세부 사항은 [Music & Sound Effects](providers-reference.md#music--sound-effects)를 참고하세요.
+처음 추가한 Music & sound effects 계정이 기본 계정이 되며, Game 설정의 **Use the default music & sound effects account**(기본 음악 및 효과음 연결 사용)는 이 계정을 씁니다. 키를 확인하려면 **Edit model**(모델 편집)로 계정의 모델을 열고 **Generate test music**(테스트 음악 생성)을 클릭하세요. 테스트 트랙마다 서비스 요금이 발생할 수 있습니다. 서비스별 세부 사항은 [Music & sound effects](providers-reference.md#music--sound-effects)를 참고하세요.
 
 ### 계정 없이 채팅 시작하기
 
@@ -76,10 +76,10 @@
 
 **Accounts** 탭 상단에는 다음 컨트롤이 있습니다.
 
-- **Add**는 **Add account** 창을 열고, **Import / Export**(가져오기 / 내보내기)는 **Import / Export Connections**(연결 가져오기 / 내보내기) 창을 엽니다. [내보내기와 가져오기](organizing-connections.md#export-and-import)를 참고하세요.
+- **Add**는 **Add account** 창을 열고, **Import / Export**(가져오기 / 내보내기)는 **Import / Export connections**(연결 가져오기 / 내보내기) 창을 엽니다. [내보내기와 가져오기](organizing-connections.md#export-and-import)를 참고하세요.
 - 입력하는 대로 목록을 걸러 주는 **Search N models**(모델 N개 검색) 검색 상자.
 - 검색 상자 옆의 **Sort accounts**와 **More actions**(추가 작업, 점 3개). **More actions**에는 **Select models**, **Export all accounts**(모든 계정 내보내기), 접기, 묶기, 배지 설정이 있습니다.
-- **New Folder**(새 폴더). [폴더](organizing-connections.md#folders)를 참고하세요.
+- **New folder**(새 폴더). [폴더](organizing-connections.md#folders)를 참고하세요.
 
 **계정**은 서비스 하나에 대해 저장한 키, 로그인 또는 주소 하나입니다. 같은 서비스의 키를 2개 쓴다면 계정도 2개입니다. **모델**은 계정에서 저장해 둔 AI 모델 하나입니다. 저장한 모델마다 자기 설정이 따로 있습니다.
 
@@ -111,7 +111,7 @@
 
 ### 기능에 모델이 필요할 때
 
-특정 종류의 모델 없이는 작동하지 않는 기능에는 **Needs an image model**(이미지 모델 필요) 라벨이 표시됩니다(동영상, 오디오, 판단, 채팅 모델도 마찬가지입니다). 이 라벨은 **Agents** 패널의 에이전트 카드, **Chat Settings**(채팅 설정), 에이전트 편집기, 이미지 창과 동영상 창에 나타납니다. 옆의 **Set up**(설정)을 클릭한 다음 모델을 고르거나, 아래쪽의 **More actions**를 열고 **Add account**를 클릭하세요. 작업에 모델이 정해지면 라벨이 사라집니다.
+특정 종류의 모델 없이는 작동하지 않는 기능에는 **Needs an image model**(이미지 모델 필요) 라벨이 표시됩니다(동영상, 오디오, 판단, 채팅 모델도 마찬가지입니다). 이 라벨은 **Agents** 패널의 에이전트 카드, **Chat settings**(채팅 설정), 에이전트 편집기, 이미지 창과 동영상 창에 나타납니다. 옆의 **Set up**(설정)을 클릭한 다음 모델을 고르거나, 아래쪽의 **More actions**를 열고 **Add account**를 클릭하세요. 작업에 모델이 정해지면 라벨이 사라집니다.
 
 ## 계정 테스트하기
 
@@ -121,9 +121,9 @@
 
 ## 한 채팅에 쓸 모델 고르기
 
-새 채팅은 **Main** 모델을 씁니다. 한 채팅에만 다른 모델을 쓰려면 채팅 입력란의 모델 버튼(현재 모델 이름이 붙은 링크 아이콘)을 클릭하거나, **Chat Settings → Connection**(채팅 설정 → 연결)의 **Model**(모델) 필드를 쓰세요. 둘 다 **Model for this chat**(이 채팅의 모델)을 엽니다.
+새 채팅은 **Main** 모델을 씁니다. 한 채팅에만 다른 모델을 쓰려면 채팅 입력란의 모델 버튼(현재 모델 이름이 붙은 링크 아이콘)을 클릭하거나, **Chat settings → Connection**(채팅 설정 → 연결)의 **Model**(모델) 필드를 쓰세요. 둘 다 **Model for this chat**(이 채팅의 모델)을 엽니다.
 
-- **Now**에는 채팅이 쓰는 모델이 표시됩니다. 전체 이름 옆에는 **Main** 같은 작업이, 그 아래에는 계정이 표시됩니다. 계정이나 **Starred**를 열어 둔 동안에도 계속 보입니다. 휴대폰에서는 화면 높이가 낮거나 글자가 크거나 키보드가 열려 있으면 **Chat Settings**에서 연 선택 창이 **Now**를 숨겨 더 많은 모델을 보여 줍니다. 목록에는 현재 모델이 계속 강조되어 있습니다.
+- **Now**에는 채팅이 쓰는 모델이 표시됩니다. 전체 이름 옆에는 **Main** 같은 작업이, 그 아래에는 계정이 표시됩니다. 계정이나 **Starred**를 열어 둔 동안에도 계속 보입니다. 휴대폰에서는 화면 높이가 낮거나 글자가 크거나 키보드가 열려 있으면 **Chat settings**에서 연 선택 창이 **Now**를 숨겨 더 많은 모델을 보여 줍니다. 목록에는 현재 모델이 계속 강조되어 있습니다.
 - **Starred**에는 별표한 모델이 표시되고, 이어서 **Recent**(최근)에는 이 기기에서 마지막으로 고른 모델이 표시됩니다. **Edit order**(순서 편집)로 **Starred**의 순서를 정합니다([별표한 모델](organizing-connections.md#starred-models) 참고).
 - **Search models or paste an ID…**(모델 검색 또는 ID 붙여넣기…)는 모든 계정을 검색합니다. 계정을 열어 둔 상태에서는 그 계정만 검색합니다. 다른 계정도 검색하려면 **Search all accounts**(모든 계정 검색)를 클릭하세요.
 - 계정을 클릭하면 그 계정의 모델이 표시됩니다. **Starred**가 먼저 나오고, 이어서 **Saved**(저장됨), 그다음 나머지 모델이 나옵니다. **Saved**에는 내가 저장해 둔 모델이 자체 설정과 함께 있습니다. 목록이 길면 처음에는 **Browse all N models**(모델 N개 모두 찾아보기) 뒤에 접혀 있습니다. 이 버튼을 클릭하면 모든 모델이 표시됩니다.
@@ -132,7 +132,7 @@
 - 목록이 길면 **Claude**, **GPT**, **DeepSeek** 같은 버튼으로 한 번에 한 모델 계열만 볼 수 있습니다. **All**(전체)을 클릭하면 다시 모든 모델이 표시됩니다. 검색 상자에는 이 버튼이 적용되지 않습니다.
 - 맨 아래 행에는 **Follow Main**(메인 따르기), **Shuffle**(셔플), **More actions**가 있습니다. **Follow Main**은 채팅에 따로 고른 모델을 지우며, 채팅이 Main을 따르는 동안에는 눌린 모습으로 표시됩니다. **Shuffle**은 후보 모델 중 하나를 무작위로 고릅니다. **More actions**에는 **Add account**와 Connections 패널의 **⋯** 메뉴에 있는 보기 설정이 있습니다. **Show cost badges**(비용 배지 표시), **Prices, plan badges and balances**(가격, 요금제 배지 및 잔액), 그리고 계정 목록이 보일 때는 **Group by account** / **Group by folder**가 표시됩니다. 여기서 바꾸면 패널도 함께 바뀝니다.
 
-여기서 고른 모델은 그 채팅에만 적용됩니다. 고른 뒤에 나오는 메시지에는 **Make it my Main model**(내 메인 모델로 설정)과 **Undo**(되돌리기)가 있습니다. 이 메시지가 나오지 않게 하려면 **Connections → Jobs**(연결 → 작업)를 열고 **Main**의 설정 버튼을 클릭한 다음 **Show model switch notice**(모델 전환 안내 표시)를 끄세요. Game Mode에서는 이 필드의 라벨이 **Game Master model**(GM / 파티 모델)입니다.
+여기서 고른 모델은 그 채팅에만 적용됩니다. 고른 뒤에 나오는 메시지에는 **Make it my Main model**(내 메인 모델로 설정)과 **Undo**(되돌리기)가 있습니다. 이 메시지가 나오지 않게 하려면 **Connections → Jobs**(연결 → 작업)를 열고 **Main**의 설정 버튼을 클릭한 다음 **Show model switch notice**(모델 전환 안내 표시)를 끄세요. Game mode에서는 이 필드의 라벨이 **Game Master model**(GM / 파티 모델)입니다.
 
 ## 자주 나는 오류
 

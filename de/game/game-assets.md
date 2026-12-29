@@ -1,14 +1,14 @@
 # Game-Assets: Musik, Sound, Sprites und Hintergründe
 
-Game-Assets sind die Mediendateien, die der Game Mode abspielt und anzeigt: Musik, Sound, Charakterbilder und Szenen-Hintergründe. Diese Anleitung zeigt, wie du das Starter-Set nutzt, eigene Dateien im **Asset Browser** hochlädst, einschränkst, welche Assets ein Spiel nutzen darf, und Soundeffekte und Musik generierst.
+Game-Assets sind die Mediendateien, die der Game mode abspielt und anzeigt: Musik, Sound, Charakterbilder und Szenen-Hintergründe. Diese Anleitung zeigt, wie du das Starter-Set nutzt, eigene Dateien im **Asset browser** hochlädst, einschränkst, welche Assets ein Spiel nutzen darf, und Soundeffekte und Musik generierst.
 
-Der Game Mode liest die Bibliothek selbstständig aus. Musik, Umgebungsgeräusche und Hintergründe wählt er passend zur Szene, von Hand zuweisen musst du während des Spiels also nichts.
+Der Game mode liest die Bibliothek selbstständig aus. Musik, Umgebungsgeräusche und Hintergründe wählt er passend zur Szene, von Hand zuweisen musst du während des Spiels also nichts.
 
 | Kategorie | Was sie ist |
 | --- | --- |
 | **Music** | Hintergrundmusik, die mit der Szene wechselt. |
 | **Ambient** | Umgebungsgeräusche in Endlosschleife, etwa aus Natur, Stadt oder Innenräumen. |
-| **Sound Effects** (SFX) | Kurze Geräusche für Menüs, Kampf und Erkundung. |
+| **Sound effects** (SFX) | Kurze Geräusche für Menüs, Kampf und Erkundung. |
 | **Sprites** | Charakter- und Objektbilder, die auf dem Bildschirm erscheinen. |
 | **Backgrounds** | Szenenbilder hinter der Geschichte. |
 
@@ -18,38 +18,38 @@ Beim ersten Serverstart installiert Marinara eine kostenlose Starter-Bibliothek 
 
 - Fünf **Music**-Titel für verschiedene Szenenstimmungen.
 - **Ambient**-Schleifen in den Ordnern `nature`, `urban` und `interior`.
-- **Sound Effects** für Menüs, Kampf und Erkundung.
+- **Sound effects** für Menüs, Kampf und Erkundung.
 
-Die Ordner **Backgrounds** und **Sprites** im Asset Browser sind anfangs leer. Charakter-Sprites liegen keine bei, ergänze also Bilder, die zu deinen eigenen Spielen passen. Für Hintergründe greift der Game Mode außerdem auf die Hintergrundbibliothek der App zurück. Bei einer Neuinstallation enthält sie 13 Starter-Bilder und ein schlichtes `Black.jpg`, und Spiele können sie ohne Upload nutzen. Lagen in diesem Ordner schon Bilder, wird nur `Black.jpg` wiederhergestellt. Generierte Szenenbilder und deine Uploads kommen dazu.
+Die Ordner **Backgrounds** und **Sprites** im Asset browser sind anfangs leer. Charakter-Sprites liegen keine bei, ergänze also Bilder, die zu deinen eigenen Spielen passen. Für Hintergründe greift der Game mode außerdem auf die Hintergrundbibliothek der App zurück. Bei einer Neuinstallation enthält sie 13 Starter-Bilder und ein schlichtes `Black.jpg`, und Spiele können sie ohne Upload nutzen. Lagen in diesem Ordner schon Bilder, wird nur `Black.jpg` wiederhergestellt. Generierte Szenenbilder und deine Uploads kommen dazu.
 
 Alles mitgelieferte Audio steht unter CC0 (gemeinfrei, frei verwendbar). Die Credits zu jeder Datei stehen in einer Datei `CREDITS.md`, die zusammen mit den Assets auf der Festplatte liegt. In der App wird sie nicht angezeigt.
 
-Mitgelieferte Dateien und Ordner sind geschützt. Im **Asset Browser** kannst du sie weder löschen noch verschieben, umbenennen und kopieren aber schon.
+Mitgelieferte Dateien und Ordner sind geschützt. Im **Asset browser** kannst du sie weder löschen noch verschieben, umbenennen und kopieren aber schon.
 
-## Den Asset Browser öffnen
+## Den Asset browser öffnen
 
-Der **Asset Browser** ist ein Dateimanager für Game-Assets. Öffne ihn über **Settings** (Einstellungen):
+Der **Asset browser** ist ein Dateimanager für Game-Assets. Öffne ihn über **Settings** (Einstellungen):
 
 1. Öffne **Settings**.
 2. Wechsle zum Tab **Data**.
-3. Such **Game Assets** und klick auf **Asset Browser**.
+3. Such **Game assets** und klick auf **Asset browser**.
 
 Oder öffne ihn aus einem Spiel:
 
 1. Öffne einen Game-Chat.
-2. Klick oder tipp auf die Schaltfläche **Game Assets** (das Ordnersymbol) nahe der oberen rechten Ecke des Chats. Am Computer oder Handy kannst du sie an eine andere Stelle ziehen.
+2. Klick oder tipp auf die Schaltfläche **Game assets** (das Ordnersymbol) nahe der oberen rechten Ecke des Chats. Am Computer oder Handy kannst du sie an eine andere Stelle ziehen.
 
-Die Schaltfläche erscheint nur in Game-Chats. Sie öffnet **Game Assets** mit dem **Asset Browser** darin, am Computer als verschiebbares Fenster, am Handy als Panel über die ganze Breite. Hast du es mit **Put back in Chat Settings** (zurück in die Chat-Einstellungen) verschoben, öffne stattdessen den Abschnitt **Game Assets** in Chat Settings.
+Die Schaltfläche erscheint nur in Game-Chats. Sie öffnet **Game assets** mit dem **Asset browser** darin, am Computer als verschiebbares Fenster, am Handy als Panel über die ganze Breite. Hast du es mit **Put back in Chat settings** (zurück in die Chat-Einstellungen) verschoben, öffne stattdessen den Abschnitt **Game assets** in Chat settings.
 
-Die Werkzeugleiste zeigt eine Brotkrumen-Navigation, die bei **Game Assets** beginnt, einen Umschalter zwischen **Grid view** (Kachelansicht) und **List view** (Listenansicht), **Upload** (Hochladen), **New** (Neu), **Rescan** (Neu einlesen), **Open in system folder** (Im Systemordner öffnen) und ein Suchfeld **Search in folder** (Im Ordner suchen). Auf breiteren Bildschirmen springst du über einen Ordnerbaum links zwischen den Kategorien.
+Die Werkzeugleiste zeigt eine Brotkrumen-Navigation, die bei **Game assets** beginnt, einen Umschalter zwischen **Grid view** (Kachelansicht) und **List view** (Listenansicht), **Upload** (Hochladen), **New** (Neu), **Rescan** (Neu einlesen), **Open in system folder** (Im Systemordner öffnen) und ein Suchfeld **Search in folder** (Im Ordner suchen). Auf breiteren Bildschirmen springst du über einen Ordnerbaum links zwischen den Kategorien.
 
 ## Eigene Assets hochladen
 
 Marinara prüft jeden Upload gegen die Regeln unter [Dateitypen und Größen](#file-types-and-sizes). Nimm einen der beiden Wege.
 
-### Upload über den Asset Browser
+### Upload über den Asset browser
 
-1. Öffne den **Asset Browser**.
+1. Öffne den **Asset browser**.
 2. Öffne einen der fünf Kategorie-Ordner oder einen Unterordner darin.
 3. Klick auf **Upload** und wähle Dateien aus, oder zieh Dateien in den Dateibereich.
 
@@ -58,10 +58,10 @@ Du musst dich in einem Kategorie-Ordner befinden. Legst du Dateien auf der obers
 ### Upload über Settings
 
 1. Öffne **Settings** und wechsle zum Tab **Data**.
-2. Wähle in **Game Assets** unter **Type** (Typ) eine Kategorie: **Music**, **Ambient**, **Sound Effects**, **Sprites** oder **Backgrounds**.
+2. Wähle in **Game assets** unter **Type** (Typ) eine Kategorie: **Music**, **Ambient**, **Sound effects**, **Sprites** oder **Backgrounds**.
 3. Leg unter **Folder** (Ordner) das Ziel fest, oder behalte den Standard.
-4. Klick auf **Choose Files** (Dateien auswählen) und wähle deine Dateien aus.
-5. Klick auf **Upload to Server** (Auf den Server hochladen).
+4. Klick auf **Choose files** (Dateien auswählen) und wähle deine Dateien aus.
+5. Klick auf **Upload to server** (Auf den Server hochladen).
 
 Hat es nicht funktioniert, listet die Fehlermeldung die erlaubten Dateitypen für diese Kategorie auf. Prüf bei Musik den Ordnerpfad (siehe [Die Ordnerregel für Musik](#the-music-folder-rule)).
 
@@ -71,7 +71,7 @@ Standardwerte für **Folder**:
 | --- | --- |
 | **Music** | `exploration/fantasy/calm` |
 | **Ambient** | `nature` |
-| **Sound Effects** | `exploration` |
+| **Sound effects** | `exploration` |
 | **Sprites** | `generic-fantasy` |
 | **Backgrounds** | `custom` |
 
@@ -81,7 +81,7 @@ Standardwerte für **Folder**:
 
 | Kategorie | Erlaubte Dateitypen |
 | --- | --- |
-| Music, Ambient, Sound Effects | MP3, OGG, WAV, FLAC, M4A, AAC, WebM |
+| Music, Ambient, Sound effects | MP3, OGG, WAV, FLAC, M4A, AAC, WebM |
 | Sprites | PNG, JPG, JPEG, GIF, WebP, AVIF, SVG |
 | Backgrounds | PNG, JPG, JPEG, GIF, WebP, AVIF |
 
@@ -91,7 +91,7 @@ Audio- und Bilddateien dürfen jeweils bis zu 50 MB groß sein, Textdateien bis 
 
 ### Die Ordnerregel für Musik
 
-Jeder Musiktitel muss in einem dreistufigen Pfad `state/genre/intensity` liegen, zum Beispiel `exploration/fantasy/calm`. Passt der Pfad nicht, schlägt der Upload fehl. An diesem Aufbau erkennt der Game Mode, wann er welchen Titel abspielt.
+Jeder Musiktitel muss in einem dreistufigen Pfad `state/genre/intensity` liegen, zum Beispiel `exploration/fantasy/calm`. Passt der Pfad nicht, schlägt der Upload fehl. An diesem Aufbau erkennt der Game mode, wann er welchen Titel abspielt.
 
 - State: `exploration`, `dialogue`, `combat`, `travel_rest`.
 - Genre: `fantasy`, `horror`, `romance`, `mystery`, `scifi`, `modern`, `slice_of_life`, `adventure`, `drama` oder `custom`.
@@ -121,7 +121,7 @@ Jeder Ordner kann eine kurze Notiz tragen. Klick auf den Beschreibungstext oder 
 
 ### Neu einlesen nach Änderungen von außen
 
-Marinara führt intern eine Liste der Assets, damit der Game Mode sie schnell findet. Uploads über die App aktualisieren sie automatisch. Kopierst du außerhalb der App Dateien in den Game-Asset-Ordner auf deinem Computer, klick auf **Rescan**, um den Ordner neu einzulesen. **Rescan** findest du in der Werkzeugleiste des **Asset Browser** und in **Game Assets** unter **Settings**.
+Marinara führt intern eine Liste der Assets, damit der Game mode sie schnell findet. Uploads über die App aktualisieren sie automatisch. Kopierst du außerhalb der App Dateien in den Game-Asset-Ordner auf deinem Computer, klick auf **Rescan**, um den Ordner neu einzulesen. **Rescan** findest du in der Werkzeugleiste des **Asset browser** und in **Game assets** unter **Settings**.
 
 ### Den Ordner am Computer öffnen
 
@@ -131,22 +131,22 @@ Marinara führt intern eine Liste der Assets, damit der Game Mode sie schnell fi
 
 Ein Game-Chat kann nur einen Teil deiner Asset-Ordner nutzen, etwa damit deine fröhliche Musik aus einem Horrorspiel herausbleibt.
 
-1. Klapp während der Einrichtung im Schritt **Features** den Bereich **Adjust Game Assets for this Game** (Game-Assets für dieses Spiel anpassen) auf. Bei einem bestehenden Spiel öffnest du dessen Fenster **Game Assets**.
+1. Klapp während der Einrichtung im Schritt **Features** den Bereich **Adjust game assets for this game** (Game-Assets für dieses Spiel anpassen) auf. Bei einem bestehenden Spiel öffnest du dessen Fenster **Game assets**.
 2. Klick auf **Game assets**. Die Schaltfläche heißt dann **Selecting**.
 3. Über das kleine Statuselement an jedem Ordner nimmst du ihn auf oder schließt ihn aus.
 
-Eine Leiste zeigt „All folders included“ oder wie viele Ordner ausgeschlossen sind. **Reset to all** (Alle wieder aufnehmen) nimmt wieder alles auf. Die Auswahl wird nur für diesen Chat gespeichert. Sie ändert, aus welchen Ordnern der Game Mode wählen darf, löscht oder versteckt aber keine Datei.
+Eine Leiste zeigt „All folders included“ oder wie viele Ordner ausgeschlossen sind. **Reset to all** (Alle wieder aufnehmen) nimmt wieder alles auf. Die Auswahl wird nur für diesen Chat gespeichert. Sie ändert, aus welchen Ordnern der Game mode wählen darf, löscht oder versteckt aber keine Datei.
 
 <a id="match-assets-by-meaning"></a>
 
 ## Assets nach Bedeutung zuordnen
 
-Der Game Mode und die **Sound Cues** (Sound-Cues) in Roleplay wählen ein Asset anhand der Wörter in seinen Ordner- und Dateinamen. Eine Anfrage nach „crackling fire“ findet deshalb keine Datei namens `hearth.ogg`. **Match assets by meaning** (Assets nach Bedeutung zuordnen) vergleicht zusätzlich die Bedeutung. Dafür nutzt die Funktion Embeddings: Zahlen, die ein Modell aus Text erzeugt, sodass Texte über dasselbe Thema nah beieinanderliegende Zahlen bekommen. Das klappt bei Musik, Umgebungsgeräuschen, Soundeffekten und Hintergründen.
+Der Game mode und die **Sound cues** (Sound-Cues) in Roleplay wählen ein Asset anhand der Wörter in seinen Ordner- und Dateinamen. Eine Anfrage nach „crackling fire“ findet deshalb keine Datei namens `hearth.ogg`. **Match assets by meaning** (Assets nach Bedeutung zuordnen) vergleicht zusätzlich die Bedeutung. Dafür nutzt die Funktion Embeddings: Zahlen, die ein Modell aus Text erzeugt, sodass Texte über dasselbe Thema nah beieinanderliegende Zahlen bekommen. Das klappt bei Musik, Umgebungsgeräuschen, Soundeffekten und Hintergründen.
 
 **Bevor du anfängst:** Wähl in **Connections** (Verbindungen) ein Modell für die Aufgabe **Embeddings**, oder behalte **Marinara's own search** (Marinaras eigene Suche). Siehe [Embeddings](../connections/providers-reference.md#embeddings).
 
 1. Öffne **Settings** und wechsle zum Tab **Data**.
-2. Schalte in **Game Assets** die Option **Match assets by meaning** ein.
+2. Schalte in **Game assets** die Option **Match assets by meaning** ein.
 
 Die Einstellung ist anfangs aus. Schaltest du sie ein, vektorisiert Marinara jede Datei mit Musik, Umgebungsgeräuschen, Soundeffekten und Hintergründen, erzeugt also für jede Datei einmal die Zahlen. Bei einer großen Bibliothek dauert das eine Weile, und bis es fertig ist, nutzt eine Szene unter Umständen noch die Zuordnung nach Wörtern. Danach werden nur neue oder geänderte Dateien vektorisiert, etwa nach einem Upload oder nach **Neu scannen**. Wechselst du das Modell der Aufgabe **Embeddings**, vektorisiert Marinara die Bibliothek erneut.
 
@@ -158,9 +158,9 @@ Wenn es nicht funktioniert hat: Teste dein Embedding-Modell mit **Test embedding
 
 ## Generierte Soundeffekte und Musik
 
-Der Game Mode kann Soundeffekte und Musik über ein Konto vom Typ **Music & Sound Effects** (Musik und Soundeffekte) generieren. Wähle ElevenLabs, SunoAPI oder einen eigenen kompatiblen Server. Jeder neue Sound oder Titel nutzt dieses Dienstkonto. Mitgeliefertes Audio bleibt ohne Generierung verfügbar.
+Der Game mode kann Soundeffekte und Musik über ein Konto vom Typ **Music & sound effects** (Musik und Soundeffekte) generieren. Wähle ElevenLabs, SunoAPI oder einen eigenen kompatiblen Server. Jeder neue Sound oder Titel nutzt dieses Dienstkonto. Mitgeliefertes Audio bleibt ohne Generierung verfügbar.
 
-**Bevor du anfängst:** Du brauchst ein Konto vom Typ **Music & Sound Effects**. Klick in **Connections → Add account** (Verbindungen → Konto hinzufügen) auf **Music** (Musik) und dann auf deinen Dienst. Siehe [Ein Konto für Musik und Soundeffekte hinzufügen](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account). Hast du kein solches Konto, hat die Karte **Game Audio** im Einrichtungsassistenten eine Schaltfläche **Add account**, die dasselbe Fenster öffnet.
+**Bevor du anfängst:** Du brauchst ein Konto vom Typ **Music & sound effects**. Klick in **Connections → Add account** (Verbindungen → Konto hinzufügen) auf **Music** (Musik) und dann auf deinen Dienst. Siehe [Ein Konto für Musik und Soundeffekte hinzufügen](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account). Hast du kein solches Konto, hat die Karte **Game audio** im Einrichtungsassistenten eine Schaltfläche **Add account**, die dasselbe Fenster öffnet.
 
 So änderst du das Konto später:
 
@@ -171,8 +171,8 @@ So änderst du das Konto später:
 
 Schalte die Funktion dann beim Anlegen eines Spiels ein:
 
-1. Such im Schritt **Features** des Einrichtungsassistenten die Karte **Game Audio**.
-2. Wähle in der Kontoauswahl dein Konto aus, oder behalte **Use the default Music & Sound Effects account** (Standardkonto für Musik und Soundeffekte verwenden).
+1. Such im Schritt **Features** des Einrichtungsassistenten die Karte **Game audio**.
+2. Wähle in der Kontoauswahl dein Konto aus, oder behalte **Use the default music & sound effects account** (Standardkonto für Musik und Soundeffekte verwenden).
 3. Lass **Sound effects** (Soundeffekte) und **Music** eingeschaltet, oder schalte aus, was du nicht möchtest.
 
 Jeder Schalter setzt voraus, dass die passende Funktion im gewählten Konto eingeschaltet ist. Ein Audio-Konto nur für Sprachausgabe wird nicht zur Generierung verwendet.
@@ -182,7 +182,7 @@ Während des Spiels:
 - **Sound effects.** Nach GM-Zügen fordert Marinara beim Dienst kurze Geräusche an, die zur Szene passen.
 - **Musik.** Marinara komponiert für jeden Ort, den die Party besucht, und für jede Art von Kampf, etwa einen Bosskampf, einen Instrumentaltitel von etwa zwei Minuten. Jeder Titel wird einmal erzeugt und wiederverwendet. Der Titel eines neuen Ortes beginnt erst bei einem späteren Szenenwechsel, damit die Musik nicht mitten in einer Szene wechselt. Der Titel eines Kampfes wird eingeblendet, sobald er fertig ist.
 
-Generierte Sounds und Titel werden bei deinen Game-Assets gespeichert, damit derselbe Sound nicht zweimal erzeugt wird. Ein generierter Sound behält außerdem die Beschreibung, aus der er entstanden ist. Der Game Mode und die **Sound Cues** in Roleplay können ihn dann auch für eine spätere, anders formulierte Anfrage wählen. Spielt **Music DJ** die Musik für das Spiel, generiert der Game Mode keine Musik.
+Generierte Sounds und Titel werden bei deinen Game-Assets gespeichert, damit derselbe Sound nicht zweimal erzeugt wird. Ein generierter Sound behält außerdem die Beschreibung, aus der er entstanden ist. Der Game mode und die **Sound cues** in Roleplay können ihn dann auch für eine spätere, anders formulierte Anfrage wählen. Spielt **Music DJ** die Musik für das Spiel, generiert der Game mode keine Musik.
 
 ## Eigener Musikordner für den Music DJ
 
@@ -190,8 +190,8 @@ Generierte Sounds und Titel werden bei deinen Game-Assets gespeichert, damit der
 
 Der vollständige Editor von **Music DJ** hat einen Bereich **Eigene Musikbibliothek**. **Musikordner der Spielressourcen verwenden** wechselt zwischen zwei Modi:
 
-- An: Das Feld **Game Assets music folder** liest einen Ordner innerhalb deiner Game-Assets. **Open Folder** (Ordner öffnen) öffnet ihn auf dem Server-Rechner.
-- Aus: **Default music folder on this device** spielt Musik aus jedem Ordner auf dem Rechner, auf dem der Server läuft. Klick auf **Select Folder** (Ordner auswählen) oder füge den Pfad ein.
+- An: Das Feld **Game assets music folder** liest einen Ordner innerhalb deiner Game-Assets. **Open folder** (Ordner öffnen) öffnet ihn auf dem Server-Rechner.
+- Aus: **Default music folder on this device** spielt Musik aus jedem Ordner auf dem Rechner, auf dem der Server läuft. Klick auf **Select folder** (Ordner auswählen) oder füge den Pfad ein.
 
 Für einen Ordner außerhalb der App braucht es erweiterte Rechte. Auf demselben Rechner wie der Server klappt das ohne zusätzliche Einrichtung. Von einem anderen Gerät oder per Fernzugriff musst du zuerst den Admin-Zugang einrichten. Siehe [Fernzugriff](../REMOTE_ACCESS.md). Alles Weitere zum Musikplayer findest du unter [Music DJ](../media/music.md).
 
@@ -199,5 +199,5 @@ Für einen Ordner außerhalb der App braucht es erweiterte Rechte. Auf demselben
 
 - [Music DJ: Spotify, YouTube und lokale Musik](../media/music.md)
 - [Unterstützte KI-Anbieter](../connections/providers-reference.md)
-- [Game Mode: Erste Schritte](getting-started.md)
+- [Game mode: Erste Schritte](getting-started.md)
 - [Fernzugriff: Anmeldung und IP-Allowlist](../REMOTE_ACCESS.md)

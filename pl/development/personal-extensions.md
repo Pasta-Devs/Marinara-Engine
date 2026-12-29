@@ -15,7 +15,7 @@ Te właściwości muszą pozostać prawdziwe:
 5. Kopia zapasowa oraz import profilu czyszczą zatwierdzenie i stan włączenia.
 6. Professor Mari może tworzyć i aktualizować wersje robocze, ale nie ma żadnej akcji, która je zatwierdza albo włącza.
 7. Każde źródło inne niż `professor_mari` jest zewnętrzne, w tym `external`, `local`, `legacy`, `profile_import` oraz nieznane wartości sprowadzane do `legacy`.
-8. Rekordy zewnętrzne nie pojawiają się w odpowiedziach zarządzania ani środowiska uruchomieniowego, chyba że `ENABLE_EXTERNAL_EXTENSIONS=true`, a zapisana zgoda z sekcji **Danger Zone** (strefa zagrożenia) też ma wartość prawda.
+8. Rekordy zewnętrzne nie pojawiają się w odpowiedziach zarządzania ani środowiska uruchomieniowego, chyba że `ENABLE_EXTERNAL_EXTENSIONS=true`, a zapisana zgoda z sekcji **Danger zone** (strefa zagrożenia) też ma wartość prawda.
 9. Zamknięcie którejkolwiek bramki wyłącza zapisane rekordy zewnętrzne i zatrzymuje działające procesy serwera. Odpytywanie środowiska uruchomieniowego przeglądarki usuwa aktywne wątki Worker.
 10. Kod przeglądarkowy z piaskownicy nigdy nie wykonuje się w dokumencie aplikacji Marinara Engine. Z osobnego środowiska uruchomieniowego strony może korzystać wyłącznie zewnętrzne rozszerzenie przeglądarkowe z uprawnieniem `full_page_access` zatwierdzonym dokładnym skrótem. Kod serwerowy nigdy nie wykonuje się w procesie serwera Marinara Engine.
 11. Nie ma instalatora z adresu URL, zdalnego katalogu ani automatycznej aktualizacji.
@@ -29,7 +29,7 @@ Bramek pilnują trasy API i usługi środowiska uruchomieniowego. Ukrycie kontro
 
 ## Przechowywanie danych i polityka
 
-Tabela plikowa `installed_extensions` przechowuje metadane, kod wykonywalny, `contentHash`, `approvedHash`, źródło oraz wcześniejsze wersje kodu do ustawionego limitu wersji (0–10, domyślnie 10, `PERSONAL_EXTENSION_MAX_REVISIONS`). Prywatne ustawienia rozszerzenia korzystają z kluczy `app_settings` z przedrostkiem `extension-storage:`. Zgoda z sekcji **Danger Zone** zapisuje się pod kluczem `external-extensions-enabled`.
+Tabela plikowa `installed_extensions` przechowuje metadane, kod wykonywalny, `contentHash`, `approvedHash`, źródło oraz wcześniejsze wersje kodu do ustawionego limitu wersji (0–10, domyślnie 10, `PERSONAL_EXTENSION_MAX_REVISIONS`). Prywatne ustawienia rozszerzenia korzystają z kluczy `app_settings` z przedrostkiem `extension-storage:`. Zgoda z sekcji **Danger zone** zapisuje się pod kluczem `external-extensions-enabled`.
 
 Podczas startu uruchamia się `preparePersonalExtensionTrust`. Stary wiersz bez skrótu zostaje zachowany, ale wyłączony i niezatwierdzony. Wiersz, którego zapisany skrót nie zgadza się już z polami kodu wykonywalnego, również zostaje wyłączony i dostaje nowy odcisk treści.
 
@@ -40,7 +40,7 @@ Plik `personal-extension-policy.service.ts` łączy bramkę odczytywaną na bie�
 Powierzchnia zarządzania znajduje się pod `/api/personal-extensions`:
 
 - `GET /policy` zwraca stan obu bramek oraz informację, czy piaskownica serwera jest dostępna.
-- `PATCH /policy/external` zmienia zgodę z sekcji **Danger Zone** i odrzuca wartość `true`, dopóki bramka w pliku `.env` jest zamknięta.
+- `PATCH /policy/external` zmienia zgodę z sekcji **Danger zone** i odrzuca wartość `true`, dopóki bramka w pliku `.env` jest zamknięta.
 - `GET /revision-history` i `PATCH /revision-history` odczytują i zmieniają limit wersji. Obniżenie limitu usuwa starsze wersje i zwraca `409 confirmation_required`, dopóki żądanie nie potwierdzi usunięcia.
 - `GET /` wypisuje wersje robocze od Professor Mari, a wersje zewnętrzne dopiero wtedy, gdy obie bramki są otwarte.
 - `POST /` importuje rozszerzenie zewnętrzne i kończy się odmową, jeśli obie bramki nie są otwarte.

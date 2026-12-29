@@ -6,7 +6,7 @@ O painel **Characters** (personagens) é a lista do painel lateral com todos os 
 
 No topo do painel, você pode:
 
-- Clicar em **Download** (baixar) para abrir o [Card Browser](bot-browser.md) e encontrar personagens em sites públicos.
+- Clicar em **Download** (baixar) para abrir o [Card browser](bot-browser.md) e encontrar personagens em sites públicos.
 - Clicar em **Add** (adicionar) para abrir a janela **Create character** (criar personagem).
 - Clicar em **Import / Export** (importar / exportar) para importar arquivos de personagem ou exportar vários personagens. Veja [Importar e exportar cards de personagem](import-export.md).
 - Clicar em **More actions** (mais ações, o botão **⋯** ao lado do menu de ordenação) e escolher **Select characters** (selecionar personagens) para ligar o modo de seleção e agir em lote.
@@ -17,7 +17,7 @@ Cada linha mostra o avatar, o nome, uma linha de título opcional, o criador e a
 
 Os botões **List view** (visualização em lista) e **Grid view** (visualização em grade) ficam no fim do título **Characters**, acima da lista. O Marinara lembra sua escolha em cada painel.
 
-A grade mostra uma imagem de cada personagem, com mais colunas quanto mais largo o painel. Clique em uma imagem para ver o card maior. Ali, **Edit Character** (editar personagem) abre o editor e **Chat Now** (conversar agora) inicia um chat.
+A grade mostra uma imagem de cada personagem, com mais colunas quanto mais largo o painel. Clique em uma imagem para ver o card maior. Ali, **Edit character** (editar personagem) abre o editor e **Chat now** (conversar agora) inicia um chat.
 
 ### Deixar o painel Characters flutuando (computador)
 
@@ -62,7 +62,7 @@ Para definir uma ordem manual, arraste uma linha para cima ou para baixo, ou pre
 
 As pastas agrupam personagens relacionados, por exemplo por história ou série, para que uma lista longa fique mais fácil de percorrer. O uso é opcional.
 
-1. Clique em **New Folder** (nova pasta), digite um nome e clique em **Create** (criar).
+1. Clique em **New folder** (nova pasta), digite um nome e clique em **Create** (criar).
 2. Para renomear a pasta depois, dê um duplo clique ou um toque duplo nela, ou selecione-a e pressione <kbd>F2</kbd>. Digite o novo nome e pressione <kbd>Enter</kbd>.
 3. Arraste a linha de um personagem para cima da pasta para colocá-lo dentro dela. Assim que existir uma pasta, uma linha de ajuda mostra **Drag and drop characters to folders, double-click or double-tap to rename**.
 
@@ -131,7 +131,7 @@ A barra de ações tem estes botões:
 
 - **Move** (mover) coloca os personagens selecionados em uma pasta.
 - **Tags** adiciona, remove ou renomeia tags em todos eles.
-- **Export** (exportar) abre a janela **Export Character** (exportar personagem), onde você escolhe um formato. Marinara baixa um zip com um arquivo por personagem, ou apenas o arquivo daquele personagem quando só um está selecionado. Veja [Exportar vários personagens de uma vez](import-export.md#export-many-characters-at-once).
+- **Export** (exportar) abre a janela **Export character** (exportar personagem), onde você escolhe um formato. Marinara baixa um zip com um arquivo por personagem, ou apenas o arquivo daquele personagem quando só um está selecionado. Veja [Exportar vários personagens de uma vez](import-export.md#export-many-characters-at-once).
 - **Delete** remove os personagens selecionados. Marinara pede confirmação antes: **Delete N characters?**
 
 No modo de seleção, você também pode arrastar juntos os personagens selecionados para dentro de uma pasta. Para os formatos de arquivo, veja [Importar e exportar cards de personagem](import-export.md).

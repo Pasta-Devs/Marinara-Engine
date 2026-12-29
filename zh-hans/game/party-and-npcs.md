@@ -1,24 +1,24 @@
-# Game Mode：队伍与 NPC
+# Game mode：队伍与 NPC
 
-本指南介绍 Game Mode(游戏模式) 战役里的人：你的队伍成员，以及游戏主持人（GM）引入的非玩家角色（NPC，即玩家之外的角色）。用它来打开和编辑人物卡、管理物品栏、查看冒险日志，以及选择 GM 模式。设置方法和基础玩法见 [Game Mode：入门](getting-started.md)。
+本指南介绍 Game mode(游戏模式) 战役里的人：你的队伍成员，以及游戏主持人（GM）引入的非玩家角色（NPC，即玩家之外的角色）。用它来打开和编辑人物卡、管理物品栏、查看冒险日志，以及选择 GM 模式。设置方法和基础玩法见 [Game mode：入门](getting-started.md)。
 
 ## 查看队伍和物品栏
 
-1. 点击 **Character Profiles**(角色资料)，选一个头像，查看这名角色的人物卡。
+1. 点击 **Character profiles**(角色资料)，选一个头像，查看这名角色的人物卡。
 2. 点击故事文字上方的 **Inventory**(物品栏)，查看每个人携带的东西。
 
 两者的详细说明见下文。
 
-## Character Profiles
+## Character profiles
 
-**Character Profiles** 是一个头像按钮，显示与你同行的角色。它不在 **Chat tools**(聊天工具) 菜单里（见[游戏控件](getting-started.md#the-games-controls)）。队伍不止一人时，按钮会轮流显示他们的头像，并带一个数字角标。在故事加入其他人之前，队伍里只有你的用户角色。
+**Character profiles** 是一个头像按钮，显示与你同行的角色。它不在 **Chat tools**(聊天工具) 菜单里（见[游戏控件](getting-started.md#the-games-controls)）。队伍不止一人时，按钮会轮流显示他们的头像，并带一个数字角标。在故事加入其他人之前，队伍里只有你的用户角色。
 
-1. 点击或轻触 **Character Profiles** 按钮。
+1. 点击或轻触 **Character profiles** 按钮。
 2. 点击或轻触一个头像，打开这名角色的人物卡。
 
 要移除一位同伴，在电脑上把鼠标移到其头像上，再点击 **X**。GM 招募的同伴都可以这样移除，不管是在设置时还是之后加入的。你自己的用户角色（你扮演的那个角色）没有 **X**。
 
-无论在电脑还是手机上，都可以把这个按钮拖到聊天里的任意位置。打开它后使用 **Lock window**(锁定窗口)，它就会停在原处。电脑上还可以移动窗口、调整窗口大小，**Close**(关闭) 会把它收回成按钮。它的位置随聊天保存，样式跟随 **Settings → Appearance → App Style**(设置 → 外观 → 应用样式) 中的聊天组件样式。手机上，它和三点 **Chat tools** 菜单分开显示。
+无论在电脑还是手机上，都可以把这个按钮拖到聊天里的任意位置。打开它后使用 **Lock window**(锁定窗口)，它就会停在原处。电脑上还可以移动窗口、调整窗口大小，**Close**(关闭) 会把它收回成按钮。它的位置随聊天保存，样式跟随 **Settings → Appearance → App style**(设置 → 外观 → 应用样式) 中的聊天组件样式。手机上，它和三点 **Chat tools** 菜单分开显示。
 
 ## 人物卡
 
@@ -41,17 +41,17 @@
 <a id="edit-a-sheet-by-hand"></a>
 ### 手动编辑人物卡
 
-**Retry**(重试)、**Save Sheet**(保存人物卡) 和 **Cancel**(取消) 只有在你点击 **Edit card**(编辑人物卡) 之后才会出现。
+**Retry**(重试)、**Save sheet**(保存人物卡) 和 **Cancel**(取消) 只有在你点击 **Edit card**(编辑人物卡) 之后才会出现。
 
 1. 打开这名角色的人物卡，点击 **Edit card**。
 2. 修改需要改的内容：
-   - **Sheet Details**(人物卡详情) 下的 **Class**(职业) 和一段简短描述。
-   - **Roleplay Stats**(角色扮演属性)（Legacy 游戏）：打开 **Enable**(启用)，就能记录资源池和属性。**Add Pool**(添加资源条) 会添加一条资源条（名称、当前值、最大值、颜色）。**Add Attribute**(添加属性) 会添加 STR 之类的数值。采用 MRPG 职业的游戏不会把它们用于检定或战斗。
+   - **Sheet details**(人物卡详情) 下的 **Class**(职业) 和一段简短描述。
+   - **Roleplay stats**(角色扮演属性)（Legacy 游戏）：打开 **Enable**(启用)，就能记录资源池和属性。**Add pool**(添加资源条) 会添加一条资源条（名称、当前值、最大值、颜色）。**Add attribute**(添加属性) 会添加 STR 之类的数值。采用 MRPG 职业的游戏不会把它们用于检定或战斗。
    - **Abilities**、**Strengths** 和 **Weaknesses**：**Add**(添加) 会追加一行。
-   - **Details**：**Add Detail**(添加详情) 会添加一条带标签的信息。
-3. 点击 **Save Sheet**。点击 **Cancel** 则放弃修改。
+   - **Details**：**Add detail**(添加详情) 会添加一条带标签的信息。
+3. 点击 **Save sheet**。点击 **Cancel** 则放弃修改。
 
-想让 AI 重新生成人物卡，就在编辑时点击 **Retry**。它会参考角色本身和当前的游戏历史，并向你的模型发送一次请求。它生成的是一份草稿：“new sheet draft is ready. Review it, then save to apply.”检查草稿，然后点击 **Save Sheet**。剧情让一个角色变化很大之后，适合用它。在窄屏上，这个按钮只显示一个图标。
+想让 AI 重新生成人物卡，就在编辑时点击 **Retry**。它会参考角色本身和当前的游戏历史，并向你的模型发送一次请求。它生成的是一份草稿：“new sheet draft is ready. Review it, then save to apply.”检查草稿，然后点击 **Save sheet**。剧情让一个角色变化很大之后，适合用它。在窄屏上，这个按钮只显示一个图标。
 
 <a id="the-ruleset-sheet"></a>
 ### 规则集人物卡
@@ -147,7 +147,7 @@ GM 会随着故事推进添加、移除和转交物品，并说明由谁携带�
 <a id="npc-voices"></a>
 ### NPC 声音
 
-开启语音合成后，每一行 NPC 都会显示 **Voice:**(声音) 和这个 NPC 说话用的声音。**Automatic**(自动) 是 Game Mode 给它分配的声音：同名角色的声音、从 **Random NPC voices**(随机 NPC 声音) 里挑选的声音，或者你的默认声音。参见 [Text to Speech (TTS) 设置](../media/tts-setup.md#random-npc-voices)。
+开启语音合成后，每一行 NPC 都会显示 **Voice:**(声音) 和这个 NPC 说话用的声音。**Automatic**(自动) 是 Game mode 给它分配的声音：同名角色的声音、从 **Random NPC voices**(随机 NPC 声音) 里挑选的声音，或者你的默认声音。参见 [Text to speech (TTS) 设置](../media/tts-setup.md#random-npc-voices)。
 
 1. 选择 NPC 下方的 **Voice:**。
 2. 在列表里选一个声音。它会立即保存，并且只在这局游戏里，在旁白和战斗中朗读这个 NPC 的台词。
@@ -159,7 +159,7 @@ GM 会随着故事推进添加、移除和转交物品，并说明由谁携带�
 
 ## 游戏主持人模式
 
-游戏由谁来主持，在设置向导的 **Party**(队伍) 这一步、**Game Master Mode**(游戏主持人模式) 下面选择。模式在创建游戏时设定。
+游戏由谁来主持，在设置向导的 **Party**(队伍) 这一步、**Game Master mode**(游戏主持人模式) 下面选择。模式在创建游戏时设定。
 
 - **Standalone GM**：默认选项。Marinara 会替你搭一个 GM。向导里对它的描述是“A snarky narrator running the show”。不需要角色卡。
 - **Character GM**：用你自己的一张角色卡当 GM。模型会扮演这个角色，同时主持游戏。如果你希望这个角色用自己的风格讲故事，就选这一项。
@@ -194,7 +194,7 @@ GM 会随着故事推进添加、移除和转交物品，并说明由谁携带�
   - 有些物品会先要求一次检定，例如超出你阅读水平的卷轴。Marinara 会掷这次检定，如果检定失败，物品会被消耗，但不会产生效果。
 - 选中规则集物品时，会显示它的类型、稀有度、标签、数值和描述。一叠最多只能放规则集规定的数量，多出来的会另起一叠。
 - GM 可以用规则集的措辞发明一件物品，例如一把有名字的刀刃。它和规则集物品一样使用，详情里会注明它是发明出来的，以及 Marinara 为了让它符合规则集做了哪些修改，例如把加值限制在它的稀有度允许的范围内。
-- 有些规则集会关闭 Game Mode 自带的物品。这时 GM 只会给出规则集的物品和它发明的物品，而你仍然可以输入自己的物品，除非规则集只接受它自己的物品。
+- 有些规则集会关闭 Game mode 自带的物品。这时 GM 只会给出规则集的物品和它发明的物品，而你仍然可以输入自己的物品，除非规则集只接受它自己的物品。
 
 ### 穿戴、绑定和携带
 
@@ -224,6 +224,6 @@ GM 会随着故事推进添加、移除和转交物品，并说明由谁携带�
 
 ## 相关指南
 
-- [Game Mode：使用规则集游玩](rulesets.md)
-- [Game Mode：入门](getting-started.md)
-- [Game Mode：会话与存档](sessions-and-saves.md)
+- [Game mode：使用规则集游玩](rulesets.md)
+- [Game mode：入门](getting-started.md)
+- [Game mode：会话与存档](sessions-and-saves.md)

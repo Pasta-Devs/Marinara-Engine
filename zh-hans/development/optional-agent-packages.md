@@ -13,7 +13,7 @@ Marinara Engine 的基础发行版不编译、也不附带任何可选的智能�
 一个智能体包可以提供一个或多个声明式智能体，以及可选的受信任可执行能力：
 
 - 服务器端入口点：路由、生命周期钩子、提示词提供方、结果处理器、存储迁移；
-- 客户端入口点：面板、聊天界面、设置区块、设置向导中的选项、运行时显示内容，以及完整的 Game Mode 界面；
+- 客户端入口点：面板、聊天界面、设置区块、设置向导中的选项、运行时显示内容，以及完整的 Game mode 界面；
 - 共享的 JSON 结构定义和稳定的通信契约；
 - 包自带的资源文件、文档和 Professor Mari 知识片段。
 
@@ -141,7 +141,7 @@ branch: {
 
 Capability API 1.8 增加了包提供的 Game Experience、每个 Game 回合的提示词上下文和资源写入。
 
-包可以提供完整的 Game Mode，而不仅是内置模式的附加功能。它声明 `game-surface` 槽位，并在创建游戏时从设置向导的 Experiences 区块中选择。选择会记录到游戏中，并在整个游戏生命周期内保持不变，因此不会在游戏进行途中切换 Experience。该界面会在共享旁白之上绘制自己的 HUD、菜单和战斗，并声明要替换哪些内置系统。没有声明的功能会保留内置实现，所以 Experience 只会退出自己确实实现的部分。可选的 `contributions.gameSurface.surfaceClass` 指定界面挂载期间由 Engine 应用到游戏区域的类名，让包的样式表能够调整在自身元素之外渲染的共享界面。
+包可以提供完整的 Game mode，而不仅是内置模式的附加功能。它声明 `game-surface` 槽位，并在创建游戏时从设置向导的 Experiences 区块中选择。选择会记录到游戏中，并在整个游戏生命周期内保持不变，因此不会在游戏进行途中切换 Experience。该界面会在共享旁白之上绘制自己的 HUD、菜单和战斗，并声明要替换哪些内置系统。没有声明的功能会保留内置实现，所以 Experience 只会退出自己确实实现的部分。可选的 `contributions.gameSurface.surfaceClass` 指定界面挂载期间由 Engine 应用到游戏区域的类名，让包的样式表能够调整在自身元素之外渲染的共享界面。
 
 持有 `prompt-context` 权限的包可以向每个生成的 Game 回合的系统提示词贡献文本。拥有实时状态的包因此能让模型与玩家眼前的内容保持一致。贡献项还可以声明它替换了哪些内置游戏系统；Engine 随后会停止指示模型驱动这些系统。贡献项按回合收集，而且从不是必需项：没有返回内容的贡献项会被跳过；抛出错误或没有在截止时间内完成的贡献项会被记录并跳过，不会影响生成。
 
@@ -157,7 +157,7 @@ Capability API 1.10 增加了包自有静态资源的通用交付方式。清单
 
 ### Capability API 1.11 的 Experience 战斗接口
 
-Capability API 1.11 向 `game-surface` 功能属性添加了战斗控制属性。内置战斗 UI 一挂载，`combatActive` 就变为 true；而 GM 的叙事场景状态 `chatMeta.gameActiveState` 会落后于切换，甚至可能在没有任何遭遇时显示 "combat"。`combatStyle` 会传递有效样式(`classic`、`tactical`，或自 1.878 起的 `narrated`)。`narrated` 游戏没有战斗 UI，因此 `combatActive` 在其中始终为 false，是否正在战斗由 GM 的场景状态说明；此时 `requestCombat()` 会直接开始战斗，不生成遭遇。`requestCombat()` 要求 Engine 通过与手动 Start Combat 按钮完全相同的流程生成遭遇，只省略确认对话框，因为 Experience 自己的界面已经表达了意图。遭遇的内容仍由 Engine 的生成流程决定。包有意无法直接提供战斗人员或战斗状态，战斗仍归 Engine 管理。
+Capability API 1.11 向 `game-surface` 功能属性添加了战斗控制属性。内置战斗 UI 一挂载，`combatActive` 就变为 true；而 GM 的叙事场景状态 `chatMeta.gameActiveState` 会落后于切换，甚至可能在没有任何遭遇时显示 "combat"。`combatStyle` 会传递有效样式(`classic`、`tactical`，或自 1.878 起的 `narrated`)。`narrated` 游戏没有战斗 UI，因此 `combatActive` 在其中始终为 false，是否正在战斗由 GM 的场景状态说明；此时 `requestCombat()` 会直接开始战斗，不生成遭遇。`requestCombat()` 要求 Engine 通过与手动 Start combat 按钮完全相同的流程生成遭遇，只省略确认对话框，因为 Experience 自己的界面已经表达了意图。遭遇的内容仍由 Engine 的生成流程决定。包有意无法直接提供战斗人员或战斗状态，战斗仍归 Engine 管理。
 
 `requestCombat()` 的身份稳定，在包路径上不会显示消息，并返回一个由 Experience 自行渲染反馈的代码：成功为 `"started"`；拒绝为 `"combat-active"`、`"pending"`（已有生成正在进行）、`"no-turn"`（GM 尚未写出回合）或 `"unavailable"`（已结束的会话或重放）。`combatPending` 和 `combatError` 会反映生成进度和失败，让包不会在生成失败后继续等待 `combatActive`。与 1.7 和 1.8 新增的功能一样，但不同于旧版本声明无法使用的 1.10 `contributions.assets`，无论包声明的 `capabilityApi` 是什么，这些属性都会提供给所有 `game-surface` 包。1.11 这个版本号只记录它们何时加入；依赖这些属性的包声明 1.11，旧版 Engine 就能明确拒绝它。
 
@@ -167,7 +167,7 @@ Capability API 1.12 还会把空间功能事件发送给拥有游戏的 Experien
 
 ### Capability API 1.13：临时折叠旁白
 
-Capability API 1.13 向 `game-surface` 包传给 `setExperienceChrome` 的 chrome 声明中添加了 `requestsCollapsedNarration`。标记为 true 时，Game Mode 的旁白框会折叠成细窄手柄，让 Experience 可以为过场动画或全屏演出腾出屏幕。
+Capability API 1.13 向 `game-surface` 包传给 `setExperienceChrome` 的 chrome 声明中添加了 `requestsCollapsedNarration`。标记为 true 时，Game mode 的旁白框会折叠成细窄手柄，让 Experience 可以为过场动画或全屏演出腾出屏幕。
 
 这个标记是请求，不是保存的偏好设置。玩家自己的折叠设置绝不会被写入，并且只有 Experience 是当前界面时才会接受该标记。移除标记或不再作为当前界面，旁白框就会回到玩家选择的状态。这就是“结束后总会重新打开”的保证；包有意无法永久保存折叠状态。
 
@@ -179,9 +179,9 @@ Capability API 1.14 为具有客户端入口、处于活动且已启用状态的
 
 - `roleplay-tracker` 将包的 `toolbar` 视图挂载到 Roleplay HUD。属性包括 `chatId`、`chatMode`、`mobileCompact`、宿主的 `toolbarButtonClass`、`onRerunTracker`、`trackerRetryBusy`、`lockMode` 和 `onToggleLockMode`。回调是可选的，使用前请检查是否存在。
 - `chat-activity`(Capability API 1.820) 将包的 `activity` 视图挂载到聊天的智能体活动面板。见 [Capability API 1.820](#capability-api-1820-showing-a-package-in-agent-activity)。
-- `tracker-panel` 将包的 `tracker` 视图挂载到现有 Tracker Panel，传入 `chatId`、`chatMode` 和 `detached`。请复用宿主界面，不要另开第二个面板。两个插槽还会收到普通的功能身份和本地化属性。
+- `tracker-panel` 将包的 `tracker` 视图挂载到现有 Tracker panel，传入 `chatId`、`chatMode` 和 `detached`。请复用宿主界面，不要另开第二个面板。两个插槽还会收到普通的功能身份和本地化属性。
 
-提示词上下文贡献仍通过 `api.registerPromptContext` 注册，需要 `prompt-context` 权限。请求现在公开 `targetCharacterIds`、`personaId` 和 `placedAgentTypes`(为兼容而设为可选)。`placedAgentTypes` 告知预设已经放置哪些智能体数据区段，避免重复上下文。宿主在 `packageBlocks` 中保留各贡献的包身份，以便把包文本放入对应智能体区段。返回按受众区分的文本时，应遵守传入的目标角色 ID。从 Capability API 1.849 起，`api.registerPromptContext(contributor, { timeoutMs })` 可以请求比默认 2 秒更长的时限，最长 5 秒（见 [Capability API 1.849](#capability-api-1849-lorebook-management-for-packages)）。从 1.849 起，重新生成或切换备选回复时，请求还会携带 `regenerateMessageId`，即正在被替换的那条消息。Engine 自身的世界书扫描会排除它以及它之后的所有消息，因此读取聊天的贡献者也应该这样做。当聊天添加了 World Maps 且其地图属于当前聊天模式时，请求还会携带 `currentLocation` 字段（`locationId`、路径面包屑 `path` 和关联的 `lorebookEntryIds`）。认领世界书的包应自行注入这些关联条目，因为认领也会让 Engine 自己的扫描跳过它们。Peek Prompt 的实时预览和试运行（dry run）也会调用贡献者，并传入 `preview: true`：此时应返回相同的文本，但不要记录任何状态。
+提示词上下文贡献仍通过 `api.registerPromptContext` 注册，需要 `prompt-context` 权限。请求现在公开 `targetCharacterIds`、`personaId` 和 `placedAgentTypes`(为兼容而设为可选)。`placedAgentTypes` 告知预设已经放置哪些智能体数据区段，避免重复上下文。宿主在 `packageBlocks` 中保留各贡献的包身份，以便把包文本放入对应智能体区段。返回按受众区分的文本时，应遵守传入的目标角色 ID。从 Capability API 1.849 起，`api.registerPromptContext(contributor, { timeoutMs })` 可以请求比默认 2 秒更长的时限，最长 5 秒（见 [Capability API 1.849](#capability-api-1849-lorebook-management-for-packages)）。从 1.849 起，重新生成或切换备选回复时，请求还会携带 `regenerateMessageId`，即正在被替换的那条消息。Engine 自身的世界书扫描会排除它以及它之后的所有消息，因此读取聊天的贡献者也应该这样做。当聊天添加了 World Maps 且其地图属于当前聊天模式时，请求还会携带 `currentLocation` 字段（`locationId`、路径面包屑 `path` 和关联的 `lorebookEntryIds`）。认领世界书的包应自行注入这些关联条目，因为认领也会让 Engine 自己的扫描跳过它们。Peek prompt 的实时预览和试运行（dry run）也会调用贡献者，并传入 `preview: true`：此时应返回相同的文本，但不要记录任何状态。
 
 服务端入口也可通过 `api.registerService("agent-runtime:<package-id>", service)` 注册自身的后处理生命周期服务。它需要 `agent-runtime` 权限；以其他包 ID 注册会被拒绝。可选钩子如下：
 
@@ -273,20 +273,20 @@ Capability API 1.16 允许 Experience 包声明一份简短且封闭的具名 Ga
 
 包声明的模型命令只会在包已声明 `chat-write`、完成安装且准备就绪时运行。该权限也控制通过包持久化 API 执行的写入，包括消息、聊天元数据、roleplay 事件和空间快照。`chat-read` 控制聊天、消息、游戏状态和空间快照的读取。持久化事务和聊天锁内部也会执行相同检查；写入权限不会隐式授予读取权限。引擎自身的持久化调用仍受信任。
 
-安装后，Agent Organizer(智能体管理器) 详情页会显示已安装版本声明的权限。如果目录中的版本请求了不同权限，页面会将它们分开显示。安装或更新代码仍需获得现有的批准，且批准与确切的版本和校验和绑定；模型命令不会在每个回合另行请求批准。
+安装后，Agent organizer(智能体管理器) 详情页会显示已安装版本声明的权限。如果目录中的版本请求了不同权限，页面会将它们分开显示。安装或更新代码仍需获得现有的批准，且批准与确切的版本和校验和绑定；模型命令不会在每个回合另行请求批准。
 
 这些是 API 检查，并不是 JavaScript 沙箱。网络、存储和 UI 权限只是访问声明。包的浏览器端和服务器端代码仍是受信任代码，可以访问宿主环境；请只安装你信任的包。系统检查的是就绪状态，而不是能否提供文件，因此更新后若包处于 `restart-required` 状态，其命令会停止解析，直到引擎重启。
 
 ### Capability API 1.17：在首个回合前准备 Experience
 
-`game-surface` 包可以使用架构版本 2 和 Capability API 1.17 声明 `contributions.gameSurface.prepareBeforeStart: true`。当游戏处于就绪状态时，Engine 会先挂载该界面，再启用 Start Game(开始游戏)。经典游戏和未设置此标志的包保留原有启动流程。
+`game-surface` 包可以使用架构版本 2 和 Capability API 1.17 声明 `contributions.gameSurface.prepareBeforeStart: true`。当游戏处于就绪状态时，Engine 会先挂载该界面，再启用 Start game(开始游戏)。经典游戏和未设置此标志的包保留原有启动流程。
 
 选择启用此功能的主界面会收到两个额外属性：
 
 - `startup: boolean` 会保持 true，直到玩家通过 Continue(继续) 完成 Engine 的开场介绍。在此期间暂停世界模拟和玩家操作。
 - `setStartupReady(context: string | null): void` 用于报告准备状态。加载、保存或从故障中恢复时发送 `null`。只有实际世界已经持久保存并且可用时，才发送字符串；空字符串允许不带额外上下文直接启动。
 
-在收到就绪字符串前，宿主会阻止 Start Game、小组件准备确认和首回合重试。在等待期间，包自己的加载界面以及错误和重试界面仍然可见。准备完成后，包会隐藏在 Engine 的正常开场介绍后面。Continue 会打开常规界面，此时可能重新挂载：请让世界准备保持幂等，恢复已保存的状态，而不是再次生成。返回已经完成开场介绍的游戏时，不会重复启动准备。
+在收到就绪字符串前，宿主会阻止 Start game、小组件准备确认和首回合重试。在等待期间，包自己的加载界面以及错误和重试界面仍然可见。准备完成后，包会隐藏在 Engine 的正常开场介绍后面。Continue 会打开常规界面，此时可能重新挂载：请让世界准备保持幂等，恢复已保存的状态，而不是再次生成。返回已经完成开场介绍的游戏时，不会重复启动准备。
 
 开场上下文上限为 **8,000 个字符**。无效或过长的上下文会继续阻止启动并显示错误；宿主不会截断世界事实。请简洁描述准备好的起始地点及其实际角色阵容。Engine 会以 `game_start` 为来源，将这段文本追加到现有首回合 `generationGuide`，让开场使用已经存在的世界。这不会为后续回合注册上下文；后续仍应使用包正常提供的提示词内容或回合生成上下文。
 
@@ -367,9 +367,9 @@ if (result && (result.answers.danger ?? 0) >= result.threshold) {
 
 每处使用都应考虑未配置 Decision 模型的用户。没有答案的语句视为否，因此 `{{else}}` 分支或不输出任何内容必须是合理默认行为。请面向一般 Decision 模型编写，而不要要求 Jev：本地聊天模型和其他支持的后端使用相同语法，但答案可能不同。依赖特定分数、请求次数或缓存答案前，请先阅读[阈值](../connections/decision-models.md#thresholds)及[限制与成本](../prompts/conditional-prompts.md#limits-and-cost)。
 
-### 给 Game Mode Experience 开发者的说明
+### 给 Game mode Experience 开发者的说明
 
-Engine 战斗自行决定普通敌人的行为。GM 方的每个非首领敌人都会根据技能与职业获得角色定位（bruiser、bulwark、skirmisher、marksman、spellcaster、supporter 或 controller），未自行指定时按等级获得熟练程度（novice、trained、veteran 或 master），以及 reckless、cautious、opportunistic、protective 等性格。beast 按 instinct 行动，其他敌人都按 tactical 行动，除非敌人自身的数据或 GM 的提示另有说明。Engine 代码不调用模型，直接从种子选择这些值，游戏难度决定敌人按类型行事的一致程度。GM 通过模型调用指挥专门编写的首领；游戏开启相应选项时还会指挥具名敌人和天才敌人，规则集要求时则指挥所有敌人。参见 [Game Mode 战斗 AI](game-combat-ai.md)。
+Engine 战斗自行决定普通敌人的行为。GM 方的每个非首领敌人都会根据技能与职业获得角色定位（bruiser、bulwark、skirmisher、marksman、spellcaster、supporter 或 controller），未自行指定时按等级获得熟练程度（novice、trained、veteran 或 master），以及 reckless、cautious、opportunistic、protective 等性格。beast 按 instinct 行动，其他敌人都按 tactical 行动，除非敌人自身的数据或 GM 的提示另有说明。Engine 代码不调用模型，直接从种子选择这些值，游戏难度决定敌人按类型行事的一致程度。GM 通过模型调用指挥专门编写的首领；游戏开启相应选项时还会指挥具名敌人和天才敌人，规则集要求时则指挥所有敌人。参见 [Game mode 战斗 AI](game-combat-ai.md)。
 
 在战斗流程中引入 Decision 模型前，请确认原生 Engine 战斗是否已满足需求。如果敌人需要特定性格，先赋予匹配的熟练程度和性格。每个敌人回合做一次 Decision 会增加模型工作和时限；托管后端还会增加网络请求与费用。战斗也将依赖用户可能尚未配置的模型答案，因此需要无答案时的合理回退。
 
@@ -391,7 +391,7 @@ Engine 战斗自行决定普通敌人的行为。GM 方的每个非首领敌人�
 
 官方目录是一份带版本号、经过结构校验的 JSON 文档，通过 HTTPS 获取。每个发布条目都包含不可变的产物 URL、SHA-256 摘要、字节大小、引擎兼容性、权限，以及该包的运行时是否需要重启。 规则集条目还可以列出 `locales`，即按语言列出的语言包（Capability API 1.811），每个语言包都有自己的 URL、SHA-256 摘要和字节大小，以及翻译后的商店卡片名称和描述。Engine 在安装规则集后只获取当前语言的语言包，并在语言更改时再次获取（`POST /api/capability-packages/rulesets/language`，由页面在打开时及每次语言更改时发送），将其与已安装的版本保存在一起，并移除其他语言包；见[编写规则集](../extending/writing-rulesets.md)。
 
-更新需要用户同意：除了为升级上来的安装保留原有内置功能的一次性迁移（见[兼容性迁移](#compatibility-migration)）之外，启动时绝不会下载或安装任何包。`GET /api/capability-packages/updates/pending` 会列出每个已安装、目录版本更新且与当前 Engine 和能力 API 兼容的官方包，用户已经拒绝过的版本不在其中。客户端会在一个 **Agent updates available**(有智能体更新可用) 提示里一并显示它们。提示窗口会通过常规安装流程逐个安装选中的更新，并固定为所提供的版本和产物 SHA-256。用户未勾选的更新会像选择 **Not now**(暂不更新) 一样被拒绝。**Not now** 会把被拒绝的版本记录到 `DATA_DIR/capability-packages/update-decisions-v1.json`(`POST /api/capability-packages/updates/decline`)，这样该版本不会再被提供，更新的版本则仍会提供。无论哪种情况，**Agent Organizer(智能体管理器)** 里的 **Update**(更新) 都一直可用。失败按包隔离，互不影响。目录离线或校验失败时，已有的文件和注册表状态照常可用；服务器运行时就绪失败则走回退到上一版本的路径。
+更新需要用户同意：除了为升级上来的安装保留原有内置功能的一次性迁移（见[兼容性迁移](#compatibility-migration)）之外，启动时绝不会下载或安装任何包。`GET /api/capability-packages/updates/pending` 会列出每个已安装、目录版本更新且与当前 Engine 和能力 API 兼容的官方包，用户已经拒绝过的版本不在其中。客户端会在一个 **Agent updates available**(有智能体更新可用) 提示里一并显示它们。提示窗口会通过常规安装流程逐个安装选中的更新，并固定为所提供的版本和产物 SHA-256。用户未勾选的更新会像选择 **Not now**(暂不更新) 一样被拒绝。**Not now** 会把被拒绝的版本记录到 `DATA_DIR/capability-packages/update-decisions-v1.json`(`POST /api/capability-packages/updates/decline`)，这样该版本不会再被提供，更新的版本则仍会提供。无论哪种情况，**Agent organizer(智能体管理器)** 里的 **Update**(更新) 都一直可用。失败按包隔离，互不影响。目录离线或校验失败时，已有的文件和注册表状态照常可用；服务器运行时就绪失败则走回退到上一版本的路径。
 
 发行说明以 `notes.json` 的形式发布在它所描述的 `catalog.json` 旁边，绝不放进目录条目或清单：旧版 Engine 会丢弃带有未知键的目录条目。每个待处理的更新都带有 `releaseNotes`，内容是已安装版本之后、直到所提供版本为止每个版本的说明，最新的在前；只要其中任何一条被标记为用户会注意到的变化，`releaseHighlight` 就为 true。说明是纯文本，绝不会按 Markdown 或 HTML 渲染。
 
@@ -422,7 +422,7 @@ Engine 通过 `GET /api/capability-packages/:id/documentation?guide=overview` �
 
 只有当宿主无法安全地重载某个入口点时，清单里才可以声明 `restartRequired`。热激活成功时提示 `Agent installed. It is ready to use.`，需要重启时提示 `Agent installed. Restart Marinara Engine to finish setup.`。
 
-回合制游戏包支持热重载：安装时会立刻注册它的服务器引擎和手动斜杠命令启动方式，卸载时无需重启 Engine 就能卸下运行时。每个聊天里的 Conversation Commands 设置只决定角色能不能发出该包的隐藏命令，不会限制你自己用斜杠命令启动。目前官方的回合制游戏清单出于保守考虑仍保留旧版的重启标记，以兼容 2.3.2 之前的 Engine 版本；自 2.3.2 起，Engine 能识别 `turn-game` 这个类型，会执行安全的热激活，并把包直接标记为已激活、可使用。
+回合制游戏包支持热重载：安装时会立刻注册它的服务器引擎和手动斜杠命令启动方式，卸载时无需重启 Engine 就能卸下运行时。每个聊天里的 Conversation commands 设置只决定角色能不能发出该包的隐藏命令，不会限制你自己用斜杠命令启动。目前官方的回合制游戏清单出于保守考虑仍保留旧版的重启标记，以兼容 2.3.2 之前的 Engine 版本；自 2.3.2 起，Engine 能识别 `turn-game` 这个类型，会执行安全的热激活，并把包直接标记为已激活、可使用。
 
 ### 磁盘占用：运行时副本与保留的版本
 
@@ -578,10 +578,10 @@ export async function activate({ api }) {
 | `/api/gallery/file/<chat id>/<name>` | 聊天图库中的图片 | `chat-read` |
 | `/api/characters/<id>/gallery/file/<name>` | 角色图库中的图片 | 无 |
 | `/api/characters/personas/<id>/gallery/file/<name>` | 用户角色图库中的图片 | 无 |
-| `/api/global-gallery/file/<name>` | Global Gallery 中的图片 | 无 |
+| `/api/global-gallery/file/<name>` | Global gallery 中的图片 | 无 |
 | `/sprites/<path>` | 随应用附带的立绘，例如 `/sprites/mari/Mari_profile.png` | 无 |
 
-这些调用会做 Engine 自身文件路由所做的检查。跟随链接之后，文件必须位于数据文件夹内（随应用附带的立绘则位于应用自己的文件夹内），并且它的字节必须是与扩展名相符的 PNG、JPEG、WebP、GIF 或 AVIF 图片。图库图片从其所有者的文件夹或图库的共享文件夹读取，即使图库里没有对应条目也是如此。其他任何 URL，例如完整的 `https://` 地址，都会返回 `null`。没有 `chat-read` 时，读取聊天的图片会抛出错误，和读取它的消息一样。角色卡或 Global Gallery 中的图片不需要权限，和 `api.runtime.resources`、`api.runtime.sprites` 一样。
+这些调用会做 Engine 自身文件路由所做的检查。跟随链接之后，文件必须位于数据文件夹内（随应用附带的立绘则位于应用自己的文件夹内），并且它的字节必须是与扩展名相符的 PNG、JPEG、WebP、GIF 或 AVIF 图片。图库图片从其所有者的文件夹或图库的共享文件夹读取，即使图库里没有对应条目也是如此。其他任何 URL，例如完整的 `https://` 地址，都会返回 `null`。没有 `chat-read` 时，读取聊天的图片会抛出错误，和读取它的消息一样。角色卡或 Global gallery 中的图片不需要权限，和 `api.runtime.resources`、`api.runtime.sprites` 一样。
 
 <a id="save-a-picture-as-a-chats-avatar"></a>
 
@@ -746,7 +746,7 @@ const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
 
 ## 目录界面
 
-Agents(智能体) 面板里有一个 `Agent Organizer`(智能体管理器) 控件，与 Characters 和 Personas 面板里打开 Card Browser 的 `Download` 按钮相对应。点开是一个全屏的自适应库页面，提供搜索、包类型、兼容性信息、安装/更新状态、权限、占用空间、文档和卸载控件。
+Agents(智能体) 面板里有一个 `Agent organizer`(智能体管理器) 控件，与 Characters 和 Personas 面板里打开 Card browser 的 `Download` 按钮相对应。点开是一个全屏的自适应库页面，提供搜索、包类型、兼容性信息、安装/更新状态、权限、占用空间、文档和卸载控件。
 
 桌面端在商店页面旁显示侧边栏，里面有搜索、模式筛选和分区。移动端在页面上方显示搜索、模式筛选和分区标签；打开智能体页面后会替换列表，配明确的返回导航和适合触摸的按钮。空列表、离线、不兼容、下载损坏、安装中断、有更新、已回滚、需重启这些状态都得到完整支持。
 
@@ -935,7 +935,7 @@ difficulty?, onSuccess: "none" | "half" } }`：独立掷骰、拥有自身类型
 
 与 1.20 一样，必须声明相应版本。目录在规则集文件内部声明，不在清单中，因此安装检查分为两部分。声明 `catalogs/<id>.json` 资源需要 1.21；清单声明的版本更低时，带有 `catalogs` 键的 `ruleset.json` 会在安装时被拒绝，因为旧 Engine 的严格模式本来也会拒绝整个规则集文件。和之前一样，无需权限。
 
-### Capability API 1.20：Game Mode 规则集
+### Capability API 1.20：Game mode 规则集
 
 规则集就是以经过验证的数据表达的游戏规则：一种 Engine 已经实现的结算类型、一张由封闭的基本元素集合声明出来的人物卡、休息规则，以及给 Game Master 提示词的指引。包以保留文件名的资源 `ruleset.json` 发布它，并像 `gm-verbs.json` 一样按约定发现：列在 `contributions.assets.paths` 中，并在 `files[]` 中固定哈希。
 
@@ -954,7 +954,7 @@ difficulty?, onSuccess: "none" | "half" } }`：独立掷骰、拥有自身类型
 
 示例只列出与规则集相关的键；常规的清单字段（`name`、`version`、`description`、`engine`、`builtAgainst`）仍然必填。
 
-规则集包不需要权限、服务器或客户端入口，也不需要智能体。类型和资源必须同时存在：类型为 `ruleset` 的包必须列出 `ruleset.json`，列出 `ruleset.json` 的包也必须声明这个类型，所以包不能以其他类型提供规则集。文件中的任何内容都不会被执行：没有表达式字符串；任何结算类型都表达不了的机制，需要修改 Engine 来增加一种结算类型，不是规则集能做到的事。格式见作者指南 [`writing-rulesets.md`](../extending/writing-rulesets.md)，读取该格式的代码见 [Game Mode 架构](game-mode-architecture.md)。
+规则集包不需要权限、服务器或客户端入口，也不需要智能体。类型和资源必须同时存在：类型为 `ruleset` 的包必须列出 `ruleset.json`，列出 `ruleset.json` 的包也必须声明这个类型，所以包不能以其他类型提供规则集。文件中的任何内容都不会被执行：没有表达式字符串；任何结算类型都表达不了的机制，需要修改 Engine 来增加一种结算类型，不是规则集能做到的事。格式见作者指南 [`writing-rulesets.md`](../extending/writing-rulesets.md)，读取该格式的代码见 [Game mode 架构](game-mode-architecture.md)。
 
 必须声明相应版本。规则集包在读不了它的 Engine 上什么也做不了，所以列出 `ruleset.json` 的清单必须声明 Capability API 1.20，旧 Engine 会明确拒绝安装。
 
@@ -970,7 +970,7 @@ Engine 托管两个虚拟形象智能体：`2d-avatars`(PNGTuber 立绘和网格
 
 ### Capability API 1.72：Experience 的地图包
 
-通过 Game 向导进行设置的 `game-surface` 包（`gameSurface.setup`，1.18）可以用架构版本 2 和 Capability API 1.72 附带一个地图包：它自己的设定包、用这个设定包构建的现成世界，以及它自己的图块包。每一项都是 Game Mode 和 Pixelforge 已经在读写的共享文件（一个 `.worldkit.json`、若干 `.world.json` 文件和一个 `.tilepack.json`），同时也都是已声明、固定哈希的资源。
+通过 Game 向导进行设置的 `game-surface` 包（`gameSurface.setup`，1.18）可以用架构版本 2 和 Capability API 1.72 附带一个地图包：它自己的设定包、用这个设定包构建的现成世界，以及它自己的图块包。每一项都是 Game mode 和 Pixelforge 已经在读写的共享文件（一个 `.worldkit.json`、若干 `.world.json` 文件和一个 `.tilepack.json`），同时也都是已声明、固定哈希的资源。
 
 ```json
 {
@@ -1018,7 +1018,7 @@ Engine 通过经过验证的资源路径读取这些文件（每个文件声明�
 }
 ```
 
-每首曲目也都是已声明资源，所有指定的曲目 ID 都必须属于 `tracks`。`places` 中的地点按 ID 指定，必须属于包中的某个世界。战斗之外，游戏播放该地点的曲目；没有则取包含该地点且设有曲目的最近一层地点，再没有则取 `default`；战斗中播放 `combat`。故事的 `music` 动作（见[编写 Game Mode 故事脚本](writing-story-scripts.md)）会用指定曲目覆盖以上所有选择，直到该动作结束。以上均未设置时，播放 Engine 自己的音乐。玩家若选择了自己的音乐来源（Music DJ、Spotify），则播放该来源：玩家的选择始终优先。
+每首曲目也都是已声明资源，所有指定的曲目 ID 都必须属于 `tracks`。`places` 中的地点按 ID 指定，必须属于包中的某个世界。战斗之外，游戏播放该地点的曲目；没有则取包含该地点且设有曲目的最近一层地点，再没有则取 `default`；战斗中播放 `combat`。故事的 `music` 动作（见[编写 Game mode 故事脚本](writing-story-scripts.md)）会用指定曲目覆盖以上所有选择，直到该动作结束。以上均未设置时，播放 Engine 自己的音乐。玩家若选择了自己的音乐来源（Music DJ、Spotify），则播放该来源：玩家的选择始终优先。
 
 #### Capability API 1.346：人物
 
@@ -1204,7 +1204,7 @@ Experience 的手绘地图可以采用 Experience 自己的地下城美术素材
 
 ### Capability API 1.373：Experience 文件
 
-仅包含图片、音乐和数据的 Experience 可以通过一个 `<id>.experience.json` 文件分享，无需包 zip。玩家从 Game 向导的 Experiences 区块通过 **Import an Experience file**(导入 Experience 文件) 导入，无需智能体目录。
+仅包含图片、音乐和数据的 Experience 可以通过一个 `<id>.experience.json` 文件分享，无需包 zip。玩家从 Game 向导的 Experiences 区块通过 **Import an experience file**(导入 Experience 文件) 导入，无需智能体目录。
 
 其清单的 `kind` 为 `"kind": ["experience"]`，不含其他类型，需要 `capabilityApi` 1.373 或更新版本，且不携带代码：`entrypoints` 是 `{}`，`permissions` 为空，没有 `restartRequired` 或 `prepareBeforeStart`，`contributions.slots` 恰好为 `["game-surface"]`。`files` 中每个文件都是 `.png`、`.jpg`、`.jpeg`、`.gif`、`.webp`、`.ogg`、`.mp3`、`.wav` 或 `.json`。包不绘制自己的游戏界面；Experience 通过其 `gameSurface` 贡献项工作（设置、地图、世界、生物包、音乐）。
 
@@ -1223,7 +1223,7 @@ Experience 的手绘地图可以采用 Experience 自己的地下城美术素材
 - `files` 将清单 `files` 中的每条路径映射到其标准 base64 字节（填充仅在末尾，内部没有空白或换行）。列出的每个文件恰好出现一次，不得有其他文件。
 - 路径不使用转义，因此含引号、反斜杠、控制字符或孤立代理项的路径会被拒绝。
 
-发送任何内容之前，向导只读取文件开头，直到清单结束，并展示审查信息：名称、版本和说明、导入大小、图片、音乐和数据各占多少，以及 Import(导入) 和 Don't Import(不导入)。Import 将文件发送到 `POST /api/capability-packages/experience-file`(内容类型为 `application/vnd.marinara.experience+json`)。服务器边接收边读取，将每个文件写入临时文件夹，并对照清单检查大小和 `sha256`。不匹配、缺失、多余、被截断或版本比已安装版本更旧的文件都会被拒绝，写入的内容全部不保留。
+发送任何内容之前，向导只读取文件开头，直到清单结束，并展示审查信息：名称、版本和说明、导入大小、图片、音乐和数据各占多少，以及 Import(导入) 和 Don't import(不导入)。Import 将文件发送到 `POST /api/capability-packages/experience-file`(内容类型为 `application/vnd.marinara.experience+json`)。服务器边接收边读取，将每个文件写入临时文件夹，并对照清单检查大小和 `sha256`。不匹配、缺失、多余、被截断或版本比已安装版本更旧的文件都会被拒绝，写入的内容全部不保留。
 
 每个文件的内容还必须与扩展名匹配。图片通过角色卡导入使用的签名检查（`isAllowedImageBuffer`），且必须与扩展名指定的类型相同，因此命名为 `.png` 的网页或 SVG 会被拒绝。图片存储时会移除元数据：PNG 仅保留绘制所需的数据块（移除 `tEXt`、`zTXt`、`iTXt`、`eXIf` 和 `iCCP`）；JPEG 移除除 JFIF 和 Adobe 之外的 APP 段及注释（因此不保留 EXIF 方向）；GIF 移除注释、纯文本和应用扩展，但保留循环次数；WebP 移除 EXIF、XMP 和 ICC 数据块。音乐必须是格式正确的 Ogg Vorbis 或 Opus（检查每页校验和，原位清空注释和封面）、MP3（移除 ID3 和 APE 标签）或 WAV（仅保留 `fmt `、`fact` 和 `data` 数据块）。数据文件必须是 UTF-8 JSON。图片或音频结束之后的任何内容都会被丢弃。安装后的清单记录存储文件的大小和哈希。较新版本会像目录更新一样替换已安装版本。Experience 文件不能替换同 ID 的其他类型包。
 
@@ -1292,7 +1292,7 @@ if (typeof props.openCharacter === "function") props.openCharacter(characterId, 
 
 ### Capability API 1.66：来自包对话线程的场景
 
-角色扮演场景通常从 Conversation 分支出来（`/scene`）。持有新权限 `scenes` 的包可以让它自己的对话线程（比如私信线程）作为场景的起点。这个场景就是普通的场景聊天：同样的规划器、提示词偏好对话框、场景指令、End Scene、Discard 和 Convert 控件，结束时也同样写入角色记忆。线程那一侧归包负责：规划器读取什么、场景进行期间的锁定，以及回顾摘要如何处理。
+角色扮演场景通常从 Conversation 分支出来（`/scene`）。持有新权限 `scenes` 的包可以让它自己的对话线程（比如私信线程）作为场景的起点。这个场景就是普通的场景聊天：同样的规划器、提示词偏好对话框、场景指令、End scene、Discard 和 Convert 控件，结束时也同样写入角色记忆。线程那一侧归包负责：规划器读取什么、场景进行期间的锁定，以及回顾摘要如何处理。
 
 ```ts
 export async function activate({ api }) {
@@ -1321,7 +1321,7 @@ export async function activate({ api }) {
 
 - `startScene({ originId, prompt?, planHint?, plan?, data?, initiatorCharacterId?, initiatorName? })` 会打开场景提示词偏好对话框，规划并创建场景，然后打开它的聊天。传入 `plan`(一个 `SceneFullPlan`：名称、描述、隐藏情境、第一条消息、场景系统提示词、分级、关系历史、参与指南、背景、角色阵容) 就可以自己编写场景；这时会跳过对话框和 Engine 规划器，场景完全按计划创建。它解析为 `{ chatId }`；用户取消或创建失败时解析为 `null`(用户会看到原因)。这个辅助函数始终使用包自己的 ID。它只是便利工具，不是安全边界：场景路由接受任何包 ID，所以 `getContext` 只能返回玩家在那个线程里本来就能看到的内容。
 - `openChat(chatId)` 会跳转到某个聊天，用于锁定线程上的“Go to scene”按钮。
-- `focusSceneOriginId` 是用户从场景返回时（Back、End Scene、Discard）要显示的线程。显示之后调用一次 `onFocusSceneOriginHandled()`。
+- `focusSceneOriginId` 是用户从场景返回时（Back、End scene、Discard）要显示的线程。显示之后调用一次 `onFocusSceneOriginHandled()`。
 
 重要规则：
 
@@ -1401,7 +1401,7 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 
 `api.registerLorebookProvider(handler, { timeoutMs })` 允许包返回世界书条目，交由 Engine 放置。选项参数是可选的。它需要 `prompt-context` 和 `chat-read` 权限（处理函数会在 `scanMessages` 中收到消息文本），以及针对当前聊天的 `registerLorebookClaims` 认领。请对该可选方法做特性检测，或在包依赖此功能时声明 Capability API 1.850。注册会返回一个清理函数；停用时会移除该提供者，并拒绝来自已结束激活期的注册调用。
 
-处理函数接收 `(request, context)`，返回 `{ entries, handledLorebookIds?, diagnostics? }`。`request` 包含 `chatId`、`chatMeta`、`characterIds`、`personaId`、`activeLorebookIds`、`excludedLorebookIds`、`scanMessages`、`presetOutletNames`、`previewOnly` 和 `generationTriggers`。这里的排除列表包含用户和宿主的排除项，不含包认领。`presetOutletNames` 列出已启用预设分区中 `{{outlet::name}}` 宏里去重、去掉首尾空白后的名称；已禁用的分区和分组会被省略，名称保持区分大小写。`context` 标识包及其版本，并携带调用方的能力上下文。每个提供者都会拿到自己的一份 `request` 副本（包括数组和 `chatMeta`），因此修改它既不会影响 Engine 的扫描，也不会影响其他提供者；认领列表和其他宿主扫描状态不在其中。`request.mode` 是权威的聊天模式，优先于 `chatMeta.chatMode` 和 `chatMeta.mode`。`regenerateMessageId` 标识备选回复所替换的消息，没有替换对象时始终为 `null`，绝不是 `undefined`，例如新回复，或像预设编辑器预览那样根本不产生回复的扫描。如果当前模式没有对应的地图，`currentLocation` 为 null；否则包含从 World Maps 解析出的当前地点的 `{ locationId, path, lorebookEntryIds }`。预览会以 `previewOnly: true` 运行同一个提供者；处理函数应返回选中的条目，但不要记录任何状态。提供者不会在托管的多人房间中运行，也不会用于玩家明确选定的精确条目列表。Conversation 聊天的 Peek Prompt 不运行世界书提供者（它不会传入提供者扫描），因此提供者返回的世界书内容会出现在实际生成中，但不会出现在那里。
+处理函数接收 `(request, context)`，返回 `{ entries, handledLorebookIds?, diagnostics? }`。`request` 包含 `chatId`、`chatMeta`、`characterIds`、`personaId`、`activeLorebookIds`、`excludedLorebookIds`、`scanMessages`、`presetOutletNames`、`previewOnly` 和 `generationTriggers`。这里的排除列表包含用户和宿主的排除项，不含包认领。`presetOutletNames` 列出已启用预设分区中 `{{outlet::name}}` 宏里去重、去掉首尾空白后的名称；已禁用的分区和分组会被省略，名称保持区分大小写。`context` 标识包及其版本，并携带调用方的能力上下文。每个提供者都会拿到自己的一份 `request` 副本（包括数组和 `chatMeta`），因此修改它既不会影响 Engine 的扫描，也不会影响其他提供者；认领列表和其他宿主扫描状态不在其中。`request.mode` 是权威的聊天模式，优先于 `chatMeta.chatMode` 和 `chatMeta.mode`。`regenerateMessageId` 标识备选回复所替换的消息，没有替换对象时始终为 `null`，绝不是 `undefined`，例如新回复，或像预设编辑器预览那样根本不产生回复的扫描。如果当前模式没有对应的地图，`currentLocation` 为 null；否则包含从 World Maps 解析出的当前地点的 `{ locationId, path, lorebookEntryIds }`。预览会以 `previewOnly: true` 运行同一个提供者；处理函数应返回选中的条目，但不要记录任何状态。提供者不会在托管的多人房间中运行，也不会用于玩家明确选定的精确条目列表。Conversation 聊天的 Peek prompt 不运行世界书提供者（它不会传入提供者扫描），因此提供者返回的世界书内容会出现在实际生成中，但不会出现在那里。
 
 每条贡献都必须包含 `lorebookId`，且该世界书必须由返回贡献的包认领。Engine 会对未认领的贡献发出警告并将其丢弃。带有 `entryId` 时，Engine 会解析已启用的已存储条目，并校验它确实属于该世界书。已禁用的世界书、条目和上级文件夹、被排除的来源智能体以及用户排除设置依然优先。不带 `entryId` 时，请提供 `content`；`id` 和 `name` 是可选的，Engine 会按包为内联 ID 加上命名空间。内联贡献同样要求目标世界书存在、已启用且已被认领，并遵守用户和来源排除设置。所有贡献都遵守该世界书的聊天范围。如果已存储条目的来源消息备选回复缺失或未处于活动状态，该条目会被排除。
 
@@ -1436,7 +1436,7 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 
 - 解析器必须是同步且轻量的，应直接根据包保留在内存里的状态作答（例如它的聊天绑定关系）。抛出异常或返回 Promise 的解析器不会认领任何世界书。
 - 不会向聊天写入任何内容。包被禁用或卸载后，认领即终止；托管的多人房间不运行包上下文，因此认领也不生效。
-- 认领适用于构建提示词的各类扫描（生成、聊天的 Peek Prompt、重试、世界书测试扫描）以及智能体在其中读取的世界书上下文。预设编辑器自身的预览会直接构建提示词，不运行包上下文，因此会在原生扫描中保留已认领的世界书。开启了 Advanced Memory 的 Roleplay 聊天是例外：它的预览会经过试运行，后者会运行包上下文并应用认领。认领不会在成员关系检查、`{{include::}}`、智能体世界书触发器，或用户显式挑选的条目（Game 设置、Game 世界书自选条目）中隐藏世界书。
+- 认领适用于构建提示词的各类扫描（生成、聊天的 Peek prompt、重试、世界书测试扫描）以及智能体在其中读取的世界书上下文。预设编辑器自身的预览会直接构建提示词，不运行包上下文，因此会在原生扫描中保留已认领的世界书。开启了 Advanced memory 的 Roleplay 聊天是例外：它的预览会经过试运行，后者会运行包上下文并应用认领。认领不会在成员关系检查、`{{include::}}`、智能体世界书触发器，或用户显式挑选的条目（Game 设置、Game 世界书自选条目）中隐藏世界书。
 - 扫描会在贡献者之前运行，因此被认领的世界书只会由包注入。如果在回合运行时其贡献者抛出异常、超时或尚未注册，Engine 会按没有认领时的常规方式重扫该包认领的世界书（关键词、常驻条目、当前地点条目；不含嵌入检索和 Decision 语句），在当次扫描剩余的世界书 Token 预算内将结果放到原本属于该包文本的位置，从而不丢失设定内容。同一回合中已由另一认领方交付的世界书不会被重扫，已在扫描中由 1.850 世界书提供者覆盖的世界书（由其放置，或交回原生扫描的）也不会被重扫。恢复的条目视为本回合自身的一部分：Individual 群聊回合仍会丢弃限定给其他角色的条目，且条目的图片也会一并带入。有一个例外：按回复者分别扫描世界书的 Individual 群聊对话在该回合不会获得重扫。当可选的模型调用失败时，仍应返回本地结果：回退只是兜底措施。
 - 聊天的 Lorebooks 区域会在被认领的世界书上显示“Handled by <package name>”。`GET /api/chats/:id/lorebook-claims` 返回 `{ claims: [{ packageId, packageName, lorebookIds }] }`。
 
@@ -1597,7 +1597,7 @@ if (item) {
 
 `runtime.resources.listPersonas()` 和 `createPersona()` 返回用户角色的方式，与 `listCharacters()` 返回角色的方式相同：
 
-- `data` 是为该用户角色编写的角色卡（一个 CharacterData 对象）。名称、描述、性格、场景设定、示例对话和标签位于顶层；背景故事、外观、About Me、颜色、图像外观和状态栏（`personaStats`）位于 `data.extensions`。
+- `data` 是为该用户角色编写的角色卡（一个 CharacterData 对象）。名称、描述、性格、场景设定、示例对话和标签位于顶层；背景故事、外观、About me、颜色、图像外观和状态栏（`personaStats`）位于 `data.extensions`。
 - `comment`、`avatarPath`、`isActive`（保存的文本 `"true"` / `"false"`）、`createdAt` 和 `updatedAt` 位于记录本身。
 - `data.avatarPath` 重复记录里的 `avatarPath`，所以仍读取扁平行的包可以继续拿到真实的肖像路径。它是为兼容而保留的副本，不属于角色卡：请从记录里读取 `avatarPath`。
 
@@ -1727,7 +1727,7 @@ const [queryVector] = (await embeddings?.embed([query], signal, "query")) ?? [];
 
 ### Capability API 1.820：在智能体活动中显示包
 
-`chat-activity` 槽位会在聊天的智能体活动面板中放入你自己的卡片；这个面板由聊天抽屉和 Tracker Panel 中的智能体活动图标打开。在 `contributions.slots` 中声明它，并注册一个 `activity` 视图；Engine 会为每个有客户端入口、且由该聊天运行的活跃包挂载一个元素（包的 ID 位于聊天已启用的智能体中）。它出现在智能体状态和输出之后、自定义智能体已保存的输出之前。
+`chat-activity` 槽位会在聊天的智能体活动面板中放入你自己的卡片；这个面板由聊天抽屉和 Tracker panel 中的智能体活动图标打开。在 `contributions.slots` 中声明它，并注册一个 `activity` 视图；Engine 会为每个有客户端入口、且由该聊天运行的活跃包挂载一个元素（包的 ID 位于聊天已启用的智能体中）。它出现在智能体状态和输出之后、自定义智能体已保存的输出之前。
 
 ```json
 { "contributions": { "slots": ["chat-activity"] } }
@@ -1739,7 +1739,7 @@ const [queryVector] = (await embeddings?.embed([query], signal, "query")) ?? [];
 
 #### 显示包正在忙或需要关注
 
-`__MARINARA_HOST__.stores.agent.getState().setPackageActivity(packageId, chatId, { busy?, alert? })` 会点亮该聊天的智能体活动图标（`packageId` 是清单中的 `id`），无论图标位于聊天抽屉、弹出窗口还是 Tracker Panel。只要有包报告 `busy: true`，图标就像聊天自身智能体运行时那样旋转；`alert: true` 则显示提示圆点。省略的字段保留原值，两者都为 false 的条目会被移除。信号按聊天保存，因此切换聊天只显示对应聊天的信号。
+`__MARINARA_HOST__.stores.agent.getState().setPackageActivity(packageId, chatId, { busy?, alert? })` 会点亮该聊天的智能体活动图标（`packageId` 是清单中的 `id`），无论图标位于聊天抽屉、弹出窗口还是 Tracker panel。只要有包报告 `busy: true`，图标就像聊天自身智能体运行时那样旋转；`alert: true` 则显示提示圆点。省略的字段保留原值，两者都为 false 的条目会被移除。信号按聊天保存，因此切换聊天只显示对应聊天的信号。
 
 ```ts
 const agent = globalThis.__MARINARA_HOST__?.stores.agent?.getState();
@@ -1765,9 +1765,9 @@ const states = (await api.runtime.persistence.listGameStates?.(chatId)) ?? [];
 
 <a id="capability-api-1391-advanced-memory-scene-summaries-and-the-memory-block"></a>
 
-### Capability API 1.391：Advanced Memory(高级记忆) 场景摘要与记忆块
+### Capability API 1.391：Advanced memory(高级记忆) 场景摘要与记忆块
 
-`persistence.listChatSummaries(chatId)` 还会返回 `advancedMemory`：聊天中已启用且已完成的 Advanced Memory 场景摘要，按写入顺序排列；重新生成某个场景的摘要后，它会移到末尾，因此要按故事顺序排列时，应使用 `startMessageId`。每条摘要都有 `id`、`sceneId`、`kind`（`"scene"`）、`title`、`content`、`timeline`、`startMessageId`、`endMessageId`、`audienceCharacterIds`、`sourceFingerprint`、`updatedAt` 和 `memory`。旧聊天可能保留同一场景的多个副本，它们的 `sceneId` 相同。常驻、临时、摘录和回想记录不在此列表中。
+`persistence.listChatSummaries(chatId)` 还会返回 `advancedMemory`：聊天中已启用且已完成的 Advanced memory 场景摘要，按写入顺序排列；重新生成某个场景的摘要后，它会移到末尾，因此要按故事顺序排列时，应使用 `startMessageId`。每条摘要都有 `id`、`sceneId`、`kind`（`"scene"`）、`title`、`content`、`timeline`、`startMessageId`、`endMessageId`、`audienceCharacterIds`、`sourceFingerprint`、`updatedAt` 和 `memory`。旧聊天可能保留同一场景的多个副本，它们的 `sceneId` 相同。常驻、临时、摘录和回想记录不在此列表中。
 
 `long-term-memory:runtime` 服务可以添加可选的 `summaryMemoryInstruction()` 方法，返回一个段落或 `null`。当聊天将 Long-Term Memory(长期记忆) 列为活跃智能体时，Engine 会把该段落附加到每个场景摘要的首轮请求中（场景拆成多部分时，每个部分都如此），并要求在同一份 JSON 回复中提供一个 `"memory"` 字符串。Engine 会原样存储该字符串，并将它作为 `memory` 返回；Engine 从不解析它，因此其格式由包决定。分成多部分生成摘要的场景会得到每个部分的记忆块，并用空行连接；合并请求不会看到这些记忆块。该段落最多 4,000 个字符。
 
@@ -1880,7 +1880,7 @@ export async function activate({ api }) {
 - `list()` 返回 `{ name, summary?, inputs? }` 条目。名称由 1 至 80 个字母、数字、`.`、`_` 或 `-` 组成；其他条目不显示。Mari 会读取 `summary` 和 `inputs`，请用清楚的文字编写。仅前 50 个操作可见或可执行；每个操作最多向 Mari 展示 40 个输入，输入名截为 80 个字符，每段文本截为 300 个字符。`list()` 必须在 5 秒内返回，否则略过该包的操作。
 - `run(name, input, { signal })` 只会接收列表中的名称和不超过 64,000 字符的普通 JSON 对象。输入来自模型，执行前须用自己的 schema 验证。返回 `{ ok: true, value }` 或 `{ ok: false, status?, error }`；Mari 只看错误文本的前 2,000 个字符。用户停止 Mari 或经过 5 分钟后，`signal` 会中止；Engine 此时不再等待，因此也应停止工作。
 - Engine 在 Mari 读取前省略 `value` 中的数据 URL，并截断长回复。应返回 ID 和短文本，而不是文件。
-- 列表查询是只读的。每次执行在 Mari 的 Permissions Mode 中都算变更：Plan 拒绝，Manual 等待用户接受操作。Engine 无法预览或撤销包操作，所以不显示带 **Undo**(撤销) 按钮的更改卡片。难以恢复的变更应提供自己的撤销操作。因此，Plan 也会拒绝只读操作。
+- 列表查询是只读的。每次执行在 Mari 的 Permissions mode 中都算变更：Plan 拒绝，Manual 等待用户接受操作。Engine 无法预览或撤销包操作，所以不显示带 **Undo**(撤销) 按钮的更改卡片。难以恢复的变更应提供自己的撤销操作。因此，Plan 也会拒绝只读操作。
 - 停用或移除包会移除其操作。
 
 声明的 `capabilityApi` 早于 1.50 时，清单中的 `mari-actions` 会被拒绝。
@@ -1922,7 +1922,7 @@ export async function activate({ api }) {
 
 ### Capability API 1.35：智能体 Home 小组件
 
-智能体包可为 Home 小组件网格提供最多三张卡片。Engine 不会自行放置；用户在 **Home Widgets**(主页小组件) 窗口中添加、隐藏和恢复，卡片按智能体分组；要调整顺序，在 Home 上拖动卡片。Engine 管理网格、边框和布局，包负责卡片内部。
+智能体包可为 Home 小组件网格提供最多三张卡片。Engine 不会自行放置；用户在 **Home widgets**(主页小组件) 窗口中添加、隐藏和恢复，卡片按智能体分组；要调整顺序，在 Home 上拖动卡片。Engine 管理网格、边框和布局，包负责卡片内部。
 
 将 `home-widget` 插槽与小组件定义一起声明：
 
@@ -1952,7 +1952,7 @@ export async function activate({ api }) {
 ```
 
 - `id` 使用小写 kebab-case，最多 64 个字符，在包内唯一。
-- `label`（1–80 字符）是 **Home Widgets** 窗口中的文本，`description`（最多 200 字符）会传给卡片。语言包可通过 `localizations.<locale>.homeWidgets.<id>.label` 和 `.description` 覆盖。
+- `label`（1–80 字符）是 **Home widgets** 窗口中的文本，`description`（最多 200 字符）会传给卡片。语言包可通过 `localizations.<locale>.homeWidgets.<id>.label` 和 `.description` 覆盖。
 - `size` 为 `compact` 或 `large`。大型小组件占更多网格空间。
 - `icon` 是 Engine 图标名之一（`activity`、`bell`、`calendar`、`chart`、`circle`、`clock`、`file`、`flame`、`heart`、`image`、`list`、`message`、`sparkles`、`star`、`zap`）。`iconPath` 是包图片（`gif`、`jpg`、`jpeg`、`png`、`webp`），必须列入 `files[]`。
 - `accent`、`surface` 和 `header` 从 Engine 的显示预设中选择。
@@ -2041,7 +2041,7 @@ Engine 用 `view="widget"` 挂载包的客户端元素。除常见的 `packageId
 - `getAssetManifest()` 通过 Engine API 客户端获取 `/api/game-assets/manifest`，返回 `{ scannedAt, count, assets, byCategory }`。每个素材包含 `tag`、`category`、`subcategory`、`name`、`path` 和 `ext`。将 `manifest.assets` 传给播放方法；需要时在添加生成素材后重新获取。
 - `selectDefaultMusic(cue, manifest, { currentTag?, genre? }?)` 返回已有的音乐标签，或 `null`。情境包括 `home`、`combat`、`boss`、`happy`、`tense`、`sad` 和 `bond`。它复用 Game 音乐评分器，只使用按状态组织的音乐库；另一个 Game 的区域/等级曲目和生成的包情境曲目不参与选择。传入当前标签，让合适的音乐保持稳定。情境改变时再选，不要在音量变化时重新选择。自带的不同情境可能共用曲目：这个辅助函数不生成音乐，也不保证每种情绪都有独立曲目。
 
-从 Capability API **1.857** 起，`registerMusicSource(packageId, source)` 让包本身成为音乐播放器，而不只是播放音频片段。Engine 会在音乐来源选择器中以 `package:<id>` 列出该来源，其中 `<id>` 同时也是 Music DJ 智能体设置里该包的 Music DJ 提示词模板的名称。此时 Music DJ 运行时不使用 Spotify 或 YouTube 工具，并把每个 `local_music_control` 意图交给 `source.play(intent)`；在 Game Mode 中，每当场景变化，Engine 都会调用 `source.setScene({ state, tier })`。来源的结构是 `{ id, label, play(intent), stop() }`，另可选 `setVolume(v)`、`setMuted(m)`、`setActive(active, chatId?)` 和 `setScene(scene)`。音频和播放器状态由包管理；Engine 只显示共享的迷你播放器，并转发用户的选择。`registerMusicSource` 返回一个注销函数；同一个包再次注册相同 ID 会替换原有来源，其他包注册该 ID 则会被拒绝。用户关闭播放器或选择其他来源时，Engine 会先调用 `setActive(false)`，再调用 `stop()`。来源方法抛出的错误会写入日志，而不会继续向外传递。旧版 Engine 可能没有该函数，请先做特性检测。
+从 Capability API **1.857** 起，`registerMusicSource(packageId, source)` 让包本身成为音乐播放器，而不只是播放音频片段。Engine 会在音乐来源选择器中以 `package:<id>` 列出该来源，其中 `<id>` 同时也是 Music DJ 智能体设置里该包的 Music DJ 提示词模板的名称。此时 Music DJ 运行时不使用 Spotify 或 YouTube 工具，并把每个 `local_music_control` 意图交给 `source.play(intent)`；在 Game mode 中，每当场景变化，Engine 都会调用 `source.setScene({ state, tier })`。来源的结构是 `{ id, label, play(intent), stop() }`，另可选 `setVolume(v)`、`setMuted(m)`、`setActive(active, chatId?)` 和 `setScene(scene)`。音频和播放器状态由包管理；Engine 只显示共享的迷你播放器，并转发用户的选择。`registerMusicSource` 返回一个注销函数；同一个包再次注册相同 ID 会替换原有来源，其他包注册该 ID 则会被拒绝。用户关闭播放器或选择其他来源时，Engine 会先调用 `setActive(false)`，再调用 `stop()`。来源方法抛出的错误会写入日志，而不会继续向外传递。旧版 Engine 可能没有该函数，请先做特性检测。
 
 对于 Engine 返回的生成结果 `{ tag, path }`，可用 `player.playMusic(tag, { [tag]: { path } })` 播放。生成和服务商选择保留在服务端；包不能自行重复向服务商发请求，也不能访问保存的凭据。按需启用的生成音乐和音效应使用 Engine 的生成端点，并为每个包的世界和情境保留独立的生成上下文键。生成曲目失败或不可用时，可以回退到 `selectDefaultMusic`。
 
@@ -2052,7 +2052,7 @@ Engine 用 `view="widget"` 挂载包的客户端元素。除常见的 `packageId
 - `runtime.services.get(key)` 返回某个包通过 `api.registerService` 注册的服务；服务不存在或共享房间正在生成时，返回 `null`。它读取 Engine 自己的注册表，因此每个包都能看到同一个服务。`agent-runtime:` 和 `mari-actions:` 键始终返回 `null`；这些键只有 Engine 自己读取。以 `hostOnly` 注册的服务（Capability API 1.388）也会对所有包返回 `null`，包括注册它的包。
 - `runtime.commands.parse(content)`、`strip(content)` 和 `instructions()` 使用 Engine 的语法和所有包注册的标签读取 Conversation 命令。
 - `runtime.logger.isLevelEnabled(level)` 表示 Engine 的日志器当前是否会记录该级别。
-- `runtime.persistence.patchChatMetadata(chatId, patch, { touchUpdatedAt })` 使用 Engine 的队列修补元数据，每个聊天只有一个队列，与 Engine 自己的写入方共享，并保留共享房间保护和写入序号。补丁中的键会替换对应的键，其他键全部保留。`patch` 也可以是接收当前元数据的函数。在同一聊天的 `withChatLock` 内调用时，会在该锁内执行：其中的补丁逐个运行，每个都读取前一个的结果，全部完成后才释放锁。正在运行的补丁函数所等待的另一个补丁（例如 `await wardrobe.setActive(...)`）会先于该函数自身的写入落盘，因此只返回修改过的键。在其中启动补丁却不使用 `await`，就无法保证它与该次写入的先后顺序，所以要等待它。与 `updateChatMetadata` 一样，它会拒绝新增对 Global Gallery 中已不存在图片的引用。
+- `runtime.persistence.patchChatMetadata(chatId, patch, { touchUpdatedAt })` 使用 Engine 的队列修补元数据，每个聊天只有一个队列，与 Engine 自己的写入方共享，并保留共享房间保护和写入序号。补丁中的键会替换对应的键，其他键全部保留。`patch` 也可以是接收当前元数据的函数。在同一聊天的 `withChatLock` 内调用时，会在该锁内执行：其中的补丁逐个运行，每个都读取前一个的结果，全部完成后才释放锁。正在运行的补丁函数所等待的另一个补丁（例如 `await wardrobe.setActive(...)`）会先于该函数自身的写入落盘，因此只返回修改过的键。在其中启动补丁却不使用 `await`，就无法保证它与该次写入的先后顺序，所以要等待它。与 `updateChatMetadata` 一样，它会拒绝新增对 Global gallery 中已不存在图片的引用。
 - `runtime.persistence.appendMessages(chatId, messages)` 批量添加消息，每条都带上第一条备选回复，并返回这些消息。`createChatNote` 和 `createChatInfluence` 会从 Conversation 向其连接的 Roleplay 添加笔记或一次性影响。这四个持久化成员需要 `chat-write`。
 - `runtime.persistence.updateCharacterStatus(chatId, characterId, { status, activity, duration })` 会按 Engine 在
   Conversation 回复后采用的方式应用 `[schedule_update]`：在角色卡上设置临时状态，让这个角色在所有聊天里

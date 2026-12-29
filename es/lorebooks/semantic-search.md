@@ -59,22 +59,22 @@ Tras activar **Vectors**, el panel aparece en la pestaña **Overview** con estos
 
 | Ajuste | Qué hace | Predeterminado | Rango |
 | --- | --- | --- | --- |
-| **Query Messages** (Mensajes de consulta) | Cuántos mensajes recientes del usuario se usan para buscar. 0 usa todos los mensajes disponibles. | 10 | 0 a 100 |
-| **Score Threshold** (Umbral de puntuación) | La similitud que necesita una entrada para activarse. Más alto es más estricto. | 0,3 | 0 a 1 |
-| **Vector Limit** (Límite de vectores) | El máximo de entradas que este lorebook puede añadir por significado en una respuesta. | 10 | 1 a 100 |
+| **Query messages** (Mensajes de consulta) | Cuántos mensajes recientes del usuario se usan para buscar. 0 usa todos los mensajes disponibles. | 10 | 0 a 100 |
+| **Score threshold** (Umbral de puntuación) | La similitud que necesita una entrada para activarse. Más alto es más estricto. | 0,3 | 0 a 1 |
+| **Vector limit** (Límite de vectores) | El máximo de entradas que este lorebook puede añadir por significado en una respuesta. | 10 | 1 a 100 |
 
-**Include character context** (Incluir el contexto de los personajes) también busca en las respuestas recientes de los personajes, por separado de tus mensajes, y conserva la coincidencia más fuerte. Genera embeddings de texto adicional y está desactivado de forma predeterminada. En ese caso, **Query Messages** también se aplica a las respuestas de los personajes.
+**Include character context** (Incluir el contexto de los personajes) también busca en las respuestas recientes de los personajes, por separado de tus mensajes, y conserva la coincidencia más fuerte. Genera embeddings de texto adicional y está desactivado de forma predeterminada. En ese caso, **Query messages** también se aplica a las respuestas de los personajes.
 
-Un **Score Threshold** bajo, como 0,2, encuentra más entradas, pero puede incluir coincidencias ajenas al tema. Uno alto, como 0,5, solo coincide con significados cercanos. Empieza con el valor predeterminado.
+Un **Score threshold** bajo, como 0,2, encuentra más entradas, pero puede incluir coincidencias ajenas al tema. Uno alto, como 0,5, solo coincide con significados cercanos. Empieza con el valor predeterminado.
 
-**Vector Limit** solo cuenta las coincidencias por significado. Tus presupuestos de tokens (fragmentos de texto) normales siguen aplicándose.
+**Vector limit** solo cuenta las coincidencias por significado. Tus presupuestos de tokens (fragmentos de texto) normales siguen aplicándose.
 
 ## Revectorizar, borrar y omitir
 
 - **Re-vectorize N entries** (Revectorizar N entradas) aparece cuando todas las entradas tienen un vector. Las reconstruye todas después de que confirmes.
 - **Re-vectorize all** (Revectorizar todo) aparece cuando algunas entradas tienen vectores y otras no. Lo reconstruye todo en una sola pasada.
 - **Delete vectors** (Borrar vectores) elimina solo los vectores guardados. El texto y las palabras clave de las entradas se mantienen, y las palabras clave siguen funcionando.
-- **No Vector** (Sin vector) en una entrada hace que se omita. Su texto de ayuda dice que la vectorización masiva omite la entrada y elimina cualquier embedding guardado. La entrada sigue activándose por palabra clave.
+- **No vector** (Sin vector) en una entrada hace que se omita. Su texto de ayuda dice que la vectorización masiva omite la entrada y elimina cualquier embedding guardado. La entrada sigue activándose por palabra clave.
 
 ### Después de cambiar el modelo de embeddings
 

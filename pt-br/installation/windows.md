@@ -117,7 +117,7 @@ O instalador, o atalho dele e o `start.bat` deixam outros dispositivos da sua re
 
 ## Atualizar Marinara
 
-Toda vez que você inicia Marinara pelo atalho ou pelo `start.bat`, o inicializador procura atualizações, instala, recompila e inicia. Os seus chats, personagens e configurações continuam no lugar. Se você mesmo alterou o código, o inicializador deixa as suas alterações de lado e as devolve depois da atualização. Se não conseguir, ele mantém a versão atual e mostra um aviso. Para o botão **Apply Update** (aplicar a atualização) dentro do aplicativo, para pular uma atualização e para os comandos manuais, veja [Atualizando Marinara Engine](../UPGRADING.md#windows).
+Toda vez que você inicia Marinara pelo atalho ou pelo `start.bat`, o inicializador procura atualizações, instala, recompila e inicia. Os seus chats, personagens e configurações continuam no lugar. Se você mesmo alterou o código, o inicializador deixa as suas alterações de lado e as devolve depois da atualização. Se não conseguir, ele mantém a versão atual e mostra um aviso. Para o botão **Apply update** (aplicar a atualização) dentro do aplicativo, para pular uma atualização e para os comandos manuais, veja [Atualizando Marinara Engine](../UPGRADING.md#windows).
 
 ## Encontrar os dados ou desinstalar
 

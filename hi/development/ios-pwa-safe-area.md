@@ -87,7 +87,7 @@ html, body { background-color: #ff0000 !important; }
 
 - `packages/client/src/components/chat/ChatInput.tsx`: रैपर में `mari-chat-input chat-input-container px-3 pb-3` होना चाहिए।
 - `packages/client/src/components/chat/ConversationInput.tsx`: रैपर में `mari-chat-input chat-input-container relative px-2 sm:px-3 pb-3` होना चाहिए।
-- `packages/client/src/components/game/GameNarration.tsx`, जिसमें Game Mode का इनपुट है: रैपर में `pb-[max(0.75rem,var(--mari-bottom-clearance))]` होना चाहिए।
+- `packages/client/src/components/game/GameNarration.tsx`, जिसमें Game mode का इनपुट है: रैपर में `pb-[max(0.75rem,var(--mari-bottom-clearance))]` होना चाहिए।
 
 ## दोबारा बिल्ड करना
 

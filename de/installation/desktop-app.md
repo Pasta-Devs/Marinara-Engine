@@ -67,7 +67,7 @@ Beim ersten Start stellt die App eine Frage: **Do you already use Marinara Engin
 - **Start fresh** (neu anfangen) öffnet ein neues, leeres Marinara.
 - **Bring my data** (meine Daten übernehmen) kopiert deine Charaktere, Chats, Verbindungen und Einstellungen aus einer Installation, die du schon hast. Die Schritte stehen unten.
 
-Die App fragt nur, solange sie noch keine eigenen Daten hat. Willst du Daten später oder von einem anderen Computer übernehmen, nutz dort **Download Backup** (Backup herunterladen) und hier **Import Profile** (Profil importieren). Siehe [Marinara sichern und wiederherstellen](../data/backup-and-restore.md).
+Die App fragt nur, solange sie noch keine eigenen Daten hat. Willst du Daten später oder von einem anderen Computer übernehmen, nutz dort **Download backup** (Backup herunterladen) und hier **Import profile** (Profil importieren). Siehe [Marinara sichern und wiederherstellen](../data/backup-and-restore.md).
 
 <a id="bring-your-data-from-an-earlier-install"></a>
 
@@ -123,13 +123,13 @@ Solange die App läuft, findest du ihr Symbol unter Windows im Infobereich der T
 
 Wenn du auf diesem Computer ein Modell ausführst, schalte **Hardwarebeschleunigung** aus, damit das Modell den Speicher der Grafikkarte nutzen kann. Dein Prozessor zeichnet dann das Fenster, deshalb schaltet die App auch [**Bewegung und Effekte reduzieren**](../appearance/appearance-settings.md#other-app-style-controls) ein. Andere Geräte, die dieses Marinara öffnen, teilen diese Einstellung.
 
-Um die Effekte zu behalten, schalte **Reduce motion and effects** in **Settings → Appearance → App Style** (Einstellungen → Erscheinungsbild → App-Stil) aus. Die App schaltet die Einstellung erst wieder ein, wenn du **Hardware acceleration** das nächste Mal ausschaltest. Wenn du **Hardware acceleration** wieder einschaltest, kommen auch die Effekte zurück, außer du hast die Einstellung selbst geändert.
+Um die Effekte zu behalten, schalte **Reduce motion and effects** in **Settings → Appearance → App style** (Einstellungen → Erscheinungsbild → App-Stil) aus. Die App schaltet die Einstellung erst wieder ein, wenn du **Hardware acceleration** das nächste Mal ausschaltest. Wenn du **Hardware acceleration** wieder einschaltest, kommen auch die Effekte zurück, außer du hast die Einstellung selbst geändert.
 
 Zeigt dein Linux-Desktop kein Symbol, starte die App noch einmal, um das Fenster zurückzuholen. Zum Beenden drückst du <kbd>Ctrl</kbd>+<kbd>Q</kbd>.
 
-Um der App ein anderes Symbol zu geben, nutz [**App icon**](../appearance/appearance-settings.md#app-icon) (App-Symbol) unter **Settings → Appearance → App Style**. Das Symbol in der Menüleiste von macOS bleibt gleich.
+Um der App ein anderes Symbol zu geben, nutz [**App icon**](../appearance/appearance-settings.md#app-icon) (App-Symbol) unter **Settings → Appearance → App style**. Das Symbol in der Menüleiste von macOS bleibt gleich.
 
-Das Menü und die eigenen Meldungen der App erscheinen in der Sprache, die du unter **Settings → General → App Behavior → Language** (Einstellungen → Allgemein → App-Verhalten → Sprache) auswählst.
+Das Menü und die eigenen Meldungen der App erscheinen in der Sprache, die du unter **Settings → General → App behavior → Language** (Einstellungen → Allgemein → App-Verhalten → Sprache) auswählst.
 
 <a id="update-the-app"></a>
 
@@ -148,9 +148,9 @@ Eine `.deb`-Installation kann sich nicht selbst ersetzen, und ein AppImage kann 
 
 ## Zu einem Vorabversions-Kanal wechseln
 
-Die App kommt mit **Latest Stable**, dem neuesten Release. Du kannst sie auf einen Vorabversions-Branch wie **Staging/UAT** umstellen, um neue Funktionen auszuprobieren, bevor sie erscheinen. Vorabversionen können unfertig sein.
+Die App kommt mit **Latest stable**, dem neuesten Release. Du kannst sie auf einen Vorabversions-Branch wie **Staging/UAT** umstellen, um neue Funktionen auszuprobieren, bevor sie erscheinen. Vorabversionen können unfertig sein.
 
-1. Öffne **Settings → Advanced → Server & Updates** (Einstellungen → Erweitert → Server und Updates) und such **Release Channel** (Release-Kanal).
+1. Öffne **Settings → Advanced → Server & updates** (Einstellungen → Erweitert → Server und Updates) und such **Release channel** (Release-Kanal).
 2. Wähle einen Kanal. Die Zeile darunter sagt, was das für ein Kanal ist.
 3. Klick auf **Switch channel** (Kanal wechseln) und dann in der Frage der App auf **Accept** (annehmen).
 4. Klick auf **Restart now** (jetzt neu starten) oder auf **Later** (später), um beim nächsten Start der App zu wechseln.
@@ -167,13 +167,13 @@ Bei jedem Start prüft die App, ob der Branch des Kanals eine neuere Version hat
 
 <a id="go-back-to-latest-stable"></a>
 
-### Zurück zu Latest Stable
+### Zurück zu Latest stable
 
-Wähle unter **Release Channel** den Kanal **Latest Stable**, klick auf **Switch channel** und starte die App dann neu. Beim nächsten Start löscht die App die Dateien des Kanals.
+Wähle unter **Release channel** den Kanal **Latest stable**, klick auf **Switch channel** und starte die App dann neu. Beim nächsten Start löscht die App die Dateien des Kanals.
 
-Hat der Kanal deine Daten schon in einem neueren Speicherformat gespeichert, verweigert die App den Wechsel zurück, weil Latest Stable diese Daten nicht öffnen kann. Bleib auf dem Kanal, bis Latest Stable aufgeholt hat, oder stelle die Kopie aus `storage-backups` wieder her.
+Hat der Kanal deine Daten schon in einem neueren Speicherformat gespeichert, verweigert die App den Wechsel zurück, weil Latest stable diese Daten nicht öffnen kann. Bleib auf dem Kanal, bis Latest stable aufgeholt hat, oder stelle die Kopie aus `storage-backups` wieder her.
 
-Schlägt der Build eines Kanals fehl oder startet er nicht, führt Marinara bei diesem Start Latest Stable aus, sagt dir warum und versucht es beim nächsten Start noch einmal. Der Kanal und der [Quellcode-Modus](#let-professor-mari-change-marinaras-own-code) können nicht gleichzeitig an sein: Ein Wechsel zu einem Kanal schaltet den Quellcode-Modus aus.
+Schlägt der Build eines Kanals fehl oder startet er nicht, führt Marinara bei diesem Start Latest stable aus, sagt dir warum und versucht es beim nächsten Start noch einmal. Der Kanal und der [Quellcode-Modus](#let-professor-mari-change-marinaras-own-code) können nicht gleichzeitig an sein: Ein Wechsel zu einem Kanal schaltet den Quellcode-Modus aus.
 
 <a id="find-your-data-and-settings"></a>
 
@@ -228,7 +228,7 @@ Die Desktop-App antwortet nur dem eigenen Computer, solange die Zeile `HOST` in 
    HOST=0.0.0.0
    ```
 
-3. Klick in Marinara unter **Settings → Advanced → Server & Updates** (Einstellungen → Erweitert → Server und Updates) auf **Restart Server** (Server neu starten).
+3. Klick in Marinara unter **Settings → Advanced → Server & updates** (Einstellungen → Erweitert → Server und Updates) auf **Restart server** (Server neu starten).
 4. Richte eine Anmeldung ein. Siehe [Fernzugriff](../REMOTE_ACCESS.md#option-1-login-recommended).
 
 Unter **Settings → Advanced → Access** (Einstellungen → Erweitert → Zugriff) siehst du dann die Adresse für dein Handy und einen QR-Code dazu. Die weiteren Schritte findest du unter [Zugriff von einem Handy oder Tablet](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
@@ -314,11 +314,11 @@ Die Kopie bleibt mit ihren Änderungen auf dem Laufwerk, und die App verwendet s
 - **Professor Mari** kann keine Programmdateien lesen oder ändern, keine Shell-Befehle ausführen und keine Bibliotheken installieren. Bis du den [Quellcode-Modus](#let-professor-mari-change-marinaras-own-code) einschaltest, hat die App keine Programmdateien, die sie ändern könnte. Charaktere, Personas, Lorebooks und Presets erstellt und bearbeitet sie weiterhin.
 - **Claude (Subscription)** hat eine Schaltfläche **Sign in** (anmelden), solange Claude Code, das Programm dahinter, nicht angemeldet ist. Die Schaltfläche erscheint nur im eigenen Fenster der App, nicht in einem Browser.
 - **Claude Code** gehört nicht zur App. Marinara verwendet das Claude Code auf deinem Computer, wenn es neu genug ist. Sonst lädt es eine eigene Kopie herunter, sobald du das Konto zum ersten Mal testest oder nutzt. Siehe [Wann Marinara Claude Code herunterlädt](../connections/subscription-clis.md#when-marinara-downloads-claude-code).
-- **Auf einem Mac mit Intel-Prozessor** laufen die kleinen lokalen Modelle für Memory Recall, Speech-to-Text, Stimmen und die Stimmungserkennung der Avatare nicht. Für die ersten drei kannst du stattdessen ein Konto bei einem Dienst nutzen.
+- **Auf einem Mac mit Intel-Prozessor** laufen die kleinen lokalen Modelle für Memory recall, Speech-to-Text, Stimmen und die Stimmungserkennung der Avatare nicht. Für die ersten drei kannst du stattdessen ein Konto bei einem Dienst nutzen.
 - **Speech-to-text**, die Mikrofon-Schaltfläche in den Chat-Eingabefeldern, funktioniert im Fenster der App nicht. Wähl im Menü des Tray-Symbols **Open in browser** und diktier dort, in einem Browser, der das unterstützt, etwa Chrome oder Safari. Auf einem Mac kann die App das Mikrofon überhaupt nicht nutzen.
 - **Die Rechtschreibprüfung** richtet sich unter Windows und Linux nach der Sprache deines Systems und funktioniert ohne Internetverbindung für Englisch, Französisch, Deutsch, Hindi, Koreanisch, Polnisch, Portugiesisch, Russisch und Spanisch. Für jede andere Sprache gibt es unter Linux keine Rechtschreibprüfung, und Windows verwendet seine eigene, wenn diese Sprache dort installiert ist. macOS verwendet seine eigene Rechtschreibprüfung.
 - **Klick mit der rechten Maustaste** auf ein unterstrichenes Wort und wähl einen Vorschlag oder **Add to dictionary** (zum Wörterbuch hinzufügen). Unter macOS und Windows trägt **Add to dictionary** das Wort zusätzlich in das Wörterbuch des Systems ein, das auch andere Programme nutzen. In jedem Textfeld bietet ein Rechtsklick **Cut** (Ausschneiden), **Copy** und **Paste** (Einfügen).
-- **Updates** kommen von der App selbst. In den **Settings** gibt es **Release Channel** (Release-Kanal), aber kein **Apply Update** (Update einspielen). Siehe [Zu einem Vorabversions-Kanal wechseln](#switch-to-a-pre-release-channel).
+- **Updates** kommen von der App selbst. In den **Settings** gibt es **Release channel** (Release-Kanal), aber kein **Apply update** (Update einspielen). Siehe [Zu einem Vorabversions-Kanal wechseln](#switch-to-a-pre-release-channel).
 
 ## App deinstallieren
 

@@ -1,15 +1,15 @@
-# Game Mode：地图、时间与天气
+# Game mode：地图、时间与天气
 
 用地图面板查看队伍在哪里，并移动队伍。本指南还会介绍记录队伍周围世界变化的那几套系统：日期与时间、天气、队伍士气。
 
 ## 地图面板
 
-Game Mode(游戏模式) 会在游戏画面上显示一个地图面板，上面有当前地图名称、游戏天数，还有一个表示时段的天空图标。
+Game mode(游戏模式) 会在游戏画面上显示一个地图面板，上面有当前地图名称、游戏天数，还有一个表示时段的天空图标。
 
 本页介绍常规 Game 地图。要使用由层层嵌套的地点组成的地图，比如海岸、城镇和旅店，可以安装 World Maps 智能体。见[World Maps](../agents/hierarchical-maps.md)和[分层世界地图与常规 Game 地图的区别](../agents/hierarchical-maps.md#hierarchical-world-map-versus-the-regular-game-map)。
 
-- **在电脑上**，地图是一块嵌在页面里的面板，一眼就能看清。面板可以拖动，也可以锁定位置。可拖动面板的具体用法见 [Game Mode：HUD 小组件](hud-widgets.md)。
-- **在手机上**，点 **Map**(地图) 打开面板。它的按钮一开始在左上角附近，可以在聊天里随意拖动。用 **Lock window**(锁定窗口) 把按钮固定在原位，用 **Close**(关闭) 回到这个按钮。位置会随聊天一起保存。手机上的地图使用你在 **Settings → Appearance → App Style**(设置 → 外观 → 应用样式) 里设置的聊天小组件样式，它的按钮也与三点 **Chat tools**(聊天工具) 菜单相互独立。
+- **在电脑上**，地图是一块嵌在页面里的面板，一眼就能看清。面板可以拖动，也可以锁定位置。可拖动面板的具体用法见 [Game mode：HUD 小组件](hud-widgets.md)。
+- **在手机上**，点 **Map**(地图) 打开面板。它的按钮一开始在左上角附近，可以在聊天里随意拖动。用 **Lock window**(锁定窗口) 把按钮固定在原位，用 **Close**(关闭) 回到这个按钮。位置会随聊天一起保存。手机上的地图使用你在 **Settings → Appearance → App style**(设置 → 外观 → 应用样式) 里设置的聊天小组件样式，它的按钮也与三点 **Chat tools**(聊天工具) 菜单相互独立。
 
 ### 网格视图与节点视图
 
@@ -35,7 +35,7 @@ Game Mode(游戏模式) 会在游戏画面上显示一个地图面板，上面�
 ### 缩放、切换和生成地图
 
 - **缩放。**用右上角的 **Zoom in**(放大，加号) 和 **Zoom out**(缩小，减号)。缩放范围是 75% 到 180%，每次调整 25%。
-- **切换地图。**游戏有不止一张地图或一个地区时，面板顶部会出现一个下拉菜单，用它可以查看别的地图。队伍所在的那张地图标着 **(Current)**。
+- **切换地图。**游戏有不止一张地图或一个地区时，面板顶部会出现一个下拉菜单，用它可以查看别的地图。队伍所在的那张地图标着 **(current)**。
 - **生成地图。**点击左上角的魔杖按钮 **Generate another map**(另外生成一张地图)，用一张新地图替换当前地图。还没有地图的游戏会显示 **No map yet** 和一个 **Generate**(生成) 按钮，作用相同。
 
 ## 手动设定日期和时间
@@ -55,7 +55,7 @@ Game Mode(游戏模式) 会在游戏画面上显示一个地图面板，上面�
 
 每局新游戏都从第 1 天 08:00 开始。每个回合之后，场景分析会检查叙述，当故事进入另一个时段，比如天黑了，或者睡了一夜到了早晨，就调整时钟。只是交谈或探索不会让时钟变动。时钟回到更早的时段时，比如从夜晚到早晨，天数加一。
 
-场景分析需要在这局游戏里开启 **Enable Agents**(启用智能体)，并且有一个 **Scene effects model**(场景效果模型)（见[值得先了解的默认值](getting-started.md#defaults-worth-knowing)）。从 Experience 创建的游戏不需要 **Enable Agents**。没有场景分析时，请手动设置日期和时间。
+场景分析需要在这局游戏里开启 **Enable agents**(启用智能体)，并且有一个 **Scene effects model**(场景效果模型)（见[值得先了解的默认值](getting-started.md#defaults-worth-knowing)）。从 Experience 创建的游戏不需要 **Enable agents**。没有场景分析时，请手动设置日期和时间。
 
 ## 天气
 
@@ -67,11 +67,11 @@ Marinara 用固定的算式随机决定天气，不经过 AI。天气取决于�
 
 游戏会在后台记录一个 0 到 100 的队伍士气分数，分为五个等级，从低到高依次是 Broken、Low、Steady、High 和 Inspired。
 
-士气从 50(Steady) 开始。结束会话时，撰写摘要的 AI 会根据发生的事重新设定它。这个数字显示在游戏数据的 **Time, Weather & Morale**(时间、天气与士气) 里（见[手动编辑游戏数据](sessions-and-saves.md#editing-game-data-by-hand)）。士气会影响 GM 描述队伍情绪的方式，但不会改变你的掷骰结果。
+士气从 50(Steady) 开始。结束会话时，撰写摘要的 AI 会根据发生的事重新设定它。这个数字显示在游戏数据的 **Time, weather & morale**(时间、天气与士气) 里（见[手动编辑游戏数据](sessions-and-saves.md#editing-game-data-by-hand)）。士气会影响 GM 描述队伍情绪的方式，但不会改变你的掷骰结果。
 
 <a id="dungeons-caves-and-stations"></a>
 ## 相关指南
 
-- [Game Mode：入门](getting-started.md)
-- [Game Mode：HUD 小组件](hud-widgets.md)
+- [Game mode：入门](getting-started.md)
+- [Game mode：HUD 小组件](hud-widgets.md)
 - [外观设置](../appearance/appearance-settings.md)

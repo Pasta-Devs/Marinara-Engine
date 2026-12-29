@@ -2,7 +2,7 @@
 
 <a id="ruleset-creators-guide"></a>
 
-이 가이드에서는 참고 페이지를 열기 전에 자신의 탁상 게임 시스템에 맞는 **Game Mode**(게임 모드) 규칙 집합을 계획하는 방법을 설명합니다. 규칙 집합의 각 부분이 어떻게 맞물리는지, 어떤 선택이 가장 중요한지, 서로 매우 다른 16개 시스템을 변환하며 무엇을 배웠는지 다룹니다. 규칙 집합 파일을 시작하고 시험하고 공유하는 방법과 참고 페이지를 읽을 순서는 [Game Mode 규칙 집합 작성하기](writing-rulesets.md)를 참고하세요. 아래 각 절에는 요약한 내용을 자세히 설명하는 페이지의 링크가 있습니다.
+이 가이드에서는 참고 페이지를 열기 전에 자신의 탁상 게임 시스템에 맞는 **Game mode**(게임 모드) 규칙 집합을 계획하는 방법을 설명합니다. 규칙 집합의 각 부분이 어떻게 맞물리는지, 어떤 선택이 가장 중요한지, 서로 매우 다른 16개 시스템을 변환하며 무엇을 배웠는지 다룹니다. 규칙 집합 파일을 시작하고 시험하고 공유하는 방법과 참고 페이지를 읽을 순서는 [Game mode 규칙 집합 작성하기](writing-rulesets.md)를 참고하세요. 아래 각 절에는 요약한 내용을 자세히 설명하는 페이지의 링크가 있습니다.
 
 Engine이 모든 판정을 굴리고 시트의 모든 변경을 적용하며, 정해진 규칙에 따라 전투 전체를 진행할 수 있습니다. Engine이 이미 아는 메커니즘의 빈칸을 채우며 설계합니다. 시스템에 필요한 메커니즘을 Engine이 지원하지 않는다면, Engine 저장소에 [이슈를 열어](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) 규칙에 무엇이 필요한지 설명하세요.
 
@@ -10,12 +10,12 @@ Engine이 모든 판정을 굴리고 시트의 모든 변경을 적용하며, �
 
 혼동하기 쉬운 용어가 두 가지 있습니다.
 
-- **Turn-Based**와 **Tactical**은 _전투 스타일_입니다. 전열과 후열이 있는 메뉴 전투, 또는 보드 위의 전투를 뜻합니다. 규칙 집합의 유무와 관계없이 모든 게임은 둘 중 하나로 플레이합니다. 규칙 집합 파일에서 Turn-Based 스타일의 id는 `classic`입니다. 세 번째 스타일인 **Narrated**에는 전투 화면이 없습니다. Game Master가 전투를 서술하며, 어떤 규칙도 전투를 판정하지 않습니다.
+- **Turn-based**와 **Tactical**은 _전투 스타일_입니다. 전열과 후열이 있는 메뉴 전투, 또는 보드 위의 전투를 뜻합니다. 규칙 집합의 유무와 관계없이 모든 게임은 둘 중 하나로 플레이합니다. 규칙 집합 파일에서 Turn-based 스타일의 id는 `classic`입니다. 세 번째 스타일인 **Narrated**에는 전투 화면이 없습니다. Game Master가 전투를 서술하며, 어떤 규칙도 전투를 판정하지 않습니다.
 - **Marinara 자체 규칙**은 규칙 집합이 없는 게임에서 사용하는 규칙입니다. 규칙 집합은 이를 대체합니다.
 
 ## 규칙 집합의 구성
 
-규칙 집합은 JSON 파일 하나이며, 가져올 때 전체를 검증합니다. 더 큰 규칙 집합은 카탈로그와 번역을 패키지 파일로 나눕니다. 시작하는 데 필요한 내용은 [Game Mode 규칙 집합 작성하기](writing-rulesets.md)에 있습니다.
+규칙 집합은 JSON 파일 하나이며, 가져올 때 전체를 검증합니다. 더 큰 규칙 집합은 카탈로그와 번역을 패키지 파일로 나눕니다. 시작하는 데 필요한 내용은 [Game mode 규칙 집합 작성하기](writing-rulesets.md)에 있습니다.
 
 - 복사해서 쓸 [예제 파일](writing-rulesets.md#start-a-ruleset)과 편집기의 자동 완성 및 오타 검사를 제공하는 `$schema` 줄
 - [파일 구성](writing-rulesets.md#parts-of-the-file): 모든 최상위 키, 크기 제한, id 규칙
@@ -68,7 +68,7 @@ Game Master는 Engine이 자동으로 가르치는 시트 명령으로 시트를
 
 | 깊이 | 작성할 내용 | 전투에서 일어나는 일 | 적합한 용도 |
 | -------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| 없음 | `battle`이나 `combat` 블록 없음 | Marinara 자체 Turn-Based 또는 Tactical 전투가 전투 참가자를 직접 구성합니다. 시트는 바뀌지 않습니다 | 전투를 이야기로 다루는 서사 중심 시스템(Fate, Blades, Trophy) |
+| 없음 | `battle`이나 `combat` 블록 없음 | Marinara 자체 Turn-based 또는 Tactical 전투가 전투 참가자를 직접 구성합니다. 시트는 바뀌지 않습니다 | 전투를 이야기로 다루는 서사 중심 시스템(Fate, Blades, Trophy) |
 | 시트 빌려주기 | `battle` 블록: 체력 풀, 선택적 에너지 풀, 주문 슬롯, 최대 8개의 기술 목록 | Marinara의 계산과 주사위를 쓰되, 시작 체력은 시트의 체력 비율과 같으며 결과를 시트에 다시 씁니다 | 결과를 지속시키고 싶은 가벼운 시스템 |
 | 자체 규칙 | `combat` 블록 | 자체 주사위로 모든 공격, 내성과 겨루기를 해결합니다. 상대는 도감이나 위협 척도에서 나오며, 모든 비용은 발생할 때마다 시트에 기록합니다 | 세부 규칙이 많은 전술 시스템(5e, Pathfinder, Storyteller, Genesys) |
 
@@ -82,7 +82,7 @@ Game Master는 Engine이 자동으로 가르치는 시트 명령으로 시트를
 - **생물**: 전투가 읽는 도감 카탈로그이며 능력치 블록, 행동, 감각과 주문 시전을 담습니다. **위협 척도**가 있으면 Game Master가 한 전투에 쓸 상대를 만들 수 있으며, `combat.threat.budget`(1.803)은 난이도별 경험치 예산에 맞춰 조우를 구성합니다.
 - 카탈로그 항목의 **항목 메커니즘**: 범위 모양, 지속 영역, 벽, 소환, 치료와 감각입니다. [규칙 집합 항목 메커니즘](ruleset-mechanics.md)을 참고하세요.
 
-**Turn-Based 또는 Tactical.** 자체 규칙 전투에 보드가 생기려면 `combat`이 `distance`(`label`, `perCell`)를 선언하고 시트나 생물이 이동을 제공해야 합니다. 없으면 Tactical 게임에서도 보드 없이 머릿속으로 상황을 그리며 자체 규칙을 플레이합니다. 규칙이 위치(범위, 근접 거리, 측면 공격)에 의존한다면 `"styles": ["tactical"]`(1.379)을 설정해 해당 규칙 집합을 쓰는 모든 게임에 보드를 제공하세요.
+**Turn-based 또는 Tactical.** 자체 규칙 전투에 보드가 생기려면 `combat`이 `distance`(`label`, `perCell`)를 선언하고 시트나 생물이 이동을 제공해야 합니다. 없으면 Tactical 게임에서도 보드 없이 머릿속으로 상황을 그리며 자체 규칙을 플레이합니다. 규칙이 위치(범위, 근접 거리, 측면 공격)에 의존한다면 `"styles": ["tactical"]`(1.379)을 설정해 해당 규칙 집합을 쓰는 모든 게임에 보드를 제공하세요.
 
 **생물 그림**은 규칙과 별개입니다. [생물 팩](writing-creature-packs.md)(`.creatures.json`, Pixelforge에서 가장 쉽게 제작)은 생물 ID를 맞춰 도감의 생물을 Tactical 보드에 그립니다. 그림이 없는 생물은 토큰으로 남습니다.
 
@@ -90,7 +90,7 @@ Game Master는 Engine이 자동으로 가르치는 시트 명령으로 시트를
 
 ## 전투 AI: 사고방식, 성향과 상대를 조작하는 주체
 
-Engine은 다른 사람이 조작하지 않는 모든 상대와 AI 동료를 턴마다 모델을 호출하지 않고 조작합니다. 특정 규칙 집합에 얽매이지 않습니다. 5e뿐 아니라 Storyteller, Exalted, 올드스쿨, Call of Cthulhu, GURPS와 Genesys 변환으로도 시험했습니다. 아래 키가 하나도 없어도 작동하며, 이 키를 사용하면 각 생물이 저마다의 방식으로 싸웁니다. 모두 [규칙 집합 항목 메커니즘](ruleset-mechanics.md)에 있고, 설계는 [Game Mode 전투 AI](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)에 있습니다.
+Engine은 다른 사람이 조작하지 않는 모든 상대와 AI 동료를 턴마다 모델을 호출하지 않고 조작합니다. 특정 규칙 집합에 얽매이지 않습니다. 5e뿐 아니라 Storyteller, Exalted, 올드스쿨, Call of Cthulhu, GURPS와 Genesys 변환으로도 시험했습니다. 아래 키가 하나도 없어도 작동하며, 이 키를 사용하면 각 생물이 저마다의 방식으로 싸웁니다. 모두 [규칙 집합 항목 메커니즘](ruleset-mechanics.md)에 있고, 설계는 [Game mode 전투 AI](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)에 있습니다.
 
 | 키 | 제어하는 내용 | API |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
@@ -109,7 +109,7 @@ Engine은 다른 사람이 조작하지 않는 모든 상대와 AI 동료를 턴
 
 **서사 중심 시스템.** 기본적으로 Engine은 일반 적을, Game Master는 보스를 조작합니다. 상대를 피해보다 이야기로 다루는 시스템(Fate, Blades, Trophy, Lasers & Feelings)에서는 `gm.opposition: "game-master"`로 모델이 모든 상대를 그 인물답게 연기하게 할 수 있습니다. **GM directs bosses**(GM이 보스를 지휘함)를 켠 채(기본값) 설정한 게임에만 적용됩니다. 이것이 전투 중 모델 호출에 대한 플레이어의 동의이기 때문입니다.
 
-**전투 블록이 없어도** Turn-Based과 Tactical 전투에서 사기를 사용합니다. 보스가 아니고 사고할 수 있는 적은 각자 사고방식과 성향에 따라 2 ~ 12의 점수를 얻으며, 사고하는 적은 항복할 수 있습니다. 조우 작성자는 한 편의 `leader`를 표시할 수 있습니다.
+**전투 블록이 없어도** Turn-based과 Tactical 전투에서 사기를 사용합니다. 보스가 아니고 사고할 수 있는 적은 각자 사고방식과 성향에 따라 2 ~ 12의 점수를 얻으며, 사고하는 적은 항복할 수 있습니다. 조우 작성자는 한 편의 `leader`를 표시할 수 있습니다.
 
 **파티 성향.** 게임을 시작할 때 각 파티원은 Description(설명)을 바탕으로 성향을 받으며, 세션 종료 검토에서 이야기상의 이유가 있을 때만 바뀝니다. AI 동료는 그 성향에 따라 싸웁니다. 규칙 집합이 이를 설정하지는 않지만 Game Master 텍스트에서 활용할 수 있습니다.
 
@@ -119,7 +119,7 @@ Engine은 다른 사람이 조작하지 않는 모든 상대와 AI 동료를 턴
 
 세 메커니즘은 규칙 집합을 포크하지 않고 바꿉니다. 플레이어가 고르는 변형에는 레이어를, 한 모험에 속하는 콘텐츠에는 오버레이를, 시트 구조를 바꿀 때는 마이그레이션을 사용하세요.
 
-**레이어**(`layers`, 최대 12개)는 New Game 마법사의 토글이며, 해당 게임의 수명 동안 고정됩니다. 레이어는 규칙 집합에 있는 것을 좁히거나 바꾸거나 텍스트를 추가할 수만 있고, 규칙을 추가할 수는 없습니다.
+**레이어**(`layers`, 최대 12개)는 New game 마법사의 토글이며, 해당 게임의 수명 동안 고정됩니다. 레이어는 규칙 집합에 있는 것을 좁히거나 바꾸거나 텍스트를 추가할 수만 있고, 규칙을 추가할 수는 없습니다.
 
 - Game Master 지침 덧붙이기(`gm.guidance`, `gm.worldGuidance`, 레이어당 4,000자);
 - 열거형 필드의 값 제거, 난이도 사다리 교체, 선언한 필터로 카탈로그 항목 숨기기;
@@ -225,7 +225,7 @@ Marinara-Agents의 [ruleset-5e-2014 패키지](https://github.com/Pasta-Devs/Mar
 
 ## 관련 가이드
 
-- [Game Mode 규칙 집합 작성하기](writing-rulesets.md)
-- [Game Mode 아키텍처](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-mode-architecture.md): Engine의 규칙 코드를 바꾸는 경우
-- [Game Mode 전투 AI](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)
+- [Game mode 규칙 집합 작성하기](writing-rulesets.md)
+- [Game mode 아키텍처](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-mode-architecture.md): Engine의 규칙 코드를 바꾸는 경우
+- [Game mode 전투 AI](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)
 - [규칙 집합으로 플레이하기](../game/rulesets.md)

@@ -1,6 +1,6 @@
 # Capas, traducciones y migraciones de conjuntos de reglas
 
-Usa esta página para ofrecer variantes que un jugador activa para una partida, para traducir el texto de un conjunto de reglas y para trasladar los valores guardados a nuevos IDs cuando cambia una ficha. Es para quienes escriben conjuntos de reglas. Antes de empezar, lee [Escribir conjuntos de reglas de Game Mode](writing-rulesets.md).
+Usa esta página para ofrecer variantes que un jugador activa para una partida, para traducir el texto de un conjunto de reglas y para trasladar los valores guardados a nuevos IDs cuando cambia una ficha. Es para quienes escriben conjuntos de reglas. Antes de empezar, lee [Escribir conjuntos de reglas de Game mode](writing-rulesets.md).
 
 ## Capas: variantes de tu propio conjunto de reglas
 

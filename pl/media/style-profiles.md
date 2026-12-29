@@ -6,7 +6,7 @@ Profil stylu to wielokrotnego użytku "styl firmowy", który kształtuje każdy 
 
 Każdy wygenerowany obraz zaczyna się od promptu tekstowego: awatary, portrety, selfie w trybie Conversation, tła scen, ilustracje i sprite'y. Profil stylu to zapisany zestaw reguł, które Marinara dokłada do tego promptu. Może dodać słowa pozytywne (czego oczekujesz), słowa negatywne (czego chcesz uniknąć) oraz preferowany styl zapisu promptu. Jeden profil wybierasz jako domyślny dla całej aplikacji. Da się go nadpisać dla jednego czatu albo jednego modelu obrazów.
 
-Żeby otworzyć edytor, wybierz **Settings → Images & Video → Style Profiles** (ustawienia, obrazy i wideo, profile stylu). Na pasku bocznym wybierz profil z listy rozwijanej. W szerokim oknie ustawień obok edytora zobaczysz listę profili i pole wyszukiwania.
+Żeby otworzyć edytor, wybierz **Settings → Images & video → Style profiles** (ustawienia, obrazy i wideo, profile stylu). Na pasku bocznym wybierz profil z listy rozwijanej. W szerokim oknie ustawień obok edytora zobaczysz listę profili i pole wyszukiwania.
 
 ## Profile wbudowane
 
@@ -35,7 +35,7 @@ Oto profile wbudowane:
 
 Profil domyślny obowiązuje dla każdego obrazu, chyba że nadpisze go czat albo model obrazów.
 
-1. Otwórz **Settings → Images & Video → Style Profiles**.
+1. Otwórz **Settings → Images & video → Style profiles**.
 2. Wybierz profil.
 3. Kliknij **Use as default** (ustaw jako domyślny). Napis na przycisku zmieni się na **Default style** (styl domyślny).
 
@@ -89,7 +89,7 @@ Możesz wybrać gramatykę **Wyłączone** w profilu, który dodaje tagi stylu. 
 
 ## Podgląd promptu
 
-Zakładka **Preview prompt** (podgląd promptu) w edytorze Style Profiles pokazuje dokładnie to, co wysłałaby Marinara, bez generowania obrazu.
+Zakładka **Preview prompt** (podgląd promptu) w edytorze Style profiles pokazuje dokładnie to, co wysłałaby Marinara, bez generowania obrazu.
 
 1. Wybierz opcję w polu **Image kind** (na przykład portret albo tło).
 2. Wpisz zgrubny prompt w polu **Sample input**.

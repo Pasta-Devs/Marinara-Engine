@@ -1,4 +1,4 @@
-# Game Mode: klasy MRPG
+# Game mode: klasy MRPG
 
 Każda nowa gra korzysta z klas **MRPG** (Marinara RPG), również gra utworzona z Experience. Każdy członek drużyny ma klasę, zdobywa poziomy za wygrane przez drużynę walki i w miarę rozwoju odblokowuje nowe klasy. Ta strona to przewodnik gracza po klasach: ich wybieraniu, znaczeniu statystyk, działaniu poziomów i awansów klas oraz arkuszu postaci.
 
@@ -117,9 +117,9 @@ Postać korzysta tylko z umiejętności swojej aktywnej klasy oraz maksymalnie c
 
 ## Arkusz postaci
 
-Otwórz arkusz członka drużyny z panelu **Character Profiles**. Ma cztery zakładki:
+Otwórz arkusz członka drużyny z panelu **Character profiles**. Ma cztery zakładki:
 
-- **Status** (stan): poziom, doświadczenie, aktywna klasa, statystyki z uwzględnieniem premii z wyposażenia oraz HP, MP i Stamina na początku walki. Pole **Row** (szereg) ustala, czy postać stoi w przednim, czy tylnym szeregu w walkach Turn-Based. Każda klasa ma ustawienie domyślne.
+- **Status** (stan): poziom, doświadczenie, aktywna klasa, statystyki z uwzględnieniem premii z wyposażenia oraz HP, MP i Stamina na początku walki. Pole **Row** (szereg) ustala, czy postać stoi w przednim, czy tylnym szeregu w walkach Turn-based. Każda klasa ma ustawienie domyślne.
 - **Classes**: dwa drzewka i wszystkie ich klasy wraz z informacją o tym, co jest odblokowane, czego wymaga każda klasa i jak przebiegają awanse klas.
 - **Skills**: umiejętności aktywnej klasy i umiejętności przeniesione wraz z ich kosztami.
 - **Gear** (wyposażenie): miejsce na **Weapon** (broń), **Armour** (pancerz) i dwa **Accessory** (akcesoria), wypełniane tym, co niesie drużyna i czego może używać klasa. Każdy przedmiot pokazuje swoje statystyki przed założeniem. Postać z pustym miejscem na broń albo pancerz walczy standardowym przedmiotem swojej klasy odpowiednim dla poziomu.
@@ -142,7 +142,7 @@ Testy poza walką korzystają ze statystyk MRPG postaci, które daje jej aktywna
 
 **Osoba dołączająca do trwającej gry.** Towarzysz, który dołącza po rozpoczęciu gry, wchodzi do niej na poziomie nadanym przez Game Master. Większość zaczyna na niskim poziomie, ale doświadczony wojownik może zacząć blisko poziomu drużyny. Mistrz gry może też przyznać utalentowanemu nowemu członkowi drużyny szybszy rozwój niektórych statystyk, żeby nadrobił zaległości, albo dać lepsze statystyki początkowe komuś, kto już wiele potrafi. Jeśli mistrz gry nie ustali poziomu, nowy członek drużyny zaczyna na poziomie 1.
 
-**Goście w grze współdzielonej.** Gry współdzielone są wyłączone, dopóki właściciel serwera nie włączy trybu wieloosobowego. Zobacz [Tryb wieloosobowy](../settings/multiplayer.md). Każdy gość tworzy własną postać, gdy dołącza do pokoju: nadaje jej nazwę, opisuje ją, podaje **koncepcję postaci** dla mistrza gry oraz dokonuje tych samych wyborów w sekcji **Game Mode** co na karcie (drzewko początkowe, mocne statystyki i słaba statystyka). Wybranie jednej ze swoich person uzupełnia te pola jej danymi. W koncepcji powiedz mistrzowi gry, kim jest twoja postać i jak ma wejść do historii. Game Master wpisuje postać w historię i wybiera jej siostrzane drzewko.
+**Goście w grze współdzielonej.** Gry współdzielone są wyłączone, dopóki właściciel serwera nie włączy trybu wieloosobowego. Zobacz [Tryb wieloosobowy](../settings/multiplayer.md). Każdy gość tworzy własną postać, gdy dołącza do pokoju: nadaje jej nazwę, opisuje ją, podaje **koncepcję postaci** dla mistrza gry oraz dokonuje tych samych wyborów w sekcji **Game mode** co na karcie (drzewko początkowe, mocne statystyki i słaba statystyka). Wybranie jednej ze swoich person uzupełnia te pola jej danymi. W koncepcji powiedz mistrzowi gry, kim jest twoja postać i jak ma wejść do historii. Game Master wpisuje postać w historię i wybiera jej siostrzane drzewko.
 
 - **Nowa gra.** Wszyscy – gospodarz i goście – zaczynają na poziomie 1.
 - **Trwająca gra.** Game Master ustala też poziom początkowy, rozwój i statystyki gościa, tak jak w przypadku każdego nowego członka drużyny.
@@ -176,7 +176,7 @@ Ulepszenie nie jest dostępne podczas walki. Najpierw zakończ walkę. Gry rozgr
 
 ## Powiązane przewodniki
 
-- [Game Mode: walka](combat.md)
-- [Game Mode: drużyna i postacie NPC](party-and-npcs.md)
-- [Game Mode: rzuty kośćmi i testy umiejętności](dice-and-skill-checks.md)
+- [Game mode: walka](combat.md)
+- [Game mode: drużyna i postacie NPC](party-and-npcs.md)
+- [Game mode: rzuty kośćmi i testy umiejętności](dice-and-skill-checks.md)
 - [Kolory postaci i Statystyki Roleplay](../characters/colors-and-stats.md)

@@ -30,10 +30,10 @@ ComfyUI en sí no tiene inicio de sesión. Cuando un proxy delante de ComfyUI pi
 
 1. Si el proxy comprueba un token, abre **Connections**, edita la cuenta de ComfyUI e ingresa el token en **API key** (clave de API). Marinara lo envía como un encabezado `Authorization: Bearer`. Un valor que ya incluye un esquema, como `Basic ...`, se envía tal cual.
 2. Guarda la cuenta.
-3. Si el proxy necesita encabezados adicionales que no sean secretos, abre el modelo de imagen o de video y despliega **Local image defaults** o **Video defaults** (Valores predeterminados de video). Ingresa un objeto JSON en **Custom Request Headers** (Encabezados de solicitud personalizados).
+3. Si el proxy necesita encabezados adicionales que no sean secretos, abre el modelo de imagen o de video y despliega **Local image defaults** o **Video defaults** (Valores predeterminados de video). Ingresa un objeto JSON en **Custom request headers** (Encabezados de solicitud personalizados).
 4. Guarda el modelo y elige **Test image** o **Test video** (Probar video). Un 401 o un 403 significa que el proxy rechazó las credenciales.
 
-> **Advertencia:** Nunca pegues secretos en **Custom Request Headers**. Usa **API key** para los secretos. Las exportaciones de cuentas no incluyen la clave.
+> **Advertencia:** Nunca pegues secretos en **Custom request headers**. Usa **API key** para los secretos. Las exportaciones de cuentas no incluyen la clave.
 
 ## Construir y exportar un flujo de trabajo
 
@@ -187,7 +187,7 @@ Esto puede dar resultados más consistentes que un solo flujo de trabajo genéri
 | El trabajo se completa pero Marinara no recibe ninguna imagen | Agrega una salida **SaveImage** conectada y prueba de nuevo el flujo de trabajo directamente en ComfyUI.                                                                                                                     |
 | Un nodo de imagen de referencia falla             | Para un nodo **LoadImage** local normal, usa un marcador de posición `%reference_image_name...%`. Usa base64 sin procesar solo con un nodo diseñado para ello, y confirma que la función de Marinara realmente proporcionó una referencia. |
 | No se puede acceder a una URL de ComfyUI remota o de LAN | Haz que ComfyUI escuche en la interfaz de red y revisa el firewall del host. No expongas un servidor de ComfyUI sin autenticación a la internet pública.                                                               |
-| ComfyUI responde con 401 o 403                    | El proxy delante de ComfyUI rechazó la solicitud. Ingresa su credencial en **API key** y los encabezados adicionales en **Custom Request Headers**, y luego vuelve a ejecutar **Test image**. Consulta [Usar un proxy con autenticación](#use-an-authenticated-proxy). |
+| ComfyUI responde con 401 o 403                    | El proxy delante de ComfyUI rechazó la solicitud. Ingresa su credencial en **API key** y los encabezados adicionales en **Custom request headers**, y luego vuelve a ejecutar **Test image**. Consulta [Usar un proxy con autenticación](#use-an-authenticated-proxy). |
 | Error: `Outbound response exceeded N bytes`      | La respuesta superó el límite configurado, que es de 30 MiB de forma predeterminada. Los metadatos incrustados del flujo de trabajo o de las imágenes de referencia pueden causarlo. Desactiva los metadatos en ComfyUI, o sube `IMAGE_GEN_MAX_RESPONSE_BYTES` en el `.env` de Marinara y reinicia Marinara. |
 | Una generación de imagen larga agota el tiempo de espera | Aumenta **ComfyUI workflows** (Flujos de trabajo de ComfyUI) en **Settings → Advanced → Request timeouts** y reinicia Marinara. El valor se mide en segundos y es 2400 de forma predeterminada.                               |
 | Una generación de video larga agota el tiempo de espera | Aumenta **Video generation** en **Settings → Advanced → Request timeouts** y reinicia Marinara. El valor se mide en segundos y es 1800 (30 minutos) de forma predeterminada.                                                  |
@@ -197,7 +197,7 @@ Esto puede dar resultados más consistentes que un solo flujo de trabajo genéri
 
 - [Proveedores y configuración de generación de imágenes](image-providers.md) cubre todos los servicios de imagen compatibles y los ajustes de imagen compartidos.
 - [Generación de video de escena](scene-video.md) cubre las conexiones de video y todas las superficies de video de escena.
-- [Storyboards de LTX 2.3 en Game Mode](ltx-2-3-storyboards.md) cubre un flujo de trabajo de la API de LTX Director, los marcadores de posición y los ajustes de Game recomendados.
+- [Storyboards de LTX 2.3 en Game mode](ltx-2-3-storyboards.md) cubre un flujo de trabajo de la API de LTX Director, los marcadores de posición y los ajustes de Game recomendados.
 - [Perfiles de estilo de imagen](style-profiles.md) explica los estilos de prompt reutilizables de Marinara.
 - [Agente Illustrator](illustrator-agent.md) cubre la ilustración automática de escenas.
 - [Referencia de configuración del servidor](../CONFIGURATION.md) documenta los tiempos de espera y el límite de tamaño de las imágenes de ComfyUI.

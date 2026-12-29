@@ -1,16 +1,16 @@
 # ダウンロードできるエージェント一覧
 
-このガイドでは、**Agents → Agent Organizer**(エージェント → エージェント管理)にある公式のファーストパーティーエージェントを、**Chat Settings → Agents**(チャット設定 → エージェント)でのグループ別に紹介します。**Agent Organizer**では、同じエージェントが**Chat games**(チャットゲーム)や**Adventure tools**(冒険ツール)などの独自のセクションに分かれています。エージェントは、インストールした直後の状態には含まれていません。ソースとカタログは[Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents)で公開されています。各項目では、エージェントが何をするのか、いつ動くのか、どこで使えるのか、主な設定は何かを説明します。エージェントをインストールしてオンにする方法は、先に[エージェント: チャットを支えるAIヘルパー](agents-overview.md)を読んでください。
+このガイドでは、**Agents → Agent organizer**(エージェント → エージェント管理)にある公式のファーストパーティーエージェントを、**Chat settings → Agents**(チャット設定 → エージェント)でのグループ別に紹介します。**Agent organizer**では、同じエージェントが**Chat games**(チャットゲーム)や**Adventure tools**(冒険ツール)などの独自のセクションに分かれています。エージェントは、インストールした直後の状態には含まれていません。ソースとカタログは[Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents)で公開されています。各項目では、エージェントが何をするのか、いつ動くのか、どこで使えるのか、主な設定は何かを説明します。エージェントをインストールしてオンにする方法は、先に[エージェント: チャットを支えるAIヘルパー](agents-overview.md)を読んでください。
 
 ## この一覧の読み方
 
-**Agent Organizer**(エージェント管理)でエージェントをインストールし、使いたいチャットごとに追加します。エージェントは、キャラクターカードごとではなく、チャットごとに設定します。インストール、アップデート、チャットごとの設定、費用については[エージェント: チャットを支えるAIヘルパー](agents-overview.md)で説明しています。
+**Agent organizer**(エージェント管理)でエージェントをインストールし、使いたいチャットごとに追加します。エージェントは、キャラクターカードごとではなく、チャットごとに設定します。インストール、アップデート、チャットごとの設定、費用については[エージェント: チャットを支えるAIヘルパー](agents-overview.md)で説明しています。
 
 各項目には、共通の要点を記載しています。
 
-- **フェーズ**または**統合方法**: パイプライン型のエージェントが動くタイミングで、**Pre-Generation**(生成前)、**Parallel**(並行)、**Post-Processing**(後処理)のいずれかです([エージェントが動くタイミング](agents-overview.md#when-agents-run)を参照)。World Maps、Calls、Conversation向けのゲームのような機能パッケージは、パイプラインではなく、それぞれのチャット画面に組み込まれます。アプリは専用の**Home**(ホーム)タブで開きます。
+- **フェーズ**または**統合方法**: パイプライン型のエージェントが動くタイミングで、**Pre-generation**(生成前)、**Parallel**(並行)、**Post-processing**(後処理)のいずれかです([エージェントが動くタイミング](agents-overview.md#when-agents-run)を参照)。World Maps、Calls、Conversation向けのゲームのような機能パッケージは、パイプラインではなく、それぞれのチャット画面に組み込まれます。アプリは専用の**Home**(ホーム)タブで開きます。
 - **使える場所**: そのエージェントを追加できるチャットモードです。ほとんどのエージェントはRoleplayで動きます。
-- **主な設定**: 変更する機会が多い設定です。**Chat Settings**(チャット設定)にあるそのエージェントのカードで変更します。
+- **主な設定**: 変更する機会が多い設定です。**Chat settings**(チャット設定)にあるそのエージェントのカードで変更します。
 
 実行間隔を設定すると、エージェントはメッセージのたびにではなく、ユーザーとアシスタントのメッセージ数回に1度だけ動きます。実行間隔は最大100まで設定できます。Illustratorの間隔はチャットごとに設定します。[描画する頻度の調整](../media/illustrator-agent.md#control-how-often-it-draws)を参照してください。
 
@@ -18,7 +18,7 @@
 
 ### 起動キーワードと起動質問
 
-ほとんどのパイプラインエージェントには、[カスタムエージェント](custom-agents.md#activation-keywords)と同じ**Activation Keywords**(起動キーワード)セクションがあります。関係のないターンでエージェントを動かさないように設定できます。たとえば、Prose Guardianの**Banned Words**(禁止語)と同じ単語を登録して**Scan Depth**(検索の深さ)を1にすると、新しい返信にその単語が含まれる場合だけ動きます。キーワードは大文字小文字を区別せず、単語の途中でも一致します。`voss`は`Vossberg`にも一致しますが、余分に1回実行されるだけです。代わりに[起動質問](custom-agents.md#activation-questions)で、Decisionモデルに「はい」か「いいえ」で答える質問を送り、その答えに応じてエージェントを実行するかどうかを決めることもできます。
+ほとんどのパイプラインエージェントには、[カスタムエージェント](custom-agents.md#activation-keywords)と同じ**Activation keywords**(起動キーワード)セクションがあります。関係のないターンでエージェントを動かさないように設定できます。たとえば、Prose Guardianの**Banned words**(禁止語)と同じ単語を登録して**Scan depth**(検索の深さ)を1にすると、新しい返信にその単語が含まれる場合だけ動きます。キーワードは大文字小文字を区別せず、単語の途中でも一致します。`voss`は`Vossberg`にも一致しますが、余分に1回実行されるだけです。代わりに[起動質問](custom-agents.md#activation-questions)で、Decisionモデルに「はい」か「いいえ」で答える質問を送り、その答えに応じてエージェントを実行するかどうかを決めることもできます。
 
 セクションを空欄にすると、エージェントはスケジュールが許す毎ターン動作します。トラッカーがターンをスキップした場合は、次に動くまで直前の状態を保ちます。Storyboard、Illustrator、Knowledge Retrieval、Knowledge Routerには独自の起動規則があり、このセクションは表示されません。
 
@@ -34,7 +34,7 @@
 
 - **統合方法**: ローカルルート、生成とメディアのフロー、バックグラウンドスケジューラーを持つ機能パッケージです。
 - **使える場所**: Home。Conversation、Roleplay、Gameのチャットから、必要に応じてコンテキストを引き継げます。
-- **主な設定**: **Agents → Agent Organizer**(エージェント → エージェント管理)からインストールし、案内が表示されたら再起動します。Noodle内では、招待アカウント、テキストと画像の接続、タイムラインの更新、ランダムユーザー、チャットからの引き継ぎを設定します。
+- **主な設定**: **Agents → Agent organizer**(エージェント → エージェント管理)からインストールし、案内が表示されたら再起動します。Noodle内では、招待アカウント、テキストと画像の接続、タイムラインの更新、ランダムユーザー、チャットからの引き継ぎを設定します。
 - **データ**: アンインストールするとタブが消え、再起動後にスケジューラーが止まります。Noodleのデータは、後で再インストールするときのために残ります。
 - **詳しいガイド**: [Noodle: アプリ内のソーシャルタイムライン](noodle.md)。
 
@@ -44,7 +44,7 @@
 
 - **統合方法**: **Home**にある専用の**Slurp**タブで開くアプリです。
 - **使える場所**: Home。
-- **主な設定**: インストールし、案内が表示されたら再起動してから、**Home → Slurp**を開きます。チャットのキャラクターに最近のSlurpの投稿とメッセージを覚えさせるには、そのチャットの**Chat Settings**(チャット設定)で、**Connected Chats**(接続チャット)の下にある**Include Slurp activity**(Slurpの活動を含める)をオンにします。Slurpの設定で、そのチャットモードの引き継ぎもオンにしておく必要があります。**Slurp Settings → Autopurge**(Slurpの設定 → 自動削除)は、容量を節約するために古いSlurpのメディアを削除します。デフォルトではオフです。
+- **主な設定**: インストールし、案内が表示されたら再起動してから、**Home → Slurp**を開きます。チャットのキャラクターに最近のSlurpの投稿とメッセージを覚えさせるには、そのチャットの**Chat settings**(チャット設定)で、**Connected chats**(接続チャット)の下にある**Include Slurp activity**(Slurpの活動を含める)をオンにします。Slurpの設定で、そのチャットモードの引き継ぎもオンにしておく必要があります。**Slurp settings → Autopurge**(Slurpの設定 → 自動削除)は、容量を節約するために古いSlurpのメディアを削除します。デフォルトではオフです。
 - **詳しいガイド**: [Slurpパッケージガイド](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/slurp2/README.md)。
 
 ### Gacha Forge
@@ -72,7 +72,7 @@
 - **統合方法**: **Home**にある専用の**Otome Hearth**タブで開くアプリです。
 - **使える場所**: Home。
 - **提供状況**: Engine **2.5.1+**(4.0.0未満)が必要です。ネットワーク接続、サーバールート、ローカルストレージ、**Home**タブのインターフェースへのアクセスを要求します。
-- **主な設定**: インストールし、案内が表示されたら再起動してから、**Home → Otome Hearth**を開きます。キャラクターバイブル、**Lines & Veils**(扱わない内容とぼかす内容)によるコンテンツの制限、任意の**Remind Me**(リマインダー)の記録は、アプリ内で設定します。
+- **主な設定**: インストールし、案内が表示されたら再起動してから、**Home → Otome Hearth**を開きます。キャラクターバイブル、**Lines & veils**(扱わない内容とぼかす内容)によるコンテンツの制限、任意の**Remind me**(リマインダー)の記録は、アプリ内で設定します。
 - **詳しいガイド**: [Otome Hearthパッケージガイド](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/otome-forge/README.md)。
 
 ### Saucelings
@@ -93,83 +93,83 @@
 
 意味を変えずに、最新の返信から禁止語と繰り返しを取り除くように書き換えます。同じ言い回しや同じ単語をモデルが繰り返すのを止めたいときに使います。
 
-- **フェーズ**: Post-Processing。
+- **フェーズ**: Post-processing。
 - **使える場所**: Roleplay。
-- **主な設定**: **Banned Words**(デフォルトは`ozone`)、**Prefer In Writing**、**Remove From Writing**の各入力欄です。**Hold Message Until Rewrite**(デフォルトでオン)は、書き換えが終わるまで返信を隠します。オフにすると、先に元の返信が表示され、後から書き換え済みの返信に差し替わります。
+- **主な設定**: **Banned words**(デフォルトは`ozone`)、**Prefer in writing**、**Remove from writing**の各入力欄です。**Hold message until rewrite**(デフォルトでオン)は、書き換えが終わるまで返信を隠します。オフにすると、先に元の返信が表示され、後から書き換え済みの返信に差し替わります。
 
 ### Continuity Checker
 
 最新の返信にある具体的な論理の誤りを直します。たとえば、キャラクターが同時に2か所にいる、時系列が破綻しているといった誤りです。問題を見つけると返信を直し、修正内容を**Agent activity**(エージェントの動作状況)に一覧で表示します。
 
-- **フェーズ**: Post-Processing。
+- **フェーズ**: Post-processing。
 - **使える場所**: Roleplay。
-- **主な設定**: **Hold Message Until Rewrite**トグル。
+- **主な設定**: **Hold message until rewrite**トグル。
 
 ### Card Evolution Auditor
 
-プレイ中にキャラクターがどう変化したかを見守り、そのキャラクターカードへの修正案を出します。自動で書き換えることはありません。提案は必ず**Review Character Card Updates**ウィンドウに表示され、承認するか却下するかを選べます。
+プレイ中にキャラクターがどう変化したかを見守り、そのキャラクターカードへの修正案を出します。自動で書き換えることはありません。提案は必ず**Review character card updates**ウィンドウに表示され、承認するか却下するかを選べます。
 
-- **フェーズ**: Post-Processing。
+- **フェーズ**: Post-processing。
 - **使える場所**: Roleplay。
-- **主な設定**: デフォルトではユーザーとアシスタントのメッセージ8回に1度動きます。[エージェントの承認とAgent Suite](approvals-and-agent-suite.md)を参照してください。
+- **主な設定**: デフォルトではユーザーとアシスタントのメッセージ8回に1度動きます。[エージェントの承認とAgent suite](approvals-and-agent-suite.md)を参照してください。
 
 ### Narrative Director
 
-依頼したときに、物語を一度だけ動かすきっかけを作ります。Roleplayチャットでこのエージェントが有効になっていると、**Push Story**ボタンが表示されます。クリックすると次の返信に効果がかかり、話が前に進むか、意外な展開が加わります。
+依頼したときに、物語を一度だけ動かすきっかけを作ります。Roleplayチャットでこのエージェントが有効になっていると、**Push story**ボタンが表示されます。クリックすると次の返信に効果がかかり、話が前に進むか、意外な展開が加わります。
 
-- **フェーズ**: Pre-Generation。
+- **フェーズ**: Pre-generation。
 - **使える場所**: Roleplayのみ。
-- **主な設定**: 物語を進めるための設定項目はありません。メッセージ入力欄の上にある**Push Story**(物語を進める)をクリックし、次の返信に向けて**Naturally**(自然に、今の展開を進める)か**Randomly**(ランダムに、ありそうな意外な出来事を加える)を選びます。**Secret Plot**という、表には出ない長期的な筋書きも保持できます。[Narrative DirectorとSecret Plot](../roleplay/narrative-director.md)を参照してください。
+- **主な設定**: 物語を進めるための設定項目はありません。メッセージ入力欄の上にある**Push story**(物語を進める)をクリックし、次の返信に向けて**Naturally**(自然に、今の展開を進める)か**Randomly**(ランダムに、ありそうな意外な出来事を加える)を選びます。**Secret plot**という、表には出ない長期的な筋書きも保持できます。[Narrative DirectorとSecret plot](../roleplay/narrative-director.md)を参照してください。
 
 ### Knowledge Retrieval
 
 返信の前に、選んだロアブックと、アップロードしたファイルを読み取ります。重要な部分を要約し、その要約をプロンプトに加えます。ロアブックとは、世界の背景設定をまとめたものです。動作の軽い検索なので、別途データベースは必要ありません。
 
-- **フェーズ**: Pre-Generation。
+- **フェーズ**: Pre-generation。
 - **使える場所**: Roleplay。
-- **主な設定**: **Use chat-active lorebooks**、**Fixed Source Lorebooks**の選択欄、ファイルのアップロードです。Knowledge Routerとは役割が重なるので、同時に使わないでください。[知識ソース](knowledge-sources.md)を参照してください。
+- **主な設定**: **Use chat-active lorebooks**、**Fixed source lorebooks**の選択欄、ファイルのアップロードです。Knowledge Routerとは役割が重なるので、同時に使わないでください。[知識ソース](knowledge-sources.md)を参照してください。
 
 ### Knowledge Router
 
 Knowledge Retrievalより費用を抑えられる代替手段です。ロアブックのエントリーに付けた短い説明文を読み、条件に合ったエントリーをそのまま丸ごと追加します。エントリーの説明文がしっかり書かれているほど効果を発揮します。
 
-- **フェーズ**: Pre-Generation。
+- **フェーズ**: Pre-generation。
 - **使える場所**: Roleplay。
-- **主な設定**: **Use chat-active lorebooks**と**Fixed Source Lorebooks**の選択欄です。参照元のエントリーのうち何パーセントに説明文があるかは、カバー率のバッジでわかります。[知識ソース](knowledge-sources.md)を参照してください。
+- **主な設定**: **Use chat-active lorebooks**と**Fixed source lorebooks**の選択欄です。参照元のエントリーのうち何パーセントに説明文があるかは、カバー率のバッジでわかります。[知識ソース](knowledge-sources.md)を参照してください。
 
 ## トラッカーエージェント
 
-トラッカーエージェントは、シーン、キャラクター、自分の各種数値を継続的に記録します。**Add as Prompt Section**(プロンプトセクションとして追加)は、エージェントの最新の出力をプロンプトに加え、モデルの描写がぶれないようにします。Expression Engine、Background、Quartermaster、Relationship Tracker、Memory Nagを除くすべてのトラッカーで、デフォルトでオンです。最後の3つは、独自にコンテキストを追加します。
+トラッカーエージェントは、シーン、キャラクター、自分の各種数値を継続的に記録します。**Add as prompt section**(プロンプトセクションとして追加)は、エージェントの最新の出力をプロンプトに加え、モデルの描写がぶれないようにします。Expression Engine、Background、Quartermaster、Relationship Tracker、Memory Nagを除くすべてのトラッカーで、デフォルトでオンです。最後の3つは、独自にコンテキストを追加します。
 
 ### World State
 
 日付、時刻、天気、場所、気温、自分で作った世界の項目を記録します。シーンの土台が固まるので、物語がいつどこで起きているかをモデルが見失いません。
 
-- **フェーズ**: Post-Processing。
+- **フェーズ**: Post-processing。
 - **使える場所**: Roleplay。
-- **主な設定**: **Add as Prompt Section**(デフォルトでオン)。
+- **主な設定**: **Add as prompt section**(デフォルトでオン)。
 
 ### Expression Engine
 
 最新の返信から感情を読み取り、キャラクターに合うスプライトや表情を選びます。スプライトとは、シーンに表示するキャラクターの立ち絵です。雰囲気に応じて変化する立ち絵を使いたいときに向いています。
 
-- **フェーズ**: Post-Processing。
+- **フェーズ**: Post-processing。
 - **使える場所**: Roleplay。
-- **主な設定**: **Sprite Source**(**Expressions**、**Full-body**、または両方)、**Expression Avatars**トグル、**Sprite Owners**の選択欄、サイズと不透明度のスライダーです。[キャラクターのスプライト(表情と全身)](../characters/sprites.md)を参照してください。
+- **主な設定**: **Sprite source**(**Expressions**、**Full-body**、または両方)、**Expression avatars**トグル、**Sprite owners**の選択欄、サイズと不透明度のスライダーです。[キャラクターのスプライト(表情と全身)](../characters/sprites.md)を参照してください。
 
 ### Quest Tracker
 
 クエストの目標、達成状況、報酬を管理します。やるべきことの一覧を画面に出したい冒険物のプレイに向いています。
 
-- **フェーズ**: Post-Processing。
+- **フェーズ**: Post-processing。
 - **使える場所**: Roleplay。
-- **主な設定**: **Add as Prompt Section**(デフォルトでオン)。
+- **主な設定**: **Add as prompt section**(デフォルトでオン)。
 
 ### Background
 
 アップロード済みの背景の中から、今のシーンにいちばん合う背景を選びます。画像を生成することはありません。生成したシーンの背景を使いたいときはIllustratorを使ってください。
 
-- **フェーズ**: Post-Processing。
+- **フェーズ**: Post-processing。
 - **使える場所**: Roleplay。
 - **主な設定**: エージェント共通の接続とコンテキストの設定です。背景のライブラリーにすでにある画像の中からだけ選びます。
 
@@ -181,17 +181,17 @@ Knowledge Retrievalより費用を抑えられる代替手段です。ロアブ�
 
 シーンを離れたキャラクターが戻ってくると、トラッカーは最後に保存された数値とカスタムフィールドを再利用します。カードに対応するキャラクターには、設定済みのRPGリソースと属性も渡されます。MergedのRoleplayグループでは、その場にいるキャラクターが、次の返信でアクティブにするキャラクターカードを設定することもできます。[アクティブなキャラクターの自動化](../chats/group-chats.md#automate-active-characters-merged-only)を参照してください。
 
-- **フェーズ**: Post-Processing。
+- **フェーズ**: Post-processing。
 - **使える場所**: Roleplay。
-- **主な設定**: **Add as Prompt Section**(デフォルトでオン)と、任意の**Auto-Generate NPC Avatars**設定です。後者には専用の画像接続の選択欄があります。**Include the outfit in portraits**(ポートレートに服装を含める)はデフォルトでオンです。オフにすると、キャラクターの**外見**だけをもとにポートレートを描きます。**Wardrobe**(ワードローブ)の**Change outfits and forms from the story**(物語に合わせて衣装や姿を変更、デフォルトでオフ)は、物語の中で着替えたり変身したりしたときに、トラッカーがチャットのキャラクターをカードのワードローブの一致する衣装や姿に切り替えたり、再び外したりできるようにし、スプライトも衣装や姿に合わせて変わります([Character Trackerに衣装を変更させる](../characters/wardrobe.md#let-the-character-tracker-change-outfits)を参照してください)。**Wardrobe instruction**(ワードローブへの指示)は、トラッカーのプロンプトの後に追加され、編集できます。Character Trackerの結果を返し、トラッカーを編集できるカスタムエージェントにも同じ設定があります。**Character fields**(キャラクターフィールド)には**Emoji**、**Mood**、**Look**、**Outfit**、**Thoughts**、**Stats**のスイッチがあり、デフォルトですべてオンになっています。オフにしたフィールドは、すべてのチャットでトラッカーのプロンプト、キャラクターカード、Game Modeのパーティーカード、そしてチャット、エージェント、カスタムツールのプロンプトに渡されるトラッカー状態から除外されます(Storyboardは保存済みの値を引き続き読み込みます)。以前に保存された値は残り、フィールドを再びオンにすると戻ります。新しいNPCのポートレートは**Look**をもとに描かれるため、**Auto-Generate NPC Avatars**を使う場合はオンのままにしてください。**Default custom fields**(デフォルトのカスタムフィールド)には、1行に1つずつ項目名を入力します。これ以降にトラッカーが追加するキャラクターにはこれらのカスタムフィールドが付き、トラッカーはキャラクターを追加する更新の中でそれらを埋めるよう指示されます。すでに追跡しているキャラクターは、現在のフィールドを保ちます。
+- **主な設定**: **Add as prompt section**(デフォルトでオン)と、任意の**Auto-generate NPC avatars**設定です。後者には専用の画像接続の選択欄があります。**Include the outfit in portraits**(ポートレートに服装を含める)はデフォルトでオンです。オフにすると、キャラクターの**外見**だけをもとにポートレートを描きます。**Wardrobe**(ワードローブ)の**Change outfits and forms from the story**(物語に合わせて衣装や姿を変更、デフォルトでオフ)は、物語の中で着替えたり変身したりしたときに、トラッカーがチャットのキャラクターをカードのワードローブの一致する衣装や姿に切り替えたり、再び外したりできるようにし、スプライトも衣装や姿に合わせて変わります([Character Trackerに衣装を変更させる](../characters/wardrobe.md#let-the-character-tracker-change-outfits)を参照してください)。**Wardrobe instruction**(ワードローブへの指示)は、トラッカーのプロンプトの後に追加され、編集できます。Character Trackerの結果を返し、トラッカーを編集できるカスタムエージェントにも同じ設定があります。**Character fields**(キャラクターフィールド)には**Emoji**、**Mood**、**Look**、**Outfit**、**Thoughts**、**Stats**のスイッチがあり、デフォルトですべてオンになっています。オフにしたフィールドは、すべてのチャットでトラッカーのプロンプト、キャラクターカード、Game modeのパーティーカード、そしてチャット、エージェント、カスタムツールのプロンプトに渡されるトラッカー状態から除外されます(Storyboardは保存済みの値を引き続き読み込みます)。以前に保存された値は残り、フィールドを再びオンにすると戻ります。新しいNPCのポートレートは**Look**をもとに描かれるため、**Auto-generate NPC avatars**を使う場合はオンのままにしてください。**Default custom fields**(デフォルトのカスタムフィールド)には、1行に1つずつ項目名を入力します。これ以降にトラッカーが追加するキャラクターにはこれらのカスタムフィールドが付き、トラッカーはキャラクターを追加する更新の中でそれらを埋めるよう指示されます。すでに追跡しているキャラクターは、現在のフィールドを保ちます。
 
 ### Beholder
 
-キャラクターごとに、身体の部位別の服装、手に持った物、負傷、失われた身体部位、明示的に何も着けていない部位、人間以外の種族を記録します。検証済みの最新スナップショットは、Roleplayの**Chat Settings**(チャット設定)にあるBeholderのドロワーに表示されます。Marinaraはこのスナップショットを、Beholderの次の追跡呼び出しと、次のメインの返信に渡します。
+キャラクターごとに、身体の部位別の服装、手に持った物、負傷、失われた身体部位、明示的に何も着けていない部位、人間以外の種族を記録します。検証済みの最新スナップショットは、Roleplayの**Chat settings**(チャット設定)にあるBeholderのドロワーに表示されます。Marinaraはこのスナップショットを、Beholderの次の追跡呼び出しと、次のメインの返信に渡します。
 
-- **フェーズ**: Post-Processing。
+- **フェーズ**: Post-processing。
 - **使える場所**: Roleplayのみ。
-- **主な設定**: **Chat Settings → Agents → Tracker Agents**(チャット設定 → エージェント → トラッカーエージェント)で追加し、**Configure Beholder**を開いて、接続、モデル、プロンプト、コンテキスト、出力上限を選びます。**Add as Prompt Section**はデフォルトでオンです。
+- **主な設定**: **Chat settings → Agents → Tracker agents**(チャット設定 → エージェント → トラッカーエージェント)で追加し、**Configure Beholder**を開いて、接続、モデル、プロンプト、コンテキスト、出力上限を選びます。**Add as prompt section**はデフォルトでオンです。
 - **プロンプトテンプレート**: Beholderの接続先のモデルに合うテンプレートを選んでください。Marinaraはモデルを検出できないため、手動で選びます。選択を誤っても致命的ではありませんが、結果が悪くなります。
   - **SOTA model — one prompt**(高性能モデル用、1プロンプト、デフォルト): すべての追跡項目を1回の呼び出しで処理します。高性能な汎用モデルを使ってください。
   - **Beholder local model — five passes**(Beholderローカルモデル用、5回処理): 追跡するカテゴリーごとに1回ずつ、範囲を絞った呼び出しを5回行います。自分のコンピューターで動かす、目的別に訓練した[Beholder](https://huggingface.co/GetBeholder/Beholder-GGUF)抽出モデル向けです(例: koboldcppやllama.cppの背後で動かす`Beholder-Q8_0.gguf`)。このモデルは1カテゴリーずつ回答するため、単一プロンプトのテンプレートでは状態の一部しか返しません。オフラインで動き、料金はかかりません。
@@ -201,45 +201,45 @@ Knowledge Retrievalより費用を抑えられる代替手段です。ロアブ�
 
 満腹度、体力、清潔さなど、自分のキャラクターのステータスバーと状態を示す1行を記録します。自分で追加したバーも対象です。ペルソナのRPGプール、服装、カスタムフィールドも記録できます。サバイバル物や生活シミュレーション風のプレイに向いています。
 
-- **フェーズ**: Post-Processing。
+- **フェーズ**: Post-processing。
 - **使える場所**: Roleplay。
-- **主な設定**: **Add as Prompt Section**(デフォルトでオン)。**Change outfits and forms from the story**(**Wardrobe**内。デフォルトでオフ)をオンにすると、物語でペルソナが着替えたり変身したりしたときに、ペルソナのワードローブから一致する衣装や姿に切り替えます。Character Trackerがキャラクターの衣装や姿を切り替えるときと同じ仕組みです([ワードローブ: 衣装と変身](../characters/wardrobe.md)を参照)。**Persona fields**(ペルソナフィールド)には**Status**、**Status bars**、**RPG pools**、**Outfit**、**Custom fields**のスイッチがあります。デフォルトでは**Status**と**Status bars**がオンで、ほかはオフです。ステータスバーについては、エージェントはペルソナのカードから各バーの**Minimum**(最小値)、**Bad end**(悪い側)、**Tracking note**(追跡メモ)も読みます。**RPG pools**はペルソナのRoleplay StatsにあるHP、MPなどのプールをチャットごとに記録します。初期値はペルソナの設定値で、能力値はそこで設定したままです。**Outfit**はペルソナが身に着けている物を示す短い1行で、ワードローブとは別です。**Custom fields**を使うときは、**Custom field names**に1行に1つずつ名前を入れます。ペルソナフィールドのないチャットは、それらのフィールドとペルソナの**Tracker Custom Fields**(トラッカーのカスタム項目)で始まり、エージェントが値を入力します。オフにしたフィールドは、どのチャットでもエージェントのプロンプト、トラッカー、プロンプトに送るトラッカー状態に含まれません。保存済みの値は残り、再びオンにすると表示されます。[キャラクターの色とロールプレイ用ステータス](../characters/colors-and-stats.md)を参照してください。
+- **主な設定**: **Add as prompt section**(デフォルトでオン)。**Change outfits and forms from the story**(**Wardrobe**内。デフォルトでオフ)をオンにすると、物語でペルソナが着替えたり変身したりしたときに、ペルソナのワードローブから一致する衣装や姿に切り替えます。Character Trackerがキャラクターの衣装や姿を切り替えるときと同じ仕組みです([ワードローブ: 衣装と変身](../characters/wardrobe.md)を参照)。**Persona fields**(ペルソナフィールド)には**Status**、**Status bars**、**RPG pools**、**Outfit**、**Custom fields**のスイッチがあります。デフォルトでは**Status**と**Status bars**がオンで、ほかはオフです。ステータスバーについては、エージェントはペルソナのカードから各バーの**Minimum**(最小値)、**Bad end**(悪い側)、**Tracking note**(追跡メモ)も読みます。**RPG pools**はペルソナのRoleplay statsにあるHP、MPなどのプールをチャットごとに記録します。初期値はペルソナの設定値で、能力値はそこで設定したままです。**Outfit**はペルソナが身に着けている物を示す短い1行で、ワードローブとは別です。**Custom fields**を使うときは、**Custom field names**に1行に1つずつ名前を入れます。ペルソナフィールドのないチャットは、それらのフィールドとペルソナの**Tracker custom fields**(トラッカーのカスタム項目)で始まり、エージェントが値を入力します。オフにしたフィールドは、どのチャットでもエージェントのプロンプト、トラッカー、プロンプトに送るトラッカー状態に含まれません。保存済みの値は残り、再びオンにすると表示されます。[キャラクターの色とロールプレイ用ステータス](../characters/colors-and-stats.md)を参照してください。
 
 ### Custom Tracker
 
 通貨、カウンター、フラグなど、自分で定義した項目を記録します。組み込みのトラッカーでは足りない要素が物語にあるときに使います。
 
-- **フェーズ**: Post-Processing。
+- **フェーズ**: Post-processing。
 - **使える場所**: Roleplay。
-- **主な設定**: **Add as Prompt Section**(デフォルトでオン)。
+- **主な設定**: **Add as prompt section**(デフォルトでオン)。
 
 ### Inventory Tracker
 
 お金、装備中の品、持ち歩いているアイテムを3つの構造化リストとして記録します。同じ名前は統合され、ロックした行はその後のトラッカーの実行でも変更されません。
 
-- **フェーズ**: Post-Processing。
+- **フェーズ**: Post-processing。
 - **使える場所**: Roleplay。
-- **主な設定**: **Add as Prompt Section**(デフォルトでオン)。HUDとTracker Panelで、すべての名前と数量を編集、ロックできます。
+- **主な設定**: **Add as prompt section**(デフォルトでオン)。HUDとTracker panelで、すべての名前と数量を編集、ロックできます。
 
 ### Quartermaster
 
-有効なペルソナのインベントリー、装備スロット、アイテムの数量、保管場所、保存した衣装を管理します。返信の後に物語を読み、アイテムの変更を反映します。フローティングドックとTracker Panelから、同じインベントリーを手動で編集できます。アイテムや衣装の画像は任意です。
+有効なペルソナのインベントリー、装備スロット、アイテムの数量、保管場所、保存した衣装を管理します。返信の後に物語を読み、アイテムの変更を反映します。フローティングドックとTracker panelから、同じインベントリーを手動で編集できます。アイテムや衣装の画像は任意です。
 
-- **フェーズ**: Post-Processing。インベントリーのコンテキストは後続の返信に渡されます。
+- **フェーズ**: Post-processing。インベントリーのコンテキストは後続の返信に渡されます。
 - **使える場所**: Roleplay。追跡するのは有効なペルソナで、パーティーメンバーやNPCではありません。
 - **提供状況**: Engine **2.5.3+**が必要です。
-- **セットアップ**: インストールし、案内が表示されたら再起動します。各Roleplayチャットで、**Chat Settings → Agents**(チャット設定 → エージェント)でエージェントをオンにし、**Tracker Agents**(トラッカーエージェント)にQuartermasterを追加して、モデル接続を選びます。ドックは、Tracker Panelの上にある起動ボタンから開きます。
+- **セットアップ**: インストールし、案内が表示されたら再起動します。各Roleplayチャットで、**Chat settings → Agents**(チャット設定 → エージェント)でエージェントをオンにし、**Tracker agents**(トラッカーエージェント)にQuartermasterを追加して、モデル接続を選びます。ドックは、Tracker panelの上にある起動ボタンから開きます。
 - **主な操作**: アイテムの装備と保管、衣装の保存、インベントリーの復元や最近のトラッカー変更の取り消し、チャットの設定のエクスポートとインポートができます。画像生成には専用の画像接続を使います。外見マクロやアバターの置き換えをオンにする前に、[Quartermasterパッケージガイド](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/quartermaster/README.md)を確認してください。
 
 ### Relationship Tracker
 
 Roleplayグループチャットのキャラクターカード間の関係と、各キャラクターから見た有効なペルソナを、編集可能な関係ネットワークとして管理します。関係は肯定的、中立的、否定的、複雑のいずれかです。手動ロックで、自分の編集を自動変更から保護できます。
 
-- **フェーズ**: Post-Processing。関係のコンテキストは後続の返信に渡されます。
+- **フェーズ**: Post-processing。関係のコンテキストは後続の返信に渡されます。
 - **使える場所**: Roleplayグループチャット。
 - **提供状況**: Engine **2.4.4+**(4.0.0未満)が必要です。
-- **セットアップ**: インストールし、案内が表示されたら再起動します。各Roleplayチャットで、**Chat Settings → Agents**(チャット設定 → エージェント)でエージェントをオンにし、**Tracker Agents**(トラッカーエージェント)に追加して、モデル接続を選びます。ネットワークはTracker Panelに表示されます。そこで**All relationships**(すべての関係)か**Scene-only relationships**(シーン内の関係のみ)を一度選ぶと、そのチャットで使い始められます。
-- **主な操作**: プロンプトのコンテキストに使う**All relationships**か**Scene-only relationships**、最近のメッセージを解析する**Update from History**(履歴から更新)、手動の編集とロック、**Resume automatic updates**(自動更新を再開)です。**Context Size**(コンテキストサイズ、デフォルト5メッセージ)、**Presence lookback**(登場確認の遡及件数、デフォルト15)、履歴解析のメッセージ数は別々の設定です。[Relationship Trackerパッケージガイド](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/relationship-tracker/README.md)を参照してください。
+- **セットアップ**: インストールし、案内が表示されたら再起動します。各Roleplayチャットで、**Chat settings → Agents**(チャット設定 → エージェント)でエージェントをオンにし、**Tracker agents**(トラッカーエージェント)に追加して、モデル接続を選びます。ネットワークはTracker panelに表示されます。そこで**All relationships**(すべての関係)か**Scene-only relationships**(シーン内の関係のみ)を一度選ぶと、そのチャットで使い始められます。
+- **主な操作**: プロンプトのコンテキストに使う**All relationships**か**Scene-only relationships**、最近のメッセージを解析する**Update from history**(履歴から更新)、手動の編集とロック、**Resume automatic updates**(自動更新を再開)です。**Context size**(コンテキストサイズ、デフォルト5メッセージ)、**Presence lookback**(登場確認の遡及件数、デフォルト15)、履歴解析のメッセージ数は別々の設定です。[Relationship Trackerパッケージガイド](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/relationship-tracker/README.md)を参照してください。
 
 ### Memory Nag
 
@@ -247,24 +247,24 @@ Roleplayチャットごとに、短く編集可能な記憶保管庫を持ちま
 
 各返信の後、Marinaraは単語を照合し、最も関連性が高い有効な記憶だけをトラッカーに渡します。トラッカーは、シーンに記憶を呼び起こす必要があるかを判断し、渡された記憶の中からだけ選べます。想起時に新しい記憶を作ることはできません。
 
-- **フェーズ**: Post-Processing。
+- **フェーズ**: Post-processing。
 - **使える場所**: Roleplayのみ。
-- **主な設定**: **Vault scan connection**(デフォルトはAgent接続)、**Messages per batch**(20)、**Maximum memories created per character**(10)、**Maximum memories considered per character**(5)、**Maximum memories injected**(3)。最初の履歴の読み込みには**Create Memories**(記憶を作成)を使い、記憶の検索、追加、編集、解決、復元、削除には**Open vault**を使います。
+- **主な設定**: **Vault scan connection**(デフォルトはAgent接続)、**Messages per batch**(20)、**Maximum memories created per character**(10)、**Maximum memories considered per character**(5)、**Maximum memories injected**(3)。最初の履歴の読み込みには**Create memories**(記憶を作成)を使い、記憶の検索、追加、編集、解決、復元、削除には**Open vault**を使います。
 - **プロンプト内の配置**: プリセットのマーカーがない場合、選ばれた記憶は`<context><memory_nags>…</memory_nags></context>`に入れて次の返信のプロンプトに追加されます。自分で配置するには、Memory Nag Agentのセクションを追加します。
 - **データ**: 保管庫は1つのチャットに属し、パッケージをオフにしたりアンインストールしたりしても残ります。記憶の削除は元に戻せず、必ず事前に確認が表示されます。
 
 ### World Maps
 
-入れ子になった場所と空間的なつながりを物語に加えます。地方、エリア、部屋、そのつながりを自分で作成し、場所の間を移動すると、現在地がコンテキストとしてプロンプトに追加されます。Game Modeにもワールドマップ表示が追加されます。
+入れ子になった場所と空間的なつながりを物語に加えます。地方、エリア、部屋、そのつながりを自分で作成し、場所の間を移動すると、現在地がコンテキストとしてプロンプトに追加されます。Game modeにもワールドマップ表示が追加されます。
 
 - **統合方法**: 生成フェーズのエージェントではなく、マップのUIとチャットのコンテキストを持つ機能パッケージです。
 - **使える場所**: RoleplayとGame。
-- **主な設定**: Roleplayチャットでは**Chat Settings → Agents**(チャット設定 → エージェント)でオンにします。ゲームでは作成時に選び、そのゲームの設定で管理します。インストールと削除には再起動が必要です。
+- **主な設定**: Roleplayチャットでは**Chat settings → Agents**(チャット設定 → エージェント)でオンにします。ゲームでは作成時に選び、そのゲームの設定で管理します。インストールと削除には再起動が必要です。
 - **詳しいガイド**: [World Maps: 設定、作成、移動](hierarchical-maps.md)。
 
 ## その他のエージェント
 
-その他のエージェントは、画像、音楽、観客の反応、カードの更新といった追加要素を担当します。このグループには、Calls、Storyboard、2D and 3D Avatarsなどの機能パッケージと、Conversationのチャットゲーム(Last CardからFive Lettersまで)も含まれます。**Agent Organizer**では、これらのゲームは**Chat games**(チャットゲーム)に並びます。
+その他のエージェントは、画像、音楽、観客の反応、カードの更新といった追加要素を担当します。このグループには、Calls、Storyboard、2D and 3D Avatarsなどの機能パッケージと、Conversationのチャットゲーム(Last CardからFive Lettersまで)も含まれます。**Agent organizer**では、これらのゲームは**Chat games**(チャットゲーム)に並びます。
 
 ### Echo Chamber
 
@@ -272,7 +272,7 @@ Roleplayチャットごとに、短く編集可能な記憶保管庫を持ちま
 
 - **フェーズ**: Parallel。
 - **使える場所**: Roleplay。
-- **主な設定**: **AO3 / Wattpad**、**Twitter / Reddit**、**4chan**、**Constructive**、**Hype Squad**、**Harbingers**などの作風を選びます。ウィジェットには**Re-run Echo Chamber**と**Clear messages**があります。
+- **主な設定**: **AO3 / Wattpad**、**Twitter / Reddit**、**4chan**、**Constructive**、**Hype squad**、**Harbingers**などの作風を選びます。ウィジェットには**Re-run Echo Chamber**と**Clear messages**があります。
 
 ### Long-Term Memory
 
@@ -280,25 +280,25 @@ Roleplayチャットごとに、短く編集可能な記憶保管庫を持ちま
 
 - **統合方法**: 生成前のコンテキストと記憶管理のUIを持つ機能パッケージです。
 - **使える場所**: Conversation、Roleplay、Game。
-- **主な設定**: 呼び出しのトークン予算(128-16,384)、スコアのしきい値、直近メッセージのコンテキスト(1-20)、呼び出しの方式、検索の重み、解決済みの記憶を含めるかどうか、呼び出しの前置き文、抽出の設定、取り込み元の上限、プロンプトのテンプレート、AIによるキーワード抽出、Game Modeでの抽出です。
-- **データ**: 保管庫、下書き、設定の書き出しや置き換えには、Memory Vaultの**⋯**メニューにある**Back up**(バックアップ)と**Restore a backup**(バックアップを復元)を使います。**Delete all data**(すべてのデータを削除)は、記憶、下書き、活動履歴、索引を完全に削除しますが、設定は残します。アンインストールしても、保管庫は後で再インストールするときのために残ります。インストール、アップデート、削除には再起動が必要です。
+- **主な設定**: 呼び出しのトークン予算(128-16,384)、スコアのしきい値、直近メッセージのコンテキスト(1-20)、呼び出しの方式、検索の重み、解決済みの記憶を含めるかどうか、呼び出しの前置き文、抽出の設定、取り込み元の上限、プロンプトのテンプレート、AIによるキーワード抽出、Game modeでの抽出です。
+- **データ**: 保管庫、下書き、設定の書き出しや置き換えには、Memory vaultの**⋯**メニューにある**Back up**(バックアップ)と**Restore a backup**(バックアップを復元)を使います。**Delete all data**(すべてのデータを削除)は、記憶、下書き、活動履歴、索引を完全に削除しますが、設定は残します。アンインストールしても、保管庫は後で再インストールするときのために残ります。インストール、アップデート、削除には再起動が必要です。
 - **対応バージョン**: Engineの`2.5.3`以上`4.0.0`未満。権限: `agent-runtime`、`chat-read`、`chat-write`、`routes`、`storage`、`ui`。
 
 ### Illustrator
 
 画像と動画を作ります。重要な場面を描くためのプロンプトを書き、画像や動画のサービスへ送ります。
 
-- **フェーズ**: Post-Processing。
-- **使えるモード**: Roleplay。Game Modeでは、代わりに**Chat Settings**の**Game Illustrator**スイッチを使います。Illustratorをインストールすると、Conversationの自撮りも追加されます。
-- **主な設定**: チャットごとに設定する**Image Run Interval**(画像の実行間隔)と**Video Run Interval**(動画の実行間隔)です([描画する頻度の調整](../media/illustrator-agent.md#control-how-often-it-draws)を参照)。設定には**Prompt Model**、**Image Style**、**Attach Card Appearance**、**Send Avatar References**があります。設定全体については、[Illustratorエージェント](../media/illustrator-agent.md)を参照してください。
+- **フェーズ**: Post-processing。
+- **使えるモード**: Roleplay。Game modeでは、代わりに**Chat settings**の**Game Illustrator**スイッチを使います。Illustratorをインストールすると、Conversationの自撮りも追加されます。
+- **主な設定**: チャットごとに設定する**Image run interval**(画像の実行間隔)と**Video run interval**(動画の実行間隔)です([描画する頻度の調整](../media/illustrator-agent.md#control-how-often-it-draws)を参照)。設定には**Prompt model**、**Image style**、**Attach card appearance**、**Send avatar references**があります。設定全体については、[Illustratorエージェント](../media/illustrator-agent.md)を参照してください。
 
 ### Lorebook Keeper
 
 チャットに出てきた重要な事実からロアブックのエントリーを作成、更新します。遊ぶほどに世界の設定が増えていきます。
 
-- **フェーズ**: Post-Processing。
-- **使える場所**: Roleplay。Game Modeでは、セッション終了時に動く**Game Session Keeper**という派生版が同じ役割を果たします。
-- **主な設定**: デフォルトではユーザーとアシスタントのメッセージ8回に1度動きます。**Target Lorebook**でエントリーの保存先を選びます。自動選択もできます。高度なプロンプトでは、書き込み可能なロアブックの名前、または`world`、`npc`、`scene`、`player`などの別名を返せます。別名の保存先が存在しない場合は作成され、チャットに関連付けられます。保存先が指定されていない場合は、Lorebook Keeperがこれまでどおり1冊のロアブックに書き込みます。
+- **フェーズ**: Post-processing。
+- **使える場所**: Roleplay。Game modeでは、セッション終了時に動く**Game session keeper**という派生版が同じ役割を果たします。
+- **主な設定**: デフォルトではユーザーとアシスタントのメッセージ8回に1度動きます。**Target lorebook**でエントリーの保存先を選びます。自動選択もできます。高度なプロンプトでは、書き込み可能なロアブックの名前、または`world`、`npc`、`scene`、`player`などの別名を返せます。別名の保存先が存在しない場合は作成され、チャットに関連付けられます。保存先が指定されていない場合は、Lorebook Keeperがこれまでどおり1冊のロアブックに書き込みます。
 
 ### Combat
 
@@ -312,33 +312,33 @@ Roleplayチャットごとに、短く編集可能な記憶保管庫を持ちま
 
 物語の内容は変えずに、装飾された手紙や画面のような、作中世界の視覚要素を最新の返信に加えます。
 
-- **フェーズ**: Post-Processing。
+- **フェーズ**: Post-processing。
 - **使える場所**: Roleplayのみ。
-- **主な設定**: **Hold Message Until Rewrite**トグル。
+- **主な設定**: **Hold message until rewrite**トグル。
 
 ### Music DJ
 
 シーンの雰囲気を読み取り、それに合う音楽を再生します。Spotify、YouTube、ローカルの音声ファイルを利用できます。
 
-- **フェーズ**: Post-Processing。
+- **フェーズ**: Post-processing。
 - **使える場所**: RoleplayとGame。Conversationでは、キャラクターが**Music**(音楽)コマンドで曲を流します。
-- **主な設定**: **Music Player**設定でプロバイダーを選びます。プロバイダーごとに個別の設定が必要です。Spotify、YouTube、ローカルの音楽それぞれの詳しい手順は[Music DJ](../media/music.md)を参照してください。
+- **主な設定**: **Music player**設定でプロバイダーを選びます。プロバイダーごとに個別の設定が必要です。Spotify、YouTube、ローカルの音楽それぞれの詳しい手順は[Music DJ](../media/music.md)を参照してください。
 
 ### Haptic Feedback
 
 物語の内容を読み取り、Intiface Central経由で接続した大人向けのおもちゃをリアルタイムに制御します。このエージェントを有効にする前に、Intiface Centralを起動しておもちゃを接続しておく必要があります。
 
-- **フェーズ**: Post-Processing。
+- **フェーズ**: Post-processing。
 - **使える場所**: Conversation、Roleplay、Game。
-- **主な設定**: **Touch Sensitivity**の選択(**Subtle**、**Standard**、**Intense**)と**Intiface URL**欄です。強さの設定は、利用できる`0.0-1.0`の強度範囲を制限せずにエージェントの選択を導きます。詳しい設定方法は[Haptic Feedbackの設定](../integrations/haptic-feedback.md)を参照してください。
+- **主な設定**: **Touch sensitivity**の選択(**Subtle**、**Standard**、**Intense**)と**Intiface URL**欄です。強さの設定は、利用できる`0.0-1.0`の強度範囲を制限せずにエージェントの選択を導きます。詳しい設定方法は[Haptic Feedbackの設定](../integrations/haptic-feedback.md)を参照してください。
 
 ### CYOA Choices
 
 返信のたびに「What will you do?」というクリックできる選択肢のボタンを追加し、ゲームブックのような感覚を作ります。ボタンにはそれぞれ完全な行動文が入っていて、1クリックで送信できます。
 
-- **フェーズ**: Post-Processing。
+- **フェーズ**: Post-processing。
 - **使える場所**: Roleplay。
-- **主な設定**: **Edit**で選択肢を書き換え、**Re-roll**で新しい選択肢を作り直せます。**Guided**(ガイド付き)では、新しい選択肢で何をしたいかを入力するウィンドウが開き、その内容に沿って選択肢を作り直します。クリックした選択肢をメッセージ入力欄に入れるには、**Settings → General → Input & Editing**(設定 → 一般 → 入力と編集)で**Add CYOA choices to draft**(CYOAの選択肢を送信せずメッセージ入力欄に追加する)をオンにします。
+- **主な設定**: **Edit**で選択肢を書き換え、**Re-roll**で新しい選択肢を作り直せます。**Guided**(ガイド付き)では、新しい選択肢で何をしたいかを入力するウィンドウが開き、その内容に沿って選択肢を作り直します。クリックした選択肢をメッセージ入力欄に入れるには、**Settings → General → Input & editing**(設定 → 一般 → 入力と編集)で**Add CYOA choices to draft**(CYOAの選択肢を送信せずメッセージ入力欄に追加する)をオンにします。
 
 ### Storyboard
 
@@ -356,7 +356,7 @@ Roleplayチャットごとに、短く編集可能な記憶保管庫を持ちま
 
 - **統合方法**: エージェントパッケージです。アバターはEngineが描画します。チャット中に、AIの接続へ追加のリクエストを送ることはありません。
 - **使える場所**: RoleplayとGameで、キャラクターとペルソナに使えます。
-- **提供状況**: どのインストールでも**Agent Organizer**(エージェント管理)から入手できます。Marinara Engine 2.5.1以降が必要です。
+- **提供状況**: どのインストールでも**Agent organizer**(エージェント管理)から入手できます。Marinara Engine 2.5.1以降が必要です。
 - **主な設定**: **Agents**(エージェント)にあるこのエージェントのページで、アバターを1つずつ設定します。このエージェントには、スプライトからまばたき用と口パク用の画像やメッシュアバターを作るプロンプトも含まれています。
 - **対応バージョン**: Engineの`2.5.1`以上`4.0.0`未満、Capability API 1.73。権限: `agent-runtime`、`chat-read`、`storage`、`ui`。再起動は不要です。
 - **詳しいガイド**: [2Dアバターと3Dアバター](avatars.md)。
@@ -367,7 +367,7 @@ Roleplayチャットごとに、短く編集可能な記憶保管庫を持ちま
 
 - **統合方法**: エージェントパッケージです。アバターはEngineが描画します。チャット中に、AIの接続へ追加のリクエストを送ることはありません。
 - **使える場所**: RoleplayとGameで、キャラクターとペルソナに使えます。
-- **提供状況**: どのインストールでも**Agent Organizer**から入手できます。Marinara Engine 2.5.1以降が必要です。
+- **提供状況**: どのインストールでも**Agent organizer**から入手できます。Marinara Engine 2.5.1以降が必要です。
 - **主な設定**: **Agents**にあるこのエージェントのページで、アバターを1つずつ設定します。
 - **対応バージョン**: 2D Avatarsと同じです。
 - **詳しいガイド**: [2Dアバターと3Dアバター](avatars.md)。
@@ -376,9 +376,9 @@ Roleplayチャットごとに、短く編集可能な記憶保管庫を持ちま
 
 Conversationのキャラクターとのリアルタイムの音声通話とビデオ通話を追加します。自分からかける通話、着信、通話だけの文字起こし、音声合成、マイク入力、キャラクターの動画クリップに対応します。
 
-- **統合方法**: ツールバー、チャット、Chat Settingsに操作を追加する、Conversation向けの機能パッケージです。
+- **統合方法**: ツールバー、チャット、Chat settingsに操作を追加する、Conversation向けの機能パッケージです。
 - **使える場所**: Conversation。
-- **主な設定**: **Chat Settings → Agents → Calls**を開き、通話をオンにして、音声、マイク、着信音、動画の動作を選びます。[Conversationの音声通話とビデオ通話](../conversation/calls.md)を参照してください。インストールと削除には再起動が必要です。
+- **主な設定**: **Chat settings → Agents → Calls**を開き、通話をオンにして、音声、マイク、着信音、動画の動作を選びます。[Conversationの音声通話とビデオ通話](../conversation/calls.md)を参照してください。インストールと削除には再起動が必要です。
 
 ### Last Card
 
@@ -434,7 +434,7 @@ Conversationのキャラクターと囲む、ディーラー相手のBlackjack�
 
 - **統合方法**: Conversation向けのゲームパッケージです。
 - **使える場所**: Conversation。
-- **主な設定**: `/blackjack`またはキャラクターのプロンプトからテーブルを開始します。キャラクターが自分からゲームを始められるようにするには、**Chat Settings → Agents → Commands**(チャット設定 → エージェント → コマンド)で**Blackjack**をオンにします。インストールには再起動が必要ですが、削除には必要ありません。
+- **主な設定**: `/blackjack`またはキャラクターのプロンプトからテーブルを開始します。キャラクターが自分からゲームを始められるようにするには、**Chat settings → Agents → Commands**(チャット設定 → エージェント → コマンド)で**Blackjack**をオンにします。インストールには再起動が必要ですが、削除には必要ありません。
 
 ### Five Letters
 
@@ -442,7 +442,7 @@ Conversationのキャラクターと競う、毎日の5文字の単語レース�
 
 - **統合方法**: Conversation向けのゲームパッケージです。
 - **使える場所**: Conversation。
-- **主な設定**: `/fiveletters`でその日のゲームを開始します。キャラクターが自分からその日のゲームを始められるようにするには、**Chat Settings → Agents → Commands**(チャット設定 → エージェント → コマンド)で**Five Letters**をオンにします。インストールには再起動が必要ですが、削除には必要ありません。
+- **主な設定**: `/fiveletters`でその日のゲームを開始します。キャラクターが自分からその日のゲームを始められるようにするには、**Chat settings → Agents → Commands**(チャット設定 → エージェント → コマンド)で**Five Letters**をオンにします。インストールには再起動が必要ですが、削除には必要ありません。
 
 ## 関連ガイド
 
@@ -451,6 +451,6 @@ Conversationのキャラクターと競う、毎日の5文字の単語レース�
 - [Music DJ](../media/music.md)
 - [Haptic Feedbackの設定](../integrations/haptic-feedback.md)
 - [知識ソース](knowledge-sources.md)
-- [Narrative DirectorとSecret Plot](../roleplay/narrative-director.md)
+- [Narrative DirectorとSecret plot](../roleplay/narrative-director.md)
 - [Conversationの音声通話とビデオ通話](../conversation/calls.md)
 - [Conversationモードのテーブルゲーム](../conversation/table-games.md)

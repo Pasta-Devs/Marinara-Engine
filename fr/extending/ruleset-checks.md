@@ -1,6 +1,6 @@
 # Tests des ensembles de règles
 
-Utilise cette page pour régler la façon dont ton ensemble de règles lance un test ou une sauvegarde : les cinq types de résolution, les bandes de résultat, les tests qui se lancent à leur façon et les dépenses ou les charmes qui modifient un jet. Elle s'adresse aux auteurs d'ensembles de règles. Avant de commencer, lis [Écrire des ensembles de règles Game Mode](writing-rulesets.md).
+Utilise cette page pour régler la façon dont ton ensemble de règles lance un test ou une sauvegarde : les cinq types de résolution, les bandes de résultat, les tests qui se lancent à leur façon et les dépenses ou les charmes qui modifient un jet. Elle s'adresse aux auteurs d'ensembles de règles. Avant de commencer, lis [Écrire des ensembles de règles Game mode](writing-rulesets.md).
 
 <a id="resolution-kinds"></a>
 

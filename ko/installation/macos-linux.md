@@ -109,7 +109,7 @@ AUTO_OPEN_BROWSER=false
 
 ## Marinara 업데이트하기
 
-`./start.sh`를 실행하면 먼저 Marinara를 업데이트합니다. 채팅, 캐릭터, 설정은 그대로 남습니다. 코드를 직접 수정했다면 런처가 수정 내용을 따로 보관해 두었다가 업데이트가 끝난 뒤 되돌려 놓습니다. 업데이트 건너뛰기, 앱 안의 **Apply Update**(업데이트 적용) 버튼, 수동 명령은 [Marinara Engine 업데이트](../UPGRADING.md#macos-and-linux)를 참고하세요.
+`./start.sh`를 실행하면 먼저 Marinara를 업데이트합니다. 채팅, 캐릭터, 설정은 그대로 남습니다. 코드를 직접 수정했다면 런처가 수정 내용을 따로 보관해 두었다가 업데이트가 끝난 뒤 되돌려 놓습니다. 업데이트 건너뛰기, 앱 안의 **Apply update**(업데이트 적용) 버튼, 수동 명령은 [Marinara Engine 업데이트](../UPGRADING.md#macos-and-linux)를 참고하세요.
 
 <a id="manual-setup-without-the-launcher"></a>
 

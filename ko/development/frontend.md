@@ -33,7 +33,7 @@ Marinara Engine은 Conversation(대화), Roleplay(롤플레이), Game(게임) �
 
 - 사이드바(`AppShell.tsx`의 `[data-component="SidebarSlot"]`): 데스크톱에서는 슬롯 하나입니다. 슬라이딩 래퍼(`SidebarSlotPanel`) 안에는 두 레이어가 겹쳐 있습니다. `ChatSidebarPanel`은 폴더와 모드 탭(Conversation, Roleplay, Game)을 갖춘 채팅 목록인 `components/layout/ChatSidebar.tsx`를 렌더링합니다. 읽지 않은 메시지 수와 알림 말풍선을 여기에서 불러오므로 데스크톱에서는 항상 마운트되어 있습니다. `RightPanelDesktop`은 `components/layout/RightPanel.tsx`를 렌더링하며 패널을 처음 열 때 마운트됩니다. 숨겨진 레이어는 `invisible`, `inert`, `aria-hidden` 상태입니다. Chats와 패널 사이의 전환은 즉시 이루어지고, 사이드바를 열거나 닫을 때는 슬라이딩합니다.
 - 너비: 사이드바 안쪽 가장자리의 구분선 하나(aria-label "Resize sidebar")로 `SHARED_SIDEBAR_WIDTH_MIN`(280)부터 `SHARED_SIDEBAR_WIDTH_MAX`(480)까지 공유 너비를 설정합니다. `selectSharedSidebarWidth`로 읽으세요. 스토어는 `sidebarWidth`와 `rightPanelWidth`를 같게 유지합니다.
-- 위치: `sidebarSide: "left"`이면 슬롯에 CSS `order: -1`이 적용됩니다. React 트리에서 위치를 유지하므로 좌우를 바꿔도 패널이 다시 마운트되지 않습니다. `--mari-chat-ui-inset-left` / `--mari-chat-ui-inset-right`, 고정된 Tracker Panel의 오프셋, 비모달 `Modal`의 안쪽 여백도 위치를 따릅니다.
+- 위치: `sidebarSide: "left"`이면 슬롯에 CSS `order: -1`이 적용됩니다. React 트리에서 위치를 유지하므로 좌우를 바꿔도 패널이 다시 마운트되지 않습니다. `--mari-chat-ui-inset-left` / `--mari-chat-ui-inset-right`, 고정된 Tracker panel의 오프셋, 비모달 `Modal`의 안쪽 여백도 위치를 따릅니다.
 - 휴대전화와 태블릿: `isMobileShellViewport()`가 true이면(`MOBILE_SHELL_MEDIA_QUERY`에 해당하거나 창이 고정 레이아웃에 비해 너무 좁으면) 사이드바는 오른쪽에서 열리는 전체 화면 시트이며, `ChatSidebarPanel` 또는 `RightPanelMobile`로 렌더링됩니다. 여기서 `sidebarSide`는 상단 막대만 좌우 반전합니다.
 - 가운데 영역: 현재 채팅 화면이거나 전체 화면 편집기(캐릭터, 로어북, 프리셋 등)입니다. 편집기를 열면 채팅 영역을 대신합니다. 컴퓨터에서는 섹션 편집기를 채팅 위의 별도 창으로 띄울 수도 있습니다(`components/layout/EditorFloatHost.tsx`).
 - 패널(`components/layout/RightPanel.tsx`): `rightPanel`을 패널 컴포넌트로 연결하고 열어 본 패널의 마운트를 유지합니다. [패널 시스템](#panel-system-componentspanels)을 참고하세요.
@@ -246,7 +246,7 @@ Roleplay 모드의 장면과 세계 컨텍스트를 담습니다.
 
 ### 채팅 시스템(`components/chat/`)
 
-채팅 시스템은 가장 규모가 큰 기능 영역입니다. `ChatArea.tsx`가 Conversation, Roleplay, Game Mode(게임 모드) 세 가지 렌더링 화면을 지연 로딩합니다.
+채팅 시스템은 가장 규모가 큰 기능 영역입니다. `ChatArea.tsx`가 Conversation, Roleplay, Game mode(게임 모드) 세 가지 렌더링 화면을 지연 로딩합니다.
 
 #### Conversation 모드(`ChatConversationSurface.tsx`)
 
@@ -273,7 +273,7 @@ Roleplay 모드의 장면과 세계 컨텍스트를 담습니다.
 - 짧은 롤플레이로 갈라지는 장면 시스템.
 - 크로스페이드로 전환되는 배경 이미지.
 
-#### Game Mode(`GameSurface.tsx`)
+#### Game mode(`GameSurface.tsx`)
 
 AI 게임 마스터(GM) 화면입니다. chat 폴더가 아니라 `components/game/GameSurface.tsx`에 있습니다. 채팅 모드가 `game`이면 `ChatArea.tsx`가 이 화면을 렌더링합니다. 전용 게임 스토어(`game-mode.store.ts`, `game-asset.store.ts`, `game-state.store.ts`)를 읽습니다. 세션, 주사위 굴림, 스킬 판정, 지도, 턴 스토리보드는 `use-game.ts`와 `use-game-storyboards.ts`의 훅으로 처리합니다.
 
@@ -319,7 +319,7 @@ AI 게임 마스터(GM) 화면입니다. chat 폴더가 아니라 `components/ga
 | `agent-write-approval` | `AgentWriteApprovalModal` | 에이전트 쓰기 동의와 검토 |
 | `docs-viewer` | `DocsViewerModal` | 앱 안에서 보는 문서 |
 | `st-bulk-import` | `STBulkImportModal` | SillyTavern 데이터 일괄 가져오기 |
-| `about-me-viewer` | `AboutMeViewerModal` | Conversation 모드의 About Me 보기 |
+| `about-me-viewer` | `AboutMeViewerModal` | Conversation 모드의 About me 보기 |
 | `scene-prompt-preferences` | `ScenePromptPreferencesModal` | 장면 프롬프트 선호 설정 |
 
 창의 공통 규칙은 이렇습니다. 모든 창은 `{ open, onClose }`를 받고, 내용을 `Modal` 기본 컴포넌트로 감싸고, API 호출에는 뮤테이션을 쓰고, `mutation.isPending`으로 로딩 상태를 표시합니다.
@@ -352,7 +352,7 @@ AI 게임 마스터(GM) 화면입니다. chat 폴더가 아니라 `components/ga
 
 모든 UI 컴포넌트는 제어 방식 props(value와 onChange)를 쓰고, 오버레이는 포털로 렌더링합니다.
 
-캐릭터, 페르소나, 로어북, 에이전트, 연결 패널과 Presets 패널의 각 탭은 `LibraryToolbar`로 상단 컨트롤을 표시합니다. 선택 사항인 라이브러리 행(전체 너비의 **Download** 버튼 하나), **Add**(추가)와 그 옆의 **Import**(가져오기) 또는 **Import / Export**(가져오기 / 내보내기), 공통 정렬 메뉴와 `⋯` 메뉴(선택과 `moreActions`)가 있는 검색, New Folder, `children`으로 받은 패널 필터 순입니다. 행을 타입이 지정된 props로 받으므로 새 라이브러리 패널도 같은 마크업을 사용합니다. 패널에 도구 모음을 따로 만들기보다 이 컴포넌트에 prop을 추가하세요.
+캐릭터, 페르소나, 로어북, 에이전트, 연결 패널과 Presets 패널의 각 탭은 `LibraryToolbar`로 상단 컨트롤을 표시합니다. 선택 사항인 라이브러리 행(전체 너비의 **Download** 버튼 하나), **Add**(추가)와 그 옆의 **Import**(가져오기) 또는 **Import / Export**(가져오기 / 내보내기), 공통 정렬 메뉴와 `⋯` 메뉴(선택과 `moreActions`)가 있는 검색, New folder, `children`으로 받은 패널 필터 순입니다. 행을 타입이 지정된 props로 받으므로 새 라이브러리 패널도 같은 마크업을 사용합니다. 패널에 도구 모음을 따로 만들기보다 이 컴포넌트에 prop을 추가하세요.
 
 `LibraryToolbar.tsx`는 `|`로 나뉜 하나의 긴 `.mari-chrome-segmented` 버튼인 `SegmentedButtons`도 내보냅니다. Presets 패널의 **Prompts**(프롬프트) / **Regexes**(정규식) / **Tools**(도구) / **Profiles**(프로필) 탭을 그리므로, 모든 패널의 상단 행 높이가 같습니다. 연결 패널의 탭도 그립니다. `groupLabel`을 전달하면 행이 `role="group"`이 되고, `pressed`는 각 버튼의 `aria-pressed`를 설정합니다. `mode="tabs"`이면 행이 화살표 키로 이동하는 `role="tablist"`가 되고, `pressed`는 `aria-selected`를 설정합니다. `.mari-chrome-segmented`에는 `flex-shrink: 0`이 있어 Characters처럼 패널 자체의 높이가 고정된 flex 스크롤 영역도 행을 압축할 수 없습니다.
 
@@ -426,7 +426,7 @@ import { api, ApiError } from "@/lib/api-client";
 - **목록의 값 하나:** `Select`를 쓰세요. `label`이 필드 이름과 창 제목이 됩니다.
 - **라이브러리 항목 하나**(폴더, 이미지, None 행 포함): `PickerField` 또는 `LibraryPickers.tsx`의 해당 필드를 쓰세요.
 - **항목 여러 개:** `PickerListField`를 쓰세요. Escape나 바깥 클릭으로 창을 닫을 수 있으며, 항목을 골라도 닫히지 않습니다.
-- **필드 이외의 컨트롤**("Link to Conversation"처럼 짧은 선택 목록을 여는 버튼): 열린 상태와 포커스에는 `useFieldWindow`를 쓰고, 버튼에 `PickerWindow`를 붙이고 내부에 `PickerFolderList` 또는 `PickRow`를 넣으세요.
+- **필드 이외의 컨트롤**("Link to conversation"처럼 짧은 선택 목록을 여는 버튼): 열린 상태와 포커스에는 `useFieldWindow`를 쓰고, 버튼에 `PickerWindow`를 붙이고 내부에 `PickerFolderList` 또는 `PickRow`를 넣으세요.
 
 아직 공용 선택기에 없는 것: 연결 및 모델 선택기(`ConnectionSelect` / `ModelPicker`, 자체 창)와 로어북 항목의 상태 메뉴(`LorebookEntryRow.tsx`, 스스로 배치하는 메뉴)입니다. 자체 표시 영역을 가진 다른 컨트롤은 선택기가 아닙니다. 아이콘 갤러리(`StatIconPicker`), 태그 자동 완성, 컨텍스트 메뉴와 작업 메뉴가 그렇습니다.
 
@@ -449,7 +449,7 @@ import { api, ApiError } from "@/lib/api-client";
 
 ### 테마 구조
 
-`globals.css`는 이름표를 붙인 여러 구역으로 나뉩니다. Tailwind `@theme` 매핑, 다크 테마 변수, 라이트 테마 재정의, 기본 리셋, 사용자 지정 커서, 스크롤 막대, 유리 패널, 발광 유틸리티, UI 컴포넌트, 키프레임 애니메이션이 여기에 들어갑니다. 나머지 구역은 Professor Mari, 떠 있는 창과 서랍, 메뉴, 패널과 편집기의 공통 요소, 채팅 애니메이션, 모드별 채팅 스타일, 반응형 규칙, 가져온 SillyTavern 테마, 접근성 규칙, 성능 힌트, 표시 크기, Game Mode를 다룹니다.
+`globals.css`는 이름표를 붙인 여러 구역으로 나뉩니다. Tailwind `@theme` 매핑, 다크 테마 변수, 라이트 테마 재정의, 기본 리셋, 사용자 지정 커서, 스크롤 막대, 유리 패널, 발광 유틸리티, UI 컴포넌트, 키프레임 애니메이션이 여기에 들어갑니다. 나머지 구역은 Professor Mari, 떠 있는 창과 서랍, 메뉴, 패널과 편집기의 공통 요소, 채팅 애니메이션, 모드별 채팅 스타일, 반응형 규칙, 가져온 SillyTavern 테마, 접근성 규칙, 성능 힌트, 표시 크기, Game mode를 다룹니다.
 
 ### 사용자 지정 테마
 
@@ -457,11 +457,11 @@ import { api, ApiError } from "@/lib/api-client";
 
 동기화된 테마 CSS는 `--marinara-theme-accent-pulse: enabled`로 기본 제공 Accent Pulse 엔진을 요청할 수 있습니다. 현재 **Appearance**(모양) 설정의 강조 색 대신 특정 테마 강조 색을 쓰려면 `--marinara-theme-accent-pulse-source: #a78bfa`(또는 그라데이션)를 함께 지정하세요.
 
-### Personal Extensions
+### Personal extensions
 
-Personal Extensions는 서버에 저장하고 정확한 해시로 승인하는 샌드박스 코드입니다. Addons UI는 `use-personal-extensions.ts`를 씁니다. `PersonalExtensionInjector.tsx`는 승인된 Browser 코드를 불투명 출처의 샌드박스 iframe 안 전용 Worker에서 실행하고, 변경할 수 없는 현재 채팅 컨텍스트 스냅샷을 중계합니다. 컨텍스트 필드는 항상 존재합니다. 활성 채팅 밖에서는 `chatId`와 `characterId`가 `null`이고 `characterIds`는 비어 있습니다. 현재 캐릭터 카드와 선택된 페르소나의 제한된 필드를 쓰려면 해시에 묶인 권한을 따로 선언해야 합니다. 서버 확장은 별도의 Node 프로세스에서 macOS Seatbelt나 Linux Bubblewrap 안에서 실행되며, 둘 다 없으면 실행을 거부합니다. 외부 소스는 목록 표시, 승인, 실행의 각 경계마다 `.env` 게이트와 Danger Zone 옵트인이 모두 필요합니다.
+Personal extensions는 서버에 저장하고 정확한 해시로 승인하는 샌드박스 코드입니다. Addons UI는 `use-personal-extensions.ts`를 씁니다. `PersonalExtensionInjector.tsx`는 승인된 Browser 코드를 불투명 출처의 샌드박스 iframe 안 전용 Worker에서 실행하고, 변경할 수 없는 현재 채팅 컨텍스트 스냅샷을 중계합니다. 컨텍스트 필드는 항상 존재합니다. 활성 채팅 밖에서는 `chatId`와 `characterId`가 `null`이고 `characterIds`는 비어 있습니다. 현재 캐릭터 카드와 선택된 페르소나의 제한된 필드를 쓰려면 해시에 묶인 권한을 따로 선언해야 합니다. 서버 확장은 별도의 Node 프로세스에서 macOS Seatbelt나 Linux Bubblewrap 안에서 실행되며, 둘 다 없으면 실행을 거부합니다. 외부 소스는 목록 표시, 승인, 실행의 각 경계마다 `.env` 게이트와 Danger zone 옵트인이 모두 필요합니다.
 
-이 기능을 고치기 전에 [Personal Extension 아키텍처](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md)를 읽어 보세요.
+이 기능을 고치기 전에 [Personal extension 아키텍처](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md)를 읽어 보세요.
 
 ## 공유 패키지(`packages/shared`)
 
@@ -490,7 +490,7 @@ Personal Extensions는 서버에 저장하고 정확한 해시로 승인하는 �
 | `lorebook.schema.ts` | 로어북과 항목 생성/수정, 활성화 조건, 스케줄 |
 | `prompt.schema.ts` | 프리셋, 섹션, 그룹, 선택 블록, 생성 파라미터 |
 | `regex.schema.ts` | 정규식 스크립트 생성과 수정 |
-| `personal-extension.schema.ts` | Personal Extension 초안, 정확한 해시 승인, 되돌리기, 비공개 저장소 |
+| `personal-extension.schema.ts` | Personal extension 초안, 정확한 해시 승인, 되돌리기, 비공개 저장소 |
 
 이 폴더에는 앱 설정, 채팅 설정 프로필, Conversation 통화, 사용자 지정 이모지와 스티커, Noodle, 테마의 스키마도 있습니다.
 
@@ -559,9 +559,9 @@ Personal Extensions는 서버에 저장하고 정확한 해시로 승인하는 �
 | `/api/scene` | create, plan, conclude | 장면 분기 |
 | `/api/encounter` | init, action, summary | 전투 인카운터 |
 | `/api/translate` | POST | 텍스트 번역 |
-| `/api/game` | CRUD와 동작 | Game Mode 세션과 상태 |
+| `/api/game` | CRUD와 동작 | Game mode 세션과 상태 |
 | `/api/game-assets` | CRUD와 업로드 | 게임 에셋 |
-| `/api/game-rulesets` | 가져오기, 스키마, 원본, 제거 | 가져온 Game Mode 규칙 집합 |
+| `/api/game-rulesets` | 가져오기, 스키마, 원본, 제거 | 가져온 Game mode 규칙 집합 |
 | `/api/game-worlds` | 라이브러리 CRUD와 세계 편집 | 새 게임과 지도 팩용 세계 라이브러리 |
 | `/api/game-tile-packs` | 타일 팩, `/creatures`와 `/boards` 포함 | 지도, 크리처, 전투 보드 아트 팩 |
 | `/api/turn-games` | catalog, state, start, move, resign | Conversation 테이블 게임(게임은 패키지에서 제공) |
@@ -651,9 +651,9 @@ Personal Extensions는 서버에 저장하고 정확한 해시로 승인하는 �
 2. 병렬: 주 생성과 동시에 실행됩니다(예: echo chamber, 전투).
 3. 후처리: 주 응답이 끝난 뒤입니다(예: 문장 다듬기, 로어북 갱신).
 
-재시도 요청은 명시적인 `agentTypes` 목록과 함께 `/api/generate/retry-agents`로 갑니다. **Re-run Trackers**(트래커 재생성) 같은 넓은 범위의 UI 동작은 활성화된 트래커 종류를 전부 넘깁니다. 위젯 하나의 컨트롤은 해당 트래커만 넘깁니다.
+재시도 요청은 명시적인 `agentTypes` 목록과 함께 `/api/generate/retry-agents`로 갑니다. **Re-run trackers**(트래커 재생성) 같은 넓은 범위의 UI 동작은 활성화된 트래커 종류를 전부 넘깁니다. 위젯 하나의 컨트롤은 해당 트래커만 넘깁니다.
 
-Narrative Director의 Secret Plot 패널처럼 에이전트의 기억을 다루는 도구는 `/api/agents/memory/:agentType/:chatId`를 씁니다. 이 라우트는 채팅별 기억을 저장하도록 설정된 에이전트에 적용됩니다. Secret Plot 기억은 현재 설정에서 `director` 아래에 저장하며, 예전 채팅을 위해 `secret-plot-driver`도 계속 받아들입니다.
+Narrative Director의 Secret plot 패널처럼 에이전트의 기억을 다루는 도구는 `/api/agents/memory/:agentType/:chatId`를 씁니다. 이 라우트는 채팅별 기억을 저장하도록 설정된 에이전트에 적용됩니다. Secret plot 기억은 현재 설정에서 `director` 아래에 저장하며, 예전 채팅을 위해 `secret-plot-driver`도 계속 받아들입니다.
 
 ### 공식 다운로드 에이전트
 
@@ -663,7 +663,7 @@ Narrative Director의 Secret Plot 패널처럼 에이전트의 기억을 다루�
 | ------------------------ | --------------- | ----------------------------------------------------------------- |
 | `prose-guardian` | post_processing | 글의 품질을 관리합니다(반복 억제, 설명 대신 묘사) |
 | `continuity` | post_processing | 앞뒤가 맞지 않는 부분을 찾아내고 고쳐 쓸 방향을 제시합니다 |
-| `director` | pre_generation | 이야기 방향과 선택적인 Secret Plot 상태를 주입합니다 |
+| `director` | pre_generation | 이야기 방향과 선택적인 Secret plot 상태를 주입합니다 |
 | `echo-chamber` | parallel | 관객 반응을 흉내 냅니다 |
 | `world-state` | post_processing | 서술에서 날짜, 시간, 장소, 날씨를 뽑아냅니다 |
 | `expression` | post_processing | 캐릭터 스프라이트의 표정을 고릅니다 |
@@ -708,7 +708,7 @@ Narrative Director의 Secret Plot 패널처럼 에이전트의 기억을 다루�
 | `rock-paper-scissors` | feature | Conversation에 Rock-Paper-Scissors 대결을 추가합니다 |
 | `wordle` | feature | Conversation에 매일 하는 Five Letters 경주를 추가합니다 |
 
-카탈로그에는 자체 사운드트랙을 작곡하는 `procedural-music`(post_processing)도 있습니다. 분위기는 Music DJ와 Game Mode가 정합니다.
+카탈로그에는 자체 사운드트랙을 작곡하는 `procedural-music`(post_processing)도 있습니다. 분위기는 Music DJ와 Game mode가 정합니다.
 
 ### 에이전트 결과 종류
 
@@ -726,9 +726,9 @@ AI 캐릭터 한 명 또는 여러 명과 나누는 평범한 대화입니다. �
 
 세계 상태를 추적하는 몰입형 서사 경험입니다. 장면 컨텍스트(장소, 시간, 날씨), 캐릭터의 등장 여부와 기분, 플레이어 능력치, 인벤토리와 퀘스트, 전투 인카운터, 로어북에서 온 world info, 스프라이트 표정을 다룹니다.
 
-### Game Mode
+### Game mode
 
-파티원, 주사위, 세계 상태, 에셋, 스토리보드, 일지, 그리고 정해진 세션 흐름을 갖춘 AI 게임 마스터 세션입니다. Game Mode는 세계 상태, 에셋, 장면 동영상, 스토리보드를 위한 전용 스토어와 라우트를 씁니다. 사용자 입장에서 본 진행 방법은 [Game Mode: 시작하기](../game/getting-started.md)를 참고하세요.
+파티원, 주사위, 세계 상태, 에셋, 스토리보드, 일지, 그리고 정해진 세션 흐름을 갖춘 AI 게임 마스터 세션입니다. Game mode는 세계 상태, 에셋, 장면 동영상, 스토리보드를 위한 전용 스토어와 라우트를 씁니다. 사용자 입장에서 본 진행 방법은 [Game mode: 시작하기](../game/getting-started.md)를 참고하세요.
 
 ## 개발
 

@@ -1,6 +1,6 @@
 # Charaktererstellung im Regelsatz
 
-Diese Seite zeigt dir, wie du einen geführten Erstellungsassistenten hinzufügst, der einen Charakter schrittweise erstellt, von Volk und Klasse bis zu Werten, Ausbildungen, Zaubern und Ausrüstung. Sie richtet sich an Regelsatz-Autoren. Bevor du anfängst, lies [Regelsätze für Game Mode schreiben](writing-rulesets.md).
+Diese Seite zeigt dir, wie du einen geführten Erstellungsassistenten hinzufügst, der einen Charakter schrittweise erstellt, von Volk und Klasse bis zu Werten, Ausbildungen, Zaubern und Ausrüstung. Sie richtet sich an Regelsatz-Autoren. Bevor du anfängst, lies [Regelsätze für Game mode schreiben](writing-rulesets.md).
 
 Abschnitte auf dieser Seite:
 

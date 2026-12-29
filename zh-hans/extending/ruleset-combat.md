@@ -1,6 +1,6 @@
 # 规则集战斗
 
-用本页决定规则集如何参与战斗：`battle` 块让 Marinara 的战斗系统使用人物卡上的数值，`combat` 块则按规则集自身的规则结算整场战斗，使用其生物图鉴、棋盘、反应和对抗。本页面向规则集作者。开始之前，先读[编写 Game Mode 规则集](writing-rulesets.md)。
+用本页决定规则集如何参与战斗：`battle` 块让 Marinara 的战斗系统使用人物卡上的数值，`combat` 块则按规则集自身的规则结算整场战斗，使用其生物图鉴、棋盘、反应和对抗。本页面向规则集作者。开始之前，先读[编写 Game mode 规则集](writing-rulesets.md)。
 
 如果规则集需要 Engine 尚未支持的功能，在 Marinara Engine 仓库中[提交 issue](https://github.com/Pasta-Devs/Marinara-Engine/issues/new/choose)，说明规则需要什么。
 
@@ -1370,9 +1370,9 @@ Ember Roads 只声明其中一行，没有其他内容，这正说明其余部�
 
 **格子。** `distance.perCell` 表示一格相当于你自己单位的多少，`label` 是该单位的名称。`combat` 块中的所有距离都使用该单位：`economy.movement`、生物的 `speed`、武器的 `reach` 和 `range`，以及生物行动的 `reach` 和 `range`。声明了自身 `units.distance` 的目录，用自己的 `perCell` 转换 `mechanics.range` 和 `area.size`；没有声明的目录则用这里的设置。大于零的距离会舍入到最近格数，但绝不舍入成零，因此任何有正数距离的内容至少触及一格。零不是短距离，而是保留自身含义：`mechanics.range` 为 0 表示自身或接触(接触别人可以触及邻格)；武器行的 `reach` 或 `range` 列为 0，则表示该行没有这种距离。
 
-**是否使用棋盘。** 两个条件必须同时满足：你的块声明了 `distance`，且玩家游戏设置为 Tactical 战斗样式。使用 Turn-Based 样式或规则集未声明 `distance` 时，战斗靠想象进行：任何人都可以指向任何人，Engine 会忽略本节的规则。使用 Narrated 样式时，Engine 不会发起规则集战斗：游戏主持人在剧情中讲述战斗，你的 `combat` 块不结算任何内容。
+**是否使用棋盘。** 两个条件必须同时满足：你的块声明了 `distance`，且玩家游戏设置为 Tactical 战斗样式。使用 Turn-based 样式或规则集未声明 `distance` 时，战斗靠想象进行：任何人都可以指向任何人，Engine 会忽略本节的规则。使用 Narrated 样式时，Engine 不会发起规则集战斗：游戏主持人在剧情中讲述战斗，你的 `combat` 块不结算任何内容。
 
-**游戏可以使用哪些样式。** `combat.styles` 按 ID 指定使用该规则集的游戏可用的战斗样式：`classic`、`tactical`、`narrated`，或客户端注册的样式（最多 8 种，每种一次，且至少包含 `classic`、`tactical` 和 `narrated` 之一）。省略时，提供所有样式。`classic` 就是应用中称为 **Turn-Based**(回合制) 的样式。规则需要棋盘（范围、触及、掩护、夹击）的规则集写 `"styles": ["tactical"]`：新游戏向导和游戏设置就只提供 Tactical，因此战斗始终带有位置。已经保存的游戏若使用未列出的样式，就改用列表中客户端能绘制的第一个样式（客户端没有注册列表中的自定义样式时，取列出的第一个内置样式）；创建游戏或在设置中切换样式时，都不能选择未列出的样式。已经开始的战斗保留开始时的样式。无论战斗导演是否开启，该列表都生效，因此它也会限制使用该规则集时 Marinara 自身的 Turn-Based 和 Tactical 战斗。使用 `styles` 的规则集需要 Capability API 1.379；如果三者中只列出 `narrated`，则需要 1.878。想让玩家保留这个选择，就列出 `narrated`。
+**游戏可以使用哪些样式。** `combat.styles` 按 ID 指定使用该规则集的游戏可用的战斗样式：`classic`、`tactical`、`narrated`，或客户端注册的样式（最多 8 种，每种一次，且至少包含 `classic`、`tactical` 和 `narrated` 之一）。省略时，提供所有样式。`classic` 就是应用中称为 **Turn-based**(回合制) 的样式。规则需要棋盘（范围、触及、掩护、夹击）的规则集写 `"styles": ["tactical"]`：新游戏向导和游戏设置就只提供 Tactical，因此战斗始终带有位置。已经保存的游戏若使用未列出的样式，就改用列表中客户端能绘制的第一个样式（客户端没有注册列表中的自定义样式时，取列出的第一个内置样式）；创建游戏或在设置中切换样式时，都不能选择未列出的样式。已经开始的战斗保留开始时的样式。无论战斗导演是否开启，该列表都生效，因此它也会限制使用该规则集时 Marinara 自身的 Turn-based 和 Tactical 战斗。使用 `styles` 的规则集需要 Capability API 1.379；如果三者中只列出 `narrated`，则需要 1.878。想让玩家保留这个选择，就列出 `narrated`。
 
 ```json
 "combat": {

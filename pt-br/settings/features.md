@@ -15,7 +15,7 @@ As alterações valem imediatamente, sem reiniciar o servidor nem recarregar a p
 | **Lorebook activation stats** (estatísticas de ativação de lorebook) | `usageAndActivationStats` | Desligada | nenhuma |
 | **Keep deleted Conversation messages** (recuperar mensagens de chat excluídas) | `messageTrash` | Desligado | nenhuma |
 | **Vetores ativados para novos lorebooks** | `newLorebookVectors` | Desligado | `LOREBOOK_NEW_BOOK_VECTORS` |
-| **Weighted Shuffle** (Shuffle com pesos) | `weightedShuffle` | Desligada | nenhuma |
+| **Weighted shuffle** (Shuffle com pesos) | `weightedShuffle` | Desligada | nenhuma |
 
 Pesquisar `features` nas configurações leva à seção.
 
@@ -69,7 +69,7 @@ Ligado: um novo lorebook começa com **Vetores** ativados, para que as entradas 
 
 Desligado: um novo lorebook começa com **Vetores** desativados. As palavras-chave continuam funcionando, e você pode ativar **Vetores** no lorebook depois.
 
-Esse botão liga/desliga define apenas o valor inicial dos lorebooks criados sem um valor próprio de **Vetores**: **Criar lorebook** (que mostra o botão liga/desliga para você poder alterá-lo para aquele lorebook), importações cujo arquivo não tem configuração própria e lorebooks feitos pelo Game Mode ou pelo Lorebook Keeper. Os lorebooks existentes mantêm a própria configuração. Os lorebooks que a Professor Mari cria já começam com **Vetores** ativados.
+Esse botão liga/desliga define apenas o valor inicial dos lorebooks criados sem um valor próprio de **Vetores**: **Criar lorebook** (que mostra o botão liga/desliga para você poder alterá-lo para aquele lorebook), importações cujo arquivo não tem configuração própria e lorebooks feitos pelo Game mode ou pelo Lorebook Keeper. Os lorebooks existentes mantêm a própria configuração. Os lorebooks que a Professor Mari cria já começam com **Vetores** ativados.
 
 ### Shuffle com pesos
 

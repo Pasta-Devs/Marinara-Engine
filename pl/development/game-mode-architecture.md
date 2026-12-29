@@ -1,6 +1,6 @@
-# Architektura trybu Game Mode: zestawy zasad, testy i walka
+# Architektura trybu Game mode: zestawy zasad, testy i walka
 
-To mapa dla każdego, kto zamierza zmieniać kod zasad trybu Game Mode: gdzie odczytywany jest zestaw zasad, jak rozstrzyga się test i walkę, gdzie przechowywany jest stan i czego wymaga nowy klucz zestawu zasad. Dokumentacja dla graczy znajduje się w `docs/game/`, przewodnik dla autorów zestawów zasad zaczyna się w [`docs/extending/writing-rulesets.md`](../extending/writing-rulesets.md), a AI walki ma własną stronę: [AI walki w trybie Game Mode](game-combat-ai.md).
+To mapa dla każdego, kto zamierza zmieniać kod zasad trybu Game mode: gdzie odczytywany jest zestaw zasad, jak rozstrzyga się test i walkę, gdzie przechowywany jest stan i czego wymaga nowy klucz zestawu zasad. Dokumentacja dla graczy znajduje się w `docs/game/`, przewodnik dla autorów zestawów zasad zaczyna się w [`docs/extending/writing-rulesets.md`](../extending/writing-rulesets.md), a AI walki ma własną stronę: [AI walki w trybie Game mode](game-combat-ai.md).
 
 ## Gdzie co się znajduje
 
@@ -11,7 +11,7 @@ To mapa dla każdego, kto zamierza zmieniać kod zasad trybu Game Mode: gdzie od
 | Obliczenia arkusza postaci i stan bieżący | `packages/shared/src/features/rulesets/`: `sheet-math.ts`, `live-state.ts` (operacje `[sheet:]`), `sheet-commands.ts`, `sheet-builder.ts`, `layers.ts`, `item-*.ts`, `loot.ts`, `market.ts`, `combat-bridge.ts` (blok `battle`). |
 | Walki zestawu zasad | `packages/shared/src/features/ruleset-combat/`: `resolve.ts`, `options.ts` (opcje dostępne w menu walki), `grid.ts`, `sight.ts`, `zones.ts`, `creatures.ts`, `pool.ts`, `symbols.ts`, `dice.ts`. Wszystkie są funkcjami czystymi działającymi na `(definition, state)`. |
 | Własna walka aplikacji Marinara | `packages/shared/src/features/tactical-combat/` (silnik Tactical, generowanie siatki, AI), `combat-director.ts`, `combat-conditions.ts`. |
-| AI walki | `packages/shared/src/features/combat-ai.ts`, `combat-minds.ts`; zobacz [AI walki w trybie Game Mode](game-combat-ai.md). |
+| AI walki | `packages/shared/src/features/combat-ai.ts`, `combat-minds.ts`; zobacz [AI walki w trybie Game mode](game-combat-ai.md). |
 | Serwer: zestawy zasad | `packages/server/src/services/game/ruleset-registry.service.ts` (odczytuje zainstalowane i zaimportowane zestawy zasad, rozwiązuje przypięcie gry), `ruleset-catalog.service.ts`, `ruleset-sheet-turn.service.ts` (stosuje polecenia `[sheet:]` z tury), `game-ruleset-version.service.ts`, `routes/game-rulesets.routes.ts`. |
 | Serwer: testy i kości | `skill-check-resolution.service.ts`, `skill-check.service.ts`, `dice.service.ts`, `dice-pool.service.ts`, `one-request-dice.ts`, `dice-rng.ts`. |
 | Serwer: walki | `combat-director.service.ts` (Classic i Tactical), `combat.service.ts` (obliczenia rundy Classic, `resolveCombatRound`), `ruleset-combat-director.service.ts` (walka rozstrzygana przez zestaw zasad), `combat-ai.service.ts`, `combat-boss.service.ts`, `tactical-battlefield.service.ts`, `made-battlefield.service.ts`. Trasy: `routes/combat-director.routes.ts` (uruchomienie, stan i polecenie reżysera), `routes/encounter.routes.ts` oraz starsze `POST /game/combat/round`, `/game/combat/tactical/start` i `/game/combat/tactical/action` w `routes/game.routes.ts`. |
@@ -49,7 +49,7 @@ Mistrz gry zmienia arkusz postaci za pomocą `[sheet: who="Name" op="…"]`. Ope
 
 ## Walka od początku do końca
 
-Gdy **Combat Preference** (preferowany styl walki) ma wartość **Narrated** (walka opowiadana), Mistrz gry opowiada walkę w historii i żaden z opisanych niżej fragmentów kodu nie działa. Każda inna walka toczy się w jednym z trzech stylów, wybranym przez zestaw zasad i ustawienie **Combat Preference** gry:
+Gdy **Combat preference** (preferowany styl walki) ma wartość **Narrated** (walka opowiadana), Mistrz gry opowiada walkę w historii i żaden z opisanych niżej fragmentów kodu nie działa. Każda inna walka toczy się w jednym z trzech stylów, wybranym przez zestaw zasad i ustawienie **Combat preference** gry:
 
 | Zestaw zasad | Styl | Serwer |
 | --- | --- | --- |
@@ -73,5 +73,5 @@ Wszystkie trzy współdzielą rejestr reżysera: jeden wiersz przechowywanych da
 
 ## Prace do wykonania
 
-- Przywoływanie we własnych systemach walki Classic i Tactical aplikacji Marinara (walki zestawu zasad już obsługują przywoływanie). Projekt opisuje [AI walki w trybie Game Mode](game-combat-ai.md#summoning-design-extension).
-- Agent Battlefield Scout, który przygotowuje opis terenu walki, opisany w [AI walki w trybie Game Mode](game-combat-ai.md#encounter-environment-agent-handoff).
+- Przywoływanie we własnych systemach walki Classic i Tactical aplikacji Marinara (walki zestawu zasad już obsługują przywoływanie). Projekt opisuje [AI walki w trybie Game mode](game-combat-ai.md#summoning-design-extension).
+- Agent Battlefield Scout, który przygotowuje opis terenu walki, opisany w [AI walki w trybie Game mode](game-combat-ai.md#encounter-environment-agent-handoff).

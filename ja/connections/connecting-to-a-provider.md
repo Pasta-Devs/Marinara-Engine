@@ -48,9 +48,9 @@
 
 <a id="adding-a-music--sound-effects-account"></a>
 
-### Music & Sound Effectsのアカウントを追加する
+### Music & sound effectsのアカウントを追加する
 
-**Music & Sound Effects**(音楽と効果音)のアカウントは、Game Mode、Roleplayの**Sound Cues**(効果音の合図)、Gacha Forgeなどのエージェントのために、音楽と効果音を作ります。メッセージを読み上げる音声アカウントとは別のものです。
+**Music & sound effects**(音楽と効果音)のアカウントは、Game mode、Roleplayの**Sound cues**(効果音の合図)、Gacha Forgeなどのエージェントのために、音楽と効果音を作ります。メッセージを読み上げる音声アカウントとは別のものです。
 
 1. **Add account**(アカウントの追加)で**Music**(音楽)をクリックします。一覧に**ElevenLabs**、**SunoAPI**、**Own music server**(自分の音楽サーバー)が表示されます。
 2. 使うサービスをクリックします。
@@ -58,7 +58,7 @@
 4. **Connect**(接続)をクリックします。Marinaraはキーをテストせずにアカウントを保存します。効果音はオンになります。**ElevenLabs**と**Own music server**では、音楽もオンになります。SunoAPIの音楽は、次の手順でコールバックURLを追加するまでオフのままです。**ElevenLabs**の場合は、ウィンドウが閉じ、アカウントをすぐに使えます。
 5. **SunoAPI**か**Own music server**の場合は、アカウントのモデルエディターが開きます。SunoAPIでは、**SunoAPI music callback URL**(SunoAPIの音楽コールバックURL)を入力し、**Music generation**(音楽生成)をオンにします。自分のサーバーでは、**Generation API format**(生成APIの形式)を選び、エンドポイントパスを入力します。最後に保存します。
 
-最初に追加したMusic & Sound Effectsのアカウントがデフォルトになり、Gameのセットアップの**Use the default Music & Sound Effects account**(デフォルトの音楽と効果音のアカウントを使用)はこのアカウントを使います。キーを確認するには、**Edit model**(モデルの編集)でアカウントのモデルを開き、**Generate test music**(テスト音楽を生成)をクリックします。テスト用のトラックを作るたびに、サービスの料金がかかる場合があります。各サービスの詳細は、[Music & Sound Effects](providers-reference.md#music--sound-effects)を参照してください。
+最初に追加したMusic & sound effectsのアカウントがデフォルトになり、Gameのセットアップの**Use the default music & sound effects account**(デフォルトの音楽と効果音のアカウントを使用)はこのアカウントを使います。キーを確認するには、**Edit model**(モデルの編集)でアカウントのモデルを開き、**Generate test music**(テスト音楽を生成)をクリックします。テスト用のトラックを作るたびに、サービスの料金がかかる場合があります。各サービスの詳細は、[Music & sound effects](providers-reference.md#music--sound-effects)を参照してください。
 
 ### アカウントなしでチャットを始める
 
@@ -76,10 +76,10 @@
 
 **Accounts**タブの上部には、次の操作があります。
 
-- **Add**(追加)は**Add account**(アカウントの追加)を開き、**Import / Export**(インポート / エクスポート)は**Import / Export Connections**(接続のインポート / エクスポート)を開きます。[エクスポートとインポート](organizing-connections.md#export-and-import)を参照してください。
+- **Add**(追加)は**Add account**(アカウントの追加)を開き、**Import / Export**(インポート / エクスポート)は**Import / Export connections**(接続のインポート / エクスポート)を開きます。[エクスポートとインポート](organizing-connections.md#export-and-import)を参照してください。
 - 検索欄の**Search N models**(N個のモデルを検索)は、入力に合わせてリストを絞り込みます。
 - 検索欄の隣の**Sort accounts**(アカウントを並べ替え)と、3点の**More actions**(その他の操作)があります。後者には**Select models**(モデルを選択)、**Export all accounts**(すべてのアカウントをエクスポート)、折りたたみ、グループ化、バッジの設定があります。
-- **New Folder**(新しいフォルダー)。[フォルダー](organizing-connections.md#folders)を参照してください。
+- **New folder**(新しいフォルダー)。[フォルダー](organizing-connections.md#folders)を参照してください。
 
 **アカウント**とは、1つのサービスについて保存した1つのキー、サインイン、またはアドレスのことです。同じサービスで2つのキーを使う場合は、アカウントが2つになります。**モデル**とは、アカウントから保存した1つのAIモデルのことです。保存したモデルは、それぞれ独自の設定を持ちます。
 
@@ -111,7 +111,7 @@
 
 ### 機能にモデルが必要なとき
 
-ある種類のモデルがないと動かない機能には、**Needs an image model**のラベルが表示されます(動画、音声、判定、チャットの場合もあります)。このラベルは、**Agents**(エージェント)パネルのエージェントのカード、**Chat Settings**(チャット設定)、エージェントエディター、画像と動画のウィンドウに表示されます。横にある**Set up**(セットアップ)をクリックし、モデルを選ぶか、下部の**More actions**を開いて**Add account**をクリックします。役割にモデルが設定されると、ラベルは消えます。
+ある種類のモデルがないと動かない機能には、**Needs an image model**のラベルが表示されます(動画、音声、判定、チャットの場合もあります)。このラベルは、**Agents**(エージェント)パネルのエージェントのカード、**Chat settings**(チャット設定)、エージェントエディター、画像と動画のウィンドウに表示されます。横にある**Set up**(セットアップ)をクリックし、モデルを選ぶか、下部の**More actions**を開いて**Add account**をクリックします。役割にモデルが設定されると、ラベルは消えます。
 
 ## アカウントをテストする
 
@@ -121,9 +121,9 @@
 
 ## 1つのチャットで使うモデルを選ぶ
 
-新しいチャットは**Main**(メイン)のモデルを使います。1つのチャットだけ別のモデルにするには、チャット入力欄のモデルボタン(リンクのアイコンで、現在のモデル名が書かれたボタン)をクリックするか、**Chat Settings → Connection**(チャット設定 → 接続)の**Model**(モデル)欄を使います。どちらも**Model for this chat**(このチャットのモデル)を開きます。
+新しいチャットは**Main**(メイン)のモデルを使います。1つのチャットだけ別のモデルにするには、チャット入力欄のモデルボタン(リンクのアイコンで、現在のモデル名が書かれたボタン)をクリックするか、**Chat settings → Connection**(チャット設定 → 接続)の**Model**(モデル)欄を使います。どちらも**Model for this chat**(このチャットのモデル)を開きます。
 
-- **Now**(現在)にはチャットが使っているモデルが表示されます。モデルの完全な名前の横に**Main**などの役割が、下にアカウントが表示されます。アカウントや**Starred**を開いても表示されたままです。スマートフォンでは、画面の高さが足りないとき、文字が大きいとき、キーボードが開いているときに、**Chat Settings**から開いた選択画面で**Now**が非表示になり、より多くのモデルが表示されます。一覧では現在のモデルに引き続き印が付きます。
+- **Now**(現在)にはチャットが使っているモデルが表示されます。モデルの完全な名前の横に**Main**などの役割が、下にアカウントが表示されます。アカウントや**Starred**を開いても表示されたままです。スマートフォンでは、画面の高さが足りないとき、文字が大きいとき、キーボードが開いているときに、**Chat settings**から開いた選択画面で**Now**が非表示になり、より多くのモデルが表示されます。一覧では現在のモデルに引き続き印が付きます。
 - **Starred**(星付き)には星を付けたモデルが並び、続いて**Recent**(最近)に、このデバイスで最近選んだモデルが並びます。**Edit order**で**Starred**の順番を設定します([星付きのモデル](organizing-connections.md#starred-models)を参照)。
 - **Search models or paste an ID…**(モデルを検索、またはIDを貼り付け…)は、すべてのアカウントを検索します。アカウントを開いている間は、そのアカウントだけを検索します。ほかのアカウントも検索するには**Search all accounts**をクリックします。
 - アカウントをクリックすると、そのモデルが表示されます。最初に**Starred**、次に**Saved**(保存済み、自分で保存した独自の設定を持つモデル)、そのあとに残りのモデルが並びます。一覧が長い場合は、最初は折りたたまれていて、**Browse all N models**(N個のモデルをすべて参照)が表示されます。これをクリックすると、すべてのモデルが表示されます。
@@ -132,7 +132,7 @@
 - 長い一覧では、**Claude**、**GPT**、**DeepSeek**などのボタンで、1つのモデルファミリーだけを表示できます。**All**(すべて)をクリックすると、もう一度すべてのモデルが表示されます。検索欄は、これらのボタンの影響を受けません。
 - 下部の行には**Follow Main**、**Shuffle**(シャッフル)、**More actions**があります。**Follow Main**はチャット独自の選択を解除します。チャットがMainに従っている間は押された状態で表示されます。**Shuffle**は対象のモデルからランダムに選びます。**More actions**には**Add account**のほか、Connectionsパネルの**⋯**メニューにある表示設定が並びます。**Show cost badges**(コストバッジを表示)、**Prices, plan badges and balances**(料金、プランバッジ、残高)に加え、アカウント一覧を表示中は**Group by account**と**Group by folder**もあります。ここで変更するとパネルの設定も変わります。
 
-選んだモデルが変わるのは、そのチャットだけです。選んだあとに表示されるメッセージには、**Make it my Main model**(これをメインのモデルにする)と**Undo**(元に戻す)があります。通知を止めるには**Connections → Jobs**を開き、**Main**の設定ボタンをクリックして**Show model switch notice**(モデル切り替えの通知を表示)をオフにします。Game Modeでは、この欄に**Game Master model**(ゲームマスターのモデル)というラベルが付きます。
+選んだモデルが変わるのは、そのチャットだけです。選んだあとに表示されるメッセージには、**Make it my Main model**(これをメインのモデルにする)と**Undo**(元に戻す)があります。通知を止めるには**Connections → Jobs**を開き、**Main**の設定ボタンをクリックして**Show model switch notice**(モデル切り替えの通知を表示)をオフにします。Game modeでは、この欄に**Game Master model**(ゲームマスターのモデル)というラベルが付きます。
 
 ## よくあるエラー
 

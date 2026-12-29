@@ -25,20 +25,20 @@
 1. 원하는 모드의 탭을 클릭하세요.
 2. 패널 위쪽의 **Add**(추가, **+** 버튼)를 탭하세요.
 
-Marinara가 채팅을 만들고 열면 설정 마법사도 함께 열립니다. Conversation과 Roleplay에서는 마법사를 마치면 **Chat Settings**(채팅 설정)가 열립니다. 채팅의 처음 이름은 **New Conversation**, **New Roleplay**, **New Game** 중 하나입니다. Conversation이나 Roleplay용 기본 설정 프로필을 별표로 저장해 두었다면 Marinara가 새 채팅에 그 프로필을 적용합니다. [설정 프로필](settings-profiles.md)을 참고하세요.
+Marinara가 채팅을 만들고 열면 설정 마법사도 함께 열립니다. Conversation과 Roleplay에서는 마법사를 마치면 **Chat settings**(채팅 설정)가 열립니다. 채팅의 처음 이름은 **New Conversation**, **New Roleplay**, **New Game** 중 하나입니다. Conversation이나 Roleplay용 기본 설정 프로필을 별표로 저장해 두었다면 Marinara가 새 채팅에 그 프로필을 적용합니다. [설정 프로필](settings-profiles.md)을 참고하세요.
 
 작동하지 않는 경우: 저장된 계정이 없으면 채팅 대신 **Add account**(계정 추가) 창이 열립니다. 서비스를 고르고 **Connect**(연결)를 클릭한 다음 모델을 고르세요. 전체 단계는 [AI 제공자에 연결하기](../connections/connecting-to-a-provider.md)에 있습니다.
 
 ## 채팅 가져오기
 
-패널 위쪽의 **Import / Export**(가져오기 / 내보내기)는 **Import / Export Chats**(채팅 가져오기 / 내보내기) 창을 엽니다. SillyTavern이나 Marinara의 `.jsonl` 채팅 또는 이 파일들을 묶은 `.zip`을 가져오고, 채팅을 `.zip` 하나로 내보냅니다. [새 채팅으로 가져오기](export-import.md#import-a-chat-as-a-new-chat)와 [여러 채팅을 한 번에 내보내기](export-import.md#export-several-chats-at-once)를 참고하세요.
+패널 위쪽의 **Import / Export**(가져오기 / 내보내기)는 **Import / Export chats**(채팅 가져오기 / 내보내기) 창을 엽니다. SillyTavern이나 Marinara의 `.jsonl` 채팅 또는 이 파일들을 묶은 `.zip`을 가져오고, 채팅을 `.zip` 하나로 내보냅니다. [새 채팅으로 가져오기](export-import.md#import-a-chat-as-a-new-chat)와 [여러 채팅을 한 번에 내보내기](export-import.md#export-several-chats-at-once)를 참고하세요.
 
 ## 채팅 이름 바꾸기
 
 채팅 이름은 나에게만 보입니다. 모델에는 전달되지 않습니다.
 
-1. 채팅을 연 다음 **Chat Settings**를 여세요.
-2. **Chat Name**(채팅 제목)에서 현재 이름을 클릭하세요.
+1. 채팅을 연 다음 **Chat settings**를 여세요.
+2. **Chat name**(채팅 제목)에서 현재 이름을 클릭하세요.
 3. 새 이름을 입력한 뒤 <kbd>Enter</kbd>를 누르거나 체크 표시를 클릭하세요.
 
 패널을 여는 방법은 [채팅 설정](chat-settings.md)을 참고하세요.
@@ -52,14 +52,14 @@ Marinara가 채팅을 만들고 열면 설정 마법사도 함께 열립니다. 
 
 삭제는 되돌릴 수 없습니다. 그 채팅에서 아직 작성 중이던 답변도 함께 멈춥니다.
 
-채팅에 분기가 여러 개 있으면 창에 개수가 표시되고 **Delete This Branch Only**(이 분기만 삭제)와 **Delete All N Branches** 중에서 고를 수 있습니다. 채팅을 삭제하지 않고 분기를 관리하려면 [분기 삭제하기](branches.md#delete-a-branch)를 참고하세요.
+채팅에 분기가 여러 개 있으면 창에 개수가 표시되고 **Delete this branch only**(이 분기만 삭제)와 **Delete all N Branches** 중에서 고를 수 있습니다. 채팅을 삭제하지 않고 분기를 관리하려면 [분기 삭제하기](branches.md#delete-a-branch)를 참고하세요.
 
 ## 채팅 폴더
 
 폴더는 한 모드 탭 안에서 채팅을 묶습니다.
 
-1. 채팅이 하나 이상 있는 탭을 여세요. 그래야만 탭 아래에 **New Folder**(새 폴더)가 나타납니다.
-2. **New Folder**를 클릭하고 **New folder**(새 폴더) 창에 이름을 입력한 다음 **Create**(만들기)를 클릭하세요.
+1. 채팅이 하나 이상 있는 탭을 여세요. 그래야만 탭 아래에 **New folder**(새 폴더)가 나타납니다.
+2. **New folder**를 클릭하고 **New folder**(새 폴더) 창에 이름을 입력한 다음 **Create**(만들기)를 클릭하세요.
 
 | 하려는 일 | 방법 |
 | --- | --- |
@@ -113,7 +113,7 @@ Marinara가 채팅을 만들고 열면 설정 마법사도 함께 열립니다. 
 2. 원하는 채팅을 하나씩 클릭하세요. 채팅이 열리지 않고 줄에 체크박스가 표시됩니다.
 3. 아래쪽 막대를 쓰세요. 막대에는 선택한 채팅 개수가 표시됩니다.
 
-**Export**(내보내기)는 선택한 채팅을 `.jsonl` 파일들이 담긴 `.zip` 파일 하나로 다운로드합니다([여러 채팅을 한 번에 내보내기](export-import.md#export-several-chats-at-once) 참고). **Delete**는 **Delete Chats**(채팅 삭제) 창에서 확인을 받은 뒤 채팅을 지웁니다. **Move**(이동)는 선택한 채팅을 고른 폴더에 넣습니다. 선택 모드를 끝내려면 막대의 **Done**(완료)을 클릭하거나 **More actions → Cancel selection**을 고르세요. 탭을 바꿔도 선택이 해제됩니다.
+**Export**(내보내기)는 선택한 채팅을 `.jsonl` 파일들이 담긴 `.zip` 파일 하나로 다운로드합니다([여러 채팅을 한 번에 내보내기](export-import.md#export-several-chats-at-once) 참고). **Delete**는 **Delete chats**(채팅 삭제) 창에서 확인을 받은 뒤 채팅을 지웁니다. **Move**(이동)는 선택한 채팅을 고른 폴더에 넣습니다. 선택 모드를 끝내려면 막대의 **Done**(완료)을 클릭하거나 **More actions → Cancel selection**을 고르세요. 탭을 바꿔도 선택이 해제됩니다.
 
 <a id="applying-a-profile-to-several-chats"></a>
 
@@ -131,7 +131,7 @@ Conversation과 Roleplay 탭에서는 **Profile**(프로필)이 선택한 모든
 
 ## 홈 화면의 최근 채팅
 
-홈 화면에는 가장 최근 채팅을 보여 주는 **Recent Chats**(최근 채팅) 위젯이 있습니다. 채팅마다 이름, 모드 배지, 마지막 메시지가 표시됩니다. 채팅을 클릭하면 그 채팅이 열립니다. 채팅이 하나도 없으면 위젯에 **Your chats will show here**(채팅이 여기에 표시됩니다)라고 표시됩니다. [홈 위젯](../home/welcome.md#home-widgets)을 참고하세요.
+홈 화면에는 가장 최근 채팅을 보여 주는 **Recent chats**(최근 채팅) 위젯이 있습니다. 채팅마다 이름, 모드 배지, 마지막 메시지가 표시됩니다. 채팅을 클릭하면 그 채팅이 열립니다. 채팅이 하나도 없으면 위젯에 **Your chats will show here**(채팅이 여기에 표시됩니다)라고 표시됩니다. [홈 위젯](../home/welcome.md#home-widgets)을 참고하세요.
 
 ## 관련 가이드
 

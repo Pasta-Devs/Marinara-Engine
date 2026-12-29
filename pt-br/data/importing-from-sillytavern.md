@@ -17,19 +17,19 @@ Traga os seus dados do SillyTavern para o Marinara Engine. Importe um arquivo po
 ## Importações rápidas de um arquivo
 
 1. Abra **Settings → Data** (Configurações → Dados).
-2. Em **SillyTavern Import**, clique no botão do seu tipo de arquivo.
+2. Em **SillyTavern import**, clique no botão do seu tipo de arquivo.
 3. Escolha o arquivo. **Importar personagem**, **Importar preset** e **Importar lorebook** abrem a mesma janela que **Importar / Exportar → Importar** no respectivo painel, com as mesmas opções e o mesmo relatório do que foi trazido e do que ficou de fora.
 
 | Botão | Arquivo |
 | --- | --- |
-| **Import Character (JSON/PNG)** | Um cartão de personagem `.json` ou `.png`. |
-| **Import Chat (JSONL)** | Um registro de chat `.jsonl` (um registro JSON por linha, o formato em que o SillyTavern salva os chats). |
-| **Import Preset (JSON)** | Um preset `.json`. |
-| **Import Lorebook (JSON)** | Um arquivo de World Info `.json`. |
+| **Import character (JSON/PNG)** | Um cartão de personagem `.json` ou `.png`. |
+| **Import chat (JSONL)** | Um registro de chat `.jsonl` (um registro JSON por linha, o formato em que o SillyTavern salva os chats). |
+| **Import preset (JSON)** | Um preset `.json`. |
+| **Import lorebook (JSON)** | Um arquivo de World Info `.json`. |
 
 Se um card de personagem contém um lorebook, a janela Importar personagem pergunta o que fazer com ele: **Importar lorebook** o mantém como um lorebook que você pode reutilizar, e **Pular lorebook** importa apenas o personagem.
 
-**Import Chat (JSONL)** cria um chat de Roleplay, a menos que o arquivo registre outro modo, e o abre. Uma mensagem curta informa o que foi trazido: a Nota do autor, a persona e as mensagens que ficam ocultas para a IA.
+**Import chat (JSONL)** cria um chat de Roleplay, a menos que o arquivo registre outro modo, e o abre. Uma mensagem curta informa o que foi trazido: a Nota do autor, a persona e as mensagens que ficam ocultas para a IA.
 
 ### Importar um chat pela lista de chats
 
@@ -37,17 +37,17 @@ Você também pode importar um arquivo de chat pela lista de chats: em **Chats**
 
 ## Importar uma pasta do SillyTavern
 
-Antes de começar: quando o aplicativo do celular roda Marinara no próprio celular, não há importação de pasta, então importe os arquivos um a um. O assistente lê arquivos no computador do servidor. Se o SillyTavern está em outro computador, copie primeiro a pasta dele (a pasta em que você instalou o SillyTavern) para o computador do Marinara. No computador do Marinara, o assistente funciona sem configuração extra. Em outro dispositivo, defina o segredo de administrador e digite-o em **Settings → Advanced → Server & Updates → Admin Access**. Veja [Fazer backup e restaurar o Marinara](backup-and-restore.md) e a seção "Privileged APIs (ADMIN_SECRET)" da [Referência de configuração do servidor](../CONFIGURATION.md).
+Antes de começar: quando o aplicativo do celular roda Marinara no próprio celular, não há importação de pasta, então importe os arquivos um a um. O assistente lê arquivos no computador do servidor. Se o SillyTavern está em outro computador, copie primeiro a pasta dele (a pasta em que você instalou o SillyTavern) para o computador do Marinara. No computador do Marinara, o assistente funciona sem configuração extra. Em outro dispositivo, defina o segredo de administrador e digite-o em **Settings → Advanced → Server & updates → Admin access**. Veja [Fazer backup e restaurar o Marinara](backup-and-restore.md) e a seção "Privileged APIs (ADMIN_SECRET)" da [Referência de configuração do servidor](../CONFIGURATION.md).
 
-1. Abra **Settings → Data → SillyTavern Import**.
-2. Clique em **Import from SillyTavern Folder**.
+1. Abra **Settings → Data → SillyTavern import**.
+2. Clique em **Import from SillyTavern folder**.
 3. Escolha a sua pasta do SillyTavern. Escolha a pasta principal, normalmente a que contém uma pasta `data/` ou `public/`. Use uma destas formas:
    - Clique em **Browse** e escolha a pasta.
-   - Se não houver um seletor de pastas (um servidor remoto), um navegador de pastas do aplicativo se abre. Ele lista só as pastas dentro da pasta pessoal do usuário que executa o servidor. Clique em **Select This Folder**.
+   - Se não houver um seletor de pastas (um servidor remoto), um navegador de pastas do aplicativo se abre. Ele lista só as pastas dentro da pasta pessoal do usuário que executa o servidor. Clique em **Select this folder**.
    - Digite o caminho em **SillyTavern folder path** (caminho da pasta do SillyTavern), por exemplo `/home/you/SillyTavern`. Um caminho digitado funciona se estiver dentro da pasta pessoal do usuário que executa o servidor. Se a configuração `IMPORT_ALLOWED_ROOTS` do servidor estiver definida, ele precisa estar dentro de uma dessas pastas.
 4. Clique em **Scan folder** (analisar a pasta). O Marinara mostra quantos itens encontrou em cada categoria.
 5. Em **Choose exactly what to import**, marque os itens que você quer. Cada categoria tem os botões **All** e **None** e um botão **Show** ou **Hide** para os itens individuais.
-6. Clique em **Import Selected**. Uma barra de progresso mostra o item atual e uma contagem por categoria.
+6. Clique em **Import selected**. Uma barra de progresso mostra o item atual e uma contagem por categoria.
 7. Quando tudo foi importado, a janela fecha e uma mensagem **Import complete!** mostra a contagem de cada categoria. Se algo falhou, foi pulado ou precisa ser conferido, a janela continua aberta: leia os resultados e clique em **Done**. Abaixo das contagens, uma lista curta informa quantos chats mantiveram a Nota do autor e a persona, quais nomes de usuário do SillyTavern não tinham persona aqui, como os presets posicionam World Info e quais configurações de preset ficaram de fora.
 
 **Ignorar o que já está aqui** (ativado por padrão) deixa de fora personagens, chats e personas que você já tem, sejam de uma importação de pasta anterior ou de arquivos importados um a um. Uma persona do SillyTavern com o mesmo nome de uma das suas não é copiada: os chats dela são vinculados à sua. Um chat que uma versão antiga importou como arquivo individual não é reconhecido e é importado novamente.

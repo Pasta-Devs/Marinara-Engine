@@ -23,7 +23,7 @@ API 키는 서비스가 발급하는 비밀 코드로, Marinara가 내 계정을
 이미지 모델을 **Images** 작업으로 설정했다면 채팅에서 그림을 요청할 수 있습니다.
 
 1. Roleplay(롤플레이) 채팅에 Illustrator 에이전트를 추가하세요. [Illustrator 에이전트](illustrator-agent.md)를 참고하세요.
-2. **Chat Settings**(채팅 설정)를 열고 **Gallery**(갤러리)를 펼친 다음 **Illustrate**(이미지 생성)를 클릭하세요.
+2. **Chat settings**(채팅 설정)를 열고 **Gallery**(갤러리)를 펼친 다음 **Illustrate**(이미지 생성)를 클릭하세요.
 3. **Generating...**(생성 중...)이 끝날 때까지 기다리세요. 그림이 Gallery에 나타납니다.
 
 Roleplay 채팅에서는 `/illustrate` 명령어를 써도 됩니다. [슬래시 명령어](../chats/slash-commands.md)를 참고하세요.
@@ -80,7 +80,7 @@ Roleplay 채팅에서는 `/illustrate` 명령어를 써도 됩니다. [슬래시
 
 GPT Image 2.6은 **OpenAI** 계정에서 실행됩니다. **GPT Image 2.6 Flare**는 더 빠른 모델입니다. **GPT Image 2.6 Sunburst**는 품질이 더 높고 여러 번 편집해도 더 일관된 결과를 냅니다. 두 모델 모두 GPT Image 2.5와 같은 크기와 투명 배경을 지원하며, **Image quality**(이미지 품질)는 **Max**(최대)까지 올릴 수 있습니다.
 
-모델은 그림을 그리기 전에 그림마다 계획을 세웁니다. 계획을 덜 세우게 하려면 이미지 모델의 **Custom Parameters**(사용자 지정 매개변수)에 `{"complexity": "low"}`나 `{"complexity": "medium"}`을 추가하세요. 기본값은 `high`입니다. 복잡도가 높을수록 시간이 더 걸릴 수 있고, 편집할 때 요청한 것보다 더 많이 바뀔 수 있습니다.
+모델은 그림을 그리기 전에 그림마다 계획을 세웁니다. 계획을 덜 세우게 하려면 이미지 모델의 **Custom parameters**(사용자 지정 매개변수)에 `{"complexity": "low"}`나 `{"complexity": "medium"}`을 추가하세요. 기본값은 `high`입니다. 복잡도가 높을수록 시간이 더 걸릴 수 있고, 편집할 때 요청한 것보다 더 많이 바뀔 수 있습니다.
 
 GPT Image 2.6은 짧게 반복 재생되는 GIF도 만들 수 있습니다. Marinara는 기능이나 다운로드한 에이전트가 GIF를 제공하는 곳에서만 GIF를 요청합니다.
 
@@ -133,7 +133,7 @@ Marinara는 Atlas Cloud의 최신 텍스트-이미지 및 이미지-이미지 �
 
 [fal.ai](https://fal.ai/dashboard/keys)에서 API 키를 만드세요. 기본 목록에는 `fal-ai/flux/schnell`과 `fal-ai/flux/dev`가 있습니다. 입력과 출력이 호환되는 다른 텍스트-이미지 엔드포인트 ID도 입력할 수 있습니다. 계정의 **⋯** 메뉴에 있는 **Test**는 설정만 확인합니다. **Test image**는 실제 요청을 보내므로 fal.ai 크레딧을 사용합니다.
 
-Marinara는 프롬프트와 크기를 보내고, 처음 반환된 이미지를 다운로드합니다. 네거티브 프롬프트는 텍스트로 덧붙입니다. `seed`, `num_inference_steps`, `image_size` 같은 모델 옵션에는 **Custom Parameters**를 사용하세요. 동기식 텍스트-이미지 요청을 사용하며, 참조 이미지를 보내지 않고 중단된 작업을 재개하지도 않습니다. 모델의 [API 참조](https://fal.ai/models/fal-ai/flux/schnell/api)를 참고하세요.
+Marinara는 프롬프트와 크기를 보내고, 처음 반환된 이미지를 다운로드합니다. 네거티브 프롬프트는 텍스트로 덧붙입니다. `seed`, `num_inference_steps`, `image_size` 같은 모델 옵션에는 **Custom parameters**를 사용하세요. 동기식 텍스트-이미지 요청을 사용하며, 참조 이미지를 보내지 않고 중단된 작업을 재개하지도 않습니다. 모델의 [API 참조](https://fal.ai/models/fal-ai/flux/schnell/api)를 참고하세요.
 
 ### SpicyAPI
 
@@ -141,13 +141,13 @@ Marinara는 프롬프트와 크기를 보내고, 처음 반환된 이미지를 �
 
 **SpicyAPI** 서비스를 고르세요. **OpenAI**나 OpenAI 호환 계정에 SpicyAPI 주소를 넣어 쓰지 마세요. SpicyAPI의 OpenAI 방식 주소는 텍스트만 처리합니다.
 
-모델마다 받는 설정이 다릅니다. Marinara는 모델이 어떤 설정을 받는지 SpicyAPI에 물어보고 그 설정만 보내며, 모델이 제공하는 형식(화면비, 너비와 높이, 고정 크기) 가운데 가장 가까운 것을 씁니다. 네거티브 프롬프트 항목이 없는 모델에는 네거티브 프롬프트를 프롬프트 끝에 덧붙입니다. `seed`, `resolution`, `loras` 같은 다른 옵션에는 **Custom Parameters**를 사용하세요.
+모델마다 받는 설정이 다릅니다. Marinara는 모델이 어떤 설정을 받는지 SpicyAPI에 물어보고 그 설정만 보내며, 모델이 제공하는 형식(화면비, 너비와 높이, 고정 크기) 가운데 가장 가까운 것을 씁니다. 네거티브 프롬프트 항목이 없는 모델에는 네거티브 프롬프트를 프롬프트 끝에 덧붙입니다. `seed`, `resolution`, `loras` 같은 다른 옵션에는 **Custom parameters**를 사용하세요.
 
 이미지 하나가 작업 하나입니다. Marinara는 기다리다가 1분쯤 지나면 다시 확인하고, 그다음 결과를 다운로드합니다. 연결이 끊기면 새 작업에 비용을 들이는 대신 같은 작업을 이어받습니다. 편집 모델(ID 끝이 `/edit`인 모델)은 참조 이미지를 받습니다. SpicyAPI는 이미지당 1 MB, 요청당 2 MB까지 받으므로, Marinara는 더 큰 이미지를 줄이고 들어가지 않는 나머지 이미지는 뺍니다.
 
 ### SwarmUI
 
-SwarmUI는 ComfyUI 작업을 자체 대기열로 나눠 처리할 수 있습니다. 계정이 없는 로컬 서버라면 키가 필요 없습니다. 서버에 계정이 필요하다면 **API key**에 Swarm Auth Token을 붙여넣으세요. 모델 목록에는 SwarmUI 서버에 있는 모델이 표시됩니다.
+SwarmUI는 ComfyUI 작업을 자체 대기열로 나눠 처리할 수 있습니다. 계정이 없는 로컬 서버라면 키가 필요 없습니다. 서버에 계정이 필요하다면 **API key**에 Swarm Auth token을 붙여넣으세요. 모델 목록에는 SwarmUI 서버에 있는 모델이 표시됩니다.
 
 **ComfyUI workflow (optional)**(ComfyUI 워크플로, 선택 사항) 입력란은 비워 두어도 됩니다. 비워 두면 SwarmUI 자체 이미지 설정을 쓰고, 워크플로를 붙여넣을 수도 있습니다(아래 참고). 각 이미지를 SwarmUI의 출력 폴더에도 남기려면 **Local image defaults**에서 **Save images in SwarmUI**(SwarmUI에 이미지 저장)를 켜세요. 어느 쪽이든 Marinara는 자체 사본을 보관합니다.
 
@@ -254,9 +254,9 @@ NovelAI에는 전용 태그인 `transparent background, alpha transparency`로 �
 
 NovelAI 정밀 참조는 `nai-diffusion-4-5-full`이나 `nai-diffusion-5-full` 같은 V4.5와 V5 모델에서 작동합니다. 그보다 오래된 모델에서는 Marinara가 참조 없이 이미지를 생성하고 서버에 경고 로그를 남깁니다. V5에는 스타일 충실도가 없으므로 **Style fidelity (V4.5 only)** 설정을 무시합니다. 이미지를 생성할 때마다 참조 그림 한 장당 NovelAI 요금 5 Anlas가 부과됩니다.
 
-이 비용을 제한하려면 연결의 NovelAI 설정에서 **Reference pictures per image**(이미지당 참조 이미지 수)를 설정하세요. 비워 두면 제한이 없습니다. 스타일 참조도 이 수에 포함됩니다. 채팅 그림(Illustrator, 셀카, Regenerate)의 참조가 한도보다 많으면 Marinara는 로어북 그림, Maps 장소, 의상 그림 순으로 제외하고 캐릭터 자체 그림을 가장 오래 유지합니다. Game Mode나 에이전트 패키지처럼 같은 연결을 사용하는 다른 기능은 목록의 앞쪽 그림을 유지하고 나머지는 제외합니다. 한도가 0이면 참조 이미지를 전혀 보내지 않습니다.
+이 비용을 제한하려면 연결의 NovelAI 설정에서 **Reference pictures per image**(이미지당 참조 이미지 수)를 설정하세요. 비워 두면 제한이 없습니다. 스타일 참조도 이 수에 포함됩니다. 채팅 그림(Illustrator, 셀카, Regenerate)의 참조가 한도보다 많으면 Marinara는 로어북 그림, Maps 장소, 의상 그림 순으로 제외하고 캐릭터 자체 그림을 가장 오래 유지합니다. Game mode나 에이전트 패키지처럼 같은 연결을 사용하는 다른 기능은 목록의 앞쪽 그림을 유지하고 나머지는 제외합니다. 한도가 0이면 참조 이미지를 전혀 보내지 않습니다.
 
-V5에서는 채팅 그림(Illustrator, 셀카, Regenerate)이 각 참조의 용도를 NovelAI에 알려 줍니다. 아바타, Character Sheet, 변신 그림은 캐릭터가 누구인지 보여 주므로 **Prefer same outfit**을 끄고 보내며 프롬프트의 옷차림이 우선합니다. 착용한 의상의 그림은 이를 켜고 보내므로 의상이 유지됩니다. 옷장에서 **Only the outfit**(의상만)으로 지정한 그림은 NovelAI의 Outfit 참조로 보내 얼굴이 아니라 옷만 가져옵니다. 프롬프트에 한두 단어라도 옷차림을 적으면 가장 잘 작동합니다. 프롬프트에 옷차림이 없으면 NovelAI는 여전히 참조 이미지에서 의상을 복사합니다. 장소와 로어북 그림은 기존 설정을 유지합니다.
+V5에서는 채팅 그림(Illustrator, 셀카, Regenerate)이 각 참조의 용도를 NovelAI에 알려 줍니다. 아바타, Character sheet, 변신 그림은 캐릭터가 누구인지 보여 주므로 **Prefer same outfit**을 끄고 보내며 프롬프트의 옷차림이 우선합니다. 착용한 의상의 그림은 이를 켜고 보내므로 의상이 유지됩니다. 옷장에서 **Only the outfit**(의상만)으로 지정한 그림은 NovelAI의 Outfit 참조로 보내 얼굴이 아니라 옷만 가져옵니다. 프롬프트에 한두 단어라도 옷차림을 적으면 가장 잘 작동합니다. 프롬프트에 옷차림이 없으면 NovelAI는 여전히 참조 이미지에서 의상을 복사합니다. 장소와 로어북 그림은 기존 설정을 유지합니다.
 
 **Character references without their art style**(그림체를 제외한 캐릭터 참조)은 이 그림을 Character & Style 대신 NovelAI의 Character 참조로 보내므로 그림은 캐릭터의 정체성과 옷차림을 전달하고, 프롬프트의 스타일 태그가 그림체를 정합니다. 캐릭터의 옷장에서 의상을 생성할 때 보내는 아바타 그림과 Otome Hearth 같은 에이전트 패키지가 그리는 캐릭터도 이 설정을 따릅니다. 기본값은 꺼짐이며 V5에만 적용됩니다.
 
@@ -264,7 +264,7 @@ V5에서는 채팅 그림(Illustrator, 셀카, Regenerate)이 각 참조의 용�
 
 ## 이미지와 동영상 요청을 순서대로 처리하기
 
-**Queue image and video requests**(미디어 생성 요청 대기열 사용) 토글은 **Settings → Images & Video → Overall Generations**(설정 → 이미지 및 동영상 → 전체 생성)에 있습니다. 기본값은 켜짐입니다.
+**Queue image and video requests**(미디어 생성 요청 대기열 사용) 토글은 **Settings → Images & video → Overall generations**(설정 → 이미지 및 동영상 → 전체 생성)에 있습니다. 기본값은 켜짐입니다.
 
 켜져 있으면 Marinara는 이미지 작업은 이미지 계정마다, 동영상 작업은 동영상 계정마다 별도의 대기열에서 하나씩 순서대로 보냅니다. 같은 계정의 이미지와 동영상은 함께 실행될 수 있습니다. 이미지나 동영상을 요청하는 모든 기능에 적용되며, Illustrator, 트래커, 명령, Gallery, Game 에셋, Slurp 같은 다운로드한 에이전트가 모두 여기에 해당합니다. 주소와 API 키가 같은 모델 두 개는 대기열을 공유합니다. 서로 다른 계정은 여전히 동시에 실행됩니다. NovelAI는 작업 사이에 짧게 쉬기도 하며, NovelAI가 바쁘다고 응답하면 Marinara는 기다렸다가 두 번 더 시도합니다.
 

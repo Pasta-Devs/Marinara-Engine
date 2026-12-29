@@ -192,7 +192,7 @@ Keep combat pacing rules in effect.
 - stickyまたはcooldownが適用されている間、その文は尋ねられず、**Decision statements per turn**(ターンごとの判定文の数)にも数えられません。
 - `decision_choice:`では、stickyは選ばれた選択肢を保持し、cooldownの間はすべての比較が偽になります。
 - 複数の場所に書いた同じ文は、指定された中で最も長いstickyとcooldownを使います。
-- Peek Promptは保持された回答を表示し、タイマーを進めません。
+- Peek promptは保持された回答を表示し、タイマーを進めません。
 
 **Decision**欄で起動するロアブックのエントリーには、代わりにエントリー自身の**Sticky**と**Cooldown**を使ってください。
 
@@ -253,7 +253,7 @@ Describe the new weather in a sentence.
 ```
 
 - highの文を先に、lowの文を最後に尋ねます。同じ優先順位の中では、プロンプト内の順序で決まります。
-- 上限を超えた文は、優先順位の低いものからいいえとして扱われ、Peek Promptに一覧表示されます。
+- 上限を超えた文は、優先順位の低いものからいいえとして扱われ、Peek promptに一覧表示されます。
 - 複数の場所に書いた同じ文は、指定された中で最も高い優先順位を使います。
 - プロンプト自身の判定文(プリセット、カード、ペルソナ、作者メモ)を先に計画します。ロアブックの判定文は、優先順位に関係なく、残った枠を使います。
 
@@ -298,8 +298,8 @@ Describe the new weather in a sentence.
 
 1. **Connections**パネルの**Jobs**タブで、**Decision**の横のスライダーのアイコンをクリックし、**Test**(テスト)をクリックします。アカウントのモデルの場合は、代わりにそのモデルの**Edit model**(モデルの編集)を開き、**Test provider**(プロバイダーをテスト)をクリックします。これは固定のサンプルで接続を確認するもので、自分の判定文は試しません。
 2. プロンプトに判定文を加え、真になるはずのメッセージと偽になるはずのメッセージを送ります。
-3. **Peek Prompt**で、どの分岐が送られたかを確認します。**Decision diagnostics**(Decision診断)を開き、**Test decisions**(判断をテスト)を選ぶと、返信を生成せずに新しい回答を得られます。ホスト型でのテストには料金がかかる場合があります。[判定文のテスト](../chats/peek-prompt.md#testing-decision-statements)を参照してください。
-4. 表現を調整して、もう一度テストします。実際の生成での回答を見るには、Debug Modeか[デバッグログ](../CONFIGURATION.md#logging-levels)をオンにしてください。
+3. **Peek prompt**で、どの分岐が送られたかを確認します。**Decision diagnostics**(Decision診断)を開き、**Test decisions**(判断をテスト)を選ぶと、返信を生成せずに新しい回答を得られます。ホスト型でのテストには料金がかかる場合があります。[判定文のテスト](../chats/peek-prompt.md#testing-decision-statements)を参照してください。
+4. 表現を調整して、もう一度テストします。実際の生成での回答を見るには、Debug modeか[デバッグログ](../CONFIGURATION.md#logging-levels)をオンにしてください。
 
 <a id="limits-and-cost"></a>
 
@@ -349,7 +349,7 @@ Marinaraは通常、同じターンと同じDecisionモデルに対する正常�
 4. 計画の段階の判定文が多すぎて、枠を超えています。
 5. 回答はしているものの、しきい値に届いていません。たいていは表現が原因です。
 
-**Test**または**Test provider**の結果を確認し、**Peek Prompt**で実際に送られた分岐を見てください。Peek Promptには、まだ回答のない判定文が一覧表示され、それらはいいえとして扱われます。ログレベルをdebugにすると、各判定文、その回答、はいとして扱われたかどうかが記録されます。[ログレベル](../CONFIGURATION.md#logging-levels)を参照してください。プリセットの構造が問題になることはまれです。たいていは判定文の表現か、プロンプトに毎回必要なテキストを分岐に入れたことが原因です。
+**Test**または**Test provider**の結果を確認し、**Peek prompt**で実際に送られた分岐を見てください。Peek promptには、まだ回答のない判定文が一覧表示され、それらはいいえとして扱われます。ログレベルをdebugにすると、各判定文、その回答、はいとして扱われたかどうかが記録されます。[ログレベル](../CONFIGURATION.md#logging-levels)を参照してください。プリセットの構造が問題になることはまれです。たいていは判定文の表現か、プロンプトに毎回必要なテキストを分岐に入れたことが原因です。
 
 ## 関連ガイド
 

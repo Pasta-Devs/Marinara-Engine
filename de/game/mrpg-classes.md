@@ -1,4 +1,4 @@
-# Game Mode: MRPG-Klassen
+# Game mode: MRPG-Klassen
 
 Jedes neue Spiel nutzt **MRPG**-Klassen (Marinara RPG), auch Spiele aus einer Experience. Jedes Partymitglied hat eine Klasse, steigt durch gewonnene Kämpfe auf und schaltet im Lauf seiner Entwicklung neue Klassen frei. Diese Seite ist die Anleitung für Spieler: wie du eine Klasse wählst, was die Werte bedeuten, wie Stufen und Beförderungen funktionieren und wie der Charakterbogen aufgebaut ist.
 
@@ -117,9 +117,9 @@ Ein Charakter nutzt nur die Fertigkeiten seiner aktiven Klasse sowie bis zu vier
 
 ## Der Charakterbogen
 
-Öffne den Bogen eines Partymitglieds über **Character Profiles** (Charakterprofile). Er hat vier Tabs:
+Öffne den Bogen eines Partymitglieds über **Character profiles** (Charakterprofile). Er hat vier Tabs:
 
-- **Status**: Stufe, Erfahrung, die aktive Klasse, die Werte einschließlich der Ausrüstungsboni und HP, MP und Stamina zu Kampfbeginn. **Reihe** legt fest, ob der Charakter in Turn-Based-Kämpfen in der vorderen oder hinteren Reihe steht; jede Klasse hat eine Standardreihe.
+- **Status**: Stufe, Erfahrung, die aktive Klasse, die Werte einschließlich der Ausrüstungsboni und HP, MP und Stamina zu Kampfbeginn. **Reihe** legt fest, ob der Charakter in Turn-based-Kämpfen in der vorderen oder hinteren Reihe steht; jede Klasse hat eine Standardreihe.
 - **Classes**: die beiden Bäume und alle Klassen darin, einschließlich ihrer Freischaltung, Voraussetzungen und Beförderungen.
 - **Skills**: die Fertigkeiten der aktiven Klasse und die mitgeführten Fertigkeiten mit ihren Kosten.
 - **Ausrüstung**: ein Platz für **Waffe**, einer für **Rüstung** und zwei für **Zubehör**. Sie werden mit Gegenständen gefüllt, welche die Party trägt und die Klasse nutzen kann. Jedes Stück zeigt vor dem Anlegen seine Werte. Ist der Waffen- oder Rüstungsplatz leer, kämpft der Charakter mit der Standardausrüstung seiner Klasse für seine Stufe.
@@ -142,7 +142,7 @@ Proben außerhalb eines Kampfes nutzen die MRPG-Werte des Charakters, die ihm se
 
 **Wer zu einem laufenden Spiel stößt.** Ein Gefährte, der nach Spielbeginn zur Party stößt, beginnt auf der Stufe, die der Game Master vorgibt. Die meisten starten auf einer niedrigen Stufe, ein erfahrener Kämpfer vielleicht nahe an der Stufe der Party. Der Game Master kann einem talentierten Neuzugang außerdem bei manchen Werten schnelleres Wachstum geben, damit er aufholt, oder einem bereits fähigen Neuzugang von Anfang an bessere Werte. Legt der Game Master keine Stufe fest, beginnt der Neuzugang auf Stufe 1.
 
-**Gäste in einem geteilten Spiel.** Geteilte Spiele sind ausgeschaltet, solange der Serverbesitzer Multiplayer nicht einschaltet. Siehe [Multiplayer](../settings/multiplayer.md). Jeder Gast erstellt beim Beitritt zum Raum seinen eigenen Charakter: einen Namen, eine Beschreibung, ein **Charakterkonzept** für den Game Master und dieselbe Auswahl unter **Game Mode** wie auf einer Karte (Startbaum, starke Werte und schwacher Wert). Wenn du eine deiner Personas auswählst, werden diese Angaben daraus übernommen. Im Konzept erklärst du dem Game Master, wer dein Charakter ist und wie du möchtest, dass er in die Geschichte kommt. Der Game Master fügt den Charakter in die Geschichte ein und wählt seinen Schwesterbaum.
+**Gäste in einem geteilten Spiel.** Geteilte Spiele sind ausgeschaltet, solange der Serverbesitzer Multiplayer nicht einschaltet. Siehe [Multiplayer](../settings/multiplayer.md). Jeder Gast erstellt beim Beitritt zum Raum seinen eigenen Charakter: einen Namen, eine Beschreibung, ein **Charakterkonzept** für den Game Master und dieselbe Auswahl unter **Game mode** wie auf einer Karte (Startbaum, starke Werte und schwacher Wert). Wenn du eine deiner Personas auswählst, werden diese Angaben daraus übernommen. Im Konzept erklärst du dem Game Master, wer dein Charakter ist und wie du möchtest, dass er in die Geschichte kommt. Der Game Master fügt den Charakter in die Geschichte ein und wählt seinen Schwesterbaum.
 
 - **Ein neues Spiel.** Alle, Gastgeber und Gäste, beginnen auf Stufe 1.
 - **Ein laufendes Spiel.** Der Game Master bestimmt außerdem Startstufe, Wachstum und Werte des Gasts wie bei jedem anderen Neuzugang.
@@ -176,7 +176,7 @@ Während eines Kampfes wird das Upgrade nicht angeboten. Beende zuerst den Kampf
 
 ## Verwandte Anleitungen
 
-- [Game Mode: Kampf](combat.md)
-- [Game Mode: Party und NPCs](party-and-npcs.md)
-- [Game Mode: Würfel und Fertigkeitsproben](dice-and-skill-checks.md)
+- [Game mode: Kampf](combat.md)
+- [Game mode: Party und NPCs](party-and-npcs.md)
+- [Game mode: Würfel und Fertigkeitsproben](dice-and-skill-checks.md)
 - [Charakterfarben und Roleplay-Werte](../characters/colors-and-stats.md)

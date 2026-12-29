@@ -6,18 +6,18 @@
 
 スプライトには2種類あります。
 
-- **Facial Expressions**(表情)は、うれしい、悲しい、怒っているなど、気分ごとのポートレート画像です。
+- **Facial expressions**(表情)は、うれしい、悲しい、怒っているなど、気分ごとのポートレート画像です。
 - **Full-body**(全身)は、待機、歩行、戦闘の構えなど、ポーズごとの全身の画像です。
 
-スプライトが画面に表示されるのはRoleplay ModeとGame Modeで、Conversationのチャットでは表示されません。キャラクターはどのチャットでも同じスプライトを持つので、アップロードはどのモードでもできます。ペルソナにも同じ**Sprites**(スプライト)の部分があり、同じように使えます。
+スプライトが画面に表示されるのはRoleplay modeとGame modeで、Conversationのチャットでは表示されません。キャラクターはどのチャットでも同じスプライトを持つので、アップロードはどのモードでもできます。ペルソナにも同じ**Sprites**(スプライト)の部分があり、同じように使えます。
 
 ## スプライトの場所
 
 1. キャラクター(またはペルソナ)をエディターで開きます。
 2. **Images**(画像)セクションを開き、上部の**Sprites**をクリックします。
-3. 上部で、**Facial Expressions**、**Full-body**、**Clips**のいずれかのカテゴリーを選びます。
+3. 上部で、**Facial expressions**、**Full-body**、**Clips**のいずれかのカテゴリーを選びます。
 
-以下のセクションでは、**Facial Expressions**と**Full-body**を扱います。**Clips**は通話機能の一部で、通話機能をインストールすると表示されます。[Conversationの音声通話とビデオ通話](../conversation/calls.md)を参照してください。
+以下のセクションでは、**Facial expressions**と**Full-body**を扱います。**Clips**は通話機能の一部で、通話機能をインストールすると表示されます。[Conversationの音声通話とビデオ通話](../conversation/calls.md)を参照してください。
 
 <a id="upload-your-own-sprites"></a>
 
@@ -27,7 +27,7 @@ PNG、JPEG、GIF、WebP、AVIF、SVGの画像をアップロードできます�
 
 ### 1つまたは複数のスプライトをアップロードする
 
-1. **Images → Sprites**を開き、**Facial Expressions**か**Full-body**を選びます。
+1. **Images → Sprites**を開き、**Facial expressions**か**Full-body**を選びます。
 2. **Add sprites**(スプライトの追加)をクリックします。
 3. **Upload images**(画像のアップロード)をクリックし、フォルダーの中に移動してその画像を選びます。複数のファイルをまとめて選べます。
 4. **Import images**(画像のインポート)で、**Import**(インポート)をクリックします。**Cancel**(キャンセル)を押した場合は何も追加されません。
@@ -58,9 +58,9 @@ Expression Engineには、表情名(`happy`)と完全な名前(`happy_pajamas`)�
 
 スプライトをいつ、どのように表示するかは、キャラクターのエディターではなく、チャットの設定で決めます。
 
-### Roleplay Mode
+### Roleplay mode
 
-Roleplayでは、Expression Engineエージェントがスプライトの表示を担当します。エージェントとは、返信と並行して動くヘルパーです。[エージェント: チャットを支えるAIヘルパー](../agents/agents-overview.md)を参照してください。Expression Engineはメッセージごとの気分を読み取り、合う表情のスプライトを選びます。チャットに追加してください。持っていない場合は、**Agent Organizer**からインストールします。[ダウンロードできるエージェント一覧](../agents/built-in-agents.md#expression-engine)を参照してください。
+Roleplayでは、Expression Engineエージェントがスプライトの表示を担当します。エージェントとは、返信と並行して動くヘルパーです。[エージェント: チャットを支えるAIヘルパー](../agents/agents-overview.md)を参照してください。Expression Engineはメッセージごとの気分を読み取り、合う表情のスプライトを選びます。チャットに追加してください。持っていない場合は、**Agent organizer**からインストールします。[ダウンロードできるエージェント一覧](../agents/built-in-agents.md#expression-engine)を参照してください。
 
 スプライトを表示するには、次の条件をすべて満たす必要があります。
 
@@ -68,28 +68,28 @@ Roleplayでは、Expression Engineエージェントがスプライトの表示�
 - 少なくとも1人のキャラクター、またはペルソナが、スプライトの表示対象として選ばれていること。
 - スプライトの種類が1つ以上オンになっていること。
 
-**Chat Settings → Agents**(チャット設定 → エージェント)を開き、**Expression Engine**のカードを探します。
+**Chat settings → Agents**(チャット設定 → エージェント)を開き、**Expression Engine**のカードを探します。
 
-- **Sprite Source**(スプライトの種類)は、**Expressions**、**Full-body**、またはその両方です。デフォルトでは両方オンで、少なくとも1つはオンのままにする必要があります。
-- **Expression Avatars**(表情アバター)は、メッセージの小さなアバターを対応する表情のスプライトに差し替えます。デフォルトはオフで、Roleplayでのみ使えます。
+- **Sprite source**(スプライトの種類)は、**Expressions**、**Full-body**、またはその両方です。デフォルトでは両方オンで、少なくとも1つはオンのままにする必要があります。
+- **Expression avatars**(表情アバター)は、メッセージの小さなアバターを対応する表情のスプライトに差し替えます。デフォルトはオフで、Roleplayでのみ使えます。
 - **Only show active sprites**(アクティブなスプライトだけを表示)は、直近に完了した結果に登場するキャラクターだけを表示し、次の結果ができるまで今のスプライトを表示したままにします。
 
-### Game Mode
+### Game mode
 
-Game Modeでは、話しているキャラクターや戦っているキャラクターの全身スプライトが自動で表示されます。Expression Engineは必要なく、そのキャラクターの全身スプライトがあれば十分です。[Game Mode: はじめに](../game/getting-started.md)を参照してください。
+Game modeでは、話しているキャラクターや戦っているキャラクターの全身スプライトが自動で表示されます。Expression Engineは必要なく、そのキャラクターの全身スプライトがあれば十分です。[Game mode: はじめに](../game/getting-started.md)を参照してください。
 
 自分のキャラクターカードのどれかとまったく同じ名前のNPCには、パーティーに加わっていなくても、そのカードのスプライトが表示されます。これは、その名前のカードが1枚だけの場合に限られます。ゲーム自身のキャラクターとしてパーティーにいるNPCには、スプライトが表示されません。[パーティーメンバーの加入と離脱](../game/party-and-npcs.md#recruit-and-remove-party-members)を参照してください。
 
 ### スプライトの移動とサイズ変更
 
-スプライトの表示対象をオンにすると、**Expression Engine**のカードに**Sprite Layout**(スプライトの配置)が表示されます。
+スプライトの表示対象をオンにすると、**Expression Engine**のカードに**Sprite layout**(スプライトの配置)が表示されます。
 
 1. **Arrange**(配置)をクリックし、各スプライトを好きな位置へドラッグします。
 2. **Done**(完了)をクリックします。
 
-**Reset**(リセット)は、自分で決めた位置を消して自動配置に戻します。**Default Side**(デフォルトの表示位置)は**Left**か**Right**で、最初はLeftです。ここを変えると、現在の配置の左右が入れ替わります。**Apply to**(適用対象)では、配置をすべてのキャラクターに設定するか、1人のキャラクターに設定するかを選べます。
+**Reset**(リセット)は、自分で決めた位置を消して自動配置に戻します。**Default side**(デフォルトの表示位置)は**Left**か**Right**で、最初はLeftです。ここを変えると、現在の配置の左右が入れ替わります。**Apply to**(適用対象)では、配置をすべてのキャラクターに設定するか、1人のキャラクターに設定するかを選べます。
 
-サイズと透け具合は、4つのスライダーで決めます。**Expression Size**と**Full-body Size**は5%から200%まで、**Expression Opacity**と**Full-body Opacity**は0%から100%までです。サイズと不透明度の初期値は、どれも100%です。
+サイズと透け具合は、4つのスライダーで決めます。**Expression size**と**Full-body size**は5%から200%まで、**Expression opacity**と**Full-body opacity**は0%から100%までです。サイズと不透明度の初期値は、どれも100%です。
 
 <a id="generate-sprites-with-ai"></a>
 
@@ -97,13 +97,13 @@ Game Modeでは、話しているキャラクターや戦っているキャラ�
 
 始める前に: 画像生成用の接続を追加してください。アニメーションするスプライトには、動画用の接続も必要です。[AIプロバイダーへの接続](../connections/connecting-to-a-provider.md)を参照してください。
 
-1. **Add sprites**を開き、**Generate Sprite**(スプライトの生成)をクリックします。**Generate Sprites**ウィンドウが開きます。
-2. 上部でソースを選びます。**Expressions (Portrait)**(ポートレートの表情)か**Full-body**です。
-3. **Image Generation Connection**(画像生成の接続)を選びます。
-4. 必要に応じて**Reference Images**(参照画像)を追加するか、チェックボックスにチェックを入れて現在のアバターや[Character Sheet](#character-sheet)を参照画像として使います。送る画像は最大4枚で、チェックを入れた項目はそれぞれ1枚と数えます。キャラクターにすでにスプライトがある場合は、**Use a saved sprite as a reference image**(保存済みのスプライトを参照画像として使う)がオンになります。通常の表情(neutralがあればそれ)がリクエストに添付され、新しいスプライトの見た目が既存のものに揃います。
-5. **Appearance Description**(外見の説明)を書きます。**Use the character sheet as a reference**(キャラクターシートを参照として使う)にチェックを入れた場合を除き、必須です。
-6. 必要に応じて**Transparent sprite background**(スプライトの透過背景)をオンにします。Marinaraが背景を透明にします。背景が透明な画像を描けるモデルには透明な背景を要求し、描かれたままの輪郭を保ちます。それ以外のモデルでは、**Appearance Description**の色とは異なる単色のグリーン、マゼンタ、シアンのいずれかで背景を描き、Marinaraが背景を取り除きます。チェックボックスの下の行に、どちらが適用されるかが表示されます。どのモデルが透明な背景を描けるかは、接続で設定します。[透過背景](../media/image-providers.md#transparent-backgrounds)を参照してください。
-7. **Expression Count**(表情の数)、全身の場合は**Pose Count**(ポーズの数)を設定し、作る表情やポーズを選びます。
+1. **Add sprites**を開き、**Generate sprite**(スプライトの生成)をクリックします。**Generate sprites**ウィンドウが開きます。
+2. 上部でソースを選びます。**Expressions (portrait)**(ポートレートの表情)か**Full-body**です。
+3. **Image generation connection**(画像生成の接続)を選びます。
+4. 必要に応じて**Reference images**(参照画像)を追加するか、チェックボックスにチェックを入れて現在のアバターや[Character sheet](#character-sheet)を参照画像として使います。送る画像は最大4枚で、チェックを入れた項目はそれぞれ1枚と数えます。キャラクターにすでにスプライトがある場合は、**Use a saved sprite as a reference image**(保存済みのスプライトを参照画像として使う)がオンになります。通常の表情(neutralがあればそれ)がリクエストに添付され、新しいスプライトの見た目が既存のものに揃います。
+5. **Appearance description**(外見の説明)を書きます。**Use the character sheet as a reference**(キャラクターシートを参照として使う)にチェックを入れた場合を除き、必須です。
+6. 必要に応じて**Transparent sprite background**(スプライトの透過背景)をオンにします。Marinaraが背景を透明にします。背景が透明な画像を描けるモデルには透明な背景を要求し、描かれたままの輪郭を保ちます。それ以外のモデルでは、**Appearance description**の色とは異なる単色のグリーン、マゼンタ、シアンのいずれかで背景を描き、Marinaraが背景を取り除きます。チェックボックスの下の行に、どちらが適用されるかが表示されます。どのモデルが透明な背景を描けるかは、接続で設定します。[透過背景](../media/image-providers.md#transparent-backgrounds)を参照してください。
+7. **Expression count**(表情の数)、全身の場合は**Pose count**(ポーズの数)を設定し、作る表情やポーズを選びます。
 8. 任意、表情の場合: **Flag faces that don't match their expression**(指定の表情に合わない顔に印を付ける)にチェックを入れます。[画像を読み取れる判定モデル](../connections/decision-models.md#features-that-look-at-pictures)が描画後の顔を1つずつ確認し、指定の表情に見えない可能性がある顔に**Check**(確認)の印を付けます。チェックを外したり、描き直したりできます。顔ごとに少し時間がかかります。対応するモデルがない場合、このチェックボックスはグレー表示になります。
 9. **Generate**(生成)をクリックします。
 
@@ -115,13 +115,13 @@ Game Modeでは、話しているキャラクターや戦っているキャラ�
 
 ### アニメーションするポートレート
 
-**Expressions (Portrait)**のソースでは、**Generate animated portraits**(アニメーションするポートレートを生成)を使うと、短い動画クリップを作り、それぞれをループするGIFスプライトに変換します。GIFは、短いアニメーションを再生する画像ファイルです。この機能は、画像用の接続ではなく動画用の接続を使います。[アニメーション表情](../media/animated-expressions.md)を参照してください。
+**Expressions (portrait)**のソースでは、**Generate animated portraits**(アニメーションするポートレートを生成)を使うと、短い動画クリップを作り、それぞれをループするGIFスプライトに変換します。GIFは、短いアニメーションを再生する画像ファイルです。この機能は、画像用の接続ではなく動画用の接続を使います。[アニメーション表情](../media/animated-expressions.md)を参照してください。
 
 ## スプライトの背景をきれいにする
 
 スプライトは、キャラクターだけが見えている状態がいちばんきれいです。生成したスプライトは、モデルが対応していれば本来の透過を使います。対応していない場合、Marinaraは画像に合わせて選んだ単色の背景色をふちをぼかしながら取り除き、髪や布などの半透明な部分に残ったその色も落とします。以前の白背景のスプライトも引き続き使えます。
 
-すでに背景が透明な画像には、再び背景除去を行いません。きれいな輪郭がぼけるだけだからです。背景が透明な画像を描けるモデルが、透明でない背景の画像を返した場合、Marinaraは描かれたままの画像を残し、確認の手順でそのことを知らせます。**Apply Cleanup**(背景除去を適用)をクリックして背景を取り除くか、画像をそのまま残してください。
+すでに背景が透明な画像には、再び背景除去を行いません。きれいな輪郭がぼけるだけだからです。背景が透明な画像を描けるモデルが、透明でない背景の画像を返した場合、Marinaraは描かれたままの画像を残し、確認の手順でそのことを知らせます。**Apply cleanup**(背景除去を適用)をクリックして背景を取り除くか、画像をそのまま残してください。
 
 ### スプライトを1枚ずつ手作業できれいにする
 
@@ -130,11 +130,11 @@ Game Modeでは、話しているキャラクターや戦っているキャラ�
 ### 複数のスプライトをまとめてきれいにする
 
 1. **Select**(選択)をクリックしてスプライトを選びます。
-2. **Clean Backgrounds**(背景のクリーンアップ)をクリックします。
+2. **Clean backgrounds**(背景のクリーンアップ)をクリックします。
 3. **Cleanup strength**(クリーンアップの強さ)スライダーを、**Soft**から**Aggressive**まで、0から100の範囲で設定します。初期値は35です。値を大きくすると背景をより多く取り除きますが、キャラクター側まで削れることがあります。
 4. **Clean N sprites**(N個のスプライトの背景を除去)をクリックします(Nは選んだ数です)。
 
-Marinaraは安全のためにコピーを残します。「Last cleanup has a restore point」という行と**Undo Cleanup**(クリーンアップの取り消し)が表示されます。クリックすると、影響を受けたスプライトがすべて元に戻ります。
+Marinaraは安全のためにコピーを残します。「Last cleanup has a restore point」という行と**Undo cleanup**(クリーンアップの取り消し)が表示されます。クリックすると、影響を受けたスプライトがすべて元に戻ります。
 
 クリーンアップに対応している形式はPNG、JPG、JPEG、WEBP、AVIFです。GIFとSVGには使えません。
 
@@ -163,11 +163,11 @@ Marinaraは安全のためにコピーを残します。「Last cleanup has a re
 
 <a id="character-sheet"></a>
 
-### Character Sheet
+### Character sheet
 
-**Character Sheet**(キャラクターシート)は、**Images**セクションの上部、スプライトより上にあります。キャラクターの見た目を画像モデルに伝える画像で、複数の向きから描いたものがよく使われます。**Manage**(管理)から作成、アップロード、選択ができます。
+**Character sheet**(キャラクターシート)は、**Images**セクションの上部、スプライトより上にあります。キャラクターの見た目を画像モデルに伝える画像で、複数の向きから描いたものがよく使われます。**Manage**(管理)から作成、アップロード、選択ができます。
 
-シートの下の**Use as reference for illustrations**(イラストの参照として使う)をオンにすると、[Illustrator](../media/illustrator-agent.md)の画像、[セルフィー](../conversation/selfies.md)、クリップで、アバターの代わりにシートを送ります。Illustratorとセルフィーは、**Send Avatar References**(アバター参照を送信)がオフでもシートを送ります。クリップはこの設定に従います。画像サービスが参照画像に対応している必要があり、1枚ごとに料金がかかるサービスもあります。NovelAIではAnlasを消費します。
+シートの下の**Use as reference for illustrations**(イラストの参照として使う)をオンにすると、[Illustrator](../media/illustrator-agent.md)の画像、[セルフィー](../conversation/selfies.md)、クリップで、アバターの代わりにシートを送ります。Illustratorとセルフィーは、**Send avatar references**(アバター参照を送信)がオフでもシートを送ります。クリップはこの設定に従います。画像サービスが参照画像に対応している必要があり、1枚ごとに料金がかかるサービスもあります。NovelAIではAnlasを消費します。
 
 アバター、衣装の画像、スタンプ、絵文字、スプライトを生成するときに**Use the character sheet as a reference**にチェックを入れると、シートをもとに描きます。その場合、説明は空のままにできます。**Use as reference for illustrations**がオンのときは、このチェックが最初から入り、アバターのチェックは外れています。両方にチェックを入れることもできます。
 
@@ -186,7 +186,7 @@ Marinaraは安全のためにコピーを残します。「Last cleanup has a re
 - [キャラクターの作成と編集](creating-and-editing-characters.md)
 - [ペルソナ](personas.md)
 - [Roleplayモード: はじめに](../roleplay/getting-started.md)
-- [Game Mode: はじめに](../game/getting-started.md)
+- [Game mode: はじめに](../game/getting-started.md)
 - [Conversationの音声通話とビデオ通話](../conversation/calls.md)
 - [アニメーション表情](../media/animated-expressions.md): スプライトをループするアニメーションポートレートに変えます。
 - [2Dと3Dのアバター](../agents/avatars.md#making-an-avatar-from-a-sprite): スプライトから話す2Dアバターを作ります。

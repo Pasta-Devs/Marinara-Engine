@@ -2,7 +2,7 @@
 
 <a id="ruleset-creators-guide"></a>
 
-在打开参考文档之前，用这一页规划适合自己桌面系统的 Game Mode(游戏模式) 规则集。这里说明规则集的各部分如何配合、哪些选择最重要，以及我们转换 16 种差异很大的系统时积累的经验。要开始编写、试用和分享规则集文件，以及按阅读顺序查看参考文档，见[编写 Game Mode 规则集](writing-rulesets.md)。下面每一节都链接了它所概述的文档。
+在打开参考文档之前，用这一页规划适合自己桌面系统的 Game mode(游戏模式) 规则集。这里说明规则集的各部分如何配合、哪些选择最重要，以及我们转换 16 种差异很大的系统时积累的经验。要开始编写、试用和分享规则集文件，以及按阅读顺序查看参考文档，见[编写 Game mode 规则集](writing-rulesets.md)。下面每一节都链接了它所概述的文档。
 
 Engine 会为每次检定掷骰、应用每次人物卡变更，还能按你的规则运行整场战斗。设计时，填入 Engine 已经支持的机制即可。如果你的系统需要 Engine 尚未支持的功能，可以在 Engine 仓库[提交 issue](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md)，说明规则需要什么。
 
@@ -10,12 +10,12 @@ Engine 会为每次检定掷骰、应用每次人物卡变更，还能按你的�
 
 有两个概念容易混淆：
 
-- **Turn-Based** 和 **Tactical** 是_战斗样式_：前者是分前后排的菜单战斗，后者是在棋盘上的战斗。无论是否使用规则集，每场游戏都会采用其中一种。在规则集文件中，Turn-Based 样式的 ID 是 `classic`。第三种样式 **Narrated** 没有战斗界面：游戏主持人讲述战斗，不由任何规则结算。
+- **Turn-based** 和 **Tactical** 是_战斗样式_：前者是分前后排的菜单战斗，后者是在棋盘上的战斗。无论是否使用规则集，每场游戏都会采用其中一种。在规则集文件中，Turn-based 样式的 ID 是 `classic`。第三种样式 **Narrated** 没有战斗界面：游戏主持人讲述战斗，不由任何规则结算。
 - **Marinara 自身的规则**是没有规则集时游戏采用的规则。规则集会替换这些规则。
 
 ## 规则集的组成
 
-规则集是一个 JSON 文件，导入时会整体验证。较大的规则集会把目录和翻译拆分到资源包文件中。[编写 Game Mode 规则集](writing-rulesets.md)提供了入门所需的内容：
+规则集是一个 JSON 文件，导入时会整体验证。较大的规则集会把目录和翻译拆分到资源包文件中。[编写 Game mode 规则集](writing-rulesets.md)提供了入门所需的内容：
 
 - 可供复制的[示例文件](writing-rulesets.md#start-a-ruleset)，以及让编辑器提供自动补全和拼写检查的 `$schema` 行
 - [文件的组成部分](writing-rulesets.md#parts-of-the-file)：所有顶层键、大小限制和 ID 规则
@@ -68,7 +68,7 @@ GM 通过 Engine 自动教给它的人物卡命令来修改人物卡，使用的
 
 | 深度 | 编写什么 | 战斗中会发生什么 | 适合的系统 |
 | --- | --- | --- | --- |
-| 不参与 | 不写 `battle` 或 `combat` 块。 | Marinara 自身的 Turn-Based 或 Tactical 战斗自行构建参战者。人物卡不变。 | 战斗依靠叙事的系统（Fate、Blades、Trophy） |
+| 不参与 | 不写 `battle` 或 `combat` 块。 | Marinara 自身的 Turn-based 或 Tactical 战斗自行构建参战者。人物卡不变。 | 战斗依靠叙事的系统（Fate、Blades、Trophy） |
 | 借出人物卡 | 一个 `battle` 块：生命池、可选的能量池、法术位，最多 8 个技能列表。 | 使用 Marinara 的计算和骰子，但初始生命条比例与人物卡相同，结果会写回人物卡。 | 希望战斗后果能保留下来的轻量系统 |
 | 使用自己的规则 | 一个 `combat` 块。 | 每次攻击、豁免和对抗都用你的骰子结算。对手来自生物图鉴或威胁尺度，每笔消耗都会即时写入人物卡。 | 规则细致的战术系统（5e、Pathfinder、Storyteller、Genesys） |
 
@@ -82,7 +82,7 @@ GM 通过 Engine 自动教给它的人物卡命令来修改人物卡，使用的
 - **生物**：战斗会读取的生物图鉴目录，包含属性块、行动、感官和施法。**威胁尺度**让 GM 为单场战斗临时创造对手，`combat.threat.budget`(1.803) 则按每种难度的经验预算构建遭遇。
 - 目录条目上的**条目机制**：范围形状、持续区域、墙、召唤物、治愈和感官。见[规则集条目机制](ruleset-mechanics.md)。
 
-**Turn-Based 或 Tactical。**只有 `combat` 声明了 `distance`（`label`、`perCell`），且人物卡或生物提供了移动能力，按你自己的规则运行的战斗才会有棋盘。缺少这些内容时，即使选择 Tactical，游戏仍会按你的规则战斗，只是没有棋盘，需在想象中进行。如果规则依赖站位（范围、触及、夹击），就设置 `"styles": ["tactical"]`(1.379)，让使用该规则集的每场游戏都有棋盘。
+**Turn-based 或 Tactical。**只有 `combat` 声明了 `distance`（`label`、`perCell`），且人物卡或生物提供了移动能力，按你自己的规则运行的战斗才会有棋盘。缺少这些内容时，即使选择 Tactical，游戏仍会按你的规则战斗，只是没有棋盘，需在想象中进行。如果规则依赖站位（范围、触及、夹击），就设置 `"styles": ["tactical"]`(1.379)，让使用该规则集的每场游戏都有棋盘。
 
 **生物美术资源**与规则分开：[生物包](writing-creature-packs.md)（`.creatures.json`，用 Pixelforge 制作最方便）通过匹配生物 ID，在 Tactical 棋盘上绘制生物图鉴中的生物。没有美术资源的生物仍以标记表示。
 
@@ -90,7 +90,7 @@ GM 通过 Engine 自动教给它的人物卡命令来修改人物卡，使用的
 
 ## 战斗 AI：心智、性格与由谁操控对手
 
-Engine 操控所有无人控制的对手和 AI 同伴，每回合无需调用模型。它不依赖特定规则集：除了 5e，我们也在 Storyteller、Exalted、老派系统、Call of Cthulhu、GURPS 和 Genesys 的转换版本上做过测试。即使没有下列任何键，它也能工作；这些键让生物的战斗方式更符合自身特点。所有键都在[规则集条目机制](ruleset-mechanics.md)中，设计说明见 [Game Mode 战斗 AI](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)。
+Engine 操控所有无人控制的对手和 AI 同伴，每回合无需调用模型。它不依赖特定规则集：除了 5e，我们也在 Storyteller、Exalted、老派系统、Call of Cthulhu、GURPS 和 Genesys 的转换版本上做过测试。即使没有下列任何键，它也能工作；这些键让生物的战斗方式更符合自身特点。所有键都在[规则集条目机制](ruleset-mechanics.md)中，设计说明见 [Game mode 战斗 AI](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)。
 
 | 键 | 控制什么 | API |
 | --- | --- | --- |
@@ -109,7 +109,7 @@ Engine 操控所有无人控制的对手和 AI 同伴，每回合无需调用模
 
 **叙事系统。**默认由 Engine 操控普通敌人，GM 操控首领。对于通过叙事而非伤害来处理对抗的系统（Fate、Blades、Trophy、Lasers & Feelings），`gm.opposition: "game-master"` 让模型按每个对手的角色特点来操控它。只有在设置时开启了 **GM directs bosses**(由 GM 指挥首领) 的游戏中才会生效（默认开启），因为这代表玩家同意在战斗中调用模型。
 
-**没有战斗块时**，Turn-Based 和 Tactical 战斗中仍然有士气：每个非首领、非无心智的敌人都会按心智和性格获得一个 2 到 12 的分值，能够思考的敌人可能投降。遭遇的编写者可以标记一方的 `leader`。
+**没有战斗块时**，Turn-based 和 Tactical 战斗中仍然有士气：每个非首领、非无心智的敌人都会按心智和性格获得一个 2 到 12 的分值，能够思考的敌人可能投降。遭遇的编写者可以标记一方的 `leader`。
 
 **队伍性格。**游戏开始时，每个队员都会根据其 Description(描述) 获得一种性格，之后只会在会话结束回顾时因故事原因而改变。AI 同伴按此性格战斗。规则集不设置性格，但 GM 文本可以参考它。
 
@@ -118,7 +118,7 @@ Engine 操控所有无人控制的对手和 AI 同伴，每回合无需调用模
 
 有三种机制可以在不另建分支的情况下修改规则集。玩家选择的变体使用层，属于某次冒险的内容使用叠加层，改变人物卡结构时使用迁移。
 
-**层**（`layers`，最多 12 个）是 New Game(新游戏) 设置向导中的开关，在该局游戏的整个生命周期内固定不变。层只能缩小或替换规则集已有的内容，或添加文本，不能添加规则：
+**层**（`layers`，最多 12 个）是 New game(新游戏) 设置向导中的开关，在该局游戏的整个生命周期内固定不变。层只能缩小或替换规则集已有的内容，或添加文本，不能添加规则：
 
 - 追加 GM 指引（`gm.guidance`、`gm.worldGuidance`；每层 4,000 个字符）；
 - 从枚举字段中移除值、替换难度阶梯，或通过声明的过滤器隐藏目录条目；
@@ -223,7 +223,7 @@ Marinara-Agents 中的 [ruleset-5e-2014 包](https://github.com/Pasta-Devs/Marin
 
 ## 相关指南
 
-- [编写 Game Mode 规则集](writing-rulesets.md)
-- [Game Mode 架构](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-mode-architecture.md)，用于修改 Engine 的规则代码
-- [Game Mode 战斗 AI](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)
+- [编写 Game mode 规则集](writing-rulesets.md)
+- [Game mode 架构](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-mode-architecture.md)，用于修改 Engine 的规则代码
+- [Game mode 战斗 AI](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)
 - [使用规则集游玩](../game/rulesets.md)

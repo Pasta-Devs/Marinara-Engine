@@ -1,10 +1,10 @@
-# Game Mode：按规则集战斗
+# Game mode：按规则集战斗
 
-有些规则集（如 5e (SRD 5.1)）会用自身规则结算整场战斗，而不只是向 Marinara 的战斗系统提供几个数值。本指南介绍这类战斗是什么样子，以及怎么进行你的回合。采用 Marinara 自身规则的游戏，见 [Game Mode：战斗](combat.md)。要选择规则集，见[使用规则集游玩](rulesets.md)。
+有些规则集（如 5e (SRD 5.1)）会用自身规则结算整场战斗，而不只是向 Marinara 的战斗系统提供几个数值。本指南介绍这类战斗是什么样子，以及怎么进行你的回合。采用 Marinara 自身规则的游戏，见 [Game mode：战斗](combat.md)。要选择规则集，见[使用规则集游玩](rulesets.md)。
 
 这类战斗不由你发起。和任何游戏一样，游戏主持人（GM）会在剧情需要时发起战斗。Marinara 根据队伍的人物卡和规则集的生物构建战斗，也可以采用 GM 用规则集术语描述的对手。
 
-> **注意：** 如果 **Combat Preference**(战斗偏好) 是 **Narrated**(叙述式战斗)，就不会开始规则集战斗。GM 会在剧情中讲述战斗。见 [Narrated 战斗](combat.md#narrated-battles)。
+> **注意：** 如果 **Combat preference**(战斗偏好) 是 **Narrated**(叙述式战斗)，就不会开始规则集战斗。GM 会在剧情中讲述战斗。见 [Narrated 战斗](combat.md#narrated-battles)。
 
 ## 战斗界面
 
@@ -117,7 +117,7 @@
 
 ## 在战场上
 
-规则集可以规定战场上一格代表多远的距离，单位可以是英尺、步数或它自己的单位。若有此规定，且游戏的 **Combat Preference**(战斗偏好) 为 **Tactical**(网格战斗)，战斗就在战场上进行：使用与 Marinara 自身的[战术战斗](combat.md#tactical-battles-and-terrain)相同的生成棋盘、地形和部署。没有规定距离的规则集，以及设为 **Turn-Based**(回合制) 的游戏，作战时不使用位置，任何人都可以把任何人选为目标。
+规则集可以规定战场上一格代表多远的距离，单位可以是英尺、步数或它自己的单位。若有此规定，且游戏的 **Combat preference**(战斗偏好) 为 **Tactical**(网格战斗)，战斗就在战场上进行：使用与 Marinara 自身的[战术战斗](combat.md#tactical-battles-and-terrain)相同的生成棋盘、地形和部署。没有规定距离的规则集，以及设为 **Turn-based**(回合制) 的游戏，作战时不使用位置，任何人都可以把任何人选为目标。
 
 在战场上，一切都由规则集自身的数值决定：
 
@@ -144,7 +144,7 @@
 
 ## 相关指南
 
-- [Game Mode：使用规则集游玩](rulesets.md)
-- [Game Mode：战斗](combat.md)
-- [Game Mode：骰子与技能检定](dice-and-skill-checks.md)
-- [编写 Game Mode 规则集](../extending/writing-rulesets.md)
+- [Game mode：使用规则集游玩](rulesets.md)
+- [Game mode：战斗](combat.md)
+- [Game mode：骰子与技能检定](dice-and-skill-checks.md)
+- [编写 Game mode 规则集](../extending/writing-rulesets.md)

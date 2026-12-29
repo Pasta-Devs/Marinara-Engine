@@ -4,13 +4,13 @@ Un outil personnalisé (aussi appelé fonction) permet à l'IA d'exécuter une p
 
 L'appel de fonctions, c'est quand l'IA demande à l'application d'exécuter une action, puis utilise le résultat dans sa réponse. Marinara fournit déjà des outils intégrés, comme les jets de dés, la recherche dans les lorebooks et la mise à jour de l'état du jeu. Tes outils personnalisés fonctionnent à côté d'eux. Un outil personnalisé n'est pas rattaché à une fiche de personnage. Tu l'actives pour un chat, ou tu le rattaches à un agent (une aide qui tourne en parallèle de ton chat).
 
-> **Remarque :** les outils exigent une connexion qui les prend en charge. Les connexions par abonnement Claude et Grok ignorent les définitions d'outils : **Chat Settings** (réglages du chat) affiche donc un avis et désactive les contrôles des outils pour elles. Les commandes textuelles et les balises de dés fonctionnent toujours.
+> **Remarque :** les outils exigent une connexion qui les prend en charge. Les connexions par abonnement Claude et Grok ignorent les définitions d'outils : **Chat settings** (réglages du chat) affiche donc un avis et désactive les contrôles des outils pour elles. Les commandes textuelles et les balises de dés fonctionnent toujours.
 
 ## Créer un outil
 
-Avant de commencer, ouvre le panneau **Presets** depuis la barre du haut. Les outils se trouvent dans son onglet **Tools** (outils). Si tu ouvres Marinara depuis un autre appareil, enregistre d'abord le secret d'administration dans **Settings → Advanced → Server & Updates → Admin Access** (Paramètres → Avancé → Serveur et mises à jour → Accès administrateur). Il doit correspondre au `ADMIN_SECRET` du serveur ; consulte la [Référence de configuration du serveur](../CONFIGURATION.md).
+Avant de commencer, ouvre le panneau **Presets** depuis la barre du haut. Les outils se trouvent dans son onglet **Tools** (outils). Si tu ouvres Marinara depuis un autre appareil, enregistre d'abord le secret d'administration dans **Settings → Advanced → Server & updates → Admin access** (Paramètres → Avancé → Serveur et mises à jour → Accès administrateur). Il doit correspondre au `ADMIN_SECRET` du serveur ; consulte la [Référence de configuration du serveur](../CONFIGURATION.md).
 
-Pour un premier essai, choisis **Static Result** (résultat fixe) : il n'a besoin de rien d'autre.
+Pour un premier essai, choisis **Static result** (résultat fixe) : il n'a besoin de rien d'autre.
 
 <a id="creating-a-tool"></a>
 
@@ -19,7 +19,7 @@ Pour un premier essai, choisis **Static Result** (résultat fixe) : il n'a besoi
 3. Saisis un nom en minuscules et en snake_case, comme `check_weather`. C'est exactement ce nom que l'IA appelle. Il commence par une lettre minuscule, puis n'emploie que des lettres minuscules, des chiffres et des tirets bas.
 4. Remplis **Description** (description). Rédige-la comme une consigne adressée à l'IA, car c'est ce texte qu'elle lit pour décider quand appeler l'outil. Exemple : `Get the current weather for a city the user names.`
 5. Ajoute les paramètres dont l'outil a besoin (voir [Ajouter des paramètres](#add-parameters)).
-6. Choisis un **Execution Type** (type d'exécution) : **Static Result**, **Webhook** ou **Script**.
+6. Choisis un **Execution type** (type d'exécution) : **Static result**, **Webhook** ou **Script**.
 7. Remplis le champ correspondant à ce type (voir [Choisir un type d'exécution](#choose-an-execution-type)).
 8. Clique sur **Save** (enregistrer). Un **Saved** vert s'affiche brièvement près du bouton.
 
@@ -34,7 +34,7 @@ Règles pour les noms et les descriptions :
 Les boutons en haut de l'onglet **Tools** sont :
 
 - **Add**, qui crée un outil
-- **Import / Export** (importer / exporter), qui ouvre la fenêtre **Import / Export Tools** (importer / exporter des outils)
+- **Import / Export** (importer / exporter), qui ouvre la fenêtre **Import / Export tools** (importer / exporter des outils)
 
 En dessous, **Search tools** (chercher des outils) recherche dans le nom et la description des outils. **More actions** (plus d'actions, **…**), juste à côté, contient **Select tools** (sélectionner des outils) et **Export tools to ZIP** (exporter les outils vers un ZIP), grisé tant que tu n'as aucun outil.
 
@@ -48,7 +48,7 @@ Fais glisser un outil par sa poignée pour réorganiser la liste. Cet ordre ne s
 
 ### Organiser les outils dans des dossiers
 
-1. Clique sur **New Folder** (nouveau dossier) et nomme le dossier.
+1. Clique sur **New folder** (nouveau dossier) et nomme le dossier.
 2. Clique sur l'icône de dossier sur la ligne d'un outil pour ouvrir **Move to folder** (déplacer vers un dossier).
 3. Choisis le dossier. Pour sortir un outil de son dossier, choisis **No folder (top level)** (aucun dossier, premier niveau).
 
@@ -70,13 +70,13 @@ Les outils sont rangés par dossier. Clique sur **Manual order** (ordre manuel) 
 
 Les paramètres sont les valeurs d'entrée que l'IA envoie quand elle appelle ton outil. Chacun a un nom, un type, un indicateur d'obligation et une description.
 
-1. Dans le groupe **Parameters** (paramètres), clique sur **Add Parameter** (ajouter un paramètre).
+1. Dans le groupe **Parameters** (paramètres), clique sur **Add parameter** (ajouter un paramètre).
 2. Saisis un nom, comme `city`.
 3. Choisis un type : `string`, `number`, `boolean`, `array` ou `object`.
 4. Active **Required** (obligatoire) si l'IA doit toujours envoyer cette valeur.
 5. Rédige une description qui indique à l'IA ce que représente la valeur, comme `The city name to look up, such as Tokyo.`
 
-Ajoute d'autres lignes avec **Add Parameter**, ou supprime une ligne avec son bouton moins. Une ligne dont le nom est vide est écartée à l'enregistrement.
+Ajoute d'autres lignes avec **Add parameter**, ou supprime une ligne avec son bouton moins. Une ligne dont le nom est vide est écartée à l'enregistrement.
 
 Si l'IA ne semble jamais appeler un outil importé, ses paramètres sont peut-être invalides : l'application ignore alors l'outil sans te prévenir. Supprime les paramètres et ajoute-les de nouveau à la main.
 
@@ -84,13 +84,13 @@ Si l'IA ne semble jamais appeler un outil importé, ses paramètres sont peut-ê
 
 ## Choisir un type d'exécution
 
-### Static Result
+### Static result
 
-Un outil **Static Result** renvoie le même texte à chaque fois. Il n'a besoin d'aucun service extérieur. Sa carte indique **Returns a fixed string when called.**
+Un outil **Static result** renvoie le même texte à chaque fois. Il n'a besoin d'aucun service extérieur. Sa carte indique **Returns a fixed string when called.**
 
-Le seul champ est **Static Result**, une zone de texte multiligne. Si tu le laisses vide, l'outil renvoie `OK`.
+Le seul champ est **Static result**, une zone de texte multiligne. Si tu le laisses vide, l'outil renvoie `OK`.
 
-Exemple : un outil nommé `store_hours`, sans paramètre, avec ce **Static Result** :
+Exemple : un outil nommé `store_hours`, sans paramètre, avec ce **Static result** :
 
 ```text
 We are open Monday to Friday, 9am to 5pm. We are closed on weekends.
@@ -139,11 +139,11 @@ Les outils de type script sont désactivés par défaut. Si ton serveur ne les a
 CUSTOM_TOOL_SCRIPT_ENABLED=true
 ```
 
-Quand l'application mobile fait tourner Marinara sur le téléphone lui-même, active plutôt **Run custom script tools** (exécuter les outils de script personnalisés) dans **Settings → Advanced → Custom Script Tools** (Paramètres → Avancé → Outils de script personnalisés). C'est pris en compte immédiatement.
+Quand l'application mobile fait tourner Marinara sur le téléphone lui-même, active plutôt **Run custom script tools** (exécuter les outils de script personnalisés) dans **Settings → Advanced → Custom script tools** (Paramètres → Avancé → Outils de script personnalisés). C'est pris en compte immédiatement.
 
-Le seul champ est **Script Body** (corps du script). Le script lit `args` (les valeurs envoyées par l'IA) et doit faire un `return` d'un résultat. `JSON`, `Math` et `Date` sont disponibles.
+Le seul champ est **Script body** (corps du script). Le script lit `args` (les valeurs envoyées par l'IA) et doit faire un `return` d'un résultat. `JSON`, `Math` et `Date` sont disponibles.
 
-Exemple : un outil nommé `add_numbers` avec deux paramètres numériques obligatoires, `x` et `y`, et ce **Script Body** :
+Exemple : un outil nommé `add_numbers` avec deux paramètres numériques obligatoires, `x` et `y`, et ce **Script body** :
 
 ```js
 const result = args.x + args.y;
@@ -169,7 +169,7 @@ Les outils **Webhook** et **Script** peuvent recevoir des données de chat suppl
 - le mode du chat
 - le nom du persona actif et les noms des personnages
 - les variables de chat enregistrées
-- en Game Mode, l'état du jeu
+- en Game mode, l'état du jeu
 
 Un outil peut ainsi personnaliser son résultat sans que l'IA ait à transmettre toutes ces données.
 
@@ -177,35 +177,35 @@ Un outil peut ainsi personnaliser son résultat sans que l'IA ait à transmettre
 
 Créer un outil ne suffit pas à ce que l'IA s'en serve. Tu dois aussi activer l'usage des outils pour le chat.
 
-1. Ouvre un chat, puis **Chat Settings**.
-2. Ouvre la section **Function Calling** (appel de fonctions, icône de clé à molette).
-3. Active **Enable Tool Use** (autoriser l'usage des outils). Sa description indique **Allow AI to call functions (dice rolls, game state, etc.)**. Il est désactivé par défaut dans un nouveau chat.
+1. Ouvre un chat, puis **Chat settings**.
+2. Ouvre la section **Function calling** (appel de fonctions, icône de clé à molette).
+3. Active **Enable tool use** (autoriser l'usage des outils). Sa description indique **Allow AI to call functions (dice rolls, game state, etc.)**. Il est désactivé par défaut dans un nouveau chat.
 4. Vérifie que ça marche : pose à l'IA une question à laquelle ton outil répond, comme "What are your store hours?" pour l'exemple `store_hours`. La réponse devrait utiliser le texte de l'outil.
 
-Quand **Enable Tool Use** est activé et qu'aucun outil n'est ajouté en dessous, le chat peut utiliser tous les outils activés globalement qu'il prend en charge : les outils intégrés, plus chaque outil personnalisé dont l'interrupteur est activé dans l'onglet **Tools** et dont le dossier est actif. Les chats Game exigent aussi **Let the GM search lore** (laisser le GM rechercher dans le lore) pour `search_lorebook`.
+Quand **Enable tool use** est activé et qu'aucun outil n'est ajouté en dessous, le chat peut utiliser tous les outils activés globalement qu'il prend en charge : les outils intégrés, plus chaque outil personnalisé dont l'interrupteur est activé dans l'onglet **Tools** et dont le dossier est actif. Les chats Game exigent aussi **Let the GM search lore** (laisser le GM rechercher dans le lore) pour `search_lorebook`.
 
-> **Note :** Quelques outils intégrés restent désactivés tant que tu ne les coches pas, même quand **Enable Tool Use** est activé. C'est le cas de `web_fetch`, qui laisse l'IA choisir l'adresse web à lire. Les outils Spotify fonctionnent de la même façon.
+> **Note :** Quelques outils intégrés restent désactivés tant que tu ne les coches pas, même quand **Enable tool use** est activé. C'est le cas de `web_fetch`, qui laisse l'IA choisir l'adresse web à lire. Les outils Spotify fonctionnent de la même façon.
 
 Pour limiter un chat à une sélection :
 
-1. Clique sur **Add Functions** (ajouter des fonctions). Un sélecteur s'ouvre, avec un champ de recherche qui ne compare que les noms d'outils.
+1. Clique sur **Add functions** (ajouter des fonctions). Un sélecteur s'ouvre, avec un champ de recherche qui ne compare que les noms d'outils.
 2. Coche les outils voulus. La liste mélange outils intégrés et outils personnalisés. Chaque coche s'applique aussitôt.
 
-Dès que tu ajoutes des outils, seuls ces outils fonctionnent dans ce chat. **New Custom Function** (nouvelle fonction personnalisée), à côté de **Add Functions**, ouvre l'éditeur d'outil.
+Dès que tu ajoutes des outils, seuls ces outils fonctionnent dans ce chat. **New custom function** (nouvelle fonction personnalisée), à côté de **Add functions**, ouvre l'éditeur d'outil.
 
 Les chats Game peuvent utiliser une connexion séparée pour planifier les outils. Consulte [Planification facultative des outils et recherches dans le lore](../game/getting-started.md#optional-tool-planning-and-lore-searches) pour connaître son coût et son fonctionnement.
 
-Si ça n'a pas marché : vérifie que **Enable Tool Use** est activé, que l'outil figure dans la liste du chat si tu as ajouté des outils précis, et que l'interrupteur de l'outil est activé dans l'onglet **Tools** et que son dossier est actif. Une **Description** plus claire et des descriptions de paramètres plus claires aident l'IA à décider quand l'appeler.
+Si ça n'a pas marché : vérifie que **Enable tool use** est activé, que l'outil figure dans la liste du chat si tu as ajouté des outils précis, et que l'interrupteur de l'outil est activé dans l'onglet **Tools** et que son dossier est actif. Une **Description** plus claire et des descriptions de paramètres plus claires aident l'IA à décider quand l'appeler.
 
 ## Rattacher des outils à un agent
 
 Tu peux aussi confier un outil à un agent plutôt qu'à un chat.
 
 1. Ouvre le panneau **Agents** et ouvre un agent.
-2. Ouvre son groupe **Tools / Function Calling** (outils / appel de fonctions).
+2. Ouvre son groupe **Tools / Function calling** (outils / appel de fonctions).
 3. Active les outils que cet agent peut utiliser.
 
-Tu dois quand même activer **Enable Tool Use** dans la section **Function Calling** du chat. Le pied de page de l'éditeur d'agent te le rappelle. Pour les agents en général, consulte [Créer des agents personnalisés](../agents/custom-agents.md).
+Tu dois quand même activer **Enable tool use** dans la section **Function calling** du chat. Le pied de page de l'éditeur d'agent te le rappelle. Pour les agents en général, consulte [Créer des agents personnalisés](../agents/custom-agents.md).
 
 ## Exporter et importer des outils
 

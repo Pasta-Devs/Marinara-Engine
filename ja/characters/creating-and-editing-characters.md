@@ -1,6 +1,6 @@
 # キャラクターの作成と編集
 
-キャラクターカードとは、AIキャラクターを定義するファイルです。どんな人物か、どんな話し方をするか、どんな見た目か、チャットがどう始まるかを収めています。カードはCharacter Editor(キャラクターエディター)で書きます。AIは返信のたびにカードの各欄を読むため、具体的で分かりやすく書くほどキャラクターの言動が安定します。
+キャラクターカードとは、AIキャラクターを定義するファイルです。どんな人物か、どんな話し方をするか、どんな見た目か、チャットがどう始まるかを収めています。カードはCharacter editor(キャラクターエディター)で書きます。AIは返信のたびにカードの各欄を読むため、具体的で分かりやすく書くほどキャラクターの言動が安定します。
 
 ## キャラクターを作る
 
@@ -10,9 +10,9 @@
 4. 丸いアバターの円をクリックして画像を追加します。この手順は省略できます。
 5. **Create character**(キャラクターを作成)をクリックします。
 
-カードは中身が空のまま保存され、Character Editorが開きます。
+カードは中身が空のまま保存され、Character editorが開きます。
 
-6. **Personality & story**(性格と物語)セクションを開き、**Description**(説明)にキャラクターがどんな人物かを書きます。続いて**Greetings & dialogue**(挨拶と会話)を開き、**First Message**(最初のメッセージ)を追加します。これがRoleplayのチャットの書き出しになります。
+6. **Personality & story**(性格と物語)セクションを開き、**Description**(説明)にキャラクターがどんな人物かを書きます。続いて**Greetings & dialogue**(挨拶と会話)を開き、**First message**(最初のメッセージ)を追加します。これがRoleplayのチャットの書き出しになります。
 7. ヘッダーの**Save**(保存)をクリックします。
 
 すでにカードのファイルを持っている場合は、代わりに**Import / Export**(インポート / エクスポート)をクリックします。[キャラクターカードのインポートとエクスポート](import-export.md)を参照してください。
@@ -23,15 +23,15 @@
 
 <a id="the-character-editor-at-a-glance"></a>
 
-## Character Editorの全体像
+## Character editorの全体像
 
-Character Editorは、チャット領域に代わってページ全体を使う作業画面です。サイドパネルにはセクションが5つのグループに分かれて並びます。すべてのセクションはスクロールできる1つのページにまとまっていて、リストのセクションをクリックするとその場所へ移動します。リスト内の各セクションには、**Needs a name**や**3 of 5**などの短い状態が表示されます。リスト上部の**Find a setting**(設定を探す)に入力すると、目的の欄があるセクションを見つけられます。狭い画面では、リストは引き出しに折りたたまれ、フォームの上のセクション名から開けます。
+Character editorは、チャット領域に代わってページ全体を使う作業画面です。サイドパネルにはセクションが5つのグループに分かれて並びます。すべてのセクションはスクロールできる1つのページにまとまっていて、リストのセクションをクリックするとその場所へ移動します。リスト内の各セクションには、**Needs a name**や**3 of 5**などの短い状態が表示されます。リスト上部の**Find a setting**(設定を探す)に入力すると、目的の欄があるセクションを見つけられます。狭い画面では、リストは引き出しに折りたたまれ、フォームの上のセクション名から開けます。
 
 | グループ | セクション |
 | --- | --- |
 | **Who they are**(どんな人物か) | **Basics**(基本情報)、**Personality & story**(性格と物語) |
 | **How they look**(見た目) | **Appearance**(外見)、**Colors**(色)、**Images**(画像) |
-| **How they talk**(話し方) | **Greetings & dialogue**(挨拶と会話)、**Player Setup**(プレイヤー設定)、**Conversation**、**Voice**(声) |
+| **How they talk**(話し方) | **Greetings & dialogue**(挨拶と会話)、**Player setup**(プレイヤー設定)、**Conversation**、**Voice**(声) |
 | **Their world**(キャラクターの世界) | **Lorebook**(ロアブック)、**Game stats**(ゲームのステータス) |
 | **Behind the scenes**(舞台裏) | **Prompts & scripts**(プロンプトとスクリプト)、**Card details**(カードの詳細) |
 
@@ -43,7 +43,7 @@ Character Editorは、チャット領域に代わってページ全体を使う�
 - **…**(**More actions**(その他の操作))メニューには、次の項目があります。
   - **Ask Professor Mari**(Prof. Mariに聞く)。このカードについてProfessor Mariに質問します。
   - **Export character**(キャラクターのエクスポート)。[キャラクターカードのインポートとエクスポート](import-export.md)を参照してください。
-  - **Update from card file…**(カードファイルから更新…)と、Card Browserから入手したカードの**Check for update**(更新を確認)。[既存のキャラクターを更新する](import-export.md#update-a-character-you-already-have)を参照してください。
+  - **Update from card file…**(カードファイルから更新…)と、Card browserから入手したカードの**Check for update**(更新を確認)。[既存のキャラクターを更新する](import-export.md#update-a-character-you-already-have)を参照してください。
   - **Move to Personas**(ペルソナに移動)。同じカードをペルソナのライブラリーへ移します。[CharactersとPersonasの間でのカードの移動](personas.md#move-a-card-between-characters-and-personas)を参照してください。
   - **Import character as persona**(ペルソナとしてインポート)。このカードを新しいペルソナにコピーします。[ペルソナ](personas.md)を参照してください。
   - **Duplicate character**(キャラクターの複製)。
@@ -58,7 +58,7 @@ Character Editorは、チャット領域に代わってページ全体を使う�
 | **Appearance**(**Wardrobe**の部分) | [ワードローブ: 衣装と変身](wardrobe.md) |
 | **Colors**と**Game stats** | [キャラクターの色とロールプレイ用ステータス](colors-and-stats.md) |
 | **Images** | [キャラクターのスプライト](sprites.md)と[キャラクターとペルソナのギャラリー](galleries.md)。下の[Images](#images)を参照してください。 |
-| **Player Setup** | [Player Setup](interactive-onboarding.md) |
+| **Player setup** | [Player setup](interactive-onboarding.md) |
 | **Conversation** | [Conversationモードのプロフィール](../conversation/profiles.md) |
 | **Lorebook** | [ロアブックをキャラクターに結び付ける](../lorebooks/linking-to-characters.md) |
 
@@ -75,7 +75,7 @@ Character Editorは、チャット領域に代わってページ全体を使う�
 - **Creator**(作成者)。カードを作った人で、共有するときのクレジットになります。
 - **Title / comment**(タイトル / コメント)。`Modern AU version`のような短いラベルで、名前の下に表示されます。
 - **Other names**(別名)。`Clark Kent, Kal-El, Mr. Kent`のように、キャラクターの愛称、フルネーム、敬称などを設定できます。複数の名前はカンマで区切り、<kbd>Enter</kbd>を押すか**Add**をクリックします。Roleplayチャットでは、これらの名前にも色を付けられます。Character Trackerは、これらの別名で追跡しているキャラクターをカードに関連付けます。[キャラクターの色](colors-and-stats.md#the-three-colors)を参照してください。
-- **Tags**(タグ)。タグ追加欄にタグを入力し、<kbd>Enter</kbd>を押すか**Add**をクリックします。複数のタグはカンマで区切ります。この欄には、ライブラリーですでに使われているタグが、よく使われているものから順に候補として表示されます。タグを1つ外すにはそのXを、すべて外すには**Remove All**(すべて削除)を使います。
+- **Tags**(タグ)。タグ追加欄にタグを入力し、<kbd>Enter</kbd>を押すか**Add**をクリックします。複数のタグはカンマで区切ります。この欄には、ライブラリーですでに使われているタグが、よく使われているものから順に候補として表示されます。タグを1つ外すにはそのXを、すべて外すには**Remove all**(すべて削除)を使います。
 - **Talkativeness**(発言頻度)。0から100パーセントまでのスライダーです。グループチャットでこのキャラクターがどのくらい発言するかを決めます。デフォルトは50パーセントです。
 
 <a id="card-tab"></a>
@@ -91,9 +91,9 @@ Character Editorは、チャット領域に代わってページ全体を使う�
 | **Personality**(性格) | 気質、話し方の癖、行動のパターン。 | あり |
 | **Backstory**(背景設定) | 生い立ちや出自、重要な人間関係。 | あり |
 | **Scenario**(シナリオ) | このキャラクターと新しくチャットを始めるときの、デフォルトの状況設定。 | あり |
-| **Public Face**(周囲に知られている情報) | カードから非公開情報を除いた内容。 | マクロや設定で指定された箇所のみ |
+| **Public face**(周囲に知られている情報) | カードから非公開情報を除いた内容。 | マクロや設定で指定された箇所のみ |
 
-**Public Face**には、そのキャラクターについてほかの登場人物が見たり知ったりできる外見、立ち居振る舞い、役割、評判、公になっている人間関係などを記入します。秘密、内心、非公開の過去、キャラクターの演じ方に関する指示は含めないでください。この欄はキャラクターカードの一部としては送られません。プロンプトでは、`{{publicFace}}`、または自分のペルソナなら`{{personaPublicFace}}`マクロを置いた場所でだけ読み取ります。[プロンプトのマクロ](../prompts/macros.md#identity-character-and-persona-macros)を参照してください。IndividualのRoleplayグループチャットでは、**Others' Public Faces**(ほかのキャラクターの公開情報)がこの欄をほかのキャラクターのターンに送信します。[Individualの追加設定](../chats/group-chats.md#more-individual-settings)を参照してください。**Characters**(キャラクター)または**Persona**(ペルソナ)のソースを**Public Face**に設定したエージェントは、カードの代わりにこの欄を読みます。[その他の設定](../agents/custom-agents.md#other-settings)を参照してください。**Send Public Faces**(公開情報を送信)がオンの場合、RoleplayのImpersonateはカードの代わりにこの欄を読みます。[Impersonateの設定](../chats/guided-and-impersonate.md#the-impersonate-settings)を参照してください。自分のペルソナについては、Roleplayチャットの**Send Public Face**(公開情報だけを送信)が、ペルソナのカードのほかの部分の代わりにこの欄を送ります。[Public Faceだけの送信](choosing-your-persona.md#send-only-your-public-face)を参照してください。
+**Public face**には、そのキャラクターについてほかの登場人物が見たり知ったりできる外見、立ち居振る舞い、役割、評判、公になっている人間関係などを記入します。秘密、内心、非公開の過去、キャラクターの演じ方に関する指示は含めないでください。この欄はキャラクターカードの一部としては送られません。プロンプトでは、`{{publicFace}}`、または自分のペルソナなら`{{personaPublicFace}}`マクロを置いた場所でだけ読み取ります。[プロンプトのマクロ](../prompts/macros.md#identity-character-and-persona-macros)を参照してください。IndividualのRoleplayグループチャットでは、**Others' public faces**(ほかのキャラクターの公開情報)がこの欄をほかのキャラクターのターンに送信します。[Individualの追加設定](../chats/group-chats.md#more-individual-settings)を参照してください。**Characters**(キャラクター)または**Persona**(ペルソナ)のソースを**Public face**に設定したエージェントは、カードの代わりにこの欄を読みます。[その他の設定](../agents/custom-agents.md#other-settings)を参照してください。**Send public faces**(公開情報を送信)がオンの場合、RoleplayのImpersonateはカードの代わりにこの欄を読みます。[Impersonateの設定](../chats/guided-and-impersonate.md#the-impersonate-settings)を参照してください。自分のペルソナについては、Roleplayチャットの**Send public face**(公開情報だけを送信)が、ペルソナのカードのほかの部分の代わりにこの欄を送ります。[Public faceだけの送信](choosing-your-persona.md#send-only-your-public-face)を参照してください。
 
 ## Appearance
 
@@ -107,7 +107,7 @@ Character Editorは、チャット領域に代わってページ全体を使う�
 - **絵に写るのがこのキャラクターだけの場合**(イラスト、自撮り写真、アバター、トラッカーのポートレート): 絵のネガティブプロンプトに入ります。
 - **ほかの画像モデルで複数のキャラクターが写る場合**: 全員に影響してしまう共有のネガティブプロンプトには入りません。それでも、Illustratorはそれらの特徴を絵に入れないようにします。
 
-Illustratorでは、これらは**Attach Card Appearance**(カードの外見情報を添付)に従います。[Illustratorエージェント](../media/illustrator-agent.md)を参照してください。
+Illustratorでは、これらは**Attach card appearance**(カードの外見情報を添付)に従います。[Illustratorエージェント](../media/illustrator-agent.md)を参照してください。
 
 <a id="images-tab"></a>
 
@@ -115,7 +115,7 @@ Illustratorでは、これらは**Attach Card Appearance**(カードの外見情
 
 **Images**セクションでは、画像に登場するキャラクターの見た目を設定できます。上部のボタンから対応する項目へ移動します。
 
-- **Character Sheet**(キャラクターシート)。キャラクターの参照画像です。**Manage**(管理)から作成、アップロード、選択ができます。シートの下の**Use as reference for illustrations**(イラストの参照として使う)をオンにすると、イラスト、セルフィー、クリップでアバターの代わりに送られます。[Character Sheet](sprites.md#character-sheet)を参照してください。
+- **Character sheet**(キャラクターシート)。キャラクターの参照画像です。**Manage**(管理)から作成、アップロード、選択ができます。シートの下の**Use as reference for illustrations**(イラストの参照として使う)をオンにすると、イラスト、セルフィー、クリップでアバターの代わりに送られます。[Character sheet](sprites.md#character-sheet)を参照してください。
 - **Selfie instructions**(自撮り写真の指示)。カメラのスタイルや表情など、Conversationでの自撮り写真に任意の指示を加えます。NoodleとSlurpでも、それぞれの設定でオンにすると使えます。[自撮り写真](../conversation/selfies.md)を参照してください。
 - **Sprites**(スプライト)。表情、全身のスプライト、通話用のクリップです。[キャラクターのスプライト](sprites.md)を参照してください。
 - **Gallery**(ギャラリー)。キャラクターに紐づけて保管する画像と動画です。[キャラクターとペルソナのギャラリー](galleries.md)を参照してください。
@@ -126,9 +126,9 @@ Illustratorでは、これらは**Attach Card Appearance**(カードの外見情
 
 **Greetings & dialogue**(挨拶と会話)セクションでは、チャットの始まり方とキャラクターの語り口を決めます。
 
-- **First Message**(最初のメッセージ)。新しいRoleplayのチャットの最初のメッセージです。ConversationとGameのチャットは、挨拶メッセージから始まりません。
-- **Alternate Greetings**(別の挨拶メッセージ)。追加の書き出しのメッセージです。Roleplayのチャットを始めるときに、どれを使うか選べます。上下のボタンで並べ替え、Xで削除します。
-- **Example Dialogue**(会話例)。キャラクターの語り口を教えるやり取りの見本です。やり取りの区切りには`<START>`を、プレースホルダーには`{{user}}`と`{{char}}`を使います。
+- **First message**(最初のメッセージ)。新しいRoleplayのチャットの最初のメッセージです。ConversationとGameのチャットは、挨拶メッセージから始まりません。
+- **Alternate greetings**(別の挨拶メッセージ)。追加の書き出しのメッセージです。Roleplayのチャットを始めるときに、どれを使うか選べます。上下のボタンで並べ替え、Xで削除します。
+- **Example dialogue**(会話例)。キャラクターの語り口を教えるやり取りの見本です。やり取りの区切りには`<START>`を、プレースホルダーには`{{user}}`と`{{char}}`を使います。
 
 ```text
 <START>
@@ -142,13 +142,13 @@ Illustratorでは、これらは**Attach Card Appearance**(カードの外見情
 
 ## 杖でカードの欄を書く
 
-**Summary**、**Description**、**Personality**、**Backstory**、**Appearance**(両方のタブ)、**Scenario**、**Public Face**、**Example Dialogue**、**First Message**、各**Alternate Greeting**の欄の上には、アイコンだけの杖のボタンがあります。ツールチップに、そのボタンが書く欄の名前が表示されます。
+**Summary**、**Description**、**Personality**、**Backstory**、**Appearance**(両方のタブ)、**Scenario**、**Public face**、**Example dialogue**、**First message**、各**Alternate greeting**の欄の上には、アイコンだけの杖のボタンがあります。ツールチップに、そのボタンが書く欄の名前が表示されます。
 
 始める前に: 動作するテキスト接続を設定してください。[AIプロバイダーへの接続](../connections/connecting-to-a-provider.md)を参照してください。
 
 1. 残したいアイデアを欄に書きます。たとえば`smart, scientist, handsome`のように入力するか、空欄のままにします。
 2. AIに参考にしてほしいほかのカードの欄を埋めます。先に保存する必要はありません。
-3. その欄の杖をクリックします。Marinaraは、入力済みの文章を出発点にして、その欄を100–300語で書くよう依頼します。Example Dialogueでは、やり取りの見本を依頼します。**First Message**と各**Alternate Greeting**では、こちらの返答を決めつけない書き出しのメッセージを1つ依頼します。**Public Face**には語数の範囲がありません。杖はカードの残りの部分から非公開情報を除いて書き直すため、長さはカードの内容に応じて変わります。**Appearance**の**Image tags**タブでは、代わりにカードの外見を1行の画像タグに変換します。[杖で画像タグを作る](#image-tags-from-the-wand)を参照してください。
+3. その欄の杖をクリックします。Marinaraは、入力済みの文章を出発点にして、その欄を100–300語で書くよう依頼します。Example dialogueでは、やり取りの見本を依頼します。**First message**と各**Alternate greeting**では、こちらの返答を決めつけない書き出しのメッセージを1つ依頼します。**Public face**には語数の範囲がありません。杖はカードの残りの部分から非公開情報を除いて書き直すため、長さはカードの内容に応じて変わります。**Appearance**の**Image tags**タブでは、代わりにカードの外見を1行の画像タグに変換します。[杖で画像タグを作る](#image-tags-from-the-wand)を参照してください。
 4. 結果を編集してから、**Save**をクリックします。
 
 杖は、**Connections**(接続)で**Agents**(エージェント)の役割を持つモデルを使います。それがない場合は、**Main**(メイン)のモデルを使います。そのモデルが失敗したときは、**If it fails**(失敗した場合)で設定したモデルが代わりに使われます。
@@ -185,12 +185,12 @@ Illustratorでは、これらは**Attach Card Appearance**(カードの外見情
 
 始める前に: 画像生成用の接続を追加してください。AIアバターのボタンは、画像生成用の接続があるときにだけ表示されます。[AIプロバイダーへの接続](../connections/connecting-to-a-provider.md)を参照してください。
 
-1. アバターのタイルにマウスを重ね、杖のボタンをクリックします。**Generate Character Avatar**ウィンドウが開きます。
-2. **Image Generation Connection**(画像生成の接続)を選びます。
-3. **Avatar Prompt**を確認または編集します。**Use for image prompts**(画像プロンプトに使用)にチェックが入り、**Appearance**の**Image tags**(画像タグ)が入力されていれば、それを初期値にします。それ以外は、**Appearance**、**Description**、**Personality**の順に、最初に本文が見つかった項目を使います。
-4. カードにすでにアバターがある場合は、**Use current avatar as a reference**(現在のアバターを参照画像として使う)にチェックを入れられます。[Character Sheet](sprites.md#character-sheet)がある場合は、**Use the character sheet as a reference**(キャラクターシートを参照として使う)にチェックを入れて、プロンプトを空のままにできます。
+1. アバターのタイルにマウスを重ね、杖のボタンをクリックします。**Generate character avatar**ウィンドウが開きます。
+2. **Image generation connection**(画像生成の接続)を選びます。
+3. **Avatar prompt**を確認または編集します。**Use for image prompts**(画像プロンプトに使用)にチェックが入り、**Appearance**の**Image tags**(画像タグ)が入力されていれば、それを初期値にします。それ以外は、**Appearance**、**Description**、**Personality**の順に、最初に本文が見つかった項目を使います。
+4. カードにすでにアバターがある場合は、**Use current avatar as a reference**(現在のアバターを参照画像として使う)にチェックを入れられます。[Character sheet](sprites.md#character-sheet)がある場合は、**Use the character sheet as a reference**(キャラクターシートを参照として使う)にチェックを入れて、プロンプトを空のままにできます。
 5. **Generate**(生成)をクリックします。やり直すときは**Regenerate**(再生成)をクリックします。
-6. 気に入った結果が出たら、**Use Avatar**をクリックします。
+6. 気に入った結果が出たら、**Use avatar**をクリックします。
 
 画像のサイズは、画像生成設定にある**Portraits**の画像サイズに従います。デフォルトは横1024、縦1024です。**Review image and video prompts**(送信前にメディアのプロンプトを表示)がオンの場合は、リクエストのたびにプロンプトを確認する手順が入ります。
 
@@ -198,43 +198,43 @@ Illustratorでは、これらは**Attach Card Appearance**(カードの外見情
 
 ## Voice
 
-**Voice**セクションでは、Text to Speechで読み上げるときのキャラクターの声を設定します。
+**Voice**セクションでは、Text to speechで読み上げるときのキャラクターの声を設定します。
 
 - **Voice**(声)。このキャラクターの声です。変更は**Save**を押さなくてもすぐに保存されます。**Connections**の**Voice**の設定にあるこのキャラクターの行と同じ設定です。空欄のままにすると、デフォルトの声を使います。名前が一致する別のカード(たとえば、このカードが別世界版(AU)のコピーなら、そのコピー元)に声が設定されている場合は、このカードもその声を使うため、空欄にはその声の名前が表示されます。
 - **Preview**(試聴)。その声で短い文を読み上げます。文にはキャラクターの名前が入り、**Phonetic name**(読み仮名)を設定している場合はそちらが読まれます。
 - **Phonetic name**。発音を直すためだけに使う、任意の表記です。カードの一部なので、残すには**Save**をクリックしてください。
 
-Text to Speechがオフのとき、またはすべてのキャラクターが1つの声を共有しているときは、**Voice**欄の代わりに短い案内が表示されます。1つの声を共有している場合は、案内に**Use a voice per character**(キャラクターごとの声を使う)が表示されます。**Open Text to Speech settings**(音声合成の設定を開く)を押すと**Connections**の**Voice**の設定が開きます。[Text to Speech (TTS)の設定](../media/tts-setup.md)を参照してください。
+Text to speechがオフのとき、またはすべてのキャラクターが1つの声を共有しているときは、**Voice**欄の代わりに短い案内が表示されます。1つの声を共有している場合は、案内に**Use a voice per character**(キャラクターごとの声を使う)が表示されます。**Open Text to speech settings**(音声合成の設定を開く)を押すと**Connections**の**Voice**の設定が開きます。[Text to speech (TTS)の設定](../media/tts-setup.md)を参照してください。
 
 <a id="advanced-tab"></a>
 
 ## Prompts & scripts
 
-**Prompts & scripts**(プロンプトとスクリプト)セクションには、プロンプトの設定があります。普通のキャラクターなら、いずれも空欄のままにしてください。これらはConversation、Roleplay、Gameの各モードで適用されます。ConversationやGameのプリセットを使うと周囲のプロンプトは変わりますが、キャラクターのPost-History InstructionsやDepth Promptが無効になることはありません。
+**Prompts & scripts**(プロンプトとスクリプト)セクションには、プロンプトの設定があります。普通のキャラクターなら、いずれも空欄のままにしてください。これらはConversation、Roleplay、Gameの各モードで適用されます。ConversationやGameのプリセットを使うと周囲のプロンプトは変わりますが、キャラクターのPost-history instructionsやDepth promptが無効になることはありません。
 
-- **System Prompt**(システムプロンプト)。有効なプリセットのキャラクターブロック、Conversationのキャラクターコンテキスト、またはGameのキャラクターカードを通じて追加される、キャラクター固有の指示です。チャット本体のシステムプロンプトを置き換えるものではありません。
-- **Post-History Instructions**(履歴の後に置く指示)。チャット履歴の後、AIが書き始める直前に置かれる文章です。たとえば「Stay in character」のような文です。
-- **Depth Prompt**(深さを指定するプロンプト)。チャット履歴の中に挿入される文章です。**Depth**(深さ)は何メッセージ分さかのぼるかを表し、0は最新のメッセージの直後です。デフォルトは4です。**Role**(役割)は**System**、**User**、**Assistant**のいずれかで、デフォルトはSystemです。
+- **System prompt**(システムプロンプト)。有効なプリセットのキャラクターブロック、Conversationのキャラクターコンテキスト、またはGameのキャラクターカードを通じて追加される、キャラクター固有の指示です。チャット本体のシステムプロンプトを置き換えるものではありません。
+- **Post-history instructions**(履歴の後に置く指示)。チャット履歴の後、AIが書き始める直前に置かれる文章です。たとえば「Stay in character」のような文です。
+- **Depth prompt**(深さを指定するプロンプト)。チャット履歴の中に挿入される文章です。**Depth**(深さ)は何メッセージ分さかのぼるかを表し、0は最新のメッセージの直後です。デフォルトは4です。**Role**(役割)は**System**、**User**、**Assistant**のいずれかで、デフォルトはSystemです。
 
-**Regex Scripts**セクションには、このキャラクターだけに適用される検索置換のスクリプトが入ります。[正規表現スクリプト](../extending/regex-scripts.md)を参照してください。
+**Regex scripts**セクションには、このキャラクターだけに適用される検索置換のスクリプトが入ります。[正規表現スクリプト](../extending/regex-scripts.md)を参照してください。
 
 <a id="use-an-alternative-field-in-selected-chats"></a>
 
 ## 選択したチャットで代替項目を使う
 
-代替項目を使うと、同じキャラクターでも、選んだチャットでだけ説明、外見、来歴などの内容を変えられます。ほかのチャットでは元の内容のままです。7つのカード項目の下には、それぞれ**Add Alternative Field**(代替項目を追加)があります。
+代替項目を使うと、同じキャラクターでも、選んだチャットでだけ説明、外見、来歴などの内容を変えられます。ほかのチャットでは元の内容のままです。7つのカード項目の下には、それぞれ**Add alternative field**(代替項目を追加)があります。
 
-1. 変えたい項目の下で**Add Alternative Field**をクリックします。Marinaraがその欄の文章を新しい代替項目にコピーします。
+1. 変えたい項目の下で**Add alternative field**をクリックします。Marinaraがその欄の文章を新しい代替項目にコピーします。
 2. 任意: **Backstory alternative 1**(経歴の代替版1)のような代替項目のタイトルをクリックし、`Young`のような名前を入力します。名前は60文字までです。名前を空のままにすると、番号付きのタイトルのままになります。
 3. 代替項目を編集します。代替項目には専用の杖があり、代替項目の文章を出発点に使います。元の欄は変更しません。
 4. **Active in 0 chats**(0件のチャットで有効)を開き、この代替項目を使うチャットにチェックを入れます。このキャラクターが参加しているチャットだけが表示されます。
 5. **Save**をクリックします。
 
-チャットの中から選ぶこともできます。**Chat Settings**(チャット設定)を開き、**Card Field Alternatives**(カード項目の代替)を展開します。チャットのペルソナと、代替項目を持つチャット内の各キャラクターが一覧表示され、項目ごとにメニューが1つあります。**Original**(元の項目)か、名前で代替項目を選びます。カードはすぐに保存され、選んだ内容は次の返信から使われます。チャットの中に代替項目を持つものがなければ、このセクションは表示されません。
+チャットの中から選ぶこともできます。**Chat settings**(チャット設定)を開き、**Card field alternatives**(カード項目の代替)を展開します。チャットのペルソナと、代替項目を持つチャット内の各キャラクターが一覧表示され、項目ごとにメニューが1つあります。**Original**(元の項目)か、名前で代替項目を選びます。カードはすぐに保存され、選んだ内容は次の返信から使われます。チャットの中に代替項目を持つものがなければ、このセクションは表示されません。
 
 ルールは次のとおりです。
 
-- 1つのチャットで使える代替は、1つの項目につき1つだけです。別の代替でそのチャットにチェックを入れるか、Chat Settingsで別の代替を選ぶと、割り当てがそちらに移ります。
+- 1つのチャットで使える代替は、1つの項目につき1つだけです。別の代替でそのチャットにチェックを入れるか、Chat settingsで別の代替を選ぶと、割り当てがそちらに移ります。
 - どのチャットにもチェックを入れなければ、代替項目は後で使うために無効のまま残ります。
 - 空の代替項目は、割り当てたチャットでその項目を空にします。
 - **Appearance**の代替項目には、専用の**Prose**(説明文)タブと**Image tags**(画像タグ)タブがあり、専用の**Negative tags**(避けたい語)もあります。割り当てたチャットでは、そのタグとネガティブタグがカードのタグとネガティブタグに置き換わります。タグが空かチェックが外れている場合、画像プロンプトには代替項目の説明文が使われ、カードのタグは使われません。新しい代替項目には、カードのタグもコピーされます。**Image tags**タブには専用の杖があり、代替項目の説明文とタグを読みます。
@@ -249,7 +249,7 @@ Text to Speechがオフのとき、またはすべてのキャラクターが1�
 
 ## ワードローブでの着せ替え
 
-**Wardrobe**(ワードローブ)は、**Appearance**セクションの**Appearance**欄の下にあります。Appearanceに追加する衣装と、Appearanceを置き換える変身を管理でき、カード全体をコピーせずにチャットでキャラクターの見た目を変えられます。何を着るかは**Chat Settings → Wardrobe**(チャット設定 → ワードローブ)で選びます。[ワードローブ: 衣装と変身](wardrobe.md)を参照してください。
+**Wardrobe**(ワードローブ)は、**Appearance**セクションの**Appearance**欄の下にあります。Appearanceに追加する衣装と、Appearanceを置き換える変身を管理でき、カード全体をコピーせずにチャットでキャラクターの見た目を変えられます。何を着るかは**Chat settings → Wardrobe**(チャット設定 → ワードローブ)で選びます。[ワードローブ: 衣装と変身](wardrobe.md)を参照してください。
 
 ## Card details
 
@@ -258,7 +258,7 @@ Text to Speechがオフのとき、またはすべてのキャラクターが1�
 - **Character ID**。読み取り専用で、カードを保存したあとに表示されます。**Copy**(コピー)をクリックするとコピーできます。
 - **Version**(バージョン)。`1.0`のように自分で決めるバージョン番号です。隣にある**Automatic versioning**(自動バージョン管理)スイッチは、以前のバージョンを残し、カードが変わるとこの番号を上げます。通常の保存でバージョン履歴にスナップショットが追加されるのは、このスイッチがオンのときだけです。
 - **Split description into fields**(説明を各欄に分割)。**Description**から、ラベルの付いた文章(性格、外見、背景、シナリオ、ルール、会話例)をそれぞれの欄へ移すボタンです。先に短い要約が表示され、適用するとカードが新しいバージョンとして保存されます。**Description**が空のあいだは、このボタンは無効です。
-- **Creator Notes**(作成者メモ)。使い方のヒントなど、カードについてのメモです。AIには一切送られません。
+- **Creator notes**(作成者メモ)。使い方のヒントなど、カードについてのメモです。AIには一切送られません。
 - **Version history**(バージョン履歴)パネル。[バージョン履歴](#version-history)を参照してください。
 
 <a id="version-history"></a>
@@ -287,7 +287,7 @@ Marinaraはまず現在のカードをバージョン履歴に保存するので
 
 ## エージェントが提案するカード更新の確認
 
-Roleplayのチャットでは、任意のエージェントが場面に合わせて、カードの項目に小さな修正を提案することがあります。**Review Character Card Updates**(カード更新の確認)ウィンドウが開くので、何を残すかを自分で決めます。提案された修正ごとに、次の操作を選べます。
+Roleplayのチャットでは、任意のエージェントが場面に合わせて、カードの項目に小さな修正を提案することがあります。**Review character card updates**(カード更新の確認)ウィンドウが開くので、何を残すかを自分で決めます。提案された修正ごとに、次の操作を選べます。
 
 - **Approve**(承認)は修正を適用し、バージョン番号を上げ、バージョン履歴に記録を追加します。
 - **Regenerate**(再生成)は、エージェントにもう一度やり直させます。

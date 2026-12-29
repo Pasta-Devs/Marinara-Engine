@@ -15,7 +15,7 @@ Marinara Engine 不直接和设备通信，而是把命令发给一个免费的�
 ## 添加 Haptic Feedback 智能体
 
 1. 打开一个 Conversation、Roleplay 或 Game 聊天。
-2. 打开 **Chat Settings**(聊天设置)，进入 **Agents**(智能体)。
+2. 打开 **Chat settings**(聊天设置)，进入 **Agents**(智能体)。
 3. 添加 **Haptic Feedback** 智能体。**Agents** 列表里会出现一张 **Haptic Feedback** 卡片。
 4. 开启卡片顶部的 **Haptic Feedback** 开关。
 
@@ -48,7 +48,7 @@ ws://127.0.0.1:12345
 
 `127.0.0.1` 的意思是本机。输入框留空时，Marinara 会用服务器默认值，这个默认值可以用 `.env` 里的 `INTIFACE_URL` 环境变量修改。见[服务器配置参考](../CONFIGURATION.md)。Marinara 会把地址随聊天一起保存，同时也记在这个浏览器里，所以你在这里打开的其他聊天一开始就会用它。
 
-这个地址只保存在这个 Marinara 安装实例里。聊天导出、导出的设置方案和 **Export Profile**(导出档案) 文件都不包含它，导入其中任何一种也绝不会设置它。把聊天挪到另一个安装实例后，要重新填写。
+这个地址只保存在这个 Marinara 安装实例里。聊天导出、导出的设置方案和 **Export profile**(导出档案) 文件都不包含它，导入其中任何一种也绝不会设置它。把聊天挪到另一个安装实例后，要重新填写。
 
 如果 Marinara 跑在 Docker 里，或者在另一台设备的浏览器里打开它，`127.0.0.1` 就连不到 Intiface Central 了。这时要填运行 Intiface Central 那台电脑的地址，把数字换成它的真实地址：
 
@@ -76,7 +76,7 @@ ws://192.168.1.50:12345
 
 默认情况下，Marinara 只接受来自运行 Marinara 服务器那台电脑的触感命令，这样设备控制更私密。因此，从手机或其他设备打开 Marinara、去访问运行在别处的服务器时，触感反馈用不了，连接、扫描和发送命令都会被拒绝。
 
-要允许这样用，需要开启服务器设置 `HAPTICS_ALLOW_REMOTE`，并配好访问保护：登录或管理员密钥。见[服务器配置参考](../CONFIGURATION.md)和[远程访问指南](../REMOTE_ACCESS.md)。管理员访问信息在 **Settings → Advanced → Server & Updates → Admin Access**(设置 → 高级 → 服务器与更新 → 管理员访问) 里填写。
+要允许这样用，需要开启服务器设置 `HAPTICS_ALLOW_REMOTE`，并配好访问保护：登录或管理员密钥。见[服务器配置参考](../CONFIGURATION.md)和[远程访问指南](../REMOTE_ACCESS.md)。管理员访问信息在 **Settings → Advanced → Server & updates → Admin access**(设置 → 高级 → 服务器与更新 → 管理员访问) 里填写。
 
 ## 遇到问题时
 

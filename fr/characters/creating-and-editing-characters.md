@@ -1,6 +1,6 @@
 # Créer et modifier des personnages
 
-Une fiche de personnage est le fichier qui définit un personnage IA : qui il est, comment il parle, à quoi il ressemble et comment un chat démarre avec lui. Tu l'écris dans le Character Editor (l'éditeur de fiche de personnage). L'IA relit les champs de la fiche à chaque réponse : plus l'écriture est claire et précise, plus le personnage reste cohérent.
+Une fiche de personnage est le fichier qui définit un personnage IA : qui il est, comment il parle, à quoi il ressemble et comment un chat démarre avec lui. Tu l'écris dans le Character editor (l'éditeur de fiche de personnage). L'IA relit les champs de la fiche à chaque réponse : plus l'écriture est claire et précise, plus le personnage reste cohérent.
 
 ## Créer un personnage
 
@@ -10,7 +10,7 @@ Une fiche de personnage est le fichier qui définit un personnage IA : qui il es
 4. Clique sur le cercle rond de l'avatar pour ajouter une image. Cette étape est facultative.
 5. Clique sur **Créer un personnage**.
 
-La fiche est enregistrée avec des champs vides, et le Character Editor s'ouvre.
+La fiche est enregistrée avec des champs vides, et le Character editor s'ouvre.
 
 6. Ouvre la section **Personality & story** (personnalité et histoire) et remplis la **Description** : qui est le personnage. Ouvre ensuite **Greetings & dialogue** (salutations et dialogue) et ajoute un **Premier message**, qui ouvre les chats Roleplay.
 7. Clique sur **Save** (enregistrer) dans l'en-tête.
@@ -23,15 +23,15 @@ Choisis le personnage quand tu démarres un chat. Voir [Mode Roleplay : premiers
 
 <a id="the-character-editor-at-a-glance"></a>
 
-## Le Character Editor en un coup d'œil
+## Le Character editor en un coup d'œil
 
-Le Character Editor remplace la zone de chat par un espace de travail en pleine page. Un panneau latéral liste ses sections en cinq groupes. Toutes les sections se trouvent sur une seule page que tu fais défiler, et un clic sur une section de la liste t'y amène. Chaque section de la liste indique un bref statut, comme **Needs a name** ou **3 of 5**. Saisis du texte dans **Find a setting** (trouver un réglage) en haut de la liste pour trouver la section qui contient un champ. Sur un écran étroit, la liste se replie dans un tiroir que tu ouvres depuis le nom de la section au-dessus du formulaire.
+Le Character editor remplace la zone de chat par un espace de travail en pleine page. Un panneau latéral liste ses sections en cinq groupes. Toutes les sections se trouvent sur une seule page que tu fais défiler, et un clic sur une section de la liste t'y amène. Chaque section de la liste indique un bref statut, comme **Needs a name** ou **3 of 5**. Saisis du texte dans **Find a setting** (trouver un réglage) en haut de la liste pour trouver la section qui contient un champ. Sur un écran étroit, la liste se replie dans un tiroir que tu ouvres depuis le nom de la section au-dessus du formulaire.
 
 | Groupe | Sections |
 | --- | --- |
 | **Who they are** (qui ils sont) | **Basics** (informations de base), **Personality & story** |
 | **How they look** (leur apparence) | **Apparence**, **Couleurs**, **Images** |
-| **How they talk** (leur façon de parler) | **Greetings & dialogue**, **Player Setup** (configuration du joueur), **Conversation**, **Voix** |
+| **How they talk** (leur façon de parler) | **Greetings & dialogue**, **Player setup** (configuration du joueur), **Conversation**, **Voix** |
 | **Their world** (leur monde) | **Lorebook**, **Game stats** (statistiques de jeu) |
 | **Behind the scenes** (en coulisses) | **Prompts & scripts** (prompts et scripts), **Card details** (détails de la fiche) |
 
@@ -43,7 +43,7 @@ L'en-tête regroupe les commandes les plus utilisées :
 - Le menu **…** (**Plus d'actions**) contient :
   - **Ask Professor Mari** (demander à Professor Mari). Cette action permet d'interroger Professor Mari sur cette fiche.
   - **Export character** (exporter le personnage). Voir [Importer et exporter des fiches de personnage](import-export.md).
-  - **Mettre à jour depuis un fichier de fiche…** et, pour une fiche issue du Card Browser, **Rechercher une mise à jour**. Consulte [Mettre à jour un personnage que tu possèdes déjà](import-export.md#update-a-character-you-already-have).
+  - **Mettre à jour depuis un fichier de fiche…** et, pour une fiche issue du Card browser, **Rechercher une mise à jour**. Consulte [Mettre à jour un personnage que tu possèdes déjà](import-export.md#update-a-character-you-already-have).
   - **Déplacer vers Personas**, qui déplace cette fiche vers tes personas. Voir [Déplacer une fiche entre Characters et Personas](personas.md#move-a-card-between-characters-and-personas).
   - **Import character as persona** (importer le personnage comme persona), qui copie cette fiche dans un nouveau persona, le personnage que tu incarnes. Voir [Personas](personas.md).
   - **Duplicate character** (dupliquer le personnage).
@@ -58,7 +58,7 @@ Les sections qui ont leur propre guide :
 | **Apparence** (la partie **Garde-robe**) | [Garde-robe : tenues et transformations](wardrobe.md) |
 | **Couleurs** et **Game stats** | [Couleurs des personnages et statistiques de Roleplay](colors-and-stats.md) |
 | **Images** | [Sprites des personnages](sprites.md) et [Galeries des personnages et des personas](galleries.md). Consulte [Images](#images) ci-dessous. |
-| **Player Setup** | [Player Setup](interactive-onboarding.md) |
+| **Player setup** | [Player setup](interactive-onboarding.md) |
 | **Conversation** | [Profils du mode Conversation](../conversation/profiles.md) |
 | **Lorebook** | [Lier des lorebooks à des personnages](../lorebooks/linking-to-characters.md) |
 
@@ -77,7 +77,7 @@ La section **Basics** contient l'avatar et les détails qui nomment et classent 
 - **Creator**. La personne qui a créé la fiche, pour la créditer lors du partage.
 - **Titre / commentaire**. Un court libellé comme `Modern AU version`, affiché sous le nom.
 - **Autres noms**. Surnoms, noms complets ou titres que le personnage porte aussi, par exemple `Clark Kent, Kal-El, Mr. Kent`. Sépare les noms par des virgules, puis appuie sur <kbd>Enter</kbd> ou clique sur **Ajouter**. Les chats Roleplay peuvent les afficher dans la couleur du nom. Le Character Tracker associe à la fiche tout personnage qu'il suit sous l'un de ces noms. Voir [Couleurs du personnage](colors-and-stats.md#the-three-colors).
-- **Tags**. Saisis des tags dans le champ d'ajout, puis appuie sur <kbd>Enter</kbd> ou clique sur **Add**. Sépare plusieurs tags par des virgules. Le champ propose les tags que ta bibliothèque utilise déjà, les plus utilisés en premier. Retire un tag avec son X, ou retire-les tous avec **Remove All** (tout retirer).
+- **Tags**. Saisis des tags dans le champ d'ajout, puis appuie sur <kbd>Enter</kbd> ou clique sur **Add**. Sépare plusieurs tags par des virgules. Le champ propose les tags que ta bibliothèque utilise déjà, les plus utilisés en premier. Retire un tag avec son X, ou retire-les tous avec **Remove all** (tout retirer).
 - **Talkativeness**. Un curseur de 0 à 100 pour cent. Il règle la fréquence à laquelle ce personnage prend la parole dans les chats de groupe. La valeur par défaut est 50 pour cent.
 
 <a id="card-tab"></a>
@@ -95,9 +95,9 @@ La section **Personality & story** contient les champs qui définissent la faço
 | **Personality** (personnalité) | Le tempérament, les habitudes de langage, les comportements types. | Oui |
 | **Backstory** (passé) | Le passé, les origines, les relations importantes. | Oui |
 | **Scenario** (scénario) | Le cadre par défaut des nouveaux chats avec ce personnage. | Oui |
-| **Public Face** (image publique) | La fiche sans ses éléments privés. | Seulement si une macro ou un réglage le demande |
+| **Public face** (image publique) | La fiche sans ses éléments privés. | Seulement si une macro ou un réglage le demande |
 
-**Public Face** décrit ce que les autres personnages peuvent voir ou savoir du personnage : son apparence, ses manières, son rôle, sa réputation et les relations connues. Laisse de côté les secrets, les pensées intimes, l'histoire privée et les consignes pour jouer le personnage. Ce champ ne fait jamais partie de la fiche envoyée. Un prompt le lit uniquement là où tu places la macro `{{publicFace}}`, ou `{{personaPublicFace}}` pour ton persona. Voir [Macros de prompt](../prompts/macros.md#identity-character-and-persona-macros). Dans un chat de groupe Individual en Roleplay, **Others' Public Faces** l'envoie aux tours des autres personnages. Voir [Autres réglages Individual](../chats/group-chats.md#more-individual-settings). Un agent dont la source **Characters** ou **Persona** est réglée sur **Public Face** lit ce champ à la place de la fiche. Voir [Autres réglages](../agents/custom-agents.md#other-settings). Quand **Send Public Faces** est activé, Impersonate lit ce champ à la place de la fiche en Roleplay. Voir [Réglages d'Impersonate](../chats/guided-and-impersonate.md#the-impersonate-settings). Pour ton persona, le réglage **Send Public Face** (envoyer l'image publique) d'un chat Roleplay l'envoie à la place du reste de la fiche du persona. Voir [N'envoyer que ton Public Face](choosing-your-persona.md#send-only-your-public-face).
+**Public face** décrit ce que les autres personnages peuvent voir ou savoir du personnage : son apparence, ses manières, son rôle, sa réputation et les relations connues. Laisse de côté les secrets, les pensées intimes, l'histoire privée et les consignes pour jouer le personnage. Ce champ ne fait jamais partie de la fiche envoyée. Un prompt le lit uniquement là où tu places la macro `{{publicFace}}`, ou `{{personaPublicFace}}` pour ton persona. Voir [Macros de prompt](../prompts/macros.md#identity-character-and-persona-macros). Dans un chat de groupe Individual en Roleplay, **Others' public faces** l'envoie aux tours des autres personnages. Voir [Autres réglages Individual](../chats/group-chats.md#more-individual-settings). Un agent dont la source **Characters** ou **Persona** est réglée sur **Public face** lit ce champ à la place de la fiche. Voir [Autres réglages](../agents/custom-agents.md#other-settings). Quand **Send public faces** est activé, Impersonate lit ce champ à la place de la fiche en Roleplay. Voir [Réglages d'Impersonate](../chats/guided-and-impersonate.md#the-impersonate-settings). Pour ton persona, le réglage **Send public face** (envoyer l'image publique) d'un chat Roleplay l'envoie à la place du reste de la fiche du persona. Voir [N'envoyer que ton Public face](choosing-your-persona.md#send-only-your-public-face).
 
 <a id="appearance"></a>
 
@@ -113,7 +113,7 @@ Sous les tags, **Negative tags** liste ce avec quoi le personnage ne doit jamais
 - **Ce personnage seul dans l'image** (une illustration, un selfie, un avatar, un portrait du tracker) : dans le prompt négatif de l'image.
 - **Plusieurs personnages sur un autre modèle d'image** : laissés hors du prompt négatif partagé, qui toucherait tout le monde. L'Illustrator continue d'écarter ces traits de l'image.
 
-Pour l'Illustrator, ils suivent **Attach Card Appearance**. Voir [Agent Illustrator](../media/illustrator-agent.md).
+Pour l'Illustrator, ils suivent **Attach card appearance**. Voir [Agent Illustrator](../media/illustrator-agent.md).
 
 <a id="images-tab"></a>
 
@@ -132,9 +132,9 @@ La section **Images** d'un persona contient les mêmes parties, sauf **Instructi
 
 La section **Greetings & dialogue** définit comment un chat démarre et comment le personnage s'exprime :
 
-- **First Message**. Le message d'ouverture d'un nouveau chat Roleplay. Les chats Conversation et Game ne commencent pas par un message d'accueil.
-- **Alternate Greetings** (salutations alternatives). Des messages d'ouverture supplémentaires. Au lancement d'un chat Roleplay, tu peux choisir lequel utiliser. Les commandes haut et bas les réordonnent, et le X en supprime un.
-- **Example Dialogue** (exemples de dialogue). Des échanges d'exemple qui apprennent au personnage sa façon de parler. Utilise `<START>` pour séparer les échanges, et `{{user}}` et `{{char}}` comme espaces réservés.
+- **First message**. Le message d'ouverture d'un nouveau chat Roleplay. Les chats Conversation et Game ne commencent pas par un message d'accueil.
+- **Alternate greetings** (salutations alternatives). Des messages d'ouverture supplémentaires. Au lancement d'un chat Roleplay, tu peux choisir lequel utiliser. Les commandes haut et bas les réordonnent, et le X en supprime un.
+- **Example dialogue** (exemples de dialogue). Des échanges d'exemple qui apprennent au personnage sa façon de parler. Utilise `<START>` pour séparer les échanges, et `{{user}}` et `{{char}}` comme espaces réservés.
 
 ```text
 <START>
@@ -191,12 +191,12 @@ Tu peux aussi téléverser, générer ou modifier l'avatar depuis l'image de la 
 
 Avant de commencer : ajoute une connexion de génération d'images. Le bouton d'avatar IA n'apparaît que si tu en as une. Voir [Se connecter à un fournisseur d'IA](../connections/connecting-to-a-provider.md).
 
-1. Survole la vignette de l'avatar et clique sur le bouton baguette. La fenêtre **Generate Character Avatar** (générer l'avatar du personnage) s'ouvre.
-2. Choisis une connexion dans **Image Generation Connection** (connexion de génération d'images).
+1. Survole la vignette de l'avatar et clique sur le bouton baguette. La fenêtre **Generate character avatar** (générer l'avatar du personnage) s'ouvre.
+2. Choisis une connexion dans **Image generation connection** (connexion de génération d'images).
 3. Vérifie ou modifie le **Prompt de l'avatar**. Il part des **Tags d'image** de **Apparence** quand **Utiliser pour les prompts d'image** est coché et qu'ils sont remplis. Sinon, il utilise **Apparence**, puis **Description**, puis **Personnalité**, le premier champ qui contient du texte.
 4. Si la fiche a déjà un avatar, tu peux cocher **Use current avatar as a reference** (utiliser l'avatar actuel comme référence). S'il existe une [fiche de personnage](sprites.md#character-sheet), tu peux cocher **Use the character sheet as a reference** (utiliser la fiche de personnage comme référence) et laisser le prompt vide.
 5. Clique sur **Generate** (générer). Pour un nouvel essai, clique sur **Regenerate** (régénérer).
-6. Quand le résultat te convient, clique sur **Use Avatar** (utiliser l'avatar).
+6. Quand le résultat te convient, clique sur **Use avatar** (utiliser l'avatar).
 
 La taille de l'image vient de la taille **Portraits** dans les réglages de génération d'images. Par défaut, elle est de 1024 sur 1024. Si **Vérifier les prompts d'image et de vidéo** est activé, une étape de vérification du prompt apparaît avant chaque requête.
 
@@ -210,7 +210,7 @@ La section **Voix** définit la voix utilisée par la synthèse vocale pour lire
 - **Preview** (écouter). Joue une courte phrase avec cette voix. La phrase dit le nom du personnage, ou le **Phonetic name** (nom phonétique) s'il est défini.
 - **Phonetic name**. Une orthographe facultative, utilisée uniquement pour corriger la prononciation. Ce champ fait partie de la fiche : clique donc sur **Save** pour le conserver.
 
-Si le Text to Speech est désactivé, ou si tous les personnages partagent une seule voix, une courte note remplace le champ **Voice**. Avec une voix commune, la note propose **Use a voice per character** (utiliser une voix par personnage). **Open Text to Speech settings** (ouvrir les réglages de synthèse vocale) ouvre les réglages de la tâche **Voice** dans **Connections**. Voir [Configuration du Text to Speech (TTS)](../media/tts-setup.md).
+Si le Text to speech est désactivé, ou si tous les personnages partagent une seule voix, une courte note remplace le champ **Voice**. Avec une voix commune, la note propose **Use a voice per character** (utiliser une voix par personnage). **Open Text to speech settings** (ouvrir les réglages de synthèse vocale) ouvre les réglages de la tâche **Voice** dans **Connections**. Voir [Configuration du Text to speech (TTS)](../media/tts-setup.md).
 
 <a id="advanced-tab"></a>
 
@@ -218,9 +218,9 @@ Si le Text to Speech est désactivé, ou si tous les personnages partagent une s
 
 La section **Prompts & scripts** contient les contrôles de prompt. Laisse-les vides pour un personnage ordinaire. Ils s'appliquent en modes Conversation, Roleplay et Game. Un preset de Conversation ou de Game modifie le prompt autour du personnage, mais ne désactive pas ses consignes après l'historique ni son prompt en profondeur.
 
-- **System Prompt**. Des instructions propres au personnage, ajoutées via le bloc de personnage du preset actif, le contexte de personnage en mode Conversation ou la fiche de personnage en Game Mode. Cela ne remplace pas le prompt système principal du chat.
-- **Post-History Instructions**. Un texte placé après l'historique du chat, juste avant que l'IA écrive, par exemple "Stay in character".
-- **Depth Prompt**. Un texte inséré dans l'historique du chat. **Depth** (profondeur) indique de combien de messages on remonte : 0 place le texte juste après le dernier message. La valeur par défaut est 4. **Role** (rôle) vaut **System**, **User** ou **Assistant**. La valeur par défaut est System.
+- **System prompt**. Des instructions propres au personnage, ajoutées via le bloc de personnage du preset actif, le contexte de personnage en mode Conversation ou la fiche de personnage en Game mode. Cela ne remplace pas le prompt système principal du chat.
+- **Post-history instructions**. Un texte placé après l'historique du chat, juste avant que l'IA écrive, par exemple "Stay in character".
+- **Depth prompt**. Un texte inséré dans l'historique du chat. **Depth** (profondeur) indique de combien de messages on remonte : 0 place le texte juste après le dernier message. La valeur par défaut est 4. **Role** (rôle) vaut **System**, **User** ou **Assistant**. La valeur par défaut est System.
 
 La section **Scripts regex** contient les scripts de recherche-remplacement de ce seul personnage. Voir [Scripts regex](../extending/regex-scripts.md).
 
@@ -228,19 +228,19 @@ La section **Scripts regex** contient les scripts de recherche-remplacement de c
 
 ## Utiliser un champ alternatif dans certains chats
 
-Un champ alternatif donne au même personnage une autre description, apparence, histoire ou autre détail dans les chats choisis, tandis que partout ailleurs l'original reste en place. Chacun des huit champs de la fiche possède **Add Alternative Field** (ajouter un champ alternatif) en dessous.
+Un champ alternatif donne au même personnage une autre description, apparence, histoire ou autre détail dans les chats choisis, tandis que partout ailleurs l'original reste en place. Chacun des huit champs de la fiche possède **Add alternative field** (ajouter un champ alternatif) en dessous.
 
-1. Clique sur **Add Alternative Field** sous le champ à varier. Marinara copie le texte du champ dans une nouvelle alternative.
+1. Clique sur **Add alternative field** sous le champ à varier. Marinara copie le texte du champ dans une nouvelle alternative.
 2. Facultatif : clique sur son titre, par exemple **Backstory alternative 1** (alternative 1 du passé), et saisis un nom comme `Young`. Un nom compte au plus 60 caractères. Laisse le nom vide pour garder le titre numéroté.
 3. Modifie l'alternative. Elle a sa propre baguette, qui prend le texte de l'alternative comme point de départ et ne modifie pas le champ d'origine.
 4. Ouvre **Active in 0 chats** (actif dans 0 chats) et coche les chats qui doivent l'utiliser. Seuls les chats incluant ce personnage sont proposés.
 5. Clique sur **Save**.
 
-Tu peux aussi faire ce choix depuis un chat. Ouvre **Chat Settings** (réglages du chat) et déplie **Card Field Alternatives** (alternatives des champs de la fiche). La section liste la persona du chat et chaque personnage du chat qui a des alternatives, avec un menu par champ. Choisis **Original** (original) ou une alternative par son nom. La fiche est enregistrée aussitôt, et le choix s'applique dès la prochaine réponse. La section est masquée quand rien dans le chat n'a d'alternatives.
+Tu peux aussi faire ce choix depuis un chat. Ouvre **Chat settings** (réglages du chat) et déplie **Card field alternatives** (alternatives des champs de la fiche). La section liste la persona du chat et chaque personnage du chat qui a des alternatives, avec un menu par champ. Choisis **Original** (original) ou une alternative par son nom. La fiche est enregistrée aussitôt, et le choix s'applique dès la prochaine réponse. La section est masquée quand rien dans le chat n'a d'alternatives.
 
 Règles :
 
-- Un chat ne peut utiliser qu'une seule alternative par champ. Cocher un chat dans une autre alternative, ou en choisir une autre dans Chat Settings, l'y déplace.
+- Un chat ne peut utiliser qu'une seule alternative par champ. Cocher un chat dans une autre alternative, ou en choisir une autre dans Chat settings, l'y déplace.
 - Sans chat coché, l'alternative reste inactive pour plus tard.
 - Une alternative vide efface ce champ dans ses chats.
 - Une alternative de **Apparence** a ses propres onglets **Prose** et **Tags d'image**, avec ses propres **Negative tags**. Dans ses chats, ses tags et ses tags négatifs remplacent ceux de la fiche. Si ses tags sont vides ou décochés, les prompts d'image utilisent la prose de l'alternative, jamais les tags de la fiche. Une nouvelle alternative copie aussi les tags de la fiche. Son onglet **Tags d'image** a sa propre baguette, qui lit la prose et les tags de l'alternative.
@@ -293,7 +293,7 @@ Autres commandes du panneau :
 
 ## Relire les mises à jour de fiche proposées par un agent
 
-Pendant un chat Roleplay, un agent facultatif peut suggérer de petites modifications des champs de la fiche d'après la scène. La fenêtre **Review Character Card Updates** (relire les mises à jour de la fiche) s'ouvre pour que tu décides de ce que tu gardes. Pour chaque modification proposée :
+Pendant un chat Roleplay, un agent facultatif peut suggérer de petites modifications des champs de la fiche d'après la scène. La fenêtre **Review character card updates** (relire les mises à jour de la fiche) s'ouvre pour que tu décides de ce que tu gardes. Pour chaque modification proposée :
 
 - **Approve** (approuver) l'applique, augmente le numéro de version et ajoute une entrée dans l'historique des versions.
 - **Regenerate** demande à l'agent un nouvel essai.

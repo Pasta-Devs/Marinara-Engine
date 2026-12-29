@@ -1,8 +1,8 @@
-# Personal Extensionのアーキテクチャ
+# Personal extensionのアーキテクチャ
 
-Personal Extensions(個人用拡張機能)は、デフォルトで無効になっており、ハッシュによる承認を受けたコードだけが、隔離された2つの実行環境で動きます。デフォルトで使える拡張機能は、Professor Mariが作成した下書きだけです。それ以外の入手元はすべてExternal Extensions(外部拡張機能)にあたり、運用者が開く独立した2つのゲートが必要になります。
+Personal extensions(個人用拡張機能)は、デフォルトで無効になっており、ハッシュによる承認を受けたコードだけが、隔離された2つの実行環境で動きます。デフォルトで使える拡張機能は、Professor Mariが作成した下書きだけです。それ以外の入手元はすべてExternal extensions(外部拡張機能)にあたり、運用者が開く独立した2つのゲートが必要になります。
 
-このページには、メンテナー向けの不変条件、ルート、検証をまとめています。ユーザー側の手順は[個人用拡張機能](../extending/personal-extensions.md)に、作成者向けのAPI、マニフェスト、上限は[Personal Extensionsの作成](../extending/writing-personal-extensions.md)にあります。
+このページには、メンテナー向けの不変条件、ルート、検証をまとめています。ユーザー側の手順は[個人用拡張機能](../extending/personal-extensions.md)に、作成者向けのAPI、マニフェスト、上限は[Personal extensionsの作成](../extending/writing-personal-extensions.md)にあります。
 
 ## セキュリティ不変条件
 
@@ -15,21 +15,21 @@ Personal Extensions(個人用拡張機能)は、デフォルトで無効にな�
 5. バックアップとプロファイルのインポートでは、承認と有効状態が消去されます。
 6. Professor Mariは下書きの作成と更新はできますが、承認したり有効にしたりする操作は一切持ちません。
 7. `professor_mari`以外の入手元はすべて外部として扱います。`external`、`local`、`legacy`、`profile_import`、および`legacy`へ正規化された未知の値も含みます。
-8. 外部のレコードは、`ENABLE_EXTERNAL_EXTENSIONS=true`であり、かつ永続化されたDanger Zoneのオプトインもtrueである場合を除いて、管理用の応答にもランタイムの応答にも現れません。
+8. 外部のレコードは、`ENABLE_EXTERNAL_EXTENSIONS=true`であり、かつ永続化されたDanger zoneのオプトインもtrueである場合を除いて、管理用の応答にもランタイムの応答にも現れません。
 9. どちらか一方のゲートを閉じると、保存済みの外部レコードは無効になり、動作中のサーバープロセスは停止します。Browserランタイム側は、ポーリングによって動作中のブラウザーワーカーを取り除きます。
-10. サンドボックス化されたBrowserのコードが、Marinaraのドキュメント上で実行されることはありません。別枠のページランタイムを使えるのは、`full_page_access`をハッシュ完全一致で承認された外部のBrowser Extensionだけです。Serverのコードは、Marinaraのサーバープロセス内では実行されません。
+10. サンドボックス化されたBrowserのコードが、Marinaraのドキュメント上で実行されることはありません。別枠のページランタイムを使えるのは、`full_page_access`をハッシュ完全一致で承認された外部のBrowser extensionだけです。Serverのコードは、Marinaraのサーバープロセス内では実行されません。
 11. URLからのインストーラー、リモートのカタログ、自動アップデーターはいずれも存在しません。
 12. ホストへのコントリビューションは、検証済みの素朴なディスクリプターです。拡張機能のマークアップ、スタイル、URL、コンポーネント、コールバックがMarinaraのReactツリーへ渡ることはありません。
 13. コントリビューションの登録、有効化、イベント、更新、削除は、有効な拡張機能の承認済みコンテンツハッシュと完全に一致していることが前提です。
 14. Browser側のコンテキストスナップショットには、基本状態としてアクティブなチャットのIDとキャラクターのIDだけが入ります。`read_active_characters`と`read_active_persona`の権限を追加すると、そのチャットでアクティブなレコードに限って、上限つきで許可リストにある項目が加わります。メッセージ、ライブラリー全体、宣言されていない項目、メタデータ、アプリへのアクセスが公開されることはありません。
 15. 要求する権限は実行対象のハッシュに含まれます。権限が変わると拡張機能は無効になり、ハッシュ完全一致の承認をやり直す必要があります。
-16. `full_page_access`は外部の拡張機能専用で、External Extensionの2つのゲートが両方とも必要です。Professor Mariの下書きでは決して使えません。これはサンドボックス化を保証するものではなく、明示的に信頼を与えるモードです。
+16. `full_page_access`は外部の拡張機能専用で、External extensionの2つのゲートが両方とも必要です。Professor Mariの下書きでは決して使えません。これはサンドボックス化を保証するものではなく、明示的に信頼を与えるモードです。
 
 ゲートはルートとランタイムのサービスで強制します。操作用の表示を隠すことはセキュリティ境界にはなりません。手動で追加されたもの、復元されたもの、レガシーなもの、正規の経路以外で入った外部レコードは、どちらかのゲートが閉じているあいだ、見えず実行もできない状態を保つ必要があります。
 
 ## 保存とポリシー
 
-`installed_extensions`のファイルテーブルには、メタデータ、実行対象のコード、`contentHash`、`approvedHash`、入手元、および設定したリビジョン上限(0～10、デフォルトは10、`PERSONAL_EXTENSION_MAX_REVISIONS`)までの過去の実行対象コードのリビジョンを保存します。拡張機能ごとの非公開設定には、`extension-storage:`を接頭辞に持つ`app_settings`のキーを使います。Danger Zoneのオプトインは`external-extensions-enabled`です。
+`installed_extensions`のファイルテーブルには、メタデータ、実行対象のコード、`contentHash`、`approvedHash`、入手元、および設定したリビジョン上限(0～10、デフォルトは10、`PERSONAL_EXTENSION_MAX_REVISIONS`)までの過去の実行対象コードのリビジョンを保存します。拡張機能ごとの非公開設定には、`extension-storage:`を接頭辞に持つ`app_settings`のキーを使います。Danger zoneのオプトインは`external-extensions-enabled`です。
 
 起動時には`preparePersonalExtensionTrust`が動きます。ハッシュを持たないレガシーな行は残しますが、無効かつ未承認にします。保存されたハッシュが実行対象の項目と一致しなくなった行も、無効にしたうえでフィンガープリントを取り直します。
 
@@ -40,10 +40,10 @@ Personal Extensions(個人用拡張機能)は、デフォルトで無効にな�
 管理用のインターフェイスは`/api/personal-extensions`の下にあります。
 
 - `GET /policy`は、両方のゲートの状態とサーバーサンドボックスが使えるかどうかを返します。
-- `PATCH /policy/external`は、Danger Zoneのオプトインを変更します。`.env`側のゲートが開いていない場合、`true`への変更は拒否します。
+- `PATCH /policy/external`は、Danger zoneのオプトインを変更します。`.env`側のゲートが開いていない場合、`true`への変更は拒否します。
 - `GET /revision-history`と`PATCH /revision-history`は、リビジョン上限の読み取りと変更を行います。上限を下げると古いリビジョンが削除されます。リクエストで削除を確認するまでは`409 confirmation_required`を返します。
 - `GET /`は、Professor Mariの下書きを一覧します。外部の下書きが含まれるのは、両方のゲートが開いているときだけです。
-- `POST /`は、External Extensionをインポートします。両方のゲートが開いていなければ拒否します。
+- `POST /`は、External extensionをインポートします。両方のゲートが開いていなければ拒否します。
 - `PATCH /:id`は、下書きの編集または無効化を行います。
 - `POST /:id/approve`は、現在のハッシュと完全に一致する内容を承認し、外部側のゲートを適用します。対応するOSサンドボックスがない場合、Serverの承認は拒否します。
 - `POST /:id/rollback`は、無効状態の過去のリビジョンへ戻します。
@@ -72,7 +72,7 @@ Personal Extensions(個人用拡張機能)は、デフォルトで無効にな�
 - `marinara.dice.registerFormat(...)`による`/roll`用のダイスの記法
 - `marinara.estimateTextTokens(...)`によるテキストのトークン数の見積もり
 
-Browser Extension APIには、`marinara.context.get()`と`marinara.context.subscribe(listener)`があります。不変のスナップショットの形は次のとおりです。
+Browser extension APIには、`marinara.context.get()`と`marinara.context.subscribe(listener)`があります。不変のスナップショットの形は次のとおりです。
 
 ```ts
 {
@@ -102,7 +102,7 @@ Browser Extension APIには、`marinara.context.get()`と`marinara.context.subsc
 - `panel`: Marinaraの信頼されたExtensionsサイドパネルを開く項目です
 - `command`: 同じ拡張機能のリビジョンにある既存の`button`、`menu-item`、`panel`を起動する、検索バー(<kbd>Ctrl</kbd>+<kbd>K</kbd>)の項目です。
 
-コマンドは`targetContributionId`を持ち、`onActivate`や`onEvent`のコールバックはありません。ホストは拡張ID、コンテンツハッシュ、コントリビューションIDで対象を解決します。対象が見つからない場合や、別のリビジョンの対象である場合はフェイルクローズします。作成者向けの例は[Personal Extensionsの作成](../extending/writing-personal-extensions.md#add-a-marinara-rendered-panel)にあります。
+コマンドは`targetContributionId`を持ち、`onActivate`や`onEvent`のコールバックはありません。ホストは拡張ID、コンテンツハッシュ、コントリビューションIDで対象を解決します。対象が見つからない場合や、別のリビジョンの対象である場合はフェイルクローズします。作成者向けの例は[Personal extensionsの作成](../extending/writing-personal-extensions.md#add-a-marinara-rendered-panel)にあります。
 
 サイドパネルのボタンは`position: "header"`、`"before-content"`、`"after-content"`を受け付けます。上部バーのボタンでは`position`を省略します。アイコンはMarinaraのLucideアイコンカタログの、長さなどを制限したケバブケース名です。未対応の名前はパズルアイコンにフォールバックします。
 
@@ -118,7 +118,7 @@ DOMを操作する補助機能、MarinaraのAPIの呼び出し、親側のイベ
 
 ホスト側のセレクターでボタンを挿入する、Reactの内部構造をたどる、任意のオーバーレイを書き込む、同一オリジンの`/api`ルートを呼び出す。こうした作りの既存のレガシーパッケージは、安全なランタイムではそのままでは動きません。コントリビューションのディスクリプターと、範囲を絞った仲介役の機能へ移植することをおすすめします。
 
-互換性の都合でどうしてもホストのページが必要な場合、External Extensionは`full_page_access`を要求できます。`PersonalExtensionInjector.tsx`は、承認されたそのリビジョンを、同一オリジンのscript要素と任意のスタイルシートとして読み込みます。コードはasync関数の中で実行され、識別、ログ出力、非公開ストレージ、トークン数の見積もり、発信元の拡張機能がわかるネットワークリクエスト、管理されたタイマー、クリーンアップの登録を備えた小さな互換用の`marinara`オブジェクトを受け取ります。ページのグローバル変数はそのまま使えますが、それこそがここで要求している権限です。
+互換性の都合でどうしてもホストのページが必要な場合、External extensionは`full_page_access`を要求できます。`PersonalExtensionInjector.tsx`は、承認されたそのリビジョンを、同一オリジンのscript要素と任意のスタイルシートとして読み込みます。コードはasync関数の中で実行され、識別、ログ出力、非公開ストレージ、トークン数の見積もり、発信元の拡張機能がわかるネットワークリクエスト、管理されたタイマー、クリーンアップの登録を備えた小さな互換用の`marinara`オブジェクトを受け取ります。ページのグローバル変数はそのまま使えますが、それこそがここで要求している権限です。
 
 ページ側のローダーは、コードを呼び出す前に`id`、名前、コンテンツハッシュをランタイムのメタデータと照合します。サーバーはスクリプトとスタイルシートの要求ごとに、ハッシュの完全一致、有効状態、入手元が外部であること、権限、2つのゲートのポリシーを別途検証します。ゲートを閉じるとレコードは無効になり、ランタイムのポーリングが挿入されたノードを取り除き、可能な範囲でクリーンアップを行います。ただし、完全な信頼で動いたページ側のコードがすでに引き起こした副作用まで取り消すことはできません。そのため画面上の案内では、再読み込みが必要になる場合があると警告します。
 
@@ -133,7 +133,7 @@ Server側のコードは、プロセス内でimportするのではなく、独�
 
 サンドボックスに渡されるのは、最小限の環境変数、小さなV8ヒープ、アプリのファイルなし、サーバーの秘密情報なし、そして専用の一時フォルダー内にある行区切りで上限つきのプロトコル用ファイルです。使えるのはログ出力、拡張機能ごとの非公開ストレージ、テキストのトークン数の見積もり、管理されたタイマー、クリーンアップの登録だけです。メッセージ数の割り当てと専用のハートビートファイルにより、プロトコルの大量送信と無限ループを抑え込みます。
 
-Nodeの権限と`node:vm`は多層防御の1つであって、セキュリティ境界そのものではありません。OS側の独立したサンドボックスは必須です。Windows、Android、`bwrap`のないLinux、そのほか対応していないプラットフォームでは、Server Extensionsを有効にできません。
+Nodeの権限と`node:vm`は多層防御の1つであって、セキュリティ境界そのものではありません。OS側の独立したサンドボックスは必須です。Windows、Android、`bwrap`のないLinux、そのほか対応していないプラットフォームでは、Server extensionsを有効にできません。
 
 ## 検証
 

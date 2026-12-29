@@ -6,7 +6,7 @@
 
 ## キャラクターをインポートする
 
-始める前に: キャラクターカードのファイルをデバイスに用意してください。代わりにオンラインでカードを探す場合は、[Card Browser](bot-browser.md)を参照してください。
+始める前に: キャラクターカードのファイルをデバイスに用意してください。代わりにオンラインでカードを探す場合は、[Card browser](bot-browser.md)を参照してください。
 
 1. 上部のナビゲーションバーで**Characters**(キャラクター)をクリックします。見当たらない場合は、先に**More**(その他)を開きます。
 2. ツールバーの**Import / Export**(インポート / エクスポート)、**Import**(インポート)の順にクリックします。**Import character**(キャラクターをインポート)ウィンドウが開きます。
@@ -68,13 +68,13 @@ SillyTavernの環境をまるごと移すには、**Settings → Data**(設定 �
 ### Importウィンドウからの更新
 
 1. 通常どおり、新しいカードファイルをインポートします(上の手順)。
-2. 既存のキャラクターと一致すると思われる場合は、**Already in your library**でインポートがいったん止まります。Marinaraは、同じCard Browserのページからダウンロードしたカード、または名前と作者が同じカードを照合します。各選択肢の下に、一致した理由が表示されます。
+2. 既存のキャラクターと一致すると思われる場合は、**Already in your library**でインポートがいったん止まります。Marinaraは、同じCard browserのページからダウンロードしたカード、または名前と作者が同じカードを照合します。各選択肢の下に、一致した理由が表示されます。
 3. カードごとに、次のいずれかを選びます。
    - **Update "Name"**(「Name」を更新): そのキャラクターをそのまま更新します(デフォルト)。
    - **Update another character…**(別のキャラクターを更新…): 一覧から任意のキャラクターを選びます。WebサイトからSillyTavernを経てMarinaraに移した場合など、別の経路で入手して名前や作者が一致しなくなったカードに使います。
    - **Add as a new character**(新しいキャラクターとして追加): 両方を残します。
    - **Skip this card**(このカードをスキップ): そのカードを取り込みません。
-4. **Use the new card's picture**(新しいカードの画像を使う)を使うかどうかと、**Creator's Notes**(作成者のメモ)の扱いを選びます(下記参照)。
+4. **Use the new card's picture**(新しいカードの画像を使う)を使うかどうかと、**Creator's notes**(作成者のメモ)の扱いを選びます(下記参照)。
 5. **Continue**(続行)をクリックします。カードにロアブックが埋め込まれている場合は、通常どおり次のステップで確認されます。更新したキャラクターに紐づくロアブックは、新しいエントリーで更新され、もう1つコピーが作られることはありません。
 6. ウィンドウが閉じ、`Updated "Name". Its old card is in Version history.`というメッセージが表示されます。カードをスキップした場合は、ウィンドウが開いたままになり、結果が一覧で表示されます。
 
@@ -84,11 +84,11 @@ SillyTavernの環境をまるごと移すには、**Settings → Data**(設定 �
 2. **Save**の隣にある**…**(**More actions**(その他の操作))をクリックし、**Update from card file…**(カードファイルから更新)を選びます。
 3. 新しいカード(.png、.json、.charx)を選び、選択内容を確認して**Update**(更新)をクリックします。
 
-[Card Browser](bot-browser.md)からダウンロードしたキャラクターでは、同じメニューに**Check for update**(更新を確認)があります。Card Browserでそのカードのページが開き、新しいバージョンと比較してインポートできます。
+[Card browser](bot-browser.md)からダウンロードしたキャラクターでは、同じメニューに**Check for update**(更新を確認)があります。Card browserでそのカードのページが開き、新しいバージョンと比較してインポートできます。
 
-### Creator's Notes
+### Creator's notes
 
-Creator's Notesはカードについての作者のメモで、ここにカスタムCSSを保存している人もいます。次のいずれかを選びます。
+Creator's notesはカードについての作者のメモで、ここにカスタムCSSを保存している人もいます。次のいずれかを選びます。
 
 | 選択肢 | 動作 |
 | --- | --- |
@@ -105,20 +105,20 @@ Marinaraにカードの元のメモのコピーがない場合、最初のマー
 ## キャラクターをエクスポートする
 
 1. エディターでキャラクターを開きます。
-2. ヘッダーの**…**をクリックしてから、**Export character**(キャラクターのエクスポート)をクリックします。**Export Character**ウィンドウが開きます。
+2. ヘッダーの**…**をクリックしてから、**Export character**(キャラクターのエクスポート)をクリックします。**Export character**ウィンドウが開きます。
 3. 形式を選びます。Marinaraがファイルをダウンロードします。
 
 | 形式 | 書き出される内容 | 向いている用途 |
 | --- | --- | --- |
-| **Marinara Native** | Marinara固有の情報、スプライト、ギャラリーの画像、紐づいたロアブックを含む`.marinara.json`ファイル。 | Marinara同士で、情報を欠かさずキャラクターを移すとき。 |
+| **Marinara native** | Marinara固有の情報、スプライト、ギャラリーの画像、紐づいたロアブックを含む`.marinara.json`ファイル。 | Marinara同士で、情報を欠かさずキャラクターを移すとき。 |
 | **Compatible JSON** | ほかのアプリでも読める素のカードファイル。スプライトやギャラリーの画像といったMarinara独自の要素は含まれません。 | JSONカードを読めるほかのアプリ。 |
-| **Compatible PNG Card** | データを画像の中に収めたカード画像。スプライトは含まれますが、ギャラリーの画像は含まれません。 | SillyTavern、Chub、RisuなどPNGカードを前提とするアプリやサイト。 |
+| **Compatible PNG card** | データを画像の中に収めたカード画像。スプライトは含まれますが、ギャラリーの画像は含まれません。 | SillyTavern、Chub、RisuなどPNGカードを前提とするアプリやサイト。 |
 
 **Compatible**の2つの形式では、空でない**Backstory**(背景設定)と**Appearance**(外見)の欄が標準の**Description**(説明)に追記されるため、ほかのアプリでもその情報が残ります。保存済みのカードは変わりません。
 
 3つの形式はどれも、キャラクター名の下に表示される短いメモ、**Title / comment**を保持します。自分やカードの共有相手がファイルを新しいキャラクターとしてMarinaraにインポートすると、そのキャラクターにも同じメモが付きます。ほかのアプリはこのメモを無視します。
 
-カードの[Player Setup](interactive-onboarding.md)は、**Marinara Native**と**Compatible PNG Card**では保持されるため、だれかがMarinaraにインポートしたときもカードは質問をします。**Compatible JSON**では含まれません。
+カードの[Player setup](interactive-onboarding.md)は、**Marinara native**と**Compatible PNG card**では保持されるため、だれかがMarinaraにインポートしたときもカードは質問をします。**Compatible JSON**では含まれません。
 
 <a id="export-many-characters-at-once"></a>
 
@@ -126,7 +126,7 @@ Marinaraにカードの元のメモのコピーがない場合、最初のマー
 
 1. 上部のナビゲーションバーで**Characters**(キャラクター)をクリックします(表示されていない場合は、先に**More**(その他)を開きます)。
 2. ツールバーの**Import / Export**、**Export**(エクスポート)の順にクリックし、書き出したいキャラクターにチェックを入れます。
-3. **Export (N)**をクリックします。**Export Character**(キャラクターをエクスポート)ウィンドウが開きます。
+3. **Export (N)**をクリックします。**Export character**(キャラクターをエクスポート)ウィンドウが開きます。
 4. 形式を選びます。Marinaraが、その形式でキャラクターごとに1ファイルを含むzipをダウンロードします。ファイル名は`marinara-characters.zip`、`compatible-characters.zip`、`compatible-png-characters.zip`のいずれかです。
 
 キャラクターを1人だけ選んだ場合は、zipではなく、そのキャラクターのファイルをダウンロードします。ほかの選択方法については、[キャラクターライブラリーの整理](library-organization.md#export-or-delete-many-characters)を参照してください。
@@ -137,8 +137,8 @@ Marinaraにカードの元のメモのコピーがない場合、最初のマー
 
 ペルソナは、キャラクターと同じインポート機能とエクスポート形式を使います。
 
-- **インポート**: **Personas**(ペルソナ)パネルで**Import / Export**、**Import**の順にクリックします。**Import Persona**(ペルソナをインポート)ウィンドウは**Import character**と同じファイル形式とオプションに対応し、各カードをペルソナに追加します。
-- **1つのペルソナをエクスポート**: ペルソナを開き、**…**(**More actions**(その他の操作))、**Export persona**(ペルソナをエクスポート)の順にクリックします。**Export Persona**ウィンドウでは、**Marinara Native**、**Compatible JSON**、**Compatible PNG Card**を選べます。**Marinara Native**では、Marinaraのペルソナの詳細、スプライト、ギャラリーの画像、添付されたロアブックをすべて保持します。
+- **インポート**: **Personas**(ペルソナ)パネルで**Import / Export**、**Import**の順にクリックします。**Import persona**(ペルソナをインポート)ウィンドウは**Import character**と同じファイル形式とオプションに対応し、各カードをペルソナに追加します。
+- **1つのペルソナをエクスポート**: ペルソナを開き、**…**(**More actions**(その他の操作))、**Export persona**(ペルソナをエクスポート)の順にクリックします。**Export persona**ウィンドウでは、**Marinara native**、**Compatible JSON**、**Compatible PNG card**を選べます。**Marinara native**では、Marinaraのペルソナの詳細、スプライト、ギャラリーの画像、添付されたロアブックをすべて保持します。
 - **複数のペルソナをエクスポート**: **Personas**パネルで**Import / Export**、**Export**の順にクリックします。ペルソナにチェックを入れて**Export (N)**をクリックします。選んだ形式でペルソナごとに1ファイルを含むzipがダウンロードされます。
 
 キャラクターカードをペルソナとして使う場合や、その逆の場合は、[カードをCharactersとPersonasの間で移す](personas.md#move-a-card-between-characters-and-personas)を参照してください。
@@ -146,6 +146,6 @@ Marinaraにカードの元のメモのコピーがない場合、最初のマー
 ## 関連ガイド
 
 - [キャラクターの作成と編集](creating-and-editing-characters.md)
-- [Card Browser: キャラクターを探してインポートする](bot-browser.md)
+- [Card browser: キャラクターを探してインポートする](bot-browser.md)
 - [ペルソナ](personas.md)
 - [SillyTavernからのインポート](../data/importing-from-sillytavern.md)

@@ -17,15 +17,15 @@ Trae tus datos de SillyTavern a Marinara Engine. Importa un archivo a la vez, o 
 ## Importaciones rápidas de un solo archivo
 
 1. Abre **Settings → Data** (Configuración → Datos).
-2. En **SillyTavern Import**, haz clic en el botón de tu tipo de archivo.
+2. En **SillyTavern import**, haz clic en el botón de tu tipo de archivo.
 3. Elige el archivo. **Importar personaje**, **Importar preset** e **Importar lorebook** abren la misma ventana que **Importar / Exportar → Importar** en su propio panel, con las mismas opciones y el mismo informe de lo que se importó y lo que no.
 
 | Botón | Archivo |
 | ------------------------------- | -------------------------------------------------------------------------------------- |
-| **Import Character (JSON/PNG)** | Una tarjeta de personaje `.json` o `.png`. |
-| **Import Chat (JSONL)** | Un registro de chat `.jsonl` (un registro JSON por línea, el formato en que SillyTavern guarda los chats). |
-| **Import Preset (JSON)** | Un preset `.json`. |
-| **Import Lorebook (JSON)** | Un archivo World Info `.json`. |
+| **Import character (JSON/PNG)** | Una tarjeta de personaje `.json` o `.png`. |
+| **Import chat (JSONL)** | Un registro de chat `.jsonl` (un registro JSON por línea, el formato en que SillyTavern guarda los chats). |
+| **Import preset (JSON)** | Un preset `.json`. |
+| **Import lorebook (JSON)** | Un archivo World Info `.json`. |
 
 Si una tarjeta de personaje tiene un lorebook dentro, la ventana de importación de personajes pregunta qué hacer con él: **Importar lorebook** lo conserva como un lorebook que puedes reutilizar, y **Skip lorebook** (Omitir lorebook) importa solo el personaje.
 
@@ -39,15 +39,15 @@ También puedes importar un archivo de chat desde la lista de chats: en **Chats*
 
 Antes de empezar: si la app del teléfono ejecuta Marinara en el propio teléfono, no hay importación de carpetas, así que importa los archivos uno por uno. El asistente lee archivos en la computadora del servidor. Si SillyTavern está en otra computadora, copia primero su carpeta (aquella donde instalaste SillyTavern) a la computadora de Marinara. En la computadora de Marinara el asistente funciona sin configuración adicional. Desde otro dispositivo, define el secreto de administrador y escríbelo en **Configuración → Avanzado → Servidor y actualizaciones → Acceso de administrador**. Consulta [Copia de seguridad y restauración de Marinara](backup-and-restore.md) y la sección "Privileged APIs (ADMIN_SECRET)" de la [Referencia de configuración del servidor](../CONFIGURATION.md).
 
-1. Abre **Settings → Data → SillyTavern Import**.
-2. Haz clic en **Import from SillyTavern Folder**.
+1. Abre **Settings → Data → SillyTavern import**.
+2. Haz clic en **Import from SillyTavern folder**.
 3. Elige tu carpeta de SillyTavern. Elige la carpeta principal, normalmente la que contiene una carpeta `data/` o `public/`. Usa una de estas formas:
    - Haz clic en **Browse** y elige la carpeta.
-   - Si no hay selector de carpetas (un servidor remoto), se abre un explorador de carpetas dentro de la app. Solo muestra carpetas dentro de la carpeta personal del usuario que ejecuta el servidor. Haz clic en **Select This Folder**.
+   - Si no hay selector de carpetas (un servidor remoto), se abre un explorador de carpetas dentro de la app. Solo muestra carpetas dentro de la carpeta personal del usuario que ejecuta el servidor. Haz clic en **Select this folder**.
    - Escribe la ruta en **Ruta de la carpeta de SillyTavern**, por ejemplo `/home/you/SillyTavern`. Una ruta escrita funciona si está dentro de la carpeta de inicio del usuario que ejecuta el servidor. Si el ajuste `IMPORT_ALLOWED_ROOTS` del servidor está configurado, debe estar dentro de una de esas carpetas en su lugar.
 4. Haz clic en **Scan folder** (Analizar la carpeta). Marinara muestra cuántos elementos encontró en cada categoría.
 5. En **Choose exactly what to import**, marca los elementos que quieras. Cada categoría tiene botones **All** y **None** y un interruptor **Show** o **Hide** para los elementos individuales.
-6. Haz clic en **Import Selected**. Una barra de progreso muestra el elemento actual y un conteo por categoría.
+6. Haz clic en **Import selected**. Una barra de progreso muestra el elemento actual y un conteo por categoría.
 7. Cuando todo se ha importado, la ventana se cierra y un mensaje **¡Importación completada!** muestra el conteo de cada categoría. Si algo falló, se omitió o necesita una revisión, la ventana sigue abierta: lee los resultados y haz clic en **Listo**. Debajo de los conteos, una lista breve indica cuántos chats conservaron su nota del autor y su persona, qué nombres de usuario de SillyTavern no tenían una persona aquí, cómo colocan los presets World Info y qué ajustes de los presets se omitieron.
 
 **Omitir lo que ya existe** (activado de forma predeterminada) omite los personajes, chats y personas que ya tienes, tanto si llegaron de una importación de carpeta anterior como de archivos individuales. Una persona de SillyTavern con el mismo nombre que una de las tuyas no se copia: sus chats se vinculan a la tuya. Un chat importado de un archivo individual por una versión anterior no se reconoce y se importa una vez más.
@@ -82,7 +82,7 @@ Si no funcionó:
 - Los elementos importados conservan la fecha del último cambio del archivo de origen, no la fecha de la importación. Cada mensaje del chat conserva la fecha con la que SillyTavern lo guardó.
 - La **Nota del autor** de un chat se importa con su profundidad. Si SillyTavern usaba otra frecuencia, posición o rol, Marinara la agrega de todos modos a cada respuesta a esa profundidad, y la importación lo indica. Una nota que estaba desactivada en SillyTavern sigue desactivada.
 - Un chat se vincula a la persona que usaba SillyTavern: la persona fijada para él o, si no había una, la persona con el mismo nombre que el usuario del chat. Importa las personas en la misma operación o crea primero una con ese nombre. Cuando no hay coincidencia, el chat queda sin persona y la importación indica el nombre de la persona que falta.
-- Un preset conserva las dos ubicaciones de World Info de SillyTavern. **World Info (antes)** y **World Info (después)** se convierten en secciones propias, para que las entradas situadas después del personaje sigan detrás de él. Un preset que desactiva una de ellas omite esas entradas, como hace SillyTavern. Un preset con una sola ubicación de World Info recibe una sección **World Info** que envía ambos tipos de entradas. Un preset importado por una versión anterior puede tener una sección **World Info**. Para dividirla, impórtalo de nuevo o añade en sus secciones **Lorebook Marker (Before)** (Marcador de lorebook: antes) y **Lorebook Marker (After)** (Marcador de lorebook: después) donde quieras y elimina la antigua sección **World Info**.
+- Un preset conserva las dos ubicaciones de World Info de SillyTavern. **World Info (antes)** y **World Info (después)** se convierten en secciones propias, para que las entradas situadas después del personaje sigan detrás de él. Un preset que desactiva una de ellas omite esas entradas, como hace SillyTavern. Un preset con una sola ubicación de World Info recibe una sección **World Info** que envía ambos tipos de entradas. Un preset importado por una versión anterior puede tener una sección **World Info**. Para dividirla, impórtalo de nuevo o añade en sus secciones **Lorebook marker (before)** (Marcador de lorebook: antes) y **Lorebook marker (after)** (Marcador de lorebook: después) donde quieras y elimina la antigua sección **World Info**.
 - Las entradas de World Info situadas alrededor de la nota del autor de SillyTavern se insertan como mensajes del sistema a profundidad 4, donde está la nota del autor. Las entradas situadas después de la nota van justo detrás de las situadas antes. Las entradas situadas alrededor de los mensajes de ejemplo van después de las definiciones de los personajes. La importación indica cuántas se movieron.
 - Un preset se importa con sus ajustes de muestreo: temperatura, Top P, Top K, Min P, penalización de frecuencia y presencia, y esfuerzo de razonamiento. Son los valores iniciales de los chats que usan el preset; los valores propios de una conexión o chat siguen teniendo prioridad. La longitud máxima de respuesta y el tamaño del contexto permanecen en tu conexión. Top A y la penalización por repetición no tienen un ajuste aquí y se dejan fuera.
 

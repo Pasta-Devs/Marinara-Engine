@@ -13,7 +13,7 @@ Marinara Engineの基本配布物には、任意のエージェントと機能�
 エージェントパッケージは、宣言的なエージェントを1つ以上提供でき、加えて信頼された実行可能な機能を任意で提供できます:
 
 - ルート、ライフサイクルフック、プロンプトプロバイダー、結果ハンドラー、ストレージのマイグレーションを担うサーバー側のエントリーポイント
-- パネル、チャット画面、設定セクション、セットアップの選択肢、実行時の表示、Game Mode全体の画面を担うクライアント側のエントリーポイント
+- パネル、チャット画面、設定セクション、セットアップの選択肢、実行時の表示、Game mode全体の画面を担うクライアント側のエントリーポイント
 - 共有のJSONスキーマと、安定したワイヤーコントラクト
 - パッケージが所有するアセット、ドキュメント、Professor Mariの知識フラグメント
 
@@ -168,7 +168,7 @@ Engineは過去の関係を推測しません。
 
 Capability API 1.8では、パッケージが提供するGame Experience、Gameの各ターン用プロンプトコンテキスト、リソースへの書き込みが追加されます。
 
-パッケージは、組み込みGame Modeへの追加機能ではなく、Game Mode全体を提供できます。`game-surface`スロットを宣言し、ゲーム作成時にセットアップウィザードのExperiencesブロックから選択します。選択内容はゲームに記録され、そのゲームが続く限り固定されるため、プレイの途中でExperienceが切り替わることはありません。サーフェスは共通のナレーションの上に独自のHUD、メニュー、戦闘を描画し、置き換える組み込みシステムを宣言します。宣言しなかった機能は組み込みのままなので、Experienceは実際に実装する機能だけを無効にします。任意の`contributions.gameSurface.surfaceClass`では、サーフェスのマウント中にEngineがゲーム領域へ付けるクラスを指定できます。これにより、パッケージのスタイルシートから、独自要素の外側に描画される共通UIも装飾できます。
+パッケージは、組み込みGame modeへの追加機能ではなく、Game mode全体を提供できます。`game-surface`スロットを宣言し、ゲーム作成時にセットアップウィザードのExperiencesブロックから選択します。選択内容はゲームに記録され、そのゲームが続く限り固定されるため、プレイの途中でExperienceが切り替わることはありません。サーフェスは共通のナレーションの上に独自のHUD、メニュー、戦闘を描画し、置き換える組み込みシステムを宣言します。宣言しなかった機能は組み込みのままなので、Experienceは実際に実装する機能だけを無効にします。任意の`contributions.gameSurface.surfaceClass`では、サーフェスのマウント中にEngineがゲーム領域へ付けるクラスを指定できます。これにより、パッケージのスタイルシートから、独自要素の外側に描画される共通UIも装飾できます。
 
 `prompt-context`権限を持つパッケージは、生成されるGameの各ターンのシステムプロンプトへテキストを追加できます。ライブ状態を所有するパッケージは、プレイヤーが見ている内容とモデルの認識を一致させられます。コントリビューションは置き換える組み込みゲームシステムも宣言でき、その場合Engineはモデルにそのシステムを操作する指示を出さなくなります。コントリビューションはターンごとに収集され、必須ではありません。何も返さないものはスキップされ、例外が発生したものや期限内に完了しないものはログに記録してスキップされます。生成には影響しません。
 
@@ -184,7 +184,7 @@ Capability API 1.10では、パッケージ所有の静的アセットを一般�
 
 ### Capability API 1.11のExperience戦闘インターフェース
 
-Capability API 1.11では、`game-surface`のCapability Propsに戦闘の制御機能が追加されます。`combatActive`は、組み込み戦闘UIがマウントされるとすぐにtrueになります。GMの物語上のシーン状態である`chatMeta.gameActiveState`は切り替えより遅れ、エンカウンターがないのに"combat"を示す場合がありますが、`combatActive`にはその問題がありません。`combatStyle`は有効なスタイル(`classic`、`tactical`、または1.878以降の`narrated`)を示します。`narrated`のゲームには戦闘UIがないため、`combatActive`はfalseのままで、戦闘中かどうかはGMのシーン状態が示します。その場合の`requestCombat()`は、エンカウンターなしで戦闘を始めます。`requestCombat()`は、手動のStart Combatボタンと同じ処理でEngineへエンカウンター生成を要求します。ExperienceのUIですでに意図を表しているため、確認ダイアログだけは省かれます。エンカウンターの内容は、引き続きEngineの生成処理が決定します。パッケージが戦闘参加者や戦闘状態を直接渡す方法は意図的にありません。戦闘はEngineが所有します。
+Capability API 1.11では、`game-surface`のCapability Propsに戦闘の制御機能が追加されます。`combatActive`は、組み込み戦闘UIがマウントされるとすぐにtrueになります。GMの物語上のシーン状態である`chatMeta.gameActiveState`は切り替えより遅れ、エンカウンターがないのに"combat"を示す場合がありますが、`combatActive`にはその問題がありません。`combatStyle`は有効なスタイル(`classic`、`tactical`、または1.878以降の`narrated`)を示します。`narrated`のゲームには戦闘UIがないため、`combatActive`はfalseのままで、戦闘中かどうかはGMのシーン状態が示します。その場合の`requestCombat()`は、エンカウンターなしで戦闘を始めます。`requestCombat()`は、手動のStart combatボタンと同じ処理でEngineへエンカウンター生成を要求します。ExperienceのUIですでに意図を表しているため、確認ダイアログだけは省かれます。エンカウンターの内容は、引き続きEngineの生成処理が決定します。パッケージが戦闘参加者や戦闘状態を直接渡す方法は意図的にありません。戦闘はEngineが所有します。
 
 `requestCombat()`は同一性が安定し、パッケージ側では通知を表示せず、Experienceが独自のフィードバックを描画するためのコードを返します。成功時は`"started"`、拒否時は`"combat-active"`、`"pending"`(すでに生成中)、`"no-turn"`(GMがまだターンを書いていない)、`"unavailable"`(終了済みセッションまたはリプレイ)です。`combatPending`と`combatError`は生成の進行と失敗を反映するため、生成失敗後にパッケージが`combatActive`を待ち続けることはありません。1.7と1.8で追加された機能と同様に、これらのPropsは宣言した`capabilityApi`に関係なくすべての`game-surface`パッケージへ渡されます。1.10の`contributions.assets`は、古いバージョンの宣言では使えません。1.11という番号は、これらのPropsが追加された時期を示すだけです。必要とするパッケージは1.11を宣言し、古いEngineでは明確に拒否されます。
 
@@ -194,7 +194,7 @@ Capability API 1.12では、ゲームを所有するExperienceパッケージに
 
 ### Capability API 1.13: 一時的なナレーション折りたたみ
 
-Capability API 1.13では、`game-surface`パッケージが`setExperienceChrome`へ渡すChrome宣言に`requestsCollapsedNarration`が追加されます。このフラグがtrueの間、Game Modeのナレーションボックスは細いハンドルまで折りたたまれ、Experienceはカットシーンや全画面の演出に画面を広く使えます。
+Capability API 1.13では、`game-surface`パッケージが`setExperienceChrome`へ渡すChrome宣言に`requestsCollapsedNarration`が追加されます。このフラグがtrueの間、Game modeのナレーションボックスは細いハンドルまで折りたたまれ、Experienceはカットシーンや全画面の演出に画面を広く使えます。
 
 このフラグは要求であり、保存される設定ではありません。プレイヤー自身の折りたたみ設定は書き換えられず、Experienceが現在のサーフェスである間だけフラグが有効です。フラグを外すか現在のサーフェスでなくなると、ボックスはプレイヤーが選んだ状態へ戻ります。これが「終了後に必ず再び開く」という保証であり、パッケージから折りたたみを永続化する方法は意図的にありません。
 
@@ -206,9 +206,9 @@ Capability API 1.14では、クライアントのエントリーポイントを�
 
 - `roleplay-tracker`はRoleplay HUDにパッケージの`toolbar`ビューをマウントします。Propsには`chatId`、`chatMode`、`mobileCompact`、ホストの`toolbarButtonClass`、`onRerunTracker`、`trackerRetryBusy`、`lockMode`、`onToggleLockMode`があります。コールバックは任意なので、存在を確認してから使ってください。
 - `chat-activity`(Capability API 1.820)は、チャットのAgent activityパネルにパッケージの`activity`ビューをマウントします。[Capability API 1.820](#capability-api-1820-showing-a-package-in-agent-activity)を参照してください。
-- `tracker-panel`は既存のTracker Panel内にパッケージの`tracker`ビューをマウントし、`chatId`、`chatMode`、`detached`を渡します。別のパネルを開かず、ホストの画面を再利用してください。両方のスロットには通常の識別情報とローカライズのPropsも渡されます。
+- `tracker-panel`は既存のTracker panel内にパッケージの`tracker`ビューをマウントし、`chatId`、`chatMode`、`detached`を渡します。別のパネルを開かず、ホストの画面を再利用してください。両方のスロットには通常の識別情報とローカライズのPropsも渡されます。
 
-プロンプトコンテキストの提供は引き続き`api.registerPromptContext`で登録し、`prompt-context`権限が必要です。要求に`targetCharacterIds`、`personaId`、`placedAgentTypes`(互換性のため任意)が追加されます。`placedAgentTypes`はプリセットが配置済みのエージェントデータセクションを示し、コンテキストの重複を防げます。ホストは各提供元のパッケージ識別情報を`packageBlocks`に保持し、パッケージのテキストを対応するエージェントセクションへ配置します。閲覧者別のテキストを返す場合は、指定された対象キャラクターIDを尊重してください。Capability API 1.849以降、`api.registerPromptContext(contributor, { timeoutMs })`では、デフォルトの2秒より長い最大5秒までの期限を要求できます([Capability API 1.849](#capability-api-1849-lorebook-management-for-packages)を参照してください)。また1.849以降、再生成やスワイプ時の要求には置き換え対象のメッセージである`regenerateMessageId`が含まれます。Engine自身のロアブックスキャンはこのメッセージとそれ以降を除外するため、チャットを読む提供元も同様に除外してください。さらに、チャットにWorld Mapsが追加されており、そのマップがチャットのモードに属している場合、`currentLocation`(`locationId`、パンくずリストの`path`、リンクされた`lorebookEntryIds`)も含まれます。ロアブックを担当宣言するパッケージは、これらのリンクされたエントリーも自分で注入してください。担当宣言すると、Engineのスキャンでもそれらはスキップされます。Peek Promptのライブプレビューとドライランも`preview: true`を付けて提供元を呼び出します。同じテキストを返しつつ、何も記録しないでください。
+プロンプトコンテキストの提供は引き続き`api.registerPromptContext`で登録し、`prompt-context`権限が必要です。要求に`targetCharacterIds`、`personaId`、`placedAgentTypes`(互換性のため任意)が追加されます。`placedAgentTypes`はプリセットが配置済みのエージェントデータセクションを示し、コンテキストの重複を防げます。ホストは各提供元のパッケージ識別情報を`packageBlocks`に保持し、パッケージのテキストを対応するエージェントセクションへ配置します。閲覧者別のテキストを返す場合は、指定された対象キャラクターIDを尊重してください。Capability API 1.849以降、`api.registerPromptContext(contributor, { timeoutMs })`では、デフォルトの2秒より長い最大5秒までの期限を要求できます([Capability API 1.849](#capability-api-1849-lorebook-management-for-packages)を参照してください)。また1.849以降、再生成やスワイプ時の要求には置き換え対象のメッセージである`regenerateMessageId`が含まれます。Engine自身のロアブックスキャンはこのメッセージとそれ以降を除外するため、チャットを読む提供元も同様に除外してください。さらに、チャットにWorld Mapsが追加されており、そのマップがチャットのモードに属している場合、`currentLocation`(`locationId`、パンくずリストの`path`、リンクされた`lorebookEntryIds`)も含まれます。ロアブックを担当宣言するパッケージは、これらのリンクされたエントリーも自分で注入してください。担当宣言すると、Engineのスキャンでもそれらはスキップされます。Peek promptのライブプレビューとドライランも`preview: true`を付けて提供元を呼び出します。同じテキストを返しつつ、何も記録しないでください。
 
 サーバーのエントリーポイントは`api.registerService("agent-runtime:<package-id>", service)`で独自の後処理ライフサイクルサービスも登録できます。`agent-runtime`権限が必要で、他のパッケージIDへの登録は拒否されます。任意のフックは次のとおりです。
 
@@ -300,20 +300,20 @@ Capability API 1.16では、Experienceパッケージが少数の名前付きGam
 
 パッケージが宣言したモデルコマンドは、そのパッケージが`chat-write`を宣言し、インストール済みで準備完了の場合にのみ実行されます。この権限は、メッセージ、チャットのメタデータ、roleplayイベント、空間スナップショットを含むパッケージの永続化API経由の書き込みも制御します。`chat-read`はチャット、メッセージ、ゲーム状態、空間スナップショットの読み取りを制御します。永続化トランザクションやチャットロックの内部でも同じ検査が適用され、書き込み権限が読み取り権限を暗黙に与えることはありません。エンジン自身の永続化呼び出しは引き続き信頼されます。
 
-インストール後の**Agent Organizer** (エージェント管理)の詳細画面には、インストール済みバージョンが宣言した権限が表示されます。カタログ側のバージョンが異なる権限を要求する場合は、分けて表示します。コードのインストールや更新には、そのバージョンとチェックサムに厳密に結び付いた既存の承認が引き続き必要です。モデルコマンドが毎ターン個別の承認を求めることはありません。
+インストール後の**Agent organizer** (エージェント管理)の詳細画面には、インストール済みバージョンが宣言した権限が表示されます。カタログ側のバージョンが異なる権限を要求する場合は、分けて表示します。コードのインストールや更新には、そのバージョンとチェックサムに厳密に結び付いた既存の承認が引き続き必要です。モデルコマンドが毎ターン個別の承認を求めることはありません。
 
 これらはAPIの検査であり、JavaScriptのサンドボックスではありません。ネットワーク、ストレージ、UIの権限はアクセスの宣言です。パッケージのブラウザー側・サーバー側コードは信頼されたコードとして扱われ、ホスト環境にアクセスできます。信頼できるパッケージだけをインストールしてください。ファイルを配信できるかではなく準備完了かを検査するため、更新後に`restart-required`となったパッケージのコマンドは、エンジンの再起動まで解決されなくなります。
 
 ### Capability API 1.17: 最初のターンより前にExperienceを準備
 
-`game-surface`パッケージは、スキーマバージョン2とCapability API 1.17で`contributions.gameSurface.prepareBeforeStart: true`を宣言できます。Engineはゲームが準備済みになると、**Start Game**(ゲームを開始)を有効にする前にそのサーフェスをマウントします。従来のゲームと、このフラグを持たないパッケージの起動手順は変わりません。
+`game-surface`パッケージは、スキーマバージョン2とCapability API 1.17で`contributions.gameSurface.prepareBeforeStart: true`を宣言できます。Engineはゲームが準備済みになると、**Start game**(ゲームを開始)を有効にする前にそのサーフェスをマウントします。従来のゲームと、このフラグを持たないパッケージの起動手順は変わりません。
 
 この機能を有効にしたメインサーフェスには、次の2つのプロパティが追加されます。
 
 - `startup: boolean`は、プレイヤーが**Continue**(続ける)でEngineの導入を終えるまでtrueのままです。その間はワールドのシミュレーションとプレイヤーの操作を一時停止してください。
 - `setStartupReady(context: string | null): void`は準備状態を報告します。読み込み中、保存中、または障害からの復旧中は`null`を送信してください。実際のワールドが永続保存され、使用可能になってから文字列を送信します。空文字列なら追加コンテキストなしで開始できます。
 
-ホストは、準備完了を示す文字列を受け取るまで、**Start Game**、ウィジェット準備の確認、最初のターンの再試行をブロックします。ブロック中も、パッケージ独自の読み込み画面とエラー・再試行画面は表示されます。準備ができると、パッケージは通常のEngine導入画面の背後に隠れます。**Continue**で通常のサーフェスが開き、その際に再マウントされる場合があります。ワールドの準備を冪等にし、再生成せずに保存済み状態を復元してください。導入を完了したゲームに戻った場合、起動時の準備は繰り返されません。
+ホストは、準備完了を示す文字列を受け取るまで、**Start game**、ウィジェット準備の確認、最初のターンの再試行をブロックします。ブロック中も、パッケージ独自の読み込み画面とエラー・再試行画面は表示されます。準備ができると、パッケージは通常のEngine導入画面の背後に隠れます。**Continue**で通常のサーフェスが開き、その際に再マウントされる場合があります。ワールドの準備を冪等にし、再生成せずに保存済み状態を復元してください。導入を完了したゲームに戻った場合、起動時の準備は繰り返されません。
 
 開始コンテキストの上限は**8,000文字**です。無効または長すぎるコンテキストは起動をブロックしたままエラーを表示します。ホストがワールドの事実を切り詰めることはありません。準備済みの開始地点と、実際にそこにいるキャラクターを簡潔に説明してください。Engineは、このテキストをソース`game_start`として最初のターンの既存の`generationGuide`に追加し、実在するワールドに基づいて冒頭を生成します。後続ターン用のコンテキストが登録されるわけではありません。後続ターンには、通常のパッケージのプロンプトへの寄与やターン生成コンテキストを引き続き使用してください。
 
@@ -394,9 +394,9 @@ if (result && (result.answers.danger ?? 0) >= result.threshold) {
 
 Decisionモデルを持たないユーザーでも動くよう、すべての利用箇所を設計してください。答えのない文はnoとみなすため、`{{else}}`側、または何も出さない動作を妥当な既定にします。Jevを必須にせず、一般のDecisionモデル向けに書いてください。ローカルチャットモデルやほかの対応バックエンドも同じ構文を使いますが、答えは異なる場合があります。特定のスコア、リクエスト数、キャッシュ済みの答えに依存する前に、[しきい値](../connections/decision-models.md#thresholds)と[制限とコスト](../prompts/conditional-prompts.md#limits-and-cost)を読んでください。
 
-### Game Mode Experience開発者への補足
+### Game mode Experience開発者への補足
 
-通常の敵の行動はEngineの戦闘自身が決めます。GM側のボス以外の全敵には、スキルとクラスに基づく役割(bruiser、bulwark、skirmisher、marksman、spellcaster、supporter、controller)、明示指定がなければレベルに基づく熟練度(novice、trained、veteran、master)、reckless、cautious、opportunistic、protectiveなどの気質が割り当てられます。敵自身のデータやGMのヒントに別の指定がない限り、beastはinstinctで動き、それ以外の敵はtacticalで動きます。Engineはモデルを呼ばずシードから選び、ゲームの難易度がその類型どおりに動く一貫性を変えます。GMは作り込まれたボスをモデル呼び出しで指揮します。ゲームでその設定がオンの場合は名のある敵と天才的な敵も、ルールセットが求める場合はすべての敵も指揮します。[Game Modeの戦闘AI](game-combat-ai.md)を参照してください。
+通常の敵の行動はEngineの戦闘自身が決めます。GM側のボス以外の全敵には、スキルとクラスに基づく役割(bruiser、bulwark、skirmisher、marksman、spellcaster、supporter、controller)、明示指定がなければレベルに基づく熟練度(novice、trained、veteran、master)、reckless、cautious、opportunistic、protectiveなどの気質が割り当てられます。敵自身のデータやGMのヒントに別の指定がない限り、beastはinstinctで動き、それ以外の敵はtacticalで動きます。Engineはモデルを呼ばずシードから選び、ゲームの難易度がその類型どおりに動く一貫性を変えます。GMは作り込まれたボスをモデル呼び出しで指揮します。ゲームでその設定がオンの場合は名のある敵と天才的な敵も、ルールセットが求める場合はすべての敵も指揮します。[Game modeの戦闘AI](game-combat-ai.md)を参照してください。
 
 戦闘処理にDecisionモデルを組み込む前に、標準Engineの戦闘が必要な動作をすでに備えていないか確認してください。敵に特定の性格が必要なら、まず対応する熟練度と気質を与えます。敵の各ターンでDecisionを行うとモデル処理と制限時間が増え、ホスト型バックエンドならネットワーク要求と料金も増えます。ユーザーが設定していないかもしれないモデルの答えに戦闘が依存するため、答えがない場合の妥当なフォールバックも必要になります。
 
@@ -416,9 +416,9 @@ Decisionモデルを持たないユーザーでも動くよう、すべての利
 
 ## 信頼性とインストール
 
-公式カタログは、HTTPSで取得する、スキーマ検証済みでバージョン管理されたJSONドキュメントです。各リリースの項目には、変わることのないアーティファクトのURL、SHA-256のダイジェスト、バイトサイズ、エンジンとの互換性、権限、そして実行時に再起動が必要かどうかが含まれます。ルールセットのエントリーには、言語ごとの言語パックである`locales`をリストすることもできます(Capability API 1.811)。各言語パックには、固有のURL、SHA-256のダイジェストとバイトサイズ、およびストアカードの翻訳済みの名前と説明が含まれます。Engineはルールセットのインストール後に現在の言語のパックだけを取得し、言語が変わるたびに再取得します(`POST /api/capability-packages/rulesets/language`を、ページを開いたときと変更のたびにページから送信します)。取得したパックはインストール済みのバージョンとともに保持し、ほかの言語のパックは削除します。[Game Modeのルールセットを作成する](../extending/writing-rulesets.md)を参照してください。
+公式カタログは、HTTPSで取得する、スキーマ検証済みでバージョン管理されたJSONドキュメントです。各リリースの項目には、変わることのないアーティファクトのURL、SHA-256のダイジェスト、バイトサイズ、エンジンとの互換性、権限、そして実行時に再起動が必要かどうかが含まれます。ルールセットのエントリーには、言語ごとの言語パックである`locales`をリストすることもできます(Capability API 1.811)。各言語パックには、固有のURL、SHA-256のダイジェストとバイトサイズ、およびストアカードの翻訳済みの名前と説明が含まれます。Engineはルールセットのインストール後に現在の言語のパックだけを取得し、言語が変わるたびに再取得します(`POST /api/capability-packages/rulesets/language`を、ページを開いたときと変更のたびにページから送信します)。取得したパックはインストール済みのバージョンとともに保持し、ほかの言語のパックは削除します。[Game modeのルールセットを作成する](../extending/writing-rulesets.md)を参照してください。
 
-アップデートにはユーザーの同意が必要です。アップグレードしたインストールで以前の組み込み機能を保つための1回限りの移行([互換性のための移行](#compatibility-migration)を参照)を除き、起動時にパッケージをダウンロードしたりインストールしたりすることはありません。`GET /api/capability-packages/updates/pending`は、インストール済みの公式パッケージのうち、カタログのバージョンが新しく、動作中のEngineと機能APIに対応しているものを一覧にします。ユーザーがすでに断ったバージョンは除きます。クライアントはそれらを1つの**Agent updates available**の確認画面に表示します。**Update all**(すべてアップデート)は、提示されたバージョンとアーティファクトのSHA-256に固定したうえで、通常のインストールパイプラインで各パッケージをインストールします。**Not now**(今はしない)は断ったバージョンを`DATA_DIR/capability-packages/update-decisions-v1.json`に記録します(`POST /api/capability-packages/updates/decline`)。そのバージョンは再び提示されなくなりますが、より新しいバージョンは提示されます。どちらの場合も、**Agent Organizer (エージェント管理)**の**Update**(アップデート)はそのまま使えます。失敗はパッケージ単位で切り離されます。カタログに接続できないときや検証に失敗したときも、既存のファイルとレジストリーの状態は引き続き使えます。サーバーランタイムの準備に失敗した場合は、前のバージョンへ戻すロールバックの経路を使います。
+アップデートにはユーザーの同意が必要です。アップグレードしたインストールで以前の組み込み機能を保つための1回限りの移行([互換性のための移行](#compatibility-migration)を参照)を除き、起動時にパッケージをダウンロードしたりインストールしたりすることはありません。`GET /api/capability-packages/updates/pending`は、インストール済みの公式パッケージのうち、カタログのバージョンが新しく、動作中のEngineと機能APIに対応しているものを一覧にします。ユーザーがすでに断ったバージョンは除きます。クライアントはそれらを1つの**Agent updates available**の確認画面に表示します。**Update all**(すべてアップデート)は、提示されたバージョンとアーティファクトのSHA-256に固定したうえで、通常のインストールパイプラインで各パッケージをインストールします。**Not now**(今はしない)は断ったバージョンを`DATA_DIR/capability-packages/update-decisions-v1.json`に記録します(`POST /api/capability-packages/updates/decline`)。そのバージョンは再び提示されなくなりますが、より新しいバージョンは提示されます。どちらの場合も、**Agent organizer (エージェント管理)**の**Update**(アップデート)はそのまま使えます。失敗はパッケージ単位で切り離されます。カタログに接続できないときや検証に失敗したときも、既存のファイルとレジストリーの状態は引き続き使えます。サーバーランタイムの準備に失敗した場合は、前のバージョンへ戻すロールバックの経路を使います。
 
 リリースノートは、対象の`catalog.json`の隣に`notes.json`として公開し、カタログの項目やマニフェストの中には決して入れません。古いEngineは、知らないキーを持つカタログの項目を捨ててしまうためです。保留中の各アップデートには、`releaseNotes`として、インストール済みのバージョンの次から提示されたバージョンまでのすべてのバージョンのノートが新しい順に入ります。そのいずれかがユーザーが気づく変更として示されている場合、`releaseHighlight`はtrueになります。ノートはプレーンテキストで、MarkdownやHTMLとして描画されることはありません。
 
@@ -449,7 +449,7 @@ Engineは、`GET /api/capability-packages/:id/documentation?guide=overview`で�
 
 マニフェストが`restartRequired`を宣言できるのは、そのエントリーポイントをホストが安全に再読み込みできない場合だけです。再起動なしで有効化に成功したときは`Agent installed. It is ready to use.`と表示します。再起動が必要なときは`Agent installed. Restart Marinara Engine to finish setup.`と表示します。
 
-ターン制ゲームのパッケージは、再起動なしで読み込み直せます。インストールするとサーバー側のエンジンと手動のスラッシュコマンドによる起動手段がすぐに登録され、アンインストールするとEngineを再起動しなくてもランタイムが切り離されます。チャットごとの**Conversation Commands**(Conversationのコマンド)設定が制御するのは、キャラクターがパッケージの隠しコマンドを出せるかどうかだけで、自分で入力するスラッシュコマンドの起動手段は制限しません。現在の公式のターン制ゲームのマニフェストは、2.3.2より前のEngineとの互換性のために、従来どおりの保守的な再起動マーカーを残しています。2.3.2以降のEngineは`turn-game`という種類を認識し、安全な再起動なしの有効化を行い、パッケージをアクティブかつ利用可能な状態として返します。
+ターン制ゲームのパッケージは、再起動なしで読み込み直せます。インストールするとサーバー側のエンジンと手動のスラッシュコマンドによる起動手段がすぐに登録され、アンインストールするとEngineを再起動しなくてもランタイムが切り離されます。チャットごとの**Conversation commands**(Conversationのコマンド)設定が制御するのは、キャラクターがパッケージの隠しコマンドを出せるかどうかだけで、自分で入力するスラッシュコマンドの起動手段は制限しません。現在の公式のターン制ゲームのマニフェストは、2.3.2より前のEngineとの互換性のために、従来どおりの保守的な再起動マーカーを残しています。2.3.2以降のEngineは`turn-game`という種類を認識し、安全な再起動なしの有効化を行い、パッケージをアクティブかつ利用可能な状態として返します。
 
 ### ディスク使用量: ランタイムのコピーと残すバージョン
 
@@ -605,10 +605,10 @@ export async function activate({ api }) {
 | `/api/gallery/file/<chat id>/<name>` | チャットのギャラリーの画像 | `chat-read` |
 | `/api/characters/<id>/gallery/file/<name>` | キャラクターのギャラリーの画像 | 不要 |
 | `/api/characters/personas/<id>/gallery/file/<name>` | ペルソナのギャラリーの画像 | 不要 |
-| `/api/global-gallery/file/<name>` | Global Galleryの画像 | 不要 |
+| `/api/global-gallery/file/<name>` | Global galleryの画像 | 不要 |
 | `/sprites/<path>` | アプリに同梱されているスプライト(`/sprites/mari/Mari_profile.png`など) | 不要 |
 
-これらの呼び出しは、Engine自身のファイルルートと同じ確認をします。リンクをたどった先のファイルがデータフォルダー(同梱のスプライトの場合はアプリ自体のフォルダー)の中にあり、そのバイト列が拡張子と一致するPNG、JPEG、WebP、GIF、AVIFのいずれかの画像である必要があります。ギャラリーの画像は、ギャラリーに項目がない場合でも、持ち主のフォルダーまたはギャラリーの共有フォルダーから読み込まれます。完全な`https://`アドレスなど、それ以外のURLでは`null`が返ります。`chat-read`がない場合、チャットの画像の読み込みは、メッセージの読み込みと同じくエラーになります。カードやGlobal Galleryの画像には、`api.runtime.resources`や`api.runtime.sprites`と同じく権限は必要ありません。
+これらの呼び出しは、Engine自身のファイルルートと同じ確認をします。リンクをたどった先のファイルがデータフォルダー(同梱のスプライトの場合はアプリ自体のフォルダー)の中にあり、そのバイト列が拡張子と一致するPNG、JPEG、WebP、GIF、AVIFのいずれかの画像である必要があります。ギャラリーの画像は、ギャラリーに項目がない場合でも、持ち主のフォルダーまたはギャラリーの共有フォルダーから読み込まれます。完全な`https://`アドレスなど、それ以外のURLでは`null`が返ります。`chat-read`がない場合、チャットの画像の読み込みは、メッセージの読み込みと同じくエラーになります。カードやGlobal galleryの画像には、`api.runtime.resources`や`api.runtime.sprites`と同じく権限は必要ありません。
 
 <a id="save-a-picture-as-a-chats-avatar"></a>
 
@@ -773,7 +773,7 @@ const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
 
 ## カタログの画面
 
-**Agents**(エージェント)パネルには、CharactersパネルとPersonasパネルにあってCard Browserを開く`Download`ボタンと同じ位置づけの、`Agent Organizer`という操作があります。これを開くと全画面のレスポンシブなライブラリーが表示され、検索、パッケージの種類、互換性の情報、インストールとアップデートの状態、権限、必要な容量、ドキュメント、アンインストールの操作を利用できます。
+**Agents**(エージェント)パネルには、CharactersパネルとPersonasパネルにあってCard browserを開く`Download`ボタンと同じ位置づけの、`Agent organizer`という操作があります。これを開くと全画面のレスポンシブなライブラリーが表示され、検索、パッケージの種類、互換性の情報、インストールとアップデートの状態、権限、必要な容量、ドキュメント、アンインストールの操作を利用できます。
 
 デスクトップでは、ストアのページの横に、検索、モードフィルター、各セクションを備えたサイドバーを表示します。モバイルでは、ページの上に検索、モードフィルター、セクションのチップを表示します。エージェントのページは一覧を置き換える形で開き、戻る操作を明示し、指で押せる大きさの操作を用意します。空、オフライン、非対応、ダウンロード破損、インストール中断、アップデート、ロールバック、再起動が必要という各状態は、いずれも完全に対応しています。
 
@@ -962,7 +962,7 @@ difficulty?, onSuccess: "none" | "half" } }`です。独立してロールし種
 
 1.20と同じく、これはバージョンの宣言が必要です。カタログはマニフェストではなくルールセットのファイルの中にあるため、インストール時の検査は2段階で行います。`catalogs/<id>.json`アセットを宣言するには1.21が必要です。また、`catalogs`キーを含む`ruleset.json`は、マニフェストの宣言がそれより低い場合、インストール時に拒否されます。いずれにしても、古いEngineの厳密なスキーマはルールセットのファイル全体を拒否するためです。これまでと同じく、権限は不要です。
 
-### Capability API 1.20: Game Modeのルールセット
+### Capability API 1.20: Game modeのルールセット
 
 ルールセットとは、ゲームのルールを検証済みのデータとして表したものです。Engineがすでに実装している判定方式、限られた基本要素の組み合わせで宣言するキャラクターシート、休息、Game Masterのプロンプト向けの指示から成ります。パッケージはこれを予約されたファイル名のアセット`ruleset.json`として同梱し、`gm-verbs.json`とまったく同じく決まった名前で見つけられます。`contributions.assets.paths`に記載し、`files[]`でハッシュを固定します。
 
@@ -981,7 +981,7 @@ difficulty?, onSuccess: "none" | "half" } }`です。独立してロールし種
 
 この例は、ルールセットに関係するキーだけを示しています。マニフェストの通常のフィールド(`name`、`version`、`description`、`engine`、`builtAgainst`)は引き続き必須です。
 
-ルールセットのパッケージには、権限も、サーバーやクライアントのエントリーポイントも、エージェントも必要ありません。種類とアセットは一対です。種類が`ruleset`のパッケージは`ruleset.json`を記載する必要があり、`ruleset.json`を記載するパッケージはその種類を宣言する必要があります。そのため、パッケージは別の種類としてルールセットを配布できません。ファイルの中で実行されるものは何もありません。式の文字列はなく、どの判定方式でも表せない仕組みは、ルールセットでできることではなく、判定方式を追加するEngineの変更になります。形式は作者向けガイドの[`writing-rulesets.md`](../extending/writing-rulesets.md)に、それを読み取るコードは[Game Modeのアーキテクチャー](game-mode-architecture.md)に記載されています。
+ルールセットのパッケージには、権限も、サーバーやクライアントのエントリーポイントも、エージェントも必要ありません。種類とアセットは一対です。種類が`ruleset`のパッケージは`ruleset.json`を記載する必要があり、`ruleset.json`を記載するパッケージはその種類を宣言する必要があります。そのため、パッケージは別の種類としてルールセットを配布できません。ファイルの中で実行されるものは何もありません。式の文字列はなく、どの判定方式でも表せない仕組みは、ルールセットでできることではなく、判定方式を追加するEngineの変更になります。形式は作者向けガイドの[`writing-rulesets.md`](../extending/writing-rulesets.md)に、それを読み取るコードは[Game modeのアーキテクチャー](game-mode-architecture.md)に記載されています。
 
 これはバージョンの宣言が必要です。ルールセットのパッケージは、それを読めないEngineでは何もしないため、`ruleset.json`を記載するマニフェストはCapability API 1.20を宣言する必要があり、古いEngineはインストールをきれいに拒否します。
 
@@ -997,7 +997,7 @@ Engineは、宣言サイズが512 KBを超えるアセットを読み込む前�
 
 ### Capability API 1.72: Experienceのマップパック
 
-Gameウィザードでセットアップする`game-surface`パッケージ(`gameSurface.setup`、1.18)は、スキーマバージョン2とCapability API 1.72でマップパックを同梱できます。マップパックは、独自の舞台設定キット、そのキットで作った既製の世界、独自のタイルパックから成ります。それぞれはGame ModeとPixelforgeがすでに読み書きしている共有ファイル(`.worldkit.json`、`.world.json`ファイル、`.tilepack.json`)であり、同時に、宣言されハッシュを固定されたアセットでもあります。
+Gameウィザードでセットアップする`game-surface`パッケージ(`gameSurface.setup`、1.18)は、スキーマバージョン2とCapability API 1.72でマップパックを同梱できます。マップパックは、独自の舞台設定キット、そのキットで作った既製の世界、独自のタイルパックから成ります。それぞれはGame modeとPixelforgeがすでに読み書きしている共有ファイル(`.worldkit.json`、`.world.json`ファイル、`.tilepack.json`)であり、同時に、宣言されハッシュを固定されたアセットでもあります。
 
 ```json
 {
@@ -1045,7 +1045,7 @@ Engineは、検証済みのアセットの経路(宣言サイズはそれぞれ�
 }
 ```
 
-各曲も宣言済みのアセットで、指定する曲IDはすべて`tracks`のいずれかです。`places`の場所は、パックの世界のいずれかにある場所をIDで指定します。戦闘外では、その場所の曲、なければその場所を含む最も近い場所の曲、それもなければ`default`を再生します。戦闘中は`combat`です。ストーリーの`music`アクション([Game Modeのストーリースクリプトの作成](writing-story-scripts.md)を参照)は、そのアクションが終わるまで、これらすべてに優先して曲の1つを流します。どれもなければEngine自身の音楽を再生します。プレイヤーが自分で音楽ソース(Music DJ、Spotify)を選んでいる場合は、そちらが流れます。プレイヤーの選択は常に優先されます。
+各曲も宣言済みのアセットで、指定する曲IDはすべて`tracks`のいずれかです。`places`の場所は、パックの世界のいずれかにある場所をIDで指定します。戦闘外では、その場所の曲、なければその場所を含む最も近い場所の曲、それもなければ`default`を再生します。戦闘中は`combat`です。ストーリーの`music`アクション([Game modeのストーリースクリプトの作成](writing-story-scripts.md)を参照)は、そのアクションが終わるまで、これらすべてに優先して曲の1つを流します。どれもなければEngine自身の音楽を再生します。プレイヤーが自分で音楽ソース(Music DJ、Spotify)を選んでいる場合は、そちらが流れます。プレイヤーの選択は常に優先されます。
 
 #### Capability API 1.346: 人物
 
@@ -1231,7 +1231,7 @@ Experienceの手作業のマップは、ライブラリーの洞窟、地下墓�
 
 ### Capability API 1.373: Experienceファイル
 
-画像、音楽、データだけを含むExperienceは、パッケージのzipの代わりに、1つの`<id>.experience.json`ファイルで配布できます。プレイヤーはGameウィザードのExperiencesセクションの**Import an Experience file**(Experienceファイルをインポート)から読み込めます。エージェントカタログは不要です。
+画像、音楽、データだけを含むExperienceは、パッケージのzipの代わりに、1つの`<id>.experience.json`ファイルで配布できます。プレイヤーはGameウィザードのExperiencesセクションの**Import an experience file**(Experienceファイルをインポート)から読み込めます。エージェントカタログは不要です。
 
 マニフェストの`kind`は`"kind": ["experience"]`だけで、`capabilityApi` 1.373以降が必要です。コードは含めません。`entrypoints`は`{}`、`permissions`は空で、`restartRequired`も`prepareBeforeStart`もなく、`contributions.slots`は正確に`["game-surface"]`です。`files`のすべてのファイルは`.png`、`.jpg`、`.jpeg`、`.gif`、`.webp`、`.ogg`、`.mp3`、`.wav`、`.json`のいずれかです。ゲーム画面は独自のものを描画せず、Experienceは`gameSurface`の提供機能(設定、マップ、世界、クリーチャーパック、音楽)を通して動作します。
 
@@ -1250,7 +1250,7 @@ Experienceの手作業のマップは、ライブラリーの洞窟、地下墓�
 - `files`は、マニフェストの`files`内の各パスを、標準base64のバイト列へ対応付けます(パディングは末尾だけで、内部に空白や改行は使えません)。列挙した各ファイルを正確に1回ずつ含め、それ以外は含めません。
 - パスはエスケープなしで書きます。そのため、引用符、バックスラッシュ、制御文字、単独のサロゲートを含むパスは拒否されます。
 
-何かを送信する前に、ウィザードはファイルの先頭からマニフェストの終わりまでだけを読み、確認画面を表示します。名前、バージョン、説明、インポートのサイズと画像・音楽・データの内訳、**Import**(インポート)と**Don't Import**(インポートしない)を示します。インポートはファイルを`POST /api/capability-packages/experience-file`へ送ります(コンテンツタイプは`application/vnd.marinara.experience+json`)。サーバーは届いたデータを順に読み、各ファイルを一時フォルダーへ書き、サイズと`sha256`をマニフェストと照合します。不一致、欠落、余分なファイル、途中で切れたファイル、インストール済みより古いバージョンは拒否し、書き込んだものは何も残しません。
+何かを送信する前に、ウィザードはファイルの先頭からマニフェストの終わりまでだけを読み、確認画面を表示します。名前、バージョン、説明、インポートのサイズと画像・音楽・データの内訳、**Import**(インポート)と**Don't import**(インポートしない)を示します。インポートはファイルを`POST /api/capability-packages/experience-file`へ送ります(コンテンツタイプは`application/vnd.marinara.experience+json`)。サーバーは届いたデータを順に読み、各ファイルを一時フォルダーへ書き、サイズと`sha256`をマニフェストと照合します。不一致、欠落、余分なファイル、途中で切れたファイル、インストール済みより古いバージョンは拒否し、書き込んだものは何も残しません。
 
 続いて、各ファイルは名前どおりの内容でなければなりません。画像はキャラクターカードのインポートと同じシグネチャ検査(`isAllowedImageBuffer`)を通し、拡張子が示す種類である必要があります。そのため、`.png`という名前のページやSVGは拒否されます。メタデータを除いて保存します。PNGは描画に使うチャンクだけを残します(`tEXt`、`zTXt`、`iTXt`、`eXIf`、`iCCP`は除去)。JPEGはJFIFとAdobe以外のAPPセグメントおよびコメントを削除します(そのためEXIFの向き情報は保持されません)。GIFはループ回数以外のアプリケーション拡張、コメント、プレーンテキストを削除し、WebPはEXIF、XMP、ICCチャンクを削除します。音楽は正しい形式のOgg VorbisかOpus(各ページのチェックサムを検査し、コメントとカバーアートをその場で空にする)、MP3(ID3とAPEタグを除去)、WAV(`fmt `、`fact`、`data`チャンクだけを保持)のいずれかでなければなりません。データファイルはUTF-8のJSONでなければなりません。画像や音声の終端より後のものはすべて削除します。インストール済みのマニフェストは、保存されたファイルのサイズとハッシュを記録します。カタログの更新と同じく、新しいバージョンはインストール済みのものを置き換えます。Experienceファイルは、同じIDの別の種類のパッケージを置き換えられません。
 
@@ -1319,7 +1319,7 @@ if (typeof props.openCharacter === "function") props.openCharacter(characterId, 
 
 ### Capability API 1.66: パッケージのスレッドから始めるシーン
 
-Roleplayのシーンは通常、Conversationから枝分かれします(`/scene`)。新しい`scenes`権限を持つパッケージは、ダイレクトメッセージのスレッドなど、自身のスレッドを代わりの起点にできます。シーンは通常のシーンチャットです。同じプランナー、プロンプト設定ダイアログ、シーン固有の指示、End Scene、Discard、Convertの操作を使い、終了時には同じようにキャラクターの記憶が保存されます。スレッド側はパッケージが担当します。プランナーが読む内容、シーンの進行中のロック、要約の扱いです。
+Roleplayのシーンは通常、Conversationから枝分かれします(`/scene`)。新しい`scenes`権限を持つパッケージは、ダイレクトメッセージのスレッドなど、自身のスレッドを代わりの起点にできます。シーンは通常のシーンチャットです。同じプランナー、プロンプト設定ダイアログ、シーン固有の指示、End scene、Discard、Convertの操作を使い、終了時には同じようにキャラクターの記憶が保存されます。スレッド側はパッケージが担当します。プランナーが読む内容、シーンの進行中のロック、要約の扱いです。
 
 ```ts
 export async function activate({ api }) {
@@ -1348,7 +1348,7 @@ export async function activate({ api }) {
 
 - `startScene({ originId, prompt?, planHint?, plan?, data?, initiatorCharacterId?, initiatorName? })`は、シーンのプロンプト設定ダイアログを開き、シーンを計画・作成して、そのチャットを開きます。シーンを自分で書く場合は`plan`(`SceneFullPlan`: 名前、説明、隠しシナリオ、最初のメッセージ、シーンのシステムプロンプト、レーティング、関係の経緯、参加ガイド、背景、登場キャラクター)を渡してください。ダイアログとEngineのプランナーは省略され、シーンは計画どおりに作成されます。結果は`{ chatId }`で、ユーザーがキャンセルした場合や作成に失敗した場合は`null`になります(ユーザーには理由が表示されます)。このヘルパーは常にパッケージ自身のIDを使います。このヘルパーは利便性のためのもので、セキュリティの境界ではありません。シーンのルートは任意のパッケージIDを受け付けるため、`getContext`は、そのスレッドでプレイヤーがもともと見られる内容だけを返す必要があります。
 - `openChat(chatId)`はチャットに移動します。ロックされたスレッドの「Go to scene」ボタンに使います。
-- `focusSceneOriginId`は、ユーザーがシーンから戻ったとき(Back、End Scene、Discard)に表示するスレッドです。表示したら`onFocusSceneOriginHandled()`を一度呼んでください。
+- `focusSceneOriginId`は、ユーザーがシーンから戻ったとき(Back、End scene、Discard)に表示するスレッドです。表示したら`onFocusSceneOriginHandled()`を一度呼んでください。
 
 知っておくべきルールは次のとおりです。
 
@@ -1428,7 +1428,7 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 
 `api.registerLorebookProvider(handler, { timeoutMs })`を使うと、パッケージからロアブックのエントリーを返してEngineに配置させられます。オプション引数は任意です。利用には`prompt-context`と`chat-read`の権限(ハンドラーが`scanMessages`でメッセージ本文を受け取るため)と、現在のチャットに対する`registerLorebookClaims`の担当宣言が必要です。任意のメソッドの有無を確認して使うか、パッケージで必須の場合はCapability API 1.850を宣言してください。登録するとクリーンアップ関数が返ります。無効化するとプロバイダーは削除され、終了した有効化からの登録は拒否されます。
 
-ハンドラーは`(request, context)`を受け取り、`{ entries, handledLorebookIds?, diagnostics? }`を返します。`request`には`chatId`、`chatMeta`、`characterIds`、`personaId`、`activeLorebookIds`、`excludedLorebookIds`、`scanMessages`、`presetOutletNames`、`previewOnly`、`generationTriggers`が入ります。ここでの除外一覧にはユーザーとホストの除外だけが含まれ、パッケージの担当宣言は含まれません。`presetOutletNames`には、有効なプリセットのセクションにある`{{outlet::name}}`マクロから前後の空白を取り除いた重複のない名前が並び、無効なセクションやグループは省かれます。名前は大文字と小文字を区別します。`context`はパッケージとバージョンを識別し、呼び出し元の機能コンテキストを運びます。各プロバイダーは配列や`chatMeta`を含めて独自の`request`のコピーを受け取るため、書き換えてもEngineのスキャンやほかのプロバイダーには影響しません。担当宣言の一覧やほかのホストのスキャン状態は含まれません。`request.mode`が正となるチャットモードであり、`chatMeta.chatMode`や`chatMeta.mode`より優先されます。`regenerateMessageId`はスワイプで置き換えられるメッセージを示し、該当するメッセージがない場合(新しい返信や、プリセットエディターのプレビューのように返信自体がないスキャン)は`undefined`ではなく常に`null`になります。`currentLocation`は現在のモードが所有するマップがなければnullになり、ある場合は解決されたWorld Mapsの場所から`{ locationId, path, lorebookEntryIds }`が入ります。プレビューも同じプロバイダーを`previewOnly: true`で実行するため、ハンドラーは状態を記録せずに選択結果を返してください。プロバイダーは、ホストしているマルチプレイヤーのルームや、プレイヤーが厳密に指定したエントリー一覧に対しては実行されません。ConversationチャットのPeek Promptはロアブックプロバイダーを実行しないため(プロバイダースキャンを渡さないため)、プロバイダーのロアは生成時には入りますがそこには表示されません。
+ハンドラーは`(request, context)`を受け取り、`{ entries, handledLorebookIds?, diagnostics? }`を返します。`request`には`chatId`、`chatMeta`、`characterIds`、`personaId`、`activeLorebookIds`、`excludedLorebookIds`、`scanMessages`、`presetOutletNames`、`previewOnly`、`generationTriggers`が入ります。ここでの除外一覧にはユーザーとホストの除外だけが含まれ、パッケージの担当宣言は含まれません。`presetOutletNames`には、有効なプリセットのセクションにある`{{outlet::name}}`マクロから前後の空白を取り除いた重複のない名前が並び、無効なセクションやグループは省かれます。名前は大文字と小文字を区別します。`context`はパッケージとバージョンを識別し、呼び出し元の機能コンテキストを運びます。各プロバイダーは配列や`chatMeta`を含めて独自の`request`のコピーを受け取るため、書き換えてもEngineのスキャンやほかのプロバイダーには影響しません。担当宣言の一覧やほかのホストのスキャン状態は含まれません。`request.mode`が正となるチャットモードであり、`chatMeta.chatMode`や`chatMeta.mode`より優先されます。`regenerateMessageId`はスワイプで置き換えられるメッセージを示し、該当するメッセージがない場合(新しい返信や、プリセットエディターのプレビューのように返信自体がないスキャン)は`undefined`ではなく常に`null`になります。`currentLocation`は現在のモードが所有するマップがなければnullになり、ある場合は解決されたWorld Mapsの場所から`{ locationId, path, lorebookEntryIds }`が入ります。プレビューも同じプロバイダーを`previewOnly: true`で実行するため、ハンドラーは状態を記録せずに選択結果を返してください。プロバイダーは、ホストしているマルチプレイヤーのルームや、プレイヤーが厳密に指定したエントリー一覧に対しては実行されません。ConversationチャットのPeek promptはロアブックプロバイダーを実行しないため(プロバイダースキャンを渡さないため)、プロバイダーのロアは生成時には入りますがそこには表示されません。
 
 すべての提供エントリーには`lorebookId`が必須で、返す側のパッケージが担当宣言しているロアブックでなければなりません。Engineは担当宣言されていない提供エントリーを警告して破棄します。`entryId`がある場合は、有効な保存済みエントリーを解決し、そのロアブックに属することを確認します。無効なロアブック、エントリー、上位フォルダー、除外されたソースエージェント、ユーザーの除外設定は引き続き優先されます。`entryId`がない場合は`content`を指定してください。`id`と`name`は任意で、EngineはインラインIDにパッケージ別の名前空間を付けます。インラインの提供エントリーにも、存在して有効かつ担当宣言されたロアブックが必要で、ユーザーとソースの除外設定に従います。すべての提供エントリーはロアブックのチャットスコープに従います。元のメッセージのスワイプが存在しないか非アクティブな保存済みエントリーは除外されます。
 
@@ -1463,7 +1463,7 @@ Lorebook Managerのように、ロアブックを独自に管理するパッケ�
 
 - リゾルバーは同期的で軽量である必要があるため、パッケージがメモリー上に保持している状態(チャットの紐付けなど)から応答してください。例外を投げたりPromiseを返したりするリゾルバーは何も担当宣言しません。
 - チャットには何も書き込まれません。パッケージを無効化またはアンインストールすると担当宣言は終了し、パッケージのコンテキストが動作しない、ホストしているマルチプレイヤーのルームでは適用されません。
-- 担当宣言はプロンプトを組み立てるスキャン(生成、チャットのPeek Prompt、再試行、ロアブックのテストスキャン)と、そこでエージェントが読むロアブックコンテキストに適用されます。プリセットエディター自身のプレビューはプロンプトを直接組み立ててパッケージのコンテキストを実行しないため、担当宣言されたロアブックもネイティブスキャンに残ります。Advanced MemoryをオンにしたRoleplayチャットは例外で、プレビューがドライランを経由するためパッケージのコンテキストが実行され、担当宣言も適用されます。所属確認、`{{include::}}`、エージェントのロアブックトリガー、ユーザーが明示的に選んだエントリー(Gameの設定、Gameのロア選択)からはロアブックを隠しません。
+- 担当宣言はプロンプトを組み立てるスキャン(生成、チャットのPeek prompt、再試行、ロアブックのテストスキャン)と、そこでエージェントが読むロアブックコンテキストに適用されます。プリセットエディター自身のプレビューはプロンプトを直接組み立ててパッケージのコンテキストを実行しないため、担当宣言されたロアブックもネイティブスキャンに残ります。Advanced memoryをオンにしたRoleplayチャットは例外で、プレビューがドライランを経由するためパッケージのコンテキストが実行され、担当宣言も適用されます。所属確認、`{{include::}}`、エージェントのロアブックトリガー、ユーザーが明示的に選んだエントリー(Gameの設定、Gameのロア選択)からはロアブックを隠しません。
 - スキャンは提供元より先に実行されるため、担当宣言されたロアブックはパッケージだけが注入します。提供元が例外を投げたり、タイムアウトしたり、ターン実行時に未登録だったりすると、Engineはそのパッケージの担当ロアブックを、担当宣言がなかった場合と同じ方法(キーワード、常時有効、現在地のエントリー。埋め込みと判定文は除く)で、そのターンのスキャンで残ったロアブックのトークン予算の範囲内で再スキャンし、パッケージのテキストが入るはずだった位置に配置するため、ロアが失われません。そのターンに別の担当宣言元が提供したロアブックや、1.850のロアブックプロバイダーがスキャンで処理したロアブック(配置したもの、またはネイティブスキャンへ返却したもの)は再スキャンされません。復元されたエントリーはそのターン自身のものとして扱われ、Individualグループのターンではほかのキャラクター限定のエントリーが引き続き除外され、画像も含まれます。例外が1つあり、応答者ごとにロアブックをスキャンするIndividualグループ会話では、そのターンの再スキャンは行われません。任意のモデル呼び出しが失敗した場合でもローカルの結果を返してください。フォールバックは安全網であり、本来の動作ではありません。
 - チャットのLorebooksセクションでは、担当宣言されたロアブックに「Handled by <package name>」と表示されます。`GET /api/chats/:id/lorebook-claims`は`{ claims: [{ packageId, packageName, lorebookIds }] }`を返します。
 
@@ -1622,7 +1622,7 @@ if (item) {
 
 `runtime.resources.listPersonas()`と`createPersona()`は、`listCharacters()`がキャラクターを返すのと同じ形でペルソナを返します。
 
-- `data`は、ペルソナの作成済みカード(CharacterDataオブジェクト)です。名前、説明、性格、シナリオ、会話例、タグは最上位にあり、バックストーリー、外見、About Me、色、画像用の外見、ステータスバー(`personaStats`)は`data.extensions`にあります。
+- `data`は、ペルソナの作成済みカード(CharacterDataオブジェクト)です。名前、説明、性格、シナリオ、会話例、タグは最上位にあり、バックストーリー、外見、About me、色、画像用の外見、ステータスバー(`personaStats`)は`data.extensions`にあります。
 - `comment`、`avatarPath`、`isActive`(保存されるテキスト`"true"` / `"false"`)、`createdAt`、`updatedAt`はレコード上にあります。
 - `data.avatarPath`はレコードの`avatarPath`を繰り返したものです。これにより、まだフラットな行を読んでいるパッケージでも、実際のポートレートのパスを得られます。これは互換用のコピーでありカードの一部ではないため、`avatarPath`はレコードから読んでください。
 
@@ -1752,7 +1752,7 @@ const [queryVector] = (await embeddings?.embed([query], signal, "query")) ?? [];
 
 ### Capability API 1.820: Agent activityへのパッケージの表示
 
-`chat-activity`スロットは、チャットドロワーとTracker PanelでAgent activity(エージェントの動作状況)アイコンから開くパネルに、独自のカードを配置します。`contributions.slots`で宣言し、`activity`ビューを登録してください。Engineは、クライアントのエントリーポイントを持ち、そのチャットで実行されるアクティブなパッケージ(チャットの有効なエージェントにIDが含まれるパッケージ)ごとに要素を1つマウントします。エージェントの状態と出力の後、カスタムエージェントの保存済み出力の前に配置されます。
+`chat-activity`スロットは、チャットドロワーとTracker panelでAgent activity(エージェントの動作状況)アイコンから開くパネルに、独自のカードを配置します。`contributions.slots`で宣言し、`activity`ビューを登録してください。Engineは、クライアントのエントリーポイントを持ち、そのチャットで実行されるアクティブなパッケージ(チャットの有効なエージェントにIDが含まれるパッケージ)ごとに要素を1つマウントします。エージェントの状態と出力の後、カスタムエージェントの保存済み出力の前に配置されます。
 
 ```json
 { "contributions": { "slots": ["chat-activity"] } }
@@ -1764,7 +1764,7 @@ const [queryVector] = (await embeddings?.embed([query], signal, "query")) ?? [];
 
 #### パッケージの処理中や確認が必要な状態の表示
 
-`__MARINARA_HOST__.stores.agent.getState().setPackageActivity(packageId, chatId, { busy?, alert? })`は、そのチャットのAgent activityアイコンを点灯させます(`packageId`はマニフェストの`id`です)。チャットドロワー、その独立ウィンドウ、Tracker Panelのどこにあるアイコンにも反映されます。どれかのパッケージが`busy: true`を報告している間は、チャット自身のエージェントと同じようにアイコンが回転します。`alert: true`はドットを表示します。省略したフィールドは値を保持し、両方がfalseになったエントリーは削除されます。通知はチャットごとに保持されるため、チャットを切り替えると、そのチャットの通知だけが表示されます。
+`__MARINARA_HOST__.stores.agent.getState().setPackageActivity(packageId, chatId, { busy?, alert? })`は、そのチャットのAgent activityアイコンを点灯させます(`packageId`はマニフェストの`id`です)。チャットドロワー、その独立ウィンドウ、Tracker panelのどこにあるアイコンにも反映されます。どれかのパッケージが`busy: true`を報告している間は、チャット自身のエージェントと同じようにアイコンが回転します。`alert: true`はドットを表示します。省略したフィールドは値を保持し、両方がfalseになったエントリーは削除されます。通知はチャットごとに保持されるため、チャットを切り替えると、そのチャットの通知だけが表示されます。
 
 ```ts
 const agent = globalThis.__MARINARA_HOST__?.stores.agent?.getState();
@@ -1790,9 +1790,9 @@ const states = (await api.runtime.persistence.listGameStates?.(chatId)) ?? [];
 
 <a id="capability-api-1391-advanced-memory-scene-summaries-and-the-memory-block"></a>
 
-### Capability API 1.391: Advanced Memoryのシーン要約と記憶ブロック
+### Capability API 1.391: Advanced memoryのシーン要約と記憶ブロック
 
-`persistence.listChatSummaries(chatId)`は`advancedMemory`も返します。これは、そのチャットで有効になっている、完成済みのAdvanced Memoryのシーン要約で、書き込まれた順に並びます。再要約されたシーンは末尾に移動するため、物語順に並べるには`startMessageId`を使ってください。各要約には`id`、`sceneId`、`kind`(`"scene"`)、`title`、`content`、`timeline`、`startMessageId`、`endMessageId`、`audienceCharacterIds`、`sourceFingerprint`、`updatedAt`、`memory`があります。古いチャットには、同じ`sceneId`を持つ同一シーンのコピーが複数含まれることがあります。常時、一時、抜粋、回想のレコードはリストに含まれません。
+`persistence.listChatSummaries(chatId)`は`advancedMemory`も返します。これは、そのチャットで有効になっている、完成済みのAdvanced memoryのシーン要約で、書き込まれた順に並びます。再要約されたシーンは末尾に移動するため、物語順に並べるには`startMessageId`を使ってください。各要約には`id`、`sceneId`、`kind`(`"scene"`)、`title`、`content`、`timeline`、`startMessageId`、`endMessageId`、`audienceCharacterIds`、`sourceFingerprint`、`updatedAt`、`memory`があります。古いチャットには、同じ`sceneId`を持つ同一シーンのコピーが複数含まれることがあります。常時、一時、抜粋、回想のレコードはリストに含まれません。
 
 `long-term-memory:runtime`サービスには、省略可能な`summaryMemoryInstruction()`メソッドを追加できます。このメソッドは単一の段落、または`null`を返します。チャットのアクティブなエージェントのリストにLong-Term Memoryが含まれている場合、Engineはシーン要約の初回処理の各リクエスト(シーンを複数に分割した場合はその各部分)にその段落を追加し、同じJSONの返信に`"memory"`文字列を含めるよう要求します。その文字列は変更せずに保存し、`memory`として返します。Engineは解析しないため、形式はパッケージが管理します。シーンを複数の部分に分けて要約した場合は、各部分のブロックを空行で連結したものになります。結合用のリクエストにはブロックが渡されることはありません。段落の文字数の上限は、4,000文字です。
 
@@ -1905,7 +1905,7 @@ export async function activate({ api }) {
 - `list()`は`{ name, summary?, inputs? }`の項目を返します。名前は1～80文字の英字、数字、`.`、`_`、`-`で、それ以外の項目は表示しません。Mariが読む`summary`と`inputs`は分かりやすく書いてください。表示・実行できるのは先頭50アクションだけです。Mariが読む入力は各アクション最大40個で、入力名は80文字、各本文は300文字で切り詰めます。`list()`が5秒以内に応答しなければ、そのパッケージのアクションを省略します。
 - `run(name, input, { signal })`は一覧にある名前と最大64,000文字の通常のJSONオブジェクトでのみ呼ばれます。モデル由来の入力なので、処理前に自分のスキーマで検証してください。`{ ok: true, value }`または`{ ok: false, status?, error }`を返します。Mariが読むエラー本文は先頭2,000文字です。ユーザーがMariを停止するか5分経つと`signal`が中断され、Engineは待機をやめるので、処理も停止してください。
 - EngineはMariが読む前に`value`のデータURLを省き、長い応答を切り詰めます。ファイルではなくIDと短い本文を返してください。
-- 一覧取得は読み取り専用です。実行はすべてMariのPermissions Modeで変更と数えます。Planは拒否し、Manualはユーザーが承認するまで待ちます。Engineはパッケージのアクションをプレビュー・取り消しできないため、**Undo**(元に戻す)ボタンのある変更カードは出ません。戻しにくい変更には独自の取り消しアクションを用意してください。このため、Planは読み取りだけのアクションも拒否します。
+- 一覧取得は読み取り専用です。実行はすべてMariのPermissions modeで変更と数えます。Planは拒否し、Manualはユーザーが承認するまで待ちます。Engineはパッケージのアクションをプレビュー・取り消しできないため、**Undo**(元に戻す)ボタンのある変更カードは出ません。戻しにくい変更には独自の取り消しアクションを用意してください。このため、Planは読み取りだけのアクションも拒否します。
 - パッケージを無効化・削除するとアクションも消えます。
 
 1.50より古い`capabilityApi`を宣言したマニフェストでは`mari-actions`を拒否します。
@@ -1947,7 +1947,7 @@ export async function activate({ api }) {
 
 ### Capability API 1.35: エージェントのHomeウィジェット
 
-エージェントパッケージはHomeウィジェットのグリッドへ最大3枚のカードを提供できます。Engineが自動で配置することはありません。ユーザーが**Home Widgets**(ホームのウィジェット)ウィンドウで追加、非表示、復元を行い、カードはそこでエージェントの下にまとめられます。並べ替えはHomeでドラッグして行います。Engineはグリッド、枠、配置を担当し、パッケージはカードの中身を担当します。
+エージェントパッケージはHomeウィジェットのグリッドへ最大3枚のカードを提供できます。Engineが自動で配置することはありません。ユーザーが**Home widgets**(ホームのウィジェット)ウィンドウで追加、非表示、復元を行い、カードはそこでエージェントの下にまとめられます。並べ替えはHomeでドラッグして行います。Engineはグリッド、枠、配置を担当し、パッケージはカードの中身を担当します。
 
 `home-widget`スロットとウィジェット定義は一緒に宣言します。
 
@@ -1977,7 +1977,7 @@ export async function activate({ api }) {
 ```
 
 - `id`は小文字のkebab-caseで最大64文字、パッケージ内で一意です。
-- `label`(1～80文字)は**Home Widgets**ウィンドウの表示文で、`description`(最大200文字)はカードに渡されます。言語パックは`localizations.<locale>.homeWidgets.<id>.label`と`.description`で上書きできます。
+- `label`(1～80文字)は**Home widgets**ウィンドウの表示文で、`description`(最大200文字)はカードに渡されます。言語パックは`localizations.<locale>.homeWidgets.<id>.label`と`.description`で上書きできます。
 - `size`は`compact`か`large`です。大きいウィジェットはグリッド内でより多くの場所を使います。
 - `icon`はEngineのアイコン名(`activity`、`bell`、`calendar`、`chart`、`circle`、`clock`、`file`、`flame`、`heart`、`image`、`list`、`message`、`sparkles`、`star`、`zap`)です。`iconPath`はパッケージの画像(`gif`、`jpg`、`jpeg`、`png`、`webp`)で、`files[]`への登録が必要です。
 - `accent`、`surface`、`header`はEngineの表示プリセットを選びます。
@@ -2092,7 +2092,7 @@ Capability API **1.857**以降では、`registerMusicSource(packageId, source)`�
 音楽プレイヤーそのものとして動作できます。Engineはこのソースを音楽ソースのピッカーに`package:<id>`として表示します。
 この`<id>`は、Music DJエージェントの設定にある、そのパッケージ用のMusic DJプロンプトテンプレートの名前でもあります。
 このときMusic DJはSpotifyやYouTubeのツールを使わずに動き、`local_music_control`のインテントを1つずつ
-`source.play(intent)`に渡します。Game Modeでは、シーンが変わるたびにEngineが`source.setScene({ state, tier })`を呼び出します。
+`source.play(intent)`に渡します。Game modeでは、シーンが変わるたびにEngineが`source.setScene({ state, tier })`を呼び出します。
 ソースは`{ id, label, play(intent), stop() }`を持ち、任意で`setVolume(v)`、`setMuted(m)`、`setActive(active, chatId?)`、
 `setScene(scene)`も持てます。音声とプレイヤーの状態はパッケージが保持し、Engineは共有のミニプレイヤーを表示して
 ユーザーの選択を転送するだけです。`registerMusicSource`は登録を解除する関数を返します。同じパッケージから同じIDを
@@ -2113,7 +2113,7 @@ Engineが返した生成結果`{ tag, path }`は、
 - `runtime.services.get(key)`は、パッケージが`api.registerService`で登録したサービスを返します。サービスが存在しない場合や共有ルームでの生成中は`null`を返します。Engine自身のレジストリーを読むので、すべてのパッケージから同じサービスが見えます。`agent-runtime:`と`mari-actions:`のキーは常に`null`を返します。これらを読むのはEngineだけです。`hostOnly`(Capability API 1.388)で登録したサービスも、登録したパッケージを含むすべてのパッケージに`null`を返します。
 - `runtime.commands.parse(content)`、`strip(content)`、`instructions()`は、Engineの文法とすべてのパッケージが登録したタグを使ってConversationのコマンドを読み取ります。
 - `runtime.logger.isLevelEnabled(level)`は、Engineのロガーが現在そのレベルのログを書き込むかどうかを返します。
-- `runtime.persistence.patchChatMetadata(chatId, patch, { touchUpdatedAt })`は、Engineのキューを使うメタデータのパッチです。キューはチャットごとに1つで、Engine自身の書き込み処理と共有し、共有ルームのガードと書き込み順序番号を使います。パッチに含まれるキーはそのキーを置き換え、ほかのキーはすべて残ります。`patch`には、現在のメタデータを引数に取る関数も渡せます。同じチャットの`withChatLock`内では、そのロック内で実行します。その中のパッチは1つずつ実行され、それぞれ直前のパッチの結果を読み取ります。すべてが完了するとロックが解除されます。実行中のパッチの関数が待機するパッチ(たとえば`await wardrobe.setActive(...)`)は、その関数自身の書き込みより先に書き込まれるため、変更したキーだけを返してください。その中で`await`なしに開始したパッチは、その書き込みとの順序が保証されないので、awaitで待ってください。`updateChatMetadata`と同様に、すでに存在しないGlobal Galleryの画像への新しい参照は拒否します。
+- `runtime.persistence.patchChatMetadata(chatId, patch, { touchUpdatedAt })`は、Engineのキューを使うメタデータのパッチです。キューはチャットごとに1つで、Engine自身の書き込み処理と共有し、共有ルームのガードと書き込み順序番号を使います。パッチに含まれるキーはそのキーを置き換え、ほかのキーはすべて残ります。`patch`には、現在のメタデータを引数に取る関数も渡せます。同じチャットの`withChatLock`内では、そのロック内で実行します。その中のパッチは1つずつ実行され、それぞれ直前のパッチの結果を読み取ります。すべてが完了するとロックが解除されます。実行中のパッチの関数が待機するパッチ(たとえば`await wardrobe.setActive(...)`)は、その関数自身の書き込みより先に書き込まれるため、変更したキーだけを返してください。その中で`await`なしに開始したパッチは、その書き込みとの順序が保証されないので、awaitで待ってください。`updateChatMetadata`と同様に、すでに存在しないGlobal galleryの画像への新しい参照は拒否します。
 - `runtime.persistence.appendMessages(chatId, messages)`は、各メッセージを最初のスワイプとともに一括で追加し、追加したメッセージを返します。`createChatNote`と`createChatInfluence`は、Conversationから接続先のRoleplayへ、ノートまたは1回限りの影響を追加します。この4つの永続化メンバーには`chat-write`が必要です。
 - `runtime.persistence.updateCharacterStatus(chatId, characterId, { status, activity, duration })`は、Conversationの返信後にEngineが行う処理と同じ方法で`[schedule_update]`を適用します。キャラクターカードに一時的なステータスを設定し、期限が切れるまで全チャットでそのキャラクターに表示します。`status`は`online`、`idle`、`dnd`、`offline`のいずれかで、`activity`は500文字までです。この2つのうち少なくとも一方が必要です。`duration`はコマンドと同じ形式で指定します(`2h`、`30m`)。省略した場合や読み取れない場合は60分間続き、最長でも1週間です。`{ status, activity, expiresAt }`を返し、何も変わらなければ`null`を返します。ユーザーが手動で設定したステータスを保持し、共有ルームではそのルームのルーチンを維持します。無効な更新、Conversationではないチャット、チャットに参加していないキャラクターへの更新は拒否され、`chat-write`が必要です。1.341対応を報告する最初のEngineがリリースされた後にCapability API 1.341へ追加されたため、`typeof api.runtime.persistence.updateCharacterStatus === "function"`を確認し、存在しない場合はステータスの変更をスキップしてください。
 - `runtime.integrations.admission`はEngineの接続の受付制御なので、パッケージのバックグラウンド処理は、同じ接続でのユーザー自身の要求を待ちます。`withProvider(provider, connectionId, mode)`は、同じパッケージの統合機能で作ったプロバイダーを包みます。`run(connectionId, mode, operation)`は1回の試行を実行し、`tryBackground(connectionId)`は接続が使われていないときにバックグラウンド枠を取得します。`isFailure(error)`はEngineのビジー状態や拒否のエラーを識別します。枠を予約するだけなので、権限は必要ありません。

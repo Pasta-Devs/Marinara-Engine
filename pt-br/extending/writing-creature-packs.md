@@ -1,6 +1,6 @@
 # Escrever pacotes de criaturas
 
-Um **pacote de criaturas** traz a arte das criaturas que você enfrenta nas lutas do Game Mode. Quando um pacote é escolhido, um inimigo que não tem imagem própria e que tem arte no pacote é desenhado com essa arte no tabuleiro de batalha, em vez de um marcador. A arte fica virada para a direção em que o inimigo se moveu por último e é desenhada no tamanho da própria criatura. Um inimigo sem arte no pacote continua com o marcador. Veja [Batalhas táticas e terreno](../game/combat.md#tactical-battles-and-terrain) para saber como isso aparece durante o jogo.
+Um **pacote de criaturas** traz a arte das criaturas que você enfrenta nas lutas do Game mode. Quando um pacote é escolhido, um inimigo que não tem imagem própria e que tem arte no pacote é desenhado com essa arte no tabuleiro de batalha, em vez de um marcador. A arte fica virada para a direção em que o inimigo se moveu por último e é desenhada no tamanho da própria criatura. Um inimigo sem arte no pacote continua com o marcador. Veja [Batalhas táticas e terreno](../game/combat.md#tactical-battles-and-terrain) para saber como isso aparece durante o jogo.
 
 Um pacote é um único arquivo JSON (`.creatures.json`). O jeito mais fácil de criar um é a aba **Creatures** (criaturas) do Pixelforge, uma ferramenta externa que monta o arquivo a partir de uma imagem por criatura. Este guia descreve o próprio arquivo, para quem monta pacotes de outra forma.
 
@@ -48,7 +48,7 @@ O pacote escolhido é usado em todas as lutas. Para voltar aos marcadores, remov
 | `id` | Letras minúsculas, dígitos, `_` e `-`. A biblioteca guarda um pacote importado sob `local/<id>`. |
 | `name`, `author` | Exibidos na biblioteca. `author` é opcional. |
 | `version` | Um número inteiro. Uma versão nunca é reescrita: para mudar um pacote, aumente a versão dele. Importar o mesmo arquivo de novo não muda nada. |
-| `tileSize` | O tamanho de uma casa da grade em pixels: um múltiplo de 16, de 16 a 96. A grade do Game Mode é de 48. |
+| `tileSize` | O tamanho de uma casa da grade em pixels: um múltiplo de 16, de 16 a 96. A grade do Game mode é de 48. |
 | `sheets` | Até 64 imagens, cada uma com no máximo 8.192 pixels de lado. |
 | `creatures` | Até 2.000 criaturas. |
 | Tamanho do arquivo | No máximo 32 MB. |

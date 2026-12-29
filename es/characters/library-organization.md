@@ -6,7 +6,7 @@ El panel **Characters** (Personajes) es la lista de la barra lateral con todos l
 
 Desde la parte superior del panel puedes:
 
-- Haz clic en **Download** (Descargar) para abrir el [Card Browser](bot-browser.md) y encontrar personajes en sitios públicos.
+- Haz clic en **Download** (Descargar) para abrir el [Card browser](bot-browser.md) y encontrar personajes en sitios públicos.
 - Haz clic en **Add** (Añadir) para abrir la ventana **Create character** (Crear personaje).
 - Haz clic en **Import / Export** (Importar / Exportar) para importar archivos de personaje o exportar varios personajes. Consulta [Importar y exportar tarjetas de personaje](import-export.md).
 - Haz clic en **More actions** (Más acciones; el botón **⋯** junto al menú de ordenación) y elige **Select characters** (Seleccionar personajes) para activar el modo de selección y hacer acciones en lote.
@@ -17,7 +17,7 @@ Cada fila muestra el avatar, el nombre, una línea de título opcional, el cread
 
 Los botones **List view** (Vista de lista) y **Grid view** (Vista de cuadrícula) están al final del encabezado **Characters**, encima de la lista. Marinara recuerda tu elección en cada panel.
 
-La cuadrícula muestra una imagen por personaje, con más columnas cuanto más ancho es el panel. Haz clic en una imagen para ver la tarjeta más grande. Desde ahí, **Edit Character** (Editar personaje) abre el editor y **Chat Now** (Chatear ahora) inicia un chat.
+La cuadrícula muestra una imagen por personaje, con más columnas cuanto más ancho es el panel. Haz clic en una imagen para ver la tarjeta más grande. Desde ahí, **Edit character** (Editar personaje) abre el editor y **Chat now** (Chatear ahora) inicia un chat.
 
 ### Hacer flotar el panel Characters (computadora)
 
@@ -62,7 +62,7 @@ Para fijar un orden manual, arrastra una fila hacia arriba o hacia abajo, o puls
 
 Las carpetas agrupan personajes relacionados, por ejemplo por historia o por serie, para que una lista larga sea más fácil de recorrer. Son opcionales.
 
-1. Haz clic en **New Folder** (Nueva carpeta), escribe un nombre y haz clic en **Create** (Crear).
+1. Haz clic en **New folder** (Nueva carpeta), escribe un nombre y haz clic en **Create** (Crear).
 2. Para renombrarla más tarde, haz doble clic en ella, tócala dos veces, o selecciónala y pulsa <kbd>F2</kbd>. Escribe el nuevo nombre y pulsa <kbd>Enter</kbd>.
 3. Arrastra la fila de un personaje sobre la carpeta para meterlo dentro. Una vez que tienes una carpeta, una línea de ayuda dice **Drag and drop characters to folders, double-click or double-tap to rename** (Arrastra y suelta personajes en carpetas, haz doble clic o toca dos veces para renombrar).
 
@@ -133,7 +133,7 @@ La barra de acciones tiene estos botones:
 
 - **Move** (Mover) pone los personajes seleccionados en una carpeta.
 - **Tags** añade, quita o renombra etiquetas en todos ellos.
-- **Export** (Exportar) abre la ventana **Export Character** (Exportar personaje), donde eliges un formato. Marinara descarga un zip con un archivo por personaje, o solo el archivo de ese personaje cuando hay uno solo seleccionado. Consulta [Exportar varios personajes a la vez](import-export.md#export-many-characters-at-once).
+- **Export** (Exportar) abre la ventana **Export character** (Exportar personaje), donde eliges un formato. Marinara descarga un zip con un archivo por personaje, o solo el archivo de ese personaje cuando hay uno solo seleccionado. Consulta [Exportar varios personajes a la vez](import-export.md#export-many-characters-at-once).
 - **Delete** elimina los personajes seleccionados. Antes se te pregunta: **Delete N characters?** (¿Eliminar N personajes?)
 
 En el modo de selección también puedes arrastrar juntos los personajes seleccionados a una carpeta. Para los formatos de archivo, consulta [Importar y exportar tarjetas de personaje](import-export.md).

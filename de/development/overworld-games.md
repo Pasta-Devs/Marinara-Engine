@@ -15,7 +15,7 @@ Der Modus bleibt gesperrt, solange der Server dieses Flag nicht setzt. Dokumenti
 Ein neues Spiel läuft in einem von zwei Game-Modi. Du wählst ihn im ersten Schritt; er gilt für alle Sitzungen des Spiels:
 
 - **Overworld** ist eine für dein Setting gemachte Welt, die du auf einer Oberweltkarte durchwanderst, mit Städten, Orten zum Erkunden und Dungeons. Dafür braucht es ein Setting-Kit und eine Welt. Solange du kein Kit wählst, wird das für dein erstes Genre genommen (High Fantasy, wenn das Genre keines hat), und dafür wird eine Welt ausgewürfelt.
-- **VN** ist Game Mode, wie er immer war, erzählt wie eine Visual Novel: Szene für Szene, mit der Szenenkarte und Kämpfen und ohne Setting-Kit, Welt, Oberwelt, Städte oder Dungeon-Karten.
+- **VN** ist Game mode, wie er immer war, erzählt wie eine Visual novel: Szene für Szene, mit der Szenenkarte und Kämpfen und ohne Setting-Kit, Welt, Oberwelt, Städte oder Dungeon-Karten.
 
 Overworld ist gesperrt, solange der Server-Betreiber nicht `MARINARA_OVERWORLD_GAMES` setzt. Solange es gesperrt ist, ist seine Karte ausgegraut, mit dem Hinweis „Overworld-Spiele mit Setting-Kit und generierter Welt sind noch nicht bereit. Neue Spiele beginnen als VN-Spiele.“ Jedes neue Spiel ist dann ein VN-Spiel, und die Auswahl für Setting-Kit und Welt erscheint nicht. Ein Spiel, das angelegt wurde, bevor es diese Wahl gab, läuft weiter wie bisher: mit einer Welt als Overworld-Spiel, ohne als VN-Spiel.
 
@@ -93,13 +93,13 @@ Ein Pack braucht nur die Tiles, die es ändert, und alles, was es weglässt, wir
 
 ### Inventarsymbole auswählen
 
-Mit einem Symbolpaket änderst du die Bilder im Game Mode. Deine Gegenstände und die Spielregeln bleiben gleich.
+Mit einem Symbolpaket änderst du die Bilder im Game mode. Deine Gegenstände und die Spielregeln bleiben gleich.
 
 1. Öffne **Agents → Icon packs** (Agenten → Symbolpakete) und klicke auf **Import an icon pack** (Symbolpaket importieren).
 2. Wähle die JSON-Datei eines Spielfeldpakets mit `"environment": "icons"`. Prüfe in der Vorschau die Bilder, die Version und die Anzahl der Symbole.
 3. Klicke auf **Import pack** (Paket importieren). Das Paket erscheint in der Liste.
 4. Wähle unter **Default for all campaigns** (Standard für alle Kampagnen) ein Paket. Mit **Automatic** (Automatisch) verwendest du das alphabetisch erste Paket.
-5. Um nur eine Kampagne zu ändern, öffne darin **Chat Settings → Icon packs** (Chat-Einstellungen → Symbolpakete). Wähle ein Paket, **Use default** (Standard verwenden) oder **No icon pack** (Kein Symbolpaket).
+5. Um nur eine Kampagne zu ändern, öffne darin **Chat settings → Icon packs** (Chat-Einstellungen → Symbolpakete). Wähle ein Paket, **Use default** (Standard verwenden) oder **No icon pack** (Kein Symbolpaket).
 
 Klicke unter **Agents → Icon packs** auf den Namen eines Pakets, um die Vorschau erneut zu öffnen. Mit **Export** (Exportieren) kannst du das Paket exportieren, mit **Remove** (Entfernen) alle Versionen löschen.
 
@@ -160,7 +160,7 @@ Regen und Sturm auf offenem Gelände dämpfen feuerartige Elemente und stärken 
 
 ### Beute
 
-Welche Beute du erhältst, hängt von deinem Setting ab. In einem Spiel mit Setting-Kit stammt die Beute aus dem Kit (in der Gegenwart etwa eine Geschenkkarte oder ein Erste-Hilfe-Set, nie ein verzaubertes Schwert). Diese Begriffe kannst du unter **Begriffe ändern** ändern. Ohne Kit gibt es die für das Genre übliche Beute. Bei einem Genre ohne Starter-Kit, etwa Steampunk, gibt es einfache Gegenstände, die keinem bestimmten Setting zugeordnet sind. Hat der Regelsatz des Spiels eigene Beutetabellen, hinterlassen Gegner stattdessen dessen Gegenstände. Schaltet der Regelsatz die eigenen Gegenstände von Game Mode ab, gibt es nur seine Beute.
+Welche Beute du erhältst, hängt von deinem Setting ab. In einem Spiel mit Setting-Kit stammt die Beute aus dem Kit (in der Gegenwart etwa eine Geschenkkarte oder ein Erste-Hilfe-Set, nie ein verzaubertes Schwert). Diese Begriffe kannst du unter **Begriffe ändern** ändern. Ohne Kit gibt es die für das Genre übliche Beute. Bei einem Genre ohne Starter-Kit, etwa Steampunk, gibt es einfache Gegenstände, die keinem bestimmten Setting zugeordnet sind. Hat der Regelsatz des Spiels eigene Beutetabellen, hinterlassen Gegner stattdessen dessen Gegenstände. Schaltet der Regelsatz die eigenen Gegenstände von Game mode ab, gibt es nur seine Beute.
 
 ### Handgemachte Schlachtfelder
 

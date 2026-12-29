@@ -19,7 +19,7 @@ Używaj tych kodów przy planowaniu przenosin, opisywaniu zgłoszeń i dodawaniu
 | `SERVER-SHARED` | Fundamenty tylko serwerowe: magazyn danych, baza, LLM, prompty, lorebooki, import i integracje | `packages/server/src/services`, `db`, `utils`, `lib` |
 | `MODE-CONVERSATION` | Interfejs i zachowanie serwera wyłącznie dla trybu Conversation | komponenty trybu Conversation, `/api/conversation`, usługi trybu Conversation |
 | `MODE-ROLEPLAY` | Interfejs trybu Roleplay, sceny, sprite'y, pomocniki starć | komponenty czatu w trybie Roleplay, `/api/scene`, `/api/encounter`, `/api/sprites` |
-| `MODE-GAME` | Interfejs trybu Game Mode, prompty GM, kości, drużyna, mapa, walka, zasoby, sesje | `components/game`, `/api/game`, usługi gry |
+| `MODE-GAME` | Interfejs trybu Game mode, prompty GM, kości, drużyna, mapa, walka, zasoby, sesje | `components/game`, `/api/game`, usługi gry |
 | `FEATURE-AGENTS` | Definicje agentów, wykonywanie, stan debugowania, kierowanie wiedzy | komponenty agentów, magazyn stanu agentów, trasy i usługi agentów |
 | `FEATURE-ASSETS` | Tła, awatary, galeria, generowane obrazy, sprite'y, zasoby gry | trasy zasobów, magazyn galerii, usługi obrazów |
 | `FEATURE-SIDECAR` | Lokalne środowisko modeli, analiza sceny, pobieranie, sterowanie procesami | magazyn stanu sidecar, `/api/sidecar`, usługi sidecar |
@@ -41,7 +41,7 @@ Obecna zawartość:
 - `schemas`: schematy Zod dla utrwalanych i współdzielonych bytów.
 - `constants`: dostawcy, wartości domyślne, tryby czatu, listy modeli, prompty agentów.
 - `utils`: czyste funkcje pomocnicze, na przykład rozwijanie makr, opakowywanie w XML i dobór muzyki.
-- `features`: manifesty i rejestr agentów, definicje wywołań funkcji, pakiety folderów, kontrakt i rejestr silnika gier turowych (same gry pochodzą z opcjonalnych pakietów), zestawy zasad Game Mode i ich walka (`rulesets`, `ruleset-combat`, `tactical-combat` oraz pliki `combat-*`), a także generator świata z plikami do udostępniania (zestawy settingu, światy, paczki kafelków, plansz i stworzeń) w `world`. Pliki `marinara-*.ts` (`ai`, `bestiary`, `bestiary-threat`, `classes`, `combat`, `items`, `loot`, `party`) zawierają wyłącznie dane i obliczenia zestawu zasad Classic Marinara, wbudowanego w Engine.
+- `features`: manifesty i rejestr agentów, definicje wywołań funkcji, pakiety folderów, kontrakt i rejestr silnika gier turowych (same gry pochodzą z opcjonalnych pakietów), zestawy zasad Game mode i ich walka (`rulesets`, `ruleset-combat`, `tactical-combat` oraz pliki `combat-*`), a także generator świata z plikami do udostępniania (zestawy settingu, światy, paczki kafelków, plansz i stworzeń) w `world`. Pliki `marinara-*.ts` (`ai`, `bestiary`, `bestiary-threat`, `classes`, `combat`, `items`, `loot`, `party`) zawierają wyłącznie dane i obliczenia zestawu zasad Classic Marinara, wbudowanego w Engine.
 
 Zasady:
 
@@ -59,20 +59,20 @@ Obecny kształt najwyższego poziomu:
 - `components/layout`: powłoka aplikacji, paski boczne, górny pasek, renderer okien modalnych.
 - `components/ui`: elementy interfejsu wielokrotnego użytku.
 - `components/chat`: wymieszany interfejs wspólny dla czatu oraz dla trybów Conversation i Roleplay, scen, sprite'ów i starć.
-- `components/game`: powierzchnia i panele trybu Game Mode.
+- `components/game`: powierzchnia i panele trybu Game mode.
 - `components/panels`, `components/modals`, edytory bytów: ustawienia i zarządzanie zasobami.
-- `features`: wydzielone moduły funkcji, obecnie sekcje panelu **Chat Settings** (ustawienia czatu), elementy panelu trackera, gra wieloosobowa oraz kontrakt, konfiguracja, scena i renderery agentów awatarów (`features/avatars`).
+- `features`: wydzielone moduły funkcji, obecnie sekcje panelu **Chat settings** (ustawienia czatu), elementy panelu trackera, gra wieloosobowa oraz kontrakt, konfiguracja, scena i renderery agentów awatarów (`features/avatars`).
 - `hooks`: hooki React Query i hooki czasu pracy aplikacji dla większości funkcji API.
-- `lib`: funkcje pomocnicze przeglądarki i klienta. Mieszają się tu obecnie pomocniki wspólne z pomocnikami tylko dla trybu Game Mode.
-- `stores`: magazyny stanu Zustand dla interfejsu, czatu, agentów, stanu gry, trybu Game Mode, zasobów, procesu sidecar, tłumaczenia, galerii, starć, ekranów walki i arkuszy Roleplay oraz gier w trybie Conversation.
+- `lib`: funkcje pomocnicze przeglądarki i klienta. Mieszają się tu obecnie pomocniki wspólne z pomocnikami tylko dla trybu Game mode.
+- `stores`: magazyny stanu Zustand dla interfejsu, czatu, agentów, stanu gry, trybu Game mode, zasobów, procesu sidecar, tłumaczenia, galerii, starć, ekranów walki i arkuszy Roleplay oraz gier w trybie Conversation.
 - `styles`: globalny arkusz stylów i CSS poszczególnych motywów.
 
 Ważne obecne powiązania między obszarami:
 
-- `components/game` importuje `components/chat` na potrzeby wspólnych elementów wizualnych, takich jak efekty pogody, nakładka z przypiętym obrazem, pasek narzędzi czatu i okna sterowania. Galeria jest w ustawieniach czatu (`features/chat-settings/ChatGalleryPanel.tsx`). Tryb Game Mode przekazuje do niej obrazy przez `hooks/use-chat-gallery-actions.ts`.
+- `components/game` importuje `components/chat` na potrzeby wspólnych elementów wizualnych, takich jak efekty pogody, nakładka z przypiętym obrazem, pasek narzędzi czatu i okna sterowania. Galeria jest w ustawieniach czatu (`features/chat-settings/ChatGalleryPanel.tsx`). Tryb Game mode przekazuje do niej obrazy przez `hooks/use-chat-gallery-actions.ts`.
 - `components/chat` importuje stan gry i stan starcia na potrzeby funkcji trybu Roleplay.
-- `hooks/use-generate.ts` sięga do stanu czatu, agentów, gry, trybu Game Mode, procesu sidecar, uzupełniania trackerów oraz ustawień interfejsu.
-- Pomocniki `lib/game-*` służą tylko trybowi Game Mode, ale leżą obok pomocników globalnych.
+- `hooks/use-generate.ts` sięga do stanu czatu, agentów, gry, trybu Game mode, procesu sidecar, uzupełniania trackerów oraz ustawień interfejsu.
+- Pomocniki `lib/game-*` służą tylko trybowi Game mode, ale leżą obok pomocników globalnych.
 
 ### packages/server
 
@@ -81,16 +81,16 @@ API Fastify, magazyn danych oparty na plikach i integracje z dostawcami. Obecnie
 Obecny kształt najwyższego poziomu:
 
 - `app.ts`, `index.ts`, `core-startup.ts`: fabryka aplikacji, rozruch, serwowanie plików statycznych, wczytywanie magazynu plikowego i seedery.
-- `routes`: wiele plików tras. Większość to cienkie API typu CRUD. `game.routes.ts` zawiera trasy orkiestracji trybu Game Mode, których obsługa znajduje się w `services/game`, a zasoby, pakiety plansz, pakiety stworzeń, ekwipunek, zestawy reguł, pakiety kafelków i światy są wydzielone do sąsiednich plików `game-*.routes.ts`. `generate.routes.ts` rejestruje trasy generowania, a `services/generation/run-generation.ts` wykonuje każde generowanie. Folder `routes/generate/` zawiera fragmenty wydzielone dotąd ze ścieżki generowania, w tym łańcuch wyjścia tokenów (`generation-stream-output.ts`), rundy wywołań narzędzi (`tool-rounds.ts`), parsowanie komend w odpowiedzi i czyszczenie tekstu oraz zapis odpowiedzi (`save-generated-reply.ts`).
+- `routes`: wiele plików tras. Większość to cienkie API typu CRUD. `game.routes.ts` zawiera trasy orkiestracji trybu Game mode, których obsługa znajduje się w `services/game`, a zasoby, pakiety plansz, pakiety stworzeń, ekwipunek, zestawy reguł, pakiety kafelków i światy są wydzielone do sąsiednich plików `game-*.routes.ts`. `generate.routes.ts` rejestruje trasy generowania, a `services/generation/run-generation.ts` wykonuje każde generowanie. Folder `routes/generate/` zawiera fragmenty wydzielone dotąd ze ścieżki generowania, w tym łańcuch wyjścia tokenów (`generation-stream-output.ts`), rundy wywołań narzędzi (`tool-rounds.ts`), parsowanie komend w odpowiedzi i czyszczenie tekstu oraz zapis odpowiedzi (`save-generated-reply.ts`).
 - `services/storage`: warstwa fasady magazynu dla czatów, postaci, promptów, lorebooków, ustawień, zasobów, motywów i stanu gry.
 - `services/llm`: rejestr dostawców, bazowy kontrakt dostawcy, dostawcy zgodni z OpenAI, most do lokalnego procesu sidecar.
-- `services/prompt`: wspólne składanie promptu dla generowania poza trybem Game Mode.
+- `services/prompt`: wspólne składanie promptu dla generowania poza trybem Game mode.
 - `services/conversation`: harmonogramy, wiadomości autonomiczne, świadomość kontekstu, profile trybu Conversation, obsługa komend trybu Conversation.
 - `services/game`: prompty GM, kości, walka, maszyna stanów, prompty drużyny, mapy, pogoda, czas, sesje, punkty kontrolne, reputacja, zasoby.
 - `services/sidecar`: zarządzanie modelami, analiza sceny, obróbka sceny po analizie.
 - `platform/local-models`: lokalne środowisko uruchomieniowe: pobieranie modeli, instalacja środowisk uruchomieniowych, procesy modeli i wątki robocze.
 - `services/agents`: wykonywanie agentów i kierowanie wiedzy.
-- Fundamenty funkcji: `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall.ts`, `services/capability-packages` (opcjonalne pakiety agentów), `services/multiplayer`, `services/extensions` (Personal Extensions), `services/decision`, `services/spatial-context` (mapy hierarchiczne), `services/knowledge`, `services/backup`, `services/updates`, `services/roleplay`, `services/features` (przełączniki funkcji), `services/avatars` (przechowywanie modeli awatarów, ich generowanie i klasyfikator emocji dla agentów awatarów), `speech-to-text.service.ts` oraz `discord-webhook.ts`.
+- Fundamenty funkcji: `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall.ts`, `services/capability-packages` (opcjonalne pakiety agentów), `services/multiplayer`, `services/extensions` (Personal extensions), `services/decision`, `services/spatial-context` (mapy hierarchiczne), `services/knowledge`, `services/backup`, `services/updates`, `services/roleplay`, `services/features` (przełączniki funkcji), `services/avatars` (przechowywanie modeli awatarów, ich generowanie i klasyfikator emocji dla agentów awatarów), `speech-to-text.service.ts` oraz `discord-webhook.ts`.
 - `bin/mari.ts`: narzędzie wiersza poleceń `mari` (jedyny wpis `bin` pakietu), które łączy się z działającym serwerem lokalnym.
 - `assets/`: dane dostarczane z serwerem, m.in. domyślne tła i zasoby gry, paczki plansz, kafelki mapy świata, umiejętności Mari, wtyczka Claude Code, pliki blokad zależności środowiska uruchomieniowego i skrypt uruchamiający osobiste rozszerzenia.
 - `db/schema`: definicje tabel plikowych dla danych zapisywanych w `DATA_DIR/storage`.
@@ -102,7 +102,7 @@ Ważne obecne powiązania między obszarami:
 - Trasy importują bezpośrednio usługi magazynu, LLM, promptów, lorebooków, gry, procesu sidecar i pozostałych funkcji.
 - `services/generation/run-generation.ts` wykonuje dla `generate.routes.ts` główną ścieżkę generowania w trybach Conversation i Roleplay oraz potok agentów.
 - `services/game` odpowiada za orkiestrację gry, a przy okazji sięga do LLM, procesu sidecar, lorebooków, obrazów, magazynu i zachowania webhooka Discord.
-- Analiza sceny mieszka w usługach sidecar, ale tryb Game Mode może ją uruchomić albo przez proces sidecar, albo przez wybrane połączenie LLM.
+- Analiza sceny mieszka w usługach sidecar, ale tryb Game mode może ją uruchomić albo przez proces sidecar, albo przez wybrane połączenie LLM.
 
 ## Przypisanie kodu do trybów
 
@@ -143,9 +143,9 @@ Główny kod:
 Oczekiwana granica:
 
 - Tryb Roleplay powinien odpowiadać za sceny, wyświetlanie sprite'ów, wybory CYOA, pasek HUD trybu Roleplay i pomocnicze przepływy starć.
-- Wspólne efekty wizualne, z których korzysta też tryb Game Mode, powinny wyprowadzić się z `components/chat`.
+- Wspólne efekty wizualne, z których korzysta też tryb Game mode, powinny wyprowadzić się z `components/chat`.
 
-### Tryb Game Mode
+### Tryb Game mode
 
 Główny kod:
 
@@ -155,8 +155,8 @@ Główny kod:
 
 Oczekiwana granica:
 
-- Tryb Game Mode powinien odpowiadać za prompty GM i drużyny, kości, testy umiejętności, zdarzenia czasowe oraz walkę. Należą do niego także mapy, podróż i odpoczynek, pogoda i czas, reputacja postaci NPC, podsumowania sesji gry, generowane zasoby gry i logi gry.
-- Tryb Game Mode nie powinien zależeć od interfejsu czatu inaczej niż przez wspólne elementy podstawowe albo jawnie współdzielone komponenty funkcji.
+- Tryb Game mode powinien odpowiadać za prompty GM i drużyny, kości, testy umiejętności, zdarzenia czasowe oraz walkę. Należą do niego także mapy, podróż i odpoczynek, pogoda i czas, reputacja postaci NPC, podsumowania sesji gry, generowane zasoby gry i logi gry.
+- Tryb Game mode nie powinien zależeć od interfejsu czatu inaczej niż przez wspólne elementy podstawowe albo jawnie współdzielone komponenty funkcji.
 
 ## Obecne duże pliki
 
@@ -271,7 +271,7 @@ Pakiet nie składa się już tylko z dawnych płaskich folderów `types`, `schem
 4. Jeśli potrzebuje tego wyłącznie serwer, trzymaj to poza `packages/shared`.
 5. Pliki tras powinny sprawdzać dane wejściowe HTTP i wywoływać usługi. Decyzje dziedzinowe przenieś do usług.
 6. Magazyny stanu mają być albo globalne (`ui`, `chat`, `sidecar`), albo związane z jednym trybem (`game-mode`, `encounter`). Unikaj sytuacji, w której jeden magazyn po cichu obsługuje kilka trybów.
-7. Metadane powinny być rozróżniane przez `ChatMode`: metadane bazowe plus pola trybów Conversation, Roleplay i Game Mode.
+7. Metadane powinny być rozróżniane przez `ChatMode`: metadane bazowe plus pola trybów Conversation, Roleplay i Game mode.
 8. Przenoś jedną funkcję naraz. Zostaw eksporty zgodnościowe albo opakowania, jeśli szeroko używana ścieżka importu wywołałaby inaczej lawinę zmian w repozytorium.
 9. Po każdym przeniesieniu uruchom lint:
 
@@ -289,14 +289,14 @@ To dobre pierwsze porządki, bo zmniejszają powiązania bez zmiany zachowania.
    - Kandydaci do części wspólnej: `ChatCommonOverlays`, `ChatBranchesPanel` i `ChatGalleryPanel` (oba teraz w `features/chat-settings`), `WeatherEffects` oraz wspólne elementy wiadomości i pola wpisywania.
    - Kandydaci do trybu Conversation: `ChatConversationSurface`, `ConversationView`, `ConversationMessage`, `ConversationInput`.
    - Kandydaci do trybu Roleplay: `ChatRoleplaySurface`, `SpriteOverlay`, `SceneBanner`, `CyoaChoices`, `EncounterModal`. Podział paska HUD trybu Roleplay jest częściowo wykonany w `RoleplayHUDActionsMenu.tsx` i `RoleplayHUDPanels.tsx`.
-2. Przenieś klienckie pomocniki tylko dla trybu Game Mode do modułu gry.
+2. Przenieś klienckie pomocniki tylko dla trybu Game mode do modułu gry.
    - Kandydaci: `game-audio`, `game-tag-parser`, `game-full-body-pose`, `game-character-name-match`, `game-segment-edits`, `party-dialogue-parser`.
 3. Podziel `GameSurface.tsx` na hooki czasu pracy aplikacji i mniejsze kontenery.
    - Kandydaci na hooki: narracja, zasoby, analiza sceny, walka, logi i historia, dźwięk.
 4. Podziel `GameNarration.tsx` na parsowanie i formatowanie komend oraz komponenty wyświetlające.
 5. Podziel `services/generation/run-generation.ts` na obsługę potoku agentów oraz pomocniki komend i obróbki końcowej. Zgłoszenie #7573 to rozpoczęło: łańcuch wyjścia tokenów, rundy narzędzi, komendy w odpowiedzi, czyszczenie tekstu odpowiedzi, informacje o generowaniu zapisywane w wiadomości, ukryta kotwica komend i zapis odpowiedzi znajdują się teraz w `routes/generate/`, każde z własną regresją.
 6. Podziel `ChatMetadata` na kontrakty metadanych osobne dla każdego trybu.
-7. Wyprowadź wspólne wizualia trybów Roleplay i Game Mode z `components/chat`, zanim tryb Game Mode zaimportuje jeszcze więcej wnętrzności czatu.
+7. Wyprowadź wspólne wizualia trybów Roleplay i Game mode z `components/chat`, zanim tryb Game mode zaimportuje jeszcze więcej wnętrzności czatu.
 
 ## Praktyczny start
 

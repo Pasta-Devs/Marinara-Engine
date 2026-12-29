@@ -192,7 +192,7 @@ Keep combat pacing rules in effect.
 - Mientras se aplica sticky o cooldown, la declaración no se pregunta ni cuenta para **Decision statements per turn** (declaraciones de decisión por turno).
 - Para `decision_choice:`, sticky conserva la opción elegida y durante cooldown toda comparación es falsa.
 - Una declaración escrita en varios lugares usa los valores de sticky y cooldown más largos.
-- Peek Prompt muestra la respuesta guardada y no hace avanzar ningún temporizador.
+- Peek prompt muestra la respuesta guardada y no hace avanzar ningún temporizador.
 
 Para una entrada de lorebook activada por su campo **Decision**, usa en su lugar los propios **Sticky** y **Cooldown** de la entrada.
 
@@ -253,7 +253,7 @@ Cuando un plan de prompt tiene más declaraciones que el presupuesto de **Decisi
 ```
 
 - Las declaraciones de prioridad alta se preguntan primero y las de prioridad baja al final. Dentro de una misma prioridad, decide el orden en el prompt.
-- Las declaraciones que superan el límite cuentan como no, empezando por las de menor prioridad, y Peek Prompt las enumera.
+- Las declaraciones que superan el límite cuentan como no, empezando por las de menor prioridad, y Peek prompt las enumera.
 - Una declaración escrita en varios lugares usa la prioridad más alta.
 - Las declaraciones del propio prompt (preset, tarjetas, persona, notas de autor) se planifican primero. Las declaraciones de lorebook usan los lugares que quedan, sea cual sea su prioridad.
 
@@ -298,8 +298,8 @@ Para probar la redacción:
 
 1. En la pestaña **Jobs** del panel **Connections**, haz clic en el icono de controles deslizantes junto a **Decision** y luego en **Test** (probar). Para un modelo de una cuenta, abre en su lugar **Edit model** (editar modelo) y haz clic en **Test provider** (probar proveedor). Esto comprueba la conexión con una muestra fija. No prueba tu declaración.
 2. Añade la declaración al prompt y envía mensajes en los que deba ser verdadera y mensajes en los que deba ser falsa.
-3. Usa **Peek Prompt** para ver qué rama se envió. Abre **Decision diagnostics** (diagnóstico de decisiones) y luego elige **Test decisions** (probar decisiones) para obtener respuestas nuevas sin generar una respuesta de chat. Las pruebas alojadas pueden costar dinero. Consulta [Probar declaraciones de decisión](../chats/peek-prompt.md#testing-decision-statements).
-4. Ajusta la redacción y vuelve a probar. Para ver las respuestas de las generaciones en curso, activa Debug Mode o el [registro de depuración](../CONFIGURATION.md#logging-levels).
+3. Usa **Peek prompt** para ver qué rama se envió. Abre **Decision diagnostics** (diagnóstico de decisiones) y luego elige **Test decisions** (probar decisiones) para obtener respuestas nuevas sin generar una respuesta de chat. Las pruebas alojadas pueden costar dinero. Consulta [Probar declaraciones de decisión](../chats/peek-prompt.md#testing-decision-statements).
+4. Ajusta la redacción y vuelve a probar. Para ver las respuestas de las generaciones en curso, activa Debug mode o el [registro de depuración](../CONFIGURATION.md#logging-levels).
 
 <a id="limits-and-cost"></a>
 
@@ -349,7 +349,7 @@ Causas probables, en orden:
 4. Hay demasiadas declaraciones en la etapa de planificación, por encima del presupuesto.
 5. Responde, pero por debajo de su umbral. Suele deberse a la redacción.
 
-Comprueba qué informa **Test** o **Test provider** y usa **Peek Prompt** para ver las ramas que se enviaron. Enumera las declaraciones que aún no tienen respuesta, que cuentan como no. Con el nivel de registro en debug, se registran cada declaración, su respuesta y si contó como sí. Consulta [Niveles de registro](../CONFIGURATION.md#logging-levels). La estructura del preset rara vez es el problema. La causa habitual es la redacción de la declaración o una rama que contiene texto que el prompt necesita siempre.
+Comprueba qué informa **Test** o **Test provider** y usa **Peek prompt** para ver las ramas que se enviaron. Enumera las declaraciones que aún no tienen respuesta, que cuentan como no. Con el nivel de registro en debug, se registran cada declaración, su respuesta y si contó como sí. Consulta [Niveles de registro](../CONFIGURATION.md#logging-levels). La estructura del preset rara vez es el problema. La causa habitual es la redacción de la declaración o una rama que contiene texto que el prompt necesita siempre.
 
 ## Guías relacionadas
 

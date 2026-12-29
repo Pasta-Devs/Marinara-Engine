@@ -1,6 +1,6 @@
-# Preset Editorとプロンプトの管理
+# Preset editorとプロンプトの管理
 
-プリセットとは、プロンプト(返信のたびにMarinaraがモデルに送るテキスト)の設計図を保存したものです。何をどの順番で入れるかを決めます。対象は、自分で書いた指示、キャラクターカード、ペルソナ、チャット履歴、ロアブックのエントリーなどです。**Preset Editor**(プリセットエディター)でプリセットを組み立て、チャットに割り当ててください。
+プリセットとは、プロンプト(返信のたびにMarinaraがモデルに送るテキスト)の設計図を保存したものです。何をどの順番で入れるかを決めます。対象は、自分で書いた指示、キャラクターカード、ペルソナ、チャット履歴、ロアブックのエントリーなどです。**Preset editor**(プリセットエディター)でプリセットを組み立て、チャットに割り当ててください。
 
 プリセットがプロンプトを組み立てるのは**Roleplay**チャットです。**Conversation**チャットと**Game**チャットは、代わりに1つのプロンプト欄を使います([ConversationチャットとGameチャット](#conversation-and-game-chats)を参照)。プリセットにAPIキーは要りませんが、プロンプトを送るには動作するアカウントが必要です。[AIプロバイダーへの接続](../connections/connecting-to-a-provider.md)を参照してください。
 
@@ -14,12 +14,12 @@
 2. **Presets**パネルでプリセットの行を探します。コンピューターでは、行にカーソルを合わせるとボタンが表示されます。
 3. プラス記号の付いたチャットのボタン(**Add … to the active chat**、アクティブなチャットに追加)をクリックします。チェックマークは、そのプリセットが使用中であることを示します。チェックマークをクリックすると割り当てを外せます。
 
-**Chat Settings**(チャット設定)から割り当てる場合:
+**Chat settings**(チャット設定)から割り当てる場合:
 
-1. チャットを開き、**Chat Settings**を開きます。
-2. **Prompt Preset**(プロンプトプリセット)を探し、ドロップダウンからプリセットを選びます。
+1. チャットを開き、**Chat settings**を開きます。
+2. **Prompt preset**(プロンプトプリセット)を探し、ドロップダウンからプリセットを選びます。
 
-プリセットに変数がある場合は、**Configure Preset Variables**(プリセット変数の設定)ウィンドウが開きます。[プリセット変数](preset-variables.md)を参照してください。プリセットを切り替えると、それまでの変数の選択は消えます。
+プリセットに変数がある場合は、**Configure preset variables**(プリセット変数の設定)ウィンドウが開きます。[プリセット変数](preset-variables.md)を参照してください。プリセットを切り替えると、それまでの変数の選択は消えます。
 
 <a id="create-a-preset"></a>
 
@@ -28,7 +28,7 @@
 1. 上部バーから**Presets**パネルを開きます。
 2. **Add**(追加、プラスのアイコン)をクリックします。**Create preset**(プリセットを作成)ウィンドウが開きます。
 3. **Name**(名前)を入力します。この欄は必須です。必要なら**Description**(説明)も追加します。
-4. **Create**(作成)をクリックします。プリセットが**Preset Editor**で開きます。
+4. **Create**(作成)をクリックします。プリセットが**Preset editor**で開きます。
 5. **Sections**(セクション)タブでプロンプトを組み立てます。
 6. ほかのタブで何か変更した場合は、右上の**Save**(保存)をクリックします。
 
@@ -42,7 +42,7 @@
 
 - **Search presets**(プリセットを検索)は一覧を絞り込みます。
 - 並べ替えメニューには、**Manual order**(手動の順番)、**A-Z**、**Z-A**、**Newest**、**Oldest**、**Most tokens**(トークン数が多い順)、**Fewest tokens**(トークン数が少ない順)があります。サイズは、有効なセクションのうち、プリセットが毎回送る指示文そのものから推定します。キャラクター、ロアブック、チャット履歴などのマーカーセクションはチャットごとに内容が入るため、計算に含まれません。推定サイズは各行に表示されます。**Manual order**では、行をドラッグするか、行にフォーカスを合わせて<kbd>Alt</kbd>+<kbd>Up</kbd>または<kbd>Alt</kbd>+<kbd>Down</kbd>を押します。タッチスクリーンでは、行を長押しして持ち上げます。
-- **New Folder**(新しいフォルダー)でプリセットをまとめられます。プリセットをフォルダーにドラッグして入れ、フォルダーの名前はダブルクリックまたはダブルタップで変更します。フォルダーの中にはフォルダーを入れられます。[フォルダーの中のフォルダー](../characters/library-organization.md#folders-inside-folders)を参照してください。
+- **New folder**(新しいフォルダー)でプリセットをまとめられます。プリセットをフォルダーにドラッグして入れ、フォルダーの名前はダブルクリックまたはダブルタップで変更します。フォルダーの中にはフォルダーを入れられます。[フォルダーの中のフォルダー](../characters/library-organization.md#folders-inside-folders)を参照してください。
 
 各行には、名前、囲み形式、セクション数、作成者が表示されます。スターを付けたデフォルトのプリセットには**DEFAULT**バッジが付きます。行をクリックすると開きます。
 
@@ -50,7 +50,7 @@
 
 パネルのヘッダーにあるピクチャーインピクチャーのボタン**Float Presets**(Presetsをフローティング表示)をクリックするか、ヘッダーを強めにドラッグすると、パネルが専用のウィンドウで作業画面の横に開きます。広げると各タブのリストの行が2列で表示され、とても広いウィンドウでは3列になります。移動、ドッキング、閉じる操作はSettingsと同じです。[作業画面の横にパネルを浮かべる](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer)を参照してください。
 
-## Preset Editorのタブ
+## Preset editorのタブ
 
 | タブ | 内容 |
 | --- | --- |
@@ -64,27 +64,27 @@
 
 - **Name**は、**Presets**パネルに表示される名前です。
 - **Description**は短い説明です。
-- **Wrap Format**(囲み形式)は、セクションの整形方法を決めます([囲み形式](#wrap-formats)を参照)。
+- **Wrap format**(囲み形式)は、セクションの整形方法を決めます([囲み形式](#wrap-formats)を参照)。
 - **Author**(作成者)は任意で入れる制作者名で、プリセットを配布するときに役立ちます。
 
 読み取り専用のカードが2つあり、**Sections**と**Groups**の数を表示します。
 
 ### Promptsタブ
 
-- **Conversation Mode**は、このプリセットのConversationプロンプトを入れるテキスト欄です。空のままにすると、内蔵のプロンプトを使います。
-- **Roleplay Mode**はここでは編集できません。Roleplayは、**Sections**から組み立てたプロンプトを使います。
-- **Game Mode**は、このプリセットのGameプロンプトを入れるテキスト欄です。空のままにすると、内蔵のプロンプトを使います。
+- **Conversation mode**は、このプリセットのConversationプロンプトを入れるテキスト欄です。空のままにすると、内蔵のプロンプトを使います。
+- **Roleplay mode**はここでは編集できません。Roleplayは、**Sections**から組み立てたプロンプトを使います。
+- **Game mode**は、このプリセットのGameプロンプトを入れるテキスト欄です。空のままにすると、内蔵のプロンプトを使います。
 
 #### Game story settings
 
-プリセットからGame Modeに物語のスタイル、暴力表現のレベル、コンテンツの制限を適用できるので、ゲームごとに設定する必要がありません。[物語のスタイル、暴力表現、コンテンツの制限](../game/story-settings.md#story-style-violence-and-content-boundaries)を参照してください。
+プリセットからGame modeに物語のスタイル、暴力表現のレベル、コンテンツの制限を適用できるので、ゲームごとに設定する必要がありません。[物語のスタイル、暴力表現、コンテンツの制限](../game/story-settings.md#story-style-violence-and-content-boundaries)を参照してください。
 
 1. **Prompts**(プロンプト)タブの**Game story settings**(ゲームの物語の設定)で、**Bring story settings to games that use this preset**(このプリセットを使うゲームに物語の設定を適用する)をオンにします。
 2. **Story style**(物語のスタイル)と**Violence**(暴力表現)のレベルを選びます。**Follow rating**(レーティングに従う)では、各ゲームの暴力表現が、そのレーティングのデフォルトになります。
 3. 任意で、**Content boundaries**(コンテンツの制限)を1行に1つずつ書きます。
 4. **Save**(保存)をクリックします。
 
-セットアップウィザードか**Chat Settings → Prompt Preset**(チャット設定 → プロンプトプリセット)でゲーム用のプリセットを選ぶと、ゲームにそのプリセットの物語のスタイルと暴力表現が適用されます。プリセットの制限はゲームにすでにある制限に追加されるため、ゲーム独自の制限が削除されることはありません。後でプリセットを編集しても、すでにそのプリセットを選んだゲームは変わりません。この設定は、プリセットを複製、エクスポート、インポートしても保持されます。
+セットアップウィザードか**Chat settings → Prompt preset**(チャット設定 → プロンプトプリセット)でゲーム用のプリセットを選ぶと、ゲームにそのプリセットの物語のスタイルと暴力表現が適用されます。プリセットの制限はゲームにすでにある制限に追加されるため、ゲーム独自の制限が削除されることはありません。後でプリセットを編集しても、すでにそのプリセットを選んだゲームは変わりません。この設定は、プリセットを複製、エクスポート、インポートしても保持されます。
 
 ## Marinara's Universal Presetを編集する
 
@@ -107,45 +107,45 @@
 
 プロンプトを組み立てる場所が**Sections**タブです。セクションは上から下へ順に組み立てられます。
 
-1. **Add Section**(セクションの追加)をクリックします。
-2. **Prompt Block**、マーカー、エージェントのセクションのいずれかを選びます。一覧は、セクションが挿入する内容ごとにグループ分けされていて、検索ボックスでは名前や説明から探せます。**In preset**(プリセット内)には、そのプリセットにすでに入っているものが表示されます。
+1. **Add section**(セクションの追加)をクリックします。
+2. **Prompt block**、マーカー、エージェントのセクションのいずれかを選びます。一覧は、セクションが挿入する内容ごとにグループ分けされていて、検索ボックスでは名前や説明から探せます。**In preset**(プリセット内)には、そのプリセットにすでに入っているものが表示されます。
 
-**Prompt Block**は自分で書くテキストです。システム指示、口調のルールなど、毎回のプロンプトに入れたいものなら何でも書けます。マーカーは、それ自体の文章を持ちません。プロンプトを送るときに、Marinaraがチャットの最新の内容で埋めます。
+**Prompt block**は自分で書くテキストです。システム指示、口調のルールなど、毎回のプロンプトに入れたいものなら何でも書けます。マーカーは、それ自体の文章を持ちません。プロンプトを送るときに、Marinaraがチャットの最新の内容で埋めます。
 
 | マーカー | 挿入される内容 |
 | --- | --- |
-| **Character Info** | 使用中のキャラクターカードの内容。 |
+| **Character info** | 使用中のキャラクターカードの内容。 |
 | **Persona** | 使用中のペルソナの内容。 |
-| **Chat History** | チャットのメッセージ。 |
-| **Recent History**(最近の履歴) | **Chat History**から取り出した最新のチャットメッセージ。[Recent Historyで履歴を分ける](#split-the-history-with-recent-history)を参照してください。 |
-| **Chat Summary** | まとめたチャットの要約。 |
-| **Older Summaries**(古い要約) | **Semantic retrieval**が返信のために呼び出す古い要約で、**Chat Summary**から取り出します。[呼び出された要約をOlder Summariesで移す](#move-recalled-summaries-with-older-summaries)を参照してください。 |
-| **Dialogue Examples** | キャラクターの会話例。 |
-| **Lorebook Marker (All)** | 有効なロアブックのエントリーすべて。 |
-| **Lorebook Marker (Before)** | 前に入れる設定のロアブックのエントリー。 |
-| **Lorebook Marker (After)** | 後ろに入れる設定のロアブックのエントリー。 |
-| **Memory Recall** | [Memory Recall](../agents/memory.md)が各返信のために見つけた記憶です。このマーカーがない場合は、チャット履歴の直前に入ります。 |
+| **Chat history** | チャットのメッセージ。 |
+| **Recent history**(最近の履歴) | **Chat history**から取り出した最新のチャットメッセージ。[Recent historyで履歴を分ける](#split-the-history-with-recent-history)を参照してください。 |
+| **Chat summary** | まとめたチャットの要約。 |
+| **Older summaries**(古い要約) | **Semantic retrieval**が返信のために呼び出す古い要約で、**Chat summary**から取り出します。[呼び出された要約をOlder summariesで移す](#move-recalled-summaries-with-older-summaries)を参照してください。 |
+| **Dialogue examples** | キャラクターの会話例。 |
+| **Lorebook marker (all)** | 有効なロアブックのエントリーすべて。 |
+| **Lorebook marker (before)** | 前に入れる設定のロアブックのエントリー。 |
+| **Lorebook marker (after)** | 後ろに入れる設定のロアブックのエントリー。 |
+| **Memory recall** | [Memory recall](../agents/memory.md)が各返信のために見つけた記憶です。このマーカーがない場合は、チャット履歴の直前に入ります。 |
 
-マーカーの行には**MARKER**バッジが付きます。ほとんどのマーカーには文章を書き込めません。ロアブックのエントリーを前と後ろに分けたいのでなければ、**Lorebook Marker (All)**を使ってください。
+マーカーの行には**MARKER**バッジが付きます。ほとんどのマーカーには文章を書き込めません。ロアブックのエントリーを前と後ろに分けたいのでなければ、**Lorebook marker (all)**を使ってください。
 
 使う機会の少ないマーカーが5つあります。
 
-- **Current Scene Summary**(現在のシーンの要約)と**Recalled Scenes**(呼び出したシーン)は、Advanced Memory Recallが作る要約を配置します。**Recalled Scenes**マーカーがない場合、要約はチャット履歴の前に入ります。[Advanced Memory Recall](../agents/advanced-memory.md#preset-placement)を参照してください。
-- **Others' Public Faces**(ほかのキャラクターの公開情報)は、Individualモードで**Others' Public Faces**をオンにしたグループのRoleplayチャットで、ほかのキャラクターのPublic Faceを配置します。登場人物の情報をまとめておくには、**Character Info**か**Persona**の隣に置いてください。このマーカーがない場合や非表示の場合、Public Faceは最初のシステムメッセージの直後に入ります。[グループチャットとグループでの会話](../chats/group-chats.md)を参照してください。
-- **Current Wardrobe**(現在のワードローブ)は、このチャットで全員が身に着けているもののメモを配置します。このマーカーがない場合、メモはチャット履歴の直後に入ります。メモを除くにはマーカーを非表示にしてください。[キャラクターの作成と編集](../characters/creating-and-editing-characters.md)を参照してください。
-- **ID Macro Cards**(IDマクロのカード)は、キャラクターのカードIDを二重の波かっこで囲んで入力し、プロンプトに取り込んだキャラクターカードを配置します。このマーカーがない場合、カードはデフォルトの場所に入ります。[プロンプトマクロ](macros.md)を参照してください。
+- **Current scene summary**(現在のシーンの要約)と**Recalled scenes**(呼び出したシーン)は、Advanced memory recallが作る要約を配置します。**Recalled scenes**マーカーがない場合、要約はチャット履歴の前に入ります。[Advanced memory recall](../agents/advanced-memory.md#preset-placement)を参照してください。
+- **Others' public faces**(ほかのキャラクターの公開情報)は、Individualモードで**Others' public faces**をオンにしたグループのRoleplayチャットで、ほかのキャラクターのPublic faceを配置します。登場人物の情報をまとめておくには、**Character info**か**Persona**の隣に置いてください。このマーカーがない場合や非表示の場合、Public faceは最初のシステムメッセージの直後に入ります。[グループチャットとグループでの会話](../chats/group-chats.md)を参照してください。
+- **Current wardrobe**(現在のワードローブ)は、このチャットで全員が身に着けているもののメモを配置します。このマーカーがない場合、メモはチャット履歴の直後に入ります。メモを除くにはマーカーを非表示にしてください。[キャラクターの作成と編集](../characters/creating-and-editing-characters.md)を参照してください。
+- **ID macro cards**(IDマクロのカード)は、キャラクターのカードIDを二重の波かっこで囲んで入力し、プロンプトに取り込んだキャラクターカードを配置します。このマーカーがない場合、カードはデフォルトの場所に入ります。[プロンプトマクロ](macros.md)を参照してください。
 
-有効な**Dialogue Examples**マーカーがない場合、中身のある会話例は、**Character Info**のシナリオの後ろに、プリセットの囲み形式で追加されます。配置を自分で決めたいときは、このマーカーを追加してください。Marinaraが同じ内容を二重に入れることはありません。
+有効な**Dialogue examples**マーカーがない場合、中身のある会話例は、**Character info**のシナリオの後ろに、プリセットの囲み形式で追加されます。配置を自分で決めたいときは、このマーカーを追加してください。Marinaraが同じ内容を二重に入れることはありません。
 
 チャットで有効なロアブックがあるのに、プリセットにロアブックのマーカーがない場合は、「Add a lorebook marker when this preset should receive active lorebook entries.」という警告が表示されます。エントリーがモデルに届くよう、マーカーを追加してください。[ロアブックの概要](../lorebooks/overview.md)を参照してください。
 
-「inject as section」をオンにしたカスタムエージェントがある場合は、追加メニューに**Agent Sections**(エージェントのセクション)が表示されます。それぞれがそのエージェントの最新の出力を挿入し、その前後に自分の指示を書き足すこともできます。
+「inject as section」をオンにしたカスタムエージェントがある場合は、追加メニューに**Agent sections**(エージェントのセクション)が表示されます。それぞれがそのエージェントの最新の出力を挿入し、その前後に自分の指示を書き足すこともできます。
 
 ### セクションを編集する
 
 1. セクションの名前か矢印をクリックして展開します。
 2. **Name**か役割(**System**、**User**、**Assistant**)を変更します。
-3. **Prompt Block**ならテキストを編集します。[マクロ](macros.md)を使えます。
+3. **Prompt block**ならテキストを編集します。[マクロ](macros.md)を使えます。
 
 変更はそのつど自動で保存されます。
 
@@ -160,7 +160,7 @@
 
 グループは、複数のセクションを1つの入れ物にまとめます。
 
-1. **Sections**タブで**Groups**をクリックし、**New Group**(新しいグループ)をクリックします。
+1. **Sections**タブで**Groups**をクリックし、**New group**(新しいグループ)をクリックします。
 2. グループ名をクリックすると、名前を変更できます。
 3. セクションを展開し、**Group**ドロップダウンでグループを選びます。
 
@@ -177,7 +177,7 @@
 
 ## 囲み形式
 
-**Overview**タブの**Wrap Format**は、各セクションをどう囲むかを決めます。
+**Overview**タブの**Wrap format**は、各セクションをどう囲むかを決めます。
 
 | 形式 | 結果 |
 | --- | --- |
@@ -187,13 +187,13 @@
 
 たいていのモデルにはXMLが合います。タグがないほうがモデルの反応が良い場合だけ、ほかの形式を試してください。
 
-1つの**Prompt Block**だけをタグや見出しなしで送るには、そのブロックを展開して**Send without wrapper**(囲みなしで送信)をオンにします。グループのタグは引き続きブロックを囲むことがあるため、何も付けずに送りたいときは、ブロックをグループから外してください。マーカーには常に囲みが付きます。また、形式が**None**のときは、このスイッチは表示されません。
+1つの**Prompt block**だけをタグや見出しなしで送るには、そのブロックを展開して**Send without wrapper**(囲みなしで送信)をオンにします。グループのタグは引き続きブロックを囲むことがあるため、何も付けずに送りたいときは、ブロックをグループから外してください。マーカーには常に囲みが付きます。また、形式が**None**のときは、このスイッチは表示されません。
 
 <a id="conversation-and-game-chats"></a>
 
 ## ConversationチャットとGameチャット
 
-これらのチャットは、Sectionsからプロンプトを組み立てません。モードごとのプロンプトを1つ使います。**Chat Settings**(チャット設定)の**Prompt Preset**(プロンプトプリセット)セクションには、手持ちのプリセットが並ぶ**Prompt source**(プロンプトのソース)ドロップダウンがあります。最初は**Default conversation prompt**か**Default game prompt**になっていて、プリセットが1つもない場合は**No presets available**と表示されます。Conversationチャットを開いている間、**Presets**パネルにはプリセットをチャットに追加するボタンがありません。
+これらのチャットは、Sectionsからプロンプトを組み立てません。モードごとのプロンプトを1つ使います。**Chat settings**(チャット設定)の**Prompt preset**(プロンプトプリセット)セクションには、手持ちのプリセットが並ぶ**Prompt source**(プロンプトのソース)ドロップダウンがあります。最初は**Default conversation prompt**か**Default game prompt**になっていて、プリセットが1つもない場合は**No presets available**と表示されます。Conversationチャットを開いている間、**Presets**パネルにはプリセットをチャットに追加するボタンがありません。
 
 ドロップダウンの下のバッジは、プロンプトがどこから来ているかを示します。
 
@@ -216,11 +216,11 @@ Gameチャットには、さらに設定があります。**Story style**(物語
 
 メッセージごとに変わることが多いテキストは次のとおりです。
 
-- **呼び出す記憶。** デフォルトではチャット履歴の前に入るため、記憶の内容が変わると、サービスはキャッシュ済みの履歴を再利用できません。配置を自分で決めるには、プリセットに**Memory Recall**マーカーを追加してください。**Chat History**(チャット履歴)の下へドラッグするか、**Position**(位置)を**Depth (from end of chat)**(深さ(チャットの末尾から))に設定して履歴の中に置きます。物語より先に記憶を読むと返信がその記憶に沿いやすくなるため、デフォルトは引き続き履歴の前です。
-- **呼び出す要約。** **Semantic retrieval**が呼び出す要約も、同じように変わります。**Older Summaries**(古い要約)マーカーを使うと、それらを履歴の下に移せます。[呼び出された要約をOlder Summariesで移す](#move-recalled-summaries-with-older-summaries)を参照してください。
-- ロアブックのエントリーやエージェントのセクションなど、**物語の途中で変わる情報**。**Chat History**と**Recent History**(最近の履歴)の間に置いてください。[Recent Historyで履歴を分ける](#split-the-history-with-recent-history)を参照してください。
+- **呼び出す記憶。** デフォルトではチャット履歴の前に入るため、記憶の内容が変わると、サービスはキャッシュ済みの履歴を再利用できません。配置を自分で決めるには、プリセットに**Memory recall**マーカーを追加してください。**Chat history**(チャット履歴)の下へドラッグするか、**Position**(位置)を**Depth (from end of chat)**(深さ(チャットの末尾から))に設定して履歴の中に置きます。物語より先に記憶を読むと返信がその記憶に沿いやすくなるため、デフォルトは引き続き履歴の前です。
+- **呼び出す要約。** **Semantic retrieval**が呼び出す要約も、同じように変わります。**Older summaries**(古い要約)マーカーを使うと、それらを履歴の下に移せます。[呼び出された要約をOlder summariesで移す](#move-recalled-summaries-with-older-summaries)を参照してください。
+- ロアブックのエントリーやエージェントのセクションなど、**物語の途中で変わる情報**。**Chat history**と**Recent history**(最近の履歴)の間に置いてください。[Recent historyで履歴を分ける](#split-the-history-with-recent-history)を参照してください。
 - **判定ブロックとプリセット変数。** 判定の分岐や、判定によって変わる変数の値が変わると、その位置以降は再利用されません。それより前の変わらない部分は、引き続き再利用できます。[判定ブロックとプロンプトキャッシュ](#decision-blocks-and-prompt-caching)を参照してください。
-- **切り詰められたチャット履歴。** **Limit Context Messages**(コンテキストのメッセージ数を制限)によって毎ターン最も古いメッセージが外れると、履歴の先頭が毎ターン変わります。[古いメッセージを段階的に外す](generation-parameters.md#drop-old-messages-in-steps)を参照してください。
+- **切り詰められたチャット履歴。** **Limit context messages**(コンテキストのメッセージ数を制限)によって毎ターン最も古いメッセージが外れると、履歴の先頭が毎ターン変わります。[古いメッセージを段階的に外す](generation-parameters.md#drop-old-messages-in-steps)を参照してください。
 
 Anthropicの直接接続のアカウントで**Enable prompt caching**(プロンプトキャッシュを有効にする)がオンの場合、Marinaraはシステムプロンプトの末尾と、最新から**Cache depth**(キャッシュの深さ)件前(デフォルトは5件前)のチャットメッセージに印を付けます。履歴の前に変更があると、システムの境界とその後の履歴のキャッシュが無効になることがあります。印を付けた履歴の境界より後の変更なら、キャッシュ済みの部分を保持できます。プロバイダーの最新の[Anthropicのプロンプトキャッシュガイド](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)または[OpenAIのプロンプトキャッシュガイド](https://developers.openai.com/api/docs/guides/prompt-caching)を参照してください。
 
@@ -236,52 +236,52 @@ Anthropicの直接接続のアカウントで**Enable prompt caching**(プロン
 
 ## AIに何が届いたかを確認する
 
-**Peek Prompt**は、あるメッセージについて、組み立て終わったプロンプト全体を表示します。おかしな返信の原因を調べるいちばんの近道です。[Peek Prompt: AIが受け取った内容を確認する](../chats/peek-prompt.md)を参照してください。
+**Peek prompt**は、あるメッセージについて、組み立て終わったプロンプト全体を表示します。おかしな返信の原因を調べるいちばんの近道です。[Peek prompt: AIが受け取った内容を確認する](../chats/peek-prompt.md)を参照してください。
 
 <a id="split-the-history-with-recent-history"></a>
 
-## Recent Historyで履歴を分ける
+## Recent historyで履歴を分ける
 
-**Recent History**(最近の履歴)はリスト内の配置した位置に最新のチャットメッセージを挿入し、**Chat History**(チャット履歴)はそれより古いメッセージを挿入します。2つのマーカーの間に置いたセクションは、古いメッセージと新しいメッセージの間に入ります。シーンの場所やその場にいる人物など、物語の途中で変わる情報に使ってください。変わらない情報は**Chat History**より上に置きます。
+**Recent history**(最近の履歴)はリスト内の配置した位置に最新のチャットメッセージを挿入し、**Chat history**(チャット履歴)はそれより古いメッセージを挿入します。2つのマーカーの間に置いたセクションは、古いメッセージと新しいメッセージの間に入ります。シーンの場所やその場にいる人物など、物語の途中で変わる情報に使ってください。変わらない情報は**Chat history**より上に置きます。
 
-1. **Sections**(セクション)タブで**Add Section**(セクションの追加)をクリックし、**Recent History**を選びます。**Chat History**のすぐ後ろに配置されます。
+1. **Sections**(セクション)タブで**Add section**(セクションの追加)をクリックし、**Recent history**を選びます。**Chat history**のすぐ後ろに配置されます。
 2. 展開して**Recent messages**(最近のメッセージ数)を設定します。デフォルトは4です。
-3. **Lorebook Marker**(ロアブックマーカー)やエージェントのセクションなど、内容が変わるセクションを**Chat History**と**Recent History**の間にドラッグします。
+3. **Lorebook marker**(ロアブックマーカー)やエージェントのセクションなど、内容が変わるセクションを**Chat history**と**Recent history**の間にドラッグします。
 
 これには2つの利点があります。モデルは変わる情報を最新のメッセージの近くで読むため、その情報を意識したまま返信できます。古いメッセージは次のメッセージを送るときも変わらないため、プロンプトキャッシュに対応したサービスなら再利用できます。Claudeでキャッシュがオンの場合、履歴のキャッシュポイントは古いメッセージの末尾に置かれます。
 
-- **Chat History**の**Max messages**(最大メッセージ数)は、両方の部分を合わせて数えます。すべてのメッセージを送るには、空欄のままにしてください。
-- メッセージ数が**Recent messages**より少ない場合、すべて**Recent History**に入ります。
+- **Chat history**の**Max messages**(最大メッセージ数)は、両方の部分を合わせて数えます。すべてのメッセージを送るには、空欄のままにしてください。
+- メッセージ数が**Recent messages**より少ない場合、すべて**Recent history**に入ります。
 - **Depth (from end of chat)**(深さ(チャットの末尾から))を使うセクションは、チャットのメッセージだけを数えます。深さが**Recent messages**より大きいと、セクションが古いメッセージの間に入り、キャッシュでそのメッセージを再利用できなくなります。
-- **Chat History**がない場合、**Recent History**は履歴全体を送ります。**Chat History**より上にある**Recent History**や、2つ目の**Recent History**は何も送りません。いずれの場合も、その行に警告が表示されます。
+- **Chat history**がない場合、**Recent history**は履歴全体を送ります。**Chat history**より上にある**Recent history**や、2つ目の**Recent history**は何も送りません。いずれの場合も、その行に警告が表示されます。
 - **XML**では、古いメッセージは`<chat_history>`、新しいメッセージは`<recent_history>`、最新のメッセージは`<last_message>`で囲まれます。
-- 古いバージョンのMarinaraは**Recent History**に対応していないため、これを含むプリセットをインポートすると拒否される場合があります。
+- 古いバージョンのMarinaraは**Recent history**に対応していないため、これを含むプリセットをインポートすると拒否される場合があります。
 
 <a id="move-recalled-summaries-with-older-summaries"></a>
 
-## 呼び出された要約をOlder Summariesで移す
+## 呼び出された要約をOlder summariesで移す
 
-**Semantic retrieval**をオンにした長いRoleplayチャットでは、返信に最新の要約と、いま起きていることに合う古い要約が届きます。このマーカーがないと、両方が**Chat Summary**(チャットの要約)に入ります。マーカーがあると、**Chat Summary**には最近の要約が残り、**Older Summaries**(古い要約)は配置した位置に、呼び出された要約を挿入します。[Semantic retrieval](../agents/memory.md#semantic-retrieval)を参照してください。
+**Semantic retrieval**をオンにした長いRoleplayチャットでは、返信に最新の要約と、いま起きていることに合う古い要約が届きます。このマーカーがないと、両方が**Chat summary**(チャットの要約)に入ります。マーカーがあると、**Chat summary**には最近の要約が残り、**Older summaries**(古い要約)は配置した位置に、呼び出された要約を挿入します。[Semantic retrieval](../agents/memory.md#semantic-retrieval)を参照してください。
 
 次の順序にすると効果的です。
 
-1. **Chat Summary**: 最近の要約。続くメッセージの直前に置かれます。
-2. **Chat History**(チャット履歴): 古いメッセージ。
-3. **Older Summaries**: いま起きていることに合う古い要約。
+1. **Chat summary**: 最近の要約。続くメッセージの直前に置かれます。
+2. **Chat history**(チャット履歴): 古いメッセージ。
+3. **Older summaries**: いま起きていることに合う古い要約。
 4. ロアブックのマーカーなど、内容が変わるセクション。
-5. **Recent History**(最近の履歴): 最新のメッセージ。
+5. **Recent history**(最近の履歴): 最新のメッセージ。
 
-呼び出された要約は、メッセージごとに変わることがあります。**Chat History**より下に置けば、これらの要約のせいで履歴がプロンプトキャッシュの対象外になることはなくなります。
+呼び出された要約は、メッセージごとに変わることがあります。**Chat history**より下に置けば、これらの要約のせいで履歴がプロンプトキャッシュの対象外になることはなくなります。
 
-追加するには、**Add Section**(セクションの追加)をクリックし、**Older Summaries**を選びます。**Recent History**のすぐ前に配置されます。**Recent History**がない場合は**Chat Summary**のすぐ後ろに入り、さらに下へドラッグすることもできます。
+追加するには、**Add section**(セクションの追加)をクリックし、**Older summaries**を選びます。**Recent history**のすぐ前に配置されます。**Recent history**がない場合は**Chat summary**のすぐ後ろに入り、さらに下へドラッグすることもできます。
 
-- 最近の要約と呼び出される要約の件数は、チャットの**Chat Summary**パネルにある**Semantic retrieval**のスライダーで決まります。
-- **Semantic retrieval**がオフの場合や、埋め込みソースがない場合は、すべての要約が**Chat Summary**に残り、マーカーは何も送りません。
-- マーカーを非表示にすると、呼び出された要約は**Chat Summary**に戻ります。
-- Advanced Memoryがオンのときは、Advanced Memoryが要約を自分で配置するため、マーカーは何も送りません。
-- プリセット内の最初の**Older Summaries**だけが使われます。
-- **Peek Prompt**の**Exact Text Model Request**バッジの下に、各要約がどこに入ったかが表示されます。**Live Preview**は要約を呼び出さないため、そこではすべての要約が**Chat Summary**に入ります。
-- 古いバージョンのMarinaraは**Older Summaries**に対応していないため、これを含むプリセットをインポートすると拒否される場合があります。
+- 最近の要約と呼び出される要約の件数は、チャットの**Chat summary**パネルにある**Semantic retrieval**のスライダーで決まります。
+- **Semantic retrieval**がオフの場合や、埋め込みソースがない場合は、すべての要約が**Chat summary**に残り、マーカーは何も送りません。
+- マーカーを非表示にすると、呼び出された要約は**Chat summary**に戻ります。
+- Advanced memoryがオンのときは、Advanced memoryが要約を自分で配置するため、マーカーは何も送りません。
+- プリセット内の最初の**Older summaries**だけが使われます。
+- **Peek prompt**の**Exact text model request**バッジの下に、各要約がどこに入ったかが表示されます。**Live preview**は要約を呼び出さないため、そこではすべての要約が**Chat summary**に入ります。
+- 古いバージョンのMarinaraは**Older summaries**に対応していないため、これを含むプリセットをインポートすると拒否される場合があります。
 
 ## 関連ガイド
 
@@ -289,5 +289,5 @@ Anthropicの直接接続のアカウントで**Enable prompt caching**(プロン
 - [プロンプトマクロ](macros.md)
 - [生成パラメーター](generation-parameters.md)
 - [設定プロファイル](../chats/settings-profiles.md)
-- [Chat Settingsの概要](../chats/chat-settings.md)
-- [Peek Prompt: AIが受け取った内容を確認する](../chats/peek-prompt.md)
+- [Chat settingsの概要](../chats/chat-settings.md)
+- [Peek prompt: AIが受け取った内容を確認する](../chats/peek-prompt.md)

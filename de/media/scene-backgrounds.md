@@ -12,19 +12,19 @@ Bevor du loslegst: Du brauchst ein Bildmodell. Richte zuerst eines ein, falls no
 
 ## Hintergrund aus der Gallery generieren und anwenden
 
-Die **Gallery** enthält die Bilder und Videos eines Chats. Sie ist ein Abschnitt von **Chat Settings** (Chat-Einstellungen). Am Computer kannst du sie in ein eigenes Fenster auslagern (siehe [Einen Abschnitt in ein eigenes Fenster auslagern](../chats/windows-and-layouts.md#pop-a-section-out-into-its-own-window)). Mit ihrer Schaltfläche **Background** (Hintergrund) erstellst du ein Hintergrundbild für die aktuelle Szene.
+Die **Gallery** enthält die Bilder und Videos eines Chats. Sie ist ein Abschnitt von **Chat settings** (Chat-Einstellungen). Am Computer kannst du sie in ein eigenes Fenster auslagern (siehe [Einen Abschnitt in ein eigenes Fenster auslagern](../chats/windows-and-layouts.md#pop-a-section-out-into-its-own-window)). Mit ihrer Schaltfläche **Background** (Hintergrund) erstellst du ein Hintergrundbild für die aktuelle Szene.
 
 In Roleplay erscheint die Schaltfläche **Hintergrund**, sobald der Agent **Illustrator** installiert ist. Du musst ihn weder dem Chat hinzufügen noch Agenten aktivieren. Wie **Illustrieren** führt die Schaltfläche **Hintergrund** den Illustrator einmal aus und startet keine automatischen Läufe.
 
 So generierst du einen Hintergrund:
 
-1. Öffne den Abschnitt **Gallery** in **Chat Settings**.
+1. Öffne den Abschnitt **Gallery** in **Chat settings**.
 2. Klick auf die Schaltfläche **Background**.
 3. Während das Bild entsteht, wechselt die Beschriftung auf **Generating...**.
 4. Eine Statusmeldung lautet: „Illustrator generiert ein Hintergrundbild für diese Szene.“
 5. Ist es fertig, wird das neue Bild deiner Hintergrundbibliothek hinzugefügt und sofort auf die aktuelle Szene angewendet.
 
-Als Vorlage dient die aktuelle Szene. In einem Spiel fließen Genre, Setting, Ort, Wetter und Tageszeit mit ein. Generierte Hintergründe nutzen die Leinwandgröße **Backgrounds**, standardmäßig 1280 mal 720 Pixel. Ändern lässt sich diese Größe unter **Settings** (Einstellungen), dann **Images & Video**, dann **Canvases**.
+Als Vorlage dient die aktuelle Szene. In einem Spiel fließen Genre, Setting, Ort, Wetter und Tageszeit mit ein. Generierte Hintergründe nutzen die Leinwandgröße **Backgrounds**, standardmäßig 1280 mal 720 Pixel. Ändern lässt sich diese Größe unter **Settings** (Einstellungen), dann **Images & video**, dann **Canvases**.
 
 Falls es nicht geklappt hat: Findet Marinara kein Bildmodell, das es nutzen kann, bricht der Schritt in Roleplay mit dieser Meldung ab:
 
@@ -32,7 +32,7 @@ Falls es nicht geklappt hat: Findet Marinara kein Bildmodell, das es nutzen kann
 No image model is set for Illustrator or as the Images default in the Connections sidebar.
 ```
 
-Marinara nutzt zuerst das eigene **Image model** (Bildmodell) des Chats, dann das des Agenten **Illustrator**, dann die Aufgabe **Bilder**. Zur Abhilfe setzt du im Tab **Aufgaben** des Panels **Verbindungen** die Aufgabe **Bilder**, oder du gibst dem Agenten **Illustrator** ein eigenes Bildmodell. Ein Spiel nutzt die Aufgabe **Bilder** hier nicht: Schalte in den **Chat Settings** des Spiels **Game Illustrator** ein und wähle dort sein **Image model**.
+Marinara nutzt zuerst das eigene **Image model** (Bildmodell) des Chats, dann das des Agenten **Illustrator**, dann die Aufgabe **Bilder**. Zur Abhilfe setzt du im Tab **Aufgaben** des Panels **Verbindungen** die Aufgabe **Bilder**, oder du gibst dem Agenten **Illustrator** ein eigenes Bildmodell. Ein Spiel nutzt die Aufgabe **Bilder** hier nicht: Schalte in den **Chat settings** des Spiels **Game Illustrator** ein und wähle dort sein **Image model**.
 
 <a id="the-gallery-section"></a>
 
@@ -51,7 +51,7 @@ Oben im Abschnitt erscheinen Schaltflächen jeweils nur dann, wenn die passende 
 - **Create storyboard**: erzeugt Keyframes für den letzten Game-Mode-Zug oder eine abgeschlossene Roleplay-Episode, sofern Storyboard aktiv ist.
 - **View storyboard**: öffnet das neueste Game-Mode-Storyboard.
 
-Unter den Schaltflächen liegt ein Suchfeld für Chat-, Charakter-, Persona- und Sprite-Bilder. Klick auf einen Treffer, um ihn in deine Nachricht einzufügen. Auf dem Tab **Images** (Bilder) liegt die Ablagefläche **Upload Images** (Bilder hochladen). Zieh Bilder darauf, um eigene Motive in die Gallery dieses Chats zu legen.
+Unter den Schaltflächen liegt ein Suchfeld für Chat-, Charakter-, Persona- und Sprite-Bilder. Klick auf einen Treffer, um ihn in deine Nachricht einzufügen. Auf dem Tab **Images** (Bilder) liegt die Ablagefläche **Upload images** (Bilder hochladen). Zieh Bilder darauf, um eigene Motive in die Gallery dieses Chats zu legen.
 
 ### Aktionen pro Bild
 
@@ -99,10 +99,10 @@ Diese Optionen löschen die gespeicherten Versionen endgültig. Mit **Abbrechen*
 
 Du kannst den Prompt kontrollieren und bearbeiten, bevor Marinara die Hintergrund-Anfrage an deinen Bilddienst schickt.
 
-1. Öffne **Settings**, dann **Images & Video**, dann **Overall Generations**.
+1. Öffne **Settings**, dann **Images & video**, dann **Overall generations**.
 2. Schalte **Review image and video prompts** (Bild- und Video-Prompts prüfen) ein.
 
-Ist die Einstellung aktiv, öffnet sich vor jeder Anfrage das Fenster **Review Image Prompt**. Sein Hilfetext lautet: „Edit the prompt below before Marinara sends the image request to your provider.“
+Ist die Einstellung aktiv, öffnet sich vor jeder Anfrage das Fenster **Review image prompt**. Sein Hilfetext lautet: „Edit the prompt below before Marinara sends the image request to your provider.“
 
 In diesem Fenster kannst du:
 
@@ -118,7 +118,7 @@ Jeder generierte Szenen-Hintergrund landet in deiner Hintergrund-Bibliothek. Dor
 
 Selbst hinzugefügte Hintergründe lassen sich mit Tags (Schlagwörtern) versehen, umbenennen und löschen. Tags werden kleingeschrieben und dürfen Buchstaben, Zahlen, Leerzeichen, Bindestriche und Unterstriche enthalten, höchstens 40 Zeichen pro Tag. Mitgelieferte Hintergründe aus den Spiel-Assets stehen neben deinen eigenen, lassen sich aber weder umbenennen noch taggen oder löschen.
 
-Verwaltet wird diese Bibliothek in den Darstellungseinstellungen; dort legst du auch einen Hintergrund pro Chat oder einen Standard fest. Die komplette Bibliothek, die Auswahl und **Background Blur** beschreibt [Chat-Hintergründe](../appearance/chat-backgrounds.md).
+Verwaltet wird diese Bibliothek in den Darstellungseinstellungen; dort legst du auch einen Hintergrund pro Chat oder einen Standard fest. Die komplette Bibliothek, die Auswahl und **Background blur** beschreibt [Chat-Hintergründe](../appearance/chat-backgrounds.md).
 
 ## Verwandte Anleitungen
 

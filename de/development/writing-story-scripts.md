@@ -1,4 +1,4 @@
-# Story-Skripte für Game Mode schreiben
+# Story-Skripte für Game mode schreiben
 
 > **Hinweis:** Story-Skripte gehören zu Overworld-Spielen, die noch nicht veröffentlicht sind. Dies ist eine Entwicklerseite, die weder in den Docs der App noch für Professor Mari verfügbar ist. Siehe [Overworld-Spiele (unveröffentlicht)](overworld-games.md).
 

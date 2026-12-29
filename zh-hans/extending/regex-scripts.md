@@ -26,15 +26,15 @@ She smiles Hello there.
 
 1. 从顶栏打开 **Presets → Regexes**(预设 → 正则)。
 2. 点击 **Add**(添加)。完整的编辑器会打开。
-3. 在顶部填一个名称。新脚本的名称是“New Regex Script”。
-4. 在 **Find Pattern (Regex)**(查找模式) 中输入 `\*([^*]+)\*`(见[编辑器字段](#editor-fields))。
-5. 在 **Replace With**(替换为) 中输入 `$1`。
-6. 在 **Apply To**(应用于) 中保持选中 **AI Output**(AI 输出)。默认的 **Only Display**(仅显示) 应用模式是稳妥的选择（见[选择脚本在哪里生效](#choose-where-a-script-runs)）。
-7. 把 `*She smiles* Hello there.` 粘贴到 **Live Test**(实时测试) 中。**Result:** 处应显示 `She smiles Hello there.`
+3. 在顶部填一个名称。新脚本的名称是“New regex script”。
+4. 在 **Find pattern (regex)**(查找模式) 中输入 `\*([^*]+)\*`(见[编辑器字段](#editor-fields))。
+5. 在 **Replace with**(替换为) 中输入 `$1`。
+6. 在 **Apply to**(应用于) 中保持选中 **AI output**(AI 输出)。默认的 **Only display**(仅显示) 应用模式是稳妥的选择（见[选择脚本在哪里生效](#choose-where-a-script-runs)）。
+7. 把 `*She smiles* Hello there.` 粘贴到 **Live test**(实时测试) 中。**Result:** 处应显示 `She smiles Hello there.`
 8. 点击 **Save**(保存)。绿色的 **Saved** 提示会短暂出现。
 9. 在聊天中检查：AI 回复里有星号包住的文字时，星号不再显示。
 
-如果没有成功：**Find Pattern (Regex)** 下方的红色报错会阻止保存。说明模式无效或不安全；见[安全与性能](#safety-and-performance)。
+如果没有成功：**Find pattern (regex)** 下方的红色报错会阻止保存。说明模式无效或不安全；见[安全与性能](#safety-and-performance)。
 
 <a id="manage-your-scripts"></a>
 ### 管理你的脚本
@@ -46,7 +46,7 @@ She smiles Hello there.
 <a id="organize-scripts-in-folders"></a>
 ### 用文件夹整理脚本
 
-1. 用 **New Folder**(新建文件夹) 创建文件夹并命名。
+1. 用 **New folder**(新建文件夹) 创建文件夹并命名。
 2. 点击脚本所在行的文件夹图标，打开 **Move to folder**(移到文件夹)。
 3. 选择文件夹。要移回顶层，选择 **No folder (top level)**(无文件夹，顶层)。
 
@@ -65,11 +65,11 @@ She smiles Hello there.
 <a id="editor-fields"></a>
 ## 编辑器字段
 
-### Find Pattern (Regex)
+### Find pattern (regex)
 
 搜索模式。只写模式本身，开头和结尾都不要加斜杠。占位文字给出了一个示例：`\*([^*]+)\*`。
 
-### Replace With
+### Replace with
 
 用来替换每一处命中的文字。留空就会删掉命中的内容。用 `$1`、`$2` 等复用捕获到的文字。`$0`、`$&` 和 `{{match}}` 会放回整段匹配内容，与 SillyTavern 一样。在捕获记号前面可以使用以下大小写转换：
 
@@ -82,7 +82,7 @@ She smiles Hello there.
 
 字面意义上的反斜杠文本，比如 `C:\Users` 这样的 Windows 路径，会按原样保留。
 
-### Regex Flags
+### Regex flags
 
 一组开关按钮，用来改变模式的匹配方式。新脚本开始时开启 `g` 和 `i`。
 
@@ -94,55 +94,55 @@ She smiles Hello there.
 | `s` | dotAll：`.` 也匹配换行符 |
 | `u`, `y`, `d` | Unicode、粘连和匹配位置，用于特殊情况 |
 
-### Trim Strings
+### Trim strings
 
 一份可选的待删除纯文本列表。点击 **Add trim string**(添加裁剪字符串) 增加一行，点击 **X** 按钮删除一行。有些固定的文字直接打出来比用模式匹配更省事，这时就用它。
 
 脚本添加了裁剪字符串后，**Trim from**(移除范围) 决定从哪里删除它们：
 
 - **Whole result**(整个结果)：替换后从整条消息中删除，包括模式没有匹配到的部分。新脚本默认使用这一项。
-- **Matched text (like SillyTavern)**(匹配的文本（与 SillyTavern 相同）)：只从 `$0`、`{{match}}` 或 `$1` 放回的匹配文本中删除。你在 **Replace With** 中输入的文字和消息的其余部分都保持原样，模式没有匹配到的地方也不会变化。
+- **Matched text (like SillyTavern)**(匹配的文本（与 SillyTavern 相同）)：只从 `$0`、`{{match}}` 或 `$1` 放回的匹配文本中删除。你在 **Replace with** 中输入的文字和消息的其余部分都保持原样，模式没有匹配到的地方也不会变化。
 
 从 SillyTavern 导入的脚本使用 **Matched text**(匹配的文本)。如果较早导入的脚本删掉的内容太多，见[旧脚本和旧消息](#older-scripts-and-messages)。
 
-### Live Test
+### Live test
 
-粘贴示例文本，结果会显示在 **Result:** 下方。**Live Test** 只检查查找、替换和裁剪的逻辑。要检查生效环节、文件夹暂停状态、脚本开关、角色范围或深度，请在聊天中试用脚本。模式、替换内容和裁剪字符串里都可以使用 `{{user}}` 和 `{{char}}` 这类宏。在 **Live Test** 中它们使用示例值。见[宏](../prompts/macros.md)。
+粘贴示例文本，结果会显示在 **Result:** 下方。**Live test** 只检查查找、替换和裁剪的逻辑。要检查生效环节、文件夹暂停状态、脚本开关、角色范围或深度，请在聊天中试用脚本。模式、替换内容和裁剪字符串里都可以使用 `{{user}}` 和 `{{char}}` 这类宏。在 **Live test** 中它们使用示例值。见[宏](../prompts/macros.md)。
 
 <a id="choose-where-a-script-runs"></a>
 ## 选择脚本在哪里生效
 
-### Apply To
+### Apply to
 
-**Apply To** 决定脚本在聊天的哪一侧运行。至少要保留一个选项。两个都可以选。
+**Apply to** 决定脚本在聊天的哪一侧运行。至少要保留一个选项。两个都可以选。
 
-- **AI Output**：在 AI 回复显示之前对其生效。
-- **User Input**(用户输入)：在你的消息发送之前对其生效。
+- **AI output**：在 AI 回复显示之前对其生效。
+- **User input**(用户输入)：在你的消息发送之前对其生效。
 
-### Apply Mode
+### Apply mode
 
-**Apply Mode**(应用模式) 位于 **Advanced Options**(高级选项) 中。它决定改写改变的是什么。新脚本开始时是 **Only Display**。
+**Apply mode**(应用模式) 位于 **Advanced options**(高级选项) 中。它决定改写改变的是什么。新脚本开始时是 **Only display**。
 
-- **Only Display**：改变你在聊天里看到的内容。保存的消息和模型之后的上下文保持不变。整理回复的外观时最稳妥。
-- **Only Prompt**(仅提示词)：改变模型收到的内容，提示词预览里显示的也是这一份。显示内容和保存的消息保持不变。用它去掉模型老是照抄的某样东西。
+- **Only display**：改变你在聊天里看到的内容。保存的消息和模型之后的上下文保持不变。整理回复的外观时最稳妥。
+- **Only prompt**(仅提示词)：改变模型收到的内容，提示词预览里显示的也是这一份。显示内容和保存的消息保持不变。用它去掉模型老是照抄的某样东西。
 - **Both**(两者)：显示内容和提示词文字都会改变。
 
-**User Input** 脚本的工作方式与处理 AI 回复时相同，也与 SillyTavern 一致。**Only Display** 脚本只改变消息在聊天中的显示，消息仍按输入时的原文保存。**Both** 还会改变模型收到的内容，**Only Prompt** 则只改变模型收到的内容。从 SillyTavern 导入的消息按输入时的原文保存，因此脚本会对它们生效。
+**User input** 脚本的工作方式与处理 AI 回复时相同，也与 SillyTavern 一致。**Only display** 脚本只改变消息在聊天中的显示，消息仍按输入时的原文保存。**Both** 还会改变模型收到的内容，**Only prompt** 则只改变模型收到的内容。从 SillyTavern 导入的消息按输入时的原文保存，因此脚本会对它们生效。
 
-### Execution Order 和 Depth Range
+### Execution order 和 Depth range
 
-两者都在 **Advanced Options** 中。
+两者都在 **Advanced options** 中。
 
-- **Execution Order**(执行顺序) 是一个数字。数字小的先运行，当多条脚本可能命中同一段文字时，这一点很重要。新脚本开始时为 0，保存时应用会分配下一个空闲编号。要从面板更改顺序，见[用文件夹整理脚本](#organize-scripts-in-folders)。
-- **Depth Range**(深度范围) 用 **Min**(最小) 和 **Max**(最大) 限定脚本往前作用多远。最新的消息是深度 0，它之前的一条是深度 1，依此类推。两者都留空就在任意深度运行。**Min** 大于 **Max** 时无法保存。
+- **Execution order**(执行顺序) 是一个数字。数字小的先运行，当多条脚本可能命中同一段文字时，这一点很重要。新脚本开始时为 0，保存时应用会分配下一个空闲编号。要从面板更改顺序，见[用文件夹整理脚本](#organize-scripts-in-folders)。
+- **Depth range**(深度范围) 用 **Min**(最小) 和 **Max**(最大) 限定脚本往前作用多远。最新的消息是深度 0，它之前的一条是深度 1，依此类推。两者都留空就在任意深度运行。**Min** 大于 **Max** 时无法保存。
 
 ### 群聊
 
-这适用于在 **Individual**(单独回复) 群聊模式的 **Roleplay**(角色扮演) 聊天中选择 **Only Prompt** 和 **Both** 的情况。
+这适用于在 **Individual**(单独回复) 群聊模式的 **Roleplay**(角色扮演) 聊天中选择 **Only prompt** 和 **Both** 的情况。
 
 - 生效环节以接收提示词的角色为准。
-- 你的消息和其他角色的消息算作 **User Input**。
-- 正在回复的角色自己的回复算作 **AI Output**，包括同一轮群聊中较早的回复。
+- 你的消息和其他角色的消息算作 **User input**。
+- 正在回复的角色自己的回复算作 **AI output**，包括同一轮群聊中较早的回复。
 - 角色限制仍然决定谁会收到改写后的提示词。被排除在隐藏想法脚本之外的旁白，会保留原本的想法。
 
 <a id="limit-a-script-to-one-character"></a>
@@ -150,15 +150,15 @@ She smiles Hello there.
 
 脚本可以属于特定角色，而不是到处都运行。有两种做法。
 
-- 在编辑器中，开启 **Apply To** 卡片里的 **Specific Characters**(指定角色)，并选择一个或多个角色。开关关闭时，脚本显示“Applies to all characters”。开关开启时，至少要选一个角色。
-- 在角色上：打开角色，进入 **Prompts & scripts**(提示词与脚本) 区域，找到 **Regex Scripts**(正则脚本)。这里只列出该角色的脚本，并有自己的 **Create regex**、导入和导出按钮。先保存角色，否则这里会提示还不能添加脚本。
+- 在编辑器中，开启 **Apply to** 卡片里的 **Specific characters**(指定角色)，并选择一个或多个角色。开关关闭时，脚本显示“Applies to all characters”。开关开启时，至少要选一个角色。
+- 在角色上：打开角色，进入 **Prompts & scripts**(提示词与脚本) 区域，找到 **Regex scripts**(正则脚本)。这里只列出该角色的脚本，并有自己的 **Create regex**、导入和导出按钮。先保存角色，否则这里会提示还不能添加脚本。
 
-从这张卡片打开完整编辑器会离开 Character Editor(角色编辑器)。如果角色有未保存的改动，应用会先提醒你。
+从这张卡片打开完整编辑器会离开 Character editor(角色编辑器)。如果角色有未保存的改动，应用会先提醒你。
 
 <a id="the-per-chat-scoped-regex-scripts-setting"></a>
-### 按聊天生效的 Scoped Regex Scripts 设置
+### 按聊天生效的 Scoped regex scripts 设置
 
-角色限定脚本不会自动在每个聊天里运行。由一项按聊天的设置来控制它们。打开 **Chat Settings**(聊天设置)。只有当聊天中至少有一个角色带限定脚本时，**Scoped Regex Scripts**(限定正则脚本) 区块才会出现。
+角色限定脚本不会自动在每个聊天里运行。由一项按聊天的设置来控制它们。打开 **Chat settings**(聊天设置)。只有当聊天中至少有一个角色带限定脚本时，**Scoped regex scripts**(限定正则脚本) 区块才会出现。
 
 | 模式 | 效果 |
 | --- | --- |
@@ -170,7 +170,7 @@ She smiles Hello there.
 
 - 把它设为预设的默认值。
 - 把它保存进你的[默认设置方案](../chats/settings-profiles.md#choosing-the-default-profile)。
-- 选好它，然后点击 **Reset View**(重置视图) 旁边的收藏布局星标（见[为新聊天选择布局](../chats/windows-and-layouts.md#choose-a-layout-for-new-chats)）。
+- 选好它，然后点击 **Reset view**(重置视图) 旁边的收藏布局星标（见[为新聊天选择布局](../chats/windows-and-layouts.md#choose-a-layout-for-new-chats)）。
 
 模式下方，面板会列出每个角色的限定脚本，每条都有一个开关。这个开关属于脚本本身，所以会在所有聊天里改变这条脚本。模式控制的是显示侧的脚本。提示词脚本始终跟随正在生成回复的那个角色。
 
@@ -179,8 +179,8 @@ She smiles Hello there.
 
 脚本也可以只在使用某些提示词预设时运行。有两种做法。
 
-- 在编辑器中，开启 **Apply To** 卡片里的 **Specific Prompt Presets**(指定提示词预设)，再用 **Add prompt preset…**(添加提示词预设…) 选择一个或多个预设。之后，只有其中一个预设启用时，脚本才会运行。关闭开关时，脚本会显示“应用于所有提示词预设”。开启时，至少要选择一个预设。
-- 在预设上：打开预设，进入 **Regex**(正则) 区域。其中的 **Regex Scripts** 卡片列出关联到该预设的脚本。点击 **Create regex** 可创建一条从一开始就关联到该预设的脚本，也可以用 **Add existing script**(添加现有脚本) 关联已有脚本。
+- 在编辑器中，开启 **Apply to** 卡片里的 **Specific prompt presets**(指定提示词预设)，再用 **Add prompt preset…**(添加提示词预设…) 选择一个或多个预设。之后，只有其中一个预设启用时，脚本才会运行。关闭开关时，脚本会显示“应用于所有提示词预设”。开启时，至少要选择一个预设。
+- 在预设上：打开预设，进入 **Regex**(正则) 区域。其中的 **Regex scripts** 卡片列出关联到该预设的脚本。点击 **Create regex** 可创建一条从一开始就关联到该预设的脚本，也可以用 **Add existing script**(添加现有脚本) 关联已有脚本。
 
 把全局脚本关联到某个预设后，它就不会再随其他预设运行。同一区域还有该预设的 **Scoped regex default**，见[预设](../prompts/presets.md)。
 
@@ -194,9 +194,9 @@ Marinara 能读取打包在 SillyTavern 角色卡里的正则脚本。导入角�
 - **Character only**(仅该角色)（默认）：脚本保持限定给该角色。
 - **Global**(全局)：脚本会加入 **Presets → Regexes**，可在不同聊天中运行。
 
-单个角色的导入对话框和批量的 **Import from SillyTavern Folder**(从 SillyTavern 文件夹导入) 流程都会出现这个选择。模式为空或未通过安全检查的脚本会被跳过。要导入纯 JSON 格式的脚本文件，在 **Regexes** 中点击 **Import / Export**(导入 / 导出)，再点击 **Import**(导入)。见[从 SillyTavern 导入](../data/importing-from-sillytavern.md)。
+单个角色的导入对话框和批量的 **Import from SillyTavern folder**(从 SillyTavern 文件夹导入) 流程都会出现这个选择。模式为空或未通过安全检查的脚本会被跳过。要导入纯 JSON 格式的脚本文件，在 **Regexes** 中点击 **Import / Export**(导入 / 导出)，再点击 **Import**(导入)。见[从 SillyTavern 导入](../data/importing-from-sillytavern.md)。
 
-**More actions**（**…**）中的 **Export regexes to JSON** 会把所有全局脚本保存到一个文件中。要只保存一部分，点击 **Import / Export**，再点击 **Export**(导出)，或在选择脚本时使用 **Export**。正则 JSON 导出会保留各脚本的设置。要同时保留脚本所在的文件夹和暂停设置，请用 **Export Profile** 并选择 **Marinara Native**。见[导出档案](../data/backup-and-restore.md#export-a-profile)。从正则 JSON 导入的脚本会出现在顶层，导入后可移入文件夹。
+**More actions**（**…**）中的 **Export regexes to JSON** 会把所有全局脚本保存到一个文件中。要只保存一部分，点击 **Import / Export**，再点击 **Export**(导出)，或在选择脚本时使用 **Export**。正则 JSON 导出会保留各脚本的设置。要同时保留脚本所在的文件夹和暂停设置，请用 **Export profile** 并选择 **Marinara native**。见[导出档案](../data/backup-and-restore.md#export-a-profile)。从正则 JSON 导入的脚本会出现在顶层，导入后可移入文件夹。
 
 ### 替换正则脚本包
 
@@ -226,13 +226,13 @@ Regex pattern is unsafe: avoid nested quantifiers, ambiguous quantified alternat
 
 单个重复，比如 `a+` 或 `(a+)`，或者一个宽泛通配写法，比如单独一个 `.*`，都没有问题。
 
-当脚本会改动模型收到的文本时，即使是安全的模式，在长消息上也有时间上限。如果某条脚本在一条消息上耗时太久，应用只会在这条消息上跳过该脚本。脚本保持开启，下一条消息还会再试。新模式先在 **Live Test** 中用简短的示例文本测试一遍。
+当脚本会改动模型收到的文本时，即使是安全的模式，在长消息上也有时间上限。如果某条脚本在一条消息上耗时太久，应用只会在这条消息上跳过该脚本。脚本保持开启，下一条消息还会再试。新模式先在 **Live test** 中用简短的示例文本测试一遍。
 
 <a id="older-scripts-and-messages"></a>
 ## 旧脚本和旧消息
 
 - 较早导入的脚本中的 **Trim from**：在 **Trim from** 出现之前导入的脚本使用 **Whole result**。如果其中某条脚本删掉的内容太多，重新导入它，或切换为 **Matched text**。
-- 以前发送的消息：部分旧消息保存的文本里已经写入了 **Only Display** 和 **Both** 脚本的处理结果。这些消息按保存时的样子显示，不会重复应用脚本。
+- 以前发送的消息：部分旧消息保存的文本里已经写入了 **Only display** 和 **Both** 脚本的处理结果。这些消息按保存时的样子显示，不会重复应用脚本。
 
 ## 相关指南
 

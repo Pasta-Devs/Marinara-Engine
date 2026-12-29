@@ -109,7 +109,7 @@ AUTO_OPEN_BROWSER=false
 
 ## 更新 Marinara
 
-运行 `./start.sh` 时会先更新 Marinara。聊天、角色和设置都会原样保留。如果你自己改过代码，启动脚本会把这些改动暂存起来，更新完再放回去。跳过更新、应用内的 **Apply Update**(应用更新) 按钮和手动命令，见[升级 Marinara Engine](../UPGRADING.md#macos-and-linux)。
+运行 `./start.sh` 时会先更新 Marinara。聊天、角色和设置都会原样保留。如果你自己改过代码，启动脚本会把这些改动暂存起来，更新完再放回去。跳过更新、应用内的 **Apply update**(应用更新) 按钮和手动命令，见[升级 Marinara Engine](../UPGRADING.md#macos-and-linux)。
 
 <a id="manual-setup-without-the-launcher"></a>
 

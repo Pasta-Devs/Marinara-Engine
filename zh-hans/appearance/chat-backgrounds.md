@@ -2,7 +2,7 @@
 
 背景库里放的是你自己上传、再手动挑选的图片，显示在聊天内容后面。想让 **Background**(背景) 智能体每回合替你挑一张背景，见 [Roleplay 背景](../roleplay/backgrounds.md)。想用 Gallery(图库) 生成 AI 背景，见[场景背景与 Gallery](../media/scene-backgrounds.md)。
 
-聊天背景在所有聊天模式里都会显示。在 Conversation(对话模式) 聊天里，前往 **Settings → Appearance → Conversation Presentation**，用 **Conversation gradient**(Conversation 渐变) 给图片染色，用 **Conversation background image opacity**(Conversation 背景图片不透明度) 决定图片显示得有多明显。见[外观设置](appearance-settings.md)。
+聊天背景在所有聊天模式里都会显示。在 Conversation(对话模式) 聊天里，前往 **Settings → Appearance → Conversation presentation**，用 **Conversation gradient**(Conversation 渐变) 给图片染色，用 **Conversation background image opacity**(Conversation 背景图片不透明度) 决定图片显示得有多明显。见[外观设置](appearance-settings.md)。
 
 <a id="where-to-find-backgrounds"></a>
 <a id="pick-a-background-for-the-current-chat"></a>
@@ -17,7 +17,7 @@
 
 要恢复默认背景，点击预览上的 **Reset to default**(重置为默认值)，或再次点击已选中的缩略图。想用自己的图片，先导入它（见[导入背景](#import-a-background)）。
 
-**Backgrounds**(背景) 分区还有 **Background Blur**(背景模糊) 滑块和 **Chat List Backgrounds**(聊天列表背景) 控件（见[外观设置](appearance-settings.md#backgrounds)）。
+**Backgrounds**(背景) 分区还有 **Background blur**(背景模糊) 滑块和 **Chat list backgrounds**(聊天列表背景) 控件（见[外观设置](appearance-settings.md#backgrounds)）。
 
 ## 背景库
 
@@ -34,7 +34,7 @@
 
 ### 导入背景
 
-1. 在 **Background library** 窗口里，找到搜索框旁边的 **Import Backgrounds**(导入背景)。
+1. 在 **Background library** 窗口里，找到搜索框旁边的 **Import backgrounds**(导入背景)。
 2. 点按或点击它，然后选择图片文件。可以一次选多个。在电脑上也可以把文件拖放到它上面。
 3. 等待完成。处理期间它会显示 **Importing…**。
 
@@ -55,7 +55,7 @@
 
 文件夹只改变背景库的组织方式，不会移动或隐藏图片文件。
 
-1. 点击 **New Folder**(新建文件夹)，输入名称，再点击 **Add**(添加)。
+1. 点击 **New folder**(新建文件夹)，输入名称，再点击 **Add**(添加)。
 2. 点按图片上的 **Move to folder**(移至文件夹) 按钮，选择文件夹。也可以把图片拖到某个文件夹小标签上。在手机或平板上，长按图片，然后拖动。
 3. 想把图片移回来，就把它拖到 **Unfiled** 上。
 4. 选中某个文件夹小标签，就会显示铅笔（**Rename folder**(重命名文件夹)）和垃圾桶（**Delete folder**(删除文件夹)）按钮。
@@ -104,11 +104,11 @@
 
 缩略图上会显示 **Default**(默认) 标签。想撤销，就再点一次这张图上的图钉，或者点击网格上方的 **Reset Roleplay default**(重置 Roleplay 默认背景)。只有当你的默认背景不是内置那张时，这个按钮才会出现。
 
-## Background Blur
+## Background blur
 
-**Background Blur** 会把聊天后面的背景模糊化，让文字更容易读。它对所有聊天模式的背景都生效。
+**Background blur** 会把聊天后面的背景模糊化，让文字更容易读。它对所有聊天模式的背景都生效。
 
-1. 在 **Backgrounds** 区块找到 **Background Blur** 滑块。
+1. 在 **Backgrounds** 区块找到 **Background blur** 滑块。
 2. 在 0 到 24 之间拖动，数值越大越模糊。
 
 设为 0 时显示 **Off**，背景保持清晰。默认值是 0。
@@ -119,7 +119,7 @@
 | --- | --- |
 | 你为聊天选择的背景图片 | 随该聊天保存在服务器上。在任何设备上打开这个聊天，都能看到它。 |
 | 文件夹和归属关系 | 保存在服务器上，与背景库放在一起。 |
-| 默认 Roleplay 背景和 **Background Blur** | 随应用设置保存，会同步到使用同一服务器的其他浏览器和设备。 |
+| 默认 Roleplay 背景和 **Background blur** | 随应用设置保存，会同步到使用同一服务器的其他浏览器和设备。 |
 
 完整的同步规则见[设置如何跨设备同步](../settings/settings-overview.md#how-settings-sync-across-devices)。
 

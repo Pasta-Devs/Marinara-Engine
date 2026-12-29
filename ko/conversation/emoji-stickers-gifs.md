@@ -1,6 +1,6 @@
 # 사용자 지정 이모지, 스티커, GIF
 
-이 가이드에서는 내가 올린 사용자 지정 이모지와 스티커, GIF 검색, 그리고 캐릭터가 응답에서 쓸 수 있는 사용자 지정 이모지와 스티커를 정하는 방법을 설명합니다. 이 도구들은 Conversation Mode에서만 작동합니다. Roleplay와 Game Mode에는 기본 이모지 선택기만 있습니다.
+이 가이드에서는 내가 올린 사용자 지정 이모지와 스티커, GIF 검색, 그리고 캐릭터가 응답에서 쓸 수 있는 사용자 지정 이모지와 스티커를 정하는 방법을 설명합니다. 이 도구들은 Conversation mode에서만 작동합니다. Roleplay와 Game mode에는 기본 이모지 선택기만 있습니다.
 
 ## 이 도구가 있는 곳
 
@@ -80,13 +80,13 @@ GIF 결과는 Giphy의 성인 등급을 씁니다. 앱에서는 이 등급을 �
 <a id="tag-a-gallery-image-as-an-emoji-or-sticker"></a>
 ## 갤러리 이미지를 이모지나 스티커로 태그하기
 
-Character Gallery나 Persona Gallery에 있는 이미지는 어느 것이든 이모지나 스티커가 될 수 있습니다. 그 캐릭터나 페르소나가 들어간 채팅에서만 작동합니다.
+Character gallery나 Persona gallery에 있는 이미지는 어느 것이든 이모지나 스티커가 될 수 있습니다. 그 캐릭터나 페르소나가 들어간 채팅에서만 작동합니다.
 
-1. **Character Editor**나 **Persona Editor**를 여세요.
+1. **Character editor**나 **Persona editor**를 여세요.
 2. **Images** 섹션을 열고 **Gallery**(갤러리)로 이동한 다음 **Images**를 여세요.
 3. 이미지 위에 마우스를 올리고 왼쪽 위 모서리의 태그 버튼을 클릭하세요.
 4. **Make emoji** 또는 **Make sticker**를 고르세요.
-5. **Custom Emoji** 또는 **Custom Sticker** 창에서 이름을 입력하세요.
+5. **Custom emoji** 또는 **Custom sticker** 창에서 이름을 입력하세요.
 
 태그 버튼에 이제 이름이 표시됩니다. 같은 크기 제한이 적용되며, 너무 큰 이미지는 빨간 오류가 표시됩니다. 나중에 바꾸려면 태그 버튼을 다시 클릭하세요. **Rename**, **Switch to sticker** 같은 전환 옵션, **Remove emoji** 같은 해제 옵션이 있습니다. 이미지는 일반 갤러리 이미지로도 그대로 남습니다.
 
@@ -139,6 +139,6 @@ Marinara는 응답하는 캐릭터에게 어떤 사용자 지정 이모지와 �
 
 ## 관련 가이드
 
-- [Conversation Mode: 시작하기](getting-started.md)
+- [Conversation mode: 시작하기](getting-started.md)
 - [캐릭터와 페르소나 갤러리](../characters/galleries.md)
 - [서버 설정 참고 문서](../CONFIGURATION.md)

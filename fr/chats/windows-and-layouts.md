@@ -170,4 +170,4 @@ Un [profil de réglages](settings-profiles.md) avec sa propre disposition enregi
 - [Profils de réglages](settings-profiles.md) : enregistrer une disposition avec d'autres réglages du chat.
 - [Vue d'ensemble des réglages](../settings/settings-overview.md) : le panneau des réglages et ses onglets.
 - [Réglages d'apparence](../appearance/appearance-settings.md) : côté de la barre latérale, **Réinitialiser l'apparence** et autres aspects de l'apparence de toute l'application.
-- [Game Mode : widgets HUD](../game/hud-widgets.md) : déplacer et verrouiller les panneaux d'une partie.
+- [Game mode : widgets HUD](../game/hud-widgets.md) : déplacer et verrouiller les panneaux d'une partie.

@@ -192,7 +192,7 @@ Keep combat pacing rules in effect.
 - Tant que sticky ou cooldown s'applique, l'énoncé n'est pas évalué et ne compte pas dans **Decision statements per turn** (énoncés de décision par tour).
 - Pour `decision_choice:`, sticky conserve l'option choisie, et pendant cooldown, chaque comparaison est fausse.
 - Un énoncé écrit à plusieurs endroits utilise les sticky et cooldown les plus longs.
-- Peek Prompt montre la réponse enregistrée et ne fait jamais avancer un minuteur.
+- Peek prompt montre la réponse enregistrée et ne fait jamais avancer un minuteur.
 
 Pour une entrée de lorebook activée par son champ **Decision**, utilise plutôt les réglages **Sticky** et **Cooldown** propres à l'entrée.
 
@@ -253,7 +253,7 @@ Quand un plan de prompt contient plus d'énoncés que le budget **Decision state
 ```
 
 - Les énoncés de priorité haute sont évalués en premier, ceux de priorité basse en dernier. À priorité égale, l'ordre dans le prompt décide.
-- Les énoncés au-delà de la limite valent non, en commençant par la priorité la plus basse, et Peek Prompt les liste.
+- Les énoncés au-delà de la limite valent non, en commençant par la priorité la plus basse, et Peek prompt les liste.
 - Un énoncé écrit à plusieurs endroits utilise la priorité la plus haute.
 - Les énoncés propres au prompt (preset, fiches, persona, notes d'auteur) sont planifiés en premier. Les énoncés de lorebook utilisent les places restantes, quelle que soit leur priorité.
 
@@ -298,8 +298,8 @@ Pour tester ta formulation :
 
 1. Dans l'onglet **Jobs** du panneau **Connections**, clique sur l'icône de curseurs à côté de **Decision**, puis sur **Test** (tester). Pour un modèle qui vient d'un compte, ouvre plutôt **Edit model** (modifier le modèle) sur ce modèle et clique sur **Test provider** (tester le fournisseur). Cela vérifie la connexion avec un exemple fixe. Cela ne teste pas ton énoncé.
 2. Ajoute l'énoncé à ton prompt, puis envoie des messages où il devrait être vrai et d'autres où il devrait être faux.
-3. Utilise **Peek Prompt** pour voir quelle branche a été envoyée. Ouvre **Decision diagnostics** (diagnostic des décisions), puis choisis **Test decisions** (tester les décisions) pour obtenir de nouvelles réponses sans lancer de génération. Les tests hébergés peuvent être payants. Voir [Tester les énoncés de décision](../chats/peek-prompt.md#testing-decision-statements).
-4. Ajuste la formulation et teste de nouveau. Pour voir les réponses des générations réelles, active Debug Mode ou les [logs de débogage](../CONFIGURATION.md#logging-levels) du serveur.
+3. Utilise **Peek prompt** pour voir quelle branche a été envoyée. Ouvre **Decision diagnostics** (diagnostic des décisions), puis choisis **Test decisions** (tester les décisions) pour obtenir de nouvelles réponses sans lancer de génération. Les tests hébergés peuvent être payants. Voir [Tester les énoncés de décision](../chats/peek-prompt.md#testing-decision-statements).
+4. Ajuste la formulation et teste de nouveau. Pour voir les réponses des générations réelles, active Debug mode ou les [logs de débogage](../CONFIGURATION.md#logging-levels) du serveur.
 
 <a id="limits-and-cost"></a>
 
@@ -349,7 +349,7 @@ Causes probables, dans l'ordre :
 4. Trop d'énoncés à l'étape de planification, au-delà du budget.
 5. Il répond, mais sous son seuil. C'est généralement une question de formulation.
 
-Regarde ce qu'indique **Test** ou **Test provider**, et utilise **Peek Prompt** pour voir les branches envoyées. Il liste les énoncés encore sans réponse, qui valent non. Avec le niveau de log sur debug, chaque énoncé, sa réponse et le fait qu'il soit compté ou non comme un oui sont enregistrés dans le log. Voir [Niveaux de log](../CONFIGURATION.md#logging-levels). La structure du preset est rarement en cause. Le problème vient généralement de la formulation de l'énoncé, ou d'une branche qui contient du texte dont le prompt a besoin à chaque fois.
+Regarde ce qu'indique **Test** ou **Test provider**, et utilise **Peek prompt** pour voir les branches envoyées. Il liste les énoncés encore sans réponse, qui valent non. Avec le niveau de log sur debug, chaque énoncé, sa réponse et le fait qu'il soit compté ou non comme un oui sont enregistrés dans le log. Voir [Niveaux de log](../CONFIGURATION.md#logging-levels). La structure du preset est rarement en cause. Le problème vient généralement de la formulation de l'énoncé, ou d'une branche qui contient du texte dont le prompt a besoin à chaque fois.
 
 ## Guides associés
 

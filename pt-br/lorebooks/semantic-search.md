@@ -59,22 +59,22 @@ Depois que você ativa **Vectors**, o painel aparece na aba **Overview** com est
 
 | Configuração | O que faz | Padrão | Faixa |
 | --- | --- | --- | --- |
-| **Query Messages** | Quantas mensagens recentes do usuário entram na busca. 0 usa todas as mensagens disponíveis. | 10 | 0 a 100 |
-| **Score Threshold** | A semelhança de que uma entrada precisa para ser acionada. Quanto maior, mais rigoroso. | 0.3 | 0 a 1 |
-| **Vector Limit** | O máximo de entradas que este lorebook pode acrescentar pelo sentido em uma resposta. | 10 | 1 a 100 |
+| **Query messages** | Quantas mensagens recentes do usuário entram na busca. 0 usa todas as mensagens disponíveis. | 10 | 0 a 100 |
+| **Score threshold** | A semelhança de que uma entrada precisa para ser acionada. Quanto maior, mais rigoroso. | 0.3 | 0 a 1 |
+| **Vector limit** | O máximo de entradas que este lorebook pode acrescentar pelo sentido em uma resposta. | 10 | 1 a 100 |
 
-**Include character context** (incluir o contexto dos personagens) também busca nas respostas recentes dos personagens, separado das suas mensagens, e fica com a correspondência mais forte. Ele gera embeddings de mais texto e vem desativado por padrão. **Query Messages** passa então a valer também para as respostas dos personagens.
+**Include character context** (incluir o contexto dos personagens) também busca nas respostas recentes dos personagens, separado das suas mensagens, e fica com a correspondência mais forte. Ele gera embeddings de mais texto e vem desativado por padrão. **Query messages** passa então a valer também para as respostas dos personagens.
 
-Um **Score Threshold** baixo, como 0.2, encontra mais entradas correspondentes, mas corre o risco de trazer correspondências fora do assunto. Um alto, como 0.5, só aceita sentidos bem próximos. Comece pelo padrão.
+Um **Score threshold** baixo, como 0.2, encontra mais entradas correspondentes, mas corre o risco de trazer correspondências fora do assunto. Um alto, como 0.5, só aceita sentidos bem próximos. Comece pelo padrão.
 
-**Vector Limit** conta só as correspondências por sentido. Os seus orçamentos de tokens normais continuam valendo.
+**Vector limit** conta só as correspondências por sentido. Os seus orçamentos de tokens normais continuam valendo.
 
 ## Vetorizar de novo, excluir e pular
 
 - **Re-vectorize N entries** aparece quando todas as entradas têm vetor. Ele reconstrói todos depois que você confirma.
 - **Re-vectorize all** aparece quando algumas entradas têm vetor e outras não. Ele reconstrói tudo de uma vez.
 - **Delete vectors** remove só os vetores salvos. O texto e as palavras-chave das entradas ficam, e as palavras-chave continuam funcionando.
-- **No Vector**, em uma entrada, faz essa entrada ser pulada. O texto de ajuda diz que a vetorização em massa pula a entrada e remove qualquer embedding salvo. A entrada continua sendo acionada por palavra-chave.
+- **No vector**, em uma entrada, faz essa entrada ser pulada. O texto de ajuda diz que a vetorização em massa pula a entrada e remove qualquer embedding salvo. A entrada continua sendo acionada por palavra-chave.
 
 ### Depois de trocar o modelo de embeddings
 

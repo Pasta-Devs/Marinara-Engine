@@ -15,7 +15,7 @@ Manches Serververhalten ist optional. Du schaltest es unter **Einstellungen → 
 | **Lorebook activation stats** (Lorebook-Aktivierungsstatistik) | `usageAndActivationStats` | Aus | keine |
 | **Gelöschte Conversation-Nachrichten behalten** | `messageTrash` | Aus | keine |
 | **Vektoren für neue Lorebooks einschalten** | `newLorebookVectors` | Aus | `LOREBOOK_NEW_BOOK_VECTORS` |
-| **Weighted Shuffle** (gewichtete Zufallsauswahl) | `weightedShuffle` | Aus | keine |
+| **Weighted shuffle** (gewichtete Zufallsauswahl) | `weightedShuffle` | Aus | keine |
 
 Die Einstellungssuche nach `features` führt zu diesem Bereich.
 
@@ -69,7 +69,7 @@ An: Ein neues Lorebook startet mit eingeschalteten **Vektoren**, damit seine Ein
 
 Aus: Ein neues Lorebook startet mit ausgeschalteten **Vektoren**. Schlüsselwörter funktionieren weiterhin, und du kannst **Vektoren** später im Lorebook einschalten.
 
-Dieser Schalter legt nur den Anfangswert für Lorebooks fest, die ohne eigenen Wert für **Vektoren** erstellt werden: **Lorebook erstellen** (zeigt den Schalter, damit du ihn für dieses Buch ändern kannst), Importe ohne eigene Einstellung in der Datei und Bücher, die Game Mode oder der Lorebook Keeper anlegt. Bestehende Lorebooks behalten ihre eigene Einstellung. Von Professor Mari erstellte Lorebooks starten bereits mit eingeschalteten **Vektoren**.
+Dieser Schalter legt nur den Anfangswert für Lorebooks fest, die ohne eigenen Wert für **Vektoren** erstellt werden: **Lorebook erstellen** (zeigt den Schalter, damit du ihn für dieses Buch ändern kannst), Importe ohne eigene Einstellung in der Datei und Bücher, die Game mode oder der Lorebook Keeper anlegt. Bestehende Lorebooks behalten ihre eigene Einstellung. Von Professor Mari erstellte Lorebooks starten bereits mit eingeschalteten **Vektoren**.
 
 ### Gewichtete Zufallsauswahl
 

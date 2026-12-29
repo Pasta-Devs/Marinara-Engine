@@ -23,14 +23,14 @@ Eldoria is a rainy port city ruled by a council of nine merchants.
 7. 点击 **Create lorebook**。新世界书会出现在列表里。
 8. 点击这本世界书所在的行，整页编辑器随即打开。
 9. 点击 **Entries**(条目) 选项卡。
-10. 点击 **Add Entry**(添加条目)。一个新的空白条目行会出现。
+10. 点击 **Add entry**(添加条目)。一个新的空白条目行会出现。
 11. 在这一行里输入名称，比如 `Eldoria`，然后点击这一行把它展开。
-12. 在 **Primary Keys**(主关键词) 里输入 `Eldoria`，按 <kbd>Enter</kbd>。
+12. 在 **Primary keys**(主关键词) 里输入 `Eldoria`，按 <kbd>Enter</kbd>。
 13. 在 **Content**(内容) 里写下给 AI 的文本。
 
 停止输入后过一小会儿，条目会自动保存，你会看到 **Saved automatically**。从现在起，只要关键词匹配，这个条目就会加入提示词。关键词、位置和时机见[世界书条目：关键词、位置与时机](entries.md)。
 
-如果没有成功：检查这本世界书是否在聊天中生效（见下文）、它的 **Enabled**(启用) 开关是否打开，以及关键词是否出现在最近几条消息里。Marinara 只扫描 **Scan Depth**(扫描深度) 设置规定的那么多条消息。
+如果没有成功：检查这本世界书是否在聊天中生效（见下文）、它的 **Enabled**(启用) 开关是否打开，以及关键词是否出现在最近几条消息里。Marinara 只扫描 **Scan depth**(扫描深度) 设置规定的那么多条消息。
 
 ## 让世界书在聊天中生效
 
@@ -40,7 +40,7 @@ Eldoria is a rainy port city ruled by a council of nine merchants.
 | --- | --- | --- |
 | 全局 | 世界书 **Overview**(总览) 选项卡上的 **Global**(全局) 开关 | 所有聊天 |
 | 关联 | 世界书的 **Overview** 选项卡，或者角色编辑器、用户角色编辑器 | 包含该角色或使用该用户角色的聊天 |
-| 添加到单个聊天 | **Chat Settings → Lorebooks**(聊天设置 → 世界书)，或 **Lorebooks** 面板中某一行的聊天按钮 | 仅这个聊天 |
+| 添加到单个聊天 | **Chat settings → Lorebooks**(聊天设置 → 世界书)，或 **Lorebooks** 面板中某一行的聊天按钮 | 仅这个聊天 |
 
 一本世界书不能既是全局的又是关联的。打开 **Global** 后保存，它的角色和用户角色关联就会被清除。
 
@@ -54,10 +54,10 @@ Eldoria is a rainy port city ruled by a council of nine merchants.
 
 | 设置 | 作用 | 默认值 |
 | --- | --- | --- |
-| **Scan Depth** | Marinara 检查最近多少条消息里的关键词。0 表示扫描整段聊天。 | 2 |
-| **Token Budget**(Token 预算) | 这本世界书在一次回复中最多能加入多少 Token。0 表示不限。 | 2048 |
-| **Entry Limit**(条目上限) | 这本世界书在一次回复中最多能加入多少条目。取值范围 1 到 1000。 | 100 |
-| **Max Depth**(最大深度) | 递归时额外扫描的轮数。只在 **Recursive**(递归) 开启时显示。取值范围 1 到 10。 | 3 |
+| **Scan depth** | Marinara 检查最近多少条消息里的关键词。0 表示扫描整段聊天。 | 2 |
+| **Token budget**(Token 预算) | 这本世界书在一次回复中最多能加入多少 Token。0 表示不限。 | 2048 |
+| **Entry limit**(条目上限) | 这本世界书在一次回复中最多能加入多少条目。取值范围 1 到 1000。 | 100 |
+| **Max depth**(最大深度) | 递归时额外扫描的轮数。只在 **Recursive**(递归) 开启时显示。取值范围 1 到 10。 | 3 |
 
 Token 是模型用来计数的文本小片段，在英文中大约相当于四分之三个单词。每项上限的作用以及递归的含义，见[世界书的 Token 预算与递归扫描](token-budgets.md)。
 
@@ -83,7 +83,7 @@ Token 是模型用来计数的文本小片段，在英文中大约相当于四�
 
 ## Lorebooks 面板
 
-面板顶部的 **Download**(下载) 会打开 Card Browser 并显示可下载的世界书，见[导入和导出世界书](import-export.md#download-a-lorebook-from-chub)。
+面板顶部的 **Download**(下载) 会打开 Card browser 并显示可下载的世界书，见[导入和导出世界书](import-export.md#download-a-lorebook-from-chub)。
 
 下方有两个按钮。
 
@@ -95,7 +95,7 @@ Token 是模型用来计数的文本小片段，在英文中大约相当于四�
 
 - **Search lorebooks**(搜索世界书) 按名称、描述、关联的角色或用户角色名称以及标签筛选。
 - **Sort order**(排序方式) 提供 **Manual order**(手动排序)、**A-Z**、**Z-A**、**Newest**、**Oldest**、**Most tokens**(Token 数从多到少) 和 **Fewest tokens**(Token 数从少到多)。按大小排序时使用世界书全部条目的估算大小，包括已停用的条目。每行也会显示这一估算值。选 **Manual order** 时，把世界书拖到想要的位置，或者用 <kbd>Alt</kbd>+<kbd>Up</kbd> 和 <kbd>Alt</kbd>+<kbd>Down</kbd>。
-- **New Folder**(新建文件夹) 会建立一个库文件夹。把世界书拖到上面即可。在手机上，按住世界书，再拖动。这些文件夹和世界书内部的条目文件夹是两回事。文件夹里还可以再放文件夹，见[嵌套文件夹](../characters/library-organization.md#folders-inside-folders)。
+- **New folder**(新建文件夹) 会建立一个库文件夹。把世界书拖到上面即可。在手机上，按住世界书，再拖动。这些文件夹和世界书内部的条目文件夹是两回事。文件夹里还可以再放文件夹，见[嵌套文件夹](../characters/library-organization.md#folders-inside-folders)。
 
 每一行都有把世界书添加到当前打开的聊天的按钮，以及 **Copy**(复制，复制出这本世界书的副本) 和 **Delete**(删除) 按钮。鼠标悬停在该行时它们才出现，在手机上则一直可见。已关闭的世界书会显示 **OFF** 标记。点击图片可以上传或替换图片。
 
@@ -103,7 +103,7 @@ Token 是模型用来计数的文本小片段，在英文中大约相当于四�
 
 **List view**(列表视图)和 **Grid view**(网格视图)按钮位于列表上方 **Lorebooks** 标题的末尾。网格为每本世界书显示一张图片，面板越宽，列数越多。
 
-点击图片可以放大查看世界书。**Edit Lorebook**(编辑世界书)打开编辑器。**Active**(启用)和 **Enabled** 开关一样，可以在所有聊天中启用或停用这本世界书。
+点击图片可以放大查看世界书。**Edit lorebook**(编辑世界书)打开编辑器。**Active**(启用)和 **Enabled** 开关一样，可以在所有聊天中启用或停用这本世界书。
 
 ### 让 Lorebooks 面板浮动（电脑）
 
@@ -117,15 +117,15 @@ Token 是模型用来计数的文本小片段，在英文中大约相当于四�
 
 世界书组合是一组起了名字、搭配使用的世界书，比如某个设定用到的那几本世界书。选择时可以一次选中整组，不必一本本地选。组合只是引用你的世界书，不会复制它们。
 
-1. 在 **Lorebooks** 面板里点击 **New set**(新建组合)。新组合会在 **Lorebook Sets**(世界书组合) 下打开。
+1. 在 **Lorebooks** 面板里点击 **New set**(新建组合)。新组合会在 **Lorebook sets**(世界书组合) 下打开。
 2. 在 **Set name**(组合名称) 里输入名称。
 3. 点击 **Choose lorebooks**(选择世界书)，勾选要加入组合的世界书。每次改动都会自动保存。
 
-以后要编辑组合，在 **Lorebook Sets** 下点击它。它的 **Delete set**(删除组合) 按钮会删除这个组合，其中的世界书仍留在你的库里。删除一本世界书时，它会从所有组合中移除。
+以后要编辑组合，在 **Lorebook sets** 下点击它。它的 **Delete set**(删除组合) 按钮会删除这个组合，其中的世界书仍留在你的库里。删除一本世界书时，它会从所有组合中移除。
 
 在 **Choose lorebooks** 上方的 **Use a saved set**(使用已保存的组合) 里选择一个组合。你有了组合之后，这个字段才会出现，位置如下：
 
-- 新建 Roleplay(角色扮演) 时的 **Attach Lorebooks**(附加世界书) 步骤。
+- 新建 Roleplay(角色扮演) 时的 **Attach lorebooks**(附加世界书) 步骤。
 - 智能体的固定来源世界书，比如 Knowledge Router 的。见[知识源：Knowledge Retrieval 与 Knowledge Router 智能体](../agents/knowledge-sources.md#choose-the-sources)。
 
 选择组合会替换那里已选的世界书。之后你可以为那个聊天或智能体再添加或移除世界书，已保存的组合不会改变。

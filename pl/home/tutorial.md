@@ -11,10 +11,10 @@ Samouczek zaczyna się od nowa, od pierwszego kroku. Na telefonie dotknij przyci
 
 ## Pomijanie samouczka
 
-Na każdej karcie jest przycisk pomijania. Na pierwszej karcie nosi nazwę **Skip Tutorial** (pomiń samouczek). Na kolejnych kartach nosi nazwę **Skip** (pomiń). Kliknij go albo naciśnij <kbd>Esc</kbd>, żeby od razu zakończyć samouczek.
+Na każdej karcie jest przycisk pomijania. Na pierwszej karcie nosi nazwę **Skip tutorial** (pomiń samouczek). Na kolejnych kartach nosi nazwę **Skip** (pomiń). Kliknij go albo naciśnij <kbd>Esc</kbd>, żeby od razu zakończyć samouczek.
 
-- **Skip**, **Skip Tutorial**, <kbd>Esc</kbd> i **Get Started** (zaczynamy) oznaczają samouczek jako ukończony, więc nie uruchomi się on już sam. Każdy z nich może też odblokować osiągnięcie **Diligent Student**.
-- Tylko **Get Started** zapisuje język przewodników wybrany na ostatniej karcie (język, w którym wyświetlają się przewodniki w aplikacji). **Skip** nie zmienia języka przewodników. Później możesz go zmienić w **Settings → General** (ustawienia, ogólne).
+- **Skip**, **Skip tutorial**, <kbd>Esc</kbd> i **Get started** (zaczynamy) oznaczają samouczek jako ukończony, więc nie uruchomi się on już sam. Każdy z nich może też odblokować osiągnięcie **Diligent Student**.
+- Tylko **Get started** zapisuje język przewodników wybrany na ostatniej karcie (język, w którym wyświetlają się przewodniki w aplikacji). **Skip** nie zmienia języka przewodników. Później możesz go zmienić w **Settings → General** (ustawienia, ogólne).
 
 ## Jak działa samouczek
 
@@ -22,7 +22,7 @@ Samouczek pokazuje jedną kartę naraz. Każda karta ma tytuł, krótkie wyjaśn
 
 Niektóre kroki otwierają też za ciebie odpowiedni panel lub zakładkę. Na przykład krok **Connections** otwiera panel **Connections** (Połączenia).
 
-Kliknij **Next** (dalej), żeby przejść do następnej karty, albo **Back** (wstecz), żeby wrócić do poprzedniej. Pierwsza karta nie ma przycisku **Back**. Na ostatnim kroku przycisk **Next** nosi nazwę **Get Started**.
+Kliknij **Next** (dalej), żeby przejść do następnej karty, albo **Back** (wstecz), żeby wrócić do poprzedniej. Pierwsza karta nie ma przycisku **Back**. Na ostatnim kroku przycisk **Next** nosi nazwę **Get started**.
 
 Na telefonie i innych wąskich ekranach każda karta pojawia się na środku, pod górnym paskiem. W przypadku sekcji **Czaty** i paneli obwódka otacza przycisk **More** (więcej, trzy kreski) na górnym pasku, bo na telefonie otwierasz je z menu tego przycisku. Panele nadal się otwierają, jako nakładki na pełnym ekranie.
 
@@ -34,7 +34,7 @@ Wprowadzenie jest dla osób, które nie znają jeszcze roleplayu z AI. Professor
 
 Przy pierwszym uruchomieniu aplikacji samouczek włącza się automatycznie. Gdy go ukończysz lub pominiesz, Professor Mari pyta **Are you new to roleplaying with AI?** (Czy roleplay z AI to dla ciebie nowość?). Kliknij **Yes (play through the introduction)** (tak, przejdź wprowadzenie), żeby zacząć, albo **No** (nie), żeby przejść dalej bez niego.
 
-Jeśli ponownie uruchomisz samouczek z ekranu głównego, Mari zada to pytanie jeszcze raz, gdy klikniesz **Get Started** na ostatniej karcie. Jeśli pominiesz powtórkę, samouczek się zamknie, a pytanie się nie pojawi.
+Jeśli ponownie uruchomisz samouczek z ekranu głównego, Mari zada to pytanie jeszcze raz, gdy klikniesz **Get started** na ostatniej karcie. Jeśli pominiesz powtórkę, samouczek się zamknie, a pytanie się nie pojawi.
 
 Żeby uruchomić wprowadzenie później albo przejść je jeszcze raz:
 
@@ -65,23 +65,23 @@ Jeśli na karcie widać **This step is on another screen.** (ten krok jest na in
 | --- | --- | --- |
 | 1 | **Welcome to Marinara Engine!** | Wyśrodkowana karta powitalna. Professor Mari proponuje oprowadzenie po aplikacji. |
 | 2 | **Czaty** | Przycisk **Czaty**, pierwszy z przycisków paneli na komputerze. Otwiera **Czaty** w pasku bocznym, w którym otwierają się też panele z kolejnych kroków. Karta informuje też, że na komputerze możesz przypiąć pasek boczny po lewej stronie w sekcji **Ustawienia → Wygląd**. |
-| 3 | **Conversation Mode** | Zakładka rozmowy, oznaczona **CONVO**. |
-| 4 | **Roleplay Mode** | Zakładka roleplay, oznaczona **RP**. |
-| 5 | **Game Mode** | Zakładka gry, oznaczona **GM**. |
-| 6 | **Floating Windows** | Przycisk **Float Chats** (pływające okno czatów) w nagłówku panelu **Czaty**, na komputerze. **Czaty** i panele z kolejnych kroków mogą otwierać się we własnych oknach. Takie okno możesz przesunąć, zmienić jego rozmiar, zadokować przy krawędzi ekranu albo odłożyć z powrotem na pasek boczny. Na telefonie karta informuje, że to działa na komputerze. |
+| 3 | **Conversation mode** | Zakładka rozmowy, oznaczona **CONVO**. |
+| 4 | **Roleplay mode** | Zakładka roleplay, oznaczona **RP**. |
+| 5 | **Game mode** | Zakładka gry, oznaczona **GM**. |
+| 6 | **Floating windows** | Przycisk **Float Chats** (pływające okno czatów) w nagłówku panelu **Czaty**, na komputerze. **Czaty** i panele z kolejnych kroków mogą otwierać się we własnych oknach. Takie okno możesz przesunąć, zmienić jego rozmiar, zadokować przy krawędzi ekranu albo odłożyć z powrotem na pasek boczny. Na telefonie karta informuje, że to działa na komputerze. |
 | 7 | **Postacie** | Przycisk panelu **Postacie**, w którym są twoje postacie. |
 | 8 | **Persony** | Przycisk panelu **Persony**, w którym określasz, kim jesteś w czacie. |
 | 9 | **Księgi wiedzy** | Przycisk panelu **Księgi wiedzy**, zawierającego dodatkowe informacje o świecie i postaciach. |
 | 10 | **Presety** | Przycisk panelu **Presety**, który kontroluje sposób budowania promptu. |
 | 11 | **Połączenia** | Przycisk panelu **Połączenia**. Połączenia to pierwsza rzecz do skonfigurowania przed rozpoczęciem czatu. |
-| 12 | **Agenci** | Przycisk panelu **Agenci**. Karta wskazuje **Agent Organizer** jako miejsce instalacji agentów. |
+| 12 | **Agenci** | Przycisk panelu **Agenci**. Karta wskazuje **Agent organizer** jako miejsce instalacji agentów. |
 | 13 | **Ustawienia** | Przycisk panelu **Ustawienia**. Otwiera **Ustawienia** na zakładce **Ogólne**. |
-| 14 | **Home: Your Story Hub** | Wraca do ekranu głównego. Na ekranie głównym można kontynuować czat, zacząć nowy i rozmieścić widgety. |
-| 15 | **Ask Me Where Things Are** | Pasek wyszukiwania u góry ekranu głównego. Na telefonie karta mówi, żeby przeciągnąć palcem w dół od górnego paska aplikacji. |
-| 16 | **Guides and Home Controls** | Skróty **Documentation** (dokumentacja), **Tutorial**, **FAQ** (najczęstsze pytania) i **Widgets** (widgety). |
+| 14 | **Home: Your story hub** | Wraca do ekranu głównego. Na ekranie głównym można kontynuować czat, zacząć nowy i rozmieścić widgety. |
+| 15 | **Ask me where things are** | Pasek wyszukiwania u góry ekranu głównego. Na telefonie karta mówi, żeby przeciągnąć palcem w dół od górnego paska aplikacji. |
+| 16 | **Guides and Home controls** | Skróty **Documentation** (dokumentacja), **Tutorial**, **FAQ** (najczęstsze pytania) i **Widgets** (widgety). |
 | 17 | **Migrating from SillyTavern?** | Ponownie przycisk **Settings**. Otwiera panel **Settings** na zakładce **Data** (Dane). |
-| 18 | **You're All Set!** | Jeszcze raz przycisk panelu **Connections**. |
-| 19 | **One Last Thing: Guide Language** | Skrót **Documentation**. Lista **Documentation Language** (język dokumentacji) ustawia język przewodników w aplikacji. Przewodniki, które nie są jeszcze przetłumaczone, wyświetlają się po angielsku. |
+| 18 | **You're all set!** | Jeszcze raz przycisk panelu **Connections**. |
+| 19 | **One last thing: Guide language** | Skrót **Documentation**. Lista **Documentation language** (język dokumentacji) ustawia język przewodników w aplikacji. Przewodniki, które nie są jeszcze przetłumaczone, wyświetlają się po angielsku. |
 
 ## Powiązane przewodniki
 

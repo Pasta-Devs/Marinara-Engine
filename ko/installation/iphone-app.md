@@ -66,7 +66,7 @@ Marinara 앞에 있는 [로그인 프록시](../REMOTE_ACCESS.md#login-proxies-f
 
 ### iPhone과 다른 기기 사이에서 전환하기
 
-앱은 마지막으로 사용한 Marinara를 엽니다. 전환하려면 **Settings → Advanced → Engine in This App**(설정 → 고급 → 이 앱의 Engine)으로 이동하세요. Marinara가 iPhone에서 실행 중이면 **Connect to another device**(다른 기기에 연결)를, 다른 기기에서 실행 중이면 **Switch Engine**(Engine 전환)을 누르세요. 앱 아이콘을 길게 누른 다음 **Change server**(서버 변경)를 눌러도 됩니다.
+앱은 마지막으로 사용한 Marinara를 엽니다. 전환하려면 **Settings → Advanced → Engine in this app**(설정 → 고급 → 이 앱의 Engine)으로 이동하세요. Marinara가 iPhone에서 실행 중이면 **Connect to another device**(다른 기기에 연결)를, 다른 기기에서 실행 중이면 **Switch Engine**(Engine 전환)을 누르세요. 앱 아이콘을 길게 누른 다음 **Change server**(서버 변경)를 눌러도 됩니다.
 
 다른 기기를 쓰는 동안에도 iPhone의 채팅은 iPhone에 그대로 있습니다. 둘은 채팅을 공유하지 않습니다.
 
@@ -78,7 +78,7 @@ Marinara를 iPhone 자체에서 실행하면 일부 기능은 작동하지 않�
 | --- | --- |
 | **Built-in model**(내장 모델), 로컬 음성 인식, 내장 음성 | 서비스 계정을 쓰세요. |
 | Claude, ChatGPT, Grok 구독 | API 키를 쓰세요. 구독을 쓰려면 컴퓨터에서 실행되는 프로그램이 필요합니다. |
-| Calls, Noodle, Slurp처럼 휴대폰 버전이 없는 에이전트 | **Agent Organizer**에서 확인하세요. 이런 에이전트에는 **No phone version yet**이 표시됩니다. |
+| Calls, Noodle, Slurp처럼 휴대폰 버전이 없는 에이전트 | **Agent organizer**에서 확인하세요. 이런 에이전트에는 **No phone version yet**이 표시됩니다. |
 | Marinara 안에서 캐릭터 카드와 로어북 다운로드 | Safari에서 파일을 다운로드한 다음 [가져오세요](../characters/import-export.md#importing-a-character). |
 | 스프라이트 만들기, 배경 제거, 그림 편집 | 컴퓨터에서 하세요. |
 | SillyTavern 폴더 전체 가져오기 | 캐릭터, 채팅, 프리셋, 로어북을 하나씩 가져오세요. |
@@ -86,13 +86,13 @@ Marinara를 iPhone 자체에서 실행하면 일부 기능은 작동하지 않�
 | 다른 사람이 만든 확장 | 컴퓨터에서 실행하는 Marinara를 쓰세요. iPhone에서 Professor Mari가 작성해 준 확장은 실행됩니다. |
 | 멀티플레이어, GIF 검색, 별도 창, 서버 설정이 담긴 `.env` 파일 | 컴퓨터에서 실행하는 Marinara를 쓰세요. |
 
-스크립트를 실행하는 사용자 지정 도구는 iPhone에서도 작동하지만 처음에는 꺼져 있습니다. **Settings → Advanced → Custom Script Tools**(설정 → 고급 → 사용자 지정 스크립트 도구)에서 **Run custom script tools**(사용자 지정 스크립트 도구 실행)를 켜세요.
+스크립트를 실행하는 사용자 지정 도구는 iPhone에서도 작동하지만 처음에는 꺼져 있습니다. **Settings → Advanced → Custom script tools**(설정 → 고급 → 사용자 지정 스크립트 도구)에서 **Run custom script tools**(사용자 지정 스크립트 도구 실행)를 켜세요.
 
 앱에서 다른 기기의 Marinara를 열었다면 작업은 그 기기가 합니다. 이때 쓸 수 없는 것은 별도 창뿐입니다.
 
-Marinara를 iPhone 자체에서 실행할 때는 **Settings → Advanced → Background Requests**(설정 → 고급 → 백그라운드 요청)에서 백그라운드 다운로드 두 가지를 끌 수 있습니다. **Marinara notices**(Marinara 공지)는 보안 문제 등을 알리는 [메인테이너의 경고](../CONFIGURATION.md#marinara-notices)를 매시간 다운로드합니다. **Background model list refresh**(백그라운드 모델 목록 새로고침)는 [온라인 서비스의 모델 목록](../CONFIGURATION.md#background-model-list-refresh)을 하루에 한 번 다운로드합니다. 두 번째 항목을 켜거나 끈 다음에는 앱을 닫았다가 다시 여세요.
+Marinara를 iPhone 자체에서 실행할 때는 **Settings → Advanced → Background requests**(설정 → 고급 → 백그라운드 요청)에서 백그라운드 다운로드 두 가지를 끌 수 있습니다. **Marinara notices**(Marinara 공지)는 보안 문제 등을 알리는 [메인테이너의 경고](../CONFIGURATION.md#marinara-notices)를 매시간 다운로드합니다. **Background model list refresh**(백그라운드 모델 목록 새로고침)는 [온라인 서비스의 모델 목록](../CONFIGURATION.md#background-model-list-refresh)을 하루에 한 번 다운로드합니다. 두 번째 항목을 켜거나 끈 다음에는 앱을 닫았다가 다시 여세요.
 
-Marinara를 iPhone 자체에서 실행할 때는 채팅을 AI 서비스로 보내기 전에 서비스마다 한 번씩 묻습니다. 질문은 예를 들어 서비스 이름이 들어간 **Send your chats to …?**(채팅을 …(으)로 보낼까요?)입니다. 동의하면 **Allow**(허용)를 누르세요. **Not now**(나중에)를 누르면 그 서비스로 아무것도 보내지 않습니다. 답을 바꾸려면 **Connections**(연결)를 열고 계정의 **⋯**을 누른 다음 **Edit account**(계정 편집)를 고르고 **What this phone sends**(이 휴대폰이 보내는 것) 아래를 보세요. 집 네트워크에 있는 모델에 대해서는 묻지 않습니다. Google Translate나 DeepL로 메시지를 처음 번역할 때도 같은 질문이 나옵니다. 그 답은 **Chat Settings**(채팅 설정)의 **Translation**(번역)에서 바꿀 수 있습니다. [Discord 미러](../integrations/discord-mirror.md)나 사용자 지정 도구의 웹훅처럼 직접 설정한 다른 서비스에는 질문이 나오지 않습니다.
+Marinara를 iPhone 자체에서 실행할 때는 채팅을 AI 서비스로 보내기 전에 서비스마다 한 번씩 묻습니다. 질문은 예를 들어 서비스 이름이 들어간 **Send your chats to …?**(채팅을 …(으)로 보낼까요?)입니다. 동의하면 **Allow**(허용)를 누르세요. **Not now**(나중에)를 누르면 그 서비스로 아무것도 보내지 않습니다. 답을 바꾸려면 **Connections**(연결)를 열고 계정의 **⋯**을 누른 다음 **Edit account**(계정 편집)를 고르고 **What this phone sends**(이 휴대폰이 보내는 것) 아래를 보세요. 집 네트워크에 있는 모델에 대해서는 묻지 않습니다. Google Translate나 DeepL로 메시지를 처음 번역할 때도 같은 질문이 나옵니다. 그 답은 **Chat settings**(채팅 설정)의 **Translation**(번역)에서 바꿀 수 있습니다. [Discord 미러](../integrations/discord-mirror.md)나 사용자 지정 도구의 웹훅처럼 직접 설정한 다른 서비스에는 질문이 나오지 않습니다.
 
 ### YouTube 음악 재생하기
 
@@ -102,7 +102,7 @@ YouTube의 쿠키는 iPhone에 저장되지 않습니다. 음악을 멈추거나
 
 ### 앱 아이콘 바꾸기
 
-이 설정은 iOS 16.4 또는 iPadOS 16.4 이상에서 쓸 수 있습니다. **Settings → Appearance → App Style**을 열고 **App icon**(앱 아이콘)에서 하나를 고르세요. 홈 화면에 바로 표시되고, iOS가 아이콘이 바뀌었다는 메시지를 보여 줍니다. [App icon](../appearance/appearance-settings.md#app-icon)을 참고하세요.
+이 설정은 iOS 16.4 또는 iPadOS 16.4 이상에서 쓸 수 있습니다. **Settings → Appearance → App style**을 열고 **App icon**(앱 아이콘)에서 하나를 고르세요. 홈 화면에 바로 표시되고, iOS가 아이콘이 바뀌었다는 메시지를 보여 줍니다. [App icon](../appearance/appearance-settings.md#app-icon)을 참고하세요.
 
 <a id="leave-the-app-during-a-reply"></a>
 
@@ -118,7 +118,7 @@ iOS나 사용자가 이 작업을 멈추면 답변도 멈춥니다. 이미 저�
 답변이 준비되었을 때 알림을 받으려면 다음과 같이 하세요.
 
 1. **Settings → General → Notifications**를 여세요.
-2. **System Notifications**(시스템 알림)의 **This app**(이 앱) 열에서 **Generation completions**(생성 완료)를 켜세요. 앱이 알림을 보내도 되는지 iOS가 묻습니다.
+2. **System notifications**(시스템 알림)의 **This app**(이 앱) 열에서 **Generation completions**(생성 완료)를 켜세요. 앱이 알림을 보내도 되는지 iOS가 묻습니다.
 3. **Allow**(허용)를 누르세요.
 
 알림에는 누가 썼는지와 "Open Marinara to read it." 문구가 표시됩니다. 알림을 누르면 앱이 열립니다. 알림을 허용하지 않았더라도 iPhone 설정의 **Notifications**(알림)에서 Marinara Engine의 알림을 나중에 허용할 수 있습니다.
@@ -129,7 +129,7 @@ iOS나 사용자가 이 작업을 멈추면 답변도 멈춥니다. 이미 저�
 
 ## 앱 업데이트하기
 
-앱은 새 버전이 있는지 스스로 확인하지 않습니다. App Store에 나온 뒤에는 App Store에서 업데이트를 받습니다. 지금 버전을 보려면 **Settings → Advanced → App Version**(설정 → 고급 → 앱 버전)을 여세요.
+앱은 새 버전이 있는지 스스로 확인하지 않습니다. App Store에 나온 뒤에는 App Store에서 업데이트를 받습니다. 지금 버전을 보려면 **Settings → Advanced → App version**(설정 → 고급 → 앱 버전)을 여세요.
 
 > **경고:** 업데이트하려고 앱을 삭제하지 마세요. 앱을 삭제하면 iOS가 채팅과 캐릭터도 함께 삭제합니다.
 
@@ -143,8 +143,8 @@ iOS나 사용자가 이 작업을 멈추면 답변도 멈춥니다. 이미 저�
 
 iCloud에 있든 컴퓨터에 있든, iPhone 자체 백업에는 이 데이터가 들어갑니다. 직접 열고 옮길 수 있는 사본을 보관하려면 다음과 같이 하세요.
 
-1. **Settings → Data → Backup & Restore**(설정 → 데이터 → 백업 및 복원)를 여세요.
-2. **Download Backup**(백업 다운로드)을 누르세요. ZIP 파일이 준비되면 어디에 저장할지 iOS가 묻습니다.
+1. **Settings → Data → Backup & restore**(설정 → 데이터 → 백업 및 복원)를 여세요.
+2. **Download backup**(백업 다운로드)을 누르세요. ZIP 파일이 준비되면 어디에 저장할지 iOS가 묻습니다.
 3. iCloud Drive처럼 파일 앱에 있는 폴더를 고르고 파일을 저장하세요. 취소하면 아무것도 저장되지 않습니다.
 
 > **경고:** 백업에는 모든 채팅과 모든 캐릭터가 들어 있습니다. 절대 남에게 공유하지 마세요.
@@ -153,10 +153,10 @@ iCloud에 있든 컴퓨터에 있든, iPhone 자체 백업에는 이 데이터�
 
 ### 새 iPhone으로 옮기기
 
-iPhone에서 iPhone으로의 전송과 iPhone 전체 백업으로도 데이터를 옮길 수 있습니다. 먼저 **Download Backup**으로 백업을 만들고, 새 iPhone에서 채팅이 보일 때까지 이전 iPhone을 그대로 두세요. 새 iPhone에서는 다음 두 가지를 직접 해야 할 수도 있습니다.
+iPhone에서 iPhone으로의 전송과 iPhone 전체 백업으로도 데이터를 옮길 수 있습니다. 먼저 **Download backup**으로 백업을 만들고, 새 iPhone에서 채팅이 보일 때까지 이전 iPhone을 그대로 두세요. 새 iPhone에서는 다음 두 가지를 직접 해야 할 수도 있습니다.
 
 - **API 키.** iPhone에서 iPhone으로 전송하거나 컴퓨터에 만든 암호화된 백업을 쓰면 함께 옮겨집니다. iCloud 백업은 백업을 만든 바로 그 iPhone에만 키를 되돌려 놓습니다. 다른 iPhone에서는 Marinara가 **Some API keys are needed again**(일부 API 키가 다시 필요합니다)이라는 메시지와 함께 해당 계정의 이름을 보여 줍니다.
-- **에이전트.** **Agent Organizer**(에이전트 관리)에 "Not downloaded on this device. Get it again to use it."(이 기기에 다운로드되지 않았습니다. 사용하려면 다시 받으세요)라고 표시됩니다. 에이전트를 다시 다운로드하세요. 에이전트의 데이터는 그대로 있습니다.
+- **에이전트.** **Agent organizer**(에이전트 관리)에 "Not downloaded on this device. Get it again to use it."(이 기기에 다운로드되지 않았습니다. 사용하려면 다시 받으세요)라고 표시됩니다. 에이전트를 다시 다운로드하세요. 에이전트의 데이터는 그대로 있습니다.
 
 <a id="move-your-data-over-from-another-marinara"></a>
 
@@ -168,9 +168,9 @@ iPhone에서 iPhone으로의 전송과 iPhone 전체 백업으로도 데이터�
 
 시작하기 전에 iPhone의 여유 공간을 확보하세요. 가져올 때는 백업 파일 자체보다 더 많은 공간이 필요합니다.
 
-1. Marinara를 실행하는 기기에서 답변과 그림이 모두 끝날 때까지 기다리세요. 그런 다음 **Settings → Data → Backup & Restore**를 열고 **Download Backup**을 클릭하세요. 이름이 `marinara-backup-` 뒤에 날짜가 붙은 형태인 파일이 만들어집니다. 그 밖의 기기에서는 Marinara가 먼저 관리자 시크릿을 요구합니다. [Marinara 백업 및 복원](../data/backup-and-restore.md)을 참고하세요.
+1. Marinara를 실행하는 기기에서 답변과 그림이 모두 끝날 때까지 기다리세요. 그런 다음 **Settings → Data → Backup & restore**를 열고 **Download backup**을 클릭하세요. 이름이 `marinara-backup-` 뒤에 날짜가 붙은 형태인 파일이 만들어집니다. 그 밖의 기기에서는 Marinara가 먼저 관리자 시크릿을 요구합니다. [Marinara 백업 및 복원](../data/backup-and-restore.md)을 참고하세요.
 2. iCloud Drive처럼 iPhone의 파일 앱에 보이는 곳에 그 파일을 두세요.
-3. 앱을 열고 **Start Marinara Engine**을 누르세요. **Settings → Data → Backup & Restore**로 이동해 **Import Profile (JSON/ZIP)**(프로필 가져오기 (JSON/ZIP))을 누르고 그 파일을 고르세요. 앱이 찾은 내용을 보여 줍니다. **Import**(가져오기)를 누르고 **Profile import complete with warnings**(경고가 있는 상태로 프로필 가져오기 완료) 메시지가 나올 때까지 기다리세요. 경고에는 꺼진 상태로 옮겨진 항목이 표시됩니다.
+3. 앱을 열고 **Start Marinara Engine**을 누르세요. **Settings → Data → Backup & restore**로 이동해 **Import profile (JSON/ZIP)**(프로필 가져오기 (JSON/ZIP))을 누르고 그 파일을 고르세요. 앱이 찾은 내용을 보여 줍니다. **Import**(가져오기)를 누르고 **Profile import complete with warnings**(경고가 있는 상태로 프로필 가져오기 완료) 메시지가 나올 때까지 기다리세요. 경고에는 꺼진 상태로 옮겨진 항목이 표시됩니다.
 4. API 키를 다시 입력하고, 쓰고 싶은 항목을 켜고, 에이전트를 다시 설치하세요.
 5. 다른 Marinara를 삭제하기 전에 모두 옮겨졌는지 확인하세요. 먼저 채팅과 그림을 살펴보세요. 그런 다음 컴퓨터에서 백업 파일을 열고 그 안의 `RESTORE.txt`를 읽으세요. Marinara가 읽지 못한 파일이나 폴더가 있으면 이 메모의 끝에 그 이름이 적힌 경고가 있으며, 그 부분은 옮겨지지 않은 것입니다. 빠진 것이 없으면 백업 파일을 삭제하거나 안전한 곳으로 옮기세요. 이 파일에는 저장된 API 키와 그 키를 푸는 파일이 들어 있을 수 있습니다.
 
@@ -178,7 +178,7 @@ iPhone에서 iPhone으로의 전송과 iPhone 전체 백업으로도 데이터�
 
 - **앱이 ZIP에 에셋 파일이 빠져 있다고 합니다.** **Cancel**(취소)을 누르고 백업을 새로 만드세요. 앱이 같은 파일을 다시 알리면 다른 Marinara가 그 파일을 읽지 못하는 것입니다. 이때는 그대로 가져오세요. 나머지는 옮겨집니다.
 - **`Import failed: ENOSPC: no space left on device`.** iPhone의 저장 공간이 가득 찼습니다. 공간을 확보한 다음 다시 가져오세요.
-- **JSON 파일이 너무 큽니다.** **Export Profile**(프로필 내보내기)로 만든 파일을 고른 것입니다. 대신 **Download Backup**을 쓰세요.
+- **JSON 파일이 너무 큽니다.** **Export profile**(프로필 내보내기)로 만든 파일을 고른 것입니다. 대신 **Download backup**을 쓰세요.
 
 ### 옮겨지는 것
 
@@ -193,7 +193,7 @@ iPhone에서 iPhone으로의 전송과 iPhone 전체 백업으로도 데이터�
 파일은 다른 사람이 만든 것일 수도 있으므로, 가져올 때마다 다음 항목이 꺼집니다. 내용을 확인한 다음 원하는 것을 켜세요.
 
 - **Connections**(연결)에 있는 계정. 각 계정은 열어서 확인하고 저장할 때까지 꺼져 있으며, 기본으로 지정된 계정도 없습니다.
-- 스크립트를 실행하거나 웹훅을 호출하는 사용자 지정 도구. 스크립트를 실행하는 도구를 쓰려면 **Settings → Advanced → Custom Script Tools**에서 **Run custom script tools**도 켜야 합니다. [Script](../extending/custom-tools.md#script)를 참고하세요.
+- 스크립트를 실행하거나 웹훅을 호출하는 사용자 지정 도구. 스크립트를 실행하는 도구를 쓰려면 **Settings → Advanced → Custom script tools**에서 **Run custom script tools**도 켜야 합니다. [Script](../extending/custom-tools.md#script)를 참고하세요.
 - Professor Mari의 지침.
 - 확장. Marinara를 iPhone에서 실행하는 동안에는 Professor Mari가 작성해 준 확장이라도 켤 수 없습니다. Marinara는 가져온 확장을 모두 다른 사람이 만든 것으로 취급합니다.
 - 사용하던 테마.

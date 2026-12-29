@@ -50,10 +50,10 @@ Bevor sie ein Objekt bearbeitet, liest sie es, und bei vagen Anfragen fragt sie 
 
 - Eine Einstellung, einen Modus oder ein Konzept erklären.
 - Einen Charakter, eine Persona oder ein Lorebook anlegen oder bearbeiten. Eine Charakterkarte gibt der KI einen Namen, eine Persönlichkeit und eine Stimme. Eine Persona ist die Charakterkarte, die für dich steht. Ein Lorebook ist eine Sammlung von Weltwissen, die die KI liest, sobald die passenden Schlüsselwörter fallen.
-- Das [Player Setup](../characters/interactive-onboarding.md) eines Charakters schreiben und einen [Regelsatzbogen](../characters/colors-and-stats.md#ruleset-sheets) für einen installierten Game-Mode-Regelsatz ausfüllen. Passt ein Wert nicht zum Regelsatz, lehnt Marinara ihn ab und nennt den Grund.
-- Ein Theme, einen Agenten, ein Prompt-Preset oder einen Entwurf für eine Personal Extension (persönliche Erweiterung) anlegen oder bearbeiten. Ein Entwurf bleibt ausgeschaltet, bis du seinen Code gelesen und ihn unter **Settings → Addons** freigegeben hast.
+- Das [Player setup](../characters/interactive-onboarding.md) eines Charakters schreiben und einen [Regelsatzbogen](../characters/colors-and-stats.md#ruleset-sheets) für einen installierten Game-Mode-Regelsatz ausfüllen. Passt ein Wert nicht zum Regelsatz, lehnt Marinara ihn ab und nennt den Grund.
+- Ein Theme, einen Agenten, ein Prompt-Preset oder einen Entwurf für eine Personal extension (persönliche Erweiterung) anlegen oder bearbeiten. Ein Entwurf bleibt ausgeschaltet, bis du seinen Code gelesen und ihn unter **Settings → Addons** freigegeben hast.
 - Einen einzelnen Abschnitt eines Presets an Ort und Stelle bearbeiten, statt das ganze Preset zu ersetzen.
-- Die herunterladbaren Agenten vergleichen und dir sagen, welche zu deinem Ziel passen. Sie kann die Übersicht eines Agenten lesen und seine Anleitungen zu einzelnen Themen anfordern, sofern es welche gibt. Frag nach einer bestimmten Aufgabe, etwa danach, einen Avatar einzurichten. Zum Installieren von Agenten schickt sie dich zu **Agents → Agent Organizer**. Siehe [Referenz der herunterladbaren Agenten](../agents/built-in-agents.md).
+- Die herunterladbaren Agenten vergleichen und dir sagen, welche zu deinem Ziel passen. Sie kann die Übersicht eines Agenten lesen und seine Anleitungen zu einzelnen Themen anfordern, sofern es welche gibt. Frag nach einer bestimmten Aufgabe, etwa danach, einen Avatar einzurichten. Zum Installieren von Agenten schickt sie dich zu **Agents → Agent organizer**. Siehe [Referenz der herunterladbaren Agenten](../agents/built-in-agents.md).
 - Bilder wie Avatare, Sprites und Hintergründe erzeugen oder zuweisen. Dafür brauchst du vorher ein Konto für Bildgenerierung. Das legt sie nicht für dich an. Klick auf ein Bild, das sie erzeugt hat, um es in voller Größe zu öffnen. Dort kannst du den zugehörigen Prompt lesen, das Bild herunterladen oder den Prompt bearbeiten und das Bild neu erzeugen. Das neue Bild ersetzt das alte in ihrer Antwort.
 - Öffentliche Fandom-Wiki-Seiten nachschlagen, wenn du zu einem Charakter oder einer Welt recherchierst.
 
@@ -210,7 +210,7 @@ Schnelle Antworten sind aus, bis du unter **Search and Professor Mari settings**
 
 ## Die FAQ lesen
 
-Klick auf das Lesezeichen **FAQ** oder im Widget **Die Engine kennenlernen** auf **Read FAQ** (FAQ lesen), um **Professor Mari's FAQ** zu öffnen. Das ist eine feste, geschriebene Liste, nicht der KI-Chat, deshalb kennt sie deine Einrichtung nicht. Tipp in **Search FAQ** (FAQ durchsuchen), um zu filtern. Jede Frage trägt ein Kategorie-Tag wie **Setup**, **Connections** oder **Game Mode**. Tipp auf eine Frage, um die Antwort zu lesen.
+Klick auf das Lesezeichen **FAQ** oder im Widget **Die Engine kennenlernen** auf **Read FAQ** (FAQ lesen), um **Professor Mari's FAQ** zu öffnen. Das ist eine feste, geschriebene Liste, nicht der KI-Chat, deshalb kennt sie deine Einrichtung nicht. Tipp in **Search FAQ** (FAQ durchsuchen), um zu filtern. Jede Frage trägt ein Kategorie-Tag wie **Setup**, **Connections** oder **Game mode**. Tipp auf eine Frage, um die Antwort zu lesen.
 
 ## Grenzen und Sicherheit
 
@@ -321,7 +321,7 @@ In der installierten Desktop-App kann sie das nur im Quellcode-Modus, in dem die
 Ein Decision-Modell ist ein kleines Modell, das Ja-Nein-Fragen beantwortet. Bei **Activation questions** (Aktivierungsfragen) für Agenten, **Decision**-Aussagen in Lorebooks und bedingten Prompts prüft sie zuerst, welches Decision-Modell du gewählt hast.
 
 - Sie fragt, bevor sie Decision-Inhalte hinzufügt, und ohne Decision-Modell hält sie neue Arbeit frei von Decisions, außer du bittest darum.
-- Sie setzt Decisions lieber sparsam und mit einer Zeitsteuerung ein: **Sticky** oder **Cooldown** bei Lorebook-Einträgen, **Trigger Cadence** (Ausführungstakt) für die Agentenaktivierung sowie `sticky`, `cooldown` oder `every` in Prompt-Bedingungen.
+- Sie setzt Decisions lieber sparsam und mit einer Zeitsteuerung ein: **Sticky** oder **Cooldown** bei Lorebook-Einträgen, **Trigger cadence** (Ausführungstakt) für die Agentenaktivierung sowie `sticky`, `cooldown` oder `every` in Prompt-Bedingungen.
 - Sie fragt, bevor sie wechselnde Inhalte früh im Prompt oder mitten im Chatverlauf einfügt, damit der Anfang des Prompts für den Prompt-Cache des Dienstes stabil bleibt.
 - Sag ihr „Erinnere mich nicht mehr daran, ein Decision-Modell einzurichten“, um die Hinweise zu beenden.
 

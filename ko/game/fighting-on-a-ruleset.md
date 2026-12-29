@@ -1,10 +1,10 @@
-# Game Mode: 규칙 집합의 전투
+# Game mode: 규칙 집합의 전투
 
-5e (SRD 5.1) 같은 일부 규칙 집합은 Marinara 자체 전투에 수치만 제공하는 대신 자체 규칙으로 전투 전체를 치릅니다. 이 가이드에서는 이런 전투가 어떤 모습인지, 내 턴을 어떻게 진행하는지 설명합니다. Marinara 자체 규칙으로 진행하는 게임은 [Game Mode: 전투](combat.md)를 참고하세요. 규칙 집합을 고르려면 [규칙 집합으로 플레이하기](rulesets.md)를 참고하세요.
+5e (SRD 5.1) 같은 일부 규칙 집합은 Marinara 자체 전투에 수치만 제공하는 대신 자체 규칙으로 전투 전체를 치릅니다. 이 가이드에서는 이런 전투가 어떤 모습인지, 내 턴을 어떻게 진행하는지 설명합니다. Marinara 자체 규칙으로 진행하는 게임은 [Game mode: 전투](combat.md)를 참고하세요. 규칙 집합을 고르려면 [규칙 집합으로 플레이하기](rulesets.md)를 참고하세요.
 
 이런 전투는 직접 시작하지 않습니다. 다른 게임과 마찬가지로 이야기에 필요할 때 게임 마스터(GM)가 전투를 시작합니다. Marinara는 파티의 시트와 규칙 집합의 생물, 또는 GM이 규칙 집합의 용어로 설명하는 상대를 바탕으로 전투를 구성합니다.
 
-> **참고:** **Combat Preference**(전투 방식 설정)가 **Narrated**(서술)이면 규칙 집합의 전투가 시작되지 않습니다. 대신 GM이 이야기 속에서 전투를 서술합니다. [Narrated 전투](combat.md#narrated-battles)를 참고하세요.
+> **참고:** **Combat preference**(전투 방식 설정)가 **Narrated**(서술)이면 규칙 집합의 전투가 시작되지 않습니다. 대신 GM이 이야기 속에서 전투를 서술합니다. [Narrated 전투](combat.md#narrated-battles)를 참고하세요.
 
 ## 전투 화면
 
@@ -117,7 +117,7 @@ Genesys 스타일 시스템처럼 서사 기호 주사위를 굴리는 규칙 �
 
 ## 전장에서
 
-규칙 집합은 전장의 한 칸에 해당하는 거리를 피트, 걸음, 또는 자체 단위로 정할 수 있습니다. 이 값이 있고 게임의 **Combat Preference**(전투 방식 설정)가 **Tactical**(전술)이면 전장에서 싸웁니다. Marinara 자체 [전술 전투](combat.md#tactical-battles-and-terrain)와 같은 생성된 보드, 지형, 배치를 사용합니다. 거리를 정하지 않은 규칙 집합이나 **Turn-Based**로 설정한 게임은 위치 없이 싸우며, 누구든 누구나 대상으로 삼을 수 있습니다.
+규칙 집합은 전장의 한 칸에 해당하는 거리를 피트, 걸음, 또는 자체 단위로 정할 수 있습니다. 이 값이 있고 게임의 **Combat preference**(전투 방식 설정)가 **Tactical**(전술)이면 전장에서 싸웁니다. Marinara 자체 [전술 전투](combat.md#tactical-battles-and-terrain)와 같은 생성된 보드, 지형, 배치를 사용합니다. 거리를 정하지 않은 규칙 집합이나 **Turn-based**로 설정한 게임은 위치 없이 싸우며, 누구든 누구나 대상으로 삼을 수 있습니다.
 
 전장에서는 규칙 집합 자체의 숫자가 모든 것을 정합니다.
 
@@ -144,7 +144,7 @@ Genesys 스타일 시스템처럼 서사 기호 주사위를 굴리는 규칙 �
 
 ## 관련 가이드
 
-- [Game Mode: 규칙 집합으로 플레이하기](rulesets.md)
-- [Game Mode: 전투](combat.md)
-- [Game Mode: 주사위와 스킬 판정](dice-and-skill-checks.md)
-- [Game Mode 규칙 집합 작성하기](../extending/writing-rulesets.md)
+- [Game mode: 규칙 집합으로 플레이하기](rulesets.md)
+- [Game mode: 전투](combat.md)
+- [Game mode: 주사위와 스킬 판정](dice-and-skill-checks.md)
+- [Game mode 규칙 집합 작성하기](../extending/writing-rulesets.md)

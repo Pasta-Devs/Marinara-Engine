@@ -1,6 +1,6 @@
 # Testes de conjuntos de regras
 
-Use esta página para definir como o seu conjunto de regras rola um teste ou uma salvaguarda: os cinco tipos de resolução, faixas de resultado, testes que rolam do próprio jeito e gastos ou amuletos que mudam uma rolagem. Ela é para autores de conjuntos de regras. Antes de começar, leia [Escrever conjuntos de regras de Game Mode](writing-rulesets.md).
+Use esta página para definir como o seu conjunto de regras rola um teste ou uma salvaguarda: os cinco tipos de resolução, faixas de resultado, testes que rolam do próprio jeito e gastos ou amuletos que mudam uma rolagem. Ela é para autores de conjuntos de regras. Antes de começar, leia [Escrever conjuntos de regras de Game mode](writing-rulesets.md).
 
 <a id="resolution-kinds"></a>
 

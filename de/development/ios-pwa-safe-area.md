@@ -87,7 +87,7 @@ Die Chat-Eingaben brauchen unten Innenabstand an ihrem äußeren Wrapper, damit 
 
 - `packages/client/src/components/chat/ChatInput.tsx`: Der Wrapper lautet `mari-chat-input chat-input-container px-3 pb-3`.
 - `packages/client/src/components/chat/ConversationInput.tsx`: Der Wrapper lautet `mari-chat-input chat-input-container relative px-2 sm:px-3 pb-3`.
-- `packages/client/src/components/game/GameNarration.tsx` mit der Eingabe von Game Mode: Der Wrapper lautet `pb-[max(0.75rem,var(--mari-bottom-clearance))]`.
+- `packages/client/src/components/game/GameNarration.tsx` mit der Eingabe von Game mode: Der Wrapper lautet `pb-[max(0.75rem,var(--mari-bottom-clearance))]`.
 
 ## Neu bauen
 

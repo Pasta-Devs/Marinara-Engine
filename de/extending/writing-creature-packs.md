@@ -1,6 +1,6 @@
 # Kreaturenpakete schreiben
 
-Ein **Kreaturenpaket** enthält Grafiken für die Kreaturen, gegen die in Game Mode gekämpft wird. Ist ein Paket ausgewählt, wird ein Gegner, der kein eigenes Bild hat und für den es eine Grafik enthält, auf dem Schlachtfeld mit dieser Grafik statt als Spielmarke gezeichnet. Die Grafik blickt in die Richtung, in die sich der Gegner zuletzt bewegt hat, und erscheint in der eigenen Größe der Kreatur. Ein Gegner, für den das Paket keine Grafik hat, behält seine Spielmarke. Wie das im Spiel aussieht, zeigt [Taktische Kämpfe und Gelände](../game/combat.md#tactical-battles-and-terrain).
+Ein **Kreaturenpaket** enthält Grafiken für die Kreaturen, gegen die in Game mode gekämpft wird. Ist ein Paket ausgewählt, wird ein Gegner, der kein eigenes Bild hat und für den es eine Grafik enthält, auf dem Schlachtfeld mit dieser Grafik statt als Spielmarke gezeichnet. Die Grafik blickt in die Richtung, in die sich der Gegner zuletzt bewegt hat, und erscheint in der eigenen Größe der Kreatur. Ein Gegner, für den das Paket keine Grafik hat, behält seine Spielmarke. Wie das im Spiel aussieht, zeigt [Taktische Kämpfe und Gelände](../game/combat.md#tactical-battles-and-terrain).
 
 Ein Paket ist eine einzelne JSON-Datei (`.creatures.json`). Am einfachsten erstellst du eines im Tab **Creatures** (Kreaturen) von Pixelforge, einem externen Werkzeug, das die Datei aus einem Bild pro Kreatur baut. Diese Anleitung beschreibt die Datei selbst – für alle, die Pakete auf anderem Weg bauen.
 
@@ -48,7 +48,7 @@ Das gewählte Paket wird für jeden Kampf verwendet. Um zu den Spielmarken zurü
 | `id` | Kleinbuchstaben, Ziffern, `_` und `-`. Die Bibliothek legt ein importiertes Paket unter `local/<id>` ab. |
 | `name`, `author` | Werden in der Bibliothek angezeigt. `author` ist optional. |
 | `version` | Eine ganze Zahl. Eine Version wird nie überschrieben: Um ein Paket zu ändern, erhöhst du seine Version. Ein erneuter Import derselben Datei ändert nichts. |
-| `tileSize` | Die Größe einer Zelle in Pixeln, ein Vielfaches von 16 von 16 bis 96. Das Raster von Game Mode hat 48 Pixel pro Zelle. |
+| `tileSize` | Die Größe einer Zelle in Pixeln, ein Vielfaches von 16 von 16 bis 96. Das Raster von Game mode hat 48 Pixel pro Zelle. |
 | `sheets` | Bis zu 64 Bilder (Sprite-Sheets), jedes höchstens 8.192 Pixel pro Seite. |
 | `creatures` | Bis zu 2.000 Kreaturen. |
 | Dateigröße | Höchstens 32 MB. |

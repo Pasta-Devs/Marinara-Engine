@@ -1,6 +1,6 @@
 # World Maps: configuración, creación y viajes
 
-World Maps le da a tu historia un mapa de lugares que pueden estar unos dentro de otros, como una costa, un pueblo, un distrito y una posada. Funciona en chats de Roleplay y Game. Marinara siempre sabe dónde está el grupo, y la IA usa eso para mantener la coherencia. Para probarlo: instala **World Maps** en **Agent Organizer** (Organizador de agentes), reinicia y sigue el [Inicio rápido](#quick-start).
+World Maps le da a tu historia un mapa de lugares que pueden estar unos dentro de otros, como una costa, un pueblo, un distrito y una posada. Funciona en chats de Roleplay y Game. Marinara siempre sabe dónde está el grupo, y la IA usa eso para mantener la coherencia. Para probarlo: instala **World Maps** en **Agent organizer** (Organizador de agentes), reinicia y sigue el [Inicio rápido](#quick-start).
 
 En lugar de una sola ubicación de texto libre, el mundo es un conjunto de lugares anidados:
 
@@ -51,9 +51,9 @@ Copiar no es vincular. **Use template**, **Add to chat** e **Independent copy** 
 
 ## Inicio rápido
 
-1. Abre **Agents** (Agentes), haz clic en **Agent Organizer** e instala **World Maps**. Reinicia Marinara cuando se te pida, porque el paquete tiene código de servidor.
+1. Abre **Agents** (Agentes), haz clic en **Agent organizer** e instala **World Maps**. Reinicia Marinara cuando se te pida, porque el paquete tiene código de servidor.
 2. Abre un chat de Roleplay o de Game.
-3. Abre **Agents → World Maps** y actívalo para el chat. También puedes activarlo en **Chat Settings → Agents** (Ajustes del chat → Agentes).
+3. Abre **Agents → World Maps** y actívalo para el chat. También puedes activarlo en **Chat settings → Agents** (Ajustes del chat → Agentes).
 4. Crea el mapa con **Use template**, **Create with AI** o **Build manually**. Los chats existentes también pueden importar un archivo de mapa.
 5. Revisa la jerarquía de trabajo, elige una ubicación inicial, activa **Enabled** y haz clic en **Save**.
 6. Abre el **Story map** mientras chateas. Selecciona un lugar, elige **Step by step** (Paso a paso) o **Travel now** (Viajar ahora) y envía tu siguiente mensaje. También puedes indicar el movimiento del grupo en tu mensaje para que Maps pueda validar y aplicar la llegada.
@@ -61,7 +61,7 @@ Copiar no es vincular. **Use template**, **Add to chat** e **Independent copy** 
 
 Aplicar una plantilla, un borrador de IA o un archivo importado solo cambia la copia de trabajo del editor. No afecta a las respuestas hasta que la jerarquía se active y se guarde.
 
-Si no funcionó, consulta [World Maps no aparece en Chat Settings](#world-maps-is-missing-from-chat-settings).
+Si no funcionó, consulta [World Maps no aparece en Chat settings](#world-maps-is-missing-from-chat-settings).
 
 ## Instalar y activar el paquete
 
@@ -69,9 +69,9 @@ La página de World Maps muestra la versión instalada y su estado de preparaci�
 
 ### Roleplay
 
-1. Abre el chat de Roleplay y haz clic en **Chat Settings**.
-2. Activa **Enable Agents**.
-3. En **Tracker Agents**, activa **World Maps**.
+1. Abre el chat de Roleplay y haz clic en **Chat settings**.
+2. Activa **Enable agents**.
+3. En **Tracker agents**, activa **World Maps**.
 4. Abre **Edit world map** o la **World map library**.
 
 La biblioteca se comporta igual dondequiera que la abras. Usa **Add to chat** para una copia independiente de la plantilla, o **Link to chat** para un mundo compartido duradero.
@@ -91,7 +91,7 @@ Después de elegir **Use template**, el selector muestra primero **Shared worlds
 
 Las ubicaciones del recurso que elijas se convierten en el mundo jerárquico inicial. No se usa en su lugar un mapa de Game normal de reserva.
 
-También puedes agregar World Maps a una partida de Game existente más adelante, desde **Chat Settings → Agents**.
+También puedes agregar World Maps a una partida de Game existente más adelante, desde **Chat settings → Agents**.
 
 ## Crear y reutilizar plantillas de mapa
 
@@ -101,15 +101,15 @@ Desde la biblioteca puedes crear una plantilla a mano o con **Create with AI**, 
 
 Cada uso crea una copia de trabajo independiente. Las ediciones posteriores de la plantilla no cambian los chats que ya la copiaron, y las ediciones del chat no cambian la plantilla.
 
-Las plantillas conservan las referencias a ilustraciones de la Global Gallery de toda la cuenta. Cuando usas **Save as template** desde un chat, Maps promociona a la Global Gallery las ilustraciones del chat referenciadas y reutiliza una imagen compartida idéntica cuando existe. Solo se comparten las ilustraciones. Cada mapa aplicado sigue siendo una copia independiente.
+Las plantillas conservan las referencias a ilustraciones de la Global gallery de toda la cuenta. Cuando usas **Save as template** desde un chat, Maps promociona a la Global gallery las ilustraciones del chat referenciadas y reutiliza una imagen compartida idéntica cuando existe. Solo se comparten las ilustraciones. Cada mapa aplicado sigue siendo una copia independiente.
 
 ## Vincular varios chats a un mismo mundo compartido
 
-Usa **Shared worlds** en la World map library cuando varios chats de Roleplay o de Game deban leer la misma jerarquía. Crea un mundo compartido en blanco, importa uno, promociona una plantilla con **Make shared**, o abre un mapa de chat guardado y elige **Make shared**. Esta última opción promociona a la Global Gallery sus ilustraciones de chat referenciadas, crea el mundo compartido y vincula con él el chat original.
+Usa **Shared worlds** en la World map library cuando varios chats de Roleplay o de Game deban leer la misma jerarquía. Crea un mundo compartido en blanco, importa uno, promociona una plantilla con **Make shared**, o abre un mapa de chat guardado y elige **Make shared**. Esta última opción promociona a la Global gallery sus ilustraciones de chat referenciadas, crea el mundo compartido y vincula con él el chat original.
 
 Elige **Link to chat** para conectar el chat que indica el estado de chat de destino de la biblioteca. La ubicación actual y todos los ID de ubicación que ya use el historial de la campaña deben existir en el mundo compartido. Si no, usa **Independent copy** o migra primero el mapa actual del chat a un mundo compartido nuevo.
 
-Los chats vinculados comparten solo la definición del mapa y las ilustraciones de la Global Gallery. No comparten mensajes, ubicaciones actuales, instantáneas de viaje, estado del juego, vínculos con el mapa de Game, conexiones de proveedor ni credenciales.
+Los chats vinculados comparten solo la definición del mapa y las ilustraciones de la Global gallery. No comparten mensajes, ubicaciones actuales, instantáneas de viaje, estado del juego, vínculos con el mapa de Game, conexiones de proveedor ni credenciales.
 
 Las ediciones y los descubrimientos hechos dentro de un chat vinculado se guardan como un borrador sin publicar de ese chat. No cambian el mundo canónico ni los demás chats hasta que elijas **Publish**. También puedes usar **Discard** para descartar el borrador, o **Detach and keep copy** para dejar de compartir y conservar la versión actual del chat. Si el mundo canónico cambia mientras hay un borrador pendiente, Maps informa de un conflicto y exige separar o descartar, en lugar de sobrescribir en silencio cualquiera de las dos versiones.
 
@@ -117,7 +117,7 @@ Al publicar, los editores limpios de chats vinculados almacenados en caché en e
 
 Editar un mundo compartido desde la biblioteca actualiza la definición canónica directamente. El editor de mundos compartidos no ofrece la eliminación permanente de ubicaciones: archívalas para que sus ID estables sigan disponibles. Un chat vinculado tampoco puede eliminar ninguna ubicación de forma permanente hasta que elijas **Detach and keep copy**. Y un mundo compartido no se puede eliminar hasta que todos los chats vinculados se separen o se vuelvan a vincular a otro.
 
-Los mundos compartidos y las plantillas conservan las referencias a ilustraciones de la Global Gallery sin copiar el archivo de imagen a cada chat. Marinara bloquea la eliminación de una imagen de la Global Gallery mientras una plantilla guardada, un mundo compartido, un mapa de chat independiente o el borrador de un chat vinculado sigan haciendo referencia a ella. Quita primero esos enlaces con la ilustración cuando quieras eliminar el recurso en sí.
+Los mundos compartidos y las plantillas conservan las referencias a ilustraciones de la Global gallery sin copiar el archivo de imagen a cada chat. Marinara bloquea la eliminación de una imagen de la Global gallery mientras una plantilla guardada, un mundo compartido, un mapa de chat independiente o el borrador de un chat vinculado sigan haciendo referencia a ella. Quita primero esos enlaces con la ilustración cuando quieras eliminar el recurso en sí.
 
 ## Separar, reemplazar o empezar de cero
 
@@ -185,7 +185,7 @@ Elige un tamaño:
 
 La generación crea un borrador, no un mapa guardado. Busca o despliega la vista previa completa, selecciona ubicaciones y revisa sus rutas, sus descripciones, su memoria privada del modelo y la procedencia de su trasfondo. Usa **Edit prompt**, **Regenerate** o **Discard draft** antes de continuar.
 
-Si el modelo devuelve un JSON completo pero mal formado, World Maps hace un único intento de reparación que solo corrige el formato. La solicitud de reparación indica al modelo que conserve todas las ubicaciones y todos los valores generados y que corrija solo la sintaxis JSON. Una respuesta incompleta no se envía a reparar. En su lugar, Maps te pide que aumentes **Max Output Tokens** en la conexión o que elijas un tamaño de mapa más pequeño antes de volver a intentarlo.
+Si el modelo devuelve un JSON completo pero mal formado, World Maps hace un único intento de reparación que solo corrige el formato. La solicitud de reparación indica al modelo que conserve todas las ubicaciones y todos los valores generados y que corrija solo la sintaxis JSON. Una respuesta incompleta no se envía a reparar. En su lugar, Maps te pide que aumentes **Max output tokens** en la conexión o que elijas un tamaño de mapa más pequeño antes de volver a intentarlo.
 
 Haz clic en **Continue to editor** para un mapa nuevo, o en **Add to working map** para una ampliación. Cuando el historial de la campaña ya hace referencia a ID de ubicación, Maps protege esas referencias permitiendo la ampliación en lugar de un reemplazo total sin relación.
 
@@ -294,7 +294,7 @@ En un mapa con muchos niveles anidados, la barra siempre muestra tu lugar actual
 
 ### Viajes en Game
 
-Game Mode agrega un **Hierarchical world map**. **You are here** marca la ubicación actual de la historia. Explorar, centrar el mapa e inspeccionar no mueven al grupo. Selecciona un lugar, elige **Step by step** o **Travel now** y luego envía el siguiente turno de Game con **Talk to Party** (Hablar con el grupo) y **Talk to GM** (Hablar con el GM) desactivados.
+Game mode agrega un **Hierarchical world map**. **You are here** marca la ubicación actual de la historia. Explorar, centrar el mapa e inspeccionar no mueven al grupo. Selecciona un lugar, elige **Step by step** o **Travel now** y luego envía el siguiente turno de Game con **Talk to party** (Hablar con el grupo) y **Talk to GM** (Hablar con el GM) desactivados.
 
 Cuando el último mensaje del usuario establece la llegada del grupo, la respuesta generada de Game puede emitir el comando oculto que actualiza la ubicación jerárquica. El GM (director del juego), el grupo, el arte de la escena y la referencia de Storyboard (secuencia de viñetas) que corresponda usan entonces los detalles de la ubicación actual.
 
@@ -317,7 +317,7 @@ Las referencias de ubicación y los fondos de los mapas de hijos son independien
 
 | Ilustración | Para qué sirve | ¿Se envía a la generación de imágenes? |
 | --- | --- | --- |
-| **Location reference image** | Ancla la identidad visual del lugar actual exacto. Elige arte del chat o de la Global Gallery compartida, o créalo con IA. | Sí, cuando **Use for Roleplay illustrations and Game storyboards** está activado y la solicitud cumple los requisitos. |
+| **Location reference image** | Ancla la identidad visual del lugar actual exacto. Elige arte del chat o de la Global gallery compartida, o créalo con IA. | Sí, cuando **Use for Roleplay illustrations and Game storyboards** está activado y la solicitud cumple los requisitos. |
 | **Child map background** | Aparece detrás de las ubicaciones hijas movibles de un padre que usa la presentación Map. Cada capa del mapa puede tener su propio fondo. | No. Es solo visual. |
 
 Las referencias de personaje o de persona mantienen la coherencia de las personas que aparecen en la escena. La referencia de ubicación mantiene la coherencia del lugar. Cuando el proveedor lo admite, combinarlas ayuda a mantener coherentes tanto los personajes como los fondos entre imágenes.
@@ -332,7 +332,7 @@ Cada proveedor tiene sus propios límites de imágenes de referencia. Las refere
 
 Selecciona una ubicación en el editor y abre **Location reference image**.
 
-- **Choose artwork** asigna una imagen revisada del chat actual o de la Global Gallery compartida. El selector indica el origen de cada una.
+- **Choose artwork** asigna una imagen revisada del chat actual o de la Global gallery compartida. El selector indica el origen de cada una.
 - **Create with AI** abre un prompt editable de imagen de ambientación y guarda el resultado en la Gallery antes de que decidas si lo usas.
 - **Use for Roleplay illustrations and Game storyboards** controla si la imagen seleccionada participa en las generaciones que cumplen los requisitos.
 
@@ -359,7 +359,7 @@ Al proveedor se envían exactamente los prompts positivo y negativo editados que
 
 ## Personalizar el prompt automático de ilustraciones
 
-Abre **Settings → Images & Video → Prompt Overrides** (Configuración → Imágenes y video → Anulaciones de prompt) y selecciona **Maps location artwork**. Esta es la plantilla global que usa Maps para previsualizar y generar las ilustraciones automáticas de ubicación. Las variables usan la sintaxis `${variableName}` y se pueden insertar desde el editor.
+Abre **Settings → Images & video → Prompt overrides** (Configuración → Imágenes y video → Anulaciones de prompt) y selecciona **Maps location artwork**. Esta es la plantilla global que usa Maps para previsualizar y generar las ilustraciones automáticas de ubicación. Las variables usan la sintaxis `${variableName}` y se pueden insertar desde el editor.
 
 | Variable | Significado |
 | --- | --- |
@@ -372,7 +372,7 @@ Abre **Settings → Images & Video → Prompt Overrides** (Configuración → Im
 | `${locationPath}` | Ruta de navegación completa desde la raíz hasta la ubicación |
 | `${genre}` / `${genreLine}` | Género de Game sin formato o con puntuación; vacío fuera de Game |
 | `${campaignArtStyle}` / `${campaignArtStyleLine}` | Estilo de campaña, solo cuando **Use campaign art style** está activado |
-| `${imageInstructions}` / `${imageInstructionsLine}` | Instrucciones de imagen guardadas en Chat Settings, sin formato o con formato |
+| `${imageInstructions}` / `${imageInstructionsLine}` | Instrucciones de imagen guardadas en Chat settings, sin formato o con formato |
 
 La plantilla integrada usa el prompt de la ubicación exacta más el género, el estilo de campaña y las instrucciones de imagen guardadas, si los hay. A propósito no incluye la descripción del padre ni la ruta completa de forma predeterminada, lo que evita meter a la fuerza un punto de referencia del padre —como una torre— en la imagen de cada hijo o de cada piso.
 
@@ -407,7 +407,7 @@ La página principal **Agents → World Maps** contiene dos sistemas globales de
 - **Generation prompt** es una biblioteca con nombre para Roleplay y Game, pensada para los borradores y las ampliaciones de mapa con IA. Cada chat puede elegir una opción por su cuenta. La vista previa resuelta usa la configuración, los personajes, el trasfondo y el contexto de mapa reales, sin hacer ninguna solicitud al modelo.
 - **Turn prompt insert** controla el texto global de sistema de Roleplay y Game que presenta la ubicación actual durante los turnos normales. Marinara mantiene a su alrededor su propio contenedor `<spatial_context>` y las variables obligatorias.
 
-El **Connection Override** de esa misma página afecta a los borradores y las ampliaciones de mapa con IA. Déjalo vacío para usar la conexión del chat actual. Estos ajustes no reemplazan la anulación **Maps location artwork**, que está aparte, en los ajustes globales de generación.
+El **Connection override** de esa misma página afecta a los borradores y las ampliaciones de mapa con IA. Déjalo vacío para usar la conexión del chat actual. Estos ajustes no reemplazan la anulación **Maps location artwork**, que está aparte, en los ajustes globales de generación.
 
 Estos controles están pensados para personalización avanzada. Conserva las variables obligatorias y usa las vistas previas resueltas antes de guardar.
 
@@ -440,7 +440,7 @@ Después de revisar el resultado previsto, elige la estrategia general de import
 
 Después de importar, Maps enumera los lorebooks concretos que reutilizó y los que creó. Las copias creadas permanecen en la biblioteca de Lorebooks aunque más adelante se elimine el mapa. La vista principal de Lorebooks se actualiza de inmediato.
 
-Las ilustraciones incluidas también se restauran y sus enlaces de imagen se reasignan. Las ilustraciones propias del chat vuelven a la Gallery del chat de destino. Las ilustraciones compartidas se reutilizan desde la Global Gallery cuando la misma imagen ya existe, o se agregan allí una sola vez cuando una plantilla o una referencia compartida la necesita.
+Las ilustraciones incluidas también se restauran y sus enlaces de imagen se reasignan. Las ilustraciones propias del chat vuelven a la Gallery del chat de destino. Las ilustraciones compartidas se reutilizan desde la Global gallery cuando la misma imagen ya existe, o se agregan allí una sola vez cuando una plantilla o una referencia compartida la necesita.
 
 Revisa el mapa importado y haz clic en **Save** para que pase a tener autoridad. Importar no guarda de inmediato. Una exportación **Map only** puede conservar la procedencia legible del trasfondo y los vínculos de ID exactos existentes, pero no puede recrear lorebooks ni entradas eliminados, porque su contenido no está en el archivo.
 
@@ -462,9 +462,9 @@ La eliminación permanente quita la ubicación del borrador de trabajo y limpia 
 
 <a id="world-maps-is-missing-from-chat-settings"></a>
 
-### World Maps no aparece en Chat Settings
+### World Maps no aparece en Chat settings
 
-Instala el paquete y reinicia Marinara. El chat debe ser de Roleplay o de Game. Activa **Enable Agents** y luego activa **World Maps** en **Tracker Agents**.
+Instala el paquete y reinicia Marinara. El chat debe ser de Roleplay o de Game. Activa **Enable agents** y luego activa **World Maps** en **Tracker agents**.
 
 ### Add to chat o Link to chat no aparecen en la biblioteca de mundos
 
@@ -484,9 +484,9 @@ Crea al menos una ubicación activa y marca una ubicación inicial activa. Corri
 
 ### La generación de mapas con IA no está disponible o falla
 
-- Asegúrate de que el chat o el **Connection Override** de la página de World Maps tengan una conexión de modelo de lenguaje que funcione.
+- Asegúrate de que el chat o el **Connection override** de la página de World Maps tengan una conexión de modelo de lenguaje que funcione.
 - Guarda o descarta los cambios del editor antes de volver a abrir el constructor de IA. Para una ampliación, elige un objetivo activo. Para una generación basada en trasfondo, selecciona al menos un lorebook activado y no excluido.
-- Si Maps indica que la respuesta terminó antes de que el JSON estuviera completo, aumenta **Max Output Tokens** en la conexión o elige un tamaño de mapa más pequeño. Maps no repara las respuestas incompletas.
+- Si Maps indica que la respuesta terminó antes de que el JSON estuviera completo, aumenta **Max output tokens** en la conexión o elige un tamaño de mapa más pequeño. Maps no repara las respuestas incompletas.
 - Si Maps informa de un JSON mal formado, ya hizo un intento de reparación solo de sintaxis. Vuelve a intentarlo. Si el modelo sigue fallando, usa otra conexión u otro modelo.
 
 ### La ubicación actual no siguió a un mensaje
@@ -503,7 +503,7 @@ El mapa o la ubicación actual cambiaron después de que pusieras el viaje en co
 
 ### El viaje paso a paso no avanza
 
-Cada mensaje que envías mueve al grupo una parada, y después la barra **Story location** muestra la **Next stop**. La regeneración, la continuación y la generación guiada no envían un mensaje nuevo, así que no mueven al grupo. En Game, un mensaje enviado con **Talk to Party** o **Talk to GM** activado no usa el viaje en cola. Desactívalo y vuelve a enviar. Si un mensaje enviado no hace avanzar el viaje, cancélalo y vuelve a elegir el destino desde la ubicación actual. Si la ubicación guardada es incorrecta, usa **Set current story location** y **Save**, lo que borra el viaje en cola.
+Cada mensaje que envías mueve al grupo una parada, y después la barra **Story location** muestra la **Next stop**. La regeneración, la continuación y la generación guiada no envían un mensaje nuevo, así que no mueven al grupo. En Game, un mensaje enviado con **Talk to party** o **Talk to GM** activado no usa el viaje en cola. Desactívalo y vuelve a enviar. Si un mensaje enviado no hace avanzar el viaje, cancélalo y vuelve a elegir el destino desde la ubicación actual. Si la ubicación guardada es incorrecta, usa **Set current story location** y **Save**, lo que borra el viaje en cola.
 
 ### Este chat debería usar un mapa completamente distinto
 
@@ -515,8 +515,8 @@ Ningún camino de padres e hijos activos y enlaces directos disponibles conecta 
 
 ### Los prompts automáticos de ilustraciones incluyen material no deseado
 
-- El género de Game aparece siempre: abre **Settings → Images & Video → Prompt Overrides → Maps location artwork**, quita `${genreLine}` y guarda.
-- El estilo de campaña aparece cuando debería estar desactivado: revisa **Chat Settings → Illustrator → Use campaign art style**. Cuando está desactivado, `${campaignArtStyle}` y `${campaignArtStyleLine}` quedan vacíos.
+- El género de Game aparece siempre: abre **Settings → Images & video → Prompt overrides → Maps location artwork**, quita `${genreLine}` y guarda.
+- El estilo de campaña aparece cuando debería estar desactivado: revisa **Chat settings → Illustrator → Use campaign art style**. Cuando está desactivado, `${campaignArtStyle}` y `${campaignArtStyleLine}` quedan vacíos.
 - Un punto de referencia del padre aparece en la imagen de cada hijo: evita `${parentLocationDescription}` y `${locationPath}` en la plantilla salvo que hagan falta.
 - El prompt negativo tiene texto inesperado: edita el campo negativo antes de confirmar y luego revisa el ajuste global de imagen negativa. La plantilla de Maps solo construye el prompt positivo.
 
@@ -538,5 +538,5 @@ Comprueba que la entrada esté adjunta a la ubicación actual exacta y que la en
 - [Referencia de agentes descargables](built-in-agents.md)
 - [Descripción general de los lorebooks](../lorebooks/overview.md)
 - [Modo Roleplay: primeros pasos](../roleplay/getting-started.md)
-- [Game Mode: primeros pasos](../game/getting-started.md)
-- [Game Mode: Mapa, tiempo y clima](../game/map-time-weather.md)
+- [Game mode: primeros pasos](../game/getting-started.md)
+- [Game mode: Mapa, tiempo y clima](../game/map-time-weather.md)

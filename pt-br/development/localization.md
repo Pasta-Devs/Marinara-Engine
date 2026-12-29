@@ -6,7 +6,7 @@ criado por você, o conteúdo gerado no chat, os identificadores, os valores de 
 O inglês é o idioma canônico e também a alternativa usada em tempo de execução. Quando falta uma tradução da comunidade, a tela mostra o
 texto em inglês, e não a chave de tradução nem um controle vazio.
 
-O idioma da interface se escolhe na seção **Settings → General → App Behavior → Language** (Configurações). Uma instalação nova também pergunta uma vez, em uma tela própria antes do tour. A escolha muda
+O idioma da interface se escolhe na seção **Settings → General → App behavior → Language** (Configurações). Uma instalação nova também pergunta uma vez, em uma tela própria antes do tour. A escolha muda
 os controles e as explicações do Marinara, não os prompts enviados ao modelo, o conteúdo criado por você nem as mensagens do chat. Ao selecionar um idioma diferente do inglês, o pacote é baixado se necessário. **Refresh language pack** (atualizar o pacote de idioma) busca novas traduções. Os pacotes baixados ficam em `DATA_DIR/ui-packs` e funcionam offline. Se um download falhar, o idioma atual e o pacote instalado permanecem intactos. Os pacotes nunca são baixados automaticamente na inicialização ou atualização.
 
 ## Idiomas de interface com suporte

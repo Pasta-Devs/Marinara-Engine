@@ -26,15 +26,15 @@ Tes scripts globaux se trouvent dans l'onglet **Regexes** (regex) du panneau **P
 
 1. Ouvre **Presets → Regexes** depuis la barre du haut.
 2. Clique sur **Add** (ajouter). L'éditeur complet s'ouvre.
-3. Saisis un nom en haut. Un nouveau script s'appelle "New Regex Script".
-4. Dans **Find Pattern (Regex)** (motif recherché), saisis `\*([^*]+)\*` (voir [Champs de l'éditeur](#editor-fields)).
-5. Dans **Replace With** (texte de remplacement), saisis `$1`.
-6. Dans **Apply To** (appliquer à), laisse **AI Output** sélectionné. Le mode d'application par défaut, **Only Display**, est le choix sûr (voir [Choisir où un script s'applique](#choose-where-a-script-runs)).
-7. Colle `*She smiles* Hello there.` dans **Live Test** (test en direct). **Result:** devrait afficher `She smiles Hello there.`
+3. Saisis un nom en haut. Un nouveau script s'appelle "New regex script".
+4. Dans **Find pattern (regex)** (motif recherché), saisis `\*([^*]+)\*` (voir [Champs de l'éditeur](#editor-fields)).
+5. Dans **Replace with** (texte de remplacement), saisis `$1`.
+6. Dans **Apply to** (appliquer à), laisse **AI output** sélectionné. Le mode d'application par défaut, **Only display**, est le choix sûr (voir [Choisir où un script s'applique](#choose-where-a-script-runs)).
+7. Colle `*She smiles* Hello there.` dans **Live test** (test en direct). **Result:** devrait afficher `She smiles Hello there.`
 8. Clique sur **Save** (enregistrer). Une mention verte **Saved** apparaît un instant.
 9. Vérifie dans un chat : quand une réponse de l'IA contient du texte entre astérisques, les astérisques ne s'affichent plus.
 
-Si ça n'a pas marché : une erreur rouge sous **Find Pattern (Regex)** bloque l'enregistrement. Le motif est invalide ou dangereux ; voir [Sécurité et performances](#safety-and-performance).
+Si ça n'a pas marché : une erreur rouge sous **Find pattern (regex)** bloque l'enregistrement. Le motif est invalide ou dangereux ; voir [Sécurité et performances](#safety-and-performance).
 
 <a id="manage-your-scripts"></a>
 
@@ -48,7 +48,7 @@ Pour trouver un script, saisis du texte dans **Search regexes** (rechercher des 
 
 ### Organiser les scripts en dossiers
 
-1. Clique sur **New Folder** (nouveau dossier) et nomme le dossier.
+1. Clique sur **New folder** (nouveau dossier) et nomme le dossier.
 2. Clique sur l'icône de dossier dans la ligne d'un script pour ouvrir **Move to folder** (déplacer vers un dossier).
 3. Choisis le dossier. Pour sortir un script d'un dossier, choisis **No folder (top level)** (aucun dossier, premier niveau).
 
@@ -68,11 +68,11 @@ Les dossiers regroupent les scripts sans changer leur ordre d'exécution. Clique
 
 ## Champs de l'éditeur
 
-### Find Pattern (Regex)
+### Find pattern (regex)
 
 Le motif de recherche. N'écris que le motif, sans barre oblique au début ni à la fin. Le texte indicatif montre un exemple : `\*([^*]+)\*`.
 
-### Replace With
+### Replace with
 
 Le texte qui remplace chaque correspondance. Laisse-le vide pour supprimer la correspondance. Réutilise le texte capturé avec `$1`, `$2`, et ainsi de suite. `$0`, `$&` et `{{match}}` réinsèrent la correspondance entière, comme dans SillyTavern. Ces changements de casse fonctionnent devant une capture :
 
@@ -85,7 +85,7 @@ Le texte qui remplace chaque correspondance. Laisse-le vide pour supprimer la co
 
 Une barre oblique inverse littérale, comme dans un chemin Windows du type `C:\Users`, est conservée telle quelle.
 
-### Regex Flags
+### Regex flags
 
 Des boutons à activer ou désactiver, qui changent la façon dont le motif trouve les correspondances. Un nouveau script démarre avec `g` et `i` activés.
 
@@ -97,7 +97,7 @@ Des boutons à activer ou désactiver, qui changent la façon dont le motif trou
 | `s` | dotAll : `.` correspond aussi aux caractères de saut de ligne |
 | `u`, `y`, `d` | Unicode, sticky et match indices, pour des cas particuliers |
 
-### Trim Strings
+### Trim strings
 
 Une liste facultative de chaînes simples à retirer. Clique sur **Ajouter une chaîne à retirer** pour ajouter une ligne, et sur le bouton **X** pour en enlever une. Sers-t'en pour un texte fixe plus simple à taper qu'à décrire par un motif.
 
@@ -108,45 +108,45 @@ Dès qu'un script contient une chaîne à retirer, **Retirer de** détermine où
 
 Les scripts importés de SillyTavern utilisent **Texte correspondant**. Si un ancien script importé retire trop de texte, voir [Anciens scripts et messages](#older-scripts-and-messages).
 
-### Live Test
+### Live test
 
-Colle un texte d'exemple : le résultat s'affiche sous **Result:**. **Live Test** ne vérifie que la recherche, le remplacement et le retrait de chaînes. Essaie le script dans un chat pour vérifier le placement, la pause du dossier, les interrupteurs des scripts, la portée par personnage ou la profondeur. Tu peux utiliser des macros comme `{{user}}` et `{{char}}` dans le motif, le remplacement et les chaînes à retirer. Dans **Live Test**, elles prennent des valeurs d'exemple. Voir [Macros](../prompts/macros.md).
+Colle un texte d'exemple : le résultat s'affiche sous **Result:**. **Live test** ne vérifie que la recherche, le remplacement et le retrait de chaînes. Essaie le script dans un chat pour vérifier le placement, la pause du dossier, les interrupteurs des scripts, la portée par personnage ou la profondeur. Tu peux utiliser des macros comme `{{user}}` et `{{char}}` dans le motif, le remplacement et les chaînes à retirer. Dans **Live test**, elles prennent des valeurs d'exemple. Voir [Macros](../prompts/macros.md).
 
 <a id="choose-where-a-script-runs"></a>
 
 ## Choisir où un script s'applique
 
-### Apply To
+### Apply to
 
 **Appliquer à** détermine de quel côté du chat le script s'exécute. Garde au moins une option sélectionnée. Tu peux choisir les deux.
 
-- **AI Output** : s'applique aux réponses de l'IA avant leur affichage.
-- **User Input** : s'applique à tes messages avant leur envoi.
+- **AI output** : s'applique aux réponses de l'IA avant leur affichage.
+- **User input** : s'applique à tes messages avant leur envoi.
 
-### Apply Mode
+### Apply mode
 
-**Apply Mode** (mode d'application) se trouve dans **Advanced Options** (options avancées). Il détermine ce que la réécriture modifie. Un nouveau script démarre sur **Only Display**.
+**Apply mode** (mode d'application) se trouve dans **Advanced options** (options avancées). Il détermine ce que la réécriture modifie. Un nouveau script démarre sur **Only display**.
 
-- **Only Display** : change ce que tu vois dans le chat. Le message enregistré et le contexte que le modèle reçoit ensuite restent les mêmes. C'est le plus sûr pour soigner l'apparence d'une réponse.
-- **Only Prompt** : change ce que reçoit le modèle, que montre aussi l'aperçu du prompt. L'affichage et le message enregistré restent les mêmes. Sers-t'en pour retirer quelque chose que le modèle n'arrête pas de recopier.
+- **Only display** : change ce que tu vois dans le chat. Le message enregistré et le contexte que le modèle reçoit ensuite restent les mêmes. C'est le plus sûr pour soigner l'apparence d'une réponse.
+- **Only prompt** : change ce que reçoit le modèle, que montre aussi l'aperçu du prompt. L'affichage et le message enregistré restent les mêmes. Sers-t'en pour retirer quelque chose que le modèle n'arrête pas de recopier.
 - **Both** : change l'affichage et le texte du prompt.
 
 Les scripts **Saisie de l'utilisateur** fonctionnent comme sur les réponses de l'IA, comme dans SillyTavern. Un script **Affichage uniquement** change l'apparence de ton message dans le chat, et le message est enregistré tel que tu l'as saisi. **Les deux** change aussi ce que reçoit le modèle, et **Prompt uniquement** ne change que cela. Les messages importés de SillyTavern sont enregistrés tels qu'ils ont été saisis, donc les scripts s'y appliquent.
 
-### Execution Order et Depth Range
+### Execution order et Depth range
 
-Les deux se trouvent dans **Advanced Options**.
+Les deux se trouvent dans **Advanced options**.
 
-- **Execution Order** (ordre d'exécution) est un nombre. Les plus petits nombres passent en premier, ce qui compte quand plusieurs scripts peuvent correspondre au même texte. Un nouveau script démarre à 0, et l'application attribue le prochain nombre libre à l'enregistrement. Pour changer l'ordre depuis le panneau, voir [Organiser les scripts en dossiers](#organize-scripts-in-folders).
-- **Depth Range** (plage de profondeur) limite jusqu'où un script remonte, avec **Min** et **Max**. Le message le plus récent est à la profondeur 0, le précédent à la profondeur 1, et ainsi de suite. Laisse les deux vides pour agir à n'importe quelle profondeur. L'enregistrement est bloqué si **Min** est supérieur à **Max**.
+- **Execution order** (ordre d'exécution) est un nombre. Les plus petits nombres passent en premier, ce qui compte quand plusieurs scripts peuvent correspondre au même texte. Un nouveau script démarre à 0, et l'application attribue le prochain nombre libre à l'enregistrement. Pour changer l'ordre depuis le panneau, voir [Organiser les scripts en dossiers](#organize-scripts-in-folders).
+- **Depth range** (plage de profondeur) limite jusqu'où un script remonte, avec **Min** et **Max**. Le message le plus récent est à la profondeur 0, le précédent à la profondeur 1, et ainsi de suite. Laisse les deux vides pour agir à n'importe quelle profondeur. L'enregistrement est bloqué si **Min** est supérieur à **Max**.
 
 ### Chats de groupe
 
-Ceci s'applique à **Only Prompt** et **Both** dans un chat **Roleplay** en mode de groupe **Individual** (réponses individuelles).
+Ceci s'applique à **Only prompt** et **Both** dans un chat **Roleplay** en mode de groupe **Individual** (réponses individuelles).
 
 - Le placement suit le personnage qui reçoit le prompt.
-- Tes messages et ceux des autres personnages comptent comme **User Input**.
-- Les propres réponses du personnage qui répond comptent comme **AI Output**, y compris ses réponses précédentes du même tour de groupe.
+- Tes messages et ceux des autres personnages comptent comme **User input**.
+- Les propres réponses du personnage qui répond comptent comme **AI output**, y compris ses réponses précédentes du même tour de groupe.
 - Les limites par personnage décident toujours qui reçoit le prompt réécrit. Un narrateur exclu d'un script qui masque les pensées conserve les pensées d'origine.
 
 <a id="limit-a-script-to-one-character"></a>
@@ -155,16 +155,16 @@ Ceci s'applique à **Only Prompt** et **Both** dans un chat **Roleplay** en mode
 
 Un script peut appartenir à des personnages précis au lieu de s'appliquer partout. Il y a deux façons de faire.
 
-- Dans l'éditeur, active **Specific Characters** (personnages précis) dans l'encadré **Apply To** et choisis un ou plusieurs personnages. Quand l'interrupteur est désactivé, le script "Applies to all characters". Quand il est activé, choisis au moins un personnage.
+- Dans l'éditeur, active **Specific characters** (personnages précis) dans l'encadré **Apply to** et choisis un ou plusieurs personnages. Quand l'interrupteur est désactivé, le script "Applies to all characters". Quand il est activé, choisis au moins un personnage.
 - Depuis le personnage : ouvre le personnage, va dans la section **Prompts et scripts** et repère **Scripts regex**. Elle ne liste que les scripts de ce personnage et dispose de ses propres boutons **Créer une regex**, d'import et d'export. Enregistre d'abord le personnage, sinon elle indique qu'elle ne peut pas encore ajouter de scripts.
 
-Ouvrir l'éditeur complet depuis cet encadré fait quitter le Character Editor (éditeur de personnage). Si le personnage comporte des modifications non enregistrées, l'application t'avertit d'abord.
+Ouvrir l'éditeur complet depuis cet encadré fait quitter le Character editor (éditeur de personnage). Si le personnage comporte des modifications non enregistrées, l'application t'avertit d'abord.
 
 <a id="the-per-chat-scoped-regex-scripts-setting"></a>
 
-### Le réglage Scoped Regex Scripts, chat par chat
+### Le réglage Scoped regex scripts, chat par chat
 
-Les scripts limités à un personnage ne s'exécutent pas d'eux-mêmes dans tous les chats. Un réglage propre à chaque chat les commande. Ouvre **Chat Settings** (réglages du chat). La section **Scoped Regex Scripts** (scripts regex à portée limitée) n'apparaît que si au moins un personnage de ce chat possède des scripts limités.
+Les scripts limités à un personnage ne s'exécutent pas d'eux-mêmes dans tous les chats. Un réglage propre à chaque chat les commande. Ouvre **Chat settings** (réglages du chat). La section **Scoped regex scripts** (scripts regex à portée limitée) n'apparaît que si au moins un personnage de ce chat possède des scripts limités.
 
 | Mode | Ce qui se passe |
 | --- | --- |
@@ -176,7 +176,7 @@ Les scripts limités à un personnage ne s'exécutent pas d'eux-mêmes dans tous
 
 - Définis-le comme valeur par défaut du preset.
 - Enregistre-le dans ton [profil de réglages par défaut](../chats/settings-profiles.md#choosing-the-default-profile).
-- Choisis-le, puis clique sur l'étoile de disposition favorite près de **Reset View** (réinitialiser la vue). Voir [Choisir une disposition pour les nouveaux chats](../chats/windows-and-layouts.md#choose-a-layout-for-new-chats).
+- Choisis-le, puis clique sur l'étoile de disposition favorite près de **Reset view** (réinitialiser la vue). Voir [Choisir une disposition pour les nouveaux chats](../chats/windows-and-layouts.md#choose-a-layout-for-new-chats).
 
 Sous les modes, le panneau liste les scripts limités de chaque personnage, avec un interrupteur pour chacun. Cet interrupteur appartient au script lui-même : il le modifie donc dans tous les chats. Le mode commande les scripts côté affichage. Les scripts côté prompt suivent toujours le personnage qui génère la réponse.
 
@@ -202,9 +202,9 @@ Marinara lit les scripts regex intégrés à une fiche de personnage SillyTavern
 - **Character only** (par défaut) : les scripts restent limités à ce personnage.
 - **Global** : Les scripts vont dans **Presets → Regexes** et peuvent s'exécuter dans plusieurs chats.
 
-Ce choix apparaît dans la fenêtre d'import d'un personnage seul et dans l'import groupé **Import from SillyTavern Folder** (importer depuis un dossier SillyTavern). Les scripts dont le motif est vide, ou dont le motif échoue au contrôle de sécurité, sont ignorés. Pour importer un simple fichier JSON de scripts, clique sur **Import / Export** (importer / exporter) dans **Regexes**, puis sur **Import** (importer). Voir [Importer depuis SillyTavern](../data/importing-from-sillytavern.md).
+Ce choix apparaît dans la fenêtre d'import d'un personnage seul et dans l'import groupé **Import from SillyTavern folder** (importer depuis un dossier SillyTavern). Les scripts dont le motif est vide, ou dont le motif échoue au contrôle de sécurité, sont ignorés. Pour importer un simple fichier JSON de scripts, clique sur **Import / Export** (importer / exporter) dans **Regexes**, puis sur **Import** (importer). Voir [Importer depuis SillyTavern](../data/importing-from-sillytavern.md).
 
-**Export regexes to JSON**, dans **More actions** (**…**), enregistre tous les scripts globaux dans un seul fichier. Pour n'en enregistrer que certains, clique sur **Import / Export**, puis sur **Export** (exporter), ou utilise **Export** pendant la sélection. Un export de regex en JSON conserve les réglages de chaque script. Utilise **Export Profile** avec **Marinara Native** pour conserver aussi le classement par dossier et les réglages de pause. Voir [Exporter un profil](../data/backup-and-restore.md#export-a-profile). Les scripts importés depuis un fichier JSON de regex apparaissent au premier niveau. Déplace-les dans un dossier après l'import.
+**Export regexes to JSON**, dans **More actions** (**…**), enregistre tous les scripts globaux dans un seul fichier. Pour n'en enregistrer que certains, clique sur **Import / Export**, puis sur **Export** (exporter), ou utilise **Export** pendant la sélection. Un export de regex en JSON conserve les réglages de chaque script. Utilise **Export profile** avec **Marinara native** pour conserver aussi le classement par dossier et les réglages de pause. Voir [Exporter un profil](../data/backup-and-restore.md#export-a-profile). Les scripts importés depuis un fichier JSON de regex apparaissent au premier niveau. Déplace-les dans un dossier après l'import.
 
 ### Remplacer un ensemble de scripts regex
 
@@ -235,7 +235,7 @@ Si tu vois ce message, raccourcis et simplifie le motif. Évite ces formes :
 
 Une répétition simple comme `a+` ou `(a+)`, ou un seul joker large comme un unique `.*`, ne pose pas de problème.
 
-Quand un script modifie le texte que reçoit le modèle, même un motif sûr a une limite de durée sur un long message. Si un script prend trop de temps sur un message, l'application saute ce script pour ce message uniquement. Le script reste activé et réessaie au message suivant. Teste d'abord un nouveau motif dans **Live Test** sur un court texte d'exemple.
+Quand un script modifie le texte que reçoit le modèle, même un motif sûr a une limite de durée sur un long message. Si un script prend trop de temps sur un message, l'application saute ce script pour ce message uniquement. Le script reste activé et réessaie au message suivant. Teste d'abord un nouveau motif dans **Live test** sur un court texte d'exemple.
 
 <a id="older-scripts-and-messages"></a>
 

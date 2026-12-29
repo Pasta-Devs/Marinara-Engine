@@ -41,7 +41,7 @@ Aktueller Inhalt:
 - `schemas`: Zod-Schemas für persistierte und gemeinsam genutzte Entitäten.
 - `constants`: Anbieter, Standardwerte, Chat-Modi, Modelllisten, Agent-Prompts.
 - `utils`: reine Helfer, etwa für Makro-Expansion, XML-Wrapping und Musikbewertung.
-- `features`: Agent-Manifeste und -Registry, Function-Call-Definitionen, Ordner-Pakete, Vertrag und Registry der Engine für Zug-Spiele (die Spiele selbst stammen aus optionalen Paketen), die Game Mode-Regelsätze und ihr Kampf (`rulesets`, `ruleset-combat`, `tactical-combat` und die `combat-*`-Dateien) sowie in `world` der Weltgenerator mit seinen Share-Dateien (Setting-Kits, Welten, Tile-, Board- und Kreaturenpakete). Die Dateien `marinara-*.ts` (`ai`, `bestiary`, `bestiary-threat`, `classes`, `combat`, `items`, `loot`, `party`) enthalten die reinen Daten und Berechnungen von Classic Marinara, dem eigenen Regelsatz der Engine.
+- `features`: Agent-Manifeste und -Registry, Function-Call-Definitionen, Ordner-Pakete, Vertrag und Registry der Engine für Zug-Spiele (die Spiele selbst stammen aus optionalen Paketen), die Game mode-Regelsätze und ihr Kampf (`rulesets`, `ruleset-combat`, `tactical-combat` und die `combat-*`-Dateien) sowie in `world` der Weltgenerator mit seinen Share-Dateien (Setting-Kits, Welten, Tile-, Board- und Kreaturenpakete). Die Dateien `marinara-*.ts` (`ai`, `bestiary`, `bestiary-threat`, `classes`, `combat`, `items`, `loot`, `party`) enthalten die reinen Daten und Berechnungen von Classic Marinara, dem eigenen Regelsatz der Engine.
 
 Regeln:
 
@@ -59,20 +59,20 @@ Aktueller Aufbau der obersten Ebene:
 - `components/layout`: App-Hülle, Seitenleisten, obere Leiste, Modal-Renderer.
 - `components/ui`: wiederverwendbare UI-Bausteine.
 - `components/chat`: gemischt – allgemeine Chat-, Conversation-, Roleplay-, Szenen-, Sprite- und Begegnungs-UI.
-- `components/game`: Oberfläche und Panels des Game Mode.
+- `components/game`: Oberfläche und Panels des Game mode.
 - `components/panels`, `components/modals`, Entitäts-Editoren: Einstellungen und Ressourcenverwaltung.
 - `features`: herausgelöste Feature-Module, derzeit die Abschnitte der Chat-Einstellungen, Teile des Tracker-Panels, der Mehrspielermodus sowie Vertrag, Einrichtung, Bühne und Renderer der Avatar-Agenten (`features/avatars`).
 - `hooks`: React-Query-Hooks und Laufzeit-Hooks für die meisten API-Features.
 - `lib`: Browser- und Client-Helfer. Hier mischen sich aktuell allgemeine Helfer mit modusspezifischen Game-Helfern.
-- `stores`: Zustand-Stores für UI, Chat-Laufzeit, Agenten, Spielzustand, Game Mode, Assets, Sidecar, Übersetzung, Galerie, Begegnungen, Kampf- und Roleplay-Bogenansichten sowie Conversation-Spiele.
+- `stores`: Zustand-Stores für UI, Chat-Laufzeit, Agenten, Spielzustand, Game mode, Assets, Sidecar, Übersetzung, Galerie, Begegnungen, Kampf- und Roleplay-Bogenansichten sowie Conversation-Spiele.
 - `styles`: globales Stylesheet und Theme-spezifisches CSS.
 
 Wichtige Überschneidungen im aktuellen Stand:
 
-- `components/game` importiert aus `components/chat` gemeinsam genutzte UI-Bausteine wie Wettereffekte, die Einblendung angehefteter Bilder sowie die Chat-Werkzeugleiste und ihre Bedienfenster. Die Galerie liegt in den Chat-Einstellungen (`features/chat-settings/ChatGalleryPanel.tsx`). Der Game Mode übergibt ihr seine Bilder über `hooks/use-chat-gallery-actions.ts`.
+- `components/game` importiert aus `components/chat` gemeinsam genutzte UI-Bausteine wie Wettereffekte, die Einblendung angehefteter Bilder sowie die Chat-Werkzeugleiste und ihre Bedienfenster. Die Galerie liegt in den Chat-Einstellungen (`features/chat-settings/ChatGalleryPanel.tsx`). Der Game mode übergibt ihr seine Bilder über `hooks/use-chat-gallery-actions.ts`.
 - `components/chat` importiert Spielzustand und Begegnungszustand für Roleplay-Features.
 - `hooks/use-generate.ts` fasst Chat-Zustand, Agent-Zustand, Spielzustand, Game-Mode-Zustand, Sidecar-Zustand, den Zustand des Tracker-Backfills und UI-Einstellungen an.
-- Die Helfer `lib/game-*` gehören allein zum Game Mode, liegen aber neben den globalen Helfern.
+- Die Helfer `lib/game-*` gehören allein zum Game mode, liegen aber neben den globalen Helfern.
 
 ### packages/server
 
@@ -81,16 +81,16 @@ Fastify-API, dateinativer Speicher und Anbieter-Integrationen. Aktuell sind es m
 Aktueller Aufbau der obersten Ebene:
 
 - `app.ts`, `index.ts`, `core-startup.ts`: App-Factory, Bootstrap, statische Auslieferung, Hydration des Dateispeichers und Seeder.
-- `routes`: viele Routen-Dateien. Die meisten sind schlanke CRUD-APIs. `game.routes.ts` enthält die Orchestrierungs-Routen für Game Mode, deren Handler in `services/game` liegen; Assets, Board-Packs, Kreaturen-Packs, Inventar, Regelsätze, Kachelpakete und Welten sind in benachbarte Dateien `game-*.routes.ts` ausgelagert. `generate.routes.ts` registriert die Generierungs-Routen, und `services/generation/run-generation.ts` führt jede Generierung aus. Im Ordner `routes/generate/` liegen die bisher aus dem Generierungspfad herausgelösten Teile, darunter die Token-Ausgabekette (`generation-stream-output.ts`), die Tool-Aufrufrunden (`tool-rounds.ts`), das Parsen von Antwortbefehlen und die Textbereinigung sowie das Speichern der Antwort (`save-generated-reply.ts`).
+- `routes`: viele Routen-Dateien. Die meisten sind schlanke CRUD-APIs. `game.routes.ts` enthält die Orchestrierungs-Routen für Game mode, deren Handler in `services/game` liegen; Assets, Board-Packs, Kreaturen-Packs, Inventar, Regelsätze, Kachelpakete und Welten sind in benachbarte Dateien `game-*.routes.ts` ausgelagert. `generate.routes.ts` registriert die Generierungs-Routen, und `services/generation/run-generation.ts` führt jede Generierung aus. Im Ordner `routes/generate/` liegen die bisher aus dem Generierungspfad herausgelösten Teile, darunter die Token-Ausgabekette (`generation-stream-output.ts`), die Tool-Aufrufrunden (`tool-rounds.ts`), das Parsen von Antwortbefehlen und die Textbereinigung sowie das Speichern der Antwort (`save-generated-reply.ts`).
 - `services/storage`: Storage-Fassade für Chats, Charaktere, Prompts, Lorebooks, Einstellungen, Assets, Themes und Spielzustand.
 - `services/llm`: Anbieter-Registry, Basisvertrag für Anbieter, OpenAI-kompatible Anbieter, Brücke zum lokalen Sidecar.
-- `services/prompt`: gemeinsame Prompt-Zusammenstellung für die Generierung außerhalb des Game Mode.
+- `services/prompt`: gemeinsame Prompt-Zusammenstellung für die Generierung außerhalb des Game mode.
 - `services/conversation`: Zeitpläne, autonome Nachrichten, Awareness, Conversation-Profile, Verarbeitung von Conversation-Befehlen.
 - `services/game`: GM-Prompts, Würfel, Kampf, Zustandsautomat, Party-Prompts, Karten, Wetter, Zeit, Sitzungen, Checkpoints, Reputation, Assets.
 - `services/sidecar`: Modellverwaltung, Szenenanalyse, Nachbearbeitung von Szenen.
 - `platform/local-models`: lokale Laufzeit mit Modell-Downloads, Installation der Laufzeiten, Modellprozessen und Worker-Threads.
 - `services/agents`: Ausführung von Agenten und Wissens-Routing.
-- Feature-Grundlagen: `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall.ts`, `services/capability-packages` (optionale Agentenpakete), `services/multiplayer`, `services/extensions` (Personal Extensions), `services/decision`, `services/spatial-context` (hierarchische Karten), `services/knowledge`, `services/backup`, `services/updates`, `services/roleplay`, `services/features` (Funktionsschalter), `services/avatars` (Speicherung und Generierung der Avatar-Modelle sowie der Emotionsklassifikator für die Avatar-Agenten), `speech-to-text.service.ts` und `discord-webhook.ts`.
+- Feature-Grundlagen: `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall.ts`, `services/capability-packages` (optionale Agentenpakete), `services/multiplayer`, `services/extensions` (Personal extensions), `services/decision`, `services/spatial-context` (hierarchische Karten), `services/knowledge`, `services/backup`, `services/updates`, `services/roleplay`, `services/features` (Funktionsschalter), `services/avatars` (Speicherung und Generierung der Avatar-Modelle sowie der Emotionsklassifikator für die Avatar-Agenten), `speech-to-text.service.ts` und `discord-webhook.ts`.
 - `bin/mari.ts`: das Kommandozeilenwerkzeug `mari` (einziger `bin`-Eintrag des Pakets), das mit einem laufenden lokalen Server kommuniziert.
 - `assets/`: mitgelieferte Serverdaten wie Standardhintergründe, Standardspielressourcen, Board-Pakete, Weltkartenkacheln, Mari-Skills, das Claude-Code-Plugin, Lockfiles für Laufzeitanforderungen und das Skript zum Ausführen persönlicher Erweiterungen.
 - `db/schema`: Definitionen der Dateitabellen für die Daten unter `DATA_DIR/storage`.
@@ -102,7 +102,7 @@ Wichtige Überschneidungen im aktuellen Stand:
 - Routen importieren Storage-, LLM-, Prompt-, Lorebook-, Game-, Sidecar- und Feature-Services direkt.
 - `services/generation/run-generation.ts` führt für `generate.routes.ts` den Hauptpfad der Generierung für Conversation und Roleplay aus und dazu die Agent-Pipeline.
 - `services/game` steuert die Game-Orchestrierung und greift zusätzlich in LLM, Sidecar, Lorebook, Bild, Storage und das Verhalten des Discord-Webhooks ein.
-- Die Szenenanalyse liegt in den Sidecar-Services, doch der Game Mode kann sie wahlweise über den Sidecar oder über eine ausgewählte LLM-Verbindung laufen lassen.
+- Die Szenenanalyse liegt in den Sidecar-Services, doch der Game mode kann sie wahlweise über den Sidecar oder über eine ausgewählte LLM-Verbindung laufen lassen.
 
 ## Zuständigkeiten der Modi
 
@@ -130,7 +130,7 @@ Wichtigster Code:
 Erwartete Abgrenzung:
 
 - Conversation gehören Zeitpläne, autonome Check-ins, Conversation-Aktivität und die Anzeige von Nachrichten außerhalb des Roleplay.
-- Conversation weiß nichts über Spielwürfel, GM-Tags, Quick-Time-Events, Spielkarten oder den Kampf im Game Mode.
+- Conversation weiß nichts über Spielwürfel, GM-Tags, Quick-Time-Events, Spielkarten oder den Kampf im Game mode.
 
 ### Modus Roleplay
 
@@ -143,7 +143,7 @@ Wichtigster Code:
 Erwartete Abgrenzung:
 
 - Roleplay gehören Szenen, die Sprite-Anzeige, CYOA-Auswahlen, das Roleplay-HUD und die Helfer-Abläufe für Begegnungen im Roleplay.
-- Gemeinsam genutzte visuelle Effekte, die auch der Game Mode verwendet, gehören aus `components/chat` heraus.
+- Gemeinsam genutzte visuelle Effekte, die auch der Game mode verwendet, gehören aus `components/chat` heraus.
 
 ### Modus Game
 
@@ -155,8 +155,8 @@ Wichtigster Code:
 
 Erwartete Abgrenzung:
 
-- Dem Game Mode gehören GM-Prompts, Party-Prompts, Würfel, Fertigkeitsproben, Quick-Time-Events, der Kampf im Spiel, Karten, Reisen und Rasten, Wetter und Zeit, die Reputation bei NPCs, Zusammenfassungen von Spielsitzungen, generierte Game-Assets und Game-Logs.
-- Der Game Mode hängt nicht an der UI der Chat-Modi – außer über gemeinsame Bausteine oder ausdrücklich geteilte Feature-Komponenten.
+- Dem Game mode gehören GM-Prompts, Party-Prompts, Würfel, Fertigkeitsproben, Quick-Time-Events, der Kampf im Spiel, Karten, Reisen und Rasten, Wetter und Zeit, die Reputation bei NPCs, Zusammenfassungen von Spielsitzungen, generierte Game-Assets und Game-Logs.
+- Der Game mode hängt nicht an der UI der Chat-Modi – außer über gemeinsame Bausteine oder ausdrücklich geteilte Feature-Komponenten.
 
 ## Aktuell große Dateien
 
@@ -289,14 +289,14 @@ Diese Aufräumschritte eignen sich gut zum Einstieg, weil sie die Kopplung senke
    - Kandidaten für „allgemein“: `ChatCommonOverlays`, `ChatBranchesPanel` und `ChatGalleryPanel` (beide jetzt in `features/chat-settings`), `WeatherEffects` sowie gemeinsame Nachrichten- und Eingabe-Bausteine.
    - Kandidaten für Conversation: `ChatConversationSurface`, `ConversationView`, `ConversationMessage`, `ConversationInput`.
    - Kandidaten für Roleplay: `ChatRoleplaySurface`, `SpriteOverlay`, `SceneBanner`, `CyoaChoices`, `EncounterModal`. Das Roleplay-HUD ist über `RoleplayHUDActionsMenu.tsx` und `RoleplayHUDPanels.tsx` schon teilweise aufgeteilt.
-2. Client-Helfer, die nur der Game Mode braucht, in ein Game-Modul verschieben.
+2. Client-Helfer, die nur der Game mode braucht, in ein Game-Modul verschieben.
    - Kandidaten: `game-audio`, `game-tag-parser`, `game-full-body-pose`, `game-character-name-match`, `game-segment-edits`, `party-dialogue-parser`.
 3. `GameSurface.tsx` in Laufzeit-Hooks und kleinere Container aufteilen.
    - Mögliche Hooks: Laufzeit für Erzählung, Assets, Szenenanalyse, Kampf, Log und Verlauf sowie Audio.
 4. `GameNarration.tsx` in Befehls-Parsing und -Formatierung plus Anzeige-Komponenten aufteilen.
 5. `services/generation/run-generation.ts` in die Verarbeitung der Agent-Pipeline sowie Helfer für Befehle und Nachbearbeitung aufteilen. Issue #7573 hat damit begonnen: Die Token-Ausgabekette, die Tool-Runden, die Antwortbefehle, die Bereinigung des Antworttexts, die Generierungsinfos der gespeicherten Nachricht, der versteckte Befehlsanker und das Speichern der Antwort liegen jetzt in `routes/generate/`, jeweils mit eigener Regression.
 6. `ChatMetadata` in modusspezifische Metadaten-Verträge aufteilen.
-7. Gemeinsame Roleplay- und Game-Visuals aus `components/chat` herausziehen, bevor der Game Mode noch mehr Chat-Interna importiert.
+7. Gemeinsame Roleplay- und Game-Visuals aus `components/chat` herausziehen, bevor der Game mode noch mehr Chat-Interna importiert.
 
 ## Praktischer Einstieg
 

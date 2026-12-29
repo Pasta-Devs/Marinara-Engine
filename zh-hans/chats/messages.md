@@ -47,12 +47,12 @@ Roleplay 和 Conversation 各自保存选择，适用于该模式下所有聊天
 | **Stored guidance**(已保存的引导) | 显示引导这条回复的方向说明。仅限用引导方向或 Impersonate 生成的回复。 |
 | **View model thoughts**(查看模型思考过程) | 打开模型隐藏的推理内容。仅限模型返回了推理内容时。 |
 | **Show original before rewrite**(显示改写前的原文) / **Show rewritten version**(显示改写后的版本) | 当某个智能体（随回复一起运行的辅助程序）改写过这条消息时，在原文和改写后的文字之间切换。 |
-| **Mark as new start**(标记为新起点) | 仅限 Roleplay。开启 Advanced Memory(Marinara 的长期记忆功能) 时，让模型对这个聊天的记忆从这条消息开始。见 [Advanced Memory Recall](../agents/advanced-memory.md)。 |
-| **Speak**(朗读) / **Stop speaking**(停止朗读) | 开启 Text to Speech 时朗读消息。 |
+| **Mark as new start**(标记为新起点) | 仅限 Roleplay。开启 Advanced memory(Marinara 的长期记忆功能) 时，让模型对这个聊天的记忆从这条消息开始。见 [Advanced memory recall](../agents/advanced-memory.md)。 |
+| **Speak**(朗读) / **Stop speaking**(停止朗读) | 开启 Text to speech 时朗读消息。 |
 | **Voice controls**(语音控件) | 仅限 Roleplay。打开这条消息的朗读、暂停、清除缓存音频和音量控件。 |
-| **Pause speaking**(暂停朗读) / **Resume speaking**(继续朗读) / **Restart speaking**(重新朗读) | 在 Text to Speech(语音合成，用声音把消息朗读出来) 开启并正在朗读时，控制语音播放。 |
+| **Pause speaking**(暂停朗读) / **Resume speaking**(继续朗读) / **Restart speaking**(重新朗读) | 在 Text to speech(语音合成，用声音把消息朗读出来) 开启并正在朗读时，控制语音播放。 |
 
-更多内容：[Peek Prompt](peek-prompt.md)、[聊天分支](branches.md)、[场景](../roleplay/scenes.md)（场景聊天是从某个聊天分支出来的一段简短 Roleplay）、[消息翻译](../integrations/message-translation.md)、[Text to Speech (TTS) 设置](../media/tts-setup.md)、[引导生成与 Impersonate](guided-and-impersonate.md)、[私人笔记](../roleplay/commands.md#your-private-notes)。
+更多内容：[Peek prompt](peek-prompt.md)、[聊天分支](branches.md)、[场景](../roleplay/scenes.md)（场景聊天是从某个聊天分支出来的一段简短 Roleplay）、[消息翻译](../integrations/message-translation.md)、[Text to speech (TTS) 设置](../media/tts-setup.md)、[引导生成与 Impersonate](guided-and-impersonate.md)、[私人笔记](../roleplay/commands.md#your-private-notes)。
 
 ## 编辑消息
 
@@ -61,7 +61,7 @@ Roleplay 和 Conversation 各自保存选择，适用于该模式下所有聊天
 3. 点击 **Save**(保存)，或者按 <kbd>Ctrl</kbd>+<kbd>Enter</kbd>(Mac 上是 <kbd>Cmd</kbd>+<kbd>Enter</kbd>)。
 4. 不保存就退出，点击 **Cancel**(取消) 或按 <kbd>Esc</kbd>。
 
-**Settings → General → Input & Editing**(设置 → 常规 → 输入与编辑) 里有两个设置能让你更快进入编辑，两个都默认开启。
+**Settings → General → Input & editing**(设置 → 常规 → 输入与编辑) 里有两个设置能让你更快进入编辑，两个都默认开启。
 
 - **Up arrow edits last message**(上方向键编辑最后一条消息)：输入框为空时按 <kbd>Up</kbd>。
 - **Double-click edits messages in Roleplay**(双击编辑 Roleplay 消息)：双击一条 Roleplay 消息，或者在触屏上点两下。
@@ -125,7 +125,7 @@ Marinara 会在新文字前面加一个空行。想让新文字直接紧接上�
 
 要隐藏一段范围的消息，用 `/hide` 和 `/unhide`。见[斜杠命令](slash-commands.md)。消息编号从第一条消息开始，从 1 算起。
 
-开启 Advanced Memory 的 **Decide who sees new messages**(决定谁能看到新消息) 后，在角色逐个回复的群聊里，新消息会自动对不在场的角色隐藏。你自己的选择始终优先。见[决定谁能看到新消息](../agents/advanced-memory.md#deciding-who-sees-new-messages)。
+开启 Advanced memory 的 **Decide who sees new messages**(决定谁能看到新消息) 后，在角色逐个回复的群聊里，新消息会自动对不在场的角色隐藏。你自己的选择始终优先。见[决定谁能看到新消息](../agents/advanced-memory.md#deciding-who-sees-new-messages)。
 
 <a id="change-who-said-a-message"></a>
 
@@ -146,7 +146,7 @@ Marinara 会在新文字前面加一个空行。想让新文字直接紧接上�
 
 ## 消息显示开关
 
-这些开关在 **Settings → Advanced → Message Tools**(设置 → 高级 → 消息工具) 里。
+这些开关在 **Settings → Advanced → Message tools**(设置 → 高级 → 消息工具) 里。
 
 | 开关 | 默认 | 显示内容 |
 | --- | --- | --- |

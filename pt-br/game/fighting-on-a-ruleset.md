@@ -1,10 +1,10 @@
-# Game Mode: lutas com um conjunto de regras
+# Game mode: lutas com um conjunto de regras
 
-Alguns conjuntos de regras, como 5e (SRD 5.1), resolvem uma batalha inteira segundo as próprias regras em vez de apenas fornecer números ao combate do Marinara. Este guia mostra como é uma luta assim e como jogar o seu turno. Para partidas com as regras do próprio Marinara, veja [Game Mode: combate](combat.md). Para escolher um conjunto de regras, veja [Jogar com um conjunto de regras](rulesets.md).
+Alguns conjuntos de regras, como 5e (SRD 5.1), resolvem uma batalha inteira segundo as próprias regras em vez de apenas fornecer números ao combate do Marinara. Este guia mostra como é uma luta assim e como jogar o seu turno. Para partidas com as regras do próprio Marinara, veja [Game mode: combate](combat.md). Para escolher um conjunto de regras, veja [Jogar com um conjunto de regras](rulesets.md).
 
 Você não inicia essas lutas. O Game Master (GM) inicia uma quando a história pede, como em qualquer partida. Marinara a monta a partir das fichas da equipe e das criaturas do conjunto de regras, ou de oponentes que o GM descreve nos termos do conjunto.
 
-> **Observação:** Com **Combat Preference** (preferência de combate) em **Narrated** (narrado), nenhuma luta do conjunto de regras começa. Em vez disso, o GM narra a luta na história. Veja [Batalhas Narrated](combat.md#narrated-battles).
+> **Observação:** Com **Combat preference** (preferência de combate) em **Narrated** (narrado), nenhuma luta do conjunto de regras começa. Em vez disso, o GM narra a luta na história. Veja [Batalhas Narrated](combat.md#narrated-battles).
 
 ## A tela de batalha
 
@@ -117,7 +117,7 @@ Os oponentes também podem reagir, por exemplo com um aparo. Uma anulação pode
 
 ## Em um campo de batalha
 
-Um conjunto de regras pode definir a distância que uma casa do campo de batalha representa, em pés, passos ou na própria unidade. Quando ele faz isso, e a **Combat Preference** (preferência de combate) do seu jogo é **Tactical** (tático), a luta acontece em um campo de batalha. Ele usa os mesmos tabuleiros gerados, o mesmo terreno e o mesmo posicionamento inicial das [batalhas Tactical](combat.md#tactical-battles-and-terrain) próprias do Marinara. Um conjunto de regras sem distância, ou um jogo definido como **Turn-Based** (por turnos), luta sem posições, e qualquer um pode mirar em qualquer um.
+Um conjunto de regras pode definir a distância que uma casa do campo de batalha representa, em pés, passos ou na própria unidade. Quando ele faz isso, e a **Combat preference** (preferência de combate) do seu jogo é **Tactical** (tático), a luta acontece em um campo de batalha. Ele usa os mesmos tabuleiros gerados, o mesmo terreno e o mesmo posicionamento inicial das [batalhas Tactical](combat.md#tactical-battles-and-terrain) próprias do Marinara. Um conjunto de regras sem distância, ou um jogo definido como **Turn-based** (por turnos), luta sem posições, e qualquer um pode mirar em qualquer um.
 
 No campo de batalha, os números do próprio conjunto de regras decidem tudo:
 
@@ -144,7 +144,7 @@ Um conjunto de regras pode usar mais do campo de batalha: cobertura em graus at�
 
 ## Guias relacionados
 
-- [Game Mode: jogar com um conjunto de regras](rulesets.md)
-- [Game Mode: combate](combat.md)
-- [Game Mode: dados e testes de perícia](dice-and-skill-checks.md)
-- [Escrever conjuntos de regras de Game Mode](../extending/writing-rulesets.md)
+- [Game mode: jogar com um conjunto de regras](rulesets.md)
+- [Game mode: combate](combat.md)
+- [Game mode: dados e testes de perícia](dice-and-skill-checks.md)
+- [Escrever conjuntos de regras de Game mode](../extending/writing-rulesets.md)

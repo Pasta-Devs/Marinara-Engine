@@ -48,10 +48,10 @@ Zanim coś edytuje, najpierw to czyta, a gdy prośba jest niejasna, dopytuje.
 
 - Wyjaśnienie ustawienia, trybu albo pojęcia.
 - Utworzenie lub edycja postaci, persony albo lorebooka. Karta postaci nadaje AI imię, osobowość i sposób mówienia. Persona to karta postaci, która reprezentuje ciebie. Lorebook to zbiór faktów o świecie, które AI czyta, gdy w rozmowie padną ich słowa kluczowe.
-- Napisanie funkcji [Player Setup](../characters/interactive-onboarding.md) postaci i wypełnienie [arkusza zestawu zasad](../characters/colors-and-stats.md#ruleset-sheets) dla zainstalowanego zestawu zasad Game Mode. Gdy wartość nie pasuje do zestawu zasad, zmiana asystentki zostaje odrzucona z podaniem przyczyny.
-- Utworzenie lub edycja motywu, agenta, presetu promptu albo szkicu rozszerzenia Personal Extension. Szkic pozostaje wyłączony, dopóki nie przeczytasz jego kodu i nie zatwierdzisz go w **Settings → Addons** (ustawienia, dodatki).
+- Napisanie funkcji [Player setup](../characters/interactive-onboarding.md) postaci i wypełnienie [arkusza zestawu zasad](../characters/colors-and-stats.md#ruleset-sheets) dla zainstalowanego zestawu zasad Game mode. Gdy wartość nie pasuje do zestawu zasad, zmiana asystentki zostaje odrzucona z podaniem przyczyny.
+- Utworzenie lub edycja motywu, agenta, presetu promptu albo szkicu rozszerzenia Personal extension. Szkic pozostaje wyłączony, dopóki nie przeczytasz jego kodu i nie zatwierdzisz go w **Settings → Addons** (ustawienia, dodatki).
 - Edycja jednej sekcji presetu na miejscu, bez podmieniania całego presetu.
-- Porównanie agentów do pobrania i podpowiedź, które pasują do twojego celu. Asystentka może przeczytać omówienie agenta i, jeśli są dostępne, pobrać jego przewodniki po tematach. Zapytaj o konkretne zadanie, na przykład o konfigurację awatara. Do instalacji agentów asystentka kieruje cię do **Agents → Agent Organizer** (agenci, organizowanie agentów). Zobacz [Agenci do pobrania: przegląd pakietów](../agents/built-in-agents.md).
+- Porównanie agentów do pobrania i podpowiedź, które pasują do twojego celu. Asystentka może przeczytać omówienie agenta i, jeśli są dostępne, pobrać jego przewodniki po tematach. Zapytaj o konkretne zadanie, na przykład o konfigurację awatara. Do instalacji agentów asystentka kieruje cię do **Agents → Agent organizer** (agenci, organizowanie agentów). Zobacz [Agenci do pobrania: przegląd pakietów](../agents/built-in-agents.md).
 - Tworzenie lub przypisywanie obrazów, takich jak awatary, sprite'y i tła. Najpierw potrzebne jest konto do generowania obrazów. Asystentka sama go nie utworzy. Kliknij utworzony przez nią obraz, aby otworzyć go w pełnym rozmiarze, przeczytać prompt, pobrać obraz albo zmienić prompt i wygenerować obraz ponownie. Nowy obraz zastąpi poprzedni w jej odpowiedzi.
 - Wyszukiwanie publicznych stron wiki Fandom, gdy zbierasz informacje o postaci albo świecie.
 
@@ -204,7 +204,7 @@ Szybkie odpowiedzi są wyłączone, dopóki nie włączysz przełącznika **Quic
 
 ## Czytanie FAQ
 
-Kliknij skrót **FAQ** albo **Read FAQ** (przeczytaj FAQ) w widgecie **Learn the Engine** (poznaj aplikację), żeby otworzyć **Professor Mari's FAQ**. To stała, spisana lista, a nie czat z AI, więc nie zna twojej konfiguracji. Wpisz coś w polu **Search FAQ** (szukaj w FAQ), żeby przefiltrować pytania. Każde pytanie ma tag kategorii, na przykład **Setup**, **Connections** albo **Game Mode**. Dotknij pytania, żeby przeczytać odpowiedź.
+Kliknij skrót **FAQ** albo **Read FAQ** (przeczytaj FAQ) w widgecie **Learn the Engine** (poznaj aplikację), żeby otworzyć **Professor Mari's FAQ**. To stała, spisana lista, a nie czat z AI, więc nie zna twojej konfiguracji. Wpisz coś w polu **Search FAQ** (szukaj w FAQ), żeby przefiltrować pytania. Każde pytanie ma tag kategorii, na przykład **Setup**, **Connections** albo **Game mode**. Dotknij pytania, żeby przeczytać odpowiedź.
 
 ## Ograniczenia i bezpieczeństwo
 
@@ -314,9 +314,9 @@ W zainstalowanej aplikacji desktopowej może to robić tylko w trybie kodu źró
 Model decyzyjny to mały model, który odpowiada na pytania typu tak lub nie. Przy **Activation questions** (pytania aktywacyjne) agentów, stwierdzeniach **Decision** (decyzja) wpisów lorebooka i promptach warunkowych asystentka najpierw sprawdza, który model decyzyjny wybrano.
 
 - Pyta, zanim doda treść decyzyjną, a bez modelu decyzyjnego nie dodaje decyzji do nowej pracy, chyba że o to poprosisz.
-- Woli oszczędne użycie ze sterowaniem czasem: **Sticky** (utrzymanie aktywności) lub **Cooldown** (przerwa) we wpisach lorebooka, **Trigger Cadence** (częstotliwość uruchamiania) przy aktywacji agentów oraz `sticky`, `cooldown` lub `every` w warunkach promptu.
+- Woli oszczędne użycie ze sterowaniem czasem: **Sticky** (utrzymanie aktywności) lub **Cooldown** (przerwa) we wpisach lorebooka, **Trigger cadence** (częstotliwość uruchamiania) przy aktywacji agentów oraz `sticky`, `cooldown` lub `every` w warunkach promptu.
 - Pyta, zanim doda zmienną treść na początku promptu albo wewnątrz historii czatu, żeby początek promptu pozostał stabilny dla zapisywania promptu w pamięci podręcznej po stronie usługi.
-- Powiedz jej "Stop reminding me to set up a Decision model", żeby przestała przypominać.
+- Powiedz jej "Stop reminding me to set up a decision model", żeby przestała przypominać.
 
 Zobacz [Modele decyzyjne](../connections/decision-models.md), [Prompty warunkowe](../prompts/conditional-prompts.md), [Tworzenie własnych agentów](../agents/custom-agents.md#activation-questions) i [Wpisy lorebooka](../lorebooks/entries.md#decision-activation).
 

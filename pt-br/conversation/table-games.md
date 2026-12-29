@@ -2,11 +2,11 @@
 
 Jogue Last Card, xadrez, pôquer, sinuca 8-Ball Pool, jogo da velha e pedra, papel e tesoura contra os personagens de um chat de Conversation. O Marinara distribui as cartas ou monta o tabuleiro, aplica todas as regras e faz cada personagem sentado narrar as suas jogadas no papel dele. Um tabuleiro ao vivo aparece acima da caixa de mensagem enquanto você joga.
 
-Cada jogo é um pacote opcional. Instale os que você quer em **Agents → Agent Organizer** e reinicie o Marinara quando o catálogo pedir. Um jogo que você não instalou não tem comando de barra, não aparece no seletor de jogos e a chave **Commands** dele fica escondida.
+Cada jogo é um pacote opcional. Instale os que você quer em **Agents → Agent organizer** e reinicie o Marinara quando o catálogo pedir. Um jogo que você não instalou não tem comando de barra, não aparece no seletor de jogos e a chave **Commands** dele fica escondida.
 
 Regras que valem para todo jogo:
 
-- Os jogos de mesa funcionam só no Conversation Mode. Em um chat de Roleplay, você vê uma mensagem dizendo que eles só podem ser jogados em chats de Conversation.
+- Os jogos de mesa funcionam só no Conversation mode. Em um chat de Roleplay, você vê uma mensagem dizendo que eles só podem ser jogados em chats de Conversation.
 - Um jogo pode estar ativo por chat. Iniciar um jogo novo substitui o atual, mesmo um jogo terminado que ainda mostra um banner final.
 - O chat precisa de pelo menos um personagem, e você precisa sentar pelo menos um como bot. As jogadas do bot usam o mesmo modelo das respostas normais do chat. Não é preciso uma conta extra nem uma chave de API.
 
@@ -98,7 +98,7 @@ Em **Rock-Paper-Scissors**, escolha o oponente e uma partida de melhor de três,
 
 ## Blackjack, Five Letters e outros pacotes de jogos
 
-Blackjack e Five Letters também são pacotes oficiais de jogos para Conversation Mode. Instale-os da mesma forma. Depois de instalar, você inicia um deles por `/games`, e ele tem seu próprio botão liga/desliga **Commands** (veja [Deixe os personagens iniciarem jogos](#let-characters-start-games-on-their-own)).
+Blackjack e Five Letters também são pacotes oficiais de jogos para Conversation mode. Instale-os da mesma forma. Depois de instalar, você inicia um deles por `/games`, e ele tem seu próprio botão liga/desliga **Commands** (veja [Deixe os personagens iniciarem jogos](#let-characters-start-games-on-their-own)).
 
 - **Blackjack**: jogue blackjack contra a banca.
 - **Five Letters**: uma palavra por dia, em uma corrida com seus personagens.
@@ -119,13 +119,13 @@ Encerrar um jogo mais cedo exclui o estado dele e não registra vencedor.
 
 ## Deixe os personagens iniciarem jogos por conta própria
 
-Abra **Chat Settings → Agents → Commands**, ou use a etapa **Automation** quando você cria o chat. A chave geral **Commands** controla todas as ações executadas pelos personagens, incluindo jogos de mesa, selfies e chamadas. Com ela desativada, os personagens não iniciam nada por conta própria.
+Abra **Chat settings → Agents → Commands**, ou use a etapa **Automation** quando você cria o chat. A chave geral **Commands** controla todas as ações executadas pelos personagens, incluindo jogos de mesa, selfies e chamadas. Com ela desativada, os personagens não iniciam nada por conta própria.
 
-Cada jogo instalado tem a sua própria chave, ativada, a menos que você a desative: **Last Card**, **Chess**, **Poker**, **8-Ball Pool**, **Tic-Tac-Toe** e **Rock-Paper-Scissors**. Outros pacotes de jogos, como Blackjack ou Five Letters, recebem uma chave com o nome do jogo. Veja [Escolha quais Commands um personagem pode usar](getting-started.md#choose-which-commands-a-character-can-use).
+Cada jogo instalado tem a sua própria chave, ativada, a menos que você a desative: **Last Card**, **Chess**, **Poker**, **8-Ball Pool**, **Tic-tac-toe** e **Rock-paper-scissors**. Outros pacotes de jogos, como Blackjack ou Five Letters, recebem uma chave com o nome do jogo. Veja [Escolha quais Commands um personagem pode usar](getting-started.md#choose-which-commands-a-character-can-use).
 
 Essas chaves controlam só o que os personagens fazem. O comando de barra de um jogo e a frase "let's play" funcionam mesmo com a chave desativada.
 
 ## Guias relacionados
 
-- [Conversation Mode: primeiros passos](getting-started.md)
+- [Conversation mode: primeiros passos](getting-started.md)
 - [Referência de comandos de barra](../chats/slash-commands.md)

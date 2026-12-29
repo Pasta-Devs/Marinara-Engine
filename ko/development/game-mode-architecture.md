@@ -1,6 +1,6 @@
-# Game Mode(게임 모드) 아키텍처: 규칙 집합, 판정과 전투
+# Game mode(게임 모드) 아키텍처: 규칙 집합, 판정과 전투
 
-Game Mode의 규칙 코드를 변경하려는 개발자를 위해 규칙 집합을 읽는 위치, 판정과 전투를 처리하는 방식, 상태를 보관하는 위치, 새 규칙 집합 키에 필요한 사항을 안내합니다. 플레이어 문서는 `docs/game/`에 있고, 규칙 집합 작성자 가이드는 [`docs/extending/writing-rulesets.md`](../extending/writing-rulesets.md)에서 시작하며, 전투 AI는 별도의 [Game Mode 전투 AI](game-combat-ai.md) 페이지에서 다룹니다.
+Game mode의 규칙 코드를 변경하려는 개발자를 위해 규칙 집합을 읽는 위치, 판정과 전투를 처리하는 방식, 상태를 보관하는 위치, 새 규칙 집합 키에 필요한 사항을 안내합니다. 플레이어 문서는 `docs/game/`에 있고, 규칙 집합 작성자 가이드는 [`docs/extending/writing-rulesets.md`](../extending/writing-rulesets.md)에서 시작하며, 전투 AI는 별도의 [Game mode 전투 AI](game-combat-ai.md) 페이지에서 다룹니다.
 
 ## 구성 요소의 위치
 
@@ -11,7 +11,7 @@ Game Mode의 규칙 코드를 변경하려는 개발자를 위해 규칙 집합�
 | 시트 계산과 실시간 상태 | `packages/shared/src/features/rulesets/`: `sheet-math.ts`, `live-state.ts`(`[sheet:]` 연산), `sheet-commands.ts`, `sheet-builder.ts`, `layers.ts`, `item-*.ts`, `loot.ts`, `market.ts`, `combat-bridge.ts`(`battle` 블록)입니다. |
 | 규칙 집합 전투 | `packages/shared/src/features/ruleset-combat/`: `resolve.ts`, `options.ts`(전투 메뉴에 표시되는 선택지), `grid.ts`, `sight.ts`, `zones.ts`, `creatures.ts`, `pool.ts`, `symbols.ts`, `dice.ts`입니다. 모두 `(definition, state)`에 대해 동작하는 순수 함수 코드입니다. |
 | Marinara 자체 전투 | `packages/shared/src/features/tactical-combat/`(Tactical 엔진, 격자 생성, AI), `combat-director.ts`, `combat-conditions.ts`입니다. |
-| 전투 AI | `packages/shared/src/features/combat-ai.ts`, `combat-minds.ts`입니다. [Game Mode 전투 AI](game-combat-ai.md)를 참고하세요. |
+| 전투 AI | `packages/shared/src/features/combat-ai.ts`, `combat-minds.ts`입니다. [Game mode 전투 AI](game-combat-ai.md)를 참고하세요. |
 | 서버: 규칙 집합 | `packages/server/src/services/game/ruleset-registry.service.ts`(설치한 규칙 집합과 가져온 규칙 집합을 읽고 게임의 고정 참조를 해석), `ruleset-catalog.service.ts`, `ruleset-sheet-turn.service.ts`(턴의 `[sheet:]` 명령 적용), `game-ruleset-version.service.ts`, `routes/game-rulesets.routes.ts`입니다. |
 | 서버: 판정과 주사위 | `skill-check-resolution.service.ts`, `skill-check.service.ts`, `dice.service.ts`, `dice-pool.service.ts`, `one-request-dice.ts`, `dice-rng.ts`입니다. |
 | 서버: 전투 | `combat-director.service.ts`(Classic과 Tactical), `combat.service.ts`(Classic 라운드 계산, `resolveCombatRound`), `ruleset-combat-director.service.ts`(규칙 집합이 판정하는 전투), `combat-ai.service.ts`, `combat-boss.service.ts`, `tactical-battlefield.service.ts`, `made-battlefield.service.ts`입니다. 라우트는 `routes/combat-director.routes.ts`(디렉터의 시작, 상태와 명령), `routes/encounter.routes.ts`, 그리고 `routes/game.routes.ts`의 기존 `POST /game/combat/round`, `/game/combat/tactical/start`, `/game/combat/tactical/action`입니다. |
@@ -49,7 +49,7 @@ Game Master는 `[sheet: who="Name" op="…"]`로 시트를 변경합니다. 태�
 
 ## 전투의 전체 처리 과정
 
-**Combat Preference**(전투 방식 설정)가 **Narrated**(서술)이면 Game Master가 전투를 이야기로 서술하며 아래 코드는 실행되지 않습니다. 그 밖의 전투는 규칙 집합과 게임의 **Combat Preference**에 따라 세 가지 방식 중 하나로 진행됩니다.
+**Combat preference**(전투 방식 설정)가 **Narrated**(서술)이면 Game Master가 전투를 이야기로 서술하며 아래 코드는 실행되지 않습니다. 그 밖의 전투는 규칙 집합과 게임의 **Combat preference**에 따라 세 가지 방식 중 하나로 진행됩니다.
 
 | 규칙 집합 | 방식 | 서버 |
 | --- | --- | --- |
@@ -73,5 +73,5 @@ Game Master는 `[sheet: who="Name" op="…"]`로 시트를 변경합니다. 태�
 
 ## 남은 작업
 
-- Marinara 자체의 Classic과 Tactical 전투에서 소환하기(규칙 집합 전투는 이미 소환 가능). 설계는 [Game Mode 전투 AI](game-combat-ai.md#summoning-design-extension)에 있습니다.
-- 전투 지형 개요를 준비하는 Battlefield Scout 에이전트입니다. [Game Mode 전투 AI](game-combat-ai.md#encounter-environment-agent-handoff)에서 설명합니다.
+- Marinara 자체의 Classic과 Tactical 전투에서 소환하기(규칙 집합 전투는 이미 소환 가능). 설계는 [Game mode 전투 AI](game-combat-ai.md#summoning-design-extension)에 있습니다.
+- 전투 지형 개요를 준비하는 Battlefield Scout 에이전트입니다. [Game mode 전투 AI](game-combat-ai.md#encounter-environment-agent-handoff)에서 설명합니다.

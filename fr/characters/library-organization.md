@@ -6,7 +6,7 @@ Le panneau **Characters** (personnages) est la liste, dans la barre latérale, d
 
 Depuis le haut du panneau, tu peux :
 
-- Cliquer sur **Download** (télécharger) pour ouvrir le [Card Browser](bot-browser.md) et trouver des personnages sur des sites publics.
+- Cliquer sur **Download** (télécharger) pour ouvrir le [Card browser](bot-browser.md) et trouver des personnages sur des sites publics.
 - Cliquer sur **Add** (ajouter) pour ouvrir la fenêtre **Create character** (créer un personnage).
 - Cliquer sur **Import / Export** (importer / exporter) pour importer des fichiers de personnage ou exporter plusieurs personnages. Voir [Importer et exporter des fiches de personnage](import-export.md).
 - Cliquer sur **More actions** (plus d'actions), le bouton **⋯** à côté du menu de tri, et choisir **Select characters** (sélectionner des personnages) pour activer le mode sélection et agir en bloc.
@@ -17,7 +17,7 @@ Chaque ligne affiche l'avatar, le nom, une ligne de titre facultative, le créat
 
 Les boutons **List view** (vue en liste) et **Grid view** (vue en grille) se trouvent au bout du titre **Characters**, au-dessus de la liste. Marinara retient ton choix pour chaque panneau.
 
-La grille montre une image par personnage, avec plus de colonnes quand le panneau s'élargit. Clique sur une image pour voir la fiche en plus grand. De là, **Edit Character** (modifier le personnage) ouvre l'éditeur et **Chat Now** (discuter maintenant) lance un chat.
+La grille montre une image par personnage, avec plus de colonnes quand le panneau s'élargit. Clique sur une image pour voir la fiche en plus grand. De là, **Edit character** (modifier le personnage) ouvre l'éditeur et **Chat now** (discuter maintenant) lance un chat.
 
 ### Faire flotter le panneau Characters (ordinateur)
 
@@ -62,7 +62,7 @@ Pour définir un ordre manuel, fais glisser une ligne vers le haut ou vers le ba
 
 Les dossiers regroupent des personnages liés, par exemple par histoire ou par série, pour qu'une longue liste soit plus facile à parcourir. Ils sont facultatifs.
 
-1. Clique sur **New Folder** (nouveau dossier), saisis un nom et clique sur **Create** (créer).
+1. Clique sur **New folder** (nouveau dossier), saisis un nom et clique sur **Create** (créer).
 2. Pour le renommer plus tard, double-clique ou double-tape dessus, ou sélectionne-le et appuie sur <kbd>F2</kbd>. Saisis le nouveau nom et appuie sur <kbd>Enter</kbd>.
 3. Fais glisser une ligne de personnage sur le dossier pour l'y ranger. Dès que tu as un dossier, une ligne d'aide indique **Drag and drop characters to folders, double-click or double-tap to rename**.
 

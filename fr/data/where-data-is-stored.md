@@ -36,8 +36,8 @@ Tes images, ton audio et tes autres fichiers sont dans leurs propres dossiers, �
 | `gallery` | Images de la galerie |
 | `fonts` | Polices personnalisées que tu as ajoutées |
 | `knowledge-sources` | Fichiers que tu as téléversés pour les agents de connaissances |
-| `game-assets` | Ressources du Game Mode |
-| `game-scene-videos` | Vidéos de scène du Game Mode |
+| `game-assets` | Ressources du Game mode |
+| `game-scene-videos` | Vidéos de scène du Game mode |
 | `package-data` | Fichiers des agents installés, un dossier par agent, comme les clips et sons d'appel et la mémoire à long terme |
 | `custom-emojis` | Images d'emojis personnalisés |
 | `custom-stickers` | Images de stickers personnalisés |
@@ -45,7 +45,7 @@ Tes images, ton audio et tes autres fichiers sont dans leurs propres dossiers, �
 | `conversation-call-character-videos`, `long-term-memory` | Clips d'appel et mémoire à long terme des anciennes versions de ces agents |
 | `lorebooks/images`, `prompts/images`, `agents/images`, `connections/images` | Images attachées aux lorebooks, presets, agents et comptes |
 
-Le dossier de données contient aussi `backups/` (tes [sauvegardes automatiques](backup-and-restore.md#automatic-backups)), le fichier de clé de chiffrement et `capability-packages/`, qui contient les agents que tu as installés depuis **Agent Organizer** (voir [Dépôts d'agents et extensions externes](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)). L'identification et les navigateurs connectés se trouvent dans `.remote-login.json` et `.remote-sessions.json`, et l'empreinte du secret d'administration dans `.admin-secret.json`. **Télécharger la sauvegarde** inclut chaque dossier du tableau, le dossier `storage` et le fichier de clé. Les développeurs peuvent lire le [stockage par fichiers](../development/file-storage.md).
+Le dossier de données contient aussi `backups/` (tes [sauvegardes automatiques](backup-and-restore.md#automatic-backups)), le fichier de clé de chiffrement et `capability-packages/`, qui contient les agents que tu as installés depuis **Agent organizer** (voir [Dépôts d'agents et extensions externes](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)). L'identification et les navigateurs connectés se trouvent dans `.remote-login.json` et `.remote-sessions.json`, et l'empreinte du secret d'administration dans `.admin-secret.json`. **Télécharger la sauvegarde** inclut chaque dossier du tableau, le dossier `storage` et le fichier de clé. Les développeurs peuvent lire le [stockage par fichiers](../development/file-storage.md).
 
 <a id="keep-the-encryption-key-file"></a>
 
@@ -63,7 +63,7 @@ Dans l'application pour iPhone et iPad, la clé se trouve dans le trousseau de l
 
 ## Copier tes données depuis Android
 
-Sur Android, le dossier de données est dans le stockage de l'application, auquel tu ne peux pas accéder sans accès root. Tu ne peux donc pas le copier. C'est vrai pour l'application Android comme pour Termux. Utilise **Settings → Data → Backup & Restore → Download Backup** (Paramètres → Données → Sauvegarde et restauration → Télécharger la sauvegarde). Le `.zip` inclut le fichier `.encryption-key` quand il existe. Voir [Sauvegarder et restaurer Marinara](backup-and-restore.md).
+Sur Android, le dossier de données est dans le stockage de l'application, auquel tu ne peux pas accéder sans accès root. Tu ne peux donc pas le copier. C'est vrai pour l'application Android comme pour Termux. Utilise **Settings → Data → Backup & restore → Download backup** (Paramètres → Données → Sauvegarde et restauration → Télécharger la sauvegarde). Le `.zip` inclut le fichier `.encryption-key` quand il existe. Voir [Sauvegarder et restaurer Marinara](backup-and-restore.md).
 
 Les sauvegardes automatiques sont enregistrées dans le même stockage de l'application. Si tu désinstalles ou réinitialises l'application, tu peux les perdre avec les données actives. Garde donc une copie ailleurs.
 

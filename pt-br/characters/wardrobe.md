@@ -15,7 +15,7 @@ O **Wardrobe** (guarda-roupa) fica abaixo do campo **Appearance**, na seção **
 
 1. Clique em **Add outfit** (adicionar roupa) ou **Add transformation** (adicionar transformação).
 2. Opcional: clique no título, como **Outfit 1** (roupa 1), e digite um nome como `Pyjamas`. Os nomes podem ter até 60 caracteres.
-3. Opcional: digite uma **Description** (descrição) de uma linha, como `white terry bathrobe`, com até 120 caracteres. Ela aparece abaixo do menu do item em **Chat Settings → Wardrobe** (Configurações do chat → Guarda-roupa), e o Character Tracker a lê para escolher o item. O narrador a vê no lembrete curto `<current_wardrobe>` enquanto o item está em uso ou quando uma [tag de palavra-chave](#bring-up-an-item-with-keyword-tags) o menciona.
+3. Opcional: digite uma **Description** (descrição) de uma linha, como `white terry bathrobe`, com até 120 caracteres. Ela aparece abaixo do menu do item em **Chat settings → Wardrobe** (Configurações do chat → Guarda-roupa), e o Character Tracker a lê para escolher o item. O narrador a vê no lembrete curto `<current_wardrobe>` enquanto o item está em uso ou quando uma [tag de palavra-chave](#bring-up-an-item-with-keyword-tags) o menciona.
 4. Escreva a aparência dele na aba **Prose** (prosa), ou digite algumas palavras e deixe a varinha terminar. Veja [Finalizar um item com a varinha](#finish-an-item-with-the-wand). Alterne entre **Outfit** (roupa) e **Transformation** (transformação) a qualquer momento; o **?** ao lado do botão explica os dois.
 5. Opcional: abra **Image tags** (tags de imagem) e adicione tags e **Negative tags** (tags a evitar) para os prompts de imagem, como em Appearance.
 6. Opcional: escolha uma pasta de sprites em **Sprites**, como uma pasta `Pyjamas`. O menu lista pastas de expressões e de corpo inteiro; uma pasta de rostos e uma de corpo inteiro com o mesmo nome são uma única opção, e uma pasta com apenas um tipo informa isso, como `Beach (full-body only)`. Crie pastas na seção **Images** (imagens), em **Sprites**. Veja [Sprites de personagem](sprites.md#folders-and-selection).
@@ -32,7 +32,7 @@ Para remover um item, clique no botão de lixeira dele, confirme em **Delete** (
 
 ## Usar um item em um chat
 
-1. Abra **Chat Settings** (Configurações do chat) e expanda **Wardrobe**.
+1. Abra **Chat settings** (Configurações do chat) e expanda **Wardrobe**.
 2. Encontre o personagem ou a persona. Cada um que tem itens no guarda-roupa recebe um menu **Outfit** e, quando o card tem uma transformação, um menu **Form** (forma).
 3. Escolha um item. Escolha **None** (nenhuma) para tirar a roupa, ou **Original** para desfazer a transformação.
 
@@ -80,7 +80,7 @@ Ela usa a mesma conexão da varinha do card (veja [Escrever um campo do card com
 
 ## Gerar uma imagem de um item
 
-Em **Images** de um item, clique em **Generate with AI**. O gerador de avatar abre já configurado para desenhar o personagem da cabeça aos pés, para que toda a roupa fique visível. O prompt é preenchido como um chat que usa só esse item o enviaria: **Appearance** com a roupa depois dela, ou só a transformação, como tags de imagem quando o card as usa, com as tags a evitar. O avatar e a [Character Sheet](sprites.md#character-sheet) do card são oferecidos como referência de semelhança. Clique em **Add to Pictures** (adicionar às imagens) para adicionar o resultado às imagens do item, onde você pode colocar uma legenda ou marcar **Avatar while worn** (avatar enquanto estiver em uso).
+Em **Images** de um item, clique em **Generate with AI**. O gerador de avatar abre já configurado para desenhar o personagem da cabeça aos pés, para que toda a roupa fique visível. O prompt é preenchido como um chat que usa só esse item o enviaria: **Appearance** com a roupa depois dela, ou só a transformação, como tags de imagem quando o card as usa, com as tags a evitar. O avatar e a [Character sheet](sprites.md#character-sheet) do card são oferecidos como referência de semelhança. Clique em **Add to pictures** (adicionar às imagens) para adicionar o resultado às imagens do item, onde você pode colocar uma legenda ou marcar **Avatar while worn** (avatar enquanto estiver em uso).
 
 ## Usar uma imagem como avatar enquanto o item estiver em uso
 
@@ -91,10 +91,10 @@ Em **Images** de um item, clique em **Generate with AI**. O gerador de avatar ab
 Em um chat onde o item está em uso, essa imagem substitui o avatar do personagem ou da persona. Ela aparece ao lado das mensagens (inclusive as antigas), no cabeçalho do chat e nos retratos do tracker. O card mantém o próprio avatar: a biblioteca mostra o normal, e cada outro chat usa as próprias escolhas de guarda-roupa.
 
 - Uma transformação em uso tem prioridade sobre a roupa. O chat mostra a imagem marcada da transformação, ou o avatar normal se ela não tiver nenhuma, mesmo quando a roupa tem uma imagem marcada.
-- Os sprites de expressão continuam tendo prioridade onde substituem avatares (**Expression Avatars**, **Use expression sprites for tracker portraits**). O mesmo vale para um retrato de cena definido no tracker.
+- Os sprites de expressão continuam tendo prioridade onde substituem avatares (**Expression avatars**, **Use expression sprites for tracker portraits**). O mesmo vale para um retrato de cena definido no tracker.
 - A lista de chats e as notificações mantêm o avatar normal.
 
-Cada imagem também tem **Reference for image generation** (referência para geração de imagens), ativado por padrão. Desmarque para uma imagem que deve ser apenas o avatar: assim ela nunca vai para a geração de imagens. As duas opções são independentes, então um retrato limpo pode ser o avatar enquanto uma folha de personagem com várias vistas é a referência. Para uma transformação, a primeira imagem dela que é uma referência substitui o avatar ou a Character Sheet na geração de imagens.
+Cada imagem também tem **Reference for image generation** (referência para geração de imagens), ativado por padrão. Desmarque para uma imagem que deve ser apenas o avatar: assim ela nunca vai para a geração de imagens. As duas opções são independentes, então um retrato limpo pode ser o avatar enquanto uma folha de personagem com várias vistas é a referência. Para uma transformação, a primeira imagem dela que é uma referência substitui o avatar ou a Character sheet na geração de imagens.
 
 <a id="bring-up-an-item-with-keyword-tags"></a>
 
@@ -123,7 +123,7 @@ Esta seção serve de referência sobre o que cada parte do Marinara faz com um 
 
 Em um chat onde algum item está em uso, o prompt termina com uma nota curta `<current_wardrobe>` depois do histórico do chat. Ela apresenta cada transformação e roupa em uso em uma linha curta, com a descrição, ou o começo da prosa se não tiver descrição (como `Raven has taken the "Possessed" form: white hair, red glowing eyes, horns, dark aura.`), para os personagens e a persona, e diz que uma forma muda a aparência do personagem e uma roupa substitui o vestuário nela. O visual completo fica em Appearance. Os itens sugeridos por tags de palavra-chave são listados em seguida. Um chat em que nada está em uso e nenhuma palavra-chave corresponde não recebe essa nota.
 
-Para colocar a nota em outro lugar no Roleplay, adicione um marcador **Current Wardrobe** ao [preset](../prompts/presets.md) e arraste-o até lá. Oculte o marcador para deixar a nota de fora. Os presets também podem colocar a roupa sozinha com `{{outfit}}` e `{{personaOutfit}}`. Eles ficam vazios quando nada está em uso. A aparência já inclui a roupa, então a maioria dos presets não precisa de nenhum dos dois.
+Para colocar a nota em outro lugar no Roleplay, adicione um marcador **Current wardrobe** ao [preset](../prompts/presets.md) e arraste-o até lá. Oculte o marcador para deixar a nota de fora. Os presets também podem colocar a roupa sozinha com `{{outfit}}` e `{{personaOutfit}}`. Eles ficam vazios quando nada está em uso. A aparência já inclui a roupa, então a maioria dos presets não precisa de nenhum dos dois.
 
 ### Prompts de imagem
 
@@ -148,7 +148,7 @@ Em **Images → Sprites** (imagens → Sprites), uma pasta vinculada mostra um s
 
 ### Imagens de referência
 
-Com **Send Avatar References** (enviar avatares como referência) ativado, o Illustrator, as selfies e os clipes (exceto um clipe que começa pelo avatar) enviam as imagens de referência de uma roupa em uso depois do avatar ou da Character Sheet. Para uma transformação em uso, enviam a primeira imagem de referência dela no lugar do avatar ou da Character Sheet. Uma imagem com **Reference for image generation** desativado nunca é enviada.
+Com **Send avatar references** (enviar avatares como referência) ativado, o Illustrator, as selfies e os clipes (exceto um clipe que começa pelo avatar) enviam as imagens de referência de uma roupa em uso depois do avatar ou da Character sheet. Para uma transformação em uso, enviam a primeira imagem de referência dela no lugar do avatar ou da Character sheet. Uma imagem com **Reference for image generation** desativado nunca é enviada.
 
 - Para o Illustrator, elas seguem **Reference pictures go to** (destino das imagens de referência), então o redator de prompts dele também pode vê-las. Veja [Illustrator](../media/illustrator-agent.md). As selfies sempre as enviam ao modelo de imagem, como o avatar.
 - A imagem própria de cada personagem é enviada primeiro. As imagens de roupa usam os lugares de referência que sobrarem.
@@ -158,7 +158,7 @@ Com **Send Avatar References** (enviar avatares como referência) ativado, o Ill
 - Cards exportados levam as imagens.
 - No NovelAI V5, marque **Only the outfit** (só a roupa) abaixo de uma imagem de roupa quando outra pessoa veste as roupas nela: o NovelAI usa as roupas, não o rosto dessa pessoa. Veja [Provedores de imagem](../media/image-providers.md).
 
-Com **Send Avatar References** desativado, nenhuma imagem do guarda-roupa é enviada. Uma Character Sheet com **Use as reference for illustrations** (usar como referência para ilustrações) ativado ainda vai para as ilustrações e selfies, exceto enquanto uma transformação com imagem de referência está em uso, porque a ficha mostraria a aparência errada.
+Com **Send avatar references** desativado, nenhuma imagem do guarda-roupa é enviada. Uma Character sheet com **Use as reference for illustrations** (usar como referência para ilustrações) ativado ainda vai para as ilustrações e selfies, exceto enquanto uma transformação com imagem de referência está em uso, porque a ficha mostraria a aparência errada.
 
 ## Guias relacionados
 

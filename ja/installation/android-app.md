@@ -62,7 +62,7 @@ Marinaraの手前にある[ログイン用プロキシ](../REMOTE_ACCESS.md#logi
 
 ### スマートフォンと別のデバイスを切り替える
 
-アプリは、最後に使ったMarinaraを開きます。切り替えるには、**Settings → Advanced → Engine in This App**(設定 → 詳細設定 → このアプリのEngine)を開きます。Marinaraがスマートフォンで動いている場合は**Connect to another device**(別のデバイスに接続)、別のデバイスで動いている場合は**Switch Engine**(Engineを切り替え)をタップします。アプリのアイコンを長押しして、**Change server**(サーバーを変更)をタップしてもかまいません。
+アプリは、最後に使ったMarinaraを開きます。切り替えるには、**Settings → Advanced → Engine in this app**(設定 → 詳細設定 → このアプリのEngine)を開きます。Marinaraがスマートフォンで動いている場合は**Connect to another device**(別のデバイスに接続)、別のデバイスで動いている場合は**Switch Engine**(Engineを切り替え)をタップします。アプリのアイコンを長押しして、**Change server**(サーバーを変更)をタップしてもかまいません。
 
 ## スマートフォンでの違い
 
@@ -72,7 +72,7 @@ Marinaraの手前にある[ログイン用プロキシ](../REMOTE_ACCESS.md#logi
 | --- | --- |
 | **Built-in model**(内蔵モデル)、ローカルの音声認識、内蔵の声 | サービスのアカウントを使います。 |
 | Claude、ChatGPT、Grokのサブスクリプション | APIキーを使います。サブスクリプションには、コンピューターで動くプログラムが必要です。 |
-| Calls、Noodle、Slurpなど、スマートフォン版のないエージェント | **Agent Organizer**(エージェント管理)で確認します。スマートフォン版がないエージェントには**No phone version yet**と表示されます。 |
+| Calls、Noodle、Slurpなど、スマートフォン版のないエージェント | **Agent organizer**(エージェント管理)で確認します。スマートフォン版がないエージェントには**No phone version yet**と表示されます。 |
 | Marinaraの中でのキャラクターカードやロアブックのダウンロード | ブラウザーでファイルをダウンロードしてから、[インポート](../characters/import-export.md#importing-a-character)します。 |
 | スプライトの作成、背景の除去、画像の編集 | コンピューターで行います。 |
 | SillyTavernのフォルダー全体のインポート | キャラクター、チャット、プリセット、ロアブックを1つずつインポートします。 |
@@ -80,17 +80,17 @@ Marinaraの手前にある[ログイン用プロキシ](../REMOTE_ACCESS.md#logi
 | 他の人が作った拡張機能 | コンピューターのMarinaraを使います。スマートフォンでProfessor Mariが書いてくれた拡張機能は動きます。 |
 | マルチプレイヤー、GIFの検索、別ウィンドウでの表示、サーバーの設定を書く`.env`ファイル | コンピューターのMarinaraを使います。 |
 
-スクリプトを実行するカスタムツールはスマートフォンでも使えますが、最初はオフになっています。**Settings → Advanced → Custom Script Tools**(設定 → 詳細設定 → カスタムのスクリプトツール)で**Run custom script tools**(カスタムのスクリプトツールを実行)をオンにします。
+スクリプトを実行するカスタムツールはスマートフォンでも使えますが、最初はオフになっています。**Settings → Advanced → Custom script tools**(設定 → 詳細設定 → カスタムのスクリプトツール)で**Run custom script tools**(カスタムのスクリプトツールを実行)をオンにします。
 
 アプリで別のデバイスのMarinaraを開いている場合は、そのデバイスが処理を行います。このとき使えないのは、別ウィンドウでの表示だけです。
 
-スマートフォン自体でMarinaraを動かしている場合は、**Settings → Advanced → Background Requests**(設定 → 詳細設定 → バックグラウンドのリクエスト)で、バックグラウンドで行われる2つのダウンロードをオフにできます。**Marinara notices**(Marinaraのお知らせ)は、セキュリティ上の問題などを伝える[メンテナーからの警告](../CONFIGURATION.md#marinara-notices)を1時間ごとにダウンロードします。**Background model list refresh**(モデル一覧のバックグラウンド更新)は、[オンラインサービスのモデル一覧](../CONFIGURATION.md#background-model-list-refresh)を1日1回ダウンロードします。2つ目のオンとオフを切り替えたら、アプリを閉じてもう一度開いてください。
+スマートフォン自体でMarinaraを動かしている場合は、**Settings → Advanced → Background requests**(設定 → 詳細設定 → バックグラウンドのリクエスト)で、バックグラウンドで行われる2つのダウンロードをオフにできます。**Marinara notices**(Marinaraのお知らせ)は、セキュリティ上の問題などを伝える[メンテナーからの警告](../CONFIGURATION.md#marinara-notices)を1時間ごとにダウンロードします。**Background model list refresh**(モデル一覧のバックグラウンド更新)は、[オンラインサービスのモデル一覧](../CONFIGURATION.md#background-model-list-refresh)を1日1回ダウンロードします。2つ目のオンとオフを切り替えたら、アプリを閉じてもう一度開いてください。
 
-スマートフォン自体でMarinaraを動かしている場合は、チャットがAIサービスに送られる前に、サービスごとに1回だけ確認があります。表示される質問は、たとえばサービス名の入った**Send your chats to …?**(チャットを…に送りますか?)です。同意する場合は**Allow**(許可)をタップします。**Not now**(今はしない)をタップすると、そのサービスには何も送られません。答えを変えるには、**Connections**(接続)を開き、アカウントの**⋯**をタップし、**Edit account**(アカウントの編集)を選んで、**What this phone sends**(このスマートフォンが送るもの)を見てください。スマートフォン上のモデルや自宅のネットワーク上のモデルについては、質問は出ません。Google TranslateやDeepLで初めてメッセージを翻訳するときにも、同じ質問が表示されます。その答えは、**Chat Settings**(チャット設定)の**Translation**(翻訳)で変えられます。[Discordミラー](../integrations/discord-mirror.md)やカスタムツールのWebhookなど、自分で設定したほかのサービスについては、質問は表示されません。
+スマートフォン自体でMarinaraを動かしている場合は、チャットがAIサービスに送られる前に、サービスごとに1回だけ確認があります。表示される質問は、たとえばサービス名の入った**Send your chats to …?**(チャットを…に送りますか?)です。同意する場合は**Allow**(許可)をタップします。**Not now**(今はしない)をタップすると、そのサービスには何も送られません。答えを変えるには、**Connections**(接続)を開き、アカウントの**⋯**をタップし、**Edit account**(アカウントの編集)を選んで、**What this phone sends**(このスマートフォンが送るもの)を見てください。スマートフォン上のモデルや自宅のネットワーク上のモデルについては、質問は出ません。Google TranslateやDeepLで初めてメッセージを翻訳するときにも、同じ質問が表示されます。その答えは、**Chat settings**(チャット設定)の**Translation**(翻訳)で変えられます。[Discordミラー](../integrations/discord-mirror.md)やカスタムツールのWebhookなど、自分で設定したほかのサービスについては、質問は表示されません。
 
 ### アプリのアイコンを変える
 
-**Settings → Appearance → App Style**を開き、**App icon**(アプリのアイコン)で1つ選びます。アプリを離れてから数秒後に、ホーム画面のアイコンが変わります。このときアプリは閉じるので、次に開くと最初から起動します。[App icon](../appearance/appearance-settings.md#app-icon)を参照してください。
+**Settings → Appearance → App style**を開き、**App icon**(アプリのアイコン)で1つ選びます。アプリを離れてから数秒後に、ホーム画面のアイコンが変わります。このときアプリは閉じるので、次に開くと最初から起動します。[App icon](../appearance/appearance-settings.md#app-icon)を参照してください。
 
 <a id="leave-the-app-during-a-reply"></a>
 
@@ -101,7 +101,7 @@ Marinaraが返信を書いているあいだに、別のアプリを使ったり
 返信ができたときに通知を受け取るには、次のようにします。
 
 1. **Settings → General → Notifications**を開きます。
-2. **System Notifications**(システム通知)で**Generation completions**(生成完了)をオンにします。アプリからの通知を許可するかどうかをAndroidが確認します。
+2. **System notifications**(システム通知)で**Generation completions**(生成完了)をオンにします。アプリからの通知を許可するかどうかをAndroidが確認します。
 3. **Allow**(許可)をタップします。
 
 通知には、誰が書いたかと「Open Marinara to read it.」が表示されます。タップするとアプリが開きます。通知を許可しなかった場合も、Androidの設定でMarinara Engineの通知をあとから許可できます。
@@ -112,7 +112,7 @@ Marinaraが返信を書いているあいだに、別のアプリを使ったり
 
 ## アプリをアップデートする
 
-アプリは、新しいバージョンがあるかを自分では確認しません。今のバージョンは**Settings → Advanced → App Version**(設定 → 詳細設定 → アプリのバージョン)で確認できます。
+アプリは、新しいバージョンがあるかを自分では確認しません。今のバージョンは**Settings → Advanced → App version**(設定 → 詳細設定 → アプリのバージョン)で確認できます。
 
 Google Playからアプリをインストールした場合は、Google Playがアップデートします。GitHubのファイルからインストールした場合は、次のようにします。
 
@@ -129,8 +129,8 @@ Google Playからアプリをインストールした場合は、Google Playが�
 
 データはアプリ専用のストレージにあり、ほかのアプリからは読めません。アプリを削除したり**Clear storage**(ストレージを消去)を使ったりすると、Androidがデータを削除します。自動バックアップも同じストレージにあるため、一緒に削除されます。
 
-1. **Settings → Data → Backup & Restore**(設定 → データ → バックアップと復元)を開きます。
-2. **Download Backup**(バックアップのダウンロード)をタップします。アプリがダウンロードフォルダーにZIPファイルを保存します。
+1. **Settings → Data → Backup & restore**(設定 → データ → バックアップと復元)を開きます。
+2. **Download backup**(バックアップのダウンロード)をタップします。アプリがダウンロードフォルダーにZIPファイルを保存します。
 3. そのファイルを別のデバイスにコピーします。
 
 > **Warning:** バックアップには、保存済みのAPIキーと、それを復号するファイルが入っています。絶対に共有しないでください。
@@ -151,8 +151,8 @@ Termuxにあるデータは、バックアップファイルを使ってアプ�
 
 1. TermuxでMarinaraを起動し、同じスマートフォンのChromeで`http://127.0.0.1:7860`を開きます。`PORT`や`HOST`を変更した場合や、証明書(`SSL_CERT`)を設定した場合は、代わりに、Termuxで`Local browser URL`のあとに表示されるアドレスを開きます。その行がなければ、`Starting Marinara Engine on`のあとに表示されるアドレスを開きます。
    Termux APKを使っている場合は、そのランチャーで**Open in browser**(ブラウザーで開く)、続いて**Retry connection**(接続を再試行)をタップします。APK自体のウィンドウではバックアップを保存できないため、使わないでください。
-2. Marinaraが返信と画像の生成を終えるまで待ちます。それから**Settings → Data → Backup & Restore**(設定 → データ → バックアップと復元)を開き、**Download Backup**(バックアップのダウンロード)をタップします。Chromeが、`marinara-backup-`のあとに日付が続く名前のファイルをダウンロードフォルダーに保存します。
-3. Androidアプリを開き、**Start Marinara Engine**(Marinara Engineを起動)をタップします。**Settings → Data → Backup & Restore**を開き、**Import Profile (JSON/ZIP)**(プロファイルをインポート)をタップしてファイルを選びます。見つかった内容がアプリに一覧表示されます。**Import**(インポート)をタップし、**Profile import complete with warnings**(プロファイルのインポートが警告付きで完了しました)と表示されるまで待ちます。警告には、オフの状態で移されたものが示されます。
+2. Marinaraが返信と画像の生成を終えるまで待ちます。それから**Settings → Data → Backup & restore**(設定 → データ → バックアップと復元)を開き、**Download backup**(バックアップのダウンロード)をタップします。Chromeが、`marinara-backup-`のあとに日付が続く名前のファイルをダウンロードフォルダーに保存します。
+3. Androidアプリを開き、**Start Marinara Engine**(Marinara Engineを起動)をタップします。**Settings → Data → Backup & restore**を開き、**Import profile (JSON/ZIP)**(プロファイルをインポート)をタップしてファイルを選びます。見つかった内容がアプリに一覧表示されます。**Import**(インポート)をタップし、**Profile import complete with warnings**(プロファイルのインポートが警告付きで完了しました)と表示されるまで待ちます。警告には、オフの状態で移されたものが示されます。
 4. APIキーを入力し直し、使いたいものをオンにして、エージェントをインストールし直します。
 5. Termuxを削除すると、そのデータも一緒に消えます。削除する前に、すべて移っているか確認してください。チャットと画像を見て確かめます。次に、ファイルアプリでバックアップファイルを開き、中の`RESTORE.txt`を読みます。Marinaraが読み取れなかったファイルやフォルダーがある場合は、このメモの最後にその名前を示す警告があり、その部分は移っていません。足りないものがなければ、バックアップファイルをダウンロードフォルダーから削除するか、安全な場所に移します。このファイルには、すべてのチャットと保存済みのAPIキーが入っています。
 
@@ -160,7 +160,7 @@ Termuxにあるデータは、バックアップファイルを使ってアプ�
 
 - **ZIPにアセットファイルが足りないとアプリに表示される。** **Cancel**(キャンセル)をタップして、新しいバックアップを作成します。もう一度同じファイルの名前が表示される場合は、TermuxのMarinaraがそのファイルを読み取れません。そのままインポートしてください。残りは移されます。
 - **`Import failed: ENOSPC: no space left on device`と表示される。** スマートフォンの空き容量がありません。アプリのデータは元のままです。空き容量を増やしてから、もう一度インポートしてください。
-- **JSONファイルが大きすぎると表示される。** **Export Profile**(プロファイルをエクスポート)で作ったファイルを選んでいます。代わりに**Download Backup**を使ってください。
+- **JSONファイルが大きすぎると表示される。** **Export profile**(プロファイルをエクスポート)で作ったファイルを選んでいます。代わりに**Download backup**を使ってください。
 
 ### インポートされるもの
 
@@ -175,7 +175,7 @@ Termuxにあるデータは、バックアップファイルを使ってアプ�
 ファイルはほかの人から受け取ったものである可能性もあるため、インポートでは必ず次のものがオフになります。内容を確認してから、使いたいものをオンにしてください。
 
 - **Connections**(接続)のアカウント。それぞれ、開いて内容を確認し、保存するまでオフのままです。デフォルトに設定されたアカウントもありません。
-- スクリプトを実行したり、Webhookを呼び出したりするカスタムツール。スクリプトを実行するツールを使うには、**Settings → Advanced → Custom Script Tools**の**Run custom script tools**もオンにする必要があります。[Script](../extending/custom-tools.md#script)を参照してください。
+- スクリプトを実行したり、Webhookを呼び出したりするカスタムツール。スクリプトを実行するツールを使うには、**Settings → Advanced → Custom script tools**の**Run custom script tools**もオンにする必要があります。[Script](../extending/custom-tools.md#script)を参照してください。
 - Professor Mariへの指示。
 - 拡張機能。Marinaraがスマートフォンで動いている間は、Professor Mariが書いてくれたものでもオンにできません。インポートした拡張機能は、すべて他の人が作ったものとして扱われます。
 - 使っていたテーマ。

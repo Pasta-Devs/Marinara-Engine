@@ -1,6 +1,6 @@
 # Własne emoji, naklejki i GIF-y
 
-Wgraj własne emoji i naklejki, szukaj GIF-ów i kontroluj, których własnych emoji i naklejek może używać postać w swoich odpowiedziach. Te narzędzia działają tylko w trybie Conversation. Tryby Roleplay i Game Mode mają zwykły wybór emoji.
+Wgraj własne emoji i naklejki, szukaj GIF-ów i kontroluj, których własnych emoji i naklejek może używać postać w swoich odpowiedziach. Te narzędzia działają tylko w trybie Conversation. Tryby Roleplay i Game mode mają zwykły wybór emoji.
 
 ## Gdzie znaleźć te narzędzia
 
@@ -83,11 +83,11 @@ Wyniki GIF-ów używają dojrzałej klasyfikacji Giphy. Nie możesz jej zmienić
 
 Każdy obraz w galerii postaci lub galerii persony może stać się emoji albo naklejką. Działa to w czatach, które obejmują tę postać lub personę.
 
-1. Otwórz **Character Editor** (edytor postaci) albo **Persona Editor** (edytor persony).
+1. Otwórz **Character editor** (edytor postaci) albo **Persona editor** (edytor persony).
 2. Otwórz sekcję **Obrazy**, przejdź do **Galeria**, a potem otwórz **Obrazy**.
 3. Najedź na obraz i kliknij przycisk tagu w jego lewym górnym rogu.
 4. Wybierz **Make emoji** lub **Make sticker**.
-5. W oknie **Custom Emoji** lub **Custom Sticker** wpisz nazwę.
+5. W oknie **Custom emoji** lub **Custom sticker** wpisz nazwę.
 
 Przycisk tagu pokazuje teraz tę nazwę. Obowiązują te same limity rozmiaru, a obraz, który jest zbyt duży, pokazuje czerwony błąd. Aby zmienić to później, kliknij przycisk tagu ponownie, aby zobaczyć **Rename**, opcję przełączenia, taką jak **Switch to sticker**, albo opcję usunięcia, taką jak **Remove emoji**. Obraz nadal pozostaje zwykłym obrazem w galerii.
 

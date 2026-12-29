@@ -6,7 +6,7 @@
 
 ## 캐릭터 가져오기
 
-시작하기 전에: 기기에 캐릭터 카드 파일을 준비하세요. 대신 온라인에서 카드를 찾으려면 [Card Browser](bot-browser.md)를 참고하세요.
+시작하기 전에: 기기에 캐릭터 카드 파일을 준비하세요. 대신 온라인에서 카드를 찾으려면 [Card browser](bot-browser.md)를 참고하세요.
 
 1. 상단 바에서 **Characters**(캐릭터)를 클릭하세요. 보이지 않으면 먼저 **More**(더보기)를 여세요.
 2. 툴바에서 **Import / Export**(가져오기 / 내보내기)를 클릭한 다음 **Import**(가져오기)를 클릭하세요. **Import character**(캐릭터 가져오기) 창이 열립니다.
@@ -65,13 +65,13 @@ SillyTavern 설치본 전체를 옮기려면 **Settings → Data**(설정 → �
 ### Import 창에서 업데이트하기
 
 1. 평소처럼 새 카드 파일을 가져오세요(위 단계 참고).
-2. 이미 보유한 캐릭터로 보이면 가져오기가 **Already in your library**(이미 라이브러리에 있음)에서 멈춥니다. Marinara는 같은 Card Browser 페이지에서 다운로드했거나 이름과 제작자가 같은 카드를 찾습니다. 각 선택지 아래에 일치한 이유가 표시됩니다.
+2. 이미 보유한 캐릭터로 보이면 가져오기가 **Already in your library**(이미 라이브러리에 있음)에서 멈춥니다. Marinara는 같은 Card browser 페이지에서 다운로드했거나 이름과 제작자가 같은 카드를 찾습니다. 각 선택지 아래에 일치한 이유가 표시됩니다.
 3. 카드마다 하나를 고르세요.
    - **Update "Name"**("Name" 업데이트): 해당 캐릭터를 업데이트합니다. 기본값입니다.
    - **Update another character…**(다른 캐릭터 업데이트…): 목록에서 아무 캐릭터나 고릅니다. 웹사이트에서 SillyTavern을 거쳐 Marinara로 가져와 이름이나 제작자가 더 이상 일치하지 않는 카드처럼, 다른 경로로 온 카드에 쓰세요.
    - **Add as a new character**(새 캐릭터로 추가): 둘 다 유지합니다.
    - **Skip this card**(이 카드 건너뛰기): 이 카드는 제외합니다.
-4. **Use the new card's picture**(새 카드의 사진 사용) 여부와 **Creator's Notes**(제작자 노트)의 처리 방법을 고르세요(아래 참고).
+4. **Use the new card's picture**(새 카드의 사진 사용) 여부와 **Creator's notes**(제작자 노트)의 처리 방법을 고르세요(아래 참고).
 5. **Continue**(계속)를 클릭하세요. 카드에 로어북이 내장되어 있으면 평소처럼 다음 단계에서 처리 방법을 묻습니다. 업데이트한 캐릭터의 연결된 로어북은 두 번째 사본을 만드는 대신 새 항목으로 갱신됩니다.
 6. 창이 닫히고 `Updated "Name". Its old card is in Version history.`라는 메시지가 표시됩니다. 카드를 건너뛰었다면 창이 계속 열려 있고 결과가 표시됩니다.
 
@@ -81,7 +81,7 @@ SillyTavern 설치본 전체를 옮기려면 **Settings → Data**(설정 → �
 2. **Save**(저장) 옆의 **…**(**More actions**(추가 작업))를 클릭하고 **Update from card file…**(카드 파일로 업데이트…)를 고르세요.
 3. 새 카드(.png, .json, .charx)를 고르고 선택 사항을 확인한 뒤 **Update**(업데이트)를 클릭하세요.
 
-[Card Browser](bot-browser.md)에서 다운로드한 캐릭터라면 같은 메뉴에 **Check for update**(업데이트 확인)가 있습니다. Card Browser에서 해당 카드 페이지가 열리므로 새 버전을 비교하고 가져올 수 있습니다.
+[Card browser](bot-browser.md)에서 다운로드한 캐릭터라면 같은 메뉴에 **Check for update**(업데이트 확인)가 있습니다. Card browser에서 해당 카드 페이지가 열리므로 새 버전을 비교하고 가져올 수 있습니다.
 
 ### 제작자 노트
 
@@ -102,27 +102,27 @@ Marinara에 카드의 원래 노트 사본이 없으면 첫 병합에서는 아�
 ## 캐릭터 내보내기
 
 1. 편집기에서 캐릭터를 여세요.
-2. 헤더에서 **…**를 클릭한 다음 **Export character**(캐릭터 내보내기)를 클릭하세요. **Export Character** 창이 열립니다.
+2. 헤더에서 **…**를 클릭한 다음 **Export character**(캐릭터 내보내기)를 클릭하세요. **Export character** 창이 열립니다.
 3. 형식을 고르세요. Marinara가 파일을 다운로드합니다.
 
 | 형식 | 저장되는 내용 | 적합한 상황 |
 | --- | --- | --- |
-| **Marinara Native** | Marinara 메타데이터, 스프라이트, 갤러리 이미지, 연결된 로어북이 담긴 `.marinara.json` 파일입니다. | Marinara 설치 환경 사이에서 캐릭터를 정보 손실 없이 옮길 때 |
+| **Marinara native** | Marinara 메타데이터, 스프라이트, 갤러리 이미지, 연결된 로어북이 담긴 `.marinara.json` 파일입니다. | Marinara 설치 환경 사이에서 캐릭터를 정보 손실 없이 옮길 때 |
 | **Compatible JSON** | 다른 앱에서 읽을 수 있는 일반 카드 파일입니다. 스프라이트나 갤러리 이미지처럼 Marinara에만 있는 부가 정보는 빠집니다. | JSON 카드를 읽는 다른 앱 |
-| **Compatible PNG Card** | 데이터를 그림 안에 담은 카드 이미지입니다. 스프라이트는 담기지만 갤러리 이미지는 담기지 않습니다. | SillyTavern, Chub, Risu처럼 PNG 카드를 쓰는 앱과 사이트 |
+| **Compatible PNG card** | 데이터를 그림 안에 담은 카드 이미지입니다. 스프라이트는 담기지만 갤러리 이미지는 담기지 않습니다. | SillyTavern, Chub, Risu처럼 PNG 카드를 쓰는 앱과 사이트 |
 
 두 **Compatible** 형식은 비어 있지 않은 **Backstory**(배경 이야기)와 **Appearance**(외모) 필드를 표준 **Description** 뒤에 덧붙이므로, 다른 앱에서도 그 정보가 유지됩니다. 저장된 카드는 바뀌지 않습니다.
 
 세 형식 모두 캐릭터 이름 아래에 표시되는 짧은 메모인 **Title / comment**를 유지합니다. 직접 또는 카드를 공유받은 사람이 파일을 Marinara에 새 캐릭터로 가져오면 새 캐릭터에도 같은 메모가 들어갑니다. 다른 앱은 이 메모를 무시합니다.
 
-**Marinara Native**와 **Compatible PNG Card**는 카드의 [Player Setup](interactive-onboarding.md)을 유지하므로, 누군가 그 카드를 Marinara로 가져와도 카드가 여전히 질문을 합니다. **Compatible JSON**은 Player Setup을 빼고 내보냅니다.
+**Marinara native**와 **Compatible PNG card**는 카드의 [Player setup](interactive-onboarding.md)을 유지하므로, 누군가 그 카드를 Marinara로 가져와도 카드가 여전히 질문을 합니다. **Compatible JSON**은 Player setup을 빼고 내보냅니다.
 
 <a id="export-many-characters-at-once"></a>
 ## 캐릭터 여러 개 한꺼번에 내보내기
 
 1. 상단 바에서 **Characters**를 클릭하세요(보이지 않으면 먼저 **More**를 여세요).
 2. 툴바에서 **Import / Export**를 클릭한 다음 **Export**(내보내기)를 클릭하고, 내보낼 캐릭터에 체크하세요.
-3. **Export (N)**을 클릭하세요. **Export Character** 창이 열립니다.
+3. **Export (N)**을 클릭하세요. **Export character** 창이 열립니다.
 4. 형식을 고르세요. Marinara가 선택한 형식의 파일을 캐릭터마다 하나씩 담은 zip 하나를 다운로드합니다. 파일 이름은 `marinara-characters.zip`, `compatible-characters.zip`, `compatible-png-characters.zip` 중 하나입니다.
 
 캐릭터를 하나만 선택하면 zip 없이 해당 캐릭터의 파일을 받습니다. 캐릭터를 선택하는 다른 방법은 [캐릭터 라이브러리 정리하기](library-organization.md#export-or-delete-many-characters)를 참고하세요.
@@ -132,8 +132,8 @@ Marinara에 카드의 원래 노트 사본이 없으면 첫 병합에서는 아�
 
 페르소나는 캐릭터와 같은 가져오기 도구와 내보내기 형식을 사용합니다.
 
-- **가져오기**: **Personas**(페르소나) 패널에서 **Import / Export**를 클릭한 다음 **Import**를 클릭하세요. **Import Persona**(페르소나 가져오기) 창은 **Import character**와 같은 파일 형식과 옵션을 지원하며, 각 카드를 페르소나에 추가합니다.
-- **페르소나 하나 내보내기**: 페르소나를 열고 **…**(**More actions**)를 클릭한 다음 **Export persona**(페르소나 내보내기)를 클릭하세요. **Export Persona**(페르소나 내보내기) 창에는 **Marinara Native**, **Compatible JSON**, **Compatible PNG Card**가 있습니다. **Marinara Native**는 Marinara의 모든 페르소나 세부 정보, 스프라이트, 갤러리 이미지, 첨부된 로어북을 유지합니다.
+- **가져오기**: **Personas**(페르소나) 패널에서 **Import / Export**를 클릭한 다음 **Import**를 클릭하세요. **Import persona**(페르소나 가져오기) 창은 **Import character**와 같은 파일 형식과 옵션을 지원하며, 각 카드를 페르소나에 추가합니다.
+- **페르소나 하나 내보내기**: 페르소나를 열고 **…**(**More actions**)를 클릭한 다음 **Export persona**(페르소나 내보내기)를 클릭하세요. **Export persona**(페르소나 내보내기) 창에는 **Marinara native**, **Compatible JSON**, **Compatible PNG card**가 있습니다. **Marinara native**는 Marinara의 모든 페르소나 세부 정보, 스프라이트, 갤러리 이미지, 첨부된 로어북을 유지합니다.
 - **여러 개 내보내기**: **Personas** 패널에서 **Import / Export**를 클릭한 다음 **Export**를 클릭하세요. 페르소나에 체크하고 **Export (N)**을 클릭하세요. 선택한 형식의 파일을 페르소나마다 하나씩 담은 zip 하나를 받습니다.
 
 캐릭터 카드를 페르소나로 쓰거나 그 반대로 쓰려면 [Characters와 Personas 사이에서 카드 옮기기](personas.md#move-a-card-between-characters-and-personas)를 참고하세요.
@@ -141,6 +141,6 @@ Marinara에 카드의 원래 노트 사본이 없으면 첫 병합에서는 아�
 ## 관련 가이드
 
 - [캐릭터 만들기와 편집](creating-and-editing-characters.md)
-- [Card Browser: 캐릭터 찾아서 가져오기](bot-browser.md)
+- [Card browser: 캐릭터 찾아서 가져오기](bot-browser.md)
 - [페르소나](personas.md)
 - [SillyTavern에서 가져오기](../data/importing-from-sillytavern.md)

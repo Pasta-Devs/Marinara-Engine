@@ -13,9 +13,9 @@ Si tu découvres Noodle, commence par lire [Noodle : la timeline sociale intégr
 | Page | Sections |
 | --- | --- |
 | **General** (général) | [Refresh](#refresh), [Translation](#translation) |
-| **Timeline** (fil) | [Activity](#activity), [Image Generation](#image-generation) |
-| **Participants** | [Invites](#invites), [Utilisateurs aléatoires](#random-users) (**Ambient Profiles**, profils d'ambiance), [Active Accounts](#active-accounts) |
-| **Advanced** (avancé) | **Noodle Prompt** (prompt de Noodle), [Image Understanding](#image-understanding), [Timeline Writing](#timeline-writing), [World / Lore](#world--lore), [Carryover](#carryover), [Reset Noodle](#reset-noodle) |
+| **Timeline** (fil) | [Activity](#activity), [Image generation](#image-generation) |
+| **Participants** | [Invites](#invites), [Utilisateurs aléatoires](#random-users) (**Ambient profiles**, profils d'ambiance), [Active accounts](#active-accounts) |
+| **Advanced** (avancé) | **Noodle prompt** (prompt de Noodle), [Image understanding](#image-understanding), [Timeline writing](#timeline-writing), [World / lore](#world--lore), [Carryover](#carryover), [Reset Noodle](#reset-noodle) |
 
 Tous les réglages de Noodle sont globaux. Ils s'appliquent à chaque persona et à chaque chat. Les changements s'enregistrent dès que tu les fais. La liste complète des valeurs par défaut se trouve dans [Réglages et valeurs par défaut](#settings-and-defaults).
 
@@ -36,15 +36,15 @@ Les rafraîchissements automatiques s'exécutent dans le serveur : la page Noodl
 
 **Translate posts automatically** (traduire automatiquement les posts), désactivé (**off**) par défaut, affiche une traduction sous chaque post et chaque commentaire qui ne vient pas de l'un de tes personas, sans avoir à cliquer sur **Translate** (traduire) pour chacun. Noodle utilise les réglages de traduction par défaut enregistrés depuis la section **Translation** (traduction) des réglages d'un chat, avec le bouton **Save translator defaults** (enregistrer les réglages de traduction par défaut). Sans réglages par défaut enregistrés, il traduit vers l'anglais avec Google Translate. Voir [Traduction des messages](../integrations/message-translation.md). Un texte déjà écrit dans la langue cible n'est pas doublé d'une traduction, une traduction que tu masques reste masquée, et désactiver l'interrupteur arrête les traductions encore en attente.
 
-Les traductions, automatiques ou obtenues avec **Translate**, sont conservées dans ce navigateur. Elles réapparaissent après un rafraîchissement du fil, une sortie de Noodle ou un rechargement de la page. Sur un autre appareil, ou dans un navigateur dont les données ont été effacées, la traduction est refaite. **Reset Noodle Timeline** (réinitialiser la timeline de Noodle) les efface aussi.
+Les traductions, automatiques ou obtenues avec **Translate**, sont conservées dans ce navigateur. Elles réapparaissent après un rafraîchissement du fil, une sortie de Noodle ou un rechargement de la page. Sur un autre appareil, ou dans un navigateur dont les données ont été effacées, la traduction est refaite. **Reset Noodle timeline** (réinitialiser la timeline de Noodle) les efface aussi.
 
 ## Invites
 
 La section **Invites** (invitations) choisit quels personnages peuvent participer à un rafraîchissement.
 
 - **Professor Mari participates** (Professor Mari participe) : activé (**on**) par défaut. Désactive-le pour masquer Professor Mari dans la découverte des comptes et l'exclure des nouveaux posts, réponses, réactions, mentions, générations de profil et reprises vers les chats. L'historique existant est conservé, et le réactiver restaure son compte.
-- **Characters to Invite** (personnages à inviter) : un champ de recherche qui filtre à la fois la liste des dossiers et la liste des personnages.
-- **Add from Folder** (ajouter depuis un dossier) : déplie la liste de tes dossiers de personnages. Coche un ou plusieurs dossiers, puis clique sur le bouton d'invitation en bas. Son libellé affiche **Select folders to invite** quand rien n'est coché, **Selected folder characters are invited** quand tout est déjà invité, et **Invite N characters** quand il reste des personnages à ajouter.
+- **Characters to invite** (personnages à inviter) : un champ de recherche qui filtre à la fois la liste des dossiers et la liste des personnages.
+- **Add from folder** (ajouter depuis un dossier) : déplie la liste de tes dossiers de personnages. Coche un ou plusieurs dossiers, puis clique sur le bouton d'invitation en bas. Son libellé affiche **Select folders to invite** quand rien n'est coché, **Selected folder characters are invited** quand tout est déjà invité, et **Invite N characters** quand il reste des personnages à ajouter.
 - **Characters** (personnages) : tous les personnages de ta bibliothèque. Chaque ligne a un bouton pour inviter ou retirer, et un statut : **Invited**, **Included by folder** ou **Not invited**.
 
 Inviter depuis un dossier est une action groupée ponctuelle, pas une synchronisation permanente. Les personnages que tu ajoutes ensuite au dossier ne sont pas invités automatiquement.
@@ -57,11 +57,11 @@ Les utilisateurs aléatoires sont six comptes d'ambiance intégrés qui ne vienn
 
 Active-les avec la ligne **Random users** (utilisateurs aléatoires) en haut de la liste **Characters**, dans **Invites**. Elle est désactivée (**off**) par défaut et affiche **Ambient fake profiles** quand elle est désactivée, **Enabled** quand elle est activée. Une fois activés, ces comptes peuvent publier, liker, reposter, répondre et suivre d'autres comptes pendant un rafraîchissement. Ils ne peuvent jamais être suivis.
 
-**Ambient Profiles**, sur la page **Participants**, te permet de modifier ces identités ou d'en générer un autre ensemble. Un nouveau tirage conserve les posts et les relations, mais supprime les images de profil.
+**Ambient profiles**, sur la page **Participants**, te permet de modifier ces identités ou d'en générer un autre ensemble. Un nouveau tirage conserve les posts et les relations, mais supprime les images de profil.
 
-## Active Accounts
+## Active accounts
 
-La section **Active Accounts** (comptes actifs) fixe le nombre de comptes éligibles qui participent à un rafraîchissement. Les comptes éligibles sont tes personnages invités, les personnages inclus par dossier et les utilisateurs aléatoires, s'ils sont activés. Ton persona actif est toujours éligible en plus, tout comme Professor Mari tant qu'elle participe.
+La section **Active accounts** (comptes actifs) fixe le nombre de comptes éligibles qui participent à un rafraîchissement. Les comptes éligibles sont tes personnages invités, les personnages inclus par dossier et les utilisateurs aléatoires, s'ils sont activés. Ton persona actif est toujours éligible en plus, tout comme Professor Mari tant qu'elle participe.
 
 - **Active selection** (sélection des actifs), **Random range** par défaut : **Random range**, **Exact count** ou **All invited**.
 - **Random range** affiche **Min active** (1 à 100, 2 par défaut) et **Max active** (1 à 100, 5 par défaut). Chaque rafraîchissement tire un nombre entre les deux.
@@ -81,7 +81,7 @@ Chaque champ plafonne ce qu'un seul rafraîchissement peut créer. Mets un champ
 | **Reposts** | 4 | 0 à 100 |
 | **Likes** | 18 | 0 à 500 |
 
-## Image Generation
+## Image generation
 
 Cette section permet à Noodle de joindre des images créées par l'IA à certains posts. Elle demande un modèle d'image. Voir [Fournisseurs d'IA pris en charge](../connections/providers-reference.md) et [Fournisseurs de génération d'images et configuration](../media/image-providers.md).
 
@@ -98,9 +98,9 @@ Cette section permet à Noodle de joindre des images créées par l'IA à certai
 
 Si ça n'a pas marché : quand la génération d'images est activée sans modèle d'image utilisable, le rafraîchissement est bloqué avec le message "Choose an image generation connection for Noodle first." Une image en échec est retentée une fois. Si elle échoue de nouveau, le rafraîchissement continue et publie un post propre, en texte seul.
 
-Le gabarit de ces prompts d'image s'appelle **Noodle Post Image**. Modifie-le dans **Paramètres → Images et vidéo → Remplacements de prompt → Image prompt templates**. Tes instructions d'image sont insérées dans ce gabarit, et le résultat passe par ton profil de style. Voir [Prompt Overrides pour l'image et la vidéo](../media/prompt-overrides.md) et [Profils de style d'image](../media/style-profiles.md). Professor Mari n'a pas de fiche de personnage : ses posts illustrés utilisent donc son avatar et ses illustrations de référence intégrés.
+Le gabarit de ces prompts d'image s'appelle **Noodle post image**. Modifie-le dans **Paramètres → Images et vidéo → Remplacements de prompt → Image prompt templates**. Tes instructions d'image sont insérées dans ce gabarit, et le résultat passe par ton profil de style. Voir [Prompt overrides pour l'image et la vidéo](../media/prompt-overrides.md) et [Profils de style d'image](../media/style-profiles.md). Professor Mari n'a pas de fiche de personnage : ses posts illustrés utilisent donc son avatar et ses illustrations de référence intégrés.
 
-## Image Understanding
+## Image understanding
 
 Cette section décide comment le rédacteur du fil voit les images déjà présentes dans la timeline.
 
@@ -110,7 +110,7 @@ Cette section décide comment le rédacteur du fil voit les images déjà prése
 
 La description envoie toujours les images de la timeline au modèle de description, même quand **Show images to the writer** est désactivé.
 
-## Timeline Writing
+## Timeline writing
 
 Cette section ajuste le ton et la mémoire du rédacteur des rafraîchissements.
 
@@ -119,11 +119,11 @@ Cette section ajuste le ton et la mémoire du rédacteur des rafraîchissements.
 
 ### Personnaliser la voix du rédacteur
 
-Tu peux réécrire les instructions intégrées du rédacteur sur le ton et la liberté créative dans **Paramètres → Images et vidéo → Remplacements de prompt → Image prompt templates → Noodle Timeline Voice & Tone**. Le titre de la liste parle d'images ("Image"), mais elle contient tous les prompts texte personnalisables de Noodle et de Conversation. Le texte par défaut affiché à cet endroit suit **Enhanced tone & continuity** tant que tu n'as pas enregistré ton propre texte. Ensuite, c'est le tien qui s'applique, quel que soit l'état de l'interrupteur.
+Tu peux réécrire les instructions intégrées du rédacteur sur le ton et la liberté créative dans **Paramètres → Images et vidéo → Remplacements de prompt → Image prompt templates → Noodle timeline voice & tone**. Le titre de la liste parle d'images ("Image"), mais elle contient tous les prompts texte personnalisables de Noodle et de Conversation. Le texte par défaut affiché à cet endroit suit **Enhanced tone & continuity** tant que tu n'as pas enregistré ton propre texte. Ensuite, c'est le tien qui s'applique, quel que soit l'état de l'interrupteur.
 
-Ce remplacement ne porte que sur la voix et le ton. Les règles qui garantissent la validité d'un rafraîchissement, comme les actions structurées autorisées, se trouvent dans le **Noodle Prompt** de la page **Advanced**.
+Ce remplacement ne porte que sur la voix et le ton. Les règles qui garantissent la validité d'un rafraîchissement, comme les actions structurées autorisées, se trouvent dans le **Noodle prompt** de la page **Advanced**.
 
-## World / Lore
+## World / lore
 
 **Lorebook context** (contexte du lorebook), désactivé (**off**) par défaut, permet à un rafraîchissement d'utiliser des entrées de lorebook, un lorebook étant un recueil de faits sur ton univers. Une fois activé, chaque rafraîchissement analyse le texte des posts et des réponses Noodle récents, ainsi que les profils des personnages actifs, à la recherche de mots-clés de lorebook. Les entrées correspondantes sont ajoutées comme contexte d'univers pour les comptes de ce rafraîchissement. Seuls les lorebooks liés à un personnage actif, ou marqués comme globaux, peuvent se déclencher. Le contenu activé reçoit 400 tokens par compte actif, avec un minimum de 1 500 et un maximum de 8 192 par rafraîchissement – un token est un petit morceau de texte.
 
@@ -141,7 +141,7 @@ La reprise ne récupère que l'activité des personnages invités sur Noodle, pl
 
 Cette section vide le fil tout en gardant tes comptes et tes réglages.
 
-1. Clique sur **Reset Noodle Timeline**.
+1. Clique sur **Reset Noodle timeline**.
 2. Lis la boîte de dialogue : "This removes all posts, replies, likes, reposts, activity digests, and refresh records. Profiles, follows, invites, and settings stay."
 3. Clique sur **Reset timeline** (réinitialiser la timeline) pour confirmer.
 
@@ -152,7 +152,7 @@ Seul le contenu du fil est supprimé. Les comptes, les identifiants, les bios, l
 Noodle et tes chats peuvent partager du contexte dans les deux sens. Activer l'un n'active pas l'autre.
 
 - **Carryover to chats** (dans les réglages de Noodle) envoie l'activité Noodle vers un chat. Voir [Carryover](#carryover).
-- **Allow Noodle references** est un interrupteur propre à chaque chat qui envoie l'activité du chat vers Noodle. Tu le trouves dans les réglages du chat lui-même, près de **Connected Chats** (chats connectés). Voir [Vue d'ensemble des Chat Settings](../chats/chat-settings.md). Il est désactivé (**off**) par défaut. Sa description indique "Timeline refreshes may include recent messages from this chat, with the chat name, mode, and participants stated in the prompt." Si le chat a aussi un [emploi du temps de personnage Conversation](../conversation/schedules.md) en cours, le statut et l'activité actuels du personnage dans cette histoire, par exemple "currently dnd (At the office)", sont inclus, uniquement pour ce chat-là.
+- **Allow Noodle references** est un interrupteur propre à chaque chat qui envoie l'activité du chat vers Noodle. Tu le trouves dans les réglages du chat lui-même, près de **Connected chats** (chats connectés). Voir [Vue d'ensemble des Chat settings](../chats/chat-settings.md). Il est désactivé (**off**) par défaut. Sa description indique "Timeline refreshes may include recent messages from this chat, with the chat name, mode, and participants stated in the prompt." Si le chat a aussi un [emploi du temps de personnage Conversation](../conversation/schedules.md) en cours, le statut et l'activité actuels du personnage dans cette histoire, par exemple "currently dnd (At the office)", sont inclus, uniquement pour ce chat-là.
 
 Tu peux n'en utiliser qu'un seul, ou les deux ensemble.
 
@@ -210,6 +210,6 @@ Tu peux n'en utiliser qu'un seul, ou les deux ensemble.
 ## Guides associés
 
 - [Noodle : la timeline sociale intégrée](noodle.md)
-- [Vue d'ensemble des Chat Settings](../chats/chat-settings.md)
+- [Vue d'ensemble des Chat settings](../chats/chat-settings.md)
 - [Se connecter à un fournisseur d'IA](../connections/connecting-to-a-provider.md)
 - [Fournisseurs d'IA pris en charge](../connections/providers-reference.md)

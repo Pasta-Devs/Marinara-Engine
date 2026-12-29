@@ -10,7 +10,7 @@ Los lugares fijados y los fondos de galería con etiquetas cambian la imagen aut
 
 Usa esto para mantener una imagen detrás del chat que tienes abierto, en lugar de dejar que el agente elija. Solo cambia ese chat.
 
-1. Abre el chat, luego abre **Chat Settings** (Ajustes del chat) con el botón de controles deslizantes del chat y despliega **Background** (Fondo).
+1. Abre el chat, luego abre **Chat settings** (Ajustes del chat) con el botón de controles deslizantes del chat y despliega **Background** (Fondo).
 2. Haz clic en **Choose from library** (Elegir de la biblioteca) y elige una imagen subida o uno de los fondos de los recursos de juego.
 
 Ves la imagen detrás de tus mensajes. Para volver al fondo predeterminado, haz clic en **Reset to default** (Restablecer al predeterminado) en la vista previa. **Settings → Appearance → Backgrounds** (Configuración → Apariencia → Fondos) tiene el mismo selector. Para las subidas, carpetas, etiquetas y el fondo predeterminado para los chats de Roleplay nuevos, consulta [Fondos del chat](../appearance/chat-backgrounds.md).
@@ -19,11 +19,11 @@ Ves la imagen detrás de tus mensajes. Para volver al fondo predeterminado, haz 
 
 El agente **Background** es un ayudante que se ejecuta junto con las respuestas. Después de cada respuesta, lee la escena actual y elige, de entre todos tus fondos, la imagen que mejor encaja. Solo elige imágenes existentes. El agente **Illustrator** (Ilustrador) crea imágenes nuevas automáticamente.
 
-Antes de empezar: instala **Background** desde **Agents → Agent Organizer** (Agentes → Organizador de agentes).
+Antes de empezar: instala **Background** desde **Agents → Agent organizer** (Agentes → Organizador de agentes).
 
 1. Abre tu chat de Roleplay.
-2. Abre **Chat Settings** (Ajustes del chat) con el botón de controles deslizantes del chat.
-3. Abre **Agents** (Agentes) y activa **Enable Agents**.
+2. Abre **Chat settings** (Ajustes del chat) con el botón de controles deslizantes del chat.
+3. Abre **Agents** (Agentes) y activa **Enable agents**.
 4. Añade el agente **Background**.
 
 Ahora el fondo cambia por sí solo a medida que la historia se mueve entre lugares.
@@ -54,7 +54,7 @@ Para asegurarte de que un lugar conserve su imagen, dale al archivo el nombre de
 
 Con esta opción activada, el fondo sigue el clima de la historia. Cuando empieza a llover en la posada, Illustrator vuelve a dibujar su fondo con lluvia en las ventanas. En interiores, la lluvia animada cae solo detrás de los vidrios de las ventanas, nunca por toda la habitación.
 
-1. Abre **Chat Settings → Agents → Illustrator** (Ajustes del chat → Agentes → Illustrator).
+1. Abre **Chat settings → Agents → Illustrator** (Ajustes del chat → Agentes → Illustrator).
 2. Activa **Versiones de fondos según el clima**.
 
 Necesita un modelo de imagen que pueda partir de una imagen. La mayoría puede, incluidos OpenAI, Gemini, NovelAI y ComfyUI con una entrada de imagen. Con uno que no pueda, la imagen se queda como está.
@@ -81,7 +81,7 @@ La primera vez que una imagen de interior recibe una versión según el clima, I
 
 ### Volver a crear una imagen del clima o sus ventanas
 
-Mientras el chat muestra una versión según el clima, **Chat Settings → Agents → Illustrator** tiene una fila debajo de **Versiones de fondos según el clima** con el nombre del clima, como **Esta imagen de rain**:
+Mientras el chat muestra una versión según el clima, **Chat settings → Agents → Illustrator** tiene una fila debajo de **Versiones de fondos según el clima** con el nombre del clima, como **Esta imagen de rain**:
 
 - **Volver a crear imagen** (Volver a crear la imagen) dibuja de nuevo esta versión según el clima a partir de la imagen normal.
 - **Volver a crear ventanas** (Volver a crear las ventanas) vuelve a pedirle al modelo de imagen la máscara de las ventanas. Úsalo cuando la lluvia caiga sobre los cojines o no aparezca en una ventana.
@@ -122,7 +122,7 @@ Illustrator normalmente solo revisa la escena según su intervalo de ejecución,
 
 Antes de empezar: elige un modelo de decisión en **Conexiones** y activa **Generar fondos de escena**, **Versiones de fondos según el clima**, **Versiones de fondos por hora del día** o cualquier combinación.
 
-1. Abre **Chat Settings → Agents → Illustrator**.
+1. Abre **Chat settings → Agents → Illustrator**.
 2. En **Comprobaciones del modelo de decisión**, elige una comprobación, como **La escena pasó a un lugar nuevo**, **Cambió el clima** o **Cambió la hora del día**, o todas las activadas, como **Nuevo lugar, cambios de clima y hora**. Solo aparecen comprobaciones de ajustes activados. De forma predeterminada está en **Desactivado**.
 
 Después de cada respuesta:
@@ -137,7 +137,7 @@ Si no funcionó: sin un modelo de decisión elegido, la lista aparece desactivad
 
 ## Generar un fondo a mano
 
-Haz clic en **Background** en la sección **Gallery** (Galería) de **Chat Settings** para crear un fondo nuevo a partir de la escena actual. Necesita que el agente **Illustrator** esté instalado (no añadido al chat) y una cuenta de imágenes. La nueva imagen se añade a tu biblioteca de fondos y se aplica a la escena. Para ver los pasos y qué hacer si falla, consulta [Generar y aplicar un fondo desde la Gallery](../media/scene-backgrounds.md#generating-and-applying-a-background-from-the-gallery).
+Haz clic en **Background** en la sección **Gallery** (Galería) de **Chat settings** para crear un fondo nuevo a partir de la escena actual. Necesita que el agente **Illustrator** esté instalado (no añadido al chat) y una cuenta de imágenes. La nueva imagen se añade a tu biblioteca de fondos y se aplica a la escena. Para ver los pasos y qué hacer si falla, consulta [Generar y aplicar un fondo desde la Gallery](../media/scene-backgrounds.md#generating-and-applying-a-background-from-the-gallery).
 
 <a id="make-a-weather-or-time-of-day-version-yourself"></a>
 
@@ -157,7 +157,7 @@ La cuenta de imágenes de Illustrator vuelve a pintar la imagen a partir de la o
 
 Usa esto cuando un lugar de tu historia deba verse siempre igual: la habitación de John siempre muestra `john-bedroom` y tu propia habitación siempre muestra `my-bedroom`. Cuando la historia llega a un lugar fijado, Marinara muestra la imagen de ese lugar, aunque el agente Background hubiera elegido otra.
 
-1. Abre **Chat Settings** con el botón de controles deslizantes del chat y abre **Background**.
+1. Abre **Chat settings** con el botón de controles deslizantes del chat y abre **Background**.
 2. En **Pinned places** (Lugares fijados), haz clic en **Add place** (Agregar lugar).
 3. Haz clic en la imagen vacía y elige el fondo. Escribe el lugar tal como lo escribe la historia, por ejemplo `John's bedroom`.
 4. Opcional: debajo, añade otros nombres que la historia podría usar, separados por comas, como `John's room, the master bedroom`.
@@ -188,14 +188,14 @@ Una imagen de la **Gallery** de un personaje (o una persona) etiquetada como fon
 1. Abre la **Gallery** del personaje, haz clic en el botón de etiqueta de una imagen y elige **Use as background** (Usar como fondo).
 2. Escribe los lugares que muestra, separados por comas, como `{{char}}'s bedroom, {{char}}'s room`. En la galería de un personaje, `{{char}}` es ese personaje; en la de una persona, `{{user}}` es esa persona. Déjalo vacío si la imagen no representa un lugar concreto.
 
-Los fondos de galería que nombran lugares funcionan como lugares fijados en todos los chats con ese personaje y aparecen en **Pinned places** dentro de **Chat Settings → Background** (Ajustes del chat → Fondo). Si un fondo fijado en el chat y una imagen de galería usan el mismo nombre de lugar, tiene prioridad el fondo fijado en el chat.
+Los fondos de galería que nombran lugares funcionan como lugares fijados en todos los chats con ese personaje y aparecen en **Pinned places** dentro de **Chat settings → Background** (Ajustes del chat → Fondo). Si un fondo fijado en el chat y una imagen de galería usan el mismo nombre de lugar, tiene prioridad el fondo fijado en el chat.
 
 ## Tu biblioteca y el desenfoque
 
-El agente Background elige imágenes de tu biblioteca de fondos. Para importar, etiquetar, renombrar o eliminar imágenes, ajustar el control deslizante **Background Blur** (Desenfoque del fondo) o elegir el fondo predeterminado para los chats de Roleplay nuevos, consulta [Fondos del chat](../appearance/chat-backgrounds.md).
+El agente Background elige imágenes de tu biblioteca de fondos. Para importar, etiquetar, renombrar o eliminar imágenes, ajustar el control deslizante **Background blur** (Desenfoque del fondo) o elegir el fondo predeterminado para los chats de Roleplay nuevos, consulta [Fondos del chat](../appearance/chat-backgrounds.md).
 
 ## Guías relacionadas
 
 - [Fondos del chat](../appearance/chat-backgrounds.md): la biblioteca de imágenes subidas y los controles de apariencia.
 - [Fondos de escena](../media/scene-backgrounds.md): arte de escena con IA creado desde tu Gallery.
-- [Roleplay Mode: primeros pasos](getting-started.md): el escenario de Roleplay, los sprites y el HUD.
+- [Roleplay mode: primeros pasos](getting-started.md): el escenario de Roleplay, los sprites y el HUD.

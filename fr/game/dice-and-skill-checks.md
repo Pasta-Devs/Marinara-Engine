@@ -1,6 +1,6 @@
-# Game Mode : jets de dés et jets de compétence
+# Game mode : jets de dés et jets de compétence
 
-En Game Mode, utilise le bouton de dés pour lancer des dés à l'intention du Game Master (GM, le maître du jeu). Ce guide montre aussi comment le GM mène un jet de compétence face à un degré de difficulté (DC, pour Difficulty Class), le nombre qu'un jet doit atteindre ou dépasser.
+En Game mode, utilise le bouton de dés pour lancer des dés à l'intention du Game Master (GM, le maître du jeu). Ce guide montre aussi comment le GM mène un jet de compétence face à un degré de difficulté (DC, pour Difficulty Class), le nombre qu'un jet doit atteindre ou dépasser.
 
 ## Lancer les dés
 
@@ -134,7 +134,7 @@ Dans une partie utilisant un ensemble de règles, comme 5e (SRD 5.1), les tests 
 
 ### Comment un tour avec des dés est raconté
 
-Quand le GM demande un test dans le texte, Marinara résout les dés et dispose de trois façons de terminer l'issue. Les trois se trouvent dans **Chat Settings → Function Calling** (réglages du chat → appels de fonctions).
+Quand le GM demande un test dans le texte, Marinara résout les dés et dispose de trois façons de terminer l'issue. Les trois se trouvent dans **Chat settings → Function calling** (réglages du chat → appels de fonctions).
 
 | Réglage | Par défaut | Ce qui se passe |
 | --- | --- | --- |
@@ -162,7 +162,7 @@ Si le GM écrit un test qui ne suit aucune de ces formes, Marinara le traite com
 
 - **Narrate dice outcomes immediately** n'est pas utilisé tant que cette option est activée. Il reste visible mais désactivé, et sa valeur enregistrée est conservée pour le moment où tu désactiveras cette option.
 - Les tours existants ne changent pas. L'interrupteur ne concerne que les tours générés après son activation.
-- Un tour peut encore coûter plus d'une requête dans deux cas : **Enable Tool Use** (autoriser l'usage des outils) est activé et l'outil de dés figure dans ta liste d'outils (un appel d'outil coûte un aller-retour complet supplémentaire), ou un **Game tool provider** (fournisseur des outils du jeu) autre que **Same as narrator** (comme le narrateur) est défini (il fait toujours une requête de planification).
+- Un tour peut encore coûter plus d'une requête dans deux cas : **Enable tool use** (autoriser l'usage des outils) est activé et l'outil de dés figure dans ta liste d'outils (un appel d'outil coûte un aller-retour complet supplémentaire), ou un **Game tool provider** (fournisseur des outils du jeu) autre que **Same as narrator** (comme le narrateur) est défini (il fait toujours une requête de planification).
 - Quand quelque chose ne peut pas être lancé, un court avis remplace le nombre, jamais une valeur inventée. **Logs** indique ce qui a été omis.
 - Pendant l'écriture du tour, les espaces réservés et les blocs de branches sont retenus hors du texte en streaming (l'affichage au fil de l'écriture) : tu ne vois donc jamais un nombre changer.
 
@@ -204,7 +204,7 @@ Ce que Marinara impose sans la coopération du GM :
 
 ## Guides associés
 
-- [Game Mode : jouer avec un ensemble de règles](rulesets.md)
-- [Game Mode : le combat](combat.md)
-- [Game Mode : premiers pas](getting-started.md)
-- [Game Mode : l'équipe et les PNJ](party-and-npcs.md)
+- [Game mode : jouer avec un ensemble de règles](rulesets.md)
+- [Game mode : le combat](combat.md)
+- [Game mode : premiers pas](getting-started.md)
+- [Game mode : l'équipe et les PNJ](party-and-npcs.md)

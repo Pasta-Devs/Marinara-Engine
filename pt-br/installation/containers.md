@@ -128,7 +128,7 @@ Os contêineres não se atualizam sozinhos. Faça um backup antes (veja [Fazer b
 docker compose pull && docker compose up -d
 ```
 
-No Podman, use `podman compose` no lugar. No aplicativo, **Settings → Advanced → Server & Updates → Check for Updates** mostra a tag da imagem e esse comando. O aplicativo não consegue aplicar a atualização sozinho em um contêiner.
+No Podman, use `podman compose` no lugar. No aplicativo, **Settings → Advanced → Server & updates → Check for updates** mostra a tag da imagem e esse comando. O aplicativo não consegue aplicar a atualização sozinho em um contêiner.
 
 Para voltar a uma versão mais antiga, coloque a tag dela na linha `image:` do `docker-compose.yml` e depois execute `docker compose up -d`. Antes, veja [Como voltar para uma versão anterior](../UPGRADING.md#downgrading-to-an-older-version). As compilações mais antigas não conseguem abrir dados que as compilações mais novas salvaram.
 
@@ -159,12 +159,12 @@ A imagem lite é um download menor, construído sobre o Wolfi, uma base Linux m�
 | --- | --- |
 | Built-in model (modelo embutido) | Não é possível rodar um modelo de IA no seu próprio hardware. |
 | Modelo local de embedding | Sem embeddings de texto no dispositivo. |
-| Memory Recall (busca semântica) | Depende do modelo local de embedding. |
+| Memory recall (busca semântica) | Depende do modelo local de embedding. |
 | Entrada de voz com o Local Whisper | Sem conversão local de fala em texto. Você pode usar o seu próprio servidor de speech-to-text. |
 | Vozes embutidas | A leitura em voz alta precisa de um serviço de voz ou do seu próprio servidor de fala. |
 | Leitor de humor dos avatares | Os 2D Avatars e 3D Avatars escolhem os rostos por uma lista de palavras, e não pelo pequeno modelo local de emoções. |
 
-Todo o resto funciona: chat, roleplay, Game Mode, agentes, lorebooks, personagens e serviços de IA remotos. Para os recursos de IA, você precisa adicionar uma conta de um serviço externo. Veja [Conectando a um provedor de IA](../connections/connecting-to-a-provider.md).
+Todo o resto funciona: chat, roleplay, Game mode, agentes, lorebooks, personagens e serviços de IA remotos. Para os recursos de IA, você precisa adicionar uma conta de um serviço externo. Veja [Conectando a um provedor de IA](../connections/connecting-to-a-provider.md).
 
 ```bash
 docker run -d --name marinara-lite \

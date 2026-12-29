@@ -1,6 +1,6 @@
 # Catálogos de conjuntos de regras
 
-Use esta página para distribuir entradas prontas (magias, equipamento, características de classe) que o editor de fichas oferece num seletor, para que os jogadores não precisem digitar listas longas à mão. Ela cobre o cabeçalho do catálogo, entradas, valores que o conjunto de regras mantém atualizados, comandos de ficha e o comando de uso. Ela é para autores de conjuntos de regras. Antes de começar, leia [Escrever conjuntos de regras de Game Mode](writing-rulesets.md).
+Use esta página para distribuir entradas prontas (magias, equipamento, características de classe) que o editor de fichas oferece num seletor, para que os jogadores não precisem digitar listas longas à mão. Ela cobre o cabeçalho do catálogo, entradas, valores que o conjunto de regras mantém atualizados, comandos de ficha e o comando de uso. Ela é para autores de conjuntos de regras. Antes de começar, leia [Escrever conjuntos de regras de Game mode](writing-rulesets.md).
 
 Digitar uma lista longa de magias ou uma tabela de equipamento linha por linha é lento. Um catálogo é uma coleção nomeada de entradas prontas distribuída com o conjunto. O editor as oferece num seletor em cada lista alimentada pelo catálogo; escolher uma preenche a linha.
 

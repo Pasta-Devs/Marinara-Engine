@@ -1,6 +1,6 @@
-# Écrire des ensembles de règles Game Mode
+# Écrire des ensembles de règles Game mode
 
-Un ensemble de règles explique à Game Mode le fonctionnement d'un système sur table : les dés d'un test, le contenu de la fiche de personnage, les ressources dépensées et ce qu'un repos restaure. Écris-en un pour faire entrer ton propre système dans Game Mode et le partager. Pour jouer avec un ensemble de règles créé par quelqu'un d'autre, consulte [Jouer avec un ensemble de règles](../game/rulesets.md).
+Un ensemble de règles explique à Game mode le fonctionnement d'un système sur table : les dés d'un test, le contenu de la fiche de personnage, les ressources dépensées et ce qu'un repos restaure. Écris-en un pour faire entrer ton propre système dans Game mode et le partager. Pour jouer avec un ensemble de règles créé par quelqu'un d'autre, consulte [Jouer avec un ensemble de règles](../game/rulesets.md).
 
 Un ensemble de règles est un fichier JSON. Ce sont des données, pas du code : rien ne s'y exécute, et l'importer ne peut pas nuire à ton ordinateur. Lis le texte du Game Master avant d'importer le fichier de quelqu'un d'autre, car ce texte est envoyé au modèle dans toutes les parties qui utilisent cet ensemble de règles.
 
@@ -13,11 +13,11 @@ Cette page explique comment commencer, essayer et partager un ensemble de règle
 1. Copie le fichier d'exemple qui correspond à la façon dont ton système lance les dés :
    - [`ember-roads.json`](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/examples/rulesets/ember-roads.json) est un petit système à 2d6 avec trois attributs. Il montre que rien dans le format ne suppose un d20 ou six caractéristiques.
    - [`gravewatch.json`](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/examples/rulesets/gravewatch.json) est une petite réserve de dés à dix faces avec trois valeurs et six métiers.
-   - Le [package officiel 5e (SRD 5.1)](https://github.com/Pasta-Devs/Marinara-Agents/tree/staging/packages/ruleset-5e-2014), un exemple complet. Son `ruleset.json` et son dossier `catalogs/` sont ce qu'Agent Organizer installe.
+   - Le [package officiel 5e (SRD 5.1)](https://github.com/Pasta-Devs/Marinara-Agents/tree/staging/packages/ruleset-5e-2014), un exemple complet. Son `ruleset.json` et son dossier `catalogs/` sont ce qu'Agent organizer installe.
 2. Remplace `id` par le tien. Un identifiant se compose de minuscules, de chiffres et de tirets simples, comme `ember-roads`.
 3. Ouvre ta copie dans un éditeur de texte comme le Bloc-notes ou VS Code, et enregistre-la avec l'extension `.json`. Change d'abord `name`, puis les noms des attributs dans `sheet`, puis `rests` et le texte `gm`. [Parties du fichier](#parts-of-the-file) liste chaque clé, et [Pages de référence](#reference-pages) donne les liens vers les pages qui les expliquent.
 4. Importe-le (voir [Essayer ton ensemble de règles](#try-your-ruleset)). L'importation vérifie tout le fichier avant d'enregistrer quoi que ce soit et indique les trois premiers problèmes avec leur emplacement dans le fichier.
-5. Crée une nouvelle partie (voir [Game Mode : premiers pas](../game/getting-started.md)), choisis ton ensemble de règles sous **Rules** (règles) et joue quelques tests.
+5. Crée une nouvelle partie (voir [Game mode : premiers pas](../game/getting-started.md)), choisis ton ensemble de règles sous **Rules** (règles) et joue quelques tests.
 
 Si ça n'a pas marché, consulte [Dépannage](#troubleshooting).
 
@@ -47,7 +47,7 @@ Une mécanique qui n'entre pas dans ces formes, comme les réserves opposées ou
 
 Il en va de même pour tout ce qui manque au moteur pour faire fonctionner ton ensemble de règles, que ce soit dans les tests, les fiches, les objets ou les combats : [ouvre une issue](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) sur le dépôt du moteur et explique ce dont tes règles ont besoin, plutôt que de les modifier pour les faire rentrer dans le cadre.
 
-Game Mode résout un combat soit avec le combat propre à Marinara, soit avec les règles de ton ensemble. Le bloc facultatif `battle` permet au combat de Marinara d'utiliser les nombres de tes fiches de personnage : consulte [Batailles](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat). Le bloc facultatif `combat` définit comment l'ensemble de règles résout lui-même le combat : consulte [Combat](ruleset-combat.md#combat-a-fight-your-own-rules-resolve). Le réglage **Préférence de combat** de la partie choisit la présentation **Turn-Based**, un champ de bataille **Tactical** si l'ensemble de règles définit une distance, ou **Narrated** (raconté), où le GM raconte le combat dans l'histoire et où aucune règle ne le résout. Un ensemble de règles peut limiter ceux que ses parties utilisent avec `combat.styles`, où `classic` est l'identifiant de **Turn-Based** (voir [Positions : un combat sur un plateau](ruleset-combat.md#positions-a-fight-on-a-board)). La section [Combat](ruleset-design-guide.md#combat) du Guide de création d'ensembles de règles explique jusqu'où détailler les combats d'un ensemble de règles.
+Game mode résout un combat soit avec le combat propre à Marinara, soit avec les règles de ton ensemble. Le bloc facultatif `battle` permet au combat de Marinara d'utiliser les nombres de tes fiches de personnage : consulte [Batailles](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat). Le bloc facultatif `combat` définit comment l'ensemble de règles résout lui-même le combat : consulte [Combat](ruleset-combat.md#combat-a-fight-your-own-rules-resolve). Le réglage **Préférence de combat** de la partie choisit la présentation **Turn-based**, un champ de bataille **Tactical** si l'ensemble de règles définit une distance, ou **Narrated** (raconté), où le GM raconte le combat dans l'histoire et où aucune règle ne le résout. Un ensemble de règles peut limiter ceux que ses parties utilisent avec `combat.styles`, où `classic` est l'identifiant de **Turn-based** (voir [Positions : un combat sur un plateau](ruleset-combat.md#positions-a-fight-on-a-board)). La section [Combat](ruleset-design-guide.md#combat) du Guide de création d'ensembles de règles explique jusqu'où détailler les combats d'un ensemble de règles.
 
 <a id="parts-of-the-file"></a>
 
@@ -86,7 +86,7 @@ Les identifiants de la fiche (attributs, compétences, champs, réserves, etc.) 
 
 Lis les pages sur les ensembles de règles dans cet ordre :
 
-1. Écrire des ensembles de règles pour Game Mode (cette page) : commencer, essayer et partager un ensemble de règles.
+1. Écrire des ensembles de règles pour Game mode (cette page) : commencer, essayer et partager un ensemble de règles.
 2. [Guide de conception des ensembles de règles](ruleset-design-guide.md) : concevoir un ensemble de règles, choisir jusqu'où il détaille les combats et apprendre des systèmes déjà convertis.
 3. Les pages de référence ci-dessous, un sujet par page, dans l'ordre où tu en auras probablement besoin.
 4. [Écrire des packs de créatures](writing-creature-packs.md) : des images pour ton bestiaire sur le plateau de combat.
@@ -106,10 +106,10 @@ Les pages de référence :
 
 ## Essayer ton ensemble de règles
 
-Avant de commencer, active **Allow custom Agent imports** (autoriser l'importation d'agents personnalisés) dans **Settings → Advanced → Danger Zone** (Paramètres → Avancé → Zone de danger). Les ensembles de règles importés utilisent le même interrupteur de sécurité que les agents importés : il reste désactivé tant que tu ne l'actives pas. L'importation exige aussi un accès localhost ou le secret d'administration (**Settings → Advanced → Server & Updates → Admin Access** (Paramètres → Avancé → Serveur et mises à jour → Accès administrateur)).
+Avant de commencer, active **Allow custom agent imports** (autoriser l'importation d'agents personnalisés) dans **Settings → Advanced → Danger zone** (Paramètres → Avancé → Zone de danger). Les ensembles de règles importés utilisent le même interrupteur de sécurité que les agents importés : il reste désactivé tant que tu ne l'actives pas. L'importation exige aussi un accès localhost ou le secret d'administration (**Settings → Advanced → Server & updates → Admin access** (Paramètres → Avancé → Serveur et mises à jour → Accès administrateur)).
 
 1. Ouvre le panneau **Agents** et choisis le bouton **Import agents** (importer des agents), l'icône de téléchargement dans la rangée de boutons en haut du panneau.
-2. Choisis **Game Mode ruleset** (ensemble de règles Game Mode) et sélectionne ton fichier JSON, ou un fichier de package d'ensemble de règles qui se termine par `.ruleset.json` (voir [Partager ton ensemble de règles](#sharing-your-ruleset)).
+2. Choisis **Game mode ruleset** (ensemble de règles Game mode) et sélectionne ton fichier JSON, ou un fichier de package d'ensemble de règles qui se termine par `.ruleset.json` (voir [Partager ton ensemble de règles](#sharing-your-ruleset)).
 3. Lis l'examen. Il montre le nom, la version, la licence, ce que couvre l'ensemble de règles et le texte du Game Master. Choisis **Import** (importer).
 
 Ton ensemble de règles apparaît dans la section **Rules** du panneau et dans le choix **Rules** de l'assistant de configuration des nouvelles parties. Un ensemble de règles importé depuis un fichier est classé sous `local/<your id>`, pour ne jamais être confondu avec un ensemble officiel ou celui de quelqu'un d'autre.
@@ -153,7 +153,7 @@ Un ensemble de règles trop gros pour un seul fichier, avec des catalogues dans 
 }
 ```
 
-Le manifeste liste `ruleset.json`, chaque `catalogs/<id>.json` et chaque traduction dans `locales/<language>.json` dans `contributions.assets.paths` et dans `files`, avec la taille et le sha256 (une empreinte du fichier) de chacun. Un éditeur d'ensembles de règles comme Pixelforge en crée un. **Import agents** → **Game Mode ruleset** prend le fichier et affiche le même examen que pour un fichier d'ensemble de règles, avec chaque catalogue et son nombre d'entrées. Un pack de langue (une traduction dans son propre fichier) se sélectionne avec son fichier `.ruleset.json` lors du même import. Seul le pack dans la langue actuelle de Marinara est utilisé, ou celui de sa langue de base (`pt` pour `pt-BR`).
+Le manifeste liste `ruleset.json`, chaque `catalogs/<id>.json` et chaque traduction dans `locales/<language>.json` dans `contributions.assets.paths` et dans `files`, avec la taille et le sha256 (une empreinte du fichier) de chacun. Un éditeur d'ensembles de règles comme Pixelforge en crée un. **Import agents** → **Game mode ruleset** prend le fichier et affiche le même examen que pour un fichier d'ensemble de règles, avec chaque catalogue et son nombre d'entrées. Un pack de langue (une traduction dans son propre fichier) se sélectionne avec son fichier `.ruleset.json` lors du même import. Seul le pack dans la langue actuelle de Marinara est utilisé, ou celui de sa langue de base (`pt` pour `pt-BR`).
 
 Le fichier est lu comme des données et n'est jamais installé comme un package. Rien n'y est compressé : son contenu n'est donc jamais plus volumineux que le fichier lui-même. Limites :
 
@@ -182,13 +182,13 @@ your-repository/
     another-system.json
 ```
 
-Un utilisateur ajoute ton dépôt une seule fois, examine son contenu et le synchronise plus tard pour recevoir les nouvelles versions. La liste des dépôts personnalisés est une fonction avancée. La personne qui gère le serveur l'active avec `ENABLE_CUSTOM_AGENT_REPOS=true`, puis ouvre **Agents → Agent Organizer → Custom Sources** (Agents → organisateur d'agents → sources personnalisées). Les ensembles de règles d'un dépôt sont classés sous le nom du propriétaire du dépôt, comme `alice/ember-roads`, pour que deux auteurs puissent chacun publier un ensemble de règles nommé `v20` sans conflit.
+Un utilisateur ajoute ton dépôt une seule fois, examine son contenu et le synchronise plus tard pour recevoir les nouvelles versions. La liste des dépôts personnalisés est une fonction avancée. La personne qui gère le serveur l'active avec `ENABLE_CUSTOM_AGENT_REPOS=true`, puis ouvre **Agents → Agent organizer → Custom sources** (Agents → organisateur d'agents → sources personnalisées). Les ensembles de règles d'un dépôt sont classés sous le nom du propriétaire du dépôt, comme `alice/ember-roads`, pour que deux auteurs puissent chacun publier un ensemble de règles nommé `v20` sans conflit.
 
 Deux limites s'appliquent. Un dépôt peut contenir au maximum 32 fichiers JSON directement dans `rulesets`, et un dépôt qui en contient plus est refusé. Un compte nommé `local` ne peut pas publier d'ensembles de règles, car `local/` est réservé aux ensembles de règles importés depuis un fichier.
 
 ### Dans le catalogue officiel
 
-Un système largement joué, dont la licence est claire, peut être proposé à tous via **Agent Organizer**. Pour en proposer un, ouvre une pull request sur le dépôt [Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents). Consulte le package `ruleset-5e-2014` qui s'y trouve pour sa structure.
+Un système largement joué, dont la licence est claire, peut être proposé à tous via **Agent organizer**. Pour en proposer un, ouvre une pull request sur le dépôt [Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents). Consulte le package `ruleset-5e-2014` qui s'y trouve pour sa structure.
 
 <a id="through-the-official-agents-catalog"></a>
 
@@ -206,6 +206,6 @@ Ne publie que du texte de règles que tu as le droit de partager. Beaucoup de sy
 
 - **L'importation dit qu'un nom n'existe pas.** Quelque chose dans le fichier pointe vers un identifiant non déclaré, comme une compétence qui nomme un attribut que tu as supprimé. Le message donne le chemin vers la ligne.
 - **L'importation dit qu'une version est déjà installée avec un contenu différent.** Augmente `version` et réimporte.
-- **Mon ensemble de règles n'apparaît pas dans l'assistant de configuration.** Vérifie que **Allow custom Agent imports** est activé. Tant qu'il est désactivé, les ensembles de règles importés sont exclus des nouvelles parties, et les parties qui en utilisent déjà un continuent de fonctionner.
+- **Mon ensemble de règles n'apparaît pas dans l'assistant de configuration.** Vérifie que **Allow custom agent imports** est activé. Tant qu'il est désactivé, les ensembles de règles importés sont exclus des nouvelles parties, et les parties qui en utilisent déjà un continuent de fonctionner.
 - **Une partie dit que son ensemble de règles manque.** La version exacte que la partie utilise n'est pas installée. Réimporte cette version du fichier.
 - **Mes règles ont besoin de quelque chose que le moteur ne peut pas faire.** Si aucune clé ni valeur des pages de référence ne couvre une règle dont ton système a besoin, [ouvre une issue](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) sur le dépôt du moteur. Explique ce que fait cette règle et donne un exemple détaillé en jeu.

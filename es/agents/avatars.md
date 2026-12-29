@@ -6,11 +6,11 @@ Los modelos Live2D no son compatibles. La licencia de Live2D exige un acuerdo ap
 
 ## Instalar los agentes de avatar
 
-Los dos agentes están en **Agent Organizer** (Organizador de agentes) en todas las instalaciones, bajo los filtros **Roleplay** y **Game**. Necesitan Marinara Engine 2.5.1 o posterior. Un Engine más antiguo se niega a instalarlos. Se descargan por separado, así que instala solo el que quieras. Los dos funcionan para personajes y personas en chats de Roleplay y Game, y no envían solicitudes adicionales a tus modelos de IA mientras chateas.
+Los dos agentes están en **Agent organizer** (Organizador de agentes) en todas las instalaciones, bajo los filtros **Roleplay** y **Game**. Necesitan Marinara Engine 2.5.1 o posterior. Un Engine más antiguo se niega a instalarlos. Se descargan por separado, así que instala solo el que quieras. Los dos funcionan para personajes y personas en chats de Roleplay y Game, y no envían solicitudes adicionales a tus modelos de IA mientras chateas.
 
-1. Abre **Agents → Agent Organizer** (Agentes → Organizador de agentes) e instala **2D Avatars**, **3D Avatars** o los dos. Ninguno necesita reiniciar.
+1. Abre **Agents → Agent organizer** (Agentes → Organizador de agentes) e instala **2D Avatars**, **3D Avatars** o los dos. Ninguno necesita reiniciar.
 2. Configura cada avatar en la página del agente (consulta [Configurar un avatar](#set-up-an-avatar)).
-3. En un chat de Roleplay o Game, abre **Chat Settings → Agents → Misc Agents** (Ajustes del chat → Agentes → Agentes varios) y añade el agente.
+3. En un chat de Roleplay o Game, abre **Chat settings → Agents → Misc agents** (Ajustes del chat → Agentes → Agentes varios) y añade el agente.
 
 Un avatar se muestra en un chat de Roleplay, de novela visual o de Game cuando los agentes están activados y el agente correspondiente está añadido. Funciona con o sin el agente Expression Engine. El avatar no oculta el sprite de cuerpo completo, así que desactívalo tú si el avatar lo reemplaza. Los avatares aparecen donde iría el sprite de cuerpo completo y usan el mismo tamaño.
 
@@ -32,7 +32,7 @@ Abre **Agents**, abre **2D Avatars** o **3D Avatars** y usa la sección **Avatar
 
 ### Cambiar el tamaño de los avatares y moverlos en un chat
 
-1. Abre **Chat Settings → Agents** y abre **Avatars**.
+1. Abre **Chat settings → Agents** y abre **Avatars**.
 2. Elige un avatar en la lista y usa su control deslizante de tamaño.
 3. Selecciona **Arrange** (Organizar) para mover los avatares. Arrástralos con el mouse o con el dedo, o enfoca uno y usa las teclas de flecha (mantén pulsada la tecla <kbd>Shift</kbd> para moverlo más).
 4. Selecciona **Done** (Listo). Los avatares se quedan donde los pusiste, y los clics vuelven a llegar al chat. **Reset** (Restablecer) devuelve todos los avatares a su lugar.
@@ -43,11 +43,11 @@ La disposición se guarda para ese chat en este dispositivo. No se sincroniza co
 
 ### Dónde se guardan los archivos de avatar
 
-Los archivos importados se comprueban antes de guardarse. El único límite de tamaño es el límite de subida normal del servidor. Los archivos están en la carpeta de datos, en `avatar-models/<character or persona>/<id>/`, junto a un `avatar.json` con los ajustes. Las copias de seguridad y las exportaciones de perfil incluyen esta carpeta. Borrar un personaje o una persona borra su avatar, y lo mismo pasa al borrar todos los **Characters** (Personajes), todas las **Personas** o todo **Media & Assets** (Multimedia y recursos) en la Danger Zone de la configuración. Las exportaciones de tarjetas de personaje nunca incluyen avatares.
+Los archivos importados se comprueban antes de guardarse. El único límite de tamaño es el límite de subida normal del servidor. Los archivos están en la carpeta de datos, en `avatar-models/<character or persona>/<id>/`, junto a un `avatar.json` con los ajustes. Las copias de seguridad y las exportaciones de perfil incluyen esta carpeta. Borrar un personaje o una persona borra su avatar, y lo mismo pasa al borrar todos los **Characters** (Personajes), todas las **Personas** o todo **Media & assets** (Multimedia y recursos) en la Danger zone de la configuración. Las exportaciones de tarjetas de personaje nunca incluyen avatares.
 
 ### Chats de grupo
 
-Los chats de grupo muestran a todos los participantes con un avatar guardado y activado cuyo agente esté activado, sin un límite fijo. En el modo **Individual**, el personaje que responde habla y expresa emociones. En el modo **Merged (Narrator)**, las etiquetas de hablante y los diálogos atribuidos por nombre dirigen al personaje correspondiente. Con las voces activadas, la sincronización labial sigue al personaje cuya voz se está reproduciendo.
+Los chats de grupo muestran a todos los participantes con un avatar guardado y activado cuyo agente esté activado, sin un límite fijo. En el modo **Individual**, el personaje que responde habla y expresa emociones. En el modo **Merged (narrator)**, las etiquetas de hablante y los diálogos atribuidos por nombre dirigen al personaje correspondiente. Con las voces activadas, la sincronización labial sigue al personaje cuya voz se está reproduciendo.
 
 <a id="2d-avatars-pngtuber-sprites-and-mesh-avatars"></a>
 
@@ -185,7 +185,7 @@ Un avatar PNGTuber con caras para [más emociones](#pngtuber-sprites) puede most
 - Una lista de palabras integrada responde al instante, en todas partes, y conoce palabras comunes de estado de ánimo en varios idiomas.
 - En las computadoras que pueden ejecutarlo, un pequeño modelo de emociones, el lector de estado de ánimo, lee las frases en su lugar. Entiende 36 idiomas. Se descarga una sola vez, unos 300 MB, la primera vez que abres un chat de Roleplay con 2D Avatars o 3D Avatars activado. La página de cada agente de avatar en **Agents** muestra el progreso. Una descarga fallida vuelve a intentarse unos 10 minutos después. La lista de palabras responde hasta que el lector está listo, y después funciona sin conexión. Usa alrededor de 1 GB de memoria mientras está en uso y se libera de la memoria tras 10 minutos de inactividad. Las instalaciones Lite, Marinara cuando se ejecuta en un teléfono y las computadoras con menos de 3 GB de memoria se quedan con la lista de palabras.
 
-**Caras en Game Mode.** Cada línea que muestra el Game Master viene con una expresión, y el avatar del personaje que habla la usa, incluso cuando una voz lee la línea. Los pensamientos internos cambian la cara, pero no la boca.
+**Caras en Game mode.** Cada línea que muestra el Game Master viene con una expresión, y el avatar del personaje que habla la usa, incluso cuando una voz lee la línea. Los pensamientos internos cambian la cara, pero no la boca.
 
 **Expression Engine.** Cuando está activado, lo que elige después de la respuesta es la cara final de esa respuesta. Si la elección llega después de que envías tu siguiente mensaje, solo se aplica a la respuesta para la que se hizo. Con el texto a voz, la elección se muestra cuando termina la voz.
 
@@ -199,7 +199,7 @@ Un avatar PNGTuber con caras para [más emociones](#pngtuber-sprites) puede most
 
 ## Sincronización labial con texto a voz
 
-Cuando el texto a voz lee una respuesta de Roleplay, el avatar del personaje que habla mueve la boca con la voz. La boca se abre más con los sonidos fuertes, se cierra en las pausas, se redondea con sonidos como "oo" y enseña los dientes con sonidos como "s". Para activarla, configura el texto a voz como se describe en [Configuración de Text to Speech (TTS)](../media/tts-setup.md). Entonces funciona con **Auto-play** (Reproducción automática) y con el botón **Speak** (Hablar) de un mensaje, también en el diseño de novela visual.
+Cuando el texto a voz lee una respuesta de Roleplay, el avatar del personaje que habla mueve la boca con la voz. La boca se abre más con los sonidos fuertes, se cierra en las pausas, se redondea con sonidos como "oo" y enseña los dientes con sonidos como "s". Para activarla, configura el texto a voz como se describe en [Configuración de Text to speech (TTS)](../media/tts-setup.md). Entonces funciona con **Auto-play** (Reproducción automática) y con el botón **Speak** (Hablar) de un mensaje, también en el diseño de novela visual.
 
 Cuando la respuesta se lee en voz alta con **Auto-play** activado, la voz suele empezar unos segundos después de que aparece el texto, así que el avatar la espera.
 
@@ -215,7 +215,7 @@ Detalles:
 - **Pausar, detener y cambiar de chat.** Pausar o detener la voz detiene la boca. Si cambias de chat mientras se lee una respuesta, los avatares de allí se quedan quietos. Si vuelves mientras la voz sigue sonando, el avatar la sigue de nuevo.
 - **Volumen.** **Line volume** (Volumen de línea) cambia lo fuerte que suena, no lo mucho que se abre la boca.
 - **Personas.** La boca de una persona no se mueve con tus propios mensajes.
-- **Game Mode.** Con el texto a voz y **Auto-play** activados, las bocas esperan la voz de su personaje y la siguen. Las líneas sin voz mantienen su animación por texto. Las voces del narrador y del jugador no mueven la boca de ningún personaje. Los pensamientos internos no se leen en voz alta.
+- **Game mode.** Con el texto a voz y **Auto-play** activados, las bocas esperan la voz de su personaje y la siguen. Las líneas sin voz mantienen su animación por texto. Las voces del narrador y del jugador no mueven la boca de ningún personaje. Los pensamientos internos no se leen en voz alta.
 
 La sincronización labial no cambia cómo se reproduce la voz. Marinara lee una copia aparte de cada clip para sincronizar la boca, así que la reproducción funciona como antes, también en Safari y en iPhone y iPad. Si el primer clip empieza antes de que la sincronización esté lista, su texto mueve la boca hasta que la sincronización con la voz toma el relevo. Si tu navegador no puede leer un clip, la voz se sigue reproduciendo y solo la boca deja de seguirla.
 
@@ -285,7 +285,7 @@ Un personaje o una persona puede usar sus sprites de expresión como avatar PNGT
 
 1. Dibuja una imagen por cada emoción, todas del mismo tamaño y con el personaje en el mismo lugar. Ponle a cada una el nombre de su emoción: `neutral`, `happy`, `angry`, `sad`, `relaxed`, `surprised`. También funcionan los nombres que contienen una palabra de emoción, como `smile`, `cry`, `calm` o `shock`. Para las [emociones adicionales](#pngtuber-sprites) opcionales, ponles a las imágenes nombres como `amusement`, `fear` o `gratitude`.
 2. Para que la boca se mueva, dibuja la misma imagen con la boca abierta y añade `_talk`, por ejemplo `happy_talk`. Para el parpadeo, cierra los ojos y añade `_blink`. Para las dos cosas, añade `_blink_talk`.
-3. Añade las imágenes en **Images → Sprites**, en **Facial Expressions** (Expresiones faciales). El nombre de cada archivo se convierte en el nombre de su sprite. Consulta [Sprites de personaje](../characters/sprites.md#upload-your-own-sprites).
+3. Añade las imágenes en **Images → Sprites**, en **Facial expressions** (Expresiones faciales). El nombre de cada archivo se convierte en el nombre de su sprite. Consulta [Sprites de personaje](../characters/sprites.md#upload-your-own-sprites).
 4. Abre **2D Avatars** en **Agents**, elige el personaje o la persona y activa **Show this avatar in chats**.
 
 ### PNGTuber Plus

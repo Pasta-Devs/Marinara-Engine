@@ -1,4 +1,4 @@
-# Text to Speech(TTS) 설정
+# Text to speech(TTS) 설정
 
 음성 합성(TTS)은 채팅 메시지와 게임 서술을 소리 내어 읽어 줍니다. 이 가이드에서는 TTS를 켜고, 음성 서비스와 목소리를 고르고, 자동 재생을 설정하고, 메시지별 조작을 쓰는 방법을 설명합니다.
 
@@ -114,11 +114,11 @@ ElevenLabs 목소리를 하나도 불러오지 못하면 목소리를 고르는 
 2. 왼쪽 목록에서 캐릭터나 페르소나를 고르고 오른쪽에서 목소리를 고르세요.
 3. 각 캐릭터나 페르소나에 대해 반복하세요.
 
-캐릭터의 목소리는 **Character Editor**(캐릭터 편집기)의 **Voice** 섹션에서도 정할 수 있습니다. 이 설정은 **Voice settings**와 같은 항목을 바꿉니다. 모든 캐릭터가 한 목소리를 쓰면 섹션에 **All characters share one voice right now.**가 표시됩니다. **Use a voice per character**(캐릭터별 음성 사용)를 클릭해 전환하고 목소리를 고르세요. **Open Text to Speech settings**(TTS 설정 열기)를 클릭하면 **Voice settings**가 열립니다. **Character and persona voices**의 **Refresh**(새로고침)는 목소리 목록을 다시 불러옵니다. 캐릭터를 먼저 만드세요. 한 명도 없으면 버튼에 **Create character**(캐릭터 만들기)가 표시됩니다.
+캐릭터의 목소리는 **Character editor**(캐릭터 편집기)의 **Voice** 섹션에서도 정할 수 있습니다. 이 설정은 **Voice settings**와 같은 항목을 바꿉니다. 모든 캐릭터가 한 목소리를 쓰면 섹션에 **All characters share one voice right now.**가 표시됩니다. **Use a voice per character**(캐릭터별 음성 사용)를 클릭해 전환하고 목소리를 고르세요. **Open Text to speech settings**(TTS 설정 열기)를 클릭하면 **Voice settings**가 열립니다. **Character and persona voices**의 **Refresh**(새로고침)는 목소리 목록을 다시 불러옵니다. 캐릭터를 먼저 만드세요. 한 명도 없으면 버튼에 **Create character**(캐릭터 만들기)가 표시됩니다.
 
 개인 목소리가 없는 캐릭터는 AU 사본의 원본처럼 이름이 일치하는 카드의 목소리를 씁니다. 그런 카드도 없으면 공용 목소리를 씁니다. [캐릭터 만들기와 편집](../characters/creating-and-editing-characters.md)을 참고하세요.
 
-`Lilya: I was hoping you'd stop by!`처럼 채팅에 있는 캐릭터나 내 페르소나의 이름과 콜론으로 시작하는 줄은 그 캐릭터의 목소리로 읽으며, 이름과 콜론은 읽지 않습니다. 캐릭터의 **Convo Display Name**(대화(콘보) 표시 이름)도 같은 방식으로 작동합니다.
+`Lilya: I was hoping you'd stop by!`처럼 채팅에 있는 캐릭터나 내 페르소나의 이름과 콜론으로 시작하는 줄은 그 캐릭터의 목소리로 읽으며, 이름과 콜론은 읽지 않습니다. 캐릭터의 **Convo display name**(대화(콘보) 표시 이름)도 같은 방식으로 작동합니다.
 
 ### 내레이터 목소리
 
@@ -128,7 +128,7 @@ ElevenLabs 목소리를 하나도 불러오지 못하면 목소리를 고르는 
 2. **Narrator source**는 **Same as character voices**로 두거나, 서술에 쓸 다른 음성 모델을 고르세요.
 3. 목소리를 고르세요.
 
-이 목소리는 Roleplay(롤플레이)와 Conversation(대화) 메시지에서 어떤 줄의 화자가 Narrator, GM, Game Master, System일 때, **Roleplay speaker extractor**(롤플레이 화자 추출기)가 대사와 분리한 서술, 그리고 화자 이름이 없는 Game Mode(게임 모드) 서술에 쓰입니다. ElevenLabs를 쓴다면 여기서 서술용 목소리를 고르세요. 비워 두면 전체 공용 목소리가 설정되어 있을 때만 서술이 그 목소리로 대체됩니다.
+이 목소리는 Roleplay(롤플레이)와 Conversation(대화) 메시지에서 어떤 줄의 화자가 Narrator, GM, Game Master, System일 때, **Roleplay speaker extractor**(롤플레이 화자 추출기)가 대사와 분리한 서술, 그리고 화자 이름이 없는 Game mode(게임 모드) 서술에 쓰입니다. ElevenLabs를 쓴다면 여기서 서술용 목소리를 고르세요. 비워 두면 전체 공용 목소리가 설정되어 있을 때만 서술이 그 목소리로 대체됩니다.
 
 **Narrator source**에는 Audio 계정의 음성 모델과, **Voice** 선택기에 **This device**(이 기기)로 표시되는 음성 서비스가 나옵니다. **Local PocketTTS**(로컬 PocketTTS)와, 내장 음성 모델을 다운로드한 뒤에 나타나는 **Built-in model (TTS)**(내장 모델, TTS)가 그런 서비스입니다. 그러면 서술은 그 소스와 그 아래에서 고른 목소리로 읽히고, 캐릭터와 페르소나는 주 음성 모델을 그대로 씁니다. 예를 들어 서술은 내장 모델이 무료로 읽고 대사는 ElevenLabs가 읽게 할 수 있습니다. 목소리를 비워 두면 서술에는 그 소스의 기본 목소리가 쓰입니다. ElevenLabs에는 자체 기본 목소리가 없으므로, ElevenLabs라면 여기서 목소리를 고르거나 해당 모델에 **Default voice**를 설정하세요. 둘 다 없으면 서술은 캐릭터 목소리에 쓰는 모델로 돌아갑니다.
 
@@ -138,7 +138,7 @@ ElevenLabs 목소리를 하나도 불러오지 못하면 목소리를 고르는 
 
 ### 랜덤 NPC 목소리
 
-이 기능은 Game Mode가 추적하는 비중이 작은 게임 캐릭터에게 체크한 목소리 중 하나를 지정합니다. Conversation에서는 아무 효과가 없습니다. Roleplay에서는 **Roleplay speaker extractor**가 켜져 있을 때만, 지정된 목소리가 없는 화자에게 적용됩니다.
+이 기능은 Game mode가 추적하는 비중이 작은 게임 캐릭터에게 체크한 목소리 중 하나를 지정합니다. Conversation에서는 아무 효과가 없습니다. Roleplay에서는 **Roleplay speaker extractor**가 켜져 있을 때만, 지정된 목소리가 없는 화자에게 적용됩니다.
 
 1. **Random NPC voices**(랜덤 NPC 음성)에서 **Choose voices for random NPCs**(랜덤 NPC에 사용할 음성 선택)를 켜세요. 남성이나 여성으로 확인된 목소리에는 Marinara가 체크해 둡니다.
 2. **Voices for male NPCs**(남성 NPC 음성)와 **Voices for female NPCs**(여성 NPC 음성)에서 NPC(플레이어가 아닌 캐릭터)가 써도 되는 목소리에 모두 체크하세요. ElevenLabs 목소리를 불러오지 못하면 그곳에 음성 ID를 입력하고 **Add voice ID**(음성 ID 추가)를 클릭하세요.
@@ -147,7 +147,7 @@ ElevenLabs 목소리를 하나도 불러오지 못하면 목소리를 고르는 
 
 개인 목소리가 없는 추적 대상 NPC는 해당 목록에서 일정하게 정해진 목소리를 받고, 세션 동안 그 목소리를 유지합니다. 목소리가 배정된 NPC는 그 목소리를 그대로 씁니다. 성별이 분명하지 않은 NPC의 목소리는 두 목록 모두에서 고릅니다.
 
-NPC 한 명의 목소리를 직접 고르려면 Adventure Journal에서 그 NPC의 행을 사용하세요. [NPC 목소리](../game/party-and-npcs.md#npc-voices)를 참고하세요.
+NPC 한 명의 목소리를 직접 고르려면 Adventure journal에서 그 NPC의 행을 사용하세요. [NPC 목소리](../game/party-and-npcs.md#npc-voices)를 참고하세요.
 
 ## 오디오 형식과 속도
 
@@ -170,7 +170,7 @@ NPC 한 명의 목소리를 직접 고르려면 Adventure Journal에서 그 NPC�
 
 - **Roleplay messages**(롤플레이 메시지): 새 Roleplay 답변을 읽습니다.
 - **Conversation messages**(대화 메시지): 새 Conversation 답변을 읽습니다.
-- **Game narration**(게임 나레이션): 새 Game Mode 서술과 전투 줄을 읽습니다.
+- **Game narration**(게임 나레이션): 새 Game mode 서술과 전투 줄을 읽습니다.
 - **Progressive playback**(점진적 재생): 여러 줄짜리 답변 전체를 기다리지 않고 첫 줄부터 바로 재생합니다.
 - **Only read dialogues**(대사만): 따옴표나 태그로 표시된 대사만 읽고 일반 서술은 건너뜁니다.
 
@@ -180,7 +180,7 @@ Roleplay에서는 주 답변이 저장되는 즉시 음성 준비를 시작합�
 
 ### Roleplay 사운드 큐
 
-자동 재생이나 **Speak**가 Roleplay 답변을 읽을 때, **Sound Cues**(사운드 큐)의 각 소리는 캐릭터가 적은 위치, 곧 읽어 주는 두 줄 사이에서 재생됩니다. 중간에 소리가 있는 줄은 두 부분으로 나뉘어 읽히고, 그 사이에서 소리가 재생됩니다. 다음 줄은 소리가 끝나기를 기다리지 않습니다.
+자동 재생이나 **Speak**가 Roleplay 답변을 읽을 때, **Sound cues**(사운드 큐)의 각 소리는 캐릭터가 적은 위치, 곧 읽어 주는 두 줄 사이에서 재생됩니다. 중간에 소리가 있는 줄은 두 부분으로 나뉘어 읽히고, 그 사이에서 소리가 재생됩니다. 다음 줄은 소리가 끝나기를 기다리지 않습니다.
 
 - 소리가 아직 만들어지는 중이면 읽기는 최대 20초까지 그 소리를 기다립니다. 소리를 만들지 못하면 소리 없이 계속 읽습니다.
 - **Only read dialogues**가 켜져 있으면, 읽지 않는 서술 안의 소리는 다음에 읽는 줄 앞에서 재생됩니다.
@@ -219,7 +219,7 @@ Roleplay에서는 주 답변이 저장되는 즉시 음성 준비를 시작합�
 - 재생 중에 다시 클릭하면 멈춥니다. 툴팁에는 **Stop speaking**(말하기 중지)이라고 표시됩니다.
 - 이미지만 있는 메시지나, **Skip emojis and stickers**가 켜져 있을 때 이모지와 스티커만 있는 메시지처럼 읽을 글이 없는 메시지에는 **No dialogue to speak**(말할 대사 없음)가 표시되고, 버튼은 비활성화된 채로 남습니다. **Roleplay speaker extractor**가 켜져 있으면 이모지나 스티커만 있는 Roleplay 답변에서 **Speak**가 활성화된 채로 남지만, 아무것도 읽지 않습니다.
 
-Roleplay에서는 **More actions** 메뉴의 **Voice controls**(음성 컨트롤, 헤드폰 아이콘)에 버튼이 더 있습니다. 메시지를 읽는 동안에는 **Pause speaking**(말하기 일시 중지), **Resume speaking**(말하기 재개), **Restart speaking**(말하기 다시 시작)이 나타납니다. 0에서 100퍼센트(기본값 50) 범위의 **Line volume**(대사 음량) 슬라이더도 있습니다. 이 음량은 Game Mode 믹서, Conversation 통화 음량과 별개입니다.
+Roleplay에서는 **More actions** 메뉴의 **Voice controls**(음성 컨트롤, 헤드폰 아이콘)에 버튼이 더 있습니다. 메시지를 읽는 동안에는 **Pause speaking**(말하기 일시 중지), **Resume speaking**(말하기 재개), **Restart speaking**(말하기 다시 시작)이 나타납니다. 0에서 100퍼센트(기본값 50) 범위의 **Line volume**(대사 음량) 슬라이더도 있습니다. 이 음량은 Game mode 믹서, Conversation 통화 음량과 별개입니다.
 
 작동하지 않는다면 [문제 해결](#troubleshooting)을 참고하세요.
 
@@ -229,13 +229,13 @@ Marinara는 같은 줄을 두 번 생성하지 않도록 생성한 오디오를 
 
 ## 채팅 모드별 TTS
 
-- **Roleplay**는 **Roleplay messages** 토글과 **Speak** 조작을 사용합니다. [Roleplay Mode: 시작하기](../roleplay/getting-started.md)를 참고하세요.
+- **Roleplay**는 **Roleplay messages** 토글과 **Speak** 조작을 사용합니다. [Roleplay mode: 시작하기](../roleplay/getting-started.md)를 참고하세요.
 - **Conversation**은 **Conversation messages** 토글과 **Speak**를 사용합니다. **Voice controls**는 없습니다. 음성 통화는 [Conversation 음성 통화와 영상 통화](../conversation/calls.md)에서 다룹니다.
-- **Game Mode**는 **Game narration** 토글을 사용합니다. Game Mode 믹서에는 **Master**(마스터), **Music**(음악), **Sound Effects**(효과음), **Ambient**(앰비언트) 옆에 **TTS**(음성 합성) 채널이 있습니다. 이 채널은 게임 음성의 음량을 정하며 100퍼센트에서 시작합니다. [게임 컨트롤](../game/getting-started.md#the-games-controls)을 참고하세요.
+- **Game mode**는 **Game narration** 토글을 사용합니다. Game mode 믹서에는 **Master**(마스터), **Music**(음악), **Sound effects**(효과음), **Ambient**(앰비언트) 옆에 **TTS**(음성 합성) 채널이 있습니다. 이 채널은 게임 음성의 음량을 정하며 100퍼센트에서 시작합니다. [게임 컨트롤](../game/getting-started.md#the-games-controls)을 참고하세요.
 
 ### Phonetic name(통화 중 발음)
 
-목소리가 캐릭터나 페르소나 이름을 잘못 발음하면 **Phonetic name**(발음 표기 이름)을 추가하고 어떻게 들려야 하는지 적으세요. **Character Editor**에서는 **Voice** 섹션에 있습니다. **Persona Editor**에서는 기본 정보 입력란과 함께 있습니다. 이 이름은 Conversation 음성 통화와 영상 통화, **Voice** 섹션의 **Preview**에서만 쓰입니다. **Speak**, 자동 재생, Game Mode 서술은 이 이름을 무시합니다.
+목소리가 캐릭터나 페르소나 이름을 잘못 발음하면 **Phonetic name**(발음 표기 이름)을 추가하고 어떻게 들려야 하는지 적으세요. **Character editor**에서는 **Voice** 섹션에 있습니다. **Persona editor**에서는 기본 정보 입력란과 함께 있습니다. 이 이름은 Conversation 음성 통화와 영상 통화, **Voice** 섹션의 **Preview**에서만 쓰입니다. **Speak**, 자동 재생, Game mode 서술은 이 이름을 무시합니다.
 
 <a id="troubleshooting"></a>
 
@@ -255,7 +255,7 @@ Marinara는 같은 줄을 두 번 생성하지 않도록 생성한 오디오를 
 
 ## 음악과 효과음
 
-음악과 효과음 생성에는 **Voice** 작업이 아닌 별도의 **Music & Sound Effects**(음악 및 효과음) 계정을 사용합니다. 자체 호환 오디오 서버를 포함한 설정 방법은 [음악과 효과음 생성하기](music.md#generate-music-and-sound-effects)를 참고하세요.
+음악과 효과음 생성에는 **Voice** 작업이 아닌 별도의 **Music & sound effects**(음악 및 효과음) 계정을 사용합니다. 자체 호환 오디오 서버를 포함한 설정 방법은 [음악과 효과음 생성하기](music.md#generate-music-and-sound-effects)를 참고하세요.
 
 <a id="gacha-forge-dialogue-and-audio"></a>
 
@@ -265,15 +265,15 @@ Gacha Forge는 **Voice** 작업에서 고른 계정과 캐릭터별 목소리 �
 
 - **Read character dialogue**(캐릭터 대사 읽기)를 켜면 목소리가 지정된 가져온 캐릭터의 대사를 읽습니다. 이 옵션은 새 월드의 **Lore**(배경 설정) 설정 단계에 있고, 기존 월드라면 Gacha Forge 자체의 월드 설정에 있습니다. Engine 캐릭터 ID가 없는 생성 유닛, NPC, 목소리가 없는 캐릭터는 월드 설정에서 이 옵션 옆에 있는 **Voice other characters**(다른 캐릭터도 읽기, 기본값: 꺼짐)까지 켜지 않으면 소리를 내지 않습니다. 켜면 [랜덤 NPC 목소리](#random-npc-voices)의 목소리를 씁니다. 내레이션과 생각은 읽지 않습니다. Gacha Forge는 이름이 같다는 이유만으로 유닛에 다른 캐릭터의 목소리를 지정하지 않습니다.
 - **Voice** 작업이 **Off**가 아니면 선택한 Audio 계정을 쓸 수 있습니다.
-- 기본 제공 Game 음악과 효과음에는 생성 계정이 필요 없습니다. 새 트랙을 작곡하려면 Gacha Forge에서 **Generate music and sound effects**(음악과 효과음 생성)를 켜고 **Audio connection**(오디오 연결)에서 Music & Sound Effects 계정을 고르세요. 이 항목은 생성을 켜면 나타납니다. 홈, 전투, 보스, 스토리 장면, 캐릭터 스토리 트랙은 처음 필요할 때 생성된 뒤 재사용됩니다. 이 요청은 내 서비스 계정을 사용합니다. [음악과 효과음 생성하기](music.md#generate-music-and-sound-effects)를 참고하세요.
+- 기본 제공 Game 음악과 효과음에는 생성 계정이 필요 없습니다. 새 트랙을 작곡하려면 Gacha Forge에서 **Generate music and sound effects**(음악과 효과음 생성)를 켜고 **Audio connection**(오디오 연결)에서 Music & sound effects 계정을 고르세요. 이 항목은 생성을 켜면 나타납니다. 홈, 전투, 보스, 스토리 장면, 캐릭터 스토리 트랙은 처음 필요할 때 생성된 뒤 재사용됩니다. 이 요청은 내 서비스 계정을 사용합니다. [음악과 효과음 생성하기](music.md#generate-music-and-sound-effects)를 참고하세요.
 - 오른쪽 위 음소거 버튼은 음악, 대사, 효과음을 함께 끕니다. Gacha Forge의 화면 설정에는 이 세 가지의 개별 음량 조절(0 포함)과 자동 재생 대기 시간(기본값 **3초**, 텍스트 표시와 음성 대사가 끝난 뒤 시작)이 있습니다. 선택지는 여전히 플레이어를 기다립니다. 장면을 떠나면 음성 대사가 취소됩니다. 월드를 떠나면 그 월드의 오디오가 멈춥니다.
 
 ## 관련 가이드
 
 - [Conversation 음성 통화와 영상 통화](../conversation/calls.md)
 - 2D와 3D 아바타를 위한 [음성 합성과 립싱크](../agents/avatars.md#lip-sync-with-text-to-speech)
-- [Roleplay Mode: 시작하기](../roleplay/getting-started.md)
-- [Game Mode: 시작하기](../game/getting-started.md)
+- [Roleplay mode: 시작하기](../roleplay/getting-started.md)
+- [Game mode: 시작하기](../game/getting-started.md)
 - [지원하는 AI 제공자](../connections/providers-reference.md)
 - [캐릭터 만들기와 편집](../characters/creating-and-editing-characters.md)
 - [서버 설정 참고 문서](../CONFIGURATION.md)

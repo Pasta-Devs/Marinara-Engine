@@ -2,7 +2,7 @@
 
 A biblioteca de planos de fundo guarda as imagens que você envia e escolhe na mão para ficarem atrás do chat. Para o agente **Background**, que escolhe um cenário para você a cada turno, veja [Planos de fundo do Roleplay](../roleplay/backgrounds.md). Para planos de fundo gerados por IA a partir da galeria, veja [Planos de fundo de cena e a galeria](../media/scene-backgrounds.md).
 
-O plano de fundo do chat aparece em todos os modos de chat. Nos chats de Conversation, vá para **Settings → Appearance → Conversation Presentation** e use **Conversation gradient** (gradiente do Conversation) para tingir a imagem e **Conversation background image opacity** (opacidade da imagem de fundo no Conversation) para definir com que intensidade ela aparece. Veja [Configurações de aparência](appearance-settings.md).
+O plano de fundo do chat aparece em todos os modos de chat. Nos chats de Conversation, vá para **Settings → Appearance → Conversation presentation** e use **Conversation gradient** (gradiente do Conversation) para tingir a imagem e **Conversation background image opacity** (opacidade da imagem de fundo no Conversation) para definir com que intensidade ela aparece. Veja [Configurações de aparência](appearance-settings.md).
 
 <a id="where-to-find-backgrounds"></a>
 <a id="pick-a-background-for-the-current-chat"></a>
@@ -17,7 +17,7 @@ Antes de começar: abra o chat que você quer mudar. O plano de fundo escolhido 
 
 Para restaurar o plano de fundo padrão, clique em **Reset to default** (voltar ao padrão) na prévia ou clique de novo na miniatura selecionada. Para usar uma imagem sua, importe-a primeiro (veja [Importar um plano de fundo](#import-a-background)).
 
-A seção **Backgrounds** também tem o controle deslizante **Background Blur** (desfoque do plano de fundo) e o controle **Chat List Backgrounds** (planos de fundo da lista de chats); veja [Configurações de aparência](appearance-settings.md#backgrounds).
+A seção **Backgrounds** também tem o controle deslizante **Background blur** (desfoque do plano de fundo) e o controle **Chat list backgrounds** (planos de fundo da lista de chats); veja [Configurações de aparência](appearance-settings.md#backgrounds).
 
 ## A biblioteca de planos de fundo
 
@@ -34,7 +34,7 @@ Os botões **All sources**, **My uploads**, **Game assets** e **Characters** (pl
 
 ### Importar um plano de fundo
 
-1. Na janela **Background library**, localize **Import Backgrounds** (importar planos de fundo) ao lado da caixa de busca.
+1. Na janela **Background library**, localize **Import backgrounds** (importar planos de fundo) ao lado da caixa de busca.
 2. Toque ou clique nele e escolha os arquivos de imagem. Você pode escolher vários de uma vez. No computador, também dá para soltar os arquivos sobre ele.
 3. Espere. Ele mostra **Importing…** enquanto trabalha.
 
@@ -55,7 +55,7 @@ Clique na estrela de uma imagem para adicioná-la aos favoritos. Isso não muda 
 
 As pastas organizam a biblioteca sem mover nem esconder os arquivos de imagem.
 
-1. Clique em **New Folder** (nova pasta), digite um nome e clique em **Add** (adicionar).
+1. Clique em **New folder** (nova pasta), digite um nome e clique em **Add** (adicionar).
 2. Toque no botão **Move to folder** (mover para a pasta) de uma imagem e escolha a pasta. Ou arraste a imagem para o chip de uma pasta. No celular ou tablet, mantenha a imagem pressionada e depois arraste.
 3. Para trazer uma imagem de volta, arraste-a para **Unfiled**.
 4. Selecione o chip de uma pasta para mostrar os botões de lápis (**Rename folder**) e de lixeira (**Delete folder**).
@@ -102,11 +102,11 @@ O plano de fundo padrão do Roleplay é a imagem com que todo chat novo de Rolep
 
 A miniatura mostra a etiqueta **Default** (padrão). Para desfazer, clique de novo no alfinete dessa imagem, ou clique em **Reset Roleplay default** acima da grade. Esse botão só aparece quando o seu padrão é diferente do embutido.
 
-## Background Blur
+## Background blur
 
-O **Background Blur** suaviza o plano de fundo atrás do chat, o que facilita a leitura do texto. Vale para os planos de fundo em todos os modos de chat.
+O **Background blur** suaviza o plano de fundo atrás do chat, o que facilita a leitura do texto. Vale para os planos de fundo em todos os modos de chat.
 
-1. Na seção **Backgrounds**, localize o controle deslizante **Background Blur**.
+1. Na seção **Backgrounds**, localize o controle deslizante **Background blur**.
 2. Arraste-o entre 0 e 24. Quanto maior o número, maior o desfoque.
 
 Em 0, o valor aparece como **Off**, e os planos de fundo ficam nítidos. O padrão é 0.
@@ -117,7 +117,7 @@ Em 0, o valor aparece como **Off**, e os planos de fundo ficam nítidos. O padr�
 | --- | --- |
 | A imagem de fundo que você escolhe para um chat | Com aquele chat, no servidor. Você a vê em qualquer dispositivo em que abrir o chat. |
 | As pastas e as atribuições delas | No servidor, junto com a biblioteca. |
-| O plano de fundo padrão do Roleplay e o **Background Blur** | Com as configurações do aplicativo. Eles sincronizam com outros navegadores e dispositivos que usam o mesmo servidor. |
+| O plano de fundo padrão do Roleplay e o **Background blur** | Com as configurações do aplicativo. Eles sincronizam com outros navegadores e dispositivos que usam o mesmo servidor. |
 
 Para conhecer o modelo completo de sincronização, veja [Como as configurações sincronizam entre dispositivos](../settings/settings-overview.md#how-settings-sync-across-devices).
 

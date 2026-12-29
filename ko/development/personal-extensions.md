@@ -1,8 +1,8 @@
-# Personal Extension 아키텍처
+# Personal extension 아키텍처
 
-Personal Extension(개인 확장 기능)은 기본적으로 비활성화된 상태이며, 해시로 승인된 코드를 서로 격리된 두 가지 런타임에서 실행합니다. 기본 상태에서 쓸 수 있는 확장 종류는 Professor Mari가 만든 초안뿐입니다. 그 밖의 출처는 모두 External Extension(외부 확장 기능)이며, 서로 독립적인 관문 두 개를 열어야 동작합니다.
+Personal extension(개인 확장 기능)은 기본적으로 비활성화된 상태이며, 해시로 승인된 코드를 서로 격리된 두 가지 런타임에서 실행합니다. 기본 상태에서 쓸 수 있는 확장 종류는 Professor Mari가 만든 초안뿐입니다. 그 밖의 출처는 모두 External extension(외부 확장 기능)이며, 서로 독립적인 관문 두 개를 열어야 동작합니다.
 
-이 페이지에는 메인테이너를 위한 불변 조건, 라우트, 검증이 있습니다. 사용자용 절차는 [개인 확장](../extending/personal-extensions.md)에, 제작자용 API와 매니페스트, 한도는 [Personal Extensions 작성](../extending/writing-personal-extensions.md)에 있습니다.
+이 페이지에는 메인테이너를 위한 불변 조건, 라우트, 검증이 있습니다. 사용자용 절차는 [개인 확장](../extending/personal-extensions.md)에, 제작자용 API와 매니페스트, 한도는 [Personal extensions 작성](../extending/writing-personal-extensions.md)에 있습니다.
 
 ## 보안 불변 조건
 
@@ -15,21 +15,21 @@ Personal Extension(개인 확장 기능)은 기본적으로 비활성화된 상�
 5. 백업이나 프로필을 가져오면 승인 상태와 활성화 상태가 모두 해제됩니다.
 6. Professor Mari는 초안을 만들고 수정할 수 있지만, 초안을 승인하거나 활성화하는 동작은 하나도 갖고 있지 않습니다.
 7. `professor_mari`가 아닌 출처는 전부 외부로 취급합니다. `external`, `local`, `legacy`, `profile_import`은 물론이고, 알 수 없는 값이 `legacy`로 정규화된 경우도 포함합니다.
-8. `ENABLE_EXTERNAL_EXTENSIONS=true`이면서 저장된 **Danger Zone**(위험 구역) 동의까지 켜져 있지 않으면, 외부 레코드는 관리 응답에도 런타임 응답에도 나타나지 않습니다.
+8. `ENABLE_EXTERNAL_EXTENSIONS=true`이면서 저장된 **Danger zone**(위험 구역) 동의까지 켜져 있지 않으면, 외부 레코드는 관리 응답에도 런타임 응답에도 나타나지 않습니다.
 9. 둘 중 어느 관문이든 닫히면 저장된 외부 레코드가 비활성화되고 실행 중인 서버 프로세스가 중지됩니다. 브라우저 런타임 폴링은 동작 중인 브라우저 워커를 제거합니다.
-10. 샌드박스에서 실행되는 Browser 코드는 Marinara 문서 안에서 절대 실행되지 않습니다. 정확한 해시로 `full_page_access`를 승인받은 외부 Browser Extension(브라우저 확장)만 별도의 페이지 런타임을 쓸 수 있습니다. Server 코드는 Marinara 서버 프로세스 안에서 절대 실행되지 않습니다.
+10. 샌드박스에서 실행되는 Browser 코드는 Marinara 문서 안에서 절대 실행되지 않습니다. 정확한 해시로 `full_page_access`를 승인받은 외부 Browser extension(브라우저 확장)만 별도의 페이지 런타임을 쓸 수 있습니다. Server 코드는 Marinara 서버 프로세스 안에서 절대 실행되지 않습니다.
 11. URL 설치 기능, 원격 카탈로그, 자동 업데이트 기능은 존재하지 않습니다.
 12. 호스트 기여물은 검증을 거친 단순 디스크립터입니다. 확장의 마크업, 스타일, URL, 컴포넌트, 콜백은 Marinara의 React 트리 안으로 절대 넘어오지 않습니다.
 13. 기여물의 등록, 활성화, 이벤트, 업데이트, 제거는 모두 활성화된 확장의 승인된 콘텐츠 해시에 정확히 묶여 있습니다.
 14. 브라우저 컨텍스트 스냅샷은 기본적으로 현재 채팅 ID와 캐릭터 ID만 담습니다. 선택 권한인 `read_active_characters`와 `read_active_persona`를 쓰면 그 채팅에서 활성 상태인 레코드에 한해 허용 목록에 있는 필드가 제한된 범위로 추가됩니다. 메시지, 라이브러리 전체, 선언하지 않은 필드, 메타데이터, 앱 접근 권한은 어떤 경우에도 노출되지 않습니다.
 15. 요청한 권한도 실행 코드 해시에 포함됩니다. 권한이 하나라도 바뀌면 확장이 비활성화되고, 정확한 해시로 다시 승인해야 합니다.
-16. `full_page_access`는 외부 확장 전용이며, External Extension 관문 두 개를 모두 열어야 하고, Professor Mari 초안에는 절대 부여되지 않습니다. 이것은 명시적으로 신뢰를 부여하는 모드일 뿐, 샌드박스가 적용된다는 뜻이 아닙니다.
+16. `full_page_access`는 외부 확장 전용이며, External extension 관문 두 개를 모두 열어야 하고, Professor Mari 초안에는 절대 부여되지 않습니다. 이것은 명시적으로 신뢰를 부여하는 모드일 뿐, 샌드박스가 적용된다는 뜻이 아닙니다.
 
 관문은 라우트와 런타임 서비스에서 강제합니다. 컨트롤을 화면에서 숨기는 것은 보안 경계가 아닙니다. 손으로 추가했든, 복원했든, 예전 형식이든, 정상 경로 밖에서 들어왔든, 외부 레코드는 관문 하나만 닫혀 있어도 보이지도 실행되지도 않아야 합니다.
 
 ## 저장 방식과 정책
 
-`installed_extensions` 파일 테이블에는 메타데이터, 실행 코드, `contentHash`, `approvedHash`, 출처, 그리고 설정된 리비전 한도(0~10, 기본값 10, `PERSONAL_EXTENSION_MAX_REVISIONS`)까지의 이전 실행 코드 리비전이 저장됩니다. 확장 전용 비공개 설정은 `extension-storage:` 접두사가 붙은 `app_settings` 키를 씁니다. **Danger Zone** 동의 값은 `external-extensions-enabled`에 저장합니다.
+`installed_extensions` 파일 테이블에는 메타데이터, 실행 코드, `contentHash`, `approvedHash`, 출처, 그리고 설정된 리비전 한도(0~10, 기본값 10, `PERSONAL_EXTENSION_MAX_REVISIONS`)까지의 이전 실행 코드 리비전이 저장됩니다. 확장 전용 비공개 설정은 `extension-storage:` 접두사가 붙은 `app_settings` 키를 씁니다. **Danger zone** 동의 값은 `external-extensions-enabled`에 저장합니다.
 
 앱을 시작하면 `preparePersonalExtensionTrust`가 실행됩니다. 해시가 없는 예전 행은 지우지 않고 남기되 비활성 및 미승인 상태로 만듭니다. 저장된 해시가 실행 코드 필드와 더 이상 맞지 않는 행도 비활성화하고 해시를 다시 계산합니다.
 
@@ -40,10 +40,10 @@ Personal Extension(개인 확장 기능)은 기본적으로 비활성화된 상�
 관리용 API는 `/api/personal-extensions` 아래에 있습니다:
 
 - `GET /policy`는 두 관문의 상태와 서버 샌드박스 사용 가능 여부를 반환합니다.
-- `PATCH /policy/external`은 **Danger Zone** 동의 값을 바꾸며, `.env` 관문이 열려 있지 않으면 `true`로 바꾸는 요청을 거부합니다.
+- `PATCH /policy/external`은 **Danger zone** 동의 값을 바꾸며, `.env` 관문이 열려 있지 않으면 `true`로 바꾸는 요청을 거부합니다.
 - `GET /revision-history`와 `PATCH /revision-history`는 리비전 한도를 읽고 바꿉니다. 한도를 낮추면 오래된 리비전이 삭제되며, 요청에서 삭제를 확인할 때까지 `409 confirmation_required`를 반환합니다.
 - `GET /`은 Professor Mari 초안을 나열하고, 두 관문이 모두 열려 있을 때만 외부 초안도 함께 나열합니다.
-- `POST /`는 External Extension을 가져오며, 두 관문이 모두 열려 있지 않으면 거부됩니다.
+- `POST /`는 External extension을 가져오며, 두 관문이 모두 열려 있지 않으면 거부됩니다.
 - `PATCH /:id`는 초안을 수정하거나 비활성화합니다.
 - `POST /:id/approve`는 현재 해시를 그대로 승인하고 외부 관문 정책을 적용하며, 지원되는 OS 샌드박스가 없으면 Server 확장 승인을 거부합니다.
 - `POST /:id/rollback`은 이전 리비전을 비활성 상태로 복원합니다.
@@ -72,7 +72,7 @@ Personal Extension(개인 확장 기능)은 기본적으로 비활성화된 상�
 - `marinara.dice.registerFormat(...)`으로 등록하는 `/roll`용 주사위 형식;
 - `marinara.estimateTextTokens(...)`으로 구하는 텍스트 토큰 수 추정.
 
-Browser Extension API에는 `marinara.context.get()`과 `marinara.context.subscribe(listener)`가 있습니다. 변경 불가능한 스냅샷의 형태는 다음과 같습니다:
+Browser extension API에는 `marinara.context.get()`과 `marinara.context.subscribe(listener)`가 있습니다. 변경 불가능한 스냅샷의 형태는 다음과 같습니다:
 
 ```ts
 {
@@ -102,7 +102,7 @@ Browser Extension API에는 `marinara.context.get()`과 `marinara.context.subscr
 - `panel`: Marinara의 신뢰된 **Extensions** 사이드 패널을 여는 항목.
 - `command`: 같은 확장 리비전에 있는 기존 `button`, `menu-item`, `panel`을 실행하는 검색창(<kbd>Ctrl</kbd>+<kbd>K</kbd>) 항목.
 
-명령에는 `targetContributionId`가 들어 있고 `onActivate`나 `onEvent` 콜백은 없습니다. 호스트는 확장 ID, 콘텐츠 해시, 기여물 ID로 대상을 찾습니다. 대상이 없거나 다른 리비전의 대상이면 안전하게 실패합니다. 제작자용 예시는 [Personal Extensions 작성](../extending/writing-personal-extensions.md#add-a-marinara-rendered-panel)에 있습니다.
+명령에는 `targetContributionId`가 들어 있고 `onActivate`나 `onEvent` 콜백은 없습니다. 호스트는 확장 ID, 콘텐츠 해시, 기여물 ID로 대상을 찾습니다. 대상이 없거나 다른 리비전의 대상이면 안전하게 실패합니다. 제작자용 예시는 [Personal extensions 작성](../extending/writing-personal-extensions.md#add-a-marinara-rendered-panel)에 있습니다.
 
 사이드 패널 버튼은 `position: "header"`, `"before-content"`, `"after-content"`를 받습니다. 상단 막대 버튼은 `position`을 생략합니다. 아이콘은 Marinara의 Lucide 아이콘 카탈로그에 있는 제한된 kebab-case 이름을 사용하며, 지원하지 않는 이름은 퍼즐 아이콘으로 대체됩니다.
 
@@ -118,7 +118,7 @@ DOM 조작 수단, Marinara API 호출, 부모 이벤트 접근, 임의의 네�
 
 호스트 선택자로 버튼을 끼워 넣거나, React 내부를 훑거나, 임의의 오버레이를 그리거나, 동일 출처 `/api` 경로를 호출하는 기존 예전 패키지는 안전 런타임에서 그대로 동작하지 않습니다. 되도록 기여물 디스크립터와 좁은 브로커 기능 권한을 쓰도록 옮기세요.
 
-호환을 위해 호스트 페이지가 정말 필요하다면 External Extension이 `full_page_access`를 요청할 수 있습니다. `PersonalExtensionInjector.tsx`는 승인된 바로 그 리비전을 동일 출처 스크립트 요소로 불러오고, 필요하면 스타일시트도 함께 불러옵니다. 코드는 async 함수 안에서 실행되며, 식별 정보, 로깅, 비공개 저장소, 토큰 수 추정, 출처가 표시되는 네트워크 요청, 관리되는 타이머, 정리 작업 등록만 담은 작은 호환용 `marinara` 객체를 받습니다. 페이지의 주변 전역 객체는 그대로 쓸 수 있는데, 바로 그 권한을 요청한 결과이기 때문입니다.
+호환을 위해 호스트 페이지가 정말 필요하다면 External extension이 `full_page_access`를 요청할 수 있습니다. `PersonalExtensionInjector.tsx`는 승인된 바로 그 리비전을 동일 출처 스크립트 요소로 불러오고, 필요하면 스타일시트도 함께 불러옵니다. 코드는 async 함수 안에서 실행되며, 식별 정보, 로깅, 비공개 저장소, 토큰 수 추정, 출처가 표시되는 네트워크 요청, 관리되는 타이머, 정리 작업 등록만 담은 작은 호환용 `marinara` 객체를 받습니다. 페이지의 주변 전역 객체는 그대로 쓸 수 있는데, 바로 그 권한을 요청한 결과이기 때문입니다.
 
 페이지 로더는 코드를 실행하기 전에 `id`, 이름, 콘텐츠 해시를 런타임 메타데이터와 대조합니다. 서버는 스크립트나 스타일시트 요청이 올 때마다 정확한 해시, 활성화 상태, 외부 출처, 권한, 두 관문 정책을 따로 다시 확인합니다. 관문이 닫히면 레코드가 비활성화되고, 이어지는 런타임 폴링이 주입된 노드를 제거하면서 가능한 범위에서 정리를 수행합니다. 전체 신뢰 권한으로 실행된 페이지 코드가 이미 만들어 놓은 부수 효과까지 되돌릴 수는 없으므로, 화면에는 새로고침이 필요할 수 있다는 경고가 표시됩니다.
 
@@ -133,7 +133,7 @@ Server 코드는 별도의 Node 프로세스에서 실행되며, 서버 프로�
 
 샌드박스에는 최소한의 환경 변수, 작은 V8 힙, 그리고 전용 임시 폴더 안에 있는 크기가 제한된 줄 단위 프로토콜 파일만 주어집니다. 앱 파일과 서버 비밀 값은 주어지지 않습니다. 쓸 수 있는 기능은 로깅, 확장 전용 비공개 저장소, 텍스트 토큰 수 추정, 관리되는 타이머, 정리 작업 등록뿐입니다. 메시지 할당량과 별도의 하트비트 파일이 프로토콜 폭주와 무한 루프를 막습니다.
 
-Node 권한과 `node:vm`은 심층 방어 계층일 뿐 보안 경계가 아닙니다. 별도의 OS 샌드박스는 반드시 있어야 합니다. Windows, Android, `bwrap`이 없는 Linux를 비롯해 지원되지 않는 플랫폼에서는 Server Extension(서버 확장)을 활성화할 수 없습니다.
+Node 권한과 `node:vm`은 심층 방어 계층일 뿐 보안 경계가 아닙니다. 별도의 OS 샌드박스는 반드시 있어야 합니다. Windows, Android, `bwrap`이 없는 Linux를 비롯해 지원되지 않는 플랫폼에서는 Server extension(서버 확장)을 활성화할 수 없습니다.
 
 ## 검증
 

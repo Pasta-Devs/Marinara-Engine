@@ -1,6 +1,6 @@
-# Game Modeの戦闘AI
+# Game modeの戦闘AI
 
-Classic、Tactical、ルールセットの戦闘で、相手やAIが操作する仲間の行動をEngineがどのように決めるか、またGame Masterがどのようにボスを操作するかを説明します。コードは`packages/shared/src/features/combat-ai.ts`、`combat-minds.ts`、`marinara-ai.ts`(MRPGクラスの戦闘)、`tactical-combat/ai.ts`、`tactical-combat/profile-ai.ts`にあり、サーバー側は`packages/server/src/services/game/combat-director.service.ts`、`marinara-director.service.ts`、`combat-ai.service.ts`、`combat-boss.service.ts`、`ruleset-combat-director.service.ts`にあります。Game Mode全体における戦闘の位置づけは、[Game Modeのアーキテクチャー](game-mode-architecture.md)を参照してください。
+Classic、Tactical、ルールセットの戦闘で、相手やAIが操作する仲間の行動をEngineがどのように決めるか、またGame Masterがどのようにボスを操作するかを説明します。コードは`packages/shared/src/features/combat-ai.ts`、`combat-minds.ts`、`marinara-ai.ts`(MRPGクラスの戦闘)、`tactical-combat/ai.ts`、`tactical-combat/profile-ai.ts`にあり、サーバー側は`packages/server/src/services/game/combat-director.service.ts`、`marinara-director.service.ts`、`combat-ai.service.ts`、`combat-boss.service.ts`、`ruleset-combat-director.service.ts`にあります。Game mode全体における戦闘の位置づけは、[Game modeのアーキテクチャー](game-mode-architecture.md)を参照してください。
 
 実装に関する節([現在の通常AIの実装境界](#current-ordinary-ai-implementation-boundary)と、名前付き定数に対応する各節)にある数値は、Engineの現在の調整値です。例、提案、暫定、設計目標と明記された数値は現在の調整値ではなく、いずれもプレイテストに基づくバランスの主張ではありません。Marinara独自のClassicとTacticalの戦闘における召喚は、まだ提案の段階です([Summoningの設計拡張](#summoning-design-extension))。ルールセットの戦闘では、それぞれの`summons`ルールを通じて召喚します。
 
@@ -342,7 +342,7 @@ v1は[割り当て: 役割、経験、人物像、シード付き変化](#assign
 - **Patient:** 不利な交戦より有界の防御待機を好みます。Classicは架空移動ではなく近い冷却完了を待ち、有効行動があれば永遠に待てません。
 - **Methodical:** 対応する防御低下を準備し、目標を維持して有用な状態で攻撃します。架空コンボ木/未来出目探索はありません。
 - **Coordinated:** 味方の記録目標と有用な弱体を受理行動ごとに再評価します。全知の計画や未提出命令予約はありません。
-- **仲間:** 戦闘内にローカライズされた各人のPlayer/AI選択があり、現リーダーは手動です。TacticalのAIは残りの手動命令後またはEnd Turn時に行動し、それまでは手動変更できます。制御、プロファイル、記憶は保存されます。
+- **仲間:** 戦闘内にローカライズされた各人のPlayer/AI選択があり、現リーダーは手動です。TacticalのAIは残りの手動命令後またはEnd turn時に行動し、それまでは手動変更できます。制御、プロファイル、記憶は保存されます。
 - **Classic永続化(ディレクターのないゲーム):** 受理ラウンド結果と次番号を演出前に既存スナップショットコールバックへ送り、使用ごとの冷却も保存します。出目は従来の乱数で、厳密再生やサーバー冪等台帳ではありません。
 
 初段階はボスプロバイダー/反応前で止まり、その後の実装は[GMボス、伝説的アクション、リアクション](#gm-bosses-legendary-actions-and-reactions)に記録します。豊富な目標と再登場NPC登録は未完です。元設計の残項目を公開済みと扱わず、デスクトップ合成測定を実モバイル校正と呼びません。
@@ -445,7 +445,7 @@ Classicでは、ディレクターがイニシアチブ枠ごとに停止し、�
   3ポイント、費用
   1–3、通常行動開始時の回復から始めます。初期予算/奇襲/行動不能方針を遭遇開始時に固定します。Marinaraの調整案であり、既刊モンスターの複製要件ではありません。
 - 対象となる他者行動一回ごとに、ボスごとに予測一回/行動後一回まで、同じ有限予算を使います。ポイントを増やさず予測を可能にし、パスでも窓を閉じます。次の行動開始前に前の行動後窓を解決します。
-- Tacticalの行動後窓は移動+行動かWaitの後です。移動クリック、各打撃、反撃、アニメーションフレーム、プレイヤーフェーズ全体の後ではありません。Classicでは解決済みイニシアチブ枠の後です。End Turnは対象となる未行動枠を各一度だけ閉じ、召喚体は固定資格規則に従います。
+- Tacticalの行動後窓は移動+行動かWaitの後です。移動クリック、各打撃、反撃、アニメーションフレーム、プレイヤーフェーズ全体の後ではありません。Classicでは解決済みイニシアチブ枠の後です。End turnは対象となる未行動枠を各一度だけ閉じ、召喚体は固定資格規則に従います。
 - `pass`と予算内の合法候補だけを提供します。伝説的行動は新しい伝説的窓や速度倍化を与えません。その呪文へのCounterspellは選択アダプターが対応する場合だけで、予算は別です。
 - 判断要求/受理の前にボスの生存/行動可否、対象合法性、勝敗を再確認します。倒れたボスは遅延応答で消費できません。伝説的選択にもMindlessの対象/追跡制約を適用します。
 - 通常行動、リアクション、伝説的行動、巣/フェーズイベントを別予算/発動として扱います。説明文で新ダメージや無料行動を作りません。
@@ -488,7 +488,7 @@ UIは伝説的残ポイント、リアクション可否、能力費用と予測
 
 ## 遭遇環境Agentの引継ぎ
 
-ゲーム作成の**Terrain guidance**(地形ガイダンス)入力欄/要約行は削除済みです。旧設定のフィールドは互換のため残り得ますが、各戦闘生成へ注入しません。Battlefield Sizeは再利用可能な設定です。新戦闘は個別内部シードを持ち、保存マップ/再戦は受理シードを保ちます。Tacticalの説明は他ゲーム名を使わず移動/地形/予測を示します。
+ゲーム作成の**Terrain guidance**(地形ガイダンス)入力欄/要約行は削除済みです。旧設定のフィールドは互換のため残り得ますが、各戦闘生成へ注入しません。Battlefield sizeは再利用可能な設定です。新戦闘は個別内部シードを持ち、保存マップ/再戦は受理シードを保ちます。Tacticalの説明は他ゲーム名を使わず移動/地形/予測を示します。
 
 将来の**Battlefield Scout** Agentは、現在地、最新シーン/環境、作成済みマップ、天候、最近の関連イベントを使い遭遇準備時に動きます。世界作成時や通常ターンごとではなく、遭遇生成前に簡潔な環境概要をGMへ送ります。
 

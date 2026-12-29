@@ -1,6 +1,6 @@
-# IA de combate de Game Mode
+# IA de combate de Game mode
 
-Cómo decide Engine qué hacen los oponentes y los compañeros controlados por IA en las peleas de Classic, Tactical y los conjuntos de reglas, y cómo controla el Game Master a los jefes. El código está en `packages/shared/src/features/combat-ai.ts`, `combat-minds.ts`, `marinara-ai.ts` (peleas con clases MRPG), `tactical-combat/ai.ts` y `tactical-combat/profile-ai.ts`, con la parte del servidor en `packages/server/src/services/game/combat-director.service.ts`, `marinara-director.service.ts`, `combat-ai.service.ts`, `combat-boss.service.ts` y `ruleset-combat-director.service.ts`. Para saber dónde encaja el combate en Game Mode en su conjunto, consulta [Arquitectura de Game Mode](game-mode-architecture.md).
+Cómo decide Engine qué hacen los oponentes y los compañeros controlados por IA en las peleas de Classic, Tactical y los conjuntos de reglas, y cómo controla el Game Master a los jefes. El código está en `packages/shared/src/features/combat-ai.ts`, `combat-minds.ts`, `marinara-ai.ts` (peleas con clases MRPG), `tactical-combat/ai.ts` y `tactical-combat/profile-ai.ts`, con la parte del servidor en `packages/server/src/services/game/combat-director.service.ts`, `marinara-director.service.ts`, `combat-ai.service.ts`, `combat-boss.service.ts` y `ruleset-combat-director.service.ts`. Para saber dónde encaja el combate en Game mode en su conjunto, consulta [Arquitectura de Game mode](game-mode-architecture.md).
 
 Los números de las secciones de implementación ([Límite actual de IA ordinaria](#current-ordinary-ai-implementation-boundary) y las vinculadas a constantes con nombre) corresponden al ajuste actual de Engine. Los números marcados como ejemplo, propuestos, provisionales u objetivos de diseño no corresponden a ese ajuste, y ninguno constituye una afirmación de equilibrio probada en partidas. La invocación en el combate propio de Marinara en Classic y Tactical sigue siendo una propuesta ([Extensión Summoning](#summoning-design-extension)); las peleas de los conjuntos de reglas invocan mediante sus propias reglas de `summons`.
 
@@ -342,7 +342,7 @@ Cada modo enumera ataques básicos, habilidades y defensas ejecutables; puntúa 
 - **Patient:** favorece espera defensiva acotada frente a intercambio malo; Classic espera una recarga próxima, no movimiento imaginario. No espera eternamente cuando hay acción útil.
 - **Methodical:** prepara reducción de defensa admitida, conserva objetivo y ataca cuando el estado sirve. Sin árbol de combos inventado o búsqueda de tiradas futuras.
 - **Coordinated:** considera objetivos aliados registrados y debilitaciones útiles, recalculando tras cada acción aceptada. Sin planificador omnisciente ni reservas de acciones aún no enviadas.
-- **Compañeros:** selección Player/AI localizada por miembro dentro de batalla, manteniendo líder manual. Tactical actúa tras órdenes manuales restantes o End Turn. Se puede cambiar a manual antes de actuar. Controladores, perfiles y memoria persisten con combatientes/instantáneas.
+- **Compañeros:** selección Player/AI localizada por miembro dentro de batalla, manteniendo líder manual. Tactical actúa tras órdenes manuales restantes o End turn. Se puede cambiar a manual antes de actuar. Controladores, perfiles y memoria persisten con combatientes/instantáneas.
 - **Persistencia Classic (partidas sin el director):** resultados aceptados y siguiente número de ronda llegan al callback de instantánea antes de animación. Las recargas reales sobreviven. Classic conserva dados aleatorios existentes; no es repetición exacta ni registro idempotente del servidor.
 
 El primer hito terminó antes de proveedores de jefe/reacciones; [Jefes GM, acciones legendarias y reacciones](#gm-bosses-legendary-actions-and-reactions) registra la implementación posterior. Siguen pendientes objetivos más ricos y un registro de NPC recurrentes. Lo no implementado sigue siendo trabajo de aceptación, no funcionalidad implícitamente publicada. Benchmarks sintéticos de computadora no calibran teléfonos físicos.
@@ -443,7 +443,7 @@ Valores genéricos propuestos:
 - Identidad de jefe y menú legendario pequeño explícitos; no privilegio por mayor HP.
 - Presupuesto visible de 3 puntos, costos 1–3, repuesto al inicio ordinario del jefe. Fija presupuesto inicial y política de sorpresa/incapacitación al comenzar. Es propuesta Marinara, no copia obligatoria de un monstruo publicado.
 - Máximo una elección anticipatoria y una posterior por jefe por activación ajena elegible, ambas de la misma reserva. Permite anticipar sin más puntos. Pasar cierra ventana. Resuelve la posterior previa antes de comenzar la siguiente.
-- En Tactical, posterior a mover+actuar o Wait, no clics, golpes individuales, contras, fotogramas ni fase entera. En Classic tras posición resuelta. End Turn cierra cada activación omitida elegible una vez; invocaciones siguen elegibilidad fijada.
+- En Tactical, posterior a mover+actuar o Wait, no clics, golpes individuales, contras, fotogramas ni fase entera. En Classic tras posición resuelta. End turn cierra cada activación omitida elegible una vez; invocaciones siguen elegibilidad fijada.
 - Ofrece `pass` y solo candidatos legales asequibles. Legendaria no abre otra legendaria ni duplica velocidad. Un hechizo legendario dispara Counterspell solo si el adaptador admite esa reacción; presupuestos separados.
 - Revalida vida/capacidad del jefe, objetivo y resultado antes de pedir/aceptar. Un jefe muerto no gasta respuesta tardía. Mindless sigue restringido también en opciones legendarias.
 - Separa acción ordinaria, reacción, legendaria y evento de guarida/fase. Presupuestos/disparadores distintos; descripciones no dan daño o activaciones gratis.
@@ -486,7 +486,7 @@ Pruebas requeridas: hechizos/recursos/objetos correctos en contexto; previsión 
 
 ## Guía del agente de entorno del encuentro
 
-Se eliminan el área **Terrain guidance** (Orientación del terreno) y su resumen en creación. Archivos antiguos pueden conservar campo por compatibilidad, pero generación no lo inyecta en cada batalla. Battlefield Size sigue reutilizable. Batallas nuevas reciben semillas internas individuales; mapas/reinicios guardados conservan aceptadas. La etiqueta Tactical describe movimiento, terreno y previsiones sin nombre de otro juego.
+Se eliminan el área **Terrain guidance** (Orientación del terreno) y su resumen en creación. Archivos antiguos pueden conservar campo por compatibilidad, pero generación no lo inyecta en cada batalla. Battlefield size sigue reutilizable. Batallas nuevas reciben semillas internas individuales; mapas/reinicios guardados conservan aceptadas. La etiqueta Tactical describe movimiento, terreno y previsiones sin nombre de otro juego.
 
 Un futuro agente **Battlefield Scout** debe ejecutarse al preparar encuentro con ubicación actual, escena/entorno recientes, mapa creado, clima y eventos pertinentes. Envía al GM un informe breve antes de generar el encuentro, no al crear mundo ni por turno ordinario.
 

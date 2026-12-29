@@ -109,7 +109,7 @@ AUTO_OPEN_BROWSER=false
 
 ## Actualizar Marinara
 
-Ejecutar `./start.sh` primero actualiza Marinara. Tus chats, personajes y opciones se conservan. Si cambiaste el código tú mismo, el lanzador aparta tus cambios y los vuelve a poner después de la actualización. Para omitir una actualización, el botón **Apply Update** (Aplicar actualización) dentro de la app y los comandos manuales, consulta [Actualizar Marinara Engine](../UPGRADING.md#macos-and-linux).
+Ejecutar `./start.sh` primero actualiza Marinara. Tus chats, personajes y opciones se conservan. Si cambiaste el código tú mismo, el lanzador aparta tus cambios y los vuelve a poner después de la actualización. Para omitir una actualización, el botón **Apply update** (Aplicar actualización) dentro de la app y los comandos manuales, consulta [Actualizar Marinara Engine](../UPGRADING.md#macos-and-linux).
 
 <a id="manual-setup-without-the-launcher"></a>
 

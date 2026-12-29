@@ -1,6 +1,6 @@
-# Arquitectura de Game Mode: conjuntos de reglas, pruebas y combate
+# Arquitectura de Game mode: conjuntos de reglas, pruebas y combate
 
-Este es el mapa para quien vaya a cambiar el código de reglas de Game Mode: dónde se lee un conjunto de reglas, cómo se resuelven una prueba y una pelea, dónde se conserva el estado y qué necesita una nueva clave del conjunto de reglas. La documentación para jugadores está en `docs/game/`, la guía para autores de conjuntos de reglas comienza en [`docs/extending/writing-rulesets.md`](../extending/writing-rulesets.md), y la IA de combate tiene su propia página, [IA de combate de Game Mode](game-combat-ai.md).
+Este es el mapa para quien vaya a cambiar el código de reglas de Game mode: dónde se lee un conjunto de reglas, cómo se resuelven una prueba y una pelea, dónde se conserva el estado y qué necesita una nueva clave del conjunto de reglas. La documentación para jugadores está en `docs/game/`, la guía para autores de conjuntos de reglas comienza en [`docs/extending/writing-rulesets.md`](../extending/writing-rulesets.md), y la IA de combate tiene su propia página, [IA de combate de Game mode](game-combat-ai.md).
 
 ## Dónde está cada cosa
 
@@ -11,7 +11,7 @@ Este es el mapa para quien vaya a cambiar el código de reglas de Game Mode: dó
 | Cálculos de la ficha y estado vivo | `packages/shared/src/features/rulesets/`: `sheet-math.ts`, `live-state.ts` (las operaciones de `[sheet:]`), `sheet-commands.ts`, `sheet-builder.ts`, `layers.ts`, `item-*.ts`, `loot.ts`, `market.ts`, `combat-bridge.ts` (el bloque `battle`). |
 | Peleas del conjunto de reglas | `packages/shared/src/features/ruleset-combat/`: `resolve.ts`, `options.ts` (las opciones que ofrece el menú de combate), `grid.ts`, `sight.ts`, `zones.ts`, `creatures.ts`, `pool.ts`, `symbols.ts`, `dice.ts`. Todas son funciones puras sobre `(definition, state)`. |
 | Combate propio de Marinara | `packages/shared/src/features/tactical-combat/` (motor de Tactical, generación de cuadrícula, IA), `combat-director.ts`, `combat-conditions.ts`. |
-| IA de combate | `packages/shared/src/features/combat-ai.ts`, `combat-minds.ts`; consulta [IA de combate de Game Mode](game-combat-ai.md). |
+| IA de combate | `packages/shared/src/features/combat-ai.ts`, `combat-minds.ts`; consulta [IA de combate de Game mode](game-combat-ai.md). |
 | Servidor: conjuntos de reglas | `packages/server/src/services/game/ruleset-registry.service.ts` (lee los conjuntos de reglas instalados e importados, resuelve la referencia fijada de una partida), `ruleset-catalog.service.ts`, `ruleset-sheet-turn.service.ts` (aplica los comandos `[sheet:]` de un turno), `game-ruleset-version.service.ts`, `routes/game-rulesets.routes.ts`. |
 | Servidor: pruebas y dados | `skill-check-resolution.service.ts`, `skill-check.service.ts`, `dice.service.ts`, `dice-pool.service.ts`, `one-request-dice.ts`, `dice-rng.ts`. |
 | Servidor: peleas | `combat-director.service.ts` (Classic y Tactical), `combat.service.ts` (los cálculos de ronda de Classic, `resolveCombatRound`), `ruleset-combat-director.service.ts` (una pelea que resuelve el conjunto de reglas), `combat-ai.service.ts`, `combat-boss.service.ts`, `tactical-battlefield.service.ts`, `made-battlefield.service.ts`. Rutas: `routes/combat-director.routes.ts` (inicio, estado y comando del director), `routes/encounter.routes.ts`, y las antiguas `POST /game/combat/round`, `/game/combat/tactical/start` y `/game/combat/tactical/action` en `routes/game.routes.ts`. |
@@ -49,7 +49,7 @@ El Game Master cambia una ficha con `[sheet: who="Name" op="…"]`. Las operacio
 
 ## Una pelea, de principio a fin
 
-Con **Combat Preference** (Preferencia de combate) en **Narrated** (Narradas), el Game Master cuenta la pelea en la historia y no se ejecuta nada del código que sigue. Cualquier otra pelea se juega en uno de tres estilos, elegidos por el conjunto de reglas y la **Combat Preference** de la partida:
+Con **Combat preference** (Preferencia de combate) en **Narrated** (Narradas), el Game Master cuenta la pelea en la historia y no se ejecuta nada del código que sigue. Cualquier otra pelea se juega en uno de tres estilos, elegidos por el conjunto de reglas y la **Combat preference** de la partida:
 
 | Conjunto de reglas | Estilo | Servidor |
 | --- | --- | --- |
@@ -73,5 +73,5 @@ Los tres comparten el registro del director: una fila de almacenamiento por chat
 
 ## Trabajo pendiente
 
-- Invocación en el combate propio de Marinara en Classic y Tactical (las peleas de los conjuntos de reglas ya invocan). El diseño está en [IA de combate de Game Mode](game-combat-ai.md#summoning-design-extension).
-- Un agente Battlefield Scout que prepara el informe del terreno de una pelea, descrito en [IA de combate de Game Mode](game-combat-ai.md#encounter-environment-agent-handoff).
+- Invocación en el combate propio de Marinara en Classic y Tactical (las peleas de los conjuntos de reglas ya invocan). El diseño está en [IA de combate de Game mode](game-combat-ai.md#summoning-design-extension).
+- Un agente Battlefield Scout que prepara el informe del terreno de una pelea, descrito en [IA de combate de Game mode](game-combat-ai.md#encounter-environment-agent-handoff).

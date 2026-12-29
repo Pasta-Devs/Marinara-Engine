@@ -246,7 +246,7 @@ Marinara Engine 是一个 AI 聊天应用，提供 Conversation(对话模式)、
 
 ### 聊天系统（`components/chat/`）
 
-聊天系统是最大的功能区。`ChatArea.tsx` 懒加载三个渲染界面：Conversation、Roleplay 和 Game Mode。
+聊天系统是最大的功能区。`ChatArea.tsx` 懒加载三个渲染界面：Conversation、Roleplay 和 Game mode。
 
 #### Conversation 模式（`ChatConversationSurface.tsx`）
 
@@ -273,7 +273,7 @@ Marinara Engine 是一个 AI 聊天应用，提供 Conversation(对话模式)、
 - 用于分支迷你角色扮演的场景系统。
 - 带交叉淡入淡出过渡的背景图。
 
-#### Game Mode(`GameSurface.tsx`)
+#### Game mode(`GameSurface.tsx`)
 
 AI 游戏主持人（GM）界面。它不在 chat 文件夹里，而是位于 `components/game/GameSurface.tsx`。当聊天模式为 `game` 时，`ChatArea.tsx` 会渲染它。它读取专用的游戏 store(`game-mode.store.ts`、`game-asset.store.ts`、`game-state.store.ts`)，并通过 `use-game.ts` 和 `use-game-storyboards.ts` 里的 hook 驱动会话、掷骰、技能检定、地图和回合分镜。
 
@@ -319,7 +319,7 @@ AI 游戏主持人（GM）界面。它不在 chat 文件夹里，而是位于 `c
 | `agent-write-approval` | `AgentWriteApprovalModal` | 智能体写入的授权与审阅 |
 | `docs-viewer` | `DocsViewerModal` | 应用内文档浏览器 |
 | `st-bulk-import` | `STBulkImportModal` | 批量导入 SillyTavern 数据 |
-| `about-me-viewer` | `AboutMeViewerModal` | 查看 Conversation 模式的 About Me |
+| `about-me-viewer` | `AboutMeViewerModal` | 查看 Conversation 模式的 About me |
 | `scene-prompt-preferences` | `ScenePromptPreferencesModal` | 场景提示词偏好设置 |
 
 窗口的通用写法：所有窗口都接收 `{ open, onClose }`，把内容包在 `Modal` 基础组件里，用 mutation 调 API，并根据 `mutation.isPending` 显示加载状态。
@@ -352,7 +352,7 @@ AI 游戏主持人（GM）界面。它不在 chat 文件夹里，而是位于 `c
 
 所有 UI 组件都使用受控属性（value 加 onChange），浮层一律用 portal 渲染。
 
-**资料库面板使用 `LibraryToolbar`。** 角色、用户角色、世界书、智能体、连接面板和 Presets 面板的各个选项卡都通过它显示顶部控件。顺序为：可选的资料库行（一个通栏的 **Download** 按钮）、**Add**(添加)和旁边的 **Import**(导入)或 **Import / Export**(导入 / 导出)、带共用排序菜单和 `⋯` 菜单（选择和 `moreActions`）的搜索框、New Folder，以及通过 `children` 传入的面板筛选项。各行通过有类型的 props 传入，因此新增资料库面板也会使用相同的标记结构。需要新的控件时，请在这个组件上添加 prop，以便复用工具栏。
+**资料库面板使用 `LibraryToolbar`。** 角色、用户角色、世界书、智能体、连接面板和 Presets 面板的各个选项卡都通过它显示顶部控件。顺序为：可选的资料库行（一个通栏的 **Download** 按钮）、**Add**(添加)和旁边的 **Import**(导入)或 **Import / Export**(导入 / 导出)、带共用排序菜单和 `⋯` 菜单（选择和 `moreActions`）的搜索框、New folder，以及通过 `children` 传入的面板筛选项。各行通过有类型的 props 传入，因此新增资料库面板也会使用相同的标记结构。需要新的控件时，请在这个组件上添加 prop，以便复用工具栏。
 
 `LibraryToolbar.tsx` 还导出 `SegmentedButtons`，这是一个用 `|` 分隔的长条 `.mari-chrome-segmented` 按钮。它渲染下载 / 打开资料库两个按钮，以及 Presets 面板的**提示词** / **正则脚本** / **工具** / **方案**选项卡，让每个面板的顶行高度一致。它也渲染连接面板的选项卡。传入 `groupLabel` 会让该行带上 `role="group"`，`pressed` 则设置各个按钮的 `aria-pressed`。使用 `mode="tabs"` 时，该行是可用方向键操作的 `role="tablist"`，`pressed` 设置的是 `aria-selected`。`.mari-chrome-segmented` 设有 `flex-shrink: 0`，因此面板自身固定高度的 flex 滚动容器（如 Characters 中的容器）不会压缩这一行。
 
@@ -426,7 +426,7 @@ import { api, ApiError } from "@/lib/api-client";
 - **从列表中选一个值：**使用 `Select`。传入 `label`，为字段命名并设置窗口标题。
 - **选择一个库项目**（带文件夹、图片和 None 行）：使用 `PickerField`，或 `LibraryPickers.tsx` 里对应的字段。
 - **选择多个项目：**使用 `PickerListField`。按 Escape 或点击窗口外部可关闭窗口，选中项目时窗口保持打开。
-- **非字段控件**（例如打开简短列表的“Link to Conversation”按钮）：用 `useFieldWindow` 管理打开状态和焦点，将 `PickerWindow` 锚定到按钮，窗口内使用 `PickerFolderList` 或多行 `PickRow`。
+- **非字段控件**（例如打开简短列表的“Link to conversation”按钮）：用 `useFieldWindow` 管理打开状态和焦点，将 `PickerWindow` 锚定到按钮，窗口内使用 `PickerFolderList` 或多行 `PickRow`。
 
 共用选择器暂未覆盖：连接和模型选择器（`ConnectionSelect`／`ModelPicker`，使用自己的窗口）和世界书条目的状态菜单（`LorebookEntryRow.tsx`，由它自己放置的菜单）。其他自带界面的控件不属于选择器：图标库（`StatIconPicker`）、标签自动补全、上下文菜单和操作菜单。
 
@@ -449,7 +449,7 @@ import { api, ApiError } from "@/lib/api-client";
 
 ### 主题架构
 
-`globals.css` 按带标签的段落组织，其中包括 Tailwind 的 `@theme` 映射、暗色主题变量、亮色主题覆盖、基础重置、自定义光标、滚动条、玻璃面板、发光工具类、UI 组件和关键帧动画。其余段落涵盖 Professor Mari、浮动窗口和抽屉、菜单、面板与编辑器的共用部件、聊天动画、分模式的聊天样式、响应式规则、导入的 SillyTavern 主题、无障碍规则、性能提示、显示大小和 Game Mode。
+`globals.css` 按带标签的段落组织，其中包括 Tailwind 的 `@theme` 映射、暗色主题变量、亮色主题覆盖、基础重置、自定义光标、滚动条、玻璃面板、发光工具类、UI 组件和关键帧动画。其余段落涵盖 Professor Mari、浮动窗口和抽屉、菜单、面板与编辑器的共用部件、聊天动画、分模式的聊天样式、响应式规则、导入的 SillyTavern 主题、无障碍规则、性能提示、显示大小和 Game mode。
 
 ### 自定义主题
 
@@ -457,9 +457,9 @@ import { api, ApiError } from "@/lib/api-client";
 
 同步的主题 CSS 可以用 `--marinara-theme-accent-pulse: enabled` 调用内置的 Accent Pulse 引擎。如果希望脉冲效果使用某个指定的主题强调色，而不是当前 Appearance 里的强调色，再加上 `--marinara-theme-accent-pulse-source: #a78bfa`(也可以是渐变)。
 
-### Personal Extensions
+### Personal extensions
 
-Personal Extensions(个人扩展) 是存在服务器上、按精确哈希审批的沙箱代码。Addons 界面使用 `use-personal-extensions.ts`；`PersonalExtensionInjector.tsx` 把已审批的 Browser 代码托管在一个专用 Worker 中，该 Worker 位于不透明来源的沙箱 iframe 内，并由它中转不可变的当前聊天上下文快照。上下文字段始终存在；不在活动聊天中时，`chatId` 和 `characterId` 为 `null`，`characterIds` 为空。要访问当前角色卡和所选用户角色的受限字段，需要单独声明、且与哈希绑定的权限。服务器端扩展在独立的 Node 进程里运行，外面套 macOS Seatbelt 或 Linux Bubblewrap；两种后端都不可用时直接拒绝运行。使用外部来源需要开启 `.env` 门禁，并在列出、审批和运行三个边界上都完成 Danger Zone 的确认。
+Personal extensions(个人扩展) 是存在服务器上、按精确哈希审批的沙箱代码。Addons 界面使用 `use-personal-extensions.ts`；`PersonalExtensionInjector.tsx` 把已审批的 Browser 代码托管在一个专用 Worker 中，该 Worker 位于不透明来源的沙箱 iframe 内，并由它中转不可变的当前聊天上下文快照。上下文字段始终存在；不在活动聊天中时，`chatId` 和 `characterId` 为 `null`，`characterIds` 为空。要访问当前角色卡和所选用户角色的受限字段，需要单独声明、且与哈希绑定的权限。服务器端扩展在独立的 Node 进程里运行，外面套 macOS Seatbelt 或 Linux Bubblewrap；两种后端都不可用时直接拒绝运行。使用外部来源需要开启 `.env` 门禁，并在列出、审批和运行三个边界上都完成 Danger zone 的确认。
 
 改动这个功能之前请先看[个人扩展架构](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md)。
 
@@ -490,7 +490,7 @@ Personal Extensions(个人扩展) 是存在服务器上、按精确哈希审批�
 | `lorebook.schema.ts` | 世界书与条目的创建/更新、激活条件、日程 |
 | `prompt.schema.ts` | 预设、段落、分组、choice block、生成参数 |
 | `regex.schema.ts` | 正则脚本的创建与更新 |
-| `personal-extension.schema.ts` | Personal Extension 的草稿、精确哈希审批、回滚和私有存储 |
+| `personal-extension.schema.ts` | Personal extension 的草稿、精确哈希审批、回滚和私有存储 |
 
 这个文件夹里还有应用设置、聊天设置方案、Conversation 通话、自定义表情和贴纸、Noodle 以及主题的 schema。
 
@@ -559,9 +559,9 @@ Personal Extensions(个人扩展) 是存在服务器上、按精确哈希审批�
 | `/api/scene` | create, plan, conclude | 场景分支 |
 | `/api/encounter` | init, action, summary | 遭遇战 |
 | `/api/translate` | POST | 文本翻译 |
-| `/api/game` | 增删改查和各类动作 | Game Mode 的会话与状态 |
+| `/api/game` | 增删改查和各类动作 | Game mode 的会话与状态 |
 | `/api/game-assets` | 增删改查和上传 | 游戏素材 |
-| `/api/game-rulesets` | 导入、schema、源文件、移除 | 导入的 Game Mode 规则集 |
+| `/api/game-rulesets` | 导入、schema、源文件、移除 | 导入的 Game mode 规则集 |
 | `/api/game-worlds` | 世界库增删改查和世界编辑 | 新游戏和地图包所用的世界库 |
 | `/api/game-tile-packs` | 地块包，以及 `/creatures` 和 `/boards` | 地图、生物和战斗棋盘美术包 |
 | `/api/turn-games` | catalog, state, start, move, resign | Conversation 桌面游戏（由软件包提供游戏） |
@@ -651,9 +651,9 @@ Personal Extensions(个人扩展) 是存在服务器上、按精确哈希审批�
 2. 并行：与主生成同时进行（比如echo chamber 或战斗）。
 3. 后处理：主回复完成之后（比如润色文风或更新世界书）。
 
-重试请求走 `/api/generate/retry-agents`，并显式带上 `agentTypes` 列表。像 **Re-run Trackers**(重跑追踪器) 这类范围较大的界面操作会传入全部活跃的追踪器类型，而单个小组件上的控件只传它自己对应的那个追踪器。
+重试请求走 `/api/generate/retry-agents`，并显式带上 `agentTypes` 列表。像 **Re-run trackers**(重跑追踪器) 这类范围较大的界面操作会传入全部活跃的追踪器类型，而单个小组件上的控件只传它自己对应的那个追踪器。
 
-智能体的记忆工具，例如 Narrative Director 的 Secret Plot 面板，走 `/api/agents/memory/:agentType/:chatId`。这个路由适用于配置了按聊天存储记忆的智能体。在当前配置中，Secret Plot 的记忆存在 `director` 下，旧聊天用的 `secret-plot-driver` 仍然被接受。
+智能体的记忆工具，例如 Narrative Director 的 Secret plot 面板，走 `/api/agents/memory/:agentType/:chatId`。这个路由适用于配置了按聊天存储记忆的智能体。在当前配置中，Secret plot 的记忆存在 `director` 下，旧聊天用的 `secret-plot-driver` 仍然被接受。
 
 ### 官方可下载智能体
 
@@ -663,7 +663,7 @@ Personal Extensions(个人扩展) 是存在服务器上、按精确哈希审批�
 | ------------------------ | --------------- | ----------------------------------------------------------------- |
 | `prose-guardian` | post_processing | 把关文字质量（防重复、少说多演） |
 | `continuity` | post_processing | 发现前后矛盾，并可给出改写指引 |
-| `director` | pre_generation | 注入叙事方向和可选的 Secret Plot 状态 |
+| `director` | pre_generation | 注入叙事方向和可选的 Secret plot 状态 |
 | `echo-chamber` | parallel | 模拟观众反应 |
 | `world-state` | post_processing | 从叙述里提取日期、时间、地点和天气 |
 | `expression` | post_processing | 挑选角色立绘表情 |
@@ -708,7 +708,7 @@ Personal Extensions(个人扩展) 是存在服务器上、按精确哈希审批�
 | `rock-paper-scissors` | feature | 添加 Conversation 的石头剪刀布对局 |
 | `wordle` | feature | 添加 Conversation 的每日 Five Letters 竞赛 |
 
-目录中还有 `procedural-music`（post_processing），它自己创作配乐，氛围由 Music DJ 和 Game Mode 决定。
+目录中还有 `procedural-music`（post_processing），它自己创作配乐，氛围由 Music DJ 和 Game mode 决定。
 
 ### 智能体结果类型
 
@@ -726,9 +726,9 @@ Personal Extensions(个人扩展) 是存在服务器上、按精确哈希审批�
 
 带世界状态追踪的沉浸式叙事体验：场景上下文（地点、时间、天气）、角色在场情况和心情、玩家属性、物品栏和任务、遭遇战、来自世界书的设定内容，以及立绘表情。
 
-### Game Mode
+### Game mode
 
-由 AI 担任 GM 的会话，包含队伍成员、骰子、世界状态、素材、分镜、日志和结构化的会话生命周期。Game Mode 使用专门的 store 和路由来处理世界状态、素材、场景视频和分镜。面向使用者的流程见 [Game Mode：入门](../game/getting-started.md)。
+由 AI 担任 GM 的会话，包含队伍成员、骰子、世界状态、素材、分镜、日志和结构化的会话生命周期。Game mode 使用专门的 store 和路由来处理世界状态、素材、场景视频和分镜。面向使用者的流程见 [Game mode：入门](../game/getting-started.md)。
 
 ## 开发
 

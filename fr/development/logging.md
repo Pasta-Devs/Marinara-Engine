@@ -129,7 +129,7 @@ Par défaut, les médias intégrés apparaissent sous forme abrégée dans le jo
 
 ## Console dans l'application
 
-**Settings → Advanced → Open Console** (Paramètres → Avancé → Ouvrir la console) affiche les lignes récentes du serveur dans l'application, pour les installations dont le terminal est inaccessible (NAS, VPS, Docker ou Termux).
+**Settings → Advanced → Open console** (Paramètres → Avancé → Ouvrir la console) affiche les lignes récentes du serveur dans l'application, pour les installations dont le terminal est inaccessible (NAS, VPS, Docker ou Termux).
 
 - `lib/log-buffer.ts` conserve les 1 500 dernières lignes en mémoire, dans la limite d'environ 4 millions de caractères, avec un maximum de 16 000 caractères par message et par bloc de champs. Rien n'est écrit sur disque et un redémarrage vide le tampon.
 - `logger.ts` y copie chaque ligne sérialisée via `hooks.streamWrite` de Pino. Le tampon contient donc ce que le terminal ou le fichier journal a reçu, au même `LOG_LEVEL`. Les lignes qui ne passent pas par Pino, comme `injected env` de dotenv ou la sortie brute d'un processus enfant, n'y figurent pas.

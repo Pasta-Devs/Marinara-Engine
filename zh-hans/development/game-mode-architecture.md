@@ -1,6 +1,6 @@
-# Game Mode(游戏模式) 架构：规则集、检定与战斗
+# Game mode(游戏模式) 架构：规则集、检定与战斗
 
-这是一份供准备修改 Game Mode 规则代码的人使用的导览：规则集在哪里读取、检定与战斗如何结算、状态存在哪里，以及新增规则集键需要做什么。玩家文档位于 `docs/game/`，规则集作者指南从 [`docs/extending/writing-rulesets.md`](../extending/writing-rulesets.md) 开始，战斗 AI 则有独立页面：[Game Mode 战斗 AI](game-combat-ai.md)。
+这是一份供准备修改 Game mode 规则代码的人使用的导览：规则集在哪里读取、检定与战斗如何结算、状态存在哪里，以及新增规则集键需要做什么。玩家文档位于 `docs/game/`，规则集作者指南从 [`docs/extending/writing-rulesets.md`](../extending/writing-rulesets.md) 开始，战斗 AI 则有独立页面：[Game mode 战斗 AI](game-combat-ai.md)。
 
 ## 代码位置
 
@@ -11,7 +11,7 @@
 | 人物卡计算与实时状态 | `packages/shared/src/features/rulesets/`：`sheet-math.ts`、`live-state.ts`(处理 `[sheet:]` 操作)、`sheet-commands.ts`、`sheet-builder.ts`、`layers.ts`、`item-*.ts`、`loot.ts`、`market.ts`、`combat-bridge.ts`(处理 `battle` 块)。 |
 | 规则集战斗 | `packages/shared/src/features/ruleset-combat/`：`resolve.ts`、`options.ts`(战斗菜单提供的选项)、`grid.ts`、`sight.ts`、`zones.ts`、`creatures.ts`、`pool.ts`、`symbols.ts`、`dice.ts`。全部是以 `(definition, state)` 为输入的纯函数。 |
 | Marinara 自有战斗 | `packages/shared/src/features/tactical-combat/`(Tactical 引擎、网格生成、AI)、`combat-director.ts`、`combat-conditions.ts`。 |
-| 战斗 AI | `packages/shared/src/features/combat-ai.ts`、`combat-minds.ts`；见 [Game Mode 战斗 AI](game-combat-ai.md)。 |
+| 战斗 AI | `packages/shared/src/features/combat-ai.ts`、`combat-minds.ts`；见 [Game mode 战斗 AI](game-combat-ai.md)。 |
 | 服务器：规则集 | `packages/server/src/services/game/ruleset-registry.service.ts`(读取已安装和已导入的规则集，解析游戏的固定引用)、`ruleset-catalog.service.ts`、`ruleset-sheet-turn.service.ts`(应用一个回合的 `[sheet:]` 命令)、`game-ruleset-version.service.ts`、`routes/game-rulesets.routes.ts`。 |
 | 服务器：检定与骰子 | `skill-check-resolution.service.ts`、`skill-check.service.ts`、`dice.service.ts`、`dice-pool.service.ts`、`one-request-dice.ts`、`dice-rng.ts`。 |
 | 服务器：战斗 | `combat-director.service.ts`(Classic 与 Tactical)、`combat.service.ts`(Classic 的轮计算，`resolveCombatRound`)、`ruleset-combat-director.service.ts`(由规则集结算的战斗)、`combat-ai.service.ts`、`combat-boss.service.ts`、`tactical-battlefield.service.ts`、`made-battlefield.service.ts`。路由：`routes/combat-director.routes.ts`(调度器的启动、状态与命令)、`routes/encounter.routes.ts`，以及 `routes/game.routes.ts` 中较早的 `POST /game/combat/round`、`/game/combat/tactical/start` 和 `/game/combat/tactical/action`。 |
@@ -49,7 +49,7 @@ GM 通过 `[sheet: who="Name" op="…"]` 修改人物卡。标签可指定的操
 
 ## 战斗的完整流程
 
-当 **Combat Preference**(战斗偏好) 为 **Narrated**(叙述式战斗) 时，GM 在剧情中叙述战斗，下面的代码都不会运行。其他战斗采用三种风格之一，由规则集和游戏的 **Combat Preference** 决定：
+当 **Combat preference**(战斗偏好) 为 **Narrated**(叙述式战斗) 时，GM 在剧情中叙述战斗，下面的代码都不会运行。其他战斗采用三种风格之一，由规则集和游戏的 **Combat preference** 决定：
 
 | 规则集 | 风格 | 服务器 |
 | --- | --- | --- |
@@ -73,5 +73,5 @@ GM 通过 `[sheet: who="Name" op="…"]` 修改人物卡。标签可指定的操
 
 ## 待完成的工作
 
-- Marinara 自有 Classic 和 Tactical 战斗中的召唤（规则集战斗已支持召唤）。设计见 [Game Mode 战斗 AI](game-combat-ai.md#summoning-design-extension)。
-- 为战斗准备地形简报的 Battlefield Scout 智能体，说明见 [Game Mode 战斗 AI](game-combat-ai.md#encounter-environment-agent-handoff)。
+- Marinara 自有 Classic 和 Tactical 战斗中的召唤（规则集战斗已支持召唤）。设计见 [Game mode 战斗 AI](game-combat-ai.md#summoning-design-extension)。
+- 为战斗准备地形简报的 Battlefield Scout 智能体，说明见 [Game mode 战斗 AI](game-combat-ai.md#encounter-environment-agent-handoff)。

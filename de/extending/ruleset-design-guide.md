@@ -2,7 +2,7 @@
 
 <a id="ruleset-creators-guide"></a>
 
-In dieser Anleitung erfährst du, wie du einen Regelsatz für dein eigenes Tischrollenspiel in Game Mode planst, bevor du die Referenzseiten öffnest. Sie erklärt, wie die Bestandteile eines Regelsatzes zusammenpassen, welche Entscheidungen besonders wichtig sind und was wir bei der Umsetzung von 16 sehr unterschiedlichen Systemen gelernt haben. Wie du eine Regelsatzdatei anlegst, ausprobierst und teilst sowie die Referenzseiten in Lesereihenfolge findest du unter [Regelsätze für Game Mode schreiben](writing-rulesets.md). Jeder Abschnitt unten verlinkt die Seite, die er zusammenfasst.
+In dieser Anleitung erfährst du, wie du einen Regelsatz für dein eigenes Tischrollenspiel in Game mode planst, bevor du die Referenzseiten öffnest. Sie erklärt, wie die Bestandteile eines Regelsatzes zusammenpassen, welche Entscheidungen besonders wichtig sind und was wir bei der Umsetzung von 16 sehr unterschiedlichen Systemen gelernt haben. Wie du eine Regelsatzdatei anlegst, ausprobierst und teilst sowie die Referenzseiten in Lesereihenfolge findest du unter [Regelsätze für Game mode schreiben](writing-rulesets.md). Jeder Abschnitt unten verlinkt die Seite, die er zusammenfasst.
 
 Die Engine würfelt jede Probe, übernimmt jede Bogenänderung und kann ganze Kämpfe nach deinen Regeln ausführen. Du gestaltest den Regelsatz, indem du Mechaniken ausfüllst, die die Engine bereits kennt. Wenn dein System etwas braucht, das der Engine noch fehlt, [öffne ein Issue](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) im Repository der Engine und beschreibe, was deine Regeln benötigen.
 
@@ -10,12 +10,12 @@ Eine Zahl in Klammern nach einem Schlüssel, etwa (1.135), gibt die Minorversion
 
 Zwei Begriffe lassen sich leicht verwechseln:
 
-- **Turn-Based** und **Tactical** sind _Kampfstile_: ein menügesteuerter Kampf mit vorderer und hinterer Reihe oder ein Kampf auf einem Brett. Jedes Spiel nutzt einen davon, mit oder ohne Regelsatz. In einer Regelsatzdatei lautet die ID des Stils Turn-Based `classic`. Der dritte Stil, **Narrated**, hat keinen Kampfbildschirm: Der Game Master erzählt den Kampf, und keine Regeln werten ihn aus.
+- **Turn-based** und **Tactical** sind _Kampfstile_: ein menügesteuerter Kampf mit vorderer und hinterer Reihe oder ein Kampf auf einem Brett. Jedes Spiel nutzt einen davon, mit oder ohne Regelsatz. In einer Regelsatzdatei lautet die ID des Stils Turn-based `classic`. Der dritte Stil, **Narrated**, hat keinen Kampfbildschirm: Der Game Master erzählt den Kampf, und keine Regeln werten ihn aus.
 - **Marinaras eigene Regeln** verwendet ein Spiel, wenn es keinen Regelsatz hat. Ein Regelsatz ersetzt sie.
 
 ## Aufbau eines Regelsatzes
 
-Ein Regelsatz ist eine JSON-Datei, die beim Import vollständig geprüft wird. Größere Regelsätze lagern ihre Kataloge und Übersetzungen in eine Paketdatei aus. Unter [Regelsätze für Game Mode schreiben](writing-rulesets.md) findest du alles für den Einstieg:
+Ein Regelsatz ist eine JSON-Datei, die beim Import vollständig geprüft wird. Größere Regelsätze lagern ihre Kataloge und Übersetzungen in eine Paketdatei aus. Unter [Regelsätze für Game mode schreiben](writing-rulesets.md) findest du alles für den Einstieg:
 
 - die [Beispieldateien](writing-rulesets.md#start-a-ruleset) zum Kopieren und die `$schema`-Zeile, mit der dein Editor automatisch vervollständigt und Tippfehler erkennt
 - [Bestandteile der Datei](writing-rulesets.md#parts-of-the-file): alle Schlüssel auf oberster Ebene, die Größenbegrenzung und die ID-Regeln
@@ -68,7 +68,7 @@ Ein Regelsatz beteiligt sich auf einer von drei Stufen am Kampf. Du kannst einfa
 
 | Umfang | Was du schreibst | Was im Kampf geschieht | Geeignet für |
 | -------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Keiner | Kein `battle`- oder `combat`-Block | Marinaras eigener Turn-Based- oder Tactical-Kampf erstellt die Kämpfer selbst. Der Bogen bleibt unberührt | Narrative Systeme, in denen Kämpfe erzählerisch ablaufen (Fate, Blades, Trophy) |
+| Keiner | Kein `battle`- oder `combat`-Block | Marinaras eigener Turn-based- oder Tactical-Kampf erstellt die Kämpfer selbst. Der Bogen bleibt unberührt | Narrative Systeme, in denen Kämpfe erzählerisch ablaufen (Fate, Blades, Trophy) |
 | Den Bogen bereitstellen | Ein `battle`-Block: Gesundheitspool, optionaler Energiepool, Zauberplätze, bis zu 8 Fertigkeitslisten | Marinaras Berechnungen und Würfel, aber jede Gesundheitsleiste beginnt mit dem Füllstand, der der Gesundheit auf dem Bogen entspricht, und das Ergebnis wird zurückgeschrieben | Einfache Systeme, in denen Folgen bestehen bleiben sollen |
 | Eigene Regeln | Ein `combat`-Block | Deine Würfel lösen jeden Angriff, Rettungswurf und jede vergleichende Probe auf. Gegner stammen aus deinem Bestiarium oder deiner Bedrohungsskala, und alle Kosten werden sofort auf dem Bogen verbucht | Taktische Systeme mit vielen Detailregeln (5e, Pathfinder, Storyteller, Genesys) |
 
@@ -82,7 +82,7 @@ Ergänze über die Grundlagen hinaus, was dein System braucht:
 - **Kreaturen**: ein Bestiariumskatalog, den der Kampf liest, mit Werteblöcken, Aktionen, Sinnen und Zauberwirken. Eine **Bedrohungsskala** lässt den Game Master einen Gegner für einen einzelnen Kampf erfinden, und `combat.threat.budget` (1.803) erstellt Begegnungen mit einem Erfahrungspunktebudget pro Schwierigkeit.
 - **Eintragsmechanik** an Katalogeinträgen: Flächenformen, bleibende Zonen, Wände, Beschwörungen, Kuren und Sinne. Siehe [Mechanik von Regelsatzeinträgen](ruleset-mechanics.md).
 
-**Turn-Based oder Tactical.** Deine eigenen Kämpfe erhalten nur dann ein Brett, wenn `combat` die Entfernung mit `distance` (`label`, `perCell`) deklariert und der Bogen oder die Kreaturen Bewegung vorgeben. Ohne diese Angaben spielt auch ein Tactical-Spiel nach deinen Regeln ohne Brett (im Kopfkino). Wenn deine Regeln von Positionen abhängen (Flächen, Reichweite, Flankieren), setze `"styles": ["tactical"]` (1.379), damit jedes Spiel mit deinem Regelsatz ein Brett hat.
+**Turn-based oder Tactical.** Deine eigenen Kämpfe erhalten nur dann ein Brett, wenn `combat` die Entfernung mit `distance` (`label`, `perCell`) deklariert und der Bogen oder die Kreaturen Bewegung vorgeben. Ohne diese Angaben spielt auch ein Tactical-Spiel nach deinen Regeln ohne Brett (im Kopfkino). Wenn deine Regeln von Positionen abhängen (Flächen, Reichweite, Flankieren), setze `"styles": ["tactical"]` (1.379), damit jedes Spiel mit deinem Regelsatz ein Brett hat.
 
 **Kreaturengrafiken** sind von den Regeln getrennt: Ein [Kreaturenpaket](writing-creature-packs.md) (`.creatures.json`, am einfachsten in Pixelforge erstellt) zeichnet dein Bestiarium auf das Tactical-Brett, indem es Kreaturen-IDs zuordnet. Alles ohne Grafik behält einen Spielstein.
 
@@ -90,7 +90,7 @@ Ergänze über die Grundlagen hinaus, was dein System braucht:
 
 ## Die Kampf-KI: Denkweisen, Temperamente und wer die Gegner spielt
 
-Die Engine spielt jeden Gegner und KI-Begleiter, den niemand sonst steuert, ohne Modellaufruf pro Zug. Sie ist vom Regelsatz unabhängig: Wir haben sie mit Umsetzungen von Storyteller, Exalted, Systemen der alten Schule, Call of Cthulhu, GURPS und Genesys sowie 5e getestet. Sie funktioniert ohne die folgenden Schlüssel. Diese Schlüssel sorgen jedoch dafür, dass jede Kreatur auf ihre eigene Art kämpft. Alle stehen unter [Mechanik von Regelsatzeinträgen](ruleset-mechanics.md), das Design unter [Kampf-KI im Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md).
+Die Engine spielt jeden Gegner und KI-Begleiter, den niemand sonst steuert, ohne Modellaufruf pro Zug. Sie ist vom Regelsatz unabhängig: Wir haben sie mit Umsetzungen von Storyteller, Exalted, Systemen der alten Schule, Call of Cthulhu, GURPS und Genesys sowie 5e getestet. Sie funktioniert ohne die folgenden Schlüssel. Diese Schlüssel sorgen jedoch dafür, dass jede Kreatur auf ihre eigene Art kämpft. Alle stehen unter [Mechanik von Regelsatzeinträgen](ruleset-mechanics.md), das Design unter [Kampf-KI im Game mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md).
 
 | Schlüssel | Was er steuert | API |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
@@ -109,7 +109,7 @@ Die Engine spielt jeden Gegner und KI-Begleiter, den niemand sonst steuert, ohne
 
 **Narrative Systeme.** Standardmäßig spielt die Engine gewöhnliche Gegner und der Game Master die Bosse. Bei einem System, dessen Gegenspiel über die Erzählung statt über Schaden funktioniert (Fate, Blades, Trophy, Lasers & Feelings), lässt `gm.opposition: "game-master"` das Modell jeden Gegner seiner Rolle entsprechend spielen. Das gilt nur in einem Spiel, das mit eingeschaltetem **GM lenkt Bosse** eingerichtet wurde (Standard), denn damit stimmt der Spieler Modellaufrufen während der Kämpfe zu.
 
-**Ohne Kampfblock** erhalten deine Spiele trotzdem Moral in Turn-Based- und Tactical-Kämpfen: Jeder Gegner, der kein Boss ist und nicht gedankenlos handelt, bekommt anhand seiner Denkweise und seines Temperaments einen Wert von 2 bis 12. Intelligente Gegner können sich ergeben. Der Autor einer Begegnung kann den `leader` einer Seite markieren.
+**Ohne Kampfblock** erhalten deine Spiele trotzdem Moral in Turn-based- und Tactical-Kämpfen: Jeder Gegner, der kein Boss ist und nicht gedankenlos handelt, bekommt anhand seiner Denkweise und seines Temperaments einen Wert von 2 bis 12. Intelligente Gegner können sich ergeben. Der Autor einer Begegnung kann den `leader` einer Seite markieren.
 
 **Temperament der Gruppe.** Jedes Gruppenmitglied erhält beim Spielstart anhand seiner **Description** (Beschreibung) ein Temperament. Dieses ändert sich nur aus Gründen der Geschichte bei der Nachbesprechung am Ende der Spielsitzung. KI-Begleiter kämpfen danach. Ein Regelsatz legt es nicht fest, aber dein Text für den Game Master kann sich darauf beziehen.
 
@@ -224,7 +224,7 @@ Wir haben 16 Systeme aus einer Community-Sammlung in dieses Format umgesetzt, vo
 
 ## Weiterführende Anleitungen
 
-- [Regelsätze für Game Mode schreiben](writing-rulesets.md)
-- [Architektur von Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-mode-architecture.md), um den Regelcode der Engine zu ändern
-- [Kampf-KI im Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)
+- [Regelsätze für Game mode schreiben](writing-rulesets.md)
+- [Architektur von Game mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-mode-architecture.md), um den Regelcode der Engine zu ändern
+- [Kampf-KI im Game mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)
 - [Mit einem Regelsatz spielen](../game/rulesets.md)

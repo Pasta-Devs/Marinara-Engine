@@ -14,19 +14,19 @@ Marinara kopiert den Chat bis einschließlich dieser Nachricht in eine neue Verz
 Die Verzweigung:
 
 - Behält Modus, Charaktere, Persona, Prompt-Preset und Verbindung bei.
-- Verwendet dieselben **Card Field Alternatives** (Alternativen für Kartenfelder) wie die Quelle. Änderst du eine davon in der Verzweigung, bleibt der Quell-Chat unverändert. Siehe [Ein alternatives Feld in ausgewählten Chats verwenden](../characters/creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats).
+- Verwendet dieselben **Card field alternatives** (Alternativen für Kartenfelder) wie die Quelle. Änderst du eine davon in der Verzweigung, bleibt der Quell-Chat unverändert. Siehe [Ein alternatives Feld in ausgewählten Chats verwenden](../characters/creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats).
 - Kopiert jede Nachricht samt allen Swipes und der Angabe, welcher Swipe aktiv war. Siehe [Aktionen für Nachrichten](messages.md).
 - Kopiert den Tracker- und Spielzustand, der an den kopierten Nachrichten hängt.
-- Behält in einem Roleplay-Chat die Daten von Advanced Memory bei. Erinnerungen an frühere, abgeschlossene Szenen bleiben abrufbereit. Die Szene, von der du abzweigst, wird wieder zur laufenden Szene, und ihre alten Erinnerungen werden verworfen. Siehe [Advanced Memory Recall](../agents/advanced-memory.md#prepare-existing-history).
+- Behält in einem Roleplay-Chat die Daten von Advanced memory bei. Erinnerungen an frühere, abgeschlossene Szenen bleiben abrufbereit. Die Szene, von der du abzweigst, wird wieder zur laufenden Szene, und ihre alten Erinnerungen werden verworfen. Siehe [Advanced memory recall](../agents/advanced-memory.md#prepare-existing-history).
 - Bleibt im selben Chat-Ordner wie die Quelle.
 
 Tages- und Wochenzusammenfassungen wandern nicht mit. Laufende Zusammenfassungen, die vollständig innerhalb der kopierten Nachrichten liegen, werden übernommen. Zusammenfassungen, die über den Verzweigungspunkt hinausreichen, und alte Zusammenfassungen ohne Nachrichtendaten werden ausgelassen; die Verzweigung erstellt neue Zusammenfassungen.
 
 Wenn es nicht funktioniert hat: In einem Szenen-Chat erscheint **Branch from here** nicht. Szenen-Chats haben stattdessen **Clone from here** (ab hier klonen). Siehe [Szenen: Ein Roleplay verzweigen](../roleplay/scenes.md).
 
-## Der Abschnitt „Chat Branches“
+## Der Abschnitt „Chat branches“
 
-Öffne **Chat Settings** (Chat-Einstellungen) und klapp **Chat Branches** unter **Chat Name** auf. Die Überschrift zeigt die Anzahl der Verzweigungen. Am Computer kannst du den Abschnitt in ein eigenes Fenster lösen. Siehe [Einen Bereich in einem eigenen Fenster öffnen](windows-and-layouts.md#pop-a-section-out-into-its-own-window).
+Öffne **Chat settings** (Chat-Einstellungen) und klapp **Chat branches** unter **Chat name** auf. Die Überschrift zeigt die Anzahl der Verzweigungen. Am Computer kannst du den Abschnitt in ein eigenes Fenster lösen. Siehe [Einen Bereich in einem eigenen Fenster öffnen](windows-and-layouts.md#pop-a-section-out-into-its-own-window).
 
 Der Abschnitt listet alle Verzweigungen des Chats auf, die gerade geöffnete zuerst. Jede Zeile zeigt den Anzeigenamen und den Zeitpunkt der letzten Änderung. Klick auf eine Zeile, um zu dieser Verzweigung zu wechseln.
 
@@ -44,7 +44,7 @@ Schaltflächen über der Liste:
 
 Der Graph zeigt, wo jede Verzweigung abgezweigt ist – das kann die Liste nicht.
 
-1. Öffne **Chat Branches** und klick auf **Branch graph**. Ein erneuter Klick schließt den Graphen.
+1. Öffne **Chat branches** und klick auf **Branch graph**. Ein erneuter Klick schließt den Graphen.
 
 Der Graph öffnet sich in einem eigenen Fenster, das du verschieben und in der Größe ändern kannst. Auf dem Handy öffnet er sich als Panel. Jeder Chat der Gruppe bekommt eine Zeile, in derselben Reihenfolge wie in der Chatliste. Nachrichten laufen von links nach rechts, ein Punkt pro Nachricht.
 
@@ -59,8 +59,8 @@ Der Graph aktualisiert sich, wenn du einen Chat verzweigst, umbenennst oder lös
 
 ### Eine Verzweigung umbenennen
 
-1. Klick in **Chat Branches** in der Zeile der Verzweigung auf die Stift-Schaltfläche.
-2. Gib im Dialogfenster **Rename Branch** („Set a display name for this chat branch.“) einen neuen Namen ein.
+1. Klick in **Chat branches** in der Zeile der Verzweigung auf die Stift-Schaltfläche.
+2. Gib im Dialogfenster **Rename branch** („Set a display name for this chat branch.“) einen neuen Namen ein.
 3. Klick auf **Rename** (Umbenennen).
 
 Ein leerer oder unveränderter Name wird ignoriert.
@@ -69,12 +69,12 @@ Ein leerer oder unveränderter Name wird ignoriert.
 
 ### Eine Verzweigung löschen
 
-1. Klick in **Chat Branches** in der Zeile der Verzweigung auf die Papierkorb-Schaltfläche.
-2. Klick im Dialogfenster **Delete Branch** („Delete this branch? Messages will be lost.“) auf **Delete** (Löschen).
+1. Klick in **Chat branches** in der Zeile der Verzweigung auf die Papierkorb-Schaltfläche.
+2. Klick im Dialogfenster **Delete branch** („Delete this branch? Messages will be lost.“) auf **Delete** (Löschen).
 
 Das entfernt nur diese Verzweigung und ihre Nachrichten. Die anderen Verzweigungen bleiben erhalten.
 
-Ab zwei Verzweigungen erscheint unten im Abschnitt **Delete All Branches** (Alle Verzweigungen löschen). Es fragt „Delete all N branches? This cannot be undone.“ Bestätige mit **Delete All** (Alle löschen). Du kannst auch in der Chatliste beginnen: Löschst du dort einen Chat mit Verzweigungen, bietet das Dialogfenster **Delete This Branch Only** (Nur diese Verzweigung löschen) und **Delete All N Branches** (Alle N Verzweigungen löschen) an. Siehe [Die Chatliste verwalten](managing-chats.md#delete-a-chat).
+Ab zwei Verzweigungen erscheint unten im Abschnitt **Delete all branches** (Alle Verzweigungen löschen). Es fragt „Delete all N branches? This cannot be undone.“ Bestätige mit **Delete all** (Alle löschen). Du kannst auch in der Chatliste beginnen: Löschst du dort einen Chat mit Verzweigungen, bietet das Dialogfenster **Delete this branch only** (Nur diese Verzweigung löschen) und **Delete all N Branches** (Alle N Verzweigungen löschen) an. Siehe [Die Chatliste verwalten](managing-chats.md#delete-a-chat).
 
 ### Eine Datei als neue Verzweigung importieren
 
@@ -86,7 +86,7 @@ Dieser Abschnitt richtet sich an alle, die auf Verzweigungsdaten aufbauen.
 
 - Jede Verzweigung hält ihren unmittelbaren Quellchat und die Nachricht fest, an der sie abgezweigt wurde. Sowohl die ID der Quellnachricht als auch die ID ihrer Kopie bleiben erhalten, sodass Integrationen die Grenze der Verzweigung finden, obwohl kopierte Nachrichten neue IDs bekommen.
 - Wird eine Verzweigung verzweigt, gilt diese Verzweigung als Elternchat, nicht der ursprüngliche Stammchat.
-- Sobald mindestens eine Verzweigung einer Gruppe ihre Quelle festhält, öffnet ein Klick auf die Zahl in der Chatliste den Baum. Eine Verzweigung mit unbekannter Quelle steht direkt unter dem Chat. Eine Gruppe ohne bekannte Quelle behält eine Zeile, und ihre Verzweigungen erreichst du über **Chat Branches**.
+- Sobald mindestens eine Verzweigung einer Gruppe ihre Quelle festhält, öffnet ein Klick auf die Zahl in der Chatliste den Baum. Eine Verzweigung mit unbekannter Quelle steht direkt unter dem Chat. Eine Gruppe ohne bekannte Quelle behält eine Zeile, und ihre Verzweigungen erreichst du über **Chat branches**.
 - Das Löschen eines Elternchats ändert die gespeicherte Quelle seiner Kinder nicht. Das Löschen der ganzen Gruppe löscht jeden Chat darin.
 
 ## Verwandte Anleitungen

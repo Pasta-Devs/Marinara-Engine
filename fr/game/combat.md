@@ -1,6 +1,6 @@
-# Game Mode : le combat
+# Game mode : le combat
 
-Le combat en Game Mode existe sous trois formes : les batailles **Turn-Based** (au tour par tour) à menus, les batailles **Tactical** (tactiques) sur grille et les batailles **Narrated** (racontées), qui se déroulent dans l'histoire sans écran de combat. Dans une bataille Turn-Based ou Tactical, le Game Master (GM, le maître du jeu, l'IA qui dirige la partie) prépare le combat et raconte le résultat, mais Marinara résout chaque action avec des calculs de dés fixes : l'IA ne décide donc jamais qui touche.
+Le combat en Game mode existe sous trois formes : les batailles **Turn-based** (au tour par tour) à menus, les batailles **Tactical** (tactiques) sur grille et les batailles **Narrated** (racontées), qui se déroulent dans l'histoire sans écran de combat. Dans une bataille Turn-based ou Tactical, le Game Master (GM, le maître du jeu, l'IA qui dirige la partie) prépare le combat et raconte le résultat, mais Marinara résout chaque action avec des calculs de dés fixes : l'IA ne décide donc jamais qui touche.
 
 <a id="which-combat-is-this"></a>
 
@@ -11,18 +11,18 @@ Marinara propose trois types de combat, chacun avec son propre guide :
 | Où tu combats | Qui décide de l'issue | Guide |
 | --- | --- | --- |
 | Un chat Roleplay avec l'agent **Combat** | L'écran de combat de l'agent | [Rencontres de combat (Roleplay)](../roleplay/combat-encounters.md) |
-| Une partie de Game Mode avec les règles propres à Marinara (MRPG ou Legacy) | Les calculs de dés de Marinara | Cette page |
-| Une partie de Game Mode avec un ensemble de règles qui résout ses propres combats, comme 5e (SRD 5.1) | Les règles de l'ensemble | [Combats avec un ensemble de règles](fighting-on-a-ruleset.md) |
+| Une partie de Game mode avec les règles propres à Marinara (MRPG ou Legacy) | Les calculs de dés de Marinara | Cette page |
+| Une partie de Game mode avec un ensemble de règles qui résout ses propres combats, comme 5e (SRD 5.1) | Les règles de l'ensemble | [Combats avec un ensemble de règles](fighting-on-a-ruleset.md) |
 
 Un ensemble de règles qui utilise sa fiche de personnage dans les batailles propres à Marinara garde le système de combat de cette page. Voir [Ce qui se passe dans les batailles](rulesets.md#what-happens-in-battles).
 
 ## Choisir un système de combat
 
-Tu choisis entre Turn-Based, Tactical et Narrated avec **Préférence de combat**, à l'étape **Monde** de l'assistant de configuration. Pour changer plus tard, ouvre **Réglages du chat**, développe **Style de combat** et choisis un **Système de combat**. Un ensemble de règles qui gère ses propres combats peut limiter les choix. Dans une bataille Narrated, le GM décide de tout. Voir [Batailles Narrated](#narrated-battles).
+Tu choisis entre Turn-based, Tactical et Narrated avec **Préférence de combat**, à l'étape **Monde** de l'assistant de configuration. Pour changer plus tard, ouvre **Réglages du chat**, développe **Style de combat** et choisis un **Système de combat**. Un ensemble de règles qui gère ses propres combats peut limiter les choix. Dans une bataille Narrated, le GM décide de tout. Voir [Batailles Narrated](#narrated-battles).
 
 ## Le début d'une rencontre
 
-Tu ne déclenches pas le combat toi-même. Le GM lance un combat quand l'histoire l'exige, par exemple quand tu provoques un ennemi ou que tu tombes dans une embuscade. Dans une partie Turn-Based ou Tactical, un écran de combat complet s'ouvre alors par-dessus la narration, construit à partir de ce qui se passe dans l'histoire : ton équipe, les ennemis, leurs caractéristiques et les règles spéciales éventuelles.
+Tu ne déclenches pas le combat toi-même. Le GM lance un combat quand l'histoire l'exige, par exemple quand tu provoques un ennemi ou que tu tombes dans une embuscade. Dans une partie Turn-based ou Tactical, un écran de combat complet s'ouvre alors par-dessus la narration, construit à partir de ce qui se passe dans l'histoire : ton équipe, les ennemis, leurs caractéristiques et les règles spéciales éventuelles.
 
 L'écran affiche ton équipe d'un côté et les ennemis de l'autre. Chaque combattant a une barre de vie (HP, points de vie) et, s'il utilise des compétences, une barre de magie (MP, points de magie). L'écran indique aussi qui agit ensuite et le numéro du round (**Round**).
 
@@ -32,9 +32,9 @@ La façon dont un combat se résout dépend du système de personnages de la par
 
 Pour intervenir pendant que le GM écrit, voir [Interrompre le GM](getting-started.md#interrupt-the-gm).
 
-## Jouer une bataille Turn-Based
+## Jouer une bataille Turn-based
 
-Une bataille Turn-Based n'a pas de plateau. Tous les membres de l'équipe y participent. Tu choisis l'action d'un seul personnage, le premier membre vivant de l'équipe. Les autres compagnons agissent d'eux-mêmes, sauf si tu as désactivé **Companions fight on their own** (les compagnons combattent seuls) en configurant la partie, ou si tu les as réglés sur **Player** (joueur) dans **Party control and combat styles** (contrôle de l'équipe et styles de combat).
+Une bataille Turn-based n'a pas de plateau. Tous les membres de l'équipe y participent. Tu choisis l'action d'un seul personnage, le premier membre vivant de l'équipe. Les autres compagnons agissent d'eux-mêmes, sauf si tu as désactivé **Companions fight on their own** (les compagnons combattent seuls) en configurant la partie, ou si tu les as réglés sur **Player** (joueur) dans **Party control and combat styles** (contrôle de l'équipe et styles de combat).
 
 À ton tour, choisis une action :
 
@@ -47,13 +47,13 @@ Une bataille Turn-Based n'a pas de plateau. Tous les membres de l'équipe y part
 | **Items** (objets) | Utilise un objet de ton sac. |
 | **Flee** (fuir) | Quitte le combat sur-le-champ. La fuite réussit toujours et met fin au combat immédiatement. |
 
-Une fois ton choix fait, le round se déroule. Les résultats apparaissent sous forme de nombres de dégâts flottants, de barres de vie qui changent et de lignes dans **Combat Log** (journal de combat). Une bannière **Victory!** s'affiche quand tu gagnes, et une bannière **Defeat...** si ton équipe tombe.
+Une fois ton choix fait, le round se déroule. Les résultats apparaissent sous forme de nombres de dégâts flottants, de barres de vie qui changent et de lignes dans **Combat log** (journal de combat). Une bannière **Victory!** s'affiche quand tu gagnes, et une bannière **Defeat...** si ton équipe tombe.
 
-Dans une partie avec un ensemble de règles, **Items** applique ce que dit l'ensemble de règles pour ses propres objets : combien ils soignent ou blessent, et quels états ils ajoutent. Tu peux utiliser un objet à charges tant qu'il lui reste des utilisations. Si un objet demande un test, Marinara lance d'abord le test, et en cas d'échec l'objet est consommé sans effet. Un objet auquel l'ensemble de règles ne donne aucune utilisation n'est pas proposé. Les autres objets font ce que le GM a jugé au début du combat, sauf si l'ensemble de règles désactive les objets propres à Game Mode.
+Dans une partie avec un ensemble de règles, **Items** applique ce que dit l'ensemble de règles pour ses propres objets : combien ils soignent ou blessent, et quels états ils ajoutent. Tu peux utiliser un objet à charges tant qu'il lui reste des utilisations. Si un objet demande un test, Marinara lance d'abord le test, et en cas d'échec l'objet est consommé sans effet. Un objet auquel l'ensemble de règles ne donne aucune utilisation n'est pas proposé. Les autres objets font ce que le GM a jugé au début du combat, sauf si l'ensemble de règles désactive les objets propres à Game mode.
 
 ## Narration des combats
 
-Dans un combat Turn-Based, **Journal de combat** raconte chaque coup en une courte phrase, par exemple : « Les bois de Xerneas brillent d’un éclat argenté avant qu’une décharge d’énergie frappe le flanc de Houndoom. » Les dégâts, les soins et la réussite ou l’échec viennent toujours du jeu et apparaissent en gras après la phrase. Le modèle décrit seulement l’aspect du coup.
+Dans un combat Turn-based, **Journal de combat** raconte chaque coup en une courte phrase, par exemple : « Les bois de Xerneas brillent d’un éclat argenté avant qu’une décharge d’énergie frappe le flanc de Houndoom. » Les dégâts, les soins et la réussite ou l’échec viennent toujours du jeu et apparaissent en gras après la phrase. Le modèle décrit seulement l’aspect du coup.
 
 La ligne simple apparaît d’abord, puis la narration la remplace un instant plus tard. Marinara demande le round entier en une seule requête, pas une par coup. Les lignes proviennent de la première source disponible :
 
@@ -77,11 +77,11 @@ Les combats Tactical suivant les règles propres à Marinara n’utilisent pas l
 
 Le combat Tactical place ton équipe et les ennemis sur un champ de bataille en grille. Chaque case est une tuile, comme **Plains** (plaine) ou **Forest** (forêt).
 
-1. Quand c'est ton tour (**Player Phase** (phase du joueur), ou le nom d'une unité suivi de "'s turn"), clique sur ton unité sur la grille. Sa portée de déplacement s'affiche sur le plateau. Dans l'ordre des tours où l'équipe joue en premier, choisis d'abord qui agit sous le plateau, par exemple **Begin Mira’s turn** (commencer le tour de Mira).
-2. Clique sur une case de destination, puis sur **Confirm Move** (confirmer le déplacement). Clique sur **Reset Move** (réinitialiser le déplacement) pour choisir de nouveau.
-3. Après le déplacement, le plateau indique "Already moved — choose an action." Choisis **Attack**, **Skills**, **Item** (objet), **Defend** ou **Wait** (attendre). **Attack** n'apparaît que si une cible est à portée. **Flee** se trouve en haut, à côté de **End Turn**, et te demande de confirmer.
+1. Quand c'est ton tour (**Player phase** (phase du joueur), ou le nom d'une unité suivi de "'s turn"), clique sur ton unité sur la grille. Sa portée de déplacement s'affiche sur le plateau. Dans l'ordre des tours où l'équipe joue en premier, choisis d'abord qui agit sous le plateau, par exemple **Begin Mira’s turn** (commencer le tour de Mira).
+2. Clique sur une case de destination, puis sur **Confirm move** (confirmer le déplacement). Clique sur **Reset move** (réinitialiser le déplacement) pour choisir de nouveau.
+3. Après le déplacement, le plateau indique "Already moved — choose an action." Choisis **Attack**, **Skills**, **Item** (objet), **Defend** ou **Wait** (attendre). **Attack** n'apparaît que si une cible est à portée. **Flee** se trouve en haut, à côté de **End turn**, et te demande de confirmer.
 4. Pour **Attack**, le plateau indique **Select a target** (choisis une cible). Clique sur un ennemi. La prévision d'attaque montre le résultat attendu. Dans cette prévision, clique sur **Attack** (attaque) pour valider. **← Back** (retour) revient d'une étape en arrière.
-5. Clique sur **End Turn** (finir le tour) quand tu as terminé. Dans l'ordre des tours où l'équipe joue en premier, la **Enemy Phase** (phase ennemie) se joue ensuite.
+5. Clique sur **End turn** (finir le tour) quand tu as terminé. Dans l'ordre des tours où l'équipe joue en premier, la **Enemy phase** (phase ennemie) se joue ensuite.
 
 Si le plateau affiche **Resolving…**, patiente un instant. Dans les parties créées avant la version 2.5.0, **Restart** (recommencer) relance la bataille depuis le début sur le même champ de bataille, après confirmation.
 
@@ -93,8 +93,8 @@ L'ordre dans lequel chacun agit dépend de **Ordre des tours**. Voir [Ordre des 
 
 Choisis **Narrated** (raconté) pour vivre un combat en l'écrivant au lieu de le jouer sur un écran de combat. Le GM commence et termine le combat dans l'histoire. Tu continues d'écrire dans la même zone de saisie : dis ce que fait ton personnage, et le GM raconte ce qui se passe et décide de l'issue. Si ta partie a de la musique, une musique de combat joue tant que le combat dure.
 
-- **Dans une nouvelle partie**, choisis **Narrated** sous **Combat Preference**, à l'étape **World** de l'assistant.
-- **Dans une partie déjà en cours**, ouvre **Chat Settings**, déplie **Combat Style** et règle **Battle system** sur **Narrated: no battle screen, told in the story** (pas d'écran de combat, raconté dans l'histoire). Le changement s'applique à partir du prochain combat.
+- **Dans une nouvelle partie**, choisis **Narrated** sous **Combat preference**, à l'étape **World** de l'assistant.
+- **Dans une partie déjà en cours**, ouvre **Chat settings**, déplie **Combat style** et règle **Battle system** sur **Narrated: no battle screen, told in the story** (pas d'écran de combat, raconté dans l'histoire). Le changement s'applique à partir du prochain combat.
 
 Une bataille Narrated laisse de côté tout ce qui appartient à l'écran de combat :
 
@@ -131,7 +131,7 @@ Dans une partie utilisant les classes MRPG, chaque membre de l'équipe combat av
 
 ### Lignes
 
-Une bataille Turn-Based possède une première et une seconde ligne de chaque côté. Un coup de mêlée porté sur la seconde ligne inflige moitié moins de dégâts, dans les deux sens, tandis que les attaques à distance et les sorts infligent tous leurs dégâts à l'une comme à l'autre. Quand personne ne se tient sur la première ligne d'un camp, sa seconde ligne devient la première. Chaque classe a une ligne par défaut, et tu peux changer celle d'un personnage dans l'onglet **Status** (statut) de sa fiche. Les batailles Tactical n'ont pas de lignes : les positions sur le plateau déterminent qui peut atteindre qui.
+Une bataille Turn-based possède une première et une seconde ligne de chaque côté. Un coup de mêlée porté sur la seconde ligne inflige moitié moins de dégâts, dans les deux sens, tandis que les attaques à distance et les sorts infligent tous leurs dégâts à l'une comme à l'autre. Quand personne ne se tient sur la première ligne d'un camp, sa seconde ligne devient la première. Chaque classe a une ligne par défaut, et tu peux changer celle d'un personnage dans l'onglet **Status** (statut) de sa fiche. Les batailles Tactical n'ont pas de lignes : les positions sur le plateau déterminent qui peut atteindre qui.
 
 ### Provocations, reddition et apprivoisement
 
@@ -147,19 +147,19 @@ Dans une partie MRPG, la **Difficulty** (difficulté) détermine le nombre et la
 
 ## Les mécaniques de boss et le butin
 
-Les ennemis puissants peuvent avoir des mécaniques de boss, des règles spéciales que le GM écrit pour ce combat. Une mécanique se déclenche à intervalle régulier, par exemple tous les quelques rounds, ou quand le boss passe sous un seuil de vie défini. Elle peut frapper toute ton équipe, renforcer le boss ou appliquer un effet de statut. Quand l'une d'elles se déclenche, **Combat Log** l'affiche pour que tu puisses réagir.
+Les ennemis puissants peuvent avoir des mécaniques de boss, des règles spéciales que le GM écrit pour ce combat. Une mécanique se déclenche à intervalle régulier, par exemple tous les quelques rounds, ou quand le boss passe sous un seuil de vie défini. Elle peut frapper toute ton équipe, renforcer le boss ou appliquer un effet de statut. Quand l'une d'elles se déclenche, **Combat log** l'affiche pour que tu puisses réagir.
 
 Dans une partie MRPG, chaque boss change aussi une seule fois en cours de combat. Quand ses HP passent sous la moitié, il se débarrasse de ses maux et combat autrement. Un boss rapide devient plus rapide mais se défend moins bien, et un boss en armure s'en débarrasse pour gagner en vitesse. Un boss qui combat à distance ou avec des sorts passe un tour à préparer un coup contre toute l'équipe, ce qui te laisse le temps de te défendre ou de l'achever avant. Un soigneur dresse un bouclier.
 
 Quand tu gagnes, les ennemis lâchent du butin, qui va directement dans les sacs de l'équipe. Les objets ont une rareté : commun, peu commun, rare, épique et légendaire. Une difficulté plus élevée oriente le butin vers les objets plus rares et en donne un peu plus. Une notification indique ce qui est tombé, et le GM est informé que le butin est déjà dans tes sacs.
 
-Les objets lâchés dépendent de ta partie. Dans une partie dont l'ensemble de règles a ses propres tables de butin, les ennemis lâchent plutôt les objets de l'ensemble de règles, et un ensemble de règles qui désactive les objets propres à Game Mode ne fait tomber que les siens.
+Les objets lâchés dépendent de ta partie. Dans une partie dont l'ensemble de règles a ses propres tables de butin, les ennemis lâchent plutôt les objets de l'ensemble de règles, et un ensemble de règles qui désactive les objets propres à Game mode ne fait tomber que les siens.
 
-## Quick-Time Events
+## Quick-time events
 
-Le GM peut déclencher un Quick-Time Event (QTE) pour les moments rapides, comme une esquive ou une poursuite. Un panneau apparaît par-dessus l'écran avec une barre de compte à rebours qui rétrécit, le message **React quickly!** et un bouton numéroté par choix. Clique sur l'action voulue avant la fin du chrono pour gagner un bonus. Plus tu réagis vite, plus le bonus est important. Si le temps s'écoule, tu prends un malus à la place. Un QTE n'utilise aucun dé.
+Le GM peut déclencher un Quick-time event (QTE) pour les moments rapides, comme une esquive ou une poursuite. Un panneau apparaît par-dessus l'écran avec une barre de compte à rebours qui rétrécit, le message **React quickly!** et un bouton numéroté par choix. Clique sur l'action voulue avant la fin du chrono pour gagner un bonus. Plus tu réagis vite, plus le bonus est important. Si le temps s'écoule, tu prends un malus à la place. Un QTE n'utilise aucun dé.
 
-Pour désactiver les QTE (jeu avec un lecteur d'écran ou sans limite de temps), désactive **Quick Time Events** à l'étape **Features** (fonctionnalités) de l'assistant.
+Pour désactiver les QTE (jeu avec un lecteur d'écran ou sans limite de temps), désactive **Quick time events** à l'étape **Features** (fonctionnalités) de l'assistant.
 
 ## Le combat sur téléphone
 
@@ -255,7 +255,7 @@ Une bataille Tactical se joue tour par tour de l'une de ces deux façons :
 - **One at a time, by initiative** : chaque unité reçoit une place dans un ordre tiré aux dés, et seule l'unité dont c'est le tour peut agir. Le plateau affiche l'ordre.
 - **Your whole party, then the enemies** : chaque unité de l'équipe peut agir, puis la phase ennemie se joue. Les parties VN utilisent ce mode.
 
-Pour le changer, ouvre **Chat Settings**, déplie **Combat Style** et choisis un **Turn order**. Ce réglage apparaît tant que le **Battle system** est sur Tactical, sauf si l'ensemble de règles de la partie gère ses propres combats. Le changement s'applique à partir de la bataille suivante. Une bataille en cours garde son ordre.
+Pour le changer, ouvre **Chat settings**, déplie **Combat style** et choisis un **Turn order**. Ce réglage apparaît tant que le **Battle system** est sur Tactical, sauf si l'ensemble de règles de la partie gère ses propres combats. Le changement s'applique à partir de la bataille suivante. Une bataille en cours garde son ordre.
 
 <a id="sight-cover-and-height"></a>
 
@@ -267,8 +267,8 @@ Pour le changer, ouvre **Chat Settings**, déplie **Combat Style** et choisis un
 
 ## Guides associés
 
-- [Game Mode : combats avec un ensemble de règles](fighting-on-a-ruleset.md)
-- [Game Mode : jets de dés et jets de compétence](dice-and-skill-checks.md)
-- [Game Mode : l'équipe et les PNJ](party-and-npcs.md)
-- [Game Mode : premiers pas](getting-started.md)
+- [Game mode : combats avec un ensemble de règles](fighting-on-a-ruleset.md)
+- [Game mode : jets de dés et jets de compétence](dice-and-skill-checks.md)
+- [Game mode : l'équipe et les PNJ](party-and-npcs.md)
+- [Game mode : premiers pas](getting-started.md)
 - [Rencontres de combat (Roleplay)](../roleplay/combat-encounters.md)

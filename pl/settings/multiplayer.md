@@ -1,6 +1,6 @@
 # Tryb wieloosobowy
 
-Rozpocznij ze znajomymi nową wspólną sesję w trybie Conversation, Roleplay lub Game Mode. Każdy uruchamia własną aplikację Marinara Engine. Tylko host potrzebuje konta AI do odpowiedzi. Możesz użyć istniejącego czatu jako źródła konfiguracji, ale jego wiadomości, notatki i wspomnienia pozostają prywatne.
+Rozpocznij ze znajomymi nową wspólną sesję w trybie Conversation, Roleplay lub Game mode. Każdy uruchamia własną aplikację Marinara Engine. Tylko host potrzebuje konta AI do odpowiedzi. Możesz użyć istniejącego czatu jako źródła konfiguracji, ale jego wiadomości, notatki i wspomnienia pozostają prywatne.
 
 > **Ostrzeżenie:** Graj tylko z osobami, którym ufasz. Host widzi twój adres sieciowy, może zachować to, co udostępniasz, i wysłać to do swoich usług AI. Nigdy nie udostępniaj danych logowania, kluczy API ani danych osobowych i nie instaluj plików, rozszerzeń ani klientów od hosta.
 
@@ -62,7 +62,7 @@ Jeśli zaproszenie nie działa, sprawdź [adres pokoju i certyfikat](../TROUBLES
 
 <a id="play-game-mode-as-a-party"></a>
 
-## Gra w trybie Game Mode jako drużyna
+## Gra w trybie Game mode jako drużyna
 
 1. Jako host sprawdź drużynę w panelu **Gracze** i wybierz **Rozpocznij grę**. Towarzysze AI są opcjonalni.
 2. Jako gość otwórz **Stan gry**, żeby sprawdzić postać, torbę, zadania drużyny i odkryte miejsca. Wybierz przedmiot, zdolność, cel podróży lub sugerowaną akcję, żeby dodać je do wersji roboczej wiadomości. **Rzuć kośćmi** rozpoczyna w pustej wersji roboczej rzut, który można edytować.
@@ -115,18 +115,18 @@ Wszystko działa w aplikacji hosta. Gość nigdy nie uruchamia poleceń ani kodu
 
 | Funkcja | We wspólnym pokoju |
 | --- | --- |
-| Wiadomości i `/send` | Każdy gracz może pisać. `/send` wysyła bez automatycznej odpowiedzi. W trybie Game Mode wiadomości trafiają do rundy. |
-| `/roll`, `/r`, `/dice` | Każdy gracz może rzucać kośćmi. Wynik pokazuje się z jego nazwą. W trybie Game Mode rzut liczy się jako akcja gracza w rundzie. |
-| Generowanie i `/trigger` | Każdy gracz może poprosić o odpowiedź w trybach Conversation i Roleplay. Tryb Game Mode nie ma osobnego wyzwalania: runda jest rozstrzygana, gdy wszyscy są gotowi. |
+| Wiadomości i `/send` | Każdy gracz może pisać. `/send` wysyła bez automatycznej odpowiedzi. W trybie Game mode wiadomości trafiają do rundy. |
+| `/roll`, `/r`, `/dice` | Każdy gracz może rzucać kośćmi. Wynik pokazuje się z jego nazwą. W trybie Game mode rzut liczy się jako akcja gracza w rundzie. |
+| Generowanie i `/trigger` | Każdy gracz może poprosić o odpowiedź w trybach Conversation i Roleplay. Tryb Game mode nie ma osobnego wyzwalania: runda jest rozstrzygana, gdy wszyscy są gotowi. |
 | Inne komendy slash | Niedostępne. |
 | Czaty grupowe | Host wybiera postacie AI. `{{user}}` oznacza personę hosta, a nie ostatniego gościa, który zabrał głos. |
-| Harmonogramy trybu Conversation | Uruchamia je tylko host. Wstrzymują się, gdy przez 45 sekund nie wykryto żadnego gracza, i nigdy nie działają w trybie Game Mode. |
+| Harmonogramy trybu Conversation | Uruchamia je tylko host. Wstrzymują się, gdy przez 45 sekund nie wykryto żadnego gracza, i nigdy nie działają w trybie Game mode. |
 | Wspomnienia, zmiany harmonogramu, reakcje | Pozostają w czacie tego pokoju. Nigdy nie zmieniają wspomnień postaci w innych czatach. |
 | Notatki, szepty i maski w trybie Roleplay | Prywatne notatki pozostają prywatne. Szept widzi tylko gracz, do którego jest skierowany, ale host nadal go przechowuje. Goście widzą tylko określenie z maski, nigdy jej prawdę. Agenci nigdy nie czytają szeptów ani prawdy ukrytej za maską. |
 | Sceny między czatami i przypomnienia w przeglądarce | Niedostępne. Zamiast tego opisz scenę w czacie lub użyj harmonogramów trybu Conversation. |
 | Lorebooki | Tylko lorebooki dołączone do pokoju przez hosta. Globalne lorebooki i wspomnienia z innych czatów są pomijane. |
 | Trackery, podsumowania i stan gry | Gracze widzą tylko publiczne części. Ukryte rozumowanie, prompty debugowania i prywatne notatki mistrza gry pozostają u hosta. |
-| Akcje, arkusze i torby w grze | Każdy gość widzi własne statystyki i torbę, publiczne zadania i odkryte miejsca. Zobacz [Gra w trybie Game Mode jako drużyna](#play-game-mode-as-a-party). |
+| Akcje, arkusze i torby w grze | Każdy gość widzi własne statystyki i torbę, publiczne zadania i odkryte miejsca. Zobacz [Gra w trybie Game mode jako drużyna](#play-game-mode-as-a-party). |
 | Walka | Host prowadzi walkę. Każdy gość dowodzi własną postacią i może działać tylko w swojej turze. |
 | Sugerowane odpowiedzi i kości | Wybranie sugerowanej odpowiedzi (tryby Conversation i Roleplay) lub użycie selektora kości (wszystkie tryby) wypełnia wersję roboczą wiadomości, którą możesz sprawdzić przed wysłaniem. |
 | Własne narzędzia, rozszerzenia i urządzenia | Gość nie może uruchamiać kodu innego gracza, używać funkcji urządzenia, takich jak haptyka, ani instalować pakietów przez zaproszenie. |

@@ -15,7 +15,7 @@ Mantén ciertas estas propiedades:
 5. La copia de seguridad y la importación de perfil borran la aprobación y el estado de activación.
 6. Professor Mari puede crear y actualizar borradores, pero no tiene ninguna acción que los apruebe ni los active.
 7. Toda fuente distinta de `professor_mari` es externa, incluidas `external`, `local`, `legacy`, `profile_import` y los valores desconocidos que se normalizan a `legacy`.
-8. Los registros externos no aparecen en las respuestas de gestión ni de tiempo de ejecución a menos que `ENABLE_EXTERNAL_EXTENSIONS=true` y la aceptación persistida de la Danger Zone (Zona de peligro) también sea verdadera.
+8. Los registros externos no aparecen en las respuestas de gestión ni de tiempo de ejecución a menos que `ENABLE_EXTERNAL_EXTENSIONS=true` y la aceptación persistida de la Danger zone (Zona de peligro) también sea verdadera.
 9. Cerrar cualquiera de los dos controles desactiva los registros externos guardados y detiene los procesos activos del servidor. El sondeo del entorno de ejecución del navegador elimina los procesos de trabajo activos del navegador.
 10. El código del navegador en el entorno aislado (sandbox) nunca se ejecuta en el documento de Marinara. Solo una extensión de navegador externa con `full_page_access` aprobado por hash exacto puede usar el entorno de ejecución de página separado. El código del servidor nunca se ejecuta en el proceso del servidor de Marinara.
 11. No hay instalador por URL, catálogo remoto ni actualizador automático.
@@ -29,7 +29,7 @@ Los controles se aplican en las rutas y en los servicios de tiempo de ejecución
 
 ## Almacenamiento y política
 
-La tabla de archivos `installed_extensions` guarda metadatos, código ejecutable, `contentHash`, `approvedHash`, la fuente y las revisiones ejecutables anteriores hasta el límite de revisiones configurado (0–10, 10 de forma predeterminada, `PERSONAL_EXTENSION_MAX_REVISIONS`). Los ajustes privados de la extensión usan claves de `app_settings` con el prefijo `extension-storage:`. La aceptación de la Danger Zone usa `external-extensions-enabled`.
+La tabla de archivos `installed_extensions` guarda metadatos, código ejecutable, `contentHash`, `approvedHash`, la fuente y las revisiones ejecutables anteriores hasta el límite de revisiones configurado (0–10, 10 de forma predeterminada, `PERSONAL_EXTENSION_MAX_REVISIONS`). Los ajustes privados de la extensión usan claves de `app_settings` con el prefijo `extension-storage:`. La aceptación de la Danger zone usa `external-extensions-enabled`.
 
 El arranque ejecuta `preparePersonalExtensionTrust`. Una fila heredada sin hash se conserva, pero queda desactivada y sin aprobar. Una fila cuyo hash guardado ya no coincide con sus campos ejecutables también se desactiva y se vuelve a calcular su huella.
 
@@ -40,7 +40,7 @@ El arranque ejecuta `preparePersonalExtensionTrust`. Una fila heredada sin hash 
 La superficie de gestión está bajo `/api/personal-extensions`:
 
 - `GET /policy` devuelve el estado de ambos controles y la disponibilidad del sandbox del servidor.
-- `PATCH /policy/external` cambia la aceptación de la Danger Zone y rechaza `true` a menos que el control de `.env` esté abierto.
+- `PATCH /policy/external` cambia la aceptación de la Danger zone y rechaza `true` a menos que el control de `.env` esté abierto.
 - `GET /revision-history` y `PATCH /revision-history` leen y cambian el límite de revisiones. Reducirlo elimina las revisiones más antiguas y devuelve `409 confirmation_required` hasta que la solicitud confirme la eliminación.
 - `GET /` lista los borradores de Professor más los borradores externos solo cuando ambos controles están abiertos.
 - `POST /` importa una extensión externa y se rechaza a menos que ambos controles estén abiertos.

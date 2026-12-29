@@ -13,9 +13,9 @@ Wenn du neu bei Noodle bist, lies zuerst [Noodle: die Social-Timeline in der App
 | Seite | Abschnitte |
 | --- | --- |
 | **General** (Allgemein) | [Refresh](#refresh), [Translation](#translation) |
-| **Timeline** | [Activity](#activity), [Image Generation](#image-generation) |
-| **Participants** (Teilnehmende) | [Invites](#invites), [Random users](#random-users) (**Ambient Profiles**), [Active Accounts](#active-accounts) |
-| **Advanced** (Erweitert) | **Noodle Prompt**, [Image Understanding](#image-understanding), [Timeline Writing](#timeline-writing), [World / Lore](#world--lore), [Carryover](#carryover), [Reset Noodle](#reset-noodle) |
+| **Timeline** | [Activity](#activity), [Image generation](#image-generation) |
+| **Participants** (Teilnehmende) | [Invites](#invites), [Random users](#random-users) (**Ambient profiles**), [Active accounts](#active-accounts) |
+| **Advanced** (Erweitert) | **Noodle prompt**, [Image understanding](#image-understanding), [Timeline writing](#timeline-writing), [World / lore](#world--lore), [Carryover](#carryover), [Reset Noodle](#reset-noodle) |
 
 Alle Noodle-Einstellungen gelten global, also für jede Persona und jeden Chat. Änderungen werden sofort gespeichert. Eine vollständige Liste der Standardwerte steht unter [Einstellungen und Standardwerte](#settings-and-defaults).
 
@@ -36,15 +36,15 @@ Automatische Refreshes laufen im Server. Die Noodle-Seite darf also geschlossen 
 
 **Translate posts automatically** (standardmäßig **off**) zeigt unter jedem Post und jedem Kommentar, den keine deiner Personas geschrieben hat, eine Übersetzung an, ohne dass du bei jedem einzeln auf **Translate** (Übersetzen) klicken musst. Noodle nutzt die Übersetzungs-Standardwerte, die du in einem Chat unter **Translation** (Übersetzung) mit **Save translator defaults** (Übersetzungs-Standardwerte speichern) gespeichert hast. Ohne gespeicherte Standardwerte übersetzt Noodle mit Google Translate ins Englische. Siehe [Nachrichtenübersetzung](../integrations/message-translation.md). Steht ein Text schon in der Zielsprache, erscheint keine zusätzliche Kopie. Eine ausgeblendete Übersetzung bleibt ausgeblendet, und beim Ausschalten stoppt Noodle die noch ausstehenden Übersetzungen.
 
-Übersetzungen bleiben in diesem Browser gespeichert, egal ob sie automatisch entstanden sind oder über **Translate**. Nach einem Refresh, nach dem Verlassen von Noodle oder nach dem Neuladen erscheinen sie wieder. Auf einem anderen Gerät oder in einem Browser mit gelöschten Daten wird neu übersetzt. Auch **Reset Noodle Timeline** (Noodle-Timeline zurücksetzen) verwirft sie.
+Übersetzungen bleiben in diesem Browser gespeichert, egal ob sie automatisch entstanden sind oder über **Translate**. Nach einem Refresh, nach dem Verlassen von Noodle oder nach dem Neuladen erscheinen sie wieder. Auf einem anderen Gerät oder in einem Browser mit gelöschten Daten wird neu übersetzt. Auch **Reset Noodle timeline** (Noodle-Timeline zurücksetzen) verwirft sie.
 
 ## Invites
 
 **Invites** (Einladungen) legt fest, welche Charaktere an einem Refresh teilnehmen können.
 
 - **Professor Mari participates**: standardmäßig **on**. Schalte es aus, um Professor Mari aus der Account-Suche auszublenden und sie von neuen Posts, Antworten, Reaktionen, Erwähnungen, der Profilgenerierung und dem Chat-Carryover auszuschließen. Der bisherige Verlauf bleibt erhalten, und beim Wiedereinschalten kehrt ihr Account zurück.
-- **Characters to Invite**: ein Suchfeld, das sowohl die Ordnerliste als auch die Charakterliste filtert.
-- **Add from Folder**: klappt deine Charakter-Ordner auf. Setz bei einem oder mehreren das Häkchen und klick dann unten auf die Einladen-Schaltfläche. Ihre Beschriftung lautet **Select folders to invite**, wenn nichts angehakt ist, **Selected folder characters are invited**, wenn bereits alle eingeladen sind, und **Invite N characters**, wenn neue dazukommen.
+- **Characters to invite**: ein Suchfeld, das sowohl die Ordnerliste als auch die Charakterliste filtert.
+- **Add from folder**: klappt deine Charakter-Ordner auf. Setz bei einem oder mehreren das Häkchen und klick dann unten auf die Einladen-Schaltfläche. Ihre Beschriftung lautet **Select folders to invite**, wenn nichts angehakt ist, **Selected folder characters are invited**, wenn bereits alle eingeladen sind, und **Invite N characters**, wenn neue dazukommen.
 - **Characters**: alle Charaktere deiner Bibliothek. Jede Zeile hat eine Schaltfläche zum Einladen oder Entfernen und einen Status: **Invited**, **Included by folder** oder **Not invited**.
 
 Das Einladen über einen Ordner ist eine einmalige Sammelaktion, keine laufende Synchronisierung. Charaktere, die du später in den Ordner legst, sind nicht automatisch eingeladen.
@@ -55,11 +55,11 @@ Random users (zufällige Nutzer) sind sechs eingebaute Hintergrund-Accounts, die
 
 Einschalten lassen sie sich über die Zeile **Random users** ganz oben in der Liste **Characters** unter **Invites**. Sie ist standardmäßig **off** und zeigt **Ambient fake profiles**, solange sie aus ist, und **Enabled**, wenn sie an ist. Sind sie an, dürfen sie während eines Refreshs posten, liken, reposten, antworten und folgen. Ihnen selbst kann man nie folgen.
 
-Unter **Ambient Profiles** (Hintergrundprofile) auf der Seite **Participants** kannst du diese Identitäten bearbeiten oder einen anderen Satz generieren. Neu würfeln behält Posts und Beziehungen, entfernt aber die Profilbilder.
+Unter **Ambient profiles** (Hintergrundprofile) auf der Seite **Participants** kannst du diese Identitäten bearbeiten oder einen anderen Satz generieren. Neu würfeln behält Posts und Beziehungen, entfernt aber die Profilbilder.
 
-## Active Accounts
+## Active accounts
 
-**Active Accounts** (aktive Accounts) legt fest, wie viele infrage kommende Accounts an einem Refresh teilnehmen. Infrage kommen deine eingeladenen Charaktere, über Ordner eingebundene Charaktere und die Random users, falls sie an sind. Deine aktive Persona kommt immer noch obendrauf, ebenso Professor Mari, solange sie teilnimmt.
+**Active accounts** (aktive Accounts) legt fest, wie viele infrage kommende Accounts an einem Refresh teilnehmen. Infrage kommen deine eingeladenen Charaktere, über Ordner eingebundene Charaktere und die Random users, falls sie an sind. Deine aktive Persona kommt immer noch obendrauf, ebenso Professor Mari, solange sie teilnimmt.
 
 - **Active selection**, standardmäßig **Random range**: **Random range**, **Exact count** oder **All invited**.
 - **Random range** zeigt **Min active** (1 bis 100, Standard 2) und **Max active** (1 bis 100, Standard 5). Jeder Refresh würfelt eine Anzahl dazwischen aus.
@@ -79,7 +79,7 @@ Jedes Feld begrenzt, was ein einzelner Refresh erzeugen darf. Setz ein Feld auf 
 | **Reposts** | 4 | 0 bis 100 |
 | **Likes** | 18 | 0 bis 500 |
 
-## Image Generation
+## Image generation
 
 In diesem Abschnitt erlaubst du Noodle, an manche Posts KI-generierte Bilder zu hängen. Dafür braucht es ein Bildmodell. Siehe [Unterstützte KI-Anbieter](../connections/providers-reference.md) und [Anbieter für Bildgenerierung und Einrichtung](../media/image-providers.md).
 
@@ -96,9 +96,9 @@ In diesem Abschnitt erlaubst du Noodle, an manche Posts KI-generierte Bilder zu 
 
 Wenn es nicht funktioniert hat: Ist die Bildgenerierung an, aber kein brauchbares Bildmodell vorhanden, wird ein Refresh mit „Choose an image generation connection for Noodle first.“ blockiert. Ein fehlgeschlagenes Bild wird einmal wiederholt. Scheitert es erneut, läuft der Refresh weiter und veröffentlicht einen sauberen reinen Textpost.
 
-Die Vorlage für diese Bild-Prompts heißt **Noodle Post Image**. Bearbeiten kannst du sie unter **Einstellungen → Bilder und Videos → Prompt-Überschreibungen → Image prompt templates**. Deine Bildanweisungen gehen in diese Vorlage ein, und das Ergebnis durchläuft dein Stilprofil. Siehe [Prompt Overrides für Bild und Video](../media/prompt-overrides.md) und [Bild-Stilprofile](../media/style-profiles.md). Professor Mari hat keine Charakterkarte, deshalb nutzen ihre Bildposts ihren eingebauten Avatar und ihre Referenzbilder.
+Die Vorlage für diese Bild-Prompts heißt **Noodle post image**. Bearbeiten kannst du sie unter **Einstellungen → Bilder und Videos → Prompt-Überschreibungen → Image prompt templates**. Deine Bildanweisungen gehen in diese Vorlage ein, und das Ergebnis durchläuft dein Stilprofil. Siehe [Prompt overrides für Bild und Video](../media/prompt-overrides.md) und [Bild-Stilprofile](../media/style-profiles.md). Professor Mari hat keine Charakterkarte, deshalb nutzen ihre Bildposts ihren eingebauten Avatar und ihre Referenzbilder.
 
-## Image Understanding
+## Image understanding
 
 Dieser Abschnitt legt fest, wie der Timeline-Schreiber Bilder sieht, die schon auf der Timeline sind.
 
@@ -108,7 +108,7 @@ Dieser Abschnitt legt fest, wie der Timeline-Schreiber Bilder sieht, die schon a
 
 Auch wenn **Show images to the writer** aus ist, schickt die Bildbeschreibung die Timeline-Bilder weiterhin an das Modell für die Bildbeschreibung.
 
-## Timeline Writing
+## Timeline writing
 
 Dieser Abschnitt stellt Tonfall und Gedächtnis des Refresh-Schreibers ein.
 
@@ -117,11 +117,11 @@ Dieser Abschnitt stellt Tonfall und Gedächtnis des Refresh-Schreibers ein.
 
 ### Die Stimme des Schreibers anpassen
 
-Die eingebauten Vorgaben des Schreibers zu Ton und kreativer Freiheit kannst du unter **Einstellungen → Bilder und Videos → Prompt-Überschreibungen → Image prompt templates → Noodle Timeline Voice & Tone** neu schreiben. Die Liste heißt „Image“, enthält aber alle anpassbaren Noodle- und Conversation-Textprompts. Der dort angezeigte Standardtext richtet sich nach **Enhanced tone & continuity**, bis du eigenen Text speicherst. Dann gilt dein Text, unabhängig vom Schalter.
+Die eingebauten Vorgaben des Schreibers zu Ton und kreativer Freiheit kannst du unter **Einstellungen → Bilder und Videos → Prompt-Überschreibungen → Image prompt templates → Noodle timeline voice & tone** neu schreiben. Die Liste heißt „Image“, enthält aber alle anpassbaren Noodle- und Conversation-Textprompts. Der dort angezeigte Standardtext richtet sich nach **Enhanced tone & continuity**, bis du eigenen Text speicherst. Dann gilt dein Text, unabhängig vom Schalter.
 
-Dieses Override betrifft nur Stimme und Ton. Die Regeln, die einen Refresh gültig halten, etwa welche strukturierten Aktionen erlaubt sind, stehen im **Noodle Prompt** auf der Seite **Advanced**.
+Dieses Override betrifft nur Stimme und Ton. Die Regeln, die einen Refresh gültig halten, etwa welche strukturierten Aktionen erlaubt sind, stehen im **Noodle prompt** auf der Seite **Advanced**.
 
-## World / Lore
+## World / lore
 
 **Lorebook context** (standardmäßig **off**) erlaubt einem Refresh, Lorebook-Einträge zu nutzen. Ist es an, durchsucht jeder Refresh die jüngsten Noodle-Post- und -Antworttexte sowie die Profile der aktiven Charaktere nach Lorebook-Schlüsselwörtern. Passende Einträge werden den Accounts in diesem Refresh als Weltkontext hinzugefügt. Auslösen können nur Lorebooks, die mit einem aktiven Charakter verknüpft oder als global markiert sind. Ausgelöste Inhalte bekommen 400 Tokens pro aktivem Account, mindestens 1.500 und höchstens 8.192 pro Refresh.
 
@@ -139,7 +139,7 @@ Das Carryover holt nur Aktivität von Charakteren, die auf Noodle eingeladen sin
 
 Damit leerst du die Timeline. Deine Accounts und Einstellungen bleiben.
 
-1. Klick auf **Reset Noodle Timeline**.
+1. Klick auf **Reset Noodle timeline**.
 2. Lies den Dialog: „This removes all posts, replies, likes, reposts, activity digests, and refresh records. Profiles, follows, invites, and settings stay.“
 3. Klick zur Bestätigung auf **Reset timeline**.
 
@@ -150,7 +150,7 @@ Gelöscht werden nur Timeline-Inhalte. Accounts, Handles, Bios, Follows, Einladu
 Noodle und Chats können Kontext in zwei Richtungen teilen. Wer das eine einschaltet, schaltet das andere nicht mit ein.
 
 - **Carryover to chats** (in den Noodle-Einstellungen) schickt Noodle-Aktivität in einen Chat. Siehe [Carryover](#carryover).
-- **Allow Noodle references** ist ein Schalter pro Chat, der Chat-Aktivität nach Noodle schickt. Du findest ihn in den Einstellungen des jeweiligen Chats in der Nähe von **Connected Chats**. Siehe [Chat Settings im Überblick](../chats/chat-settings.md). Er ist standardmäßig **off**. Seine Beschreibung lautet „Timeline refreshes may include recent messages from this chat, with the chat name, mode, and participants stated in the prompt.“ Läuft in diesem Chat außerdem ein [Conversation-Zeitplan für Charaktere](../conversation/schedules.md), kommen der aktuelle Status und die Aktivität des Charakters in dieser Geschichte dazu, zum Beispiel „currently dnd (At the office)“, begrenzt auf diesen Chat.
+- **Allow Noodle references** ist ein Schalter pro Chat, der Chat-Aktivität nach Noodle schickt. Du findest ihn in den Einstellungen des jeweiligen Chats in der Nähe von **Connected chats**. Siehe [Chat settings im Überblick](../chats/chat-settings.md). Er ist standardmäßig **off**. Seine Beschreibung lautet „Timeline refreshes may include recent messages from this chat, with the chat name, mode, and participants stated in the prompt.“ Läuft in diesem Chat außerdem ein [Conversation-Zeitplan für Charaktere](../conversation/schedules.md), kommen der aktuelle Status und die Aktivität des Charakters in dieser Geschichte dazu, zum Beispiel „currently dnd (At the office)“, begrenzt auf diesen Chat.
 
 Du kannst beides einzeln oder zusammen nutzen.
 
@@ -208,6 +208,6 @@ Du kannst beides einzeln oder zusammen nutzen.
 ## Verwandte Anleitungen
 
 - [Noodle: die Social-Timeline in der App](noodle.md)
-- [Chat Settings im Überblick](../chats/chat-settings.md)
+- [Chat settings im Überblick](../chats/chat-settings.md)
 - [Verbindung zu einem KI-Anbieter herstellen](../connections/connecting-to-a-provider.md)
 - [Unterstützte KI-Anbieter](../connections/providers-reference.md)

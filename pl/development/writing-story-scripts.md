@@ -1,8 +1,8 @@
-# Pisanie skryptów fabuły Game Mode
+# Pisanie skryptów fabuły Game mode
 
 > **Uwaga:** Skrypty fabuły należą do gier Overworld, które nie zostały jeszcze wydane. To strona dla deweloperów, niedostępna w dokumentacji w aplikacji ani dla asystentki Professor Mari. Zobacz [Gry Overworld (jeszcze niewydane)](overworld-games.md).
 
-Skrypt fabuły kieruje tym, jak toczy się gra w trybie Game Mode: scenami, które odtwarzają się, gdy drużyna gdzieś dotrze, rzeczami, o które Mistrz Gry zostaje poproszony po spełnieniu warunku, celami, które gracz śledzi w dzienniku, i wydarzeniami fabularnymi, które Mistrz Gry może uruchomić samodzielnie. Napisz go, jeśli tworzysz światy dla innych osób. Jeśli chcesz zagrać w świat, który ma fabułę, zobacz sekcję [Tworzenie świata](overworld-games.md#making-a-world).
+Skrypt fabuły kieruje tym, jak toczy się gra w trybie Game mode: scenami, które odtwarzają się, gdy drużyna gdzieś dotrze, rzeczami, o które Mistrz Gry zostaje poproszony po spełnieniu warunku, celami, które gracz śledzi w dzienniku, i wydarzeniami fabularnymi, które Mistrz Gry może uruchomić samodzielnie. Napisz go, jeśli tworzysz światy dla innych osób. Jeśli chcesz zagrać w świat, który ma fabułę, zobacz sekcję [Tworzenie świata](overworld-games.md#making-a-world).
 
 Skrypt fabuły to dane, nie kod. Engine nigdy nie wykonuje go jak kodu. Engine sprawdza go względem świata, dla którego powstał, odtwarza go tura po turze i odrzuca wszystko, co nie pasuje.
 

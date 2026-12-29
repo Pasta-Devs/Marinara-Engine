@@ -67,7 +67,7 @@
 
 ### Google Gemini와 Google Vertex AI
 
-**Google Gemini**는 Google AI Studio를 통해 Gemini 모델을 제공합니다. Google 계열 선택지 중 더 간단한 쪽입니다. Marinara는 Google 계열 두 선택지 모두에서 Google의 조정 가능한 안전 필터를 끕니다. 단, **Custom Parameters**(사용자 지정 매개변수)에서 직접 설정한 카테고리는 예외입니다. 아동 안전 같은 Google의 핵심 보호 장치는 계속 적용됩니다.
+**Google Gemini**는 Google AI Studio를 통해 Gemini 모델을 제공합니다. Google 계열 선택지 중 더 간단한 쪽입니다. Marinara는 Google 계열 두 선택지 모두에서 Google의 조정 가능한 안전 필터를 끕니다. 단, **Custom parameters**(사용자 지정 매개변수)에서 직접 설정한 카테고리는 예외입니다. 아동 안전 같은 Google의 핵심 보호 장치는 계속 적용됩니다.
 
 **Google Vertex AI**는 Google Cloud 프로젝트를 통해 Gemini를 제공하며, 설정할 것이 더 많습니다. 주소를 수정해 `YOUR_PROJECT_ID`를 내 프로젝트 ID로 바꾸세요. 리전이 `us-central1`이 아니라면 리전도 바꾸세요. **API key** 입력란에는 다음 중 아무것이나 넣을 수 있으며, 어떤 것을 붙여넣었는지는 Marinara가 판별합니다.
 
@@ -146,11 +146,11 @@ NanoGPT 구독이 있다면 계정에서 현재 할당량을 확인할 수 있�
 
 GLM 5.4는 GLM Coding Plan에서만 쓸 수 있습니다. 사용하려면 계정의 **Address**를 `https://api.z.ai/api/coding/paas/v4`로 설정하세요.
 
-GLM 5.3과 GLM 5.4는 항상 사고 기능을 사용하므로 Marinara는 **Reasoning Effort**(추론 강도)를 **Low**(낮음), **High**(높음), **Max** 중 하나로 보내며, **Off**(꺼짐)로는 보내지 않습니다.
+GLM 5.3과 GLM 5.4는 항상 사고 기능을 사용하므로 Marinara는 **Reasoning effort**(추론 강도)를 **Low**(낮음), **High**(높음), **Max** 중 하나로 보내며, **Off**(꺼짐)로는 보내지 않습니다.
 
 ### DeepSeek
 
-**DeepSeek**는 `deepseek-flash`와 `deepseek-v4-pro`를 제공합니다. DeepSeek는 기본적으로 사고 기능을 사용합니다. **Reasoning Effort**는 DeepSeek 자체 단계를 사용하며, **Off**를 고르면 해당 요청에서 사고 기능을 끕니다. DeepSeek는 **Medium**(중간) 요청을 **High**(높음)로 처리합니다. 사고 내용은 평소와 같은 생각 과정 표시로 답변에 나타납니다.
+**DeepSeek**는 `deepseek-flash`와 `deepseek-v4-pro`를 제공합니다. DeepSeek는 기본적으로 사고 기능을 사용합니다. **Reasoning effort**는 DeepSeek 자체 단계를 사용하며, **Off**를 고르면 해당 요청에서 사고 기능을 끕니다. DeepSeek는 **Medium**(중간) 요청을 **High**(높음)로 처리합니다. 사고 내용은 평소와 같은 생각 과정 표시로 답변에 나타납니다.
 
 일부 파라미터는 적용되지 않으므로 패널에 표시되지 않습니다. **Verbosity**(상세도), **Top K**, 페널티 설정은 지원이 종료되어 무시됩니다. **Temperature**(온도)는 사고 기능이 꺼져 있을 때만 표시됩니다. **Top P**는 `deepseek-v4-pro`에서는 사고 기능이 꺼져 있을 때, `deepseek-flash`에서는 켜져 있을 때 표시됩니다.
 
@@ -203,13 +203,13 @@ OpenAI, OpenRouter, xAI, NanoGPT, Arli AI, Z.AI, Google의 이미지 및 동영�
 
 소스마다 기본 주소와 모델이 채워집니다. **Default voice**(기본 음성)는 캐릭터별 음성처럼 더 구체적인 설정이 없을 때 쓰는 음성입니다. **Request timeout (seconds)**(요청 제한 시간, 초)는 Marinara가 음성 대사 한 줄을 기다리는 시간입니다. 음성 서버가 느리다면 값을 올리세요.
 
-Marinara가 기본으로 쓸 음성 계정을 고르려면 **Jobs**(작업) 탭에서 **Voice**(음성)를 클릭하세요. 계정으로 메시지를 소리 내어 읽으려면 **Voice**에 쓸 모델로 그 계정의 모델을 고르세요. [Text to Speech(TTS) 설정](../media/tts-setup.md)과 [오디오 연결 사용하기](../media/tts-setup.md#use-a-voice-model-from-an-account)를 참고하세요.
+Marinara가 기본으로 쓸 음성 계정을 고르려면 **Jobs**(작업) 탭에서 **Voice**(음성)를 클릭하세요. 계정으로 메시지를 소리 내어 읽으려면 **Voice**에 쓸 모델로 그 계정의 모델을 고르세요. [Text to speech(TTS) 설정](../media/tts-setup.md)과 [오디오 연결 사용하기](../media/tts-setup.md#use-a-voice-model-from-an-account)를 참고하세요.
 
 <a id="music--sound-effects"></a>
 
-## Music & Sound Effects
+## Music & sound effects
 
-이 계정 유형은 음성과 별개로 연주곡과 효과음을 만듭니다. 계정을 추가하려면 **Add account**에서 **Music**(음악)을 클릭한 다음 **ElevenLabs**, **SunoAPI**, **Own music server**(자체 음악 서버) 중 하나를 클릭하세요. [Music & Sound Effects 계정 추가하기](connecting-to-a-provider.md#adding-a-music--sound-effects-account)를 참고하세요. 업그레이드(아래 참고)나 가져오기로도 계정이 생길 수 있습니다. 계정은 **Edit model**에서 편집하며, 여기서 서비스를 고르고 **Music generation**(음악 생성), **Sound-effect generation**(효과음 생성) 또는 둘 다 켭니다. Game 설정에서는 **Music & Sound Effects account**(음악 및 효과음 연결)에서 계정을 고르며, 기본 선택은 **Use the default Music & Sound Effects account**(기본 음악 및 효과음 연결 사용)입니다.
+이 계정 유형은 음성과 별개로 연주곡과 효과음을 만듭니다. 계정을 추가하려면 **Add account**에서 **Music**(음악)을 클릭한 다음 **ElevenLabs**, **SunoAPI**, **Own music server**(자체 음악 서버) 중 하나를 클릭하세요. [Music & sound effects 계정 추가하기](connecting-to-a-provider.md#adding-a-music--sound-effects-account)를 참고하세요. 업그레이드(아래 참고)나 가져오기로도 계정이 생길 수 있습니다. 계정은 **Edit model**에서 편집하며, 여기서 서비스를 고르고 **Music generation**(음악 생성), **Sound-effect generation**(효과음 생성) 또는 둘 다 켭니다. Game 설정에서는 **Music & sound effects account**(음악 및 효과음 연결)에서 계정을 고르며, 기본 선택은 **Use the default music & sound effects account**(기본 음악 및 효과음 연결 사용)입니다.
 
 서비스는 다음과 같습니다.
 
@@ -223,15 +223,15 @@ Marinara가 기본으로 쓸 음성 계정을 고르려면 **Jobs**(작업) 탭�
 - 음악 스타일 프롬프트는 최대 1,000자, 효과음 프롬프트는 최대 500자입니다.
 - 요청마다 제공자 요금이 발생할 수 있습니다. [음악 API](https://docs.sunoapi.org/suno-api/generate-music)와 [효과음 API](https://docs.sunoapi.org/suno-api/generate-sounds)를 참고하세요. SunoAPI 효과음은 아직 유료 계정으로 검증하지 않았습니다.
 
-이 계정 유형이 없던 버전에서 업데이트하면 Audio 계정으로부터 Music & Sound Effects 계정이 만들어질 수 있습니다. [데이터와 선택적 다운로드](../UPGRADING.md#your-data-and-optional-downloads)를 참고하세요.
+이 계정 유형이 없던 버전에서 업데이트하면 Audio 계정으로부터 Music & sound effects 계정이 만들어질 수 있습니다. [데이터와 선택적 다운로드](../UPGRADING.md#your-data-and-optional-downloads)를 참고하세요.
 
-Game마다 오디오 생성을 켜거나, Roleplay의 명령 설정에서 **Sound Cues**(사운드 큐)를 켜서 `[sound: description="..."]`을 사용하세요. Gacha Forge에는 별도의 오디오 생성 설정이 있습니다. 생성을 꺼도 기본 제공 Game 오디오는 계속 사용할 수 있습니다.
+Game마다 오디오 생성을 켜거나, Roleplay의 명령 설정에서 **Sound cues**(사운드 큐)를 켜서 `[sound: description="..."]`을 사용하세요. Gacha Forge에는 별도의 오디오 생성 설정이 있습니다. 생성을 꺼도 기본 제공 Game 오디오는 계속 사용할 수 있습니다.
 
 <a id="embeddings"></a>
 
 ## 임베딩
 
-임베딩은 텍스트를 숫자 목록으로 바꿔 Marinara가 관련 텍스트를 찾을 수 있게 합니다. 로어북 시맨틱 검색과 Memory Recall(기억 회상)이 임베딩을 사용합니다. 대부분의 채팅 서비스는 모델의 **Edit model** 창에서 **More**(더보기) → **Semantic search (embeddings)**(시맨틱 검색)를 열어 임베딩 모델과 선택 사항인 **Embedding endpoint URL**을 설정할 수 있습니다.
+임베딩은 텍스트를 숫자 목록으로 바꿔 Marinara가 관련 텍스트를 찾을 수 있게 합니다. 로어북 시맨틱 검색과 Memory recall(기억 회상)이 임베딩을 사용합니다. 대부분의 채팅 서비스는 모델의 **Edit model** 창에서 **More**(더보기) → **Semantic search (embeddings)**(시맨틱 검색)를 열어 임베딩 모델과 선택 사항인 **Embedding endpoint URL**을 설정할 수 있습니다.
 
 **Anthropic**, **Claude (Subscription)**, **OpenAI (ChatGPT)**, **Grok CLI (Subscription)**은 임베딩을 만들 수 없습니다. 이런 서비스에서는 **Embedding provider**(임베딩 연결) 드롭다운으로 다른 계정을 빌려 쓰세요. OpenAI 호환 계정, **Google Gemini**, **Built-in model**(내장 모델) 등을 쓸 수 있습니다.
 
@@ -257,4 +257,4 @@ Marinara는 계정 없이 내 컴퓨터에서 임베딩 모델을 실행할 수�
 - [이미지 생성 제공자와 설정](../media/image-providers.md)
 - [장면 동영상 생성](../media/scene-video.md)
 - [Decision 모델](decision-models.md)
-- [Text to Speech(TTS) 설정](../media/tts-setup.md)
+- [Text to speech(TTS) 설정](../media/tts-setup.md)

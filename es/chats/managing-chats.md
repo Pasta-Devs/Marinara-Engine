@@ -25,23 +25,23 @@ Antes de empezar: añade al menos una cuenta en **Connections** (Conexiones). Co
 1. Haz clic en la pestaña del modo que quieras.
 2. Toca **Add** (Añadir; el botón **+**) en la parte superior del panel.
 
-Marinara crea el chat y lo abre junto con un asistente de configuración. En Conversation y Roleplay, **Chat Settings** (Ajustes del chat) se abre cuando terminas el asistente. El chat empieza con el nombre **New Conversation**, **New Roleplay** o **New Game**. Si guardaste un perfil de ajustes predeterminado con estrella para Conversation o Roleplay, Marinara lo aplica al chat nuevo. Consulta [Perfiles de ajustes](settings-profiles.md).
+Marinara crea el chat y lo abre junto con un asistente de configuración. En Conversation y Roleplay, **Chat settings** (Ajustes del chat) se abre cuando terminas el asistente. El chat empieza con el nombre **New Conversation**, **New Roleplay** o **New Game**. Si guardaste un perfil de ajustes predeterminado con estrella para Conversation o Roleplay, Marinara lo aplica al chat nuevo. Consulta [Perfiles de ajustes](settings-profiles.md).
 
 Si no funcionó: si no tienes ninguna cuenta guardada, se abre la ventana **Add account** (Añadir cuenta) en lugar de un chat. Elige un servicio, haz clic en **Connect** (Conectar) y luego elige un modelo. Los pasos completos están en [Cómo conectarte a un proveedor de IA](../connections/connecting-to-a-provider.md).
 
 ## Cómo importar un chat
 
-**Import / Export** (Importar / Exportar), en la parte superior del panel, abre la ventana **Import / Export Chats** (Importar / Exportar chats). Importa chats `.jsonl` de SillyTavern o Marinara, o un `.zip` de ellos, y exporta chats como un solo `.zip`. Consulta [Importar un chat como un chat nuevo](export-import.md#import-a-chat-as-a-new-chat) y [Exportar varios chats a la vez](export-import.md#export-several-chats-at-once).
+**Import / Export** (Importar / Exportar), en la parte superior del panel, abre la ventana **Import / Export chats** (Importar / Exportar chats). Importa chats `.jsonl` de SillyTavern o Marinara, o un `.zip` de ellos, y exporta chats como un solo `.zip`. Consulta [Importar un chat como un chat nuevo](export-import.md#import-a-chat-as-a-new-chat) y [Exportar varios chats a la vez](export-import.md#export-several-chats-at-once).
 
 ## Cómo renombrar un chat
 
 El nombre del chat es solo para ti. No se envía al modelo.
 
-1. Abre el chat y luego abre **Chat Settings**.
-2. En **Chat Name** (Nombre del chat), haz clic en el nombre actual.
+1. Abre el chat y luego abre **Chat settings**.
+2. En **Chat name** (Nombre del chat), haz clic en el nombre actual.
 3. Escribe el nombre nuevo y luego pulsa <kbd>Enter</kbd> o haz clic en la marca de verificación.
 
-Consulta [Descripción general de Chat Settings](chat-settings.md) para saber cómo abrir el panel.
+Consulta [Descripción general de Chat settings](chat-settings.md) para saber cómo abrir el panel.
 
 <a id="delete-a-chat"></a>
 
@@ -52,14 +52,14 @@ Consulta [Descripción general de Chat Settings](chat-settings.md) para saber c�
 
 Eliminar es permanente. También detiene cualquier respuesta que aún se esté escribiendo para ese chat.
 
-Si el chat tiene varias ramas, el cuadro de diálogo dice cuántas hay y ofrece **Delete This Branch Only** (Eliminar solo esta rama) o **Delete All N Branches** (Eliminar las N ramas). Para gestionar las ramas sin eliminar el chat, consulta [Eliminar una rama](branches.md#delete-a-branch).
+Si el chat tiene varias ramas, el cuadro de diálogo dice cuántas hay y ofrece **Delete this branch only** (Eliminar solo esta rama) o **Delete all N Branches** (Eliminar las N ramas). Para gestionar las ramas sin eliminar el chat, consulta [Eliminar una rama](branches.md#delete-a-branch).
 
 ## Carpetas de chat
 
 Las carpetas agrupan chats dentro de una pestaña de modo.
 
-1. Abre una pestaña que tenga al menos un chat. Solo entonces aparece **New Folder** (Nueva carpeta) debajo de las pestañas.
-2. Haz clic en **New Folder**, escribe un nombre en el cuadro de diálogo **New folder** (Carpeta nueva) y haz clic en **Create** (Crear).
+1. Abre una pestaña que tenga al menos un chat. Solo entonces aparece **New folder** (Nueva carpeta) debajo de las pestañas.
+2. Haz clic en **New folder**, escribe un nombre en el cuadro de diálogo **New folder** (Carpeta nueva) y haz clic en **Create** (Crear).
 
 | Para hacer esto | Haz esto |
 | --- | --- |
@@ -113,7 +113,7 @@ Este panel no puede añadir etiquetas a un chat.
 2. Haz clic en cada chat que quieras. Las filas muestran una casilla en lugar de abrirse.
 3. Usa la barra de la parte inferior, que muestra cuántos chats hay seleccionados.
 
-**Export** (Exportar) descarga los chats seleccionados como un solo archivo `.zip` de archivos `.jsonl` (consulta [Exportar varios chats a la vez](export-import.md#export-several-chats-at-once)). **Delete** te pide que confirmes en un cuadro de diálogo **Delete Chats** (Eliminar chats) y luego los quita. **Move** (Mover) los pone en una carpeta que elijas. Para salir del modo de selección, haz clic en **Done** (Listo) en la barra, o elige **More actions → Cancel selection** (Más acciones → Cancelar selección). Cambiar de pestaña también borra la selección.
+**Export** (Exportar) descarga los chats seleccionados como un solo archivo `.zip` de archivos `.jsonl` (consulta [Exportar varios chats a la vez](export-import.md#export-several-chats-at-once)). **Delete** te pide que confirmes en un cuadro de diálogo **Delete chats** (Eliminar chats) y luego los quita. **Move** (Mover) los pone en una carpeta que elijas. Para salir del modo de selección, haz clic en **Done** (Listo) en la barra, o elige **More actions → Cancel selection** (Más acciones → Cancelar selección). Cambiar de pestaña también borra la selección.
 
 <a id="applying-a-profile-to-several-chats"></a>
 

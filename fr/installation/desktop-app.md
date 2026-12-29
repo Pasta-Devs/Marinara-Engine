@@ -67,7 +67,7 @@ La première fois, l'application pose une seule question : **Do you already use 
 - **Start fresh** (repartir de zéro) ouvre un nouveau Marinara, vide.
 - **Bring my data** (reprendre mes données) copie tes personnages, tes chats, tes connexions et tes réglages depuis une installation que tu as déjà. Les étapes sont ci-dessous.
 
-L'application ne pose la question que tant qu'elle n'a pas de données à elle. Pour reprendre des données plus tard, ou depuis un autre ordinateur, utilise **Download Backup** (télécharger la sauvegarde) là-bas et **Import Profile** (importer un profil) ici. Voir [Sauvegarder et restaurer Marinara](../data/backup-and-restore.md).
+L'application ne pose la question que tant qu'elle n'a pas de données à elle. Pour reprendre des données plus tard, ou depuis un autre ordinateur, utilise **Download backup** (télécharger la sauvegarde) là-bas et **Import profile** (importer un profil) ici. Voir [Sauvegarder et restaurer Marinara](../data/backup-and-restore.md).
 
 <a id="bring-your-data-from-an-earlier-install"></a>
 
@@ -123,13 +123,13 @@ Pendant que l'application tourne, son icône se trouve dans la zone de notificat
 
 Si tu fais tourner un modèle sur cet ordinateur, désactive **Accélération matérielle** pour lui laisser la mémoire de la carte graphique. C'est alors ton processeur qui dessine la fenêtre, donc l'application active aussi [**Réduire les animations et les effets**](../appearance/appearance-settings.md#other-app-style-controls) (réduire les animations et effets d'ambiance). Les autres appareils qui ouvrent ce Marinara partagent ce réglage.
 
-Pour garder les effets, désactive **Reduce motion and effects** dans **Settings → Appearance → App Style** (Paramètres → Apparence → Style de l'application). L'application ne le réactive que la prochaine fois que tu désactives **Hardware acceleration**. Quand tu réactives **Hardware acceleration**, les effets reviennent aussi, sauf si tu as changé le réglage toi-même.
+Pour garder les effets, désactive **Reduce motion and effects** dans **Settings → Appearance → App style** (Paramètres → Apparence → Style de l'application). L'application ne le réactive que la prochaine fois que tu désactives **Hardware acceleration**. Quand tu réactives **Hardware acceleration**, les effets reviennent aussi, sauf si tu as changé le réglage toi-même.
 
 Si ton bureau Linux n'affiche pas d'icône, relance l'application pour faire revenir la fenêtre. Pour quitter, appuie sur <kbd>Ctrl</kbd>+<kbd>Q</kbd>.
 
-Pour donner une autre icône à l'application, utilise [**App icon**](../appearance/appearance-settings.md#app-icon) (icône de l'application) dans **Settings → Appearance → App Style**. L'icône de la barre des menus de macOS ne change pas.
+Pour donner une autre icône à l'application, utilise [**App icon**](../appearance/appearance-settings.md#app-icon) (icône de l'application) dans **Settings → Appearance → App style**. L'icône de la barre des menus de macOS ne change pas.
 
-Le menu et les messages de l'application elle-même utilisent la langue que tu choisis dans **Settings → General → App Behavior → Language** (Paramètres → Général → Comportement de l'application → Langue).
+Le menu et les messages de l'application elle-même utilisent la langue que tu choisis dans **Settings → General → App behavior → Language** (Paramètres → Général → Comportement de l'application → Langue).
 
 <a id="update-the-app"></a>
 
@@ -148,9 +148,9 @@ L'installation `.deb` ne peut pas se remplacer toute seule, et une AppImage plac
 
 ## Passer à un canal de préversion
 
-L'application est fournie avec **Latest Stable**, la dernière version publiée. Tu peux la faire passer sur une branche de préversion, comme **Staging/UAT**, pour essayer de nouvelles fonctions avant leur sortie. Les préversions peuvent être inachevées.
+L'application est fournie avec **Latest stable**, la dernière version publiée. Tu peux la faire passer sur une branche de préversion, comme **Staging/UAT**, pour essayer de nouvelles fonctions avant leur sortie. Les préversions peuvent être inachevées.
 
-1. Ouvre **Settings → Advanced → Server & Updates** (paramètres → avancé → serveur et mises à jour) et trouve **Release Channel** (canal de publication).
+1. Ouvre **Settings → Advanced → Server & updates** (paramètres → avancé → serveur et mises à jour) et trouve **Release channel** (canal de publication).
 2. Choisis un canal. La ligne en dessous indique ce qu'est ce canal.
 3. Clique sur **Switch channel** (changer de canal), puis sur **Accept** (accepter) dans la question de l'application.
 4. Clique sur **Restart now** (redémarrer maintenant), ou sur **Later** (plus tard) pour changer au prochain démarrage de l'application.
@@ -167,13 +167,13 @@ Quand un canal enregistre tes données dans un format de stockage plus récent q
 
 <a id="go-back-to-latest-stable"></a>
 
-### Revenir à Latest Stable
+### Revenir à Latest stable
 
-Choisis **Latest Stable** sous **Release Channel**, clique sur **Switch channel**, puis redémarre l'application. L'application supprime les fichiers du canal au prochain démarrage.
+Choisis **Latest stable** sous **Release channel**, clique sur **Switch channel**, puis redémarre l'application. L'application supprime les fichiers du canal au prochain démarrage.
 
-Si le canal a déjà enregistré tes données dans un format de stockage plus récent, l'application refuse de revenir en arrière, car Latest Stable ne peut pas ouvrir ces données. Reste sur le canal jusqu'à ce que Latest Stable ait rattrapé son retard, ou restaure la copie de `storage-backups`.
+Si le canal a déjà enregistré tes données dans un format de stockage plus récent, l'application refuse de revenir en arrière, car Latest stable ne peut pas ouvrir ces données. Reste sur le canal jusqu'à ce que Latest stable ait rattrapé son retard, ou restaure la copie de `storage-backups`.
 
-Si la compilation d'un canal échoue ou ne démarre pas, Marinara exécute Latest Stable pour ce démarrage, te dit pourquoi et réessaie au prochain démarrage. Le canal et le [mode code source](#let-professor-mari-change-marinaras-own-code) ne peuvent pas être actifs en même temps : passer à un canal désactive le mode code source.
+Si la compilation d'un canal échoue ou ne démarre pas, Marinara exécute Latest stable pour ce démarrage, te dit pourquoi et réessaie au prochain démarrage. Le canal et le [mode code source](#let-professor-mari-change-marinaras-own-code) ne peuvent pas être actifs en même temps : passer à un canal désactive le mode code source.
 
 <a id="find-your-data-and-settings"></a>
 
@@ -228,7 +228,7 @@ L'application de bureau ne répond qu'à son propre ordinateur, sauf si la ligne
    HOST=0.0.0.0
    ```
 
-3. Dans Marinara, clique sur **Restart Server** (redémarrer le serveur) dans **Settings → Advanced → Server & Updates** (Paramètres → Avancé → Serveur et mises à jour).
+3. Dans Marinara, clique sur **Restart server** (redémarrer le serveur) dans **Settings → Advanced → Server & updates** (Paramètres → Avancé → Serveur et mises à jour).
 4. Définis une connexion, c'est-à-dire un nom d'utilisateur et un mot de passe. Voir [Accès à distance](../REMOTE_ACCESS.md#option-1-login-recommended).
 
 **Settings → Advanced → Access** (Paramètres → Avancé → Accès) affiche ensuite l'adresse à utiliser sur ton téléphone et son QR code. Pour la suite des étapes, consulte [Accès depuis un téléphone ou une tablette](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
@@ -314,11 +314,11 @@ La copie reste sur le disque avec ses modifications, et l'application la réutil
 - **Professor Mari** ne peut ni lire ni modifier les fichiers du programme, ni lancer des commandes shell, ni installer des bibliothèques. L'application n'a pas de fichiers de programme qu'elle pourrait modifier tant que tu n'as pas activé le [mode code source](#let-professor-mari-change-marinaras-own-code). Elle crée et modifie toujours des personnages, des personas, des lorebooks et des presets.
 - **Claude (Subscription)** a un bouton **Sign in** (s'identifier) tant que Claude Code, le programme qui le fait fonctionner, n'est pas connecté. Le bouton n'apparaît que dans la fenêtre de l'application, pas dans un navigateur.
 - **Claude Code** ne fait pas partie de l'application. Marinara utilise celui de ton ordinateur s'il est assez récent. Sinon, il télécharge sa propre copie la première fois que tu testes ou utilises le compte. Voir [Quand Marinara télécharge Claude Code](../connections/subscription-clis.md#when-marinara-downloads-claude-code).
-- **Sur un Mac avec un processeur Intel**, les petits modèles locaux pour Memory Recall, la reconnaissance vocale, les voix et le lecteur d'humeur des avatars ne fonctionnent pas. Pour les trois premiers, tu peux utiliser à la place un compte auprès d'un service.
+- **Sur un Mac avec un processeur Intel**, les petits modèles locaux pour Memory recall, la reconnaissance vocale, les voix et le lecteur d'humeur des avatars ne fonctionnent pas. Pour les trois premiers, tu peux utiliser à la place un compte auprès d'un service.
 - **Speech-to-text** (reconnaissance vocale), le bouton de microphone des champs de saisie du chat, ne fonctionne pas dans la fenêtre de l'application. Choisis **Open in browser** dans le menu de l'icône de notification et dicte ton texte là, dans un navigateur qui le permet, comme Chrome ou Safari. Sur un Mac, l'application ne peut pas du tout utiliser le microphone.
 - **Le correcteur orthographique** suit la langue de ton système sous Windows et Linux, et fonctionne sans connexion internet en anglais, français, allemand, hindi, coréen, polonais, portugais, russe et espagnol. Pour toute autre langue, il n'y a pas de correcteur orthographique sous Linux, et Windows utilise le sien si cette langue y est installée. macOS utilise son propre correcteur orthographique.
 - **Fais un clic droit** sur un mot souligné pour choisir une suggestion ou **Add to dictionary** (ajouter au dictionnaire). Sous macOS et Windows, **Add to dictionary** ajoute aussi le mot au dictionnaire du système, que d'autres programmes utilisent. Dans tout champ de texte, un clic droit propose **Cut** (couper), **Copy** et **Paste** (coller).
-- **Les mises à jour** viennent de l'application elle-même. Dans **Settings**, il y a **Release Channel** (canal de publication), mais pas **Apply Update** (appliquer la mise à jour). Voir [Passer à un canal de préversion](#switch-to-a-pre-release-channel).
+- **Les mises à jour** viennent de l'application elle-même. Dans **Settings**, il y a **Release channel** (canal de publication), mais pas **Apply update** (appliquer la mise à jour). Voir [Passer à un canal de préversion](#switch-to-a-pre-release-channel).
 
 ## Désinstaller l'application
 

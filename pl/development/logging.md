@@ -129,7 +129,7 @@ Media osadzone w tekście trafiają do logu w skróconej postaci. `debugJson` za
 
 ## Konsola w aplikacji
 
-Wybierz **Settings → Advanced → Open Console** (ustawienia → zaawansowane → otwórz konsolę), żeby zobaczyć w aplikacji ostatnie wpisy serwera, gdy nie masz dostępu do terminala (NAS, VPS, Docker, Termux).
+Wybierz **Settings → Advanced → Open console** (ustawienia → zaawansowane → otwórz konsolę), żeby zobaczyć w aplikacji ostatnie wpisy serwera, gdy nie masz dostępu do terminala (NAS, VPS, Docker, Termux).
 
 - `lib/log-buffer.ts` przechowuje w pamięci do 1500 ostatnich wpisów i najwyżej około 4 mln znaków. Każda wiadomość i każdy blok pól są przycinane do 16 tys. znaków. Bufor nie zapisuje nic na dysku, a ponowne uruchomienie go opróżnia.
 - `logger.ts` kopiuje każdy zserializowany wpis za pomocą `hooks.streamWrite` biblioteki Pino. Bufor zawiera to, co trafiło do terminala lub pliku dziennika przy tym samym `LOG_LEVEL`. Wpisy z pominięciem Pino, na przykład komunikat `injected env` z dotenv lub surowe wyjście procesu potomnego, nie trafiają do bufora.

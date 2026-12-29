@@ -59,22 +59,22 @@ Po włączeniu przełącznika **Vectors** panel pojawia się na zakładce **Over
 
 | Ustawienie | Do czego służy | Domyślnie | Zakres |
 | --- | --- | --- | --- |
-| **Query Messages** | Ilu ostatnich wiadomości użytkownika używa wyszukiwanie. 0 oznacza wszystkie dostępne wiadomości. | 10 | 0 do 100 |
-| **Score Threshold** | Podobieństwo, jakiego wpis potrzebuje, żeby się aktywować. Wyższa wartość jest bardziej wymagająca. | 0.3 | 0 do 1 |
-| **Vector Limit** | Najwięcej wpisów, jakie ten lorebook może dodać po znaczeniu w jednej odpowiedzi. | 10 | 1 do 100 |
+| **Query messages** | Ilu ostatnich wiadomości użytkownika używa wyszukiwanie. 0 oznacza wszystkie dostępne wiadomości. | 10 | 0 do 100 |
+| **Score threshold** | Podobieństwo, jakiego wpis potrzebuje, żeby się aktywować. Wyższa wartość jest bardziej wymagająca. | 0.3 | 0 do 1 |
+| **Vector limit** | Najwięcej wpisów, jakie ten lorebook może dodać po znaczeniu w jednej odpowiedzi. | 10 | 1 do 100 |
 
-**Include character context** (uwzględnianie kontekstu postaci) przeszukuje też ostatnie odpowiedzi postaci, osobno od twoich wiadomości, i zachowuje silniejsze dopasowanie. Tworzy embedding dodatkowego tekstu i domyślnie jest wyłączone. **Query Messages** obejmuje wtedy także odpowiedzi postaci.
+**Include character context** (uwzględnianie kontekstu postaci) przeszukuje też ostatnie odpowiedzi postaci, osobno od twoich wiadomości, i zachowuje silniejsze dopasowanie. Tworzy embedding dodatkowego tekstu i domyślnie jest wyłączone. **Query messages** obejmuje wtedy także odpowiedzi postaci.
 
-Niski **Score Threshold**, na przykład 0,2, przepuszcza więcej wpisów, ale grozi dopasowaniami nie na temat. Wysoki, na przykład 0,5, dopasowuje tylko bliskie znaczenia. Zacznij od wartości domyślnej.
+Niski **Score threshold**, na przykład 0,2, przepuszcza więcej wpisów, ale grozi dopasowaniami nie na temat. Wysoki, na przykład 0,5, dopasowuje tylko bliskie znaczenia. Zacznij od wartości domyślnej.
 
-**Vector Limit** liczy tylko dopasowania po znaczeniu. Zwykłe limity tokenów nadal obowiązują.
+**Vector limit** liczy tylko dopasowania po znaczeniu. Zwykłe limity tokenów nadal obowiązują.
 
 ## Ponowna wektoryzacja, usuwanie i pomijanie
 
 - **Re-vectorize N entries** pojawia się, gdy każdy wpis ma wektor. Po potwierdzeniu buduje od nowa wszystkie wektory.
 - **Re-vectorize all** pojawia się, gdy część wpisów ma wektory, a część nie. Przebudowuje wszystko za jednym razem.
 - **Delete vectors** usuwa tylko zapisane wektory. Treść wpisów i słowa kluczowe zostają, a słowa kluczowe działają dalej.
-- **No Vector** we wpisie pomija ten wpis. Tekst pomocy mówi, że zbiorcza wektoryzacja pomija wpis i usuwa zapisany embedding. Wpis nadal aktywuje się po słowie kluczowym.
+- **No vector** we wpisie pomija ten wpis. Tekst pomocy mówi, że zbiorcza wektoryzacja pomija wpis i usuwa zapisany embedding. Wpis nadal aktywuje się po słowie kluczowym.
 
 ### Po zmianie modelu embeddingów
 

@@ -1,6 +1,6 @@
 # Kreator postaci zestawu zasad
 
-Ta strona pomoże ci dodać prowadzony kreator, który tworzy postać krok po kroku, od rasy i klasy po wyniki, biegłości, zaklęcia i sprzęt. Jest przeznaczona dla osób piszących zestawy zasad. Zanim zaczniesz, przeczytaj przewodnik [Pisanie zestawów zasad Game Mode](writing-rulesets.md).
+Ta strona pomoże ci dodać prowadzony kreator, który tworzy postać krok po kroku, od rasy i klasy po wyniki, biegłości, zaklęcia i sprzęt. Jest przeznaczona dla osób piszących zestawy zasad. Zanim zaczniesz, przeczytaj przewodnik [Pisanie zestawów zasad Game mode](writing-rulesets.md).
 
 Sekcje na tej stronie:
 

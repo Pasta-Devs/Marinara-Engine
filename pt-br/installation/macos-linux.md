@@ -109,7 +109,7 @@ AUTO_OPEN_BROWSER=false
 
 ## Atualizar Marinara
 
-Executar `./start.sh` atualiza Marinara antes de iniciar. Os seus chats, personagens e configurações continuam no lugar. Se você mesmo alterou o código, o inicializador deixa as suas alterações de lado e as devolve depois da atualização. Para pular uma atualização, para o botão **Apply Update** (aplicar a atualização) dentro do aplicativo e para os comandos manuais, veja [Atualizando Marinara Engine](../UPGRADING.md#macos-and-linux).
+Executar `./start.sh` atualiza Marinara antes de iniciar. Os seus chats, personagens e configurações continuam no lugar. Se você mesmo alterou o código, o inicializador deixa as suas alterações de lado e as devolve depois da atualização. Para pular uma atualização, para o botão **Apply update** (aplicar a atualização) dentro do aplicativo e para os comandos manuais, veja [Atualizando Marinara Engine](../UPGRADING.md#macos-and-linux).
 
 <a id="manual-setup-without-the-launcher"></a>
 

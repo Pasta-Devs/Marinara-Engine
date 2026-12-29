@@ -50,7 +50,7 @@ Manche Dienste nutzen statt eines Keys eine Anmeldung auf deinem Rechner. Sie tr
 
 ### Ein Konto für Musik und Soundeffekte hinzufügen
 
-Ein Konto vom Typ **Music & Sound Effects** (Musik und Soundeffekte) komponiert Musik und Soundeffekte für den Game Mode, die **Sound Cues** (Sound-Cues) in Roleplay und Agenten wie Gacha Forge. Es ist von den Sprachkonten getrennt, die Nachrichten vorlesen.
+Ein Konto vom Typ **Music & sound effects** (Musik und Soundeffekte) komponiert Musik und Soundeffekte für den Game mode, die **Sound cues** (Sound-Cues) in Roleplay und Agenten wie Gacha Forge. Es ist von den Sprachkonten getrennt, die Nachrichten vorlesen.
 
 1. Klick in **Add account** auf **Music**. Die Liste zeigt **ElevenLabs**, **SunoAPI** und **Own music server** (eigener Musikserver).
 2. Klick auf deinen Dienst.
@@ -58,7 +58,7 @@ Ein Konto vom Typ **Music & Sound Effects** (Musik und Soundeffekte) komponiert 
 4. Klick auf **Connect**. Marinara speichert das Konto, ohne den Key zu testen. Soundeffekte sind eingeschaltet. Musik ist bei **ElevenLabs** und **Own music server** eingeschaltet. Bei SunoAPI bleibt Musik aus, bis du im nächsten Schritt die Callback-URL einträgst. Bei **ElevenLabs** schließt sich das Fenster, und das Konto ist einsatzbereit.
 5. Bei **SunoAPI** oder **Own music server** öffnet sich der Modell-Editor des Kontos. Trag für SunoAPI die **SunoAPI music callback URL** (Callback-URL für SunoAPI-Musik) ein und schalte **Music generation** (Musikgenerierung) ein. Wähl für deinen eigenen Server das **Generation API format** (API-Format für die Generierung) und trag die Endpunktpfade ein. Speichere dann.
 
-Dein erstes Konto für Music & Sound Effects wird zum Standardkonto, das die Game-Einrichtung mit **Use the default Music & Sound Effects account** (Standardkonto für Musik und Soundeffekte verwenden) nutzt. Um den Key zu prüfen, öffne das Modell des Kontos mit **Edit model** (Modell bearbeiten) und klick auf **Generate test music** (Testmusik generieren). Jeder Testtitel kann bei deinem Dienst Geld kosten. Einzelheiten zu den einzelnen Diensten stehen unter [Musik und Soundeffekte](providers-reference.md#music--sound-effects).
+Dein erstes Konto für Music & sound effects wird zum Standardkonto, das die Game-Einrichtung mit **Use the default music & sound effects account** (Standardkonto für Musik und Soundeffekte verwenden) nutzt. Um den Key zu prüfen, öffne das Modell des Kontos mit **Edit model** (Modell bearbeiten) und klick auf **Generate test music** (Testmusik generieren). Jeder Testtitel kann bei deinem Dienst Geld kosten. Einzelheiten zu den einzelnen Diensten stehen unter [Musik und Soundeffekte](providers-reference.md#music--sound-effects).
 
 ### Einen Chat ohne Konto starten
 
@@ -100,7 +100,7 @@ Um alle Aufgaben zu sehen, klick im Panel **Verbindungen** auf den Tab **Aufgabe
 
 Neben Main, Agents und den Medienaufgaben enthält die Seite **Bilder lesen** und **Zeitpläne**. **Zeitpläne** ist das Modell, das Charakterzeitpläne schreibt (siehe [Zeitpläne](../conversation/schedules.md)); solange es kein Modell hat, folgt es dem Chat-Modell und dann Main. Jede Aufgabe steht genau einmal auf der Seite. Klick auf den Tab **Konten**, um zur Liste zurückzukehren.
 
-Um das Modell für eine Aufgabe zu ändern, klick auf ihre Zeile oder ihre Schaltfläche. **Modell für** diese Aufgabe öffnet sich, außer bei drei Zeilen. **Decision** und **Embeddings** öffnen ihre eigenen Regler (siehe [Decision-Modelle](decision-models.md) und [Unterstützte KI-Anbieter](providers-reference.md#embeddings)). **Diktat (Speech to Text)** öffnet die Spracheinrichtung. **Main**, **Agenten**, **Decision**, **Stimme (Text to Speech)**, **Diktat (Speech to Text)** und **Bilder lesen** haben außerdem ein Reglersymbol, das ihr Einstellungsfenster öffnet; das Einstellungsfenster für **Bilder lesen** enthält die Anweisungen, die Marinara an das Modell sendet (siehe [Bildbeschreibungen](../prompts/generation-parameters.md#what-the-reading-model-is-asked)). Wählst du ein Modell für **Stimme (Text to Speech)**, wird Text to Speech eingeschaltet.
+Um das Modell für eine Aufgabe zu ändern, klick auf ihre Zeile oder ihre Schaltfläche. **Modell für** diese Aufgabe öffnet sich, außer bei drei Zeilen. **Decision** und **Embeddings** öffnen ihre eigenen Regler (siehe [Decision-Modelle](decision-models.md) und [Unterstützte KI-Anbieter](providers-reference.md#embeddings)). **Diktat (Speech to Text)** öffnet die Spracheinrichtung. **Main**, **Agenten**, **Decision**, **Stimme (Text to speech)**, **Diktat (Speech to Text)** und **Bilder lesen** haben außerdem ein Reglersymbol, das ihr Einstellungsfenster öffnet; das Einstellungsfenster für **Bilder lesen** enthält die Anweisungen, die Marinara an das Modell sendet (siehe [Bildbeschreibungen](../prompts/generation-parameters.md#what-the-reading-model-is-asked)). Wählst du ein Modell für **Stimme (Text to speech)**, wird Text to speech eingeschaltet.
 
 In **Model for**:
 
@@ -111,7 +111,7 @@ In **Model for**:
 
 ### Wenn eine Funktion ein Modell braucht
 
-Eine Funktion, die ohne eine bestimmte Art von Modell nicht arbeiten kann, zeigt den Hinweis **Needs an image model** (oder entsprechend für Video, Audio, Decision oder Chat). Du siehst ihn auf der Karte des Agenten im Panel **Agents**, in den **Chat Settings** (Chat-Einstellungen), im Agenten-Editor sowie in den Fenstern für Bilder und Videos. Klick daneben auf **Set up** und wähl dann ein Modell. Du kannst auch unten **More actions** öffnen und auf **Add account** klicken. Der Hinweis verschwindet, sobald die Aufgabe ein Modell hat.
+Eine Funktion, die ohne eine bestimmte Art von Modell nicht arbeiten kann, zeigt den Hinweis **Needs an image model** (oder entsprechend für Video, Audio, Decision oder Chat). Du siehst ihn auf der Karte des Agenten im Panel **Agents**, in den **Chat settings** (Chat-Einstellungen), im Agenten-Editor sowie in den Fenstern für Bilder und Videos. Klick daneben auf **Set up** und wähl dann ein Modell. Du kannst auch unten **More actions** öffnen und auf **Add account** klicken. Der Hinweis verschwindet, sobald die Aufgabe ein Modell hat.
 
 ## Ein Konto testen
 
@@ -121,7 +121,7 @@ Eine Funktion, die ohne eine bestimmte Art von Modell nicht arbeiten kann, zeigt
 
 ## Ein Modell für einen einzelnen Chat wählen
 
-Ein neuer Chat nutzt dein **Main**-Modell. Um einem einzelnen Chat ein anderes Modell zu geben, klick im Eingabebereich des Chats auf die Modell-Schaltfläche (das Link-Symbol, beschriftet mit dem aktuellen Modell) oder nutze das Feld **Model** (Modell) unter **Chat Settings → Connection** (Chat-Einstellungen → Verbindung). Beide öffnen **Model for this chat** (Modell für diesen Chat):
+Ein neuer Chat nutzt dein **Main**-Modell. Um einem einzelnen Chat ein anderes Modell zu geben, klick im Eingabebereich des Chats auf die Modell-Schaltfläche (das Link-Symbol, beschriftet mit dem aktuellen Modell) oder nutze das Feld **Model** (Modell) unter **Chat settings → Connection** (Chat-Einstellungen → Verbindung). Beide öffnen **Model for this chat** (Modell für diesen Chat):
 
 - **Jetzt** zeigt das Modell, das der Chat nutzt. Neben dem vollständigen Namen stehen seine Aufgaben wie **Main**, darunter steht sein Konto. **Jetzt** bleibt sichtbar, solange ein Konto oder **Mit Stern markiert** offen ist. Auf einem Handy blendet die Auswahl, die du über **Chat-Einstellungen** öffnest, **Jetzt** aus, wenn der Bildschirm niedrig, der Text groß oder die Tastatur geöffnet ist. So passen mehr Modelle hinein. In der Liste bleibt das aktuelle Modell markiert.
 - **Starred** listet deine mit Stern markierten Modelle, danach listet **Recent** (zuletzt genutzt) die Modelle, die du zuletzt auf diesem Gerät gewählt hast. Mit **Edit order** (Reihenfolge bearbeiten) änderst du die Reihenfolge unter **Starred** (siehe [Mit Stern markierte Modelle](organizing-connections.md#starred-models)).
@@ -132,7 +132,7 @@ Ein neuer Chat nutzt dein **Main**-Modell. Um einem einzelnen Chat ein anderes M
 - In einer langen Liste zeigen Schaltflächen wie **Claude**, **GPT** und **DeepSeek** jeweils nur eine Modellfamilie. **All** (alle) zeigt wieder alle Modelle. Das Suchfeld berücksichtigt diese Schaltflächen nicht.
 - In der unteren Zeile stehen **Follow Main**, **Shuffle** (Zufallsauswahl) und **More actions**. **Follow Main** hebt die eigene Auswahl des Chats auf und erscheint gedrückt, solange der Chat Main folgt. **Shuffle** wählt ein Modell aus dem Pool per Zufall. **More actions** enthält **Add account** und die Anzeigeeinstellungen aus dem Menü **⋯** des Panels Connections: **Show cost badges**, **Prices, plan badges and balances** sowie **Group by account** und **Group by folder**, solange die Kontenliste zu sehen ist. Änderungen hier gelten auch im Panel.
 
-Eine Auswahl ändert nur diesen Chat. Die Meldung nach einer Auswahl bietet **Zu meinem Main-Modell machen** und **Rückgängig** an. Um diese Meldung auszuschalten, öffne **Verbindungen → Aufgaben**, klick bei **Main** auf die Schaltfläche für die Einstellungen und schalte **Show model switch notice** (Hinweis zum Modellwechsel anzeigen) aus. Im Game Mode heißt das Feld **GM-/Gruppenmodell**.
+Eine Auswahl ändert nur diesen Chat. Die Meldung nach einer Auswahl bietet **Zu meinem Main-Modell machen** und **Rückgängig** an. Um diese Meldung auszuschalten, öffne **Verbindungen → Aufgaben**, klick bei **Main** auf die Schaltfläche für die Einstellungen und schalte **Show model switch notice** (Hinweis zum Modellwechsel anzeigen) aus. Im Game mode heißt das Feld **GM-/Gruppenmodell**.
 
 ## Häufige Fehler
 
