@@ -261,7 +261,7 @@ assert.match(
 );
 assert.match(summaryPopoverSource, /batchMessageTotal[\s\S]*?normalizedEnd - range\.normalizedStart \+ 1/u);
 assert.match(summaryPopoverSource, /chat\.summary\.source\.batchRanges/u);
-assert.match(summaryPopoverSource, /chat\.summary\.source\.batchMessages/u);
+assert.match(summaryPopoverSource, /ui\.chat\.summarypopover\.batchRangeCount/u);
 assert.match(
   summaryPopoverSource,
   /flex min-w-0 items-center gap-1 @sm:gap-2[\s\S]*?<label className="mr-auto min-w-0/u,
