@@ -37,7 +37,7 @@ import { useConnections } from "../../hooks/use-connections";
 import { useFeatureModels, useSetFeatureModels } from "../../hooks/use-connection-accounts";
 import { useStartNewChatMode } from "../../hooks/use-start-new-chat-mode";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
-import { HOME_FAQ_ITEMS, getFaqSearchText } from "../chat/HomeFaq";
+import { readHomeFaq } from "../../lib/home-faq";
 import { useDocsCommandSearchProvider } from "../../hooks/use-docs-command-search";
 import { useLorebooks } from "../../hooks/use-lorebooks";
 import { useQueryClient } from "@tanstack/react-query";
@@ -126,7 +126,6 @@ import { confirmEditorLeave } from "../../lib/editor-leave";
 import { captureMariFieldDraft, openEditorAtField } from "../../hooks/use-mari-editor-fields";
 import { isMariEditorKind } from "../../lib/mari-editor-fields";
 import { cn } from "../../lib/utils";
-import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { useChatStore } from "../../stores/chat.store";
 import { useSidecarStore } from "../../stores/sidecar.store";
 import { selectFloatInFront, selectSettingsInView, useUIStore } from "../../stores/ui.store";
@@ -196,7 +195,6 @@ let lastSettingFlip: { label: string; undo: () => void } | null = null;
 export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   const appearance = useMariAppearancePack();
   const { t } = useTranslation();
-  const localize = useLocalizedUiText();
   const ui = useUIStore.getState;
   const inputRef = useRef<HTMLInputElement>(null);
   const backButtonRef = useRef<HTMLButtonElement>(null);
@@ -450,6 +448,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   const mariHasModel = !connections.data || languageConnections.length > 0 || localModelDownloaded;
   const directHitCount =
     messageResults.length + globalMessageResults.length + lorebookEntryResults.length + docs.results.length;
+  const faqItems = useMemo(() => readHomeFaq(t), [t]);
   const searchResults = useMemo<OmnibarResult[]>(
     () =>
       buildOmnibarSearchResults({
@@ -460,10 +459,8 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
         deferredQuery,
         directHitCount,
         docsResults: docs.results,
-        faqItems: HOME_FAQ_ITEMS,
+        faqItems,
         frecencyEntries,
-        getFaqSearchText,
-        localize,
         mariHasModel,
         omnibarContext,
         t,
@@ -476,8 +473,8 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       deferredQuery,
       directHitCount,
       docs.results,
+      faqItems,
       frecencyEntries,
-      localize,
       mariHasModel,
       omnibarContext,
       t,
