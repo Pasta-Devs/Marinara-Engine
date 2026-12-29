@@ -10,6 +10,7 @@ type ModelList<T> = Map<string, T> | null;
 type ListRequest = (url: string) => Promise<Response>;
 interface KeptList<T> {
   expires: number;
+  loading: boolean;
   pending: Promise<ModelList<T>>;
   models: ModelList<T>;
 }
@@ -47,14 +48,16 @@ export function keptModelList<T>(label: string, readEntry: (entry: Record<string
   };
 
   return {
-    /** Reads the list, or waits for the kept one. `refresh` reads it anew. */
+    /** Reads the list, or waits for the kept one. `refresh` reads it anew, unless it is being read already. */
     load(url: string, request: ListRequest, refresh = false): Promise<ModelList<T>> {
       const kept = lists.get(url);
-      if (kept && !refresh && kept.expires > Date.now()) return kept.pending;
+      if (kept && (kept.loading || (!refresh && kept.expires > Date.now()))) return kept.pending;
       const entry: KeptList<T> = {
         expires: Date.now() + LIST_TTL_MS,
+        loading: true,
         models: kept?.models ?? null,
         pending: fetchList(url, request).then((models) => {
+          entry.loading = false;
           if (models) entry.models = models;
           else entry.expires = Date.now() + LIST_RETRY_MS;
           return entry.models;
@@ -66,4 +69,15 @@ export function keptModelList<T>(label: string, readEntry: (entry: Record<string
     /** The list if it has been read, for callers that can't wait. */
     kept: (url: string): ModelList<T> => lists.get(url)?.models ?? null,
   };
+}
+
+/** Waits for a promise other requests share, until this request is cancelled; the promise keeps running for them. */
+export function untilAborted<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return promise;
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(signal.reason instanceof Error ? signal.reason : new Error("Generation aborted"));
+    if (signal.aborted) return onAbort();
+    signal.addEventListener("abort", onAbort, { once: true });
+    void promise.then(resolve, reject).finally(() => signal.removeEventListener("abort", onAbort));
+  });
 }

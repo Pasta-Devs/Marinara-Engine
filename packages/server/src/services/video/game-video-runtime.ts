@@ -3,6 +3,7 @@ import {
   DEFAULT_GOOGLE_VIDEO_MODEL,
   VIDEO_DEFAULTS_STORAGE_KEY,
   createDefaultVideoGenerationProfile,
+  fitVideoDuration,
   inferVideoSource,
   resolveOpenRouterVideoModelDefaults,
   normalizeVideoGenerationProfile,
@@ -13,6 +14,7 @@ import {
 import {
   openRouterVideoLimits,
   resolveVideoReferencePublicUploadOptions,
+  runsGeminiOmni,
   type VideoReferencePublicUploadOptions,
 } from "./video-generation.js";
 import { getSceneVideoPromptLimits, type SceneVideoPromptLimits } from "./prompt-context.js";
@@ -64,8 +66,8 @@ export interface GameVideoRuntime {
   atlasModelOptions?: Record<string, unknown>;
   resolution?: VideoResolution;
   promptLimits: SceneVideoPromptLimits;
-  minDurationSeconds: number;
-  maxDurationSeconds: number;
+  /** The length the model makes for the one asked for. */
+  fitDuration: (seconds: number) => number;
   publicReferenceUpload: VideoReferencePublicUploadOptions | null;
   activeDefaults: ActiveVideoDefaults;
   videoDefaults: VideoGenerationDefaultsProfile;
@@ -143,6 +145,11 @@ export function resolveGameVideoRuntime(connection: VideoRuntimeConnection): Gam
               : isComfyUi
                 ? videoDefaults.comfyui.resolution
                 : videoDefaults.geminiOmni.resolution;
+  const runsOmni =
+    activeDefaults === videoDefaults.geminiOmni || (isGoogleVeo && runsGeminiOmni("google_veo", connection.model));
+  const minDurationSeconds = openRouterLimits?.durations[0] ?? (runsOmni ? 3 : isGoogleVeo || isSeedance ? 4 : 1);
+  const maxDurationSeconds =
+    openRouterLimits?.durations.at(-1) ?? (isXai || isSeedance || runsOmni ? 15 : isGoogleVeo ? 8 : 60);
 
   return {
     source,
@@ -192,13 +199,12 @@ export function resolveGameVideoRuntime(connection: VideoRuntimeConnection): Gam
       ? videoDefaults.atlas.modelOptions[connection.model?.trim() || DEFAULT_ATLAS_CLOUD_VIDEO_MODEL]
       : undefined,
     resolution,
-    promptLimits: getSceneVideoPromptLimits(isXai, isGeminiOmni),
-    minDurationSeconds:
-      openRouterLimits?.durations[0] ??
-      (isGoogleVeo || isSeedance ? 4 : activeDefaults === videoDefaults.geminiOmni ? 3 : 1),
-    maxDurationSeconds:
-      openRouterLimits?.durations.at(-1) ??
-      (isXai || isSeedance || activeDefaults === videoDefaults.geminiOmni ? 15 : isGoogleVeo ? 8 : 60),
+    promptLimits: getSceneVideoPromptLimits(isXai, isGeminiOmni || runsOmni),
+    fitDuration: (seconds) =>
+      fitVideoDuration(
+        Math.min(maxDurationSeconds, Math.max(minDurationSeconds, Math.trunc(seconds))),
+        openRouterLimits?.durations ?? [],
+      ),
     publicReferenceUpload: resolveVideoReferencePublicUploadOptions(isSeedance, videoDefaults.seedance),
     activeDefaults,
     videoDefaults,

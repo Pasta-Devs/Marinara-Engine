@@ -174,6 +174,15 @@ try {
 
   // OpenRouter's own list says what a model takes, so a new one needs no name in the app.
   imagesFail = false;
+  requests.length = 0;
+  await generateImage("openrouter", `${server.origin}/api/v1`, "fixture-key", "openrouter", {
+    model: "sourceful/riverflow-v2.7-pro",
+    prompt: "a red fox",
+    transparentBackground: true,
+    allowLocalUrls: true,
+  });
+  assert.equal(requests[0]!.path, "/api/v1/images", "a model known to draw transparency does so without the list");
+  assert.deepEqual([requests[0]!.body.background, requests[0]!.body.output_format], ["transparent", "png"]);
   const listedRequest = async (model: string, extra: Partial<Parameters<typeof generateImage>[4]> = {}) => {
     requests.length = 0;
     await generateImage("openrouter", `${server.origin}/listed/api/v1`, "fixture-key", "openrouter", {
@@ -221,6 +230,14 @@ try {
   });
   assert.equal(bananaCustom.path, "/listed/api/v1/chat/completions", "custom parameters are written for chat");
   assert.deepEqual(bananaCustom.body.image_config, { aspect_ratio: "16:9", image_size: "8K" });
+  // Only the Images API draws a see-through background, whatever else the connection sends.
+  const customParameters = { seed: 7 };
+  const customSprite = await listedRequest("sourceful/riverflow-v2.7-pro", {
+    transparentBackground: true,
+    imageDefaults: { service: "api", version: 1, seed: -1, customParameters },
+  });
+  assert.equal(customSprite.path, "/listed/api/v1/images");
+  assert.deepEqual([customSprite.body.background, customSprite.body.seed], ["transparent", 7]);
   assert.deepEqual((await listedRequest("future/words-only", { referenceImages: [png] })).body, {
     model: "future/words-only",
     prompt: "a red fox",

@@ -31,6 +31,7 @@ import {
   MODEL_LIST_MAX_BYTES,
   MODEL_LIST_TIMEOUT_MS,
   modelListEntries,
+  untilAborted,
 } from "../media/kept-model-list.js";
 import { generateToAPIsVideo, isToAPIsMediaUrl, ToAPIsSubmittedTaskError } from "../media/toapis-media.js";
 import {
@@ -190,9 +191,7 @@ async function generatePrimaryVideo(
   requireProviderPermission(
     requestEndpoint({ provider: "video_generation", videoGenerationSource: resolvedService, baseUrl }),
   );
-  // Omni also runs what was saved as a Veo connection once it has no Veo model: Google serves none any more.
-  const model = request.model?.trim() || DEFAULT_GOOGLE_VIDEO_MODEL;
-  if (resolvedService === "gemini_omni" || (resolvedService === "google_veo" && /^gemini-omni-/i.test(model))) {
+  if (runsGeminiOmni(resolvedService, request.model)) {
     return await withVideoGenerationDeadline(request.signal, VIDEO_GEN_TIMEOUT, (signal) =>
       generateGeminiOmniVideo(baseUrl, apiKey, { ...request, signal }),
     );
@@ -257,22 +256,30 @@ export function resolveVideoReferencePublicUploadOptions(
   };
 }
 
+/** Omni also runs what was saved as a Veo connection once it has no Veo model: Google serves none any more. */
+export function runsGeminiOmni(service: string, model: string | null | undefined): boolean {
+  return (
+    service === "gemini_omni" ||
+    (service === "google_veo" && /^gemini-omni-/i.test(model?.trim() || DEFAULT_GOOGLE_VIDEO_MODEL))
+  );
+}
+
 export function resolveVideoRequestDuration(
   source: string,
   serviceHint: string,
-  request: Pick<VideoGenerationRequest, "durationSeconds" | "referenceImage" | "resolution">,
+  request: Pick<VideoGenerationRequest, "durationSeconds" | "referenceImage" | "resolution"> & { model?: string },
 ): number {
   const resolvedService = normalizeVideoService(serviceHint || source);
   const durationSeconds = Math.max(1, Math.trunc(request.durationSeconds));
+  if (runsGeminiOmni(resolvedService, request.model)) {
+    return normalizeGeminiOmniDuration(durationSeconds);
+  }
   if (resolvedService === "google_veo") {
     return normalizeGoogleVeoDuration(
       durationSeconds,
       !!request.referenceImage,
       normalizeGoogleVeoResolution(request.resolution),
     );
-  }
-  if (resolvedService === "gemini_omni") {
-    return normalizeGeminiOmniDuration(durationSeconds);
   }
   if (resolvedService === "xai") {
     return Math.min(15, durationSeconds);
@@ -1209,8 +1216,9 @@ async function generateOpenRouterVideo(
 ): Promise<VideoGenerationResult> {
   if (!apiKey.trim()) throw new Error("OpenRouter video generation requires an OpenRouter API key");
   const model = request.model?.trim() || DEFAULT_OPENROUTER_VIDEO_MODEL;
-  const listed = (await fetchOpenRouterVideoModels(baseUrl, apiKey))?.get(model.toLowerCase());
-  request.signal?.throwIfAborted();
+  const listed = (await untilAborted(fetchOpenRouterVideoModels(baseUrl, apiKey), request.signal))?.get(
+    model.toLowerCase(),
+  );
   const limits = listed?.limits ?? getOpenRouterVideoModelLimits(model);
   const startUrl = buildOpenRouterVideosUrl(baseUrl, "videos");
   const body: Record<string, unknown> = {
@@ -1407,10 +1415,12 @@ async function generateNanoGptVideo(
     aspect_ratio: request.aspectRatio,
   };
   if (request.resolution) {
-    const listed = await nanoGptVideoResolutions.load(nanoGptVideoListUrl(baseUrl), () =>
-      requestNanoGptVideoModels(baseUrl, apiKey, AbortSignal.timeout(MODEL_LIST_TIMEOUT_MS)),
+    const listed = await untilAborted(
+      nanoGptVideoResolutions.load(nanoGptVideoListUrl(baseUrl), () =>
+        requestNanoGptVideoModels(baseUrl, apiKey, AbortSignal.timeout(MODEL_LIST_TIMEOUT_MS)),
+      ),
+      request.signal,
     );
-    request.signal?.throwIfAborted();
     body.resolution =
       fitResolution(request.resolution, listed?.get(model.toLowerCase()) ?? []) ??
       (request.resolution === "768p" ? "720p" : request.resolution);

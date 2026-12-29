@@ -26,6 +26,7 @@ import {
   imageServiceEnd,
   imageServiceEndMessage,
   isOpenAIGptImageModel,
+  isOpenRouterTransparentImageModel,
   isOpenAIGptImage2Model,
   isOpenAIGptImage25Model,
   OPENAI_GIF_MAX_FRAMES,
@@ -115,7 +116,7 @@ import { openMediaStore } from "../../platform/media-store.js";
 import { withGeneratedImageFiles } from "../../platform/generated-image-staging.js";
 import { findGeminiImageData, MAX_GEMINI_IMAGE_RESPONSE_BYTES, streamGeminiImage } from "./gemini-image-stream.js";
 import { requestedImageTier } from "./image-sizing.js";
-import { keptModelList, MODEL_LIST_TIMEOUT_MS } from "../media/kept-model-list.js";
+import { keptModelList, MODEL_LIST_TIMEOUT_MS, untilAborted } from "../media/kept-model-list.js";
 import {
   OPENAI_CHATGPT_CODEX_BASE_URL,
   buildOpenAIChatGPTHeaders,
@@ -2455,18 +2456,6 @@ function nanoGPTImageModels(
   return nanoGPTModelLists.load(listUrl.toString(), (url) => requestImageModelList(url, apiKey, request));
 }
 
-/** Waits for a promise other requests share, until this request is cancelled; the promise keeps running for them. */
-function untilAborted<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
-  if (!signal) return promise;
-  return new Promise<T>((resolve, reject) => {
-    const onAbort = () =>
-      reject(signal.reason instanceof Error ? signal.reason : new Error("Image generation aborted"));
-    if (signal.aborted) return onAbort();
-    signal.addEventListener("abort", onAbort, { once: true });
-    void promise.then(resolve, reject).finally(() => signal.removeEventListener("abort", onAbort));
-  });
-}
-
 /** The smallest named size that covers the longer side (`1k` is 1024 pixels), else the largest. */
 function nanoGPTSizeTier(tiers: string[], width: number, height: number): string {
   const longest = Math.max(width, height);
@@ -4520,6 +4509,11 @@ function keptOpenRouterImageModel(baseUrl: string, model: string): OpenRouterIma
   return openRouterImageModels.kept(`${openRouterImagesUrl(baseUrl)}/models`)?.get(id);
 }
 
+/** Whether the model draws a see-through background: as its list entry says, or by name when there is none. */
+function drawsOpenRouterTransparency(model: string, listed: OpenRouterImageModel | undefined): boolean {
+  return listed ? listed.transparent : isOpenRouterTransparentImageModel(model);
+}
+
 /** Models known to need the Images API, for when OpenRouter's list can't be read. */
 export function usesOpenRouterImagesApi(model?: string): boolean {
   const lower = normalizeOpenRouterImagesApiModel(model)?.toLowerCase() ?? "";
@@ -4576,10 +4570,10 @@ export function buildOpenRouterImagesRequest(
     body.resolution = takesTiers ? tier : "1K";
   }
   if (isGptImage && request.quality) body.quality = resolveOpenAIImageQuality(request.quality, model);
-  if (request.transparentBackground && (isGptImage || listed?.transparent)) {
+  if (request.transparentBackground && (isGptImage || drawsOpenRouterTransparency(model, listed))) {
     body.background = "transparent";
     // JPEG has no transparency, and a model may draw it by default.
-    if (listed?.outputFormats.includes("png")) body.output_format = "png";
+    if (listed ? listed.outputFormats.includes("png") : !isGptImage) body.output_format = "png";
   }
   const aspectRatio =
     listed && !isGptImage
@@ -4659,11 +4653,13 @@ async function generateOpenRouter(baseUrl: string, apiKey: string, request: Imag
   const listed = keptOpenRouterImageModel(baseUrl, model);
   // An edit the model can't take a picture for would be billed as a new picture.
   if (listed?.maxReferences === 0 && request.referenceIsCanvas) throw new Error(IMAGE_EDIT_UNSUPPORTED_MESSAGE);
-  // Every listed model takes the Images API. One that also writes text keeps chat completions, unless only the Images
-  // API gives it a see-through background, and so does a connection whose custom parameters may be written for them.
+  // Every listed model takes the Images API, and only that one gives a see-through background. Without one asked for,
+  // a connection whose custom parameters may be written for chat completions keeps them, and so does a model that also
+  // writes text and never draws a see-through background.
   const hasCustomParameters = Object.keys(request.imageDefaults?.customParameters ?? {}).length > 0;
   if (
     usesOpenRouterImagesApi(request.model) ||
+    (request.transparentBackground && drawsOpenRouterTransparency(model, listed)) ||
     (listed && !hasCustomParameters && (!listed.writesText || listed.transparent))
   )
     return generateOpenRouterImageApi(baseUrl, apiKey, request, listed);

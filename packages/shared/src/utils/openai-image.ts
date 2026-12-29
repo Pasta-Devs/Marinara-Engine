@@ -68,8 +68,11 @@ export function supportsOpenAITransparentBackground(model?: string | null): bool
 }
 
 /** OpenRouter's models besides GPT Image whose list entry has `background: transparent` and that can answer in PNG. */
-const OPENROUTER_TRANSPARENT_MODEL =
-  /^(?:google\/gemini-nano-banana-3|sourceful\/riverflow-v2\.[5-9]-pro|microsoft\/mai-image-2\.7|bytedance-seed\/seedream-5-(?:5|0-flash|0-pro))(?:$|-)/i;
+export function isOpenRouterTransparentImageModel(model: string): boolean {
+  return /^(?:google\/gemini-nano-banana-3|sourceful\/riverflow-v2\.[5-9]-pro|microsoft\/mai-image-2\.7|bytedance-seed\/seedream-5-(?:5|0-flash|0-pro))(?:$|-)/i.test(
+    model.trim(),
+  );
+}
 
 /** A Model's "Transparent backgrounds" setting: null is Automatic. */
 export type ImageTransparencySetting = "supported" | "unsupported" | null | undefined;
@@ -94,7 +97,7 @@ export function imageConnectionMakesTransparentPicture(connection: {
   const backend = resolveImageBackend(connection.source, connection.baseUrl, connection.serviceHint, connection.model);
   const model = (connection.model ?? "").trim().replace(/^openai\//i, "");
   if (backend === "openai") return !isToAPIsMediaUrl(connection.baseUrl) && supportsOpenAITransparentBackground(model);
-  if (backend === "openrouter" && OPENROUTER_TRANSPARENT_MODEL.test(model)) return true;
+  if (backend === "openrouter" && isOpenRouterTransparentImageModel(model)) return true;
   if (backend === "openrouter" || backend === "codex_chatgpt") return supportsOpenAITransparentBackground(model);
   if (backend === "novelai") return isNativeNovelAiImageUrl(connection.baseUrl) && isNovelAiV5ImageModel(model);
   return false;

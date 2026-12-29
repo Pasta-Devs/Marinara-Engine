@@ -73,6 +73,7 @@ const { getDB, closeDB } = await import("../../packages/server/src/db/connection
 const { connectionsRoutes } = await import("../../packages/server/src/routes/connections.routes.js");
 const { generateVideo } = await import("../../packages/server/src/services/video/video-generation.js");
 const { resolveGameVideoRuntime } = await import("../../packages/server/src/services/video/game-video-runtime.js");
+const { keptModelList, untilAborted } = await import("../../packages/server/src/services/media/kept-model-list.js");
 const { MODEL_LISTS, inferVideoSource, normalizeVideoGenerationProfile } =
   await import("../../packages/shared/dist/index.js");
 const app = Fastify();
@@ -152,7 +153,29 @@ try {
   );
 
   const seedance = resolveGameVideoRuntime({ ...reloaded, model: "bytedance/seedance-2.6" });
-  assert.deepEqual([seedance.minDurationSeconds, seedance.maxDurationSeconds], [4, 30], "the list also sets the range");
+  assert.deepEqual([1, 12.7, 60].map(seedance.fitDuration), [4, 12, 30], "the list also sets the range");
+  const veo = resolveGameVideoRuntime({ ...reloaded, model: "google/veo-3.1" });
+  assert.equal(veo.fitDuration(7), 6, "a clip is saved with the length the model makes");
+  const omni = resolveGameVideoRuntime({ videoGenerationSource: "google_veo", videoService: "google_veo", model: "" });
+  assert.deepEqual([1, 12, 60].map(omni.fitDuration), [3, 12, 15], "a Veo connection without a model runs Omni");
+
+  // A cancelled clip does not wait for a slow list, and two reads of one list are one request.
+  const slowList = keptModelList("fixture", (entry) => entry);
+  let answer: (response: Response) => void = () => {};
+  let reads = 0;
+  const readSlowly = () => {
+    reads += 1;
+    return new Promise<Response>((resolve) => (answer = resolve));
+  };
+  const first = slowList.load("https://example.test/models", readSlowly, true);
+  const second = slowList.load("https://example.test/models", readSlowly, true);
+  const cancelled = new AbortController();
+  const waiting = untilAborted(first, cancelled.signal);
+  cancelled.abort();
+  await assert.rejects(waiting, { name: "AbortError" });
+  answer(json({ data: [{ id: "Fixture/Model" }] }));
+  assert.equal((await second)?.has("fixture/model"), true);
+  assert.equal(reads, 1);
 
   type Request = Parameters<typeof generateVideo>[4];
   const generate = (baseUrl: string, model: string, durationSeconds: number, resolution: Request["resolution"]) =>
