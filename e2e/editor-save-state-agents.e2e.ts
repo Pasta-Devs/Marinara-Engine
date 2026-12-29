@@ -292,6 +292,12 @@ test("tool editor shows and saves a parameter's allowed values", async ({ page, 
     await expect(chips(1)).toHaveText([/^1/, /^3/, /^3/]);
     await expect(chips(2)).toHaveCount(0);
 
+    // A row wraps where it is narrow, so the button that removes it stays on a phone's screen.
+    for (const button of await page.getByRole("button", { name: "Remove parameter", exact: true }).all()) {
+      const box = (await button.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    }
+
     // Text that is no number stays in the field with the reason, and nothing is added.
     await fields.nth(1).fill("7, soon");
     await fields.nth(1).press("Enter");
