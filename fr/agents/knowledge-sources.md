@@ -32,7 +32,7 @@ Avant de commencer : installe l'agent depuis **Agent Organizer** (organisateur d
 4. Ouvre le groupe **Writer Agents** et choisis **Knowledge Retrieval** ou **Knowledge Router**.
 5. Dans la fenêtre de configuration, choisis tes sources (voir plus bas).
 
-La carte de réglages de l'agent apparaît alors dans **Agents**, et l'agent tourne à chaque nouveau tour. Pendant que Knowledge Retrieval travaille, l'indicateur de progression peut afficher **Retrieving knowledge...**.
+La carte de réglages de l'agent apparaît alors dans **Agents**, et l'agent tourne à chaque nouveau tour. Pendant que Knowledge Retrieval travaille, l'indicateur de progression peut afficher **Retrieving knowledge…**.
 
 > **Remarque :** ces agents ne tournent que sur les nouveaux tours. Ils ne se relancent pas quand tu régénères une réponse.
 

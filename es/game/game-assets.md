@@ -117,7 +117,7 @@ Haz clic derecho en un archivo o una carpeta en una computadora, o usa su menú 
 
 **New** en la barra de herramientas crea **New folder** (Nueva carpeta), **New text file** (Nuevo archivo de texto) o **New markdown file** (Nuevo archivo markdown) en la carpeta actual. Para actuar sobre muchos archivos, marca sus casillas. Una barra muestra cuántos hay seleccionados, con **Select all** (Seleccionar todo), **Move**, **Copy** y **Delete**. Las carpetas grandes se cargan por partes. Haz clic en **Load more** (Cargar más) para ver la siguiente parte.
 
-Cada carpeta puede guardar una nota corta. Haz clic en el texto de descripción, o en la sugerencia **Add description...** (Añadir descripción...), para escribir una. Las cinco carpetas de categoría tienen descripciones fijas.
+Cada carpeta puede guardar una nota corta. Haz clic en el texto de descripción, o en la sugerencia **Add description…** (Añadir descripción...), para escribir una. Las cinco carpetas de categoría tienen descripciones fijas.
 
 ### Volver a escanear tras cambios externos
 

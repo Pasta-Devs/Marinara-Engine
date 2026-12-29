@@ -138,13 +138,13 @@ Beim Streaming erscheint die Antwort Wort für Wort statt auf einmal. Diese Eins
 
 Bevor das erste Wort eintrifft, siehst du den Namen des Charakters mit drei animierten Punkten. In einem Gruppenchat erscheint der Name jedes antwortenden Charakters. Während der Server den Prompt vorbereitet, läuft eine Fortschrittszeile durch diese Beschriftungen. Manche Schritte laufen nur, wenn der Chat die jeweilige Funktion nutzt – du siehst also womöglich nicht alle.
 
-- **Preparing context...**
-- **Building prompt...**
-- **Scanning lorebooks...**
-- **Recalling memories...**
-- **Running agents...**
-- **Retrieving knowledge...**
-- **Generating...**
+- **Preparing context…**
+- **Building prompt…**
+- **Scanning lorebooks…**
+- **Recalling memories…**
+- **Running agents…**
+- **Retrieving knowledge…**
+- **Generating…**
 
 Steht der Status eines Charakters auf beschäftigt oder abwesend, erscheint statt der Punkte eine Warteanzeige. Die Antwort startet, sobald der Charakter verfügbar ist.
 
@@ -184,7 +184,7 @@ Tritt ein Fehler immer wieder auf, siehe [Fehlerbehebung](../TROUBLESHOOTING.md)
 
 ## Langsame Verbindungen und Tabs auf dem Handy
 
-Eine lange Antwort kann eine Weile dauern. Du kannst sie jederzeit stoppen. Auf dem Handy pausiert der Browser einen Chat-Tab womöglich, wenn du zu etwas anderem wechselst. Streamte gerade eine Antwort, zeigt Marinara **Finishing in background...** und prüft dann, ob die Antwort auf dem Server fertig geworden ist. Ist sie nicht aufgetaucht, lade den Chat kurz darauf neu. Ist die Antwort fehlgeschlagen, während du weg warst, nennt dir die Fehlermeldung den Grund.
+Eine lange Antwort kann eine Weile dauern. Du kannst sie jederzeit stoppen. Auf dem Handy pausiert der Browser einen Chat-Tab womöglich, wenn du zu etwas anderem wechselst. Streamte gerade eine Antwort, zeigt Marinara **Finishing in background…** und prüft dann, ob die Antwort auf dem Server fertig geworden ist. Ist sie nicht aufgetaucht, lade den Chat kurz darauf neu. Ist die Antwort fehlgeschlagen, während du weg warst, nennt dir die Fehlermeldung den Grund.
 
 ## Verwandte Anleitungen
 

@@ -117,7 +117,7 @@ Kliknij plik lub folder prawym przyciskiem myszy na komputerze albo użyj jego m
 
 Przycisk **New** na pasku narzędzi tworzy w bieżącym folderze **New folder**, **New text file** albo **New markdown file**. Żeby zadziałać na wielu plikach, zaznacz ich pola wyboru. Pasek pokazuje, ile plików zaznaczono, oraz przyciski **Select all**, **Move**, **Copy** i **Delete**. Duże foldery wczytują się w częściach. Kliknij **Wczytaj więcej**, żeby zobaczyć następną część.
 
-Do każdego folderu można dopisać krótką notatkę. Kliknij tekst opisu albo podpowiedź **Add description...**, żeby ją napisać. Pięć folderów kategorii ma stałe opisy.
+Do każdego folderu można dopisać krótką notatkę. Kliknij tekst opisu albo podpowiedź **Add description…**, żeby ją napisać. Pięć folderów kategorii ma stałe opisy.
 
 ### Ponowne skanowanie po zmianach spoza aplikacji
 

@@ -162,7 +162,7 @@ Una burbuja con estilo:
 
 ### Indicador de escritura
 
-En la disposición **Linear** de Conversation, se muestra una fila "(name) is typing..." mientras un personaje escribe.
+En la disposición **Linear** de Conversation, se muestra una fila "(name) is typing…" mientras un personaje escribe.
 
 | Selector | A qué apunta |
 | --- | --- |

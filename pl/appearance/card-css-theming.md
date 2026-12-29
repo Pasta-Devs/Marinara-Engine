@@ -162,7 +162,7 @@ Ostylowany dymek:
 
 ### Wskaźnik pisania
 
-W układzie **Linear** trybu Conversation wiersz "(name) is typing..." jest widoczny, gdy postać pisze.
+W układzie **Linear** trybu Conversation wiersz "(name) is typing…" jest widoczny, gdy postać pisze.
 
 | Selektor | Co obejmuje |
 | --- | --- |

@@ -32,7 +32,7 @@
 4. **Writer Agents**(執筆エージェント)のグループを開き、**Knowledge Retrieval**か**Knowledge Router**を選びます。
 5. 設定ウィンドウで、ソースを選びます(下記を参照)。
 
-すると、そのエージェントの設定カードが**Agents**に表示され、新しいターンごとにエージェントが動きます。Knowledge Retrievalの実行中は、進行状況の表示に**Retrieving knowledge...**と出ることがあります。
+すると、そのエージェントの設定カードが**Agents**に表示され、新しいターンごとにエージェントが動きます。Knowledge Retrievalの実行中は、進行状況の表示に**Retrieving knowledge…**と出ることがあります。
 
 > **Note:** これらのエージェントは、新しいターンでのみ動きます。返信を再生成したときには、もう一度動くことはありません。
 

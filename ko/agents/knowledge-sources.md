@@ -32,7 +32,7 @@
 4. **Writer Agents**(작성 에이전트) 그룹을 열고 **Knowledge Retrieval** 또는 **Knowledge Router**를 고르세요.
 5. 설정 창에서 소스를 고르세요(아래 참고).
 
-그러면 **Agents**에 에이전트의 설정 카드가 나타나고, 새 턴마다 에이전트가 실행됩니다. Knowledge Retrieval이 작업하는 동안 진행 표시에 **Retrieving knowledge...**가 나타날 수 있습니다.
+그러면 **Agents**에 에이전트의 설정 카드가 나타나고, 새 턴마다 에이전트가 실행됩니다. Knowledge Retrieval이 작업하는 동안 진행 표시에 **Retrieving knowledge…**가 나타날 수 있습니다.
 
 > **참고:** 이 에이전트들은 새 턴에서만 실행됩니다. 답변을 재생성할 때는 다시 실행되지 않습니다.
 

@@ -1,6 +1,6 @@
 {
   "language": "ru",
-  "sourceCommit": "6287063c98edbfb22fdf0953bd7a9a3820695d9e",
+  "sourceCommit": "84bdcddcf2de9cb9cb7bcf14391e1c3b150f18e6",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -74,7 +74,7 @@
     },
     {
       "path": "agents/knowledge-sources.md",
-      "sha256": "1b26f972670cb666b8e67c2c6e0e2ee0bac6a45ccd2c766b661a068228b48ef4",
+      "sha256": "ef68e8574666959a1bb1d9d2d7e631990bbcfa5ec38334d7fbf6ebd9c36c958a",
       "bytes": 13774
     },
     {
@@ -99,7 +99,7 @@
     },
     {
       "path": "appearance/card-css-theming.md",
-      "sha256": "cae676aaf570706ab01133e5a365ae62e3449cf6af888af75112dc15d0cdeec6",
+      "sha256": "c0f54ba04386e8bb34607135c0ba58913fff9249761fbfbc40eb99444cf415f4",
       "bytes": 27824
     },
     {
@@ -219,7 +219,7 @@
     },
     {
       "path": "chats/sending-and-streaming.md",
-      "sha256": "401315661b4ba2d0045cf16899772f83dedf76b0b2821bcd650c24be3e2e084b",
+      "sha256": "d0f26d85000e0ae10fb01c40ff7ba32b93a96be7c5f8d5909237fa942ffac227",
       "bytes": 32954
     },
     {
@@ -489,7 +489,7 @@
     },
     {
       "path": "game/game-assets.md",
-      "sha256": "ba6070049c80c975e6e42f5dde0b84ec4bdc71b998657e11f62351b0cad10d18",
+      "sha256": "452d6ac50ca77ef6da3406c67207933ee4fb74455c9fad172411dfe5d6bb6ad9",
       "bytes": 25743
     },
     {

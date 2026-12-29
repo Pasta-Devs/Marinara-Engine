@@ -32,7 +32,7 @@ Antes de começar: instale o agente pelo **Agent Organizer** (organizador de age
 4. Abra o grupo **Writer Agents** e escolha **Knowledge Retrieval** ou **Knowledge Router**.
 5. Na janela de configuração, escolha as fontes (veja abaixo).
 
-O cartão de configurações do agente aparece então em **Agents**, e ele roda a cada novo turno. Enquanto o Knowledge Retrieval trabalha, o indicador de progresso pode mostrar **Retrieving knowledge...**.
+O cartão de configurações do agente aparece então em **Agents**, e ele roda a cada novo turno. Enquanto o Knowledge Retrieval trabalha, o indicador de progresso pode mostrar **Retrieving knowledge…**.
 
 > **Observação:** esses agentes rodam só em turnos novos. Eles não rodam de novo quando você regenera uma resposta.
 
