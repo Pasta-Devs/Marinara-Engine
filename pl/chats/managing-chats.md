@@ -53,8 +53,6 @@ Usunięcie jest nieodwracalne. Zatrzymuje też odpowiedź, która wciąż się p
 
 Jeśli czat ma kilka gałęzi, okno podaje ich liczbę i oferuje **Delete This Branch Only** (usunięcie tylko tej gałęzi) albo **Delete All N branches** (usunięcie wszystkich N gałęzi). Zarządzanie gałęziami bez usuwania czatu opisuje sekcja [Usuwanie gałęzi](branches.md#delete-a-branch).
 
-O tych oknach decyduje ustawienie całej aplikacji **Confirm before deleting** (potwierdzanie przed usunięciem). Domyślnie jest włączone. Znajdziesz je w **Settings → General** (ustawienia, ogólne).
-
 ## Foldery czatów
 
 Foldery grupują czaty w obrębie jednej zakładki trybu.

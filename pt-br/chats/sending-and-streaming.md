@@ -130,7 +130,7 @@ O streaming mostra a resposta palavra por palavra, em vez de tudo de uma vez. Es
 
 | Configuração | Padrão | O que faz |
 | --- | --- | --- |
-| **Enable streaming** | Ligado | Mostra a resposta enquanto ela é escrita. Quando está desligado, a resposta inteira aparece quando o modelo termina. |
+| **Stream responses** | Ligado | Mostra a resposta enquanto ela é escrita. Quando está desligado, a resposta inteira aparece quando o modelo termina. |
 | **Streaming speed** | 50 | Controle deslizante de 1 a 100. Um valor menor dá um efeito de máquina de escrever mais lento. Ele não muda a velocidade com que o modelo escreve. |
 | **Trim incomplete sentences from the response** | Desligado | Remove uma última frase inacabada antes de a resposta ser salva. Respostas completas e finais em formato de comando ficam como estão. |
 

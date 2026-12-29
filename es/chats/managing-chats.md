@@ -54,8 +54,6 @@ Eliminar es permanente. También detiene cualquier respuesta que aún se esté e
 
 Si el chat tiene varias ramas, el cuadro de diálogo dice cuántas hay y ofrece **Delete This Branch Only** (Eliminar solo esta rama) o **Delete All N branches** (Eliminar las N ramas). Para gestionar las ramas sin eliminar el chat, consulta [Eliminar una rama](branches.md#delete-a-branch).
 
-El ajuste de toda la app **Confirm before deleting** (Confirmar antes de eliminar) controla estos cuadros de diálogo. Está activado de forma predeterminada. Lo encontrarás en **Settings → General** (Configuración → General).
-
 ## Carpetas de chat
 
 Las carpetas agrupan chats dentro de una pestaña de modo.

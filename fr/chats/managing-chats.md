@@ -54,8 +54,6 @@ La suppression est définitive. Elle interrompt aussi toute réponse encore en c
 
 Si le chat a plusieurs branches, la boîte de dialogue en indique le nombre et propose **Supprimer uniquement cette branche** ou **Delete All N branches**. Pour gérer les branches sans supprimer le chat, voir [Supprimer une branche](branches.md#delete-a-branch).
 
-Le réglage global de l'application **Confirm before deleting** (confirmer avant de supprimer) contrôle ces boîtes de dialogue. Il est activé par défaut. Il se trouve dans **Settings → General** (Paramètres → Général).
-
 ## Les dossiers de chat
 
 Les dossiers regroupent des chats à l'intérieur d'un onglet de mode.

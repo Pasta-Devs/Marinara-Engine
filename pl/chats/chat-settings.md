@@ -109,7 +109,7 @@ Profil ustawień to zapisany zestaw ustawień czatu, który da się zastosować 
 
 Te przyciski są na pasku tytułu.
 
-- **Help** (**?**) pokazuje etykiety objaśniające kontrolki czatu. Na telefonie najpierw zamyka Chat Settings. Aby go ukryć, włącz **Settings → General → App Behavior → Hide chat Help button** (ustawienia, ogólne, zachowanie aplikacji, ukrycie przycisku pomocy czatu).
+- **Help** (**?**) pokazuje etykiety objaśniające kontrolki czatu. Na telefonie najpierw zamyka Chat Settings. Aby go ukryć, wyłącz **Settings → General → App Behavior → Chat Help button** (ustawienia, ogólne, zachowanie aplikacji, przycisk pomocy czatu).
 - **Reset View** (okrągła strzałka) prosi o potwierdzenie, a następnie przywraca początkowy układ tego czatu. Zobacz [Każdy czat zachowuje własny układ](windows-and-layouts.md#each-chat-keeps-its-own-layout).
 - **Favorite layout** (gwiazdka) zapisuje ten układ dla nowych czatów. Zobacz [Wybieranie układu dla nowych czatów](windows-and-layouts.md#choose-a-layout-for-new-chats).
 - **Tracker Panel** (panel trackerów, kość) włącza lub wyłącza panel w czacie Roleplay korzystającym z agentów lub funkcji Advanced Memory. Na komputerze panel otwiera się obok czatu. Na telefonie lub tablecie otwiera go przesuwany przycisk. Zmienia też ustawienie Tracker Panel w **Settings → Appearance** (ustawienia, wygląd).

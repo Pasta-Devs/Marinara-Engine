@@ -54,8 +54,6 @@ Löschen ist endgültig. Es stoppt außerdem eine Antwort, die für diesen Chat 
 
 Hat der Chat mehrere Verzweigungen, nennt das Dialogfenster die Anzahl und bietet **Nur diese Verzweigung löschen** oder **Alle N Verzweigungen löschen** an. Um Verzweigungen zu verwalten, ohne den Chat zu löschen, siehe [Eine Verzweigung löschen](branches.md#delete-a-branch).
 
-Die appweite Einstellung **Confirm before deleting** (Vor dem Löschen nachfragen) steuert diese Dialogfenster. Sie ist standardmäßig an. Du findest sie unter **Settings → General**.
-
 ## Chat-Ordner
 
 Ordner gruppieren Chats innerhalb eines Modus-Tabs.

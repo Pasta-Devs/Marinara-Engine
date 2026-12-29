@@ -65,7 +65,7 @@ Se o dispositivo pedir movimento reduzido, as duas animações são puladas.
 - **Lado da barra lateral** posiciona a barra lateral à **Direita** (o padrão) ou à **Esquerda** da janela. Com **Esquerda**, a barra superior se inverte: **Chats** e os botões dos painéis vão para a esquerda, e **Início** vai para a direita. Em celulares e tablets, a barra superior também se inverte: em um celular na vertical, o botão **Mais** vai para a esquerda e o menu dele abre a partir desse lado. Os painéis continuam abrindo em tela cheia.
 - **Compact app header** (cabeçalho compacto do aplicativo) coloca a barra superior e as abas de **Home** na mesma linha. Aplicativos fixados têm prioridade quando falta espaço.
 - **Full-width top bar** (barra superior de largura total) coloca a barra lateral do computador e as janelas encaixadas abaixo da barra superior, para que os botões dela fiquem no lugar.
-- **Disable seasonal Engine themes** (desativar temas sazonais do ME) desativa as decorações de feriados e as trocas automáticas de Mari. Não muda quando as Maris de feriados são desbloqueadas.
+- **Seasonal themes** (temas sazonais, ativado por padrão) coloca decorações e troca de Mari nos feriados. As Maris de feriados são desbloqueadas nos mesmos dias, mesmo quando ele está desativado.
 - **Chat Settings in the top bar** (configurações do chat na barra superior, desativado por padrão) move o botão **Chat Settings** para a barra superior, ao lado de **More** (mais), em celulares e janelas com menos de 768 pixels de largura. Funciona em todos os modos de chat. Em janelas mais largas, o botão continua flutuando sobre o chat.
 
 ### App icon

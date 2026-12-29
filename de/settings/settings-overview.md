@@ -42,7 +42,7 @@ Jeder Abschnitt des Tabs **General** liegt unter **Settings → General**.
 
 | Abschnitt | Was er steuert |
 | --- | --- |
-| **App Behavior** | Sprache, Löschschutz und Schalter zum Ein- und Ausblenden. Siehe [App Behavior](#app-behavior). |
+| **App Behavior** | Sprache, die Schaltfläche **Help** im Chat, Errungenschaften und der **Music Player**. Siehe [App Behavior](#app-behavior). |
 | **Notifications** | Benachrichtigungstöne, Benachrichtigungen im Browser und unter Android sowie Push-Benachrichtigungen über ntfy. Siehe [Notifications](#notifications). |
 | **Responses** | Streaming, Kürzen und **Messages per page**. Siehe [Nachrichten senden und streamen](../chats/sending-and-streaming.md). |
 | **Input & Editing** | **Send on Enter**, **Quick replies**, Tastenkürzel für Swipes und Bearbeiten. Siehe [Input & Editing](#input-and-editing). |
@@ -54,8 +54,7 @@ Jeder Abschnitt des Tabs **General** liegt unter **Settings → General**.
 | --- | --- |
 | **Language** | Legt die Sprache der Oberfläche fest. Sie ändert keine Prompts ans Modell und keinen Chat-Inhalt. Noch nicht übersetzter Text erscheint auf Englisch. Arabisch nutzt ein Layout von rechts nach links. Eine neue Installation fragt zuerst nach der Sprache. Standard: Englisch. |
 | **Documentation Language** | Legt die Sprache der eingebauten Anleitungen fest. Siehe unten. Standard: Englisch. |
-| **Confirm before deleting** | Fragt nach, bevor Marinara einen Chat, einen Charakter oder ein anderes Element endgültig löscht. Standard: an. |
-| **Hide chat Help button** | Blendet die Schaltfläche **Help** in Conversation-, Roleplay- und Game-Chats aus. Standard: aus. |
+| **Chat Help button** | Zeigt die Schaltfläche **Help** in Conversation-, Roleplay- und Game-Chats. Standard: an. |
 | **Show Android status bar** | Lässt Uhrzeit, Akkustand und Benachrichtigungssymbole über Marinara sichtbar. Wirkt nur in der Android-App. Standard: aus. |
 | **Achievements** | Zählt Errungenschaften, zeigt Hinweise zur Freischaltung sowie das Lesezeichen und das Widget auf dem Home-Bildschirm. Siehe [Errungenschaften](../home/achievements.md). Standard: an. |
 | **Music Player** | Zeigt den kompakten Music Player. Er braucht den Agenten **Music DJ** unter **Agents → Agent Organizer** und bleibt ausgegraut, bis du ihn installierst. Siehe [Musik](../media/music.md). Standard: an. |
@@ -121,7 +120,7 @@ Diese Einstellungen findest du unter **Settings → General → Input & Editing*
 | **Up arrow edits last message** | Pfeil nach oben bei leerer Eingabe bearbeitet deine letzte Nachricht. |
 | **Doppelklick bearbeitet Nachrichten** | Ein Doppelklick auf eine Roleplay-Nachricht öffnet sie zum Bearbeiten. |
 
-Der Abschnitt **Responses** hat **Enable streaming**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (standardmäßig an) und **Messages per page**. Siehe [Nachrichten senden und streamen](../chats/sending-and-streaming.md). Zu den Nachrichtenaktionen siehe [Nachrichtenaktionen](../chats/messages.md).
+Der Abschnitt **Responses** hat **Stream responses**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (standardmäßig an) und **Messages per page**. Siehe [Nachrichten senden und streamen](../chats/sending-and-streaming.md). Zu den Nachrichtenaktionen siehe [Nachrichtenaktionen](../chats/messages.md).
 
 ### Text Rules
 

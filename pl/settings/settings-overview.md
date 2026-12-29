@@ -44,7 +44,7 @@ Każda sekcja zakładki **General** leży w **Settings → General**.
 
 | Sekcja | Co kontroluje |
 | --- | --- |
-| **App Behavior** | Język, potwierdzanie usuwania i przełączniki widoczności. Zobacz [App Behavior](#app-behavior). |
+| **App Behavior** | Język, przycisk **Help** w czacie, osiągnięcia i **Music Player**. Zobacz [App Behavior](#app-behavior). |
 | **Notifications** | Dźwięki powiadomień, powiadomienia w przeglądarce i na Androidzie oraz powiadomienia push przez usługę ntfy. Zobacz [Notifications](#notifications). |
 | **Responses** | Streaming, przycinanie i **Messages per page**. Zobacz [Wysyłanie wiadomości i streaming](../chats/sending-and-streaming.md). |
 | **Input & Editing** | **Send on Enter**, **Quick replies**, skróty swipe'ów i edycji. Zobacz [Input and Editing](#input-and-editing). |
@@ -56,8 +56,7 @@ Każda sekcja zakładki **General** leży w **Settings → General**.
 | --- | --- |
 | **Language** (język) | Ustawia język interfejsu. Nie zmienia promptów modelu ani treści czatów. Tekst, który nie został jeszcze przetłumaczony, pokazuje się po angielsku. Arabski używa układu od prawej do lewej. Nowa instalacja najpierw pyta o język. Domyślnie: English. |
 | **Documentation Language** (język dokumentacji) | Ustawia język wbudowanych przewodników. Zobacz niżej. Domyślnie: English. |
-| **Confirm before deleting** (potwierdzaj przed usunięciem) | Pyta, zanim aplikacja trwale usunie czat, postać lub inny element. Domyślnie: włączone. |
-| **Hide chat Help button** (ukryj przycisk Help w czacie) | Ukrywa przycisk **Help** w czatach Conversation, Roleplay i Game. Domyślnie: wyłączone. |
+| **Chat Help button** (przycisk pomocy czatu) | Pokazuje przycisk **Help** w czatach Conversation, Roleplay i Game. Domyślnie: włączone. |
 | **Show Android status bar** (pokaż pasek stanu Androida) | Zostawia widoczne nad aplikacją godzinę, baterię i ikony powiadomień. Działa tylko w aplikacji na Androida. Domyślnie: wyłączone. |
 | **Achievements** (osiągnięcia) | Śledzi osiągnięcia, pokazuje powiadomienia o odblokowaniu oraz zakładkę i widget na ekranie głównym. Zobacz [Osiągnięcia](../home/achievements.md). Domyślnie: włączone. |
 | **Music Player** (odtwarzacz muzyki) | Pokazuje kompaktowy odtwarzacz muzyki. Wymaga agenta **Music DJ** z sekcji **Agents → Agent Organizer** i pozostaje wyszarzony, dopóki go nie zainstalujesz. Zobacz [Music DJ: Spotify, YouTube i muzyka lokalna](../media/music.md). Domyślnie: włączone. |
@@ -121,7 +120,7 @@ Ustawienia w **Settings → General → Input & Editing**:
 | **Up arrow edits last message** (strzałka w górę edytuje ostatnią wiadomość) | Naciśnij strzałkę w górę w pustym polu wpisywania, aby edytować swoją ostatnią wiadomość. |
 | **Double-click edits messages in Roleplay** (Podwójne kliknięcie edytuje wiadomości) | Kliknij dwukrotnie wiadomość Roleplay, żeby ją edytować. |
 
-Sekcja **Responses** zawiera **Enable streaming**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (domyślnie włączone) i **Messages per page**. Zobacz [Wysyłanie wiadomości i streaming](../chats/sending-and-streaming.md). O działaniach na wiadomościach przeczytasz w [Działania na wiadomości: edycja, usuwanie, swipe'y, ponowne generowanie](../chats/messages.md).
+Sekcja **Responses** zawiera **Stream responses**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (domyślnie włączone) i **Messages per page**. Zobacz [Wysyłanie wiadomości i streaming](../chats/sending-and-streaming.md). O działaniach na wiadomościach przeczytasz w [Działania na wiadomości: edycja, usuwanie, swipe'y, ponowne generowanie](../chats/messages.md).
 
 ### Text Rules
 

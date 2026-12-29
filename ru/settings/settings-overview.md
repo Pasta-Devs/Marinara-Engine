@@ -42,7 +42,7 @@
 
 | Раздел | Чем управляет |
 | --- | --- |
-| **App Behavior** | Язык, подтверждение удаления, переключатели показа и скрытия. См. [App Behavior](#app-behavior). |
+| **App Behavior** | Язык, кнопка **Help** в чате, достижения и **Music Player**. См. [App Behavior](#app-behavior). |
 | **Notifications** | Звуки уведомлений, уведомления браузера и Android, а также push-уведомления через ntfy. См. [Notifications](#notifications). |
 | **Responses** | Стриминг, обрезка и **Messages per page**. См. [Отправка сообщений и стриминг](../chats/sending-and-streaming.md). |
 | **Input & Editing** | **Send on Enter**, **Quick replies**, быстрые действия для свайпов и правки. См. [Input and Editing](#input-and-editing). |
@@ -54,8 +54,7 @@
 | --- | --- |
 | **Language** | Задает язык интерфейса. Не меняет промпты для модели и содержимое чата. Непереведенный текст показывается по-английски. Арабский использует расположение справа налево. Новая установка сначала спрашивает язык. По умолчанию: английский. |
 | **Documentation Language** | Задает язык встроенных руководств. См. ниже. По умолчанию: английский. |
-| **Confirm before deleting** | Спрашивает подтверждение, прежде чем Marinara окончательно удалит чат, персонажа или другой элемент. По умолчанию: включено. |
-| **Hide chat Help button** | Скрывает кнопку **Help** в чатах Conversation, Roleplay и Game. По умолчанию: выключено. |
+| **Chat Help button** | Показывает кнопку **Help** в чатах Conversation, Roleplay и Game. По умолчанию: включено. |
 | **Show Android status bar** | Оставляет время, заряд и значки уведомлений видимыми над Marinara. Работает только в приложении для Android. По умолчанию: выключено. |
 | **Achievements** | Отслеживает достижения, показывает сообщения о получении, закладку и виджет на главном экране. См. [Достижения](../home/achievements.md). По умолчанию: включено. |
 | **Music Player** | Показывает компактный проигрыватель Music Player. Нужен агент **Music DJ** из **Agents → Agent Organizer**, и пока вы его не установите, переключатель неактивен. См. [Music DJ: Spotify, YouTube и локальная музыка](../media/music.md). По умолчанию: включено. |
@@ -121,7 +120,7 @@
 | **Up arrow edits last message** | Нажмите Up Arrow в пустом поле, чтобы править последнее сообщение. |
 | **Двойной щелчок редактирует сообщения** | Дважды нажмите на сообщение Roleplay, чтобы отредактировать его. |
 
-В разделе **Responses** есть **Enable streaming**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (по умолчанию включено) и **Messages per page**. См. [Отправка сообщений и стриминг](../chats/sending-and-streaming.md). О действиях с сообщениями см. [Действия с сообщением: редактирование, удаление, свайпы, повторная генерация](../chats/messages.md).
+В разделе **Responses** есть **Stream responses**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (по умолчанию включено) и **Messages per page**. См. [Отправка сообщений и стриминг](../chats/sending-and-streaming.md). О действиях с сообщениями см. [Действия с сообщением: редактирование, удаление, свайпы, повторная генерация](../chats/messages.md).
 
 ### Правила текста
 

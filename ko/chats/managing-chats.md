@@ -54,8 +54,6 @@ Marinara가 채팅을 만들고 엽니다. 그 옆에 **Chat Settings**(채팅 �
 
 채팅에 분기가 여러 개 있으면 창에 개수가 표시되고 **Delete This Branch Only**(이 분기만 삭제)와 **Delete All N branches** 중에서 고를 수 있습니다. 채팅을 삭제하지 않고 분기를 관리하려면 [분기 삭제하기](branches.md#delete-a-branch)를 참고하세요.
 
-이 확인 창은 앱 전체 설정인 **Confirm before deleting**(삭제 전 확인하기)이 제어합니다. 기본값은 켜짐입니다. **Settings → General**(설정 → 일반)에 있습니다.
-
 ## 채팅 폴더
 
 폴더는 한 모드 탭 안에서 채팅을 묶습니다.
