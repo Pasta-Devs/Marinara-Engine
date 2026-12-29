@@ -94,19 +94,25 @@ try {
   if (originalTimeZone === undefined) delete process.env.TZ;
   else process.env.TZ = originalTimeZone;
 }
-// Only DeepSeek's own address has these hours.
-for (const [provider, baseUrl, official] of [
+// Only DeepSeek's own address has these hours, and not with a Bifrost key, which only the server can see.
+for (const [provider, baseUrl, official, apiKey] of [
   ["deepseek", "", true],
   ["deepseek", "https://api.deepseek.com/v1", true],
   ["custom", "https://API.deepseek.com/v1", true],
   ["deepseek", "https://proxy.example/v1", false],
   ["deepseek", "https://api.deepseek.com.example/v1", false],
+  ["deepseek", "", false, "sk-bf-x"],
   ["custom", "", false],
   ["custom", "http://127.0.0.1:4000/v1", false],
   ["openrouter", "https://openrouter.ai/api/v1", false],
   ["nanogpt", "", false],
 ] as const) {
-  assert.equal(isDeepSeekApi({ provider, baseUrl }), official, `${provider} at ${baseUrl || "its default address"}`);
+  const balanceSource = connectionBalanceSource({ provider, baseUrl, apiKey });
+  assert.equal(
+    isDeepSeekApi({ balanceSource, baseUrl }),
+    official,
+    `${provider} at ${baseUrl || "its default address"}`,
+  );
 }
 
 // ── LinkAPI prices ──

@@ -66,9 +66,10 @@ export const DEEPSEEK_PEAK_HOURS = {
 } as const;
 
 /** The Connection talks to DeepSeek itself. Its hours do not apply at a custom address or another service. */
-export const isDeepSeekApi = (row: { provider: string; baseUrl?: string | null }) =>
-  connectionBalanceSource(row) === "deepseek" &&
-  hostOf(row.baseUrl?.trim() || UPSTREAM_BALANCE_TARGETS.deepseek?.baseUrl) === UPSTREAM_BALANCE_TARGETS.deepseek?.host;
+export const isDeepSeekApi = (account: { balanceSource: ConnectionBalanceSource | null; baseUrl: string }) =>
+  account.balanceSource === "deepseek" &&
+  hostOf(account.baseUrl.trim() || UPSTREAM_BALANCE_TARGETS.deepseek?.baseUrl) ===
+    UPSTREAM_BALANCE_TARGETS.deepseek?.host;
 
 /** Whether DeepSeek charges half at `now`, and when that next changes. */
 export function deepSeekPriceAt(now: Date): { half: boolean; until: Date } {
