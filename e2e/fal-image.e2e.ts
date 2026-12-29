@@ -60,7 +60,10 @@ test("fal.ai selection saves its endpoint and exposes a free configuration check
     expect(saved.imageService).toBe("fal");
     expect(saved.baseUrl).toBe("https://fal.run");
     const models = await (await request.get(`/api/connections/${id}/models`)).json();
-    expect(models.models.map((model: { id: string }) => model.id)).toEqual(["fal-ai/flux/schnell", "fal-ai/flux/dev"]);
+    // The list grows with new models, so only the first two are named here.
+    expect(models.models.map((model: { id: string }) => model.id)).toEqual(
+      expect.arrayContaining(["fal-ai/flux/schnell", "fal-ai/flux/dev"]),
+    );
 
     // The free check only reads the configuration; Test Image is the one that spends credits.
     await page.evaluate(async (accountId) => {
