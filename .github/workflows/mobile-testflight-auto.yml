@@ -105,7 +105,8 @@ jobs:
     name: start-upload
     needs: wait
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # The decision, and up to six minutes for GitHub to list the upload it started.
+    timeout-minutes: 15
     # One decision at a time across both branches, and each keeps its place (without `max` a new one cancels it).
     concurrency:
       group: testflight-after-merges-decide

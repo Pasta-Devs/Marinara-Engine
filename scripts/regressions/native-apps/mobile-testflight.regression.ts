@@ -149,13 +149,15 @@ function github({
   uploads = [] as object[],
   sent = ["success"],
   branch = "staging",
+  lists = true,
 } = {}) {
   const calls: string[] = [];
   const pauses: number[] = [];
   const api = async (path: string, body?: { ref: string }) => {
     const call = body ? `POST ${path} ${JSON.stringify(body)}` : path;
     calls.push(call);
-    if (path.endsWith("/dispatches")) uploads.push(upload({ head_sha: COMMIT, status: "queued", conclusion: null }));
+    if (path.endsWith("/dispatches") && lists)
+      uploads.push(upload({ head_sha: COMMIT, status: "queued", conclusion: null }));
     if (fail(call, calls.filter((made) => made === call).length)) throw new Error("GitHub answered 502");
     if (path.startsWith("/git/ref/heads/")) return { object: { sha: COMMIT } };
     if (path.startsWith("/actions/workflows/mobile-testflight.yml/runs?")) return { workflow_runs: uploads };
@@ -444,6 +446,14 @@ await runNamedCases([
       assert.deepEqual(good.dispatches(), [start]);
       // GitHub listed the new upload at once, so the next decision counts it and nothing waited.
       assert.deepEqual(good.pauses, []);
+      // An upload GitHub does not list holds the decision six minutes, and is said with a warning, never sent twice.
+      const unlisted = github({ lists: false });
+      const said = await unlisted.run();
+      assert.equal(said.start, true);
+      assert.equal(said.warn, true);
+      assert.match(said.reason, /did not list it after 6 minutes/u);
+      assert.equal(unlisted.pauses.length, 72);
+      assert.deepEqual(unlisted.dispatches(), [start]);
       const lost = github({ fail: (call) => call === start });
       await lost.run();
       assert.deepEqual(lost.dispatches(), [start]);

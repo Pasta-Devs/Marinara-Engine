@@ -728,11 +728,32 @@ final class ChannelBundles {
         String time = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(new Date());
         File backup = new File(context.getFilesDir(), "engine/backups/before-" + manifest.channel + "-" + time);
         File partial = new File(backup.getPath() + ".partial");
-        removeAll(partial);
-        copyAll(data, partial);
-        if (!partial.renameTo(backup)) throw new IOException("The backup could not be moved into place");
+        removePartialBackups();
+        copying = true;
+        try {
+            copyAll(data, partial);
+            if (!partial.renameTo(backup)) throw new IOException("The backup could not be moved into place");
+        } catch (IOException | RuntimeException e) {
+            // A full phone stops the copy: what was copied goes, so that the space is there for the next try.
+            removeAll(partial);
+            throw e;
+        } finally {
+            copying = false;
+        }
         backedUp(pending);
         Log.i(TAG, "The data was copied to " + backup + " before the first start of the " + manifest.channel + " bundle");
+    }
+
+    /** A backup is being copied: the cleanup after a start leaves its .partial folder alone. */
+    private static volatile boolean copying;
+
+    /** Deletes the copies that a stopped backup left in files/engine/backups (the app ended during the copy). */
+    static void removePartialBackups() {
+        File[] all = new File(context.getFilesDir(), "engine/backups").listFiles();
+        if (all == null) return;
+        for (File folder : all) {
+            if (folder.getName().startsWith("before-") && folder.getName().endsWith(".partial")) removeAll(folder);
+        }
     }
 
     private static synchronized void backedUp(String pending) {
@@ -746,6 +767,7 @@ final class ChannelBundles {
 
     /** Deletes every bundle but the one that runs and the one that waits. Returns the bytes freed. */
     static synchronized long removeOthers() {
+        if (!copying) removePartialBackups();
         String active = settings().getString(ACTIVE, null);
         String pending = settings().getString(PENDING, null);
         File[] all = root().listFiles();

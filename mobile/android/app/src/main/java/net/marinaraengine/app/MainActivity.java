@@ -30,6 +30,8 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
     /** Cores still writing their saves before they go, in this process, and the start that waits for them. UI thread. */
     private static int stopping;
     private static Runnable afterStopping;
+    /** The switch of channel that waits for the core to stop (restartForChannel), kept apart from afterStopping. */
+    private static Runnable channelRestart;
 
     private CoreView core;
     /** What the core does once the person has left the app. */
@@ -137,8 +139,16 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
         stopping += 1;
         stopped.destroy(() -> {
             stopping -= 1;
+            if (stopping != 0) return;
+            // A switch of channel goes first: a core start that waits (an activity made again) waits for its backup.
+            Runnable restart = channelRestart;
+            if (restart != null) {
+                channelRestart = null;
+                restart.run();
+                return;
+            }
             Runnable next = afterStopping;
-            if (stopping == 0 && next != null) {
+            if (next != null) {
                 afterStopping = null;
                 next.run();
             }
@@ -182,8 +192,9 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
             );
             backup.start();
         };
+        // Not in afterStopping: an activity made again while the core stops (a turn of the phone) replaces that one.
         if (stopping == 0) restart.run();
-        else afterStopping = restart;
+        else channelRestart = restart;
     }
 
     /**
