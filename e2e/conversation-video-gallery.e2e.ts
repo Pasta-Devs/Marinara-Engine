@@ -190,7 +190,7 @@ for (const mode of ["roleplay", "game"] as const) {
       };
       // Neither the chat nor the Video job has a model: the message says what is missing and nothing is sent.
       await (await animate()).click({ force: true });
-      await expect(page.getByText(/^Choose a (?:scene video provider|Video generation connection)/)).toBeVisible();
+      await expect(page.getByText(/^Choose a (?:scene video provider|video generation connection)/)).toBeVisible();
       expect(asked).toEqual([]);
 
       connections = [

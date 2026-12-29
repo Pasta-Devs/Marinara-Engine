@@ -230,7 +230,7 @@ for (const theme of ONE_THEME) {
         const save = wizard.getByRole("button", { name: "Save as default", exact: true });
         await expect(save).toBeVisible();
         if (mode === "roleplay") {
-          const profile = wizard.getByRole("button", { name: /^(Use a )?Profile$/ });
+          const profile = wizard.getByRole("button", { name: /^(?:Use a profile|Profile)$/ });
           await expect(profile).toBeVisible();
           const a = await save.boundingBox();
           const b = await profile.boundingBox();
