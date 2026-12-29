@@ -483,7 +483,7 @@ app.on("browser-window-created", (_event, window) => {
   const contents = window.webContents;
   const send = contents.executeJavaScript.bind(contents);
   contents.executeJavaScript = (code, ...rest) => {
-    const shown = /\\((\\d[\\d,]*) of [\\d,]+ files\\)/u.exec(code);
+    const shown = /Files: (\\d[\\d,]*) of [\\d,]+/u.exec(code);
     const copied = shown ? Number(shown[1].replaceAll(",", "")) : 0;
     if (!cancelled && copied >= 20) {
       cancelled = true;
