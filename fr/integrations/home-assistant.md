@@ -29,6 +29,7 @@ L'intégration se connecte sans nom d'utilisateur ni mot de passe, et le formula
 
 - Même machine : la connexion fonctionne telle quelle.
 - Autre appareil : Marinara la bloque par défaut. Ajoute l'adresse IP de cet appareil (le numéro qui l'identifie sur ton réseau) à `IP_ALLOWLIST` dans `.env`. Sur un réseau domestique entièrement fiable, tu peux à la place définir `ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK=true`.
+- Autre appareil : créer et modifier les outils demande aussi le secret d'administration de Marinara, un second mot de passe pour les actions risquées. [Crée le secret d'administration](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) et saisis-le dans **Admin Secret** quand tu configures l'intégration.
 - Si Marinara utilise `BASIC_AUTH_USER` et `BASIC_AUTH_PASS` (la connexion par identifiant), l'intégration ne peut pas se connecter. Elle ne fonctionne alors que depuis la même machine ou depuis un appareil listé dans `IP_ALLOWLIST`.
 
 Voir [Accès à distance](../REMOTE_ACCESS.md) pour savoir quelle option choisir.
@@ -48,7 +49,7 @@ Voir [Accès à distance](../REMOTE_ACCESS.md) pour savoir quelle option choisir
 
 1. Va dans **Settings → Devices & Services** (Paramètres → Appareils et services) et clique sur **Add Integration**.
 2. Cherche **Marinara Engine**.
-3. Saisis le **Host** et le **Port** où tourne Marinara. Par défaut : `localhost` et `7860`.
+3. Saisis le **Host** et le **Port** où tourne Marinara. Par défaut : `localhost` et `7860`. Si Home Assistant tourne sur un autre appareil, saisis aussi l'**Admin Secret**.
 4. Clique sur **Submit**.
 
 Si ça n'a pas marché : Home Assistant affiche une erreur quand il n'arrive pas à joindre Marinara. Voir [Dépannage](#troubleshooting).
@@ -74,10 +75,11 @@ Si rien ne se passe, vérifie que `WEBHOOK_LOCAL_URLS_ENABLED=true` est bien dé
 
 ## Choisir les outils que l'IA peut utiliser
 
-Les outils sont répartis en huit catégories. Pour choisir celles que Marinara peut utiliser, ouvre **Settings → Devices & Services**, clique sur **Marinara Engine**, puis sur **Configure**. Deux options s'affichent :
+Les outils sont répartis en huit catégories. Pour choisir celles que Marinara peut utiliser, ouvre **Settings → Devices & Services**, clique sur **Marinara Engine**, puis sur **Configure**. Trois options s'affichent :
 
 - **Primary Chat** (chat principal) : le chat visé par défaut par les services Home Assistant.
 - **Exposed Tool Categories** (catégories d'outils exposées) : les catégories que Marinara peut utiliser.
+- **Admin Secret** (secret d'administration) : le secret d'administration de Marinara. Il ne sert que si Home Assistant tourne sur un autre appareil. Vide le champ pour le retirer.
 
 | Catégorie | Par défaut | Outils |
 | --- | --- | --- |
@@ -92,7 +94,7 @@ Les outils sont répartis en huit catégories. Pour choisir celles que Marinara 
 
 > **Avertissement :** **Generic Service Calls (Advanced)** permet à l'IA d'appeler n'importe quel service Home Assistant. **Locks** lui permet de verrouiller et de déverrouiller les portes. Les deux sont désactivées par défaut. Ne les active que si tu le souhaites.
 
-Appuie sur **Marinara Sync HA Tools**, ou redémarre Home Assistant, puis consulte l'onglet **Tools** du panneau Presets.
+La plupart des outils acceptent un appareil ou un nom de pièce. Avec un nom de pièce, l'outil agit sur tous les appareils correspondants de cette pièce. Les changements de catégories ou de secret d'administration prennent effet après un appui sur **Marinara Sync HA Tools** ou un redémarrage de Home Assistant.
 
 ## Entités dans Home Assistant
 
@@ -111,7 +113,7 @@ L'intégration interroge Marinara toutes les 30 secondes pour repérer les nouve
 
 ### Resynchroniser après un changement de réglages
 
-Appuie sur **Marinara Sync HA Tools**, ou redémarre Home Assistant, puis consulte l'onglet **Tools** du panneau Presets.
+Appuie sur **Marinara Sync HA Tools** sur la page de l'appareil **Marinara Engine**. L'intégration met à jour les outils existants sur place, reconstruit l'agent **Home Assistant** si tu l'as supprimé, et désactive (sans les supprimer) les outils dont tu as coupé la catégorie. Ne modifie pas à la main les outils Home Assistant dans Marinara. La prochaine synchronisation écrase tes modifications et réactive les outils.
 
 ## Piloter Marinara depuis les automatisations
 
@@ -162,9 +164,11 @@ L'appel du webhook est probablement bloqué. Ajoute `WEBHOOK_LOCAL_URLS_ENABLED=
 
 Appuie sur **Marinara Sync HA Tools**, ou redémarre Home Assistant, puis consulte l'onglet **Tools** du panneau Presets.
 
+Si Home Assistant tourne sur un autre appareil, Marinara refuse les outils sans le bon secret d'administration. **Settings → System → Repairs** dans Home Assistant affiche alors la réponse de Marinara. Clique sur **Configure** pour l'intégration, saisis le secret dans **Admin Secret** et appuie de nouveau sur **Marinara Sync HA Tools**.
+
 ### L'agent Home Assistant n'est pas dans mon chat
 
-Appuie sur **Marinara Sync HA Tools**, ou redémarre Home Assistant, puis consulte l'onglet **Tools** du panneau Presets.
+Vérifie que l'agent existe dans Marinara, sous Agents. S'il manque, appuie sur **Marinara Sync HA Tools** pour le reconstruire. Ajoute-le ensuite dans **Chat Settings → Agents**.
 
 ### Retrouver l'adresse du webhook à la main
 
