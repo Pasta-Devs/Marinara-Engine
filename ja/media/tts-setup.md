@@ -20,7 +20,8 @@ Text to speech (TTS)は、チャットのメッセージとゲームの語りを
 
 音声を生成するサービスは、次の中から選べます。
 
-- **OpenAI-compatible**: OpenAI、またはOpenAIのTTS形式に合わせた任意のサーバー。
+- **OpenAI-compatible**: OpenAIのTTS形式に合わせた任意のサーバー。OpenAIそのものも、2027年1月6日までは使えます。
+- **OpenRouter**、**Mistral**、**NanoGPT**: すでにチャットで使っているアカウントで、読み上げもできます。使える声は、サービスとモデルによって異なります。
 - **ElevenLabs**: ElevenLabsの音声サービス。
 - **PocketTTS**: 自分のコンピューターで動かす無料の音声サーバー。
 - **xAI Voice**: xAIの音声サービス。
@@ -45,6 +46,8 @@ Marinaraはアカウントのアドレス、キー、モデル、**Request timeo
 
 選んだアカウントが削除されたり利用できなくなったりすると、行に**The voice account is missing**と表示され、別のモデルを選ぶまで読み上げは行われません。Marinaraが自動で切り替えることはありません。
 
+<a id="set-the-address-key-and-model"></a>
+
 ## アドレス、キー、モデルを設定する
 
 **Add account**(アカウントの追加)ウィンドウで求められるのはキーかアドレスだけです。後で変更するには、**Connections**(接続)でアカウントの**⋯**をクリックし、**Edit account**(アカウントの編集)を開きます。
@@ -59,6 +62,8 @@ Marinaraはアカウントのアドレス、キー、モデル、**Request timeo
 | ElevenLabs | `https://api.elevenlabs.io` | `eleven_multilingual_v2` | なし、自分で選ぶ必要があります |
 | PocketTTS | `http://localhost:8000` | `pocket-tts` | `alba` |
 | xAI Voice | `https://api.x.ai/v1` | `grok-tts` | `eve` |
+
+> **Note:** OpenAIは2027年1月6日に`tts-1`、`tts-1-hd`、`gpt-4o-mini-tts`の提供を終了し、この形式で使えるほかのモデルは用意していません。OpenAIを直接使って読み上げている場合は、それまでに別の音声サービスを選んでください。自分で動かすサーバーには影響がなく、`tts-1`という名前もそのまま使えます。[OpenAIの提供終了日](https://developers.openai.com/api/docs/deprecations)を参照してください。
 
 **ElevenLabs**の場合、**Model**の一覧には、自分のアカウントで使える読み上げモデルが読み込まれます。通常の読み上げモデルを選んでください。IDに`ttv`を含むモデルは音声デザイン用で、テキストを読み上げられません。選ぶと、読み上げモデルを使うように促すエラーが出て、再生に失敗します。
 
@@ -98,7 +103,9 @@ Audioアカウントには固有の**Request timeout (seconds)**があり、モ�
 
 ### 全員で1つの声を使う
 
-声は**Shared voice**(共通の声)で選びます。サービスの実際の声の一覧を読み込むには、**Refresh voices from provider**(プロバイダーから声を再読み込み)ボタン(円形の矢印アイコン)をクリックします。接続する前は、欄が空にならないよう、短い内蔵の一覧が表示されます。ElevenLabsには内蔵の一覧がありません。ElevenLabsまたはNanoGPTがエラーを返した場合、Marinaraはそのエラーを表示します。
+声は**Shared voice**(共通の声)で選びます。サービスの実際の声の一覧を読み込むには、**Refresh voices from provider**(プロバイダーから声を再読み込み)ボタン(円形の矢印アイコン)をクリックします。接続する前は、欄が空にならないよう、短い内蔵の一覧が表示されます。ElevenLabsには内蔵の一覧がありません。ElevenLabs、NanoGPT、OpenRouter、Mistralのいずれかがエラーを返した場合、Marinaraはそのエラーを表示します。
+
+Fish S3 Proなど、OpenRouterの一部のモデルには声の一覧がありません。その場合、Marinaraは声を指定せずに送り、モデル自身の声で読み上げられます。
 
 公式PocketTTSサーバーには声の一覧を返すエンドポイントがないため、Marinaraは内蔵の声を表示し、一覧の横に、別の内蔵の名前や対応する音声URLを入力できる欄を残します。互換ラッパーサーバーは、独自の一覧を返し、カスタムIDやパスを受け付けることができます。
 
@@ -151,7 +158,7 @@ ElevenLabsの声が1つも読み込まれない場合、声を選ぶ場所には
 
 ## 音声形式と速さ
 
-**Audio format**(音声形式)は**MP3**(デフォルト)、**WAV**、**PCM (converted to WAV for playback)**(再生時にWAVに変換)のいずれかです。MP3を生成できないローカルのサーバーではWAVかPCMを使ってください。ElevenLabsは常にMP3を使うため、この項目は表示されません。xAI Voiceでは表示されますが、効果はありません。xAIは常にMP3を返すからです。
+**Audio format**(音声形式)は**MP3**(デフォルト)、**WAV**、**PCM (converted to WAV for playback)**(再生時にWAVに変換)のいずれかです。MP3を生成できないローカルのサーバーではWAVかPCMを使ってください。ElevenLabsは常にMP3を使うため、この項目は表示されません。xAI Voiceでは表示されますが、効果はありません。xAIは常にMP3を返すからです。選んだ形式をOpenRouterやMistralのモデルが生成できない場合、Marinaraはそのモデルが生成できる形式を要求します。
 
 **Speed**(話す速さ)のスライダーの範囲は、音声サービスによって異なります。
 
@@ -161,6 +168,8 @@ ElevenLabsの声が1つも読み込まれない場合、声を選ぶ場所には
 | PocketTTS | 互換ラッパーでは0.25から4.0。公式サーバーは速さを自身で制御します。 |
 | ElevenLabs | 0.7～1.2倍。Eleven v3とv4のモデルには速度設定がないため、スライダーはオフになります。 |
 | xAI Voice | 0.7倍から1.5倍 |
+| OpenRouter | モデルによって異なります。速度設定のないモデルでは、スライダーを動かしても効果はありません。 |
+| Mistral | Mistralには速度設定がないため、スライダーを動かしても効果はありません。 |
 
 保存済みの速さが範囲外の場合は、いちばん近い許容値に収められます。ElevenLabsには、さらに2つの項目があります。**Language**(言語を指定するか、**Auto detect**のままにします)と、**Stability**(表情豊かな話し方から安定した話し方まで)です。
 

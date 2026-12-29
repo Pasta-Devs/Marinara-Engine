@@ -323,7 +323,7 @@ Las cuentas de video se configuran en la app. Estos ajustes solo afinan los trab
 
 | Variable | Predeterminado | Qué hace |
 | --- | --- | --- |
-| `GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS` | `10000` | Con qué frecuencia el servidor comprueba un trabajo de Google Veo. |
+| `GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS` | `10000` | Con qué frecuencia el servidor comprueba un trabajo de video de Google. |
 | `XAI_VIDEO_POLL_INTERVAL_MS` | `5000` | Con qué frecuencia comprueba un trabajo de xAI Imagine. |
 | `OPENROUTER_VIDEO_POLL_INTERVAL_MS` | `10000` | Con qué frecuencia comprueba un trabajo de video de OpenRouter. |
 | `SEEDANCE_VIDEO_POLL_INTERVAL_MS` | `10000` | Con qué frecuencia comprueba un trabajo de Seedance. |

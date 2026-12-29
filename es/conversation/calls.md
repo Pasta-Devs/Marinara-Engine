@@ -156,7 +156,7 @@ Si Local Whisper tiene problemas con tu idioma o tu acento, envía tu voz a otro
 1. Abre **Connections** y haz clic en el icono de controles deslizantes junto a **Dictation** (Dictado) en la pestaña **Jobs**. Ahí están los ajustes del servidor **Speech to text**. Se ocultan mientras Calls no está instalado.
 2. Escribe la **Server URL**, por ejemplo `http://localhost:8000/v1`.
 3. Escribe una **API key** si el servidor la necesita. Se guarda cifrada y se muestra enmascarada.
-4. Escribe el nombre del **Model** que usa tu servidor. Déjalo vacío para enviar `whisper-1`.
+4. Escribe el nombre del **Model** que usa tu servidor. Déjalo vacío para enviar `gpt-transcribe` a OpenAI y `whisper-1` a cualquier otro servidor. OpenAI retira su propio `whisper-1` el 26 de febrero de 2027.
 5. Opcional: escribe un código de **Language** como `pl` o `de`. Déjalo vacío para que el servidor lo detecte.
 6. Haz clic en **Test**. Marinara envía un clip silencioso de un segundo. Ves "The server answered." o "The test failed."
 

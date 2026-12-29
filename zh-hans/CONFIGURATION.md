@@ -323,7 +323,7 @@ Fork 可以让 `MARINARA_NOTICES_URL` 指向自己的文件。
 
 | 变量 | 默认值 | 作用 |
 | --- | --- | --- |
-| `GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS` | `10000` | 服务器多久查询一次 Google Veo 任务。 |
+| `GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS` | `10000` | 服务器多久查询一次 Google 视频任务。 |
 | `XAI_VIDEO_POLL_INTERVAL_MS` | `5000` | 多久查询一次 xAI Imagine 任务。 |
 | `OPENROUTER_VIDEO_POLL_INTERVAL_MS` | `10000` | 多久查询一次 OpenRouter 视频任务。 |
 | `SEEDANCE_VIDEO_POLL_INTERVAL_MS` | `10000` | 多久查询一次 Seedance 任务。 |

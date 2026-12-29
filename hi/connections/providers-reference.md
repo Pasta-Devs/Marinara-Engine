@@ -143,7 +143,7 @@ NanoGPT सब्सक्रिप्शन होने पर अकाउं
 
 **Z.AI** अपने API पर GLM मॉडल (GLM 5.4, GLM 5.3, GLM 5.3 Flash और पुराने) उपलब्ध कराता है। GLM 5.2, 5.3 और 5.4 मॉडल **Max** (अधिकतम) रीज़निंग स्तर स्वीकार करते हैं। डिफ़ॉल्ट पता इस्तेमाल के हिसाब से भुगतान वाला एंडपॉइंट है। Z.AI का Coding Plan एक अलग एंडपॉइंट इस्तेमाल करता है, इसलिए हो सकता है कि Coding Plan की कुंजी यहाँ काम न करे।
 
-GLM 5.4 सिर्फ़ GLM Coding Plan पर है। इसे इस्तेमाल करने के लिए अकाउंट का **Address** `https://api.z.ai/api/coding/paas/v4` सेट करें।
+GLM Coding Plan की कुंजी इस्तेमाल करने के लिए अकाउंट का **Address** `https://api.z.ai/api/coding/paas/v4` सेट करें।
 
 GLM 5.3 और GLM 5.4 हमेशा सोचते हैं, इसलिए Marinara उनका **Reasoning effort** **Low**, **High** या **Max** के रूप में भेजता है, कभी **Off** नहीं।
 
@@ -177,7 +177,7 @@ DeepSeek अपने व्यस्त घंटों के बाहर आ
 
 ## इमेज और वीडियो
 
-इन टाइल को देखने के लिए **Add account** में **Image** या **Video** पर क्लिक करें। हर एक का अपना पता है और कुंजी की ज़रूरत को लेकर अपना नियम है। टाइल हैं Stability AI, Together AI, NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Block Entropy और आपके चलाए सर्वर: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI) और Draw Things। Draw Things, ComfyUI, SwarmUI, SD Web UI और RunPod पर **Self-hosted** का टैग लगा होता है।
+इन टाइल को देखने के लिए **Add account** में **Image** या **Video** पर क्लिक करें। हर एक का अपना पता है और कुंजी की ज़रूरत को लेकर अपना नियम है। टाइल हैं NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Block Entropy और आपके चलाए सर्वर: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI) और Draw Things। Draw Things, ComfyUI, SwarmUI, SD Web UI और RunPod पर **Self-hosted** का टैग लगा होता है।
 
 OpenAI, OpenRouter, xAI, NanoGPT, Arli AI, Z.AI और Google के इमेज और वीडियो मॉडल उस सेवा के आपके चैट अकाउंट से आते हैं। चैट अकाउंट जोड़ें, फिर उस पर **Image** या **Video** (वीडियो) मॉडल चुनें।
 
@@ -194,11 +194,11 @@ OpenAI, OpenRouter, xAI, NanoGPT, Arli AI, Z.AI और Google के इमे�
 | सोर्स | यह क्या है |
 | --- | --- |
 | ElevenLabs | कैरेक्टर की आवाज़ें और नैरेशन। |
-| OpenAI-compatible | OpenAI, या कोई भी ऐसा सर्वर जो OpenAI के स्पीच फ़ॉर्मैट की नकल करता है। इसका पता `/audio/speech` पर खत्म होने वाला पूरा स्पीच URL भी हो सकता है। |
+| OpenAI-compatible | कोई भी ऐसा सर्वर जो OpenAI के स्पीच फ़ॉर्मैट की नकल करता है, और OpenRouter, Mistral और NanoGPT भी। इसका पता `/audio/speech` पर खत्म होने वाला पूरा स्पीच URL भी हो सकता है। |
 | PocketTTS | एक मुफ़्त वॉइस सर्वर, जिसे आप अपने कंप्यूटर पर चलाते हैं। |
 | xAI Voice | xAI की वॉइस सेवा। |
 
-**Add** का **Voice** टाइप **ElevenLabs**, **PocketTTS**, **Own speech server** (अपना स्पीच सर्वर), आपका कंप्यूटर चला सकता हो तो **Built-in model (TTS)**, और वे चैट सेवाएँ दिखाता है जिनकी कुंजी से स्पीच भी मिलती है: OpenAI, xAI और NanoGPT। **Own speech server** एक OpenAI-compatible स्पीच सर्वर है जिसे आप खुद चलाते हैं, जैसे Kokoro या AllTalk। इसमें **Server address** (सर्वर का पता) और एक वैकल्पिक कुंजी होती है। देखें [अपना स्पीच सर्वर](../media/tts-setup.md#your-own-speech-server)।
+**Add** का **Voice** टाइप **ElevenLabs**, **PocketTTS**, **Own speech server** (अपना स्पीच सर्वर), आपका कंप्यूटर चला सकता हो तो **Built-in model (TTS)**, और वे चैट सेवाएँ दिखाता है जिनकी कुंजी से स्पीच भी मिलती है: OpenRouter, Mistral, xAI और NanoGPT। OpenAI इनमें नहीं है, क्योंकि वह 6 जनवरी 2027 को [अपने वॉइस मॉडल बंद कर देगा](../media/tts-setup.md#set-the-address-key-and-model)। **Own speech server** एक OpenAI-compatible स्पीच सर्वर है जिसे आप खुद चलाते हैं, जैसे Kokoro या AllTalk। इसमें **Server address** (सर्वर का पता) और एक वैकल्पिक कुंजी होती है। देखें [अपना स्पीच सर्वर](../media/tts-setup.md#your-own-speech-server)।
 
 हर सोर्स एक डिफ़ॉल्ट पता और मॉडल भर देता है। **Default voice** (डिफ़ॉल्ट आवाज़) वह आवाज़ है जो तब इस्तेमाल होती है जब इससे ज़्यादा खास कुछ सेट न हो, जैसे हर कैरेक्टर की अपनी आवाज़। **Request timeout (seconds)** बताता है कि Marinara बोली जाने वाली एक लाइन के लिए कितनी देर इंतज़ार करता है। धीमे वॉइस सर्वर के लिए इसे बढ़ाएँ।
 
@@ -212,7 +212,7 @@ Marinara डिफ़ॉल्ट रूप से कौन-सा स्पी
 
 सेवाएँ:
 
-- **ElevenLabs**: डिफ़ॉल्ट पता `https://api.elevenlabs.io`। ElevenLabs की कुंजी चाहिए। संगीत और साउंड इफ़ेक्ट के मॉडल की फ़ील्ड अलग हैं।
+- **ElevenLabs**: डिफ़ॉल्ट पता `https://api.elevenlabs.io`। ElevenLabs की कुंजी चाहिए। संगीत और साउंड इफ़ेक्ट के मॉडल की फ़ील्ड अलग हैं। ElevenLabs 31 जनवरी 2027 को `music_v1` और 1 मार्च 2027 को `eleven_text_to_sound_v2` हटा देगा। अगर आपके अकाउंट में अब भी इनमें से किसी का नाम है, तो Marinara उसकी जगह `music_v2_5` या `eleven_text_to_sound_v3` माँगता है और आपके मौजूदा ट्रैक बनाए रखता है।
 - **SunoAPI**: डिफ़ॉल्ट पता `https://apibox.erweima.ai`। [sunoapi.org](https://sunoapi.org/) की कुंजी चाहिए, और संगीत चालू होने पर एक पब्लिक HTTPS **SunoAPI music callback URL** (SunoAPI संगीत का कॉलबैक URL)। यह SunoAPI की अपनी सेवा है, Suno सब्सक्रिप्शन का साइन-इन नहीं।
 - **Custom compatible server** (कस्टम संगत सर्वर, **Add account** में **Own music server**): आपके सर्वर का पता। संगीत या साउंड इफ़ेक्ट का साफ़ तौर पर दिया गया एंडपॉइंट पाथ और समर्थित रिक्वेस्ट फ़ॉर्मैट चाहिए। [संगत ऑडियो कॉन्ट्रैक्ट](../media/music.md#game-music-and-sound-effects-on-a-compatible-audio-server) देखें।
 

@@ -38,12 +38,12 @@ Chaque paramètre numérique a un champ de saisie et, sauf **Min P**, un interru
 
 **Frequency** et **Presence** sont les pénalités de répétition.
 
-**Reasoning effort** (effort de raisonnement) indique à un modèle capable de réflexion, c'est-à-dire un modèle qui décortique d'abord le problème par étapes cachées, à quel point raisonner avant de répondre. Les choix sont **Off**, **Low**, **Medium**, **High**, **Extra high** et **Maximum**. Gemini Helium propose aussi **Minimal**. Si le modèle ne prend pas en charge ton niveau, Marinara le redescend au niveau le plus élevé que le modèle accepte. Une fois un modèle choisi, les boutons portent le nom du niveau que reçoit ce modèle : **Maximum** peut donc s'afficher sous la forme **Max**, **Extra high** ou **High**.
+**Reasoning effort** (effort de raisonnement) indique à un modèle capable de réflexion, c'est-à-dire un modèle qui décortique d'abord le problème par étapes cachées, à quel point raisonner avant de répondre. Les choix sont **Off**, **Low**, **Medium**, **High**, **Extra high** et **Maximum**. Gemini Helium propose aussi **Minimal**. Si le modèle n'accepte pas ton niveau, Marinara envoie le plus proche qu'il accepte. Une fois un modèle choisi, les boutons portent le nom du niveau que reçoit ce modèle : **Maximum** peut donc s'afficher sous la forme **Max**, **Extra high** ou **High**. OpenRouter, NanoGPT et Mistral indiquent les niveaux de chaque modèle dans leur liste de modèles, et les boutons suivent cette liste.
 
 - Quand l'interrupteur Send est activé, **Off** demande au service de désactiver la réflexion, si le modèle est réputé le prendre en charge. Certains modèles ne peuvent pas désactiver la réflexion et peuvent quand même renvoyer du raisonnement. Choisis un modèle sans raisonnement quand la réflexion doit être absente.
 - Quand l'interrupteur Send est désactivé, aucune préférence de raisonnement n'est envoyée, et le service applique son propre comportement par défaut.
 
-MiniMax M3.1 Flash raisonne toujours sur NanoGPT. Les niveaux vont de **Low** à **Max**. Si aucun niveau n'est envoyé, NanoGPT utilise **Max**. Si tu avais enregistré **Off**, Marinara envoie **Low**.
+Certains modèles réfléchissent toujours, comme Mistral 5, Kimi K3 et MiniMax M4. Ils n'ont pas de bouton **Off** et, si tu avais enregistré **Off**, Marinara envoie **Low**. Leurs valeurs **Temperature** et **Top P** sont fixes : le panneau n'affiche donc ni l'une ni l'autre. MiniMax M4 réfléchit au niveau **Max** quand il ne reçoit aucun niveau.
 
 **Verbosity** (verbosité) règle la longueur et le niveau de détail des réponses : **None**, **Low**, **Medium** ou **High**. Seuls certains modèles s'en servent.
 

@@ -152,7 +152,7 @@ Con **Send avatar references** (Enviar referencias de avatar) activado, Illustra
 
 - Para Illustrator siguen **Reference pictures go to** (Las imágenes de referencia se envían a), así que quien escribe el prompt también puede verlas. Consulta [Illustrator](../media/illustrator-agent.md). Las selfies siempre las envían al modelo de imagen, como el avatar.
 - La imagen propia de cada personaje se envía primero. Las imágenes del atuendo usan las ranuras de referencia restantes.
-- Un servicio de imágenes que inicia la imagen desde su primera referencia, como Stability AI, recibe solo la primera imagen de referencia de una transformación.
+- Un servicio de imágenes que inicia la imagen desde su primera referencia, como Arli AI, recibe solo la primera imagen de referencia de una transformación.
 - Un clip cuyo primer fotograma es el avatar no envía imágenes de vestuario: empieza desde el avatar, o desde un sprite si no hay avatar.
 - Regenerar una imagen vuelve a enviar las mismas imágenes, si la conexión con la que regeneras las admite. Una conexión que empieza desde su primera referencia recibe solo las imágenes de transformación.
 - Las tarjetas exportadas llevan las imágenes.

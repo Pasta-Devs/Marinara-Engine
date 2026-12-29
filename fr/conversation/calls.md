@@ -156,7 +156,7 @@ Si Local Whisper a du mal avec ta langue ou ton accent, envoie plutôt ta voix �
 1. Ouvre **Connections** et clique sur l'icône de curseurs à côté de **Dictation** (dictée) sur l'onglet **Jobs**. Les réglages du serveur **Speech to text** s'y trouvent. Ils restent masqués tant que Calls n'est pas installé.
 2. Saisis le champ **Server URL**, par exemple `http://localhost:8000/v1`.
 3. Saisis une **API key** si le serveur en a besoin. Elle est enregistrée chiffrée et affichée masquée.
-4. Saisis le **Model** que ton serveur utilise. Laisse vide pour envoyer `whisper-1`.
+4. Saisis le **Model** que ton serveur utilise. Laisse vide pour envoyer `gpt-transcribe` à OpenAI et `whisper-1` à tout autre serveur. OpenAI arrête son propre `whisper-1` le 26 février 2027.
 5. Facultatif : saisis un code de **Language** comme `pl` ou `de`. Laisse vide pour que le serveur la détecte.
 6. Clique sur **Test**. Marinara envoie un clip silencieux d'une seconde. Tu vois "The server answered." ou "The test failed."
 

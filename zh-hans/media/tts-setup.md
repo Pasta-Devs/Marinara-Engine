@@ -20,7 +20,8 @@
 
 语音服务负责生成音频。Marinara 支持以下服务：
 
-- **OpenAI-compatible**：OpenAI，或任何沿用 OpenAI TTS 格式的服务器。
+- **OpenAI-compatible**：任何沿用 OpenAI TTS 格式的服务器；在 2027 年 1 月 6 日之前，也可以是 OpenAI 本身。
+- **OpenRouter**、**Mistral** 和 **NanoGPT**：你已经用于聊天的账号也可以用来朗读。有哪些声音取决于服务和模型。
 - **ElevenLabs**：ElevenLabs 语音服务。
 - **PocketTTS**：在你自己电脑上运行的免费语音服务器。
 - **xAI Voice**：xAI 的语音服务。
@@ -45,6 +46,8 @@ Marinara 使用该账号的地址、密钥、模型和 **Request timeout (second
 
 如果所选账号被删除或无法使用，该行显示 **The voice account is missing**(缺少语音账号)。在你选择另一个语音模型前不会朗读。Marinara 不会自行切换。
 
+<a id="set-the-address-key-and-model"></a>
+
 ## 设置地址、密钥和模型
 
 **Add account** 窗口只要求填写密钥或地址。之后要修改，请点击 **Connections** 中账号行上的 **⋯**，再点击 **Edit account**。
@@ -59,6 +62,8 @@ Marinara 使用该账号的地址、密钥、模型和 **Request timeout (second
 | ElevenLabs | `https://api.elevenlabs.io` | `eleven_multilingual_v2` | 无，必须自己选一个 |
 | PocketTTS | `http://localhost:8000` | `pocket-tts` | `alba` |
 | xAI Voice | `https://api.x.ai/v1` | `grok-tts` | `eve` |
+
+> **注意：** OpenAI 将于 2027 年 1 月 6 日停用 `tts-1`、`tts-1-hd` 和 `gpt-4o-mini-tts`，并且没有为这种格式提供其他模型。如果你直接用 OpenAI 朗读，请在此之前换一个语音服务。你自己的服务器不受影响，可以继续使用 `tts-1` 这个名称。参见 [OpenAI 的停用日期](https://developers.openai.com/api/docs/deprecations)。
 
 选择 **ElevenLabs** 时，**Model** 列表会加载你的账号可用的语音合成模型。选一个普通的语音合成模型。ID 里带 `ttv` 的是声音设计模型，无法朗读文字。选了这种模型，播放会失败，并报错提示改用语音合成模型。
 
@@ -98,7 +103,9 @@ Audio 账号在 **Edit model** 和 **Voice settings** 窗口中均有自己的 *
 
 ### 所有角色共用一个声音
 
-在 **Shared voice**(共用声音) 中选择声音。要加载语音服务的声音列表，点击 **Refresh voices from provider**(从服务商刷新声音列表)，即圆形箭头图标。连接之前，会显示一份简短的内置列表，让输入框不至于是空的。ElevenLabs 没有内置列表。如果 ElevenLabs 或 NanoGPT 返回错误，Marinara 会显示该错误。
+在 **Shared voice**(共用声音) 中选择声音。要加载语音服务的声音列表，点击 **Refresh voices from provider**(从服务商刷新声音列表)，即圆形箭头图标。连接之前，会显示一份简短的内置列表，让输入框不至于是空的。ElevenLabs 没有内置列表。如果 ElevenLabs、NanoGPT、OpenRouter 或 Mistral 返回错误，Marinara 会显示该错误。
+
+有些 OpenRouter 模型（例如 Fish S3 Pro）没有声音列表。这时 Marinara 不会指定声音，模型会用自己的声音朗读。
 
 官方 PocketTTS 服务器没有声音列表端点，因此 Marinara 显示它的内置声音，并在列表旁保留一个文本框，可以填写其他内置名称或受支持的声音 URL。兼容的包装服务器可以返回自己的列表，并接受自定义 ID 或路径。
 
@@ -151,7 +158,7 @@ Audio 账号在 **Edit model** 和 **Voice settings** 窗口中均有自己的 *
 
 ## 音频格式和语速
 
-**Audio format**(音频格式) 可以选 **MP3**(默认)、**WAV** 或 **PCM (converted to WAV for playback)**(播放时转换为 WAV)。本地服务器生成不了 MP3 时，就用 WAV 或 PCM。选择 ElevenLabs 时这个控件会隐藏，它始终使用 MP3。选择 xAI Voice 时控件会显示，但不起作用，因为 xAI 始终返回 MP3。
+**Audio format**(音频格式) 可以选 **MP3**(默认)、**WAV** 或 **PCM (converted to WAV for playback)**(播放时转换为 WAV)。本地服务器生成不了 MP3 时，就用 WAV 或 PCM。选择 ElevenLabs 时这个控件会隐藏，它始终使用 MP3。选择 xAI Voice 时控件会显示，但不起作用，因为 xAI 始终返回 MP3。如果 OpenRouter 或 Mistral 的模型生成不了你选的格式，Marinara 会改为请求它能生成的格式。
 
 **Speed**(语速) 滑块的范围随 Source 而定：
 
@@ -161,6 +168,8 @@ Audio 账号在 **Edit model** 和 **Voice settings** 窗口中均有自己的 *
 | PocketTTS | 兼容包装服务器上为 0.25 到 4.0。官方服务器自行控制语速。 |
 | ElevenLabs | 0.7 到 1.2 倍。Eleven v3 和 v4 模型没有语速设置，因此滑块不可用。 |
 | xAI Voice | 0.7 到 1.5 倍 |
+| OpenRouter | 取决于模型。对于没有语速设置的模型，滑块不起作用。 |
+| Mistral | Mistral 没有语速设置，因此滑块不起作用。 |
 
 已保存的语速超出范围时，会被收到最接近的允许值。ElevenLabs 还多出两个控件：**Language**(语言)（强制指定一种语言，或保持 **Auto detect**(自动检测)）和 **Stability**(稳定性)（从更有表现力到更稳定一致）。
 

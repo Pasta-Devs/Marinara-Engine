@@ -152,7 +152,7 @@ Przy włączonej opcji **Wysyłaj referencje awatarów** agent Illustrator, self
 
 - Dla agenta Illustrator obowiązuje ustawienie **Obrazy referencyjne trafiają do**, więc jego autor promptów też może je widzieć. Zobacz [Illustrator](../media/illustrator-agent.md). Selfie zawsze wysyłają je do modelu obrazów, tak jak awatar.
 - Własny obraz każdej postaci jest wysyłany jako pierwszy. Obrazy strojów zajmują pozostałe miejsca na referencje.
-- Usługa obrazów, która zaczyna obraz od pierwszej referencji, na przykład Stability AI, otrzymuje tylko pierwszy obraz referencyjny przemiany.
+- Usługa obrazów, która zaczyna obraz od pierwszej referencji, na przykład Arli AI, otrzymuje tylko pierwszy obraz referencyjny przemiany.
 - Klip, którego pierwszą klatką jest awatar, nie wysyła obrazów garderoby: zaczyna od awatara, a gdy go nie ma – od sprite'a.
 - Ponowne generowanie obrazu wysyła te same obrazy jeszcze raz, jeśli przyjmuje je połączenie użyte do ponownego generowania. Połączenie zaczynające od pierwszej referencji otrzymuje tylko obrazy przemiany.
 - Eksportowane karty zawierają obrazy.

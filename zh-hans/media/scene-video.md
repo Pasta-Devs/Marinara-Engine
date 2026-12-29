@@ -20,16 +20,16 @@ Game mode 和 **Animate illustration**(让插图动起来) 始终从图片开始
 
 | 视频服务 | 默认模型 | 说明 |
 | --- | --- | --- |
-| **Google Gemini** | `gemini-omni-flash-preview` | 通过 Gemini API 运行 Gemini Omni 和 Veo 模型。 |
+| **Google Gemini** | `gemini-omni-1.2-flash` | 通过 Gemini API 运行 Gemini Omni。 |
 | **xAI / Grok** | `grok-imagine-video-1.5` | 通过 xAI Videos API 调用 Grok Imagine 视频。 |
-| **OpenRouter** | `google/veo-3.1` | 可以手动填写任意 OpenRouter 视频模型 ID。 |
+| **OpenRouter** | `google/veo-3.1` | 列出 OpenRouter 目前提供的视频模型。 |
 | **NanoGPT** | 无，需自行选择 | 通过 NanoGPT 调用视频模型。 |
 | **Atlas Cloud** | `google/veo3.1/text-to-video` | 托管的文生视频和图生视频模型。 |
 | **Seedance 2.0** | `seedance-2-0` | 支持纯文本、首帧以及首尾帧模式。 |
 | **ComfyUI** | 由工作流决定 | 本地 WAN 及其他 API 格式的视频工作流。 |
 | **SwarmUI** | 由工作流决定 | 通过你的 SwarmUI 服务器运行的 ComfyUI 视频工作流。 |
 
-**Google Gemini** 覆盖两个模型系列。**Gemini Omni** 使用 `gemini-omni-flash-preview`，**Google Veo** 使用 `veo-3.1-generate-preview`。运行哪一个，取决于你选的模型。
+Google 已于 2026 年 10 月 22 日停用 Veo 模型和 `gemini-omni-flash-preview`。如果你的 Google 视频模型用的仍是其中某个名称，请打开该模型，改选 `gemini-omni-1.2-flash`。
 
 使用 **ComfyUI** 时，填 `http://127.0.0.1:8188`，并把 API 格式的视频工作流粘贴到 **ComfyUI workflow (required)**(ComfyUI 工作流，必填) 里。占位符和输出节点见 [ComfyUI 工作流设置](comfyui.md#comfyui-video-workflows)。
 
@@ -51,15 +51,12 @@ Game mode 和 **Animate illustration**(让插图动起来) 始终从图片开始
 
 各服务的默认时长、时长范围、宽高比和分辨率：
 
-- Gemini Omni：10s，1 到 60s，16:9，服务商默认分辨率。
-- Google Veo：8s，4、6 或 8s，16:9，720p。
+- Gemini Omni：10s，3 到 15s，16:9，720p。
 - xAI / Grok：10s，1 到 15s，16:9，720p。
-- OpenRouter：10s，1 到 60s，16:9，720p。MiniMax Hailuo 3 Max 为 5 到 15s，Seedance 2.5 为 4 到 30s。
+- OpenRouter：10s，16:9，720p。面板提供 OpenRouter 为该模型列出的时长和分辨率。如果 OpenRouter 没有列出该模型，则可选 1 到 60s。
 - Atlas Cloud：8s，1 到 60s，16:9，720p。
 - Seedance 2.0：5s，4 到 15s，16:9，720p。
 - ComfyUI 和 SwarmUI：5s，1 到 60s，16:9，720p。
-
-Gemini Omni 没有分辨率字段，时长写进提示词文本里。Google Veo 只要给参考图做动画，就一律使用 8 秒，因为它需要 8 秒来衔接首帧和尾帧。
 
 <a id="seedance-reference-frames"></a>
 
@@ -117,10 +114,9 @@ Gallery 顶部操作行里的 **Video** 会为最新回复生成一段短片，�
 
 八种服务都能根据你的图片生成短片。
 
-- **Google Gemini (Gemini Omni)**：时长最长 60 秒，写在提示词里。
-- **Google Gemini (Veo)**：画质出色，时长固定为 4、6 或 8 秒。给图片做动画时使用 8 秒。
+- **Google Gemini**：使用 Gemini Omni，3 到 15 秒，分辨率为 720p 或 1080p。
 - **xAI / Grok**：1 到 15 秒，提示词长度上限比其他服务短。
-- **OpenRouter**：1 到 60 秒，可以使用你的账号支持的任意视频模型。
+- **OpenRouter**：一个账号就能使用许多视频模型。Marinara 会读取 OpenRouter 自己的列表，了解每个模型接受哪些内容，并把你设置的时长改为列表中最接近的时长。如果模型不提供你设置的分辨率，Marinara 会采用再高一档的分辨率。你的图片会作为首帧或参考图发送，取决于模型接受哪一种。
 - **NanoGPT**：1 到 60 秒，没有默认模型。
 - **Atlas Cloud**：加载 Atlas Cloud 当前的视频模型目录，图生视频模型排在前面，每个模型都标出按输出视频每秒计算的起始价格。加载失败时，Marinara 会显示 Veo 3.1 和 Seedance 2.0 的初始模型。你可以输入准确的模型 ID。模型自身的限制仍然适用。
 - **Seedance 2.0**：4 到 15 秒，支持首帧和首尾帧两种模式。需要参考图的公网链接。
@@ -135,7 +131,7 @@ Atlas Cloud 的模型接受的设置并不完全相同。每次请求前，Marin
 
 - Marinara 会把原图放进该模型使用的图像字段。
 - Marinara 会把短片时长调整为模型提供的最接近值。只支持 5 秒或 10 秒的模型会把默认的 8 秒变成 10 秒。
-- Marinara 会把分辨率调整为模型提供的最接近档位。接受像素尺寸的模型，会根据你的宽高比和分辨率得到最接近的 `width*height`。
+- 如果模型不提供你设置的分辨率，Marinara 会采用再高一档的分辨率；没有更高的档位时，采用最高的一档。接受像素尺寸的模型，会根据你的宽高比和分辨率得到最接近的 `width*height`。
 - Marinara 会省略模型不支持的设置，让模型的默认值生效。
 
 服务器日志会在以 `[video-gen/atlas-cloud] fitted request` 开头的一行里列出每个改动过的值。如果读不到输入结构，Marinara 会发送与以前相同的通用请求。

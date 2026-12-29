@@ -152,7 +152,7 @@ Avec **Envoyer l'avatar en référence** activé, Illustrator, les selfies et le
 
 - Pour Illustrator, elles suivent **Envoyer les images de référence à**, pour que son rédacteur de prompts puisse aussi les voir. Voir [Illustrator](../media/illustrator-agent.md). Les selfies les envoient toujours au modèle d'image, comme l'avatar.
 - L'image propre à chaque personnage passe en premier ; les images de tenue remplissent les places restantes.
-- Un service d'images qui part de sa première référence pour créer l'image, comme Stability AI, ne reçoit que la première image de référence d'une transformation.
+- Un service d'images qui part de sa première référence pour créer l'image, comme Arli AI, ne reçoit que la première image de référence d'une transformation.
 - Un clip dont la première image est l'avatar n'envoie aucune image de garde-robe : il part de l'avatar, ou d'un sprite en l'absence d'avatar.
 - Régénérer une image renvoie les mêmes images, dans la mesure où la connexion utilisée les accepte : une connexion qui part de sa première référence ne reçoit que les images de transformation.
 - Les fiches exportées emportent les images.

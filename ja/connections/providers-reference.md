@@ -143,7 +143,7 @@ NanoGPTのサブスクリプションがある場合、アカウントに現在�
 
 **Z.AI**は、GLMモデル(GLM 5.4、GLM 5.3、GLM 5.3 Flash、およびそれ以前のモデル)を独自のAPIで提供しています。GLM 5.2、5.3、5.4のモデルは、**Max**(最大)の推論レベルを受け付けます。デフォルトのアドレスは従量課金用のエンドポイントです。Z.AIのCoding Planは別のエンドポイントを使うため、Coding Planのキーはここでは動作しない場合があります。
 
-GLM 5.4はGLM Coding Planでのみ利用できます。使うには、アカウントの**Address**(アドレス)を`https://api.z.ai/api/coding/paas/v4`に設定します。
+GLM Coding Planのキーを使うには、アカウントの**Address**(アドレス)を`https://api.z.ai/api/coding/paas/v4`に設定します。
 
 GLM 5.3とGLM 5.4は常に思考するため、Marinaraは**Reasoning effort**(推論の度合い)を**Low**、**High**、**Max**のいずれかで送信し、**Off**では送りません。
 
@@ -177,7 +177,7 @@ kudosがない場合、AI Hordeは返信とプロンプト(メッセージと一
 
 ## 画像と動画
 
-**Add account**で**Image**または**Video**をクリックすると、これらのタイルが表示されます。それぞれに独自のアドレスと、キーが必要かどうかの決まりがあります。タイルはStability AI、Together AI、NovelAI、Venice.ai、Atlas Cloud、fal.ai、SpicyAPI、Pollinations、Stable Horde、Seedance 2.0、Block Entropyと、自分で動かすサーバーのComfyUI、SD Web UI (AUTOMATIC1111 / Forge)、SwarmUI、RunPod Serverless (ComfyUI)、Draw Thingsです。Draw Things、ComfyUI、SwarmUI、SD Web UI、RunPodには**Self-hosted**(セルフホスト)のタグが付いています。
+**Add account**で**Image**または**Video**をクリックすると、これらのタイルが表示されます。それぞれに独自のアドレスと、キーが必要かどうかの決まりがあります。タイルはNovelAI、Venice.ai、Atlas Cloud、fal.ai、SpicyAPI、Pollinations、Stable Horde、Seedance 2.0、Block Entropyと、自分で動かすサーバーのComfyUI、SD Web UI (AUTOMATIC1111 / Forge)、SwarmUI、RunPod Serverless (ComfyUI)、Draw Thingsです。Draw Things、ComfyUI、SwarmUI、SD Web UI、RunPodには**Self-hosted**(セルフホスト)のタグが付いています。
 
 OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI、Googleの画像と動画のモデルは、そのサービスのチャット用アカウントから使います。チャット用のアカウントを追加し、そのアカウントで**Image**(画像)または**Video**(動画)のモデルを選んでください。
 
@@ -194,11 +194,11 @@ OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI、Googleの画像と動画�
 | ソース | 内容 |
 | --- | --- |
 | ElevenLabs | キャラクターの声とナレーション。 |
-| OpenAI-compatible | OpenAI、またはOpenAIの音声形式に合わせた任意のサーバー。アドレスには、`/audio/speech`で終わる音声用の完全なURLも使えます。 |
+| OpenAI-compatible | OpenAIの音声形式に合わせた任意のサーバーと、OpenRouter、Mistral、NanoGPT。アドレスには、`/audio/speech`で終わる音声用の完全なURLも使えます。 |
 | PocketTTS | 自分のコンピューターで動かす無料の音声サーバー。 |
 | xAI Voice | xAIの音声サービス。 |
 
-**Add**(追加)で種類のチップの**Voice**(音声)を選ぶと、**ElevenLabs**、**PocketTTS**、**Own speech server**(自分の音声サーバー)、コンピューターで動かせる場合は**Built-in model (TTS)**(内蔵モデル)、そしてキーで音声合成も使えるチャットサービス(OpenAI、xAI、NanoGPT)が表示されます。**Own speech server**は、KokoroやAllTalkのように自分で動かすOpenAI互換の音声サーバーで、**Server address**(サーバーのアドレス)と任意のキーを指定します。[自分の音声サーバー](../media/tts-setup.md#your-own-speech-server)を参照してください。
+**Add**(追加)で種類のチップの**Voice**(音声)を選ぶと、**ElevenLabs**、**PocketTTS**、**Own speech server**(自分の音声サーバー)、コンピューターで動かせる場合は**Built-in model (TTS)**(内蔵モデル)、そしてキーで音声合成も使えるチャットサービス(OpenRouter、Mistral、xAI、NanoGPT)が表示されます。OpenAIは、2027年1月6日に[音声モデルの提供を終了する](../media/tts-setup.md#set-the-address-key-and-model)ため、ここには含まれません。**Own speech server**は、KokoroやAllTalkのように自分で動かすOpenAI互換の音声サーバーで、**Server address**(サーバーのアドレス)と任意のキーを指定します。[自分の音声サーバー](../media/tts-setup.md#your-own-speech-server)を参照してください。
 
 ソースごとに、デフォルトのアドレスとモデルが入力されます。**Default voice**(デフォルトの声)は、キャラクターごとの声など、より細かい指定がないときに使われる声です。**Request timeout (seconds)**(リクエストのタイムアウト、秒単位)は、Marinaraが読み上げる1行を待つ時間です。音声サーバーが遅い場合は値を大きくしてください。
 
@@ -212,7 +212,7 @@ Marinaraがデフォルトで使う音声アカウントを選ぶには、**Jobs
 
 サービスは次のとおりです。
 
-- **ElevenLabs**: デフォルトのアドレスは`https://api.elevenlabs.io`です。ElevenLabsのキーが必要です。音楽と効果音には別々のモデル欄があります。
+- **ElevenLabs**: デフォルトのアドレスは`https://api.elevenlabs.io`です。ElevenLabsのキーが必要です。音楽と効果音には別々のモデル欄があります。ElevenLabsは、`music_v1`を2027年1月31日に、`eleven_text_to_sound_v2`を2027年3月1日に廃止します。アカウントの設定にまだどちらかが残っている場合、Marinaraは代わりに`music_v2_5`または`eleven_text_to_sound_v3`を要求し、すでにある曲はそのまま残します。
 - **SunoAPI**: デフォルトのアドレスは`https://apibox.erweima.ai`です。[sunoapi.org](https://sunoapi.org/)のキーが必要で、音楽をオンにする場合は公開HTTPSの**SunoAPI music callback URL**(SunoAPIの音楽コールバックURL)も必要です。これはSunoAPI独自のサービスで、Sunoのサブスクリプションへのサインインではありません。
 - **Custom compatible server**(カスタム互換サーバー、**Add account**では**Own music server**): 自分のサーバーのアドレスです。音楽または効果音の明示的なエンドポイントパスと、対応するリクエスト形式が必要です。[互換オーディオの入出力仕様](../media/music.md#game-music-and-sound-effects-on-a-compatible-audio-server)を参照してください。
 

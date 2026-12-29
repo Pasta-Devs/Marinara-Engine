@@ -143,7 +143,7 @@ El mismo medidor aparece debajo de la barra de contexto en el selector de conexi
 
 **Z.AI** ofrece los modelos GLM (GLM 5.4, GLM 5.3, GLM 5.3 Flash y anteriores) a través de su propia API. Los modelos GLM 5.2, 5.3 y 5.4 aceptan el nivel de razonamiento **Max** (Máximo). La dirección predeterminada corresponde al endpoint de pago por uso. El Coding Plan de Z.AI usa otro endpoint, así que es posible que una clave del Coding Plan no funcione aquí.
 
-GLM 5.4 solo está disponible en el GLM Coding Plan. Para usarlo, establece la **Address** de la cuenta en `https://api.z.ai/api/coding/paas/v4`.
+Para usar una clave del GLM Coding Plan, establece la **Address** de la cuenta en `https://api.z.ai/api/coding/paas/v4`.
 
 GLM 5.3 y GLM 5.4 siempre razonan, así que Marinara envía su **Reasoning effort** (Esfuerzo de razonamiento) como **Low** (Bajo), **High** (Alto) o **Max**, nunca **Off** (Desactivado).
 
@@ -177,7 +177,7 @@ La lista de modelos muestra los modelos que los voluntarios ejecutan en ese mome
 
 ## Imágenes y video
 
-En **Add account**, haz clic en **Image** o **Video** para ver estas fichas. Cada una tiene su propia dirección y su propia regla sobre si se necesita una clave. Las fichas son Stability AI, Together AI, NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Block Entropy y servidores que ejecutas tú: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI), y Draw Things. Draw Things, ComfyUI, SwarmUI, SD Web UI y RunPod llevan la etiqueta **Self-hosted** (Autoalojado).
+En **Add account**, haz clic en **Image** o **Video** para ver estas fichas. Cada una tiene su propia dirección y su propia regla sobre si se necesita una clave. Las fichas son NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Block Entropy y servidores que ejecutas tú: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI), y Draw Things. Draw Things, ComfyUI, SwarmUI, SD Web UI y RunPod llevan la etiqueta **Self-hosted** (Autoalojado).
 
 Los modelos de imagen y video de OpenAI, OpenRouter, xAI, NanoGPT, Arli AI, Z.AI y Google vienen de tu cuenta de chat de ese servicio. Añade la cuenta de chat y luego elige en ella modelos **Image** o **Video**.
 
@@ -194,11 +194,11 @@ Un servicio de audio pronuncia las voces de los personajes y la narración. Haz 
 | Fuente | Qué es |
 | --- | --- |
 | ElevenLabs | Voces de personajes y narración. |
-| OpenAI-compatible | OpenAI, o cualquier servidor que copie el formato de voz de OpenAI. Su dirección puede ser la URL de voz completa que termina en `/audio/speech`. |
+| OpenAI-compatible | Cualquier servidor que copie el formato de voz de OpenAI, además de OpenRouter, Mistral y NanoGPT. Su dirección puede ser la URL de voz completa que termina en `/audio/speech`. |
 | PocketTTS | Un servidor de voz gratuito que ejecutas en tu propia computadora. |
 | xAI Voice | El servicio de voz de xAI. |
 
-El filtro de tipo **Voice** en **Add** enumera **ElevenLabs**, **PocketTTS**, **Own speech server** (Servidor de voz propio), **Built-in model (TTS)** (Modelo integrado) cuando tu computadora puede ejecutarlo, y los servicios de chat cuya clave también sirve para la voz: OpenAI, xAI y NanoGPT. **Own speech server** es un servidor de voz compatible con OpenAI que ejecutas tú, como Kokoro o AllTalk, con una **Server address** (Dirección del servidor) y una clave opcional. Consulta [Tu propio servidor de voz](../media/tts-setup.md#your-own-speech-server).
+El filtro de tipo **Voice** en **Add** enumera **ElevenLabs**, **PocketTTS**, **Own speech server** (Servidor de voz propio), **Built-in model (TTS)** (Modelo integrado) cuando tu computadora puede ejecutarlo, y los servicios de chat cuya clave también sirve para la voz: OpenRouter, Mistral, xAI y NanoGPT. OpenAI no está entre ellos, porque [retira sus modelos de voz](../media/tts-setup.md#set-the-address-key-and-model) el 6 de enero de 2027. **Own speech server** es un servidor de voz compatible con OpenAI que ejecutas tú, como Kokoro o AllTalk, con una **Server address** (Dirección del servidor) y una clave opcional. Consulta [Tu propio servidor de voz](../media/tts-setup.md#your-own-speech-server).
 
 Cada fuente rellena una dirección y un modelo predeterminados. **Default voice** (Voz predeterminada) es la voz que se usa cuando no hay nada más específico configurado, como una voz por personaje. **Request timeout (seconds)** (Tiempo de espera de la solicitud, en segundos) es cuánto espera Marinara por una línea hablada. Súbelo para un servidor de voz lento.
 
@@ -212,7 +212,7 @@ Este tipo de cuenta genera música instrumental y efectos de sonido, por separad
 
 Los servicios:
 
-- **ElevenLabs**: dirección predeterminada `https://api.elevenlabs.io`. Necesita una clave de ElevenLabs. La música y los efectos de sonido tienen campos de modelo separados.
+- **ElevenLabs**: dirección predeterminada `https://api.elevenlabs.io`. Necesita una clave de ElevenLabs. La música y los efectos de sonido tienen campos de modelo separados. ElevenLabs elimina `music_v1` el 31 de enero de 2027 y `eleven_text_to_sound_v2` el 1 de marzo de 2027. Si tu cuenta todavía indica uno de ellos, Marinara pide `music_v2_5` o `eleven_text_to_sound_v3` en su lugar y conserva las pistas que ya tienes.
 - **SunoAPI**: dirección predeterminada `https://apibox.erweima.ai`. Necesita una clave de [sunoapi.org](https://sunoapi.org/) y una **SunoAPI music callback URL** (URL de callback de música de SunoAPI) HTTPS pública cuando la música está activada. Es el servicio propio de SunoAPI, no un inicio de sesión de una suscripción de Suno.
 - **Custom compatible server** (Servidor compatible personalizado; **Own music server** en **Add account**): la dirección de tu servidor. Necesita una ruta explícita de endpoint de música o de efectos de sonido y un formato de solicitud compatible. Consulta los [contratos de audio compatibles](../media/music.md#game-music-and-sound-effects-on-a-compatible-audio-server).
 

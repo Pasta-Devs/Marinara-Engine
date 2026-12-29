@@ -144,7 +144,7 @@ NanoGPT 구독이 있다면 계정에서 현재 할당량을 확인할 수 있�
 
 **Z.AI**는 자체 API로 GLM 모델(GLM 5.4, GLM 5.3, GLM 5.3 Flash와 이전 모델)을 제공합니다. GLM 5.2, 5.3, 5.4 모델은 **Max**(최대) 추론 단계를 지원합니다. 기본 주소는 사용량에 따라 과금되는 엔드포인트입니다. Z.AI의 Coding Plan은 다른 엔드포인트를 사용하므로 Coding Plan 키는 여기서 작동하지 않을 수 있습니다.
 
-GLM 5.4는 GLM Coding Plan에서만 쓸 수 있습니다. 사용하려면 계정의 **Address**를 `https://api.z.ai/api/coding/paas/v4`로 설정하세요.
+GLM Coding Plan 키를 쓰려면 계정의 **Address**를 `https://api.z.ai/api/coding/paas/v4`로 설정하세요.
 
 GLM 5.3과 GLM 5.4는 항상 사고 기능을 사용하므로 Marinara는 **Reasoning effort**(추론 강도)를 **Low**(낮음), **High**(높음), **Max** 중 하나로 보내며, **Off**(꺼짐)로는 보내지 않습니다.
 
@@ -178,7 +178,7 @@ kudos가 없으면 AI Horde는 답변과 프롬프트(메시지와 함께 Marina
 
 ## 이미지와 동영상
 
-**Add account**에서 **Image** 또는 **Video**를 클릭하면 다음 타일이 나열됩니다. 각 타일은 주소와 키 필요 여부에 대한 규칙이 따로 있습니다. 타일에는 Stability AI, Together AI, NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Block Entropy와 직접 실행하는 서버인 ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI), Draw Things가 있습니다. Draw Things, ComfyUI, SwarmUI, SD Web UI, RunPod에는 **Self-hosted**(자체 호스팅) 태그가 붙습니다.
+**Add account**에서 **Image** 또는 **Video**를 클릭하면 다음 타일이 나열됩니다. 각 타일은 주소와 키 필요 여부에 대한 규칙이 따로 있습니다. 타일에는 NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Block Entropy와 직접 실행하는 서버인 ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI), Draw Things가 있습니다. Draw Things, ComfyUI, SwarmUI, SD Web UI, RunPod에는 **Self-hosted**(자체 호스팅) 태그가 붙습니다.
 
 OpenAI, OpenRouter, xAI, NanoGPT, Arli AI, Z.AI, Google의 이미지 및 동영상 모델은 해당 서비스의 채팅 계정에서 가져옵니다. 채팅 계정을 추가한 다음 그 계정에서 **Image**나 **Video**(비디오) 모델을 고르세요.
 
@@ -195,11 +195,11 @@ OpenAI, OpenRouter, xAI, NanoGPT, Arli AI, Z.AI, Google의 이미지 및 동영�
 | 소스 | 설명 |
 | --- | --- |
 | ElevenLabs | 캐릭터 목소리와 내레이션을 제공합니다. |
-| OpenAI-compatible | OpenAI, 또는 OpenAI의 음성 형식을 그대로 따르는 서버입니다. `/audio/speech`로 끝나는 전체 음성 URL을 주소로 쓸 수도 있습니다. |
+| OpenAI-compatible | OpenAI의 음성 형식을 그대로 따르는 서버, 그리고 OpenRouter, Mistral, NanoGPT입니다. `/audio/speech`로 끝나는 전체 음성 URL을 주소로 쓸 수도 있습니다. |
 | PocketTTS | 내 컴퓨터에서 직접 실행하는 무료 음성 서버입니다. |
 | xAI Voice | xAI의 음성 서비스입니다. |
 
-**Add**의 **Voice** 유형 칩에는 **ElevenLabs**, **PocketTTS**, **Own speech server**(자체 음성 서버), 내 컴퓨터에서 실행할 수 있을 때의 **Built-in model (TTS)**(내장 모델, TTS), 그리고 키로 음성도 이용할 수 있는 채팅 서비스인 OpenAI, xAI, NanoGPT가 표시됩니다. **Own speech server**는 Kokoro나 AllTalk처럼 직접 운영하는 OpenAI 호환 음성 서버로, **Server address**(서버 주소)와 선택 사항인 키를 씁니다. [직접 운영하는 음성 서버](../media/tts-setup.md#your-own-speech-server)를 참고하세요.
+**Add**의 **Voice** 유형 칩에는 **ElevenLabs**, **PocketTTS**, **Own speech server**(자체 음성 서버), 내 컴퓨터에서 실행할 수 있을 때의 **Built-in model (TTS)**(내장 모델, TTS), 그리고 키로 음성도 이용할 수 있는 채팅 서비스인 OpenRouter, Mistral, xAI, NanoGPT가 표시됩니다. OpenAI는 2027년 1월 6일에 [음성 모델 제공을 종료](../media/tts-setup.md#set-the-address-key-and-model)하므로 여기에 없습니다. **Own speech server**는 Kokoro나 AllTalk처럼 직접 운영하는 OpenAI 호환 음성 서버로, **Server address**(서버 주소)와 선택 사항인 키를 씁니다. [직접 운영하는 음성 서버](../media/tts-setup.md#your-own-speech-server)를 참고하세요.
 
 소스마다 기본 주소와 모델이 채워집니다. **Default voice**(기본 음성)는 캐릭터별 음성처럼 더 구체적인 설정이 없을 때 쓰는 음성입니다. **Request timeout (seconds)**(요청 제한 시간, 초)는 Marinara가 음성 대사 한 줄을 기다리는 시간입니다. 음성 서버가 느리다면 값을 올리세요.
 
@@ -213,7 +213,7 @@ Marinara가 기본으로 쓸 음성 계정을 고르려면 **Jobs**(작업) 탭�
 
 서비스는 다음과 같습니다.
 
-- **ElevenLabs**: 기본 주소는 `https://api.elevenlabs.io`입니다. ElevenLabs 키가 필요합니다. 음악과 효과음의 모델 입력란이 따로 있습니다.
+- **ElevenLabs**: 기본 주소는 `https://api.elevenlabs.io`입니다. ElevenLabs 키가 필요합니다. 음악과 효과음의 모델 입력란이 따로 있습니다. ElevenLabs는 2027년 1월 31일에 `music_v1`을, 2027년 3월 1일에 `eleven_text_to_sound_v2`를 없앱니다. 계정에 아직 둘 중 하나가 지정되어 있으면 Marinara가 대신 `music_v2_5`나 `eleven_text_to_sound_v3`를 요청하고, 이미 있는 트랙은 그대로 둡니다.
 - **SunoAPI**: 기본 주소는 `https://apibox.erweima.ai`입니다. [sunoapi.org](https://sunoapi.org/)의 키가 필요하며, 음악을 켜면 공개 HTTPS **SunoAPI music callback URL**(SunoAPI 음악 콜백 URL)도 필요합니다. Suno 구독 로그인이 아닌 SunoAPI 자체 서비스입니다.
 - **Custom compatible server**(사용자 지정 호환 서버): **Add account**에서는 **Own music server**로 표시됩니다. 내 서버의 주소입니다. 명시적인 음악 또는 효과음 엔드포인트 경로와 지원하는 요청 형식이 필요합니다. [호환 오디오 규약](../media/music.md#game-music-and-sound-effects-on-a-compatible-audio-server)을 참고하세요.
 

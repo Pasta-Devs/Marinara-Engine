@@ -323,7 +323,7 @@ Video-Konten richtest du in der App ein. Diese Einstellungen justieren nur die A
 
 | Variable | Standard | Wirkung |
 | --- | --- | --- |
-| `GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS` | `10000` | Wie oft der Server einen Google-Veo-Auftrag abfragt. |
+| `GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS` | `10000` | Wie oft der Server einen Google-Video-Auftrag abfragt. |
 | `XAI_VIDEO_POLL_INTERVAL_MS` | `5000` | Wie oft er einen xAI-Imagine-Auftrag abfragt. |
 | `OPENROUTER_VIDEO_POLL_INTERVAL_MS` | `10000` | Wie oft er einen OpenRouter-Video-Auftrag abfragt. |
 | `SEEDANCE_VIDEO_POLL_INTERVAL_MS` | `10000` | Wie oft er einen Seedance-Auftrag abfragt. |

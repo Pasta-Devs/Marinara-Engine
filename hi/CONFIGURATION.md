@@ -323,7 +323,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 
 | वेरिएबल | डिफ़ॉल्ट | यह क्या करता है |
 | --- | --- | --- |
-| `GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS` | `10000` | सर्वर Google Veo के काम की जाँच कितनी-कितनी देर में करता है। |
+| `GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS` | `10000` | सर्वर Google के वीडियो काम की जाँच कितनी-कितनी देर में करता है। |
 | `XAI_VIDEO_POLL_INTERVAL_MS` | `5000` | सर्वर xAI Imagine के काम की जाँच कितनी-कितनी देर में करता है। |
 | `OPENROUTER_VIDEO_POLL_INTERVAL_MS` | `10000` | सर्वर OpenRouter के वीडियो काम की जाँच कितनी-कितनी देर में करता है। |
 | `SEEDANCE_VIDEO_POLL_INTERVAL_MS` | `10000` | सर्वर Seedance के काम की जाँच कितनी-कितनी देर में करता है। |

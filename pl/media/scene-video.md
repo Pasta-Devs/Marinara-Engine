@@ -20,16 +20,16 @@ Każda usługa wpisuje domyślny adres, a tam, gdzie ma to zastosowanie, także 
 
 | Usługa wideo | Model domyślny | Uwagi |
 | --- | --- | --- |
-| **Google Gemini** | `gemini-omni-flash-preview` | Uruchamia modele Gemini Omni i Veo przez API Gemini. |
+| **Google Gemini** | `gemini-omni-1.2-flash` | Uruchamia Gemini Omni przez API Gemini. |
 | **xAI / Grok** | `grok-imagine-video-1.5` | Wideo Grok Imagine przez API xAI Videos. |
-| **OpenRouter** | `google/veo-3.1` | Można wpisać dowolny identyfikator modelu wideo z OpenRouter. |
+| **OpenRouter** | `google/veo-3.1` | Pokazuje modele wideo, które OpenRouter obecnie oferuje. |
 | **NanoGPT** | brak, wybierz model | Modele wideo przez NanoGPT. |
 | **Atlas Cloud** | `google/veo3.1/text-to-video` | Hostowane modele text-to-video i image-to-video. |
 | **Seedance 2.0** | `seedance-2-0` | Tryby: z tekstu, z pierwszej klatki oraz z pierwszej i ostatniej klatki. |
 | **ComfyUI** | zależny od workflow | Lokalne WAN i inne workflow wideo w formacie API. |
 | **SwarmUI** | zależny od workflow | Workflow wideo ComfyUI uruchamiane przez twój serwer SwarmUI. |
 
-**Google Gemini** obejmuje dwie rodziny modeli. **Gemini Omni** korzysta z `gemini-omni-flash-preview`. **Google Veo** korzysta z `veo-3.1-generate-preview`. To, która rodzina zadziała, zależy od wybranego modelu.
+22 października 2026 roku firma Google wyłączyła swoje modele Veo oraz `gemini-omni-flash-preview`. Jeśli twój model wideo Google nadal ma jedną z tych nazw, otwórz go i wybierz `gemini-omni-1.2-flash`.
 
 Przy **ComfyUI** użyj adresu `http://127.0.0.1:8188` i wklej workflow wideo w formacie API do pola **ComfyUI workflow (required)** (workflow ComfyUI, wymagany). Opis symboli zastępczych i węzłów wyjściowych znajdziesz w przewodniku [Konfiguracja workflow w ComfyUI](comfyui.md#comfyui-video-workflows).
 
@@ -51,15 +51,12 @@ Model wideo ma panel **Video defaults** (domyślne ustawienia wideo) z domyśln�
 
 Domyślna długość, zakres, proporcje obrazu i rozdzielczość dla każdej usługi:
 
-- Gemini Omni: 10s, od 1 do 60s, 16:9, rozdzielczość domyślna dostawcy.
-- Google Veo: 8s, 4, 6 lub 8s, 16:9, 720p.
+- Gemini Omni: 10s, od 3 do 15s, 16:9, 720p.
 - xAI / Grok: 10s, od 1 do 15s, 16:9, 720p.
-- OpenRouter: 10s, od 1 do 60s, 16:9, 720p. MiniMax Hailuo 3 Max przyjmuje od 5 do 15s, a Seedance 2.5 od 4 do 30s.
+- OpenRouter: 10s, 16:9, 720p. Panel oferuje długości i rozdzielczości, które OpenRouter podaje dla modelu. Dla modelu, którego nie ma na liście OpenRouter, oferuje od 1 do 60s.
 - Atlas Cloud: 8s, od 1 do 60s, 16:9, 720p.
 - Seedance 2.0: 5s, od 4 do 15s, 16:9, 720p.
 - ComfyUI i SwarmUI: 5s, od 1 do 60s, 16:9, 720p.
-
-Gemini Omni nie ma pola rozdzielczości, a długość trafia do treści promptu. Google Veo wymusza 8 sekund zawsze, gdy animuje obraz referencyjny, bo tyle czasu potrzebuje na połączenie pierwszej i ostatniej klatki.
 
 <a id="seedance-reference-frames"></a>
 
@@ -117,10 +114,9 @@ Każdy klip w zakładce **Videos** odtwarza się na miejscu i pokazuje swoją d�
 
 Wszystkie osiem usług tworzy krótkie klipy z obrazu.
 
-- **Google Gemini (Gemini Omni)**: długość do 60 sekund, wpisywana w treść promptu.
-- **Google Gemini (Veo)**: wysoka jakość, ale sztywne 4, 6 lub 8 sekund. Przy animowaniu obrazu używa 8 sekund.
+- **Google Gemini**: Gemini Omni, od 3 do 15 sekund w 720p lub 1080p.
 - **xAI / Grok**: od 1 do 15 sekund, z krótszym limitem promptu niż pozostałe usługi.
-- **OpenRouter**: od 1 do 60 sekund, z dowolnym modelem wideo obsługiwanym przez twoje konto.
+- **OpenRouter**: wiele modeli wideo na jednym koncie. Marinara odczytuje z listy prowadzonej przez OpenRouter, co przyjmuje każdy model, i zmienia wybraną długość na najbliższą z podanych. Jeśli model nie oferuje twojej rozdzielczości, Marinara wybiera najbliższą wyższą. Twój obraz wysyła jako pierwszą klatkę albo jako obraz referencyjny, zależnie od tego, co przyjmuje model.
 - **NanoGPT**: od 1 do 60 sekund, bez modelu domyślnego.
 - **Atlas Cloud**: wczytuje aktualny katalog modeli wideo Atlas Cloud, najpierw modele image-to-video, każdy z ceną początkową za sekundę filmu. Jeśli to się nie uda, Marinara pokazuje modele startowe Veo 3.1 i Seedance 2.0. Możesz wpisać dokładny identyfikator modelu. Ograniczenia modelu nadal obowiązują.
 - **Seedance 2.0**: od 4 do 15 sekund, z trybem pierwszej klatki oraz pierwszej i ostatniej klatki. Wymaga publicznego linku do obrazu referencyjnego.
@@ -135,7 +131,7 @@ Modele Atlas Cloud nie przyjmują jednakowych ustawień. Przed każdym żądanie
 
 - Marinara umieszcza obraz źródłowy w polu obrazu używanym przez dany model.
 - Marinara zmienia długość klipu na najbliższą długość oferowaną przez model. Dla modelu ograniczonego do 5 lub 10 sekund domyślne 8 sekund zmienia się na 10.
-- Marinara zmienia rozdzielczość na najbliższy poziom oferowany przez model. Modele przyjmujące rozmiar w pikselach otrzymują najbliższe `width*height` dla twoich proporcji i rozdzielczości.
+- Jeśli model nie oferuje twojej rozdzielczości, Marinara wybiera najbliższą wyższą, a gdy wyższej nie ma, najwyższą dostępną. Modele przyjmujące rozmiar w pikselach otrzymują najbliższe `width*height` dla twoich proporcji i rozdzielczości.
 - Marinara pomija ustawienie, którego model nie obsługuje, więc obowiązuje wartość domyślna modelu.
 
 Log serwera wymienia wszystkie zmienione wartości w wierszu zaczynającym się od `[video-gen/atlas-cloud] fitted request`. Jeśli nie da się odczytać schematu, Marinara wysyła takie samo ogólne żądanie jak wcześniej.

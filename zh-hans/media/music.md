@@ -190,7 +190,7 @@ Marinara 还能创作新的纯器乐音乐和音效，不需要 Music DJ。Game 
 
 支持两种 API 格式：
 
-- **Prompt JSON → MP3 audio**(提示词 JSON → MP3 音频) 发送 `{ "model": "your-model", "prompt": "the requested sound", "duration": 5, "response_format": "mp3" }`，要求返回 MP3 字节。游戏音乐使用情境曲目的时长（默认 120 秒）。音效请求 5 秒。
+- **Prompt JSON → MP3 audio**(提示词 JSON → MP3 音频) 发送 `{ "model": "your-model", "prompt": "the requested sound", "duration": 5, "response_format": "mp3" }`，要求返回 MP3 字节。游戏音乐使用情境曲目的时长（默认 120 秒）。音效请求 5 秒。使用 NanoGPT 时，地址填 `https://api.nano-gpt.com/api/v1`，端点路径填 `audio/speech`。提示词会放进 NanoGPT 读取的字段。NanoGPT 没有时长字段，所以曲目有多长由它的模型（例如 `google/lyria-4`）决定。
 - **Chat Completions → inline audio (ACE-Step compatible)**(聊天补全 → 内嵌音频，兼容 ACE-Step) 发送 `model`、一条用户 `messages` 条目、`stream: false`，以及包含 `duration`、`instrumental: true` 和 `format: "mp3"` 的 `audio_config`。它接受 `choices[0].message.audio` 中的内嵌 MP3，可以是包含 base64 数据 URL 的 ACE-Step 音频 URL 数组，也可以是带 base64 `data` 的对象。见[兼容 ACE-Step 的 API 约定](https://github.com/ace-step/ACE-Step-1.5/blob/main/docs/en/Openrouter_API_DOC.md)。不支持远程结果 URL 和异步任务 API。
 
 只开启服务器已实现的功能。有兼容 OpenAI 的语音端点，并不表示它支持音乐或音效。Infermatic 之类的服务必须提供其中一种格式，或提供适配器。要使用原生 ElevenLabs 或 SunoAPI 生成，在 **Music & sound effects** 下选择对应来源。见[账号参考](../connections/providers-reference.md#music--sound-effects)。

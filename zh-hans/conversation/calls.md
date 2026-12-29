@@ -153,7 +153,7 @@ Local Whisper 会在运行 Marinara 的电脑上把你的语音转换为文字�
 1. 打开 **Connections**，点击 **Jobs** 选项卡上 **Dictation**(语音识别) 旁边的滑块图标。这里可以设置 **Speech to text** 服务器。未安装 Calls 时，这些设置会隐藏。
 2. 输入 **Server URL**（服务器地址），例如 `http://localhost:8000/v1`。
 3. 如果服务器需要，请输入 **API key**(API 密钥)。它会加密保存，并以掩码方式显示。
-4. 输入服务器使用的 **Model**(模型) 名称。留空则发送 `whisper-1`。
+4. 输入服务器使用的 **Model**(模型) 名称。留空时，发送给 OpenAI 的是 `gpt-transcribe`，发送给其他服务器的是 `whisper-1`。OpenAI 将于 2027 年 2 月 26 日停用自家的 `whisper-1`。
 5. 可选：输入 **Language**(语言) 代码，例如 `pl` 或 `de`。留空则由服务器自行检测。
 6. 点击 **Test**(测试)。Marinara 会发送一段一秒钟的静音片段。你会看到 “The server answered.” 或 “The test failed.”
 

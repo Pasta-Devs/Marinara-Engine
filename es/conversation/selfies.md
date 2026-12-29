@@ -37,7 +37,7 @@ Opciones de **Resolution**: 512x512, 512x768, 768x768, 768x1024, 896x1152 y 1024
 
 Si la tarjeta o la persona tiene **Etiquetas de imagen** en uso (la pestaña **Etiquetas de imagen** de **Apariencia** en el editor, con **Usar para los prompts de imagen** marcado), Marinara envía esas etiquetas en lugar de la prosa de **Apariencia**. Una alternativa de Apariencia activa en el chat usa sus propias etiquetas o su prosa. Úsalo cuando **Apariencia** esté escrito para la historia y no para las imágenes. Con **Attach card appearance** activado y un solo personaje en el selfie, las **Negative tags** de ese personaje se suman al prompt negativo. Un selfie de grupo las deja fuera.
 
-Una selfie que un personaje envía en una respuesta también lleva las imágenes de las **Reference images** (Imágenes de referencia) de las entradas de lorebook (libro de trasfondo) activas en esa respuesta, cuando el servicio de imágenes acepta imágenes de referencia. No hace falta activar ningún ajuste. Stability AI, Arli AI, SD Web UI y Draw Things no reciben ninguna, porque usarían la imagen de la entrada como imagen inicial para la selfie. Una selfie que pides a mano no envía ninguna.
+Una selfie que un personaje envía en una respuesta también lleva las imágenes de las **Reference images** (Imágenes de referencia) de las entradas de lorebook (libro de trasfondo) activas en esa respuesta, cuando el servicio de imágenes acepta imágenes de referencia. No hace falta activar ningún ajuste. Arli AI, SD Web UI y Draw Things no reciben ninguna, porque usarían la imagen de la entrada como imagen inicial para la selfie. Una selfie que pides a mano no envía ninguna.
 
 <a id="ask-for-a-selfie-by-hand"></a>
 

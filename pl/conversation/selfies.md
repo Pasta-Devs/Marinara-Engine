@@ -37,7 +37,7 @@ Opcje **Resolution**: 512x512, 512x768, 768x768, 768x1024, 896x1152 i 1024x1024.
 
 Jeśli karta lub persona używa opcji **Tagi obrazów** (zakładka **Tagi obrazów** w sekcji **Wygląd** w edytorze, z zaznaczonym **Używaj do promptów obrazów**), Marinara wysyła je zamiast prozy z pola **Wygląd**. Wariant wyglądu aktywny w czacie używa własnych tagów lub prozy. Skorzystaj z tego, gdy pole **Wygląd** jest napisane na potrzeby fabuły, a nie obrazów. Gdy **Attach card appearance** jest włączone, a na selfie jest jedna postać, jej **Negative tags** trafiają do promptu negatywnego. Selfie grupowe je pomija.
 
-Przy selfie, które postać wysyła w odpowiedzi, wysyłane są też obrazy z pola **Reference images** (obrazy referencyjne) wpisów lorebooka aktywnych dla tej odpowiedzi, jeśli usługa obrazów przyjmuje obrazy referencyjne. Nie włącza ich żadne ustawienie. Usługi Stability AI, Arli AI, SD Web UI i Draw Things nie dostają żadnych, bo użyłyby obrazu z wpisu jako obrazu początkowego selfie. Selfie, o które prosisz ręcznie, nie wysyła żadnych.
+Przy selfie, które postać wysyła w odpowiedzi, wysyłane są też obrazy z pola **Reference images** (obrazy referencyjne) wpisów lorebooka aktywnych dla tej odpowiedzi, jeśli usługa obrazów przyjmuje obrazy referencyjne. Nie włącza ich żadne ustawienie. Usługi Arli AI, SD Web UI i Draw Things nie dostają żadnych, bo użyłyby obrazu z wpisu jako obrazu początkowego selfie. Selfie, o które prosisz ręcznie, nie wysyła żadnych.
 
 <a id="ask-for-a-selfie-by-hand"></a>
 

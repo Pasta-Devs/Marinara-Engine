@@ -143,7 +143,7 @@ Le même indicateur apparaît sous la barre de contexte dans le sélecteur de co
 
 **Z.AI** sert les modèles GLM (GLM 5.4, GLM 5.3, GLM 5.3 Flash et les précédents) sur sa propre API. Les modèles GLM 5.2, 5.3 et 5.4 acceptent le niveau de raisonnement **Max**. L'adresse par défaut correspond au point d'accès facturé à l'usage. Le Coding Plan de Z.AI utilise un autre point d'accès : une clé Coding Plan risque donc de ne pas fonctionner ici.
 
-GLM 5.4 n'est disponible qu'avec le GLM Coding Plan. Pour l'utiliser, règle le champ **Address** du compte sur `https://api.z.ai/api/coding/paas/v4`.
+Pour utiliser une clé du GLM Coding Plan, règle le champ **Address** du compte sur `https://api.z.ai/api/coding/paas/v4`.
 
 GLM 5.3 et GLM 5.4 réfléchissent toujours : Marinara envoie donc leur **Effort de raisonnement** avec la valeur **Faible**, **Élevé** ou **Max**, jamais **Désactivé**.
 
@@ -177,7 +177,7 @@ Le service **OpenAI-compatible** connecte un serveur ou un proxy qui accepte le 
 
 ## Images et vidéo
 
-Dans **Ajouter un compte**, clique sur **Image** ou **Vidéo** pour afficher ces tuiles. Chacune a sa propre adresse et sa propre règle sur la nécessité d'une clé. Les tuiles sont Stability AI, Together AI, NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Block Entropy et des serveurs que tu fais tourner : ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI) et Draw Things. Draw Things, ComfyUI, SwarmUI, SD Web UI et RunPod portent l'étiquette **Auto-hébergé**.
+Dans **Ajouter un compte**, clique sur **Image** ou **Vidéo** pour afficher ces tuiles. Chacune a sa propre adresse et sa propre règle sur la nécessité d'une clé. Les tuiles sont NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Block Entropy et des serveurs que tu fais tourner : ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI) et Draw Things. Draw Things, ComfyUI, SwarmUI, SD Web UI et RunPod portent l'étiquette **Auto-hébergé**.
 
 Les modèles d'images et de vidéo d'OpenAI, OpenRouter, xAI, NanoGPT, Arli AI, Z.AI et Google proviennent de ton compte de chat pour ce service. Ajoute le compte de chat, puis choisis des modèles **Image** ou **Video** (vidéo) sur ce compte.
 
@@ -194,11 +194,11 @@ Un service audio fait parler les voix des personnages et la narration. Clique su
 | Source | Ce que c'est |
 | --- | --- |
 | ElevenLabs | Voix des personnages et narration. |
-| OpenAI-compatible | OpenAI, ou tout serveur qui reproduit le format de synthèse vocale d'OpenAI. Son adresse peut être l'URL de synthèse vocale complète qui se termine par `/audio/speech`. |
+| OpenAI-compatible | Tout serveur qui reproduit le format de synthèse vocale d'OpenAI, ainsi qu'OpenRouter, Mistral et NanoGPT. Son adresse peut être l'URL de synthèse vocale complète qui se termine par `/audio/speech`. |
 | PocketTTS | Un serveur de voix gratuit que tu fais tourner sur ton propre ordinateur. |
 | xAI Voice | Le service de voix de xAI. |
 
-Le filtre **Voice** dans **Add** liste **ElevenLabs**, **PocketTTS**, **Own speech server** (ton propre serveur vocal), **Built-in model (TTS)** (modèle intégré) quand ton ordinateur peut le faire tourner, et les services de chat dont la clé donne aussi accès à la synthèse vocale : OpenAI, xAI et NanoGPT. **Own speech server** est un serveur de synthèse vocale compatible OpenAI que tu fais tourner, comme Kokoro ou AllTalk, avec un champ **Server address** (adresse du serveur) et une clé facultative. Voir [Ton propre serveur vocal](../media/tts-setup.md#your-own-speech-server).
+Le filtre **Voice** dans **Add** liste **ElevenLabs**, **PocketTTS**, **Own speech server** (ton propre serveur vocal), **Built-in model (TTS)** (modèle intégré) quand ton ordinateur peut le faire tourner, et les services de chat dont la clé donne aussi accès à la synthèse vocale : OpenRouter, Mistral, xAI et NanoGPT. OpenAI n'en fait pas partie, car il [arrête ses modèles vocaux](../media/tts-setup.md#set-the-address-key-and-model) le 6 janvier 2027. **Own speech server** est un serveur de synthèse vocale compatible OpenAI que tu fais tourner, comme Kokoro ou AllTalk, avec un champ **Server address** (adresse du serveur) et une clé facultative. Voir [Ton propre serveur vocal](../media/tts-setup.md#your-own-speech-server).
 
 Chaque source remplit une adresse et un modèle par défaut. Le réglage **Default voice** (voix par défaut) désigne la voix utilisée quand rien de plus précis, comme une voix propre à un personnage, n'est défini. Le réglage **Request timeout (seconds)** (délai d'attente de la requête, en secondes) fixe le temps pendant lequel Marinara attend une réplique parlée. Augmente-le pour un serveur vocal lent.
 
@@ -212,7 +212,7 @@ Ce type de compte génère de la musique instrumentale et des effets sonores, s�
 
 Les services :
 
-- **ElevenLabs** : adresse par défaut `https://api.elevenlabs.io`. Nécessite une clé ElevenLabs. La musique et les effets sonores ont des champs de modèle distincts.
+- **ElevenLabs** : adresse par défaut `https://api.elevenlabs.io`. Nécessite une clé ElevenLabs. La musique et les effets sonores ont des champs de modèle distincts. ElevenLabs supprime `music_v1` le 31 janvier 2027 et `eleven_text_to_sound_v2` le 1er mars 2027. Si ton compte indique encore l'un d'eux, Marinara demande `music_v2_5` ou `eleven_text_to_sound_v3` à la place et garde les pistes que tu as déjà.
 - **SunoAPI** : adresse par défaut `https://apibox.erweima.ai`. Nécessite une clé de [sunoapi.org](https://sunoapi.org/) et, quand la musique est activée, une **SunoAPI music callback URL** (URL de rappel pour la musique SunoAPI) publique en HTTPS. Il s'agit du service propre à SunoAPI, pas d'une identification avec un abonnement Suno.
 - **Custom compatible server** (serveur compatible personnalisé, **Own music server** dans **Add account**) : l'adresse de ton serveur. Nécessite un chemin de point d'accès explicite pour la musique ou les effets sonores, et un format de requête pris en charge. Consulte les [contrats audio compatibles](../media/music.md#game-music-and-sound-effects-on-a-compatible-audio-server).
 
