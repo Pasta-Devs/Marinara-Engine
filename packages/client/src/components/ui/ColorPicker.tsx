@@ -479,9 +479,9 @@ export function ColorPicker({
   compact = false,
   label,
   helpText,
-  emptyText = "No color set — uses default",
+  emptyText: emptyTextProp,
   emptyPreviewValue = "",
-  clearLabel = "Clear",
+  clearLabel: clearLabelProp,
   clearValue = "",
   hideClear = false,
   headerAction,
@@ -491,6 +491,8 @@ export function ColorPicker({
   opacity = true,
 }: ColorPickerProps) {
   const { t: localizeUi } = useUiTranslation();
+  const emptyText = emptyTextProp ?? localizeUi("ui.ui.colorpicker.noColorSet");
+  const clearLabel = clearLabelProp ?? localizeUi("ui.ui.colorpicker.clear");
   const previewValue = value || emptyPreviewValue;
   const isGradient = isEditableLinearGradient(previewValue);
   const [mode, setMode] = useState<"solid" | "gradient">(isGradient ? "gradient" : "solid");

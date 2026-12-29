@@ -8,6 +8,7 @@ import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY, SHEET_BUTTON_PRIMARY } from "../ui/neutral-surface-styles";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
+import { translate } from "../../localization/i18n";
 
 type GameJsonRepairModalProps = {
   request: JsonRepairRequest | null;
@@ -30,7 +31,10 @@ function validateJson(raw: string): { valid: true; parsed: unknown } | { valid: 
   try {
     return { valid: true, parsed: JSON.parse(extractJsonCandidate(raw)) };
   } catch (error) {
-    return { valid: false, error: error instanceof Error ? error.message : "Invalid JSON" };
+    return {
+      valid: false,
+      error: error instanceof Error ? error.message : translate("ui.stateEditor.sections.invalid"),
+    };
   }
 }
 
@@ -75,7 +79,8 @@ export function GameJsonRepairModal({ request, onClose, onApplied }: GameJsonRep
       toast.success(localizeUi("ui.game.gamejsonrepairmodal.repairedJsonApplied"));
       onApplied(result, request);
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Failed to apply repaired JSON.";
+      const message =
+        error instanceof Error ? error.message : localizeUi("ui.game.gamejsonrepairmodal.failedToApplyRepairedJson");
       setServerError(message);
       toast.error(message);
     } finally {

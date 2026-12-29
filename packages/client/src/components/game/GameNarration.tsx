@@ -1168,7 +1168,7 @@ function formatSkillCheckLogContent(
       return {
         id: `${message.id}-skill-check-log-${index}`,
         type: "system",
-        content: `${skillCheck.skill} check (DC ${skillCheck.dc})`,
+        content: localizeUi("game.narration.skillCheckPending", { skill: skillCheck.skill, dc: skillCheck.dc }),
       };
     }
 
@@ -6181,7 +6181,7 @@ export function GameNarration({
                         ? {
                             role: "button" as const,
                             tabIndex: 0,
-                            title: "Jump back to this segment",
+                            title: localizeUi("game.narration.jumpToSegment"),
                             onClick: (e: ReactMouseEvent<HTMLDivElement>) => {
                               if (isInteractiveTarget(e.target)) return;
                               performJump();

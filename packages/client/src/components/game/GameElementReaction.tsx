@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { GAME_SECTION_CLASS } from "../../lib/chat-widget-colors";
 import { worldElementId, type WorldElementSet } from "@marinara-engine/shared";
+import { translate } from "../../localization/i18n";
 
 interface ReactionDisplay {
   reaction: string;
@@ -81,9 +82,9 @@ export function GameElementReaction({ reaction, elements, onDismiss }: GameEleme
   const emoji = own?.emoji ?? (reaction.element ? (ELEMENT_EMOJI[reaction.element] ?? "💥") : "💥");
   const multiplierText =
     reaction.damageMultiplier > 1
-      ? `${reaction.damageMultiplier}x DMG`
+      ? translate("ui.game.gameelementreaction.multiplier", { damage: reaction.damageMultiplier })
       : reaction.damageMultiplier < 1
-        ? `${reaction.damageMultiplier}x DMG`
+        ? translate("ui.game.gameelementreaction.multiplier", { damage: reaction.damageMultiplier })
         : "";
 
   return (

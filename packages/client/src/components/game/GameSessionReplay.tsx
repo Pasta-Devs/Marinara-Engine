@@ -39,6 +39,7 @@ import { GameNarration } from "./GameNarration";
 import { StoryboardBackgroundControls } from "./StoryboardBackgroundControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
+import { translate } from "../../localization/i18n";
 
 interface SpeakerAvatarInfo {
   url: string;
@@ -73,9 +74,9 @@ function nextReplayStoryboardViewerSize(size: ReplayStoryboardViewerSize): Repla
 function formatReplayStoryboardSectionLabel(frame: GameTurnStoryboardKeyframe): string {
   const start = frame.sectionStartIndex ?? frame.sectionEndIndex;
   const end = frame.sectionEndIndex ?? frame.sectionStartIndex;
-  if (start == null || end == null) return `Keyframe ${frame.index + 1}`;
-  if (start === end) return `Section ${start + 1}`;
-  return `Sections ${Math.min(start, end) + 1}-${Math.max(start, end) + 1}`;
+  if (start == null || end == null) return translate("ui.game.storyboard.keyframe", { number: frame.index + 1 });
+  if (start === end) return translate("ui.game.storyboard.section", { number: start + 1 });
+  return translate("ui.game.storyboard.sections", { from: Math.min(start, end) + 1, to: Math.max(start, end) + 1 });
 }
 
 function ReplayStoryboardMedia({
@@ -208,7 +209,11 @@ function ReplayStoryboardMedia({
   ) : (
     <img
       src={frame.image!.url}
-      alt={displayMode === "background" ? "" : frame.title || `Storyboard keyframe ${frame.index + 1}`}
+      alt={
+        displayMode === "background"
+          ? ""
+          : frame.title || localizeUi("game.storyboard.keyframeAlt", { index: frame.index + 1 })
+      }
       className={displayMode === "background" ? "h-full w-full object-contain" : "aspect-video w-full object-cover"}
       draggable={false}
     />
@@ -560,7 +565,7 @@ export function GameSessionReplay({
             {localizeUi("ui.game.gamesessionreplay.replayUnavailable")}
           </h2>
           <p className="mt-1 text-xs leading-relaxed text-white/60">
-            {replayError?.message || "This session does not contain any replayable GM turns."}
+            {replayError?.message || localizeUi("ui.game.gamesessionreplay.nothingToReplay")}
           </p>
           <button
             type="button"

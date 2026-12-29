@@ -24,9 +24,11 @@ function resultLabel(result: SkillCheckResult, localizeUi: (key: string) => stri
         : "ui.dice.animatedskillcheckresult.symbolFailure",
     );
   }
-  if (result.criticalSuccess) return "CRITICAL SUCCESS";
-  if (result.criticalFailure) return "CRITICAL FAILURE";
-  return result.success ? "SUCCESS" : "FAILURE";
+  if (result.criticalSuccess) return localizeUi("ui.dice.animatedskillcheckresult.criticalSuccess");
+  if (result.criticalFailure) return localizeUi("ui.dice.animatedskillcheckresult.criticalFailure");
+  return result.success
+    ? localizeUi("ui.dice.animatedskillcheckresult.symbolSuccess")
+    : localizeUi("ui.dice.animatedskillcheckresult.symbolFailure");
 }
 
 export function AnimatedSkillCheckResult({

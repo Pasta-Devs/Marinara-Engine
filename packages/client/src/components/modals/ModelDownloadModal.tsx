@@ -42,6 +42,7 @@ import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
 import { useLocalModels } from "../../hooks/use-local-models";
 import { formatBytes } from "../../lib/format";
+import { translate } from "../../localization/i18n.js";
 
 interface Props {
   open: boolean;
@@ -253,7 +254,9 @@ function TestResult({ result: testMessageResult }: { result: SidecarTestMessageR
         </div>
       ) : (
         <div className="mt-3 flex flex-col gap-1 text-xs text-red-200/90">
-          <span>{testMessageResult.error || "No response received from the local runtime."}</span>
+          <span>
+            {testMessageResult.error || translate("ui.modals.modeldownloadmodal.noResponseReceivedFromTheLocalRuntime")}
+          </span>
           {testMessageResult.failedRuntimeVariant && (
             <span>
               {localizeUi("connections.device.runtimeVariant", {
