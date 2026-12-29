@@ -41,7 +41,7 @@ Przyciski na pasku nad polem wiadomości pozwalają sterować sceną. To, które
 | --- | --- |
 | **Back to conversation** (powrót do czatu Conversation) | Przenosi z powrotem do czatu Conversation, z którego wyszła scena. Scena zostaje otwarta. Widoczny tylko wtedy, gdy scena rozpoczęła się z czatu Conversation. |
 | **End Scene** (zakończenie sceny) | Zapisuje podsumowanie i kończy scenę. Najpierw otwiera okno **End Scene**. |
-| **Discard** (odrzucenie) | Usuwa scenę i niczego nie zapisuje. Kliknij **Yes** (tak) przy pytaniu **Discard scene?**. |
+| **Discard** (odrzucenie) | Usuwa scenę i niczego nie zapisuje. Kliknij **Discard scene** (odrzuć scenę), żeby potwierdzić. |
 | **Convert** (przekształcenie) | Zamienia scenę w osobny, samodzielny czat Roleplay. Opis niżej. |
 
 Żeby zakończyć scenę, kliknij **End Scene** w oknie **End Scene**. Przycisk pokazuje **Saving...**, gdy Marinara zapisuje krótkie podsumowanie w czacie Conversation jako wspomnienie, a potem przenosi cię tam z powrotem. **Cancel** zostawia scenę otwartą. **Discard** niczego nie zachowuje. Zakończenie i odrzucenie sceny usuwają ją z twojego czatu Conversation.

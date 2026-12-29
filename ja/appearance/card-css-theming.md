@@ -162,7 +162,7 @@ RoleplayとConversationは同じ構造を共有しています。下に挙げる
 
 ### 入力中インジケーター
 
-Conversationの**Linear**レイアウトでは、キャラクターが書いている間、「(name) is typing...」の行が表示されます。
+Conversationの**Linear**レイアウトでは、キャラクターが書いている間、「(name) is typing…」の行が表示されます。
 
 | セレクター | 対象 |
 | --- | --- |

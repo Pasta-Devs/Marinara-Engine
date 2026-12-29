@@ -162,7 +162,7 @@ Uma bolha estilizada:
 
 ### Indicador de digitação
 
-No layout **Linear** de Conversation, uma linha "(name) is typing..." aparece enquanto um personagem escreve.
+No layout **Linear** de Conversation, uma linha "(name) is typing…" aparece enquanto um personagem escreve.
 
 | Seletor | O que atinge |
 | --- | --- |

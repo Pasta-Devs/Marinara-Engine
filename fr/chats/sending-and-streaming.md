@@ -138,13 +138,13 @@ Le streaming affiche la réponse mot après mot, au lieu de tout d'un coup. Ces 
 
 Avant l'arrivée du premier mot, tu vois le nom du personnage avec trois points animés. Dans un chat de groupe, le nom de chaque personnage qui répond s'affiche. Pendant que le serveur prépare le prompt, une ligne de progression fait défiler ces libellés. Certaines étapes ne s'exécutent que si le chat utilise la fonctionnalité concernée : tu ne les verras donc pas forcément toutes.
 
-- **Preparing context...**
-- **Building prompt...**
-- **Scanning lorebooks...**
-- **Recalling memories...**
-- **Running agents...**
-- **Retrieving knowledge...**
-- **Generating...**
+- **Preparing context…**
+- **Building prompt…**
+- **Scanning lorebooks…**
+- **Recalling memories…**
+- **Running agents…**
+- **Retrieving knowledge…**
+- **Generating…**
 
 Si le statut d'un personnage indique qu'il est occupé ou absent, un indicateur d'attente remplace les points. La réponse démarre quand le personnage est disponible.
 
@@ -184,7 +184,7 @@ Si une erreur revient sans cesse, voir [Dépannage](../TROUBLESHOOTING.md).
 
 ## Connexions lentes et onglets sur mobile
 
-Une longue réponse peut prendre du temps. Tu peux l'arrêter à tout moment. Sur un téléphone, le navigateur peut mettre en pause l'onglet d'un chat quand tu passes à autre chose. Si une réponse était en streaming, Marinara affiche **Finishing in background...**, puis vérifie si la réponse s'est terminée sur le serveur. Si elle n'est pas apparue, actualise le chat un peu plus tard. Si la réponse a échoué pendant ton absence, l'erreur t'indique pourquoi.
+Une longue réponse peut prendre du temps. Tu peux l'arrêter à tout moment. Sur un téléphone, le navigateur peut mettre en pause l'onglet d'un chat quand tu passes à autre chose. Si une réponse était en streaming, Marinara affiche **Finishing in background…**, puis vérifie si la réponse s'est terminée sur le serveur. Si elle n'est pas apparue, actualise le chat un peu plus tard. Si la réponse a échoué pendant ton absence, l'erreur t'indique pourquoi.
 
 ## Guides associés
 

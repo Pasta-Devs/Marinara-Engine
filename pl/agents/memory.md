@@ -94,7 +94,7 @@ Podgląd na żywo w [Podglądzie promptu](../chats/peek-prompt.md) nie uruchamia
 
 ### Jak zachowuje się Memory Recall
 
-- Marinara tworzy fragmenty w tle po każdej odpowiedzi, gdy **Enable Memory Recall** jest włączone. Gdy jest wyłączone, robi to tylko wtedy, gdy czat używa [własnego agenta](custom-agents.md), który ma **Vectors/embeddings** oraz źródło **Recalled memories** (przywołane wspomnienia).
+- Marinara tworzy fragmenty w tle po każdej odpowiedzi, gdy **Enable Memory Recall** jest włączone. Gdy jest wyłączone, robi to tylko wtedy, gdy czat używa [własnego agenta](custom-agents.md), który ma **Access vectors and embeddings** (Dostęp do wektorów i embeddingów) oraz źródło **Recalled memories** (przywołane wspomnienia).
 - Fragment powstaje dopiero z co najmniej 5 nowych wiadomości.
 - Słabe dopasowania są pomijane, więc przywoływanie może nic nie zwrócić, nawet gdy wspomnienia istnieją. Na przywołane wspomnienia przypada tylko niewielka część promptu.
 - Po zmianie modelu embeddingów stare fragmenty przestają pasować. Przebuduj je.

@@ -80,7 +80,7 @@ O combate Tactical coloca a sua equipe e os inimigos em um campo de batalha em g
 1. Quando for o seu turno (o tabuleiro mostra **Player Phase**, ou o nome de uma unidade seguido de "'s turn"), clique na sua unidade na grade. O alcance de movimento dela aparece no tabuleiro. Na ordem de turnos em que a equipe age primeiro, escolha antes quem age abaixo do tabuleiro, por exemplo **Begin Mira’s turn** (começar o turno de Mira).
 2. Clique em uma casa de destino e depois em **Confirm Move** (confirmar movimento). Clique em **Reset Move** (refazer movimento) para escolher de novo.
 3. Depois de mover, o tabuleiro diz "Already moved — choose an action." Escolha **Attack**, **Skills**, **Item**, **Defend** ou **Wait** (esperar). **Attack** só aparece com um alvo ao alcance. **Flee** fica no topo, ao lado de **End Turn**, e pede a sua confirmação.
-4. Em **Attack**, o tabuleiro diz **Select a target** (selecione um alvo). Clique em um inimigo. A previsão de ataque mostra o resultado esperado. Clique em **Confirm** (confirmar) para efetivar. **← Back** (voltar) volta um passo.
+4. Em **Attack**, o tabuleiro diz **Select a target** (selecione um alvo). Clique em um inimigo. A previsão de ataque mostra o resultado esperado. Nela, clique em **Attack** (ataque) para efetivar. **← Back** (voltar) volta um passo.
 5. Clique em **End Turn** (encerrar turno) quando terminar. Na ordem de turnos em que a equipe age primeiro, a **Enemy Phase** (fase inimiga) acontece em seguida.
 
 Se o tabuleiro mostrar **Resolving…**, espere um momento. Em jogos criados antes da versão 2.5.0, **Restart** (reiniciar) recomeça a batalha do início no mesmo campo de batalha, depois que você confirmar.

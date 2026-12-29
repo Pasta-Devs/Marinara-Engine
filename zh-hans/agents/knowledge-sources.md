@@ -31,7 +31,7 @@
 3. 展开 **Writer Agents**(写作智能体) 分组，点击 **Knowledge Retrieval** 或 **Knowledge Router**。
 4. 在设置窗口里挑选知识源（见下文），然后点击 **Add agent**(添加智能体)。
 
-随后，智能体的设置卡片会出现在 **Agents** 里，并在每一个新回合运行。Knowledge Retrieval 工作时，进度提示里可能显示 **Retrieving knowledge...**。
+随后，智能体的设置卡片会出现在 **Agents** 里，并在每一个新回合运行。Knowledge Retrieval 工作时，进度提示里可能显示 **Retrieving knowledge…**。
 
 > **注意：** 这些智能体只在新回合运行。重新生成回复时，它们不会再跑一次。
 

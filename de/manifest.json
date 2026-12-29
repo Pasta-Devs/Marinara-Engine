@@ -1,6 +1,6 @@
 {
   "language": "de",
-  "sourceCommit": "0529b226c5c2ff493253b7ab8586fd9bfaebbc40",
+  "sourceCommit": "80a7e8f5586f475bca4285fe007c304c4e138744",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -64,8 +64,8 @@
     },
     {
       "path": "agents/custom-agents.md",
-      "sha256": "0ae39d1dc90e62bab587986603958a392314f06bde6735823dbd4677e5ff62c2",
-      "bytes": 27827
+      "sha256": "eaa12d2ad5f84773fbf5dd240419d56dd50ea12312b04332f8c3c11ff23d4735",
+      "bytes": 28335
     },
     {
       "path": "agents/hierarchical-maps.md",
@@ -74,13 +74,13 @@
     },
     {
       "path": "agents/knowledge-sources.md",
-      "sha256": "47698155442cca7bc9d925ff623071314e80dc250439e524dbbb6471e959d38d",
+      "sha256": "6f614d2c08483824908a28e00d4ebac4150070f337b3f79f40fb70c350b259e6",
       "bytes": 8843
     },
     {
       "path": "agents/memory.md",
-      "sha256": "ee21b349bf18ed950b6e0c985c3ed261008e79c28c5f52e241c37b251af094df",
-      "bytes": 33577
+      "sha256": "c072282643b1361d2782c8201e35f6f6a32244473084b0061016f2433295219e",
+      "bytes": 33628
     },
     {
       "path": "agents/noodle-settings.md",
@@ -99,7 +99,7 @@
     },
     {
       "path": "appearance/card-css-theming.md",
-      "sha256": "cfcccf9e6d2e27661f765c6f11b8c50949d176074e3082b3a3d5272e18f5ebbd",
+      "sha256": "fd1d796d3da8c3f36b436c3b08ec91fa0e3ad424b109d1e9187dd30685d62bfa",
       "bytes": 21243
     },
     {
@@ -219,7 +219,7 @@
     },
     {
       "path": "chats/sending-and-streaming.md",
-      "sha256": "de80b6f482497e5ff00eb22bc86abe73c4ea8bb9bddcc785bf2949d959bdc5b7",
+      "sha256": "2b70328442bd856147a7c186beea5278d7f86a891bee8aabf281911b5102d937",
       "bytes": 21785
     },
     {
@@ -474,7 +474,7 @@
     },
     {
       "path": "game/combat.md",
-      "sha256": "0147d3a6b633504683272d0747381e4eb7e70eac5b535fe8bc0598c8c1d30f84",
+      "sha256": "4190c825af6a977ae8c21085c591c43f29b5b215e83bbce5fbe1d934d8ceef2c",
       "bytes": 28200
     },
     {
@@ -489,7 +489,7 @@
     },
     {
       "path": "game/game-assets.md",
-      "sha256": "0bd1aeb0a05c32a267db15b133e03ea15f1a79f89f60134d1b0910dbd5dc148f",
+      "sha256": "06053bc9c9968b756d3252a77ffcb54020a5b018ea2bdb820a0b8757735f92d8",
       "bytes": 16570
     },
     {
@@ -574,8 +574,8 @@
     },
     {
       "path": "installation/desktop-app.md",
-      "sha256": "60ff877ac7b8ad089b48b50b31ad94aec4677d75865e7ae7b4868f8e692c3612",
-      "bytes": 29214
+      "sha256": "541cbdfb5122e3e9fdf4b6b8f90cc5f84e909d8c7694efa3e3c4b938e235ad49",
+      "bytes": 29275
     },
     {
       "path": "installation/ios-pwa.md",
@@ -764,8 +764,8 @@
     },
     {
       "path": "roleplay/scenes.md",
-      "sha256": "23212c9f41b6f61b94b99e6ee1747bff58445f7648621e942ec0779aac46cf55",
-      "bytes": 9438
+      "sha256": "dbbe98a9cf1503b8c2939509da7d9f9dbc2defb8ca08445b87dc5804c3d6ee1b",
+      "bytes": 9459
     },
     {
       "path": "settings/features.md",

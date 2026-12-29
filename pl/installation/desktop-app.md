@@ -205,9 +205,9 @@ Dane możesz przenieść, na przykład na drugi dysk.
 1. Wybierz **Move data folder…** w menu ikony w zasobniku.
 2. Wybierz pusty folder albo dysk lub folder, w którym są już inne pliki. W tym drugim przypadku aplikacja proponuje utworzenie tam nowego folderu o nazwie `Marinara Engine Data`. Kliknij **Make the folder** (Utwórz folder).
 3. Sprawdź oba foldery, a potem kliknij **Move** (Przenieś). Marinara zatrzymuje się, co przerywa pisaną właśnie odpowiedź. Aplikacja kopiuje dane, sprawdza kopię i uruchamia się ponownie z nowym folderem.
-4. Aplikacja pyta: **Do you want to remove the old folder?** (Czy chcesz usunąć stary folder?) Kliknij **No** (Nie), żeby go zachować. Możesz go później usunąć samodzielnie.
+4. Aplikacja pyta: **Do you want to remove the old folder?** (Czy chcesz usunąć stary folder?) Kliknij **Keep old folder** (Zachowaj stary folder), żeby go zachować. Możesz go później usunąć samodzielnie.
 
-> **Ostrzeżenie:** **Yes** (Tak) usuwa stary folder i wszystko, co w nim jest.
+> **Ostrzeżenie:** **Remove old folder** (Usuń stary folder) usuwa ten folder i wszystko, co w nim jest.
 
 Jeśli przenoszenie się nie uda albo je anulujesz, aplikacja dalej używa starego folderu.
 

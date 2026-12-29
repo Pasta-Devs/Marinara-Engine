@@ -34,21 +34,21 @@ Post-Processing 에이전트에는 **Turn Data Access**(턴 데이터 접근) �
 
 능력은 직접 켜야 쓸 수 있는 권한입니다. 토글을 켜기 전까지 각 능력은 차단됩니다.
 
-- **Create lorebooks**: 로어 출력에 대상이 없으면 에이전트가 만든 로어북을 새로 생성합니다.
-- **Edit lorebooks**: 로어북 항목을 쓰거나 로어북 갱신 결과를 반환합니다.
-- **Edit messages**: 생성된 메시지 텍스트를 바꾸거나, 메시지에 이어 갈 선택지를 붙입니다.
-- **Edit trackers**: 게임, 캐릭터, 페르소나, 사용자 지정 트래커의 상태를 갱신합니다.
-- **Frontend styling**: 생성 중에 일시적인 시각 스타일을 적용합니다.
-- **Change chat backgrounds**: 채팅 배경을 바꾸고 저장합니다.
-- **Change character sprites**: 채팅에 표시되는 캐릭터와 페르소나의 표정을 바꿉니다.
-- **Control media playback**: Spotify, YouTube, 로컬 음악을 제어합니다.
-- **Control haptic devices**: 연결된 햅틱 기기에 정해진 범위 안의 명령을 보냅니다.
-- **Edit About Me details**: 채팅별 About Me 텍스트를 바꿉니다. 공개 카드를 바꾸려면 여전히 승인이 필요합니다.
-- **Image generation**: 이미지 생성기에 이미지 프롬프트를 보냅니다.
-- **Vectors/embeddings**: 벡터 컨텍스트를 사용합니다. 벡터를 쓰면 Marinara가 의미로 텍스트를 검색할 수 있습니다.
-- **Main prompt edits**: 메인 모델에 보내는 프롬프트를 고칩니다.
-- **Create character cards**: 새 캐릭터 카드를 제안합니다. 직접 검토하고 수락한 뒤에만 저장됩니다.
-- **Choose active chat characters**: 현재 Conversation(대화)이나 Roleplay(롤플레이) 답변에 쓸 캐릭터를 채팅에 추가된 캐릭터 중에서 고릅니다.
+- **Create lorebooks**(로어북 만들기): 로어 출력에 대상이 없으면 에이전트가 만든 로어북을 새로 생성합니다.
+- **Edit lorebooks**(로어북 편집): 로어북 항목을 쓰거나 로어북 갱신 결과를 반환합니다.
+- **Edit chat messages**(채팅 메시지 편집): 생성된 메시지 텍스트를 바꾸거나, 메시지에 이어 갈 선택지를 붙입니다.
+- **Edit trackers**(트래커 편집): 게임, 캐릭터, 페르소나, 사용자 지정 트래커의 상태를 갱신합니다.
+- **Change frontend styling**(프런트엔드 스타일 변경): 생성 중에 일시적인 시각 스타일을 적용합니다.
+- **Change chat backgrounds**(채팅 배경 변경): 채팅 배경을 바꾸고 저장합니다.
+- **Change character sprites**(캐릭터 스프라이트 변경): 채팅에 표시되는 캐릭터와 페르소나의 표정을 바꿉니다.
+- **Control media playback**(미디어 재생 제어): Spotify, YouTube, 로컬 음악을 제어합니다.
+- **Control haptic devices**(햅틱 기기 제어): 연결된 햅틱 기기에 정해진 범위 안의 명령을 보냅니다.
+- **Edit About Me details**(자기소개 상세 정보 편집): 채팅별 About Me 텍스트를 바꿉니다. 공개 카드를 바꾸려면 여전히 승인이 필요합니다.
+- **Trigger image generation**(이미지 생성 실행): 이미지 생성기에 이미지 프롬프트를 보냅니다.
+- **Access vectors and embeddings**(벡터 및 임베딩 접근): 벡터 컨텍스트를 사용합니다. 벡터를 쓰면 Marinara가 의미로 텍스트를 검색할 수 있습니다.
+- **Edit the main prompt**(메인 프롬프트 편집): 메인 모델에 보내는 프롬프트를 고칩니다.
+- **Create character cards**(캐릭터 카드 생성): 새 캐릭터 카드를 제안합니다. 직접 검토하고 수락한 뒤에만 저장됩니다.
+- **Choose active chat characters**(활성 채팅 캐릭터 선택): 현재 Conversation(대화)이나 Roleplay(롤플레이) 답변에 쓸 캐릭터를 채팅에 추가된 캐릭터 중에서 고릅니다.
 
 **Edit lorebooks**를 켜면 **Lorebook Writer**(로어북 작성) 섹션이 나타납니다. **Allow lorebook entry writes**(로어북 항목 쓰기 허용)를 켜고 **Target lorebook**(대상 로어북)에서 로어북 하나를 고르세요. 에이전트는 그 로어북에만 쓸 수 있습니다.
 
@@ -60,7 +60,7 @@ Post-Processing 에이전트에는 **Turn Data Access**(턴 데이터 접근) �
 
 - **Context Injection**: 생성 전에 텍스트를 더하거나, 생성 후에 메모를 기록합니다. 가장 쉽게 시작할 수 있는 유형입니다.
 
-**Edit messages**가 필요한 유형은 다음과 같습니다.
+**Edit chat messages**가 필요한 유형은 다음과 같습니다.
 
 - **Text Rewrite**: 답변 뒤에 메시지 텍스트를 바꿉니다.
 - **Interactive Choices**: 메시지에 이어 갈 선택지를 붙입니다.
@@ -76,9 +76,9 @@ Post-Processing 에이전트에는 **Turn Data Access**(턴 데이터 접근) �
 그 밖의 유형에는 각각 필요한 능력이 따로 있습니다.
 
 - **Lorebook Update** (Edit lorebooks 또는 Create lorebooks): 로어북 항목을 만들거나 갱신합니다.
-- **Image Prompt** (Image generation): 이미지 생성기에 장면을 그리도록 요청합니다.
-- **Prompt Patch** (Main prompt edits): 프롬프트 섹션을 더하거나, 앞에 붙이거나, 교체합니다.
-- **Frontend Style** (Frontend styling): 일시적인 스타일 효과를 적용합니다.
+- **Image Prompt** (Trigger image generation): 이미지 생성기에 장면을 그리도록 요청합니다.
+- **Prompt Patch** (Edit the main prompt): 프롬프트 섹션을 더하거나, 앞에 붙이거나, 교체합니다.
+- **Frontend Style** (Change frontend styling): 일시적인 스타일 효과를 적용합니다.
 - **Background Change** (Change chat backgrounds): 사용할 수 있는 배경을 골라 저장합니다.
 - **Sprite Change** (Change character sprites): 채팅에 표시되는 표정을 바꿉니다.
 - **Spotify Control**, **YouTube Control**, **Local Music Control** (Control media playback): 재생을 제어합니다.
@@ -165,7 +165,7 @@ Post-Processing 에이전트에는 **Turn Data Access**(턴 데이터 접근) �
 
 ### 이미지 에이전트의 채팅별 제어
 
-**Image generation** 능력이 있는 에이전트에는 **Chat Settings → Agents → Custom Agents**에 제어 항목 2개가 더 생깁니다.
+**Trigger image generation** 능력이 있는 에이전트에는 **Chat Settings → Agents → Custom Agents**에 제어 항목 2개가 더 생깁니다.
 
 - **Image model**(이미지 연결): 이 채팅에서만 이 에이전트의 이미지 연결을 재정의합니다. 에이전트 자체 설정을 유지하려면 **Agent default**(에이전트 기본값)로 두세요. 채팅의 **Image Style**(이미지 스타일)도 사용자 지정 에이전트 이미지에 적용됩니다.
 - **Camera button**: 활성화 키워드를 기다리지 않고 지금 바로 이미지를 만듭니다. 에이전트 템플릿이 프롬프트를 작성하지 않으면 이미지 대신 오류 토스트가 표시됩니다.
@@ -219,7 +219,7 @@ Post-Processing 에이전트에는 **Turn Data Access**(턴 데이터 접근) �
 이 에이전트는 모든 답변을 영국식 영어로 다시 씁니다.
 
 1. 이름을 `British English Editor`로 지정하세요.
-2. **Custom Agent Abilities**에서 **Edit messages**를 켜세요.
+2. **Custom Agent Abilities**에서 **Edit chat messages**를 켜세요.
 3. **Result Type**에서 **Text Rewrite**를 고르세요. 단계가 **Post-Processing**으로 바뀝니다.
 4. 다음 내용을 **Prompt Template**에 붙여 넣으세요.
 

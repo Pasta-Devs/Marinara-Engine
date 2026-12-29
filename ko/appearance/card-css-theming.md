@@ -162,7 +162,7 @@ Roleplay와 Conversation은 같은 구조를 씁니다. 아래의 `mari-*` 클�
 
 ### 입력 중 표시
 
-Conversation의 **Linear** 레이아웃에서는 캐릭터가 글을 쓰는 동안 "(name) is typing..." 행이 표시됩니다.
+Conversation의 **Linear** 레이아웃에서는 캐릭터가 글을 쓰는 동안 "(name) is typing…" 행이 표시됩니다.
 
 | 선택자 | 대상 |
 | --- | --- |

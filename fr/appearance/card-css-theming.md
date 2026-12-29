@@ -162,7 +162,7 @@ Une bulle stylisée :
 
 ### Indicateur de saisie
 
-Dans la mise en page **Linear** de Conversation, une ligne "(name) is typing..." s'affiche pendant qu'un personnage écrit.
+Dans la mise en page **Linear** de Conversation, une ligne "(name) is typing…" s'affiche pendant qu'un personnage écrit.
 
 | Sélecteur | Ce qu'il vise |
 | --- | --- |
