@@ -4392,12 +4392,7 @@ export function useGenerate() {
           try {
             await flushPatch();
           } catch (error) {
-            throw new Error(
-              error instanceof Error && error.message
-                ? translate("generation.saveEditsFailedReason", { reason: error.message })
-                : translate("generation.saveEditsFailed"),
-              { cause: error },
-            );
+            throw new Error(translate("generation.saveEditsFailed"), { cause: error });
           }
         }
 

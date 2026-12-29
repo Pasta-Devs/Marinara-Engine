@@ -4337,7 +4337,10 @@ async function buildCharacterCardPng(avatarUrl: string, charData: Record<string,
   const ctx = canvas.getContext("2d")!;
   ctx.drawImage(img, 0, 0);
   const pngBlob = await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Canvas toBlob failed"))), "image/png");
+    canvas.toBlob(
+      (b) => (b ? resolve(b) : reject(new Error(translate("ui.botBrowser.detailview.downloadFailed")))),
+      "image/png",
+    );
   });
   const pngBuf = new Uint8Array(await pngBlob.arrayBuffer());
 
@@ -4413,7 +4416,7 @@ async function buildCharacterCardPng(avatarUrl: string, charData: Record<string,
       break;
     }
   }
-  if (iendOffset === -1) throw new Error("Could not find IEND chunk in PNG");
+  if (iendOffset === -1) throw new Error(translate("ui.botBrowser.detailview.downloadFailed"));
 
   // Build final PNG: everything before IEND + our tEXt chunk + IEND
   const beforeIend = pngBuf.slice(0, iendOffset);
