@@ -2639,8 +2639,9 @@ export function SpriteGenerationModal({
                 <div>
                   <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                     <label className="block text-xs font-medium text-[var(--foreground)]">
-                      {localizeUi("ui.ui.spritegenerationmodal.expressions")}
-                      {selectedExpressions.length} {localizeUi("ui.ui.spritegenerationmodal.selected")}
+                      {localizeUi("ui.ui.spritegenerationmodal.expressionsSelected", {
+                        count: selectedExpressions.length,
+                      })}
                     </label>
                     {faceBatchMode && (
                       <div className="flex flex-wrap gap-1.5">
@@ -2796,8 +2797,7 @@ export function SpriteGenerationModal({
 
                     <div>
                       <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
-                        {localizeUi("ui.ui.spritegenerationmodal.poses")}
-                        {selectedExpressions.length} {localizeUi("ui.ui.spritegenerationmodal.selected")}
+                        {localizeUi("ui.ui.spritegenerationmodal.posesSelected", { count: selectedExpressions.length })}
                       </label>
                       <div className="flex flex-wrap gap-1.5">
                         {ALL_FULL_BODY_POSES.map((pose) => (
@@ -3265,7 +3265,7 @@ export function SpriteGenerationModal({
                     : spriteType === "full-body"
                       ? localizeUi("ui.ui.spritegenerationmodal.poses_bcddeb2")
                       : localizeUi("editor.tabs.sprites")}{" "}
-                ({selectedCount} {localizeUi("ui.ui.spritegenerationmodal.selected")}
+                ({localizeUi("ui.selection.selectedCount", { count: selectedCount })})
               </label>
               <p className="mb-3 text-[0.625rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
                 {localizeUi("ui.ui.spritegenerationmodal.clickAnItemToToggleSelectionAssignOrEdit")}

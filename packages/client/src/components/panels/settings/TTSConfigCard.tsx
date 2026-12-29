@@ -686,7 +686,7 @@ function NpcDefaultVoicePool({
       <div className="flex items-center justify-between gap-2">
         <span className="text-[0.6875rem] font-medium text-[var(--foreground)]">{label}</span>
         <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-          {selected.length} {localizeUi("ui.panels.npcdefaultvoicepool.selected")}
+          {localizeUi("ui.selection.selectedCount", { count: selected.length })}
         </span>
       </div>
       {options.length > 0 ? (

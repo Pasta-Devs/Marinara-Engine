@@ -617,7 +617,7 @@ export function RoleplayAgentsSection({
                 badge={
                   spriteCharacterIds.length > 0 ? (
                     <span className="shrink-0 rounded-full bg-[var(--primary)]/10 px-1.5 py-0.5 text-[0.5625rem] font-medium text-[var(--primary)]">
-                      {spriteCharacterIds.length} {localizeUi("ui.chat.chatsettingsdrawer.enabled")}
+                      {localizeUi("ui.chat.chatsettingsdrawer.enabledCount", { count: spriteCharacterIds.length })}
                     </span>
                   ) : null
                 }
