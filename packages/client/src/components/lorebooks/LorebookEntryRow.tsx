@@ -843,7 +843,7 @@ export function LorebookEntryRow({
           )}
           data-mari-field={`entries.${entry.id}.name`}
         >
-          <div className="min-w-[3.25rem] flex-1" onClick={(e) => e.stopPropagation()}>
+          <div className="peer min-w-[3rem] flex-1" onClick={(e) => e.stopPropagation()}>
             <MariFieldReview field={`entries.${entry.id}.name`}>
               <input
                 value={localName}
@@ -865,9 +865,9 @@ export function LorebookEntryRow({
               />
             </MariFieldReview>
           </div>
-          {/* In a narrow box, marks that do not fit beside the name wrap out of sight, the last one first: the keyword
-              test's chip repeats the accent at the row's left edge. */}
-          <div className="flex h-6 min-w-0 flex-wrap justify-end gap-1 overflow-hidden sm:h-5">
+          {/* In a narrow box, marks that do not fit beside the name wrap out of sight, the last one first (the keyword
+              test's chip repeats the accent at the row's left edge), and all of them make room while the name is edited. */}
+          <div className="flex h-6 min-w-0 flex-wrap justify-end gap-1 overflow-hidden sm:h-5 @max-[16rem]:peer-focus-within:hidden">
             {mapBacklinks.length > 0 && (
               <button
                 type="button"
