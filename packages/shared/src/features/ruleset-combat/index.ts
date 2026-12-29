@@ -322,6 +322,7 @@ export {
   rulesetMarkedBy,
   rulesetBonusDice,
   rulesetCombatOptions,
+  rulesetKeptMoment,
   rulesetContestChance,
   rulesetContestCheck,
   rulesetContestHolder,

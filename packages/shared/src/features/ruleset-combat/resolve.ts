@@ -109,6 +109,7 @@ import {
   type RulesetSymbolSpendPick,
   type RulesetSymbolThrow,
 } from "./symbols.js";
+import { copyRulesetEncounter } from "./state-copy.js";
 import {
   currentRulesetActor,
   refreshRulesetBudgets,
@@ -609,7 +610,7 @@ function begin(
   state: RulesetEncounterState,
   roller: RulesetCombatRoller,
 ): { ctx: RulesetCombatContext; finish: (walkedAway?: boolean) => RulesetCombatStep } {
-  const next = structuredClone(state);
+  const next = copyRulesetEncounter(state);
   rulesetNoteFight(next);
   const readiedAt = rulesetPlacedFrom();
   let rolls = 0;
@@ -12232,7 +12233,7 @@ function settleAnswer(
   roller: RulesetCombatRoller,
 ): RulesetCombatStep {
   const answered = window.answered!;
-  const plain = structuredClone(state);
+  const plain = copyRulesetEncounter(state);
   delete plain.window!.answered;
   const taker = rulesetCombatant(plain, answered.choice.actorId);
   if (answered.cancelled || !taker) {
@@ -14197,7 +14198,7 @@ export function rulesetOpenLairWindow(
   const first = currentRulesetActor(state);
   if (!combat || !first || state.round !== 1 || !state.combatants.some((one) => one.lair)) return state;
   if (state.window && state.window.trigger.kind !== "turn-start") return state;
-  const next = structuredClone(state);
+  const next = copyRulesetEncounter(state);
   next.window = {
     id: `w${(next.windows ?? 0) + 1}`,
     kind: "signature",

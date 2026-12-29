@@ -13,6 +13,7 @@ import {
   RULESET_PASS_OPTION,
   rulesetCombatHealth,
   rulesetCombatOptions,
+  rulesetKeptMoment,
   rulesetCombatStanding,
   rulesetOptionTargets,
   rulesetWindowOptions,
@@ -839,7 +840,7 @@ export async function throwToldRound(input: {
   });
   const play = (from: RulesetEncounterState, choice: RulesetCombatChoice, what: string, mute = false) => {
     const roller = rollerOf(what);
-    const step = applyRulesetCombatChoice(definition, from, choice, roller);
+    const step = applyRulesetCombatChoice(definition, rulesetKeptMoment(definition, from), choice, roller);
     if (step.events.some((event) => event.type === "refused")) return null;
     const rest = answered(definition, state, step.state, roller, player, mute);
     return { encounter: rest.encounter, events: [...step.events, ...rest.events], answers: rest.answers };
