@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire, registerHooks } from "node:module";
 import { readFileSync } from "node:fs";
 import { useDialogStore } from "../../packages/client/src/stores/dialog.store.js";
-import { resolveActiveDialog } from "../../packages/client/src/lib/app-dialogs.js";
+import { resolveActiveDialog, showConfirmDialog } from "../../packages/client/src/lib/app-dialogs.js";
 import { api } from "../../packages/client/src/lib/api-client.js";
 import { groupModelsByAccount } from "../../packages/client/src/lib/connection-groups.js";
 
@@ -98,6 +98,16 @@ try {
     );
     resolveActiveDialog(false);
     assert.equal(await pending, false, "Cancel stops deletion");
+  }
+
+  // The Engine's own confirms must name their button; a downloaded package's may come without one, through the host.
+  for (const labels of [{}, { confirmLabel: undefined, cancelLabel: undefined }]) {
+    const answer = showConfirmDialog({ title: "Package question", message: "Go on?", ...labels } as never);
+    const dialog = useDialogStore.getState().dialog;
+    assert.ok(dialog?.kind === "confirm");
+    assert.deepEqual([dialog.confirmLabel, dialog.cancelLabel], ["Confirm", "Cancel"]);
+    resolveActiveDialog(true);
+    assert.equal(await answer, true);
   }
 } finally {
   api.get = originalGet;

@@ -12166,6 +12166,7 @@
   "ui.characters.advancedtab.textInsertedAfterTheChatHistoryButBeforeGeneration": "Text inserted after the chat history but before generation…",
   "ui.characters.advancedtab.textInsertedAfterTheChatHistoryRightBeforeThe": "Text inserted after the chat history, right before the AI generates. Great for reminders like 'stay in character' or 'respond in 2 paragraphs'.",
   "ui.characters.advancedtab.user": "User",
+  "ui.characters.cardLibrary.noCreatorNotes": "No creator notes yet.",
   "ui.characters.cardlibrarydetailcard.character": "Character",
   "ui.characters.cardlibrarydetailcard.estimatedFromValue1CardTextFieldsActualTokenizerCounts": "Estimated from {{value1}} card text fields; actual tokenizer counts vary by model.",
   "ui.characters.cardlibrarydetailcard.favorite": "Favorite",
