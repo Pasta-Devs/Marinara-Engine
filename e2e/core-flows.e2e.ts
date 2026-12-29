@@ -1,5 +1,6 @@
 import { waitForPickerWindow } from "./character-picker.js";
 import { clickTopbarChats, clickTopbarPanel, pressGlobalSearchShortcut, waitForSidebar } from "./topbar-navigation.js";
+import { openCardPreview } from "./library-preview.js";
 import {
   openConnectionsPanelModel,
   openDefaultsTile,
@@ -3745,19 +3746,13 @@ test("Character favorite tags and stars inherit the configured accent color", as
     expect(await favoriteToggle.getAttribute("class")).not.toMatch(/amber|yellow/iu);
     await editor.getByTitle(/^Back to/).click();
 
-    await rightPanel.getByRole("button", { name: "Open Library" }).click();
-    const library = page.locator('[data-component="CharacterLibraryView"]');
-    await library.getByPlaceholder("Search characters").fill(characterName);
-
-    const cardFavorite = library.locator('[data-character-favorite-indicator="card"]');
-    const detailFavorite = library.locator('[data-character-favorite-indicator="detail"]:visible');
+    const preview = await openCardPreview(page, characterName, rightPanel);
+    const detailFavorite = preview.locator('[data-character-favorite-indicator="detail"]');
     const surfaceAccentColor = await readCssVariableColor(page, "--marinara-chat-chrome-button-text-active");
-    for (const indicator of [cardFavorite, detailFavorite]) {
-      await expect(indicator).toBeVisible();
-      await expect(indicator).toHaveClass(/mari-chrome-accent-surface/u);
-      await expect(indicator).toHaveCSS("color", surfaceAccentColor);
-      expect(await indicator.getAttribute("class")).not.toMatch(/amber|yellow/iu);
-    }
+    await expect(detailFavorite).toBeVisible();
+    await expect(detailFavorite).toHaveClass(/mari-chrome-accent-surface/u);
+    await expect(detailFavorite).toHaveCSS("color", surfaceAccentColor);
+    expect(await detailFavorite.getAttribute("class")).not.toMatch(/amber|yellow/iu);
   } finally {
     await request.delete(`/api/characters/${character.id}`).catch(() => undefined);
   }
@@ -4015,30 +4010,15 @@ test("Character Chat actions reuse mode selection and seed the chosen setup wiza
     await page.goto("/");
     await ensureCharacterPanelOpen();
 
-    await rightPanel.getByRole("button", { name: "Open Library" }).click();
-    const library = page.locator('[data-component="CharacterLibraryView"]');
-    await library.getByPlaceholder("Search characters").fill(characterName);
-    const libraryCard = library.locator(`[data-card-library-card="${character.id}"]`);
-    await expect(libraryCard).toBeVisible();
-    if (mobile) {
-      const [libraryCardBox, libraryAvatarBox] = await Promise.all([
-        libraryCard.boundingBox(),
-        libraryCard.locator("[data-card-library-avatar]").boundingBox(),
-      ]);
-      expect(libraryCardBox).not.toBeNull();
-      expect(libraryAvatarBox).not.toBeNull();
-      expect(Math.abs(libraryAvatarBox!.y - libraryCardBox!.y)).toBeLessThanOrEqual(1);
-      expect(
-        Math.abs(libraryAvatarBox!.y + libraryAvatarBox!.height - (libraryCardBox!.y + libraryCardBox!.height)),
-      ).toBeLessThanOrEqual(1);
-    }
-    const editCharacter = library.getByRole("button", { name: "Edit Character", exact: true });
-    const chatNow = library.getByRole("button", { name: "Chat Now", exact: true });
+    await rightPanel.getByPlaceholder("Search characters/tags").fill(characterName);
+    const preview = await openCardPreview(page, characterName, rightPanel);
+    const chatNow = preview.getByRole("button", { name: "Chat Now", exact: true });
+    const editCharacter = preview.getByRole("button", { name: "Edit Character", exact: true });
     await expect(editCharacter).toBeVisible();
-    await expect(chatNow).toBeVisible();
-    await expect(editCharacter).toHaveCSS("font-weight", "400");
-    await expect(chatNow).toHaveCSS("font-weight", "400");
-    expect(await readButtonTypography(chatNow)).toEqual(await readButtonTypography(editCharacter));
+    // Edit is the preview's primary action and so bolder; the rest of the type must match.
+    const { fontWeight: _editWeight, ...editType } = await readButtonTypography(editCharacter);
+    const { fontWeight: _chatWeight, ...chatType } = await readButtonTypography(chatNow);
+    expect(chatType).toEqual(editType);
     await chatNow.click();
 
     const libraryModeSelector = await expectModeSelector();
@@ -4061,6 +4041,8 @@ test("Character Chat actions reuse mode selection and seed the chosen setup wiza
     await expect(gameWizard).toHaveCount(0);
 
     await ensureCharacterPanelOpen();
+    // The row actions belong to the list; the preview was opened from the grid.
+    await rightPanel.locator('[data-library-view="list"]').click();
     const characterRow = rightPanel.locator(`[data-touch-drag-card="character"][data-character-id="${character.id}"]`);
     await expect(characterRow).toBeVisible();
     if (!mobile) await characterRow.hover();
@@ -15139,7 +15121,7 @@ test("incomplete synced settings preserve disabled Game text effects and repair 
     .toBe(false);
 });
 
-test("Character and Persona panels launch card downloads and their local libraries", async ({ page }, testInfo) => {
+test("Character and Persona panels launch card downloads", async ({ page }, testInfo) => {
   const errors = collectUnexpectedErrors(page);
   await serveEmptyPackageCatalog(page);
   await page.route("**/api/bot-browser/chub/search?*", async (route) => {
@@ -15169,29 +15151,24 @@ test("Character and Persona panels launch card downloads and their local librari
   const expectLibraryActionGeometry = async (component: "CharacterLibraryActions" | "PersonaLibraryActions") => {
     const actions = page.locator(`[data-component="${component}"]`);
     const geometry = await actions.evaluate((container) => {
-      const containerBounds = container.getBoundingClientRect();
-      const buttons = Array.from(container.querySelectorAll("button"));
+      const buttons = container.matches("button") ? [container] : Array.from(container.querySelectorAll("button"));
       return {
-        centerX: containerBounds.left + containerBounds.width / 2,
         buttons: buttons.map((button) => {
           const bounds = button.getBoundingClientRect();
           const iconBounds = button.querySelector("svg")?.getBoundingClientRect();
-          const label = button.querySelector("span:last-child") as HTMLElement | null;
+          // The full-width Download button holds its label directly, not in a span.
+          const label = (button.querySelector("span:last-child") ?? button) as HTMLElement;
           return {
-            left: bounds.left,
-            width: bounds.width,
             height: bounds.height,
             iconWidth: iconBounds?.width ?? 0,
             iconHeight: iconBounds?.height ?? 0,
-            labelFits: Boolean(label && label.scrollWidth <= label.clientWidth + 1),
-            labelWhiteSpace: label ? getComputedStyle(label).whiteSpace : "",
+            labelFits: label.scrollWidth <= label.clientWidth + 1,
+            labelWhiteSpace: getComputedStyle(label).whiteSpace,
           };
         }),
       };
     });
-    expect(geometry.buttons).toHaveLength(2);
-    expect(Math.abs(geometry.buttons[0]!.width - geometry.buttons[1]!.width)).toBeLessThanOrEqual(1);
-    expect(Math.abs(geometry.buttons[1]!.left - geometry.centerX)).toBeLessThanOrEqual(1);
+    expect(geometry.buttons).toHaveLength(1);
     for (const button of geometry.buttons) {
       expect(Math.abs(button.height - chatControlGeometry.buttonHeight)).toBeLessThanOrEqual(1);
       expect(Math.abs(button.iconWidth - chatControlGeometry.iconWidth)).toBeLessThanOrEqual(0.5);
@@ -15204,10 +15181,9 @@ test("Character and Persona panels launch card downloads and their local librari
   await expect(page.locator('[data-tour="panel-bot-browser"]')).toHaveCount(0);
   await clickTopbarPanel(page, "characters");
   const characterActions = page.locator('[data-component="CharacterLibraryActions"]');
-  await expect(characterActions.getByRole("button", { name: "Download", exact: true })).toBeVisible();
-  await expect(characterActions.getByRole("button", { name: "Open Library", exact: true })).toBeVisible();
+  await expect(characterActions).toBeVisible();
   await expectLibraryActionGeometry("CharacterLibraryActions");
-  await characterActions.getByRole("button", { name: "Download", exact: true }).click();
+  await characterActions.click();
 
   const cardLibrary = page.locator('[data-component="BotBrowserView"]');
   await expect(cardLibrary.getByText("Cards Library", { exact: true })).toBeVisible();
@@ -15246,51 +15222,11 @@ test("Character and Persona panels launch card downloads and their local librari
   await expect(closeCardLibrary).toBeVisible();
   await closeCardLibrary.click();
 
-  const openCharacterLibrary = characterActions.getByRole("button", { name: "Open Library", exact: true });
-  if (!(await openCharacterLibrary.isVisible())) {
-    await clickTopbarPanel(page, "characters");
-  }
+  if (!(await characterActions.isVisible())) await clickTopbarPanel(page, "characters");
   await waitForSidebar(page);
-  await openCharacterLibrary.click();
-  const characterLibrary = page.locator('[data-component="CharacterLibraryView"]');
-  await expect(characterLibrary.getByPlaceholder("Search characters")).toBeVisible();
-  await expect(characterLibrary.getByRole("button", { name: "Select", exact: true })).toHaveCount(0);
-  await expect(characterLibrary.getByRole("button", { name: "Generate missing summaries", exact: true })).toHaveCount(
-    0,
-  );
-  const characterSortControl = characterLibrary.locator("[data-library-toolbar-sort]");
-  const characterSortControlWidth = await characterSortControl.evaluate(
-    (control) => control.getBoundingClientRect().width,
-  );
-  const characterSortFieldWidth = await characterSortControl
-    .getByRole("combobox", { name: "Sort order" })
-    .evaluate((field) => field.getBoundingClientRect().width);
-  expect(Math.abs(characterSortControlWidth - characterSortFieldWidth)).toBeLessThanOrEqual(1);
-  await testInfo.attach(`character-full-library-${testInfo.project.name}.png`, {
-    body: await page.screenshot({ fullPage: true }),
-    contentType: "image/png",
-  });
-  await characterLibrary.getByRole("button", { name: /^Back to/ }).click();
-
   await clickTopbarPanel(page, "personas");
-  const personaActions = page.locator('[data-component="PersonaLibraryActions"]');
-  await expect(personaActions.getByRole("button", { name: "Download", exact: true })).toBeVisible();
-  const openPersonaLibrary = personaActions.getByRole("button", { name: "Open Library", exact: true });
-  await expect(openPersonaLibrary).toBeVisible();
+  await expect(page.locator('[data-component="PersonaLibraryActions"]')).toBeVisible();
   await expectLibraryActionGeometry("PersonaLibraryActions");
-  await openPersonaLibrary.click();
-
-  await expect(page.getByText("Persona Library", { exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Browse your personas" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "New persona" })).toBeVisible();
-  const personaLibrary = page.locator('[data-component="CharacterLibraryView"]');
-  await expect(personaLibrary.getByPlaceholder("Search personas")).toBeVisible();
-  const personaSortControl = personaLibrary.locator("[data-library-toolbar-sort]");
-  const personaSortControlWidth = await personaSortControl.evaluate((control) => control.getBoundingClientRect().width);
-  const personaSortFieldWidth = await personaSortControl
-    .getByRole("combobox", { name: "Sort order" })
-    .evaluate((field) => field.getBoundingClientRect().width);
-  expect(Math.abs(personaSortControlWidth - personaSortFieldWidth)).toBeLessThanOrEqual(1);
   await expect(page.locator('[data-tour="panel-personas"]')).toHaveClass(/mari-topbar-panel-icon--active/);
   await expect(page.locator('[data-tour="panel-characters"]')).not.toHaveClass(/bg-\[var\(--accent\)\]/);
   expect(errors.filter((error) => !error.includes("status of 503 (Service Unavailable)"))).toEqual([]);
@@ -15368,10 +15304,7 @@ test("Downloaded cards use Marinara destination and lorebook choices", async ({ 
 
   await page.goto("/");
   await clickTopbarPanel(page, "characters");
-  await page
-    .locator('[data-component="CharacterLibraryActions"]')
-    .getByRole("button", { name: "Download", exact: true })
-    .click();
+  await page.locator('[data-component="CharacterLibraryActions"]').click();
 
   const library = page.locator('[data-component="BotBrowserView"]');
   await library.getByRole("button", { name: /ChubAI/u }).click();
@@ -15504,10 +15437,7 @@ test("Chub NSFW search uses filtered totals and spaced pagination", async ({ pag
 
   await page.goto("/");
   await clickTopbarPanel(page, "characters");
-  await page
-    .locator('[data-component="CharacterLibraryActions"]')
-    .getByRole("button", { name: "Download", exact: true })
-    .click();
+  await page.locator('[data-component="CharacterLibraryActions"]').click();
   const library = page.locator('[data-component="BotBrowserView"]');
   await expect(library.getByText("96 cards from ChubAI", { exact: true })).toBeVisible();
   const pageSelector = library.getByRole("combobox", { name: "Page", exact: true });
@@ -15615,7 +15545,7 @@ test("right-panel controls keep their width with and without a scrollbar", async
     await expect
       .poll(() => characterScroll.evaluate((element) => element.scrollHeight > element.clientHeight))
       .toBe(true);
-    const characterLibraryButton = rightPanel.getByRole("button", { name: "Open Library", exact: true });
+    const characterLibraryButton = rightPanel.locator('[data-component="CharacterLibraryActions"]');
     const characterButtonBox = await characterLibraryButton.boundingBox();
     expect(characterButtonBox).not.toBeNull();
     await expect(characterScroll).toHaveCSS("scrollbar-gutter", /stable/u);
@@ -15626,7 +15556,7 @@ test("right-panel controls keep their width with and without a scrollbar", async
     await expect
       .poll(() => personaScroll.evaluate((element) => element.scrollHeight <= element.clientHeight))
       .toBe(true);
-    const personaLibraryButton = rightPanel.getByRole("button", { name: "Open Library", exact: true });
+    const personaLibraryButton = rightPanel.locator('[data-component="PersonaLibraryActions"]');
     const personaButtonBox = await personaLibraryButton.boundingBox();
     expect(personaButtonBox).not.toBeNull();
     await expect(personaScroll).toHaveCSS("scrollbar-gutter", /stable/u);

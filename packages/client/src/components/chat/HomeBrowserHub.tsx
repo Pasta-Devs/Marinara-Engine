@@ -2883,7 +2883,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                         title={t("home.characterLibrary.title")}
                         accent={HOME_MODULE_ACCENTS.cyan}
                         className="h-full"
-                        onOpen={() => useUIStore.getState().openCharacterLibrary()}
+                        onOpen={() => useUIStore.getState().openRightPanel("characters")}
                         openLabel={t("home.characterLibrary.open")}
                       >
                         <HomeCharacterLibrary
@@ -3096,7 +3096,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                             </p>
                             <button
                               type="button"
-                              onClick={() => useUIStore.getState().openCharacterLibrary()}
+                              onClick={() => useUIStore.getState().openRightPanel("characters")}
                               className="mt-1 self-start text-xs font-bold text-[var(--home-module-accent)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--home-module-accent)]"
                             >
                               {t("home.characterOfDay.emptyAction")}

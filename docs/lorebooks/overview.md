@@ -72,7 +72,7 @@ The **Semantic search (embeddings)** panel below the switches is covered in [Sem
 
 ## Give a lorebook a picture
 
-The picture appears in the **Lorebooks** panel, the Lorebook Library and the lorebook pickers.
+The picture appears in the **Lorebooks** panel and the lorebook pickers.
 
 1. Open the lorebook and stay on the **Overview** tab. **Image** is the first section.
 2. Click **Upload image** and pick a file, or click **Generate with AI** to create a cover with your image generation connection. **Generate with AI** is greyed out until you set one up.
@@ -81,15 +81,9 @@ The picture appears in the **Lorebooks** panel, the Lorebook Library and the lor
 
 A new picture starts uncropped. To remove the picture, click **Remove**.
 
-## The Lorebook Library
-
-The Lorebook Library is a full-page view of your lorebooks with their pictures, descriptions and entry counts. Open it with **Open Library** at the top of the **Lorebooks** panel.
-
-Click a lorebook to see it larger. **Edit Lorebook** opens the editor, and the back arrow returns you to the library. **Active** turns the lorebook on or off for every chat, the same as its **Enabled** switch.
-
 ## The Lorebooks panel
 
-At the top of the panel, **Download** opens the Card Browser on downloadable lorebooks (see [Importing and Exporting Lorebooks](import-export.md#download-a-lorebook-from-chub)), and **Open Library** opens the [Lorebook Library](#the-lorebook-library).
+At the top of the panel, **Download** opens the Card Browser on downloadable lorebooks (see [Importing and Exporting Lorebooks](import-export.md#download-a-lorebook-from-chub)).
 
 Below them are two buttons.
 
@@ -104,6 +98,12 @@ Below the buttons:
 - **New Folder** makes a library folder. Drag a lorebook onto it. On a phone, hold the lorebook, then drag. These folders are separate from the entry folders inside a lorebook. Folders can hold folders: see [Folders inside folders](../characters/library-organization.md#folders-inside-folders).
 
 Each row has a button that adds the lorebook to the open chat, **Copy** (duplicates the lorebook) and **Delete**. They appear when you hover over the row, and are always visible on mobile. A lorebook that is turned off shows an **OFF** badge. Click the picture to upload or replace it.
+
+### Grid view
+
+The **List view** and **Grid view** buttons sit at the end of the **Lorebooks** heading, above the list. The grid shows a picture for each lorebook, with more columns as the panel gets wider.
+
+Click a picture to see the lorebook larger. **Edit Lorebook** opens the editor. **Active** turns the lorebook on or off for every chat, the same as its **Enabled** switch.
 
 ### Float the Lorebooks panel (computer)
 

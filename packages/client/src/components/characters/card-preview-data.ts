@@ -1,25 +1,14 @@
-// Card library sources: one adapter per library kind (characters, personas, lorebooks).
-// Each turns its resource rows into the shared LibraryCard shape the Library view renders,
-// so the view itself never branches on what it is showing.
-import { useMemo } from "react";
+// The card shape the preview window shows, built from a character, persona or lorebook.
 import {
   estimatePersonaTokens,
   normalizeAvatarCrop,
   normalizeNameAliases,
   type AvatarCrop,
-  type CharacterCatalogEntry,
   type CharacterData,
   type Persona,
   trimmedStringOrEmpty,
 } from "@marinara-engine/shared";
-import {
-  flattenCharacterPages,
-  flattenPersonaPages,
-  useCharacter,
-  useCharacterPages,
-  usePersonaPages,
-} from "../../hooks/use-characters";
-import { flattenLorebookPages, useLorebookPages, type LorebookListItem } from "../../hooks/use-lorebooks";
+import type { LorebookListItem } from "../../hooks/use-lorebooks";
 import { getCharacterTitle } from "../../lib/character-display";
 import { formatCardLibraryMeta, getCardLibrarySummary } from "../../lib/card-library-search";
 import { estimateCharacterCardTokens } from "../../lib/character-token-count";
@@ -51,59 +40,18 @@ export type LibraryCard = {
   sections: LibrarySection[];
 };
 
-export interface CardLibrarySource {
-  cards: LibraryCard[];
-  isLoading: boolean;
-  hasNextPage: boolean;
-  isFetchingNextPage: boolean;
-  isFetchNextPageError: boolean;
-  fetchNextPage: () => void;
-  /** Server total when the kind reports one; the load-more button then says "N of M". */
-  total: number | null;
-}
-
-interface SourceOptions {
-  enabled: boolean;
-  search: string;
-  sort: string;
-}
-
 // Characters
 
-type ParsedCharacterRow = Pick<
-  CharacterCatalogEntry,
-  "id" | "comment" | "avatarPath" | "createdAt" | "updatedAt" | "tokenEstimate"
-> & {
+type ParsedCharacterRow = {
+  id: string;
+  comment?: string | null;
+  avatarPath: string | null;
+  createdAt: string;
+  updatedAt: string;
   parsed: Partial<CharacterData> & {
     extensions?: Record<string, unknown>;
   };
 };
-
-function parseCharacterRow(char: CharacterCatalogEntry): ParsedCharacterRow {
-  try {
-    const parsed = {
-      name: char.name,
-      summary: char.explicitSummary,
-      description: char.description,
-      personality: char.personality,
-      scenario: char.scenario,
-      first_mes: char.firstMessage,
-      creator_notes: char.creatorNotes,
-      tags: char.tags,
-      creator: char.creator,
-      character_version: char.version,
-      extensions: {
-        fav: char.favorite,
-        avatarCrop: char.avatarCrop,
-        nameColor: char.nameColor,
-        nameAliases: char.nameAliases,
-      },
-    };
-    return { ...char, parsed: parsed as unknown as ParsedCharacterRow["parsed"] };
-  } catch {
-    return { ...char, parsed: { name: "Unknown", description: "" } };
-  }
-}
 
 function getCharacterSections(char: ParsedCharacterRow): LibrarySection[] {
   // card://self gallery images, such as greeting images saved locally (#7221), show from this character's gallery.
@@ -117,7 +65,7 @@ function getCharacterSections(char: ParsedCharacterRow): LibrarySection[] {
     .filter((section) => section.content);
 }
 
-function toCharacterLibraryCard(char: ParsedCharacterRow): LibraryCard {
+export function toCharacterLibraryCard(char: ParsedCharacterRow): LibraryCard {
   const name = trimmedStringOrEmpty(char.parsed.name) || "Unnamed";
   return {
     id: char.id,
@@ -138,7 +86,7 @@ function toCharacterLibraryCard(char: ParsedCharacterRow): LibraryCard {
     tags: (Array.isArray(char.parsed.tags) ? char.parsed.tags : []).filter(
       (tag): tag is string => typeof tag === "string" && tag.trim().length > 0,
     ),
-    tokenEstimate: char.tokenEstimate ?? estimateCharacterCardTokens(char.parsed),
+    tokenEstimate: estimateCharacterCardTokens(char.parsed),
     favorite: !!char.parsed.extensions?.fav,
     creatorNotes: trimmedStringOrEmpty(char.parsed.creator_notes),
     hasExplicitSummary: Boolean(trimmedStringOrEmpty(char.parsed.summary)),
@@ -146,45 +94,9 @@ function toCharacterLibraryCard(char: ParsedCharacterRow): LibraryCard {
   };
 }
 
-/** `initialId`: a home shortcut can target a card outside the loaded page; it is fetched on its own and appended. */
-export function useCharacterLibrarySource({
-  enabled,
-  search,
-  sort,
-  initialId,
-}: SourceOptions & { initialId: string | null }): CardLibrarySource {
-  const pages = useCharacterPages({ enabled, search, sort });
-  const initialCharacter = useCharacter(enabled ? initialId : null);
-  const cards = useMemo(() => {
-    if (!enabled) return [];
-    const rows = (flattenCharacterPages(pages.data) as unknown as CharacterCatalogEntry[])
-      .map(parseCharacterRow)
-      .map(toCharacterLibraryCard);
-    // Reuse the single-card query instead of loading every library page to reach it.
-    const initial = initialCharacter.data as (Omit<ParsedCharacterRow, "parsed"> & { data: string }) | undefined;
-    if (initial && !rows.some((card) => card.id === initial.id)) {
-      try {
-        rows.push(toCharacterLibraryCard({ ...initial, parsed: JSON.parse(initial.data) }));
-      } catch {
-        // Keep the normal library usable if the target contains malformed data.
-      }
-    }
-    return rows;
-  }, [enabled, initialCharacter.data, pages.data]);
-  return {
-    cards,
-    isLoading: pages.isLoading || initialCharacter.isLoading,
-    hasNextPage: !!pages.hasNextPage,
-    isFetchingNextPage: pages.isFetchingNextPage,
-    isFetchNextPageError: pages.isFetchNextPageError,
-    fetchNextPage: () => void pages.fetchNextPage(),
-    total: pages.data?.pages[0]?.total ?? null,
-  };
-}
-
 // Personas
 
-function toPersonaLibraryCard(persona: Persona): LibraryCard {
+export function toPersonaLibraryCard(persona: Persona): LibraryCard {
   return {
     id: persona.id,
     name: trimmedStringOrEmpty(persona.name) || "Unnamed",
@@ -221,26 +133,9 @@ function toPersonaLibraryCard(persona: Persona): LibraryCard {
   };
 }
 
-export function usePersonaLibrarySource({ enabled, search, sort }: SourceOptions): CardLibrarySource {
-  const pages = usePersonaPages({ enabled, search, sort });
-  const cards = useMemo(
-    () => (enabled ? flattenPersonaPages(pages.data).map(toPersonaLibraryCard) : []),
-    [enabled, pages.data],
-  );
-  return {
-    cards,
-    isLoading: pages.isLoading,
-    hasNextPage: !!pages.hasNextPage,
-    isFetchingNextPage: pages.isFetchingNextPage,
-    isFetchNextPageError: pages.isFetchNextPageError,
-    fetchNextPage: () => void pages.fetchNextPage(),
-    total: null,
-  };
-}
-
 // Lorebooks
 
-function toLorebookLibraryCard(lorebook: LorebookListItem): LibraryCard {
+export function toLorebookLibraryCard(lorebook: LorebookListItem): LibraryCard {
   const description = trimmedStringOrEmpty(lorebook.description);
   const owners = [...(lorebook.characterNames ?? []), ...(lorebook.personaNames ?? [])].filter(Boolean);
   return {
@@ -263,23 +158,5 @@ function toLorebookLibraryCard(lorebook: LorebookListItem): LibraryCard {
     creatorNotes: "",
     hasExplicitSummary: false,
     sections: description ? [{ title: "chat.settings.inlineEditor.fields.description", content: description }] : [],
-  };
-}
-
-export function useLorebookLibrarySource({ enabled, search, sort }: SourceOptions): CardLibrarySource {
-  const pages = useLorebookPages({ enabled, search, sort });
-  const cards = useMemo(
-    () => (enabled ? flattenLorebookPages(pages.data).map(toLorebookLibraryCard) : []),
-    [enabled, pages.data],
-  );
-  return {
-    cards,
-    isLoading: pages.isLoading,
-    hasNextPage: !!pages.hasNextPage,
-    isFetchingNextPage: pages.isFetchingNextPage,
-    isFetchNextPageError: pages.isFetchNextPageError,
-    fetchNextPage: () => void pages.fetchNextPage(),
-    // Lorebook pages carry no total.
-    total: null,
   };
 }

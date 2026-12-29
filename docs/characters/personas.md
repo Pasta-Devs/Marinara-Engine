@@ -24,12 +24,12 @@ The `{{user}}` macro is a placeholder. Marinara replaces it with the persona's n
 
 ## The Personas panel
 
-The **Personas** panel is your persona library. Click a row to open that persona in the Persona Editor.
+The **Personas** panel is your persona library. In **List view**, click a row to open that persona in the Persona Editor. In **Grid view**, click a picture to see the persona larger, then click **Edit Persona** to open the editor.
 
 | Control | What it does |
 | --- | --- |
 | **Download** | Opens the [Card Browser](bot-browser.md), where you can also find personas on PlotLight. |
-| **Open Library** | Opens the full-page Persona Library, with the same grid and preview as the Character Library. |
+| **List view** / **Grid view** | At the end of the **Personas** heading. **Grid view** shows pictures. Click one to see the persona larger. |
 | **Add** | Creates a persona. |
 | **Import / Export** | Opens the **Import / Export Personas** window. |
 | **More actions** (**⋯**) | **Select personas** turns on selection mode, to move, export or delete several at once. |

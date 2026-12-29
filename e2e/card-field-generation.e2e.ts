@@ -11,6 +11,7 @@ import {
 import { openEditorSection } from "./editor-sections.js";
 import { prepareApp } from "./ui-state-fixture.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
+import { openCardPreview } from "./library-preview.js";
 
 // This suite exercises the real editor, requests, and save/reopen lifecycle. Only the paid generation
 // response is replaced. Provider prompts and connection selection have server regression coverage.
@@ -480,17 +481,9 @@ test("persona summary, creator notes and dialogue stay searchable in the panel a
     await page.getByRole("button", { name: /^Tags/u }).click();
     await page.getByRole("button", { name: tag, exact: true }).click();
     await expect(page.getByText(name, { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Open Library", exact: true }).click();
-    const library = page.locator('[data-component="CharacterLibraryView"]');
-    const librarySearch = library.getByPlaceholder("Search personas", { exact: true });
-    for (const query of [summaryToken, creatorNotesToken, token]) {
-      await librarySearch.fill(`missing${query}`);
-      await expect(library.getByRole("button").filter({ hasText: name })).toHaveCount(0);
-      await librarySearch.fill(query);
-      await expect(library.getByRole("button").filter({ hasText: name }).first()).toBeVisible();
-    }
-    await library.getByRole("button").filter({ hasText: name }).first().click();
-    const heading = library.getByRole("heading", { name: "Example Dialogue", exact: true });
+    await panelSearch.fill("");
+    const preview = await openCardPreview(page, name);
+    const heading = preview.getByRole("heading", { name: "Example Dialogue", exact: true });
     await expect(heading).toBeVisible();
     await expect(heading.locator("..")).toContainText(token);
   } finally {
