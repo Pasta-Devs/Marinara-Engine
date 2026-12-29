@@ -126,7 +126,7 @@ Marinara uses the narrator voice when a line's speaker is Narrator, GM, Game Mas
 
 If that account is deleted or that source is no longer offered, for example after the built-in model is removed, narration goes back to the character voices' model and narrator voice. **Voice settings** says so under **Narrator source** until you choose another source.
 
-### Random NPC voices (Game mode only)
+### Random NPC voices
 
 This setting gives minor game characters that Game mode tracks a voice from the ones you tick. It has no effect in Conversation. In Roleplay, it works only with **Roleplay speaker extractor** on, for speakers without a voice.
 
@@ -247,7 +247,7 @@ Music and sound-effect generation uses a separate **Music & sound effects** acco
 
 Gacha Forge uses the **Voice** job's selected account and its per-character voice assignments.
 
-- Turn on **Read character dialogue** to read dialogue from imported characters that have an assigned voice. The toggle is in a new world's **Lore** setup step, or in Gacha Forge's own world settings for an existing world. Generated units without an Engine character ID, NPCs and characters without a voice stay silent unless you also turn on **Voice other characters** (off by default), next to that toggle in the world settings. It uses the voices of [Random NPC voices](#random-npc-voices-game-mode-only). Narration and thoughts always stay silent. Gacha Forge never gives a unit another character's voice only because their names match.
+- Turn on **Read character dialogue** to read dialogue from imported characters that have an assigned voice. The toggle is in a new world's **Lore** setup step, or in Gacha Forge's own world settings for an existing world. Generated units without an Engine character ID, NPCs and characters without a voice stay silent unless you also turn on **Voice other characters** (off by default), next to that toggle in the world settings. It uses the voices of [Random NPC voices](#random-npc-voices). Narration and thoughts always stay silent. Gacha Forge never gives a unit another character's voice only because their names match.
 - A selected audio account can be used when the **Voice** job is not **Off**.
 - Stock Game music and sound effects need no generation account. To compose new tracks, turn on **Generate music and sound effects** in Gacha Forge and choose a music & sound effects account under **Audio connection**. That field appears when generation is on. Home, combat, boss, story-scene and character-story tracks are generated when first needed, then reused. These requests use your service account. See [Generate music and sound effects](music.md#generate-music-and-sound-effects).
 - The top-right mute button silences music, dialogue and sound effects together. Gacha Forge's visual settings have separate volume controls for the three, including zero, plus the autoplay pause (default **3 seconds**, after the text reveal and any spoken dialogue). Choices still wait for the player. Spoken dialogue is canceled when you leave a scene. Leaving the world stops its audio.

@@ -143,7 +143,7 @@ When an NPC has the same name as one of your character cards, scene illustration
 
 ### NPC voices
 
-When text to speech is on, each NPC row shows **Voice:** and the voice that NPC speaks with. **Automatic** is the voice Game mode gives it: the voice of a character with the same name, a pick from **Random NPC voices** or your default voice. See [Text to Speech (TTS) Setup](../media/tts-setup.md#random-npc-voices-game-mode-only).
+When text to speech is on, each NPC row shows **Voice:** and the voice that NPC speaks with. **Automatic** is the voice Game mode gives it: the voice of a character with the same name, a pick from **Random NPC voices** or your default voice. See [Text to Speech (TTS) Setup](../media/tts-setup.md#random-npc-voices).
 
 1. Select **Voice:** under the NPC.
 2. Pick a voice in the list. It saves at once and reads the NPC's lines in narration and combat, in this game only.
