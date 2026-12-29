@@ -109,7 +109,7 @@ Conversation 聊天还有 Autonomous Messaging(自主消息，角色会先给你
 
 这些按钮在标题栏里。
 
-- **Help**(即 **?**) 显示解释聊天控件的标签。手机上会先关闭 Chat Settings。要隐藏它，开启 **Settings → General → App Behavior → Hide chat Help button**(设置 → 常规 → 应用行为 → 隐藏聊天帮助按钮)。
+- **Help**(即 **?**) 显示解释聊天控件的标签。手机上会先关闭 Chat Settings。要隐藏它，关闭 **Settings → General → App Behavior → Chat Help button**(设置 → 常规 → 应用行为 → 聊天帮助按钮)。
 - **Reset View**(重置视图)（环形箭头）会先让你确认，再恢复此聊天的初始布局。见[每个聊天保留自己的布局](windows-and-layouts.md#each-chat-keeps-its-own-layout)。
 - **Favorite layout**(收藏布局，星标) 把这套排列保存给新聊天使用。见[为新聊天选择布局](windows-and-layouts.md#choose-a-layout-for-new-chats)。
 - **Tracker Panel**(骰子) 在使用智能体或 Advanced Memory 的 Roleplay 聊天中开关这个面板。电脑上它显示在聊天旁边；手机或平板上，由一个可移动按钮打开。它也会改变 **Settings → Appearance**(设置 → 外观) 里的 Tracker Panel 偏好。

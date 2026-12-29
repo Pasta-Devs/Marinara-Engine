@@ -54,8 +54,6 @@ Marinaraがチャットを作成して開きます。その横に、**Chat Setti
 
 チャットに複数の分岐がある場合、ダイアログに分岐の数と、**Delete This Branch Only**(この分岐のみ削除)または**Delete All N branches**(N個の分岐をすべて削除)が表示されます。チャットを削除せずに分岐を管理するには、[分岐の削除](branches.md#delete-a-branch)を参照してください。
 
-これらのダイアログは、アプリ全体の設定**Confirm before deleting**(削除前に確認する)で制御されます。デフォルトはオンです。**Settings → General**(設定 → 一般)にあります。
-
 ## チャットのフォルダー
 
 フォルダーを使うと、1つのモードタブの中でチャットをまとめられます。

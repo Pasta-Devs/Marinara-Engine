@@ -168,7 +168,7 @@ La recherche dans les réglages, l'omnibar et Professor Mari lisent les noms des
 `packages/client/src/lib/settings-registry.ts`. Chaque contrôle y porte une `labelKey` et une `descriptionKey` à côté de
 son `label` et de sa `description` en anglais. Réutilise la clé existante du contrôle quand son texte anglais est identique ; sinon,
 ajoute `settings.search.<id>.label` ou `.description` à `en.json`, avec l'identifiant du contrôle en camelCase (par exemple
-`settings.search.hideChatHelpButton.description`). `pnpm localization:check` échoue quand un contrôle n'a
+`settings.search.musicPlayer.description`). `pnpm localization:check` échoue quand un contrôle n'a
 pas de clé, quand une clé manque dans `en.json` ou quand le texte anglais du registre ne correspond plus au texte de `en.json`.
 
 ## Interfaces des Agents téléchargeables

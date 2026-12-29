@@ -65,7 +65,7 @@ Jeśli urządzenie prosi o ograniczenie ruchu, obie animacje są pomijane.
 - **Strona paska bocznego** umieszcza pasek po stronie **Prawa** (domyślnej) lub **Lewa** okna. Przy opcji **Lewa** górny pasek zostaje odbity: **Czaty** i przyciski paneli przesuwają się w lewo, a **Strona główna** w prawo. Na telefonach i tabletach górny pasek też zostaje odbity: na telefonie trzymanym pionowo przycisk **Więcej** przesuwa się w lewo, a jego menu otwiera się z tej strony. Panele nadal otwierają się tam na pełnym ekranie.
 - **Compact app header** (kompaktowy nagłówek aplikacji) umieszcza górny pasek i zakładki **Strona główna** w jednym wierszu. Gdy brakuje miejsca, przypięte aplikacje mają pierwszeństwo.
 - **Full-width top bar** (górny pasek na całą szerokość) umieszcza pasek boczny na komputerze i zadokowane okna pod górnym paskiem, więc jego przyciski pozostają na miejscu.
-- **Wyłącz sezonowe motywy ME** wyłącza świąteczne dekoracje i automatyczne zmiany Mari. Nie zmienia terminów odblokowania świątecznych wersji Mari.
+- **Seasonal themes** (motywy sezonowe, domyślnie włączone) dodaje dekoracje i zmienia Mari w święta. Świąteczne wersje Mari odblokowują się w te same dni, nawet gdy przełącznik jest wyłączony.
 - **Chat Settings in the top bar** (ustawienia czatu na górnym pasku, domyślnie wyłączone) przenosi przycisk **Chat Settings** znad czatu na górny pasek, obok **More** (więcej), na telefonie lub w oknie o szerokości poniżej 768 pikseli. Działa w każdym trybie czatu. W szerszych oknach przycisk nadal pływa nad czatem.
 
 ### App icon

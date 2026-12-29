@@ -109,7 +109,7 @@ Conversation चैट में Autonomous Messaging (कैरेक्टर 
 
 ये बटन टाइटल बार में हैं।
 
-- **Help** (**?**) चैट के कंट्रोल समझाने वाले लेबल दिखाता है। फ़ोन पर यह पहले Chat Settings बंद करता है। इसे छिपाने के लिए **Settings → General → App Behavior → Hide chat Help button** (सेटिंग्स → जनरल → ऐप का व्यवहार → चैट का मदद बटन छिपाएँ) चालू करें।
+- **Help** (**?**) चैट के कंट्रोल समझाने वाले लेबल दिखाता है। फ़ोन पर यह पहले Chat Settings बंद करता है। इसे छिपाने के लिए **Settings → General → App Behavior → Chat Help button** (सेटिंग्स → जनरल → ऐप का व्यवहार → चैट मदद बटन) बंद करें।
 - **Reset View** (व्यू रीसेट करें, गोल तीर) पुष्टि माँगता है, फिर इस चैट का शुरुआती लेआउट लौटा देता है। देखें [हर चैट अपना लेआउट रखती है](windows-and-layouts.md#each-chat-keeps-its-own-layout)।
 - **Favorite layout** (पसंदीदा लेआउट, स्टार) इस व्यवस्था को नई चैट के लिए सेव करता है। देखें [नई चैट का लेआउट चुनना](windows-and-layouts.md#choose-a-layout-for-new-chats)।
 - **Tracker Panel** (ट्रैकर पैनल, पासा) एजेंट या Advanced Memory इस्तेमाल करने वाली Roleplay चैट में पैनल चालू या बंद करता है। कंप्यूटर पर यह चैट के बगल में खुलता है। फ़ोन या टैबलेट पर इसे एक खिसकाया जा सकने वाला बटन खोलता है। इससे **Settings → Appearance** (सेटिंग्स → अपीयरेंस) में Tracker Panel की पसंद भी बदलती है।

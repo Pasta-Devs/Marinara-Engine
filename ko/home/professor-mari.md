@@ -256,7 +256,7 @@ Professor Mari가 작업하는 동안 창을 닫아도 됩니다. 상단 바 아
 
 이벤트 중에 다른 Mari를 선택하면 해당 이벤트가 끝날 때까지 선택이 유지됩니다. **Party Mari** 대신 다른 Mari를 골라도 오전 4시에는 **After-Party Mari**로 바뀝니다. 핼러윈이 끝날 때와 1월 4일에는 평소에 쓰던 Mari로 돌아갑니다.
 
-평소에 쓰던 Mari를 유지하고 장식을 숨기려면 **Settings → Appearance**(설정 → 모양)에서 **Disable seasonal Engine themes**(계절별 ME 테마 비활성화)를 켜세요.
+평소에 쓰던 Mari를 유지하고 장식을 숨기려면 **Settings → Appearance**(설정 → 모양)에서 **Seasonal themes**(계절 테마)를 끄세요.
 
 ### 스킬
 

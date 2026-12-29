@@ -109,7 +109,7 @@ Conversationのチャットには、Autonomous Messaging(キャラクターか�
 
 これらのボタンはタイトルバーにあります。
 
-- **Help**(ヘルプ、**?**)は、チャットの操作を説明するラベルを表示します。スマートフォンでは、先にChat Settingsを閉じます。非表示にするには、**Settings → General → App Behavior → Hide chat Help button**(設定 → 一般 → アプリの動作 → チャットのHelpボタンを隠す)をオンにします。
+- **Help**(ヘルプ、**?**)は、チャットの操作を説明するラベルを表示します。スマートフォンでは、先にChat Settingsを閉じます。非表示にするには、**Settings → General → App Behavior → Chat Help button**(設定 → 一般 → アプリの動作 → チャットのヘルプボタン)をオフにします。
 - **Reset View**(表示をリセット、円形の矢印)は、確認を求めたうえで、このチャットの初期レイアウトを復元します。[チャットごとに保存されるレイアウト](windows-and-layouts.md#each-chat-keeps-its-own-layout)を参照してください。
 - **Favorite layout**(お気に入りレイアウト、星)は、この配置を新しいチャット用に保存します。[新しいチャットのレイアウトを選ぶ](windows-and-layouts.md#choose-a-layout-for-new-chats)を参照してください。
 - **Tracker Panel**(トラッカーパネル、サイコロ)は、エージェントまたはAdvanced Memoryを使うRoleplayチャットで、パネルのオンとオフを切り替えます。コンピューターでは、チャットの横に開きます。スマートフォンやタブレットでは、移動できるボタンで開きます。**Settings → Appearance**(設定 → 外観)のTracker Panelの設定も変わります。

@@ -111,7 +111,7 @@ Conversation 채팅에는 캐릭터가 먼저 메시지를 보내는 Autonomous 
 
 제목 표시줄에는 다음 버튼이 있습니다.
 
-- **Help**(**?**)는 채팅의 컨트롤을 설명하는 라벨을 보여 줍니다. 휴대폰에서는 먼저 Chat Settings를 닫습니다. 숨기려면 **Settings → General → App Behavior → Hide chat Help button**(설정 → 일반 → 앱 동작 → 채팅 도움말 버튼 숨기기)을 켜세요.
+- **Help**(**?**)는 채팅의 컨트롤을 설명하는 라벨을 보여 줍니다. 휴대폰에서는 먼저 Chat Settings를 닫습니다. 숨기려면 **Settings → General → App Behavior → Chat Help button**(설정 → 일반 → 앱 동작 → 채팅 도움말 버튼)을 끄세요.
 - **Reset View**(보기 초기화, 원형 화살표)는 확인을 요청한 다음 이 채팅의 처음 레이아웃을 복원합니다. [채팅별 레이아웃 저장](windows-and-layouts.md#each-chat-keeps-its-own-layout)을 참고하세요.
 - **Favorite layout**(즐겨찾는 레이아웃, 별)은 이 배치를 새 채팅용으로 저장합니다. [새 채팅의 배치 고르기](windows-and-layouts.md#choose-a-layout-for-new-chats)를 참고하세요.
 - **Tracker Panel**(주사위 아이콘)은 에이전트나 Advanced Memory를 쓰는 Roleplay 채팅에서 패널을 켜고 끕니다. 컴퓨터에서는 채팅 옆에 열립니다. 휴대폰이나 태블릿에서는 이동 가능한 버튼으로 엽니다. **Settings → Appearance**(설정 → 모양)의 Tracker Panel 환경설정도 함께 바뀝니다.

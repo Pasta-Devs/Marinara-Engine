@@ -80,7 +80,7 @@ UIと実行時の状態には、`packages/client/src/stores/`にあるZustandス
 - ストリーミング: `enableStreaming`と`streamingSpeed`。
 - Conversationのテーマ: メッセージ吹き出しのグラデーション色。
 - サウンド: `convoNotificationSound`と`rpNotificationSound`。
-- 挙動: `confirmBeforeDelete`、`enterToSendRP`、`enterToSendConvo`、`weatherEffects`、`guideGenerations`。
+- 挙動: `enterToSendRP`、`enterToSendConvo`、`weatherEffects`、`guideGenerations`。
 - ナビゲーション: `rightPanel`、`rightPanelOpen`、`sidebarOpen`、`settingsTab`、`*DetailId`のすべての項目、`modal`。
 - サイドバーのレイアウト: `sidebarSide`(`"right"`または`"left"`、デフォルトは`"right"`。端末間で同期され、`resetAppearanceSettings`で`"right"`にリセットされます)と、`sidebarWidth` / `rightPanelWidth`(同じ値に保たれます。読み取りには`selectSharedSidebarWidth`を使ってください)。
 

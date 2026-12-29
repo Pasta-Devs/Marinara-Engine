@@ -80,7 +80,7 @@ Magazyn zapisywany trwale (localStorage przez oprogramowanie pośredniczące `pe
 - Streaming: `enableStreaming` i `streamingSpeed`.
 - Motyw trybu Conversation: kolory gradientu dla dymków wiadomości.
 - Dźwięk: `convoNotificationSound` i `rpNotificationSound`.
-- Zachowanie: `confirmBeforeDelete`, `enterToSendRP`, `enterToSendConvo`, `weatherEffects` oraz `guideGenerations`.
+- Zachowanie: `enterToSendRP`, `enterToSendConvo`, `weatherEffects` oraz `guideGenerations`.
 - Nawigacja: `rightPanel`, `rightPanelOpen`, `sidebarOpen`, `settingsTab`, wszystkie pola `*DetailId` oraz `modal`.
 - Układ paska bocznego: `sidebarSide` (`"right"` albo `"left"`, domyślnie `"right"`, synchronizowane między urządzeniami i przywracane do `"right"` przez `resetAppearanceSettings`) oraz `sidebarWidth` / `rightPanelWidth` (utrzymywane jako równe; odczytuj je przez `selectSharedSidebarWidth`).
 
