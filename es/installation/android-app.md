@@ -132,6 +132,8 @@ Si la app muestra un Marinara de otro dispositivo, actualiza Marinara también a
 
 Un canal de versiones es la versión de Marinara que ejecuta la app. **Latest Stable** viene con la app. Los demás canales, como **Staging/UAT**, son versiones que todavía se están probando: reciben las funciones nuevas primero y pueden tener errores.
 
+Los canales de versiones solo están en la app de GitHub. Una copia de Google Play recibe sus versiones de Google Play y no tiene **Release Channel**.
+
 1. Abre **Settings → Advanced → App Version** (Configuración → Avanzado → Servidor y actualizaciones) y busca **Release Channel** (Canal de versiones).
 2. Elige un canal. La línea de abajo dice qué es ese canal.
 3. Toca **Switch channel** (Cambiar de canal). La app descarga el canal y muestra cuánto lleva.

@@ -132,6 +132,8 @@ Google Play에서 앱을 설치했다면 Google Play가 앱을 업데이트합�
 
 릴리스 채널은 앱이 실행하는 Marinara의 버전입니다. **Latest Stable**은 앱에 포함되어 있습니다. **Staging/UAT** 같은 다른 채널은 아직 테스트 중인 버전입니다. 새 기능을 먼저 받지만 버그가 있을 수 있습니다.
 
+릴리스 채널은 GitHub에서 받은 앱에만 있습니다. Google Play에서 설치한 앱은 Google Play에서 버전을 받으며 **Release Channel**이 없습니다.
+
 1. **Settings → Advanced → App Version**(설정 → 고급 → 서버 및 업데이트)를 열고 **Release Channel**(릴리스 채널)을 찾습니다.
 2. 채널을 선택합니다. 아래 줄에 어떤 채널인지 표시됩니다.
 3. **Switch channel**(채널 전환)을 탭합니다. 앱이 채널을 다운로드하고 진행 상황을 보여줍니다.
