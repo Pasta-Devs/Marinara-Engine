@@ -29,6 +29,7 @@ WEBHOOK_LOCAL_URLS_ENABLED=true
 
 - 同じコンピューター: そのままで接続できます。
 - 別のデバイス: Marinaraはデフォルトで接続をブロックします。`.env`の`IP_ALLOWLIST`に、そのデバイスのIPアドレス(ネットワーク上のデバイスを示す番号のアドレス)を追加してください。完全に信頼できる家庭内ネットワークであれば、代わりに`ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK=true`を設定してもかまいません。
+- 別のデバイス: ツールの作成と変更には、Marinaraの管理者用シークレット(危険な操作のための2つ目のパスワード)も必要です。[管理者用シークレットを作り](../REMOTE_ACCESS.md#admin-access-and-privileged-actions)、連携のセットアップ時に**Admin Secret**へ入力してください。
 - Marinaraが`BASIC_AUTH_USER`と`BASIC_AUTH_PASS`(ログイン)を使っている場合、連携はサインインできません。その場合は、同じコンピューターか、`IP_ALLOWLIST`に載っているデバイスからしか動きません。
 
 どの方法を選ぶかは、[リモートアクセス](../REMOTE_ACCESS.md)を参照してください。
@@ -48,7 +49,7 @@ WEBHOOK_LOCAL_URLS_ENABLED=true
 
 1. **Settings → Devices & Services**(設定 → デバイスとサービス)を開き、**Add Integration**(統合を追加)をクリックします。
 2. **Marinara Engine**を検索します。
-3. Marinaraが動いている**Host**と**Port**を入力します。デフォルトは`localhost`と`7860`です。
+3. Marinaraが動いている**Host**と**Port**を入力します。デフォルトは`localhost`と`7860`です。Home Assistantが別のデバイスで動いている場合は、**Admin Secret**も入力します。
 4. **Submit**をクリックします。
 
 うまくいかなかった場合: Marinaraに到達できないと、Home Assistantはエラーを表示します。[トラブルシューティング](#troubleshooting)を参照してください。
@@ -74,10 +75,11 @@ Roleplay、Conversation、Gameのどのチャットでも動きます。追加�
 
 ## AIに使わせるツールを選ぶ
 
-ツールは8つのカテゴリーに分かれています。Marinaraにどれを使わせるかを選ぶには、**Settings → Devices & Services**(設定 → デバイスとサービス)を開き、**Marinara Engine**をクリックしてから**Configure**(設定)をクリックします。項目は2つあります。
+ツールは8つのカテゴリーに分かれています。Marinaraにどれを使わせるかを選ぶには、**Settings → Devices & Services**(設定 → デバイスとサービス)を開き、**Marinara Engine**をクリックしてから**Configure**(設定)をクリックします。項目は3つあります。
 
 - **Primary Chat**: Home Assistantのサービスが対象にするデフォルトのチャットです。
 - **Exposed Tool Categories**: Marinaraが使えるカテゴリーです。
+- **Admin Secret**: Marinaraの管理者用シークレットです。Home Assistantが別のデバイスで動いている場合にだけ必要です。削除するには、この欄を空にします。
 
 | カテゴリー | デフォルト | ツール |
 | --- | --- | --- |
@@ -92,7 +94,7 @@ Roleplay、Conversation、Gameのどのチャットでも動きます。追加�
 
 > **Warning:** **Generic Service Calls (Advanced)**を使うと、AIはHome Assistantの任意のサービスを呼び出せます。**Locks**を使うと、ドアの施錠と解錠ができます。どちらもデフォルトでオフです。必要な場合だけオンにしてください。
 
-ほとんどのツールは、デバイス1つか部屋の名前を受け付けます。部屋の名前を指定すると、その部屋にある該当デバイスすべてに作用します。カテゴリーの変更は、**Marinara Sync HA Tools**を押すか、Home Assistantを再起動すると反映されます。
+ほとんどのツールは、デバイス1つか部屋の名前を受け付けます。部屋の名前を指定すると、その部屋にある該当デバイスすべてに作用します。カテゴリーや管理者用シークレットの変更は、**Marinara Sync HA Tools**を押すか、Home Assistantを再起動すると反映されます。
 
 ## Home Assistantのエンティティー
 
@@ -161,6 +163,8 @@ Webhookの呼び出しがブロックされている可能性が高いです。`
 ### ツールがToolsに出てこない
 
 **Marinara Sync HA Tools**を押すか、Home Assistantを再起動してから、Presetsパネルの**Tools**タブを確認します。
+
+Home Assistantが別のデバイスで動いている場合、正しい管理者用シークレットがないとMarinaraはツールを拒否します。そのときは、Home Assistantの**Settings → System → Repairs**にMarinaraの返答が表示されます。連携の**Configure**をクリックし、**Admin Secret**にシークレットを入力して、もう一度**Marinara Sync HA Tools**を押してください。
 
 ### Home Assistantエージェントがチャットに出てこない
 

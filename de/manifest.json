@@ -609,8 +609,8 @@
     },
     {
       "path": "integrations/home-assistant.md",
-      "sha256": "208a705daaeb506d3e0c020bf4d628c738388dc25b1bffcede6d9f73062a72a6",
-      "bytes": 11334
+      "sha256": "c804e1f320802d4c3a60fff0f2ca89377c42c2c24706c8756fe8c69cc9788b89",
+      "bytes": 12825
     },
     {
       "path": "integrations/message-translation.md",

@@ -29,6 +29,7 @@ WEBHOOK_LOCAL_URLS_ENABLED=true
 
 - एक ही मशीन: कनेक्शन बिना किसी बदलाव के काम करता है।
 - दूसरा डिवाइस: Marinara इसे डिफ़ॉल्ट रूप से रोक देता है। उस डिवाइस का IP पता (आपके नेटवर्क पर उसका नंबर वाला पता) `.env` के `IP_ALLOWLIST` में जोड़ें। पूरी तरह भरोसेमंद घरेलू नेटवर्क पर आप इसकी जगह `ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK=true` सेट कर सकते हैं।
+- दूसरा डिवाइस: टूल बनाने और बदलने के लिए Marinara का एडमिन सीक्रेट भी चाहिए, जो जोखिम वाले कामों का दूसरा पासवर्ड है। [एडमिन सीक्रेट बनाएँ](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) और इंटीग्रेशन सेट अप करते समय उसे **Admin Secret** में डालें।
 - अगर Marinara `BASIC_AUTH_USER` और `BASIC_AUTH_PASS` (यानी लॉगिन) इस्तेमाल करता है, तो इंटीग्रेशन साइन इन नहीं कर पाता। तब यह सिर्फ़ उसी मशीन से या `IP_ALLOWLIST` में दर्ज किसी डिवाइस से काम करता है।
 
 कौन सा विकल्प चुनें, यह [रिमोट एक्सेस](../REMOTE_ACCESS.md) में देखें।
@@ -48,7 +49,7 @@ WEBHOOK_LOCAL_URLS_ENABLED=true
 
 1. **Settings → Devices & Services** (सेटिंग्स → डिवाइस और सर्विस) में जाएँ और **Add Integration** पर क्लिक करें।
 2. **Marinara Engine** सर्च करें।
-3. **Host** और **Port** में वह जगह डालें जहाँ Marinara चलता है। डिफ़ॉल्ट `localhost` और `7860` हैं।
+3. **Host** और **Port** में वह जगह डालें जहाँ Marinara चलता है। डिफ़ॉल्ट `localhost` और `7860` हैं। अगर Home Assistant किसी दूसरे डिवाइस पर चलता है, तो **Admin Secret** भी डालें।
 4. **Submit** पर क्लिक करें।
 
 अगर यह काम नहीं किया: Marinara तक न पहुँच पाने पर Home Assistant एरर दिखाता है। [समस्या-समाधान](#troubleshooting) देखें।
@@ -74,10 +75,11 @@ WEBHOOK_LOCAL_URLS_ENABLED=true
 
 ## चुनें कि AI कौन से टूल इस्तेमाल कर सकता है
 
-टूल आठ कैटेगरी में बँटे हैं। Marinara कौन सी कैटेगरी इस्तेमाल कर सकता है, यह चुनने के लिए **Settings → Devices & Services** खोलें, **Marinara Engine** पर क्लिक करें, फिर **Configure** पर। इसमें दो विकल्प हैं:
+टूल आठ कैटेगरी में बँटे हैं। Marinara कौन सी कैटेगरी इस्तेमाल कर सकता है, यह चुनने के लिए **Settings → Devices & Services** खोलें, **Marinara Engine** पर क्लिक करें, फिर **Configure** पर। इसमें तीन विकल्प हैं:
 
 - **Primary Chat**: वह डिफ़ॉल्ट चैट जिस पर Home Assistant की सर्विस काम करती हैं।
 - **Exposed Tool Categories**: वे कैटेगरी जिन्हें Marinara इस्तेमाल कर सकता है।
+- **Admin Secret**: Marinara का एडमिन सीक्रेट, जो सिर्फ़ तब चाहिए जब Home Assistant किसी दूसरे डिवाइस पर चलता है। इसे हटाने के लिए फ़ील्ड खाली कर दें।
 
 | कैटेगरी | डिफ़ॉल्ट | टूल |
 | --- | --- | --- |
@@ -92,7 +94,7 @@ WEBHOOK_LOCAL_URLS_ENABLED=true
 
 > **Warning:** **Generic Service Calls (Advanced)** से AI कोई भी Home Assistant सर्विस कॉल कर सकता है। **Locks** से वह दरवाज़े लॉक और अनलॉक कर सकता है। दोनों डिफ़ॉल्ट रूप से बंद रहती हैं। इन्हें तभी चालू करें जब आप सचमुच चाहें।
 
-ज़्यादातर टूल एक डिवाइस या कमरे का नाम लेते हैं। कमरे का नाम देने पर टूल उस कमरे के हर मेल खाते डिवाइस पर काम करता है। कैटेगरी में किया गया बदलाव **Marinara Sync HA Tools** दबाने या Home Assistant दोबारा शुरू करने के बाद लागू होता है।
+ज़्यादातर टूल एक डिवाइस या कमरे का नाम लेते हैं। कमरे का नाम देने पर टूल उस कमरे के हर मेल खाते डिवाइस पर काम करता है। कैटेगरी या एडमिन सीक्रेट में किया गया बदलाव **Marinara Sync HA Tools** दबाने या Home Assistant दोबारा शुरू करने के बाद लागू होता है।
 
 ## Home Assistant में एंटिटी
 
@@ -161,6 +163,8 @@ automation:
 ### टूल Tools में नहीं दिखते
 
 **Marinara Sync HA Tools** दबाएँ या Home Assistant दोबारा शुरू करें, फिर Presets पैनल का **Tools** टैब देखें।
+
+अगर Home Assistant किसी दूसरे डिवाइस पर चलता है, तो सही एडमिन सीक्रेट के बिना Marinara टूल अस्वीकार कर देता है। तब Home Assistant में **Settings → System → Repairs** पर Marinara का जवाब दिखता है। इंटीग्रेशन पर **Configure** पर क्लिक करें, **Admin Secret** में सीक्रेट डालें और **Marinara Sync HA Tools** फिर से दबाएँ।
 
 ### Home Assistant एजेंट मेरी चैट में नहीं है
 
