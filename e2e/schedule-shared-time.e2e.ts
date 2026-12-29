@@ -46,7 +46,7 @@ async function openScheduleEditor(page: Page, prefix: string, name: string) {
   const manager = page.getByRole("dialog", { name: "Character schedule manager", exact: true });
   await manager.getByPlaceholder("Search characters", { exact: true }).fill(prefix);
   await manager.getByRole("button", { name: `Edit ${name} schedule`, exact: true }).click();
-  const editor = page.getByRole("dialog", { name: `Edit ${name} Schedule`, exact: true });
+  const editor = page.getByRole("dialog", { name: `Edit ${name} schedule`, exact: true });
   await waitForPickerWindow(editor);
   return { manager, editor };
 }
@@ -166,7 +166,7 @@ test("schedule editor links characters' schedules in Shared time", async ({ page
 
     // The Character Editor opens the same editor and saves links straight to the card: drop Logan there.
     await page.getByRole("button", { name: "Edit schedule", exact: true }).click();
-    const cardEditor = page.getByRole("dialog", { name: `Edit ${emma} Schedule`, exact: true });
+    const cardEditor = page.getByRole("dialog", { name: `Edit ${emma} schedule`, exact: true });
     await waitForPickerWindow(cardEditor);
     const cardSection = cardEditor.locator("details").filter({ has: page.getByText("Shared time", { exact: true }) });
     await cardSection.getByText("Shared time", { exact: true }).click();

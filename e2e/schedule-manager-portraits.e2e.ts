@@ -198,7 +198,7 @@ test("Character schedule manager keeps cropped portraits in their slots", async 
 
     // The schedule editor opened from the window shows the same crop, in both formats.
     await manager.getByRole("button", { name: `Edit ${cropped} schedule`, exact: true }).click();
-    const editor = page.getByRole("dialog", { name: `Edit ${cropped} Schedule`, exact: true });
+    const editor = page.getByRole("dialog", { name: `Edit ${cropped} schedule`, exact: true });
     await waitForPickerWindow(editor);
     expectCroppedPlacement(await placement(editor.locator(`img[src$="${avatarPath}"]`)));
     // Phones hide the header Close; Cancel closes the editor the same way on every screen.
@@ -206,7 +206,7 @@ test("Character schedule manager keeps cropped portraits in their slots", async 
     await expect(editor).toBeHidden();
     await expect(manager).toBeVisible();
     await manager.getByRole("button", { name: `Edit ${zoomed} schedule`, exact: true }).click();
-    const zoomedEditor = page.getByRole("dialog", { name: `Edit ${zoomed} Schedule`, exact: true });
+    const zoomedEditor = page.getByRole("dialog", { name: `Edit ${zoomed} schedule`, exact: true });
     expectZoomedPlacement(await placement(zoomedEditor.locator(`img[src$="${avatarPath}"]`)));
   } finally {
     if (connectionId) await request.delete(`/api/connections/${connectionId}`);

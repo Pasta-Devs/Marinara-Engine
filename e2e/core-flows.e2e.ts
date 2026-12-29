@@ -6088,7 +6088,7 @@ test("character schedules export the live draft and import safely", async ({ pag
     const sectionHeader = section.locator('[role="button"][aria-expanded]').first();
     if ((await sectionHeader.getAttribute("aria-expanded")) !== "true") await sectionHeader.click();
     await section.getByRole("button").filter({ hasText: characterName }).click();
-    const dialog = page.getByRole("dialog", { name: `Edit ${characterName} Schedule` });
+    const dialog = page.getByRole("dialog", { name: `Edit ${characterName} schedule` });
     await expect(dialog).toBeVisible();
     // A phone sheet waits below the screen until its slide starts, so it can pass the stable check there; a tap
     // during the slide lands its mouseup on another row and the day never opens. Act once it has arrived.
@@ -21456,7 +21456,7 @@ test("Home achievements preview the latest unlock and nearest measurable goal", 
             titleKey: "achievements.definitions.hoarder.title",
             title: "Hoarder",
             descriptionKey: "achievements.definitions.hoarder.description",
-            description: "Collected 5 Characters.",
+            description: "Collected 5 characters.",
             category: "collection",
             icon: "character",
             rank: "bronze",
@@ -21470,7 +21470,7 @@ test("Home achievements preview the latest unlock and nearest measurable goal", 
             titleKey: "achievements.definitions.hoarder.title",
             title: "Hoarder",
             descriptionKey: "achievements.definitions.hoarder.description",
-            description: "Collected 25 Characters.",
+            description: "Collected 25 characters.",
             category: "collection",
             icon: "character",
             rank: "silver",

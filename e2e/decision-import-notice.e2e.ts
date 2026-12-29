@@ -79,7 +79,7 @@ for (const selected of [null, "fixture-decision", undefined]) {
         promptTemplate: '{{#if decision:"It rains."}}Describe rain.{{else}}Describe the sky.{{/if}}',
       },
     ]);
-    await expect(page.getByRole("status").filter({ hasText: "Imported 2 Agents." })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Imported 2 agents." })).toBeVisible();
     const notice = page
       .locator("[data-sonner-toast]")
       .filter({ has: page.getByRole("button", { name: "Open guide", exact: true }) });

@@ -73,7 +73,7 @@ for (const theme of ONE_THEME) {
       await accept.focus();
       await page.keyboard.press("Space");
 
-      const summary = page.getByRole("dialog", { name: "Review Summary Update", exact: true });
+      const summary = page.getByRole("dialog", { name: "Review Summary update", exact: true });
       await expect(summary).toBeVisible();
       await expect(summary.getByText("Pending update", { exact: true }).locator("../..")).toBeFocused();
       await page.keyboard.press("Space");
