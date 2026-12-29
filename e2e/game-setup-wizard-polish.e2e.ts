@@ -208,7 +208,7 @@ test("a card imported from the Party step joins the party, and the setup keeps w
     // The wizard stayed open on Party, the card is in the party picker, and the name typed earlier is kept.
     await expect(wizard.getByRole("heading", { level: 4 }).first()).toHaveText("Party");
     await chooseCharacter(page, wizard.getByRole("button", { name: "Choose a character" }), "Characters", name);
-    await expect(wizard.getByText("Party Members (1 selected)", { exact: true })).toBeVisible();
+    await expect(wizard.getByText("Party members (1 selected)", { exact: true })).toBeVisible();
     await wizard.getByRole("button", { name: "Back", exact: true }).click();
     // Back leaves the step on screen, so a second press waits for the step before it, as stepTo does for Next.
     await expect(wizard.getByRole("heading", { level: 4 }).first()).toHaveText("World");

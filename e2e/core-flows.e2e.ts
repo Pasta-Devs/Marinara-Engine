@@ -1295,7 +1295,7 @@ test("Chat settings adds a formatted greeting after the setup wizard is skipped"
     await expect(firstOption.locator(".mari-message-content").first()).toHaveCSS("color", "rgb(52, 86, 120)");
     await expect(firstOption.locator(".mari-message-content strong").first()).toHaveCSS("color", "rgb(34, 197, 94)");
 
-    await greetingDialog.getByRole("button", { name: /Alternate Greeting #1/ }).click();
+    await greetingDialog.getByRole("button", { name: /Alternate greeting #1/ }).click();
     await expect(drawer).toBeVisible();
     await greetingDialog.getByRole("button", { name: "Add selected greeting", exact: true }).click();
     await expect(greetingDialog).toBeHidden();
@@ -11658,7 +11658,7 @@ test("Chat settings edits only the selected cards and lorebook entries inline", 
           .evaluateAll((textareas) => textareas.map((textarea) => textarea.getAttribute("aria-label"))),
       )
       .toEqual(["Description", "Personality", "Backstory", "Appearance", "Scenario", "Example dialogue"]);
-    await expect(characterEditor.getByLabel("Alternate Greeting #1", { exact: true })).toHaveCount(0);
+    await expect(characterEditor.getByLabel("Alternate greeting #1", { exact: true })).toHaveCount(0);
 
     await characterEditor.getByRole("button", { name: "Expand Description", exact: true }).click();
     const expandedCardField = page.locator('[data-component="ExpandedTextarea"]');

@@ -560,7 +560,7 @@ test("Advanced Memory scene timeframes save independently, survive reloads and c
     );
     await save.click();
     await expect(
-      page.getByText("Advanced Memory: Timeframe save failed; please retry.", { exact: true }),
+      page.getByText("Advanced memory: Timeframe save failed; please retry.", { exact: true }),
     ).toBeVisible();
     await expect(timeframe).toHaveValue("  Day 2, dawn — after the storm  ");
     await expect(save).toBeEnabled();
@@ -1163,7 +1163,7 @@ test("Advanced Memory stays in Chat settings with confirmed knowledge, resumable
     await waitForPickerWindow(deleteSceneDialog);
     await deleteSceneDialog.getByRole("button", { name: "Delete summary", exact: true }).click();
     await expect(
-      page.getByText("Advanced Memory: Scene deletion failed; please retry.", { exact: true }),
+      page.getByText("Advanced memory: Scene deletion failed; please retry.", { exact: true }),
     ).toBeVisible();
     await expect(deleteSceneButton).toBeEnabled();
     status.job = { ...status.job, status: "running", blocking: false, stage: "summarizing" };
@@ -2049,7 +2049,7 @@ test("Character recollections switch saves for its chat and recollections are ed
     ).toBeTruthy();
     await expect.poll(async () => (await dottore())?.embeddingStatus).toBe("stale");
     // The hidden message also asks for a check of the scene's summary.
-    await openSettings("Advanced Memory found a problem in 1 scene.");
+    await openSettings("Advanced memory found a problem in 1 scene.");
     const review = await openScene();
     await expect(
       review.getByText(
@@ -2229,7 +2229,7 @@ test("Advanced Memory problems show a dot and one notice, Fix repairs them and l
     await expect(bubble).toHaveAccessibleDescription(/Advanced memory needs attention/);
     const notice = page
       .locator("[data-sonner-toast]")
-      .filter({ hasText: "Advanced Memory found problems in 3 scenes." });
+      .filter({ hasText: "Advanced memory found problems in 3 scenes." });
     await expect(notice).toHaveCount(1);
     await captureThemes(page, info, "memory-fix-notice");
 
@@ -2248,7 +2248,7 @@ test("Advanced Memory problems show a dot and one notice, Fix repairs them and l
     await drawerToggle(drawer.locator('[data-chat-settings-section="roleplay-memory-recall"]')).click();
     await expect(fix.getByRole("status")).toContainText("2 scenes need fixing.");
     await expect(fix.getByRole("status")).toContainText("1 scene needs your review:");
-    await expect(fix.getByRole("button", { name: "Open Scene #2", exact: true })).toBeVisible();
+    await expect(fix.getByRole("button", { name: "Open scene #2", exact: true })).toBeVisible();
     await expect(fix.getByRole("button", { name: "Fix", exact: true })).toBeEnabled();
     await expect(drawer.getByText("couldn't confirm who was in some scenes")).toHaveCount(0);
     await fix.scrollIntoViewIfNeeded();
@@ -2259,7 +2259,7 @@ test("Advanced Memory problems show a dot and one notice, Fix repairs them and l
     status.unpreparedScenes = [...status.unpreparedScenes!, { sceneId: "scene-four", startIndex: 31, endIndex: 40 }];
     await page.reload();
     await expect(
-      page.locator("[data-sonner-toast]").filter({ hasText: "Advanced Memory found problems in 4 scenes." }),
+      page.locator("[data-sonner-toast]").filter({ hasText: "Advanced memory found problems in 4 scenes." }),
     ).toHaveCount(1);
     status.unpreparedScenes = status.unpreparedScenes.slice(0, 1);
     await page.locator("[data-sonner-toast]").getByRole("button", { name: "Fix", exact: true }).click();
@@ -2286,7 +2286,7 @@ test("Advanced Memory problems show a dot and one notice, Fix repairs them and l
     ];
     status.unpreparedScenes = [];
     status.warnings = [];
-    const done = page.locator("[data-sonner-toast]").filter({ hasText: "Advanced Memory fixed 2 scenes." });
+    const done = page.locator("[data-sonner-toast]").filter({ hasText: "Advanced memory fixed 2 scenes." });
     await expect(done).toContainText("1 scene still needs your review.");
     await done.getByRole("button", { name: "Show", exact: true }).click();
 
@@ -2300,14 +2300,14 @@ test("Advanced Memory problems show a dot and one notice, Fix repairs them and l
     await fix.scrollIntoViewIfNeeded();
     await captureThemes(page, info, "memory-fix-result", fix);
 
-    await fix.getByRole("button", { name: "Open Scene #3", exact: true }).click();
+    await fix.getByRole("button", { name: "Open scene #3", exact: true }).click();
     const inspector = drawer.locator('[data-component="AdvancedMemoryInspector"]');
     const heading = inspector.getByRole("heading", { name: "Scene #3", exact: true });
     await expect(heading).toBeFocused();
     await expect(inspector.getByRole("textbox", { name: "Summary text", exact: true })).toHaveValue(
       "The prepared scene-three recap.",
     );
-    await fix.getByRole("button", { name: "Open Scene #2", exact: true }).click();
+    await fix.getByRole("button", { name: "Open scene #2", exact: true }).click();
     await expect(inspector.getByRole("heading", { name: "Scene #2", exact: true })).toBeFocused();
     await expect(inspector).toContainText("Check the source messages, the summary, and which characters know it");
     expect(fixRequests).toHaveLength(1);

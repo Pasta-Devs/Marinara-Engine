@@ -110,7 +110,7 @@ for (const { detached, pinned } of [
         await expect(page.locator("textarea[data-chat-composer]")).toBeVisible();
         const notice = page
           .locator("[data-sonner-toast]")
-          .filter({ hasText: "Advanced Memory found a problem in 1 scene." });
+          .filter({ hasText: "Advanced memory found a problem in 1 scene." });
         await expect(notice).toBeVisible();
         if (entry === "cross-chat notice" || entry === "cold-chat notice") {
           const otherResponse = await request.post("/api/chats", {

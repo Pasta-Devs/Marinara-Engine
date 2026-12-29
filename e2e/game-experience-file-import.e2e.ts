@@ -146,7 +146,7 @@ test("an Experience file is reviewed before import: its size, what it is made of
     buffer: Buffer.from("PK\u0003\u0004zip"),
   });
   await expect(
-    wizard.getByText(/^This file cannot be imported as an Experience: This is not an experience file\./),
+    wizard.getByText(/^This file cannot be imported as an experience: This is not an experience file\./),
   ).toBeVisible();
 
   // The review: read from the file's start, before anything is sent.

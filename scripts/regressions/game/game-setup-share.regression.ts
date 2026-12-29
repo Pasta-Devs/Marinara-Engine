@@ -88,7 +88,7 @@ const sharedGameSetupSource: GameSetupShareSource = {
   },
 };
 const sharedGameSetup = formatGameSetupShareText(sharedGameSetupSource);
-assert.match(sharedGameSetup, /Presentation: Storyboard Optimized/u);
+assert.match(sharedGameSetup, /Presentation: Storyboard optimized/u);
 assert.match(sharedGameSetup, /Temperature: 1\.1/u);
 assert.match(sharedGameSetup, /Max Tokens: 16384/u);
 assert.match(sharedGameSetup, /gpt-5\.6-sol/iu);

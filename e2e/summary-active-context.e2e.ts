@@ -174,7 +174,7 @@ test("active context shows the chat summaries the last reply used", async ({ pag
     await page.reload();
     const managed = (await openActiveContext(page)).section;
     await expect(
-      managed.getByText("Advanced Memory manages the summaries in this chat (14) and decides what each reply gets."),
+      managed.getByText("Advanced memory manages the summaries in this chat (14) and decides what each reply gets."),
     ).toBeVisible();
     await expect(managed.locator("[data-active-summary-id]")).toHaveCount(0);
     await managed.scrollIntoViewIfNeeded();

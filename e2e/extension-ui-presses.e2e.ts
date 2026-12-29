@@ -214,7 +214,7 @@ test("Escape in a browser extension's card keeps a preset variable's value edito
     const sections = page.locator('.mari-editor-shell [data-editor-section="sections"]');
     await sections.getByText("EXTENSION_TONE", { exact: true }).click();
     await sections.getByRole("button", { name: "Expand value editor", exact: true }).click();
-    const heading = page.getByRole("heading", { name: "Edit Value: Option A", exact: true });
+    const heading = page.getByRole("heading", { name: "Edit value: Option A", exact: true });
     const fieldSelector = 'textarea[placeholder^="Prompt content"]';
     const field = page.locator(fieldSelector);
     await expect(field).toHaveValue("Mari found teh key.");

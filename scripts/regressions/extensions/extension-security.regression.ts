@@ -82,7 +82,7 @@ assert.equal(
 assert.match(clientSettingsSource, /t\("settings\.personalExtensions\.safety"\)/u);
 assert.match(
   localization["settings.personalExtensions.approval.browser"]!,
-  /read-only active chat and Character IDs\./u,
+  /read-only active chat and character IDs\./u,
 );
 assert.match(localizationSource, /It also requests: \{\{permissions\}\}\./u);
 assert.match(localizationSource, /Read active character cards/u);

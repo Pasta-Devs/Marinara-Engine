@@ -376,7 +376,7 @@ test("Game setup offers library cards in both the GM and party pickers @desktop-
     const wizard = page.locator('[data-component="GameSetupWizard"]');
     const party = wizard.getByRole("button", { name: "Choose a character", exact: true });
     await chooseCharacter(page, party, "Characters", name);
-    await expect(wizard.getByText("Party Members (1 selected)", { exact: true })).toBeVisible();
+    await expect(wizard.getByText("Party members (1 selected)", { exact: true })).toBeVisible();
     const gm = wizard.getByText("GM character", { exact: true }).locator("..").getByRole("button");
     await chooseCharacter(page, gm, "Characters", name);
     await expect(gm).toContainText(name);
