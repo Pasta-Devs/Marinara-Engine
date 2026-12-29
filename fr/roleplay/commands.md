@@ -14,7 +14,7 @@ Les commandes sont des actions qu'un personnage peut effectuer de lui-même dans
 - **Combat** : ajoute l'agent Combat à ce chat.
 - **Bande-son** : ajoute l'agent Music DJ et active les agents.
 - **Murmure** : utilise un chat solo, ou un chat de groupe avec la génération **Individuel**.
-- **Indices sonores** : rien de plus pour jouer les sons des ressources de jeu. Pour générer de nouveaux sons, choisis une connexion Musique et effets sonores avec les effets sonores activés.
+- **Indices sonores** : rien de plus pour jouer les sons des ressources de jeu. Pour générer de nouveaux sons, choisis un compte Musique et effets sonores avec les effets sonores activés.
 - **Images de la galerie** : des images avec une description dans la galerie de chaque personnage. Jusqu'à 20 des plus récentes sont proposées, sans les emojis ni les autocollants. Voir [Décrire les images](../characters/galleries.md#describe-pictures).
 - **Documents**, **Artefacts HTML**, **Masks** (masques), **Notes personnelles**, **Rappels**, **Jets de dés**, **Messages privés**, **Interruptions** : rien de plus.
 
@@ -42,8 +42,8 @@ Active **Indices sonores** pour permettre à un personnage de jouer un son bref 
 
 | Option | Quand aucun effet sonore ne correspond |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| **Bibliothèque, puis génération** (par défaut) | Marinara génère un nouveau son avec la **Connexion des effets sonores** et l'enregistre dans les ressources de jeu, où de futurs indices sonores pourront le retrouver. |
-| **Bibliothèque uniquement** | Aucun son n'est joué. Marinara ne génère rien : aucune connexion n'est nécessaire. |
+| **Bibliothèque, puis génération** (par défaut) | Marinara génère un nouveau son avec le **Compte pour les effets sonores** et l'enregistre dans les ressources de jeu, où de futurs indices sonores pourront le retrouver. |
+| **Bibliothèque uniquement** | Aucun son n'est joué. Marinara ne génère rien : aucun compte n'est nécessaire. |
 
 Si ça n'a pas marché : avec **Bibliothèque uniquement**, téléverse un son dont le nom de fichier décrit le contenu, ou active **Rechercher les ressources par le sens**.
 

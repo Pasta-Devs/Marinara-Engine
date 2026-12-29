@@ -1336,3 +1336,34 @@ Places that a native reader should look at first:
 - ui.panels.ttsconfigcard.pauseBetweenDialogues_one: 1.5 gives '1.5 segundo', which is correct in the singular, but the number shows a point instead of the Brazilian comma. The slider only has whole seconds, so it should not appear.
 
 These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, numbers and forgotten English words (2026-12-29)
+
+About 200 messages with a number got a form for each number, and words that were still English in the middle of a translation were translated. Where an older section names something differently, this one counts.
+
+Names that were settled:
+
+- Shuffle pool = grupo Shuffle (was conjunto aleatório); the button is Shuffle
+- Archetypes: Blade = Espadachim, Channeler = Canalizador, Guard = Guarda, Herald = Arauto, Hexer = Bruxo, Marksman = Atirador, Mender = Curandeiro, Scout = Batedor (also in multiplayer.guest.build*)
+- Stamina = Estamina; Narrated = Narrado
+- Game Mode as a heading: Modo Game beside Modo Roleplay and Modo Conversation; the chooser in the game setup (game.style.label) = Modo de jogo
+- Decision model = modelo de decisão; Default agent provider = Provedor padrão dos agentes; Music & Sound Effects account = conta de música e efeitos sonoros
+- Date (World State) = Data; Discord Mirror = Espelho do Discord; POV = Ponto de vista
+- excluded (entries of a lorebook) = não incluída/s, because excluída also means deleted
+- failed (counter) = com falha; succeeded = concluído/s
+- save = teste de resistência; square = casa; round = rodada; turn = turno; keyframe = quadro-chave
+
+Places that a native reader should look at first:
+
+- All counters: 0 uses the '_one' form ('0 mensagem', '0 item'), as the plural rules ask. Many Brazilians would say '0 mensagens'.
+- game.combat.marinara.sheet.resource.stamina and .stamina: 'Estamina' fits the short form ST; 'Vigor' or 'Fôlego' would be more native.
+- game.combat.marinara.archetype.*: masculine nouns for characters of any gender. Class names from the server stay English, so 'Árvore Espadachim' can stand beside a class called 'Blade'. 'Bruxo' for Hexer is a free choice.
+- game.combat.preference.narrated: the glossary section of 2026-12-25 keeps Narrated in English. I translated it because its neighbours are 'Por turnos' and 'Tático'; the guides still quote Narrated.
+- ui.lorebooks.vectorizesection.excludedCount_*: 'não incluídas' stands near 'Este lorebook exclui todas as entradas', which I left.
+- shortcuts.groups.game, onboarding.game.title: 'Modo Game', while about 49 longer texts still say 'Game Mode'. The app mixes both.
+- ui.agents.tooleditor.string and .array stay English beside 'número', 'booleano' and 'objeto', as Brazilian developers write them.
+- ui.selection.selectedCount_*, ui.selection.selectedOfTotal: one masculine 'selecionado/s' for every kind of item.
+- game.combat.ruleset.event.owingDead_*, owingSafe_* and game.ruleset.rules.situational_* ('alterar a reserva em 1 a 3 dados'): rules texts a player should read.
+- ui.chat.peekpromptmodal.reportedTokens*: 'informado/s' for 'reported' (by the provider) is a little formal.
+
+These are translation choices, not a native-reader review.

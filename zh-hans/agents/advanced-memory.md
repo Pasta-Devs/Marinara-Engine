@@ -85,7 +85,7 @@ Advanced Memory 会在这些消息里重新查找场景变化，并为发生变�
 Decision 模型是一种回答是非题的小模型。它默认关闭，按聊天保存。
 
 1. 在 Advanced Memory 中开启 **Use Decision model**。
-2. 在 **Memory Decision connection**(记忆决策连接) 中选择一个模型。列表里有能够回答的内置 Decision 模型和你已保存的 Decision 账号。已停止的内置模型会在需要时启动。见 [Decision 模型](../connections/decision-models.md)。
+2. 在 **Memory Decision model**(记忆决策模型) 中选择一个模型。列表里有能够回答的内置 Decision 模型和你已保存的 Decision 账号。已停止的内置模型会在需要时启动。见 [Decision 模型](../connections/decision-models.md)。
 
 这里的选择独立于全局 Decision 默认值。
 

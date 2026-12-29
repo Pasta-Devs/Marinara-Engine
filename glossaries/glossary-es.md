@@ -1141,3 +1141,33 @@ Places that a native reader should look at first:
 - ui.panels.functionssection.parameterCount_*: 'parámetros' is long for a very small label, please check it on a phone.
 
 These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, numbers and forgotten English words (2026-12-29)
+
+About 200 messages with a number got a form for each number, and words that were still English in the middle of a translation were translated. Where an older section names something differently, this one counts.
+
+Names that were settled:
+
+- Shuffle pool = tu Shuffle; the button and role are Shuffle (were Aleatorio)
+- Archetypes: Blade = Espadachín, Channeler = Canalizador, Guard = Guardia, Herald = Heraldo, Hexer = Brujo, Marksman = Tirador, Mender = Sanador, Scout = Explorador (also in multiplayer.guest.build*)
+- Stamina = Estamina; Elite = Élite; Pure (tree) = Árbol {{tree}} puro / puro
+- Narrated = Narrado; Turn-Based = Por turnos
+- Smart (response order) = Inteligente
+- Decision model = modelo de decisión; Default agent provider = Proveedor predeterminado de agentes
+- Music & Sound Effects account = cuenta de música y efectos de sonido
+- Date (World State) = Fecha; State Editor = Editor de estado; Lorebook Assistant = Asistente de lorebooks; Discord Mirror = Espejo de Discord; POV = Punto de vista
+- legendary points = puntos legendarios; temporary points = puntos temporales; save = salvación; square = casilla; round = ronda; turn = turno
+
+Places that a native reader should look at first:
+
+- game.combat.marinara.sheet.resource.stamina, .stamina, .staminaCost: 'Estamina' keeps the short form ST; 'Aguante' or 'Energía' may sound more native.
+- game.combat.marinara.archetype.*: masculine nouns for characters of any gender. Class names from the server (Blade, Duelist and so on) stay English, so 'Árbol Espadachín' can stand beside a class called 'Blade'. 'Brujo' for Hexer is a free choice.
+- connections.switcher.role.random and connections.switcher.shuffle: 'Aleatorio' became 'Shuffle' because most texts use that name, while the glossary glosses it as Aleatorio.
+- game.combat.preference.narrated: 'Narrado' (sistema); the guides on docs-i18n still quote Narrated, Smart, Stamina and Turn-Based in English with a gloss.
+- ui.selection.selectedCount_*, ui.selection.selectedOfTotal: one masculine 'seleccionado/s' for every kind of item, also for feminine ones such as images or entries.
+- ui.chat.peekpromptmodal.reportedTokens*: 'informado/s' for 'reported' (by the provider) is a little formal.
+- game.ruleset.rules.situational_*: 'cambiar la reserva entre {{min}} y {{max}} dados' for 'by {{min}} to {{max}} dice'; a player should confirm it.
+- game.combat.ruleset.event.owingDead_* and owingSafe_*: 'tiene que pagar su deuda, 2 salvaciones (…)' is a rules event; a player should read it.
+- game.combat.ruleset.note.actionsKept_one: a kept count for a single action cannot normally occur; the form only has to be grammatical.
+
+These are translation choices, not a native-reader review.

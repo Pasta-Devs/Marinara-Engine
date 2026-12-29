@@ -85,7 +85,7 @@ Advanced Memory volta a procurar as mudanças de cena nessas mensagens e resume 
 Um modelo de decisão é um modelo pequeno que responde a perguntas de sim ou não. Ele vem desativado por padrão e é salvo para cada chat.
 
 1. Ative **Use Decision model** no Advanced Memory.
-2. Escolha um modelo em **Memory Decision connection** (conexão de decisão para memória). A lista traz os modelos de decisão embutidos que podem responder e as suas contas de decisão salvas. Um modelo embutido parado é iniciado quando necessário. Veja [Modelos de decisão](../connections/decision-models.md).
+2. Escolha um modelo em **Memory Decision model** (modelo de decisão para memória). A lista traz os modelos de decisão embutidos que podem responder e as suas contas de decisão salvas. Um modelo embutido parado é iniciado quando necessário. Veja [Modelos de decisão](../connections/decision-models.md).
 
 Essa escolha é independente do padrão global de decisão.
 

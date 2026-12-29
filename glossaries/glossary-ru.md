@@ -1378,3 +1378,34 @@ Places that a native reader should look at first:
 - ui.chatSettings.connectionsection.whichAiProviderAndModelToUseForThis: now says "набор Shuffle", but older texts that were not in this list (ui.chat.quickconnectionswitcher.*, ui.chat.characterscheduleeditormodal.randomConnectionHint) still say "случайный набор".
 
 These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, numbers and forgotten English words (2026-12-29)
+
+About 200 messages with a number got a form for each number, and words that were still English in the middle of a translation were translated. Where an older section names something differently, this one counts.
+
+Names that were settled:
+
+- Shuffle pool: набор Shuffle (Shuffle itself stays English)
+- Decision model: модель решений; Default agent provider: провайдер агентов по умолчанию; Sound effects account: аккаунт звуковых эффектов
+- Main badge: Основная, as in connections.defaults.role.main
+- Archetypes: Blade Клинок, Channeler Проводник, Guard Страж, Herald Глашатай, Hexer Чернокнижник, Marksman Стрелок, Mender Целитель, Scout Разведчик
+- Stats and short forms: Сила/Сил, Магия/Маг, Ловкость/Лов (Skill), Скорость/Скр, Удача/Удч, Защита/Защ, Сопротивление/Сопр
+- Stamina: Выносливость, short form ST: ВЫН; HP and MP stay
+- Temperaments use the same words as game.combat.ai.adjective.*
+- Pure tree: чистое дерево, beside the existing основное дерево
+- Overworld as a game style: Карта мира, as in game.overworld.region; game.style.label: Режим игры
+- Token numbers that can be compact (8.2k, 131K) use a wording that does not depend on the number, for example Токены: {{used}} / {{limit}}
+- The _other form, used only for fractions, is mostly a formula such as Удалено агентов: {{count}}
+
+Places that a native reader should look at first:
+
+- game.combat.marinara.card.statName.skill and stat.skill: Ловкость is freer than the English Skill; it avoids a clash with навык, which the same sheet uses for skills
+- game.combat.marinara.archetype.hexer, herald, channeler (and multiplayer.guest.build*): Чернокнижник, Глашатай and Проводник are my choice of game words; Проводник can also be read as a guide
+- game.combat.marinara.sheet2.st and cost.stamina: ВЫН stands in Cyrillic beside HP and MP
+- game.combat.marinara.sheet2.secondaryTree: the English is 'from {{temperament}}'; I wrote 'характер: {{temperament}}' because a preposition would need another case
+- game.style.overworld.title: Карта мира as the name of a game style beside VN; Turn-Based and Narrated stay English beside Тактический, as the glossary says
+- ui.chat.homeprofessormarichat.attachChatHistoryLastLabel_one: 'конец чата' instead of 'last message', for the same reason
+- chat.activeContext.budget.usedBeforeLocationCap: 'лимит места' for location cap is the old wording that I kept; место can also be read as space
+- game.combat.marinara.sheet2.temperament.coordinated, protective, supportive: Слаженный, Защищающий, Поддерживающий follow the existing AI adjectives, but sound a little stiff as a person's character
+
+These are translation choices, not a native-reader review.

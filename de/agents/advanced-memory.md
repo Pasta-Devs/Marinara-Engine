@@ -85,7 +85,7 @@ Advanced Memory sucht in diesen Nachrichten erneut nach Szenenwechseln und fasst
 Ein Decision-Modell ist ein kleines Modell, das Ja-oder-Nein-Fragen beantwortet. Die Option ist standardmäßig aus und wird pro Chat gespeichert.
 
 1. Schalte in Advanced Memory **Entscheidungsmodell verwenden** ein.
-2. Wähl unter **Entscheidungsverbindung für Erinnerungen** ein Modell. Zur Wahl stehen die integrierten Decision-Modelle, die antworten können, und deine gespeicherten Decision-Konten. Ein gestopptes integriertes Modell startet, sobald es gebraucht wird. Siehe [Decision-Modelle](../connections/decision-models.md).
+2. Wähl unter **Entscheidungsmodell für Erinnerungen** ein Modell. Zur Wahl stehen die integrierten Decision-Modelle, die antworten können, und deine gespeicherten Decision-Konten. Ein gestopptes integriertes Modell startet, sobald es gebraucht wird. Siehe [Decision-Modelle](../connections/decision-models.md).
 
 Diese Auswahl ist unabhängig vom globalen Decision-Standard.
 

@@ -85,7 +85,7 @@ Advanced Memory ponownie wyszukuje zmiany scen w tych wiadomościach i podsumowu
 Model decyzyjny to mały model, który odpowiada na pytania typu tak lub nie. Jest domyślnie wyłączony i zapisywany osobno dla każdego czatu.
 
 1. Włącz **Use Decision model** w Advanced Memory.
-2. Wybierz model w **Memory Decision connection** (Połączenie decyzyjne dla pamięci). Lista zawiera wbudowane modele decyzyjne, które mogą odpowiadać, i twoje zapisane konta decyzyjne. Zatrzymany wbudowany model uruchamia się, gdy jest potrzebny. Zobacz [Modele decyzyjne](../connections/decision-models.md).
+2. Wybierz model w **Memory Decision model** (Model decyzyjny dla pamięci). Lista zawiera wbudowane modele decyzyjne, które mogą odpowiadać, i twoje zapisane konta decyzyjne. Zatrzymany wbudowany model uruchamia się, gdy jest potrzebny. Zobacz [Modele decyzyjne](../connections/decision-models.md).
 
 Ten wybór jest niezależny od globalnego domyślnego modelu decyzyjnego.
 

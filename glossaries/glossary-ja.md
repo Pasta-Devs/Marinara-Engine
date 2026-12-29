@@ -1284,3 +1284,28 @@ Places that a native reader should look at first:
 - ui.panels.agentspanel.failedToDeleteAgents and failedToRemoveAgents are now the same text.
 
 These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, numbers and forgotten English words (2026-12-29)
+
+About 200 messages with a number got a form for each number, and words that were still English in the middle of a translation were translated. Where an older section names something differently, this one counts.
+
+Names that were settled:
+
+- Shuffle シャッフル, Shuffle pool シャッフルプール; Decision model 判断モデル; account アカウント; provider プロバイダー
+- Archetypes: Blade 剣士, Channeler 元素使い, Guard 守護者, Herald 伝令官, Hexer 呪術師, Marksman 射手, Mender 癒し手, Scout 斥候
+- Stats, same word for the long and the short form: 筋力, 魔法, 技量, 速さ, 防御, 耐性, 運; Stamina スタミナ (ST stays); Pure 専修
+- Narrated ナレーション, Overworld (game style) オーバーワールド, Omnibar 検索バー, Lorebook Writer ロアブックへの書き込み, Lorebook Assistant ロアブックアシスタント, Inventory Tracker (labels) インベントリートラッカー, Date 日付
+- Counters: 個 for agents, ranges and dice, 件 for messages and entries, 冊 for lorebooks, 人 for characters, 枚 for images and cards, 体 for combat targets and opponents
+- The _other form is what the app also shows for 1, so 'all N' is written as すべての…({{count}}個), which reads right for 1 too
+
+Places that a native reader should look at first:
+
+- game.combat.marinara.archetype.*: the class names in the engine data (Blade, Guard and so on) stay English and stand beside the Japanese tree names
+- game.combat.marinara.card.statName.magic: 魔法 and not 魔力, because ui.game.gamecombatui.mp already calls MP 魔力
+- game.combat.marinara.sheet.pure, sheet2.pureTree: 専修 for Pure is my choice; 伝令官 for Herald may sound stiff
+- game.combat.preference.narrated: ナレーション is also the ordinary word for the narration in Game
+- game.style.overworld.title: オーバーワールド here, but game.overworld.region and game.overworld.show say ワールドマップ
+- game.ruleset.rules.highestCritical: クリティカル成功 like the texts around it, although the glossary says 大成功
+- game.combat.ruleset.target.promptRepeat_other: for exactly 1 target the hint about choosing the same target again is pointless, but the app shows this form for 1
+
+These are translation choices, not a native-reader review.

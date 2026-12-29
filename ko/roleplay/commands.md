@@ -14,7 +14,7 @@
 - **Combat**(전투): 이 채팅에 Combat 에이전트를 추가하세요.
 - **Soundtrack**(사운드트랙): Music DJ 에이전트를 추가하고 에이전트를 켜세요.
 - **Whisper**(귓속말): 1:1 채팅 또는 **Individual**(개별) 생성 방식의 그룹 채팅을 사용하세요.
-- **Sound Cues**(사운드 큐): Game Assets의 소리를 재생하는 데는 추가 조건이 없습니다. 새 소리를 생성하려면 효과음이 켜진 Music & Sound Effects 연결을 고르세요.
+- **Sound Cues**(사운드 큐): Game Assets의 소리를 재생하는 데는 추가 조건이 없습니다. 새 소리를 생성하려면 효과음이 켜진 Music & Sound Effects 계정을 고르세요.
 - **Gallery Pictures**: 각 캐릭터의 Gallery에 설명이 있는 그림이 필요합니다. 이모지와 스티커를 제외한 최신 그림 최대 20개가 제공됩니다. [그림 설명하기](../characters/galleries.md#describe-pictures)를 참고하세요.
 - **Documents**(문서), **HTML Artifacts**(HTML 아티팩트), **Masks**(가면), **Personal Notes**(개인 메모), **Reminders**(미리 알림), **Rolls**(주사위 굴리기), **Direct Messages**(DM), **Interruptions**(끼어들기): 추가 조건이 없습니다.
 
@@ -44,8 +44,8 @@
 
 | 선택지 | 일치하는 효과음이 없을 때 |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| **Library, then generate**(라이브러리에 없으면 생성)(기본값) | Marinara가 **Sound effects connection**(효과음 연결)으로 새 소리를 생성해 Game Assets에 저장합니다. 이후 사운드 큐에서도 찾을 수 있습니다. |
-| **Library only**(라이브러리만) | 소리가 재생되지 않습니다. Marinara가 아무것도 생성하지 않으므로 연결이 필요하지 않습니다. |
+| **Library, then generate**(라이브러리에 없으면 생성)(기본값) | Marinara가 **Sound effects account**(효과음 계정)으로 새 소리를 생성해 Game Assets에 저장합니다. 이후 사운드 큐에서도 찾을 수 있습니다. |
+| **Library only**(라이브러리만) | 소리가 재생되지 않습니다. Marinara가 아무것도 생성하지 않으므로 계정이 필요하지 않습니다. |
 
 작동하지 않는 경우: **Library only**에서는 소리의 내용을 알 수 있는 파일명으로 소리를 업로드하거나 **Match assets by meaning**(의미로 에셋 찾기)을 켜세요.
 

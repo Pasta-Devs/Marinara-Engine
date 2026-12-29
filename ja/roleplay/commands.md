@@ -14,7 +14,7 @@
 - **Combat**(戦闘): このチャットにCombatエージェントを追加します。
 - **Soundtrack**(サウンドトラック): Music DJエージェントを追加し、エージェントをオンにします。
 - **Whisper**(ささやき): 1対1のチャットか、**Individual**(個別)生成のグループチャットを使います。
-- **Sound Cues**(サウンドキュー): Game Assetsの音を再生するだけなら、追加の設定は不要です。新しい音を生成するには、効果音をオンにしたMusic & Sound Effectsの接続を選びます。
+- **Sound Cues**(サウンドキュー): Game Assetsの音を再生するだけなら、追加の設定は不要です。新しい音を生成するには、効果音をオンにしたMusic & Sound Effectsのアカウントを選びます。
 - **Gallery Pictures**(ギャラリーの画像): 各キャラクターのGalleryに説明付きの画像が必要です。絵文字とステッカーを除き、新しいものから最大20枚が候補になります。[画像に説明を付ける](../characters/galleries.md#describe-pictures)を参照してください。
 - **Documents**(文書)、**HTML Artifacts**(HTMLアーティファクト)、**Masks**(マスク)、**Personal Notes**(個人メモ)、**Reminders**(リマインダー)、**Rolls**(ロール)、**Direct Messages**(ダイレクトメッセージ)、**Interruptions**(割り込み): 追加の設定は不要です。
 
@@ -44,8 +44,8 @@
 
 | 選択肢 | 合う効果音が見つからないとき |
 | --- | --- |
-| **Library, then generate**(ライブラリーを探してから生成、デフォルト) | **Sound effects connection**(効果音の接続)で新しい音を生成し、後のサウンドキューでも見つけられるようにGame Assetsに保存します。 |
-| **Library only**(ライブラリーのみ) | 音を再生しません。何も生成しないので、接続は不要です。 |
+| **Library, then generate**(ライブラリーを探してから生成、デフォルト) | **Sound effects account**(効果音のアカウント)で新しい音を生成し、後のサウンドキューでも見つけられるようにGame Assetsに保存します。 |
+| **Library only**(ライブラリーのみ) | 音を再生しません。何も生成しないので、アカウントは不要です。 |
 
 うまく動かない場合: **Library only**では、どんな音か分かるファイル名で音をアップロードするか、**Match assets by meaning**(意味でアセットを照合)をオンにしてください。
 

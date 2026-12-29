@@ -1,6 +1,6 @@
 {
   "language": "ja",
-  "sourceCommit": "5853bb5107b3d4b18910df8e2ad4a3cb4de2b73e",
+  "sourceCommit": "3180b1d4f89d6eaa15d2384b852f84fe330b44c7",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -34,8 +34,8 @@
     },
     {
       "path": "agents/advanced-memory.md",
-      "sha256": "4f30d4282d140a05a0ecfcbd68dbc68b40851e2ba5172c1c8c0d51757ae8ee1d",
-      "bytes": 48967
+      "sha256": "c3e56736b477cb33912c9190d544d45406cba1d36db4422ed3264f796509ebe5",
+      "bytes": 48965
     },
     {
       "path": "agents/agent-repositories.md",
@@ -739,8 +739,8 @@
     },
     {
       "path": "roleplay/commands.md",
-      "sha256": "180d0391386be27846dc61e8e6b2d4afaca5b14977028e4e459983456080c02b",
-      "bytes": 20115
+      "sha256": "fa895a1a9313ae2c96fa9975f5d4f08baa66b99e08c37c8efc737cea7bebc19e",
+      "bytes": 20139
     },
     {
       "path": "roleplay/getting-started.md",

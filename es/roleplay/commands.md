@@ -14,7 +14,7 @@ Los comandos son acciones que un personaje puede realizar por su cuenta en un ch
 - **Combat** (Combate): añade el agente Combat a este chat.
 - **Soundtrack** (Banda sonora): añade el agente Music DJ y activa los agentes.
 - **Whisper** (Susurro): usa un chat individual, o un chat de grupo con generación **Individual**.
-- **Sound Cues** (Señales de sonido): no hace falta nada más para reproducir sonidos de Game Assets. Para generar sonidos nuevos, elige una conexión de Music & Sound Effects con los efectos de sonido activados.
+- **Sound Cues** (Señales de sonido): no hace falta nada más para reproducir sonidos de Game Assets. Para generar sonidos nuevos, elige una cuenta de Music & Sound Effects con los efectos de sonido activados.
 - **Gallery Pictures** (Imágenes de la galería): imágenes con descripción en la Gallery de cada personaje. Se ofrecen hasta 20 de las más recientes, sin emojis ni stickers. Consulta [Describir imágenes](../characters/galleries.md#describe-pictures).
 - **Documents** (Documentos), **HTML Artifacts** (Artefactos HTML), **Masks** (Máscaras), **Personal Notes** (Notas personales), **Reminders** (Recordatorios), **Rolls** (Tiradas), **Direct Messages** (Mensajes directos), **Interruptions** (Interrupciones): no hace falta nada más.
 
@@ -44,8 +44,8 @@ Activa **Sound Cues** para que un personaje pueda reproducir un sonido breve con
 
 | Opción                               | Cuando ningún efecto de sonido coincide                                                                                                    |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| **Library, then generate** (Biblioteca, luego generar) (predeterminado) | Marinara genera un sonido nuevo con la **Sound effects connection** (Conexión de efectos de sonido) y lo guarda en Game Assets, donde las señales posteriores pueden encontrarlo. |
-| **Library only** (Solo biblioteca)                     | No se reproduce ningún sonido. Marinara no genera nada, así que no necesitas una conexión.                                                          |
+| **Library, then generate** (Biblioteca, luego generar) (predeterminado) | Marinara genera un sonido nuevo con la **Sound effects account** (Cuenta de efectos de sonido) y lo guarda en Game Assets, donde las señales posteriores pueden encontrarlo. |
+| **Library only** (Solo biblioteca)                     | No se reproduce ningún sonido. Marinara no genera nada, así que no necesitas una cuenta.                                                          |
 
 Si no funcionó: con **Library only**, sube un sonido cuyo nombre de archivo diga qué es, o activa **Match assets by meaning** (Buscar recursos por significado).
 
