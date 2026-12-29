@@ -209,7 +209,7 @@ Every service has a **Seed** field. A value of -1 gives each image a random seed
 | NovelAI               | Sampler         | k_euler_ancestral |
 | NovelAI               | Noise schedule  | karras            |
 
-Each service also has **Prompt prefix** and **Negative prefix** fields. Text there is added to the front of every prompt on this model. AUTOMATIC1111 / Forge and ComfyUI have a **Clip skip** field. AUTOMATIC1111 / Forge adds a **Restore faces** toggle. ComfyUI adds a toggle to upload a 1x1 placeholder when no reference image is given, which matters only for custom workflows with reference placeholders. NovelAI adds **Guidance rescale** and **UC preset**.
+Each service also has **Prompt prefix** and **Negative prefix** fields. Text there is added to the front of every prompt on this model. AUTOMATIC1111 / Forge and ComfyUI have a **Clip skip** field. AUTOMATIC1111 / Forge adds a **Restore faces** toggle. ComfyUI adds a toggle to upload a tiny placeholder when no reference image is given, which matters only for custom workflows with reference placeholders. NovelAI adds **Guidance rescale** and **UC preset**.
 
 NovelAI's **Steps** and **Prompt guidance** are empty by default, which means **Automatic**: Marinara sends NovelAI's own default for the model, shown in the empty field. That is 23 steps with guidance 7 on V5, guidance 5 on V4.5 and 5.5 on V4. Type a number to use your own. Clear the field to go back to automatic.
 

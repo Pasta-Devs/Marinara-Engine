@@ -155,7 +155,7 @@ For a standard ComfyUI **LoadImage** node, use a filename placeholder:
 
 Marinara uploads the reference to ComfyUI's input directory and replaces the placeholder with the filename returned by ComfyUI. `%reference_image_name%` means the first image. Workflows with several reference inputs can use `%reference_image_name_01%` through `%reference_image_name_04%`.
 
-If the workflow always requires an image input, turn on the 1x1 placeholder upload option in **Local image defaults**. Marinara then supplies a tiny placeholder image when the request has no real reference.
+If the workflow always requires an image input, turn on **Upload a tiny placeholder when no reference image is provided** in **Local image defaults**. Marinara then sends a tiny image when the request has no real reference.
 
 ### Raw base64 image data
 

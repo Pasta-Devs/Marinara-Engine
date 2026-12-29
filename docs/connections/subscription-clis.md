@@ -65,7 +65,7 @@ When it is off, Claude uses its own default for your account. See [Claude Code p
 
 ### Fast mode
 
-**Fast mode → Use Claude Code fast-mode routing** is off by default. Leave it off. It asks Claude Code for a faster model tier, but the app says current models no longer offer one, so turning it on does nothing useful and can add overhead. If you try to turn it on, a dialog titled **Turn on fast mode?** appears. Click **Keep it off**.
+**Fast mode → Use Claude Code fast-mode routing** is off by default. Leave it off. It asks Claude Code for quicker replies from the same model. Not every model has a fast mode, and it can cost extra on top of your plan. The replies do not get better. If you try to turn it on, a dialog titled **Turn on fast mode?** appears. Click **Keep it off**.
 
 ### Diagnose model routing
 
