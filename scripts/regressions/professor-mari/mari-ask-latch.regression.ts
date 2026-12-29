@@ -16,6 +16,7 @@ import {
   parseAssistantWorkspaceAction,
   visibleTextAsksApplyPermission,
   visibleTextRequestsUserApproval,
+  workspaceCommandKnowledgePrompt,
 } from "../../../packages/server/src/services/professor-mari/workspace-agent.service.js";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -226,14 +227,15 @@ assert.ok(
 );
 // The permanent router line is what every turn sees: the inverted apply rule must stay in the prompt
 // itself, not only behind a fetched skill.
+const commandKnowledge = workspaceCommandKnowledgePrompt();
 assert.match(
-  workspaceAgent,
-  /A create needs top-level \\`apply:true\\`/u,
+  commandKnowledge,
+  /A create needs top-level `apply:true`/u,
   "the permanent home-widgets router line keeps the inverted-apply rule",
 );
 assert.match(
-  workspaceAgent,
-  /and it goes in the SAME response with \\`awaitingAuthorization: true\\`/u,
+  commandKnowledge,
+  /and it goes in the SAME response with `awaitingAuthorization: true`/u,
   "the permanent home-widgets router line keeps the no-preview-round rule",
 );
 
