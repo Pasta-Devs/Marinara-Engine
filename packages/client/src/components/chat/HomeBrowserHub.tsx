@@ -13,7 +13,7 @@ import {
 } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { Popover, handleMenuKeyDown } from "../ui/Popover";
-import { RUNS_ON_PHONE } from "../../lib/build-flags";
+import { PHONE_BRANCH, PHONE_CHANNEL, RUNS_ON_PHONE } from "../../lib/build-flags";
 import { canReportProblem } from "../../lib/problem-report";
 import { fitHomeTabs } from "../../lib/home-tab-overflow";
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
@@ -924,11 +924,17 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   // The desktop app's Engine can run a release channel's copy, which the install itself does not know of.
   const desktopChannel = useDesktopChannel();
   const desktopRunning = desktopChannel?.running ? desktopChannel.channel : null;
-  const installedChannelId = desktopRunning?.id ?? installedChannel.data?.channel;
-  // A channel other than the built-in two (release-channels.json) shows its own name.
+  // A phone's page says which channel CI built it for (an Android bundle or a TestFlight build); its core is not asked.
+  const installedChannelId = desktopRunning?.id ?? (RUNS_ON_PHONE ? PHONE_CHANNEL : installedChannel.data?.channel);
+  // A channel other than the built-in two (release-channels.json) shows its own name: on a phone, its branch's.
   const listedChannel =
     installedChannelId && installedChannelId !== "stable" && installedChannelId !== "staging"
-      ? (desktopRunning ?? installedChannel.data?.channels?.find((channel) => channel.id === installedChannelId))
+      ? (desktopRunning ??
+        (RUNS_ON_PHONE
+          ? PHONE_BRANCH
+            ? { label: PHONE_BRANCH }
+            : undefined
+          : installedChannel.data?.channels?.find((channel) => channel.id === installedChannelId)))
       : undefined;
   const versionLabel = listedChannel
     ? t("home.browser.channelVersion", { version: APP_VERSION, channel: listedChannel.label })
