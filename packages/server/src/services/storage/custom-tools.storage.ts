@@ -5,6 +5,7 @@ import { createLibraryFoldersStorage, pausedFolderItemIds } from "./library-fold
 import { newId, now } from "../../utils/id-generator.js";
 import { parseAgentSettingsRecord, type CreateCustomToolInput } from "@marinara-engine/shared";
 import { isCustomToolScriptEnabled } from "../../config/runtime-config.js";
+import { recordCustomToolCall, type CustomToolCall } from "../tools/custom-tool-stats.js";
 import {
   decryptCustomToolWebhookUrl,
   encryptCustomToolWebhookUrl,
@@ -68,6 +69,9 @@ export function createCustomToolsStorage(db: DB) {
       const rows = await db.select().from(customTools).where(eq(customTools.name, name));
       return (await decryptRows(rows))[0] ?? null;
     },
+
+    /** Counts a call in the tool's statistics (services/tools/custom-tool-stats.ts). */
+    recordCall: (call: CustomToolCall) => recordCustomToolCall(db, call),
 
     async create(input: CreateCustomToolInput) {
       const id = newId();

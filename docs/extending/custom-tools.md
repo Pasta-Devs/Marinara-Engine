@@ -208,6 +208,22 @@ You can also give a tool to an agent instead of a chat.
 
 You still turn on **Enable tool use** in the chat's **Function calling** section. The agent editor's footer reminds you of this. For agents in general, see [Creating Custom Agents](../agents/custom-agents.md).
 
+## See how a tool does in your chats
+
+Marinara can count how often the AI calls each custom tool and how often a call fails. Use it to find out whether the AI sends wrong values or the tool itself breaks.
+
+1. Go to **Settings → Advanced → Features** and turn on **Lorebook and tool stats**. It is off by default, and only calls made while it is on are counted.
+2. Use the tool in a chat or through an agent.
+3. Open **Presets → Tools** and click the tool. The **Usage** group at the bottom of the editor shows **Calls**, **Failed calls** and **Last call**.
+
+**Recent failures** lists the last five errors, newest first. Each one shows its time and the arguments, which are the values the AI sent. Long arguments are cut. In the list of tools, a red mark appears next to every tool that has failed calls.
+
+An error that starts with `Invalid arguments` means that the AI sent the wrong values, so the tool did not run. Describe the parameters more clearly, or turn off **Required** for a value the tool can do without. Then click **Clear stats** to start the counts again.
+
+Deleting a tool deletes its stats. An exported tool does not include them.
+
+The server log also gets a warning for every failed call, even while the switch is off. The warning names the tool, its type and the error, but never the address of a webhook. The arguments appear in the log only at the `debug` level. See [Logging levels](../CONFIGURATION.md#logging-levels).
+
 ## Export and import tools
 
 - To export one tool, open it and click **Export tool**. This saves a `.json` file.

@@ -24,6 +24,7 @@ import { createFolderEntry } from "@marinara-engine/shared";
 import { Trans, useTranslation as useUiTranslation } from "react-i18next";
 import { EditorHeaderAction, EditorSaveButton } from "../ui/EditorHeader";
 import { EditorShell } from "../ui/EditorShell";
+import { ToolUsageSection } from "./ToolUsageSection";
 import { EditorRevertButton, EditorSaveFailedBanner, EditorSaveStatus } from "../ui/EditorSaveState";
 import { useEditorSaveState } from "../../hooks/use-editor-save-state";
 import { useEditorSections } from "../../hooks/use-editor-sections";
@@ -794,6 +795,8 @@ export function ToolEditor() {
               </p>
             </FieldGroup>
           )}
+
+          {dbTool && <ToolUsageSection toolId={dbTool.id} />}
         </div>
       </EditorShell>
     </div>
