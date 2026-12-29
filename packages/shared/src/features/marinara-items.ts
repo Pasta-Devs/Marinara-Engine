@@ -2770,6 +2770,7 @@ export function marinaraStoryGearFor(
   // The head noun is the last word before "of", "from" or "with" ("Leather Bracelet of Strength").
   const plain = name
     .toLowerCase()
+    .replace(/\([^)]*\)/g, " ")
     .replace(/[^a-z0-9-]+/g, " ")
     .trim()
     .split(" ");
