@@ -8815,6 +8815,17 @@ export function createGenerationRunner(
                         ? { activatedEntries: knowledgeRouterActivatedEntries }
                         : {}),
                       keywordScanEntries: knowledgeRouterKeywordScanEntries,
+                      // An activated entry can belong to an unused outlet or a position the preset omitted.
+                      // Check only Router's selections against the actual prompt, never against chat history.
+                      alreadyInPrompt: (entry) =>
+                        chatMode === "roleplay" &&
+                        entry.content.trim().length > 0 &&
+                        !!lorebookPromptScanResult?.activatedEntries.some(
+                          (active) => active.id === entry.id && active.content === entry.content,
+                        ) &&
+                        finalMessages.some(
+                          (message) => message.contextKind !== "history" && message.content.includes(entry.content),
+                        ),
                       scanMessages: toLorebookScanMessages(),
                       scanOptions: {
                         gameState: gameState as GameStateForScanning | null,

@@ -1278,7 +1278,7 @@ try {
       assert.equal(switchedOff.mainBody.top_p, 0.5, "the main reply sends the chat's Top P");
       assert.equal("top_p" in switchedOff.agentBody("CHAT_FIXTURE"), false, "the agent sends no Top P");
 
-      // #12092: Keeper links a new book to the chat without pinning it. Use a key that the ordinary scan won't match.
+      // #12092: Keeper links a new book to the chat without pinning it. The first message deliberately misses the keyword.
       const { persistLorebookKeeperUpdates } =
         await import("../../../packages/server/src/routes/generate/lorebook-keeper-utils.js");
       const fact = "The gatekeeper keeps a silver whistle.";
@@ -1288,7 +1288,7 @@ try {
         chatName: chat.name,
         preferredTargetLorebookId: null,
         writableLorebookIds: [],
-        updates: [{ name: "Gatekeeper", content: fact, keys: ["never-matched"] }],
+        updates: [{ name: "Gatekeeper", content: fact, keys: ["watchtower"] }],
       });
       assert.ok(bookId);
       const [keeperEntry] = await lorebooks.listEntries(bookId);
@@ -1307,13 +1307,17 @@ try {
       }
 
       markerReplies.set("ROUTER_FIXTURE", JSON.stringify({ entryIds: [keeperEntry.id] }));
-      const route = async (sources: Record<string, unknown>, excludedLorebookIds: string[] = []) => {
+      const route = async (
+        sources: Record<string, unknown>,
+        excludedLorebookIds: string[] = [],
+        message = "Who stands watch?",
+      ) => {
         await chats.patchMetadata(chat.id, {
           activeAgentIds: ["knowledge-router"],
           knowledgeAgentSources: { "knowledge-router": sources },
           excludedLorebookIds,
         });
-        const { turn, mainBody } = await sendTurn(chat.id, "Who stands watch?");
+        const { turn, mainBody } = await sendTurn(chat.id, message);
         const router = turn.find((request) => JSON.stringify(request.body).includes("ROUTER_FIXTURE"));
         return { catalog: router && JSON.stringify(router.body), prompt: JSON.stringify(mainBody) };
       };
@@ -1337,6 +1341,27 @@ try {
         (await route({ ...automatic, useChatActiveLorebooks: false })).catalog,
         undefined,
         "chat sources off",
+      );
+
+      // The scan matches both, but the chat has no marker for the outlet. Router must still supply that fact.
+      const outletFact = "The lookout wears a blue coat.";
+      const outlet = await lorebooks.createEntry({
+        lorebookId: bookId,
+        name: "Lookout",
+        content: outletFact,
+        keys: ["watchtower"],
+        position: 7,
+        outletName: "lookout",
+      });
+      assert.ok(outlet);
+      markerReplies.set("ROUTER_FIXTURE", JSON.stringify({ entryIds: [keeperEntry.id, outlet.id] }));
+      const matched = await route(automatic, [], `Who is in the watchtower? ${outletFact}`);
+      assert.ok(matched.catalog?.includes(keeperEntry.id), "keyword matches stay in the Router catalog");
+      assert.equal(matched.prompt.split(fact).length - 1, 1, "a keyword match reaches the main prompt only once");
+      assert.equal(
+        matched.prompt.split(outletFact).length - 1,
+        2,
+        "an outlet mentioned in chat history still needs its own Router injection",
       );
     } finally {
       markerReplies.clear();
