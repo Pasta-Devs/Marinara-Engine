@@ -83,9 +83,11 @@ In Roleplay Individual mode, each character's turn sends only its own character 
 
 In Conversation Individual mode, each turn also leaves out text marked as another character's, such as a lorebook entry wrapped in `<Bob>` tags, and copies of another character's card text.
 
-### Scenario Override (Roleplay)
+### Chat scenario override (Roleplay)
 
-**Scenario Override** gives the whole group one shared scenario. Text in the box replaces each character's own scenario in the prompt. An empty box leaves each scenario as it is. There is no switch. To edit in a larger window, click the expand icon (**Expand editor**, titled **Group Scenario Override**). This text applies only to this chat and is not saved in settings profiles.
+**Chat scenario override** gives the whole group one shared scenario. Text in the box replaces each character's own scenario in the prompt. An empty box leaves each scenario as it is. There is no switch. To edit in a larger window, click the expand icon (**Expand editor**, titled **Chat scenario override**). This text applies only to this chat and is not saved in settings profiles.
+
+A Roleplay chat with one character has the same box in **Chat Settings → Chat scenario override**. Use it when you want the same character in a different situation without changing the card.
 
 ### Character Exchanges (Conversation)
 
@@ -102,10 +104,10 @@ In a Conversation group chat, **Character Exchanges** (**Chat Settings → Auton
 | **Add Turn To Prompt** | Individual | On |
 | **Name Prefix History** | Roleplay, Individual | Off |
 | **Others' Public Faces** | Roleplay, Individual | Off |
-| **Scenario Override** | Roleplay | Empty |
+| **Chat scenario override** | Roleplay | Empty |
 | **Character Exchanges** | Conversation, Autonomous Messaging | Off |
 
-Settings profiles save these, except **Scenario Override** and automation pins. See [Settings Profiles](settings-profiles.md).
+Settings profiles save these, except **Chat scenario override** and automation pins. See [Settings Profiles](settings-profiles.md).
 
 ## Reference
 
