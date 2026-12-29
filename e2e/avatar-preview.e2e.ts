@@ -717,3 +717,82 @@ test("avatar crop handles stay whole and draggable on a square image", async ({ 
     await request.delete(`/api/characters/${character.id}`);
   }
 });
+
+test("a small avatar crop at the picture's edge can be moved and resized", async ({ page, request }) => {
+  await page.route("**/api/app-settings/ui", (route) =>
+    route.fulfill({ json: route.request().method() === "GET" ? { value: null } : { success: true } }),
+  );
+  await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
+  await page.addInitScript(
+    (version: string) => localStorage.setItem("marinara:whats-new:seen-version", version),
+    JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version,
+  );
+  const avatarPath = "/api/avatars/file/small-crop.png";
+  await page.route(`**${avatarPath}`, (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><rect width="1024" height="1024" fill="#526679"/></svg>',
+    }),
+  );
+  const avatarCrop = { srcX: 0.94, srcY: 0.5, srcWidth: 0.04, srcHeight: 0.04 };
+  const response = await request.post("/api/characters", {
+    data: { avatarPath, data: { name: "Small crop", extensions: { avatarCrop } } },
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  const character = (await response.json()) as { id: string };
+  try {
+    await page.goto("/");
+    await page.evaluate(async (id) => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().openCharacterDetail(id);
+    }, character.id);
+    await page.getByRole("button", { name: "Adjust crop", exact: true }).click();
+    const frame = page.locator("[data-avatar-crop-frame]");
+    const picture = page.getByRole("group", { name: "Avatar crop", exact: true }).locator("img");
+    await expect(frame).toBeVisible();
+
+    // The crop as shares of the picture, so it reads the same at every size of the tool.
+    const crop = async () => {
+      const [square, image] = [(await frame.boundingBox())!, (await picture.boundingBox())!];
+      return {
+        left: (square.x - image.x) / image.width,
+        top: (square.y - image.y) / image.height,
+        right: (square.x + square.width - image.x) / image.width,
+        size: square.width / image.width,
+      };
+    };
+    const center = async () => {
+      const square = (await frame.boundingBox())!;
+      return { x: square.x + square.width / 2, y: square.y + square.height / 2 };
+    };
+    await expect.poll(async () => (await crop()).size).toBeCloseTo(0.04, 2);
+
+    // Its corner cannot push it past the picture's edge, although there is less room than the usual smallest crop.
+    const corner = (await frame.boundingBox())!;
+    await page.mouse.move(corner.x + corner.width + 4, corner.y + corner.height + 4);
+    await page.mouse.down();
+    await page.mouse.move(corner.x + corner.width + 60, corner.y + corner.height + 60, { steps: 4 });
+    await page.mouse.up();
+    await expect.poll(async () => (await crop()).size).toBeCloseTo(0.06, 2);
+    expect((await crop()).right).toBeLessThan(1.005);
+
+    // Its middle moves it, and a tool that changes size during the drag keeps it on the picture.
+    const from = await center();
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x - 40, from.y, { steps: 4 });
+    const moved = await crop();
+    expect(moved.size).toBeCloseTo(0.06, 2);
+    expect(moved.left).toBeLessThan(0.9);
+    const viewport = page.viewportSize()!;
+    await page.setViewportSize({ width: viewport.width, height: Math.round(viewport.height * 0.55) });
+    await expect.poll(async () => (await crop()).left).toBeCloseTo(moved.left, 2);
+    await page.mouse.move(from.x + 400, from.y, { steps: 4 });
+    await page.mouse.up();
+    const last = await crop();
+    expect(last.size).toBeCloseTo(0.06, 2);
+    expect(last.right).toBeLessThan(1.005);
+  } finally {
+    await request.delete(`/api/characters/${character.id}`);
+  }
+});

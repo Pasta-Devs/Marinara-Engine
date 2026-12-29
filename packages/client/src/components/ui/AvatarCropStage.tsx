@@ -62,20 +62,21 @@ export function useAvatarCropStage({
 }: AvatarCropStageOptions) {
   const imgRef = useRef<HTMLImageElement>(null);
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
-  const [dragPx, setDragPx] = useState<CropPx | null>(null);
+  // A drag keeps shares of the image, not pixels: the stage can change size while the pointer is down.
+  const [dragCrop, setDragCrop] = useState<SourceRectAvatarCrop | null>(null);
 
   const dragRef = useRef<{
     handle: DragHandle;
     startX: number;
     startY: number;
-    startCrop: CropPx;
+    startCrop: SourceRectAvatarCrop;
   } | null>(null);
 
   // Initialize / reinitialize when source changes
   useEffect(() => {
     dragRef.current = null;
     setNatural(null);
-    setDragPx(null);
+    setDragCrop(null);
   }, [src]);
 
   // Cached images are the dominant case in practice (the persona/character
@@ -114,16 +115,7 @@ export function useAvatarCropStage({
   // replaced by the default centered max-square on first interaction. Only a drag
   // in flight has a square of its own; the parent's crop mirrors it, unless the
   // parent refused the change, and then the square goes back when the drag ends.
-  const cropPx = imgRect && (dragPx ?? cropToPx(crop, imgRect.w, imgRect.h));
-
-  const emitFromPx = (px: CropPx, w: number, h: number) => {
-    onChange({
-      srcX: px.x / w,
-      srcY: px.y / h,
-      srcWidth: px.size / w,
-      srcHeight: px.size / h,
-    });
-  };
+  const cropPx = imgRect && cropToPx(dragCrop ?? crop, imgRect.w, imgRect.h);
 
   const onPointerDown = (e: React.PointerEvent, handle: DragHandle) => {
     if (!cropPx || !imgRect) return;
@@ -134,7 +126,7 @@ export function useAvatarCropStage({
       handle,
       startX: e.clientX,
       startY: e.clientY,
-      startCrop: { ...cropPx },
+      startCrop: pxToCrop(cropPx, imgRect.w, imgRect.h),
     };
   };
 
@@ -145,7 +137,7 @@ export function useAvatarCropStage({
     const dy = e.clientY - d.startY;
     const W = imgRect.w;
     const H = imgRect.h;
-    const start = d.startCrop;
+    const start = cropToPx(d.startCrop, W, H);
     let next: CropPx;
 
     if (d.handle === "pan") {
@@ -163,31 +155,24 @@ export function useAvatarCropStage({
       next = resizeCorner(d.handle, startTL, startBR, dx, dy, W, H);
     }
 
-    setDragPx(next);
-    emitFromPx(next, W, H);
+    const nextCrop = pxToCrop(next, W, H);
+    setDragCrop(nextCrop);
+    onChange(nextCrop);
   };
 
   const onPointerUp = () => {
     dragRef.current = null;
-    setDragPx(null);
+    setDragCrop(null);
   };
 
   const reset = () => {
     if (!imgRect) return;
-    emitFromPx(centeredMaxSquare(imgRect.w, imgRect.h), imgRect.w, imgRect.h);
+    onChange(pxToCrop(centeredMaxSquare(imgRect.w, imgRect.h), imgRect.w, imgRect.h));
   };
 
   // Live preview reads cropPx (instant) rather than the saved crop prop, so the
   // preview stays in sync with the overlay even between onChange ticks.
-  const previewCrop: SourceRectAvatarCrop | null =
-    imgRect && cropPx
-      ? {
-          srcX: cropPx.x / imgRect.w,
-          srcY: cropPx.y / imgRect.h,
-          srcWidth: cropPx.size / imgRect.w,
-          srcHeight: cropPx.size / imgRect.h,
-        }
-      : null;
+  const previewCrop: SourceRectAvatarCrop | null = imgRect && cropPx && pxToCrop(cropPx, imgRect.w, imgRect.h);
 
   return {
     reset,
@@ -267,24 +252,28 @@ export function AvatarCropStage({
           >
             <CornerHandle
               pos="tl"
+              cropSize={cropPx.size}
               onPointerDown={(e) => onPointerDown(e, "tl")}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
             />
             <CornerHandle
               pos="tr"
+              cropSize={cropPx.size}
               onPointerDown={(e) => onPointerDown(e, "tr")}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
             />
             <CornerHandle
               pos="bl"
+              cropSize={cropPx.size}
               onPointerDown={(e) => onPointerDown(e, "bl")}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
             />
             <CornerHandle
               pos="br"
+              cropSize={cropPx.size}
               onPointerDown={(e) => onPointerDown(e, "br")}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
@@ -298,11 +287,13 @@ export function AvatarCropStage({
 
 function CornerHandle({
   pos,
+  cropSize,
   onPointerDown,
   onPointerMove,
   onPointerUp,
 }: {
   pos: "tl" | "tr" | "bl" | "br";
+  cropSize: number;
   onPointerDown: (e: React.PointerEvent) => void;
   onPointerMove: (e: React.PointerEvent) => void;
   onPointerUp: () => void;
@@ -310,11 +301,12 @@ function CornerHandle({
   // The visible square stays small, but a 16px target is roughly 4mm on a phone
   // and misses far more often than it hits. Wrap it in a 44px transparent target
   // (the standard mobile minimum) that reaches mostly *outward* from the crop
-  // corner: it intrudes only `HANDLE_VISUAL_PX / 2` into the crop box, so the
-  // four corners cannot swallow the pan area even at `MIN_CROP_PX`. The crop
-  // stage does not clip it, so it stays whole at the image edge too (on phones
-  // the stage trims its sideways reach to the gutter; the drawn square fits).
-  const inset = HANDLE_TOUCH_PX - HANDLE_VISUAL_PX / 2;
+  // corner: it intrudes only `HANDLE_VISUAL_PX / 2` into the crop box, and never
+  // more than a third of it, so the four corners cannot swallow the pan area of
+  // a small crop. The crop stage does not clip it, so it stays whole at the
+  // image edge too (on phones the stage trims its sideways reach to the gutter;
+  // the drawn square fits).
+  const inset = HANDLE_TOUCH_PX - Math.min(HANDLE_VISUAL_PX / 2, cropSize / 3);
   const cursorByPos = { tl: "nwse-resize", tr: "nesw-resize", bl: "nesw-resize", br: "nwse-resize" } as const;
   const targetByPos: Record<typeof pos, React.CSSProperties> = {
     tl: { top: -inset, left: -inset },
@@ -371,6 +363,11 @@ function centeredMaxSquare(w: number, h: number): CropPx {
   return { x: (w - size) / 2, y: (h - size) / 2, size };
 }
 
+/** The crop for a square on an image drawn at `w` x `h`. */
+function pxToCrop({ x, y, size }: CropPx, w: number, h: number): SourceRectAvatarCrop {
+  return { srcX: x / w, srcY: y / h, srcWidth: size / w, srcHeight: size / h };
+}
+
 /** The square for a saved crop on an image drawn at `w` x `h`. */
 function cropToPx(crop: AvatarCrop | null, w: number, h: number): CropPx {
   // Legacy crop OR null → default to centered max-square: the legacy zoom/pan model
@@ -403,30 +400,31 @@ function resizeCorner(
   // Each corner anchors the OPPOSITE corner and moves freely. The square's new
   // size is the smaller of the two distances from anchor to dragged-pointer
   // (so the square stays inside the canvas), then clamped to canvas bounds and
-  // a minimum size.
+  // a minimum size, or to the room there is when a small crop has less than that.
+  const fit = (wanted: number, room: number) => clamp(wanted, Math.min(MIN_CROP_PX, room), room);
   if (handle === "br") {
     const px = startBR.x + dx;
     const py = startBR.y + dy;
-    const size = clamp(Math.min(px - startTL.x, py - startTL.y), MIN_CROP_PX, Math.min(W - startTL.x, H - startTL.y));
+    const size = fit(Math.min(px - startTL.x, py - startTL.y), Math.min(W - startTL.x, H - startTL.y));
     return { x: startTL.x, y: startTL.y, size };
   }
   if (handle === "tl") {
     const px = startTL.x + dx;
     const py = startTL.y + dy;
-    const size = clamp(Math.min(startBR.x - px, startBR.y - py), MIN_CROP_PX, Math.min(startBR.x, startBR.y));
+    const size = fit(Math.min(startBR.x - px, startBR.y - py), Math.min(startBR.x, startBR.y));
     return { x: startBR.x - size, y: startBR.y - size, size };
   }
   if (handle === "tr") {
     const anchor = { x: startTL.x, y: startBR.y };
     const px = startBR.x + dx;
     const py = startTL.y + dy;
-    const size = clamp(Math.min(px - anchor.x, anchor.y - py), MIN_CROP_PX, Math.min(W - anchor.x, anchor.y));
+    const size = fit(Math.min(px - anchor.x, anchor.y - py), Math.min(W - anchor.x, anchor.y));
     return { x: anchor.x, y: anchor.y - size, size };
   }
   // bl
   const anchor = { x: startBR.x, y: startTL.y };
   const px = startTL.x + dx;
   const py = startBR.y + dy;
-  const size = clamp(Math.min(anchor.x - px, py - anchor.y), MIN_CROP_PX, Math.min(anchor.x, H - anchor.y));
+  const size = fit(Math.min(anchor.x - px, py - anchor.y), Math.min(anchor.x, H - anchor.y));
   return { x: anchor.x - size, y: anchor.y, size };
 }
