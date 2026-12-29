@@ -41,7 +41,7 @@ Dentro de una escena, los botones de una barra encima del cuadro de mensaje cont
 | --- | --- |
 | **Back to conversation** (Volver a la conversación) | Vuelve al chat de Conversation que inició la escena. La escena sigue abierta. Solo aparece cuando la escena empezó desde un chat de Conversation. |
 | **End Scene** (Terminar escena) | Guarda un resumen y termina la escena. Primero se abre la ventana **End Scene**. |
-| **Discard** (Descartar) | Borra la escena y no guarda nada. Haz clic en **Yes** en **Discard scene?** (¿Descartar la escena?). |
+| **Discard** (Descartar) | Borra la escena y no guarda nada. Haz clic en **Discard scene** (Descartar la escena) para confirmarlo. |
 | **Convert** (Convertir) | Convierte la escena en un Roleplay independiente propio. Consulta más abajo. |
 
 Para terminar la escena, haz clic en **End Scene** en la ventana **End Scene**. El botón muestra **Saving...** mientras Marinara escribe un resumen corto en la conversación como una memoria, y luego te devuelve allí. **Cancel** mantiene la escena abierta. **Discard** no conserva nada. Tanto terminar como descartar quitan la escena de tu conversación.

@@ -41,7 +41,7 @@
 | --- | --- |
 | **Back to conversation**(返回聊天) | 回到开启这个场景的 Conversation 聊天。场景仍然开着。只有从 Conversation 聊天开始的场景才显示。 |
 | **End Scene**(结束场景) | 保存一份摘要并结束场景。会先打开 **End Scene** 窗口。 |
-| **Discard**(丢弃) | 删除场景，什么都不保存。在 **Discard scene?** 处点击 **Yes**。 |
+| **Discard**(丢弃) | 删除场景，什么都不保存。点击 **Discard scene**(放弃场景) 确认。 |
 | **Convert**(转换) | 把场景变成一段独立的 Roleplay。见下文。 |
 
 要结束场景，就在 **End Scene** 窗口里点击 **End Scene**。Marinara 把一份简短摘要作为记忆写进来源聊天时，按钮会显示 **Saving...**，然后把你带回那里。**Cancel** 会让场景保持打开。**Discard** 什么都不留。结束和丢弃都会把场景从你的聊天里移除。

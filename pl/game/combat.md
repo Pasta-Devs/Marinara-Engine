@@ -82,7 +82,7 @@ Walka Tactical umieszcza drużynę i wrogów na polu bitwy podzielonym na siatk�
 1. Gdy nadejdzie twoja tura (**Player Phase**, czyli faza gracza, albo przy imieniu jednostki widać "'s turn"), kliknij jedną ze swoich jednostek na siatce. Na planszy pojawi się jej zasięg ruchu.
 2. Kliknij pole docelowe, a potem **Confirm Move** (potwierdzenie ruchu). Kliknij **Reset Move** (cofnięcie ruchu), żeby wybrać ponownie.
 3. Po ruchu plansza wyświetla "Already moved — choose an action." Wybierz **Attack**, **Defend** albo **Item**. Jest tu też **Flee**.
-4. Przy **Attack** plansza wyświetla **Select an enemy** (wybierz wroga). Kliknij jednego. Prognoza ataku pokazuje spodziewany wynik. Kliknij **Confirm** (potwierdzenie), żeby zatwierdzić. **← Back** (wstecz) cofa o jeden krok.
+4. Przy **Attack** plansza wyświetla **Select an enemy** (wybierz wroga). Kliknij jednego. Prognoza ataku pokazuje spodziewany wynik. Kliknij w niej **Attack** (atak), żeby zatwierdzić. **← Back** (wstecz) cofa o jeden krok.
 5. Gdy skończysz, kliknij **End Turn** (koniec tury). W kolejności tur, w której drużyna działa pierwsza, rozgrywa się potem **Enemy Phase** (faza wroga).
 
 Jeśli plansza pokazuje **Resolving…** (rozstrzyganie), poczekaj chwilę. **Restart** po potwierdzeniu zaczyna bitwę od początku na tym samym polu bitwy.

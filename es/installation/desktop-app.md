@@ -205,9 +205,9 @@ Puedes mover tus datos, por ejemplo a una segunda unidad.
 1. Elige **Move data folder…** en el menú del icono de la bandeja.
 2. Elige una carpeta vacía, o bien una unidad o una carpeta que contenga otros archivos. En ese segundo caso, la app ofrece crear allí una carpeta nueva llamada `Marinara Engine Data`. Haz clic en **Make the folder** (Crear la carpeta).
 3. Comprueba las dos carpetas y luego haz clic en **Move** (Mover). Marinara se detiene, lo que corta una respuesta que esté escribiendo. La app copia tus datos, comprueba la copia y vuelve a iniciarse con la carpeta nueva.
-4. La app pregunta **Do you want to remove the old folder?** (¿Quieres eliminar la carpeta anterior?) Haz clic en **No** para conservarla. Puedes borrarla tú más adelante.
+4. La app pregunta **Do you want to remove the old folder?** (¿Quieres eliminar la carpeta anterior?) Haz clic en **Keep old folder** (Conservar la carpeta anterior) para conservarla. Puedes borrarla tú más adelante.
 
-> **Advertencia:** **Yes** (Sí) borra la carpeta anterior y todo lo que contiene.
+> **Advertencia:** **Remove old folder** (Eliminar la carpeta anterior) borra esa carpeta y todo lo que contiene.
 
 Si el traslado falla o lo cancelas, la app sigue usando la carpeta anterior.
 

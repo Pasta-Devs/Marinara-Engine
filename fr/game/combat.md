@@ -80,7 +80,7 @@ Le combat Tactical place ton équipe et les ennemis sur un champ de bataille en 
 1. Quand c'est ton tour (**Player Phase** (phase du joueur), ou le nom d'une unité suivi de "'s turn"), clique sur l'une de tes unités sur la grille. Sa portée de déplacement s'affiche sur le plateau.
 2. Clique sur une case de destination, puis sur **Confirm Move** (confirmer le déplacement). Clique sur **Reset Move** (réinitialiser le déplacement) pour choisir de nouveau.
 3. Après le déplacement, le plateau indique "Already moved — choose an action." Choisis **Attack**, **Defend** ou **Item** (objet). **Flee** se trouve aussi ici.
-4. Pour **Attack**, le plateau indique **Select an enemy**. Clique sur un ennemi. La prévision d'attaque montre le résultat attendu. Clique sur **Confirm** (confirmer) pour valider. **← Back** (retour) revient d'une étape en arrière.
+4. Pour **Attack**, le plateau indique **Select an enemy**. Clique sur un ennemi. La prévision d'attaque montre le résultat attendu. Dans cette prévision, clique sur **Attack** (attaque) pour valider. **← Back** (retour) revient d'une étape en arrière.
 5. Clique sur **End Turn** (finir le tour) quand tu as terminé. Dans l'ordre des tours où l'équipe joue en premier, la **Enemy Phase** (phase ennemie) se joue ensuite.
 
 Si le plateau affiche **Resolving…**, patiente un instant. **Restart** (recommencer) relance la bataille depuis le début sur le même champ de bataille, après confirmation.

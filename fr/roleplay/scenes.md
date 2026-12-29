@@ -41,7 +41,7 @@ Dans une scène, les boutons d'une barre au-dessus de la zone de saisie permette
 | --- | --- |
 | **Retour à la conversation** | Revient au chat Conversation qui a lancé la scène. La scène reste ouverte. Affiché uniquement si la scène a été lancée depuis un chat Conversation. |
 | **End Scene** (terminer la scène) | Enregistre un résumé et termine la scène. Ouvre d'abord la fenêtre **End Scene**. |
-| **Discard** (abandonner) | Supprime la scène sans rien enregistrer. Clique sur **Yes** (oui) quand **Discard scene?** s'affiche. |
+| **Discard** (abandonner) | Supprime la scène sans rien enregistrer. Clique sur **Discard scene** (abandonner la scène) pour confirmer. |
 | **Convert** (convertir) | Transforme la scène en Roleplay indépendant. Voir plus bas. |
 
 Pour terminer la scène, clique sur **End Scene** dans la fenêtre **End Scene**. Le bouton affiche **Saving...** pendant que Marinara écrit un court résumé dans la conversation sous forme de souvenir, puis t'y ramène. **Cancel** laisse la scène ouverte. **Discard** ne garde rien. Terminer et abandonner retirent tous deux la scène de ta conversation.

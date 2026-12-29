@@ -1,6 +1,6 @@
 {
   "language": "fr",
-  "sourceCommit": "204109364b4c1280ea38dd37cef4f3032d90b85d",
+  "sourceCommit": "6287063c98edbfb22fdf0953bd7a9a3820695d9e",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -64,8 +64,8 @@
     },
     {
       "path": "agents/custom-agents.md",
-      "sha256": "b800f9bd51b432393583af83350d5ec5e173d5fc2ff8fc2ebaa43ec404b48479",
-      "bytes": 28087
+      "sha256": "4aa62ab7be1a8fe3c0d366bb5d4ccafb0563adbe4526ad2eeebc9fcdbff8be72",
+      "bytes": 28664
     },
     {
       "path": "agents/hierarchical-maps.md",
@@ -79,8 +79,8 @@
     },
     {
       "path": "agents/memory.md",
-      "sha256": "e5c21c2b88f95a09094498c23659039cdb5897f91f319d1f03091252f44962c6",
-      "bytes": 33925
+      "sha256": "7fb07464b437b3c079ababe58a6db18bb19a5bcb0a654fe7c169977062e58b27",
+      "bytes": 33978
     },
     {
       "path": "agents/noodle-settings.md",
@@ -474,8 +474,8 @@
     },
     {
       "path": "game/combat.md",
-      "sha256": "5af5c060ad7c6c142ca79c4298352d042f082cd6e78fa0cbce90b47bc59bffd1",
-      "bytes": 28528
+      "sha256": "0eb91a24171ef65b9d8629ff249ef2f04ee06235b10f0fe559e10093d4e9eaa6",
+      "bytes": 28548
     },
     {
       "path": "game/dice-and-skill-checks.md",
@@ -574,8 +574,8 @@
     },
     {
       "path": "installation/desktop-app.md",
-      "sha256": "a63ccf404da2afb1634e2d6a2597869d782ff2f06bf3a1e001c6538b9af3b164",
-      "bytes": 30608
+      "sha256": "ef3ef800f91c3b356c1347871fc7d09b59cbf7e72b9f32c4d73b63cac27fed97",
+      "bytes": 30675
     },
     {
       "path": "installation/ios-pwa.md",
@@ -764,8 +764,8 @@
     },
     {
       "path": "roleplay/scenes.md",
-      "sha256": "af4b374f67251ae4448b84ef2a0bb335a2306d516099b35a26372a3e2efca577",
-      "bytes": 9329
+      "sha256": "97ac33de7153db86d03bf1fe03ba36a88d2949b3e206a05292679ecd50eca8b1",
+      "bytes": 9336
     },
     {
       "path": "settings/features.md",

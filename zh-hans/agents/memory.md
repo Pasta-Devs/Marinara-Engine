@@ -94,7 +94,7 @@ Memory Recall 只会找回提示词里已放不下的消息。整个聊天都能
 
 ### Memory Recall 的行为细节
 
-- **Enable Memory Recall** 开启时，Marinara 会在每次回复之后在后台生成记忆块。关闭时，只有聊天用到了同时具备 **Vectors/embeddings**(向量/嵌入) 和 **Recalled memories**(召回的记忆) 来源的[自定义智能体](custom-agents.md)，才会生成。
+- **Enable Memory Recall** 开启时，Marinara 会在每次回复之后在后台生成记忆块。关闭时，只有聊天用到了同时具备 **Access vectors and embeddings**(访问向量和嵌入) 和 **Recalled memories**(召回的记忆) 来源的[自定义智能体](custom-agents.md)，才会生成。
 - 至少要有 5 条新消息，才会生成一个记忆块。
 - 关系不够近的匹配会被跳过，所以哪怕已经存了记忆，回忆也可能什么都找不到。提示词里只有一小部分留给回忆到的记忆。
 - 换过嵌入模型之后，旧记忆块就对不上了，重建它们。

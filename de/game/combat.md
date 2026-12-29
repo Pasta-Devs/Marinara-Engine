@@ -80,7 +80,7 @@ Im Tactical-Kampf stehen deine Party und die Gegner auf einem Schlachtfeld mit R
 1. Bist du am Zug (**Player Phase**, oder am Namen einer Einheit steht „'s turn“), klick auf dem Raster auf eine deiner Einheiten. Ihre Bewegungsreichweite erscheint auf dem Spielfeld.
 2. Klick auf ein Zielfeld und dann auf **Confirm Move** (Bewegung bestätigen). Mit **Reset Move** (Bewegung zurücksetzen) wählst du neu.
 3. Nach der Bewegung meldet das Spielfeld „Already moved — choose an action.“ Wähle **Attack**, **Defend** oder **Item** (Gegenstand). Auch **Flee** steht hier.
-4. Bei **Attack** meldet das Spielfeld **Select an enemy**. Klick auf einen Gegner. Die Angriffsvorschau zeigt das erwartete Ergebnis. Klick auf **Confirm** (Bestätigen), um dich festzulegen. **← Back** (zurück) geht einen Schritt zurück.
+4. Bei **Attack** meldet das Spielfeld **Select an enemy**. Klick auf einen Gegner. Die Angriffsvorschau zeigt das erwartete Ergebnis. Klick dort auf **Attack** (Angriff), um dich festzulegen. **← Back** (zurück) geht einen Schritt zurück.
 5. Klick auf **End Turn** (Zug beenden), wenn du fertig bist. In der Zugreihenfolge, in der die Party zuerst zieht, folgt dann die **Enemy Phase**.
 
 Zeigt das Spielfeld **Resolving…**, warte einen Moment. **Restart** (Neustart) startet den Kampf nach einer Bestätigung von vorn, auf demselben Schlachtfeld.

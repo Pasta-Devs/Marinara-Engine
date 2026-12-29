@@ -205,9 +205,9 @@ Du kannst deine Daten verschieben, zum Beispiel auf ein zweites Laufwerk.
 1. Wähl im Menü des Tray-Symbols **Move data folder…**.
 2. Wähl einen leeren Ordner. Du kannst auch ein Laufwerk wählen oder einen Ordner, in dem schon andere Dateien liegen. Dann bietet die App an, dort einen neuen Ordner namens `Marinara Engine Data` anzulegen. Klick dann auf **Make the folder** (Ordner anlegen).
 3. Prüf beide Ordner und klick dann auf **Verschieben**. Marinara hält an, und eine Antwort, die es gerade schreibt, bricht ab. Die App kopiert deine Daten, prüft die Kopie und startet mit dem neuen Ordner wieder.
-4. Die App fragt **Do you want to remove the old folder?** (Möchtest du den alten Ordner entfernen?) Klick auf **No** (Nein), um ihn zu behalten. Du kannst ihn später selbst löschen.
+4. Die App fragt **Do you want to remove the old folder?** (Möchtest du den alten Ordner entfernen?) Klick auf **Keep old folder** (Alten Ordner behalten), um ihn zu behalten. Du kannst ihn später selbst löschen.
 
-> **Warnung:** **Yes** (Ja) löscht den alten Ordner und alles, was darin ist.
+> **Warnung:** **Remove old folder** (Alten Ordner entfernen) löscht diesen Ordner und alles, was darin ist.
 
 Schlägt das Verschieben fehl oder brichst du es ab, nutzt die App weiter den alten Ordner.
 

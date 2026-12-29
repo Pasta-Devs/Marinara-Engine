@@ -1,6 +1,6 @@
 {
   "language": "de",
-  "sourceCommit": "204109364b4c1280ea38dd37cef4f3032d90b85d",
+  "sourceCommit": "6287063c98edbfb22fdf0953bd7a9a3820695d9e",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -64,8 +64,8 @@
     },
     {
       "path": "agents/custom-agents.md",
-      "sha256": "1653451f4ebea5ef704a4bae2351e78671dd2192dd8d026da97ea24aaed8dd46",
-      "bytes": 27673
+      "sha256": "28306059927d788999770ae2883827f5fea2875d954717677eb1ea07e6eacbaf",
+      "bytes": 28181
     },
     {
       "path": "agents/hierarchical-maps.md",
@@ -79,8 +79,8 @@
     },
     {
       "path": "agents/memory.md",
-      "sha256": "6cd5dbe1127167367214328089dd89bb6a03a668cfd727e6bf03bb439583f272",
-      "bytes": 33495
+      "sha256": "69aad5ddee8d377df441e98507c821882ea4261faba98fb870e2dafb36c6dd00",
+      "bytes": 33546
     },
     {
       "path": "agents/noodle-settings.md",
@@ -474,7 +474,7 @@
     },
     {
       "path": "game/combat.md",
-      "sha256": "f6d7190d1d46188630cd70e7dfdda537a51a78013e7bd3fa8f2bda3f5dfe56f7",
+      "sha256": "b3cf383f35568d2129560815ec6bb43caacd8ac673fffa2c679538df93299a43",
       "bytes": 27500
     },
     {
@@ -574,8 +574,8 @@
     },
     {
       "path": "installation/desktop-app.md",
-      "sha256": "53abeaf61b3fe1d5b14467271035838ffb4699e12f27d40766382642493a8880",
-      "bytes": 29225
+      "sha256": "e9416177983ddba9584737a9ed2345dc6e71b4a5540f87c9684c56683904bbfb",
+      "bytes": 29286
     },
     {
       "path": "installation/ios-pwa.md",
@@ -764,8 +764,8 @@
     },
     {
       "path": "roleplay/scenes.md",
-      "sha256": "23212c9f41b6f61b94b99e6ee1747bff58445f7648621e942ec0779aac46cf55",
-      "bytes": 9438
+      "sha256": "dbbe98a9cf1503b8c2939509da7d9f9dbc2defb8ca08445b87dc5804c3d6ee1b",
+      "bytes": 9459
     },
     {
       "path": "settings/features.md",

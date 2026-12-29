@@ -80,7 +80,7 @@ El combate Tactical sitúa a tu grupo y a los enemigos en un campo de batalla en
 1. Cuando es tu turno (aparece **Player Phase**, o el nombre de una unidad seguido de "'s turn"), haz clic en una de tus unidades en la cuadrícula. Su alcance de movimiento se muestra en el tablero.
 2. Haz clic en una casilla de destino y luego haz clic en **Confirm Move** (Confirmar movimiento). Haz clic en **Reset Move** (Restablecer movimiento) para elegir de nuevo.
 3. Después de moverte, el tablero dice "Already moved — choose an action." (Ya te moviste: elige una acción). Elige **Attack**, **Defend** o **Item** (Objeto). **Flee** también está aquí.
-4. Con **Attack**, el tablero dice **Select an enemy** (Selecciona un enemigo). Haz clic en uno. La previsión de ataque muestra el resultado esperado. Haz clic en **Confirm** (Confirmar) para ejecutarlo. **← Back** (← Atrás) retrocede un paso.
+4. Con **Attack**, el tablero dice **Select an enemy** (Selecciona un enemigo). Haz clic en uno. La previsión de ataque muestra el resultado esperado. Haz clic ahí en **Attack** (Atacar) para ejecutarlo. **← Back** (← Atrás) retrocede un paso.
 5. Haz clic en **End Turn** (Terminar turno) cuando acabes. En el orden de turnos en el que el grupo va primero, después se juega la **Enemy Phase** (Fase enemiga).
 
 Si el tablero muestra **Resolving…** (Resolviendo…), espera un momento. **Restart** (Reiniciar) vuelve a empezar la batalla desde el principio en el mismo campo de batalla, después de que lo confirmes.

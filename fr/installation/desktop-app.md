@@ -205,9 +205,9 @@ Tu peux déplacer tes données, par exemple vers un second disque.
 1. Choisis **Move data folder…** dans le menu de l'icône de notification.
 2. Choisis un dossier vide, ou bien un disque ou un dossier qui contient d'autres fichiers. Dans ces deux derniers cas, l'application propose d'y créer un nouveau dossier nommé `Marinara Engine Data`. Clique sur **Make the folder** (créer le dossier).
 3. Vérifie les deux dossiers, puis clique sur **Déplacer**. Marinara s'arrête, ce qui interrompt toute réponse en cours d'écriture. L'application copie tes données, vérifie la copie et redémarre avec le nouveau dossier.
-4. L'application demande **Do you want to remove the old folder?** (veux-tu supprimer l'ancien dossier ?). Clique sur **No** (non) pour le garder. Tu peux le supprimer toi-même plus tard.
+4. L'application demande **Do you want to remove the old folder?** (veux-tu supprimer l'ancien dossier ?). Clique sur **Keep old folder** (conserver l'ancien dossier) pour le garder. Tu peux le supprimer toi-même plus tard.
 
-> **Avertissement :** **Yes** (oui) supprime l'ancien dossier et tout ce qu'il contient.
+> **Avertissement :** **Remove old folder** (supprimer l'ancien dossier) supprime ce dossier et tout ce qu'il contient.
 
 Si le déplacement échoue ou si tu l'annules, l'application continue d'utiliser l'ancien dossier.
 

@@ -94,7 +94,7 @@ L'aperçu en direct de [Voir le prompt](../chats/peek-prompt.md) n'exécute pas 
 
 ### Le comportement de Memory Recall
 
-- Marinara crée les blocs en arrière-plan après chaque réponse tant que **Enable Memory Recall** est activé. S'il est désactivé, Marinara n'en crée que si le chat utilise un [agent personnalisé](custom-agents.md) qui a **Vectors/embeddings** et la source **Recalled memories** (souvenirs rappelés).
+- Marinara crée les blocs en arrière-plan après chaque réponse tant que **Enable Memory Recall** est activé. S'il est désactivé, Marinara n'en crée que si le chat utilise un [agent personnalisé](custom-agents.md) qui a **Access vectors and embeddings** (Accéder aux vecteurs et aux embeddings) et la source **Recalled memories** (souvenirs rappelés).
 - Il faut au moins 5 nouveaux messages pour créer un bloc.
 - Les correspondances faibles sont écartées : le rappel peut donc ne rien renvoyer alors que des souvenirs existent. Seule une petite part du prompt sert aux souvenirs rappelés.
 - Après un changement de modèle d'embeddings, les anciens blocs ne correspondent plus. Reconstruis-les.
