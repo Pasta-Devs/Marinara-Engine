@@ -67,14 +67,18 @@ export function supportsOpenAITransparentBackground(model?: string | null): bool
   return isOpenAIGptImage25Model(model) || /^gpt-image-(?:1|1\.5)(?:$|-)/i.test(model?.trim() ?? "");
 }
 
+/** OpenRouter's models besides GPT Image whose list entry has `background: transparent` and that can answer in PNG. */
+const OPENROUTER_TRANSPARENT_MODEL =
+  /^(?:google\/gemini-nano-banana-3|sourceful\/riverflow-v2\.[5-9]-pro|microsoft\/mai-image-2\.7|bytedance-seed\/seedream-5-(?:5|0-flash|0-pro))(?:$|-)/i;
+
 /** A Model's "Transparent backgrounds" setting: null is Automatic. */
 export type ImageTransparencySetting = "supported" | "unsupported" | null | undefined;
 
 /**
  * Whether an image connection draws see-through pictures, so a sprite or sticker can ask for one instead of a flat
  * colour Marinara removes afterwards. The Model's own setting wins; Automatic says yes only for the models known to
- * return alpha: GPT Image 1, 1.5, 2.5 and 2.6 on OpenAI (not ToAPIs), OpenRouter and ChatGPT (Codex login).
- * GPT Image 2 has no alpha. NovelAI V5 (Full or Curated) on NovelAI's own host draws real alpha when its prompt carries
+ * return alpha: GPT Image 1, 1.5, 2.5 and 2.6 on OpenAI (not ToAPIs), OpenRouter and ChatGPT (Codex login), and the
+ * other models OpenRouter lists with a transparent background. GPT Image 2 has no alpha. NovelAI V5 (Full or Curated) on NovelAI's own host draws real alpha when its prompt carries
  * the transparency tags (see imageConnectionUsesTransparencyTags). The connection is given as the routes map a row (see
  * imageConnectionMakesAnimatedGif).
  */
@@ -90,6 +94,7 @@ export function imageConnectionMakesTransparentPicture(connection: {
   const backend = resolveImageBackend(connection.source, connection.baseUrl, connection.serviceHint, connection.model);
   const model = (connection.model ?? "").trim().replace(/^openai\//i, "");
   if (backend === "openai") return !isToAPIsMediaUrl(connection.baseUrl) && supportsOpenAITransparentBackground(model);
+  if (backend === "openrouter" && OPENROUTER_TRANSPARENT_MODEL.test(model)) return true;
   if (backend === "openrouter" || backend === "codex_chatgpt") return supportsOpenAITransparentBackground(model);
   if (backend === "novelai") return isNativeNovelAiImageUrl(connection.baseUrl) && isNovelAiV5ImageModel(model);
   return false;

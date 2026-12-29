@@ -37,6 +37,7 @@ import {
   type NovelAiDefaults,
   type SceneIllustrationCharacterPrompt,
   NOVELAI_TRANSPARENCY_TAGS,
+  fitResolution,
   base64ByteLength,
   utf8ByteLength,
 } from "@marinara-engine/shared";
@@ -111,6 +112,7 @@ import { openMediaStore } from "../../platform/media-store.js";
 import { withGeneratedImageFiles } from "../../platform/generated-image-staging.js";
 import { findGeminiImageData, MAX_GEMINI_IMAGE_RESPONSE_BYTES, streamGeminiImage } from "./gemini-image-stream.js";
 import { requestedImageTier } from "./image-sizing.js";
+import { keptModelList, MODEL_LIST_TIMEOUT_MS } from "../media/kept-model-list.js";
 import {
   OPENAI_CHATGPT_CODEX_BASE_URL,
   buildOpenAIChatGPTHeaders,
@@ -244,7 +246,7 @@ export function imageConnectionTakesReferencePicture(connection: {
 /** The most reference pictures one request carries; a service below that has its own number. */
 const MAX_REFERENCE_PICTURES = 16;
 const XAI_MAX_REFERENCE_PICTURES = 3;
-/** OpenRouter's Images API; its GPT Image models take them all. */
+/** OpenRouter's Images API while its model list can't be read; its GPT Image models take them all. */
 const OPENROUTER_IMAGES_API_MAX_REFERENCE_PICTURES = 1;
 
 /**
@@ -259,10 +261,11 @@ const LIKENESS_PICTURE_LIMITS: Readonly<Record<string, (target: ReferencePicture
   gemini_image: () => MAX_REFERENCE_PICTURES,
   // A proxy's model may be any NovelAI one, so only NovelAI's own host counts.
   novelai: ({ baseUrl }) => (isNativeNovelAiHost(imageHostname(baseUrl)) ? MAX_REFERENCE_PICTURES : 0),
-  openrouter: ({ model }) =>
-    usesOpenRouterImagesApi(model) && !isOpenRouterGptImageModel(normalizeOpenRouterImagesApiModel(model) ?? "")
+  openrouter: ({ model, baseUrl }) =>
+    keptOpenRouterImageModel(baseUrl, model)?.maxReferences ??
+    (usesOpenRouterImagesApi(model) && !isOpenRouterGptImageModel(normalizeOpenRouterImagesApiModel(model) ?? "")
       ? OPENROUTER_IMAGES_API_MAX_REFERENCE_PICTURES
-      : MAX_REFERENCE_PICTURES,
+      : MAX_REFERENCE_PICTURES),
   xai: () => XAI_MAX_REFERENCE_PICTURES,
 };
 
@@ -2367,13 +2370,6 @@ const NANOGPT_NANO_BANANA_21: NanoGPTImageModel = {
   aspectRatios: ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9", "1:4", "4:1", "1:8", "8:1"],
   maxInputImages: NANOGPT_REFERENCE_IMAGE_LIMIT,
 };
-const NANOGPT_MODEL_LIST_TTL_MS = 6 * 60 * 60_000;
-const NANOGPT_MODEL_LIST_RETRY_MS = 5 * 60_000;
-const NANOGPT_MODEL_LIST_TIMEOUT_MS = 15_000;
-const nanoGPTModelLists = new Map<
-  string,
-  { expires: number; models: Promise<Map<string, NanoGPTImageModel> | null> }
->();
 /** Endpoint and model pairs that answered that they take no negative prompt. */
 const nanoGPTModelsWithoutNegativePrompt = new Set<string>();
 
@@ -2411,32 +2407,14 @@ function readNanoGPTImageModel(entry: Record<string, unknown>): NanoGPTImageMode
   };
 }
 
-async function fetchNanoGPTImageModels(
-  listUrl: string,
-  apiKey: string,
-  request: ImageGenRequest,
-): Promise<Map<string, NanoGPTImageModel> | null> {
-  try {
-    const resp = await imageFetch(
-      listUrl,
-      { headers: { Authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(NANOGPT_MODEL_LIST_TIMEOUT_MS) },
-      { allowLocal: request.allowLocalUrls },
-    );
-    if (!resp.ok) throw new Error(`status ${resp.status}`);
-    const json = (await resp.json()) as unknown;
-    const data = isRecord(json) ? json.data : undefined;
-    if (!Array.isArray(data)) throw new Error("no model list in the response");
-    const models = new Map<string, NanoGPTImageModel>();
-    for (const item of data) {
-      if (isRecord(item) && typeof item.id === "string") {
-        models.set(item.id.trim().toLowerCase(), readNanoGPTImageModel(item));
-      }
-    }
-    return models;
-  } catch (err) {
-    logger.warn(err, "[image-gen/nanogpt] Could not read the image model list; sending requests unchanged");
-    return null;
-  }
+const nanoGPTModelLists = keptModelList("image-gen/nanogpt", readNanoGPTImageModel);
+
+function requestImageModelList(url: string, apiKey: string, request: ImageGenRequest): Promise<Response> {
+  return imageFetch(
+    url,
+    { headers: { Authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(MODEL_LIST_TIMEOUT_MS) },
+    { allowLocal: request.allowLocalUrls },
+  );
 }
 
 /**
@@ -2452,18 +2430,7 @@ function nanoGPTImageModels(
   if (!listUrl.pathname.endsWith("/images/generations")) return Promise.resolve(null);
   listUrl.pathname = listUrl.pathname.replace(/\/images\/generations$/, "/image-models");
   listUrl.search = "?detailed=true";
-  const key = listUrl.toString();
-  const cached = nanoGPTModelLists.get(key);
-  if (cached && cached.expires > Date.now()) return cached.models;
-  const entry = {
-    expires: Date.now() + NANOGPT_MODEL_LIST_TTL_MS,
-    models: fetchNanoGPTImageModels(key, apiKey, request),
-  };
-  nanoGPTModelLists.set(key, entry);
-  void entry.models.then((models) => {
-    if (!models) entry.expires = Date.now() + NANOGPT_MODEL_LIST_RETRY_MS;
-  });
-  return entry.models;
+  return nanoGPTModelLists.load(listUrl.toString(), (url) => requestImageModelList(url, apiKey, request));
 }
 
 /** Waits for a promise other requests share, until this request is cancelled; the promise keeps running for them. */
@@ -4473,12 +4440,54 @@ function geminiImageSupportsTiers(model: string): boolean {
 export function openRouterModalities(model?: string): string[] {
   const lower = model?.trim().toLowerCase() ?? "";
   const emitsText =
-    /^google\/gemini-.*-image/.test(lower) ||
+    /^google\/gemini-(?:.*-image|nano-banana-)/.test(lower) ||
     /^openai\/gpt-5.*-image/.test(lower) ||
     lower.startsWith("openrouter/auto");
   return emitsText ? ["image", "text"] : ["image"];
 }
 
+/** What OpenRouter's Images API list says one model takes. */
+interface OpenRouterImageModel {
+  resolutions: string[];
+  aspectRatios: string[];
+  maxReferences: number;
+  /** Set when the model can draw a see-through background. */
+  transparent: boolean;
+  outputFormats: string[];
+  /** A model that also writes text answers chat completions too. */
+  writesText: boolean;
+}
+
+function readOpenRouterImageModel(entry: Record<string, unknown>): OpenRouterImageModel | null {
+  const { supported_parameters: params, architecture } = entry;
+  if (!isRecord(params)) return null;
+  const values = (name: string) => {
+    const param = params[name];
+    const listed = isRecord(param) && Array.isArray(param.values) ? param.values : [];
+    return listed.filter((value): value is string => typeof value === "string");
+  };
+  const references = isRecord(params.input_references) ? params.input_references.max : 0;
+  return {
+    resolutions: values("resolution"),
+    aspectRatios: values("aspect_ratio"),
+    maxReferences: typeof references === "number" ? references : 0,
+    transparent: values("background").includes("transparent"),
+    outputFormats: values("output_format"),
+    writesText:
+      isRecord(architecture) &&
+      Array.isArray(architecture.output_modalities) &&
+      architecture.output_modalities.includes("text"),
+  };
+}
+
+const openRouterImageModels = keptModelList("image-gen/openrouter", readOpenRouterImageModel);
+
+function keptOpenRouterImageModel(baseUrl: string, model: string): OpenRouterImageModel | undefined {
+  const id = normalizeOpenRouterImagesApiModel(model)?.toLowerCase() ?? "";
+  return openRouterImageModels.kept(`${openRouterImagesUrl(baseUrl)}/models`)?.get(id);
+}
+
+/** Models known to need the Images API, for when OpenRouter's list can't be read. */
 export function usesOpenRouterImagesApi(model?: string): boolean {
   const lower = normalizeOpenRouterImagesApiModel(model)?.toLowerCase() ?? "";
   return (
@@ -4515,34 +4524,40 @@ function normalizeOpenRouterImagesApiModel(model?: string): string | undefined {
   return /^gpt-image-/i.test(trimmed) ? `openai/${trimmed.toLowerCase()}` : trimmed;
 }
 
-export function buildOpenRouterImagesRequest(request: ImageGenRequest): Record<string, unknown> {
+export function buildOpenRouterImagesRequest(
+  request: ImageGenRequest,
+  listed?: OpenRouterImageModel,
+): Record<string, unknown> {
   const prompt = request.negativePrompt
     ? `${request.prompt}\n\nAvoid in the image: ${request.negativePrompt}`
     : request.prompt;
   const model = normalizeOpenRouterImagesApiModel(request.model) ?? "krea/krea-2-medium";
   const isGptImage = isOpenRouterGptImageModel(model);
-  const body: Record<string, unknown> = {
-    model,
-    prompt,
-    ...(isGptImage
-      ? {}
-      : {
-          resolution:
-            /^(?:bytedance-seed\/seedream-4\.5(?:-|$))/i.test(model) || geminiImageSupportsTiers(model)
-              ? requestedImageTier(request.width, request.height)
-              : "1K",
-        }),
-  };
-  if (isGptImage) {
-    if (request.quality) body.quality = resolveOpenAIImageQuality(request.quality, model);
-    if (request.transparentBackground) body.background = "transparent";
+  const body: Record<string, unknown> = { model, prompt };
+  const tier = requestedImageTier(request.width, request.height);
+  if (listed) {
+    const resolution = fitResolution(tier, listed.resolutions);
+    if (resolution) body.resolution = resolution;
+  } else if (!isGptImage) {
+    const takesTiers = /^(?:bytedance-seed\/seedream-4\.5(?:-|$))/i.test(model) || geminiImageSupportsTiers(model);
+    body.resolution = takesTiers ? tier : "1K";
   }
-  const aspectRatio = openRouterImageAspectRatio(model, request.width, request.height);
+  if (isGptImage && request.quality) body.quality = resolveOpenAIImageQuality(request.quality, model);
+  if (request.transparentBackground && (isGptImage || listed?.transparent)) {
+    body.background = "transparent";
+    // JPEG has no transparency, and a model may draw it by default.
+    if (listed?.outputFormats.includes("png")) body.output_format = "png";
+  }
+  const aspectRatio =
+    listed && !isGptImage
+      ? closestShape(listed.aspectRatios, request.width || 1024, request.height || 1024)
+      : openRouterImageAspectRatio(model, request.width, request.height);
   if (aspectRatio) body.aspect_ratio = aspectRatio;
 
   const references = request.referenceImages ?? (request.referenceImage ? [request.referenceImage] : []);
-  if (references.length > 0) {
-    const maxReferences = isGptImage ? MAX_REFERENCE_PICTURES : OPENROUTER_IMAGES_API_MAX_REFERENCE_PICTURES;
+  const maxReferences =
+    listed?.maxReferences ?? (isGptImage ? MAX_REFERENCE_PICTURES : OPENROUTER_IMAGES_API_MAX_REFERENCE_PICTURES);
+  if (references.length > 0 && maxReferences > 0) {
     const maxReferenceBytes = 64 * 1024 * 1024;
     let referenceBytes = 0;
     body.input_references = references.slice(0, maxReferences).flatMap((reference) => {
@@ -4561,8 +4576,9 @@ async function generateOpenRouterImageApi(
   baseUrl: string,
   apiKey: string,
   request: ImageGenRequest,
+  listed?: OpenRouterImageModel,
 ): Promise<ImageGenResult> {
-  const body = withImageCustomParameters(request, buildOpenRouterImagesRequest(request));
+  const body = withImageCustomParameters(request, buildOpenRouterImagesRequest(request, listed));
   logDebugOverride(
     request.debugMode === true,
     "[debug/image/openrouter-images] final request payload:\n%s",
@@ -4601,11 +4617,24 @@ async function generateOpenRouterImageApi(
 }
 
 async function generateOpenRouter(baseUrl: string, apiKey: string, request: ImageGenRequest): Promise<ImageGenResult> {
-  if (usesOpenRouterImagesApi(request.model)) {
-    return generateOpenRouterImageApi(baseUrl, apiKey, request);
-  }
-
   const model = request.model?.trim() || "google/gemini-2.5-flash-image";
+  const listUrl = `${openRouterImagesUrl(baseUrl)}/models`;
+  await untilAborted(
+    openRouterImageModels.load(listUrl, (url) => requestImageModelList(url, apiKey, request)),
+    request.signal,
+  );
+  const listed = keptOpenRouterImageModel(baseUrl, model);
+  // An edit the model can't take a picture for would be billed as a new picture.
+  if (listed?.maxReferences === 0 && request.referenceIsCanvas) throw new Error(IMAGE_EDIT_UNSUPPORTED_MESSAGE);
+  // Every listed model takes the Images API. One that also writes text keeps chat completions, unless only the Images
+  // API gives it a see-through background, and so does a connection whose custom parameters may be written for them.
+  const hasCustomParameters = Object.keys(request.imageDefaults?.customParameters ?? {}).length > 0;
+  if (
+    usesOpenRouterImagesApi(request.model) ||
+    (listed && !hasCustomParameters && (!listed.writesText || listed.transparent))
+  )
+    return generateOpenRouterImageApi(baseUrl, apiKey, request, listed);
+
   const body: Record<string, unknown> = {
     model,
     messages: [{ role: "user", content: buildChatImageMessageContent(request) }],
@@ -4648,7 +4677,7 @@ async function generateOpenRouter(baseUrl: string, apiKey: string, request: Imag
       /image generation model.*cannot be used with.*chat\/completions/is.test(errText) &&
       errText.includes("/api/v1/images")
     ) {
-      return generateOpenRouterImageApi(baseUrl, apiKey, request);
+      return generateOpenRouterImageApi(baseUrl, apiKey, request, listed);
     }
     throw new Error(`OpenRouter image generation failed (${resp.status}): ${sanitizeErrorText(errText)}`);
   }

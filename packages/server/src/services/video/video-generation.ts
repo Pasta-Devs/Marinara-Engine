@@ -37,7 +37,7 @@ import {
   buildComfyUiLoraWorkflowReplacements,
   DEFAULT_GOOGLE_VIDEO_MODEL,
   fitVideoDuration,
-  fitVideoResolution,
+  fitResolution,
   getOpenRouterVideoModelLimits,
   isProviderAddress,
   recordOrEmpty as asRecord,
@@ -1225,7 +1225,7 @@ async function generateOpenRouterVideo(
   const resolution = request.resolution ?? (limits ? "720p" : undefined);
   if (resolution) {
     // Only MiniMax takes 768p, and its list says so.
-    body.resolution = fitVideoResolution(
+    body.resolution = fitResolution(
       resolution,
       limits?.resolutions ?? (resolution === "768p" ? ["720p"] : [resolution]),
     );
@@ -1412,7 +1412,7 @@ async function generateNanoGptVideo(
     );
     request.signal?.throwIfAborted();
     body.resolution =
-      fitVideoResolution(request.resolution, listed?.get(model.toLowerCase()) ?? []) ??
+      fitResolution(request.resolution, listed?.get(model.toLowerCase()) ?? []) ??
       (request.resolution === "768p" ? "720p" : request.resolution);
   }
   if (request.referenceImage) body.imageDataUrl = referenceImageToDataUri(request.referenceImage);

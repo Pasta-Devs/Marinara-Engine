@@ -3,7 +3,7 @@ import { logger } from "../../lib/logger.js";
 import { getSharp } from "../image/sharp-runtime.js";
 import type { AtlasCloudModelLimits, AtlasCloudModelOptionField } from "@marinara-engine/shared";
 import { isRecord } from "../../utils/large-json.js";
-import { bytesToBase64, finiteNumberOrNull, fitVideoResolution } from "@marinara-engine/shared";
+import { bytesToBase64, finiteNumberOrNull, fitResolution } from "@marinara-engine/shared";
 
 /**
  * Atlas Cloud publishes one OpenAPI document per model. Its `Input` schema is the only
@@ -183,7 +183,7 @@ function resolutionHeight(value: string): number | null {
 function snapResolution(requested: string, property: AtlasCloudSchemaProperty): string | null {
   const allowed = (property.enum ?? []).filter((entry): entry is string => typeof entry === "string");
   if (allowed.length === 0) return requested;
-  return fitVideoResolution(requested, allowed) ?? null;
+  return fitResolution(requested, allowed) ?? null;
 }
 
 /** Chooses a `width*height` entry by orientation first, then aspect ratio, then the requested height tier. */

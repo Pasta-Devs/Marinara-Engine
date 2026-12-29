@@ -8,11 +8,59 @@ let failureStatus = 404;
 let failureMessage =
   "future/image-only is an image generation model and cannot be used with the chat/completions endpoint. Use the /api/v1/images endpoint instead.";
 let imagesFail = false;
+// What https://openrouter.ai/api/v1/images/models says about four models, served under /listed only; the other
+// addresses have no list, so their requests go out by the built-in rules.
+const values = (...listed: string[]) => ({ type: "enum", values: listed });
+const listedModels = [
+  {
+    id: "black-forest-labs/flux-3-1-image",
+    architecture: { output_modalities: ["image"] },
+    supported_parameters: {
+      resolution: values("1K", "1.5K", "2K", "2.5K", "3.5K", "4K"),
+      aspect_ratio: values("1:1", "16:9", "2:3", "21:9"),
+      output_format: values("jpeg", "png"),
+      input_references: { type: "range", min: 0, max: 10 },
+    },
+  },
+  {
+    id: "sourceful/riverflow-v2.7-pro",
+    architecture: { output_modalities: ["image"] },
+    supported_parameters: {
+      resolution: values("1K", "2K", "4K"),
+      aspect_ratio: values("1:1", "16:9"),
+      output_format: values("png", "jpeg", "webp"),
+      background: values("auto", "transparent", "opaque"),
+      input_references: { type: "range", min: 0, max: 10 },
+    },
+  },
+  {
+    id: "google/gemini-nano-banana-3",
+    architecture: { output_modalities: ["image", "text"] },
+    supported_parameters: {
+      resolution: values("1K", "2K", "4K", "8K"),
+      aspect_ratio: values("1:1", "16:9", "8:1"),
+      background: values("auto", "transparent", "opaque"),
+      input_references: { type: "range", min: 0, max: 14 },
+    },
+  },
+  {
+    id: "future/words-only",
+    architecture: { output_modalities: ["image"] },
+    supported_parameters: { resolution: values("2K"), aspect_ratio: values("1:1") },
+  },
+];
 const server = await startFakeProvider((request, response, raw) => {
+  if (request.method === "GET") {
+    const listed = request.url === "/listed/api/v1/images/models";
+    response.writeHead(listed ? 200 : 404, { "content-type": "application/json" });
+    return response.end(JSON.stringify(listed ? { data: listedModels } : { error: { message: "No list" } }));
+  }
   requests.push({ path: request.url ?? "", body: JSON.parse(raw) });
   response.setHeader("content-type", "application/json");
   if (["google/gemini-3.1-flash-image", "google/gemini-nano-banana-3"].includes(String(requests.at(-1)?.body.model))) {
-    if (request.url === "/api/v1/chat/completions") {
+    if (request.url?.startsWith("/listed") && request.url.endsWith("/images")) {
+      response.end(JSON.stringify({ data: [{ b64_json: png }] }));
+    } else if (request.url?.endsWith("/chat/completions")) {
       response.end(JSON.stringify({ choices: [{ message: { images: [{ url: `data:image/png;base64,${png}` }] } }] }));
     } else {
       response
@@ -123,6 +171,68 @@ try {
   requests.length = 0;
   await assert.rejects(generate("future/image-only"), /OpenRouter Images API failed/);
   assert.equal(requests.length, 2, "An unsuccessful Images API retry must not loop");
+
+  // OpenRouter's own list says what a model takes, so a new one needs no name in the app.
+  imagesFail = false;
+  const listedRequest = async (model: string, extra: Partial<Parameters<typeof generateImage>[4]> = {}) => {
+    requests.length = 0;
+    await generateImage("openrouter", `${server.origin}/listed/api/v1`, "fixture-key", "openrouter", {
+      model,
+      prompt: "a red fox",
+      width: 1920,
+      height: 1080,
+      allowLocalUrls: true,
+      ...extra,
+    });
+    assert.equal(requests.length, 1, `${model} must be asked once`);
+    return requests[0]!;
+  };
+  const twelvePictures = Array.from({ length: 12 }, () => png);
+  const flux = await listedRequest("black-forest-labs/flux-3-1-image", {
+    referenceImages: twelvePictures,
+    transparentBackground: true,
+  });
+  assert.equal(flux.path, "/listed/api/v1/images");
+  assert.equal((flux.body.input_references as unknown[]).length, 10, "FLUX 3.1 takes ten reference pictures");
+  delete flux.body.input_references;
+  assert.deepEqual(flux.body, {
+    model: "black-forest-labs/flux-3-1-image",
+    prompt: "a red fox",
+    resolution: "2K",
+    aspect_ratio: "16:9",
+  });
+  assert.deepEqual((await listedRequest("sourceful/riverflow-v2.7-pro", { transparentBackground: true })).body, {
+    model: "sourceful/riverflow-v2.7-pro",
+    prompt: "a red fox",
+    resolution: "2K",
+    background: "transparent",
+    output_format: "png",
+    aspect_ratio: "16:9",
+  });
+  const banana = await listedRequest("google/gemini-nano-banana-3", {
+    referenceImages: twelvePictures,
+    transparentBackground: true,
+  });
+  assert.equal(banana.path, "/listed/api/v1/images");
+  assert.equal(banana.body.background, "transparent");
+  assert.equal((banana.body.input_references as unknown[]).length, 12);
+  const bananaCustom = await listedRequest("google/gemini-nano-banana-3", {
+    imageDefaults: { service: "api", version: 1, seed: -1, customParameters: { image_config: { image_size: "8K" } } },
+  });
+  assert.equal(bananaCustom.path, "/listed/api/v1/chat/completions", "custom parameters are written for chat");
+  assert.deepEqual(bananaCustom.body.image_config, { aspect_ratio: "16:9", image_size: "8K" });
+  assert.deepEqual((await listedRequest("future/words-only", { referenceImages: [png] })).body, {
+    model: "future/words-only",
+    prompt: "a red fox",
+    resolution: "2K",
+    aspect_ratio: "1:1",
+  });
+  assert.equal(
+    (await listedRequest("krea/krea-2-large")).path,
+    "/listed/api/v1/images",
+    "an unlisted model by its name",
+  );
+
   for (const model of [
     "microsoft/mai-image-2.5",
     "x-ai/grok-imagine-image-2.0",

@@ -44,6 +44,15 @@ assert.equal(imageConnectionMakesTransparentPicture(row("dall-e-3", "https://api
 assert.equal(imageConnectionMakesTransparentPicture(row("gpt-image-1", "https://toapis.com/v1")), false);
 assert.equal(imageConnectionMakesTransparentPicture(row("openai/gpt-image-1.5", "https://openrouter.ai/api/v1")), true);
 assert.equal(imageConnectionMakesTransparentPicture(row("openai/gpt-image-2", "https://openrouter.ai/api/v1")), false);
+for (const [model, transparent] of [
+  ["google/gemini-nano-banana-3", true],
+  ["sourceful/riverflow-v2.7-pro", true],
+  ["google/gemini-nano-banana-2.1", false],
+  ["black-forest-labs/flux-3-1-image", false],
+  ["meta/muse-image-2", false],
+] as const) {
+  assert.equal(imageConnectionMakesTransparentPicture(row(model, "https://openrouter.ai/api/v1")), transparent, model);
+}
 assert.equal(imageConnectionMakesTransparentPicture(row("", "", "codex_chatgpt")), false, "Codex draws GPT Image 2");
 assert.equal(
   imageConnectionMakesTransparentPicture(row("nai-diffusion-5-full", "https://image.novelai.net", "novelai")),

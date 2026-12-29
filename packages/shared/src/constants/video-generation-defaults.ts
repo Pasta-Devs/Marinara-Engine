@@ -74,19 +74,19 @@ export function getOpenRouterVideoModelLimits(model: string): VideoModelLimits |
 }
 
 /** Ranks a size name such as "720p" or "4K"; null for anything else a list may hold. */
-function videoResolutionRank(name: string): number | null {
+function resolutionRank(name: string): number | null {
   const size = /^(\d+(?:\.\d+)?)([pk])$/i.exec(name.trim());
   return size ? Number(size[1]) * (size[2]!.toLowerCase() === "k" ? 720 : 1) : null;
 }
 
 /** The listed size to use for the chosen one: the same, else the next one up, else the largest. Undefined if none is a size. */
-export function fitVideoResolution(chosen: string, listed: readonly string[]): string | undefined {
+export function fitResolution(chosen: string, listed: readonly string[]): string | undefined {
   const same = listed.find((name) => name.toLowerCase() === chosen.toLowerCase());
   if (same) return same;
   // 768p is how MiniMax spells 720p, so a model without it gets 720p rather than 1080p.
-  const wanted = chosen === "768p" ? 720 : (videoResolutionRank(chosen) ?? 0);
+  const wanted = chosen === "768p" ? 720 : (resolutionRank(chosen) ?? 0);
   const sizes = listed
-    .map((name) => ({ name, rank: videoResolutionRank(name) ?? 0 }))
+    .map((name) => ({ name, rank: resolutionRank(name) ?? 0 }))
     .filter((size) => size.rank > 0)
     .sort((a, b) => a.rank - b.rank);
   return (sizes.find((size) => size.rank >= wanted) ?? sizes[sizes.length - 1])?.name;
@@ -115,8 +115,7 @@ export function resolveOpenRouterVideoModelDefaults(
   return {
     ...defaults,
     durationSeconds: fitVideoDuration(defaults.durationSeconds, limits.durations),
-    resolution:
-      (fitVideoResolution(defaults.resolution, offered) as VideoResolution | undefined) ?? defaults.resolution,
+    resolution: (fitResolution(defaults.resolution, offered) as VideoResolution | undefined) ?? defaults.resolution,
   };
 }
 

@@ -136,7 +136,7 @@ import {
   createDefaultVideoGenerationProfile,
   DEFAULT_GOOGLE_VIDEO_MODEL,
   fitVideoDuration,
-  fitVideoResolution,
+  fitResolution,
   getOpenRouterVideoModelLimits,
   resolveOpenRouterVideoModelDefaults,
   imageSourceToDefaultsService,
@@ -5200,7 +5200,7 @@ function VideoGenerationDefaultsPanel({
     const chosen = value.openrouter.resolution;
     resolutionOptions.push({
       value: chosen,
-      label: fitVideoResolution(chosen, openRouterLimits.resolutions) ?? chosen,
+      label: fitResolution(chosen, openRouterLimits.resolutions) ?? chosen,
     });
   }
   const summary =
