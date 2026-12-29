@@ -280,6 +280,7 @@ jobs:
           # run published already wins, and a newer push that starts no run (docs only) leaves this one to publish. Any
           # answer this cannot read stops the job before it changes anything.
           published=""
+          kept=""
           if release=$(gh api "repos/$GH_REPO/releases/tags/$tag" 2>err.txt); then
             if jq -e '.assets[] | select(.name == "channel.json")' <<<"$release" >/dev/null; then
               gh release download "$tag" --pattern channel.json --output channel.json
@@ -287,14 +288,14 @@ jobs:
               published=$(jq -r '.commit' <<<"$live")
               [[ "$published" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::The channel's channel.json names no commit"; exit 1; }
               # A re-run of the commit the channel has: its ZIP is built again with other bytes under the same name, so
-              # when the published pair matches it is kept as it is. A pair that does not (a ZIP missing or replaced) is
-              # published again.
+              # when the published pair matches, the two are kept as they are and only the steps after them run again.
+              # A pair that does not match (a ZIP missing or replaced) is published again.
               if [ "$published" = "$COMMIT" ]; then
                 liveFile=$(jq -r '.file' <<<"$live")
                 liveDigest=$(jq -r --arg name "$liveFile" '.assets[] | select(.name == $name) | .digest // ""' <<<"$release")
                 if [ -n "$liveDigest" ] && [ "$liveDigest" = "sha256:$(jq -r '.sha256' <<<"$live")" ]; then
                   echo "::notice::The $CHANNEL channel already has ${COMMIT:0:12}, and its ZIP matches its manifest."
-                  exit 0
+                  kept=1
                 fi
               fi
             fi
@@ -333,8 +334,10 @@ jobs:
           }
           sha=$(sha256sum "$RUNNER_TEMP/bundle/$file" | cut -d' ' -f1)
           there=$(gh release view "$tag" --json assets --jq ".assets[] | select(.name == \"$file\") | .digest // \"\"")
-          if [ "$there" != "sha256:$sha" ]; then upload "$RUNNER_TEMP/bundle/$file"; fi
-          upload "$RUNNER_TEMP/signed/channel.json"
+          if [ -z "$kept" ]; then
+            if [ "$there" != "sha256:$sha" ]; then upload "$RUNNER_TEMP/bundle/$file"; fi
+            upload "$RUNNER_TEMP/signed/channel.json"
+          fi
           gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$tag" -f sha="$COMMIT" -F force=true >/dev/null
           gh release edit "$tag" --notes "$notes"
           # The ZIP that channel.json names always stays, and the newest other one beside it.
