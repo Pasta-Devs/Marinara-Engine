@@ -1291,3 +1291,36 @@ These are translation choices, not a native-reader review.
 - `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
 
 These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0, third round (2026-12-29)
+
+The FAQ on Home, renamed buttons and the ElevenLabs voice IDs. Chosen terms:
+
+- voice ID (ElevenLabs) = 语音 ID
+- FAQ category Setup = 安装
+- FAQ badge Top issue = 热门问题
+- Agents tab / panel in FAQ paths = 智能体
+- Calls (agent) = Calls (kept in English, as the agent package shows it); Calls command = 通话
+- Voice settings = 语音（语音合成）设置 (the job label 语音（语音合成） plus 设置)
+- Decision settings = 决策设置
+- Game Mode (in the two mention texts) = 游戏模式
+- Tools tab in Presets = “函数”标签页 (the name current.json shows)
+- elements fire/ice/lightning/poison/holy/shadow = 火/冰/雷/毒/圣/暗
+- private window = 无痕窗口
+- finish M/G/C = 表面效果（材质/光晕/对比度）
+- commits behind = 落后…个提交
+- built-in model (older texts corrected) = 内置模型
+- Marinara's own search = Marinara 自带的搜索
+- Game Master model = 游戏主持人模型
+- World map source = 世界地图来源
+
+Places that a native reader should look at first:
+
+- ui.faq.audioCalls.voice, ui.faq.voices.*, tts.errors.timeout, ui.characters.voice.help: the job label is 语音（语音合成）, so the path 连接 → 任务 → 语音（语音合成）设置 is long. The window name is built from the job label.
+- tts.voiceId.*: 语音 ID follows the interface. The translated guide on TTS setup says 声音 ID and should be brought in line.
+- ui.faq.audioCalls.*, ui.faq.pictureModes.default, ui.faq.gameSetup.repair: Audio/Video Calls, Call Audio Pipeline, Audio input mode, the Illustrator modes and Repair Game Setup JSON stay in English because the app shows them in English in Chinese too.
+- ui.faq.proseGuardian.*, ui.faq.pushStory.question, ui.faq.sprites.expression: the Chinese agent name is followed once by the English name in brackets, because Agent Organizer lists agents in English.
+- ui.game.gamesurfacecomponent.elements.*: single characters, meant to stand inside a phrase such as “{{element}} 打击”; a native player may prefer 火焰/冰霜 and so on.
+- ui.ui.trackercardcolorcontrols.colorsSummary: writes out the three finish names instead of the initials M/G/C, so it is longer than the English.
+
+These are translation choices, not a native-reader review.

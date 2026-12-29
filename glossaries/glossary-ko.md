@@ -1239,3 +1239,46 @@ These are translation choices, not a native-reader review.
 - `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
 
 These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0, third round (2026-12-29)
+
+The FAQ on Home, renamed buttons and the ElevenLabs voice IDs. Chosen terms:
+
+- Model override = 모델 재정의 (both labels still said 연결 재정의)
+- Image model override = 이미지 모델 재정의
+- Game Master model = 게임 마스터 모델
+- Hidden from AI (mark on a message) = AI에게서 숨김 (was the same as the button AI에게서 숨기기)
+- Embedding model = 임베딩 모델
+- ElevenLabs voice ID = ElevenLabs 음성 ID
+- Voice settings (Jobs tab) = 음성(음성 합성) 설정 (built from the job's label on screen)
+- Decision settings (Jobs tab) = 판단 설정 (same reason)
+- Top issue (FAQ category) = 흔한 문제
+- Setup (FAQ category) = 설치 (its entries are about installing and updating)
+- Game Mode (FAQ category and mentions) = 게임 모드
+- World map source = 세계 지도 생성 기준 (keeps the older wording)
+- fire / ice / lightning / poison / holy / shadow = 화염 / 냉기 / 번개 / 독 / 신성 / 암흑
+- Markdown / None (wrap format) = 마크다운 / 없음
+- antivirus = 백신
+- false positive = 오탐지
+- private window = 시크릿 창
+- instruct and context templates = 인스트럭트 및 컨텍스트 템플릿
+- message box = 메시지 입력란
+- art style = 그림체
+- attribution of a message = 발언자
+- fast mode = 빠른 모드
+
+Places that a native reader should look at first:
+
+- connections.star.stays: the old sentence joined a full sentence with '때문에', which is not grammatical. I rewrote it so that the four reasons fit; check it with each reason.
+- Decision: the job row says 판단 and the setting 턴당 판단문 수, while the model is called 결정 모델 and the statements 결정문. The texts quote each label as shown, so both words meet in one sentence (ui.chat.peekpromptmodal.decisions*, ui.lib.decisionimportnotice.*, ui.lorebooks.expandeddrawer.decisionModelMissing).
+- 'counted as no': 아니오 and 아니요 are both in the older interface. I kept the spelling of the neighbouring texts, so both remain.
+- reply: 답변 in the new texts, 응답 in ui.agents.contextinjectionpanel.injectionsHelp and in the presets help, as in the older texts there.
+- ui.lorebooks.expandeddrawer.secondaryKeysHelp: says 주요 키워드 / 보조 키워드 like the labels in that drawer; other places say 기본 키 / 보조 키.
+- ui.agents.agenteditor.holdMessageUntilRewrite and ui.chat.agentaddsetupfields.holdMessageUntilRewrite have two Korean names (재작성 완료까지 / 리라이트까지 메시지 보류). The FAQ quotes the one in the agent editor.
+- ui.panels.functionssection.functions: the English tab is now 'Tools', the Korean tab says 기능. The texts quote 기능 and call the content 도구.
+- ui.panels.agentspanel.rulesetMixedSkipped_*: 규칙 집합 as in the older text there; 룰셋 is used in other areas and in ui.faq.attributes.game.
+- connections.defaults.role.voice: 음성(음성 합성) repeats the word 음성, and the FAQ has to repeat it too.
+- ui.game.gamesurfacecomponent.elements.*: game words (암흑, 냉기) instead of the literal 그림자 and 얼음; see them in '{{element}} 타격'.
+- ui.faq.gameSetup.repair, ui.faq.audioCalls.turnOn, ui.faq.audioCalls.input, ui.faq.pictureModes.default: names stay in English because the app shows them in English.
+
+These are translation choices, not a native-reader review.

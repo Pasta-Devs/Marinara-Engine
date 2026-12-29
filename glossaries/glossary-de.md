@@ -1621,3 +1621,37 @@ These are translation choices, not a native-reader review.
 - `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
 
 These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0, third round (2026-12-29)
+
+The FAQ on Home, renamed buttons and the ElevenLabs voice IDs. Chosen terms:
+
+- Built-in model = Eingebautes Modell (now also in the older texts that said Integriertes Modell, Local Model, Lokales KI-Modell or Sidecar)
+- Built-in model (decisions) = Eingebautes Modell (Entscheidungen)
+- Marinara's own search = Marinaras eigene Suche
+- Game Master model = Game-Master-Modell
+- Model override = Eigenes Modell (now also the field label in the agent editor)
+- Fast mode = Schnellmodus
+- Voice ID = Stimm-ID
+- World map source = Quelle der Weltkarte
+- World news age = vor {{count}} Tag / Tagen
+- Elements fire/holy/ice/lightning/poison/shadow = Feuer/Heilig/Eis/Blitz/Gift/Schatten
+- Persona tracker = Persona-Tracker
+- False positive (antivirus) = Fehlalarm
+- Top issue = Top-Problem
+- FAQ categories Basics/Setup/Other = Grundlagen/Einrichtung/Sonstiges
+- Custom tool / function (in running text) = Tool, while the tab stays Funktionen
+- Wrap format None = Keine
+- Embedding model = Embedding-Modell
+
+Places that a native reader should look at first:
+
+- ui.faq.audioCalls.voice, ui.faq.voices.autoPlay, tts.errors.timeout, ui.characters.voice.help: Einstellungen für Stimme (Text to Speech) is long and stiff, but it is the exact label on the screen.
+- ui.faq.audioCalls.input and ui.faq.audioCalls.turnOn: Audio input mode, Mic recording + Local Whisper, Audio/Video Calls and Call Audio Pipeline stay English, because the Calls package has no German texts.
+- navigation.sidebarHelp.presets and settings.agentImports.review.functionsSkipped_*: the tab Tools is labelled Funktionen, while the text calls the things in it Tools, as the tool editor does.
+- ui.game.gamesurfacecomponent.elements.holy: Heilig is inserted into compounds, so a line can read Heilig-Schlag or Heilig-Angriff.
+- ui.faq.categories.topIssue: Top-Problem is short enough for the badge, but colloquial.
+- ui.chat.summarypopover.intervalMessages_one and readBehindReplies_one: these are single words beside a number field; I did not see on screen how they read next to the text before them.
+- ui.faq.* says Presets, while the panel and the help text navigation.sidebarHelp.presets say Voreinstellungen. The interface already mixes both.
+
+These are translation choices, not a native-reader review.

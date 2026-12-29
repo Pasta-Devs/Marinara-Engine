@@ -1054,3 +1054,33 @@ These are translation choices, not a native-reader review.
 - `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
 
 These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0, third round (2026-12-29)
+
+The FAQ on Home, renamed buttons and the ElevenLabs voice IDs. Chosen terms:
+
+- Voice settings = Ajustes de Voz (texto a voz), built by the app from the job name
+- Decision settings = Ajustes de Decisión
+- Tools tab in Presets = pestaña Funciones (the label the interface still shows)
+- Built-in model = Modelo integrado; Built-in model (decisions) = Modelo integrado (decisiones)
+- Embedding model = Modelo de embeddings
+- World map source = Origen del mapa del mundo
+- Setup (FAQ category) = Instalación; Basics = Lo básico; Top issue = Lo más común
+- regex script = script regex
+- ruleset file = archivo de conjunto de reglas
+- elements = fuego, sagrado, hielo, rayo, veneno, sombra
+- None (wrap format) = Ninguno
+- Turn on fast mode? = ¿Activar el modo rápido?
+
+Places that a native reader should look at first:
+
+- ui.game.gamesurfacecomponent.elements.*: the words go into 'Golpe de {{element}}'. 'Golpe de sagrado' is awkward, the others read well
+- ui.faq.categories.topIssue 'Lo más común' and ui.faq.categories.setup 'Instalación': free choices, please check them as short badges
+- ui.faq.audioCalls.voice, ui.faq.voices.autoPlay, tts.errors.timeout, ui.characters.voice.help: the job name 'Voz (texto a voz)' makes 'Ajustes de Voz (texto a voz)' long and repetitive, but it is what the button shows
+- ui.faq.audioCalls.*, ui.faq.gameSetup.repair, ui.faq.pictureModes.default, ui.faq.proxy.claude: Audio/Video Calls, Call Audio Pipeline, Audio input mode, Whisper names, Repair Game Setup JSON, the picture prompt names and Claude (Subscription) stay in English because they come from agent packages or the server. Check them on screen
+- ui.faq.antivirus.restore: 'volver a ejecutarlo' takes the installer as the thing to run again; the English does not say what
+- ui.faq.manualUpdate.git: 'supported path' written as 'uno de los métodos compatibles'
+- multiplayer.guest.fightLift 'A qué altura elevar': the person lifted is left out, the label has no context
+- navigation.sidebarHelp.presets and settings.agentImports.review.functionsSkipped_*: say 'pestaña Funciones' because ui.panels.functionssection.functions is still 'Funciones', although English now says 'Tools'
+
+These are translation choices, not a native-reader review.
