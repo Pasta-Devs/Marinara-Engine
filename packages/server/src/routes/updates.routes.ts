@@ -121,7 +121,7 @@ export async function updatesRoutes(app: FastifyInstance) {
     // The branch is remembered from the list this install has, before a newer list may leave it out. While an update
     // runs, the list it has is kept: the update remembers its own branch. The branch is read in the same turn, so the
     // answer describes the checkout as it is after any update that moved it.
-    const { currentBranch, channel, currentChannel, channelDelisted } = await inBranchTurn(async () => {
+    const { currentBranch, channel, currentChannel, channelDelisted, channels } = await inBranchTurn(async () => {
       const branch = gitInstall ? await getCurrentBranch(root).catch(() => null) : getBuildBranch();
       const remembered = !updateApplyInProgress && (!gitInstall || (await rememberFollowedBranch(root)));
       if (!desktopApp && remembered) await refreshUpdateChannels(now);
@@ -132,6 +132,8 @@ export async function updatesRoutes(app: FastifyInstance) {
         currentChannel: await getUpdateChannelForCheckout(root, branch),
         // A checkout left on a branch that the list dropped follows no channel: any listed one moves it off that branch.
         channelDelisted: gitInstall && (await isDelistedCheckout(root, branch)),
+        // The list the answer offers is the one these were read from, whatever a later check refreshes.
+        channels: serializeUpdateChannels(installType),
       };
     });
     const channelSwitch = channelDelisted || isUpdateChannelSwitch(installType, currentChannel.id, channel.id);
@@ -205,7 +207,7 @@ export async function updatesRoutes(app: FastifyInstance) {
           channelLabel: channel.label,
           currentBranch,
           channelDelisted,
-          channels: serializeUpdateChannels(installType),
+          channels,
           updateAvailable: channelSwitch || (commitsBehind != null && commitsBehind > 0),
           commitsBehind: commitsBehind ?? 0,
           installType,
@@ -227,7 +229,7 @@ export async function updatesRoutes(app: FastifyInstance) {
       channelLabel: channel.label,
       currentBranch,
       channelDelisted,
-      channels: serializeUpdateChannels(installType),
+      channels,
       ...(release ? buildReleasePayload(release, channel) : {}),
       updateAvailable:
         channelSwitch || (channel.id === "stable" && versionUpdate) || (commitsBehind != null && commitsBehind > 0),
