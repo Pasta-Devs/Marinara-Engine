@@ -15,6 +15,7 @@ import {
   isDelistedCheckout,
   moveCheckoutToUpdateTarget,
   refreshUpdateChannels,
+  rememberFollowedBranch,
   UPDATE_CHANNELS,
 } from "../../../packages/server/src/platform/update-checkout.js";
 import { getApplyAvailability } from "../../../packages/server/src/services/updates/update-check.js";
@@ -348,9 +349,13 @@ try {
   execFileSync("git", ["init", "--quiet", repo]);
   const listing = (channels: object[]) => async () => new Response(JSON.stringify({ channels }));
   const playtest = { id: "playtest", branch: "playtest/branch", label: "Playtest", docker: false };
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: repo, encoding: "utf8" }).trim();
   try {
+    git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "--quiet", "--allow-empty", "-m", "one");
+    git("checkout", "--quiet", "-b", "playtest/branch");
     globalThis.fetch = listing([playtest]);
     await refreshUpdateChannels(Date.now() + 3 * 60 * 60_000);
+    assert.equal(await rememberFollowedBranch(repo), true, "the listed branch the checkout is on is remembered");
     assert.equal(await isDelistedCheckout(repo, "playtest/branch"), false, "a listed branch is a channel");
     assert.equal(await isDelistedCheckout(repo, "feat/thing"), false);
     // A list that cannot be read drops nothing.
@@ -367,9 +372,6 @@ try {
     const developing = getApplyAvailability("git", "linux", undefined, true, "feat/thing", false);
     assert.equal(developing.applyUnavailableReason, "dev-branch");
     // Moving to Latest Stable at the commit the dropped branch is on leaves that branch all the same.
-    const git = (...args: string[]) => execFileSync("git", args, { cwd: repo, encoding: "utf8" }).trim();
-    git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "--quiet", "--allow-empty", "-m", "one");
-    git("checkout", "--quiet", "-b", "playtest/branch");
     const head = git("rev-parse", "HEAD");
     await moveCheckoutToUpdateTarget(repo, UPDATE_CHANNELS.stable, "playtest/branch", head, head);
     assert.equal(git("branch", "--show-current"), "", "the checkout follows no dropped branch");

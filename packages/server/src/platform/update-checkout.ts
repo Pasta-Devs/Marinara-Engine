@@ -158,15 +158,33 @@ const FOLLOWED_BRANCH_KEY = "marinara.followedBranch";
  * on a listed channel other than the built-in ones remembers that branch, so a checkout that a de-listing leaves behind
  * is told apart from a development branch: it may move to a listed channel, and the page says why it should.
  */
+const gitConfig = (root: string, args: string[]) =>
+  execFileAsync("git", ["config", "--local", ...args], { cwd: root, timeout: 5_000 });
+
+/**
+ * Remembers the listed branch the checkout is on now, read here so that a branch read before an update moved the checkout
+ * is never written. False when the branch could not be read or written: then the list this install has is kept, so a
+ * newer list that drops the branch does not turn it into a development branch.
+ */
+export async function rememberFollowedBranch(root: string): Promise<boolean> {
+  const branch = await getCurrentBranch(root).catch(() => undefined);
+  if (branch === undefined) return false;
+  if (!branch || branch === "main" || branch === "master" || branch === "staging") return true;
+  if (!getUpdateChannels().some((channel) => channel.branch === branch)) return true;
+  try {
+    const { stdout } = await gitConfig(root, ["--get", FOLLOWED_BRANCH_KEY]).catch(() => ({ stdout: "" }));
+    if (stdout.trim() !== branch) await gitConfig(root, [FOLLOWED_BRANCH_KEY, branch]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function isDelistedCheckout(root: string, branch: string | null | undefined): Promise<boolean> {
   if (!branch || branch === "main" || branch === "master" || branch === "staging") return false;
-  const git = (args: string[]) => execFileAsync("git", ["config", "--local", ...args], { cwd: root, timeout: 5_000 });
+  const git = (args: string[]) => gitConfig(root, args);
   try {
-    if (getUpdateChannels().some((channel) => channel.branch === branch)) {
-      const { stdout } = await git(["--get", FOLLOWED_BRANCH_KEY]).catch(() => ({ stdout: "" }));
-      if (stdout.trim() !== branch) await git([FOLLOWED_BRANCH_KEY, branch]);
-      return false;
-    }
+    if (getUpdateChannels().some((channel) => channel.branch === branch)) return false;
     // Without a list that could be read, nothing says the branch was dropped.
     if (!listedChannelsRead) return false;
     return (await git(["--get", FOLLOWED_BRANCH_KEY])).stdout.trim() === branch;

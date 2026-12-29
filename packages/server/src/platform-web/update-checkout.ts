@@ -35,6 +35,8 @@ export const getUpdateChannelForCheckout: typeof Platform.getUpdateChannelForChe
 
 /** No checkout on a phone: nothing it followed can be de-listed. */
 export const isDelistedCheckout: typeof Platform.isDelistedCheckout = async () => false;
+/** No checkout on a phone: nothing to remember, so the list may be refreshed. */
+export const rememberFollowedBranch: typeof Platform.rememberFollowedBranch = async () => true;
 
 /** Null, as when git cannot answer. */
 export const resolveGitRef: typeof Platform.resolveGitRef = async () => null;

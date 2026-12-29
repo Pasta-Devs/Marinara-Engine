@@ -16,7 +16,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { cp, mkdir, readdir, rename, rm } from "node:fs/promises";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
 import { stripVTControlCharacters } from "node:util";
 import { app, session } from "electron";
@@ -418,8 +418,9 @@ export function createChannelMode(shell) {
           dereference: true,
           errorOnExist: true,
           force: false,
-          // Cancel stops the copy at the next file, and the copy does not start.
-          filter: (source) => !signal.aborted && basename(source) !== ".writer-lease",
+          // Cancel stops the copy at the next file, and the copy does not start. A backups folder deeper in the store, by
+          // way of a link, stays out too.
+          filter: (source) => !signal.aborted && basename(source) !== ".writer-lease" && !skipped.has(resolve(source)),
         });
         signal.throwIfAborted();
       }
@@ -448,6 +449,9 @@ export function createChannelMode(shell) {
     if (storeKey(store) !== from) throw new Error(`the storage folder is now ${store}`);
     const backups = dirname(backup);
     const skipped = backupsFolder(backups);
+    // A backups folder inside one of the store's folders would have to move into itself: that store is not touched.
+    const nested = [...skipped].find((path) => path.startsWith(from + sep) && dirname(path) !== from);
+    if (nested) throw new Error(`the backups folder ${nested} is inside a folder of the store`);
     // No Engine may have the store open meanwhile: one started by hand, say, while the question was open. After a crash
     // in the middle the lease stays, so no Engine opens a store that is half one, half the other; the server's refusal
     // names the lease, and both the backup and `kept` are whole.
@@ -465,7 +469,8 @@ export function createChannelMode(shell) {
       try {
         await rename(source, target);
       } catch {
-        await cp(source, target, { recursive: true, errorOnExist: true, force: false });
+        // A relative link inside the store keeps pointing beside itself, as after a rename.
+        await cp(source, target, { recursive: true, errorOnExist: true, force: false, verbatimSymlinks: true });
         done();
         await rm(source, { recursive: true, force: true });
         return;

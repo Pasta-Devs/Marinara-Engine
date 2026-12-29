@@ -495,9 +495,20 @@ try {
         answers.list = listing;
         const at = "9".repeat(40);
         builtCopy(at, 14);
-        for (const kind of ["later", "moved", "switched", "leased", "restored", "flat", "linked", "backups"] as const) {
-          // "linked": as "flat", with the data folder's storage-backups a link to a folder elsewhere.
-          const flat = kind === "flat" || kind === "linked";
+        for (const kind of [
+          "later",
+          "moved",
+          "switched",
+          "leased",
+          "restored",
+          "flat",
+          "linked",
+          "nested",
+          "backups",
+        ] as const) {
+          // "linked": as "flat", with the data folder's storage-backups a link to another folder of the store. "nested": the
+          // link leads into a folder of the store, which the backup leaves out and the restore cannot move.
+          const flat = kind === "flat" || kind === "linked" || kind === "nested";
           // "restored" and "flat" press Restore, with the store in the data folder's storage folder or the folder itself.
           const dataDir = join(scratch, `restore ${kind}`);
           // "backups": FILE_STORAGE_DIR names the backups folder itself, which then holds the backup and the restore's folders.
@@ -505,9 +516,11 @@ try {
           mkdirSync(join(store, "chats"), { recursive: true });
           writeFileSync(join(store, "manifest.json"), '{ "version": 13 }');
           writeFileSync(join(store, "chats", "old.json"), "old");
-          if (kind === "linked") {
-            mkdirSync(join(scratch, "linked backups"));
-            symlinkSync(join(scratch, "linked backups"), join(dataDir, "storage-backups"), "junction");
+          if (kind === "linked" || kind === "nested") {
+            const target = kind === "linked" ? join(store, "archives") : join(store, "media", "backups");
+            mkdirSync(target, { recursive: true });
+            if (kind === "nested") writeFileSync(join(store, "media", "keep.txt"), "kept");
+            symlinkSync(target, join(dataDir, "storage-backups"), "junction");
           }
           const failing = channelMode({ ...overhaul, commit: at }, { dataDir, store });
           const questions: string[] = [];
@@ -560,14 +573,18 @@ try {
           if (kind === "leased") mkdirSync(join(store, ".writer-lease"));
           assert.equal(await failing.mode.stoppedEarly(false, 1), true);
           assert.match(questions[0] ?? "", /Restore your data from before ui\/kolacheee/u);
-          if (kind === "later" || kind === "leased") {
+          if (kind === "nested") {
+            assert.equal(readFileSync(join(backups, backup, "media", "keep.txt"), "utf8"), "kept");
+            assert.equal(existsSync(join(backups, backup, "media", "backups")), false, "the backup holds no backups");
+          }
+          if (kind === "later" || kind === "leased" || kind === "nested") {
             unchanged(store);
             assert.equal(
               readdirOf(backups).some((name) => !name.startsWith("before-")),
               false,
               "nothing is left beside the backup",
             );
-            if (kind === "leased") assert.match(failing.told.at(-1) ?? "", /could not be restored/u);
+            if (kind !== "later") assert.match(failing.told.at(-1) ?? "", /could not be restored/u);
             continue;
           }
           assert.equal(JSON.parse(readFileSync(join(store, "manifest.json"), "utf8")).version, 13);

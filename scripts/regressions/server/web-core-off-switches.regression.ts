@@ -464,6 +464,8 @@ const CHECKS: Record<string, Record<string, Check>> = {
     },
     // A phone has no checkout, so nothing it followed can be dropped from the list.
     isDelistedCheckout: asks(false, ROOT, "ui/kolacheee"),
+    // Nothing to remember, so the list may be refreshed.
+    rememberFollowedBranch: asks(true, ROOT),
     resolveGitRef: asks(null, ROOT, "HEAD"),
     getCommitsBehind: asks(null),
     checkTargetStorageFormat: asks(
