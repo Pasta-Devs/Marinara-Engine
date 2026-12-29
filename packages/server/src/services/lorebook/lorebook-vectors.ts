@@ -77,7 +77,7 @@ export async function vectorizeLorebook(
       status: 400,
       error: useBuiltinEmbedding
         ? "Download the built-in embedding model first (Connections, On this device)."
-        : "No usable embedding source for this connection. Set an embedding model, or check its Embedding Connection.",
+        : "No usable embedding source for this connection. Set an embedding model, or check its Embedding connection.",
     };
   }
 
@@ -88,7 +88,7 @@ export async function vectorizeLorebook(
     return {
       ok: false,
       status: 409,
-      error: "Enable Lorebook vectors and save the Lorebook before vectorizing its entries.",
+      error: "Enable Lorebook vectors and save the lorebook before vectorizing its entries.",
     };
   }
   const vectorizableEntries = allEntries.filter(

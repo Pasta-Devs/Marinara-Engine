@@ -1119,7 +1119,7 @@ export function createConnectionsStorage(db: DB) {
       // chooses that address for this row and it keeps its own key, so the address is saved on the row.
       const keepsKeyOnMove =
         existing.provider === "decision" && (data.decisionSource ?? existing.decisionSource) === "typesafe";
-      // A Music & Sound Effects Model switched to another service (ElevenLabs, SunoAPI, a custom server) takes
+      // A Music & sound effects Model switched to another service (ElevenLabs, SunoAPI, a custom server) takes
       // that service's address and leaves its account below: the account's key is the old service's.
       const audioServiceChanged =
         existing.provider === "audio_generation" &&
@@ -1446,7 +1446,7 @@ export function createConnectionsStorage(db: DB) {
       const timestamp = now();
       await db.insert(apiConnections).values({
         id: newConnId,
-        name: `${source.name} (Copy)`,
+        name: `${source.name} (copy)`,
         provider: source.provider,
         baseUrl: source.baseUrl,
         apiKeyEncrypted: source.apiKeyEncrypted,

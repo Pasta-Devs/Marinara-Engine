@@ -189,7 +189,7 @@ try {
     });
     db.transaction = originalTransaction;
     assert.equal(generation.statusCode, 400, generation.body);
-    assert.match(generation.json().error, /Choose a Music & Sound Effects connection/);
+    assert.match(generation.json().error, /Choose a music & sound effects connection/);
     assert.equal(warnings.length, start + 1, "repeated readiness polls emit one migration warning per DB");
     assert.equal(warnings.at(-1)?.[0], migrationFailure, "the warning retains the error as its first argument");
     assert.equal((await connections.list()).length, 0);
@@ -206,7 +206,7 @@ try {
       const response = await app.inject({ method: "GET", url: "/api/audio/config" });
       db.transaction = originalTransaction;
       assert.equal(response.statusCode, 409, response.body);
-      assert.match(response.json().error, /chosen for Text to Speech is missing/);
+      assert.match(response.json().error, /chosen for Text to speech is missing/);
       await db.delete(appSettings);
     },
   );

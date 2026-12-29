@@ -68,7 +68,7 @@ test("Roleplay messages color the persona's names, and the persona switch turns 
     await expect(message).toBeVisible();
     const painted = (text: string) =>
       message.locator("span", { hasText: new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) });
-    // The switch is unset, so it follows Color Character Names in Text (on).
+    // The switch is unset, so it follows Color character names in text (on).
     for (const name of [clark, "Kal-El", "Mr. Kent"]) {
       await expect(painted(name).first(), name).toHaveCSS("color", CLARK.rgb);
     }
@@ -77,10 +77,10 @@ test("Roleplay messages color the persona's names, and the persona switch turns 
 
     const settings = await openChatSettings(page);
     const section = settings.locator('[data-chat-settings-section="roleplay-persona"]');
-    const toggle = section.getByRole("switch", { name: "Color Persona Name in Text" });
+    const toggle = section.getByRole("switch", { name: "Color persona name in text" });
     await expect(toggle).toBeChecked();
     await section.screenshot({ path: testInfo.outputPath("persona-section.png"), animations: "disabled" });
-    await section.getByText("Color Persona Name in Text", { exact: true }).click();
+    await section.getByText("Color persona name in text", { exact: true }).click();
     await expect(toggle).not.toBeChecked();
     await expect
       .poll(async () => {

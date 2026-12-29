@@ -150,7 +150,7 @@ export interface STCharacterImportPreview {
   version?: string;
   hasEmbeddedLorebook: boolean;
   embeddedLorebookEntries: number;
-  /** The name the embedded lorebook will get (its own, else "<character>'s Lorebook"). */
+  /** The name the embedded lorebook will get (its own, else "<character>'s lorebook"). */
   embeddedLorebookName?: string;
   error?: string;
 }
@@ -599,7 +599,7 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
 function embeddedBookAsWorldInfo(characterName: string, rawEmbeddedLorebook: unknown): Record<string, unknown> {
   const bookRaw = rawEmbeddedLorebook as Record<string, unknown>;
   return {
-    name: `${characterName}'s Lorebook`,
+    name: `${characterName}'s lorebook`,
     entries: bookRaw.entries ?? {},
     description: bookRaw.description,
     scan_depth: bookRaw.scan_depth,

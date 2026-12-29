@@ -153,7 +153,7 @@ for (const folder of [false, true]) {
     await custom.getByRole("button", { name: "Copy agent", exact: true }).focus();
     await page.keyboard.press("Enter");
     await expect.poll(() => copies.length).toBe(1);
-    expect(copies[0]?.name).toBe("My Director (Copy)");
+    expect(copies[0]?.name).toBe("My Director (copy)");
     await expect(page.getByRole("button", { name: /^Back to/ })).toBeVisible();
     await expect(page.getByRole("note")).toHaveCount(0);
   });

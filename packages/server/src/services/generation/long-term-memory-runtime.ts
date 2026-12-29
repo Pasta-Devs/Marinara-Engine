@@ -64,7 +64,7 @@ export function longTermMemorySummaryInstruction(): string | null {
     const text = runtimeService()?.summaryMemoryInstruction?.();
     return typeof text === "string" && text.trim() ? text.trim().slice(0, MAX_SUMMARY_INSTRUCTION_CHARACTERS) : null;
   } catch (error) {
-    logger.warn(error, "Long-term memory summary instruction failed; Advanced Memory summarizes without it");
+    logger.warn(error, "Long-term memory summary instruction failed; advanced memory summarizes without it");
     return null;
   }
 }

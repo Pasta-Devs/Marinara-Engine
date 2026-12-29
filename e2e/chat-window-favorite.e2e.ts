@@ -225,7 +225,7 @@ test("the upgraded default stays starred until an automatically placed button is
   }
 });
 
-test("roleplay: starring after turning on Scoped Regex Scripts keeps it on in new chats (#8676) @desktop-only", async ({
+test("roleplay: starring after turning on Scoped regex scripts keeps it on in new chats (#8676) @desktop-only", async ({
   page,
   request,
 }) => {
@@ -267,7 +267,7 @@ test("roleplay: starring after turning on Scoped Regex Scripts keeps it on in ne
     await expect(star).toHaveAttribute("aria-pressed", "true");
     const section = settings.locator(`[data-chat-settings-section="${mode}-scoped-regex"]`);
     const exclusive = section.getByRole("button", { name: "Exclusive", exact: true });
-    if (!(await exclusive.isVisible())) await section.getByText("Scoped Regex Scripts", { exact: true }).click();
+    if (!(await exclusive.isVisible())) await section.getByText("Scoped regex scripts", { exact: true }).click();
     await exclusive.click();
     await expect(exclusive).toHaveAttribute("aria-pressed", "true");
     await expect(star).toHaveAttribute("aria-pressed", "false");

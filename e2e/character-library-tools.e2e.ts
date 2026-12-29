@@ -8,7 +8,7 @@ import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
-test("character library restores New Folder and bulk tags persist across reload", async ({
+test("character library restores New folder and bulk tags persist across reload", async ({
   page,
   request,
 }, testInfo) => {
@@ -51,7 +51,7 @@ test("character library restores New Folder and bulk tags persist across reload"
     await clickTopbarPanel(page, "characters");
 
     await expect(page.getByRole("button", { name: "Possible duplicates", exact: true })).toHaveCount(0);
-    const newFolder = page.getByRole("button", { name: "New Folder", exact: true });
+    const newFolder = page.getByRole("button", { name: "New folder", exact: true });
     await expect(newFolder).toBeVisible();
     const folderWidth = await newFolder.evaluate((button) => ({
       button: button.getBoundingClientRect().width,

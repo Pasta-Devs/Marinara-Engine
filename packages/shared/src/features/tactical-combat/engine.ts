@@ -181,7 +181,7 @@ export function createTacticalCombat(
     round: 1,
     seed,
     actionCounter: 1,
-    log: [{ kind: "phase", text: "Player Phase — Round 1", phase: "player" }],
+    log: [{ kind: "phase", text: "Player phase — Round 1", phase: "player" }],
     difficulty,
     weather: opts.weather,
     ...(opts.elements ? { elements: opts.elements } : {}),
@@ -1011,7 +1011,7 @@ export function applyAction(state: TacticalCombatState, action: TacticalAction):
     }
     for (const u of aliveUnits(next, "party")) u.hasActed = true;
     next.phase = "enemy";
-    events.push({ kind: "phase", text: "Enemy Phase", phase: "enemy" });
+    events.push({ kind: "phase", text: "Enemy phase", phase: "enemy" });
     appendLog(next, events);
     return { ok: true, state: next, events };
   }
@@ -1057,7 +1057,7 @@ export function applyAction(state: TacticalCombatState, action: TacticalAction):
     const anyPending = aliveUnits(next, "party").some((u) => !u.hasActed);
     if (!anyPending && !next.initiative) {
       next.phase = "enemy";
-      events.push({ kind: "phase", text: "Enemy Phase", phase: "enemy" });
+      events.push({ kind: "phase", text: "Enemy phase", phase: "enemy" });
     }
   }
 

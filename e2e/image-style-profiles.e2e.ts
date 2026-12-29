@@ -25,11 +25,11 @@ test("Image settings are split into topics and a style profile edits in tabs", a
   const pane = page.locator(".mari-settings-panel-chrome");
   const topics = pane.getByRole("navigation", { name: "Settings topics", exact: true }).getByRole("button");
   await expect(topics).toHaveText([
-    "Overall Generations",
-    "Style Profiles",
+    "Overall generations",
+    "Style profiles",
     "Canvases",
-    "Video Generation",
-    "Prompt Overrides",
+    "Video generation",
+    "Prompt overrides",
   ]);
   await page.screenshot({ path: info.outputPath("topics.png"), animations: "disabled" });
 
@@ -87,13 +87,13 @@ test("A wide Settings window lists the profiles beside the editor", async ({ pag
   await list.getByRole("button", { name: "Cinematic", exact: true }).click();
   await expect(name).toHaveValue("Cinematic");
   await pane.getByRole("button", { name: "Clone", exact: true }).click();
-  await expect(name).toHaveValue("Cinematic Custom");
-  await expect(list.getByRole("button", { name: /^Cinematic Custom/u })).toHaveAttribute("aria-current", "true");
+  await expect(name).toHaveValue("Cinematic custom");
+  await expect(list.getByRole("button", { name: /^Cinematic custom/u })).toHaveAttribute("aria-current", "true");
   // Cloning opens the copy but leaves the default alone.
   await expect(pane.getByRole("button", { name: "Use as default", exact: true })).toBeEnabled();
   await expect(list.getByRole("button", { name: /^Auto\s*Default$/u })).toBeVisible();
   // The copy is last in the list, below its fold, so the list scrolls to it.
-  await expect(list.getByRole("button", { name: /^Cinematic Custom/u })).toBeInViewport({ ratio: 1 });
+  await expect(list.getByRole("button", { name: /^Cinematic custom/u })).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: info.outputPath("wide.png"), animations: "disabled" });
   const remove = pane.getByRole("button", { name: "Delete", exact: true });
   await expect(remove).toBeEnabled();
@@ -120,7 +120,7 @@ test("A wide Settings window lists the profiles beside the editor", async ({ pag
   await remove.click();
   await confirm.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(confirm).toHaveCount(0);
-  await expect(list.getByRole("button", { name: /^Cinematic Custom/u })).toHaveCount(1);
+  await expect(list.getByRole("button", { name: /^Cinematic custom/u })).toHaveCount(1);
   await remove.click();
   // A profile that arrives while the confirmation is open (settings sync) survives the delete.
   await page.evaluate(async () => {
@@ -130,6 +130,6 @@ test("A wide Settings window lists the profiles beside the editor", async ({ pag
     setImageStyleProfiles({ ...imageStyleProfiles, profiles: [...imageStyleProfiles.profiles, synced] });
   });
   await confirm.getByRole("button", { name: "Delete", exact: true }).click();
-  await expect(list.getByRole("button", { name: /^Cinematic Custom/u })).toHaveCount(0);
+  await expect(list.getByRole("button", { name: /^Cinematic custom/u })).toHaveCount(0);
   await expect(list.getByRole("button", { name: "Synced profile", exact: true })).toHaveCount(1);
 });

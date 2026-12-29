@@ -1,4 +1,4 @@
-// #7034: on phones, Chat Settings opens from its button in the chat, and popped-out drawers, the chat's controls
+// #7034: on phones, Chat settings opens from its button in the chat, and popped-out drawers, the chat's controls
 // share a movable Chat tools menu; tracker buttons remain separate. Each tool opens as a sheet. On a computer,
 // package toolbars and Beholder become control windows, and a dot shows while agents run.
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
@@ -323,7 +323,7 @@ test.describe("phone bubbles", () => {
       await expect.poll(order).toEqual(initial);
       await menu.locator(`[data-chat-tools-menu-tool="${CHAT_NAME_DRAWER}"]`).click();
       await expect(drawerSheet.getByRole("button", { name: "Renamed through Chat tools", exact: true })).toBeVisible();
-      await drawerSheet.getByRole("button", { name: "Put back in Chat Settings" }).click();
+      await drawerSheet.getByRole("button", { name: "Put back in Chat settings" }).click();
       await expect.poll(async () => (await readSavedLayout(request, chat.id))?.detached ?? []).toEqual([]);
       await launcher.click();
       await expect(rows).toHaveCount(1);
@@ -662,7 +662,7 @@ test.describe("phone bubbles", () => {
         await expect(world).toBeVisible();
         await expect(player).toBeVisible();
         await expect(world).toHaveAccessibleName("Open World State");
-        await expect(player).toHaveAccessibleName("Open Player & Tracker");
+        await expect(player).toHaveAccessibleName("Open Player & tracker");
         expect(
           await world.evaluate(
             (element) =>
@@ -745,7 +745,7 @@ test.describe("phone bubbles", () => {
     });
   }
 
-  test("the Tracker Panel dice shows a bubble that opens the phone Tracker Panel", async ({
+  test("the Tracker panel dice shows a bubble that opens the phone Tracker panel", async ({
     page,
     request,
   }, testInfo) => {
@@ -772,7 +772,7 @@ test.describe("phone bubbles", () => {
       await expect(bubble(page, "control:tracker-player")).toBeVisible();
 
       const settings = await openSettingsSheet(page);
-      const dice = settings.getByRole("button", { name: "Tracker Panel", exact: true });
+      const dice = settings.getByRole("button", { name: "Tracker panel", exact: true });
       await dice.click();
       await expect(dice).toHaveAttribute("aria-pressed", "true");
       await expect(bubble(page, "control:tracker-world")).toHaveCount(0);
@@ -786,11 +786,11 @@ test.describe("phone bubbles", () => {
 
       await trackerBubble.click();
       await expect(panel).toBeVisible();
-      await expect(panel.getByRole("button", { name: "Close Tracker Panel" })).toBeVisible();
+      await expect(panel.getByRole("button", { name: "Close Tracker panel" })).toBeVisible();
       await expect.poll(async () => Math.abs((await box(panel)).x)).toBeLessThan(1);
       await page.screenshot({ path: testInfo.outputPath("tracker-panel-open.png"), animations: "disabled" });
       // Closing the panel goes back to the bubble; the switch stays on.
-      await panel.getByRole("button", { name: "Close Tracker Panel" }).click();
+      await panel.getByRole("button", { name: "Close Tracker panel" }).click();
       await expect(panel).toHaveCount(0);
       await expect(trackerBubble).toBeVisible();
 
@@ -804,7 +804,7 @@ test.describe("phone bubbles", () => {
 
       // Switching it off removes the bubble.
       const reopened = await openSettingsSheet(page);
-      const reopenedDice = reopened.getByRole("button", { name: "Tracker Panel", exact: true });
+      const reopenedDice = reopened.getByRole("button", { name: "Tracker panel", exact: true });
       await expect(reopenedDice).toHaveAttribute("aria-pressed", "true");
       await reopenedDice.click();
       await expect(reopenedDice).toHaveAttribute("aria-pressed", "false");
@@ -948,7 +948,7 @@ test.describe("phone bubbles", () => {
       const launcher = bubble(page, TOOLS_MENU);
       const menu = page.locator("[data-chat-tools-menu]");
       const viewport = page.viewportSize()!;
-      // Chat Settings and the map hold the top corners. A drop never stacks bubbles, so move them inward to
+      // Chat settings and the map hold the top corners. A drop never stacks bubbles, so move them inward to
       // let the launcher dock high on either edge, with the menu's room below it, at the large size too.
       await dragBubble(page, bubble(page, "chat-settings-button"), { x: viewport.width / 2 - 48, y: 200 });
       await dragBubble(page, bubble(page, "control:map"), { x: viewport.width / 2 - 48, y: 320 });
@@ -1245,7 +1245,7 @@ test.describe("chat windows on desktop (step 6)", () => {
     }
   });
 
-  test("a dot on the Chat Settings button and the Trackers window shows while agents run", async ({
+  test("a dot on the Chat settings button and the Trackers window shows while agents run", async ({
     page,
     request,
   }) => {
@@ -1275,7 +1275,7 @@ test.describe("chat windows on desktop (step 6)", () => {
       await setProcessing(true);
       await expect(button.locator("[data-agents-running]")).toBeVisible();
       await expect(button).toHaveAccessibleDescription("Agents are running");
-      await expect(button).toHaveAccessibleName("Chat Settings");
+      await expect(button).toHaveAccessibleName("Chat settings");
       await expect(trackers.getByRole("img", { name: "Agents are running" })).toBeVisible();
       await setProcessing(false);
       await expect(button.locator("[data-agents-running]")).toHaveCount(0);

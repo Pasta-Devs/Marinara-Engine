@@ -4,7 +4,7 @@ import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
-// Pygmalion login (#7074): masked token field, fixed failure reasons, and expiry back to Log In.
+// Pygmalion login (#7074): masked token field, fixed failure reasons, and expiry back to Log in.
 test("Pygmalion login masks the token, explains failures and handles an expired session", async ({
   page,
 }, testInfo) => {
@@ -45,29 +45,29 @@ test("Pygmalion login masks the token, explains failures and handles an expired 
   const browser = page.locator('[data-component="BotBrowserView"]');
   await browser.getByRole("button", { name: /ChubAI/u }).click();
   await page.getByRole("button", { name: /Pygmalion/u }).click();
-  await browser.getByRole("button", { name: "Log In", exact: true }).click();
+  await browser.getByRole("button", { name: "Log in", exact: true }).click();
 
-  const field = page.getByLabel("Auth Token");
+  const field = page.getByLabel("Auth token");
   await expect(field).toHaveAttribute("type", "password");
   await expect(field).toHaveAttribute("spellcheck", "false");
   await expect(field).toHaveAttribute("autocomplete", "off");
-  await expect(page.getByText(/Marinara keeps it in memory until restart or Log Out/u)).toBeVisible();
-  await expect(field).toHaveAccessibleDescription(/Marinara keeps it in memory until restart or Log Out/u);
+  await expect(page.getByText(/Marinara keeps it in memory until restart or Log out/u)).toBeVisible();
+  await expect(field).toHaveAccessibleDescription(/Marinara keeps it in memory until restart or Log out/u);
   await field.fill("rejected-token");
   const screenshot = testInfo.outputPath("pygmalion-login-modal.png");
   await page.screenshot({ path: screenshot });
   await testInfo.attach("pygmalion-login-modal", { path: screenshot, contentType: "image/png" });
 
-  await page.getByRole("button", { name: /Save & Connect/u }).click();
+  await page.getByRole("button", { name: /Save & connect/u }).click();
   await expect(page.getByText("Pygmalion rejected the token.", { exact: true })).toBeVisible();
   await expect(field).toBeVisible();
-  await expect(page.getByRole("button", { name: /Log Out/u })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Log out/u })).toHaveCount(0);
 
   await field.fill("accepted-token");
-  await page.getByRole("button", { name: /Save & Connect/u }).click();
+  await page.getByRole("button", { name: /Save & connect/u }).click();
   await expect(page.getByText("Logged in to Pygmalion! NSFW content enabled.")).toBeVisible();
   await expect(page.getByText("Pygmalion session expired — please log in again.")).toBeVisible();
-  await expect(browser.getByRole("button", { name: "Log In", exact: true })).toBeVisible();
+  await expect(browser.getByRole("button", { name: "Log in", exact: true })).toBeVisible();
   expect(tokens).toEqual(["rejected-token", "accepted-token"]);
   await expect(page.getByText("Marinara hit a recoverable UI error.")).toHaveCount(0);
   expect(errors).toEqual([]);

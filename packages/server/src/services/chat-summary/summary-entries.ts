@@ -309,7 +309,7 @@ export async function patchChatSummaryEntries(storage: ChatsStorage, chatId: str
     // Advanced Memory owns its summaries: nothing is marked there, so Keep must not write to them either.
     if (!summaryStalenessTracked(chat.mode, parseExtra(chat.metadata) as Record<string, unknown>)) {
       throw new ChatRequestError(409, {
-        error: "Only Roleplay chats without Advanced Memory track changed messages",
+        error: "Only Roleplay chats without advanced memory track changed messages",
         code: "unsupported",
       });
     }
@@ -406,7 +406,7 @@ export async function patchChatSummaryEntries(storage: ChatsStorage, chatId: str
   }
   if (keepRefused) {
     throw new ChatRequestError(409, {
-      error: "Only Roleplay chats without Advanced Memory track changed messages",
+      error: "Only Roleplay chats without advanced memory track changed messages",
       code: "unsupported",
     });
   }

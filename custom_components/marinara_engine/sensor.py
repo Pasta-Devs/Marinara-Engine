@@ -37,7 +37,7 @@ class _MarinaraEntity(CoordinatorEntity[MarinaraCoordinator]):
             "identifiers": {(DOMAIN, self._entry.entry_id)},
             "name": "Marinara Engine",
             "manufacturer": "Marinara Engine",
-            "model": "Local AI Engine",
+            "model": "Local AI engine",
             "configuration_url": self.coordinator.base_url,
         }
 
@@ -52,7 +52,7 @@ class MarinaraChatCountSensor(_MarinaraEntity, SensorEntity):
     def __init__(self, coordinator: MarinaraCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator, entry)
         self._attr_unique_id = f"{entry.entry_id}_chat_count"
-        self._attr_name = "Marinara Chat Count"
+        self._attr_name = "Marinara chat count"
 
     @property
     def native_value(self) -> int:
@@ -78,7 +78,7 @@ class MarinaraActiveAgentCountSensor(_MarinaraEntity, SensorEntity):
     def __init__(self, coordinator: MarinaraCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator, entry)
         self._attr_unique_id = f"{entry.entry_id}_active_agent_count"
-        self._attr_name = "Marinara Active Agent Count"
+        self._attr_name = "Marinara active agent count"
 
     @property
     def native_value(self) -> int:

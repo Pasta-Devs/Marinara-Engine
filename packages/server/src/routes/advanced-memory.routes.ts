@@ -29,11 +29,11 @@ const recordPatchSchema = z
   .strict();
 
 const validationErrors = new Set([
-  "Advanced Memory is available only for Roleplay and Game chats",
+  "Advanced memory is available only for Roleplay and Game chats",
   "Minimum recalled messages cannot exceed the maximum",
   "The continuity summary budget must be smaller than the total context limit",
   "Select a narrator from this chat's characters",
-  "Select a saved Decision connection for Advanced Memory",
+  "Select a saved decision connection for advanced memory",
   "That local model cannot answer decisions right now",
   "A character knowledge range points to a message that no longer exists",
   "Memory text must contain between 1 and 500000 characters",
@@ -46,7 +46,7 @@ const validationErrors = new Set([
   "This scene's message range is no longer available to its selected characters. Review character access or exclude the scene from recall",
   "Another summary for this scene already has that audience; edit or delete it first",
   "Only a saved summary can be deleted",
-  "Invalid Advanced Memory export",
+  "Invalid advanced memory export",
 ]);
 
 async function withMemoryDomainErrors<T>(reply: FastifyReply, operation: () => Promise<T>) {
@@ -84,7 +84,7 @@ export async function advancedMemoryRoutes(app: FastifyInstance) {
         await service.updateSettings(req.params.id, options.settings, { startRecollections: false });
       const status = await service.status(req.params.id);
       if (!status.settings.enabled)
-        return reply.status(400).send({ error: "Enable Advanced Memory before initialization" });
+        return reply.status(400).send({ error: "Enable advanced memory before initialization" });
       if (status.missingKnowledgeCharacterIds.length)
         return reply.status(409).send({ error: "Confirm character knowledge ranges first", ...status });
       let acknowledgeStart!: () => void;

@@ -222,16 +222,16 @@ export function createGameStoryboards(db: DB) {
         return new GameRouteRefusal(409, {
           error:
             ownerMode === "game"
-              ? "Install the Storyboard Agent before generating Game storyboards."
-              : "Install the Storyboard Agent before generating Roleplay storyboards.",
+              ? "Install the Storyboard agent before generating Game storyboards."
+              : "Install the Storyboard agent before generating Roleplay storyboards.",
         });
       }
       if (meta.storyboardAgentActive !== true) {
         return new GameRouteRefusal(400, {
           error:
             ownerMode === "game"
-              ? "Add the Storyboard Agent to this Game chat before generating storyboards."
-              : "Add the Storyboard Agent to this Roleplay chat before generating storyboards.",
+              ? "Add the Storyboard agent to this Game chat before generating storyboards."
+              : "Add the Storyboard agent to this Roleplay chat before generating storyboards.",
         });
       }
 
@@ -323,8 +323,8 @@ export function createGameStoryboards(db: DB) {
         return new GameRouteRefusal(400, {
           error:
             ownerMode === "game"
-              ? "Choose an image connection in the Storyboard Agent or Game Illustrator settings first."
-              : "Choose an image connection in the Storyboard Agent settings first.",
+              ? "Choose an image connection in the Storyboard agent or Game Illustrator settings first."
+              : "Choose an image connection in the Storyboard agent settings first.",
         });
       }
       const imgConn = await connections.getWithKey(imgConnId);
@@ -987,7 +987,7 @@ export function createGameStoryboards(db: DB) {
                   );
                   const refinementContent = refinementResult.content || "";
                   if (isLikelyTruncatedJsonResponse(refinementContent, refinementResult.finishReason)) {
-                    throw new Error("Animation Planner returned a truncated image-aware motion beat");
+                    throw new Error("Animation planner returned a truncated image-aware motion beat");
                   }
                   const extraction = extractLeadingThinkingBlocks(refinementContent, parameters?.customThinkingTags);
                   const refinement = resolveStoryboardAnimationRefinement(
@@ -996,7 +996,7 @@ export function createGameStoryboards(db: DB) {
                     [videoPromptInstructions],
                   );
                   if (!refinement) {
-                    throw new Error("Animation Planner returned no usable image-aware motion beat");
+                    throw new Error("Animation planner returned no usable image-aware motion beat");
                   }
                   if (debugLogsEnabled) {
                     debugLog(

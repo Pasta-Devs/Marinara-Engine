@@ -54,7 +54,7 @@ export async function resolveChatVideoSetup(db: DB, chatMeta: Record<string, unk
   const connections = createConnectionsStorage(db);
   const videoConnectionId = await resolveSceneVideoConnectionId(chatMeta, connections);
   if (!videoConnectionId) {
-    throw new ChatVideoError(400, "Choose a video connection in Chat Settings before making a video.");
+    throw new ChatVideoError(400, "Choose a video connection in Chat settings before making a video.");
   }
   const videoConn = await connections.getWithKey(videoConnectionId);
   if (!videoConn) throw new ChatVideoError(404, "Video generation connection not found");
@@ -240,7 +240,7 @@ export function roleplayVideoFirstFrame(
   // With no First frame chosen, a clip uses a picture that already exists and never draws one for itself.
   if (pictureMade && chatMeta.sceneVideoFirstFrame == null) return "picture";
   const mode = normalizeVideoFirstFrame(chatMeta.sceneVideoFirstFrame, ROLEPLAY_DEFAULT_VIDEO_FIRST_FRAME);
-  // Send Avatar References for videos: a clip with no picture of its own starts from the avatar when there is one.
+  // Send avatar references for videos: a clip with no picture of its own starts from the avatar when there is one.
   if (mode === "prompt_only") return chatMeta.illustratorVideoUseAvatarReferences === true ? "avatar_or_none" : "none";
   return mode === "picture" || (mode === "picture_or_avatar" && hasImageConnection) ? "picture" : "avatar";
 }
@@ -276,7 +276,7 @@ export async function generateRoleplayClip(
   if (!referenceImage && args.firstFrame === "avatar") {
     throw new ChatVideoError(
       400,
-      `${args.avatar?.name || "This clip"} needs a readable avatar or sprite to start from. Pick another first frame in Chat Settings.`,
+      `${args.avatar?.name || "This clip"} needs a readable avatar or sprite to start from. Pick another first frame in Chat settings.`,
     );
   }
   let prompt = removeCopiedPromptGuidance(args.prompt.trim(), [setup.videoConn.videoPromptInstructions]);

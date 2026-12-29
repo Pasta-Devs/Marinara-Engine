@@ -1,4 +1,4 @@
-// #7106: Settings -> Appearance -> Roleplay Presentation -> Chat position moves the Roleplay messages and
+// #7106: Settings -> Appearance -> Roleplay presentation -> Chat position moves the Roleplay messages and
 // composer together to the left or right of the visible chat area on wide screens. Phones keep the full width.
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
@@ -321,11 +321,11 @@ test("Chat position moves the Roleplay column and composer together inside the v
   }
 });
 
-test("Chat position keeps the column clear of a Tracker Panel on the same side", async ({
+test("Chat position keeps the column clear of a Tracker panel on the same side", async ({
   page,
   request,
 }, testInfo) => {
-  test.skip(!testInfo.project.name.includes("desktop"), "The docked Tracker Panel is a desktop layout.");
+  test.skip(!testInfo.project.name.includes("desktop"), "The docked Tracker panel is a desktop layout.");
   await page.setViewportSize(WIDE);
   const { chat, cleanup } = await createChat(request, { enableAgents: true, activeAgentIds: [] });
   try {
@@ -404,7 +404,7 @@ test("an unmoved Trackers window follows Chat position to a free gutter", async 
   }
 });
 
-test("Chat position moves the Visual Novel composer and its history together", async ({ page, request }, testInfo) => {
+test("Chat position moves the Visual novel composer and its history together", async ({ page, request }, testInfo) => {
   test.skip(!testInfo.project.name.includes("desktop"), "Chat position applies to wide screens.");
   await page.setViewportSize(WIDE);
   const { chat, cleanup } = await createChat(request, { roleplayDisplayStyle: "visual-novel" });

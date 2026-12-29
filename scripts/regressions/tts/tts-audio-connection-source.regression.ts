@@ -381,7 +381,7 @@ try {
   assert.equal((await stored()).connectionId, connectionB.id, "deleting the connection keeps the choice visible");
   const missing = await speak();
   assert.equal(missing.response.statusCode, 409);
-  assert.match(missing.response.json().error, /Audio connection chosen for Text to Speech is missing or unavailable/u);
+  assert.match(missing.response.json().error, /audio connection chosen for text to speech is missing or unavailable/iu);
   assert.equal(missing.sent.length, 0, "no request goes to the default connection or the card's own source");
   assert.equal((await speak("")).response.statusCode, 409, "the card's preview is refused too");
   assert.equal((await speak("no-such-connection")).response.statusCode, 409);

@@ -146,7 +146,7 @@ test("a hidden verb-only anchor does not blank the GM narration panel", { tag: "
     await expect(narrationPanel).not.toContainText(HIDDEN_CONTEXT);
 
     await page.getByRole("button", { name: "Logs", exact: true }).click();
-    const logs = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Session Logs" }) });
+    const logs = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Session logs" }) });
     await expect(logs).toBeVisible();
     await expect(logs).toContainText(GM_NARRATION);
     await expect(logs).toContainText(EARLIER_NARRATION);

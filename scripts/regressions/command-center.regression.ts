@@ -492,7 +492,7 @@ assert.equal(
         id: "settings-control:persona-pickers",
         category: "settings",
         score: 310,
-        title: "Show Characters in Persona Pickers",
+        title: "Show characters in persona pickers",
       },
       { id: "chat:persona-notes", category: "chat", score: 150, title: "Notes about personas" },
       { id: "navigation:persona-library", category: "navigation", score: 207, title: "Persona library" },
@@ -970,7 +970,7 @@ assert.deepEqual(streamingSetting && { tab: streamingSetting.tab, controlId: str
   tab: "general",
   controlId: "streaming-speed",
 });
-assert.equal(settingsDestinations.find((setting) => setting.controlId === "font-family")?.sectionLabel, "Text & Scale");
+assert.equal(settingsDestinations.find((setting) => setting.controlId === "font-family")?.sectionLabel, "Text & scale");
 // Tab rows open the tab and nothing else. They used to scroll to a hand-picked
 // "representative" control; the 32 real section rows do that job properly now.
 const appearanceTabRow = settingsDestinations.find((setting) => setting.id === "settings-section:appearance");
@@ -1370,7 +1370,7 @@ assert.ok(!("mariDetailId" in mariSession));
   assert.equal(isQuickPickerShortcut({ ...keys, shiftKey: true }), false, "Ctrl/Cmd+Shift+M stay with the browser");
   assert.equal(isQuickPickerShortcut({ ...keys, altKey: false }), false);
 
-  // #10344: Alt+V opens/toggles Preset Variables (Option+V types "√" on a Mac); never steals Cmd/Ctrl+V paste.
+  // #10344: Alt+V opens/toggles Preset variables (Option+V types "√" on a Mac); never steals Cmd/Ctrl+V paste.
   const pvKeys = { key: "√", code: "KeyV", altKey: true, ctrlKey: false, metaKey: false };
   assert.equal(isPresetVariablesShortcut(pvKeys), true);
   assert.equal(isPresetVariablesShortcut({ ...pvKeys, ctrlKey: true }), false);
@@ -1382,7 +1382,7 @@ assert.ok(!("mariDetailId" in mariSession));
     KEYBOARD_SHORTCUT_GROUPS.some((group) =>
       group.shortcuts.some((shortcut) => shortcut.labelKey === "shortcuts.general.presetVariables"),
     ),
-    "Preset Variables hotkey is listed in the keyboard shortcuts catalog",
+    "Preset variables hotkey is listed in the keyboard shortcuts catalog",
   );
 
   // #10344: shared preset variable parsing and selection resolution used by both ChoiceSelectionModal and PresetVariablesSection.
@@ -1429,7 +1429,7 @@ assert.ok(!("mariDetailId" in mariSession));
     { reply_length: "short", tags: ["banter"] },
   );
 
-  // Single-option switch OFF ("") is preserved, and live Preset Variables honours saved defaults even for randomPick.
+  // Single-option switch OFF ("") is preserved, and live Preset variables honours saved defaults even for randomPick.
   const switchAndRandomVars = parsePresetChoiceBlocks([
     {
       id: "cb-toggle",
@@ -1524,7 +1524,7 @@ assert.ok(!("mariDetailId" in mariSession));
     { id: "settings-tab:settings", title: "Settings" },
   ];
   assert.deepEqual(
-    findMentionedResults("Raise **Max tokens** in Chat Settings → **Advanced Parameters**.", sections),
+    findMentionedResults("Raise **Max tokens** in Chat settings → **Advanced parameters**.", sections),
     [],
     "fragments of longer names do not count",
   );
@@ -1532,6 +1532,22 @@ assert.ok(!("mariDetailId" in mariSession));
     findMentionedResults("Settings has it. Open Advanced, then Parameters.", sections).map((row) => row.id),
     ["settings-tab:settings", "settings-section:advanced", "settings-section:parameters"],
     "a capital that starts a sentence joins nothing",
+  );
+  // Capitals don't mark a sentence-case name, so the longest known name at a place counts, not the names inside it.
+  const named = [
+    ...sections,
+    { id: "chat-tool:settings", title: "Chat settings" },
+    { id: "control:advanced-parameters", title: "Advanced parameters", control: {} as never },
+  ];
+  assert.deepEqual(
+    findMentionedResults("Lower it under advanced parameters in Chat settings.", named).map((row) => row.id),
+    ["chat-tool:settings"],
+    "a name inside a longer known name does not count, also when the longer one can't be offered",
+  );
+  assert.deepEqual(
+    findMentionedResults("Skip Advanced parameters and open Advanced.", named).map((row) => row.id),
+    ["settings-section:advanced"],
+    "a name still counts at a place of its own",
   );
 }
 
@@ -1658,7 +1674,7 @@ assert.ok(!("mariDetailId" in mariSession));
     {
       path: "docs/FAQ.md",
       heading: "Export a chat",
-      excerpt: "Use Settings > Backup & Restore.",
+      excerpt: "Use Settings > Backup & restore.",
       startLine: 4,
       score: 80,
     },
@@ -1718,7 +1734,7 @@ assert.ok(!("mariDetailId" in mariSession));
   // labels and lists real section labels - no ids, no descriptions, no aliases -
   // so it stays small and only ever names things the user can actually see.
   assert.ok(QUICK_ANSWER_SETTINGS_LABELS.includes("General:"), "a real tab label heads its group");
-  assert.ok(QUICK_ANSWER_SETTINGS_LABELS.includes("Backup & Restore"), "a real section label is present");
+  assert.ok(QUICK_ANSWER_SETTINGS_LABELS.includes("Backup & restore"), "a real section label is present");
   assert.ok(
     !QUICK_ANSWER_SETTINGS_LABELS.includes("backup-export"),
     "the internal section id does not leak into the prompt",
@@ -3192,7 +3208,7 @@ function faqEntry(id: string, question: string, answer: string, bullets: string[
   const input = {
     activeChat: null,
     activeChatId: null,
-    activeEditorField: { label: "Prompt Template" },
+    activeEditorField: { label: "Prompt template" },
     agents,
     allLocalResults: [],
     characterNameById: new Map<string, string>(),
@@ -3219,7 +3235,7 @@ function faqEntry(id: string, question: string, answer: string, bullets: string[
     "the open custom agent leads, then the focused-field row",
   );
   assert.equal(customRows[0]?.title, "Editing Scene Critic");
-  assert.equal(customRows[1]?.title, "Improve Prompt Template with Prof. Mari");
+  assert.equal(customRows[1]?.title, "Improve Prompt template with Prof. Mari");
   const builtInRows = buildOmnibarContextResults({ ...input, openAgentId: "illustrator" });
   assert.equal(builtInRows[0]?.id, "agent:illustrator", "a built-in opened by type gets its Editing row");
 
@@ -3239,7 +3255,7 @@ function faqEntry(id: string, question: string, answer: string, bullets: string[
   });
   assert.deepEqual(
     agentFields.map((field) => field.label),
-    ["Prompt Template", "Activation Question"],
+    ["Prompt template", "Activation question"],
     "promptTemplate and a plain setting show; the JSON setting does not",
   );
   assert.equal(fieldChangeStyle(agentFields[0]!), "text", "a one-word prompt is prose, not an enum chip");
@@ -4142,7 +4158,7 @@ function faqEntry(id: string, question: string, answer: string, bullets: string[
   const collisionControls: OmnibarResult[] = [
     {
       id: "settings-control:theme-mode",
-      title: "Color Scheme",
+      title: "Color scheme",
       category: "settings",
       score: 165,
       aliases: [],

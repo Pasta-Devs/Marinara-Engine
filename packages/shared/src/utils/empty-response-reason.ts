@@ -36,7 +36,7 @@ export function describeEmptyModelResponse(context: EmptyResponseContext): strin
     return 'The model declined this request (finish reason "refusal") and returned no text. Something in the prompt tripped its safety checks, such as a game\'s rating guidelines, a preset, or a card.';
   }
   if (finish === "model_context_window_exceeded") {
-    return 'The prompt exceeded the model\'s context window (finish reason "model_context_window_exceeded"). Lower Max Context or shorten the prompt.';
+    return 'The prompt exceeded the model\'s context window (finish reason "model_context_window_exceeded"). Lower Max context or shorten the prompt.';
   }
   if (budgetSpent) {
     let spent = "";
@@ -44,7 +44,7 @@ export function describeEmptyModelResponse(context: EmptyResponseContext): strin
       spent = ` (${completion} of ${max} output tokens`;
       spent += typeof reasoning === "number" ? `, ${reasoning} of them reasoning)` : ")";
     }
-    return `The model used its whole output budget${spent} before writing any visible text. Raise Max Tokens or lower Reasoning Effort, then try again.`;
+    return `The model used its whole output budget${spent} before writing any visible text. Raise Max tokens or lower Reasoning effort, then try again.`;
   }
   if (context.hadThinking) {
     const details = [

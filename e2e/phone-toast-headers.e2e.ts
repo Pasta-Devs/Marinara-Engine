@@ -1,5 +1,5 @@
 // On a phone a toast sits below the header rows under the top bar, so it never covers their controls
-// (the Chat Settings star, an editor's Save and Close, the chat's buttons). Desktop keeps its place.
+// (the Chat settings star, an editor's Save and Close, the chat's buttons). Desktop keeps its place.
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { openChatSettings, openChatTool } from "./chat-settings-tools.js";
 import { clickTopbarChats, clickTopbarPanel } from "./topbar-navigation.js";
@@ -174,7 +174,7 @@ test.describe("phone toasts", () => {
       await prepare(page, chatId);
       await page.goto("/");
       await openChatSettings(page);
-      await expectToastClearsHeaders(page, "Landscape Chat Settings", [
+      await expectToastClearsHeaders(page, "Landscape Chat settings", [
         '[data-chat-settings-control="favorite-layout"]',
         '[data-window="chat-settings"] [data-window-control="close"]',
       ]);
@@ -225,7 +225,7 @@ test.describe("phone toasts", () => {
       failOnStatusCode: true,
     });
     const { id: lorebookId } = (await lorebook.json()) as { id: string };
-    // Chat Name is popped out, so a phone lists it in the chat's tools as a drawer window.
+    // Chat name is popped out, so a phone lists it in the chat's tools as a drawer window.
     const chatId = await createChat(request, "conversation", [characterId], {
       windowLayout: { version: 1, windows: {}, detached: [CHAT_NAME_WINDOW] },
     });
@@ -236,7 +236,7 @@ test.describe("phone toasts", () => {
       await expectToastClearsHeaders(page, "Chat");
 
       const settings = await openChatSettings(page);
-      await expectToastClearsHeaders(page, "Chat Settings", [
+      await expectToastClearsHeaders(page, "Chat settings", [
         '[data-chat-settings-control="favorite-layout"]',
         '[data-window="chat-settings"] [data-window-control="close"]',
       ]);
@@ -339,7 +339,7 @@ test.describe("phone toasts", () => {
         await expect(page.locator("[data-chat-settings-button]")).toBeVisible({ timeout: 60_000 });
         await expectToastClearsHeaders(page, `${mode} chat`);
         await openChatSettings(page);
-        await expectToastClearsHeaders(page, `${mode} Chat Settings`, [
+        await expectToastClearsHeaders(page, `${mode} Chat settings`, [
           '[data-chat-settings-control="favorite-layout"]',
         ]);
       } finally {

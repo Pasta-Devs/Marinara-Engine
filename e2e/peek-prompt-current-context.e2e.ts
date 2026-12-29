@@ -62,12 +62,12 @@ test("Peek Prompt labels the sent request and switches to the current context", 
     if (info.project.name.includes("mobile")) await row.getByText("The lantern is lit.", { exact: true }).tap();
     else await row.hover();
     await row.getByRole("button", { name: "Peek prompt", exact: true }).click();
-    const viewer = page.getByRole("dialog", { name: "Assembled Prompt", exact: true });
+    const viewer = page.getByRole("dialog", { name: "Assembled prompt", exact: true });
     await waitForPickerWindow(viewer);
-    await expect(viewer.getByText("Exact Text Model Request", { exact: true })).toBeVisible();
+    await expect(viewer.getByText("Exact text model request", { exact: true })).toBeVisible();
     await expect(viewer.getByText(/^This is the request as sent for this reply\./u)).toBeVisible();
     await viewer.getByRole("button", { name: "Show current context", exact: true }).click();
-    await expect(viewer.getByText("Live Preview", { exact: true })).toBeVisible();
+    await expect(viewer.getByText("Live preview", { exact: true })).toBeVisible();
     await expect(viewer.getByText(/^This is the current context, built now from the chat as it is/u)).toBeVisible();
     await viewer.getByRole("searchbox", { name: "Find in prompt", exact: true }).fill("CURRENT_CONTEXT_ONLY");
     await expect(viewer.getByText("CURRENT_CONTEXT_ONLY", { exact: true })).toBeVisible();
@@ -75,7 +75,7 @@ test("Peek Prompt labels the sent request and switches to the current context", 
     await page.screenshot({ path: info.outputPath("peek-current-context.png"), animations: "disabled" });
     // Going back shows the saved request again without another request.
     await viewer.getByRole("button", { name: "Show sent request", exact: true }).click();
-    await expect(viewer.getByText("Exact Text Model Request", { exact: true })).toBeVisible();
+    await expect(viewer.getByText("Exact text model request", { exact: true })).toBeVisible();
     expect(bodies).toEqual([{ messageId: message.id }, { current: true }]);
   } finally {
     await request.delete(`/api/chats/${chat.id}?force=true`);

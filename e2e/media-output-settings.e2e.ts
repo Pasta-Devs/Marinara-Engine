@@ -71,7 +71,7 @@ for (const theme of ONE_THEME) {
     await open();
     const toggle = page.getByRole("switch", { name: "Save generated images as WebP", exact: true });
     await expect(toggle).not.toBeChecked();
-    await page.getByText("Overall Generations", { exact: true }).scrollIntoViewIfNeeded();
+    await page.getByText("Overall generations", { exact: true }).scrollIntoViewIfNeeded();
     await page.screenshot({ path: info.outputPath("png-default.png"), animations: "disabled" });
     await page.getByText("Save generated images as WebP", { exact: true }).click();
     await expect(toggle).toBeChecked();

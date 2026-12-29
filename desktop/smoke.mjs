@@ -736,7 +736,7 @@ const EXTENSION_SOURCE = `
 `;
 
 /**
- * Adds and approves a server-side Personal Extension, the way a person does after turning on External Extensions,
+ * Adds and approves a server-side Personal Extension, the way a person does after turning on External extensions,
  * and waits for its answer in the server console (Settings → Advanced). It must run on the app's own Node in its OS
  * sandbox: Electron's Node, Node's permission model on, and the .env out of reach. Windows has no sandbox for them.
  */

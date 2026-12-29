@@ -1824,11 +1824,11 @@ assert.equal(
     maxTokens: 8192,
     hadThinking: true,
   }),
-  "The model used its whole output budget (8192 of 8192 output tokens, 8190 of them reasoning) before writing any visible text. Raise Max Tokens or lower Reasoning Effort, then try again.",
+  "The model used its whole output budget (8192 of 8192 output tokens, 8190 of them reasoning) before writing any visible text. Raise Max tokens or lower Reasoning effort, then try again.",
 );
 assert.equal(
   describeEmptyModelResponse({ finishReason: "length", hadThinking: false }),
-  "The model used its whole output budget before writing any visible text. Raise Max Tokens or lower Reasoning Effort, then try again.",
+  "The model used its whole output budget before writing any visible text. Raise Max tokens or lower Reasoning effort, then try again.",
   "finish_reason alone is enough to name the cap",
 );
 assert.equal(
@@ -1838,7 +1838,7 @@ assert.equal(
     maxTokens: 4096,
     hadThinking: true,
   }),
-  "The model used its whole output budget (4096 of 4096 output tokens, 4000 of them reasoning) before writing any visible text. Raise Max Tokens or lower Reasoning Effort, then try again.",
+  "The model used its whole output budget (4096 of 4096 output tokens, 4000 of them reasoning) before writing any visible text. Raise Max tokens or lower Reasoning effort, then try again.",
   "completion at the cap with hidden thinking is the cap even when finish says stop",
 );
 assert.equal(
@@ -1880,7 +1880,7 @@ assert.equal(
     maxTokens: sentOutputBudget(4096, 16),
     hadThinking: true,
   }),
-  "The model used its whole output budget (16 of 16 output tokens, 16 of them reasoning) before writing any visible text. Raise Max Tokens or lower Reasoning Effort, then try again.",
+  "The model used its whole output budget (16 of 16 output tokens, 16 of them reasoning) before writing any visible text. Raise Max tokens or lower Reasoning effort, then try again.",
 );
 
 const nanogptMandatoryGlmBody: Record<string, unknown> = {};
@@ -5172,7 +5172,7 @@ try {
       ),
       (error: Error) =>
         error.message.startsWith("Custom OpenAI-compatible endpoint error 400:") &&
-        error.message.includes("Set Post-Processing Messages to Single User Message"),
+        error.message.includes("Set Post-processing messages to Single user message"),
     );
     assert.equal(strictTemplateBodies.length, 2, "a second rejection is surfaced, not retried again");
     assert.deepEqual(

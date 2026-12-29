@@ -103,7 +103,7 @@ try {
   );
   assert.equal((await storage.getById(original.id))?.name, "Default", "startup keeps a user's rename to Default");
   assert.ok(
-    (await storage.list()).every((preset) => !preset.name.endsWith("(Copy)")),
+    (await storage.list()).every((preset) => !preset.name.endsWith("(copy)")),
     "startup no longer moves edits to a copy",
   );
 

@@ -111,7 +111,7 @@ export interface CapturedEngineState {
  * lifecycle keys, live combat, caches, write ordinals, and the world, story and maps, which keep
  * their own snapshots and checks.
  */
-/** The keys a checkpoint captured before #7743 added the State Editor's own (its captures name no keys). */
+/** The keys a checkpoint captured before #7743 added the State editor's own (its captures name no keys). */
 const CHECKPOINT_GAME_METADATA_KEYS_V1 = [
   "gameCharacterCards",
   "gamePartyCharacterIds",
@@ -135,7 +135,7 @@ const CHECKPOINT_GAME_METADATA_KEYS_V1 = [
 
 export const CHECKPOINT_GAME_METADATA_KEYS = [
   ...CHECKPOINT_GAME_METADATA_KEYS_V1,
-  // The State Editor writes these too (#7743), so the checkpoint it takes before a save rewinds them.
+  // The State editor writes these too (#7743), so the checkpoint it takes before a save rewinds them.
   // The world's edits layer is not here: it lives inside gameWorld, which is never written wholesale,
   // so it has its own capture and restore (gameWorldEditsData, #7783).
   "gameStory",
@@ -374,7 +374,7 @@ export function createCheckpointService(db: DB) {
             .limit(1);
       const capturedSpatialSnapshot = capturedSpatialRows[0] ?? null;
       if (capturedSpatialSnapshot && capturedSpatialSnapshot.chatId !== input.chatId) {
-        throw new Error("Checkpoint Spatial Context snapshot belongs to another chat");
+        throw new Error("Checkpoint spatial context snapshot belongs to another chat");
       }
 
       // Engine-state blobs (turn-games AND game-surface Experiences) are captured by VALUE at

@@ -237,9 +237,9 @@ test("the chat's model chooser lists this device's recent picks after Starred", 
 
     const phone = testInfo.project.name.includes("mobile");
     const openChooser = async () => {
-      await page.getByRole("button", { name: phone ? "Quick Switcher" : /^Model:/, exact: phone }).click();
+      await page.getByRole("button", { name: phone ? "Quick switcher" : /^Model:/, exact: phone }).click();
       const menu = page.locator(phone ? "[data-quick-switcher-mobile-menu]" : "[data-quick-connection-menu]");
-      await waitForPickerWindow(page.getByRole("dialog", { name: "Quick Switcher", exact: true }).or(menu).first());
+      await waitForPickerWindow(page.getByRole("dialog", { name: "Quick switcher", exact: true }).or(menu).first());
       await expect(menu).toBeVisible();
       return menu;
     };

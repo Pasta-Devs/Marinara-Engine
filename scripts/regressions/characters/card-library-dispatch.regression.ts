@@ -64,7 +64,7 @@ try {
   assert.equal(copyViaCard.library, "persona", "a persona card's copy stays a persona");
   const copyViaPersona = (await json("POST", `/personas/${viaPersona}/duplicate`)).id as string;
   assert.deepEqual(await persona(copyViaCard.id), await persona(copyViaPersona));
-  assert.equal((await persona(copyViaCard.id)).name, "Pia (Copy)");
+  assert.equal((await persona(copyViaCard.id)).name, "Pia (copy)");
   assert.equal((await json("POST", `/${character.id}/duplicate`)).library, "character");
 
   // ── Export ──

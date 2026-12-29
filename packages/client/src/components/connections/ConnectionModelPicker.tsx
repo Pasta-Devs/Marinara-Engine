@@ -1,6 +1,6 @@
 // Connection Model Picker — search, type, star and pick a connection's
 // model. Shared by the input-box Connections menu (desktop and phone),
-// Chat Settings → Connection (a pick applies to the chat only), the panel's
+// Chat settings → Connection (a pick applies to the chat only), the panel's
 // Add model and the setup flow (a pick saves a Model).
 import {
   Fragment,
@@ -686,7 +686,7 @@ export function ConnectionModelPicker({
         ) : (
           (providerName || showConnectionName) && (
             <span data-model-picker-provider className="min-w-0 truncate text-[0.6875rem] text-foreground/55">
-              {showConnectionName && connection.name && connection.name !== providerName
+              {showConnectionName && connection.name && connection.name.toLowerCase() !== providerName.toLowerCase()
                 ? t("connections.modelPicker.connectionAndProvider", {
                     connection: connection.name,
                     provider: providerName,

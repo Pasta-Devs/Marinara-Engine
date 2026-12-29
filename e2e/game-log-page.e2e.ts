@@ -62,7 +62,7 @@ test("a long Session Log opens on its newest page when Messages per page loads a
     await openGameChat(page, chatId);
     await expect(page.locator('[data-component="GameNarration.ActivePanel"]')).toBeVisible({ timeout: 30_000 });
     await page.getByRole("button", { name: "Logs", exact: true }).filter({ visible: true }).first().click();
-    const dialog = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Session Logs" }) });
+    const dialog = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Session logs" }) });
     const log = dialog.locator('[data-game-section="logs"]');
     await expect(log).toContainText(`Turn ${TURNS} begins`);
     await expect(log).toContainText(`Showing 20 of ${TURNS}`);
@@ -98,7 +98,7 @@ test("a long Session Log shows edits to older lines and depth-limited regex scri
     await expect(page.locator('[data-component="GameNarration.ActivePanel"]')).toBeVisible({ timeout: 30_000 });
     const logsButton = page.getByRole("button", { name: "Logs", exact: true }).filter({ visible: true }).first();
     await logsButton.click();
-    const dialog = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Session Logs" }) });
+    const dialog = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Session logs" }) });
     const log = dialog.locator('[data-game-section="logs"]');
     await expect(log).toContainText(`Turn ${TURNS} begins (newest) at the gatehouse.`);
     await expect(log).toContainText(`Turn ${TURNS - 1} begins at the gatehouse.`);

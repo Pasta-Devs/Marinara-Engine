@@ -57,7 +57,7 @@ for (const [model, label] of [
         await defaults.scrollIntoViewIfNeeded();
         await defaults.press("Space");
         await expect(defaults).toBeChecked();
-        const reasoning = page.getByText("Reasoning Effort", { exact: true }).locator("../../..");
+        const reasoning = page.getByText("Reasoning effort", { exact: true }).locator("../../..");
         await reasoning.scrollIntoViewIfNeeded();
         await page.screenshot({ path: info.outputPath(`${model}-reasoning-options.png`), animations: "disabled" });
         await expect(page.getByRole("button", { name: "Off", exact: true })).toHaveCount(0);

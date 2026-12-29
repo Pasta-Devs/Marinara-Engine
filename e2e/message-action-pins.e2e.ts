@@ -152,7 +152,7 @@ test("Roleplay: the default bar, pin and reorder from More, and a reload keeps t
     // A row acts like the icon: Model thoughts opens its window and More closes.
     await more.getByRole("button", { name: "View model thoughts" }).click();
     await expect(more).toBeHidden();
-    await expect(page.getByRole("dialog", { name: "Model Thoughts" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Model thoughts" })).toBeVisible();
     await page.keyboard.press("Escape");
 
     await page.reload();

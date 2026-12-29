@@ -66,7 +66,7 @@ for (const surface of ["library", "chat settings"] as const) {
             useUIStore.getState().openLorebookDetail(id);
           }, book.id);
         } else {
-          await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+          await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
           const drawer = page.locator(".mari-chat-settings-drawer");
           await drawer.getByText("Lorebooks", { exact: true }).first().click();
           await drawer.getByRole("button", { name: "Edit lorebook entries", exact: true }).click();
@@ -86,7 +86,7 @@ for (const surface of ["library", "chat settings"] as const) {
       for (const entry of entries) {
         const row = page.locator('[data-lorebook-entry-row-id="' + entry.id + '"]');
         await row.getByRole("button", { name: "Expand entry", exact: true }).click();
-        for (const label of ["Primary Keys", "Secondary Keys"]) {
+        for (const label of ["Primary keys", "Secondary keys"]) {
           const field = row.getByText(label, { exact: true }).locator("..");
           await expect(field.locator(".mari-editor-chip")).toHaveCount(Math.min(entry.count, 10));
           await expect(field.locator("input")).toBeVisible();
@@ -102,7 +102,7 @@ for (const surface of ["library", "chat settings"] as const) {
         }
         await expect(row.getByText("Logic:", { exact: true })).toBeVisible();
         if (entry.count === 10) {
-          const primary = row.getByText("Primary Keys", { exact: true }).locator("..");
+          const primary = row.getByText("Primary keys", { exact: true }).locator("..");
           await primary.locator("input").fill("eleventh-key");
           await primary.getByRole("button", { name: "Add", exact: true }).click();
           await expect(primary.locator(".mari-editor-chip")).toHaveCount(11);
@@ -122,8 +122,8 @@ for (const surface of ["library", "chat settings"] as const) {
       patches = 0;
       const entry = entries.find((item) => item.count === 11)!;
       const row = page.locator('[data-lorebook-entry-row-id="' + entry.id + '"]');
-      const primary = row.getByText("Primary Keys", { exact: true }).locator("..");
-      const secondary = row.getByText("Secondary Keys", { exact: true }).locator("..");
+      const primary = row.getByText("Primary keys", { exact: true }).locator("..");
+      const secondary = row.getByText("Secondary keys", { exact: true }).locator("..");
       const input = primary.locator("input");
       const readEntry = async () =>
         (await (await request.get("/api/lorebooks/" + book.id + "/entries")).json()).find(

@@ -97,7 +97,7 @@ for (const inline of [false, true]) {
           : row.locator('button[title="View model thoughts"]');
         await expect(thoughts).toBeVisible();
         await thoughts.click();
-        await expect(page.getByRole("dialog", { name: "Model Thoughts" })).toContainText(reasoning);
+        await expect(page.getByRole("dialog", { name: "Model thoughts" })).toContainText(reasoning);
       }
     } finally {
       for (const path of created) await request.delete(path).catch(() => undefined);

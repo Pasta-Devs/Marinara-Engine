@@ -143,7 +143,7 @@ export function buildBackupRestoreNotes(omittedEntries: readonly string[] = []) 
     "",
     "For one-click import inside Marinara:",
     "1. Open Settings -> Import.",
-    "2. Use Import Profile and select the downloaded backup zip archive.",
+    "2. Use Import profile and select the downloaded backup zip archive.",
     "3. Keep the ZIP intact so its streamed table shards and assets remain available to the importer.",
     "",
     "The .marinara.json importer is for individual characters, personas, lorebooks, and presets.",

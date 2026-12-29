@@ -280,7 +280,7 @@ export function OmnibarAside({
           ))}
           {showDownloadAgents ? (
             <Button onClick={onOpenDownloadAgents} size="compact">
-              {t("omnibar.aside.downloadAgents", "Agent Organizer")}
+              {t("omnibar.aside.downloadAgents", "Agent organizer")}
             </Button>
           ) : null}
         </div>

@@ -272,7 +272,7 @@ test("Home asks before dropping a floating editor's unsaved changes", async ({ p
     await expect(host).toHaveAttribute("data-editor-presentation", "float");
 
     const home = page.locator('[data-topbar-hover-key="home"]');
-    const dialog = page.getByRole("dialog", { name: "Unsaved Changes" });
+    const dialog = page.getByRole("dialog", { name: "Unsaved changes" });
     await home.click();
     await expect(dialog).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("home-asks.png"), animations: "disabled" });
@@ -363,7 +363,7 @@ test("the Agent editor floats, fits a narrow window and asks before dropping cha
     const name = host.locator(".mari-editor-title-input");
     await name.press("End");
     await name.pressSequentially(" edited");
-    const dialog = page.getByRole("dialog", { name: "Unsaved Changes" });
+    const dialog = page.getByRole("dialog", { name: "Unsaved changes" });
     await page.getByRole("button", { name: "Close the editor" }).click();
     await expect(dialog).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("agent-asks.png"), animations: "disabled" });

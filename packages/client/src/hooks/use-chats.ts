@@ -248,7 +248,7 @@ export function trackerDeleteReloads(chatId: string) {
 }
 
 /**
- * The server drops deleted turns' tracker snapshots, but the HUD and Tracker Panel keep the loaded state for the
+ * The server drops deleted turns' tracker snapshots, but the HUD and Tracker panel keep the loaded state for the
  * open chat and do not fetch again. Reload it so they fall back to the latest remaining turn (#10384). Like a swipe
  * delete, tracker edits wait and pending ones are sent first, so the reload cannot revert an edit.
  */
@@ -271,7 +271,7 @@ async function reloadShownGameState(chatId: string) {
     const gameState = await api.get<GameState | null>(`/chats/${chatId}/game-state`);
     if (stillShown()) useGameStateStore.getState().setGameState(gameState ?? null);
   } catch {
-    // Show nothing rather than the deleted turn: the HUD and Tracker Panel load the chat again when reopened.
+    // Show nothing rather than the deleted turn: the HUD and Tracker panel load the chat again when reopened.
     if (stillShown()) useGameStateStore.getState().setGameState(null);
   } finally {
     if (isLatest()) useGameStateStore.getState().clearRefreshingChat(chatId);
@@ -796,7 +796,7 @@ export function useChatMemories(chatId: string | null, enabled = true) {
     queryKey: chatKeys.memories(chatId ?? ""),
     queryFn: () => api.get<ChatMemoryChunk[]>(`/chats/${chatId}/memories`),
     enabled: !!chatId && enabled,
-    // The server adds memories in the background after a reply and when Memory Recall is turned on.
+    // The server adds memories in the background after a reply and when Memory recall is turned on.
     staleTime: 0,
   });
 }
@@ -833,7 +833,7 @@ export function useChatMemoryEmbeddingSource(chatId: string | null, enabled = tr
 
 /**
  * True when nothing can embed this chat's memories because this device can't run Marinara's own search and no
- * embedding model is chosen: Memory Recall then saves and finds nothing.
+ * embedding model is chosen: Memory recall then saves and finds nothing.
  */
 export function useMemoryRecallCannotRun(chatId: string | null, enabled = true): boolean {
   const smallModelsRun = useSmallModelsRun();
@@ -1851,7 +1851,7 @@ export function useRollingSummaryBackfill() {
 
       console.warn(
         `[Backfill] Starting — ${batches.length} batch(es) covering ${totalMessageCount} messages` +
-          (debugMode ? "" : " (enable Advanced > Debug Mode for per-batch logs)"),
+          (debugMode ? "" : " (enable Advanced > Debug mode for per-batch logs)"),
       );
 
       let failedBatches = 0;
