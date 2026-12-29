@@ -63,7 +63,7 @@ If your device asks for reduced motion, both animations are skipped.
 - **Sidebar side** docks the sidebar on the **Right** (the default) or the **Left** of the window. With **Left**, the top bar mirrors: **Chats** and the panel buttons move to the left, and **Home** moves to the right. Phones and tablets mirror the top bar too: on an upright phone, the **More** button moves to the left and its menu opens from there. Their panels still open full screen.
 - **Compact app header** puts the top bar and the **Home** tabs on one row. Pinned apps come first when space is tight.
 - **Full-width top bar** places the desktop sidebar and docked windows below the top bar, so its buttons stay in place.
-- **Disable seasonal Engine themes** turns off holiday decorations and automatic Mari switches. It does not change when holiday Maris unlock.
+- **Seasonal themes** (on by default) puts up decorations and switches Mari on holidays. Holiday Maris unlock on the same days even when it is off.
 - **Chat Settings in the top bar** (off by default) moves the **Chat Settings** button into the top bar on a phone or narrow window (under 768 pixels wide), next to the **More** button, instead of floating over the chat. It works in every chat mode. Wider windows keep the floating button.
 
 ### App icon
@@ -203,7 +203,7 @@ Use **Backgrounds** to pick an image and set **Background Blur**. **Chat List Ba
 | **Message avatar scale** | A 75% to 250% slider. Saved on this device only. | 100% |
 | **Default sprite scale** | A 50% to 175% slider. A chat's own sprite size still takes priority. | 100% |
 
-This section also has **Custom chat width**, **Always show swipe controls**, **Simplify Roleplay effects** (removes transparency and shadows that slow drawing, to keep navigation smooth), **Show reasoning in messages**, **Keep reasoning expanded**, **Cycle Narrator avatars** and **Color Narrator avatar borders** (uses each character's name color, or the first color of a gradient). With **Visual Novel display** on, **Auto-play paragraphs** with a **Paragraph delay**, **Dialogue portrait scale** and **Full-body sprite scale** also appear.
+This section also has **Custom chat width**, **Always show swipe controls**, **Simplify Roleplay effects** (removes transparency and shadows that slow drawing, to keep navigation smooth), **Show reasoning in messages**, **Keep reasoning expanded**, **Cycle Narrator avatars** and **Color Narrator avatar borders** (uses each character's name color, or the first color of a gradient). **Auto-play paragraphs** with a **Paragraph delay**, **Dialogue portrait scale** and **Full-body sprite scale** work only with **Visual Novel display** on.
 
 ## Game appearance
 
@@ -218,7 +218,7 @@ In **Game Presentation**, **Portraits and sprites** has two sliders: **Dialogue 
 
 ## Settings that stay on this device
 
-Most Appearance settings sync to your other devices. **Display Size**, **Chat Font Size**, **Roleplay Avatars** and **Message avatar scale** do not. They save in the browser you use. See [Settings Overview](../settings/settings-overview.md) for what syncs.
+Most Appearance settings sync to your other devices. **Display Size**, **Chat Font Size**, **Roleplay Avatars**, **Message avatar scale**, **Pulse accent colors**, **RGB Mode**, **Tint menus with the accent color**, **Marinara mouse pointer** and **Simplify Roleplay effects** do not. They save in the browser you use. See [Settings Overview](../settings/settings-overview.md) for what syncs.
 
 ## Related guides
 

@@ -22,6 +22,7 @@ import {
   readMainFallback,
   upsertPersistedMessages,
 } from "./use-generate";
+import { translate } from "../localization/i18n";
 
 interface AutonomousCheckResult {
   shouldTrigger: boolean;
@@ -258,7 +259,7 @@ export function useBackgroundAutonomousPolling() {
                     /* persistence is best-effort; keep the local notification */
                   });
 
-                let charName = "Someone";
+                let charName = translate("chat.notifications.someone");
                 let charAvatar: string | null = null;
                 let charAvatarCrop: AvatarCrop | null = null;
                 try {
@@ -297,7 +298,7 @@ export function useBackgroundAutonomousPolling() {
                 });
 
                 // Show a global toast so the user knows even from a different chat
-                toast(`${charName} sent you a message`, { icon: "💬" });
+                toast(translate("chat.notifications.sentYouAMessage", { name: charName }), { icon: "💬" });
                 return streamFailed ? undefined : (lastAssistant.characterId ?? characterId);
               } catch {
                 // generation failed — non-critical

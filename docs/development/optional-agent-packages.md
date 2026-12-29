@@ -239,8 +239,8 @@ The resource facade provides write methods as well as read methods, so a package
 ### Capability API 1.10 package assets
 
 Capability API 1.10 adds general package-owned static asset delivery. A manifest may declare
-`contributions.assets.paths` — an allowlist of up to 256 image (`png`/`webp`/`gif`/`jpg`/`jpeg`)
-and JSON files shipped inside the package — and the Engine serves them over
+`contributions.assets.paths` — an allowlist of up to 256 image (`png`/`webp`/`gif`/`jpg`/`jpeg`),
+JSON and, since 1.345, audio (`ogg`/`mp3`/`wav`) files shipped inside the package — and the Engine serves them over
 `/api/capability-packages/<id>/assets/<path>` through the exact verification chain browser-tab
 icons already use: path containment, `files[]` hash membership, a passive content-type allowlist,
 and integrity re-verification on every read. Active document types (SVG, HTML, scripts) are
@@ -256,7 +256,7 @@ real art instead of inlining it into its client bundle.
 
 A manifest that violates these rules is rejected at install with one of: "A declared package
 asset must be listed in the package file manifest", "contributions.assets requires schemaVersion
-2 and capabilityApi 1.10 or newer", the schema's extension error for a non-image/JSON path, or —
+2 and capabilityApi 1.10 or newer", the schema's extension error for a path of another file type, or —
 for archives whose filenames differ only by case, which case-insensitive filesystems would
 collapse onto one file — "Package contains duplicate file" / "Package manifest declares files
 that collide on case-insensitive filesystems".
@@ -329,11 +329,11 @@ being the active surface, and the box returns to whatever the player chose. That
 from a package.
 
 The Engine's safety rules outrank the request. The box force-expands whenever the player's
-text input is on screen (including at the very start of a scene, before any segment exists)
-and whenever the segment-advance controls are live, because those controls are the only way
-to finish a turn — a package that could hide them could strand the player permanently. The
-handle also keeps raising its attention indicator for a pending scene-analysis, generation,
-or combat-generation retry. A player who expands the box by hand during a request keeps it
+text input is on screen (including at the very start of a scene, before any segment exists),
+because that input is the only way to take a turn — a package that could hide it could strand
+the player permanently. The box may fold over the segment-advance controls: the handle stays on
+screen and raises its attention indicator while there is more narration to read, and for a
+pending scene-analysis, generation, or combat-generation retry. A player who expands the box by hand during a request keeps it
 open until the request drops. As with 1.11 and 1.12, the field is
 honored regardless of the declared `capabilityApi`. The number 1.13 only records when the field was
 added, so a package that _requires_ it declares 1.13.
@@ -592,8 +592,8 @@ nothing, so a package that rejects an unknown name has genuinely rejected it.
 A state verb's `metadataKey` must belong to the package that declares the verb. Three rules decide this. The key
 begins with the package's id normalized to camel case (`hierarchical-maps` → `hierarchicalMaps`);
 it continues with a non-empty suffix starting at an uppercase boundary, which stops one
-package's prefix from matching another package's namespace; and the normalized id must not be a metadata namespace the
-Engine owns, or extend one at an uppercase boundary. That namespace list is built from every
+package's prefix from matching another package's namespace; and neither the normalized id nor the key may be a metadata
+namespace the Engine owns, or extend one at an uppercase boundary. That namespace list is built from every
 top-level `ChatMetadata` key, from the Engine's own metadata key constants, and from the keys that
 are covered only by the interface's index signature and are not declared — `encounterActive`,
 `internalAssistant`, `imageGenConnectionId` and the rest of the Engine's undeclared chat metadata,
@@ -683,7 +683,7 @@ use it for world generation or as a long-running startup barrier.
 Capability API 1.16 lets a package act on something that the model _says_. Capability API 1.19
 lets a package offer something that the model can _call_. A package holding the new `tools` permission
 registers a named tool from its server entrypoint, and the Engine offers it to the model beside the
-built-ins on every turn of every chat, validates the call against the package's own JSON Schema, and
+built-ins on every turn of every chat outside hosted multiplayer rooms, validates the call against the package's own JSON Schema, and
 hands the arguments to the package's handler.
 
 ```ts
@@ -791,13 +791,13 @@ Design every use for a user with no Decision model. A statement with no answer r
 
 ### A note for Game Mode Experience developers
 
-Engine combat decides what ordinary enemies do on its own. Every non-boss enemy on the GM's side of a fight gets a role from its skills and class (bruiser, bulwark, skirmisher, marksman, spellcaster, supporter or controller), a proficiency from its level unless the enemy sets one (novice, trained, veteran or master), and a temperament such as reckless, cautious, opportunistic or protective. Beasts and monstrosities are always mindless. Engine code picks these from a seed with no model call, and the game's difficulty changes how consistently enemies play to type. Only authored bosses are directed by the GM through a model call. See [Game Mode combat AI](game-combat-ai.md).
+Engine combat decides what ordinary enemies do on its own. Every non-boss enemy on the GM's side of a fight gets a role from its skills and class (bruiser, bulwark, skirmisher, marksman, spellcaster, supporter or controller), a proficiency from its level unless the enemy sets one (novice, trained, veteran or master), and a temperament such as reckless, cautious, opportunistic or protective. A beast acts on instinct and any other enemy plays tactically, unless the enemy's own data or the GM's hint says otherwise. Engine code picks these from a seed with no model call, and the game's difficulty changes how consistently enemies play to type. The GM directs authored bosses through a model call, and also named and brilliant enemies when the game has that option on, or every enemy when the ruleset asks for it. See [Game Mode combat AI](game-combat-ai.md).
 
-More combat improvements are on the way. Before you use a decision model anywhere in the combat pipeline, check that built-in Engine combat does not already do what you need. If an enemy needs a particular personality, give it the matching proficiency and temperament first. A decision per enemy turn would add model work and a time limit; a hosted backend would also add network requests and charges. The fight would then depend on answers from a model the user may not have set up, so it would need a sensible no-answer fallback.
+Before you use a decision model anywhere in the combat pipeline, check that built-in Engine combat does not already do what you need. If an enemy needs a particular personality, give it the matching proficiency and temperament first. A decision per enemy turn would add model work and a time limit; a hosted backend would also add network requests and charges. The fight would then depend on answers from a model the user may not have set up, so it would need a sensible no-answer fallback.
 
 ## Initial packages
 
-- all currently built-in agents;
+- all agents that were built into the Engine;
 - hierarchical spatial maps for Roleplay and Game;
 - Conversation audio and video calls;
 - Last Card;
@@ -821,7 +821,7 @@ User guides use a separate optional `docs.json` beside each catalog lane. Packag
 
 The Engine reads that index through `GET /api/capability-packages/:id/documentation?guide=overview`. The response supplies a topic list and one guide, with its source and availability status. The existing documentation modal and Professor Mari use this same read service. Workspace Mari's `agent.catalog.get` includes a bounded overview; `agent.documentation.get` reads a registered topic with optional `heading` and `maxChars` (1,000–16,000, default 8,000). Retrieved prose is reference material, not model instructions or proof of a saved user-state change.
 
-Package Markdown is limited to 256 KiB and must match the published byte count and SHA-256. Remote indexes are limited to 2 MiB; remote reads have a five-second deadline and do not follow redirects. Local Engine references use the canonical English user-documentation boundary. Validated reads are fresh for five minutes and can be used offline for seven days, with at most 128 cached reads under `DATA_DIR/capability-packages/documentation-cache-v1`. Cache keys separate catalog sources, channels, packages and topics; a live package version must match. Known official package README and Engine-guide links provide a legacy fallback. Custom external links retain their source, and missing help does not affect installation.
+Package Markdown is limited to 256 KiB and must match the published byte count and SHA-256. Remote indexes are limited to 2 MiB; remote reads have a deadline of five seconds (750 milliseconds when a cached copy can answer instead) and do not follow redirects. Local Engine references use the canonical English user-documentation boundary. Validated reads are fresh for five minutes and can be used offline for seven days, with at most 128 cached reads under `DATA_DIR/capability-packages/documentation-cache-v1`. Cache keys separate catalog sources, channels, packages and topics; a live package version must match. Known official package README and Engine-guide links provide a legacy fallback. Custom external links retain their source, and missing help does not affect installation.
 
 The installer must:
 
@@ -844,7 +844,7 @@ The server owns the installed-package registry and exposes installed capabilitie
 
 The manifest may declare `restartRequired` only when the host cannot safely reload that entry point. Successful hot activation says `Agent installed. It is ready to use.` Restart-required activation says `Agent installed. Restart Marinara Engine to finish setup.`
 
-Turn-game packages are hot-reloadable: installation registers their server engine and manual slash launcher immediately, and uninstallation detaches the runtime without an Engine restart. Per-chat Conversation Commands settings control only whether characters may emit the package's hidden command; they do not gate the user's slash launcher. Current official turn-game manifests retain their conservative legacy restart marker for Engine 2.x compatibility; Engine 3.x recognizes the `turn-game` kind, performs the safe hot activation, and returns the package as active and ready.
+Turn-game packages are hot-reloadable: installation registers their server engine and manual slash launcher immediately, and uninstallation detaches the runtime without an Engine restart. Per-chat Conversation Commands settings control only whether characters may emit the package's hidden command; they do not gate the user's slash launcher. Current official turn-game manifests retain their conservative legacy restart marker for Engine versions before 2.3.2; since 2.3.2 the Engine recognizes the `turn-game` kind, performs the safe hot activation, and returns the package as active and ready.
 
 ### Disk use: runtime copies and kept versions
 
@@ -857,7 +857,7 @@ A package server does not run from `DATA_DIR/capability-packages/versions/<id>/<
 
 ### Capability API 1.866: package files and web routes
 
-A package's server half gets `activate(context)`. Three of its members hand the package the Engine's own server and data folder: `context.app` is the Fastify instance, `context.dataDir` is the data folder's path, and `context.api.registerPrivilegedRoutes(plugin, { prefix })` takes a Fastify plugin. They still work, and older packages may keep using them. They tie a package to Node and Fastify, which the native app will not have (#10605), so new code uses two members that take and return only web-standard values:
+A package's server half gets `activate(context)`. Three of its members hand the package the Engine's own server and data folder: `context.app` is the Fastify instance, `context.dataDir` is the data folder's path, and `context.api.registerPrivilegedRoutes(plugin, { prefix })` takes a Fastify plugin. They still work, and older packages may keep using them. They tie a package to Node and Fastify, which the phone app does not have (#11270), so new code uses two members that take and return only web-standard values:
 
 - `api.files`: access to the package's own folder, `DATA_DIR/package-data/<package id>`.
 - `api.registerRoutes(routes, { prefix })`: routes on standard `Request` and `Response`.
@@ -1334,9 +1334,11 @@ reads once at setup so that the setting suits the rules the party will play with
 
 A layer can have only a fixed set of effects, and each one either removes options or appends text: guidance added after the
 ruleset's own, values removed from an enum field, the difficulty ladder replaced by one of the same
-resolution kind, and catalog entries hidden from the sheet editor's picker. Nothing is added, so a
+resolution kind, and catalog entries hidden from the sheet editor's picker. From 1.64 a layer can also
+take coins out of the ruleset's currencies, and from 1.813 it can take sellers and wares off the market and
+replace loot tables. Nothing is added, so a
 character sheet stays readable whichever layers a game chose, and a layer adds no package code and no
-extra model call. Support for layers from someone other than the ruleset's author will come later.
+extra model call. Only the ruleset's own file can declare layers.
 
 The version declaration is required, for the same reason as 1.20 through 1.24: an Engine that does not know `layers` or
 `gm.worldGuidance` refuses the whole ruleset file, so install reads the verified bytes of `ruleset.json`
@@ -1412,7 +1414,7 @@ sheet operations that a player's own buttons use.
 
 This is not a combat adapter. The damage arithmetic stays the Engine's, and `attackRoll`, `save`,
 `concentration` and `perCostStep` on a catalog entry are not used by this block: rules-accurate resolution
-is the job of the per-ruleset adapters in the combat handoff. `coverage.combat` keeps its own meaning and
+is the job of the ruleset's `combat` block ([Capability API 1.26](#capability-api-126-ruleset-combat)). `coverage.combat` keeps its own meaning and
 the bridge never reads it.
 
 The block lives inside `ruleset.json`, which the manifest cannot show, so install reads the verified
@@ -1522,10 +1524,7 @@ client half is `packages/client/src/features/avatars/contract.ts`. The user guid
 
 There is no new manifest field. An avatar package declares schema version 2 and Capability API 1.73,
 so an Engine without these surfaces refuses the install instead of listing an agent that shows
-nothing. The change that introduced 1.73 shipped these surfaces as inert stubs; the Engine's setup,
-stage and renderers are now on `staging`, and the two packages are listed in the preview catalog.
-Their referenced artifact URLs must be published before installation works; a catalog entry alone
-is not proof that its downloadable artifact is available.
+nothing. Both packages are in the official catalog.
 The 2D agent's generation prompts ship as the `avatarGenerationTemplates` prompt template
 collection in its `defaultSettings`, with the ids in `AVATAR_PROMPT_TEMPLATE_IDS`; the Agent editor
 merges and resets them like any other built-in template collection.
@@ -1559,9 +1558,9 @@ hash-pinned asset.
 }
 ```
 
-`worlds` (at most 32) and `tiles` are optional. A world file may include its world's story script
-(worldgen W10), which ships with the map as part of it. A world file of version 2 also includes the
-world's `snapshot`, the world as it was made (W11): an Engine whose world generator has changed since
+`worlds` (at most 32) and `tiles` are optional. A world file may include its world's story script,
+which ships with the map as part of it. A world file of version 2 also includes the
+world's `snapshot`, the world as it was made: an Engine whose world generator has changed since
 reads the world from it, exactly as it was made, so a pack keeps working across Engine updates. Write
 the files from a game's or library world's **Download** (or `GET /api/game/:chatId/world/file`), which
 include it. A pack file is at most 8 MB, the largest share file the Engine reads (tile packs have their
@@ -1971,13 +1970,15 @@ In Roleplay, a message can include whispers that are not part of its `content`. 
 runs reads them, and a package that reads the chat itself can now read the same text. Each record
 from `persistence.listMessages(chatId)` gets `agentContent`: the message as Engine agents read it.
 Each whisper appears in its place, marked `[Private whisper to <name>: …]`, and the text of a message that is only
-a whisper is its whispers. A document that a character hands over, such as a letter, comes after the
+a whisper is its whispers. A masked phrase appears as `[mask: show="…" truth="…"]`; the player reads only `show`.
+A document that a character hands over, such as a letter, comes after the
 message. The player's private notes are left out.
 
 `agentContent` is there only in Roleplay chats. It is missing in other modes and in a hosted
 multiplayer room, where everyone sees what agents write. `content` never changes: it is still the
 public text. `extra` doesn't change either: it is the message's saved data, with every whisper in it,
-in every mode. Never show text built from it to players or characters a whisper was not for.
+in every mode. Never show text built from it to players or characters a whisper was not for, and never
+show the truth of a mask.
 
 ```ts
 const messages = await api.runtime.persistence.listMessages(chatId);
@@ -2181,7 +2182,7 @@ scan with no reply at all such as the preset editor's preview. `currentLocation`
 by the current mode; otherwise it contains `{ locationId, path, lorebookEntryIds }` from the resolved World Maps location.
 Previews run the same provider with `previewOnly: true`; the handler should return the entries it picks without recording state.
 Providers do not run in hosted multiplayer rooms or for exact player-selected entry lists. A Conversation chat's
-Peek Prompt does not run lorebook providers yet (it passes no provider scan), so provider lore shows in generation but
+Peek Prompt does not run lorebook providers (it passes no provider scan), so provider lore shows in generation but
 not there.
 
 Every contribution requires `lorebookId`, which must be claimed by the returning package. Engine warns and drops
@@ -2270,8 +2271,8 @@ delays the reply, so return a local fallback when the call runs long, and ask on
 things: `char:`, `persona:`, `book:`, `loc:`, `npc:`, `item:`, `itemdef:`, `lore:`. `@marinara-engine/shared`
 exports `parseEntityRef`, `formatEntityRef`, `toRelationshipKey` (store entries bare, everything else typed; an entry id that would read back as something else,
 such as `loc:5` or `lore:abc`, keeps the explicit `lore:` prefix) and
-`remapEntryRelationships`. Duplicating a lorebook now remaps links between its own entries and keeps every other
-link. It used to drop card, persona and cross-book links.
+`remapEntryRelationships`. Duplicating a lorebook remaps links between its own entries and keeps every other
+link. Before 1.849 it dropped card, persona and cross-book links.
 
 ### Capability API 1.848: host pickers, floating window, and editor deep-links
 
@@ -2803,7 +2804,7 @@ Rules worth knowing:
   and short text, not files.
 - Listing is read-only. Every run counts as a change for Mari's Permissions Mode: Plan refuses it, and
   Manual waits for the user to accept it. The Engine cannot preview or undo a package action, so no
-  Keep/Restore card is shown; offer an undo action of your own when a change is hard to take back.
+  change card with an **Undo** button is shown; offer an undo action of your own when a change is hard to take back.
   Because of this, Plan mode also refuses actions that only read.
 - Deactivating or removing the package removes its actions.
 
@@ -2859,8 +2860,8 @@ package that uses them declares `capabilityApi` 1.36.
 ### Capability API 1.35: agent Home widgets
 
 An agent package can offer up to three cards for the Home widget grid. The Engine never places them
-automatically: the user adds, hides, restores, and reorders them in the **Widget Manager**, where they are
-grouped under the agent. The Engine controls the grid, the frame, and the layout; the package controls what is
+automatically: the user adds, hides, and restores them in the **Home Widgets** window, where they are
+grouped under the agent, and reorders them by dragging them on Home. The Engine controls the grid, the frame, and the layout; the package controls what is
 inside the card.
 
 Declare the `home-widget` slot and the widget definitions together:
@@ -2891,8 +2892,8 @@ Declare the `home-widget` slot and the widget definitions together:
 ```
 
 - `id` is lower-case kebab case, at most 64 characters, and unique within the package.
-- `label` (1–80 characters) and `description` (up to 200) are the Widget Manager text. A locale pack can
-  override them through `localizations.<locale>.homeWidgets.<id>.label` and `.description`.
+- `label` (1–80 characters) is the text in the **Home Widgets** window, and `description` (up to 200) is passed to
+  the card. A locale pack can override them through `localizations.<locale>.homeWidgets.<id>.label` and `.description`.
 - `size` is `compact` or `large`. A large widget takes more room in the grid.
 - `icon` is one of the Engine's icon names (`activity`, `bell`, `calendar`, `chart`, `circle`, `clock`,
   `file`, `flame`, `heart`, `image`, `list`, `message`, `sparkles`, `star`, `zap`). `iconPath` is package

@@ -84,6 +84,7 @@ import {
   type CreaturePackCreature,
 } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { translate } from "../../localization/i18n";
 import type { DirectedCombatView } from "@marinara-engine/shared";
 import { CombatSpoils } from "./CombatSpoils";
 import {
@@ -216,7 +217,9 @@ function unitClassOf(unit: TacticalUnit): TacticalClass {
 
 // "Rng 1" for melee, "Rng 2-3" for spread ranges (min===max collapses to one number).
 function rangeText(range: { min: number; max: number }): string {
-  return range.min === range.max ? `Rng ${range.min}` : `Rng ${range.min}-${range.max}`;
+  return translate("ui.game.tacticalcombatui.range", {
+    range: range.min === range.max ? range.min : `${range.min}-${range.max}`,
+  });
 }
 
 function movementLabelKey(mode: TacticalUnit["movementMode"]): string {
@@ -488,7 +491,9 @@ export function TacticalCombatUI({
           if (isCancelled()) return;
           setStarting(false);
           setTerrainFallbackAvailable(Boolean(requestedBattlefield && !options?.omitBattlefield));
-          setStartError(err instanceof Error ? err.message : "Failed to start the tactical battle.");
+          setStartError(
+            err instanceof Error ? err.message : localizeUi("ui.game.tacticalcombatui.failedToStartTheTacticalBattle"),
+          );
         });
     },
     [
@@ -503,6 +508,7 @@ export function TacticalCombatUI({
       persistSnapshot,
       playSfx,
       onBattlefieldReady,
+      localizeUi,
     ],
   );
 
@@ -741,7 +747,7 @@ export function TacticalCombatUI({
           break;
         }
         case "miss": {
-          if (ev.targetId) spawnPopup(working.get(ev.targetId), "Miss", "miss");
+          if (ev.targetId) spawnPopup(working.get(ev.targetId), localizeUi("ui.game.tacticalcombatui.miss"), "miss");
           playSfx(SFX.miss);
           break;
         }
@@ -984,11 +990,11 @@ export function TacticalCombatUI({
           setAnimating(false);
           optimisticMoveRef.current = null;
           setOptimisticMove(null);
-          const msg = err instanceof Error ? err.message : "That action was rejected.";
+          const msg = err instanceof Error ? err.message : localizeUi("ui.game.tacticalcombatui.thatActionWasRejected");
           toast.error(msg);
         });
     },
-    [directed, liveState, chatId, actionMut, playEvents, resetSelection],
+    [directed, liveState, chatId, actionMut, playEvents, resetSelection, localizeUi],
   );
 
   const directedActorId = directed?.actorId,
@@ -1226,7 +1232,7 @@ export function TacticalCombatUI({
         className="flex h-full flex-col items-center justify-center gap-3 bg-slate-950/70 p-6 text-center text-white/80 backdrop-blur-sm"
       >
         <SkullIcon className="h-8 w-8 text-red-400" />
-        <p className="text-sm">{startError ?? "The battlefield failed to load."}</p>
+        <p className="text-sm">{startError ?? localizeUi("ui.game.tacticalcombatui.theBattlefieldFailedToLoad")}</p>
         {terrainFallbackAvailable && (
           <button
             type="button"
@@ -1966,14 +1972,16 @@ export function TacticalCombatUI({
                         const range = selectedUnit.attackRange;
                         const rng = range.min === range.max ? `${range.min}` : `${range.min}-${range.max}`;
                         if (range.min > 1) {
-                          const cls = unitClassOf(selectedUnit);
-                          const plural = `${CLASS_PROFILES[cls].label.toLowerCase()}s`;
-                          return `No targets in range ${rng} — ${plural} can't strike adjacent foes.`;
+                          return localizeUi("ui.game.tacticalcombatui.noTargetsInRangeAdjacent", {
+                            range: rng,
+                            name: selectedUnit.name,
+                          });
                         }
-                        return `No targets in range ${rng}.`;
+                        return localizeUi("ui.game.tacticalcombatui.noTargetsInRange", { range: rng });
                       }
-                      if (ui.action === "skill" && ui.skill?.type === "debuff") return "No enemies in range.";
-                      return "No allies in range.";
+                      if (ui.action === "skill" && ui.skill?.type === "debuff")
+                        return localizeUi("game.combat.target.noEnemies");
+                      return localizeUi("game.combat.target.noAllies");
                     })()}
                   </p>
                 )}
@@ -1997,7 +2005,11 @@ export function TacticalCombatUI({
                         animating && "cursor-not-allowed opacity-40",
                       )}
                     >
-                      {localizeUi("ui.game.tacticalcombatui.confirm")}
+                      {ui.action === "attack"
+                        ? localizeUi("ui.game.tacticalcombatui.attack")
+                        : localizeUi("ui.game.tacticalcombatui.useNamed", {
+                            name: ui.skill?.name ?? ui.itemName ?? DEFAULT_ITEM_NAME,
+                          })}
                     </button>
                   )}
                   <button
@@ -2402,7 +2414,7 @@ function ForecastPanel({
         />
       ) : (
         <div className="flex flex-col items-center justify-center gap-1 rounded-lg bg-white/5 text-center text-[0.65rem] text-white/70">
-          <span className="font-semibold">{defender?.name ?? "Target"}</span>
+          <span className="font-semibold">{defender?.name ?? localizeUi("ui.game.tacticalcombatui.target")}</span>
           {defender && <ClassChip unit={defender} muted />}
           <span>{localizeUi("ui.game.forecastpanel.noCounter")}</span>
         </div>
@@ -2459,7 +2471,7 @@ function ForecastSide({
 // Class chip: lucide icon + label + attack-range text
 function ClassChip({ unit, muted }: { unit: TacticalUnit; muted?: boolean }) {
   const cls = unitClassOf(unit);
-  const profile = CLASS_PROFILES[cls];
+  const { t: localizeUi } = useUiTranslation();
   const Icon = CLASS_ICONS[cls];
   return (
     <span
@@ -2469,7 +2481,7 @@ function ClassChip({ unit, muted }: { unit: TacticalUnit; muted?: boolean }) {
       )}
     >
       <Icon className={cn("h-3 w-3", muted ? "text-white/70" : "text-[var(--primary)]")} />
-      <span>{profile.label}</span>
+      <span>{localizeUi(`ui.game.tacticalcombatui.class.${cls}`)}</span>
       <span className="text-white/70">· {rangeText(unit.attackRange)}</span>
     </span>
   );

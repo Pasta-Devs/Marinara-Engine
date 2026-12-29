@@ -22,7 +22,7 @@ import {
   buildCommittedTrackerStateContext,
   buildGameImageInstructionsBlock,
   buildIllustratorCharacterPromptInstructionBlock,
-  buildIllustratorImageStyleInstructionBlock,
+  buildIllustratorLookBlocks,
   buildLoreBlock,
   fallbackAgentOf,
   formatAgentReplyForPrompt,
@@ -45,6 +45,7 @@ import {
 import { measureContextBudget, type ChatMessage } from "../llm/base-provider.js";
 import { runWithFallbackAgents } from "./fallback-notification.js";
 import { normalizeAgentMaxTokens, normalizeMaxContext } from "./generation-parameters.js";
+import { showRoleplayMasksIn } from "./roleplay-commands.js";
 import { appendImagePromptInstructions, formatOptionalVideoOffer } from "./image-prompt-instructions.js";
 import {
   readWriterReferenceNames,
@@ -134,7 +135,7 @@ function normalizeAspectRatio(value: unknown): ManualIllustratorPromptPlan["aspe
 }
 
 export function parseManualIllustratorPromptPlan(value: unknown): ManualIllustratorPromptPlan | null {
-  const record = parseRecord(value);
+  const record = showRoleplayMasksIn(parseRecord(value));
   const prompt = trimmedStringOrEmpty(record.prompt ?? record.imagePrompt ?? record.description);
   if (!prompt) return null;
   const characters = record.characters ?? record.visibleCharacters;
@@ -321,7 +322,7 @@ export function buildManualIllustratorPromptMessages(args: {
         ].join("\n")
       : "No selected Illustrator prompt mode supplied; use one coherent scene illustration.",
     MANUAL_ILLUSTRATION_SYSTEM_PROMPT,
-    gameImageStylePrompt ? "" : buildIllustratorImageStyleInstructionBlock(args.styleInstruction),
+    ...buildIllustratorLookBlocks(args.context, args.styleInstruction, gameImageStylePrompt),
     gameImageStylePrompt ? buildGameImageInstructionsBlock(gameImageStylePrompt) : "",
     buildLoreBlock(args.context, contextSources),
     buildIllustratorCharacterPromptInstructionBlock(args.characterPromptInstruction),

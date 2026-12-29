@@ -306,6 +306,7 @@ export const CHAT_PROFILE_FOLLOWER_SYNC_KEYS: readonly string[] = [
   "roleplayDmCommandsEnabled", // Older switch for character DMs, read when roleplayCommandsEnabled is missing
   "roleplayCommandNoticeDisplay", // How roleplay command notices are shown under messages
   "roleplayCommandToggles", // Which Roleplay commands are on
+  "roleplayMaskDisplay", // Whether masked phrases are marked in the message
   "roleplaySoundConnectionId", // Connection for sound effects
   "roleplaySoundSource", // Sound cues from the Game Assets library only, or the library and then generation
   "roleplayIllustrateInline", // Illustrate command images shown where the command was written

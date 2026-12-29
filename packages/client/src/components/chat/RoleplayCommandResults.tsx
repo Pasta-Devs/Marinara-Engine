@@ -263,6 +263,9 @@ export function RoleplayDiceRoll({
   ) : null;
 }
 
+/** A masked phrase is part of its sentence; every other command shows as a card between lines. */
+const isInlineMarker = (marker: string) => /mask-\d+-\d+\uE001$/u.test(marker);
+
 // The HTML has already passed ChatMessage's sanitizer. Insert only text-node
 // slots into that complete document, so an inline roll cannot break its tags.
 function RoleplayCommandHtml({ element, slots }: { element: ReactElement; slots: Map<string, ReactNode> }) {
@@ -287,7 +290,7 @@ function RoleplayCommandHtml({ element, slots }: { element: ReactElement; slots:
       for (const part of parts) {
         if (slots.has(part)) {
           const target = document.createElement("span");
-          target.style.display = "block";
+          target.style.display = isInlineMarker(part) ? "inline" : "block";
           fragment.append(target);
           next.push({ marker: part, element: target });
         } else fragment.append(document.createTextNode(part));
@@ -310,11 +313,13 @@ export function replaceRoleplayCommandMarkers(content: ReactNode, slots: Map<str
   if (!slots.size) return content;
   const pattern = new RegExp(`(${[...slots.keys()].join("|")})`, "u");
   const used = new Set<string>();
+  let blocks = 0;
   const visit = (node: ReactNode): ReactNode => {
     if (typeof node === "string")
       return node.split(pattern).map((part) => {
         if (!slots.has(part)) return part;
         used.add(part);
+        if (!isInlineMarker(part)) blocks++;
         return slots.get(part);
       });
     if (Array.isArray(node)) return node.map(visit);
@@ -325,15 +330,16 @@ export function replaceRoleplayCommandMarkers(content: ReactNode, slots: Map<str
     const html = node.props.dangerouslySetInnerHTML?.__html;
     if (html !== undefined) {
       for (const marker of slots.keys()) used.add(marker);
+      blocks++;
       // Remount when the sanitized document changes; React owns the surrounding
       // element, while portals own only the empty slots created inside it.
       return <RoleplayCommandHtml key={`${node.props.className}:${html}`} element={node} slots={slots} />;
     }
     if (node.props.children === undefined) return node;
-    const before = used.size;
+    const before = blocks;
     const children = visit(node.props.children);
     // Command cards can contain block elements, which cannot live inside a paragraph.
-    if (node.type === "p" && used.size > before) {
+    if (node.type === "p" && blocks > before) {
       return (
         <div key={node.key} className={node.props.className}>
           {children}
@@ -371,7 +377,7 @@ function CommandNotice({
 }) {
   const { t } = useTranslation();
   // A private tag that failed has lost its place in the message, so show why and the original text right away.
-  const [open, setOpen] = useState(!!item.error && (item.command.type === "whisper" || item.command.type === "notes"));
+  const [open, setOpen] = useState(!!item.error && ["whisper", "notes", "mask"].includes(item.command.type));
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
@@ -449,6 +455,7 @@ function CommandNotice({
                               message: t("roleplay.commands.activity.deleteDescription"),
                               confirmLabel: t("roleplay.commands.activity.delete"),
                               cancelLabel: t("roleplay.commands.activity.cancel"),
+                              tone: "destructive",
                             })
                           )
                             await save({ ...item, deleted: true });

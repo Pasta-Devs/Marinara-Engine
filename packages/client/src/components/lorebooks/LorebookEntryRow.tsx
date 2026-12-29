@@ -164,9 +164,9 @@ function statusToFlags(status: EntryStatus): { constant: boolean; selective: boo
 }
 
 const STATUS_LABEL: Record<EntryStatus, string> = {
-  constant: "Constant",
-  selective: "Selective",
-  normal: "Normal",
+  constant: "lorebook.editor.scanTest.why.constant",
+  selective: "ui.chat.mariediteasyviewer.modeSelective",
+  normal: "ui.lorebooks.lorebookentryrow.statusNormal",
 };
 
 const STATUS_DOT_COLOR: Record<EntryStatus, string> = {
@@ -183,16 +183,16 @@ function isHeaderInlineControlTarget(target: EventTarget | null) {
 }
 
 const SELECTIVE_LOGIC_OPTIONS: Array<{ value: SelectiveLogic; label: string }> = [
-  { value: "and", label: "AND Any" },
-  { value: "and_all", label: "AND All" },
-  { value: "not", label: "NOT Any" },
-  { value: "not_all", label: "NOT All" },
+  { value: "and", label: "ui.lorebooks.lorebookentryrow.logicAndAny" },
+  { value: "and_all", label: "ui.lorebooks.lorebookentryrow.logicAndAll" },
+  { value: "not", label: "ui.lorebooks.lorebookentryrow.logicNotAny" },
+  { value: "not_all", label: "ui.lorebooks.lorebookentryrow.logicNotAll" },
 ];
 
 const STATUS_GUIDE: Array<{ status: EntryStatus; description: string }> = [
-  { status: "normal", description: "Triggers when primary keys match the scanned text." },
-  { status: "constant", description: "Injects every time this lorebook is active." },
-  { status: "selective", description: "Primary keys must match with the secondary-key logic." },
+  { status: "normal", description: "ui.lorebooks.lorebookentryrow.statusNormalDescription" },
+  { status: "constant", description: "ui.lorebooks.lorebookentryrow.statusConstantDescription" },
+  { status: "selective", description: "ui.lorebooks.lorebookentryrow.statusSelectiveDescription" },
 ];
 
 const ENTRY_AUTOSAVE_DELAY_MS = 850;
@@ -209,13 +209,13 @@ const FILTER_MODE_LABEL_KEY: Record<LorebookFilterMode, string> = {
 };
 
 const MATCHING_SOURCE_OPTIONS: Array<{ value: LorebookMatchingSource; label: string }> = [
-  { value: "character_name", label: "Character name" },
-  { value: "character_description", label: "Character description" },
-  { value: "character_personality", label: "Personality" },
-  { value: "character_scenario", label: "Scenario" },
-  { value: "character_tags", label: "Character tags" },
-  { value: "persona_description", label: "Persona description" },
-  { value: "persona_tags", label: "Persona tags" },
+  { value: "character_name", label: "ui.lorebooks.lorebookentryrow.sourceCharacterName" },
+  { value: "character_description", label: "ui.lorebooks.lorebookentryrow.sourceCharacterDescription" },
+  { value: "character_personality", label: "chat.settings.inlineEditor.fields.personality" },
+  { value: "character_scenario", label: "chat.settings.inlineEditor.fields.scenario" },
+  { value: "character_tags", label: "ui.lorebooks.lorebookentryrow.sourceCharacterTags" },
+  { value: "persona_description", label: "ui.lorebooks.lorebookentryrow.sourcePersonaDescription" },
+  { value: "persona_tags", label: "ui.lorebooks.lorebookentryrow.sourcePersonaTags" },
 ];
 
 // The triggers the server sends (lorebook-generation-runtime.ts, prepare-dry-run.ts, lorebooks.routes.ts test
@@ -563,12 +563,16 @@ export function LorebookEntryRow({
   const showDepthInput = localPosition === 2;
   const isVectorExcluded = entry.excludeFromVectorization === true;
   const isVectorized = Array.isArray(entry.embedding) && entry.embedding.length > 0;
-  const vectorStatusLabel = isVectorExcluded ? "Vector excluded" : isVectorized ? "Vectorized" : "Not vectorized";
-  const vectorStatusTitle = isVectorExcluded
-    ? "This entry is excluded from vectorization"
+  const vectorStatusLabel = isVectorExcluded
+    ? localizeUi("ui.chat.mariediteasyviewer.vectorExcluded")
     : isVectorized
-      ? "This entry has been vectorized"
-      : "This entry has not been vectorized yet";
+      ? localizeUi("ui.chat.mariediteasyviewer.vectorized")
+      : localizeUi("ui.chat.mariediteasyviewer.notVectorized");
+  const vectorStatusTitle = isVectorExcluded
+    ? localizeUi("ui.lorebooks.lorebookentryrow.thisEntryIsExcludedFromVectorization")
+    : isVectorized
+      ? localizeUi("ui.lorebooks.lorebookentryrow.thisEntryHasBeenVectorized")
+      : localizeUi("ui.lorebooks.lorebookentryrow.thisEntryHasNotBeenVectorizedYet");
 
   return (
     <div
@@ -755,7 +759,7 @@ export function LorebookEntryRow({
             showStatusMenu && "bg-[var(--accent)]",
           )}
           aria-label={localizeUi("ui.lorebooks.lorebookentryrow.entryTypeValue1ChooseEntryType", {
-            value1: STATUS_LABEL[localStatus],
+            value1: localizeUi(STATUS_LABEL[localStatus]),
           })}
           aria-haspopup="menu"
           aria-expanded={showStatusMenu}
@@ -798,9 +802,11 @@ export function LorebookEntryRow({
                   >
                     <span className={cn("mt-1 h-2 w-2 shrink-0 rounded-full", STATUS_DOT_COLOR[status])} />
                     <span className="min-w-0">
-                      <span className="block text-[0.6875rem] font-semibold leading-tight">{STATUS_LABEL[status]}</span>
+                      <span className="block text-[0.6875rem] font-semibold leading-tight">
+                        {localizeUi(STATUS_LABEL[status])}
+                      </span>
                       <span className="mt-0.5 block text-[0.625rem] leading-snug text-[var(--marinara-editor-muted)]">
-                        {description}
+                        {localizeUi(description)}
                       </span>
                     </span>
                   </button>
@@ -1010,7 +1016,10 @@ export function LorebookEntryRow({
                   label={localizeUi("ui.lorebooks.lorebookentryrow.folder")}
                   value={entry.folderId ?? ""}
                   onChange={(v) => patch({ folderId: v === "" ? null : v })}
-                  options={[{ value: "", label: "(none)" }, ...folders.map((f) => ({ value: f.id, label: f.name }))]}
+                  options={[
+                    { value: "", label: localizeUi("ui.lorebooks.lorebookentryrow.noFolder") },
+                    ...folders.map((f) => ({ value: f.id, label: f.name })),
+                  ]}
                 />
               )}
             </div>
@@ -1060,7 +1069,7 @@ export function LorebookEntryRow({
                 patch({ depth: n });
               }}
               title={localizeUi("ui.lorebooks.lorebookentryrow.depthMessagesBackFromTheLatestWhereThisEntry")}
-              ariaLabel="Depth"
+              ariaLabel={localizeUi("ui.lorebooks.lorebookentryrow.depth")}
               prefix="d"
               min={0}
               max={9999}
@@ -1073,7 +1082,7 @@ export function LorebookEntryRow({
               patch({ order: n });
             }}
             title={localizeUi("ui.lorebooks.lorebookentryrow.insertionOrderWhenMultipleEntriesActivateLowerEarlierIn")}
-            ariaLabel="Order"
+            ariaLabel={localizeUi("ui.lorebooks.lorebookentryrow.order")}
             prefix="ord"
           />
           <CompactNumber
@@ -1086,7 +1095,7 @@ export function LorebookEntryRow({
               patch({ probability: clamped === 100 ? null : clamped });
             }}
             title={localizeUi("ui.lorebooks.lorebookentryrow.triggerProbability0100100AlwaysFiresWhenKeys")}
-            ariaLabel="Trigger probability"
+            ariaLabel={localizeUi("ui.lorebooks.lorebookentryrow.triggerProbability")}
             prefix="p"
             suffix="%"
             min={0}
@@ -1098,7 +1107,10 @@ export function LorebookEntryRow({
               value={entry.folderId ?? ""}
               onChange={(v) => patch({ folderId: v === "" ? null : v })}
               title={localizeUi("ui.lorebooks.lorebookentryrow.moveThisEntryToADifferentFolderNoneRoot")}
-              options={[{ value: "", label: "(none)" }, ...folders.map((f) => ({ value: f.id, label: f.name }))]}
+              options={[
+                { value: "", label: localizeUi("ui.lorebooks.lorebookentryrow.noFolder") },
+                ...folders.map((f) => ({ value: f.id, label: f.name })),
+              ]}
               className="w-[5.5rem] sm:w-[6.25rem]"
             />
           )}
@@ -1818,7 +1830,7 @@ function ExpandedDrawer({
                     : "text-[var(--muted-foreground)] hover:bg-[var(--marinara-editor-control-bg-hover)]",
                 )}
               >
-                {option.label}
+                {localizeUi(option.label)}
               </button>
             ))}
           </div>
@@ -2012,10 +2024,10 @@ function ExpandedDrawer({
               </p>
             </div>
             <FilterPills
-              values={MATCHING_SOURCE_OPTIONS}
+              values={MATCHING_SOURCE_OPTIONS.map((option) => ({ ...option, label: localizeUi(option.label) }))}
               selected={form.additionalMatchingSources ?? []}
               onChange={(next) => update({ additionalMatchingSources: next as LorebookMatchingSource[] })}
-              emptyLabel="No sources available."
+              emptyLabel={localizeUi("ui.lorebooks.lorebookentryrow.noSourcesAvailable")}
             />
           </div>
         </div>
@@ -2094,19 +2106,19 @@ function ExpandedDrawer({
           label={localizeUi("ui.lorebooks.expandeddrawer.locked")}
           value={form.locked ?? false}
           onChange={(v) => update({ locked: v })}
-          tooltip="Prevents the Lorebook Keeper agent from modifying this entry."
+          tooltip={localizeUi("ui.lorebooks.lorebookentryrow.lockedTooltip")}
         />
         <ToggleButton
           label={localizeUi("ui.lorebooks.expandeddrawer.recursion")}
           value={!(form.preventRecursion ?? true)}
           onChange={(v) => update({ preventRecursion: !v })}
-          tooltip="When enabled, this entry's content can trigger additional entries during recursive scanning. Keep this off unless this entry should chain lore."
+          tooltip={localizeUi("ui.lorebooks.lorebookentryrow.recursionTooltip")}
         />
         <ToggleButton
           label={localizeUi("ui.lorebooks.expandeddrawer.noVector")}
           value={form.excludeFromVectorization ?? false}
           onChange={(v) => update({ excludeFromVectorization: v })}
-          tooltip="When enabled, bulk vectorization skips this entry and removes any stored embedding."
+          tooltip={localizeUi("ui.lorebooks.lorebookentryrow.noVectorTooltip")}
         />
       </div>
 

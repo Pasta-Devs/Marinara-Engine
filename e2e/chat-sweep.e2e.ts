@@ -374,7 +374,7 @@ test("Roleplay scene controls keep readable Chroma surfaces over chat text", asy
       }
       await discard.click();
       await expect(bar.getByText("Discard scene?", { exact: true })).toBeVisible();
-      await bar.getByRole("button", { name: "No", exact: true }).click();
+      await bar.getByRole("button", { name: "Keep scene", exact: true }).click();
       await expect(discard).toBeVisible();
       await convert.click();
       const confirmation = page.getByRole("dialog", {

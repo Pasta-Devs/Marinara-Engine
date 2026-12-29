@@ -422,6 +422,33 @@ const CHECKS: Record<string, Record<string, Check>> = {
   "update-checkout": {
     UPDATE_REMOTE: repeated,
     UPDATE_CHANNELS: repeated,
+    // A phone follows no branch: the two built-in channels, and no list read from GitHub.
+    getUpdateChannels: async (value) =>
+      assert.deepEqual(
+        (value() as Array<{ id: string }>).map((channel) => channel.id),
+        ["stable", "staging"],
+      ),
+    refreshUpdateChannels: async (value) => {
+      const realFetch = globalThis.fetch;
+      let reads = 0;
+      globalThis.fetch = (async () => {
+        reads += 1;
+        throw new Error("no network in this regression");
+      }) as typeof fetch;
+      try {
+        assert.deepEqual(
+          ((await value()) as Array<{ id: string }>).map((channel) => channel.id),
+          ["stable", "staging"],
+        );
+      } finally {
+        globalThis.fetch = realFetch;
+      }
+      assert.equal(reads, 0, "a phone reads no list of channels from GitHub");
+    },
+    findUpdateChannel: async (value) => {
+      assert.equal((value("staging") as { id: string } | null)?.id, "staging");
+      assert.equal(value("overhaul"), null);
+    },
     DEFAULT_PNPM_DESCRIPTOR: repeated,
     STALE_SOURCE_CLEAN_PATHS: repeated,
     // This regression runs in a git checkout, which the computer's version would read.

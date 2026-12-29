@@ -73,7 +73,7 @@ test("a bow asks how it is used, and a volley shoots two arrows", async ({ page,
       (r) =>
         r.url().endsWith("/api/game/combat/director/command") && r.request().postDataJSON().command.type === "ruleset",
     );
-    await page.getByRole("button", { name: "Confirm 1" }).click();
+    await page.getByRole("button", { name: "Use on 1 target" }).click();
     const loosed = await response;
     expect(loosed.ok(), await loosed.text()).toBeTruthy();
     expect(loosed.request().postDataJSON().command.mode).toBe("volley");

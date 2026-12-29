@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 // Every localizeUi("…") reference must resolve to a key in en.json.
@@ -62,3 +63,49 @@ const fixed = [...KNOWN_MISSING].filter((key) => !missing.has(key));
 assert.equal(fixed.length, 0, `These keys resolve now — remove them from KNOWN_MISSING:\n${fixed.join("\n")}`);
 
 process.stdout.write(`Localization key-reference regression passed (${missing.size} known-missing, none new).\n`);
+
+// Hooks and helpers show toasts and dialogs too: localization:ui-check must fail on a literal there, in the options as
+// well as in the message, and must leave translated text, values and names alone.
+const sampleDir = mkdtempSync(join(tmpdir(), "marinara-ui-text-"));
+try {
+  const runCheck = (source: string) => {
+    const sample = join(sampleDir, "sample.ts");
+    writeFileSync(sample, source);
+    const run = spawnSync(
+      process.execPath,
+      [join(repoRoot, "scripts/migrate-static-jsx-localization.mjs"), "--check", "--notices", sample],
+      { encoding: "utf8" },
+    );
+    const { skippedCandidates } = JSON.parse(run.stdout) as { skippedCandidates: { message: string }[] };
+    return { failed: run.status !== 0, texts: skippedCandidates.map((candidate) => candidate.message) };
+  };
+
+  const literal = runCheck(`
+    toast("Bare toast");
+    toast.loading(done ? "Ternary" : t("some.key"));
+    toast.error(getErrorMessage(error, "Fallback"), { description: "Details", action: { label: "Try again" } });
+    showConfirmDialog({ title: name ?? "No name", message: \`Delete \${name}?\`, confirmLabel: t("k"), cancelLabel: "Keep" });
+    showChoiceDialog({ title, choices: items.map((item) => ({ key: item.id, label: "Choice" })) });
+  `);
+  assert.equal(literal.failed, true, "literal toast and dialog texts fail the check");
+  assert.deepEqual(literal.texts.sort(), [
+    "Bare toast",
+    "Choice",
+    "Delete {{value1}}?",
+    "Details",
+    "Fallback",
+    "Keep",
+    "No name",
+    "Ternary",
+    "Try again",
+  ]);
+
+  const translated = runCheck(`
+    toast(\`\${icon} \${name}\`, { id: "saved-toast", icon: "star" });
+    toast.error(t("some.key", { name: "value" }), { action: { label: translate("k"), onClick: () => { open({ title: "id" }); } } });
+    showConfirmDialog({ title: t("a"), message, confirmLabel: t("b"), tone: "destructive" });
+  `);
+  assert.deepEqual(translated, { failed: false, texts: [] }, "translated texts pass the check");
+} finally {
+  rmSync(sampleDir, { recursive: true, force: true });
+}

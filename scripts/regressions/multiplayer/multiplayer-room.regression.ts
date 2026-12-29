@@ -38,6 +38,7 @@ import {
   createChatsStorage,
   withChatMetadataPatchQueue,
 } from "../../../packages/server/src/services/storage/chats.storage.js";
+import { prepareUserRoleplayCommands } from "../../../packages/server/src/services/generation/roleplay-commands.js";
 import { createCharactersStorage } from "../../../packages/server/src/services/storage/characters.storage.js";
 import { newId } from "../../../packages/server/src/utils/id-generator.js";
 import { sendSseEvent, endGenerationOutput } from "../../../packages/server/src/routes/generate/sse.js";
@@ -1155,6 +1156,30 @@ try {
     }).messages.length,
     0,
   );
+  // A guest reads a mask's phrase; its truth is in no part of what the room sends.
+  const maskedRow = {
+    id: "masked_12345",
+    role: "assistant",
+    characterId: null,
+    ...prepareUserRoleplayCommands({
+      content: '[mask: show="A tall guest" truth="KING OREN"] waits.',
+      extra: {},
+      metadata: { roleplayCommandsEnabled: true, roleplayCommandToggles: { mask: true } },
+      characters: [],
+    }),
+    createdAt: new Date().toISOString(),
+  };
+  assert.ok(JSON.stringify(maskedRow.extra).includes("KING OREN"));
+  const maskedView = JSON.stringify(
+    projectRoomSnapshot({
+      room: next,
+      chat: { name: "Roleplay", mode: "roleplay" },
+      selfId: guestPlayer.id,
+      connected: new Set(),
+      messages: [maskedRow],
+    }),
+  );
+  assert.ok(maskedView.includes("A tall guest waits.") && !maskedView.includes("KING OREN"), maskedView);
   await store.stop();
   await assert.rejects(
     store.action(guestPlayer.id, action(1, { type: "pass", roundId: next.round!.id, submissionRevision: 0 })),

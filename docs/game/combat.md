@@ -22,7 +22,7 @@ You choose between Turn-Based, Tactical and Narrated with **Combat Preference** 
 
 You do not start combat yourself. The GM starts a fight when the story calls for one, such as when you provoke an enemy or walk into an ambush. In a Turn-Based or Tactical game, a full battle screen then opens over the narration, built from what is happening in the story: your party, the enemies, their stats and any special rules.
 
-The screen shows your party on one side and the enemies on the other. Each fighter has a health bar (HP, hit points) and, if they use skills, a magic bar (MP, magic points). The top shows **Next:** and the name of whoever acts next, and **Round** with the round number.
+The screen shows your party on one side and the enemies on the other. Each fighter has a health bar (HP, hit points) and, if they use skills, a magic bar (MP, magic points). The screen also shows who acts next and the **Round** number.
 
 How a fight is decided depends on the game's character system. Every new game plays on **MRPG** classes: each fighter fights with their class's stats, skills and gear (see [Battles in an MRPG game](#battles-in-an-mrpg-game)). A **Legacy** game, made before MRPG classes, uses the older Attack and Defense rules in [Reference: Legacy games](#reference-legacy-games). The screens and buttons below are the same for both.
 
@@ -32,7 +32,7 @@ To cut in while the GM is writing, see [Interrupt the GM](getting-started.md#int
 
 ## Play a Turn-Based battle
 
-A Turn-Based battle has no board. All party members take part. You choose the action for one character, the first living party member. The other companions act on their own.
+A Turn-Based battle has no board. All party members take part. You choose the action for one character, the first living party member. The other companions act on their own, unless you turned off **Companions fight on their own** when you set up the game, or set them to **Player** under **Party control and combat styles**.
 
 On your turn, pick one action:
 
@@ -40,9 +40,9 @@ On your turn, pick one action:
 | --- | --- |
 | **Attack** | Strikes one enemy with a basic attack. |
 | **Skills** | Uses a special ability. Skills can cost MP. Some heal an ally, some hit an enemy, some apply a buff or debuff. |
-| **Special** | Type a free-form action in your own words, then press **Ask GM**, for example "I kick sand into the Ruin Guard's cracked lens." The GM decides what happens. |
+| **Special** | Only in games made before version 2.5.0. Type a free-form action in your own words, then press **Ask GM**, for example "I kick sand into the Ruin Guard's cracked lens." The GM decides what happens. |
 | **Defend** | Raises your Defense for the rest of the round, so you take less damage. |
-| **Items** | Uses an item from your bag. **Full inventory** opens your full item list. |
+| **Items** | Uses an item from your bag. |
 | **Flee** | Leaves the fight at once. It always works and ends combat immediately. |
 
 After you choose, the round plays out. Results appear as floating damage numbers, changing health bars and lines in **Combat Log**. A **Victory!** banner appears when you win and a **Defeat...** banner if your party falls.
@@ -69,19 +69,19 @@ To change how many attacks are narrated, open **Chat Settings**, expand **Combat
 | **Key moments: crits, knockouts, reactions** | Asks the model only for critical hits, knockouts, elemental reactions and super-effective hits. Other attacks get Marinara's own lines. |
 | **Off: plain battle log** | Shows the plain battle log. |
 
-Tactical battles do not use battle narration.
+Tactical battles on Marinara's own rules do not use battle narration. Fights on a ruleset do, with or without a battlefield.
 
 ## Play a Tactical battle
 
 Tactical combat places your party and the enemies on a grid battlefield. Each square is a tile, such as **Plains** or **Forest**.
 
-1. When it is your turn (**Player Phase**, or a unit's name shows "'s turn"), click one of your units on the grid. Its movement range shows on the board.
+1. When it is your turn (**Player Phase**, or a unit's name shows "'s turn"), click your unit on the grid. Its movement range shows on the board. In the party-first turn order, first pick who acts below the board, for example **Begin Mira’s turn**.
 2. Click a destination tile, then click **Confirm Move**. Click **Reset Move** to pick again.
-3. After moving, the board says "Already moved — choose an action." Choose **Attack**, **Defend** or **Item**. **Flee** is also here.
-4. For **Attack**, the board says **Select an enemy**. Click one. The attack forecast shows the expected result. Click **Confirm** to commit. **← Back** goes back one step.
+3. After moving, the board says "Already moved — choose an action." Choose **Attack**, **Skills**, **Item**, **Defend** or **Wait**. **Attack** shows only with a target in range. **Flee** is at the top, beside **End Turn**, and asks you to confirm.
+4. For **Attack**, the board says **Select a target**. Click an enemy. The attack forecast shows the expected result. Click **Attack** there to commit. **← Back** goes back one step.
 5. Click **End Turn** when you are done. In the party-first turn order, the **Enemy Phase** then plays.
 
-If the board shows **Resolving…**, wait a moment. **Restart** restarts the battle from the beginning on the same battlefield, after you confirm.
+If the board shows **Resolving…**, wait a moment. In games made before version 2.5.0, **Restart** restarts the battle from the beginning on the same battlefield, after you confirm.
 
 Who acts when depends on **Turn order**. See [Turn order](#turn-order). Boards and terrain rules are in [Tactical battles and terrain](#tactical-battles-and-terrain).
 
@@ -153,7 +153,7 @@ To turn QTEs off, for screen-reader or untimed play, turn off **Quick Time Event
 
 ## Combat on a phone
 
-On a phone, the action buttons stick to the bottom of the screen. Panels that do not fit move into a slide-up drawer with four tabs: **Party** (members and health), **Boss Mechanics** (the fight's special rules), **Dialogue** (battle lines spoken by fighters) and **Combat Log** (the round-by-round record). Tap a tab to open its drawer. Tap outside the drawer or its close button to close it.
+On a phone, the action buttons stick to the bottom of the screen. Panels that do not fit move into a slide-up drawer with up to four tabs: **Party** (members and health), **Mech** (the fight's special rules, when it has any), **Cues** (battle lines spoken by fighters, when there are any) and **Log** (the round-by-round record). Tap a tab to open its drawer. Tap outside the drawer or its close button to close it.
 
 ## Reference: Legacy games
 

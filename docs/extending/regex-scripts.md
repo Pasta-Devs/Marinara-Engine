@@ -25,7 +25,7 @@ Your global scripts live on the **Regexes** tab of the **Presets** panel.
 <a id="creating-a-regex-script"></a>
 
 1. Open **Presets → Regexes** from the top bar.
-2. Click **Create regex**. The full editor opens.
+2. Click **Add**. The full editor opens.
 3. Type a name at the top. A new script is named "New Regex Script".
 4. In **Find Pattern (Regex)**, type `\*([^*]+)\*` (see [Editor fields](#editor-fields)).
 5. In **Replace With**, type `$1`.
@@ -54,11 +54,11 @@ Folders group scripts without changing when they run. Click **Execution order** 
 
 ### Change several scripts at once
 
-1. Click **Select regex scripts**.
+1. Open **More actions** (**…**) next to the search box and choose **Select regex scripts**.
 2. Check the scripts you want to change.
-3. Click **Enable selected**, **Disable selected** or **Move to folder**. You can also export or delete the selection.
+3. Click **Enable**, **Disable** or **Move**. You can also export or delete the selection.
 
-**Enable selected** changes the individual switches. Resume a paused folder before its enabled scripts can run again.
+**Enable** changes the individual switches. Resume a paused folder before its enabled scripts can run again.
 
 ## Editor fields
 
@@ -186,14 +186,14 @@ Marinara reads regex scripts bundled in a SillyTavern character card. When you i
 - **Character only** (default): the scripts stay scoped to that character.
 - **Global**: the scripts go to **Presets → Regexes** and can run across chats.
 
-The choice appears in the single-character import dialog and in the bulk **Import from SillyTavern Folder** flow. Scripts with an empty pattern or one that fails the safety check are skipped. To import a plain JSON file of scripts, use **Import regexes from JSON** in **Regexes**. See [Importing from SillyTavern](../data/importing-from-sillytavern.md).
+The choice appears in the single-character import dialog and in the bulk **Import from SillyTavern Folder** flow. Scripts with an empty pattern or one that fails the safety check are skipped. To import a plain JSON file of scripts, click **Import / Export** in **Regexes**, then **Import**. See [Importing from SillyTavern](../data/importing-from-sillytavern.md).
 
-**Export regexes to JSON** saves all global scripts to one file. Use **Export** while selecting scripts to save only those scripts. A regex JSON export keeps individual script settings. Use **Export Profile** with **Marinara Native** to keep folder membership and pause settings too. See [Export a profile](../data/backup-and-restore.md#export-a-profile). Scripts imported from regex JSON appear at the top level. Move them into a folder after importing.
+**Export regexes to JSON** in **More actions** (**…**) saves all global scripts to one file. To save only some, click **Import / Export**, then **Export**, or use **Export** while selecting scripts. A regex JSON export keeps individual script settings. Use **Export Profile** with **Marinara Native** to keep folder membership and pause settings too. See [Export a profile](../data/backup-and-restore.md#export-a-profile). Scripts imported from regex JSON appear at the top level. Move them into a folder after importing.
 
 ### Replace a regex pack
 
-1. In **Presets → Regexes**, choose **Select regex scripts**.
-2. Check the old pack's entries. **Select all regex scripts** selects the whole library, including scripts in collapsed folders.
+1. In **Presets → Regexes**, open **More actions** (**…**) and choose **Select regex scripts**.
+2. Check the old pack's entries. **Select all** selects the whole library, including scripts in collapsed folders.
 3. Click **Delete** in the action bar. Marinara asks you to confirm. To keep a copy first, click **Export** before deleting.
 4. Import the updated pack.
 5. If you use a folder for the pack, move the new scripts into it.
@@ -217,7 +217,7 @@ If you see this message, make the pattern shorter and simpler. Avoid these shape
 
 A single repeat like `a+` or `(a+)`, or one broad wildcard such as a single `.*`, is fine.
 
-Even a safe pattern has a time limit per replacement on a long message. If a script takes too long on one message, the app skips that script for that message only. The script stays on and tries again on the next message. Test a new pattern in **Live Test** on short sample text first.
+When a script changes the text the model receives, even a safe pattern has a time limit on a long message. If a script takes too long on one message, the app skips that script for that message only. The script stays on and tries again on the next message. Test a new pattern in **Live Test** on short sample text first.
 
 ## Older scripts and messages
 

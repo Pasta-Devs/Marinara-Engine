@@ -212,14 +212,14 @@ Professor Mari can draft Personal Extensions for you. They stay off until you re
 - **Built-in Local Model:** a small model Marinara downloads and runs on your own machine for helper jobs such as trackers, lorebook search, and call transcription. No API key needed.
 - **Images:** cloud services such as OpenAI, NovelAI, Stability AI, OpenRouter, and fal.ai, your ChatGPT login, free Pollinations and Stable Horde, and local ComfyUI, SD Web UI, SwarmUI, and Draw Things.
 - **Video:** Google AI Studio (Gemini Omni and Veo), xAI Imagine, OpenRouter, NanoGPT, Atlas Cloud, Seedance 2.0, and local ComfyUI or SwarmUI workflows.
-- **Voice and audio:** text-to-speech through OpenAI-compatible servers, ElevenLabs, PocketTTS, or xAI Voice, plus optional ElevenLabs sound effects and music in Game Mode.
-- **Decision models:** an optional fast model that answers yes-or-no questions about the story, so agents, lorebook entries, and prompt sections switch on only when they should. Use a local model, a hosted TypeSafe or OpenRouter connection, or a server you run.
+- **Voice and audio:** text-to-speech through the built-in voices, OpenAI-compatible servers, ElevenLabs, PocketTTS, or xAI Voice, plus optional sound effects and music in Game Mode from ElevenLabs, SunoAPI, or your own server.
+- **Decision models:** an optional fast model that answers yes-or-no questions about the story, so agents, lorebook entries, and prompt sections switch on only when they should. Use a local model, a hosted TypeSafe, OpenRouter, NanoGPT, or Google Gemini connection, or a server you run.
 
 Change a chat's model right from the **Connections** menu by the chat input: search the list or type a model ID, and star models to add them to **Starred**. A pick there changes only that chat. Each chat can use its own model or pick from **Shuffle**, and API keys are encrypted at rest with AES-256. See [Supported AI Providers](docs/connections/providers-reference.md) and [Decision Models](docs/connections/decision-models.md).
 
 ### Export & Data
 
-Export a chat as JSONL, plain text, Markdown, or a styled HTML story, or download several chats at once as a zip of JSONL files. Fully local file-native storage — all data stays on your machine. No account required.
+Export a chat as JSONL, plain text, Markdown, or a styled HTML story, or download several chats at once as a zip of JSONL files. Fully local file-native storage — your data is saved on your own machine. No account required.
 
 ---
 

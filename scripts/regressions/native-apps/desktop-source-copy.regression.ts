@@ -739,6 +739,7 @@ await installAndBuild(${JSON.stringify(places)}, { program: process.execPath, co
         const requests = createServerRequests(
           {
             sourceMode: async () => mode as never,
+            channelMode: async () => ({ sourceModeRefused: () => null }) as never,
             ask: ({ detail, byItself }) =>
               new Promise((press) => void questions.push({ detail, byItself, press: (accept) => press(accept) })),
             busy: () => shell.busy,

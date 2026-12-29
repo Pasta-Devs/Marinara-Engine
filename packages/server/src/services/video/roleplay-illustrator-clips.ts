@@ -9,7 +9,7 @@ import {
 } from "../image/illustrator-references.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
 import { formatVideoAppearanceDetails, videoInstructionsUseAppearance } from "./appearance-reference.js";
-import { resolveChatVideoSetup } from "./chat-video-generation.js";
+import { resolveChatVideoSetup, roleplayVideoFirstFrame } from "./chat-video-generation.js";
 import { resolveSceneVideoConnectionId } from "./chat-video-messages.js";
 import { formatRecentVideoContext } from "./prompt-context.js";
 import { writeRoleplayClipDirection } from "./roleplay-clip-writer.js";
@@ -46,6 +46,16 @@ export async function resolveIllustratorVideoOffer(
       chatMeta.illustratorVideoIncludeCharacterAppearance === true &&
       videoInstructionsUseAppearance(videoConnection.videoPromptInstructions),
   };
+}
+
+/**
+ * Whether the clip Illustrator is offered would start from an avatar or from nothing instead of its new picture. Its
+ * prompt then also makes that clip, which gets none of the picture's reference pictures.
+ */
+export function offeredClipSkipsPicture(offer: unknown, chatMeta: Record<string, unknown>): boolean {
+  if (!offer || typeof offer !== "object") return false;
+  const clipsOnly = (offer as Partial<IllustratorVideoOffer>).clipsOnly === true;
+  return roleplayVideoFirstFrame(chatMeta, true, !clipsOnly) !== "picture";
 }
 
 /**

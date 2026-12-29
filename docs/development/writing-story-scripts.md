@@ -138,7 +138,7 @@ At most 12 entries are told to the Game Master each turn. Entries for people the
 ]
 ```
 
-A script holds up to 600 entries. At most 12 are told a turn, in the script's order, so put the ones that matter most first.
+A script holds up to 600 entries. Each person's entries are picked in the script's order, so put the ones that matter most first.
 
 ### Events
 
@@ -165,7 +165,7 @@ An event happens once, unless it has `"repeat": true` (which `start`, `turn` and
 | `arrive` | While the party is in `place` (a place id) or a place inside it, having come there by starting there, a walk on the overworld, a visit in town, or a place the Game Master names. With `repeat`, again each time it comes back from elsewhere. |
 | `meet` | Once a reply has named `person` (a person id such as `p11-3`, or `p11-e1` for one added by hand) in full. With `repeat`, again for each reply that names them. Only this session's replies are read for names. |
 | `deed` | Once the world has recorded a deed of the party, of kind `deed` and at `place` when given. With `repeat`, again for each reply that records one. |
-| `fight` | When a fight ends in `outcome`: `victory`, `defeat` or `flee`. With `fight` (one of the script's fights), only when that particular fight ended that way. It must be the fight the Game Master's latest reply started, through the story's `fight` action or by the Game Master triggering a `gm` event. |
+| `fight`  | When a fight ends in `outcome`: `victory`, `defeat` or `flee`. With `fight` (one of the script's fights), only when that particular fight ended that way. It must be the fight the Game Master's latest reply started, through the story's `fight` action or by the Game Master triggering a `gm` event. A Narrated battle reports no outcome, so it fires none.                                                                                                                   |
 | `leave` | When the party leaves `place` (a place id) and every place inside it: by a walk, a visit, a place the Game Master names or the story's `move`, in the latest reply or this turn. With `repeat`, again each time it leaves. |
 | `broke` | When a fight broke the prop named `prop` (the name is matched ignoring case). Only a prop painted on one of the world's battlefields can be named. |
 | `flags` | When its conditions hold. With `repeat`, again each time they come true after being false. |
@@ -190,7 +190,7 @@ A repeating `meet` event whose own scene names that person, or a repeating `deed
 | `{ "show": "<flag>" }` | Shows a hidden quest objective in the journal. |
 | `{ "world": { "deed": "<kind>", "group": "...", "with": "...", "place": "<place id>", "who": "..." } }` | Records a deed in the world. It is handled the same way as a deed the Game Master records. |
 | `{ "give": { "item": "<catalog/entry or a name>", "count": 1, "who": "...", "summary": "..." } }` | Gives an item: one of the game's ruleset items by its id, or any other by its name (with `summary` saying what it is), into the player's bag or the party member `who` names. It is added the same way as an item the Game Master gives, so the inventory's rules apply. An id the game's ruleset does not offer is refused, with the reason in the reply. |
-| `{ "fight": "<fight id>" }` | Starts one of the script's fights. The Game Master is told to lead into it, and the fight that follows has the story's opponents. |
+| `{ "fight": "<fight id>" }`                                                                                   | Starts one of the script's fights. The Game Master is told to lead into it, and the fight that follows has the story's opponents. In a game with Narrated battles, the Game Master tells the fight with those opponents in the story.                                                                                                                                                                                 |
 | `{ "move": "<place id>" }` | Puts the party at a place of the world, as a walk would; an `arrive` event it triggers happens on the same turn. |
 | `{ "ending": "<ending id>" }` | Ends the game with one of the script's endings: its scene plays, the Game Master closes on its epilogue, and the player is shown the ending and offered to end the session. Nothing in the story happens after it. |
 | `{ "music": "<track id>" }` or `{ "music": null }` | Cues one of its Experience's tracks over the place's music, until another cue. `null` returns to the place's music. The track must be one of the map pack's `music`. |
@@ -213,7 +213,7 @@ The Engine records which actions ran when the event was triggered. A `gm` event'
 
 A companion is a person of the pack's people file marked as one (see the map pack's people in [optional agent packages](optional-agent-packages.md)).
 
-Of the `rest`, `travel` and `idle` events that could happen on one turn, only one does: the one with the highest `priority` (a whole number from -100 to 100, 0 when left out; the first in the script on a tie). A companion's campfire talk, a pair of companions bickering on the road, or a companion coming to the player in a quiet hour then never pile up. With a `party` condition, such a scene happens only while those companions travel with the party. 
+Of the `rest`, `travel` and `idle` events that could happen on one turn, only one does: the one with the highest `priority` (a whole number from -100 to 100, 0 when left out; the first in the script on a tie). A companion's campfire talk, a pair of companions bickering on the road, or a companion coming to the player in a quiet hour then never pile up. With a `party` condition, such a scene happens only while those companions travel with the party.
 
 ### Exposures
 

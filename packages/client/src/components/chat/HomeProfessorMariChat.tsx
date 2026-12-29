@@ -246,6 +246,7 @@ import { useMariComposerFileReads, useMariComposerFiles } from "./mari/use-mari-
 import { MariOmnibarHeaderChrome } from "./mari/MariOmnibarHeaderChrome";
 import { COARSE_POINTER_QUERY, NARROW_PHONE_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 import { pickFiles } from "../../lib/pick-files";
+import { translate } from "../../localization/i18n";
 
 // #10090: her pane's mount asks for her status from two effects in one effect flush, and each answer re-rendered her
 // whole window mid-reveal. Identical reads started in the same task share one request (their updates then land in one
@@ -814,13 +815,15 @@ export function HomeProfessorMariChat({
       ...languageConnections,
       {
         id: LOCAL_SIDECAR_CONNECTION_ID,
-        name: sidecarModelDisplayName ? `Built-in model (${sidecarModelDisplayName})` : "Built-in model",
+        name: sidecarModelDisplayName
+          ? t("ui.chat.homeprofessormarichat.builtInModelNamed", { model: sidecarModelDisplayName })
+          : t("connections.add.device.builtIn"),
         model: sidecarModelDisplayName ?? "local-sidecar",
         provider: "local_sidecar",
         isDefault: languageConnections.length === 0,
       },
     ];
-  }, [languageConnections, sidecarModelDisplayName, sidecarModelDownloaded]);
+  }, [languageConnections, sidecarModelDisplayName, sidecarModelDownloaded, t]);
   // Never turn Main or the first available provider into an explicit Mari choice.
   const storedConnectionId = selectedConnectionId ?? featureModels?.mariConnectionId ?? null;
   const effectiveConnection = connectionOptions.find((connection) => connection.id === storedConnectionId) ?? null;
@@ -1517,7 +1520,10 @@ export function HomeProfessorMariChat({
     if (!pageActive) return;
     const status = followProfessorMariWorkspaceStatus(qc, refreshWorkspaceStatus);
     status.read().catch((error) => {
-      setWorkspaceStatus((current) => current && { ...current, error: "Workspace status unavailable" });
+      setWorkspaceStatus(
+        (current) =>
+          current && { ...current, error: translate("ui.chat.homeprofessormarichat.workspaceStatusUnavailable") },
+      );
       reportWorkspaceToolsIssue(
         error,
         localizeUi("ui.chat.homeprofessormarichat.workspaceImportsAndChangesMayNotShowLiveProgress"),
@@ -1578,7 +1584,7 @@ export function HomeProfessorMariChat({
   useEffect(() => {
     void loadSkills().catch((error) => {
       console.error("[Professor Mari] Failed to load skills", error);
-      setSkillsDiagnostics(["Professor Mari skills unavailable"]);
+      setSkillsDiagnostics([translate("ui.chat.homeprofessormarichat.professorMariSkillsUnavailable")]);
       reportWorkspaceToolsIssue(error);
     });
   }, [loadSkills, reportWorkspaceToolsIssue]);
@@ -1662,7 +1668,7 @@ export function HomeProfessorMariChat({
     const notification = {
       allowWhenFocused: uiState.notificationsWhenFocused,
       characterName: "Professor Mari",
-      title: "Professor Mari needs your approval",
+      title: translate("ui.chat.homeprofessormarichat.professorMariNeedsYourApproval"),
       tag: "marinara-mari-approval",
     };
     void showLocalMessageNotification({ ...notification, enabled: uiState.generationBrowserNotifications });

@@ -156,7 +156,8 @@ The lite image is a smaller download built on Wolfi, a minimal Linux base for co
 | Built-in model | You cannot run an AI model on your own hardware. |
 | Local embedding model | No on-device text embeddings. |
 | Memory Recall (semantic search) | It depends on the local embedding model. |
-| Local Whisper voice input | No speech-to-text for Conversation calls. |
+| Local Whisper voice input | No local speech-to-text. You can use your own speech-to-text server. |
+| Built-in voices | Reading aloud needs a voice service or your own speech server. |
 | Avatar mood reader | 2D and 3D Avatars pick faces from a word list, not from the small local emotion model. |
 
 Everything else works: chat, roleplay, Game Mode, agents, lorebooks, characters and remote AI services. For AI features you must add an account for an outside service. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
@@ -168,7 +169,7 @@ docker run -d --name marinara-lite \
   ghcr.io/pasta-devs/marinara-engine:lite
 ```
 
-Some older lite images crash on a Raspberry Pi 4 and similar ARM computers with a `SIGILL` error (an illegal-instruction error) during outgoing AI calls. On those devices, use the regular `latest` image. See [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md) for current details.
+The lite image crashes on a Raspberry Pi 4 and similar ARM computers with a `SIGILL` error (an illegal-instruction error) during outgoing AI calls. On those devices, use the regular `latest` image. See [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md) for current details.
 
 ## Podman
 

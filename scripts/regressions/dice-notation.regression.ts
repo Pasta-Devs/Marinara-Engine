@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import "./fixtures/english-ui.js";
 import {
   clampParsedDiceToLimits,
   isDiceNotation,

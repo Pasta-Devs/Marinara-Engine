@@ -10,6 +10,7 @@
 import { useMutation } from "@tanstack/react-query";
 import type { SceneAnalysis, SceneAnalysisRequest } from "@marinara-engine/shared";
 import { useUIStore } from "../stores/ui.store";
+import { translate } from "../localization/i18n";
 
 type AnalyzeSceneInput = Omit<SceneAnalysisRequest, "debugMode"> & {
   /** When provided, uses a regular connection instead of sidecar. */
@@ -44,7 +45,7 @@ async function analyzeScene(input: AnalyzeSceneInput): Promise<SceneAnalysis> {
       throw new Error(body.error ?? `scene-wrap failed: ${raw.status}`);
     }
     const res = await raw.json();
-    if (!res.result) throw new Error("Scene wrap-up returned no result");
+    if (!res.result) throw new Error(translate("game.sceneAnalysis.noResult"));
     return res.result;
   }
 
@@ -61,7 +62,7 @@ async function analyzeScene(input: AnalyzeSceneInput): Promise<SceneAnalysis> {
     }),
   });
   if (!res.ok) {
-    throw new Error(`Scene analysis failed: ${res.status}`);
+    throw new Error(translate("game.sceneAnalysis.failed", { status: res.status }));
   }
   const data = await res.json();
   return data.result;

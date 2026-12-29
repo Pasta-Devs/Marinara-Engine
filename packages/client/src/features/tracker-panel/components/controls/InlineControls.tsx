@@ -86,7 +86,7 @@ export function FittedText({
 export function InlineEdit({
   value,
   onSave,
-  placeholder = "Empty",
+  placeholder: givenPlaceholder,
   className,
   style,
   title,
@@ -136,6 +136,7 @@ export function InlineEdit({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const currentValue = value === null || value === undefined ? "" : String(value);
+  const placeholder = givenPlaceholder ?? localizeUi("editor.status.empty");
   const previewText = currentValue || placeholder;
   const multilinePreviewLineCount = previewLineCount ?? (threeLinePreview ? 3 : twoLinePreview ? 2 : undefined);
   const useFittedPreview = fitPreview && !fullPreview && !multilinePreviewLineCount;

@@ -222,7 +222,7 @@ export function collectMariReferencedResources(tools: readonly MariToolCallLike[
 }
 
 /**
- * Settings she names in bold, by their exact label ("turn on **Hide chat Help button**"), as cards that
+ * Settings she names in bold, by their exact label ("turn off **Chat Help button**"), as cards that
  * open that setting. Only bold names count, so a passing word such as "language" never becomes a card.
  */
 export function findMariSettingReferences(

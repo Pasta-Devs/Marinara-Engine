@@ -60,6 +60,7 @@ export * from "./types/video-generation-defaults.js";
 export * from "./types/video-generation-settings.js";
 export * from "./types/image-style-profile.js";
 export * from "./types/professor-mari-workspace.js";
+export * from "./types/desktop-channel.js";
 export * from "./types/source-mode.js";
 export * from "./mari-doc-sources.js";
 export * from "./types/achievement.js";

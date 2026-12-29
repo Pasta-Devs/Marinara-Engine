@@ -43,7 +43,10 @@ export function QuestBoard({
         icon={<Target size="0.6875rem" />}
         title={localizeUi("ui.trackerPanel.questboard.questBoard")}
         badge={`${completedQuests}/${quests.length}`}
-        badgeTitle={`${completedQuests} done, ${activeQuests} active`}
+        badgeTitle={localizeUi("ui.trackerPanel.questboard.doneAndActive", {
+          done: completedQuests,
+          active: activeQuests,
+        })}
         action={action}
         addAction={
           addMode ? (

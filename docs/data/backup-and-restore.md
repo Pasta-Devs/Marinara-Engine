@@ -160,7 +160,7 @@ Use this only if **Import Profile** cannot be used. The `.zip` has one folder in
 
 Keep the `.encryption-key` file with the `storage` folder, or the saved API keys cannot be read. A backup from the iPhone or iPad app has no such file, so enter your API keys again.
 
-The **Existing backups** list in **Backup & Restore** is normally empty. You do not need it.
+The **Existing backups** list in **Backup & Restore** shows the backup folders that **Save a backup first** made when you [cleared data](clearing-data.md). Marinara keeps them until you delete them there.
 
 ## Related guides
 

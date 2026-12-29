@@ -79,6 +79,7 @@ import {
 } from "../../hooks/use-capability-packages";
 import { useReducedAmbientEffects } from "../../hooks/use-reduced-ambient-effects";
 import { useUpdateChannel } from "../../hooks/use-update-channel";
+import { useDesktopChannel } from "../../hooks/use-desktop-channel";
 import { achievementKeys, trackAchievementEvent } from "../../hooks/use-achievements";
 import { api, ApiError } from "../../lib/api-client";
 import { showConfirmDialog } from "../../lib/app-dialogs";
@@ -920,10 +921,20 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
       (c) => isChatProvider(c.provider) && !!c.model,
     );
   const installedChannel = useUpdateChannel();
-  const versionLabel = t(
-    installedChannel.data?.channel === "staging" ? "home.browser.stagingVersion" : "home.browser.version",
-    { version: APP_VERSION },
-  );
+  // The desktop app's Engine can run a release channel's copy, which the install itself does not know of.
+  const desktopChannel = useDesktopChannel();
+  const desktopRunning = desktopChannel?.running ? desktopChannel.channel : null;
+  const installedChannelId = desktopRunning?.id ?? installedChannel.data?.channel;
+  // A channel other than the built-in two (release-channels.json) shows its own name.
+  const listedChannel =
+    installedChannelId && installedChannelId !== "stable" && installedChannelId !== "staging"
+      ? (desktopRunning ?? installedChannel.data?.channels?.find((channel) => channel.id === installedChannelId))
+      : undefined;
+  const versionLabel = listedChannel
+    ? t("home.browser.channelVersion", { version: APP_VERSION, channel: listedChannel.label })
+    : t(installedChannelId === "staging" ? "home.browser.stagingVersion" : "home.browser.version", {
+        version: APP_VERSION,
+      });
   const queryClient = useQueryClient();
   const customWidgetsQuery = useQuery({
     queryKey: homeBrowserKeys.customWidgets,
@@ -949,7 +960,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
           if (!(error instanceof ApiError) || error.status !== 409 || attempt > 0) throw error;
         }
       }
-      throw new Error("Home widget catalog changed repeatedly; try again.");
+      throw new Error(t("ui.chat.homebrowserhub.widgetsChangedElsewhere"));
     },
     onSuccess: (catalog) => queryClient.setQueryData(homeBrowserKeys.customWidgets, catalog),
     onError: () => queryClient.invalidateQueries({ queryKey: homeBrowserKeys.customWidgets }),
@@ -958,7 +969,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     mutationFn: async (updated: HomeCustomWidget) => {
       for (let attempt = 0; attempt < 2; attempt += 1) {
         const catalog = await api.get<HomeCustomWidgetCatalog>(`/app-settings/${HOME_CUSTOM_WIDGETS_SETTINGS_KEY}`);
-        if (!catalog.widgets.some((widget) => widget.id === updated.id)) throw new Error("Widget no longer exists");
+        if (!catalog.widgets.some((widget) => widget.id === updated.id))
+          throw new Error(t("ui.chat.homebrowserhub.widgetNoLongerExists"));
         try {
           return await api.put<HomeCustomWidgetCatalog>(`/app-settings/${HOME_CUSTOM_WIDGETS_SETTINGS_KEY}`, {
             ...catalog,
@@ -970,7 +982,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
           if (!(error instanceof ApiError) || error.status !== 409 || attempt > 0) throw error;
         }
       }
-      throw new Error("Home widget catalog changed repeatedly; try again.");
+      throw new Error(t("ui.chat.homebrowserhub.widgetsChangedElsewhere"));
     },
     onSuccess: (catalog) => queryClient.setQueryData(homeBrowserKeys.customWidgets, catalog),
     onError: () => queryClient.invalidateQueries({ queryKey: homeBrowserKeys.customWidgets }),

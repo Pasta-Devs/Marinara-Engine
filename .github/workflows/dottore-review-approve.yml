@@ -7,7 +7,12 @@ run-name: "${{ github.event.workflow_run.conclusion == 'success' && format('Dott
 # approve that head now. List here the workflows that report the base branch's required checks.
 on:
   workflow_run:
-    workflows: [Pull Request Checks, CodeQL, Owner Approval Review Evaluator]
+    workflows:
+      - Pull Request Checks
+      - Regression Checks
+      - CodeQL
+      - Pull Request Triage
+      - Owner Approval Review Evaluator
     types: [completed]
 
 permissions:

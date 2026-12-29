@@ -50,14 +50,14 @@ More detail:
 - **Chats & Messages** also deletes swipes (several answers kept on one message), memories, agent results, game state and chat images.
 - **Characters** and **Personas** also delete 2D and 3D avatar models.
 - **Presets** also deletes their groups, sections and variables. **Marinara's Universal Preset** stays and becomes the default if another preset was. Your edits to it are replaced by its built-in version.
-- **Connections** also clears text-to-speech and speech-to-text settings, the models you chose for features, and a Tripo API key saved on the **3D Avatars** page.
+- **Connections** also clears text-to-speech and speech-to-text settings, and the models you chose for features.
 - **Automation & Addons** also deletes agent results, agent memory, agent folders and agent Home widgets.
 - **Media & Assets** also deletes the asset list and chat images.
 - Knowledge-source files are files you uploaded for knowledge agents. Synced themes are your custom themes saved in Marinara.
 
 Some categories delete files that their names do not suggest. **Chats & Messages** deletes the whole `gallery` folder, including character and persona gallery images, even if you did not check **Characters** or **Personas**.
 
-Clearing does not touch your other settings, the `backups/` folder or the `.encryption-key` file. It also leaves Personal Extensions, Game Mode assets, custom emoji and stickers, your notification sound, lorebook, preset, agent and account images, and long-term memory files. See [Where Marinara Stores Your Data](where-data-is-stored.md).
+Clearing does not touch your other settings, the `backups/` folder or the `.encryption-key` file. It also leaves Personal Extensions, Game Mode assets, custom emoji and stickers, your notification sound, lorebook, preset, agent and account images, and files kept by installed agents, such as long-term memory and call clips. See [Where Marinara Stores Your Data](where-data-is-stored.md).
 
 ## Professor Mari stays
 

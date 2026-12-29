@@ -113,7 +113,7 @@ Right-click a file or folder on a computer, or use its "..." menu, to see its ac
 
 **New** in the toolbar creates **New folder**, **New text file** or **New markdown file** in the current folder. To act on many files, tick their checkboxes. A bar shows how many are selected, with **Select all**, **Move**, **Copy** and **Delete**. Large folders load in parts. Click **Load more** to see the next part.
 
-Each folder can hold a short note. Click the description text, or the **Add description...** hint, to write one. The five category folders have fixed descriptions.
+Each folder can hold a short note. Click the description text, or the **Add description…** hint, to write one. The five category folders have fixed descriptions.
 
 ### Rescan after outside changes
 

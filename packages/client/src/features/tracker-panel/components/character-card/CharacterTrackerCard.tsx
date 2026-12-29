@@ -103,7 +103,7 @@ function CompactThoughtBubble({
   const { t: localizeUi } = useUiTranslation();
   const lock = useTrackerFieldLock(lockKey);
   if (hidden && !hideMode) return null;
-  const thoughtText = visibleText(value, "Thoughts").replace(/\s+/g, " ");
+  const thoughtText = visibleText(value, localizeUi("ui.trackerPanel.thoughtbubble.thoughts")).replace(/\s+/g, " ");
 
   return (
     <div className="relative z-[1] mt-0.5 w-full max-w-full">
@@ -267,7 +267,10 @@ export function CharacterTrackerCard({
   const addCharacterStat = () => {
     onUpdate({
       ...character,
-      stats: [...characterStats, { name: "New Stat", value: 0, max: 100, color: "var(--primary)" }],
+      stats: [
+        ...characterStats,
+        { name: localizeUi("ui.cards.cardstatssection.newStat"), value: 0, max: 100, color: "var(--primary)" },
+      ],
     });
   };
   const addCustomField = () => {
@@ -303,7 +306,7 @@ export function CharacterTrackerCard({
             className={CHARACTER_REMOVE_BUTTON_CLASS}
             title={localizeUi("ui.trackerPanel.charactertrackercard.removeCharacter")}
             aria-label={localizeUi("ui.trackerPanel.charactertrackercard.removeValue1", {
-              value1: visibleText(character.name, "character"),
+              value1: visibleText(character.name, localizeUi("ui.trackerPanel.charactertrackercard.unnamedCharacter")),
             })}
           >
             <X size="0.6875rem" />
@@ -314,7 +317,9 @@ export function CharacterTrackerCard({
       <CompactCharacterNameplate>
         <InlineEdit
           value={character.name}
-          onSave={(name) => onUpdate({ ...character, name: name || "Character" })}
+          onSave={(name) =>
+            onUpdate({ ...character, name: name || localizeUi("commandCenter.values.lorebookCategory.character") })
+          }
           placeholder={localizeUi("ui.characters.cardlibrarydetailcard.character")}
           className={CHARACTER_NAME_EDIT_CLASS}
           showEditHint={false}
@@ -464,7 +469,7 @@ export function CharacterTrackerCard({
                 value={name}
                 onSave={(nextName) => updateCustomField(name, nextName, rawValue)}
                 placeholder={localizeUi("ui.trackerPanel.charactertrackercard.field")}
-                ariaLabel={`${name} field name`}
+                ariaLabel={localizeUi("ui.trackerPanel.charactertrackercard.fieldName", { name })}
                 className="min-w-0 px-0.5 py-0 font-medium"
                 scrollOnHover
                 locked={isTrackerFieldLocked(
@@ -483,7 +488,7 @@ export function CharacterTrackerCard({
                 value={displayValue}
                 onSave={(nextValue) => updateCustomField(name, name, nextValue)}
                 placeholder={localizeUi("ui.trackerPanel.charactertrackercard.value")}
-                ariaLabel={`${name} value`}
+                ariaLabel={localizeUi("ui.trackerPanel.charactertrackercard.fieldValue", { name })}
                 expandTitle={name}
                 className="min-w-0 px-0.5 py-0"
                 scrollOnHover={!readableCustomFields}

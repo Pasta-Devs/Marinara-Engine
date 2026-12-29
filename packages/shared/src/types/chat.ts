@@ -16,6 +16,7 @@ import type { SpotifySourceType } from "./spotify.js";
 import type {
   RoleplayCommandActivity,
   RoleplayCommandAudience,
+  RoleplayMaskDisplay,
   RoleplayCommandNoticeDisplay,
   RoleplayCommandToggles,
   RoleplayDocument,
@@ -839,6 +840,9 @@ export interface ChatMetadata {
   roleplayCombatAudience?: RoleplayCommandAudience;
   roleplayDocumentAudience?: RoleplayCommandAudience;
   roleplayWhisperAudience?: RoleplayCommandAudience;
+  roleplayMaskAudience?: RoleplayCommandAudience;
+  /** How a [mask] phrase looks in the message. Missing means "hidden". */
+  roleplayMaskDisplay?: RoleplayMaskDisplay;
   roleplaySoundConnectionId?: string | null;
   /** Where a [sound] cue's clip comes from: the Game Assets library only, or the library and then generation. Missing = "library_then_generate". */
   roleplaySoundSource?: RoleplaySoundSource;

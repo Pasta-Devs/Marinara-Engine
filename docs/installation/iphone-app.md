@@ -31,7 +31,7 @@ In some places, iOS asks you to share your age range with the app instead. The a
 
 The next time you open the app, it starts Marinara by itself.
 
-Your chats and characters stay on the iPhone. Only the app can open this Marinara. Safari, another app or another device cannot.
+Your chats and characters are saved on the iPhone. Only the app can open this Marinara. Safari, another app or another device cannot.
 
 If it did not work:
 
@@ -88,7 +88,7 @@ When the app shows a Marinara on another device, that device does the work. Only
 
 When Marinara runs on the iPhone itself, you can turn off two background downloads in **Settings → Advanced → Background Requests**. **Marinara notices** is the hourly download of [warnings from the maintainers](../CONFIGURATION.md#marinara-notices), for example about a security problem. **Background model list refresh** is the daily download of [your online services' model lists](../CONFIGURATION.md#background-model-list-refresh). After you turn the second one on or off, close the app and open it again.
 
-When Marinara runs on the iPhone itself, it asks once for each AI service before your chats go there. The question is **Send your chats to …?** with the name of the service. Tap **Allow** to agree. If you tap **Not now**, nothing is sent there. To change your answer, open **Connections**, tap **⋯** on the account, choose **Edit account** and look under **What this phone sends**. There is no question for a model on your home network. Google Translate and DeepL get the same question when you first translate a message with them. You change that answer in **Chat Settings**, under **Translation**.
+When Marinara runs on the iPhone itself, it asks once for each AI service before your chats go there. The question is, for example, **Send your chats to …?** with the name of the service. Tap **Allow** to agree. If you tap **Not now**, nothing is sent there. To change your answer, open **Connections**, tap **⋯** on the account, choose **Edit account** and look under **What this phone sends**. There is no question for a model on your home network. Google Translate and DeepL get the same question when you first translate a message with them. You change that answer in **Chat Settings**, under **Translation**. Other services that you set up yourself, such as the [Discord mirror](../integrations/discord-mirror.md) or a custom tool's webhook, get no question.
 
 ### Play music from YouTube
 

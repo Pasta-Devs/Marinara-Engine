@@ -6,6 +6,7 @@ import {
   type PersonaCardSnapshot,
 } from "@marinara-engine/shared";
 import { serializeTrackerCardColorConfig } from "../../lib/tracker-card-colors";
+import { translate } from "../../localization/i18n";
 import type { PersonaFormData } from "./persona-card-view";
 
 // What the persona editor reads from its card besides the sections: section status, the version snapshot, the card a
@@ -63,41 +64,45 @@ export function personaSectionStatus(id: string, form: PersonaFormData, localize
 
 export const PERSONA_VERSION_COMPARE_FIELDS: Array<{
   key: keyof PersonaCardSnapshot;
-  label: string;
-  labelKey?: string;
+  labelKey: string;
 }> = [
-  { key: "name", label: "Name" },
-  { key: "creator", label: "Creator" },
-  { key: "creatorNotes", label: "Creator Notes" },
-  { key: "summary", label: "Summary", labelKey: "ui.characters.summary.label" },
-  { key: "mes_example", label: "Example Dialogue", labelKey: "chat.settings.inlineEditor.fields.exampleDialogue" },
-  { key: "description", label: "Description" },
-  { key: "personality", label: "Personality" },
-  { key: "scenario", label: "Scenario" },
-  { key: "backstory", label: "Backstory" },
-  { key: "appearance", label: "Appearance" },
-  { key: "publicFace", label: "Public Face", labelKey: "chat.settings.inlineEditor.fields.publicFace" },
-  { key: "imageAppearance", label: "Image Appearance Override" },
-  { key: "imageAppearanceEnabled", label: "Use Image Appearance Override" },
-  { key: "imageNegativeTags", label: "Negative Image Tags", labelKey: "ui.cards.appearanceImageTags.negativeTags" },
-  { key: "wardrobe", label: "Wardrobe", labelKey: "ui.cards.wardrobe.title" },
-  { key: "characterSheetImageId", label: "Character Sheet" },
-  { key: "useCharacterSheetAsReference", label: "Use Character Sheet as Reference" },
-  { key: "avatarCrop", label: "Avatar Crop" },
-  { key: "nameColor", label: "Name Color" },
-  { key: "dialogueColor", label: "Dialogue Color" },
-  { key: "boxColor", label: "Box Color" },
-  { key: "personaStats", label: "Persona Stats" },
+  { key: "name", labelKey: "editor.avatar.cardChoice.field.name" },
+  { key: "creator", labelKey: "editor.avatar.cardChoice.field.creator" },
+  { key: "creatorNotes", labelKey: "ui.characters.metadatatab.creatorNotes" },
+  { key: "summary", labelKey: "ui.characters.summary.label" },
+  { key: "mes_example", labelKey: "chat.settings.inlineEditor.fields.exampleDialogue" },
+  { key: "description", labelKey: "editor.avatar.cardChoice.field.description" },
+  { key: "personality", labelKey: "editor.avatar.cardChoice.field.personality" },
+  { key: "scenario", labelKey: "editor.avatar.cardChoice.field.scenario" },
+  { key: "backstory", labelKey: "editor.avatar.cardChoice.field.backstory" },
+  { key: "appearance", labelKey: "editor.avatar.cardChoice.field.appearance" },
+  { key: "publicFace", labelKey: "chat.settings.inlineEditor.fields.publicFace" },
+  { key: "imageAppearance", labelKey: "ui.characters.characterversionhistorypanel.field.imageAppearanceOverride" },
+  {
+    key: "imageAppearanceEnabled",
+    labelKey: "ui.characters.characterversionhistorypanel.field.useImageAppearanceOverride",
+  },
+  { key: "imageNegativeTags", labelKey: "ui.cards.appearanceImageTags.negativeTags" },
+  { key: "wardrobe", labelKey: "ui.cards.wardrobe.title" },
+  { key: "characterSheetImageId", labelKey: "ui.characters.charactersheet.title" },
+  {
+    key: "useCharacterSheetAsReference",
+    labelKey: "ui.characters.characterversionhistorypanel.field.useCharacterSheetAsReference",
+  },
+  { key: "avatarCrop", labelKey: "ui.ui.avatarcropwidget.avatarCrop" },
+  { key: "nameColor", labelKey: "ui.characters.characterversionhistorypanel.field.nameColor" },
+  { key: "dialogueColor", labelKey: "ui.characters.characterversionhistorypanel.field.dialogueColor" },
+  { key: "boxColor", labelKey: "ui.characters.characterversionhistorypanel.field.boxColor" },
+  { key: "personaStats", labelKey: "ui.chat.personastatswidget.personaStats" },
   {
     key: "trackerCustomFieldDefaults",
-    label: "Tracker Custom Fields",
     labelKey: "ui.characters.statstab.trackerCustomFields",
   },
-  { key: "tags", label: "Tags" },
-  { key: "nameAliases", label: "Other names", labelKey: "ui.cards.otherNames.label" },
-  { key: "savedStatusOptions", label: "Saved Status Options" },
-  { key: "convoDisplayName", label: "Convo Display Name" },
-  { key: "aboutMe", label: "About Me" },
+  { key: "tags", labelKey: "editor.avatar.cardChoice.field.tags" },
+  { key: "nameAliases", labelKey: "ui.cards.otherNames.label" },
+  { key: "savedStatusOptions", labelKey: "ui.characters.characterversionhistorypanel.field.savedStatusOptions" },
+  { key: "convoDisplayName", labelKey: "ui.characters.convoprofilefields.convoDisplayName" },
+  { key: "aboutMe", labelKey: "ui.characters.convoprofilefields.aboutMe" },
 ];
 
 export function buildCurrentPersonaSnapshot(formData: PersonaFormData): PersonaCardSnapshot {
@@ -167,7 +172,8 @@ export function formatPersonaVersionValue(data: PersonaCardSnapshot, key: keyof 
   // the generic empty-value bail-out: a snapshot written before this field existed
   // has "" here, and that means Off — rendering it blank would make an old version
   // look unchanged against a new one that explicitly stores "false".
-  if (key === "imageAppearanceEnabled") return value === "true" ? "On" : "Off";
+  if (key === "imageAppearanceEnabled")
+    return translate(value === "true" ? "editor.status.on" : "connections.defaults.off");
   if (!value.trim()) return "";
   if (
     key === "avatarCrop" ||

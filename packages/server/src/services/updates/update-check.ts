@@ -12,8 +12,11 @@ import {
   STALE_SOURCE_CLEAN_PATHS,
   UPDATE_CHANNELS,
   UPDATE_REMOTE,
+  findUpdateChannel,
   getCommitsBehind,
   getUpdateChannelForCheckout,
+  getUpdateChannels,
+  refreshUpdateChannels,
   type InstallType,
   type UpdateChannel,
   type UpdateChannelInfo,
@@ -131,7 +134,7 @@ export function getManualGitApplyCommand(
   // would fall through into `git checkout -b` (and everything after it)
   // executed in whatever directory the user happened to be standing in.
   const checkoutCommand =
-    channel.id === "staging"
+    channel.id !== "stable"
       ? `(git show-ref --verify --quiet refs/heads/${channel.branch} && (git checkout ${channel.branch} && git merge --ff-only ${channel.targetRef}) || git checkout -b ${channel.branch} ${channel.targetRef})`
       : `(git merge --ff-only ${channel.targetRef} || git checkout --detach ${channel.targetRef})`;
   // Same scoped cleanup cleanStaleSourceFiles performs, so a manual apply (the
@@ -155,8 +158,8 @@ export function getManualUpdateCommand(
   platform: ServerPlatform,
   channel = UPDATE_CHANNELS.stable,
 ) {
-  if (installType === "docker") return DOCKER_UPDATE_COMMAND;
-  if (installType === "git" && channel.id === "staging") {
+  if (installType === "docker") return channel.docker ? DOCKER_UPDATE_COMMAND : null;
+  if (installType === "git" && channel.id !== "stable") {
     return getManualGitApplyCommand(channel, platform);
   }
   if (installType === "git") {
@@ -173,6 +176,9 @@ export function getManualUpdateHint(
   channel = UPDATE_CHANNELS.stable,
 ) {
   if (installType === "docker") {
+    if (!channel.docker) {
+      return `${channel.label} has no container image. A container stays on its image; to try ${channel.label}, use the desktop app or a git install with a separate data folder.`;
+    }
     if (channel.id === "staging") {
       return `Set the Compose image to ${DOCKER_IMAGE}:staging, then pull it and restart the container. Use a separate data volume for staging.`;
     }
@@ -182,8 +188,8 @@ export function getManualUpdateHint(
     platform === "windows"
       ? ` Run it in Command Prompt (cmd) or Git Bash - the default Windows PowerShell rejects '&&' chains (Git Bash users: replace \`cd /d\` with \`cd\`${gitBashExtra}).`
       : "";
-  if (installType === "git" && channel.id === "staging") {
-    return `Staging is a tester branch. Make a profile backup first, then apply from the browser or paste the complete command below - it starts by changing into the install folder.${windowsShellNote()}`;
+  if (installType === "git" && channel.id !== "stable") {
+    return `${channel.label} is a tester branch. Make a profile backup first, then apply from the browser or paste the complete command below - it starts by changing into the install folder.${windowsShellNote()}`;
   }
   if (installType === "git") {
     const launcher = getGitLauncherCommand(platform);
@@ -299,24 +305,41 @@ async function resolveLatestReleaseFromGitHub(signal: AbortSignal) {
   };
 }
 
+/**
+ * The channel a request names, else the one the checkout follows. A channel this install does not know yet is looked
+ * up in the list on GitHub, unless `refresh` is false.
+ */
 export async function resolveUpdateChannel(
   root: string,
   value: unknown,
   currentBranch?: string | null,
+  refresh = true,
 ): Promise<UpdateChannelInfo> {
-  if (value === "staging") return UPDATE_CHANNELS.staging;
-  if (value === "stable") return UPDATE_CHANNELS.stable;
+  const known = findUpdateChannel(value);
+  if (known) return known;
+  if (refresh && typeof value === "string" && value) {
+    const listed = (await refreshUpdateChannels()).find((channel) => channel.id === value);
+    if (listed) return listed;
+  }
   return getUpdateChannelForCheckout(root, currentBranch);
 }
 
-export function serializeUpdateChannels() {
-  return Object.values(UPDATE_CHANNELS).map((channel) => ({
-    id: channel.id,
-    label: channel.label,
-    branch: channel.branch,
-    targetRef: channel.targetRef,
-    warning: channel.warning ?? null,
-  }));
+/** The branches of the listed channels, which a checkout may follow and still update from the page. */
+export function listedChannelBranches(): string[] {
+  return getUpdateChannels().map((channel) => channel.branch);
+}
+
+/** The channels the page lists. A container lists only the ones an image follows. */
+export function serializeUpdateChannels(installType?: InstallType, channels = getUpdateChannels()) {
+  return channels
+    .filter((channel) => installType !== "docker" || channel.docker)
+    .map((channel) => ({
+      id: channel.id,
+      label: channel.label,
+      branch: channel.branch,
+      targetRef: channel.targetRef,
+      warning: channel.warning ?? null,
+    }));
 }
 
 export function buildReleasePayload(release: NonNullable<typeof cachedRelease>, channel = UPDATE_CHANNELS.stable) {
@@ -357,7 +380,7 @@ export function getApplyAvailability(
   const hardDisabled = isUpdatesApplyHardDisabled();
   // Same precedence as the apply route (hard-disabled beats dev-branch), so
   // the preview never explains a different refusal than an apply would return.
-  if (hardDisabled || !isChannelCheckoutBranch(currentBranch)) {
+  if (hardDisabled || !isChannelCheckoutBranch(currentBranch, listedChannelBranches())) {
     return {
       applyAvailable: false,
       updatesApplyEnabled: enabled,

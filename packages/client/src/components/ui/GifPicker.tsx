@@ -45,46 +45,51 @@ export function GifPicker({ open, onClose, onSelect, anchorRef, containerRef, em
   const requestRef = useRef<{ key: string } | null>(null);
   const recentGifs = useRecentMedia("gif");
 
-  const fetchGifs = useCallback(async (q: string, pos?: string) => {
-    const key = `${q.trim()}\n${pos ?? ""}`;
-    if (requestRef.current && (pos || requestRef.current.key === key)) return;
-    const request = { key };
-    requestRef.current = request;
-    setLoading(true);
-    setError(null);
-    setErrorCode(null);
-    try {
-      const params = new URLSearchParams({ limit: "20" });
-      if (q.trim()) params.set("q", q.trim());
-      if (pos) params.set("pos", pos);
-      const res = await api.raw(`/gifs/search?${params}`);
-      if (requestRef.current !== request) return;
-      if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
-        const requestError = new Error(body.error ?? "Failed to fetch GIFs") as GifFetchError;
-        if (body.code === "missing_giphy_api_key") requestError.code = "missing_giphy_api_key";
-        throw requestError;
+  const fetchGifs = useCallback(
+    async (q: string, pos?: string) => {
+      const key = `${q.trim()}\n${pos ?? ""}`;
+      if (requestRef.current && (pos || requestRef.current.key === key)) return;
+      const request = { key };
+      requestRef.current = request;
+      setLoading(true);
+      setError(null);
+      setErrorCode(null);
+      try {
+        const params = new URLSearchParams({ limit: "20" });
+        if (q.trim()) params.set("q", q.trim());
+        if (pos) params.set("pos", pos);
+        const res = await api.raw(`/gifs/search?${params}`);
+        if (requestRef.current !== request) return;
+        if (!res.ok) {
+          const body = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
+          const requestError = new Error(
+            body.error ?? localizeUi("ui.ui.gifpicker.failedToFetchGifs"),
+          ) as GifFetchError;
+          if (body.code === "missing_giphy_api_key") requestError.code = "missing_giphy_api_key";
+          throw requestError;
+        }
+        const data: { results: GifResult[]; next: string } = await res.json();
+        if (requestRef.current !== request) return;
+        if (pos) {
+          setResults((prev) => [...prev, ...data.results]);
+        } else {
+          setResults(data.results);
+        }
+        setNextPos(data.next);
+      } catch (err) {
+        if (requestRef.current !== request) return;
+        const code = typeof err === "object" && err !== null && "code" in err ? (err as GifFetchError).code : null;
+        setError(err instanceof Error ? err.message : localizeUi("ui.ui.gifpicker.failedToFetchGifs"));
+        setErrorCode(code ?? null);
+      } finally {
+        if (requestRef.current === request) {
+          setLoading(false);
+          requestRef.current = null;
+        }
       }
-      const data: { results: GifResult[]; next: string } = await res.json();
-      if (requestRef.current !== request) return;
-      if (pos) {
-        setResults((prev) => [...prev, ...data.results]);
-      } else {
-        setResults(data.results);
-      }
-      setNextPos(data.next);
-    } catch (err) {
-      if (requestRef.current !== request) return;
-      const code = typeof err === "object" && err !== null && "code" in err ? (err as GifFetchError).code : null;
-      setError(err instanceof Error ? err.message : "Failed to fetch GIFs");
-      setErrorCode(code ?? null);
-    } finally {
-      if (requestRef.current === request) {
-        setLoading(false);
-        requestRef.current = null;
-      }
-    }
-  }, []);
+    },
+    [localizeUi],
+  );
 
   // Load trending on open
   useEffect(() => {
@@ -206,7 +211,7 @@ export function GifPicker({ open, onClose, onSelect, anchorRef, containerRef, em
                 <p className="mt-1 text-[0.6875rem] leading-relaxed text-foreground/55">
                   {localizeUi("ui.ui.gifpicker.createAFreeKeyPasteItInto")}{" "}
                   <code className={setupCodeClass}>GIPHY_API_KEY</code> {localizeUi("ui.ui.gifpicker.inYour")}{" "}
-                  <code className={setupCodeClass}>.env</code> {localizeUi("ui.ui.gifpicker.fileThenRestartMarinara")}
+                  <code className={setupCodeClass}>.env</code> {localizeUi("ui.ui.gifpicker.fileThenSearchAgain")}
                 </p>
               </div>
               <ol className="space-y-1 text-left text-[0.6875rem] leading-relaxed text-foreground/55">

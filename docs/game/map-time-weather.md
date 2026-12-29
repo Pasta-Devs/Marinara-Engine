@@ -51,22 +51,13 @@ This is a manual override, separate from the automatic clock. The clock may also
 
 ## How time passes
 
-The game clock uses fixed math, not the AI. Every new game starts at Day 1, 08:00. Each action moves the clock forward:
+Every new game starts at Day 1, 08:00. After each turn, scene analysis checks the narration and moves the clock when the story reaches another time of day, such as nightfall or the morning after a night's sleep. Talking or exploring alone does not move it. When it moves to an earlier time of day, such as from night to morning, the day number goes up by one.
 
-| Action         | Time added |
-| -------------- | ---------- |
-| Talking        | 15 minutes |
-| Exploring      | 30 minutes |
-| A combat round | 5 minutes  |
-| A short rest   | 1 hour     |
-| A long rest    | 8 hours    |
-| Travel         | 2 hours    |
-
-When the clock passes midnight, the day number goes up by one.
+Scene analysis needs **Enable Agents** on for the game and a **Scene effects model** (see [Defaults worth knowing](getting-started.md#defaults-worth-knowing)). A game made from an Experience does not need **Enable Agents**. Without scene analysis, set the day and time by hand.
 
 ## Weather
 
-The game tracks weather with fixed math, not the AI. Weather depends on the biome (the kind of place the party is in, such as desert, arctic, coastal or mountain) and the season. Examples are clear, cloudy, rain, storm, snow, blizzard, fog and sandstorm. Weather changes most often when you travel or take a long rest, sometimes when you explore, and rarely otherwise. The weather affects how the GM describes each scene.
+Marinara rolls the weather with fixed math, not the AI. It depends on the biome (the kind of place the party is in, such as desert, arctic, coastal or mountain). Examples are clear, cloudy, rain, storm, snow, blizzard, fog and sandstorm. Weather changes most often while the party travels or rests, sometimes when you explore, and rarely otherwise. With scene analysis on (see [How time passes](#how-time-passes)), weather the narration describes replaces it. The weather affects how the GM describes each scene.
 
 To see weather on screen, turn on **Settings → Appearance → Weather effects**. It is on by default. Rain, snow and fog particles then appear over the game and match the weather and time of day. See [Appearance Settings](../appearance/appearance-settings.md).
 
@@ -74,7 +65,7 @@ To see weather on screen, turn on **Settings → Appearance → Weather effects*
 
 The game keeps a hidden party morale score from 0 to 100. It has five levels, lowest to highest: Broken, Low, Steady, High and Inspired.
 
-Morale rises when you win a fight, complete a quest or find treasure. It falls when you lose a fight, fail a quest or lose an ally. Over time it drifts back toward the middle. It is not shown as a number. Morale affects how the GM describes your party's mood. It does not change your dice rolls.
+It starts at 50, Steady. When you end a session, the AI that writes the summary sets it again from what happened. The number shows in the game data, under **Time, Weather & Morale** (see [Editing game data by hand](sessions-and-saves.md#editing-game-data-by-hand)). Morale affects how the GM describes your party's mood. It does not change your dice rolls.
 
 ## Related guides
 

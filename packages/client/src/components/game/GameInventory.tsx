@@ -553,10 +553,13 @@ export function GameInventory({
           next === 0 &&
           item.quantity > 1 &&
           !(await showConfirmDialog({
+            title: localizeUi("ui.chat.combinedplayerpanel.removeItem"),
             message: localizeUi("ui.game.gameinventory.removeAllValue1Confirm", {
               count: item.quantity,
               value1: gameInventoryStackLabel(item),
             }),
+            confirmLabel: localizeUi("ui.game.gameinventory.removeAll"),
+            tone: "destructive",
           }))
         ) {
           setAmountDraft(String(item.quantity));

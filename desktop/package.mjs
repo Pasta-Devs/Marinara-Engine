@@ -299,6 +299,9 @@ try {
       // main.mjs shows one of the two icons: the menu bar's on macOS, the app's in the tray and on Linux's window. The
       // icons to choose from are there in this system's shape.
       files: [
+        "channel-list.mjs",
+        "channel-mode.mjs",
+        "channel-names.mjs",
         "language.mjs",
         "main.mjs",
         "move-data.mjs",

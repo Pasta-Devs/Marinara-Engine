@@ -23,25 +23,18 @@ import { extensionsOf } from "./card-editor-fields";
 
 const HELP = {
   character: {
-    description:
-      "The character's general identity and role. This is sent in every prompt as part of who the character is.",
-    personality: "A concise summary of temperament, behavior, speech habits, preferences, and emotional patterns.",
-    backstory:
-      "History, origin, important relationships, and formative events that explain how the character became who they are.",
-    appearance:
-      "Physical description, clothing, posture, distinguishing marks, and visual details the model should remember.",
-    scenario:
-      "The default setting or situation for new interactions. Use it to establish where the scene starts and what is already happening.",
+    description: "ui.cards.cardstorysection.characterDescriptionHelp",
+    personality: "ui.cards.cardstorysection.characterPersonalityHelp",
+    backstory: "ui.cards.cardstorysection.characterBackstoryHelp",
+    appearance: "ui.cards.cardstorysection.appearanceHelp",
+    scenario: "ui.cards.cardstorysection.characterScenarioHelp",
   },
   persona: {
-    description:
-      "Your persona's general identity and role. This is sent in prompts so the AI knows who you are in the scene.",
-    personality: "Your temperament, behavior, speech habits, preferences, and emotional patterns.",
-    backstory: "History, origin, important relationships, and formative events that explain your persona.",
-    appearance:
-      "Physical description, clothing, posture, distinguishing marks, and visual details the model should remember.",
-    scenario:
-      "Your default situation or context for roleplays. Use it to establish where your persona starts and what is already true.",
+    description: "ui.cards.cardstorysection.personaDescriptionHelp",
+    personality: "ui.cards.cardstorysection.personaPersonalityHelp",
+    backstory: "ui.cards.cardstorysection.personaBackstoryHelp",
+    appearance: "ui.cards.cardstorysection.appearanceHelp",
+    scenario: "ui.cards.cardstorysection.personaScenarioHelp",
   },
 };
 
@@ -74,7 +67,7 @@ function characterFields(
       sectionId: "character-card-description",
       title: localizeUi("chat.settings.inlineEditor.fields.description"),
       subtitle: localizeUi("ui.characters.characterdescriptiontab.theCharacterSGeneralDescriptionThisIsSentIn"),
-      helpText: help.description,
+      helpText: localizeUi(help.description),
       placeholder:
         localizeUi("ui.characters.characterdescriptiontab.describeWhoThisCharacterIsTheirRoleAndTheir") +
         " " +
@@ -86,7 +79,7 @@ function characterFields(
       mariField: "personality",
       title: localizeUi("chat.settings.inlineEditor.fields.personality"),
       subtitle: localizeUi("ui.characters.charactercardtab.aConciseSummaryOfTheCharacterSPersonalityTraits"),
-      helpText: help.personality,
+      helpText: localizeUi(help.personality),
       placeholder:
         localizeUi("ui.characters.charactercardtab.energeticCuriousAndFiercelyLoyalSpeaksInShortBursts") +
         " " +
@@ -99,7 +92,7 @@ function characterFields(
       mariField: "extensions.backstory",
       title: localizeUi("chat.settings.inlineEditor.fields.backstory"),
       subtitle: localizeUi("ui.characters.charactercardtab.theCharacterSHistoryOriginStoryAndFormativeLife"),
-      helpText: help.backstory,
+      helpText: localizeUi(help.backstory),
       placeholder: localizeUi("ui.characters.charactercardtab.bornInASmallVillageOnTheOutskirtsOf") + " " + seedHint,
       rows: 12,
     },
@@ -111,7 +104,7 @@ function characterFields(
       subtitle: localizeUi(
         "ui.characters.charactercardtab.detailedPhysicalDescriptionHeightBuildHairEyesClothingDistinguishing",
       ),
-      helpText: help.appearance,
+      helpText: localizeUi(help.appearance),
       placeholder:
         localizeUi("ui.characters.charactercardtab.tallAndWillowyWithSilverStreakedDarkHairWears") + " " + seedHint,
       rows: 8,
@@ -122,7 +115,7 @@ function characterFields(
       mariField: "scenario",
       title: localizeUi("chat.settings.inlineEditor.fields.scenario"),
       subtitle: localizeUi("ui.characters.charactercardtab.theDefaultSettingOrSituationWhereInteractionsTakePlace"),
-      helpText: help.scenario,
+      helpText: localizeUi(help.scenario),
       placeholder:
         localizeUi("ui.characters.charactercardtab.aBustlingPortCityDuringATradeFestivalThe") + " " + seedHint,
       rows: 8,
@@ -160,7 +153,7 @@ function personaFields(localizeUi: Translate): CardFieldsTabField[] {
       sectionId: "persona-card-description",
       title: localizeUi("chat.settings.inlineEditor.fields.description"),
       subtitle: localizeUi("ui.personas.descriptiontab.yourGeneralDescriptionThisIsSentInEveryPrompt"),
-      helpText: help.description,
+      helpText: localizeUi(help.description),
       placeholder: localizeUi("ui.personas.descriptiontab.describeWhoYouAreYourRoleInTheStory") + " " + seedHint,
     },
     {
@@ -169,7 +162,7 @@ function personaFields(localizeUi: Translate): CardFieldsTabField[] {
       mariField: "personality",
       title: localizeUi("chat.settings.inlineEditor.fields.personality"),
       subtitle: localizeUi("ui.personas.personacardtab.yourPersonalityTraitsTemperamentAndBehavioralPatterns"),
-      helpText: help.personality,
+      helpText: localizeUi(help.personality),
       placeholder: localizeUi("ui.personas.personacardtab.calmAndAnalyticalButQuickToActWhenSomeone") + " " + seedHint,
       rows: 8,
     },
@@ -179,7 +172,7 @@ function personaFields(localizeUi: Translate): CardFieldsTabField[] {
       mariField: "backstory",
       title: localizeUi("chat.settings.inlineEditor.fields.backstory"),
       subtitle: localizeUi("ui.personas.personacardtab.yourCharacterSHistoryOriginStoryAndFormativeLife"),
-      helpText: help.backstory,
+      helpText: localizeUi(help.backstory),
       placeholder: localizeUi("ui.personas.personacardtab.grewUpInAFrontierTownApprenticedUnderA") + " " + seedHint,
       rows: 12,
     },
@@ -191,7 +184,7 @@ function personaFields(localizeUi: Translate): CardFieldsTabField[] {
       subtitle: localizeUi(
         "ui.personas.personacardtab.physicalDescriptionHeightBuildHairEyesClothingDistinguishingFeatures",
       ),
-      helpText: help.appearance,
+      helpText: localizeUi(help.appearance),
       placeholder:
         localizeUi("ui.personas.personacardtab.averageHeightDarkHairWornLoosePrefersPracticalClothing") +
         " " +
@@ -204,7 +197,7 @@ function personaFields(localizeUi: Translate): CardFieldsTabField[] {
       mariField: "scenario",
       title: localizeUi("chat.settings.inlineEditor.fields.scenario"),
       subtitle: localizeUi("ui.personas.personacardtab.yourDefaultSituationOrContextWithinRoleplays"),
-      helpText: help.scenario,
+      helpText: localizeUi(help.scenario),
       placeholder:
         localizeUi("ui.personas.personacardtab.aWanderingAdventurerSeekingAnswersAboutAMysteriousArtifact") +
         " " +

@@ -652,7 +652,9 @@ export function RoleplayAgentsSection({
                       id: subject.id,
                       kind: subject.kind,
                       name: isPersona ? subject.persona.name : charName(subject.character),
-                      title: isPersona ? subject.persona.comment || "Persona" : charTitle(subject.character),
+                      title: isPersona
+                        ? subject.persona.comment || t("chat.settingsProfile.builder.slot.persona")
+                        : charTitle(subject.character),
                       avatarPath: isPersona ? subject.persona.avatarPath : subject.character.avatarPath,
                       avatarCrop: isPersona
                         ? (subject.persona.avatarCrop ?? null)
@@ -803,8 +805,7 @@ export function RoleplayAgentsSection({
                   />
                 </div>
                 {renderIllustratorImageStyleSelect({
-                  description:
-                    "Shared by Illustrator scenes and generated backgrounds so both keep the same visual language.",
+                  description: t("ui.chat.chatsettingsdrawer.sharedImageStyleDescription"),
                 })}
                 {renderIllustratorImagesPerGeneration()}
                 <p className="text-[0.59375rem] leading-snug text-[var(--muted-foreground)]">
@@ -895,7 +896,7 @@ export function RoleplayAgentsSection({
                           updateMeta.mutate({ id: chat.id, sceneVideoConnectionId: connectionId })
                         }
                         kind="video"
-                        defaultLabel={localizeUi("ui.chat.chatsettingsdrawer.selectVideoConnection")}
+                        defaultLabel={localizeUi("ui.chat.chatsettingsdrawer.defaultVideoConnection")}
                         inherits="main"
                       />
                     </label>
@@ -1010,24 +1011,21 @@ export function RoleplayAgentsSection({
                 [
                   {
                     key: "writer",
-                    label: "Writer Agents",
+                    label: t("ui.agents.agentcatalogview.writerAgents"),
                     icon: <Feather size="0.75rem" />,
-                    description:
-                      "Improve prose quality, maintain continuity, and shape the narrative direction of your roleplay.",
+                    description: t("ui.chat.chatsettingsdrawer.writerAgentsDescription"),
                   },
                   {
                     key: "tracker",
-                    label: "Tracker Agents",
+                    label: t("ui.agents.agentcatalogview.trackerAgents"),
                     icon: <Activity size="0.75rem" />,
-                    description:
-                      "Automatically track world state, character stats, quests, expressions, and other data that changes over time.",
+                    description: t("ui.chat.chatsettingsdrawer.trackerAgentsDescription"),
                   },
                   {
                     key: "misc",
-                    label: "Misc Agents",
+                    label: t("ui.agents.agentcatalogview.miscAgents"),
                     icon: <Puzzle size="0.75rem" />,
-                    description:
-                      "Specialized utilities — image generation, combat systems, music, summaries, and other extras.",
+                    description: t("ui.chat.chatsettingsdrawer.miscAgentsDescription"),
                   },
                 ] as const
               ).map((cat) => {

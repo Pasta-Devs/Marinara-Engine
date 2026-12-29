@@ -10,11 +10,10 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import issue_registry as ir
 
 from .const import (
     CONF_ENABLED_CATEGORIES,
-    CONF_HOST,
-    CONF_PORT,
     CONF_PRIMARY_CHAT_ID,
     CONF_WEBHOOK_ID,
     DEFAULT_ENABLED_CATEGORIES,
@@ -48,9 +47,7 @@ TRIGGER_GENERATION_SCHEMA = vol.Schema(
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    coordinator = MarinaraCoordinator(
-        hass, entry.data[CONF_HOST], entry.data[CONF_PORT]
-    )
+    coordinator = MarinaraCoordinator(hass, entry)
     await coordinator.async_verify_connection()
     await coordinator.async_config_entry_first_refresh()
 
@@ -109,7 +106,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     async_unregister_webhook(hass, entry.data[CONF_WEBHOOK_ID])
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:
-        hass.data[DOMAIN].pop(entry.entry_id, None)
+        coordinator: MarinaraCoordinator = hass.data[DOMAIN].pop(entry.entry_id)
+        ir.async_delete_issue(hass, DOMAIN, coordinator.tools_issue_id)
     return unload_ok
 
 

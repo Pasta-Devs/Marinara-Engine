@@ -1,8 +1,8 @@
 # Optional multiplayer
 
-Track the original room work in [#6790](https://github.com/Pasta-Devs/Marinara-Engine/issues/6790) and party play in [#10984](https://github.com/Pasta-Devs/Marinara-Engine/issues/10984).
+The original room work is in [#6790](https://github.com/Pasta-Devs/Marinara-Engine/issues/6790) and party play in [#10984](https://github.com/Pasta-Devs/Marinara-Engine/issues/10984).
 This document records the implementation boundary and proof requirements. It is
-not a claim that multiplayer is available or that a platform has passed testing.
+not a claim that a platform has passed testing.
 
 ## Smallest architecture
 
@@ -69,7 +69,7 @@ the activation flags, and the client caches one availability read; explicit
 Settings actions can refresh it. Direct disabled API requests still fail closed.
 Saved-session cleanup is deferred until activation, without resuming networking.
 
-## Proof before enabling the feature
+## Proof requirements
 
 - Prove malicious peer text cannot execute, fetch assets, navigate, download,
   reach local APIs or invoke a native bridge in the supported guest context.
@@ -81,9 +81,6 @@ Saved-session cleanup is deferred until activation, without resuming networking.
   pass; retries, disconnects, cancellation and restart cannot double-apply state.
 - Exercise the existing setup, drawer, sidebar and composer on desktop and mobile,
   including clear Leave/Stop and recovery controls. Record physical-device gaps.
-
-Incomplete increments remain disabled. All three modes and their security
-boundaries are required before calling #6790 complete.
 
 ## Command and feature compatibility
 
@@ -100,7 +97,7 @@ command is explained in the composer; it is never executed by the guest.
 | Group responses | Host-selected approved AI roster and existing sequential/smart/manual generation behavior. | AI identity stays distinct from human persona snapshots. `{{user}}` uses the reviewed host persona, never the last guest to speak. |
 | Conversation schedules and autonomy | Existing server scheduler, candidate/intent logic, cooldown and busy delays; dispatch through the same room claim. | No guest scheduler. Stop/paused rooms and Game cannot generate from timers. With no human view or admitted peer seen for 45 seconds, room autonomy pauses. |
 | Conversation `schedule_update`, `memory`, `react` | Existing Engine handlers under the room policy. | Schedule/memory changes remain room-local; reactions must target this chat and carry no custom image asset. No global character-memory or presence updates. |
-| Roleplay notes, reminders, rolls and whispers | Existing command parsing and host handler; approved participant IDs resolve recipients. | Private notes stay private. A whisper appears only in the recipient's filtered snapshot; the host still owns the stored data. Room agents never read whispers, since every participant sees their output. |
+| Roleplay notes, reminders, rolls, whispers and masks | Existing command parsing and host handler; approved participant IDs resolve recipients. | Private notes stay private. A whisper appears only in the recipient's filtered snapshot; the host still owns the stored data. A mask's truth never leaves the host: guest snapshots hold only its phrase. Room agents never read whispers or a mask's truth, since every participant sees their output. |
 | Cross-chat scenes and browser reminders | Restricted because their ordinary flow creates/navigates linked private chats or uses a browser-local timer. | Describe a scene in the shared transcript; use host-coordinated Conversation schedules for autonomous messages. No received command creates a private chat or local reminder. |
 | Lorebooks and memories | Host-reviewed attached/room-owned books and room-local conversation memories. | Prompt context only, not library exports. Implicit global books, linked private chats and global card memories are excluded. |
 | Engine trackers, dice, state, summaries and variables | Explicit allowlists at the real tool/agent executor, not only in model prompts. | Safe public fields may be projected; raw agent output, hidden reasoning, debug prompts and private GM fields are withheld. Game effects stay behind the round claim. |
@@ -189,5 +186,3 @@ otherwise require relaxing CORS. Production and development startup build the
 fixed local guest assets; after editing guest source in an already running dev
 server, run `node packages/client/scripts/build-multiplayer-guest.mjs` and reload
 the guest view. The launcher completeness check includes both isolated assets.
-
-Translated documentation follow-up: [#6854](https://github.com/Pasta-Devs/Marinara-Engine/issues/6854).

@@ -1020,7 +1020,7 @@ export function PersonasPanel() {
                           {formatEstimatedTokens(estimatePersonaTokens(p), localizeUi)}
                         </div>
                         <div className="truncate text-[0.625rem] text-[var(--muted-foreground)]">
-                          {p.description || "No description"}
+                          {p.description || localizeUi("ui.panels.agentcard.noDescription")}
                         </div>
                       </div>
                     )}
@@ -1375,7 +1375,7 @@ export function PersonasPanel() {
                     {formatEstimatedTokens(estimatePersonaTokens(persona), localizeUi)}
                   </div>
                   <div className="truncate text-[0.6875rem] text-[var(--muted-foreground)]">
-                    {persona.description || "No description"}
+                    {persona.description || localizeUi("ui.panels.agentcard.noDescription")}
                   </div>
                 </div>
               )}

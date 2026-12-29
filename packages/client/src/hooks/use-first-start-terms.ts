@@ -21,16 +21,18 @@ const WAIT_MS = 8_000;
 
 /** In sessionStorage after a No: a reload does not ask again, and the app does once it was closed and opened. */
 const REFUSED_KEY = "marinara-first-start-refused";
+let refusedHere = false;
 
 export function wasRefused(): boolean {
   try {
-    return sessionStorage.getItem(REFUSED_KEY) !== null;
+    return refusedHere || sessionStorage.getItem(REFUSED_KEY) !== null;
   } catch {
     return false;
   }
 }
 
 export function keepRefusal() {
+  refusedHere = true;
   try {
     sessionStorage.setItem(REFUSED_KEY, "1");
   } catch {
@@ -54,13 +56,13 @@ async function readServerAnswer(key: string): Promise<unknown> {
 /**
  * One answer, once per install: the server keeps it, and this browser too, so that later starts wait for nobody. A save
  * that fails keeps nobody out: the browser marks the answer as `unsaved` and sends it again at its next start.
- * `askedBefore`: the question was on this page before a reload.
+ * `refused`: the question got a No on this page, also before a reload.
  */
 function useAnswer<Answer extends object>(
   key: string,
   counts: (saved: unknown) => boolean,
   inPhoneApp: boolean,
-  askedBefore = () => false,
+  refused = () => false,
 ) {
   const storageKey = `marinara-${key}`;
   const [given, setGiven] = useState(() => RUNS_ON_PHONE || inPhoneApp || counts(readStoredJson(storageKey)));
@@ -87,9 +89,9 @@ function useAnswer<Answer extends object>(
     if (unsaved) save(answer as unknown as Answer);
   }, [storageKey, counts, save]);
 
-  // Once the question shows, only its own answer counts: a late one from the server does not open the app after a No.
-  const [asked, setAsked] = useState(askedBefore);
-  const onServer = !asked && counts(serverAnswer);
+  // An answer that the server had all along takes the question away again, however late it comes. After a No it does not.
+  const [asked, setAsked] = useState(refused);
+  const onServer = !refused() && counts(serverAnswer);
   useEffect(() => {
     if (onServer) writeStoredJson(storageKey, serverAnswer);
   }, [storageKey, onServer, serverAnswer]);

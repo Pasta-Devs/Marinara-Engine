@@ -10,6 +10,7 @@ import { showMessageActions } from "./message-actions.js";
 import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture.js";
 import { chooseOption } from "./select-field.js";
 import { ONE_THEME, prepareApp, type UIStateSeed } from "./ui-state-fixture.js";
+import { DEFAULT_MESSAGE_ACTION_PINS } from "../packages/client/src/lib/message-action-pins.js";
 import { TONE_ACCENT } from "../packages/client/src/components/dice/dice-tone.js";
 
 const extra = (value: unknown): Record<string, any> => (typeof value === "string" ? JSON.parse(value) : (value ?? {}));
@@ -958,6 +959,203 @@ for (const presentation of ["classic", "visual-novel"] as const) {
     }
   });
 }
+
+test("Roleplay masks stay unseen when Hidden, open as spoilers, and are edited from the message menu", async ({
+  page,
+  request,
+}, info) => {
+  test.setTimeout(120_000);
+  const fixture = await createFixture(request, "http://127.0.0.1:9/v1", ["Alice", "Bob", "Narrator"]);
+  const { chat, characters } = fixture;
+  const [alice, bob, narrator] = characters;
+  const patch = async (path: string, data: unknown) => {
+    const response = await request.patch(path, { data });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    return response.json();
+  };
+  const preview = async (forCharacterId: string) => {
+    const response = await request.post("/api/generate/dryRun", {
+      data: { chatId: chat.id, forCharacterId, returnPrompt: true },
+    });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    return contentOf((await response.json()).prompt);
+  };
+  try {
+    await patch(`/api/chats/${chat.id}/metadata`, {
+      roleplayCommandsEnabled: true,
+      roleplayCommandNarratorId: narrator.id,
+    });
+    await openChat(page, chat.id, {
+      trackerPanelEnabled: false,
+      trackerPanelOpen: false,
+      messageActionPins: DEFAULT_MESSAGE_ACTION_PINS,
+    });
+    await page.evaluate(async () => {
+      const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+      useChatStore.getState().setShouldOpenSettings(true);
+    });
+    const header = page
+      .locator('[data-chat-settings-section="roleplay-agents"] [role="button"][aria-expanded]')
+      .first();
+    if ((await header.getAttribute("aria-expanded")) === "false") await header.click();
+    const commands = page.locator("[data-roleplay-commands]");
+    await commands.getByRole("button", { name: "Expand Commands", exact: true }).click();
+    await expect(commands.getByRole("switch", { name: /^Masks\b/u })).not.toBeChecked();
+    await commands
+      .locator("label")
+      .filter({ hasText: /^Masks$/u })
+      .click();
+    const display = commands.getByRole("combobox", { name: "Masked phrases" });
+    await expect(display).toHaveAttribute("data-value", "hidden");
+    await expect(display).toHaveAccessibleDescription(/^Nothing marks a masked phrase\./u);
+    await expect(commands.getByRole("combobox", { name: "Who can use masks" })).toBeVisible();
+    await display.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: info.outputPath("mask-settings.png"), animations: "disabled" });
+
+    const plain = await (
+      await request.post(`/api/chats/${chat.id}/messages`, {
+        data: { role: "assistant", characterId: bob.id, content: "Nobody else is here." },
+      })
+    ).json();
+    const reply = await (
+      await request.post(`/api/chats/${chat.id}/messages`, {
+        data: { role: "assistant", characterId: alice.id, content: "Rain falls." },
+      })
+    ).json();
+    await patch(`/api/chats/${chat.id}/messages/${reply.id}`, {
+      content:
+        'Rain falls. "You know [mask: show="the man in a green sweater" truth="Joe Smith, her brother"]," she says, and lifts [mask: show="a *small* box" truth="A bomb"].\n\nThen she leaves.',
+    });
+    await waitForPageFetchesToSettle(page).catch(() => undefined);
+    await page.reload();
+    const message = page.locator(`[data-message-id="${reply.id}"]`);
+    const prose = message.locator(".mari-message-content").first();
+    await expect(prose).toContainText('"You know the man in a green sweater," she says, and lifts a small box.');
+    await expect(page.locator("[data-roleplay-mask]")).toHaveCount(0);
+    await expect(page.locator("[data-roleplay-command], [data-roleplay-command-group]")).toHaveCount(0);
+    for (const secret of ["Joe Smith", "A bomb"]) await expect(page.locator("body")).not.toContainText(secret);
+    await page.screenshot({ path: info.outputPath("mask-hidden.png"), animations: "disabled" });
+
+    // The entry stands in every message's menu and tells nothing before it opens.
+    const openMasks = async (id: string) => {
+      const target = page.locator(`[data-message-id="${id}"]`);
+      await showMessageActions(target);
+      await target.getByRole("button", { name: "More actions", exact: true }).click();
+      const entry = page.getByRole("button", { name: "Masks", exact: true });
+      await expect(entry).toHaveText("Masks");
+      await entry.click();
+      const dialog = page.getByRole("dialog", { name: "Masks", exact: true });
+      await expect(dialog).toBeVisible();
+      return dialog;
+    };
+    const none = await openMasks(plain.id);
+    await expect(none).toContainText("This message has no masks.");
+    await page.keyboard.press("Escape");
+    await expect(none).toHaveCount(0);
+    const dialog = await openMasks(reply.id);
+    const man = dialog.getByRole("region", { name: "the man in a green sweater", exact: true });
+    await expect(man.getByRole("textbox", { name: "Truth", exact: true })).toHaveValue("Joe Smith, her brother");
+    // Alice wrote it and the narrator always knows, so only Bob can be told.
+    await expect(man.getByRole("switch")).toHaveCount(1);
+    await expect(man.getByRole("switch", { name: "Bob", exact: true })).not.toBeChecked();
+    expect(await preview(bob.id)).not.toContain("Joe Smith");
+    await man.locator("label").filter({ hasText: /^Bob$/u }).click();
+    await expect(man.getByRole("switch", { name: "Bob", exact: true })).toBeChecked();
+    await expect.poll(() => preview(bob.id)).toContain('truth="Joe Smith, her brother"');
+    expect(await preview(bob.id)).not.toContain("A bomb");
+    await page.screenshot({ path: info.outputPath("mask-dialog.png"), animations: "disabled" });
+    const truth = man.getByRole("textbox", { name: "Truth", exact: true });
+    await truth.fill("Joe Smith, her husband");
+    await page.route(
+      `**/api/chats/${chat.id}/messages/${reply.id}/extra*`,
+      (route) => route.fulfill({ status: 503, json: { error: "Fixture save failure" } }),
+      { times: 1 },
+    );
+    await man.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(dialog.getByRole("alert")).toHaveText("Could not save this change. Please try again.");
+    await expect(truth).toHaveValue("Joe Smith, her husband");
+    await man.getByRole("button", { name: "Save", exact: true }).click();
+    await expect.poll(() => preview(narrator.id)).toContain("Joe Smith, her husband");
+    await expect(dialog.getByRole("alert")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+
+    // Spoiler: the phrase is part of its sentence, reached by keyboard, and opens its truth.
+    await patch(`/api/chats/${chat.id}/metadata`, { roleplayMaskDisplay: "spoiler" });
+    await page.reload();
+    await expect(prose).toContainText('"You know the man in a green sweater," she says, and lifts a small box.');
+    const phrase = message.getByRole("button", { name: "the man in a green sweater", exact: true });
+    await expect(phrase).toHaveAccessibleDescription("Masked phrase. Show the truth");
+    await expect(phrase).toHaveText("the man in a green sweater");
+    await expect(message.locator("p").filter({ has: page.locator("[data-roleplay-mask]") })).toHaveCount(1);
+    await expect(page.locator("body")).not.toContainText("Joe Smith");
+    if (await page.evaluate(() => matchMedia("(pointer: coarse)").matches))
+      expect((await phrase.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await phrase.focus();
+    await page.screenshot({ path: info.outputPath("mask-spoiler.png"), animations: "disabled" });
+    await page.keyboard.press("Enter");
+    const popover = page.getByRole("dialog", { name: "Truth", exact: true });
+    await expect(popover).toContainText("Joe Smith, her husband");
+    await expect(popover.getByRole("button", { name: "Edit", exact: true })).toBeFocused();
+    await page.screenshot({ path: info.outputPath("mask-spoiler-open.png"), animations: "disabled" });
+    await page.keyboard.press("Escape");
+    await expect(popover).toHaveCount(0);
+    await expect(phrase).toBeFocused();
+    const box = message.getByRole("button", { name: "a small box", exact: true });
+    await expect(box.locator("em")).toHaveText("small");
+    await box.click();
+    await expect(popover).toContainText("A bomb");
+    await popover.getByRole("button", { name: "Edit", exact: true }).click();
+    const boxCard = dialog.getByRole("region", { name: "a small box", exact: true });
+    await expect(boxCard.getByRole("textbox", { name: "Truth", exact: true })).toBeFocused();
+    await boxCard.getByRole("button", { name: "Remove", exact: true }).click();
+    await page
+      .getByRole("alertdialog")
+      .or(page.getByRole("dialog", { name: "Remove this mask?" }))
+      .getByRole("button", { name: "Remove", exact: true })
+      .click();
+    await expect(boxCard).toHaveCount(0);
+    await expect(man).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(prose).toContainText("and lifts a small box.");
+    await expect(message.locator("[data-roleplay-mask]")).toHaveCount(1);
+    expect(await preview(narrator.id)).not.toContain("A bomb");
+    expect(await preview(narrator.id)).toContain("Joe Smith, her husband");
+
+    // A phrase over two paragraphs is marked in each, and Visual Novel shows only the current one's part.
+    await patch(`/api/chats/${chat.id}/messages/${reply.id}`, {
+      content: 'He is [mask: show="a stranger.\n\nNobody knows him" truth="The king"], it seems.',
+    });
+    await patch(`/api/chats/${chat.id}/metadata`, { roleplayDisplayStyle: "visual-novel" });
+    await page.reload();
+    const paragraph = page.getByRole("region", { name: "Current paragraph" });
+    const marked = paragraph.locator("[data-roleplay-mask]");
+    await expect(marked).toHaveText("Nobody knows him");
+    await expect(paragraph).toContainText("Nobody knows him, it seems.");
+    await page.getByRole("button", { name: "Previous paragraph", exact: true }).click();
+    await expect(marked).toHaveText("a stranger.");
+    await expect(marked).toHaveAccessibleName("a stranger.");
+    await expect(paragraph).toContainText("He is a stranger.");
+    await expect(paragraph).not.toContainText("Nobody");
+    await page.screenshot({ path: info.outputPath("mask-vn.png"), animations: "disabled" });
+    await patch(`/api/chats/${chat.id}/metadata`, { roleplayDisplayStyle: "classic" });
+    await page.reload();
+    await expect(message.locator("[data-roleplay-mask]")).toHaveText(["a stranger.", "Nobody knows him"]);
+    // A phrase with a macro or HTML reads as it does unmarked.
+    await patch(`/api/chats/${chat.id}/messages/${reply.id}`, {
+      content:
+        '[mask: show="{{char}}" truth="The queen"] opens [mask: show="<em>a small</em> box" truth="A bomb"] at dawn.',
+    });
+    await page.reload();
+    await expect(message.locator("[data-roleplay-mask]")).toHaveText([/^Alice$/u, /^a small box$/u]);
+    await expect(message.locator("[data-roleplay-mask] em")).toHaveText("a small");
+    await expect(prose).toContainText("Alice opens a small box at dawn.");
+    await expect(message.locator("[data-roleplay-mask]").last()).toHaveAccessibleName("a small box");
+  } finally {
+    await fixture.cleanup();
+  }
+});
 
 test("Roleplay users send and edit private whispers and notes in Manual group chats", async ({
   page,

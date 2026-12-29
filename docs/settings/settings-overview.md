@@ -42,7 +42,7 @@ Each section of the **General** tab is at **Settings → General**.
 
 | Section                       | What it controls                                                                                                                  |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| **App Behavior**              | Language, delete safety, show and hide switches. See [App Behavior](#app-behavior).                                               |
+| **App Behavior**              | Language, the chat **Help** button, achievements and the **Music Player**. See [App Behavior](#app-behavior).                     |
 | **Notifications**             | Notification sounds, browser and Android notifications, and push notifications through ntfy. See [Notifications](#notifications). |
 | **Responses**                 | Streaming, trimming and **Messages per page**. See [Sending and Streaming Messages](../chats/sending-and-streaming.md).           |
 | **Input & Editing**           | **Send on Enter**, **Quick replies**, swipe and edit shortcuts. See [Input and Editing](#input-and-editing).                      |
@@ -54,11 +54,10 @@ Each section of the **General** tab is at **Settings → General**.
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Language**                | Sets the interface language. It does not change model prompts or chat content. Text not yet translated shows in English. Arabic uses a right-to-left layout. A new install asks for the language first. Default: English. |
 | **Documentation Language**  | Sets the language of the built-in guides. See below. Default: English.                                                                                                                     |
-| **Confirm before deleting** | Asks before Marinara permanently deletes a chat, a character or another item. Default: on.                                                                                                 |
-| **Hide chat Help button**   | Hides the **Help** button in Conversation, Roleplay and Game chats. Default: off.                                                                                                          |
+| **Chat Help button**        | Shows the **Help** button in Conversation, Roleplay and Game chats. Default: on.                                                                                                           |
 | **Show Android status bar** | Keeps the time, battery and notification icons visible above Marinara. Works only in the Android app. Default: off.                                                                        |
 | **Achievements**            | Tracks achievements, shows unlock notices and the Home bookmark and widget. See [Achievements](../home/achievements.md). Default: on.                                                      |
-| **Music Player**            | Shows the compact Music Player. It needs the **Music DJ** agent from **Agents → Agent Organizer**, and stays greyed out until you install it. See [Music](../media/music.md). Default: on. |
+| **Music Player**            | Shows the compact Music Player. It needs the **Music DJ** or **Procedural Music** agent from **Agents → Agent Organizer**, and stays greyed out until you install one. See [Music](../media/music.md). Default: on. |
 
 Open **General → Search and Professor Mari** to edit these controls inline. The settings buttons in Search and Mari open the same controls in their own windows. See [Professor Mari](../home/professor-mari.md).
 
@@ -92,7 +91,7 @@ Before you start, install the ntfy app on your phone. You need to open Marinara 
 Two switches choose what notifies you:
 
 - **Messages characters send on their own**: Conversation messages characters write without you. The server also writes these while no device has Marinara open.
-- **Replies you started, when you closed Marinara before they finished**: a reply notifies only if you closed Marinara or left the page before it was saved. While Marinara is open, its own notifications cover it.
+- **Replies that finish after I close Marinara**: a reply notifies only if you closed Marinara or left the page before it was saved. While Marinara is open, its own notifications cover it.
 
 A notification says who wrote and "Open Marinara to read it." Turn on **Show a message preview** to send the start of the reply instead, up to 200 characters. Tapping a notification opens the chat at **Marinara address**, which is the address you used when you turned the notifications on. Change it if your phone reaches Marinara at another address.
 
@@ -114,10 +113,10 @@ Settings in **Settings → General → Input & Editing**:
 | **Speech-to-text**                   | Shows a microphone button in chat inputs.                                                                               |
 | **Intuitive swipe navigation**       | Moves between swipes (several answers kept on one message) with arrow keys or a touch swipe.                            |
 | **Reroll past the newest swipe**     | Makes a new reply when you swipe past the newest one.                                                                   |
-| **Up arrow edits last message**      | Press Up Arrow on an empty input to edit your last message.                                                             |
+| **Up arrow edits last message**      | Press Up Arrow on an empty input to edit the newest message, yours or the character's.                                  |
 | **Double-click edits messages in Roleplay** | Double-click a Roleplay message to edit it.                                                                             |
 
-The **Responses** section has **Enable streaming**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (on by default) and **Messages per page**. See [Sending and Streaming Messages](../chats/sending-and-streaming.md). For message actions, see [Message Actions](../chats/messages.md).
+The **Responses** section has **Stream responses**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (on by default) and **Messages per page**. See [Sending and Streaming Messages](../chats/sending-and-streaming.md). For message actions, see [Message Actions](../chats/messages.md).
 
 ### Text Rules
 
@@ -137,10 +136,10 @@ The sections appear in this order. Some show only in an app or only on a compute
 | Section | What it holds | Read more |
 | --- | --- | --- |
 | **Engine in This App** | Which Engine the phone app opens: the one on the phone or one on another device. Phone apps only. | [Android App](../installation/android-app.md#switch-between-your-phone-and-another-device), [iPhone and iPad App](../installation/iphone-app.md#switch-between-your-iphone-and-another-device) |
-| **Access** | The login that lets other devices open Marinara. Not in the phone app. | [Remote Access](../REMOTE_ACCESS.md) |
-| **Multiplayer** | Hosting and joining shared sessions. Not in the phone app. | [Multiplayer](multiplayer.md) |
+| **Access** | The login that lets other devices open Marinara. Not shown while Marinara runs on the phone itself. | [Remote Access](../REMOTE_ACCESS.md) |
+| **Multiplayer** | Hosting and joining shared sessions. Not shown while Marinara runs on the phone itself. | [Multiplayer](multiplayer.md) |
 | **Features** | Optional server behaviors, all off by default. | [Feature Switches](features.md) |
-| **Server & Updates** | Admin access, server restart, updates and **Refresh App**. In the phone app this section is **App Version**. | [Upgrading Marinara Engine](../UPGRADING.md) and [Admin Access](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) |
+| **Server & Updates** | Admin access, server restart, updates and **Refresh App**. While Marinara runs on the phone itself, this section is **App Version**. | [Upgrading Marinara Engine](../UPGRADING.md) and [Admin Access](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) |
 | **Source mode** | Runs the desktop app from a copy of its source. Desktop app window only. | [Desktop App](../installation/desktop-app.md#turn-on-source-mode) |
 | **Debug & Support** | Support diagnostics, debug logging and the server console. | [Debug and support](#debug-and-support) |
 | **Background Requests** | Turns off notices and background model list refresh when Marinara runs on the phone itself. | [Marinara notices](../CONFIGURATION.md#marinara-notices) |
@@ -184,10 +183,13 @@ Marinara saves most settings on the server, so the same settings apply in every 
 
 The newest change wins. If you open Marinara on a second device soon after a change, its older copy can replace your change. Wait a moment before you switch devices.
 
-Some Appearance settings never sync because they depend on screen size. Set them again on each device:
+Some settings never sync. Set them again on each device:
 
 - **Display Size** and **Chat Font Size**, at **Settings → Appearance → Text & Scale**
-- **Roleplay Avatars** and **Message avatar scale**, at **Settings → Appearance → Roleplay Presentation**
+- **Pulse accent colors**, **RGB Mode**, **Tint menus with the accent color** and **Marinara mouse pointer**, at **Settings → Appearance → App Style**
+- **Roleplay Avatars**, **Message avatar scale** and **Simplify Roleplay effects**, at **Settings → Appearance → Roleplay Presentation**
+- **Send on Enter**, at **Settings → General → Input & Editing**
+- **Debug mode**, at **Settings → Advanced → Debug & Support**
 
 See [Appearance Settings](../appearance/appearance-settings.md). If the server cannot be reached, the app keeps working from your local settings and tries again at your next change.
 

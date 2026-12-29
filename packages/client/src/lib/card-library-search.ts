@@ -5,6 +5,7 @@ import {
   parseCardTagSearchTerms,
   trimmedStringOrEmpty,
 } from "@marinara-engine/shared";
+import { translate } from "../localization/i18n";
 
 export type CardLibrarySearchQuery = {
   text: string;
@@ -50,7 +51,7 @@ export function formatCardLibraryMeta(creator: unknown, version: unknown): strin
 }
 
 export function getCardLibrarySummary(values: readonly unknown[]): string {
-  return values.map(trimmedStringOrEmpty).find(Boolean) ?? "No creator notes yet.";
+  return values.map(trimmedStringOrEmpty).find(Boolean) ?? translate("ui.characters.cardLibrary.noCreatorNotes");
 }
 
 export function matchesCardLibrarySearch(document: CardLibrarySearchDocument, query: CardLibrarySearchQuery): boolean {

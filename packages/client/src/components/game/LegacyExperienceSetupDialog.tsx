@@ -52,7 +52,10 @@ export function LegacyExperienceSetupDialog({
         const cfg: Record<string, unknown> =
           typeof setupConfig === "object" && setupConfig !== null ? (setupConfig as Record<string, unknown>) : {};
         const promptPresetId = typeof cfg.promptPresetId === "string" ? cfg.promptPresetId : undefined;
-        if (!selectedId) throw new Error("Choose an installed experience before launching the game");
+        if (!selectedId)
+          throw new Error(
+            localizeUi("ui.game.legacyexperiencesetupdialog.chooseAnInstalledExperienceBeforeLaunchingTheGame"),
+          );
         // Stamps which experience owns this game; /game/create copies it to the chat metadata.
         const res = await createGame.mutateAsync({
           name: gameName,
@@ -94,7 +97,7 @@ export function LegacyExperienceSetupDialog({
         queryClient.invalidateQueries({ queryKey: lorebookKeys.all });
       }
     },
-    [activeChatId, selectedId, createGame, gameSetup, onSetupError, queryClient],
+    [activeChatId, selectedId, createGame, gameSetup, onSetupError, queryClient, localizeUi],
   );
 
   // Activated → the package draws the wizard body inside the same shell the built-in one uses, with the

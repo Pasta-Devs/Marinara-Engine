@@ -6,9 +6,19 @@
 // The app loads this only once source mode is used.
 import { spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import {
+  createReadStream,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { chmod, mkdir, open, readdir, rm, stat, writeFile } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 import { createInterface } from "node:readline";
 import { pipeline, Readable } from "node:stream";
 import { stripVTControlCharacters } from "node:util";
@@ -53,12 +63,34 @@ export class SourceError extends Error {
 /**
  * The source files of the commit the app was made from, by path from the repository's root: each one's size and the
  * SHA-256 of its bytes as an archive of the commit has them. The storage format is that of the app's own Engine, and
- * download is the size of the archive as GitHub sends it, about.
+ * download is the size of the archive as GitHub sends it, about. A release channel's list (channel-mode.mjs) comes from
+ * GitHub's tree of the commit instead: `hash` is "git-blob" then, and each file has the size and the SHA-1 that git
+ * stores for it (gitBlobHash).
  * @typedef {{ version: string, commit: string, bytes: number, storageFormat?: number, download?: number,
- *   files: Record<string, [size: number, sha256: string]> }} SourceList
+ *   hash?: "git-blob", files: Record<string, [size: number, hash: string]> }} SourceList
  */
 
 export const sha256 = (/** @type {Uint8Array} */ bytes) => createHash("sha256").update(bytes).digest("hex");
+/** The id git gives a file's bytes, as a tree lists it. @param {Uint8Array} bytes */
+export const gitBlobHash = (bytes) => createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
+/**
+ * A file as git stores it, from its bytes in an archive. .gitattributes has *.bat checked out with CRLF, and the archive
+ * has them so too: git stores them with LF. Every other file is stored as the archive has it (`* text=auto eol=lf`).
+ * @param {string} path @param {Uint8Array} bytes
+ */
+export function asStored(path, bytes) {
+  if (!path.endsWith(".bat")) return bytes;
+  return Buffer.from(Buffer.from(bytes).toString("latin1").replaceAll("\r\n", "\n"), "latin1");
+}
+/**
+ * Whether bytes from an archive are the file that the list names: its size and its hash.
+ * @param {SourceList} list @param {string} path @param {Uint8Array} bytes @param {[number, string]} listed
+ */
+function matches(list, path, bytes, [size, hash]) {
+  if (list.hash !== "git-blob") return bytes.length === size && sha256(bytes) === hash;
+  const stored = asStored(path, bytes);
+  return stored.length === size && gitBlobHash(stored) === hash;
+}
 const TAR_BLOCK = 512;
 
 /**
@@ -179,7 +211,9 @@ export function readList(folder) {
  * header; the folders have headers too.
  * @param {SourceList} list
  */
-const mostBytes = ({ bytes, files }) => bytes + Object.keys(files).length * 8 * TAR_BLOCK + MIB;
+const mostBytes = ({ bytes, files, hash }) =>
+  // A .bat file has a CR more on each line in the archive than git's size says: twice the size covers it.
+  bytes * (hash === "git-blob" ? 2 : 1) + Object.keys(files).length * 8 * TAR_BLOCK + MIB;
 
 /**
  * Unpacks an archive of the source into an empty folder and checks it against the list: exactly the listed files, each
@@ -196,11 +230,14 @@ export async function unpackSource(chunks, list, folder, onProgress = () => {}) 
     const path = pathInside(entry.path);
     if (path === null || entry.kind !== "file")
       throw new SourceError("different", `${entry.path} is no file of the source`);
-    const [size, hash] = wanted.get(path) ?? [];
-    if (size === undefined) throw new SourceError("different", `${path} is not in the list, or is there twice`);
-    if (entry.size !== size) throw new SourceError("different", `${path} has ${entry.size} bytes instead of ${size}`);
+    const listed = wanted.get(path);
+    if (listed === undefined) throw new SourceError("different", `${path} is not in the list, or is there twice`);
+    const [size] = listed;
+    // The size of a .bat file in a channel's list is git's, without its CRs.
+    const sized = list.hash === "git-blob" && path.endsWith(".bat") ? entry.size >= size : entry.size === size;
+    if (!sized) throw new SourceError("different", `${path} has ${entry.size} bytes instead of ${size}`);
     const bytes = await entry.read();
-    if (sha256(bytes) !== hash) throw new SourceError("different", `${path} has another hash`);
+    if (!matches(list, path, bytes, listed)) throw new SourceError("different", `${path} has another hash`);
     wanted.delete(path);
     const target = join(folder, path);
     await mkdir(dirname(target), { recursive: true });
@@ -250,7 +287,8 @@ export async function readOriginals(archive, list, paths) {
     const path = entry.kind === "file" ? pathInside(entry.path) : null;
     if (path === null || !wanted.delete(path)) continue;
     const bytes = Buffer.from(await entry.read());
-    if (sha256(bytes) !== list.files[path]?.[1])
+    const listed = list.files[path];
+    if (!listed || !matches(list, path, bytes, listed))
       throw new SourceError("different", `${path} in ${archive} has another hash`);
     found.set(path, bytes);
     if (wanted.size === 0) break;
@@ -410,25 +448,72 @@ export function otherStorageFormat(folder, list, built = false) {
 
 /** What begins with this beside the copies is no copy yet, or none any more. */
 export const NEW = ".new-";
+/** The names that the app gives copies: a version (source mode) or a channel's id, and the first 8 of the commit. */
+const COPY_NAME = /^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}-[0-9a-f]{8}$/u;
+/** The names that the app gives those: NEW and 12 hex digits, and a download beside one. */
+const NEW_NAME = /^\.new-[0-9a-f]{12}(?:\.tar\.gz)?$/u;
 /**
  * Removes what a crash left of an earlier download or removal, and what the app kept for a copy that was never put in
- * place, as for a version that an update has replaced by now.
+ * place, as for a version that an update has replaced by now. Only names the app makes go, and never the data.
  * @param {string} home @param {string} [kept] The folder of one that is about to be.
+ * @param {(string | null | undefined)[]} [held] The data folder and the store, wherever they were moved.
  */
-export async function removeLeftovers(home, kept) {
+export async function removeLeftovers(home, kept, held = []) {
   const names = await readdir(home);
-  const isLeft = (/** @type {string} */ name) => name.endsWith(".tools") && !names.includes(name.slice(0, -6));
-  for (const name of names)
-    if (name.startsWith(NEW) || (isLeft(name) && join(home, name) !== kept)) await remove(join(home, name));
+  // A copy's tools without the copy: only under a name the app gives a copy, <version or channel>-<first 8 of the
+  // commit>, and with the record or the download that the app puts into each, so that a folder someone put here stays.
+  const isLeft = (/** @type {string} */ name) =>
+    name.endsWith(".tools") &&
+    COPY_NAME.test(name.slice(0, -6)) &&
+    !names.includes(name.slice(0, -6)) &&
+    ["copy.json", "source.tar.gz"].some((file) => existsSync(join(home, name, file)));
+  for (const name of names) {
+    const path = join(home, name);
+    if (!NEW_NAME.test(name) && !(isLeft(name) && path !== kept)) continue;
+    if (!mayRemove(path, held)) continue;
+    await remove(path);
+  }
+}
+
+/** A path with its links followed, or as it is when it is not there. @param {string} path */
+const followed = (path) => {
+  try {
+    return realpathSync.native(path);
+  } catch {
+    return resolve(path);
+  }
+};
+
+/**
+ * Whether a folder that the app made beside its copies may go: a real folder, not a link, that is not the data folder
+ * or the store and holds neither, also where a link in their paths leads.
+ * @param {string} path @param {(string | null | undefined)[]} held The data folder and the store.
+ */
+export function mayRemove(path, held) {
+  try {
+    if (lstatSync(path).isSymbolicLink()) return false;
+  } catch {
+    return false;
+  }
+  const own = [resolve(path), followed(path)];
+  // Both as written and with links followed: a store that is a link inside the folder holds it as much as one in it.
+  return !held.some(
+    (one) =>
+      !!one &&
+      [resolve(String(one)), followed(String(one))].some((data) =>
+        own.some((folder) => data === folder || data.startsWith(`${folder}${sep}`)),
+      ),
+  );
 }
 
 /**
  * An empty folder for a download, beside the copies, so that putting it in place is one rename.
  * @param {string} home @param {string} [kept] As for removeLeftovers.
+ * @param {(string | null | undefined)[]} [held] As for removeLeftovers.
  */
-export async function makeDownloadFolder(home, kept) {
+export async function makeDownloadFolder(home, kept, held) {
   await mkdir(home, { recursive: true, mode: 0o700 });
-  await removeLeftovers(home, kept);
+  await removeLeftovers(home, kept, held);
   const folder = join(home, `${NEW}${randomBytes(6).toString("hex")}`);
   await mkdir(folder);
   return folder;

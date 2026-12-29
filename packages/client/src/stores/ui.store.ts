@@ -1292,7 +1292,6 @@ export interface UIState {
   chatSettingsExpandedSections: Record<string, boolean>;
   /** Chat Settings sections pinned to Quick Access, by section id, in the order they show. */
   chatSettingsQuickAccess: string[];
-  confirmBeforeDelete: boolean;
   /** When true, chat exports include saved thinking/reasoning metadata. */
   includeReasoningInExports: boolean;
   /** When true, chat exports include private message notes. */
@@ -1868,7 +1867,6 @@ export interface UIState {
   toggleChatSettingsQuickAccess: (id: string) => void;
   /** Swaps two pinned sections in Quick Access (a chip and the one beside it on screen). */
   swapChatSettingsQuickAccess: (id: string, otherId: string) => void;
-  setConfirmBeforeDelete: (v: boolean) => void;
   setIncludeReasoningInExports: (v: boolean) => void;
   setIncludePrivateNotesInExports: (v: boolean) => void;
   setMessagesPerPage: (n: number) => void;
@@ -2336,7 +2334,6 @@ export function pickSyncedSettings(state: UIState) {
     customQuickReplies: state.customQuickReplies,
     chatSettingsExpandedSections: state.chatSettingsExpandedSections,
     chatSettingsQuickAccess: state.chatSettingsQuickAccess,
-    confirmBeforeDelete: state.confirmBeforeDelete,
     includeReasoningInExports: state.includeReasoningInExports,
     includePrivateNotesInExports: state.includePrivateNotesInExports,
     messagesPerPage: state.messagesPerPage,
@@ -2990,7 +2987,6 @@ export function pickPersistedUIState(current: UIState) {
     customQuickReplies: state.customQuickReplies,
     chatSettingsExpandedSections: state.chatSettingsExpandedSections,
     chatSettingsQuickAccess: state.chatSettingsQuickAccess,
-    confirmBeforeDelete: state.confirmBeforeDelete,
     includeReasoningInExports: state.includeReasoningInExports,
     includePrivateNotesInExports: state.includePrivateNotesInExports,
     messagesPerPage: state.messagesPerPage,
@@ -3390,7 +3386,6 @@ export const useUIStore = create<UIState>()(
         customQuickReplies: [],
         chatSettingsExpandedSections: {},
         chatSettingsQuickAccess: [],
-        confirmBeforeDelete: true,
         includeReasoningInExports: false,
         includePrivateNotesInExports: false,
         messagesPerPage: 20,
@@ -4341,7 +4336,6 @@ export const useUIStore = create<UIState>()(
             [list[from], list[to]] = [list[to]!, list[from]!];
             return { chatSettingsQuickAccess: list };
           }),
-        setConfirmBeforeDelete: (v) => set({ confirmBeforeDelete: v }),
         setIncludeReasoningInExports: (v) => set({ includeReasoningInExports: v }),
         setIncludePrivateNotesInExports: (v) => set({ includePrivateNotesInExports: v }),
         setMessagesPerPage: (n) => set({ messagesPerPage: n }),
@@ -4475,6 +4469,8 @@ export const useUIStore = create<UIState>()(
           );
           set({
             sidebarSide: "right" as SidebarSide,
+            sidebarWidth: 320,
+            rightPanelWidth: 320,
             compactAppHeader: false,
             fullWidthTopBar: false,
             chatSettingsInTopBar: false,
@@ -4573,6 +4569,16 @@ export const useUIStore = create<UIState>()(
             visualTheme: "default" as VisualTheme,
             convoGradient: DEFAULT_CONVO_GRADIENT,
             weatherEffects: true,
+            // Both, as the switch does: a holiday turned off in its greeting also reads as off.
+            seasonalThemesDisabled: false,
+            seasonalThemeOffYears: {},
+            boldDialogue: true,
+            disableInlineNameGradients: false,
+            quoteFormat: "straight" as QuoteFormat,
+            convertLatexSymbols: true,
+            gameInstantTextReveal: false,
+            gameTextSpeed: 50,
+            gameAutoPlayDelay: 3000,
           });
           for (const id of openFloats) get().setPanelPresentation(id, "sidebar");
         },

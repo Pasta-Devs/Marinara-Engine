@@ -93,19 +93,19 @@ export function CustomEmojiTab({
             title: localizeUi("ui.chat.customemojitab.nameThisEmoji"),
             message: localizeUi("ui.chat.customemojitab.useItInMessagesAsNameLowercaseLettersNumbers"),
             defaultValue: suggested,
-            placeholder: "e.g. kekw",
+            placeholder: localizeUi("ui.ui.customemojitagbutton.namePlaceholder"),
             confirmLabel: localizeUi("ui.characters.metadatatab.add"),
             previewImageUrl: objectUrl,
           });
           if (raw == null) continue; // skipped this one — keep going through the rest
           const name = slugifyCustomName(raw);
           if (!name) {
-            setError("Enter a valid name (letters, numbers, or underscores).");
+            setError(localizeUi("ui.chat.customemojitab.enterAValidNameLettersNumbersOrUnderscores"));
             continue;
           }
           await upload.mutateAsync({ file, name, width, height });
         } catch (err) {
-          setError(err instanceof Error ? err.message : "Failed to add emoji.");
+          setError(err instanceof Error ? err.message : localizeUi("ui.chat.customemojitab.failedToAddEmoji"));
         } finally {
           URL.revokeObjectURL(objectUrl);
         }
@@ -152,9 +152,9 @@ export function CustomEmojiTab({
       const bundle = await api.post<unknown>("/custom-emojis/export", {});
       downloadJsonFile(bundle, "marinara-custom-emojis.json");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to export emojis.");
+      setError(err instanceof Error ? err.message : localizeUi("ui.chat.customemojitab.failedToExportEmojis"));
     }
-  }, []);
+  }, [localizeUi]);
 
   const handleImportFile = useCallback(
     async (picked: FileList) => {
@@ -165,10 +165,12 @@ export function CustomEmojiTab({
         const bundle = JSON.parse(await file.text());
         await importEmojis.mutateAsync(bundle);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Couldn't import that file — is it a valid emoji set?");
+        setError(
+          err instanceof Error ? err.message : localizeUi("ui.chat.customemojitab.couldntImportThatFileIsItAValid"),
+        );
       }
     },
-    [importEmojis],
+    [importEmojis, localizeUi],
   );
 
   if (searchResultsOnly && filteredGlobal.length === 0 && filteredGroups.length === 0) return null;

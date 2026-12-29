@@ -27,6 +27,7 @@ export function PoolDescriptionButton({
       message: localizeUi("ui.ui.customemojitagbutton.descriptionPrompt"),
       defaultValue: item.description ?? "",
       placeholder: localizeUi("ui.ui.customemojitagbutton.descriptionPlaceholder"),
+      confirmLabel: localizeUi("ui.ui.customemojitagbutton.saveDescription"),
       previewImageUrl: item.url,
     });
     if (input === null) return;

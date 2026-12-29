@@ -209,6 +209,9 @@ Marinara can check GitHub for a newer version. Some installs can also apply the 
 
 - **Latest Stable:** tagged `vX.Y.Z` releases. This is the normal choice.
 - **Staging/UAT:** pre-release tester builds, which may be unfinished. Choosing it shows the warning "Staging builds are pre-release tester builds. Back up your app data before applying them."
+- Other pre-release branches show up here too when the Marinara team lists them, each with its own warning. The list is `release-channels.json` in the repository. Container installs show only Latest Stable and Staging/UAT, because only those two have images.
+
+The desktop app has its own **Release Channel** picker. See [Switch to a pre-release channel](installation/desktop-app.md#switch-to-a-pre-release-channel).
 
 When you pick a different channel in a browser on the server's own computer, the update button reads **Switch to** followed by the channel name. It works even when ordinary in-app updates are off, and shows **Switching…** while it runs. Remote devices cannot do this unless they meet the **Apply Update** conditions below.
 
@@ -229,7 +232,7 @@ If the check fails, you see "Could not check for updates. Try again later." This
 **Apply Update** updates a git copy from the browser. It appears only when all of these are true:
 
 - The install is a git copy. Containers and other installs cannot apply this way.
-- The branch is `main`, `master` or `staging`, or a detached checkout. A copy on any other branch counts as a development checkout and Marinara refuses.
+- The branch is `main`, `master`, `staging` or a branch of a listed release channel, or a detached checkout. A copy on any other branch counts as a development checkout and Marinara refuses.
 - The server owner set `UPDATES_APPLY_ENABLED=true` in the server `.env` file.
 - `UPDATES_APPLY_DISABLED` is not set. It blocks every apply, including the channel switch, and developer launchers set it.
 

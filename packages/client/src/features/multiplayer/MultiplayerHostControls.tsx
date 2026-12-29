@@ -41,6 +41,7 @@ export function MultiplayerHostControls({
       const confirmed = await showConfirmDialog({
         title,
         message,
+        confirmLabel: title,
         tone: value.type === "pass" ? "default" : "destructive",
       });
       if (!confirmed) return;
@@ -451,6 +452,7 @@ export function MultiplayerAwayPlayers({ host }: { host: MultiplayerHostState })
     const confirmed = await showConfirmDialog({
       title: t(`multiplayer.host.${value.type}`),
       message: t(`multiplayer.host.${value.type}Confirm`),
+      confirmLabel: t(`multiplayer.host.${value.type}`),
       tone: value.type === "pass" ? "default" : "destructive",
     });
     if (confirmed) action.mutate(value);

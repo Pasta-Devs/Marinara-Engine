@@ -57,15 +57,15 @@ import {
 } from "./lorebook-image-prompt.js";
 import {
   KNOWLEDGE_PAGE_PICTURES_MEMORY_KEY,
+  IMAGE_MODEL_PICTURES_MEMORY_KEY,
   WRITER_REFERENCE_MEMORY_KEY,
   WRITER_REFERENCE_NAMES_MEMORY_KEY,
-  collectWriterReferencePictures,
+  collectIllustratorPictureMemory,
   imageConnectionTakesEntryPictures,
   illustratorReferencePictures,
   readWriterReferenceNames,
   writerRejectsPictures,
   writerVisionKey,
-  type WriterReferencePayload,
 } from "../image/writer-reference-pictures.js";
 import { withLorebookImageCompatibility } from "../llm/lorebook-image-provider.js";
 import {
@@ -300,6 +300,7 @@ import {
   isRoleplayCommandEnabled,
   isRoleplayCommandAllowed,
   getRoleplayCommandActivity,
+  settleRoleplayMasks,
   applyGameInventoryTags,
   rulesetCombatRoller,
   dropForgedStorySources,
@@ -424,7 +425,9 @@ import {
   roleplayAgentText,
   roleplayCommandKey,
   roleplayHiddenWhisperMessageIds,
+  dropCutRoleplayMasks,
   latestRoleplayUserInput,
+  resolveRoleplayMaskKnownBy,
   resolveRoleplayWhisperRecipient,
   resolveRoleplayNoteOwner,
   activeRoleplayNoteCharacters,
@@ -978,7 +981,11 @@ import {
 } from "./conversation-selfie-command-runtime.js";
 import { handleGalleryPictureCommand, loadGalleryPictureOffers } from "./gallery-picture-command.js";
 import { startConversationVideoCommand } from "./conversation-video-runtime.js";
-import { createRoleplayClipTools, resolveIllustratorVideoOffer } from "../video/roleplay-illustrator-clips.js";
+import {
+  createRoleplayClipTools,
+  offeredClipSkipsPicture,
+  resolveIllustratorVideoOffer,
+} from "../video/roleplay-illustrator-clips.js";
 import {
   animateGalleryImage,
   generateRoleplayClip,
@@ -8447,22 +8454,26 @@ export function createGenerationRunner(
         // Writer reference pictures (experiment, V-102 Fallback A): when the image connection drops reference
         // pictures, the Illustrator's prompt writer sees them instead. [illustrate: characters="…"] names its cards
         // up front; an automatic run takes the active cast, since the writer is what decides who is in the scene.
-        const writerReferencePicturesFor = async (
+        // What the image model gets itself is named to the writer instead, so it leaves those looks out (#11992).
+        const illustratorPictureMemoryFor = async (
           agent: AgentExecConfig,
-          memory: Record<string, unknown>,
-          imageConnection: Parameters<typeof collectWriterReferencePictures>[0]["imageConnection"],
-        ): Promise<WriterReferencePayload | null> => {
+          context: AgentContext,
+          imageConnection: Parameters<typeof collectIllustratorPictureMemory>[0]["imageConnection"],
+        ): Promise<Record<string, unknown>> => {
           const writerConnection = agent.connectionId ? await connections.getById(agent.connectionId) : conn;
-          return collectWriterReferencePictures({
+          return collectIllustratorPictureMemory({
             agentSettings: agent.settings,
             chatMeta,
             imageConnection,
+            connections,
             writer: {
               visionKey: writerVisionKey(agent.connectionId, (agent as { model?: string }).model ?? ""),
               connectionId: agent.connectionId ?? connId ?? "",
               imageInput: (writerConnection as { imageInput?: string | null } | null)?.imageInput,
             },
-            namedCards: readWriterReferenceNames(memory),
+            namedCards: readWriterReferenceNames(context.memory),
+            mapsLocation: !!context.currentLocation,
+            describesClip: offeredClipSkipsPicture(context.memory._generatedVideos, chatMeta),
             cast: illustratorCast(),
             lorebookImageEntries: async () => lorebookPromptScanResult?.imageEntries,
             references: {
@@ -8515,10 +8526,15 @@ export function createGenerationRunner(
             ? await resolveIllustratorVideoOffer(chatMode, chatMeta, connections)
             : null;
           if (videoOffer) memory._generatedVideos = videoOffer;
-          delete memory[WRITER_REFERENCE_MEMORY_KEY];
-          if (agent.type === "illustrator" && imageConnection) {
-            const writerReferences = await writerReferencePicturesFor(agent, memory, imageConnection);
-            if (writerReferences) memory[WRITER_REFERENCE_MEMORY_KEY] = writerReferences;
+          if (agent.type !== "illustrator" || !imageConnection) {
+            delete memory[WRITER_REFERENCE_MEMORY_KEY];
+            delete memory[IMAGE_MODEL_PICTURES_MEMORY_KEY];
+          } else if (!memory[WRITER_REFERENCE_MEMORY_KEY] && !memory[IMAGE_MODEL_PICTURES_MEMORY_KEY]) {
+            // A group resolves its first agent's context twice; the pictures are read once.
+            Object.assign(
+              memory,
+              await illustratorPictureMemoryFor(agent, { ...trackerContext, memory }, imageConnection),
+            );
           }
           return { ...trackerContext, memory };
         };
@@ -10207,6 +10223,7 @@ export function createGenerationRunner(
               charInfo.some((character) => character.id === chatMeta.roleplayCommandNarratorId)
                 ? (chatMeta.roleplayCommandNarratorId as string)
                 : null,
+              !input.impersonate && (allCharacterIds.length <= 1 || !usesIndividualGroupGeneration),
             );
           // A note the user shared with the replying character is private context, like a whisper.
           const roleplayNoteContext =
@@ -11036,6 +11053,12 @@ export function createGenerationRunner(
                 activity.whisperRecipient = recipient;
                 roleplayInlinePrefixes.set(activity, parsed.content.slice(0, activity.contentOffset));
               }
+              if (command.type === "mask") {
+                activity.maskKnownBy = resolveRoleplayMaskKnownBy(command, (name) =>
+                  resolveRoleplayWhisperRecipient(name, charInfo, { id: identity?.id ?? "user", name: personaName }),
+                );
+                roleplayInlinePrefixes.set(activity, parsed.content.slice(0, activity.contentOffset));
+              }
               if (command.type === "document") activity.documentStyle = Math.floor(Math.random() * 3);
               const requiredAgent =
                 command.type === "illustrate" || command.type === "video"
@@ -11287,7 +11310,7 @@ export function createGenerationRunner(
           }
 
           // A defined intro was written, not cut off: it is kept whole.
-          const cleanedReply = cleanGeneratedReply(fullResponse, {
+          const cleanup = {
             chatId: input.chatId,
             chatMode,
             impersonate: input.impersonate,
@@ -11298,10 +11321,17 @@ export function createGenerationRunner(
             charInfo,
             trimIncompleteEnding:
               input.trimIncompleteModelOutput && !input.impersonate && definedIntro?.mode !== "defined",
-          });
+          };
+          const cleanedReply = cleanGeneratedReply(fullResponse, cleanup);
           if ("dropped" in cleanedReply) {
             sendSseEvent(reply, { type: "content_replace", data: "" });
             return null;
+          }
+          const hasMask = [...roleplayInlinePrefixes.keys()].some(({ command }) => command.type === "mask");
+          if (cleanedReply.trimmedEnding && hasMask) {
+            const whole = cleanGeneratedReply(fullResponse, { ...cleanup, trimIncompleteEnding: false });
+            if ("text" in whole)
+              dropCutRoleplayMasks(roleplayInlinePrefixes, fullResponse, whole.text, cleanedReply.text);
           }
           fullResponse = cleanedReply.text;
           if (cleanedReply.changed) contentReplaced = true;
@@ -13181,6 +13211,9 @@ export function createGenerationRunner(
                       : placedContent.slice(Math.max(0, activity.contentOffset - 80), activity.contentOffset);
                 }
               }
+              // A mask is saved right where its phrase stands. One whose phrase cleanup took out is saved as removed.
+              for (const [index, settled] of settleRoleplayMasks(placedContent, roleplayActivity).entries())
+                Object.assign(roleplayActivity[index]!, settled);
               if (replyParts) {
                 const placed = placeRoleplayActivityInParts(replyParts, roleplayActivity, (item) => {
                   if (typeof item.contentOffset === "number") return item.contentOffset;

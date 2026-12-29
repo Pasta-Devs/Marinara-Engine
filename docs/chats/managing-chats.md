@@ -25,7 +25,7 @@ Before you start: add at least one account in **Connections**. See [Connecting t
 1. Click the tab for the mode you want.
 2. Tap **Add** (the **+** button) at the top of the panel.
 
-Marinara creates and opens the chat. **Chat Settings** and a setup wizard open beside it. The chat starts with the name **New Conversation**, **New Roleplay** or **New Game**. If you saved a starred default settings profile for Conversation or Roleplay, Marinara applies it to the new chat. See [Settings Profiles](settings-profiles.md).
+Marinara creates and opens the chat, and a setup wizard opens with it. In Conversation and Roleplay, **Chat Settings** opens when you finish the wizard. The chat starts with the name **New Conversation**, **New Roleplay** or **New Game**. If you saved a starred default settings profile for Conversation or Roleplay, Marinara applies it to the new chat. See [Settings Profiles](settings-profiles.md).
 
 If it did not work: with no account saved, the **Add account** window opens instead of a chat. Pick a service, click **Connect**, then choose a model. The full steps are in [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
@@ -50,16 +50,14 @@ See [Chat Settings](chat-settings.md) for how to open the panel.
 
 Deleting is permanent. It also stops any reply still being written for that chat.
 
-If the chat has several branches, the dialog says how many and offers **Delete This Branch Only** or **Delete All N branches**. To manage branches without deleting the chat, see [Delete a branch](branches.md#delete-a-branch).
-
-The app-wide setting **Confirm before deleting** controls these dialogs. It is on by default. Find it in **Settings → General**.
+If the chat has several branches, the dialog says how many and offers **Delete This Branch Only** or **Delete All N Branches**. To manage branches without deleting the chat, see [Delete a branch](branches.md#delete-a-branch).
 
 ## Chat folders
 
 Folders group chats inside one mode tab.
 
 1. Open a tab that has at least one chat. **New Folder** appears under the tabs only then.
-2. Click **New Folder**. The folder is named **unnamed** (then **unnamed 2**, **unnamed 3**).
+2. Click **New Folder**, type a name in the **New folder** dialog and click **Create**.
 
 | To do this                    | Do this                                                                                                                                                                                               |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

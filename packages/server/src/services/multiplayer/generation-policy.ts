@@ -214,7 +214,15 @@ const ROOM_TOOLS = new Set([
   "write_chat_variable",
 ]);
 const ROOM_CONVERSATION_COMMANDS = new Set(["schedule_update", "memory", "react"]);
-const ROOM_ROLEPLAY_COMMANDS = new Set(["notes", "dismiss_notes", "memory", "dismiss_memory", "roll", "whisper"]);
+const ROOM_ROLEPLAY_COMMANDS = new Set([
+  "notes",
+  "dismiss_notes",
+  "memory",
+  "dismiss_memory",
+  "roll",
+  "whisper",
+  "mask",
+]);
 const ROOM_AGENT_RESULTS: Record<string, readonly string[]> = {
   "world-state": ["game_state_update"],
   combat: ["game_state_update"],

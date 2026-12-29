@@ -77,6 +77,7 @@ import {
 import { Spinner } from "../ui/Spinner";
 import { PHONE_LAYOUT_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 import { uiLocale } from "../../lib/format";
+import { translate } from "../../localization/i18n";
 
 const ConversationAutonomousEffects = lazy(async () => {
   const module = await import("./ConversationAutonomousEffects");
@@ -140,8 +141,8 @@ function formatDaySeparator(dateStr: string, locale: string | undefined): string
   const msgDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
   const diffDays = Math.floor((today.getTime() - msgDay.getTime()) / 86400000);
 
-  if (diffDays === 0) return "Today";
-  if (diffDays === 1) return "Yesterday";
+  if (diffDays === 0) return translate("chat.presence.schedule.today");
+  if (diffDays === 1) return translate("ui.chat.conversationview.yesterday");
   return date.toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
 }
 
@@ -544,17 +545,28 @@ export function ConversationView({
   const hasDraftInput = useChatStore((s) => s.hasCurrentInput);
   const isGroupConversation = chatCharIds.length > 1;
   const liveTypingName = useMemo(() => {
-    if (isGroupConversation) return "Multiple people";
+    if (isGroupConversation) return localizeUi("ui.chat.conversationview.multiplePeople");
     if (typingCharacterName) return typingCharacterName;
-    if (streamingCharacterId) return characterMap.get(streamingCharacterId)?.name ?? "Character";
-    if (chatCharIds.length === 1) return characterMap.get(chatCharIds[0]!)?.name ?? "Character";
+    if (streamingCharacterId)
+      return characterMap.get(streamingCharacterId)?.name ?? localizeUi("ui.chat.chatarea.characterFallback");
+    if (chatCharIds.length === 1)
+      return characterMap.get(chatCharIds[0]!)?.name ?? localizeUi("ui.chat.chatarea.characterFallback");
     if (characterNames.length > 0) return characterNames.join(", ");
-    return "Character";
-  }, [characterMap, characterNames, chatCharIds, isGroupConversation, streamingCharacterId, typingCharacterName]);
-  const liveTypingVerb =
-    isGroupConversation || liveTypingName.includes(",") || liveTypingName.includes(" & ") ? "are" : "is";
-  const liveTypingLabel = `${liveTypingName} ${liveTypingVerb} typing`;
-  const liveTypingText = `${liveTypingName} ${liveTypingVerb} typing...`;
+    return localizeUi("ui.chat.chatarea.characterFallback");
+  }, [
+    characterMap,
+    characterNames,
+    chatCharIds,
+    isGroupConversation,
+    streamingCharacterId,
+    typingCharacterName,
+    localizeUi,
+  ]);
+  const liveTypingCount = isGroupConversation || liveTypingName.includes(",") || liveTypingName.includes(" & ") ? 2 : 1;
+  const liveTypingText = localizeUi("ui.chat.conversationview.typing", {
+    count: liveTypingCount,
+    name: liveTypingName,
+  });
   const delayedDisplayName = useMemo(() => {
     if (!delayedCharacterInfo) return "";
     const ids = delayedCharacterInfo.characterIds ?? [];
@@ -577,9 +589,9 @@ export function ConversationView({
     if (fallbackName && normalizedFallbackName !== "character" && normalizedFallbackName !== "characters") {
       return fallbackName;
     }
-    return "Character";
-  }, [characterMap, delayedCharacterInfo]);
-  const delayedDisplayVerb = delayedDisplayName.includes(",") || delayedDisplayName.includes(" & ") ? "are" : "is";
+    return localizeUi("ui.chat.chatarea.characterFallback");
+  }, [characterMap, delayedCharacterInfo, localizeUi]);
+  const delayedCount = delayedDisplayName.includes(",") || delayedDisplayName.includes(" & ") ? 2 : 1;
   // Single typer → tag the typing row so exclusive-mode card CSS can target it via
   // `[data-card-css="<id>"] .mari-typing-*`. Multiple/unknown typers stay untagged.
   const typingCardCssId = isGroupConversation
@@ -1522,13 +1534,13 @@ export function ConversationView({
             waiting
             title={
               delayedCharacterInfo.status === "dnd"
-                ? localizeUi("ui.chat.conversationview.value1Value2BusyTheyLlRespondWhenTheyRe", {
-                    value1: delayedDisplayName,
-                    value2: delayedDisplayVerb,
+                ? localizeUi("ui.chat.conversationview.busyRepliesLater", {
+                    count: delayedCount,
+                    name: delayedDisplayName,
                   })
-                : localizeUi("ui.chat.conversationview.value1Value2AwayTheyLlRespondInAMoment", {
-                    value1: delayedDisplayName,
-                    value2: delayedDisplayVerb,
+                : localizeUi("ui.chat.conversationview.awayRepliesSoon", {
+                    count: delayedCount,
+                    name: delayedDisplayName,
                   })
             }
             pending={!!delayedReplyNow.activeReply}
@@ -1559,7 +1571,7 @@ export function ConversationView({
             <PendingTypingDots
               className="mari-typing-dots gap-0.5"
               dotClassName="bg-[var(--text-secondary,currentColor)]"
-              label={liveTypingLabel}
+              label={liveTypingText}
               small
             />
             <span className="mari-typing-text italic">

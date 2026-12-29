@@ -43,6 +43,22 @@ function setup(options: { hold?: boolean; chance?: boolean; spatial?: boolean } 
   assert.equal(tokens.join(""), "She waits.  Then  done.");
 }
 
+// Roleplay: a mask streams its phrase, never its truth, also when the reply stops inside it.
+{
+  const { output, tokens } = setup();
+  output.roleplayCommandFilter = new RoleplayCommandStreamFilter(false);
+  for (const chunk of [
+    'A [mask: show="tall gu',
+    'est" truth="King',
+    ' Oren"] bows to [mask: show="a girl" truth="Ma',
+  ]) {
+    await output.write(chunk);
+    assert.doesNotMatch(tokens.join(""), /mask|show|truth|King|Oren/u);
+  }
+  await output.flush();
+  assert.equal(tokens.join(""), "A tall guest bows to ", "the saved reply brings the last phrase");
+}
+
 // Game: the dice span and the spatial directive stay hidden.
 {
   const { output, tokens } = setup({ chance: true, spatial: true });

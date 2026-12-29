@@ -188,7 +188,6 @@ export function EndSceneBar({
       title: localizeUi("ui.chat.endscenebar.convertThisSceneIntoAStandaloneRoleplay"),
       message: localizeUi("ui.chat.endscenebar.thisWillCreateANewRoleplayChatFromThe"),
       confirmLabel: localizeUi("ui.chat.endscenebar.convert"),
-      cancelLabel: "Cancel",
       tone: "destructive",
     });
     if (confirmed && !isForking) onFork?.(sceneChatId, "convert");
@@ -266,7 +265,7 @@ export function EndSceneBar({
         </button>
       )}
       {onAbandon && confirmDiscard && (
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center justify-center gap-1.5">
           <span className="text-[0.6875rem] text-[var(--destructive)]">
             {localizeUi("ui.chat.endscenebar.discardScene")}
           </span>
@@ -275,7 +274,7 @@ export function EndSceneBar({
             className="rounded-lg px-2 py-0.5 text-[0.6875rem] font-medium transition-all hover:opacity-80"
             style={{ background: "var(--destructive)", color: "var(--destructive-foreground)" }}
           >
-            {localizeUi("ui.game.gamesurfacecomponent.yes")}
+            {localizeUi("ui.chat.endscenebar.discardSceneAction")}
           </button>
           <button
             onClick={() => setConfirmDiscard(false)}
@@ -286,7 +285,7 @@ export function EndSceneBar({
               border: "1px solid var(--border)",
             }}
           >
-            {localizeUi("ui.game.gamesurfacecomponent.no")}
+            {localizeUi("ui.chat.endscenebar.keepScene")}
           </button>
         </div>
       )}

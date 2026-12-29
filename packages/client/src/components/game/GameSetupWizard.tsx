@@ -159,6 +159,7 @@ import {
   isConnectionFlagTrue,
 } from "../../lib/connection-filters";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { translate } from "../../localization/i18n";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
 
 import { NewGameExperienceChooser } from "./NewGameExperienceChooser";
@@ -178,6 +179,7 @@ import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
 import { folderMoveOptions, withFolderDescendants } from "../../lib/folder-tree";
 import { spotifyKeys } from "../../lib/query-keys";
+import { SPOTIFY_SOURCE_OPTIONS } from "../../lib/spotify-source-options";
 
 /** The "Surprise me!" chip, told apart from the localized ideas by this value, never by its text. */
 const SURPRISE_SUGGESTION = "__surprise__";
@@ -268,27 +270,44 @@ interface WizardConnection {
   profileImportReviewRequired?: boolean | string;
 }
 
-const GENRES = [
-  "Fantasy",
-  "Sci-Fi",
-  "Horror",
-  "Modern",
-  "Post-Apocalyptic",
-  "Cyberpunk",
-  "Steampunk",
-  "Historical",
-  "Wuxia",
-];
-const TONES = ["Heroic", "Dark", "Comedic", "Gritty", "Whimsical", "Serious", "Campy"];
-const DIFFICULTIES = ["Casual", "Normal", "Hard", "Brutal"];
+// The names are saved with the game and read by the Game Master, so they stay English; only the labels are translated.
+const GENRE_LABEL_KEYS: Record<string, string> = {
+  Fantasy: "ui.game.gamesetupwizard.genres.fantasy",
+  "Sci-Fi": "ui.game.gamesetupwizard.genres.sciFi",
+  Horror: "ui.game.gamesetupwizard.genres.horror",
+  Modern: "ui.game.gamesetupwizard.genres.modern",
+  "Post-Apocalyptic": "ui.game.gamesetupwizard.genres.postApocalyptic",
+  Cyberpunk: "ui.game.gamesetupwizard.genres.cyberpunk",
+  Steampunk: "ui.game.gamesetupwizard.genres.steampunk",
+  Historical: "ui.game.gamesetupwizard.genres.historical",
+  Wuxia: "ui.game.gamesetupwizard.genres.wuxia",
+};
+const TONE_LABEL_KEYS: Record<string, string> = {
+  Heroic: "ui.game.gamesetupwizard.tones.heroic",
+  Dark: "ui.game.gamesetupwizard.tones.dark",
+  Comedic: "ui.game.gamesetupwizard.tones.comedic",
+  Gritty: "ui.game.gamesetupwizard.tones.gritty",
+  Whimsical: "ui.game.gamesetupwizard.tones.whimsical",
+  Serious: "ui.game.gamesetupwizard.tones.serious",
+  Campy: "ui.game.gamesetupwizard.tones.campy",
+};
+const DIFFICULTY_LABEL_KEYS: Record<string, string> = {
+  Casual: "ui.game.gamesetupwizard.difficulties.casual",
+  Normal: "ui.game.gamesetupwizard.difficulties.normal",
+  Hard: "ui.game.gamesetupwizard.difficulties.hard",
+  Brutal: "ui.game.gamesetupwizard.difficulties.brutal",
+};
+const GENRES = Object.keys(GENRE_LABEL_KEYS);
+const TONES = Object.keys(TONE_LABEL_KEYS);
+const DIFFICULTIES = Object.keys(DIFFICULTY_LABEL_KEYS);
 const LEARNED_OPTION_PREVIEW_LIMIT = 8;
 const GAME_SETUP_IMPORT_MAX_BYTES = 1_000_000;
 
-const PREFERENCE_SUGGESTIONS = [
-  "Include romance subplot",
-  "Focus on exploration",
-  "Make NPCs memorable",
-  "Keep it short",
+const PREFERENCE_SUGGESTION_KEYS = [
+  "ui.game.gamesetupwizard.includeRomanceSubplot",
+  "ui.game.gamesetupwizard.focusOnExploration",
+  "ui.game.gamesetupwizard.makeNpcsMemorable",
+  "ui.game.gamesetupwizard.keepItShort",
 ];
 
 const SPATIAL_MAP_DRAFT_SIZE_OPTIONS: Array<{
@@ -297,9 +316,24 @@ const SPATIAL_MAP_DRAFT_SIZE_OPTIONS: Array<{
   label: string;
   detail: string;
 }> = [
-  { value: "small", targetLocationCount: 8, label: "Small", detail: "About 8 places" },
-  { value: "medium", targetLocationCount: 16, label: "Medium", detail: "About 16 places" },
-  { value: "large", targetLocationCount: 28, label: "Large", detail: "About 28 places" },
+  {
+    value: "small",
+    targetLocationCount: 8,
+    label: "ui.game.gamesetupwizard.small",
+    detail: "ui.game.gamesetupwizard.about8Places",
+  },
+  {
+    value: "medium",
+    targetLocationCount: 16,
+    label: "ui.game.gamesetupwizard.sizeMedium",
+    detail: "ui.game.gamesetupwizard.about16Places",
+  },
+  {
+    value: "large",
+    targetLocationCount: 28,
+    label: "ui.game.gamesetupwizard.sizeLarge",
+    detail: "ui.game.gamesetupwizard.about28Places",
+  },
 ];
 const SPATIAL_CUSTOM_TARGET_LOCATION_LIMIT = 40;
 function normalizeSpatialMapTargetLocationCount(value: string): number | null {
@@ -311,38 +345,38 @@ function normalizeSpatialMapTargetLocationCount(value: string): number | null {
 const GAME_SETUP_STEPS = [
   {
     key: "connection",
-    title: "Connection",
-    body: "Name the game and choose which AI connection should run the Game Master.",
+    title: "ui.game.gamesetupwizard.stepConnection",
+    body: "ui.game.gamesetupwizard.stepConnectionBody",
   },
   {
     key: "world",
-    title: "World",
-    body: "Pick genre, tone, difficulty, rating, and the starting language.",
+    title: "ui.game.gamesetupwizard.stepWorld",
+    body: "ui.game.gamesetupwizard.stepWorldBody",
   },
   {
     key: "party",
-    title: "Party",
-    body: "Choose your player persona, Game Master style, and party members.",
+    title: "ui.game.gamesetupwizard.stepParty",
+    body: "ui.game.gamesetupwizard.stepPartyBody",
   },
   {
     key: "goals",
-    title: "Goals",
-    body: "Tell the GM what you want from the adventure and which mood to prioritize.",
+    title: "ui.game.gamesetupwizard.stepGoals",
+    body: "ui.game.gamesetupwizard.stepGoalsBody",
   },
   {
     key: "lorebooks",
-    title: "Lorebooks",
-    body: "Attach optional lorebooks to seed the world with durable context.",
+    title: "ui.game.gamesetupwizard.stepLorebooks",
+    body: "ui.game.gamesetupwizard.stepLorebooksBody",
   },
   {
     key: "features",
-    title: "Features",
-    body: "Choose installed agent features, audio behavior, and HUD options for the session.",
+    title: "ui.game.gamesetupwizard.stepFeatures",
+    body: "ui.game.gamesetupwizard.stepFeaturesBody",
   },
   {
     key: "gm",
-    title: "GM",
-    body: "Review advanced GM instructions before starting the world.",
+    title: "ui.game.gamesetupwizard.stepGm",
+    body: "ui.game.gamesetupwizard.stepGmBody",
   },
 ] as const;
 
@@ -360,13 +394,6 @@ function parseCharacterFolderIds(value: unknown): string[] {
     return [];
   }
 }
-
-const GAME_SPOTIFY_SOURCE_OPTIONS: Array<{ id: GameSpotifySourceType; label: string; description: string }> = [
-  { id: "liked", label: "Liked Songs", description: "Pick from saved tracks first." },
-  { id: "playlist", label: "Playlist", description: "Keep choices inside one Spotify playlist." },
-  { id: "artist", label: "Artist", description: "Search only around a named artist, like HOYO-MiX." },
-  { id: "any", label: "Any Spotify", description: "Let the DJ use Spotify search when it fits." },
-];
 
 type LearnedOptionGroup = "genres" | "tones" | "settings" | "goals" | "preferences";
 
@@ -395,7 +422,9 @@ function filterLearnedOptions(options: string[] | undefined, excluded: string[])
 }
 
 function filterCustomLearnedValues(values: string[], builtIns: string[]) {
-  const excluded = new Set([...builtIns, "Surprise me, go wild!"].map(optionKey));
+  const excluded = new Set(
+    [...builtIns, "Surprise me, go wild!", translate("ui.game.gamesetupwizard.surpriseMeText")].map(optionKey),
+  );
   return values.map((value) => value.trim()).filter((value) => value && !excluded.has(optionKey(value)));
 }
 
@@ -1088,9 +1117,10 @@ export function GameSetupWizard({
     () => filterLearnedOptions(learnedGameSetupOptions?.goals, [...allGoalSuggestions, playerGoals]),
     [learnedGameSetupOptions?.goals, playerGoals, allGoalSuggestions],
   );
+  const preferenceSuggestions = useMemo(() => PREFERENCE_SUGGESTION_KEYS.map((key) => localizeUi(key)), [localizeUi]);
   const learnedPreferences = useMemo(
-    () => filterLearnedOptions(learnedGameSetupOptions?.preferences, [...PREFERENCE_SUGGESTIONS, preferences]),
-    [learnedGameSetupOptions?.preferences, preferences],
+    () => filterLearnedOptions(learnedGameSetupOptions?.preferences, [...preferenceSuggestions, preferences]),
+    [learnedGameSetupOptions?.preferences, preferenceSuggestions, preferences],
   );
 
   const toggleLearnedOptions = (group: LearnedOptionGroup) => {
@@ -1165,13 +1195,16 @@ export function GameSetupWizard({
     [characterFolderChoices, gmCharacterId, validCharacterIds],
   );
 
-  const applySuggestion = useCallback((setter: (v: string) => void, value: string) => {
-    if (value === SURPRISE_SUGGESTION) {
-      setter("Surprise me, go wild!");
-    } else {
-      setter(value);
-    }
-  }, []);
+  const applySuggestion = useCallback(
+    (setter: (v: string) => void, value: string) => {
+      if (value === SURPRISE_SUGGESTION) {
+        setter(localizeUi("ui.game.gamesetupwizard.surpriseMeText"));
+      } else {
+        setter(value);
+      }
+    },
+    [localizeUi],
+  );
 
   useEffect(() => {
     const importedParameters = pendingImportedGenerationParametersRef.current;
@@ -1372,10 +1405,10 @@ export function GameSetupWizard({
 
     try {
       if (!setupImportResourcesReady) {
-        throw new Error("Setup resources are still loading. Try the import again in a moment.");
+        throw new Error(localizeUi("ui.game.gamesetupwizard.setupResourcesAreStillLoadingTryTheImport"));
       }
       if (file.size > GAME_SETUP_IMPORT_MAX_BYTES) {
-        throw new Error("This setup file is too large. Choose a Game Mode setup file smaller than 1 MB.");
+        throw new Error(localizeUi("ui.game.gamesetupwizard.setupFileTooLarge"));
       }
 
       const shareFile = parseGameSetupShareFileJson(await file.text());
@@ -1383,8 +1416,8 @@ export function GameSetupWizard({
       const warningCount = warnings.length;
       setImportedSetupNotice(
         warningCount > 0
-          ? `${file.name} loaded. ${warningCount} local ${warningCount === 1 ? "selection needs" : "selections need"} review.`
-          : `${file.name} loaded. Review the steps, then start the new game.`,
+          ? localizeUi("ui.game.gamesetupwizard.setupLoadedWithWarnings", { name: file.name, count: warningCount })
+          : localizeUi("ui.game.gamesetupwizard.setupLoaded", { name: file.name }),
       );
       toast.success(localizeUi("ui.game.gamesetupwizard.gameModeSetupImported"));
       if (warningCount > 0) {
@@ -1852,7 +1885,7 @@ export function GameSetupWizard({
         tones: filterCustomLearnedValues(tones, TONES),
         settings: filterCustomLearnedValues(setting ? [setting] : [], allSettingSuggestions),
         goals: filterCustomLearnedValues(playerGoals ? [playerGoals] : [], allGoalSuggestions),
-        preferences: filterCustomLearnedValues(preferences ? [preferences] : [], PREFERENCE_SUGGESTIONS),
+        preferences: filterCustomLearnedValues(preferences ? [preferences] : [], preferenceSuggestions),
       },
       {
         playerGoals,
@@ -1993,7 +2026,7 @@ export function GameSetupWizard({
             ref={panelRef}
             tabIndex={-1}
             data-component="GameSetupWizard"
-            data-game-setup-step={currentStep.title}
+            data-game-setup-step={localizeUi(currentStep.title)}
             initial={{ opacity: 0, y: 12, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -12, scale: 0.97 }}
@@ -2016,8 +2049,8 @@ export function GameSetupWizard({
             <div
               className={cn(NEUTRAL_PANEL_SCROLL_AREA, "min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4")}
             >
-              <h4 className="text-sm font-semibold text-[var(--foreground)]">{currentStep.title}</h4>
-              <p className={cn(NEUTRAL_PANEL_SUBTITLE, "mb-4")}>{currentStep.body}</p>
+              <h4 className="text-sm font-semibold text-[var(--foreground)]">{localizeUi(currentStep.title)}</h4>
+              <p className={cn(NEUTRAL_PANEL_SUBTITLE, "mb-4")}>{localizeUi(currentStep.body)}</p>
               <div className="space-y-4">
                 {step === 0 && (
                   <>
@@ -2233,7 +2266,7 @@ export function GameSetupWizard({
                                 : "bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]",
                             )}
                           >
-                            {g}
+                            {localizeUi(GENRE_LABEL_KEYS[g]!)}
                           </button>
                         ))}
                         {/* Custom genres */}
@@ -2329,7 +2362,7 @@ export function GameSetupWizard({
                                 : "bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]",
                             )}
                           >
-                            {t}
+                            {localizeUi(TONE_LABEL_KEYS[t]!)}
                           </button>
                         ))}
                         {/* Custom tones */}
@@ -2392,7 +2425,7 @@ export function GameSetupWizard({
                                 : "bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]",
                             )}
                           >
-                            {d}
+                            {localizeUi(DIFFICULTY_LABEL_KEYS[d]!)}
                           </button>
                         ))}
                       </div>
@@ -3080,14 +3113,16 @@ export function GameSetupWizard({
                                       }
                                     }}
                                     className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1.5 text-xs text-[var(--foreground)]"
-                                    options={GAME_SPOTIFY_SOURCE_OPTIONS.map((option) => ({
+                                    options={SPOTIFY_SOURCE_OPTIONS.map((option) => ({
                                       value: option.id,
-                                      label: option.label,
+                                      label: localizeUi(option.labelKey),
                                     }))}
                                   />
                                   <span className="text-[0.5625rem] text-[var(--muted-foreground)]">
-                                    {GAME_SPOTIFY_SOURCE_OPTIONS.find((option) => option.id === gameSpotifySourceType)
-                                      ?.description ?? ""}
+                                    {localizeUi(
+                                      SPOTIFY_SOURCE_OPTIONS.find((option) => option.id === gameSpotifySourceType)!
+                                        .descriptionKey,
+                                    )}
                                   </span>
                                 </div>
 
@@ -3290,7 +3325,7 @@ export function GameSetupWizard({
                                     kind="video"
                                     value={videoConnectionId}
                                     onChange={setVideoConnectionId}
-                                    defaultLabel={localizeUi("ui.game.gamesetupwizard.noSceneVideoConnection")}
+                                    defaultLabel={localizeUi("ui.chat.chatsettingsdrawer.defaultVideoConnection")}
                                     inherits="main"
                                   />
                                   {videoConnections.length === 0 && <NeedsModelChip kind="video" className="mt-1" />}
@@ -3451,7 +3486,7 @@ export function GameSetupWizard({
                             }}
                             exportFilename="game-setup-widgets"
                             importSuccessMessage={(count) =>
-                              `Imported ${count === 1 ? "1 widget" : `${count} widgets`} for this game setup.`
+                              localizeUi("ui.game.gamesetupwizard.importedWidgets", { count })
                             }
                           />
                           <button
@@ -3537,7 +3572,7 @@ export function GameSetupWizard({
                         <RememberedTextNote onClear={() => setPreferences("")} />
                       )}
                       <div className="mt-1.5 flex flex-wrap gap-1">
-                        {PREFERENCE_SUGGESTIONS.map((s) => (
+                        {preferenceSuggestions.map((s) => (
                           <button
                             key={s}
                             onClick={() => setPreferences((prev) => (prev ? `${prev}, ${s.toLowerCase()}` : s))}
@@ -3895,8 +3930,10 @@ export function GameSetupWizard({
                                     : "bg-[var(--secondary)] text-[var(--muted-foreground)] ring-1 ring-[var(--border)] hover:text-[var(--foreground)]",
                                 )}
                               >
-                                <span className="block text-[0.6875rem] font-semibold">{option.label}</span>
-                                <span className="mt-0.5 block text-[0.55rem] leading-tight">{option.detail}</span>
+                                <span className="block text-[0.6875rem] font-semibold">{localizeUi(option.label)}</span>
+                                <span className="mt-0.5 block text-[0.55rem] leading-tight">
+                                  {localizeUi(option.detail)}
+                                </span>
                               </button>
                             ))}
                           </div>
@@ -3963,9 +4000,15 @@ export function GameSetupWizard({
                           <div className="mt-2 grid grid-cols-3 gap-2">
                             {(
                               [
-                                { value: "setup", label: "Game setup" },
-                                { value: "lore_strict", label: "Strict lore" },
-                                { value: "lore_expand", label: "Lore + AI" },
+                                { value: "setup", label: localizeUi("ui.game.gamesetupwizard.buildFromSetup") },
+                                {
+                                  value: "lore_strict",
+                                  label: localizeUi("ui.game.gamesetupwizard.buildFromLoreStrict"),
+                                },
+                                {
+                                  value: "lore_expand",
+                                  label: localizeUi("ui.game.gamesetupwizard.buildFromLoreExpand"),
+                                },
                               ] as const
                             ).map((option) => (
                               <button
@@ -4309,7 +4352,7 @@ export function GameSetupWizard({
                   <button
                     key={item.key}
                     type="button"
-                    aria-label={localizeUi("ui.game.gamesetupwizard.goToValue1", { value1: item.title })}
+                    aria-label={localizeUi("ui.game.gamesetupwizard.goToValue1", { value1: localizeUi(item.title) })}
                     aria-current={i === step ? "step" : undefined}
                     disabled={isLoading || i >= step}
                     onClick={() => {

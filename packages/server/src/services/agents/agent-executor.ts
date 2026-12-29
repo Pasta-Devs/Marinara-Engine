@@ -4,6 +4,7 @@ import {
   buildCharacterAppearanceReferenceBlock,
   buildCharacterNegativeTagsReferenceBlock,
   buildIllustratorAppearanceSources,
+  namesWithWrittenCaptionLooks,
 } from "../image/character-prompts.js";
 import {
   measureContextBudget,
@@ -16,9 +17,12 @@ import {
 } from "../llm/base-provider.js";
 import {
   attachWriterReferencePictures,
+  buildReferencePictureLine,
   KNOWLEDGE_PAGE_PICTURES_MEMORY_KEY,
   logWriterReferenceAttach,
+  readImageModelPictures,
   readWriterReferencePayload,
+  STYLE_PICTURE_LINE,
   withWriterReferenceFallback,
   withWriterReferencePictures,
   writerRejectsPictures,
@@ -47,6 +51,7 @@ import {
   DEFAULT_AGENT_MAX_TOKENS,
   DEFAULT_CUSTOM_AGENT_CONTEXT_SOURCES,
   comparableFieldName,
+  isBuiltInAutoStyleText,
   isNamedTrackerRow,
   isTrackerRowsUpdate,
   MIN_AGENT_MAX_TOKENS,
@@ -92,6 +97,7 @@ import { sanitizePromptLeaf } from "../prompt/prompt-escaping.js";
 import { settleAgentJobsWithConcurrencyLimit } from "./agent-concurrency.js";
 import { completeAgentCall, emitAgentDebug } from "./agent-progress.js";
 import { replyUnfinished } from "../generation/empty-response-reason.js";
+import { showRoleplayMasks, showRoleplayMasksIn, withRoleplayMaskLine } from "../generation/roleplay-commands.js";
 import { normalizeCyoaChoiceOutput } from "./cyoa-choice-normalization.js";
 import { getAssetManifest } from "../game/asset-manifest.service.js";
 import { toolRoundsAsText } from "../tools/tool-executor.js";
@@ -785,10 +791,12 @@ function debugMessages(messages: ChatMessage[]): AgentCallDebugEvent["messages"]
 }
 
 export function prepareAgentProviderMessages(messages: ChatMessage[]): ChatMessage[] {
-  return messages.map((message) => ({
-    ...message,
-    content: flattenAgentConditionalMacros(message.content),
-  }));
+  return withRoleplayMaskLine(
+    messages.map((message) => ({
+      ...message,
+      content: flattenAgentConditionalMacros(message.content),
+    })),
+  );
 }
 
 function debugToolNames(tools?: LLMToolDefinition[]): string[] | undefined {
@@ -2976,6 +2984,30 @@ export function buildIllustratorImageStyleInstructionBlock(styleInstruction: unk
 }
 
 /**
+ * How an Illustrator prompt writer handles looks and style: whose looks to leave to the reference pictures the image
+ * model gets (#11992), then the style block. A style chosen in words stays; the built-in Auto text only asks to infer
+ * one, so a style picture takes its place.
+ */
+export function buildIllustratorLookBlocks(
+  context: AgentContext,
+  styleInstruction: unknown,
+  gameImageStylePrompt: string,
+): string[] {
+  const pictures = readImageModelPictures(context.memory);
+  const writtenLooks = namesWithWrittenCaptionLooks(context);
+  const styleText = typeof styleInstruction === "string" ? styleInstruction.trim() : "";
+  const styleChosen = !!gameImageStylePrompt || (!!styleText && !isBuiltInAutoStyleText(styleText));
+  return [
+    buildReferencePictureLine((pictures?.names ?? []).filter((name) => !writtenLooks.has(name))),
+    pictures?.stylePicture && !styleChosen ? STYLE_PICTURE_LINE : "",
+    // Game Mode's own image rules replace the style block.
+    gameImageStylePrompt || (pictures?.stylePicture && !styleChosen)
+      ? ""
+      : buildIllustratorImageStyleInstructionBlock(styleText),
+  ].filter(Boolean);
+}
+
+/**
  * The recent chat as multi-turn messages after the system message, for every agent and for the
  * manual Illustrator writer: HTML stripped, group speakers named before same-role turns merge,
  * and the committed tracker state of the last three assistant messages as read-only context.
@@ -3786,14 +3818,10 @@ function buildAgentExtras(
 
   const gameImageStylePrompt = gameImageStylePromptFor(context);
 
-  if (imageCapable && !gameImageStylePrompt) {
-    const illustratorStyleBlock = buildIllustratorImageStyleInstructionBlock(
-      context.memory._illustratorImageStyleInstruction,
-    );
-    if (illustratorStyleBlock) rules.push(illustratorStyleBlock);
-  }
-
   if (imageCapable) {
+    rules.push(
+      ...buildIllustratorLookBlocks(context, context.memory._illustratorImageStyleInstruction, gameImageStylePrompt),
+    );
     // #7053: an enabled, non-empty card override replaces the card appearance
     // for IMAGE prompts only. Confined to this illustrator block on purpose —
     // `context.characters[].appearance` is shared with buildLoreBlock and the
@@ -4298,9 +4326,7 @@ function placeInventoryTrackerRootRows(
   return { data: grouped, placed, unplaced };
 }
 
-/**
- * Parse the raw LLM response into a typed result.
- */
+/** Parse the raw LLM response into a typed result, without the truth of any [mask: …] copied from the story. */
 function parseAgentResponse(
   config: Pick<AgentExecConfig, "type" | "settings">,
   responseText: string,
@@ -4316,7 +4342,7 @@ function parseAgentResponse(
       // Repairing a cut-off inventory array turns missing rows into deletions.
       // Require complete JSON before any saved inventory can be replaced.
       const jsonStr = extractJson(responseText, resultType !== "inventory_tracker_update");
-      const parsedData: unknown = JSON.parse(jsonStr);
+      const parsedData: unknown = showRoleplayMasksIn(JSON.parse(jsonStr));
       if (!parsedData || typeof parsedData !== "object" || Array.isArray(parsedData)) {
         throw new Error("Structured agent response must be a JSON object");
       }
@@ -4351,7 +4377,7 @@ function parseAgentResponse(
           const names = placement.unplaced.join(", ");
           logger.warn("[agent] %s returned ungrouped inventory changes it could not place: %s", config.type, names);
           const reason = `Changes to ${names} named no group, and no single tracked group holds them. Put every change under "currencies", "equipped" or "inventory".`;
-          return { type: resultType, data: { raw: responseText, parseError: true, reason } };
+          return { type: resultType, data: { raw: showRoleplayMasks(responseText), parseError: true, reason } };
         }
         if (placement.placed > 0) {
           logger.warn(
@@ -4369,13 +4395,13 @@ function parseAgentResponse(
       }
       return { type: resultType, data };
     } catch {
-      return { type: resultType, data: { raw: responseText, parseError: true } };
+      return { type: resultType, data: { raw: showRoleplayMasks(responseText), parseError: true } };
     }
   }
 
   // Text-based context-injection agents. Sanitize before injection so
   // leaked tracker/roleplay content can't reach the main prompt.
-  return { type: resultType, data: { text: sanitizeTextAgentResponse(responseText) } };
+  return { type: resultType, data: { text: showRoleplayMasks(sanitizeTextAgentResponse(responseText)) } };
 }
 
 /** Extract JSON from a response that may contain markdown fences. */
