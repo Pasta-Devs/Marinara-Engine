@@ -3,6 +3,7 @@
 // pins record building, the size cap, the merge of one run's commands, the old-message fallback state and
 // the Keep / Undo outcome write-back.
 import assert from "node:assert/strict";
+import "../fixtures/english-ui.js";
 import { readFileSync } from "node:fs";
 import type { FastifyInstance } from "fastify";
 

@@ -2149,7 +2149,13 @@ export function RulesetSheetBuilder({
           type="button"
           onClick={async () => {
             // Everything typed and picked goes, so it is asked first.
-            if (!(await showConfirmDialog({ message: t("ui.rulesets.builder.startOverConfirm") }))) return;
+            const confirmed = await showConfirmDialog({
+              title: t("ui.rulesets.builder.startOver"),
+              message: t("ui.rulesets.builder.startOverConfirm"),
+              confirmLabel: t("ui.rulesets.builder.clearSheet"),
+              tone: "destructive",
+            });
+            if (!confirmed) return;
             setMoreWanted(new Set());
             onApply(defaultRulesetSheetBuild(definition), {});
           }}

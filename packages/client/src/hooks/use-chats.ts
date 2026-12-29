@@ -1187,7 +1187,7 @@ export function useCreateChat() {
         .catch(() => undefined);
     },
     onError: (error) => {
-      toast.error(chatMutationErrorMessage(error, "Couldn't create the conversation. Please try again."));
+      toast.error(chatMutationErrorMessage(error, translate("chat.actions.createFailed")));
     },
   });
 }
@@ -1259,7 +1259,7 @@ export function useDeleteChat() {
           qc.removeQueries({ queryKey: chatKeys.group(previousGroup.groupId), exact: true });
         }
       }
-      toast.error("Couldn't delete the conversation. It has been restored.");
+      toast.error(translate("chat.actions.deleteFailed"));
     },
     onSettled: (_data, error, input, context) => {
       const id = getDeleteChatId(input);
@@ -1784,7 +1784,7 @@ export function useRollingSummaryBackfill() {
       } catch {
         if (!isCurrentRun()) return;
         useRollingBackfillStore.getState().stopBackfill();
-        toast.error("Could not start backfill: failed to load messages.");
+        toast.error(translate("chat.actions.backfillLoadFailed"));
         return;
       }
       if (!isCurrentRun()) return;
@@ -1837,7 +1837,7 @@ export function useRollingSummaryBackfill() {
 
       if (batches.length === 0) {
         useRollingBackfillStore.getState().stopBackfill();
-        toast.info("Everything is already summarized.");
+        toast.info(translate("chat.actions.backfillNothingLeft"));
         return;
       }
 
@@ -1914,7 +1914,7 @@ export function useRollingSummaryBackfill() {
           console.warn(
             `[Backfill] Done — ${batches.length - failedBatches}/${batches.length} batch(es) succeeded, ${failedBatches} failed`,
           );
-          toast.error(`Backfill finished with ${failedBatches} failed batch(es).`);
+          toast.error(translate("chat.actions.backfillFinishedWithFailures", { count: failedBatches }));
         } else {
           console.warn(`[Backfill] Done — ${batches.length} batch(es) completed`);
         }
@@ -2430,9 +2430,14 @@ export function useExportChat() {
       );
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? `Export failed: ${error.message}` : "Export failed.", {
-        id: EXPORT_FAILED_TOAST_ID,
-      });
+      toast.error(
+        error instanceof Error
+          ? translate("chat.actions.exportFailedReason", { reason: error.message })
+          : translate("chat.actions.exportFailed"),
+        {
+          id: EXPORT_FAILED_TOAST_ID,
+        },
+      );
     },
   });
 }

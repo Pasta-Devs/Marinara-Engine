@@ -20,13 +20,14 @@ import { SettingsSwitch, SettingsButton } from "./SettingControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../../ui/Spinner";
 import { uiLocale } from "../../../lib/format";
+import { translate } from "../../../localization/i18n";
 
 const PREFERRED_PROMPT_KEY = "conversation.selfie";
 const ROLEPLAY_GALLERY_VIDEO_DIRECTOR_PROMPT_KEY = "roleplay.galleryVideoDirector";
 
 type PromptOverridesEditorProps = {
-  title?: string;
-  help?: string;
+  title: string;
+  help: string;
   keys?: readonly string[];
   excludeKeys?: readonly string[];
   preferredKey?: string;
@@ -41,27 +42,42 @@ function humanizePromptKey(key: string) {
 }
 
 function promptOverrideLabel(entry: Pick<PromptOverrideSummary, "key" | "label"> | null | undefined) {
-  return entry?.label?.trim() || (entry?.key ? humanizePromptKey(entry.key) : "Prompt override");
+  return (
+    entry?.label?.trim() ||
+    (entry?.key ? humanizePromptKey(entry.key) : translate("ui.panels.promptoverrideseditorbody.promptOverride"))
+  );
 }
 
 function promptOverrideStatus(entry: PromptOverrideSummary | undefined) {
   if (!entry?.hasOverride)
-    return { label: "Default", className: "bg-[var(--secondary)] text-[var(--muted-foreground)]" };
+    return {
+      label: translate("ui.panels.promptoverrideseditorbody.statusDefault"),
+      className: "bg-[var(--secondary)] text-[var(--muted-foreground)]",
+    };
   if (entry.enabled) {
-    return { label: "Custom active", className: "bg-[var(--primary)]/15 text-[var(--primary)]" };
+    return {
+      label: translate("ui.panels.promptoverrideseditorbody.statusActive"),
+      className: "bg-[var(--primary)]/15 text-[var(--primary)]",
+    };
   }
-  return { label: "Custom paused", className: "bg-amber-500/15 text-amber-300" };
+  return {
+    label: translate("ui.panels.promptoverrideseditorbody.statusPaused"),
+    className: "bg-amber-500/15 text-amber-300",
+  };
 }
 
 function getPromptOverrideErrorMessage(error: unknown) {
   if (error instanceof ApiError && error.payload && typeof error.payload === "object") {
     const payload = error.payload as { unknownVariables?: unknown; error?: unknown };
     if (Array.isArray(payload.unknownVariables) && payload.unknownVariables.length > 0) {
-      return `Unknown variable${payload.unknownVariables.length === 1 ? "" : "s"}: ${payload.unknownVariables.join(", ")}`;
+      return translate("ui.panels.promptoverrideseditorbody.unknownVariable", {
+        count: payload.unknownVariables.length,
+        names: payload.unknownVariables.join(", "),
+      });
     }
     if (typeof payload.error === "string" && payload.error.trim()) return payload.error;
   }
-  return error instanceof Error ? error.message : "Failed to save prompt override.";
+  return error instanceof Error ? error.message : translate("ui.panels.promptoverrideseditorbody.failedToSave");
 }
 
 function buildEditableDefaultTemplate(
@@ -112,8 +128,8 @@ function renderTemplatePreview(
 }
 
 export function PromptOverridesEditor({
-  title = "Prompt Overrides",
-  help = "Global templates for registered prompt builders, including the conversation selfie prompt writer.",
+  title,
+  help,
   keys,
   excludeKeys,
   preferredKey = PREFERRED_PROMPT_KEY,
@@ -277,7 +293,7 @@ function PromptOverridesEditorBody({
   const handleSave = async () => {
     if (!selectedKey || hydratedKey !== selectedKey) return;
     if (!allowEmpty && !draft.trim()) {
-      setLastError("Template must not be empty.");
+      setLastError(localizeUi("ui.panels.promptoverrideseditorbody.templateMustNotBeEmpty"));
       return;
     }
     try {
@@ -306,7 +322,6 @@ function PromptOverridesEditorBody({
         value1: localizedEntryLabel(selectedEntry),
       }),
       confirmLabel: localizeUi("ui.panels.promptoverrideseditorbody.resetToDefault"),
-      cancelLabel: "Cancel",
       tone: "destructive",
     });
     if (!confirmed) return;
@@ -318,7 +333,8 @@ function PromptOverridesEditorBody({
       setEnabled(true);
       toast.success(localizeUi("ui.panels.promptoverrideseditorbody.promptOverrideResetToDefault"));
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Failed to reset prompt override.";
+      const message =
+        error instanceof Error ? error.message : localizeUi("ui.panels.promptoverrideseditorbody.failedToReset");
       setLastError(message);
       toast.error(message);
     }

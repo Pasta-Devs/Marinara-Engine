@@ -156,8 +156,7 @@ export const PERSONA_TABS = TABS;
 export type PersonaTabId = (typeof TABS)[number]["id"];
 type TabId = PersonaTabId;
 
-const PERSONA_LOREBOOK_HELP =
-  "Attach lorebook/world-info entries to this persona. Entries can be used as extra context when your persona needs private background, abilities, or relationships.";
+const PERSONA_LOREBOOK_HELP = "ui.personas.personaeditor.lorebookHelp";
 
 /**
  * The persona's part of the card editor screen (#10015): its save, avatar, delete and menu handlers, its
@@ -695,16 +694,19 @@ export function usePersonaCardActions({
     }
   };
 
-  const getAvatarDataUrl = useCallback(async (src: string) => {
-    if (src.startsWith("data:")) return src;
+  const getAvatarDataUrl = useCallback(
+    async (src: string) => {
+      if (src.startsWith("data:")) return src;
 
-    const response = await fetch(src);
-    if (!response.ok) {
-      throw new Error("Failed to read persona avatar");
-    }
+      const response = await fetch(src);
+      if (!response.ok) {
+        throw new Error(localizeUi("ui.personas.personaeditor.avatarReadFailed"));
+      }
 
-    return await readBlobAsDataUrl(await response.blob());
-  }, []);
+      return await readBlobAsDataUrl(await response.blob());
+    },
+    [localizeUi],
+  );
 
   const handleAddAsCharacter = useCallback(async () => {
     if (!personaForm) return;
@@ -723,7 +725,7 @@ export function usePersonaCardActions({
 
       const characterId = created?.id;
       if (!characterId) {
-        throw new Error("Character was created without an id");
+        throw new Error(localizeUi("ui.personas.personaeditor.characterNotCreated"));
       }
 
       if (avatarPreview) {
@@ -773,7 +775,7 @@ export function usePersonaCardActions({
     metadata: localizeUi("ui.cardFields.personaBasicsHelp"),
     card: localizeUi("ui.cardFields.personaCardHelp"),
     images: localizeUi("ui.cards.imagesTab.subtitlePersona"),
-    lorebook: PERSONA_LOREBOOK_HELP,
+    lorebook: localizeUi(PERSONA_LOREBOOK_HELP),
   };
   const getSectionHead = (id: TabId) => ({
     help: sectionHelp[id],

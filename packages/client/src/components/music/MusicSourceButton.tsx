@@ -60,7 +60,7 @@ export function MusicSourceButton({ source, className }: { source: MusicPlayerSo
   const labelFor = (value: MusicPlayerSource) => {
     if (value === "spotify") return "Spotify";
     if (value === "youtube") return "YouTube";
-    if (value === "custom") return "Custom";
+    if (value === "custom") return localizeUi("ui.chat.musicdjsetupfields.customPlayer");
     return getPackageMusicSource(value)?.label ?? value.replace(/^package:/, "");
   };
   const sourceClasses = cn(

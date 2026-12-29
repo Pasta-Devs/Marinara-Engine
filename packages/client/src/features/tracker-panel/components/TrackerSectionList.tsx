@@ -33,6 +33,7 @@ import { PersonaInventoryPanel } from "./sections/PersonaInventoryPanel";
 import { InventoryTrackerPanel } from "./sections/InventoryTrackerPanel";
 import { QuestTrackerPanel } from "./sections/quest-tracker/QuestTrackerPanel";
 import { WorldStatePanel } from "./sections/WorldStatePanel";
+import { useTranslation as useUiTranslation } from "react-i18next";
 
 export function TrackerSectionList({
   activeChatId,
@@ -109,6 +110,7 @@ export function TrackerSectionList({
   beforeCustomSections?: ReactNode;
   afterCustomSections?: ReactNode;
 }) {
+  const { t: localizeUi } = useUiTranslation();
   const updateAgent = useUpdateAgent();
   const autoGenerateCharacterAvatars = characterTrackerSettings.autoGenerateAvatars === true;
   const canGeneratePortraits = !!characterTrackerSettings.imageConnectionId;
@@ -190,9 +192,12 @@ export function TrackerSectionList({
   const renderRerunAction = (section: TrackerPanelSection) => {
     const agentType = TRACKER_SECTION_AGENT_TYPES[section];
     if (!agentType || !enabledAgentTypes.has(agentType)) return null;
+    const rerunTitleKey = TRACKER_SECTION_RERUN_TITLES[section];
     const title = trackerRetryBusy
-      ? "A tracker or reply is already running"
-      : (TRACKER_SECTION_RERUN_TITLES[section] ?? `Re-run ${agentType} tracker`);
+      ? localizeUi("ui.trackerPanel.trackersectionlist.trackerBusy")
+      : rerunTitleKey
+        ? localizeUi(rerunTitleKey)
+        : localizeUi("ui.trackerPanel.trackersectionlist.rerunTracker", { name: agentType });
     return (
       <SectionIconButton onClick={() => void rerunTracker(agentType)} disabled={trackerRetryBusy} title={title}>
         <RefreshCw size="0.75rem" className={trackerRetryBusy ? "animate-spin" : ""} />
@@ -201,8 +206,8 @@ export function TrackerSectionList({
   };
   const renderCharacterHeaderAction = () => {
     const autoAvatarTitle = autoGenerateCharacterAvatars
-      ? "Auto-generate character avatars: ON"
-      : "Auto-generate character avatars: OFF";
+      ? localizeUi("ui.trackerPanel.trackersectionlist.autoAvatarsOn")
+      : localizeUi("ui.trackerPanel.trackersectionlist.autoAvatarsOff");
     return (
       <>
         {characterTrackerConfig && (

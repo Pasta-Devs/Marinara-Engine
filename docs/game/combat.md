@@ -78,7 +78,7 @@ Tactical combat places your party and the enemies on a grid battlefield. Each sq
 1. When it is your turn (**Player Phase**, or a unit's name shows "'s turn"), click your unit on the grid. Its movement range shows on the board. In the party-first turn order, first pick who acts below the board, for example **Begin Mira’s turn**.
 2. Click a destination tile, then click **Confirm Move**. Click **Reset Move** to pick again.
 3. After moving, the board says "Already moved — choose an action." Choose **Attack**, **Skills**, **Item**, **Defend** or **Wait**. **Attack** shows only with a target in range. **Flee** is at the top, beside **End Turn**, and asks you to confirm.
-4. For **Attack**, the board says **Select a target**. Click an enemy. The attack forecast shows the expected result. Click **Confirm** to commit. **← Back** goes back one step.
+4. For **Attack**, the board says **Select a target**. Click an enemy. The attack forecast shows the expected result. Click **Attack** there to commit. **← Back** goes back one step.
 5. Click **End Turn** when you are done. In the party-first turn order, the **Enemy Phase** then plays.
 
 If the board shows **Resolving…**, wait a moment. In games made before version 2.5.0, **Restart** restarts the battle from the beginning on the same battlefield, after you confirm.

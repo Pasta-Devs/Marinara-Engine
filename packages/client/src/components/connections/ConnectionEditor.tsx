@@ -68,11 +68,7 @@ import { gameAssetFileUrl } from "../../lib/game-asset-urls";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
 import { prepareImageAttachment } from "../../lib/chat-attachment-images";
-import {
-  CONNECTION_EXPORT_WARNING,
-  createConnectionExportEnvelope,
-  type ConnectionTransferRow,
-} from "../../lib/connection-transfer";
+import { createConnectionExportEnvelope, type ConnectionTransferRow } from "../../lib/connection-transfer";
 import { mergeConnectionModelOptions, normalizeGrokCliEditorModel } from "../../lib/connection-model-selection";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { decisionConnectionTestMessage } from "../../lib/decision-test-message";
@@ -174,6 +170,7 @@ import { Input, Textarea } from "../ui/Input";
 import { pickFiles } from "../../lib/pick-files";
 import { formatNumber } from "../../lib/format";
 import { videoPreview } from "../../lib/video-preview";
+import { translate } from "../../localization/i18n";
 
 /** Links where users can obtain API keys for each provider */
 const DEFAULT_CACHING_AT_DEPTH = 5;
@@ -300,7 +297,7 @@ function normalizeEndpointUrlInput(raw: string, label: string): { value: string;
   try {
     new URL(value);
   } catch {
-    return { value: trimmed, error: `${label} must be a valid URL, like http://localhost:11434/v1.` };
+    return { value: trimmed, error: translate("ui.connections.connectioneditor.urlInvalid", { label }) };
   }
   return { value, error: null };
 }
@@ -880,7 +877,10 @@ export function ConnectionEditor({
         }
       }
       const lineNum = charPos !== null ? wf.slice(0, charPos).split("\n").length : null;
-      const labelMsg = lineNum !== null ? `Invalid JSON on line ${lineNum}` : "Invalid JSON";
+      const labelMsg =
+        lineNum !== null
+          ? t("ui.connections.connectioneditor.invalidJsonOnLine", { lineNum })
+          : t("ui.stateEditor.sections.invalid");
       const label = labelMsg + ": " + msg.split("\n")[0];
       return { parseError: true as const, label, charPos };
     }
@@ -924,7 +924,7 @@ export function ConnectionEditor({
       return !wf.includes(token);
     });
     return { parseError: false as const, missing };
-  }, [localBaseUrl, localComfyuiWorkflow, localModel, localProvider, localVideoGenerationSource, localVideoService]);
+  }, [localBaseUrl, localComfyuiWorkflow, localModel, localProvider, localVideoGenerationSource, localVideoService, t]);
 
   const effectiveImageGenerationSource = useMemo(() => {
     if (localProvider !== "image_generation") return "";
@@ -995,7 +995,7 @@ export function ConnectionEditor({
     localProvider === "image_generation" && selectedImageService === "arli"
       ? { label: t("connections.mediaSources.arli.apiKeyLink"), url: "https://www.arliai.com/docs/api?lang=en" }
       : localProvider === "image_generation" && selectedImageService === "venice"
-        ? { label: "Get your Venice API key", url: "https://venice.ai/settings/api" }
+        ? { label: t("ui.connections.connectioneditor.veniceApiKeyLink"), url: "https://venice.ai/settings/api" }
         : localProvider === "image_generation" && selectedImageService === "zai"
           ? { label: t("connections.mediaSources.zai.apiKeyLink"), url: "https://z.ai/manage-apikey/apikey-list" }
           : localProvider === "image_generation" && selectedImageService === "fal"
@@ -1011,7 +1011,10 @@ export function ConnectionEditor({
                 : localProvider === "video_generation" && selectedVideoDefaultsService === "openrouter"
                   ? keyLink(selectedVideoProvider === "nanogpt" ? "nanogpt" : "openrouter")
                   : localProvider === "video_generation" && selectedVideoDefaultsService === "seedance"
-                    ? { label: "Open Seedance API docs", url: "https://seedance2.ai/api-docs" }
+                    ? {
+                        label: t("ui.connections.connectioneditor.seedanceApiKeyLink"),
+                        url: "https://seedance2.ai/api-docs",
+                      }
                     : localProvider === "video_generation" &&
                         (selectedVideoProvider === "comfyui" || selectedVideoProvider === "swarmui")
                       ? undefined
@@ -1376,7 +1379,7 @@ export function ConnectionEditor({
       setSavedFlash(true);
       setTimeout(() => setSavedFlash(false), 1500);
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to save connection";
+      const message = err instanceof Error ? err.message : t("ui.connections.connectioneditor.failedToSaveConnection");
       // Its error belongs to its own connection, not one picked while it saved.
       // An editor given its connectionId does not follow that pick, so its error is always its own.
       if (connectionId !== undefined || useUIStore.getState().connectionDetailId === connectionDetailId) {
@@ -1480,9 +1483,9 @@ export function ConnectionEditor({
     if (!conn) return;
     const confirmed = await showConfirmDialog({
       title: localizeUi("ui.connections.connectioneditor.exportConnectionData"),
-      message: CONNECTION_EXPORT_WARNING,
+      message: localizeUi("connections.export.warning"),
       confirmLabel: localizeUi("ui.characters.spritestab.export"),
-      cancelLabel: "Close",
+      cancelLabel: localizeUi("common.close"),
     });
     if (!confirmed) return;
 
@@ -1715,7 +1718,11 @@ export function ConnectionEditor({
       },
       onError: (err) => {
         if (testScopeRef.current !== requestScope) return;
-        setTestResult({ success: false, message: err instanceof Error ? err.message : "Failed", latencyMs: 0 });
+        setTestResult({
+          success: false,
+          message: err instanceof Error ? err.message : t("ui.connections.connectioneditor.testFailed"),
+          latencyMs: 0,
+        });
       },
     });
   }, [connectionDetailId, dirty, handleSave, testConnection, selectedImageService, localProvider, t]);
@@ -1741,12 +1748,12 @@ export function ConnectionEditor({
         if (testScopeRef.current !== requestScope) return;
         setEmbeddingTestResult({
           success: false,
-          message: err instanceof Error ? err.message : "Failed",
+          message: err instanceof Error ? err.message : t("ui.connections.connectioneditor.testFailed"),
           latencyMs: 0,
         });
       },
     });
-  }, [connectionDetailId, dirty, handleSave, testEmbedding]);
+  }, [connectionDetailId, dirty, handleSave, testEmbedding, t]);
 
   const handleTestMessage = useCallback(async () => {
     if (!connectionDetailId) return;
@@ -1795,12 +1802,12 @@ export function ConnectionEditor({
             success: false,
             response: "",
             latencyMs: 0,
-            error: err instanceof Error ? err.message : "Failed",
+            error: err instanceof Error ? err.message : t("ui.connections.connectioneditor.testFailed"),
           });
         },
       },
     );
-  }, [connectionDetailId, dirty, handleSave, testMessage, localizeUi]);
+  }, [connectionDetailId, dirty, handleSave, testMessage, localizeUi, t]);
   const cancelTestMessage = useCallback(() => {
     testMessageControllerRef.current?.abort();
     testMessageControllerRef.current = null;
@@ -1834,12 +1841,12 @@ export function ConnectionEditor({
           billedDifferent: false,
           fastModeState: null,
           response: "",
-          errors: [err instanceof Error ? err.message : "Failed"],
+          errors: [err instanceof Error ? err.message : t("ui.connections.connectioneditor.testFailed")],
           latencyMs: 0,
         });
       },
     });
-  }, [connectionDetailId, dirty, handleSave, diagnoseClaudeSubscription, localModel]);
+  }, [connectionDetailId, dirty, handleSave, diagnoseClaudeSubscription, localModel, t]);
 
   const handleTestImage = useCallback(async () => {
     if (!connectionDetailId) return;
@@ -1875,11 +1882,11 @@ export function ConnectionEditor({
           mimeType: null,
           latencyMs: 0,
           prompt: "",
-          error: err instanceof Error ? err.message : "Failed",
+          error: err instanceof Error ? err.message : t("ui.connections.connectioneditor.testFailed"),
         });
       },
     });
-  }, [connectionDetailId, dirty, handleSave, testImageGeneration]);
+  }, [connectionDetailId, dirty, handleSave, testImageGeneration, t]);
 
   const handleTestVideo = useCallback(async () => {
     if (!connectionDetailId) return;
@@ -1915,11 +1922,11 @@ export function ConnectionEditor({
           mimeType: null,
           latencyMs: 0,
           prompt: "",
-          error: err instanceof Error ? err.message : "Failed",
+          error: err instanceof Error ? err.message : t("ui.connections.connectioneditor.testFailed"),
         });
       },
     });
-  }, [connectionDetailId, dirty, handleSave, testVideoGeneration]);
+  }, [connectionDetailId, dirty, handleSave, testVideoGeneration, t]);
 
   const handleTestMusic = useCallback(async () => {
     if (!connectionDetailId || !localAudioMusic || audioTestControllerRef.current) return;
@@ -4395,7 +4402,7 @@ export function ConnectionEditor({
                         "ui.connections.connectioneditor.fastModeIsEffectivelyADeadFeatureTodayClaude_41c07ae",
                       ),
                       confirmLabel: localizeUi("ui.connections.connectioneditor.enableAnyway"),
-                      cancelLabel: "Keep it off",
+                      cancelLabel: localizeUi("ui.connections.connectioneditor.keepItOff"),
                       tone: "destructive",
                     });
                     if (!confirmed) return;
@@ -5199,7 +5206,12 @@ function VideoGenerationDefaultsPanel({
             : service === "seedance"
               ? `${value.seedance.durationSeconds}s, ${value.seedance.aspectRatio}, ${value.seedance.resolution}`
               : service === "comfyui"
-                ? `${value.comfyui.durationSeconds}s, ${value.comfyui.fps} FPS, ${value.comfyui.aspectRatio}, ${value.comfyui.resolution}`
+                ? t("ui.connections.connectioneditor.videoComfyuiSummary", {
+                    durationSeconds: value.comfyui.durationSeconds,
+                    fps: value.comfyui.fps,
+                    aspectRatio: value.comfyui.aspectRatio,
+                    resolution: value.comfyui.resolution,
+                  })
                 : `${value.geminiOmni.durationSeconds}s, ${value.geminiOmni.aspectRatio}`;
   const serviceLabel =
     service === "xai"

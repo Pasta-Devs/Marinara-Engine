@@ -55,7 +55,7 @@ export function SpotifySourceSettings({
         <Select
           label={localizeUi("ui.chat.chatsettingsdrawer.spotifySource")}
           value={sourceType}
-          options={SPOTIFY_SOURCE_OPTIONS.map((option) => ({ value: option.id, label: option.label }))}
+          options={SPOTIFY_SOURCE_OPTIONS.map((option) => ({ value: option.id, label: localizeUi(option.labelKey) }))}
           onChange={(value) => {
             const next = normalizeSpotifySourceType(value);
             updateMeta.mutate({
@@ -69,7 +69,7 @@ export function SpotifySourceSettings({
           className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)]"
         />
         <span className="text-[0.5625rem] text-[var(--muted-foreground)]">
-          {SPOTIFY_SOURCE_OPTIONS.find((option) => option.id === sourceType)?.description ?? ""}
+          {localizeUi(SPOTIFY_SOURCE_OPTIONS.find((option) => option.id === sourceType)!.descriptionKey)}
         </span>
       </div>
 

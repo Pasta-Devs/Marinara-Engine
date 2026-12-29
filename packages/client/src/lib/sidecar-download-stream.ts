@@ -1,5 +1,6 @@
 import type { SidecarDownloadProgress } from "@marinara-engine/shared";
 import { api } from "./api-client";
+import { translate } from "../localization/i18n";
 
 export type SidecarDownloadEvent = Partial<SidecarDownloadProgress> & {
   done?: boolean;
@@ -47,7 +48,9 @@ export async function consumeSidecarDownloadStream({
     throw new Error(`${failureLabel} (${response.status}): ${responseErrorDetail(text, response.statusText)}`);
   }
   if (!response.body) {
-    throw new Error(`${failureLabel} (${response.status}): missing response body`);
+    throw new Error(
+      translate("connections.device.download.noResponseBody", { label: failureLabel, status: response.status }),
+    );
   }
 
   const reader = response.body.getReader();

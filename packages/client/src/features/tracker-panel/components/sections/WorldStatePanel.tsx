@@ -38,14 +38,15 @@ import { WorldRenderedEdit, WorldValueText } from "./WorldEditableTile";
 import { WorldForecastTile } from "./WorldForecastTile";
 import { WorldLocationPlate } from "./WorldLocationPlate";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { translate } from "../../../../localization/i18n";
 
 function makeUniqueWorldCustomFieldName(fields: WorldCustomField[]) {
   const names = new Set(fields.map((field) => normalizeCustomFieldName(field.name)).filter(Boolean));
   let index = 1;
-  let name = "New Field";
+  let name = translate("ui.chat.roleplayhudpanels.newField");
   while (names.has(normalizeCustomFieldName(name))) {
     index += 1;
-    name = `New Field ${index}`;
+    name = translate("ui.trackerPanel.charactertrackercard.newFieldNumber", { number: index });
   }
   return name;
 }
@@ -258,11 +259,11 @@ function WorldCustomFieldPlate({
   const { fieldLocks, onUpdateFieldLocks } = useTrackerLockContext();
   const valueLockKey = worldCustomFieldTrackerLockKey(field, "value", fieldIndex);
   const valueLock = useTrackerFieldLock(valueLockKey);
-  const name = field.name?.trim() || "Field";
+  const name = field.name?.trim() || localizeUi("ui.trackerPanel.charactertrackercard.field");
   const customPrefix = worldCustomFieldTrackerLockPrefix(field, fieldIndex);
 
   const updateName = (nextName: string) => {
-    const trimmedName = nextName.trim() || "Field";
+    const trimmedName = nextName.trim() || localizeUi("ui.trackerPanel.charactertrackercard.field");
     if (trimmedName === name) return;
     if (isNameTaken(trimmedName)) return;
     const updated = { ...field, name: trimmedName };
@@ -297,7 +298,7 @@ function WorldCustomFieldPlate({
               value={name}
               onSave={updateName}
               placeholder={localizeUi("ui.trackerPanel.charactertrackercard.field")}
-              ariaLabel={`${name} field name`}
+              ariaLabel={localizeUi("ui.trackerPanel.charactertrackercard.fieldName", { name })}
               className="min-w-0 px-0.5 py-0 text-[0.625rem] font-semibold uppercase text-[var(--muted-foreground)]/88"
               previewClassName="truncate"
               scrollOnHover

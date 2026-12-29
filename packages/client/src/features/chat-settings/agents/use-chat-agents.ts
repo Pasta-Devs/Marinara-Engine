@@ -733,10 +733,11 @@ export function useChatAgents({
   const builtInAgentCards = useMemo(() => {
     const cards = {} as Record<BuiltInAgentCardId, BuiltInAgentCard>;
     for (const card of BUILT_IN_AGENT_CARDS) {
-      cards[card.id] = { ...getAgentDisplayMeta(card.id, card), active: activeAgentIds.includes(card.id) };
+      const fallback = { name: card.name, description: localizeUi(card.description) };
+      cards[card.id] = { ...getAgentDisplayMeta(card.id, fallback), active: activeAgentIds.includes(card.id) };
     }
     return cards;
-  }, [activeAgentIds, getAgentDisplayMeta]);
+  }, [activeAgentIds, getAgentDisplayMeta, localizeUi]);
 
   // Estimate the per-turn cost of the active agent loadout — feeds the readout
   // in the agents picker header and the per-row token badges. Approximate; see
@@ -1233,7 +1234,10 @@ export function useChatAgents({
     if (activeCustomAgents.length > 0) {
       links.push({
         id: "custom-agents",
-        label: activeCustomAgents.length === 1 ? activeCustomAgents[0]!.name : "Custom Agents",
+        label:
+          activeCustomAgents.length === 1
+            ? activeCustomAgents[0]!.name
+            : localizeUi("ui.panels.agentspanel.customAgents"),
         targetId: getAgentSettingsMenuId(chat.id, "custom-agents"),
         order: customAgentSettingsOrder,
         count: activeCustomAgents.length > 1 ? activeCustomAgents.length : undefined,
@@ -1366,7 +1370,7 @@ export function useChatAgents({
           return {
             id: subject.id,
             name: subject.persona.name,
-            subtitle: subject.persona.comment || "Persona",
+            subtitle: subject.persona.comment || localizeUi("chat.settingsProfile.builder.slot.persona"),
             avatarPath: subject.persona.avatarPath ?? null,
           };
         }
@@ -1377,7 +1381,7 @@ export function useChatAgents({
           avatarPath: subject.character.avatarPath ?? null,
         };
       }),
-    [chatSpriteSubjects, charName, charTitle],
+    [chatSpriteSubjects, charName, charTitle, localizeUi],
   );
   const spriteLayoutSubjects = useMemo(
     () => agentAddSpriteSubjects.filter((subject) => spriteCharacterIds.includes(subject.id)),
@@ -1601,9 +1605,7 @@ export function useChatAgents({
     } catch {
       shouldWarn = true;
     }
-    return shouldWarn
-      ? "Are you sure you want to remove Narrative Director from this chat? This will wipe its hidden secret plot arc for this chat. This cannot be undone."
-      : null;
+    return shouldWarn ? localizeUi("ui.chat.chatsettingsdrawer.removeNarrativeDirectorWarning") : null;
   };
 
   const toggleAgent = async (agentId: string, options?: { skipDirectorRemovalWarning?: boolean }) => {
@@ -1683,8 +1685,11 @@ export function useChatAgents({
         await updateMeta.mutateAsync({ id: chat.id, activeAgentIds: rollbackIds }).catch(() => undefined);
       }
       await showAlertDialog({
-        title: isRemoving ? "Couldn't Remove Agent" : "Couldn't Add Agent",
-        message: error instanceof Error ? error.message : "The agent list could not be updated. Please try again.",
+        title: isRemoving
+          ? localizeUi("ui.chat.chatsettingsdrawer.couldNotRemoveAgent")
+          : localizeUi("ui.chat.chatsettingsdrawer.couldNotAddAgent"),
+        message:
+          error instanceof Error ? error.message : localizeUi("ui.chat.chatsettingsdrawer.agentListUpdateFailed"),
       });
     } finally {
       if (isRemoving) removingAgentImageSettingsRef.current.delete(agentId);
@@ -1695,7 +1700,7 @@ export function useChatAgents({
     const warningMessage = agentId === "director" ? await getNarrativeDirectorRemovalWarning() : null;
     const ok = await showConfirmDialog({
       title: localizeUi("ui.chat.chatsettingsdrawer.removeValue1", { value1: agentName }),
-      message: warningMessage ?? `Are you sure you want to remove ${agentName} from this chat?`,
+      message: warningMessage ?? localizeUi("ui.chat.chatsettingsdrawer.removeAgentFromChat", { name: agentName }),
       confirmLabel: localizeUi("ui.chat.chatsettingsdrawer.removeAgent"),
       tone: "destructive",
     });
@@ -2046,8 +2051,8 @@ export function useChatAgents({
       }
     } catch (error) {
       await showAlertDialog({
-        title: "Couldn’t Add Agent",
-        message: error instanceof Error ? error.message : "Failed to add the agent to this chat.",
+        title: localizeUi("ui.chat.chatsettingsdrawer.couldNotAddAgent"),
+        message: error instanceof Error ? error.message : localizeUi("ui.chat.chatsettingsdrawer.agentAddFailed"),
       });
     } finally {
       setAddingAgentToChat(false);
@@ -2057,7 +2062,7 @@ export function useChatAgents({
   const ensureMusicDjAgent = useCallback(
     async (provider: MusicProvider) => {
       const builtInMeta = installedAgentManifests.find((entry) => entry.id === "spotify");
-      if (!builtInMeta) throw new Error("Music DJ agent metadata is missing.");
+      if (!builtInMeta) throw new Error(localizeUi("ui.chat.chatsettingsdrawer.musicDjMissing"));
       const config = agentConfigsByType.get("spotify") ?? null;
       const nextSettings: Record<string, unknown> = {
         ...mergeBuiltInAgentSettings("spotify", config?.settings),
@@ -2092,6 +2097,7 @@ export function useChatAgents({
       customMusicSource,
       installedAgentManifests,
       updateAgentConfig,
+      localizeUi,
     ],
   );
 
@@ -2110,12 +2116,24 @@ export function useChatAgents({
         }
       } catch (error) {
         await showAlertDialog({
-          title: "Couldn't Update Music DJ",
-          message: error instanceof Error ? error.message : "Music DJ provider could not be updated.",
+          title: localizeUi("ui.chat.chatsettingsdrawer.couldNotUpdateMusicDj"),
+          message:
+            error instanceof Error
+              ? error.message
+              : localizeUi("ui.chat.chatsettingsdrawer.musicDjProviderUpdateFailed"),
         });
       }
     },
-    [activeAgentIds, chat.id, ensureMusicDjAgent, gameMusicDjEnabled, isGame, setMusicPlayerSource, updateMeta],
+    [
+      activeAgentIds,
+      chat.id,
+      ensureMusicDjAgent,
+      gameMusicDjEnabled,
+      isGame,
+      setMusicPlayerSource,
+      updateMeta,
+      localizeUi,
+    ],
   );
 
   const updateCustomMusicLibrary = useCallback(
@@ -2126,7 +2144,7 @@ export function useChatAgents({
           return;
         }
         const config = agentConfigsByType.get("spotify") ?? null;
-        if (!config) throw new Error("Music DJ agent settings are missing.");
+        if (!config) throw new Error(localizeUi("ui.chat.chatsettingsdrawer.musicDjSettingsMissing"));
         const nextSettings = {
           ...mergeBuiltInAgentSettings("spotify", config.settings),
           ...patch,
@@ -2134,12 +2152,13 @@ export function useChatAgents({
         await updateAgentConfig.mutateAsync({ id: config.id, settings: nextSettings });
       } catch (error) {
         await showAlertDialog({
-          title: "Couldn't Update Music Folder",
-          message: error instanceof Error ? error.message : "The custom music folder could not be updated.",
+          title: localizeUi("ui.chat.chatsettingsdrawer.couldNotUpdateMusicFolder"),
+          message:
+            error instanceof Error ? error.message : localizeUi("ui.chat.chatsettingsdrawer.musicFolderUpdateFailed"),
         });
       }
     },
-    [agentConfigsByType, chat.id, updateAgentConfig, updateMeta],
+    [agentConfigsByType, chat.id, updateAgentConfig, updateMeta, localizeUi],
   );
 
   // The Game Assets subfolder of "All chats" or of this chat (#8916), each saved only to its own place.
@@ -2172,12 +2191,16 @@ export function useChatAgents({
   const selectCustomMusicExternalFolder = async (target: MusicDjFolderSource) => {
     try {
       const data = await api.post<{ success: boolean; path: string }>("/game-assets/pick-local-music-folder");
-      if (data.success !== true || !data.path) throw new Error("No folder selected.");
+      if (data.success !== true || !data.path)
+        throw new Error(localizeUi("ui.chat.chatsettingsdrawer.noMusicFolderSelected"));
       await saveCustomMusicExternalFolder(target, data.path);
     } catch (error) {
       await showAlertDialog({
-        title: "Couldn't Select Music Folder",
-        message: error instanceof Error ? error.message : "The music folder could not be selected.",
+        title: localizeUi("ui.chat.chatsettingsdrawer.couldNotSelectMusicFolder"),
+        message:
+          error instanceof Error
+            ? error.message
+            : localizeUi("ui.chat.agentaddsetupfields.theMusicFolderCouldNotBeSelected"),
       });
     }
   };
@@ -2213,11 +2236,8 @@ export function useChatAgents({
       });
     } catch (error) {
       await showAlertDialog({
-        title: "Couldn't Enable Music DJ",
-        message:
-          error instanceof Error
-            ? error.message
-            : "Music DJ could not be enabled for this game. Check the setup and try again.",
+        title: localizeUi("ui.chat.chatsettingsdrawer.couldNotEnableMusicDj"),
+        message: error instanceof Error ? error.message : localizeUi("ui.chat.chatsettingsdrawer.musicDjEnableFailed"),
       });
     }
   }, [
@@ -2228,6 +2248,7 @@ export function useChatAgents({
     musicPlayerSource,
     readLatestActiveAgentIds,
     updateMeta,
+    localizeUi,
   ]);
 
   const toggleGameLorebookKeeper = useCallback(() => {

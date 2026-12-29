@@ -74,6 +74,7 @@ import {
   USER_REACTOR,
   type ReactionSegmentTarget,
 } from "../../lib/reactions";
+import type { TFunction } from "i18next";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { COARSE_POINTER_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 import { formatClockTime } from "../../lib/format";
@@ -82,14 +83,17 @@ const EMPTY_CUSTOM_EMOJI_MAP = new Map<string, string>();
 const EMPTY_CUSTOM_STICKER_MAP = new Map<string, string>();
 const CONVERSATION_MESSAGE_CHROME_RING_CLASS = "ring-[var(--marinara-chat-chrome-focus-ring)]";
 
-function formatCallDuration(value: unknown): string | null {
+function formatCallDuration(value: unknown, localize: TFunction): string | null {
   if (typeof value !== "number" || !Number.isFinite(value)) return null;
   const seconds = Math.max(0, Math.round(value / 1000));
   const minutes = Math.floor(seconds / 60);
   const remaining = seconds % 60;
-  if (minutes <= 0) return `${remaining} seconds`;
-  if (minutes === 1) return remaining > 0 ? `1 minute ${remaining} seconds` : "1 minute";
-  return remaining > 0 ? `${minutes} minutes ${remaining} seconds` : `${minutes} minutes`;
+  const parts: string[] = [];
+  if (minutes > 0) parts.push(localize("errors.duration.minutes", { count: minutes }));
+  if (remaining > 0 || minutes === 0) {
+    parts.push(localize("errors.duration.seconds", { count: remaining }));
+  }
+  return parts.join(" ");
 }
 
 interface ConversationMessageProps {
@@ -227,7 +231,9 @@ export const ConversationMessage = memo(function ConversationMessage({
   const isSystem = message.role === "system";
   const isBubbleStyle = messageStyle === "bubble";
   const isGuided = guideGenerations && hasDraftInput;
-  const regenerateButtonTitle = isGuided ? "Regenerate (guided)" : "Regenerate";
+  const regenerateButtonTitle = isGuided
+    ? localizeUi("ui.chat.chatmessage.regenerateGuided")
+    : localizeUi("ui.chat.chatmessage.regenerate");
   const regenerateGuidedClass = isGuided
     ? "text-[var(--primary)] bg-[var(--primary)]/15 ring-1 ring-[var(--primary)]/30 hover:text-[var(--primary)] hover:bg-[var(--primary)]/20"
     : undefined;
@@ -366,11 +372,11 @@ export const ConversationMessage = memo(function ConversationMessage({
     : getAvatarCropStyle(resolvedCharacterInfo?.avatarCrop);
   const displayName = isUser
     ? plainUserMessages
-      ? "You"
+      ? localizeUi("chat.settings.branchGraphSpeakerYou")
       : msgPersona
-        ? (msgPersona.name ?? "You")
-        : (personaInfo?.name ?? "You")
-    : (primaryCharInfo?.name ?? "Assistant");
+        ? (msgPersona.name ?? localizeUi("chat.settings.branchGraphSpeakerYou"))
+        : (personaInfo?.name ?? localizeUi("chat.settings.branchGraphSpeakerYou"))
+    : (primaryCharInfo?.name ?? localizeUi("chat.advancedMemory.speaker.assistant"));
   const nameColor = isUser
     ? plainUserMessages
       ? undefined
@@ -648,8 +654,10 @@ export const ConversationMessage = memo(function ConversationMessage({
   // Resolve a reactor id to a display name for the chip tooltips.
   const resolveReactorName = useCallback(
     (reactorId: string) =>
-      reactorId === USER_REACTOR ? "You" : (scopedCharacterMap?.get(reactorId)?.name ?? "Someone"),
-    [scopedCharacterMap],
+      reactorId === USER_REACTOR
+        ? localizeUi("chat.settings.branchGraphSpeakerYou")
+        : (scopedCharacterMap?.get(reactorId)?.name ?? localizeUi("chat.notifications.someone")),
+    [scopedCharacterMap, localizeUi],
   );
 
   // Toggle the user's membership in an existing reaction entry (chip click) —
@@ -1300,18 +1308,18 @@ export const ConversationMessage = memo(function ConversationMessage({
     }
     if (conversationCallEvent) {
       const status = typeof conversationCallEvent.status === "string" ? conversationCallEvent.status : "";
-      const duration = formatCallDuration(conversationCallEvent.durationMs);
+      const duration = formatCallDuration(conversationCallEvent.durationMs, localizeUi);
       const timestamp = formatClockTime(message.createdAt);
       const title =
         status === "ended"
-          ? "Call Ended"
+          ? localizeUi("ui.chat.conversationmessage.callEnded")
           : status === "declined"
-            ? "Call Declined"
+            ? localizeUi("ui.chat.conversationmessage.callDeclined")
             : status === "missed"
-              ? "Missed Call"
+              ? localizeUi("ui.chat.conversationmessage.missedCall")
               : status === "ringing"
-                ? "Incoming Call"
-                : "Call Started";
+                ? localizeUi("ui.chat.conversationmessage.incomingCall")
+                : localizeUi("ui.chat.conversationmessage.callStarted");
       const subtitle =
         status === "ended" && duration
           ? `${duration}${timestamp ? ` - ${timestamp}` : ""}`

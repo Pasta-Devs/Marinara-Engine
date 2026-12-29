@@ -4,7 +4,7 @@ import { useState, useEffect, useId, useMemo, useRef } from "react";
 import { Volume2, Check, RefreshCw, Play, Square, Plus, X, Download, UserRound, AlertTriangle } from "lucide-react";
 import { cn } from "../../../lib/utils";
 import { toast } from "sonner";
-import { i18n } from "../../../localization/i18n";
+import { i18n, translate } from "../../../localization/i18n";
 import {
   useTTSConfig,
   useUpdateTTSConfig,
@@ -252,7 +252,7 @@ export function buildTTSVoiceOptions(
 }
 
 function formatVoiceOptionLabel(option: VoiceOption): string {
-  if (option.category === "saved") return `${option.id} (saved; not in current voice list)`;
+  if (option.category === "saved") return translate("ui.panels.ttsconfigcard.savedVoiceNotListed", { id: option.id });
   return option.name === option.id ? option.id : `${option.name} (${option.id})`;
 }
 
@@ -895,7 +895,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
       ttsService.subscribe((s) => {
         setTTSState(s);
         if (s === "error") {
-          setPreviewError(ttsService.getLastError() ?? "TTS preview failed.");
+          setPreviewError(ttsService.getLastError() ?? translate("ui.panels.ttsconfigcard.previewFailed"));
         }
       }),
     [],
@@ -1043,7 +1043,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
           await saveNow(payload);
         } catch {
           setSaveStatus("error");
-          throw new Error("Failed to save TTS settings before preview.");
+          throw new Error(localizeUi("ui.panels.ttsconfigcard.previewSaveFailed"));
         }
         await ttsService.speak("Hello! This is a preview of the text to speech voice.", "tts-preview", {
           throwOnError: true,
@@ -1054,7 +1054,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
           audioConnectionId: "",
         });
       } catch (error) {
-        const message = error instanceof Error ? error.message : "TTS preview failed.";
+        const message = error instanceof Error ? error.message : localizeUi("ui.panels.ttsconfigcard.previewFailed");
         setPreviewError(message);
         toast.error(message);
       }
@@ -1176,11 +1176,11 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   }, [elevenLabsMatchedFemaleVoiceOptions, npcDefaultFemaleVoices, voiceOptions]);
   const maleNpcVoiceFallbackNote =
     voiceOptions.length > 0 && elevenLabsMatchedMaleVoiceOptions.length === 0
-      ? "No male-labeled defaults were detected, so this pool uses the provider voice list."
+      ? localizeUi("ui.panels.ttsconfigcard.noMaleVoices")
       : undefined;
   const femaleNpcVoiceFallbackNote =
     voiceOptions.length > 0 && elevenLabsMatchedFemaleVoiceOptions.length === 0
-      ? "No female-labeled defaults were detected, so this pool uses the provider voice list."
+      ? localizeUi("ui.panels.ttsconfigcard.noFemaleVoices")
       : undefined;
   const defaultMaleVoiceIds = useMemo(
     () =>
@@ -1238,25 +1238,28 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   const speedHelp = speedUnavailable
     ? localizeUi("ui.panels.ttsconfigcard.elevenlabsModelHasNoSpeed")
     : source === "elevenlabs"
-      ? "Playback speed. ElevenLabs supports 0.7×–1.2×; wider saved values are clamped when spoken."
+      ? localizeUi("ui.panels.ttsconfigcard.speedHelpElevenlabs")
       : source === "xai"
-        ? "Playback speed. xAI Voice supports 0.7×–1.5×; wider saved values are clamped when spoken."
-        : "Playback speed. 1.0 is normal; range is 0.25×–4.0×.";
+        ? localizeUi("ui.panels.ttsconfigcard.speedHelpXai")
+        : localizeUi("ui.panels.ttsconfigcard.speedHelpDefault");
   const speedSliderValue = Math.min(speedMax, Math.max(speedMin, speed));
   const speedLabel =
     (source === "elevenlabs" || source === "xai") && speedSliderValue !== speed
-      ? `Speed — ${speedSliderValue.toFixed(2)}× (clamped from ${speed.toFixed(2)}×)`
-      : `Speed — ${speed.toFixed(2)}×`;
+      ? localizeUi("ui.panels.ttsconfigcard.speedClamped", {
+          speed: speedSliderValue.toFixed(2),
+          saved: speed.toFixed(2),
+        })
+      : localizeUi("ui.panels.ttsconfigcard.speedValue", { speed: speed.toFixed(2) });
   const previewDisabled =
     !enabled || ttsState === "loading" || selectedConnectionMissing || (source === "elevenlabs" && !previewVoice);
   const previewTitle =
     source === "elevenlabs" && !previewVoice
-      ? "Select an ElevenLabs voice first"
+      ? localizeUi("ui.panels.ttsconfigcard.previewNeedsVoice")
       : !enabled
-        ? "Enable TTS first"
+        ? localizeUi("ui.panels.ttsconfigcard.previewNeedsTts")
         : ttsState === "playing" || ttsState === "blocked"
-          ? "Stop preview"
-          : "Preview voice";
+          ? localizeUi("ui.panels.ttsconfigcard.stopPreview")
+          : localizeUi("ui.panels.ttsconfigcard.previewVoice");
   const updateVoiceAssignments = (nextAssignments: TTSVoiceAssignment[]) => {
     setVoiceAssignments(nextAssignments);
     mark({ voiceAssignments: nextAssignments });
@@ -1390,8 +1393,8 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
               value={voice}
               options={voiceOptions}
               fetching={fetchingVoices}
-              selectLabel="PocketTTS server voice"
-              inputLabel="PocketTTS voice ID, URL, or path"
+              selectLabel={localizeUi("ui.panels.ttsconfigcard.pocketServerVoice")}
+              inputLabel={localizeUi("ui.panels.ttsconfigcard.pocketVoiceInput")}
               onChange={(nextVoice) => {
                 setVoice(nextVoice);
                 mark({ voice: nextVoice });
@@ -1577,8 +1580,8 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                   value={narratorVoiceValue}
                   options={narratorVoiceOptions}
                   fetching={fetchingNarratorVoices}
-                  selectLabel="PocketTTS narrator server voice"
-                  inputLabel="PocketTTS narrator voice ID, URL, or path"
+                  selectLabel={localizeUi("ui.panels.ttsconfigcard.pocketNarratorServerVoice")}
+                  inputLabel={localizeUi("ui.panels.ttsconfigcard.pocketNarratorVoiceInput")}
                   onChange={changeNarratorVoice}
                 />
               ) : narratorVoiceSource === "openai" ? (

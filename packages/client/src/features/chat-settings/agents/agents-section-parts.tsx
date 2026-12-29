@@ -13,11 +13,12 @@ import {
   musicSourcesVersion,
   subscribeMusicSources,
 } from "../../../lib/music-sources";
+import { translate } from "../../../localization/i18n";
 
 export function getMusicProviderLabel(provider: MusicProvider): string {
   if (provider === "spotify") return "Spotify";
   if (provider === "youtube") return "YouTube";
-  if (provider === "custom") return "Custom";
+  if (provider === "custom") return translate("ui.chat.musicdjsetupfields.customPlayer");
   return getPackageMusicSource(provider)?.label ?? provider.replace(/^package:/, "");
 }
 
