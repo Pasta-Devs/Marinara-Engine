@@ -144,6 +144,9 @@ const sendingJob = /^ {2}upload:\n {4}name: (.+)$/mu.exec(workflowText("mobile-t
  * GitHub for the script: staging's head, the uploads, how the job that sends the app ended in each attempt and the calls
  * made. `fail` makes a call end in an error.
  */
+/** The upload workflow's runs on one branch: the listing around a start, which the wait after it asks again. */
+const uploadsOfBranch = (call: string) => call.includes("mobile-testflight.yml/runs?") && call.includes("&branch=");
+
 function github({
   fail = (_call: string, _count: number) => false,
   uploads = [] as object[],
@@ -482,15 +485,30 @@ await runNamedCases([
     name: "a failed call is tried again, and one that goes on failing is an error and never a decision",
     run: async () => {
       for (const part of ["/git/ref/", "/mobile-testflight.yml/runs", "/mobile-testflight-auto.yml/runs"]) {
-        const once = github({ fail: (call, count) => call.includes(part) && count === 1 });
+        // The branch's own listing around the start has a case of its own below.
+        const once = github({
+          fail: (call, count) => call.includes(part) && !uploadsOfBranch(call) && count === 1,
+        });
         assert.equal((await once.run()).start, true, part);
-        // The upload's own listing after the start fails once too, and is asked again after five seconds.
-        assert.equal(once.pauses.length, part === "/mobile-testflight.yml/runs" ? 2 : 1, part);
+        assert.equal(once.pauses.length, 1, part);
         const down = github({ fail: (call) => call.includes(part) });
         await assert.rejects(down.run(), /502/u, part);
         assert.equal(down.pauses.length, 3, part);
         assert.deepEqual(down.dispatches(), [], part);
       }
+    },
+  },
+  {
+    name: "a failed listing of the started upload is asked again, and the upload is started once",
+    run: async () => {
+      const after = uploadsOfBranch;
+      // The first call is the baseline before the start, the second the first look after it.
+      const flaky = github({ fail: (call, count) => after(call) && count === 2 });
+      const said = await flaky.run();
+      assert.equal(said.start, true);
+      assert.equal(said.warn, undefined);
+      assert.deepEqual(flaky.pauses, [5]);
+      assert.equal(flaky.dispatches().length, 1);
     },
   },
   {

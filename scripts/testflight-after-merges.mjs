@@ -124,13 +124,14 @@ export async function uploadAfterMerge({
       }
       const decision = decideUpload({ commit, runNumber, mergeRuns, head, uploads, now: clock(), branch });
       if (decision.start) {
-        const before = new Set(uploads.map((run) => run.id));
+        // Only this branch's runs: the other branch's upload is not the one this decision started. Its ids before the
+        // start are the baseline (the shared list holds only the newest 100 of both branches).
+        const mine = () => runs(UPLOAD_WORKFLOW, "workflow_dispatch", `&branch=${encodeURIComponent(branch)}`);
+        const before = new Set((await mine()).map((run) => run.id));
         await api(`/actions/workflows/${UPLOAD_WORKFLOW}/dispatches`, { ref: branch });
         // The other branch's run decides right after this one (the workflow lets one decide at a time): it counts this
         // upload against the eight only once GitHub lists it.
         // The wait holds the lock, so the next decision cannot start before the upload counts.
-        // Only this branch's runs: the other branch's upload is not the one this decision started.
-        const mine = () => runs(UPLOAD_WORKFLOW, "workflow_dispatch", `&branch=${encodeURIComponent(branch)}`);
         if (!(await listed(mine, before, pause, clock))) {
           return {
             ...decision,

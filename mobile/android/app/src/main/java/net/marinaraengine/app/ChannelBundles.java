@@ -712,6 +712,8 @@ final class ChannelBundles {
         String pending;
         synchronized (ChannelBundles.class) {
             pending = settings().getString(PENDING, null);
+            // A second request for the same switch while the core stays stopped: its copy is made already.
+            if (pending != null && pending.equals(settings().getString(BACKED_UP, null))) return;
         }
         if (pending == null || pending.equals(STABLE)) return;
         Manifest manifest;
