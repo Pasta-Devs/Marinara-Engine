@@ -34,7 +34,7 @@ Te komendy działają w trybach Conversation i Roleplay.
 | `/hide` | Ukrywa wiadomości przed modelem w kolejnych turach. Format: `/hide [range] [name (optional)]`. |
 | `/unhide` | Znowu wysyła ukryte wiadomości do modelu. Format: `/unhide [range] [name (optional)]`. |
 | `/sys` | Dodaje wiadomość systemową. Widać ją w czacie i steruje modelem, ale nie wypowiada jej żadna postać. Także `/system`. Format: `/sys [message]`. |
-| `/prompt` | Otwiera podgląd promptu dla tego czatu bez wysyłania wiadomości. Wpisanie `{{prompt}}` działa tak samo. Zobacz [Peek Prompt](peek-prompt.md). |
+| `/prompt` | Otwiera podgląd promptu dla tego czatu bez wysyłania wiadomości. Wpisanie `{{prompt}}` działa tak samo. Zobacz [Peek prompt](peek-prompt.md). |
 | `/macros` | Wypisuje makra promptu, takie jak `{{user}}` i `{{char}}`. Także `/macro`. |
 | `/photo` | Otwiera **Generate a picture** (wygeneruj obraz), aby utworzyć obraz i dołączyć go do następnej wiadomości. Tekst po komendzie staje się opisem obrazu. Wymaga agenta Illustrator. Zobacz [Wygeneruj obraz](sending-and-streaming.md#generate-a-picture). Format: `/photo [what it shows (optional)]`. |
 | `/remind` | Ustawia minutnik, a potem wysyła w czacie przypomnienie. Także `/reminder`, `/timer`. Format: `/remind [time] [message]`. |
@@ -82,7 +82,7 @@ Komenda `/remind` przyjmuje czas z jednostką `h` (godziny), `m` (minuty) lub `s
 | `/impersonate_post` | Od razu pisze i publikuje odpowiedź persony, niezależnie od ustawienia **Result goes to**. Także `/impp`, `/imp_post`. Format: `/impersonate_post [direction (optional)]`. |
 | `/impersonate_prompt` | Ustawia instrukcję, z której `/impersonate` korzysta w tym czacie. Także `/imp_prompt`. Format: `/impersonate_prompt [prompt or reset]`. |
 
-Większość z nich sprawdza się najlepiej w trybie Roleplay. `/impersonate` i `/impersonate_prompt` nie są dostępne w trybie Conversation.
+Większość z nich sprawdza się najlepiej w trybie Roleplay. Komendy `/impersonate` nie są dostępne w trybie Conversation.
 
 ### Kierowanie odpowiedzią
 
@@ -121,16 +121,16 @@ Z imieniem, ale bez wyrazu twarzy, komenda wypisuje wyrazy twarzy tej postaci. W
 
 ### Ilustracje i artefakty
 
-Komenda `/illustrate range=12` ilustruje wiadomość 12. `/illustrate range=12-18` wysyła do agenta Illustrator wiadomości od 12 do 18. Używaj tych samych numerów wiadomości co w `/goto`, w kolejności rosnącej, maksymalnie 200 wiadomości. Ukryte wiadomości są pomijane. Obraz zostaje dołączony do ostatniej widocznej wiadomości w zakresie. Wcześniejsze wiadomości pozostają dostępne przy włączonej funkcji Advanced Memory. Bez `range=` komenda działa na bieżącej scenie. Bez `template=` wpisany przez ciebie prompt jest używany dosłownie.
+Komenda `/illustrate range=12` ilustruje wiadomość 12. `/illustrate range=12-18` wysyła do agenta Illustrator wiadomości od 12 do 18. Używaj tych samych numerów wiadomości co w `/goto`, w kolejności rosnącej, maksymalnie 200 wiadomości. Ukryte wiadomości są pomijane. Obraz zostaje dołączony do ostatniej widocznej wiadomości w zakresie. Wcześniejsze wiadomości pozostają dostępne przy włączonej funkcji Advanced memory. Bez `range=` komenda działa na bieżącej scenie. Bez `template=` wpisany przez ciebie prompt jest używany dosłownie.
 
-`template=` rysuje jeden obraz w innym stylu z listy **Prompt Mode** (tryb promptu) agenta Illustrator. Czat zachowuje własne ustawienie **Prompt Mode**. Wpisz nazwę stylu tak, jak pokazuje ją lista, przy czym wielkość liter nie ma znaczenia. Spacje, `-` i `_` są traktowane jednakowo, a nazwę ze spacjami ujmij w cudzysłów. `template=default` oznacza styl **Illustration**.
+`template=` rysuje jeden obraz w innym stylu z listy **Prompt mode** (tryb promptu) agenta Illustrator. Czat zachowuje własne ustawienie **Prompt mode**. Wpisz nazwę stylu tak, jak pokazuje ją lista, przy czym wielkość liter nie ma znaczenia. Spacje, `-` i `_` są traktowane jednakowo, a nazwę ze spacjami ujmij w cudzysłów. `template=default` oznacza styl **Illustration**.
 
 ```text
 /illustrate template=comic-page
 /illustrate range=17 template="Comic Page" Aster holds the gate open and looks back
 ```
 
-Przy `template=` wpisany tekst (do 2 000 znaków) mówi modelowi piszącemu prompt, co pokazać, a styl nadal pochodzi z trybu. **Attach Card Appearance** (dołączenie wyglądu z karty) i **Send Avatar References** (wysyłanie awatarów jako referencji) działają tak samo jak przy przycisku **Illustrate** (zilustruj) w galerii. Umieść `range=` i `template=` przed swoim tekstem, w dowolnej kolejności. Gdy nazwa nie pasuje do żadnego stylu, komenda wypisuje te, których możesz użyć. Jeśli dwa style mają tę samą nazwę, wpisz identyfikator, który komunikat pokazuje w nawiasie.
+Przy `template=` wpisany tekst (do 2 000 znaków) mówi modelowi piszącemu prompt, co pokazać, a styl nadal pochodzi z trybu. **Attach card appearance** (dołączenie wyglądu z karty) i **Send avatar references** (wysyłanie awatarów jako referencji) działają tak samo jak przy przycisku **Illustrate** (zilustruj) w galerii. Umieść `range=` i `template=` przed swoim tekstem, w dowolnej kolejności. Gdy nazwa nie pasuje do żadnego stylu, komenda wypisuje te, których możesz użyć. Jeśli dwa style mają tę samą nazwę, wpisz identyfikator, który komunikat pokazuje w nawiasie.
 
 W `characters=` podaj osoby na obrazie, rozdzielając je przecinkami. Użyj nazwy znanej w czacie albo samego imienia, a dla swojej persony wpisz `me`. Jeśli postać ma imię twojej persony, komenda odrzuci `me`. Wpisz imię postaci albo pomiń tę pozycję. Model piszący prompt otrzyma tylko wygląd i obrazy referencyjne wskazanych osób, a w NovelAI także ich opisy postaci. Bez `characters=` o doborze postaci decyduje scena. Jeśli podasz tekst z `characters=`, do 2 000 znaków trafi do modelu piszącego prompt jako wskazówka, zamiast zostać użyte dosłownie. Możesz podać najwyżej 12 imion.
 
@@ -139,7 +139,7 @@ W `characters=` podaj osoby na obrazie, rozdzielając je przecinkami. Użyj nazw
 /illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
 ```
 
-`/html a terminal readout` nie wymaga agenta i działa niezależnie od tego, czy opcja **HTML Artifacts** (artefakty HTML) jest włączona. Narrator może poprosić o to samo znacznikiem `[html: prompt="..."]`, gdy opcja **HTML Artifacts** jest włączona w sekcji **Roleplay Commands** (komendy Roleplay). Zobacz [Artefakty na żądanie](../roleplay/commands.md#artifacts-on-demand).
+`/html a terminal readout` nie wymaga agenta i działa niezależnie od tego, czy opcja **HTML artifacts** (artefakty HTML) jest włączona. Narrator może poprosić o to samo znacznikiem `[html: prompt="..."]`, gdy opcja **HTML artifacts** jest włączona w **Chat settings → Agents → Commands** (ustawienia czatu, agenci, komendy). Zobacz [Artefakty na żądanie](../roleplay/commands.md#artifacts-on-demand).
 
 ### Pisanie własnej odpowiedzi
 

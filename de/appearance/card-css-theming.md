@@ -1,6 +1,6 @@
 # Anleitung zum Card-CSS-Theming
 
-Card CSS gibt einer Charakter- oder Persona-Karte im Chat ein eigenes Aussehen. Du bettest CSS in die **Creator Notes** (Notizen der Erstellerin) der Karte ein, und Marinara wendet es auf die Nachrichten dieses Charakters an. Es kann nur den Chat gestalten, nie den Rest der App. Diese Anleitung richtet sich an alle, die Karten erstellen.
+Card CSS gibt einer Charakter- oder Persona-Karte im Chat ein eigenes Aussehen. Du bettest CSS in die **Creator notes** (Notizen der Erstellerin) der Karte ein, und Marinara wendet es auf die Nachrichten dieses Charakters an. Es kann nur den Chat gestalten, nie den Rest der App. Diese Anleitung richtet sich an alle, die Karten erstellen.
 
 ## Bevor du loslegst
 
@@ -8,7 +8,7 @@ Begriffe, die in dieser Anleitung vorkommen:
 
 - **CSS** steuert Farben, Schriften, Rahmen und Abstände.
 - **Card CSS** ist CSS, das in einer Karte steckt. Es gestaltet die Nachrichten dieser Karte.
-- **Card Theming** ist das Bedienelement pro Chat, das Card CSS einschaltet. Du findest es unter **Chat Settings → Characters** (Chat-Einstellungen → Charaktere), in Game unter **Party** (Gruppe).
+- **Card theming** ist das Bedienelement pro Chat, das Card CSS einschaltet. Du findest es unter **Chat settings → Characters** (Chat-Einstellungen → Charaktere), in Game unter **Party** (Gruppe).
 - Ein **Selektor** ist der Teil einer CSS-Regel, der bestimmt, welche Elemente gestaltet werden. Ein Leerzeichen zwischen zwei Selektoren bedeutet „innerhalb“: `.a .b` trifft ein `.b`, das in einem `.a` liegt.
 - Ein **Layout** bestimmt, wie Nachrichten angeordnet sind. Conversation kennt das Zeilen-Layout **Linear** und das Layout **Bubbles**.
 
@@ -37,15 +37,15 @@ Hier ist ein Startblock, den du in Schritt 2 einfügst:
 
 Du fügst das CSS in die Karte ein und schaltest es dann im Chat ein.
 
-1. Öffne den Charakter im Charakter-Editor und such das Feld **Creator Notes**. Personas haben dasselbe Feld im Persona-Editor.
-2. Füge den Startblock in die **Creator Notes** ein und speichere die Karte.
+1. Öffne den Charakter im Charakter-Editor und such das Feld **Creator notes**. Personas haben dasselbe Feld im Persona-Editor.
+2. Füge den Startblock in die **Creator notes** ein und speichere die Karte.
 3. Öffne einen Chat mit diesem Charakter.
-4. Öffne die **Chat Settings** und dort **Characters** (in Game **Party**).
-5. Wähle unter **Card Theming** **Exclusive** oder **Chat**. Anfangs steht es auf **Disabled**.
+4. Öffne die **Chat settings** und dort **Characters** (in Game **Party**).
+5. Wähle unter **Card theming** **Exclusive** oder **Chat**. Anfangs steht es auf **Disabled**.
 
 Die Nachrichten des Charakters ändern sich sofort.
 
-Wenn es nicht funktioniert hat: Die Schaltflächen **Disabled**, **Exclusive** und **Chat** erscheinen nur, wenn ein aktiver Charakter im Chat CSS in seinen **Creator Notes** hat. Persona-CSS allein bringt sie nicht zum Vorschein. Für das Theme einer Persona braucht also auch ein Charakter im Chat einen `<style>`-Block. Prüfe, ob dein `<style>`-Block gespeichert wurde.
+Wenn es nicht funktioniert hat: Die Schaltflächen **Disabled**, **Exclusive** und **Chat** erscheinen nur, wenn ein aktiver Charakter im Chat CSS in seinen **Creator notes** hat. Persona-CSS allein bringt sie nicht zum Vorschein. Für das Theme einer Persona braucht also auch ein Charakter im Chat einen `<style>`-Block. Prüfe, ob dein `<style>`-Block gespeichert wurde.
 
 Der Name leuchtet pink, und der Text wird in jedem Layout zart rosa. Die Bubble-Regel ergänzt einen lila Verlauf mit pinkem Rahmen. `.mari-message-bubble` gibt es nur im Layout **Bubbles** und im Roleplay. Im Standard-Layout **Linear** von Conversation bewirkt die Bubble-Regel deshalb nichts.
 
@@ -57,11 +57,11 @@ Für einen Test, den du nicht übersehen kannst, nimm diese Regel. Sie trifft de
 }
 ```
 
-## So funktioniert Card Theming
+## So funktioniert Card theming
 
-Ist ein Charakter mit CSS in den **Creator Notes** aktiv, liest Marinara jeden `<style>`-Block, entfernt alles Gefährliche (siehe [Was du nicht gestalten kannst](#what-you-cannot-style)), grenzt das CSS so ein, dass es nur den Chat erreicht, und fügt es so ein, dass seine Selektoren die eigene Nachrichtengestaltung der App überstimmen.
+Ist ein Charakter mit CSS in den **Creator notes** aktiv, liest Marinara jeden `<style>`-Block, entfernt alles Gefährliche (siehe [Was du nicht gestalten kannst](#what-you-cannot-style)), grenzt das CSS so ein, dass es nur den Chat erreicht, und fügt es so ein, dass seine Selektoren die eigene Nachrichtengestaltung der App überstimmen.
 
-Wie es angewendet wird, legst du pro Chat unter **Chat Settings → Characters** (in Game **Party**) fest.
+Wie es angewendet wird, legst du pro Chat unter **Chat settings → Characters** (in Game **Party**) fest.
 
 | Modus | Wirkung |
 | --- | --- |
@@ -120,7 +120,7 @@ Pack Regeln in `@chat-mode roleplay`, `@chat-mode conversation` oder `@chat-mode
 </style>
 ```
 
-Game Mode wird in Grundzügen unterstützt. Im Modus **Chat** erreicht Card CSS die gesamte Spielfläche; `[data-card-css]` gestaltet also den Spielbereich. Game hat ein eigenes Layout ohne Nachrichten-Bubbles. Gestalte deshalb größere Bereiche, etwa den Hintergrund des Spielbereichs. Eine Gestaltung der Spielerzählung pro Charakter (**Exclusive**) gibt es noch nicht.
+Game mode wird in Grundzügen unterstützt. Im Modus **Chat** erreicht Card CSS die gesamte Spielfläche; `[data-card-css]` gestaltet also den Spielbereich. Game hat ein eigenes Layout ohne Nachrichten-Bubbles. Gestalte deshalb größere Bereiche, etwa den Hintergrund des Spielbereichs. Eine Gestaltung der Spielerzählung pro Charakter (**Exclusive**) gibt es noch nicht.
 
 ## Was du gestalten kannst
 
@@ -140,7 +140,7 @@ Roleplay und Conversation teilen dasselbe Grundgerüst. Halte dich an die `mari-
 | `[data-card-css] p`, `[data-card-css] span` | Absätze und Inline-Spans im Text. |
 | `[data-grouped]` | Folgenachrichten desselben Charakters. Nur in Conversation. Für die erste Nachricht einer Gruppe nimm `[data-card-css]:not([data-grouped])`. |
 
-Um das Layout zu wechseln, öffne **Settings → Appearance → Conversation** (Einstellungen → Darstellung → Conversation), dann **Conversation Display** und dann **Chat Layout**. In **Linear** gestaltest du `.mari-message-content` (den Text) und `[data-card-css]` (die Zeile), weil es dort keine Bubble gibt.
+Um das Layout zu wechseln, öffne **Settings → Appearance → Conversation presentation → Chat layout** (Einstellungen → Erscheinungsbild → Conversation-Darstellung → Chat-Layout). In **Linear** gestaltest du `.mari-message-content` (den Text) und `[data-card-css]` (die Zeile), weil es dort keine Bubble gibt.
 
 Eine gestaltete Bubble:
 
@@ -162,7 +162,7 @@ Eine gestaltete Bubble:
 
 ### Tipp-Anzeige
 
-Im Conversation-Layout **Linear** erscheint eine Zeile „(name) is typing...“, während ein Charakter schreibt.
+Im Conversation-Layout **Linear** erscheint eine Zeile „(name) is typing…“, während ein Charakter schreibt.
 
 | Selektor | Worauf er wirkt |
 | --- | --- |
@@ -198,7 +198,7 @@ Der Avatar ist standardmäßig rund. Das Beispiel zielt auf die anklickbare Avat
 
 ### About-Me-Profil-Popout (nur Conversation)
 
-Ein Klick auf einen Avatar öffnet im Conversation Mode ein Profil-Popout (kleines Einblendfenster) mit dem „about me“. Charakterkarten und Personas können ihr eigenes Popout gestalten. In Roleplay und Game gibt es das Popout nicht. Pack diese Regeln deshalb in `@chat-mode conversation`, wenn du auch CSS für andere Modi mitlieferst.
+Ein Klick auf einen Avatar öffnet im Conversation mode ein Profil-Popout (kleines Einblendfenster) mit dem „about me“. Charakterkarten und Personas können ihr eigenes Popout gestalten. In Roleplay und Game gibt es das Popout nicht. Pack diese Regeln deshalb in `@chat-mode conversation`, wenn du auch CSS für andere Modi mitlieferst.
 
 Die Popout-Karte ist das Scope-Element. Sprich sie mit `[data-card-css].mari-about-me-popout` an (ohne Leerzeichen, dasselbe Element) und ihre Kinder als Nachfahren. Im Modus **Chat** kannst du `.mari-about-me-name` direkt verwenden.
 
@@ -211,10 +211,10 @@ Die Popout-Karte ist das Scope-Element. Sprich sie mit `[data-card-css].mari-abo
 | `[data-card-css] .mari-about-me-name` | Die Überschrift mit dem angezeigten Namen. |
 | `[data-card-css] .mari-about-me-handle` | Die zweite Zeile mit @Name, die erscheint, wenn ein Convo-Anzeigename abweicht. |
 | `[data-card-css] .mari-about-me-presence` | Die Zeile mit Status oder Aktivität (nur Charaktere). |
-| `[data-card-css] .mari-about-me-box` | Der Container-Kasten von About Me. |
+| `[data-card-css] .mari-about-me-box` | Der Container-Kasten von About me. |
 | `[data-card-css] .mari-about-me-label` | Die Beschriftung „ABOUT ME“. |
 | `[data-card-css] .mari-about-me-badge` | Das Abzeichen „Default“ oder „Chat-specific“. |
-| `[data-card-css] .mari-about-me-text` | Der Fließtext des About Me. |
+| `[data-card-css] .mari-about-me-text` | Der Fließtext des About me. |
 
 ```css
 @chat-mode conversation {
@@ -272,7 +272,7 @@ Für eine eigene Schrift bettest du sie über eine base64-`data:`-URI ein, oder 
 
 ## Schaustück: Eldritch Grimoire
 
-Dieses Beispiel nutzt die wichtigsten Anker in jedem Modus: leuchtende Namen, thematisch passenden Serifentext, einen Avatar mit Ring, eine animierte Roleplay-Bubble mit Rune in der Ecke, eine Conversation-Bubble, eine unheimliche Tipp-Anzeige und die Spielfläche. Füge es in die **Creator Notes** ein und wähle dann einen Modus für Card Theming unter **Chat Settings → Characters** (in Game **Party**). Für die Spielfläche stellst du **Chat** ein. Tausch die Farben, das `content`-Zeichen und die Schriften aus, dann wird es dein eigenes.
+Dieses Beispiel nutzt die wichtigsten Anker in jedem Modus: leuchtende Namen, thematisch passenden Serifentext, einen Avatar mit Ring, eine animierte Roleplay-Bubble mit Rune in der Ecke, eine Conversation-Bubble, eine unheimliche Tipp-Anzeige und die Spielfläche. Füge es in die **Creator notes** ein und wähle dann einen Modus für Card theming unter **Chat settings → Characters** (in Game **Party**). Für die Spielfläche stellst du **Chat** ein. Tausch die Farben, das `content`-Zeichen und die Schriften aus, dann wird es dein eigenes.
 
 ```html
 <style>
@@ -426,5 +426,5 @@ Output a single <style> block I can paste into Creator Notes.
 ## Verwandte Anleitungen
 
 - [Darstellungseinstellungen](appearance-settings.md)
-- [Eigene CSS-Themes (Theme Library)](custom-css-themes.md)
+- [Eigene CSS-Themes (Theme library)](custom-css-themes.md)
 - [Charaktere anlegen und bearbeiten](../characters/creating-and-editing-characters.md)

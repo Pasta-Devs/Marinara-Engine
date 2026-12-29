@@ -8,46 +8,47 @@ Illustratorは後処理型のエージェントなので、AIが返信を書き�
 
 すべてのメッセージを絵にするわけではありません。デフォルトでは、1枚作ったあと、採用されたユーザーとアシスタントのメッセージが5件たまるまで、次の画像を作りません。この件数は、Roleplayのチャットごとに変更できます。返信をスワイプしたり再生成したりしても、件数は進みません。絵にする価値がないと判断した場面は飛ばします。
 
-RoleplayとGame Modeのチャットで使えます。インストールすると、Conversationの自撮り写真と[動画メッセージ](../conversation/selfies.md#video-messages)も使えるようになります。このガイドの設定手順はRoleplay向けです。Game Modeではスイッチを1つ使います([Game Mode](#game-mode-the-game-illustrator-toggle)を参照)。
+RoleplayとGame modeのチャットで使えます。インストールすると、Conversationの自撮り写真と[動画メッセージ](../conversation/selfies.md#video-messages)も使えるようになります。このガイドの設定手順はRoleplay向けです。Game modeには専用のスイッチと項目があります([Game mode](#game-mode-the-game-illustrator-toggle)を参照)。
 
 ## 始める前に
 
 Illustratorが書くのはプロンプトで、絵を描くのは別の画像モデルです。画像モデルが1つ必要です。[画像生成プロバイダーと設定](image-providers.md)を参照してください。
 
-Illustratorに画像モデルを渡す方法は2つあります。
+Illustratorに画像モデルを渡す方法は次のとおりです。
 
 1. **Connections**(接続)パネルの**Jobs**(役割)タブで**Images**(画像)の役割を設定します。
-2. または、Illustratorの**Open Setup**(設定を開く)画面で、Illustrator専用の画像モデルを指定します。
+2. または、Illustratorの**Open setup**(設定を開く)画面で、Illustrator専用の画像モデルを指定します。
+3. または、**Chat settings**のIllustratorカードにある**Image model**(画像モデル)で、このチャットだけのモデルを選びます。
 
 画像モデルが見つからない場合、画像の生成は失敗し、アプリが画像モデルを選ぶよう求めます。
 
 ## Illustratorをオンにする
 
-始める前に: **Agent Organizer**から**Illustrator**をインストールしてください。[エージェントの概要](../agents/agents-overview.md)を参照してください。
+始める前に: **Agent organizer**から**Illustrator**をインストールしてください。[エージェントの概要](../agents/agents-overview.md)を参照してください。
 
 1. 絵を付けたいRoleplayのチャットを開きます。
-2. **Chat Settings**(チャット設定)を開き、**Agents**(エージェント)を探します。
-3. **Enable Agents**(エージェントを有効にする)をオンにします。
-4. **Misc Agents**(その他のエージェント)グループで**Illustrator**を見つけ、プラスボタンで追加します。
+2. **Chat settings**(チャット設定)を開き、**Agents**(エージェント)を探します。
+3. **Enable agents**(エージェントを有効にする)をオンにします。
+4. **Misc agents**(その他のエージェント)グループで**Illustrator**を見つけ、プラスボタンで追加します。
 
 専用の項目を持つ**Illustrator**のカードが表示されます。エージェントはトークンを余分に使い、1ターンあたりのモデル呼び出しが増えることがあります。トークンの概算に含まれるのは、エージェントの指示だけです。
 
 <a id="game-mode-the-game-illustrator-toggle"></a>
 
-### Game Mode: Game Illustratorのトグル
+### Game mode: Game Illustratorのトグル
 
-Game Modeには、**Prompt Mode**と**Prompt Model**の項目がありません。ゲームの**Chat Settings**を開き、**Game Illustrator**(ゲームのイラスト生成)をオンにします(説明文は「Auto-generate scene illustrations, NPC portraits, and location backgrounds during gameplay」)。
+Game modeには、**Prompt mode**の一覧がありません。ゲームの**Chat settings**を開き、**Agents**(エージェント)の下にある**Illustrator**を見つけて、**Game Illustrator**(ゲームのイラスト生成)をオンにします。プレイ中に、シーンのイラスト、キャラクターのポートレート、場所の背景を作ります。オンにすると、その下に**Automatic visuals**(自動ビジュアル)や**Prompt model**(プロンプトモデル)などの残りの項目が表示されます。
 
 ## 画風を選ぶ
 
-**Prompt Mode**(プロンプトモード)の選択肢(カード上のラベルは**Prompt**)は、Illustratorが書くすべてのプロンプトの画風を決めます。追加したばかりのIllustratorは**Background**から始まります。
+**Prompt mode**(プロンプトモード)の選択肢(カード上のラベルは**Prompt**)は、Illustratorが書くすべてのプロンプトの画風を決めます。追加したばかりのIllustratorは**Illustration**から始まります。
 
 | 画風 | 描くもの |
 | --- | --- |
 | **Illustration**(イラスト) | 仕上げの整った1枚のシーン画です。汎用の画風です。 |
-| **Comic Page**(コミックページ) | コマ割り、吹き出し、キャプション、効果音のあるコミックのページです。 |
-| **Colored Manga**(カラー漫画) | 様式化された吹き出しと効果音のある、カラーの漫画シーンです。 |
-| **B&W Manga**(白黒漫画) | ペン入れの線とスクリーントーンで陰影を付けた、白黒の漫画ページです。 |
+| **Comic page**(コミックページ) | コマ割り、吹き出し、キャプション、効果音のあるコミックのページです。 |
+| **Colored manga**(カラー漫画) | 様式化された吹き出しと効果音のある、カラーの漫画シーンです。 |
+| **B&W manga**(白黒漫画) | ペン入れの線とスクリーントーンで陰影を付けた、白黒の漫画ページです。 |
 | **Background**(背景) | キャラクターのいない、場所や情景を示すカットです。 |
 | **Selfie**(自撮り写真) | キャラクターになりきった自撮り写真、または気取らない人物写真です。 |
 
@@ -57,7 +58,7 @@ Game Modeには、**Prompt Mode**と**Prompt Model**の項目がありません�
 
 ## プロンプトモデルを選ぶ
 
-**Prompt Model**(プロンプトモデル)は、画像プロンプトを書くテキストモデルです。絵は描きません。カードの**Prompt Model**の一覧から選びます。デフォルトは**Agent default**(エージェントのデフォルト)で、Illustratorに専用のモデルを設定していればそのモデル、なければAgentsのモデル、それもなければチャットのモデルを使います。ゲームのシーン画像は、シーン用のモデル、チャットのモデル、Agentsのモデルの順に使います。この欄には実際に使われるモデルが表示され、自撮り写真・動画・メッセージ入力欄からの画像にも同じモデルが使われます。別のモデルにプロンプトを書かせたいときは、ほかのテキストモデルを選びます。
+**Prompt model**(プロンプトモデル)は、画像プロンプトを書くテキストモデルです。絵は描きません。カードの**Prompt model**の一覧から選びます。デフォルトは**Agent default**(エージェントのデフォルト)で、Illustratorに専用のモデルを設定していればそのモデル、なければAgentsのモデル、それもなければチャットのモデルを使います。ゲームのシーン画像は、シーン用のモデル、チャットのモデル、Agentsのモデルの順に使います。この欄には実際に使われるモデルが表示され、自撮り写真・動画・メッセージ入力欄からの画像にも同じモデルが使われます。別のモデルにプロンプトを書かせたいときは、ほかのテキストモデルを選びます。
 
 絵を描く画像モデルは、**始める前に**で設定したものです。
 
@@ -65,7 +66,7 @@ Game Modeには、**Prompt Mode**と**Prompt Model**の項目がありません�
 
 カードにある2つの設定は、どの絵でもキャラクターが同じ見た目になるように助けます。どちらも最初はオフです。
 
-**Attach Card Appearance**(カードの外見情報を添付)は、画面に登場する各キャラクターの保存済みの外見の記述を、画像プロンプトに追加します。Roleplayのチャットでは、4つの選択肢がある一覧になります。
+**Attach card appearance**(カードの外見情報を添付)は、画面に登場する各キャラクターの保存済みの外見の記述を、画像プロンプトに追加します。Roleplayのチャットでは、4つの選択肢がある一覧になります。
 
 - **Off**(オフ)
 - **Images only**(画像のみ): 通常の動作です。
@@ -76,9 +77,9 @@ Game Modeには、**Prompt Mode**と**Prompt Model**の項目がありません�
 
 カードやペルソナの**Negative tags**(避けたい語)も、同じようにプロンプトを書くモデルに渡されます。プロンプトを書くモデルは、タグがシーンと直接矛盾しない限り、NovelAIではそのキャラクター自身のネガティブに、キャラクターが1人だけ写る場合は絵のネガティブプロンプトにコピーします。ほかの画像モデルで複数のキャラクターが写る場合は、全員に影響してしまうため、ネガティブプロンプトには入りません。Marinaraが上乗せして追加するものはなく、**Prompt grammar**を**Off**にしていても二重に送られることはありません([画像スタイルプロファイル](style-profiles.md#prompt-grammar-modes)を参照)。
 
-**Send Avatar References**(アバターを参照画像として送信)は、キャラクターとペルソナのアバター、またはそのスプライトを参照画像として画像サービスに送り、モデルが顔立ちや衣装を真似できるようにします。参照画像を受け付けないサービスもあります。Roleplayのチャットでは、**Attach Card Appearance**と同じような一覧になります。動画を含めると、**First frame**(開始フレーム)が**Prompt only**のクリップはキャラクターのアバターかスプライトから始まり、選択肢の表示は**Prompt only (avatar from Send Avatar References)**になります。
+**Send avatar references**(アバターを参照画像として送信)は、キャラクターとペルソナのアバター、またはそのスプライトを参照画像として画像サービスに送り、モデルが顔立ちや衣装を真似できるようにします。参照画像を受け付けないサービスもあります。Roleplayのチャットでは、**Attach card appearance**と同じような一覧になります。動画を含めると、**First frame**(開始フレーム)が**Prompt only**のクリップはキャラクターのアバターかスプライトから始まり、選択肢の表示は**Prompt only (avatar from Send avatar references)**になります。
 
-[Character Sheet](../characters/sprites.md#character-sheet)の下の**Use as reference for illustrations**(イラストの参照として使う)がオンのキャラクターやペルソナは、アバターの代わりにそのシートを送ります。シートは、**Send Avatar References**がオフでもイラストに送られます。その場合に送るのはシートだけで、アバターやスプライトは送りません。
+[Character sheet](../characters/sprites.md#character-sheet)の下の**Use as reference for illustrations**(イラストの参照として使う)がオンのキャラクターやペルソナは、アバターの代わりにそのシートを送ります。シートは、**Send avatar references**がオフでもイラストに送られます。その場合に送るのはシートだけで、アバターやスプライトは送りません。NovelAI V4.5とV5、GPT Image、Geminiのように、画像からキャラクターを写し取る画像サービスにシートが送られる場合、このようなカードに**Appearance**の文章は必要ありません。プロンプトを書くモデルは、容姿の描写をシートに任せます。
 
 **Reference pictures go to**(参照画像の送信先)で、シートも含めた参照画像を送る相手を選びます。
 
@@ -87,38 +88,38 @@ Game Modeには、**Prompt Mode**と**Prompt Model**の項目がありません�
 - **Prompt writer**(プロンプトを書くモデル): Illustratorのプロンプトを書くモデルだけに送ります。そのモデルが画像を見て、読み取った内容を画像プロンプトに記述します。
 - **Both**(両方): 画像モデルとプロンプトを書くモデルに送ります。
 
-PollinationsやV4.5より前のNovelAIモデルのように、参照画像を受け取れない画像接続には、プロンプトを書くモデルの選択肢を使います。書き手には画像を読み取れるモデルが必要です。書き手が画像を拒否した場合は、画像なしでリクエストを送り直し、サーバーを再起動するまで、その書き手には画像を送りません。書き手の接続が画像を読み取れないとされている場合も、画像は送りません。書き手への画像送信は、実行するたびにトークンを消費します。送る画像は最大4枚です。`[illustrate: characters="…"]`で指定したカード、指定がなければチャットのアクティブなキャラクターとペルソナの画像に続けて、着用中の[ワードローブ](../characters/wardrobe.md#reference-pictures)のアイテムの画像、その後に有効なロアブックのエントリーの画像を送ります。**What to carry over from the pictures**(画像から引き継ぐ内容)では、画風ではなくキャラクターの見た目だけにするなど、書き手に何を写し取らせるかを指定します。Roleplayのチャットでは、**Send Avatar References**の下にある**Reference pictures go to**を個別に設定できます。
+PollinationsやV4.5より前のNovelAIモデルのように、参照画像を受け取れない画像接続には、プロンプトを書くモデルの選択肢を使います。書き手には画像を読み取れるモデルが必要です。書き手が画像を拒否した場合は、画像なしでリクエストを送り直し、サーバーを再起動するまで、その書き手には画像を送りません。書き手の接続が画像を読み取れないとされている場合も、画像は送りません。書き手への画像送信は、実行するたびにトークンを消費します。送る画像は最大4枚です。`[illustrate: characters="…"]`で指定したカード、指定がなければチャットのアクティブなキャラクターとペルソナの画像に続けて、着用中の[ワードローブ](../characters/wardrobe.md#reference-pictures)のアイテムの画像、その後に有効なロアブックのエントリーの画像を送ります。**What to carry over from the pictures**(画像から引き継ぐ内容)では、画風ではなくキャラクターの見た目だけにするなど、書き手に何を写し取らせるかを指定します。Roleplayのチャットでは、**Send avatar references**の下にある**Reference pictures go to**を個別に設定できます。
 
-Roleplayのチャットでは、返信で発動したロアブックのエントリーの**Reference images**(参照画像)にある画像も、画像モデルに送られます。絵に合わせたい衣装、小道具、部屋に使ってください。これをオンにする設定はありません。送られるのは、参照画像を受け付ける画像サービスだけです。Stability AI、Arli AI、SD Web UI、Draw Thingsには送られません。エントリーの画像から絵を描き始めてしまうためです。**Send Avatar References**がオンのときは、アバターと同じように**Reference pictures go to**に従います。**Prompt writer**なら、代わりにプロンプトを書くモデルへ、登場人物の画像の後に送ります。これらの画像は、[World Maps](../agents/hierarchical-maps.md)の**Location reference image**(場所の参照画像)とアバターの後に続き、全部で6枚までです。**Position**(位置)が**Outlet**のエントリーは、そのOutletが使われたときだけ画像を送り、Galleryの**Illustrate**(イラストを生成)ボタンからは送りません。
+Roleplayのチャットでは、返信で発動したロアブックのエントリーの**Reference images**(参照画像)にある画像も、画像モデルに送られます。絵に合わせたい衣装、小道具、部屋に使ってください。これをオンにする設定はありません。送られるのは、参照画像を受け付ける画像サービスだけです。Arli AI、SD Web UI、Draw Thingsには送られません。エントリーの画像から絵を描き始めてしまうためです。**Send avatar references**がオンのときは、アバターと同じように**Reference pictures go to**に従います。**Prompt writer**なら、代わりにプロンプトを書くモデルへ、登場人物の画像の後に送ります。これらの画像は、[World Maps](../agents/hierarchical-maps.md)の**Location reference image**(場所の参照画像)とアバターの後に続き、全部で6枚までです。**Position**(位置)が**Outlet**のエントリーは、そのOutletが使われたときだけ画像を送り、Galleryの**Illustrate**(イラストを生成)ボタンからは送りません。
 
 <a id="control-how-often-it-draws"></a>
 
 ## 絵を描く頻度を調整する
 
-Illustratorのカードには、全体の設定画面を開く**Open Setup**(設定を開く)ボタンがあります。そこで、実行間隔のデフォルトを設定したり、専用の画像モデルを指定したりします。
+Illustratorのカードには、全体の設定画面を開く**Open setup**(設定を開く)ボタンがあります。そこで、実行間隔のデフォルトを設定したり、専用の画像モデルを指定したりします。
 
-Roleplayの各チャットには、**Chat Settings**のカードに、そのチャット専用の**Image Run Interval**(画像の実行間隔)があります(「Messages between automatic images in this chat. 0 means only when you ask.」)。値を設定していないチャットでは、設定画面の値を使います。デフォルトは**5**です。カードには**Using agent default**または**Chat override**と表示されます。元に戻すには、**Use agent default**(エージェントのデフォルトを使う)を押します。Illustratorをチャットに追加するときは、追加用のウィンドウにも同じ欄が表示され、値はそのチャットにだけ保存されます。
+Roleplayの各チャットには、**Chat settings**のカードに、そのチャット専用の**Image run interval**(画像の実行間隔)があります(「Messages between automatic images in this chat. 0 means only when you ask.」)。値を設定していないチャットでは、設定画面の値を使います。デフォルトは**5**です。カードには**Using agent default**または**Chat override**と表示されます。元に戻すには、**Use agent default**(エージェントのデフォルトを使う)を押します。Illustratorをチャットに追加するときは、追加用のウィンドウにも同じ欄が表示され、値はそのチャットにだけ保存されます。
 
-手動専用にするには、**Image Run Interval**を**0**に設定します。シーン背景の自動生成を含む自動実行は止まりますが、エージェントはGalleryの操作で引き続き使えます。再開するには、正の値を設定します。
+手動専用にするには、**Image run interval**を**0**に設定します。シーン背景の自動生成を含む自動実行は止まりますが、エージェントはGalleryの操作で引き続き使えます。再開するには、正の値を設定します。
 
-今すぐ絵を作るには、**Chat Settings**を開き、**Gallery**(ギャラリー)を展開して**Illustrate**(イラストを生成)をクリックします。Illustratorがすぐに1回だけ動き、ボタンの表示が**Generating...**に変わります。
+今すぐ絵を作るには、**Chat settings**を開き、**Gallery**(ギャラリー)を展開して**Illustrate**(イラストを生成)をクリックします。Illustratorがすぐに1回だけ動き、ボタンの表示が**Generating...**に変わります。
 
 ## クリップを作る
 
-Roleplayのチャットでは、**Chat Settings → Agents → Illustrator**(チャット設定 → エージェント → Illustrator)に**Illustrator makes**(Illustratorが作るもの)という設定があります。
+Roleplayのチャットでは、**Chat settings → Agents → Illustrator**(チャット設定 → エージェント → Illustrator)に**Illustrator makes**(Illustratorが作るもの)という設定があります。
 
 - **Pictures**(画像、デフォルト): 画像だけを作ります。
 - **Pictures and clips**(画像とクリップ): アクション、追跡、物が壊れる場面など、動きが要となる場面では、Illustratorが新しい画像を短いクリップにすることもあります。語り手が`[illustrate]`で求めた画像も含まれます。動きの説明はIllustratorが、動画モデルの**Video prompting instructions**に従って書きます。先に画像が表示され、クリップが完成するとMarinaraが同じメッセージに追加します。
 - **Clips only**(クリップのみ): Illustratorが画像を表示するはずの場面で、代わりに短いクリップを表示します。描いた画像はクリップの開始フレームになり、返信ではなくGalleryに入ります。クリップが失敗した場合は、その画像が表示されます。
 
-クリップは**Scene Videos**(シーン動画)の動画モデルを使い、1本ごとに動画リクエストになります。使える動画モデルがなければ、**Clips only**でもIllustratorは画像を作ります。画像を作るカスタムエージェントも、同じ設定に従います。[シーン動画の生成](scene-video.md)を参照してください。
+クリップは**Scene videos**(シーン動画)の動画モデルを使い、1本ごとに動画リクエストになります。使える動画モデルがなければ、**Clips only**でもIllustratorは画像を作ります。画像を作るカスタムエージェントも、同じ設定に従います。[シーン動画の生成](scene-video.md)を参照してください。
 
-**Video Run Interval**(動画の実行間隔)は、Illustratorがクリップを作る設定にすると表示されます。1本のクリップのあと、次のクリップまでに必要なユーザーとアシスタントのメッセージ数で、**Image Run Interval**とは別の設定です。
+**Video run interval**(動画の実行間隔)は、Illustratorがクリップを作る設定にすると表示されます。1本のクリップのあと、次のクリップまでに必要なユーザーとアシスタントのメッセージ数で、**Image run interval**とは別の設定です。
 
-- **Clips only**では、毎回の実行がクリップになり、**Video Run Interval**がIllustratorの実行頻度を決め、**Image Run Interval**は表示されません。
-- 値を設定していないチャットでは、**Open Setup**画面の**Video Run Interval**を使い、それもなければ5を使います。
+- **Clips only**では、毎回の実行がクリップになり、**Video run interval**がIllustratorの実行頻度を決め、**Image run interval**は表示されません。
+- 値を設定していないチャットでは、**Open setup**画面の**Video run interval**を使い、それもなければ5を使います。
 - **0**: Illustratorは自動ではクリップを作りません。`[illustrate]`のリクエストも同様で、代わりに画像が表示されます。
-- 1つの返信に付くクリップは、最大で**Max videos per reply**(応答ごとの動画数)の本数までです。この値は**Settings → Images & Video → Video Generation**(設定 → 画像と動画 → 動画生成)にあります。
+- 1つの返信に付くクリップは、最大で**Max videos per reply**(応答ごとの動画数)の本数までです。この値は**Settings → Images & video → Video generation**(設定 → 画像と動画 → 動画生成)にあります。
 - Galleryから画像をアニメーションにすることも、引き続きできます。**Clips only**では、メッセージの**Illustrate**ボタンでクリップが作られます。
 - クリップが付いた返信をスワイプすると、新しい返信として数えられ、独自のクリップが付くことがあります。以前のスワイプは、元のクリップを残します。
 
@@ -136,7 +137,7 @@ Roleplayのチャットでは、**Chat Settings → Agents → Illustrator**(チ
 
 ## 背景と天候
 
-Illustratorは背景も描きます。**Chat Settings → Agents**(チャット設定 → エージェント)のIllustratorカードで設定します。
+Illustratorは背景も描きます。**Chat settings → Agents**(チャット設定 → エージェント)のIllustratorカードで設定します。
 
 - **シーンの背景を生成**は、物語が新しい場所へ進んだとき、その場所の画像がまだなければ背景を描きます。
 - **背景の天候別バージョン**(背景の天候バージョン)は、今の背景を物語の天候に合わせて描き直し、動く雨や雪は部屋の窓にだけ表示します。
@@ -154,7 +155,7 @@ Illustratorは背景も描きます。**Chat Settings → Agents**(チャット�
 - **画像の確認**は、新しい画像、天候別の画像、自撮り写真を1枚ずつ見て、依頼どおりに描かれているか確認します。自撮り写真はキャラクターのアバターとも比較します。**合っていなければ別の画像を作る**(合っていなければもう1枚作る)は、合わない場合にもう1回描きます。**常に2枚作り、良い方を残す**(常に2枚作り、よいほうを残す)は、2枚描いてよいほうを残します。追加の画像1枚ごとに、画像生成がもう1回行われます。
 - **Also check**(追加の確認項目、**Picture check**の下)では、`Kaelen has short red hair`のような独自の確認項目を1行に1つ、最大6つ追加できます。画像に含めたくないものは、行頭に`not:`を付けて、`not: The picture has writing or a watermark`のように書いてください。
 - **Skip a picture the newest one already shows**(最新の画像にすでに描かれている内容は描かない)は、チャットの最新の画像とこれから描く内容を比較し、最新の画像の繰り返しになる場合は、新しい画像を描きません。手動で依頼した画像は必ず作成します。
-- **Reuse a library background that looks like the place**(場所の見た目に合う背景をライブラリーから再利用)は、**Generate Scene Backgrounds**(シーンの背景を生成)を補助します。新しい場所と同じ名前の背景がライブラリーにない場合、判定モデルが、その場所と名前に共通の単語を含む背景を最大4枚確認し、合うものがあれば、新しく描かずにその背景を表示します。内蔵のNemotron-3.5-Embed-1Bのように、**埋め込み**モデルが画像を読み取れる場合は、場所と名前に共通の単語がなくても、見た目が最も近い背景2枚を優先して確認します([内蔵の埋め込みモデル](../connections/providers-reference.md#built-in-embedding-model)を参照)。
+- **Reuse a library background that looks like the place**(場所の見た目に合う背景をライブラリーから再利用)は、**Generate scene backgrounds**(シーンの背景を生成)を補助します。新しい場所と同じ名前の背景がライブラリーにない場合、判定モデルが、その場所と名前に共通の単語を含む背景を最大4枚確認し、合うものがあれば、新しく描かずにその背景を表示します。内蔵のNemotron-3.5-Embed-1Bのように、**埋め込み**モデルが画像を読み取れる場合は、場所と名前に共通の単語がなくても、見た目が最も近い背景2枚を優先して確認します([内蔵の埋め込みモデル](../connections/providers-reference.md#built-in-embedding-model)を参照)。
 
 Conversationのチャットでは、自撮り写真用の**Picture check**がIllustratorのカードにあります。
 
@@ -168,13 +169,13 @@ V5は最大22人、V4とV4.5は最大6人まで受け付けます。それ以上
 
 変わらない特徴は、**Appearance**(外見)フィールドから取ります。すでにDanbooruタグで書かれていればそのままコピーし、文章ならプロンプトを書くモデルがタグに変換します。服装は、キャラクタートラッカーが動いている場合はその時点の服装から取り、これもタグに変換します。
 
-**Attach Card Appearance**(カードの外見情報を添付)をオンにすると、プロンプトを書くモデルにはチャット内のすべてのカードとペルソナのAppearance全文も渡されるため、長いカードや複数のキャラクターを含むカードが途中で切れません。複数のキャラクターを`[NAME] tags | [NAME] tags`の形式で記述したカードは、キャラクターごとに分けて渡されます。プロンプトを書くモデルは、変わらない特徴を対応するキャラクターの記述にコピーし、カードの服装タグはトラッカーやシーンで上書きされるデフォルトとして扱い、シーンにいないキャラクターは無視します。キャラクターの記述が返ってきた場合、Marinaraは、プロンプトを書くモデルが記述を付けなかった、画面に登場するキャラクターについてだけ、外見の行をメインプロンプトに追加します。プロンプトを書くモデルが記述をまったく付けなかった場合は、画面に登場すると挙げられたキャラクターについてだけ外見の行を追加し、タグがすでにメインプロンプトに入っているキャラクターは省きます。
+**Attach card appearance**(カードの外見情報を添付)をオンにすると、プロンプトを書くモデルにはチャット内のすべてのカードとペルソナのAppearance全文も渡されるため、長いカードや複数のキャラクターを含むカードが途中で切れません。複数のキャラクターを`[NAME] tags | [NAME] tags`の形式で記述したカードは、キャラクターごとに分けて渡されます。プロンプトを書くモデルは、変わらない特徴を対応するキャラクターの記述にコピーし、カードの服装タグはトラッカーやシーンで上書きされるデフォルトとして扱い、シーンにいないキャラクターは無視します。キャラクターの記述が返ってきた場合、Marinaraは、プロンプトを書くモデルが記述を付けなかった、画面に登場するキャラクターについてだけ、外見の行をメインプロンプトに追加します。プロンプトを書くモデルが記述をまったく付けなかった場合は、画面に登場すると挙げられたキャラクターについてだけ外見の行を追加し、タグがすでにメインプロンプトに入っているキャラクターは省きます。
 
 設定は必要ありません。キャラクターの記述が使われるのはNovelAI自身のホストの場合だけなので、プロキシやほかのサービスには影響しません。**Review image and video prompts**(送信前にメディアのプロンプトを表示)をオンにすると、確認ウィンドウのメインプロンプトの下に、記述が読み取り専用で表示されます。メインプロンプトは通常どおり編集してください。
 
 ## ギャラリーへの保存とプロンプトの確認
 
-**Settings → Images & Video → Overall Generations**(設定 → 画像と動画 → 生成全般)の**Save generated images to character galleries**(生成した画像をキャラクターのギャラリーに保存)は、デフォルトでオンです。オフにすると、チャットのイラストや自撮り写真を、描かれたキャラクターやペルソナのギャラリーに追加しなくなります。画像はチャットの中とチャットのGalleryには引き続き表示され、明示的なギャラリーへの保存も使えます。既存の項目は変わりません。ギャラリーは画像ファイルを共有しているため、この設定は画像がどのギャラリーに載るかを制御します。ファイルは削除しません。
+**Settings → Images & video → Overall generations**(設定 → 画像と動画 → 生成全般)の**Save generated images to character galleries**(生成した画像をキャラクターのギャラリーに保存)は、デフォルトでオンです。オフにすると、チャットのイラストや自撮り写真を、描かれたキャラクターやペルソナのギャラリーに追加しなくなります。画像はチャットの中とチャットのGalleryには引き続き表示され、明示的なギャラリーへの保存も使えます。既存の項目は変わりません。ギャラリーは画像ファイルを共有しているため、この設定は画像がどのギャラリーに載るかを制御します。ファイルは削除しません。
 
 NovelAIで新しく作ったイラストでは、画像インスペクターに、シーンとスタイルのプロンプトに続けて、ポジティブのキャラクターの記述が` | `で区切って表示されます。ギャラリーに保存されるプロンプトも同じです。
 

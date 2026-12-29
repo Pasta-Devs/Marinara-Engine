@@ -1,17 +1,17 @@
-# Game Mode: walki z zestawem zasad
+# Game mode: walki z zestawem zasad
 
-Niektóre zestawy zasad, na przykład 5e (SRD 5.1), rozstrzygają całą bitwę według własnych zasad, zamiast udostępniać systemowi walki aplikacji Marinara Engine kilka liczb. Ten przewodnik pokazuje, jak wygląda taka walka i jak rozegrać swoją turę. Jeśli grasz według własnych zasad aplikacji Marinara Engine, zobacz [Game Mode: walka](combat.md). Wybór zestawu zasad opisuje przewodnik [Gra z zestawem zasad](rulesets.md).
+Niektóre zestawy zasad, na przykład 5e (SRD 5.1), rozstrzygają całą bitwę według własnych zasad, zamiast udostępniać systemowi walki aplikacji Marinara Engine kilka liczb. Ten przewodnik pokazuje, jak wygląda taka walka i jak rozegrać swoją turę. Jeśli grasz według własnych zasad aplikacji Marinara Engine, zobacz [Game mode: walka](combat.md). Wybór zestawu zasad opisuje przewodnik [Gra z zestawem zasad](rulesets.md).
 
 Tych walk nie rozpoczynasz. Game Master (GM, mistrz gry) rozpoczyna walkę, gdy wymaga tego fabuła, jak w każdej grze. Marinara buduje ją na podstawie arkuszy postaci z drużyny i stworzeń z zestawu zasad albo z przeciwników, których GM opisuje w terminach zestawu zasad.
 
-> **Uwaga:** Gdy **Combat Preference** (preferowany rodzaj walki) to **Narrated** (walka opowiadana), walka według zestawu zasad się nie zaczyna. Mistrz gry opisuje wtedy przebieg walki w fabule. Zobacz [Walki Narrated](combat.md#narrated-battles).
+> **Uwaga:** Gdy **Combat preference** (preferowany rodzaj walki) to **Narrated** (walka opowiadana), walka według zestawu zasad się nie zaczyna. Mistrz gry opisuje wtedy przebieg walki w fabule. Zobacz [Walki Narrated](combat.md#narrated-battles).
 
 ## Ekran walki
 
 Ekran należy do zestawu zasad:
 
 - **Menu** wymienia ataki i zdolności twojej postaci. Przy każdej widać, co zużywa z ekonomii akcji zestawu (tego, co możesz zrobić w każdej turze) i z jego pul (zasobów takich jak komórki zaklęć).
-- **Panel poniżej** pokazuje kolejność tur, rundę, stany wszystkich uczestników pod nazwami z zestawu i to, co zostało z każdego budżetu.
+- **Panel poniżej** (na polu bitwy obok planszy, a na telefonie w zakładkach **Akcje** i **Kolejność tur**) pokazuje kolejność tur, rundę, stany wszystkich uczestników pod nazwami z zestawu i to, co zostało z każdego budżetu.
 - **Dziennik** wypisuje rzeczywiste obliczenia, na przykład "Juno attacks Rust jackal with Road axe: 8 (5 + 3) + 3 = 11 against Guard 6, a hit."
 
 Marinara zapisuje każde działanie w arkuszu postaci od razu, gdy zostanie wykonane. Niczego nie tracisz po zamknięciu karty przeglądarki w trakcie walki, a po walce GM otrzymuje informację, że wartości są ostateczne.
@@ -24,7 +24,7 @@ Aby sprawdzić działanie akcji bez jej wykonywania, najedź na nią kursorem lu
 2. Wybierz atak albo zdolność z menu.
 3. Jeśli wymaga celu, wybierz go z listy. Na polu bitwy możesz też kliknąć cel na planszy.
 4. Przeczytaj wiersz dziennika, żeby zobaczyć, co się stało.
-5. Gdy nie zostało nic do zrobienia albo chcesz pominąć turę, wybierz **Pass** (pominięcie).
+5. Gdy nie zostało nic do zrobienia albo chcesz pominąć turę, wybierz **Zakończ turę**.
 
 Jeśli nie możesz działać, akcji może celowo brakować w menu. Sprawdź te możliwości:
 
@@ -102,7 +102,7 @@ Zestaw zasad może pozwolić każdemu uczestnikowi walki rozpocząć test przeci
 
 ## Odpowiadanie na cudzy ruch
 
-Niektóre zdolności to reakcje: używasz ich w odpowiedzi na ruch innego uczestnika walki, zamiast we własnej turze. Walka zatrzymuje się, a menu oferuje twoją odpowiedź obok **Pass**, gdy:
+Niektóre zdolności to reakcje: używasz ich w odpowiedzi na ruch innego uczestnika walki, zamiast we własnej turze. Walka zatrzymuje się, a menu oferuje twoją odpowiedź obok **Nie reaguj**, gdy:
 
 - przeciwnik zamierza czegoś użyć,
 - coś jest wymierzone w ciebie,
@@ -117,7 +117,7 @@ Przeciwnicy też mogą odpowiadać, na przykład własną paradą. Kontra może 
 
 ## Na polu bitwy
 
-Zestaw zasad może określać odległość odpowiadającą jednemu polu planszy, w stopach, krokach albo własnej jednostce. Jeżeli tak jest, a **Combat Preference** (preferowany rodzaj walki) twojej gry to **Tactical**, walka odbywa się na polu bitwy: z tymi samymi wygenerowanymi planszami, terenem i rozstawieniem co własna [walka taktyczna](combat.md#tactical-battles-and-terrain) aplikacji Marinara Engine. Zestaw zasad bez odległości albo gra ustawiona na **Turn-Based** prowadzi walkę bez pozycji, a każdy może wskazać jako cel każdego.
+Zestaw zasad może określać odległość odpowiadającą jednemu polu planszy, w stopach, krokach albo własnej jednostce. Jeżeli tak jest, a **Combat preference** (preferowany rodzaj walki) twojej gry to **Tactical**, walka odbywa się na polu bitwy: z tymi samymi wygenerowanymi planszami, terenem i rozstawieniem co własna [walka taktyczna](combat.md#tactical-battles-and-terrain) aplikacji Marinara Engine. Zestaw zasad bez odległości albo gra ustawiona na **Turn-based** prowadzi walkę bez pozycji, a każdy może wskazać jako cel każdego.
 
 Na polu bitwy o wszystkim decydują liczby zestawu zasad:
 
@@ -140,11 +140,11 @@ Ruch możesz wydawać przed akcją i po niej. Menu wraca z tym, co zostało, a p
 
 Niektóre zestawy zasad wymagają wydania akcji na ruch. Twoja tura zaczyna się wtedy bez ruchu, a każde pole podaje swój koszt, na przykład "1 action". Jedno **Move** może kupić całą twoją szybkość kilka razy, a dziennik mówi, ile akcji wydało. Kupiona i niewykorzystana odległość przepada, gdy zrobisz coś innego, co kosztuje jedną z tych akcji, więc wykorzystaj kupioną odległość przed uderzeniem albo idź na końcu.
 
-Zestaw zasad może korzystać z większej części pola bitwy: stopniowanej osłony aż do osłony w trzech czwartych, wyższego terenu, który zmienia ataki i upadki, stworzeń, które latają, pływają, wspinają się albo ryją w ziemi, akcji **Hide** (ukrycie) i **Search** (szukanie) w menu oraz pauzy, w której przeciwnik decyduje, czy uderzyć, gdy ktoś się od niego odrywa. To, z których z tych możliwości korzysta walka, zależy od zestawu. Zestaw zasad może też pozwalać stworzeniu przeciskać się przez mniejszą przestrzeń, dosiadać wierzchowca albo ciągnąć postać, którą trzyma. Przelatywanie nad przeszkodami nie jest jeszcze zaimplementowane: latające stworzenie porusza się jak każde inne.
+Zestaw zasad może korzystać z większej części pola bitwy: stopniowanej osłony aż do osłony w trzech czwartych, wyższego terenu, który zmienia ataki i upadki, stworzeń, które latają, pływają, wspinają się albo ryją w ziemi, akcji **Hide** (ukrycie) i **Search** (szukanie) w menu oraz pauzy, w której przeciwnik decyduje, czy uderzyć, gdy ktoś się od niego odrywa. To, z których z tych możliwości korzysta walka, zależy od zestawu. Zestaw zasad może też pozwalać stworzeniu przeciskać się przez mniejszą przestrzeń, dosiadać wierzchowca albo ciągnąć postać, którą trzyma. Latające stworzenie pokonuje wodę i różnice wysokości dowolnej wielkości, ale nie ścianę.
 
 ## Powiązane przewodniki
 
-- [Game Mode: gra z zestawem zasad](rulesets.md)
-- [Game Mode: walka](combat.md)
-- [Game Mode: rzuty kośćmi i testy umiejętności](dice-and-skill-checks.md)
-- [Pisanie zestawów zasad Game Mode](../extending/writing-rulesets.md)
+- [Game mode: gra z zestawem zasad](rulesets.md)
+- [Game mode: walka](combat.md)
+- [Game mode: rzuty kośćmi i testy umiejętności](dice-and-skill-checks.md)
+- [Pisanie zestawów zasad Game mode](../extending/writing-rulesets.md)

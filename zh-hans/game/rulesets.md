@@ -1,6 +1,6 @@
-# Game Mode：使用规则集游玩
+# Game mode：使用规则集游玩
 
-规则集告诉 Marinara 一套桌面系统如何运作：检定掷什么骰子、人物卡上有什么、消耗哪些资源、休息恢复什么，以及某些规则集如何进行整场战斗。本指南介绍如何获取或制作规则集，以及在 Game Mode 和 Roleplay 中使用它的检定和人物卡。没有规则集的游戏采用 Marinara 自身规则，其他 Game Mode 指南介绍了这些规则。
+规则集告诉 Marinara 一套桌面系统如何运作：检定掷什么骰子、人物卡上有什么、消耗哪些资源、休息恢复什么，以及某些规则集如何进行整场战斗。本指南介绍如何获取或制作规则集，以及在 Game mode 和 Roleplay 中使用它的检定和人物卡。没有规则集的游戏采用 Marinara 自身规则，其他 Game mode 指南介绍了这些规则。
 
 要在 Roleplay 聊天中按规则集游玩，见 [Roleplay：按规则集游玩](../roleplay/rulesets.md)。
 
@@ -11,7 +11,7 @@
 安装 5e (SRD 5.1) 这类官方规则集：
 
 1. 打开 **Agents**(智能体) 面板（Sparkles 图标）。
-2. 选择 **Agent Organizer**(智能体管理器)。
+2. 选择 **Agent organizer**(智能体管理器)。
 3. 找到这个规则集。规则集标有 **Rules**(规则)。
 4. 选择 **Install**(安装)。
 
@@ -23,23 +23,23 @@
 
 这些规则集也都能用在 Roleplay 聊天里。见[Roleplay：按规则集游玩](../roleplay/rulesets.md)。
 
-导入使用的开关和导入智能体相同，即 **Allow custom Agent imports**(允许导入自定义智能体)（**Settings → Advanced → Danger Zone**(设置 → 高级 → 危险区域)）。这个开关关闭时，导入的规则集不会出现在新游戏中，已经在用的游戏照常运行。使用导入规则集的游戏始终按创建时的确切版本来玩。
+导入使用的开关和导入智能体相同，即 **Allow custom agent imports**(允许导入自定义智能体)（**Settings → Advanced → Danger zone**(设置 → 高级 → 危险区域)）。这个开关关闭时，导入的规则集不会出现在新游戏中，已经在用的游戏照常运行。使用导入规则集的游戏会停留在创建时的版本。导入更新的版本后，**Journal**(日志)里会出现 **Update this game**(更新此游戏)，点击后游戏会换到该版本。游戏无法退回到更旧的版本。
 
 ### 导入规则集文件
 
-开始之前：开启 **Allow custom Agent imports**。
+开始之前：开启 **Allow custom agent imports**。
 
 1. 打开 **Agents** 面板，选择 **Import agents**(导入智能体)（面板顶部的下载图标）。
-2. 选择 **Game Mode ruleset**(Game Mode 规则集)，再选择规则集的 `.json` 或 `.ruleset.json` 文件。
+2. 选择 **Game mode ruleset**(Game mode 规则集)，再选择规则集的 `.json` 或 `.ruleset.json` 文件。
 3. 阅读审核内容，选择 **Import**(导入)。
 
-规则集会出现在面板的 **Rules** 分区，以及设置向导的 **Rules** 选项中。导入修改后的版本等更多说明，见[试用你的规则集](../extending/writing-rulesets.md#try-your-ruleset)。要手写规则集文件，见[编写 Game Mode 规则集](../extending/writing-rulesets.md)。
+规则集会出现在面板的 **Rules** 分区，以及设置向导的 **Rules** 选项中。导入修改后的版本等更多说明，见[试用你的规则集](../extending/writing-rulesets.md#try-your-ruleset)。要手写规则集文件，见[编写 Game mode 规则集](../extending/writing-rulesets.md)。
 
 规则集自身的文本，如技能名称、法术和给游戏主持人（GM）的文本，采用 **Settings**(设置) 中设定的语言。官方规则集只下载该语言的译文，切换语言时再获取新的译文，缺少某种语言时回退到英语。从文件导入的规则集只保留导入时所用语言的译文。要切换语言，需要重新导入文件。
 
 ## 为游戏选择规则集
 
-只有安装了至少一个规则集，并且是新游戏时，设置向导的 **World**(世界) 步骤里才会出现 **Rules**。它与 **Combat Preference**(战斗偏好) 分开：**Rules** 决定检定和人物卡如何运作，**Combat Preference** 决定战斗如何呈现。
+只有安装了至少一个规则集，并且是新游戏时，设置向导的 **World**(世界) 步骤里才会出现 **Rules**。它与 **Combat preference**(战斗偏好) 分开：**Rules** 决定检定和人物卡如何运作，**Combat preference** 决定战斗如何呈现。
 
 1. 在设置向导里打开 **World** 步骤。
 2. 在 **Rules** 下面，保留 **Marinara's own rules**(Marinara 自身规则)（内置的 d20 检定和六属性人物卡），或者选一个规则集，例如 **5e (SRD 5.1)**。
@@ -75,7 +75,7 @@
 | 在 Marinara 的战斗中使用规则集人物卡 | 采用 Marinara 自身的战斗系统，使用人物卡的生命值、法术位和能力（见下文）。 |
 | 没有战斗规则 | 采用 Marinara 自身的战斗系统，与没有规则集时完全相同。见[战斗](combat.md)。 |
 
-如果 **Combat Preference**(战斗偏好) 是 **Narrated**(叙述式战斗)，上面这些都不适用：GM 在剧情中讲述战斗。见 [Narrated 战斗](combat.md#narrated-battles)。
+如果 **Combat preference**(战斗偏好) 是 **Narrated**(叙述式战斗)，上面这些都不适用：GM 在剧情中讲述战斗。见 [Narrated 战斗](combat.md#narrated-battles)。
 
 规则集在 Marinara 的战斗中使用自己的人物卡时，战斗会这样使用它：
 
@@ -148,14 +148,14 @@ GM 还会在人物卡上随时更新每个角色的资源、状态和休息，Ma
 
 ## 规则集人物卡
 
-在使用规则集的游戏里，每张人物卡都以一个 **Ruleset sheet**(规则集人物卡) 区块开头。它的布局来自规则集，所以 5e 的人物卡和其他系统的人物卡看起来不一样。没有规则集的游戏没有这个区块。另见 [Character Profiles](party-and-npcs.md#character-profiles)。
+在使用规则集的游戏里，每张人物卡都以一个 **Ruleset sheet**(规则集人物卡) 区块开头。它的布局来自规则集，所以 5e 的人物卡和其他系统的人物卡看起来不一样。没有规则集的游戏没有这个区块。另见 [Character profiles](party-and-npcs.md#character-profiles)。
 
 | 部分 | 作用方式 |
 | --- | --- |
 | **Resources**(资源) | 生命值、法术位或职业资源会显示上限中还剩多少。用减号和加号按钮，或者直接输入数字。带临时缓冲的资源还会显示 **Temp**(临时)。 |
 | **Tracks**(轨道) | 例如力竭。可以在每条轨道的范围内调高或调低其数值。 |
 | **Notes**(备注) | 简短的文本框，例如角色正在专注什么。 |
-| **Conditions**(状态) | 可以开关的按钮。 |
+| **Conditions**(状态) | 角色当前的状态。在搜索框里找到其他状态即可添加，点某个状态上的 X 即可移除。 |
 | **States**(形态) | 一种形态或姿态：一次只能取列表里的一个值。形态可以改变跟随它的数值，例如给掷骰加的骰子，休息也可能把它重置。 |
 | **Rest buttons**(休息按钮) | 执行规则集的某一种休息。休息恢复什么由规则集规定。它还可以恢复道具的充能，例如魔杖的充能，按钮下方那一行会写明恢复了什么。在 5e (SRD 5.1) 下，长休会恢复生命值和法术位，并恢复一半的生命骰，至少一颗。 |
 | 构建摘要 | 属性调整值、受过训练的技能和豁免，以及规则集挑选的数值，例如护甲等级。 |
@@ -203,13 +203,13 @@ GM 在叙述时会同步更新人物卡。角色花费资源、受到伤害、�
 
 ## 制作自己的规则集
 
-规则集构建器用一张表单做出一个小型规则集：检定怎么掷骰、人物卡上有什么，以及旁白或 GM 会收到哪些指令。Marinara 没有的系统，就用它来做。你做的规则集和已安装的规则集用起来一样，Roleplay 和 Game Mode 里都能用：它会出现在新游戏设置向导的 **Rules** 选项中。
+规则集构建器用一张表单做出一个小型规则集：检定怎么掷骰、人物卡上有什么，以及旁白或 GM 会收到哪些指令。Marinara 没有的系统，就用它来做。你做的规则集和已安装的规则集用起来一样，Roleplay 和 Game mode 里都能用：它会出现在新游戏设置向导的 **Rules** 选项中。
 
-构建器从 Roleplay 聊天的 **Chat Settings → Ruleset**(聊天设置 → 规则集) 分区打开。多人模式房间没有这个分区。
+构建器从 Roleplay 聊天的 **Chat settings → Ruleset**(聊天设置 → 规则集) 分区打开。多人模式房间没有这个分区。
 
-开始之前：开启 **Allow custom Agent imports**（**Settings → Advanced → Danger Zone**），因为构建器保存规则集的方式和导入一样。
+开始之前：开启 **Allow custom agent imports**（**Settings → Advanced → Danger zone**），因为构建器保存规则集的方式和导入一样。
 
-1. 打开 Roleplay 聊天，再打开 **Chat Settings → Ruleset**，点击 **New ruleset…**(新建规则集)。
+1. 打开 Roleplay 聊天，再打开 **Chat settings → Ruleset**，点击 **New ruleset…**(新建规则集)。
 2. 输入 **Name**(名称)。
 3. 在 **Dice**(骰子) 下面，选择检定怎么掷骰（见下表）。选好后会填入初始的属性、资源池和轨道，你可以再修改。
 4. 修改 **Difficulties**(难度)、**Stats**(属性)、**Skills**(技能) 和表单的其余部分。大多数分区的标题下面都有一行说明它的用途。
@@ -234,10 +234,10 @@ Marinara 会保存这个规则集。在没有规则集的聊天里，它还会�
 ### 修改自己做的规则集
 
 1. 为 Roleplay 聊天开启这个规则集。
-2. 在 **Chat Settings → Ruleset** 里，点击 **Edit ruleset**(编辑规则集)。
+2. 在 **Chat settings → Ruleset** 里，点击 **Edit ruleset**(编辑规则集)。
 3. 做好修改，点击 **Save new version**(保存新版本)。
 
-聊天会换到新版本，并保留所有人物卡。给属性、技能、资源池或列表列改名时，每个角色在其中的内容都会保留。使用同一规则集的另一个聊天，要在那个聊天里点击 **Add missing sheets**，才会换到新版本。Game Mode 游戏会保留创建时的确切版本。
+聊天会换到新版本，并保留所有人物卡。给属性、技能、资源池或列表列改名时，每个角色在其中的内容都会保留。使用同一规则集的另一个聊天，要在那个聊天里点击 **Add missing sheets**，才会换到新版本。Game mode 游戏会保留自己的版本，直到你在该游戏的 **Journal**(日志)里点击 **Update this game**(更新此游戏)。
 
 **Edit ruleset** 会出现在你自己做的或从文件导入的规则集上，前提是表单能容纳它的全部内容：也就是构建器做出的规则集，或者只用到表单所显示内容的手写文件。来自包或仓库的规则集不会出现这个按钮。构建器绝不会打开含有表单无法显示的内容（例如战斗规则或注释）的规则集，因此保存时不会删除这些部分。这个按钮也只出现在使用最新版本的聊天里；在使用旧版本的聊天里，先点击 **Add missing sheets**。
 
@@ -267,12 +267,12 @@ Marinara 会保存这个规则集。在没有规则集的聊天里，它还会�
 | **Checks** | 什么时候要求检定，以及怎样选择技能和难度。 |
 | **Keeping the sheets** | 游玩过程中人物卡怎样变化。 |
 | **Rules reference**(规则参考) | 房规，以及旁白应该始终放在眼前的其他内容。 |
-| **World (Game Mode)**(Game Mode 世界) | 在这个规则集上创建 Game Mode 游戏时读取一次，让游戏世界契合这些规则。 |
+| **World (Game mode)**(Game mode 世界) | 在这个规则集上创建 Game mode 游戏时读取一次，让游戏世界契合这些规则。 |
 
 ## 相关指南
 
-- [Game Mode：按规则集战斗](fighting-on-a-ruleset.md)
-- [Game Mode：骰子与技能检定](dice-and-skill-checks.md)
-- [Game Mode：队伍与 NPC](party-and-npcs.md)
+- [Game mode：按规则集战斗](fighting-on-a-ruleset.md)
+- [Game mode：骰子与技能检定](dice-and-skill-checks.md)
+- [Game mode：队伍与 NPC](party-and-npcs.md)
 - [角色颜色与角色扮演属性：规则集人物卡](../characters/colors-and-stats.md#ruleset-sheets)
-- [编写 Game Mode 规则集](../extending/writing-rulesets.md)
+- [编写 Game mode 规则集](../extending/writing-rulesets.md)

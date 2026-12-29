@@ -5,7 +5,7 @@ language code (`es/`, …), each mirroring the English `docs/` folder and file
 names 1:1 with a generated `manifest.json`.
 
 The app downloads the selected language from this branch into its data folder
-(Settings → General → Documentation Language). This branch is never part of a
+(Settings → General → Documentation language). This branch is never part of a
 user install: launchers fetch only `main`/`staging`, and the installer clones a
 single tag, so translations add zero checkout size.
 
@@ -50,6 +50,8 @@ coverage and the validation for all ten documentation packs and eleven UI packs.
 [2.5.2 guide rewrites catch-up](audits/2026-11-05-guide-rewrites-catchup.md) records the rewritten user guides, the Noodle guides' move to `agents/`, the #8829 admin-secret edits and the checks for all ten packs.
 
 [v2.5.3 release catch-up](audits/2026-11-28-v253-catchup.md) records the guides brought up to date since 2026-11-23 in all ten packs and the removed Professor Mari window keys in the UI packs.
+
+[Interface texts before 3.0.0](audits/2026-12-29-interface-texts.md) records the missing and outdated interface texts that were translated in all eleven UI packs.
 
 ## UI language packs
 

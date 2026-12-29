@@ -25,20 +25,20 @@
 1. 点击你想要的模式选项卡。
 2. 点一下面板顶部的 **Add**(添加)（**+** 按钮）。
 
-Marinara 会创建并打开这个聊天，旁边同时打开 **Chat Settings**(聊天设置) 和一个设置向导。聊天的初始名称是 **New Conversation**、**New Roleplay** 或 **New Game**。如果你为 Conversation 或 Roleplay 保存过一个加了星标的默认设置方案，Marinara 会把它套用到新聊天上。见[设置方案](settings-profiles.md)。
+Marinara 会创建并打开这个聊天，同时打开一个设置向导。在 Conversation 和 Roleplay 中，完成向导后会打开 **Chat settings**(聊天设置)。聊天的初始名称是 **New Conversation**、**New Roleplay** 或 **New Game**。如果你为 Conversation 或 Roleplay 保存过一个加了星标的默认设置方案，Marinara 会把它套用到新聊天上。见[设置方案](settings-profiles.md)。
 
 如果没有成功：还没有保存任何账号时，打开的不是聊天，而是 **Add account**(添加账号) 窗口。选一个服务，点击 **Connect**(连接)，然后选择一个模型。完整步骤见[连接 AI 服务商](../connections/connecting-to-a-provider.md)。
 
 ## 导入聊天
 
-面板顶部的 **Import / Export**(导入 / 导出) 会打开 **Import / Export Chats**(导入 / 导出聊天) 窗口。它可以导入 SillyTavern 或 Marinara 的 `.jsonl` 聊天，或包含这些文件的 `.zip`，也可以把聊天导出成一个 `.zip`。见[把聊天导入成新聊天](export-import.md#import-a-chat-as-a-new-chat)和[一次导出多个聊天](export-import.md#export-several-chats-at-once)。
+面板顶部的 **Import / Export**(导入 / 导出) 会打开 **Import / Export chats**(导入 / 导出聊天) 窗口。它可以导入 SillyTavern 或 Marinara 的 `.jsonl` 聊天，或包含这些文件的 `.zip`，也可以把聊天导出成一个 `.zip`。见[把聊天导入成新聊天](export-import.md#import-a-chat-as-a-new-chat)和[一次导出多个聊天](export-import.md#export-several-chats-at-once)。
 
 ## 给聊天改名
 
 聊天名称只给你自己看，不会发给模型。
 
-1. 打开聊天，再打开 **Chat Settings**。
-2. 在 **Chat Name**(聊天名称) 中点击当前名称。
+1. 打开聊天，再打开 **Chat settings**。
+2. 在 **Chat name**(聊天名称) 中点击当前名称。
 3. 输入新名称，然后按 <kbd>Enter</kbd> 或点击对勾。
 
 怎么打开这个面板，见[聊天设置总览](chat-settings.md)。
@@ -52,16 +52,14 @@ Marinara 会创建并打开这个聊天，旁边同时打开 **Chat Settings**(�
 
 删除是永久的。它也会中止这个聊天里仍在生成的回复。
 
-如果这个聊天有好几个分支，对话框会说明有几个，并提供 **Delete This Branch Only**(只删除这个分支) 或 **Delete All N branches**(删除全部 N 个分支)。想在不删除聊天的前提下管理分支，见[删除分支](branches.md#delete-a-branch)。
-
-这些对话框由全应用范围的设置 **Confirm before deleting**(删除前确认) 控制。它默认开启，在 **Settings → General**(设置 → 常规) 里。
+如果这个聊天有好几个分支，对话框会说明有几个，并提供 **Delete this branch only**(只删除这个分支) 或 **Delete all N Branches**(删除全部 N 个分支)。想在不删除聊天的前提下管理分支，见[删除分支](branches.md#delete-a-branch)。
 
 ## 聊天文件夹
 
 文件夹用来在一个模式选项卡内给聊天分组。
 
-1. 打开一个至少有一个聊天的选项卡。只有这时，选项卡下方才会出现 **New Folder**(新建文件夹)。
-2. 点击 **New Folder**。文件夹会命名为 **unnamed**(之后依次是 **unnamed 2**、**unnamed 3**)。
+1. 打开一个至少有一个聊天的选项卡。只有这时，选项卡下方才会出现 **New folder**(新建文件夹)。
+2. 点击 **New folder**，在 **New folder**(新建文件夹) 对话框中输入名称，然后点击 **Create**(创建)。
 
 | 想做什么 | 怎么做 |
 | --- | --- |
@@ -115,7 +113,7 @@ Marinara 会创建并打开这个聊天，旁边同时打开 **Chat Settings**(�
 2. 逐个点击你想要的聊天。这时点击不会打开聊天，各行会显示一个复选框。
 3. 使用底部的操作栏，它会显示选中了多少个聊天。
 
-**Export**(导出) 会把选中的聊天下载成一个 `.zip` 文件，里面是一个个 `.jsonl` 文件（见[一次导出多个聊天](export-import.md#export-several-chats-at-once)）。**Delete** 会先弹出 **Delete Chats**(删除聊天) 对话框请你确认，然后删除它们。**Move**(移动) 会把它们放进你选的文件夹。要退出选择模式，点击操作栏里的 **Done**(完成)，或选择 **More actions → Cancel selection**(更多操作 → 取消选择)。切换选项卡也会清空选择。
+**Export**(导出) 会把选中的聊天下载成一个 `.zip` 文件，里面是一个个 `.jsonl` 文件（见[一次导出多个聊天](export-import.md#export-several-chats-at-once)）。**Delete** 会先弹出 **Delete chats**(删除聊天) 对话框请你确认，然后删除它们。**Move**(移动) 会把它们放进你选的文件夹。要退出选择模式，点击操作栏里的 **Done**(完成)，或选择 **More actions → Cancel selection**(更多操作 → 取消选择)。切换选项卡也会清空选择。
 
 <a id="applying-a-profile-to-several-chats"></a>
 
@@ -133,7 +131,7 @@ Marinara 会创建并打开这个聊天，旁边同时打开 **Chat Settings**(�
 
 ## 主页上的最近聊天
 
-主页上有一个 **Recent Chats**(最近聊天) 小组件，列出你最近的聊天。每个聊天显示名称、模式角标和最后一条消息。点击某个聊天即可打开它。还没有任何聊天时，它会显示 **Your chats will show here**。见[主页小组件](../home/welcome.md#home-widgets)。
+主页上有一个 **Recent chats**(最近聊天) 小组件，列出你最近的聊天。每个聊天显示名称、模式角标和最后一条消息。点击某个聊天即可打开它。还没有任何聊天时，它会显示 **Your chats will show here**。见[主页小组件](../home/welcome.md#home-widgets)。
 
 ## 相关指南
 

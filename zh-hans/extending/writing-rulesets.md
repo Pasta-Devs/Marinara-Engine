@@ -1,10 +1,10 @@
-# 编写 Game Mode 规则集
+# 编写 Game mode 规则集
 
-规则集告诉 Game Mode 一套桌面系统如何运作：检定掷什么骰子、人物卡上有什么、消耗哪些资源，以及休息恢复什么。编写规则集，就能把你自己的系统带进 Game Mode 并分享出去。若要用别人制作的规则集游玩，见[使用规则集游玩](../game/rulesets.md)。
+规则集告诉 Game mode 一套桌面系统如何运作：检定掷什么骰子、人物卡上有什么、消耗哪些资源，以及休息恢复什么。编写规则集，就能把你自己的系统带进 Game mode 并分享出去。若要用别人制作的规则集游玩，见[使用规则集游玩](../game/rulesets.md)。
 
 规则集是一个 JSON 文件。它是数据而不是代码，所以其中没有任何内容会运行，导入它也不会损害你的电脑。导入别人的文件之前，先读一读其中的 Game Master 文本，因为每场使用该规则集的游戏都会把这段文本发送给模型。
 
-本页介绍如何开始编写、试用和分享规则集。要先做规划（各部分如何配合、战斗要做到多深入，以及其他系统的成功经验），读[规则集设计指南](ruleset-design-guide.md)。要通过表单制作小型规则集，而不是编写 JSON 文件，使用 **Chat Settings → Ruleset → New ruleset…**(聊天设置 → 规则集 → 新建规则集…)（见[制作自己的规则集](../game/rulesets.md#make-your-own-ruleset)）。
+本页介绍如何开始编写、试用和分享规则集。要先做规划（各部分如何配合、战斗要做到多深入，以及其他系统的成功经验），读[规则集设计指南](ruleset-design-guide.md)。要通过表单制作小型规则集，而不是编写 JSON 文件，使用 **Chat settings → Ruleset → New ruleset…**(聊天设置 → 规则集 → 新建规则集…)（见[制作自己的规则集](../game/rulesets.md#make-your-own-ruleset)）。
 
 <a id="start-a-ruleset"></a>
 ## 开始编写规则集
@@ -12,11 +12,11 @@
 1. 复制与你的系统掷骰方式相符的示例文件：
    - [`ember-roads.json`](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/examples/rulesets/ember-roads.json) 是一个有三项属性的小型 2d6 系统。它说明格式中没有任何内容预设 d20 或六项属性。
    - [`gravewatch.json`](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/examples/rulesets/gravewatch.json) 是一个有三个评级和六项专业技能的小型十面骰池系统。
-   - 官方 [5e (SRD 5.1) 包](https://github.com/Pasta-Devs/Marinara-Agents/tree/staging/packages/ruleset-5e-2014)，一个完整规模的例子。Agent Organizer(智能体管理器) 安装的就是其中的 `ruleset.json` 和 `catalogs/`。
+   - 官方 [5e (SRD 5.1) 包](https://github.com/Pasta-Devs/Marinara-Agents/tree/staging/packages/ruleset-5e-2014)，一个完整规模的例子。Agent organizer(智能体管理器) 安装的就是其中的 `ruleset.json` 和 `catalogs/`。
 2. 把 `id` 改成你自己的。ID 由小写字母、数字和单个连字符组成，例如 `ember-roads`。
 3. 用记事本或 VS Code 等文本编辑器打开你的副本，并以 `.json` 结尾保存。先改 `name`，再改 `sheet` 里的属性名称，然后改 `rests` 和 `gm` 文本。[文件组成](#parts-of-the-file)列出了每个键，[参考页面](#reference-pages)链接到讲解这些键的页面。
-4. 导入它（见[试用你的规则集](#try-your-ruleset)）。导入会在保存任何内容之前检查整个文件，并逐行报告问题。
-5. 创建新游戏（见 [Game Mode：入门](../game/getting-started.md)），在 **Rules**(规则) 下选中你的规则集，然后进行几次检定。
+4. 导入它（见[试用你的规则集](#try-your-ruleset)）。导入会在保存任何内容之前检查整个文件，并指出前三个问题及其在文件中的位置。
+5. 创建新游戏（见 [Game mode：入门](../game/getting-started.md)），在 **Rules**(规则) 下选中你的规则集，然后进行几次检定。
 
 如果没有成功，见[故障排查](#troubleshooting)。
 
@@ -45,7 +45,7 @@ Schema 能发现拼错的键名和错误的类型，但无法检查名称是否�
 
 如果规则集要正常运作，还需要 Engine 目前缺少的其他功能，无论涉及检定、人物卡、物品还是战斗，也一样：在 Engine 仓库[提交议题](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md)，说明规则需要什么，不必为了适配而改变规则。
 
-Game Mode 用 Marinara 自身的战斗或你的规则集的规则来结算战斗。可选的 `battle` 块把你人物卡上的数值提供给 Marinara 的战斗，见[战斗桥接](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat)。可选的 `combat` 块则定义规则集如何自行结算战斗，见[独立规则战斗](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)。游戏的 **Combat Preference**(战斗偏好) 选择 **Turn-Based**(回合制) 呈现，或者在规则集定义了距离时选择 **Tactical**(战术) 战场。规则集可以用 `combat.styles` 限定其游戏可用哪些样式，其中 `classic` 是 **Turn-Based** 的 ID（见[位置：在棋盘上战斗](ruleset-combat.md#positions-a-fight-on-a-board)）。规则集的战斗要做到多深入，见创作者指南中的[战斗](ruleset-design-guide.md#combat)。
+Game mode 用 Marinara 自身的战斗或你的规则集的规则来结算战斗。可选的 `battle` 块把你人物卡上的数值提供给 Marinara 的战斗，见[战斗桥接](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat)。可选的 `combat` 块则定义规则集如何自行结算战斗，见[独立规则战斗](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)。游戏的 **Combat preference**(战斗偏好) 选择 **Turn-based**(回合制) 呈现、规则集定义了距离时的 **Tactical**(战术) 战场，或 **Narrated**(叙述式战斗)：由 Game Master 在故事中讲述战斗，不用任何规则结算。规则集可以用 `combat.styles` 限定其游戏可用哪些样式，其中 `classic` 是 **Turn-based** 的 ID（见[位置：在棋盘上战斗](ruleset-combat.md#positions-a-fight-on-a-board)）。规则集的战斗要做到多深入，见规则集设计指南中的[战斗](ruleset-design-guide.md#combat)。
 
 <a id="parts-of-the-file"></a>
 ## 文件组成
@@ -82,7 +82,7 @@ Game Mode 用 Marinara 自身的战斗或你的规则集的规则来结算战斗
 
 按以下顺序阅读规则集页面：
 
-1. 编写 Game Mode 规则集（本页）：开始编写、试用和分享规则集。
+1. 编写 Game mode 规则集（本页）：开始编写、试用和分享规则集。
 2. [规则集设计指南](ruleset-design-guide.md)：规划规则集，选择战斗要做到多深入，并借鉴已经转换的系统。
 3. 下面的参考页面，各讲一个主题，按可能需要的先后顺序排列。
 4. [编写生物包](writing-creature-packs.md)：为战斗棋盘上的生物图鉴提供美术资源。
@@ -101,10 +101,10 @@ Game Mode 用 Marinara 自身的战斗或你的规则集的规则来结算战斗
 <a id="try-your-ruleset"></a>
 ## 试用你的规则集
 
-开始之前，先在 **Settings → Advanced → Danger Zone**(设置 → 高级 → 危险区域) 下开启 **Allow custom Agent imports**(允许导入自定义智能体)。导入的规则集与导入的智能体使用同一个安全开关，所以在你开启之前它一直是关闭的。导入还需要 localhost 访问或管理员密钥（**Settings → Advanced → Admin Access**(设置 → 高级 → 管理员访问)）。
+开始之前，先在 **Settings → Advanced → Danger zone**(设置 → 高级 → 危险区域) 下开启 **Allow custom agent imports**(允许导入自定义智能体)。导入的规则集与导入的智能体使用同一个安全开关，所以在你开启之前它一直是关闭的。导入还需要 localhost 访问或管理员密钥（**Settings → Advanced → Server & updates → Admin access**(设置 → 高级 → 服务器与更新 → 管理员访问)）。
 
 1. 打开 **Agents**(智能体) 面板，选择 **Import agents**(导入智能体) 按钮（面板顶部按钮行中的下载图标）。
-2. 选择 **Game Mode ruleset**(Game Mode 规则集)，再选择你的 JSON 文件，或以 `.ruleset.json` 结尾的规则集包文件（见[分享你的规则集](#sharing-your-ruleset)）。
+2. 选择 **Game mode ruleset**(Game mode 规则集)，再选择你的 JSON 文件，或以 `.ruleset.json` 结尾的规则集包文件（见[分享你的规则集](#sharing-your-ruleset)）。
 3. 阅读审核信息。其中显示名称、版本、许可证、规则集覆盖的内容和 Game Master 文本。选择 **Import**(导入)。
 
 你的规则集会出现在面板的 **Rules** 区域，以及新游戏设置向导的 **Rules** 选项中。从文件导入的规则集归为 `local/<your id>`，因此绝不会与官方规则集或别人的规则集混淆。
@@ -112,9 +112,9 @@ Game Mode 用 Marinara 自身的战斗或你的规则集的规则来结算战斗
 <a id="change-a-ruleset-you-already-imported"></a>
 ### 修改已导入的规则集
 
-已导入的版本永远不会被重写。如果你以相同的 `version` 导入修改过的文件，导入会被拒绝，并要求你提高版本号。游戏绑定在它创建时的确切版本上，所以进行中的战役绝不会改变计算方式。
+已导入的版本永远不会被重写。如果你以相同的 `version` 导入修改过的文件，导入会被拒绝，并要求你提高版本号。游戏会一直使用创建时的版本，直到玩家在它的 Journal 中选择 **Update this game**(更新此游戏)，所以导入绝不会改变进行中战役的计算方式。
 
-起草期间的循环是：编辑、提高 `version`、导入、开始新游戏。旧版本会与新版本并列安装，直到你从 **Rules** 区域移除该规则集。移除仍被某个游戏使用的规则集后，该游戏会提示规则集缺失，直到你再次导入。
+起草期间的循环是：编辑、提高 `version`、导入，然后开始新游戏或更新你用来测试的游戏。旧版本会与新版本并列安装，直到你从 **Rules** 区域移除该规则集。移除仍被某个游戏使用的规则集后，该游戏会提示规则集缺失，直到你再次导入。
 
 如果你改变了人物卡的结构（添加、删除或重命名内容），也要提高 `sheet.version`。现有人物卡会被宽容地读取：新人物卡不认识的值会保留，缺少的值使用默认值。
 
@@ -145,7 +145,7 @@ Game Mode 用 Marinara 自身的战斗或你的规则集的规则来结算战斗
 }
 ```
 
-清单在 `contributions.assets.paths` 和 `files` 中列出 `ruleset.json`、每个 `catalogs/<id>.json` 和 `locales/<language>.json` 中的每份译文，并附上各自的大小和 sha256(文件的指纹)。Pixelforge 等规则集编辑器可以生成这样的文件。**Import agents** → **Game Mode ruleset** 接受该文件，并显示与规则集文件相同的审核内容，还会列出每个目录及其条目数。语言包（单独文件中的一份译文）要在同一次导入中与其 `.ruleset.json` 文件一起选择。只使用 Marinara 当前语言的包，或该语言所属的基础语言包（`pt-BR` 使用 `pt`）。
+清单在 `contributions.assets.paths` 和 `files` 中列出 `ruleset.json`、每个 `catalogs/<id>.json` 和 `locales/<language>.json` 中的每份译文，并附上各自的大小和 sha256(文件的指纹)。Pixelforge 等规则集编辑器可以生成这样的文件。**Import agents** → **Game mode ruleset** 接受该文件，并显示与规则集文件相同的审核内容，还会列出每个目录及其条目数。语言包（单独文件中的一份译文）要在同一次导入中与其 `.ruleset.json` 文件一起选择。只使用 Marinara 当前语言的包，或该语言所属的基础语言包（`pt-BR` 使用 `pt`）。
 
 该文件作为数据读取，从不作为包安装。其中没有任何内容经过压缩，所以它包含的内容绝不会超过其自身大小。限制如下：
 
@@ -174,13 +174,13 @@ your-repository/
     another-system.json
 ```
 
-用户只需添加一次你的仓库，审核其中的内容，之后同步即可获取新版本。自定义仓库列表是一项高级功能。运行服务器的人用 `ENABLE_CUSTOM_AGENT_REPOS=true` 开启它，然后打开 **Agents → Agent Organizer → Custom Sources**(智能体 → 智能体管理器 → 自定义来源)。来自仓库的规则集归在仓库所有者名下，例如 `alice/ember-roads`，所以两位作者都能发布名为 `v20` 的规则集而不会冲突。
+用户只需添加一次你的仓库，审核其中的内容，之后同步即可获取新版本。自定义仓库列表是一项高级功能。运行服务器的人用 `ENABLE_CUSTOM_AGENT_REPOS=true` 开启它，然后打开 **Agents → Agent organizer → Custom sources**(智能体 → 智能体管理器 → 自定义来源)。来自仓库的规则集归在仓库所有者名下，例如 `alice/ember-roads`，所以两位作者都能发布名为 `v20` 的规则集而不会冲突。
 
 有两项限制。仓库的 `rulesets` 中最多直接存放 32 个 JSON 文件，超过就会拒绝该仓库。名为 `local` 的账号不能发布规则集，因为 `local/` 保留给从文件导入的规则集。
 
 ### 进入官方目录
 
-游玩广泛、授权清晰的系统，可以通过 **Agent Organizer** 提供给所有人。要提议加入一个系统，就向 [Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents) 仓库提交拉取请求。布局可以参考该仓库里的 `ruleset-5e-2014` 包。
+游玩广泛、授权清晰的系统，可以通过 **Agent organizer** 提供给所有人。要提议加入一个系统，就向 [Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents) 仓库提交拉取请求。布局可以参考该仓库里的 `ruleset-5e-2014` 包。
 
 <a id="through-the-official-agents-catalog"></a>
 
@@ -196,6 +196,6 @@ your-repository/
 
 - **导入提示某个名称不存在。** 文件中某处引用了未声明的 ID，例如技能引用了你已删除的属性。消息会给出该行的路径。
 - **导入提示某个版本已安装，但内容不同。** 提高 `version` 后重新导入。
-- **设置向导中没有我的规则集。** 检查 **Allow custom Agent imports** 是否已开启。它关闭时，导入的规则集不会出现在新游戏中，已经使用它的游戏则继续正常工作。
-- **游戏提示规则集缺失。** 游戏创建时所用的确切版本没有安装。请重新导入该版本的文件。
+- **设置向导中没有我的规则集。** 检查 **Allow custom agent imports** 是否已开启。它关闭时，导入的规则集不会出现在新游戏中，已经使用它的游戏则继续正常工作。
+- **游戏提示规则集缺失。** 游戏使用的确切版本没有安装。请重新导入该版本的文件。
 - **我的规则需要 Engine 目前做不到的功能。** 如果参考页面上的键和值都无法满足系统所需的某条规则，就在 Engine 仓库[提交议题](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md)。说明这条规则的作用，并给出一个演算完整的游玩示例。

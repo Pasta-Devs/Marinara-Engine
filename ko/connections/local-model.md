@@ -2,7 +2,7 @@
 
 **Built-in model**(내장 모델)은 Marinara가 다운로드해 내 컴퓨터에서 직접 실행하는 작은 AI 모델입니다. API 키도 온라인 계정도 필요 없으며, 아무것도 컴퓨터 밖으로 나가지 않습니다.
 
-작은 모델이라서 뒤에서 돌아가는 보조 작업에 알맞습니다. 트래커 에이전트(이야기의 세부 사항을 추적하는 보조 에이전트), Game Mode(게임 모드)의 장면 효과, 로어북 임베딩, 판정이 여기에 해당합니다. 좋은 롤플레이나 Professor Mari의 편집을 맡기기에는 너무 약합니다. 그런 작업에는 더 강력한 계정을 쓰세요. [AI 제공자에 연결하기](connecting-to-a-provider.md)를 참고하세요.
+작은 모델이라서 뒤에서 돌아가는 보조 작업에 알맞습니다. 트래커 에이전트(이야기의 세부 사항을 추적하는 보조 에이전트), Game mode(게임 모드)의 장면 효과, 로어북 임베딩, 판정이 여기에 해당합니다. 좋은 롤플레이나 Professor Mari의 편집을 맡기기에는 너무 약합니다. 그런 작업에는 더 강력한 계정을 쓰세요. [AI 제공자에 연결하기](connecting-to-a-provider.md)를 참고하세요.
 
 **Connections**(연결) 패널의 **Built-in**(내장) 탭에서 **On this device**(이 기기) 아래에 있습니다. Marinara가 이 기기에서 실행할 수 있는 다른 모델인 **Built-in decision model**, **Built-in model (embeddings)**(내장 모델, 임베딩), 내장 음성, 받아쓰기 모델도 함께 있습니다. 여기에 **Built-in model**이 보이지 않는다면 "Lite" 설치본을 쓰고 있는 것입니다. Lite 설치본은 로컬 런타임을 뺀 경량 빌드입니다.
 
@@ -66,19 +66,19 @@ Apple Silicon에서는 **Find files**가 **Validate repo**(레포 확인)로 표
 
 | 컨트롤 | 역할 |
 | --- | --- |
-| **Use for tracker agents (roleplay)**(트래커 에이전트에 사용, 롤플레이) | 트래커 에이전트를 위해 모델을 계속 실행해 둡니다. 기본값은 꺼짐입니다. |
-| **Use for game scene analysis**(게임 장면 분석에 사용) | 배경, 음악, 날씨 같은 Game Mode 장면 효과를 위해 모델을 계속 실행해 둡니다. 기본값은 켜짐입니다. |
+| **Use for tracker agents (roleplay)**(트래커 에이전트에 사용, 롤플레이) | 트래커 에이전트를 위해 모델을 실행합니다. 기본값은 꺼짐입니다. |
+| **Use for game scene analysis**(게임 장면 분석에 사용) | 배경, 음악, 날씨 같은 Game mode 장면 효과를 위해 모델을 실행합니다. 기본값은 켜짐입니다. |
 | **Use the built-in model for all tracker agents**(모든 트래커 에이전트에 내장 모델 사용) | 기본 제공 트래커 에이전트가 모두 이 모델을 쓰도록 지정합니다. 에이전트를 켜 주지는 않습니다. |
 
-두 스위치가 모두 꺼져 있으면 모델은 저절로 시작되지 않습니다. 둘 중 하나를 켜거나, 채팅이나 작업이 모델을 쓸 때 시작됩니다. 에이전트를 켜는 방법은 [Memory Recall과 채팅 요약](../agents/memory.md)을 참고하세요.
+두 스위치가 모두 꺼져 있으면 모델은 저절로 시작되지 않습니다. 둘 중 하나를 켜거나, 채팅이나 작업이 모델을 쓸 때 시작됩니다. 15분 동안 아무도 쓰지 않으면 다시 필요해질 때까지 Marinara가 모델을 언로드합니다. 페이지의 **When unused**(사용하지 않을 때)에서 이 시간을 바꿀 수 있습니다. 에이전트를 켜는 방법은 [Memory recall과 채팅 요약](../agents/memory.md)을 참고하세요.
 
-Game Mode 설정에서는 **Scene effects model**(장면 효과 연결)로 내장 모델을 쓸 수 있습니다. [Game Mode: 시작하기](../game/getting-started.md)를 참고하세요.
+Game mode 설정에서는 **Scene effects model**(장면 효과 연결)로 내장 모델을 쓸 수 있습니다. [Game mode: 시작하기](../game/getting-started.md)를 참고하세요.
 
 ### 로어북 임베딩
 
-임베딩은 로어북이나 Memory Recall(기억 회상)이 의미로 검색할 수 있게 해 주는 숫자입니다. 임베딩에는 별도의 **Built-in model (embeddings)**를 쓰세요. [내장 임베딩 모델 사용하기](#use-the-built-in-embedding-model)를 참고하세요.
+임베딩은 로어북이나 Memory recall(기억 회상)이 의미로 검색할 수 있게 해 주는 숫자입니다. 임베딩에는 별도의 **Built-in model (embeddings)**를 쓰세요. [내장 임베딩 모델 사용하기](#use-the-built-in-embedding-model)를 참고하세요.
 
-내장 모델 자체도 임베딩을 만들 수 있습니다. 로어북의 **Semantic search (embeddings)**(시맨틱 검색, 임베딩) 패널에서 소스로 **Built-in model**을 고르세요. 런타임 설정에서 **Pooling type**을 **Mean**으로 설정하고, 먼저 **Use for tracker agents (roleplay)**나 **Use for game scene analysis**를 켜 두세요. 그렇지 않으면 요청이 실패합니다. 이 경로에는 GGUF 런타임이 필요하므로 Apple Silicon의 MLX에서는 작동하지 않습니다. [로어북 시맨틱 검색](../lorebooks/semantic-search.md)을 참고하세요.
+내장 모델 자체도 임베딩을 만들 수 있습니다. 로어북의 **Semantic search (embeddings)**(시맨틱 검색, 임베딩) 패널에서 소스로 **Built-in model**을 고르세요. 런타임 설정에서 **Embedding endpoint**(임베딩 엔드포인트)를 **Mean**으로 설정하고, 먼저 **Use for tracker agents (roleplay)**나 **Use for game scene analysis**를 켜 두세요. 그렇지 않으면 요청이 실패합니다. 이 경로에는 GGUF 런타임이 필요하므로 Apple Silicon의 MLX에서는 작동하지 않습니다. [로어북 시맨틱 검색](../lorebooks/semantic-search.md)을 참고하세요.
 
 ### Decision 모델
 
@@ -88,15 +88,15 @@ Game Mode 설정에서는 **Scene effects model**(장면 효과 연결)로 내�
 
 내장 모델과 채팅하려면 다음과 같이 하세요.
 
-1. 채팅을 열고 채팅 입력란의 모델 버튼(링크 아이콘)을 클릭하세요.
-2. **Model for this chat**(이 채팅의 모델)에서 **Built-in model (on this device)**를 고르세요. 목록 맨 아래에 있으며, 모델을 다운로드한 뒤에 나타납니다.
-3. 메시지를 보내세요. 모델이 작아서 답변이 느리거나 짧거나 품질이 낮을 수 있다는 경고가 표시됩니다.
+1. Conversation 또는 Roleplay 채팅을 열고 채팅 입력란의 모델 버튼(링크 아이콘)을 클릭하세요.
+2. **Model for this chat**(이 채팅의 모델)에서 **Built-in model**을 고르세요. 목록 맨 아래에 있습니다. 아직 모델을 다운로드하지 않았다면, 고를 때 설정 화면이 열립니다.
+3. 메시지를 보내세요. 모델이 작아서 답변이 느리거나 짧거나 품질이 낮을 수 있습니다.
 
 <a id="use-the-built-in-embedding-model"></a>
 
 ## 내장 임베딩 모델 사용하기
 
-**Built-in model (embeddings)**는 계정 없이 Marinara가 내 컴퓨터에서 실행하는 별도의 임베딩 모델입니다. 로어북 시맨틱 검색과 Memory Recall에 쓰입니다. 내장 모델이 설치하는 llama.cpp 프로그램에서 실행되므로 먼저 내장 모델을 다운로드하세요.
+**Built-in model (embeddings)**는 계정 없이 Marinara가 내 컴퓨터에서 실행하는 별도의 임베딩 모델입니다. 로어북 시맨틱 검색과 Memory recall에 쓰입니다. 내장 모델이 설치하는 llama.cpp 프로그램에서 실행되므로 먼저 내장 모델을 다운로드하세요.
 
 1. 상단 바에서 **Connections**를 클릭한 다음 **Built-in** 탭을 클릭하세요.
 2. **Built-in model**을 클릭한 다음 **Built-in model (embeddings)**까지 스크롤하세요.
@@ -178,14 +178,14 @@ Nemotron-3.5-Embed-1B는 그림도 읽습니다. 이 모델을 **Embeddings** �
 | --- | --- | --- |
 | **Native tool calls**(네이티브 도구 호출) | 켜짐 | 모델이 도구를 쓸 수 있게 합니다. Professor Mari와 사용자 지정 에이전트를 쓰려면 켜 두어야 합니다. |
 | **At once**(동시 처리 수) | Auto(자동) | 모델이 동시에 처리하는 요청 수입니다. 각 요청은 별도의 컨텍스트 사본을 메모리에 유지합니다. **Auto**는 두 요청을 처리할 여유가 있으면 2를, 없으면 1을 고르며, **Auto (2 now)**(자동, 현재 2개)처럼 선택한 값을 표시합니다. 1, 2, 3, 4, 6, 8 중에서 직접 고를 수도 있습니다. |
-| **Pooling type**(풀링 타입) | None | 로어북 검색을 위해 모델이 글을 숫자로 바꾸는 방식입니다. 로어북 임베딩에는 **Mean**(평균)을 고르세요. |
+| **Embedding endpoint** | None | 로어북 검색을 위해 모델이 글을 숫자로 바꾸는 방식입니다. 로어북 임베딩에는 **Mean**(평균)을 고르세요. |
 | **Physical batch size** | 512 | 로어북 임베딩 배치 하나에 들어가는 글의 양입니다. 128~32768입니다. 긴 항목이 실패하면 값을 올리세요. Gemma는 1024에서 잘 작동하는 경우가 많습니다. |
 
 일부 설정은 시스템에 따라 다릅니다.
 
 - Windows와 Linux(x64)의 **Runtime target**에는 Auto detect, NVIDIA GPU, AMD GPU, Intel GPU, Vulkan GPU, CPU only, System llama-server가 있습니다. 다른 시스템에서는 선택지가 더 적습니다.
-- Apple Silicon에서는 MLX가 가속기를 알아서 고릅니다. **Runtime target**, **GPU offload**, **KV cache type**, **Native tool calls**, **Pooling type**, **Physical batch size**는 표시되지 않습니다.
-- **Max response tokens**는 Game Mode의 장면 분석을 제한하지 않습니다. 장면 분석에는 별도의 상한이 있습니다.
+- Apple Silicon에서는 MLX가 가속기를 알아서 고릅니다. **Runtime target**과 **GPU offload**에는 안내문만 표시되고, **KV cache type**, **Native tool calls**, **Embedding endpoint**, **Physical batch size**는 표시되지 않습니다.
+- **Max response tokens**는 Game mode의 장면 분석을 제한하지 않습니다. 장면 분석에는 별도의 상한이 있습니다.
 - **Expert**의 **Diagnostics**(진단)에는 런타임 빌드, 감지된 그래픽 카드, 마지막 실행 명령이 표시됩니다.
 
 <a id="allow-runtime-installs"></a>
@@ -194,14 +194,14 @@ Nemotron-3.5-Embed-1B는 그림도 읽습니다. 이 모델을 **Embeddings** �
 
 런타임 설치와 재설치는 보호된 작업입니다. Windows 원클릭 설치본에서는 자동으로 허용됩니다. macOS, Linux, Docker에서는 다음 중 하나를 한 다음 다시 시도하세요.
 
-- **Settings → Advanced → Admin Access**(설정 → 고급 → 관리자 접근)에 관리자 시크릿을 입력하세요. 관리자 시크릿은 위험한 작업에 쓰는 두 번째 비밀번호입니다. 서버가 실행 중인 컴퓨터의 **Admin Access**에서 만들거나, 서버의 `.env` 파일에 `ADMIN_SECRET`으로 설정합니다. [Admin Access](../REMOTE_ACCESS.md#admin-access-and-privileged-actions)를 참고하세요.
+- **Settings → Advanced → Server & updates → Admin access**(설정 → 고급 → 서버 및 업데이트 → 관리자 접근)에 관리자 시크릿을 입력하세요. 관리자 시크릿은 위험한 작업에 쓰는 두 번째 비밀번호입니다. 서버가 실행 중인 컴퓨터의 **Admin access**에서 만들거나, 서버의 `.env` 파일에 `ADMIN_SECRET`으로 설정합니다. [Admin access](../REMOTE_ACCESS.md#admin-access-and-privileged-actions)를 참고하세요.
 - 서버의 `.env` 파일에 `SIDECAR_RUNTIME_INSTALL_ENABLED=true`를 추가한 다음 Marinara를 다시 시작하세요. `.env` 파일은 Marinara 폴더에 있는 텍스트 파일입니다. [.env 파일 편집하기](../CONFIGURATION.md#edit-the-env-file)를 참고하세요.
 
 Marinara는 현재 릴리스에 승인된 llama.cpp, MLX, uv 버전만 다운로드하며, 무엇이든 실행하기 전에 각 파일의 크기와 SHA-256 체크섬을 확인합니다.
 
 ## 로컬 음성 모델
 
-**Local speech model**(로컬 음성 모델)은 **Built-in** 탭에서 **Built-in model (dictation)**(내장 모델, 받아쓰기)으로 표시되며, Conversation 통화를 위해 내 컴퓨터에서 음성을 텍스트로 바꿉니다. 음성 인식 모델인 Whisper 모델입니다. **Calls**(통화) 에이전트 패키지가 필요하며, **Agents → Agent Organizer**(에이전트 → 에이전트 오거나이저)에서 설치합니다.
+**Local speech model**(로컬 음성 모델)은 **Built-in** 탭에서 **Built-in model (dictation)**(내장 모델, 받아쓰기)으로 표시되며, Conversation 통화를 위해 내 컴퓨터에서 음성을 텍스트로 바꿉니다. 음성 인식 모델인 Whisper 모델입니다. **Calls**(통화) 에이전트 패키지가 필요하며, **Agents → Agent organizer**(에이전트 → 에이전트 오거나이저)에서 설치합니다.
 
 1. 상단 바에서 **Connections**를 클릭한 다음 **Built-in** 탭을 클릭하세요.
 2. **Built-in model (dictation)**을 클릭하세요.
@@ -216,7 +216,7 @@ Marinara는 현재 릴리스에 승인된 llama.cpp, MLX, uv 버전만 다운로
 
 Tiny는 휴대폰이나 오래된 컴퓨터에서 처음 고르기 가장 좋습니다. Base는 불명확한 발화를 더 정확하게 인식하지만 시작이 더 느립니다. 다운로드한 모델을 제거하려면 모델 페이지에서 **Remove files**를 클릭하세요. **Jobs** 탭의 **Dictation**(받아쓰기) 작업 설정에서도 **Local speech model** 아래에 같은 선택 항목이 있습니다. Calls를 제거해도 모델이 함께 제거됩니다.
 
-오디오는 내 컴퓨터를 떠나지 않습니다. 채팅 모델로 가는 것은 텍스트뿐입니다. 통화에서 쓰려면 통화의 오디오 입력을 Local Whisper로 설정하세요. [Conversation 음성 통화와 영상 통화](../conversation/calls.md)를 참고하세요. 대신 **Speech to text** 서버를 켜면 통화가 음성을 그 서버로 보냅니다. [직접 운영하는 음성 인식 서버 사용하기](../conversation/calls.md#use-your-own-speech-to-text-server)를 참고하세요.
+오디오는 내 컴퓨터를 떠나지 않습니다. 채팅 모델로 가는 것은 텍스트뿐입니다. 통화에서 쓰려면 통화의 오디오 입력을 Local Whisper로 설정하세요. [Conversation 음성 통화와 영상 통화](../conversation/calls.md)를 참고하세요. 대신 **Dictation** 작업의 설정에 직접 운영하는 음성 인식 서버를 입력하면 통화가 음성을 그 서버로 보냅니다. [직접 운영하는 음성 인식 서버 사용하기](../conversation/calls.md#use-your-own-speech-to-text-server)를 참고하세요.
 
 <a id="troubleshooting"></a>
 
@@ -228,7 +228,7 @@ Tiny는 휴대폰이나 오래된 컴퓨터에서 처음 고르기 가장 좋습
 | **Local runtime failed to start.** 창에 오류와 로그 파일 경로가 표시됩니다. 모델의 페이지에는 **Local runtime unavailable**(로컬 런타임을 사용할 수 없음)이 표시됩니다. | **Retry startup**(시작 재시도)을 클릭하세요. 그래도 안 되면 **Reinstall runtime**(런타임 다시 설치)을 클릭하거나 다른 **Runtime target**을 고르세요. **Continue without local AI**(로컬 AI 없이 계속)는 보조 스위치를 끄고, 모델 없이도 Marinara를 계속 쓸 수 있게 합니다. |
 | 런타임 다운로드에서 크기나 SHA-256이 맞지 않는다고 나옵니다. | Marinara가 파일을 폐기했습니다. Marinara를 업데이트한 다음 다시 시도하세요. 그래도 실패하면 파일을 직접 열지 마세요. 런타임 대상과 오류 내용을 알려 주세요. |
 | 로어북 검색에서 로컬 모델이 활성화되지 않았다고 나옵니다. | **Use for tracker agents (roleplay)**나 **Use for game scene analysis**를 켠 다음 다시 벡터화하세요. |
-| Game Mode 배너에 **Local scene helper failed to start**(로컬 장면 도우미를 시작하지 못했습니다)라고 나옵니다. | 배너의 **Open Local AI Model**(로컬 AI 모델 열기)을 클릭해 다시 시도하거나, 모델을 바꾸거나, 로컬 장면 분석을 끄세요. |
+| Game mode 배너에 **Local scene helper failed to start**(로컬 장면 도우미를 시작하지 못했습니다)라고 나옵니다. | 배너의 **Open Built-in model**(내장 모델 열기)을 클릭해 다시 시도하거나, 모델을 바꾸거나, 로컬 장면 분석을 끄세요. |
 
 더 자세한 도움말은 [Marinara Engine 문제 해결](../TROUBLESHOOTING.md)을 참고하세요.
 
@@ -237,7 +237,7 @@ Tiny는 휴대폰이나 오래된 컴퓨터에서 처음 고르기 가장 좋습
 - [AI 제공자에 연결하기](connecting-to-a-provider.md)
 - [Decision 모델](decision-models.md)
 - [로컬 모델 또는 자체 호스팅 모델 연결하기](local-self-hosted.md)
-- [Memory Recall과 채팅 요약](../agents/memory.md)
+- [Memory recall과 채팅 요약](../agents/memory.md)
 - [Conversation 음성 통화와 영상 통화](../conversation/calls.md)
-- [Game Mode: 시작하기](../game/getting-started.md)
+- [Game mode: 시작하기](../game/getting-started.md)
 - [로어북 시맨틱 검색](../lorebooks/semantic-search.md)

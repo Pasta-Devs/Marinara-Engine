@@ -1,6 +1,6 @@
-# Game Mode : sessions et sauvegardes
+# Game mode : sessions et sauvegardes
 
-Game Mode découpe ton aventure en sessions numérotées, comme des soirées de jeu de rôle sur table. Ce guide montre comment terminer et démarrer une session, relire les sessions passées, partager ta configuration, corriger à la main les données enregistrées et revenir à un moment antérieur.
+Game mode découpe ton aventure en sessions numérotées, comme des soirées de jeu de rôle sur table. Ce guide montre comment terminer et démarrer une session, relire les sessions passées, partager ta configuration, corriger à la main les données enregistrées et revenir à un moment antérieur.
 
 Ta première session est la **Session 1**. La terminer puis recommencer crée la **Session 2**, et ainsi de suite. Quand tu termines une session, le Game Master (GM, le maître du jeu), l'IA qui anime ta partie, rédige un résumé que tu peux relire plus tard.
 
@@ -20,12 +20,12 @@ Pour revenir à un moment antérieur, voir [Comment ta partie s'enregistre](#how
 
 Dans **Session**, tu termines des sessions, en démarres de nouvelles et consultes ton historique.
 
-1. Ouvre un chat Game Mode.
+1. Ouvre un chat Game mode.
 2. Clique ou appuie sur le bouton **Session** (la plume), près du coin supérieur droit du chat. Tu peux le déplacer ailleurs (voir [Fenêtres de contrôles et leurs boutons](../chats/windows-and-layouts.md#control-windows-and-their-buttons)).
 3. **Session** s'ouvre dans une fenêtre sur ordinateur ou dans un panneau sur toute la largeur sur téléphone. Sa première ligne affiche le numéro et le statut de la session en cours.
-4. Il contient deux onglets : **Session History** (historique des sessions) et **Journal**. Reste sur **Session History** pour les contrôles de session.
+4. Il contient deux onglets : **Session history** (historique des sessions) et **Journal**. Reste sur **Session history** pour les contrôles de session.
 
-Si tu as utilisé **Put back in Chat Settings** (remettre dans Chat Settings) pour déplacer cette fenêtre, ouvre plutôt la section **Session** dans Chat Settings.
+Si tu as utilisé **Put back in Chat settings** (remettre dans Chat settings) pour déplacer cette fenêtre, ouvre plutôt la section **Session** dans Chat settings.
 
 <a id="end-a-session"></a>
 
@@ -33,8 +33,8 @@ Si tu as utilisé **Put back in Chat Settings** (remettre dans Chat Settings) po
 
 Termine une session quand tu veux clore un chapitre et laisser le GM le résumer.
 
-1. Ouvre **Session** et reste sur **Session History**.
-2. Trouve en haut la session en cours, avec la mention **Session N (Current)**.
+1. Ouvre **Session** et reste sur **Session history**.
+2. Trouve en haut la session en cours, avec la mention **Session N (current)**.
 3. Sur cette ligne, clique sur le bouton **Terminer la session**, la petite icône carrée. La ligne compte plusieurs petits boutons à icône : passe le pointeur dessus pour lire leurs infobulles. Une boîte de dialogue intitulée **Terminer la session** te demande de confirmer.
 4. Facultatif : écris une note dans le champ **Que veux-tu qu'il se passe lors de la prochaine session (facultatif) ?** (jusqu'à 5 000 caractères). Laisse-le vide pour laisser le GM décider.
 5. Clique sur **Terminer la session** dans la boîte de dialogue. Clique sur **Cancel** (annuler) pour renoncer.
@@ -45,35 +45,35 @@ Si ça n'a pas marché, vérifie que ton modèle de GM est joignable. Le résum�
 
 ## Démarrer une nouvelle session
 
-Une fois une session conclue, le même bouton de sa ligne devient **New Session** (nouvelle session).
+Une fois une session conclue, le même bouton de sa ligne devient **New session** (nouvelle session).
 
-1. Ouvre **Session** et va sur **Session History**.
-2. Sur la ligne de la session en cours, clique sur **New Session** (l'icône de lecture).
+1. Ouvre **Session** et va sur **Session history**.
+2. Sur la ligne de la session en cours, clique sur **New session** (l'icône de lecture).
 
 Le GM reprend l'histoire à partir du dernier résumé et de la note que tu as éventuellement écrite en terminant la session.
 
 ## Relire les sessions passées
 
-**Session History** liste les sessions conclues, de la plus récente à la plus ancienne. Tant que tu n'en as terminé aucune, il affiche **No completed sessions yet**. Chaque ligne indique le numéro de session, la date et le nombre de découvertes enregistrées. Clique sur une ligne pour la déplier. Ces champs peuvent apparaître :
+**Session history** liste les sessions conclues, de la plus récente à la plus ancienne. Tant que tu n'en as terminé aucune, il affiche **No completed sessions yet**. Chaque ligne indique le numéro de session, la date et le nombre de découvertes enregistrées. Clique sur une ligne pour la déplier. Ces champs peuvent apparaître :
 
 | Champ | Ce qu'il contient |
 | --- | --- |
 | **Summary** | Ce qui s'est passé. |
-| **Resume Point** | La manière dont la session suivante doit reprendre. |
-| **Party Dynamics** | Les relations entre les membres de l'équipe. |
-| **Key Discoveries** | Les faits importants, les retournements et les révélations. |
-| **Character Moments** | Les moments marquants. |
-| **Little Details To Recall** | Les petites habitudes, promesses ou détails. |
-| **NPC Updates** | Les changements concernant les personnages non-joueurs (PNJ, les personnes que le GM contrôle). |
-| **Next Session Request** | La note que tu as laissée en terminant la session. |
-| **Stats Snapshot**, **Party Status** | Les valeurs enregistrées et l'état de l'équipe. |
+| **Resume point** | La manière dont la session suivante doit reprendre. |
+| **Party dynamics** | Les relations entre les membres de l'équipe. |
+| **Key discoveries** | Les faits importants, les retournements et les révélations. |
+| **Character moments** | Les moments marquants. |
+| **Little details to recall** | Les petites habitudes, promesses ou détails. |
+| **NPC updates** | Les changements concernant les personnages non-joueurs (PNJ, les personnes que le GM contrôle). |
+| **Next session request** | La note que tu as laissée en terminant la session. |
+| **Stats snapshot**, **Party status** | Les valeurs enregistrées et l'état de l'équipe. |
 
 ### Rejouer une session
 
 La relecture est en lecture seule. Elle ne sollicite pas le GM, ne crée pas de messages, ne touche ni à l'inventaire ni aux caractéristiques, ne met pas à jour le journal et ne restaure aucun point de contrôle.
 
 1. Déplie une session conclue.
-2. Clique sur **Replay Session** (rejouer la session).
+2. Clique sur **Replay session** (rejouer la session).
 3. Utilise **Next** (suivant) et **Next turn** (tour suivant) pour parcourir la narration et les dialogues d'origine.
 4. À un choix, seule l'option que tu avais retenue à l'origine est active. Clique dessus pour continuer sur le chemin enregistré.
 5. Clique sur le bouton de fermeture en haut, ou sur **Return to current session** (revenir à la session en cours), quand tu as fini.
@@ -85,39 +85,39 @@ Les sessions antérieures à la relecture se rejouent quand même à partir de l
 Modifie les notes d'une session conclue pour que les sessions suivantes s'en souviennent correctement.
 
 1. Déplie la session.
-2. Clique sur **Edit Details** (modifier les détails).
-3. Change n'importe quel champ, puis clique sur **Save Details** (enregistrer les détails). Clique sur **Cancel** pour abandonner tes modifications.
+2. Clique sur **Edit details** (modifier les détails).
+3. Change n'importe quel champ, puis clique sur **Save details** (enregistrer les détails). Clique sur **Cancel** pour abandonner tes modifications.
 
 Deux autres boutons apparaissent sur une session dépliée :
 
-- **Regenerate** (régénérer) relance la conclusion écrite par l'IA. Le résumé et tous les autres champs sont réécrits : les changements faits avec **Edit Details** sont donc perdus.
-- **Update Plot Arcs** (mettre à jour les arcs narratifs) demande à l'IA d'actualiser les plans d'histoire secrets du GM à partir des événements de cette session. Ces plans sont **Story Arc**, **Plot Twists** et **Party Arcs** dans la vue **Show Spoilers** (afficher les spoilers).
+- **Regenerate** (régénérer) relance la conclusion écrite par l'IA. Le résumé et tous les autres champs sont réécrits : les changements faits avec **Edit details** sont donc perdus.
+- **Update plot arcs** (mettre à jour les arcs narratifs) demande à l'IA d'actualiser les plans d'histoire secrets du GM à partir des événements de cette session. Ces plans sont **Story arc**, **Plot twists** et **Party arcs** dans la vue **Show spoilers** (afficher les spoilers).
 
-**Regenerate Lorebook** (régénérer le lorebook) n'apparaît que sur ta dernière session conclue, et seulement si la fonctionnalité Lorebook Keeper est activée. Un lorebook est un recueil de faits sur ton univers que l'IA peut retrouver.
+**Regenerate lorebook** (régénérer le lorebook) n'apparaît que sur ta dernière session conclue, et seulement si la fonctionnalité Lorebook Keeper est activée. Un lorebook est un recueil de faits sur ton univers que l'IA peut retrouver.
 
 ## Partager la configuration à l'origine d'une partie
 
-Game Mode conserve un instantané de la configuration utilisée pour créer chaque nouvelle campagne. Joue d'abord, puis partage la combinaison si elle fonctionne bien.
+Game mode conserve un instantané de la configuration utilisée pour créer chaque nouvelle campagne. Joue d'abord, puis partage la combinaison si elle fonctionne bien.
 
 1. Ouvre la campagne, puis ouvre **Session**.
-2. Dans **Session History**, déplie **Initial Game Setup** (configuration initiale de la partie).
+2. Dans **Session history**, déplie **Initial game setup** (configuration initiale de la partie).
 3. Passe en revue les réglages enregistrés : aventure, distribution des personnages, modèle, prompt (le texte que Marinara envoie à l'IA), paramètres de génération, visuel, storyboard et outils de monde.
 4. Clique sur **Copy setup** (copier la configuration) pour copier le texte, ou sur **Download setup** (télécharger la configuration) pour enregistrer un fichier texte.
 
 > **Avertissement :** le texte reprend tes longues préférences de joueur et tes instructions personnalisées pour le GM. Un fichier téléchargé contient aussi les règles de classification et les limites de contenu de la partie. Relis-le avant de le publier. Les identifiants de connexion, les URL de serveur, les clés API et les identifiants de base de données locale n'y figurent jamais.
 
-Les fiches de personnage, les personas, les lorebooks, les modèles et les comptes sont nommés, mais pas inclus : un autre joueur a donc besoin de ses propres équivalents. Les campagnes créées avant l'arrivée des instantanés ne peuvent pas récupérer des réglages qui n'ont jamais été enregistrés : **Initial Game Setup** n'apparaît donc que lorsqu'un instantané fiable existe.
+Les fiches de personnage, les personas, les lorebooks, les modèles et les comptes sont nommés, mais pas inclus : un autre joueur a donc besoin de ses propres équivalents. Les campagnes créées avant l'arrivée des instantanés ne peuvent pas récupérer des réglages qui n'ont jamais été enregistrés : **Initial game setup** n'apparaît donc que lorsqu'un instantané fiable existe.
 
 ## Voir les notes secrètes du GM
 
-**Show Spoilers** (l'icône en forme d'œil sur la ligne de la session en cours) dévoile les notes privées du GM pour la session en cours. Les lire peut gâcher des retournements de situation.
+**Show spoilers** (l'icône en forme d'œil sur la ligne de la session en cours) dévoile les notes privées du GM pour la session en cours. Les lire peut gâcher des retournements de situation.
 
-1. Ouvre **Session** et va sur **Session History**.
-2. Sur la ligne de la session en cours, clique sur **Show Spoilers** (l'icône en forme d'œil).
+1. Ouvre **Session** et va sur **Session history**.
+2. Sur la ligne de la session en cours, clique sur **Show spoilers** (l'icône en forme d'œil).
 
-La vue peut afficher **World Overview**, **Story Arc**, **Plot Twists**, **Party Arcs**, ainsi que les données enregistrées **Maps**, **NPCs** et **Character Cards**. Clique sur le même bouton, qui affiche désormais **Hide Spoilers** (masquer les spoilers), pour les masquer.
+La vue peut afficher **World overview**, **Story arc**, **Plot twists**, **Party arcs**, ainsi que les données enregistrées **Maps**, **NPCs** et **Character cards**. Clique sur le même bouton, qui affiche désormais **Hide spoilers** (masquer les spoilers), pour les masquer.
 
-Pour modifier ces notes, clique sur **Edit Spoilers** (modifier les spoilers), modifie le texte, puis clique sur **Save Spoilers** (enregistrer les spoilers). Certains champs sont en JSON, un format de texte structuré. Ne les modifie que si tu connais ce format, car un JSON incorrect ne sera pas enregistré.
+Pour modifier ces notes, clique sur **Edit spoilers** (modifier les spoilers), modifie le texte, puis clique sur **Save spoilers** (enregistrer les spoilers). Certains champs sont en JSON, un format de texte structuré. Ne les modifie que si tu connais ce format, car un JSON incorrect ne sera pas enregistré.
 
 <a id="editing-game-data-by-hand"></a>
 
@@ -126,7 +126,7 @@ Pour modifier ces notes, clique sur **Edit Spoilers** (modifier les spoilers), m
 Quand le GM se trompe, par exemple sur la réputation d'un PNJ ou sur une quête qui reste ouverte, tu peux corriger toi-même les données enregistrées.
 
 1. Ouvre **Game controls** (contrôles du jeu) et choisis **Edit game data** (modifier les données de jeu). Sur téléphone, **Game controls** se trouve dans le menu à trois points **Chat tools** (outils du chat).
-2. La fenêtre **Game Data** (données de jeu) s'ouvre. Un avertissement indique : "Hand edits can break a game. Every change is checked before it saves, and names can't change here."
+2. La fenêtre **Game data** (données de jeu) s'ouvre. Un avertissement indique : "Hand edits can break a game. Every change is checked before it saves, and names can't change here."
 3. Choisis une section dans la liste (une rangée de pastilles sur téléphone). Le champ de recherche trouve une valeur dans toutes les sections à la fois.
 4. Modifie les valeurs dans **Fields** (champs), ou passe en **JSON** pour les données brutes.
 5. Clique sur **Review changes** (relire les changements) pour voir exactement ce qui change, puis sur **Save changes** (enregistrer les changements).
@@ -142,17 +142,17 @@ Règles appliquées par les vérifications :
 - Les noms ne peuvent pas changer, car les fiches, les PNJ, l'équipe et les sacs se retrouvent les uns les autres par leur nom. Il est impossible d'ajouter ou de retirer des membres de l'équipe ici.
 - La réputation d'un PNJ va de -100 à 100.
 - Dans **Inventaire**, tu peux changer la quantité d'un objet, son surnom, la personne qui le transporte, et indiquer s'il est équipé, harmonisé ou allumé. Supprime une pile des données pour la retirer, ou ajoute une pile sans identifiant pour ajouter un objet.
-- Dans **Session Summaries**, seul le texte d'une session peut changer.
+- Dans **Session summaries**, seul le texte d'une session peut changer.
 
-La fenêtre fonctionne comme le State Editor de Roleplay. Voir [Le State Editor](../roleplay/hud-and-trackers.md#the-state-editor).
+La fenêtre fonctionne comme le State editor de Roleplay. Voir [Le State editor](../roleplay/hud-and-trackers.md#the-state-editor).
 
 <a id="how-your-game-saves"></a>
 
 ## Comment ta partie s'enregistre
 
-Game Mode enregistre automatiquement. Ton monde, ton équipe, la carte, l'inventaire, le temps de jeu et les résumés de session sont conservés au fil de la partie, sans bouton de sauvegarde.
+Game mode enregistre automatiquement. Ton monde, ton équipe, la carte, l'inventaire, le temps de jeu et les résumés de session sont conservés au fil de la partie, sans bouton de sauvegarde.
 
-Marinara enregistre aussi des points de contrôle automatiques au début et à la fin d'une session, au début et à la fin d'un combat, quand tu atteins un nouveau lieu et à intervalles fixes. Il garde les cinq plus récents de chaque type et nettoie les plus anciens. L'éditeur Game Data essaie aussi d'en prendre un avant chaque enregistrement.
+Marinara enregistre aussi des points de contrôle automatiques au début et à la fin d'une session, ainsi qu'au début et à la fin d'un combat. Il garde les cinq plus récents de chaque type et nettoie les plus anciens. L'éditeur Game data essaie aussi d'en prendre un avant chaque enregistrement.
 
 Pour revenir en arrière :
 
@@ -167,5 +167,5 @@ Pour conserver ta propre copie de tes données, voir [Sauvegarde et restauration
 
 ## Guides associés
 
-- [Game Mode : premiers pas](getting-started.md)
+- [Game mode : premiers pas](getting-started.md)
 - [Sauvegarde et restauration](../data/backup-and-restore.md)

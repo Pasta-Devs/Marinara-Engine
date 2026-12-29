@@ -1,26 +1,26 @@
-# Personal Extensionsの作成
+# Personal extensionsの作成
 
-このガイドでは、Browser ExtensionまたはServer Extensionを作成し、パッケージ化してインポートする方法を説明します。JavaScriptを書ける方向けです。拡張機能の確認と実行については、[Personal Extensions](personal-extensions.md)を参照してください。
+このガイドでは、Browser extensionまたはServer extensionを作成し、パッケージ化してインポートする方法を説明します。JavaScriptを書ける方向けです。拡張機能の確認と実行については、[Personal extensions](personal-extensions.md)を参照してください。
 
-自分で作成してインポートしたコードは、**External Extension**(外部拡張機能)として扱われます。初期状態では無効であり、内容を確認して正確なSHA-256ハッシュを承認するまで実行できません。
+自分で作成してインポートしたコードは、**External extension**(外部拡張機能)として扱われます。初期状態では無効であり、内容を確認して正確なSHA-256ハッシュを承認するまで実行できません。
 
 ## 始める前の準備
 
-External Extensionsは、[サードパーティー製拡張機能のインポートを許可する](personal-extensions.md#allow-third-party-imports)にある2つの安全上の手順を両方とも済ませるまで表示されません。2つの手順とは、`.env`の`ENABLE_EXTERNAL_EXTENSIONS=true`と、**Settings → Advanced → Danger Zone**(設定 → 詳細設定 → 危険な操作)にある**Allow third-party extension imports**(サードパーティーの拡張機能のインポートを許可)です。
+External extensionsは、[サードパーティー製拡張機能のインポートを許可する](personal-extensions.md#allow-third-party-imports)にある2つの安全上の手順を両方とも済ませるまで表示されません。2つの手順とは、`.env`の`ENABLE_EXTERNAL_EXTENSIONS=true`と、**Settings → Advanced → Danger zone**(設定 → 詳細設定 → 危険な操作)にある**Allow third-party extension imports**(サードパーティーの拡張機能のインポートを許可)です。
 
-拡張機能のインポートと管理には、localhostからのアクセスまたは管理者用シークレットも必要です。スマートフォン、LANアドレス、リモートブラウザーから使う場合は、サーバーで`ADMIN_SECRET`を設定し、**Settings → Advanced → Admin Access**(設定 → 詳細設定 → 管理者アクセス)に同じ値を入力してください。
+拡張機能のインポートと管理には、localhostからのアクセスまたは管理者用シークレットも必要です。スマートフォン、LANアドレス、リモートブラウザーから使う場合は、サーバーで`ADMIN_SECRET`を設定し、**Settings → Advanced → Server & updates → Admin access**(設定 → 詳細設定 → サーバーとアップデート → 管理者アクセス)に同じ値を入力してください。
 
 目的を果たせる範囲で、最も権限の小さいランタイムを選んでください。
 
 | ランタイム | 用途 | 重要な境界 |
 | --- | --- | --- |
-| Sandboxed Browser Extension | 非公開状態、アクティブチャットのコンテキスト、ボタン、メニュー操作、Marinaraが描画するパネル | MarinaraのDOM、Cookie、ブラウザーストレージ、ネットワーク、任意のHTMLにはアクセス不可 |
-| Server Extension | 管理対象タイマーと拡張機能専用ストレージを必要とするバックグラウンドロジック | 独立したOSサンドボックス。Marinaraのファイルやシークレット、ネットワーク、子プロセス、ネイティブモジュールにはアクセス不可 |
-| Full page External Extension | Marinaraのページまたは同一オリジンAPIを必要とするレガシーコード | サンドボックスなし。内容を完全に確認し、全面的に信頼できるコードにのみ使用 |
+| Sandboxed Browser extension | 非公開状態、アクティブチャットのコンテキスト、ボタン、メニュー操作、Marinaraが描画するパネル | MarinaraのDOM、Cookie、ブラウザーストレージ、ネットワーク、任意のHTMLにはアクセス不可 |
+| Server extension | 管理対象タイマーと拡張機能専用ストレージを必要とするバックグラウンドロジック | 独立したOSサンドボックス。Marinaraのファイルやシークレット、ネットワーク、子プロセス、ネイティブモジュールにはアクセス不可 |
+| Full page External extension | Marinaraのページまたは同一オリジンAPIを必要とするレガシーコード | サンドボックスなし。内容を完全に確認し、全面的に信頼できるコードにのみ使用 |
 
-Browser Extensionsは、サポート対象のすべてのプラットフォームで動作します。Server Extensionsには、macOSのSeatbeltまたはLinuxのBubblewrapが必要です。Server Extensionを選ぶ前に[プラットフォーム表](personal-extensions.md#platform-support)を確認してください。
+Browser extensionsは、サポート対象のすべてのプラットフォームで動作します。Server extensionsには、macOSのSeatbeltまたはLinuxのBubblewrapが必要です。Server extensionを選ぶ前に[プラットフォーム表](personal-extensions.md#platform-support)を確認してください。
 
-## Browser Extensionクイックスタート
+## Browser extensionクイックスタート
 
 次の構成でフォルダーを作成します。
 
@@ -94,17 +94,17 @@ marinara.onCleanup(() => panel.remove());
 
 続いて、拡張機能をインポートして実行します。
 
-1. **Settings → Addons → External Extensions**(設定 → アドオン → 外部拡張機能)を開きます。
-2. **Import Extension Folder**(拡張機能のフォルダーをインポート)を選んで`Hello Panel`を指定するか、フォルダーをZIPにして**Import Extension File**(拡張機能のファイルをインポート)でインポートします。
+1. **Settings → Addons → External extensions**(設定 → アドオン → 外部拡張機能)を開きます。
+2. **Import extension folder**(拡張機能のフォルダーをインポート)を選んで`Hello Panel`を指定するか、フォルダーをZIPにして**Import extension file**(拡張機能のファイルをインポート)でインポートします。
 3. 無効な下書きを開き、マニフェストとJavaScriptを確認します。
-4. **Review and Run**(確認して実行)を選び、表示された正確なハッシュを承認します。
+4. **Enable**(有効にする)を選び、表示されたハッシュを確認して、**Run exact code**(正確なコードを実行)を選びます。
 5. Extensionsメニューを開き、**Hello Panel**を選びます。
 
 同じ実行可能な例は、リポジトリーの`docs/examples/personal-extensions/browser-minimal/`にあります。
 
 ## Browser APIリファレンス
 
-サンドボックス化されたBrowser Extensionsには、`marinara`という1つの凍結済みグローバルオブジェクトが渡されます。
+サンドボックス化されたBrowser extensionsには、`marinara`という1つの凍結済みグローバルオブジェクトが渡されます。
 
 | API | 用途 |
 | --- | --- |
@@ -119,6 +119,7 @@ marinara.onCleanup(() => panel.remove());
 | `ui.registerContribution(options)` | 安全なボタン、Extensionsメニュー項目、Marinaraが描画するパネルを追加 |
 | `ui.showWindow(options)` | 制限付きiframeウィンドウを開く |
 | `dice.registerFormat(options)` | `/roll`に独自の記法を追加し、指定したダイスをMarinaraが振る |
+| `estimateTextTokens(text)` | テキストのトークン数を見積もる |
 | `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` | 拡張機能の停止時に削除される管理対象タイマー |
 | `onCleanup(callback)` | 追加のクリーンアップ処理を登録 |
 
@@ -142,19 +143,19 @@ marinara.onCleanup(() => panel.remove());
 
 - `read_active_characters`は、アクティブチャット内のキャラクターカードについて、範囲を限定したフィールドを`characters`に設定します。
 - `read_active_persona`は、アクティブチャットで選択したペルソナについて、範囲を限定したフィールドを`persona`に設定します。
-- `full_page_access`は、サンドボックスのない互換ランタイムを選択します。External Extensionsでのみ使用できます。[旧形式と全ページアクセスの拡張機能](#legacy-and-full-page-extensions)を参照してください。
+- `full_page_access`は、サンドボックスのない互換ランタイムを選択します。External extensionsでのみ使用できます。[旧形式と全ページアクセスの拡張機能](#legacy-and-full-page-extensions)を参照してください。
 
 対応する権限がなければ、`characters`は`[]`、`persona`は`null`のままです。Marinaraは要求されたすべての権限を**Requested access**(要求されたアクセス)に表示し、正確なハッシュを承認するダイアログでも再度表示します。機能を追加したり削除したりすると実行可能コードのハッシュが変わり、拡張機能が無効になって、あらためて承認が必要になります。各権限が返す正確なフィールドは、[アクティブチャットのコンテキストの利用](#use-active-chat-context)に一覧があります。
 
 <a id="what-a-browser-extension-can-do"></a>
 
-### Browser Extensionでできること
+### Browser extensionでできること
 
-Browser Extensionは、opaque originのサンドボックス化されたiframeの中で、専用のWorkerとして動きます。MarinaraのページやDOM、Cookie、ブラウザーストレージ、オリジンのAPI、ネットワークにはアクセスできません。使える機能は、拡張機能専用の非公開ストレージ、ログ出力、管理対象タイマー、クリーンアップの登録、制限付きのウィンドウ、安全なホスト側のコントリビューション枠、そしてアクティブチャットとキャラクターIDの読み取り専用スナップショットです。アクティブなキャラクターカードや選択中のペルソナから一部のフィールドを受け取れるのは、対応する権限が宣言され、承認されている場合だけです。
+Browser extensionは、opaque originのサンドボックス化されたiframeの中で、専用のWorkerとして動きます。MarinaraのページやDOM、Cookie、ブラウザーストレージ、オリジンのAPI、ネットワークにはアクセスできません。使える機能は、拡張機能専用の非公開ストレージ、ログ出力、管理対象タイマー、クリーンアップの登録、制限付きのウィンドウ、安全なホスト側のコントリビューション枠、ダイスの記法、テキストのトークン数の見積もり、そしてアクティブチャットとキャラクターIDの読み取り専用スナップショットです。アクティブなキャラクターカードや選択中のペルソナから一部のフィールドを受け取れるのは、対応する権限が宣言され、承認されている場合だけです。
 
 拡張機能は`marinara.ui.registerContribution(...)`で、上部バーやサイドパネルの操作、Extensionsメニューの項目、右側に常駐するパネルを追加できます。Marinaraはこうした表示面を、現在のテーマと決められたコントロール一式で描画します。使えるのは、見出し、テキスト、整形済みの出力、ボタン、テキスト入力、セレクト、トグル、スライダー、色のコントロール、スペーサーです。拡張機能が渡せるのは内容と状態だけで、HTML、CSS、URL、Reactコンポーネント、ホスト側のイベントハンドラーは渡せません。
 
-これらのUIの機能と規則は、配布元にかかわらず、サンドボックス化されたBrowser Extensionすべてで共通です。インポートしたサードパーティー製の拡張機能(External Extension)も、パッケージが明示的に**Full page access**(ページ全体へのアクセス)を要求するか、後述するサンドボックス導入前の`marinara.extension`形式を使っていないかぎり、この安全なランタイムで動きます。
+これらのUIの機能と規則は、配布元にかかわらず、サンドボックス化されたBrowser extensionすべてで共通です。インポートしたサードパーティー製の拡張機能(External extension)も、パッケージが明示的に**Full page access**(ページ全体へのアクセス)を要求するか、後述するサンドボックス導入前の`marinara.extension`形式を使っていないかぎり、この安全なランタイムで動きます。
 
 <a id="add-a-marinara-rendered-panel"></a>
 
@@ -198,7 +199,7 @@ const panel = marinara.ui.registerContribution({
 marinara.onCleanup(() => panel.remove());
 ```
 
-簡潔な操作には`kind: "button"`を、Extensionsメニューの操作には`kind: "menu-item"`を使います。同じ拡張機能のリビジョンにある既存のコントリビューションを起動するCommand Centerの項目には、`kind: "command"`を使います。コマンドには`targetContributionId`が必須で、`onActivate`や`onEvent`は使えません。
+簡潔な操作には`kind: "button"`を、Extensionsメニューの操作には`kind: "menu-item"`を使います。同じ拡張機能のリビジョンにある既存のコントリビューションを起動する検索バー(<kbd>Ctrl</kbd>+<kbd>K</kbd>)の項目には、`kind: "command"`を使います。コマンドには`targetContributionId`が必須で、`onActivate`や`onEvent`は使えません。
 
 ```js
 marinara.ui.registerContribution({
@@ -264,7 +265,7 @@ marinara.onCleanup(unsubscribe);
 
 チャットとキャラクターのIDは常に取得でき、拡張機能が自分の非公開ストレージを名前空間で分けるのに使えます。レコードのフィールドである`characters`と`persona`には、[コンテキスト機能](#context-capabilities)にある任意の権限が必要です。
 
-キャラクターのスナップショットに含まれるのは、`id`、`name`、`description`、`personality`、`scenario`、`firstMessage`、`exampleDialogue`、`creator`、`characterVersion`、`tags`、`backstory`、`appearance`、`aboutMe`、`conversationDisplayName`だけです。ペルソナのスナップショットに含まれるのは、`id`、`name`、`description`、`personality`、`scenario`、`backstory`、`appearance`、`tags`、`aboutMe`、`conversationDisplayName`だけです。テキストは、サンドボックスのブリッジを越える前に長さが制限されます。
+キャラクターのスナップショットに含まれるのは、`id`、`name`、`description`、`personality`、`scenario`、`firstMessage`、`exampleDialogue`、`creator`、`characterVersion`、`tags`、`backstory`、`appearance`、`aboutMe`、`conversationDisplayName`だけです。ペルソナのスナップショットに含まれるのは、`id`、`source`(`persona`または`character`)、`name`、`description`、`personality`、`scenario`、`backstory`、`appearance`、`tags`、`aboutMe`、`conversationDisplayName`だけです。テキストは、サンドボックスのブリッジを越える前に長さが制限されます。
 
 Marinaraは、メッセージ、作成者ノート、システムプロンプト、履歴の後ろに置く指示、コメント、アバターのパス、キャラクターやペルソナのライブラリー全体、宣言されていないフィールド、チャットのメタデータ、データベースのハンドル、ネットワークアクセス、書き換えの操作を、いっさい渡しません。コンテキストの更新は承認済みのコードハッシュに結び付いたままで、アクティブチャット、その参加キャラクターの一覧、そのチャットで選ばれているペルソナが変わったときに届きます。
 
@@ -313,7 +314,7 @@ marinara.onCleanup(() => format.remove());
 
 UIのコントリビューションが提供するのは画面だけです。拡張機能に追加のアクセス権限を与えるものではありません。コンテキストAPIが常に公開するのはアクティブチャットとキャラクターのIDで、それ以外に公開できるのは上に挙げた、宣言済みのアクティブなレコードのフィールドだけです。メッセージ、プリセット、ロアブック、宣言されていないキャラクターやペルソナのデータ、画面の演出が必要な機能には、Marinaraが用意する、用途を絞った別の仲介機能が引き続き必要です。拡張機能が、ホストのDOMアクセスや無制限のネットワーク通信でそれを代用してはいけません。
 
-External ExtensionがホストのDOMアクセスに依存する場合は、次のように要求できます。
+External extensionがホストのDOMアクセスに依存する場合は、次のように要求できます。
 
 ```json
 {
@@ -324,13 +325,13 @@ External ExtensionがホストのDOMアクセスに依存する場合は、次�
 
 **Full page accessはサンドボックスの機能ではありません。** 承認されたJavaScriptとCSSは、Marinaraのページの中で動きます。そのコードは、いま開いているブラウザーのセッションから見えるものをすべて読み取ったり書き換えたりでき、チャットやカードを調べ、ブラウザーストレージを使い、ネットワーク通信を行い、同一オリジンのMarinaraのAPIを呼び出せます。実質的なページ上の権限は、ブラウザーのコンソールに貼り付けたコードと変わりません。Professor Mariの草案がこれを要求することはできません。
 
-全ページアクセスの拡張機能では、ネットワークリクエストに`marinara.fetch(...)`を使ってください。シグネチャと戻り値は`window.fetch`と同じですが、**Settings → Addons → External Extensions**(設定 → アドオン → 外部拡張機能)に、その拡張機能のセッション中のリクエスト数、レスポンスが報告する転送バイト数、直近のリクエスト頻度、トラフィックが多い状態が続いた場合の警告を表示できます。全ページアクセスは信頼されたページコードとして動くため、`window.fetch`の直接呼び出しも引き続き利用できます。ただし、そのリクエストを拡張機能に紐付けることはできません。
+全ページアクセスの拡張機能では、ネットワークリクエストに`marinara.fetch(...)`を使ってください。シグネチャと戻り値は`window.fetch`と同じですが、**Settings → Addons → External extensions**(設定 → アドオン → 外部拡張機能)に、その拡張機能のセッション中のリクエスト数、レスポンスが報告する転送バイト数、直近のリクエスト頻度、トラフィックが多い状態が続いた場合の警告を表示できます。全ページアクセスは信頼されたページコードとして動くため、`window.fetch`の直接呼び出しも引き続き利用できます。ただし、そのリクエストを拡張機能に紐付けることはできません。
 
 Marinaraは、`capabilities`フィールドを明示していない古い`kind: "marinara.extension"`のv1形式を、サンドボックス導入前のパッケージとみなし、インポート時に**Full page access**を割り当てます。これにより、WeatherTweakerのような旧来のパッケージが、Workerの中で黙って失敗する代わりに、正しい確認の流れに進みます。この形式を使いながら安全なランタイムで動かしたい最近のパッケージは、`"capabilities": []`を明記してください。
 
-External Extensionの2つの安全上の手順と、正確なハッシュの承認は引き続き適用されます。コード、CSS、権限のいずれかが変わると拡張機能は無効になり、あらためて承認が必要になります。無効にすると、Marinaraはスクリプトとスタイルシートのノードを取り除き、互換API経由で作られたタイマーを取り消し、`marinara.onCleanup(...)`で登録されたコールバックを実行します。ページ側のコードは、登録されていないリスナー、タイマー、グローバル変数、DOMの変更を作れるため、後片付けは可能な範囲にとどまります。拡張機能を無効にしたあとに何か残っているようなら、ページを再読み込みしてください。
+External extensionの2つの安全上の手順と、正確なハッシュの承認は引き続き適用されます。コード、CSS、権限のいずれかが変わると拡張機能は無効になり、あらためて承認が必要になります。無効にすると、Marinaraはスクリプトとスタイルシートのノードを取り除き、互換API経由で作られたタイマーを取り消し、`marinara.onCleanup(...)`で登録されたコールバックを実行します。ページ側のコードは、登録されていないリスナー、タイマー、グローバル変数、DOMの変更を作れるため、後片付けは可能な範囲にとどまります。拡張機能を無効にしたあとに何か残っているようなら、ページを再読み込みしてください。
 
-## Server Extensionクイックスタート
+## Server extensionクイックスタート
 
 次のフォルダーを作成します。
 
@@ -377,11 +378,11 @@ marinara.onCleanup(() => marinara.clearInterval(timer));
 
 サーバーコードには、`marinara.runtime`、`marinara.version`、拡張機能の識別情報、`log`、`storage`、`estimateTextTokens`、管理対象タイマー、`onCleanup`が渡されます。ファイルシステム、プロセス、ネットワーク、モジュール読み込み、Marinaraデータベースにはアクセスできません。
 
-ホストがSeatbeltまたはBubblewrapを確立できない場合、Server Extensionsは無効なままです。これはプラットフォームの制限であり、拡張機能のエラーではありません。
+ホストがSeatbeltまたはBubblewrapを確立できない場合、Server extensionsは無効なままです。これはプラットフォームの制限であり、拡張機能のエラーではありません。
 
 ## テキストのトークン数を推定する
 
-Browser、Full page access、ServerのPersonal Extensionsでは、Marinaraに組み込まれたテキストのトークン数推定機能を使えます。
+Browser、Full page access、ServerのPersonal extensionsでは、Marinaraに組み込まれたテキストのトークン数推定機能を使えます。
 
 ```js
 const tokens = marinara.estimateTextTokens(text);
@@ -399,7 +400,7 @@ const tokens = marinara.estimateTextTokens(text);
 | `config.version` | `1.2.0`などの任意の拡張機能バージョン。数字をピリオドで区切ったバージョンでは、ダウングレード警告を利用可能 |
 | `config.description` | 任意の説明。最大2,000文字 |
 | `config.runtime` | `client`または`server`。デフォルトは`client` |
-| `config.capabilities` | 要求するBrowser機能。Server Extensionsでは空のリストが必須 |
+| `config.capabilities` | 要求するBrowser機能。Server extensionsでは空のリストが必須 |
 | `config.jsPath` / `config.serverJsPath` | マニフェストからの相対JavaScriptファイルパスまたはパスの順序付き配列 |
 | `config.cssPath` | 任意のCSSファイルパスまたは順序付き配列。安全なランタイムのCSSはサンドボックス化されたiframe内に限定 |
 | `config.js`, `config.serverJs`, `config.css` | 個別ファイルが不要な場合のインライン代替項目 |
@@ -434,20 +435,20 @@ ZIP、リクエスト、サンドボックスメッセージ、ストレージ�
 
 | 症状 | 確認事項 |
 | --- | --- |
-| 外部インポートのコントロールが表示されない | 上記のExternal Extensionの安全上の手順を両方とも済ませる |
-| 管理画面にlocalhostまたはAdmin Accessが必要と表示される | `ADMIN_SECRET`を設定し、**Admin Access**(管理者アクセス)に保存する |
+| 外部インポートのコントロールが表示されない | 上記のExternal extensionの安全上の手順を両方とも済ませる |
+| 管理画面にlocalhostまたはAdmin accessが必要と表示される | `ADMIN_SECRET`を設定し、**Admin access**(管理者アクセス)に保存する |
 | インポートで拡張機能が見つからない | `manifest.json`と相対パスを確認する。ServerにはJS、BrowserにはCSSまたはJSが必要 |
 | 編集後に拡張機能が無効になる | 想定どおりの動作。新しい正確なハッシュを確認して承認する |
 | Browserコードから`document`、`window`、`fetch`、ローカルストレージを使用できない | 安全なサンドボックスでは想定どおり。文書化されたブローカーAPIを使用する |
-| Server Extensionを使用できない | macOS SeatbeltまたはBubblewrapを備えたLinuxを使用するか、Browser Extensionへ切り替える |
-| Browser Extensionが例外をスローする | ブラウザー開発者ツールを開く。`marinara.log`と起動エラーには拡張機能名が付く |
-| Server Extensionが例外をスローする | **Settings → Addons**(設定 → アドオン)の状態とMarinaraサーバーログを確認する |
+| Server extensionを使用できない | macOS SeatbeltまたはBubblewrapを備えたLinuxを使用するか、Browser extensionへ切り替える |
+| Browser extensionが例外をスローする | ブラウザー開発者ツールを開く。`marinara.log`と起動エラーには拡張機能名が付く |
+| Server extensionが例外をスローする | **Settings → Addons**(設定 → アドオン)の状態とMarinaraサーバーログを確認する |
 
 CSS、専用ストレージ、インポートアーカイブ、ランタイムメッセージには、それぞれ独立した安全上限があります。Marinaraは実行エラーとして扱うのではなく、パッケージを拒否した境界を報告する必要があります。
 
 ## 関連ガイド
 
-- [Personal Extensions](personal-extensions.md)
+- [Personal extensions](personal-extensions.md)
 - [サーバー設定](../CONFIGURATION.md)
 - [トラブルシューティング](../TROUBLESHOOTING.md)
-- [Personal Extensionのアーキテクチャ](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md)(メンテナー向け)
+- [Personal extensionのアーキテクチャ](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md)(メンテナー向け)

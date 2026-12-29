@@ -1,6 +1,6 @@
 # Multijugador opcional
 
-Sigue el desarrollo inicial de las salas en [#6790](https://github.com/Pasta-Devs/Marinara-Engine/issues/6790) y el del juego en grupo en [#10984](https://github.com/Pasta-Devs/Marinara-Engine/issues/10984). Este documento registra los límites de implementación y las pruebas exigidas. No afirma que el multijugador esté disponible ni que una plataforma haya superado las pruebas.
+El desarrollo inicial de las salas está en [#6790](https://github.com/Pasta-Devs/Marinara-Engine/issues/6790) y el del juego en grupo en [#10984](https://github.com/Pasta-Devs/Marinara-Engine/issues/10984). Este documento registra los límites de implementación y las pruebas exigidas. No afirma que una plataforma haya superado las pruebas.
 
 <a id="smallest-architecture"></a>
 
@@ -37,17 +37,15 @@ Un par autenticado sigue sin ser de confianza. El texto del prompt se conserva l
 
 Mientras cualquiera de las dos condiciones esté desactivada, no hay exploraciones de sesiones, comprobaciones de certificados, consultas de anfitrión/invitado ni tareas autónomas de sala. El servidor lee los indicadores y el cliente conserva una lectura de disponibilidad; las acciones explícitas de Settings pueden renovarla. Las solicitudes directas a la API desactivada se rechazan de forma segura. La limpieza de sesiones guardadas se aplaza hasta la activación, sin reanudar la red.
 
-<a id="proof-before-enabling-the-feature"></a>
+<a id="proof-requirements"></a>
 
-## Pruebas antes de activar
+## Pruebas exigidas
 
 - Demostrar que texto malicioso de un par no puede ejecutarse, cargar recursos, navegar, descargar, alcanzar API locales ni invocar un puente nativo en el contexto de invitado compatible.
 - Demostrar que condiciones desactivadas, admisión sin autenticación, propiedad, proyección de estado privado, tráfico limitado y revocación rechazan el acceso cuando corresponde.
 - Reutilizar generación, comandos y autonomía mediante un único coordinador anfitrión. Publicar la tabla de compatibilidad por comando con restricciones explícitas.
 - Demostrar que dos jugadores de Game producen una ronda solo después de que ambos envíen o pasen explícitamente; reintentos, desconexiones, cancelación y reinicio no pueden aplicar estado dos veces.
 - Probar configuración, panel lateral, barra lateral y cuadro de escritura existentes en escritorio y móvil, con controles claros de Leave/Stop y recuperación. Registrar las pruebas pendientes en dispositivos físicos.
-
-Los incrementos incompletos siguen desactivados. Los tres modos y sus límites de seguridad son necesarios antes de dar #6790 por terminado.
 
 <a id="command-and-feature-compatibility"></a>
 
@@ -68,7 +66,7 @@ Las acciones de sala pasan por el coordinador anfitrión autenticado. Esta tabla
 | Escenas entre chats y recordatorios del navegador | Restringidos porque su flujo normal crea/abre chats privados vinculados o usa temporizadores locales del navegador. | Describe escenas en el historial compartido; usa horarios de Conversation coordinados por el anfitrión para mensajes autónomos. Ningún comando recibido crea chats privados ni recordatorios locales. |
 | Lorebooks y recuerdos | Libros adjuntos o de la sala revisados por el anfitrión y recuerdos de conversación locales a la sala. | Solo contexto del prompt, no exportaciones de biblioteca. Se excluyen libros globales implícitos, chats privados vinculados y recuerdos globales de tarjetas. |
 | Rastreadores, dados, estado, resúmenes y variables de Engine | Listas permitidas explícitas en el ejecutor real de herramientas/agentes, no solo en prompts del modelo. | Se pueden proyectar campos públicos seguros; se ocultan salida de agentes sin filtrar, razonamiento, prompts de depuración y campos privados del GM. Los efectos de Game dependen de la reserva de ronda. |
-| Acciones, elecciones, pruebas, inventario y fichas de Game Mode | El anfitrión configura e inicia la partida con el mecanismo de generación habitual. Los efectos deterministas de fin de turno se guardan una sola vez. | El anfitrión puede enviar su acción desde la pantalla de juego o la sala. Los invitados ven sus estadísticas y su bolsa, las misiones públicas, los lugares descubiertos y las opciones visibles para ellos. Elegir un objeto, habilidad, destino o sugerencia rellena el borrador. El servidor sigue esperando a que cada jugador requerido envíe su acción o pase. |
+| Acciones, elecciones, pruebas, inventario y fichas de Game mode | El anfitrión configura e inicia la partida con el mecanismo de generación habitual. Los efectos deterministas de fin de turno se guardan una sola vez. | El anfitrión puede enviar su acción desde la pantalla de juego o la sala. Los invitados ven sus estadísticas y su bolsa, las misiones públicas, los lugares descubiertos y las opciones visibles para ellos. Elegir un objeto, habilidad, destino o sugerencia rellena el borrador. El servidor sigue esperando a que cada jugador requerido envíe su acción o pase. |
 | Edición del personaje del invitado | Un invitado con un lugar asignado puede cambiar el texto de su propia tarjeta fuera de combate, antes de enviar su acción o pasar. | El anfitrión comprueba la ronda, el propietario de la tarjeta y la versión que vio el invitado. El jugador también puede elegir campos de progresión y del conjunto de reglas. El anfitrión vuelve a calcular las opciones disponibles, valida la selección y comprueba la propiedad. El anfitrión controla la identidad del jugador y la XP obtenida. |
 | Bolsa y equipo del invitado | El invitado puede cambiar el nombre de una pila o dividirla, equipar, vincular o cambiar piezas de equipo y dar objetos comunes a otro jugador. | El anfitrión comprueba el propietario de la bolsa y la versión del objeto, aplica las reglas y guarda un comprobante. Reintentar no transfiere otro objeto. Cada oferta de equipo tiene un solo destinatario, el único que puede aceptarla. El anfitrión comprueba la pila original y aplica el daño por contacto al destinatario. La oferta vence si cualquiera de los dos envía su turno. |
 | **Use and submit turn** (Usar y enviar turno) | El jugador usa un objeto del conjunto de reglas que lleva en su bolsa. | El anfitrión guarda juntos el efecto, el objeto o la carga que se gastó y la jugada. El GM recibe el resultado cuando todos están listos. Los demás invitados ven la jugada sin los resultados privados. Aunque se quite al jugador o termine la sesión, la jugada que consumió el objeto o la carga se conserva en el chat. |
@@ -76,7 +74,7 @@ Las acciones de sala pasan por el coordinador anfitrión autenticado. Esta tabla
 | Respuestas sugeridas y dados | En Conversation y Roleplay, los invitados pueden elegir una respuesta sugerida. El selector de dados funciona en los tres modos. | Ambos controles preparan texto que el jugador puede revisar antes de enviarlo. |
 | Mapa del grupo y desafíos con límite de tiempo | La pantalla del jugador solo recibe los lugares descubiertos y los desafíos visibles para ese jugador. | Elegir un destino prepara un borrador. Los desafíos con límite de tiempo y los minijuegos del grupo solo envían los resultados que indica el jugador cuando este decide enviarlos. |
 | Vistas previas de escenas | El anfitrión puede compartir una vista previa y decidir si los invitados pueden reemplazarla. Quien la envió o el anfitrión pueden quitarla. | El anfitrión guarda una vista previa en memoria. Contiene una imagen de 224 × 126, nueve fotogramas de 72 × 40 u 80.000 muestras de audio mono. El Engine receptor nunca abre un archivo de otro participante. |
-| Herramientas personalizadas, Game Experiences e integraciones con dispositivos | El anfitrión identifica los conjuntos de reglas instalados y muestra las opciones compatibles. | Un invitado no puede ejecutar código de otro participante, acceder a comandos nativos, instalar paquetes mediante una invitación ni ocupar el lugar privado de otra persona en un juego de Conversation. |
+| Herramientas personalizadas, Game experiences e integraciones con dispositivos | El anfitrión identifica los conjuntos de reglas instalados y muestra las opciones compatibles. | Un invitado no puede ejecutar código de otro participante, acceder a comandos nativos, instalar paquetes mediante una invitación ni ocupar el lugar privado de otra persona en un juego de Conversation. |
 
 Los mensajes de los jugadores llevan su nombre en el historial que recibe el modelo. El anfitrión vincula las fichas a los ID de los participantes durante la configuración. Si se generan dos fichas sin asignar con el mismo nombre de jugador, el reintento vuelve a crear las entradas ambiguas y conserva las fichas ya asignadas. El anfitrión aplica los cambios del inventario, del grupo y de los rastreadores durante el turno que reservó, aunque la pantalla de juego esté cerrada.
 
@@ -119,5 +117,3 @@ Las pruebas automáticas usan almacenamiento desechable, una CA local de prueba 
 Antes de fusionar, repite `pnpm check`, las regresiones Node pertinentes, `pnpm regression:prompt`, `pnpm smoke:ui` y la matriz de navegador específica contra el candidato final. Registra resultados reales y revisión en el PR, completa CodeRabbit y una revisión de seguridad específica, y verifica dispositivos físicos compatibles. Emular un navegador no prueba un iPhone/iPad físico en pantalla de inicio ni Android real. El contenedor nativo Android sigue desactivado como invitado. Las pruebas físicas están pendientes hasta registrarse; no deduzcas compatibilidad de una configuración de viewport.
 
 El invitado se compila como IIFE clásica porque cargar módulos ES desde un origen opaco exigiría relajar CORS. El inicio de producción y desarrollo compila los recursos locales fijos del invitado; tras editar su código con el servidor de desarrollo abierto, ejecuta `node packages/client/scripts/build-multiplayer-guest.mjs` y recarga la vista. La comprobación de integridad del lanzador incluye ambos recursos aislados.
-
-Seguimiento de traducción: [#6854](https://github.com/Pasta-Devs/Marinara-Engine/issues/6854).

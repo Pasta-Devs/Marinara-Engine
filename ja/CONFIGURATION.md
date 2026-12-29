@@ -17,7 +17,7 @@ Marinaraは初回起動時に空の`.env`を作成します。各行は`KEY=valu
 | 公式のDockerイメージまたはPodmanイメージ | `/app/data/.env`(データと同じボリュームの中) |
 | Androidアプリ、iPhoneとiPadのアプリ | ありません。スマートフォンには、編集できるこのファイルがありません。 |
 
-1. プロジェクトのルートフォルダーにある`.env.example`を開きます。すべての設定とそのデフォルト値が並んでいます。デスクトップアプリやコンテナーの場合は、[GitHubの`.env.example`](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example)を参照してください。
+1. プロジェクトのルートフォルダーにある`.env.example`を開きます。ほとんどの設定とそのデフォルト値が並んでいます。デスクトップアプリやコンテナーの場合は、[GitHubの`.env.example`](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example)を参照してください。
 2. 必要な行を`.env`にコピーします。
 3. `=`の後ろの値を変更して、ファイルを保存します。
 
@@ -37,7 +37,7 @@ BASIC_AUTH_PASS=correct-horse-battery-staple
 
 ## 再起動とホットリロード
 
-Marinaraは実行中も`.env`を監視しています。ほとんどの設定は、再起動しなくてもほぼすぐに反映されます。変更のたびに、ログに`[env-watcher]`の行が出ます。監視を開始できない場合、サーバーは30秒ごとにファイルを確認し、そのことをログに出力します。
+Marinaraは実行中も`.env`を監視しています。ほとんどの設定は、再起動しなくてもほぼすぐに反映されます。`LOG_LEVEL=info`または`debug`の場合、変更のたびにログに`[env-watcher]`の行が出ます。監視を開始できない場合、サーバーは30秒ごとにファイルを確認し、そのことをログに出力します。
 
 別のコンピューターから編集した場合や、コンテナーのバインドマウントの中を編集した場合などに、編集が反映されないときは`MARINARA_ENV_WATCH=poll`を設定してください。監視をオフにするには、`MARINARA_ENV_WATCH=0`を設定します。どちらも上級者向けの設定です。
 
@@ -171,25 +171,25 @@ Marinaraはデータをそのままの形のJSONファイルとして保存す�
 
 ## 特権API(ADMIN_SECRET)
 
-バックアップ、データの消去、アップデートの適用、テーマのインストールなど、破壊的な操作や危険な操作には、通常のアクセス確認に加えて追加の秘密の値が必要です。サーバーが動いているコンピューター上の**Settings → Advanced → Admin Access**(設定 → 詳細設定 → 管理者アクセス)で作成するか([Admin Access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)を参照)、サーバー側に長いランダムな値を設定します。
+バックアップ、データの消去、アップデートの適用、テーマのインストールなど、破壊的な操作や危険な操作には、通常のアクセス確認に加えて追加の秘密の値が必要です。サーバーが動いているコンピューター上の**Settings → Advanced → Server & updates → Admin access**(設定 → 詳細設定 → サーバーとアップデート → 管理者アクセス)で作成するか([Admin access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)を参照)、サーバー側に長いランダムな値を設定します。
 
 ```text
 ADMIN_SECRET=replace-this-with-a-long-random-secret
 ```
 
-サーバーが動いているコンピューター上では、これらの操作はたいてい秘密の値なしで実行できます。そのコンピューター上のプロキシやトンネルが転送したリクエストは、`REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`でないかぎりリモートとして扱われます。ほかのデバイスからの直接のリクエストには、秘密の値が必要です。その値を**Settings → Advanced → Server & Updates → Admin Access**(設定 → 詳細設定 → サーバーとアップデート → 管理者アクセス)に保存すると、ブラウザーに管理者アクセスを記憶させられます。`.env`の`ADMIN_SECRET`は、アプリで作成した秘密の値より優先されます。管理者用の秘密の値がない場合、特権操作はサーバーのコンピューター以外のすべてのデバイスから失敗し、エラーで設定するよう案内されます。インストール済みのエージェントは、ログインでサインインしたどのデバイスからでも使えますが、インストール、アップデート、削除には秘密の値が必要です。
+サーバーが動いているコンピューター上では、これらの操作はたいてい秘密の値なしで実行できます。そのコンピューター上のプロキシやトンネルが転送したリクエストは、`REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`でないかぎりリモートとして扱われます。ほかのデバイスからの直接のリクエストには、秘密の値が必要です。その値を**Settings → Advanced → Server & updates → Admin access**(設定 → 詳細設定 → サーバーとアップデート → 管理者アクセス)に保存すると、ブラウザーに管理者アクセスを記憶させられます。`.env`の`ADMIN_SECRET`は、アプリで作成した秘密の値より優先されます。管理者用の秘密の値がない場合、特権操作はサーバーのコンピューター以外のすべてのデバイスから失敗し、エラーで設定するよう案内されます。インストール済みのエージェントは、ログインでサインインしたどのデバイスからでも使えますが、インストール、アップデート、削除には秘密の値が必要です。
 
 | 変数 | デフォルト | 説明 |
 | --- | --- | --- |
 | `ADMIN_SECRET` | 空 | リモートのデバイスから特権操作を行うための秘密の値。 |
 | `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK` | `false` | `true`にすると、サーバーのコンピューター上でも秘密の値を求めます。そのコンピューター上のリバースプロキシやトンネルでMarinaraを公開する場合に設定してください。 |
-| `UPDATES_APPLY_ENABLED` | `false` | 同じチャンネル内のアップデートを、ブラウザーの**Apply Update**(アップデートの適用)で適用できるようにします。サーバーのコンピューター上のブラウザーからリリースチャンネルを切り替える操作は、この設定がなくても行えます。Gitからのインストールのみ対象です。 |
+| `UPDATES_APPLY_ENABLED` | `false` | 同じチャンネル内のアップデートを、ブラウザーの**Apply update**(アップデートの適用)で適用できるようにします。サーバーのコンピューター上のブラウザーからリリースチャンネルを切り替える操作は、この設定がなくても行えます。Gitからのインストールのみ対象です。 |
 | `UPDATES_APPLY_DISABLED` | 未設定 | チャンネルの切り替えも含め、サーバー側でのアップデートの適用をすべて拒否します。`UPDATES_APPLY_ENABLED`より優先されます。開発用とe2e用のランチャーはこれを設定します。 |
 | `UPDATES_ALLOW_REMOTE_APPLY` | `false` | 有効な秘密の値があれば、リモートのデバイスからアップデートを適用できるようにします。 |
 | `HAPTICS_ALLOW_REMOTE` | `false` | 有効な秘密の値があれば、リモートのデバイスから触覚デバイスの操作を実行できるようにします。 |
-| `CUSTOM_TOOL_SCRIPT_ENABLED` | `false` | カスタムのスクリプトツールをオンにします。信頼できないツールやインポートしたツールを使う場合は、オフのままにしてください。アプリがスマートフォン自体でMarinaraを動かしている場合は、代わりに**Settings → Advanced → Custom Script Tools**(設定 → 詳細設定 → カスタムのスクリプトツール)の**Run custom script tools**(カスタムのスクリプトツールを実行)を使います。 |
+| `CUSTOM_TOOL_SCRIPT_ENABLED` | `false` | カスタムのスクリプトツールをオンにします。信頼できないツールやインポートしたツールを使う場合は、オフのままにしてください。アプリがスマートフォン自体でMarinaraを動かしている場合は、代わりに**Settings → Advanced → Custom script tools**(設定 → 詳細設定 → カスタムのスクリプトツール)の**Run custom script tools**(カスタムのスクリプトツールを実行)を使います。 |
 | `MARI_DB_ALLOW_UNSAFE_TRANSFORMS` | `false` | Professor Mariのデータベース変換スクリプトを、OSのサンドボックス(macOSのSeatbelt、LinuxのBubblewrap。ある場合は使います)がないホストでも実行できるようにします。スクリプトを自分で確認した場合以外は、オフのままにしてください。 |
-| `ENABLE_CUSTOM_AGENT_REPOS` | `false` | Agent Organizerで、GitHubのエージェントリポジトリーを手動でプレビューし、同期できるようにします。[カスタムエージェントのリポジトリーの追加](agents/agent-repositories.md#add-a-custom-agent-repository)を参照してください。 |
+| `ENABLE_CUSTOM_AGENT_REPOS` | `false` | Agent organizerで、GitHubのエージェントリポジトリーを手動でプレビューし、同期できるようにします。[カスタムエージェントのリポジトリーの追加](agents/agent-repositories.md#add-a-custom-agent-repository)を参照してください。 |
 | `ENABLE_EXTERNAL_EXTENSIONS` | `false` | サードパーティー製の拡張機能をインポートするための必要な2つの設定のうち、1つ目です。[サードパーティー製のインポートの許可](extending/personal-extensions.md#allow-third-party-imports)を参照してください。 |
 | `IMPORT_ALLOWED_ROOTS` | 空 | ピッカーのトークンなしで一括インポートが読み取れるフォルダー。 |
 | `PROFILE_EXPORT_JSON_LIMIT_BYTES` | `268435456`(256 MiB) | サーバーが作成するJSONのプロファイルエクスポート1件の最大サイズ。 |
@@ -201,7 +201,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 | 変数 | デフォルト | 説明 |
 | --- | --- | --- |
 | `PROVIDER_LOCAL_URLS_ENABLED` | `false` | AIサービスのURLが、プライベートアドレスやLANのアドレスに接続できるようにします。Androidではデフォルトでオンです。 |
-| `IMAGE_LOCAL_URLS_ENABLED` | `false` | 画像サービスのURLが、プライベートアドレスやLANのアドレスに接続できるようにします。プライベートアドレスの結果URLは、引き続きサービスのオリジンと完全に一致する必要があります。 |
+| `IMAGE_LOCAL_URLS_ENABLED` | `false` | 画像サービスのURLが、プライベートアドレスやLANのアドレスに接続できるようにします。ComfyUI、SwarmUI、SD Web UI、Draw Thingsは、この設定がなくても使えます。プライベートアドレスの結果URLは、引き続きサービスのオリジンと完全に一致する必要があります。 |
 | `TTS_LOCAL_URLS_ENABLED` | `false` | 音声合成のURLが、プライベートアドレスやLANのアドレスに接続できるようにします。PocketTTSとOpenAI互換の音声のアドレスは、この設定がなくても使えます。 |
 | `STT_LOCAL_URLS_ENABLED` | `false` | 音声認識(Speech to text)サーバーのURLが、プライベートアドレスやLANのアドレスに接続できるようにします。同じコンピューター上のサーバーは、この設定がなくても使えます。 |
 | `DEEPLX_LOCAL_URLS_ENABLED` | `false` | DeepLXの翻訳URLが、プライベートアドレスやLANのアドレスに接続できるようにします。 |
@@ -227,7 +227,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 - お知らせは、サイズ制限のあるプレーンテキストです。リンクは、`https://github.com/Pasta-Devs/`を指す場合だけ残ります。お知らせが何かをインストール、実行、変更することはできません。
 - お知らせが表示されるのは利用者本人だけです。対象は、サーバーのコンピューター上、`IP_ALLOWLIST`内のアドレスから、またはサインインした後です。それ以外の訪問者には空のリストが返ります。
 
-お知らせをオフにするには、`MARINARA_NOTICES_ENABLED=false`を設定します。アプリがスマートフォン自体でMarinaraを動かしている場合は、代わりに**Settings → Advanced → Background Requests**(設定 → 詳細設定 → バックグラウンドのリクエスト)で**Marinara notices**(Marinaraのお知らせ)をオフにします。
+お知らせをオフにするには、`MARINARA_NOTICES_ENABLED=false`を設定します。アプリがスマートフォン自体でMarinaraを動かしている場合は、代わりに**Settings → Advanced → Background requests**(設定 → 詳細設定 → バックグラウンドのリクエスト)で**Marinara notices**(Marinaraのお知らせ)をオフにします。
 
 > **Warning:** お知らせをオフにすると、Marinaraはセキュリティ修正や必要な手順を伝えられません。[GitHubのリリース](https://github.com/Pasta-Devs/Marinara-Engine/releases)を自分で確認してください。
 
@@ -243,7 +243,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 
 過去12時間以内に取得した一覧は更新しません。複数のモデルが同じ一覧を共有している場合、更新は1回だけです。更新に失敗すると、サーバーは1日待ってからその一覧の更新を再試行します。失敗が続くと待ち時間はそのたびに2倍になり、最長で1週間です。
 
-バックグラウンド更新をオフにするには、`MODEL_CATALOG_REFRESH=false`を設定してサーバーを再起動します。値は`false`と完全に一致する必要があります。アプリがスマートフォン自体でMarinaraを動かしている場合は、代わりに**Settings → Advanced → Background Requests**で**Background model list refresh**(モデル一覧のバックグラウンド更新)をオフにし、アプリを閉じてもう一度開きます。オフにしても、**Connections**(接続)の**Refresh model list**(モデル一覧を更新)で手動更新できます。
+バックグラウンド更新をオフにするには、`MODEL_CATALOG_REFRESH=false`を設定してサーバーを再起動します。値は`false`と完全に一致する必要があります。アプリがスマートフォン自体でMarinaraを動かしている場合は、代わりに**Settings → Advanced → Background requests**で**Background model list refresh**(モデル一覧のバックグラウンド更新)をオフにし、アプリを閉じてもう一度開きます。オフにしても、**Connections**(接続)の**Refresh model list**(モデル一覧を更新)で手動更新できます。
 
 <a id="optional-multiplayer"></a>
 
@@ -257,7 +257,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 <a id="move-and-fight-together"></a>
 <a id="share-a-scene"></a>
 
-マルチプレイヤーでは、それぞれ自分のMarinaraから、友だちとConversation、Roleplay、Game Modeのセッションを共有できます。デフォルトではオフです。手順、注意事項、制限は[マルチプレイヤー](settings/multiplayer.md)を参照してください。
+マルチプレイヤーでは、それぞれ自分のMarinaraから、友だちとConversation、Roleplay、Game modeのセッションを共有できます。デフォルトではオフです。手順、注意事項、制限は[マルチプレイヤー](settings/multiplayer.md)を参照してください。
 
 <a id="prepare-the-hosts-https-address"></a>
 
@@ -275,7 +275,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 <a id="custom-agent-repositories"></a>
 <a id="external-extensions"></a>
 
-公式のエージェントは、**Agents → Agent Organizer**(エージェント → エージェント管理)から`DATA_DIR/capability-packages`にインストールします。ほかの人が作った[エージェントのファイル](agents/agent-repositories.md#allow-custom-agent-imports)、[GitHubのエージェントリポジトリー](agents/agent-repositories.md#add-a-custom-agent-repository)、[サードパーティー製の拡張機能](agents/agent-repositories.md#allow-external-extensions)は、デフォルトでは利用できません。利用を許可するためのサーバー側の設定が、[特権API](#privileged-apis-admin_secret)の`ENABLE_CUSTOM_AGENT_REPOS`と`ENABLE_EXTERNAL_EXTENSIONS`です。手順と各ソースでできることは、[エージェントリポジトリーと外部拡張機能](agents/agent-repositories.md)を参照してください。
+公式のエージェントは、**Agents → Agent organizer**(エージェント → エージェント管理)から`DATA_DIR/capability-packages`にインストールします。ほかの人が作った[エージェントのファイル](agents/agent-repositories.md#allow-custom-agent-imports)、[GitHubのエージェントリポジトリー](agents/agent-repositories.md#add-a-custom-agent-repository)、[サードパーティー製の拡張機能](agents/agent-repositories.md#allow-external-extensions)は、デフォルトでは利用できません。利用を許可するためのサーバー側の設定が、[特権API](#privileged-apis-admin_secret)の`ENABLE_CUSTOM_AGENT_REPOS`と`ENABLE_EXTERNAL_EXTENSIONS`です。手順と各ソースでできることは、[エージェントリポジトリーと外部拡張機能](agents/agent-repositories.md)を参照してください。
 
 ## 環境変数の完全なリファレンス
 
@@ -295,7 +295,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 | `MARINARA_NOTICES_URL` | `notices`ブランチの`notices.json` | フォークやミラー向けに、お知らせファイルを上書きします。同じ方法で検証され、`https://github.com/Pasta-Devs/`以外を指すリンクは削除されます。このURLのホストは、hostsファイルかDNSに登録されている必要があります。[Marinaraのお知らせ](#marinara-notices)を参照してください。 |
 | `MODEL_CATALOG_REFRESH` | `true` | 保存済みのモデル一覧をサーバーがバックグラウンドで更新するかどうか。[モデル一覧のバックグラウンド更新](#background-model-list-refresh)を参照してください。 |
 | `MARINARA_ENV_FILE` | プロジェクトルートの`.env` | `.env`ファイルのパスを変更します。起動前に設定してください。 |
-| `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | サーバー全体で同時に実行する画像・動画リクエストの最大数。ローカルのComfyUIやSwarmUIでVRAMが足りなくなる場合は、1-2に下げてください。`0`にすると上限をなくします。無効な値は警告を出して無視されます。一括処理が最後の枠を使うことはありません。この上限は、**Queue image and video requests**(メディア生成リクエストを順番待ちにする)に加えて適用されます。この設定は**Settings → Images & Video → Overall Generations**(設定 → 画像と動画 → 生成全般)にあってデフォルトでオンになっており、画像と動画のジョブをアカウントごとに順番待ちにします。 |
+| `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | サーバー全体で同時に実行する画像・動画リクエストの最大数。ローカルのComfyUIやSwarmUIでVRAMが足りなくなる場合は、1-2に下げてください。`0`にすると上限をなくします。無効な値は警告を出して無視されます。一括処理が最後の枠を使うことはありません。この上限は、**Queue image and video requests**(メディア生成リクエストを順番待ちにする)に加えて適用されます。この設定は**Settings → Images & video → Overall generations**(設定 → 画像と動画 → 生成全般)にあってデフォルトでオンになっており、画像と動画のジョブをアカウントごとに順番待ちにします。 |
 | `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS` | `600000`(10分) | リクエストが空き枠を待つ時間。これを過ぎると失敗します。`0`にすると無期限に待ちます。 |
 | `MARINARA_SHARED_GPU_HOSTS` | 空 | ローカルモデルとローカルの画像・動画バックエンドが1台のGPUを共有する場合(llama-swapなど)の、カンマ区切りの`host:port`一覧。一覧内のホストへのテキストとメディアのリクエストは交互に処理されるため、画像がチャットの返信の後ろでいつまでも待たされることはありません。画像やクリップが待つ時間は、最長で`MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS`です。埋め込みは待機させません。再起動しなくても新しいリクエストに適用されます。 |
 | `MARINARA_ENV_WATCH` | `1` | `.env`の監視方法。デフォルト: 変更の通知を使い(約250 msの待ち合わせ)、予備として30秒ごとに確認します。`poll`: 常に30秒ごとの確認を使います。`0`: オフ。[再起動とホットリロード](#restart-or-hot-reload)を参照してください。 |
@@ -303,7 +303,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 | `CORS_ORIGINS` | 空 | クロスオリジンのリクエストを許可する、別のアドレスにあるブラウザーのオリジン。Marinara自身のページとViteの開発サーバーには、登録は要りません。APKが管理するAndroidインストールでは、スマートフォン自体で配信されるページは決して許可されません。 |
 | `AUTO_CREATE_DEFAULT_CONNECTION` | `true` | 古い形式のフラグ。現在のビルドには最初から使えるキーが同梱されていないため、何も作成しません。アプリで自分のアカウントを追加してください。 |
 
-**Schedule timezone**のデフォルトは、デバイスのタイムゾーンです。Conversationのセットアップ中、ConversationのChat Settings、キャラクターのスケジュール編集画面で変更できます。これはすべてのConversationのチャットで共有される1つのグローバルな設定で、同じサーバーのほかのクライアントにも同期されます。
+**Schedule timezone**のデフォルトは、デバイスのタイムゾーンです。Conversationのセットアップ中、ConversationのChat settings、キャラクターのスケジュール編集画面で変更できます。これはすべてのConversationのチャットで共有される1つのグローバルな設定で、同じサーバーのほかのクライアントにも同期されます。
 
 ### メディアとスプライトのツール
 
@@ -323,7 +323,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 
 | 変数 | デフォルト | 説明 |
 | --- | --- | --- |
-| `GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS` | `10000` | サーバーがGoogle Veoの処理を確認する間隔。 |
+| `GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS` | `10000` | サーバーがGoogleの動画処理を確認する間隔。 |
 | `XAI_VIDEO_POLL_INTERVAL_MS` | `5000` | xAI Imagineの処理を確認する間隔。 |
 | `OPENROUTER_VIDEO_POLL_INTERVAL_MS` | `10000` | OpenRouterの動画処理を確認する間隔。 |
 | `SEEDANCE_VIDEO_POLL_INTERVAL_MS` | `10000` | Seedanceの処理を確認する間隔。 |
@@ -338,8 +338,8 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 | 変数 | デフォルト | 説明 |
 | --- | --- | --- |
 | `LOREBOOK_STABLE_GROUP_WINNERS` | `false` | 候補が変わらないあいだ、包含グループで選ばれるエントリーをチャットごとに同じに保ち、生成のたびに選び直しません。プロバイダーのプロンプトキャッシュのために、プロンプトの先頭を安定させます。 |
-| `LOREBOOK_NEW_BOOK_VECTORS` | `false` | 新しいロアブックを**Vectors**(ベクトル)がオンの状態で作成し、エントリーをすぐにベクトル化して意味で検索できるようにします。アプリで作成するロアブック、独自の設定がないファイルからインポートするロアブック、Game ModeやLorebook Keeperが作成するロアブックに適用されます。Professor Mariが作成するロアブックは、すでに**Vectors**がオンの状態で作成されます。既存のロアブックはそれぞれの設定を維持します。 |
-| `LOREBOOK_COMPACT_STORED_SCANS` | `false` | 有効化されたエントリーの全文を、最新のアシスタントまたはナレーターのメッセージにだけ保存します。古いメッセージには、エントリーのID、キー、スコアが残ります。大きなロアブックを使うチャットがかなり小さくなります。新しいメッセージを削除した場合、再び最新になったメッセージのActive Contextとエージェントの再試行では、そのエントリーの現在の本文を表示します。 |
+| `LOREBOOK_NEW_BOOK_VECTORS` | `false` | 新しいロアブックを**Vectors**(ベクトル)がオンの状態で作成し、エントリーをすぐにベクトル化して意味で検索できるようにします。アプリで作成するロアブック、独自の設定がないファイルからインポートするロアブック、Game modeやLorebook Keeperが作成するロアブックに適用されます。Professor Mariが作成するロアブックは、すでに**Vectors**がオンの状態で作成されます。既存のロアブックはそれぞれの設定を維持します。 |
+| `LOREBOOK_COMPACT_STORED_SCANS` | `false` | 有効化されたエントリーの全文を、最新のアシスタントまたはナレーターのメッセージにだけ保存します。古いメッセージには、エントリーのID、キー、スコアが残ります。大きなロアブックを使うチャットがかなり小さくなります。新しいメッセージを削除した場合、再び最新になったメッセージのActive contextとエージェントの再試行では、そのエントリーの現在の本文を表示します。 |
 
 `scripts/compact-lorebook-scans.mjs`は、以前のチャットにも同じ規則を適用します。先にサーバーを停止してください。`--apply`を渡さないかぎり試行(ドライラン)だけを行い、書き込む前に両方のメッセージテーブルをバックアップします。
 
@@ -357,8 +357,8 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 | `STORAGE_CACHE_WINDOWS_BOOT_ID` | `false` | Windowsのみ。ストレージロックが起動のたびに行う起動時刻の確認(約1.5～2秒のPowerShell処理)の結果を、次の再起動まで`DATA_DIR`内の`.writer-boot-id.json`に記憶します。 |
 | `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` | `false` | Windowsのみ。<kbd>Ctrl</kbd>+<kbd>Break</kbd>やコンソールを閉じる操作でも、サーバーを正常に停止し、保留中の保存を書き込みます。コンソールを閉じる場合は、Windowsが許す約5秒に収まるよう、短い期限を使います。 |
 | `SHUTDOWN_FORCE_EXIT_ON_REPEAT` | `false` | 最初の<kbd>Ctrl</kbd>+<kbd>C</kbd>または<kbd>Ctrl</kbd>+<kbd>Break</kbd>から1.5秒より後にもう一度押すと、サーバーをすぐに終了します。書き込まれていない保存が失われる場合があります。この設定がない場合、繰り返しは無視され、8秒の終了期限が適用されます。 |
-| `SHUTDOWN_EARLY_FLUSH` | `false` | 停止シグナルを受け取ると、接続を閉じている途中でも保留中の保存を書き始めます。Advanced Settingsの再起動では使いません。 |
-| `SHUTDOWN_RUNTIME_STOP_BUDGET_MS` | `0` | 停止シグナルを受け取ったとき、ストレージを閉じる前にバックグラウンドのランタイム(パッケージ、拡張機能、内蔵モデル)を待つ時間。`0`にするとすべてを待ちます。最大は`2500`で、8秒の期限内にストレージを閉じます。Advanced Settingsの再起動は、引き続きすべてを待ちます。 |
+| `SHUTDOWN_EARLY_FLUSH` | `false` | 停止シグナルを受け取ると、接続を閉じている途中でも保留中の保存を書き始めます。Advanced settingsの再起動では使いません。 |
+| `SHUTDOWN_RUNTIME_STOP_BUDGET_MS` | `0` | 停止シグナルを受け取ったとき、ストレージを閉じる前にバックグラウンドのランタイム(パッケージ、拡張機能、内蔵モデル)を待つ時間。`0`にするとすべてを待ちます。最大は`2500`で、8秒の期限内にストレージを閉じます。Advanced settingsの再起動は、引き続きすべてを待ちます。 |
 
 <a id="integrations-and-extras"></a>
 

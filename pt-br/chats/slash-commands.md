@@ -34,7 +34,7 @@ Estes funcionam em Conversation e em Roleplay.
 | `/hide` | Esconde mensagens do modelo nos próximos turnos. Formato: `/hide [range] [name (optional)]`. |
 | `/unhide` | Volta a enviar ao modelo as mensagens escondidas. Formato: `/unhide [range] [name (optional)]`. |
 | `/sys` | Acrescenta uma mensagem de sistema. Ela aparece no chat e orienta o modelo, mas nenhum personagem a diz. Também `/system`. Formato: `/sys [message]`. |
-| `/prompt` | Abre a prévia do prompt deste chat sem enviar mensagem. Digitar `{{prompt}}` faz a mesma coisa. Veja [Peek Prompt](peek-prompt.md). |
+| `/prompt` | Abre a prévia do prompt deste chat sem enviar mensagem. Digitar `{{prompt}}` faz a mesma coisa. Veja [Peek prompt](peek-prompt.md). |
 | `/macros` | Lista as macros de prompt, como `{{user}}` e `{{char}}`. Também `/macro`. |
 | `/photo` | Abre **Generate a picture** (gerar imagem) para criar uma imagem e anexá-la à próxima mensagem. O que você digitar depois do comando vira a descrição da imagem. Precisa do agente Illustrator. Veja [Gere uma imagem](sending-and-streaming.md#generate-a-picture). Formato: `/photo [what it shows (optional)]`. |
 | `/remind` | Marca um tempo e depois publica um lembrete no chat. Também `/reminder`, `/timer`. Formato: `/remind [time] [message]`. |
@@ -82,7 +82,7 @@ Coloque entre aspas os nomes que têm espaços. As formas antigas com o nome pri
 | `/impersonate_post` | Escreve e publica a resposta da persona imediatamente, seja qual for o valor de **Result goes to**. Também `/impp`, `/imp_post`. Formato: `/impersonate_post [direction (optional)]`. |
 | `/impersonate_prompt` | Define a instrução que `/impersonate` usa neste chat. Também `/imp_prompt`. Formato: `/impersonate_prompt [prompt or reset]`. |
 
-A maioria funciona melhor em Roleplay. `/impersonate` e `/impersonate_prompt` não estão disponíveis em Conversation.
+A maioria funciona melhor em Roleplay. Os comandos `/impersonate` não estão disponíveis em Conversation.
 
 ### Conduza uma resposta
 
@@ -121,16 +121,16 @@ Com um nome e sem expressão, ele lista as expressões daquele personagem. O com
 
 ### Ilustre e crie artefatos
 
-`/illustrate range=12` ilustra a mensagem 12. `/illustrate range=12-18` envia as mensagens de 12 a 18 ao Illustrator. Use os mesmos números de mensagem de `/goto`, em ordem crescente, com no máximo 200 mensagens. As mensagens escondidas ficam de fora. A imagem é anexada à última mensagem visível do intervalo. As mensagens anteriores continuam disponíveis com o Advanced Memory ativado. Sem `range=`, o comando age sobre a cena atual. Sem `template=`, um prompt que você digita é usado como foi escrito.
+`/illustrate range=12` ilustra a mensagem 12. `/illustrate range=12-18` envia as mensagens de 12 a 18 ao Illustrator. Use os mesmos números de mensagem de `/goto`, em ordem crescente, com no máximo 200 mensagens. As mensagens escondidas ficam de fora. A imagem é anexada à última mensagem visível do intervalo. As mensagens anteriores continuam disponíveis com o Advanced memory ativado. Sem `range=`, o comando age sobre a cena atual. Sem `template=`, um prompt que você digita é usado como foi escrito.
 
-`template=` desenha uma imagem em outro estilo do seletor **Prompt Mode** (modo de prompt) do Illustrator. O chat mantém o próprio **Prompt Mode**. Digite o nome do estilo como aparece no seletor, com qualquer combinação de maiúsculas e minúsculas. Espaços, `-` e `_` contam como iguais, e um nome com espaços vai entre aspas. `template=default` é **Illustration**.
+`template=` desenha uma imagem em outro estilo do seletor **Prompt mode** (modo de prompt) do Illustrator. O chat mantém o próprio **Prompt mode**. Digite o nome do estilo como aparece no seletor, com qualquer combinação de maiúsculas e minúsculas. Espaços, `-` e `_` contam como iguais, e um nome com espaços vai entre aspas. `template=default` é **Illustration**.
 
 ```text
 /illustrate template=comic-page
 /illustrate range=17 template="Comic Page" Aster holds the gate open and looks back
 ```
 
-Com `template=`, o texto que você digita diz ao modelo que escreve o prompt o que mostrar, com até 2.000 caracteres, e o estilo continua vindo do modo. **Attach Card Appearance** (anexar aparência do card) e **Send Avatar References** (enviar avatares como referência) funcionam como no botão **Illustrate** da Gallery. Coloque `range=` e `template=` antes do texto, em qualquer ordem. Um nome que não corresponde a nenhum estilo lista os estilos que você pode usar. Se dois estilos tiverem o mesmo nome, digite o ID que a mensagem mostra entre parênteses.
+Com `template=`, o texto que você digita diz ao modelo que escreve o prompt o que mostrar, com até 2.000 caracteres, e o estilo continua vindo do modo. **Attach card appearance** (anexar aparência do card) e **Send avatar references** (enviar avatares como referência) funcionam como no botão **Illustrate** da Gallery. Coloque `range=` e `template=` antes do texto, em qualquer ordem. Um nome que não corresponde a nenhum estilo lista os estilos que você pode usar. Se dois estilos tiverem o mesmo nome, digite o ID que a mensagem mostra entre parênteses.
 
 Em `characters=`, indique quem aparece na imagem, separando os nomes por vírgulas. Use o nome de cada personagem como aparece no chat ou só o primeiro nome. Para a sua persona, use `me`. Se um personagem tiver o mesmo nome que ela, o comando recusa `me`. Digite o nome do personagem ou deixe essa entrada de fora. O modelo que escreve o prompt só recebe a aparência e as imagens de referência dessas pessoas e, com NovelAI, as descrições de cada personagem. Sem `characters=`, a cena decide quem aparece. Se você digitar texto com `characters=`, até 2.000 caracteres são enviados como orientação ao modelo que escreve o prompt, em vez de serem usados como foram escritos. Você pode indicar até 12 nomes.
 
@@ -139,7 +139,7 @@ Em `characters=`, indique quem aparece na imagem, separando os nomes por vírgul
 /illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
 ```
 
-`/html a terminal readout` não precisa de agente e funciona com **HTML Artifacts** (artefatos HTML) ativado ou não. O narrador pode pedir o mesmo com `[html: prompt="..."]` quando **HTML Artifacts** está ativado em **Roleplay Commands** (comandos de Roleplay). Veja [Artefatos sob demanda](../roleplay/commands.md#artifacts-on-demand).
+`/html a terminal readout` não precisa de agente e funciona com **HTML artifacts** (artefatos HTML) ativado ou não. O narrador pode pedir o mesmo com `[html: prompt="..."]` quando **HTML artifacts** está ativado em **Chat settings → Agents → Commands** (Configurações do chat → Agentes → Comandos). Veja [Artefatos sob demanda](../roleplay/commands.md#artifacts-on-demand).
 
 ### Escreva a sua resposta
 

@@ -1,6 +1,6 @@
 # Multiplayer
 
-Compartilhe uma nova sessão de Conversation, Roleplay ou Game Mode com amigos. Cada um executa o próprio Marinara. Só o anfitrião precisa de uma conta de IA para as respostas. Você pode usar um chat existente para a configuração, mas as mensagens, notas e memórias dele continuam privadas.
+Compartilhe uma nova sessão de Conversation, Roleplay ou Game mode com amigos. Cada um executa o próprio Marinara. Só o anfitrião precisa de uma conta de IA para as respostas. Você pode usar um chat existente para a configuração, mas as mensagens, notas e memórias dele continuam privadas.
 
 > **Aviso:** Jogue apenas com pessoas em quem você confia. O anfitrião pode ver o seu endereço de rede, guardar o que você compartilha e enviar esse conteúdo aos serviços de IA dele. Nunca compartilhe dados de login, chaves de API ou informações pessoais, nem instale um arquivo, extensão ou cliente de um anfitrião.
 
@@ -58,11 +58,11 @@ Os convites expiram depois de 30 minutos. **Replace invitation** (substituir o c
 3. Informe a senha da sala e revise o nome de exibição e o texto da persona que você compartilha.
 4. Selecione **Request to join** (pedir para entrar). A sala abre quando o anfitrião aprova você.
 
-Se o convite falhar, confira o [endereço e o certificado da sala](../TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems). O aplicativo Android nativo não pode entrar como convidado.
+Se o convite falhar, confira o [endereço e o certificado da sala](../TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems). O APK para Termux não pode entrar como convidado, e Marinara no próprio celular não tem multiplayer.
 
 <a id="play-game-mode-as-a-party"></a>
 
-## Jogue Game Mode em equipe
+## Jogue Game mode em equipe
 
 1. Como anfitrião, revise a equipe em **Players** e selecione **Start game** (iniciar o jogo). Companheiros de IA são opcionais.
 2. Como convidado, abra **Game status** (status do jogo) para conferir o personagem, a bolsa, as missões da equipe e os lugares descobertos. Selecione um item, habilidade, destino ou ação sugerida para adicioná-lo ao rascunho. **Roll dice** (rolar os dados) inicia uma rolagem editável em um rascunho vazio.
@@ -115,18 +115,18 @@ Tudo roda no Engine do anfitrião. Um convidado nunca executa um comando ou cód
 
 | Recurso | Em uma sala compartilhada |
 | --- | --- |
-| Mensagens e `/send` | Todo jogador pode publicar. `/send` publica sem uma resposta automática. No Game Mode, as publicações entram na rodada. |
-| `/roll`, `/r`, `/dice` | Todo jogador pode rolar dados. O resultado aparece com o nome dele. No Game Mode, uma rolagem conta como a ação daquele jogador na rodada. |
-| Gerar e `/trigger` | Todo jogador pode pedir uma resposta em Conversation e Roleplay. O Game Mode não tem um acionamento separado: a rodada é resolvida quando todos estão prontos. |
+| Mensagens e `/send` | Todo jogador pode publicar. `/send` publica sem uma resposta automática. No Game mode, as publicações entram na rodada. |
+| `/roll`, `/r`, `/dice` | Todo jogador pode rolar dados. O resultado aparece com o nome dele. No Game mode, uma rolagem conta como a ação daquele jogador na rodada. |
+| Gerar e `/trigger` | Todo jogador pode pedir uma resposta em Conversation e Roleplay. O Game mode não tem um acionamento separado: a rodada é resolvida quando todos estão prontos. |
 | Outros comandos de barra | Não disponíveis. |
 | Chats em grupo | O anfitrião escolhe os personagens de IA. `{{user}}` significa a persona do anfitrião, não o último convidado que falou. |
-| Agendamentos de Conversation | Só o anfitrião os executa. Eles pausam quando nenhum jogador é visto por 45 segundos e nunca rodam no Game Mode. |
+| Agendamentos de Conversation | Só o anfitrião os executa. Eles pausam quando nenhum jogador é visto por 45 segundos e nunca rodam no Game mode. |
 | Memórias, mudanças de agendamento, reações | Ficam no chat desta sala. Nunca mudam as memórias de um personagem em outros chats. |
 | Notas, sussurros e máscaras de Roleplay | Notas privadas continuam privadas. Um sussurro aparece só para o jogador a quem se destina, mas o anfitrião ainda armazena o sussurro. Os convidados veem só a expressão de uma máscara, nunca a verdade. Os agentes nunca leem sussurros nem a verdade por trás de uma máscara. |
 | Cenas entre chats e lembretes do navegador | Não disponíveis. Descreva uma cena no chat ou use os agendamentos de Conversation. |
 | Lorebooks | Só os livros que o anfitrião anexou à sala. Lorebooks globais e memórias de outros chats ficam de fora. |
 | Trackers, resumos e estado do Game | Os jogadores veem apenas as partes públicas. Raciocínio oculto, prompts de depuração e notas privadas do Game Master ficam com o anfitrião. |
-| Ações, fichas e bolsas do Game | Cada convidado vê os próprios atributos e a própria bolsa, as missões públicas e os lugares descobertos. Veja [Jogue Game Mode em equipe](#play-game-mode-as-a-party). |
+| Ações, fichas e bolsas do Game | Cada convidado vê os próprios atributos e a própria bolsa, as missões públicas e os lugares descobertos. Veja [Jogue Game mode em equipe](#play-game-mode-as-a-party). |
 | Combate | O anfitrião executa a luta. Cada convidado comanda o próprio personagem e só pode agir no próprio turno. |
 | Respostas sugeridas e dados | Selecionar uma resposta sugerida (Conversation e Roleplay) ou usar o seletor de dados (todos os modos) preenche o rascunho para você conferir antes de enviar. |
 | Ferramentas personalizadas, extensões e dispositivos | Um convidado não pode executar o código de outro jogador, usar recursos do dispositivo como feedback tátil nem instalar pacotes por um convite. |

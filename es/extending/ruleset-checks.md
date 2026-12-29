@@ -1,18 +1,18 @@
 # Pruebas de conjuntos de reglas
 
-Usa esta página para establecer cómo tira tu conjunto de reglas una prueba o una salvación: los cinco tipos de resolución, las franjas de resultado, las pruebas que tiran a su manera y el gasto o los amuletos que cambian una tirada. Es para quienes escriben conjuntos de reglas. Antes de empezar, lee [Escribir conjuntos de reglas de Game Mode](writing-rulesets.md).
+Usa esta página para establecer cómo tira tu conjunto de reglas una prueba o una salvación: los cinco tipos de resolución, las franjas de resultado, las pruebas que tiran a su manera y el gasto o los amuletos que cambian una tirada. Es para quienes escriben conjuntos de reglas. Antes de empezar, lee [Escribir conjuntos de reglas de Game mode](writing-rulesets.md).
 
 <a id="resolution-kinds"></a>
 
 ## Tipos de resolución
 
-`resolution.kind` elige cómo tirar. Todos los tipos leen la misma ficha y comparten tres claves; las partes del archivo posteriores a `resolution` no cambian al alternar:
+`resolution.kind` elige cómo tirar. Todos los tipos leen la misma ficha y comparten las tres claves que leen sus números; las partes del archivo posteriores a `resolution` no cambian al alternar:
 
 - `abilityModifier`: cómo se convierte una puntuación en un número. `identity` usa la propia puntuación; `floorHalfMinusTen` es la regla de 5e; `stepTable` permite definir umbrales como `[[score, number], ...]`.
 - `proficiencyTiers`: niveles de entrenamiento de una habilidad o salvación. El primero se aplica a habilidades no incluidas. Cada nivel añade `flat`, o `multiplier` por la bonificación de competencia, o ambos. Si el sistema tiene esa bonificación, indica su origen con `"proficiency": { "bonus": { "derived": "proficiency_bonus" } }`.
 - `proficiency`: opcional; solo se necesita para un nivel que multiplica.
 
-Cada tipo usa el número resultante de forma distinta: `dice-sum` lo suma a la tirada; `dice-pool` y `dice-highest` tiran esa cantidad de dados. `symbol-pool` mantiene separados el atributo y el entrenamiento para formar y mejorar dados narrativos.
+Cada tipo usa el número resultante de forma distinta: `dice-sum` lo suma a la tirada; `dice-pool` y `dice-highest` tiran esa cantidad de dados; `roll-against` tira contra él. `symbol-pool` mantiene separados el atributo y el entrenamiento para formar y mejorar dados narrativos.
 
 ### `dice-sum`: sumar los dados
 
@@ -182,11 +182,11 @@ Un conjunto empaquetado de reservas requiere Capability API 1.24; un `min` en `e
 [skill_check: skill="Ward" dc="2" reroll="careful"]
 ```
 
-- `dc` es la cantidad de **éxitos** necesaria, no un objetivo por dado. Va de 1 al máximo que pueda contar una tirada: el máximo de la reserva, duplicado si hay explosiones y otra vez si las caras cuentan doble.
+- `dc` es la cantidad de **éxitos** necesaria, no un objetivo por dado. Va de 1 al máximo que pueda contar una tirada: el máximo de la reserva, duplicado si hay explosiones y otra vez si las caras cuentan doble (con `pairs`, la mitad de esos dados por su `successes`).
 - `threshold=` mueve el objetivo por dado y solo se ofrece si `target.min` es menor que `target.max`.
 - `bonus=` añade o quita dados y solo se ofrece si se declara `situationalDice`.
-- `with=` tira una habilidad o salvación con otro atributo. Funciona con ambos tipos; 5e obtiene "Strength (Intimidation)" con el mismo atributo. En una prueba de atributo, en cambio, añade un segundo atributo si `pool.abilityPlusAbility` está activado.
-- `difficulty=` nombra un peldaño de la escala en lugar de `dc=`, en ambos tipos: sus éxitos (o su dificultad en una suma) y, en una reserva, su objetivo. Un `dc=` escrito junto a él sigue teniendo prioridad para el número, y `threshold=` para el objetivo. Se ignora un nombre al que no responde ningún peldaño o que comparten dos.
+- `with=` tira una habilidad o salvación con otro atributo. Funciona con todos los tipos; 5e obtiene "Strength (Intimidation)" con el mismo atributo. En una prueba de atributo, en cambio, añade un segundo atributo si `pool.abilityPlusAbility` está activado.
+- `difficulty=` nombra un peldaño de la escala en lugar de `dc=`, en todos los tipos: en una reserva, sus éxitos y su objetivo; en los demás, su dificultad. Un `dc=` escrito junto a él sigue teniendo prioridad para el número, y `threshold=` para el objetivo. Se ignora un nombre al que no responde ningún peldaño o que comparten dos.
 - `explode=` y `double=` mueven las caras de esas reglas para esta prueba y solo se ofrecen si la regla tiene un `min`.
 - `reroll=` nombra una de tus entradas `reroll` para esta prueba y solo se ofrece si declaraste alguna. Se ignora un nombre al que no responde ninguna.
 
@@ -399,6 +399,8 @@ Algunos sistemas permiten pagar por una tirada que está a punto de hacerse: un 
 
 **El gasto se escribe en la propia prueba.** El GM escribe `[skill_check: skill="Nerve" dc="2" spend="resolve:1"]`, no un comando `[sheet:]` separado: los dados se tiran antes de aplicar esos comandos y ya no quedaría nada que cambiar. Una sola resolución tira los dados y paga lo que los modificó.
 
+<a id="a-charm-that-changes-a-roll"></a>
+
 ## Un amuleto que cambia una tirada
 
 `resolution.spend` es una regla del sistema. Una entrada que el personaje ELIGIÓ también puede cambiar una prueba, mediante `mechanics.check` en la entrada de catálogo:
@@ -416,7 +418,7 @@ Algunos sistemas permiten pagar por una tirada que está a punto de hacerse: un 
 - `dice` añade dados antes de tirar; `successes` añade éxitos después de contar; `threshold` fija el objetivo por dado para esa tirada, dentro del rango permitido por `target`.
 - `explode` y `double` mueven las caras de esas reglas para esa tirada, solo si tu regla tiene un `min` y dentro de él: `"check": { "explode": 8 }` es una entrada que hace volver a tirar los ochos. Tienen prioridad sobre lo que escribió el GM en la etiqueta, igual que `threshold`. Capability API 1.37.
 - Debe haber al menos uno de ellos; si no, la entrada no hace nada y se rechaza.
-- Solo `dice-pool` puede aplicarlo; un conjunto `dice-sum` con `mechanics.check` se rechaza al importar.
+- Solo `dice-pool` puede aplicarlo; un conjunto de cualquier otro tipo con `mechanics.check` se rechaza al importar.
 
 **El coste es el `cost` de la entrada**, pagado con el mismo mecanismo que cualquier otro uso: la reserva y un uso de cada contador que escribió esa entrada. `perCostStep` indica que la entrada ESCALA. Una entrada que lo declara se compra una vez por cada vez que se paga su precio. Una entrada sin él se compra una sola vez, por mucho que se ofrezca.
 

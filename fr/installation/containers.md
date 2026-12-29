@@ -128,7 +128,7 @@ Les conteneurs ne se mettent pas à jour tout seuls. Fais d'abord une sauvegarde
 docker compose pull && docker compose up -d
 ```
 
-Avec Podman, utilise plutôt `podman compose`. Dans l'application, **Settings → Advanced → Updates → Check for Updates** (Paramètres → Avancé → Mises à jour → Vérifier les mises à jour) affiche le tag de l'image et cette commande. L'application ne peut pas appliquer elle-même la mise à jour d'un conteneur.
+Avec Podman, utilise plutôt `podman compose`. Dans l'application, **Settings → Advanced → Server & updates → Check for updates** (Paramètres → Avancé → Serveur et mises à jour → Vérifier les mises à jour) affiche le tag de l'image et cette commande. L'application ne peut pas appliquer elle-même la mise à jour d'un conteneur.
 
 Pour revenir à une version antérieure, indique son tag sur la ligne `image:` de `docker-compose.yml`, puis lance `docker compose up -d`. Lis d'abord [Revenir à une ancienne version](../UPGRADING.md#downgrading-to-an-older-version). Les builds plus anciennes ne peuvent pas ouvrir les données enregistrées par des builds plus récentes.
 
@@ -159,11 +159,12 @@ L'image lite est un téléchargement plus léger, construit sur Wolfi, une base 
 | --- | --- |
 | Modèle intégré | Tu ne peux pas faire tourner un modèle d'IA sur ton propre matériel. |
 | Modèle d'embeddings local | Pas d'embeddings de texte (une représentation numérique du texte) calculés sur l'appareil. |
-| Memory Recall (recherche sémantique) | Il dépend du modèle d'embeddings local. |
-| Entrée vocale Local Whisper | Pas de reconnaissance vocale pour les appels Conversation. |
+| Memory recall (recherche sémantique) | Il dépend du modèle d'embeddings local. |
+| Entrée vocale Local Whisper | Pas de reconnaissance vocale locale. Tu peux utiliser ton propre serveur de reconnaissance vocale. |
+| Voix intégrées | La lecture à voix haute demande un service vocal ou ton propre serveur vocal. |
 | Lecteur d'humeur des avatars | 2D Avatars et 3D Avatars choisissent les expressions à partir d'une liste de mots, et non du petit modèle d'émotions local. |
 
-Tout le reste fonctionne : le chat, le roleplay, Game Mode, les agents, les lorebooks, les personnages et les services d'IA distants. Pour les fonctions d'IA, tu dois ajouter un compte pour un service externe. Voir [Se connecter à un fournisseur d'IA](../connections/connecting-to-a-provider.md).
+Tout le reste fonctionne : le chat, le roleplay, Game mode, les agents, les lorebooks, les personnages et les services d'IA distants. Pour les fonctions d'IA, tu dois ajouter un compte pour un service externe. Voir [Se connecter à un fournisseur d'IA](../connections/connecting-to-a-provider.md).
 
 ```bash
 docker run -d --name marinara-lite \
@@ -172,7 +173,7 @@ docker run -d --name marinara-lite \
   ghcr.io/pasta-devs/marinara-engine:lite
 ```
 
-Certaines anciennes images lite plantent sur Raspberry Pi 4 et les ordinateurs ARM similaires, avec une erreur `SIGILL` (une erreur d'instruction illégale) pendant les appels sortants vers l'IA. Sur ces appareils, utilise l'image `latest` classique. Les détails à jour figurent dans [Résoudre les problèmes de Marinara Engine](../TROUBLESHOOTING.md).
+L'image lite plante sur Raspberry Pi 4 et les ordinateurs ARM similaires, avec une erreur `SIGILL` (une erreur d'instruction illégale) pendant les appels sortants vers l'IA. Sur ces appareils, utilise l'image `latest` classique. Les détails à jour figurent dans [Résoudre les problèmes de Marinara Engine](../TROUBLESHOOTING.md).
 
 ## Podman
 

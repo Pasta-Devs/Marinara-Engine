@@ -25,11 +25,11 @@ Statt `/guided` kannst du auch `/narrator`, `/narrate` oder `/nar` tippen. In ei
 
 Beim Neugenerieren kann Marinara den Text in deinem Nachrichtenfeld als Vorgabe für die neue Antwort verwenden.
 
-1. Öffne **Settings → Advanced → Message Tools** und schalte **Guide swipes/regens with chat input** (Swipes und Neugenerierungen mit der Chat-Eingabe lenken) ein. Standardmäßig ist die Einstellung aus.
+1. Öffne **Settings → General → Input & editing** und schalte **Use drafts to guide replies** (Antworten mit Entwürfen leiten) ein. Standardmäßig ist die Einstellung aus.
 2. Tipp in einem Chat eine Vorgabe ins Nachrichtenfeld, aber schick sie nicht ab.
 3. Klick an der KI-Nachricht auf **Regenerate** (neu generieren). Steht Text im Feld, heißt die Schaltfläche **Regenerate (guided)**.
 
-Deine Vorgabe bleibt danach im Feld stehen, sodass du sie anpassen und noch einmal neu generieren kannst. Soll das Feld stattdessen geleert werden, schalte **Keep guidance after regenerating** (Vorgabe nach dem Neugenerieren behalten) unter **Settings → General → Input & Editing** aus.
+Deine Vorgabe bleibt danach im Feld stehen, sodass du sie anpassen und noch einmal neu generieren kannst. Soll das Feld stattdessen geleert werden, schalte **Keep guidance after regenerating** (Vorgabe nach dem Neugenerieren behalten) unter **Settings → General → Input & editing** aus.
 
 Wenn es nicht funktioniert hat: Die Schaltfläche muss **Regenerate (guided)** heißen. Steht dort nur **Regenerate**, ist die Einstellung aus oder das Feld leer.
 
@@ -44,7 +44,7 @@ Marinara speichert die Vorgabe, die eine Antwort geprägt hat.
 1. Klick an der KI-Nachricht auf das Symbol **Stored guidance** (gespeicherte Vorgabe), eine Schriftrolle.
 2. Ein Fenster mit dem Titel **Stored guidance** zeigt die Vorgabe.
 
-Das Fenster kennzeichnet, woher die Vorgabe stammt: **/guided**, **Geführte Neugenerierung** oder **Spielstart** (Einrichtung des Game Mode). Bei Vorgaben aus `/guided` und aus dem geführten Neugenerieren kopiert **/guided kopieren** einen fertigen `/guided`-Befehl, den du in einen anderen Chat einfügen kannst.
+Das Fenster kennzeichnet, woher die Vorgabe stammt: **/guided**, **Geführte Neugenerierung** oder **Spielstart** (Einrichtung des Game mode). Bei Vorgaben aus `/guided` und aus dem geführten Neugenerieren kopiert **/guided kopieren** einen fertigen `/guided`-Befehl, den du in einen anderen Chat einfügen kannst.
 
 <a id="remove-stored-guidance"></a>
 
@@ -53,7 +53,7 @@ Das Fenster kennzeichnet, woher die Vorgabe stammt: **/guided**, **Geführte Neu
 1. Klick an der KI-Nachricht auf das Symbol **Stored guidance** (gespeicherte Vorgabe), eine Schriftrolle.
 2. Klick auf **Remove guidance**.
 
-Das Fenster schließt sich. Bei einer geführten Neugenerierung oder einer `/guided`-Antwort verschwindet auch das Schriftrollensymbol. Der Text der angezeigten Antwort bleibt erhalten. Das nächste **Regenerate** schreibt einen neuen Swipe ohne die Vorgabe. Andere Swipes der Nachricht behalten ihre eigenen Vorgaben. Eine Vorgabe aus **Game start** lässt sich nicht entfernen, da sie aus der Einrichtung des Game Mode stammt.
+Das Fenster schließt sich. Bei einer geführten Neugenerierung oder einer `/guided`-Antwort verschwindet auch das Schriftrollensymbol. Der Text der angezeigten Antwort bleibt erhalten. Das nächste **Regenerate** schreibt einen neuen Swipe ohne die Vorgabe. Andere Swipes der Nachricht behalten ihre eigenen Vorgaben. Eine Vorgabe aus **Game start** lässt sich nicht entfernen, da sie aus der Einrichtung des Game mode stammt.
 
 <a id="write-your-reply-with-impersonate"></a>
 
@@ -110,7 +110,7 @@ Ist **CYOA als Anweisung verwenden** eingeschaltet und steht **Ergebnis senden a
 
 ### Die Impersonate-Einstellungen
 
-Diese Einstellungen gelten für jedes `/impersonate` in all deinen Chats, in jedem Fenster und auf jedem Gerät. Öffne in einem Roleplay-Chat **Chat-Einstellungen** und such den Abschnitt **Verkörpern**. Wie du das Panel öffnest, steht in [Chat Settings](chat-settings.md).
+Diese Einstellungen gelten für jedes `/impersonate` in all deinen Chats, in jedem Fenster und auf jedem Gerät. Öffne in einem Roleplay-Chat **Chat-Einstellungen** und such den Abschnitt **Verkörpern**. Wie du das Panel öffnest, steht in [Chat settings](chat-settings.md).
 
 | Bedienelement | Funktion |
 | --- | --- |
@@ -119,8 +119,8 @@ Diese Einstellungen gelten für jedes `/impersonate` in all deinen Chats, in jed
 | **Preset** | Ein Prompt-Preset nur für Impersonate-Antworten. Standard: **Use chat default** (Chat-Standard verwenden). Siehe [Presets](../prompts/presets.md). |
 | **Connection** (Verbindung) | Das Modell für Impersonate-Antworten, etwa ein günstigeres oder schnelleres. Standard: **Use chat default**. Du kannst auch **Random** (Zufall) wählen. Siehe [Verbindung zu einem KI-Anbieter herstellen](../connections/connecting-to-a-provider.md). |
 | **Agenten überspringen** | Überspringt während Impersonate die Agenten (Tracker, Lorebook-Router und ähnliche Helfer). Das macht Impersonate schneller und verhindert Änderungen am Weltzustand. Standardmäßig aus. Ein Entwurf überspringt sie immer. Siehe [Agenten](../agents/agents-overview.md). |
-| **Public Faces senden** | Ist in einem Roleplay-Chat ein **Public Face** ausgefüllt, enthält der Impersonate-Prompt für den Charakter nur den Namen und dieses Feld. So beruht die Antwort nur auf dem, was deine Persona wissen könnte. Das ersetzt alle anderen Angaben der Karte: Description, Personality, Backstory, Appearance, Scenario, System Prompt, Beispieldialoge, RPG-Attribute, Post-History Instructions und Depth Prompt. Ist Public Face leer, bleibt die vollständige Karte erhalten. Makros, die du in ein Impersonate-Preset oder eine Prompt-Vorlage einfügst, etwa `{{description}}`, senden weiter die jeweiligen Angaben. Der Schalter **Send Public Face** (Öffentliches Profil senden) des Chats gilt hier nicht, deine eigene Persona wird also vollständig gesendet. **Neu generieren** behält die Einstellung bei, mit der die Nachricht geschrieben wurde. Standardmäßig aus. Siehe [Persönlichkeit und Geschichte](../characters/creating-and-editing-characters.md#personality--story). |
-| **Use CYOA as direction** (CYOA als Vorgabe verwenden) | Ein Klick auf eine CYOA-Option (choose your own adventure, „wähle dein eigenes Abenteuer“) dient als Impersonate-Vorgabe, statt sie zu posten. Standardmäßig aus. Ist **CYOA-Auswahlmöglichkeiten ins Nachrichtenfeld einfügen statt sie zu senden** unter **Settings → General → Input & Editing** an, fügt ein Klick nur den Text in dein Nachrichtenfeld ein, und diese Einstellung hat keine Wirkung. |
+| **Public faces senden** | Ist in einem Roleplay-Chat ein **Public face** ausgefüllt, enthält der Impersonate-Prompt für den Charakter nur den Namen und dieses Feld. So beruht die Antwort nur auf dem, was deine Persona wissen könnte. Das ersetzt alle anderen Angaben der Karte: Description, Personality, Backstory, Appearance, Scenario, System prompt, Beispieldialoge, RPG-Attribute, Post-history instructions und Depth prompt. Ist Public face leer, bleibt die vollständige Karte erhalten. Makros, die du in ein Impersonate-Preset oder eine Prompt-Vorlage einfügst, etwa `{{description}}`, senden weiter die jeweiligen Angaben. Der Schalter **Send public face** (Öffentliches Profil senden) des Chats gilt hier nicht, deine eigene Persona wird also vollständig gesendet. **Neu generieren** behält die Einstellung bei, mit der die Nachricht geschrieben wurde. Standardmäßig aus. Siehe [Persönlichkeit und Geschichte](../characters/creating-and-editing-characters.md#personality--story). |
+| **Use CYOA as direction** (CYOA als Vorgabe verwenden) | Ein Klick auf eine CYOA-Option (choose your own adventure, „wähle dein eigenes Abenteuer“) dient als Impersonate-Vorgabe, statt sie zu posten. Standardmäßig aus. Ist **CYOA-Auswahl in den Entwurf einfügen** unter **Settings → General → Input & editing** an, fügt ein Klick nur den Text in dein Nachrichtenfeld ein, und diese Einstellung hat keine Wirkung. |
 
 ### Einen Prompt für einen Chat festlegen
 
@@ -137,7 +137,7 @@ Um zum Standard zurückzukehren, tipp `/impersonate_prompt reset`. Der Alias ist
 
 Quick replies ergänzen **Send** um Alternativen mit einem Klick, sodass du keinen Slash-Befehl tippen musst.
 
-1. Öffne **Settings → General → Input & Editing**.
+1. Öffne **Settings → General → Input & editing**.
 2. Schalte **Quick replies** ein. Standardmäßig ist es aus.
 3. Klapp es auf, um zu wählen, welche Aktionen erscheinen. Sobald es an ist, sind alle drei Aktionen standardmäßig an.
 

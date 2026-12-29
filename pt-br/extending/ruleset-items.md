@@ -1,6 +1,6 @@
 # Itens de conjuntos de regras
 
-Use esta página para descrever o que um grupo carrega: categorias, armas, armaduras, munição, saque, dinheiro, equipamento inicial e mercados. Ela é para autores de conjuntos de regras. Antes de começar, leia [Escrever conjuntos de regras de Game Mode](writing-rulesets.md).
+Use esta página para descrever o que um grupo carrega: categorias, armas, armaduras, munição, saque, dinheiro, equipamento inicial e mercados. Ela é para autores de conjuntos de regras. Antes de começar, leia [Escrever conjuntos de regras de Game mode](writing-rulesets.md).
 
 Seções desta página:
 
@@ -13,7 +13,7 @@ Seções desta página:
 - [Armas numa luta](#weapons-in-a-fight)
 - [Armaduras e efeitos de itens vestidos numa luta](#armor-and-worn-effects-in-a-fight)
 - [Usar itens numa luta](#using-items-in-a-fight)
-- [Itens nas batalhas Turn-Based e Tactical](#items-in-turn-based-and-tactical-battles)
+- [Itens nas batalhas Turn-based e Tactical](#items-in-turn-based-and-tactical-battles)
 - [Loot](#loot)
 - [Coleta e receitas](#gathering-and-recipes)
 - [Suprimentos](#supplies)
@@ -103,7 +103,7 @@ O bloco fica em `items`, no nível superior do arquivo. Este é o bloco de Ember
   - As moedas são o dinheiro do grupo, levadas nas bolsas como qualquer item (veja Dinheiro, abaixo).
 - `rarityCaps`: opcional, no máximo um por raridade. O máximo que um item inventado pelo Game Master pode conceder naquela raridade: o maior valor de cada estatística numérica nomeada em `stats`, dentro da própria faixa da estatística, e um número inteiro para uma estatística que só aceita inteiros, e `bonus` (Capability API 1.53), o maior bônus fixo que um dos seus modificadores de item vestido ou carregado pode adicionar. Numa raridade com `bonus`, os bônus em dados são removidos, porque dados não podem ser limitados a um número. Penalidades nunca são limitadas. Os limites se aplicam apenas a itens inventados, e os itens listados nos seus catálogos nunca são limitados.
 - `propose`: `true` por padrão. `false` proíbe o Game Master de inventar itens do seu conjunto.
-- `native`: `true` por padrão. `false` desativa os itens sem tipo próprios do Game Mode nas partidas do seu conjunto (veja **O que lê os itens**). O Game Master ainda pode inventar itens, escritos no vocabulário do seu conjunto.
+- `native`: `true` por padrão. `false` desativa os itens sem tipo próprios do Game mode nas partidas do seu conjunto (veja **O que lê os itens**). O Game Master ainda pode inventar itens, escritos no vocabulário do seu conjunto.
 - `freeform`: como um item digitado pelo jogador é tratado. `"plain"` (o padrão) o mantém como um item sem regras. `"refuse"` permite só itens do seu conjunto.
 - `lootTables` (Capability API 1.63): opcional, até 24. As tabelas do que as criaturas deixam cair após uma luta vencida e do que o `[loot:]` do Game Master deixa cair (veja Loot, abaixo).
 - `gathering` (Capability API 1.870): opcional, até 40. Qual tabela de loot um ponto de coleta no mapa do mundo rola (veja **Coleta e receitas**, abaixo).
@@ -142,7 +142,7 @@ Cada entrada contém um `item` em vez de `rows` ou de uma `creature`:
 - `category` é obrigatório. `rarity` e `tags` são opcionais, e os três nomeiam IDs do próprio bloco. Um item só pode ter raridade quando o bloco declara alguma.
 - `stats`: valores para as estatísticas do bloco. Cada um é um valor que sua estatística poderia conter.
 - `slots`: quantos de cada espaço o item ocupa, nunca mais do que um personagem tem.
-- `stack`: o máximo que uma pilha contém, de 1 a 999.999. Sem isso, uma pilha contém tanto quanto qualquer pilha do Game Mode. Um item que tem `charges` fica sozinho na pilha.
+- `stack`: o máximo que uma pilha contém, de 1 a 999.999. Sem isso, uma pilha contém tanto quanto qualquer pilha do Game mode. Um item que tem `charges` fica sozinho na pilha.
 - `cost`: um `amount` inteiro de uma moeda, nomeada pelo ID em `unit`. O seletor o mostra, e o Game Master o vê ao lado do item (veja Dinheiro, abaixo).
 - `sold` (Capability API 1.65): `{ "place": "city" }` é o menor dos lugares do seu mercado que vende o item e tem prioridade sobre qualquer regra do mercado. A partir de 1.69, `sold` também pode (ou pode, em vez disso) definir quantos um lugar mantém em estoque por dia (`"limited": 2` ou `"limited": "1d3"`) (veja Mercados, abaixo).
 - `service` (Capability API 1.65): `true` para hospedagem, passagem, uma bênção: comprado como um item e nunca carregado. Comprá-lo só paga; nada mais coloca um serviço numa bolsa (adicionar um é recusado como `service`), e o seletor deixa os serviços de fora. Um serviço tem um `cost` e nenhuma chave para carregá-lo ou usá-lo (`slots`, `stack`, `binds`, `worn`, `carried`, `requires`, `attack`, `use`, `charges`).
@@ -159,13 +159,13 @@ Um item não tem `mechanics`: o que ele faz é escrito no seu bloco `item`.
 
 ## O que lê os itens
 
-Tudo acima é verificado quando o conjunto é importado, e seus catálogos de itens são distribuídos com ele. Numa partida, o inventário do Game Mode os lê:
+Tudo acima é verificado quando o conjunto é importado, e seus catálogos de itens são distribuídos com ele. Numa partida, o inventário do Game mode os lê:
 
 - **Seus itens ficam na bolsa.** Uma pilha pode ser um dos seus itens e continua sendo esse item mesmo que o jogador o renomeie. O botão **From the ruleset** (do conjunto de regras) do inventário abre um seletor com todos os itens que seus catálogos listam, com a busca e os filtros do catálogo, e uma camada que oculta uma entrada também a oculta ali.
 - **Nomes encontram seus itens.** Um nome que o jogador digita, ou que o Game Master escreve em `[inventory: action="add"]`, e que seja o `label` de um dos seus itens, com qualquer combinação de maiúsculas e minúsculas, adiciona esse item. Quando dois itens compartilham um rótulo, o nome encontra o que seus catálogos listam primeiro.
 - **`stack`** é respeitado: adicionar, definir, juntar ou dar além dele enche a pilha e começa uma nova.
 - **`freeform: "refuse"`** deixa ao jogador só os seus itens: o seletor e os nomes que são seus itens.
-- **`native: false`** limita o Game Master aos seus itens e aos que ele inventa. Qualquer outro nome é recusado (`not-ruleset-item`), embora ainda seja possível adicionar mais unidades de um item que o grupo já tem, e as instruções do Game Master dizem isso. Uma luta não pergunta a um modelo o que os itens do inventário fazem, então só os seus itens funcionam numa luta: numa luta do conjunto, suas armas empunhadas e os usos dos seus itens (veja Armas numa luta, abaixo), e numa batalha Turn-Based ou Tactical, seus itens com um `use` (veja Itens nas batalhas Turn-Based e Tactical, abaixo). O que o jogador digita continua seguindo `freeform`, e o que o grupo carregava volta numa nova sessão de qualquer forma.
+- **`native: false`** limita o Game Master aos seus itens e aos que ele inventa. Qualquer outro nome é recusado (`not-ruleset-item`), embora ainda seja possível adicionar mais unidades de um item que o grupo já tem, e as instruções do Game Master dizem isso. Uma luta não pergunta a um modelo o que os itens do inventário fazem, então só os seus itens funcionam numa luta: numa luta do conjunto, suas armas empunhadas e os usos dos seus itens (veja Armas numa luta, abaixo), e numa batalha Turn-based ou Tactical, seus itens com um `use` (veja Itens nas batalhas Turn-based e Tactical, abaixo). O que o jogador digita continua seguindo `freeform`, e o que o grupo carregava volta numa nova sessão de qualquer forma.
 - **O que um item é** aparece na pilha selecionada: sua categoria, raridade e tags pelos rótulos, as estatísticas que concede, seu resumo e quantos uma pilha comporta. O seletor também mostra seu `cost`. O Game Master vê cada um dos seus itens que estão no inventário com categoria, raridade, tags e as estatísticas que você deixou `promptVisible`, como `Hand axe [Weapon, Common, Thrown; Damage 1d6, Reach close]`.
 
 - **`slots`**: um item que ocupa espaços pode ser equipado por quem o carrega, enquanto tiver esses espaços livres, e um item de uma pilha maior é separado numa pilha própria para ser vestido. O inventário mostra cada espaço em uso por personagem.
@@ -178,7 +178,7 @@ Tudo acima é verificado quando o conjunto é importado, e seus catálogos de it
 - **O que uma arma faz** aparece da mesma forma ("Attack (Action): Brawn to hit, 1d6 + Brawn cut damage"), e uma luta a oferece enquanto ela está empunhada (veja Armas numa luta, abaixo).
 - **O que usar um item faz** aparece da mesma forma ("Use (Action): heals 1d4 + 1, range 0 paces, used up"), com as cargas que lhe restam. Uma luta oferece o uso, assim como o botão **Use** (usar) do inventário e o `[inventory: action="use"]` do Game Master (veja Usar itens numa luta e Usar itens fora de uma luta, abaixo).
 
-Numa batalha Turn-Based ou Tactical, cada um dos seus itens com um `use` faz ali o que diz, e um item sem ele não é oferecido (veja Itens nas batalhas Turn-Based e Tactical, abaixo). Seja o que for que `native` diga, a ficha pode ler seus itens (abaixo), uma arma empunhada pode ser usada para atacar numa luta do conjunto, com munição retirada da bolsa, o que um item faz enquanto vestido ou carregado conta nessa luta (veja Armaduras e efeitos de itens vestidos numa luta, abaixo), um item com um `use` é usado pelas próprias regras, numa luta e fora dela (veja Usar itens numa luta e Usar itens fora de uma luta, abaixo), e suas `currencies` são o dinheiro do grupo (veja Dinheiro, abaixo).
+Numa batalha Turn-based ou Tactical, cada um dos seus itens com um `use` faz ali o que diz, e um item sem ele não é oferecido (veja Itens nas batalhas Turn-based e Tactical, abaixo). Seja o que for que `native` diga, a ficha pode ler seus itens (abaixo), uma arma empunhada pode ser usada para atacar numa luta do conjunto, com munição retirada da bolsa, o que um item faz enquanto vestido ou carregado conta nessa luta (veja Armaduras e efeitos de itens vestidos numa luta, abaixo), um item com um `use` é usado pelas próprias regras, numa luta e fora dela (veja Usar itens numa luta e Usar itens fora de uma luta, abaixo), e suas `currencies` são o dinheiro do grupo (veja Dinheiro, abaixo).
 
 <a id="items-on-the-sheet"></a>
 
@@ -293,7 +293,7 @@ Cada linha contribui com palavras separadas por vírgula, sem espaços nas ponta
 
 ## Armas numa luta
 
-Um item pode ser uma arma (Capability API 1.55). Seu `attack` tem a forma das [linhas de ataque](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) de um bloco de combate, com valores no lugar de colunas, e uma [luta do conjunto](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) o oferece como ataque enquanto o item está vestido: empunhado nas mãos que ocupa e vinculado, quando se vincula. Uma arma guardada ou só carregada não oferece nenhum ataque. As linhas de ataque e as ações próprias das criaturas funcionam como antes. O machado de mão de Ember Roads:
+Um item pode ser uma arma (Capability API 1.55). Seu `attack` tem a forma das [linhas de ataque](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) de um bloco de combate, com valores no lugar de colunas, e uma [luta do conjunto](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) o oferece como ataque enquanto o item está vestido: empunhado nas mãos que ocupa e vinculado, quando se vincula. Uma arma guardada ou só carregada não oferece nenhum ataque, a menos que o `drawOnUse` do bloco `items` a inclua (Capability API 1.808, veja [Mecânicas de entradas de conjuntos de regras](ruleset-mechanics.md)); uma arma que se vincula ainda precisa estar vinculada. As linhas de ataque e as ações próprias das criaturas são oferecidas ao lado dele. O machado de mão de Ember Roads:
 
 ```json
 "attack": {
@@ -364,7 +364,7 @@ Depois que quem a empunha atacou neste turno com uma arma marcada `offHand`, cad
 
 - `floor`: o dano mínimo de um acerto, escrito diretamente ou lido de uma estatística numérica do item. O dano de uma luta de reserva depois da absorção, ou o dano de uma luta somada, é elevado a ele antes que uma resistência o reduza à metade, e o registro diz isso. Um golpe que gasta rola o número de iniciativa do atacante, e seu dano nunca é elevado ao mínimo.
 - `onHit`: até quatro das suas condições que o alvo recebe quando o dano que o golpe causou chegou a `atLeast`, por `rounds` dos turnos dele ou, sem isso, até que algo as remova. O dano é o que o atingiu depois da absorção e das resistências; um golpe que toma reduz a iniciativa em vez da saúde, então não impõe nenhuma condição. Uma entrada também pode ter `save: { "save": <save id>, "difficulty": n }`, que o alvo rola quando a condição seria imposta, com um sucesso evitando-a, e `saveEnds: { "save", "difficulty", "at": "turn-start" | "turn-end" | "damaged" }`, que a faz durar até que quem a porta passe nessa salvaguarda no início ou no fim de cada turno dele ou ao receber dano acima de zero (ela então não tem `rounds`). As duas contam como salvaguardas contra essa condição, e contra magia quando a arma é mágica (Capability API 1.169). A sword of wounding de 5e: `{ "condition": "wounded", "atLeast": 1, "saveEnds": { "save": "con_save", "difficulty": 15, "at": "turn-start" } }`.
-- `plus`: até três quantidades a mais em cada acerto, cada uma `{ "dice", "flat", "type", "save", "targetIs", "when" }` e rolada, tipada e resistida por conta própria (Capability API 1.169). `save` nomeia a própria `difficulty` e o próprio `onSuccess` (`half` ou `none`). `targetIs` só a causa a um alvo desses tipos ou tags de criatura (veja Tipos de criatura e testes de alvo em [Todas as chaves](ruleset-combat.md#every-key) na página de combate). `when: "critical"` só a causa num acerto crítico; os dados de qualquer cláusula são dobrados num acerto crítico, como os da arma. Uma javelin of lightning é `{ "dice": "4d6", "type": "lightning" }`; uma dragon slayer, `{ "dice": "3d6", "type": "slashing", "targetIs": { "types": ["dragon"] } }`; uma sword of sharpness, `{ "flat": 14, "type": "slashing", "when": "critical" }`. Uma previsão só conta uma cláusula contra um alvo que ela alcança, e nunca uma só de crítico. `when: "toggled"` só a causa enquanto o botão liga/desliga do item está ligado (Capability API 1.170; veja `toggle` abaixo).
+- `plus`: até três quantidades a mais em cada acerto, cada uma `{ "dice", "flat", "type", "save", "targetIs", "when" }` e rolada, tipada e resistida por conta própria (Capability API 1.169). `save` nomeia a própria `difficulty` e o próprio `onSuccess` (`half`, `none` ou, com a Capability API 1.855, `basic`). `targetIs` só a causa a um alvo desses tipos ou tags de criatura (veja Tipos de criatura e testes de alvo em [Todas as chaves](ruleset-combat.md#every-key) na página de combate). `when: "critical"` só a causa num acerto crítico; os dados de qualquer cláusula são dobrados num acerto crítico, como os da arma. Uma javelin of lightning é `{ "dice": "4d6", "type": "lightning" }`; uma dragon slayer, `{ "dice": "3d6", "type": "slashing", "targetIs": { "types": ["dragon"] } }`; uma sword of sharpness, `{ "flat": 14, "type": "slashing", "when": "critical" }`. Uma previsão só conta uma cláusula contra um alvo que ela alcança, e nunca uma só de crítico. `when: "toggled"` só a causa enquanto o botão liga/desliga do item está ligado (Capability API 1.170; veja `toggle` em [Um item](#an-item)).
 
 Os detalhes da arma e a linha do Game Master dizem tudo isso: `modes Volley (2 shots, -2 to hit, up to 2 targets)`, `off hand (Quick)`, `at least 1 on a hit before resistance`, `+3d6 slashing against Dragon` e `Marked for 2 rounds when a hit deals 2 or more`.
 
@@ -400,7 +400,7 @@ Uma luta conta cada item uma vez e usa o nome da pilha ("Widow's ring" ao lado d
 
 ## Usar itens numa luta
 
-Um item pode ser usado numa luta (Capability API 1.59), por exemplo, um emplastro, um tônico ou um sino. Seu `use` descreve o efeito de usá-lo, com as mesmas chaves do `mechanics` de uma entrada de catálogo (veja [O que um combate lê de `mechanics`](ruleset-combat.md#what-a-fight-reads-from-mechanics)): `kind` (`heal`, `attack`, `buff` ou `debuff`), `amount`, `damageType`, `plus`, `attackRoll`, `save`, `applies`, `temporary`, `range`, `area`, `targets`, `targetCount`, `friendlyFire` e, desde a Capability API 1.174, `concentration` e `zone`, com o `budget` que gasta, ou `free`. O emplastro de Ember Roads e o tônico de aquecimento e o sino da aurora de Gravewatch:
+Um item pode ser usado numa luta (Capability API 1.59), por exemplo, um emplastro, um tônico ou um sino. Seu `use` descreve o efeito de usá-lo, com as mesmas chaves do `mechanics` de uma entrada de catálogo (veja [O que um combate lê de `mechanics`](ruleset-combat.md#what-a-fight-reads-from-mechanics)): `kind` (`heal`, `attack`, `buff`, `debuff` ou, com a Capability API 1.181, `utility`), `amount`, `damageType`, `plus`, `attackRoll`, `save`, `applies`, `temporary`, `range`, `area`, `targets`, `targetCount`, `friendlyFire` e, desde a Capability API 1.174, `concentration` e `zone`, com o `budget` que gasta, ou `free`. O emplastro de Ember Roads e o tônico de aquecimento e o sino da aurora de Gravewatch:
 
 ```json
 "use": { "kind": "heal", "budget": "act", "range": 0, "targets": "ally", "amount": { "dice": "1d4", "flat": 1 }, "consumes": true }
@@ -424,13 +424,13 @@ Um item pode ser usado numa luta (Capability API 1.59), por exemplo, um emplastr
 "charges": { "max": 3 }
 ```
 
-- Um uso fica no menu da luta em **Items** (itens), com o nome do item ("Poultice"), seja qual for o nome da pilha. Um item que ocupa espaços ou se vincula é usado enquanto está vestido (e vinculado, quando se vincula), como o sino; qualquer outro, enquanto é carregado.
-- Um uso gasta um orçamento ou é `free`, e o próprio item é o único custo: `cost`, `perCostStep`, `check`, `concentration`, `reaction`, `scales`, `gives`, `standard` ou `rider` são para uma entrada de catálogo que uma ficha contém, e são recusados num uso.
+- Um uso fica no menu da luta em **Items** (itens), com o nome do item ("Poultice"), seja qual for o nome da pilha. Um item que ocupa espaços é usado enquanto está vestido (a menos que `drawOnUse` o inclua), e um que se vincula só enquanto está vinculado, como o sino; qualquer outro, enquanto é carregado.
+- Um uso gasta um orçamento ou é `free`, e o próprio item é o único custo: `cost`, `perCostStep`, `targetsPerCostStep`, `check`, `scales`, `summons`, `conjures`, `standard` ou `rider` são para uma entrada de catálogo que uma ficha contém, e são recusados num uso. Uma `reaction` precisa nomear o momento a que responde (Capability API 1.322).
 - `toHit`, num uso com `attackRoll`, é o que ele soma para acertar, como o `toHit` de uma arma o define (veja Armas numa luta): atributos, uma perícia, um bônus e, numa luta de reserva, um alvo por dado. Sem ele, a rolagem não soma nada.
-- `saveDifficulty`: o número contra o qual é rolada uma salvaguarda que ele pede (a sua própria, uma que termina uma condição que ele aplica ou a de uma cláusula sem `difficulty`), escrito diretamente ou lido de uma estatística numérica do item. Uma entrada numa ficha lê esse número da fonte do seu catálogo; um item não tem fonte, então diz o próprio número.
+- `saveDifficulty`: o número contra o qual é rolada uma salvaguarda que ele pede (a sua própria, uma que termina uma condição que ele aplica ou a de uma cláusula sem `difficulty`), escrito diretamente ou lido de uma estatística numérica do item. Uma entrada numa ficha lê esse número da fonte do seu catálogo; um item não tem fonte, então diz o próprio número ou o lê da ficha de quem o tem com `sheetDifficulty` (Capability API 1.269).
 - `consumes: true` tira um da pilha do item a cada uso, e o menu diz quantos restam. O último usado leva a pilha junto.
 - `restore` (Capability API 1.60) devolve parte de uma reserva de cada ficha que atinge, como uma bolsa de sangue devolve sangue: `{ "pool": "resolve", "amount": { "flat": 1 } }`, com `dice` e `flat` como num `amount`. Ele nomeia uma das suas reservas vivas, nunca a reserva de saúde (a saúde volta com uma cura), e fica num uso que ajuda, um `heal` ou um `buff`. Uma criatura não tem reservas, então não recebe nada. O registro diz isso ("Ada gets back 1 Resolve and now has 3 of 4."), e um membro do grupo jogado pelo Engine deixa em paz uma reserva cheia. O tônico de aquecimento de Gravewatch restaura um ponto de Resolve além da cura.
-- `charges` em um `use` gasta essa quantidade das `charges` do próprio item, cujo `max` é quantas ele comporta, de 1 a 100, escrito diretamente ou lido de uma estatística numérica do item (um item que dá a essa estatística menos de 1 é recusado, e um acima de 100 comporta 100). A contagem fica na pilha do item no inventário, então um sino tocado duas vezes numa luta tem uma carga restante na próxima, e um que ninguém tocou está cheio. Cargas pertencem a um único item, então um item que as tem tem `stack` 1. Um uso consome o item ou gasta cargas, nunca os dois, e as cargas de um item são sempre gastas pelo seu uso. Há mais duas chaves em `charges` (Capability API 1.61), como as do sino da aurora de Gravewatch:
+- `charges` em um `use` gasta essa quantidade das `charges` do próprio item, cujo `max` é quantas ele comporta, de 1 a 100, escrito diretamente ou lido de uma estatística numérica do item (um item que dá a essa estatística menos de 1 é recusado, e um acima de 100 comporta 100). A contagem fica na pilha do item no inventário, então um sino tocado duas vezes numa luta tem uma carga restante na próxima, e um que ninguém tocou está cheio. Cargas pertencem a um único item, então um item que as tem tem `stack` 1. Um uso consome o item ou gasta cargas, nunca os dois, e um item que tem cargas precisa gastá-las: pelo seu uso, pelos `modes`, `slay` ou `spends` da sua arma, ou pelo que ele absorve (`absorbs`) enquanto está vestido. Há mais duas chaves em `charges` (Capability API 1.61), como as do sino da aurora de Gravewatch:
 
   ```json
   "charges": { "max": 3, "recharge": { "rests": ["vigil"], "amount": "max" }, "breaksOn": { "die": 20, "atMost": 1 } }
@@ -449,16 +449,16 @@ O que uma luta consome e as cargas que deixa são gravados no inventário a cada
 
 <a id="items-in-turn-based-and-tactical-battles"></a>
 
-## Itens nas batalhas Turn-Based e Tactical
+## Itens nas batalhas Turn-based e Tactical
 
-Um conjunto que não resolve as próprias lutas usa as batalhas Turn-Based e Tactical do Game Mode, em que um modelo é consultado sobre o que os itens do inventário fazem quando uma luta começa. O modelo não tenta adivinhar os efeitos dos seus itens: cada item com um `use` faz o que seu `use` diz, com os próprios números do Engine. O modelo só é consultado sobre os itens que não são seus (e sobre nenhum, com `native: false`).
+Um conjunto que não resolve as próprias lutas usa as batalhas Turn-based e Tactical do Game mode, em que um modelo é consultado sobre o que os itens do inventário fazem quando uma luta começa. O modelo não tenta adivinhar os efeitos dos seus itens: cada item com um `use` faz o que seu `use` diz, com os próprios números do Engine. O modelo só é consultado sobre os itens que não são seus (e sobre nenhum, com `native: false`).
 
 - Um `heal` cura e um `attack` fere por uma fração da saúde máxima do alvo, a partir da média do seu `amount`: uma média de 7, o `1d8+3` de uma arma básica, é um pouco mais de um quinto dela, nunca menos de um vigésimo e no máximo tudo. Essa é a escala em que a ponte de combate lê os números de uma entrada de catálogo. O `damageType` é o elemento.
 - A primeira condição em `applies` entra como um status com o próprio nome, pelos seus `rounds` (2 sem eles), e um `buff` ou `debuff` é só esse status, que aumenta ou reduz a defesa como os próprios status do Engine fazem.
 - `targets` diz em quem ele é usado. Sem isso, uma cura ou uma melhoria vai para um aliado, e um ataque ou um enfraquecimento para um inimigo.
 - `consumes: true` tira um da pilha, e um uso sem isso deixa o item onde está.
 - Uma rolagem para acertar, uma salvaguarda, uma área, pontos temporários e uma reserva restaurada não funcionam nessas batalhas, assim como no `mechanics` de uma entrada de catálogo. A descrição do item no menu ainda os lista.
-- Um item que ocupa espaços só é usado enquanto está vestido, e um que se vincula só enquanto está vinculado, como numa luta do conjunto. Um item consumido é tirado do que está vestido, nunca de um sobressalente na bolsa.
+- Um item que ocupa espaços só é usado enquanto está vestido (a menos que `drawOnUse` o inclua), e um que se vincula só enquanto está vinculado, como numa luta do conjunto. Um item consumido é tirado do que está vestido, nunca de um sobressalente na bolsa.
 - Um item cujo uso gasta `charges` é oferecido enquanto resta um uso, e o menu Items conta seus usos. Cada uso gasta as cargas da pilha do item, primeiro a do próprio jogador, e o último gasto rola seu `breaksOn`: quebrado, o item some da bolsa, e o diário o conta como perdido.
 - Um item que pede um teste antes (`gate`) tem esse teste rolado no servidor quando um membro do grupo o usa, com a ficha desse membro e o que ele veste (um companheiro sem card próprio rola numa ficha em branco, e só a unidade do próprio jogador recorre ao card do jogador), como o botão Use o rola, e pulado quando `unless` vale. Se falhar, o item é gasto (ou suas cargas são) e não faz nada, e o registro diz isso: "Ada rolls Ward to use Page of the vigil litany: 0 against 2, failed, and it is used up for nothing."
 - Um item sem `use` não é oferecido nessas batalhas, nem uma cura sem `amount`.
@@ -467,7 +467,7 @@ O Engine calcula sozinho o efeito de cada item, então o que a tela envia nunca 
 
 ## Loot
 
-Uma luta vencida deixa loot em toda partida do Game Mode, uma vez, nas bolsas do grupo. Sem conjunto de regras, ele vem das tabelas próprias do Game Mode (mais itens, e mais raros, numa partida mais difícil), e o mesmo acontece num conjunto que não declara tabelas de loot e deixa `native` ativado. Um conjunto que declara tabelas de loot deixa cair os próprios itens no lugar, e um com `native: false` e sem tabelas não deixa cair nada.
+Uma luta vencida deixa loot em toda partida do Game mode, uma vez, nas bolsas do grupo (uma batalha **Narrated** (narrada) não deixa nenhum). Sem conjunto de regras, ele vem das tabelas próprias do Game mode (mais itens, e mais raros, numa partida mais difícil), e o mesmo acontece num conjunto que não declara tabelas de loot e deixa `native` ativado. Um conjunto que declara tabelas de loot deixa cair os próprios itens no lugar, e um com `native: false` e sem tabelas não deixa cair nada.
 
 `lootTables` no bloco `items` (Capability API 1.63) as lista, como fazem os bens funerários de Gravewatch:
 
@@ -498,7 +498,7 @@ Uma luta vencida deixa loot em toda partida do Game Mode, uma vez, nas bolsas do
 
 ## Coleta e receitas
 
-O mapa do mundo do Game Mode vai receber pontos de coleta (ervas, minério, madeira, materiais reaproveitáveis e pontos de pesca) e uma forma de o grupo fazer coisas num acampamento em campo ou na oficina de uma cidade, sem consultar o modelo a cada ação. Isso é um trabalho separado, planejado: a Capability API 1.870 adiciona as declarações que ele lerá, `gathering` e `recipes` no bloco `items`, para que as partidas do seu conjunto de regras possam usar seus próprios itens ali. Até que o mapa do mundo as leia, elas são verificadas na importação e nada mais as usa:
+O mapa do mundo do Game mode vai receber pontos de coleta (ervas, minério, madeira, materiais reaproveitáveis e pontos de pesca) e uma forma de o grupo fazer coisas num acampamento em campo ou na oficina de uma cidade, sem consultar o modelo a cada ação. Isso é um trabalho separado, planejado: a Capability API 1.870 adiciona as declarações que ele lerá, `gathering` e `recipes` no bloco `items`, para que as partidas do seu conjunto de regras possam usar seus próprios itens ali. Até que o mapa do mundo as leia, elas são verificadas na importação e nada mais as usa:
 
 ```json
 "gathering": [
@@ -517,7 +517,7 @@ O mapa do mundo do Game Mode vai receber pontos de coleta (ervas, minério, made
 ]
 ```
 
-- Uma linha de coleta nomeia uma das suas `lootTables`, os terrenos aos quais ela se aplica com `habitats` (os nomes de terrenos do mapa do mundo: `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`, `underground`, `urban`, os mesmos nomes que os `habitats` de uma criatura usam) e, opcionalmente, os tipos de ponto com `kinds` (`herb`, `ore`, `timber`, `salvage`, `fish`). Quando o mapa do mundo passar a lê-las, um ponto usará a primeira linha que se aplica a ele e rolará essa tabela, então pesos, quantidades e dados funcionarão como no loot, e um ponto ao qual nenhuma linha se aplica dará os itens simples próprios do Game Mode.
+- Uma linha de coleta nomeia uma das suas `lootTables`, os terrenos aos quais ela se aplica com `habitats` (os nomes de terrenos do mapa do mundo: `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`, `underground`, `urban`, os mesmos nomes que os `habitats` de uma criatura usam) e, opcionalmente, os tipos de ponto com `kinds` (`herb`, `ore`, `timber`, `salvage`, `fish`). Quando o mapa do mundo passar a lê-las, um ponto usará a primeira linha que se aplica a ele e rolará essa tabela, então pesos, quantidades e dados funcionarão como no loot, e um ponto ao qual nenhuma linha se aplica dará os itens simples próprios do Game mode.
 - Uma receita tem um `id`, um `label` opcional, uma `station` (`camp` ou `workshop`), até seis `inputs` e um `output`, cada um dos seus itens como `<catalog>/<entry>` com um `count` (1 por padrão), e, opcionalmente, os `minutes` de jogo que ela leva.
 - O que uma coisa coletada ou feita faz é o `use` do próprio item (veja **Usar itens fora de uma luta**). Uma raiz crua que faz mal a quem a come e o tônico preparado com ela que aquece e cura são dois itens: o `use` da raiz fere ou impõe uma condição, o do tônico cura.
 
@@ -527,7 +527,7 @@ O Engine recusa uma linha cuja tabela você não declara, um item de receita que
 
 ## Suprimentos
 
-Alguns jogos exigem que o grupo controle o estoque de rações, tochas e forragem. Capability API 1.873 adiciona `supplies` ao bloco `items`: quais dos seus itens o grupo consome fora das cidades, com que rapidez e o que acontece quando acabam. Assim como a coleta e as receitas, eles são para o mapa do mundo do Game Mode, que é um trabalho separado e planejado. Até que ele os leia, eles são verificados na importação e nada mais os usa:
+Alguns jogos exigem que o grupo controle o estoque de rações, tochas e forragem. Capability API 1.873 adiciona `supplies` ao bloco `items`: quais dos seus itens o grupo consome fora das cidades, com que rapidez e o que acontece quando acabam. Assim como a coleta e as receitas, eles são para o mapa do mundo do Game mode, que é um trabalho separado e planejado. Até que ele os leia, eles são verificados na importação e nada mais os usa:
 
 ```json
 "supplies": [
@@ -579,7 +579,7 @@ Suas `currencies` são o dinheiro do grupo. Cada moeda é um item nas bolsas, em
 
 ## Equipamento inicial
 
-`items.startingGear` (Capability API 1.78) lista o equipamento que um personagem pode colocar na bolsa no início: o kit de uma classe, o de um antecedente, o de uma vocação. Ele nunca é dado sozinho. O inventário mostra uma linha **Starting gear** (equipamento inicial), e o jogador escolhe um equipamento, uma opção para cada uma das escolhas dele e um item de cada lista, e então o coloca na bolsa do jogador ou na de um membro do grupo. O equipamento ao qual a ficha do personagem atende com `fits` é listado primeiro, depois o equipamento sem `fits` (para qualquer personagem, como o de um antecedente); todo equipamento é oferecido, porque o conceito de um personagem cabe ao jogador e ao Game Master combinarem.
+`items.startingGear` (Capability API 1.78) lista o equipamento que um personagem pode colocar na bolsa no início: o kit de uma classe, o de um antecedente, o de uma vocação. Ele nunca é dado sozinho. O inventário mostra uma linha **Starting gear** (equipamento inicial), e o jogador escolhe um equipamento, uma opção para cada uma das escolhas dele e um item de cada lista, e então o coloca na bolsa do jogador ou na de um membro do grupo. O equipamento ao qual a ficha do personagem atende com `fits` é listado primeiro, depois o equipamento sem `fits` (para qualquer personagem, como o de um antecedente); todo equipamento é oferecido, a menos que a etapa de equipamento inicial do construtor seja `strict` (veja [Tipos de etapa](ruleset-character-builder.md#step-kinds)), porque o conceito de um personagem cabe ao jogador e ao Game Master combinarem.
 
 ```json
 "startingGear": [
@@ -611,8 +611,8 @@ Suas `currencies` são o dinheiro do grupo. Cada moeda é um item nas bolsas, em
 - Uma linha é um dos itens do conjunto (`item`), moedas (`coins`, um ID de moeda), um item que o jogador escolhe de uma lista fixa (`oneOf`, de 2 a 48 itens) ou um item simples pelo nome (`name`, onde `freeform` permite itens simples; sujeito às regras de um rótulo, então sem colchetes, `{{` nem quebras de linha). `count` vai de 1 a 999; `equip: true` veste um item quando ele é pego, onde houver espaços livres, então a armadura conta desde o início.
 - `choices` são de 0 a 8, cada uma com 2 a 6 opções com as próprias linhas.
 - `group`: um personagem pega equipamento de cada grupo uma vez (por exemplo, um kit de classe e um de antecedente). Pegar o mesmo grupo de novo é uma escolha que o jogador faz na caixa de diálogo, e se soma ao que já está na bolsa. Um equipamento sem grupo é um grupo próprio, nunca igual a um grupo de mesmo nome.
-- `fits` lê a ficha sem o estado vivo, como faz a carga. Ele só afeta a ordem da lista.
-- Pegar é tudo ou nada: um equipamento pesado demais para quem vai levá-lo é recusado por inteiro, e a caixa de diálogo diz quanto ele pesa em relação ao que a pessoa ainda consegue carregar. Um item que uma camada tira da partida fica de fora e é nomeado, assim como uma lista cujos itens ela tira todos; moedas de um tipo que uma camada retira são pagas na maior moeda restante de mesmo valor, e a caixa de diálogo as mostra assim. Se não sobrar nada de um equipamento, ele é recusado, para que nunca seja marcado como pego quando o personagem não recebeu nada. Um serviço nunca é oferecido numa lista.
+- `fits` lê a ficha sem o estado vivo, como faz a carga. Ele só afeta a ordem da lista, a menos que a etapa de equipamento inicial do construtor seja `strict`.
+- Pegar é tudo ou nada: um equipamento pesado demais para quem vai levá-lo é recusado por inteiro (a menos que o jogador ative **Free edit** (edição livre), que uma etapa de equipamento inicial `strict` oferece), e a caixa de diálogo diz quanto ele pesa em relação ao que a pessoa ainda consegue carregar. Um item que uma camada tira da partida fica de fora e é nomeado, assim como uma lista cujos itens ela tira todos; moedas de um tipo que uma camada retira são pagas na maior moeda restante de mesmo valor, e a caixa de diálogo as mostra assim. Se não sobrar nada de um equipamento, ele é recusado, para que nunca seja marcado como pego quando o personagem não recebeu nada. Um serviço nunca é oferecido numa lista.
 - A importação verifica todo item (inclusive o de um catálogo num arquivo próprio, quando o pacote é instalado ou o arquivo de pacote é importado), moeda, item simples e referência de `fits`, recusa um serviço e recusa uma contagem que precisaria de mais pilhas do que uma bolsa aceita de uma vez.
 
 <a id="markets"></a>
@@ -710,7 +710,7 @@ A Capability API 1.79 permite que um item seja arriscado ou uma falsificação, 
 - **Uma falsificação na bolsa** aparece como o item pelo qual se passa em todo lugar em que o jogador olha (a bolsa, o diário, as notificações, as lutas) e mantém o que realmente é. O bloco de inventário do Game Master a marca como `(FAKE: really <name>)` e pede que ele continue chamando-a pelo nome com que ela aparece.
 - **Descoberta**: `[inventory: action="reveal" item="Bag of Holding" who="Ada"]`, vinculá-la (a sintonia revela uma maldição), usá-la (acontece o que ela realmente faz; quando isso é algo que as regras não calculam, o Game Master o narra) ou vendê-la a um comprador honesto, que diz o que ela realmente é e paga o que isso vale (o próprio `cost` dela), ou recusa, quando ela não tem custo. Um comprador desonesto aceita uma falsificação pelo que ela parece. A partir daí, ela é o seu item verdadeiro.
 - **Vestida ou carregada**: uma falsificação faz na ficha do personagem o que realmente faz (seus efeitos `worn` ou `carried` e suas estatísticas). A primeira mudança no inventário depois da qual a ficha mostra um número, ou o que um teste soma, que o item pelo qual ela se passa não mostraria a desmascara, e o diário e a tela dizem o que ela era. Uma diferença que só uma luta lê (uma resistência) não a desmascara, nem uma mudança só na ficha até a próxima mudança no inventário. Numa luta, uma arma falsa vestida ainda ataca como a arma pela qual se passa.
-- No modo de confiança de um só jogador, o Peek Prompt mostra a visão do Game Master, inclusive a verdade.
+- No modo de confiança de um só jogador, o Peek prompt mostra a visão do Game Master, inclusive a verdade.
 
 <a id="spotting-fakes"></a>
 
@@ -765,7 +765,7 @@ O mesmo `use` funciona fora de uma luta (Capability API 1.60 para `restore`; o r
 
 - Uma cura devolve saúde: a quantidade numa reserva de saúde ou numa trilha de saúde simples, ou uma marca limpa numa trilha de ferimentos, como faz uma cura numa luta. Pontos `temporary` vão para uma reserva de saúde, `restore` devolve sua reserva, e cada condição em `applies` é adicionada e permanece até que algo a remova.
 - Um uso que fere, ou que mira o outro lado (`kind` `attack` ou `debuff`, ou `targets` `enemy`), não afeta ninguém, porque fora de uma luta não há ninguém no tabuleiro para atingir. O item ainda é usado, e o Game Master é informado do que ele faz, para narrar.
-- Ele tira um da pilha ou gasta suas cargas exatamente como numa luta, e um item sem nada restante, ou um que ocupa um espaço ou se vincula e não está vestido, é recusado e não muda nada. A ficha e a bolsa são gravadas juntas.
+- Ele tira um da pilha ou gasta suas cargas exatamente como numa luta, e um item sem nada restante, um que ocupa um espaço e não está vestido (a menos que `drawOnUse` o inclua) ou um que se vincula e não está vinculado é recusado e não muda nada. A ficha e a bolsa são gravadas juntas.
 - Um `gate` é rolado primeiro, como um teste: os dados do próprio conjunto com o número da ficha, a penalidade de ferimentos de quem usa e o que suas condições e itens vestidos ou carregados fazem com esse teste. Se o teste falhar, o item é consumido sem efeito, e a linha diz isso ("Ada uses Page of the vigil litany: Ward check 1 against 2, failed; it is used up for nothing. 1 left.").
 
 O resultado é informado numa linha: "Juno uses Poultice: heals 4 (Grit 6/11). 1 left." O botão Use envia isso ao Game Master num bloco `[item_used]` depois de "I use my Poultice.", que o chat mostra como um selo; a tag do próprio Game Master é respondida com ele, medida a partir de onde o turno começou como suas outras tags, então uma resposta regenerada nunca usa um item duas vezes. Para um item sem `use`, ou numa partida sem conjunto de regras, o botão só envia uma mensagem: "I use my rope."

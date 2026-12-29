@@ -1,6 +1,6 @@
 # Discord-Nachrichten-Mirror
 
-Der Discord-Nachrichten-Mirror kopiert deine Chat-Nachrichten in einen Discord-Kanal, während du chattest. Das klappt in Conversation, Roleplay und Game Mode.
+Der Discord-Nachrichten-Mirror kopiert deine Chat-Nachrichten in einen Discord-Kanal, während du chattest. Das klappt in Conversation, Roleplay und Game mode.
 
 Er leitet nur in eine Richtung weiter. Marinara schickt Nachrichten hinaus, und Discord kann nichts zurückschicken. Ein Zwei-Wege-Bot ist das also nicht. Der Mirror nutzt einen Discord-Webhook, eine spezielle URL, über die eine App Nachrichten in einen Discord-Kanal schreiben darf. Der Mirror gilt pro Chat. Jeder Chat hat seine eigene Webhook-URL, und alle anderen Chats bleiben aus, bis du auch dort jeweils eine URL einfügst.
 
@@ -22,25 +22,25 @@ Behandle diese URL vertraulich. Wer sie hat, kann in deinen Discord-Kanal schrei
 
 ## Den Mirror einschalten
 
-Das Feld für den Webhook steckt in den Einstellungen des jeweiligen Chats, im Bereich **Connected Chats** (verknüpfte Chats). Es ist mit **Discord Mirror** beschriftet, sein Platzhalter lautet `https://discord.com/api/webhooks/...`.
+Das Feld für den Webhook steckt in den Einstellungen des jeweiligen Chats, im Bereich **Connected chats** (verknüpfte Chats). Es ist mit **Discord mirror** beschriftet, sein Platzhalter lautet `https://discord.com/api/webhooks/...`.
 
 1. Öffne den Chat, den du spiegeln willst.
-2. Öffne **Chat Settings** (Chat-Einstellungen).
-3. Suche den Bereich **Connected Chats**.
+2. Öffne **Chat settings** (Chat-Einstellungen).
+3. Suche den Bereich **Connected chats**.
 4. Füge die Webhook-URL in das Eingabefeld weiter unten in diesem Bereich ein.
 
-Damit ist der Mirror für diesen Chat an. Zum Ausschalten leerst du das Feld.
+Damit ist der Mirror für diesen Chat an. Eine gespeicherte URL erscheint nicht wieder im Feld. Zum Ausschalten klickst du unter dem Feld auf **Remove saved webhook** (Gespeicherten Webhook entfernen).
 
 Wenn es nicht funktioniert hat: Ist die URL kein gültiger Discord-Webhook, erscheint unter dem Feld der rote Text „Invalid webhook URL format“. Korrigiere die URL, dann wird der Mirror gespeichert. Marinara prüft die URL beim Speichern noch einmal auf dem Server.
 
-Die Webhook-URL bleibt in dieser Marinara-Installation. Chat-Exporte, exportierte Einstellungsprofile und Dateien aus **Export Profile** (Profil exportieren) lassen sie weg, und der Import dieser Dateien schaltet nie einen Mirror ein. Um einen Chat zu spiegeln, den du in eine andere Installation umgezogen hast, füge die URL dort erneut ein. Ein Einstellungsprofil, das du in dieser Installation gespeichert hast, setzt deinen Mirror beim Anwenden weiterhin.
+Die Webhook-URL bleibt in dieser Marinara-Installation. Chat-Exporte, exportierte Einstellungsprofile und Dateien aus **Export profile** (Profil exportieren) lassen sie weg, und der Import dieser Dateien schaltet nie einen Mirror ein. Um einen Chat zu spiegeln, den du in eine andere Installation umgezogen hast, füge die URL dort erneut ein. Ein Einstellungsprofil, das du in dieser Installation gespeichert hast, setzt deinen Mirror beim Anwenden weiterhin.
 
 ## Was gesendet wird
 
 Marinara spiegelt deine Nachrichten und die KI-Antworten, sobald sie entstehen.
 
 - Absendername: Deine Nachrichten laufen unter dem Namen deiner aktiven Persona, die der KI unter dem Charakternamen.
-- Im Game Mode gehen Züge von Partymitgliedern oder NPCs (Nicht-Spieler-Charakteren) unter dem Namen „Party“ raus. Die Erzählung läuft unter „Narrator“. Nutzt dein Spiel die Option **Character GM**, erscheinen die Antworten des Game Masters stattdessen unter dem Namen dieses Charakters.
+- Im Game mode gehen Züge von Partymitgliedern oder NPCs (Nicht-Spieler-Charakteren) unter dem Namen „Party“ raus. Die Erzählung läuft unter „Narrator“. Nutzt dein Spiel die Option **Character GM**, erscheinen die Antworten des Game Masters stattdessen unter dem Namen dieses Charakters.
 - Bilder werden nicht mitgeschickt. Discord zeigt nur den Absendernamen und den Text.
 - Lange Nachrichten: Discord begrenzt jede Nachricht auf 2.000 Zeichen. Eine Nachricht mit mehr als 1.997 Zeichen wird gekürzt, und die gespiegelte Kopie endet dann mit „...“.
 - Erwähnungen wie @everyone oder @here im Text lösen in deinem Discord-Kanal keine Benachrichtigung aus.

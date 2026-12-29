@@ -13,7 +13,7 @@ Antes de começar, instale um servidor de modelo, inicie esse servidor e carregu
 3. Confira **Server address** (endereço do servidor). Nos quatro servidores citados, ele já vem preenchido. Para outro servidor, digite o endereço dele. Veja a tabela abaixo. Um endereço completo de chat terminado em `/chat/completions` também funciona. Marinara usa a parte antes dele.
 4. Deixe **API key (optional)** (chave de API, opcional) vazio. A maioria dos servidores locais não precisa de chave. Para dar um nome à conta, digite um **Name (optional)** (nome, opcional).
 5. Clique em **Connect** (conectar). Marinara testa o endereço. **Connected** quer dizer que ele alcançou o servidor.
-6. O que acontece depois depende de você já ter um modelo Main. Se não tem, ou se abriu o Add em um chat novo, a janela mostra os modelos que o servidor informa. Escolha um, ou digite o ID de um modelo em **Search or enter model ID…** (buscar ou digitar o ID do modelo), e clique em **Done** (concluir). Se você já tem um modelo Main, a janela fecha e uma mensagem diz que a conta foi adicionada. Depois clique em **⋯** na conta e escolha **Add model** (adicionar modelo).
+6. Em **Found in … — use it for:**, marque as tarefas que o seu servidor deve fazer, como **Main** (principal, escreve as respostas dos seus chats), e clique em **Done** (concluir). Ou clique em **Skip** (pular) para manter a conta sem dar uma tarefa a ela. Quando você abre o Add em um chat novo, a janela mostra em vez disso os modelos que o servidor informa: escolha um, ou digite o ID de um modelo em **Search or enter model ID…** (buscar ou digitar o ID do modelo). Para adicionar mais modelos, clique em **⋯** na conta e escolha **Add model** (adicionar modelo).
 
 O painel agora mostra a conta. Teste a conta antes de depender dela (veja [Teste a conexão](#test-the-connection)).
 
@@ -46,7 +46,7 @@ A porta é o canal numerado que o servidor usa no seu computador. `localhost` qu
 | KoboldCpp | `http://localhost:5001/v1` |
 | llama.cpp | `http://localhost:8080/v1` |
 
-Em **Edit model** (editar modelo), o campo de endereço avisa: "Only use URLs from providers you trust. A malicious endpoint could intercept your messages and API keys." Informe apenas um endereço que você mesmo configurou ou em que confia plenamente.
+Informe apenas um endereço que você mesmo configurou ou em que confia plenamente. Um servidor malicioso poderia interceptar as suas mensagens e chaves de API.
 
 No Windows, um servidor em execução ainda pode ficar bloqueado. Se Marinara não o detecta, o Firewall do Windows Defender pode estar bloqueando o servidor. Abra **Windows Security → Firewall & network protection → Allow an app through firewall** (Segurança do Windows → Firewall e proteção de rede → Permitir um aplicativo pelo firewall) e adicione o Node.js ou o programa do seu servidor.
 
@@ -54,13 +54,13 @@ No Windows, um servidor em execução ainda pode ficar bloqueado. Se Marinara n�
 
 ## Teste a conexão
 
-O **Connect** já verificou o endereço. O editor de modelo tem o cartão **Provider tests** (testes do provedor) para uma segunda verificação.
+O **Connect** já verificou o endereço. Você pode testá-lo de novo, e testar também o próprio modelo.
 
-1. Clique no seu modelo no painel **Connections**. O editor de modelo abre.
-2. Clique em **Test provider** (testar provedor). Ele verifica se o endereço está acessível e mostra quanto tempo levou.
-3. Escolha um modelo, se ainda não escolheu, e clique em **Send test message** (enviar mensagem de teste). Ele envia uma mensagem curta e mostra a resposta.
+1. No painel **Connections**, clique em **⋯** na conta e escolha **Test** (testar). Ele verifica se o endereço está acessível e mostra quanto tempo levou.
+2. Clique no seu modelo no painel. O editor de modelo abre.
+3. No cartão **Provider tests** (testes do provedor), clique em **Send test message** (enviar mensagem de teste). Ele envia uma mensagem curta e mostra a resposta.
 
-Se os dois passarem, abra um chat e escolha a conta em **Model for this chat** (modelo para este chat). Veja [Como escolher um modelo para um chat](connecting-to-a-provider.md#choosing-a-model-for-one-chat).
+Se os dois passarem, abra um chat e escolha o modelo em **Model for this chat** (modelo para este chat). Veja [Como escolher um modelo para um chat](connecting-to-a-provider.md#choosing-a-model-for-one-chat).
 
 Se um teste falhar, confira se o servidor está rodando com um modelo carregado e se o endereço e a porta batem exatamente. Para um servidor em outro computador, confira os passos abaixo.
 
@@ -90,13 +90,13 @@ O mesmo modelo pode responder às perguntas de decisão, como as verificações 
 
 ## As requisições seguem a ordem das tarefas
 
-Uma conexão Custom com um servidor no seu próprio computador ou na rede de casa recebe duas requisições por vez do Marinara, na ordem das tarefas: agentes que rodam antes da resposta, depois a resposta, depois agentes que rodam em paralelo ou após ela e, por fim, todo o resto. Uma das duas vagas fica reservada para a resposta, para que um tracker ou um auxiliar de memória nunca faça a resposta esperar atrás dele.
+Uma conta **OpenAI-compatible** de um servidor no seu próprio computador ou na rede de casa recebe duas requisições por vez do Marinara, na ordem das tarefas: agentes que rodam antes da resposta, depois a resposta, depois agentes que rodam em paralelo ou após ela e, por fim, todo o resto. Uma das duas vagas fica reservada para a resposta, para que um tracker ou um auxiliar de memória nunca faça a resposta esperar atrás dele.
 
-Se o seu servidor roda um número diferente de requisições ao mesmo tempo (por exemplo, `OLLAMA_NUM_PARALLEL` no Ollama, ou a configuração de paralelismo no LM Studio ou KoboldCpp), abra **Edit account** (editar conta) → **More options** (mais opções) e defina **Parallel requests** (requisições paralelas) com o mesmo número. Com duas ou mais, os trackers e as tarefas em segundo plano deixam uma vaga livre para a resposta. Com 1, Marinara envia uma requisição por vez, então uma resposta pode esperar até que um tracker em execução termine.
+Se o seu servidor roda um número diferente de requisições ao mesmo tempo (por exemplo, `OLLAMA_NUM_PARALLEL` no Ollama, ou a configuração de paralelismo no LM Studio ou KoboldCpp), abra **Edit account** (editar conta) → **More options** (mais opções) e defina **Parallel requests** (requisições paralelas) com o mesmo número. Com duas ou mais, os trackers e as tarefas em segundo plano deixam uma vaga livre para a resposta. Com 1, Marinara envia uma requisição por vez, então uma resposta pode esperar até que um tracker em execução termine. Uma conta de um serviço conhecido, como a OpenAI, que passa por um proxy no seu computador não tem limite até você definir um aqui.
 
 ## O botão Treat as local/custom endpoint
 
-Em **Edit model**, um botão liga/desliga chamado **Treat as local/custom endpoint** (tratar como endpoint local ou personalizado) fica em **Local / custom endpoint**. Ele vem desativado por padrão. Esse botão só aparece em modelos antigos que não estão ligados a uma conta. Os modelos que você adiciona agora nunca o mostram.
+Em **Edit model** (editar modelo), um botão liga/desliga chamado **Treat as local/custom endpoint** (tratar como endpoint local ou personalizado) fica em **Local / custom endpoint**. Ele vem desativado por padrão. Esse botão só aparece em modelos antigos que não estão ligados a uma conta. Os modelos que você adiciona agora nunca o mostram.
 
 Ative para um proxy ou um servidor auto-hospedado que não é um serviço conhecido. Ele faz Marinara sempre tentar as chamadas de ferramenta e permite que a Professor Mari use um método de ferramenta reserva (um protocolo de ferramentas em JSON) em vez de depender só das chamadas de ferramenta nativas. Ative se a Professor Mari parar depois de usar uma ferramenta, ou se o seu servidor diz ser compatível com a OpenAI mas não lida bem com chamadas de ferramenta. Se o seu modelo funciona sem ele, deixe desativado.
 

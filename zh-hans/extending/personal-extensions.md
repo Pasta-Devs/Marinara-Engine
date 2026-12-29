@@ -6,30 +6,30 @@
 
 | 名称 | 含义 |
 | --- | --- |
-| Personal Extension(个人扩展) | Professor Mari 为你写的扩展。它以草稿形式出现在 **Settings → Addons**(设置 → 插件) 下。 |
-| External Extension(外部扩展) | 别人写的扩展，或者你自己写的扩展。它需要完成[允许第三方导入](#allow-third-party-imports)中的额外步骤。 |
-| Browser Extension(浏览器扩展) | 在你的浏览器里的沙箱中运行。默认情况下是安全的。 |
-| Server Extension(服务器扩展) | 在运行 Marinara 的那台电脑上运行，处于操作系统沙箱之中。需要受支持的平台。 |
+| Personal extension(个人扩展) | Professor Mari 为你写的扩展。它以草稿形式出现在 **Settings → Addons**(设置 → 插件) 下。 |
+| External extension(外部扩展) | 别人写的扩展，或者你自己写的扩展。它需要完成[允许第三方导入](#allow-third-party-imports)中的额外步骤。 |
+| Browser extension(浏览器扩展) | 在你的浏览器里的沙箱中运行。默认情况下是安全的。 |
+| Server extension(服务器扩展) | 在运行 Marinara 的那台电脑上运行，处于操作系统沙箱之中。需要受支持的平台。 |
 | Full page access(整页访问) | 一项会去掉沙箱的权限。只用于你完全信任的代码。 |
 
 ## 安装别人分享的扩展
 
 开始之前，先完成[允许第三方导入](#allow-third-party-imports)中的两个步骤。不完成这两步，导入按钮就不会显示。
 
-1. 打开 **Settings → Addons**。在 **External Extensions**(外部扩展) 下，导入 `.zip`、`.json`、`.css` 或 `.js` 文件时选择 **Import Extension File**(导入扩展文件)，导入文件夹时选择 **Import Extension Folder**(导入扩展文件夹)。
+1. 打开 **Settings → Addons**。在 **External extensions**(外部扩展) 下，导入 `.zip`、`.json`、`.css` 或 `.js` 文件时选择 **Import extension file**(导入扩展文件)，导入文件夹时选择 **Import extension folder**(导入扩展文件夹)。
 2. 打开新的草稿。它处于禁用状态，并显示自己的代码和一个哈希值。哈希值是这段确切代码的简短指纹（Marinara 使用 SHA-256）。
 3. 阅读代码和 **Requested access**(申请的权限) 列表。
-4. 只有在你认可这个确切版本时，才选择 **Review and Run**(审查并运行)。之后扩展会显示为已启用。
+4. 只有在你认可这个确切版本时，才选择 **Enable**(启用)，再选择 **Run exact code**(运行此准确代码)。之后扩展会显示为已启用。
 
-如果没有成功：如果导入按钮不见了，说明那两个步骤中有一步还没完成。修改 `.env` 之后，记得重启 Marinara。
+如果没有成功：如果导入按钮不见了，说明那两个步骤中有一步还没完成。
 
 ## 审查 Professor Mari 写的扩展
 
 开始之前，先请 [Professor Mari](../home/professor-mari.md) 创建一个扩展。她可以保存代码，但不能批准或启用它。这个区块没有 New Draft(新建草稿) 按钮，也没有导入控件。
 
-1. 打开 **Settings → Addons → Personal Extensions**(设置 → 插件 → 个人扩展)。没有草稿时，这里显示：“Ask Professor Mari to create an extension.”
+1. 打开 **Settings → Addons → Personal extensions**(设置 → 插件 → 个人扩展)。没有草稿时，这里显示：“Ask Professor Mari to create an extension.”
 2. 打开草稿并阅读代码。核对哈希值和 **Requested access** 列表。
-3. 只有在你认可这个确切版本时，才选择 **Review and Run**。
+3. 只有在你认可这个确切版本时，才选择 **Enable**，再选择 **Run exact code**。
 
 每份草稿一开始都是禁用状态。任何代码修改、权限变更或恢复的修订版本，都会让扩展禁用，需要重新批准。
 
@@ -77,12 +77,12 @@ Windows 和 Android 上没有受支持的进程沙箱，所以服务器扩展不
 
 第三方导入默认是锁定并隐藏的，因为它们会运行别人写的代码。解锁它需要两步。第一步是服务器管理者的许可，第二步是你表示接受：
 
-1. 在运行 Marinara 的电脑上，在 `.env` 文件里设置 `ENABLE_EXTERNAL_EXTENSIONS=true`，然后重启 Marinara。参见[服务器配置参考](../CONFIGURATION.md)。
-2. 打开 **Settings → Advanced → Danger Zone**(设置 → 高级 → 危险区域)，滚动到数据删除控件下方，阅读警告，然后开启 **Allow third-party extension imports**(允许导入第三方扩展)。
+1. 在运行 Marinara 的电脑上，在 `.env` 文件里设置 `ENABLE_EXTERNAL_EXTENSIONS=true`，稍等片刻即可，无需重启 Marinara。参见[服务器配置参考](../CONFIGURATION.md)。
+2. 打开 **Settings → Advanced → Danger zone**(设置 → 高级 → 危险区域)，滚动到数据删除控件下方，阅读警告，然后开启 **Allow third-party extension imports**(允许导入第三方扩展)。
 
-> **注意：** 如果 Marinara 是在手机或平板上的 [Android 应用](../installation/android-app.md)或 [iPhone 和 iPad 应用](../installation/iphone-app.md)里运行的，这些步骤不起作用，开关会一直保持关闭。要使用别人写的扩展，请把应用连接到电脑上的 Marinara：打开 **Settings → Advanced → Engine in This App**(设置 → 高级 → 此应用中的 Engine)，然后点击 **Connect to another device**(连接到其他设备)。Professor Mari 在手机上为你写的 Browser Extension 可以运行。
+> **注意：** 如果 Marinara 是在手机或平板上的 [Android 应用](../installation/android-app.md)或 [iPhone 和 iPad 应用](../installation/iphone-app.md)里运行的，这些步骤不起作用，开关会一直保持关闭。要使用别人写的扩展，请把应用连接到电脑上的 Marinara：打开 **Settings → Advanced → Engine in this app**(设置 → 高级 → 此应用中的 Engine)，然后点击 **Connect to another device**(连接到其他设备)。Professor Mari 在手机上为你写的 Browser extension 可以运行。
 
-之后，**Settings → Addons** 里会显示 **External Extensions**，其中有文件和文件夹导入控件。支持的格式：
+之后，**Settings → Addons** 里会显示 **External extensions**，其中有文件和文件夹导入控件。支持的格式：
 
 - `.personal-extension.zip` 和兼容的 `.zip` 扩展包
 - `.json` 清单文件
@@ -104,7 +104,7 @@ Windows 和 Android 上没有受支持的进程沙箱，所以服务器扩展不
 
 关闭其中任何一步，都会禁用所有导入的扩展。重新开启不会让它们再次运行。如果某个整页扩展留下了改动，请刷新页面。
 
-如果没有成功：如果导入控件没有出现，请确认两步都已完成，并且你是在服务器电脑上操作，或者已经在 **Settings → Advanced → Admin Access**(设置 → 高级 → 管理员访问) 中保存了管理员密钥。
+如果没有成功：如果导入控件没有出现，请确认两步都已完成，并且你是在服务器电脑上操作，或者已经在 **Settings → Advanced → Server & updates → Admin access**(设置 → 高级 → 服务器与更新 → 管理员访问) 中保存了管理员密钥。
 
 <a id="export-revisions-and-recovery"></a>
 

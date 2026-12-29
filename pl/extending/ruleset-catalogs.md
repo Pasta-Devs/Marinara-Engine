@@ -1,6 +1,6 @@
 # Katalogi zestawu zasad
 
-Ta strona pomoże ci dołączyć do zestawu zasad gotowe wpisy (zaklęcia, ekwipunek, zdolności klasy), które edytor arkusza postaci oferuje w selektorze, dzięki czemu gracze nie muszą ręcznie wpisywać długich list. Opisuje nagłówek katalogu, wpisy, wartości aktualizowane przez zestaw zasad, polecenia arkusza postaci i polecenie użycia. Jest przeznaczona dla osób piszących zestawy zasad. Zanim zaczniesz, przeczytaj przewodnik [Pisanie zestawów zasad Game Mode](writing-rulesets.md).
+Ta strona pomoże ci dołączyć do zestawu zasad gotowe wpisy (zaklęcia, ekwipunek, zdolności klasy), które edytor arkusza postaci oferuje w selektorze, dzięki czemu gracze nie muszą ręcznie wpisywać długich list. Opisuje nagłówek katalogu, wpisy, wartości aktualizowane przez zestaw zasad, polecenia arkusza postaci i polecenie użycia. Jest przeznaczona dla osób piszących zestawy zasad. Zanim zaczniesz, przeczytaj przewodnik [Pisanie zestawów zasad Game mode](writing-rulesets.md).
 
 Wpisywanie długiej listy zaklęć lub tabeli ekwipunku wiersz po wierszu zajmuje dużo czasu. Katalog to nazwany zbiór gotowych wpisów dostarczany z zestawem. Edytor proponuje je w selektorze każdej zasilanej listy; wybór wypełnia wiersz.
 
@@ -28,8 +28,8 @@ Nagłówek trafia do `catalogs` na najwyższym poziomie pliku, obok `gm`.
 ```
 
 - `id` i `label`: ID przestrzega reguł identyfikatorów arkusza; etykieta nazywa selektor.
-- `holds`: `"rows"` (domyślnie), `"creatures"` lub `"items"`. Katalog stworzeń jest bestiariuszem używanym w walkach, a katalog przedmiotów wymienia rzeczy niesione przez drużynę. Żaden z nich nic nie zapisuje w arkuszu, nie deklaruje `feeds` i nie pojawia się w selektorze. Zobacz niżej [Stworzenia](ruleset-combat.md#creatures-a-bestiary-a-fight-reads) i [Przedmioty](ruleset-items.md).
-- `feeds`: od jednej do ośmiu list arkusza, do których mogą pisać wpisy katalogu. Wymagane dla katalogu wierszy, odrzucane dla katalogu stworzeń lub przedmiotów. Wpis nigdy nie zapisze do niewymienionej listy ani wartości niedozwolonej przez jej kolumny.
+- `holds`: `"rows"` (domyślnie), `"creatures"` lub `"items"`. Katalog stworzeń jest bestiariuszem używanym w walkach, a katalog przedmiotów wymienia rzeczy niesione przez drużynę. Żaden z nich nic nie zapisuje w arkuszu, nie deklaruje `feeds` i nie pojawia się w selektorze. Zobacz [Stworzenia](ruleset-combat.md#creatures-a-bestiary-a-fight-reads) i [Przedmioty](ruleset-items.md).
+- `feeds`: od jednej do ośmiu list arkusza, do których mogą pisać wpisy katalogu. Wymagane dla katalogu wierszy, chyba że jego wpisy mają tylko `grants` (zobacz [Co daje wybór](ruleset-character-builder.md#what-a-pick-gives)), odrzucane dla katalogu stworzeń lub przedmiotów. Wpis nigdy nie zapisze do niewymienionej listy ani wartości niedozwolonej przez jej kolumny.
 - `filters`: opcjonalne, do ośmiu. Pola zawężania listy w selektorze: `number`, wartość `text` lub `tags` (kilka słów). `startFrom` wskazuje pole arkusza, według którego wartości selektor filtruje listę po otwarciu, więc postać z Calling równym Tinker widzi najpierw wpisy Tinker.
 - `units`: opcjonalne. Znaczenie zasięgu lub wielkości obszaru w bloku `mechanics` wpisu w twoim systemie.
 - `entries`: same wpisy, do 2 000 (zobacz [Wpis](#an-entry)).
@@ -59,7 +59,7 @@ Nagłówek trafia do `catalogs` na najwyższym poziomie pliku, obok `gm`.
 - `label` i `summary`: to, co pokazuje selektor. Podsumowanie jest opcjonalne, jednoliniowe, do 300 znaków.
 - `filters`: wartości filtrów nagłówka. Filtr `number` przyjmuje liczbę, `text` jeden tekst, a `tags` listę tekstów.
 - `rows`: wiersze dodawane do arkusza po wybraniu wpisu, od jednego do sześciu. `list` należy do `feeds` katalogu, a kluczami `values` są ID kolumn tej listy.
-- `creature`: przeciwnik zamiast wierszy, w katalogu, którego `holds` wskazuje stworzenia. Wpis ma dokładnie jedno z `rows` lub `creature`; stworzenie nie ma `mechanics`, bo opisuje działanie we własnych akcjach.
+- `creature`: przeciwnik zamiast wierszy, w katalogu, którego `holds` wskazuje stworzenia, lub `item`: rzecz do noszenia, w katalogu, którego `holds` wskazuje przedmioty. Wpis ma dokładnie jedno z `rows`, `creature` lub `item` albo tylko `grants`. Stworzenie i przedmiot nie mają `mechanics`: ich działanie opisują własne akcje stworzenia i blok `item`.
 
 Każda wartość jest sprawdzana według kolumn docelowej listy, więc błędna nazwa kolumny lub liczba poza zakresem jest zgłaszana z wpisem źródłowym. Wpisy wewnątrz pliku zestawu sprawdza się przy wczytywaniu, czyli podczas importu pliku. Osobny plik katalogu pakietu sprawdza się razem z sąsiednim plikiem zestawu zasad podczas instalacji pakietu lub importu jego pliku pakietu, a potem ponownie przy pierwszym żądaniu selektora; błędny plik pokazuje tam przyczyny zamiast wpisów.
 
@@ -83,7 +83,7 @@ Zdolność z ograniczonymi użyciami to dwa wiersze arkusza: sama zdolność i j
 
 ## Wartości aktualizowane przez zestaw
 
-Po wybraniu wiersza gracz kontroluje jego wartości liczbowe. Przydatny wyjątek to maksimum zależne od postaci, na przykład liczba użyć równa wartości atrybutu lub zasób klasy rosnący wraz z poziomem. Wiersz może wskazać do czterech własnych kolumn liczbowych w mapie `scaled`, a edytor arkusza aktualizuje te komórki.
+Po wybraniu wiersza gracz kontroluje jego wartości liczbowe. Przydatny wyjątek to maksimum zależne od postaci, na przykład liczba użyć równa wartości atrybutu lub zasób klasy rosnący wraz z poziomem. Wiersz może wskazać do czterech własnych kolumn w mapie `scaled`, a edytor arkusza aktualizuje te komórki.
 
 ```json
 {
@@ -93,10 +93,10 @@ Po wybraniu wiersza gracz kontroluje jego wartości liczbowe. Przydatny wyjątek
 }
 ```
 
-- Klucz jest jedną z kolumn `number` listy.
-- `from` to zwykłe odwołanie do wartości, z tego samego zamkniętego słownika co wszędzie. Bardziej złożone obliczenie jest wartością `derived` deklarowaną przez arkusz, do której odwołuje się `from` (`"from": { "derived": "lay_on_hands_max" }`). Nie dochodzi nowa arytmetyka.
+- Klucz jest jedną z kolumn `number` listy albo kolumną `text` lub `enum` z `texts` zamiast `table` (Capability API 1.411, zobacz [Mechanika wpisów zestawu zasad](ruleset-mechanics.md)).
+- `from` to zwykłe odwołanie do wartości, z tego samego zamkniętego słownika co wszędzie. Bardziej złożone obliczenie jest wartością `derived` deklarowaną przez arkusz, do której odwołuje się `from` (`"from": { "derived": "lay_on_hands_max" }`). Nie dochodzi nowa arytmetyka i nie można odczytać wartości, która sumuje listę.
 - `table` jest opcjonalne. Pozwala wyszukać wartość odwołania w tabeli progów, np. uzyskać liczbę z poziomu: `"scaled": { "max": { "from": { "field": "level" }, "table": [[1, 2], [3, 3], [6, 4]] } }`.
-- `values` nadal musi zawierać zwykłą liczbę dla tej kolumny. Wiersz, który ją pomija, jest odrzucany. Wiersz używa tej liczby, zanim zostanie powiązany z arkuszem, i zachowuje ją w arkuszu bez wskazanego odwołania.
+- `values` nadal musi zawierać zwykłą wartość dla tej kolumny. Wiersz, który ją pomija, jest odrzucany. Wiersz używa tej wartości, zanim zostanie powiązany z arkuszem, i zachowuje ją w arkuszu bez wskazanego odwołania.
 - Wiersz z `scaled` musi być jedynym wierszem wpisu dla tej listy, aby oznaczony wiersz arkusza zawsze pasował do jednej specyfikacji, albo (Capability API 1.92) każdy wiersz zapisywany przez wpis do tej listy musi mieć własną nazwę w kolumnie nazwy listy (`nameColumn` jej pul, a w przeciwnym razie w jej pierwszej kolumnie tekstowej). Wiersz arkusza jest wtedy dopasowywany do specyfikacji po tej nazwie, więc jedna cecha może dawać dwa użycia, z których każde rośnie niezależnie; wiersza, którego nazwę zmienił gracz, nie rusza się.
 
 Wartość oblicza się przy edycji arkusza, nigdy przy odczycie, więc liczba zapisana w wierszu jest zawsze tą, która się wyświetla. Wynik dopasowuje się do kolumny: przycina do `min` i `max` oraz zaokrągla w dół dla liczb całkowitych. W przykładzie Heart 3 daje trzy użycia, a Heart 0 lub mniej – zero. Wiersz pozostaje w arkuszu z 0 użyć; licznik o maksimum 0 nie jest pulą, więc w grze nie ma czego wydać.
@@ -137,7 +137,7 @@ Zestaw może włączyć zmiany trwałej budowy postaci przez `sheet.advancement`
 }
 ```
 
-Podaj tylko identyfikatory pól, które arkusz deklaruje jako liczbowe lub tekstowe (`text` lub `longtext`), najwyżej 24. Wartości logiczne zezwalają odpowiednio na zmianę wszystkich atrybutów, umiejętności lub rzutów obronnych; pominięcie lub false oznacza brak zgody. Pusty zestaw uprawnień, nieznane pole, nieobsługiwany typ pola lub nieznany klucz są odrzucane przy imporcie. `text` to opcjonalna wskazówka o długości najwyżej 400 znaków bezpiecznych dla promptu. Bez `advancement` istniejące polecenia działają jak wcześniej, a każde żądanie `advance` jest odrzucane.
+Podaj tylko identyfikatory pól, które arkusz deklaruje jako liczbowe lub tekstowe (`text` lub `longtext`), najwyżej 24, a z Capability API 1.219 najwyżej 64. Wartości logiczne zezwalają odpowiednio na zmianę wszystkich atrybutów, umiejętności lub rzutów obronnych; pominięcie lub false oznacza brak zgody. Pusty zestaw uprawnień, nieznane pole, nieobsługiwany typ pola lub nieznany klucz są odrzucane przy imporcie. `text` to opcjonalna wskazówka o długości najwyżej 400 znaków bezpiecznych dla promptu. Bez `advancement` każde żądanie `advance` jest odrzucane.
 
 ```
 [sheet: op="advance" field="xp" by="250" who="party"]
@@ -158,7 +158,7 @@ Engine zapisuje budowę postaci na karcie gry przez ten sam magazyn metadanych c
 
 ## Polecenie `use`: Mistrz Gry płaci zdefiniowaną przez ciebie cenę
 
-Podczas narracji Mistrz Gry aktualizuje każdą kartę poleceniami `[sheet: ...]`: `spend`, `restore` (`heal` oznacza to samo), `damage`, `temp`, `track`, `condition`, `note` i `rest`. Zestaw zasad dostarczający katalogi otrzymuje jeszcze jedno:
+Podczas narracji Mistrz Gry aktualizuje każdą kartę poleceniami `[sheet: ...]`, takimi jak `spend`, `restore` (`heal` oznacza to samo), `damage`, `temp`, `track`, `condition`, `note` i `rest`. Zestaw zasad z katalogiem wierszy otrzymuje też `use`:
 
 ```
 [sheet: who="Mira" op="use" name="Fireball"]

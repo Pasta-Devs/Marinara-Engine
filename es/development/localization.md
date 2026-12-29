@@ -4,7 +4,7 @@ Marinara Engine localiza el texto de la interfaz de la aplicación, pero deja si
 
 El inglés es la configuración regional canónica y la de respaldo en tiempo de ejecución. Por eso, cuando falta una traducción de la comunidad, se muestra el texto en inglés en lugar de una clave de traducción o un control vacío.
 
-Eliges tu idioma de interfaz en **Settings → General → App Behavior → Language** (Configuración → General → Comportamiento de la app → Idioma). Una instalación nueva también lo pregunta una vez, en una pantalla propia antes del recorrido. La selección cambia los controles y las indicaciones de Marinara, no los prompts del modelo, el contenido creado ni los mensajes del chat. Al seleccionar un idioma distinto del inglés se descarga su paquete si hace falta. **Refresh language pack** (actualizar el paquete de idioma) obtiene traducciones nuevas. Los paquetes descargados se guardan en `DATA_DIR/ui-packs` y funcionan sin conexión. Si falla una descarga, se conservan el idioma actual y el paquete instalado. Los paquetes nunca se descargan automáticamente al iniciar o actualizar.
+Eliges tu idioma de interfaz en **Settings → General → App behavior → Language** (Configuración → General → Comportamiento de la app → Idioma). Una instalación nueva también lo pregunta una vez, en una pantalla propia antes del recorrido. La selección cambia los controles y las indicaciones de Marinara, no los prompts del modelo, el contenido creado ni los mensajes del chat. Al seleccionar un idioma distinto del inglés se descarga su paquete si hace falta. **Refresh language pack** (actualizar el paquete de idioma) obtiene traducciones nuevas. Los paquetes descargados se guardan en `DATA_DIR/ui-packs` y funcionan sin conexión. Si falla una descarga, se conservan el idioma actual y el paquete instalado. Los paquetes nunca se descargan automáticamente al iniciar o actualizar.
 
 ## Idiomas de interfaz admitidos
 
@@ -53,6 +53,7 @@ Usa claves semánticas organizadas por área de la interfaz. No uses una frase e
 - Traduce solo los valores. No cambies el nombre de las claves semánticas.
 - Conserva los tokens de interpolación como `{{name}}` y las etiquetas de texto enriquecido como `<strong>`.
 - Mantén las claves de traducción ordenadas alfabéticamente.
+- Algunos idiomas tienen más formas de plural que las claves `_one` y `_other` del inglés. Añade las que falten como claves adicionales, como `chats.count_few` y `chats.count_many` en polaco. Si omites una forma, se muestra el texto de `_other`.
 - Deja sin cambios los nombres de producto como Marinara Engine, a menos que el proyecto adopte un nombre localizado oficial.
 - Iguala el significado y el tono de `en.json`; evita agregar comportamientos o promesas que el origen en inglés no hace.
 - Comprueba que las etiquetas traducidas quepan en computadora y en el teléfono.
@@ -137,7 +138,7 @@ pnpm localization:ui-check
 
 Cubre el JSX visible, las etiquetas y los avisos interpolados directamente, los nombres accesibles, los marcadores de posición, los estados de carga y vacíos, los toasts y las confirmaciones. El contenido literal dentro de los elementos `code`, `pre`, `script` y `style` se excluye a propósito para que los comandos, la configuración, las URLs, las macros y otros ejemplos orientados a la máquina se mantengan exactos. Los valores dinámicos creados por el usuario, generados, persistidos, de prompt y de protocolo deben mantenerse igualmente fuera del traductor de la interfaz.
 
-La búsqueda de ajustes, el omnibar y Professor Mari leen los nombres de los ajustes de `SETTINGS_SEARCHABLE_CONTROLS` en `packages/client/src/lib/settings-registry.ts`. Cada control ahí lleva un `labelKey` y un `descriptionKey` junto a su `label` y su `description` en inglés. Reutiliza la clave existente del control cuando su texto en inglés es el mismo; si no, añade `settings.search.<id>.label` o `.description` a `en.json`, con el id del control en camelCase (por ejemplo, `settings.search.hideChatHelpButton.description`). `pnpm localization:check` falla cuando un control no tiene clave, cuando falta una clave en `en.json` o cuando el inglés del registro ya no coincide con el texto de `en.json`.
+La búsqueda de ajustes, el omnibar y Professor Mari leen los nombres de los ajustes de `SETTINGS_SEARCHABLE_CONTROLS` en `packages/client/src/lib/settings-registry.ts`. Cada control ahí lleva un `labelKey` y un `descriptionKey` junto a su `label` y su `description` en inglés. Reutiliza la clave existente del control cuando su texto en inglés es el mismo; si no, añade `settings.search.<id>.label` o `.description` a `en.json`, con el id del control en camelCase (por ejemplo, `settings.search.musicPlayer.description`). `pnpm localization:check` falla cuando un control no tiene clave, cuando falta una clave en `en.json` o cuando el inglés del registro ya no coincide con el texto de `en.json`.
 
 ## Interfaces de Agentes descargables
 

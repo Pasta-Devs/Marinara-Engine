@@ -8,10 +8,10 @@ MarinaraはAIに送るテキストを組み立てるときに、`{{tag}}`を1つ
 
 マクロは次の場所で入力できます。
 
-- **Character Editor**(キャラクターエディター)のキャラクターの各欄: Description、Personality、Backstory、Appearance、Scenario、Public Face、Example Dialogue、System Prompt、Post-History Instructions、そして**Depth Prompt**。
-- **Persona Editor**(ペルソナエディター)のペルソナの各欄(カードの同じ欄)。
+- **Character editor**(キャラクターエディター)のキャラクターの各欄: Description、Personality、Backstory、Appearance、Scenario、Public face、Example dialogue、System prompt、Post-history instructions、そして**Depth prompt**。
+- **Persona editor**(ペルソナエディター)のペルソナの各欄(カードの同じ欄。ただし、ペルソナにないSystem prompt、Post-history instructions、**Depth prompt**は除きます)。
 - ロアブックのエントリーのDescription欄とContent欄。
-- **Preset Editor**(プリセットエディター)のプロンプトプリセットのセクション。
+- **Preset editor**(プリセットエディター)のプロンプトプリセットのセクション。
 - 正規表現スクリプトのFind欄、Replace欄、Trim欄。
 - エージェントのプロンプトテンプレート。
 - チャットの入力欄。メッセージに`{{roll:1d20}}`と書くと、送信前に展開されます。
@@ -37,14 +37,14 @@ MarinaraはAIに送るテキストを組み立てるときに、`{{tag}}`を1つ
 | `{{charNamePhonetic}}` | キャラクターのPhonetic name。空のときは`{{char}}`と同じです。 |
 | `{{characters}}` | 無効にしたキャラクターも含め、チャット内のすべてのキャラクターをカンマ区切りで並べます。このマクロが追加するのは名前だけで、無効なキャラクターのカードをプロンプトに追加することはありません。 |
 | `{{group}}` | グループチャットで有効なキャラクターのうち、今返事をしているキャラクターを除いた全員。ペルソナはこの一覧に入りません。 |
-| `{{persona}}` | ペルソナのDescription、Personality、Backstory、Appearance、Scenario、Example Dialogueを改行でつないだもの。空の欄は省略されます。Public Faceは含まれません。 |
+| `{{persona}}` | ペルソナのDescription、Personality、Backstory、Appearance、Scenario、Example dialogueを改行でつないだもの。空の欄は省略されます。Public faceは含まれません。 |
 | `{{personaDescription}}` | ペルソナのDescription欄。 |
 | `{{personaPersonality}}` | ペルソナのPersonality欄。 |
 | `{{personaBackstory}}` | ペルソナのBackstory欄。 |
 | `{{personaAppearance}}` | ペルソナのAppearance欄。 |
 | `{{personaScenario}}` | ペルソナのScenario欄。 |
 | `{{personaOutfit}}` | このチャットの**Wardrobe**(ワードローブ)でペルソナが着用している衣装。何も着用していないときは空です。 |
-| `{{personaPublicFace}}` | ペルソナのPublic Face欄。周囲の人がそのペルソナについて知り得る情報です。 |
+| `{{personaPublicFace}}` | ペルソナのPublic face欄。周囲の人がそのペルソナについて知り得る情報です。 |
 
 次のマクロは、現在のキャラクターのカードから内容を読み取ります。
 
@@ -56,33 +56,33 @@ MarinaraはAIに送るテキストを組み立てるときに、`{{tag}}`を1つ
 | `{{appearance}}` | Appearance |
 | `{{outfit}}` | このチャットの**Wardrobe**(ワードローブ)でキャラクターが着用している衣装。何も着用していないときは空です。[チャットでアイテムを着用する](../characters/wardrobe.md#wear-an-item-in-a-chat)を参照してください。 |
 | `{{scenario}}` | Scenario |
-| `{{publicFace}}` | Public Face |
-| `{{example}}` | Example Dialogue |
-| `{{charSysInfo}}` | System Prompt |
-| `{{charPostHistory}}` | Post-History Instructions |
+| `{{publicFace}}` | Public face |
+| `{{example}}` | Example dialogue |
+| `{{charSysInfo}}` | System prompt |
+| `{{charPostHistory}}` | Post-history instructions |
 
 キャラクターが1人のチャットでは、そのキャラクターの内容が入ります。グループチャットでは、デフォルトで最初のキャラクターの内容が入ります。キャラクターごとに同じテキストを繰り返したいときは、角括弧のグループブロックの中に入れてください。グループブロックについては[条件付きプロンプト](conditional-prompts.md)を参照してください。
 
 `{{group}}`は、今返事をしているキャラクターに追従します。グループの中で1人ずつ生成する場合も同じです。たとえばPowers That Be、Maukie、PantaloneがいるRoleplayのグループで、Pantaloneが返事をしているときは、`{{group}}`は`Powers That Be, Maukie`になります。キャラクターカードの名前がたまたま`{{user}}`と一致していても、その一覧からは外れません。
 
-Phonetic name欄には2つの役割があります。1つは音声合成での名前の読み方を決めることです。もう1つは`{{charNamePhonetic}}`と`{{userNamePhonetic}}`に値を渡すことです。この欄は**Character Editor**と**Persona Editor**の両方にあります。
+Phonetic name欄には2つの役割があります。1つは音声合成での名前の読み方を決めることです。もう1つは`{{charNamePhonetic}}`と`{{userNamePhonetic}}`に値を渡すことです。この欄は**Character editor**と**Persona editor**の両方にあります。
 
-## Conversation Modeのマクロ
+## Conversation modeのマクロ
 
-次の4つのマクロはConversation Modeでのみ動きます。他のモードでは常に空になります。同じカードやプリセットのテキストを複数のモードで使い回している場合も同じです。
+次の4つのマクロはConversation modeでのみ動きます。他のモードでは常に空になります。同じカードやプリセットのテキストを複数のモードで使い回している場合も同じです。
 
 | マクロ | 展開結果 |
 | --- | --- |
-| `{{convo_display}}` | キャラクターの**Convo Display Name**(Conversationでの表示名)。空のときはカードの名前になります。 |
-| `{{char_about}}` | キャラクターの現在の**About Me**(チャットごとの上書きがあればそれ、なければカードのデフォルト)。 |
-| `{{persona_about}}` | ペルソナの現在のAbout Me。 |
-| `{{convo_behavior}}` | キャラクターの**Convo Behavior**のテキスト。ただし挿入位置の設定がこのマクロの場所になっているときだけです。 |
+| `{{convo_display}}` | キャラクターの**Convo display name**(Conversationでの表示名)。空のときはカードの名前になります。 |
+| `{{char_about}}` | キャラクターの現在の**About me**(チャットごとの上書きがあればそれ、なければカードのデフォルト)。 |
+| `{{persona_about}}` | ペルソナの現在のAbout me。 |
+| `{{convo_behavior}}` | キャラクターの**Convo behavior**のテキスト。ただし挿入位置の設定がこのマクロの場所になっているときだけです。 |
 
-これらの欄は、**Character Editor**と**Persona Editor**の**Conversation**セクションで編集します。設定の全体像は[Conversationモードのプロフィール(表示名、About Me、振る舞い)](../conversation/profiles.md)を参照してください。
+これらの欄は、**Character editor**と**Persona editor**の**Conversation**セクションで編集します。設定の全体像は[Conversationモードのプロフィール(表示名、About me、振る舞い)](../conversation/profiles.md)を参照してください。
 
 ## Conversationの配置マクロ
 
-Conversation Modeは、いくつかのブロックを自動でプロンプトに挿入します。ここで挙げるマクロを使うと、プリセット側からブロックの位置を**移動**できます。マクロを置いた場所にそのブロックが出力され、自動挿入のほうは**省略**されるので、内容が二重になることはありません。各マクロには1つ以上の別名があり、どの別名でも動作は同じです。
+Conversation modeは、いくつかのブロックを自動でプロンプトに挿入します。ここで挙げるマクロを使うと、プリセット側からブロックの位置を**移動**できます。マクロを置いた場所にそのブロックが出力され、自動挿入のほうは**省略**されるので、内容が二重になることはありません。各マクロには1つ以上の別名があり、どの別名でも動作は同じです。
 
 | マクロ(と別名) | 配置されるもの |
 | --- | --- |
@@ -93,7 +93,7 @@ Conversation Modeは、いくつかのブロックを自動でプロンプトに
 | `{{memories}}`, `{{memoryRecall}}` | 記憶機能の呼び出しブロック。 |
 | `{{lorebook}}`, `{{lore}}` | ロアブックの挿入内容。 |
 
-これらはConversation Modeでのみ有効です。キャラクターが1人のConversationでは、参加者の紹介文を`{{char_about}}`と`{{persona_about}}`(前述)で自分の好きな位置に置いても同じことが起きます。Marinaraは参加者の「about me」ブロックの自動挿入を省略するので、紹介文が2回入ることはありません。グループのConversationでは自動挿入をそのまま残します。単数形のどちらのマクロも参加者1人分しか出せず、他の全員の紹介文を隠してしまってはいけないからです。
+これらはConversation modeでのみ有効です。キャラクターが1人のConversationでは、参加者の紹介文を`{{char_about}}`と`{{persona_about}}`(前述)で自分の好きな位置に置いても同じことが起きます。Marinaraは参加者の「about me」ブロックの自動挿入を省略するので、紹介文が2回入ることはありません。グループのConversationでは自動挿入をそのまま残します。単数形のどちらのマクロも参加者1人分しか出せず、他の全員の紹介文を隠してしまってはいけないからです。
 
 ## コンテキストのマクロ
 
@@ -107,20 +107,20 @@ Conversation Modeは、いくつかのブロックを自動でプロンプトに
 | `{{chatId}}` | 現在のチャットのID。 |
 | `{{lastGenerationType}}` | この返信を生成している理由を表すラベル。 |
 | `{{idle_duration}}` | 最後にチャットが動いてからの経過時間。`8 minutes`や`1 hour 5 minutes`のようなテキストです。 |
-| `{{gameStoryboardKeyframeCount}}` | Game Modeの現在の**Keyframes per Turn**(1ターンあたりのキーフレーム数)の目標値。1から200までで、デフォルトは`3`です。 |
+| `{{gameStoryboardKeyframeCount}}` | Game modeの現在の**Keyframes per turn**(1ターンあたりのキーフレーム数)の目標値。1から200までで、デフォルトは`3`です。 |
 | `{{agent::TYPE}}` | 指定した種類のエージェントの保存済み出力。 |
 
-`{{reasoning}}`は、プリセット、アカウント、チャットの設定を重ねたあとに、モデルに送られるレベルを表します。**Maximum**は、そのモデルが受け付ける最も高いレベルとして表示されるため、`max`、`xhigh`、`high`のいずれかになりえます。`off`は偽として扱われるので、`{{#if reasoning}}`はモデルが考えている間だけブロックを残します。プリセットやチャットに`reasoning`という名前の独自の変数がすでにある場合は、その変数が名前を優先します。
+`{{reasoning}}`は、プリセット、モデル、チャットの設定を重ねたあとに、モデルに送られるレベルを表します。**Maximum**は、そのモデルが受け付ける最も高いレベルとして表示されるため、`max`、`xhigh`、`high`のいずれかになりえます。`off`は偽として扱われるので、`{{#if reasoning}}`はモデルが考えている間だけブロックを残します。プリセットやチャットに`reasoning`という名前の独自の変数がすでにある場合は、その変数が名前を優先します。
 
 `{{lastGenerationType}}`の値は単純なラベルです。アプリで実際に見られる値には`normal`、`continue`、`regenerate`、`impersonate`、`guided`、`autonomous`、`turn_game`、`preview`、`game_setup`、`lorebook_scan`、`retry_agents`などがあります。今後増える可能性があるので、固定の一覧ではなく例として考えてください。
 
-`{{gameStoryboardKeyframeCount}}`は、組み込みの**Storyboard Game Prompt**を含むGame ModeのGMプロンプトに渡されます。これは物語上の目安であり、その数だけ段落を書けという指示ではありません。ターンの中に視覚的な見せ場が足りないときは、絵コンテのプランナーはこれより少ないカットしか返しません。
+`{{gameStoryboardKeyframeCount}}`は、組み込みの**Storyboard Game prompt**を含むGame modeのGMプロンプトに渡されます。これは物語上の目安であり、その数だけ段落を書けという指示ではありません。ターンの中に視覚的な見せ場が足りないときは、絵コンテのプランナーはこれより少ないカットしか返しません。
 
-`{{agent::TYPE}}`マクロは、エージェント(シーンのトラッカーなどを裏で埋めてくれる補助役)の保存済み出力を差し込みます。いちばん簡単な追加方法は**Preset Editor**を使うことです。**Add Section**(セクションの追加)をクリックし、**Agent Sections**の下からエージェントを選びます。すると、正しい`{{agent::TYPE}}`タグがすでに入ったセクションがMarinaraによって作られます。このマクロは最後に展開されるので、エージェントのテキストからプロンプトにさらにマクロを挿入することはできません。
+`{{agent::TYPE}}`マクロは、エージェント(シーンのトラッカーなどを裏で埋めてくれる補助役)の保存済み出力を差し込みます。いちばん簡単な追加方法は**Preset editor**を使うことです。**Add section**(セクションの追加)をクリックし、**Agent sections**の下からエージェントを選びます。すると、正しい`{{agent::TYPE}}`タグがすでに入ったセクションがMarinaraによって作られます。このマクロは最後に展開されるので、エージェントのテキストからプロンプトにさらにマクロを挿入することはできません。
 
-エージェントの**Prompt Template**(プロンプトテンプレート)では、`{{agent::TYPE}}`はチャットで有効なトラッカーの保存済みの状態を差し込みます。対象は`world-state`、`character-tracker`、`persona-stats`、`quest`、`custom-tracker`、`inventory-tracker`、`beholder`です。差し込まれるのは、そのトラッカーのセクションがプリセットに追加するのと同じテキストです。ただし、Markdownのプリセットでは、ナレーターに状態を描写し直さないよう伝える行が省かれます。通常の返信では、エージェントはその返信より前の状態を見ます。後処理のエージェントをメッセージに対して再実行すると、そのメッセージに保存された状態を見ます。
+エージェントの**Prompt template**(プロンプトテンプレート)では、`{{agent::TYPE}}`はチャットで有効なトラッカーの保存済みの状態を差し込みます。対象は`world-state`、`character-tracker`、`persona-stats`、`quest`、`custom-tracker`、`inventory-tracker`、`beholder`です。差し込まれるのは、そのトラッカーのセクションがプリセットに追加するのと同じテキストです。ただし、Markdownのプリセットでは、ナレーターに状態を描写し直さないよう伝える行が省かれます。通常の返信では、エージェントはその返信より前の状態を見ます。後処理のエージェントをメッセージに対して再実行すると、そのメッセージに保存された状態を見ます。
 
-エージェント自身の種類を指定した場合、直近の出力が差し込まれるのは、**Context Sources**(コンテキストのソース)で**Previous output**(前回の出力)がオンのときだけです。そのほかの種類のエージェントを指定しても、エージェントのプロンプトには何も差し込まれません。また、結果の種類が**Character Activity**のエージェントは、トラッカーの状態を読みません。判定文の中でエージェント自身の種類を指定することには対応していません。判定はすべてのエージェントについて1回でまとめて計画されるため、その判定文には答えが返らず、「いいえ」として扱われることがあります。
+エージェント自身の種類を指定した場合、直近の出力が差し込まれるのは、**Context sources**(コンテキストのソース)で**Previous output**(前回の出力)がオンのときだけです。そのほかの種類のエージェントを指定しても、エージェントのプロンプトには何も差し込まれません。また、結果の種類が**Character activity**のエージェントは、トラッカーの状態を読みません。判定文の中でエージェント自身の種類を指定することには対応していません。判定はすべてのエージェントについて1回でまとめて計画されるため、その判定文には答えが返らず、「いいえ」として扱われることがあります。
 
 ## ロアブックのOutletマクロ
 
@@ -128,13 +128,13 @@ Conversation Modeは、いくつかのブロックを自動でプロンプトに
 
 Outletのエントリーも、通常どおりロアブックの発動判定を通ります。今回の生成でエントリーが有効になるかどうかは、キーワード、Constantモード、確率、フィルター、タイミング、エントリー数の上限、トークンの予算で決まります。同じOutlet名を持つ有効なエントリーは、**Order**の順に改行で区切ってつなげられます。これらはマクロの位置にだけ挿入され、通常のロアブックの位置には追加されません。ただしConversationのチャットは例外で、プロンプトで使われないOutletのエントリーは、破棄されずにロアブックのブロックに追加されます。
 
-Outletマクロは、プリセットのプロンプトのセクションと、Conversationのチャットのプロンプト(プリセットの**Conversation Mode**のプロンプト、またはそのチャット自身で編集したプロンプト)で使えます。Gameのチャットでは、これらは展開されません。プリセットのロアブックのマーカーより前に置いても動きますし、Outletのエントリーしか使わないプリセットならマーカー自体が不要です。存在しないOutletや有効でないOutletは空になります。Outletのエントリーの中から別のOutletマクロを展開することはできないので、入れ子の再帰は起きません。
+Outletマクロは、プリセットのプロンプトのセクションと、Conversationのチャットのプロンプト(プリセットの**Conversation mode**のプロンプト、またはそのチャット自身で編集したプロンプト)で使えます。Gameのチャットでは、これらは展開されません。プリセットのロアブックのマーカーより前に置いても動きますし、Outletのエントリーしか使わないプリセットならマーカー自体が不要です。存在しないOutletや有効でないOutletは空になります。Outletのエントリーの中から別のOutletマクロを展開することはできないので、入れ子の再帰は起きません。
 
 ## ロアブックのサイズマクロ
 
-> **注:** `{{lorebooksize::ID}}`は非推奨です。エントリーを自動で並べるには、代わりに**Lorebook Writer**で**Growing**(増加順)を選んでください。
+> **注:** `{{lorebooksize::ID}}`は非推奨です。エントリーを自動で並べるには、代わりに**Lorebook writer**で**Growing**(増加順)を選んでください。
 
-`{{lorebooksize::ID}}`は指定IDのロアブック内のエントリー総数に展開されます。`ID`はそのロアブックのIDに置き換えてください。IDは**Lorebooks**(ロアブック)パネルからコピーできます。たとえばIDが`V1StGXR8_Z5jdHi6B-myT`で151件を含む場合、`{{lorebooksize::V1StGXR8_Z5jdHi6B-myT}}`は`151`になります。
+`{{lorebooksize::ID}}`は指定IDのロアブック内のエントリー総数に展開されます。`ID`はそのロアブックのIDに置き換えてください。IDをコピーするには、ロアブックを開いて**Copy lorebook ID**(ロアブックIDをコピー)をクリックします。たとえばIDが`V1StGXR8_Z5jdHi6B-myT`で151件を含む場合、`{{lorebooksize::V1StGXR8_Z5jdHi6B-myT}}`は`151`になります。
 
 不明なIDは`0`になります。有効、無効、フォルダー内を問わず、すべてのエントリーを数えます。
 
@@ -242,7 +242,7 @@ Outletマクロは、プリセットのプロンプトのセクションと、Co
 
 ### チャット変数
 
-変数を作るために`{{setvar}}`を使う必要はありません。**Chat Settings**(チャット設定)パネルの**Chat Variables**(チャット変数)セクションで名前と値を直接入力すると、自分のメッセージなど、マクロが使える場所でその名前を利用できます。`char1`に`Mary`を設定し、`{{char1}} walks in.`と書くと、AIは「Mary walks in.」と読みます。
+変数を作るために`{{setvar}}`を使う必要はありません。**Chat settings**(チャット設定)パネルの**Chat variables**(チャット変数)セクションで名前と値を直接入力すると、自分のメッセージなど、マクロが使える場所でその名前を利用できます。`char1`に`Mary`を設定し、`{{char1}} walks in.`と書くと、AIは「Mary walks in.」と読みます。
 
 エージェントのプロンプトでは、`{{getvar::difficulty}}` でチャット変数 `difficulty` を読み取れます。値を確認するには `{{#if var:difficulty == "hard"}}` を使います。エージェントが `{{setvar}}` で変更した値は、そのプロンプト内でのみ有効です。
 
@@ -254,7 +254,7 @@ Outletマクロは、プリセットのプロンプトのセクションと、Co
 - チャットごとに同じ保存先を共有するので、`{{setvar}}`が設定した変数もこのセクションに表示されます。プロンプトのセクションやロアブックのエントリーが同じ名前を設定すると、値が上書きされます。
 - 変数は1つのチャットだけに属し、再起動後も残ります。
 
-パネル自体の説明は[Chat Settingsの概要](../chats/chat-settings.md)を参照してください。
+パネル自体の説明は[Chat settingsの概要](../chats/chat-settings.md)を参照してください。
 
 ## 書式のマクロ
 
@@ -297,8 +297,8 @@ Outletマクロは、プリセットのプロンプトのセクションと、Co
 - `{{random::...}}`のブロックの中に変数を書かないでください。ランダムの選択肢に入れた`{{setvar}}`は、選択が決まる前にすべての選択肢について実行されます。選ばれたものだけではありません。
 - ローカル変数をグローバルな状態として使わないでください。ローカル変数は、設定したチャットの中でしか保持されません。
 - プロンプトのセクションやロアブックのエントリーが`{{setvar}}`を実行すると、同じ名前のチャット変数を上書きします。チャットごとに同じ保存先を使うためです。両方を残すには、別々の名前を付けてください。
-- `{{prompt}}`はマクロではありません。メッセージ全体が`{{prompt}}`だと、Marinaraはそれを送信せずに**Peek Prompt**の表示画面を開きます。[Peek Prompt](../chats/peek-prompt.md)を参照してください。
-- Custom Toolsは`{{macro}}`のテキストを解釈しません。展開されることを期待して`{{roll:1d20}}`をツールの欄に貼り付けないでください。
+- `{{prompt}}`はマクロではありません。メッセージ全体が`{{prompt}}`だと、Marinaraはそれを送信せずに**Peek prompt**の表示画面を開きます。[Peek prompt](../chats/peek-prompt.md)を参照してください。
+- Custom toolsは`{{macro}}`のテキストを解釈しません。展開されることを期待して`{{roll:1d20}}`をツールの欄に貼り付けないでください。
 - **Impersonate**のプロンプトテンプレートが受け付けるのは少数のプレースホルダーだけで、マクロの全一覧ではありません。名前も異なるため、カードで動くマクロがここでは動かないことがあります。
 - 大きな出力や深く入れ子になった出力は、何も知らせずに切り捨てられます。エラーは出ないので、マクロの展開結果は無理のない大きさに抑えてください。
 
@@ -306,16 +306,16 @@ Outletマクロは、プリセットのプロンプトのセクションと、Co
 
 ## IDでほかのカードを参照する
 
-ほかのキャラクターを参照するには、そのカードのIDをコピーし、`{{V1StGXR8_Z5jdHi6B-myT}}`のように二重の波括弧内へ直接入れます。`<`や`>`の文字を含めないでください。Marinaraはマクロをキャラクター名に置き換えます。プロンプトプリセットを使うRoleplayチャットでは、さらに参照カードをシステムプロンプトへ追加します。プリセットに**ID Macro Cards**(IDマクロのカード)のマーカーがあれば、その位置に入ります。それ以外のチャットでは、マクロは名前に置き換わるだけです。チャットメッセージ、プロンプト欄、**Author's Notes**(作者ノート)で使えるほか、プリセットを使うRoleplayチャットでは起動したロアブックエントリーでも使えます。
+ほかのキャラクターを参照するには、そのカードのIDをコピーし、`{{V1StGXR8_Z5jdHi6B-myT}}`のように二重の波括弧内へ直接入れます。`<`や`>`の文字を含めないでください。Marinaraはマクロをキャラクター名に置き換えます。プロンプトプリセットを使うRoleplayチャットでは、さらに参照カードをシステムプロンプトへ追加します。プリセットに**ID macro cards**(IDマクロのカード)のマーカーがあれば、その位置に入ります。それ以外のチャットでは、マクロは名前に置き換わるだけです。チャットメッセージ、プロンプト欄、**Author's notes**(作者ノート)で使えるほか、プリセットを使うRoleplayチャットでは起動したロアブックエントリーでも使えます。
 
 IDの後ろにドットと単語を付けると、マクロが何を挿入するかを選べます。
 
 | マクロ | 展開結果 | 追加されるカード |
 | --- | --- | --- |
-| `{{V1StGXR8_Z5jdHi6B-myT}}` | 名前 | Description、Personality、Backstory、Appearance、Scenario、Example Dialogue |
+| `{{V1StGXR8_Z5jdHi6B-myT}}` | 名前 | Description、Personality、Backstory、Appearance、Scenario、Example dialogue |
 | `{{V1StGXR8_Z5jdHi6B-myT.name}}` | 名前 | なし |
 | `{{V1StGXR8_Z5jdHi6B-myT.appearance}}` | その1つの欄のテキスト | なし |
-| `{{V1StGXR8_Z5jdHi6B-myT.all}}` | 名前 | 上記のすべての欄に加え、System Prompt、Post-History Instructions、Depth Prompt、About Me、Convo Behavior、Creator、Version、Tags、RPGの能力値、トラッカーのデフォルト値 |
+| `{{V1StGXR8_Z5jdHi6B-myT.all}}` | 名前 | 上記のすべての欄に加え、System prompt、Post-history instructions、Depth prompt、About me、Convo behavior、Creator、Version、Tags、RPGの能力値、トラッカーのデフォルト値 |
 
 欄を表す単語は`description`、`personality`、`backstory`、`appearance`、`scenario`、`publicFace`、`example`(または`example_dialogue`)です。大文字と小文字は区別しません。欄の中のマクロはそのカードのものとして展開されるため、欄にある`{{char}}`は参照先のキャラクターの名前になります。`{{V1StGXR8_Z5jdHi6B-myT.secrets}}`のようにMarinaraが知らない単語は、入力したとおりにそのまま残ります。
 
@@ -327,20 +327,20 @@ Individualのグループでは、参照によってカードが追加される�
 
 | 参照の場所 | カードを受け取るターン |
 | --- | --- |
-| プリセットのセクション、**Author's Notes**、全キャラクター向けのロアブックエントリー | すべてのターン |
+| プリセットのセクション、**Author's notes**、全キャラクター向けのロアブックエントリー | すべてのターン |
 | メンバー自身のキャラクターカード | そのメンバーのターン |
 | 特定のキャラクターやキャラクターのタグに限定したロアブックエントリー | それらのキャラクターのターン |
 | チャットメッセージ | そのメッセージが見えるキャラクターのターン |
 
 キャラクターには、自分から隠されたメッセージや、自分の知識範囲が始まる前のメッセージは見えません。1つのターンが受け取る同じカードは、参照をいくつ読んでも1つだけです。
 
-アクティブなペルソナ以外のペルソナを参照するには、コピーしたIDの先頭に`persona-`を付けます。例: `{{persona-P1StGXR8_Z5jdHi6B-myT}}`。Marinaraはマクロをペルソナ名に置き換え、そのカードのDescription、Personality、Backstory、Appearance、Scenarioを同じID Macro Cardsのコンテキストに追加します。ペルソナのIDの後ろにも同じ単語を使えます。`.name`と欄の単語ではカードは追加されず、`.all`ではさらにExample Dialogue、Creator、Version、About Meも追加されます。ペルソナの欄の中では、`{{user}}`はそのペルソナの名前になります。そのペルソナに紐づく有効なロアブックには、通常の起動ルールが適用されます。
+アクティブなペルソナ以外のペルソナを参照するには、コピーしたIDの先頭に`persona-`を付けます。例: `{{persona-P1StGXR8_Z5jdHi6B-myT}}`。Marinaraはマクロをペルソナ名に置き換え、そのカードのDescription、Personality、Backstory、Appearance、Scenarioを同じID macro cardsのコンテキストに追加します。ペルソナのIDの後ろにも同じ単語を使えます。`.name`と欄の単語ではカードは追加されず、`.all`ではさらにExample dialogue、Creator、Version、About meも追加されます。ペルソナの欄の中では、`{{user}}`はそのペルソナの名前になります。そのペルソナに紐づく有効なロアブックには、通常の起動ルールが適用されます。
 
 ## 関連ガイド
 
 - [条件付きプロンプト](conditional-prompts.md)
 - [プリセット変数](preset-variables.md)
-- [Preset Editorとプロンプトの管理](presets.md)
-- [Peek Prompt](../chats/peek-prompt.md)
+- [Preset editorとプロンプトの管理](presets.md)
+- [Peek prompt](../chats/peek-prompt.md)
 - [キャラクターの作成と編集](../characters/creating-and-editing-characters.md)
-- [Conversationモードのプロフィール(表示名、About Me、振る舞い)](../conversation/profiles.md)
+- [Conversationモードのプロフィール(表示名、About me、振る舞い)](../conversation/profiles.md)

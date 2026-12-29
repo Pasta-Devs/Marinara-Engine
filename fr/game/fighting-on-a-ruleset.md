@@ -1,6 +1,6 @@
-# Game Mode : combats avec un ensemble de règles
+# Game mode : combats avec un ensemble de règles
 
-Certains ensembles de règles, comme 5e (SRD 5.1), résolvent une bataille entière selon leurs propres règles au lieu de simplement fournir des valeurs numériques au système de combat propre à Marinara. Ce guide montre à quoi ressemble un tel combat et comment jouer ton tour. Pour les parties utilisant les règles propres à Marinara, voir [Game Mode : combat](combat.md). Pour choisir un ensemble de règles, voir [Jouer avec un ensemble de règles](rulesets.md).
+Certains ensembles de règles, comme 5e (SRD 5.1), résolvent une bataille entière selon leurs propres règles au lieu de simplement fournir des valeurs numériques au système de combat propre à Marinara. Ce guide montre à quoi ressemble un tel combat et comment jouer ton tour. Pour les parties utilisant les règles propres à Marinara, voir [Game mode : combat](combat.md). Pour choisir un ensemble de règles, voir [Jouer avec un ensemble de règles](rulesets.md).
 
 Tu ne déclenches pas ces combats. Le Game Master (GM, le maître du jeu) en déclenche un quand l'histoire le demande, comme dans toute partie. Marinara le construit à partir des fiches de l'équipe et des créatures de l'ensemble de règles, ou à partir d'adversaires que le GM décrit dans les termes de l'ensemble de règles.
 
@@ -11,7 +11,7 @@ Tu ne déclenches pas ces combats. Le Game Master (GM, le maître du jeu) en dé
 L'écran est celui de l'ensemble de règles :
 
 - **Le menu** présente les attaques et les capacités de ton personnage. Chaque entrée indique ce qu'elle dépense dans l'économie d'actions de l'ensemble de règles (ce que tu peux faire à chaque tour) et dans ses réserves (des stocks comme les emplacements de sorts).
-- **Le panneau en dessous** affiche l'ordre des tours, le round, les états de chacun sous les noms de l'ensemble de règles et ce qui reste de chaque budget.
+- **Le panneau en dessous** (à côté du plateau sur un champ de bataille, ou dans les onglets **Actions** et **Ordre des tours** sur un téléphone) affiche l'ordre des tours, le round, les états de chacun sous les noms de l'ensemble de règles et ce qui reste de chaque budget.
 - **Le journal** affiche le vrai calcul, par exemple "Juno attacks Rust jackal with Road axe: 8 (5 + 3) + 3 = 11 against Guard 6, a hit."
 
 Marinara enregistre chaque action sur la fiche du personnage dès qu'elle a lieu. Tu ne perds rien si tu fermes l'onglet en plein combat, et après le combat, le GM est informé que les valeurs numériques sont définitives.
@@ -24,7 +24,7 @@ Pour consulter une action sans l'exécuter, survole-la avec la souris ou utilise
 2. Choisis une attaque ou une capacité dans le menu.
 3. Si elle a besoin d'une cible, choisis-en une dans la liste. Sur un champ de bataille, tu peux aussi cliquer sur une cible sur le plateau.
 4. Lis la ligne du journal pour voir ce qui s'est passé.
-5. Quand il ne reste rien à faire, ou si tu veux passer ton tour, choisis **Passer**.
+5. Quand il ne reste rien à faire, ou si tu veux passer ton tour, choisis **Terminer le tour**.
 
 Si tu ne peux pas agir, une action peut manquer volontairement dans le menu. Vérifie ces points :
 
@@ -102,7 +102,7 @@ Un ensemble de règles peut permettre à n'importe qui dans un combat de lancer 
 
 ## Répondre à l'action de quelqu'un d'autre
 
-Certaines capacités sont des réactions : tu les utilises en réponse à l'action d'un autre combattant plutôt que pendant ton propre tour. Le combat se met en pause et le menu propose ta réaction à côté de **Passer** quand :
+Certaines capacités sont des réactions : tu les utilises en réponse à l'action d'un autre combattant plutôt que pendant ton propre tour. Le combat se met en pause et le menu propose ta réaction à côté de **Ne pas réagir** quand :
 
 - un adversaire s'apprête à utiliser quelque chose,
 - quelque chose te vise,
@@ -117,7 +117,7 @@ Les adversaires peuvent aussi réagir, par exemple avec une parade. Un contre pe
 
 ## Sur un champ de bataille
 
-Un ensemble de règles peut définir la distance que couvre une case du champ de bataille, en pieds, en pas ou dans sa propre unité. S'il le fait et que le réglage **Préférence de combat** de ta partie est sur **Tactique**, le combat se déroule sur un champ de bataille : les mêmes plateaux générés, terrains et déploiements que les [batailles Tactical](combat.md#tactical-battles-and-terrain) propres à Marinara. Un ensemble de règles sans distance, ou une partie réglée sur **Turn-Based**, combat sans positions, et chacun peut cibler n'importe qui.
+Un ensemble de règles peut définir la distance que couvre une case du champ de bataille, en pieds, en pas ou dans sa propre unité. S'il le fait et que le réglage **Préférence de combat** de ta partie est sur **Tactique**, le combat se déroule sur un champ de bataille : les mêmes plateaux générés, terrains et déploiements que les [batailles Tactical](combat.md#tactical-battles-and-terrain) propres à Marinara. Un ensemble de règles sans distance, ou une partie réglée sur **Turn-based**, combat sans positions, et chacun peut cibler n'importe qui.
 
 Sur le champ de bataille, les nombres de l'ensemble de règles déterminent tout :
 
@@ -140,11 +140,11 @@ Tu peux dépenser ton déplacement avant et après une action. Le menu revient a
 
 Certains ensembles de règles font payer une action pour marcher. Ton tour commence alors sans déplacement, et chaque case indique ce qu'elle coûte, comme "1 action". Un seul **Se déplacer** peut te donner plusieurs fois la distance que ta vitesse te permet de parcourir, et le journal dit combien d'actions il a dépensées. La distance que tu as achetée sans l'utiliser est perdue quand tu fais autre chose qui coûte l'une de ces actions : utilise donc la distance achetée avant de frapper, ou marche en dernier.
 
-Un ensemble de règles peut exploiter davantage le champ de bataille : un couvert gradué jusqu'au couvert aux trois quarts, des hauteurs qui modifient les attaques et les chutes, des créatures qui volent, nagent, grimpent ou creusent, **Hide** (se cacher) et **Search** (fouiller) dans le menu, et une pause qui demande à un adversaire s'il veut frapper quand quelqu'un se dégage de lui. Ce qu'un combat utilise parmi ces éléments dépend de l'ensemble de règles. Un ensemble de règles peut aussi permettre à une créature de se faufiler dans un espace plus petit, de monter une monture ou de traîner quelqu'un qu'elle tient. Le vol au-dessus des obstacles n'est pas encore implémenté : une créature volante se déplace comme n'importe qui d'autre.
+Un ensemble de règles peut exploiter davantage le champ de bataille : un couvert gradué jusqu'au couvert aux trois quarts, des hauteurs qui modifient les attaques et les chutes, des créatures qui volent, nagent, grimpent ou creusent, **Hide** (se cacher) et **Search** (fouiller) dans le menu, et une pause qui demande à un adversaire s'il veut frapper quand quelqu'un se dégage de lui. Ce qu'un combat utilise parmi ces éléments dépend de l'ensemble de règles. Un ensemble de règles peut aussi permettre à une créature de se faufiler dans un espace plus petit, de monter une monture ou de traîner quelqu'un qu'elle tient. Une créature volante traverse l'eau et franchit les dénivelés de toute hauteur, mais pas un mur.
 
 ## Guides associés
 
-- [Game Mode : jouer avec un ensemble de règles](rulesets.md)
-- [Game Mode : le combat](combat.md)
-- [Game Mode : les dés et les tests de compétence](dice-and-skill-checks.md)
-- [Écrire des ensembles de règles de Game Mode](../extending/writing-rulesets.md)
+- [Game mode : jouer avec un ensemble de règles](rulesets.md)
+- [Game mode : le combat](combat.md)
+- [Game mode : les dés et les tests de compétence](dice-and-skill-checks.md)
+- [Écrire des ensembles de règles de Game mode](../extending/writing-rulesets.md)

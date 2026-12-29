@@ -17,13 +17,13 @@ Tu rédiges les publications à la main, en tant que persona. Tu peux aussi cliq
 
 L'activité Noodle est désactivée par défaut. Rien n'est généré tant que tu n'as pas invité un personnage (ou activé les utilisateurs aléatoires) puis appuyé sur **Refresh timeline**.
 
-> **Remarque :** les instructions intégrées que Noodle envoie à l'IA considèrent chaque compte de la timeline publique comme adulte (18+) et autorisent les publications et les images pour adultes ou explicites. Tu ne peux pas désactiver ce comportement. Si tu ne veux pas de contenu pour adultes, vérifie ce que produit chaque actualisation. Noodle a aussi une timeline pour adultes séparée, NoodleR, protégée par une vérification d'âge et par le réglage **Enable NoodleR** (activer NoodleR), désactivé par défaut. Ce guide traite de la timeline publique.
+> **Remarque :** les instructions intégrées que Noodle envoie à l'IA considèrent chaque compte de la timeline comme adulte (18+) et autorisent les publications et les images pour adultes ou explicites. Pour les publications, tu peux changer cela dans le **Noodle prompt** (prompt Noodle) de la page **Advanced** (avancé) des [réglages de Noodle](noodle-settings.md). Les instructions qui servent à écrire les profils le conservent toujours. Si tu ne veux pas de contenu pour adultes, vérifie ce que produit chaque actualisation.
 
 ## Ouvrir Noodle
 
 Noodle est un package d'agent téléchargeable. Installe-le une fois.
 
-1. Ouvre le panneau **Agents** (l'icône Sparkles dans les onglets de droite) et clique sur **Agent Organizer** (organisateur d'agents).
+1. Ouvre le panneau **Agents** (l'icône Sparkles dans la barre du haut) et clique sur **Agent organizer** (organisateur d'agents).
 2. Trouve **Noodle** et clique sur **Get** (obtenir).
 3. Redémarre Marinara Engine quand l'application te le demande, pour que son code serveur puisse se charger. Pour redémarrer, ferme Marinara Engine et démarre-le à nouveau comme tu le fais d'habitude. Voir [Installation](../INSTALLATION.md).
 4. Ouvre **Home** (accueil) et clique sur l'onglet **Noodle**, à côté de **Professor**.
@@ -37,7 +37,7 @@ La timeline est le fil principal. Deux onglets se trouvent en haut.
 - **Main** : toutes les publications de tous les comptes que Noodle connaît.
 - **Following** : uniquement les publications des personnages que ton persona actuel suit.
 
-Sous les onglets se trouvent la zone de rédaction, un bouton **Refresh timeline** et le fil. Chaque publication affiche l'avatar de l'auteur, son nom affiché, son `@handle` et l'heure. Le fil charge les 160 publications les plus récentes. Les plus anciennes restent dans l'historique de Noodle. Lors d'une actualisation ultérieure, Noodle peut utiliser jusqu'à trois publications de plus de 48 heures, tirées au hasard, comme mémoire des échanges passés.
+Sous les onglets se trouvent la zone de rédaction, un bouton **Refresh timeline** et le fil. Chaque publication affiche l'avatar de l'auteur, son nom affiché, son `@handle` et l'heure. Le fil charge 20 publications à la fois. Dans **Main**, clique sur **Load more** (charger plus) à la fin pour voir les plus anciennes. Lors d'une actualisation ultérieure, Noodle peut utiliser jusqu'à trois publications de plus de 48 heures, tirées au hasard, comme mémoire des échanges passés.
 
 Un fil vide affiche "The plate is empty.", avec une indication qui t'invite à ouvrir **Settings** (Paramètres), à inviter des personnages, à choisir un modèle et à actualiser. Un onglet **Following** vide affiche "Nothing from followed characters yet."
 
@@ -80,7 +80,7 @@ Les notifications demandent un persona actif. Sans persona, le panneau est vide.
 
 Ouvre **Profile** (profil) dans la barre latérale de gauche, ou clique sur le nom ou l'avatar de n'importe quel compte.
 
-Ton propre profil propose **Edit Profile** (modifier le profil). Modifie les champs **Display name** (nom affiché), **@name**, **Bio** et **Location** (lieu), puis clique sur **Save** (enregistrer). Tu peux aussi cliquer sur la bannière ou sur l'avatar pour téléverser une image. L'IA rédige le profil d'un personnage, et tu peux le modifier de la même façon une fois le personnage invité.
+Ton propre profil propose **Edit profile** (modifier le profil). Modifie les champs **Display name** (nom affiché), **@name**, **Bio** et **Location** (lieu), puis clique sur **Save** (enregistrer). Tu peux aussi cliquer sur la bannière ou sur l'avatar pour téléverser une image. L'IA rédige le profil d'un personnage, et tu peux le modifier de la même façon une fois le personnage invité.
 
 Quand tu modifies le profil d'un personnage, deux réglages supplémentaires apparaissent sous les champs. Ils s'enregistrent aussitôt.
 
@@ -109,7 +109,7 @@ Avant de commencer, trois éléments sont nécessaires. Invite des personnages d
 
 1. Un persona actif.
 2. Au moins un personnage invité, ou les utilisateurs aléatoires activés.
-3. Un modèle choisi dans le champ **Generation model** (modèle de génération) des **Settings** de Noodle. Voir [Réglages de Noodle et reprise vers les chats](noodle-settings.md).
+3. Un modèle choisi dans le champ **Generation connection** (connexion de génération) des **Settings** de Noodle. Voir [Réglages de Noodle et reprise vers les chats](noodle-settings.md).
 
 S'il manque quelque chose, Noodle bloque l'actualisation et indique quoi corriger, par exemple "Choose a generation connection for Noodle first." En cas de succès, tu vois "Noodle timeline refreshed."
 
@@ -122,8 +122,8 @@ Tu peux actualiser à la main quand tu veux. Noodle peut aussi s'actualiser tout
 Sur un écran étroit, Noodle bascule sur une mise en page mobile.
 
 - Le logo Noodle est centré dans l'en-tête de la timeline.
-- Appuie sur l'avatar de ton persona en haut à gauche pour ouvrir un panneau latéral en plein écran avec **Home**, **Profile**, **Settings** et **Post**, et le changement de persona en bas.
-- Une barre inférieure compacte reste affichée dans les vues de la timeline, du profil, des réglages, de la recherche et des notifications. **Home** ramène à la timeline et la fait défiler jusqu'en haut. **Search** (rechercher) ouvre la recherche de comptes et **Who to follow**. **Notifications** ouvre les notifications.
+- Appuie sur le bouton de menu en haut à gauche, ou sur l'avatar de ton persona dans la barre du bas, pour ouvrir un panneau latéral en plein écran avec **Home**, **Profile**, **Settings** et **Post**, et le changement de persona en bas.
+- Une barre inférieure compacte reste affichée dans les vues de la timeline, du profil, des réglages, de la recherche et des notifications. **Home** ramène à la timeline et la fait défiler jusqu'en haut. **Search** (rechercher) trouve des publications et des comptes et affiche **Who to follow**. **Notifications** et **Profile** ouvrent ces pages.
 - Les écrans Profile, Settings, Search et Notifications ont chacun une flèche de retour vers la timeline.
 
 ## Guides associés

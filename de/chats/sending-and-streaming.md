@@ -11,11 +11,11 @@ Bevor du anfängst: Dein Chat braucht ein Modell. Siehe [Verbindung zu einem KI-
 
 Deine Nachricht erscheint, dann streamt die Antwort herein. Pro Chat kann immer nur eine Antwort gleichzeitig entstehen. Während eine Antwort streamt, wird **Send** zur Stopp-Schaltfläche.
 
-Wenn es nicht funktioniert hat: Ist für den Chat kein Modell eingestellt, schlägt die Antwort sofort fehl, mit dem Hinweis, dass keine Verbindung eingerichtet ist. Wähl eine in den [Chat Settings](chat-settings.md).
+Wenn es nicht funktioniert hat: Ist für den Chat kein Modell eingestellt, schlägt die Antwort sofort fehl, mit dem Hinweis, dass keine Verbindung eingerichtet ist. Wähl eine in den [Chat settings](chat-settings.md).
 
 ### Send on Enter
 
-Du findest die Einstellung unter **Settings → General → Input & Editing**. Pro Chat-Modus gibt es einen Schalter. Es wird auf dem jeweiligen Gerät gespeichert. Auf dem Handy kann die Einstellung also anders sein als am Computer.
+Du findest die Einstellung unter **Settings → General → Input & editing**. Pro Chat-Modus gibt es einen Schalter. Es wird auf dem jeweiligen Gerät gespeichert. Auf dem Handy kann die Einstellung also anders sein als am Computer.
 
 | Chat-Modus | Standard | Wenn aus |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ Marinara akzeptiert Bilder, PDF-Dateien und reine Textdateien (`.txt`, `.md`, `.
 
 Wenn du ein Bild zum Senden erstellen möchtest, siehe [Ein Bild generieren](#generate-a-picture).
 
-Ein Bild sieht ein Modell nur, wenn es Bilder verarbeiten kann (Vision). Bei einem reinen Textmodell schalte **Image captioning** (Bildbeschreibung) unter **Chat Settings → Advanced Parameters** ein. Standardmäßig ist es aus. Marinara beschreibt dann jedes Bild mit einem Modell deiner Wahl in Textform und schickt diese Beschreibung statt des Bildes.
+Ein Bild sieht ein Modell nur, wenn es Bilder verarbeiten kann (Vision). Bei einem reinen Textmodell schalte **Image captioning** (Bildbeschreibung) unter **Chat settings → Advanced parameters** ein. Standardmäßig ist es aus. Marinara beschreibt dann jedes Bild mit einem Modell deiner Wahl in Textform und schickt diese Beschreibung statt des Bildes.
 
 <a id="generate-a-picture"></a>
 
@@ -49,7 +49,7 @@ Mit **Generate a picture** (Ein Bild generieren) im Abschnitt **Anhängen** des 
 2. Optional: Markiere unter **Wer ist auf dem Bild** die Charaktere im Bild und **Me** (Ich) für deine Persona. Ihr Aussehen kommt zur Beschreibung hinzu.
 3. Optional: Schalte **Write the prompt for me** (Prompt für mich schreiben) ein. Das Prompt-Modell des Chats erstellt dann aus deiner Beschreibung und dem Aussehen der ausgewählten Personen den Bild-Prompt. Es liest nur diese Angaben und keinen Chatverlauf. Die App merkt sich die Einstellung für alle Chats. Fehlt im Chat ein Prompt-Modell oder schlägt es fehl, nennt das Formular den Grund und es wird kein Bild erstellt.
 4. Wähl unter **Shape** (Format) **Square** (Quadratisch), **Wide** (Breit) oder **Tall** (Hoch). Die Formate nutzen die Größen **Porträts**, **Hintergründe** und **Illustrationen** unter **Einstellungen → Bilder und Videos → Leinwände**, jeweils angepasst an das gewählte Format.
-5. Klick auf **Generate** (Generieren). Ein Bild kann eine Minute dauern. Wenn **Medien-Prompts vor dem Senden aussetzen** unter **Einstellungen → Bilder und Videos → Allgemeine Generierungen** an ist, siehst du zuerst den Prompt und kannst ihn bearbeiten.
+5. Klick auf **Generate** (Generieren). Ein Bild kann eine Minute dauern. Wenn **Bild- und Video-Prompts prüfen** unter **Einstellungen → Bilder und Videos → Allgemeine Generierungen** an ist, siehst du zuerst den Prompt und kannst ihn bearbeiten.
 6. Wähle unter **How it's sent** (Wie es gesendet wird), wie das Modell das Bild einordnet. Bei **Sent in the chat** (Im Chat gesendet) liest es, dass du das Bild geschickt hast. Bei **Reference for the narrator** (Vorlage für den Erzähler) liest es, dass du das Bild als Vorlage außerhalb der Geschichte bereitstellst. In Conversation startet das Formular immer mit **Sent in the chat**, in Roleplay mit **Reference for the narrator**. Was das Bild zeigt, erfährt das Modell aus deiner Beschreibung.
 7. Klick auf **Anhängen**. Das Bild erscheint wie eine angehängte Datei als Chip über dem Eingabefeld und wird mit deiner nächsten Nachricht gesendet.
 
@@ -120,7 +120,7 @@ Anhänge sind dafür da, dass das Modell sie sieht. Ein Galerie-Link zeigt dir e
 ![a caption](card://characters/<character-id>/gallery/<filename>.png)
 ```
 
-In Roleplay kann der Asset-Browser des Chats einen solchen Link für dich einfügen. Du kannst ihn auch selbst in Nachrichten, Begrüßungen und Beispieldialoge einfügen.
+In Conversation und Roleplay kann die **Gallery** (Galerie) des Chats einen solchen Link für dich einfügen: Tipp etwas in ihr Suchfeld und klick in den Ergebnissen auf ein Bild. Du kannst ihn auch selbst in Nachrichten, Begrüßungen und Beispieldialoge einfügen.
 
 Für die eigene Galerie eines Charakters nimm die portable Form `card://self/gallery/<filename>`. Sie funktioniert auch nach Export und Import des Charakters weiter. Die Schaltfläche **Copy image reference** (Bildverweis kopieren) der Galerie erzeugt sie. Siehe [Charaktergalerien](../characters/galleries.md#reuse-a-gallery-image-in-messages-and-greetings).
 
@@ -130,7 +130,7 @@ Beim Streaming erscheint die Antwort Wort für Wort statt auf einmal. Diese Eins
 
 | Einstellung | Standard | Funktion |
 | --- | --- | --- |
-| **Enable streaming** (Streaming aktivieren) | An | Zeigt die Antwort, während sie geschrieben wird. Ist es aus, erscheint die ganze Antwort, sobald das Modell fertig ist. |
+| **Stream responses** (Streaming aktivieren) | An | Zeigt die Antwort, während sie geschrieben wird. Ist es aus, erscheint die ganze Antwort, sobald das Modell fertig ist. |
 | **Streaming speed** (Streaming-Geschwindigkeit) | 50 | Regler von 1 bis 100. Ein niedrigerer Wert ergibt einen langsameren Schreibmaschinen-Effekt. Wie schnell das Modell schreibt, ändert er nicht. |
 | **Trim incomplete sentences from the response** (unvollständige Sätze aus der Antwort entfernen) | Aus | Entfernt einen unvollständigen letzten Satz, bevor die Antwort gespeichert wird. Vollständige Antworten und befehlsartige Schlusszeilen bleiben, wie sie sind. |
 
@@ -138,13 +138,13 @@ Beim Streaming erscheint die Antwort Wort für Wort statt auf einmal. Diese Eins
 
 Bevor das erste Wort eintrifft, siehst du den Namen des Charakters mit drei animierten Punkten. In einem Gruppenchat erscheint der Name jedes antwortenden Charakters. Während der Server den Prompt vorbereitet, läuft eine Fortschrittszeile durch diese Beschriftungen. Manche Schritte laufen nur, wenn der Chat die jeweilige Funktion nutzt – du siehst also womöglich nicht alle.
 
-- **Preparing context...**
-- **Building prompt...**
-- **Scanning lorebooks...**
-- **Recalling memories...**
-- **Running agents...**
-- **Retrieving knowledge...**
-- **Generating...**
+- **Preparing context…**
+- **Building prompt…**
+- **Scanning lorebooks…**
+- **Recalling memories…**
+- **Running agents…**
+- **Retrieving knowledge…**
+- **Generating…**
 
 Steht der Status eines Charakters auf beschäftigt oder abwesend, erscheint statt der Punkte eine Warteanzeige. Die Antwort startet, sobald der Charakter verfügbar ist.
 
@@ -154,7 +154,7 @@ Ein Dienst kann eine Anfrage ablehnen, weil du in kurzer Zeit zu viele geschickt
 
 Manche Modelle geben eine verborgene Gedankenspur zurück, „Thinking“ genannt. Hat eine Antwort eine, erscheint an der Nachricht ein Gehirn-Symbol, **View model thoughts** (Gedanken des Modells anzeigen). Klick darauf, um die Gedanken zu lesen.
 
-Damit das funktioniert, muss das Modell seine Gedanken auch zurückgeben. Manche Modelle verpacken sie in einfache Text-Tags. Setz für diese Modelle **Thinking Tags** in den Generierungseinstellungen, damit Marinara die Gedanken von der Antwort trennen kann. Siehe [Generierungsparameter](../prompts/generation-parameters.md).
+Damit das funktioniert, muss das Modell seine Gedanken auch zurückgeben. Manche Modelle verpacken sie in einfache Text-Tags. Setz für diese Modelle **Thinking tags** in den Generierungseinstellungen, damit Marinara die Gedanken von der Antwort trennen kann. Siehe [Generierungsparameter](../prompts/generation-parameters.md).
 
 ## Eine Antwort stoppen
 
@@ -170,11 +170,11 @@ In Roleplay startet ein leeres **Send** auch dann eine komplett neue Antwort, we
 
 ## Wenn ein Fehler bei der Generierung erscheint
 
-Bei einer fehlgeschlagenen Antwort erscheint unten am Bildschirm für etwa 15 Sekunden ein Toast (eine kurze Einblendung). Du kannst seinen Text kopieren. Manche Fehler formuliert Marinara in einen nächsten Schritt um:
+Bei einer fehlgeschlagenen Antwort erscheint oben am Bildschirm für etwa 15 Sekunden ein Toast (eine kurze Einblendung). Du kannst seinen Text kopieren. Manche Fehler formuliert Marinara in einen nächsten Schritt um:
 
 | Ursache | Was der Toast dir sagt |
 | --- | --- |
-| Das Modell lehnt einen Parameter ab, den es nicht unterstützt | Öffne **Chat Settings → Advanced Parameters** und schalte **Send** für diesen Parameter aus. |
+| Das Modell lehnt einen Parameter ab, den es nicht unterstützt | Öffne **Chat settings → Advanced parameters** und schalte **Send** für diesen Parameter aus. |
 | Das Modell verlangt einen Parameter, der aus ist | Schalte **Send** an derselben Stelle wieder ein. |
 | Die Antwort kam leer zurück | Sende deine Nachricht noch einmal. |
 | Es entsteht bereits eine Antwort | Warte oder stopp sie mit der Stopp-Schaltfläche. |
@@ -184,7 +184,7 @@ Tritt ein Fehler immer wieder auf, siehe [Fehlerbehebung](../TROUBLESHOOTING.md)
 
 ## Langsame Verbindungen und Tabs auf dem Handy
 
-Eine lange Antwort kann eine Weile dauern. Du kannst sie jederzeit stoppen. Auf dem Handy pausiert der Browser einen Chat-Tab womöglich, wenn du zu etwas anderem wechselst. Streamte gerade eine Antwort, zeigt Marinara **Finishing in background...** und prüft dann, ob die Antwort auf dem Server fertig geworden ist. Ist sie nicht aufgetaucht, lade den Chat kurz darauf neu. Ist die Antwort fehlgeschlagen, während du weg warst, nennt dir die Fehlermeldung den Grund.
+Eine lange Antwort kann eine Weile dauern. Du kannst sie jederzeit stoppen. Auf dem Handy pausiert der Browser einen Chat-Tab womöglich, wenn du zu etwas anderem wechselst. Streamte gerade eine Antwort, zeigt Marinara **Finishing in background…** und prüft dann, ob die Antwort auf dem Server fertig geworden ist. Ist sie nicht aufgetaucht, lade den Chat kurz darauf neu. Ist die Antwort fehlgeschlagen, während du weg warst, nennt dir die Fehlermeldung den Grund.
 
 ## Verwandte Anleitungen
 

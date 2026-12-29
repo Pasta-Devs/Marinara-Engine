@@ -10,7 +10,7 @@ Roleplay(角色扮演) 聊天会在消息后面铺一整张场景图。你可以
 
 不想让智能体挑图时，可以用这个办法给当前打开的聊天固定一张图片。它只改变这一个聊天。
 
-1. 打开聊天，用聊天里的滑块按钮打开 **Chat Settings**，再展开 **Background**。
+1. 打开聊天，用聊天里的滑块按钮打开 **Chat settings**，再展开 **Background**。
 2. 点击 **Choose from library**(从图库选择)，选一张上传的图片，或者一张游戏素材背景。
 
 这张图会出现在消息后面。想换回默认背景，点击预览上的 **Reset to default**(重置为默认值)。**Settings → Appearance → Backgrounds**(设置 → 外观 → 背景) 里也有同样的选择器。上传、文件夹、标签，以及新 Roleplay 聊天的默认背景，见[聊天背景](../appearance/chat-backgrounds.md)。
@@ -19,11 +19,11 @@ Roleplay(角色扮演) 聊天会在消息后面铺一整张场景图。你可以
 
 **Background** 智能体是随回复一起运行的帮手。每次回复之后，它会读取当前场景，从你所有的背景里挑出最贴合的一张。它只挑现成的图片。自动生成新图是 **Illustrator** 智能体的活。
 
-开始之前：从 **Agents → Agent Organizer**(智能体 → 智能体管理器) 安装 **Background**。
+开始之前：从 **Agents → Agent organizer**(智能体 → 智能体管理器) 安装 **Background**。
 
 1. 打开 Roleplay 聊天。
-2. 用聊天里的滑块按钮打开 **Chat Settings**(聊天设置)。
-3. 打开 **Agents**(智能体)，开启 **Enable Agents**(启用智能体)。
+2. 用聊天里的滑块按钮打开 **Chat settings**(聊天设置)。
+3. 打开 **Agents**(智能体)，开启 **Enable agents**(启用智能体)。
 4. 添加 **Background** 智能体。
 
 之后故事走到哪里，背景就会自己跟着换。
@@ -54,7 +54,7 @@ Illustrator 自动生成背景时，如果故事到了新地点，会先查找�
 
 开启后，背景会跟随故事里的天气变化。旅店开始下雨时，Illustrator 会重绘旅店背景，让窗外下起雨。在室内，动态雨滴只出现在窗玻璃后面，不会落满房间。
 
-1. 打开 **Chat Settings → Agents → Illustrator**(聊天设置 → 智能体 → Illustrator)。
+1. 打开 **Chat settings → Agents → Illustrator**(聊天设置 → 智能体 → Illustrator)。
 2. 开启 **背景的天气变体**(背景的天气版本)。
 
 这需要支持从图片开始生成的图像模型。大多数模型都支持，包括 OpenAI、Gemini、NovelAI，以及带图像输入的 ComfyUI。如果模型不支持，图片会保持原样。
@@ -81,7 +81,7 @@ Illustrator 自动生成背景时，如果故事到了新地点，会先查找�
 
 ### 重做天气图片或窗户
 
-聊天显示天气版本时，**Chat Settings → Agents → Illustrator** 的 **背景的天气变体** 下会出现一行，以天气命名，比如 **这张rain图片**：
+聊天显示天气版本时，**Chat settings → Agents → Illustrator** 的 **背景的天气变体** 下会出现一行，以天气命名，比如 **这张rain图片**：
 
 - **重新生成图片**(重做图片) 从普通图片重新绘制这个天气版本。
 - **重新识别窗户**(重做窗户) 让图像模型重新生成窗户蒙版。雨落在坐垫上或漏掉了某扇窗户时，就用这个。
@@ -122,7 +122,7 @@ Illustrator 通常只按运行间隔检查场景，所以到新地点后，可�
 
 开始之前：在 **连接** 中选择 Decision 模型，并按需组合开启 **生成场景背景**、**背景的天气变体** 和 **背景时段版本**。
 
-1. 打开 **Chat Settings → Agents → Illustrator**。
+1. 打开 **Chat settings → Agents → Illustrator**。
 2. 在 **决策模型检查** 下选择单项检查，例如 **场景移至新地点**、**天气变化** 或 **时段发生变化**，也可选择所有已开启项，例如 **新地点、天气和时段变化**。只会列出已开启设置对应的检查。默认为 **关闭**。
 
 每次回复之后：
@@ -137,7 +137,7 @@ Illustrator 通常只按运行间隔检查场景，所以到新地点后，可�
 
 ## 手动生成背景
 
-点击 **Chat Settings** 的 **Gallery** 分区中的 **Background**，即可按当前场景生成新背景。这需要安装 **Illustrator** 智能体（不必添加到聊天），并准备一个图像账号。新图片会加入背景库并应用到场景。操作步骤和失败时的处理方法，见[从 Gallery 生成并应用背景](../media/scene-backgrounds.md#generating-and-applying-a-background-from-the-gallery)。
+点击 **Chat settings** 的 **Gallery** 分区中的 **Background**，即可按当前场景生成新背景。这需要安装 **Illustrator** 智能体（不必添加到聊天），并准备一个图像账号。新图片会加入背景库并应用到场景。操作步骤和失败时的处理方法，见[从 Gallery 生成并应用背景](../media/scene-backgrounds.md#generating-and-applying-a-background-from-the-gallery)。
 
 <a id="make-a-weather-or-time-of-day-version-yourself"></a>
 
@@ -157,7 +157,7 @@ Illustrator 的图像账号会从原图重新绘制，图库图片也可以，�
 
 当故事里的某个地点应该始终保持同样外观时，就用这个功能：John 的卧室始终显示 `john-bedroom`，你自己的卧室始终显示 `my-bedroom`。故事来到已固定背景的地点时，无论 Background 智能体原本会选什么，都会显示为这里固定的图片。
 
-1. 用聊天里的滑块按钮打开 **Chat Settings**，再打开 **Background**。
+1. 用聊天里的滑块按钮打开 **Chat settings**，再打开 **Background**。
 2. 在 **Pinned places**(固定背景的地点) 下点击 **Add place**(添加地点)。
 3. 点击空白图片，选择背景。按故事里的写法输入地点，例如 `John's bedroom`。
 4. 可选：在下面添加故事可能用到的其他名称，用逗号分隔，例如 `John's room, the master bedroom`。
@@ -188,11 +188,11 @@ Illustrator 的图像账号会从原图重新绘制，图库图片也可以，�
 1. 打开角色的 **Gallery**，点击图片上的标签按钮，再选择 **Use as background**(用作背景)。
 2. 输入图片对应的地点，用逗号分隔，例如 `{{char}}'s bedroom, {{char}}'s room`。在角色图库里，`{{char}}` 指该角色；在用户角色图库里，`{{user}}` 指该用户角色。如果图片不对应某个地点，就留空。
 
-填写了地点的图库背景会在该角色参与的每个聊天中像固定项一样生效，并列在 **Chat Settings → Background**(聊天设置 → 背景) 的 **Pinned places** 下。聊天中的固定项与图库图片使用同一个地点名称时，以聊天中的固定项为准。
+填写了地点的图库背景会在该角色参与的每个聊天中像固定项一样生效，并列在 **Chat settings → Background**(聊天设置 → 背景) 的 **Pinned places** 下。聊天中的固定项与图库图片使用同一个地点名称时，以聊天中的固定项为准。
 
 ## 背景图库与模糊
 
-Background 智能体从背景库里挑选图片。导入、标记、重命名或删除图片，调整 **Background Blur**(背景模糊) 滑块，或选择新 Roleplay 聊天的默认背景，见[聊天背景](../appearance/chat-backgrounds.md)。
+Background 智能体从背景库里挑选图片。导入、标记、重命名或删除图片，调整 **Background blur**(背景模糊) 滑块，或选择新 Roleplay 聊天的默认背景，见[聊天背景](../appearance/chat-backgrounds.md)。
 
 ## 相关指南
 

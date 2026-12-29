@@ -67,7 +67,7 @@ Na primeira vez, o aplicativo faz uma única pergunta: **Do you already use Mari
 - **Start fresh** (começar do zero) abre um Marinara novo e vazio.
 - **Bring my data** (trazer meus dados) copia os seus personagens, chats, conexões e configurações de uma instalação que você já tem. Veja os passos abaixo.
 
-O aplicativo só faz essa pergunta enquanto não tem dados próprios. Para trazer dados mais tarde, ou de outro computador, use **Download Backup** (baixar o backup) lá e **Import Profile** (importar perfil) aqui. Veja [Fazer backup e restaurar o Marinara](../data/backup-and-restore.md).
+O aplicativo só faz essa pergunta enquanto não tem dados próprios. Para trazer dados mais tarde, ou de outro computador, use **Download backup** (baixar o backup) lá e **Import profile** (importar perfil) aqui. Veja [Fazer backup e restaurar o Marinara](../data/backup-and-restore.md).
 
 <a id="bring-your-data-from-an-earlier-install"></a>
 
@@ -123,13 +123,13 @@ Enquanto o aplicativo roda, o ícone dele fica na área de notificação da barr
 
 Se você roda um modelo neste computador, desative **Hardware acceleration** para deixar a memória da placa de vídeo para ele. O processador passa a desenhar a janela, então o aplicativo também ativa [**Reduce motion and effects**](../appearance/appearance-settings.md#other-app-style-controls) (reduzir animações e efeitos de ambiente). Os outros dispositivos que abrem este Marinara compartilham essa configuração.
 
-Para manter os efeitos, desative **Reduce motion and effects** em **Settings → Appearance → App Style** (Configurações → Aparência → Estilo do aplicativo). O aplicativo só ativa essa opção de novo na próxima vez que você desativar **Hardware acceleration**. Quando você ativa **Hardware acceleration** de novo, os efeitos também voltam, a menos que você tenha mudado a configuração manualmente.
+Para manter os efeitos, desative **Reduce motion and effects** em **Settings → Appearance → App style** (Configurações → Aparência → Estilo do aplicativo). O aplicativo só ativa essa opção de novo na próxima vez que você desativar **Hardware acceleration**. Quando você ativa **Hardware acceleration** de novo, os efeitos também voltam, a menos que você tenha mudado a configuração manualmente.
 
 Se o seu ambiente gráfico do Linux não mostrar nenhum ícone, inicie o aplicativo de novo para trazer a janela de volta. Para sair, pressione <kbd>Ctrl</kbd>+<kbd>Q</kbd>.
 
-Para dar outro ícone ao aplicativo, use [**App icon**](../appearance/appearance-settings.md#app-icon) (ícone do aplicativo) em **Settings → Appearance → App Style**. O ícone da barra de menus do macOS não muda.
+Para dar outro ícone ao aplicativo, use [**App icon**](../appearance/appearance-settings.md#app-icon) (ícone do aplicativo) em **Settings → Appearance → App style**. O ícone da barra de menus do macOS não muda.
 
-O menu e as mensagens do próprio aplicativo usam o idioma que você escolhe em **Settings → General → App Behavior → Language** (Configurações → Geral → Comportamento do aplicativo → Idioma).
+O menu e as mensagens do próprio aplicativo usam o idioma que você escolhe em **Settings → General → App behavior → Language** (Configurações → Geral → Comportamento do aplicativo → Idioma).
 
 <a id="update-the-app"></a>
 
@@ -148,9 +148,9 @@ A instalação pelo arquivo `.deb` não consegue se substituir, e um AppImage em
 
 ## Trocar para um canal de pré-lançamento
 
-O aplicativo vem com **Latest Stable**, a versão publicada mais recente. Você pode trocá-lo para um branch de pré-lançamento, como **Staging/UAT**, para testar recursos novos antes de serem lançados. Versões de pré-lançamento podem estar inacabadas.
+O aplicativo vem com **Latest stable**, a versão publicada mais recente. Você pode trocá-lo para um branch de pré-lançamento, como **Staging/UAT**, para testar recursos novos antes de serem lançados. Versões de pré-lançamento podem estar inacabadas.
 
-1. Abra **Settings → Advanced → Server & Updates** (Configurações → Avançado → Servidor e atualizações) e encontre **Release Channel** (canal de versão).
+1. Abra **Settings → Advanced → Server & updates** (Configurações → Avançado → Servidor e atualizações) e encontre **Release channel** (canal de versão).
 2. Escolha um canal. A linha abaixo diz o que é esse canal.
 3. Clique em **Switch channel** (trocar de canal) e depois em **Accept** (aceitar) na pergunta do aplicativo.
 4. Clique em **Restart now** (reiniciar agora), ou em **Later** (mais tarde) para trocar na próxima vez que você iniciar o aplicativo.
@@ -167,13 +167,13 @@ Sempre que inicia, o aplicativo verifica se o branch do canal tem uma versão ma
 
 <a id="go-back-to-latest-stable"></a>
 
-### Voltar para o Latest Stable
+### Voltar para o Latest stable
 
-Escolha **Latest Stable** em **Release Channel**, clique em **Switch channel** e reinicie o aplicativo. O aplicativo apaga os arquivos do canal no próximo início.
+Escolha **Latest stable** em **Release channel**, clique em **Switch channel** e reinicie o aplicativo. O aplicativo apaga os arquivos do canal no próximo início.
 
-Se o canal já salvou seus dados em um formato de armazenamento mais novo, o aplicativo se recusa a voltar, porque o Latest Stable não consegue abrir esses dados. Fique no canal até o Latest Stable alcançá-lo, ou restaure a cópia de `storage-backups`.
+Se o canal já salvou seus dados em um formato de armazenamento mais novo, o aplicativo se recusa a voltar, porque o Latest stable não consegue abrir esses dados. Fique no canal até o Latest stable alcançá-lo, ou restaure a cópia de `storage-backups`.
 
-Se a compilação de um canal falhar ou não iniciar, o Marinara roda o Latest Stable nesse início, diz o motivo e tenta de novo na próxima vez que iniciar. O canal e o [modo de código-fonte](#let-professor-mari-change-marinaras-own-code) não podem ficar ativos ao mesmo tempo: trocar para um canal desativa o modo de código-fonte.
+Se a compilação de um canal falhar ou não iniciar, o Marinara roda o Latest stable nesse início, diz o motivo e tenta de novo na próxima vez que iniciar. O canal e o [modo de código-fonte](#let-professor-mari-change-marinaras-own-code) não podem ficar ativos ao mesmo tempo: trocar para um canal desativa o modo de código-fonte.
 
 <a id="find-your-data-and-settings"></a>
 
@@ -205,9 +205,9 @@ Você pode mover os seus dados, por exemplo para uma segunda unidade.
 1. Escolha **Move data folder…** no menu do ícone da bandeja.
 2. Escolha uma pasta vazia, ou então uma unidade ou uma pasta que já tenha outros arquivos. No segundo caso, o aplicativo oferece criar ali uma pasta nova chamada `Marinara Engine Data`. Clique em **Make the folder** (criar a pasta).
 3. Confira as duas pastas e clique em **Move** (mover). Marinara para, o que interrompe qualquer resposta que ele esteja escrevendo. O aplicativo copia os seus dados, confere a cópia e inicia de novo com a pasta nova.
-4. O aplicativo pergunta **Do you want to remove the old folder?** (Quer remover a pasta antiga?) Clique em **No** (não) para mantê-la. Você pode excluí-la por conta própria mais tarde.
+4. O aplicativo pergunta **Do you want to remove the old folder?** (Quer remover a pasta antiga?) Clique em **Keep old folder** (manter a pasta antiga) para mantê-la. Você pode excluí-la por conta própria mais tarde.
 
-> **Aviso:** **Yes** (sim) exclui a pasta antiga e tudo o que há nela.
+> **Aviso:** **Remove old folder** (remover a pasta antiga) exclui essa pasta e tudo o que há nela.
 
 Se não der para mover os dados, ou se você cancelar, o aplicativo continua usando a pasta antiga.
 
@@ -228,7 +228,7 @@ O aplicativo para computador só responde ao próprio computador, a menos que a 
    HOST=0.0.0.0
    ```
 
-3. No Marinara, clique em **Restart Server** (reiniciar o servidor) em **Settings → Advanced → Server & Updates** (Configurações → Avançado → Servidor e atualizações).
+3. No Marinara, clique em **Restart server** (reiniciar o servidor) em **Settings → Advanced → Server & updates** (Configurações → Avançado → Servidor e atualizações).
 4. Defina um login. Veja [Acesso remoto](../REMOTE_ACCESS.md#option-1-login-recommended).
 
 Depois disso, **Settings → Advanced → Access** (Configurações → Avançado → Acesso) mostra o endereço para o celular e um QR code dele. Para os próximos passos, veja [Acesso pelo celular ou tablet](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
@@ -314,11 +314,11 @@ A cópia fica no disco com as mudanças feitas nela, e o aplicativo a usa de nov
 - **Professor Mari** não pode ler nem alterar arquivos do programa, executar comandos de shell ou instalar bibliotecas. O aplicativo não tem arquivos do programa que ela possa alterar até você ativar o [modo de código-fonte](#let-professor-mari-change-marinaras-own-code). Ela continua criando e editando personagens, personas, lorebooks e presets.
 - **Claude (Subscription)** tem um botão **Sign in** (entrar) enquanto o Claude Code, o programa por trás dele, não tem uma sessão iniciada. O botão só aparece na janela do próprio aplicativo, não em um navegador.
 - **Claude Code** não faz parte do aplicativo. Marinara usa o do seu computador quando ele é novo o bastante. Caso contrário, baixa a própria cópia na primeira vez que você testar ou usar a conta. Veja [Quando Marinara baixa o Claude Code](../connections/subscription-clis.md#when-marinara-downloads-claude-code).
-- **Em um Mac com processador Intel**, os modelos locais pequenos do Memory Recall (que traz de volta mensagens antigas), da conversão de fala em texto, das vozes e do leitor de humor dos avatares não rodam. Para os três primeiros, você pode usar a conta de um serviço.
+- **Em um Mac com processador Intel**, os modelos locais pequenos do Memory recall (que traz de volta mensagens antigas), da conversão de fala em texto, das vozes e do leitor de humor dos avatares não rodam. Para os três primeiros, você pode usar a conta de um serviço.
 - **Speech-to-text** (fala para texto), o botão de microfone nos campos de texto do chat, não funciona na janela do aplicativo. Escolha **Open in browser** no menu do ícone da bandeja e dite ali, em um navegador com suporte a isso, como o Chrome ou o Safari. Em um Mac, o aplicativo não consegue usar o microfone de jeito nenhum.
 - **O corretor ortográfico** segue o idioma do seu sistema no Windows e no Linux e funciona sem conexão com a internet em inglês, francês, alemão, hindi, coreano, polonês, português, russo e espanhol. Para qualquer outro idioma, não há corretor ortográfico no Linux, e o Windows usa o dele se tiver esse idioma instalado. O macOS usa o próprio corretor ortográfico.
 - **Clique com o botão direito** em uma palavra sublinhada para escolher uma sugestão ou **Add to dictionary** (adicionar ao dicionário). No macOS e no Windows, **Add to dictionary** também coloca a palavra no dicionário do sistema, que outros programas usam. Em qualquer campo de texto, o clique com o botão direito oferece **Cut** (recortar), **Copy** e **Paste** (colar).
-- **As atualizações** vêm do próprio aplicativo. **Settings** tem **Release Channel** (canal de versão), mas não tem **Apply Update** (aplicar a atualização). Veja [Trocar para um canal de pré-lançamento](#switch-to-a-pre-release-channel).
+- **As atualizações** vêm do próprio aplicativo. **Settings** tem **Release channel** (canal de versão), mas não tem **Apply update** (aplicar a atualização). Veja [Trocar para um canal de pré-lançamento](#switch-to-a-pre-release-channel).
 
 ## Desinstalar o aplicativo
 

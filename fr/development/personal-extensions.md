@@ -2,6 +2,8 @@
 
 Les extensions personnelles sont du code désactivé par défaut, approuvé par empreinte, et exécuté dans deux environnements isolés. Seuls les brouillons de Professor Mari sont disponibles par défaut. Toute autre source constitue une extension externe et exige deux verrous indépendants, ouverts par l'opérateur.
 
+Cette page réunit les invariants, les routes et la validation destinés aux mainteneurs. Le parcours de l'utilisateur est décrit dans [Extensions personnelles](../extending/personal-extensions.md) ; l'API des auteurs, le manifeste et les limites sont dans [Écrire ses propres extensions personnelles](../extending/writing-personal-extensions.md).
+
 ## Invariants de sécurité
 
 Ces propriétés doivent rester vraies :
@@ -13,7 +15,7 @@ Ces propriétés doivent rester vraies :
 5. La sauvegarde et l'import d'un profil effacent l'approbation et l'état activé.
 6. Professor Mari peut créer et mettre à jour des brouillons, mais aucune de ses actions ne les approuve ni ne les active.
 7. Toute source autre que `professor_mari` est externe, y compris `external`, `local`, `legacy`, `profile_import`, ainsi que les valeurs inconnues, normalisées en `legacy`.
-8. Les enregistrements externes n'apparaissent ni dans les réponses de gestion ni dans celles de l'environnement d'exécution, sauf si `ENABLE_EXTERNAL_EXTENSIONS=true` et si l'option **Danger Zone** (zone de danger) enregistrée est elle aussi activée.
+8. Les enregistrements externes n'apparaissent ni dans les réponses de gestion ni dans celles de l'environnement d'exécution, sauf si `ENABLE_EXTERNAL_EXTENSIONS=true` et si l'option **Danger zone** (zone de danger) enregistrée est elle aussi activée.
 9. Fermer l'un ou l'autre verrou désactive les enregistrements externes stockés et arrête les processus serveur en cours. Côté navigateur, l'interrogation périodique de l'environnement d'exécution supprime les workers actifs.
 10. Le code navigateur en bac à sable ne s'exécute jamais dans le document de Marinara. Seule une extension navigateur externe dont la permission `full_page_access` est approuvée sur empreinte exacte peut utiliser l'environnement d'exécution de page distinct. Le code serveur ne s'exécute jamais dans le processus du serveur de Marinara.
 11. Marinara n'a ni installation par URL, ni catalogue distant, ni système de mise à jour automatique.
@@ -27,23 +29,26 @@ Les verrous sont appliqués dans les routes et dans les services d'exécution. M
 
 ## Stockage et politique
 
-La table de fichiers `installed_extensions` stocke les métadonnées, le code exécutable, `contentHash`, `approvedHash`, la source et jusqu'à dix révisions antérieures du code exécutable. Les réglages privés d'une extension sont stockés dans `app_settings`, sous des clés préfixées par `extension-storage:`. L'option **Danger Zone** utilise la clé `external-extensions-enabled`.
+La table de fichiers `installed_extensions` stocke les métadonnées, le code exécutable, `contentHash`, `approvedHash`, la source et les révisions antérieures du code exécutable, jusqu'à la limite de révisions configurée (0–10, 10 par défaut, `PERSONAL_EXTENSION_MAX_REVISIONS`). Les réglages privés d'une extension sont stockés dans `app_settings`, sous des clés préfixées par `extension-storage:`. L'option **Danger zone** utilise la clé `external-extensions-enabled`.
 
 Au démarrage, Marinara exécute `preparePersonalExtensionTrust`. Une ligne héritée d'une ancienne version, sans empreinte, est conservée, mais désactivée et non approuvée. Une ligne dont l'empreinte stockée ne correspond plus à ses champs exécutables est elle aussi désactivée, et son empreinte est recalculée.
 
-Le fichier `personal-extension-policy.service.ts` combine le verrou `.env` en vigueur et le choix enregistré par l'utilisateur. Le fichier `personal-extension-storage.service.ts` peut désactiver tous les enregistrements qui ne viennent pas de Professor Mari. Le surveillant du fichier `.env` réapplique la politique en deux secondes environ et demande à l'environnement d'exécution serveur d'arrêter le code dès que le verrou se ferme.
+Le fichier `personal-extension-policy.service.ts` combine le verrou `.env` en vigueur et le choix enregistré par l'utilisateur. Le fichier `personal-extension-storage.service.ts` peut désactiver tous les enregistrements qui ne viennent pas de Professor Mari. Le surveillant du fichier `.env` réapplique la politique dès que le fichier change (dans les 30 secondes quand il doit l'interroger périodiquement) et demande à l'environnement d'exécution serveur d'arrêter le code dès que le verrou se ferme.
 
 ## API
 
 La surface de gestion se trouve sous `/api/personal-extensions` :
 
 - `GET /policy` renvoie l'état des deux verrous et la disponibilité du bac à sable serveur.
-- `PATCH /policy/external` modifie l'option **Danger Zone** et refuse la valeur `true` tant que le verrou `.env` est fermé.
+- `PATCH /policy/external` modifie l'option **Danger zone** et refuse la valeur `true` tant que le verrou `.env` est fermé.
+- `GET /revision-history` et `PATCH /revision-history` lisent et modifient la limite de révisions. L'abaisser supprime les révisions les plus anciennes et renvoie `409 confirmation_required` tant que la requête ne confirme pas la suppression.
 - `GET /` liste les brouillons de Professor Mari, et les brouillons externes seulement lorsque les deux verrous sont ouverts.
 - `POST /` importe une extension externe ; la requête est rejetée si les deux verrous ne sont pas ouverts.
 - `PATCH /:id` modifie ou désactive un brouillon.
 - `POST /:id/approve` approuve l'empreinte exacte du moment, applique le verrou externe et refuse d'approuver une extension serveur en l'absence d'un bac à sable pris en charge par le système.
 - `POST /:id/rollback` restaure une révision antérieure désactivée.
+- `GET`, `PATCH` et `DELETE /:id/storage` donnent accès au stockage privé de l'extension.
+- `POST /:id/context` renvoie, pour le chat actif indiqué, les champs de personnages et de persona limités par les permissions.
 - `DELETE /:id` supprime l'extension et ses réglages privés.
 
 Les métadonnées d'exécution navigateur approuvées se lisent via `GET /runtime/client`. Le code en bac à sable est servi par `GET /:id/sandbox.html?hash=...`. Le code et le CSS de la page complète sont servis par `GET /:id/page-runtime.js?hash=...` et `GET /:id/page-style.css?hash=...`. Chaque point d'accès exige que l'empreinte exacte reste activée, approuvée et autorisée par la politique ; les points d'accès de page exigent en plus une source externe et la permission `full_page_access`.
@@ -63,9 +68,11 @@ Le worker ne reçoit que :
 - les identifiants, en lecture seule, du chat actif et des personnages, via `marinara.context` ;
 - des champs bornés issus des fiches de personnage actives et du persona sélectionné, uniquement via des capacités approuvées séparément ;
 - une fenêtre d'iframe restreinte, via `marinara.ui.showWindow(...)` ;
-- des emplacements de contribution de confiance dans l'hôte, via `marinara.ui.registerContribution(...)`.
+- des emplacements de contribution de confiance dans l'hôte, via `marinara.ui.registerContribution(...)` ;
+- des formats de dés pour `/roll`, via `marinara.dice.registerFormat(...)` ;
+- des estimations de tokens pour un texte, via `marinara.estimateTextTokens(...)`.
 
-La version 5 de l'API des extensions navigateur ajoute `marinara.context.get()` et `marinara.context.subscribe(listener)`. L'instantané, immuable, a la forme suivante :
+L'API des extensions navigateur comprend `marinara.context.get()` et `marinara.context.subscribe(listener)`. L'instantané, immuable, a la forme suivante :
 
 ```ts
 {
@@ -82,7 +89,7 @@ Le client construit l'instantané à partir de `useChatStore` et l'envoie dès q
 
 Le champ `characterId` est un raccourci pour les chats à un seul personnage et reste à `null` dans les chats de groupe ; `characterIds` contient tous les participants actifs. Le champ `personaId` n'est disponible qu'avec `read_active_persona`. Sans chat actif, `chatId`, `characterId`, `personaId` et `persona` valent `null`, tandis que `characterIds` et `characters` restent vides. Une extension peut sans risque utiliser ces identifiants comme clés dans son propre stockage privé.
 
-La permission `read_active_characters` autorise `characters` à ne contenir que les champs suivants des fiches actives : `id`, `name`, `description`, `personality`, `scenario`, `firstMessage`, `exampleDialogue`, `creator`, `characterVersion`, `tags`, `backstory`, `appearance`, `aboutMe` et `conversationDisplayName`. La permission `read_active_persona` autorise `persona` à ne contenir que `id`, `name`, `description`, `personality`, `scenario`, `backstory`, `appearance`, `tags`, `aboutMe` et `conversationDisplayName`. Le serveur déduit les deux ensembles du chat actif, applique des bornes par champ et des bornes globales, et n'accepte jamais un identifiant d'enregistrement fourni par le client comme preuve de portée.
+`read_active_characters` et `read_active_persona` ajoutent les champs autorisés, listés dans la section [Utiliser le contexte du chat actif](../extending/writing-personal-extensions.md#use-active-chat-context) du guide des auteurs ; garde cette liste et la liste d'autorisation de `personal-extension-context.ts` synchronisées. Le serveur déduit les deux ensembles du chat actif, applique des bornes par champ et des bornes globales, et n'accepte jamais un identifiant d'enregistrement fourni par le client comme preuve de portée.
 
 Les capacités sont déclarées dans la charge utile de l'extension, conservées à chaque révision, affichées dans le panneau **Settings** (Paramètres) et dans la boîte de dialogue d'approbation, puis incluses dans l'empreinte du code exécutable. L'hôte envoie d'abord l'instantané réduit aux identifiants, puis l'enrichit via l'intermédiaire approuvé, propre à l'extension. De son côté, le Worker écarte les enregistrements non déclarés, rejette les fiches de personnage dont l'identifiant n'apparaît pas dans `characterIds`, applique de nouveau les bornes et fige le résultat.
 
@@ -93,18 +100,9 @@ La fonction `marinara.ui.showWindow({ title, elements, onEvent, onClose })` renv
 - `button` : une action compacte dans la barre supérieure par défaut, ou une action rendue par l'hôte sur la surface `chats`, `bots`, `characters`, `personas`, `lorebooks`, `presets`, `connections`, `agents` ou `settings` ;
 - `menu-item` : une action dans le menu **Extensions** ;
 - `panel` : une entrée qui ouvre le panneau latéral **Extensions** de confiance de Marinara.
-- `command` : une entrée du Command Center (centre de commandes) qui active un `button`, un `menu-item` ou un `panel` existant de la même révision de l'extension.
+- `command` : une entrée dans la barre de recherche (<kbd>Ctrl</kbd>+<kbd>K</kbd>) qui active un `button`, un `menu-item` ou un `panel` existant de la même révision de l'extension.
 
-Les commandes contiennent `targetContributionId` et n'ont pas de callback `onActivate` ni `onEvent`. L'hôte résout la cible par identifiant d'extension, empreinte de contenu et identifiant de contribution. Une cible absente ou issue d'une autre révision échoue par sécurité. Par exemple :
-
-```js
-marinara.ui.registerContribution({
-  id: "open-weather",
-  kind: "command",
-  label: "Open weather controls",
-  targetContributionId: "weather-panel",
-});
-```
+Les commandes contiennent `targetContributionId` et n'ont pas de callback `onActivate` ni `onEvent`. L'hôte résout la cible par identifiant d'extension, empreinte de contenu et identifiant de contribution. Une cible absente ou issue d'une autre révision échoue par sécurité. Les exemples destinés aux auteurs sont dans [Écrire ses propres extensions personnelles](../extending/writing-personal-extensions.md#add-a-marinara-rendered-panel).
 
 Les boutons de panneau latéral acceptent `position: "header"`, `"before-content"` ou `"after-content"`. Les boutons de la barre supérieure omettent `position`. Les icônes sont des noms kebab-case bornés du catalogue Lucide de Marinara ; les noms non reconnus utilisent l'icône de puzzle.
 
@@ -120,7 +118,7 @@ Le protocole de contribution reste la voie à privilégier pour les outils riche
 
 Les anciens paquets qui insèrent des boutons à l'aide de sélecteurs de l'hôte, parcourent les rouages internes de React, écrivent des surcouches arbitraires ou appellent des routes `/api` de même origine ne fonctionnent pas tels quels dans l'environnement d'exécution sécurisé. Mieux vaut les porter vers des descripteurs de contribution et des capacités d'intermédiation étroitement délimitées.
 
-Quand la compatibilité exige vraiment la page hôte, une extension externe peut demander la permission `full_page_access`. Le fichier `PersonalExtensionInjector.tsx` charge alors cette révision approuvée exacte via un élément de script de même origine et une feuille de style facultative. Le code s'exécute dans une fonction asynchrone, avec un petit objet `marinara` de compatibilité pour l'identité, les logs, le stockage privé, les minuteurs gérés et l'enregistrement de routines de nettoyage. Les objets globaux de la page restent accessibles, puisque c'est précisément l'autorité demandée.
+Quand la compatibilité exige vraiment la page hôte, une extension externe peut demander la permission `full_page_access`. Le fichier `PersonalExtensionInjector.tsx` charge alors cette révision approuvée exacte via un élément de script de même origine et une feuille de style facultative. Le code s'exécute dans une fonction asynchrone, avec un petit objet `marinara` de compatibilité pour l'identité, les logs, le stockage privé, les estimations de tokens, les requêtes réseau attribuées, les minuteurs gérés et l'enregistrement de routines de nettoyage. Les objets globaux de la page restent accessibles, puisque c'est précisément l'autorité demandée.
 
 Le chargeur de page valide le champ `id`, le nom et l'empreinte de contenu par rapport aux métadonnées d'exécution avant d'appeler le code. Le serveur vérifie de son côté l'empreinte exacte, l'état activé, la source externe, la permission et la politique des deux verrous à chaque requête de script ou de feuille de style. Fermer un verrou désactive l'enregistrement : l'interrogation périodique de l'environnement d'exécution supprime alors les nœuds insérés et fait de son mieux pour nettoyer. Cela ne peut pas annuler les effets de bord déjà produits par du code de page en pleine confiance ; l'interface prévient donc qu'un rechargement peut être nécessaire.
 
@@ -133,7 +131,7 @@ Le code serveur s'exécute dans un processus Node distinct, jamais par un import
 - le bac à sable Seatbelt de macOS ; ou
 - Bubblewrap sous Linux, avec des espaces de noms PID, réseau, IPC et de montage séparés.
 
-Le bac à sable reçoit un environnement minimal, un petit tas V8, aucun fichier de l'application, aucun secret du serveur et des fichiers de protocole ligne à ligne de taille bornée, placés dans son dossier temporaire privé. Il ne dispose que des logs, du stockage privé d'extension, de minuteurs gérés et de l'enregistrement de routines de nettoyage. Des quotas de messages et un fichier de signal de vie distinct limitent les inondations de protocole et les boucles infinies.
+Le bac à sable reçoit un environnement minimal, un petit tas V8, aucun fichier de l'application, aucun secret du serveur et des fichiers de protocole ligne à ligne de taille bornée, placés dans son dossier temporaire privé. Il ne dispose que des logs, du stockage privé d'extension, d'estimations de tokens pour un texte, de minuteurs gérés et de l'enregistrement de routines de nettoyage. Des quotas de messages et un fichier de signal de vie distinct limitent les inondations de protocole et les boucles infinies.
 
 Les permissions de Node et `node:vm` sont des couches de défense en profondeur, pas la frontière de sécurité. Le bac à sable séparé fourni par le système est obligatoire. Windows, Android, Linux sans `bwrap` et toute autre plateforme non prise en charge refusent d'activer les extensions serveur.
 

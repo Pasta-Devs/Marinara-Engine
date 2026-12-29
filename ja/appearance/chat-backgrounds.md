@@ -2,7 +2,7 @@
 
 背景ライブラリーには、自分でアップロードし、手動で選んでチャットの後ろに表示する画像が入っています。毎ターン自動で背景を選ぶ**Background**エージェントについては、[Roleplayの背景](../roleplay/backgrounds.md)を参照してください。ギャラリーから作るAI生成の背景については、[シーン背景とギャラリー](../media/scene-backgrounds.md)を参照してください。
 
-チャットの背景は、すべてのチャットモードで表示されます。Conversationのチャットでは、**Conversation Theme**(Conversationのテーマ)のグラデーションが画像の上に重なったままになり、**Conversation background image opacity**(Conversationの背景画像の不透明度)で画像をどのくらい強く表示するかを決めます。[外観の設定](appearance-settings.md)を参照してください。
+チャットの背景は、すべてのチャットモードで表示されます。Conversationのチャットでは、**Settings → Appearance → Conversation presentation**を開きます。**Conversation gradient**(Conversationのグラデーション)で画像に色を重ね、**Conversation background image opacity**(Conversationの背景画像の不透明度)で画像をどのくらい強く表示するかを決めます。[外観の設定](appearance-settings.md)を参照してください。
 
 <a id="where-to-find-backgrounds"></a>
 <a id="pick-a-background-for-the-current-chat"></a>
@@ -17,7 +17,7 @@
 
 デフォルトの背景に戻すには、プレビューの**Reset to default**(デフォルトに戻す)をクリックするか、選択中のサムネイルをもう一度クリックします。自分の画像を使うには、先にインポートしてください([背景のインポート](#import-a-background)を参照)。
 
-**Backgrounds**セクションには、**Background Blur**(背景のぼかし)スライダーと**Chat List Backgrounds**(チャット一覧の背景)の設定もあります([外観の設定](appearance-settings.md#backgrounds)を参照)。
+**Backgrounds**セクションには、**Background blur**(背景のぼかし)スライダーと**Chat list backgrounds**(チャット一覧の背景)の設定もあります([外観の設定](appearance-settings.md#backgrounds)を参照)。
 
 ## 背景ライブラリー
 
@@ -28,13 +28,13 @@
 | **My upload** | 自分でアップロードした画像です。名前の変更、タグ付け、削除ができます。 |
 | **Game asset** | 同梱の画像です。読み取り専用で、名前の変更、タグ付け、削除はできません。 |
 
-**Filter by source**(提供元で絞り込む)には**All sources**、**My uploads**、**Game assets**のボタンがあり、それぞれに含まれる画像の数が表示されます。
+**Filter by source**(提供元で絞り込む)には**All sources**、**My uploads**、**Game assets**、**Characters**(キャラクター。キャラクターとペルソナのギャラリーにある背景)のボタンがあり、それぞれに含まれる画像の数が表示されます。
 
 <a id="import-a-background"></a>
 
 ### 背景のインポート
 
-1. **Background Library**ウィンドウで、検索欄の隣にある**Import Backgrounds**(背景のインポート)を探します。
+1. **Background library**ウィンドウで、検索欄の隣にある**Import backgrounds**(背景のインポート)を探します。
 2. タップまたはクリックして、画像ファイルを選びます。複数をまとめて選べます。コンピューターでは、ファイルをそこにドロップすることもできます。
 3. 待ちます。処理中は**Importing…**と表示されます。
 
@@ -47,7 +47,7 @@
 - **Search backgrounds**(背景の検索)では、名前、タグ、提供元で絞り込みます。件数の行には、一致した数が「3 of 20 backgrounds」のように表示されます。入力を消すには、欄の中のXをクリックします。
 - **Sort backgrounds**(背景の並べ替え)には、**Manual order**(手動の順番)、**A-Z**、**Z-A**、**Newest**、**Oldest**があります。**Manual order**では、ドラッグして並べ替えるか、フォーカスした画像で<kbd>Alt</kbd>+<kbd>Up</kbd>または<kbd>Alt</kbd>+<kbd>Down</kbd>を押します。
 - フォルダーのチップ(**All folders**、**Favorites**、**Unfiled**と、フォルダーごとのチップ)で、フォルダー別に絞り込みます。
-- タグの欄では、**All**でタグの絞り込みを解除します。**Tags**を展開して、タグを1つ以上選びます。選んだタグのいずれかを持つ画像が一致します。
+- タグの欄では、**All**でタグの絞り込みを解除します。**Tags**を展開して、タグを1つ以上選びます。デフォルトの**All (AND)**(すべて)では、選んだタグをすべて持つ画像が一致します。**Any (OR)**(いずれか)では、1つでも持っていれば一致します。
 
 画像の星をクリックすると、お気に入りに追加されます。デフォルトの背景は変わりません。
 
@@ -55,7 +55,7 @@
 
 フォルダーは、画像ファイルを移動したり隠したりせずにライブラリーを整理します。
 
-1. **New Folder**(新しいフォルダー)をクリックし、名前を入力して**Add**(追加)をクリックします。
+1. **New folder**(新しいフォルダー)をクリックし、名前を入力して**Add**(追加)をクリックします。
 2. 画像の**Move to folder**(フォルダーへ移動)ボタンをタップし、フォルダーを選びます。または、画像をフォルダーのチップにドラッグします。スマートフォンやタブレットでは、画像を長押ししてからドラッグします。
 3. 画像を戻すには、**Unfiled**(未分類)にドラッグします。
 4. フォルダーのチップを選ぶと、鉛筆(**Rename folder**(フォルダー名の変更))とゴミ箱(**Delete folder**(フォルダーを削除))のボタンが表示されます。
@@ -99,16 +99,16 @@
 
 Roleplayのデフォルト背景とは、新しいRoleplayチャットが最初に使う画像です。
 
-1. **Background Library**(背景ライブラリー)ウィンドウで、画像を探します。
+1. **Background library**(背景ライブラリー)ウィンドウで、画像を探します。
 2. その画像のピンアイコン(**Set as default for new Roleplay chats**(新しいRoleplayチャットのデフォルトに設定))をクリックします。
 
 サムネイルに**Default**ラベルが表示されます。元に戻すには、その画像のピンをもう一度クリックするか、グリッドの上にある**Reset Roleplay default**(Roleplayのデフォルトをリセット)をクリックします。このボタンは、デフォルトが同梱のものと違うときにだけ表示されます。
 
-## Background Blur
+## Background blur
 
-**Background Blur**(背景のぼかし)は、チャットの後ろにある背景をぼかして、文字を読みやすくします。すべてのチャットモードの背景に適用されます。
+**Background blur**(背景のぼかし)は、チャットの後ろにある背景をぼかして、文字を読みやすくします。すべてのチャットモードの背景に適用されます。
 
-1. **Backgrounds**セクションで、**Background Blur**スライダーを探します。
+1. **Backgrounds**セクションで、**Background blur**スライダーを探します。
 2. 0から24の範囲でドラッグします。数値が大きいほど、ぼかしが強くなります。
 
 0のときは**Off**と表示され、背景はくっきりしたままです。デフォルトは0です。
@@ -117,9 +117,9 @@ Roleplayのデフォルト背景とは、新しいRoleplayチャットが最初�
 
 | 設定 | 保存先 |
 | --- | --- |
-| チャットごとの**Chat Background** | サーバーに、そのチャットと一緒に保存されます。どのデバイスでチャットを開いても、その背景が表示されます。 |
+| チャットに選んだ背景画像 | サーバーに、そのチャットと一緒に保存されます。どのデバイスでチャットを開いても、その背景が表示されます。 |
 | フォルダーと振り分け | サーバーに、ライブラリーと一緒に保存されます。 |
-| Roleplayのデフォルト背景と**Background Blur** | アプリの設定と一緒に保存されます。同じサーバーを使うほかのブラウザーやデバイスに同期されます。 |
+| Roleplayのデフォルト背景と**Background blur** | アプリの設定と一緒に保存されます。同じサーバーを使うほかのブラウザーやデバイスに同期されます。 |
 
 同期の仕組み全体については、[デバイス間での設定の同期](../settings/settings-overview.md#how-settings-sync-across-devices)を参照してください。
 

@@ -20,19 +20,17 @@ Marinara setzt den Statusleisten-Stil auf `black` statt auf `black-translucent`.
 <meta name="apple-mobile-web-app-status-bar-style" content="black" />
 ```
 
-Der Viewport-Tag behält `viewport-fit=cover` und das Standardverhalten der Tastatur.
+Der Viewport-Tag behält `viewport-fit=cover`. Das `interactive-widget=resizes-content` darin ist für Android-Browser: Die Seite wird kleiner, wenn sich die Tastatur öffnet, und das Nachrichtenfeld bleibt darüber.
 
 ```html
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
 ```
 
-Im Modus `black` sperrt iOS die untere Zone nicht. Die App-Shell nutzt `fixed inset-0` ohne Überschreibung der Viewport-Höhe und zeichnet deshalb bis ganz nach unten in die Safe Area hinein. Der className der Shell in `packages/client/src/components/layout/AppShell.tsx` lautet:
+Im Modus `black` sperrt iOS die untere Zone nicht. Die App-Shell nutzt `fixed inset-0` und zeichnet deshalb bis ganz nach unten in die Safe Area hinein. Auf iPhone und iPad gibt `globals.css` ihr die Höhe des sichtbaren Bildschirms, die `AppShell.tsx` misst (`--mari-visual-viewport-height`), sodass sie über einer geöffneten Tastatur endet. Der className der Shell in `packages/client/src/components/layout/AppShell.tsx` lautet:
 
 ```
 mari-app mari-app-background-paint fixed inset-0 flex overflow-hidden
 ```
-
-Füge dem Viewport-Tag kein `interactive-widget=resizes-content` hinzu. In mobilen PWAs kann das die gesamte Chat-Shell umskalieren, während die Tastatur einfährt, und das Scrollen der Nachrichten abgeschnitten zurücklassen.
 
 ## Der Kompromiss
 
@@ -42,7 +40,7 @@ Eine gläserne Statusleiste und ein gefüllter unterer Rand sind nicht gleichzei
 
 ## Querformat: seitliche Abstände für die Kamera
 
-Wird ein iPhone quer gehalten, sitzt seine Kamera (Notch oder Dynamic Island) am linken oder rechten Rand. Mit `viewport-fit=cover` reicht die Seite darunter, und iOS meldet den Platz als `env(safe-area-inset-left)` und `env(safe-area-inset-right)`. Bei Dynamic-Island-Modellen sind das auf beiden Seiten ungefähr 59 px, unabhängig von der Drehrichtung. Die Android-App von Marinara (Ziel-SDK 34, nicht Edge-to-Edge) liegt außerhalb des Kameraausschnitts, deshalb sind dort beide Abstände 0. Andere Android-Browser können Abstände größer als 0 melden, etwa im Vollbild oder bei Edge-to-Edge; dieselben Variablen decken auch das ab.
+Wird ein iPhone quer gehalten, sitzt seine Kamera (Notch oder Dynamic Island) am linken oder rechten Rand. Mit `viewport-fit=cover` reicht die Seite darunter, und iOS meldet den Platz als `env(safe-area-inset-left)` und `env(safe-area-inset-right)`. Bei Dynamic-Island-Modellen sind das auf beiden Seiten ungefähr 59 px, unabhängig von der Drehrichtung. Die Android-App, die Marinara in Termux öffnet (`android/`, Ziel-SDK 34, nicht Edge-to-Edge), liegt außerhalb des Kameraausschnitts, deshalb sind dort beide Abstände 0. Die Android-App in `mobile/` zeichnet Edge-to-Edge und meldet die tatsächlichen Abstände, wie es auch andere Android-Browser im Vollbild oder bei Edge-to-Edge können; dieselben Variablen decken auch das ab.
 
 Marinara hält die App aus diesem Bereich heraus, ähnlich wie beim Statusleisten-Streifen im Hochformat:
 
@@ -80,16 +78,16 @@ Prüfung 2. Vergewissere dich, dass der AppShell-className in `packages/client/s
 Prüfung 3. Führe die Farbdiagnose von oben aus, um zu sehen, welche Ebene den Chin zeichnet. Beende die App hart und öffne sie neu. Eine Cache-Leerung ist nicht nötig, denn nach `dist/index.html` fragt der Browser jedes Mal.
 
 - Chin rot, Shell sonst blau: Die Box der Shell reicht nicht bis nach unten. Prüfe, ob der Statusleisten-Stil `black` ist.
-- Chin weiterhin rot bei blauer Shell: Die Shell deckt nicht ab. Prüfe, ob `fixed inset-0` unversehrt ist.
+- Chin weiterhin rot bei blauer Shell: Die Shell deckt nicht ab. Prüfe, ob `fixed inset-0` unversehrt ist und `--mari-visual-viewport-height` auf `<html>` der vollen Bildschirmhöhe entspricht.
 - Chin blau: Die Shell deckt ab, aber das Eingabefeld füllt nicht bis nach unten. Prüfe den Innenabstand des Eingabe-Wrappers weiter unten.
 
 ### Symptom: Das Eingabefeld klebt an der Bildschirmkante
 
-Die drei Eingabe-Komponenten brauchen `pb-3` an ihrem äußeren Wrapper, damit der Abstand natürlich wirkt – nicht `pb-0`.
+Die Chat-Eingaben brauchen unten Innenabstand an ihrem äußeren Wrapper, damit der Abstand natürlich wirkt – nicht `pb-0`. Auf Smartphones ersetzt die Regel `.chat-input-container` in `globals.css` die ersten beiden Werte durch `max(0.5em, var(--mari-bottom-clearance))`.
 
 - `packages/client/src/components/chat/ChatInput.tsx`: Der Wrapper lautet `mari-chat-input chat-input-container px-3 pb-3`.
 - `packages/client/src/components/chat/ConversationInput.tsx`: Der Wrapper lautet `mari-chat-input chat-input-container relative px-2 sm:px-3 pb-3`.
-- `packages/client/src/components/game/GameInput.tsx`: Der Wrapper lautet `px-3 pt-2 pb-3`.
+- `packages/client/src/components/game/GameNarration.tsx` mit der Eingabe von Game mode: Der Wrapper lautet `pb-[max(0.75rem,var(--mari-bottom-clearance))]`.
 
 ## Neu bauen
 
@@ -109,7 +107,7 @@ Nach `dist/index.html` fragt der Browser jedes Mal. Nutze die Datei für schnell
 - `black` oder `default` liefert eine deckende Statusleiste und lässt fixierte Elemente bis in die untere Safe Area reichen.
 - `env(safe-area-inset-bottom)` beträgt auf Face-ID-iPhones etwa 34 px. Damit lässt sich bedienbarer Inhalt bei Bedarf über den Home-Indikator anheben.
 - Im Modus `black-translucent` entsprechen die Viewport-Einheiten `dvh` und `lvh` der sicheren Inhaltshöhe, nicht der physischen Bildschirmhöhe. Zieh die Shell damit nicht über diese Grenze hinaus.
-- `interactive-widget=resizes-content` kann die fixierte Chat-Shell beim Öffnen der Tastatur umskalieren. Bleib besser beim Standardverhalten des Viewports.
+- `interactive-widget=resizes-content` hält das Nachrichtenfeld in Android-Browsern über der Tastatur. Lass es im Viewport-Tag; `e2e/core-flows.e2e.ts` prüft, dass es dort steht.
 
 ## Verwandte Anleitungen
 

@@ -53,7 +53,7 @@ Jeśli usuniesz agenta, jego sekcja zniknie, a twoje odblokowania zostaną zacho
 ## Włączanie i wyłączanie osiągnięć
 
 1. Otwórz **Settings → General** (ustawienia, ogólne).
-2. W sekcji **App Behavior** (zachowanie aplikacji) włącz albo wyłącz przełącznik **Achievements**. Domyślnie jest włączony.
+2. W sekcji **App behavior** (zachowanie aplikacji) włącz albo wyłącz przełącznik **Achievements**. Domyślnie jest włączony.
 
 - Włączony: skrót i okno są dostępne, a po każdym odblokowaniu pojawia się podręczne powiadomienie.
 - Wyłączony: skrót, widget i podręczne powiadomienia są ukryte. Aplikacja nadal zapisuje odblokowania w tle, więc po ponownym włączeniu nic nie przepada.

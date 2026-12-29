@@ -58,7 +58,7 @@
 
 ### OpenAI
 
-**OpenAI**はGPTシリーズのモデルを提供しています。DALL-Eの画像を使うには、**OpenAI**を追加し、同じアカウントで**Image**(画像)のモデルを選びます。同じキーで画像を作れるほかのサービスでも同様です。
+**OpenAI**はGPTシリーズのモデルを提供しています。GPT Imageの画像を使うには、**OpenAI**を追加し、同じアカウントで**Image**(画像)のモデルを選びます。同じキーで画像を作れるほかのサービスでも同様です。
 
 ### Anthropic
 
@@ -66,7 +66,7 @@
 
 ### Google GeminiとGoogle Vertex AI
 
-**Google Gemini**は、Google AI Studio経由でGeminiのモデルを提供します。Googleの選択肢のうち、こちらのほうが手軽です。どちらのGoogleの選択肢でも、MarinaraはGoogleの調整可能なセーフティフィルターをオフにします。ただし、**Custom Parameters**(カスタムパラメーター)で自分で設定したカテゴリーは除きます。児童の安全などに関するGoogleの基本的な保護は引き続き適用されます。
+**Google Gemini**は、Google AI Studio経由でGeminiのモデルを提供します。Googleの選択肢のうち、こちらのほうが手軽です。どちらのGoogleの選択肢でも、MarinaraはGoogleの調整可能なセーフティフィルターをオフにします。ただし、**Custom parameters**(カスタムパラメーター)で自分で設定したカテゴリーは除きます。児童の安全などに関するGoogleの基本的な保護は引き続き適用されます。
 
 **Google Vertex AI**は、Google CloudのプロジェクトからGeminiを利用するもので、設定の手間が多くかかります。アドレスを編集し、`YOUR_PROJECT_ID`を自分のプロジェクトIDに置き換えてください。リージョンが`us-central1`でない場合は、そこも変更します。**API key**(APIキー)欄には次のいずれかを入力でき、どれを貼り付けたかはMarinaraが判別します。
 
@@ -109,9 +109,9 @@ OpenAI自身がGPT-5.6以降を実行する場合、チャット履歴はキャ�
 
 | バッジ | 意味 |
 | --- | --- |
-| 緑色の`1x` | サブスクリプションに含まれ、通常の消費率です。 |
-| `2x`などのより大きい値 | 含まれますが、入力トークン1個につき、割り当てからその倍数のトークンを消費します。 |
-| **Paid** | 含まれません。使用料は有料残高から差し引かれます。 |
+| **Plan**(プラン) | サブスクリプションに含まれ、通常の消費率です。 |
+| **Plan ×2**などのより高い率 | 含まれますが、トークン1個につき、割り当てをその倍数だけ消費します。 |
+| **Paid**(有料)、または価格 | 含まれません。使用料は有料残高から差し引かれます。 |
 | バッジなし | NanoGPTにそのモデルのサブスクリプション情報がありませんでした。 |
 
 #### サブスクリプション使用量
@@ -141,19 +141,21 @@ NanoGPTのサブスクリプションがある場合、アカウントに現在�
 
 ### Z.AI
 
-**Z.AI**は、GLMモデル(GLM 5.4、GLM 5.3、GLM 5.3 Flash、およびそれ以前のモデル)を独自のAPIで提供しています。GLM 5.2、5.3、5.4のモデルは、**Maximum**(最大)の推論レベルを受け付けます。デフォルトのアドレスは従量課金用のエンドポイントです。Z.AIのCoding Planは別のエンドポイントを使うため、Coding Planのキーはここでは動作しない場合があります。
+**Z.AI**は、GLMモデル(GLM 5.4、GLM 5.3、GLM 5.3 Flash、およびそれ以前のモデル)を独自のAPIで提供しています。GLM 5.2、5.3、5.4のモデルは、**Max**(最大)の推論レベルを受け付けます。デフォルトのアドレスは従量課金用のエンドポイントです。Z.AIのCoding Planは別のエンドポイントを使うため、Coding Planのキーはここでは動作しない場合があります。
 
-GLM 5.4はGLM Coding Planでのみ利用できます。使うには、アカウントの**Address**(アドレス)を`https://api.z.ai/api/coding/paas/v4`に設定します。
+GLM Coding Planのキーを使うには、アカウントの**Address**(アドレス)を`https://api.z.ai/api/coding/paas/v4`に設定します。
 
-GLM 5.3とGLM 5.4は常に思考するため、Marinaraは**Reasoning Effort**(推論の度合い)を**Low**、**High**、**Max**のいずれかで送信し、**Off**では送りません。
+GLM 5.3とGLM 5.4は常に思考するため、Marinaraは**Reasoning effort**(推論の度合い)を**Low**、**High**、**Max**のいずれかで送信し、**Off**では送りません。
 
 ### DeepSeek
 
-**DeepSeek**は`deepseek-flash`と`deepseek-v4-pro`を提供しています。DeepSeekはデフォルトで思考します。**Reasoning Effort**(推論の度合い)にはDeepSeek独自の段階を使い、**Off**(オフ)にするとそのリクエストでは思考しません。DeepSeekは**Medium**(中)のリクエストを**High**(高)として処理します。思考の内容は、いつもの思考表示で返信に表示されます。
+**DeepSeek**は`deepseek-flash`と`deepseek-v4-pro`を提供しています。DeepSeekはデフォルトで思考します。**Reasoning effort**(推論の度合い)にはDeepSeek独自の段階を使い、**Off**(オフ)にするとそのリクエストでは思考しません。DeepSeekは**Medium**(中)のリクエストを**High**(高)として処理します。思考の内容は、いつもの思考表示で返信に表示されます。
 
-適用されないパラメーターもあるため、パネルではそれらを表示しません。**Verbosity**、**Top K**、各種ペナルティーは廃止されており、無視されます。DeepSeekは、**Temperature**(温度)と**Top P**のどちらか一方だけを一度に使います。思考がオフのときは**Temperature**が、オンのときは**Top P**が表示されます。
+適用されないパラメーターもあるため、パネルではそれらを表示しません。**Verbosity**、**Top K**、各種ペナルティーは廃止されており、無視されます。**Temperature**(温度)は、思考がオフのときだけ表示されます。**Top P**は、`deepseek-v4-pro`では思考がオフのとき、`deepseek-flash`では思考がオンのときに表示されます。
 
 DeepSeekには、**OpenAI**にDeepSeekのアドレスを指定するのではなく、DeepSeek専用のタイルで接続してください。OpenAIのサービスはOpenAIのモデルを前提としているため、DeepSeekのモデルでは生成の設定項目が非表示になり、設定のほとんどが送信されません。
+
+DeepSeekの料金は、ピーク時間帯以外は半額になります。今どちらの料金が適用されていて、いつ切り替わるのかを確認するには、アカウントの行にある**⋯**をクリックし、**Edit account**(アカウントの編集)を選んで、**Usage and balance**(使用量と残高)を見てください。
 
 ### AI Horde
 
@@ -175,7 +177,7 @@ kudosがない場合、AI Hordeは返信とプロンプト(メッセージと一
 
 ## 画像と動画
 
-**Add account**で**Image**または**Video**をクリックすると、これらのタイルが表示されます。それぞれに独自のアドレスと、キーが必要かどうかの決まりがあります。タイルはStability AI、Together AI、NovelAI、Venice.ai、Atlas Cloud、fal.ai、SpicyAPI、Pollinations、Stable Horde、Seedance 2.0、Block Entropyと、自分で動かすサーバーのComfyUI、SD Web UI (AUTOMATIC1111 / Forge)、SwarmUI、RunPod Serverless (ComfyUI)、Draw Thingsです。Draw Things、ComfyUI、SwarmUI、SD Web UI、RunPodには**Self-hosted**(セルフホスト)のタグが付いています。
+**Add account**で**Image**または**Video**をクリックすると、これらのタイルが表示されます。それぞれに独自のアドレスと、キーが必要かどうかの決まりがあります。タイルはNovelAI、Venice.ai、Atlas Cloud、fal.ai、SpicyAPI、Pollinations、Stable Horde、Seedance 2.0、Block Entropyと、自分で動かすサーバーのComfyUI、SD Web UI (AUTOMATIC1111 / Forge)、SwarmUI、RunPod Serverless (ComfyUI)、Draw Thingsです。Draw Things、ComfyUI、SwarmUI、SD Web UI、RunPodには**Self-hosted**(セルフホスト)のタグが付いています。
 
 OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI、Googleの画像と動画のモデルは、そのサービスのチャット用アカウントから使います。チャット用のアカウントを追加し、そのアカウントで**Image**(画像)または**Video**(動画)のモデルを選んでください。
 
@@ -187,30 +189,30 @@ OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI、Googleの画像と動画�
 
 ## Audio
 
-オーディオサービスは、キャラクターの声やナレーションを読み上げます。**Add account**で**Voice**をクリックすると、これらのサービスが表示されます。**Audio source**(音声ソース)を選んでください。
+オーディオサービスは、キャラクターの声やナレーションを読み上げます。**Add account**で**Voice**をクリックすると、これらのサービスが表示されます。**Edit model**(モデルの編集)の**Audio source**(音声のソース)には、追加したサービスの名前が表示されます。
 
 | ソース | 内容 |
 | --- | --- |
 | ElevenLabs | キャラクターの声とナレーション。 |
-| OpenAI-compatible | OpenAI、またはOpenAIの音声形式に合わせた任意のサーバー。アドレスには、`/audio/speech`で終わる音声用の完全なURLも使えます。 |
+| OpenAI-compatible | OpenAIの音声形式に合わせた任意のサーバーと、OpenRouter、Mistral、NanoGPT。アドレスには、`/audio/speech`で終わる音声用の完全なURLも使えます。 |
 | PocketTTS | 自分のコンピューターで動かす無料の音声サーバー。 |
 | xAI Voice | xAIの音声サービス。 |
 
-**Add**(追加)で種類のチップの**Voice**(音声)を選ぶと、**ElevenLabs**、**PocketTTS**、**Own speech server**(自分の音声サーバー)、コンピューターで動かせる場合は**Built-in model (TTS)**(内蔵モデル)、そしてキーで音声合成も使えるチャットサービス(OpenAI、xAI、NanoGPT)が表示されます。**Own speech server**は、KokoroやAllTalkのように自分で動かすOpenAI互換の音声サーバーで、**Server address**(サーバーのアドレス)と任意のキーを指定します。[自分の音声サーバー](../media/tts-setup.md#your-own-speech-server)を参照してください。
+**Add**(追加)で種類のチップの**Voice**(音声)を選ぶと、**ElevenLabs**、**PocketTTS**、**Own speech server**(自分の音声サーバー)、コンピューターで動かせる場合は**Built-in model (TTS)**(内蔵モデル)、そしてキーで音声合成も使えるチャットサービス(OpenRouter、Mistral、xAI、NanoGPT)が表示されます。OpenAIは、2027年1月6日に[音声モデルの提供を終了する](../media/tts-setup.md#set-the-address-key-and-model)ため、ここには含まれません。**Own speech server**は、KokoroやAllTalkのように自分で動かすOpenAI互換の音声サーバーで、**Server address**(サーバーのアドレス)と任意のキーを指定します。[自分の音声サーバー](../media/tts-setup.md#your-own-speech-server)を参照してください。
 
 ソースごとに、デフォルトのアドレスとモデルが入力されます。**Default voice**(デフォルトの声)は、キャラクターごとの声など、より細かい指定がないときに使われる声です。**Request timeout (seconds)**(リクエストのタイムアウト、秒単位)は、Marinaraが読み上げる1行を待つ時間です。音声サーバーが遅い場合は値を大きくしてください。
 
-Marinaraがデフォルトで使う音声アカウントを選ぶには、**Jobs**(役割)タブの**Voice**(音声)をクリックします。アカウントを使ってメッセージを読み上げるには、**Voice**にそのアカウントのモデルを選びます。[Text to Speech (TTS)の設定](../media/tts-setup.md)と[音声の接続を使う](../media/tts-setup.md#use-a-voice-model-from-an-account)を参照してください。
+Marinaraがデフォルトで使う音声アカウントを選ぶには、**Jobs**(役割)タブの**Voice**(音声)をクリックします。アカウントを使ってメッセージを読み上げるには、**Voice**にそのアカウントのモデルを選びます。[Text to speech (TTS)の設定](../media/tts-setup.md)と[音声の接続を使う](../media/tts-setup.md#use-a-voice-model-from-an-account)を参照してください。
 
 <a id="music--sound-effects"></a>
 
-## Music & Sound Effects
+## Music & sound effects
 
-この種類のアカウントは、読み上げとは別に、インストゥルメンタルの音楽と効果音を作ります。追加するには、**Add account**(アカウントの追加)で**Music**(音楽)をクリックし、**ElevenLabs**、**SunoAPI**、**Own music server**(自分の音楽サーバー)のいずれかをクリックします。[Music & Sound Effectsのアカウントを追加する](connecting-to-a-provider.md#adding-a-music--sound-effects-account)を参照してください。アップグレード(下記を参照)やインポートで作られることもあります。編集は**Edit model**(モデルの編集)で行い、そこでサービスを選んで、**Music generation**(音楽生成)、**Sound-effect generation**(効果音生成)、またはその両方をオンにします。Gameのセットアップでは**Music & Sound Effects account**(音楽と効果音のアカウント)でアカウントを指定します。デフォルトの選択肢は**Use the default Music & Sound Effects account**(デフォルトの音楽と効果音のアカウントを使用)です。
+この種類のアカウントは、読み上げとは別に、インストゥルメンタルの音楽と効果音を作ります。追加するには、**Add account**(アカウントの追加)で**Music**(音楽)をクリックし、**ElevenLabs**、**SunoAPI**、**Own music server**(自分の音楽サーバー)のいずれかをクリックします。[Music & sound effectsのアカウントを追加する](connecting-to-a-provider.md#adding-a-music--sound-effects-account)を参照してください。アップグレード(下記を参照)やインポートで作られることもあります。編集は**Edit model**で行い、そこでサービスを選んで、**Music generation**(音楽生成)、**Sound-effect generation**(効果音生成)、またはその両方をオンにします。Gameのセットアップでは**Music & sound effects account**(音楽と効果音のアカウント)でアカウントを指定します。デフォルトの選択肢は**Use the default music & sound effects account**(デフォルトの音楽と効果音のアカウントを使用)です。
 
 サービスは次のとおりです。
 
-- **ElevenLabs**: デフォルトのアドレスは`https://api.elevenlabs.io`です。ElevenLabsのキーが必要です。音楽と効果音には別々のモデル欄があります。
+- **ElevenLabs**: デフォルトのアドレスは`https://api.elevenlabs.io`です。ElevenLabsのキーが必要です。音楽と効果音には別々のモデル欄があります。ElevenLabsは、`music_v1`を2027年1月31日に、`eleven_text_to_sound_v2`を2027年3月1日に廃止します。アカウントの設定にまだどちらかが残っている場合、Marinaraは代わりに`music_v2_5`または`eleven_text_to_sound_v3`を要求し、すでにある曲はそのまま残します。
 - **SunoAPI**: デフォルトのアドレスは`https://apibox.erweima.ai`です。[sunoapi.org](https://sunoapi.org/)のキーが必要で、音楽をオンにする場合は公開HTTPSの**SunoAPI music callback URL**(SunoAPIの音楽コールバックURL)も必要です。これはSunoAPI独自のサービスで、Sunoのサブスクリプションへのサインインではありません。
 - **Custom compatible server**(カスタム互換サーバー、**Add account**では**Own music server**): 自分のサーバーのアドレスです。音楽または効果音の明示的なエンドポイントパスと、対応するリクエスト形式が必要です。[互換オーディオの入出力仕様](../media/music.md#game-music-and-sound-effects-on-a-compatible-audio-server)を参照してください。
 
@@ -220,15 +222,15 @@ Marinaraがデフォルトで使う音声アカウントを選ぶには、**Jobs
 - 音楽スタイルのプロンプトは最大1,000文字、効果音のプロンプトは最大500文字です。
 - リクエストごとに、プロバイダーの料金が発生する場合があります。[音楽API](https://docs.sunoapi.org/suno-api/generate-music)と[効果音API](https://docs.sunoapi.org/suno-api/generate-sounds)を参照してください。SunoAPIの効果音は、有料アカウントではまだ検証していません。
 
-このアカウントの種類がなかったバージョンからアップグレードすると、AudioアカウントからMusic & Sound Effectsアカウントが作成されることがあります。[データと任意のダウンロード](../UPGRADING.md#your-data-and-optional-downloads)を参照してください。
+このアカウントの種類がなかったバージョンからアップグレードすると、AudioアカウントからMusic & sound effectsアカウントが作成されることがあります。[データと任意のダウンロード](../UPGRADING.md#your-data-and-optional-downloads)を参照してください。
 
-生成オーディオはGameごとにオンにします。または、Roleplayのコマンド設定で**Sound effects**(効果音)をオンにすると、`[sound: description]`を使えます。Gacha Forgeには独自のオーディオ生成設定があります。生成がオフでも、同梱のGameの音声は使えます。
+生成オーディオはGameごとにオンにします。または、Roleplayのコマンド設定で**Sound cues**(サウンドキュー)をオンにすると、`[sound: description="..."]`を使えます。Gacha Forgeには独自のオーディオ生成設定があります。生成がオフでも、同梱のGameの音声は使えます。
 
 <a id="embeddings"></a>
 
 ## 埋め込み
 
-埋め込みは、テキストを数値の並びに変換し、Marinaraが関連するテキストを見つけられるようにする仕組みです。ロアブックのセマンティック検索とMemory Recallを支えています。ほとんどのチャットサービスでは、モデルの**Edit model**(モデルの編集)で**More**(その他) → **Semantic search (embeddings)**(埋め込みによるセマンティック検索)を開き、埋め込みモデルと、必要なら**Embedding endpoint URL**(埋め込みのエンドポイントURL)を設定できます。
+埋め込みは、テキストを数値の並びに変換し、Marinaraが関連するテキストを見つけられるようにする仕組みです。ロアブックのセマンティック検索とMemory recallを支えています。ほとんどのチャットサービスでは、モデルの**Edit model**で**More**(その他) → **Semantic search (embeddings)**(埋め込みによるセマンティック検索)を開き、埋め込みモデルと、必要なら**Embedding endpoint URL**(埋め込みのエンドポイントURL)を設定できます。
 
 **Anthropic**、**Claude (Subscription)**、**OpenAI (ChatGPT)**、**Grok CLI (Subscription)**は埋め込みを作れません。これらを使う場合は、**Embedding provider**(埋め込み用のプロバイダー)ドロップダウンで、OpenAI互換のアカウント、**Google Gemini**、**Built-in model**(内蔵モデル)など、ほかのアカウントを借ります。
 
@@ -244,7 +246,7 @@ Marinaraは、アカウントを使わずに、自分のコンピューターで
 
 ## タイムアウト
 
-遅いモデルでは、チャットの返信やエージェントの呼び出しがサーバーの制限時間に達することがあります。これらの制限時間を決めるサーバー側の設定は、[サーバー設定](../CONFIGURATION.md)にあります。
+遅いモデルでは、チャットの返信やエージェントの呼び出しがサーバーの制限時間に達することがあります。制限時間を延ばすには、**Settings → Advanced → Request timeouts**(設定 → 詳細設定 → リクエストのタイムアウト)を開きます。[サーバー設定](../CONFIGURATION.md#timeouts)を参照してください。
 
 ## 関連ガイド
 
@@ -254,4 +256,4 @@ Marinaraは、アカウントを使わずに、自分のコンピューターで
 - [画像生成プロバイダーと設定](../media/image-providers.md)
 - [シーン動画の生成](../media/scene-video.md)
 - [Decisionモデル](decision-models.md)
-- [Text to Speech (TTS)の設定](../media/tts-setup.md)
+- [Text to speech (TTS)の設定](../media/tts-setup.md)

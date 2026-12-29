@@ -19,7 +19,7 @@
 | `SERVER-SHARED` | 서버 전용 저장소, DB, LLM, 프롬프트, 로어북, 가져오기, 연동 기반 | `packages/server/src/services`, `db`, `utils`, `lib` |
 | `MODE-CONVERSATION` | Conversation(대화) 전용 UI와 서버 동작 | conversation 컴포넌트, `/api/conversation`, conversation 서비스 |
 | `MODE-ROLEPLAY` | Roleplay(롤플레이) UI, 장면, 스프라이트, 인카운터 헬퍼 | roleplay 채팅 컴포넌트, `/api/scene`, `/api/encounter`, `/api/sprites` |
-| `MODE-GAME` | Game Mode(게임 모드) UI, GM 프롬프트, 주사위, 파티, 지도, 전투, 에셋, 세션 | `components/game`, `/api/game`, game 서비스 |
+| `MODE-GAME` | Game mode(게임 모드) UI, GM 프롬프트, 주사위, 파티, 지도, 전투, 에셋, 세션 | `components/game`, `/api/game`, game 서비스 |
 | `FEATURE-AGENTS` | 에이전트 정의, 실행, 디버그 상태, 지식 라우팅 | 에이전트 컴포넌트, 에이전트 스토어, 에이전트 라우트/서비스 |
 | `FEATURE-ASSETS` | 배경, 아바타, 갤러리, 생성된 이미지, 스프라이트, 게임 에셋 | 에셋 라우트, 갤러리 저장소, 이미지 서비스 |
 | `FEATURE-SIDECAR` | 로컬 모델 런타임, 장면 분석, 다운로드, 프로세스 제어 | 사이드카 스토어, `/api/sidecar`, 사이드카 서비스 |
@@ -41,7 +41,7 @@
 - `schemas`: 저장되거나 공유되는 엔티티의 Zod 스키마.
 - `constants`: 제공자, 기본값, 채팅 모드, 모델 목록, 에이전트 프롬프트.
 - `utils`: 매크로 확장, XML 래핑, 음악 점수 계산 같은 순수 헬퍼.
-- `features`: 에이전트 매니페스트와 레지스트리, 함수 호출 정의, 폴더 패키지, 턴제 게임 엔진 계약과 레지스트리(게임 자체는 선택 패키지에서 제공), Game Mode 규칙 집합과 그 전투(`rulesets`, `ruleset-combat`, `tactical-combat`, `combat-*` 파일), 그리고 `world`에 있는 월드 생성기와 그 공유 파일(세계관 키트, 세계, 타일 팩, 보드 팩, 크리처 팩). `marinara-*.ts` 파일(`ai`, `bestiary`, `bestiary-threat`, `classes`, `combat`, `items`, `loot`, `party`)은 Engine 자체 규칙 집합인 Classic Marinara의 데이터와 계산을 담습니다.
+- `features`: 에이전트 매니페스트와 레지스트리, 함수 호출 정의, 폴더 패키지, 턴제 게임 엔진 계약과 레지스트리(게임 자체는 선택 패키지에서 제공), Game mode 규칙 집합과 그 전투(`rulesets`, `ruleset-combat`, `tactical-combat`, `combat-*` 파일), 그리고 `world`에 있는 월드 생성기와 그 공유 파일(세계관 키트, 세계, 타일 팩, 보드 팩, 크리처 팩). `marinara-*.ts` 파일(`ai`, `bestiary`, `bestiary-threat`, `classes`, `combat`, `items`, `loot`, `party`)은 Engine 자체 규칙 집합인 Classic Marinara의 데이터와 계산을 담습니다.
 
 규칙:
 
@@ -59,19 +59,19 @@ React 19와 Vite PWA를 씁니다. 현재 소스 파일이 수백 개 있습니�
 - `components/layout`: 앱 셸, 사이드바, 상단 바, 창 렌더러.
 - `components/ui`: 재사용 가능한 UI 기본 요소.
 - `components/chat`: 공통 채팅, conversation, roleplay, 장면, 스프라이트, 인카운터 UI가 섞여 있습니다.
-- `components/game`: Game Mode 화면과 패널.
+- `components/game`: Game mode 화면과 패널.
 - `components/panels`, `components/modals`, 엔티티 편집기: 설정과 리소스 관리.
 - `features`: 따로 떼어낸 기능 모듈입니다. 현재는 채팅 설정 섹션, 트래커 패널 조각, 멀티플레이어, 그리고 아바타 에이전트의 계약, 설정, 스테이지, 렌더러(`features/avatars`)가 들어 있습니다.
 - `hooks`: 대부분의 API 기능을 위한 React Query 훅과 런타임 훅.
 - `lib`: 브라우저 및 클라이언트 헬퍼. 현재는 공통 헬퍼와 게임 전용 헬퍼가 섞여 있습니다.
-- `stores`: UI, 채팅 런타임, 에이전트, 세계 상태, Game Mode, 에셋, 사이드카, 번역, 갤러리, 인카운터, 전투 화면, Roleplay 시트 화면, Conversation 게임을 위한 Zustand 스토어.
+- `stores`: UI, 채팅 런타임, 에이전트, 세계 상태, Game mode, 에셋, 사이드카, 번역, 갤러리, 인카운터, 전투 화면, Roleplay 시트 화면, Conversation 게임을 위한 Zustand 스토어.
 - `styles`: 전역 스타일시트와 테마별 CSS.
 
 지금 경계를 넘나드는 지점:
 
-- `components/game`은 날씨 효과, 고정 이미지 오버레이, 채팅 도구 모음과 제어 창처럼 공유하는 화면 요소를 `components/chat`에서 가져옵니다. 갤러리는 Chat Settings(`features/chat-settings/ChatGalleryPanel.tsx`)에 있으며, Game Mode는 `hooks/use-chat-gallery-actions.ts`를 통해 갤러리에 이미지를 전달합니다.
+- `components/game`은 날씨 효과, 고정 이미지 오버레이, 채팅 도구 모음과 제어 창처럼 공유하는 화면 요소를 `components/chat`에서 가져옵니다. 갤러리는 Chat settings(`features/chat-settings/ChatGalleryPanel.tsx`)에 있으며, Game mode는 `hooks/use-chat-gallery-actions.ts`를 통해 갤러리에 이미지를 전달합니다.
 - `components/chat`이 roleplay 기능을 위해 세계 상태와 인카운터 상태를 가져다 씁니다.
-- `hooks/use-generate.ts`가 채팅 상태, 에이전트 상태, 세계 상태, Game Mode 상태, 번역 상태, UI 설정까지 건드립니다.
+- `hooks/use-generate.ts`가 채팅 상태, 에이전트 상태, 세계 상태, Game mode 상태, 사이드카 상태, 트래커 채우기 상태, UI 설정까지 건드립니다.
 - `lib/game-*` 헬퍼는 게임 전용인데 전역 헬퍼 옆에 놓여 있습니다.
 
 ### packages/server
@@ -80,8 +80,8 @@ Fastify API, 파일 네이티브 저장소, 제공자 연동을 담당합니다.
 
 현재 최상위 구성:
 
-- `app.ts`, `index.ts`: 앱 팩토리, 부트스트랩, 정적 파일 서빙, 파일 저장소 하이드레이션, 시더.
-- `routes`: 라우트 파일이 많습니다. 대부분은 얇은 CRUD API입니다. `game.routes.ts`에는 Game Mode 오케스트레이션 라우트가 있고, 에셋, 보드 팩, 크리처 팩, 인벤토리, 규칙 집합, 타일 팩, 월드는 같은 디렉터리의 `game-*.routes.ts` 파일로 나뉘어 있습니다. `generate.routes.ts`는 생성 라우트를 등록하고, `services/generation/run-generation.ts`가 각 생성을 실행합니다. `routes/generate/` 폴더에는 지금까지 생성 경로에서 떼어낸 조각들이 들어 있습니다. 토큰 출력 체인(`generation-stream-output.ts`), 도구 호출 라운드(`tool-rounds.ts`), 답변 명령 파싱과 텍스트 정리, 답변 저장(`save-generated-reply.ts`)이 여기에 포함됩니다.
+- `app.ts`, `index.ts`, `core-startup.ts`: 앱 팩토리, 부트스트랩, 정적 파일 서빙, 파일 저장소 하이드레이션, 시더.
+- `routes`: 라우트 파일이 많습니다. 대부분은 얇은 CRUD API입니다. `game.routes.ts`에는 Game mode 오케스트레이션 라우트가 있고, 그 핸들러는 `services/game`에 있습니다. 에셋, 보드 팩, 크리처 팩, 인벤토리, 규칙 집합, 타일 팩, 월드는 같은 디렉터리의 `game-*.routes.ts` 파일로 나뉘어 있습니다. `generate.routes.ts`는 생성 라우트를 등록하고, `services/generation/run-generation.ts`가 각 생성을 실행합니다. `routes/generate/` 폴더에는 지금까지 생성 경로에서 떼어낸 조각들이 들어 있습니다. 토큰 출력 체인(`generation-stream-output.ts`), 도구 호출 라운드(`tool-rounds.ts`), 답변 명령 파싱과 텍스트 정리, 답변 저장(`save-generated-reply.ts`)이 여기에 포함됩니다.
 - `services/storage`: 채팅, 캐릭터, 프롬프트, 로어북, 설정, 에셋, 테마, 세계 상태를 위한 저장소 파사드 계층.
 - `services/llm`: 제공자 레지스트리, 기본 제공자 계약, OpenAI 호환 제공자, 로컬 사이드카 브리지.
 - `services/prompt`: 게임 외 생성에 쓰는 공통 프롬프트 조립.
@@ -90,7 +90,7 @@ Fastify API, 파일 네이티브 저장소, 제공자 연동을 담당합니다.
 - `services/sidecar`: 모델 관리, 장면 분석, 장면 후처리.
 - `platform/local-models`: 로컬 런타임(모델 다운로드, 런타임 설치, 모델 프로세스, 워커 스레드).
 - `services/agents`: 에이전트 실행과 지식 라우팅.
-- 기능 기반: `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall.ts`, `services/capability-packages`(선택적 에이전트 패키지), `services/multiplayer`, `services/extensions`(Personal Extensions), `services/decision`, `services/spatial-context`(계층형 지도), `services/knowledge`, `services/backup`, `services/updates`, `services/roleplay`, `services/features`(기능 스위치), `services/avatars`(아바타 에이전트용 아바타 모델 저장, 생성, 감정 분류기), `speech-to-text.service.ts`, `discord-webhook.ts`.
+- 기능 기반: `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall.ts`, `services/capability-packages`(선택적 에이전트 패키지), `services/multiplayer`, `services/extensions`(Personal extensions), `services/decision`, `services/spatial-context`(계층형 지도), `services/knowledge`, `services/backup`, `services/updates`, `services/roleplay`, `services/features`(기능 스위치), `services/avatars`(아바타 에이전트용 아바타 모델 저장, 생성, 감정 분류기), `speech-to-text.service.ts`, `discord-webhook.ts`.
 - `bin/mari.ts`: 실행 중인 로컬 서버와 통신하는 `mari` 명령줄 도구로, 패키지의 유일한 `bin` 항목입니다.
 - `assets/`: 서버에 포함되는 데이터입니다. 기본 배경과 게임 에셋, 보드 팩, 월드 타일, Mari 스킬, Claude Code 플러그인, 런타임 요구 사항 잠금 파일, 개인 확장 기능 실행 스크립트 등이 있습니다.
 - `db/schema`: `DATA_DIR/storage` 아래에 저장되는 데이터의 파일 테이블 정의.
@@ -101,8 +101,8 @@ Fastify API, 파일 네이티브 저장소, 제공자 연동을 담당합니다.
 
 - 라우트가 저장소, LLM, 프롬프트, 로어북, 게임, 사이드카, 기능 서비스를 직접 가져다 씁니다.
 - `services/generation/run-generation.ts`는 `generate.routes.ts`를 위해 conversation과 roleplay의 주 생성 경로를 처리하면서 에이전트 파이프라인까지 맡습니다.
-- `game.routes.ts`는 게임 오케스트레이션을 담당하는 동시에 LLM, 사이드카, 로어북, 이미지, 저장소, Discord 웹훅 동작까지 손을 뻗습니다.
-- 장면 분석은 사이드카 서비스에 있지만, Game Mode는 사이드카로도 돌릴 수 있고 선택한 LLM 연결로도 돌릴 수 있습니다.
+- `services/game`은 게임 오케스트레이션을 담당하는 동시에 LLM, 사이드카, 로어북, 이미지, 저장소, Discord 웹훅 동작까지 손을 뻗습니다.
+- 장면 분석은 사이드카 서비스에 있지만, Game mode는 사이드카로도 돌릴 수 있고 선택한 LLM 연결로도 돌릴 수 있습니다.
 
 ## 모드별 담당 범위
 
@@ -122,7 +122,7 @@ Fastify API, 파일 네이티브 저장소, 제공자 연동을 담당합니다.
 
 주요 코드:
 
-- 클라이언트: `components/chat/ChatConversationSurface.tsx`, `ConversationView.tsx`, `ConversationMessage.tsx`, `ConversationInput.tsx`, 그리고 `ChatArea.tsx`의 conversation 빠른 시작 연결부.
+- 클라이언트: `components/chat/ChatConversationSurface.tsx`, `ConversationView.tsx`, `ConversationMessage.tsx`, `ConversationInput.tsx`.
 - 클라이언트 훅: `use-autonomous-messaging.ts`, `use-background-autonomous.ts`.
 - 서버: `/api/conversation`, `services/conversation/*`.
 - 공통 메타데이터: `conversationSchedulesEnabled`, `characterSchedules`, `scheduleWeekStart`, 그리고 일간 및 주간 요약.
@@ -143,9 +143,9 @@ Fastify API, 파일 네이티브 저장소, 제공자 연동을 담당합니다.
 기대하는 경계:
 
 - Roleplay는 장면, 스프라이트 표시, CYOA 선택지, roleplay HUD, roleplay 인카운터 보조 흐름을 담당해야 합니다.
-- Game Mode도 함께 쓰는 시각 효과는 `components/chat` 밖으로 옮겨야 합니다.
+- Game mode도 함께 쓰는 시각 효과는 `components/chat` 밖으로 옮겨야 합니다.
 
-### Game Mode
+### Game mode
 
 주요 코드:
 
@@ -294,11 +294,9 @@ packages/shared/src/
 3. `GameSurface.tsx`를 런타임 훅과 더 작은 컨테이너로 나눕니다.
    - 훅 후보: 나레이션 런타임, 에셋 런타임, 장면 분석 런타임, 전투 런타임, 로그 및 히스토리 런타임, 오디오 런타임.
 4. `GameNarration.tsx`를 명령 파싱 및 서식 처리와 표시 컴포넌트로 나눕니다.
-5. `game.routes.ts`를 핸들러 묶음별로 나눕니다.
-   - 묶음 후보: 설정과 세션, 턴 생성, 주사위와 스킬 판정과 퀵타임 이벤트, 저널과 인벤토리, 지도와 이동과 날씨, 전투, 에셋과 장면 분석.
-6. `services/generation/run-generation.ts`를 에이전트 파이프라인 처리, 명령 및 후처리 헬퍼로 나눕니다. 이슈 #7573에서 이 작업을 시작했습니다. 토큰 출력 체인, 도구 라운드, 답변 명령, 답변 텍스트 정리, 저장된 메시지의 생성 정보, 숨은 명령 앵커, 답변 저장이 이제 `routes/generate/`에 있으며 각각 자체 회귀 테스트가 있습니다.
-7. `ChatMetadata`를 모드별 메타데이터 계약으로 나눕니다.
-8. 게임 쪽이 채팅 내부를 더 많이 가져다 쓰기 전에, 공통으로 쓰는 roleplay 및 게임 시각 요소를 `components/chat` 밖으로 옮깁니다.
+5. `services/generation/run-generation.ts`를 에이전트 파이프라인 처리, 명령 및 후처리 헬퍼로 나눕니다. 이슈 #7573에서 이 작업을 시작했습니다. 토큰 출력 체인, 도구 라운드, 답변 명령, 답변 텍스트 정리, 저장된 메시지의 생성 정보, 숨은 명령 앵커, 답변 저장이 이제 `routes/generate/`에 있으며 각각 자체 회귀 테스트가 있습니다.
+6. `ChatMetadata`를 모드별 메타데이터 계약으로 나눕니다.
+7. 게임 쪽이 채팅 내부를 더 많이 가져다 쓰기 전에, 공통으로 쓰는 roleplay 및 게임 시각 요소를 `components/chat` 밖으로 옮깁니다.
 
 ## 실전 시작 순서
 

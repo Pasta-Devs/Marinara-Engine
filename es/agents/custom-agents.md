@@ -7,63 +7,63 @@ Antes de empezar: lee [Agentes: ayudantes de IA para tus chats](agents-overview.
 ## Crear un agente personalizado
 
 1. Abre el panel **Agents**.
-2. Haz clic en **New** (Nuevo), el icono del signo más, cerca de la parte superior. Se abre el editor de agentes a página completa.
+2. Haz clic en **Add** (Añadir), el icono del signo más, cerca de la parte superior. Se abre el editor de agentes a página completa.
 3. Escribe un nombre en el campo de título, por ejemplo `Weather Reporter`.
 4. Rellena **Description** (Descripción) y **Author** (Autor).
-5. Elige una **Pipeline Phase** (Fase del pipeline). Consulta [Pipeline Phase](#pipeline-phase).
-6. Activa los poderes que necesita en **Custom Agent Abilities** (Habilidades del agente personalizado).
-7. Elige un **Result Type** (Tipo de resultado) que coincida con lo que produce el agente. Si tienes dudas, elige **Context Injection**. No necesita ninguna habilidad ni un formato de salida estricto.
-8. Escribe sus instrucciones en **Prompt Template** (Plantilla de prompt).
+5. Elige una **Pipeline phase** (Fase del pipeline). Consulta [Pipeline phase](#pipeline-phase).
+6. Activa los poderes que necesita en **Custom agent abilities** (Habilidades del agente personalizado).
+7. Elige un **Result type** (Tipo de resultado) que coincida con lo que produce el agente. Si tienes dudas, elige **Context injection**. No necesita ninguna habilidad ni un formato de salida estricto.
+8. Escribe sus instrucciones en **Prompt template** (Plantilla de prompt).
 9. Haz clic en **Save** (Guardar) en la barra superior. Aparece una insignia verde **Saved**.
 
-El agente aparece ahora en la sección **Custom Agents** (Agentes personalizados) del panel **Agents**. Para usarlo, abre un chat, ve a **Chat Settings** (Ajustes del chat), activa **Enable Agents** (Activar agentes) y añade el agente desde **Custom Agents**.
+El agente aparece ahora en la sección **Custom agents** (Agentes personalizados) del panel **Agents**. Para usarlo, abre un chat, ve a **Chat settings** (Ajustes del chat), activa **Enable agents** (Activar agentes) y añade el agente desde **Custom agents**.
 
-## Pipeline Phase
+## Pipeline phase
 
-**Pipeline Phase** establece cuándo se ejecuta el agente.
+**Pipeline phase** establece cuándo se ejecuta el agente.
 
-- **Pre-Generation**: antes de la respuesta. Puede añadir contexto o cambiar el prompt (las instrucciones enviadas a la IA).
+- **Pre-generation**: antes de la respuesta. Puede añadir contexto o cambiar el prompt (las instrucciones enviadas a la IA).
 - **Parallel**: al mismo tiempo que la respuesta. No puede ver la respuesta terminada.
-- **Post-Processing**: después de la respuesta. Puede leer la respuesta y, para algunos tipos de resultado, editarla.
+- **Post-processing**: después de la respuesta. Puede leer la respuesta y, para algunos tipos de resultado, editarla.
 
-Algunos tipos de resultado obligan a una fase. **Text Rewrite** cambia a **Post-Processing**. **Prompt Patch** y **Character Activity** cambian a **Pre-Generation**.
+Algunos tipos de resultado obligan a una fase. **Text rewrite** cambia a **Post-processing**. **Prompt patch** y **Character activity** cambian a **Pre-generation**.
 
-Los agentes de Post-Processing también obtienen una sección **Turn Data Access** (Acceso a datos del turno) con dos interruptores, **Pre-generation injections** y **Parallel agent results**. Actívalos para que el agente pueda leer lo que otros agentes produjeron en el mismo turno.
+Los agentes de Post-processing también obtienen una sección **Turn data access** (Acceso a datos del turno) con dos interruptores, **Pre-generation injections** y **Parallel agent results**. Actívalos para que el agente pueda leer lo que otros agentes produjeron en el mismo turno.
 
-## Custom Agent Abilities
+## Custom agent abilities
 
 Las habilidades son poderes que se activan de forma opcional. Cada una permanece bloqueada hasta que activas su interruptor.
 
-- **Create lorebooks**: crear un nuevo lorebook (libro de trasfondo) hecho por el agente cuando su salida de trasfondo no tiene destino.
-- **Edit lorebooks**: escribir entradas de lorebook o devolver resultados de actualización de lorebook.
-- **Edit messages**: reemplazar el texto del mensaje generado o añadirle opciones de continuación.
-- **Edit trackers**: actualizar el estado del tracker (agente de seguimiento) del juego, del personaje, de la persona o personalizado.
-- **Frontend styling**: aplicar un estilo visual temporal durante la generación.
-- **Change chat backgrounds**: cambiar y guardar el fondo de un chat.
-- **Change character sprites**: cambiar las expresiones de personajes y personas que se muestran en el chat.
-- **Control media playback**: controlar Spotify, YouTube o la música local.
-- **Control haptic devices**: enviar comandos limitados a un dispositivo háptico conectado.
-- **Edit About Me details**: cambiar el texto About Me específico del chat. Los cambios de tarjetas públicas siguen necesitando tu aprobación.
-- **Image generation**: enviar un prompt de imagen al generador de imágenes.
-- **Vectors/embeddings**: usar contexto de vectores. Los vectores permiten a Marinara buscar texto por su significado.
-- **Main prompt edits**: editar el prompt enviado al modelo principal.
-- **Create character cards**: proponer una nueva tarjeta de personaje. Solo se guarda después de que la revises y la aceptes.
-- **Choose active chat characters**: elegir qué personajes adjuntos están activados para la respuesta actual de Conversation o Roleplay.
+- **Create lorebooks** (Crear lorebooks): crear un nuevo lorebook (libro de trasfondo) hecho por el agente cuando su salida de trasfondo no tiene destino.
+- **Edit lorebooks** (Editar lorebooks): escribir entradas de lorebook o devolver resultados de actualización de lorebook.
+- **Edit chat messages** (Editar mensajes del chat): reemplazar el texto del mensaje generado o añadirle opciones de continuación.
+- **Edit trackers** (Editar trackers): actualizar el estado del tracker (agente de seguimiento) del juego, del personaje, de la persona o personalizado.
+- **Change frontend styling** (Cambiar el estilo de la interfaz): aplicar un estilo visual temporal durante la generación.
+- **Change chat backgrounds** (Cambiar los fondos del chat): cambiar y guardar el fondo de un chat.
+- **Change character sprites** (Cambiar los sprites de personajes): cambiar las expresiones de personajes y personas que se muestran en el chat.
+- **Control media playback** (Controlar la reproducción multimedia): controlar Spotify, YouTube o la música local.
+- **Control haptic devices** (Controlar dispositivos hápticos): enviar comandos limitados a un dispositivo háptico conectado.
+- **Edit about me details** (Editar los detalles de About me): cambiar el texto About me específico del chat. Los cambios de tarjetas públicas siguen necesitando tu aprobación.
+- **Trigger image generation** (Iniciar la generación de imágenes): enviar un prompt de imagen al generador de imágenes.
+- **Access vectors and embeddings** (Acceder a vectores y embeddings): usar contexto de vectores. Los vectores permiten a Marinara buscar texto por su significado.
+- **Edit the main prompt** (Editar el prompt principal): editar el prompt enviado al modelo principal.
+- **Create character cards** (Crear tarjetas de personaje): proponer una nueva tarjeta de personaje. Solo se guarda después de que la revises y la aceptes.
+- **Choose active chat characters** (Elegir los personajes activos del chat): elegir qué personajes adjuntos están activados para la respuesta actual de Conversation o Roleplay.
 
-Si activas **Edit lorebooks**, aparece una sección **Lorebook Writer**. Activa **Allow lorebook entry writes** y elige un lorebook en **Target lorebook**. El agente solo puede escribir en ese lorebook.
+Si activas **Edit lorebooks**, aparece una sección **Lorebook writer**. Activa **Allow lorebook entry writes** y elige un lorebook en **Target lorebook**. El agente solo puede escribir en ese lorebook.
 
-## Result Type
+## Result type
 
-**Result Type** le dice a Marinara cómo leer la respuesta del agente. La mayoría de los tipos esperan JSON, un formato de texto escrito con llaves y comillas. Un tipo permanece atenuado hasta que activas la habilidad que necesita.
+**Result type** le dice a Marinara cómo leer la respuesta del agente. La mayoría de los tipos esperan JSON, un formato de texto escrito con llaves y comillas. Un tipo permanece atenuado hasta que activas la habilidad que necesita.
 
 Tipos que no necesitan ninguna habilidad:
 
-- **Context Injection**: añade texto antes de la generación o registra una nota después de ella. El punto de partida más fácil.
+- **Context injection**: añade texto antes de la generación o registra una nota después de ella. El punto de partida más fácil.
 
-Tipos que necesitan **Edit messages**:
+Tipos que necesitan **Edit chat messages**:
 
-- **Text Rewrite**: reemplaza el texto del mensaje después de la respuesta.
-- **Interactive Choices**: añade opciones de continuación al mensaje.
+- **Text rewrite**: reemplaza el texto del mensaje después de la respuesta.
+- **Interactive choices**: añade opciones de continuación al mensaje.
 
 Tipos que necesitan **Edit trackers** (para el formato exacto, consulta [Qué puede devolver un agente tracker](#what-a-tracker-agent-may-return)):
 
@@ -71,21 +71,21 @@ Tipos que necesitan **Edit trackers** (para el formato exacto, consulta [Qué pu
 - **Persona Stats**: actualiza las barras de estado y la línea de estado de tu persona.
 - **Custom Tracker**: actualiza los campos de tu tracker personalizado, con los cambios o con una lista nueva completa.
 - **Inventory Tracker**: actualiza las monedas, el equipo puesto y los objetos que llevas.
-- **Game State**: actualiza datos de juego al estilo del estado del mundo.
+- **Game state**: actualiza datos de juego al estilo del estado del mundo.
 
 Otros tipos, cada uno con su propia habilidad:
 
-- **Lorebook Update** (Edit lorebooks): crea o actualiza entradas de lorebook.
-- **Image Prompt** (Image generation): pide al generador de imágenes que dibuje una escena.
-- **Prompt Patch** (Main prompt edits): añade, antepone o reemplaza secciones del prompt.
-- **Frontend Style** (Frontend styling): aplica un efecto de estilo temporal.
-- **Background Change** (Change chat backgrounds): elige y guarda un fondo disponible.
-- **Sprite Change** (Change character sprites): cambia las expresiones que se muestran en el chat.
-- **Spotify Control**, **YouTube Control**, **Local Music Control** (Control media playback): controlan la reproducción.
-- **Haptic Command** (Control haptic devices): envía un comando limitado a un dispositivo háptico.
-- **About Me Update** (Edit About Me details): actualiza el texto About Me específico del chat y propone ediciones públicas.
-- **Character Card Creation** (Create character cards): propone una tarjeta de personaje editable para tu aprobación.
-- **Character Activity** (Choose active chat characters): selecciona las tarjetas de personaje que se usan para la respuesta actual. Se ejecuta antes de la respuesta y debe seleccionar al menos un personaje adjunto.
+- **Lorebook update** (Edit lorebooks o Create lorebooks): crea o actualiza entradas de lorebook.
+- **Image prompt** (Trigger image generation): pide al generador de imágenes que dibuje una escena.
+- **Prompt patch** (Edit the main prompt): añade, antepone o reemplaza secciones del prompt.
+- **Frontend style** (Change frontend styling): aplica un efecto de estilo temporal.
+- **Background change** (Change chat backgrounds): elige y guarda un fondo disponible.
+- **Sprite change** (Change character sprites): cambia las expresiones que se muestran en el chat.
+- **Spotify control**, **YouTube control**, **Local music control** (Control media playback): controlan la reproducción.
+- **Haptic command** (Control haptic devices): envía un comando limitado a un dispositivo háptico.
+- **About me update** (Edit about me details): actualiza el texto About me específico del chat y propone ediciones públicas.
+- **Character card creation** (Create character cards): propone una tarjeta de personaje editable para tu aprobación.
+- **Character activity** (Choose active chat characters): selecciona las tarjetas de personaje que se usan para la respuesta actual. Se ejecuta antes de la respuesta y debe seleccionar al menos un personaje adjunto.
 
 <a id="what-a-tracker-agent-may-return"></a>
 
@@ -135,7 +135,7 @@ Cuando nada cambió, el agente puede devolver `{}`.
 - **Nombres**: Marinara encuentra un campo por su nombre. Las mayúsculas y los espacios de más no importan. Un campo sin nombre se ignora. Una lista completa guarda cada nombre tal como lo escribió el agente, salvo en un campo con un bloqueo, así que pide los nombres exactos.
 - **Valores**: escribe el texto entre comillas. Un número funciona con o sin ellas: Marinara guarda `10` como el texto `"10"`.
 - **Bloqueos**: un valor [bloqueado](../roleplay/hud-and-trackers.md#lock-mode) se queda como está. Ni `removed` ni una lista sin el campo lo eliminan. Esto es igual para todos los tipos de resultado de tracker.
-- **Fase**: elige **Parallel** o **Post-Processing**. Marinara no guarda el resultado de tracker de un agente en **Pre-Generation**, y el editor muestra un aviso cuando combinas ambas cosas.
+- **Fase**: elige **Parallel** o **Post-processing**. Marinara no guarda el resultado de tracker de un agente en **Pre-generation**, y el editor muestra un aviso cuando combinas ambas cosas.
 - **Dónde se ve**: en Roleplay, lo que guarda el agente aparece en el [HUD](../roleplay/hud-and-trackers.md#the-hud-widgets) y entra en el prompt principal. Para eso no necesitas el tracker descargable correspondiente. Allí puedes editar y bloquear los valores. En **Persona Stats**, los interruptores de **Persona fields** del propio agente deciden qué se ve mientras el agente descargable **Persona Stats** está desactivado.
 
 Los demás tipos funcionan igual, con estas diferencias:
@@ -143,11 +143,11 @@ Los demás tipos funcionan igual, con estas diferencias:
 - **Character Tracker**: la clave es `presentCharacters`. Marinara encuentra un personaje por `characterId`, o por `name` cuando el agente no da un ID. Los detalles que faltan en `updates` se conservan. Una lista completa quita los personajes que omite. De los demás conserva solo los detalles que nombra, además de los campos personalizados y las estadísticas. Una lista vacía no cambia nada.
 - **Persona Stats**: las claves son `stats` para las barras de estado y `status` para la línea de estado. El agente solo puede cambiar el valor de las barras que tiene tu persona. Una lista funciona como `updates`, así que las barras omitidas se conservan. Las barras nuevas y `removed` se ignoran. Un valor por encima del máximo de la barra se baja hasta ese máximo, y uno por debajo de su mínimo (0, salvo que la tarjeta de la persona defina otro) se sube hasta ese mínimo. `pools`, `outfit` y `customFields` funcionan cuando sus interruptores están activados en **Persona fields** (Campos de la persona).
 - **Inventory Tracker**: las claves son `currencies`, `equipped` e `inventory`. Cada una acepta cambios o una lista completa, y una clave omitida conserva sus objetos. Un objeto añadido a `equipped` sale de `inventory`. La forma corta solo funciona con objetos que ya están en el tracker. Un solo objeto sin nombre, o con un `qty` menor que 1, hace que Marinara rechace toda la respuesta.
-- **Game State**: las claves son `date`, `time`, `location`, `weather`, `temperature` y `worldCustomFields`. Una clave omitida o con valor `null` se queda como está. En `worldCustomFields`, una lista conserva los campos que omite, así que solo `removed` elimina uno. La forma corta no hace nada aquí.
+- **Game state**: las claves son `date`, `time`, `location`, `weather`, `temperature` y `worldCustomFields`. Una clave omitida o con valor `null` se queda como está. En `worldCustomFields`, una lista conserva los campos que omite, así que solo `removed` elimina uno. La forma corta no hace nada aquí.
 
 ### Permitir que un agente tracker lea los valores actuales
 
-Un agente personalizado nuevo no ve los trackers. En **Context Sources** (Fuentes de contexto), pon **Tracker data** (Datos de los trackers) en **All** (Todos), o en **Pick** (Elegir) y elige secciones como **Custom fields** (Campos personalizados). El agente recibe entonces los valores anteriores a la respuesta como JSON dentro de `<current_game_state>`. Con **Custom fields** elegido, se ve así:
+Un agente personalizado nuevo no ve los trackers. En **Context sources** (Fuentes de contexto), pon **Tracker data** (Datos de los trackers) en **All** (Todos), o en **Pick** (Elegir) y elige secciones como **Custom fields** (Campos personalizados). El agente recibe entonces los valores anteriores a la respuesta como JSON dentro de `<current_game_state>`. Con **Custom fields** elegido, se ve así:
 
 ```json
 {
@@ -161,21 +161,21 @@ Un agente personalizado nuevo no ve los trackers. En **Context Sources** (Fuente
 }
 ```
 
-`fieldLocks` enumera los valores bloqueados. Puedes usar estos nombres en tu **Prompt Template**, por ejemplo: "Actualiza los campos de `customTrackerFields` que cambiaron. Usa sus nombres exactos."
+`fieldLocks` enumera los valores bloqueados. Puedes usar estos nombres en tu **Prompt template**, por ejemplo: "Actualiza los campos de `customTrackerFields` que cambiaron. Usa sus nombres exactos."
 
 ### Controles para agentes de imagen en un chat
 
-Un agente con la habilidad **Image generation** recibe dos controles adicionales en **Chat Settings → Agents → Custom Agents**.
+Un agente con la habilidad **Trigger image generation** recibe dos controles adicionales en **Chat settings → Agents → Custom agents**.
 
-- **Image model** (Modelo de imagen): sustituye la conexión de imagen de este agente solo en este chat. Déjalo en **Agent default** (Predeterminado del agente) para conservar el ajuste propio del agente. El **Image Style** (Estilo de imagen) del chat también se aplica a las imágenes de los agentes personalizados.
+- **Image model** (Modelo de imagen): sustituye la conexión de imagen de este agente solo en este chat. Déjalo en **Agent default** (Predeterminado del agente) para conservar el ajuste propio del agente. El **Image style** (Estilo de imagen) del chat también se aplica a las imágenes de los agentes personalizados.
 - **Camera button**: crea una imagen ahora, sin esperar a las palabras clave de activación. Si la plantilla del agente se niega a escribir un prompt, recibes una notificación de error en lugar de una imagen.
 
-## Activation Keywords
+## Activation keywords
 
-De forma predeterminada, un agente se ejecuta con su cadencia normal (la frecuencia con la que se ejecuta). Las **Activation Keywords** (Palabras clave de activación) omiten el agente a menos que la escena sea relevante, lo que ahorra tokens (fragmentos de texto).
+De forma predeterminada, un agente se ejecuta con su cadencia normal (la frecuencia con la que se ejecuta). Las **Activation keywords** (Palabras clave de activación) omiten el agente a menos que la escena sea relevante, lo que ahorra tokens (fragmentos de texto).
 
-1. En **Activation Keywords**, escribe una palabra clave o frase por línea, como `tavern` o `secret door`.
-2. Establece **Scan Depth** en el número de mensajes recientes que se buscan. El valor predeterminado es 5 y el máximo es 200.
+1. En **Activation keywords**, escribe una palabra clave o frase por línea, como `tavern` o `secret door`.
+2. Establece **Scan depth** en el número de mensajes recientes que se buscan. El valor predeterminado es 5 y el máximo es 200.
 
 Entonces el agente solo se ejecuta cuando una palabra clave aparece en esos mensajes. Deja el cuadro vacío para desactivar el filtro. La cadencia y cualquier pregunta de activación siguen aplicándose.
 
@@ -185,8 +185,8 @@ Los agentes descargables tienen la misma sección. Consulta [Palabras clave y pr
 
 Un agente puede llamar a herramientas: funciones que la IA ejecuta para obtener o cambiar algo, y cuyo resultado luego lee. Esto también se llama function calling.
 
-1. En el editor de agentes, abre **Tools / Function Calling** y activa cada herramienta que quieras. La lista incluye herramientas integradas y las tuyas. Para construir una, consulta [Herramientas personalizadas](../extending/custom-tools.md).
-2. En **Chat Settings**, abre **Function Calling** y activa **Enable Tool Use**. Sin él, las herramientas del agente permanecen desactivadas.
+1. En el editor de agentes, abre **Tools / Function calling** y activa cada herramienta que quieras. La lista incluye herramientas integradas y las tuyas. Para construir una, consulta [Herramientas personalizadas](../extending/custom-tools.md).
+2. En **Chat settings**, abre **Function calling** y activa **Enable tool use**. Sin él, las herramientas del agente permanecen desactivadas.
 
 Los agentes importados nunca obtienen acceso a herramientas. Revisa un agente importado y luego selecciona tú sus herramientas.
 
@@ -196,32 +196,32 @@ Un agente recibe como máximo 16 rondas de llamadas a herramientas por ejecució
 
 Un agente puede contener varias variantes de prompt, así que cada chat puede elegir una sin editar el agente.
 
-1. En **Prompt Template**, busca **Named prompt options** (Opciones de prompt con nombre).
+1. En **Prompt template**, busca **Named prompt options** (Opciones de prompt con nombre).
 2. Haz clic en **Add option** (Añadir opción).
 3. Dale un nombre y una descripción corta, y luego escribe su prompt completo.
 
-Cuando alguien añade el agente a un chat, un menú desplegable **Prompt Mode** lista tus opciones. Si no añades ninguna opción, solo está disponible el prompt predeterminado.
+Cuando alguien añade el agente a un chat, un menú desplegable **Prompt mode** lista tus opciones. Si no añades ninguna opción, solo está disponible el prompt predeterminado.
 
 <a id="other-settings"></a>
 
 ## Otros ajustes
 
-- **Model override** (Modelo alternativo): usa un modelo distinto para este agente, por ejemplo uno más barato. Déjalo vacío para usar el modelo del chat. El agente envía los parámetros de generación guardados en esa conexión. Consulta [Parámetros para agentes](../prompts/generation-parameters.md#parameters-for-agents).
-- **Agent Budget**: **Context Size** es cuántos mensajes recientes lee el agente (5 de forma predeterminada). **Max Output Tokens** es la cantidad de tokens reservados para la respuesta del agente (4096 de forma predeterminada, de 128 a 32768).
-- **Add as Prompt Section**: hace que la salida más reciente del agente esté disponible como una sección que puedes colocar en un preset (ajuste guardado) de prompt.
-- **Context Sources** (Fuentes de contexto): lo que lee el agente además de sus instrucciones. **Characters** (Personajes) y **Persona** tienen tres opciones cada uno: **Off** (Desactivado), **Full card** (Tarjeta completa) o **Public Face** (Imagen pública). **Public Face** envía solo el nombre y el campo **Public Face** de la tarjeta. Si ese campo está vacío, solo se envía el nombre. Para escribir uno, consulta [Personalidad e historia](../characters/creating-and-editing-characters.md#personality--story). Cuando varios agentes comparten una solicitud, cada fuente usa la opción más amplia entre ellos: **Full card**, luego **Public Face** y después **Off**.
-- **Previous output** (Salida anterior, en **Context Sources**): el agente lee su última salida correcta. Con **JSON context output** (Salida de contexto en JSON), devuelve `{"text":"main prompt content","agent-context":"private continuation context"}`. Solo `text` entra en el prompt principal. **Hide output as spoilers** (Ocultar la salida como spoiler) mantiene contraídas las salidas guardadas. Las regeneraciones omiten el turno reemplazado, y los mensajes eliminados o los swipes inactivos no pueden aportar contexto.
+- **Model override** (Modelo alternativo): usa un modelo distinto para este agente, por ejemplo uno más barato. Déjalo vacío para usar el modelo de la tarea **Agents** o, si no hay ninguno, el modelo del chat. El agente envía los parámetros de generación guardados en esa conexión. Consulta [Parámetros para agentes](../prompts/generation-parameters.md#parameters-for-agents).
+- **Agent budget**: **Context size** es cuántos mensajes recientes lee el agente (5 de forma predeterminada). **Max output tokens** es la cantidad de tokens reservados para la respuesta del agente (4096 de forma predeterminada, de 128 a 32768).
+- **Add as prompt section**: hace que la salida más reciente del agente esté disponible como una sección que puedes colocar en un preset (ajuste guardado) de prompt.
+- **Context sources** (Fuentes de contexto): lo que lee el agente además de sus instrucciones. **Characters** (Personajes) y **Persona** tienen tres opciones cada uno: **Off** (Desactivado), **Full card** (Tarjeta completa) o **Public face** (Imagen pública). **Public face** envía solo el nombre y el campo **Public face** de la tarjeta. Si ese campo está vacío, solo se envía el nombre. Para escribir uno, consulta [Personalidad e historia](../characters/creating-and-editing-characters.md#personality--story). Cuando varios agentes comparten una solicitud, cada fuente usa la opción más amplia entre ellos: **Full card**, luego **Public face** y después **Off**.
+- **Previous output** (Salida anterior, en **Context sources**): el agente lee su última salida correcta. Con **JSON context output** (Salida de contexto en JSON), devuelve `{"text":"main prompt content","agent-context":"private continuation context"}`. Solo `text` entra en el prompt principal. **Hide output as spoilers** (Ocultar la salida como spoiler) mantiene contraídas las salidas guardadas. Las regeneraciones omiten el turno reemplazado, y los mensajes eliminados o los swipes inactivos no pueden aportar contexto.
 
-Las macros como `{{user}}` y `{{char}}` funcionan en **Prompt Template**. Consulta [Macros](../prompts/macros.md).
+Las macros como `{{user}}` y `{{char}}` funcionan en **Prompt template**. Consulta [Macros](../prompts/macros.md).
 
 ## Ejemplo trabajado
 
 Este agente reescribe cada respuesta en inglés británico.
 
 1. Ponle el nombre `British English Editor`.
-2. En **Custom Agent Abilities**, activa **Edit messages**.
-3. En **Result Type**, elige **Text Rewrite**. La fase cambia a **Post-Processing**.
-4. Pega esto en **Prompt Template**:
+2. En **Custom agent abilities**, activa **Edit chat messages**.
+3. En **Result type**, elige **Text rewrite**. La fase cambia a **Post-processing**.
+4. Pega esto en **Prompt template**:
 
    ```text
    You are a copy editor. Rewrite the latest reply into British English.
@@ -231,7 +231,7 @@ Este agente reescribe cada respuesta en inglés británico.
    ```
 
 5. Haz clic en **Save**.
-6. Abre un chat de Roleplay, activa **Enable Agents** en **Chat Settings** y añade el agente desde **Custom Agents**.
+6. Abre un chat de Roleplay, activa **Enable agents** en **Chat settings** y añade el agente desde **Custom agents**.
 
 Después de cada respuesta, el agente devuelve JSON como este:
 
@@ -245,17 +245,17 @@ Marinara reemplaza la respuesta con `editedText`. Las notas de `changes` aparece
 
 ## Importar y exportar agentes
 
-Para exportar un agente, haz clic en **Export agent** (Exportar agente, el icono de subir) en la barra superior del editor. El archivo contiene el prompt y los ajustes del agente, nunca definiciones de herramientas personalizadas. Para exportar varios, usa **Select agents** (Seleccionar agentes) en el panel **Agents**, elígelos y expórtalos.
+Para exportar un agente, haz clic en **Export agent** (Exportar agente, el icono de subir) en la barra superior del editor. El archivo contiene el prompt y los ajustes del agente, nunca definiciones de herramientas personalizadas. Para exportar varios, usa **Select agents** (Seleccionar agentes) en el menú **⋯** del panel **Agents**, elígelos y expórtalos.
 
 Las importaciones externas están bloqueadas de forma predeterminada.
 
-1. Abre **Settings → Advanced → Danger Zone** (Configuración → Avanzado → Zona de peligro) y activa **Allow custom Agent imports** (Permitir importaciones de agentes personalizados). No hace falta ningún cambio en `.env`.
-2. En el panel **Agents**, haz clic en **Import agents** (Importar agentes) y elige archivos de agente o una carpeta. Para sincronizar agentes desde un repositorio, consulta [Añadir un repositorio de agentes personalizados](agent-repositories.md#add-a-custom-agent-repository).
+1. Abre **Settings → Advanced → Danger zone** (Configuración → Avanzado → Zona de peligro) y activa **Allow custom agent imports** (Permitir importaciones de agentes personalizados). No hace falta ningún cambio en `.env`.
+2. En el panel **Agents**, haz clic en **Import / Export** (Importar / Exportar), luego en **Import** (Importar), y elige archivos de agente o una carpeta. Para sincronizar agentes desde un repositorio, consulta [Añadir un repositorio de agentes personalizados](agent-repositories.md#add-a-custom-agent-repository).
 3. Revisa la lista de permisos que muestra Marinara. Aprueba solo lo que necesita el agente. Las capacidades sin marcar permanecen bloqueadas.
 
-Este bloqueo solo afecta a los agentes de archivos, carpetas o repositorios personalizados. Los agentes que creas y los agentes oficiales de **Agent Organizer** (Organizador de agentes) funcionan con normalidad. Cada archivo importado recibe una nueva identidad personalizada, así que no puede reemplazar a un agente oficial.
+Este bloqueo solo afecta a los agentes de archivos, carpetas o repositorios personalizados. Los agentes que creas y los agentes oficiales de **Agent organizer** (Organizador de agentes) funcionan con normalidad. Cada archivo importado recibe una nueva identidad personalizada, así que no puede reemplazar a un agente oficial.
 
-Por seguridad, Marinara ignora las funciones incluidas, borra las selecciones de herramientas, sanea el CSS temporal y comprueba las capacidades aprobadas antes de que un agente importado pueda cambiar mensajes, trackers, lorebooks, fondos, sprites, contenido multimedia, dispositivos hápticos, datos About Me, prompts o imágenes. Importa por separado las funciones de confianza, revísalas y adjúntalas tú al agente. Desactivar el interruptor de **Danger Zone** impide que se ejecuten los agentes importados.
+Por seguridad, Marinara ignora las funciones incluidas, borra las selecciones de herramientas, sanea el CSS temporal y comprueba las capacidades aprobadas antes de que un agente importado pueda cambiar mensajes, trackers, lorebooks, fondos, sprites, contenido multimedia, dispositivos hápticos, datos About me, prompts o imágenes. Importa por separado las funciones de confianza, revísalas y adjúntalas tú al agente. Desactivar el interruptor de **Danger zone** impide que se ejecuten los agentes importados.
 
 <a id="activation-questions"></a>
 
@@ -274,10 +274,10 @@ Escribe la pregunta como una declaración sobre el último mensaje, como `The la
 Cómo se ejecuta:
 
 - Las palabras clave y la cadencia se comprueban primero, así que un agente omitido no gasta ninguna solicitud de decisión. Las preguntas con la misma profundidad de análisis se agrupan por fase.
-- **Scan Depth** establece los mensajes que usan tanto las palabras clave como la pregunta.
+- **Scan depth** establece los mensajes que usan tanto las palabras clave como la pregunta.
 - Los agentes de pregeneración y paralelos usan el chat anterior a la respuesta. Los de posprocesamiento también ven la respuesta terminada.
 - Un tiempo de espera agotado, un modelo no disponible o una respuesta inválida permiten que el agente se ejecute normalmente. El límite de tiempo depende del tipo de modelo y de si el modelo tiene que razonar primero. Consulta [Límites de tiempo](../connections/decision-models.md#time-limits).
-- Los agentes importados con una pregunta de activación o declaraciones de decisión muestran un aviso que enlaza a la guía de modelos de decisión. Sin un Decision model, el agente se ejecuta siempre que lo permitan las palabras clave y **Trigger Cadence**, y las declaraciones de decisión en los prompts se tratan como "no".
+- Los agentes importados con una pregunta de activación o declaraciones de decisión muestran un aviso que enlaza a la guía de modelos de decisión. Sin un Decision model, el agente se ejecuta siempre que lo permitan las palabras clave y **Trigger cadence**, y las declaraciones de decisión en los prompts se tratan como "no".
 
 Las preguntas de activación funcionan igual para los agentes descargables, salvo los que se enumeran en [Palabras clave y preguntas de activación](built-in-agents.md#activation-keywords-and-questions).
 
@@ -285,7 +285,7 @@ Las preguntas de activación funcionan igual para los agentes descargables, salv
 
 ## Declaraciones de decisión en el prompt del agente
 
-Una pregunta de activación decide si el agente se ejecuta. Una declaración de decisión en **Prompt Template** controla qué instrucciones recibe un agente en ejecución. La sintaxis está en [Prompts condicionales](../prompts/conditional-prompts.md#asking-the-decision-model):
+Una pregunta de activación decide si el agente se ejecuta. Una declaración de decisión en **Prompt template** controla qué instrucciones recibe un agente en ejecución. La sintaxis está en [Prompts condicionales](../prompts/conditional-prompts.md#asking-the-decision-model):
 
 ```text
 {{#if decision:"In the latest message, the characters move to a different location"}}

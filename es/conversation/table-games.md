@@ -2,11 +2,11 @@
 
 Juega Last Card, ajedrez, póker, billar 8-Ball, tres en raya y piedra, papel o tijera contra los personajes de un chat de Conversation. Marinara reparte las cartas o prepara el tablero, aplica todas las reglas y hace que cada personaje sentado narre sus jugadas con su personalidad. Mientras juegas aparece un tablero en vivo encima del cuadro de mensaje.
 
-Cada juego es un paquete opcional. Instala los que quieras desde **Agents → Agent Organizer** (Organizador de agentes) y reinicia Marinara si el catálogo lo pide. Un juego que no has instalado no tiene comando con barra, no aparece en el selector de juegos y su interruptor de **Commands** permanece oculto.
+Cada juego es un paquete opcional. Instala los que quieras desde **Agents → Agent organizer** (Organizador de agentes) y reinicia Marinara si el catálogo lo pide. Un juego que no has instalado no tiene comando con barra, no aparece en el selector de juegos y su interruptor de **Commands** permanece oculto.
 
 Reglas que se aplican a todos los juegos:
 
-- Los juegos de mesa funcionan solo en Conversation Mode (modo Conversación). En un chat de Roleplay ves un mensaje que dice que solo se puede jugar en chats de Conversation.
+- Los juegos de mesa funcionan solo en Conversation mode (modo Conversación). En un chat de Roleplay ves un mensaje que dice que solo se puede jugar en chats de Conversation.
 - Solo puede haber un juego activo por chat. Empezar un juego nuevo reemplaza al actual, incluso a uno terminado que aún muestra un banner final.
 - El chat necesita al menos un personaje, y debes sentar al menos a uno como bot. Las jugadas de los bots usan el mismo modelo que las respuestas normales de tu chat. No hace falta ninguna cuenta ni API key (clave de API) extra.
 
@@ -98,7 +98,7 @@ En **Rock-Paper-Scissors**, elige al oponente y una partida al mejor de tres, ci
 
 ## Blackjack, Five Letters y otros paquetes de juegos
 
-Blackjack y Five Letters también son paquetes de juegos oficiales para Conversation Mode. Instálalos de la misma forma. Una vez instalados, inicias uno desde `/games`, y tiene su propio interruptor **Commands** (consulta [Dejar que los personajes empiecen juegos](#let-characters-start-games-on-their-own)).
+Blackjack y Five Letters también son paquetes de juegos oficiales para Conversation mode. Instálalos de la misma forma. Una vez instalados, inicias uno desde `/games`, y tiene su propio interruptor **Commands** (consulta [Dejar que los personajes empiecen juegos](#let-characters-start-games-on-their-own)).
 
 - **Blackjack**: juega al blackjack contra la banca.
 - **Five Letters**: una palabra al día, en una carrera con tus personajes.
@@ -119,13 +119,13 @@ Terminar un juego antes de tiempo borra su estado y no registra ningún ganador.
 
 ## Dejar que los personajes empiecen juegos por su cuenta
 
-Abre **Chat Settings → Agents → Commands**, o usa el paso **Automation** cuando creas el chat. El interruptor general **Commands** controla todas las acciones que ejecutan los personajes, incluidos los juegos de mesa, las selfies y las llamadas. Con él desactivado, los personajes no empiezan nada por su cuenta.
+Abre **Chat settings → Agents → Commands**, o usa el paso **Automation** cuando creas el chat. El interruptor general **Commands** controla todas las acciones que ejecutan los personajes, incluidos los juegos de mesa, las selfies y las llamadas. Con él desactivado, los personajes no empiezan nada por su cuenta.
 
-Cada juego instalado tiene su propio interruptor, activado a menos que lo desactives: **Last Card**, **Chess**, **Poker**, **8-Ball Pool**, **Tic-Tac-Toe** y **Rock-Paper-Scissors**. Otros paquetes de juegos, como Blackjack o Five Letters, tienen un interruptor con el nombre del juego. Consulta [Elegir qué Commands puede usar un personaje](getting-started.md#choose-which-commands-a-character-can-use).
+Cada juego instalado tiene su propio interruptor, activado a menos que lo desactives: **Last Card**, **Chess**, **Poker**, **8-Ball Pool**, **Tic-tac-toe** y **Rock-paper-scissors**. Otros paquetes de juegos, como Blackjack o Five Letters, tienen un interruptor con el nombre del juego. Consulta [Elegir qué Commands puede usar un personaje](getting-started.md#choose-which-commands-a-character-can-use).
 
 Estos interruptores controlan solo lo que hacen los personajes. El comando con barra de un juego y la frase "let's play" funcionan incluso con su interruptor desactivado.
 
 ## Guías relacionadas
 
-- [Conversation Mode: primeros pasos](getting-started.md)
+- [Conversation mode: primeros pasos](getting-started.md)
 - [Referencia de comandos con barra](../chats/slash-commands.md)

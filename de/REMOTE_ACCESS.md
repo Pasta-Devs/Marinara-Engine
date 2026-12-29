@@ -60,7 +60,7 @@ Lädt die Seite nicht, prüfe, ob Tailscale auf beiden Geräten eingeschaltet is
 
 > **Hinweis:** Bei Docker-Installationen funktioniert das nicht. Tailscale-Verkehr erreicht den Container über das Docker-Gateway, deshalb kann Marinara nicht erkennen, dass er über Tailscale kam. Lege zuerst eine Anmeldung fest ([Option 1](#option-1-login-recommended)) und veröffentliche den Port erst dann über `127.0.0.1` hinaus.
 
-Backups, Importe, Updates und andere heikle Aktionen brauchen von einem entfernten Gerät aus weiterhin das Admin-Secret. Siehe [Admin Access und heikle Aktionen](#admin-access-and-privileged-actions).
+Backups, Importe, Updates und andere heikle Aktionen brauchen von einem entfernten Gerät aus weiterhin das Admin-Secret. Siehe [Admin access und heikle Aktionen](#admin-access-and-privileged-actions).
 
 ## Was Marinara standardmäßig blockiert
 
@@ -70,7 +70,7 @@ Zum Schutz der Daten lehnt eine frische Marinara-Installation Verbindungen von a
 2. Tailscale-Geräte im eigenen Tailnet. Tailscale ist ein Werkzeug für private Netzwerke, seine Adressen liegen im Bereich `100.64.0.0/10`.
 3. Docker-Clients auf demselben Host. Marinara erkennt die eigenen Netzwerke des Containers sowie das exakte Standard-Gateway des Containers – damit sind auch Docker Desktop und eigene Adresspools abgedeckt, und nur solange weder eine Anmeldung noch `IP_ALLOWLIST` oder `TRUSTED_AUTH_PROXY` eingerichtet ist. Mit `BYPASS_AUTH_DOCKER=true` vertraut Marinara außerdem dem gesamten Bridge-Bereich `172.16.0.0/12`, auch nachdem eine Anmeldung eingerichtet wurde; siehe [Zugriffskontrolle](CONFIGURATION.md#access-control).
 
-Alles andere, etwa dein Handy im selben WLAN oder ein Client aus dem öffentlichen Internet, ist blockiert, bis du eine Anmeldung einrichtest. Öffnet ein blockiertes Gerät Marinara im Browser, erscheint eine dunkle Einrichtungsseite. Ihr Titel lautet **This Marinara Engine install needs a login before remote devices can connect.** Die Seite hat ein Formular für den einmaligen Einrichtungscode aus dem Server-Log, sodass du die Anmeldung von diesem Gerät aus einrichten kannst.
+Alles andere, etwa dein Handy im selben WLAN oder ein Client aus dem öffentlichen Internet, ist blockiert, bis du eine Anmeldung einrichtest. Öffnet ein blockiertes Gerät Marinara im Browser, erscheint eine Einrichtungsseite. Ihr Titel lautet **This Marinara Engine install needs a login before remote devices can connect.** Die Seite hat ein Formular für den einmaligen Einrichtungscode aus dem Server-Log, sodass du die Anmeldung von diesem Gerät aus einrichten kannst.
 
 Wenn du nichts tust und nie ein Passwort setzt, bleibt Marinara auf diese drei vertrauenswürdigen Quellen beschränkt. Das ist der sichere Standard.
 
@@ -118,7 +118,7 @@ Eine Anmeldung ist die flexibelste Wahl. Sie funktioniert von jeder IP-Adresse a
 Eine Anmeldung besteht aus Benutzername und Passwort, die jedes entfernte Gerät braucht. Du kannst sie auf drei Wegen einrichten:
 
 - **In Settings.** Gehe in einem Browser, der schon angemeldet ist oder auf dem Computer läuft, auf dem Marinara läuft (öffne `http://localhost:7860`), zu **Settings → Advanced → Access**. Lege unter **Remote login** Benutzername und Passwort fest. Solange noch keine Anmeldung existiert, kann ein Gerät, das Marinara abweist, etwa der Browser auf einem Docker-Host, den Einrichtungscode aus dem Server-Log am selben Ort eingeben.
-- **Mit dem Einrichtungscode, von jedem Gerät aus.** Solange keine Anmeldung gesetzt ist und der Server über Loopback hinaus lauscht, gibt er einen einmaligen Einrichtungscode in sein Log aus. Die Log-Zeile beginnt mit `[login] One-time setup code:`. Du findest sie im Terminal, in dem Marinara läuft. Unter Docker führst du `docker logs <container> 2>&1 | grep "setup code"` aus. Die Warnung zur Zugriffsverweigerung im Log wiederholt den Code, solange keine Anmeldung existiert. Öffne dann Marinara auf einem beliebigen Gerät. Die Seite, die das Gerät blockiert, hat ein Formular für den Einrichtungscode, einen Benutzernamen und ein Passwort. Der Code sieht aus wie `XXXX-XXXX-XXXX-XXXX`. Großbuchstaben, Leerzeichen und Bindestriche spielen keine Rolle. Jeder Code funktioniert nur einmal; ein Neustart oder Reset gibt einen neuen aus. Unter Docker zeigt die Seite außerdem, wie du die Anmeldung in der `.env`-Datei im Datenordner (`/app/data/.env`) oder in der Liste `environment:` deiner Compose-Datei festlegst (danach `docker compose up -d` ausführen). Nutze diesen Weg für Docker- und NAS-Installationen ohne Browser auf dem Host. Marinara zeigt lokalen Besuchern und angemeldeten Sitzungen ein Banner zur fehlenden Anmeldung, als Karte am unteren Bildschirmrand.
+- **Mit dem Einrichtungscode, von jedem Gerät aus.** Solange keine Anmeldung gesetzt ist und der Server über Loopback hinaus lauscht, gibt er einen einmaligen Einrichtungscode in sein Log aus. Die Log-Zeile beginnt mit `[login] One-time setup code:`. Du findest sie im Terminal, in dem Marinara läuft. Unter Docker führst du `docker logs <container> 2>&1 | grep "setup code"` aus. Die Warnung zur Zugriffsverweigerung im Log wiederholt den Code, solange keine Anmeldung existiert. Öffne dann Marinara auf einem beliebigen Gerät. Die Seite, die das Gerät blockiert, hat ein Formular für den Einrichtungscode, einen Benutzernamen und ein Passwort. Der Code sieht aus wie `XXXX-XXXX-XXXX-XXXX`. Großbuchstaben, Leerzeichen und Bindestriche spielen keine Rolle. Jeder Code funktioniert nur einmal; ein Neustart oder Reset gibt einen neuen aus. Unter Docker zeigt die Seite außerdem, wie du die Anmeldung in der `.env`-Datei im Datenordner (`/app/data/.env`) oder in der Liste `environment:` deiner Compose-Datei festlegst (danach `docker compose up -d` ausführen). Nutze diesen Weg für Docker- und NAS-Installationen ohne Browser auf dem Host. Weist Marinara ein Gerät ab, zeigt die App oben das Banner **A device tried to connect** (Ein Gerät hat versucht, sich zu verbinden), und zwar auf dem Computer, auf dem Marinara läuft, und in angemeldeten Browsern.
 - **In `.env`.** Füge zwei Zeilen hinzu:
 
 ```env
@@ -140,13 +140,13 @@ Folge dann diesen Schritten vom entfernten Gerät aus.
 2. Melde dich auf der Anmeldeseite mit Benutzername und Passwort an.
 3. Die App sollte nun laden. Der Browser bleibt bis zu einem Jahr angemeldet, bis du dich abmeldest. Skripte und API-Clients senden Benutzername und Passwort bei jeder Anfrage mit (Basic Auth).
 
-Um ein weiteres Gerät ohne Passworteingabe anzumelden, nutze einen Kopplungscode. Öffne auf einem angemeldeten Gerät **Einstellungen → Erweitert → Zugriff** und wähle **Gerät hinzufügen**. Gib den Code dann auf der Anmeldeseite des neuen Geräts ein. Der Code gilt einmal und nur wenige Minuten. Ist der Code abgelaufen, zeigt eine Meldung das an. Erzeuge dann einen neuen Code. Unter **Angemeldete Geräte** siehst du jedes Gerät mit seiner Anmeldeart und dem Datum der ersten Anmeldung. Du kannst jedes Gerät abmelden, auch das, an dem du gerade sitzt. Du kannst auch das Passwort ändern oder entfernen. Dafür fragt Marinara nach dem aktuellen Passwort, außer du arbeitest auf dem Computer, auf dem Marinara läuft, oder hast `ADMIN_SECRET` gesetzt.
+Um ein weiteres Gerät ohne Passworteingabe anzumelden, nutze einen Kopplungscode. Öffne auf einem angemeldeten Gerät **Einstellungen → Erweitert → Zugriff** und wähle **Gerät hinzufügen**. Gib den Code dann auf der Anmeldeseite des neuen Geräts ein. Der Code gilt einmal und nur wenige Minuten. Ist der Code abgelaufen, zeigt eine Meldung das an. Erzeuge dann einen neuen Code. Unter **Angemeldete Geräte** siehst du jedes Gerät mit seiner Anmeldeart und dem Datum der ersten Anmeldung. Du kannst jedes Gerät abmelden, auch das, an dem du gerade sitzt. Du kannst auch das Passwort ändern oder entfernen. Dafür fragt Marinara nach dem aktuellen Passwort, außer du arbeitest auf dem Computer, auf dem Marinara läuft, oder nutzt einen Browser mit gespeichertem [Admin-Zugriff](#admin-access-and-privileged-actions).
 
 Wenn du das Passwort vergisst, führe `node scripts/reset-login.mjs` im Marinara-Ordner auf dem Computer aus, auf dem Marinara läuft. Unter Docker führst du `docker exec <container> node scripts/reset-login.mjs` aus. Das entfernt die in der App eingerichtete Anmeldung und meldet jeden Browser ab. Lauscht der Server über Loopback hinaus, gibt er danach einen neuen Einrichtungscode aus. Nur wenn dieser Befehl nicht funktioniert, lösche stattdessen `.remote-login.json` und `.remote-sessions.json` aus dem Datenordner. Mit dem Standardordner `/app/data` führst du `docker exec <container> rm -f /app/data/.remote-login.json /app/data/.remote-sessions.json` aus; hast du `DATA_DIR` geändert, nutze diesen Ordner. Eine Anmeldung in `.env` änderst du in `.env`.
 
-**Headless-Server ohne Browser?** Eine native Installation auf einem Headless-Server lauscht nur auf Loopback und gibt keinen Einrichtungscode aus. Führe auf deinem eigenen Computer `ssh -L 7860:127.0.0.1:7860 user@server` aus. Öffne dann dort `http://localhost:7860` und nutze **Settings**.
+**Headless-Server ohne Browser?** Mit `pnpm start` lauscht ein Server nur auf Loopback und gibt keinen Einrichtungscode aus, außer du setzt `HOST`. Führe auf deinem eigenen Computer `ssh -L 7860:127.0.0.1:7860 user@server` aus. Öffne dann dort `http://localhost:7860` und nutze **Settings**.
 
-Nach 10 verschiedenen falschen Passwörtern oder Codes innerhalb von 15 Minuten lehnt Marinara Anmeldungen von dieser Adresse mit **429 Too Many Requests** ab, bis die 15 Minuten vorbei sind. Ein richtiges Passwort vor Ablauf dieser Zeit setzt den Zähler zurück. Besucher, die ein Reverse-Proxy oder Tunnel auf dem Host weiterreicht, teilen sich einen Zähler, und wenn sich einer von ihnen anmeldet, wird er nicht zurückgesetzt. Auch ein Neustart des Servers setzt ihn zurück. Ein Browser, der sich schon einmal angemeldet hat, kommt mit dem richtigen Passwort weiterhin hinein, falsche Passwörter anderer Leute können dich also nicht von einem Gerät aussperren, das du bereits nutzt. Die Anmeldeseite zeigt dir, wie viele Minuten du warten musst. Wenn du das Passwort vergisst, hat die Anmeldeseite einen Hinweis **Passwort vergessen?**.
+Nach 10 verschiedenen falschen Passwörtern oder Codes innerhalb von 15 Minuten lehnt Marinara Anmeldungen von dieser Adresse mit **429 Too Many Requests** ab, bis die 15 Minuten vorbei sind. Ein richtiges Passwort vor Ablauf dieser Zeit setzt den Zähler zurück. Hinter einem Reverse-Proxy oder Tunnel auf dem Host hat jeder Browser seinen eigenen Zähler, und nach 50 falschen Versuchen werden alle Besucher zusammen abgewiesen. Eine Anmeldung setzt diesen gemeinsamen Zähler nicht zurück. Auch ein Neustart des Servers setzt ihn zurück. Ein Browser, der noch angemeldet ist, funktioniert weiter, falsche Passwörter anderer Leute können dich also nicht von einem Gerät aussperren, das du bereits nutzt. Die Anmeldeseite zeigt dir, wie viele Minuten du warten musst. Wenn du das Passwort vergisst, hat die Anmeldeseite einen Hinweis **Passwort vergessen?**.
 
 Browser melden sich auf der Seite `/login` an. `BASIC_AUTH_REALM` ändert den Realm in der Basic-Auth-Abfrage für Skripte und API-Clients; die Anmeldeseite ändert sich dadurch nicht.
 
@@ -270,7 +270,7 @@ Bevor du sie setzt:
 - **Trage nur die eigene Adresse des Proxys ein.** Ein Bereich muss innerhalb privater Adressen liegen; Marinara ignoriert andere Bereiche. Es protokolliert für jeden Bereich eine Warnung, weil jedes Gerät in einem Bereich die Anmeldung überspringt.
 - **Füge den öffentlichen Namen hinzu wie bei jedem anderen Proxy.** Trage den Hostnamen in `TRUSTED_HOSTS` und den Origin in `CSRF_TRUSTED_ORIGINS` ein (siehe [Warum wird mein Speichern blockiert (CSRF)](#why-is-my-save-blocked-csrf)).
 
-Ist `TRUSTED_AUTH_PROXY` gesetzt, beendet Marinara auch das automatische Docker-Vertrauen. Direkte Besucher, die nicht der Proxy sind, brauchen die Marinara-Anmeldung oder die IP-Allowlist. Marinara zeigt dann auch kein Banner „no login yet“.
+Ist `TRUSTED_AUTH_PROXY` gesetzt, beendet Marinara auch das automatische Docker-Vertrauen. Direkte Besucher, die nicht der Proxy sind, brauchen die Marinara-Anmeldung oder die IP-Allowlist.
 
 Läuft der Proxy auf demselben Rechner wie Marinara, nutze `TRUSTED_AUTH_PROXY=127.0.0.1` und richte den Proxy auf `127.0.0.1:7860`, nicht auf `localhost:7860`. Ein Proxy, der `localhost` anwählt, kann sich von `::1` aus verbinden, was nicht zu `127.0.0.1` passt. Dann wird jeder andere Proxy oder Tunnel auf diesem Computer ebenfalls vertraut, nutze es also nur, wenn der Login-Proxy der einzige ist. Das gibt weitergeleiteten Besuchern nicht den Zugriff des lokalen Rechners.
 
@@ -322,7 +322,7 @@ Zertifikat und Schlüssel müssen vorliegen, bevor du `SSL_CERT` und `SSL_KEY` s
 
 <a id="admin-access-and-privileged-actions"></a>
 
-## Admin Access und heikle Aktionen
+## Admin access und heikle Aktionen
 
 Manche Aktionen sind besonders heikel: Daten löschen, Backups erstellen oder herunterladen, Profile importieren und exportieren, Themes und Agenten installieren und die Laufzeitumgebung für das **Integrierte Modell** installieren. Sie brauchen zusätzlich zur gewählten Zugriffsoption ein eigenes gemeinsames Geheimnis, das Admin-Secret.
 
@@ -332,11 +332,11 @@ Installierte Agenten, etwa die auf dem Home-Bildschirm, brauchen das Admin-Secre
 
 ### Das Admin-Secret in der App erstellen
 
-1. Öffne auf dem Computer, auf dem Marinara läuft, **Settings** (Einstellungen), dann den Tab **Advanced** (Erweitert) und dort den Abschnitt **Admin Access**.
-2. Klick auf **Make admin secret** (Admin-Secret erstellen). Marinara zeigt das neue Geheimnis einmal an und speichert es in diesem Browser.
-3. Öffne auf jedem entfernten Gerät **Settings** → **Advanced** → **Admin Access**, tipp das Geheimnis in das Feld und klick auf **Save** (Speichern). Großbuchstaben, Leerzeichen und Bindestriche spielen keine Rolle.
+1. Öffne auf dem Computer, auf dem Marinara läuft, **Settings** (Einstellungen), dann den Tab **Advanced** (Erweitert), das Thema **Server & updates** (Server und Updates) und dort den Abschnitt **Admin access**.
+2. Klick auf **Make admin secret** (Admin-Secret erstellen). Marinara zeigt das neue Geheimnis einmal an und merkt sich den Admin-Zugriff in diesem Browser.
+3. Öffne auf jedem entfernten Gerät **Settings** → **Advanced** → **Server & updates** → **Admin access**, tipp das Geheimnis in das Feld und klick auf **Save** (Speichern). Großbuchstaben, Leerzeichen und Bindestriche spielen keine Rolle.
 
-Auch ein Gerät, das das Geheimnis schon hat, kann es erstellen. Ein Gerät, das nur mit der Anmeldung angemeldet ist, kann das nicht. So kann niemand mit einer gestohlenen Anmeldung die heiklen Aktionen übernehmen.
+Auch ein Browser mit gespeichertem Admin-Zugriff kann ein Geheimnis erstellen. Ein Browser, der nur mit der Anmeldung angemeldet ist, kann das nicht. Um den Admin-Zugriff in einem einzelnen Browser zu löschen, leere das Feld für das Geheimnis und klick auf **Save**.
 
 Unter Docker erreicht dein Browser Marinara über das Docker-Netzwerk, deshalb behandelt Marinara ihn nicht als denselben Computer. Setz das erste Geheimnis stattdessen in der `.env` (siehe unten).
 
@@ -352,16 +352,16 @@ Um das Geheimnis zu ändern, klick auf **Replace admin secret** (Admin-Secret er
 ADMIN_SECRET=some-long-random-string
 ```
 
-2. Öffne auf dem entfernten Gerät **Settings** → **Advanced** → **Admin Access**.
+2. Öffne auf dem entfernten Gerät **Settings** → **Advanced** → **Server & updates** → **Admin access**.
 3. Füge denselben Wert in das Feld ein (sein Platzhalter lautet **ADMIN_SECRET**) und klick auf **Save**.
-4. Es sollte die Meldung **Admin secret saved for this browser** erscheinen.
+4. Es sollte die Meldung **Admin access saved for this browser** erscheinen.
 
 `ADMIN_SECRET` in der `.env` hat Vorrang vor einem in der App erstellten Geheimnis. Solange es gesetzt ist, weist **Admin-Zugriff** darauf hin, und du änderst das Geheimnis nur in der `.env`.
 
 ### Gut zu wissen
 
-- Jeder Browser hat seine eigene Kopie. Sie wird nicht zwischen Geräten synchronisiert.
-- Ein Klick auf **Save** bei leerem Feld löscht den Wert und zeigt **Admin secret cleared**.
+- Jeder Browser hat seinen eigenen Admin-Zugriff. Er wird nicht zwischen Geräten synchronisiert.
+- Ein Klick auf **Save** bei leerem Feld löscht den Wert und zeigt **Admin access cleared for this browser**.
 - Setzt der Serverbetreiber `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`, braucht sogar der Loopback-Rechner das Geheimnis. Dann brauchst du das aktuelle Geheimnis, um es in der App zu erstellen, zu ersetzen oder zu entfernen. Setz das erste deshalb in der `.env`.
 - Nach 10 verschiedenen falschen Admin-Secrets innerhalb von 15 Minuten verweigert Marinara den Admin-Zugriff von dieser Adresse mit **429 Too Many Requests**, bis die 15 Minuten vorbei sind, selbst mit dem richtigen Geheimnis. Auch ein Neustart des Servers hebt die Sperre auf.
 - Das Admin-Secret ist unabhängig von Basic Auth, beides lässt sich kombinieren. Basic Auth sichert die gesamte App ab, das Admin-Secret die gefährlichen Aktionen.
@@ -397,7 +397,7 @@ Loopback, normale LAN-Adressen, Tailscale (`100.64.0.0/10`) und die Docker-Bridg
 
 ## Hinweis zu blockierten lokalen Anbietern
 
-Angenommen, du verbindest Marinara mit einem lokalen KI-Anbieter, der etwa auf dem eigenen Rechner läuft. Dann wird die Anfrage womöglich abgelehnt, mit einem Hinweis auf einen „private, loopback, metadata, or reserved IP range“. Dahinter steckt eine andere Sicherheitsprüfung namens SSRF-Schutz. SSRF steht für Server-Side Request Forgery und verhindert, dass der Server private Adressen aufruft, solange du es nicht erlaubst. Die Fehlermeldung nennt die genaue `.env`-Variable, die du setzen musst, zum Beispiel `PROVIDER_LOCAL_URLS_ENABLED`. Die vollständige Liste findest du in der [Referenz zur Server-Konfiguration](CONFIGURATION.md).
+Angenommen, du verbindest Marinara mit einem lokalen KI-Anbieter, der etwa auf einem anderen Computer in deinem Netzwerk läuft. Dann wird die Anfrage womöglich abgelehnt, mit einem Hinweis auf einen „private, loopback, metadata, or reserved IP range“. Dahinter steckt eine andere Sicherheitsprüfung namens SSRF-Schutz. SSRF steht für Server-Side Request Forgery und verhindert, dass der Server private Adressen aufruft, solange du es nicht erlaubst. Die Fehlermeldung nennt die genaue `.env`-Variable, die du setzen musst, zum Beispiel `PROVIDER_LOCAL_URLS_ENABLED`. Die vollständige Liste findest du in der [Referenz zur Server-Konfiguration](CONFIGURATION.md).
 
 <a id="locked-out-after-updating"></a>
 

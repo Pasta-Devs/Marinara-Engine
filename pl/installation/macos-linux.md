@@ -92,8 +92,8 @@ Jeśli to nie zadziałało:
 
 Przy każdym uruchomieniu `./start.sh` z kopii pobranej przez Git program uruchamiający:
 
-1. Sprawdza, czy jest nowsza wersja, i aktualizuje aplikację, jeśli ją znajdzie.
-2. Sprawdza Node.js i właściwą wersję pnpm.
+1. Sprawdza Node.js i właściwą wersję pnpm.
+2. Sprawdza, czy jest nowsza wersja, i aktualizuje aplikację, jeśli ją znajdzie.
 3. Instaluje brakujące części i przebudowuje aplikację, jeśli zmienił się kod.
 4. Uruchamia serwer i otwiera przeglądarkę.
 
@@ -109,7 +109,7 @@ AUTO_OPEN_BROWSER=false
 
 ## Aktualizacja aplikacji Marinara
 
-Uruchomienie `./start.sh` najpierw aktualizuje aplikację Marinara. Czaty, postacie i ustawienia zostają na miejscu. Jeśli w kodzie są twoje własne zmiany, program uruchamiający odkłada je na bok i po aktualizacji przywraca na miejsce. Pomijanie aktualizacji, przycisk **Apply Update** (wgranie aktualizacji) w aplikacji i polecenia ręczne opisuje przewodnik [Aktualizacja aplikacji Marinara Engine](../UPGRADING.md#macos-and-linux).
+Uruchomienie `./start.sh` najpierw aktualizuje aplikację Marinara. Czaty, postacie i ustawienia zostają na miejscu. Jeśli w kodzie są twoje własne zmiany, program uruchamiający odkłada je na bok i po aktualizacji przywraca na miejsce. Pomijanie aktualizacji, przycisk **Apply update** (wgranie aktualizacji) w aplikacji i polecenia ręczne opisuje przewodnik [Aktualizacja aplikacji Marinara Engine](../UPGRADING.md#macos-and-linux).
 
 <a id="manual-setup-without-the-launcher"></a>
 

@@ -24,15 +24,14 @@ Du kannst beide einem Chat hinzufügen, aber sie überschneiden sich und treiben
 
 ## Einen Wissens-Agenten zu einem Chat hinzufügen
 
-Bevor du anfängst: Installiere den Agenten über den **Agent Organizer** (Agentenverwaltung). Siehe [Agenten im Überblick](agents-overview.md).
+Bevor du anfängst: Installiere den Agenten über den **Agent organizer** (Agentenverwaltung). Siehe [Agenten im Überblick](agents-overview.md).
 
-1. Öffne in einem Roleplay-Chat **Chat Settings** (Chat-Einstellungen).
-2. Such den Bereich **Agents** und schalte **Enable Agents** (Agenten aktivieren) ein.
-3. Klick auf **Agent hinzufügen**.
-4. Öffne die Gruppe **Writer Agents** und wähle **Knowledge Retrieval** oder **Knowledge Router**.
-5. Wähle im Einrichtungsfenster deine Quellen (siehe unten).
+1. Öffne in einem Roleplay-Chat **Chat settings** (Chat-Einstellungen).
+2. Such den Bereich **Agents** und schalte **Enable agents** (Agenten aktivieren) ein.
+3. Öffne die Gruppe **Writer agents** und klick auf **Knowledge Retrieval** oder **Knowledge Router**.
+4. Wähle im Einrichtungsfenster deine Quellen (siehe unten) und klick dann auf **Agent hinzufügen**.
 
-Danach erscheint die Einstellungskarte des Agenten unter **Agents**, und er läuft bei jedem neuen Zug mit. Während Knowledge Retrieval arbeitet, kann die Fortschrittsanzeige **Retrieving knowledge...** zeigen.
+Danach erscheint die Einstellungskarte des Agenten unter **Agents**, und er läuft bei jedem neuen Zug mit. Während Knowledge Retrieval arbeitet, kann die Fortschrittsanzeige **Retrieving knowledge…** zeigen.
 
 > **Hinweis:** Diese Agenten laufen nur bei neuen Zügen. Wenn du eine Antwort neu generierst, laufen sie nicht noch einmal.
 
@@ -43,7 +42,7 @@ Danach erscheint die Einstellungskarte des Agenten unter **Agents**, und er läu
 Beide Agenten teilen sich dieselben Quellen-Einstellungen.
 
 - **Use chat-active lorebooks** (aktive Lorebooks des Chats verwenden) ist standardmäßig an. Im Agent-Editor heißt derselbe Schalter **Use this chat's active lorebooks**. Solange er an ist und du keine festen Lorebooks wählst, liest der Agent die Lorebooks, die im aktuellen Chat aktiv sind.
-- **Fixed source override** (feste Quellenvorgabe) – im Einrichtungsfenster **Fixed Source Lorebooks** – bindet den Agenten fest an die Lorebooks, die du auswählst. Eine feste Auswahl hat immer Vorrang vor den aktiven Lorebooks des Chats, und zwar in jedem Chat, der diesen Agenten nutzt.
+- **Fixed source override** (feste Quellenvorgabe) – im Einrichtungsfenster **Fixed source lorebooks** – bindet den Agenten fest an die Lorebooks, die du auswählst. Eine feste Auswahl hat immer Vorrang vor den aktiven Lorebooks des Chats, und zwar in jedem Chat, der diesen Agenten nutzt.
 
 Nimm feste Quellen, wenn ein Agent immer dasselbe Referenz-Lorebook lesen soll. Lass den Schalter ohne feste Auswahl an, damit der Agent dem folgt, was der Chat gerade nutzt.
 

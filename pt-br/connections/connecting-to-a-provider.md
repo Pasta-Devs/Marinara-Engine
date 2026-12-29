@@ -19,13 +19,15 @@ A maioria dos serviços pede que você se cadastre, e alguns pedem que você adi
 3. Clique no serviço que você quer. Digite na caixa **Search providers** (buscar provedores) ou clique em **Text** (texto), **Image** (imagem), **Video** (vídeo), **Voice** (voz), **Decision** (decisão) ou **Music** (música) para filtrar pelo tipo. Cada cartão mostra os tipos que o serviço oferece.
 4. Clique em **API key** (chave de API) e cole a sua chave. Clique no botão de olho para conferir se você colou a chave inteira.
 5. Clique em **Connect** (conectar). Marinara testa a chave. Quando ela funciona, aparece **Connected** com o número de modelos encontrados.
-6. Em **Found in … — use it for:**, cada linha é uma tarefa, como **Main** ou **Images**. Marque as tarefas que devem usar o modelo encontrado pela Marinara. Se o serviço não listar modelos, digite o ID na linha. Clique em **Done**. Para manter a conta sem atribuir o modelo a uma tarefa, clique em **Skip**.
-7. O que acontece depois depende de você já ter um modelo Main. Main (principal) é a tarefa de escrever as respostas dos seus chats.
-   - **Ainda não há modelo Main, ou você abriu o Add em um chat novo:** a janela mostra os modelos do serviço. Os modelos **Recommended** (recomendados) ficam no topo. Clique em um modelo para adicioná-lo, ou digite um nome em **Search or enter model ID…** (buscar ou digitar o ID do modelo). Se você não sabe qual escolher, fique com um **Recommended**. Dá para trocar depois. Deixe **Make … my Main model** (definir como o meu modelo principal) marcado. Essa caixa de seleção só aparece quando você não tem um modelo Main. Quando você abriu o Add em um chat novo e já tem um modelo Main, aparece no lugar dela um botão **Set … as Main** (definir como principal). Depois clique em **Done** (concluir), ou em **Start chatting** (começar a conversar) se você veio de um chat novo.
-   - **Você abriu o Add no seletor de uma tarefa:** a janela fecha e a Marinara volta para a tarefa, com o novo modelo na lista.
-   - **Você já tem um modelo Main:** a janela fecha e uma mensagem diz que a conta foi adicionada, com o número de modelos dela. Para adicionar mais modelos, clique em **⋯** na conta e escolha **Add model** (adicionar modelo).
+6. Em **Found in … — use it for:**, cada linha é uma tarefa, como **Main** ou **Images**. Marque as tarefas que devem usar o modelo encontrado pela Marinara. Se o serviço não listar modelos, digite o ID na linha. Clique em **Done** (concluir). Para manter a conta sem atribuir o modelo a uma tarefa, clique em **Skip**.
+7. A janela fecha. Uma mensagem diz quais tarefas a conta faz agora ou, depois de **Skip**, quantos modelos ela tem. Para adicionar mais modelos, clique em **⋯** na conta e escolha **Add model** (adicionar modelo).
 
-O painel mostra a sua conta. O **Connected** do passo 5 já quer dizer que a chave funciona. Se o modelo novo é o seu modelo Main, comece um chat e envie uma mensagem: uma resposta quer dizer que tudo funciona. Se você já tinha um modelo Main, os chats novos continuam usando esse modelo. Para usar a conta nova, adicione um modelo a ela (**⋯** → **Add model**) e escolha esse modelo para um chat ou uma tarefa (veja [Como escolher o modelo de cada tarefa](#choosing-the-model-for-each-job)).
+O passo 6 é diferente quando você abre o Add em um destes lugares:
+
+- **Um chat novo:** a janela mostra os modelos do serviço. Os modelos **Recommended** (recomendados) ficam no topo. Clique em um modelo para adicioná-lo, ou digite um nome em **Search or enter model ID…** (buscar ou digitar o ID do modelo). Se você não sabe qual escolher, fique com um **Recommended**. Dá para trocar depois. Deixe **Make … my Main model** (definir como o meu modelo principal) marcado: Main (principal) é a tarefa de escrever as respostas dos seus chats. Quando você já tem um modelo Main, aparece no lugar um botão **Set … as Main** (definir como principal). Depois clique em **Start chatting** (começar a conversar).
+- **O seletor de uma tarefa:** a janela mostra a mesma lista. Adicione um modelo e clique em **Done**. A tarefa passa a usá-lo a partir daí. Para **Decision** e **Voice**, clique primeiro em **Test decision** (testar decisão) ou **Test voice** (testar voz). **Done** só aparece depois que o modelo passa no teste.
+
+O painel mostra a sua conta. O **Connected** do passo 5 já quer dizer que a chave funciona. Se o modelo novo é o seu modelo Main, comece um chat e envie uma mensagem: uma resposta quer dizer que tudo funciona. Se você já tinha um modelo Main e não marcou **Main** no passo 6, os chats novos continuam usando esse modelo. Para usar a conta nova, adicione um modelo a ela (**⋯** → **Add model**) e escolha esse modelo para um chat ou uma tarefa (veja [Como escolher o modelo de cada tarefa](#choosing-the-model-for-each-job)).
 
 Se não funcionou:
 
@@ -35,7 +37,7 @@ Se não funcionou:
 
 ### Campos opcionais da conta
 
-A etapa da chave também mostra estes campos. Deixe-os vazios, a não ser que você precise deles.
+A etapa da chave também tem estes campos, a maioria em **More options** (mais opções). Deixe-os vazios, a não ser que você precise deles.
 
 - **Name (optional)** (nome, opcional): o nome mostrado no painel. Se você deixar o campo vazio, Marinara usa o nome do serviço. Uma segunda conta do mesmo serviço recebe os 4 últimos caracteres da chave, como `OpenAI · …a1b2`.
 - **Address** (endereço): para onde Marinara envia as requisições. Quando ele está vazio, Marinara usa o endereço do próprio serviço. Preencha só para um proxy, um gateway ou um servidor que você roda. Os serviços que fazem login no seu computador não mostram esse campo. Para um serviço que usa o formato de chat da OpenAI, um endereço completo terminado em `/chat/completions` também funciona. Marinara usa a parte antes dele em todas as requisições.
@@ -46,9 +48,9 @@ Alguns serviços usam um login no seu computador no lugar da chave. Eles mostram
 
 <a id="adding-a-music--sound-effects-account"></a>
 
-### Como adicionar uma conta Music & Sound Effects
+### Como adicionar uma conta Music & sound effects
 
-Uma conta **Music & Sound Effects** (música e efeitos sonoros) compõe música e efeitos sonoros para o Game Mode, para os **Sound Cues** (sinais sonoros) do Roleplay e para agentes como o Gacha Forge. Ela é separada das contas de fala que leem as mensagens em voz alta.
+Uma conta **Music & sound effects** (música e efeitos sonoros) compõe música e efeitos sonoros para o Game mode, para os **Sound cues** (sinais sonoros) do Roleplay e para agentes como o Gacha Forge. Ela é separada das contas de fala que leem as mensagens em voz alta.
 
 1. Em **Add account**, clique em **Music**. A lista mostra **ElevenLabs**, **SunoAPI** e **Own music server** (servidor de música próprio).
 2. Clique no seu serviço.
@@ -56,7 +58,7 @@ Uma conta **Music & Sound Effects** (música e efeitos sonoros) compõe música 
 4. Clique em **Connect**. Marinara salva a conta sem testar a chave. Os efeitos sonoros ficam ativados. A música fica ativada na **ElevenLabs** e no **Own music server**. A música da SunoAPI fica desativada até você adicionar a URL de callback dela no próximo passo. Com a **ElevenLabs**, a janela fecha e a conta está pronta.
 5. Com a **SunoAPI** ou o **Own music server**, o editor de modelo da conta abre. Na SunoAPI, preencha o campo **SunoAPI music callback URL** (URL de callback de música da SunoAPI) e ative **Music generation** (geração de música). No seu próprio servidor, escolha o **Generation API format** (formato da API de geração) e preencha os caminhos dos endpoints. Depois salve.
 
-A sua primeira conta Music & Sound Effects vira a padrão, que é a usada pela opção **Use the default Music & Sound Effects account** (usar a conta padrão de música e efeitos sonoros) da configuração de Game. Para conferir a chave, abra o modelo da conta com **Edit model** (editar modelo) e clique em **Generate test music** (gerar música de teste). Cada faixa de teste pode custar dinheiro no seu serviço. Para os detalhes de cada serviço, veja [Música e efeitos sonoros](providers-reference.md#music--sound-effects).
+A sua primeira conta Music & sound effects vira a padrão, que é a usada pela opção **Use the default music & sound effects account** (usar a conta padrão de música e efeitos sonoros) da configuração de Game. Para conferir a chave, abra o modelo da conta com **Edit model** (editar modelo) e clique em **Generate test music** (gerar música de teste). Cada faixa de teste pode custar dinheiro no seu serviço. Para os detalhes de cada serviço, veja [Música e efeitos sonoros](providers-reference.md#music--sound-effects).
 
 ### Como começar um chat sem conta
 
@@ -74,10 +76,10 @@ Você gerencia as contas no painel **Connections**. Ele tem três abas no topo:
 
 A aba **Accounts** tem estes controles no topo:
 
-- **Add**, que abre **Add account**, e **Import / Export** (importar / exportar), que abre **Import / Export Connections** (importar / exportar conexões). Veja [Exportar e importar](organizing-connections.md#export-and-import).
+- **Add**, que abre **Add account**, e **Import / Export** (importar / exportar), que abre **Import / Export connections** (importar / exportar conexões). Veja [Exportar e importar](organizing-connections.md#export-and-import).
 - Uma caixa de busca, **Search N models** (buscar N modelos), que filtra a lista enquanto você digita.
 - **Sort accounts** (ordenar contas), ao lado da caixa de busca, e **More actions** (mais ações, os três pontos), com **Select models** (selecionar modelos), **Export all accounts** (exportar todas as contas), recolhimento, agrupamento e configurações de etiquetas.
-- **New Folder** (nova pasta). Veja [Pastas](organizing-connections.md#folders).
+- **New folder** (nova pasta). Veja [Pastas](organizing-connections.md#folders).
 
 Uma **conta** é uma chave, um login ou um endereço salvo para um serviço. Se você usa duas chaves do mesmo serviço, tem duas contas. Um **modelo** é um modelo de IA que você salvou a partir de uma conta. Cada modelo salvo guarda as próprias configurações.
 
@@ -98,7 +100,7 @@ Para ver todas as tarefas, clique na aba **Jobs** do painel **Connections**. Uma
 
 Além de Main, Agents e das tarefas de mídia, a página tem **Image reading** (leitura de imagens) e **Schedules** (agendas). **Schedules** é o modelo que escreve as agendas dos personagens (veja [Agendas](../conversation/schedules.md)); enquanto não tiver um modelo, segue o modelo do chat e depois Main. Cada tarefa aparece uma vez na página. Clique na aba **Accounts** para voltar à lista.
 
-Para trocar o modelo de uma tarefa, clique na linha ou no botão dela. Abre **Model for** (modelo para) aquela tarefa, exceto em três linhas. **Decision** e **Embeddings** abrem os próprios controles (veja [Modelos de decisão](decision-models.md) e [Provedores de IA compatíveis](providers-reference.md#embeddings)). **Dictation** (ditado: fala para texto) abre a configuração de fala. As linhas **Voice**, **Dictation** e **Image reading** (leitura de imagens) também têm uma engrenagem que abre a janela de configurações. A janela de configurações de **Image reading** contém as instruções que Marinara envia ao modelo (veja [Descrição de imagens](../prompts/generation-parameters.md#what-the-reading-model-is-asked)). Escolher um modelo de **Voice** ativa a síntese de fala.
+Para trocar o modelo de uma tarefa, clique na linha ou no botão dela. Abre **Model for** (modelo para) aquela tarefa, exceto em três linhas. **Decision** e **Embeddings** abrem os próprios controles (veja [Modelos de decisão](decision-models.md) e [Provedores de IA compatíveis](providers-reference.md#embeddings)). **Dictation** (ditado: fala para texto) abre a configuração de fala. As linhas **Main**, **Agents**, **Decision**, **Voice**, **Dictation** e **Image reading** (leitura de imagens) também têm um ícone de controles deslizantes que abre a janela de configurações. A janela de configurações de **Image reading** contém as instruções que Marinara envia ao modelo (veja [Descrição de imagens](../prompts/generation-parameters.md#what-the-reading-model-is-asked)). Escolher um modelo de **Voice** ativa a síntese de fala.
 
 Em **Model for**:
 
@@ -109,7 +111,7 @@ Em **Model for**:
 
 ### Quando um recurso precisa de um modelo
 
-Um recurso que não funciona sem um certo tipo de modelo mostra o rótulo **Needs an image model** (ou o equivalente para vídeo, áudio, decisão ou chat). Você vê o rótulo no card do agente no painel **Agents**, em **Chat Settings** (configurações do chat), no editor de agente e nas janelas de imagem e de vídeo. Clique em **Set up** (configurar) ao lado dele e escolha um modelo ou abra **More actions**, embaixo, e clique em **Add account**. O rótulo some quando a tarefa ganha um modelo.
+Um recurso que não funciona sem um certo tipo de modelo mostra o rótulo **Needs an image model** (ou o equivalente para vídeo, áudio, decisão ou chat). Você vê o rótulo no card do agente no painel **Agents**, em **Chat settings** (configurações do chat), no editor de agente e nas janelas de imagem e de vídeo. Clique em **Set up** (configurar) ao lado dele e escolha um modelo ou abra **More actions**, embaixo, e clique em **Add account**. O rótulo some quando a tarefa ganha um modelo.
 
 ## Como testar uma conta
 
@@ -119,9 +121,9 @@ O **Connect** já testa a chave. Para testar de novo depois, abra o menu **⋯**
 
 ## Como escolher um modelo para um chat
 
-Um chat novo usa o seu modelo **Main**. Para dar a um chat um modelo diferente, clique no botão de modelo na caixa de mensagem (o ícone de link, com o nome do modelo atual), ou use o campo **Model** (modelo) em **Chat Settings → Connection**. Os dois abrem **Model for this chat** (modelo para este chat):
+Um chat novo usa o seu modelo **Main**. Para dar a um chat um modelo diferente, clique no botão de modelo na caixa de mensagem (o ícone de link, com o nome do modelo atual), ou use o campo **Model** (modelo) em **Chat settings → Connection**. Os dois abrem **Model for this chat** (modelo para este chat):
 
-- **Now** mostra o modelo que o chat usa, com as tarefas dele, como **Main**, ao lado do nome completo e a conta abaixo. **Now** permanece visível enquanto uma conta ou **Starred** estiver aberta. No celular, o seletor aberto em **Chat Settings** oculta **Now** quando a tela tem pouca altura, o texto é grande ou o teclado está aberto, para caberem mais modelos. A lista continua marcando o modelo atual.
+- **Now** mostra o modelo que o chat usa, com as tarefas dele, como **Main**, ao lado do nome completo e a conta abaixo. **Now** permanece visível enquanto uma conta ou **Starred** estiver aberta. No celular, o seletor aberto em **Chat settings** oculta **Now** quando a tela tem pouca altura, o texto é grande ou o teclado está aberto, para caberem mais modelos. A lista continua marcando o modelo atual.
 - **Starred** lista os modelos com estrela. Depois, **Recent** (recentes) lista os últimos modelos que você escolheu neste dispositivo. **Edit order** (editar ordem) ajusta a ordem de **Starred**. Veja [Modelos com estrela](organizing-connections.md#starred-models).
 - **Search models or paste an ID…** (buscar modelos ou colar um ID) busca em todas as contas. Com uma conta aberta, a busca abrange só essa conta. Clique em **Search all accounts** (buscar em todas as contas) para buscar nas outras.
 - Clique em uma conta para ver os modelos dela: primeiro **Starred**, depois **Saved** (salvos, os modelos que você salvou, com configurações próprias) e depois o resto. Uma lista longa começa recolhida em **Browse all N models** (ver todos os N modelos). Clique nele para mostrar todos os modelos.
@@ -130,7 +132,7 @@ Um chat novo usa o seu modelo **Main**. Para dar a um chat um modelo diferente, 
 - Numa lista longa, botões como **Claude**, **GPT** e **DeepSeek** mostram uma família de modelos por vez. **All** (todos) mostra todos os modelos de novo. A caixa de busca ignora esses botões.
 - Na linha de baixo estão **Follow Main**, **Shuffle** (sortear) e **More actions**. **Follow Main** limpa a escolha do chat e aparece pressionado enquanto o chat segue Main. **Shuffle** sorteia um modelo da lista. **More actions** inclui **Add account** e as opções de visualização do menu **⋯** do painel Connections: **Show cost badges**, **Prices, plan badges and balances** (preços, selos de planos e saldos) e, enquanto a lista de contas estiver visível, **Group by account** e **Group by folder**. Uma mudança aqui também altera o painel.
 
-Uma escolha muda só aquele chat. A mensagem que aparece depois de uma escolha oferece **Make it my Main model** (tornar este o meu modelo principal) e **Undo** (desfazer). Para desativar esse aviso, abra **Connections → Jobs**, clique no botão de configurações em **Main** e desative **Show model switch notice** (mostrar aviso de troca de modelo). No Game Mode, o campo aparece como **Game Master model**.
+Uma escolha muda só aquele chat. A mensagem que aparece depois de uma escolha oferece **Make it my Main model** (tornar este o meu modelo principal) e **Undo** (desfazer). Para desativar esse aviso, abra **Connections → Jobs**, clique no botão de configurações em **Main** e desative **Show model switch notice** (mostrar aviso de troca de modelo). No Game mode, o campo aparece como **Game Master model**.
 
 ## Erros comuns
 

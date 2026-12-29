@@ -1,11 +1,11 @@
-# Thèmes CSS personnalisés (Theme Library)
+# Thèmes CSS personnalisés (Theme library)
 
 Un thème CSS personnalisé change l'apparence de toute l'application Marinara. Utilise la **Bibliothèque de thèmes** pour créer, importer, exporter et changer de thème. Ce guide liste aussi les variables et les classes CSS qu'un thème peut utiliser, et explique comment les thèmes cohabitent avec le CSS de fiche. Pour un changement rapide sans CSS, voir [Style des widgets de chat](appearance-settings.md#chat-widget-style).
 
 Avant de commencer : si tu ouvres Marinara depuis un autre appareil, comme un téléphone, le serveur a besoin d'un secret d'administration avant que tu puisses créer, modifier, importer ou supprimer des thèmes. Passer à un thème déjà installé ne demande aucun secret. Sur l'ordinateur qui fait tourner le serveur, aucun secret n'est nécessaire.
 
 1. Sur le serveur, définis `ADMIN_SECRET` dans le fichier `.env`.
-2. Dans l'application, ouvre **Settings → Advanced → Admin Access** (Paramètres → Avancé → Accès administrateur) et saisis la même valeur.
+2. Dans l'application, ouvre **Settings → Advanced → Server & updates → Admin access** (Paramètres → Avancé → Serveur et mises à jour → Accès administrateur) et saisis la même valeur.
 
 Voir la [Référence de configuration du serveur](../CONFIGURATION.md) et le [guide d'accès à distance](../REMOTE_ACCESS.md). Pour passer à un thème que quelqu'un t'a donné, va à [Activer un thème](#activating-a-theme).
 
@@ -13,17 +13,17 @@ Voir la [Référence de configuration du serveur](../CONFIGURATION.md) et le [gu
 
 Le CSS, abréviation de Cascading Style Sheets, est le code qui définit les couleurs, les bordures et les espacements. Un thème est un bloc de CSS qui peut changer l'arrière-plan de la page, la couleur d'accentuation, les cartes, les bordures, le texte et plus encore.
 
-Les thèmes vivent dans la **Theme Library**, sur ton serveur Marinara : ils se synchronisent donc sur tous les appareils connectés au même serveur. Un seul thème peut être actif à la fois, et tu peux en garder autant que tu veux.
+Les thèmes vivent dans la **Theme library**, sur ton serveur Marinara : ils se synchronisent donc sur tous les appareils connectés au même serveur. Un seul thème peut être actif à la fois, et tu peux en garder autant que tu veux.
 
-## Où trouver la Theme Library
+## Où trouver la Theme library
 
 1. Ouvre **Settings**.
-2. Ouvre l'onglet **Addons**.
-3. Repère la section **Theme Library**.
+2. Ouvre l'onglet **Appearance**.
+3. Repère la section **Theme library**.
 
 ## Créer un thème
 
-1. Dans la section **Theme Library**, clique sur **Create Theme** (créer un thème).
+1. Dans la section **Theme library**, clique sur **Create theme** (créer un thème).
 2. Saisis un nom dans le champ du nom (il affiche "Theme name...").
 3. Écris ou colle ton CSS dans la grande zone de texte.
 4. Laisse **Preview** (aperçu) activé pour voir tes changements en direct pendant que tu tapes. Désactive-le pour arrêter l'aperçu en direct.
@@ -31,13 +31,13 @@ Les thèmes vivent dans la **Theme Library**, sur ton serveur Marinara : ils se 
 
 Un nouveau thème part d'un modèle qui liste les variables courantes sous forme d'exemples mis en commentaire. Retire les marques de commentaire et donne tes propres valeurs. Un thème tout neuf est activé quand tu l'enregistres, et tu vois : Theme "My Theme" saved and activated.
 
-Pour modifier un thème plus tard, retrouve-le dans **Installed Themes** (thèmes installés), clique sur l'icône de code (infobulle **Edit theme CSS**), fais tes modifications et clique sur **Save**. La modification ne change pas le thème actif.
+Pour modifier un thème plus tard, retrouve-le dans **Installed themes** (thèmes installés), clique sur l'icône de code (infobulle **Edit theme CSS**), fais tes modifications et clique sur **Save**. La modification ne change pas le thème actif.
 
 ## Importer et exporter des thèmes
 
 Pour importer un thème :
 
-1. Clique sur **Import File** (importer un fichier) dans la section **Theme Library**.
+1. Clique sur **Import file** (importer un fichier) dans la section **Theme library**.
 2. Choisis un fichier `.css` ou `.json`.
 3. Lis le message. Il indique combien de thèmes ont été importés ou ignorés, et combien ont échoué.
 
@@ -49,20 +49,20 @@ Un fichier `.css` devient un seul thème, qui porte le nom du fichier. Un fichie
 
 Les thèmes importés ne s'activent pas d'eux-mêmes. Un thème qui a le même nom et le même CSS qu'un thème déjà présent sur le serveur est ignoré.
 
-Pour exporter un thème, clique sur l'icône de téléversement (infobulle **Export theme**) sur sa ligne dans **Installed Themes**. Marinara télécharge un fichier `.json` que tu peux importer ailleurs.
+Pour exporter un thème, clique sur l'icône de téléversement (infobulle **Export theme**) sur sa ligne dans **Installed themes**. Marinara télécharge un fichier `.json` que tu peux importer ailleurs.
 
 <a id="activating-a-theme"></a>
 
 ## Activer un thème
 
-La liste **Installed Themes** montre tous les thèmes, avec une entrée **Default Theme** (thème par défaut) en haut.
+La liste **Installed themes** montre tous les thèmes, avec une entrée **Default theme** (thème par défaut) en haut.
 
 1. Clique sur le nom d'un thème pour l'activer. Une coche signale le thème actif.
-2. Clique sur **Default Theme** pour désactiver le thème personnalisé et revenir à l'apparence intégrée.
+2. Clique sur **Default theme** pour désactiver le thème personnalisé et revenir à l'apparence intégrée.
 
-Le bouton **Reset Appearance** (réinitialiser l'apparence), en haut de **App Style** (style de l'application) dans **Settings → Appearance** (Paramètres → Apparence), désactive lui aussi le thème actif.
+Le bouton **Reset appearance** (réinitialiser l'apparence), en haut de **App style** (style de l'application) dans **Settings → Appearance** (Paramètres → Apparence), désactive lui aussi le thème actif.
 
-Pour supprimer un thème, clique sur l'icône de corbeille (infobulle **Remove theme**) et confirme dans la boîte de dialogue **Delete Theme**. Son CSS est alors supprimé définitivement du serveur.
+Pour supprimer un thème, clique sur l'icône de corbeille (infobulle **Remove theme**) et confirme dans la boîte de dialogue **Delete theme**. Son CSS est alors supprimé définitivement du serveur.
 
 Si ça n'a pas marché : quand l'application a une drôle d'allure, vérifie à la fois le thème actif et tout CSS de fiche présent dans le chat. Voir [Les thèmes et le CSS de fiche](#themes-and-card-css).
 
@@ -93,7 +93,7 @@ Un nom de thème peut atteindre 200 caractères. Le CSS peut peser jusqu'à 256 
 
 Cette section et les suivantes servent de référence aux auteurs de thèmes.
 
-L'éditeur de thème contient une section dépliable **CSS Variable Reference** (référence des variables CSS). Clique dessus pour voir les variables les plus utiles à redéfinir. Un thème modifie l'application en donnant une valeur à ces variables dans un bloc `:root`. La référence liste ces variables :
+L'éditeur de thème contient une section dépliable **CSS variable reference** (référence des variables CSS). Clique dessus pour voir les variables les plus utiles à redéfinir. Un thème modifie l'application en donnant une valeur à ces variables dans un bloc `:root`. La référence liste ces variables :
 
 | Variable | Ce qu'elle règle |
 | --- | --- |
@@ -144,9 +144,9 @@ Certaines variables colorent plus de parties de l'application que ne le laisse p
 
 ## Habiller les fenêtres et tiroirs du chat
 
-Sur ordinateur, **Chat Settings** (réglages du chat) s'ouvre dans une fenêtre déplaçable. Ses sections repliables sont appelées **drawers** (tiroirs). Un tiroir peut se détacher dans sa propre fenêtre, puis se réduire à un petit bouton déplaçable, appelé **bubble** (bulle).
+Sur ordinateur, **Chat settings** (réglages du chat) s'ouvre dans une fenêtre déplaçable. Ses sections repliables sont appelées **drawers** (tiroirs). Un tiroir peut se détacher dans sa propre fenêtre, puis se réduire à un petit bouton déplaçable, appelé **bubble** (bulle).
 
-D'autres outils du chat utilisent aussi ces fenêtres et boutons, notamment Game controls, Session, Volume, Game Assets, les chats connectés et les contrôles de packages. Sur téléphone, la plupart des fenêtres s'ouvrent en panneaux sur toute la largeur ; Echo Chamber reste une fenêtre compacte que tu peux déplacer et redimensionner. Les outils sortis de Chat Settings figurent dans le menu déplaçable à trois points **Chat tools** (outils du chat) ; les boutons des trackers restent séparés.
+D'autres outils du chat utilisent aussi ces fenêtres et boutons, notamment Game controls, Session, Volume, Game assets, les chats connectés et les contrôles de packages. Sur téléphone, la plupart des fenêtres s'ouvrent en panneaux sur toute la largeur ; Echo Chamber reste une fenêtre compacte que tu peux déplacer et redimensionner. Les outils sortis de Chat settings figurent dans le menu déplaçable à trois points **Chat tools** (outils du chat) ; les boutons des trackers restent séparés.
 
 Les classes, attributs de données et variables ci-dessous permettent à un thème d'habiller ces éléments ensemble. Les règles de ton thème remplacent les valeurs par défaut sans `!important`.
 
@@ -158,7 +158,7 @@ Les classes, attributs de données et variables ci-dessous permettent à un thè
 | Barre de titre | `.mari-window__header` |
 | Titre et son icône | `.mari-window__title-row` |
 | Titre | `.mari-window__title` |
-| Boutons de la barre de titre (Reset View, étoile de disposition favorite, Tracker Panel, épingler, verrouiller, fermer, Put back) | `.mari-window__controls` (chaque bouton est `.mari-window__control`) |
+| Boutons de la barre de titre (Reset view, étoile de disposition favorite, Tracker panel, épingler, verrouiller, fermer, Put back) | `.mari-window__controls` (chaque bouton est `.mari-window__control`) |
 | Contenu de la fenêtre | `.mari-window__body` |
 | Bords et coins de redimensionnement | `.mari-window__resize-handle` |
 | Repère de coin visible quand le pointeur ou le focus est dans une fenêtre | `.mari-window__resize-grip` |
@@ -172,7 +172,7 @@ Les classes, attributs de données et variables ci-dessous permettent à un thè
 | Bouton d'une fenêtre réduite (bulle) | `.mari-window-bubble` |
 | Résumé en direct qu'une bulle affiche à la place de son icône (bannière de World State) | `.mari-window-bubble__banner` |
 | Ligne visible quand une bulle déplacée s'aligne sur une autre | `.mari-window-snap-guide` |
-| Point visible pendant le travail des agents (bouton Chat Settings, fenêtre Trackers) | `.mari-agents-running-dot` |
+| Point visible pendant le travail des agents (bouton Chat settings, fenêtre Trackers) | `.mari-agents-running-dot` |
 
 ### Attributs de données
 
@@ -180,8 +180,8 @@ Les classes, attributs de données et variables ci-dessous permettent à un thè
 - `data-drawer` identifie un tiroir, par exemple `chat-name`. Certains noms commencent par le mode du chat, comme `roleplay-agents` ou `conversation-agents`. Les trackers utilisent `tracker-world`, `tracker-persona`, `tracker-characters`, `tracker-quests`, `tracker-inventory`, `tracker-custom` et `agent-activity`.
 - `data-presentation` vaut `"window"` sur une fenêtre d'ordinateur ou `"sheet"` sur un panneau de téléphone.
 - `data-pinned` et `data-locked` valent `"true"` quand la fenêtre est épinglée ou verrouillée.
-- `data-window-control` identifie chaque bouton de la barre de titre : `"pin"`, `"lock"`, `"close"` ou `"put-back"`. Un bouton d'épinglage ou de verrouillage enfoncé possède aussi `aria-pressed="true"`.
-- `data-chat-settings-control` identifie les boutons supplémentaires de la barre de titre de Chat Settings : `"reset-view"`, `"favorite-layout"` et `"tracker-panel"`. L'étoile favorite possède `aria-pressed="true"` et une icône remplie quand la disposition actuelle correspond à la favorite enregistrée.
+- `data-window-control` identifie chaque bouton de la barre de titre : `"pop-out"`, `"pin"`, `"lock"`, `"close"` ou `"put-back"`. Un bouton d'épinglage ou de verrouillage enfoncé possède aussi `aria-pressed="true"`.
+- `data-chat-settings-control` identifie les boutons supplémentaires de la barre de titre de Chat settings : `"reset-view"`, `"favorite-layout"` et `"tracker-panel"`. L'étoile favorite possède `aria-pressed="true"` et une icône remplie quand la disposition actuelle correspond à la favorite enregistrée.
 - `data-edge` vaut `"n"`, `"s"`, `"e"`, `"w"`, `"ne"`, `"nw"`, `"se"` ou `"sw"` sur chaque poignée de redimensionnement.
 - Le bouton de bascule d'un tiroir ouvert, dans `.mari-drawer__header`, possède `aria-expanded="true"`.
 - `data-drawer-control="pop-out"` marque le bouton de détachement d'un tiroir.
@@ -190,9 +190,9 @@ Les classes, attributs de données et variables ci-dessous permettent à un thè
 - `data-detached` vaut `"true"` quand un tiroir apparaît dans sa propre fenêtre, sur cette fenêtre et sur le tiroir qu'elle contient. La fenêtre d'un tiroir détaché est identifiée par `data-window="drawer:<window>:<drawer>"`, par exemple `data-window="drawer:chat-settings:chat-name"`, et `data-drawer-host` indique sa fenêtre d'origine.
 - `data-dragging` vaut `"true"` sur un tiroir pendant le déplacement de son titre, et `data-drop-target` vaut `"true"` sur une fenêtre quand un tiroir détaché est maintenu au-dessus, prêt à y revenir.
 - Une bulle possède le `data-window` de sa fenêtre et `data-minimized="true"`, par exemple `.mari-window-bubble[data-window="control:volume"]`. Les fenêtres de contrôles sont nommées `control:game`, `control:session`, `control:volume`, `control:assets`, `control:connected-chat`, `control:package:<package>` et `control:beholder:<package>`. `data-dragging` vaut `"true"` sur une bulle pendant son déplacement. Une bulle qui affiche un résumé en direct à la place de son icône, comme un tracker World State réduit, possède `data-banner="true"` et s'élargit à la taille du résumé.
-- Une bulle verrouillée possède `data-locked="true"`, y compris le bouton Chat Settings. Elle ouvre toujours sa fenêtre, mais ne peut pas être déplacée tant que la fenêtre n'est pas déverrouillée. Utilise `.mari-window-bubble[data-locked="true"]` pour donner un aspect distinct à ces boutons.
-- Sur téléphone, les fenêtres possèdent `data-presentation="sheet"`, comme leurs bulles, qui sont un peu plus grandes. La bulle de Tracker Panel est `.mari-window-bubble[data-tracker-panel-toggle="bubble"]`.
-- Le bouton Chat Settings est aussi une bulle : `.mari-window-bubble[data-chat-settings-button]`, avec `data-open="true"` quand Chat Settings est ouvert.
+- Une bulle verrouillée possède `data-locked="true"`, y compris le bouton Chat settings. Elle ouvre toujours sa fenêtre, mais ne peut pas être déplacée tant que la fenêtre n'est pas déverrouillée. Utilise `.mari-window-bubble[data-locked="true"]` pour donner un aspect distinct à ces boutons.
+- Sur téléphone, les fenêtres possèdent `data-presentation="sheet"`, comme leurs bulles, qui sont un peu plus grandes. La bulle de Tracker panel est `.mari-window-bubble[data-tracker-panel-toggle="bubble"]`.
+- Le bouton Chat settings est aussi une bulle : `.mari-window-bubble[data-chat-settings-button]`, avec `data-open="true"` quand Chat settings est ouvert. Si **Chat settings in the top bar** (réglages du chat dans la barre du haut) est activé, un téléphone l'affiche comme un bouton de la barre du haut, qui porte les deux mêmes attributs mais pas la classe.
 - Une section détachée se réduit à une bulle avec `data-drawer-host` (sa fenêtre d'origine), et le bouton **Put back** (remettre en place) de sa fenêtre est `[data-window-control="put-back"]`.
 
 ### Variables
@@ -264,10 +264,10 @@ Par exemple, ceci rend tous les menus plus transparents que les fenêtres, avec 
 Quand **Tint menus with the accent color** (teinter les menus avec la couleur d'accentuation) est activé dans **Paramètres → Apparence**, une couche translucide de la couleur d'accentuation recouvre l'arrière-plan de tes menus. Pour utiliser une autre couleur, définis `--mari-menu-tint` dans `:root`, par exemple `--mari-menu-tint: #7cc8ff;`. Elle accepte une seule couleur, pas un dégradé, et ne fait rien tant que l'interrupteur est désactivé. Ta couleur est utilisée telle que tu l'écris : vérifie donc que le texte gris dessus reste lisible.
 
 - **Model for this chat** (modèle pour ce chat) reste opaque, pour qu'un arrière-plan de chat chargé ne transparaisse jamais derrière les noms de modèles. Quand **Use widget colors in chat** est activé, il suit `--mari-menu-bg` et `--mari-window-bg` comme les autres menus.
-- Quand **Appliquer les couleurs du preset** est activé, les menus du chat prennent les couleurs du style des widgets du chat si le thème ne définit aucune des deux variables. Les variables `--mari-chat-*` colorent les messages et les champs de saisie, pas les menus.
+- Quand **Utiliser les couleurs du widget dans le chat** est activé, les menus du chat prennent les couleurs du style des widgets du chat si le thème ne définit aucune des deux variables. Les variables `--mari-chat-*` colorent les messages et les champs de saisie, pas les menus.
 - Là où les effets sont réduits, il n'y a pas de flou : un arrière-plan de menu translucide repose alors sur la couleur de page opaque.
 - La ligne sous le pointeur prend une légère teinte de la couleur de texte du menu, ce qui convient à tout arrière-plan de menu. `--accent` ne la modifie pas.
-- Un arrière-plan défini pour **Menus and pop-ups** (menus et fenêtres contextuelles) dans **UI Editor** (éditeur d'interface) remplace tout l'arrière-plan du menu, y compris celui des menus opaques évoqués plus haut et le voile d'accentuation. Une couleur translucide à cet endroit rend aussi **Model for this chat** translucide.
+- Un arrière-plan défini pour **Menus and pop-ups** (menus et fenêtres contextuelles) dans **UI editor** (éditeur d'interface) remplace tout l'arrière-plan du menu, y compris celui des menus opaques évoqués plus haut et le voile d'accentuation. Une couleur translucide à cet endroit rend aussi **Model for this chat** translucide.
 - Sur téléphone, beaucoup de menus s'ouvrent en panneau depuis le bas de l'écran. Ils utilisent les mêmes variables, sauf que ce panneau a son propre arrondi en haut. Sur iPhone et iPad, la plupart de ces panneaux n'ont pas de flou : un arrière-plan de menu translucide y repose donc aussi sur la couleur de page opaque.
 
 ## Habiller les panneaux flottants
@@ -309,7 +309,7 @@ Les trois interrupteurs **Use widget … in chat** permettent aussi à un thème
 | Messages Conversation (police et couleurs uniquement) | `.mari-chat-style-conversation` |
 | Texte des messages Conversation sans cadre | `.mari-chat-style-text` |
 | Contrôles du chat, y compris Calls et les contrôles de groupe de Conversation | `.mari-chat-style-control` |
-| Boutons d'historique : **Load More**, **Show older**, **Show newer** (afficher les plus récents), **Latest** (les plus récents) et, dans les journaux de Game, **Older** (plus anciens), **All** (tous) et **Show more older logs** (afficher plus d'anciens journaux). Ils ont aussi `.mari-chat-style-control` | `.mari-chat-history-pager` |
+| Boutons d'historique : **Load more**, **Show older**, **Show newer** (afficher les plus récents), **Latest** (les plus récents) et, dans les journaux de Game, **Older** (plus anciens), **All** (tous) et **Show more older logs** (afficher plus d'anciens journaux). Ils ont aussi `.mari-chat-style-control` | `.mari-chat-history-pager` |
 | Un message composé de HTML, comme la carte mise en forme d'un agent. Les couleurs de texte définies à l'intérieur sont conservées quand **Use widget colors in chat** est activé | `.mari-html-content` |
 
 | Variable | Ce qu'elle contrôle |
@@ -337,13 +337,13 @@ Par exemple, avec **Use widget font in chat** et **Use widget colors in chat** a
 
 Les variables non définies suivent les réglages et le preset des widgets. L'interrupteur correspondant doit être activé pour que ces variables s'appliquent via le style intégré. Les messages Conversation gardent leur propre forme même quand **Use widget shape in chat** est activé. Les thèmes personnalisés peuvent aussi cibler directement les classes ; garde les contours de focus, les menus et le contenu des messages hors de tout découpage décoratif.
 
-Par défaut, les bulles de Conversation ne dépassent pas `32rem`. Définis `--mari-conversation-bubble-max-width` pour modifier cette limite, que les interrupteurs **Use widget … in chat** soient activés ou non. Par exemple : `:root { --mari-conversation-bubble-max-width: 100%; }`. Sur ordinateur, **Custom bubble width** (largeur personnalisée des bulles) dans **Settings → Appearance → Conversation Presentation** a la priorité tant que le réglage est activé.
+Par défaut, les bulles de Conversation ne dépassent pas `32rem`. Définis `--mari-conversation-bubble-max-width` pour modifier cette limite, que les interrupteurs **Use widget … in chat** soient activés ou non. Par exemple : `:root { --mari-conversation-bubble-max-width: 100%; }`. Sur ordinateur, **Custom bubble width** (largeur personnalisée des bulles) dans **Settings → Appearance → Conversation presentation** a la priorité tant que le réglage est activé.
 
 Sur téléphone, le menu à trois points se déploie en boutons ronds. Son déclencheur est `[data-chat-tools-menu-button]`, la pile ouverte est `[data-chat-tools-menu]`, et chaque élément de liste porte `data-chat-tools-menu-item` avec l'ID de sa fenêtre. Les boutons d'outils utilisent `.mari-window-bubble.mari-chat-tools-button` et `data-chat-tools-menu-tool` avec ce même ID. La pile n'a pas de cadre de fenêtre ; ses boutons suivent les couleurs des widgets et la taille des boutons, indépendamment des trois interrupteurs pour le reste du chat, tout en gardant leur forme ronde.
 
 ## Habiller les fiches de personnage
 
-La fiche de personnage d'un ensemble de règles a le même aspect en Roleplay et en Game Mode. Ces classes et ces attributs de données permettent à un thème de l'habiller.
+La fiche de personnage d'un ensemble de règles a le même aspect en Roleplay et en Game mode. Ces classes et ces attributs de données permettent à un thème de l'habiller.
 
 | Partie | Classe | Attributs de données |
 | --- | --- | --- |

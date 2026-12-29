@@ -1,6 +1,6 @@
 # Escribir paquetes de criaturas
 
-Un **paquete de criaturas** es un conjunto de imágenes de las criaturas contra las que luchas en Game Mode. Cuando eliges un paquete, cada enemigo para el que el paquete incluye imágenes se dibuja con su imagen en el tablero de batalla en lugar de con una ficha redonda. El arte mira hacia donde se movió el enemigo por última vez y se dibuja al tamaño propio de la criatura. Los enemigos sin imágenes en el paquete conservan sus fichas. Consulta [Batallas tácticas y terreno](../game/combat.md#tactical-battles-and-terrain) para ver cómo se ve durante el juego.
+Un **paquete de criaturas** es un conjunto de imágenes de las criaturas contra las que luchas en Game mode. Cuando eliges un paquete, cada enemigo que no tiene imagen propia y para el que el paquete incluye imágenes se dibuja con su imagen en el tablero de batalla en lugar de con una ficha. El arte mira hacia donde se movió el enemigo por última vez y se dibuja al tamaño propio de la criatura. Los enemigos sin imágenes en el paquete conservan sus fichas. Consulta [Batallas tácticas y terreno](../game/combat.md#tactical-battles-and-terrain) para ver cómo se ve durante el juego.
 
 Un paquete es un solo archivo JSON (`.creatures.json`). La forma más fácil de crear uno es la pestaña **Creatures** (Criaturas) de Pixelforge, una herramienta externa que construye el archivo a partir de una imagen por criatura. Esta guía describe el archivo en sí, para quien construya paquetes de otra forma.
 
@@ -48,7 +48,7 @@ El paquete elegido se usa en todas las peleas. Para volver a las fichas, quita e
 | `id` | Letras minúsculas, dígitos, `_` y `-`. La biblioteca guarda un paquete importado como `local/<id>`. |
 | `name`, `author` | Se muestran en la biblioteca. `author` es opcional. |
 | `version` | Un número entero. Una versión nunca se reescribe: para cambiar un paquete, sube su versión. Volver a importar el mismo archivo no cambia nada. |
-| `tileSize` | Una celda en píxeles, un múltiplo de 16 entre 16 y 96. La cuadrícula de Game Mode es de 48. |
+| `tileSize` | Una celda en píxeles, un múltiplo de 16 entre 16 y 96. La cuadrícula de Game mode es de 48. |
 | `sheets` | Hasta 64 imágenes, cada una de 8192 píxeles por lado como máximo. |
 | `creatures` | Hasta 2000 criaturas. |
 | Tamaño del archivo | Como máximo 32 MB. |
@@ -63,7 +63,7 @@ El `png` de una hoja debe ser una **data URL** de PNG: `data:image/png;base64,` 
 | --- | --- |
 | `id` | El ID de la criatura en el paquete; debe ser único. |
 | `match` | Las criaturas a las que se aplica esta imagen, de 1 a 16 entradas. Cada entrada es una criatura de un conjunto de reglas o un nombre, y una misma lista puede combinar ambos tipos. |
-| `size` | `tiny`, `small`, `medium`, `large`, `huge` o `gargantuan`. Solo afecta a cómo se ve; cada unidad sigue ocupando una casilla. |
+| `size` | `tiny`, `small`, `medium`, `large`, `huge` o `gargantuan`. Es una etiqueta para quienes leen el archivo. No cambia ni la imagen (su tamaño lo fijan `w` y `h`) ni cuántas casillas ocupa la criatura, que es una salvo que su conjunto de reglas indique más. |
 | `w`, `h` | El tamaño de un fotograma en celdas, de 1 a 6 cada uno. |
 | `frames` | `1` para una criatura quieta, `3` para una que camina (paso, de pie, paso). |
 | `variants` | De 1 a 8 aspectos (apariencias alternativas). Cada uno indica dónde empieza su bloque en una hoja: `sheet` y la celda superior izquierda `x`, `y`. |

@@ -1,6 +1,6 @@
 # 规则集物品
 
-用本页描述队伍携带的东西：类别、武器、护甲、弹药、战利品、金钱、初始装备和市场。本页面向规则集作者。开始之前，先读[编写 Game Mode 规则集](writing-rulesets.md)。
+用本页描述队伍携带的东西：类别、武器、护甲、弹药、战利品、金钱、初始装备和市场。本页面向规则集作者。开始之前，先读[编写 Game mode 规则集](writing-rulesets.md)。
 
 本页各节：
 
@@ -13,7 +13,7 @@
 - [战斗中的武器](#weapons-in-a-fight)
 - [战斗中的护甲与穿戴效果](#armor-and-worn-effects-in-a-fight)
 - [在战斗中使用物品](#using-items-in-a-fight)
-- [Turn-Based 与 Tactical 战斗中的物品](#items-in-turn-based-and-tactical-battles)
+- [Turn-based 与 Tactical 战斗中的物品](#items-in-turn-based-and-tactical-battles)
 - [战利品](#loot)
 - [采集与配方](#gathering-and-recipes)
 - [补给](#supplies)
@@ -103,7 +103,7 @@
   - 钱币是队伍的钱，和任何物品一样装在背包里（见下文“金钱”）。
 - `rarityCaps`：可选，每个稀有度最多一项。Game Master 自创的物品在该稀有度下最多能给出多少：`stats` 中列出的每个数字数值的最大值（在该数值自身范围之内，取整数的数值须为整数），以及 `bonus`(Capability API 1.53)，即其穿戴或携带调整值所能增加的最大固定加值。在带 `bonus` 的稀有度下，以骰子表示的加值会被移除，因为骰子无法限制到一个数字。惩罚从不受限。这些上限只适用于自创物品，目录中列出的物品不受限。
 - `propose`：默认为 `true`。设为 `false` 时禁止 Game Master 自创规则集的物品。
-- `native`：默认为 `true`。设为 `false` 时，在使用该规则集的游戏中关闭 Game Mode 自带的无类型物品（见**什么会读取物品**）。Game Master 仍可自创物品，用规则集的词汇书写。
+- `native`：默认为 `true`。设为 `false` 时，在使用该规则集的游戏中关闭 Game mode 自带的无类型物品（见**什么会读取物品**）。Game Master 仍可自创物品，用规则集的词汇书写。
 - `freeform`：如何处理玩家手动输入的物品。`"plain"`(默认) 将它保留为没有规则的物品。`"refuse"` 只允许规则集的物品。
 - `lootTables`(Capability API 1.63)：可选，最多 24 个。决定战斗胜利后生物掉落什么，以及 Game Master 的 `[loot:]` 掉落什么的表（见下文“战利品”）。
 - `gathering`(Capability API 1.870)：可选，最多 40 个。世界地图上的采集点会掷哪个战利品表（见下文“采集与配方”）。
@@ -142,7 +142,7 @@
 - `category` 必填。`rarity` 和 `tags` 可选，三者都使用该块自己的 ID。只有该块声明了稀有度，物品才能有稀有度。
 - `stats`：该块各数值的值。每个值都必须是对应数值能取的值。
 - `slots`：物品占用每种槽位的数量，绝不超过角色拥有的数量。
-- `stack`：一叠最多容纳多少，1 到 999,999。没有它时，一叠的容量与任何 Game Mode 物品叠相同。带 `charges` 的物品每叠只有一件。
+- `stack`：一叠最多容纳多少，1 到 999,999。没有它时，一叠的容量与任何 Game mode 物品叠相同。带 `charges` 的物品每叠只有一件。
 - `cost`：某种钱币的整数 `amount`，用其 `unit` ID 指定。选择器会显示它，Game Master 也会在物品旁看到它（见下文“金钱”）。
 - `sold`(Capability API 1.65)：`{ "place": "city" }`，即市场中出售该物品的最小地点，优先于任何市场规则；从 1.69 起，`sold` 也可以改为或同时设置一个地点每天的库存数量（`"limited": 2` 或 `"limited": "1d3"`）（见下文“市场”）。
 - `service`(Capability API 1.65)：住宿、船票、祝福等设为 `true`：像物品一样购买，但从不携带。购买它只是付钱；其他任何操作都不会把它放进背包（添加它会以 `service` 为由被拒绝），选择器也不列出服务。服务有 `cost`，但没有任何与携带或使用相关的键（`slots`、`stack`、`binds`、`worn`、`carried`、`requires`、`attack`、`use`、`charges`）。
@@ -159,13 +159,13 @@
 
 ## 什么会读取物品
 
-以上所有内容都会在导入规则集时检查，物品目录也随规则集一起提供。游戏中，Game Mode 的物品栏会读取它们：
+以上所有内容都会在导入规则集时检查，物品目录也随规则集一起提供。游戏中，Game mode 的物品栏会读取它们：
 
 - **你的物品就在背包里。** 一叠物品可以是你的某件物品，即使玩家给它改名，它也仍是同一件物品。物品栏的 **From the ruleset**(来自规则集) 按钮会打开一个选择器，列出目录中的所有物品，带目录的搜索和筛选；隐藏某个条目的层，在这里也会隐藏它。
 - **名称能找到你的物品。** 玩家输入的名称，或 Game Master 在 `[inventory: action="add"]` 中写的名称，只要是你某件物品的 `label`(不区分大小写)，就会添加那件物品。两件物品标签相同时，名称找到的是目录中先列出的那一件。
 - **`stack`** 会被遵守：添加、设置、合并或给予超过上限时，会填满这一叠并开始新的一叠。
 - **`freeform: "refuse"`** 让玩家只能使用你的物品：选择器，以及属于你物品的名称。
-- **`native: false`** 让 Game Master 只能使用你的物品和它自创的物品：两者都不是的名称会被拒绝（`not-ruleset-item`），但已持有的东西仍可以继续添加，它的指令也会这样说明。战斗不会询问模型物品栏中的物品有什么作用，因此只有你的物品在战斗中生效：在规则集战斗中是手持的武器和物品的使用（见下文“战斗中的武器”），在 Turn-Based 或 Tactical 战斗中是带 `use` 的物品（见下文“Turn-Based 与 Tactical 战斗中的物品”）。玩家输入的内容仍遵循 `freeform`，而队伍携带的东西无论哪种情况都会在新会话中回来。
+- **`native: false`** 让 Game Master 只能使用你的物品和它自创的物品：两者都不是的名称会被拒绝（`not-ruleset-item`），但已持有的东西仍可以继续添加，它的指令也会这样说明。战斗不会询问模型物品栏中的物品有什么作用，因此只有你的物品在战斗中生效：在规则集战斗中是手持的武器和物品的使用（见下文“战斗中的武器”），在 Turn-based 或 Tactical 战斗中是带 `use` 的物品（见下文“Turn-based 与 Tactical 战斗中的物品”）。玩家输入的内容仍遵循 `freeform`，而队伍携带的东西无论哪种情况都会在新会话中回来。
 - **物品是什么**会显示在选中的那一叠上：按标签显示其类别、稀有度和标签，它给出的数值、摘要，以及一叠能容纳多少。选择器还会显示它的 `cost`。Game Master 会看到物品栏中你的每件物品，连同类别、稀有度、标签，以及你保留 `promptVisible` 的数值，例如 `Hand axe [Weapon, Common, Thrown; Damage 1d6, Reach close]`。
 
 - **`slots`**：占用槽位的物品可以由携带者装备，前提是对应槽位有空；较大的一叠中，会取出一件单独成叠来穿戴。物品栏会按角色显示每个已占用的槽位。
@@ -178,7 +178,7 @@
 - **武器的作用**以同样方式显示（“Attack (Action): Brawn to hit, 1d6 + Brawn cut damage”），手持时战斗会提供它（见下文“战斗中的武器”）。
 - **使用物品的效果**也以同样方式显示（“Use (Action): heals 1d4 + 1, range 0 paces, used up”），并附带剩余充能。战斗会提供它，物品栏的 **Use**(使用) 按钮和 Game Master 的 `[inventory: action="use"]` 也一样（见下文“在战斗中使用物品”和“在战斗外使用物品”）。
 
-在 Turn-Based 或 Tactical 战斗中，每件带 `use` 的物品都按其描述生效，没有它的物品不会提供（见下文“Turn-Based 与 Tactical 战斗中的物品”）。无论 `native` 如何设置：人物卡都能读取你的物品（见下文）；在规则集战斗中，可以用手持的武器攻击，弹药从背包中扣除；物品在穿戴或携带时的作用在规则集战斗中也会计入（见下文“战斗中的护甲与穿戴效果”）；带 `use` 的物品在战斗中和战斗外都按其自身规则使用（见下文“在战斗中使用物品”和“在战斗外使用物品”）；你的 `currencies` 就是队伍的钱（见下文“金钱”）。
+在 Turn-based 或 Tactical 战斗中，每件带 `use` 的物品都按其描述生效，没有它的物品不会提供（见下文“Turn-based 与 Tactical 战斗中的物品”）。无论 `native` 如何设置：人物卡都能读取你的物品（见下文）；在规则集战斗中，可以用手持的武器攻击，弹药从背包中扣除；物品在穿戴或携带时的作用在规则集战斗中也会计入（见下文“战斗中的护甲与穿戴效果”）；带 `use` 的物品在战斗中和战斗外都按其自身规则使用（见下文“在战斗中使用物品”和“在战斗外使用物品”）；你的 `currencies` 就是队伍的钱（见下文“金钱”）。
 
 <a id="items-on-the-sheet"></a>
 
@@ -293,7 +293,7 @@ Armor of invulnerability 在其 `worn` 效果中使用同样的 `resist` 数组�
 
 ## 战斗中的武器
 
-物品可以是武器（Capability API 1.55）。它的 `attack` 与战斗块的[攻击行](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)形状相同，只是用值代替列；物品穿戴时，[规则集战斗](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)会把它作为攻击提供：拿在它所占用的手中，需要绑定的还须已绑定。收起或仅携带的武器不提供攻击。攻击行和生物自身的行动与以前一样。Ember Roads 的手斧：
+物品可以是武器（Capability API 1.55）。它的 `attack` 与战斗块的[攻击行](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)形状相同，只是用值代替列；物品穿戴时，[规则集战斗](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)会把它作为攻击提供：拿在它所占用的手中，需要绑定的还须已绑定。收起或仅携带的武器不提供攻击，除非 `items` 块的 `drawOnUse` 涵盖它（Capability API 1.808，见[规则集条目机制](ruleset-mechanics.md)）；需要绑定的武器仍须已绑定。攻击行和生物自身的行动会与它一并提供。Ember Roads 的手斧：
 
 ```json
 "attack": {
@@ -367,7 +367,7 @@ Armor of invulnerability 在其 `worn` 效果中使用同样的 `resist` 数组�
   消耗型打击掷出的是攻击者的先攻数字，伤害不会提高到这个下限。
 - `onHit`：打击造成的伤害达到 `atLeast` 时，目标会受到的最多四种状态，持续其自身的 `rounds` 个回合；没有它时，持续到被某种东西移除。伤害指吸收和抗性之后实际作用于目标的部分；夺取型打击减少的是先攻而不是生命值，因此不会施加状态。每一项还可以带 `save: { "save": <save id>, "difficulty": n }`，目标在状态即将施加时进行该豁免，成功则不受该状态；以及 `saveEnds: { "save", "difficulty", "at": "turn-start" | "turn-end" | "damaged" }`，让状态持续到持有者在每个回合开始或结束时、或在受到大于零的伤害时通过该豁免为止（此时它没有 `rounds`）。两者都算作针对该状态的豁免，武器为魔法武器时还算作针对魔法的豁免（Capability API 1.169）。5e 的 sword of wounding：`{ "condition": "wounded", "atLeast": 1, "saveEnds": { "save": "con_save", "difficulty": 15, "at": "turn-start" } }`。
 - `plus`：每次命中额外最多三项数值，每项写作 `{ "dice", "flat", "type", "save", "targetIs", "when" }`，各自掷骰、各有类型、各自受抗性影响（Capability API 1.169）。
-  `save` 指定其自身的 `difficulty` 和 `onSuccess`(`half` 或 `none`)。
+  `save` 指定其自身的 `difficulty` 和 `onSuccess`(`half`、`none`，使用 Capability API 1.855 时还有 `basic`)。
   `targetIs` 只对属于这些生物类型或标签的目标造成它（见战斗页面[每个键](ruleset-combat.md#every-key)下的“生物类型与目标测试”）。
   `when: "critical"` 只在重击时造成它；
   任何子项的骰子在重击时
@@ -376,7 +376,7 @@ Armor of invulnerability 在其 `worn` 效果中使用同样的 `resist` 数组�
   dragon slayer 写作 `{ "dice": "3d6", "type": "slashing", "targetIs": { "types": ["dragon"] } }`；
   sword of sharpness 写作 `{ "flat": 14, "type": "slashing", "when": "critical" }`。
   预测只对子项能触及的目标计入它，且从不计入只在重击时生效的子项。
-  `when: "toggled"` 只在物品的开关打开时造成它（Capability API 1.170，见下文 `toggle`）。
+  `when: "toggled"` 只在物品的开关打开时造成它（Capability API 1.170，见[一件物品](#an-item)中的 `toggle`）。
 
 武器详情和 Game Master 看到的那一行会说明全部内容：`modes Volley (2 shots, -2 to hit, up to 2 targets)`、`off hand (Quick)`、`at least 1 on a hit before resistance`、`+3d6 slashing against Dragon` 和 `Marked for 2 rounds when a hit deals 2 or more`。
 
@@ -412,7 +412,7 @@ Gravewatch 受诅咒的寡妇戒指让每次攻击少一颗骰子，已绑定的
 
 ## 在战斗中使用物品
 
-物品可以在战斗中使用（Capability API 1.59），例如药膏、补剂或铃铛。它的 `use` 用与目录条目 `mechanics` 相同的键说明使用效果（见[战斗会从 `mechanics` 读取什么](ruleset-combat.md#what-a-fight-reads-from-mechanics)）：`kind`(`heal`、`attack`、`buff` 或 `debuff`)、`amount`、`damageType`、`plus`、`attackRoll`、`save`、`applies`、`temporary`、`range`、`area`、`targets`、`targetCount`、`friendlyFire`，以及从 Capability API 1.174 起的 `concentration` 和 `zone`，再加上它消耗的 `budget`，或 `free`。Ember Roads 的药膏，以及 Gravewatch 的暖身补剂和 Dawn bell：
+物品可以在战斗中使用（Capability API 1.59），例如药膏、补剂或铃铛。它的 `use` 用与目录条目 `mechanics` 相同的键说明使用效果（见[战斗会从 `mechanics` 读取什么](ruleset-combat.md#what-a-fight-reads-from-mechanics)）：`kind`(`heal`、`attack`、`buff`、`debuff`，使用 Capability API 1.181 时还有 `utility`)、`amount`、`damageType`、`plus`、`attackRoll`、`save`、`applies`、`temporary`、`range`、`area`、`targets`、`targetCount`、`friendlyFire`，以及从 Capability API 1.174 起的 `concentration` 和 `zone`，再加上它消耗的 `budget`，或 `free`。Ember Roads 的药膏，以及 Gravewatch 的暖身补剂和 Dawn bell：
 
 ```json
 "use": { "kind": "heal", "budget": "act", "range": 0, "targets": "ally", "amount": { "dice": "1d4", "flat": 1 }, "consumes": true }
@@ -436,13 +436,13 @@ Gravewatch 受诅咒的寡妇戒指让每次攻击少一颗骰子，已绑定的
 "charges": { "max": 3 }
 ```
 
-- 使用出现在战斗菜单的 **Items**(物品) 下，以物品名称命名（“Poultice”），无论那一叠叫什么。占用槽位或需要绑定的物品在穿戴时（需要绑定的还须已绑定）使用，就像铃铛那样；其他物品在携带时即可使用。
-- 一次使用会消耗一份额度，或为 `free`，且唯一的代价就是物品本身：`cost`、`perCostStep`、`check`、`concentration`、`reaction`、`scales`、`gives`、`standard` 或 `rider` 属于人物卡持有的目录条目，写在使用上会被拒绝。
+- 使用出现在战斗菜单的 **Items**(物品) 下，以物品名称命名（“Poultice”），无论那一叠叫什么。占用槽位的物品在穿戴时使用（除非 `drawOnUse` 涵盖它），需要绑定的物品只在绑定时使用，就像铃铛那样；其他物品在携带时即可使用。
+- 一次使用会消耗一份额度，或为 `free`，且唯一的代价就是物品本身：`cost`、`perCostStep`、`targetsPerCostStep`、`check`、`scales`、`summons`、`conjures`、`standard` 或 `rider` 属于人物卡持有的目录条目，写在使用上会被拒绝。`reaction` 必须指明它所回应的时机（Capability API 1.322）。
 - 带 `attackRoll` 的使用上，`toHit` 是命中加值，写法与武器的 `toHit` 相同（见“战斗中的武器”）：属性、技能、加值，在骰池战斗中还有单骰目标。没有它时，掷骰不加任何值。
-- `saveDifficulty`：它所要求的豁免要对抗的数字（它自己的豁免、结束其所施加状态的豁免，或没有 `difficulty` 的子项豁免），可以直接写下，或从物品的某个数字数值读取。人物卡上的条目从其目录来源读取这个数字；物品没有来源，所以自己写明。
+- `saveDifficulty`：它所要求的豁免要对抗的数字（它自己的豁免、结束其所施加状态的豁免，或没有 `difficulty` 的子项豁免），可以直接写下，或从物品的某个数字数值读取。人物卡上的条目从其目录来源读取这个数字；物品没有来源，所以自己写明，或用 `sheetDifficulty` 从持有者的人物卡读取（Capability API 1.269）。
 - `consumes: true` 每使用一次就从物品那一叠中减去一件，菜单会显示剩余数量。用掉最后一件时，那一叠也随之消失。
 - `restore`(Capability API 1.60) 为它作用到的每张人物卡恢复某个池的一部分，就像血袋补回血液：`{ "pool": "resolve", "amount": { "flat": 1 } }`，`dice` 和 `flat` 的写法与 `amount` 相同。它指定某个实时池，但绝不能是生命池（生命通过治疗恢复），并且只能用于有益的使用，即 `heal` 或 `buff`。生物没有池，因此什么也得不到。日志会说明（“Ada gets back 1 Resolve and now has 3 of 4.”），Engine 扮演的队伍成员不会对已满的池使用它。Gravewatch 的暖身补剂在治疗之外还恢复一点 Resolve。
-- `use` 中的 `charges` 消耗物品自身 `charges` 中相应的数量，后者的 `max` 是它能储存多少，1 到 100，可以直接写下，或从物品的某个数字数值读取（给出的该数值小于 1 的物品会被拒绝，超过 100 的按 100 计）。数量保存在物品的物品栏那一叠上，因此一场战斗中敲过两次的铃铛，下一场只剩一次充能，而从未敲过的铃铛是满的。充能属于单件物品，因此带充能的物品 `stack` 为 1。一次使用要么用掉物品，要么消耗充能，不会两者兼有，而物品的充能总是由其使用消耗。`charges` 还有两个键（Capability API 1.61），Gravewatch 的 Dawn bell 就带有这两个键：
+- `use` 中的 `charges` 消耗物品自身 `charges` 中相应的数量，后者的 `max` 是它能储存多少，1 到 100，可以直接写下，或从物品的某个数字数值读取（给出的该数值小于 1 的物品会被拒绝，超过 100 的按 100 计）。数量保存在物品的物品栏那一叠上，因此一场战斗中敲过两次的铃铛，下一场只剩一次充能，而从未敲过的铃铛是满的。充能属于单件物品，因此带充能的物品 `stack` 为 1。一次使用要么用掉物品，要么消耗充能，不会两者兼有，而带充能的物品必须有消耗充能的途径：它的使用、其武器的 `modes`、`slay` 或 `spends`，或它在穿戴时吸收（`absorbs`）的东西。`charges` 还有两个键（Capability API 1.61），Gravewatch 的 Dawn bell 就带有这两个键：
 
   ```json
   "charges": { "max": 3, "recharge": { "rests": ["vigil"], "amount": "max" }, "breaksOn": { "die": 20, "atMost": 1 } }
@@ -461,16 +461,16 @@ Gravewatch 受诅咒的寡妇戒指让每次攻击少一颗骰子，已绑定的
 
 <a id="items-in-turn-based-and-tactical-battles"></a>
 
-## Turn-Based 与 Tactical 战斗中的物品
+## Turn-based 与 Tactical 战斗中的物品
 
-不自行结算战斗的规则集，会把战斗交给 Game Mode 自己的 Turn-Based 和 Tactical 战斗；在那里，战斗开始时会询问模型物品栏中的物品有什么作用。模型不会猜测你的物品效果：每件带 `use` 的物品都按其 `use` 的描述、以 Engine 自己的数值生效。只有不属于你的物品才会询问模型（`native: false` 时一件也不会）。
+不自行结算战斗的规则集，会把战斗交给 Game mode 自己的 Turn-based 和 Tactical 战斗；在那里，战斗开始时会询问模型物品栏中的物品有什么作用。模型不会猜测你的物品效果：每件带 `use` 的物品都按其 `use` 的描述、以 Engine 自己的数值生效。只有不属于你的物品才会询问模型（`native: false` 时一件也不会）。
 
 - `heal` 治疗、`attack` 伤害的量，是按其 `amount` 平均值换算的目标最大生命值比例：平均值 7，即基础武器的 `1d8+3`，略多于五分之一，最少二十分之一，最多为全部。这与战斗桥接读取目录条目数值时使用的尺度相同。`damageType` 就是元素。
 - `applies` 中的第一个状态以其自身名称作为状态效果施加，持续其 `rounds` 回合（没有时为 2）；`buff` 或 `debuff` 就只是这个状态效果，像 Engine 自身的状态效果一样提高或降低防御。
 - `targets` 说明对谁使用。没有它时，治疗或增益用于友方，攻击或减益用于敌方。
 - `consumes: true` 从那一叠中减去一件，没有它的使用会把物品留在原处。
 - 命中检定、豁免、范围、临时点数和恢复池，在这些战斗中都不生效，与目录条目的 `mechanics` 在其中的情况相同：菜单上的物品描述仍会写出它们。
-- 与规则集战斗中一样，占用槽位的物品只在穿戴时使用，需要绑定的物品只在绑定时使用。用掉的物品从穿戴的那件中扣除，绝不从背包里的备用品中扣。
+- 与规则集战斗中一样，占用槽位的物品只在穿戴时使用（除非 `drawOnUse` 涵盖它），需要绑定的物品只在绑定时使用。用掉的物品从穿戴的那件中扣除，绝不从背包里的备用品中扣。
 - 使用会消耗 `charges` 的物品，在还剩可用次数时提供，Items 菜单会显示其使用次数。每次使用都从该物品那一叠中消耗，先用玩家自己的；消耗最后一点时掷其 `breaksOn`：损坏后它会从背包中消失，冒险日志把它记为遗失。
 - 先要求检定的物品（`gate`）在队伍成员使用时由服务器掷出检定，使用该成员的人物卡和穿戴物品（没有自己角色卡的同伴用空白人物卡掷骰，只有玩家自己的单位才会回退到玩家的角色卡），与 Use 按钮的掷法相同；`unless` 成立时跳过。失败时，物品被消耗（或其充能被消耗）且没有任何效果，日志会说明：“Ada rolls Ward to use Page of the vigil litany: 0 against 2, failed, and it is used up for nothing.”
 - 没有 `use` 的物品不会在这些战斗中提供，没有 `amount` 的治疗也一样。
@@ -481,7 +481,7 @@ Engine 自行计算每件物品的效果，因此界面发送的数据不会决�
 
 ## 战利品
 
-在每个 Game Mode 游戏中，打赢的战斗都会掉落一次战利品，放进队伍的背包。没有规则集时，战利品来自 Game Mode 自己的表（难度越高越多、越稀有）；未声明战利品表且保持 `native` 开启的规则集也是如此。声明了战利品表的规则集改为掉落自己的物品；设为 `native: false` 且没有表的规则集什么也不掉落。
+在每个 Game mode 游戏中，打赢的战斗都会掉落一次战利品，放进队伍的背包（**Narrated**(叙述式战斗) 不掉落）。没有规则集时，战利品来自 Game mode 自己的表（难度越高越多、越稀有）；未声明战利品表且保持 `native` 开启的规则集也是如此。声明了战利品表的规则集改为掉落自己的物品；设为 `native: false` 且没有表的规则集什么也不掉落。
 
 `items` 块中的 `lootTables`(Capability API 1.63) 列出这些表，Gravewatch 的陪葬品就是这样写的：
 
@@ -512,7 +512,7 @@ Engine 自行计算每件物品的效果，因此界面发送的数据不会决�
 
 ## 采集与配方
 
-Game Mode 的世界地图计划加入采集点（草药、矿石、木材、可回收物资和钓鱼点），并让队伍能在野外营地或城镇工坊制作东西，不必每次行动都询问模型。这是另行计划的工作：Capability API 1.870 添加了它将来会读取的声明，即 `items` 块中的 `gathering` 和 `recipes`，让使用该规则集的游戏能在那里使用你自己的物品。世界地图目前还不会读取这些声明；在它开始读取之前，这些声明只在导入时检查，其他地方都不会使用它们：
+Game mode 的世界地图计划加入采集点（草药、矿石、木材、可回收物资和钓鱼点），并让队伍能在野外营地或城镇工坊制作东西，不必每次行动都询问模型。这是另行计划的工作：Capability API 1.870 添加了它将来会读取的声明，即 `items` 块中的 `gathering` 和 `recipes`，让使用该规则集的游戏能在那里使用你自己的物品。世界地图目前还不会读取这些声明；在它开始读取之前，这些声明只在导入时检查，其他地方都不会使用它们：
 
 ```json
 "gathering": [
@@ -531,7 +531,7 @@ Game Mode 的世界地图计划加入采集点（草药、矿石、木材、可�
 ]
 ```
 
-- 每条采集声明指定你的一个 `lootTables`，用 `habitats` 指定适用的地形（世界地图的地形名称：`grassland`、`forest`、`desert`、`snow`、`swamp`、`mountain`、`coast`、`ruins`、`underground`、`urban`，与生物的 `habitats` 使用相同的名称），还可以用 `kinds` 指定采集点的种类（`herb`、`ore`、`timber`、`salvage`、`fish`）。等世界地图开始读取这些声明后，采集点将采用第一条匹配的声明并掷该表，因此权重、数量和骰子的作用将与战利品相同，没有任何声明匹配的采集点则会给出 Game Mode 自带的普通物品。
+- 每条采集声明指定你的一个 `lootTables`，用 `habitats` 指定适用的地形（世界地图的地形名称：`grassland`、`forest`、`desert`、`snow`、`swamp`、`mountain`、`coast`、`ruins`、`underground`、`urban`，与生物的 `habitats` 使用相同的名称），还可以用 `kinds` 指定采集点的种类（`herb`、`ore`、`timber`、`salvage`、`fish`）。等世界地图开始读取这些声明后，采集点将采用第一条匹配的声明并掷该表，因此权重、数量和骰子的作用将与战利品相同，没有任何声明匹配的采集点则会给出 Game mode 自带的普通物品。
 - 每个配方包含 `id`、可选的 `label`、`station`（`camp` 或 `workshop`）、最多六项 `inputs` 和一项 `output`。每项输入和输出都用 `<catalog>/<entry>` 指定你的某件物品，并带有 `count`（默认为 1）；还可以用 `minutes` 指定所需的游戏内分钟数。
 - 采集或制作出来的东西有什么作用，由该物品自身的 `use` 决定（见**在战斗外使用物品**）。吃下去会让人生病的生根，与用它熬成、能暖身和治疗的补剂，是两件物品：根的 `use` 造成伤害或施加状态，补剂的 `use` 则治疗。
 
@@ -540,7 +540,7 @@ Engine 会拒绝指定了未声明的表的采集声明、使用了目录中不�
 <a id="supplies"></a>
 ## 补给
 
-有些游戏需要队伍清点口粮、火把和饲料。Capability API 1.873 在 `items` 块中添加了 `supplies`：队伍在野外会消耗哪些物品、消耗多快，以及耗尽后有什么后果。与采集和配方一样，它们用于 Game Mode 的世界地图；世界地图是另行规划的功能。在世界地图开始读取它们之前，它们只会在导入时接受检查，没有其他功能会使用它们：
+有些游戏需要队伍清点口粮、火把和饲料。Capability API 1.873 在 `items` 块中添加了 `supplies`：队伍在野外会消耗哪些物品、消耗多快，以及耗尽后有什么后果。与采集和配方一样，它们用于 Game mode 的世界地图；世界地图是另行规划的功能。在世界地图开始读取它们之前，它们只会在导入时接受检查，没有其他功能会使用它们：
 
 ```json
 "supplies": [
@@ -592,7 +592,7 @@ Engine 会拒绝指定了未声明的表的采集声明、使用了目录中不�
 
 ## 初始装备
 
-`items.startingGear`(Capability API 1.78) 列出角色在开始时可以放进背包的装备：职业套装、背景套装、Calling 套装。这些装备不会自动发放。物品栏会显示 **Starting gear**(初始装备) 一行，玩家选择一套装备、为其每个选择选一个选项、从每个列表选一件物品，然后把它放进玩家的背包或某个队伍成员的背包。角色人物卡 `fits` 的装备排在最前，然后是没有 `fits` 的装备（适合任何角色，例如背景套装）；每套装备都会提供，因为角色的设定由玩家和 Game Master 共同商定。
+`items.startingGear`(Capability API 1.78) 列出角色在开始时可以放进背包的装备：职业套装、背景套装、Calling 套装。这些装备不会自动发放。物品栏会显示 **Starting gear**(初始装备) 一行，玩家选择一套装备、为其每个选择选一个选项、从每个列表选一件物品，然后把它放进玩家的背包或某个队伍成员的背包。角色人物卡 `fits` 的装备排在最前，然后是没有 `fits` 的装备（适合任何角色，例如背景套装）；每套装备都会提供（除非构建器的初始装备步骤是 `strict`，见[步骤类型](ruleset-character-builder.md#step-kinds)），因为角色的设定由玩家和 Game Master 共同商定。
 
 ```json
 "startingGear": [
@@ -624,8 +624,8 @@ Engine 会拒绝指定了未声明的表的采集声明、使用了目录中不�
 - 每一行是规则集的一件物品（`item`）、钱币（`coins`，一个单位 ID）、玩家从固定列表中选择的一件物品（`oneOf`，2 到 48 件物品），或按名称给出的普通物品（`name`，在 `freeform` 允许普通物品时可用；受标签规则约束，因此不能有方括号、`{{` 或换行）。`count` 为 1 到 999；`equip: true` 在领取时就把物品穿上（只要其槽位空着），因此护甲从一开始就计入。
 - `choices` 为 0 到 8 个，每个有 2 到 6 个由各自的行组成的选项。
 - `group`：角色从每组领取一次装备（例如一套职业装备和一套背景装备）。再次领取同一组是玩家在对话框中做出的选择，会加到背包中已有的东西上。没有组的装备自成一组，绝不与同名的组相同。
-- `fits` 读取不含实时状态的人物卡，与携带相同。它只影响列表的排序。
-- 领取要么全部完成，要么完全不做：对其持有者过重的装备会整体被拒绝，对话框会说明它的重量与持有者还能携带的重量。被层移出游戏的物品会被省略并点名，其中所有物品都被移出的列表也一样；被层移除的钱币，会以剩下的同等价值的最大钱币支付，对话框也会这样显示。什么都不剩的装备会被拒绝，因此不会在角色什么都没收到时标记为已领取。服务永远不会从列表中提供。
+- `fits` 读取不含实时状态的人物卡，与携带相同。它只影响列表的排序，除非构建器的初始装备步骤是 `strict`。
+- 领取要么全部完成，要么完全不做：对其持有者过重的装备会整体被拒绝（除非玩家打开 **Free edit**(自由编辑)，`strict` 的初始装备步骤会提供它），对话框会说明它的重量与持有者还能携带的重量。被层移出游戏的物品会被省略并点名，其中所有物品都被移出的列表也一样；被层移除的钱币，会以剩下的同等价值的最大钱币支付，对话框也会这样显示。什么都不剩的装备会被拒绝，因此不会在角色什么都没收到时标记为已领取。服务永远不会从列表中提供。
 - 导入会检查每件物品（位于独立目录文件中的物品，在包安装或导入其包文件时检查）、钱币、普通物品和 `fits` 引用，拒绝服务，并拒绝需要的叠数超过背包一次所能容纳数量的数量。
 
 <a id="markets"></a>
@@ -723,7 +723,7 @@ Capability API 1.79 允许物品有风险或是赝品，也允许卖家不诚实
 - **背包里的赝品**在玩家看到的所有地方（背包、冒险日志、通知、战斗）都显示为它所冒充的物品，同时保留其真实身份。Game Master 的物品栏块会把它标记为 `(FAKE: really <name>)`，并要求它继续用显示的名称称呼它。
 - **被识破**：`[inventory: action="reveal" item="Bag of Holding" who="Ada"]`、绑定它（同调会显出诅咒）、使用它（它真正的作用会发生；规则算不出任何作用时，由 Game Master 讲述），或把它卖给诚实的买家，买家会说出它的真实身份并按其价值（它自己的 `cost`）付款，没有价值时则拒绝收购。不诚实的买家会按它看起来的样子收下赝品。从此以后，它就是其真实的物品。
 - **穿戴或携带**：赝品在角色人物卡上产生的是它真正的作用（其 `worn` 或 `carried` 效果及其数值）。只要某次物品栏变动之后，人物卡显示出它所冒充的物品不会给出的数字或检定加值，它就会被识破，冒险日志和画面都会说明它原本是什么。只有战斗才会读取的差异（抗性）不会识破它，只改动人物卡、直到下一次物品栏变动之前也不会。在战斗中，穿戴的赝品武器仍会像它所冒充的武器一样攻击。
-- 在单人信任模式下，Peek Prompt 会显示 Game Master 的视角，包括真相。
+- 在单人信任模式下，Peek prompt 会显示 Game Master 的视角，包括真相。
 
 <a id="spotting-fakes"></a>
 
@@ -778,7 +778,7 @@ Capability API 1.802 让角色可以通过检定识别赝品，也可以在任�
 
 - 治疗恢复生命：在生命池或普通生命轨道上恢复其数量，在伤势轨道上清除一个标记，与战斗中的治疗相同。`temporary` 点数加到生命池上，`restore` 恢复其池，`applies` 中的每个状态都会施加，并持续到被移除为止。
 - 造成伤害或瞄准对方阵营的使用（`kind` 为 `attack` 或 `debuff`，或 `targets` 为 `enemy`）不会作用于任何人：战斗外棋盘上没有可以打的人。物品仍会被使用，Game Master 会被告知它的作用，以便叙述。
-- 它与战斗中完全一样，从那一叠中减去一件或消耗其充能；已经用完的物品，或占用槽位、需要绑定却未穿戴的物品，会被拒绝且不作任何更改。人物卡和背包会一起写入。
+- 它与战斗中完全一样，从那一叠中减去一件或消耗其充能；已经用完的物品、占用槽位却未穿戴的物品（除非 `drawOnUse` 涵盖它），以及需要绑定却未绑定的物品，会被拒绝且不作任何更改。人物卡和背包会一起写入。
 - `gate` 像检定一样先掷：使用规则集自己的骰子和人物卡的数字，以及使用者的伤势惩罚、其状态和穿戴或携带物品对该检定的作用。检定失败时，物品会被用掉，但没有任何效果，那一行会说明（“Ada uses Page of the vigil litany: Ward check 1 against 2, failed; it is used up for nothing. 1 left.”）。
 
 结果用一行说明：“Juno uses Poultice: heals 4 (Grit 6/11). 1 left.” Use 按钮会在 “I use my Poultice.” 之后，用 `[item_used]` 块把它发送给 Game Master，聊天会将其显示为徽章；Game Master 自己的标签也以它答复，与其他标签一样以回合开始时为基准，因此重新生成的回复绝不会把一件物品用两次。对于没有 `use` 的物品，或没有规则集的游戏，按钮只会发送一条消息：“I use my rope.”

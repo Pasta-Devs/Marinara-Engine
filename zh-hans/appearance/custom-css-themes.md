@@ -1,11 +1,11 @@
-# 自定义 CSS 主题（Theme Library）
+# 自定义 CSS 主题（Theme library）
 
-自定义 CSS 主题会改变整个 Marinara 应用的外观。在 **Theme Library**(主题库) 里可以创建、导入、导出和切换主题。本指南还会列出主题可用的 CSS 变量和类名，并说明主题和 Card CSS(角色卡 CSS) 之间是什么关系。不写 CSS 也想快速换个样子，见[聊天组件样式](appearance-settings.md#chat-widget-style)。
+自定义 CSS 主题会改变整个 Marinara 应用的外观。在 **Theme library**(主题库) 里可以创建、导入、导出和切换主题。本指南还会列出主题可用的 CSS 变量和类名，并说明主题和 Card CSS(角色卡 CSS) 之间是什么关系。不写 CSS 也想快速换个样子，见[聊天组件样式](appearance-settings.md#chat-widget-style)。
 
 开始之前：如果从另一台设备（比如手机）打开 Marinara，服务器需要先设置管理员密钥，你才能创建、编辑、导入或删除主题。切换到已安装的主题不需要密钥。在运行服务器的那台电脑上不需要密钥。
 
 1. 在服务器上，于 `.env` 文件中设置 `ADMIN_SECRET`。
-2. 在应用里打开 **Settings → Advanced → Admin Access**(设置 → 高级 → 管理员访问)，填入同一个值。
+2. 在应用里打开 **Settings → Advanced → Server & updates → Admin access**(设置 → 高级 → 服务器与更新 → 管理员访问)，填入同一个值。
 
 见[服务器配置参考](../CONFIGURATION.md)和[远程访问指南](../REMOTE_ACCESS.md)。要切换到别人给你的主题，直接看[启用主题](#activating-a-theme)。
 
@@ -13,17 +13,17 @@
 
 CSS 全称 Cascading Style Sheets(层叠样式表)，是决定配色、边框和间距的代码。主题就是一段 CSS，可以改页面背景、强调色、卡片、边框、文字等等。
 
-主题存放在 Marinara 服务器上的 **Theme Library** 里，因此会同步到连接同一台服务器的每台设备。同一时间只能启用一个主题，主题想存多少个都可以。
+主题存放在 Marinara 服务器上的 **Theme library** 里，因此会同步到连接同一台服务器的每台设备。同一时间只能启用一个主题，主题想存多少个都可以。
 
-## 在哪里找到 Theme Library
+## 在哪里找到 Theme library
 
 1. 打开 **Settings**(设置)。
-2. 打开 **Addons**(附加组件) 选项卡。
-3. 找到 **Theme Library** 区块。
+2. 打开 **Appearance**(外观) 选项卡。
+3. 找到 **Theme library** 区块。
 
 ## 创建主题
 
-1. 在 **Theme Library** 区块里点击 **Create Theme**(创建主题)。
+1. 在 **Theme library** 区块里点击 **Create theme**(创建主题)。
 2. 在名称输入框里填一个名字（框里显示“Theme name...”）。
 3. 在大文本框里写入或粘贴 CSS。
 4. 保持 **Preview**(预览) 开启，就能边写边看到实时效果。关闭它就停止实时预览。
@@ -31,13 +31,13 @@ CSS 全称 Cascading Style Sheets(层叠样式表)，是决定配色、边框和
 
 新建的主题会带一个模板，模板把常用变量以注释形式列了出来。去掉注释符号，再填上自己的值。全新的主题保存后就会启用，并显示：Theme "My Theme" saved and activated.
 
-之后想改主题，在 **Installed Themes**(已安装主题) 里找到它，点击代码图标（提示文字 **Edit theme CSS**），改完点击 **Save**。编辑不会改变当前启用的是哪个主题。
+之后想改主题，在 **Installed themes**(已安装主题) 里找到它，点击代码图标（提示文字 **Edit theme CSS**），改完点击 **Save**。编辑不会改变当前启用的是哪个主题。
 
 ## 导入和导出主题
 
 导入主题的步骤：
 
-1. 在 **Theme Library** 区块里点击 **Import File**(导入文件)。
+1. 在 **Theme library** 区块里点击 **Import file**(导入文件)。
 2. 选择一个 `.css` 或 `.json` 文件。
 3. 看一下提示消息，上面会写明成功导入、跳过和失败的主题各有多少个。
 
@@ -49,20 +49,20 @@ CSS 全称 Cascading Style Sheets(层叠样式表)，是决定配色、边框和
 
 导入的主题不会自动启用。如果服务器上已有一个同名、CSS 也完全相同的主题，导入时会跳过它。
 
-导出主题时，在 **Installed Themes** 里点击该主题那一行的上传图标（提示文字 **Export theme**）。Marinara 会下载一个 `.json` 文件，可以拿到别处导入。
+导出主题时，在 **Installed themes** 里点击该主题那一行的上传图标（提示文字 **Export theme**）。Marinara 会下载一个 `.json` 文件，可以拿到别处导入。
 
 <a id="activating-a-theme"></a>
 
 ## 启用主题
 
-**Installed Themes** 会列出所有主题，顶部还有一项 **Default Theme**(默认主题)。
+**Installed themes** 会列出所有主题，顶部还有一项 **Default theme**(默认主题)。
 
 1. 点击某个主题的名字即可启用，当前启用的主题带一个对勾。
-2. 点击 **Default Theme** 就关闭自定义主题，回到自带的外观。
+2. 点击 **Default theme** 就关闭自定义主题，回到自带的外观。
 
-**Reset Appearance**(重置外观) 位于 **App Style**(应用样式) 顶部（在 **Settings → Appearance**(设置 → 外观) 里），它同样会关闭当前启用的主题。
+**Reset appearance**(重置外观) 位于 **App style**(应用样式) 顶部（在 **Settings → Appearance**(设置 → 外观) 里），它同样会关闭当前启用的主题。
 
-要删除主题，点击垃圾桶图标（提示文字 **Remove theme**），然后在 **Delete Theme**(删除主题) 窗口里确认。这会把它的 CSS 从服务器上永久删除。
+要删除主题，点击垃圾桶图标（提示文字 **Remove theme**），然后在 **Delete theme**(删除主题) 窗口里确认。这会把它的 CSS 从服务器上永久删除。
 
 如果没有成功：界面显示不正常时，把当前启用的主题和聊天里的 Card CSS 都查一查。见[主题与 Card CSS](#themes-and-card-css)。
 
@@ -93,7 +93,7 @@ Marinara 有两种添加自定义 CSS 的方式，两者可以同时生效。
 
 这一节及后面的内容供主题作者参考。
 
-主题编辑器里有一个可折叠的 **CSS Variable Reference**(CSS 变量参考)，点开就能看到最常用的可覆盖变量。主题正是通过在 `:root` 块里设置这些变量来改变应用外观的。参考里列出的变量如下：
+主题编辑器里有一个可折叠的 **CSS variable reference**(CSS 变量参考)，点开就能看到最常用的可覆盖变量。主题正是通过在 `:root` 块里设置这些变量来改变应用外观的。参考里列出的变量如下：
 
 | 变量 | 控制的内容 |
 | --- | --- |
@@ -125,7 +125,7 @@ Marinara 用到的任何 CSS 变量，主题都可以设置，不限于这些。
 | 卡片、编辑器里的方框，以及聊天控件的面板和按钮 | `--card` |
 | 菜单：右键菜单、列表和选择器、聊天输入框和 Professor Mari 的菜单、弹出窗口、提示和帮助说明框 | `--mari-menu-bg`。未设置时，依次回退到 `--mari-window-bg`，然后是 `--card`（见[设置菜单的样式](#styling-menus)） |
 | 来电的接听和拒接按钮，以及其他一些叠在别的内容之上的小按钮 | `--popover` |
-| Chat Settings 和其他聊天窗口 | `--mari-window-bg`。未设置时，依次回退到聊天组件样式自带的颜色（Mari 和 Dottore 样式都自带一个），然后是 `--card`。使用这些样式时，只设置 `--card` 不会改变窗口颜色，需要设置 `--mari-window-bg`（见[设置聊天窗口和抽屉的样式](#styling-chat-windows-and-drawers)） |
+| Chat settings 和其他聊天窗口 | `--mari-window-bg`。未设置时，依次回退到聊天组件样式自带的颜色（Mari 和 Dottore 样式都自带一个），然后是 `--card`。使用这些样式时，只设置 `--card` 不会改变窗口颜色，需要设置 `--mari-window-bg`（见[设置聊天窗口和抽屉的样式](#styling-chat-windows-and-drawers)） |
 | 所有内容后面的页面 | `--background` |
 
 **在 Settings 内部**，`--background` 和 `--secondary` 都被设为 `--sidebar`，所以修改 `--background` 在那里不起作用。Settings 的分区卡片使用该颜色不透明度的 55%，所以半透明的 `--sidebar` 会让卡片更加透明：该颜色的不透明度为 0.65 时，卡片最终的不透明度约为 0.36。
@@ -144,9 +144,9 @@ Marinara 用到的任何 CSS 变量，主题都可以设置，不限于这些。
 
 ## 设置聊天窗口和抽屉的样式
 
-电脑上的 **Chat Settings**(聊天设置) 是可移动窗口，其中的可折叠区域叫 **drawers**(抽屉)。抽屉可以弹出为独立窗口，再最小化为可移动的小按钮，叫作 **bubble**(气泡)。
+电脑上的 **Chat settings**(聊天设置) 是可移动窗口，其中的可折叠区域叫 **drawers**(抽屉)。抽屉可以弹出为独立窗口，再最小化为可移动的小按钮，叫作 **bubble**(气泡)。
 
-其他聊天工具也使用这些窗口和按钮，包括 Game controls、Session、Volume、Game Assets、连接的聊天和资源包控件。手机上，大多数窗口会显示为全宽面板；Echo Chamber 保持为可以移动和调整大小的小窗口。从 Chat Settings 移出的工具会汇总到可移动的三点 **Chat tools**(聊天工具) 菜单中，追踪器按钮仍单独显示。
+其他聊天工具也使用这些窗口和按钮，包括 Game controls、Session、Volume、Game assets、连接的聊天和资源包控件。手机上，大多数窗口会显示为全宽面板；Echo Chamber 保持为可以移动和调整大小的小窗口。从 Chat settings 移出的工具会汇总到可移动的三点 **Chat tools**(聊天工具) 菜单中，追踪器按钮仍单独显示。
 
 下面的类名、数据属性和变量可以统一设置这些部分的外观。主题规则无需 `!important` 就能覆盖默认样式。
 
@@ -158,7 +158,7 @@ Marinara 用到的任何 CSS 变量，主题都可以设置，不限于这些。
 | 标题栏 | `.mari-window__header` |
 | 标题及其图标 | `.mari-window__title-row` |
 | 标题 | `.mari-window__title` |
-| 标题栏按钮（Reset View、收藏布局星标、Tracker Panel、固定、锁定、关闭、Put back） | `.mari-window__controls`(每个按钮是 `.mari-window__control`) |
+| 标题栏按钮（Reset view、收藏布局星标、Tracker panel、固定、锁定、关闭、Put back） | `.mari-window__controls`(每个按钮是 `.mari-window__control`) |
 | 窗口内容 | `.mari-window__body` |
 | 调整大小的边缘和角落 | `.mari-window__resize-handle` |
 | 鼠标或焦点位于窗口内时显示的角标 | `.mari-window__resize-grip` |
@@ -172,7 +172,7 @@ Marinara 用到的任何 CSS 变量，主题都可以设置，不限于这些。
 | 最小化窗口的按钮（气泡） | `.mari-window-bubble` |
 | 气泡代替图标显示的实时摘要（World State 的横幅） | `.mari-window-bubble__banner` |
 | 拖动气泡与另一个气泡对齐时出现的线 | `.mari-window-snap-guide` |
-| 智能体运行时的小圆点（Chat Settings 按钮、Trackers 窗口） | `.mari-agents-running-dot` |
+| 智能体运行时的小圆点（Chat settings 按钮、Trackers 窗口） | `.mari-agents-running-dot` |
 
 ### 数据属性
 
@@ -180,8 +180,8 @@ Marinara 用到的任何 CSS 变量，主题都可以设置，不限于这些。
 - `data-drawer` 标识抽屉，比如 `chat-name`。有些名称以聊天模式开头，比如 `roleplay-agents` 或 `conversation-agents`。追踪器使用 `tracker-world`、`tracker-persona`、`tracker-characters`、`tracker-quests`、`tracker-inventory`、`tracker-custom` 和 `agent-activity`。
 - `data-presentation` 在电脑窗口上是 `"window"`，在手机面板上是 `"sheet"`。
 - 窗口固定或锁定时，`data-pinned` 和 `data-locked` 为 `"true"`。
-- `data-window-control` 标识每个标题栏按钮：`"pin"`、`"lock"`、`"close"` 或 `"put-back"`。处于按下状态的固定或锁定按钮还带有 `aria-pressed="true"`。
-- `data-chat-settings-control` 标识 Chat Settings 的额外标题栏按钮：`"reset-view"`、`"favorite-layout"` 和 `"tracker-panel"`。当前布局与收藏一致时，星标带有 `aria-pressed="true"`，图标会填满。
+- `data-window-control` 标识每个标题栏按钮：`"pop-out"`、`"pin"`、`"lock"`、`"close"` 或 `"put-back"`。处于按下状态的固定或锁定按钮还带有 `aria-pressed="true"`。
+- `data-chat-settings-control` 标识 Chat settings 的额外标题栏按钮：`"reset-view"`、`"favorite-layout"` 和 `"tracker-panel"`。当前布局与收藏一致时，星标带有 `aria-pressed="true"`，图标会填满。
 - 每个调整手柄的 `data-edge` 为 `"n"`、`"s"`、`"e"`、`"w"`、`"ne"`、`"nw"`、`"se"` 或 `"sw"`。
 - 已展开抽屉在 `.mari-drawer__header` 内的开关按钮带有 `aria-expanded="true"`。
 - `data-drawer-control="pop-out"` 标记抽屉的弹出按钮。
@@ -190,9 +190,9 @@ Marinara 用到的任何 CSS 变量，主题都可以设置，不限于这些。
 - 抽屉在独立窗口中显示时，窗口和内部抽屉的 `data-detached` 都为 `"true"`。弹出窗口用 `data-window="drawer:<window>:<drawer>"` 命名，比如 `data-window="drawer:chat-settings:chat-name"`，`data-drawer-host` 则标识它原来的窗口。
 - 拖动抽屉标题时，抽屉的 `data-dragging` 为 `"true"`；把弹出抽屉悬停在可放回的窗口上时，那个窗口的 `data-drop-target` 为 `"true"`。
 - 气泡带有其窗口的 `data-window` 和 `data-minimized="true"`，比如 `.mari-window-bubble[data-window="control:volume"]`。控制窗口名称为 `control:game`、`control:session`、`control:volume`、`control:assets`、`control:connected-chat`、`control:package:<package>` 和 `control:beholder:<package>`。拖动气泡时，它的 `data-dragging` 为 `"true"`。显示实时摘要而不是图标的气泡（比如最小化的 World State 追踪器）带有 `data-banner="true"`，并会随摘要内容变宽。
-- 锁定的气泡带有 `data-locked="true"`，Chat Settings 按钮也一样。它仍能打开窗口，但在窗口解锁前不能移动。用 `.mari-window-bubble[data-locked="true"]` 可以为这类按钮设置不同外观。
-- 手机上的窗口及其稍大的气泡都带有 `data-presentation="sheet"`。Tracker Panel 的气泡是 `.mari-window-bubble[data-tracker-panel-toggle="bubble"]`。
-- Chat Settings 按钮也是气泡：`.mari-window-bubble[data-chat-settings-button]`，Chat Settings 打开时带有 `data-open="true"`。
+- 锁定的气泡带有 `data-locked="true"`，Chat settings 按钮也一样。它仍能打开窗口，但在窗口解锁前不能移动。用 `.mari-window-bubble[data-locked="true"]` 可以为这类按钮设置不同外观。
+- 手机上的窗口及其稍大的气泡都带有 `data-presentation="sheet"`。Tracker panel 的气泡是 `.mari-window-bubble[data-tracker-panel-toggle="bubble"]`。
+- Chat settings 按钮也是气泡：`.mari-window-bubble[data-chat-settings-button]`，Chat settings 打开时带有 `data-open="true"`。开启 **Chat settings in the top bar**(顶栏中的聊天设置) 后，它在手机上是顶栏里的按钮：带有同样的两个属性，但没有这个类名。
 - 弹出区域缩成气泡后带有 `data-drawer-host`(原来的窗口)，其窗口上的 **Put back** 按钮是 `[data-window-control="put-back"]`。
 
 ### 变量
@@ -267,7 +267,7 @@ Marinara 用到的任何 CSS 变量，主题都可以设置，不限于这些。
 - 开启 **Use widget colors in chat** 且主题没有设置这两个变量中的任何一个时，聊天里的菜单会采用聊天组件样式的颜色。`--mari-chat-*` 变量给消息和输入框上色，不给菜单上色。
 - 在减弱效果的环境里没有模糊，半透明的菜单背景会直接铺在页面不透明的背景色上。
 - 指针下方的那一行会淡淡地带上一层菜单文字的颜色，因此适合任何菜单背景。`--accent` 不会改变它。
-- 在 **UI Editor**(界面编辑器) 里为 **Menus and pop-ups**(菜单与弹出窗口) 设置的背景，会整个取代菜单背景，前面提到的不透明菜单的背景和那层强调色也包括在内。在那里使用半透明的颜色，会让 **Model for this chat** 也变成半透明。
+- 在 **UI editor**(界面编辑器) 里为 **Menus and pop-ups**(菜单与弹出窗口) 设置的背景，会整个取代菜单背景，前面提到的不透明菜单的背景和那层强调色也包括在内。在那里使用半透明的颜色，会让 **Model for this chat** 也变成半透明。
 - 在手机上，许多菜单会以底部面板的形式从屏幕底部滑出。它们使用同样的变量，只是底部面板的顶部有自己的圆角。在 iPhone 和 iPad 上，大多数底部面板没有模糊，所以那里半透明的菜单背景同样铺在页面不透明的背景色上。
 
 ## 设置浮动面板的样式
@@ -311,7 +311,7 @@ Marinara 用到的任何 CSS 变量，主题都可以设置，不限于这些。
 | Conversation 消息（仅字体和颜色） | `.mari-chat-style-conversation` |
 | 无边框的 Conversation 消息文字 | `.mari-chat-style-text` |
 | 聊天控件，包括 Calls 和 Conversation 群聊控件 | `.mari-chat-style-control` |
-| 历史按钮：**Load More**、**Show older**、**Show newer**(显示更新内容)、**Latest**(最新)，以及 Game 日志的 **Older**(更早)、**All**(全部) 和 **Show more older logs**(显示更多早期记录)。它们同时也带有 `.mari-chat-style-control` | `.mari-chat-history-pager` |
+| 历史按钮：**Load more**、**Show older**、**Show newer**(显示更新内容)、**Latest**(最新)，以及 Game 日志的 **Older**(更早)、**All**(全部) 和 **Show more older logs**(显示更多早期记录)。它们同时也带有 `.mari-chat-style-control` | `.mari-chat-history-pager` |
 | 由 HTML 构成的消息，例如智能体生成的样式卡片。开启 **Use widget colors in chat** 时，会保留它内部设置的文字颜色 | `.mari-html-content` |
 
 | 变量 | 控制内容 |
@@ -339,7 +339,7 @@ Marinara 用到的任何 CSS 变量，主题都可以设置，不限于这些。
 
 未设置的变量沿用组件设置和预设。要让这些变量通过内置样式生效，必须开启对应的开关。即使开启 **Use widget shape in chat**，Conversation 消息仍保留自己的形状。自定义主题也能直接选取这些类；做装饰性裁剪时，不要裁掉焦点轮廓、菜单或消息内容。
 
-Conversation 气泡的默认宽度上限是 `32rem`。可以设定 `--mari-conversation-bubble-max-width` 修改上限，不受 **Use widget … in chat** 开关的影响，例如 `:root { --mari-conversation-bubble-max-width: 100%; }`。在电脑上，开启 **Settings → Appearance → Conversation Presentation**(设置 → 外观 → 对话呈现) 里的 **Custom bubble width**(自定义气泡宽度) 时，优先使用该设置。
+Conversation 气泡的默认宽度上限是 `32rem`。可以设定 `--mari-conversation-bubble-max-width` 修改上限，不受 **Use widget … in chat** 开关的影响，例如 `:root { --mari-conversation-bubble-max-width: 100%; }`。在电脑上，开启 **Settings → Appearance → Conversation presentation**(设置 → 外观 → 对话呈现) 里的 **Custom bubble width**(自定义气泡宽度) 时，优先使用该设置。
 
 手机上，三点菜单会展开成圆形按钮。开关按钮为 `[data-chat-tools-menu-button]`，展开的按钮列为 `[data-chat-tools-menu]`，每个列表项的 `data-chat-tools-menu-item` 都设为对应窗口的 ID。工具按钮使用 `.mari-window-bubble.mari-chat-tools-button`，`data-chat-tools-menu-tool` 也设为同一个 ID。按钮列没有窗口边框；按钮保持圆形，并沿用组件颜色和按钮大小，不受聊天其他区域的三个开关影响。
 

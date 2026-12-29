@@ -19,11 +19,11 @@ Obraz widać za twoimi wiadomościami. Aby wrócić do domyślnego tła, kliknij
 
 Agent **Background** to pomocnik, który działa obok odpowiedzi. Po każdej odpowiedzi czyta bieżącą scenę i spośród wszystkich twoich teł wybiera obraz, który pasuje najlepiej. Wybiera wyłącznie istniejące obrazy. Nowe obrazy tworzy automatycznie agent **Illustrator**.
 
-Zanim zaczniesz: zainstaluj agenta **Background** z sekcji **Agents → Agent Organizer** (agenci, organizowanie agentów).
+Zanim zaczniesz: zainstaluj agenta **Background** z sekcji **Agents → Agent organizer** (agenci, organizowanie agentów).
 
 1. Otwórz czat w trybie Roleplay.
-2. Otwórz **Chat Settings** (ustawienia czatu) przyciskiem z suwakami w czacie.
-3. Otwórz sekcję **Agents** i włącz przełącznik **Enable Agents**.
+2. Otwórz **Chat settings** (ustawienia czatu) przyciskiem z suwakami w czacie.
+3. Otwórz sekcję **Agents** i włącz przełącznik **Enable agents**.
 4. Dodaj agenta **Background**.
 
 Od teraz tło zmienia się samo, w miarę jak fabuła przenosi się między miejscami.

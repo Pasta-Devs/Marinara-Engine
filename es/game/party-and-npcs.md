@@ -1,10 +1,10 @@
-# Game Mode: grupo y NPC
+# Game mode: grupo y NPC
 
-Esta guía cubre a las personas de tu campaña en Game Mode: los miembros de tu grupo y los NPC (personajes no jugadores) que presenta el Game Master (GM, el director del juego). Úsala para abrir y editar las hojas de personaje, gestionar el inventario, leer el Adventure Journal y elegir un modo de GM. Para la configuración y lo básico, consulta [Game Mode: primeros pasos](getting-started.md).
+Esta guía cubre a las personas de tu campaña en Game mode: los miembros de tu grupo y los NPC (personajes no jugadores) que presenta el Game Master (GM, el director del juego). Úsala para abrir y editar las hojas de personaje, gestionar el inventario, leer el Adventure journal y elegir un modo de GM. Para la configuración y lo básico, consulta [Game mode: primeros pasos](getting-started.md).
 
 ## Revisar tu grupo y tu inventario
 
-1. Haz clic en **Character Profiles** (Perfiles de personajes) y elige un retrato para ver la hoja de ese personaje.
+1. Haz clic en **Character profiles** (Perfiles de personajes) y elige un retrato para ver la hoja de ese personaje.
 2. Haz clic en **Inventory** (Inventario) encima del texto de la historia para ver lo que lleva cada uno.
 
 A continuación se detallan ambos.
@@ -13,14 +13,14 @@ A continuación se detallan ambos.
 
 ## Perfiles de personajes
 
-**Character Profiles** es un botón de retrato que muestra quién viaja contigo. Se queda fuera del menú **Chat tools** (Herramientas del chat). Consulta [Los controles del juego](getting-started.md#the-games-controls). Con varios miembros en el grupo, va alternando sus retratos y muestra una insignia con el número. Antes de que la historia añada a alguien, el grupo es solo tu persona.
+**Character profiles** es un botón de retrato que muestra quién viaja contigo. Se queda fuera del menú **Chat tools** (Herramientas del chat). Consulta [Los controles del juego](getting-started.md#the-games-controls). Con varios miembros en el grupo, va alternando sus retratos y muestra una insignia con el número. Antes de que la historia añada a alguien, el grupo es solo tu persona.
 
-1. Haz clic o toca el botón **Character Profiles**.
+1. Haz clic o toca el botón **Character profiles**.
 2. Haz clic o toca un retrato para abrir la hoja de ese personaje.
 
 Para quitar a un compañero, en una computadora pasa el cursor sobre su retrato y haz clic en la **X**. Esto funciona con cualquier compañero que haya reclutado el GM, durante la configuración o más tarde. Tu propia persona (el personaje que interpretas) no tiene **X**.
 
-Puedes arrastrar el botón por el chat en una computadora o en un teléfono. Ábrelo y usa **Lock window** (Fijar ventana) para mantenerlo en su sitio. En una computadora también puedes mover la ventana y cambiar su tamaño, y **Close** (Cerrar) la devuelve a su botón. Su posición se guarda con el chat, y sigue tu estilo de widgets del chat de **Settings → Appearance → App** (Configuración → Apariencia → App). En los teléfonos se mantiene separado del menú de tres puntos **Chat tools**.
+Puedes arrastrar el botón por el chat en una computadora o en un teléfono. Ábrelo y usa **Lock window** (Fijar ventana) para mantenerlo en su sitio. En una computadora también puedes mover la ventana y cambiar su tamaño, y **Close** (Cerrar) la devuelve a su botón. Su posición se guarda con el chat, y sigue tu estilo de widgets del chat de **Settings → Appearance → App style** (Configuración → Apariencia → Estilo de la app). En los teléfonos se mantiene separado del menú de tres puntos **Chat tools**.
 
 ## Hojas de personaje
 
@@ -44,17 +44,17 @@ Un personaje nuevo puede mostrar "Character data will populate as the story prog
 
 ### Editar una hoja a mano
 
-**Retry** (Reintentar), **Save Sheet** (Guardar hoja) y **Cancel** (Cancelar) solo aparecen después de hacer clic en **Edit card** (Editar tarjeta).
+**Retry** (Reintentar), **Save sheet** (Guardar hoja) y **Cancel** (Cancelar) solo aparecen después de hacer clic en **Edit card** (Editar tarjeta).
 
 1. Abre la hoja del personaje y haz clic en **Edit card**.
 2. Cambia lo que necesites:
-   - **Class** (Clase) y una descripción corta en **Sheet Details** (Detalles de la hoja).
-   - **Roleplay Stats** (Estadísticas de Roleplay; partidas Legacy): activa **Enable** (Activar) para llevar el registro de reservas y atributos. **Add Pool** (Añadir reserva) añade una barra (nombre, valor actual, valor máximo, color). **Add Attribute** (Añadir atributo) añade una puntuación como STR. Una partida con clases MRPG no los usa para pruebas ni peleas.
+   - **Class** (Clase) y una descripción corta en **Sheet details** (Detalles de la hoja).
+   - **Roleplay stats** (Estadísticas de Roleplay; partidas Legacy): activa **Enable** (Activar) para llevar el registro de reservas y atributos. **Add pool** (Añadir reserva) añade una barra (nombre, valor actual, valor máximo, color). **Add attribute** (Añadir atributo) añade una puntuación como STR. Una partida con clases MRPG no los usa para pruebas ni peleas.
    - **Abilities**, **Strengths** y **Weaknesses**: **Add** (Añadir) agrega una línea.
-   - **Details**: **Add Detail** (Añadir detalle) añade un dato con etiqueta.
-3. Haz clic en **Save Sheet**. Haz clic en **Cancel** para descartar tus cambios.
+   - **Details**: **Add detail** (Añadir detalle) añade un dato con etiqueta.
+3. Haz clic en **Save sheet**. Haz clic en **Cancel** para descartar tus cambios.
 
-Para que la IA vuelva a crear la hoja, haz clic en **Retry** mientras editas. Usa el personaje y el historial actual del juego, y hace una solicitud a tu modelo. Crea un borrador: "new sheet draft is ready. Review it, then save to apply." (el borrador de la hoja nueva está listo; revísalo y luego guarda para aplicarlo). Revisa el borrador y luego haz clic en **Save Sheet**. Úsalo después de que la historia haya cambiado mucho a un personaje. En una pantalla estrecha, el botón solo muestra un icono.
+Para que la IA vuelva a crear la hoja, haz clic en **Retry** mientras editas. Usa el personaje y el historial actual del juego, y hace una solicitud a tu modelo. Crea un borrador: "new sheet draft is ready. Review it, then save to apply." (el borrador de la hoja nueva está listo; revísalo y luego guarda para aplicarlo). Revisa el borrador y luego haz clic en **Save sheet**. Úsalo después de que la historia haya cambiado mucho a un personaje. En una pantalla estrecha, el botón solo muestra un icono.
 
 <a id="the-ruleset-sheet"></a>
 
@@ -101,9 +101,9 @@ El GM añade, quita y entrega objetos a medida que avanza la historia, e indica 
 - En un combate, usas objetos desde la acción **Items** (Objetos) y se cuentan juntas todas las pilas del mismo objeto.
 - Todas las bolsas, divisiones y apodos pasan a la siguiente sesión.
 
-## El Adventure Journal
+## El Adventure journal
 
-El Adventure Journal (Diario de aventura) es un registro continuo de tu campaña. Se construye a partir de eventos guardados del juego, no lo escribe la IA, así que se mantiene fiel a los hechos.
+El Adventure journal (Diario de aventura) es un registro continuo de tu campaña. Se construye a partir de eventos guardados del juego, no lo escribe la IA, así que se mantiene fiel a los hechos.
 
 1. Abre **Session** (consulta [Abrir Session](sessions-and-saves.md#opening-session)).
 2. Elige la pestaña **Journal** (Diario).
@@ -153,7 +153,7 @@ Cuando un NPC tiene el mismo nombre que una de tus tarjetas de personaje, las il
 
 ### Voces de los NPC
 
-Cuando el texto a voz está activado, cada fila de NPC muestra **Voice:** (Voz) y la voz con la que habla ese NPC. **Automatic** (Automática) es la voz que le da Game Mode: la voz de un personaje con el mismo nombre, una elección de **Random NPC voices** (Voces aleatorias para NPC) o tu voz predeterminada. Consulta [Configuración de Text to Speech (TTS)](../media/tts-setup.md#random-npc-voices-game-mode-only).
+Cuando el texto a voz está activado, cada fila de NPC muestra **Voice:** (Voz) y la voz con la que habla ese NPC. **Automatic** (Automática) es la voz que le da Game mode: la voz de un personaje con el mismo nombre, una elección de **Random NPC voices** (Voces aleatorias para NPC) o tu voz predeterminada. Consulta [Configuración de Text to speech (TTS)](../media/tts-setup.md#random-npc-voices).
 
 1. Selecciona **Voice:** debajo del NPC.
 2. Elige una voz de la lista. Se guarda al instante y lee las líneas del NPC en la narración y en el combate, solo en esta partida.
@@ -165,7 +165,7 @@ Cada voz elegida solo funciona con el modelo de voz en el que la elegiste. Si el
 
 ## Modos de Game Master
 
-Eliges quién dirige el juego en el asistente de configuración, en el paso **Party** (Grupo), bajo **Game Master Mode** (Modo del Game Master). El modo se establece cuando creas la partida.
+Eliges quién dirige el juego en el asistente de configuración, en el paso **Party** (Grupo), bajo **Game Master mode** (Modo del Game Master). El modo se establece cuando creas la partida.
 
 - **Standalone GM** (predeterminado): Marinara construye un GM por ti. El asistente lo describe como "A snarky narrator running the show" (Un narrador sarcástico dirigiendo el espectáculo). No necesitas ninguna tarjeta de personaje.
 - **Character GM**: una de tus propias tarjetas de personaje es el GM. El modelo actúa como ese personaje mientras sigue dirigiendo el juego. Elige esta opción si quieres que ese personaje cuente la historia a su manera.
@@ -200,7 +200,7 @@ Estos controles solo aparecen cuando la partida usa un conjunto de reglas que ti
   - Algunos objetos piden antes una prueba, como un pergamino por encima de tu nivel de lectura. Marinara tira la prueba y, si falla, el objeto se consume sin efecto.
 - Al seleccionar un objeto del conjunto se muestran su tipo, rareza, etiquetas, estadísticas y descripción. Una pila solo contiene tantos objetos como permita el conjunto, y los objetos que sobran empiezan una pila nueva.
 - El GM puede inventar un objeto con las palabras del conjunto, como una espada con nombre. Funciona como un objeto del conjunto, y sus detalles indican que fue inventado y qué cambió Marinara para ajustarlo al conjunto, como una bonificación limitada a lo que permite su rareza.
-- Algunos conjuntos desactivan los objetos propios de Game Mode. Entonces el GM solo da los objetos del conjunto y los que inventa, y tú todavía puedes escribir objetos propios salvo que el conjunto acepte solo los suyos.
+- Algunos conjuntos desactivan los objetos propios de Game mode. Entonces el GM solo da los objetos del conjunto y los que inventa, y tú todavía puedes escribir objetos propios salvo que el conjunto acepte solo los suyos.
 
 ### Llevar puesto, vincular y cargar
 
@@ -230,6 +230,6 @@ Un conjunto de reglas también puede tener mercados, de modo que lo que puedes c
 
 ## Guías relacionadas
 
-- [Game Mode: jugar con un conjunto de reglas](rulesets.md)
-- [Game Mode: primeros pasos](getting-started.md)
-- [Game Mode: sesiones y partidas guardadas](sessions-and-saves.md)
+- [Game mode: jugar con un conjunto de reglas](rulesets.md)
+- [Game mode: primeros pasos](getting-started.md)
+- [Game mode: sesiones y partidas guardadas](sessions-and-saves.md)

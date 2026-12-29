@@ -59,7 +59,7 @@
 
 ### OpenAI
 
-**OpenAI**는 GPT 모델을 운영합니다. DALL-E 이미지를 만들려면 **OpenAI**를 추가하고 같은 계정에서 **Image**(이미지) 모델을 고르세요. 같은 키로 이미지를 만드는 다른 서비스도 마찬가지입니다.
+**OpenAI**는 GPT 모델을 운영합니다. GPT Image 이미지를 만들려면 **OpenAI**를 추가하고 같은 계정에서 **Image**(이미지) 모델을 고르세요. 같은 키로 이미지를 만드는 다른 서비스도 마찬가지입니다.
 
 ### Anthropic
 
@@ -67,7 +67,7 @@
 
 ### Google Gemini와 Google Vertex AI
 
-**Google Gemini**는 Google AI Studio를 통해 Gemini 모델을 제공합니다. Google 계열 선택지 중 더 간단한 쪽입니다. Marinara는 Google 계열 두 선택지 모두에서 Google의 조정 가능한 안전 필터를 끕니다. 단, **Custom Parameters**(사용자 지정 매개변수)에서 직접 설정한 카테고리는 예외입니다. 아동 안전 같은 Google의 핵심 보호 장치는 계속 적용됩니다.
+**Google Gemini**는 Google AI Studio를 통해 Gemini 모델을 제공합니다. Google 계열 선택지 중 더 간단한 쪽입니다. Marinara는 Google 계열 두 선택지 모두에서 Google의 조정 가능한 안전 필터를 끕니다. 단, **Custom parameters**(사용자 지정 매개변수)에서 직접 설정한 카테고리는 예외입니다. 아동 안전 같은 Google의 핵심 보호 장치는 계속 적용됩니다.
 
 **Google Vertex AI**는 Google Cloud 프로젝트를 통해 Gemini를 제공하며, 설정할 것이 더 많습니다. 주소를 수정해 `YOUR_PROJECT_ID`를 내 프로젝트 ID로 바꾸세요. 리전이 `us-central1`이 아니라면 리전도 바꾸세요. **API key** 입력란에는 다음 중 아무것이나 넣을 수 있으며, 어떤 것을 붙여넣었는지는 Marinara가 판별합니다.
 
@@ -110,9 +110,9 @@ OpenAI가 직접 GPT-5.6 이상을 실행하면 채팅 기록이 캐시에 유�
 
 | 배지 | 의미 |
 | --- | --- |
-| 초록색 `1x` | 구독에 포함되며 일반 비율로 소비합니다. |
-| `2x` 같은 더 큰 값 | 구독에 포함되지만, 입력 토큰 하나가 할당량에서 그 배수만큼의 토큰을 소비합니다. |
-| **Paid**(유료) | 구독에 포함되지 않습니다. 사용료는 유료 잔액에서 청구됩니다. |
+| **Plan**(요금제) | 구독에 포함되며 일반 비율로 소비합니다. |
+| **Plan ×2** 같은 더 높은 비율 | 구독에 포함되지만, 토큰 하나가 할당량을 그 배수만큼 소비합니다. |
+| **Paid**(유료) 또는 가격 | 구독에 포함되지 않습니다. 사용료는 유료 잔액에서 청구됩니다. |
 | 배지 없음 | NanoGPT에 해당 모델의 구독 정보가 없었습니다. |
 
 #### 구독 사용량
@@ -142,19 +142,21 @@ NanoGPT 구독이 있다면 계정에서 현재 할당량을 확인할 수 있�
 
 ### Z.AI
 
-**Z.AI**는 자체 API로 GLM 모델(GLM 5.4, GLM 5.3, GLM 5.3 Flash와 이전 모델)을 제공합니다. GLM 5.2, 5.3, 5.4 모델은 **Maximum**(최대) 추론 단계를 지원합니다. 기본 주소는 사용량에 따라 과금되는 엔드포인트입니다. Z.AI의 Coding Plan은 다른 엔드포인트를 사용하므로 Coding Plan 키는 여기서 작동하지 않을 수 있습니다.
+**Z.AI**는 자체 API로 GLM 모델(GLM 5.4, GLM 5.3, GLM 5.3 Flash와 이전 모델)을 제공합니다. GLM 5.2, 5.3, 5.4 모델은 **Max**(최대) 추론 단계를 지원합니다. 기본 주소는 사용량에 따라 과금되는 엔드포인트입니다. Z.AI의 Coding Plan은 다른 엔드포인트를 사용하므로 Coding Plan 키는 여기서 작동하지 않을 수 있습니다.
 
-GLM 5.4는 GLM Coding Plan에서만 쓸 수 있습니다. 사용하려면 계정의 **Address**를 `https://api.z.ai/api/coding/paas/v4`로 설정하세요.
+GLM Coding Plan 키를 쓰려면 계정의 **Address**를 `https://api.z.ai/api/coding/paas/v4`로 설정하세요.
 
-GLM 5.3과 GLM 5.4는 항상 사고 기능을 사용하므로 Marinara는 **Reasoning Effort**(추론 강도)를 **Low**(낮음), **High**(높음), **Max**(최대) 중 하나로 보내며, **Off**(꺼짐)로는 보내지 않습니다.
+GLM 5.3과 GLM 5.4는 항상 사고 기능을 사용하므로 Marinara는 **Reasoning effort**(추론 강도)를 **Low**(낮음), **High**(높음), **Max** 중 하나로 보내며, **Off**(꺼짐)로는 보내지 않습니다.
 
 ### DeepSeek
 
-**DeepSeek**는 `deepseek-flash`와 `deepseek-v4-pro`를 제공합니다. DeepSeek는 기본적으로 사고 기능을 사용합니다. **Reasoning Effort**는 DeepSeek 자체 단계를 사용하며, **Off**를 고르면 해당 요청에서 사고 기능을 끕니다. DeepSeek는 **Medium**(중간) 요청을 **High**(높음)로 처리합니다. 사고 내용은 평소와 같은 생각 과정 표시로 답변에 나타납니다.
+**DeepSeek**는 `deepseek-flash`와 `deepseek-v4-pro`를 제공합니다. DeepSeek는 기본적으로 사고 기능을 사용합니다. **Reasoning effort**는 DeepSeek 자체 단계를 사용하며, **Off**를 고르면 해당 요청에서 사고 기능을 끕니다. DeepSeek는 **Medium**(중간) 요청을 **High**(높음)로 처리합니다. 사고 내용은 평소와 같은 생각 과정 표시로 답변에 나타납니다.
 
-일부 파라미터는 적용되지 않으므로 패널에 표시되지 않습니다. **Verbosity**(상세도), **Top K**, 페널티 설정은 지원이 종료되어 무시됩니다. DeepSeek는 한 번에 **Temperature**(온도)와 **Top P** 중 하나만 사용합니다. 사고 기능이 꺼져 있으면 **Temperature**가, 켜져 있으면 **Top P**가 표시됩니다.
+일부 파라미터는 적용되지 않으므로 패널에 표시되지 않습니다. **Verbosity**(상세도), **Top K**, 페널티 설정은 지원이 종료되어 무시됩니다. **Temperature**(온도)는 사고 기능이 꺼져 있을 때만 표시됩니다. **Top P**는 `deepseek-v4-pro`에서는 사고 기능이 꺼져 있을 때, `deepseek-flash`에서는 켜져 있을 때 표시됩니다.
 
 DeepSeek에 연결할 때는 **OpenAI**에 DeepSeek의 주소를 지정하지 말고 전용 타일을 사용하세요. OpenAI 서비스는 OpenAI 모델을 전제로 하므로, DeepSeek 모델에서는 생성 설정 항목을 숨기고 지정한 설정을 거의 보내지 않습니다.
+
+DeepSeek는 피크 시간대가 아니면 반값을 받습니다. 지금 어떤 가격이 적용되고 언제 바뀌는지 확인하려면 계정 행의 **⋯**을 클릭하고 **Edit account**를 고른 다음 **Usage and balance** 아래를 보세요.
 
 ### AI Horde
 
@@ -176,7 +178,7 @@ kudos가 없으면 AI Horde는 답변과 프롬프트(메시지와 함께 Marina
 
 ## 이미지와 동영상
 
-**Add account**에서 **Image** 또는 **Video**를 클릭하면 다음 타일이 나열됩니다. 각 타일은 주소와 키 필요 여부에 대한 규칙이 따로 있습니다. 타일에는 Stability AI, Together AI, NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Block Entropy와 직접 실행하는 서버인 ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI), Draw Things가 있습니다. Draw Things, ComfyUI, SwarmUI, SD Web UI, RunPod에는 **Self-hosted**(자체 호스팅) 태그가 붙습니다.
+**Add account**에서 **Image** 또는 **Video**를 클릭하면 다음 타일이 나열됩니다. 각 타일은 주소와 키 필요 여부에 대한 규칙이 따로 있습니다. 타일에는 NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Block Entropy와 직접 실행하는 서버인 ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI), Draw Things가 있습니다. Draw Things, ComfyUI, SwarmUI, SD Web UI, RunPod에는 **Self-hosted**(자체 호스팅) 태그가 붙습니다.
 
 OpenAI, OpenRouter, xAI, NanoGPT, Arli AI, Z.AI, Google의 이미지 및 동영상 모델은 해당 서비스의 채팅 계정에서 가져옵니다. 채팅 계정을 추가한 다음 그 계정에서 **Image**나 **Video**(비디오) 모델을 고르세요.
 
@@ -188,30 +190,30 @@ OpenAI, OpenRouter, xAI, NanoGPT, Arli AI, Z.AI, Google의 이미지 및 동영�
 
 ## Audio
 
-오디오 서비스는 캐릭터 목소리와 내레이션을 읽어 줍니다. **Add account**에서 **Voice**를 클릭하면 이 서비스들이 나열됩니다. **Audio source**(오디오 소스)를 고르세요.
+오디오 서비스는 캐릭터 목소리와 내레이션을 읽어 줍니다. **Add account**에서 **Voice**를 클릭하면 이 서비스들이 나열됩니다. **Edit model**(모델 편집)의 **Audio source**(오디오 소스)에는 추가한 서비스가 표시됩니다.
 
 | 소스 | 설명 |
 | --- | --- |
 | ElevenLabs | 캐릭터 목소리와 내레이션을 제공합니다. |
-| OpenAI-compatible | OpenAI, 또는 OpenAI의 음성 형식을 그대로 따르는 서버입니다. `/audio/speech`로 끝나는 전체 음성 URL을 주소로 쓸 수도 있습니다. |
+| OpenAI-compatible | OpenAI의 음성 형식을 그대로 따르는 서버, 그리고 OpenRouter, Mistral, NanoGPT입니다. `/audio/speech`로 끝나는 전체 음성 URL을 주소로 쓸 수도 있습니다. |
 | PocketTTS | 내 컴퓨터에서 직접 실행하는 무료 음성 서버입니다. |
 | xAI Voice | xAI의 음성 서비스입니다. |
 
-**Add**의 **Voice** 유형 칩에는 **ElevenLabs**, **PocketTTS**, **Own speech server**(자체 음성 서버), 내 컴퓨터에서 실행할 수 있을 때의 **Built-in model (TTS)**(내장 모델, TTS), 그리고 키로 음성도 이용할 수 있는 채팅 서비스인 OpenAI, xAI, NanoGPT가 표시됩니다. **Own speech server**는 Kokoro나 AllTalk처럼 직접 운영하는 OpenAI 호환 음성 서버로, **Server address**(서버 주소)와 선택 사항인 키를 씁니다. [직접 운영하는 음성 서버](../media/tts-setup.md#your-own-speech-server)를 참고하세요.
+**Add**의 **Voice** 유형 칩에는 **ElevenLabs**, **PocketTTS**, **Own speech server**(자체 음성 서버), 내 컴퓨터에서 실행할 수 있을 때의 **Built-in model (TTS)**(내장 모델, TTS), 그리고 키로 음성도 이용할 수 있는 채팅 서비스인 OpenRouter, Mistral, xAI, NanoGPT가 표시됩니다. OpenAI는 2027년 1월 6일에 [음성 모델 제공을 종료](../media/tts-setup.md#set-the-address-key-and-model)하므로 여기에 없습니다. **Own speech server**는 Kokoro나 AllTalk처럼 직접 운영하는 OpenAI 호환 음성 서버로, **Server address**(서버 주소)와 선택 사항인 키를 씁니다. [직접 운영하는 음성 서버](../media/tts-setup.md#your-own-speech-server)를 참고하세요.
 
 소스마다 기본 주소와 모델이 채워집니다. **Default voice**(기본 음성)는 캐릭터별 음성처럼 더 구체적인 설정이 없을 때 쓰는 음성입니다. **Request timeout (seconds)**(요청 제한 시간, 초)는 Marinara가 음성 대사 한 줄을 기다리는 시간입니다. 음성 서버가 느리다면 값을 올리세요.
 
-Marinara가 기본으로 쓸 음성 계정을 고르려면 **Jobs**(작업) 탭에서 **Voice**(음성)를 클릭하세요. 계정으로 메시지를 소리 내어 읽으려면 **Voice**에 쓸 모델로 그 계정의 모델을 고르세요. [Text to Speech(TTS) 설정](../media/tts-setup.md)과 [오디오 연결 사용하기](../media/tts-setup.md#use-a-voice-model-from-an-account)를 참고하세요.
+Marinara가 기본으로 쓸 음성 계정을 고르려면 **Jobs**(작업) 탭에서 **Voice**(음성)를 클릭하세요. 계정으로 메시지를 소리 내어 읽으려면 **Voice**에 쓸 모델로 그 계정의 모델을 고르세요. [Text to speech(TTS) 설정](../media/tts-setup.md)과 [오디오 연결 사용하기](../media/tts-setup.md#use-a-voice-model-from-an-account)를 참고하세요.
 
 <a id="music--sound-effects"></a>
 
-## Music & Sound Effects
+## Music & sound effects
 
-이 계정 유형은 음성과 별개로 연주곡과 효과음을 만듭니다. 계정을 추가하려면 **Add account**에서 **Music**(음악)을 클릭한 다음 **ElevenLabs**, **SunoAPI**, **Own music server**(자체 음악 서버) 중 하나를 클릭하세요. [Music & Sound Effects 계정 추가하기](connecting-to-a-provider.md#adding-a-music--sound-effects-account)를 참고하세요. 업그레이드(아래 참고)나 가져오기로도 계정이 생길 수 있습니다. 계정은 **Edit model**(모델 편집)에서 편집하며, 여기서 서비스를 고르고 **Music generation**(음악 생성), **Sound-effect generation**(효과음 생성) 또는 둘 다 켭니다. Game 설정에서는 **Music & Sound Effects account**(음악 및 효과음 연결)에서 계정을 고르며, 기본 선택은 **Use the default Music & Sound Effects account**(기본 음악 및 효과음 연결 사용)입니다.
+이 계정 유형은 음성과 별개로 연주곡과 효과음을 만듭니다. 계정을 추가하려면 **Add account**에서 **Music**(음악)을 클릭한 다음 **ElevenLabs**, **SunoAPI**, **Own music server**(자체 음악 서버) 중 하나를 클릭하세요. [Music & sound effects 계정 추가하기](connecting-to-a-provider.md#adding-a-music--sound-effects-account)를 참고하세요. 업그레이드(아래 참고)나 가져오기로도 계정이 생길 수 있습니다. 계정은 **Edit model**에서 편집하며, 여기서 서비스를 고르고 **Music generation**(음악 생성), **Sound-effect generation**(효과음 생성) 또는 둘 다 켭니다. Game 설정에서는 **Music & sound effects account**(음악 및 효과음 연결)에서 계정을 고르며, 기본 선택은 **Use the default music & sound effects account**(기본 음악 및 효과음 연결 사용)입니다.
 
 서비스는 다음과 같습니다.
 
-- **ElevenLabs**: 기본 주소는 `https://api.elevenlabs.io`입니다. ElevenLabs 키가 필요합니다. 음악과 효과음의 모델 입력란이 따로 있습니다.
+- **ElevenLabs**: 기본 주소는 `https://api.elevenlabs.io`입니다. ElevenLabs 키가 필요합니다. 음악과 효과음의 모델 입력란이 따로 있습니다. ElevenLabs는 2027년 1월 31일에 `music_v1`을, 2027년 3월 1일에 `eleven_text_to_sound_v2`를 없앱니다. 계정에 아직 둘 중 하나가 지정되어 있으면 Marinara가 대신 `music_v2_5`나 `eleven_text_to_sound_v3`를 요청하고, 이미 있는 트랙은 그대로 둡니다.
 - **SunoAPI**: 기본 주소는 `https://apibox.erweima.ai`입니다. [sunoapi.org](https://sunoapi.org/)의 키가 필요하며, 음악을 켜면 공개 HTTPS **SunoAPI music callback URL**(SunoAPI 음악 콜백 URL)도 필요합니다. Suno 구독 로그인이 아닌 SunoAPI 자체 서비스입니다.
 - **Custom compatible server**(사용자 지정 호환 서버): **Add account**에서는 **Own music server**로 표시됩니다. 내 서버의 주소입니다. 명시적인 음악 또는 효과음 엔드포인트 경로와 지원하는 요청 형식이 필요합니다. [호환 오디오 규약](../media/music.md#game-music-and-sound-effects-on-a-compatible-audio-server)을 참고하세요.
 
@@ -221,15 +223,15 @@ Marinara가 기본으로 쓸 음성 계정을 고르려면 **Jobs**(작업) 탭�
 - 음악 스타일 프롬프트는 최대 1,000자, 효과음 프롬프트는 최대 500자입니다.
 - 요청마다 제공자 요금이 발생할 수 있습니다. [음악 API](https://docs.sunoapi.org/suno-api/generate-music)와 [효과음 API](https://docs.sunoapi.org/suno-api/generate-sounds)를 참고하세요. SunoAPI 효과음은 아직 유료 계정으로 검증하지 않았습니다.
 
-이 계정 유형이 없던 버전에서 업데이트하면 Audio 계정으로부터 Music & Sound Effects 계정이 만들어질 수 있습니다. [데이터와 선택적 다운로드](../UPGRADING.md#your-data-and-optional-downloads)를 참고하세요.
+이 계정 유형이 없던 버전에서 업데이트하면 Audio 계정으로부터 Music & sound effects 계정이 만들어질 수 있습니다. [데이터와 선택적 다운로드](../UPGRADING.md#your-data-and-optional-downloads)를 참고하세요.
 
-Game마다 오디오 생성을 켜거나, Roleplay의 명령 설정에서 **Sound effects**(효과음)를 켜서 `[sound: description]`을 사용하세요. Gacha Forge에는 별도의 오디오 생성 설정이 있습니다. 생성을 꺼도 기본 제공 Game 오디오는 계속 사용할 수 있습니다.
+Game마다 오디오 생성을 켜거나, Roleplay의 명령 설정에서 **Sound cues**(사운드 큐)를 켜서 `[sound: description="..."]`을 사용하세요. Gacha Forge에는 별도의 오디오 생성 설정이 있습니다. 생성을 꺼도 기본 제공 Game 오디오는 계속 사용할 수 있습니다.
 
 <a id="embeddings"></a>
 
 ## 임베딩
 
-임베딩은 텍스트를 숫자 목록으로 바꿔 Marinara가 관련 텍스트를 찾을 수 있게 합니다. 로어북 시맨틱 검색과 Memory Recall(기억 회상)이 임베딩을 사용합니다. 대부분의 채팅 서비스는 모델의 **Edit model**(모델 편집) 창에서 **More**(더보기) → **Semantic search (embeddings)**(시맨틱 검색)를 열어 임베딩 모델과 선택 사항인 **Embedding endpoint URL**을 설정할 수 있습니다.
+임베딩은 텍스트를 숫자 목록으로 바꿔 Marinara가 관련 텍스트를 찾을 수 있게 합니다. 로어북 시맨틱 검색과 Memory recall(기억 회상)이 임베딩을 사용합니다. 대부분의 채팅 서비스는 모델의 **Edit model** 창에서 **More**(더보기) → **Semantic search (embeddings)**(시맨틱 검색)를 열어 임베딩 모델과 선택 사항인 **Embedding endpoint URL**을 설정할 수 있습니다.
 
 **Anthropic**, **Claude (Subscription)**, **OpenAI (ChatGPT)**, **Grok CLI (Subscription)**은 임베딩을 만들 수 없습니다. 이런 서비스에서는 **Embedding provider**(임베딩 연결) 드롭다운으로 다른 계정을 빌려 쓰세요. OpenAI 호환 계정, **Google Gemini**, **Built-in model**(내장 모델) 등을 쓸 수 있습니다.
 
@@ -245,7 +247,7 @@ Marinara는 계정 없이 내 컴퓨터에서 임베딩 모델을 실행할 수�
 
 ## 타임아웃
 
-느린 모델은 채팅 답변과 에이전트 호출에 대한 서버의 타임아웃에 걸릴 수 있습니다. 관련 서버 설정은 [서버 설정 참고 문서](../CONFIGURATION.md)에 있습니다.
+느린 모델은 채팅 답변과 에이전트 호출에 대한 서버의 타임아웃에 걸릴 수 있습니다. 제한 시간을 늘리려면 **Settings → Advanced → Request timeouts**(설정 → 고급 → 요청 제한 시간)를 여세요. [서버 설정 참고 문서](../CONFIGURATION.md#timeouts)를 참고하세요.
 
 ## 관련 가이드
 
@@ -255,4 +257,4 @@ Marinara는 계정 없이 내 컴퓨터에서 임베딩 모델을 실행할 수�
 - [이미지 생성 제공자와 설정](../media/image-providers.md)
 - [장면 동영상 생성](../media/scene-video.md)
 - [Decision 모델](decision-models.md)
-- [Text to Speech(TTS) 설정](../media/tts-setup.md)
+- [Text to speech(TTS) 설정](../media/tts-setup.md)

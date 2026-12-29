@@ -1,6 +1,6 @@
 # Charakter-Zeitpläne und autonome Nachrichten
 
-Autonome Nachrichten sind Nachrichten, die ein Charakter dir zuerst schickt, nachdem du eine Weile still warst. Ein Zeitplan ist der Wochenplan eines Charakters, durch den er je nach Uhrzeit wach, beschäftigt oder schlafend wirkt. Beides funktioniert nur in Conversation Mode.
+Autonome Nachrichten sind Nachrichten, die ein Charakter dir zuerst schickt, nachdem du eine Weile still warst. Ein Zeitplan ist der Wochenplan eines Charakters, durch den er je nach Uhrzeit wach, beschäftigt oder schlafend wirkt. Beides funktioniert nur in Conversation mode.
 
 Zeitpläne sind optional. Ohne Zeitpläne melden sich Charaktere trotzdem, je nach ihrer Gesprächigkeit (wie oft ein Charakter ein Gespräch beginnt) und deinem Status.
 
@@ -8,17 +8,17 @@ Wenn du nur einen Zeitplan möchtest, geh zu [Zeitpläne einschalten](#turn-on-s
 
 ## Autonome Nachrichten aktivieren
 
-Bevor du anfängst: Öffne einen Conversation-Chat. Neue Chats starten mit dieser Option an (siehe [Conversation Mode: Erste Schritte](getting-started.md)).
+Bevor du anfängst: Öffne einen Conversation-Chat. Neue Chats starten mit dieser Option an (siehe [Conversation mode: Erste Schritte](getting-started.md)).
 
-1. Öffne die **Chat Settings** im Chat.
-2. Suche den Bereich **Autonomous Messaging**.
-3. Schalte **Autonomous Messages** an.
+1. Öffne die **Chat settings** im Chat.
+2. Suche den Bereich **Autonomous messaging**.
+3. Schalte **Autonomous messages** an.
 
-Wenn es nicht funktioniert hat: Charaktere bleiben still, solange dein Status **Do Not Disturb** ist (siehe [Dein Anwesenheitsstatus](getting-started.md#your-presence-status)).
+Wenn es nicht funktioniert hat: Charaktere bleiben still, solange dein Status **Do not disturb** ist (siehe [Dein Anwesenheitsstatus](getting-started.md#your-presence-status)).
 
 ### Das Check-in-Limit festlegen
 
-Unter **Chat Settings → Autonomous Messaging** begrenzt **Chat Check-In Cap**, wie viele Check-ins Charaktere in diesem Chat pro Tag senden dürfen.
+Unter **Chat settings → Autonomous messaging** begrenzt **Chat check-in cap**, wie viele Check-ins Charaktere in diesem Chat pro Tag senden dürfen.
 
 - **Standard-Obergrenze des Chats (abhängig von der Gesprächigkeit)** übernimmt das Limit aus der Gesprächigkeit jedes Charakters (Tabelle unten).
 - **Numeric value** zeigt ein Zahlenfeld. Gib eine beliebige ganze Zahl ab 1 ein. Hohe Zahlen können viele Modellanfragen und Benachrichtigungen bedeuten.
@@ -41,8 +41,6 @@ Ein Charakter kann auch ein eigenes **Daily safety limit** haben (in seinem Zeit
 
 ## Zeitpläne aktivieren
 
-Bevor du anfängst: Schalte **Autonomous Messages** an.
-
 1. Schalte unter **Chat-Einstellungen → Autonome Nachrichten** **Zeitpläne** an. (Im Einrichtungsassistenten für neue Chats heißt dieselbe Option **Zeitpläne generieren**.) Bereits vorhandene Zeitpläne erscheinen sofort.
 2. Wähle im Feld darunter deine Zeitzone.
 3. Klicke auf **Generate**, um Zeitpläne für Charaktere ohne Zeitplan zu erstellen. Die Schaltfläche heißt **Regenerate**, sobald Zeitpläne vorliegen.
@@ -51,13 +49,13 @@ Bevor du anfängst: Schalte **Autonomous Messages** an.
 
 Ein Zeitplan gehört dem Charakter und wird in jedem Conversation-Chat wiederverwendet. Schaltest du **Zeitpläne** in einem Chat aus, bleibt die Funktion dort aus, und der Zeitplan bleibt gespeichert.
 
-Jede Zeitplan-Anfrage nutzt das Modell der Aufgabe **Schedules** unter **Connections → Jobs**. Hat diese Aufgabe kein Modell, nutzt sie das Modell des Chats oder Main, wenn kein Chat geöffnet ist. Das **If it fails**-Modell der Aufgabe antwortet einmal, wenn das erste Modell einen Fehler zurückgibt. Der **Character Schedule Manager** (Zeitplan-Manager für Charaktere) und der Zeitplan-Editor haben jeweils eine Liste **Generation model**, die die Aufgabe nur für dieses Fenster überschreibt; diese Auswahl wird nicht gespeichert. Erneuerungen und die anderen Stellen, die Zeitpläne generieren, nutzen die Aufgabe.
+Jede Zeitplan-Anfrage nutzt das Modell der Aufgabe **Schedules** unter **Connections → Jobs**. Hat diese Aufgabe kein Modell, nutzt sie das Modell des Chats oder Main, wenn kein Chat geöffnet ist. Das **If it fails**-Modell der Aufgabe antwortet einmal, wenn das erste Modell einen Fehler zurückgibt. Der **Character schedule manager** (Zeitplan-Manager für Charaktere) und der Zeitplan-Editor haben jeweils eine Liste **Generation model**, die die Aufgabe nur für dieses Fenster überschreibt; diese Auswahl wird nicht gespeichert. Erneuerungen und die anderen Stellen, die Zeitpläne generieren, nutzen die Aufgabe.
 
-Die automatische wöchentliche Erneuerung ist aus, solange du nicht **Renew weekly** (wöchentlich erneuern) für diesen Charakter im **Character Schedule Manager** einschaltest. Öffne ihn über die Kalenderschaltfläche unten in **Chats** im Tab **CONVO**, neben dem Statusfeld.
+Die automatische wöchentliche Erneuerung ist aus, solange du nicht **Renew weekly** (wöchentlich erneuern) für diesen Charakter im **Character schedule manager** einschaltest. Öffne ihn über die Kalenderschaltfläche unten in **Chats** im Tab **CONVO**, neben dem Statusfeld.
 
 Marinara versucht bei jedem Laden der App einmal pro Chat eine Erneuerung. Schlägt sie fehl, versucht es Marinara erst nach einem Neuladen der Seite wieder. Klicke auf **Generate**, um es erneut zu versuchen.
 
-**Schedule generation preferences** unterhalb der Zeitzone in **Chat Settings → Autonomous Messaging** enthalten Freitext-Vorgaben dafür, wie Zeitpläne geschrieben werden. Sie gelten für jeden Conversation-Chat, wenn das nächste Mal Zeitpläne erstellt werden. Beispiel:
+**Schedule generation preferences** unterhalb der Zeitzone in **Chat settings → Autonomous messaging** enthalten Freitext-Vorgaben dafür, wie Zeitpläne geschrieben werden. Sie gelten für jeden Conversation-Chat, wenn das nächste Mal Zeitpläne erstellt werden. Beispiel:
 
 ```text
 Make everyone go to sleep before midnight. I work 9-5 on weekdays.
@@ -105,14 +103,14 @@ Verknüpfe Charaktere, die ihren Alltag teilen, etwa Mitbewohner, die Mitglieder
 
 Jedes Charakterpaar hat eine Verknüpfung. Die Editoren beider Charaktere zeigen sie aus der jeweiligen Sicht: **Follows** auf der einen Seite ist **Leads** auf der anderen. Du kannst sie in beiden Editoren ändern oder entfernen. Bilden **Follows**-Verknüpfungen mit drei oder mehr Charakteren einen Kreis (A folgt B, B folgt C und C folgt A), stimmt jedes direkt verknüpfte Paar seine Pläne aufeinander ab, wie bei **Together**.
 
-Wenn du mit **Generate** in **Chat Settings** oder im **Character Schedule Manager** Zeitpläne für mehrere Charaktere gleichzeitig generierst, plant der Agent verknüpfte Charaktere als Gruppe:
+Wenn du mit **Generate** in **Chat settings** oder im **Character schedule manager** Zeitpläne für mehrere Charaktere gleichzeitig generierst, plant der Agent verknüpfte Charaktere als Gruppe:
 
 1. **Zeitplan-KI** legt zuerst fest, was jede verknüpfte Gruppe gemeinsam unternimmt, etwa ein Mannschaftstraining oder ein Abendessen, mit derselben Uhrzeit für alle Beteiligten. Im **Zeitplan-Manager für Charaktere** steht währenddessen **Planning shared time** in den betreffenden Zeilen.
 2. Anschließend entwirft der Agent die Woche jedes Charakters um diese Termine herum. Charaktere, nach denen sich andere richten, kommen zuerst. Die anderen richten sich dann nach ihren neuen Zeitplänen.
 
 Die gemeinsamen Gruppenpläne eines Zeitplans stehen in seinem Editor unter **Shared time** nach **Planned with the group** (Mit der Gruppe geplant). Du kannst sie dort nur lesen. Generiere die Gruppe erneut, wenn du sie ändern willst.
 
-Die Karte **Weekly schedule** im **Character Editor** (Abschnitt **Conversation**) nennt die verknüpften Charaktere unter der Übersicht nach **Shared time with** (Gemeinsame Zeit mit). Die Zeilen unter **Edit schedules** in **Chat Settings** und im **Character Schedule Manager** nennen sie ebenfalls.
+Die Karte **Weekly schedule** im **Character editor** (Abschnitt **Conversation**) nennt die verknüpften Charaktere unter der Übersicht nach **Shared time with** (Gemeinsame Zeit mit). Die Zeilen unter **Edit schedules** in **Chat settings** und im **Character schedule manager** nennen sie ebenfalls.
 
 <a id="out-of-date-schedules"></a>
 
@@ -120,9 +118,9 @@ Die Karte **Weekly schedule** im **Character Editor** (Abschnitt **Conversation*
 
 Ein Zeitplan merkt sich, an welchen verknüpften Zeitplänen er sich orientiert hat. Ändert sich einer davon später, erhält er die Markierung **Out of date** (Veraltet) mit dem Namen des Charakters, dessen Zeitplan sich geändert hat:
 
-- als Kennzeichen in seiner Zeile im **Character Schedule Manager**. Mit **Select out of date** (Veraltete auswählen) kannst du veraltete Zeitpläne gemeinsam neu generieren,
+- als Kennzeichen in seiner Zeile im **Character schedule manager**. Mit **Select out of date** (Veraltete auswählen) kannst du veraltete Zeitpläne gemeinsam neu generieren,
 - als Hinweis in der Zeile dieses Charakters unter **Shared time** im Editor,
-- als Hinweis auf der Karte **Weekly schedule** im **Character Editor**.
+- als Hinweis auf der Karte **Weekly schedule** im **Character editor**.
 
 Fügst du eine Verknüpfung erst hinzu, nachdem der Zeitplan entworfen wurde, oder verknüpfst du einen Charakter ohne Zeitplan, wird nichts als veraltet markiert.
 
@@ -178,13 +176,13 @@ Klicke auf **Get reply now** (jetzt Antwort erhalten), damit der Charakter trotz
 
 Sind autonome Nachrichten an, ergänzt die Karte „they'll reply when they're back“: Der Charakter antwortet dann von allein, sobald er laut Zeitplan wieder da ist. Sind autonome Nachrichten aus, antwortet niemand, bis du auf **Get reply now** klickst oder eine weitere Nachricht schickst, sobald der Charakter zurück ist.
 
-Ist ein Charakter **Busy** oder **Away**, sagt dieselbe Karte, dass er antwortet, wenn er zurück ist, und **Get reply now** beendet das Warten. Wählst du einen Charakter in der Auswahl **Trigger Response** (Antwort auslösen), funktioniert es genauso: Er antwortet sofort, auch wenn er **Offline** ist.
+Ist ein Charakter **Busy** oder **Away**, sagt dieselbe Karte, dass er antwortet, wenn er zurück ist, und **Get reply now** beendet das Warten. Wählst du einen Charakter in der Auswahl **Trigger response** (Antwort auslösen), funktioniert es genauso: Er antwortet sofort, auch wenn er **Offline** ist.
 
 Ein Charakter, der mitten in einer laufenden Szene steckt, kann nicht antworten, auch nicht mit **Get reply now**.
 
 ## Einen Status mit /status setzen
 
-`/status` setzt oder löscht einen vorübergehenden Status für einen Charakter, ohne seinen gespeicherten Zeitplan zu ändern. Es funktioniert nur in Conversation Mode. Der Status gehört dem Charakter, gilt also in jedem Chat, in dem dieser Charakter ist.
+`/status` setzt oder löscht einen vorübergehenden Status für einen Charakter, ohne seinen gespeicherten Zeitplan zu ändern. Es funktioniert nur in Conversation mode. Der Status gehört dem Charakter, gilt also in jedem Chat, in dem dieser Charakter ist.
 
 Tippe eines davon in das Nachrichtenfeld:
 
@@ -207,7 +205,7 @@ Ein Status, den du setzt, bleibt, bis du ihn löschst, und ein Charakter kann ih
 
 ## Charaktere ihren eigenen Status ändern lassen
 
-Ist **Schedule Updates** unter **Chat Settings → Agents → Commands** an, kann ein Charakter selbst einen vorübergehenden Status und eine Tätigkeit setzen. Bittest du ihn zum Beispiel, sich eine Stunde lang zu konzentrieren, kann er auf **Busy** mit der Tätigkeit „Studying“ wechseln.
+Ist **Schedule updates** unter **Chat settings → Agents → Commands** an, kann ein Charakter selbst einen vorübergehenden Status und eine Tätigkeit setzen. Bittest du ihn zum Beispiel, sich eine Stunde lang zu konzentrieren, kann er auf **Busy** mit der Tätigkeit „Studying“ wechseln.
 
 - Die Änderung gilt so lange, wie der Charakter sagt, oder eine Stunde, wenn er nichts sagt. Das Maximum sind sieben Tage.
 - Ist die Zeit um, kehrt der Charakter zu seinem Zeitplan zurück, oder zu **Online**, wenn er keinen hat.
@@ -243,7 +241,7 @@ Schalte **Austausch zwischen Charakteren** unter **Chat-Einstellungen → Autono
 
 ## Verwandte Anleitungen
 
-- [Conversation Mode: Erste Schritte](getting-started.md)
-- [Conversation-Mode-Profile (Display Name, About Me, Behavior)](profiles.md)
-- [Chat Settings im Überblick](../chats/chat-settings.md)
+- [Conversation mode: Erste Schritte](getting-started.md)
+- [Conversation-Mode-Profile (Display name, About me, Behavior)](profiles.md)
+- [Chat settings im Überblick](../chats/chat-settings.md)
 - [Gruppenchats und Gruppen-Conversations](../chats/group-chats.md)

@@ -1,11 +1,11 @@
-# 사용자 지정 CSS 테마(Theme Library)
+# 사용자 지정 CSS 테마(Theme library)
 
-사용자 지정 CSS 테마는 Marinara 앱 전체의 모양을 바꿉니다. **Theme Library**(테마 라이브러리)에서 테마를 만들고, 가져오고, 내보내고, 바꿀 수 있습니다. 이 가이드에서는 테마에서 쓸 수 있는 CSS 변수와 클래스, 테마가 Card CSS와 함께 동작하는 방식도 설명합니다. CSS 없이 빠르게 바꾸려면 [채팅 위젯 스타일](appearance-settings.md#chat-widget-style)을 참고하세요.
+사용자 지정 CSS 테마는 Marinara 앱 전체의 모양을 바꿉니다. **Theme library**(테마 라이브러리)에서 테마를 만들고, 가져오고, 내보내고, 바꿀 수 있습니다. 이 가이드에서는 테마에서 쓸 수 있는 CSS 변수와 클래스, 테마가 Card CSS와 함께 동작하는 방식도 설명합니다. CSS 없이 빠르게 바꾸려면 [채팅 위젯 스타일](appearance-settings.md#chat-widget-style)을 참고하세요.
 
 시작하기 전에: 휴대폰 같은 다른 기기에서 Marinara를 연다면, 테마를 만들고, 편집하고, 가져오고, 제거하기 전에 서버에 관리자 시크릿이 있어야 합니다. 이미 설치된 테마로 바꾸는 데는 시크릿이 필요 없습니다. 서버를 실행하는 컴퓨터에서는 시크릿이 필요 없습니다.
 
 1. 서버의 `.env` 파일에 `ADMIN_SECRET`을 설정하세요.
-2. 앱에서 **Settings → Advanced → Admin Access**(설정 → 고급 → 관리자 접근)를 열고 같은 값을 입력하세요.
+2. 앱에서 **Settings → Advanced → Server & updates → Admin access**(설정 → 고급 → 서버 및 업데이트 → 관리자 접근)를 열고 같은 값을 입력하세요.
 
 [서버 설정 참고 문서](../CONFIGURATION.md)와 [원격 접근](../REMOTE_ACCESS.md) 가이드를 참고하세요. 다른 사람에게 받은 테마로 바꾸려면 [테마 활성화하기](#activating-a-theme)로 이동하세요.
 
@@ -13,17 +13,17 @@
 
 CSS는 Cascading Style Sheets의 줄임말로, 색, 테두리, 여백을 정하는 코드입니다. 테마는 페이지 배경, 강조색, 카드, 테두리, 글자 등을 바꿀 수 있는 CSS 덩어리입니다.
 
-테마는 Marinara 서버의 **Theme Library**에 저장되므로 같은 서버에 접속하는 모든 기기와 동기화됩니다. 한 번에 활성화할 수 있는 테마는 하나뿐이며, 테마는 원하는 만큼 보관할 수 있습니다.
+테마는 Marinara 서버의 **Theme library**에 저장되므로 같은 서버에 접속하는 모든 기기와 동기화됩니다. 한 번에 활성화할 수 있는 테마는 하나뿐이며, 테마는 원하는 만큼 보관할 수 있습니다.
 
-## Theme Library 위치
+## Theme library 위치
 
 1. **Settings**(설정)를 여세요.
-2. **Addons**(애드온) 탭을 여세요.
-3. **Theme Library** 섹션을 찾으세요.
+2. **Appearance**(모양) 탭을 여세요.
+3. **Theme library** 섹션을 찾으세요.
 
 ## 테마 만들기
 
-1. **Theme Library** 섹션에서 **Create Theme**(테마 만들기)를 클릭하세요.
+1. **Theme library** 섹션에서 **Create theme**(테마 만들기)를 클릭하세요.
 2. 이름 입력란(플레이스홀더에 "Theme name..."이 표시됩니다)에 이름을 적으세요.
 3. 큰 텍스트 상자에 CSS를 쓰거나 붙여넣으세요.
 4. 입력하는 동안 변경 사항을 바로 보려면 **Preview**(미리보기)를 켠 채로 두세요. 실시간 미리보기를 멈추려면 끄세요.
@@ -31,13 +31,13 @@ CSS는 Cascading Style Sheets의 줄임말로, 색, 테두리, 여백을 정하�
 
 새 테마는 자주 쓰는 변수가 주석 처리된 예시로 들어 있는 템플릿에서 시작합니다. 주석 기호를 지우고 원하는 값을 넣으세요. 완전히 새로운 테마는 저장하면 바로 활성화되며, 다음 메시지가 표시됩니다: Theme "My Theme" saved and activated.
 
-나중에 테마를 고치려면 **Installed Themes**(등록된 테마)에서 테마를 찾아 코드 아이콘(툴팁 **Edit theme CSS**(테마 CSS 편집))을 클릭하고, 내용을 고친 뒤 **Save**를 클릭하세요. 편집해도 활성화된 테마는 바뀌지 않습니다.
+나중에 테마를 고치려면 **Installed themes**(등록된 테마)에서 테마를 찾아 코드 아이콘(툴팁 **Edit theme CSS**(테마 CSS 편집))을 클릭하고, 내용을 고친 뒤 **Save**를 클릭하세요. 편집해도 활성화된 테마는 바뀌지 않습니다.
 
 ## 테마 가져오기와 내보내기
 
 테마를 가져오는 방법은 다음과 같습니다.
 
-1. **Theme Library** 섹션에서 **Import File**(테마 가져오기)을 클릭하세요.
+1. **Theme library** 섹션에서 **Import file**(테마 가져오기)을 클릭하세요.
 2. `.css` 또는 `.json` 파일을 고르세요.
 3. 메시지를 확인하세요. 가져온 테마, 건너뛴 테마, 실패한 테마의 개수를 알려 줍니다.
 
@@ -49,20 +49,20 @@ CSS는 Cascading Style Sheets의 줄임말로, 색, 테두리, 여백을 정하�
 
 가져온 테마는 저절로 활성화되지 않습니다. 서버에 이미 있는 테마와 이름과 CSS가 모두 같은 테마는 건너뜁니다.
 
-테마를 내보내려면 **Installed Themes**에서 그 테마 줄의 업로드 아이콘(툴팁 **Export theme**(테마 내보내기))을 클릭하세요. Marinara가 다른 곳에서 가져올 수 있는 `.json` 파일을 다운로드합니다.
+테마를 내보내려면 **Installed themes**에서 그 테마 줄의 업로드 아이콘(툴팁 **Export theme**(테마 내보내기))을 클릭하세요. Marinara가 다른 곳에서 가져올 수 있는 `.json` 파일을 다운로드합니다.
 
 <a id="activating-a-theme"></a>
 
 ## 테마 활성화하기
 
-**Installed Themes**에는 모든 테마가 표시되고, 맨 위에 **Default Theme**(기본 테마) 항목이 있습니다.
+**Installed themes**에는 모든 테마가 표시되고, 맨 위에 **Default theme**(기본 테마) 항목이 있습니다.
 
 1. 테마 이름을 클릭하면 그 테마가 활성화됩니다. 활성화된 테마에는 체크 표시가 붙습니다.
-2. **Default Theme**를 클릭하면 사용자 지정 테마가 꺼지고 기본 제공 모양으로 돌아갑니다.
+2. **Default theme**를 클릭하면 사용자 지정 테마가 꺼지고 기본 제공 모양으로 돌아갑니다.
 
-**Settings → Appearance**(설정 → 모양)의 **App Style**(앱 스타일) 맨 위에 있는 **Reset Appearance**(외형 초기화)도 활성화된 테마를 끕니다.
+**Settings → Appearance**(설정 → 모양)의 **App style**(앱 스타일) 맨 위에 있는 **Reset appearance**(외형 초기화)도 활성화된 테마를 끕니다.
 
-테마를 삭제하려면 휴지통 아이콘(툴팁 **Remove theme**(테마 제거))을 클릭하고 **Delete Theme**(테마 삭제) 창에서 확인하세요. 테마의 CSS가 서버에서 영구적으로 삭제됩니다.
+테마를 삭제하려면 휴지통 아이콘(툴팁 **Remove theme**(테마 제거))을 클릭하고 **Delete theme**(테마 삭제) 창에서 확인하세요. 테마의 CSS가 서버에서 영구적으로 삭제됩니다.
 
 작동하지 않는 경우: 앱 모양이 이상하면 활성화된 테마와 채팅의 Card CSS를 모두 확인하세요. [테마와 Card CSS](#themes-and-card-css)를 참고하세요.
 
@@ -93,7 +93,7 @@ Marinara에는 사용자 지정 CSS를 넣는 방법이 두 가지 있으며, �
 
 이 섹션과 이후 섹션은 테마 작성자를 위한 참고 자료입니다.
 
-테마 편집기에는 펼칠 수 있는 **CSS Variable Reference**(CSS 변수 참조) 항목이 있습니다. 이 항목을 클릭하면 덮어쓸 수 있는 가장 쓸모 있는 변수를 볼 수 있습니다. 테마는 `:root` 블록에서 이 변수들의 값을 정하는 방식으로 앱의 모양을 바꿉니다. 참조 목록에 나오는 변수는 다음과 같습니다.
+테마 편집기에는 펼칠 수 있는 **CSS variable reference**(CSS 변수 참조) 항목이 있습니다. 이 항목을 클릭하면 덮어쓸 수 있는 가장 쓸모 있는 변수를 볼 수 있습니다. 테마는 `:root` 블록에서 이 변수들의 값을 정하는 방식으로 앱의 모양을 바꿉니다. 참조 목록에 나오는 변수는 다음과 같습니다.
 
 | 변수 | 적용 대상 |
 | --- | --- |
@@ -125,7 +125,7 @@ Marinara에는 사용자 지정 CSS를 넣는 방법이 두 가지 있으며, �
 | 카드, 편집기 안의 상자, 채팅 컨트롤의 패널과 버튼 | `--card` |
 | 메뉴: 오른쪽 클릭 메뉴, 목록과 선택기, 채팅 입력란과 Professor Mari의 메뉴, 팝업, 힌트와 도움말 풍선 | `--mari-menu-bg`. 지정하지 않으면 `--mari-window-bg`, 그다음 `--card` 순으로 적용됩니다([메뉴 꾸미기](#styling-menus) 참고) |
 | 수신 전화의 받기 버튼과 거절 버튼, 그리고 다른 요소 위에 놓이는 일부 작은 버튼 | `--popover` |
-| Chat Settings와 그 밖의 채팅 창 | `--mari-window-bg`. 지정하지 않으면 채팅 위젯 스타일 자체의 색(Mari 스타일과 Dottore 스타일은 색이 있습니다), 그다음 `--card` 순으로 적용됩니다. 이 스타일에서는 `--card`만으로는 창 색이 바뀌지 않으므로 `--mari-window-bg`를 지정하세요([채팅 창과 드로어 꾸미기](#styling-chat-windows-and-drawers) 참고) |
+| Chat settings와 그 밖의 채팅 창 | `--mari-window-bg`. 지정하지 않으면 채팅 위젯 스타일 자체의 색(Mari 스타일과 Dottore 스타일은 색이 있습니다), 그다음 `--card` 순으로 적용됩니다. 이 스타일에서는 `--card`만으로는 창 색이 바뀌지 않으므로 `--mari-window-bg`를 지정하세요([채팅 창과 드로어 꾸미기](#styling-chat-windows-and-drawers) 참고) |
 | 모든 것의 뒤에 있는 페이지 | `--background` |
 
 **Settings 안에서는** `--background`와 `--secondary`가 모두 `--sidebar`로 설정되므로 `--background`를 바꿔도 아무 변화가 없습니다. Settings의 섹션 카드는 그 색상 불투명도의 55%로 그려지므로, 반투명한 `--sidebar`를 쓰면 카드는 더 투명해집니다. 불투명도가 0.65이면 카드의 불투명도는 약 0.36이 됩니다.
@@ -144,9 +144,9 @@ Marinara에는 사용자 지정 CSS를 넣는 방법이 두 가지 있으며, �
 
 ## 채팅 창과 드로어 꾸미기
 
-컴퓨터에서 **Chat Settings**(채팅 설정)는 이동 가능한 창으로 열립니다. 펼치고 접는 섹션을 **드로어**라고 합니다. 드로어를 별도 창으로 꺼낸 뒤 작은 이동 버튼으로 최소화할 수 있습니다. 이 버튼을 **버블**이라고 합니다.
+컴퓨터에서 **Chat settings**(채팅 설정)는 이동 가능한 창으로 열립니다. 펼치고 접는 섹션을 **드로어**라고 합니다. 드로어를 별도 창으로 꺼낸 뒤 작은 이동 버튼으로 최소화할 수 있습니다. 이 버튼을 **버블**이라고 합니다.
 
-Game controls, Session, Volume, Game Assets, 연결된 채팅과 패키지 컨트롤 등 다른 채팅 도구도 이 창과 버튼을 사용합니다. 휴대폰에서는 대부분의 창이 화면 너비의 패널로 열립니다. Echo Chamber는 이동과 크기 조절이 가능한 작은 창으로 유지됩니다. Chat Settings에서 꺼낸 도구는 이동 가능한 점 세 개짜리 **Chat tools**(채팅 도구) 메뉴에 모이며, 트래커 버튼은 별도로 유지됩니다.
+Game controls, Session, Volume, Game assets, 연결된 채팅과 패키지 컨트롤 등 다른 채팅 도구도 이 창과 버튼을 사용합니다. 휴대폰에서는 대부분의 창이 화면 너비의 패널로 열립니다. Echo Chamber는 이동과 크기 조절이 가능한 작은 창으로 유지됩니다. Chat settings에서 꺼낸 도구는 이동 가능한 점 세 개짜리 **Chat tools**(채팅 도구) 메뉴에 모이며, 트래커 버튼은 별도로 유지됩니다.
 
 아래의 클래스, 데이터 속성, 변수로 이 요소를 함께 꾸밀 수 있습니다. 테마의 규칙은 `!important` 없이 기본값을 덮어씁니다.
 
@@ -158,7 +158,7 @@ Game controls, Session, Volume, Game Assets, 연결된 채팅과 패키지 컨�
 | 제목 표시줄 | `.mari-window__header` |
 | 제목과 아이콘 | `.mari-window__title-row` |
 | 제목 | `.mari-window__title` |
-| 제목 표시줄 버튼(Reset View, 즐겨찾는 배치의 별, Tracker Panel, 고정, 잠금, 닫기, 되돌려 놓기) | `.mari-window__controls`(각 버튼은 `.mari-window__control`) |
+| 제목 표시줄 버튼(Reset view, 즐겨찾는 배치의 별, Tracker panel, 고정, 잠금, 닫기, 되돌려 놓기) | `.mari-window__controls`(각 버튼은 `.mari-window__control`) |
 | 창 내용 | `.mari-window__body` |
 | 크기 조절 가장자리와 모서리 | `.mari-window__resize-handle` |
 | 포인터나 포커스가 창 안에 있을 때 보이는 모서리 표시 | `.mari-window__resize-grip` |
@@ -172,7 +172,7 @@ Game controls, Session, Volume, Game Assets, 연결된 채팅과 패키지 컨�
 | 최소화한 창의 버튼(버블) | `.mari-window-bubble` |
 | 아이콘 대신 버블에 표시되는 실시간 요약(World State의 배너) | `.mari-window-bubble__banner` |
 | 끌고 있는 버블이 다른 버블과 나란히 맞춰질 때 보이는 선 | `.mari-window-snap-guide` |
-| 에이전트 실행 중에 보이는 점(Chat Settings 버튼, Trackers 창) | `.mari-agents-running-dot` |
+| 에이전트 실행 중에 보이는 점(Chat settings 버튼, Trackers 창) | `.mari-agents-running-dot` |
 
 ### 데이터 속성
 
@@ -180,8 +180,8 @@ Game controls, Session, Volume, Game Assets, 연결된 채팅과 패키지 컨�
 - `data-drawer`는 드로어의 이름이며 예를 들면 `chat-name`입니다. `roleplay-agents`나 `conversation-agents`처럼 채팅 모드로 시작하는 이름도 있습니다. 트래커는 `tracker-world`, `tracker-persona`, `tracker-characters`, `tracker-quests`, `tracker-inventory`, `tracker-custom`, `agent-activity`를 사용합니다.
 - `data-presentation`은 컴퓨터 창에서 `"window"`, 휴대폰 패널에서 `"sheet"`입니다.
 - 창이 고정되거나 잠겨 있으면 `data-pinned`와 `data-locked`는 `"true"`입니다.
-- `data-window-control`은 제목 표시줄 버튼의 이름으로 `"pin"`, `"lock"`, `"close"`, `"put-back"`을 사용합니다. 눌린 고정이나 잠금 버튼에는 `aria-pressed="true"`도 있습니다.
-- `data-chat-settings-control`은 Chat Settings의 추가 제목 표시줄 버튼을 구분합니다. `"reset-view"`, `"favorite-layout"`, `"tracker-panel"`입니다. 현재 배치가 저장한 즐겨찾기와 같으면 별 아이콘이 채워지고 `aria-pressed="true"`가 됩니다.
+- `data-window-control`은 제목 표시줄 버튼의 이름으로 `"pop-out"`, `"pin"`, `"lock"`, `"close"`, `"put-back"`을 사용합니다. 눌린 고정이나 잠금 버튼에는 `aria-pressed="true"`도 있습니다.
+- `data-chat-settings-control`은 Chat settings의 추가 제목 표시줄 버튼을 구분합니다. `"reset-view"`, `"favorite-layout"`, `"tracker-panel"`입니다. 현재 배치가 저장한 즐겨찾기와 같으면 별 아이콘이 채워지고 `aria-pressed="true"`가 됩니다.
 - 각 크기 조절 손잡이의 `data-edge`는 `"n"`, `"s"`, `"e"`, `"w"`, `"ne"`, `"nw"`, `"se"`, `"sw"`입니다.
 - 열린 드로어의 `.mari-drawer__header` 안에 있는 토글 버튼에는 `aria-expanded="true"`가 있습니다.
 - `data-drawer-control="pop-out"`은 드로어의 별도 창 버튼을 표시합니다.
@@ -190,9 +190,9 @@ Game controls, Session, Volume, Game Assets, 연결된 채팅과 패키지 컨�
 - 드로어가 별도 창에 표시되면 창과 그 안의 드로어에 모두 `data-detached`가 `"true"`로 설정됩니다. 꺼낸 드로어의 창 이름은 `data-window="drawer:<window>:<drawer>"`이며, 예를 들면 `data-window="drawer:chat-settings:chat-name"`입니다. `data-drawer-host`는 원래 들어 있던 창의 이름입니다.
 - 드로어 제목을 끌고 있는 동안 드로어의 `data-dragging`은 `"true"`입니다. 꺼낸 드로어를 되돌릴 창 위에 올려 두면 그 창의 `data-drop-target`이 `"true"`가 됩니다.
 - 버블에는 해당 창의 `data-window`와 `data-minimized="true"`가 있습니다. 예를 들면 `.mari-window-bubble[data-window="control:volume"]`입니다. 컨트롤 창의 이름은 `control:game`, `control:session`, `control:volume`, `control:assets`, `control:connected-chat`, `control:package:<package>`, `control:beholder:<package>`입니다. 버블을 끌고 있는 동안 `data-dragging`은 `"true"`입니다. 최소화한 World State 트래커처럼 아이콘 대신 실시간 요약을 보여 주는 버블에는 `data-banner="true"`가 있으며, 요약 너비만큼 넓어집니다.
-- 잠긴 버블에는 `data-locked="true"`가 있으며 Chat Settings 버튼도 마찬가지입니다. 창을 열 수는 있지만, 창의 잠금을 풀기 전까지 옮길 수 없습니다. `.mari-window-bubble[data-locked="true"]`로 이 버튼의 모양을 구분할 수 있습니다.
-- 휴대폰에서는 창과 조금 더 큰 버블에 모두 `data-presentation="sheet"`가 있습니다. Tracker Panel의 버블은 `.mari-window-bubble[data-tracker-panel-toggle="bubble"]`입니다.
-- Chat Settings 버튼도 버블입니다. `.mari-window-bubble[data-chat-settings-button]`이며 Chat Settings가 열려 있으면 `data-open="true"`가 있습니다.
+- 잠긴 버블에는 `data-locked="true"`가 있으며 Chat settings 버튼도 마찬가지입니다. 창을 열 수는 있지만, 창의 잠금을 풀기 전까지 옮길 수 없습니다. `.mari-window-bubble[data-locked="true"]`로 이 버튼의 모양을 구분할 수 있습니다.
+- 휴대폰에서는 창과 조금 더 큰 버블에 모두 `data-presentation="sheet"`가 있습니다. Tracker panel의 버블은 `.mari-window-bubble[data-tracker-panel-toggle="bubble"]`입니다.
+- Chat settings 버튼도 버블입니다. `.mari-window-bubble[data-chat-settings-button]`이며 Chat settings가 열려 있으면 `data-open="true"`가 있습니다. **Chat settings in the top bar**(상단 바의 채팅 설정)가 켜져 있으면 휴대폰에서는 상단 바의 버튼이 됩니다. 같은 두 속성이 있지만 이 클래스는 없습니다.
 - 밖으로 꺼낸 섹션은 원래 창을 가리키는 `data-drawer-host`가 있는 버블로 최소화됩니다. 그 창의 **Put back**(되돌려 놓기) 버튼은 `[data-window-control="put-back"]`입니다.
 
 ### 변수
@@ -267,7 +267,7 @@ Game controls, Session, Volume, Game Assets, 연결된 채팅과 패키지 컨�
 - **Use widget colors in chat**이 켜져 있고 테마가 두 변수 중 어느 것도 정하지 않으면, 채팅의 메뉴는 채팅 위젯 스타일의 색상을 씁니다. `--mari-chat-*` 변수는 메시지와 입력란을 칠하며 메뉴는 칠하지 않습니다.
 - 효과를 줄인 환경에서는 흐림 효과가 없으므로, 투명한 메뉴 배경이 불투명한 페이지 색상 위에 놓입니다.
 - 포인터 아래의 행에는 메뉴 글자 색상의 옅은 색조가 입혀지므로 어떤 메뉴 배경에도 어울립니다. `--accent`는 이 색을 바꾸지 않습니다.
-- **UI Editor**(UI 편집기)에서 **Menus and pop-ups**(메뉴와 팝업)에 정한 배경은 메뉴 배경 전체를 대체합니다. 앞서 말한 불투명한 메뉴의 배경과 강조 색상 막도 포함됩니다. 여기에 투명한 색을 쓰면 **Model for this chat**도 투명해집니다.
+- **UI editor**(UI 편집기)에서 **Menus and pop-ups**(메뉴와 팝업)에 정한 배경은 메뉴 배경 전체를 대체합니다. 앞서 말한 불투명한 메뉴의 배경과 강조 색상 막도 포함됩니다. 여기에 투명한 색을 쓰면 **Model for this chat**도 투명해집니다.
 - 휴대폰에서는 많은 메뉴가 화면 아래에서 올라오는 시트로 열립니다. 같은 변수를 쓰지만 시트는 위쪽 모서리의 둥글기가 따로 있습니다. iPhone과 iPad에서는 대부분의 시트에 흐림 효과가 없으므로, 거기서도 투명한 메뉴 배경이 불투명한 페이지 색상 위에 놓입니다.
 
 ## 플로팅 패널 꾸미기
@@ -311,7 +311,7 @@ Game controls, Session, Volume, Game Assets, 연결된 채팅과 패키지 컨�
 | Conversation 메시지(글꼴과 색상만 적용) | `.mari-chat-style-conversation` |
 | 상자 없는 Conversation 메시지 텍스트 | `.mari-chat-style-text` |
 | Calls와 Conversation 그룹 컨트롤을 포함한 채팅 컨트롤 | `.mari-chat-style-control` |
-| 기록 버튼: **Load More**, **Show older**, **Show newer**(최신 보기), **Latest**(최신), Game 로그의 **Older**, **All**(전체), **Show more older logs**. `.mari-chat-style-control`도 함께 붙습니다 | `.mari-chat-history-pager` |
+| 기록 버튼: **Load more**, **Show older**, **Show newer**(최신 보기), **Latest**(최신), Game 로그의 **Older**, **All**(전체), **Show more older logs**. `.mari-chat-style-control`도 함께 붙습니다 | `.mari-chat-history-pager` |
 | 에이전트의 스타일 카드처럼 HTML로 된 메시지. **Use widget colors in chat**을 켜도 그 안에서 지정한 글자 색상은 유지됩니다 | `.mari-html-content` |
 
 | 변수 | 제어 대상 |
@@ -339,7 +339,7 @@ Game controls, Session, Volume, Game Assets, 연결된 채팅과 패키지 컨�
 
 설정하지 않은 변수는 위젯 설정과 프리셋을 따릅니다. 내장 스타일을 통해 이 변수를 적용하려면 해당 스위치가 켜져 있어야 합니다. **Use widget shape in chat**이 켜져 있어도 Conversation 메시지는 원래 모양을 유지합니다. 사용자 지정 테마에서 클래스를 직접 지정할 수도 있습니다. 장식 때문에 영역을 잘라 내더라도 포커스 윤곽선, 메뉴와 메시지 내용은 잘리지 않게 하세요.
 
-Conversation 말풍선의 기본 최대 너비는 `32rem`입니다. **Use widget … in chat** 스위치와 관계없이 `--mari-conversation-bubble-max-width`로 바꿀 수 있습니다. 예: `:root { --mari-conversation-bubble-max-width: 100%; }`. 컴퓨터에서는 **Settings → Appearance → Conversation Presentation**의 **Custom bubble width**가 켜져 있을 때 해당 설정이 우선합니다.
+Conversation 말풍선의 기본 최대 너비는 `32rem`입니다. **Use widget … in chat** 스위치와 관계없이 `--mari-conversation-bubble-max-width`로 바꿀 수 있습니다. 예: `:root { --mari-conversation-bubble-max-width: 100%; }`. 컴퓨터에서는 **Settings → Appearance → Conversation presentation**의 **Custom bubble width**가 켜져 있을 때 해당 설정이 우선합니다.
 
 휴대폰에서 점 세 개 메뉴를 열면 둥근 버튼들이 펼쳐집니다. 여닫는 버튼은 `[data-chat-tools-menu-button]`, 펼쳐진 버튼 열은 `[data-chat-tools-menu]`이며, 각 목록 항목의 `data-chat-tools-menu-item`에는 해당 창 ID가 설정됩니다. 도구 버튼은 `.mari-window-bubble.mari-chat-tools-button`을 사용하며 `data-chat-tools-menu-tool`에도 같은 ID가 설정됩니다. 버튼 열에는 창 프레임이 없습니다. 버튼은 둥근 모양을 유지하면서 위젯 색상과 버튼 크기를 따르며, 채팅의 나머지 영역에 적용하는 세 스위치와는 독립적으로 동작합니다.
 

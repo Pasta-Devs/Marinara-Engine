@@ -76,11 +76,11 @@ Voir [Verrouillé après une mise à jour](../REMOTE_ACCESS.md#locked-out-after-
 
 **Safari affiche toujours une ancienne build.** Recharge la page. Si elle a encore l'air ancienne, réinstalle la PWA en suivant les étapes ci-dessus.
 
-**L'application de l'écran d'accueil se ferme ou devient blanche pendant la génération.** Rouvre-la et retourne au chat. Un serveur sain continue de travailler : les réponses du chat et les demandes d'image d'Illustrator continuent sur le serveur, et le chat rouvert s'actualise quand elles se terminent. **Stop** (arrêter) annule toujours la génération dans le chat sélectionné. Si l'écran blanc revient sans cesse, signale-le avec tes Support Diagnostics.
+**L'application de l'écran d'accueil se ferme ou devient blanche pendant la génération.** Rouvre-la et retourne au chat. Un serveur sain continue de travailler : les réponses du chat et les demandes d'image d'Illustrator continuent sur le serveur, et le chat rouvert s'actualise quand elles se terminent. **Stop** (arrêter) annule toujours la génération dans le chat sélectionné. Si l'écran blanc revient sans cesse, signale-le avec tes Support diagnostics.
 
 **Un bandeau rouge annonce que les enregistrements échoueront silencieusement.** C'est un avertissement de confiance réseau émis par le serveur, pas un problème de ton iPhone ou de ton iPad. Le propriétaire du serveur doit faire confiance à ton adresse. Voir [Accès à distance](../REMOTE_ACCESS.md#why-is-my-save-blocked-csrf).
 
-**Les actions privilégiées sont bloquées.** Certaines actions de maintenance demandent le secret d'administration (un second mot de passe) fourni par le propriétaire du serveur. Enregistre-le sur ton iPhone ou ton iPad dans **Settings → Advanced → Admin Access** (Paramètres → Avancé → Accès administrateur). Voir [Accès à distance](../REMOTE_ACCESS.md#admin-access-and-privileged-actions).
+**Les actions privilégiées sont bloquées.** Certaines actions de maintenance demandent le secret d'administration (un second mot de passe) fourni par le propriétaire du serveur. Enregistre-le sur ton iPhone ou ton iPad dans **Settings → Advanced → Server & updates → Admin access** (Paramètres → Avancé → Serveur et mises à jour → Accès administrateur). Voir [Accès à distance](../REMOTE_ACCESS.md#admin-access-and-privileged-actions).
 
 ## Guides associés
 

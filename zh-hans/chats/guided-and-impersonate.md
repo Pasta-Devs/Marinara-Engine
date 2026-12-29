@@ -25,11 +25,11 @@
 
 重新生成时，Marinara 可以用消息框里的文字引导新回复。
 
-1. 打开 **Settings → Advanced → Message Tools**(设置 → 高级 → 消息工具)，开启 **Guide swipes/regens with chat input**(用聊天输入引导备选回复和重新生成)。它默认关闭。
+1. 打开 **Settings → General → Input & editing**(设置 → 常规 → 输入与编辑)，开启 **Use drafts to guide replies**(用草稿引导回复)。它默认关闭。
 2. 在聊天里，往消息框里写下方向说明，但不要发送。
 3. 点击 AI 消息上的 **Regenerate**(重新生成)。输入框里有文字时，按钮的标签是 **Regenerate (guided)**(带引导的重新生成)。
 
-之后方向说明仍会留在输入框里，所以可以调整一下再重新生成一次。如果想让它自动清空，就在 **Settings → General → Input & Editing**(设置 → 常规 → 输入与编辑) 里关闭 **Keep guidance after regenerating**(重新生成后保留引导)。
+之后方向说明仍会留在输入框里，所以可以调整一下再重新生成一次。如果想让它自动清空，就在 **Settings → General → Input & editing**(设置 → 常规 → 输入与编辑) 里关闭 **Keep guidance after regenerating**(重新生成后保留引导)。
 
 如果没有成功：按钮的标签必须是 **Regenerate (guided)**。如果只显示 **Regenerate**，说明设置是关闭的，或者输入框是空的。
 
@@ -44,7 +44,7 @@ Marinara 会把影响过一条回复的方向说明保存下来。
 1. 点击 AI 消息上的 **Stored guidance**(已保存的引导) 图标（一卷卷轴）。
 2. 一个标题为 **Stored guidance** 的窗口会显示这条方向说明。
 
-窗口会标注方向说明的来源：**/guided**、**Guided regenerate**(引导式重新生成) 或 **Game start**(游戏开始，即 Game Mode 的初始设置)。对于 `/guided` 和引导式重新生成产生的方向说明，**Copy /guided**(复制为 /guided) 会复制一条可以直接用的 `/guided` 命令，你可以把它粘贴到另一个聊天里。
+窗口会标注方向说明的来源：**/guided**、**Guided regenerate**(引导式重新生成) 或 **Game start**(游戏开始，即 Game mode 的初始设置)。对于 `/guided` 和引导式重新生成产生的方向说明，**Copy /guided**(复制为 /guided) 会复制一条可以直接用的 `/guided` 命令，你可以把它粘贴到另一个聊天里。
 
 <a id="remove-stored-guidance"></a>
 
@@ -53,7 +53,7 @@ Marinara 会把影响过一条回复的方向说明保存下来。
 1. 点击 AI 消息上的 **Stored guidance** 图标（一卷卷轴）。
 2. 点击 **Remove guidance**(移除引导)。
 
-窗口会关闭。如果是引导式重新生成或 `/guided` 的回复，卷轴图标也会消失。当前查看的回复文字保持不变。下次 **Regenerate** 会生成不带这条方向说明的新备选回复。消息的其他备选回复保留各自的引导。**Game start** 方向说明来自 Game Mode 初始设置，无法移除。
+窗口会关闭。如果是引导式重新生成或 `/guided` 的回复，卷轴图标也会消失。当前查看的回复文字保持不变。下次 **Regenerate** 会生成不带这条方向说明的新备选回复。消息的其他备选回复保留各自的引导。**Game start** 方向说明来自 Game mode 初始设置，无法移除。
 
 <a id="write-your-reply-with-impersonate"></a>
 
@@ -115,12 +115,12 @@ Impersonate 让模型用你的用户角色的口吻写出你的下一条消息�
 | 控件 | 作用 |
 | --- | --- |
 | **结果去向** | **发布** 立即将消息加入聊天。**消息草稿** 将消息写入消息框，供你修改后自行发送。见[先写草稿](#write-a-draft-first)。默认：**发布**。 |
-| **Prompt Template**(提示词模板) | 一段可选的指示，每次执行 impersonate 时都会发出去。留空则使用聊天自己的提示词，或者内置的默认值。它支持 `{{user}}`、`{{persona_description}}` 和 `{{impersonate_direction}}`，这些占位符会被 Marinara 替换成真实文字。选择 **Built-in default**(内置默认值) 可以查看默认文本，**Copy built-in default to edit**(复制内置默认值以编辑) 会以它为起点新建一份副本，**Save as**(另存为) 会保存一个命名模板，**Delete template**(删除模板) 会删掉一个模板。 |
+| **Prompt template**(提示词模板) | 一段可选的指示，每次执行 impersonate 时都会发出去。留空则使用聊天自己的提示词，或者内置的默认值。它支持 `{{user}}`、`{{persona_description}}` 和 `{{impersonate_direction}}`，这些占位符会被 Marinara 替换成真实文字。选择 **Built-in default**(内置默认值) 可以查看默认文本，**Copy built-in default to edit**(复制内置默认值以编辑) 会以它为起点新建一份副本，**Save as**(另存为) 会保存一个命名模板，**Delete template**(删除模板) 会删掉一个模板。 |
 | **Preset**(预设) | 只用于 impersonate 回复的提示词预设。默认：**Use chat default**(使用聊天默认值)。见[预设](../prompts/presets.md)。 |
 | **Connection**(连接) | 用于 impersonate 回复的模型，比如更便宜或更快的模型。默认：**Use chat default**。也可以选 **Random**(随机)。见[连接 AI 服务商](../connections/connecting-to-a-provider.md)。 |
 | **跳过智能体** | 代写时跳过智能体（追踪器、世界书路由等辅助程序），让生成更快，也避免改变世界状态。默认关闭。草稿始终跳过它们。见[智能体](../agents/agents-overview.md)。 |
-| **Send Public Faces**(发送公开形象) | 在 Roleplay 聊天中，填写了 **Public Face** 的角色在 Impersonate 提示词中只显示名字和公开形象，让回复只依据你的用户角色可能知道的信息。公开形象替代卡片发送的其他所有内容：Description、Personality、Backstory、Appearance、Scenario、System Prompt、示例对话、RPG 属性、Post-History Instructions 和 Depth Prompt。Public Face 为空的角色仍会发送完整角色卡。放在 Impersonate 预设或提示词模板里的宏（如 `{{description}}`）仍会发送各自指定的内容。聊天的 **Send Public Face** 开关在这里不起作用，所以你自己的用户角色会完整发送。**Regenerate** 保留写这条消息时使用的设置。默认关闭。见[性格与故事](../characters/creating-and-editing-characters.md#personality--story)。 |
-| **Use CYOA as direction**(把 CYOA 选项当作方向说明) | 点击一个 CYOA(自选冒险) 选项时，把它当作 impersonate 的方向说明，而不是直接发出去。默认关闭。如果在 **Settings → General → Input & Editing** 里开启了 **Add CYOA choices to draft**(把 CYOA 选项加入草稿)，点击只会把文字加进你的消息框，这个设置也就不起作用。 |
+| **Send public faces**(发送公开形象) | 在 Roleplay 聊天中，填写了 **Public face** 的角色在 Impersonate 提示词中只显示名字和公开形象，让回复只依据你的用户角色可能知道的信息。公开形象替代卡片发送的其他所有内容：Description、Personality、Backstory、Appearance、Scenario、System prompt、示例对话、RPG 属性、Post-history instructions 和 Depth prompt。Public face 为空的角色仍会发送完整角色卡。放在 Impersonate 预设或提示词模板里的宏（如 `{{description}}`）仍会发送各自指定的内容。聊天的 **Send public face** 开关在这里不起作用，所以你自己的用户角色会完整发送。**Regenerate** 保留写这条消息时使用的设置。默认关闭。见[性格与故事](../characters/creating-and-editing-characters.md#personality--story)。 |
+| **Use CYOA as direction**(把 CYOA 选项当作方向说明) | 点击一个 CYOA(自选冒险) 选项时，把它当作 impersonate 的方向说明，而不是直接发出去。默认关闭。如果在 **Settings → General → Input & editing** 里开启了 **Add CYOA choices to draft**(把 CYOA 选项加入草稿)，点击只会把文字加进你的消息框，这个设置也就不起作用。 |
 
 ### 为单个聊天设置提示词
 
@@ -137,7 +137,7 @@ Impersonate 让模型用你的用户角色的口吻写出你的下一条消息�
 
 Quick replies 会加上几个一键使用的 **Send** 替代操作，让你不用输入斜杠命令。
 
-1. 打开 **Settings → General → Input & Editing**。
+1. 打开 **Settings → General → Input & editing**。
 2. 开启 **Quick replies**。它默认关闭。
 3. 展开它，挑选要显示哪些操作。开启后，三个操作默认都是开启的。
 
@@ -153,7 +153,7 @@ Quick replies 会加上几个一键使用的 **Send** 替代操作，让你不�
 
 自定义快捷回复是自己添加的按钮，用来发送固定文本：一条消息、`{{random}}` 这样的宏，或 `/continue` 这样的斜杠命令。
 
-1. 打开 **Settings → General → Input & Editing**，开启 **Quick replies**。
+1. 打开 **Settings → General → Input & editing**，开启 **Quick replies**。
 2. 在 **Custom quick replies**(自定义快捷回复) 下点击 **Add**(添加)。
 3. 在 **Button label**(按钮标签) 里输入按钮名称。
 4. 在下面的文本框（**Message, macro, or /slash command to send**(要发送的消息、宏或 /斜杠命令)）里输入它要发送的内容。

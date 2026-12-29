@@ -20,19 +20,19 @@ La plupart du temps, lie le lorebook. Ne l'intègre que si tu comptes partager l
 L'éditeur de personnage comme l'éditeur de persona ont une section **Lorebook**, dans le groupe **Leur univers**.
 
 1. Ouvre un personnage ou un persona en édition.
-2. Ouvre la section **Lorebook**. La partie **Lorebooks** a deux boutons, **New** (nouveau) et **Assign Lorebook** (assigner un lorebook).
+2. Ouvre la section **Lorebook**. La partie **Lorebooks** a deux boutons, **New** (nouveau) et **Assign lorebook** (assigner un lorebook).
 
-**New** crée un lorebook déjà lié à ce personnage ou à ce persona, avec sa catégorie réglée sur **Character**. **Assign Lorebook** lie un lorebook que tu as déjà.
+**New** crée un lorebook déjà lié à ce personnage ou à ce persona, avec sa catégorie réglée sur **Character**. **Assign lorebook** lie un lorebook que tu as déjà.
 
 ## Assigner un lorebook existant
 
 Avant de commencer : le sélecteur n'affiche que les lorebooks dont le champ **Category** (catégorie) vaut **Character**, y compris pour les personas. S'il manque un lorebook, ouvre-le, règle **Category** sur **Character** dans l'onglet **Overview** (vue d'ensemble), puis réessaie.
 
-1. Dans la section **Lorebook**, clique sur **Assign Lorebook**.
+1. Dans la section **Lorebook**, clique sur **Assign lorebook**.
 2. Tape une partie du nom dans le champ de recherche.
 3. Clique sur le lorebook. Une coche apparaît.
 4. Laisse **Scope** (portée) sur **All chats with** suivi du nom, ou change-le (voir plus bas).
-5. Clique sur **Assign** (assigner).
+5. Clique sur **Assign lorebook** (assigner).
 
 Le lorebook apparaît maintenant dans la liste des lorebooks assignés. Utilise le bouton **Scope** de sa ligne pour changer la portée, et l'icône de corbeille pour supprimer le lien. Clique sur le nom pour ouvrir le lorebook.
 
@@ -48,7 +48,7 @@ Un lorebook global ne peut pas être lié en plus. Voir [Vue d'ensemble des lore
 | **Disabled for all chats** | Le lien reste, mais le lorebook ne s'active jamais. Sers-t'en pour le mettre en pause. |
 | **Specific chats** | Seulement les chats que tu coches dans la liste. Coche-en au moins un pour pouvoir enregistrer. |
 
-Pour changer la portée plus tard, clique sur **Scope** dans la ligne, ajuste-la et clique de nouveau sur **Assign**.
+Pour changer la portée plus tard, clique sur **Scope** dans la ligne, ajuste-la et clique de nouveau sur **Assign lorebook**.
 
 ## Intégrer un lorebook dans une fiche de personnage
 
@@ -67,18 +67,18 @@ Après avoir modifié le lorebook lié, clique sur **Refresh** (actualiser) sur 
 
 Quand une fiche a un lorebook intégré, ces contrôles apparaissent sous la liste des lorebooks assignés, avec la liste de ses entrées en lecture seule.
 
-- **Import Embedded Lorebook** (importer le lorebook intégré) transforme les entrées de la fiche en un lorebook normal dans ta bibliothèque, relié au personnage. Dès qu'une copie liée existe, le bouton affiche **Reimport Embedded Lorebook**.
-- **Edit Embedded Lorebook** (modifier le lorebook intégré) ouvre ce lorebook lié. Tes modifications se répercutent dans la copie de la fiche.
+- **Import embedded lorebook** (importer le lorebook intégré) transforme les entrées de la fiche en un lorebook normal dans ta bibliothèque, relié au personnage. Dès qu'une copie liée existe, le bouton affiche **Reimport embedded lorebook**.
+- **Edit embedded lorebook** (modifier le lorebook intégré) ouvre ce lorebook lié. Tes modifications se répercutent dans la copie de la fiche.
 - **Remove from card** (retirer de la fiche) supprime la copie intégrée. Un lorebook lié séparément n'est pas touché.
 
 Beaucoup de fiches importées depuis d'autres outils arrivent avec un lorebook intégré. Tu peux créer le lorebook lié lors de l'import de la fiche (voir [Fiches avec un lorebook intégré](../characters/import-export.md#cards-with-a-built-in-lorebook)), ou plus tard avec **Importer le lorebook intégré**.
 
-## La section Lorebooks des Chat Settings
+## La section Lorebooks des Chat settings
 
 Chaque chat a ses propres contrôles de lorebooks.
 
 1. Ouvre un chat.
-2. Ouvre **Chat Settings** (réglages du chat).
+2. Ouvre **Chat settings** (réglages du chat).
 3. Repère la section **Lorebooks**. Un badge indique combien de lorebooks sont actifs.
 
 Chaque lorebook actif porte un badge qui indique pourquoi il est activé.
@@ -92,14 +92,14 @@ Chaque lorebook actif porte un badge qui indique pourquoi il est activé.
 
 Tu peux changer ce qui est actif pour ce chat uniquement.
 
-- **Add Lorebook** (ajouter un lorebook) ajoute un lorebook à ce chat. Il porte le badge **Chat**.
+- **Add lorebook** (ajouter un lorebook) ajoute un lorebook à ce chat. Il porte le badge **Chat**.
 - L'icône de corbeille (**Remove from chat**, retirer du chat) retire un lorebook que tu as ajouté.
 - L'icône d'œil barré (**Disable in this chat**, désactiver dans ce chat) masque ici un lorebook automatique sans supprimer son lien. Il affiche alors un nom barré et un badge **Disabled**.
 - L'icône d'œil (**Enable in this chat**, activer dans ce chat) le réactive.
 
 Pour activer ou désactiver des entrées individuelles dans un chat, clique sur l'icône de crayon (**Modifier les entrées du lorebook**) à côté d'un lorebook. L'interrupteur de chaque entrée ne change que ce chat. Les autres modifications faites ici changent le lorebook lui-même.
 
-### Lorebook Token Budget
+### Lorebook token budget
 
 La section contient aussi le **Budget de tokens des lorebooks** du chat, la quantité maximale de texte de lorebook que ce chat peut ajouter. Voir [Définir le budget de tokens des lorebooks du chat](token-budgets.md#set-the-chats-lorebook-token-budget).
 
@@ -109,4 +109,4 @@ La section contient aussi le **Budget de tokens des lorebooks** du chat, la quan
 - [Budgets de tokens et récursivité des lorebooks](token-budgets.md)
 - [Importer et exporter des lorebooks](import-export.md)
 - [Créer et modifier des personnages](../characters/creating-and-editing-characters.md)
-- [Vue d'ensemble des Chat Settings](../chats/chat-settings.md)
+- [Vue d'ensemble des Chat settings](../chats/chat-settings.md)

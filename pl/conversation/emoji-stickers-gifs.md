@@ -1,17 +1,16 @@
 # Własne emoji, naklejki i GIF-y
 
-Wgraj własne emoji i naklejki, szukaj GIF-ów i kontroluj, których własnych emoji i naklejek może używać postać w swoich odpowiedziach. Te narzędzia działają tylko w trybie Conversation. Tryby Roleplay i Game Mode mają zwykły wybór emoji.
+Wgraj własne emoji i naklejki, szukaj GIF-ów i kontroluj, których własnych emoji i naklejek może używać postać w swoich odpowiedziach. Te narzędzia działają tylko w trybie Conversation. Tryby Roleplay i Game mode mają zwykły wybór emoji.
 
 ## Gdzie znaleźć te narzędzia
 
-W czacie Conversation kliknij okrągły przycisk z uśmiechniętą buźką **Emoji, GIFs & stickers** obok pola wiadomości. Nad nim otwiera się panel (na telefonie jest to arkusz nad klawiaturą). Ma zakładki:
+W czacie Conversation kliknij okrągły przycisk z uśmiechniętą buźką **Emoji, GIFs, stickers & tools** obok pola wiadomości. Nad nim otwiera się panel (na telefonie jest to arkusz nad klawiaturą). Ma zakładki:
 
 - **Emoji**: standardowa siatka emoji oraz zakładka z gwiazdką **Custom emojis** dla wgranych obrazów.
-- **GIFs**: wyszukiwarka GIF-ów na żywo.
+- **GIFs**: wyszukiwarka GIF-ów na żywo. Nie ma jej, gdy Marinara działa w aplikacji mobilnej na samym telefonie.
 - **Kaomoji**: buźki z tekstu, takie jak `(^_^)`.
 - **Stickers**: wgrane naklejki.
-
-Zakładka **Tools** pokazuje się też wtedy, gdy włączone są inne narzędzia wprowadzania.
+- **Tools**: **Translate draft** (przetłumacz szkic) oraz twoje szybkie odpowiedzi, gdy są włączone.
 
 ## Wgraj własne emoji
 
@@ -63,7 +62,7 @@ Aby wysłać naklejkę, kliknij jej kafelek. Okno **Send sticker** oferuje:
 
 Zakładka **GIFs** przeszukuje Giphy, internetową bibliotekę GIF-ów. Wpisz hasło w polu wyszukiwania albo przeglądaj listę popularnych, a potem kliknij GIF, aby go wysłać.
 
-Zanim zaczniesz: wyszukiwanie GIF-ów wymaga darmowego klucza API Giphy. Klucz to tajny kod, dzięki któremu usługa Giphy zna twoją aplikację. Bez niego zakładka pokazuje kartę konfiguracji. Ustawienie go oznacza edycję pliku `.env`, czyli zwykłego pliku ustawień tekstowych aplikacji Marinara Engine. Leży on w folderze projektu aplikacji albo w `/app/data/.env` w Dockerze (zobacz [Edycja pliku .env](../CONFIGURATION.md#edit-the-env-file)).
+Zanim zaczniesz: wyszukiwanie GIF-ów wymaga darmowego klucza API Giphy. Klucz to tajny kod, dzięki któremu usługa Giphy zna twoją aplikację. Bez niego zakładka pokazuje kartę konfiguracji. Ustawienie go oznacza edycję pliku `.env`, czyli zwykłego pliku ustawień tekstowych aplikacji Marinara Engine. Jego położenie zależy od sposobu instalacji aplikacji (zobacz [Edycja pliku .env](../CONFIGURATION.md#edit-the-env-file)).
 
 1. Otwórz panel deweloperski Giphy pod adresem `https://developers.giphy.com/dashboard/`.
 2. Utwórz klucz API dla aplikacji internetowej i skopiuj go.
@@ -74,7 +73,7 @@ Zanim zaczniesz: wyszukiwanie GIF-ów wymaga darmowego klucza API Giphy. Klucz t
    GIPHY_API_KEY=your_key_here
    ```
 
-5. Uruchom aplikację Marinara Engine ponownie. To znaczy: zatrzymaj ją i uruchom tak, jak zwykle ją uruchamiasz (zobacz [Instalacja aplikacji Marinara Engine](../INSTALLATION.md)).
+5. Otwórz ponownie zakładkę **GIFs**. Aplikacja Marinara Engine odczyta klucz bez ponownego uruchamiania. Jeśli nadal widzisz kartę konfiguracji, odczekaj 30 sekund i otwórz zakładkę jeszcze raz. Jeśli karta nie zniknie, uruchom aplikację ponownie.
 
 Wyniki GIF-ów używają dojrzałej klasyfikacji Giphy. Nie możesz jej zmienić w aplikacji, więc wyniki mogą zawierać GIF-y dla dorosłych. Nie ma źródła GIF-ów tylko bezpiecznych.
 
@@ -84,11 +83,11 @@ Wyniki GIF-ów używają dojrzałej klasyfikacji Giphy. Nie możesz jej zmienić
 
 Każdy obraz w galerii postaci lub galerii persony może stać się emoji albo naklejką. Działa to w czatach, które obejmują tę postać lub personę.
 
-1. Otwórz **Character Editor** (edytor postaci) albo **Persona Editor** (edytor persony).
+1. Otwórz **Character editor** (edytor postaci) albo **Persona editor** (edytor persony).
 2. Otwórz sekcję **Obrazy**, przejdź do **Galeria**, a potem otwórz **Obrazy**.
 3. Najedź na obraz i kliknij przycisk tagu w jego lewym górnym rogu.
 4. Wybierz **Make emoji** lub **Make sticker**.
-5. W oknie **Custom Emoji** lub **Custom Sticker** wpisz nazwę.
+5. W oknie **Custom emoji** lub **Custom sticker** wpisz nazwę.
 
 Przycisk tagu pokazuje teraz tę nazwę. Obowiązują te same limity rozmiaru, a obraz, który jest zbyt duży, pokazuje czerwony błąd. Aby zmienić to później, kliknij przycisk tagu ponownie, aby zobaczyć **Rename**, opcję przełączenia, taką jak **Switch to sticker**, albo opcję usunięcia, taką jak **Remove emoji**. Obraz nadal pozostaje zwykłym obrazem w galerii.
 

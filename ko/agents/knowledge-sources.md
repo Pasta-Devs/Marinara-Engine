@@ -24,15 +24,14 @@
 
 ## 채팅에 Knowledge 에이전트 추가하기
 
-시작하기 전에: **Agent Organizer**에서 에이전트를 설치하세요. [에이전트: 채팅을 도와주는 AI](agents-overview.md)를 참고하세요.
+시작하기 전에: **Agent organizer**에서 에이전트를 설치하세요. [에이전트: 채팅을 도와주는 AI](agents-overview.md)를 참고하세요.
 
-1. Roleplay 채팅에서 **Chat Settings**(채팅 설정)를 여세요.
-2. **Agents**(에이전트) 섹션을 찾아 **Enable Agents**(에이전트 활성화)를 켜세요.
-3. **Add agent**(에이전트 추가)를 클릭하세요.
-4. **Writer Agents**(작성 에이전트) 그룹을 열고 **Knowledge Retrieval** 또는 **Knowledge Router**를 고르세요.
-5. 설정 창에서 소스를 고르세요(아래 참고).
+1. Roleplay 채팅에서 **Chat settings**(채팅 설정)를 여세요.
+2. **Agents**(에이전트) 섹션을 찾아 **Enable agents**(에이전트 활성화)를 켜세요.
+3. **Writer agents**(작성 에이전트) 그룹을 열고 **Knowledge Retrieval** 또는 **Knowledge Router**를 클릭하세요.
+4. 설정 창에서 소스를 고른 다음(아래 참고) **Add agent**(에이전트 추가)를 클릭하세요.
 
-그러면 **Agents**에 에이전트의 설정 카드가 나타나고, 새 턴마다 에이전트가 실행됩니다. Knowledge Retrieval이 작업하는 동안 진행 표시에 **Retrieving knowledge...**가 나타날 수 있습니다.
+그러면 **Agents**에 에이전트의 설정 카드가 나타나고, 새 턴마다 에이전트가 실행됩니다. Knowledge Retrieval이 작업하는 동안 진행 표시에 **Retrieving knowledge…**가 나타날 수 있습니다.
 
 > **참고:** 이 에이전트들은 새 턴에서만 실행됩니다. 답변을 재생성할 때는 다시 실행되지 않습니다.
 
@@ -43,7 +42,7 @@
 두 에이전트는 같은 소스 컨트롤을 사용합니다.
 
 - **Use chat-active lorebooks**(채팅 활성 로어북 사용)는 기본으로 켜져 있습니다. 에이전트 편집기에서는 같은 토글을 **Use this chat's active lorebooks**(이 채팅의 활성 로어북 사용)라고 부릅니다. 이 토글이 켜져 있고 고정 로어북을 하나도 고르지 않으면, 에이전트는 현재 채팅에서 활성화된 로어북을 읽습니다.
-- **Fixed source override**(고정 소스 설정)는 에이전트가 고른 로어북만 읽도록 고정합니다. 설정 창에서는 같은 항목이 **Fixed Source Lorebooks**(고정 소스 로어북)로 표시됩니다. 고정 선택은 이 에이전트를 쓰는 모든 채팅에서 채팅 활성 로어북보다 항상 우선합니다.
+- **Fixed source override**(고정 소스 설정)는 에이전트가 고른 로어북만 읽도록 고정합니다. 설정 창에서는 같은 항목이 **Fixed source lorebooks**(고정 소스 로어북)로 표시됩니다. 고정 선택은 이 에이전트를 쓰는 모든 채팅에서 채팅 활성 로어북보다 항상 우선합니다.
 
 에이전트 하나가 항상 같은 참고용 로어북을 읽어야 한다면 고정 소스를 쓰세요. 채팅이 쓰는 로어북을 그대로 따르게 하려면 토글을 켜 두고 고정 선택은 비워 두세요.
 

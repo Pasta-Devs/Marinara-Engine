@@ -2,7 +2,7 @@
 
 ConversationのチャットをRoleplayやGameのチャットにリンクして、両者でコンテキストを共有します。Roleplayとリンクする場合は、Conversationをどう使うかを選べます。キャラクターの外側(OOC)から物語について話す場にするか、物語の中でキャラクターとやり取りするテキストメッセージにするかです。
 
-**Chat Settings**(チャット設定)の**Connected Chats**(接続チャット)セクションには、2つの別々の機能があります。**Connected Chats**のリンクは1対1で、手動で設定します。**Cross-Chat Awareness**(チャット間の状況把握)はリンクを必要とせず、キャラクターが自分の他のConversationチャットを覚えていられるようにします。[Cross-Chat Awareness](#cross-chat-awareness)を参照してください。
+**Chat settings**(チャット設定)の**Connected chats**(接続チャット)セクションには、2つの別々の機能があります。**Connected chats**のリンクは1対1で、手動で設定します。**Cross-chat awareness**(チャット間の状況把握)はリンクを必要とせず、キャラクターが自分の他のConversationチャットを覚えていられるようにします。[Cross-chat awareness](#cross-chat-awareness)を参照してください。
 
 ## リンクの仕組み
 
@@ -15,26 +15,26 @@ ConversationのチャットをRoleplayやGameのチャットにリンクして�
 
 始める前に: 両方のチャットを用意しておいてください。[チャット一覧の管理](managing-chats.md)を参照してください。
 
-1. Conversationのチャットを開き、**Chat Settings**(チャット設定)を開きます。[Chat Settingsの概要](chat-settings.md)を参照してください。
-2. **Connected Chats**(接続チャット)セクションを開きます。
-3. **Link to Roleplay or Game**(RoleplayまたはGameにリンク)をクリックします。
+1. Conversationのチャットを開き、**Chat settings**(チャット設定)を開きます。[Chat settingsの概要](chat-settings.md)を参照してください。
+2. **Connected chats**(接続チャット)セクションを開きます。
+3. **Link to roleplay or game**(RoleplayまたはGameにリンク)をクリックします。
 4. 選択画面でチャットを検索し、クリックします。
 
 セクションに、リンクしたチャットの名前とモードが、小さなリンク解除ボタンとともに表示されます。名前をクリックすると、そのチャットが開きます。Roleplayの場合は、[Conversationをどう使うか](#out-of-character-or-part-of-the-story)も尋ねられます。
 
 うまくいかなかった場合: 選択画面に出てくるのは、まだリンクされていないチャットだけです。先にもう一方のチャットのリンクを解除してください。
 
-RoleplayまたはGameのチャットから始める場合は、そのチャットの**Chat Settings → Connected Chats**を開いて**Link to Conversation**(Conversationにリンク)をクリックし、Conversationを選びます。
+RoleplayまたはGameのチャットから始める場合は、そのチャットの**Chat settings → Connected chats**を開いて**Link to conversation**(Conversationにリンク)をクリックし、Conversationを選びます。
 
 ### リンクを解除する
 
-**Chat Settings → Connected Chats**(チャット設定 → 接続チャット)を開き、リンク解除ボタン(ラベルは**Disconnect**)をクリックします。そのリンクに紐づいた未反映の影響と保存済みのメモも、あわせて消えます。チャットを削除した場合も、リンクは解除されます。
+**Chat settings → Connected chats**(チャット設定 → 接続チャット)を開き、リンク解除ボタン(ラベルは**Disconnect**)をクリックします。そのリンクに紐づいた未反映の影響と保存済みのメモも、あわせて消えます。チャットを削除した場合も、リンクは解除されます。
 
 <a id="out-of-character-or-part-of-the-story"></a>
 
 ## キャラクターの外側か、物語の一部か
 
-リンクしたチャットの下で、**Connected Chats**(接続チャット)は**The Conversation is**(Conversationの位置づけ)を尋ねます。この選択は両方のチャットの設定で共通なので、どちらからでも変更できます。
+リンクしたチャットの下で、**Connected chats**(接続チャット)は**The Conversation is**(Conversationの位置づけ)を尋ねます。この選択は両方のチャットの設定で共通なので、どちらからでも変更できます。
 
 - **Out of character**(キャラクターの外側): 物語の外側からRoleplayについて話します。物語とConversationは分かれたままで、そこに書いた内容は物語の一部にならず、自分とキャラクターのテキストメッセージはプライベートチャットに送られます。新しいリンクは、この状態で始まります。
 - **Part of the story**(物語の一部): 自分とキャラクターが、Roleplayの中でConversationを使ってテキストメッセージをやり取りします。[リンクが物語の一部になるとき](#when-the-link-is-part-of-the-story)を参照してください。
@@ -52,7 +52,7 @@ RoleplayまたはGameのチャットから始める場合は、そのチャッ�
 
 ## 一緒に過ごした時間
 
-**Time together**(一緒に過ごした時間)は、RoleplayまたはGameにリンクしたConversationの**Connected Chats**(接続済みチャット)セクションにあるトグルです。Roleplayが開いたプライベートチャットにも表示され、その場合はそのRoleplayで過ごした時間を数えます。デフォルトはオフです。
+**Time together**(一緒に過ごした時間)は、RoleplayまたはGameにリンクしたConversationの**Connected chats**(接続済みチャット)セクションにあるトグルです。Roleplayが開いたプライベートチャットにも表示され、その場合はそのRoleplayで過ごした時間を数えます。デフォルトはオフです。
 
 オンにすると、リンク先のチャットでキャラクターと過ごした時間が、Conversationでもそのキャラクターと過ごした時間として数えられます。
 
@@ -82,17 +82,17 @@ Roleplayが開いたプライベートチャット([物語からキャラクタ�
 
 ## 相手のチャットが知っていること
 
-リンクしたConversationや、Roleplayから開いたプライベートチャットは、返信のたびにRoleplayの直近20件のメッセージを読みます。読むのは出来事の形です。ナレーターのテキスト(ナレーターが送ったテキストメッセージを含みます)と、カードに当たる「Ylli texted Raven privately」のような行です。物語のナレーションは、こうしたすべてのチャットに届きます。テキストメッセージ、その返信、伝えられた内容が届くのは、そのチャットのキャラクターの誰かが送った、または受け取ったチャットだけです。そのため、Ravenに送ったプライベートなテキストメッセージが、Ravenのいないグループチャットに現れることはありません。**Peek Prompt**には、返信が受け取るのと同じテキストが表示されます。
+リンクしたConversationや、Roleplayから開いたプライベートチャットは、返信のたびにRoleplayの直近20件のメッセージを読みます。読むのは出来事の形です。ナレーターのテキスト(ナレーターが送ったテキストメッセージを含みます)と、カードに当たる「Ylli texted Raven privately」のような行です。物語のナレーションは、こうしたすべてのチャットに届きます。テキストメッセージ、その返信、伝えられた内容が届くのは、そのチャットのキャラクターの誰かが送った、または受け取ったチャットだけです。そのため、Ravenに送ったプライベートなテキストメッセージが、Ravenのいないグループチャットに現れることはありません。**Peek prompt**には、返信が受け取るのと同じテキストが表示されます。
 
 <a id="story-details"></a>
 
 ### 物語の詳細
 
-**Story details**(物語の詳細)は、リンクした両方のチャットと、Roleplayが開いたプライベートチャットの**Connected Chats**セクションにあるトグルです。デフォルトはオンです。オンの間、Conversationは常に次の情報を受け取ります。
+**Story details**(物語の詳細)は、リンクした両方のチャットと、Roleplayが開いたプライベートチャットの**Connected chats**セクションにあるトグルです。デフォルトはオンです。オンの間、Conversationは常に次の情報を受け取ります。
 
 - **シーン**: RoleplayのWorld Stateトラッカーにある場所、時刻、日付、天気です。
 - **キャラクター**: Roleplayの[Character Tracker](../agents/built-in-agents.md#character-tracker)が最後に保存した気分と服装、現在のシーンにいるかどうか、どこにいるかです。今のシーンにいない場合は、物語に最後に登場した場所と時刻が示されます。
-- **考えと目標**: 1対1のチャットと、キャラクターが1人ずつ返信するグループ(**Individual**)では、各キャラクターに自分の分だけが渡ります。**Merged**のグループでは全員分の返信をまとめて書くため、全員の考えと目標が名前付きで渡ります。自分が送ったメッセージを再生成するときは、誰の考えも目標もプロンプトに入りません。
+- **考えと目標**: 1対1のチャットと、キャラクターが1人ずつ返信するグループ(**Individual**)では、各キャラクターに自分の分だけが渡ります。**Grouped**(まとめる)のグループでは全員分の返信をまとめて書くため、全員の考えと目標が名前付きで渡ります。自分が送ったメッセージを再生成するときは、誰の考えも目標もプロンプトに入りません。
 
 物語の外でやり取りするConversationでは、どれも物語の中の情報だと明記されます。キャラクターは、自分が演じる人物が物語の中で何を着て、どう感じ、何を考えているかを知っています。
 
@@ -102,11 +102,11 @@ Roleplayが開いたプライベートチャット([物語からキャラクタ�
 
 Conversationでトラッカーは動作せず、追加のリクエストも発生しません。トラッカーカードで非表示にしたフィールドや、Character Trackerの設定でオフにしたフィールドは共有されません。RoleplayでCharacter Trackerがオフなら、Conversationが受け取るのはシーンの情報だけです。Gameとのリンクにはこのトグルはありません。
 
-### Cross-Chat Awareness
+### Cross-chat awareness
 
-リンクがなくても、Conversationはキャラクターのほかのチャットについて知ることができます。**Cross-Chat Awareness**(チャット間の状況把握)は、Conversationの**Connected Chats**(接続チャット)セクションにあるトグルです。説明文は「Characters know what happens in their other chats」です。同じキャラクターが複数のConversationチャットに登場している場合、そのキャラクターは他のチャットでの出来事を覚えていて、話題にできます。Marinaraは、同じユーザーではなく同じキャラクターを基準にして、こうしたチャットを結び付けます。デフォルトでオンです。
+リンクがなくても、Conversationはキャラクターのほかのチャットについて知ることができます。**Cross-chat awareness**(チャット間の状況把握)は、Conversationの**Connected chats**(接続チャット)セクションにあるトグルです。説明文は「Characters know what happens in their other chats」です。同じキャラクターが複数のConversationチャットに登場している場合、そのキャラクターは他のチャットでの出来事を覚えていて、話題にできます。Marinaraは、同じユーザーではなく同じキャラクターを基準にして、こうしたチャットを結び付けます。デフォルトでオンです。
 
-プロンプト内の、ほかのチャットからの各行には、誰が話したかが書かれます。Mergedのグループチャットの返信は、キャラクターごとに1行へ分けられます。Roleplayからの**From**カードは、物語が語った内容として読まれ、返信が`[influence]`で伝えた内容は、伝えられたものとして読まれます。キャラクターから隠されたメッセージは、そのキャラクターの他のチャットでも隠されたままです。
+プロンプト内の、ほかのチャットからの各行には、誰が話したかが書かれます。**Grouped**のグループチャットの返信は、キャラクターごとに1行へ分けられます。Roleplayからの**From**カードは、物語が語った内容として読まれ、返信が`[influence]`で伝えた内容は、伝えられたものとして読まれます。キャラクターから隠されたメッセージは、そのキャラクターの他のチャットでも隠されたままです。
 
 <a id="passing-information-across-the-link"></a>
 
@@ -120,9 +120,9 @@ Conversationでトラッカーは動作せず、追加のリクエストも発�
 | `[note]` | Conversationから、またはプライベートチャットから物語チャットへ、持続する事実を保存します。消すまでは毎ターン、物語チャットのプロンプトに残ります。 |
 | `<ooc>` | Roleplayのキャラクターが物語からいったん抜け出し、リンク先のConversationに返事できるようにします。Marinaraはそのテキストをそこに投稿します。 |
 
-### Conversation Notes
+### Conversation notes
 
-保存された`[note]`の事実は、物語チャットの**Chat Settings**(チャット設定)にある**Conversation Notes**(Conversationのメモ)セクションに表示されます。メモごとに削除ボタンがあります。**Clear all notes**は、確認したうえですべてのメモを削除します。この操作は元に戻せません。メモがないときは、`[note]`で保存したメモがここに表示される、という案内が出ます。
+保存された`[note]`の事実は、物語チャットの**Chat settings**(チャット設定)にある**Conversation notes**(Conversationのメモ)セクションに表示されます。メモごとに削除ボタンがあります。**Clear all notes**は、確認したうえですべてのメモを削除します。この操作は元に戻せません。メモがないときは、`[note]`で保存したメモがここに表示される、という案内が出ます。
 
 <a id="texts-join-the-story"></a>
 
@@ -152,7 +152,7 @@ Conversationでトラッカーは動作せず、追加のリクエストも発�
 - テキストメッセージを送ったRoleplayにある**You texted Raven**: 物語から**Text a character**または`/dm`で送ったテキストメッセージです。プライベートチャットなら**privately**と表示され、そうでなければ送った先のチャットの名前が表示されます。
 - テキストメッセージの後のRoleplayにある**Text from Raven**: それに対するRavenの最初の返信で、タイトルは同じ付け方です。その返信を再生成すると、カードが更新されます。
 - Conversationのそのテキストメッセージの上にある**Texted from**とRoleplayの名前: 送信元です。**Open chat**で戻れます。
-- ナレーターの最後の返信の直後のRoleplayにある**From your texts with Raven**: Conversationから渡された内容です。Mergedのグループチャットでは、返信したキャラクターの代わりにそのチャットの名前が表示されます。Conversationが情報を伝えるとすぐにカードが表示されます。次のRoleplayの返信はこれを使います。
+- ナレーターの最後の返信の直後のRoleplayにある**From your texts with Raven**: Conversationから渡された内容です。**Grouped**のグループチャットでは、返信したキャラクターの代わりにそのチャットの名前が表示されます。Conversationが情報を伝えるとすぐにカードが表示されます。次のRoleplayの返信はこれを使います。
 - Roleplayで自分のメッセージの上にある**Texts with Raven**: そのチャットの新しいテキストメッセージです。[テキストメッセージが物語に加わる](#texts-join-the-story)を参照してください。
 
 <a id="text-a-character-from-the-story"></a>
@@ -186,11 +186,11 @@ Roleplayを離れずにキャラクターへテキストメッセージを送る
 
 リンクがあると、両方のチャットに**Connected chat**(接続したチャット)ボタン(二重矢印のアイコン)が表示されます。コンピューターでは最初は右上にあり、ドラッグして動かせます。スマートフォンでは、3点アイコンの**Chat tools**(チャットツール)メニューを開いて**Connected chat**を開き、**Switch to**と相手のチャット名を選びます。
 
-この操作をChat Settingsの中に置いておくには、**Put back in Chat Settings**(Chat Settingsに戻す)を選びます。すると、独立した**Connected chat**セクションとして表示されます。そのセクションの切り離しボタンで、再び別のウィンドウにできます。
+この操作をChat settingsの中に置いておくには、**Put back in Chat settings**(Chat settingsに戻す)を選びます。すると、独立した**Connected chat**セクションとして表示されます。そのセクションの切り離しボタンで、再び別のウィンドウにできます。
 
 ## このセクションにあるその他の設定
 
-- **Discord Mirror**(Discordミラー): `https://discord.com/api/webhooks/`で始まるプレースホルダーがある欄です。Webhook URLを貼り付けると、チャットのメッセージをDiscordのチャンネルにミラーできます。[Discordメッセージミラー](../integrations/discord-mirror.md)を参照してください。
+- **Discord mirror**(Discordミラー): `https://discord.com/api/webhooks/`で始まるプレースホルダーがある欄です。Webhook URLを貼り付けると、チャットのメッセージをDiscordのチャンネルにミラーできます。[Discordメッセージミラー](../integrations/discord-mirror.md)を参照してください。
 - **Allow Noodle references**(Noodleからの参照を許可): Noodleのタイムラインが、このチャットの最近のメッセージを取り込めるようにします。デフォルトはオフで、Noodleがインストールされているときだけ表示されます。
 - **Allow character DMs**(キャラクターからのDMを許可、Roleplay): Roleplayのキャラクターが物語の中から、新しいConversationのダイレクトメッセージを開いて話しかけてこられるようにします。デフォルトはオフで、リンクがなくても動作します。Roleplayが、物語の一部になっているConversationにリンクされていて、そのキャラクターがConversationに参加している場合、メッセージはそちらに届きます。それ以外のキャラクターは、プライベートチャットで話しかけてきます。メッセージの上には、Roleplayの名前が付いた**From**カードがあり、そのメッセージが返事をしているRoleplayのメッセージを表示します。キャラクターはそのカードを、物語からの文脈として読み、DMで書き込まれたものとしては読みません。Roleplayの返信には、DMが送られた位置に**Text from**カードが表示され、ナレーターは以降のターンでそれを覚えています。ナレーターは、リンク先ではなく、そのキャラクターとのプライベートチャットにDMを送ることもできます。
 
@@ -200,5 +200,5 @@ Roleplayを離れずにキャラクターへテキストメッセージを送る
 
 - [Conversationモード: はじめに](../conversation/getting-started.md): 自律メッセージとスケジュール。
 - [Roleplayモード: はじめに](../roleplay/getting-started.md): リンクの物語側。
-- [Peek Prompt: AIに送られた内容を見る](peek-prompt.md): 一方のチャットがもう一方から読んだ内容を確認します。
+- [Peek prompt: AIに送られた内容を見る](peek-prompt.md): 一方のチャットがもう一方から読んだ内容を確認します。
 - [スラッシュコマンドリファレンス](slash-commands.md): `/dm`とそのほかのコマンド。

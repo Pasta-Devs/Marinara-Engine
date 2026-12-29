@@ -6,7 +6,7 @@
 
 - 別のフォント: [カスタムフォントとGoogle Fonts](fonts.md)
 - チャットの背景画像: [チャットの背景](chat-backgrounds.md)
-- **Settings → Addons → Theme Library**(設定 → アドオン → テーマライブラリー)のカスタムテーマ: [カスタムCSSテーマ](custom-css-themes.md)
+- **Settings → Appearance → Theme library**(設定 → 外観 → テーマライブラリー)のカスタムテーマ: [カスタムCSSテーマ](custom-css-themes.md)
 - チャットでのキャラクター独自の見た目: [カードCSSテーマ設定ガイド](card-css-theming.md)
 
 ## 外観の設定を開く
@@ -15,17 +15,17 @@
 2. **Appearance**タブを選びます。
 3. トピックを選ぶか、**All settings**(すべての設定)を選びます。
 
-トピックは、**App Style**、**Theme Library**、**Text & Scale**、**Tracker Panel**、**Conversation Presentation**、**Roleplay Presentation**、**Game Presentation**、**Atmosphere**、**Backgrounds**です。
+トピックは、**App style**、**Theme library**、**Text & scale**、**Tracker panel**、**Conversation presentation**、**Roleplay presentation**、**Game presentation**、**Atmosphere**、**Backgrounds**です。
 
-最初からやり直すには、**App Style**(アプリのスタイル)の先頭にある**Reset Appearance**(外観のリセット)をクリックします。タブ全体がMarinaraのデフォルトに戻り、現在のチャットの背景が消え、Theme Libraryで適用中のテーマもオフになります。
+最初からやり直すには、**App style**(アプリのスタイル)の先頭にある**Reset appearance**(外観のリセット)をクリックします。タブ全体がMarinaraのデフォルトに戻り、現在のチャットの背景が消え、Theme libraryで適用中のテーマもオフになります。
 
 ## Appボタン
 
-### Color SchemeとVisual Style
+### Color schemeとVisual style
 
-**App Style**(アプリのスタイル)の**Color Scheme**(配色)ドロップダウンには、**Dark**(デフォルト)と**Light**があります。アプリはすぐに切り替わります。ダークとライトで別々のデフォルトを持つ色は、自分で色を指定するまでこの設定に従います。
+**App style**(アプリのスタイル)の**Color scheme**(配色)ドロップダウンには、**Dark**(デフォルト)と**Light**があります。アプリはすぐに切り替わります。ダークとライトで別々のデフォルトを持つ色は、自分で色を指定するまでこの設定に従います。
 
-**Visual Style**(見た目のスタイル)には2つのカードがあります。**Default (Marinara)**(デフォルト)は、発光効果のあるレトロなY2K風の見た目です。**SillyTavern**は、すっきりとしたミニマルな見た目です。変わるのは見た目だけで、SillyTavernからのインポートとは関係ありません。
+**Visual style**(見た目のスタイル)には2つのカードがあります。**Default (Marinara)**(デフォルト)は、発光効果のあるレトロなY2K風の見た目です。**SillyTavern**は、すっきりとしたミニマルな見た目です。変わるのは見た目だけで、SillyTavernからのインポートとは関係ありません。
 
 ### アプリの背景とAccent color
 
@@ -33,9 +33,9 @@
 
 | 設定 | 色を付ける対象 | デフォルト |
 | --- | --- | --- |
-| **Accent color**(アクセントカラー) | ボタン、選択中のアイコン、フォーカスリング、ハイライト、パネルの枠線、チャットの周りの操作部品。 | ピンク、オレンジ、シアンを混ぜた**Marinara Gradient** |
+| **Accent color**(アクセントカラー) | ボタン、選択中のアイコン、フォーカスリング、ハイライト、パネルの枠線、チャットの周りの操作部品。 | ピンク、オレンジ、シアンを混ぜた**Marinara gradient** |
 
-アプリ全体の土台となる画面の背景を変えるには、**App Style**にある**UI Editor**(UIエディター)を使います。
+アプリ全体の土台となる画面の背景を変えるには、**App style**にある**UI editor**(UIエディター)を使います。
 
 1. **Choose what to change…**(変更する対象を選ぶ)と表示されているドロップダウンを開き、**Whole app**(アプリ全体)を選びます。
 2. **Background**(背景)をクリックし、色かグラデーションを選びます。
@@ -48,31 +48,31 @@
 アクセントの動きを変えるスイッチが2つあります。同時にオンにできるのは1つだけです。
 
 - **Pulse accent colors**はアクセントカラーを動かします。単色なら明るさが変化し、グラデーションなら色が順に巡ります。デフォルトはオフです。
-- **RGB Mode**はアクセントの色を虹色に巡回させます。保存した**Accent color**は変わりません。デフォルトはオフです。
+- **RGB mode**はアクセントの色を虹色に巡回させます。保存した**Accent color**は変わりません。デフォルトはオフです。
 
 デバイス側で視覚効果を減らす設定にしている場合は、どちらのアニメーションも再生しません。
 
-**Tint menus with the accent color**(アクセントカラーでメニューを色づけ、デフォルトはオフ)は、すべてのメニュー、一覧、ポップアップの上に、アクセントカラーの薄い半透明の膜を重ねます。スマートフォンでも同じです。この膜は左上が濃く、右下に向かって薄くなります。色は**Pulse accent colors**や**RGB Mode**と一緒に変わります。どちらもオフでアクセントがグラデーションの場合は、グラデーションの主な色を使います。とても明るいアクセントはDarkで明るさが抑えられ、とても暗いアクセントはLightで暗さが抑えられるので、文字は読みやすいままです。フローティングウィンドウは独自の色のままです。
+**Tint menus with the accent color**(アクセントカラーでメニューを色づけ、デフォルトはオフ)は、すべてのメニュー、一覧、ポップアップの上に、アクセントカラーの薄い半透明の膜を重ねます。スマートフォンでも同じです。この膜は左上が濃く、右下に向かって薄くなります。色は**Pulse accent colors**や**RGB mode**と一緒に変わります。どちらもオフでアクセントがグラデーションの場合は、グラデーションの主な色を使います。とても明るいアクセントはDarkで明るさが抑えられ、とても暗いアクセントはLightで暗さが抑えられるので、文字は読みやすいままです。フローティングウィンドウは独自の色のままです。
 
 <a id="other-app-style-controls"></a>
 
-### App Styleのその他の設定
+### App styleのその他の設定
 
 - **Marinara mouse pointer**(カスタムマウスポインター、デフォルトはオン)は、Marinaraのアクセントカラーのカーソルを使います。システム標準のカーソルを使うときや、カスタムテーマにカーソルを任せるときはオフにします。
 - **Reduce motion and effects**(周囲のアニメーションと効果を減らす)は、装飾用のアニメーション、周囲の粒子、回転するプレビュー、文字が少しずつ現れる表示を止めます。デバイス側で視覚効果を減らす設定にしている場合も、Marinaraは同じようにします。デスクトップアプリでは、[トレイアイコンのメニュー](../installation/desktop-app.md#use-the-tray-icon)で**Hardware acceleration**(ハードウェアアクセラレーション)をオフにすると、アプリがこの設定をオンにします。あとからオフに戻せます。
-- **Show Dice Rolls as Text**(ダイスロールをテキストで表示、デフォルトはオフ)は、アニメーションのダイスの代わりに、ダイス、その出目、合計を短い1行のテキストで表示します。ダイスはこれまでどおり振られ、モデルとゲームにも結果が渡されます。スキル判定の中のダイスも含め、すべてのチャットモードに適用されます。
+- **Show dice rolls as text**(ダイスロールをテキストで表示、デフォルトはオフ)は、アニメーションのダイスの代わりに、ダイス、その出目、合計を短い1行のテキストで表示します。ダイスはこれまでどおり振られ、モデルとゲームにも結果が渡されます。スキル判定の中のダイスも含め、すべてのチャットモードに適用されます。
 - **Desktop sidebar width**(デスクトップのサイドバーの幅)は、コンピューターでのサイドバーの幅を280から480pxの範囲で設定します。**Chats**(チャット)も、**Characters**(キャラクター)や**Settings**(設定)などのパネルも、すべてこの1つのサイドバーで開きます。**Reset width**(幅をリセット)で320pxに戻します。サイドバーの内側の端をドラッグしても調整できます。スマートフォンとタブレットでは、全画面のパネルのままです。
 - **Sidebar side**(サイドバーの位置)は、サイドバーをウィンドウの**Right**(右、デフォルト)か**Left**(左)に固定します。**Left**にすると上部バーも左右が入れ替わり、**Chats**とパネルのボタンが左側に、**Home**(ホーム)が右側に移ります。スマートフォンとタブレットでも上部バーの左右が入れ替わります。縦向きのスマートフォンでは**More**(その他)ボタンが左側に移り、そのメニューも左側から開きます。パネルは引き続き全画面で開きます。
 - **Compact app header**(コンパクトなアプリヘッダー)は、上部バーと**Home**タブを1行に並べます。幅が足りないときは、ピン留めしたアプリを優先します。
 - **Full-width top bar**(全幅の上部バー)は、デスクトップのサイドバーと固定したウィンドウを上部バーの下に配置し、バーのボタンが動かないようにします。
-- **Disable seasonal Engine themes**(季節のMEテーマを無効にする)は、祝祭日の装飾とMariの自動切り替えをオフにします。祝祭日のMariがアンロックされる時期は変わりません。
-- **Chat Settings in the top bar**(上部バーにチャット設定を表示、デフォルトでオフ)をオンにすると、スマートフォンや幅768ピクセル未満のウィンドウで、**Chat Settings**ボタンがチャットの上に浮かぶ代わりに、上部バーの**More**ボタンの横に移動します。すべてのチャットモードで使えます。幅の広いウィンドウではボタンが引き続き浮かびます。
+- **Seasonal themes**(季節のテーマ、デフォルトでオン)は、祝祭日に装飾を表示し、Mariを切り替えます。オフのときも、祝祭日のMariは同じ日にアンロックされます。
+- **Chat settings in the top bar**(上部バーにチャット設定を表示、デフォルトでオフ)をオンにすると、スマートフォンや幅768ピクセル未満のウィンドウで、**Chat settings**ボタンがチャットの上に浮かぶ代わりに、上部バーの**More**ボタンの横に移動します。すべてのチャットモードで使えます。幅の広いウィンドウではボタンが引き続き浮かびます。
 
 ### App icon
 
 デスクトップアプリとスマートフォンのアプリでは、別のアイコンを表示できます。ブラウザーとTermux APKには、この設定はありません。
 
-1. **Settings → Appearance → App Style**(設定 → 外観 → アプリのスタイル)を開きます。
+1. **Settings → Appearance → App style**(設定 → 外観 → アプリのスタイル)を開きます。
 2. **App icon**(アプリのアイコン)で、7つのアイコンから1つを選びます。
 
 いつものアイコンに戻すには、**Default**(デフォルト)を選びます。
@@ -91,8 +91,8 @@
 
 **Chat widget style**(チャットウィジェットのスタイル)は、移動できるチャットのボタン、ウィンドウ、セクションの見た目を変えます。CSSは不要です。
 
-1. **Settings → Appearance → App Style**(設定 → 外観 → アプリのスタイル)を開きます。
-2. **App Style**の下部にある**Chat widget style**を探します。
+1. **Settings → Appearance → App style**(設定 → 外観 → アプリのスタイル)を開きます。
+2. **App style**の下部にある**Chat widget style**を探します。
 3. スタイルを選びます。
 
 | スタイル | 見た目 |
@@ -114,7 +114,7 @@
 
 それぞれの色には、単色用のカラーピッカーとグラデーションの選択肢があります。設定の横の**Reset color**(色をリセット)を押すと、再びスタイルのライトかダークの色に従います。装飾用の紋章は元の色のままです。
 
-**Button size (px)**(ボタンのサイズ(px))は、**Display Size**を変えずに、移動できるチャットボタンとそのアイコンのサイズを変えます。32から96の値を入力するか、欄を空にしてデフォルトにします。
+**Button size (px)**(ボタンのサイズ(px))は、**Display size**を変えずに、移動できるチャットボタンとそのアイコンのサイズを変えます。32から96の値を入力するか、欄を空にしてデフォルトにします。
 
 これらの選択は、同じMarinaraサーバーを使うすべてのブラウザーに同期されます。スマートフォンでは、**Chat tools**(チャットツール)メニューもウィジェットのスタイルに従います。
 
@@ -129,20 +129,20 @@
 | スイッチ | 適用する内容 |
 | --- | --- |
 | **Use widget font in chat**(プリセットのフォントを適用) | メッセージ、入力欄、チャットの操作部品にウィジェットのフォントを使います。 |
-| **Use widget shape in chat**(プリセットの形を適用) | Roleplayのメッセージ(クラシックとVisual Novel)、Gameのセリフ欄、入力欄、操作部品に枠の形を適用します。Conversationのメッセージは独自の形のままです。 |
-| **Use widget colors in chat**(プリセットの色を適用) | Conversationのメッセージも含め、これらの領域に枠線、背景、文字の色を適用します。独自の色とグラデーションも適用されます。引用符で囲まれたセリフは、各キャラクターやペルソナのDialogue Highlight Colorを保ちます。エージェントの装飾付きカードなど、HTMLで作られたメッセージは、自身で指定した文字色を保ちます。 |
+| **Use widget shape in chat**(プリセットの形を適用) | Roleplayのメッセージ(クラシックとVisual novel)、Gameのセリフ欄、入力欄、操作部品に枠の形を適用します。Conversationのメッセージは独自の形のままです。 |
+| **Use widget colors in chat**(プリセットの色を適用) | Conversationのメッセージも含め、これらの領域に枠線、背景、文字の色を適用します。独自の色とグラデーションも適用されます。引用符で囲まれたセリフは、各キャラクターやペルソナのDialogue highlight colorを保ちます。エージェントの装飾付きカードなど、HTMLで作られたメッセージは、自身で指定した文字色を保ちます。 |
 
-履歴のボタン(**Load More**(さらに読み込む)、**Show older**(古いものを表示))も、ほかのチャットの操作部品と同じようにスイッチに従います。Game Modeでは、脇の発言、HUDウィジェット、マップパネル、キャラクターシート、ログ、Inventory、戦闘パネル、ダイアログにも適用されます。Professor Mariは、これらの領域のカスタムテーマも作れます。
+履歴のボタン(**Load more**(さらに読み込む)、**Show older**(古いものを表示))も、ほかのチャットの操作部品と同じようにスイッチに従います。Game modeでは、脇の発言、HUDウィジェット、マップパネル、キャラクターシート、ログ、Inventory、戦闘パネル、ダイアログにも適用されます。Professor Mariは、これらの領域のカスタムテーマも作れます。
 
 カスタムテーマはこれらのスタイルを上書きできます。[既製のチャットウィンドウのスタイル](custom-css-themes.md#ready-made-chat-window-styles)を参照してください。
 
 <a id="display-size-and-chat-font-size"></a>
 
-### Display SizeとChat Font Size
+### Display sizeとChat font size
 
-**Text & Scale**セクションには、次の設定があります。
+**Text & scale**セクションには、次の設定があります。
 
-- **Display Size**(表示サイズ)は、このデバイスでのアプリ全体の基準となる文字サイズを決めます。変更はすぐに反映されます。次のいずれかを選びます。
+- **Display size**(表示サイズ)は、このデバイスでのアプリ全体の基準となる文字サイズを決めます。変更はすぐに反映されます。次のいずれかを選びます。
 
 | 選択肢 | サイズ |
 | --- | --- |
@@ -156,82 +156,82 @@
 | **Extra extra large** | 30 px |
 | **Maximum** | 34 px |
 
-- **Chat Font Size**(チャットの文字サイズ)は、チャットメッセージの文字サイズを決めるスライダーです。範囲は12 pxから72 pxまでで、デフォルトは16 pxです。
+- **Chat font size**(チャットの文字サイズ)は、チャットメッセージの文字サイズを決めるスライダーです。範囲は12 pxから72 pxまでで、デフォルトは16 pxです。
 - **Bold dialogue in quotes**(引用符内のセリフを太字にする、デフォルトはオン)は、`"I missed you," she said.`の引用符の中の言葉のように、チャットメッセージの引用符で囲まれたセリフを太字にします。セリフのハイライト色は引き続き適用されます。太字にせずセリフの色だけを残すには、オフにしてください。
 - **Quote style**(引用符のスタイル)は、メッセージ入力欄とAIの返信で、直線型と曲線型の引用符をどう統一するかを選びます。**Straight**(直線型、デフォルト)は単純な引用符を保ちます。**Typographic**(組版用)は曲線型の引用符とアポストロフィに書き換えます。2つの表示スイッチと違い、入力して保存するテキスト自体を変更します。
 - **Convert LaTeX symbols**(LaTeXの記号を変換、デフォルトはオン)は、モデルが書いたLaTeXコマンドを通常の記号で表示します。`\rightarrow`、`\neq`、`\times`、`\alpha`は、`→`、`≠`、`×`、`α`になります。コードはそのままで、保存されたメッセージも元のテキストを保ちます。
-- **Use solid colors for inline names**(本文中の名前を単色にする)は、各名前のグラデーションの最も明るい色を使います。**Chat Settings → Card Theming**(チャット設定 → カードのテーマ設定)で文中の名前の色をオンにする必要があります。
+- **Use solid colors for inline names**(本文中の名前を単色にする)は、各名前のグラデーションの最も明るい色を使います。**Chat settings → Card theming**(チャット設定 → カードのテーマ設定)で文中の名前の色をオンにする必要があります。
 
 **Font**(フォント)ドロップダウンも同じセクションにあります。[カスタムフォントとGoogle Fonts](fonts.md)を参照してください。
 
 ### チャットの文字色と縁取り
 
-同じ**Text & Scale**セクションには、次の設定もあります。
+同じ**Text & scale**セクションには、次の設定もあります。
 
-- **Chat Text Color**(チャットの文字色)は、メッセージの基本の文字色です。デフォルトはDarkでは`#d4d4d4`、Lightでは`#1a1025`です。
-- **Default Dialogue Color**(セリフのデフォルト色)は、キャラクターやペルソナが独自のDialogue Highlight Colorを持たないときに、引用符で囲まれたセリフを着色します。キャラクターやペルソナの色が優先されます。**Use widget colors in chat**(チャットでウィジェットの色を使う)がオンの間は、セリフにチャットのスタイルの文字色を使います。
-- **Chat Chrome Text Color**は、チャットの周りの操作部品の文字色を決めます。対象は、トラッカーのウィジェット、フォルダーのラベル、設定の説明文です。デフォルトは**Chat Text Color**と同じです。
-- **Text Outline / Stroke**(文字の縁取り)は、文字に縁取りを付け、模様の多い背景の上でも読みやすくします。縁取りの色と、0から5 pxまでの**Width**(太さ)を指定します。デフォルトは0.5 pxで、0にするとオフになります。
+- **Chat text color**(チャットの文字色)は、メッセージの基本の文字色です。デフォルトはDarkでは`#d4d4d4`、Lightでは`#1a1025`です。
+- **Default dialogue color**(セリフのデフォルト色)は、キャラクターやペルソナが独自のDialogue highlight colorを持たないときに、引用符で囲まれたセリフを着色します。キャラクターやペルソナの色が優先されます。**Use widget colors in chat**(チャットでウィジェットの色を使う)がオンの間は、セリフにチャットのスタイルの文字色を使います。
+- **Chat interface text color**は、チャットの周りの操作部品の文字色を決めます。対象は、トラッカーのウィジェット、フォルダーのラベル、設定の説明文です。デフォルトは**Chat text color**と同じです。
+- **Text outline / stroke**(文字の縁取り)は、文字に縁取りを付け、模様の多い背景の上でも読みやすくします。縁取りの色と、0から5 pxまでの**Width**(太さ)を指定します。デフォルトは0.5 pxで、0にするとオフになります。
 
 色の欄を空にすると、その配色のデフォルトに戻ります。
 
 ### Atmosphere
 
-**Weather effects**(天候エフェクト)はデフォルトでオンです。物語の中の天候と時刻に合わせて、天候の粒子を表示します。そのチャットで**World State**エージェントがオンのときは、エージェントが物語から天候を読み取り、エフェクトが自動で変わります。[エージェント: チャットを支えるAIヘルパー](../agents/agents-overview.md)を参照してください。Roleplayでは、**Chat Settings → Background**(チャット設定 → 背景)の**Weather effect**(天候エフェクト)で、エフェクトを自分で選ぶこともできます。物語の天候が変わると、World Stateエージェントがその選択を置き換えます。
+**Weather effects**(天候エフェクト)はデフォルトでオンです。物語の中の天候と時刻に合わせて、天候の粒子を表示します。そのチャットで**World State**エージェントがオンのときは、エージェントが物語から天候を読み取り、エフェクトが自動で変わります。[エージェント: チャットを支えるAIヘルパー](../agents/agents-overview.md)を参照してください。Roleplayでは、**Chat settings → Background**(チャット設定 → 背景)の**Weather effect**(天候エフェクト)で、エフェクトを自分で選ぶこともできます。物語の天候が変わると、World Stateエージェントがその選択を置き換えます。
 
 ### Backgrounds
 
-**Backgrounds**(背景)セクションには、**Chat Background**(チャットの背景)ピッカーと**Background Blur**(背景のぼかし)があります。ほかに2つの設定もここにあります。**Conversation background image opacity**(Conversationの背景画像の不透明度)は、グラデーションを残したまま、Conversationモードでチャットの背景をどのくらい強く表示するかを決めます。**Chat List Backgrounds**(チャット一覧の背景)は、チャット一覧の各行の後ろに、そのチャットの背景を控えめなバナーとして表示します。**Active & Hovered**、**Every Row**、**Off**から選びます。[チャットの背景](chat-backgrounds.md)を参照してください。
+**Backgrounds**(背景)で画像を選び、**Background blur**(背景のぼかし)を設定します。**Chat list backgrounds**(チャット一覧の背景)は、各チャットの行の後ろに、そのチャットの画像を控えめなバナーとして表示します。**Active & hovered**、**Every row**、**Off**から選びます。[チャットの背景](chat-backgrounds.md)を参照してください。
 
 ## Conversationボタン
 
-- **Conversation Presentation**の**Chat Layout**(チャットのレイアウト)は、Conversationのメッセージの見た目を変えます。その場でプレビューが表示されます。**Linear**(デフォルト)はチャット風に行を並べます。**Bubbles**はメッセンジャー風の吹き出しで表示します。
+- **Conversation presentation**の**Chat layout**(チャットのレイアウト)は、Conversationのメッセージの見た目を変えます。その場でプレビューが表示されます。**Linear**(デフォルト)はチャット風に行を並べます。**Bubbles**はメッセンジャー風の吹き出しで表示します。
 - **Custom bubble width**(吹き出しの幅をカスタマイズ、デフォルトでオフ)は、画面が広いときに**Bubbles**レイアウトの吹き出しがどこまで広がるかを設定します。オフでは1行が約65～75文字の読みやすい幅で止まります。オンにすると、チャット領域の40%から100%まで調整できる**Bubble width**スライダーが表示されます。最初は75%です。100%ではアバターの横で行いっぱいに広がります。自分、キャラクター、複数のキャラクターが発言する返信に適用されます。**Linear**の行はもともと全幅で、変わりません。
 - **Custom message box width**(入力欄の幅をカスタマイズ、デフォルトでオフ)は、チャット下部のメッセージ入力欄を狭くして中央に置きます。オンにすると、チャット領域の40%から100%まで調整する**Message box width**スライダーが表示されます。最初は75%です。
 - スマートフォンと幅768ピクセル未満のウィンドウでは、どちらもデフォルトの幅になります。
-- **Avatar Shape**(アバターの形)は**Circular**(円形)か**Square**(四角形)です。アバターの大きさは変わりません。
-- **Always display swipe menu**(スワイプメニューを常に表示)は、最初の返信からスワイプの矢印とカウンターを表示します。オフにすると、再生成した後にだけ表示されます。
-- **Conversation Theme**(Conversationのテーマ)は、すべてのConversationチャットの後ろに2色のグラデーションを設定します。**Dark**と**Light**のタブは、それぞれ別のグラデーションを保持します。これはデバイス単位のデフォルトで、チャットごとの設定ではありません。
+- **Avatar shape**(アバターの形)は**Circular**(円形)か**Square**(四角形)です。アバターの大きさは変わりません。
+- **Always show swipe controls**(スワイプの操作を常に表示)は、最初の返信からスワイプの矢印とカウンターを表示します。オフにすると、再生成した後にだけ表示されます。
+- **Conversation gradient**(Conversationのグラデーション)は、すべてのConversationチャットに2色の背景を設定します。**Dark**と**Light**で別々の色を使えます。**Conversation background image opacity**(Conversationの背景画像の不透明度)は、その色を通して画像をどのくらい強く表示するかを決めます。
 
 ## Roleplayボタン
 
-**Tracker Panel**(トラッカーパネル)では、Roleplayのトラッカー用サイドパネルの見た目を設定します。[Roleplay HUDとトラッカー](../roleplay/hud-and-trackers.md)を参照してください。
+**Tracker panel**(トラッカーパネル)では、Roleplayのトラッカー用サイドパネルの見た目を設定します。[Roleplay HUDとトラッカー](../roleplay/hud-and-trackers.md)を参照してください。
 
-**World State in the top bar**(上部バーにワールド状態を表示、デフォルトでオフ、**Tracker Panel**カード内)をオンにすると、スマートフォンや幅768ピクセル未満のウィンドウで、**World State**ボタンがチャットの上から上部バーに移動し、空いている範囲の中央に配置されます。タップするとWorld Stateが開き、もう一度タップすると閉じます。幅の広いウィンドウでは変わりません。
+**World State in the top bar**(上部バーにワールド状態を表示、デフォルトでオフ、**Tracker panel**カード内)をオンにすると、スマートフォンや幅768ピクセル未満のウィンドウで、**World State**ボタンがチャットの上から上部バーに移動し、空いている範囲の中央に配置されます。タップするとWorld Stateが開き、もう一度タップすると閉じます。幅の広いウィンドウでは変わりません。
 
-**Roleplay Presentation**(Roleplayの表示)では、Roleplayのメッセージの見た目を設定します。
+**Roleplay presentation**(Roleplayの表示)では、Roleplayのメッセージの見た目を設定します。
 
 | 設定 | 内容 | デフォルト |
 | --- | --- | --- |
-| **Chat position** | 広い画面でメッセージと入力欄を置く位置です。**Left**、**Center**、**Right**から選びます。同じ側でサイドバーやTracker Panelが開いていると、それに合わせて位置がずれます(**Sidebar side**を参照)。スマートフォンでは画面幅いっぱいのままです。 | **Center** |
-| **Visual Novel display** | セリフ用のポートレートとスプライトを添えて、完成した段落を1つずつ表示します。変更は、現在のRoleplayチャットと、スタイルを保存していないチャットのデフォルトに適用されます。 | オフ |
-| **Roleplay Messages Background Opacity** | 0%から100%までのスライダーです。値を下げると、メッセージの吹き出しから背景が透けて見えます。 | 90% |
-| **Roleplay Avatars** | 各メッセージの横に表示するアバターのスタイルです。**None**、**Small Circles**、**Small Rectangles**、**Glued Side Panel**から選びます。このデバイスにだけ保存されます。 | **Small Circles** |
-| **Scrollable Avatars** | 長いメッセージをスクロールしている間もアバターを表示し続けます。 | オフ |
+| **Chat position** | 広い画面でメッセージと入力欄を置く位置です。**Left**、**Center**、**Right**から選びます。同じ側でサイドバーやTracker panelが開いていると、それに合わせて位置がずれます(**Sidebar side**を参照)。スマートフォンでは画面幅いっぱいのままです。 | **Center** |
+| **Visual novel display** | セリフ用のポートレートとスプライトを添えて、完成した段落を1つずつ表示します。変更は、現在のRoleplayチャットと、スタイルを保存していないチャットのデフォルトに適用されます。 | オフ |
+| **Roleplay messages background opacity** | 0%から100%までのスライダーです。値を下げると、メッセージの吹き出しから背景が透けて見えます。 | 90% |
+| **Roleplay avatars** | 各メッセージの横に表示するアバターのスタイルです。**None**、**Small circles**、**Small rectangles**、**Glued side panel**から選びます。このデバイスにだけ保存されます。 | **Small circles** |
+| **Keep avatars in view** | 長いメッセージをスクロールしている間もアバターを表示し続けます。 | オフ |
 | **Message avatar scale** | 75%から250%までのスライダーです。このデバイスにだけ保存されます。 | 100% |
 | **Default sprite scale** | 50%から175%までのスライダーです。チャットごとのスプライトのサイズのほうが優先されます。 | 100% |
 
-このセクションには、**Custom chat width**(チャットの幅を指定)、**Always display swipe menu**(スワイプメニューを常に表示)、**Simplify Roleplay effects**(描画エフェクトを減らす。描画を遅くする透過と影を取り除いて、画面の移動をなめらかに保ちます)、**Show reasoning in messages**(メッセージ内に思考を表示)、**Keep reasoning expanded**(思考を折りたたまない)、**Cycle Narrator avatars**(ナレーターのアバターを順に切り替え)、**Color Narrator avatar borders**(ナレーターのアバターの枠線。各キャラクターの名前の色、グラデーションなら最初の色を使います)もあります。**Visual Novel display**をオンにすると、**Paragraph delay**(段落の間隔)付きの**Auto-play paragraphs**(段落を自動再生)、**Dialogue portrait scale**、**Full-body sprite scale**も表示されます。
+このセクションには、**Custom chat width**(チャットの幅を指定)、**Always show swipe controls**(スワイプの操作を常に表示)、**Simplify Roleplay effects**(描画エフェクトを減らす。描画を遅くする透過と影を取り除いて、画面の移動をなめらかに保ちます)、**Show reasoning in messages**(メッセージ内に思考を表示)、**Keep reasoning expanded**(思考を折りたたまない)、**Cycle narrator avatars**(ナレーターのアバターを順に切り替え)、**Color narrator avatar borders**(ナレーターのアバターの枠線。各キャラクターの名前の色、グラデーションなら最初の色を使います)もあります。**Paragraph delay**(段落の間隔)付きの**Auto-play paragraphs**(段落を自動再生)、**Dialogue portrait scale**、**Full-body sprite scale**は、**Visual novel display**がオンのときだけ機能します。
 
 ## Gameボタン
 
-**Game Presentation**(Gameの表示)の**Portraits and sprites**(ポートレートとスプライト)には、2つのスライダーがあります。**Dialogue portrait scale**(セリフ用ポートレートの拡大率、75%から175%、デフォルトは100%)と**Full-body sprite scale**(全身スプライトの拡大率、75%から275%、デフォルトは135%)です。
+**Game presentation**(Gameの表示)の**Portraits and sprites**(ポートレートとスプライト)には、2つのスライダーがあります。**Dialogue portrait scale**(セリフ用ポートレートの拡大率、75%から175%、デフォルトは100%)と**Full-body sprite scale**(全身スプライトの拡大率、75%から275%、デフォルトは135%)です。
 
 **Dialogue display**(Gameの会話の表示)では、セリフ欄の動き方を選びます。
 
-- **Classic Dialogue Box**(デフォルト)は、進行中の1区切りだけを表示します。過去のセリフは**Logs**ボタンから読めます。
-- **History Above Dialogue Box**は、それまでの区切りをセリフ欄の上に表示します。そこではセッション全体をスクロールして読み返せます。
+- **Classic dialogue box**(デフォルト)は、進行中の1区切りだけを表示します。過去のセリフは**Logs**ボタンから読めます。
+- **History above dialogue box**は、それまでの区切りをセリフ欄の上に表示します。そこではセッション全体をスクロールして読み返せます。
 
 **Game text effects**(Gameの文字エフェクト、デフォルトはオン)は、劇的な言葉、すべて大文字の強調、括弧書きの補足、文字エフェクト用のタグをアニメーションで表示します。オフにすると、普通の文字で表示されます。
 
 ## このデバイスにだけ残る設定
 
-Appearanceの設定はほとんどが他のデバイスにも同期されます。**Display Size**、**Chat Font Size**、**Roleplay Avatars**、**Message avatar scale**は同期されません。これらは使っているブラウザーに保存されます。何が同期されるかは[設定の概要](../settings/settings-overview.md)を参照してください。
+Appearanceの設定はほとんどが他のデバイスにも同期されます。**Display size**、**Chat font size**、**Roleplay avatars**、**Message avatar scale**、**Pulse accent colors**、**RGB mode**、**Tint menus with the accent color**、**Marinara mouse pointer**、**Simplify Roleplay effects**は同期されません。これらは使っているブラウザーに保存されます。何が同期されるかは[設定の概要](../settings/settings-overview.md)を参照してください。
 
 ## 関連ガイド
 
 - [カスタムフォントとGoogle Fonts](fonts.md)
 - [チャットの背景](chat-backgrounds.md)
-- [カスタムCSSテーマ(Theme Library)](custom-css-themes.md)
+- [カスタムCSSテーマ(Theme library)](custom-css-themes.md)
 - [カードCSSテーマ設定ガイド](card-css-theming.md)
 - [設定の概要](../settings/settings-overview.md)

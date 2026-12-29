@@ -20,19 +20,17 @@ Marinara Engineはステータスバーのスタイルを`black-translucent`で�
 <meta name="apple-mobile-web-app-status-bar-style" content="black" />
 ```
 
-viewportのタグは`viewport-fit=cover`とキーボードのデフォルト動作をそのまま維持します。
+viewportのタグは`viewport-fit=cover`を維持します。`interactive-widget=resizes-content`はAndroidブラウザー向けです。キーボードが開くとページが縮むため、メッセージ入力欄はその上に残ります。
 
 ```html
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
 ```
 
-`black`モードならiOSは下端の領域をロックしません。アプリのシェルはビューポート高さの上書きなしで`fixed inset-0`を使うため、セーフエリアの下端まで描画されます。`packages/client/src/components/layout/AppShell.tsx`のシェルに付いているclassNameは次のとおりです。
+`black`モードならiOSは下端の領域をロックしません。アプリのシェルは`fixed inset-0`を使うため、セーフエリアの下端まで描画されます。iPhoneとiPadでは、`AppShell.tsx`が測った表示領域の高さ(`--mari-visual-viewport-height`)を`globals.css`がシェルに設定するので、開いているキーボードの上で終わります。`packages/client/src/components/layout/AppShell.tsx`のシェルに付いているclassNameは次のとおりです。
 
 ```
 mari-app mari-app-background-paint fixed inset-0 flex overflow-hidden
 ```
-
-viewportのタグに`interactive-widget=resizes-content`を追加しないでください。モバイルのPWAでは、キーボードのアニメーション中にチャットのシェル全体がリサイズされ、メッセージのスクロールが途中で切れたままになることがあります。
 
 ## 引き換えになるもの
 
@@ -42,7 +40,7 @@ viewportのタグに`interactive-widget=resizes-content`を追加しないでく
 
 ## 横向き: カメラ側の余白
 
-iPhoneを横向きにすると、カメラ(ノッチまたはDynamic Island)は左端か右端に来ます。`viewport-fit=cover`ではページがその下まで広がり、iOSはその空間を`env(safe-area-inset-left)`と`env(safe-area-inset-right)`で通知します。Dynamic Island搭載モデルでは、向きに関係なく両側とも約59pxです。MarinaraのAndroidアプリ(ターゲットSDK 34、エッジツーエッジではありません)はカットアウトを避けて配置されるため、両方とも0です。他のAndroidブラウザーでは、全画面やエッジツーエッジなどで0以外の値になることがあり、同じ変数で対応します。
+iPhoneを横向きにすると、カメラ(ノッチまたはDynamic Island)は左端か右端に来ます。`viewport-fit=cover`ではページがその下まで広がり、iOSはその空間を`env(safe-area-inset-left)`と`env(safe-area-inset-right)`で通知します。Dynamic Island搭載モデルでは、向きに関係なく両側とも約59pxです。TermuxのMarinaraを開くAndroidアプリ(`android/`、ターゲットSDK 34、エッジツーエッジではありません)はカットアウトを避けて配置されるため、両方とも0です。`mobile/`のAndroidアプリはエッジツーエッジで描画し、実際の値を通知します。他のAndroidブラウザーも全画面やエッジツーエッジでは同様で、同じ変数で対応します。
 
 Marinaraは縦向きのステータスバー部分と同じように、この空間を避けます。
 
@@ -80,16 +78,16 @@ html, body { background-color: #ff0000 !important; }
 確認3。上記の色による診断を実行し、どのレイヤーが帯を描画しているか調べます。アプリを強制終了して開き直してください。`dist/index.html`は毎回ブラウザーがサーバーに問い合わせるため、キャッシュの削除は不要です。
 
 - ほかの部分は青いシェルなのに帯が赤い場合は、シェルの領域が下端まで届いていません。ステータスバーのスタイルが`black`か確かめます。
-- 青いシェルのまま帯が赤い場合は、シェルが覆えていません。`fixed inset-0`が壊れていないか確かめます。
+- 青いシェルのまま帯が赤い場合は、シェルが覆えていません。`fixed inset-0`が壊れていないか、`<html>`の`--mari-visual-viewport-height`が画面全体の高さになっているかを確かめます。
 - 帯が青い場合は、シェルは覆えているものの入力欄が下端まで広がっていません。次の項目にある入力欄のラッパーのpaddingを確認します。
 
 ### 症状: 入力欄が画面の端にぴったり付いてしまう
 
-3つの入力コンポーネントは、自然に浮いて見える余白のために外側のラッパーに`pb-0`ではなく`pb-3`が必要です。
+チャットの入力欄は、自然に浮いて見える余白のために、外側のラッパーに`pb-0`ではなく下側のパディングが必要です。スマートフォンでは、`globals.css`の`.chat-input-container`のルールが、最初の2つの値を`max(0.5em, var(--mari-bottom-clearance))`に置き換えます。
 
 - `packages/client/src/components/chat/ChatInput.tsx`: ラッパーは`mari-chat-input chat-input-container px-3 pb-3`です。
 - `packages/client/src/components/chat/ConversationInput.tsx`: ラッパーは`mari-chat-input chat-input-container relative px-2 sm:px-3 pb-3`です。
-- `packages/client/src/components/game/GameInput.tsx`: ラッパーは`px-3 pt-2 pb-3`です。
+- `packages/client/src/components/game/GameNarration.tsx`(Game modeの入力欄を含みます): ラッパーは`pb-[max(0.75rem,var(--mari-bottom-clearance))]`です。
 
 ## 再ビルド
 
@@ -109,7 +107,7 @@ pnpm build:client
 - `black`または`default`はステータスバーを塗りつぶし、fixed要素が下端のセーフエリアまで届くようにします。
 - `env(safe-area-inset-bottom)`はFace IDのiPhoneでおよそ34pxです。必要に応じて、操作できる要素をホームインジケーターより上に逃がす余白として使います。
 - `black-translucent`モードでは、ビューポート単位の`dvh`と`lvh`は物理的な画面の高さではなく、安全に表示できる高さと一致します。この境界より先へシェルを広げる目的では使わないでください。
-- `interactive-widget=resizes-content`を指定すると、キーボードが開くときにfixedのチャットのシェルがリサイズされることがあります。viewportはデフォルトの動作のままにしてください。
+- `interactive-widget=resizes-content`は、Androidブラウザーでメッセージ入力欄をキーボードの上に保ちます。viewportのタグに残してください。`e2e/core-flows.e2e.ts`が、そこにあることを確認します。
 
 ## 関連ガイド
 

@@ -36,16 +36,16 @@ Bilder, Audio und andere Dateien liegen in eigenen Ordnern neben `storage`:
 | `gallery` | Galeriebilder |
 | `fonts` | Eigene Schriftarten |
 | `knowledge-sources` | Dateien für Wissens-Agenten |
-| `game-assets` | Assets für Game Mode |
-| `game-scene-videos` | Szenenvideos für Game Mode |
-| `conversation-call-character-videos` | Charaktervideos für Anrufe in Conversation |
+| `game-assets` | Assets für Game mode |
+| `game-scene-videos` | Szenenvideos für Game mode |
+| `package-data` | Dateien installierter Agenten, ein Ordner pro Agent, etwa Clips und Sounds für Anrufe und das Langzeitgedächtnis |
 | `custom-emojis` | Eigene Emoji-Bilder |
 | `custom-stickers` | Eigene Sticker-Bilder |
 | `notification-sounds` | Dein eigener Benachrichtigungston |
-| `long-term-memory` | Daten des Agenten für Langzeitgedächtnis |
+| `conversation-call-character-videos`, `long-term-memory` | Anruf-Clips und Langzeitgedächtnis aus älteren Versionen dieser Agenten |
 | `lorebooks/images`, `prompts/images`, `agents/images`, `connections/images` | Bilder für Lorebooks, Presets, Agenten und Konten |
 
-Der Datenordner enthält außerdem `backups/` (deine [automatischen Backups](backup-and-restore.md#automatic-backups)), die Schlüsseldatei und `capability-packages/` mit den Agenten, die du über **Agent Organizer** installiert hast (siehe [Agenten-Repositories und externe Erweiterungen](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)). Die Anmeldung und die angemeldeten Browser sind in `.remote-login.json` und `.remote-sessions.json` gespeichert, der Fingerabdruck des Admin-Geheimnisses in `.admin-secret.json`. **Backup herunterladen** enthält alle Ordner in der Tabelle, den Ordner `storage` und die Schlüsseldatei. Für Entwickler gibt es die Anleitung [File-Native Storage](../development/file-storage.md).
+Der Datenordner enthält außerdem `backups/` (deine [automatischen Backups](backup-and-restore.md#automatic-backups)), die Schlüsseldatei und `capability-packages/` mit den Agenten, die du über **Agent organizer** installiert hast (siehe [Agenten-Repositories und externe Erweiterungen](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)). Die Anmeldung und die angemeldeten Browser sind in `.remote-login.json` und `.remote-sessions.json` gespeichert, der Fingerabdruck des Admin-Geheimnisses in `.admin-secret.json`. **Backup herunterladen** enthält alle Ordner in der Tabelle, den Ordner `storage` und die Schlüsseldatei. Für Entwickler gibt es die Anleitung [File-Native Storage](../development/file-storage.md).
 
 <a id="keep-the-encryption-key-file"></a>
 
@@ -63,7 +63,7 @@ In der App für iPhone und iPad liegt der Schlüssel im Schlüsselbund des Gerä
 
 ## Daten von Android kopieren
 
-Unter Android liegt der Datenordner im App-Speicher. Ohne Root-Zugriff kannst du ihn nicht öffnen und daher nicht kopieren. Das gilt für die Android-App und für Termux. Nutze **Settings → Data → Backup & Restore → Download Backup** (Einstellungen → Daten → Backup und Wiederherstellung → Backup herunterladen). Die `.zip` enthält die Datei `.encryption-key`, sofern vorhanden. Siehe [Marinara sichern und wiederherstellen](backup-and-restore.md).
+Unter Android liegt der Datenordner im App-Speicher. Ohne Root-Zugriff kannst du ihn nicht öffnen und daher nicht kopieren. Das gilt für die Android-App und für Termux. Nutze **Settings → Data → Backup & restore → Download backup** (Einstellungen → Daten → Backup und Wiederherstellung → Backup herunterladen). Die `.zip` enthält die Datei `.encryption-key`, sofern vorhanden. Siehe [Marinara sichern und wiederherstellen](backup-and-restore.md).
 
 Automatische Backups liegen im selben App-Speicher. Wenn du die App deinstallierst oder zurücksetzt, können sie zusammen mit den aktiven Daten verloren gehen. Bewahre deshalb eine Kopie an einem anderen Ort auf.
 

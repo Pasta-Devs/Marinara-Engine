@@ -17,13 +17,13 @@ Noodle 是一个仿真的应用内信息流，不会连接任何真实的社交�
 
 Noodle 的活动默认关闭。在邀请角色（或者开启随机用户）并点击 **Refresh timeline** 之前，什么都不会生成。
 
-> **注意：** Noodle 发给 AI 的内置指令会把公开时间线上的每个账号都当作成年人（18+），并允许出现成人或露骨的帖子和图片。这一点无法关闭。不想看到成人内容的话，就检查每次刷新生成了什么。Noodle 还有一条单独的成人时间线 NoodleR，要先通过年龄验证，并开启 **Enable NoodleR**(启用 NoodleR) 设置（默认关闭）。本指南介绍的是公开时间线。
+> **注意：** Noodle 发给 AI 的内置指令会把时间线上的每个账号都当作成年人（18+），并允许出现成人或露骨的帖子和图片。对于帖子，可以在 [Noodle 设置](noodle-settings.md)的 **Advanced**(高级) 页面的 **Noodle prompt**(Noodle 提示词) 里更改。撰写个人资料的指令始终保留这一点。不想看到成人内容的话，就检查每次刷新生成了什么。
 
 ## 打开 Noodle
 
 Noodle 是一个可下载的智能体包，安装一次就行。
 
-1. 打开 **Agents**(智能体) 面板（右侧选项卡里的 Sparkles 图标），点击 **Agent Organizer**(智能体管理器)。
+1. 打开 **Agents**(智能体) 面板（顶栏里的 Sparkles 图标），点击 **Agent organizer**(智能体管理器)。
 2. 找到 **Noodle**，点击 **Get**(获取)。
 3. 按提示重启 Marinara Engine，让它的服务器代码能够加载。重启的方法是先关掉它，再按平常的方式重新启动。参见[安装指南](../INSTALLATION.md)。
 4. 打开 **Home**(主页)，点击 **Professor**(教授) 旁边的 **Noodle** 标签页。
@@ -37,7 +37,7 @@ Noodle 时间线会在 Marinara 的主页浏览器里打开。想离开的话，
 - **Main**(主页)：Noodle 认识的所有账号发的所有帖子。
 - **Following**(关注)：只显示当前用户角色关注的角色发的帖子。
 
-选项卡下面是发帖框、**Refresh timeline** 按钮和信息流。每条帖子会显示作者头像、显示名称、`@handle` 和时间。信息流会加载最近的 160 条帖子。更早的帖子仍然留在 Noodle 的历史里。之后刷新时，Noodle 可能会随机挑最多三条超过 48 小时的旧帖子，当作过往互动的记忆使用。
+选项卡下面是发帖框、**Refresh timeline** 按钮和信息流。每条帖子会显示作者头像、显示名称、`@handle` 和时间。信息流每次加载 20 条帖子。在 **Main** 中，点击末尾的 **Load more**(加载更多) 可以查看更早的帖子。之后刷新时，Noodle 可能会随机挑最多三条超过 48 小时的旧帖子，当作过往互动的记忆使用。
 
 信息流为空时显示“The plate is empty.”，并有一句提示，让你打开 **Settings**(设置)、邀请角色、选好模型，然后刷新。**Following** 选项卡为空时显示“Nothing from followed characters yet.”
 
@@ -80,7 +80,7 @@ Noodle 时间线会在 Marinara 的主页浏览器里打开。想离开的话，
 
 从左侧边栏打开 **Profile**(个人资料)，或者点击任意账号的名称或头像。
 
-自己的个人资料页上有 **Edit Profile**(编辑个人资料)。修改 **Display name**(显示名称)、**@name**(账号名)、**Bio**(简介) 和 **Location**(所在地)，然后点击 **Save**(保存)。也可以点击横幅或头像上传图片。角色的资料由 AI 撰写，角色被邀请之后，你也可以用同样的方式编辑它。
+自己的个人资料页上有 **Edit profile**(编辑个人资料)。修改 **Display name**(显示名称)、**@name**(账号名)、**Bio**(简介) 和 **Location**(所在地)，然后点击 **Save**(保存)。也可以点击横幅或头像上传图片。角色的资料由 AI 撰写，角色被邀请之后，你也可以用同样的方式编辑它。
 
 编辑角色的资料时，字段下方还会多出两项设置，它们会立即保存。
 
@@ -109,7 +109,7 @@ Noodle 时间线会在 Marinara 的主页浏览器里打开。想离开的话，
 
 1. 一个启用中的用户角色。
 2. 至少邀请了一个角色，或者开启了随机用户。
-3. 在 Noodle 的 **Settings** 里选好 **Generation model**(生成模型)。参见 [Noodle 设置与聊天延续](noodle-settings.md)。
+3. 在 Noodle 的 **Settings** 里选好 **Generation connection**(生成连接)。参见 [Noodle 设置与聊天延续](noodle-settings.md)。
 
 缺了哪一项，Noodle 都会拦下这次刷新，并说明需要补什么，比如“Choose a generation connection for Noodle first.”成功时会看到“Noodle timeline refreshed.”
 
@@ -122,8 +122,8 @@ Noodle 时间线会在 Marinara 的主页浏览器里打开。想离开的话，
 屏幕较窄时，Noodle 会切换成移动端布局。
 
 - Noodle 标志位于时间线页头正中间。
-- 轻点左上角的用户角色头像，打开全屏抽屉，里面有 **Home**、**Profile**、**Settings** 和 **Post**，底部可以切换用户角色。
-- 在时间线、个人资料、设置、搜索和通知视图里，底部会固定显示一条紧凑的操作栏。**Home** 回到时间线并滚动到顶部。**Search**(搜索) 打开账号搜索和 **Who to follow**。**Notifications** 打开通知。
+- 轻点左上角的菜单按钮，或底部栏里的用户角色头像，打开全屏抽屉，里面有 **Home**、**Profile**、**Settings** 和 **Post**，底部可以切换用户角色。
+- 在时间线、个人资料、设置、搜索和通知视图里，底部会固定显示一条紧凑的操作栏。**Home** 回到时间线并滚动到顶部。**Search**(搜索) 可以查找帖子和账号，并显示 **Who to follow**。**Notifications** 和 **Profile** 会打开各自的页面。
 - 个人资料、设置、搜索和通知页面都有一个返回时间线的箭头。
 
 ## 相关指南

@@ -1,6 +1,6 @@
 # Kataloge im Regelsatz
 
-Auf dieser Seite erfährst du, wie du vorgefertigte Einträge (Zauber, Ausrüstung, Klassenmerkmale) mitlieferst, die der Bogeneditor in einer Auswahl anbietet, damit Spieler lange Listen nicht von Hand eintippen müssen. Sie behandelt den Katalogkopf, Einträge, Werte, die der Regelsatz aktuell hält, Bogenbefehle und den Nutzungsbefehl. Sie richtet sich an Regelsatz-Autoren. Bevor du anfängst, lies [Regelsätze für Game Mode schreiben](writing-rulesets.md).
+Auf dieser Seite erfährst du, wie du vorgefertigte Einträge (Zauber, Ausrüstung, Klassenmerkmale) mitlieferst, die der Bogeneditor in einer Auswahl anbietet, damit Spieler lange Listen nicht von Hand eintippen müssen. Sie behandelt den Katalogkopf, Einträge, Werte, die der Regelsatz aktuell hält, Bogenbefehle und den Nutzungsbefehl. Sie richtet sich an Regelsatz-Autoren. Bevor du anfängst, lies [Regelsätze für Game mode schreiben](writing-rulesets.md).
 
 Eine lange Zauberliste oder Ausrüstungstabelle Zeile für Zeile einzugeben, dauert lange. Ein Katalog ist eine benannte Sammlung fertiger Einträge, die du mit dem Regelsatz auslieferst. Der Bogeneditor bietet sie in einer Auswahl an jeder vom Katalog befüllten Liste an. Die Auswahl eines Eintrags füllt die Zeile aus.
 
@@ -28,8 +28,8 @@ Der Kopf steht in `catalogs` auf der obersten Ebene der Datei neben `gm`.
 ```
 
 - `id` und `label`: Die ID folgt den Regeln für Bogen-IDs; die Beschriftung benennt die Auswahl.
-- `holds`: `"rows"` (Standard), `"creatures"` oder `"items"`. Ein Kreaturenkatalog ist ein Bestiarium für Kämpfe, und ein Gegenstandskatalog listet Dinge auf, die eine Gruppe mit sich führt. Keiner von beiden schreibt etwas auf einen Bogen, deklariert `feeds` oder wird je in der Auswahl angeboten. Siehe unten [Kreaturen](ruleset-combat.md#creatures-a-bestiary-a-fight-reads) und [Gegenstände](ruleset-items.md).
-- `feeds`: Die Listen deines Bogens, in die Einträge dieses Katalogs schreiben dürfen, mindestens eine und höchstens acht. Für Zeilenkataloge erforderlich, bei Kreaturen- und Gegenstandskatalogen nicht erlaubt. Ein Eintrag kann niemals in eine hier nicht genannte Liste schreiben oder einen Wert ablegen, den die Spalten der Liste nicht aufnehmen können.
+- `holds`: `"rows"` (Standard), `"creatures"` oder `"items"`. Ein Kreaturenkatalog ist ein Bestiarium für Kämpfe, und ein Gegenstandskatalog listet Dinge auf, die eine Gruppe mit sich führt. Keiner von beiden schreibt etwas auf einen Bogen, deklariert `feeds` oder wird je in der Auswahl angeboten. Siehe [Kreaturen](ruleset-combat.md#creatures-a-bestiary-a-fight-reads) und [Gegenstände](ruleset-items.md).
+- `feeds`: Die Listen deines Bogens, in die Einträge dieses Katalogs schreiben dürfen, mindestens eine und höchstens acht. Für Zeilenkataloge erforderlich, sofern ihre Einträge nicht nur `grants` enthalten (siehe [Was eine Wahl gibt](ruleset-character-builder.md#what-a-pick-gives)), bei Kreaturen- und Gegenstandskatalogen nicht erlaubt. Ein Eintrag kann niemals in eine hier nicht genannte Liste schreiben oder einen Wert ablegen, den die Spalten der Liste nicht aufnehmen können.
 - `filters`: Optional, höchstens acht. Die Filter, mit denen die Auswahl eingegrenzt werden kann. Ein Filter ist `number`, ein `text`-Wert oder `tags` (mehrere Wörter). `startFrom` nennt ein Bogenfeld, nach dessen Wert die Auswahl beim Öffnen filtert. Hat ein Charakter die Berufung Tinker, sieht er dadurch zuerst Tinker-Einträge.
 - `units`: Optional. Was eine Reichweite oder Flächengröße im `mechanics`-Block eines Eintrags in deinem System bedeutet.
 - `entries`: Die Einträge selbst, bis zu 2.000 (siehe [Ein Eintrag](#an-entry)).
@@ -59,7 +59,7 @@ Der Kopf steht in `catalogs` auf der obersten Ebene der Datei neben `gm`.
 - `label` und `summary`: Was die Auswahl zeigt. Die Zusammenfassung ist optional, einzeilig und höchstens 300 Zeichen lang.
 - `filters`: Die Werte für die im Kopf deklarierten Filter. Ein `number`-Filter nimmt eine Zahl, ein `text`-Filter eine Zeichenfolge und ein `tags`-Filter eine Liste von Zeichenfolgen.
 - `rows`: Die Zeilen, die beim Auswählen des Eintrags zum Bogen hinzugefügt werden, eine bis sechs. `list` ist eine der `feeds`-Listen des Katalogs. Die Schlüssel von `values` sind die Spalten-IDs dieser Liste.
-- `creature`: Ein Gegner statt Zeilen in einem Katalog, dessen `holds` Kreaturen angibt. Ein Eintrag enthält genau eines von `rows` oder `creature`. Eine Kreatur hat kein `mechanics`. Ihre eigenen Aktionen beschreiben, was sie tut.
+- `creature`: Ein Gegner statt Zeilen in einem Katalog, dessen `holds` Kreaturen angibt, oder `item`: etwas zum Mitführen in einem Katalog, dessen `holds` Gegenstände angibt. Ein Eintrag enthält genau eines von `rows`, `creature` oder `item` oder nur `grants`. Eine Kreatur und ein Gegenstand haben kein `mechanics`: Die eigenen Aktionen der Kreatur und der `item`-Block beschreiben, was sie tun.
 
 Jeder Wert wird gegen die Spalten der Zielliste geprüft. Ein falsch geschriebener Spaltenname oder eine Zahl außerhalb des Spaltenbereichs wird daher zusammen mit dem zugehörigen Eintrag gemeldet. Einträge innerhalb der Regelsatzdatei werden beim Laden des Regelsatzes geprüft, bei einer importierten Datei also beim Import. Eine separate Katalogdatei eines Pakets wird zusammen mit der Regelsatzdatei daneben geprüft, wenn das Paket installiert oder seine Paketdatei importiert wird, und erneut, sobald die Auswahl sie erstmals anfordert. Hat die Datei einen Fehler, zeigt die Auswahl dessen Gründe statt Einträgen.
 
@@ -83,7 +83,7 @@ Ein Merkmal mit begrenzten Nutzungen besteht auf dem Bogen aus zwei Zeilen: dem 
 
 ## Werte, die der Regelsatz aktuell hält
 
-Nach der Auswahl einer Zeile bestimmt der Spieler ihre Zahlen. Eine sinnvolle Ausnahme ist ein Maximum, das dem Charakter folgt, etwa Nutzungen in Höhe eines Attributswerts oder eine Klassenressource, die mit der Stufe wächst. Eine Zeile darf in einer `scaled`-Zuordnung bis zu vier ihrer eigenen Zahlenspalten nennen. Der Bogeneditor hält diese Zellen dann aktuell.
+Nach der Auswahl einer Zeile bestimmt der Spieler ihre Zahlen. Eine sinnvolle Ausnahme ist ein Maximum, das dem Charakter folgt, etwa Nutzungen in Höhe eines Attributswerts oder eine Klassenressource, die mit der Stufe wächst. Eine Zeile darf in einer `scaled`-Zuordnung bis zu vier ihrer eigenen Spalten nennen. Der Bogeneditor hält diese Zellen dann aktuell.
 
 ```json
 {
@@ -93,10 +93,10 @@ Nach der Auswahl einer Zeile bestimmt der Spieler ihre Zahlen. Eine sinnvolle Au
 }
 ```
 
-- Der Schlüssel ist eine der `number`-Spalten der Liste.
-- `from` ist ein gewöhnlicher Wertverweis mit demselben geschlossenen Vokabular wie überall sonst. Komplexere Berechnungen gehören in einen vom Bogen deklarierten `derived`-Wert, auf den `from` verweist (`"from": { "derived": "lay_on_hands_max" }`). Hier kommt keine neue Rechenart hinzu.
+- Der Schlüssel ist eine der `number`-Spalten der Liste oder eine `text`- oder `enum`-Spalte mit `texts` anstelle von `table` (Capability API 1.411, siehe [Mechanik von Regelsatzeinträgen](ruleset-mechanics.md)).
+- `from` ist ein gewöhnlicher Wertverweis mit demselben geschlossenen Vokabular wie überall sonst. Komplexere Berechnungen gehören in einen vom Bogen deklarierten `derived`-Wert, auf den `from` verweist (`"from": { "derived": "lay_on_hands_max" }`). Hier kommt keine neue Rechenart hinzu, und ein Wert, der eine Liste zusammenzählt, kann nicht gelesen werden.
 - `table` ist optional. Mit dieser Angabe wird der referenzierte Wert in einer Stufentabelle nachgeschlagen. So wird aus einer Stufe eine Zahl: `"scaled": { "max": { "from": { "field": "level" }, "table": [[1, 2], [3, 3], [6, 4]] } }`.
-- `values` muss weiterhin eine einfache Zahl für die Spalte enthalten. Fehlt sie, wird die Zeile abgelehnt. Die Zeile verwendet diese Zahl, bevor ein Bogen bekannt ist, und behält sie auf einem Bogen ohne den entsprechenden Verweis bei.
+- `values` muss weiterhin einen einfachen Wert für die Spalte enthalten. Fehlt er, wird die Zeile abgelehnt. Die Zeile verwendet diesen Wert, bevor ein Bogen bekannt ist, und behält ihn auf einem Bogen ohne den entsprechenden Verweis bei.
 - Eine Zeile mit `scaled` muss entweder die einzige Zeile dieses Eintrags für die betreffende Liste sein, sodass eine markierte Bogenzeile immer zu genau einer Vorgabe passt, oder (Capability API 1.92) jede Zeile, die der Eintrag in diese Liste schreibt, muss ihren eigenen Namen in der Namensspalte der Liste tragen (der `nameColumn` ihrer Pools, sonst ihrer ersten Textspalte). Die Zeile auf dem Bogen wird dann über diesen Namen ihrer Vorgabe zugeordnet. So kann ein Merkmal zwei Nutzungen geben, die jeweils für sich wachsen; eine Zeile, die der Spieler umbenennt, bleibt unverändert.
 
 Der Wert wird beim Bearbeiten des Bogens berechnet, niemals beim Lesen. Die in einer Zeile gespeicherte Zahl entspricht daher immer der angezeigten Zahl. Der Wert wird an seine Spalte angepasst: auf deren `min` und `max` begrenzt und bei Ganzzahlspalten abgerundet. Im obigen Beispiel hat ein Charakter mit Heart 3 drei Nutzungen, einer mit Heart 0 oder weniger keine. Die Zeile bleibt mit 0 Nutzungen auf seinem Bogen. Da ein Zähler mit Maximum 0 kein Pool ist, kann im Spiel nichts daraus verbraucht werden.
@@ -137,7 +137,7 @@ Ein Regelsatz kann mit `sheet.advancement` Änderungen am dauerhaften Aufbau ein
 }
 ```
 
-Nimm nur Feld-IDs auf, die dein Bogen als Zahl oder Text (`text` oder `longtext`) deklariert, höchstens 24. Die booleschen Werte erlauben jeweils alle Attribute, Fertigkeiten oder Rettungswürfe; ausgelassen oder false bedeutet keine Erlaubnis. Eine leere Erlaubnismenge, ein unbekanntes Feld, ein nicht unterstützter Feldtyp oder ein unbekannter Schlüssel wird beim Import abgelehnt. `text` ist optionaler Anleitungstext mit höchstens 400 promptsicheren Zeichen. Ohne `advancement` verhalten sich die bisherigen Befehle wie zuvor, und jede `advance`-Anforderung wird abgelehnt.
+Nimm nur Feld-IDs auf, die dein Bogen als Zahl oder Text (`text` oder `longtext`) deklariert, höchstens 24 oder mit Capability API 1.219 höchstens 64. Die booleschen Werte erlauben jeweils alle Attribute, Fertigkeiten oder Rettungswürfe; ausgelassen oder false bedeutet keine Erlaubnis. Eine leere Erlaubnismenge, ein unbekanntes Feld, ein nicht unterstützter Feldtyp oder ein unbekannter Schlüssel wird beim Import abgelehnt. `text` ist optionaler Anleitungstext mit höchstens 400 promptsicheren Zeichen. Ohne `advancement` wird jede `advance`-Anforderung abgelehnt.
 
 ```
 [sheet: op="advance" field="xp" by="250" who="party"]
@@ -158,7 +158,7 @@ Die Engine speichert den Aufbau über denselben Metadatenspeicher wie eine Bearb
 
 ## Der `use`-Befehl: Den Game Master einen von dir festgelegten Preis bezahlen lassen
 
-Während der Erzählung hält der Game Master jeden Bogen mit `[sheet: ...]`-Befehlen aktuell: `spend`, `restore` (`heal` bedeutet dasselbe), `damage`, `temp`, `track`, `condition`, `note` und `rest`. Ein Regelsatz mit Katalogen erhält einen weiteren:
+Während der Erzählung hält der Game Master jeden Bogen mit `[sheet: ...]`-Befehlen aktuell, etwa `spend`, `restore` (`heal` bedeutet dasselbe), `damage`, `temp`, `track`, `condition`, `note` und `rest`. Ein Regelsatz mit einem Zeilenkatalog erhält außerdem `use`:
 
 ```
 [sheet: who="Mira" op="use" name="Fireball"]

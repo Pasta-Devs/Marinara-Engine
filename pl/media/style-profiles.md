@@ -6,7 +6,7 @@ Profil stylu to wielokrotnego użytku "styl firmowy", który kształtuje każdy 
 
 Każdy wygenerowany obraz zaczyna się od promptu tekstowego: awatary, portrety, selfie w trybie Conversation, tła scen, ilustracje i sprite'y. Profil stylu to zapisany zestaw reguł, które Marinara dokłada do tego promptu. Może dodać słowa pozytywne (czego oczekujesz), słowa negatywne (czego chcesz uniknąć) oraz preferowany styl zapisu promptu. Jeden profil wybierasz jako domyślny dla całej aplikacji. Da się go nadpisać dla jednego czatu albo jednego modelu obrazów.
 
-Żeby otworzyć edytor, wybierz **Settings → Images & Video → Style Profiles** (ustawienia, obrazy i wideo, profile stylu). Na pasku bocznym wybierz profil z listy rozwijanej. W szerokim oknie ustawień obok edytora zobaczysz listę profili i pole wyszukiwania.
+Żeby otworzyć edytor, wybierz **Settings → Images & video → Style profiles** (ustawienia, obrazy i wideo, profile stylu). Na pasku bocznym wybierz profil z listy rozwijanej. W szerokim oknie ustawień obok edytora zobaczysz listę profili i pole wyszukiwania.
 
 ## Profile wbudowane
 
@@ -35,7 +35,7 @@ Oto profile wbudowane:
 
 Profil domyślny obowiązuje dla każdego obrazu, chyba że nadpisze go czat albo model obrazów.
 
-1. Otwórz **Settings → Images & Video → Style Profiles**.
+1. Otwórz **Settings → Images & video → Style profiles**.
 2. Wybierz profil.
 3. Kliknij **Use as default** (ustaw jako domyślny). Napis na przycisku zmieni się na **Default style** (styl domyślny).
 
@@ -68,7 +68,7 @@ W zarządzaniu profilami pomagają dwa przyciski:
 - **Hybrid**: mieszanka zdań i tagów. Bezpieczny wybór ogólny.
 - **Danbooru tags**: krótkie tagi w stylu Danbooru, rozdzielone przecinkami. Najlepsze do checkpointów anime SDXL, takich jak Illustrious, Pony i NovelAI.
 - **Tags**: krótkie słowa kluczowe rozdzielone przecinkami, bez konwencji Danbooru.
-- **Natural language**: zwykłe zdania. Najlepsze do modeli, które czytają prozę, na przykład DALL-E i modeli Z-Image Turbo.
+- **Natural language**: zwykłe zdania. Najlepsze do modeli, które czytają prozę, na przykład GPT Image i modeli Z-Image Turbo.
 - **Wyłączone**: zachowuje złożony tekst promptu w pierwotnej kolejności, także powtórzone tagi. Wybierz tę opcję, gdy model obrazów wymaga dokładnej kolejności tagów.
 
 ### Gramatyka promptu: Wyłączone
@@ -89,7 +89,7 @@ Możesz wybrać gramatykę **Wyłączone** w profilu, który dodaje tagi stylu. 
 
 ## Podgląd promptu
 
-Zakładka **Preview prompt** (podgląd promptu) w edytorze Style Profiles pokazuje dokładnie to, co wysłałaby Marinara, bez generowania obrazu.
+Zakładka **Preview prompt** (podgląd promptu) w edytorze Style profiles pokazuje dokładnie to, co wysłałaby Marinara, bez generowania obrazu.
 
 1. Wybierz opcję w polu **Image kind** (na przykład portret albo tło).
 2. Wpisz zgrubny prompt w polu **Sample input**.
@@ -103,7 +103,7 @@ Zanim jakiekolwiek żądanie obrazu opuści aplikację, Marinara składa prompt 
 
 - usuwa tagi bliskie duplikatom, na przykład powtórzony tag jakości;
 - przenosi proste zwroty przeczące, takie jak "avoid text" czy "no watermark", do promptu negatywnego;
-- zachowuje twoje własne sformułowania w obrazach typu tło, ilustracja i selfie, ale w portretach, awatarach i sprite'ach skraca twoje słowa do krótkich tagów wizualnych, które rozpoznaje;
+- zachowuje twoje własne sformułowania, z wyjątkiem awatarów: tam zostawia tylko krótkie tagi wizualne, które rozpoznaje, chyba że gramatyka to **Natural language** (język naturalny);
 - oraz dokłada tagi profilu przypisane do rodzaju tworzonego obrazu.
 
 ## Przykład przed i po
@@ -117,16 +117,16 @@ masterpiece, masterpiece, red-haired knight, no watermark
 Na zakładce pojawi się wtedy poniższy tekst w polu **Final positive prompt**.
 
 ```
-detailed eyes, solo, upper body, portrait, looking at viewer, anime screencap, masterpiece, best quality, absurdres
+masterpiece, best quality, absurdres, anime screencap, detailed eyes, solo, portrait, upper body, looking at viewer, red-haired knight
 ```
 
 Stały się trzy rzeczy:
 
 - Fragment "no watermark" wyszedł z promptu pozytywnego i trafił do pola **Final negative prompt**. Notatka o czyszczeniu wlicza tę zmianę.
-- Profil dołożył własne tagi stylu, tagi portretowe przypisane do rodzaju obrazu oraz tagi jakości. Słowo "masterpiece" w wyniku pochodzi z tagów samego profilu, a nie z wpisanego tekstu.
-- Wpisane słowa zostały skrócone. W portretach kompilator zostawia tylko fragmenty, które rozpoznaje jako czytelne wskazówki wizualne. "red-haired knight" do nich nie należy, więc wypadł.
+- Profil dołożył własne tagi jakości i stylu, a potem tagi portretowe przypisane do rodzaju obrazu. Słowo "masterpiece" w wyniku pochodzi z tagów samego profilu. Dwie wpisane przez ciebie kopie zostały usunięte jako duplikaty.
+- Twoje własne słowa, "red-haired knight", zostały w takiej postaci, w jakiej je wpisano.
 
-Jeśli w portretach, awatarach albo sprite'ach znikają słowa opisujące temat obrazu, spróbuj rodzaju obrazu **illustration**. Ten rodzaj zachowuje twoje własne sformułowania.
+Jeśli w awatarach znikają słowa opisujące temat obrazu, spróbuj profilu z gramatyką **Natural language**. Ta gramatyka zachowuje twoje własne sformułowania.
 
 ## Kolejność ważności: czat, połączenie, potem ustawienie globalne
 
@@ -136,7 +136,7 @@ Marinara może wziąć profil stylu z trzech miejsc. Wygrywa wybór najbardziej 
 2. Profil stylu ustawiony w modelu obrazów, w sekcji **Local image defaults** (domyślne ustawienia obrazów lokalnych) jego edytora.
 3. Globalne ustawienie **Default style** w **Settings**.
 
-Sekcja **Local image defaults** pojawia się wyłącznie przy usługach AUTOMATIC1111 / SD Web UI, ComfyUI i NovelAI. Modele obrazów w każdej innej usłudze używają profilu czatu, jeśli go ustawiono, a w przeciwnym razie globalnego ustawienia **Default style**. Żeby ustawić profil dla konkretnego modelu, otwórz model obrazów, rozwiń sekcję **Local image defaults** i wybierz profil na liście profili stylu. Zostaw na niej **Use global default** (użyj ustawienia globalnego), żeby trzymać się wyboru globalnego. Kiedy Marinara potrafi zgadnąć dobry profil na podstawie nazwy modelu, pokazuje przycisk "Use ...", który stosuje go jednym kliknięciem.
+Sekcja **Local image defaults** pojawia się wyłącznie przy usługach SD Web UI (AUTOMATIC1111 / Forge), Draw Things, Arli AI, ComfyUI, SwarmUI, RunPod i NovelAI. Modele obrazów w każdej innej usłudze używają profilu czatu, jeśli go ustawiono, a w przeciwnym razie globalnego ustawienia **Default style**. Żeby ustawić profil dla konkretnego modelu, otwórz model obrazów, rozwiń sekcję **Local image defaults** i wybierz profil na liście profili stylu. Zostaw na niej **Use global default** (użyj ustawienia globalnego), żeby trzymać się wyboru globalnego. Kiedy Marinara potrafi zgadnąć dobry profil na podstawie nazwy modelu, pokazuje przycisk "Use ...", który stosuje go jednym kliknięciem.
 
 ## Obrazy generowane przez postać Professor Mari
 

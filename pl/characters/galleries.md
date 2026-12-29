@@ -4,11 +4,11 @@ Sekcja **Gallery** (galeria) w sekcji **Images** (obrazy) edytorów postaci i pe
 
 ## Gdzie znaleźć galerię
 
-Każda postać i każda persona ma własną galerię. Otwórz postać w edytorze postaci albo personę w edytorze persony, otwórz sekcję **Images**, a potem kliknij **Gallery** u góry sekcji. Galeria postaci nosi tytuł **Character Gallery**, a galeria persony – **Persona Gallery**. Obie działają tak samo.
+Każda postać i każda persona ma własną galerię. Otwórz postać w edytorze postaci albo personę w edytorze persony, otwórz sekcję **Images**, a potem kliknij **Gallery** u góry sekcji. Galeria postaci nosi tytuł **Character gallery**, a galeria persony – **Persona gallery**. Obie działają tak samo.
 
 Galeria ma dwie podzakładki:
 
-- **Images** (obrazy) zawiera wgrane obrazy.
+- **Images** (obrazy) zawiera obrazy wgrane albo utworzone przez AI.
 - **Videos** (wideo) zawiera wgrane pliki wideo, a także wideo ze scen i nagrania z rozmów wideo powiązane z tą postacią.
 
 Sekcja **Galeria** w panelu **Ustawienia czatu** to inna funkcja. Zawiera ilustracje scen i wygenerowane załączniki z tego jednego czatu. Tymczasowe grafiki scen trzymaj tam, a te, które chcesz zachować na dłużej – tutaj. Zobacz [Sekcja galerii](../media/scene-backgrounds.md#the-gallery-section).
@@ -16,7 +16,7 @@ Sekcja **Galeria** w panelu **Ustawienia czatu** to inna funkcja. Zawiera ilustr
 ### Dodawanie obrazów
 
 1. Otwórz **Images → Gallery** i wybierz **Images**.
-2. Przeciągnij pliki obrazów na pole **Upload Character Images** albo kliknij je, żeby wybrać pliki. W personie to pole nosi nazwę **Upload Persona Images**.
+2. Przeciągnij pliki obrazów na pole **Upload character images** albo kliknij je, żeby wybrać pliki. W personie to pole nosi nazwę **Upload persona images**.
 3. Poczekaj na koniec wgrywania. Nowe obrazy pojawiają się w siatce.
 
 Kliknij obraz, żeby zobaczyć go w powiększeniu. Każdy kafelek ma przycisk pobierania i przycisk usuwania.
@@ -24,7 +24,7 @@ Kliknij obraz, żeby zobaczyć go w powiększeniu. Każdy kafelek ma przycisk po
 ### Dodawanie wideo
 
 1. Otwórz **Images → Gallery** i wybierz **Videos**.
-2. Przeciągnij pliki wideo na pole **Upload Character Videos** albo kliknij je, żeby wybrać pliki. W personie to pole nosi nazwę **Upload Persona Videos**.
+2. Przeciągnij pliki wideo na pole **Upload character videos** albo kliknij je, żeby wybrać pliki. W personie to pole nosi nazwę **Upload persona videos**.
 3. Poczekaj na koniec wgrywania.
 
 Obsługiwane formaty to MP4, WebM i MOV. Najnowsze wideo są na początku listy. To, które wideo ze scen i klipy pojawiają się u której postaci, opisuje sekcja [Które wideo są wymieniane](#which-videos-are-listed).
@@ -47,7 +47,7 @@ Zanim zaczniesz: dodaj połączenie do generowania obrazów.
 3. Dla arkusza naklejek lub emoji wpisz nazwy w polu **Stickers to draw** (naklejki do narysowania) lub **Emoji to draw** (emoji do narysowania), oddzielając je przecinkami. Na jednym arkuszu mieści się ich do 16.
 4. Naklejki i emoji można rysować na podstawie awatara albo [arkusza postaci](sprites.md#character-sheet): zaznacz pole wyboru przy tym, którego chcesz użyć.
 5. Kliknij **Generuj**.
-6. Kliknij **Save as Background** (zapisanie jako tło), **Save Stickers** (zapisanie naklejek), **Save Emoji** (zapisanie emoji) albo **Zapisz jako arkusz postaci**.
+6. Kliknij **Save as background** (zapisanie jako tło), **Save stickers** (zapisanie naklejek), **Save emoji** (zapisanie emoji) albo **Zapisz jako arkusz postaci**.
 
 ### Poprawianie podziału arkusza
 
@@ -67,15 +67,15 @@ Prompt wysyłany do modelu obrazów powstaje na podstawie pól w oknie. Żeby zm
 
 <a id="manage-a-tagged-image"></a>
 
-Każdy obraz z galerii może stać się własnym emoji (małym obrazkiem w linii tekstu, zapisywanym jako `:name:`) lub naklejką (większym obrazkiem w osobnym bloku, zapisywanym jako `sticker:name:`) do czatów w trybie Conversation Mode. Kliknij mały przycisk oznaczania w lewym górnym rogu obrazu (podpowiedź **Oznacz jako emoji lub naklejkę**), a potem **Utwórz emoji** albo **Utwórz naklejkę**. Pełne instrukcje, zasady nadawania nazw i limity rozmiaru opisuje sekcja [Oznaczanie obrazu z galerii jako emoji lub naklejki](../conversation/emoji-stickers-gifs.md#tag-a-gallery-image-as-an-emoji-or-sticker).
+Każdy obraz z galerii może stać się własnym emoji (małym obrazkiem w linii tekstu, zapisywanym jako `:name:`) lub naklejką (większym obrazkiem w osobnym bloku, zapisywanym jako `sticker:name:`) do czatów w trybie Conversation mode. Kliknij mały przycisk oznaczania w lewym górnym rogu obrazu (podpowiedź **Oznacz jako emoji lub naklejkę**), a potem **Utwórz emoji** albo **Utwórz naklejkę**. Pełne instrukcje, zasady nadawania nazw i limity rozmiaru opisuje sekcja [Oznaczanie obrazu z galerii jako emoji lub naklejki](../conversation/emoji-stickers-gifs.md#tag-a-gallery-image-as-an-emoji-or-sticker).
 
-Emoji lub naklejka oznaczona w galerii działa tylko dla tej jednej postaci lub persony, w czatach w trybie Conversation Mode z jej udziałem.
+Emoji lub naklejka oznaczona w galerii działa tylko dla tej jednej postaci lub persony, w czatach w trybie Conversation mode z jej udziałem.
 
 <a id="describe-pictures"></a>
 
 ## Opisz obrazy
 
-Każdy obraz w galerii może mieć krótki opis tego, co przedstawia. Czaty w trybie Conversation używają opisów oznaczonych emoji i naklejek, aby wybrać, które z nich oferować (zobacz [Opisz emoji i naklejki](../conversation/emoji-stickers-gifs.md#describe-emojis-and-stickers)). Opis zapisuje się razem z obrazem i jest dołączany do eksportu **Marinara Native**.
+Każdy obraz w galerii może mieć krótki opis tego, co przedstawia. Czaty w trybie Conversation używają opisów oznaczonych emoji i naklejek, aby wybrać, które z nich oferować (zobacz [Opisz emoji i naklejki](../conversation/emoji-stickers-gifs.md#describe-emojis-and-stickers)). Opis zapisuje się razem z obrazem i jest dołączany do eksportu **Marinara native**.
 
 - Aby napisać opis, kliknij przycisk oznaczania w lewym górnym rogu obrazu i wybierz **Add description** (dodanie opisu) albo **Edit description** (edycja opisu), aby go zmienić.
 - Aby opisy napisała AI, kliknij **Select images** (Zaznacz obrazy), wybierz obrazy, a potem kliknij **Describe with AI** (opisanie za pomocą AI). Model **Image reading** (odczytywanie obrazów) ogląda każdy z nich i pisze krótki opis. Jeśli niektóre już go mają, wybierz opisanie tylko tych bez opisu albo ponowne opisanie wszystkich.
@@ -98,23 +98,23 @@ Każdy obraz z galerii postaci może się pojawić w treści czatu: w powitaniu,
 
 Gdzie to działa:
 
-- Pola **First Message**, **Alternate Greetings** i **Example Dialogue** na karcie postaci. Podgląd Markdown pola pokazuje obraz już podczas edycji.
+- Pola **First message**, **Alternate greetings** i **Example dialogue** na karcie postaci. Podgląd Markdown pola pokazuje obraz już podczas edycji.
 - Każda wiadomość wysyłana przez postać, w trybie Roleplay i Conversation.
 - Czaty grupowe. W odpowiedzi wielu rozmówców `self` jest rozwiązywane osobno dla każdego z nich. Jeśli galeria rozmówcy nie ma pliku, Marinara sprawdza pozostałe postacie z czatu w kolejności czatu. Jeśli dwie postacie mają plik o tej samej nazwie, wygrywa obraz samego rozmówcy.
 
 Gdzie to nie działa:
 
-- **Twoje własne wiadomości**. Nie mają mówiącej postaci, więc odwołanie `self` wyświetla się jako uszkodzony obraz. Aby samodzielnie wysłać obraz postaci, użyj wstawiania z przeglądarki zasobów czatu, które zapisuje pełny format `card://characters/<id>/...`.
+- **Twoje własne wiadomości**. Nie mają mówiącej postaci, więc odwołanie `self` wyświetla się jako uszkodzony obraz. Aby samodzielnie wysłać obraz postaci, wpisz coś w polu wyszukiwania w **Gallery** (galeria) czatu i kliknij obraz. Zostanie zapisany pełny format `card://characters/<id>/...`.
 - **Wiadomości systemowe**. Nie wyświetlają obrazów Markdown, więc odwołanie pojawia się jako tekst.
 - **Galerie person**. Twoje wiadomości nie mają rozmówcy, więc użyj formatu persony `card://personas/<id>/gallery/<file>`.
 
-Pełne łącze zawiera wewnętrzny identyfikator postaci, a identyfikatory powstają od nowa przy imporcie postaci, więc pełne łącza psują się u każdego, komu udostępnisz postać. Format `self` nie zawiera identyfikatora. Działa również po eksporcie i imporcie w formacie **Marinara Native**, bo eksport zawiera obrazy galerii wraz z ich nazwami plików. Eksporty **Compatible PNG Card** i **Compatible JSON** nie zawierają galerii, więc po takim udostępnieniu żadne odwołanie do galerii nie zadziała. Te dwa formaty eksportu zastępują też zapisane lokalnie obrazy z powitań ich oryginalnymi łączami internetowymi. Gdy postać używa obrazów z galerii, użyj formatu **Marinara Native**.
+Pełne łącze zawiera wewnętrzny identyfikator postaci, a identyfikatory powstają od nowa przy imporcie postaci, więc pełne łącza psują się u każdego, komu udostępnisz postać. Format `self` nie zawiera identyfikatora. Działa również po eksporcie i imporcie w formacie **Marinara native**, bo eksport zawiera obrazy galerii wraz z ich nazwami plików. Eksporty **Compatible PNG card** i **Compatible JSON** nie zawierają galerii, więc po takim udostępnieniu żadne odwołanie do galerii nie zadziała. Te dwa formaty eksportu zastępują też zapisane lokalnie obrazy z powitań ich oryginalnymi łączami internetowymi. Gdy postać używa obrazów z galerii, użyj formatu **Marinara native**.
 
 <a id="save-web-images-from-greetings"></a>
 
 ### Zapisywanie obrazów z sieci w powitaniach
 
-Wiele kart pokazuje w powitaniach obrazy z innych stron internetowych, a takie łącza mogą przestać działać. Gdy pola **First Message** lub **Alternate Greetings** pokazują obrazy z sieci, sekcja **Greetings & dialogue** (powitania i dialogi) ma przycisk **Save images locally** (zapisanie obrazów lokalnie).
+Wiele kart pokazuje w powitaniach obrazy z innych stron internetowych, a takie łącza mogą przestać działać. Gdy pola **First message** lub **Alternate greetings** pokazują obrazy z sieci, sekcja **Greetings & dialogue** (powitania i dialogi) ma przycisk **Save images locally** (zapisanie obrazów lokalnie).
 
 1. Otwórz sekcję **Greetings & dialogue**.
 2. Kliknij **Save images locally**. Marinara pobiera obrazy do galerii i zamienia każde łącze na odwołanie `card://self/gallery/...`.
@@ -132,7 +132,7 @@ Podzakładka **Videos** wymienia wideo ze scen wygenerowane w czatach z tą post
 
 - Wiadomość wideo z trybu Conversation jest wymieniana u postaci, które pokazuje: u postaci, która ją wysłała, i u każdego, kogo wymienia z imienia. Wystarczy samo imię, jeśli zapisano je wielką literą i nikt inny na czacie nie ma takiego samego imienia. Gdy tekst prosi o zdjęcie grupowe albo grupowe selfie, uwzględniany jest każdy uczestnik czatu. Imiona w cudzysłowie się nie liczą.
 - Galeria twojej persony wymienia klip tylko wtedy, gdy wymienia on twoją personę.
-- Starsze wideo oraz wideo z czatów w trybach Roleplay i Game Mode są wymieniane u każdej postaci i u persony z ich czatu.
+- Starsze wideo oraz wideo z czatów w trybach Roleplay i Game mode są wymieniane u każdej postaci i u persony z ich czatu.
 
 ## Powiązane przewodniki
 

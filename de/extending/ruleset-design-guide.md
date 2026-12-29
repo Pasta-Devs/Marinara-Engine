@@ -2,7 +2,7 @@
 
 <a id="ruleset-creators-guide"></a>
 
-In dieser Anleitung erfährst du, wie du einen Regelsatz für dein eigenes Tischrollenspiel in Game Mode planst, bevor du die Referenzseiten öffnest. Sie erklärt, wie die Bestandteile eines Regelsatzes zusammenpassen, welche Entscheidungen besonders wichtig sind und was wir bei der Umsetzung von 16 sehr unterschiedlichen Systemen gelernt haben. Wie du eine Regelsatzdatei anlegst, ausprobierst und teilst sowie die Referenzseiten in Lesereihenfolge findest du unter [Regelsätze für Game Mode schreiben](writing-rulesets.md). Jeder Abschnitt unten verlinkt die Seite, die er zusammenfasst.
+In dieser Anleitung erfährst du, wie du einen Regelsatz für dein eigenes Tischrollenspiel in Game mode planst, bevor du die Referenzseiten öffnest. Sie erklärt, wie die Bestandteile eines Regelsatzes zusammenpassen, welche Entscheidungen besonders wichtig sind und was wir bei der Umsetzung von 16 sehr unterschiedlichen Systemen gelernt haben. Wie du eine Regelsatzdatei anlegst, ausprobierst und teilst sowie die Referenzseiten in Lesereihenfolge findest du unter [Regelsätze für Game mode schreiben](writing-rulesets.md). Jeder Abschnitt unten verlinkt die Seite, die er zusammenfasst.
 
 Die Engine würfelt jede Probe, übernimmt jede Bogenänderung und kann ganze Kämpfe nach deinen Regeln ausführen. Du gestaltest den Regelsatz, indem du Mechaniken ausfüllst, die die Engine bereits kennt. Wenn dein System etwas braucht, das der Engine noch fehlt, [öffne ein Issue](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) im Repository der Engine und beschreibe, was deine Regeln benötigen.
 
@@ -10,12 +10,12 @@ Eine Zahl in Klammern nach einem Schlüssel, etwa (1.135), gibt die Minorversion
 
 Zwei Begriffe lassen sich leicht verwechseln:
 
-- **Turn-Based** und **Tactical** sind _Kampfstile_: ein menügesteuerter Kampf mit vorderer und hinterer Reihe oder ein Kampf auf einem Brett. Jedes Spiel nutzt einen davon, mit oder ohne Regelsatz. In einer Regelsatzdatei lautet die ID des Stils Turn-Based `classic`. Der dritte Stil, **Narrated**, hat keinen Kampfbildschirm: Der Game Master erzählt den Kampf, und keine Regeln werten ihn aus.
+- **Turn-based** und **Tactical** sind _Kampfstile_: ein menügesteuerter Kampf mit vorderer und hinterer Reihe oder ein Kampf auf einem Brett. Jedes Spiel nutzt einen davon, mit oder ohne Regelsatz. In einer Regelsatzdatei lautet die ID des Stils Turn-based `classic`. Der dritte Stil, **Narrated**, hat keinen Kampfbildschirm: Der Game Master erzählt den Kampf, und keine Regeln werten ihn aus.
 - **Marinaras eigene Regeln** verwendet ein Spiel, wenn es keinen Regelsatz hat. Ein Regelsatz ersetzt sie.
 
 ## Aufbau eines Regelsatzes
 
-Ein Regelsatz ist eine JSON-Datei, die beim Import vollständig geprüft wird. Größere Regelsätze lagern ihre Kataloge und Übersetzungen in eine Paketdatei aus. Unter [Regelsätze für Game Mode schreiben](writing-rulesets.md) findest du alles für den Einstieg:
+Ein Regelsatz ist eine JSON-Datei, die beim Import vollständig geprüft wird. Größere Regelsätze lagern ihre Kataloge und Übersetzungen in eine Paketdatei aus. Unter [Regelsätze für Game mode schreiben](writing-rulesets.md) findest du alles für den Einstieg:
 
 - die [Beispieldateien](writing-rulesets.md#start-a-ruleset) zum Kopieren und die `$schema`-Zeile, mit der dein Editor automatisch vervollständigt und Tippfehler erkennt
 - [Bestandteile der Datei](writing-rulesets.md#parts-of-the-file): alle Schlüssel auf oberster Ebene, die Größenbegrenzung und die ID-Regeln
@@ -68,21 +68,21 @@ Ein Regelsatz beteiligt sich auf einer von drei Stufen am Kampf. Du kannst einfa
 
 | Umfang | Was du schreibst | Was im Kampf geschieht | Geeignet für |
 | -------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Keiner | Kein `battle`- oder `combat`-Block | Marinaras eigener Turn-Based- oder Tactical-Kampf erstellt die Kämpfer selbst. Der Bogen bleibt unberührt | Narrative Systeme, in denen Kämpfe erzählerisch ablaufen (Fate, Blades, Trophy) |
+| Keiner | Kein `battle`- oder `combat`-Block | Marinaras eigener Turn-based- oder Tactical-Kampf erstellt die Kämpfer selbst. Der Bogen bleibt unberührt | Narrative Systeme, in denen Kämpfe erzählerisch ablaufen (Fate, Blades, Trophy) |
 | Den Bogen bereitstellen | Ein `battle`-Block: Gesundheitspool, optionaler Energiepool, Zauberplätze, bis zu 8 Fertigkeitslisten | Marinaras Berechnungen und Würfel, aber jede Gesundheitsleiste beginnt mit dem Füllstand, der der Gesundheit auf dem Bogen entspricht, und das Ergebnis wird zurückgeschrieben | Einfache Systeme, in denen Folgen bestehen bleiben sollen |
 | Eigene Regeln | Ein `combat`-Block | Deine Würfel lösen jeden Angriff, Rettungswurf und jede vergleichende Probe auf. Gegner stammen aus deinem Bestiarium oder deiner Bedrohungsskala, und alle Kosten werden sofort auf dem Bogen verbucht | Taktische Systeme mit vielen Detailregeln (5e, Pathfinder, Storyteller, Genesys) |
 
-**Der `combat`-Block** legt die Parameter für eine von drei Arten fest, die die Engine kennt: `attack-vs-defense` (Würfel gegen einen Verteidigungswert), `dice-pool` (deine Pools, Erfolge zählen) oder `symbol-pool` (Erzählwürfel mit Ressourcenausgaben, 1.382). Die Grundlagen sind `health` (ein Pool, der heruntergezählt wird, eine Wundleiste, die markiert wird, oder eine gewöhnliche Leiste, die sich füllt, 1.383), `defense`, `initiative`, `attackRoll` (nur für `attack-vs-defense`; `dice-pool` lehnt es ab), eine Aktionsökonomie unter `economy` und die Listen, aus denen `attacks` und `abilities` werden. Ein kleiner Block kann ungefähr 25 Zeilen umfassen; der gekürzte Ember-Roads-Block unter [Kämpfe im Regelsatz](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) ist eine gute Vorlage.
+**Der `combat`-Block** legt die Parameter für eine von drei Arten fest, die die Engine kennt: `attack-vs-defense` (Würfel gegen einen Verteidigungswert), `dice-pool` (deine Pools, Erfolge zählen) oder `symbol-pool` (Erzählwürfel mit Ressourcenausgaben, 1.382). Die Grundlagen sind `health` (ein Pool, der heruntergezählt wird, eine Wundleiste, die markiert wird, oder eine gewöhnliche Leiste, die sich füllt, 1.383), `defense`, `initiative`, `attackRoll` (nur für `attack-vs-defense`; die beiden anderen lehnen es ab), eine Aktionsökonomie unter `economy` und die Listen, aus denen `attacks` und `abilities` werden. Ein kleiner Block kann ungefähr 25 Zeilen umfassen; der gekürzte Ember-Roads-Block unter [Kämpfe im Regelsatz](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) ist eine gute Vorlage.
 
 Ergänze über die Grundlagen hinaus, was dein System braucht:
 
-- **Zustände**, mit Wirkungen aus einer geschlossenen Liste (Verteidigung, Angriffswürfe, Rettungswürfe, vergleichende Proben, Geschwindigkeit, maximale Gesundheit, verursachter und erlittener Schaden).
-- **Rettungswürfe**, Konzentration, Sterberegeln und Reaktionen, die in bestimmten **Fenstern** ausgelöst werden (ein Eintrag kann auf `used`, `aimed`, `hit`, `harmed`, `falls` oder `turn-start` warten).
+- **Zustände**, mit Wirkungen aus einer geschlossenen Liste, etwa Änderungen an Verteidigung, Angriffswürfen, Rettungswürfen, vergleichenden Proben, Geschwindigkeit, maximaler Gesundheit sowie verursachtem und erlittenem Schaden.
+- **Rettungswürfe**, Konzentration, Sterberegeln und Reaktionen, die in bestimmten **Fenstern** ausgelöst werden (ein Eintrag kann auf `used`, `aimed`, `attacked`, `hit`, `harmed`, `caught`, `falls` oder `turn-start` warten).
 - **Vergleichende Proben** für Packen, Stoßen und Losreißen.
 - **Kreaturen**: ein Bestiariumskatalog, den der Kampf liest, mit Werteblöcken, Aktionen, Sinnen und Zauberwirken. Eine **Bedrohungsskala** lässt den Game Master einen Gegner für einen einzelnen Kampf erfinden, und `combat.threat.budget` (1.803) erstellt Begegnungen mit einem Erfahrungspunktebudget pro Schwierigkeit.
 - **Eintragsmechanik** an Katalogeinträgen: Flächenformen, bleibende Zonen, Wände, Beschwörungen, Kuren und Sinne. Siehe [Mechanik von Regelsatzeinträgen](ruleset-mechanics.md).
 
-**Turn-Based oder Tactical.** Deine eigenen Kämpfe erhalten nur dann ein Brett, wenn `combat` die Entfernung mit `distance` (`label`, `perCell`) deklariert und der Bogen oder die Kreaturen Bewegung vorgeben. Ohne diese Angaben spielt auch ein Tactical-Spiel nach deinen Regeln ohne Brett (im Kopfkino). Wenn deine Regeln von Positionen abhängen (Flächen, Reichweite, Flankieren), setze `"styles": ["tactical"]` (1.379), damit jedes Spiel mit deinem Regelsatz ein Brett hat.
+**Turn-based oder Tactical.** Deine eigenen Kämpfe erhalten nur dann ein Brett, wenn `combat` die Entfernung mit `distance` (`label`, `perCell`) deklariert und der Bogen oder die Kreaturen Bewegung vorgeben. Ohne diese Angaben spielt auch ein Tactical-Spiel nach deinen Regeln ohne Brett (im Kopfkino). Wenn deine Regeln von Positionen abhängen (Flächen, Reichweite, Flankieren), setze `"styles": ["tactical"]` (1.379), damit jedes Spiel mit deinem Regelsatz ein Brett hat.
 
 **Kreaturengrafiken** sind von den Regeln getrennt: Ein [Kreaturenpaket](writing-creature-packs.md) (`.creatures.json`, am einfachsten in Pixelforge erstellt) zeichnet dein Bestiarium auf das Tactical-Brett, indem es Kreaturen-IDs zuordnet. Alles ohne Grafik behält einen Spielstein.
 
@@ -90,7 +90,7 @@ Ergänze über die Grundlagen hinaus, was dein System braucht:
 
 ## Die Kampf-KI: Denkweisen, Temperamente und wer die Gegner spielt
 
-Die Engine spielt jeden Gegner und KI-Begleiter, den niemand sonst steuert, ohne Modellaufruf pro Zug. Sie ist vom Regelsatz unabhängig: Wir haben sie mit Umsetzungen von Storyteller, Exalted, Systemen der alten Schule, Call of Cthulhu, GURPS und Genesys sowie 5e getestet. Sie funktioniert ohne die folgenden Schlüssel. Diese Schlüssel sorgen jedoch dafür, dass jede Kreatur auf ihre eigene Art kämpft. Alle stehen unter [Mechanik von Regelsatzeinträgen](ruleset-mechanics.md), das Design unter [Kampf-KI im Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md).
+Die Engine spielt jeden Gegner und KI-Begleiter, den niemand sonst steuert, ohne Modellaufruf pro Zug. Sie ist vom Regelsatz unabhängig: Wir haben sie mit Umsetzungen von Storyteller, Exalted, Systemen der alten Schule, Call of Cthulhu, GURPS und Genesys sowie 5e getestet. Sie funktioniert ohne die folgenden Schlüssel. Diese Schlüssel sorgen jedoch dafür, dass jede Kreatur auf ihre eigene Art kämpft. Alle stehen unter [Mechanik von Regelsatzeinträgen](ruleset-mechanics.md), das Design unter [Kampf-KI im Game mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md).
 
 | Schlüssel | Was er steuert | API |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
@@ -107,9 +107,9 @@ Die Engine spielt jeden Gegner und KI-Begleiter, den niemand sonst steuert, ohne
 
 **Für Kämpfe auf dem Brett braucht die KI** `combat.distance`, Bewegung (`combat.economy.movement` oder `speed` einer Kreatur), eine `range` an Fernkampfangriffen und Waffeneinträgen sowie eine `area` an allem, was eine Zone trifft. Ohne Reichweite funktioniert eine Pistole nur auf Armlänge. Ohne Flächen verteilt sich die KI nie über das Brett.
 
-**Narrative Systeme.** Standardmäßig spielt die Engine gewöhnliche Gegner und der Game Master die Bosse. Bei einem System, dessen Gegenspiel über die Erzählung statt über Schaden funktioniert (Fate, Blades, Trophy, Lasers & Feelings), lässt `gm.opposition: "game-master"` das Modell jeden Gegner seiner Rolle entsprechend spielen. Das gilt nur, wenn der Spieler bei der Einrichtung „GM directs bosses“ eingeschaltet hat, denn damit stimmt er Modellaufrufen während der Kämpfe zu.
+**Narrative Systeme.** Standardmäßig spielt die Engine gewöhnliche Gegner und der Game Master die Bosse. Bei einem System, dessen Gegenspiel über die Erzählung statt über Schaden funktioniert (Fate, Blades, Trophy, Lasers & Feelings), lässt `gm.opposition: "game-master"` das Modell jeden Gegner seiner Rolle entsprechend spielen. Das gilt nur in einem Spiel, das mit eingeschaltetem **GM lenkt Bosse** eingerichtet wurde (Standard), denn damit stimmt der Spieler Modellaufrufen während der Kämpfe zu.
 
-**Ohne Kampfblock** erhalten deine Spiele trotzdem Moral in Turn-Based- und Tactical-Kämpfen: Jeder Gegner, der kein Boss ist und nicht gedankenlos handelt, bekommt anhand seiner Denkweise und seines Temperaments einen Wert von 2 bis 12. Intelligente Gegner können sich ergeben. Der Autor einer Begegnung kann den `leader` einer Seite markieren.
+**Ohne Kampfblock** erhalten deine Spiele trotzdem Moral in Turn-based- und Tactical-Kämpfen: Jeder Gegner, der kein Boss ist und nicht gedankenlos handelt, bekommt anhand seiner Denkweise und seines Temperaments einen Wert von 2 bis 12. Intelligente Gegner können sich ergeben. Der Autor einer Begegnung kann den `leader` einer Seite markieren.
 
 **Temperament der Gruppe.** Jedes Gruppenmitglied erhält beim Spielstart anhand seiner **Description** (Beschreibung) ein Temperament. Dieses ändert sich nur aus Gründen der Geschichte bei der Nachbesprechung am Ende der Spielsitzung. KI-Begleiter kämpfen danach. Ein Regelsatz legt es nicht fest, aber dein Text für den Game Master kann sich darauf beziehen.
 
@@ -118,14 +118,14 @@ Die Engine spielt jeden Gegner und KI-Begleiter, den niemand sonst steuert, ohne
 
 Drei Mechanismen ändern einen Regelsatz, ohne ihn abzuspalten. Nutze eine Ebene für eine Variante, die der Spieler wählt, ein Overlay für Inhalte eines einzelnen Abenteuers und eine Migration, wenn du den Aufbau des Bogens änderst.
 
-**Ebenen** (`layers`, bis zu 12) sind Schalter im Einrichtungsassistenten für neue Spiele und bleiben für die gesamte Dauer dieses Spiels festgelegt. Eine Ebene kann nur einschränken oder Text ergänzen, niemals Regeln hinzufügen:
+**Ebenen** (`layers`, bis zu 12) sind Schalter im Einrichtungsassistenten für neue Spiele und bleiben für die gesamte Dauer dieses Spiels festgelegt. Eine Ebene kann nur einschränken oder ersetzen, was dein Regelsatz hat, oder Text ergänzen, niemals Regeln hinzufügen:
 
 - Anweisungen für den Game Master anhängen (`gm.guidance`, `gm.worldGuidance`; 4,000 Zeichen pro Ebene);
 - Werte aus einem Aufzählungsfeld entfernen, die Schwierigkeitsskala ersetzen oder Katalogeinträge mit einem deklarierten Filter ausblenden;
 - Münzen entfernen (1.64), Markthändler entfernen, Gegenstände als unverkäuflich markieren oder Beutetabellen austauschen (1.813);
 - `conflicts` mit anderen Ebenen deklarieren.
 
-Eine Ebene kann weder ein Feld, einen Wert, eine Fertigkeit, einen Pool, eine Rast, einen Händler oder eine Beutetabelle hinzufügen noch die Auflösungsart oder Kampfzahlen ändern. Charaktere behalten alles, was eine Ebene entfernt. Die Ebene **Low magic** des SRD ist ein gutes Vorbild: Zauber sind auf den 5. Grad begrenzt, Gegenstände oberhalb von ungewöhnlich sind seltener und normalerweise nicht im Handel, Kreaturen mit starker Magie werden aus Zufallsbegegnungen ausgeschlossen, und die Weltanweisungen bitten den Game Master zu erklären, warum Magie selten ist. Andere Autoren dürfen sie kopieren. Ebenen für den Regelsatz eines anderen Autors werden noch nicht unterstützt.
+Eine Ebene kann weder ein Feld, einen Wert, eine Fertigkeit, einen Pool, eine Rast, einen Händler oder eine Beutetabelle hinzufügen noch die Auflösungsart oder Kampfzahlen ändern. Charaktere behalten alles, was eine Ebene entfernt. Die Ebene **Low magic** des SRD ist ein gutes Vorbild: Zauber sind auf den 5. Grad begrenzt, magische Gegenstände werden selten gefunden und nie in Läden verkauft, Kreaturen mit starker Magie werden aus Zufallsbegegnungen ausgeschlossen, und die Weltanweisungen bitten den Game Master zu erklären, warum Magie selten ist. Andere Autoren dürfen sie kopieren. Ebenen für den Regelsatz eines anderen Autors werden noch nicht unterstützt.
 
 **Overlays** (1.355) lassen das Kartenpaket einer Experience Kreaturen, Zustände, Bogenzustände, Gegenstände und Leisten (1.367) zu deinem Regelsatz hinzufügen, solange diese Experience aktiv ist. Halte abenteuerspezifische Monster und Beute in einem Overlay statt im Basisregelsatz. Ein Overlay, das eine deiner IDs erneut verwendet oder nicht passt, wird vollständig verworfen. Auch deshalb sollten IDs stabil bleiben. Referenz: [Regelsatz-Overlays](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/optional-agent-packages.md#capability-api-1355-ruleset-overlays).
 
@@ -195,14 +195,14 @@ Wir haben 16 Systeme aus einer Community-Sammlung in dieses Format umgesetzt, vo
 
 ## Versionierung, Tests und Veröffentlichung
 
-**Zwei Versionsnummern sind wichtig.** Die `version` deines Regelsatzes ist eine ganze Zahl, die du bei jeder veröffentlichten Änderung erhöhst. Eine installierte Version wird nie überschrieben, und jedes Spiel bleibt an genau die Version gebunden, mit der es erstellt wurde. Deshalb ändern sich die Berechnungen einer laufenden Kampagne nie. Die Version der **Capability API** gibt an, welche Funktionen der Engine deine Datei braucht. Das Manifest eines Pakets deklariert `schemaVersion: 2` und `capabilityApi: { "major": 1, "minor": N }`, wobei N die höchste Minorversion aller verwendeten Schlüssel ist. So wird dein Regelsatz einer älteren Engine nie angeboten. Regelsätze im offiziellen Katalog brauchen mindestens 1.374. Eine einfache Datei, die du importierst, braucht keine solche Angabe, denn die Engine prüft sie beim Lesen.
+**Zwei Versionsnummern sind wichtig.** Die `version` deines Regelsatzes ist eine ganze Zahl, die du bei jeder veröffentlichten Änderung erhöhst. Eine installierte Version wird nie überschrieben. Ein Spiel mit einem importierten Regelsatz bleibt bei seiner Version, bis der Spieler im Journal **Dieses Spiel aktualisieren** wählt. Ein Import ändert die Berechnungen einer laufenden Kampagne deshalb nie. Ein Spiel mit einem Regelsatz aus dem offiziellen Katalog verwendet immer die neueste installierte Version. Die Version der **Capability API** gibt an, welche Funktionen der Engine deine Datei braucht. Das Manifest eines Pakets deklariert `schemaVersion: 2` und `capabilityApi: { "major": 1, "minor": N }`, wobei N die höchste Minorversion aller verwendeten Schlüssel ist. So wird dein Regelsatz einer älteren Engine nie angeboten. Regelsätze im offiziellen Katalog brauchen mindestens 1.374. Eine einfache Datei, die du importierst, braucht keine solche Angabe, denn die Engine prüft sie beim Lesen.
 
 **Der Ablauf beim Entwerfen** (bearbeiten, `version` erhöhen, importieren, neues Spiel beginnen) steht unter [Einen bereits importierten Regelsatz ändern](writing-rulesets.md#change-a-ruleset-you-already-imported). Erhöhe `sheet.version`, wenn sich der Aufbau des Bogens ändert, und schreibe eine Migration, wenn Werte verschoben werden.
 
 **Tests.**
 
 - Nutze die `$schema`-Zeile, damit dein Editor Tippfehler und falsche Typen schon beim Schreiben erkennt.
-- Importiere ihn (siehe [Deinen Regelsatz ausprobieren](writing-rulesets.md#try-your-ruleset)). Die Prüfung führt jedes Problem mit seinem Pfad auf, bevor etwas gespeichert wird, auch Namen, die auf nichts verweisen.
+- Importiere ihn (siehe [Deinen Regelsatz ausprobieren](writing-rulesets.md#try-your-ruleset)). Bevor etwas gespeichert wird, nennt der Import die ersten drei Probleme mit ihrem Pfad, auch Namen, die auf nichts verweisen.
 - Spiele einige Proben jeder deklarierten Art, einschließlich abweichender Regeln, Ressourcenausgaben und jedes Ergebnisbereichs. Das Protokoll zeigt die tatsächlichen Berechnungen.
 - Wenn du einen `combat`-Block hast, kämpfe in jedem Stil, den er erlaubt (siehe `combat.styles`), mit KI-Begleitern und gegen Kreaturen jeder Denkweise. Achte auf Stillstand (niemand kann jemanden erreichen), Flächenschaden an Verbündeten und Gegner, die ihre besten Aktionen nie nutzen.
 - Schalte jede Ebene ein und aus und wechsle die Sprache der Engine, wenn du Übersetzungen mitlieferst.
@@ -224,7 +224,7 @@ Wir haben 16 Systeme aus einer Community-Sammlung in dieses Format umgesetzt, vo
 
 ## Weiterführende Anleitungen
 
-- [Regelsätze für Game Mode schreiben](writing-rulesets.md)
-- [Architektur von Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-mode-architecture.md), um den Regelcode der Engine zu ändern
-- [Kampf-KI im Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)
+- [Regelsätze für Game mode schreiben](writing-rulesets.md)
+- [Architektur von Game mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-mode-architecture.md), um den Regelcode der Engine zu ändern
+- [Kampf-KI im Game mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)
 - [Mit einem Regelsatz spielen](../game/rulesets.md)

@@ -875,3 +875,299 @@ These are translation choices, not a new native-reader review.
 - `roleplay/commands.md`: a *mask* is **la máscara**, the *phrase* it shows is **la frase**, and the *truth* behind it is **la verdad**. **Masks**, **Masked phrases**, **Hidden**, **Spoiler**, **Truth** and **Who else knows the truth** have no value in the UI pack yet.
 
 These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0 (2026-12-29)
+
+Terms chosen for the interface texts that had no translation yet:
+
+- Change speaker = Cambiar hablante
+- Agent thoughts = Pensamientos del agente
+- Masks = Máscaras
+- Backfill Trackers = Completar trackers
+- Unhide = Volver a mostrar
+- Speak as = Hablar como
+- Text a character = Escribir a un personaje
+- Story phone = Teléfono de la historia
+- influence = influencia
+- Source mode = Modo de código fuente
+- Engine in This App = Engine en esta app
+- Switch Engine = Cambiar de Engine
+- App Version = Versión de la app
+- Weather effects = Efectos de clima
+- Quick Access = Acceso rápido
+- Schedules = Horarios
+- Lite build = versión Lite
+- What this phone sends = Lo que envía este teléfono
+- Character sheet (RPG) = Ficha de personaje; image reference sheet = Hoja de personaje
+- Basics = Información básica
+- Card details = Detalles de la tarjeta
+- Model override (tab) = Modelo alternativo
+- Lorebook writer = Escritor de lorebooks
+- Player Setup = Configuración del jugador
+- icon pack = paquete de iconos
+- Party minigames = Minijuegos del grupo
+- Quick-time event = Evento de reacción rápida
+- Bind/Unbind = Vincular/Desvincular
+- Draw (weapon) = Empuñar
+- Shared scene = Escena compartida
+- hosting = alojar
+- Terms of use = Condiciones de uso
+- report = informe
+- Shared time = Tiempo compartido
+- Follows/Leads/Together = Sigue/Guía/Juntos
+- Redraft = Rehacer
+- Out of date = Desactualizado
+- Beetroot/Midnight/Squid Ink = Remolacha/Medianoche/Tinta de calamar
+- Background Requests = Solicitudes en segundo plano
+- Marinara notices = Avisos de Marinara
+- Custom Script Tools = Herramientas de script personalizadas
+- Automatic Reply Notifications = Notificaciones de respuestas automáticas
+- Message Reply Sounds = Sonidos de respuesta de mensajes
+- Revision history = Historial de revisiones
+- settings topics = Apartados
+- host device = dispositivo anfitrión
+- negative tags = etiquetas negativas
+- Wardrobe item = elemento del vestuario
+- Voice script & takes = Guion de voz y tomas
+- emotion cues = indicaciones de emoción
+- Re-summarize = Volver a resumir
+- Keep as is = Dejar tal cual
+- Read behind = Retraso de lectura
+- guidance = dirección
+- Send Public Face = Enviar Faceta pública
+- Floating Windows = Ventanas flotantes; Float = Hacer flotar
+- RPG pools = Reservas de RPG
+- Get reply now = Obtener respuesta ahora
+- Backup & Restore = Copia de seguridad y restauración
+- Data (tab) = Datos
+- Server & Updates = Servidor y actualizaciones
+- Debug & Support = Depuración y soporte
+- Attach and more = Adjuntar y más
+- Model Request Parameters = Parámetros de solicitud del modelo
+- Reduce motion and effects = Reducir movimiento y efectos
+- Conversation Presentation = Presentación de Conversation
+- Image/Video prompt templates = Plantillas de prompts de imagen/video
+- Professor Mari presets = Presets de Professor Mari
+- Classic/Office/Party/After-Party/Golden Chad/Feral Raccoon/Safari Mari = Mari clásica/de oficina/de fiesta/post-fiesta/Chad dorada/mapache salvaje/de safari
+- GM voice = Voz del GM
+- Image appearance = Aspecto para imágenes
+- Marinara Native = Nativo de Marinara
+- batch ZIP = ZIP con varios archivos
+- Older Summaries = Resúmenes antiguos
+- Recent History = Historial reciente
+- Max messages = Máximo de mensajes
+- Bad end = Extremo malo
+- Tracking note = Nota de seguimiento
+- Tag match mode = Cómo combinar las etiquetas
+- selfie = el selfie (masculine, as most of the present texts)
+
+Places that a native reader should look at first:
+
+- ui.chat.summarypopover.readBehind: 'Retraso de lectura' is a literal coinage; a native speaker may find something plainer
+- schedule.links.kind.leads: 'Guía' for a schedule that others adapt to; short label, could read as the noun
+- agents.thoughts.call.pass.*: single-word lane names without context; 'flags' = 'señales' is a guess
+- multiplayer.guest.fightSpare ('Excluir'), fightDesignate ('Permitir el paso'), fightHeighten ('Intensificar contra'): rules terms, chosen from the code around them
+- game.combat.ruleset.event.shiftCrash: the present translation ('por chocar contra') was left, but 'crash' is a rules term here (initiative driven down) and it is probably wrong
+- mari.appearancePacks.golden.label 'Mari Chad dorada' and the raccoon and party Mari lines: jokes, worth a native ear
+- ui.modals.whatsnewmodal.release254.*: names of items, chats and scenes (Night Shift, The Last Departure, Moonlit compass, Midnight masquerade, House uniform, Two blue trains) stay in English because the pictures show them
+- ui.modals.whatsnewmodal.release254.paragraphs.combat: 'Classic' written as 'Turn-Based', because that is the button's name in the Spanish setup wizard
+- game.combat.preference.narrated kept as 'Narrated', like the neighbouring present texts
+- Docked, Compact, Expanded, Glued Side Panel and similar option names stay in English in help texts, because the app shows those options in English; the same for the Chat History and Chat Summary markers of the preset editor
+- onboarding.agents.phoneBody uses the button's present Spanish name 'Descargar agentes'; the English button is now 'Agent Organizer'. Still old: omnibar.aside.downloadAgents, ui.agents.agentcatalogview.downloadAgents, onboarding.agents.body, ui.agents.agentupdateprompter.someUpdatesCouldNotBeApplied, ui.agents.agentupdateprompter.updateAllNowOrDismiss, ui.chat.conversationgamespicker.noConversationGamesAreInstalledOpenAgentsDownloadAgents, ui.chat.roleplaysetupwizard.noAgentsDownloadedYetHeadToAgentsTabAnd, ui.panels.agentspanel.noAgentsInstalledYetClickDownloadAgentsToAdd
+- Older texts that are out of date: ui.connections.connectioneditor.embeddingConnection (English 'Embedding provider'), ui.agents.agenteditor.connectionOverride (English 'Model override', shown as 'Conexión alternativa' while the tab is 'Modelo alternativo'), ui.chat.slash.usage.guided (still 'respond for', English 'respond as')
+- home.professorMari.widgetDescription and widgetDescriptionTouch say 'perdido', which gives the user a gender
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, second round (2026-12-29)
+
+Buttons, messages and option names that were written in the code until now, and older translations that still used an English or a former name for them. Where this list differs from an earlier section, this list counts.
+
+Chosen terms:
+
+- Trigger Cadence = Frecuencia de activación
+- Latest Stable = Última versión estable
+- build = Compilación
+- Docked / Floating = Acoplado / Flotante
+- Compact / Standard / Expanded = Compacto / Estándar / Ampliado
+- Glued Side Panel = Panel lateral pegado
+- None (avatars) = Ninguno
+- Small Circles / Rectangles = Círculos / Rectángulos pequeños
+- Classic Dialogue Box = Cuadro de diálogo clásico
+- History Above Dialogue Box = Historial sobre el cuadro de diálogo
+- Active & Hovered / Every Row = Activo y bajo el cursor / Todas las filas
+- Bubbles / Linear = Burbujas / Lineal
+- Straight / Typographic = Rectas / Tipográficas
+- Chat History / Chat Summary (markers) = Historial del chat / Resumen del chat
+- Dialogue Examples = Ejemplos de diálogo
+- Agent Data / Character Info = Datos de agentes / Información del personaje
+- Lorebook Marker (All/After/Before) = Marcador de lorebook (todo/después/antes)
+- Custom Music = Música personalizada
+- Popular NSFW = NSFW popular
+- Result types: Character Tracker / Custom Tracker / Persona Stats / Game State = Tracker de personajes / Tracker personalizado / Estadísticas de la persona / Estado de la partida (Inventory Tracker in the same list now Tracker de inventario)
+- Frontend Style / Prompt Patch / Text Rewrite / Context Injection = Estilo de la interfaz / Parche del prompt / Reescritura de texto / Inyección de contexto
+- Image Appearance Override = Aspecto alternativo para imágenes
+- choice block = Bloque de opciones
+- Last Card = Last Card (kept, as in the guides); 8-Ball Pool = Billar bola 8
+- Cross-Post = Publicación cruzada; Haptics = Hápticos
+- talkativeness styles = Equilibrada / Discreta / Poco frecuente / Sociable / Muy frecuente
+- Emotes = Expresiones
+- memory chunk = fragmento de memoria
+- Writer / Misc = Escritura / Varios
+- reputations = Devoto / Aliado / Amistoso / Neutral / Poco amistoso / Hostil / Enemigo
+- Heads / Tails = Cara / Cruz
+- Strict lore / Lore + AI = Trasfondo estricto / Trasfondo + IA
+- Standalone narrator = Narrador independiente
+- Relationship Meter = Medidor de relación
+- classes = Arquero / Guerrero / Sanador / Caballero / Mago / Pícaro
+- Rng = Alc.
+- AND Any / AND All / NOT All / NOT Any = Y cualquiera / Y todas / Y NO todas / Y ninguna
+- Checkboxes / Dropdown / Listbox / Radios = Casillas / Desplegable / Cuadro de lista / Botones de opción
+- Card paint: Accent / Display / Surface / Glow / Stage = Acento / Rótulos / Superficie / Brillo / Fondo
+- Idle loop / Talking loop = Bucle en reposo / Bucle hablando
+- voice preview = muestra
+- Embedding provider = Proveedor de embeddings
+- Agent Organizer = Agent Organizer (kept in English)
+
+Places that a native reader should look at first:
+
+- agents.cadence.*: 'Frecuencia de activación' for Trigger Cadence, may be read as how often keywords fire
+- chat.actions.* backfill: 'procesamiento de pendientes' is a paraphrase
+- game.narration.badge.*: 'Se une' (Joins) and 'Dirección' (cinematic direction) are short labels without context
+- ui.ui.trackercardcolorcontrols.display: 'Rótulos' for the color of names and headings is a free choice
+- ui.dice.coin.*: 'Cara/Cruz' is regional (Mexico says águila/sol, others cara/sello)
+- ui.chat.conversationview.busyRepliesLater_*: reworded to 'tiene cosas que hacer' so the character gets no gender
+- ui.game.gamesetupwizard.tones.campy: 'Camp' may be unknown to some readers
+- ui.lorebooks.lorebookentryrow.logic*: 'Y ninguna' / 'Y NO todas' should be read together with the key fields
+- ui.chat.conversationcommands.lastCard and eightBallPool: 'Last Card' stays English like the game's own window, but 8-Ball Pool is translated
+- ui.game.gamejournal.reputation* and ui.game.tacticalcombatui.class.*: masculine words for characters of any gender
+- game.combat.ruleset.event.shiftCrash: rules term ('hacer colapsar la iniciativa'), a player should confirm it
+- ui.chat.characterscheduleeditormodal.delayWhileYouReBusy / delayWhileYouReAway: 'Retraso si tu estado es Ocupado / Ausente' avoids a gender but is indirect
+- navigation.sidebarHelp.chats, .presets, .trackerPanel and chat.help.mode.*: rewritten so that mode names, tabs and Panel de trackers match the interface; please read once
+
+These are translation choices, not a native-reader review.
+
+## ElevenLabs voice IDs (2026-12-29, #12042)
+
+- `media/tts-setup.md`: a *voice ID* is **el ID de voz** and ElevenLabs' *Default voices* are **las voces predeterminadas**, with the English name once in brackets. **Add voice ID** (Añadir ID de voz) follows the app's own label.
+- **My Voices** (Mis voces) and **Copy voice ID** (Copiar ID de voz) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
+- `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
+
+These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0, third round (2026-12-29)
+
+The FAQ on Home, renamed buttons and the ElevenLabs voice IDs. Chosen terms:
+
+- Voice settings = Ajustes de Voz (texto a voz), built by the app from the job name
+- Decision settings = Ajustes de Decisión
+- Tools tab in Presets = pestaña Funciones (the label the interface still shows)
+- Built-in model = Modelo integrado; Built-in model (decisions) = Modelo integrado (decisiones)
+- Embedding model = Modelo de embeddings
+- World map source = Origen del mapa del mundo
+- Setup (FAQ category) = Instalación; Basics = Lo básico; Top issue = Lo más común
+- regex script = script regex
+- ruleset file = archivo de conjunto de reglas
+- elements = fuego, sagrado, hielo, rayo, veneno, sombra
+- None (wrap format) = Ninguno
+- Turn on fast mode? = ¿Activar el modo rápido?
+
+Places that a native reader should look at first:
+
+- ui.game.gamesurfacecomponent.elements.*: the words go into 'Golpe de {{element}}'. 'Golpe de sagrado' is awkward, the others read well
+- ui.faq.categories.topIssue 'Lo más común' and ui.faq.categories.setup 'Instalación': free choices, please check them as short badges
+- ui.faq.audioCalls.voice, ui.faq.voices.autoPlay, tts.errors.timeout, ui.characters.voice.help: the job name 'Voz (texto a voz)' makes 'Ajustes de Voz (texto a voz)' long and repetitive, but it is what the button shows
+- ui.faq.audioCalls.*, ui.faq.gameSetup.repair, ui.faq.pictureModes.default, ui.faq.proxy.claude: Audio/Video Calls, Call Audio Pipeline, Audio input mode, Whisper names, Repair Game Setup JSON, the picture prompt names and Claude (Subscription) stay in English because they come from agent packages or the server. Check them on screen
+- ui.faq.antivirus.restore: 'volver a ejecutarlo' takes the installer as the thing to run again; the English does not say what
+- ui.faq.manualUpdate.git: 'supported path' written as 'uno de los métodos compatibles'
+- multiplayer.guest.fightLift 'A qué altura elevar': the person lifted is left out, the label has no context
+- navigation.sidebarHelp.presets and settings.agentImports.review.functionsSkipped_*: say 'pestaña Funciones' because ui.panels.functionssection.functions is still 'Funciones', although English now says 'Tools'
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, older texts read again and number forms (2026-12-29)
+
+About 1,450 older translations were compared with the present English, and about 80 messages with a number became whole sentences with real number forms. Where an older section names something differently, this one counts.
+
+One name per thing:
+
+- Tools (tab in Presets) = Herramientas (was Funciones)
+- Built-in model = Modelo integrado (was Local Model, modelo local, sidecar local, modelo en el dispositivo)
+- Built-in decision model = modelo de decisión integrado (was proceso auxiliar de decisiones)
+- Decision model = Modelo de decisión (unchanged)
+- Model override = Modelo alternativo; Image model override = Modelo de imágenes alternativo (was Conexión alternativa de generación de imágenes)
+- Game Master model = Modelo de Game Master (was Modelo de GM / grupo, modelo del Game Master)
+- Game Master = Game Master (was director de juego in the combat texts)
+- Embedding model = Modelo de embeddings (unchanged)
+- Agent Organizer = Agent Organizer (unchanged)
+- Voice (job) = Voz (was Voz (texto a voz)); its button is now quoted as Ajustes de Voz
+- Dictation = Dictado (was Dictado (voz a texto))
+- Provider = proveedor, account = cuenta (was conexión in both)
+- Provider tests = Pruebas del proveedor (was Pruebas de conexión)
+- Image model = Modelo de imágenes (was Conexión de imagen)
+- Tactical = Táctico in help texts (was Tactical, although the button says Táctico)
+- Same as narrator = El mismo que el narrador (now agrees with modelo or proveedor)
+
+Messages with a number, and the last new texts:
+
+- Finished actions: 'Se exportó {{count}} …' / 'Se exportaron {{count}} …' (also eliminó, copió, movió, quitó, importó, subió, guardó), as in the whole sentences already in the app
+- Failed actions: 'No se pudo eliminar {{count}} …' / 'No se pudieron eliminar {{count}} …'
+- regex = 'regex' / 'regexes', like the export and import buttons
+- stored embedding vector = 'vector de embedding guardado'; stored vector = 'vector guardado'
+- days scheduled = 'días con horario'
+- extra calls/turn = 'llamadas adicionales/turno'
+- agents triggered = 'agentes activados'
+- one agent job at a time = 'Un trabajo de agente a la vez' (was 'cada vez'; most of the app says 'a la vez')
+- provider block = 'bloque del proveedor'
+- tool = 'herramienta'; param = 'parámetro' (not shortened, as before)
+- gutters = 'espacios entre las celdas', matching the sliders 'Espacio entre columnas' and 'Espacio entre filas'; original source sheet = 'hoja original'
+- Choose a date = 'Elegir una fecha' (infinitive, because it names a button and its small window)
+- seconds unit = 's', with a space after the number: '{{seconds}} s'
+- Follow Main / Shuffle in the chat model help = 'Seguir Principal' / 'Aleatorio'; Shuffle pool = 'grupo Aleatorio'
+
+Places that a native reader should look at first:
+
+- chat.advancedMemory.defaultAgentConnection against ui.panels.ttsconfigcard.defaultAgentConnectionNamed: English calls the same setting 'connection' in one place and 'provider' in the other, so the Spanish differs too
+- ui.game.gamesetupwizard.classic and game.combat.preference.narrated: 'Turn-Based' and 'Narrated' are still English next to 'Táctico'. Left as they are, a translator should decide for all three
+- game.ruleset.sheet.edit 'Editar ficha de reglas': a short form for the narrow button, the title of the window is longer
+- connections.embeddingDefault.none: 'Marinara's own search' stands as a list entry among model names, please read it on screen
+- settings.appearance.uiStyles.regions.sidebar 'Chats' and regions.rightPanel: they now name what is in the panel, not its side, as in English
+- ui.game.gamesurfacecomponent.inventoryRefusedBecause.other: 'the Engine' is 'el motor' here and in several rules texts, elsewhere it stays Engine. Left alone
+- ui.game.gamesetupwizard.mapExtendsSelectedLorebooks_one and mapFollowsOnlySelectedLorebooks_one: 'el lorebook seleccionado (1)'. The number is only there because the check wants {{count}}; without it the sentence would read better.
+- ui.chatSettings.connectionsection.whichAiProviderAndModelToUseForThis: the chat's button says 'Aleatorio', but other present texts keep 'Shuffle' (connections.defaults.featureOption.random, 'Añadir a Shuffle', 'Shuffle ponderado', chat.settings.connectionModel.shuffleDetail). The app uses two names for one thing.
+- ui.panels.personaspanel.deleteSelectedPersonasQuestion_* and deletedPersonas_*: '¿Eliminar 1 persona?' sounds like deleting a human being. It follows from the app's word 'persona'.
+- ui.chat.roleplayhudactionsmenu.agentsTriggered_*: 'activados' can also be read as 'switched on'. Kept from the old text.
+- ui.characters.spritestab.exported…AsFolder_*: 'como carpeta' is kept from the old text; 'en una carpeta' may sound more natural.
+- ui.panels.functionssection.parameterCount_*: 'parámetros' is long for a very small label, please check it on a phone.
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, numbers and forgotten English words (2026-12-29)
+
+About 200 messages with a number got a form for each number, and words that were still English in the middle of a translation were translated. Where an older section names something differently, this one counts.
+
+Names that were settled:
+
+- Shuffle pool = tu Shuffle; the button and role are Shuffle (were Aleatorio)
+- Archetypes: Blade = Espadachín, Channeler = Canalizador, Guard = Guardia, Herald = Heraldo, Hexer = Brujo, Marksman = Tirador, Mender = Sanador, Scout = Explorador (also in multiplayer.guest.build*)
+- Stamina = Estamina; Elite = Élite; Pure (tree) = Árbol {{tree}} puro / puro
+- Narrated = Narrado; Turn-Based = Por turnos
+- Smart (response order) = Inteligente
+- Decision model = modelo de decisión; Default agent provider = Proveedor predeterminado de agentes
+- Music & Sound Effects account = cuenta de música y efectos de sonido
+- Date (World State) = Fecha; State Editor = Editor de estado; Lorebook Assistant = Asistente de lorebooks; Discord Mirror = Espejo de Discord; POV = Punto de vista
+- legendary points = puntos legendarios; temporary points = puntos temporales; save = salvación; square = casilla; round = ronda; turn = turno
+
+Places that a native reader should look at first:
+
+- game.combat.marinara.sheet.resource.stamina, .stamina, .staminaCost: 'Estamina' keeps the short form ST; 'Aguante' or 'Energía' may sound more native.
+- game.combat.marinara.archetype.*: masculine nouns for characters of any gender. Class names from the server (Blade, Duelist and so on) stay English, so 'Árbol Espadachín' can stand beside a class called 'Blade'. 'Brujo' for Hexer is a free choice.
+- connections.switcher.role.random and connections.switcher.shuffle: 'Aleatorio' became 'Shuffle' because most texts use that name, while the glossary glosses it as Aleatorio.
+- game.combat.preference.narrated: 'Narrado' (sistema); the guides on docs-i18n still quote Narrated, Smart, Stamina and Turn-Based in English with a gloss.
+- ui.selection.selectedCount_*, ui.selection.selectedOfTotal: one masculine 'seleccionado/s' for every kind of item, also for feminine ones such as images or entries.
+- ui.chat.peekpromptmodal.reportedTokens*: 'informado/s' for 'reported' (by the provider) is a little formal.
+- game.ruleset.rules.situational_*: 'cambiar la reserva entre {{min}} y {{max}} dados' for 'by {{min}} to {{max}} dice'; a player should confirm it.
+- game.combat.ruleset.event.owingDead_* and owingSafe_*: 'tiene que pagar su deuda, 2 salvaciones (…)' is a rules event; a player should read it.
+- game.combat.ruleset.note.actionsKept_one: a kept count for a single action cannot normally occur; the form only has to be grammatical.
+
+These are translation choices, not a native-reader review.

@@ -154,7 +154,7 @@ L'étoile à côté de **Réinitialiser la vue** (**Disposition favorite**) fait
 
 Le favori enregistre les positions, les tailles, les épinglages, les verrouillages, les outils détachés ou ancrés, le choix des conseils de disposition et le mode des [scripts regex à portée limitée](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting) du chat. Un chat sur **Utiliser la valeur par défaut du preset** n'enregistre aucun mode : les nouveaux chats suivent donc leur preset de prompt. Le favori n'inclut ni les personnages, ni le modèle, ni les réglages IA, ni les messages.
 
-Pour remplacer le favori, change l'organisation et clique de nouveau sur l'étoile. Pour arrêter de l'utiliser, clique sur l'étoile remplie. Cela concerne uniquement les chats que tu crées ensuite. Une installation neuve a les outils dans les réglages du chat et aucun favori.
+Pour remplacer le favori, change l'organisation et clique de nouveau sur l'étoile. Pour arrêter de l'utiliser, clique sur l'étoile remplie. Cela concerne uniquement les chats que tu crées ensuite. Une installation neuve n'a aucun favori : les sections sont dans les réglages du chat, et les fenêtres de contrôle commencent sous forme de boutons en haut à droite du chat.
 
 Un [profil de réglages](settings-profiles.md) avec sa propre disposition enregistrée a priorité sur le favori quand tu l'appliques. Un profil sans disposition laisse l'organisation en place. Les profils appliquent toujours leur propre réglage des conseils de disposition et leur mode des scripts regex à portée limitée.
 
@@ -170,4 +170,4 @@ Un [profil de réglages](settings-profiles.md) avec sa propre disposition enregi
 - [Profils de réglages](settings-profiles.md) : enregistrer une disposition avec d'autres réglages du chat.
 - [Vue d'ensemble des réglages](../settings/settings-overview.md) : le panneau des réglages et ses onglets.
 - [Réglages d'apparence](../appearance/appearance-settings.md) : côté de la barre latérale, **Réinitialiser l'apparence** et autres aspects de l'apparence de toute l'application.
-- [Game Mode : widgets HUD](../game/hud-widgets.md) : déplacer et verrouiller les panneaux d'une partie.
+- [Game mode : widgets HUD](../game/hud-widgets.md) : déplacer et verrouiller les panneaux d'une partie.

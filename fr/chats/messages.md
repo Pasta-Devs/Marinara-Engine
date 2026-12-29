@@ -25,7 +25,7 @@ La barre d'outils affiche quelques boutons épinglés et **More actions** (plus 
 2. Appuie sur l'épingle à côté d'une action pour la garder dans la barre. Appuie sur une épingle pleine pour remettre l'action dans le menu.
 3. Fais glisser la poignée à côté d'une action épinglée pour la déplacer, ou place le focus sur la poignée et appuie sur <kbd>Alt</kbd>+<kbd>Up</kbd> ou <kbd>Alt</kbd>+<kbd>Down</kbd>.
 
-Roleplay et Conversation enregistrent chacun leur propre choix. Il s'applique à tous les chats du mode et sur tous les appareils. Une action épinglée ne s'affiche pas si elle ne s'applique pas au message, par exemple si le modèle n'a pas renvoyé de raisonnement, si le texte n'a pas été réécrit ou si Text to Speech est désactivé.
+Roleplay et Conversation enregistrent chacun leur propre choix. Il s'applique à tous les chats du mode et sur tous les appareils. Une action épinglée ne s'affiche pas si elle ne s'applique pas au message, par exemple si le modèle n'a pas renvoyé de raisonnement, si le texte n'a pas été réécrit ou si Text to speech est désactivé.
 
 ### Ce que fait chaque action
 
@@ -40,18 +40,19 @@ Roleplay et Conversation enregistrent chacun leur propre choix. Il s'applique à
 | **Change speaker** (changer d'intervenant) | Chats de groupe uniquement. Attribue un message de l'IA à un autre personnage ou, en Roleplay, au narrateur. Voir [Changer l'auteur d'un message](#change-who-said-a-message). |
 | **Hide from AI** / **Unhide from AI** (masquer à l'IA / rendre visible à l'IA) | Arrête ou reprend l'envoi de ce message au modèle. Dans un chat de groupe Roleplay, ouvre un sélecteur de personnages. |
 | **Bookmark, pin or note** (ajouter un signet, épingler ou annoter) | Ajoute un signet au message, l'épingle pour qu'il reste dans le prompt au-delà de la limite d'historique (jusqu'à 10 par chat), ou ajoute une **Private note** (note privée). Le modèle ne voit jamais une note, sauf si tu actives **Show the note to the narrator character** (montrer la note au personnage narrateur), ce qui fonctionne dans les chats à un seul personnage et dans les chats de groupe à réponses individuelles. |
+| **Masks** (masques) | Roleplay uniquement, tant que la commande **Masks** est activée. Montre la vérité cachée derrière les formules masquées du message, pour que tu puisses la lire, la modifier ou la retirer. Voir [Cacher une vérité derrière une formule](../roleplay/commands.md#hide-a-truth-behind-a-phrase). |
 | **Branch from here** (créer une branche ici) | Copie le chat jusqu'à ce message dans une nouvelle branche. Absent des chats de scène. |
 | **Clone from here** (cloner à partir d'ici) | Copie un chat de scène jusqu'à ce message dans un nouveau Roleplay. Chats de scène uniquement. |
 | **Peek prompt** (voir le prompt) | Affiche le prompt exact de cette réponse. Dernier message de l'IA uniquement. |
 | **Consigne enregistrée** | Affiche la direction qui a orienté cette réponse. Seulement pour les réponses produites avec une consigne ou avec Impersonate. |
 | **View model thoughts** (voir les pensées du modèle) | Ouvre le raisonnement caché du modèle. Seulement si le modèle a renvoyé un raisonnement. |
 | **Show original before rewrite** / **Show rewritten version** (voir l'original avant réécriture / voir la version réécrite) | Bascule entre le texte d'origine et le texte réécrit quand un agent (une aide qui s'exécute en parallèle des réponses) a réécrit le message. |
-| **Mark as new start** (marquer comme nouveau début) | Roleplay uniquement. Fait partir de ce message la mémoire que le modèle garde du chat, quand Advanced Memory (la fonctionnalité de mémoire à long terme de Marinara) est activé. Voir [Advanced Memory Recall](../agents/advanced-memory.md). |
-| **Speak** / **Stop speaking** (lire / arrêter la lecture) | Lit le message à haute voix lorsque Text to Speech est activé. |
+| **Mark as new start** (marquer comme nouveau début) | Roleplay uniquement. Fait partir de ce message la mémoire que le modèle garde du chat, quand Advanced memory (la fonctionnalité de mémoire à long terme de Marinara) est activé. Voir [Advanced memory recall](../agents/advanced-memory.md). |
+| **Speak** / **Stop speaking** (lire / arrêter la lecture) | Lit le message à haute voix lorsque Text to speech est activé. |
 | **Voice controls** (commandes vocales) | Roleplay uniquement. Ouvre les commandes pour lire, mettre en pause, vider le cache audio ou régler le volume de ce message. |
-| **Pause speaking** / **Resume speaking** / **Restart speaking** (mettre en pause / reprendre / relancer la lecture) | Pilote l'audio parlé quand Text to Speech (une voix lit les messages à haute voix) est activé et en train de parler. |
+| **Pause speaking** / **Resume speaking** / **Restart speaking** (mettre en pause / reprendre / relancer la lecture) | Pilote l'audio parlé quand Text to speech (une voix lit les messages à haute voix) est activé et en train de parler. |
 
-Pour aller plus loin : [Peek Prompt](peek-prompt.md), [Branches de chat](branches.md), [Les scènes](../roleplay/scenes.md) (un chat de scène est un court Roleplay créé en branche à partir d'un chat), [Traduction des messages](../integrations/message-translation.md), [Configuration du Text to Speech (TTS)](../media/tts-setup.md), [Génération guidée et Impersonate](guided-and-impersonate.md), [notes privées](../roleplay/commands.md#your-private-notes).
+Pour aller plus loin : [Peek prompt](peek-prompt.md), [Branches de chat](branches.md), [Les scènes](../roleplay/scenes.md) (un chat de scène est un court Roleplay créé en branche à partir d'un chat), [Traduction des messages](../integrations/message-translation.md), [Configuration du Text to speech (TTS)](../media/tts-setup.md), [Génération guidée et Impersonate](guided-and-impersonate.md), [notes privées](../roleplay/commands.md#your-private-notes).
 
 ## Modifier un message
 
@@ -60,10 +61,10 @@ Pour aller plus loin : [Peek Prompt](peek-prompt.md), [Branches de chat](branche
 3. Clique sur **Save** (enregistrer), ou appuie sur <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd> sur un Mac).
 4. Pour arrêter sans enregistrer, clique sur **Cancel** (annuler) ou appuie sur <kbd>Esc</kbd>.
 
-Deux réglages de **Settings → General → Input & Editing** (Paramètres → Général → Saisie et édition) permettent de lancer une modification plus vite. Les deux sont activés par défaut.
+Deux réglages de **Settings → General → Input & editing** (Paramètres → Général → Saisie et édition) permettent de lancer une modification plus vite. Les deux sont activés par défaut.
 
 - **La flèche haut modifie le dernier message** : appuie sur <kbd>Up</kbd> quand la zone de saisie est vide.
-- **Double-clic pour modifier les messages** : double-clique sur un message Roleplay, ou touche-le deux fois.
+- **Double-clic pour modifier les messages en Roleplay** : double-clique sur un message Roleplay, ou touche-le deux fois.
 
 ## Supprimer un message
 
@@ -80,11 +81,9 @@ Deux réglages de **Settings → General → Input & Editing** (Paramètres → 
 
 Dans la barre de sélection, clique sur des messages pour les ajouter. **Select all messages above** (sélectionner tous les messages au-dessus) et **Select all messages below** (sélectionner tous les messages en dessous) étendent la sélection, **Unselect all** (tout désélectionner) la vide, et **Delete selected** (supprimer la sélection) supprime ce qui reste sélectionné. La barre indique combien de messages sont sélectionnés.
 
-Les messages système, comme une ligne "joined the chat", se suppriment en un clic, sans boîte de dialogue.
-
 ## Les swipes : des réponses alternatives
 
-Un swipe est une version d'une réponse de l'IA. Un même message peut en contenir plusieurs : tu compares les réponses et tu gardes celle qui te plaît. Un contrôle de swipe apparaît dès qu'un message en compte deux ou plus. Il affiche le swipe actif et le total, par exemple "2/4".
+Un swipe est une version d'une réponse de l'IA. Un même message peut en contenir plusieurs : tu compares les réponses et tu gardes celle qui te plaît. En Conversation et en Roleplay, les réponses de l'IA ont un contrôle de swipe qui affiche le swipe actif et le total, par exemple "2/4". Pour ne l'afficher que lorsqu'un message compte deux swipes ou plus, désactive **Always show swipe controls** (toujours afficher le menu des swipes) dans **Settings → Appearance** (Paramètres → Apparence).
 
 - **Previous swipe** et **Next swipe** (swipe précédent et swipe suivant) parcourent les swipes.
 - La zone numérique permet de sauter à un swipe. Saisis un numéro et appuie sur <kbd>Enter</kbd>. Son libellé est **Jump to swipe 1-N**.
@@ -98,7 +97,7 @@ Ces trois actions se ressemblent, mais font des choses différentes.
 
 | Action | Résultat |
 | --- | --- |
-| **Régénérer** | Un nouveau swipe. L'original est conservé. Sur un écran tactile, l'application demande d'abord "Regenerate this message as a new swipe?". Quand **Guider les swipes et régénérations avec la zone de saisie** est activé et que la zone de message contient du texte, le bouton affiche **Régénérer (guidé)**. |
+| **Régénérer** | Un nouveau swipe. L'original est conservé. Sur un écran tactile, l'application demande d'abord "Regenerate this message as a new swipe?". Quand **Guider les réponses avec les brouillons** est activé et que la zone de message contient du texte, le bouton affiche **Régénérer (guidé)**. |
 | `/continue` | Plus de texte dans le même message, sans nouveau swipe. |
 | **Send** (envoyer) à vide | Une réponse toute neuve. |
 
@@ -126,7 +125,7 @@ Si tu masques un message à un personnage et que ce message contient un murmure 
 
 Pour masquer une plage de messages, utilise `/hide` et `/unhide`. Voir [Commandes slash](slash-commands.md). La numérotation des messages commence à 1 au premier message.
 
-Quand l'option **Decide who sees new messages** (décider qui voit les nouveaux messages) d'Advanced Memory est activée, les nouveaux messages d'un chat de groupe où les personnages répondent un par un sont automatiquement masqués aux personnages absents. Ton propre choix l'emporte toujours. Voir [Décider qui voit les nouveaux messages](../agents/advanced-memory.md#deciding-who-sees-new-messages).
+Quand l'option **Decide who sees new messages** (décider qui voit les nouveaux messages) d'Advanced memory est activée, les nouveaux messages d'un chat de groupe où les personnages répondent un par un sont automatiquement masqués aux personnages absents. Ton propre choix l'emporte toujours. Voir [Décider qui voit les nouveaux messages](../agents/advanced-memory.md#deciding-who-sees-new-messages).
 
 <a id="change-who-said-a-message"></a>
 
@@ -147,14 +146,14 @@ Le message affiche le nouvel intervenant, et les tours suivants le lisent comme 
 
 ## Interrupteurs d'affichage des messages
 
-Ils se trouvent dans **Settings → Advanced → Message Tools** (Paramètres → Avancé → Outils de message).
+Ils se trouvent dans **Settings → Advanced → Message tools** (Paramètres → Avancé → Outils de message).
 
 | Interrupteur | Par défaut | Ce qu'il affiche |
 | --- | --- | --- |
 | **Show message numbers** (afficher les numéros de message) | Désactivé | Un numéro sur chaque message, les mêmes numéros que ceux qu'utilisent `/goto`, `/hide` et `/unhide`. |
 | **Show token usage on messages** (afficher l'usage des tokens sur les messages) | Désactivé | Les tokens du prompt et de la réponse pour chaque réponse de l'IA (les tokens sont de petits morceaux de texte que le modèle compte), plus les accès au cache et le temps de réponse quand ils sont disponibles. |
 | **Show model name on messages** (afficher le nom du modèle sur les messages) | Désactivé | Le modèle qui a écrit chaque réponse. |
-| **Afficher la note "anciens messages non envoyés"** | Activé | Une note sous une réponse, comme "1109 older messages not sent", quand des messages plus anciens ne tenaient pas dans le prompt. Les notes sur une réponse coupée ou vide s'affichent toujours. |
+| **Signaler quand des messages plus anciens sont laissés de côté** | Activé | Une note sous une réponse, comme "1109 older messages not sent", quand des messages plus anciens ne tenaient pas dans le prompt. Les notes sur une réponse coupée ou vide s'affichent toujours. |
 
 ## Guides associés
 

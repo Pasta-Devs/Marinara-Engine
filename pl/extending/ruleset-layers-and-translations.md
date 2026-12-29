@@ -1,6 +1,6 @@
 # Warstwy, tłumaczenia i migracje zestawu zasad
 
-Z tej strony dowiesz się, jak oferować warianty, które gracz włącza dla jednej gry, jak przetłumaczyć tekst zestawu zasad i jak przenieść zapisane wartości do nowych identyfikatorów, gdy zmienia się arkusz postaci. Jest przeznaczona dla osób tworzących zestawy zasad. Zanim zaczniesz, przeczytaj przewodnik [Pisanie zestawów zasad Game Mode](writing-rulesets.md).
+Z tej strony dowiesz się, jak oferować warianty, które gracz włącza dla jednej gry, jak przetłumaczyć tekst zestawu zasad i jak przenieść zapisane wartości do nowych identyfikatorów, gdy zmienia się arkusz postaci. Jest przeznaczona dla osób tworzących zestawy zasad. Zanim zaczniesz, przeczytaj przewodnik [Pisanie zestawów zasad Game mode](writing-rulesets.md).
 
 ## Warstwy: warianty twojego zestawu zasad
 
@@ -29,11 +29,11 @@ Warstwa to nazwany wariant zestawu zasad, włączany przez gracza przy tworzeniu
 ]
 ```
 
-**Co może robić warstwa.** Lista jest zamknięta; każdy efekt coś zawęża albo dodaje tekst:
+**Co może robić warstwa.** Lista jest zamknięta; każdy efekt coś zawęża lub zastępuje albo dodaje tekst:
 
 - `gm.guidance` jest dopisywane do `gm.checkGuidance`, po twoim tekście i tekście wcześniejszych warstw. `gm.worldGuidance` jest tak samo dopisywane do `gm.worldGuidance`.
 - `fields` usuwa wartości z pola **enum**. `removeValues` wskazuje już istniejące wartości; co najmniej jedna musi pozostać, a jeśli wartość `default` pola jest jedną z usuwanych wartości, warstwa musi wskazać nową wartość `default` spośród pozostałych.
-- `difficultyLadder` zastępuje drabinę inną, w formacie twojego rodzaju rozstrzygania: `{label, dc}` dla `dice-sum` i `{label, successes, target?}` dla `dice-pool`. Jest sprawdzana tak samo jak twoja drabina. Gdy kilka aktywnych warstw ją deklaruje, wygrywa ostatnia.
+- `difficultyLadder` zastępuje drabinę inną, w formacie twojego rodzaju rozstrzygania: `{label, dc}` dla `dice-sum`, `dice-highest` i `symbol-pool`, `{label, dc, divide?}` dla `roll-against` oraz `{label, successes, target?}` dla `dice-pool`. Jest sprawdzana tak samo jak twoja drabina. Gdy kilka aktywnych warstw ją deklaruje, wygrywa ostatnia.
 - `catalogs` ukrywa wpisy w selektorze edytora karty. Każda reguła wskazuje jeden z zadeklarowanych `filters` katalogu i dokładnie jedno porównanie: `above` albo `below` dla filtra `number`, `equals` albo `notIn` dla `text` lub `tags`. Wpis, który w ogóle nie ustawia tego filtra, nigdy nie jest ukrywany.
 - `currencies` usuwa monety: `removeUnits` wskazuje pojedyncze monety, a `removeFamilies` całe rodziny. Najmniejsza moneta rodziny znika tylko razem z rodziną, więc każda pozostała rodzina nadal może płacić i wydawać resztę. Gdy warstwa jest włączona, nikt nie zarabia usuniętej monety, nie płaci nią, nie wybiera jej ani nie znajduje jej w łupach, a wiersz sakiewki ją pomija. Cena podana w takiej monecie jest wyrażana w największej pozostałej monecie, która pokrywa ją dokładnie, przy tej samej wartości: długa noc z Gravewatch usuwa koronę, więc pistolet strażniczy za 3 korony kosztuje 15 szylingów. Przedmiot, którego cała rodzina monet zniknęła, nie ma ceny.
 - `items` zmienia to, gdzie rzeczy są sprzedawane i jakie łupy wypadają, nigdy to, co istnieje. `market.removeSellers` usuwa sprzedawców z twojego targu. Zawsze pozostaje co najmniej jeden sprzedawca, bo targ bez sprzedawców pozwala każdemu sprzedawać wszystko. Dlatego usunięcie, które opróżniłoby tę listę, nawet przez dwie warstwy razem, nie jest wykonywane. `market.unsold` usuwa towary z oferty każdego sprzedawcy za pomocą filtrów takich jak filtry samego targu (są dopisywane do `unsold` targu). `lootTables` zastępuje już istniejące tabele łupów, według identyfikatora, tabelami o tej samej strukturze, więc każde stworzenie, poziom zagrożenia i `stock` sprzedawcy, które wskazują taką tabelę, losują z jej zamiennika; gdy kilka aktywnych warstw zastępuje jedną tabelę, wygrywa ostatnia. Przedmiot wyłączony ze sprzedaży nadal jest przedmiotem: można go nosić, używać, znajdować w łupach i otrzymywać od Mistrza Gry, a tabela `stock` sprzedawcy nadal może go wylosować.
@@ -53,7 +53,7 @@ Warstwa to nazwany wariant zestawu zasad, włączany przez gracza przy tworzeniu
 
 **Limity.** 12 warstw na zestaw zasad i 4000 znaków instrukcji na warstwę, łącznie dla obu tekstów. Pakiet zestawu zasad deklarujący `layers` lub bazowe `gm.worldGuidance` wymaga Capability API 1.25, taki, którego warstwy usuwają monety – 1.64, a taki, którego warstwy zmieniają jego `items` – 1.813. Importowany zestaw zasad weryfikuje odczytujący go Engine, więc niczego takiego nie potrzebuje.
 
-**Warstwy pisane przez inne osoby** (warstwa małej ilości magii dla cudzego zestawu zasad, dostarczana w osobnym pliku) są późniejszym rozszerzeniem. Obecnie warstwa jest dostarczana wewnątrz zestawu, do którego należy.
+**Warstwy pisane przez inne osoby** (warstwa małej ilości magii dla cudzego zestawu zasad, dostarczana w osobnym pliku) nie są obsługiwane. Warstwa jest dostarczana wewnątrz zestawu, do którego należy.
 
 <a id="translations"></a>
 

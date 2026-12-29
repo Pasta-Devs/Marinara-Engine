@@ -7,7 +7,7 @@ La traduction se règle chat par chat. Chaque chat garde son propre service, ses
 ## Où trouver les réglages de traduction
 
 1. Ouvre un chat dans n'importe quel mode (Conversation, Roleplay ou Game).
-2. Ouvre **Chat Settings** (réglages du chat).
+2. Ouvre **Chat settings** (réglages du chat).
 3. Repère la section **Translation** (traduction).
 
 Tous les réglages ci-dessous se trouvent dans cette section.
@@ -29,10 +29,10 @@ Google Translate fonctionne sans aucune configuration. N'en choisis un autre que
 
 Deux champs définissent les langues. Les deux valent `en` (anglais) par défaut.
 
-- **Model Language** (langue du modèle) est la langue que le modèle d'IA comprend et dans laquelle il répond. Quand tu écris dans ta propre langue, ton message est traduit dans celle-ci avant que l'IA ne le lise. **Translate My Messages** (traduire mes messages) et **Translate draft** (traduire le brouillon) l'utilisent.
-- **My Language** (ma langue) est la langue que tu lis. Les réponses de l'IA sont traduites dans celle-ci. **Auto-Translate Responses** (traduire les réponses automatiquement) et le bouton **Translate** (traduire) de chaque message l'utilisent.
+- **Model language** (langue du modèle) est la langue que le modèle d'IA comprend et dans laquelle il répond. Quand tu écris dans ta propre langue, ton message est traduit dans celle-ci avant que l'IA ne le lise. **Translate my messages** (traduire mes messages) et **Translate draft** (traduire le brouillon) l'utilisent.
+- **My language** (ma langue) est la langue que tu lis. Les réponses de l'IA sont traduites dans celle-ci. **Auto-translate responses** (traduire les réponses automatiquement) et le bouton **Translate** (traduire) de chaque message l'utilisent.
 
-Par exemple, si tu écris en espagnol et que l'IA fonctionne mieux en anglais, règle **Model Language** sur `en` et **My Language** sur `es`.
+Par exemple, si tu écris en espagnol et que l'IA fonctionne mieux en anglais, règle **Model language** sur `en` et **My language** sur `es`.
 
 Pour Google Translate, DeepL API et DeepLX, saisis un code court comme `en`, `ja`, `es`, `de`, `fr`, `zh` ou `ko`. Pour AI (via connection), saisis un nom de langue comme `English`, `Japanese` ou `Spanish`.
 
@@ -40,7 +40,7 @@ Si ça n'a pas marché : un code ou un nom erroné donne une erreur ou un texte 
 
 ### DeepL API
 
-Choisis **DeepL API** et colle la clé de ton compte DeepL dans **DeepL API Key** (clé API DeepL). Une clé qui se termine par `:fx` est une clé de niveau gratuit, et Marinara l'envoie au service gratuit de DeepL. Toute autre clé est traitée comme payante.
+Choisis **DeepL API** et colle la clé de ton compte DeepL dans **DeepL API key** (clé API DeepL). Une clé qui se termine par `:fx` est une clé de niveau gratuit, et Marinara l'envoie au service gratuit de DeepL. Toute autre clé est traitée comme payante.
 
 ```text
 xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx:fx
@@ -63,7 +63,7 @@ Un serveur DeepLX situé à une adresse publique sur Internet n'a pas besoin de 
 Choisis **AI (via connection)** pour utiliser un de tes modèles d'IA. Trois champs apparaissent.
 
 - **Connection** (connexion) : le compte IA qui traduit. Ce champ est obligatoire. S'il reste vide, la traduction échoue avec "Connection ID is required for AI translation". Voir [Se connecter à un fournisseur d'IA](../connections/connecting-to-a-provider.md).
-- **Outgoing Message Prompt** (prompt des messages sortants) et **Incoming Response Prompt** (prompt des réponses entrantes) : les instructions que l'IA reçoit quand elle traduit tes messages et ses propres réponses. Les deux partent d'une valeur par défaut intégrée que tu peux modifier pour ce chat. `{{targetLanguage}}` devient **Model Language** ou **My Language**. Après la modification d'un prompt, **Restore** (restaurer) le remet à sa valeur par défaut. Le prompt par défaut est :
+- **Outgoing message prompt** (prompt des messages sortants) et **Incoming response prompt** (prompt des réponses entrantes) : les instructions que l'IA reçoit quand elle traduit tes messages et ses propres réponses. Les deux partent d'une valeur par défaut intégrée que tu peux modifier pour ce chat. `{{targetLanguage}}` devient **Model language** ou **My language**. Après la modification d'un prompt, **Restore** (restaurer) le remet à sa valeur par défaut. Le prompt par défaut est :
 
 ```text
 You are a translator. Translate the given text accurately into {{targetLanguage}}, preserving formatting, markdown, and any special characters like *asterisks* for actions. Output ONLY the translated text, nothing else -- no explanations, no extra commentary.
@@ -73,10 +73,10 @@ You are a translator. Translate the given text accurately into {{targetLanguage}
 
 Quatre interrupteurs se trouvent sous les réglages du fournisseur. Tous sont désactivés au départ.
 
-- **Auto-Translate Responses** : traduit chaque réponse de l'IA dès qu'elle est générée. En Game Mode, Marinara retire d'abord de la narration les balises réservées au GM (le maître du jeu).
-- **Translate My Messages** : traduit ton message dans la langue **Model Language** juste avant qu'il ne parte vers l'IA, en remplaçant le texte que tu as saisi. Si la traduction échoue, Marinara envoie ton texte d'origine et affiche une erreur.
-- **Show Draft Translate Button** (afficher le bouton de traduction du brouillon) : ajoute un bouton **Translate draft** à côté de **Send** (envoyer), pour que tu puisses relire et corriger la traduction avant l'envoi. C'est l'équivalent manuel de **Translate My Messages**.
-- **Show Only Translation** (afficher uniquement la traduction) : affiche la traduction d'un message traduit à la place de l'original, au lieu des deux ensemble.
+- **Auto-translate responses** : traduit chaque réponse de l'IA dès qu'elle est générée. En Game mode, Marinara retire d'abord de la narration les balises réservées au GM (le maître du jeu).
+- **Translate my messages** : traduit ton message dans la langue **Model language** juste avant qu'il ne parte vers l'IA, en remplaçant le texte que tu as saisi. Si la traduction échoue, Marinara envoie ton texte d'origine et affiche une erreur.
+- **Show draft translate button** (afficher le bouton de traduction du brouillon) : ajoute un bouton **Translate draft** à côté de **Send** (envoyer), pour que tu puisses relire et corriger la traduction avant l'envoi. C'est l'équivalent manuel de **Translate my messages**.
+- **Show only translation** (afficher uniquement la traduction) : affiche la traduction d'un message traduit à la place de l'original, au lieu des deux ensemble.
 
 En mode Conversation, tu peux toujours traduire un brouillon non envoyé depuis le bouton souriant du champ de message, puis **Tools → Translate draft** (outils → traduire le brouillon), sur ordinateur ou mobile. Tu n'as besoin d'aucun de ces deux interrupteurs. Cette option du menu utilise les réglages de traduction des messages sortants du chat et remplace le brouillon par sa traduction pour que tu puisses la relire. Elle n'envoie rien. Un échec de traduction laisse le brouillon tel quel.
 
@@ -86,7 +86,7 @@ En mode Conversation, tu peux toujours traduire un brouillon non envoyé depuis 
 
 Sous les interrupteurs, **Save translator defaults** (enregistrer les réglages de traduction par défaut) enregistre les réglages de traduction de ce chat pour les nouveaux chats de tous les modes. Les réglages de l'assistant de configuration et ceux d'un profil de réglages passent en premier. Les chats existants gardent leurs propres réglages. **Forget saved defaults** (oublier les réglages par défaut enregistrés) les efface. [Noodle](../agents/noodle-settings.md#translation) utilise les mêmes réglages par défaut.
 
-La clé API DeepL et l'URL DeepLX restent sur cette installation de Marinara. Les exports de chat, les profils de réglages exportés et les fichiers **Export Profile** (exporter le profil) les laissent de côté, et l'import de l'un d'eux ne les définit jamais. Saisis-les de nouveau après avoir déplacé un chat vers une autre installation.
+La clé API DeepL et l'URL DeepLX restent sur cette installation de Marinara. Les exports de chat, les profils de réglages exportés et les fichiers **Export profile** (exporter le profil) les laissent de côté, et l'import de l'un d'eux ne les définit jamais. Saisis-les de nouveau après avoir déplacé un chat vers une autre installation.
 
 ## Traduire un seul message
 
@@ -94,10 +94,10 @@ Chaque message, qu'il vienne de toi ou de l'IA, a un bouton **Translate** (une i
 
 1. Passe le pointeur sur le message, ou touche-le sur un téléphone, pour afficher sa barre d'actions.
 2. Clique sur **Translate**.
-3. La traduction s'affiche sous le message, ou à sa place si **Show Only Translation** est activé.
+3. La traduction s'affiche sous le message, ou à sa place si **Show only translation** est activé.
 4. Clique de nouveau sur le bouton pour la masquer. Son libellé indique alors **Hide translation**.
 
-La traduction est enregistrée avec le message. Elle survit à un rechargement de la page comme à un changement de chat. Elle utilise le même fournisseur et la même langue **My Language** que la section ci-dessus.
+La traduction est enregistrée avec le message. Elle survit à un rechargement de la page comme à un changement de chat. Elle utilise le même fournisseur et la même langue **My language** que la section ci-dessus.
 
 ## Limites des fournisseurs
 
@@ -110,6 +110,6 @@ La traduction est enregistrée avec le message. Elle survit à un rechargement d
 ## Guides associés
 
 - [Actions sur un message : modifier, supprimer, swipe, régénérer](../chats/messages.md)
-- [Vue d'ensemble des Chat Settings](../chats/chat-settings.md)
+- [Vue d'ensemble des Chat settings](../chats/chat-settings.md)
 - [Se connecter à un fournisseur d'IA](../connections/connecting-to-a-provider.md)
 - [Référence de configuration du serveur](../CONFIGURATION.md)

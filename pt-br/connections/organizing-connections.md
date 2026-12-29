@@ -10,7 +10,7 @@ A aba **Accounts** (contas) do painel lista as suas contas. Cada conta mostra a 
 
 Clique na linha de uma conta para recolher os modelos dela e clique de novo para mostrá-los. Marinara lembra quais contas você recolheu.
 
-No topo da aba **Accounts**, **Add** (adicionar) abre **Add account** (adicionar conta), e **Import / Export** (importar / exportar) abre **Import / Export Connections** (importar / exportar conexões; veja [Exportar e importar](#export-and-import)). A caixa de busca, **Search N models** (buscar N modelos), filtra a lista conforme você digita. **Sort accounts** (ordenar contas), ao lado dela, ordena as contas: **Manual order** (ordem manual; arraste para reordenar), **A-Z**, **Z-A**, **Newest** (mais novos) ou **Oldest** (mais antigos). **New Folder** (nova pasta) adiciona uma pasta (veja [Pastas](#folders)).
+No topo da aba **Accounts**, **Add** (adicionar) abre **Add account** (adicionar conta), e **Import / Export** (importar / exportar) abre **Import / Export connections** (importar / exportar conexões; veja [Exportar e importar](#export-and-import)). A caixa de busca, **Search N models** (buscar N modelos), filtra a lista conforme você digita. **Sort accounts** (ordenar contas), ao lado dela, ordena as contas: **Manual order** (ordem manual; arraste para reordenar), **A-Z**, **Z-A**, **Newest** (mais novos) ou **Oldest** (mais antigos). **New folder** (nova pasta) adiciona uma pasta (veja [Pastas](#folders)).
 
 **More actions** (mais ações, o botão de três pontos), ao lado da caixa de busca, tem estes itens:
 
@@ -52,7 +52,7 @@ Cada conta mostra o ícone do serviço dela. Os ícones vêm com Marinara e nunc
 
 ## Modelos com estrela
 
-A estrela marca os modelos que você quer encontrar rápido. Os modelos com estrela aparecem em **Starred** (com estrela), perto do topo de todo seletor de modelos. Isso vale para as janelas **Model for** (modelo para) da aba **Jobs** (tarefas), para o **Model for this chat** e para os campos de modelo em **Chat Settings** (configurações do chat) e no editor de agente.
+A estrela marca os modelos que você quer encontrar rápido. Os modelos com estrela aparecem em **Starred** (com estrela), perto do topo de todo seletor de modelos. Isso vale para as janelas **Model for** (modelo para) da aba **Jobs** (tarefas), para o **Model for this chat** e para os campos de modelo em **Chat settings** (configurações do chat) e no editor de agente.
 
 Para dar estrela a um modelo, clique na estrela dele na lista **Add model** da conta ou escolha **Star** (dar estrela) no menu **⋯** do modelo. Dar uma tarefa a um modelo também o salva.
 
@@ -109,7 +109,7 @@ Uma pasta pode ter um ícone e uma cor. Para renomear ou excluir uma pasta, abra
 O Shuffle faz o chat escolher um modelo diferente a cada resposta que escreve. Use-o para dividir as requisições entre vários serviços ou modelos.
 
 1. Clique em **⋯** em cada modelo que você quer no conjunto e escolha **Add to Shuffle**.
-2. Em um chat, abra **Model for this chat** pela caixa de mensagem, ou **Chat Settings → Connection → Model**, e escolha **Shuffle** (sortear).
+2. Em um chat, abra **Model for this chat** pela caixa de mensagem, ou **Chat settings → Connection → Model**, e escolha **Shuffle** (sortear).
 
 A partir daí, cada resposta sorteia um modelo do seu conjunto do Shuffle.
 
@@ -119,13 +119,13 @@ A partir daí, cada resposta sorteia um modelo do seu conjunto do Shuffle.
 
 Todos os modelos do conjunto têm a mesma chance, a menos que você dê pesos a eles. Use pesos quando um modelo deve escrever a maioria das respostas e os outros devem trazer variedade.
 
-1. Abra **Settings → Advanced → Features** (Configurações → Avançado → Recursos) e ligue **Weighted Shuffle** (Shuffle com pesos).
+1. Abra **Settings → Advanced → Features** (Configurações → Avançado → Recursos) e ligue **Weighted shuffle** (Shuffle com pesos).
 2. Em um chat, abra **Model for this chat** e escolha **Shuffle**.
 3. Digite um peso na caixa ao lado de cada modelo do conjunto e depois pressione <kbd>Enter</kbd> ou clique fora da caixa.
 
 A chance de um modelo é o peso dele dividido pelo total de todos os pesos. Com pesos 1, 4 e 2, os três modelos escrevem, em média, 1, 4 e 2 de cada 7 respostas. A porcentagem ao lado de cada caixa mostra essa parcela. Um modelo aguardando revisão, ou cuja conta está desligada ou precisa de uma chave, mostra **Skipped** no lugar da porcentagem, porque o Shuffle não o sorteia. Aponte para **Skipped** para ver o motivo.
 
-Um modelo novo começa com 1. Um peso pode ser qualquer número de 0,001 a 1.000. Um número fora dessa faixa muda para o limite mais próximo, então 0 vira 0,001. Uma parcela abaixo de 0,1% aparece como `<0.1%`. Para tirar um modelo do conjunto, desmarque-o. Quando você desliga **Weighted Shuffle**, os pesos são mantidos, mas não são usados, e todos os modelos voltam a ter a mesma chance.
+Um modelo novo começa com 1. Um peso pode ser qualquer número de 0,001 a 1.000. Um número fora dessa faixa muda para o limite mais próximo, então 0 vira 0,001. Uma parcela abaixo de 0,1% aparece como `<0.1%`. Para tirar um modelo do conjunto, desmarque-o. Quando você desliga **Weighted shuffle**, os pesos são mantidos, mas não são usados, e todos os modelos voltam a ter a mesma chance.
 
 Se o modelo sorteado para uma resposta falhar e o **Main** (principal) tiver um modelo em **If it fails** (se falhar), esse modelo escreve a resposta no lugar dele. Um aviso mostra o modelo que falhou e um motivo curto, como "key rejected", "rate limited" ou "not found", com o código de erro quando o serviço envia um. A resposta fica com um pequeno rótulo **Fallback** (reserva). Toque nele, ou aponte para ele, para ver a mesma linha de novo.
 
@@ -149,4 +149,4 @@ Um modelo sozinho é baixado como um arquivo `.connection.json`. Vários vêm ju
 ## Guias relacionados
 
 - [Conectando a um provedor de IA](connecting-to-a-provider.md)
-- [Visão geral do painel Chat Settings](../chats/chat-settings.md)
+- [Visão geral do painel Chat settings](../chats/chat-settings.md)

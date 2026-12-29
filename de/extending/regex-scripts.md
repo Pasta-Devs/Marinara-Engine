@@ -25,16 +25,16 @@ Deine globalen Skripte liegen im Tab **Regexes** (Regex-Skripte) des Panels **Pr
 <a id="creating-a-regex-script"></a>
 
 1. Öffne **Presets → Regexes** über die obere Leiste.
-2. Klick auf **Create regex** (Regex anlegen). Der vollständige Editor öffnet sich.
-3. Trag oben einen Namen ein. Ein neues Skript heißt zunächst „New Regex Script“.
-4. Gib unter **Find Pattern (Regex)** `\*([^*]+)\*` ein (siehe [Felder im Editor](#editor-fields)).
-5. Gib unter **Replace With** (Ersetzen durch) `$1` ein.
-6. Lass unter **Apply To** (Anwenden auf) **AI Output** (KI-Ausgabe) ausgewählt. Der standardmäßig gewählte Modus **Only Display** (nur Anzeige) ist die sichere Wahl (siehe [Festlegen, wo ein Skript läuft](#choose-where-a-script-runs)).
-7. Füg `*She smiles* Hello there.` in **Live Test** (Live-Test) ein. Unter **Result:** sollte `She smiles Hello there.` stehen.
+2. Klick auf **Add** (hinzufügen). Der vollständige Editor öffnet sich.
+3. Trag oben einen Namen ein. Ein neues Skript heißt zunächst „New regex script“.
+4. Gib unter **Find pattern (regex)** `\*([^*]+)\*` ein (siehe [Felder im Editor](#editor-fields)).
+5. Gib unter **Replace with** (Ersetzen durch) `$1` ein.
+6. Lass unter **Apply to** (Anwenden auf) **AI output** (KI-Ausgabe) ausgewählt. Der standardmäßig gewählte Modus **Only display** (nur Anzeige) ist die sichere Wahl (siehe [Festlegen, wo ein Skript läuft](#choose-where-a-script-runs)).
+7. Füg `*She smiles* Hello there.` in **Live test** (Live-Test) ein. Unter **Result:** sollte `She smiles Hello there.` stehen.
 8. Klick auf **Save** (Speichern). Kurz erscheint ein grüner Hinweis **Saved**.
 9. Prüf es in einem Chat: Enthält eine KI-Antwort Text zwischen Sternchen, sind die Sternchen nicht mehr zu sehen.
 
-Wenn es nicht funktioniert hat: Ein roter Fehler unter **Find Pattern (Regex)** blockiert das Speichern. Das Muster ist ungültig oder unsicher; siehe [Sicherheit und Geschwindigkeit](#safety-and-performance).
+Wenn es nicht funktioniert hat: Ein roter Fehler unter **Find pattern (regex)** blockiert das Speichern. Das Muster ist ungültig oder unsicher; siehe [Sicherheit und Geschwindigkeit](#safety-and-performance).
 
 <a id="manage-your-scripts"></a>
 
@@ -48,7 +48,7 @@ Such im Feld **Search regexes** (Regex-Skripte suchen) nach Skriptnamen oder Mus
 
 ### Skripte in Ordnern organisieren
 
-1. Lege mit **New Folder** (Neuer Ordner) einen Ordner an.
+1. Lege mit **New folder** (Neuer Ordner) einen Ordner an.
 2. Klick in der Skriptzeile auf das Ordnersymbol, um **Move to folder** (In Ordner verschieben) zu öffnen.
 3. Wähle den Zielordner. Um das Skript aus einem Ordner zu nehmen, wähle **No folder (top level)** (Kein Ordner, oberste Ebene).
 
@@ -58,21 +58,21 @@ Ordner gruppieren Skripte, ohne ihre Ausführungsreihenfolge zu ändern. Klick a
 
 ### Mehrere Skripte auf einmal ändern
 
-1. Klick auf **Select regex scripts** (Regex-Skripte auswählen).
+1. Öffne neben dem Suchfeld **More actions** (weitere Aktionen, **…**) und wähl **Select regex scripts** (Regex-Skripte auswählen).
 2. Markiere die Skripte, die du ändern willst.
-3. Klick auf **Enable selected** (Auswahl aktivieren), **Disable selected** (Auswahl deaktivieren) oder **Move to folder**. Du kannst die Auswahl auch exportieren oder löschen.
+3. Klick auf **Enable** (aktivieren), **Disable** (deaktivieren) oder **Move** (verschieben). Du kannst die Auswahl auch exportieren oder löschen.
 
-**Enable selected** ändert die einzelnen Skriptschalter. Heb die Pause des Ordners auf, damit seine eingeschalteten Skripte wieder laufen.
+**Enable** ändert die einzelnen Skriptschalter. Heb die Pause des Ordners auf, damit seine eingeschalteten Skripte wieder laufen.
 
 <a id="editor-fields"></a>
 
 ## Felder im Editor
 
-### Find Pattern (Regex)
+### Find pattern (regex)
 
 Das Suchmuster. Schreib nur das Muster, ohne Schrägstrich am Anfang oder Ende. Der Platzhalter zeigt ein Beispiel: `\*([^*]+)\*`.
 
-### Replace With
+### Replace with
 
 Der Text, der jeden Treffer ersetzt. Lass das Feld leer, um den Treffer zu löschen. Erfassten Text verwendest du mit `$1`, `$2` und so weiter wieder. `$0`, `$&` und `{{match}}` setzen wie in SillyTavern den gesamten Treffer wieder ein. Diese Umwandlungen der Groß- und Kleinschreibung wirken vor einer Erfassung:
 
@@ -85,7 +85,7 @@ Der Text, der jeden Treffer ersetzt. Lass das Feld leer, um den Treffer zu lösc
 
 Wörtlicher Text mit Backslash, etwa ein Windows-Pfad wie `C:\Users`, bleibt so stehen, wie du ihn schreibst.
 
-### Regex Flags
+### Regex flags
 
 Umschalter, die steuern, wie das Muster Treffer findet. Bei einem neuen Skript sind `g` und `i` eingeschaltet.
 
@@ -97,7 +97,7 @@ Umschalter, die steuern, wie das Muster Treffer findet. Bei einem neuen Skript s
 | `s` | dotAll: `.` passt auch auf Zeilenumbruchzeichen |
 | `u`, `y`, `d` | Unicode, sticky und match indices, für Spezialfälle |
 
-### Trim Strings
+### Trim strings
 
 Eine optionale Liste einfacher Zeichenfolgen, die entfernt werden sollen. Mit **Zu entfernende Zeichenfolge hinzufügen** fügst du eine Zeile hinzu, mit der Schaltfläche **X** entfernst du eine. Das eignet sich für ein festes Textstück, das sich leichter eintippen als mit einem Muster treffen lässt.
 
@@ -108,45 +108,45 @@ Sobald ein Skript eine zu entfernende Zeichenfolge hat, legt **Entfernen aus** f
 
 Aus SillyTavern importierte Skripte verwenden **Gefundenem Text**. Entfernt ein älteres importiertes Skript zu viel, siehe [Ältere Skripte und Nachrichten](#older-scripts-and-messages).
 
-### Live Test
+### Live test
 
-Füg Beispieltext ein, und das Ergebnis erscheint unter **Result:**. **Live Test** prüft nur die Logik aus Suchen, Ersetzen und Entfernen. Platzierung, Ordnerpause, Skriptschalter, Charakterbindung und Tiefe prüfst du in einem echten Chat. Im Muster, in der Ersetzung und in den Trim Strings kannst du Makros wie `{{user}}` und `{{char}}` verwenden. Im **Live Test** verwenden sie Beispielwerte. Siehe [Makros](../prompts/macros.md).
+Füg Beispieltext ein, und das Ergebnis erscheint unter **Result:**. **Live test** prüft nur die Logik aus Suchen, Ersetzen und Entfernen. Platzierung, Ordnerpause, Skriptschalter, Charakterbindung und Tiefe prüfst du in einem echten Chat. Im Muster, in der Ersetzung und in den Trim strings kannst du Makros wie `{{user}}` und `{{char}}` verwenden. Im **Live test** verwenden sie Beispielwerte. Siehe [Makros](../prompts/macros.md).
 
 <a id="choose-where-a-script-runs"></a>
 
 ## Festlegen, wo ein Skript läuft
 
-### Apply To
+### Apply to
 
 **Anwenden auf** legt fest, auf welcher Seite des Chats ein Skript ausgeführt wird. Mindestens eine Option muss ausgewählt bleiben. Du kannst auch beide wählen.
 
-- **AI Output**: läuft auf KI-Antworten, bevor sie angezeigt werden.
-- **User Input** (Nutzereingabe): läuft auf deinen Nachrichten, bevor sie gesendet werden.
+- **AI output**: läuft auf KI-Antworten, bevor sie angezeigt werden.
+- **User input** (Nutzereingabe): läuft auf deinen Nachrichten, bevor sie gesendet werden.
 
-### Apply Mode
+### Apply mode
 
-**Apply Mode** (Wirkungsbereich) sitzt in den **Advanced Options** (erweiterte Optionen). Er bestimmt, was die Umschreibung ändert. Ein neues Skript startet mit **Only Display**.
+**Apply mode** (Wirkungsbereich) sitzt in den **Advanced options** (erweiterte Optionen). Er bestimmt, was die Umschreibung ändert. Ein neues Skript startet mit **Only display**.
 
-- **Only Display**: ändert, was du im Chat siehst. Die gespeicherte Nachricht und der spätere Kontext des Modells bleiben gleich. Die sicherste Wahl, um aufzuräumen, wie eine Antwort aussieht.
-- **Only Prompt** (nur Prompt): ändert, was das Modell erhält, und das zeigt auch die Prompt-Vorschau. Anzeige und gespeicherte Nachricht bleiben gleich. Nutze es, um etwas zu entfernen, das das Modell ständig kopiert.
+- **Only display**: ändert, was du im Chat siehst. Die gespeicherte Nachricht und der spätere Kontext des Modells bleiben gleich. Die sicherste Wahl, um aufzuräumen, wie eine Antwort aussieht.
+- **Only prompt** (nur Prompt): ändert, was das Modell erhält, und das zeigt auch die Prompt-Vorschau. Anzeige und gespeicherte Nachricht bleiben gleich. Nutze es, um etwas zu entfernen, das das Modell ständig kopiert.
 - **Both** (beides): ändert die Anzeige und den Prompt-Text.
 
 Skripte für **Nutzereingabe** funktionieren genauso wie bei KI-Antworten, wie in SillyTavern. Ein Skript mit **Nur Anzeige** ändert, wie deine Nachricht im Chat aussieht; gespeichert wird sie so, wie du sie eingegeben hast. **Beides** ändert auch, was das Modell erhält, und **Nur Prompt** ändert nur das. Aus SillyTavern importierte Nachrichten werden so gespeichert, wie sie eingegeben wurden, sodass die Skripte darauf angewendet werden.
 
-### Execution Order und Depth Range
+### Execution order und Depth range
 
-Beide sitzen in den **Advanced Options**.
+Beide sitzen in den **Advanced options**.
 
-- **Execution Order** (Ausführungsreihenfolge) ist eine Zahl. Kleinere Zahlen laufen zuerst. Das zählt, wenn mehrere Skripte denselben Text treffen können. Ein neues Skript startet bei 0, und beim Speichern vergibt die App die nächste freie Zahl. Wie du die Reihenfolge im Panel änderst, steht unter [Skripte in Ordnern organisieren](#organize-scripts-in-folders).
-- **Depth Range** (Tiefenbereich) begrenzt mit **Min** und **Max**, wie weit zurück ein Skript läuft. Die neueste Nachricht hat Tiefe 0, die davor Tiefe 1 und so weiter. Lass beide Felder leer, damit das Skript in jeder Tiefe läuft. Ist **Min** größer als **Max**, wird das Speichern blockiert.
+- **Execution order** (Ausführungsreihenfolge) ist eine Zahl. Kleinere Zahlen laufen zuerst. Das zählt, wenn mehrere Skripte denselben Text treffen können. Ein neues Skript startet bei 0, und beim Speichern vergibt die App die nächste freie Zahl. Wie du die Reihenfolge im Panel änderst, steht unter [Skripte in Ordnern organisieren](#organize-scripts-in-folders).
+- **Depth range** (Tiefenbereich) begrenzt mit **Min** und **Max**, wie weit zurück ein Skript läuft. Die neueste Nachricht hat Tiefe 0, die davor Tiefe 1 und so weiter. Lass beide Felder leer, damit das Skript in jeder Tiefe läuft. Ist **Min** größer als **Max**, wird das Speichern blockiert.
 
 ### Gruppenchats
 
-Das gilt für **Only Prompt** und **Both** in einem **Roleplay**-Chat mit dem Gruppenmodus **Individual** (einzelne Antworten).
+Das gilt für **Only prompt** und **Both** in einem **Roleplay**-Chat mit dem Gruppenmodus **Individual** (einzelne Antworten).
 
 - Die Platzierung richtet sich nach dem Charakter, der den Prompt erhält.
-- Deine Nachrichten und die Nachrichten anderer Charaktere zählen als **User Input**.
-- Die eigenen Antworten des antwortenden Charakters zählen als **AI Output**, auch frühere Antworten im selben Gruppenzug.
+- Deine Nachrichten und die Nachrichten anderer Charaktere zählen als **User input**.
+- Die eigenen Antworten des antwortenden Charakters zählen als **AI output**, auch frühere Antworten im selben Gruppenzug.
 - Die Charakterbeschränkungen bestimmen weiterhin, wer den umgeschriebenen Prompt erhält. Ein Erzähler, der von einem Skript zum Ausblenden von Gedanken ausgenommen ist, behält die ursprünglichen Gedanken.
 
 <a id="limit-a-script-to-one-character"></a>
@@ -155,16 +155,16 @@ Das gilt für **Only Prompt** und **Both** in einem **Roleplay**-Chat mit dem Gr
 
 Ein Skript kann zu bestimmten Charakteren gehören, statt überall zu laufen. Dafür gibt es zwei Wege.
 
-- Im Editor: Schalte in der Karte **Apply To** den Schalter **Specific Characters** (bestimmte Charaktere) ein und wähl einen oder mehrere Charaktere aus. Ist der Schalter aus, gilt für das Skript „Applies to all characters“. Ist er an, wähl mindestens einen Charakter aus.
+- Im Editor: Schalte in der Karte **Apply to** den Schalter **Specific characters** (bestimmte Charaktere) ein und wähl einen oder mehrere Charaktere aus. Ist der Schalter aus, gilt für das Skript „Applies to all characters“. Ist er an, wähl mindestens einen Charakter aus.
 - Am Charakter: Öffne den Charakter, geh zum Abschnitt **Prompts & scripts** und such **Regex-Skripte**. Dort stehen nur die Skripte dieses Charakters, mit eigenen Schaltflächen für **Regex erstellen**, Import und Export. Speichere zuerst den Charakter, sonst steht dort, dass noch keine Skripte hinzugefügt werden können.
 
-Öffnest du von dieser Karte aus den vollständigen Editor, verlässt du den Character Editor. Hat der Charakter ungespeicherte Änderungen, warnt dich die App vorher.
+Öffnest du von dieser Karte aus den vollständigen Editor, verlässt du den Character editor. Hat der Charakter ungespeicherte Änderungen, warnt dich die App vorher.
 
 <a id="the-per-chat-scoped-regex-scripts-setting"></a>
 
-### Die Chat-Einstellung Scoped Regex Scripts
+### Die Chat-Einstellung Scoped regex scripts
 
-Gebundene Skripte laufen nicht von selbst in jedem Chat. Eine Einstellung pro Chat steuert sie. Öffne **Chat Settings** (Chat-Einstellungen). Der Abschnitt **Scoped Regex Scripts** (gebundene Regex-Skripte) erscheint nur, wenn mindestens ein Charakter in diesem Chat gebundene Skripte hat.
+Gebundene Skripte laufen nicht von selbst in jedem Chat. Eine Einstellung pro Chat steuert sie. Öffne **Chat settings** (Chat-Einstellungen). Der Abschnitt **Scoped regex scripts** (gebundene Regex-Skripte) erscheint nur, wenn mindestens ein Charakter in diesem Chat gebundene Skripte hat.
 
 | Modus | Was passiert |
 | --- | --- |
@@ -176,7 +176,7 @@ Gebundene Skripte laufen nicht von selbst in jedem Chat. Eine Einstellung pro Ch
 
 - Leg ihn als Standard des Presets fest.
 - Speichere ihn in deinem [Standard-Einstellungsprofil](../chats/settings-profiles.md#choosing-the-default-profile).
-- Wähl ihn und klick dann auf den Stern für die Lieblingsanordnung neben **Reset View** (Ansicht zurücksetzen). Die Schritte stehen unter [Eine Anordnung für neue Chats wählen](../chats/windows-and-layouts.md#choose-a-layout-for-new-chats).
+- Wähl ihn und klick dann auf den Stern für die Lieblingsanordnung neben **Reset view** (Ansicht zurücksetzen). Die Schritte stehen unter [Eine Anordnung für neue Chats wählen](../chats/windows-and-layouts.md#choose-a-layout-for-new-chats).
 
 Unter den Modi listet das Panel die gebundenen Skripte jedes Charakters, jedes mit einem eigenen Schalter. Dieser Schalter gehört zum Skript selbst und ändert es deshalb in jedem Chat. Der Modus steuert die Skripte auf der Anzeigeseite. Prompt-Skripte richten sich immer nach dem Charakter, der die Antwort generiert.
 
@@ -202,14 +202,14 @@ Marinara liest Regex-Skripte, die in einer SillyTavern-Charakterkarte mitgeliefe
 - **Character only** (Standard): Die Skripte bleiben an diesen Charakter gebunden.
 - **Global**: Die Skripte landen unter **Presets → Regexes** und können chatübergreifend laufen.
 
-Die Auswahl erscheint im Importdialog für einzelne Charaktere und im Sammelimport über **Import from SillyTavern Folder**. Skripte mit leerem Muster oder mit einem Muster, das die Sicherheitsprüfung nicht besteht, werden übersprungen. Eine einfache JSON-Datei mit Skripten importierst du über **Import regexes from JSON** in **Regexes**. Siehe [Aus SillyTavern importieren](../data/importing-from-sillytavern.md).
+Die Auswahl erscheint im Importdialog für einzelne Charaktere und im Sammelimport über **Import from SillyTavern folder**. Skripte mit leerem Muster oder mit einem Muster, das die Sicherheitsprüfung nicht besteht, werden übersprungen. Eine einfache JSON-Datei mit Skripten importierst du in **Regexes** mit **Import / Export** (importieren / exportieren) und dann **Import** (importieren). Siehe [Aus SillyTavern importieren](../data/importing-from-sillytavern.md).
 
-**Export regexes to JSON** speichert alle globalen Skripte in einer Datei. Um nur die ausgewählten Skripte zu speichern, nutze **Export**. Ein Regex-JSON-Export behält die Einstellungen der einzelnen Skripte. Verwende **Export Profile** mit **Marinara Native**, um zusätzlich Ordnerzuordnung und Pause-Einstellungen zu speichern. Siehe [Ein Profil exportieren](../data/backup-and-restore.md#export-a-profile). Aus Regex-JSON importierte Skripte erscheinen auf der obersten Ebene. Verschieb sie nach dem Import in einen Ordner.
+**Export regexes to JSON** unter **More actions** (**…**) speichert alle globalen Skripte in einer Datei. Um nur einige zu speichern, klick auf **Import / Export**, dann auf **Export** (exportieren), oder nutze **Export** in der Auswahl. Ein Regex-JSON-Export behält die Einstellungen der einzelnen Skripte. Verwende **Export profile** mit **Marinara native**, um zusätzlich Ordnerzuordnung und Pause-Einstellungen zu speichern. Siehe [Ein Profil exportieren](../data/backup-and-restore.md#export-a-profile). Aus Regex-JSON importierte Skripte erscheinen auf der obersten Ebene. Verschieb sie nach dem Import in einen Ordner.
 
 ### Ein Regex-Paket ersetzen
 
-1. Wähle unter **Presets → Regexes** **Select regex scripts** (Regex-Skripte auswählen).
-2. Markiere die Einträge des alten Pakets. **Select all regex scripts** (alle Regex-Skripte auswählen) wählt die ganze Bibliothek aus, auch Skripte in zugeklappten Ordnern.
+1. Öffne unter **Presets → Regexes** **More actions** (**…**) und wähl **Select regex scripts** (Regex-Skripte auswählen).
+2. Markiere die Einträge des alten Pakets. **Select all** (alle auswählen) wählt die ganze Bibliothek aus, auch Skripte in zugeklappten Ordnern.
 3. Klick in der Aktionsleiste auf **Delete** (Löschen). Marinara fragt zur Bestätigung nach. Willst du eine Kopie behalten, klick vor dem Löschen auf **Export** (Exportieren).
 4. Importiere das aktualisierte Paket.
 5. Wenn du einen Ordner für das Paket nutzt, verschieb die neuen Skripte dorthin.
@@ -235,7 +235,7 @@ Siehst du diese Meldung, mach das Muster kürzer und einfacher. Vermeide diese F
 
 Eine einzelne Wiederholung wie `a+` oder `(a+)` oder ein einzelner breiter Platzhalter, etwa ein alleinstehendes `.*`, ist unproblematisch.
 
-Selbst ein sicheres Muster hat auf einer langen Nachricht ein Zeitlimit pro Ersetzung. Braucht ein Skript bei einer Nachricht zu lange, überspringt die App das Skript nur für diese Nachricht. Das Skript bleibt eingeschaltet und versucht es bei der nächsten Nachricht erneut. Teste ein neues Muster zuerst im **Live Test** an kurzem Beispieltext.
+Ändert ein Skript den Text, den das Modell bekommt, hat selbst ein sicheres Muster auf einer langen Nachricht ein Zeitlimit. Braucht ein Skript bei einer Nachricht zu lange, überspringt die App das Skript nur für diese Nachricht. Das Skript bleibt eingeschaltet und versucht es bei der nächsten Nachricht erneut. Teste ein neues Muster zuerst im **Live test** an kurzem Beispieltext.
 
 <a id="older-scripts-and-messages"></a>
 

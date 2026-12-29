@@ -1,17 +1,17 @@
-# Game Mode: peleas con un conjunto de reglas
+# Game mode: peleas con un conjunto de reglas
 
-Algunos conjuntos de reglas, como 5e (SRD 5.1), resuelven una batalla completa con sus propias reglas en lugar de limitarse a aportar cifras al combate propio de Marinara. Esta guía muestra cómo es una pelea así y cómo jugar tu turno. Para las partidas con las reglas propias de Marinara, consulta [Game Mode: combate](combat.md). Para elegir un conjunto de reglas, consulta [Jugar con un conjunto de reglas](rulesets.md).
+Algunos conjuntos de reglas, como 5e (SRD 5.1), resuelven una batalla completa con sus propias reglas en lugar de limitarse a aportar cifras al combate propio de Marinara. Esta guía muestra cómo es una pelea así y cómo jugar tu turno. Para las partidas con las reglas propias de Marinara, consulta [Game mode: combate](combat.md). Para elegir un conjunto de reglas, consulta [Jugar con un conjunto de reglas](rulesets.md).
 
 Estas peleas no las inicias tú. El Game Master (GM) inicia una cuando la historia lo requiere, como en cualquier partida. Marinara la construye a partir de las fichas del grupo y las criaturas del conjunto de reglas, o a partir de oponentes que el GM describe en los términos del conjunto de reglas.
 
-> **Nota:** Con **Combat Preference** (Preferencia de combate) en **Narrated** (Narrada), no empieza ninguna pelea del conjunto de reglas. El GM narra la pelea en la historia. Consulta [Batallas Narrated](combat.md#narrated-battles).
+> **Nota:** Con **Combat preference** (Preferencia de combate) en **Narrated** (Narrada), no empieza ninguna pelea del conjunto de reglas. El GM narra la pelea en la historia. Consulta [Batallas Narrated](combat.md#narrated-battles).
 
 ## La pantalla de batalla
 
 La pantalla es la propia del conjunto de reglas:
 
 - **El menú** muestra los ataques y las habilidades de tu personaje. Cada uno indica lo que gasta de la economía de acciones del conjunto de reglas (lo que puedes hacer en cada turno) y de sus reservas (recursos acumulados, como los espacios de conjuro).
-- **El panel de debajo** muestra el orden de turnos, la ronda, los estados de todos con los nombres del conjunto de reglas y lo que queda de cada presupuesto.
+- **El panel de debajo** (junto al tablero en un campo de batalla, o las pestañas **Acciones** y **Orden de turnos** en un teléfono) muestra el orden de turnos, la ronda, los estados de todos con los nombres del conjunto de reglas y lo que queda de cada presupuesto.
 - **El registro** muestra el cálculo real, por ejemplo "Juno attacks Rust jackal with Road axe: 8 (5 + 3) + 3 = 11 against Guard 6, a hit."
 
 Marinara guarda cada acción en la ficha de personaje en cuanto se produce. No pierdes nada si cierras la pestaña a mitad del combate y, al terminar la pelea, se le indica al GM que las cifras son definitivas.
@@ -24,7 +24,7 @@ Para consultar una acción sin ejecutarla, pasa el cursor sobre ella o usa <kbd>
 2. Elige un ataque o una habilidad del menú.
 3. Si necesita un objetivo, elige uno de la lista. En un campo de batalla también puedes hacer clic en uno del tablero.
 4. Lee la línea del registro para ver qué pasó.
-5. Cuando no te quede nada por hacer, o quieras saltarte el turno, elige **Pass** (Pasar).
+5. Cuando no te quede nada por hacer, o quieras saltarte el turno, elige **Terminar el turno**.
 
 Si no puedes actuar, puede que una acción falte del menú a propósito. Comprueba esto:
 
@@ -102,7 +102,7 @@ Un conjunto de reglas puede permitir que cualquiera en una pelea inicie un enfre
 
 ## Responder a la jugada de otra persona
 
-Algunas habilidades son reacciones: las usas para responder a la jugada de otro combatiente en vez de usarlas en tu propio turno. La pelea se detiene y el menú ofrece tu reacción junto a **Pass** cuando:
+Algunas habilidades son reacciones: las usas para responder a la jugada de otro combatiente en vez de usarlas en tu propio turno. La pelea se detiene y el menú ofrece tu reacción junto a **No reaccionar** cuando:
 
 - un oponente está a punto de usar algo,
 - algo te apunta,
@@ -117,7 +117,7 @@ Los oponentes también pueden reaccionar, por ejemplo con una parada. Una reacci
 
 ## En un campo de batalla
 
-Un conjunto de reglas puede definir la distancia que cubre una casilla del campo de batalla, en pies, pasos o su propia unidad. Si lo hace y la opción **Combat Preference** (Preferencia de combate) de tu partida está en **Tactical** (Táctico), la pelea se libra en un campo de batalla: los mismos tableros generados, el mismo terreno y el mismo despliegue que las [batallas Tactical](combat.md#tactical-battles-and-terrain) propias de Marinara. Un conjunto sin distancia, o una partida configurada como **Turn-Based** (Por turnos), combate sin posiciones, y cualquiera puede tomar como objetivo a cualquiera.
+Un conjunto de reglas puede definir la distancia que cubre una casilla del campo de batalla, en pies, pasos o su propia unidad. Si lo hace y la opción **Combat preference** (Preferencia de combate) de tu partida está en **Tactical** (Táctico), la pelea se libra en un campo de batalla: los mismos tableros generados, el mismo terreno y el mismo despliegue que las [batallas Tactical](combat.md#tactical-battles-and-terrain) propias de Marinara. Un conjunto sin distancia, o una partida configurada como **Turn-based** (Por turnos), combate sin posiciones, y cualquiera puede tomar como objetivo a cualquiera.
 
 En el campo de batalla, las cifras propias del conjunto de reglas lo deciden todo:
 
@@ -140,11 +140,11 @@ Puedes gastar movimiento antes y después de una acción. El menú vuelve con lo
 
 Algunos conjuntos de reglas cobran una acción por caminar. Tu turno empieza entonces sin movimiento, y cada casilla indica lo que cuesta, como "1 action". Un solo **Move** puede comprar tu velocidad completa varias veces, y el registro dice cuántas acciones gastó. La distancia que compraste y no usaste se pierde cuando haces otra cosa que cuesta una de esas acciones, así que usa la distancia comprada antes de golpear, o camina al final.
 
-Un conjunto de reglas puede aprovechar más el campo de batalla: cobertura por grados hasta la de tres cuartos, terreno elevado que cambia los ataques y las caídas, criaturas que vuelan, nadan, trepan o excavan, **Hide** (Ocultarse) y **Search** (Buscar) en el menú, y una pausa que le pregunta a un oponente si quiere golpear cuando alguien se aparta de él. Cuáles de estas cosas usa una pelea depende del conjunto. Un conjunto de reglas también puede permitir que una criatura pase por un espacio más pequeño, monte una montura o arrastre a alguien a quien sujeta. Volar sobre obstáculos todavía no está implementado: una criatura que vuela se mueve como cualquier otra.
+Un conjunto de reglas puede aprovechar más el campo de batalla: cobertura por grados hasta la de tres cuartos, terreno elevado que cambia los ataques y las caídas, criaturas que vuelan, nadan, trepan o excavan, **Hide** (Ocultarse) y **Search** (Buscar) en el menú, y una pausa que le pregunta a un oponente si quiere golpear cuando alguien se aparta de él. Cuáles de estas cosas usa una pelea depende del conjunto. Un conjunto de reglas también puede permitir que una criatura pase por un espacio más pequeño, monte una montura o arrastre a alguien a quien sujeta. Una criatura que vuela cruza el agua y los desniveles de cualquier altura, pero no una pared.
 
 ## Guías relacionadas
 
-- [Game Mode: jugar con un conjunto de reglas](rulesets.md)
-- [Game Mode: combate](combat.md)
-- [Game Mode: dados y pruebas de habilidad](dice-and-skill-checks.md)
-- [Escribir conjuntos de reglas de Game Mode](../extending/writing-rulesets.md)
+- [Game mode: jugar con un conjunto de reglas](rulesets.md)
+- [Game mode: combate](combat.md)
+- [Game mode: dados y pruebas de habilidad](dice-and-skill-checks.md)
+- [Escribir conjuntos de reglas de Game mode](../extending/writing-rulesets.md)

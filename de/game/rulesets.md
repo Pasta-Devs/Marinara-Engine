@@ -1,6 +1,6 @@
-# Game Mode: Mit einem Regelsatz spielen
+# Game mode: Mit einem Regelsatz spielen
 
-Ein Regelsatz sagt Marinara, wie ein Tabletop-System funktioniert: welche Würfel eine Probe wirft, was auf dem Charakterbogen steht, welche Ressourcen verbraucht werden, was eine Rast wiederherstellt und bei manchen Regelsätzen, wie ein ganzer Kampf ausgewertet wird. In dieser Anleitung erfährst du, wie du einen Regelsatz bekommst oder erstellst und seine Proben und Bögen nutzt, in Game Mode und in Roleplay. Ein Spiel ohne Regelsatz nutzt Marinaras eigene Regeln, die in den anderen Game-Mode-Anleitungen beschrieben sind.
+Ein Regelsatz sagt Marinara, wie ein Tabletop-System funktioniert: welche Würfel eine Probe wirft, was auf dem Charakterbogen steht, welche Ressourcen verbraucht werden, was eine Rast wiederherstellt und bei manchen Regelsätzen, wie ein ganzer Kampf ausgewertet wird. In dieser Anleitung erfährst du, wie du einen Regelsatz bekommst oder erstellst und seine Proben und Bögen nutzt, in Game mode und in Roleplay. Ein Spiel ohne Regelsatz nutzt Marinaras eigene Regeln, die in den anderen Game-Mode-Anleitungen beschrieben sind.
 
 Wenn du einen Roleplay-Chat nach einem Regelsatz spielen möchtest, siehe [Roleplay: Nach einem Regelsatz spielen](../roleplay/rulesets.md).
 
@@ -11,7 +11,7 @@ Wenn du einen Roleplay-Chat nach einem Regelsatz spielen möchtest, siehe [Rolep
 So installierst du einen offiziellen Regelsatz wie 5e (SRD 5.1):
 
 1. Öffne über das Sparkles-Symbol das Panel **Agents** (Agenten).
-2. Wähle **Agent Organizer** (Agentenverwaltung).
+2. Wähle **Agent organizer** (Agentenverwaltung).
 3. Such den Regelsatz. Regelsätze sind mit **Rules** gekennzeichnet.
 4. Klick auf **Install** (Installieren).
 
@@ -23,14 +23,14 @@ Starte dann ein neues Spiel und wähl ihn aus (siehe unten). Regelsätze kommen 
 
 Jeder dieser Regelsätze funktioniert auch in einem Roleplay-Chat. Siehe [Roleplay: Mit einem Regelsatz spielen](../roleplay/rulesets.md).
 
-Der Import nutzt denselben Schalter **Import eigener Agenten erlauben** wie importierte Agenten (**Einstellungen → Erweitert → Gefahrenzone**). Solange er aus ist, bleiben importierte Regelsätze bei neuen Spielen außen vor, und Spiele, die bereits einen nutzen, funktionieren weiter. Ein Spiel mit einem importierten Regelsatz läuft immer mit genau der Version, mit der es angelegt wurde.
+Der Import nutzt denselben Schalter **Import eigener Agenten erlauben** wie importierte Agenten (**Einstellungen → Erweitert → Gefahrenzone**). Solange er aus ist, bleiben importierte Regelsätze bei neuen Spielen außen vor, und Spiele, die bereits einen nutzen, funktionieren weiter. Ein Spiel mit einem importierten Regelsatz bleibt bei der Version, mit der es angelegt wurde. Sobald eine neuere Version importiert ist, zeigt das **Journal** die Schaltfläche **Dieses Spiel aktualisieren**, die das Spiel auf diese Version umstellt. Zurück zu einer älteren Version geht es nicht.
 
 ### Eine Regelsatzdatei importieren
 
 Bevor du anfängst: Schalte **Import eigener Agenten erlauben** ein.
 
 1. Öffne das Panel **Agenten** und wähle **Agenten importieren** (das Download-Symbol oben im Panel).
-2. Wähle **Regelsatz für Game Mode** und die `.json`- oder `.ruleset.json`-Datei des Regelsatzes.
+2. Wähle **Regelsatz für Game mode** und die `.json`- oder `.ruleset.json`-Datei des Regelsatzes.
 3. Lies die Prüfung und wähle **Importieren**.
 
 Der Regelsatz erscheint im Abschnitt **Regeln** des Panels und in der Auswahl **Regeln** des Einrichtungsassistenten. Mehr dazu, etwa zum Import einer geänderten Version, findest du unter [Deinen Regelsatz ausprobieren](../extending/writing-rulesets.md#try-your-ruleset). Wenn du eine Regelsatzdatei von Hand schreiben möchtest, siehe [Game-Mode-Regelsätze schreiben](../extending/writing-rulesets.md).
@@ -39,7 +39,7 @@ Die eigenen Texte eines Regelsatzes, etwa Fertigkeitsnamen, Zauber und Texte fü
 
 ## Einen Regelsatz für ein Spiel auswählen
 
-**Rules** (Regeln) erscheint im Schritt **World** des Einrichtungsassistenten nur, wenn mindestens ein Regelsatz installiert ist, und nur bei einem neuen Spiel. Es ist unabhängig von **Combat Preference**: **Rules** legt fest, wie Proben und Bögen funktionieren, und **Combat Preference**, wie Kämpfe dargestellt werden.
+**Rules** (Regeln) erscheint im Schritt **World** des Einrichtungsassistenten nur, wenn mindestens ein Regelsatz installiert ist, und nur bei einem neuen Spiel. Es ist unabhängig von **Combat preference**: **Rules** legt fest, wie Proben und Bögen funktionieren, und **Combat preference**, wie Kämpfe dargestellt werden.
 
 1. Öffne im Einrichtungsassistenten den Schritt **World**.
 2. Behalte unter **Rules** die Option **Marinara's own rules** (die eingebauten d20-Proben und der Bogen mit sechs Attributen) oder wähl einen Regelsatz wie **5e (SRD 5.1)**.
@@ -75,7 +75,7 @@ Was ein Regelsatz im Kampf tut, hängt davon ab, wie er geschrieben wurde. Die Z
 | Nutzt seinen Charakterbogen in Marinaras Kämpfen | Marinaras eigenes Kampfsystem mit Gesundheit, Zauberplätzen und Fähigkeiten aus dem Bogen (siehe unten). |
 | Hat keine Kampfregeln | Marinaras eigenes Kampfsystem, genau wie ohne Regelsatz. Siehe [Kampf](combat.md). |
 
-Steht **Combat Preference** (bevorzugte Kampfart) auf **Narrated** (erzählt), gilt nichts davon: Der GM erzählt Kämpfe in der Geschichte. Siehe [Narrated-Kämpfe](combat.md#narrated-battles).
+Steht **Combat preference** (bevorzugte Kampfart) auf **Narrated** (erzählt), gilt nichts davon: Der GM erzählt Kämpfe in der Geschichte. Siehe [Narrated-Kämpfe](combat.md#narrated-battles).
 
 Nutzt ein Regelsatz seinen Charakterbogen in Marinaras Kampfsystem, wird der Bogen dabei so verwendet:
 
@@ -148,14 +148,14 @@ Marinara wirft weiterhin die Würfel, und die Würfelkarte folgt dem Regelsatz:
 
 ## Der Regelsatzbogen
 
-In einem Spiel mit Regelsatz beginnt jeder Charakterbogen mit einem Block **Ruleset sheet** (Regelsatzbogen). Sein Aufbau kommt aus dem Regelsatz, deshalb sieht ein 5e-Bogen anders aus als der Bogen eines anderen Systems. Ein Spiel ohne Regelsatz hat keinen solchen Block. Siehe auch [Character Profiles](party-and-npcs.md#character-profiles).
+In einem Spiel mit Regelsatz beginnt jeder Charakterbogen mit einem Block **Ruleset sheet** (Regelsatzbogen). Sein Aufbau kommt aus dem Regelsatz, deshalb sieht ein 5e-Bogen anders aus als der Bogen eines anderen Systems. Ein Spiel ohne Regelsatz hat keinen solchen Block. Siehe auch [Character profiles](party-and-npcs.md#character-profiles).
 
 | Teil | So funktioniert es |
 | --- | --- |
 | **Resources** (Ressourcen) | Trefferpunkte, Zauberplätze oder eine Klassenressource zeigen, was vom Maximum übrig ist. Nutze die Schaltflächen Minus und Plus oder gib eine Zahl ein. Eine Ressource mit temporärem Puffer zeigt außerdem **Temp**. |
 | **Tracks** (Leisten) | Etwa für Erschöpfung. Du kannst jede Leiste innerhalb ihres Bereichs erhöhen und senken. |
 | **Notes** (Notizen) | Kurze Textfelder, etwa dafür, worauf sich ein Charakter gerade konzentriert. |
-| **Conditions** (Zustände) | Schaltflächen, die du ein- und ausschaltest. |
+| **Conditions** (Zustände) | Die Zustände, die der Charakter gerade hat. Such im Suchfeld nach einem weiteren, um ihn hinzuzufügen, und klick auf das X an einem Zustand, um ihn zu entfernen. |
 | **States** (Live-Zustände) | Eine Gestalt oder Haltung: jeweils ein Wert aus einer Liste. Ein Live-Zustand kann Zahlen ändern, die auf ihn folgen, etwa Würfel, die Würfen hinzugefügt werden, und eine Rast kann ihn zurücksetzen. |
 | **Rastschaltflächen** | Wenden eine der Rasten des Regelsatzes an. Was eine Rast wiederherstellt, legt der Regelsatz fest. Sie kann auch Ladungen von Gegenständen zurückbringen, etwa die eines Zauberstabs, und die Zeile unter den Schaltflächen nennt, was zurückgekommen ist. Unter 5e (SRD 5.1) stellt eine lange Rast Trefferpunkte und Zauberplätze wieder her und bringt die Hälfte der Trefferwürfel zurück, mindestens einen. |
 | Zusammenfassung des Aufbaus | Attributsmodifikatoren, ausgebildete Fertigkeiten und Rettungswürfe sowie Werte, die der Regelsatz auswählt, etwa die Rüstungsklasse. |
@@ -203,7 +203,7 @@ Ein Regelsatz kann außerdem **Progress clocks** (Fortschrittsuhren) nutzen: Kre
 
 ## Einen eigenen Regelsatz erstellen
 
-Mit dem Regelsatz-Baukasten erstellst du über ein Formular einen kleinen Regelsatz: wie Proben gewürfelt werden, was auf dem Bogen steht und welche Anweisungen der Erzähler oder GM erhält. Nutze ihn für ein System, das Marinara noch nicht hat. Ein selbst erstellter Regelsatz funktioniert wie ein installierter, in Roleplay und in Game Mode: Er erscheint bei neuen Spielen in der Auswahl **Regeln** des Einrichtungsassistenten.
+Mit dem Regelsatz-Baukasten erstellst du über ein Formular einen kleinen Regelsatz: wie Proben gewürfelt werden, was auf dem Bogen steht und welche Anweisungen der Erzähler oder GM erhält. Nutze ihn für ein System, das Marinara noch nicht hat. Ein selbst erstellter Regelsatz funktioniert wie ein installierter, in Roleplay und in Game mode: Er erscheint bei neuen Spielen in der Auswahl **Regeln** des Einrichtungsassistenten.
 
 Du öffnest den Editor im Abschnitt **Chat-Einstellungen → Regelsatz** eines Roleplay-Chats. Räume im Mehrspielermodus haben diesen Abschnitt nicht.
 
@@ -234,10 +234,10 @@ Wenn ein installierter Regelsatz schon so würfelt, wie du es gewählt hast, nen
 ### Einen selbst erstellten Regelsatz ändern
 
 1. Schalte den Regelsatz für einen Roleplay-Chat ein.
-2. Klick in **Chat Settings → Ruleset** auf **Edit ruleset** (Regelsatz bearbeiten).
+2. Klick in **Chat settings → Ruleset** auf **Edit ruleset** (Regelsatz bearbeiten).
 3. Nimm deine Änderungen vor und klick auf **Save new version** (neue Version speichern).
 
-Der Chat wechselt zur neuen Version und behält jeden Bogen. Benennst du ein Attribut, eine Fertigkeit, eine Ressource oder eine Listenspalte um, bleibt erhalten, was jeder Charakter darin stehen hat. Ein anderer Chat mit demselben Regelsatz wechselt zur neuen Version, wenn du in diesem Chat auf **Add missing sheets** klickst. Ein Game-Mode-Spiel behält genau die Version, mit der es erstellt wurde.
+Der Chat wechselt zur neuen Version und behält jeden Bogen. Benennst du ein Attribut, eine Fertigkeit, eine Ressource oder eine Listenspalte um, bleibt erhalten, was jeder Charakter darin stehen hat. Ein anderer Chat mit demselben Regelsatz wechselt zur neuen Version, wenn du in diesem Chat auf **Add missing sheets** klickst. Ein Game-Mode-Spiel behält seine Version, bis du in seinem **Journal** auf **Dieses Spiel aktualisieren** klickst.
 
 **Edit ruleset** erscheint bei einem Regelsatz, den du erstellt oder aus einer Datei importiert hast, wenn das Formular ihn vollständig abbilden kann: einer, den der Baukasten erstellt hat, oder eine von Hand geschriebene Datei, die nur nutzt, was das Formular zeigt. Bei einem Regelsatz aus einem Paket oder einem Repository fehlt die Schaltfläche. Der Baukasten öffnet nie einen Regelsatz, der etwas enthält, das das Formular nicht anzeigen kann, etwa Kampfregeln oder Kommentare. Beim Speichern können diese Teile deshalb nicht gelöscht werden. **Edit ruleset** erscheint außerdem nur in einem Chat, der nach der neuesten Version spielt. Klick in einem Chat mit einer älteren Version zuerst auf **Add missing sheets**.
 
@@ -267,12 +267,12 @@ Der Abschnitt **Prompts** enthält die Anweisungen zu deinem Regelsatz, die der 
 | **Checks** | Wann eine Probe angefordert wird und wie Fertigkeit und Schwierigkeit gewählt werden. |
 | **Keeping the sheets** | Wie sich die Bögen im Spiel ändern. |
 | **Rules reference** (Regelreferenz) | Hausregeln und alles andere, was der Erzähler immer vor sich haben soll. |
-| **World (Game Mode)** | Wird einmal gelesen, wenn ein Spiel in Game Mode mit dem Regelsatz angelegt wird, damit seine Welt zu den Regeln passt. |
+| **World (Game mode)** | Wird einmal gelesen, wenn ein Spiel in Game mode mit dem Regelsatz angelegt wird, damit seine Welt zu den Regeln passt. |
 
 ## Verwandte Anleitungen
 
-- [Game Mode: Kämpfe mit einem Regelsatz](fighting-on-a-ruleset.md)
-- [Game Mode: Würfel und Fertigkeitsproben](dice-and-skill-checks.md)
-- [Game Mode: Party und NPCs](party-and-npcs.md)
+- [Game mode: Kämpfe mit einem Regelsatz](fighting-on-a-ruleset.md)
+- [Game mode: Würfel und Fertigkeitsproben](dice-and-skill-checks.md)
+- [Game mode: Party und NPCs](party-and-npcs.md)
 - [Charakterfarben und Roleplay-Werte: Regelsatzbögen](../characters/colors-and-stats.md#ruleset-sheets)
-- [Regelsätze für Game Mode schreiben](../extending/writing-rulesets.md)
+- [Regelsätze für Game mode schreiben](../extending/writing-rulesets.md)

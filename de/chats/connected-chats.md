@@ -2,7 +2,7 @@
 
 Verknüpfe einen Conversation-Chat mit einem Roleplay- oder Game-Chat, damit beide denselben Kontext teilen. Bei einem Roleplay bestimmst du, was die Conversation ist: ein Ort, um außerhalb der Rolle (Out of Character, OOC) über die Story zu sprechen, oder deine Textnachrichten mit den Charakteren innerhalb der Story.
 
-Der Abschnitt **Connected Chats** (verknüpfte Chats) in den **Chat Settings** (Chat-Einstellungen) enthält zwei verschiedene Funktionen. Eine **Connected Chats**-Verknüpfung gilt eins zu eins, und du richtest sie von Hand ein. **Cross-Chat Awareness** (chatübergreifendes Erinnern) braucht keine Verknüpfung: Es lässt einen Charakter sich an seine anderen Conversation-Chats erinnern. Siehe [Cross-Chat Awareness](#cross-chat-awareness).
+Der Abschnitt **Connected chats** (verknüpfte Chats) in den **Chat settings** (Chat-Einstellungen) enthält zwei verschiedene Funktionen. Eine **Connected chats**-Verknüpfung gilt eins zu eins, und du richtest sie von Hand ein. **Cross-chat awareness** (chatübergreifendes Erinnern) braucht keine Verknüpfung: Es lässt einen Charakter sich an seine anderen Conversation-Chats erinnern. Siehe [Cross-chat awareness](#cross-chat-awareness).
 
 ## So funktioniert eine Verknüpfung
 
@@ -15,26 +15,26 @@ Eine Verknüpfung koppelt eine Conversation an einen Roleplay- oder Game-Chat. J
 
 Bevor du anfängst: Beide Chats sollten schon angelegt sein. Siehe [Die Chatliste verwalten](managing-chats.md).
 
-1. Öffne den Conversation-Chat und öffne die **Chat Settings**. Siehe [Chat Settings im Überblick](chat-settings.md).
-2. Öffne den Abschnitt **Connected Chats**.
-3. Klick auf **Link to Roleplay or Game** (mit einem Roleplay oder Game verknüpfen).
+1. Öffne den Conversation-Chat und öffne die **Chat settings**. Siehe [Chat settings im Überblick](chat-settings.md).
+2. Öffne den Abschnitt **Connected chats**.
+3. Klick auf **Link to roleplay or game** (mit einem Roleplay oder Game verknüpfen).
 4. Such den Chat in der Auswahl und klick ihn an.
 
 Der Abschnitt zeigt dann Namen und Modus des verknüpften Chats, dazu eine kleine Schaltfläche zum Lösen der Verknüpfung. Klick auf den Namen, um den Chat zu öffnen. Bei einem Roleplay fragt der Abschnitt außerdem, [was die Conversation ist](#out-of-character-or-part-of-the-story).
 
 Wenn es nicht funktioniert hat: In der Auswahl erscheinen nur Chats, die noch nicht verknüpft sind. Löse zuerst die Verknüpfung des anderen Chats.
 
-Willst du stattdessen im Roleplay- oder Game-Chat starten, öffne dort **Chat Settings → Connected Chats**, klick auf **Link to Conversation** (mit einer Conversation verknüpfen) und wähle die Conversation aus.
+Willst du stattdessen im Roleplay- oder Game-Chat starten, öffne dort **Chat settings → Connected chats**, klick auf **Link to conversation** (mit einer Conversation verknüpfen) und wähle die Conversation aus.
 
 ### Eine Verknüpfung lösen
 
-Öffne **Chat Settings → Connected Chats** und klick auf die Schaltfläche zum Lösen der Verknüpfung, beschriftet mit **Disconnect** (Trennen). Dabei verwirft Marinara auch offene Einflüsse und gespeicherte Notizen dieser Verknüpfung. Auch das Löschen eines Chats trennt seine Verknüpfung.
+Öffne **Chat settings → Connected chats** und klick auf die Schaltfläche zum Lösen der Verknüpfung, beschriftet mit **Disconnect** (Trennen). Dabei verwirft Marinara auch offene Einflüsse und gespeicherte Notizen dieser Verknüpfung. Auch das Löschen eines Chats trennt seine Verknüpfung.
 
 <a id="out-of-character-or-part-of-the-story"></a>
 
 ## Außerhalb der Rolle oder Teil der Story
 
-Unter dem verknüpften Chat steht in **Connected Chats** die Auswahl **The Conversation is** (die Conversation ist). Die Wahl ist in den Einstellungen beider Chats dieselbe, du kannst sie also in jedem von beiden ändern:
+Unter dem verknüpften Chat steht in **Connected chats** die Auswahl **The Conversation is** (die Conversation ist). Die Wahl ist in den Einstellungen beider Chats dieselbe, du kannst sie also in jedem von beiden ändern:
 
 - **Out of character** (außerhalb der Rolle): Du sprichst von außen über das Roleplay. Story und Conversation bleiben getrennt: Was du dort schreibst, ist nicht Teil der Story, und Textnachrichten zwischen dir und einem Charakter gehen in private Chats. Eine neue Verknüpfung beginnt so.
 - **Part of the story** (Teil der Story): Du und die Charaktere schreibt euch in der Conversation Textnachrichten, innerhalb des Roleplays. Siehe [Wenn die Verknüpfung Teil der Story ist](#when-the-link-is-part-of-the-story).
@@ -52,7 +52,7 @@ Manche Verknüpfungen beginnen anders oder lassen keine Wahl:
 
 ## Gemeinsame Zeit
 
-**Time together** (Gemeinsame Zeit) ist ein Schalter im Abschnitt **Connected Chats** einer Conversation, die mit einem Roleplay oder Game verknüpft ist. Auch ein privater Chat, den ein Roleplay eröffnet hat, zeigt ihn und zählt dann dieses Roleplay. Der Schalter ist standardmäßig aus.
+**Time together** (Gemeinsame Zeit) ist ein Schalter im Abschnitt **Connected chats** einer Conversation, die mit einem Roleplay oder Game verknüpft ist. Auch ein privater Chat, den ein Roleplay eröffnet hat, zeigt ihn und zählt dann dieses Roleplay. Der Schalter ist standardmäßig aus.
 
 Ist er an, zählt deine Zeit mit den Charakteren im verknüpften Chat in der Conversation als Zeit mit ihnen:
 
@@ -88,11 +88,11 @@ Eine verknüpfte Conversation oder ein privater Chat, der aus einem Roleplay er�
 
 ### Details zur Story
 
-Den Schalter **Story details** (Details zur Story) findest du in beiden verknüpften Chats unter **Connected Chats** und auch in einem privaten Chat, den ein Roleplay eröffnet hat. Er ist standardmäßig an. Solange er an ist, kennt die Conversation folgende Details.
+Den Schalter **Story details** (Details zur Story) findest du in beiden verknüpften Chats unter **Connected chats** und auch in einem privaten Chat, den ein Roleplay eröffnet hat. Er ist standardmäßig an. Solange er an ist, kennt die Conversation folgende Details.
 
 - **Die Szene** umfasst Ort, Uhrzeit, Datum und Wetter aus dem World-State-Tracker des Roleplays.
 - **Zu den Charakteren** liefert der [Character Tracker](../agents/built-in-agents.md#character-tracker) des Roleplays den zuletzt gespeicherten Stand. Dazu gehören Stimmung und Kleidung sowie die Angabe, ob und wo der jeweilige Charakter gerade in der Szene ist. Bei abwesenden Charakteren steht dort, wann und wo sie zuletzt in der Story aufgetaucht sind.
-- **Gedanken und Ziele** kennt jeder Charakter nur von sich selbst, wenn du mit ihm allein chattest oder in einer Gruppe jeder einzeln antwortet (**Einzeln**). In einer Gruppe im Modus **Merged** entsteht eine gemeinsame Antwort. Dafür enthält der Prompt die Gedanken und Ziele aller Charaktere mit ihren Namen. Wenn du eine deiner eigenen Nachrichten neu generierst, enthält der Prompt keine Gedanken oder Ziele der Charaktere.
+- **Gedanken und Ziele** kennt jeder Charakter nur von sich selbst, wenn du mit ihm allein chattest oder in einer Gruppe jeder einzeln antwortet (**Einzeln**). In einer Gruppe im Modus **Grouped** (Gruppiert) entsteht eine gemeinsame Antwort. Dafür enthält der Prompt die Gedanken und Ziele aller Charaktere mit ihren Namen. Wenn du eine deiner eigenen Nachrichten neu generierst, enthält der Prompt keine Gedanken oder Ziele der Charaktere.
 
 In einer Conversation außerhalb der Rolle kennzeichnet Marinara alle diese Angaben als Teil der Story. Die Charaktere wissen also, was die Figur, die sie spielen, dort trägt, fühlt und denkt.
 
@@ -102,11 +102,11 @@ Das Ziel stammt aus einem eigenen Feld namens **Goal** oder **Goals** auf der Tr
 
 In der Conversation läuft kein Tracker. Es fällt keine zusätzliche Anfrage an. Felder, die du auf einer Tracker-Karte ausgeblendet oder in den Einstellungen des Character Trackers deaktiviert hast, bleiben außen vor. Ist der Character Tracker im Roleplay aus, bekommt die Conversation nur die Szene. Bei einer Verknüpfung mit einem Game gibt es diesen Schalter nicht.
 
-### Cross-Chat Awareness
+### Cross-chat awareness
 
-Auch ohne Verknüpfung kann eine Conversation von den anderen Chats ihrer Charaktere wissen. **Cross-Chat Awareness** ist ein Schalter im Abschnitt **Connected Chats** einer Conversation. Seine Beschreibung lautet „Characters know what happens in their other chats“. Ist ein Charakter in mehr als einem Conversation-Chat, kann er sich an das Geschehen in den anderen erinnern und es erwähnen. Marinara ordnet diese Chats über den gemeinsamen Charakter zu, nicht über den gemeinsamen Nutzer. Der Schalter ist standardmäßig an.
+Auch ohne Verknüpfung kann eine Conversation von den anderen Chats ihrer Charaktere wissen. **Cross-chat awareness** ist ein Schalter im Abschnitt **Connected chats** einer Conversation. Seine Beschreibung lautet „Characters know what happens in their other chats“. Ist ein Charakter in mehr als einem Conversation-Chat, kann er sich an das Geschehen in den anderen erinnern und es erwähnen. Marinara ordnet diese Chats über den gemeinsamen Charakter zu, nicht über den gemeinsamen Nutzer. Der Schalter ist standardmäßig an.
 
-Im Prompt nennt jede Zeile aus einem anderen Chat, wer gesprochen hat. Eine Antwort in einem Gruppenchat im Modus Merged wird in eine Zeile pro Charakter aufgeteilt, eine **From**-Karte aus einem Roleplay liest sich als das, was die Story gesagt hat, und Informationen, die eine Antwort mit `[influence]` weitergereicht hat, sind als weitergereicht markiert. Nachrichten, die vor einem Charakter verborgen sind, bleiben auch in seinen anderen Chats vor ihm verborgen.
+Im Prompt nennt jede Zeile aus einem anderen Chat, wer gesprochen hat. Eine Antwort in einem Gruppenchat im Modus **Grouped** wird in eine Zeile pro Charakter aufgeteilt, eine **From**-Karte aus einem Roleplay liest sich als das, was die Story gesagt hat, und Informationen, die eine Antwort mit `[influence]` weitergereicht hat, sind als weitergereicht markiert. Nachrichten, die vor einem Charakter verborgen sind, bleiben auch in seinen anderen Chats vor ihm verborgen.
 
 <a id="passing-information-across-the-link"></a>
 
@@ -120,9 +120,9 @@ Charaktere schreiben diese Befehle in ihre Nachrichten, und Marinara entfernt si
 | `[note]` | Speichert einen dauerhaften Fakt aus der Conversation oder aus einem privaten Chat im Story-Chat. Er bleibt in jedem Zug im Prompt des Story-Chats, bis du ihn löschst. |
 | `<ooc>` | Lässt einen Roleplay-Charakter aus der Story heraustreten und der verknüpften Conversation antworten. Marinara schreibt den Text dorthin. |
 
-### Conversation Notes
+### Conversation notes
 
-Gespeicherte `[note]`-Fakten erscheinen im Abschnitt **Conversation Notes** (Notizen aus der Conversation) in den **Chat Settings** des Story-Chats. Jede Notiz hat eine Schaltfläche zum Löschen. **Clear all notes** (alle Notizen löschen) entfernt nach deiner Bestätigung alle Notizen, und das lässt sich nicht rückgängig machen. Ohne Notizen steht im Abschnitt, dass hier mit `[note]` gespeicherte Notizen erscheinen.
+Gespeicherte `[note]`-Fakten erscheinen im Abschnitt **Conversation notes** (Notizen aus der Conversation) in den **Chat settings** des Story-Chats. Jede Notiz hat eine Schaltfläche zum Löschen. **Clear all notes** (alle Notizen löschen) entfernt nach deiner Bestätigung alle Notizen, und das lässt sich nicht rückgängig machen. Ohne Notizen steht im Abschnitt, dass hier mit `[note]` gespeicherte Notizen erscheinen.
 
 <a id="texts-join-the-story"></a>
 
@@ -152,7 +152,7 @@ Karten zeigen, was von einem Chat in den anderen gegangen ist. Jede hat eine Sch
 - **You texted Raven** im Roleplay, von dem aus du sie geschickt hast: eine Textnachricht, die du aus der Story mit **Text a character** oder `/dm` geschickt hast. Bei einem privaten Chat steht dort **privately**, sonst der Name des Chats, in den sie ging.
 - **Text from Raven** im Roleplay nach deiner Textnachricht: Ravens erste Antwort darauf, nach demselben Muster betitelt. Generierst du diese Antwort neu, aktualisiert sich die Karte.
 - **Texted from** und der Name des Roleplays über dieser Textnachricht in der Conversation: wo du sie abgeschickt hast, mit **Open chat**, um dorthin zurückzugehen.
-- **From your texts with Raven** im Roleplay direkt nach der letzten Antwort des Erzählers: was die Conversation weitergereicht hat. Bei einem Gruppenchat im Modus Merged steht sein Name statt des Charakters, der geantwortet hat. Die Karte erscheint, sobald die Conversation die Informationen weiterreicht. Deine nächste Roleplay-Antwort nutzt es.
+- **From your texts with Raven** im Roleplay direkt nach der letzten Antwort des Erzählers: was die Conversation weitergereicht hat. Bei einem Gruppenchat im Modus **Grouped** steht sein Name statt des Charakters, der geantwortet hat. Die Karte erscheint, sobald die Conversation die Informationen weiterreicht. Deine nächste Roleplay-Antwort nutzt es.
 - **Texts with Raven** im Roleplay über deiner Nachricht: die neuen Textnachrichten aus diesem Chat. Siehe [Textnachrichten werden Teil der Story](#texts-join-the-story).
 
 <a id="text-a-character-from-the-story"></a>
@@ -186,7 +186,7 @@ Mit `group` geht der Text an alle im verknüpften Chat, ohne dass ein Charakter 
 
 Steht eine Verknüpfung, erscheint in beiden Chats eine Schaltfläche **Connected chat** (verknüpfter Chat) mit einem Doppelpfeil-Symbol. Am Computer sitzt sie anfangs oben rechts, und du kannst sie an eine andere Stelle ziehen. Auf dem Handy öffnest du das Drei-Punkte-Menü **Chat tools** (Chat-Tools), dann **Connected chat**, und wählst **Switch to** und den Namen des anderen Chats.
 
-Um die Steuerung in den Chat Settings zu behalten, wähle **Put back in Chat Settings** (zurück in die Chat-Einstellungen). Sie erscheint dann als eigener Abschnitt **Connected chat**. Mit der Schaltfläche zum Herauslösen in diesem Abschnitt machst du sie wieder zu einem eigenen Fenster.
+Um die Steuerung in den Chat settings zu behalten, wähle **Put back in Chat settings** (zurück in die Chat-Einstellungen). Sie erscheint dann als eigener Abschnitt **Connected chat**. Mit der Schaltfläche zum Herauslösen in diesem Abschnitt machst du sie wieder zu einem eigenen Fenster.
 
 ## Weitere Bedienelemente in diesem Abschnitt
 
@@ -198,7 +198,7 @@ Während du die Direktnachricht eines Charakters beantwortest, wird der Conversa
 
 ## Weiterführende Anleitungen
 
-- [Conversation Mode: Erste Schritte](../conversation/getting-started.md): autonome Nachrichten und Zeitpläne.
-- [Roleplay Mode: Erste Schritte](../roleplay/getting-started.md): die Story-Seite einer Verknüpfung.
-- [Peek Prompt: Was die KI erhalten hat](peek-prompt.md): nachsehen, was ein Chat aus dem anderen gelesen hat.
+- [Conversation mode: Erste Schritte](../conversation/getting-started.md): autonome Nachrichten und Zeitpläne.
+- [Roleplay mode: Erste Schritte](../roleplay/getting-started.md): die Story-Seite einer Verknüpfung.
+- [Peek prompt: Was die KI erhalten hat](peek-prompt.md): nachsehen, was ein Chat aus dem anderen gelesen hat.
 - [Slash-Befehle: Referenz](slash-commands.md): `/dm` und die anderen Befehle.

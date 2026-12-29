@@ -24,15 +24,14 @@
 
 ## 把知识类智能体加进聊天
 
-开始之前：先从 **Agent Organizer**(智能体管理器) 安装智能体。见[智能体概览](agents-overview.md)。
+开始之前：先从 **Agent organizer**(智能体管理器) 安装智能体。见[智能体概览](agents-overview.md)。
 
-1. 在 Roleplay 聊天里打开 **Chat Settings**(聊天设置)。
-2. 找到 **Agents**(智能体) 一节，开启 **Enable Agents**(启用智能体)。
-3. 点击 **Add agent**(添加智能体)。
-4. 展开 **Writer Agents**(写作智能体) 分组，选择 **Knowledge Retrieval** 或 **Knowledge Router**。
-5. 在设置窗口里挑选知识源（见下文）。
+1. 在 Roleplay 聊天里打开 **Chat settings**(聊天设置)。
+2. 找到 **Agents**(智能体) 一节，开启 **Enable agents**(启用智能体)。
+3. 展开 **Writer agents**(写作智能体) 分组，点击 **Knowledge Retrieval** 或 **Knowledge Router**。
+4. 在设置窗口里挑选知识源（见下文），然后点击 **Add agent**(添加智能体)。
 
-随后，智能体的设置卡片会出现在 **Agents** 里，并在每一个新回合运行。Knowledge Retrieval 工作时，进度提示里可能显示 **Retrieving knowledge...**。
+随后，智能体的设置卡片会出现在 **Agents** 里，并在每一个新回合运行。Knowledge Retrieval 工作时，进度提示里可能显示 **Retrieving knowledge…**。
 
 > **注意：** 这些智能体只在新回合运行。重新生成回复时，它们不会再跑一次。
 
@@ -43,7 +42,7 @@
 两个智能体共用同一套知识源控件。
 
 - **Use chat-active lorebooks**(使用聊天中已启用的世界书) 默认开启。智能体编辑器里同一个开关叫 **Use this chat's active lorebooks**。开关开着、又没有选任何固定世界书时，智能体会读取当前聊天启用的世界书。
-- **Fixed source override**(固定来源覆盖)（设置窗口里叫 **Fixed Source Lorebooks**）会把智能体锁定在你选的世界书上。只要选了固定世界书，它就一定优先于聊天启用的世界书，在每一个用到这个智能体的聊天里都是如此。
+- **Fixed source override**(固定来源覆盖)（设置窗口里叫 **Fixed source lorebooks**）会把智能体锁定在你选的世界书上。只要选了固定世界书，它就一定优先于聊天启用的世界书，在每一个用到这个智能体的聊天里都是如此。
 
 想让某个智能体始终读同一本参考世界书时，就用固定知识源。想让它跟着聊天用的世界书走，就保持开关开启、不选任何固定世界书。
 

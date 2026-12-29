@@ -1725,3 +1725,284 @@ These are translation choices, not a new native-reader review.
 - `roleplay/commands.md`: a *mask* is **maska**, the *phrase* it shows is **określenie**, and the *truth* behind it is **prawda**. **Masks**, **Masked phrases**, **Hidden**, **Spoiler**, **Truth** and **Who else knows the truth** have no value in the UI pack yet.
 
 These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0 (2026-12-29)
+
+Terms chosen for the interface texts that had no translation yet:
+
+- Data (Settings tab) = Dane
+- Server & Updates = Serwer i aktualizacje
+- Backup & Restore = Kopia zapasowa i przywracanie
+- Debug & Support = Debugowanie i wsparcie
+- Player Setup = Konfiguracja gracza
+- Conversation Presentation = Prezentacja trybu Conversation
+- Weather effects = Efekty pogody
+- Reduce motion and effects = Ogranicz ruch i efekty
+- Speech-to-text = Zamiana mowy na tekst
+- Reply sound = Dźwięk odpowiedzi
+- Revision history = Historia wersji
+- Model Request Parameters = Parametry żądań do modelu
+- Background Requests = Żądania w tle
+- Marinara notices = Komunikaty Marinara (kept apart from notifications = powiadomienia)
+- App icon = Ikona aplikacji
+- Home tabs = karty strony głównej
+- Switch Engine = Zmień urządzenie
+- Source mode = Tryb kodu źródłowego; built-in version = wbudowana wersja; sandbox = piaskownica
+- Professor Mari looks: Klasyczna Mari, Złota Chad Mari, Mari po imprezie, Imprezowa Mari, Zdziczała szopica Mari, Mari na safari, Biurowa Mari
+- Backfill Trackers = Uzupełnij trackery; Sync from card = Synchronizuj z karty
+- Shared time = Wspólny czas; Follows / Leads / Together = Dostosowuje się / Wyznacza plan / Razem; Redraft = Ułóż na nowo; Out of date = Nieaktualne
+- Mask = Maska; masked phrase = określenie maskujące
+- Pending influences = Oczekujące wpływy
+- Story phone = Telefon w historii
+- Part of the story = Częścią historii; Out of character = Poza fabułą
+- Outfit = strój; Transformation = przemiana; wardrobe item = element garderoby; Current Wardrobe = Aktualna garderoba
+- Negative tags = Tagi negatywne; Image appearance = Wygląd na obrazach
+- Voice script & takes = Tekst dla głosu i nagrania; take = nagranie; line = kwestia; speaker = mówiący; emotion cues = oznaczenia emocji
+- GM voice = Głos mistrza gry
+- Private notes = Prywatne notatki; Re-summarize = Podsumuj ponownie; Keep as is = Zostaw bez zmian; Read behind = Opóźnienie odczytu
+- Guidance = wskazówki; Guided re-roll = Ponowne losowanie ze wskazówką
+- RPG pools = Pule RPG; Status bars = Paski stanu; Status = Stan; Ranges = Zakresy; Tracking note = Notatka do śledzenia; Bad end = Zły koniec (Dużo to źle / Mało to źle / Żaden)
+- DC = ST; recovery check = rzut na odzyskanie sił; basic save = podstawowy rzut obronny; Narrated combat = Opisywany
+- Import / Export = Importuj / eksportuj; Native = Natywny; Compatible JSON = Zgodny JSON; PNG Card = Karta PNG; batch ZIP = zbiorczy plik ZIP
+- Float X = Otwórz w pływającym oknie: X; Dock back = Przywróć na pasek boczny: X; Back to a full page = Wróć do pełnej strony
+- Top level (folders) = Najwyższy poziom; Fold / Open all folders = Zwiń / Rozwiń wszystkie foldery
+- Older Summaries = Starsze podsumowania; Recent History = Najnowsza historia; Others' Public Faces = Wizerunki publiczne innych; marker = znacznik
+- Tag match mode = Tryb dopasowania tagów (Wszystkie / Dowolny)
+- Icon pack = pakiet ikon; Your bag = Twoja torba
+- Terms of use = warunki użytkowania; Report (a problem) = Zgłoszenie / Zgłoś problem
+- Android app = aplikacja na system Android; Termux APK = plik APK dla środowiska Termux; headless server = serwer bez interfejsu
+- 'in chat' = 'w czacie' in the new texts (the older translations mix 'w czacie' and 'na czacie')
+
+Places that a native reader should look at first:
+
+- Presets and appearance: 'Zdziczała szopica Mari' (feral raccoon look) and the jokes in ui.modals.whatsnewmodal.release254.* deserve a native reader for tone
+- roleplay.commands.mask.*: 'określenie maskujące' for a masked phrase is my own wording
+- ui.personas.personastatstab.direction 'Zły koniec' for Bad end, with 'Dużo to źle / Mało to źle / Żaden'
+- 'Konfiguracja gracza' for Player Setup, 'Stan' for Status, 'wpływ' for influence, 'Opisywany' for Narrated, 'Poległa postać' for Fallen, 'rzut na odzyskanie sił' for recovery check: correct, but choices a player may see differently
+- ui.presets.addsection.lorebookAfterHint / lorebookBeforeHint: 'ustawione jako późniejsze (po) / wcześniejsze (przed)' is a little stiff
+- ui.chatSettings.wardrobe.help: long rule about transformations and default outfits, check that it reads clearly
+- ui.modals.whatsnewmodal.release254.paragraphs.settings: the search word 'sidebar' stays English because the settings search accepts it as an English word; chat and item names from the screenshots stay English too
+- Older Polish, not changed: settings.modes.conversation/roleplay/game say Rozmowa / Odgrywanie roli / Gra, although mode names stay English elsewhere, and the introduction inserts them
+- Older Polish, not changed: desktop.channel.builtInDetail and desktop.channel.noSourceMode still say 'Zaawansowane > Aktualizacje', but that section is now 'Serwer i aktualizacje'; desktop.* texts also write 'Twoje' with a capital letter
+- Older Polish, not changed: masculine forms for the user or a character in multiplayer.host.consent ('Przejrzałem'), multiplayer.joinConsent ('Zweryfikowałem'), home.professorMari.widgetDescription ('zagubiony'), chat.presence.status.busy ('Zajęty') and the 'gdy jesteś zajęty' delay text
+- Older Polish, not changed: Text to Speech has three names ('Synteza mowy', 'Zamiana tekstu na mowę', and English 'Text to Speech' in ui.characters.voice.* and tts.errors.timeout); I used the card title 'Zamiana tekstu na mowę' in ui.game.gmVoice.recipient
+- Older Polish, not changed: Advanced Memory appears both in English and as 'Zaawansowane przywoływanie pamięci' (chat.advancedMemory.title); Impersonate both as 'Impersonate' and 'Podszyj się'; tools are 'funkcje' in ui.panels.functionssection.* and 'narzędzia' elsewhere
+- Older Polish, not changed: settings.sections.promptOverrides.title 'Nadpisania poleceń' while prompt is 'prompt' everywhere else; my texts quote the present title
+- Older Polish, not changed: ui.game.gamesetupwizard.tactical 'Taktyczny' next to English 'Turn-Based'; ui.agents.agenteditor.knowledgeRetrieval 'Wyszukiwanie wiedzy' while the agent's name stays Knowledge Retrieval; settings.transfer.importLorebook 'księgę wiedzy'; chat.help.targets.widgets.title 'Widżety' where the app says 'widgety'
+- Older Polish, not changed: navigation.sidebarHelp.personas says 'na czacie', its new phone version says 'w czacie'; ui.chat.chatsettingsdrawer.videoFirstFrame.prompt_only_avatar quotes the English label 'Send Avatar References', which is translated as 'Wysyłaj referencje awatarów'
+- Older Polish, not changed: chat.presence.sceneBusyNotice and multiplayer.host.retryLimitReached quote English button names; ui.chat.slash.usage.impersonate_draft and _post are still in English
+- chat.rangeExport.summary uses Polish quotes „ ” while the rest uses straight quotes; I kept them in its new plural forms
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, second round (2026-12-29)
+
+Buttons, messages and option names that were written in the code until now, and older translations that still used an English or a former name for them. Where this list differs from an earlier section, this list counts.
+
+Chosen terms:
+
+- Latest Stable = Najnowsza stabilna ("kanał Najnowsza stabilna" inside sentences)
+- Pre-Generation / Parallel / Post-Processing = Przed generowaniem / Równolegle / Przetwarzanie końcowe
+- Trigger Cadence = Częstotliwość wyzwalania
+- Concurrency limit = Limit równoczesnych żądań; Rate limit = Limit żądań
+- Chat Summary (marker) = Podsumowanie czatu; Recent History = Najnowsza historia; Memory Recall = Przywoływanie pamięci
+- Lorebook Marker (All / After / Before) = Znacznik lorebooka (wszystkie / po / przed)
+- Agent Data = Dane agentów; Character Info = Informacje o postaciach; Dialogue Examples = Przykłady dialogów
+- Agent result types: Character Tracker = Tracker postaci, Custom Tracker = Własny tracker, Persona Stats = Statystyki persony, Game State = Stan gry, Context Injection = Wstawianie kontekstu, Frontend Style = Styl interfejsu, Prompt Patch = Poprawka promptu, Text Rewrite = Przepisanie tekstu (the agents themselves keep their English names)
+- Avatar styles None / Small Circles / Small Rectangles / Glued Side Panel = Brak / Małe kółka / Małe prostokąty / Przyklejony panel boczny
+- Classic Dialogue Box = Klasyczne okno dialogowe; History Above Dialogue Box = Historia nad oknem dialogowym
+- Active & Hovered = Aktywny i wskazany; Every Row = Każdy wiersz; Off = Wył.
+- Compact / Standard / Expanded = Kompaktowy / Standardowy / Rozszerzony
+- Docked / Floating (thoughts) = Przypięte / Pływające; Bubbles / Linear = Dymki / Liniowy
+- Custom Music = Własna muzyka; Any Spotify = Całe Spotify; Liked Songs = Polubione utwory
+- Popular NSFW = Popularne NSFW; Hot this month / week = Na topie w tym miesiącu / tygodniu; Fresh = Świeże; Recent Hits = Ostatnie hity
+- Strict lore = Tylko wiedza; Lore + AI = Wiedza + AI; Game setup = Konfiguracja gry
+- Difficulties Casual / Normal / Hard / Brutal = Swobodny / Normalny / Trudny / Brutalny
+- Tones Campy / Comedic / Dark / Gritty / Heroic / Serious / Whimsical = Kiczowaty / Komediowy / Mroczny / Surowy / Heroiczny / Poważny / Fantazyjny
+- Reputation Devoted / Allied / Friendly / Neutral / Unfriendly / Hostile / Enemy = Oddanie / Sojusz / Przyjaźń / Neutralność / Niechęć / Wrogość / Wróg
+- Tactical classes = Łucznik / Wojownik / Uzdrowiciel / Rycerz / Mag / Łotr
+- Turn-Based = Turowy (beside Taktyczny and Opisywany)
+- Narration badges Direction = Reżyseria, State = Stan, Status = Status, Element = Żywioł, Skill Check = Test umiejętności
+- Talkativeness Rare / Quiet / Balanced / Social / Very frequent = Rzadka / Cicha / Umiarkowana / Towarzyska / Bardzo częsta (gadatliwość)
+- Check-in = odezwanie
+- Calls = Rozmowy głosowe; Cross-Post = Przekierowanie do czatu; Last Card = Ostatnia karta; 8-Ball Pool = Bilard 8-ball
+- Emote = ekspresja; Injections = Wstawki; Slash command = Komenda slash
+- Idle loop / Talking loop = Pętla bezczynności / Pętla mówienia; tracker art = obraz w trackerze
+- Sprite cleanup tools Erase / Wand / Blur / Brush / Clean = Gumka / Różdżka / Rozmycie / Pędzel / Czyszczenie
+- Tracker card colors Display = Napisy, Surface = Powierzchnia, Material / Glow / Contrast = Materiał / Poświata / Kontrast; Stage = Tło portretu
+- Tracker card stages Ambient / Haze / Plain / Spotlight = Nastrojowe / Zamglone / Gładkie / Z reflektorem; presets Crisp / Soft / Vivid = Wyraźne / Miękkie / Żywe
+- AND All / AND Any / NOT All / NOT Any = AND wszystkie / AND dowolny / NOT wszystkie / NOT dowolny; Fired = Aktywacje
+- Built-in model = Model wbudowany (one name now; it was also Local Model, sidecar and model lokalny)
+- Text to Speech = Zamiana tekstu na mowę; Speech to text = Zamiana mowy na tekst (one name each now)
+- Prompt Overrides = Nadpisania promptów (was Nadpisania poleceń)
+- Conversation / Roleplay / Game as mode names stay English everywhere, also in Settings, multiplayer, the tour and help; CONVO stays CONVO
+- Agent Organizer stays English on its buttons (they still read Pobierz agentów)
+- Busy (presence) = Brak czasu; own status Active / Idle / Invisible = Online / Bezczynność / Tryb niewidoczny
+- Decision model = Model decyzyjny (window title was Decyzyjny sidecar)
+
+Places that a native reader should look at first:
+
+- chat.presence.status.busy: 'Brak czasu' replaces 'Zajęty' so the user gets no gender; a native speaker should judge whether it reads well as a badge
+- commandCenter.presence.active / idle / invisible: 'Online', 'Bezczynność', 'Tryb niewidoczny' replace the masculine 'Aktywny', 'Bezczynny', 'Niewidoczny'. The glossary did not list these; restore them if they are read as describing the word 'stan'
+- ui.chat.conversationview.multiplePeople: 'Różne osoby' was chosen because it must fit the plural verbs in the typing and away sentences
+- ui.game.gamejournal.reputation*: nouns (Sojusz, Przyjaźń, Wrogość) avoid giving an NPC a gender, except 'Wróg'
+- ui.game.gamesetupwizard.buildFromLoreStrict and gamesetupsummary.strictLore: 'Tylko wiedza' is short but does not say 'strict' literally
+- ui.game.gamesetupwizard.tones.whimsical / campy: 'Fantazyjny' and 'Kiczowaty' are close, not exact
+- game.narration.badge.state / status: 'Stan' and 'Status' sit side by side, although the glossary has Status = Stan elsewhere
+- ui.chat.conversationcommands.lastCard: 'Ostatnia karta' translates the game's name; the installed game package may show 'Last Card'
+- ui.ui.trackercardcolorcontrols.*: names of the stages and presets (Zamglone, Z reflektorem, Wyraźne, Miękkie) should be looked at in the panel
+- ui.ui.trackercardcolorcontrols.stageFinishMGC: the sentence is glued together in code, so the Polish uses brackets and the initials M/P/K
+- ui.panels.functionssection.*: this section still says 'funkcje' while the tool editor says 'narzędzia' (left as it was)
+- ui.panels.ttsconfigcard.characterVoices and assignVoicesToSpecificCharacters...: the Polish still speaks only of characters, although the English now includes personas (not in the lists given)
+- Older texts outside the lists may also lag behind reworded English: ui.chat.chatsettingsdrawer.memoryNagSetupMessage and ui.chatSettings.connectionsection.whichAiProviderAndModelToUseForThis did and are corrected, but I did not compare every older text
+- ui.chat.chatsettingsdrawer.memoryNagSetupMessage: 'Create Memories' stays English because I found no translated button of that name in the app
+- ui.game.gamesetupwizard.*StoryboardGamePrompt*: 'Storyboard Game Prompt' stays English as the prompt's own name
+- ui.game.gamesetupshare.saved*: written in lower case because they are inserted after a colon ('Niedostępne: zapisany lorebook')
+- mari.table.agent_configs_few: 'Agentów', because the name is shown after its number ('3 agentów')
+- chat.advancedMemory.*: Advanced Memory still appears both in English and as 'Zaawansowane przywoływanie pamięci' (left as it was)
+
+These are translation choices, not a native-reader review.
+
+## ElevenLabs voice IDs (2026-12-29, #12042)
+
+- `media/tts-setup.md`: a *voice ID* is **identyfikator głosu** (**ID głosu** in the app's labels) and ElevenLabs' *Default voices* are **domyślne głosy**, with the English name once in brackets. **Add voice ID** (dodaj ID głosu) follows the app's own label.
+- **My Voices** (moje głosy) and **Copy voice ID** (kopiuj ID głosu) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
+- `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
+
+These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0, third round (2026-12-29)
+
+The FAQ on Home, renamed buttons and the ElevenLabs voice IDs. Chosen terms:
+
+- Tools (tab in Presets) = Narzędzia (the whole ui.panels.functionssection.* group moved from 'funkcje' to 'narzędzia', in recheck.json)
+- Model override = Zastąpienie modelu (the section label ui.agents.agenteditor.connectionOverride now matches the editor tab, in recheck.json)
+- Voice settings = Ustawienia: Głos (synteza mowy) (what the '{{role}} settings' pattern shows)
+- Decision settings = Ustawienia: Decyzje
+- Top issue (FAQ category) = Częsty problem
+- Setup (FAQ category) = Konfiguracja
+- Calls = Calls for the agent package, Rozmowy głosowe for the command
+- World map source = Źródło mapy świata
+- fire / holy / ice / lightning / poison / shadow = ogień / świętość / lód / błyskawica / trucizna / cień
+- updater = aktualizator
+- stronger model = mocniejszy model
+- tiny placeholder (image) = malutki obraz zastępczy
+- Character and persona voices = Głosy postaci i person
+- Embedding model = Model embeddingów
+
+Places that a native reader should look at first:
+
+- ui.faq.audioCalls.voice, ui.faq.voices.autoPlay, tts.errors.timeout, ui.characters.voice.help: the window name 'Ustawienia: Głos (synteza mowy)' follows the interface exactly but is long inside a sentence
+- ui.faq.imageSize.answer: 'Canvases' is 'Obszary robocze' in the interface; it reads oddly for picture sizes, 'Rozmiary obrazów' would be clearer if the label itself is ever changed
+- chat.advancedMemory.recallHelp and chat.activeContext.summary.advancedMemoryManages: the interface names the same feature both 'Zaawansowane przywoływanie pamięci' and 'Advanced Memory'; I kept each text's present name
+- ui.cards.wardrobe.transfer.capWarning_*, ui.chat.slash.selfie.withTooMany_other: reworded with 'tyle elementów/osób: {{max}}' because the second number has no plural form of its own; correct but a little stiff
+- ui.connections.connectioneditor.fastModeHelp / fastModeConfirm: 'może to kosztować dodatkowo, poza twoim planem' for 'cost extra on top of your plan'
+- ui.characters.onboarding.tutorialResult: I assumed <option/> is the name of a choice the player clicks; worth a look on the screen
+- multiplayer.guest.fightLift: 'Na jaką wysokość unieść' leaves out 'them', because the target's gender and number are unknown
+- ui.faq.gameSetup.repair: 'Repair Game Setup JSON' stays in English because the server sends that window title untranslated
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, older texts read again and number forms (2026-12-29)
+
+About 1,450 older translations were compared with the present English, and about 80 messages with a number became whole sentences with real number forms. Where an older section names something differently, this one counts.
+
+One name per thing:
+
+- Provider = dostawca (was połączenie) wherever the English now says provider
+- Account = konto (was połączenie), for example in the Decision, audio and model picker texts
+- Image model, Video model, Audio model, Selfie model = Model obrazów, Model wideo, Model audio, Model selfie (was Połączenie obrazów and so on)
+- Captioning model / Captioning provider = Model opisywania obrazów / Dostawca opisywania obrazów (was Połączenie opisywania obrazów)
+- Generation model = Model generowania; Video generation model = Model generowania wideo (was Połączenie do generowania, Połączenie generowania wideo)
+- Game Master model = Model mistrza gry (was Model mistrza gry / drużyny)
+- Embedding provider = Dostawca embeddingów (was Połączenie embeddingów); Embedding model stays model embeddingów
+- Decision provider = dostawca modelu decyzyjnego (was połączenie decyzyjne); Decision model was already Model decyzyjny everywhere
+- Built-in model = Model wbudowany (was also Wbudowany model, Skonfigurowany model lokalny)
+- Image model override = Zastąpienie modelu obrazów (was Zastąpienie połączenia do generowania obrazów), matching Zastąpienie modelu
+- Image reading model = Model odczytywania obrazów (was also Model odczytujący obrazy)
+- Advanced Memory = Zaawansowane przywoływanie pamięci, the name on its own switch (was Advanced Memory in English)
+- The Engine = aplikacja in rules, battle and storage texts (was silnik)
+- Service in the model editor = Usługa (was Dostawca); Model ID = ID modelu (was Model)
+- Parameters and More sections of the model editor = Parametry, Więcej (was Domyślne ustawienia czatu, Zaawansowane)
+- Provider tests = Testy dostawcy (was Testy połączenia)
+- Same as narrator = Tak samo jak narrator (was Takie samo jak narrator)
+- Trim incomplete sentences from the response = Przycinaj niedokończone zdania w odpowiedzi (was Przycinaj niedokończone zakończenia modelu)
+- Custom agents = własni agenci (was once Własne agenty)
+
+Messages with a number, and the last new texts:
+
+- Counted nouns get real forms for one / few / many. The "other" form (fractions only in Polish) mostly uses the pack's colon or bracket pattern, for example "Usunięto pliki: {{count}}" or "Usunąć pliki ({{count}})?"
+- regex / regexes (exported) = skrypt regex / skrypty regex / skryptów regex, as in the import and delete messages
+- disabled draft (Personal Extensions) = wyłączony szkic / wyłączone szkice, as in the neighbouring messages; the old glued text said "kopie robocze"
+- Removed / failed to remove agents = Usunięto / Nie udało się usunąć, matching the button "Usuń agentów"; the old text said "Odłączono"
+- item in a game assets folder = element (the old piece said "przedmiot", which stays for inventory items)
+- memory chunk = fragment pamięci; provider block = blok dostawcy; section = sekcja; line = wiersz; match = dopasowanie; schedule block = blok
+- agents triggered = Uruchomiono {{count}} agentów
+- extra calls/turn = dodatkowe wywołania/turę
+- {{chars}} chars = "znaków: {{chars}}", because the second number has no plural form of its own
+- characters: few = postacie, many = postaci, as in the present translation
+- embedding vector = wektor embeddingu (one), wektory embeddingów (more)
+- sprite as the object of a counted sentence = "1 sprite", as in the same window and tab ("Zapisano 1 sprite", "Usuń sprite")
+- seconds unit = s after a space ("{{seconds}} s"), as in settings.units.secondsShort
+- Follow Main = Podążaj za Main, Shuffle = Shuffle, Shuffle pool = pula Shuffle
+- FAQ labels: Local runtime unavailable = Lokalne środowisko uruchomieniowe niedostępne, Retry = Ponów, Runtime settings = Ustawienia środowiska uruchomieniowego, Reinstall runtime = Zainstaluj ponownie środowisko
+
+Places that a native reader should look at first:
+
+- ui.game.gamesetupshare.savedGmConnection and its neighbours, chat.advancedMemory.decisionConnection, chat.advancedMemory.decisionHelp and several agent editor texts still say "połączenie" because their English still says connection. They stand next to labels that now say "model" or "dostawca".
+- Length: "Zaawansowane przywoływanie pamięci" is much longer than "Advanced Memory". Check the notices chat.advancedMemory.fix.attention, chat.advancedMemory.failed and chat.advancedMemory.fix.notice_few on a phone.
+- game.combat.ruleset.event.drawn, game.combat.ruleset.event.inside, game.combat.ruleset.event.thrown, game.combat.ruleset.event.turnedOn and game.combat.ruleset.event.skipWild: reworded so that no fighter gets a gender. Names stay uninflected. "wypada z siodła" for being thrown from a mount deserves a look by a native speaker who plays tabletop games.
+- game.combat.ruleset.event.reason.holding and similar reasons are now in the present tense where the English uses the past, because the Polish past tense would show a gender.
+- ui.chat.chatsettingsdrawer.youtubeModeUsesTheMusicDjAgentSYoutube and ui.chat.musicdjsetupfields.youtubeModeUsesTheMusicDjAgentSSaved: "dostawca YouTube" follows the English "YouTube provider", though it is really a linked YouTube access.
+- ui.characters.charactersheet.remove: "Usuń arkusz postaci" could sound like deleting the picture itself. I did not verify what the button does beyond the English label.
+- ui.chatSettings.functioncallingsection.*: still "funkcje", because the English there still says Function Calling and Add Functions, while the Presets tab says Tools.
+- ui.chatSettings.combatstylesection.narrationHelp: I only corrected the model's name. The Polish text was already shorter than the English.
+- home.professorMari.placeholder: "@ dodaje link, / otwiera polecenia" uses the word of her own menu (Polecenia), while other places in the app call slash commands "komendy".
+- home.learn.title: still "Poznaj silnik", left as a set title although the Engine is "aplikacja" elsewhere.
+- ui.characters.spritestab.exported*SpritesAsFolder_one, ui.ui.spritegenerationmodal.save*Sprites_one: "1 sprite" follows the same window and tab, but sprites.library.* says "1 sprite'a" (Zaimportowano, Oczyść). Both are heard in Polish; the older texts should be made uniform one day
+- ui.chat.chatsettingsdrawer.extraCallsPerTurn_*: "~5 dodatkowych wywołań/turę" keeps the slash to stay short, because the line is cut off on narrow phones; "na turę" would read more naturally. I have not looked at it on a screen
+- ui.chat.conversationnotessection.notesSummary_*: "2 notatki · znaków: 1203" is correct for every number but a little stiff
+- ui.panels.ttsconfigcard.pauseBetweenDialogues_other: the number may be shown with a point ("1.5 sekundy") where Polish writes a comma; that comes from the code, not from the translation
+- ui.game.gamesetupwizard.mapFollowsOnlySelectedLorebooks_*: "zgodne z" for "supported by" is kept from the old text and is slightly weaker than the English
+- ui.ui.spritegenerationmodal.sliceAgainHelp_*: "odstępy" for gutters and "nierówne rozmieszczenie" for uneven spacing are kept from the old text; "Zastosowanie tnie na nowo" is my own wording
+- ui.panels.imagestyleprofileseditor.fragmentsCleaned_*: "Wyczyszczono … fragmentów" is kept from the old text; "Usunięto" may be clearer if the fragments are always removed
+- ui.chat.homeprofessormarichat.imagesResizedForVision_*: "prompt wizyjny" is kept from the old text and sounds technical
+- ui.panels.agentspanel.failedToDeleteAgents_* and failedToRemoveAgents_* now read the same in Polish, because both buttons say "Usuń"
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, numbers and forgotten English words (2026-12-29)
+
+About 200 messages with a number got a form for each number, and words that were still English in the middle of a translation were translated. Where an older section names something differently, this one counts.
+
+Names that were settled:
+
+- Shuffle pool = pula Shuffle
+- _other (fractions only) mostly uses a number-proof form with a colon or bracket, e.g. 'Tokeny: {{tokens}}'; _few and _many are full phrases (2 tokeny, 5 tokenów, 21 tokenów)
+- A second number without its own form is written so that it always fits, e.g. '(żądania: {{requests}})', '(zakresy: {{ranges}})'
+- Selected in lists = Zaznaczono: {{count}}; chosen in the game wizard and sprite generator = (wybrano: {{count}})
+- Combat trees: Blade = Szermierz, Guard = Strażnik, Scout = Zwiadowca, Marksman = Strzelec, Channeler = Mag żywiołów, Hexer = Klątwiarz, Mender = Uzdrowiciel, Herald = Herold; the multiplayer guest builds use the same names
+- Combat values: Siła (Sił), Magia (Mag), Biegłość (Bie), Szybkość (Szy), Obrona (Obr), Odporność (Odp), Szczęście (Szc)
+- Temperaments use the same adjectives as game.combat.ai.adjective: Ostrożny, Lekkomyślny, Zgrany, Honorowy, Opiekuńczy and so on
+- Pure = Czysty {{tree}}; Stamina stays Stamina and is declined (staminy)
+- Impersonate = Podszywanie się for the feature, Podszyj się for the button; 6 older texts were changed to agree
+- Overworld = Mapa świata; Permadeath = Trwała śmierć; Lorebook Assistant (trigger) = Asystent lorebooków
+- Inventory Tracker as a section or data type = Tracker ekwipunku; 9 older error texts were changed to agree; the agent keeps its English name
+- decision model = model decyzyjny; agent provider = dostawca agentów; music and sound account = konto muzyki i efektów dźwiękowych
+- Names of characters and creatures are not declined: '{{label}} ({{actor}})', 'Dług ({{actor}})', 'Postać {{name}}'
+
+Places that a native reader should look at first:
+
+- game.combat.marinara.archetype.* and multiplayer.guest.build*: 'Klątwiarz' (Hexer), 'Mag żywiołów' (Channeler) and 'Szermierz' (Blade) are my own choices; 'Mag żywiołów' is longer than the English, so check it on a narrow phone.
+- game.combat.marinara.archetype.blade: class names such as Blade or Duelist come from the shared package in English, so an English 'Blade' can stand beside the tree 'Szermierz'. This needs a code change, not a translation.
+- game.combat.marinara.legacy.sister and legacy.pure: the code passes the raw English temperament into them, so an English word still appears inside a Polish sentence.
+- game.combat.marinara.stat.defense: 'Obr' (Obrona) could be read as 'obrażenia' (damage) in a status chip such as 'Obr -20%'. For that reason item.defense and item.resistance use the full words.
+- game.combat.marinara.card.statName.skill: 'Biegłość' for Skill; 'Umiejętność' would clash with the skills in the same screen.
+- game.combat.marinara.sheet.pure, sheet2.pureTree, sheet2.pureOnly: 'czysty/czyste' for Pure is literal; a player of the system should confirm it is understood as 'only one tree'.
+- connections.picker.job.impersonate and ui.chat.impersonateDraft.*: these texts said Impersonate in English until now, while the menu command and quick reply already said 'Podszyj się'. I made them agree in Polish.
+- game.combat.ruleset.board.foesAway_one: 'Pokaż go' refers to the grammatical gender of 'przeciwnik', not to the gender of the character.
+- chat.replyCheckup.title.cutOff: 'Urwana po ...' is feminine because it refers to 'odpowiedź' (reply); it assumes that this title always speaks about a reply.
+- chatInsights.stats.speakerMessages: shortened to 'wiad.' in all forms to stay as short as 'msgs'.
+- The Polish guides in the docs pack still use the English names of the combat trees and values, so guide and screen differ until the guides are updated.
+
+These are translation choices, not a native-reader review.

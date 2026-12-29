@@ -20,19 +20,19 @@ Najczęściej wystarczy podpięcie. Osadzaj tylko wtedy, gdy zamierzasz udostęp
 Edytor postaci i edytor persony mają sekcję **Lorebook** w grupie **Their world** (ich świat).
 
 1. Otwórz postać albo personę do edycji.
-2. Otwórz sekcję **Lorebook**. Sekcja **Lorebooks** (lorebooki) ma dwa przyciski: **New** (nowy) i **Assign Lorebook** (podpięcie lorebooka).
+2. Otwórz sekcję **Lorebook**. Sekcja **Lorebooks** (lorebooki) ma dwa przyciski: **New** (nowy) i **Assign lorebook** (podpięcie lorebooka).
 
-**New** tworzy lorebook od razu podpięty do tej postaci lub persony, z kategorią ustawioną na **Character**. **Assign Lorebook** podpina lorebook, który już masz.
+**New** tworzy lorebook od razu podpięty do tej postaci lub persony, z kategorią ustawioną na **Character**. **Assign lorebook** podpina lorebook, który już masz.
 
 ## Podpięcie istniejącego lorebooka
 
 Zanim zaczniesz: lista wyboru pokazuje tylko lorebooki, których pole **Category** ma wartość **Character**, także przy edycji persony. Jeśli jakiegoś lorebooka brakuje, otwórz go, ustaw **Category** na **Character** na zakładce **Overview** i spróbuj ponownie.
 
-1. W sekcji **Lorebook** kliknij **Assign Lorebook**.
+1. W sekcji **Lorebook** kliknij **Assign lorebook**.
 2. Wpisz fragment nazwy w polu wyszukiwania.
 3. Kliknij lorebook. Pojawia się znacznik wyboru.
 4. Zostaw **Scope** (zasięg) na opcji **All chats with** z nazwą albo zmień to ustawienie (zobacz niżej).
-5. Kliknij **Assign**.
+5. Kliknij **Assign lorebook** (Przypisz).
 
 Lorebook pojawia się teraz na liście podpiętych. Przyciskiem **Scope** w jego wierszu zmienisz zasięg, a ikoną kosza usuniesz podpięcie. Kliknij nazwę, żeby otworzyć lorebook.
 
@@ -48,7 +48,7 @@ Lorebooka globalnego nie da się dodatkowo podpiąć. Zobacz [Lorebooki – prze
 | **Disabled for all chats** | Podpięcie zostaje, ale lorebook nigdy się nie włącza. Tak wstrzymuje się lorebook. |
 | **Specific chats** | Tylko czaty zaznaczone na liście. Przed zapisem trzeba zaznaczyć co najmniej jeden. |
 
-Żeby zmienić zasięg później, kliknij **Scope** w wierszu, popraw ustawienie i kliknij **Assign** jeszcze raz.
+Żeby zmienić zasięg później, kliknij **Scope** w wierszu, popraw ustawienie i kliknij **Assign lorebook** jeszcze raz.
 
 ## Osadzanie lorebooka w karcie postaci
 
@@ -67,18 +67,18 @@ Po edycji podpiętego lorebooka kliknij **Refresh** w jego wierszu, żeby zapisa
 
 Kiedy karta ma osadzony lorebook, pod listą podpiętych pojawiają się te kontrolki, razem z listą jego wpisów tylko do odczytu.
 
-- **Import Embedded Lorebook** (import osadzonego lorebooka) zamienia wpisy z karty w zwykły lorebook w bibliotece, podpięty z powrotem do postaci. Gdy podpięta kopia już istnieje, przycisk nosi nazwę **Reimport Embedded Lorebook**.
-- **Edit Embedded Lorebook** otwiera ten podpięty lorebook. Zmiany trafiają z powrotem do kopii w karcie.
+- **Import embedded lorebook** (import osadzonego lorebooka) zamienia wpisy z karty w zwykły lorebook w bibliotece, podpięty z powrotem do postaci. Gdy podpięta kopia już istnieje, przycisk nosi nazwę **Reimport embedded lorebook**.
+- **Edit embedded lorebook** otwiera ten podpięty lorebook. Zmiany trafiają z powrotem do kopii w karcie.
 - **Remove from card** usuwa osadzoną kopię. Osobno podpięty lorebook zostaje nietknięty.
 
-Wiele kart zaimportowanych z innych narzędzi przychodzi z osadzonym lorebookiem. Możesz utworzyć powiązany lorebook podczas importu karty (zobacz [Karty z wbudowanym lorebookiem](../characters/import-export.md#cards-with-a-built-in-lorebook)) albo później za pomocą **Import Embedded Lorebook**.
+Wiele kart zaimportowanych z innych narzędzi przychodzi z osadzonym lorebookiem. Możesz utworzyć powiązany lorebook podczas importu karty (zobacz [Karty z wbudowanym lorebookiem](../characters/import-export.md#cards-with-a-built-in-lorebook)) albo później za pomocą **Import embedded lorebook**.
 
-## Sekcja **Lorebooks** w panelu **Chat Settings**
+## Sekcja **Lorebooks** w panelu **Chat settings**
 
 Każdy czat ma własne kontrolki lorebooków.
 
 1. Otwórz czat.
-2. Otwórz **Chat Settings** (ustawienia czatu).
+2. Otwórz **Chat settings** (ustawienia czatu).
 3. Znajdź sekcję **Lorebooks**. Plakietka pokazuje, ile lorebooków jest aktywnych.
 
 Każdy aktywny lorebook ma plakietkę, która mówi, dlaczego jest włączony.
@@ -92,16 +92,16 @@ Każdy aktywny lorebook ma plakietkę, która mówi, dlaczego jest włączony.
 
 Zestaw aktywnych lorebooków da się zmienić tylko dla tego czatu.
 
-- **Add Lorebook** (dodanie lorebooka) dodaje lorebook do tego czatu. Taki lorebook ma plakietkę **Chat**.
+- **Add lorebook** (dodanie lorebooka) dodaje lorebook do tego czatu. Taki lorebook ma plakietkę **Chat**.
 - Ikona kosza (**Remove from chat**) usuwa dodany lorebook.
 - Ikona przekreślonego oka (**Disable in this chat**) ukrywa tutaj automatycznie włączany lorebook bez usuwania podpięcia. Lorebook ma wtedy przekreśloną nazwę i plakietkę **Disabled**.
 - Ikona oka (**Enable in this chat**) włącza go z powrotem.
 
 Żeby włączyć lub wyłączyć pojedyncze wpisy w jednym czacie, kliknij ikonę ołówka (**Edytuj wpisy lorebooka**) obok lorebooka. Przełącznik każdego wpisu zmienia tam tylko ten czat. Pozostałe zmiany w tym miejscu dotyczą samego lorebooka.
 
-### Lorebook Token Budget
+### Lorebook token budget
 
-Sekcja zawiera też **Lorebook Token Budget** czatu, czyli maksymalną ilość tekstu z lorebooków, którą ten czat może dodać. Zobacz [Ustawianie limitu tokenów lorebooków w czacie](token-budgets.md#set-the-chats-lorebook-token-budget).
+Sekcja zawiera też **Lorebook token budget** czatu, czyli maksymalną ilość tekstu z lorebooków, którą ten czat może dodać. Zobacz [Ustawianie limitu tokenów lorebooków w czacie](token-budgets.md#set-the-chats-lorebook-token-budget).
 
 ## Powiązane przewodniki
 
@@ -109,4 +109,4 @@ Sekcja zawiera też **Lorebook Token Budget** czatu, czyli maksymalną ilość t
 - [Limity tokenów i rekurencja w lorebookach](token-budgets.md)
 - [Importowanie i eksportowanie lorebooków](import-export.md)
 - [Tworzenie i edycja postaci](../characters/creating-and-editing-characters.md)
-- [Panel **Chat Settings** – przegląd](../chats/chat-settings.md)
+- [Panel **Chat settings** – przegląd](../chats/chat-settings.md)

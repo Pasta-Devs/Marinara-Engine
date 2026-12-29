@@ -6,10 +6,10 @@
 
 ## 导入一个角色
 
-开始之前：设备上要有一个角色卡文件。想直接在网上找角色卡，见 [Card Browser](bot-browser.md)。
+开始之前：设备上要有一个角色卡文件。想直接在网上找角色卡，见 [Card browser](bot-browser.md)。
 
 1. 点击顶部导航栏里的 **Characters**(角色)。如果没看到它，先打开 **More**(更多)。
-2. 点击工具栏里的 **Import**(导入)（带下载箭头的图标）。**Import character**(导入角色) 窗口随即打开。
+2. 点击工具栏里的 **Import / Export**(导入 / 导出)，再点击 **Import**(导入)。**Import character**(导入角色) 窗口随即打开。
 3. 设置下面的导入选项。这些选项对本批次的每个文件都生效。
 4. 把文件拖到窗口上，或者轻点或点击窗口，打开设备的文件选择器。可以一次选多个文件，格式混着放也没问题。
 5. 等待窗口自动关闭。会有一条消息显示 `Imported "Name"`，或导入了多少个角色。
@@ -65,13 +65,13 @@ Marinara 导出文件保留的细节最多。其他几种格式来自 SillyTaver
 ### 从导入窗口更新
 
 1. 照常导入新版角色卡文件（步骤见上文）。
-2. 如果它与已有角色相符，导入会停在 **Already in your library**(库中已存在)。Marinara 会匹配从同一个 Card Browser 页面下载的角色卡，或名称和创作者相同的角色卡。每个选项下方都会显示匹配原因。
+2. 如果它与已有角色相符，导入会停在 **Already in your library**(库中已存在)。Marinara 会匹配从同一个 Card browser 页面下载的角色卡，或名称和创作者相同的角色卡。每个选项下方都会显示匹配原因。
 3. 为每张角色卡选择一种处理方式：
    - **Update "Name"**(更新“Name”)：就地更新该角色（默认）。
    - **Update another character…**(更新其他角色…)：从列表里任选一个角色。适用于通过其他途径获取的角色卡，例如先从网站导入 SillyTavern，再导入 Marinara，导致名称或创作者已不再匹配。
    - **Add as a new character**(添加为新角色)：两份都保留。
    - **Skip this card**(跳过此角色卡)：不导入这张卡。
-4. 选择是否 **Use the new card's picture**(使用新角色卡的图片)，以及如何处理 **Creator's Notes**(创作者注释)（见下文）。
+4. 选择是否 **Use the new card's picture**(使用新角色卡的图片)，以及如何处理 **Creator's notes**(创作者注释)（见下文）。
 5. 点击 **Continue**(继续)。如果角色卡内置了世界书，下一步仍会照常询问。更新角色时，已关联的世界书会用新条目刷新，不会再复制一本。
 6. 窗口关闭，并出现消息 `Updated "Name". Its old card is in Version history.` 如果你跳过了某张角色卡，窗口会保持打开并列出结果。
 
@@ -81,11 +81,11 @@ Marinara 导出文件保留的细节最多。其他几种格式来自 SillyTaver
 2. 点击 **Save**(保存) 旁边的 **…**（**More actions**(更多操作)），选择 **Update from card file…**(从角色卡文件更新…)。
 3. 选择新版角色卡（.png、.json 或 .charx），检查各项选择后点击 **Update**(更新)。
 
-对于从 [Card Browser](bot-browser.md) 下载的角色，同一个菜单里还有 **Check for update**(检查更新)。它会在 Card Browser 中打开该角色卡的页面，可以在那里比较并导入新版。
+对于从 [Card browser](bot-browser.md) 下载的角色，同一个菜单里还有 **Check for update**(检查更新)。它会在 Card browser 中打开该角色卡的页面，可以在那里比较并导入新版。
 
 ### 创作者注释
 
-Creator's Notes 是 **Characters** 中每张角色卡下方的简短文字，有些人还会把自定义 CSS 放在这里。选择一种处理方式：
+Creator's notes 是作者为角色卡写的说明，有些人还会把自定义 CSS 放在这里。选择一种处理方式：
 
 | 选择 | 处理方式 |
 | --- | --- |
@@ -102,27 +102,27 @@ Creator's Notes 是 **Characters** 中每张角色卡下方的简短文字，有
 ## 导出一个角色
 
 1. 在编辑器里打开这个角色。
-2. 点击编辑器顶部的 **…**，然后点击 **Export character**(导出角色)。**Export Character** 窗口随即打开。
+2. 点击编辑器顶部的 **…**，然后点击 **Export character**(导出角色)。**Export character** 窗口随即打开。
 3. 选择一种格式。Marinara 会下载这个文件。
 
 | 格式 | 得到什么 | 适合场景 |
 | --- | --- | --- |
-| **Marinara Native** | 一个 `.marinara.json` 文件，包含 Marinara 的元数据、立绘、图库图片和关联的世界书。 | 在不同的 Marinara 安装之间完整搬运一个角色。 |
+| **Marinara native** | 一个 `.marinara.json` 文件，包含 Marinara 的元数据、立绘、图库图片和关联的世界书。 | 在不同的 Marinara 安装之间完整搬运一个角色。 |
 | **Compatible JSON** | 一个其他应用能读取的纯角色卡文件。它会丢掉立绘、图库图片这类 Marinara 专有的附加内容。 | 能读取 JSON 角色卡的其他应用。 |
-| **Compatible PNG Card** | 角色卡数据嵌在图片里的角色卡图像。它带有你的立绘，但不带图库图片。 | 需要 PNG 角色卡的应用和网站，比如 SillyTavern、Chub、Risu。 |
+| **Compatible PNG card** | 角色卡数据嵌在图片里的角色卡图像。它带有你的立绘，但不带图库图片。 | 需要 PNG 角色卡的应用和网站，比如 SillyTavern、Chub、Risu。 |
 
 两种 **Compatible** 格式都会把非空的 **Backstory**(背景故事) 和 **Appearance**(外观) 字段附加到标准的 **Description** 里，让其他应用也能保留这些信息。你保存的角色卡不会改变。
 
 三种格式都会保留角色的 **Title / comment**，也就是角色名称下方的简短备注。你或收到这张卡的人把文件作为新角色导入 Marinara 后，新角色会带有同样的备注。其他应用会忽略它。
 
-角色卡的 [Player Setup](interactive-onboarding.md) 会由 **Marinara Native** 和 **Compatible PNG Card** 保留，所以别人把这张卡导入 Marinara 后，它仍会提出这些问题。**Compatible JSON** 则不会保留。
+角色卡的 [Player setup](interactive-onboarding.md) 会由 **Marinara native** 和 **Compatible PNG card** 保留，所以别人把这张卡导入 Marinara 后，它仍会提出这些问题。**Compatible JSON** 则不会保留。
 
 <a id="export-many-characters-at-once"></a>
 ## 一次导出多个角色
 
 1. 点击顶部导航栏里的 **Characters**。如果没显示，先点 **More**。
-2. 点击工具栏里的 **Select**(选择，对勾图标)，勾选想导出的角色。
-3. 点击底部栏里的 **Export**(导出)。**Export Character** 窗口随即打开。
+2. 点击工具栏里的 **Import / Export**，再点击 **Export**(导出)，勾选想导出的角色。
+3. 点击 **Export (N)**。**Export character** 窗口随即打开。
 4. 选择格式。Marinara 会下载一个 zip，里面每个角色对应一个所选格式的文件：`marinara-characters.zip`、`compatible-characters.zip` 或 `compatible-png-characters.zip`。
 
 只选中一个角色时，下载的是该角色的文件，不打包成 zip。更多选择角色的方法，见[整理角色库](library-organization.md#export-or-delete-many-characters)。
@@ -132,15 +132,15 @@ Creator's Notes 是 **Characters** 中每张角色卡下方的简短文字，有
 
 用户角色与角色使用相同的导入工具和导出格式。
 
-- **Import**：在 **Personas**(用户角色) 面板中点击 **Import**。**Import Persona**(导入用户角色) 窗口支持与 **Import character** 相同的文件类型和选项，并把每张卡片添加到用户角色中。
-- **导出单个用户角色**：打开它，点击 **…**（**More actions**），再点击 **Export persona**(导出用户角色)。**Export Persona**(导出用户角色) 窗口提供 **Marinara Native**、**Compatible JSON** 和 **Compatible PNG Card**。**Marinara Native** 会保留所有 Marinara 用户角色详情、立绘和附带的世界书。
-- **批量导出**：在 **Personas** 面板中点击 **Select**，勾选用户角色，再点击 **Export**。下载的 zip 里，每个用户角色对应一个所选格式的文件。
+- **Import**：在 **Personas**(用户角色) 面板中点击 **Import / Export**，再点击 **Import**。**Import persona**(导入用户角色) 窗口支持与 **Import character** 相同的文件类型和选项，并把每张卡片添加到用户角色中。
+- **导出单个用户角色**：打开它，点击 **…**（**More actions**），再点击 **Export persona**(导出用户角色)。**Export persona**(导出用户角色) 窗口提供 **Marinara native**、**Compatible JSON** 和 **Compatible PNG card**。**Marinara native** 会保留所有 Marinara 用户角色详情、立绘、图库图片和附带的世界书。
+- **批量导出**：在 **Personas** 面板中点击 **Import / Export**，再点击 **Export**。勾选用户角色，然后点击 **Export (N)**。下载的 zip 里，每个用户角色对应一个所选格式的文件。
 
 要把角色卡用作用户角色，或反过来使用，见[在 Characters 与 Personas 之间移动卡片](personas.md#move-a-card-between-characters-and-personas)。
 
 ## 相关指南
 
 - [创建和编辑角色](creating-and-editing-characters.md)
-- [Card Browser：查找并导入角色](bot-browser.md)
+- [Card browser：查找并导入角色](bot-browser.md)
 - [用户角色](personas.md)
 - [从 SillyTavern 导入](../data/importing-from-sillytavern.md)

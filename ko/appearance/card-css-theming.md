@@ -1,6 +1,6 @@
 # 카드 CSS 테마 가이드
 
-Card CSS는 캐릭터 카드나 페르소나 카드에 채팅 안에서 보이는 고유한 모양을 입힙니다. 카드의 **Creator Notes**(제작자 노트)에 CSS를 넣으면 Marinara가 그 캐릭터의 메시지에 적용합니다. 스타일을 입힐 수 있는 곳은 채팅뿐이며, 앱의 나머지 부분은 절대 바뀌지 않습니다. 이 가이드는 카드 제작자를 위한 것입니다.
+Card CSS는 캐릭터 카드나 페르소나 카드에 채팅 안에서 보이는 고유한 모양을 입힙니다. 카드의 **Creator notes**(제작자 노트)에 CSS를 넣으면 Marinara가 그 캐릭터의 메시지에 적용합니다. 스타일을 입힐 수 있는 곳은 채팅뿐이며, 앱의 나머지 부분은 절대 바뀌지 않습니다. 이 가이드는 카드 제작자를 위한 것입니다.
 
 ## 시작하기 전에
 
@@ -8,7 +8,7 @@ Card CSS는 캐릭터 카드나 페르소나 카드에 채팅 안에서 보이�
 
 - **CSS**는 색, 글꼴, 테두리, 여백을 지정합니다.
 - **Card CSS**(카드 CSS)는 카드에 넣어 둔 CSS입니다. 그 카드의 메시지에 테마를 입힙니다.
-- **Card Theming**(카드 테마)은 채팅마다 Card CSS를 켜는 컨트롤입니다. **Chat Settings → Characters**(채팅 설정 → 캐릭터)에 있습니다(Game에서는 **Party**(파티)).
+- **Card theming**(카드 테마)은 채팅마다 Card CSS를 켜는 컨트롤입니다. **Chat settings → Characters**(채팅 설정 → 캐릭터)에 있습니다(Game에서는 **Party**(파티)).
 - **선택자**는 CSS 규칙에서 스타일을 적용할 요소를 고르는 부분입니다. 두 선택자 사이의 공백은 "안쪽"을 뜻하므로 `.a .b`는 `.a` 안에 있는 `.b`에 적용됩니다.
 - **레이아웃**은 메시지를 배치하는 방식입니다. Conversation(대화)에는 줄 단위로 배치하는 **Linear**와 말풍선 형태의 **Bubbles**가 있습니다.
 
@@ -37,15 +37,15 @@ Card CSS는 캐릭터 카드나 페르소나 카드에 채팅 안에서 보이�
 
 먼저 카드에 CSS를 넣고, 그다음 채팅에서 켭니다.
 
-1. Character Editor(캐릭터 편집기)에서 캐릭터를 열고 **Creator Notes**를 찾으세요. 페르소나는 Persona Editor(페르소나 편집기)에 같은 필드가 있습니다.
-2. **Creator Notes**에 시작용 블록을 붙여넣고 카드를 저장하세요.
+1. Character editor(캐릭터 편집기)에서 캐릭터를 열고 **Creator notes**를 찾으세요. 페르소나는 Persona editor(페르소나 편집기)에 같은 필드가 있습니다.
+2. **Creator notes**에 시작용 블록을 붙여넣고 카드를 저장하세요.
 3. 그 캐릭터와의 채팅을 여세요.
-4. **Chat Settings**를 연 다음 **Characters**로 이동하세요(Game에서는 **Party**).
-5. **Card Theming**에서 **Exclusive**(단독)나 **Chat**(채팅)을 고르세요. 처음에는 **Disabled**(비활성화됨) 상태입니다.
+4. **Chat settings**를 연 다음 **Characters**로 이동하세요(Game에서는 **Party**).
+5. **Card theming**에서 **Exclusive**(단독)나 **Chat**(채팅)을 고르세요. 처음에는 **Disabled**(비활성화됨) 상태입니다.
 
 캐릭터의 메시지가 곧바로 바뀝니다.
 
-작동하지 않는 경우: **Disabled**, **Exclusive**, **Chat** 버튼은 채팅에 참여 중인 캐릭터의 **Creator Notes**에 CSS가 있을 때만 나타납니다. 페르소나의 CSS만으로는 버튼이 나타나지 않으므로, 페르소나의 테마를 쓰려면 채팅에 `<style>` 블록이 있는 캐릭터도 하나 있어야 합니다. `<style>` 블록이 저장됐는지 확인하세요.
+작동하지 않는 경우: **Disabled**, **Exclusive**, **Chat** 버튼은 채팅에 참여 중인 캐릭터의 **Creator notes**에 CSS가 있을 때만 나타납니다. 페르소나의 CSS만으로는 버튼이 나타나지 않으므로, 페르소나의 테마를 쓰려면 채팅에 `<style>` 블록이 있는 캐릭터도 하나 있어야 합니다. `<style>` 블록이 저장됐는지 확인하세요.
 
 어느 레이아웃에서든 이름이 분홍빛으로 빛나고 본문이 연분홍이 됩니다. 말풍선 규칙은 보라색 그라데이션과 분홍 테두리를 더합니다. `.mari-message-bubble`은 **Bubbles** 레이아웃과 롤플레이에만 있으므로, 기본 Conversation 레이아웃인 **Linear**에서는 말풍선 규칙이 아무 효과도 내지 않습니다.
 
@@ -57,11 +57,11 @@ Card CSS는 캐릭터 카드나 페르소나 카드에 채팅 안에서 보이�
 }
 ```
 
-## Card Theming의 동작 방식
+## Card theming의 동작 방식
 
-**Creator Notes**에 CSS가 있는 캐릭터가 활성 상태이면 Marinara는 모든 `<style>` 블록을 읽고, 위험한 부분을 제거하고([스타일을 적용할 수 없는 것](#what-you-cannot-style) 참고), CSS가 채팅에만 닿도록 범위를 한정한 뒤, 그 선택자가 앱 자체의 메시지 스타일보다 우선하도록 주입합니다.
+**Creator notes**에 CSS가 있는 캐릭터가 활성 상태이면 Marinara는 모든 `<style>` 블록을 읽고, 위험한 부분을 제거하고([스타일을 적용할 수 없는 것](#what-you-cannot-style) 참고), CSS가 채팅에만 닿도록 범위를 한정한 뒤, 그 선택자가 앱 자체의 메시지 스타일보다 우선하도록 주입합니다.
 
-적용 방식은 **Chat Settings → Characters**(Game에서는 **Party**)에서 채팅별로 고릅니다.
+적용 방식은 **Chat settings → Characters**(Game에서는 **Party**)에서 채팅별로 고릅니다.
 
 | 모드 | 동작 |
 | --- | --- |
@@ -140,7 +140,7 @@ Roleplay와 Conversation은 같은 구조를 씁니다. 아래의 `mari-*` 클�
 | `[data-card-css] p`, `[data-card-css] span` | 본문 안의 문단과 인라인 span. |
 | `[data-grouped]` | 같은 캐릭터가 이어서 보낸 메시지. Conversation 전용입니다. 묶음의 첫 메시지에는 `[data-card-css]:not([data-grouped])`를 쓰세요. |
 
-레이아웃을 바꾸려면 **Settings → Appearance → Conversation**(설정 → 모양 → 대화)을 열고 **Conversation Display**(대화 표시), **Chat Layout**(채팅 레이아웃) 순으로 이동하세요. **Linear**에는 말풍선이 없으므로 `.mari-message-content`(본문)와 `[data-card-css]`(행)에 스타일을 주세요.
+레이아웃을 바꾸려면 **Settings → Appearance → Conversation presentation → Chat layout**(설정 → 모양 → 대화 표시 → 채팅 레이아웃)을 여세요. **Linear**에는 말풍선이 없으므로 `.mari-message-content`(본문)와 `[data-card-css]`(행)에 스타일을 주세요.
 
 말풍선을 꾸민 예입니다.
 
@@ -162,7 +162,7 @@ Roleplay와 Conversation은 같은 구조를 씁니다. 아래의 `mari-*` 클�
 
 ### 입력 중 표시
 
-Conversation의 **Linear** 레이아웃에서는 캐릭터가 글을 쓰는 동안 "(name) is typing..." 행이 표시됩니다.
+Conversation의 **Linear** 레이아웃에서는 캐릭터가 글을 쓰는 동안 "(name) is typing…" 행이 표시됩니다.
 
 | 선택자 | 대상 |
 | --- | --- |
@@ -196,7 +196,7 @@ Conversation의 **Linear** 레이아웃에서는 캐릭터가 글을 쓰는 동�
 }
 ```
 
-### About Me 프로필 팝아웃(Conversation 전용)
+### About me 프로필 팝아웃(Conversation 전용)
 
 Conversation 모드에서 아바타를 클릭하면 "about me"가 담긴 프로필 팝아웃이 열립니다. 캐릭터 카드와 페르소나 모두 자기 팝아웃에 테마를 입힐 수 있습니다. 이 팝아웃은 롤플레이와 게임에는 없으므로, 다른 모드용 CSS도 함께 넣는다면 이 규칙들을 `@chat-mode conversation`으로 감싸세요.
 
@@ -211,7 +211,7 @@ Conversation 모드에서 아바타를 클릭하면 "about me"가 담긴 프로�
 | `[data-card-css] .mari-about-me-name` | 표시 이름 제목. |
 | `[data-card-css] .mari-about-me-handle` | 보조 @이름 줄. Convo 표시 이름이 다를 때 나타납니다. |
 | `[data-card-css] .mari-about-me-presence` | 상태나 활동 줄(캐릭터 전용). |
-| `[data-card-css] .mari-about-me-box` | About Me 내용 상자. |
+| `[data-card-css] .mari-about-me-box` | About me 내용 상자. |
 | `[data-card-css] .mari-about-me-label` | "ABOUT ME" 문구. |
 | `[data-card-css] .mari-about-me-badge` | Default 또는 Chat-specific 알약 모양 표시. |
 | `[data-card-css] .mari-about-me-text` | about me 본문. |
@@ -272,7 +272,7 @@ Conversation 모드에서 아바타를 클릭하면 "about me"가 담긴 프로�
 
 ## 예시 모음: Eldritch Grimoire
 
-이 예시는 모든 모드에서 주요 훅을 사용합니다. 빛나는 이름, 테마에 맞춘 세리프 본문, 고리를 두른 아바타, 모서리에 룬을 넣고 움직이는 롤플레이 말풍선, Conversation 말풍선, 으스스한 입력 중 표시, 게임 화면이 들어 있습니다. **Creator Notes**에 붙여넣은 다음 **Chat Settings → Characters**(Game에서는 **Party**)에서 Card Theming 모드를 고르세요. 게임 화면에는 **Chat**으로 설정하세요. 색, `content` 글리프, 글꼴을 바꿔서 나만의 카드로 만들어 보세요.
+이 예시는 모든 모드에서 주요 훅을 사용합니다. 빛나는 이름, 테마에 맞춘 세리프 본문, 고리를 두른 아바타, 모서리에 룬을 넣고 움직이는 롤플레이 말풍선, Conversation 말풍선, 으스스한 입력 중 표시, 게임 화면이 들어 있습니다. **Creator notes**에 붙여넣은 다음 **Chat settings → Characters**(Game에서는 **Party**)에서 Card theming 모드를 고르세요. 게임 화면에는 **Chat**으로 설정하세요. 색, `content` 글리프, 글꼴을 바꿔서 나만의 카드로 만들어 보세요.
 
 ```html
 <style>
@@ -426,5 +426,5 @@ Output a single <style> block I can paste into Creator Notes.
 ## 관련 가이드
 
 - [모양 설정](appearance-settings.md)
-- [사용자 지정 CSS 테마(Theme Library)](custom-css-themes.md)
+- [사용자 지정 CSS 테마(Theme library)](custom-css-themes.md)
 - [캐릭터 만들기와 편집](../characters/creating-and-editing-characters.md)

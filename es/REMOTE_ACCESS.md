@@ -1,6 +1,6 @@
 # Acceso remoto: inicio de sesión y lista de IP permitidas
 
-Esta guía explica cómo acceder a Marinara Engine desde otro dispositivo, como tu teléfono o una computadora portátil, y cómo impedir la entrada de desconocidos. Cubre la opción principal: un inicio de sesión. También cubre la lista de IP permitidas, los proxies de inicio de sesión, HTTPS, Admin Access y el mensaje CSRF de "guardado bloqueado". La mayoría de los ajustes están en el archivo `.env` del servidor. También puedes configurar el inicio de sesión en la app.
+Esta guía explica cómo acceder a Marinara Engine desde otro dispositivo, como tu teléfono o una computadora portátil, y cómo impedir la entrada de desconocidos. Cubre la opción principal: un inicio de sesión. También cubre la lista de IP permitidas, los proxies de inicio de sesión, HTTPS, Admin access y el mensaje CSRF de "guardado bloqueado". La mayoría de los ajustes están en el archivo `.env` del servidor. También puedes configurar el inicio de sesión en la app.
 
 Una lista rápida de palabras que se usan en toda esta guía:
 
@@ -60,7 +60,7 @@ Si la página no carga, revisa que Tailscale esté activado en ambos dispositivo
 
 > **Nota:** Esto no funciona en las instalaciones de Docker. El tráfico de Tailscale llega al contenedor a través de la puerta de enlace de Docker, así que Marinara no puede ver que vino de Tailscale. Configura primero un inicio de sesión ([Opción 1](#option-1-login-recommended)) y luego publica el puerto más allá de `127.0.0.1`.
 
-Las copias de seguridad, las importaciones, las actualizaciones y otras acciones de riesgo siguen necesitando el secreto de admin desde un dispositivo remoto. Consulta [Admin Access y acciones privilegiadas](#admin-access-and-privileged-actions).
+Las copias de seguridad, las importaciones, las actualizaciones y otras acciones de riesgo siguen necesitando el secreto de admin desde un dispositivo remoto. Consulta [Admin access y acciones privilegiadas](#admin-access-and-privileged-actions).
 
 ## Lo que Marinara bloquea de forma predeterminada
 
@@ -70,7 +70,7 @@ Para proteger tus datos, una instalación nueva de Marinara rechaza las conexion
 2. Dispositivos de Tailscale en tu tailnet. Tailscale es una herramienta de red privada, y sus direcciones usan el rango `100.64.0.0/10`.
 3. Clientes de Docker en el mismo anfitrión. Marinara reconoce las redes propias del contenedor y su puerta de enlace predeterminada exacta, lo que también cubre Docker Desktop y los grupos de direcciones personalizados, y solo mientras no se haya configurado un inicio de sesión, `IP_ALLOWLIST` o `TRUSTED_AUTH_PROXY`. Con `BYPASS_AUTH_DOCKER=true` también confía en todo el rango de puente `172.16.0.0/12`, incluso después de configurar un inicio de sesión; consulta [Control de acceso](CONFIGURATION.md#access-control).
 
-Todo lo demás, como tu teléfono en la misma Wi-Fi o un cliente de internet público, queda bloqueado hasta que configures un inicio de sesión. Un dispositivo bloqueado que abre Marinara en un navegador ve una página de configuración oscura. Su título dice **This Marinara Engine install needs a login before remote devices can connect.** (Esta instalación de Marinara Engine necesita un inicio de sesión antes de que los dispositivos remotos puedan conectarse.) La página tiene un formulario para el código de configuración de un solo uso del registro del servidor, así que puedes configurar el inicio de sesión desde ese dispositivo.
+Todo lo demás, como tu teléfono en la misma Wi-Fi o un cliente de internet público, queda bloqueado hasta que configures un inicio de sesión. Un dispositivo bloqueado que abre Marinara en un navegador ve una página de configuración. Su título dice **This Marinara Engine install needs a login before remote devices can connect.** (Esta instalación de Marinara Engine necesita un inicio de sesión antes de que los dispositivos remotos puedan conectarse.) La página tiene un formulario para el código de configuración de un solo uso del registro del servidor, así que puedes configurar el inicio de sesión desde ese dispositivo.
 
 Si no haces nada y nunca configuras una contraseña, Marinara solo acepta esas tres fuentes de confianza. Ese es el valor predeterminado seguro.
 
@@ -118,7 +118,7 @@ Un inicio de sesión es la opción más flexible. Funciona desde cualquier IP, n
 Un inicio de sesión es un nombre de usuario y una contraseña que necesita cada dispositivo remoto. Puedes configurarlo de tres maneras:
 
 - **En Settings.** En un navegador que ya haya iniciado sesión, o en la computadora que ejecuta Marinara (abre `http://localhost:7860`), ve a **Settings** → **Advanced** → **Access**. Configura un nombre de usuario y una contraseña en **Remote login**. Mientras no exista un inicio de sesión, un dispositivo que Marinara rechaza, como el navegador de un host Docker, puede escribir el código de configuración del registro del servidor en ese mismo lugar.
-- **Con el código de configuración, desde cualquier dispositivo.** Mientras no hay inicio de sesión y el servidor escucha más allá de loopback, imprime en su registro un código de configuración de un solo uso. La línea del registro empieza con `[login] One-time setup code:`. Encuéntrala en la terminal que ejecuta Marinara. En Docker, ejecuta `docker logs <container> 2>&1 | grep "setup code"`. La advertencia de rechazo del registro repite el código mientras no existe un inicio de sesión. Luego abre Marinara en cualquier dispositivo. La página que bloquea el dispositivo tiene un formulario para el código de configuración, un nombre de usuario y una contraseña. El código tiene el aspecto `XXXX-XXXX-XXXX-XXXX`. Las mayúsculas, los espacios y los guiones no importan. Cada código funciona una vez; un reinicio o un restablecimiento imprime uno nuevo. En Docker, la página también muestra cómo configurar el inicio de sesión en el archivo `.env` de la carpeta de datos (`/app/data/.env`) o en la lista `environment:` de tu archivo compose (luego ejecuta `docker compose up -d`). Usa esta vía para instalaciones de Docker y NAS sin navegador en el host. Marinara muestra un banner sobre el inicio de sesión que falta a los visitantes locales y a las sesiones iniciadas, como una tarjeta en la parte inferior de la pantalla.
+- **Con el código de configuración, desde cualquier dispositivo.** Mientras no hay inicio de sesión y el servidor escucha más allá de loopback, imprime en su registro un código de configuración de un solo uso. La línea del registro empieza con `[login] One-time setup code:`. Encuéntrala en la terminal que ejecuta Marinara. En Docker, ejecuta `docker logs <container> 2>&1 | grep "setup code"`. La advertencia de rechazo del registro repite el código mientras no existe un inicio de sesión. Luego abre Marinara en cualquier dispositivo. La página que bloquea el dispositivo tiene un formulario para el código de configuración, un nombre de usuario y una contraseña. El código tiene el aspecto `XXXX-XXXX-XXXX-XXXX`. Las mayúsculas, los espacios y los guiones no importan. Cada código funciona una vez; un reinicio o un restablecimiento imprime uno nuevo. En Docker, la página también muestra cómo configurar el inicio de sesión en el archivo `.env` de la carpeta de datos (`/app/data/.env`) o en la lista `environment:` de tu archivo compose (luego ejecuta `docker compose up -d`). Usa esta vía para instalaciones de Docker y NAS sin navegador en el host. Cuando Marinara rechaza un dispositivo, el banner **A device tried to connect** (Un dispositivo intentó conectarse) aparece en la parte superior de la app, en la computadora que ejecuta Marinara y en los navegadores con la sesión iniciada.
 - **En `.env`.** Agrega dos líneas:
 
 ```env
@@ -140,13 +140,13 @@ Luego sigue estos pasos desde el dispositivo remoto.
 2. Inicia sesión en la página de inicio de sesión con tu nombre de usuario y tu contraseña.
 3. Deberías ver la app cargarse. El navegador mantiene la sesión iniciada hasta por un año, hasta que cierres sesión. Los scripts y los clientes de API envían el nombre de usuario y la contraseña con cada solicitud (Basic Auth).
 
-Para iniciar sesión en otro dispositivo sin escribir la contraseña, usa un código de emparejamiento. En un dispositivo que ya haya iniciado sesión, abre **Settings** → **Advanced** → **Access** y elige **Add a device**. Luego escribe el código en la página de inicio de sesión del dispositivo nuevo. El código funciona una vez, durante unos minutos. Si el código venció, verás un mensaje que lo indica. Crea un código nuevo. En **Signed-in devices** ves cada dispositivo con su método de inicio de sesión y la fecha en que inició sesión por primera vez. Puedes cerrar la sesión de cualquier dispositivo, incluido el que usas. También puedes cambiar o quitar la contraseña. Para eso, Marinara pide la contraseña actual, salvo que trabajes en la computadora que ejecuta Marinara o hayas configurado `ADMIN_SECRET`.
+Para iniciar sesión en otro dispositivo sin escribir la contraseña, usa un código de emparejamiento. En un dispositivo que ya haya iniciado sesión, abre **Settings** → **Advanced** → **Access** y elige **Add a device**. Luego escribe el código en la página de inicio de sesión del dispositivo nuevo. El código funciona una vez, durante unos minutos. Si el código venció, verás un mensaje que lo indica. Crea un código nuevo. En **Signed-in devices** ves cada dispositivo con su método de inicio de sesión y la fecha en que inició sesión por primera vez. Puedes cerrar la sesión de cualquier dispositivo, incluido el que usas. También puedes cambiar o quitar la contraseña. Para eso, Marinara pide la contraseña actual, salvo que trabajes en la computadora que ejecuta Marinara o uses un navegador con el [acceso de administrador](#admin-access-and-privileged-actions) guardado.
 
 Si olvidas la contraseña, ejecuta `node scripts/reset-login.mjs` en la carpeta de Marinara de la computadora que ejecuta Marinara. En Docker, ejecuta `docker exec <container> node scripts/reset-login.mjs`. Elimina el inicio de sesión configurado en la app y cierra la sesión en todos los navegadores. Si el servidor escucha más allá de loopback, imprime entonces un código de configuración nuevo. Solo si ese comando no funciona, elimina `.remote-login.json` y `.remote-sessions.json` de la carpeta de datos. Con el valor predeterminado `/app/data`, ejecuta `docker exec <container> rm -f /app/data/.remote-login.json /app/data/.remote-sessions.json`; si cambiaste `DATA_DIR`, usa esa carpeta. Para cambiar un inicio de sesión configurado en `.env`, edita `.env`.
 
-**¿Servidor sin pantalla y sin navegador?** Una instalación nativa en un servidor sin pantalla escucha solo en loopback y no imprime ningún código de configuración. En tu propia computadora, ejecuta `ssh -L 7860:127.0.0.1:7860 user@server`. Luego abre `http://localhost:7860` allí y usa **Settings**.
+**¿Servidor sin pantalla y sin navegador?** Con `pnpm start`, un servidor escucha solo en loopback y no imprime ningún código de configuración, a menos que configures `HOST`. En tu propia computadora, ejecuta `ssh -L 7860:127.0.0.1:7860 user@server`. Luego abre `http://localhost:7860` allí y usa **Settings**.
 
-Tras 10 contraseñas o códigos incorrectos distintos en 15 minutos, Marinara rechaza los inicios de sesión desde esa dirección con **429 Too Many Requests** (429 Demasiadas solicitudes) hasta que pasan los 15 minutos. Una contraseña correcta antes de ese momento borra el recuento. Los visitantes que reenvía un proxy inverso o un túnel en el host comparten un recuento, y que uno de ellos inicie sesión no lo borra. Reiniciar el servidor también lo borra. Un navegador que ya inició sesión antes sigue entrando con la contraseña correcta, así que las contraseñas incorrectas de otras personas no pueden bloquearte el acceso desde un dispositivo que ya usas. La página de inicio de sesión te dice cuántos minutos esperar. Si olvidas la contraseña, la página de inicio de sesión tiene una pista **Forgot the password?** (¿Olvidaste la contraseña?).
+Tras 10 contraseñas o códigos incorrectos distintos en 15 minutos, Marinara rechaza los inicios de sesión desde esa dirección con **429 Too Many Requests** (429 Demasiadas solicitudes) hasta que pasan los 15 minutos. Una contraseña correcta antes de ese momento borra el recuento. Detrás de un proxy inverso o un túnel en el host, cada navegador tiene su propio recuento, y todos los visitantes juntos quedan rechazados tras 50 intentos incorrectos. Iniciar sesión no borra ese recuento compartido. Reiniciar el servidor también lo borra. Un navegador que sigue con la sesión iniciada continúa funcionando, así que las contraseñas incorrectas de otras personas no pueden bloquearte el acceso desde un dispositivo que ya usas. La página de inicio de sesión te dice cuántos minutos esperar. Si olvidas la contraseña, la página de inicio de sesión tiene una pista **Forgot the password?** (¿Olvidaste la contraseña?).
 
 Los navegadores inician sesión en la página `/login`. `BASIC_AUTH_REALM` cambia el realm del desafío de Basic Auth para scripts y clientes de API; no cambia la página de inicio de sesión.
 
@@ -272,7 +272,7 @@ Antes de configurarlo:
 - **Lista solo la dirección propia del proxy.** Un rango debe quedarse dentro del espacio de direcciones privadas; Marinara ignora los demás rangos. Registra una advertencia por cada rango, porque cada dispositivo de un rango se salta el inicio de sesión.
 - **Añade el nombre público como para cualquier otro proxy.** Pon el nombre de host en `TRUSTED_HOSTS` y el origen en `CSRF_TRUSTED_ORIGINS` (ver [Por qué mi guardado está bloqueado (CSRF)](#why-is-my-save-blocked-csrf)).
 
-Cuando `TRUSTED_AUTH_PROXY` está configurado, Marinara también detiene la confianza automática de Docker. Los visitantes directos que no son el proxy necesitan el inicio de sesión de Marinara o la lista de IP permitidas. Marinara deja entonces de mostrar también un banner de "no login yet" (todavía no hay inicio de sesión).
+Cuando `TRUSTED_AUTH_PROXY` está configurado, Marinara también detiene la confianza automática de Docker. Los visitantes directos que no son el proxy necesitan el inicio de sesión de Marinara o la lista de IP permitidas.
 
 Si el proxy se ejecuta en la misma computadora que Marinara, usa `TRUSTED_AUTH_PROXY=127.0.0.1` y apunta el proxy a `127.0.0.1:7860`, no a `localhost:7860`. Un proxy que marca a `localhost` puede conectarse desde `::1`, que no coincide con `127.0.0.1`. Entonces también se confía en cualquier otro proxy o túnel de esa computadora, así que úsalo solo cuando el proxy de inicio de sesión sea el único. Esto no da a los visitantes con proxy el acceso de la máquina local.
 
@@ -324,7 +324,7 @@ Necesitas un certificado y una clave antes de configurar `SSL_CERT` y `SSL_KEY`.
 
 <a id="admin-access-and-privileged-actions"></a>
 
-## Admin Access y acciones privilegiadas
+## Admin access y acciones privilegiadas
 
 Algunas acciones son especialmente sensibles: borrar datos, crear o descargar copias de seguridad, importar y exportar perfiles, instalar temas y agentes e instalar el entorno de ejecución de **Built-in model** (Modelo integrado). Necesitan un secreto compartido aparte, llamado secreto de administrador, además de la opción de acceso que hayas elegido arriba.
 
@@ -334,11 +334,11 @@ Los agentes instalados, como los de la pantalla de inicio, no necesitan el secre
 
 ### Crear el secreto de admin en la app
 
-1. En la computadora que ejecuta Marinara, abre **Settings** (Configuración), luego la pestaña **Advanced** (Avanzado), luego la sección **Admin Access** (Acceso de administrador).
-2. Haz clic en **Make admin secret** (Crear secreto de admin). Marinara muestra el secreto nuevo una sola vez y lo guarda en este navegador.
-3. En cada dispositivo remoto, abre **Settings** → **Advanced** → **Admin Access**, escribe el secreto en la casilla y luego haz clic en **Save** (Guardar). Las mayúsculas, los espacios y los guiones no importan.
+1. En la computadora que ejecuta Marinara, abre **Settings** (Configuración), luego la pestaña **Advanced** (Avanzado), luego el tema **Server & updates** (Servidor y actualizaciones), luego la sección **Admin access** (Acceso de administrador).
+2. Haz clic en **Make admin secret** (Crear secreto de admin). Marinara muestra el secreto nuevo una sola vez y recuerda el acceso de administrador en este navegador.
+3. En cada dispositivo remoto, abre **Settings** → **Advanced** → **Server & updates** → **Admin access**, escribe el secreto en la casilla y luego haz clic en **Save** (Guardar). Las mayúsculas, los espacios y los guiones no importan.
 
-Un dispositivo que ya tiene el secreto también puede crearlo. Un dispositivo que solo entró con el inicio de sesión no puede. Esto impide que un inicio de sesión robado tome el control de las acciones de riesgo.
+Un navegador con el acceso de administrador guardado también puede crear un secreto. Un navegador que solo entró con el inicio de sesión no puede. Para borrar el acceso de administrador en un solo navegador, vacía la casilla del secreto y haz clic en **Save**.
 
 Con Docker, tu navegador llega a Marinara a través de la red de Docker, así que Marinara no lo trata como la misma computadora. Configura el primer secreto en `.env` en su lugar (consulta más abajo).
 
@@ -354,16 +354,16 @@ Para cambiar el secreto, haz clic en **Replace admin secret** (Reemplazar secret
 ADMIN_SECRET=some-long-random-string
 ```
 
-2. En el dispositivo remoto, abre **Settings** → **Advanced** → **Admin Access**.
+2. En el dispositivo remoto, abre **Settings** → **Advanced** → **Server & updates** → **Admin access**.
 3. Pega el mismo valor en la casilla (su marcador de posición dice **ADMIN_SECRET**), luego haz clic en **Save**.
-4. Deberías ver el mensaje **Admin secret saved for this browser** (Secreto de admin guardado para este navegador).
+4. Deberías ver el mensaje **Admin access saved for this browser** (Acceso de administrador guardado para este navegador).
 
-`ADMIN_SECRET` en `.env` tiene prioridad sobre un secreto creado en la app. Mientras está configurado, **Admin Access** lo indica y solo cambias el secreto en `.env`.
+`ADMIN_SECRET` en `.env` tiene prioridad sobre un secreto creado en la app. Mientras está configurado, **Admin access** lo indica y solo cambias el secreto en `.env`.
 
 ### Conviene saber
 
-- Cada navegador guarda su propia copia. No se sincroniza entre dispositivos.
-- Hacer clic en **Save** con la casilla vacía lo borra y muestra **Admin secret cleared** (Secreto de admin borrado).
+- Cada navegador tiene su propio acceso de administrador. No se sincroniza entre dispositivos.
+- Hacer clic en **Save** con la casilla vacía lo borra y muestra **Admin access cleared for this browser** (Acceso de administrador borrado para este navegador).
 - Si el operador del servidor configura `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`, incluso la máquina loopback necesita el secreto. Entonces necesitas el secreto actual para crearlo, reemplazarlo o quitarlo en la app, así que configura el primero en `.env`.
 - Tras 10 secretos de admin incorrectos distintos en 15 minutos, Marinara rechaza el acceso de administrador desde esa dirección con **429 Too Many Requests** (429 Demasiadas solicitudes) hasta que pasen los 15 minutos, incluso con el secreto correcto. Reiniciar el servidor también lo borra.
 - Esto es aparte de Basic Auth. Puedes usar ambos. Basic Auth protege toda la app, y el secreto de admin protege las acciones peligrosas.
@@ -399,7 +399,7 @@ Loopback, las direcciones normales de LAN, Tailscale (`100.64.0.0/10`) y los or�
 
 ## Una nota sobre proveedores locales bloqueados
 
-Digamos que conectas Marinara a un proveedor de IA local, por ejemplo uno que se ejecuta en tu propia máquina. La solicitud puede rechazarse con un mensaje sobre un "private, loopback, metadata, or reserved IP range" (rango de IP privado, loopback, de metadatos o reservado). Esa es una comprobación de seguridad distinta llamada protección SSRF. SSRF significa server-side request forgery (falsificación de solicitud del lado del servidor). Impide que el servidor llame a direcciones privadas salvo que lo permitas. El error nombra la variable `.env` exacta que hay que configurar, como `PROVIDER_LOCAL_URLS_ENABLED`. Consulta [Referencia de configuración del servidor](CONFIGURATION.md) para ver la lista completa.
+Digamos que conectas Marinara a un proveedor de IA local, por ejemplo uno que se ejecuta en otra computadora de tu red. La solicitud puede rechazarse con un mensaje sobre un "private, loopback, metadata, or reserved IP range" (rango de IP privado, loopback, de metadatos o reservado). Esa es una comprobación de seguridad distinta llamada protección SSRF. SSRF significa server-side request forgery (falsificación de solicitud del lado del servidor). Impide que el servidor llame a direcciones privadas salvo que lo permitas. El error nombra la variable `.env` exacta que hay que configurar, como `PROVIDER_LOCAL_URLS_ENABLED`. Consulta [Referencia de configuración del servidor](CONFIGURATION.md) para ver la lista completa.
 
 <a id="locked-out-after-updating"></a>
 

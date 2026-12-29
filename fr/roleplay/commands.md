@@ -14,7 +14,7 @@ Les commandes sont des actions qu'un personnage peut effectuer de lui-même dans
 - **Combat** : ajoute l'agent Combat à ce chat.
 - **Bande-son** : ajoute l'agent Music DJ et active les agents.
 - **Murmure** : utilise un chat solo, ou un chat de groupe avec la génération **Individuel**.
-- **Indices sonores** : rien de plus pour jouer les sons des ressources de jeu. Pour générer de nouveaux sons, choisis une connexion Musique et effets sonores avec les effets sonores activés.
+- **Indices sonores** : rien de plus pour jouer les sons des ressources de jeu. Pour générer de nouveaux sons, choisis un compte Musique et effets sonores avec les effets sonores activés.
 - **Images de la galerie** : des images avec une description dans la galerie de chaque personnage. Jusqu'à 20 des plus récentes sont proposées, sans les emojis ni les autocollants. Voir [Décrire les images](../characters/galleries.md#describe-pictures).
 - **Documents**, **Artefacts HTML**, **Masks** (masques), **Notes personnelles**, **Rappels**, **Jets de dés**, **Messages privés**, **Interruptions** : rien de plus.
 
@@ -28,7 +28,7 @@ Avant de commencer : ajoute l'agent Illustrator au chat et active **Illustration
 
 Un personnage peut demander une image avec `[illustrate: subject="..." characters="..."]`. L'image utilise les réglages d'Illustrator du chat et apparaît sous le message.
 
-Active **Afficher dans le texte** pour afficher chaque image dans le message, là où le personnage a écrit la commande. Sélectionne une image pour voir son prompt, ou utilise **X** pour la supprimer. Le réglage ne s'applique qu'aux nouvelles images. Les images que l'agent Illustrator crée de lui-même et la disposition Visual Novel ne changent pas.
+Active **Afficher dans le texte** pour afficher chaque image dans le message, là où le personnage a écrit la commande. Sélectionne une image pour voir son prompt, ou utilise **X** pour la supprimer. Le réglage ne s'applique qu'aux nouvelles images. Les images que l'agent Illustrator crée de lui-même et la disposition Visual novel ne changent pas.
 
 Tu peux aussi créer toi-même une illustration avec `/illustrate`. En Roleplay, il faut l'agent Illustrator.
 
@@ -36,14 +36,14 @@ Tu peux aussi créer toi-même une illustration avec `/illustrate`. En Roleplay,
 
 ## Indices sonores
 
-Active **Indices sonores** pour permettre à un personnage de jouer un son bref avec `[sound: description="..."]`. Marinara cherche d'abord un effet sonore correspondant dans les [ressources de jeu](../game/game-assets.md) : les sons de départ, tes fichiers téléversés et les sons générés auparavant. Marinara effectue la recherche comme en Game Mode, avec les mots des noms de dossiers et de fichiers, et par le sens quand [Rechercher les ressources par le sens](../game/game-assets.md#match-assets-by-meaning) est activé.
+Active **Indices sonores** pour permettre à un personnage de jouer un son bref avec `[sound: description="..."]`. Marinara cherche d'abord un effet sonore correspondant dans les [ressources de jeu](../game/game-assets.md) : les sons de départ, tes fichiers téléversés et les sons générés auparavant. Marinara effectue la recherche comme en Game mode, avec les mots des noms de dossiers et de fichiers, et par le sens quand [Rechercher les ressources par le sens](../game/game-assets.md#match-assets-by-meaning) est activé.
 
 **Source des sons** définit ce qui se passe quand aucun son ne correspond :
 
 | Option | Quand aucun effet sonore ne correspond |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| **Bibliothèque, puis génération** (par défaut) | Marinara génère un nouveau son avec la **Connexion des effets sonores** et l'enregistre dans les ressources de jeu, où de futurs indices sonores pourront le retrouver. |
-| **Bibliothèque uniquement** | Aucun son n'est joué. Marinara ne génère rien : aucune connexion n'est nécessaire. |
+| **Bibliothèque, puis génération** (par défaut) | Marinara génère un nouveau son avec le **Compte pour les effets sonores** et l'enregistre dans les ressources de jeu, où de futurs indices sonores pourront le retrouver. |
+| **Bibliothèque uniquement** | Aucun son n'est joué. Marinara ne génère rien : aucun compte n'est nécessaire. |
 
 Si ça n'a pas marché : avec **Bibliothèque uniquement**, téléverse un son dont le nom de fichier décrit le contenu, ou active **Rechercher les ressources par le sens**.
 
@@ -53,7 +53,7 @@ Si ça n'a pas marché : avec **Bibliothèque uniquement**, téléverse un son d
 
 Active **Artefacts HTML** pour permettre au narrateur de créer un objet de l'univers, comme une page de grimoire, un panneau, un croquis sur une lettre ou un affichage de terminal. La commande est `[html: prompt="..."]`. Elle ne nécessite aucun agent. Tu peux aussi en demander un toi-même avec `/html <what you want>`.
 
-L'artefact apparaît là où le narrateur a placé la commande, une fois la réponse terminée. Dans la disposition Visual Novel, tu ne vois qu'un marqueur. Une réponse peut créer au plus 3 artefacts, chacun avec une requête distincte au modèle. La requête utilise la connexion de l'agent **Immersive HTML** s'il en a une, puis ta connexion d'agent par défaut, puis celle du chat. Le réglage **Requêtes parallèles** de cette connexion (dans l'éditeur de compte) définit combien peuvent s'exécuter à la fois. Pour une simple page mise en forme, les types intégrés de **Documents** sont gratuits et instantanés.
+L'artefact apparaît là où le narrateur a placé la commande, une fois la réponse terminée. Dans la disposition Visual novel, tu ne vois qu'un marqueur. Une réponse peut créer au plus 3 artefacts, chacun avec une requête distincte au modèle. La requête utilise la connexion de l'agent **Immersive HTML** s'il en a une, puis ta connexion d'agent par défaut, puis celle du chat. Le réglage **Requêtes parallèles** de cette connexion (dans l'éditeur de compte) définit combien peuvent s'exécuter à la fois. Pour une simple page mise en forme, les types intégrés de **Documents** sont gratuits et instantanés.
 
 Le narrateur ne voit pas le HTML de l'artefact. Aux tours suivants, le narrateur voit une courte version en texte brut : le texte lisible de l'artefact et une ligne décrivant son apparence. Ouvre le marqueur "used html command" sous le message pour lire ou modifier ce texte, ou pour supprimer l'artefact, ce qui le retire aussi de la mémoire du narrateur. Si la création de l'artefact échoue, le marqueur en indique la raison.
 
@@ -61,7 +61,7 @@ Le narrateur ne voit pas le HTML de l'artefact. Aux tours suivants, le narrateur
 
 ## Laisser les personnages lancer un combat
 
-Avant de commencer : installe **Combat** depuis **Agents → Agent Organizer**, ajoute l'agent **Combat** à ce chat et active la commande **Combat**.
+Avant de commencer : installe **Combat** depuis **Agents → Agent organizer**, ajoute l'agent **Combat** à ce chat et active la commande **Combat**.
 
 Un personnage peut alors lancer un combat avec `[combat]` quand la scène tourne à l'affrontement. L'agent Combat commence alors à suivre une rencontre à partir de la scène actuelle. Quand cette commande est activée, l'agent Combat ne s'exécute pas à chaque réponse. Il ne s'exécute qu'après une commande `[combat]` ou pendant une rencontre déjà en cours.
 
@@ -87,6 +87,7 @@ Les agents peuvent aussi lire les murmures :
 - Dans un salon multijoueur hébergé, les agents et l'ordre de réponse **Intelligent** ne reçoivent aucun murmure.
 - Relationship Tracker et Memory Nag lisent eux-mêmes le chat et ne voient pas les murmures.
 
+<a id="hide-a-truth-behind-a-phrase"></a>
 ## Cacher une vérité derrière une formule
 
 Active **Masks** pour qu'un personnage ou le narrateur puisse te cacher quelque chose, par exemple l'identité d'un inconnu ou le contenu d'une boîte, tout en fixant la vérité à l'avance. La commande est `[mask: show="a man in a green sweater" truth="Joe Smith"]`. Tu lis seulement la formule, au fil de la phrase. Les réponses suivantes reçoivent la formule et la vérité, donc l'histoire reste cohérente. Les masques fonctionnent dans les chats solo et dans les deux types de chat de groupe.
@@ -112,9 +113,9 @@ Pour lire, modifier ou retirer un masque, même avec **Hidden** :
 
 Tu peux écrire un masque dans ton propre message, ou quand tu modifies n'importe quel message. Quand tu modifies un message qui contient un masque, garde sa formule dans le texte. Si tu la supprimes ou la reformules, le masque disparaît aussi.
 
-> **Remarque :** La vérité peut quand même te parvenir par d'autres voies. Un personnage peut la laisser échapper dans une réponse. Les agents qui lisent les murmures, comme les trackers et Lorebook Keeper, lisent aussi les masques, et ce qu'ils écrivent peut trahir la vérité. [Peek Prompt](../chats/peek-prompt.md) affiche tout le prompt, avec chaque vérité.
+> **Remarque :** La vérité peut quand même te parvenir par d'autres voies. Un personnage peut la laisser échapper dans une réponse. Les agents qui lisent les murmures, comme les trackers et Lorebook Keeper, lisent aussi les masques, et ce qu'ils écrivent peut trahir la vérité. [Peek prompt](../chats/peek-prompt.md) affiche tout le prompt, avec chaque vérité.
 
-Les résumés du chat et [Advanced Memory Recall](../agents/advanced-memory.md) lisent seulement la formule. Dans un salon multijoueur hébergé, les invités et les agents reçoivent eux aussi seulement la formule.
+Les résumés du chat et [Advanced memory recall](../agents/advanced-memory.md) lisent seulement la formule. Dans un salon multijoueur hébergé, les invités et les agents reçoivent eux aussi seulement la formule.
 
 ## Notes dans un groupe Merged
 
@@ -144,7 +145,7 @@ Tu peux aussi garder une note sur un message :
 
 Avant de commencer : ajoute l'agent Illustrator au chat et choisis une connexion vidéo sous **Vidéos de scène** dans Illustrator.
 
-Active **Clips vidéo** pour permettre aux personnages de demander un court clip d'un moment clé avec `[video: subject="the moment" motion="what moves and how the camera moves" characters="names"]`. Le modèle reçoit pour consigne de le préférer à `[illustrate]` quand le mouvement est au cœur du moment. Le clip part de l'image choisie dans le réglage **Première image** d'Illustrator (une nouvelle image d'Illustrator, l'avatar ou le sprite du personnage, ou aucune). Le clip se lit dans la réponse une fois prêt. Les personnages ne peuvent demander un clip que lorsque **Intervalle de génération vidéo** le permet, et chaque clip compte dans **Vidéos par réponse** (**Paramètres → Images et vidéo → Génération vidéo**).
+Active **Clips vidéo** pour permettre aux personnages de demander un court clip d'un moment clé avec `[video: subject="the moment" motion="what moves and how the camera moves" characters="names"]`. Le modèle reçoit pour consigne de le préférer à `[illustrate]` quand le mouvement est au cœur du moment. Le clip part de l'image choisie dans le réglage **Première image** d'Illustrator (une nouvelle image d'Illustrator, l'avatar ou le sprite du personnage, ou aucune). Le clip se lit dans la réponse une fois prêt. Les personnages ne peuvent demander un clip que lorsque **Intervalle de génération vidéo** le permet, et chaque clip compte dans **Vidéos max par réponse** (**Paramètres → Images et vidéo → Génération vidéo**).
 
 <a id="character-interruptions"></a>
 

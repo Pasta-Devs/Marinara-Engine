@@ -1,11 +1,11 @@
-# Własne motywy CSS (Theme Library)
+# Własne motywy CSS (Theme library)
 
-Własny motyw CSS zmienia wygląd całej aplikacji Marinara Engine. W sekcji **Theme Library** (biblioteka motywów) możesz tworzyć, importować, eksportować i przełączać motywy. Ten przewodnik wymienia też zmienne i klasy CSS, z których może korzystać motyw, i wyjaśnia, jak motywy współpracują z Card CSS. Aby szybko zmienić wygląd bez CSS, zobacz [Styl widgetów czatu](appearance-settings.md#chat-widget-style).
+Własny motyw CSS zmienia wygląd całej aplikacji Marinara Engine. W sekcji **Theme library** (biblioteka motywów) możesz tworzyć, importować, eksportować i przełączać motywy. Ten przewodnik wymienia też zmienne i klasy CSS, z których może korzystać motyw, i wyjaśnia, jak motywy współpracują z Card CSS. Aby szybko zmienić wygląd bez CSS, zobacz [Styl widgetów czatu](appearance-settings.md#chat-widget-style).
 
 Zanim zaczniesz: jeśli otwierasz aplikację Marinara Engine z innego urządzenia, na przykład z telefonu, serwer potrzebuje sekretu administratora, zanim będzie można tworzyć, edytować, importować lub usuwać motywy. Przełączenie na już zainstalowany motyw nie wymaga sekretu. Na komputerze, na którym działa serwer, sekret nie jest potrzebny.
 
 1. Na serwerze ustaw `ADMIN_SECRET` w pliku `.env`.
-2. W aplikacji otwórz **Settings → Advanced → Admin Access** (ustawienia, zaawansowane, dostęp administracyjny) i wpisz tę samą wartość.
+2. W aplikacji otwórz **Settings → Advanced → Server & updates → Admin access** (ustawienia, zaawansowane, serwer i aktualizacje, dostęp administracyjny) i wpisz tę samą wartość.
 
 Zobacz dokument [Konfiguracja serwera](../CONFIGURATION.md) oraz przewodnik [Dostęp zdalny](../REMOTE_ACCESS.md). Aby przełączyć się na motyw, który ktoś ci przekazał, przejdź do sekcji [Włączanie motywu](#activating-a-theme).
 
@@ -13,17 +13,17 @@ Zobacz dokument [Konfiguracja serwera](../CONFIGURATION.md) oraz przewodnik [Dos
 
 CSS, czyli Cascading Style Sheets, to kod, który ustala kolory, obramowania i odstępy. Motyw to blok kodu CSS, który może zmienić tło strony, kolor akcentu, karty, obramowania, tekst i sporo więcej.
 
-Motywy są przechowywane w sekcji **Theme Library** na twoim serwerze Marinara, więc synchronizują się z każdym urządzeniem połączonym z tym samym serwerem. Aktywny może być tylko jeden motyw naraz, a w bibliotece możesz trzymać dowolnie wiele motywów.
+Motywy są przechowywane w sekcji **Theme library** na twoim serwerze Marinara, więc synchronizują się z każdym urządzeniem połączonym z tym samym serwerem. Aktywny może być tylko jeden motyw naraz, a w bibliotece możesz trzymać dowolnie wiele motywów.
 
-## Gdzie znaleźć sekcję Theme Library
+## Gdzie znaleźć sekcję Theme library
 
 1. Otwórz **Settings** (Ustawienia).
-2. Przejdź do zakładki **Addons** (dodatki).
-3. Znajdź sekcję **Theme Library**.
+2. Przejdź do zakładki **Appearance** (wygląd).
+3. Znajdź sekcję **Theme library**.
 
 ## Tworzenie motywu
 
-1. W sekcji **Theme Library** kliknij przycisk **Create Theme** (utworzenie motywu).
+1. W sekcji **Theme library** kliknij przycisk **Create theme** (utworzenie motywu).
 2. Wpisz nazwę w polu nazwy (widać w nim tekst "Theme name...").
 3. Wpisz lub wklej kod CSS w dużym polu tekstowym.
 4. Zostaw przełącznik **Preview** (podgląd) włączony, żeby widzieć zmiany na żywo podczas pisania. Wyłącz go, aby zatrzymać podgląd na żywo.
@@ -31,13 +31,13 @@ Motywy są przechowywane w sekcji **Theme Library** na twoim serwerze Marinara, 
 
 Nowy motyw powstaje z szablonu, który wypisuje najczęściej używane zmienne jako zakomentowane przykłady. Usuń znaki komentarza i wpisz własne wartości. Zupełnie nowy motyw zostaje włączony od razu po zapisaniu, a na ekranie pojawia się komunikat: Theme "My Theme" saved and activated.
 
-Aby zmienić motyw później, znajdź go na liście **Installed Themes** (zainstalowane motywy), kliknij ikonę kodu (jej podpowiedź brzmi **Edit theme CSS**), wprowadź zmiany i kliknij przycisk **Save**. Edycja nie zmienia tego, który motyw jest aktywny.
+Aby zmienić motyw później, znajdź go na liście **Installed themes** (zainstalowane motywy), kliknij ikonę kodu (jej podpowiedź brzmi **Edit theme CSS**), wprowadź zmiany i kliknij przycisk **Save**. Edycja nie zmienia tego, który motyw jest aktywny.
 
 ## Importowanie i eksportowanie motywów
 
 Aby zaimportować motyw:
 
-1. Kliknij przycisk **Import File** (import pliku) w sekcji **Theme Library**.
+1. Kliknij przycisk **Import file** (import pliku) w sekcji **Theme library**.
 2. Wybierz plik `.css` albo `.json`.
 3. Przeczytaj komunikat. Podaje on, ile motywów zostało zaimportowanych, pominiętych lub odrzuconych.
 
@@ -49,19 +49,19 @@ Plik `.css` staje się jednym motywem, a jego nazwa pochodzi od nazwy pliku. Pli
 
 Zaimportowane motywy nie włączają się same. Motyw o tej samej nazwie i z tym samym kodem CSS co motyw, który już jest na serwerze, zostaje pominięty.
 
-Aby wyeksportować motyw, kliknij ikonę wysyłania (jej podpowiedź brzmi **Export theme**) w jego wierszu na liście **Installed Themes**. Marinara pobiera plik `.json`, który da się zaimportować w innym miejscu.
+Aby wyeksportować motyw, kliknij ikonę wysyłania (jej podpowiedź brzmi **Export theme**) w jego wierszu na liście **Installed themes**. Marinara pobiera plik `.json`, który da się zaimportować w innym miejscu.
 
 <a id="activating-a-theme"></a>
 ## Włączanie motywu
 
-Lista **Installed Themes** pokazuje wszystkie motywy, a na samej górze znajduje się pozycja **Default Theme** (motyw domyślny).
+Lista **Installed themes** pokazuje wszystkie motywy, a na samej górze znajduje się pozycja **Default theme** (motyw domyślny).
 
 1. Kliknij nazwę motywu, aby go włączyć. Aktywny motyw jest oznaczony haczykiem.
-2. Kliknij **Default Theme**, aby wyłączyć własne motywy i wrócić do wbudowanego wyglądu.
+2. Kliknij **Default theme**, aby wyłączyć własne motywy i wrócić do wbudowanego wyglądu.
 
-Przycisk **Reset Appearance** (przywrócenie wyglądu) na górze sekcji **App Style** (styl aplikacji) w **Settings → Appearance** (ustawienia, wygląd) także wyłącza aktywny motyw.
+Przycisk **Reset appearance** (przywrócenie wyglądu) na górze sekcji **App style** (styl aplikacji) w **Settings → Appearance** (ustawienia, wygląd) także wyłącza aktywny motyw.
 
-Aby usunąć motyw, kliknij ikonę kosza (jej podpowiedź brzmi **Remove theme**) i potwierdź w oknie **Delete Theme** (usunięcie motywu). To trwale kasuje kod CSS motywu z serwera.
+Aby usunąć motyw, kliknij ikonę kosza (jej podpowiedź brzmi **Remove theme**) i potwierdź w oknie **Delete theme** (usunięcie motywu). To trwale kasuje kod CSS motywu z serwera.
 
 Jeśli to nie zadziałało: gdy aplikacja wygląda źle, sprawdź zarówno aktywny motyw, jak i Card CSS w czacie. Zobacz [Motywy i Card CSS](#themes-and-card-css).
 
@@ -90,7 +90,7 @@ Nazwa motywu może mieć do 200 znaków. Kod CSS może zajmować do 256 KiB, lic
 
 Ta sekcja i kolejne to materiał referencyjny dla autorów motywów.
 
-Edytor motywu ma rozwijaną sekcję **CSS Variable Reference**. Kliknij ją, aby zobaczyć najbardziej przydatne zmienne, które można nadpisać. Motyw zmienia wygląd aplikacji, ustawiając te zmienne w bloku `:root`. Wykaz wymienia następujące zmienne:
+Edytor motywu ma rozwijaną sekcję **CSS variable reference**. Kliknij ją, aby zobaczyć najbardziej przydatne zmienne, które można nadpisać. Motyw zmienia wygląd aplikacji, ustawiając te zmienne w bloku `:root`. Wykaz wymienia następujące zmienne:
 
 | Zmienna | Za co odpowiada |
 | --- | --- |
@@ -122,7 +122,7 @@ Niektóre zmienne ustalają kolory większej liczby elementów, niż sugerują i
 | Karty, ramki wewnątrz edytorów oraz panele i przyciski kontrolek czatu | `--card` |
 | Menu: menu kontekstowe, listy i selektory, menu pola czatu i asystentki Professor Mari, okna wyskakujące, podpowiedzi i dymki pomocy | `--mari-menu-bg`. Gdy nie jest ustawiona, używa `--mari-window-bg`, a w dalszej kolejności `--card` (zobacz [Stylowanie menu](#styling-menus)) |
 | Przyciski odbierania i odrzucania rozmowy przychodzącej oraz kilka innych małych przycisków leżących nad czymś innym | `--popover` |
-| Chat Settings i pozostałe okna czatu | `--mari-window-bg`. Gdy nie jest ustawiona, używa własnego koloru stylu widgetów czatu (style **Prof. Mari** i **Dottore** ustawiają własny), a w dalszej kolejności `--card`. Przy tych stylach samo `--card` nie zmienia koloru okien; ustaw `--mari-window-bg` (zobacz [Styl okien i rozwijanych sekcji czatu](#styling-chat-windows-and-drawers)) |
+| Chat settings i pozostałe okna czatu | `--mari-window-bg`. Gdy nie jest ustawiona, używa własnego koloru stylu widgetów czatu (style **Prof. Mari** i **Dottore** ustawiają własny), a w dalszej kolejności `--card`. Przy tych stylach samo `--card` nie zmienia koloru okien; ustaw `--mari-window-bg` (zobacz [Styl okien i rozwijanych sekcji czatu](#styling-chat-windows-and-drawers)) |
 | Strona za wszystkim | `--background` |
 
 **W panelu Settings** zmienne `--background` i `--secondary` są obie ustawione na `--sidebar`, więc zmiana `--background` niczego tam nie daje. Karty sekcji w ustawieniach mają 55% nieprzezroczystości tego koloru, więc półprzezroczysty `--sidebar` sprawia, że karty są jeszcze bardziej przezroczyste: przy nieprzezroczystości 0,65 karty mają w efekcie około 0,36.
@@ -140,9 +140,9 @@ Niektóre zmienne ustalają kolory większej liczby elementów, niż sugerują i
 <a id="styling-chat-windows-and-drawers"></a>
 ## Styl okien i rozwijanych sekcji czatu
 
-Na komputerze **Chat Settings** (ustawienia czatu) otwiera się jako przesuwane okno. Jego rozwijane sekcje nazywają się po angielsku **drawers**. Sekcję można wydzielić do osobnego okna, a potem zminimalizować do małego, przesuwanego przycisku, nazywanego **bubble**.
+Na komputerze **Chat settings** (ustawienia czatu) otwiera się jako przesuwane okno. Jego rozwijane sekcje nazywają się po angielsku **drawers**. Sekcję można wydzielić do osobnego okna, a potem zminimalizować do małego, przesuwanego przycisku, nazywanego **bubble**.
 
-Takie okna i przyciski służą też innym narzędziom czatu, w tym **Game controls** (sterowanie grą), **Session** (sesja), **Volume** (głośność), **Game Assets** (zasoby gry), powiązanym czatom i kontrolkom pakietów. Na telefonie większość okien otwiera się jako panele na całą szerokość; Echo Chamber pozostaje niewielkim oknem, które można przesuwać i którego rozmiar można zmieniać. Narzędzia wydzielone z Chat Settings znajdziesz w przesuwanym menu **Chat tools** (narzędzia czatu) z trzema kropkami; przyciski trackerów pozostają osobno.
+Takie okna i przyciski służą też innym narzędziom czatu, w tym **Game controls** (sterowanie grą), **Session** (sesja), **Volume** (głośność), **Game assets** (zasoby gry), powiązanym czatom i kontrolkom pakietów. Na telefonie większość okien otwiera się jako panele na całą szerokość; Echo Chamber pozostaje niewielkim oknem, które można przesuwać i którego rozmiar można zmieniać. Narzędzia wydzielone z Chat settings znajdziesz w przesuwanym menu **Chat tools** (narzędzia czatu) z trzema kropkami; przyciski trackerów pozostają osobno.
 
 Poniższe klasy, atrybuty i zmienne pozwalają nadać tym elementom wspólny styl. Reguły własnego motywu nadpisują ustawienia domyślne bez `!important`.
 
@@ -154,7 +154,7 @@ Poniższe klasy, atrybuty i zmienne pozwalają nadać tym elementom wspólny sty
 | Pasek tytułu | `.mari-window__header` |
 | Tytuł z ikoną | `.mari-window__title-row` |
 | Tytuł | `.mari-window__title` |
-| Przyciski paska tytułu (**Reset View**, gwiazdka ulubionego układu, **Tracker Panel**, przypięcie, blokada, zamknięcie, **Put back**) | `.mari-window__controls` (każdy przycisk ma klasę `.mari-window__control`) |
+| Przyciski paska tytułu (**Reset view**, gwiazdka ulubionego układu, **Tracker panel**, przypięcie, blokada, zamknięcie, **Put back**) | `.mari-window__controls` (każdy przycisk ma klasę `.mari-window__control`) |
 | Zawartość okna | `.mari-window__body` |
 | Krawędzie i narożniki do zmiany rozmiaru | `.mari-window__resize-handle` |
 | Znacznik w narożniku widoczny, gdy wskaźnik lub fokus klawiatury znajduje się w oknie | `.mari-window__resize-grip` |
@@ -168,7 +168,7 @@ Poniższe klasy, atrybuty i zmienne pozwalają nadać tym elementom wspólny sty
 | Przycisk zminimalizowanego okna (bubble) | `.mari-window-bubble` |
 | Aktualne podsumowanie, które przycisk pokazuje zamiast ikony (baner World State) | `.mari-window-bubble__banner` |
 | Linia pomocnicza widoczna, gdy przeciągany przycisk wyrównuje się z innym | `.mari-window-snap-guide` |
-| Kropka widoczna podczas pracy agentów (przycisk **Chat Settings**, okno **Trackers**) | `.mari-agents-running-dot` |
+| Kropka widoczna podczas pracy agentów (przycisk **Chat settings**, okno **Trackers**) | `.mari-agents-running-dot` |
 
 ### Atrybuty danych
 
@@ -176,8 +176,8 @@ Poniższe klasy, atrybuty i zmienne pozwalają nadać tym elementom wspólny sty
 - `data-drawer` określa sekcję, na przykład `chat-name`. Niektóre nazwy zaczynają się od trybu czatu, jak `roleplay-agents` lub `conversation-agents`. Trackery korzystają z nazw `tracker-world`, `tracker-persona`, `tracker-characters`, `tracker-quests`, `tracker-inventory`, `tracker-custom` i `agent-activity`.
 - `data-presentation` ma wartość `"window"` w oknie na komputerze albo `"sheet"` w panelu na telefonie.
 - `data-pinned` i `data-locked` mają wartość `"true"`, gdy okno jest przypięte lub zablokowane.
-- `data-window-control` określa przycisk paska tytułu: `"pin"`, `"lock"`, `"close"` lub `"put-back"`. Włączony przycisk przypięcia lub blokady ma też `aria-pressed="true"`.
-- `data-chat-settings-control` oznacza dodatkowe przyciski paska tytułu **Chat Settings**: `"reset-view"`, `"favorite-layout"` i `"tracker-panel"`. Gwiazdka ulubionego układu ma `aria-pressed="true"` i wypełnioną ikonę, gdy bieżący układ odpowiada zapisanemu ulubionemu.
+- `data-window-control` określa przycisk paska tytułu: `"pop-out"`, `"pin"`, `"lock"`, `"close"` lub `"put-back"`. Włączony przycisk przypięcia lub blokady ma też `aria-pressed="true"`.
+- `data-chat-settings-control` oznacza dodatkowe przyciski paska tytułu **Chat settings**: `"reset-view"`, `"favorite-layout"` i `"tracker-panel"`. Gwiazdka ulubionego układu ma `aria-pressed="true"` i wypełnioną ikonę, gdy bieżący układ odpowiada zapisanemu ulubionemu.
 - `data-edge` ma wartość `"n"`, `"s"`, `"e"`, `"w"`, `"ne"`, `"nw"`, `"se"` lub `"sw"` na odpowiednim uchwycie zmiany rozmiaru.
 - Przycisk otwartej sekcji wewnątrz `.mari-drawer__header` ma `aria-expanded="true"`.
 - `data-drawer-control="pop-out"` oznacza przycisk wydzielenia sekcji do osobnego okna.
@@ -186,9 +186,9 @@ Poniższe klasy, atrybuty i zmienne pozwalają nadać tym elementom wspólny sty
 - `data-detached` ma wartość `"true"`, gdy sekcja jest pokazana w osobnym oknie; atrybut występuje na oknie i sekcji w jego wnętrzu. Okno wydzielonej sekcji ma nazwę `data-window="drawer:<window>:<drawer>"`, na przykład `data-window="drawer:chat-settings:chat-name"`, a `data-drawer-host` określa okno, z którego pochodzi sekcja.
 - `data-dragging` ma wartość `"true"` na sekcji podczas przeciągania jej tytułu, a `data-drop-target` ma wartość `"true"` na oknie, nad którym trzymasz wydzieloną sekcję gotową do włożenia z powrotem.
 - Przycisk zminimalizowanego okna ma jego `data-window` i `data-minimized="true"`, na przykład `.mari-window-bubble[data-window="control:volume"]`. Okna kontrolek mają nazwy `control:game`, `control:session`, `control:volume`, `control:assets`, `control:connected-chat`, `control:package:<package>` i `control:beholder:<package>`. Podczas przeciągania przycisku `data-dragging` ma na nim wartość `"true"`. Przycisk, który zamiast ikony pokazuje aktualne podsumowanie, na przykład zminimalizowany tracker World State, ma `data-banner="true"` i rozszerza się do szerokości tego podsumowania.
-- Zablokowany przycisk, także przycisk **Chat Settings**, ma `data-locked="true"`. Nadal otwiera swoje okno, ale nie da się go przesunąć, dopóki okno jest zablokowane. Użyj `.mari-window-bubble[data-locked="true"]`, aby wyróżnić takie przyciski.
-- Na telefonie okna mają `data-presentation="sheet"`. Ten sam atrybut mają ich nieco większe przyciski. Przycisk **Tracker Panel** to `.mari-window-bubble[data-tracker-panel-toggle="bubble"]`.
-- Przycisk **Chat Settings** także jest przyciskiem okna: `.mari-window-bubble[data-chat-settings-button]`. Ma `data-open="true"`, gdy **Chat Settings** jest otwarte.
+- Zablokowany przycisk, także przycisk **Chat settings**, ma `data-locked="true"`. Nadal otwiera swoje okno, ale nie da się go przesunąć, dopóki okno jest zablokowane. Użyj `.mari-window-bubble[data-locked="true"]`, aby wyróżnić takie przyciski.
+- Na telefonie okna mają `data-presentation="sheet"`. Ten sam atrybut mają ich nieco większe przyciski. Przycisk **Tracker panel** to `.mari-window-bubble[data-tracker-panel-toggle="bubble"]`.
+- Przycisk **Chat settings** także jest przyciskiem okna: `.mari-window-bubble[data-chat-settings-button]`. Ma `data-open="true"`, gdy **Chat settings** jest otwarte. Gdy włączone jest **Chat settings in the top bar** (ustawienia czatu na górnym pasku), telefon pokazuje go zamiast tego jako przycisk górnego paska, który ma te same dwa atrybuty, ale nie ma tej klasy.
 - Wydzielona sekcja zmniejsza się do przycisku z `data-drawer-host` (oknem, z którego pochodzi). Przycisk **Put back** (włożenie z powrotem) w jej oknie to `[data-window-control="put-back"]`.
 
 ### Zmienne
@@ -262,7 +262,7 @@ Gdy w **Settings → Appearance** włączony jest **Tint menus with the accent c
 - Przy włączonym **Use widget colors in chat** menu czatu przyjmują kolory stylu widgetów czatu, jeśli motyw nie ustawia żadnej z tych dwóch zmiennych. Zmienne `--mari-chat-*` ustalają kolory wiadomości i pól wpisywania, a nie menu.
 - Tam, gdzie efekty są ograniczone, nie ma rozmycia, więc półprzezroczyste tło menu leży na nieprzezroczystym kolorze strony.
 - Wiersz pod wskaźnikiem dostaje delikatny odcień koloru tekstu menu, więc pasuje do każdego tła menu. `--accent` go nie zmienia.
-- Tło ustawione dla **Menus and pop-ups** (menu i wyskakujące okna) w **UI Editor** (edytor interfejsu) zastępuje całe tło menu, także tło wspomnianych wyżej nieprzezroczystych menu i podbarwienie akcentem. Ustawiony tam półprzezroczysty kolor sprawia, że **Model for this chat** też staje się półprzezroczysty.
+- Tło ustawione dla **Menus and pop-ups** (menu i wyskakujące okna) w **UI editor** (edytor interfejsu) zastępuje całe tło menu, także tło wspomnianych wyżej nieprzezroczystych menu i podbarwienie akcentem. Ustawiony tam półprzezroczysty kolor sprawia, że **Model for this chat** też staje się półprzezroczysty.
 - Na telefonie wiele menu otwiera się jako panel wysuwany od dołu ekranu. Używają tych samych zmiennych, z tą różnicą, że taki panel ma własne zaokrąglenie u góry. Na urządzeniach iPhone i iPad większość takich paneli nie ma rozmycia, więc półprzezroczyste tło menu leży tam również na nieprzezroczystym kolorze strony.
 
 ## Stylowanie pływających paneli
@@ -304,7 +304,7 @@ Trzy przełączniki **Use widget … in chat** pozwalają też własnemu motywow
 | Wiadomości Conversation (tylko czcionka i kolory) | `.mari-chat-style-conversation` |
 | Tekst wiadomości Conversation bez obramowania | `.mari-chat-style-text` |
 | Kontrolki czatu, w tym Calls i kontrolki grup Conversation | `.mari-chat-style-control` |
-| Przyciski historii: **Load More**, **Show older**, **Show newer** (pokaż nowsze), **Latest** (najnowsze) oraz **Older** (starsze), **All** (wszystkie) i **Show more older logs** (pokaż więcej starszych dzienników) w dziennikach Game. Mają też `.mari-chat-style-control` | `.mari-chat-history-pager` |
+| Przyciski historii: **Load more**, **Show older**, **Show newer** (pokaż nowsze), **Latest** (najnowsze) oraz **Older** (starsze), **All** (wszystkie) i **Show more older logs** (pokaż więcej starszych dzienników) w dziennikach Game. Mają też `.mari-chat-style-control` | `.mari-chat-history-pager` |
 | Wiadomość złożona z HTML, na przykład ostylowany blok od agenta. Ustawione w niej kolory tekstu zostają zachowane przy włączonym **Use widget colors in chat** | `.mari-html-content` |
 
 | Zmienna | Co zmienia |
@@ -332,13 +332,13 @@ Na przykład przy włączonych **Use widget font in chat** i **Use widget colors
 
 Nieustawione zmienne korzystają z ustawień widgetów i presetu. Aby te zmienne działały przez wbudowane style, odpowiedni przełącznik musi być włączony. Wiadomości Conversation zachowują swój kształt nawet przy włączonym **Use widget shape in chat**. Własne motywy mogą też bezpośrednio odwoływać się do klas; ozdobne przycinanie nie powinno obejmować obrysów fokusu, menu ani treści wiadomości.
 
-Dymki w trybie Conversation mają domyślną maksymalną szerokość `32rem`. Aby ją zmienić, ustaw `--mari-conversation-bubble-max-width`, niezależnie od przełączników **Use widget … in chat**, na przykład `:root { --mari-conversation-bubble-max-width: 100%; }`. Na komputerze włączona opcja **Custom bubble width** (własna szerokość dymków) w **Settings → Appearance → Conversation Presentation** ma pierwszeństwo.
+Dymki w trybie Conversation mają domyślną maksymalną szerokość `32rem`. Aby ją zmienić, ustaw `--mari-conversation-bubble-max-width`, niezależnie od przełączników **Use widget … in chat**, na przykład `:root { --mari-conversation-bubble-max-width: 100%; }`. Na komputerze włączona opcja **Custom bubble width** (własna szerokość dymków) w **Settings → Appearance → Conversation presentation** ma pierwszeństwo.
 
 Na telefonach menu z trzema kropkami rozwija się w okrągłe przyciski. Jego przycisk otwierający to `[data-chat-tools-menu-button]`, rozwinięta kolumna to `[data-chat-tools-menu]`, a każda pozycja listy ma `data-chat-tools-menu-item` ustawione na identyfikator swojego okna. Przyciski narzędzi używają `.mari-window-bubble.mari-chat-tools-button` i `data-chat-tools-menu-tool` z tym samym identyfikatorem. Kolumna nie ma ramki okna; jej przyciski korzystają z kolorów widgetów i ustawionego rozmiaru przycisków, niezależnie od trzech przełączników dla reszty czatu, a przy tym zachowują okrągły kształt.
 
 ## Stylowanie arkuszy postaci
 
-Arkusz postaci zestawu zasad wygląda tak samo w trybie Roleplay i w trybie Game Mode. Poniższe klasy i atrybuty danych pozwalają motywowi nadać mu styl.
+Arkusz postaci zestawu zasad wygląda tak samo w trybie Roleplay i w trybie Game mode. Poniższe klasy i atrybuty danych pozwalają motywowi nadać mu styl.
 
 | Część | Klasa | Atrybuty danych |
 | --- | --- | --- |

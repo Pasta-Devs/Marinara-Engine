@@ -19,13 +19,15 @@
 3. 点击你要用的服务。你可以在 **Search providers**(搜索服务商) 中输入名称，也可以点选 **Text**(文本)、**Image**(图像)、**Video**(视频)、**Voice**(声音)、**Decision**(判定) 或 **Music**(音乐) 按类型筛选。每张卡片会列出服务提供的类型。
 4. 点击 **API key**(API 密钥)，粘贴密钥。点击眼睛按钮，确认密钥粘贴完整。
 5. 点击 **Connect**(连接)。Marinara 会测试这个密钥。测试通过时，会显示 **Connected** 和找到的模型数量。
-6. 在 **Found in … — use it for:** 下，每行是一项工作，例如 **Main** 或 **Images**。勾选要使用 Marinara 找到的模型的工作。服务没有模型列表时，在该行输入模型 ID。点击 **Done**；如果只想保留账号、暂不分配工作，则点击 **Skip**(跳过)。
-7. 接下来怎样，取决于你是否已经有 Main 模型。Main 是写聊天回复的那项工作。
-   - **还没有 Main 模型，或者你是从新聊天里打开 Add 的：** 窗口会列出这个服务的模型。**Recommended**(推荐) 模型排在最上面。点击一个模型即可添加，也可以在 **Search or enter model ID…**(搜索或输入模型 ID…) 里输入名称。不知道选哪个，就选一个 **Recommended** 的，之后随时可以改。让 **Make … my Main model**(把……设为我的主模型) 保持勾选，只有在你还没有 Main 模型时才会显示这一项。如果你是从新聊天里打开 Add、并且已经有 Main 模型，就会改为显示 **Set … as Main**(把……设为主模型) 按钮。然后点击 **Done**(完成)；如果是从新聊天进来的，就点 **Start chatting**(开始聊天)。
-   - **从工作的选择器打开了 Add：**窗口关闭，Marinara 会返回该项工作，新模型会出现在列表中。
-   - **已经有 Main 模型：** 窗口会关闭，并弹出一条消息，说明账号已添加以及它的模型数量。想添加更多模型，点击账号上的 **⋯**，选择 **Add model**(添加模型)。
+6. 在 **Found in … — use it for:** 下，每行是一项工作，例如 **Main** 或 **Images**。勾选要使用 Marinara 找到的模型的工作。服务没有模型列表时，在该行输入模型 ID。点击 **Done**(完成)；如果只想保留账号、暂不分配工作，则点击 **Skip**(跳过)。
+7. 窗口会关闭，并弹出一条消息，说明这个账号现在负责哪些工作；如果点的是 **Skip**，则说明它有多少个模型。想添加更多模型，点击账号上的 **⋯**，选择 **Add model**(添加模型)。
 
-面板里会出现你的账号。第 5 步显示 **Connected**，就已经说明密钥可用。如果新模型就是你的 Main 模型，开一个聊天发条消息：收到回复就说明一切正常。如果你原本就有 Main 模型，新聊天仍然用原来那个。要用新账号，先给它添加一个模型（**⋯** → **Add model**），再把这个模型选给某个聊天或某项工作（见[为每项工作选择模型](#choosing-the-model-for-each-job)）。
+从下面这些地方打开 Add 时，第 6 步会有所不同：
+
+- **新聊天：** 窗口会列出这个服务的模型。**Recommended**(推荐) 模型排在最上面。点击一个模型即可添加，也可以在 **Search or enter model ID…**(搜索或输入模型 ID…) 里输入名称。不知道选哪个，就选一个 **Recommended** 的，之后随时可以改。让 **Make … my Main model**(把……设为我的主模型) 保持勾选：Main 是写聊天回复的那项工作。如果已经有 Main 模型，就会改为显示 **Set … as Main**(把……设为主模型) 按钮。然后点击 **Start chatting**(开始聊天)。
+- **工作的选择器：** 窗口会显示同一个列表。添加一个模型，再点击 **Done**。从此这项工作就使用它。对于 **Decision** 和 **Voice**，先点击 **Test decision**(测试判定) 或 **Test voice**(测试声音)。测试通过后才会出现 **Done**。
+
+面板里会出现你的账号。第 5 步显示 **Connected**，就已经说明密钥可用。如果新模型就是你的 Main 模型，开一个聊天发条消息：收到回复就说明一切正常。如果你原本就有 Main 模型，而且在第 6 步没有勾选 **Main**，新聊天仍然用原来那个。要用新账号，先给它添加一个模型（**⋯** → **Add model**），再把这个模型选给某个聊天或某项工作（见[为每项工作选择模型](#choosing-the-model-for-each-job)）。
 
 如果没有成功：
 
@@ -35,7 +37,7 @@
 
 ### 可选的账号字段
 
-填密钥的那一步还会显示下面这些字段。用不上就留空。
+填密钥的那一步还有下面这些字段，大多在 **More options**(更多选项) 下面。用不上就留空。
 
 - **Name (optional)**(名称，可选)：面板里显示的名称。留空就用服务的名字。同一个服务的第二个账号，名字后面会带上密钥的最后 4 个字符，比如 `OpenAI · …a1b2`。
 - **Address**(地址)：Marinara 发送请求的地址。留空时，Marinara 用服务自己的地址。只有使用代理、网关或你自己运行的服务器时才需要填写。在你电脑上登录的服务不显示这一项。对于使用 OpenAI 聊天格式的服务，填写以 `/chat/completions` 结尾的完整地址也可以。Marinara 会用它前面的部分发送每个请求。
@@ -48,7 +50,7 @@
 
 ### 添加音乐与音效账号
 
-**Music & Sound Effects**(音乐与音效) 账号为 Game Mode(游戏模式)、Roleplay(角色扮演) 的 **Sound Cues**(音效提示) 以及 Gacha Forge 这类智能体创作音乐和音效。它和朗读消息的语音账号是分开的。
+**Music & sound effects**(音乐与音效) 账号为 Game mode(游戏模式)、Roleplay(角色扮演) 的 **Sound cues**(音效提示) 以及 Gacha Forge 这类智能体创作音乐和音效。它和朗读消息的语音账号是分开的。
 
 1. 在 **Add account** 里点击 **Music**。列表会显示 **ElevenLabs**、**SunoAPI** 和 **Own music server**(自有音乐服务器)。
 2. 点击你的服务。
@@ -56,7 +58,7 @@
 4. 点击 **Connect**。Marinara 会保存账号，但不测试密钥。音效已开启。**ElevenLabs** 和 **Own music server** 的音乐也已开启。SunoAPI 的音乐保持关闭，要等你在下一步填好它的回调 URL。选 **ElevenLabs** 时，窗口会关闭，账号就可以用了。
 5. 选 **SunoAPI** 或 **Own music server** 时，会打开这个账号的模型编辑器。SunoAPI 要填写 **SunoAPI music callback URL**(SunoAPI 音乐回调 URL)，并开启 **Music generation**(音乐生成)。你自己的服务器要选择 **Generation API format**(生成 API 格式)，并填写端点路径。然后保存。
 
-你的第一个 Music & Sound Effects 账号会成为默认账号，Game 设置里的 **Use the default Music & Sound Effects account**(使用默认的音乐与音效账号) 用的就是它。要检查密钥，用 **Edit model**(编辑模型) 打开这个账号的模型，点击 **Generate test music**(生成测试音乐)。每条测试曲目都可能在服务商那里产生费用。各个服务的详细信息见[音乐与音效](providers-reference.md#music--sound-effects)。
+你的第一个 Music & sound effects 账号会成为默认账号，Game 设置里的 **Use the default music & sound effects account**(使用默认的音乐与音效账号) 用的就是它。要检查密钥，用 **Edit model**(编辑模型) 打开这个账号的模型，点击 **Generate test music**(生成测试音乐)。每条测试曲目都可能在服务商那里产生费用。各个服务的详细信息见[音乐与音效](providers-reference.md#music--sound-effects)。
 
 ### 没有账号时开始聊天
 
@@ -74,10 +76,10 @@
 
 **Accounts** 选项卡顶部有这些控件：
 
-- **Add**：打开 **Add account**；**Import / Export**(导入 / 导出)：打开 **Import / Export Connections**(导入 / 导出连接)。见[导出和导入](organizing-connections.md#export-and-import)。
+- **Add**：打开 **Add account**；**Import / Export**(导入 / 导出)：打开 **Import / Export connections**(导入 / 导出连接)。见[导出和导入](organizing-connections.md#export-and-import)。
 - **Search N models**(搜索 N 个模型) 搜索框，边输入边筛选列表。
 - 搜索框旁边的 **Sort accounts**(账号排序)，以及 **More actions**(更多操作)（三个点），其中有 **Select models**(选择模型)、**Export all accounts**(导出全部账号)、折叠、分组和徽章设置。
-- **New Folder**(新建文件夹)。见[文件夹](organizing-connections.md#folders)。
+- **New folder**(新建文件夹)。见[文件夹](organizing-connections.md#folders)。
 
 **account**(账号) 是为某个服务保存的一个密钥、一次登录或一个地址。同一个服务用了两个密钥，就是两个账号。**model**(模型) 是从某个账号里保存下来的一个 AI 模型。每个保存的模型都有自己的设置。
 
@@ -98,7 +100,7 @@
 
 除了 Main、Agents 和媒体工作，页面上还有 **Image reading**(读图) 和 **Schedules**(日程)。**Schedules** 是编写角色日程的模型（见[日程](../conversation/schedules.md)）；没选模型时，它先跟随聊天的模型，再跟随 Main。每项工作在页面上只出现一次。点击 **Accounts** 选项卡可以回到列表。
 
-要更改某项工作的模型，点击它那一行或它的按钮。除了三行以外，都会打开这项工作的 **Model for**(用于……的模型) 窗口。**Decision**(判定) 和 **Embeddings**(嵌入) 会打开它们自己的控件（见 [Decision 模型](decision-models.md)和[支持的 AI 服务商](providers-reference.md#embeddings)）。**Dictation**(语音识别) 打开语音设置。**Voice**、**Dictation** 和 **Image reading**(读图) 的行也各有一个齿轮，可打开各自的设置窗口；**Image reading** 的设置窗口包含 Marinara 发给模型的指令（见[图像描述](../prompts/generation-parameters.md#what-the-reading-model-is-asked)）。选择 **Voice** 模型后就会启用语音合成。
+要更改某项工作的模型，点击它那一行或它的按钮。除了三行以外，都会打开这项工作的 **Model for**(用于……的模型) 窗口。**Decision**(判定) 和 **Embeddings**(嵌入) 会打开它们自己的控件（见 [Decision 模型](decision-models.md)和[支持的 AI 服务商](providers-reference.md#embeddings)）。**Dictation**(语音识别) 打开语音设置。**Main**、**Agents**、**Decision**、**Voice**、**Dictation** 和 **Image reading**(读图) 的行也各有一个滑块图标，可打开各自的设置窗口；**Image reading** 的设置窗口包含 Marinara 发给模型的指令（见[图像描述](../prompts/generation-parameters.md#what-the-reading-model-is-asked)）。选择 **Voice** 模型后就会启用语音合成。
 
 在 **Model for** 窗口里：
 
@@ -109,7 +111,7 @@
 
 ### 功能需要模型时
 
-缺了某类模型就没法工作的功能，会显示 **Needs an image model**(需要图像模型) 标签（也可能是视频、音频、判定或聊天模型）。这个标签会出现在 **Agents** 面板里的智能体卡片上、**Chat Settings**(聊天设置) 里、智能体编辑器里，以及图像和视频窗口里。点击旁边的 **Set up**(设置)，然后选一个模型，或者打开底部的 **More actions**，点击 **Add account**。这项工作有了模型，标签就会消失。
+缺了某类模型就没法工作的功能，会显示 **Needs an image model**(需要图像模型) 标签（也可能是视频、音频、判定或聊天模型）。这个标签会出现在 **Agents** 面板里的智能体卡片上、**Chat settings**(聊天设置) 里、智能体编辑器里，以及图像和视频窗口里。点击旁边的 **Set up**(设置)，然后选一个模型，或者打开底部的 **More actions**，点击 **Add account**。这项工作有了模型，标签就会消失。
 
 ## 测试账号
 
@@ -119,9 +121,9 @@
 
 ## 为单个聊天选择模型
 
-新聊天使用你的 **Main** 模型。要给某一个聊天换个模型，点击聊天输入框里的模型按钮（链接图标，上面标着当前模型），或者用 **Chat Settings → Connection**(聊天设置 → 连接) 里的 **Model**(模型) 字段。两者都会打开 **Model for this chat**(此聊天的模型)：
+新聊天使用你的 **Main** 模型。要给某一个聊天换个模型，点击聊天输入框里的模型按钮（链接图标，上面标着当前模型），或者用 **Chat settings → Connection**(聊天设置 → 连接) 里的 **Model**(模型) 字段。两者都会打开 **Model for this chat**(此聊天的模型)：
 
-- **Now** 显示聊天正在使用的模型。完整名称旁列出它负责的工作（如 **Main**），下方显示所属账号。打开某个账号或 **Starred** 时，**Now** 依然可见。在手机上，如果屏幕较矮、文字较大或键盘已打开，从 **Chat Settings** 打开的选择器会隐藏 **Now**，以便显示更多模型。列表中仍会标出当前模型。
+- **Now** 显示聊天正在使用的模型。完整名称旁列出它负责的工作（如 **Main**），下方显示所属账号。打开某个账号或 **Starred** 时，**Now** 依然可见。在手机上，如果屏幕较矮、文字较大或键盘已打开，从 **Chat settings** 打开的选择器会隐藏 **Now**，以便显示更多模型。列表中仍会标出当前模型。
 - **Starred** 列出加了星标的模型，**Recent**(最近) 列出你在这台设备上最近选过的模型。用 **Edit order**(编辑顺序) 调整 **Starred** 的顺序，见[星标模型](organizing-connections.md#starred-models)。
 - **Search models or paste an ID…**(搜索模型或粘贴 ID…) 会搜索所有账号。打开某个账号后，只在该账号里搜索。点击 **Search all accounts**(搜索所有账号) 可搜索其他账号。
 - 点击一个账号即可查看它的模型：最前面是 **Starred**，然后是 **Saved**(已保存，即你保存过、各有自己设置的模型)，最后是其余模型。列表较长时会先折叠起来，收在 **Browse all N models**(浏览全部 N 个模型) 后面。点击它即可显示所有模型。
@@ -130,7 +132,7 @@
 - 列表较长时，**Claude**、**GPT** 和 **DeepSeek** 这类按钮每次只显示一个模型系列。**All**(全部) 会重新显示所有模型。搜索框不受这些按钮影响。
 - 底部一行有 **Follow Main**、**Shuffle**(随机轮换) 和 **More actions**。**Follow Main** 会清除聊天自己的选择。聊天跟随 Main 时，该按钮显示为按下状态。**Shuffle** 从候选池中随机选一个模型。**More actions** 提供 **Add account**，以及 Connections 面板 **⋯** 菜单里的视图选项：**Show cost badges**(显示费用徽章)、**Prices, plan badges and balances**(价格、套餐徽章和余额)，以及在账号列表可见时提供 **Group by account** 和 **Group by folder**。在这里更改也会影响面板。
 
-选中的模型只改变这个聊天。选完之后的提示消息里有 **Make it my Main model**(设为我的主模型) 和 **Undo**(撤销)。想关闭这条提示，请打开 **Connections → Jobs**，点击 **Main** 的设置按钮，关掉 **Show model switch notice**(显示模型切换提示)。在 Game Mode 里，这个字段的标签是 **Game Master model**(游戏主持人模型)。
+选中的模型只改变这个聊天。选完之后的提示消息里有 **Make it my Main model**(设为我的主模型) 和 **Undo**(撤销)。想关闭这条提示，请打开 **Connections → Jobs**，点击 **Main** 的设置按钮，关掉 **Show model switch notice**(显示模型切换提示)。在 Game mode 里，这个字段的标签是 **Game Master model**(游戏主持人模型)。
 
 ## 常见错误
 

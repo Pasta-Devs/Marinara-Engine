@@ -6,7 +6,7 @@ criado por você, o conteúdo gerado no chat, os identificadores, os valores de 
 O inglês é o idioma canônico e também a alternativa usada em tempo de execução. Quando falta uma tradução da comunidade, a tela mostra o
 texto em inglês, e não a chave de tradução nem um controle vazio.
 
-O idioma da interface se escolhe na seção **Settings → General → App Behavior → Language** (Configurações). Uma instalação nova também pergunta uma vez, em uma tela própria antes do tour. A escolha muda
+O idioma da interface se escolhe na seção **Settings → General → App behavior → Language** (Configurações). Uma instalação nova também pergunta uma vez, em uma tela própria antes do tour. A escolha muda
 os controles e as explicações do Marinara, não os prompts enviados ao modelo, o conteúdo criado por você nem as mensagens do chat. Ao selecionar um idioma diferente do inglês, o pacote é baixado se necessário. **Refresh language pack** (atualizar o pacote de idioma) busca novas traduções. Os pacotes baixados ficam em `DATA_DIR/ui-packs` e funcionam offline. Se um download falhar, o idioma atual e o pacote instalado permanecem intactos. Os pacotes nunca são baixados automaticamente na inicialização ou atualização.
 
 ## Idiomas de interface com suporte
@@ -57,6 +57,7 @@ redação invalidaria todas as traduções.
 - Traduza apenas os valores. Não renomeie as chaves semânticas.
 - Preserve os marcadores de interpolação, como `{{name}}`, e as tags de texto formatado, como `<strong>`.
 - Mantenha as chaves de tradução em ordem alfabética.
+- Alguns idiomas têm mais formas de plural do que as chaves `_one` e `_other` do inglês. Adicione as que faltam como chaves extras, como `chats.count_few` e `chats.count_many` em polonês. Para uma forma que você omitir, aparece o texto de `_other`.
 - Mantenha os nomes de produto, como Marinara Engine, sem tradução, a menos que o projeto adote um nome oficial traduzido.
 - Acompanhe o sentido e o tom do arquivo `en.json`. Não acrescente comportamentos nem promessas que o texto em inglês não faz.
 - Confira se as etiquetas traduzidas cabem na tela do computador e do celular.
@@ -162,7 +163,7 @@ A busca das configurações, a omnibar e a Professor Mari leem os nomes das conf
 `packages/client/src/lib/settings-registry.ts`. Cada controle ali tem uma `labelKey` e uma `descriptionKey` ao lado
 do `label` e da `description` em inglês. Reutilize a chave existente do controle quando o texto em inglês for o mesmo; caso contrário,
 acrescente `settings.search.<id>.label` ou `.description` ao `en.json`, com o id do controle em camelCase (por exemplo,
-`settings.search.hideChatHelpButton.description`). `pnpm localization:check` falha quando um controle não tem
+`settings.search.musicPlayer.description`). `pnpm localization:check` falha quando um controle não tem
 chave, quando falta uma chave no `en.json` ou quando o inglês do registro não corresponde mais ao texto do `en.json`.
 
 ## Interfaces de Agentes que você baixa

@@ -58,6 +58,7 @@ Schon eine gewöhnliche Textkorrektur würde sonst sämtliche Übersetzungen ent
 - Übersetze ausschließlich die Werte. Benenne die sprechenden Schlüssel nicht um.
 - Erhalte Platzhalter wie `{{name}}` und Auszeichnungs-Tags wie `<strong>`.
 - Halte die Übersetzungsschlüssel alphabetisch sortiert.
+- Manche Sprachen haben mehr Pluralformen als die Schlüssel `_one` und `_other` im Englischen. Ergänze die fehlenden als zusätzliche Schlüssel, zum Beispiel `chats.count_few` und `chats.count_many` im Polnischen. Für eine Form, die du weglässt, erscheint der Text von `_other`.
 - Produktnamen wie Marinara Engine bleiben unverändert, solange das Projekt keinen offiziellen übersetzten Namen einführt.
 - Triff Bedeutung und Ton von `en.json`; ergänze kein Verhalten und keine Zusagen, die das englische Original nicht macht.
 - Prüfe, ob die übersetzten Beschriftungen am Desktop und auf dem Handy passen.
@@ -167,7 +168,7 @@ Die Einstellungssuche, die Omnibar und Professor Mari lesen die Namen der Einste
 `packages/client/src/lib/settings-registry.ts`. Jedes Bedienelement dort trägt neben seinem englischen `label` und seiner
 `description` einen `labelKey` und einen `descriptionKey`. Verwende den vorhandenen Schlüssel des Bedienelements weiter, wenn
 sein englischer Text gleich ist; andernfalls ergänze `settings.search.<id>.label` oder `.description` in `en.json`, mit der
-ID des Bedienelements in camelCase (zum Beispiel `settings.search.hideChatHelpButton.description`). `pnpm localization:check`
+ID des Bedienelements in camelCase (zum Beispiel `settings.search.musicPlayer.description`). `pnpm localization:check`
 schlägt fehl, wenn ein Bedienelement keinen Schlüssel hat, wenn ein Schlüssel in `en.json` fehlt oder wenn das Englisch der
 Registry nicht mehr mit dem Text in `en.json` übereinstimmt.
 

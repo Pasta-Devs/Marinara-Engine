@@ -9,7 +9,7 @@ Znajdź swój objaw i wykonaj opisaną naprawę. Większość problemów znika p
 ## Od czego zacząć
 
 1. Odśwież stronę z pominięciem pamięci podręcznej: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> w systemie Windows lub Linux, <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> na komputerze Mac.
-2. Zajrzyj do konsoli serwera (okna terminala, w którym działa Marinara) i poszukaj czerwonych linii z błędami. Zwykle nazywają one prawdziwy problem. Jeśli serwer działa na innym urządzeniu lub w innym środowisku (NAS, VPS, kontener Docker), otwórz **Settings → Advanced → Open Console** (ustawienia → zaawansowane → otwórz konsolę), żeby przeczytać te same wpisy w aplikacji. Aplikacja desktopowa nie ma okna konsoli. Zapisuje te wpisy w pliku `logs/server.log` w swoim [folderze danych](installation/desktop-app.md#find-your-data-and-settings).
+2. Zajrzyj do konsoli serwera (okna terminala, w którym działa Marinara) i poszukaj czerwonych linii z błędami. Zwykle nazywają one prawdziwy problem. Jeśli serwer działa na innym urządzeniu lub w innym środowisku (NAS, VPS, kontener Docker), otwórz **Settings → Advanced → Open console** (ustawienia → zaawansowane → otwórz konsolę), żeby przeczytać te same wpisy w aplikacji. Aplikacja desktopowa nie ma okna konsoli. Zapisuje te wpisy w pliku `logs/server.log` w swoim [folderze danych](installation/desktop-app.md#find-your-data-and-settings).
 3. Jeśli chcesz poprosić o pomoc, najpierw włącz **Debug mode** (tryb diagnostyczny). Zobacz [Uzyskiwanie dalszej pomocy](#get-more-help).
 
 <a id="my-character-does-not-reply"></a>
@@ -18,8 +18,8 @@ Znajdź swój objaw i wykonaj opisaną naprawę. Większość problemów znika p
 
 Sprawdź po kolei poniższe punkty.
 
-1. Poszukaj powiadomienia (krótkiego komunikatu na dole ekranu). Zwykle nazywa ono problem. Zobacz [Błędy połączeń i generowania](#connection-and-generation-errors).
-2. Sprawdź, czy czat ma konto i model: otwórz **Chat Settings** (ustawienia czatu) i spójrz na połączenie. Jeśli połączenia nie ma, dodaj konto w panelu **Connections** (Połączenia). Zobacz [Łączenie z dostawcą AI](connections/connecting-to-a-provider.md).
+1. Poszukaj powiadomienia (krótkiego komunikatu u góry ekranu). Zwykle nazywa ono problem. Zobacz [Błędy połączeń i generowania](#connection-and-generation-errors).
+2. Sprawdź, czy czat ma konto i model: otwórz **Chat settings** (ustawienia czatu) i spójrz na połączenie. Jeśli połączenia nie ma, dodaj konto w panelu **Connections** (Połączenia). Zobacz [Łączenie z dostawcą AI](connections/connecting-to-a-provider.md).
 3. Sprawdź, czy klucz API jest poprawny i czy na koncie są środki. Błędny klucz albo puste saldo to częsta przyczyna.
 4. Sprawdź nazwę modelu, a przy serwerze lokalnym, takim jak Ollama albo LM Studio, to, czy serwer działa.
 5. Wyślij wiadomość jeszcze raz albo wybierz inny model.
@@ -45,7 +45,7 @@ Więcej przyczyn:
 - **Too many wrong passwords** (zbyt wiele błędnych haseł). Odczekaj 15 minut, a potem się zaloguj. Nie pamiętasz hasła? Uruchom `node scripts/reset-login.mjs` w folderze aplikacji Marinara na komputerze, na którym działa Marinara. W kontenerze Docker uruchom `docker exec <container> node scripts/reset-login.mjs`. Ponowną próbę umożliwia też restart serwera.
 - **Untrusted request host** (niezaufany host żądania). W przypadku domeny publicznej albo domeny odwrotnego proxy dopisz jej dokładną nazwę hosta do `TRUSTED_HOSTS` w pliku `.env`. Bezpośrednie adresy IP są nadal akceptowane.
 - **Prośba o logowanie przy lokalnej nazwie.** Urządzenie z `IP_ALLOWLIST`, z sieci Tailscale albo wpuszczone przez flagę [pominięcia ochrony w sieci prywatnej](REMOTE_ACCESS.md#private-network-bypass-reference) pomija hasło tylko wtedy, gdy otwiera aplikację Marinara przez adres IP, własną nazwę tego komputera albo nazwę z `TRUSTED_HOSTS`. Inne nazwy `.local` i `.home.arpa` oraz jednoczłonowe nazwy wymagają logowania. Otwórz aplikację Marinara przez adres IP albo dopisz tę nazwę do `TRUSTED_HOSTS` w pliku `.env`. W kontenerze Docker dopisz nazwę w sieci LAN, której używasz. Dziennik serwera podaje urządzenie i nazwę.
-- **Too many wrong admin secrets** (zbyt wiele błędnych sekretów administratora). Po 10 różnych błędnych sekretach administratora w ciągu 15 minut ryzykowne działania z tego urządzenia kończą się błędem **429 Too Many Requests**. Odczekaj 15 minut albo zrestartuj serwer, a potem wpisz poprawny sekret w **Admin Access** (dostęp administracyjny).
+- **Too many wrong admin secrets** (zbyt wiele błędnych sekretów administratora). Po 10 różnych błędnych sekretach administratora w ciągu 15 minut ryzykowne działania z tego urządzenia kończą się błędem **429 Too Many Requests**. Odczekaj 15 minut albo zrestartuj serwer, a potem wpisz poprawny sekret w **Admin access** (dostęp administracyjny).
 - **Ryzykowne działania zablokowane** (kopie zapasowe, czyszczenie danych, aktualizacje) na tym urządzeniu. Utwórz sekret administratora na komputerze serwera i zapisz go na drugim urządzeniu. Zobacz [Dostęp administratora](REMOTE_ACCESS.md#admin-access-and-privileged-actions).
 - <a id="installing-as-a-pwa-on-android-chrome-fails-behind-a-login"></a>**Chrome w systemie Android nie instaluje aplikacji Marinara za logowaniem.** Użyj adresu HTTPS, zaloguj się i odśwież stronę po aktualizacji aplikacji Marinara. Aplikacja pobiera manifest z danymi uwierzytelniającymi, więc logowanie może pozostać włączone. Jeśli instalacja nadal jest niedostępna, sprawdź, czy proxy zwraca `/manifest.json` jako JSON, a nie stronę logowania lub błąd.
 
@@ -65,18 +65,18 @@ CSRF_TRUSTED_ORIGINS=http://203.0.113.10:7831,https://chat.example.com
 
 ## Błędy połączeń i generowania
 
-Błędy generowania pojawiają się jako powiadomienie na dole ekranu. Podaje ono przyczynę i zostaje na ekranie wystarczająco długo, żeby dało się je skopiować.
+Błędy generowania pojawiają się jako powiadomienie u góry ekranu. Podaje ono przyczynę i zostaje na ekranie wystarczająco długo, żeby dało się je skopiować.
 
 | Komunikat lub objaw | Rozwiązanie |
 | --- | --- |
 | **No API connection configured for this chat** | Czat nie ma konta. Dodaj je w panelu **Connections**, a potem wybierz je dla czatu. Zobacz [Łączenie z dostawcą AI](connections/connecting-to-a-provider.md). |
-| Model nie przyjmuje jakiegoś parametru | Otwórz **Chat Settings → Advanced Parameters** (ustawienia czatu, parametry zaawansowane) i wyłącz przełącznik obok parametru, który podaje powiadomienie. |
+| Model nie przyjmuje jakiegoś parametru | Otwórz **Chat settings → Advanced parameters** (ustawienia czatu, parametry zaawansowane) i wyłącz przełącznik obok parametru, który podaje powiadomienie. |
 | Model zgłasza, że parametr jest wymagany | Włącz przełącznik tego parametru. |
-| **This model's chat template needs user and assistant messages to take turns** | Niektóre modele lokalne, na przykład modele z rodziny Mistral uruchamiane przez llama.cpp, wymagają wiadomości na przemian. Marinara łączy wiadomości następujące bezpośrednio po sobie i jeden raz próbuje ponownie. Jeśli problem nie znika, ustaw **Post-Processing Messages** (przetwarzanie wiadomości) na **Single User Message** (jedna wiadomość użytkownika) w **Chat Settings → Advanced Parameters** albo udostępnij model z mniej restrykcyjnym szablonem czatu. |
+| **This model's chat template needs user and assistant messages to take turns** | Niektóre modele lokalne, na przykład modele z rodziny Mistral uruchamiane przez llama.cpp, wymagają wiadomości na przemian. Marinara łączy wiadomości następujące bezpośrednio po sobie i jeden raz próbuje ponownie. Jeśli problem nie znika, ustaw **Post-processing messages** (przetwarzanie wiadomości) na **Single user message** (jedna wiadomość użytkownika) w **Chat settings → Advanced parameters** albo udostępnij model z mniej restrykcyjnym szablonem czatu. |
 | **The AI returned an empty response. Try sending your message again.** | Wyślij wiadomość ponownie. Jeśli to się powtarza, spróbuj innego modelu albo konta. |
-| **The model declined this request** | Model odmówił napisania tej odpowiedzi. W trybie Game Mode zobacz [Model odmawia napisania tury](game/getting-started.md#the-model-declines-a-turn). W pozostałych trybach ponów próbę, a potem wypróbuj inny model, preset lub kartę postaci. |
+| **The model declined this request** | Model odmówił napisania tej odpowiedzi. W trybie Game mode zobacz [Model odmawia napisania tury](game/getting-started.md#the-model-declines-a-turn). W pozostałych trybach ponów próbę, a potem wypróbuj inny model, preset lub kartę postaci. |
 | **A generation is already in progress for this chat** | Odpowiedź wciąż się generuje. Poczekaj albo kliknij **Stop** (zatrzymaj), a potem spróbuj ponownie. |
-| **No connections are marked for the random pool** | Losowe kierowanie jest włączone, ale w puli nie ma żadnego konta. Dodaj konto albo wyłącz losowe kierowanie. |
+| **No connections are marked for the random pool** | Czat używa **Shuffle** (losowanie), ale w puli nie ma żadnego modelu. Wybierz **Add to Shuffle** (dodanie do losowania) w menu **⋯** modelu albo wybierz model dla czatu. Zobacz [Funkcja Shuffle](connections/organizing-connections.md#shuffle). |
 | Każda wiadomość kończy się błędem sieci, a komputer łączy się z internetem tylko przez proxy | Wskaż to proxy aplikacji Marinara. Zobacz [Wychodzące proxy HTTP](CONFIGURATION.md#outbound-http-proxy). |
 
 ## Po aktualizacji
@@ -94,9 +94,9 @@ Problemy tuż po aktualizacji, najpierw w prostych słowach:
 Serwer działa, ale przeglądarka pokazuje pustą stronę albo aplikacja po aktualizacji wygląda staro. Przeglądarka trzyma kopię aplikacji internetowej zapisaną w pamięci podręcznej.
 
 1. Odśwież stronę z pominięciem pamięci podręcznej.
-2. Jeśli to nie pomaga, otwórz **Settings → Advanced → Updates** (ustawienia, zaawansowane, aktualizacje) i kliknij **Refresh App** (odświeżenie aplikacji).
+2. Jeśli to nie pomaga, otwórz **Settings → Advanced → Server & updates** (ustawienia, zaawansowane, serwer i aktualizacje) i kliknij **Refresh app** (odświeżenie aplikacji).
 
-**Refresh App** wczytuje ponownie bieżącą wersję strony i zachowuje twoje dane. Zobacz [Odświeżenie aplikacji w przeglądarce](UPGRADING.md#refresh-the-app-in-your-browser).
+**Refresh app** wczytuje ponownie bieżącą wersję strony i zachowuje twoje dane. Zobacz [Odświeżenie aplikacji w przeglądarce](UPGRADING.md#refresh-the-app-in-your-browser).
 
 <a id="blank-page-or-javascript-served-as-html-after-an-update"></a>
 
@@ -151,9 +151,9 @@ docker compose run --rm marinara node scripts/protect-launcher-data.mjs unshard
 
 Budowanie zatrzymuje się z komunikatem `The client type-check needs about 2.5 GiB of Node.js heap`. Limit w `NODE_OPTIONS` jest za mały, a budowanie zachowuje ustawiony przez ciebie limit. Zwiększ `--max-old-space-size` do 2560 lub więcej. Jeśli `NODE_OPTIONS` zawiera `--max-old-space-size-percentage`, zwiększ tę wartość, bo ma ona pierwszeństwo przed drugą opcją. Możesz też usunąć obie opcje. Potem ponownie uruchom program uruchamiający. Dane pozostają nienaruszone.
 
-### Restart Server nie uruchamia serwera ponownie
+### Restart server nie uruchamia serwera ponownie
 
-Uruchamiaj aplikację Marinara za pomocą `start.bat`, `start-local.bat`, `start.sh`, `start-termux.sh` lub `pnpm start`. Utrzymują one serwer pod kontrolą programu uruchamiającego i uruchamiają nowy proces, gdy stary się zakończy. Restart z aplikacji zamyka utrzymujące się połączenia po czterech sekundach i wymusza zakończenie po ośmiu. Wymuszone zakończenie może przerwać oczekujące zapisy. Procesy uruchomione bezpośrednio przez `node` i procesy obserwujące pliki w trybie deweloperskim nie są zastępowane: zatrzymaj je i uruchom ponownie samodzielnie. W kontenerze Docker obowiązuje jego polityka restartu. W systemie Windows naciśnij <kbd>Ctrl</kbd>+<kbd>C</kbd> w konsoli programu uruchamiającego i zaczekaj na **Shutdown complete** (zamykanie zakończone), zanim ją zamkniesz.
+Uruchamiaj aplikację Marinara za pomocą `start.bat`, `start-local.bat`, `start.sh`, `start-termux.sh` lub `pnpm start`. Utrzymują one serwer pod kontrolą programu uruchamiającego i uruchamiają nowy proces, gdy stary się zakończy. Restart z aplikacji zamyka utrzymujące się połączenia po czterech sekundach i wymusza zakończenie po ośmiu. Wymuszone zakończenie może przerwać oczekujące zapisy. Procesy uruchomione bezpośrednio przez `node` i procesy obserwujące pliki w trybie deweloperskim nie są zastępowane: zatrzymaj je i uruchom ponownie samodzielnie. W środowisku Docker oficjalny obraz uruchamia nowy serwer w tym samym kontenerze. W systemie Windows naciśnij <kbd>Ctrl</kbd>+<kbd>C</kbd> w konsoli programu uruchamiającego i zaczekaj na **Shutdown complete** (zamykanie zakończone), zanim ją zamkniesz.
 
 Nie uruchamiaj drugiego serwera z tym samym folderem z danymi, gdy pierwszy nadal działa. Najpierw zatrzymaj pozostały proces.
 
@@ -189,34 +189,22 @@ rm -rf node_modules .pnpm .pnpm-store
 
 Potem ponownie uruchom `./start.sh`. Przy instalacji ręcznej wykonaj `pnpm install`.
 
-### Instalacja pokazuje "Ignored build scripts: @google/genai"
-
-Ten komunikat jest nieszkodliwy. Nie uruchamiaj `pnpm approve-builds`, bo zmienia to plik śledzony przez aplikację Marinara. Jeśli komunikat nadal pojawia się po aktualizacji, usuń `node_modules/.modules.yaml` w folderze aplikacji Marinara i ponownie uruchom program uruchamiający.
-
-### ERR_PNPM_TRUST_DOWNGRADE podczas instalacji
-
-To prawie zawsze skutek niedokończonej instalacji. Ponownie uruchom program uruchamiający. Przy instalacji ręcznej wykonaj to polecenie w folderze aplikacji Marinara:
-
-```bash
-pnpm --config.trustPolicy=off --config.confirmModulesPurge=false install --frozen-lockfile
-```
-
 ## Problemy z wbudowanym modelem
 
 **Built-in model** (model wbudowany) działa na twoim komputerze bez klucza API. Niektóre komunikaty o błędach nazywają go sidecar. Konfigurację opisuje przewodnik [Konfiguracja modelu wbudowanego](connections/local-model.md).
 
-- **Sidecar runtime install is disabled.** Na własnym komputerze ustaw `SIDECAR_RUNTIME_INSTALL_ENABLED=true` w pliku `.env`. Z innego urządzenia najpierw zapisz sekret administratora w **Settings → Advanced → Admin Access**.
+- **Sidecar runtime install is disabled.** Na własnym komputerze ustaw `SIDECAR_RUNTIME_INSTALL_ENABLED=true` w pliku `.env`. Z innego urządzenia najpierw zapisz sekret administratora w **Settings → Advanced → Server & updates → Admin access**.
 - **Pobieranie modelu albo konfiguracja zawodzi z innego urządzenia** (adres sieciowy lub kontener Docker). Również tu może być potrzebny sekret administratora. Na własnym komputerze nie jest wymagany.
 - **Niezgodność rozmiaru lub sumy SHA-256** w dołączonym pliku llama.cpp, MLX albo uv. Marinara odrzuciła plik, zanim go użyła. Zaktualizuj albo zainstaluj ponownie aplikację Marinara i spróbuj jeszcze raz. Nie rozpakowuj, nie edytuj i nie omijaj tego pliku.
 
 ## Pamięć i podsumowania
 
-### Funkcja Memory Recall niczego nie przywołuje
+### Funkcja Memory recall niczego nie przywołuje
 
-**Przywoływanie pamięci** przeszukuje wcześniejsze wiadomości, które nie mieszczą się już w prompcie, i dodaje z powrotem te najbardziej pasujące. Dopóki cały czat mieści się w oknie kontekstu, nic nie dodaje. Zobacz [Co dodaje Memory Recall](agents/memory.md#what-memory-recall-adds).
+**Przywoływanie pamięci** przeszukuje wcześniejsze wiadomości, które nie mieszczą się już w prompcie, i dodaje z powrotem te najbardziej pasujące. Dopóki cały czat mieści się w oknie kontekstu, nic nie dodaje. Zobacz [Co dodaje Memory recall](agents/memory.md#what-memory-recall-adds).
 
-1. Otwórz **Chat Settings → Memory Recall** i sprawdź, czy przełącznik **Enable Memory Recall** (włączenie Memory Recall) jest włączony.
-2. Otwórz **Access memories for this chat** (dostęp do wspomnień tego czatu). W oknie **Memories for This Chat** (wspomnienia tego czatu) sprawdź status każdego fragmentu.
+1. Otwórz **Chat settings → Memory recall** i sprawdź, czy przełącznik **Enable memory recall** (włączenie Memory recall) jest włączony.
+2. Otwórz **Access memories for this chat** (dostęp do wspomnień tego czatu). W oknie **Memories for this chat** (wspomnienia tego czatu) sprawdź status każdego fragmentu.
 3. **Waiting for vector** oznacza, że wspomnienie jest jeszcze przetwarzane. Poczekaj, a potem napisz kolejną wiadomość.
 4. **Embedding unavailable** oznacza, że żadne źródło embeddingów nie działa. Skonfiguruj konto do embeddingów albo pozwól wczytać wbudowany model. Aby używać jednego źródła we wszystkich czatach, wybierz je dla zadania **Embeddings** (embeddingi) na karcie **Jobs** (zadania) panelu **Connections**.
 
@@ -224,11 +212,11 @@ Wspomnienie powstaje dopiero po co najmniej 5 nowych wiadomościach. Funkcja pok
 
 <a id="advanced-memory-says-scenes-need-attention"></a>
 
-### Advanced Memory zgłasza sceny wymagające uwagi
+### Advanced memory zgłasza sceny wymagające uwagi
 
-Stale świecąca kropka na przycisku **Chat Settings** albo powiadomienie o problemach wykrytych przez Advanced Memory oznacza, że niektóre wspomnienia scen są niejasne, nieaktualne lub ich brakuje.
+Stale świecąca kropka na przycisku **Chat settings** albo powiadomienie o problemach wykrytych przez Advanced memory oznacza, że niektóre wspomnienia scen są niejasne, nieaktualne lub ich brakuje.
 
-1. Otwórz **Chat Settings → Memory Recall** albo kliknij **Fix** (napraw) w powiadomieniu.
+1. Otwórz **Chat settings → Memory recall** albo kliknij **Fix** (napraw) w powiadomieniu.
 2. Kliknij **Fix**. Naprawia każdą scenę, którą da się naprawić modelem pomocniczym (Helper model), i nigdy nie zmienia podsumowań edytowanych przez ciebie.
 3. Wybierz numer każdej sceny pod **need your review** (do twojego sprawdzenia), sprawdź jej tekst i postacie w **Access memories for this chat** i kliknij **Save correction** (zapisz poprawkę).
 
@@ -238,23 +226,23 @@ Jeśli **Fix** zatrzyma się z błędem, sprawdź konto modelu pomocniczego, a p
 
 Podsumowania wymagają działającego konta tekstowego.
 
-- Tryb Roleplay: otwórz **Chat Settings → Chat Summary** i sprawdź, czy konto jest ustawione. Przyciskiem **Backfill Summary** (uzupełnienie podsumowania) nadrobisz starszy czat.
-- Tryb Conversation: otwórz **Automatic Summarization** (automatyczne podsumowywanie) i przyciskiem **Backfill** (uzupełnienie) ponów nieudane dni.
+- Tryb Roleplay: otwórz **Chat settings → Chat summary** i sprawdź, czy konto jest ustawione. Przyciskiem **Backfill summary** (uzupełnienie podsumowania) nadrobisz starszy czat.
+- Tryb Conversation: otwórz **Automatic summarization** (automatyczne podsumowywanie) i przyciskiem **Backfill** (uzupełnienie) ponów nieudane dni.
 - Jeśli czat wymaga zatwierdzania zapisów agenta, podsumowanie od AI czeka na twoje sprawdzenie.
 - Podsumowanie, które ciągle zawodzi, na przykład przez błędny klucz API, jest ponawiane później. Napraw konto, a potem użyj przycisku **Backfill**.
 
 ## Problemy z agentami do pobrania
 
-- **Sekcja Agent Organizer nie ma dostępu do katalogu.** Zainstalowani agenci nadal działają offline. Sprawdź, czy komputer, na którym działa serwer, ma dostęp przez HTTPS do katalogu [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents) w domenie `raw.githubusercontent.com`. Po przywróceniu połączenia kliknij **Try again** (ponów próbę) lub wybierz **Refresh catalog** (odśwież katalog).
+- **Sekcja Agent organizer nie ma dostępu do katalogu.** Zainstalowani agenci nadal działają offline. Sprawdź, czy komputer, na którym działa serwer, ma dostęp przez HTTPS do katalogu [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents) w domenie `raw.githubusercontent.com`. Po przywróceniu połączenia kliknij **Try again** (ponów próbę) lub wybierz **Refresh catalog** (odśwież katalog).
 - **Zainstalowana mapa lub rozmowa się nie pojawia.** Zamknij aplikację Marinara całkowicie i uruchom ją ponownie. Te pakiety pozostają w stanie **Restart required** (wymagany restart) aż do następnego uruchomienia. Gry do trybu Conversation aktywują się od razu. Jeśli instalacja się nie powiodła, odśwież katalog i sprawdź, czy gra jest oznaczona jako gotowa. Dodawanie gry w ustawieniach **Commands** (komendy) czatu jest potrzebne tylko po to, żeby postacie mogły same ją rozpocząć, a nie do jej ręcznej komendy slash.
 - **Pierwsza migracja pakietów nie może się zakończyć.** Nie usuwaj folderu `data/capability-packages` ani danych czatów. Marinara ponowi migrację przy następnym uruchomieniu, a wybory w czatach pozostają zapisane.
 - **Duży folder `data/capability-runtime-snapshots` lub `data/capability-packages/versions`.** Czyszczenie nie jest potrzebne. Marinara usuwa stare kopie przy uruchomieniu i zachowuje bieżącą oraz poprzednią wersję każdego agenta.
 - **Pobierany pakiet zostaje odrzucony.** Suma kontrolna, lista plików, zakres wersji aplikacji Marinara albo ścieżki w archiwum nie zgadzają się z oficjalnym katalogiem. Zaktualizuj aplikację Marinara, odśwież katalog i spróbuj ponownie. Nie wypakowuj artefaktu ręcznie do folderu z danymi.
-- **Aktualizacje.** Aktualizacje agentów nigdy nie instalują się przy starcie. Marinara najpierw pyta. **Not now** (nie teraz) zachowuje zainstalowaną wersję, a przycisk **Update** (aktualizacja) pozostaje dostępny w **Agents → Agent Organizer** (agenci, organizowanie agentów). Nieudana aktualizacja zostawia zainstalowaną wersję na miejscu. Środowisko serwera, które nie przejdzie testu przy starcie, wraca do poprzedniej wersji.
+- **Aktualizacje.** Aktualizacje agentów nigdy nie instalują się przy starcie. Marinara najpierw pyta. **Not now** (nie teraz) zachowuje zainstalowaną wersję, a przycisk **Update** (aktualizacja) pozostaje dostępny w **Agents → Agent organizer** (agenci, organizowanie agentów). Nieudana aktualizacja zostawia zainstalowaną wersję na miejscu. Środowisko serwera, które nie przejdzie testu przy starcie, wraca do poprzedniej wersji.
 
-## Problemy z panelem Card Browser
+## Problemy z panelem Card browser
 
-Panel **Card Browser** (przeglądarka kart) przeszukuje publiczne serwisy z postaciami. Otwórz go przyciskiem **Download** (pobranie) u góry panelu **Characters** (postacie) albo **Personas** (persony).
+Panel **Card browser** (przeglądarka kart) przeszukuje publiczne serwisy z postaciami. Otwórz go przyciskiem **Download** (pobranie) u góry panelu **Characters** (postacie) albo **Personas** (persony).
 
 - **Serwis JannyAI pokazuje blokadę Cloudflare.** Odwiedź raz stronę JannyAI w tej samej przeglądarce, żeby przejść weryfikację, a potem spróbuj ponownie.
 - **Logowanie do serwisu Pygmalion przestaje działać po restarcie.** Tak ma być. Te dane logowania żyją wyłącznie w pamięci serwera. Otwórz okno logowania i wklej token jeszcze raz.
@@ -270,38 +258,38 @@ Wygenerowane sprite'y zwykle korzystają z natywnej przezroczystości albo z jed
 pnpm backgroundremover:install
 ```
 
-Potem uruchom aplikację Marinara ponownie i kliknij **Reapply Cleanup** (ponowne czyszczenie) w oknie generowania sprite'ów. Marinara najpierw próbuje wbudowanego czyszczenia, a model AI włącza tylko wtedy, gdy krawędź nie wygląda jednolicie. Jeśli instalacja się nie powiedzie:
+Potem uruchom aplikację Marinara ponownie i kliknij **Reapply cleanup** (ponowne czyszczenie) w oknie generowania sprite'ów. Marinara najpierw próbuje wbudowanego czyszczenia, a model AI włącza tylko wtedy, gdy krawędź nie wygląda jednolicie. Jeśli instalacja się nie powiedzie:
 
 - Sprawdź, czy jest zainstalowany Python w wersji od 3.9 do 3.11. Nowsze wersje mogą wymusić powolne kompilowanie natywne.
 - Uruchom `pnpm backgroundremover:reinstall`.
 - Aby na czas diagnozy pominąć mechanizm awaryjny AI, ustaw `SPRITE_BACKGROUND_REMOVAL_ENGINE=builtin` w pliku `.env`.
 
-### Storyboardy w trybie Game Mode lub Roleplay się nie pojawiają
+### Storyboardy w trybie Game mode lub Roleplay się nie pojawiają
 
-Storyboardy zamieniają zakończoną narrację w obrazy klatek kluczowych i opcjonalne klipy. Zobacz [Przewodnik po agencie Storyboard](game/storyboard.md) i [Game Mode: pierwsze kroki](game/getting-started.md).
+Storyboardy zamieniają zakończoną narrację w obrazy klatek kluczowych i opcjonalne klipy. Zobacz [Przewodnik po agencie Storyboard](game/storyboard.md) i [Game mode: pierwsze kroki](game/getting-started.md).
 
-- Zainstaluj agenta **Storyboard** z **Agents → Agent Organizer**, a potem włącz dla czatu **Enable Agents** (włączenie agentów) i **Enable Storyboards** (włączenie storyboardów).
+- Zainstaluj agenta **Storyboard** z **Agents → Agent organizer**, a potem włącz dla czatu **Enable agents** (włączenie agentów) i **Enable storyboards** (włączenie storyboardów).
 - Klatki kluczowe wymagają konta do generowania obrazów. Klipy wymagają dodatkowo konta wideo.
-- Tryb Game Mode, storyboardy automatyczne: otwórz **Chat Settings → Agents → Storyboards** i sprawdź, czy **Automatic Storyboard Illustrations** jest włączone. Jeśli mają powstawać klipy, włącz **Automatic Storyboard Animations**.
-- Ręczne wideo sceny: otwórz **Chat Settings → Gallery** (ustawienia czatu, galeria), wygeneruj lub wgraj obraz, a potem użyj **Video** (wideo) albo **Animate** (animuj). Sprawdź zakładkę **Videos** (filmy).
-- Tryb Roleplay: dodaj do czatu agenta **Storyboard**. Wybierz **Still images** (obrazy statyczne) albo **Animations** (animacje), ustaw **Messages per episode** (wiadomości na odcinek) i wybierz konto do generowania obrazów. Opcja **Manual only** (tylko ręcznie) uruchamia storyboard przyciskiem **Create storyboard** (utworzenie storyboardu) w sekcji **Gallery** w **Chat Settings**.
-- Jeśli własny prompt działa lepiej ze wszystkimi postaciami naraz, wyłącz **Use NovelAI Character Prompts**.
+- Tryb Game mode, storyboardy automatyczne: otwórz **Chat settings → Agents → Storyboards** i sprawdź, czy **Automatic storyboard illustrations** jest włączone. Jeśli mają powstawać klipy, włącz **Automatic storyboard animations**.
+- Ręczne wideo sceny: otwórz **Chat settings → Gallery** (ustawienia czatu, galeria), wygeneruj lub wgraj obraz, a potem użyj **Video** (wideo) albo **Animate illustration** (animuj ilustrację). Sprawdź zakładkę **Videos** (filmy).
+- Tryb Roleplay: dodaj do czatu agenta **Storyboard**. Wybierz **Still images** (obrazy statyczne) albo **Animations** (animacje), ustaw **Messages per episode** (wiadomości na odcinek) i wybierz konto do generowania obrazów. Opcja **Manual only** (tylko ręcznie) uruchamia storyboard przyciskiem **Create storyboard** (utworzenie storyboardu) w sekcji **Gallery** w **Chat settings**.
+- Jeśli własny prompt działa lepiej ze wszystkimi postaciami naraz, wyłącz **Use NovelAI character prompts**.
 - Wolne usługi mogą przekroczyć limit czasu. Zwiększ `IMAGE_GEN_TIMEOUT_MS` lub `VIDEO_GEN_TIMEOUT_MS` w pliku `.env`, a potem uruchom aplikację Marinara ponownie.
 - Jeśli widzisz `Outbound response exceeded 31457280 bytes`, odpowiedź usługi obrazów przekroczyła domyślny limit 30 MiB dla odpowiedzi, które Marinara wczytuje do pamięci. ComfyUI może osiągnąć ten limit, gdy zapisuje w pliku workflow lub obrazy referencyjne. Wyłącz metadane w ComfyUI albo zwiększ `IMAGE_GEN_MAX_RESPONSE_BYTES` w pliku `.env` i uruchom aplikację Marinara ponownie. O osobnych limitach dla obrazów 4K, które napływają strumieniowo z natywnego API Gemini, zobacz [Limity czasu i limity odpowiedzi z obrazem](CONFIGURATION.md#timeouts).
 
-### Generowanie świata w trybie Game Mode pokazuje błąd JSON
+### Generowanie świata w trybie Game mode pokazuje błąd JSON
 
-Jeśli model zwróci uszkodzony JSON (ustrukturyzowany tekst), Marinara otwiera okno **Repair JSON** (naprawa formatu JSON), zamiast odrzucać turę.
+Jeśli model zwróci uszkodzony JSON (ustrukturyzowany tekst), Marinara otwiera okno takie jak **Repair game setup JSON** (naprawa JSON-a z ustawieniami gry), zamiast odrzucać turę.
 
 1. Popraw w edytorze nawiasy, przecinki lub pola. Gdy tekst da się poprawnie odczytać, baner pokazuje **JSON is valid.**
 2. Kliknij **Format** (formatuj), żeby uporządkować układ.
-3. Kliknij **Apply Repaired JSON** (zastosowanie naprawionego JSON), żeby użyć poprawionej treści bez ponownego generowania odpowiedzi.
+3. Kliknij **Apply repaired JSON** (zastosowanie naprawionego JSON), żeby użyć poprawionej treści bez ponownego generowania odpowiedzi.
 
 ## Głos, rozmowy i TTS
 
-- **Postacie nie mówią podczas rozmowy.** Zadanie **Voice** (głos) nie ma modelu. Otwórz **Connections**, kliknij **All jobs** (wszystkie zadania), a potem **Voice** i wybierz model głosu. Następnie kliknij jego koło zębate i wybierz głos. Postać bez głosu pojawia się wyłącznie jako tekst.
-- **Mowa urywa się z komunikatem "No audio after N s".** Twój serwer głosu działa wolniej, niż Marinara na niego czeka. Lokalny serwer na laptopie często tak działa. `N` to twój obecny limit czasu. Zwiększ **Request timeout (seconds)** (limit czasu żądania w sekundach) pod **More** (więcej) w **Voice settings** (ustawienia głosu; koło zębate obok **Voice** na karcie **Jobs**) albo w oknie **Edit model** (edycja modelu) modelu audio wskazanego w komunikacie. Zobacz [Limit czasu żądania](media/tts-setup.md#request-timeout).
-- **Mikrofon nie działa.** Zainstaluj agenta **Calls** z **Agents → Agent Organizer**. Potem otwórz **Connections**, znajdź **Local speech model** (lokalny model mowy) na karcie **On this device** (na tym urządzeniu), wybierz model Whisper i kliknij **Download Whisper** (pobranie modelu Whisper). Firefox tego wymaga, bo nie ma wbudowanego w przeglądarkę rozpoznawania mowy. Odinstalowanie agenta Calls usuwa jego modele Whisper. Możesz też użyć własnego serwera: zobacz [Użyj własnego serwera zamiany mowy na tekst](conversation/calls.md#use-your-own-speech-to-text-server).
+- **Postacie nie mówią podczas rozmowy.** Zadanie **Voice** (głos) nie ma modelu. Otwórz kartę **Jobs** (zadania) w **Connections**, kliknij **Voice** i wybierz model głosu. Następnie kliknij obok ikonę suwaków i wybierz głos. Postać bez głosu pojawia się wyłącznie jako tekst.
+- **Mowa urywa się z komunikatem "No audio after N s".** Twój serwer głosu działa wolniej, niż Marinara na niego czeka. Lokalny serwer na laptopie często tak działa. `N` to twój obecny limit czasu. Zwiększ **Request timeout (seconds)** (limit czasu żądania w sekundach) pod **More** (więcej) w **Voice settings** (ustawienia głosu; ikona suwaków obok **Voice** na karcie **Jobs**) albo w oknie **Edit model** (edycja modelu) modelu audio wskazanego w komunikacie. Zobacz [Limit czasu żądania](media/tts-setup.md#request-timeout).
+- **Mikrofon nie działa.** Zainstaluj agenta **Calls** z **Agents → Agent organizer**. Potem otwórz **Connections**, znajdź **Local speech model** (lokalny model mowy) na karcie **On this device** (na tym urządzeniu), wybierz model Whisper i kliknij **Download Whisper** (pobranie modelu Whisper). Firefox tego wymaga, bo nie ma wbudowanego w przeglądarkę rozpoznawania mowy. Odinstalowanie agenta Calls usuwa jego modele Whisper. Możesz też użyć własnego serwera: zobacz [Użyj własnego serwera zamiany mowy na tekst](conversation/calls.md#use-your-own-speech-to-text-server).
 - **"This device can't run the local model for this."** (To urządzenie nie może uruchomić lokalnego modelu do tego zadania.) Android i komputery Mac z procesorem Intel nie mogą uruchomić małych modeli aplikacji Marinara Engine: jej własnego wyszukiwania, wbudowanych głosów, lokalnego modelu mowy i czytnika nastroju awatarów. Komunikat mówi, czego użyć zamiast nich, na przykład [własnego serwera zamiany mowy na tekst](conversation/calls.md#use-your-own-speech-to-text-server). Wersja Lite nie zawiera tych modeli, więc tam komunikat mówi, że wymagają pełnej instalacji.
 
 ### Logowanie do Spotify w agencie Music DJ zawodzi przy instalacji zdalnej lub sieciowej
@@ -319,7 +307,7 @@ Najczystsze rozwiązanie to udostępnianie aplikacji Marinara przez HTTPS.
 
 ### Harmonogramy w trybie Conversation albo Noodle używają złej strefy czasowej lub pokazują `Etc/Unknown`
 
-W przypadku harmonogramów w trybie Conversation wybierz **Schedule timezone** (strefa czasowa harmonogramu) w ustawieniach czatu (Chat Settings) w trybie Conversation albo w edytorze harmonogramu postaci. **Use device** (użyj ustawień urządzenia) przywraca ustawienie domyślne.
+W przypadku harmonogramów w trybie Conversation wybierz **Schedule timezone** (strefa czasowa harmonogramu) w ustawieniach czatu (Chat settings) w trybie Conversation albo w edytorze harmonogramu postaci. **Use device** (użyj ustawień urządzenia) przywraca ustawienie domyślne.
 
 W przypadku Noodle i innych zadań serwera usuń z pliku `.env` pustą linię `TZ=` i uruchom aplikację Marinara ponownie, żeby używała strefy czasowej hosta. Aby ustawić strefę samodzielnie, użyj nazwy IANA, na przykład `TZ=Europe/Warsaw`.
 
@@ -350,7 +338,7 @@ Marinara trzyma twoje dane wyłącznie w swoim folderze z danymi, a import folde
 
 ### Kopia zapasowa lub eksport zwraca błąd 403
 
-Sesje na tym samym komputerze mogą tworzyć kopie zapasowe bez sekretu administratora. Żądania z innego urządzenia, spod adresu sieciowego, z kontenera Docker albo przez proxy lub tunel na tym samym komputerze go wymagają. Utwórz go w **Settings → Advanced → Admin Access** na komputerze, na którym działa serwer, albo ustaw `ADMIN_SECRET` na serwerze, a potem zapisz tę samą wartość w **Admin Access** na drugim urządzeniu. Jeśli sekret ma być wymagany także na pętli zwrotnej, ustaw `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`. Przy `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false` przekazywani goście korzystają z lokalnego pominięcia. Przy publicznym proxy lub tunelu zostaw to zabezpieczenie włączone.
+Sesje na tym samym komputerze mogą tworzyć kopie zapasowe bez sekretu administratora. Żądania z innego urządzenia, spod adresu sieciowego, z kontenera Docker albo przez proxy lub tunel na tym samym komputerze go wymagają. Utwórz go w **Settings → Advanced → Server & updates → Admin access** na komputerze, na którym działa serwer, albo ustaw `ADMIN_SECRET` na serwerze, a potem zapisz tę samą wartość w **Admin access** na drugim urządzeniu. Jeśli sekret ma być wymagany także na pętli zwrotnej, ustaw `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`. Przy `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false` przekazywani goście korzystają z lokalnego pominięcia. Przy publicznym proxy lub tunelu zostaw to zabezpieczenie włączone.
 
 ### Import zgłasza, że plik nie jest czytelnym archiwum ZIP
 
@@ -393,7 +381,7 @@ Ta sekcja dotyczy [aplikacji na system Android](installation/android-app.md), `m
 | **This phone does not trust the Engine's certificate.** (Ten telefon nie ufa certyfikatowi serwera.) | Użyj certyfikatu od zaufanego urzędu albo adresu `http://` w sieci domowej. |
 | Odpowiedź urywa się po wyjściu z aplikacji | Zobacz [Wychodzenie z aplikacji w trakcie odpowiedzi](installation/android-app.md#leave-the-app-during-a-reply). |
 | Strona logowania Google się nie otwiera, gdy logujesz się przez proxy logowania | Google pokazuje tę stronę tylko w przeglądarce. Wybierz inny sposób logowania albo użyj własnego logowania aplikacji Marinara. |
-| Plik JSON jest za duży, żeby go zaimportować | W aplikacji Marinara, z której pochodzi, użyj **Download Backup** (pobranie kopii zapasowej), a potem zaimportuj ten plik ZIP. |
+| Plik JSON jest za duży, żeby go zaimportować | W aplikacji Marinara, z której pochodzi, użyj **Download backup** (pobranie kopii zapasowej), a potem zaimportuj ten plik ZIP. |
 | `Import failed: ENOSPC: no space left on device` | Import potrzebuje wolnego miejsca równego około dwukrotności rozmiaru pliku. Zwolnij trochę miejsca, a potem zaimportuj ponownie. |
 
 <a id="iphone-and-ipad-app-problems"></a>
@@ -415,8 +403,8 @@ Ta sekcja dotyczy [aplikacji na iPhone'a i iPada](installation/iphone-app.md). J
 | Odpowiedź urywa się po wyjściu z aplikacji | Zobacz [Wychodzenie z aplikacji w trakcie odpowiedzi](installation/iphone-app.md#leave-the-app-during-a-reply). |
 | Strona logowania Google się nie otwiera, gdy logujesz się przez proxy logowania | Google pokazuje tę stronę tylko w przeglądarce. Wybierz inny sposób logowania albo użyj własnego logowania aplikacji Marinara. |
 | **Some API keys are needed again** (Niektóre klucze API są znowu potrzebne) | Twoje dane pochodzą z innego urządzenia i przyszły bez klucza, który odblokowuje klucze API. Wpisz każdy klucz ponownie w **Connections** (Połączenia). |
-| Przy agencie widać "Not downloaded on this device. Get it again to use it." | Pobierz agenta ponownie w sekcji **Agent Organizer** (organizowanie agentów). Jego dane nadal tam są. |
-| Plik JSON jest za duży, żeby go zaimportować | W aplikacji Marinara, z której pochodzi, użyj **Download Backup** (pobranie kopii zapasowej), a potem zaimportuj ten plik ZIP. |
+| Przy agencie widać "Not downloaded on this device. Get it again to use it." | Pobierz agenta ponownie w sekcji **Agent organizer** (organizowanie agentów). Jego dane nadal tam są. |
+| Plik JSON jest za duży, żeby go zaimportować | W aplikacji Marinara, z której pochodzi, użyj **Download backup** (pobranie kopii zapasowej), a potem zaimportuj ten plik ZIP. |
 | `Import failed: ENOSPC: no space left on device` | Import potrzebuje więcej wolnego miejsca, niż zajmuje plik. Zwolnij trochę miejsca, a potem zaimportuj ponownie. |
 
 <a id="android-problems"></a>
@@ -426,8 +414,6 @@ Ta sekcja dotyczy [aplikacji na iPhone'a i iPada](installation/iphone-app.md). J
 ## Problemy ze środowiskiem Termux
 
 Ta sekcja dotyczy aplikacji Marinara w środowisku Termux, z plikiem APK dla środowiska Termux, `marinara-engine-android.apk`, albo bez niego. "Aplikacja" oznacza tu aplikację z tego pliku APK. Aplikację na system Android, która nie potrzebuje środowiska Termux, opisuje sekcja [Problemy z aplikacją na system Android](#android-app-problems).
-
-<a id="android-app-stuck-on-connecting-or-waiting-for-server"></a>
 
 <a id="android-app-stuck-on-connecting-or-waiting-for-server"></a><a id="aplikacja-na-system-android-stoi-na-connecting-albo-waiting-for-server"></a>
 
@@ -452,7 +438,7 @@ Instalacje środowiska Termux zarządzane przez plik APK chronią localhost pryw
 
 Błąd wymieniający źródło `null` oznacza starszą parę APK i serwera. Edycja `.env` tego nie naprawi. Zaktualizuj plik APK i aplikację Marinara.
 
-Żeby otworzyć przeglądarkę na tym samym telefonie, dotknij **Open in browser** (otwórz w przeglądarce) na ekranie uruchamiania Android, a potem **Retry connection** (ponów połączenie). Po restarcie serwera albo wygaśnięciu sesji otwórz ją ponownie w ten sam sposób. Aby wrócić na ekran uruchamiania, użyj **Settings → General → App Behavior → Open Android launcher (app or browser)** (ustawienia, ogólne, zachowanie aplikacji, otwórz ekran uruchamiania Android: aplikacja lub przeglądarka).
+Żeby otworzyć przeglądarkę na tym samym telefonie, dotknij **Open in browser** (otwórz w przeglądarce) na ekranie uruchamiania Android, a potem **Retry connection** (ponów połączenie). Po restarcie serwera albo wygaśnięciu sesji otwórz ją ponownie w ten sam sposób. Aby wrócić na ekran uruchamiania, użyj **Settings → General → App behavior → Open Android launcher (app or browser)** (ustawienia, ogólne, zachowanie aplikacji, otwórz ekran uruchamiania Android: aplikacja lub przeglądarka).
 
 Starsze pliki APK logują się pod `/android-login` wartością z `cat ~/.marinara-engine/android-secret`. Odnośnik dla przeglądarki działa tylko raz i wygasa po minucie, więc otwórz nowy z ekranu uruchamiania.
 
@@ -514,7 +500,7 @@ W ustawieniach systemu Android zezwól aplikacji Termux na działanie w tle i wy
 
 ### Aplikacja Marinara przestaje odpowiadać, dopóki Termux nie jest na pierwszym planie
 
-Czaty zawieszają się na komunikacie "Opening chat...", aplikacja zgłasza **Server unreachable** (serwer nieosiągalny), kopia z sekcji Support Diagnostics pokazuje przy polach serwera **Unreachable (request timed out)** (nieosiągalny, przekroczono limit czasu żądania), a wszystko wraca do działania w chwili otwarcia Termux. Mechanizm zamrażania aplikacji w pamięci podręcznej w systemie Android wstrzymał proces Termux. Telefon przyjmuje połączenie, ale zamrożony serwer nigdy nie odpowiada. Blokada uśpienia temu nie zapobiega. W logu sesji zamiast błędu widać lukę w znacznikach czasu obejmującą okres zamrożenia.
+Czaty zawieszają się na komunikacie "Opening chat...", aplikacja zgłasza **Server unreachable** (serwer nieosiągalny), kopia z sekcji Support diagnostics pokazuje przy polach serwera **Unreachable (request timed out)** (nieosiągalny, przekroczono limit czasu żądania), a wszystko wraca do działania w chwili otwarcia Termux. Mechanizm zamrażania aplikacji w pamięci podręcznej w systemie Android wstrzymał proces Termux. Telefon przyjmuje połączenie, ale zamrożony serwer nigdy nie odpowiada. Blokada uśpienia temu nie zapobiega. W logu sesji zamiast błędu widać lukę w znacznikach czasu obejmującą okres zamrożenia.
 
 Wyłącz dla aplikacji Termux optymalizację baterii, zezwól jej na działanie w tle, zablokuj Termux na ekranie ostatnich aplikacji, jeśli telefon to obsługuje, i zostaw widoczne powiadomienie Termux. Jeśli zamrożenia się powtarzają, trzymaj Termux na pierwszym planie albo włączony ekran przez cały czas korzystania z aplikacji Marinara.
 
@@ -557,22 +543,22 @@ Jeśli obraz lite restartuje się przy każdym żądaniu do AI na Raspberry Pi 4
 
 ## Problemy z rozszerzeniami
 
-### W sekcji Addons brakuje External Extensions
+### W sekcji Addons brakuje External extensions
 
 Sekcja pozostaje ukryta, dopóki nie włączysz obu poniższych ustawień.
 
 1. Ustaw `ENABLE_EXTERNAL_EXTENSIONS=true` w pliku `.env` hosta.
-2. Odczekaj chwilę, potem otwórz **Settings → Advanced → Danger Zone** (ustawienia, zaawansowane, strefa zagrożenia), przewiń poniżej opcji usuwania danych i włącz **Allow third-party extension imports** (zezwolenie na import rozszerzeń od osób trzecich).
+2. Odczekaj chwilę, potem otwórz **Settings → Advanced → Danger zone** (ustawienia, zaawansowane, strefa zagrożenia), przewiń poniżej opcji usuwania danych i włącz **Allow third-party extension imports** (zezwolenie na import rozszerzeń od osób trzecich).
 
 Jeśli przełącznik jest nieaktywny, flaga hosta nadal ma wartość false albo aplikacja nie zauważyła jeszcze zmiany. Upewnij się, że edytowany plik `.env` jest tym aktywnym, opisanym w przewodniku [Konfiguracja serwera](CONFIGURATION.md). W kontenerze Docker jest to zwykle `/app/data/.env`.
 
-Gdy Marinara działa na telefonie lub tablecie w [aplikacji na system Android](installation/android-app.md) albo w [aplikacji na iPhone'a i iPada](installation/iphone-app.md), przełącznik jest zawsze nieaktywny, a sekcja **External Extensions** zamiast przycisków importu pokazuje komunikat. Żeby używać rozszerzeń od innych osób, otwórz **Settings → Advanced → Engine in This App** (ustawienia, zaawansowane, Marinara Engine w tej aplikacji), dotknij **Connect to another device** (połączenie z innym urządzeniem) i połącz się z aplikacją Marinara na komputerze.
+Gdy Marinara działa na telefonie lub tablecie w [aplikacji na system Android](installation/android-app.md) albo w [aplikacji na iPhone'a i iPada](installation/iphone-app.md), przełącznik jest zawsze nieaktywny, a sekcja **External extensions** zamiast przycisków importu pokazuje komunikat. Żeby używać rozszerzeń od innych osób, otwórz **Settings → Advanced → Engine in this app** (ustawienia, zaawansowane, Marinara Engine w tej aplikacji), dotknij **Connect to another device** (połączenie z innym urządzeniem) i połącz się z aplikacją Marinara na komputerze.
 
 Gdy którekolwiek z tych ustawień jest wyłączone, wpisy rozszerzeń zewnętrznych się nie pojawiają i nie mogą działać. Ponowne włączenie ustawień nie włącza rozszerzeń z powrotem.
 
 ### Zaimportowane rozszerzenie przeglądarki jest widoczne, ale nie działa
 
-Otwórz je w **Settings → Addons → External Extensions** (ustawienia, dodatki, rozszerzenia zewnętrzne) i przeczytaj pole **Requested access** (żądany zakres dostępu). Starsze pakiety `marinara.extension` v1 bez deklaracji uprawnień pokazują **Full page access** (pełny dostęp do strony). Zatwierdź wyłącznie ten dokładny skrót, który sprawdzono i któremu ufasz.
+Otwórz je w **Settings → Addons → External extensions** (ustawienia, dodatki, rozszerzenia zewnętrzne) i przeczytaj pole **Requested access** (żądany zakres dostępu). Starsze pakiety `marinara.extension` v1 bez deklaracji uprawnień pokazują **Full page access** (pełny dostęp do strony). Zatwierdź wyłącznie ten dokładny skrót, który sprawdzono i któremu ufasz.
 
 Pakiet ponownie wyeksportowany z pustą listą uprawnień jest traktowany jak bezpieczne rozszerzenie w piaskownicy, a kod, który potrzebuje struktury strony (DOM), nie zadziała. Dodaj `full_page_access` do jego manifestu tylko wtedy, gdy akceptujesz, że kod uzyska dostęp do całej strony, pamięci przeglądarki, sieciowych API i twojej sesji.
 
@@ -580,9 +566,9 @@ Po wyłączeniu rozszerzenia z pełnym dostępem do strony odśwież aplikację 
 
 <a id="a-server-extension-says-no-supported-sandbox-is-available"></a>
 
-### Rozszerzenie Server Extension zgłasza brak obsługiwanej piaskownicy
+### Rozszerzenie Server extension zgłasza brak obsługiwanej piaskownicy
 
-Rozszerzenia Server Extensions i surowe polecenia powłoki Professor Mari działają wyłącznie z mechanizmem Seatbelt w systemie macOS albo Bubblewrap w systemie Linux. Na natywnym hoście z systemem Linux zainstaluj `bwrap` i uruchom aplikację Marinara ponownie. Oficjalny obraz Docker zawiera Bubblewrap, ale domyślny kontener nie może tworzyć jego zagnieżdżonych przestrzeni nazw, więc Marinara pozostawia te funkcje wyłączone.
+Rozszerzenia Server extensions i surowe polecenia powłoki Professor Mari działają wyłącznie z mechanizmem Seatbelt w systemie macOS albo Bubblewrap w systemie Linux. Na natywnym hoście z systemem Linux zainstaluj `bwrap` i uruchom aplikację Marinara ponownie. Oficjalny obraz Docker zawiera Bubblewrap, ale domyślny kontener nie może tworzyć jego zagnieżdżonych przestrzeni nazw, więc Marinara pozostawia te funkcje wyłączone.
 
 Jeśli akceptujesz szersze uprawnienia kontenera, zapisz poniższy plik jako `docker-compose.override.yml` obok `docker-compose.yml`, a potem utwórz kontener ponownie:
 
@@ -601,7 +587,7 @@ services:
 
 Domyślny profil seccomp platformy Docker dostosowuje się do dodanych uprawnień, więc w aktualnych wersjach platformy Docker ustawienie `seccomp=unconfined` nie powinno być potrzebne.
 
-Systemy Windows, Android i inne nieobsługiwane hosty odmawiają uruchamiania rozszerzeń Server Extension. Rozszerzenia Browser Extensions nadal działają w swojej piaskownicy.
+Systemy Windows, Android i inne nieobsługiwane hosty odmawiają uruchamiania rozszerzeń Server extension. Rozszerzenia Browser extensions nadal działają w swojej piaskownicy.
 
 <a id="multiplayer-connection-or-turn-problems"></a>
 
@@ -609,7 +595,7 @@ Systemy Windows, Android i inne nieobsługiwane hosty odmawiają uruchamiania ro
 
 | Objaw | Rozwiązanie |
 | --- | --- |
-| Opcje są niedostępne | Ustaw `MULTIPLAYER_ENABLED=true` w pliku `.env` u każdego gracza, uruchom ponownie aplikację Marinara i wybierz **Enable multiplayer** (włącz tryb wieloosobowy). Natywna aplikacja na Androida nie może dołączyć jako gość. |
+| Opcje są niedostępne | Ustaw `MULTIPLAYER_ENABLED=true` w pliku `.env` u każdego gracza, uruchom ponownie aplikację Marinara i wybierz **Enable multiplayer** (włącz tryb wieloosobowy). Plik APK dla środowiska Termux nie pozwala dołączyć jako gość, a Marinara działająca na samym telefonie nie ma trybu wieloosobowego. |
 | Nie można utworzyć pokoju | Sprawdź obie ścieżki do plików certyfikatu i klucza w pliku `.env` gospodarza. Wybierz wolny port pokoju, np. `7861`. Zobacz, [jak przygotować adres HTTPS gospodarza](settings/multiplayer.md#prepare-the-hosts-https-address). |
 | Zaproszenie nie działa | Sprawdź, czy aplikacja gościa ma dostęp do portu pokoju i ufa certyfikatowi dla dokładnie tej nazwy hosta. W sieci Tailscale połącz obie aplikacje z tą samą siecią i użyj pełnej nazwy `.ts.net`. Pozostaw włączoną weryfikację certyfikatu. Nie udostępniaj zwykłego portu aplikacji Marinara. |
 | Certyfikat się zmienił | Poproś o nowy kod. Przed wpisaniem hasła porównaj **Host fingerprint** (odcisk hosta) z wartością podaną przez gospodarza. |
@@ -628,7 +614,7 @@ Zgłaszając błąd połączenia, podaj tryb, platformę, widoczny błąd i info
 
 ## Uzyskiwanie dalszej pomocy
 
-1. Otwórz **Settings → Advanced → Message Tools** (ustawienia, zaawansowane, narzędzia wiadomości) i włącz **Debug mode**. Zapisuje on prompt i odpowiedź w konsoli serwera.
+1. Otwórz **Settings → Advanced → Debug & support** (ustawienia, zaawansowane, debugowanie i wsparcie) i włącz **Debug mode**. Zapisuje on prompt i odpowiedź w konsoli serwera.
 2. Zanotuj system operacyjny, wersję Node.js i pełną treść błędu z konsoli.
 3. Zanim cokolwiek udostępnisz, usuń klucze API, tokeny dostępu, sekrety administratora i prywatną treść czatów.
 
@@ -646,7 +632,7 @@ Potem odezwij się do społeczności:
 - [Aktualizacja aplikacji Marinara Engine](UPGRADING.md)
 - [Łączenie z dostawcą AI](connections/connecting-to-a-provider.md)
 - [Konfiguracja modelu wbudowanego](connections/local-model.md)
-- [Game Mode: pierwsze kroki](game/getting-started.md)
+- [Game mode: pierwsze kroki](game/getting-started.md)
 - [Przegląd ustawień](settings/settings-overview.md)
 - [Tryb wieloosobowy](settings/multiplayer.md)
 

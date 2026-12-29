@@ -1,35 +1,35 @@
 # 個人用拡張機能
 
-個人用拡張機能は、Marinaraにボタン、パネル、補助機能を追加する小さなコードです。Professor Mariに書いてもらうことができ、そもそも実行するかどうかは自分で決めます。このガイドでは、拡張機能の確認、有効化、エクスポート、復旧について説明します。自分で書く場合は、[Personal Extensionsの作成](writing-personal-extensions.md)を参照してください。
+個人用拡張機能は、Marinaraにボタン、パネル、補助機能を追加する小さなコードです。Professor Mariに書いてもらうことができ、そもそも実行するかどうかは自分で決めます。このガイドでは、拡張機能の確認、有効化、エクスポート、復旧について説明します。自分で書く場合は、[Personal extensionsの作成](writing-personal-extensions.md)を参照してください。
 
 ## 拡張機能の種類
 
 | 名前 | 内容 |
 | --- | --- |
-| Personal Extension(個人用拡張機能) | Professor Mariが書いてくれた拡張機能です。**Settings → Addons**(設定 → アドオン)の下に下書きとして表示されます。 |
-| External Extension(外部拡張機能) | 他の人が作った拡張機能、または自分で書いた拡張機能です。[サードパーティー製拡張機能のインポートを許可する](#allow-third-party-imports)の追加手順が必要です。 |
-| Browser Extension(ブラウザー拡張機能) | ブラウザーの中のサンドボックスで動きます。デフォルトのままで安全です。 |
-| Server Extension(サーバー拡張機能) | Marinaraを動かしているコンピューター上の、OSのサンドボックスの中で動きます。対応するプラットフォームが必要です。 |
+| Personal extension(個人用拡張機能) | Professor Mariが書いてくれた拡張機能です。**Settings → Addons**(設定 → アドオン)の下に下書きとして表示されます。 |
+| External extension(外部拡張機能) | 他の人が作った拡張機能、または自分で書いた拡張機能です。[サードパーティー製拡張機能のインポートを許可する](#allow-third-party-imports)の追加手順が必要です。 |
+| Browser extension(ブラウザー拡張機能) | ブラウザーの中のサンドボックスで動きます。デフォルトのままで安全です。 |
+| Server extension(サーバー拡張機能) | Marinaraを動かしているコンピューター上の、OSのサンドボックスの中で動きます。対応するプラットフォームが必要です。 |
 | Full page access(ページ全体へのアクセス) | サンドボックスを外す権限です。完全に信頼できるコードにだけ使ってください。 |
 
 ## 共有された拡張機能をインストールする
 
 始める前に、[サードパーティー製拡張機能のインポートを許可する](#allow-third-party-imports)の2つの手順を済ませてください。済ませていないと、インポートのボタンは表示されません。
 
-1. **Settings → Addons**(設定 → アドオン)を開きます。**External Extensions**(外部拡張機能)の下で、`.zip`、`.json`、`.css`、`.js`のファイルなら**Import Extension File**(拡張機能のファイルをインポート)を、フォルダーなら**Import Extension Folder**(拡張機能のフォルダーをインポート)を選びます。
+1. **Settings → Addons**(設定 → アドオン)を開きます。**External extensions**(外部拡張機能)の下で、`.zip`、`.json`、`.css`、`.js`のファイルなら**Import extension file**(拡張機能のファイルをインポート)を、フォルダーなら**Import extension folder**(拡張機能のフォルダーをインポート)を選びます。
 2. 新しい下書きを開きます。下書きは無効の状態で、コードとハッシュが表示されます。ハッシュとは、そのコードそのものを表す短いフィンガープリントです(MarinaraはSHA-256を使います)。
 3. コードと**Requested access**(要求されている権限)の一覧を読みます。
-4. そのバージョンをそのまま受け入れられる場合にだけ、**Review and Run**(確認して実行)を選びます。すると、拡張機能は有効と表示されます。
+4. そのバージョンをそのまま受け入れられる場合にだけ、**Enable**(有効にする)、**Run exact code**(正確なコードを実行)の順に選びます。すると、拡張機能は有効と表示されます。
 
-うまくいかなかった場合: インポートのボタンが見当たらないときは、2つの手順のどちらかが済んでいません。`.env`を変更したあとは、忘れずにMarinaraを再起動してください。
+うまくいかなかった場合: インポートのボタンが見当たらないときは、2つの手順のどちらかが済んでいません。
 
 ## Professor Mariが作った拡張機能を確認する
 
 始める前に、[Professor Mari](../home/professor-mari.md)に拡張機能の作成を頼んでください。Professor Mariはコードを保存できますが、承認したり有効にしたりはできません。このセクションには、New Draftボタンも、インポートの操作もありません。
 
-1. **Settings → Addons → Personal Extensions**(設定 → アドオン → 個人用拡張機能)を開きます。下書きがない場合は、「Ask Professor Mari to create an extension.」と表示されます。
+1. **Settings → Addons → Personal extensions**(設定 → アドオン → 個人用拡張機能)を開きます。下書きがない場合は、「Ask Professor Mari to create an extension.」と表示されます。
 2. 下書きを開いてコードを読みます。ハッシュと**Requested access**(要求されている権限)の一覧を確認します。
-3. そのバージョンをそのまま受け入れられる場合にだけ、**Review and Run**(確認して実行)を選びます。
+3. そのバージョンをそのまま受け入れられる場合にだけ、**Enable**、**Run exact code**の順に選びます。
 
 下書きはすべて無効の状態から始まります。コードの編集、権限の変更、リビジョンの復元のいずれかを行うと、拡張機能は無効になり、あらためて承認が必要になります。
 
@@ -46,7 +46,7 @@
 - 開いているチャットのIDを読み取る
 - 現在のキャラクターまたはペルソナの一部の項目を読み取る(該当する権限を承認した場合だけ)
 
-全体の一覧は[Personal Extensionsの作成](writing-personal-extensions.md#what-a-browser-extension-can-do)にあります。
+全体の一覧は[Personal extensionsの作成](writing-personal-extensions.md#what-a-browser-extension-can-do)にあります。
 
 サーバー拡張機能は、OSのサンドボックスの中で、別のNodeプロセス(サーバーのコンピューター上で動くプログラム)として動きます。Marinaraのファイル、自分のファイル、サーバーの秘密情報、ネットワーク、子プロセス、ワーカー、ネイティブアドオンには届きません。
 
@@ -77,12 +77,12 @@ WindowsとAndroidには対応するプロセスサンドボックスがないた
 
 サードパーティー製拡張機能のインポートは、他の人が書いたコードを実行するため、デフォルトではロックされ、表示もされません。次の2つの手順で使えるようになります。1つ目はホストの運用者による許可、2つ目は利用する側の同意です。
 
-1. Marinaraを動かしているコンピューターで、`.env`ファイルに`ENABLE_EXTERNAL_EXTENSIONS=true`を設定し、Marinaraを再起動します。[サーバー設定リファレンス](../CONFIGURATION.md)を参照してください。
-2. **Settings → Advanced → Danger Zone**(設定 → 詳細設定 → 危険な操作)を開き、データ削除の操作より下までスクロールして、警告を読んでから**Allow third-party extension imports**(サードパーティー製拡張機能のインポートを許可)をオンにします。
+1. Marinaraを動かしているコンピューターで、`.env`ファイルに`ENABLE_EXTERNAL_EXTENSIONS=true`を設定し、少し待ちます。Marinaraの再起動は必要ありません。[サーバー設定リファレンス](../CONFIGURATION.md)を参照してください。
+2. **Settings → Advanced → Danger zone**(設定 → 詳細設定 → 危険な操作)を開き、データ削除の操作より下までスクロールして、警告を読んでから**Allow third-party extension imports**(サードパーティー製拡張機能のインポートを許可)をオンにします。
 
-> **Note:** スマートフォンやタブレットの[Androidアプリ](../installation/android-app.md)、または[iPhoneとiPadのアプリ](../installation/iphone-app.md)でMarinaraを動かしている場合、この手順は使えません。スイッチはオフのままです。他の人が作った拡張機能を使うには、アプリをコンピューターのMarinaraに接続します。**Settings → Advanced → Engine in This App**(設定 → 詳細設定 → このアプリのEngine)を開き、**Connect to another device**(別のデバイスに接続)をタップしてください。スマートフォンでProfessor Mariが書いてくれたBrowser Extensionは動きます。
+> **Note:** スマートフォンやタブレットの[Androidアプリ](../installation/android-app.md)、または[iPhoneとiPadのアプリ](../installation/iphone-app.md)でMarinaraを動かしている場合、この手順は使えません。スイッチはオフのままです。他の人が作った拡張機能を使うには、アプリをコンピューターのMarinaraに接続します。**Settings → Advanced → Engine in this app**(設定 → 詳細設定 → このアプリのEngine)を開き、**Connect to another device**(別のデバイスに接続)をタップしてください。スマートフォンでProfessor Mariが書いてくれたBrowser extensionは動きます。
 
-すると、**Settings → Addons**(設定 → アドオン)に**External Extensions**(外部拡張機能)が表示され、ファイルとフォルダーのインポート操作が使えるようになります。対応形式は次のとおりです。
+すると、**Settings → Addons**(設定 → アドオン)に**External extensions**(外部拡張機能)が表示され、ファイルとフォルダーのインポート操作が使えるようになります。対応形式は次のとおりです。
 
 - `.personal-extension.zip`と、互換性のある`.zip`パッケージ
 - `.json`のマニフェスト
@@ -104,7 +104,7 @@ WindowsとAndroidには対応するプロセスサンドボックスがないた
 
 どちらかの設定をオフにすると、インポートしたすべての拡張機能が無効になります。もう一度オンにしても、再び実行されることはありません。ページ全体へのアクセスを持つ拡張機能が変更を残した場合は、ページを再読み込みしてください。
 
-うまくいかなかった場合: インポートの操作が表示されないときは、2つの手順が両方とも済んでいることを確認してください。あわせて、サーバーのコンピューターで操作しているか、**Settings → Advanced → Admin Access**(設定 → 詳細設定 → 管理者アクセス)に管理者用のシークレットを保存していることも確認してください。
+うまくいかなかった場合: インポートの操作が表示されないときは、2つの手順が両方とも済んでいることを確認してください。あわせて、サーバーのコンピューターで操作しているか、**Settings → Advanced → Server & updates → Admin access**(設定 → 詳細設定 → サーバーとアップデート → 管理者アクセス)に管理者用のシークレットを保存していることも確認してください。
 
 <a id="export-revisions-and-recovery"></a>
 
@@ -120,7 +120,7 @@ WindowsとAndroidには対応するプロセスサンドボックスがないた
 
 ## 関連ガイド
 
-- [Personal Extensionsの作成](writing-personal-extensions.md)
+- [Personal extensionsの作成](writing-personal-extensions.md)
 - [Professor Mari](../home/professor-mari.md)
 - [サーバー設定リファレンス](../CONFIGURATION.md)
 - [バックアップと復元](../data/backup-and-restore.md)

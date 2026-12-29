@@ -1,17 +1,17 @@
-# Card Browser: キャラクターを探してインポートする
+# Card browser: キャラクターを探してインポートする
 
-**Card Browser**(カードブラウザー)は、公開サイトにあるキャラクターカードを探し、Marinaraの中からそのままライブラリーにインポートします。ファイルを手作業でダウンロードしてアップロードする必要はありません。古いバージョンでは**Bot Browser**または**Browser**という名前でした。
+**Card browser**(カードブラウザー)は、公開サイトにあるキャラクターカードを探し、Marinaraの中からそのままライブラリーにインポートします。ファイルを手作業でダウンロードしてアップロードする必要はありません。
 
 キャラクターカードとは、1人のキャラクターの名前、性格、挨拶メッセージなどをまとめたファイルです。デフォルトの設定であれば、閲覧にもインポートにもアカウントやAPIキーは必要ありません。
 
-アプリがスマートフォン自体でMarinaraを動かしている場合、Card Browserはありません。**Download**ボタンはグレー表示になり、タップするとその旨が表示されます。[カードファイルのインポート](import-export.md#importing-a-character)はできます。
+アプリがスマートフォン自体でMarinaraを動かしている場合、Card browserはありません。**Download**ボタンはグレー表示になり、タップするとその旨が表示されます。[カードファイルのインポート](import-export.md#importing-a-character)はできます。
 
-## Card Browserを開く
+## Card browserを開く
 
 1. 上部のナビゲーションバーで**Characters**(キャラクター)または**Personas**(ペルソナ)をクリックします。見当たらない場合は、先に**More**(その他)を開きます。
 2. 上部にある**Download**(ダウンロード)ボタンをクリックします。ツールチップには**Download character cards**と表示されます。
 
-Card Browserはコンテンツ領域全体に表示され、タイトルは**Browse character cards online**です。閉じるときは、左上の戻る矢印をクリックします。
+Card browserはコンテンツ領域全体に表示され、タイトルは**Browse character cards online**です。閉じるときは、左上の戻る矢印をクリックします。
 
 **Lorebooks**(ロアブック)パネルの**Download**を使うと、同じブラウザーでダウンロードできるロアブックを表示します。[Chubからロアブックをダウンロードする](../lorebooks/import-export.md#download-a-lorebook-from-chub)を参照してください。
 
@@ -19,7 +19,7 @@ Card Browserはコンテンツ領域全体に表示され、タイトルは**Bro
 
 ## 配信元を選ぶ
 
-ヘッダーにある配信元ボタンをクリックします。メニューには**ChubAI**、**JannyAI**、**CharacterTavern**、**Pygmalion**、**Wyvern**、**DataCat**、**PlotLight**、**PlotLight Personas**の順に並びます。最初は**ChubAI**が選ばれています。配信元を切り替えると、検索文字列、タグ、絞り込みはクリアされます。アダルトコンテンツの設定とログインは、配信元ごとに別々に保持されます。
+ヘッダーにある配信元ボタンをクリックします。メニューには**ChubAI**、**JannyAI**、**CharacterTavern**、**Pygmalion**、**Wyvern**、**DataCat**、**PlotLight**、**PlotLight personas**の順に並びます。最初は**ChubAI**が選ばれています。配信元を切り替えると、検索文字列、タグ、絞り込みはクリアされます。アダルトコンテンツの設定とログインは、配信元ごとに別々に保持されます。
 
 | 配信元 | アダルトコンテンツ(NSFW) |
 | --- | --- |
@@ -28,7 +28,7 @@ Card Browserはコンテンツ領域全体に表示され、タイトルは**Bro
 | **Pygmalion** | [ログイン](#log-in-to-pygmalion)するまでグレーアウトしています。ログイン後は、Pygmalionのアカウント設定に従います。 |
 | **Wyvern** | 常にグレーアウトしています。代わりに**🔞 Popular NSFW**の並び順を選んでください。 |
 | **DataCat** | すべてのカードがアダルト扱いのため、チェックボックスはオンで固定されます。 |
-| **PlotLight**と**PlotLight Personas** | 常にグレーアウトしています。PlotLightは独自のルールを適用します。アダルトのタグが付いた結果には**NSFW**バッジが付きます。 |
+| **PlotLight**と**PlotLight personas** | 常にグレーアウトしています。PlotLightは独自のルールを適用します。アダルトのタグが付いた結果には**NSFW**バッジが付きます。 |
 
 どこから始めればよいか迷ったら、最初の配信元である**ChubAI**を使ってください。各配信元はそれぞれ独自の並び順で始まり、並べ替えのドロップダウンで変更できます。
 
@@ -50,7 +50,7 @@ CharacterTavernからインポート済みのキャラクターは、そのま�
 
 ### PlotLight
 
-PlotLightは、公開されているキャラクターとペルソナを共有しています。**PlotLight**にはキャラクターカードが、**PlotLight Personas**にはペルソナ(チャットで自分を表すキャラクター)が並びます。PlotLightのアカウントは必要ありません。詳細画面には、元のページを開く**View on PlotLight**リンクがあります。
+PlotLightは、公開されているキャラクターとペルソナを共有しています。**PlotLight**にはキャラクターカードが、**PlotLight personas**にはペルソナ(チャットで自分を表すキャラクター)が並びます。PlotLightのアカウントは必要ありません。詳細画面には、元のページを開く**View on PlotLight**リンクがあります。
 
 Marinaraは、PlotLightが提供しているファイルをダウンロードします。キャラクターカードは通常PNGファイルで、ポートレートと、作者が許可したロアブックが含まれます。ペルソナはテキストファイルで、画像はMarinaraが別にコピーします。どちらの種類も、キャラクターとしてもペルソナとしてもインポートできます。
 
@@ -77,18 +77,18 @@ PlotLightは、アプリからの問い合わせの速さを制限していま�
 
 ほとんどの配信元では、**Filters**(絞り込み)ボタンが追加され、そのバッジに有効な絞り込みの数が表示されます。**DataCat**と**PlotLight**では表示されません。パネルには次のような項目があります。
 
-- **Lorebook**や**Alt Greetings**などのコンテンツのチェックボックス。その要素を持つキャラクターだけを残します。ロアブックとは、キャラクターに付属する追加の背景情報です。
-- **Sort Direction**(並び順の方向)。**ChubAI**と**Pygmalion**で、**Descending**または**Ascending**を選べます。
-- **Min Tokens**と**Max Output Tokens**の欄。サイズで結果を絞ります。空欄のままにすると、配信元のデフォルトが使われます。
-- **JannyAI**の**Show Low Quality**トグル。オフになっていて、JannyAIが低品質と判定したカードを隠します。
+- **Lorebook**や**Alt greetings**などのコンテンツのチェックボックス。その要素を持つキャラクターだけを残します。ロアブックとは、キャラクターに付属する追加の背景情報です。
+- **Sort direction**(並び順の方向)。**ChubAI**と**Pygmalion**で、**Descending**または**Ascending**を選べます。
+- **Min tokens**と**Max output tokens**の欄。サイズで結果を絞ります。空欄のままにすると、配信元のデフォルトが使われます。
+- **JannyAI**の**Show low quality**トグル。オフになっていて、JannyAIが低品質と判定したカードを隠します。
 
-**Wyvern**では、**Lorebook**と**Alt Greetings**のチェックボックスとトークンの欄は表示されますが、結果は変わりません。代わりに並べ替えのドロップダウンとタグを使ってください。
+**Wyvern**では、**Lorebook**と**Alt greetings**のチェックボックスとトークンの欄は表示されますが、結果は変わりません。代わりに並べ替えのドロップダウンとタグを使ってください。
 
 ## キャラクターを確認する
 
 結果をクリックすると詳細画面が開きます。**Back to results**で一覧に戻ります。
 
-詳細画面には、アバター、名前、作者、短い紹介文、最大20個のタグチップ、元のページを開く**View on**リンクが表示されます。その下には、配信元が提供している場合に限り、**Creator's Notes**、**Personality**、**Scenario**、**First Message**、**Alternate Greetings**などの見出しの下に詳しい内容が表示されます。カードがロアブックを持っている場合は、**Has embedded lorebook**という琥珀色のバッジが表示されます。配信元が詳しい内容を返さない場合は、基本情報だけでもインポートできる旨が表示されます。
+詳細画面には、アバター、名前、作者、短い紹介文、最大20個のタグチップ、元のページを開く**View on**リンクが表示されます。その下には、配信元が提供している場合に限り、**Creator's notes**、**Personality**、**Scenario**、**First message**、**Alternate greetings**などの見出しの下に詳しい内容が表示されます。カードがロアブックを持っている場合は、**Has embedded lorebook**という琥珀色のバッジが表示されます。配信元が詳しい内容を返さない場合は、基本情報だけでもインポートできる旨が表示されます。
 
 ## キャラクターをインポートする
 
@@ -96,9 +96,9 @@ PlotLightは、アプリからの問い合わせの速さを制限していま�
 
 1. キャラクターの詳細画面を開きます。
 2. アバターの隣にある**Imported tags**(取り込むタグ)の選択肢を選びます。デフォルトは**All tags**です。[インポートの設定](import-export.md#import-options)を参照してください。
-3. **Import**(インポート)をクリックします。**Import Card**ウィンドウが開き、**Where should this card live?**と尋ねられます。
+3. **Import**(インポート)をクリックします。**Import card**ウィンドウが開き、**Where should this card live?**と尋ねられます。
 4. 必要に応じて**Split description into fields**(説明を各欄に分割)にチェックを入れます。[インポートの設定](import-export.md#import-options)を参照してください。
-5. **Characters**に追加するなら**Import as Character**(キャラクターとしてインポート)を、**Personas**に追加するなら**Import as Persona**(ペルソナとしてインポート)をクリックします。
+5. **Characters**に追加するなら**Import as character**(キャラクターとしてインポート)を、**Personas**に追加するなら**Import as persona**(ペルソナとしてインポート)をクリックします。
 6. カードにロアブックが埋め込まれている場合は、**Embedded lorebook found**パネルにエントリーの数が表示されます。独立したロアブックも作るなら**Import lorebook**(ロアブックをインポート)を、カードの中だけに残すなら**Skip lorebook**(ロアブックをスキップ)をクリックします。[ロアブックを内蔵したカード](import-export.md#cards-with-a-built-in-lorebook)を参照してください。**Back**(戻る)を押すと手順5に戻ります。
 7. ボタンの表示が**Importing...**のあいだは待ちます。`Imported "Name" successfully!`というメッセージが表示されます。
 8. **Characters**(または**Personas**)を開くと、インポートしたキャラクターがあります。
@@ -107,9 +107,9 @@ PlotLightは、アプリからの問い合わせの速さを制限していま�
 
 ### 既存のキャラクターを更新する
 
-インポートするカードがすでにライブラリーにある場合(以前に同じページからダウンロードしたか、名前と作者が同じ場合)、**Already in your library**でインポートがいったん止まります。手元のキャラクターをそのまま更新するには**Update "Name"**(「Name」を更新)、両方を残すには**Add as a new character**(新しいキャラクターとして追加)、取り込まない場合は**Skip this card**(このカードをスキップ)を選びます。別の経路で入手したキャラクターにカードを紐付けるには、**Import Card**(カードのインポート)ウィンドウで**Update a character you already have…**(既存のキャラクターを更新…)をクリックし、一覧から選びます。[既存のキャラクターを更新する](import-export.md#update-a-character-you-already-have)を参照してください。
+インポートするカードがすでにライブラリーにある場合(以前に同じページからダウンロードしたか、名前と作者が同じ場合)、**Already in your library**でインポートがいったん止まります。手元のキャラクターをそのまま更新するには**Update "Name"**(「Name」を更新)、両方を残すには**Add as a new character**(新しいキャラクターとして追加)、取り込まない場合は**Skip this card**(このカードをスキップ)を選びます。別の経路で入手したキャラクターにカードを紐付けるには、**Import card**(カードのインポート)ウィンドウで**Update a character you already have…**(既存のキャラクターを更新…)をクリックし、一覧から選びます。[既存のキャラクターを更新する](import-export.md#update-a-character-you-already-have)を参照してください。
 
-ここでダウンロードしたカードの新しいバージョンを探すには、キャラクターを開き、**Save**(保存)の隣の**…**(**More actions**(その他の操作))をクリックして**Check for update**(更新を確認)を選びます。Card Browserでそのカードが開きます。
+ここでダウンロードしたカードの新しいバージョンを探すには、キャラクターを開き、**Save**(保存)の隣の**…**(**More actions**(その他の操作))をクリックして**Check for update**(更新を確認)を選びます。Card browserでそのカードが開きます。
 
 ### Download as PNG
 
@@ -132,19 +132,19 @@ PlotLightは、アプリからの問い合わせの速さを制限していま�
 
 Pygmalionは、アダルトコンテンツをログインの内側に隠しています。公開キャラクターならログインは不要です。Marinaraがパスワードを尋ねることはありません。自分のアカウントからコピーした値を貼り付けます。
 
-1. ツールバーの**Log In**(ログイン)をクリックします。**Pygmalion Authentication**ウィンドウが開きます。
+1. ツールバーの**Log in**(ログイン)をクリックします。**Pygmalion authentication**ウィンドウが開きます。
 2. ブラウザーでpygmalion.chatにアクセスし、ログインします。
 3. ブラウザーの開発者ツールを開きます。開発者ツールは、上級者向けにブラウザーへ最初から組み込まれているパネルです。多くのコンピューター用ブラウザーでは、<kbd>F12</kbd>キーで開きます。スマートフォンのブラウザーには通常ないため、この手順にはコンピューターを使ってください。
 4. **Application**タブを開き、続いて**Local Storage**を開きます。
 5. `authn`という名前のエントリーを探し、その値をコピーします。
-6. Marinaraの**Auth Token**欄に貼り付けます。貼り付けた値は伏せ字で表示されます。
-7. **Save & Connect**をクリックします。NSFWコンテンツが有効になったというメッセージが表示されます。
+6. Marinaraの**Auth token**欄に貼り付けます。貼り付けた値は伏せ字で表示されます。
+7. **Save & connect**をクリックします。NSFWコンテンツが有効になったというメッセージが表示されます。
 
 ウィンドウには、以上の手順を示すヘルプと、pygmalion.chatを開く**Website**リンクがあります。
 
 Marinaraは、まずPygmalionにトークンを確認します。Pygmalionが受け付けなかった場合は何も保存されず、その理由がメッセージで表示されます。後からPygmalionがトークンを受け付けなくなった場合は、Marinaraがログアウトし、もう一度ログインするよう求めます。
 
-ログイン情報はサーバーのメモリー上にだけ保持されます。ファイルに保存されることはないため、Marinaraのサーバーを再起動するとログアウトされます。自分でログアウトするには、もう一度ウィンドウを開いて**Log Out**(ログアウト)をクリックします。完全にログアウトするには、pygmalion.chatでもログアウトしてください。
+ログイン情報はサーバーのメモリー上にだけ保持されます。ファイルに保存されることはないため、Marinaraのサーバーを再起動するとログアウトされます。自分でログアウトするには、もう一度ウィンドウを開いて**Log out**(ログアウト)をクリックします。完全にログアウトするには、pygmalion.chatでもログアウトしてください。
 
 ## 関連ガイド
 

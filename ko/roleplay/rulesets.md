@@ -1,26 +1,26 @@
 # Roleplay: 규칙 집합으로 플레이하기
 
-Roleplay 채팅은 Game Mode가 쓰는 것과 같은 종류의 탁상용 규칙 집합으로 플레이할 수 있습니다. 불확실한 일이 생기면 내레이터가 판정을 요청하고, Marinara가 캐릭터 시트로 주사위를 굴리며, 답변에서 굴림 결과를 설명합니다. Game Mode 게임을 시작하지 않고 roleplay에서 진짜 주사위와 캐릭터 시트를 쓰고 싶을 때 사용하세요.
+Roleplay 채팅은 Game mode가 쓰는 것과 같은 종류의 탁상용 규칙 집합으로 플레이할 수 있습니다. 불확실한 일이 생기면 내레이터가 판정을 요청하고, Marinara가 캐릭터 시트로 주사위를 굴리며, 답변에서 굴림 결과를 설명합니다. Game mode 게임을 시작하지 않고 roleplay에서 진짜 주사위와 캐릭터 시트를 쓰고 싶을 때 사용하세요.
 
-Game Mode용으로 설치한 규칙 집합은 5e (SRD 5.1)처럼 무엇이든 작동하며, 캐릭터 편집기와 페르소나 편집기에서 그 규칙 집합용으로 이미 만든 시트도 함께 쓸 수 있습니다.
+Game mode용으로 설치한 규칙 집합은 5e (SRD 5.1)처럼 무엇이든 작동하며, 캐릭터 편집기와 페르소나 편집기에서 그 규칙 집합용으로 이미 만든 시트도 함께 쓸 수 있습니다.
 
 ## 채팅에 규칙 집합 켜기
 
 시작하기 전에: 규칙 집합을 설치하세요. [규칙 집합 구하기](../game/rulesets.md#get-a-ruleset)를 참고하세요.
 
 1. Roleplay 채팅을 엽니다.
-2. **Chat Settings**(채팅 설정)를 열고 **Ruleset**(규칙 집합) 섹션을 찾습니다.
+2. **Chat settings**(채팅 설정)를 열고 **Ruleset**(규칙 집합) 섹션을 찾습니다.
 3. 목록에서 규칙 집합을 고릅니다. 설치한 규칙 집합이 표시됩니다.
 4. Marinara가 채팅의 각 멤버에게 시트를 주고 몇 개를 추가했는지 알려 줍니다. 각 멤버는 규칙 집합 아래에 표시됩니다.
 
 각 멤버는 캐릭터 편집기나 페르소나 편집기에 있는, 그 규칙 집합용 자기 시트의 사본을 받습니다([규칙 집합 시트](../characters/colors-and-stats.md#ruleset-sheets) 참고). 시트가 없는 멤버는 목록에 **blank sheet**(빈 시트)로 표시되는 빈 시트를 받아 채팅에서 직접 채웁니다. 페르소나가 가장 먼저 옵니다. 채팅에서 바꾼 내용은 해당 채팅에만 적용됩니다. 캐릭터나 페르소나에 다시 복사되지 않습니다.
 
-작동하지 않았다면: 가져온 규칙 집합은 **Allow custom Agent imports**(사용자 지정 에이전트 가져오기 허용)가 켜져 있어야 합니다. [규칙 집합 구하기](../game/rulesets.md#get-a-ruleset)를 참고하세요.
+작동하지 않았다면: 가져온 규칙 집합은 **Allow custom agent imports**(사용자 지정 에이전트 가져오기 허용)가 켜져 있어야 합니다. [규칙 집합 구하기](../game/rulesets.md#get-a-ruleset)를 참고하세요.
 
 ### 빈 시트 채우기
 
 1. **Ruleset** 섹션에서 멤버 옆의 **Build sheet**(시트 만들기)를 클릭하세요.
-2. 캐릭터 시트가 시트 편집기에서 열립니다. 규칙 집합에 단계별 빌더가 있으면 Game Mode와 캐릭터 편집기에서처럼 먼저 그곳에서 열립니다.
+2. 캐릭터 시트가 시트 편집기에서 열립니다. 규칙 집합에 단계별 빌더가 있으면 Game mode와 캐릭터 편집기에서처럼 먼저 그곳에서 열립니다.
 3. 선택을 마치고 **Save sheet**(시트 저장)를 클릭하세요.
 
 ### 새 멤버의 시트 추가하기
@@ -53,13 +53,13 @@ Game Mode용으로 설치한 규칙 집합은 5e (SRD 5.1)처럼 무엇이든 �
 
 ## 캐릭터 시트 사용하기
 
-**Ruleset** 섹션에서 멤버 옆의 **Open sheet**(시트 열기)를 클릭하세요. Tracker Panel 위쪽의 두루마리 버튼은 페르소나의 시트를 엽니다. 시트는 Game Mode가 보여 주는 것과 같으며, **−**, **+** 버튼과 **Edit ruleset sheet**(규칙 집합 시트 편집)도 같습니다. [규칙 집합 시트](../game/rulesets.md#the-ruleset-sheet)와 [규칙 집합 시트 편집하기](../game/rulesets.md#edit-the-ruleset-sheet)를 참고하세요. 변경 사항은 현재 메시지와 함께 저장되므로 스와이프와 분기마다 각자의 값을 유지합니다.
+**Ruleset** 섹션에서 멤버 옆의 **Open sheet**(시트 열기)를 클릭하세요. Tracker panel 위쪽의 두루마리 버튼은 페르소나의 시트를 엽니다. 시트는 Game mode가 보여 주는 것과 같으며, **−**, **+** 버튼과 **Edit ruleset sheet**(규칙 집합 시트 편집)도 같습니다. [규칙 집합 시트](../game/rulesets.md#the-ruleset-sheet)와 [규칙 집합 시트 편집하기](../game/rulesets.md#edit-the-ruleset-sheet)를 참고하세요. 변경 사항은 현재 메시지와 함께 저장되므로 스와이프와 분기마다 각자의 값을 유지합니다.
 
-내레이터는 매 턴 시트를 읽고 답변 안의 시트 명령으로 시트를 바꾸며, Marinara가 이를 적용하고 메시지에서는 숨깁니다. 휴식하려면 턴에 "우리는 긴 휴식을 취한다"처럼 말하세요. 내레이터가 휴식을 기록하고, 시트에서는 규칙 집합이 정한 휴식 회복 항목이 회복됩니다. 시트에서 **Rest**(휴식)를 클릭할 수도 있습니다.
+내레이터는 매 턴 시트를 읽고 답변 안의 시트 명령으로 시트를 바꾸며, Marinara가 이를 적용하고 메시지에서는 숨깁니다. 휴식하려면 턴에 "우리는 긴 휴식을 취한다"처럼 말하세요. 내레이터가 휴식을 기록하고, 시트에서는 규칙 집합이 정한 휴식 회복 항목이 회복됩니다. 시트에 있는 휴식 버튼 중 하나를 클릭할 수도 있습니다.
 
 ## 직접 규칙 집합 만들기
 
-규칙 집합 빌더는 Marinara에 없는 시스템을 위해 양식으로 작은 규칙 집합을 만듭니다. 이 채팅의 **Chat Settings → Ruleset**(채팅 설정 → 규칙 집합) 섹션에서 **New ruleset…**(새 규칙 집합…)을 클릭하면 열립니다. 직접 만든 규칙 집합은 Roleplay와 Game Mode에서 작동합니다. 규칙 집합이 없는 채팅에서는 새 규칙 집합이 켜집니다.
+규칙 집합 빌더는 Marinara에 없는 시스템을 위해 양식으로 작은 규칙 집합을 만듭니다. 이 채팅의 **Chat settings → Ruleset**(채팅 설정 → 규칙 집합) 섹션에서 **New ruleset…**(새 규칙 집합…)을 클릭하면 열립니다. 직접 만든 규칙 집합은 Roleplay와 Game mode에서 작동합니다. 규칙 집합이 없는 채팅에서는 새 규칙 집합이 켜집니다.
 
 <a id="lay-out-the-sheet"></a>
 <a id="tell-the-narrator-about-your-rules"></a>
@@ -68,7 +68,7 @@ Game Mode용으로 설치한 규칙 집합은 5e (SRD 5.1)처럼 무엇이든 �
 
 <a id="change-a-ruleset-you-made"></a>
 
-직접 만든 규칙 집합을 바꾸려면 채팅에 켠 뒤 **Chat Settings → Ruleset**에서 **Edit ruleset**(규칙 집합 편집)을 클릭하세요. 채팅은 새 버전으로 옮겨 가며 모든 시트를 유지합니다. [직접 만든 규칙 집합 바꾸기](../game/rulesets.md#change-a-ruleset-you-made)를 참고하세요.
+직접 만든 규칙 집합을 바꾸려면 채팅에 켠 뒤 **Chat settings → Ruleset**에서 **Edit ruleset**(규칙 집합 편집)을 클릭하세요. 채팅은 새 버전으로 옮겨 가며 모든 시트를 유지합니다. [직접 만든 규칙 집합 바꾸기](../game/rulesets.md#change-a-ruleset-you-made)를 참고하세요.
 
 ## 문제 해결
 
@@ -80,6 +80,6 @@ Game Mode용으로 설치한 규칙 집합은 5e (SRD 5.1)처럼 무엇이든 �
 
 ## 관련 가이드
 
-- [Game Mode: 규칙 집합으로 플레이하기](../game/rulesets.md)
-- [Game Mode: 주사위와 스킬 판정](../game/dice-and-skill-checks.md)
-- [Roleplay Mode: 시작하기](getting-started.md)
+- [Game mode: 규칙 집합으로 플레이하기](../game/rulesets.md)
+- [Game mode: 주사위와 스킬 판정](../game/dice-and-skill-checks.md)
+- [Roleplay mode: 시작하기](getting-started.md)

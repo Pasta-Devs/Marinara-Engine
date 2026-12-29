@@ -1,40 +1,40 @@
-# Player Setup
+# Player setup
 
-이 기능은 다른 사람이 플레이할 카드를 만드는 경우에만 필요합니다. Player Setup(플레이어 설정, 이전 이름은 대화형 온보딩)을 쓰면 플레이어가 Roleplay(롤플레이) 또는 Conversation(대화) 채팅을 시작할 때 캐릭터 카드가 질문을 하고, 그 답변으로 페르소나를 만듭니다. 작성자는 Character Editor(캐릭터 편집기)에서 설정합니다. 플레이어는 새 채팅 마법사에서 답합니다.
+이 기능은 다른 사람이 플레이할 카드를 만드는 경우에만 필요합니다. Player setup(플레이어 설정)을 쓰면 플레이어가 Roleplay(롤플레이) 또는 Conversation(대화) 채팅을 시작할 때 캐릭터 카드가 질문을 하고, 그 답변으로 페르소나를 만듭니다. 작성자는 Character editor(캐릭터 편집기)에서 설정합니다. 플레이어는 새 채팅 마법사에서 답합니다.
 
-## Player Setup이 하는 일
+## Player setup이 하는 일
 
-페르소나는 채팅에서 나를 나타내는 캐릭터 카드입니다. [페르소나](personas.md)를 참고하세요. 보통은 플레이하기 전에 페르소나를 직접 작성합니다. Player Setup을 쓰면 카드가 그 대신 페르소나 템플릿을 함께 제공합니다. 템플릿은 플레이어가 채울 빈칸을 남겨 둔 페르소나 필드 다섯 개(**Description**(설명), **Personality**(성격), **Backstory**(배경 이야기), **Appearance**(모양), **Scenario**(시나리오))와 그 빈칸을 채우는 질문으로 이루어집니다.
+페르소나는 채팅에서 나를 나타내는 캐릭터 카드입니다. [페르소나](personas.md)를 참고하세요. 보통은 플레이하기 전에 페르소나를 직접 작성합니다. Player setup을 쓰면 카드가 그 대신 페르소나 템플릿을 함께 제공합니다. 템플릿은 플레이어가 채울 빈칸을 남겨 둔 페르소나 필드 다섯 개(**Description**(설명), **Personality**(성격), **Backstory**(배경 이야기), **Appearance**(모양), **Scenario**(시나리오))와 그 빈칸을 채우는 질문으로 이루어집니다.
 
 플레이어는 이 카드로 Roleplay 또는 Conversation 채팅을 시작할 때 **Create your persona**(내 페르소나 만들기)를 골라 질문에 답하고, 새로운 일반 페르소나를 받을 수 있습니다. Marinara는 답변을 페르소나 텍스트에 한 번만 써 넣습니다. 플레이어는 이 페르소나를 다른 페르소나처럼 편집하거나, 보관하거나, 삭제할 수 있습니다. 카드는 바뀌지 않습니다.
 
-카드는 캐릭터 질문도 할 수 있습니다. 이 질문의 답변은 페르소나가 아니라 해당 채팅 하나에 저장됩니다. [캐릭터 질문](#character-questions)을 참고하세요. Player Setup은 기존 매크로 구문을 사용하며 스크립트는 실행하지 않습니다.
+카드는 캐릭터 질문도 할 수 있습니다. 이 질문의 답변은 페르소나가 아니라 해당 채팅 하나에 저장됩니다. [캐릭터 질문](#character-questions)을 참고하세요. Player setup은 기존 매크로 구문을 사용하며 스크립트는 실행하지 않습니다.
 
 ## 작성자로서 설정하기
 
-1. Character Editor에서 캐릭터를 여세요. [캐릭터 만들기와 편집](creating-and-editing-characters.md)을 참고하세요.
-2. **How they talk**(말하는 방식) 그룹에서 **Player Setup** 섹션을 여세요.
-3. **Ask players these questions**(플레이어에게 이 질문 묻기)를 켜세요. 스위치 아래에 짧은 **How Player Setup works**(Player Setup 작동 방식) 안내가 나타납니다.
+1. Character editor에서 캐릭터를 여세요. [캐릭터 만들기와 편집](creating-and-editing-characters.md)을 참고하세요.
+2. **How they talk**(말하는 방식) 그룹에서 **Player setup** 섹션을 여세요.
+3. **Ask players these questions**(플레이어에게 이 질문 묻기)를 켜세요. 스위치 아래에 짧은 **How player setup works**(Player setup 작동 방식) 안내가 나타납니다.
 
-스위치를 끄면 Player Setup 필드가 숨겨지지만 작성한 내용은 유지됩니다.
+스위치를 끄면 Player setup 필드가 숨겨지지만 작성한 내용은 유지됩니다.
 
 ### Professor Mari에게 작성 맡기기
 
-[Professor Mari](../home/professor-mari.md)에게 부탁하세요. 예를 들면 "Queen Ayrene의 재미있는 Player Setup을 템플릿 페르소나와 함께 써 줘."처럼 요청합니다. Professor Mari는 질문과 페르소나 필드를 작성하고 Player Setup을 켭니다. 앱은 저장하기 전에 Professor Mari의 작업을 검사합니다. 철자가 틀린 이름, 질문이 없는 `{{name}}`, `#`이 빠진 조건은 Professor Mari에게 돌려보내 고치게 합니다. 캐릭터 질문이라면 Professor Mari가 그 `{{name}}`을 카드 자체의 필드 중 하나에도 넣습니다. 변경 내용은 검토하거나 되돌릴 수 있는 변경 카드에 표시됩니다.
+[Professor Mari](../home/professor-mari.md)에게 부탁하세요. 예를 들면 "Queen Ayrene의 재미있는 Player setup을 템플릿 페르소나와 함께 써 줘."처럼 요청합니다. Professor Mari는 질문과 페르소나 필드를 작성하고 Player setup을 켭니다. 앱은 저장하기 전에 Professor Mari의 작업을 검사합니다. 철자가 틀린 이름, 질문이 없는 `{{name}}`, `#`이 빠진 조건은 Professor Mari에게 돌려보내 고치게 합니다. 캐릭터 질문이라면 Professor Mari가 그 `{{name}}`을 카드 자체의 필드 중 하나에도 넣습니다. 변경 내용은 검토하거나 되돌릴 수 있는 변경 카드에 표시됩니다.
 
 ### 페르소나 질문 추가하기
 
-**Persona Questions**(페르소나 질문) 아래에서 **Add Question**(질문 추가)을 클릭하세요. 각 질문은 프리셋 변수, 즉 답변으로 채워지는 이름 붙은 빈칸처럼 동작합니다. [Preset Editor와 프롬프트 관리](../prompts/presets.md)를 참고하세요. 카드 하나에 질문을 최대 100개까지 넣을 수 있습니다.
+**Persona questions**(페르소나 질문) 아래에서 **Add question**(질문 추가)을 클릭하세요. 각 질문은 프리셋 변수, 즉 답변으로 채워지는 이름 붙은 빈칸처럼 동작합니다. [Preset editor와 프롬프트 관리](../prompts/presets.md)를 참고하세요. 카드 하나에 질문을 최대 100개까지 넣을 수 있습니다.
 
 | 필드 | 하는 일 |
 | --- | --- |
-| **Variable Name**(변수 이름) | 필드 안에서 쓰는 이름입니다. 예를 들면 `faction`입니다. 영문자, 숫자, 밑줄을 쓰고, 영문자나 밑줄로 시작하세요. 이름은 대소문자를 구분하므로 `Gender`와 `gender`는 서로 다릅니다. |
+| **Variable name**(변수 이름) | 필드 안에서 쓰는 이름입니다. 예를 들면 `faction`입니다. 영문자, 숫자, 밑줄을 쓰고, 영문자나 밑줄로 시작하세요. 이름은 대소문자를 구분하므로 `Gender`와 `gender`는 서로 다릅니다. |
 | **Question (shown to user)**(질문(사용자에게 표시)) | 플레이어가 읽는 질문입니다. `What does {{player}} look like?`처럼 앞선 답변을 쓸 수 있습니다. `{{char}}`는 카드의 이름이고 `{{user}}`는 플레이어의 이름입니다. |
 | **Options**(옵션) | 질문을 선택지로 바꿉니다. 첫 번째 옵션이 기본으로 선택됩니다. 옵션이 없으면 플레이어가 자유롭게 답을 입력합니다. |
 | **Value**(값) | 페르소나에 들어가는 내용입니다. 대소문자는 입력한 그대로 유지되며, 값 안의 매크로는 채워집니다. 비워 두면 옵션의 라벨을 씁니다. 답이 문장 중간에 들어간다면 `ranger`처럼 소문자 값을 쓰세요. |
 | **Help text for players**(플레이어를 위한 도움말) | 옵션 아래에 표시되는 선택 사항인 글입니다. |
 | **Allow own answer**(직접 답변 허용) | 옵션 옆에 **Write your own**(직접 작성) 선택지를 추가합니다. |
-| **Multi-Select**(다중 선택) | 플레이어가 옵션을 여러 개 고를 수 있게 합니다. 고른 옵션은 구분자로 이어 붙입니다. |
+| **Multi-select**(다중 선택) | 플레이어가 옵션을 여러 개 고를 수 있게 합니다. 고른 옵션은 구분자로 이어 붙입니다. |
 
 이름이 `player`인 질문은 페르소나의 이름을 정합니다. 이 질문이 없으면 플레이어에게 먼저 이름을 묻습니다. 편집기는 이름이 비어 있거나, 올바르지 않거나, 두 번 쓰였거나, 기본 제공 매크로와 겹칠 때, 그리고 어떤 필드도 쓰지 않는 질문이 있을 때 경고합니다.
 
@@ -64,13 +64,13 @@ Role: {{player}} is a {{class}} sworn to {{faction}}.
 
 ### 캐릭터 질문
 
-같은 섹션에는 두 번째 목록인 **Character Questions**(캐릭터 질문)가 있습니다. 페르소나 질문처럼 동작하지만, 답변은 페르소나가 아니라 채팅에 저장됩니다. 이름은 카드 자체의 필드(**Description**, **Personality**, **Backstory**, **Appearance**, **Scenario**) 중 하나에 넣으세요. 모델이 읽는 필드가 바로 이 필드들이기 때문입니다. Conversation 채팅에서는 모델이 **Conversation** 섹션에 있는 카드의 **About Me**와 **Convo Behavior**도 읽으므로 거기에도 이름을 쓸 수 있으며, 그 섹션에도 같은 **Available variables**가 있습니다.
+같은 섹션에는 두 번째 목록인 **Character questions**(캐릭터 질문)가 있습니다. 페르소나 질문처럼 동작하지만, 답변은 페르소나가 아니라 채팅에 저장됩니다. 이름은 카드 자체의 필드(**Description**, **Personality**, **Backstory**, **Appearance**, **Scenario**) 중 하나에 넣으세요. 모델이 읽는 필드가 바로 이 필드들이기 때문입니다. Conversation 채팅에서는 모델이 **Conversation** 섹션에 있는 카드의 **About me**와 **Convo behavior**도 읽으므로 거기에도 이름을 쓸 수 있으며, 그 섹션에도 같은 **Available variables**가 있습니다.
 
 ```text
 {{char}} treats {{relationshipToUser}} with open warmth.
 ```
 
-인사말에서는 캐릭터 질문의 `{{name}}`을 쓸 수 있으며, 플레이어의 답변이 표시됩니다. 인사말에서는 `Ah, so you are a {{class}}`처럼 페르소나 질문의 `{{name}}`도 쓸 수 있습니다. 다만 이 값은 플레이어가 새 채팅 마법사에서 그 페르소나를 만들 때만 첫 메시지와 대체 인사말에 채워집니다. 기존 페르소나나 Quick Start에서는 태그가 쓴 그대로 보이며, Character Editor가 이를 경고합니다. 인사말을 클릭하면 **Available variables**에 두 종류가 라벨과 함께 나열됩니다.
+인사말에서는 캐릭터 질문의 `{{name}}`을 쓸 수 있으며, 플레이어의 답변이 표시됩니다. 인사말에서는 `Ah, so you are a {{class}}`처럼 페르소나 질문의 `{{name}}`도 쓸 수 있습니다. 다만 이 값은 플레이어가 새 채팅 마법사에서 그 페르소나를 만들 때만 첫 메시지와 대체 인사말에 채워집니다. 기존 페르소나나 **Use a profile**(프로필 사용)에서는 태그가 쓴 그대로 보이며, Character editor가 이를 경고합니다. 인사말을 클릭하면 **Available variables**에 두 종류가 라벨과 함께 나열됩니다.
 
 답변은 채팅 변수로 저장되므로 채팅마다 카드에 다른 값을 줄 수 있으며, 카드를 고칠 필요가 없습니다. 캐릭터 질문은 플레이어가 페르소나를 만드는지와 상관없이 카드가 채팅에 있을 때마다 묻습니다. 창에 **About you**(나에 대해)가 나타나는 것은 페르소나를 만들 때뿐입니다.
 
@@ -82,27 +82,27 @@ Role: {{player}} is a {{class}} sworn to {{faction}}.
 
 ## 플레이어로서 질문에 답하기
 
-1. 새 Roleplay 또는 Conversation 채팅을 시작하세요. **Persona & Characters**(페르소나와 캐릭터) 단계의 캐릭터 목록에서 Player Setup이 있는 카드에는 더하기 표시가 붙은 작은 사람 아이콘이 나타납니다.
-2. 캐릭터를 추가하세요. 새 페르소나를 받으려면 **Your Persona** 맨 위의 **Create your persona**를 선택하세요. 이 항목에는 해당 카드의 이름이 적혀 있습니다. **None**을 포함해 다른 항목을 고르면 페르소나를 만들지 않습니다.
+1. 새 Roleplay 또는 Conversation 채팅을 시작하세요. **Persona & characters**(페르소나와 캐릭터) 단계의 캐릭터 목록에서 Player setup이 있는 카드에는 더하기 표시가 붙은 작은 사람 아이콘이 나타납니다.
+2. 캐릭터를 추가하세요. 새 페르소나를 받으려면 **Your persona** 맨 위의 **Create your persona**를 선택하세요. 이 항목에는 해당 카드의 이름이 적혀 있습니다. **None**을 포함해 다른 항목을 고르면 페르소나를 만들지 않습니다.
 3. **Next**(다음)를 클릭하세요. 채팅에 있는 카드 중 하나라도 캐릭터 질문이 있으면, 페르소나를 만드는지와 상관없이 질문 창이 열립니다.
 4. 질문에 답하세요. 먼저 캐릭터 질문이 카드마다 한 섹션씩 나오고, 페르소나를 만드는 중이면 그다음에 **About you**가 나옵니다. 후속 질문은 답변에 따라 필요해지면 나타납니다. 컴퓨터에서는 질문이 두 열로 들어갈 만큼 창이 넓게 열립니다. 가장자리나 모서리를 끌어 크기를 바꾸세요. 다음에도 그 크기로 열립니다.
 5. **Review persona**(페르소나 검토)를 클릭하면 답변으로 만들어지는 이름과 필드를 볼 수 있습니다. 답변으로 채워진 부분은 강조 표시됩니다. 미리보기는 아무것도 저장하지 않습니다.
 6. **Create persona**(페르소나 만들기)를 클릭하세요. 페르소나를 만들지 않는 경우에는 **Save answers**(답 저장)를 클릭하세요. 캐릭터 답변은 채팅에 저장되고 마법사가 이어집니다.
 
-작동하지 않는 경우: 페르소나가 만들어졌지만 선택되지 않았다면 **Your Persona**에서 고르세요. 답변을 저장하지 못했다면 채팅은 대신 각 카드의 기본값을 사용합니다.
+작동하지 않는 경우: 페르소나가 만들어졌지만 선택되지 않았다면 **Your persona**에서 고르세요. 답변을 저장하지 못했다면 채팅은 대신 각 카드의 기본값을 사용합니다.
 
-질문은 Roleplay와 Conversation의 새 채팅 마법사에서 묻습니다. Quick Start와 캐릭터 카드에서 바로 채팅을 시작하는 경우에는 아직 묻지 않습니다. 그렇게 시작한 채팅은 선택형 질문의 첫 번째 선택지로 채워지므로, `{{relationshipToUser}}`는 태그로 보이지 않고 값으로 바뀝니다. 자유 입력 질문은 태그 그대로 남습니다. 마법사에서 답하면 해당 채팅에서만 이 기본값이 대체됩니다.
+질문은 Roleplay와 Conversation의 새 채팅 마법사에서 묻습니다. Roleplay 마법사의 **Use a profile**에서는 묻지 않습니다. 그렇게 시작한 채팅은 선택형 질문의 첫 번째 선택지로 채워지므로, `{{relationshipToUser}}`는 태그로 보이지 않고 값으로 바뀝니다. 자유 입력 질문은 태그 그대로 남습니다. 마법사에서 답하면 해당 채팅에서만 이 기본값이 대체됩니다.
 
-설정을 마친 뒤 **Chat Settings**(채팅 설정)에서 답할 수도 있습니다.
+설정을 마친 뒤 **Chat settings**(채팅 설정)에서 답할 수도 있습니다.
 
 - Roleplay 또는 Conversation 채팅의 **Persona**(페르소나) 선택 창에는 채팅에 있는 카드 중 페르소나 만들기를 제공하는 모든 카드의 **Create your persona**가 나열됩니다. 마법사를 건너뛰었거나 나중에 새 페르소나를 만들고 싶을 때 사용하세요. [채팅에서 페르소나 선택하기](choosing-your-persona.md)를 참고하세요.
-- **Characters**(캐릭터)에서 캐릭터 옆의 Player Setup 표시를 누르면 그 카드의 캐릭터 질문만 따로 다시 열립니다. 채팅에 이미 저장된 답변이 채워진 상태로 열리므로, 하나만 바꿔 저장해도 나머지 답변은 그대로 유지됩니다. 저장하면 **Chat Variables**(채팅 변수)에서 삭제한 답변도 복원됩니다. 다른 카드의 답변은 건드리지 않습니다. 다만 두 카드가 공유하는 이름은 값이 하나이므로, 두 카드 모두 새 답변을 사용합니다.
+- **Characters**(캐릭터)에서 캐릭터 옆의 Player setup 표시를 누르면 그 카드의 캐릭터 질문만 따로 다시 열립니다. 채팅에 이미 저장된 답변이 채워진 상태로 열리므로, 하나만 바꿔 저장해도 나머지 답변은 그대로 유지됩니다. 저장하면 **Chat variables**(채팅 변수)에서 삭제한 답변도 복원됩니다. 다른 카드의 답변은 건드리지 않습니다. 다만 두 카드가 공유하는 이름은 값이 하나이므로, 두 카드 모두 새 답변을 사용합니다.
 
-진행 중인 Roleplay 또는 Conversation 채팅에 캐릭터 질문이 있는 카드를 **Chat Settings**에서 추가하거나 채팅 위로 끌어다 놓으면, 먼저 그 질문을 묻습니다. Roleplay 채팅에서는 그런 다음 내 답변이 채워지고 표시된 인사말을 제안합니다. Conversation 채팅에는 인사말이 없으므로 질문만 묻고 끝납니다.
+진행 중인 Roleplay 또는 Conversation 채팅에 캐릭터 질문이 있는 카드를 **Chat settings**에서 추가하거나 채팅 위로 끌어다 놓으면, 먼저 그 질문을 묻습니다. Roleplay 채팅에서는 그런 다음 내 답변이 채워지고 표시된 인사말을 제안합니다. Conversation 채팅에는 인사말이 없으므로 질문만 묻고 끝납니다.
 
-## Player Setup이 있는 카드 공유하기
+## Player setup이 있는 카드 공유하기
 
-Player Setup은 카드와 함께 저장됩니다. **Marinara Native**와 **Compatible PNG Card** 내보내기는 Player Setup을 유지하므로, 카드를 가져온 플레이어도 질문을 받습니다. **Compatible JSON**에서는 빠집니다. 질문이 100개를 넘는 카드를 가져오면 처음 100개만 남습니다. [캐릭터 카드 가져오기와 내보내기](import-export.md)를 참고하세요.
+Player setup은 카드와 함께 저장됩니다. **Marinara native**와 **Compatible PNG card** 내보내기는 Player setup을 유지하므로, 카드를 가져온 플레이어도 질문을 받습니다. **Compatible JSON**에서는 빠집니다. 질문이 100개를 넘는 카드를 가져오면 처음 100개만 남습니다. [캐릭터 카드 가져오기와 내보내기](import-export.md)를 참고하세요.
 
 ## 관련 가이드
 

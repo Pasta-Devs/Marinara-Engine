@@ -1,14 +1,14 @@
 # 智能体仓库与外部扩展
 
-Marinara 从受信任的目录安装官方智能体。本指南介绍其他来源：他人提供的智能体文件、存放智能体和 Game Mode(游戏模式) 规则集的 GitHub 仓库，以及第三方扩展。这些来源运行的提示词或代码未经检查，因此默认关闭，只有在你允许后才会开启。
+Marinara 从受信任的目录安装官方智能体。本指南介绍其他来源：他人提供的智能体文件、存放智能体和 Game mode(游戏模式) 规则集的 GitHub 仓库，以及第三方扩展。这些来源运行的提示词或代码未经检查，因此默认关闭，只有在你允许后才会开启。
 
 <a id="how-installed-agent-packages-are-kept"></a>
 
 ## 已安装的智能体包如何保存
 
-在应用的 **Agents → Agent Organizer**(智能体 → 智能体管理器) 中安装可选的第一方智能体。Marinara 会选择与自身主版本匹配的 [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents) 目录。
+在应用的 **Agents → Agent organizer**(智能体 → 智能体管理器) 中安装可选的第一方智能体。Marinara 会选择与自身主版本匹配的 [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents) 目录。
 
-- **更新：**下载已安装包的新版本前，Marinara 会先询问。选择 **Not now**(暂不更新) 会保留当前版本，之后仍可在 Agent Organizer 中点击 **Update**(更新)。全新安装不带任何包。
+- **更新：**下载已安装包的新版本前，Marinara 会先询问。选择 **Not now**(暂不更新) 会保留当前版本，之后仍可在 Agent organizer 中点击 **Update**(更新)。全新安装不带任何包。
 - **包的位置：**`DATA_DIR/capability-packages`。Docker 卷、自定义数据文件夹、备份和正常升级都会保留这些包。桌面、Docker 和 Termux 都是如此。其他设备上的浏览器（例如 iPhone 上的 Safari）使用它所打开的 Marinara 的包。[iPhone 和 iPad 应用](../installation/iphone-app.md)自己运行 Marinara 时，只运行在该设备上从官方目录下载的包。
 - **磁盘占用：**Marinara 保留每个包的当前版本和上一版本，删除更早的版本，以及 `DATA_DIR/capability-runtime-snapshots` 中的临时副本。包的数据绝不会删除。
 - **离线：**无法访问 GitHub、拒绝更新或验证失败时，已安装的包仍按当前版本运行。
@@ -17,7 +17,7 @@ Marinara 从受信任的目录安装官方智能体。本指南介绍其他来�
 
 ## 允许导入自定义智能体
 
-外部智能体文件、文件夹和仓库默认锁定。要允许使用，在 **Settings → Advanced → Danger Zone**(设置 → 高级 → 危险区域) 中开启 **Allow custom Agent imports**(允许导入自定义智能体)。无需设置环境变量。开启之前，导入控件会保持灰色。
+外部智能体文件、文件夹和仓库默认锁定。要允许使用，在 **Settings → Advanced → Danger zone**(设置 → 高级 → 危险区域) 中开启 **Allow custom agent imports**(允许导入自定义智能体)。无需设置环境变量。开启之前，导入控件会保持灰色。
 
 每次导入都会先显示智能体申请的能力，每项权限都需要你批准。关闭这个开关会停止导入的智能体。在 Marinara 中创建的智能体和官方包不受影响。导入步骤，以及 Marinara 会从导入智能体中移除哪些内容，见[导入和导出智能体](custom-agents.md#import-and-export-agents)。
 
@@ -28,15 +28,15 @@ Marinara 从受信任的目录安装官方智能体。本指南介绍其他来�
 仓库默认关闭，因为其中的提示词和工具未经审核。
 
 1. 在运行 Marinara 的电脑上，在 `.env` 中设置 `ENABLE_CUSTOM_AGENT_REPOS=true`。见[编辑 .env 文件](../CONFIGURATION.md#edit-the-env-file)。
-2. 在 **Settings → Advanced → Danger Zone** 中开启 **Allow custom Agent imports**。
-3. 打开 **Agents → Agent Organizer → Custom Sources**(智能体 → 智能体管理器 → 自定义来源)，输入公开 GitHub 仓库的地址。只接受指向仓库根目录的 GitHub URL。
+2. 在 **Settings → Advanced → Danger zone** 中开启 **Allow custom agent imports**。
+3. 打开 **Agents → Agent organizer → Custom sources**(智能体 → 智能体管理器 → 自定义来源)，输入公开 GitHub 仓库的地址。只接受指向仓库根目录的 GitHub URL。
 4. 检查预览，确认添加来源。
 
 同步需要手动执行。Marinara 绝不会在后台克隆或轮询仓库。之后应用来源中的改动也需要你确认。
 
 ### 仓库可以包含什么
 
-仓库可以包含智能体、Game Mode 规则集，或同时包含两者。在根目录中：
+仓库可以包含智能体、Game mode 规则集，或同时包含两者。在根目录中：
 
 - `agents.json` 是一个数组，采用可下载智能体的格式：
 
@@ -64,13 +64,13 @@ Marinara 从受信任的目录安装官方智能体。本指南介绍其他来�
 
 ## 让智能体读取自己的上一次输出
 
-自定义智能体可以在 **Context Sources**(上下文来源) 下开启 **Previous output**(上一次输出)，读取自己上一次成功的输出，包括私有的 JSON 上下文字段。见[其他设置](custom-agents.md#other-settings)。
+自定义智能体可以在 **Context sources**(上下文来源) 下开启 **Previous output**(上一次输出)，读取自己上一次成功的输出，包括私有的 JSON 上下文字段。见[其他设置](custom-agents.md#other-settings)。
 
 <a id="allow-external-extensions"></a>
 
 ## 允许外部扩展
 
-导入第三方扩展需要两处许可：在 `.env` 中设置 `ENABLE_EXTERNAL_EXTENSIONS=true`（服务器运营者的许可），以及在 **Settings → Advanced → Danger Zone** 下开启 **Allow third-party extension imports**(允许导入第三方扩展)（你的同意）。之后，**Settings → Addons**(设置 → 插件) 下会出现 **External Extensions**(外部扩展) 分区。操作步骤、文件格式和 **Full page access**(整页访问) 的风险，见[允许第三方导入](../extending/personal-extensions.md#allow-third-party-imports)。
+导入第三方扩展需要两处许可：在 `.env` 中设置 `ENABLE_EXTERNAL_EXTENSIONS=true`（服务器运营者的许可），以及在 **Settings → Advanced → Danger zone** 下开启 **Allow third-party extension imports**(允许导入第三方扩展)（你的同意）。之后，**Settings → Addons**(设置 → 插件) 下会出现 **External extensions**(外部扩展) 分区。操作步骤、文件格式和 **Full page access**(整页访问) 的风险，见[允许第三方导入](../extending/personal-extensions.md#allow-third-party-imports)。
 
 ## 相关指南
 

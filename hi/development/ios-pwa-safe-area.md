@@ -20,19 +20,17 @@ Marinara स्टेटस बार स्टाइल को `black-transluce
 <meta name="apple-mobile-web-app-status-bar-style" content="black" />
 ```
 
-व्यूपोर्ट टैग में `viewport-fit=cover` और डिफ़ॉल्ट कीबोर्ड बिहेवियर वैसे ही रहते हैं।
+व्यूपोर्ट टैग में `viewport-fit=cover` बना रहता है। उसका `interactive-widget=resizes-content` Android ब्राउज़र के लिए है: कीबोर्ड खुलने पर पेज छोटा हो जाता है, इसलिए मैसेज बॉक्स कीबोर्ड के ऊपर बना रहता है।
 
 ```html
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
 ```
 
-`black` मोड में iOS निचला ज़ोन लॉक नहीं करता। ऐप शेल `fixed inset-0` इस्तेमाल करता है और उस पर कोई व्यूपोर्ट-हाइट ओवरराइड नहीं है, इसलिए वह नीचे सेफ़ एरिया तक पेंट होता है। `packages/client/src/components/layout/AppShell.tsx` में शेल का className यह है:
+`black` मोड में iOS निचला ज़ोन लॉक नहीं करता। ऐप शेल `fixed inset-0` इस्तेमाल करता है, इसलिए वह नीचे सेफ़ एरिया तक पेंट होता है। iPhone और iPad पर `globals.css` उसे दिख रही स्क्रीन की वह ऊँचाई देता है जो `AppShell.tsx` मापता है (`--mari-visual-viewport-height`), इसलिए वह खुले कीबोर्ड के ऊपर खत्म होता है। `packages/client/src/components/layout/AppShell.tsx` में शेल का className यह है:
 
 ```
 mari-app mari-app-background-paint fixed inset-0 flex overflow-hidden
 ```
-
-व्यूपोर्ट टैग में `interactive-widget=resizes-content` मत जोड़ें। मोबाइल PWA पर कीबोर्ड खुलते समय यह पूरे चैट शेल का आकार बदल सकता है और संदेशों की स्क्रॉलिंग कटी हुई रह जाती है।
 
 ## समझौता क्या है
 
@@ -42,7 +40,7 @@ mari-app mari-app-background-paint fixed inset-0 flex overflow-hidden
 
 ## लैंडस्केप: कैमरे की तरफ़ के इनसेट
 
-iPhone को आड़ा घुमाने पर उसका कैमरा (नॉच या Dynamic Island) बाएँ या दाएँ किनारे पर होता है। `viewport-fit=cover` के साथ पेज उसके नीचे तक फैलता है और iOS इस जगह को `env(safe-area-inset-left)` और `env(safe-area-inset-right)` के रूप में बताता है। Dynamic Island वाले मॉडल में दोनों तरफ़ लगभग 59px होते हैं, फ़ोन किसी भी दिशा में घूमा हो। Marinara का Android ऐप (टारगेट SDK 34, एज-टू-एज नहीं) कटआउट से दूर लेआउट बनाता है, इसलिए वहाँ दोनों इनसेट 0 होते हैं। अन्य Android ब्राउज़र में, जैसे फ़ुलस्क्रीन या एज-टू-एज मोड में, इनसेट शून्य से अलग हो सकते हैं और यही वेरिएबल उन्हें भी संभालते हैं।
+iPhone को आड़ा घुमाने पर उसका कैमरा (नॉच या Dynamic Island) बाएँ या दाएँ किनारे पर होता है। `viewport-fit=cover` के साथ पेज उसके नीचे तक फैलता है और iOS इस जगह को `env(safe-area-inset-left)` और `env(safe-area-inset-right)` के रूप में बताता है। Dynamic Island वाले मॉडल में दोनों तरफ़ लगभग 59px होते हैं, फ़ोन किसी भी दिशा में घूमा हो। Termux में चल रहे Marinara को खोलने वाला Android ऐप (`android/`, टारगेट SDK 34, एज-टू-एज नहीं) कटआउट से दूर लेआउट बनाता है, इसलिए वहाँ दोनों इनसेट 0 होते हैं। `mobile/` वाला Android ऐप एज-टू-एज पेंट होता है और असली इनसेट बताता है। अन्य Android ब्राउज़र भी फ़ुलस्क्रीन या एज-टू-एज मोड में ऐसा कर सकते हैं, और यही वेरिएबल उन्हें भी संभालते हैं।
 
 Marinara ऐप को इस जगह से दूर रखता है, कुछ वैसे ही जैसे पोर्ट्रेट में स्टेटस बार की पट्टी करती है:
 
@@ -80,16 +78,16 @@ html, body { background-color: #ff0000 !important; }
 जाँच 3. ऊपर वाला कलर डायग्नोस्टिक चलाकर देखें कि chin किस लेयर से पेंट हो रहा है। ऐप को ज़बरदस्ती बंद करके दोबारा खोलें। कैश साफ़ करने की ज़रूरत नहीं, क्योंकि ब्राउज़र `dist/index.html` हर बार माँगता है।
 
 - chin लाल है और बाकी जगह शेल नीला है, तो शेल का बॉक्स नीचे तक नहीं पहुँच रहा। जाँच लें कि स्टेटस बार स्टाइल `black` है।
-- शेल नीला होने पर भी chin लाल ही है, तो शेल ढक नहीं रहा। जाँच लें कि `fixed inset-0` सही सलामत है।
+- शेल नीला होने पर भी chin लाल ही है, तो शेल ढक नहीं रहा। जाँच लें कि `fixed inset-0` सही सलामत है और `<html>` पर `--mari-visual-viewport-height` पूरी स्क्रीन की ऊँचाई के बराबर है।
 - chin नीला है तो शेल तो ढक रहा है, पर इनपुट बॉक्स नीचे तक नहीं भरता। नीचे बताई गई इनपुट रैपर की पैडिंग देखें।
 
 ### लक्षण: इनपुट बॉक्स स्क्रीन के किनारे से चिपका हुआ है
 
-तीनों इनपुट कंपोनेंट के बाहरी रैपर पर स्वाभाविक फ़्लोट स्पेसिंग के लिए `pb-3` चाहिए, `pb-0` नहीं।
+चैट इनपुट के बाहरी रैपर पर स्वाभाविक फ़्लोट स्पेसिंग के लिए नीचे की पैडिंग चाहिए, `pb-0` नहीं। फ़ोन पर `globals.css` का `.chat-input-container` नियम पहली दो वैल्यू की जगह `max(0.5em, var(--mari-bottom-clearance))` लगाता है।
 
 - `packages/client/src/components/chat/ChatInput.tsx`: रैपर में `mari-chat-input chat-input-container px-3 pb-3` होना चाहिए।
 - `packages/client/src/components/chat/ConversationInput.tsx`: रैपर में `mari-chat-input chat-input-container relative px-2 sm:px-3 pb-3` होना चाहिए।
-- `packages/client/src/components/game/GameInput.tsx`: रैपर में `px-3 pt-2 pb-3` होना चाहिए।
+- `packages/client/src/components/game/GameNarration.tsx`, जिसमें Game mode का इनपुट है: रैपर में `pb-[max(0.75rem,var(--mari-bottom-clearance))]` होना चाहिए।
 
 ## दोबारा बिल्ड करना
 
@@ -109,7 +107,7 @@ pnpm build:client
 - `black` या `default` से स्टेटस बार ठोस मिलता है और fixed एलिमेंट नीचे सेफ़ एरिया तक पहुँच पाते हैं।
 - Face ID वाले iPhone पर `env(safe-area-inset-bottom)` लगभग 34px होता है। ज़रूरत पड़ने पर होम इंडिकेटर के ऊपर वाली इंटरैक्टिव सामग्री को पैड करने के लिए इसे इस्तेमाल करें।
 - `black-translucent` मोड में `dvh` और `lvh` व्यूपोर्ट यूनिट सेफ़ कॉन्टेंट हाइट के बराबर होती हैं, फ़िज़िकल स्क्रीन हाइट के नहीं। शेल को उस सीमा से आगे बढ़ाने के लिए इनका इस्तेमाल मत करें।
-- `interactive-widget=resizes-content` की वजह से कीबोर्ड खुलते समय fixed चैट शेल का आकार बदल सकता है। डिफ़ॉल्ट व्यूपोर्ट बिहेवियर ही बेहतर है।
+- `interactive-widget=resizes-content` Android ब्राउज़र में मैसेज बॉक्स को कीबोर्ड के ऊपर रखता है। इसे व्यूपोर्ट टैग में रहने दें। `e2e/core-flows.e2e.ts` जाँचता है कि यह वहाँ मौजूद है।
 
 ## मिलती-जुलती गाइड
 

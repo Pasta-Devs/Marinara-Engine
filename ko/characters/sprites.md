@@ -6,18 +6,18 @@
 
 스프라이트는 두 가지입니다.
 
-- **Facial Expressions**(표정)는 기쁨, 슬픔, 분노 같은 감정을 나타내는 인물 그림입니다.
+- **Facial expressions**(표정)는 기쁨, 슬픔, 분노 같은 감정을 나타내는 인물 그림입니다.
 - **Full-body**(전신) 이미지는 대기, 걷기, 전투 자세 같은 포즈를 나타내는 전신 그림입니다.
 
-스프라이트는 Roleplay Mode와 Game Mode(게임 모드)에서 화면에 나타나며, Conversation(대화) 채팅에서는 나타나지 않습니다. 캐릭터는 모든 채팅에서 자기 스프라이트를 그대로 가지므로, 업로드는 어느 모드에서든 할 수 있습니다. 페르소나에도 같은 **Sprites**(스프라이트) 부분이 있으며 같은 방식으로 작동합니다.
+스프라이트는 Roleplay mode와 Game mode(게임 모드)에서 화면에 나타나며, Conversation(대화) 채팅에서는 나타나지 않습니다. 캐릭터는 모든 채팅에서 자기 스프라이트를 그대로 가지므로, 업로드는 어느 모드에서든 할 수 있습니다. 페르소나에도 같은 **Sprites**(스프라이트) 부분이 있으며 같은 방식으로 작동합니다.
 
 ## 스프라이트 찾기
 
 1. 캐릭터(또는 페르소나)를 편집기에서 여세요.
 2. **Images**(이미지) 섹션을 열고 상단의 **Sprites**를 클릭하세요.
-3. 위쪽에서 **Facial Expressions**, **Full-body**, **Clips**(클립) 중 하나를 고르세요.
+3. 위쪽에서 **Facial expressions**, **Full-body**, **Clips**(클립) 중 하나를 고르세요.
 
-아래 절에서는 **Facial Expressions**와 **Full-body**를 설명합니다. **Clips**는 통화 기능의 일부입니다. [Conversation 음성 통화와 영상 통화](../conversation/calls.md)를 참고하세요.
+아래 절에서는 **Facial expressions**와 **Full-body**를 설명합니다. **Clips**는 통화 기능의 일부이며, 통화 기능을 설치하면 나타납니다. [Conversation 음성 통화와 영상 통화](../conversation/calls.md)를 참고하세요.
 
 <a id="upload-your-own-sprites"></a>
 
@@ -27,7 +27,7 @@ PNG, JPEG, GIF, WebP, AVIF, SVG 이미지를 올릴 수 있습니다. 배경이 
 
 ### 스프라이트 한 장 이상 올리기
 
-1. **Images → Sprites**를 열고 **Facial Expressions** 또는 **Full-body**를 고르세요.
+1. **Images → Sprites**를 열고 **Facial expressions** 또는 **Full-body**를 고르세요.
 2. **Add sprites**(스프라이트 추가)를 클릭하세요.
 3. **Upload images**(이미지 업로드)를 클릭한 다음, 폴더 안으로 들어가 그 안의 이미지를 선택하세요. 여러 장을 함께 선택할 수 있습니다.
 4. **Import images**(이미지 가져오기) 창에서 **Import**(가져오기)를 클릭하세요. **Cancel**은 아무것도 추가하지 않습니다.
@@ -58,9 +58,9 @@ Expression Engine은 표정(`happy`)과 전체 이름(`happy_pajamas`)을 모두
 
 스프라이트가 언제 어떻게 나타날지는 캐릭터 편집기가 아니라 채팅 설정에서 정합니다.
 
-### Roleplay Mode
+### Roleplay mode
 
-Roleplay에서는 Expression Engine 에이전트가 스프라이트를 담당합니다. 에이전트는 답변과 함께 실행되는 보조 기능입니다. [에이전트: 채팅을 도와주는 AI](../agents/agents-overview.md)를 참고하세요. 이 에이전트는 메시지마다 분위기를 읽고 어울리는 표정 스프라이트를 고릅니다. 채팅에 추가하고, 아직 없다면 **Agent Organizer**에서 설치하세요. [다운로드 가능한 에이전트 레퍼런스](../agents/built-in-agents.md#expression-engine)를 참고하세요.
+Roleplay에서는 Expression Engine 에이전트가 스프라이트를 담당합니다. 에이전트는 답변과 함께 실행되는 보조 기능입니다. [에이전트: 채팅을 도와주는 AI](../agents/agents-overview.md)를 참고하세요. 이 에이전트는 메시지마다 분위기를 읽고 어울리는 표정 스프라이트를 고릅니다. 채팅에 추가하고, 아직 없다면 **Agent organizer**에서 설치하세요. [다운로드 가능한 에이전트 레퍼런스](../agents/built-in-agents.md#expression-engine)를 참고하세요.
 
 스프라이트가 나타나려면 다음 조건이 모두 충족되어야 합니다.
 
@@ -68,28 +68,28 @@ Roleplay에서는 Expression Engine 에이전트가 스프라이트를 담당합
 - 캐릭터 하나 이상 또는 페르소나가 스프라이트 소유자로 지정되어 있습니다.
 - 스프라이트 소스가 하나 이상 켜져 있습니다.
 
-**Chat Settings → Agents**(채팅 설정 → 에이전트)를 열고 **Expression Engine** 카드를 찾으세요.
+**Chat settings → Agents**(채팅 설정 → 에이전트)를 열고 **Expression Engine** 카드를 찾으세요.
 
-- **Sprite Source**(스프라이트 소스)는 **Expressions**(표정), **Full-body** 또는 둘 다입니다. 기본값은 둘 다 켜짐이며, 최소 하나는 켜 두어야 합니다.
-- **Expression Avatars**(감정 아바타)는 메시지 옆의 작은 아바타를 어울리는 표정 스프라이트로 바꿉니다. 기본값은 꺼짐이며 Roleplay에서만 작동합니다.
+- **Sprite source**(스프라이트 소스)는 **Expressions**(표정), **Full-body** 또는 둘 다입니다. 기본값은 둘 다 켜짐이며, 최소 하나는 켜 두어야 합니다.
+- **Expression avatars**(감정 아바타)는 메시지 옆의 작은 아바타를 어울리는 표정 스프라이트로 바꿉니다. 기본값은 꺼짐이며 Roleplay에서만 작동합니다.
 - **Only show active sprites**(활성 스프라이트만 표시)는 마지막으로 완료된 결과에 나온 캐릭터만 보여 주고, 다음 결과를 만드는 동안 현재 스프라이트를 계속 표시합니다.
 
-### Game Mode
+### Game mode
 
-Game Mode에서는 말하거나 싸우는 캐릭터의 전신 스프라이트가 자동으로 표시됩니다. Expression Engine은 필요 없고, 그 캐릭터의 전신 스프라이트만 있으면 됩니다. [Game Mode: 시작하기](../game/getting-started.md)를 참고하세요.
+Game mode에서는 말하거나 싸우는 캐릭터의 전신 스프라이트가 자동으로 표시됩니다. Expression Engine은 필요 없고, 그 캐릭터의 전신 스프라이트만 있으면 됩니다. [Game mode: 시작하기](../game/getting-started.md)를 참고하세요.
 
 내 캐릭터 카드 중 하나와 이름이 정확히 같은 NPC는 파티에 합류하지 않아도 그 카드의 스프라이트를 보여 줍니다. 이 기능은 그 이름을 가진 카드가 하나뿐일 때만 작동합니다. 게임 자체의 캐릭터로 파티에 있는 NPC는 스프라이트를 보여 주지 않습니다. [파티원 영입과 제외](../game/party-and-npcs.md#recruit-and-remove-party-members)를 참고하세요.
 
 ### 스프라이트 이동과 크기 조절
 
-스프라이트 소유자를 켜면 **Expression Engine** 카드에 **Sprite Layout**(스프라이트 배치)이 나타납니다.
+스프라이트 소유자를 켜면 **Expression Engine** 카드에 **Sprite layout**(스프라이트 배치)이 나타납니다.
 
 1. **Arrange**(배치)를 클릭한 다음 각 스프라이트를 원하는 위치로 끌어다 놓으세요.
 2. **Done**(완료)을 클릭하세요.
 
-**Reset**(초기화)은 직접 지정한 위치를 지우고 자동 배치로 되돌립니다. **Default Side**(기본 위치)는 **Left**(왼쪽) 또는 **Right**(오른쪽)이며, 처음에는 Left입니다. 이 값을 바꾸면 현재 배치가 좌우로 뒤집힙니다. **Apply to**(적용 대상)로 모든 캐릭터의 배치를 정할지, 한 캐릭터의 배치만 정할지 고를 수 있습니다.
+**Reset**(초기화)은 직접 지정한 위치를 지우고 자동 배치로 되돌립니다. **Default side**(기본 위치)는 **Left**(왼쪽) 또는 **Right**(오른쪽)이며, 처음에는 Left입니다. 이 값을 바꾸면 현재 배치가 좌우로 뒤집힙니다. **Apply to**(적용 대상)로 모든 캐릭터의 배치를 정할지, 한 캐릭터의 배치만 정할지 고를 수 있습니다.
 
-슬라이더 4개로 크기와 투명도를 정합니다. **Expression Size**(표정 크기)와 **Full-body Size**(전신 크기)는 5%에서 200%까지입니다. **Expression Opacity**(표정 불투명도)와 **Full-body Opacity**(전신 불투명도)는 0%에서 100%까지입니다. 크기와 불투명도는 모두 100%에서 시작합니다.
+슬라이더 4개로 크기와 투명도를 정합니다. **Expression size**(표정 크기)와 **Full-body size**(전신 크기)는 5%에서 200%까지입니다. **Expression opacity**(표정 불투명도)와 **Full-body opacity**(전신 불투명도)는 0%에서 100%까지입니다. 크기와 불투명도는 모두 100%에서 시작합니다.
 
 <a id="generate-sprites-with-ai"></a>
 
@@ -97,13 +97,13 @@ Game Mode에서는 말하거나 싸우는 캐릭터의 전신 스프라이트가
 
 시작하기 전에: 이미지 생성 연결을 추가하세요. 움직이는 스프라이트를 만들려면 동영상 연결도 필요합니다. [AI 제공자에 연결하기](../connections/connecting-to-a-provider.md)를 참고하세요.
 
-1. **Add sprites**를 열고 **Generate Sprite**(스프라이트 생성)를 클릭하세요. **Generate Sprites**(스프라이트 생성) 창이 열립니다.
-2. 위쪽에서 소스를 고르세요. **Expressions (Portrait)**(표정(인물)) 또는 **Full-body**입니다.
-3. **Image Generation Connection**(이미지 생성 연결)을 고르세요.
-4. 필요하면 **Reference Images**(참조 이미지)를 추가하거나, 체크박스를 켜서 현재 아바타나 [캐릭터 시트](#character-sheet)를 참조로 쓰세요. 이미지는 최대 4장까지 보내며, 켠 체크박스는 각각 한 장으로 셉니다. 캐릭터에 이미 스프라이트가 있으면 **Use a saved sprite as a reference image**(저장된 스프라이트를 참조 이미지로 사용)가 켜져 있습니다. 기본 표정(neutral이 있으면 그 표정)을 요청과 함께 보내므로 새 스프라이트가 기존 스프라이트와 비슷하게 만들어집니다.
-5. **Appearance Description**(외형 설명)을 쓰세요. **Use the character sheet as a reference**(캐릭터 시트를 참조로 사용)를 체크하지 않았다면 필수입니다.
-6. 필요하면 **Transparent sprite background**(투명 스프라이트 배경)를 켜세요. Marinara가 배경을 투명하게 만듭니다. 투명한 그림을 그리는 모델에는 투명 배경을 요청하고, 그려진 가장자리를 그대로 유지합니다. 그 밖의 모델은 **Appearance Description**의 색과 다른 단색 초록, 마젠타, 청록 배경을 그리고, Marinara가 그 배경을 제거합니다. 체크박스 아래 줄에 어느 방식이 적용되는지 표시됩니다. 어떤 모델이 투명한 그림을 그리는지는 연결에서 설정합니다. [투명 배경](../media/image-providers.md#transparent-backgrounds)을 참고하세요.
-7. **Expression Count**(표정 수) 또는 전신의 경우 **Pose Count**(포즈 수)를 정하고, 만들 표정이나 포즈를 고르세요.
+1. **Add sprites**를 열고 **Generate sprite**(스프라이트 생성)를 클릭하세요. **Generate sprites**(스프라이트 생성) 창이 열립니다.
+2. 위쪽에서 소스를 고르세요. **Expressions (portrait)**(표정(인물)) 또는 **Full-body**입니다.
+3. **Image generation connection**(이미지 생성 연결)을 고르세요.
+4. 필요하면 **Reference images**(참조 이미지)를 추가하거나, 체크박스를 켜서 현재 아바타나 [캐릭터 시트](#character-sheet)를 참조로 쓰세요. 이미지는 최대 4장까지 보내며, 켠 체크박스는 각각 한 장으로 셉니다. 캐릭터에 이미 스프라이트가 있으면 **Use a saved sprite as a reference image**(저장된 스프라이트를 참조 이미지로 사용)가 켜져 있습니다. 기본 표정(neutral이 있으면 그 표정)을 요청과 함께 보내므로 새 스프라이트가 기존 스프라이트와 비슷하게 만들어집니다.
+5. **Appearance description**(외형 설명)을 쓰세요. **Use the character sheet as a reference**(캐릭터 시트를 참조로 사용)를 체크하지 않았다면 필수입니다.
+6. 필요하면 **Transparent sprite background**(투명 스프라이트 배경)를 켜세요. Marinara가 배경을 투명하게 만듭니다. 투명한 그림을 그리는 모델에는 투명 배경을 요청하고, 그려진 가장자리를 그대로 유지합니다. 그 밖의 모델은 **Appearance description**의 색과 다른 단색 초록, 마젠타, 청록 배경을 그리고, Marinara가 그 배경을 제거합니다. 체크박스 아래 줄에 어느 방식이 적용되는지 표시됩니다. 어떤 모델이 투명한 그림을 그리는지는 연결에서 설정합니다. [투명 배경](../media/image-providers.md#transparent-backgrounds)을 참고하세요.
+7. **Expression count**(표정 수) 또는 전신의 경우 **Pose count**(포즈 수)를 정하고, 만들 표정이나 포즈를 고르세요.
 8. 선택 사항, 표정 생성 시: **Flag faces that don't match their expression**(지정한 표정과 다른 얼굴 표시)을 체크하세요. [이미지를 읽는 판단 모델](../connections/decision-models.md#features-that-look-at-pictures)이 각 얼굴을 그린 뒤 확인하고 지정한 표정과 다를 수 있는 얼굴에 **Check**(확인)를 표시하므로, 선택을 해제하거나 다시 그릴 수 있습니다. 얼굴마다 잠시 시간이 걸립니다. 이런 모델이 없으면 체크박스가 비활성화됩니다.
 9. **Generate**(생성)를 클릭하세요.
 
@@ -115,13 +115,13 @@ Game Mode에서는 말하거나 싸우는 캐릭터의 전신 스프라이트가
 
 ### 애니메이션 초상화
 
-**Expressions (Portrait)** 소스의 **Generate animated portraits**(애니메이션 초상화 생성)는 짧게 움직이는 클립을 만들고, 각 클립을 반복 재생되는 GIF 스프라이트로 바꿉니다. GIF는 짧은 애니메이션이 재생되는 이미지 파일입니다. 이 기능은 이미지 연결 대신 동영상 연결을 사용합니다. [애니메이션 표정](../media/animated-expressions.md)을 참고하세요.
+**Expressions (portrait)** 소스의 **Generate animated portraits**(애니메이션 초상화 생성)는 짧게 움직이는 클립을 만들고, 각 클립을 반복 재생되는 GIF 스프라이트로 바꿉니다. GIF는 짧은 애니메이션이 재생되는 이미지 파일입니다. 이 기능은 이미지 연결 대신 동영상 연결을 사용합니다. [애니메이션 표정](../media/animated-expressions.md)을 참고하세요.
 
 ## 스프라이트 배경 정리하기
 
 스프라이트는 캐릭터만 보일 때 가장 보기 좋습니다. 생성된 스프라이트는 모델이 지원하면 자체 투명도를 사용합니다. 그렇지 않으면 Marinara가 이미지에 맞춰 고른 단색 배경을 가장자리까지 부드럽게 제거하고, 머리카락과 옷감처럼 일부가 비치는 픽셀에 남은 그 색까지 씻어 냅니다. 예전의 흰색 배경 스프라이트도 그대로 작동합니다.
 
-이미 배경이 투명한 그림은 다시 정리하지 않습니다. 배경을 다시 제거하면 이미 깔끔한 가장자리만 흐려지기 때문입니다. 투명한 그림을 그리는 모델이 단색 배경의 그림을 보내면 Marinara는 그려진 그대로 두고 검토 단계에서 이를 알립니다. **Apply Cleanup**(정리 적용)을 클릭해 배경을 제거하거나, 그림을 그대로 유지하세요.
+이미 배경이 투명한 그림은 다시 정리하지 않습니다. 배경을 다시 제거하면 이미 깔끔한 가장자리만 흐려지기 때문입니다. 투명한 그림을 그리는 모델이 단색 배경의 그림을 보내면 Marinara는 그려진 그대로 두고 검토 단계에서 이를 알립니다. **Apply cleanup**(정리 적용)을 클릭해 배경을 제거하거나, 그림을 그대로 유지하세요.
 
 ### 한 장씩 직접 정리하기
 
@@ -130,11 +130,11 @@ Game Mode에서는 말하거나 싸우는 캐릭터의 전신 스프라이트가
 ### 여러 장 한꺼번에 정리하기
 
 1. **Select**(선택)를 클릭하고 스프라이트를 고르세요.
-2. **Clean Backgrounds**(배경 정리)를 클릭하세요.
+2. **Clean backgrounds**(배경 정리)를 클릭하세요.
 3. **Cleanup strength**(정리 강도) 슬라이더를 **Soft**(부드럽게)에서 **Aggressive**(강하게)까지, 0에서 100 사이로 설정하세요. 처음 값은 35입니다. 값이 클수록 배경을 더 많이 지우지만 캐릭터까지 깎일 수 있습니다.
 4. **Clean N sprites**(스프라이트 N개 정리)를 클릭하세요(N은 선택한 개수입니다).
 
-Marinara가 안전용 사본을 남겨 둡니다. "Last cleanup has a restore point"라는 줄과 함께 **Undo Cleanup**(정리 취소)이 표시됩니다. 이 버튼을 클릭하면 영향을 받은 스프라이트가 전부 원래대로 돌아갑니다.
+Marinara가 안전용 사본을 남겨 둡니다. "Last cleanup has a restore point"라는 줄과 함께 **Undo cleanup**(정리 취소)이 표시됩니다. 이 버튼을 클릭하면 영향을 받은 스프라이트가 전부 원래대로 돌아갑니다.
 
 정리는 PNG, JPG, JPEG, WEBP, AVIF에서 작동합니다. GIF와 SVG에서는 작동하지 않습니다.
 
@@ -163,11 +163,11 @@ Marinara가 안전용 사본을 남겨 둡니다. "Last cleanup has a restore po
 
 <a id="character-sheet"></a>
 
-### Character Sheet
+### Character sheet
 
-**Character Sheet**(캐릭터 시트)는 **Images** 섹션의 상단에서 스프라이트 위에 있습니다. 캐릭터의 생김새를 이미지 모델에 보여 주는 그림으로, 여러 방향에서 본 모습을 담는 경우가 많습니다. **Manage**(관리)를 클릭해 시트를 만들거나 업로드하거나 고르세요.
+**Character sheet**(캐릭터 시트)는 **Images** 섹션의 상단에서 스프라이트 위에 있습니다. 캐릭터의 생김새를 이미지 모델에 보여 주는 그림으로, 여러 방향에서 본 모습을 담는 경우가 많습니다. **Manage**(관리)를 클릭해 시트를 만들거나 업로드하거나 고르세요.
 
-시트 아래의 **Use as reference for illustrations**(일러스트 참조로 사용)를 켜면 [Illustrator](../media/illustrator-agent.md) 그림, [셀카](../conversation/selfies.md), 클립에 아바타 대신 시트를 보냅니다. Illustrator와 셀카는 **Send Avatar References**(아바타 참조 전송)가 꺼져 있어도 시트를 보냅니다. 클립은 그 설정을 따릅니다. 이미지 서비스가 참조 이미지를 받아야 하며, 한 장마다 요금을 받는 서비스도 있습니다. NovelAI는 Anlas를 차감합니다.
+시트 아래의 **Use as reference for illustrations**(일러스트 참조로 사용)를 켜면 [Illustrator](../media/illustrator-agent.md) 그림, [셀카](../conversation/selfies.md), 클립에 아바타 대신 시트를 보냅니다. Illustrator와 셀카는 **Send avatar references**(아바타 참조 전송)가 꺼져 있어도 시트를 보냅니다. 클립은 그 설정을 따릅니다. 이미지 서비스가 참조 이미지를 받아야 하며, 한 장마다 요금을 받는 서비스도 있습니다. NovelAI는 Anlas를 차감합니다.
 
 아바타, 의상 그림, 스티커, 이모지, 스프라이트를 생성할 때 **Use the character sheet as a reference**를 체크하면 시트를 바탕으로 그립니다. 그러면 설명을 비워 둘 수 있습니다. **Use as reference for illustrations**가 켜져 있으면 이 체크박스는 처음부터 켜져 있고 아바타의 체크박스는 꺼져 있습니다. 둘 다 체크할 수도 있습니다.
 
@@ -185,8 +185,8 @@ Marinara가 안전용 사본을 남겨 둡니다. "Last cleanup has a restore po
 
 - [캐릭터 만들기와 편집](creating-and-editing-characters.md)
 - [페르소나](personas.md)
-- [Roleplay Mode: 시작하기](../roleplay/getting-started.md)
-- [Game Mode: 시작하기](../game/getting-started.md)
+- [Roleplay mode: 시작하기](../roleplay/getting-started.md)
+- [Game mode: 시작하기](../game/getting-started.md)
 - [Conversation 음성 통화와 영상 통화](../conversation/calls.md)
 - [애니메이션 표정](../media/animated-expressions.md): 스프라이트를 반복 재생하는 애니메이션 초상화로 바꾸기.
 - [2D 및 3D 아바타](../agents/avatars.md#making-an-avatar-from-a-sprite): 스프라이트로 말하는 2D 아바타 만들기.
@@ -201,6 +201,6 @@ Marinara가 안전용 사본을 남겨 둡니다. "Last cleanup has a restore po
 
 `GET /api/sprites/:ownerId`는 폴더에 있든 없든 모든 스프라이트를 돌려줍니다. `GET /api/sprites/:ownerId/catalog`는 폴더를 하나씩 가져오는 도구를 위해 폴더와 배정 정보를 더해 줍니다. 각 스프라이트에는 변하지 않는 `expression` 핸들, 수정할 수 있는 `label`, `folderId`, URL이 있습니다. 배정에는 폴더 ID를 쓰세요. `folders` 배열은 저장된 순서이며, 편집기는 새 폴더가 맨 위에 오도록 이를 거꾸로 표시합니다. 폴더 순서는 에이전트의 우선순위나 사용 가능 여부를 정하지 않습니다.
 
-채팅의 에셋 브라우저는 수정한 라벨을 보여 주지만, 실제로는 구체적인 `card://sprites/<ownerId>/<filename>` 링크를 넣으므로 이름을 바꾼 뒤에도 링크가 계속 작동합니다. `card://sprites/facial/joy.png` 같은 채팅 범위 링크도 수정한 라벨을 찾을 수 있습니다. 일치하는 파일 이름이 이미 있으면 그쪽이 우선합니다.
+채팅 **Gallery**(갤러리)의 검색창은 수정한 라벨을 보여 주지만, 실제로는 구체적인 `card://sprites/<ownerId>/<filename>` 링크를 넣으므로 이름을 바꾼 뒤에도 링크가 계속 작동합니다. `card://sprites/facial/joy.png` 같은 채팅 범위 링크도 수정한 라벨을 찾을 수 있습니다. 일치하는 파일 이름이 이미 있으면 그쪽이 우선합니다.
 
 선택 사항인 메타데이터가 없거나 읽을 수 없어도, 쓸 수 있는 이미지는 숨겨지지 않습니다. 수정 작업은 손상된 메타데이터를 덮어쓰지 않고 거부합니다. 읽기 전용 목록은 접근할 수 없는 라이브러리를 건너뛰며, 내보내기와 쓰기 작업은 연결된 소유자 디렉터리를 거부합니다.

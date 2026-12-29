@@ -31,7 +31,7 @@ Dans certains pays ou régions, c'est iOS qui te demande de partager ta tranche 
 
 La prochaine fois que tu ouvriras l'application, elle démarrera Marinara toute seule.
 
-Tes chats et tes personnages restent sur l'iPhone. Seule l'application peut ouvrir ce Marinara. Safari, une autre application ou un autre appareil ne le peuvent pas.
+Tes chats et tes personnages sont enregistrés sur l'iPhone. Seule l'application peut ouvrir ce Marinara. Safari, une autre application ou un autre appareil ne le peuvent pas.
 
 Si ça n'a pas marché :
 
@@ -66,7 +66,7 @@ Si ça n'a pas marché :
 
 ### Passer de ton iPhone à un autre appareil
 
-L'application ouvre le dernier Marinara que tu as utilisé. Pour en changer, va dans **Settings → Advanced → Engine in This App** (Paramètres → Avancé → Engine dans cette application). Touche **Connect to another device** (se connecter à un autre appareil) quand Marinara tourne sur ton iPhone, ou **Switch Engine** (changer d'Engine) quand il tourne sur un autre appareil. Tu peux aussi appuyer longuement sur l'icône de l'application et toucher **Change server** (changer de serveur).
+L'application ouvre le dernier Marinara que tu as utilisé. Pour en changer, va dans **Settings → Advanced → Engine in this app** (Paramètres → Avancé → Engine dans cette application). Touche **Connect to another device** (se connecter à un autre appareil) quand Marinara tourne sur ton iPhone, ou **Switch Engine** (changer d'Engine) quand il tourne sur un autre appareil. Tu peux aussi appuyer longuement sur l'icône de l'application et toucher **Change server** (changer de serveur).
 
 Les chats de ton iPhone y restent pendant que tu utilises un autre appareil. Les deux ne partagent pas leurs chats.
 
@@ -78,7 +78,7 @@ Certaines choses ne fonctionnent pas quand Marinara tourne sur l'iPhone lui-mêm
 | --- | --- |
 | Le modèle intégré, la reconnaissance vocale locale et les voix intégrées | Utilise un compte auprès d'un service. |
 | Les abonnements Claude, ChatGPT et Grok | Utilise une clé API. Les abonnements ont besoin d'un programme sur un ordinateur. |
-| Les agents sans version pour téléphone, comme Calls, Noodle et Slurp | Regarde dans **Agent Organizer** (organisateur d'agents). Il affiche **No phone version yet** pour ces agents. |
+| Les agents sans version pour téléphone, comme Calls, Noodle et Slurp | Regarde dans **Agent organizer** (organisateur d'agents). Il affiche **No phone version yet** pour ces agents. |
 | Télécharger des cartes de personnage et des lorebooks dans Marinara | Télécharge le fichier dans Safari, puis [importe-le](../characters/import-export.md#importing-a-character). |
 | Créer des sprites, supprimer des arrière-plans et retoucher des images | Fais-le sur un ordinateur. |
 | Importer un dossier SillyTavern entier | Importe les personnages, les chats, les presets et les lorebooks un par un. |
@@ -86,13 +86,13 @@ Certaines choses ne fonctionnent pas quand Marinara tourne sur l'iPhone lui-mêm
 | Les extensions d'autres personnes | Utilise un Marinara sur un ordinateur. Celles que Professor Mari écrit pour toi sur l'iPhone fonctionnent. |
 | Le multijoueur, la recherche de GIF, les fenêtres séparées et le fichier `.env` des réglages du serveur | Utilise un Marinara sur un ordinateur. |
 
-Les outils personnalisés qui exécutent un script fonctionnent sur l'iPhone, mais ils sont désactivés au départ. Active **Run custom script tools** (exécuter les outils de script personnalisés) dans **Settings → Advanced → Custom Script Tools** (Paramètres → Avancé → Outils de script personnalisés).
+Les outils personnalisés qui exécutent un script fonctionnent sur l'iPhone, mais ils sont désactivés au départ. Active **Run custom script tools** (exécuter les outils de script personnalisés) dans **Settings → Advanced → Custom script tools** (Paramètres → Avancé → Outils de script personnalisés).
 
 Quand l'application affiche un Marinara qui tourne sur un autre appareil, c'est cet appareil qui fait le travail. Seules les fenêtres séparées manquent alors.
 
-Quand Marinara tourne sur l'iPhone lui-même, tu peux désactiver deux téléchargements en arrière-plan dans **Settings → Advanced → Background Requests** (Paramètres → Avancé → Requêtes en arrière-plan). **Marinara notices** (avis de Marinara) est le téléchargement, toutes les heures, des [avertissements des mainteneurs](../CONFIGURATION.md#marinara-notices), par exemple sur un problème de sécurité. **Background model list refresh** (actualisation des listes de modèles en arrière-plan) est le téléchargement quotidien des [listes de modèles de tes services en ligne](../CONFIGURATION.md#background-model-list-refresh). Après avoir activé ou désactivé le second, ferme l'application et rouvre-la.
+Quand Marinara tourne sur l'iPhone lui-même, tu peux désactiver deux téléchargements en arrière-plan dans **Settings → Advanced → Background requests** (Paramètres → Avancé → Requêtes en arrière-plan). **Marinara notices** (avis de Marinara) est le téléchargement, toutes les heures, des [avertissements des mainteneurs](../CONFIGURATION.md#marinara-notices), par exemple sur un problème de sécurité. **Background model list refresh** (actualisation des listes de modèles en arrière-plan) est le téléchargement quotidien des [listes de modèles de tes services en ligne](../CONFIGURATION.md#background-model-list-refresh). Après avoir activé ou désactivé le second, ferme l'application et rouvre-la.
 
-Quand Marinara tourne sur l'iPhone lui-même, il pose une question une seule fois par service d'IA avant que tes chats y partent. La question est **Send your chats to …?** (envoyer tes chats à … ?) avec le nom du service. Touche **Allow** (autoriser) pour accepter. Si tu touches **Not now** (pas maintenant), rien n'y est envoyé. Pour changer ta réponse, ouvre **Connections** (Connexions), touche **⋯** sur le compte, choisis **Edit account** (modifier le compte) et regarde sous **What this phone sends** (ce que ce téléphone envoie). Il n'y a pas de question pour un modèle sur ton réseau domestique. La même question apparaît quand tu traduis un message pour la première fois avec Google Translate ou DeepL. Cette réponse se change dans **Chat Settings** (réglages du chat), sous **Translation** (traduction).
+Quand Marinara tourne sur l'iPhone lui-même, il pose une question une seule fois par service d'IA avant que tes chats y partent. La question est par exemple **Send your chats to …?** (envoyer tes chats à … ?) avec le nom du service. Touche **Allow** (autoriser) pour accepter. Si tu touches **Not now** (pas maintenant), rien n'y est envoyé. Pour changer ta réponse, ouvre **Connections** (Connexions), touche **⋯** sur le compte, choisis **Edit account** (modifier le compte) et regarde sous **What this phone sends** (ce que ce téléphone envoie). Il n'y a pas de question pour un modèle sur ton réseau domestique. La même question apparaît quand tu traduis un message pour la première fois avec Google Translate ou DeepL. Cette réponse se change dans **Chat settings** (réglages du chat), sous **Translation** (traduction). Pour les autres services que tu configures toi-même, comme le [miroir Discord](../integrations/discord-mirror.md) ou le webhook d'un outil personnalisé, il n'y a pas de question.
 
 ### Écouter de la musique avec YouTube
 
@@ -102,7 +102,7 @@ Les cookies de YouTube ne sont pas enregistrés sur l'iPhone. Ils disparaissent 
 
 ### Changer l'icône de l'application
 
-Ce réglage nécessite iOS 16.4 ou iPadOS 16.4, ou une version plus récente. Ouvre **Settings → Appearance → App Style** et choisis-en une sous **App icon** (icône de l'application). L'écran d'accueil l'affiche aussitôt, et iOS te signale le changement par un message. Voir [App icon](../appearance/appearance-settings.md#app-icon).
+Ce réglage nécessite iOS 16.4 ou iPadOS 16.4, ou une version plus récente. Ouvre **Settings → Appearance → App style** et choisis-en une sous **App icon** (icône de l'application). L'écran d'accueil l'affiche aussitôt, et iOS te signale le changement par un message. Voir [App icon](../appearance/appearance-settings.md#app-icon).
 
 <a id="leave-the-app-during-a-reply"></a>
 
@@ -118,7 +118,7 @@ Si iOS ou toi l'arrêtez, la réponse s'arrête aussi. Ce qui était déjà enre
 Pour recevoir une notification quand la réponse est prête :
 
 1. Ouvre **Settings → General → Notifications**.
-2. Sous **System Notifications** (notifications du système), active **Generation completions** (générations terminées) dans la colonne **This app** (cette application). iOS demande si l'application peut t'envoyer des notifications.
+2. Sous **System notifications** (notifications du système), active **Generation completions** (générations terminées) dans la colonne **This app** (cette application). iOS demande si l'application peut t'envoyer des notifications.
 3. Touche **Allow** (autoriser).
 
 La notification indique qui a écrit et affiche "Open Marinara to read it.", une invitation à ouvrir Marinara pour lire le message. Touche-la pour ouvrir l'application. Si tu n'as pas autorisé les notifications, tu peux encore le faire pour Marinara Engine dans les réglages de l'iPhone, sous **Notifications**.
@@ -129,7 +129,7 @@ Quand l'application affiche un Marinara qui tourne sur un autre appareil, cet ap
 
 ## Mettre à jour l'application
 
-L'application ne cherche pas les nouvelles versions toute seule. Une fois qu'elle sera sur l'App Store, les mises à jour viendront de là. Pour voir la version que tu as, ouvre **Settings → Advanced → App Version** (Paramètres → Avancé → Version de l'application).
+L'application ne cherche pas les nouvelles versions toute seule. Une fois qu'elle sera sur l'App Store, les mises à jour viendront de là. Pour voir la version que tu as, ouvre **Settings → Advanced → App version** (Paramètres → Avancé → Version de l'application).
 
 > **Avertissement :** ne désinstalle pas l'application pour la mettre à jour. iOS supprime tes chats et tes personnages avec l'application.
 
@@ -162,8 +162,8 @@ Tes données sont dans le stockage propre à l'application. L'application Fichie
 
 La sauvegarde de l'iPhone lui-même, dans iCloud ou sur un ordinateur, contient tes données. Pour garder une copie que tu peux ouvrir et déplacer toi-même :
 
-1. Ouvre **Settings → Data → Backup & Restore** (Paramètres → Données → Sauvegarde et restauration).
-2. Touche **Download Backup** (télécharger la sauvegarde). Quand le fichier ZIP est prêt, iOS demande où l'enregistrer.
+1. Ouvre **Settings → Data → Backup & restore** (Paramètres → Données → Sauvegarde et restauration).
+2. Touche **Download backup** (télécharger la sauvegarde). Quand le fichier ZIP est prêt, iOS demande où l'enregistrer.
 3. Choisis un dossier dans Fichiers, par exemple dans iCloud Drive, et enregistre le fichier. Si tu annules, rien n'est enregistré.
 
 > **Avertissement :** une sauvegarde contient tous tes chats et tous tes personnages. Ne la partage jamais.
@@ -172,10 +172,10 @@ La sauvegarde contient aussi tes clés API, mais chiffrées et sans la clé qui 
 
 ### Passer à un nouvel iPhone
 
-Le transfert d'un iPhone à l'autre et une sauvegarde de l'iPhone entier transfèrent aussi tes données. Fais d'abord une sauvegarde avec **Download Backup**, et garde l'ancien iPhone jusqu'à ce que tu voies tes chats sur le nouveau. Sur le nouvel iPhone, tu auras peut-être à t'occuper de deux choses :
+Le transfert d'un iPhone à l'autre et une sauvegarde de l'iPhone entier transfèrent aussi tes données. Fais d'abord une sauvegarde avec **Download backup**, et garde l'ancien iPhone jusqu'à ce que tu voies tes chats sur le nouveau. Sur le nouvel iPhone, tu auras peut-être à t'occuper de deux choses :
 
 - **Les clés API.** Elles suivent avec le transfert d'un iPhone à l'autre et avec une sauvegarde chiffrée sur un ordinateur. Une sauvegarde iCloud ne les remet que sur l'iPhone où elle a été faite. Sur un autre, Marinara affiche **Some API keys are needed again** (certaines clés API sont à nouveau nécessaires) avec les noms des comptes.
-- **Les agents.** **Agent Organizer** (organisateur d'agents) affiche "Not downloaded on this device. Get it again to use it." (pas téléchargé sur cet appareil, à télécharger à nouveau pour l'utiliser). Télécharge-les à nouveau. Leurs données sont toujours là.
+- **Les agents.** **Agent organizer** (organisateur d'agents) affiche "Not downloaded on this device. Get it again to use it." (pas téléchargé sur cet appareil, à télécharger à nouveau pour l'utiliser). Télécharge-les à nouveau. Leurs données sont toujours là.
 
 <a id="move-your-data-over-from-another-marinara"></a>
 
@@ -187,9 +187,9 @@ Si tu veux continuer à utiliser le Marinara de ton ordinateur ou de ton serveur
 
 Avant de commencer, libère de la place sur l'iPhone. L'import a besoin de plus de place que le fichier de sauvegarde lui-même.
 
-1. Sur l'appareil qui fait tourner Marinara, attends qu'il ait terminé ses réponses et ses images. Ouvre ensuite **Settings → Data → Backup & Restore** et clique sur **Download Backup**. Tu obtiens un fichier dont le nom est `marinara-backup-` suivi de la date. Sur tout autre appareil, Marinara demande d'abord le secret admin. Voir [Sauvegarder et restaurer Marinara](../data/backup-and-restore.md).
+1. Sur l'appareil qui fait tourner Marinara, attends qu'il ait terminé ses réponses et ses images. Ouvre ensuite **Settings → Data → Backup & restore** et clique sur **Download backup**. Tu obtiens un fichier dont le nom est `marinara-backup-` suivi de la date. Sur tout autre appareil, Marinara demande d'abord le secret admin. Voir [Sauvegarder et restaurer Marinara](../data/backup-and-restore.md).
 2. Mets le fichier à un endroit que l'application Fichiers de ton iPhone affiche, par exemple dans iCloud Drive.
-3. Ouvre l'application et touche **Start Marinara Engine**. Va dans **Settings → Data → Backup & Restore**, touche **Import Profile (JSON/ZIP)** (importer un profil) et choisis le fichier. L'application liste ce qu'elle a trouvé. Touche **Import** (importer) et attends **Profile import complete with warnings** (import du profil terminé avec des avertissements). Les avertissements indiquent les éléments importés qui sont désactivés.
+3. Ouvre l'application et touche **Start Marinara Engine**. Va dans **Settings → Data → Backup & restore**, touche **Import profile (JSON/ZIP)** (importer un profil) et choisis le fichier. L'application liste ce qu'elle a trouvé. Touche **Import** (importer) et attends **Profile import complete with warnings** (import du profil terminé avec des avertissements). Les avertissements indiquent les éléments importés qui sont désactivés.
 4. Saisis à nouveau tes clés API, active ce que tu veux utiliser et réinstalle tes agents.
 5. Avant de supprimer l'autre Marinara, vérifie que tout a été importé. Regarde tes chats et tes images. Ouvre ensuite le fichier de sauvegarde sur l'ordinateur et lis le `RESTORE.txt` qu'il contient. Si Marinara n'a pas pu lire un fichier ou un dossier, la note se termine par un avertissement qui le nomme, et cette partie n'a pas été importée. Quand rien ne manque, supprime le fichier de sauvegarde ou déplace-le en lieu sûr. Il peut contenir tes clés API enregistrées et le fichier qui les déverrouille.
 
@@ -197,7 +197,7 @@ Si ça n'a pas marché :
 
 - **L'application dit qu'il manque un fichier de ressource dans le ZIP.** Touche **Cancel** (annuler) et fais une nouvelle sauvegarde. Si l'application nomme à nouveau le même fichier, l'autre Marinara n'arrive pas à le lire. Importe quand même. Tout le reste est importé.
 - **`Import failed: ENOSPC: no space left on device`.** L'iPhone est plein. Libère de la place, puis relance l'import.
-- **Le fichier JSON est trop volumineux.** Tu as choisi un fichier créé avec **Export Profile** (exporter le profil). Utilise plutôt **Download Backup**.
+- **Le fichier JSON est trop volumineux.** Tu as choisi un fichier créé avec **Export profile** (exporter le profil). Utilise plutôt **Download backup**.
 
 ### Ce qui est importé
 
@@ -212,7 +212,7 @@ Si ça n'a pas marché :
 Un fichier peut venir de quelqu'un d'autre : chaque import désactive donc les éléments suivants. Vérifie-les, puis active ceux que tu veux.
 
 - Tes comptes dans **Connexions**. Chaque compte reste désactivé jusqu'à ce que tu l'ouvres, le vérifies et l'enregistres, et aucun n'est le compte par défaut.
-- Les outils personnalisés qui exécutent un script ou appellent un webhook. Un outil qui exécute un script a aussi besoin de **Run custom script tools** dans **Settings → Advanced → Custom Script Tools**. Voir [Script](../extending/custom-tools.md#script).
+- Les outils personnalisés qui exécutent un script ou appellent un webhook. Un outil qui exécute un script a aussi besoin de **Run custom script tools** dans **Settings → Advanced → Custom script tools**. Voir [Script](../extending/custom-tools.md#script).
 - Les instructions de Professor Mari.
 - Les extensions. Tu ne peux pas les activer tant que Marinara tourne sur l'iPhone, même si Professor Mari les a écrites pour toi. Marinara traite chaque extension importée comme celle de quelqu'un d'autre.
 - Le thème que tu utilisais.

@@ -13,7 +13,7 @@ Ton choix de police se synchronise entre les appareils. Tous les navigateurs con
 
 Les widgets du chat ont leur propre réglage **Font**, sous **Chat widget style** (style des widgets du chat). Active **Use widget font in chat** (utiliser la police du widget dans le chat) au même endroit pour l'utiliser aussi dans les messages, les champs de saisie et les contrôles du chat. Voir [Style des widgets du chat](appearance-settings.md#chat-widget-style).
 
-Tant que la police par défaut est sélectionnée, les champs de prompt de l'éditeur de presets et le champ Example Dialogue d'un personnage utilisent une police à chasse fixe. Toute autre police s'applique aussi à eux. Les autres champs de prompt, comme le modèle de prompt d'un agent, restent en chasse fixe.
+Tant que la police par défaut est sélectionnée, les champs de prompt de l'éditeur de presets et le champ Example dialogue d'un personnage utilisent une police à chasse fixe. Toute autre police s'applique aussi à eux. Les autres champs de prompt, comme le modèle de prompt d'un agent, restent en chasse fixe.
 
 <a id="open-fonts-folder"></a>
 
@@ -23,7 +23,7 @@ Avant de commencer : les polices se placent dans un dossier sur le serveur. Le s
 
 1. Clique sur **Ouvrir le dossier des polices**, à côté du menu déroulant **Font**. Cela ouvre `data/fonts/` dans l'explorateur de fichiers de l'ordinateur serveur, pas sur l'appareil que tu utilises. Depuis un téléphone ou un second ordinateur, repère toi-même le dossier `data/fonts/` du serveur.
 2. Copie ton fichier de police dedans.
-3. Va dans **Settings → Appearance → App → Text & Scale** (Paramètres → Apparence → Application → Texte et échelle).
+3. Va dans **Settings → Appearance → Text & scale** (Paramètres → Apparence → Texte et échelle).
 4. Ouvre le menu déroulant **Font**. Ta police figure dans la liste.
 5. Sélectionne-la. Le texte de l'application change aussitôt.
 
@@ -39,7 +39,7 @@ Si ça n'a pas marché : vérifie le type de fichier, et vérifie que le fichier
 
 Le serveur a besoin d'un accès à Internet pour cela.
 
-1. Va dans **Settings → Appearance → App → Text & Scale**.
+1. Va dans **Settings → Appearance → Text & scale**.
 2. Dans le champ **Google Fonts**, saisis le nom exact de la police, par exemple `Fira Code` ou `Lora`.
 3. Clique sur **Add** (ajouter).
 4. Attends la fin du téléchargement. La police apparaît alors dans le menu déroulant **Font**.

@@ -4,11 +4,7 @@ Tła scen generowane przez AI to obrazy tła, które aplikacja Marinara Engine t
 
 ## Gdzie działają tła scen
 
-Tła scen działają w trybie Roleplay i w trybie Game Mode. W trybie Conversation nie są dostępne. Przy próbie wygenerowania tła w trybie Conversation aplikacja pokazuje taki komunikat:
-
-```
-Scene background generation is available in Roleplay and Game modes.
-```
+Tła scen działają w trybie Roleplay i w trybie Game mode. W trybie Conversation nie są dostępne, dlatego jego galeria nie ma przycisku **Background**.
 
 Zanim zaczniesz: potrzebny jest model obrazów. Jeśli jeszcze go nie masz, najpierw go skonfiguruj. Zobacz [Dostawcy generowania obrazów i konfiguracja](image-providers.md).
 
@@ -16,27 +12,27 @@ Zanim zaczniesz: potrzebny jest model obrazów. Jeśli jeszcze go nie masz, najp
 
 ## Generowanie i ustawianie tła z poziomu sekcji Gallery
 
-**Gallery** zbiera obrazy i wideo z danego czatu. Jest sekcją w **Chat Settings** (ustawienia czatu). Na komputerze możesz otworzyć ją w osobnym oknie (zobacz [Otwieranie sekcji we własnym oknie](../chats/windows-and-layouts.md#pop-a-section-out-into-its-own-window)). Jej przycisk **Background** (tło) tworzy grafikę tła dla bieżącej sceny.
+**Gallery** zbiera obrazy i wideo z danego czatu. Jest sekcją w **Chat settings** (ustawienia czatu). Na komputerze możesz otworzyć ją w osobnym oknie (zobacz [Otwieranie sekcji we własnym oknie](../chats/windows-and-layouts.md#pop-a-section-out-into-its-own-window)). Jej przycisk **Background** (tło) tworzy grafikę tła dla bieżącej sceny.
 
 W trybie Roleplay przycisk **Background** pojawia się od razu po zainstalowaniu agenta **Illustrator**. Nie trzeba dodawać tego agenta do czatu ani włączać agentów. Podobnie jak przycisk **Illustrate** (zilustruj), przycisk **Background** uruchamia agenta Illustrator jeden raz i nie włącza automatycznych uruchomień.
 
 Jak wygenerować tło:
 
-1. Otwórz sekcję **Gallery** w **Chat Settings**.
+1. Otwórz sekcję **Gallery** w **Chat settings**.
 2. Kliknij przycisk **Background**.
 3. Na czas tworzenia obrazu napis na przycisku zmienia się na **Generating...**.
 4. Komunikat o stanie brzmi: "Illustrator is generating a background image for this scene."
 5. Po zakończeniu nowy obraz trafia do twojej biblioteki teł i od razu zostaje ustawiony w bieżącej scenie.
 
-Tło powstaje na podstawie bieżącej sceny. W grze liczą się też gatunek, świat, lokalizacja, pogoda i pora dnia. Wygenerowane tła mają rozmiar obszaru roboczego **Backgrounds**, domyślnie 1280 na 720 pikseli. Rozmiar da się zmienić w sekcji **Settings** (ustawienia), dalej **Images & Video** (obrazy i wideo), dalej **Canvases** (obszary robocze).
+Tło powstaje na podstawie bieżącej sceny. W grze liczą się też gatunek, świat, lokalizacja, pogoda i pora dnia. Wygenerowane tła mają rozmiar obszaru roboczego **Backgrounds**, domyślnie 1280 na 720 pikseli. Rozmiar da się zmienić w sekcji **Settings** (ustawienia), dalej **Images & video** (obrazy i wideo), dalej **Canvases** (obszary robocze).
 
-Jeśli się nie udało: gdy Marinara nie znajdzie modelu obrazów, którego mogłaby użyć, ten krok kończy się takim komunikatem:
+Jeśli się nie udało: gdy Marinara nie znajdzie modelu obrazów, którego mogłaby użyć, ten krok kończy się w trybie Roleplay takim komunikatem:
 
 ```
-Choose an image generation connection for the Illustrator agent, or mark one as the default image connection.
+No image model is set for Illustrator or as the Images default in the Connections sidebar.
 ```
 
-Marinara używa najpierw własnego modelu obrazów agenta **Illustrator**, a potem zadania **Images**. Aby to naprawić, ustaw zadanie **Images** (obrazy) na zakładce **Jobs** (zadania) panelu **Connections** (Połączenia) albo przypisz agentowi **Illustrator** jego własny model obrazów.
+Marinara używa najpierw własnego **Image model** (model obrazów) czatu, potem modelu agenta **Illustrator**, a na końcu zadania **Images**. Aby to naprawić, ustaw zadanie **Images** (obrazy) na zakładce **Jobs** (zadania) panelu **Connections** (Połączenia) albo przypisz agentowi **Illustrator** jego własny model obrazów. Gra nie korzysta tu z zadania **Images**: włącz **Game Illustrator** i wybierz jego **Image model** w **Chat settings** gry.
 
 <a id="the-gallery-section"></a>
 
@@ -52,11 +48,10 @@ Na górze sekcji przyciski akcji pojawiają się tylko wtedy, gdy dana funkcja d
 - **Selfie**: generuje selfie postaci w trybie Conversation.
 - **Background**: generuje i ustawia tło sceny, tak jak opisano wyżej.
 - **Video**: tworzy wideo ze sceny na podstawie najnowszej ilustracji. W trybie Conversation zamiast tego wysyła wiadomość wideo od postaci; zobacz [Wiadomości wideo](../conversation/selfies.md#video-messages).
-- **Create storyboard**: generuje klatki kluczowe dla ostatniej tury w trybie Game Mode albo dla zakończonego odcinka w trybie Roleplay, gdy storyboard jest aktywny.
-- **Browse Images**: otwiera przeglądarkę zapisanych obrazów do wstawienia.
-- **View storyboard**: otwiera najnowszy storyboard z trybu Game Mode.
+- **Create storyboard**: generuje klatki kluczowe dla ostatniej tury w trybie Game mode albo dla zakończonego odcinka w trybie Roleplay, gdy storyboard jest aktywny.
+- **View storyboard**: otwiera najnowszy storyboard z trybu Game mode.
 
-Pod przyciskami znajduje się pole **Upload Images** (wgrywanie obrazów). Przeciągnij na nie obrazy, żeby dodać własne zdjęcia do sekcji **Gallery** tego czatu.
+Pod przyciskami znajduje się pole wyszukiwania obrazów czatu, postaci, persony i sprite'ów. Kliknij wynik, żeby dodać go do wiadomości. W zakładce **Images** (obrazy) znajduje się pole **Upload images** (wgrywanie obrazów). Przeciągnij na nie obrazy, żeby dodać własne zdjęcia do sekcji **Gallery** tego czatu.
 
 ### Akcje dla pojedynczego obrazu
 
@@ -80,7 +75,7 @@ Wygenerowany obraz da się utworzyć jeszcze raz bez ponownego generowania odpow
 3. Zmień, co chcesz, w polach pod obrazem: **Prompt**, **Negative prompt** (prompt negatywny), osobne pole dla każdej postaci w sekcji **Character prompts** (prompty postaci), jeśli obraz je miał, oraz model obrazów.
 4. Kliknij **Generate image** (wygenerowanie obrazu) albo **Cancel** (anuluj), żeby zostawić obraz bez zmian.
 
-Nowy obraz staje się wybraną wersją w wiadomości. Wcześniejsze wyniki pozostają razem w jednym kafelku galerii z licznikiem wersji. Każda wersja zachowuje zapisany prompt, prompt negatywny i pozostałe zapisane szczegóły generowania. Obrazy referencyjne są wysyłane jeszcze raz na podstawie aktualnych awatarów postaci, a po nich obrazy z wpisów lorebooka, z którymi obraz narysowano za pierwszym razem. Usługi Stability AI, Arli AI, SD Web UI i Draw Things nie dostają obrazów z wpisów. Niektóre starsze obrazy nie zapisały promptu negatywnego ani promptów postaci; edytor informuje o tym w takim przypadku.
+Nowy obraz staje się wybraną wersją w wiadomości. Wcześniejsze wyniki pozostają razem w jednym kafelku galerii z licznikiem wersji. Każda wersja zachowuje zapisany prompt, prompt negatywny i pozostałe zapisane szczegóły generowania. Obrazy referencyjne są wysyłane jeszcze raz na podstawie aktualnych awatarów postaci, a po nich obrazy z wpisów lorebooka, z którymi obraz narysowano za pierwszym razem. Usługi Arli AI, SD Web UI i Draw Things nie dostają obrazów z wpisów. Niektóre starsze obrazy nie zapisały promptu negatywnego ani promptów postaci; edytor informuje o tym w takim przypadku.
 
 ### Wersje obrazów
 
@@ -104,10 +99,10 @@ Te opcje trwale usuwają zapisane wersje. Przycisk **Anuluj** zachowuje je wszys
 
 Prompt da się sprawdzić i poprawić, zanim Marinara wyśle żądanie tła do usługi generowania obrazów.
 
-1. Otwórz **Settings**, dalej **Images & Video**, dalej **Overall Generations**.
-2. Włącz opcję **Expose media prompts before sending**.
+1. Otwórz **Settings**, dalej **Images & video**, dalej **Overall generations**.
+2. Włącz opcję **Review image and video prompts**.
 
-Przy włączonej opcji przed każdym żądaniem otwiera się okno **Review Image Prompt**. Tekst pomocy brzmi: "Edit the prompt below before Marinara sends the image request to your provider."
+Przy włączonej opcji przed każdym żądaniem otwiera się okno **Review image prompt**. Tekst pomocy brzmi: "Edit the prompt below before Marinara sends the image request to your provider."
 
 W tym oknie da się:
 
@@ -123,12 +118,12 @@ Każde wygenerowane tło sceny trafia do biblioteki teł. Do tej samej bibliotek
 
 Samodzielnie dodane tła da się tagować, przemianować i usuwać. Tagi zapisują się małymi literami i mogą zawierać litery, cyfry, spacje, łączniki oraz podkreślenia, maksymalnie 40 znaków każdy. Wbudowane tła z zasobów gier są widoczne obok własnych, ale nie da się ich przemianować, otagować ani usunąć.
 
-Biblioteką zarządza się w ustawieniach wyglądu – tam też ustawisz tło dla pojedynczego czatu lub tło domyślne. Pełny opis biblioteki, okna wyboru i opcji **Background Blur** znajdziesz w przewodniku [Tła czatu](../appearance/chat-backgrounds.md).
+Biblioteką zarządza się w ustawieniach wyglądu – tam też ustawisz tło dla pojedynczego czatu lub tło domyślne. Pełny opis biblioteki, okna wyboru i opcji **Background blur** znajdziesz w przewodniku [Tła czatu](../appearance/chat-backgrounds.md).
 
 ## Pokrewne przewodniki
 
 - [Tła czatu](../appearance/chat-backgrounds.md): biblioteka wgranych obrazów, z której wybierasz ręcznie.
 - [Tła w trybie Roleplay](../roleplay/backgrounds.md): agent, który sam dobiera tło w każdej turze.
-- [Agent Illustrator](illustrator-agent.md): ilustracje scen w trybie Roleplay i w trybie Game Mode.
+- [Agent Illustrator](illustrator-agent.md): ilustracje scen w trybie Roleplay i w trybie Game mode.
 - [Dostawcy generowania obrazów i konfiguracja](image-providers.md): konfiguracja modelu obrazów.
 - [Generowanie wideo sceny](scene-video.md): zamiana obrazu z galerii w wideo.

@@ -6,18 +6,18 @@ Avant de commencer : nomme chaque fichier d'après l'humeur, par exemple `happy.
 
 Il existe deux types de sprite :
 
-- **Facial Expressions** (expressions du visage) : des portraits pour des humeurs comme joyeux, triste ou en colère.
+- **Facial expressions** (expressions du visage) : des portraits pour des humeurs comme joyeux, triste ou en colère.
 - **Full-body** (corps entier) : des images en pied pour des poses comme au repos, en marche ou en position de combat.
 
-Les sprites s'affichent à l'écran en mode Roleplay et en Game Mode, pas dans les chats Conversation. Tu peux les téléverser depuis n'importe quel mode, car les sprites d'un personnage sont disponibles dans tous les chats. Un persona possède la même partie **Sprites**, qui fonctionne de la même manière.
+Les sprites s'affichent à l'écran en mode Roleplay et en Game mode, pas dans les chats Conversation. Tu peux les téléverser depuis n'importe quel mode, car les sprites d'un personnage sont disponibles dans tous les chats. Un persona possède la même partie **Sprites**, qui fonctionne de la même manière.
 
 ## Trouver les sprites
 
 1. Ouvre un personnage (ou un persona) dans son éditeur.
 2. Ouvre la section **Images**, puis clique sur **Sprites** en haut.
-3. En haut, choisis une catégorie : **Facial Expressions**, **Full-body** ou **Clips**.
+3. En haut, choisis une catégorie : **Facial expressions**, **Full-body** ou **Clips**.
 
-Les sections ci-dessous traitent de **Facial Expressions** et de **Full-body**. **Clips** relève de la fonctionnalité d'appel. Voir [Appels audio et vidéo en Conversation](../conversation/calls.md).
+Les sections ci-dessous traitent de **Facial expressions** et de **Full-body**. **Clips** relève de la fonctionnalité d'appel et apparaît une fois celle-ci installée. Voir [Appels audio et vidéo en Conversation](../conversation/calls.md).
 
 <a id="upload-your-own-sprites"></a>
 
@@ -27,7 +27,7 @@ Tu peux téléverser des images PNG, JPEG, GIF, WebP, AVIF et SVG. Les fichiers 
 
 ### Téléverser un ou plusieurs sprites
 
-1. Ouvre **Images → Sprites** et choisis **Facial Expressions** ou **Full-body**.
+1. Ouvre **Images → Sprites** et choisis **Facial expressions** ou **Full-body**.
 2. Clique sur **Add sprites** (ajouter des sprites).
 3. Clique sur **Upload images** (téléverser des images), ouvre ton dossier et sélectionne ses images. Tu peux en sélectionner plusieurs à la fois.
 4. Dans la boîte de dialogue **Import images** (importer des images), clique sur **Import** (importer). **Cancel** (annuler) n'ajoute rien.
@@ -60,7 +60,7 @@ Tu choisis quand et comment les sprites apparaissent dans les réglages du chat,
 
 ### Mode Roleplay
 
-L'agent Expression Engine pilote les sprites en Roleplay. Un agent est une aide qui fonctionne en parallèle des réponses. Voir [Agents : des aides IA pour tes chats](../agents/agents-overview.md). L'Expression Engine lit l'humeur de chaque message et choisit le sprite d'expression correspondant. Ajoute-le au chat, et installe-le depuis **Agent Organizer** si tu ne l'as pas. Voir [Référence des agents téléchargeables](../agents/built-in-agents.md#expression-engine).
+L'agent Expression Engine pilote les sprites en Roleplay. Un agent est une aide qui fonctionne en parallèle des réponses. Voir [Agents : des aides IA pour tes chats](../agents/agents-overview.md). L'Expression Engine lit l'humeur de chaque message et choisit le sprite d'expression correspondant. Ajoute-le au chat, et installe-le depuis **Agent organizer** si tu ne l'as pas. Voir [Référence des agents téléchargeables](../agents/built-in-agents.md#expression-engine).
 
 Pour que les sprites apparaissent, toutes ces conditions doivent être réunies :
 
@@ -68,28 +68,28 @@ Pour que les sprites apparaissent, toutes ces conditions doivent être réunies 
 - Au moins un personnage, ou le persona, est désigné comme porteur de sprites.
 - Au moins une source de sprites est activée.
 
-Ouvre **Chat Settings → Agents** (réglages du chat → Agents) et repère la carte **Expression Engine** :
+Ouvre **Chat settings → Agents** (réglages du chat → Agents) et repère la carte **Expression Engine** :
 
-- **Sprite Source** (source des sprites) vaut **Expressions**, **Full-body** ou les deux. Les deux sont activées par défaut, et au moins une doit le rester.
-- **Expression Avatars** (avatars d'expression) remplace le petit avatar du message par le sprite d'expression correspondant. Cette option est désactivée par défaut et ne fonctionne qu'en Roleplay.
+- **Sprite source** (source des sprites) vaut **Expressions**, **Full-body** ou les deux. Les deux sont activées par défaut, et au moins une doit le rester.
+- **Expression avatars** (avatars d'expression) remplace le petit avatar du message par le sprite d'expression correspondant. Cette option est désactivée par défaut et ne fonctionne qu'en Roleplay.
 - **Only show active sprites** (n'afficher que les sprites actifs) n'affiche que les personnages du dernier résultat terminé, et garde les sprites actuels visibles pendant la production du résultat suivant.
 
-### Game Mode
+### Game mode
 
-En Game Mode, un sprite en pied s'affiche automatiquement pour le personnage qui parle ou qui combat. Tu n'as pas besoin de l'Expression Engine, seulement de sprites en pied pour ce personnage. Voir [Game Mode : premiers pas](../game/getting-started.md).
+En Game mode, un sprite en pied s'affiche automatiquement pour le personnage qui parle ou qui combat. Tu n'as pas besoin de l'Expression Engine, seulement de sprites en pied pour ce personnage. Voir [Game mode : premiers pas](../game/getting-started.md).
 
 Un PNJ qui porte exactement le nom d'une de tes fiches de personnage affiche lui aussi les sprites de cette fiche, sans rejoindre ton équipe. Cela ne fonctionne que si une seule fiche porte ce nom. Un PNJ présent dans ton équipe en tant que personnage propre au jeu n'en affiche aucun. Voir [Recruter et retirer des membres de l'équipe](../game/party-and-npcs.md#recruit-and-remove-party-members).
 
 ### Déplacer et redimensionner les sprites
 
-Dès qu'un porteur de sprites est activé, la carte **Expression Engine** affiche **Sprite Layout** (disposition des sprites).
+Dès qu'un porteur de sprites est activé, la carte **Expression Engine** affiche **Sprite layout** (disposition des sprites).
 
 1. Clique sur **Arrange** (disposer), puis fais glisser chaque sprite à l'endroit voulu.
 2. Clique sur **Done** (terminé).
 
-**Reset** (réinitialiser) efface tes positions et rétablit la disposition automatique. **Default Side** (côté par défaut) vaut **Left** ou **Right**, et démarre sur Left. Le changer retourne ta disposition actuelle. **Apply to** (appliquer à) permet de régler la disposition pour tous les personnages ou pour un seul.
+**Reset** (réinitialiser) efface tes positions et rétablit la disposition automatique. **Default side** (côté par défaut) vaut **Left** ou **Right**, et démarre sur Left. Le changer retourne ta disposition actuelle. **Apply to** (appliquer à) permet de régler la disposition pour tous les personnages ou pour un seul.
 
-Quatre curseurs règlent la taille et la transparence. **Expression Size** et **Full-body Size** vont de 5 % à 200 %. **Expression Opacity** et **Full-body Opacity** vont de 0 % à 100 %. Les tailles et les opacités démarrent à 100 %.
+Quatre curseurs règlent la taille et la transparence. **Expression size** et **Full-body size** vont de 5 % à 200 %. **Expression opacity** et **Full-body opacity** vont de 0 % à 100 %. Les tailles et les opacités démarrent à 100 %.
 
 <a id="generate-sprites-with-ai"></a>
 
@@ -97,13 +97,13 @@ Quatre curseurs règlent la taille et la transparence. **Expression Size** et **
 
 Avant de commencer : ajoute une connexion de génération d'images. Pour les sprites animés, il te faut aussi une connexion vidéo. Voir [Se connecter à un fournisseur d'IA](../connections/connecting-to-a-provider.md).
 
-1. Ouvre **Add sprites** et clique sur **Generate Sprite** (générer un sprite). La fenêtre **Generate Sprites** s'ouvre.
-2. En haut, choisis une source : **Expressions (Portrait)** ou **Full-body**.
-3. Choisis une connexion dans **Image Generation Connection** (connexion de génération d'images).
+1. Ouvre **Add sprites** et clique sur **Generate sprite** (générer un sprite). La fenêtre **Generate sprites** s'ouvre.
+2. En haut, choisis une source : **Expressions (portrait)** ou **Full-body**.
+3. Choisis une connexion dans **Image generation connection** (connexion de génération d'images).
 4. Si tu veux, ajoute des **Images de référence**, ou coche une case pour utiliser l'avatar actuel ou la [fiche de personnage](#character-sheet) comme référence. Jusqu'à quatre images sont envoyées, et chaque case cochée compte pour une. Quand le personnage a déjà des sprites, **Utiliser un sprite enregistré comme image de référence** est activé : son visage au repos (neutre s'il en existe un) accompagne la requête, pour que les nouveaux sprites ressemblent à ceux que tu as.
-5. Remplis le champ **Appearance Description** (description de l'apparence). Il est obligatoire, sauf si **Use the character sheet as a reference** (utiliser la fiche de personnage comme référence) est coché.
+5. Remplis le champ **Appearance description** (description de l'apparence). Il est obligatoire, sauf si **Use the character sheet as a reference** (utiliser la fiche de personnage comme référence) est coché.
 6. Si tu le souhaites, active **Fond de sprite transparent**. Marinara rend l'arrière-plan transparent. Un modèle qui dessine des images transparentes reçoit cette demande, et ses contours sont conservés exactement tels qu'ils ont été dessinés. Tout autre modèle dessine un fond uni vert, magenta ou cyan, différent des couleurs du champ **Description de l'apparence**, et Marinara le retire. La ligne sous la case indique quel comportement s'applique. Les modèles qui dessinent des images transparentes sont définis sur la connexion : voir [Arrière-plans transparents](../media/image-providers.md#transparent-backgrounds).
-7. Règle **Expression Count** (nombre d'expressions), ou **Pose Count** (nombre de poses) pour le corps entier, et choisis les expressions ou les poses à créer.
+7. Règle **Expression count** (nombre d'expressions), ou **Pose count** (nombre de poses) pour le corps entier, et choisis les expressions ou les poses à créer.
 8. Facultatif, pour les expressions : coche **Signaler les visages qui ne correspondent pas à leur expression**. Un [modèle de décision qui lit les images](../connections/decision-models.md#features-that-look-at-pictures) examine chaque visage après sa création et marque ceux qui pourraient ne pas correspondre à leur expression avec **À vérifier**, pour que tu puisses les décocher ou les redessiner. Chaque visage prend un peu de temps. Sans un tel modèle, la case est grisée.
 9. Clique sur **Generate** (générer).
 
@@ -115,7 +115,7 @@ La génération peut prendre quelques minutes, davantage sur les services lents.
 
 ### Portraits animés
 
-Dans la source **Expressions (Portrait)**, **Generate animated portraits** (générer des portraits animés) crée de courts clips animés et transforme chacun en sprite GIF qui tourne en boucle. Un GIF est un fichier image qui joue une courte animation. Cette option utilise une connexion vidéo au lieu d'une connexion d'images. Voir [Expressions animées](../media/animated-expressions.md).
+Dans la source **Expressions (portrait)**, **Generate animated portraits** (générer des portraits animés) crée de courts clips animés et transforme chacun en sprite GIF qui tourne en boucle. Un GIF est un fichier image qui joue une courte animation. Cette option utilise une connexion vidéo au lieu d'une connexion d'images. Voir [Expressions animées](../media/animated-expressions.md).
 
 ## Nettoyer l'arrière-plan des sprites
 
@@ -130,11 +130,11 @@ Ouvre l'aperçu du sprite et clique sur le bouton en forme de baguette pour le n
 ### Nettoyer plusieurs sprites d'un coup
 
 1. Clique sur **Sélectionner** et choisis des sprites.
-2. Clique sur **Clean Backgrounds** (nettoyer les arrière-plans).
+2. Clique sur **Clean backgrounds** (nettoyer les arrière-plans).
 3. Règle le curseur **Cleanup strength** (intensité du nettoyage), de **Soft** à **Aggressive**, sur une échelle de 0 à 100. Il démarre à 35. Une valeur élevée retire davantage d'arrière-plan, mais risque de mordre sur le personnage.
 4. Clique sur **Nettoyer N sprites** (N est le nombre de sprites sélectionnés).
 
-Marinara conserve une copie de sécurité. Une ligne indique "Last cleanup has a restore point", avec **Undo Cleanup** (annuler le nettoyage). Clique dessus pour remettre chaque sprite concerné dans son état d'avant.
+Marinara conserve une copie de sécurité. Une ligne indique "Last cleanup has a restore point", avec **Undo cleanup** (annuler le nettoyage). Clique dessus pour remettre chaque sprite concerné dans son état d'avant.
 
 Le nettoyage fonctionne sur les formats PNG, JPG, JPEG, WEBP et AVIF. Il ne fonctionne pas sur GIF ni SVG.
 
@@ -163,11 +163,11 @@ Clique sur **Select** pour afficher les cases à cocher et **Select all sprites*
 
 <a id="character-sheet"></a>
 
-### Character Sheet
+### Character sheet
 
-La **Character Sheet** (fiche de personnage) se trouve au-dessus des sprites, en haut de la section **Images**. C'est une image qui montre aux modèles d'image à quoi ressemble le personnage, souvent sous plusieurs angles. Clique sur **Manage** (gérer) pour en créer, téléverser ou choisir une.
+La **Character sheet** (fiche de personnage) se trouve au-dessus des sprites, en haut de la section **Images**. C'est une image qui montre aux modèles d'image à quoi ressemble le personnage, souvent sous plusieurs angles. Clique sur **Manage** (gérer) pour en créer, téléverser ou choisir une.
 
-**Use as reference for illustrations** (utiliser comme référence pour les illustrations), sous la fiche, l'envoie à la place de l'avatar dans les images de l'agent [Illustrator](../media/illustrator-agent.md), les [selfies](../conversation/selfies.md) et les clips. Illustrator et les selfies l'envoient même quand **Send Avatar References** (envoyer l'avatar en référence) est désactivé. Les clips suivent ce réglage. Le service d'image doit accepter les images de référence, et certains facturent chacune d'elles : NovelAI prend des Anlas.
+**Use as reference for illustrations** (utiliser comme référence pour les illustrations), sous la fiche, l'envoie à la place de l'avatar dans les images de l'agent [Illustrator](../media/illustrator-agent.md), les [selfies](../conversation/selfies.md) et les clips. Illustrator et les selfies l'envoient même quand **Send avatar references** (envoyer l'avatar en référence) est désactivé. Les clips suivent ce réglage. Le service d'image doit accepter les images de référence, et certains facturent chacune d'elles : NovelAI prend des Anlas.
 
 Quand tu génères un avatar, une image de tenue, des stickers, des emojis ou des sprites, coche **Use the character sheet as a reference** pour les dessiner d'après la fiche. Tu peux alors laisser la description vide. La case est cochée au départ quand **Use as reference for illustrations** est activé, et celle de l'avatar ne l'est alors pas. Tu peux cocher les deux.
 
@@ -186,7 +186,7 @@ Tu obtiens un zip avec les fichiers des sprites et un `catalog.json` pour les li
 - [Créer et modifier des personnages](creating-and-editing-characters.md)
 - [Personas](personas.md)
 - [Mode Roleplay : premiers pas](../roleplay/getting-started.md)
-- [Game Mode : premiers pas](../game/getting-started.md)
+- [Game mode : premiers pas](../game/getting-started.md)
 - [Appels audio et vidéo en Conversation](../conversation/calls.md)
 - [Expressions animées](../media/animated-expressions.md) : transformer les sprites en portraits animés en boucle.
 - [Avatars 2D et 3D](../agents/avatars.md#making-an-avatar-from-a-sprite) : créer un avatar parlant en 2D à partir de tes sprites.
@@ -201,6 +201,6 @@ Cette section s'adresse aux personnes qui écrivent des outils ou des extensions
 
 `GET /api/sprites/:ownerId` renvoie tous les sprites, rangés ou non. `GET /api/sprites/:ownerId/catalog` ajoute les dossiers et l'appartenance, pour les outils qui importent un dossier à la fois. Chaque sprite a un identifiant stable `expression`, un `label` modifiable, un `folderId` et une URL. Utilise les identifiants de dossier pour l'appartenance. Le tableau `folders` suit l'ordre enregistré, que l'éditeur affiche à l'envers pour que les nouveaux dossiers apparaissent en premier. L'ordre des dossiers ne fixe ni la priorité ni la disponibilité pour les agents.
 
-Le navigateur de ressources du chat affiche les libellés modifiés, mais insère des liens concrets `card://sprites/<ownerId>/<filename>`, qui fonctionnent toujours après un renommage. Les liens propres au chat comme `card://sprites/facial/joy.png` peuvent aussi résoudre le libellé modifié. Un nom de fichier correspondant existant est prioritaire.
+Le champ de recherche de la **Gallery** (galerie) du chat affiche les libellés modifiés, mais insère des liens concrets `card://sprites/<ownerId>/<filename>`, qui fonctionnent toujours après un renommage. Les liens propres au chat comme `card://sprites/facial/joy.png` peuvent aussi résoudre le libellé modifié. Un nom de fichier correspondant existant est prioritaire.
 
 Des métadonnées facultatives absentes ou illisibles ne masquent pas les images utilisables. Les modifications refusent les métadonnées endommagées au lieu de les remplacer. Les listes en lecture seule ignorent les bibliothèques inaccessibles, et l'export et les écritures refusent les dossiers de propriétaire liés.

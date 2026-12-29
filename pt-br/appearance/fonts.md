@@ -4,7 +4,7 @@ Troque a fonte que Marinara usa em todo o aplicativo. Escolha a fonte que já ve
 
 ## Como escolher a fonte do aplicativo
 
-1. Vá para **Settings → Appearance → Text & Scale** (Configurações → Aparência → Texto e escala).
+1. Vá para **Settings → Appearance → Text & scale** (Configurações → Aparência → Texto e escala).
 2. Abra o menu suspenso **Font** (fonte) e escolha uma fonte.
 
 O jeito mais fácil de conseguir uma fonte nova é o [Google Fonts](#downloading-from-google-fonts). O padrão é **Default (Inter)**, uma fonte limpa, escolhida para leitura na tela. As fontes que você adiciona aparecem no mesmo menu suspenso, abaixo dela.
@@ -13,7 +13,7 @@ A fonte escolhida é sincronizada entre os dispositivos. Todo navegador conectad
 
 Os widgets do chat têm uma opção **Font** própria em **Chat widget style** (estilo dos widgets do chat). Ative **Use widget font in chat** (usar a fonte do widget no chat) ali para usá-la também nas mensagens, nos campos de entrada e nos controles do chat. Veja [Estilo dos widgets do chat](appearance-settings.md#chat-widget-style).
 
-Enquanto a fonte padrão está selecionada, os campos de prompt do editor de presets e o Example Dialogue de um personagem usam uma fonte monoespaçada. Qualquer outra fonte também vale para eles. Os outros campos de prompt, como o modelo de prompt de um agente, continuam monoespaçados.
+Enquanto a fonte padrão está selecionada, os campos de prompt do editor de presets e o Example dialogue de um personagem usam uma fonte monoespaçada. Qualquer outra fonte também vale para eles. Os outros campos de prompt, como o modelo de prompt de um agente, continuam monoespaçados.
 
 <a id="open-fonts-folder"></a>
 
@@ -21,9 +21,9 @@ Enquanto a fonte padrão está selecionada, os campos de prompt do editor de pre
 
 Antes de começar: as fontes ficam em uma pasta no servidor. O servidor é o computador que executa Marinara. Se você roda Marinara no seu próprio computador, ele é o servidor, e a pasta de dados é onde Marinara guarda os seus dados.
 
-1. Clique em **Open Fonts Folder** (abrir a pasta de fontes), ao lado do menu suspenso **Font**. Ele abre `data/fonts/` no explorador de arquivos do computador do servidor, não no dispositivo que você está usando. De um celular ou de um segundo computador, localize por conta própria a pasta `data/fonts/` do servidor.
+1. Clique em **Open fonts folder** (abrir a pasta de fontes), ao lado do menu suspenso **Font**. Ele abre `data/fonts/` no explorador de arquivos do computador do servidor, não no dispositivo que você está usando. De um celular ou de um segundo computador, localize por conta própria a pasta `data/fonts/` do servidor.
 2. Copie o arquivo de fonte para ela.
-3. Vá para **Settings → Appearance → App → Text & Scale**.
+3. Vá para **Settings → Appearance → Text & scale**.
 4. Abra o menu suspenso **Font**. A sua fonte está na lista.
 5. Selecione-a. O texto do aplicativo muda na hora.
 
@@ -39,7 +39,7 @@ Se não funcionou: confira o tipo do arquivo e se ele está em `data/fonts/` no 
 
 O servidor precisa de acesso à internet para isso.
 
-1. Vá para **Settings → Appearance → App → Text & Scale**.
+1. Vá para **Settings → Appearance → Text & scale**.
 2. No campo **Google Fonts**, digite o nome exato da fonte, por exemplo `Fira Code` ou `Lora`.
 3. Clique em **Add** (adicionar).
 4. Aguarde o download. A fonte então aparece no menu suspenso **Font**.

@@ -1,6 +1,6 @@
-# Game Mode(游戏模式) 架构：规则集、检定与战斗
+# Game mode(游戏模式) 架构：规则集、检定与战斗
 
-这是一份供准备修改 Game Mode 规则代码的人使用的导览：规则集在哪里读取、检定与战斗如何结算、状态存在哪里，以及新增规则集键需要做什么。玩家文档位于 `docs/game/`，规则集作者指南从 [`docs/extending/writing-rulesets.md`](../extending/writing-rulesets.md) 开始，战斗 AI 则有独立页面：[Game Mode 战斗 AI](game-combat-ai.md)。
+这是一份供准备修改 Game mode 规则代码的人使用的导览：规则集在哪里读取、检定与战斗如何结算、状态存在哪里，以及新增规则集键需要做什么。玩家文档位于 `docs/game/`，规则集作者指南从 [`docs/extending/writing-rulesets.md`](../extending/writing-rulesets.md) 开始，战斗 AI 则有独立页面：[Game mode 战斗 AI](game-combat-ai.md)。
 
 ## 代码位置
 
@@ -11,7 +11,7 @@
 | 人物卡计算与实时状态 | `packages/shared/src/features/rulesets/`：`sheet-math.ts`、`live-state.ts`(处理 `[sheet:]` 操作)、`sheet-commands.ts`、`sheet-builder.ts`、`layers.ts`、`item-*.ts`、`loot.ts`、`market.ts`、`combat-bridge.ts`(处理 `battle` 块)。 |
 | 规则集战斗 | `packages/shared/src/features/ruleset-combat/`：`resolve.ts`、`options.ts`(战斗菜单提供的选项)、`grid.ts`、`sight.ts`、`zones.ts`、`creatures.ts`、`pool.ts`、`symbols.ts`、`dice.ts`。全部是以 `(definition, state)` 为输入的纯函数。 |
 | Marinara 自有战斗 | `packages/shared/src/features/tactical-combat/`(Tactical 引擎、网格生成、AI)、`combat-director.ts`、`combat-conditions.ts`。 |
-| 战斗 AI | `packages/shared/src/features/combat-ai.ts`、`combat-minds.ts`；见 [Game Mode 战斗 AI](game-combat-ai.md)。 |
+| 战斗 AI | `packages/shared/src/features/combat-ai.ts`、`combat-minds.ts`；见 [Game mode 战斗 AI](game-combat-ai.md)。 |
 | 服务器：规则集 | `packages/server/src/services/game/ruleset-registry.service.ts`(读取已安装和已导入的规则集，解析游戏的固定引用)、`ruleset-catalog.service.ts`、`ruleset-sheet-turn.service.ts`(应用一个回合的 `[sheet:]` 命令)、`game-ruleset-version.service.ts`、`routes/game-rulesets.routes.ts`。 |
 | 服务器：检定与骰子 | `skill-check-resolution.service.ts`、`skill-check.service.ts`、`dice.service.ts`、`dice-pool.service.ts`、`one-request-dice.ts`、`dice-rng.ts`。 |
 | 服务器：战斗 | `combat-director.service.ts`(Classic 与 Tactical)、`combat.service.ts`(Classic 的轮计算，`resolveCombatRound`)、`ruleset-combat-director.service.ts`(由规则集结算的战斗)、`combat-ai.service.ts`、`combat-boss.service.ts`、`tactical-battlefield.service.ts`、`made-battlefield.service.ts`。路由：`routes/combat-director.routes.ts`(调度器的启动、状态与命令)、`routes/encounter.routes.ts`，以及 `routes/game.routes.ts` 中较早的 `POST /game/combat/round`、`/game/combat/tactical/start` 和 `/game/combat/tactical/action`。 |
@@ -30,7 +30,7 @@
 | 部分 | 内容 | 位置 | 是否随备选回复回退 |
 | --- | --- | --- | --- |
 | 初始构建 | 玩家在角色卡或用户角色上填写的人物卡 | 角色卡的 `data.extensions.rulesetSheets[rulesetId]`，用户角色的 `personaStats.rulesetSheets[rulesetId]` | 不适用 |
-| 游戏内构建 | 设置时创建的副本，可通过 **Edit sheet**(编辑人物卡) 和升级修改 | `chat.metadata.gameCharacterCards[].rulesetSheet` | 否 |
+| 游戏内构建 | 设置时创建的副本，可通过 **Edit ruleset sheet**(编辑规则集人物卡) 和升级修改 | `chat.metadata.gameCharacterCards[].rulesetSheet` | 否 |
 | 实时状态 | 资源池、轨道、状态、状态值、备注 | `game_state_snapshots.ruleset_live` | 是 |
 | 一场战斗 | 遭遇、种子与骰子游标、当前轮到谁的回合 | 战斗调度器的存储行，每个聊天一行 | 随启动战斗的回合一起恢复 |
 
@@ -45,11 +45,11 @@
 
 ## 人物卡命令
 
-GM 通过 `[sheet: who="Name" op="…"]` 修改人物卡。标签可指定的操作包括 `spend`、`restore`(别名 `heal`)、`damage`、`temp`、`track`、`condition`、`state`、`note`、`rest`、`use`(别名 `cast`)、`pass`、`advance`、`dismiss`、`prepare` 和 `unprepare`(`live-state.ts` 中的 `RULESET_SHEET_OP_NAMES` 和 `RulesetSheetOp`)。`ruleset-sheet-turn.service.ts` 根据实时人物卡逐一验证；无法执行的操作（例如没有剩余法术位时施法）会被拒绝、记入日志，并在每个回合提示一次，任何操作都不会只应用一半。`sheet` 是保留的 GM 标签。
+GM 通过 `[sheet: who="Name" op="…"]` 修改人物卡。标签可指定的操作包括 `spend`、`restore`(别名 `heal`)、`damage`、`temp`、`track`、`practice`、`condition`、`state`、`note`、`rest`、`use`(别名 `cast`)、`pass`、`advance`、`dismiss`、`prepare` 和 `unprepare`(`live-state.ts` 中的 `RULESET_SHEET_OP_NAMES` 和 `RulesetSheetOp`)。`ruleset-sheet-turn.service.ts` 根据实时人物卡逐一验证；无法执行的操作（例如没有剩余法术位时施法）会被拒绝、记入日志，并在每个回合提示一次，任何操作都不会只应用一半。`sheet` 是保留的 GM 标签。
 
 ## 战斗的完整流程
 
-游戏中的战斗采用三种风格之一，由规则集和游戏的 **Combat Preference**(战斗偏好) 决定：
+当 **Combat preference**(战斗偏好) 为 **Narrated**(叙述式战斗) 时，GM 在剧情中叙述战斗，下面的代码都不会运行。其他战斗采用三种风格之一，由规则集和游戏的 **Combat preference** 决定：
 
 | 规则集 | 风格 | 服务器 |
 | --- | --- | --- |
@@ -66,13 +66,12 @@ GM 通过 `[sheet: who="Name" op="…"]` 修改人物卡。标签可指定的操
 3. 先在共享纯函数代码中实现，再接入服务器，最后接入客户端。
 4. 运行 `pnpm ruleset:schema`，重新生成 `docs/extending/ruleset.schema.json`。
 5. 在作者指南的对应页面（`docs/extending/ruleset-*.md`）中记录；如果玩家会看到，也要写入玩家文档。
-6. 添加一个 `scripts/regressions/*.regression.ts`，通过纯函数代码实际运行该键的逻辑，并包含会被拒绝的输入。
+6. 在 `scripts/regressions/game-ruleset/` 下添加一个回归测试，通过纯函数代码实际运行该键的逻辑，并包含会被拒绝的输入。
 7. 立即向 `docs-i18n` 提交翻译已修改英文页面的拉取请求。如果无法翻译，请改为在 `[docs-i18n]` 议题中列出这些页面并说明原因。
 
 `docs/development/ruleset-5e-2014.example.json` 是一份精简的 5e 草案，数百项回归与端到端测试将它作为测试夹具读取。它不是随应用发布的 SRD 包；后者位于 Marinara-Agents 的 `packages/ruleset-5e-2014/` 下。
 
 ## 待完成的工作
 
-- 在规则集棋盘上飞越障碍：飞行者目前与其他单位一样移动。
-- Marinara 自有 Classic 和 Tactical 战斗中的召唤（规则集战斗已支持召唤）。设计见 [Game Mode 战斗 AI](game-combat-ai.md#summoning-design-extension)。
-- 为战斗准备地形简报的 Battlefield Scout 智能体，说明见 [Game Mode 战斗 AI](game-combat-ai.md#encounter-environment-agent-handoff)。
+- Marinara 自有 Classic 和 Tactical 战斗中的召唤（规则集战斗已支持召唤）。设计见 [Game mode 战斗 AI](game-combat-ai.md#summoning-design-extension)。
+- 为战斗准备地形简报的 Battlefield Scout 智能体，说明见 [Game mode 战斗 AI](game-combat-ai.md#encounter-environment-agent-handoff)。

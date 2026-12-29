@@ -10,7 +10,7 @@ Potrzebny plan:
 
 ## Dodawanie konta abonamentowego
 
-Zanim zaczniesz: narzędzie CLI musi być zainstalowane i zalogowane na komputerze, na którym działa serwer Marinara. To nie jest telefon ani przeglądarka, w której oglądasz aplikację Marinara Engine. Jeśli Marinara działa na innym komputerze albo w kontenerze Docker, wykonaj tam kroki 1 i 2. Polecenia `npm` wymagają środowiska Node.js, które masz, jeśli aplikacja Marinara Engine została zainstalowana ze źródeł. Zobacz [Instalacja aplikacji Marinara Engine](../INSTALLATION.md).
+Zanim zaczniesz: narzędzie CLI musi być zainstalowane i zalogowane na komputerze, na którym działa serwer Marinara. To nie jest telefon ani przeglądarka, w której oglądasz aplikację Marinara Engine. Jeśli Marinara działa na innym komputerze albo w kontenerze Docker, wykonaj tam kroki 1 i 2. W aplikacji desktopowej możesz pominąć oba kroki dla usługi Claude: zamiast tego kliknij **Sign in** (logowanie) w kroku 5. Polecenia `npm` wymagają środowiska Node.js, które masz, jeśli aplikacja Marinara Engine została zainstalowana ze źródeł. Zobacz [Instalacja aplikacji Marinara Engine](../INSTALLATION.md).
 
 1. Otwórz terminal na komputerze, na którym działa Marinara. Terminal to okno, w którym wpisuje się polecenia. W systemie Windows otwórz PowerShell. W systemie macOS otwórz Terminal.
 2. Uruchom polecenie instalacji dla swojej usługi, a potem jej polecenie logowania. Narzędzie pokazuje własne kroki logowania, zwykle stronę internetową, na której się logujesz.
@@ -28,9 +28,9 @@ curl -fsSL https://x.ai/cli/install.sh | bash
 ```
 
 3. W aplikacji Marinara Engine kliknij **Connections** (Połączenia) na górnym pasku, a potem **Add** (dodaj).
-4. Kliknij swoją usługę. Wpisz jej nazwę w polu **Search providers** (Szukaj dostawców) albo kliknij kafelek **Text** (Tekst). Te usługi mają etykietę **Sign in** (logowanie).
+4. Kliknij swoją usługę. Wpisz jej nazwę w polu **Search providers** (Szukaj dostawców) albo kliknij kafelek **Text** (Tekst). Te usługi mają etykietę **Sign in**.
 5. Okno pokazuje **Sign in first** (najpierw się zaloguj) i podaje polecenie. Nie ma pola klucza. Kliknij **Connect** (połącz). Marinara testuje logowanie. **Connected** oznacza, że działa.
-6. Wybierz model z listy, a potem kliknij **Done** (gotowe). W przypadku Grok CLI możesz też zostawić model pusty, co oznacza użycie domyślnego modelu narzędzia CLI (zobacz [Grok CLI (Subscription)](#grok-cli-subscription)).
+6. Pod **Found in … — use it for:** zaznacz **Main** (główny), żeby model znaleziony przez aplikację pisał odpowiedzi w twoich czatach, a potem kliknij **Done** (gotowe). Albo kliknij **Skip** (pomiń), żeby zachować konto bez zadania. Żeby dodać kolejny model, kliknij **⋯** na koncie i wybierz **Add model** (dodanie modelu). W przypadku Grok CLI lista zaczyna się tam od pozycji **Default** (domyślny), która używa domyślnego modelu narzędzia CLI (zobacz [Grok CLI (Subscription)](#grok-cli-subscription)).
 
 Wyślij wiadomość w czacie, żeby to potwierdzić. Odpowiedź oznacza, że wszystko działa.
 
@@ -55,7 +55,7 @@ Instalacja ze źródeł na komputerze albo w Dockerze zawiera własną kopię na
 - Pobierany plik ma około 190 MB i zajmuje około 400 MB miejsca na dysku w folderze danych.
 - Pochodzi z rejestru npm i przechodzi przez twoje [wychodzące proxy](../CONFIGURATION.md#outbound-http-proxy), jeśli jest ustawione. Marinara sprawdza plik, zanim go użyje.
 - Do tego czasu okno dodawania konta i **Provider tests** (testy połączenia) w edytorze modelu informują, że Marinara pobierze Claude Code, i podają rozmiar. W trakcie pobierania pokazują postęp. Wysłana wiadomość czeka, aż pobieranie się skończy.
-- Nadal musisz raz zalogować się przez `claude login`, jak w kroku 2 dodawania konta.
+- Nadal musisz raz się zalogować: przyciskiem **Sign in** w oknie, w którym dodajesz konto, albo przez `claude login`, jak w kroku 2 dodawania konta. Przycisk pojawia się tylko we własnym oknie aplikacji desktopowej, nie w przeglądarce.
 
 Jeśli pobieranie się nie uda, edytor modelu pokaże, co poszło nie tak. Kliknij **Try again** (spróbuj ponownie) albo zainstaluj Claude Code samodzielnie poleceniem `npm i -g @anthropic-ai/claude-code` i przetestuj konto jeszcze raz. Marinara używa tej instalacji, chyba że `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` ma wartość `false`. Aby wyłączyć pobieranie, ustaw `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI=false` (zobacz [Integracje i pozostałe ustawienia](../CONFIGURATION.md#integrations-and-extras)).
 
@@ -67,7 +67,7 @@ Gdy opcja jest wyłączona, Claude korzysta z własnego ustawienia domyślnego d
 
 ### Fast mode
 
-Przełącznik **Fast mode → Use Claude Code fast-mode routing** (tryb szybki, kierowanie w trybie szybkim Claude Code) jest domyślnie wyłączony. Niech taki zostanie. Prosi Claude Code o szybszy poziom modelu, ale aplikacja informuje, że obecne modele już go nie oferują, więc włączenie nie daje nic przydatnego i może dodać narzut. Jeśli spróbujesz go włączyć, pojawia się okno o tytule **Turn on fast mode?** (włączyć tryb szybki?). Kliknij **Keep it off** (zostaw wyłączone).
+Przełącznik **Fast mode → Use Claude Code fast-mode routing** (tryb szybki, kierowanie w trybie szybkim Claude Code) jest domyślnie wyłączony. Niech taki zostanie. Prosi Claude Code o szybsze odpowiedzi tego samego modelu. Nie każdy model ma tryb szybki, a poza planem może on dodatkowo kosztować. Odpowiedzi nie stają się lepsze. Jeśli spróbujesz go włączyć, pojawia się okno o tytule **Turn on fast mode?** (włączyć tryb szybki?). Kliknij **Keep it off** (zostaw wyłączone).
 
 ### Diagnose model routing
 
@@ -81,14 +81,14 @@ Użyj przycisku **Diagnose model routing**, gdy wybrany jest duży model, na prz
 
 Ta usługa korzysta z twojego konta ChatGPT przez Codex CLI. Marinara odczytuje lokalny plik logowania Codex i odświeża sesję, kiedy tylko może. Każde żądanie w czacie ma ten sam klucz pamięci podręcznej, więc usługa może ponownie wykorzystać niezmieniony początek promptu, zużywając mniej limitu twojego planu.
 
-Aby ustawić, jak długo Codex myśli przed odpowiedzią, otwórz **Edit model**, włącz **Use custom defaults for this model** (własne wartości domyślne dla tego modelu) i wybierz **Reasoning Effort** (poziom rozumowania). Na start ustawiony jest poziom **Default** (domyślny), który zachowuje poziom, jakiego Codex używa dla danego modelu. Czat może wybrać własny poziom w **Advanced Parameters** (parametry zaawansowane). Poziom z presetu go nie zmienia. Model Codex użyty jako zapasowy kieruje się wyłącznie własnym poziomem, a agenci korzystający z modelu używają poziomu modelu. Dostępne poziomy odpowiadają tym, które oferuje wybrany model.
+Aby ustawić, jak długo Codex myśli przed odpowiedzią, otwórz **Edit model**, włącz **Use custom defaults for this model** (własne wartości domyślne dla tego modelu) i wybierz **Reasoning effort** (poziom rozumowania). Na start ustawiony jest poziom **Default**, który zachowuje poziom, jakiego Codex używa dla danego modelu. Czat może wybrać własny poziom w **Advanced parameters** (parametry zaawansowane). Poziom z presetu go nie zmienia. Model Codex użyty jako zapasowy kieruje się wyłącznie własnym poziomem, a agenci korzystający z modelu używają poziomu modelu. Dostępne poziomy odpowiadają tym, które oferuje wybrany model.
 
 ## Grok CLI (Subscription)
 
 Ta usługa uruchamia Grok CLI na komputerze z aplikacją Marinara Engine. Od innych usług różni się dwiema rzeczami:
 
 - Nie obsługuje streamingu. Odpowiedź pojawia się od razu w całości, a nie słowo po słowie.
-- Okno kontekstu ma domyślnie 32 000 tokenów. Tokeny to małe kawałki tekstu, które liczą modele. Duże prompty mogą przekroczyć limit tury samego narzędzia CLI, więc wartość domyślna pozostaje niska. W modelu możesz ustawić większe **Max Context Window** (maksymalne okno kontekstu).
+- Okno kontekstu ma domyślnie 32 000 tokenów. Tokeny to małe kawałki tekstu, które liczą modele. Duże prompty mogą przekroczyć limit tury samego narzędzia CLI, więc wartość domyślna pozostaje niska. W modelu możesz ustawić większe **Max context window** (maksymalne okno kontekstu).
 
 W edytorze modelu **Use the Grok CLI default** (użyj ustawienia domyślnego Grok CLI) zostawia model pusty, żeby narzędzie CLI samo wybrało model. Edytor wskazuje `grok-composer-2.5-fast` jako zwykle najbezpieczniejszy model do roleplayu, bo Marinara uruchamia narzędzie CLI bez interfejsu (headless), z wyłączonymi własnymi narzędziami, pamięcią, wyszukiwaniem w sieci, planami i podagentami Grok.
 

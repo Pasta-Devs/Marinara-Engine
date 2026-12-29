@@ -1,14 +1,14 @@
 # Einstellungsprofile
 
-Ein Einstellungsprofil ist ein benanntes Bündel wiederverwendbarer Chat-Einstellungen: Verbindung, Prompt-Preset, Agenten, Tools, Übersetzung, Memory Recall, erweiterte Parameter und mehr. Wende es auf einen anderen Chat an, statt diese Optionen noch einmal einzustellen.
+Ein Einstellungsprofil ist ein benanntes Bündel wiederverwendbarer Chat-Einstellungen: Verbindung, Prompt-Preset, Agenten, Tools, Übersetzung, Memory recall, erweiterte Parameter und mehr. Wende es auf einen anderen Chat an, statt diese Optionen noch einmal einzustellen.
 
-Profile sitzen ganz oben in **Chat Settings** (Chat-Einstellungen). Sie funktionieren in Conversation und Roleplay. Game-Chats zeigen die Profil-Bedienelemente nicht.
+Profile sitzen ganz oben in **Chat settings** (Chat-Einstellungen). Sie funktionieren in Conversation und Roleplay. Game-Chats zeigen die Profil-Bedienelemente nicht.
 
 Ein **Prompt-Preset** ist etwas anderes. Es steuert den Aufbau des System-Prompts und die Generierungswerte, und du bearbeitest es im Presets-Panel. Siehe [Preset-Editor und Prompt-Manager](../prompts/presets.md). Ein Einstellungsprofil ist das umfassendere Bündel und kann ein Prompt-Preset als einen Bestandteil enthalten.
 
 ## Ein Profil anwenden
 
-1. Öffne den Chat, den du ändern willst, und dann **Chat Settings**. Siehe [Chat Settings im Überblick](chat-settings.md).
+1. Öffne den Chat, den du ändern willst, und dann **Chat settings**. Siehe [Chat settings im Überblick](chat-settings.md).
 2. Öffne das Dropdown-Menü **Profile** (Profil) mit der Beschriftung **Apply a settings profile to this chat**.
 3. Wähl ein Profil über seinen Namen aus.
 
@@ -42,9 +42,9 @@ So füllst du die Steckplätze:
 - Tippe auf das Feld eines Steckplatzes. Ein Auswahlfenster mit Suche und deinen Bibliotheksordnern öffnet sich, wie bei der Auswahl von Presets und Lorebooks. Bei einem Steckplatz für nur einen Eintrag wählst du **None** (keinen), um ihn zu leeren.
 - **Agents** und **Lorebooks** erlauben mehrere Einträge. Hak sie im Fenster an oder nutze **Add all** (Alle hinzufügen) bei einem Ordner. Jeder gewählte Eintrag steht mit einer Schaltfläche zum Entfernen unter dem Feld. **Clear selection** (Auswahl aufheben) leert den Steckplatz. **Tools** ist eine Liste mit Kontrollkästchen. Hak jedes Tool an, das du einschalten willst.
 - Am Computer kannst du die Seitenleiste einer Bibliothek öffnen, während der Editor offen bleibt, und einen Eintrag auf sein Feld ziehen.
-- **Parameters**, **Memory & summary** und **Translation** zeigen nur an, ob das Profil sie enthält. Ändere sie in Chat Settings und speichere sie dann im Profil.
+- **Parameters**, **Memory & summary** und **Translation** zeigen nur an, ob das Profil sie enthält. Ändere sie in Chat settings und speichere sie dann im Profil.
 
-Im Einrichtungsassistenten für neue Chats hat der Schritt **Use a Profile** (Profil verwenden) die Schaltfläche **New** (Neu) neben dem Profilfeld und **Edit** neben einem gespeicherten Profil. Nach dem Speichern wählt der Assistent dieses Profil aus.
+Im Einrichtungsassistenten für neue Chats hat der Schritt **Use a profile** (Profil verwenden) die Schaltfläche **New** (Neu) neben dem Profilfeld und **Edit** neben einem gespeicherten Profil. Nach dem Speichern wählt der Assistent dieses Profil aus.
 
 <a id="the-profiles-tab"></a>
 
@@ -58,7 +58,7 @@ Um Profile außerhalb eines Chats zu verwalten, öffne das Panel **Presets** und
 - Mit **Select profiles** (Profile auswählen) exportierst oder löschst du mehrere Profile auf einmal. **Select all profiles** (Alle Profile auswählen) überspringt die Profile **Default**, die sich nicht löschen lassen. Jedes Profil wird als eigene Datei exportiert.
 - **Import settings profile (.json)** (Einstellungsprofil importieren (.json)) lädt eine Datei vom Typ `.marinara-settings-profile.json`.
 
-**Edit** in Chat Settings öffnet den Editor weiterhin in einem Fenster über dem Chat.
+**Edit** in Chat settings öffnet den Editor weiterhin in einem Fenster über dem Chat.
 
 ## Chat-Einstellungen in einem Profil speichern
 
@@ -77,7 +77,7 @@ Um ein Profil über einen Chat zu aktualisieren, wende es an, ändere den Chat u
 Jeder Chat behält seine eigene Kopie der Einstellungen eines Profils. Speicherst du ein Profil, ändern sich andere Chats deshalb nicht von selbst. Nutzen andere Chats desselben Modus das Profil, fragt der Dialog **Other chats use this profile**:
 
 - **Save to this profile only** (nur in diesem Profil speichern) speichert das Profil und lässt andere Chats in Ruhe.
-- **Save and update N other chats** (speichern und N andere Chats aktualisieren) kopiert zusätzlich die Chat Settings des Profils in diese Chats. Ihre eigenen Änderungen an diesen Einstellungen werden ersetzt, und eine Einstellung, die du im Chat, aus dem du speicherst, auf ihrem Standardwert gelassen hast, kehrt auch dort zu ihrem Standardwert zurück.
+- **Save and update N other chats** (speichern und N andere Chats aktualisieren) kopiert zusätzlich die Chat settings des Profils in diese Chats. Ihre eigenen Änderungen an diesen Einstellungen werden ersetzt, und eine Einstellung, die du im Chat, aus dem du speicherst, auf ihrem Standardwert gelassen hast, kehrt auch dort zu ihrem Standardwert zurück.
 
 Nutzt kein anderer Chat das Profil, funktioniert **Save** ohne Rückfrage. Räume im Mehrspielermodus werden auf diesem Weg nie aktualisiert.
 
@@ -101,7 +101,7 @@ Conversation und Roleplay haben jeweils ein eingebautes Profil **Default**. Wend
 
 ## Bevorzugte Fensteranordnungen
 
-Ein Profil mit gespeichertem Layout hat Vorrang vor dem Lieblingslayout (dem Stern neben **Reset View**, nicht dem neben der Auswahlliste **Profile**). Ein Profil ohne Layout behält die Anordnung des Chats bei. Siehe [Ein Layout für neue Chats wählen](windows-and-layouts.md#choose-a-layout-for-new-chats).
+Ein Profil mit gespeichertem Layout hat Vorrang vor dem Lieblingslayout (dem Stern neben **Reset view**, nicht dem neben der Auswahlliste **Profile**). Ein Profil ohne Layout behält die Anordnung des Chats bei. Siehe [Ein Layout für neue Chats wählen](windows-and-layouts.md#choose-a-layout-for-new-chats).
 
 ## Was in einem Profil steckt
 
@@ -110,8 +110,8 @@ Ein Profil hält fest, wie der Chat mit dem Modell spricht:
 - Verbindung.
 - Prompt-Preset (in Conversation heißt es Prompt-Quelle), mit deiner Auswahl für seine [Preset-Variablen](../prompts/preset-variables.md). Wendest du das Profil an, übernimmt der Chat diese Auswahl. Wurde ein Profil gespeichert, bevor Profile diese Auswahl speichern konnten, behält der Chat seine aktuelle Auswahl.
 - Agenten und Tools.
-- Übersetzung, Memory Recall und Advanced Parameters.
-- Fenster- und Schaltflächenanordnung: Positionen, Größen, Anheftungen, Sperren, welche Tools in Chat Settings liegen oder herausgelöst sind, offene Steuerungsfenster und Schaltflächenpositionen am Computer und Telefon. Profile ohne gespeicherte Anordnung, etwa **Default**, lassen die Anordnung des Chats unverändert.
+- Übersetzung, Memory recall und Advanced parameters.
+- Fenster- und Schaltflächenanordnung: Positionen, Größen, Anheftungen, Sperren, welche Tools in Chat settings liegen oder herausgelöst sind, offene Steuerungsfenster und Schaltflächenpositionen am Computer und Telefon. Profile ohne gespeicherte Anordnung, etwa **Default**, lassen die Anordnung des Chats unverändert.
 - Ob die Hinweise zur Anordnung verborgen sind. Wendest du **Default** oder ein älteres Profil ohne diese Auswahl an, erscheinen die Hinweise wieder.
 - Weitere wiederverwendbare Chat-Optionen.
 
@@ -120,7 +120,7 @@ Ein Profil kann auch **Startauswahlen** enthalten: eine Persona, zu aktivierende
 - Wendest du das Profil an, werden die Auswahlen in den Chat kopiert. Enthält das Profil für einen dieser Punkte keine Auswahl, behält der Chat seine bisherige.
 - Die übrigen Einstellungen im Profil ersetzen weiterhin die Einstellungen des Chats.
 - Die Auswahlen sind nicht mit dem Profil verknüpft. Spätere Änderungen im Chat ändern das Profil nicht.
-- **Save current chat settings into this profile** ersetzt die Lorebooks des Profils durch die Lorebooks, die dem Chat mit **Add Lorebook** (Lorebook hinzufügen) oder durch das Anwenden eines Profils hinzugefügt wurden. Ein Lorebook, das Lorebook Keeper für den Chat angelegt hat, wird nicht gespeichert. Wurden keine Lorebooks hinzugefügt, hat das Profil nach dem Speichern keine. Das Profil behält seine eigene Persona und seinen eigenen Hintergrund. Ein Profil ohne Hintergrund übernimmt beim Speichern den Hintergrund des Chats.
+- **Save current chat settings into this profile** ersetzt die Lorebooks des Profils durch die Lorebooks, die dem Chat mit **Add lorebook** (Lorebook hinzufügen) oder durch das Anwenden eines Profils hinzugefügt wurden. Ein Lorebook, das Lorebook Keeper für den Chat angelegt hat, wird nicht gespeichert. Wurden keine Lorebooks hinzugefügt, hat das Profil nach dem Speichern keine. Das Profil behält seine eigene Persona und seinen eigenen Hintergrund. Ein Profil ohne Hintergrund übernimmt beim Speichern den Hintergrund des Chats.
 - Das Aktualisieren anderer Chats ändert nie deren Persona, Lorebooks oder Hintergrund.
 
 Ein Profil ersetzt keine Inhalte, die zum Chat gehören: Charaktere, Sprites, Zusammenfassung, Tags, Szenen-Prompt und **Autorennotizen**. Es speichert auch keinen Chatverlauf und keinen Laufzeitzustand wie Makrovariablen, ausgeschaltete Charaktere oder einen Raum im Mehrspielermodus. Ein in einer früheren Version gespeichertes Profil kann noch **Autorennotizen** enthalten, beim Anwenden bleiben aber die vorhandenen Notizen des Chats erhalten.
@@ -147,7 +147,7 @@ Jeder Chat behält seine eigenen Einstellungen und Inhalte:
 - Die Auswahl, welche Roleplay-Befehle nur sein Erzähler verwenden darf.
 - Die Einstellung, ob Noodle seine Nachrichten verwenden darf.
 
-Advanced Parameters und die Bildbeschreibung (an oder aus und welche Verbindung Bilder beschreibt) ändern sich nur in Chats, die die Verbindung des Profils nutzen, weil sie für diese Verbindung festgelegt werden. Charakter-Zeitpläne ändern sich nur, wenn sie im Chat, aus dem du speicherst, ein- oder ausgeschaltet wurden. Knowledge Retrieval, Knowledge Router, Lorebook Keeper und Expression Engine bleiben samt ihren Prompt-Vorlagen so an oder aus, wie jeder Chat sie eingestellt hat. Jeder Chat behält für sie seine eigene Auswahl an Quellen, Lorebook oder Sprites.
+Advanced parameters und die Bildbeschreibung (an oder aus und welche Verbindung Bilder beschreibt) ändern sich nur in Chats, die die Verbindung des Profils nutzen, weil sie für diese Verbindung festgelegt werden. Charakter-Zeitpläne ändern sich nur, wenn sie im Chat, aus dem du speicherst, ein- oder ausgeschaltet wurden. Knowledge Retrieval, Knowledge Router, Lorebook Keeper und Expression Engine bleiben samt ihren Prompt-Vorlagen so an oder aus, wie jeder Chat sie eingestellt hat. Jeder Chat behält für sie seine eigene Auswahl an Quellen, Lorebook oder Sprites.
 
 ## Verwandte Anleitungen
 

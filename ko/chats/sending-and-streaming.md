@@ -15,7 +15,7 @@
 
 ### Send on Enter
 
-**Settings → General → Input & Editing**(설정 → 일반 → 입력 및 편집)에 있습니다. 채팅 모드마다 토글이 하나씩 있습니다. 토글은 설정한 기기에 저장되므로 휴대폰과 컴퓨터에서 서로 다르게 설정할 수 있습니다.
+**Settings → General → Input & editing**(설정 → 일반 → 입력 및 편집)에 있습니다. 채팅 모드마다 토글이 하나씩 있습니다. 토글은 설정한 기기에 저장되므로 휴대폰과 컴퓨터에서 서로 다르게 설정할 수 있습니다.
 
 | 채팅 모드 | 기본값 | 꺼져 있을 때 |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ Marinara는 이미지, PDF 파일, 일반 텍스트 파일(`.txt`, `.md`, `.mark
 
 보낼 그림을 직접 만들려면 [그림 생성하기](#generate-a-picture)를 참고하세요.
 
-모델이 비전 기능을 지원해야만 이미지를 볼 수 있습니다. 텍스트만 처리하는 모델이라면 **Chat Settings → Advanced Parameters**(채팅 설정 → 고급 매개변수)에서 **Image captioning**(이미지 캡셔닝)을 켜세요. 기본값은 꺼짐입니다. 그러면 Marinara가 직접 고른 모델로 각 이미지를 글로 설명하고, 이미지 대신 그 설명을 보냅니다.
+모델이 비전 기능을 지원해야만 이미지를 볼 수 있습니다. 텍스트만 처리하는 모델이라면 **Chat settings → Advanced parameters**(채팅 설정 → 고급 매개변수)에서 **Image captioning**(이미지 캡셔닝)을 켜세요. 기본값은 꺼짐입니다. 그러면 Marinara가 직접 고른 모델로 각 이미지를 글로 설명하고, 이미지 대신 그 설명을 보냅니다.
 
 <a id="generate-a-picture"></a>
 
@@ -47,9 +47,9 @@ Marinara는 이미지, PDF 파일, 일반 텍스트 파일(`.txt`, `.md`, `.mark
 
 1. **What it shows**에 그림을 설명하세요. 입력한 내용에 채팅의 스타일 프로필과 아트 스타일을 더해 이미지 모델에 그대로 보냅니다.
 2. 선택 사항: **Who's in the picture**(그림에 나올 캐릭터)에서 그림에 넣을 캐릭터와 내 페르소나인 **Me**에 체크하세요. 고른 인물의 외모가 설명에 더해집니다.
-3. 선택 사항: **Write the prompt for me**를 켜세요. 그러면 입력한 문구를 그대로 보내는 대신 채팅의 Prompt Model이 그림 설명과 고른 인물의 외모를 이미지 프롬프트로 바꿉니다. 모델은 그 두 가지 정보만 읽으며 채팅은 읽지 않습니다. 스위치 상태는 모든 채팅에서 기억합니다. 채팅에 Prompt Model이 없거나 모델이 실패하면 양식에 이유가 표시되고 그림은 생성되지 않습니다.
-4. **Shape**를 **Square**, **Wide**, **Tall** 중에서 고르세요. **Settings → Images & Video → Canvases**(설정 → 이미지 및 동영상 → 캔버스)의 **Portraits**, **Backgrounds**, **Illustrations** 크기를 사용하며 고른 모양이 유지됩니다.
-5. **Generate**를 선택하세요. 그림을 만드는 데 1분 정도 걸릴 수 있습니다. **Settings → Images & Video → Overall Generations**(설정 → 이미지 및 동영상 → 전체 생성)에서 **Review image and video prompts**(전송 전에 미디어 프롬프트 표시)를 켜 두면 먼저 프롬프트를 보고 편집할 수 있습니다.
+3. 선택 사항: **Write the prompt for me**를 켜세요. 그러면 입력한 문구를 그대로 보내는 대신 채팅의 Prompt model이 그림 설명과 고른 인물의 외모를 이미지 프롬프트로 바꿉니다. 모델은 그 두 가지 정보만 읽으며 채팅은 읽지 않습니다. 스위치 상태는 모든 채팅에서 기억합니다. 채팅에 Prompt model이 없거나 모델이 실패하면 양식에 이유가 표시되고 그림은 생성되지 않습니다.
+4. **Shape**를 **Square**, **Wide**, **Tall** 중에서 고르세요. **Settings → Images & video → Canvases**(설정 → 이미지 및 동영상 → 캔버스)의 **Portraits**, **Backgrounds**, **Illustrations** 크기를 사용하며 고른 모양이 유지됩니다.
+5. **Generate**를 선택하세요. 그림을 만드는 데 1분 정도 걸릴 수 있습니다. **Settings → Images & video → Overall generations**(설정 → 이미지 및 동영상 → 전체 생성)에서 **Review image and video prompts**(전송 전에 미디어 프롬프트 표시)를 켜 두면 먼저 프롬프트를 보고 편집할 수 있습니다.
 6. **How it's sent**(보내는 방식)에서 모델이 그림을 어떻게 읽을지 선택하세요. **Sent in the chat**(채팅에 보냄)을 고르면 모델은 내가 이 그림을 채팅에 보냈다고 읽습니다. **Reference for the narrator**(내레이터용 참조 이미지)를 고르면 모델은 이야기 속 그림이 아닌, 내가 제공한 참고 그림으로 읽습니다. 양식을 열 때마다 Conversation은 **Sent in the chat**, Roleplay는 **Reference for the narrator**가 기본으로 선택됩니다. 모델이 읽는 그림 설명은 내가 적은 내용입니다.
 7. **Attach**를 선택하세요. 그림이 첨부 파일과 같이 입력란 위에 칩으로 표시되고 다음 메시지와 함께 전송됩니다.
 
@@ -57,9 +57,9 @@ Marinara는 이미지, PDF 파일, 일반 텍스트 파일(`.txt`, `.md`, `.mark
 
 양식을 닫으면 첨부하지 않은 그림을 모두 삭제합니다. 채팅을 바꾸거나 페이지를 새로고침해도 마찬가지라서 시도한 그림이 채팅 갤러리에 쌓이지 않습니다. 첨부한 그림은 갤러리에 남습니다.
 
-NovelAI 이미지 모델을 쓰면 고른 인물 중 이미지 태그가 있는 사람의 캐릭터별 설명이 이미지 프롬프트에 따로 포함됩니다. **Write the prompt for me**가 켜져 있으면 Prompt Model이 이 설명도 씁니다. 검토 화면에서 볼 수 있으며 확인한 프롬프트와 함께 전송됩니다.
+NovelAI 이미지 모델을 쓰면 고른 인물 중 이미지 태그가 있는 사람의 캐릭터별 설명이 이미지 프롬프트에 따로 포함됩니다. **Write the prompt for me**가 켜져 있으면 Prompt model이 이 설명도 씁니다. 검토 화면에서 볼 수 있으며 확인한 프롬프트와 함께 전송됩니다.
 
-인물의 아바타를 참고 이미지로 이미지 모델에 보낼지는 채팅 자체 설정을 따릅니다. Conversation에서는 셀피 설정, Roleplay에서는 Illustrator 설정, Game에서는 Game 설정을 사용합니다. **Use as reference for illustrations**(일러스트 참조로 사용)를 켠 [Character Sheet](../characters/sprites.md#character-sheet)는 그 설정이 꺼져 있어도 보냅니다. 아바타나 시트를 참고 이미지로 보냈다면 그림 아래 줄에 표시됩니다.
+인물의 아바타를 참고 이미지로 이미지 모델에 보낼지는 채팅 자체 설정을 따릅니다. Conversation에서는 셀피 설정, Roleplay에서는 Illustrator 설정, Game에서는 Game 설정을 사용합니다. **Use as reference for illustrations**(일러스트 참조로 사용)를 켠 [Character sheet](../characters/sprites.md#character-sheet)는 그 설정이 꺼져 있어도 보냅니다. 아바타나 시트를 참고 이미지로 보냈다면 그림 아래 줄에 표시됩니다.
 
 첨부한 그림은 갤러리 링크를 유지합니다. 전송한 메시지에서 그림을 클릭하면 이미지 뷰어가 열려 **Regenerate**를 사용할 수 있고 프롬프트도 보입니다. 새 버전은 메시지의 그림을 대체하며, 갤러리에서 삭제하면 메시지에서도 사라집니다.
 
@@ -120,7 +120,7 @@ Roleplay와 Conversation은 고정 상태를 따로 관리합니다. 설정에 �
 ![a caption](card://characters/<character-id>/gallery/<filename>.png)
 ```
 
-Roleplay에서는 채팅의 에셋 브라우저가 링크를 대신 넣어 줄 수 있습니다. 메시지, 인사말, 예시 대화에 직접 붙여 넣어도 됩니다.
+Conversation과 Roleplay에서는 채팅의 **Gallery**(갤러리)가 링크를 대신 넣어 줄 수 있습니다. 검색창에 입력하고 결과에서 이미지를 클릭하세요. 메시지, 인사말, 예시 대화에 직접 붙여 넣어도 됩니다.
 
 캐릭터 자신의 갤러리에는 휴대 가능한 `card://self/gallery/<filename>` 형식을 쓰세요. 캐릭터를 내보냈다가 가져온 뒤에도 계속 작동합니다. 갤러리의 **Copy image reference**(이미지 참조 복사) 버튼이 이 형식을 만듭니다. [캐릭터 갤러리](../characters/galleries.md#reuse-a-gallery-image-in-messages-and-greetings)를 참고하세요.
 
@@ -130,7 +130,7 @@ Roleplay에서는 채팅의 에셋 브라우저가 링크를 대신 넣어 줄 �
 
 | 설정 | 기본값 | 하는 일 |
 | --- | --- | --- |
-| **Enable streaming**(스트리밍 활성화) | 켜짐 | 답변을 쓰이는 대로 보여 줍니다. 끄면 모델이 다 쓴 뒤에 답변 전체가 나타납니다. |
+| **Stream responses**(스트리밍 활성화) | 켜짐 | 답변을 쓰이는 대로 보여 줍니다. 끄면 모델이 다 쓴 뒤에 답변 전체가 나타납니다. |
 | **Streaming speed**(스트리밍 속도) | 50 | 1에서 100까지의 슬라이더입니다. 값이 낮을수록 타자기 효과가 느려집니다. 모델이 글을 쓰는 속도는 바뀌지 않습니다. |
 | **Trim incomplete sentences from the response**(응답에서 완성되지 않은 문장 제거) | 꺼짐 | 답변을 저장하기 전에 끝의 미완성 문장을 지웁니다. 온전히 끝난 답변과 명령문 형태의 마무리는 그대로 둡니다. |
 
@@ -138,13 +138,13 @@ Roleplay에서는 채팅의 에셋 브라우저가 링크를 대신 넣어 줄 �
 
 첫 단어가 도착하기 전에는 캐릭터 이름과 함께 움직이는 점 세 개가 보입니다. 그룹 채팅에서는 답변하는 모든 캐릭터의 이름이 표시됩니다. 서버가 프롬프트를 준비하는 동안에는 진행 문구가 아래 라벨을 차례로 보여 줍니다. 일부 단계는 채팅에서 해당 기능을 쓸 때만 실행되므로, 모든 문구가 보이지는 않을 수 있습니다.
 
-- **Preparing context...**
-- **Building prompt...**
-- **Scanning lorebooks...**
-- **Recalling memories...**
-- **Running agents...**
-- **Retrieving knowledge...**
-- **Generating...**
+- **Preparing context…**
+- **Building prompt…**
+- **Scanning lorebooks…**
+- **Recalling memories…**
+- **Running agents…**
+- **Retrieving knowledge…**
+- **Generating…**
 
 캐릭터의 상태가 바쁨이나 자리 비움이면 점 대신 대기 표시가 나타납니다. 캐릭터가 응답할 수 있게 되면 답변이 시작됩니다.
 
@@ -154,7 +154,7 @@ Roleplay에서는 채팅의 에셋 브라우저가 링크를 대신 넣어 줄 �
 
 일부 모델은 "thinking"이라고 부르는 숨은 추론 과정을 함께 돌려줍니다. 답변에 추론이 있으면 메시지에 뇌 모양 아이콘인 **View model thoughts**(모델의 생각 보기)가 나타납니다. 클릭하면 추론 내용을 읽을 수 있습니다.
 
-이 기능이 작동하려면 모델이 추론 내용을 돌려줘야 합니다. 일부 모델은 추론을 평범한 텍스트 태그로 감쌉니다. 그런 모델이라면 생성 설정에서 **Thinking Tags**(추론 태그)를 지정해 Marinara가 추론과 답변을 나눌 수 있게 하세요. [생성 파라미터](../prompts/generation-parameters.md)를 참고하세요.
+이 기능이 작동하려면 모델이 추론 내용을 돌려줘야 합니다. 일부 모델은 추론을 평범한 텍스트 태그로 감쌉니다. 그런 모델이라면 생성 설정에서 **Thinking tags**(추론 태그)를 지정해 Marinara가 추론과 답변을 나눌 수 있게 하세요. [생성 파라미터](../prompts/generation-parameters.md)를 참고하세요.
 
 ## 답변 멈추기
 
@@ -170,11 +170,11 @@ Roleplay에서는 AI가 이미 답한 뒤에도 빈 **Send**로 완전히 새로
 
 ## 생성 오류가 떴을 때
 
-답변이 실패하면 화면 아래쪽에 토스트(짧은 팝업 메시지)가 약 15초 동안 표시됩니다. 내용은 복사할 수 있습니다. 일부 오류는 Marinara가 다음에 할 일로 바꿔서 알려 줍니다.
+답변이 실패하면 화면 위쪽에 토스트(짧은 팝업 메시지)가 약 15초 동안 표시됩니다. 내용은 복사할 수 있습니다. 일부 오류는 Marinara가 다음에 할 일로 바꿔서 알려 줍니다.
 
 | 원인 | 토스트가 알려 주는 내용 |
 | --- | --- |
-| 모델이 지원하지 않는 파라미터를 거부함 | **Chat Settings → Advanced Parameters**를 열고 그 파라미터의 **Send**를 끄세요. |
+| 모델이 지원하지 않는 파라미터를 거부함 | **Chat settings → Advanced parameters**를 열고 그 파라미터의 **Send**를 끄세요. |
 | 모델이 요구하는 파라미터가 꺼져 있음 | 같은 곳에서 **Send**를 다시 켜세요. |
 | 답변이 비어 있는 채로 돌아옴 | 메시지를 다시 보내세요. |
 | 이미 답변을 생성하고 있음 | 기다리거나 정지 버튼으로 멈추세요. |
@@ -184,7 +184,7 @@ Roleplay에서는 AI가 이미 답한 뒤에도 빈 **Send**로 완전히 새로
 
 ## 느린 연결과 모바일 탭
 
-긴 답변은 시간이 걸릴 수 있습니다. 언제든 멈출 수 있습니다. 휴대폰에서는 다른 곳으로 전환하면 브라우저가 채팅 탭을 잠시 멈출 수 있습니다. 그때 답변이 스트리밍 중이었다면 Marinara는 **Finishing in background...**를 표시한 뒤 서버에서 답변이 끝났는지 확인합니다. 답변이 나타나지 않으면 잠시 뒤에 채팅을 새로 고치세요. 자리를 비운 사이에 답변이 실패했다면 오류에 그 이유가 표시됩니다.
+긴 답변은 시간이 걸릴 수 있습니다. 언제든 멈출 수 있습니다. 휴대폰에서는 다른 곳으로 전환하면 브라우저가 채팅 탭을 잠시 멈출 수 있습니다. 그때 답변이 스트리밍 중이었다면 Marinara는 **Finishing in background…**를 표시한 뒤 서버에서 답변이 끝났는지 확인합니다. 답변이 나타나지 않으면 잠시 뒤에 채팅을 새로 고치세요. 자리를 비운 사이에 답변이 실패했다면 오류에 그 이유가 표시됩니다.
 
 ## 관련 가이드
 

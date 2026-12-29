@@ -6,7 +6,7 @@
 
 아바타, 초상화, Conversation(대화) 셀카, 장면 배경, 일러스트, 스프라이트까지, 생성되는 이미지는 모두 텍스트 프롬프트에서 출발합니다. 스타일 프로필은 Marinara가 그 프롬프트에 덧붙이는 규칙을 저장해 둔 것입니다. 긍정 단어(넣고 싶은 것), 부정 단어(피하고 싶은 것), 선호하는 프롬프트 형식을 더할 수 있습니다. 프로필 하나를 앱 전체의 기본값으로 고릅니다. 특정 채팅이나 특정 이미지 모델에서만 다른 프로필로 덮어쓸 수도 있습니다.
 
-**Settings → Images & Video → Style Profiles**(설정 → 이미지 및 동영상 → 스타일 프로필)를 열면 편집기가 나옵니다. 사이드바에서는 드롭다운에서 프로필을 고릅니다. 설정 창이 넓으면 편집기 옆에 프로필 목록과 검색창이 나타납니다.
+**Settings → Images & video → Style profiles**(설정 → 이미지 및 동영상 → 스타일 프로필)를 열면 편집기가 나옵니다. 사이드바에서는 드롭다운에서 프로필을 고릅니다. 설정 창이 넓으면 편집기 옆에 프로필 목록과 검색창이 나타납니다.
 
 ## 기본 제공 프로필
 
@@ -35,7 +35,7 @@ Marinara에는 기본 제공 스타일 프로필이 10가지 있습니다. 기�
 
 기본 프로필은 채팅이나 이미지 모델이 따로 덮어쓰지 않는 한 모든 이미지에 적용됩니다.
 
-1. **Settings → Images & Video → Style Profiles**를 여세요.
+1. **Settings → Images & video → Style profiles**를 여세요.
 2. 프로필을 고르세요.
 3. **Use as default**(기본값으로 설정)를 클릭하세요. 버튼 이름이 **Default style**(기본 스타일)로 바뀝니다.
 
@@ -68,7 +68,7 @@ Marinara에는 기본 제공 스타일 프로필이 10가지 있습니다. 기�
 - **Hybrid**: 문장과 태그를 섞어 씁니다. 무난한 범용 선택지입니다.
 - **Danbooru tags**: 쉼표로 구분한 짧은 Danbooru 방식 태그입니다. Illustrious, Pony, NovelAI 같은 애니메이션 SDXL 체크포인트에 가장 잘 맞습니다.
 - **Tags**(태그): 쉼표로 구분한 짧은 키워드로, Danbooru 관례는 따르지 않습니다.
-- **Natural language**: 평범한 문장입니다. DALL-E나 Z-Image Turbo 계열처럼 산문을 읽어 내는 모델에 가장 잘 맞습니다.
+- **Natural language**: 평범한 문장입니다. GPT Image나 Z-Image Turbo 계열처럼 산문을 읽어 내는 모델에 가장 잘 맞습니다.
 - **Off**: 반복 태그를 포함해 조합한 프롬프트 텍스트의 원래 순서를 유지합니다. 이미지 모델에 정확한 태그 순서가 필요할 때 고르세요.
 
 ### 프롬프트 문법: Off
@@ -89,7 +89,7 @@ Marinara는 연결 접두사, 프로필 태그, 생성된 텍스트와 외모 �
 
 ## 프롬프트 미리 보기
 
-Style Profiles 편집기의 **Preview prompt**(프롬프트 미리 보기) 탭에서는 실제로 이미지를 만들지 않고도 Marinara가 보낼 내용을 그대로 확인할 수 있습니다.
+Style profiles 편집기의 **Preview prompt**(프롬프트 미리 보기) 탭에서는 실제로 이미지를 만들지 않고도 Marinara가 보낼 내용을 그대로 확인할 수 있습니다.
 
 1. **Image kind**(이미지 종류)를 고르세요. 예를 들어 초상화나 배경입니다.
 2. **Sample input**(입력 예시)에 대략적인 프롬프트를 입력하세요.
@@ -103,7 +103,7 @@ Marinara는 이미지 요청을 보내기 전에 활성 프로필로 프롬프�
 
 - 반복된 품질 태그처럼 거의 같은 태그를 제거합니다.
 - "avoid text"나 "no watermark" 같은 단순한 부정 표현을 부정 프롬프트로 옮깁니다.
-- 배경, 일러스트, 셀카 이미지에서는 입력한 표현을 그대로 살리지만, 초상화, 아바타, 스프라이트 이미지에서는 입력한 말을 알아볼 수 있는 짧은 시각 태그로 압축합니다.
+- 입력한 표현을 그대로 살립니다. 아바타 이미지는 예외입니다. 문법이 **Natural language**(자연어)가 아니면 Marinara가 알아보는 짧은 시각 태그만 남습니다.
 - 만들려는 이미지 종류에 맞는 프로필의 이미지별 태그를 덧붙입니다.
 
 ## 적용 전후 예시
@@ -117,16 +117,16 @@ masterpiece, masterpiece, red-haired knight, no watermark
 그러면 이 탭의 **Final positive prompt**에 다음이 표시됩니다.
 
 ```
-detailed eyes, solo, upper body, portrait, looking at viewer, anime screencap, masterpiece, best quality, absurdres
+masterpiece, best quality, absurdres, anime screencap, detailed eyes, solo, portrait, upper body, looking at viewer, red-haired knight
 ```
 
 세 가지 일이 일어났습니다.
 
 - "no watermark"가 긍정 프롬프트에서 빠져 **Final negative prompt**로 옮겨졌습니다. 정리 안내문은 이 변경도 정리 횟수에 포함합니다.
-- 프로필이 자체 화풍 태그, 초상화용 이미지별 태그, 품질 태그를 덧붙였습니다. 결과에 보이는 "masterpiece"는 입력한 단어가 아니라 프로필 자체의 태그에서 온 것입니다.
-- 입력한 단어는 압축되었습니다. 초상화 이미지에서는 컴파일러가 분명한 시각 단서로 알아본 조각만 남깁니다. "red-haired knight"는 여기에 해당하지 않아 빠졌습니다.
+- 프로필이 자체 품질 태그와 화풍 태그를 덧붙이고, 이어서 초상화용 태그를 덧붙였습니다. 결과에 보이는 "masterpiece"는 프로필 자체의 태그에서 온 것입니다. 입력한 두 개는 중복이라 제거되었습니다.
+- 직접 쓴 말인 "red-haired knight"는 입력한 그대로 남았습니다.
 
-초상화, 아바타, 스프라이트에서 지정한 대상 단어가 사라진다면 이미지 종류를 **illustration**으로 바꿔 보세요. 이 종류는 입력한 표현을 그대로 살립니다.
+아바타에서 지정한 대상 단어가 사라진다면 문법이 **Natural language**인 프로필을 써 보세요. 이 문법은 입력한 표현을 그대로 살립니다.
 
 ## 우선순위: 채팅, 연결, 그다음 전역
 
@@ -136,7 +136,7 @@ Marinara는 세 곳에서 스타일 프로필을 가져올 수 있습니다. 가
 2. 이미지 모델에 설정한 스타일 프로필. 모델 편집기의 **Local image defaults**(로컬 이미지 기본값) 안에 있습니다.
 3. **Settings**의 전역 **Default style**.
 
-**Local image defaults** 섹션은 AUTOMATIC1111 / SD Web UI, ComfyUI, NovelAI에서만 나타납니다. 그 밖의 서비스의 이미지 모델은 채팅에 프로필이 있으면 그 프로필을 쓰고, 없으면 전역 **Default style**을 씁니다. 모델별 프로필을 지정하려면 이미지 모델을 열고 **Local image defaults**를 펼친 다음 스타일 프로필 목록에서 프로필을 고르세요. 전역 선택을 따르려면 **Use global default**(전역 기본값 사용)로 두세요. 모델 이름으로 적절한 프로필을 짐작할 수 있으면 Marinara가 한 번에 그 프로필을 적용하는 "Use ..." 버튼을 표시합니다.
+**Local image defaults** 섹션은 SD Web UI(AUTOMATIC1111 / Forge), Draw Things, Arli AI, ComfyUI, SwarmUI, RunPod, NovelAI에서만 나타납니다. 그 밖의 서비스의 이미지 모델은 채팅에 프로필이 있으면 그 프로필을 쓰고, 없으면 전역 **Default style**을 씁니다. 모델별 프로필을 지정하려면 이미지 모델을 열고 **Local image defaults**를 펼친 다음 스타일 프로필 목록에서 프로필을 고르세요. 전역 선택을 따르려면 **Use global default**(전역 기본값 사용)로 두세요. 모델 이름으로 적절한 프로필을 짐작할 수 있으면 Marinara가 한 번에 그 프로필을 적용하는 "Use ..." 버튼을 표시합니다.
 
 ## Professor Mari가 만드는 이미지
 

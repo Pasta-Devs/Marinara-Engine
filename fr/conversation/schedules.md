@@ -10,15 +10,15 @@ Si tu veux seulement un emploi du temps, va à [Activer les emplois du temps](#t
 
 **Avant de commencer :** ouvre un chat Conversation. Les nouveaux chats démarrent avec cette option activée (voir [Mode Conversation : premiers pas](getting-started.md)).
 
-1. Ouvre **Chat Settings** (réglages du chat) dans le chat.
-2. Trouve la section **Autonomous Messaging** (messages autonomes).
-3. Active **Autonomous Messages**.
+1. Ouvre **Chat settings** (réglages du chat) dans le chat.
+2. Trouve la section **Autonomous messaging** (messages autonomes).
+3. Active **Autonomous messages**.
 
-Si ça n'a pas marché : les personnages restent silencieux tant que ta présence est **Do Not Disturb** (voir [Ton statut de présence](getting-started.md#your-presence-status)).
+Si ça n'a pas marché : les personnages restent silencieux tant que ta présence est **Do not disturb** (voir [Ton statut de présence](getting-started.md#your-presence-status)).
 
 ### Définir la limite de check-ins
 
-Dans **Chat Settings → Autonomous Messaging**, **Chat Check-In Cap** limite le nombre de check-ins que les personnages peuvent envoyer par jour dans ce chat.
+Dans **Chat settings → Autonomous messaging**, **Chat check-in cap** limite le nombre de check-ins que les personnages peuvent envoyer par jour dans ce chat.
 
 - **Plafond par défaut du chat (selon la loquacité)** définit la limite selon la loquacité de chaque personnage (tableau ci-dessous).
 - **Numeric value** affiche un champ numérique. Saisis un nombre entier de 1 ou plus. Les nombres élevés peuvent signifier beaucoup de requêtes au modèle et de notifications.
@@ -41,8 +41,6 @@ Un personnage peut aussi avoir sa propre **Daily safety limit** (définie dans s
 
 ## Activer les emplois du temps
 
-**Avant de commencer :** active **Autonomous Messages**.
-
 1. Dans **Réglages du chat → Messages autonomes**, active **Emplois du temps**. (Dans l'assistant de nouveau chat, la même option s'appelle **Générer les emplois du temps**.) Les emplois du temps qui existent déjà apparaissent tout de suite.
 2. Choisis ton fuseau horaire dans le champ en dessous.
 3. Clique sur **Generate** pour créer des emplois du temps pour les personnages qui n'en ont pas. Le bouton affiche **Regenerate** une fois que des emplois du temps existent.
@@ -51,13 +49,13 @@ Un personnage peut aussi avoir sa propre **Daily safety limit** (définie dans s
 
 Un emploi du temps appartient au personnage et sert dans chaque chat Conversation. Si tu désactives **Emplois du temps** dans un chat, ce réglage reste désactivé pour ce chat, mais l'emploi du temps est conservé.
 
-Chaque requête d'emploi du temps utilise le modèle de la tâche **Schedules** dans **Connections → Jobs**. Tant que cette tâche n'a pas de modèle, elle utilise le modèle du chat, ou Main quand aucun chat n'est ouvert. Le modèle **If it fails** de la tâche répond une fois quand le premier renvoie une erreur. Le **Character Schedule Manager** (gestionnaire des emplois du temps des personnages) et l'éditeur d'emploi du temps ont chacun une liste **Generation model** qui remplace la tâche pour cette fenêtre seulement ; ce choix n'est pas enregistré. Les renouvellements et les autres endroits qui génèrent des emplois du temps utilisent la tâche.
+Chaque requête d'emploi du temps utilise le modèle de la tâche **Schedules** dans **Connections → Jobs**. Tant que cette tâche n'a pas de modèle, elle utilise le modèle du chat, ou Main quand aucun chat n'est ouvert. Le modèle **If it fails** de la tâche répond une fois quand le premier renvoie une erreur. Le **Character schedule manager** (gestionnaire des emplois du temps des personnages) et l'éditeur d'emploi du temps ont chacun une liste **Generation model** qui remplace la tâche pour cette fenêtre seulement ; ce choix n'est pas enregistré. Les renouvellements et les autres endroits qui génèrent des emplois du temps utilisent la tâche.
 
-Le renouvellement hebdomadaire automatique est désactivé, sauf si tu actives **Renew weekly** (renouveler chaque semaine) pour ce personnage dans le **Character Schedule Manager**. Ouvre-le avec le bouton calendrier en bas de **Chats**, dans l'onglet **CONVO**, à côté de la zone de statut.
+Le renouvellement hebdomadaire automatique est désactivé, sauf si tu actives **Renew weekly** (renouveler chaque semaine) pour ce personnage dans le **Character schedule manager**. Ouvre-le avec le bouton calendrier en bas de **Chats**, dans l'onglet **CONVO**, à côté de la zone de statut.
 
 Marinara tente un renouvellement une fois pour chaque chat à chaque chargement de la page de l'application. S'il échoue, il ne réessaie pas avant que tu recharges la page. Clique sur **Generate** pour réessayer.
 
-**Schedule generation preferences**, sous le fuseau horaire dans **Chat Settings → Autonomous Messaging**, contient des consignes en texte libre sur la façon d'écrire les emplois du temps. Elles s'appliquent à chaque chat Conversation la prochaine fois que des emplois du temps sont générés. Exemple :
+**Schedule generation preferences**, sous le fuseau horaire dans **Chat settings → Autonomous messaging**, contient des consignes en texte libre sur la façon d'écrire les emplois du temps. Elles s'appliquent à chaque chat Conversation la prochaine fois que des emplois du temps sont générés. Exemple :
 
 ```text
 Make everyone go to sleep before midnight. I work 9-5 on weekdays.
@@ -105,14 +103,14 @@ Lie les personnages qui partagent leur quotidien, par exemple des colocataires, 
 
 Chaque paire de personnages a un seul lien. Leurs deux éditeurs le montrent de leur propre point de vue : **Follows** d'un côté correspond à **Leads** de l'autre. Tu peux modifier ou retirer le lien des deux côtés. Si des liens **Follows** forment une boucle entre trois personnages ou plus (A suit B, B suit C et C suit A), les deux personnages de chaque paire directement liée tiennent compte de l'emploi du temps de l'autre, comme avec **Together**.
 
-Quand tu génères les emplois du temps de plusieurs personnages à la fois avec **Generate** dans **Chat Settings** ou dans le **Character Schedule Manager**, les personnages liés sont planifiés en groupe :
+Quand tu génères les emplois du temps de plusieurs personnages à la fois avec **Generate** dans **Chat settings** ou dans le **Character schedule manager**, les personnages liés sont planifiés en groupe :
 
 1. **IA de l'emploi du temps** décide d'abord ce que chaque groupe lié fait ensemble, comme un entraînement d'équipe ou un dîner, à la même heure pour tout le groupe. Dans le **Gestionnaire des emplois du temps des personnages**, les lignes affichent **Planning shared time** pendant cette étape.
 2. La semaine de chaque personnage est ensuite préparée autour de ces activités. Les emplois du temps des personnages que d'autres suivent sont préparés en premier, puis ceux des personnages qui les suivent sont planifiés en fonction de ces nouveaux emplois du temps.
 
 Les activités de groupe prévues dans un emploi du temps sont indiquées dans son éditeur sous **Shared time**, après **Planned with the group** (prévu avec le groupe). Elles sont en lecture seule. Génère à nouveau les emplois du temps du groupe pour les modifier.
 
-La carte **Weekly schedule** du **Character Editor** (section **Conversation**) nomme sous le résumé les personnages liés, après **Shared time with** (temps partagé avec). Les lignes de **Edit schedules** dans **Chat Settings** et dans le **Character Schedule Manager** les nomment aussi.
+La carte **Weekly schedule** du **Character editor** (section **Conversation**) nomme sous le résumé les personnages liés, après **Shared time with** (temps partagé avec). Les lignes de **Edit schedules** dans **Chat settings** et dans le **Character schedule manager** les nomment aussi.
 
 <a id="out-of-date-schedules"></a>
 
@@ -120,9 +118,9 @@ La carte **Weekly schedule** du **Character Editor** (section **Conversation**) 
 
 Un emploi du temps garde la trace des emplois du temps liés dont il a tenu compte. Si l'un d'eux change plus tard, il affiche **Out of date** (à mettre à jour) avec le nom du personnage dont l'emploi du temps a changé :
 
-- un badge dans sa ligne dans le **Character Schedule Manager**, où **Select out of date** (sélectionner ceux à mettre à jour) permet de les régénérer ensemble ;
+- un badge dans sa ligne dans le **Character schedule manager**, où **Select out of date** (sélectionner ceux à mettre à jour) permet de les régénérer ensemble ;
 - une mention dans la ligne de ce personnage sous **Shared time** dans l'éditeur ;
-- une mention sur la carte **Weekly schedule** dans le **Character Editor**.
+- une mention sur la carte **Weekly schedule** dans le **Character editor**.
 
 Ajouter un lien après la préparation de l'emploi du temps, ou lier un personnage sans emploi du temps, ne signale aucun emploi du temps comme obsolète.
 
@@ -178,7 +176,7 @@ Clique sur **Get reply now** (obtenir une réponse maintenant) pour que le perso
 
 Quand les messages autonomes sont activés, la carte ajoute "they'll reply when they're back" : le personnage répond alors de lui-même dès qu'il est de retour selon son emploi du temps. Quand les messages autonomes sont désactivés, personne ne répond tant que tu n'as pas cliqué sur **Get reply now** ou envoyé un autre message une fois le personnage de retour.
 
-Quand un personnage est **Busy** ou **Away**, la même carte dit qu'il répondra à son retour, et **Get reply now** met fin à l'attente. Choisir un personnage dans le sélecteur **Trigger Response** (déclencher une réponse) fonctionne de la même façon : il répond aussitôt, même s'il est **Offline**.
+Quand un personnage est **Busy** ou **Away**, la même carte dit qu'il répondra à son retour, et **Get reply now** met fin à l'attente. Choisir un personnage dans le sélecteur **Trigger response** (déclencher une réponse) fonctionne de la même façon : il répond aussitôt, même s'il est **Offline**.
 
 Un personnage qui se trouve dans une scène en cours ne peut pas répondre, même avec **Get reply now**.
 
@@ -205,7 +203,7 @@ Un statut que tu définis reste jusqu'à ce que tu l'effaces, et un personnage n
 
 ## Laisser les personnages changer leur propre statut
 
-Avec **Schedule Updates** activé dans **Chat Settings → Agents → Commands**, un personnage peut définir son propre statut et sa propre activité temporaires. Par exemple, si tu lui demandes de se concentrer pendant une heure, il peut passer à **Busy** avec l'activité "Studying".
+Avec **Schedule updates** activé dans **Chat settings → Agents → Commands**, un personnage peut définir son propre statut et sa propre activité temporaires. Par exemple, si tu lui demandes de se concentrer pendant une heure, il peut passer à **Busy** avec l'activité "Studying".
 
 - Le changement dure aussi longtemps que le personnage le dit, ou une heure s'il ne le dit pas. Le maximum est de sept jours.
 - Quand le temps est écoulé, le personnage revient à son emploi du temps, ou à **Online** s'il n'en a pas.

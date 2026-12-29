@@ -1,26 +1,26 @@
-# Game Mode: はじめに
+# Game mode: はじめに
 
-Game Modeを使うと、Marinara EngineはAIのゲームマスターが進行する1人用のロールプレイングゲームになります。このガイドでは、ゲームを始め、最初のターンを遊び、操作の場所を見つけるまでを説明します。
+Game modeを使うと、Marinara EngineはAIのゲームマスターが進行する1人用のロールプレイングゲームになります。このガイドでは、ゲームを始め、最初のターンを遊び、操作の場所を見つけるまでを説明します。
 
-Game Modeは、3つのチャットモード(Conversation、Roleplay、Game Mode)の1つです。ゲームマスター(GM)とは、世界の様子を語り、出会うキャラクター全員を演じ、次に何が起こるかを決めるAIです。テーブルトークRPGのダンジョンマスターと同じ役割です。Marinaraは、マップ、パーティー、プレイヤー以外のキャラクター(NPC)、アイテム、クエスト、ゲーム内の時刻、天候を記録し続けます。長いゲームは複数の**セッション**に分けられます。1つのキャンペーンを何晩かのゲーム会に分けて遊ぶのと同じです。
+Game modeは、3つのチャットモード(Conversation、Roleplay、Game mode)の1つです。ゲームマスター(GM)とは、世界の様子を語り、出会うキャラクター全員を演じ、次に何が起こるかを決めるAIです。テーブルトークRPGのダンジョンマスターと同じ役割です。Marinaraは、マップ、パーティー、プレイヤー以外のキャラクター(NPC)、アイテム、クエスト、ゲーム内の時刻、天候を記録し続けます。長いゲームは複数の**セッション**に分けられます。1つのキャンペーンを何晩かのゲーム会に分けて遊ぶのと同じです。
 
 すべての仕組みを使う必要はありません。戦闘とダイスを使わずに、物語を楽しむために遊ぶこともできます。
 
 ## 各トピックの解説はどこにあるか
 
-- [Game Mode: 戦闘](combat.md): エンカウント、アクションメニュー、ダメージの計算、クイックタイムイベント
-- [Game Mode: MRPGクラス](mrpg-classes.md): クラスの選択、ステータス、レベルとクラスアップ、クラスシート、共有ゲーム、Legacyゲームの移行
-- [Game Mode: 物語の設定](story-settings.md): コンテンツのレーティング、物語のスタイル、暴力表現、コンテンツの制限です。
-- [Game Mode: パーティーとNPC](party-and-npcs.md): Character Profiles、シート、Adventure Journal
-- [Game Mode: セッションとセーブデータ](sessions-and-saves.md): セッションの終了と開始、履歴、チェックポイント
-- [Game Mode: マップ、時間、天候](map-time-weather.md): マップの表示、時計、天候、士気
-- [Game Mode: ダイスとスキル判定](dice-and-skill-checks.md): ダイスのメニューとスキル判定のルール
+- [Game mode: 戦闘](combat.md): エンカウント、アクションメニュー、ダメージの計算、クイックタイムイベント
+- [Game mode: MRPGクラス](mrpg-classes.md): クラスの選択、ステータス、レベルとクラスアップ、クラスシート、共有ゲーム、Legacyゲームの移行
+- [Game mode: 物語の設定](story-settings.md): コンテンツのレーティング、物語のスタイル、暴力表現、コンテンツの制限です。
+- [Game mode: パーティーとNPC](party-and-npcs.md): Character profiles、シート、Adventure journal
+- [Game mode: セッションとセーブデータ](sessions-and-saves.md): セッションの終了と開始、履歴、チェックポイント
+- [Game mode: マップ、時間、天候](map-time-weather.md): マップの表示、時計、天候、士気
+- [Game mode: ダイスとスキル判定](dice-and-skill-checks.md): ダイスのメニューとスキル判定のルール
 - [ルールセットで遊ぶ](rulesets.md): ルールセットの入手、選択、作成、判定、シートです。
-- [Game Mode: ルールセットでの戦闘](fighting-on-a-ruleset.md): ルールセットが独自のルールで解決する戦闘です。
-- [Game Mode: HUDウィジェット](hud-widgets.md): 画面上の状態ウィジェット
+- [Game mode: ルールセットでの戦闘](fighting-on-a-ruleset.md): ルールセットが独自のルールで解決する戦闘です。
+- [Game mode: HUDウィジェット](hud-widgets.md): 画面上の状態ウィジェット
 - [ゲームアセット](game-assets.md): 音楽、効果音、スプライト、背景のライブラリー
-- [Storyboardエージェントガイド](storyboard.md): Game ModeとRoleplayの絵コンテ
-- [Roleplayモード: はじめに](../roleplay/getting-started.md): Author's Notesは、ここでも同じように使えます。
+- [Storyboardエージェントガイド](storyboard.md): Game modeとRoleplayの絵コンテ
+- [Roleplayモード: はじめに](../roleplay/getting-started.md): Author's notesは、ここでも同じように使えます。
 
 ## 始める前に
 
@@ -28,23 +28,23 @@ Game Modeは、3つのチャットモード(Conversation、Roleplay、Game Mode)
 
 これ以外はすべて任意で、デフォルトではオフです。後から追加できます。
 
-- **画像。** **Illustrator**エージェントが、NPCの肖像、場所の背景、シーンの画像を描きます。**Agents → Agent Organizer**(エージェント → エージェント管理)からダウンロードしてください。画像用のアカウントが必要です。なくても物語、状態の追跡、戦闘は使えますが、画像の領域は空のままになります。
+- **画像。** **Illustrator**エージェントが、NPCの肖像、場所の背景、シーンの画像を描きます。**Agents → Agent organizer**(エージェント → エージェント管理)からダウンロードしてください。画像用のアカウントが必要です。なくても物語、状態の追跡、戦闘は使えますが、画像の領域は空のままになります。
 - **内蔵モデルによるシーン演出。** Marinaraは自分のコンピューターで小さなモデルを動かし、費用をかけずに背景と音楽を選べます。ダウンロードすると、このモデルがデフォルトの**Scene effects model**(シーン効果のモデル)になります。それまでのデフォルトは**Skip - use inline tags from GM**(スキップしてGMのインラインタグを使う)です。[内蔵モデルのセットアップ](../connections/local-model.md)を参照してください。
 - **絵コンテ。** Storyboardエージェントをダウンロードし、そのゲームでオンにします。[Storyboardエージェントガイド](storyboard.md)を参照してください。
 - **動画。** 動画用のアカウントは、シーンの動画や動く絵コンテを使う場合にだけ必要です。
-- **音楽。** **Music DJ**エージェントが、Spotifyかローカルの音楽フォルダーから音楽を再生します。
+- **音楽。** **Music DJ**エージェントが、Spotify、YouTube、またはローカルの音楽フォルダーから音楽を再生します。
 
 ## ゲームを始める
 
-1. チャットのサイドバーで**GM**タブを開き、**+**ボタン(**New Game**)をクリックします。または、ホーム画面で**Game**をクリックします。設定ウィザードが開きます。[チャットの管理](../chats/managing-chats.md)を参照してください。
+1. 上部のバーで**Chats**(チャット)をクリックし、**GM**タブを開いて、**Add**(追加、**+**ボタン)をクリックします。または、ホーム画面で**Game**をクリックします。設定ウィザードが開きます。[チャットの管理](../chats/managing-chats.md)を参照してください。
 2. 最初のステップで、GMを動かす**Model**(モデル)を選びます。前に追加したアカウントを選んでください。一覧が空なら、先にアカウントを追加します。世界の生成には、性能の高い有料のモデルを選んでください([モデルの選び方](#choosing-a-model)を参照)。
 3. 各ステップで**Next**(次へ)をクリックします。ほかの項目にはすべてデフォルトがあるので、そのまま進めてかまいません。
-4. 最後のステップで**Create world**(世界を作成)をクリックします。Marinaraが世界を組み立てている間、ボタンには**Generating World…**と表示されます。これはモデルへの1回の大きなリクエストなので、終わるまで待ってください。
-5. 世界ができあがると、ゲーム画面に**Start Game**(ゲーム開始)が表示されます。クリックすると、GMが最初のメッセージを書きます。
+4. 最後のステップで**Create world**(世界を作成)をクリックします。Marinaraが世界を組み立てている間、ボタンには**Generating world…**と表示されます。これはモデルへの1回の大きなリクエストなので、終わるまで待ってください。
+5. 世界ができあがると、ゲーム画面に**Start game**(ゲーム開始)が表示されます。クリックすると、GMが最初のメッセージを書きます。
 
-カスタムHUDウィジェットがオン(デフォルト)の場合、**Start Game**の下に**Review Starting Widgets**(開始時ウィジェットの確認)ボタンがあります。飛ばしてもかまいませんし、これを使って先に開始時のウィジェットを変更することもできます。[Game Mode: HUDウィジェット](hud-widgets.md)を参照してください。
+カスタムHUDウィジェットがオン(デフォルト)の場合、**Start game**の下に**Review starting widgets**(開始時のウィジェットを確認)ボタンがあります。飛ばしてもかまいませんし、これを使って先に開始時のウィジェットを変更することもできます。[Game mode: HUDウィジェット](hud-widgets.md)を参照してください。
 
-> **Tip:** Game Modeが初めてなら、**Game Master Mode**(ゲームマスターのモード)は**Standalone GM**のままにしてください。Marinaraが皮肉の効いたナレーターを用意します。
+> **Tip:** Game modeが初めてなら、**Game Master mode**(ゲームマスターのモード)は**Standalone GM**のままにしてください。Marinaraが皮肉の効いたナレーターを用意します。
 
 うまくいかなかった場合は、[世界の生成がJSONエラーや422エラーで失敗する](#world-generation-fails-with-a-json-or-422-error)を参照してください。
 
@@ -52,13 +52,13 @@ Game Modeは、3つのチャットモード(Conversation、Roleplay、Game Mode)
 
 | ステップ | 設定する内容 |
 | --- | --- |
-| **Connection** | **Game Name**(ゲーム名)、GMを動かす**Model**(モデル)、任意の**Scene effects model**(シーン効果のモデル)です。新しいゲームはすべて**VN**ゲームです。 |
-| **World** | ジャンル、舞台、雰囲気、難易度、コンテンツ区分、物語のスタイル、暴力表現、コンテンツの制限、言語です。**Combat Preference**(戦闘の種類)は**Turn-Based**(ターン制のメニュー式戦闘)、**Tactical**(グリッド式戦闘)、**Narrated**(語りによる戦闘)のいずれかです([戦闘](combat.md)を参照)。新しいゲームはすべて**MRPG**(Marinara RPG)クラスで遊びます([MRPGクラス](mrpg-classes.md)を参照)。ルールセットがインストールされていると、**Rules**(ルール)の選択肢が表示されます([ルールを選ぶ](#choose-rules)を参照)。 |
-| **Party** | 自分のペルソナ(自分が演じるキャラクター)、**Game Master Mode**(ゲームマスターのモード)、パーティーメンバー、**GM intro message**(GMの導入メッセージ)です([GMの導入メッセージ](#the-gm-intro-message)を参照)。各メンバーの開始時のMRPGツリーは、そのカードの**Game Mode**セクションから決まります([キャラクターのツリーを選ぶ](mrpg-classes.md#choose-a-characters-trees)を参照)。 |
+| **Connection** | **Game name**(ゲーム名)、GMを動かす**Model**(モデル)、任意の**Scene effects model**(シーン効果のモデル)です。新しいゲームはすべて**VN**ゲームです。 |
+| **World** | ジャンル、舞台、雰囲気、難易度、コンテンツ区分、物語のスタイル、暴力表現、コンテンツの制限、言語です。**Combat preference**(戦闘の種類)は**Turn-based**(ターン制のメニュー式戦闘)、**Tactical**(グリッド式戦闘)、**Narrated**(語りによる戦闘)のいずれかです([戦闘](combat.md)を参照)。新しいゲームはすべて**MRPG**(Marinara RPG)クラスで遊びます([MRPGクラス](mrpg-classes.md)を参照)。ルールセットがインストールされていると、**Rules**(ルール)の選択肢が表示されます([ルールを選ぶ](#choose-rules)を参照)。 |
+| **Party** | 自分のペルソナ(自分が演じるキャラクター)、**Game Master mode**(ゲームマスターのモード)、パーティーメンバー、**GM intro message**(GMの導入メッセージ)です([GMの導入メッセージ](#the-gm-intro-message)を参照)。各メンバーの開始時のMRPGツリーは、そのカードの**Game mode**セクションから決まります([キャラクターのツリーを選ぶ](mrpg-classes.md#choose-a-characters-trees)を参照)。 |
 | **Goals** | 冒険に何を求めるかです。 |
 | **Lorebooks** | GMが事実として扱うロアブックです。ロアブックとは、世界の背景設定をまとめたものです。[ロアブック](../lorebooks/overview.md)を参照してください。 |
-| **Features** | **Enable Agents**(エージェントを有効にする)と、その下に表示されるダウンロード済みの各エージェントのカード(**Illustrator**、**Music DJ**、**Lorebook Keeper**)、さらに**Custom HUD Widgets**(カスタムHUDウィジェット)、**Quick Time Events**(クイックタイムイベント)、**Start Muted**(ミュートで開始)です。 |
-| **GM** | 演出のスタイルと**GM Prompt**(GMプロンプト)です。 |
+| **Features** | **Enable agents**(エージェントを有効にする)と、その下に表示されるダウンロード済みの各エージェントのカード(**Illustrator**、**Music DJ**、**Lorebook Keeper**)、さらに**Custom HUD widgets**(カスタムHUDウィジェット)、**Quick time events**(クイックタイムイベント)、**Start muted**(ミュートで開始)です。 |
+| **GM** | 演出のスタイルと**GM prompt**(GMプロンプト)です。 |
 
 舞台と目標の下に表示されるアイデアは、ウィザードを開くたびに変わります。Tacticalのゲームでは、GMが戦闘ごとに短い概要を書き、Marinaraがそれをもとに盤面を作ります。[戦闘](combat.md#tactical-battles-and-terrain)を参照してください。
 
@@ -72,7 +72,9 @@ Game Modeは、3つのチャットモード(Conversation、Roleplay、Game Mode)
 | **Let cruel opponents strike the fallen**(残酷な相手が倒れた者を攻撃できるようにする) | オフ | グールやデヴィルなど、残酷とされる相手は、すでに倒れて瀕死のキャラクターを攻撃することがあります。 |
 | **Permadeath**(永久死) | オフ | 新しいゲームだけの設定です。戦闘で倒れ、戦闘終了までに救出されなかったパーティーメンバーは永久に失われます。[キャラクターシート](mrpg-classes.md#the-character-sheet)を参照してください。 |
 
-[World Maps](../agents/hierarchical-maps.md)エージェントをダウンロードし、**Enable Agents**をオンにしていると、**Features**のステップで**Hierarchical world map**の下書きを作ったり、保存したマップのテンプレートを使ったり、共有された世界をリンクしたりもできます。
+[World Maps](../agents/hierarchical-maps.md)エージェントをダウンロードし、**Enable agents**をオンにしていると、**Features**のステップで**Hierarchical world map**の下書きを作ったり、保存したマップのテンプレートを使ったり、共有された世界をリンクしたりもできます。
+
+<a id="defaults-worth-knowing"></a>
 
 ### 覚えておきたいデフォルト
 
@@ -81,20 +83,20 @@ Game Modeは、3つのチャットモード(Conversation、Roleplay、Game Mode)
 | Genre | Fantasy | 複数選択でき、独自のものも追加できます。|
 | Tone | Heroic | 複数選択できます。 |
 | Difficulty | Normal | **Casual**、**Normal**、**Hard**、**Brutal**のいずれかです。上の設定ほど戦闘が難しくなります。MRPGゲームでは敵が増えて強くなり([ゲームでのMRPG戦闘](combat.md#battles-in-an-mrpg-game)を参照)、Legacyゲームでは敵の攻撃が重くなります([難易度による補正](combat.md#difficulty-scaling)を参照)。 |
-| Content Rating (sexual content) | SFW | **SFW**か**NSFW**です。性的な内容だけを対象にします。NSFWは性的な内容を許可するだけで、強制はしません。 |
-| Story style | Standard | **Gentle**(穏やか)では、GMがストレスを抑えて進行します。[Game Mode: 物語の設定](story-settings.md)を参照してください。 |
+| Content rating (sexual content) | SFW | **SFW**か**NSFW**です。性的な内容だけを対象にします。NSFWは性的な内容を許可するだけで、強制はしません。 |
+| Story style | Standard | **Gentle**(穏やか)では、GMがストレスを抑えて進行します。[Game mode: 物語の設定](story-settings.md)を参照してください。 |
 | Violence | Serious (SFW)またはGraphic (NSFW) | **Mild**(軽度)、**Serious**(深刻)、**Graphic**(生々しい)のいずれかです。コンテンツのレーティングとは別に設定します。 |
 | Content boundaries | なし | GMが物語に出さない題材です。 |
 | Language | English | ゲーム内のテキストはすべてこの言語で書かれます。 |
-| Game Master Mode | Standalone GM | **Character GM**(キャラクターがGMを担当)は、手持ちのキャラクターカードの1つをGMとして使います。 |
+| Game Master mode | Standalone GM | **Character GM**(キャラクターがGMを担当)は、手持ちのキャラクターカードの1つをGMとして使います。 |
 | Scene effects model | Built-in model | ダウンロードした場合だけです。それまでのデフォルトは**Skip - use inline tags from GM**です。 |
-| Enable Agents | Off | オンにするとエージェントのカードが表示されます。 |
+| Enable agents | Off | オンにするとエージェントのカードが表示されます。 |
 | Illustrator | Off | Illustratorエージェントと画像用のアカウントが必要です。 |
-| Music DJ | Off | Spotifyかローカルの音楽フォルダーが必要です。 |
-| Custom HUD Widgets | On | 新しい世界に合わせて、モデルが状態ウィジェットを作ります。 |
-| Quick Time Events | On | スクリーンリーダーで遊ぶ場合や、時間制限なしで遊ぶ場合はオフにします。 |
-| Start Muted | Off | すべての音声をミュートした状態でゲームを始めます。 |
-| Game Presentation | Standard | 下記を参照してください。 |
+| Music DJ | Off | Spotify、YouTubeのAPIキー、またはローカルの音楽フォルダーが必要です。 |
+| Custom HUD widgets | On | 新しい世界に合わせて、モデルが状態ウィジェットを作ります。 |
+| Quick time events | On | スクリーンリーダーで遊ぶ場合や、時間制限なしで遊ぶ場合はオフにします。 |
+| Start muted | Off | すべての音声をミュートした状態でゲームを始めます。 |
+| Game presentation | Standard | 下記を参照してください。 |
 
 <a id="the-gentle-story-style"></a><a id="change-them-during-a-game"></a>
 <a id="content-boundaries"></a>
@@ -102,7 +104,7 @@ Game Modeは、3つのチャットモード(Conversation、Roleplay、Game Mode)
 
 ### 物語のスタイル、暴力表現、コンテンツの制限
 
-**World**(世界)のステップには、物語に何を含めるか、どれほど厳しい展開にするかを決める4つの設定があります。**Content Rating (sexual content)**(コンテンツのレーティング(性的な内容))、**Story style**(物語のスタイル。**Standard**(標準)か、ストレスを抑えた**Gentle**(穏やか))、**Violence**(暴力表現)、**Content boundaries**(コンテンツの制限。GMが物語に出さない題材)です。コンテンツのレーティング以外は、ゲーム開始後も**Chat Settings → Prompt Preset**(チャット設定 → プロンプトプリセット)で変更できます。[Game Mode: 物語の設定](story-settings.md)の[コンテンツの制限](story-settings.md#content-boundaries)と[レーティングのガイドラインを編集](story-settings.md#edit-the-rating-guidelines)も参照してください。
+**World**(世界)のステップには、物語に何を含めるか、どれほど厳しい展開にするかを決める4つの設定があります。**Content rating (sexual content)**(コンテンツのレーティング(性的な内容))、**Story style**(物語のスタイル。**Standard**(標準)か、ストレスを抑えた**Gentle**(穏やか))、**Violence**(暴力表現)、**Content boundaries**(コンテンツの制限。GMが物語に出さない題材)です。コンテンツのレーティング以外は、ゲーム開始後も**Chat settings → Prompt preset**(チャット設定 → プロンプトプリセット)で変更できます。[Game mode: 物語の設定](story-settings.md)の[コンテンツの制限](story-settings.md#content-boundaries)と[レーティングのガイドラインを編集](story-settings.md#edit-the-rating-guidelines)も参照してください。
 
 <a id="choose-rules"></a>
 
@@ -122,13 +124,13 @@ Game Modeは、3つのチャットモード(Conversation、Roleplay、Game Mode)
 
 文章は8,000文字までです。二重の波かっこは含められず、**Guided**の文章には角かっこも含められません。文章が使えない場合は、欄にその旨が表示されます。作成者が導入を設定したゲームもあります。その場合、欄にはその導入がロックされた状態で表示され、変更できません。
 
-### Storyboard Optimized
+### Storyboard optimized
 
-**GM**のステップでは、**Game Presentation**(Gameの表示)を**Standard**か**Storyboard Optimized**にできます。**Storyboard Optimized**はStoryboard Game Promptを使い、GMのターンを映像化しやすい見せ場として組み立てます。Storyboardエージェントのダウンロードやオン、画像生成や動画生成のオン、アカウントの変更は行いません。それらは、ゲームの作成後に**Chat Settings → Agents → Storyboards**(チャット設定 → エージェント → 絵コンテ)で設定してください。
+**GM**のステップでは、**Game presentation**(Gameの表示)を**Standard**か**Storyboard optimized**にできます。**Storyboard optimized**はStoryboard Game promptを使い、GMのターンを映像化しやすい見せ場として組み立てます。Storyboardエージェントのダウンロードやオン、画像生成や動画生成のオン、アカウントの変更は行いません。それらは、ゲームの作成後に**Chat settings → Agents → Storyboards**(チャット設定 → エージェント → 絵コンテ)で設定してください。
 
-**GM Prompt**(GMプロンプト)エディターでは、選択中の表示で使われるプロンプトをプレビューできます。文章を変更しなければ、内蔵プリセットが選択されたままです。編集すると、その文章がプリセットより優先されます。
+**GM prompt**(GMプロンプト)エディターでは、選択中の表示で使われるプロンプトをプレビューできます。文章を変更しなければ、内蔵プリセットが選択されたままです。編集すると、その文章がプリセットより優先されます。
 
-別の選択肢として、アニメ調の1ショット構成も設定の完了後に使えます。Animation Plannerに**Anime Episode Director**を、Storyboard Video Promptに**Anime Game Video**を選んでください。
+別の選択肢として、アニメ調の1ショット構成も設定の完了後に使えます。**Animation planner**(アニメーションプランナー)に**Anime episode director**を、Storyboard video promptに**Anime Game video**を選んでください。
 
 ## 最初のターンを遊ぶ
 
@@ -139,7 +141,7 @@ Game Modeは、3つのチャットモード(Conversation、Roleplay、Game Mode)
 | モード | 働き |
 | --- | --- |
 | デフォルト | メッセージは、行動やせりふとしてシーンに送られます。GMとパーティーが物語の中で応じます。 |
-| **Talk to Party**(パーティーに話す) | `[To the party]`という目印を付け、仲間に話しかけます。パーティーが空でないときだけ表示されます。 |
+| **Talk to party**(パーティーに話す) | `[To the party]`という目印を付け、仲間に話しかけます。パーティーが空でないときだけ表示されます。 |
 | **Talk to GM**(GMに話す) | `[To the GM]`という目印を付け、キャラクターの外側からGMに尋ねます。たとえば「自分のキャラクターはその神殿のことを知っていますか?」のような質問です。 |
 
 選択中のモードには、メニューに**On**と表示されます。オフにするには、同じ項目をもう一度クリックします。
@@ -150,11 +152,11 @@ Game Modeは、3つのチャットモード(Conversation、Roleplay、Game Mode)
 
 GMが文章を書いている間は、**Interrupt**(割り込み)ボタンで割り込めます。入力した内容は、送信操作をするまで送られません。
 
-1. **Interrupt**をクリックします。**Attempt to Interrupt?**(割り込みを試みますか?)というウィンドウが開きます。
+1. **Interrupt**をクリックします。**Attempt to interrupt?**(割り込みを試みますか?)というウィンドウが開きます。
 2. いずれかを選びます。
-   - **No**(いいえ)はキャンセルし、GMはそのまま書き続けます。
+   - **キャンセル**を選ぶと、GMはそのまま書き続けます。
    - **Force interrupt**(強制割り込み)は語りをすぐに止めます。割り込んだことはGMに伝わりません。入力欄に緑色の枠線が付きます。
-   - **Yes**(はい)は物語内での割り込みを試みますが、GMが拒む場合もあります。入力欄が赤くなり、「using dice recommended」というヒントが表示され、ダイスボタンが点滅します。ダイスを振ると役立つことがあります。
+   - **割り込みを試す**は物語内での割り込みを試みますが、GMが拒む場合もあります。入力欄が赤くなり、「using dice recommended」というヒントが表示され、ダイスボタンが点滅します。ダイスを振ると役立つことがあります。
 3. メッセージを入力して送信します。
 
 気が変わったら、**Resume**(再開)を押してください。保留中の割り込みが取り消され、語りが続きます。
@@ -168,22 +170,22 @@ GMが文章を書いている間は、**Interrupt**(割り込み)ボタンで割
 | 操作 | 内容 |
 | --- | --- |
 | **Game controls**(ゲームの操作、ゲームコントローラー) | **Retry turn**、**Retry scene analysis**、**Retry Music DJ**(Music DJが音楽を流している場合)、**Retry assets image generation**があります。絵コンテが背景のときは、最初から再生、再生と一時停止、ミュートもあります。**Edit game data**(ゲームデータを編集)では、保存データを手で修正できます([ゲームデータを手で編集する](sessions-and-saves.md#editing-game-data-by-hand)を参照)。**Checkpoints**(チェックポイント)では、以前の時点に戻れます([ゲームの保存の仕組み](sessions-and-saves.md#how-your-game-saves)を参照)。|
-| **Session**(セッション、羽根) | セッション履歴、記録、セッションの操作です。[Game Mode: セッションとセーブデータ](sessions-and-saves.md)を参照してください。 |
-| **Volume**(音量、スピーカー) | **Master**、**Music**、**Sound Effects**、**TTS**、**Ambient**の音量です。 |
-| **Game Assets**(ゲームアセット、フォルダー) | シーンのメディアとAsset Browserです。[ゲームアセット](game-assets.md)を参照してください。 |
+| **Session**(セッション、羽根) | セッション履歴、記録、セッションの操作です。[Game mode: セッションとセーブデータ](sessions-and-saves.md)を参照してください。 |
+| **Volume**(音量、スピーカー) | **Master**、**Music**、**Sound effects**、**TTS**、**Ambient**の音量です。 |
+| **Game assets**(ゲームアセット、フォルダー) | シーンのメディアとAsset browserです。[ゲームアセット](game-assets.md)を参照してください。 |
 | **Connected chat**(接続したチャット) | ゲームがConversationにリンクされているときに表示されます。[接続したチャット](../chats/connected-chats.md#switching-between-connected-chats)を参照してください。 |
 
 ツールを選ぶと、コンピューターでは移動できるウィンドウ、スマートフォンでは画面幅いっぱいのパネルで開きます。コンピューターでは、ツールのボタンをドラッグして移動できます。スマートフォンでは、3点アイコンのメニューを動かすか、ロックを解除して中のツールを並べ替えます。[操作ウィンドウとボタン](../chats/windows-and-layouts.md#control-windows-and-their-buttons)を参照してください。
 
-操作を**Chat Settings**(チャット設定)の中に置くこともできます。操作のウィンドウを開き、**Put back in Chat Settings**(Chat Settingsに戻す)を選びます。すると、展開できるセクションとしてそこに表示され、その切り離しボタンで再びウィンドウにできます。選択はゲームごとに保存されます。**Reset View**(表示をリセット)で最初の配置に戻ります。
+操作を**Chat settings**(チャット設定)の中に置くこともできます。操作のウィンドウを開き、**Put back in Chat settings**(Chat settingsに戻す)を選びます。すると、展開できるセクションとしてそこに表示され、その切り離しボタンで再びウィンドウにできます。選択はゲームごとに保存されます。**Reset view**(表示をリセット)で最初の配置に戻ります。
 
-**Character Profiles**(キャラクタープロフィール)は、コンピューターでもスマートフォンでもChat toolsの外にあります。肖像のボタンを好きな場所にドラッグし、開いてパーティーメンバーを選ぶと、そのシートを表示したり編集したりできます。スマートフォンでは、**Map**(マップ)にも専用の移動できるボタンがあります。どちらもチャットウィジェットのスタイルに従い、このゲームでの位置を保存し、開いたウィンドウからロックできます。
+**Character profiles**(キャラクタープロフィール)は、コンピューターでもスマートフォンでもChat toolsの外にあります。肖像のボタンを好きな場所にドラッグし、開いてパーティーメンバーを選ぶと、そのシートを表示したり編集したりできます。スマートフォンでは、**Map**(マップ)にも専用の移動できるボタンがあります。どちらもチャットウィジェットのスタイルに従い、このゲームでの位置を保存し、開いたウィンドウからロックできます。
 
 <a id="choosing-a-model"></a>
 
 ## モデルの選び方
 
-Game Modeでもっとも難しいのは世界の生成です。項目の欠けがない、長く厳密なJSON文書(正確でないとゲームが読み取れないテキスト形式)を1つ、モデルに要求します。ふだんのチャットを上手にこなすモデルでも、このステップで失敗することがあります。
+Game modeでもっとも難しいのは世界の生成です。項目の欠けがない、長く厳密なJSON文書(正確でないとゲームが読み取れないテキスト形式)を1つ、モデルに要求します。ふだんのチャットを上手にこなすモデルでも、このステップで失敗することがあります。
 
 - 世界の生成には、有料のアカウントで使える、性能の高い最新の上位モデルを使ってください。2026年時点では、Anthropic Claude、OpenAI GPT、Google Geminiなど、主要プロバイダーの最上位クラスで良い結果が出たという報告がプレイヤーから寄せられています。モデル名はよく変わるので、固定の一覧ではなく例として受け取ってください。
 - おすすめするモデルのうち最も安いのはDeepSeek V4 FlashとClaude Haiku 5.5で、どちらも2026年10月31日時点で実際のプレイでテスト済みです。
@@ -194,7 +196,7 @@ Game Modeでもっとも難しいのは世界の生成です。項目の欠け�
 
 ## ターンにかかる費用
 
-Game Modeは3種類のAIリクエストを行います。
+Game modeは3種類のAIリクエストを行います。
 
 1. **世界の生成。** **Create world**(世界を作成)をクリックしたときに1回だけ行います。世界の概要、開始時のマップ、NPC、パーティーのシート、ウィジェットを返す、1回の大きなリクエストです。
 2. **ゲームのターン。** メッセージを送るたびに、現在の状態を含む新しいプロンプトを組み立てます。GMが語り、世界を更新します。戦闘のラウンドの計算はモデルではなくエンジンが行うので、結果は公平です。
@@ -204,24 +206,24 @@ Game Modeは3種類のAIリクエストを行います。
 
 ## 任意のツール計画とロア検索
 
-プレイ中に**Chat Settings → Function Calling**(チャット設定 → 関数呼び出し)を開きます。
+プレイ中に**Chat settings → Function calling**(チャット設定 → 関数呼び出し)を開きます。
 
-- **Let the GM search lore**(GMによるロア検索を許可)を使うと、GMが意味に基づいてロアブックの情報を検索できます。先に対象のロアブックでベクトル化をオンにし、エントリーをベクトル化してください。検索は、有効なブックやフォルダー、チャットごとのエントリーの切り替えに従います。検索には埋め込み用のアカウントを使い、モデルへのリクエストが増えることがあります。Gameチャットでロアブックを検索するには、**Enable Tool Use**(ツールの使用を有効にする)がオンでも、このスイッチが必要です。オフの間は、ツールの選択画面で`search_lorebook`を選べません。
+- **Let the GM search lore**(GMによるロア検索を許可)を使うと、GMが意味に基づいてロアブックの情報を検索できます。先に対象のロアブックでベクトル化をオンにし、エントリーをベクトル化してください。検索は、有効なブックやフォルダー、チャットごとのエントリーの切り替えに従います。検索には埋め込み用のアカウントを使い、モデルへのリクエストが増えることがあります。Gameチャットでロアブックを検索するには、**Enable tool use**(ツールの使用を有効にする)がオンでも、このスイッチが必要です。オフの間は、ツールの選択画面で`search_lorebook`を選べません。
 - **Game tool provider**(ゲーム用ツールのプロバイダー)のデフォルトは**Same as narrator**(ナレーターと同じ)で、通常のツールループ(1ターンに最大4回のツールのやり取り)を維持します。別のアカウントを選ぶと、語りの前に独立した計画リクエストを1回行います。そのモデルがツールを選び、ナレーターはその結果をテキストで受け取ります。そのアカウントで、1ターンにつきリクエストが1回増えます。安いモデルなら費用を抑えられますが、選ぶツールが変わることがあります。1回の計画では、その結果を受けて2回目の検索を続けることはできません。
-- **Finish rolled turns in one request**(ダイスを使うターンを1リクエストで完了)はデフォルトでオンで、ダイスを振るターンのリクエストを1回減らします。[Game Mode: ダイスとスキル判定](dice-and-skill-checks.md#finishing-a-rolled-turn-in-one-request)を参照してください。
+- **Finish rolled turns in one request**(ダイスを使うターンを1リクエストで完了)はデフォルトでオンで、ダイスを振るターンのリクエストを1回減らします。[Game mode: ダイスとスキル判定](dice-and-skill-checks.md#finishing-a-rolled-turn-in-one-request)を参照してください。
 
 ClaudeとGrokのサブスクリプションのアカウントは、ネイティブのツール呼び出しに対応していません。該当する操作にはその説明が表示され、対応する**Game tool provider**を選ぶまでは無効のままです。テキストコマンドとダイスタグは引き続き使えます。別のアカウントが見つからない場合やそのリクエストが失敗した場合は、ツールの処理を省いて語りを進めるのではなく、そのターンに失敗が表示されます。
 
-ローカルモデルが限られたGPUメモリーを共有している場合は、**Chat Settings → Agents**(チャット設定 → エージェント)を開き、**Run Game tasks one at a time**(Gameタスクを1つずつ実行)をオンにします。すると、そのGameチャットの中で、語り、エージェント、シーンのメディアが互いの完了を待ちます。デフォルトではオフで、ほかのチャットやアプリケーションに対してGPUを確保するものではありません。
+ローカルモデルが限られたGPUメモリーを共有している場合は、**Chat settings → Agents**(チャット設定 → エージェント)を開き、**Run Game tasks one at a time**(Gameタスクを1つずつ実行)をオンにします。すると、そのGameチャットの中で、語り、エージェント、シーンのメディアが互いの完了を待ちます。デフォルトではオフで、ほかのチャットやアプリケーションに対してGPUを確保するものではありません。
 
 ## エージェントをオンにする
 
-エージェントは、GMと並行して動く任意のAIの助け手です。追加のリクエストを行うため、費用が増えます。使うには、プレイ中に**Chat Settings → Agents**(チャット設定 → エージェント)を開き、**Enable Agents**(エージェントを有効にする)をオンにします。Game Modeで役立つのは次の2つです。
+エージェントは、GMと並行して動く任意のAIの助け手です。追加のリクエストを行うため、費用が増えます。使うには、プレイ中に**Chat settings → Agents**(チャット設定 → エージェント)を開き、**Enable agents**(エージェントを有効にする)をオンにします。Game modeで役立つのは次の2つです。
 
-- **Game Session Keeper**は、セッションをまたいだ話のつながりを保つ手助けをします。
+- **Game session keeper**は、セッションをまたいだ話のつながりを保つ手助けをします。
 - **Music DJ**は背景の音楽を選びます。
 
-**Review Agent Outputs**(エージェント出力の確認)では、エージェントが何を出力したかを確認できます。[エージェント: チャットを支えるAIヘルパー](../agents/agents-overview.md)を参照してください。
+**Review agent outputs**(エージェント出力の確認)では、エージェントが何を出力したかを確認できます。[エージェント: チャットを支えるAIヘルパー](../agents/agents-overview.md)を参照してください。
 
 ## トラブルシューティング
 
@@ -235,7 +237,7 @@ ClaudeとGrokのサブスクリプションのアカウントは、ネイティ�
 2. もう一度試します。一度だけの失敗もあります。
 3. 長い舞台設定や希望の欄を短くします。入力が長いと、JSONに使える余地が減ります。
 
-呼び出しがほぼ成功していた場合、Marinaraは**Repair JSON**(JSONの修復)ウィンドウを表示します。モデルの生の出力が、行番号付きのエディターに入っています。状態を示す行に、JSONが正しいかどうか、または解析エラーが表示されます。**Format**(整形)をクリックすると正しいJSONが整い、続いて**Apply Repaired JSON**(修復したJSONを適用)をクリックすると、費用をかけてやり直すことなく、修正した内容を使えます。**Repair JSON**は、セッションの要約など、ほかの構造化された呼び出しでも表示されます。ほかの対処法は[Marinara Engineのトラブルシューティング](../TROUBLESHOOTING.md)を参照してください。
+呼び出しがほぼ成功していた場合、Marinaraは**Repair game setup JSON**(ゲーム設定のJSONの修復)ウィンドウを表示します。モデルの生の出力が、行番号付きのエディターに入っています。状態を示す行に、JSONが正しいかどうか、または解析エラーが表示されます。**Format**(整形)をクリックすると正しいJSONが整い、続いて**Apply repaired JSON**(修復したJSONを適用)をクリックすると、費用をかけてやり直すことなく、修正した内容を使えます。セッションの要約など、ほかの構造化された呼び出しでは、**Repair session 2 summary JSON**のような似たウィンドウが表示されます。ほかの対処法は[Marinara Engineのトラブルシューティング](../TROUBLESHOOTING.md)を参照してください。
 
 ### 暗いトーンを選んだのにGMが明るく語る
 
@@ -248,5 +250,5 @@ ClaudeとGrokのサブスクリプションのアカウントは、ネイティ�
 モデルがターンの生成を拒否すると、トーストに**The model declined this request**と表示されます。ゲームのレーティングのガイドライン、プリセット、キャラクターカードの特定の表現を理由に拒否するモデルもあります。次の順に試してください。
 
 1. ターンを再試行します。一度だけ拒否される場合もあります。
-2. レーティングのガイドラインを編集していた場合は、**Chat Settings → Prompt Preset**(チャット設定 → プロンプトプリセット)を開き、**Rating guidelines**(レーティングのガイドライン)を内蔵の文章に戻します。
+2. レーティングのガイドラインを編集していた場合は、**Chat settings → Prompt preset**(チャット設定 → プロンプトプリセット)を開き、**Rating guidelines**(レーティングのガイドライン)を内蔵の文章に戻します。
 3. このゲームで別のモデルを試します。

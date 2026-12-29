@@ -40,18 +40,19 @@ Tryby Roleplay i Conversation zachowują osobne ustawienia. Obowiązują one we 
 | **Change speaker** (zmiana mówiącego) | Tylko w czatach grupowych. Przypisuje wiadomość AI innej postaci, a w trybie Roleplay także narratorowi. Zobacz [Zmiana autora wiadomości](#change-who-said-a-message). |
 | **Hide from AI** (ukrycie przed AI) / **Unhide from AI** (odkrycie przed AI) | Wstrzymuje lub wznawia wysyłanie tej wiadomości do modelu. W czacie grupowym w trybie Roleplay otwiera wybór postaci. |
 | **Bookmark, pin or note** (dodaj zakładkę, przypnij lub dodaj notatkę) | Dodaje wiadomość do zakładek, przypina ją, żeby zostawała w prompcie także poza limitem historii (do 10 na czat), albo dodaje **Private note** (prywatną notatkę). Model nigdy nie widzi notatki, chyba że włączysz **Show the note to the narrator character** (pokaż notatkę postaci narratora). Działa to w czatach z jedną postacią i w czatach grupowych, w których postacie odpowiadają osobno. |
+| **Masks** (maski) | Tylko w trybie Roleplay, gdy polecenie **Masks** jest włączone. Pokazuje prawdę ukrytą za zamaskowanymi określeniami w wiadomości, żeby można było ją przeczytać, zmienić lub usunąć. Zobacz [Ukrywanie prawdy za określeniem](../roleplay/commands.md#hide-a-truth-behind-a-phrase). |
 | **Branch from here** (utworzenie gałęzi stąd) | Kopiuje czat aż do tej wiadomości do nowej gałęzi. Niedostępne w czatach sceny. |
 | **Clone from here** (klonowanie od tego miejsca) | Kopiuje czat sceny aż do tej wiadomości do nowego czatu w trybie Roleplay. Tylko w czatach sceny. |
 | **Peek prompt** (podejrzenie promptu) | Pokazuje dokładny prompt tej odpowiedzi. Tylko na najnowszej wiadomości AI. |
 | **Stored guidance** (zapisana wskazówka) | Pokazuje wskazówkę, która pokierowała tą odpowiedzią. Tylko przy odpowiedziach powstałych na podstawie wskazówki albo przez Impersonate. |
 | **View model thoughts** (podgląd myśli modelu) | Otwiera ukryte rozumowanie modelu. Tylko wtedy, gdy model zwrócił rozumowanie. |
 | **Show original before rewrite** (pokazanie oryginału) / **Show rewritten version** (pokazanie wersji przepisanej) | Przełącza między tekstem oryginalnym a przepisanym, gdy agent (pomocnik działający obok odpowiedzi) przepisał wiadomość. |
-| **Mark as new start** (oznacz jako nowy początek) | Tylko w trybie Roleplay. Gdy włączona jest funkcja Advanced Memory (pamięć długoterminowa aplikacji Marinara Engine), pamięć modelu o czacie zaczyna się od tej wiadomości. Zobacz [Zaawansowane przywoływanie wspomnień](../agents/advanced-memory.md). |
+| **Mark as new start** (oznacz jako nowy początek) | Tylko w trybie Roleplay. Gdy włączona jest funkcja Advanced memory (pamięć długoterminowa aplikacji Marinara Engine), pamięć modelu o czacie zaczyna się od tej wiadomości. Zobacz [Zaawansowane przywoływanie wspomnień](../agents/advanced-memory.md). |
 | **Speak** (czytaj na głos) / **Stop speaking** (zatrzymaj odczyt) | Czyta wiadomość na głos, gdy synteza mowy jest włączona. |
 | **Voice controls** (sterowanie odczytem) | Tylko w trybie Roleplay. Otwiera opcje czytania, wstrzymania, wyczyszczenia dźwięku z pamięci podręcznej i zmiany głośności dla tej wiadomości. |
-| **Pause speaking** (wstrzymanie mowy) / **Resume speaking** (wznowienie mowy) / **Restart speaking** (odtworzenie mowy od nowa) | Steruje odczytem na głos, gdy włączona jest funkcja Text to Speech (synteza mowy, czyli głos czytający wiadomości) i trwa odczyt. |
+| **Pause speaking** (wstrzymanie mowy) / **Resume speaking** (wznowienie mowy) / **Restart speaking** (odtworzenie mowy od nowa) | Steruje odczytem na głos, gdy włączona jest funkcja Text to speech (synteza mowy, czyli głos czytający wiadomości) i trwa odczyt. |
 
-Więcej: [Peek Prompt](peek-prompt.md), [Gałęzie czatu](branches.md), [Sceny](../roleplay/scenes.md) (czat sceny to krótki czat w trybie Roleplay odgałęziony od innego czatu), [Tłumaczenie wiadomości](../integrations/message-translation.md), [Konfiguracja syntezy mowy (TTS)](../media/tts-setup.md), [Sterowane generowanie i Impersonate](guided-and-impersonate.md), [prywatne notatki](../roleplay/commands.md#your-private-notes).
+Więcej: [Peek prompt](peek-prompt.md), [Gałęzie czatu](branches.md), [Sceny](../roleplay/scenes.md) (czat sceny to krótki czat w trybie Roleplay odgałęziony od innego czatu), [Tłumaczenie wiadomości](../integrations/message-translation.md), [Konfiguracja syntezy mowy (TTS)](../media/tts-setup.md), [Sterowane generowanie i Impersonate](guided-and-impersonate.md), [prywatne notatki](../roleplay/commands.md#your-private-notes).
 
 ## Edytowanie wiadomości
 
@@ -60,10 +61,10 @@ Więcej: [Peek Prompt](peek-prompt.md), [Gałęzie czatu](branches.md), [Sceny](
 3. Kliknij **Save** (zapisanie) albo naciśnij <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (na komputerze Mac <kbd>Cmd</kbd>+<kbd>Enter</kbd>).
 4. Aby przerwać bez zapisywania, kliknij **Cancel** (anulowanie) albo naciśnij <kbd>Esc</kbd>.
 
-Dwa ustawienia w **Settings → General → Input & Editing** (ustawienia, ogólne, wprowadzanie i edycja) pozwalają szybciej zacząć edycję. Oba są domyślnie włączone.
+Dwa ustawienia w **Settings → General → Input & editing** (ustawienia, ogólne, wprowadzanie i edycja) pozwalają szybciej zacząć edycję. Oba są domyślnie włączone.
 
 - **Strzałka w górę edytuje ostatnią wiadomość**: naciśnij <kbd>Up</kbd>, gdy pole wpisywania jest puste.
-- **Podwójne kliknięcie edytuje wiadomości**: kliknij dwukrotnie albo dotknij dwukrotnie wiadomości w trybie Roleplay.
+- **Podwójne kliknięcie edytuje wiadomości w trybie Roleplay**: kliknij dwukrotnie albo dotknij dwukrotnie wiadomości w trybie Roleplay.
 
 ## Usuwanie wiadomości
 
@@ -80,11 +81,9 @@ Dwa ustawienia w **Settings → General → Input & Editing** (ustawienia, ogól
 
 Na pasku zaznaczania klikaj wiadomości, żeby dodać je do zaznaczenia. **Select all messages above** (zaznaczenie wszystkich wiadomości powyżej) i **Select all messages below** (zaznaczenie wszystkich wiadomości poniżej) rozszerzają zaznaczenie, **Unselect all** (odznaczenie wszystkich) je czyści, a **Delete selected** (usunięcie zaznaczonych) usuwa zaznaczone wiadomości. Pasek pokazuje, ile wiadomości jest zaznaczonych.
 
-Wiadomości systemowe, na przykład wiersz "joined the chat", usuwa się jednym kliknięciem, bez żadnego okna.
-
 ## Swipe'y: alternatywne odpowiedzi
 
-Swipe to jedna wersja odpowiedzi AI. Jedna wiadomość może mieścić kilka swipe'ów, więc da się porównać odpowiedzi i zostawić tę, która ci się podoba. Sterowanie swipe'ami pojawia się, gdy wiadomość ma co najmniej dwa swipe'y. Pokazuje aktywny swipe i łączną liczbę, na przykład "2/4".
+Swipe to jedna wersja odpowiedzi AI. Jedna wiadomość może mieścić kilka swipe'ów, więc da się porównać odpowiedzi i zostawić tę, która ci się podoba. W trybach Conversation i Roleplay odpowiedzi AI mają sterowanie swipe'ami, które pokazuje aktywny swipe i łączną liczbę, na przykład "2/4". Aby pojawiało się dopiero wtedy, gdy wiadomość ma co najmniej dwa swipe'y, wyłącz **Always show swipe controls** (stałe wyświetlanie menu swipe'ów) w **Settings → Appearance** (ustawienia, wygląd).
 
 - **Previous swipe** (poprzedni swipe) i **Next swipe** (następny swipe) przechodzą po kolejnych swipe'ach.
 - Pole liczbowe przenosi do wybranego swipe'a. Wpisz numer i naciśnij <kbd>Enter</kbd>. Etykieta pola to **Jump to swipe 1-N**.
@@ -98,7 +97,7 @@ Te trzy działania wyglądają podobnie, ale robią co innego.
 
 | Działanie | Wynik |
 | --- | --- |
-| **Regenerate** | Nowy swipe. Oryginał zostaje zachowany. Na ekranie dotykowym aplikacja najpierw pyta "Regenerate this message as a new swipe?". Gdy opcja **Kieruj wariantami i regeneracją tekstem z pola czatu** jest włączona, a pole wiadomości zawiera tekst, przycisk nosi nazwę **Wygeneruj ponownie (z kierowaniem)**. |
+| **Regenerate** | Nowy swipe. Oryginał zostaje zachowany. Na ekranie dotykowym aplikacja najpierw pyta "Regenerate this message as a new swipe?". Gdy opcja **Używaj szkiców do kierowania odpowiedziami** jest włączona, a pole wiadomości zawiera tekst, przycisk nosi nazwę **Wygeneruj ponownie (z kierowaniem)**. |
 | `/continue` | Dalszy tekst w tej samej wiadomości, bez nowego swipe'a. |
 | **Send** (wysłanie) przy pustym polu | Świeża odpowiedź. |
 
@@ -126,7 +125,7 @@ Jeśli ukryjesz wiadomość przed jedną postacią, a wiadomość zawiera szept 
 
 Aby ukryć zakres wiadomości, użyj komend `/hide` i `/unhide`. Zobacz [Lista komend slash](slash-commands.md). Numery wiadomości zaczynają się od 1 przy pierwszej wiadomości.
 
-Gdy w funkcji Advanced Memory włączona jest opcja **Decide who sees new messages** (decydowanie, kto widzi nowe wiadomości), nowe wiadomości w czacie grupowym, w którym postacie odpowiadają po kolei, są automatycznie ukrywane przed nieobecnymi postaciami. Twój własny wybór zawsze ma pierwszeństwo. Zobacz [Decydowanie, kto widzi nowe wiadomości](../agents/advanced-memory.md#deciding-who-sees-new-messages).
+Gdy w funkcji Advanced memory włączona jest opcja **Decide who sees new messages** (decydowanie, kto widzi nowe wiadomości), nowe wiadomości w czacie grupowym, w którym postacie odpowiadają po kolei, są automatycznie ukrywane przed nieobecnymi postaciami. Twój własny wybór zawsze ma pierwszeństwo. Zobacz [Decydowanie, kto widzi nowe wiadomości](../agents/advanced-memory.md#deciding-who-sees-new-messages).
 
 <a id="change-who-said-a-message"></a>
 
@@ -147,7 +146,7 @@ Wiadomość pokazuje nowego autora, a w późniejszych turach jest czytana jako 
 
 ## Przełączniki wyświetlania wiadomości
 
-Znajdują się w **Settings → Advanced → Message Tools** (ustawienia, zaawansowane, narzędzia wiadomości).
+Znajdują się w **Settings → Advanced → Message tools** (ustawienia, zaawansowane, narzędzia wiadomości).
 
 | Przełącznik | Domyślnie | Co pokazuje |
 | --- | --- | --- |

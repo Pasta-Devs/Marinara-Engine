@@ -25,23 +25,23 @@
 1. 使いたいモードのタブをクリックします。
 2. パネル上部の**Add**(追加、**+**ボタン)をタップします。
 
-Marinaraがチャットを作成して開きます。その横に、**Chat Settings**(チャット設定)と設定ウィザードが開きます。チャットの名前は最初、**New Conversation**、**New Roleplay**、**New Game**のいずれかになります。ConversationまたはRoleplay用に、星を付けたデフォルトの設定プロファイルを保存してある場合は、Marinaraがそれを新しいチャットに適用します。[設定プロファイル](settings-profiles.md)を参照してください。
+Marinaraがチャットを作成して開き、設定ウィザードも表示します。ConversationとRoleplayでは、ウィザードを終えると**Chat settings**(チャット設定)が開きます。チャットの名前は最初、**New Conversation**、**New Roleplay**、**New Game**のいずれかになります。ConversationまたはRoleplay用に、星を付けたデフォルトの設定プロファイルを保存してある場合は、Marinaraがそれを新しいチャットに適用します。[設定プロファイル](settings-profiles.md)を参照してください。
 
 うまくいかなかった場合: アカウントが保存されていないと、チャットの代わりに**Add account**(アカウントの追加)ウィンドウが開きます。サービスを選び、**Connect**(接続)をクリックしてから、モデルを選びます。手順の詳細は[AIプロバイダーへの接続](../connections/connecting-to-a-provider.md)を参照してください。
 
 ## チャットのインポート
 
-パネル上部の**Import / Export**(インポート/エクスポート)は、**Import / Export Chats**(チャットのインポート/エクスポート)ウィンドウを開きます。SillyTavernやMarinaraの`.jsonl`チャット、またはそれらをまとめた`.zip`をインポートし、チャットを1つの`.zip`としてエクスポートできます。[新しいチャットとしてインポートする](export-import.md#import-a-chat-as-a-new-chat)と[複数のチャットをまとめてエクスポートする](export-import.md#export-several-chats-at-once)を参照してください。
+パネル上部の**Import / Export**(インポート/エクスポート)は、**Import / Export chats**(チャットのインポート/エクスポート)ウィンドウを開きます。SillyTavernやMarinaraの`.jsonl`チャット、またはそれらをまとめた`.zip`をインポートし、チャットを1つの`.zip`としてエクスポートできます。[新しいチャットとしてインポートする](export-import.md#import-a-chat-as-a-new-chat)と[複数のチャットをまとめてエクスポートする](export-import.md#export-several-chats-at-once)を参照してください。
 
 ## チャットの名前の変更
 
 チャット名は自分のためだけのもので、モデルには送られません。
 
-1. チャットを開き、**Chat Settings**を開きます。
-2. **Chat Name**(チャット名)で、現在の名前をクリックします。
+1. チャットを開き、**Chat settings**を開きます。
+2. **Chat name**(チャット名)で、現在の名前をクリックします。
 3. 新しい名前を入力し、<kbd>Enter</kbd>を押すか、チェックマークをクリックします。
 
-パネルの開き方は[Chat Settings](chat-settings.md)を参照してください。
+パネルの開き方は[Chat settings](chat-settings.md)を参照してください。
 
 <a id="delete-a-chat"></a>
 
@@ -52,16 +52,14 @@ Marinaraがチャットを作成して開きます。その横に、**Chat Setti
 
 削除は取り消せません。そのチャットで書かれている途中の返信も停止します。
 
-チャットに複数の分岐がある場合、ダイアログに分岐の数と、**Delete This Branch Only**(この分岐のみ削除)または**Delete All N branches**(N個の分岐をすべて削除)が表示されます。チャットを削除せずに分岐を管理するには、[分岐の削除](branches.md#delete-a-branch)を参照してください。
-
-これらのダイアログは、アプリ全体の設定**Confirm before deleting**(削除前に確認する)で制御されます。デフォルトはオンです。**Settings → General**(設定 → 一般)にあります。
+チャットに複数の分岐がある場合、ダイアログに分岐の数と、**Delete this branch only**(この分岐のみ削除)または**Delete all N Branches**(N個の分岐をすべて削除)が表示されます。チャットを削除せずに分岐を管理するには、[分岐の削除](branches.md#delete-a-branch)を参照してください。
 
 ## チャットのフォルダー
 
 フォルダーを使うと、1つのモードタブの中でチャットをまとめられます。
 
-1. チャットが1つ以上あるタブを開きます。**New Folder**(新しいフォルダー)は、そのときだけタブの下に表示されます。
-2. **New Folder**をクリックします。フォルダーの名前は**unnamed**になります(続けて作ると**unnamed 2**、**unnamed 3**になります)。
+1. チャットが1つ以上あるタブを開きます。**New folder**(新しいフォルダー)は、そのときだけタブの下に表示されます。
+2. **New folder**をクリックし、**New folder**(新しいフォルダー)ダイアログに名前を入力して、**Create**(作成)をクリックします。
 
 | 目的 | 操作 |
 | --- | --- |
@@ -115,7 +113,7 @@ Marinaraがチャットを作成して開きます。その横に、**Chat Setti
 2. 選びたいチャットをそれぞれクリックします。行はチャットを開く代わりに、チェックボックスを表示します。
 3. 下部のバーを使います。バーには選択中のチャットの件数が表示されます。
 
-**Export**(エクスポート)は、選んだチャットを`.jsonl`ファイル入りの1つの`.zip`としてダウンロードします([複数のチャットをまとめてエクスポートする](export-import.md#export-several-chats-at-once)を参照してください)。**Delete**(削除)は、**Delete Chats**(チャットを削除)ダイアログで確認してから削除します。**Move**(移動)は、選んだフォルダーへ移します。選択モードを終えるには、バーの**Done**(完了)をクリックするか、**More actions → Cancel selection**(その他の操作 → 選択をキャンセル)を選んでください。タブを切り替えても選択は解除されます。
+**Export**(エクスポート)は、選んだチャットを`.jsonl`ファイル入りの1つの`.zip`としてダウンロードします([複数のチャットをまとめてエクスポートする](export-import.md#export-several-chats-at-once)を参照してください)。**Delete**(削除)は、**Delete chats**(チャットを削除)ダイアログで確認してから削除します。**Move**(移動)は、選んだフォルダーへ移します。選択モードを終えるには、バーの**Done**(完了)をクリックするか、**More actions → Cancel selection**(その他の操作 → 選択をキャンセル)を選んでください。タブを切り替えても選択は解除されます。
 
 <a id="applying-a-profile-to-several-chats"></a>
 
@@ -133,7 +131,7 @@ ConversationとRoleplayのタブでは、**Profile**(プロファイル)で、�
 
 ## ホーム画面のRecent chats
 
-ホーム画面には、最近のチャットが並ぶ**Recent Chats**(最近のチャット)ウィジェットがあります。各チャットには、名前、モードのバッジ、最後のメッセージが表示されます。チャットをクリックすると開きます。チャットが1つもないときは、**Your chats will show here**と表示されます。[ホームのウィジェット](../home/welcome.md#home-widgets)を参照してください。
+ホーム画面には、最近のチャットが並ぶ**Recent chats**(最近のチャット)ウィジェットがあります。各チャットには、名前、モードのバッジ、最後のメッセージが表示されます。チャットをクリックすると開きます。チャットが1つもないときは、**Your chats will show here**と表示されます。[ホームのウィジェット](../home/welcome.md#home-widgets)を参照してください。
 
 ## 関連ガイド
 

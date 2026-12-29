@@ -1,6 +1,6 @@
-# Game Mode: dados e testes de perícia
+# Game mode: dados e testes de perícia
 
-Use o botão de dados para rolar dados para o Game Master (GM, o mestre do jogo) no Game Mode. Este guia também mostra como o GM conduz um teste de perícia contra uma Difficulty Class (DC, classe de dificuldade), o número que uma rolagem precisa alcançar ou superar.
+Use o botão de dados para rolar dados para o Game Master (GM, o mestre do jogo) no Game mode. Este guia também mostra como o GM conduz um teste de perícia contra uma Difficulty Class (DC, classe de dificuldade), o número que uma rolagem precisa alcançar ou superar.
 
 ## Rolar os dados
 
@@ -134,7 +134,7 @@ Em uma partida com um conjunto de regras, como 5e (SRD 5.1), os testes usam os d
 
 ### Como um turno com dados é narrado
 
-Quando o GM pede um teste no texto, Marinara resolve os dados e tem três formas de concluir o desfecho. As três ficam em **Chat Settings → Function Calling** (configurações do chat → chamada de funções).
+Quando o GM pede um teste no texto, Marinara resolve os dados e tem três formas de concluir o desfecho. As três ficam em **Chat settings → Function calling** (configurações do chat → chamada de funções).
 
 | Configuração | Padrão | O que acontece |
 | --- | --- | --- |
@@ -162,7 +162,7 @@ Se o GM não escrever o teste em nenhuma dessas formas, Marinara o trata como a 
 
 - **Narrate dice outcomes immediately** não é usado enquanto esta opção está ativada. Continua visível, mas desativado, e o valor salvo dele é mantido para quando você desativar esta opção.
 - Os turnos existentes não mudam. A opção só afeta os turnos gerados depois que você a ativar.
-- Um turno ainda pode custar mais de uma solicitação em dois casos: **Enable Tool Use** está ativado e a ferramenta de dados está na sua lista de ferramentas (uma chamada de ferramenta custa uma rodada extra completa), ou um **Game tool provider** diferente de **Same as narrator** está definido (ele sempre faz uma solicitação de planejamento).
+- Um turno ainda pode custar mais de uma solicitação em dois casos: **Enable tool use** está ativado e a ferramenta de dados está na sua lista de ferramentas (uma chamada de ferramenta custa uma rodada extra completa), ou um **Game tool provider** diferente de **Same as narrator** está definido (ele sempre faz uma solicitação de planejamento).
 - Quando algo não pode ser rolado, um aviso curto substitui o número, nunca um valor inventado. **Logs** diz o que ficou de fora.
 - Enquanto o turno é escrito, os marcadores e os blocos de ramificação ficam fora do texto em streaming, então você nunca vê um número mudar.
 
@@ -204,7 +204,7 @@ O que Marinara impõe sem depender da cooperação do GM:
 
 ## Guias relacionados
 
-- [Game Mode: jogar com um conjunto de regras](rulesets.md)
-- [Game Mode: combate](combat.md)
-- [Game Mode: primeiros passos](getting-started.md)
-- [Game Mode: equipe e NPCs](party-and-npcs.md)
+- [Game mode: jogar com um conjunto de regras](rulesets.md)
+- [Game mode: combate](combat.md)
+- [Game mode: primeiros passos](getting-started.md)
+- [Game mode: equipe e NPCs](party-and-npcs.md)

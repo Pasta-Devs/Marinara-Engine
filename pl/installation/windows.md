@@ -117,7 +117,7 @@ Instalator, jego skrót i `start.bat` pozwalają innym urządzeniom w twojej sie
 
 ## Aktualizacja aplikacji Marinara
 
-Przy każdym uruchomieniu aplikacji Marinara ze skrótu albo przez `start.bat` program uruchamiający sprawdza dostępność aktualizacji, instaluje je, przebudowuje aplikację i ją uruchamia. Czaty, postacie i ustawienia zostają na miejscu. Jeśli w kodzie są twoje własne zmiany, program uruchamiający odkłada je na bok i po aktualizacji przywraca na miejsce. Jeśli to się nie uda, zostawia obecną wersję i wypisuje informację. Przycisk **Apply Update** (wgranie aktualizacji) w aplikacji, pomijanie aktualizacji i polecenia ręczne opisuje przewodnik [Aktualizacja aplikacji Marinara Engine](../UPGRADING.md#windows).
+Przy każdym uruchomieniu aplikacji Marinara ze skrótu albo przez `start.bat` program uruchamiający sprawdza dostępność aktualizacji, instaluje je, przebudowuje aplikację i ją uruchamia. Czaty, postacie i ustawienia zostają na miejscu. Jeśli w kodzie są twoje własne zmiany, program uruchamiający odkłada je na bok i po aktualizacji przywraca na miejsce. Jeśli to się nie uda, zostawia obecną wersję i wypisuje informację. Przycisk **Apply update** (wgranie aktualizacji) w aplikacji, pomijanie aktualizacji i polecenia ręczne opisuje przewodnik [Aktualizacja aplikacji Marinara Engine](../UPGRADING.md#windows).
 
 ## Gdzie są dane i jak odinstalować aplikację
 

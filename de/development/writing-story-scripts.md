@@ -1,4 +1,4 @@
-# Story-Skripte für Game Mode schreiben
+# Story-Skripte für Game mode schreiben
 
 > **Hinweis:** Story-Skripte gehören zu Overworld-Spielen, die noch nicht veröffentlicht sind. Dies ist eine Entwicklerseite, die weder in den Docs der App noch für Professor Mari verfügbar ist. Siehe [Overworld-Spiele (unveröffentlicht)](overworld-games.md).
 
@@ -140,7 +140,7 @@ Pro Zug werden dem Game Master höchstens 12 Einträge mitgeteilt. Zuerst kommen
 ]
 ```
 
-Ein Skript enthält bis zu 600 Einträge. Pro Zug werden höchstens 12 in der Reihenfolge des Skripts mitgeteilt; setz die wichtigsten deshalb nach vorn.
+Ein Skript enthält bis zu 600 Einträge. Die Einträge jeder Person werden in der Reihenfolge des Skripts ausgewählt; setz die wichtigsten deshalb nach vorn.
 
 ### Ereignisse
 
@@ -167,7 +167,7 @@ Ein Ereignis geschieht einmal, es sei denn, es hat `"repeat": true` (was `start`
 | `arrive` | Solange die Gruppe in `place` (einer Orts-ID) oder einem Ort darin ist und dorthin gelangt ist, indem sie dort begonnen hat, über einen Weg auf der Oberwelt, über einen Besuch in der Stadt oder über einen Ort, den der Game Master nennt. Mit `repeat` erneut jedes Mal, wenn sie von anderswo zurückkehrt. |
 | `meet` | Sobald eine Antwort `person` (eine Personen-ID wie `p11-3` oder `p11-e1` für eine von Hand hinzugefügte Person) mit vollem Namen genannt hat. Mit `repeat` erneut bei jeder Antwort, die die Person nennt. Nach Namen werden nur die Antworten dieser Sitzung durchsucht. |
 | `deed` | Sobald die Welt eine Tat der Gruppe aufgezeichnet hat, von der Art `deed` und, falls angegeben, an `place`. Mit `repeat` erneut bei jeder Antwort, die eine solche Tat aufzeichnet. |
-| `fight` | Wenn ein Kampf mit `outcome` endet: `victory`, `defeat` oder `flee`. Mit `fight` (einem der Kämpfe des Skripts) nur, wenn genau dieser Kampf so endet. Es muss der Kampf sein, den die letzte Antwort des Game Master begonnen hat, entweder durch die `fight`-Aktion der Story oder indem der Game Master ein `gm`-Ereignis ausgelöst hat. |
+| `fight` | Wenn ein Kampf mit `outcome` endet: `victory`, `defeat` oder `flee`. Mit `fight` (einem der Kämpfe des Skripts) nur, wenn genau dieser Kampf so endet. Es muss der Kampf sein, den die letzte Antwort des Game Master begonnen hat, entweder durch die `fight`-Aktion der Story oder indem der Game Master ein `gm`-Ereignis ausgelöst hat. Ein **Narrated**-Kampf meldet kein Ergebnis und löst daher keinen aus. |
 | `leave` | Wenn die Gruppe `place` (eine Orts-ID) und alle Orte darin verlässt: durch einen Weg, einen Besuch, einen vom Game Master genannten Ort oder das `move` der Story, in der letzten Antwort oder diesem Zug. Mit `repeat` erneut jedes Mal, wenn sie den Ort verlässt. |
 | `broke` | Wenn ein Kampf das Requisit namens `prop` zerstört hat; Groß-/Kleinschreibung spielt beim Vergleich keine Rolle. Nur ein Requisit, das auf eines der Schlachtfelder der Welt gemalt wurde, kann genannt werden. |
 | `flags` | Wenn seine Bedingungen erfüllt sind. Mit `repeat` erneut jedes Mal, wenn sie erfüllt werden, nachdem sie es nicht waren. |
@@ -192,7 +192,7 @@ Ein wiederholbares `meet`-Ereignis, dessen eigene Szene diese Person nennt, oder
 | `{ "show": "<flag>" }` | Zeigt ein verborgenes Quest-Ziel im Journal an. |
 | `{ "world": { "deed": "<kind>", "group": "...", "with": "...", "place": "<place id>", "who": "..." } }` | Zeichnet eine Tat in der Welt auf. Sie wird genauso behandelt wie eine Tat, die der Game Master aufzeichnet. |
 | `{ "give": { "item": "<catalog/entry or a name>", "count": 1, "who": "...", "summary": "..." } }` | Vergibt einen Gegenstand: einen Regelsatzgegenstand des Spiels über seine ID oder jeden anderen über seinen Namen (mit einer Beschreibung in `summary`), in die Tasche des Spielers oder zu dem in `who` genannten Gruppenmitglied. Er wird wie ein vom Game Master vergebener Gegenstand aufgenommen, also nach den Regeln des Inventars. Eine ID, die der Regelsatz des Spiels nicht anbietet, wird abgelehnt, mit Begründung in der Antwort. |
-| `{ "fight": "<fight id>" }` | Beginnt einen der Kämpfe des Skripts. Der Game Master wird gebeten, ihn einzuleiten; der folgende Kampf hat die Gegner der Story. |
+| `{ "fight": "<fight id>" }` | Beginnt einen der Kämpfe des Skripts. Der Game Master wird gebeten, ihn einzuleiten; der folgende Kampf hat die Gegner der Story. In einem Spiel mit **Narrated**-Kämpfen erzählt der Game Master den Kampf mit diesen Gegnern in der Geschichte. |
 | `{ "move": "<place id>" }` | Versetzt die Gruppe an einen Ort der Welt, als wäre sie dorthin gelaufen; ein dadurch ausgelöstes `arrive`-Ereignis geschieht im selben Zug. |
 | `{ "ending": "<ending id>" }` | Beendet das Spiel mit einem der Enden des Skripts: Seine Szene wird abgespielt, der Game Master schließt mit seinem Epilog, und der Spieler sieht das Ende und erhält das Angebot, die Sitzung zu beenden. Danach geschieht nichts mehr in der Story. |
 | `{ "music": "<track id>" }` oder `{ "music": null }` | Spielt einen Titel der Experience anstelle der Ortsmusik ab, bis ein anderer Titel angefordert wird oder `null` wieder die Ortsmusik übernimmt. Der Titel muss zu `music` des Kartenpakets gehören. |

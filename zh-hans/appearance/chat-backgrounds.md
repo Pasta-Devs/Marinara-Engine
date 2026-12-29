@@ -2,7 +2,7 @@
 
 背景库里放的是你自己上传、再手动挑选的图片，显示在聊天内容后面。想让 **Background**(背景) 智能体每回合替你挑一张背景，见 [Roleplay 背景](../roleplay/backgrounds.md)。想用 Gallery(图库) 生成 AI 背景，见[场景背景与 Gallery](../media/scene-backgrounds.md)。
 
-聊天背景在所有聊天模式里都会显示。在 Conversation(对话模式) 聊天里，**Conversation Theme**(Conversation 主题) 的渐变会叠在图片上方，**Conversation background image opacity**(Conversation 背景图片不透明度) 决定图片显示得有多明显。见[外观设置](appearance-settings.md)。
+聊天背景在所有聊天模式里都会显示。在 Conversation(对话模式) 聊天里，前往 **Settings → Appearance → Conversation presentation**，用 **Conversation gradient**(Conversation 渐变) 给图片染色，用 **Conversation background image opacity**(Conversation 背景图片不透明度) 决定图片显示得有多明显。见[外观设置](appearance-settings.md)。
 
 <a id="where-to-find-backgrounds"></a>
 <a id="pick-a-background-for-the-current-chat"></a>
@@ -17,7 +17,7 @@
 
 要恢复默认背景，点击预览上的 **Reset to default**(重置为默认值)，或再次点击已选中的缩略图。想用自己的图片，先导入它（见[导入背景](#import-a-background)）。
 
-**Backgrounds**(背景) 分区还有 **Background Blur**(背景模糊) 滑块和 **Chat List Backgrounds**(聊天列表背景) 控件（见[外观设置](appearance-settings.md#backgrounds)）。
+**Backgrounds**(背景) 分区还有 **Background blur**(背景模糊) 滑块和 **Chat list backgrounds**(聊天列表背景) 控件（见[外观设置](appearance-settings.md#backgrounds)）。
 
 ## 背景库
 
@@ -28,13 +28,13 @@
 | **My upload**(我的上传) | 你上传的图片。可以改名、打标签和删除。 |
 | **Game asset**(游戏素材) | 内置的美术素材。它是只读的：不能改名、打标签或删除。 |
 
-**Filter by source**(按来源筛选) 按钮，也就是 **All sources**(所有来源)、**My uploads**(我的上传) 和 **Game assets**(游戏素材)，会显示各自包含多少张图片。
+**Filter by source**(按来源筛选) 按钮，也就是 **All sources**(所有来源)、**My uploads**(我的上传)、**Game assets**(游戏素材) 和 **Characters**(角色：角色和用户角色图库里的背景)，会显示各自包含多少张图片。
 
 <a id="import-a-background"></a>
 
 ### 导入背景
 
-1. 在 **Background Library** 窗口里，找到搜索框旁边的 **Import Backgrounds**(导入背景)。
+1. 在 **Background library** 窗口里，找到搜索框旁边的 **Import backgrounds**(导入背景)。
 2. 点按或点击它，然后选择图片文件。可以一次选多个。在电脑上也可以把文件拖放到它上面。
 3. 等待完成。处理期间它会显示 **Importing…**。
 
@@ -47,7 +47,7 @@
 - **Search backgrounds**(搜索背景) 按名称、标签或来源筛选。计数那一行会显示有多少张匹配，例如“3 of 20 backgrounds”。点击输入框里的 X 即可清空。
 - **Sort backgrounds**(背景排序) 提供 **Manual order**(手动排序)、**A-Z**、**Z-A**、**Newest** 和 **Oldest**。选 **Manual order** 时，可以拖动来调整顺序，也可以在获得焦点的图片上按 <kbd>Alt</kbd>+<kbd>Up</kbd> 或 <kbd>Alt</kbd>+<kbd>Down</kbd>。
 - 文件夹小标签 **All folders**(所有文件夹)、**Favorites**(收藏) 和 **Unfiled**(未归类)，加上每个文件夹各自的小标签，用来按文件夹筛选。
-- 在标签下，**All**(全部) 会清除标签筛选。展开 **Tags**(标签)，选一个或多个标签。图片只要带有任意一个选中的标签，就算匹配。
+- 在标签下，**All**(全部) 会清除标签筛选。展开 **Tags**(标签)，选一个或多个标签。默认的 **All (AND)**(全部) 要求图片带有所有选中的标签。选 **Any (OR)**(任意) 时，带有其中一个就算匹配。
 
 点击图片上的星形，就能把它加入收藏。这不会改变默认背景。
 
@@ -55,7 +55,7 @@
 
 文件夹只改变背景库的组织方式，不会移动或隐藏图片文件。
 
-1. 点击 **New Folder**(新建文件夹)，输入名称，再点击 **Add**(添加)。
+1. 点击 **New folder**(新建文件夹)，输入名称，再点击 **Add**(添加)。
 2. 点按图片上的 **Move to folder**(移至文件夹) 按钮，选择文件夹。也可以把图片拖到某个文件夹小标签上。在手机或平板上，长按图片，然后拖动。
 3. 想把图片移回来，就把它拖到 **Unfiled** 上。
 4. 选中某个文件夹小标签，就会显示铅笔（**Rename folder**(重命名文件夹)）和垃圾桶（**Delete folder**(删除文件夹)）按钮。
@@ -99,16 +99,16 @@
 
 默认 Roleplay 背景是每个新建 Roleplay 聊天一开始使用的图片。
 
-1. 在 **Background Library** 窗口里找到这张图片。
+1. 在 **Background library** 窗口里找到这张图片。
 2. 点击它的图钉图标（**Set as default for new Roleplay chats**(设为新建 Roleplay 聊天的默认背景)）。
 
 缩略图上会显示 **Default**(默认) 标签。想撤销，就再点一次这张图上的图钉，或者点击网格上方的 **Reset Roleplay default**(重置 Roleplay 默认背景)。只有当你的默认背景不是内置那张时，这个按钮才会出现。
 
-## Background Blur
+## Background blur
 
-**Background Blur** 会把聊天后面的背景模糊化，让文字更容易读。它对所有聊天模式的背景都生效。
+**Background blur** 会把聊天后面的背景模糊化，让文字更容易读。它对所有聊天模式的背景都生效。
 
-1. 在 **Backgrounds** 区块找到 **Background Blur** 滑块。
+1. 在 **Backgrounds** 区块找到 **Background blur** 滑块。
 2. 在 0 到 24 之间拖动，数值越大越模糊。
 
 设为 0 时显示 **Off**，背景保持清晰。默认值是 0。
@@ -117,9 +117,9 @@
 
 | 设置 | 保存方式 |
 | --- | --- |
-| 某个聊天的 **Chat Background** | 随该聊天保存在服务器上。在任何设备上打开这个聊天，都能看到它。 |
+| 你为聊天选择的背景图片 | 随该聊天保存在服务器上。在任何设备上打开这个聊天，都能看到它。 |
 | 文件夹和归属关系 | 保存在服务器上，与背景库放在一起。 |
-| 默认 Roleplay 背景和 **Background Blur** | 随应用设置保存，会同步到使用同一服务器的其他浏览器和设备。 |
+| 默认 Roleplay 背景和 **Background blur** | 随应用设置保存，会同步到使用同一服务器的其他浏览器和设备。 |
 
 完整的同步规则见[设置如何跨设备同步](../settings/settings-overview.md#how-settings-sync-across-devices)。
 

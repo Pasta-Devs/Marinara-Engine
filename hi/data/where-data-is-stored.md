@@ -36,16 +36,16 @@ Marinara आपके अपने कंप्यूटर पर चलता 
 | `gallery` | गैलरी की इमेज |
 | `fonts` | आपके जोड़े हुए कस्टम फ़ॉन्ट |
 | `knowledge-sources` | नॉलेज एजेंट के लिए आपकी अपलोड की हुई फ़ाइलें |
-| `game-assets` | Game Mode के असेट |
-| `game-scene-videos` | Game Mode के सीन के वीडियो |
-| `conversation-call-character-videos` | Conversation कॉल के लिए कैरेक्टर के वीडियो |
+| `game-assets` | Game mode के असेट |
+| `game-scene-videos` | Game mode के सीन के वीडियो |
+| `package-data` | इंस्टॉल किए गए एजेंट की फ़ाइलें, हर एजेंट का अलग फ़ोल्डर, जैसे कॉल के क्लिप और साउंड और लंबी अवधि की मेमोरी |
 | `custom-emojis` | कस्टम इमोजी की इमेज |
 | `custom-stickers` | कस्टम स्टिकर की इमेज |
 | `notification-sounds` | आपकी अपनी नोटिफ़िकेशन आवाज़ |
-| `long-term-memory` | लंबी अवधि की मेमोरी वाले एजेंट का डेटा |
+| `conversation-call-character-videos`, `long-term-memory` | इन एजेंट के पुराने वर्शन के कॉल क्लिप और लंबी अवधि की मेमोरी |
 | `lorebooks/images`, `prompts/images`, `agents/images`, `connections/images` | लोरबुक, प्रीसेट, एजेंट और अकाउंट से जुड़ी इमेज |
 
-डेटा फ़ोल्डर में `backups/` ([ऑटोमैटिक बैकअप](backup-and-restore.md#automatic-backups)), एन्क्रिप्शन की फ़ाइल और **Agent Organizer** से इंस्टॉल किए गए एजेंट वाला `capability-packages/` भी रहते हैं (देखें [एजेंट रिपॉज़िटरी और बाहरी एक्सटेंशन](../agents/agent-repositories.md#how-installed-agent-packages-are-kept))। लॉगिन और साइन इन किए हुए ब्राउज़र `.remote-login.json` और `.remote-sessions.json` में रहते हैं, और एडमिन सीक्रेट का फ़िंगरप्रिंट `.admin-secret.json` में रहता है। **Download Backup** में टेबल का हर फ़ोल्डर, `storage` फ़ोल्डर और कुंजी फ़ाइल शामिल रहती है। डेवलपर [फ़ाइल-नेटिव स्टोरेज](../development/file-storage.md) पढ़ सकते हैं।
+डेटा फ़ोल्डर में `backups/` ([ऑटोमैटिक बैकअप](backup-and-restore.md#automatic-backups)), एन्क्रिप्शन की फ़ाइल और **Agent organizer** से इंस्टॉल किए गए एजेंट वाला `capability-packages/` भी रहते हैं (देखें [एजेंट रिपॉज़िटरी और बाहरी एक्सटेंशन](../agents/agent-repositories.md#how-installed-agent-packages-are-kept))। लॉगिन और साइन इन किए हुए ब्राउज़र `.remote-login.json` और `.remote-sessions.json` में रहते हैं, और एडमिन सीक्रेट का फ़िंगरप्रिंट `.admin-secret.json` में रहता है। **Download backup** में टेबल का हर फ़ोल्डर, `storage` फ़ोल्डर और कुंजी फ़ाइल शामिल रहती है। डेवलपर [फ़ाइल-नेटिव स्टोरेज](../development/file-storage.md) पढ़ सकते हैं।
 
 <a id="keep-the-encryption-key-file"></a>
 
@@ -63,7 +63,7 @@ iPhone और iPad के ऐप में कुंजी डिवाइस �
 
 ## Android से अपना डेटा कॉपी करना
 
-Android पर डेटा फ़ोल्डर ऐप के स्टोरेज में होता है, जहाँ root एक्सेस के बिना नहीं पहुँचा जा सकता, इसलिए आप उसे कॉपी नहीं कर सकते। यह बात Android ऐप और Termux, दोनों पर लागू है। **Settings → Data → Backup & Restore → Download Backup** (सेटिंग्स → डेटा → बैकअप और रिस्टोर → बैकअप डाउनलोड) इस्तेमाल करें। `.zip` में `.encryption-key` फ़ाइल भी रहती है, अगर वह मौजूद हो। [Marinara का बैकअप और रिस्टोर](backup-and-restore.md) देखें।
+Android पर डेटा फ़ोल्डर ऐप के स्टोरेज में होता है, जहाँ root एक्सेस के बिना नहीं पहुँचा जा सकता, इसलिए आप उसे कॉपी नहीं कर सकते। यह बात Android ऐप और Termux, दोनों पर लागू है। **Settings → Data → Backup & restore → Download backup** (सेटिंग्स → डेटा → बैकअप और रिस्टोर → बैकअप डाउनलोड) इस्तेमाल करें। `.zip` में `.encryption-key` फ़ाइल भी रहती है, अगर वह मौजूद हो। [Marinara का बैकअप और रिस्टोर](backup-and-restore.md) देखें।
 
 ऑटोमैटिक बैकअप उसी ऐप स्टोरेज में सेव होते हैं। ऐप अनइंस्टॉल या रीसेट करने पर वे लाइव डेटा के साथ हट सकते हैं, इसलिए एक कॉपी कहीं और रखें।
 

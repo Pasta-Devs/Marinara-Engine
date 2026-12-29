@@ -19,11 +19,11 @@ Utilise ces codes pour planifier un déplacement, étiqueter une issue ou ajoute
 | `SERVER-SHARED` | Fondations propres au serveur : stockage, base de données, LLM, prompt, lorebook, import et intégrations | `packages/server/src/services`, `db`, `utils`, `lib` |
 | `MODE-CONVERSATION` | Interface et comportement serveur réservés à Conversation | composants de conversation, `/api/conversation`, services de conversation |
 | `MODE-ROLEPLAY` | Interface Roleplay, scènes, sprites, helpers de rencontre | composants de chat roleplay, `/api/scene`, `/api/encounter`, `/api/sprites` |
-| `MODE-GAME` | Interface de Game Mode, prompts du GM, dés, équipe, carte, combat, assets, sessions | `components/game`, `/api/game`, services de jeu |
+| `MODE-GAME` | Interface de Game mode, prompts du GM, dés, équipe, carte, combat, assets, sessions | `components/game`, `/api/game`, services de jeu |
 | `FEATURE-AGENTS` | Définitions d'agents, exécution, état de débogage, routage des connaissances | composants d'agent, store d'agents, routes et services d'agents |
 | `FEATURE-ASSETS` | Arrière-plans, avatars, galerie, images générées, sprites, assets de jeu | routes d'assets, stockage de la galerie, services d'image |
 | `FEATURE-SIDECAR` | Exécution des modèles locaux, analyse de scène, téléchargements, pilotage des processus | store sidecar, `/api/sidecar`, services sidecar |
-| `FEATURE-TTS` | Configuration Text to Speech (TTS), routage des voix, clés de cache, lecture audio | réglages, hooks, routes et services TTS |
+| `FEATURE-TTS` | Configuration Text to speech (TTS), routage des voix, clés de cache, lecture audio | réglages, hooks, routes et services TTS |
 | `FEATURE-IMPORT` | Importeurs SillyTavern et Marinara, helpers de migration | routes et services d'import |
 | `TEST` | Régressions suivies et couverture smoke navigateur, plus des tests de preuve temporaires si besoin | `scripts/regressions`, `e2e`, et fichiers temporaires `packages/server/src/**/__tests__/` supprimés après usage |
 
@@ -41,7 +41,7 @@ Contenu actuel :
 - `schemas` : schémas Zod des entités persistées et partagées.
 - `constants` : fournisseurs, valeurs par défaut, modes de chat, listes de modèles, prompts d'agents.
 - `utils` : helpers purs, comme l'expansion des macros, l'encapsulation XML et le scoring musical.
-- `features` : manifestes et registre d'agents, définitions d'appels de fonction, packages de dossiers, le contrat et le registre du moteur de jeux au tour par tour (les jeux proviennent de packages facultatifs), ensembles de règles du Game Mode et leur combat (`rulesets`, `ruleset-combat`, `tactical-combat` et les fichiers `combat-*`), et le générateur de mondes avec ses fichiers de partage (kits d'univers, mondes, packs de tuiles, de plateaux et de créatures) dans `world`. Les fichiers `marinara-*.ts` (`ai`, `bestiary`, `bestiary-threat`, `classes`, `combat`, `items`, `loot`, `party`) contiennent les données et les calculs de Classic Marinara, l'ensemble de règles propre au moteur.
+- `features` : manifestes et registre d'agents, définitions d'appels de fonction, packages de dossiers, le contrat et le registre du moteur de jeux au tour par tour (les jeux proviennent de packages facultatifs), ensembles de règles du Game mode et leur combat (`rulesets`, `ruleset-combat`, `tactical-combat` et les fichiers `combat-*`), et le générateur de mondes avec ses fichiers de partage (kits d'univers, mondes, packs de tuiles, de plateaux et de créatures) dans `world`. Les fichiers `marinara-*.ts` (`ai`, `bestiary`, `bestiary-threat`, `classes`, `combat`, `items`, `loot`, `party`) contiennent les données et les calculs de Classic Marinara, l'ensemble de règles propre au moteur.
 
 Règles :
 
@@ -59,20 +59,20 @@ Structure actuelle de premier niveau :
 - `components/layout` : coquille de l'application, barres latérales, barre supérieure, rendu des fenêtres.
 - `components/ui` : primitives d'interface réutilisables.
 - `components/chat` : mélange d'interface de chat commune, Conversation, Roleplay, scène, sprite et rencontre.
-- `components/game` : surface et panneaux de Game Mode.
+- `components/game` : surface et panneaux de Game mode.
 - `components/panels`, `components/modals`, éditeurs d'entités : réglages et gestion des ressources.
 - `features` : modules de fonctionnalités extraits, aujourd'hui les sections de chat-settings, des morceaux du panneau de trackers, le multijoueur, ainsi que le contrat, la configuration, la scène et les moteurs de rendu des agents d'avatars (`features/avatars`).
 - `hooks` : hooks React Query et hooks d'exécution pour la plupart des fonctionnalités de l'API.
-- `lib` : helpers navigateur et client. Les helpers communs y côtoient pour l'instant des helpers propres à Game Mode.
-- `stores` : stores Zustand pour l'interface, l'exécution du chat, les agents, l'état du jeu, Game Mode, les assets, le sidecar, la traduction, la galerie, les rencontres, les écrans de combat et de fiches Roleplay, et les jeux de Conversation.
+- `lib` : helpers navigateur et client. Les helpers communs y côtoient pour l'instant des helpers propres à Game mode.
+- `stores` : stores Zustand pour l'interface, l'exécution du chat, les agents, l'état du jeu, Game mode, les assets, le sidecar, la traduction, la galerie, les rencontres, les écrans de combat et de fiches Roleplay, et les jeux de Conversation.
 - `styles` : feuille de style globale et CSS propre aux thèmes.
 
 Recoupements notables aujourd'hui :
 
-- `components/game` importe `components/chat` pour réutiliser des éléments visuels comme les effets météo, la superposition de l'image épinglée, la barre d'outils du chat et ses fenêtres de commande. La galerie se trouve dans les réglages du chat (`features/chat-settings/ChatGalleryPanel.tsx`). Le Game Mode lui transmet ses images via `hooks/use-chat-gallery-actions.ts`.
+- `components/game` importe `components/chat` pour réutiliser des éléments visuels comme les effets météo, la superposition de l'image épinglée, la barre d'outils du chat et ses fenêtres de commande. La galerie se trouve dans les réglages du chat (`features/chat-settings/ChatGalleryPanel.tsx`). Le Game mode lui transmet ses images via `hooks/use-chat-gallery-actions.ts`.
 - `components/chat` importe l'état du jeu et l'état des rencontres pour des fonctionnalités Roleplay.
-- `hooks/use-generate.ts` touche à l'état du chat, à l'état des agents, à l'état du jeu, à l'état de Game Mode, à l'état de traduction et aux réglages d'interface.
-- Les helpers `lib/game-*` sont propres à Game Mode mais vivent à côté des helpers globaux.
+- `hooks/use-generate.ts` touche à l'état du chat, à l'état des agents, à l'état du jeu, à l'état de Game mode, à l'état du sidecar, à l'état du remplissage des trackers et aux réglages d'interface.
+- Les helpers `lib/game-*` sont propres à Game mode mais vivent à côté des helpers globaux.
 
 ### packages/server
 
@@ -80,17 +80,17 @@ API Fastify, stockage natif sur fichiers et intégrations de fournisseurs. Ce pa
 
 Structure actuelle de premier niveau :
 
-- `app.ts`, `index.ts` : fabrique de l'application, amorçage, service des fichiers statiques, hydratation du stockage fichier et seeders.
-- `routes` : de nombreux fichiers de routes. La plupart sont de simples API CRUD. `game.routes.ts` contient les routes d'orchestration de Game Mode, avec les ressources, les packs de plateaux, les packs de créatures, l'inventaire, les systèmes de règles, les packs de tuiles et les mondes répartis dans des fichiers voisins `game-*.routes.ts`. `generate.routes.ts` enregistre les routes de génération, et `services/generation/run-generation.ts` exécute chaque génération. Un dossier `routes/generate/` regroupe les morceaux extraits jusqu'ici du chemin de génération, dont la chaîne de sortie des tokens (`generation-stream-output.ts`), les tours d'appels d'outils (`tool-rounds.ts`), l'analyse des commandes de réponse et le nettoyage du texte, ainsi que l'enregistrement de la réponse (`save-generated-reply.ts`).
+- `app.ts`, `index.ts`, `core-startup.ts` : fabrique de l'application, amorçage, service des fichiers statiques, hydratation du stockage fichier et seeders.
+- `routes` : de nombreux fichiers de routes. La plupart sont de simples API CRUD. `game.routes.ts` contient les routes d'orchestration de Game mode, dont les handlers se trouvent dans `services/game`, avec les ressources, les packs de plateaux, les packs de créatures, l'inventaire, les systèmes de règles, les packs de tuiles et les mondes répartis dans des fichiers voisins `game-*.routes.ts`. `generate.routes.ts` enregistre les routes de génération, et `services/generation/run-generation.ts` exécute chaque génération. Un dossier `routes/generate/` regroupe les morceaux extraits jusqu'ici du chemin de génération, dont la chaîne de sortie des tokens (`generation-stream-output.ts`), les tours d'appels d'outils (`tool-rounds.ts`), l'analyse des commandes de réponse et le nettoyage du texte, ainsi que l'enregistrement de la réponse (`save-generated-reply.ts`).
 - `services/storage` : couche de façade du stockage pour les chats, les personnages, les prompts, les lorebooks, les réglages, les assets, les thèmes et l'état du jeu.
 - `services/llm` : registre des fournisseurs, contrat de base des fournisseurs, fournisseurs compatibles OpenAI, passerelle vers le sidecar local.
-- `services/prompt` : assemblage partagé du prompt pour la génération hors Game Mode.
+- `services/prompt` : assemblage partagé du prompt pour la génération hors Game mode.
 - `services/conversation` : emplois du temps, messages autonomes, awareness, profils de conversation, traitement des commandes de conversation.
 - `services/game` : prompts du GM, dés, combat, machine à états, prompts d'équipe, cartes, météo, temps, sessions, points de contrôle, réputation, assets.
 - `services/sidecar` : gestion des modèles, analyse de scène, post-traitement de scène.
 - `platform/local-models` : exécution locale, avec les téléchargements de modèles, l'installation des environnements d'exécution, les processus des modèles et les threads de travail.
 - `services/agents` : exécution des agents et routage des connaissances.
-- Fondations de fonctionnalités : `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall.ts`, `services/capability-packages` (paquets d'agents facultatifs), `services/multiplayer`, `services/extensions` (Personal Extensions), `services/decision`, `services/spatial-context` (cartes hiérarchiques), `services/knowledge`, `services/backup`, `services/updates`, `services/roleplay`, `services/features` (interrupteurs de fonctionnalités), `services/avatars` (stockage et génération des modèles d'avatars, et classificateur d'émotions des agents d'avatars), `speech-to-text.service.ts` et `discord-webhook.ts`.
+- Fondations de fonctionnalités : `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall.ts`, `services/capability-packages` (paquets d'agents facultatifs), `services/multiplayer`, `services/extensions` (Personal extensions), `services/decision`, `services/spatial-context` (cartes hiérarchiques), `services/knowledge`, `services/backup`, `services/updates`, `services/roleplay`, `services/features` (interrupteurs de fonctionnalités), `services/avatars` (stockage et génération des modèles d'avatars, et classificateur d'émotions des agents d'avatars), `speech-to-text.service.ts` et `discord-webhook.ts`.
 - `bin/mari.ts` : l'outil en ligne de commande `mari` (la seule entrée `bin` du package), qui communique avec un serveur local en cours d'exécution.
 - `assets/` : les données fournies avec le serveur, dont les arrière-plans et ressources de jeu par défaut, les packs de plateaux et les tuiles de la carte du monde, les compétences de Mari, le plugin Claude Code, les fichiers de verrouillage des dépendances d'exécution et le script qui lance les extensions personnelles.
 - `db/schema` : définitions des tables fichier pour les données stockées sous `DATA_DIR/storage`.
@@ -101,8 +101,8 @@ Recoupements notables aujourd'hui :
 
 - Les routes importent directement le stockage, le LLM, le prompt, le lorebook, les services de jeu, le sidecar et les services de fonctionnalités.
 - `services/generation/run-generation.ts` exécute le chemin de génération principal de Conversation et de Roleplay, ainsi que le pipeline des agents, pour `generate.routes.ts`.
-- `game.routes.ts` orchestre Game Mode et va aussi piocher dans le LLM, le sidecar, le lorebook, l'image, le stockage et le comportement du webhook Discord.
-- L'analyse de scène vit dans les services sidecar, mais Game Mode peut l'exécuter soit via le sidecar, soit via une connexion LLM sélectionnée.
+- `services/game` orchestre Game mode et va aussi piocher dans le LLM, le sidecar, le lorebook, l'image, le stockage et le comportement du webhook Discord.
+- L'analyse de scène vit dans les services sidecar, mais Game mode peut l'exécuter soit via le sidecar, soit via une connexion LLM sélectionnée.
 
 ## Répartition par mode
 
@@ -122,7 +122,7 @@ Voici les fondations globales :
 
 Code principal :
 
-- Client : `components/chat/ChatConversationSurface.tsx`, `ConversationView.tsx`, `ConversationMessage.tsx`, `ConversationInput.tsx`, et le câblage du démarrage rapide de Conversation dans `ChatArea.tsx`.
+- Client : `components/chat/ChatConversationSurface.tsx`, `ConversationView.tsx`, `ConversationMessage.tsx` et `ConversationInput.tsx`.
 - Hooks client : `use-autonomous-messaging.ts`, `use-background-autonomous.ts`.
 - Serveur : `/api/conversation`, `services/conversation/*`.
 - Métadonnées partagées : `conversationSchedulesEnabled`, `characterSchedules`, `scheduleWeekStart`, et les résumés par jour et par semaine.
@@ -143,9 +143,9 @@ Code principal :
 Frontière attendue :
 
 - Roleplay gère les scènes, l'affichage des sprites, les choix CYOA, le HUD de Roleplay et les flux d'aide aux rencontres.
-- Les effets visuels partagés que Game Mode utilise aussi doivent sortir de `components/chat`.
+- Les effets visuels partagés que Game mode utilise aussi doivent sortir de `components/chat`.
 
-### Game Mode
+### Game mode
 
 Code principal :
 
@@ -155,8 +155,8 @@ Code principal :
 
 Frontière attendue :
 
-- Game Mode gère les prompts du GM, les prompts d'équipe, les dés, les jets de compétence, les événements en temps limité, le combat, les cartes, les voyages et le repos, la météo et le temps, la réputation des PNJ, les résumés de session, les assets de jeu générés et les logs de jeu.
-- Game Mode ne doit pas dépendre de l'interface des modes de chat, sauf via des primitives partagées ou des composants de fonctionnalité explicitement partagés.
+- Game mode gère les prompts du GM, les prompts d'équipe, les dés, les jets de compétence, les événements en temps limité, le combat, les cartes, les voyages et le repos, la météo et le temps, la réputation des PNJ, les résumés de session, les assets de jeu générés et les logs de jeu.
+- Game mode ne doit pas dépendre de l'interface des modes de chat, sauf via des primitives partagées ou des composants de fonctionnalité explicitement partagés.
 
 ## Gros fichiers actuels
 
@@ -271,7 +271,7 @@ Le package ne se limite plus aux anciens dossiers à plat `types`, `schemas` et 
 4. Si seul le serveur en a besoin, garde-le hors de `packages/shared`.
 5. Les fichiers de routes valident l'entrée HTTP et appellent les services. Les décisions métier appartiennent aux services.
 6. Un store est soit global (`ui`, `chat`, `sidecar`), soit propre à un mode (`game-mode`, `encounter`). Évite qu'un même store possède discrètement plusieurs modes.
-7. Les métadonnées doivent devenir discriminées par `ChatMode` : des métadonnées de base, plus les champs Conversation, Roleplay et Game Mode.
+7. Les métadonnées doivent devenir discriminées par `ChatMode` : des métadonnées de base, plus les champs Conversation, Roleplay et Game mode.
 8. Déplace une fonctionnalité à la fois. Laisse des exports ou des wrappers de compatibilité quand un chemin d'import très utilisé brasserait sinon tout le dépôt.
 9. Après chaque déplacement, lance le lint :
 
@@ -289,16 +289,14 @@ Ces passes de nettoyage sont de bons points de départ : elles réduisent le cou
    - Candidats communs : `ChatCommonOverlays`, `ChatBranchesPanel` et `ChatGalleryPanel` (désormais tous deux dans `features/chat-settings`), `WeatherEffects`, et les primitives de message et de saisie partagées.
    - Candidats Conversation : `ChatConversationSurface`, `ConversationView`, `ConversationMessage`, `ConversationInput`.
    - Candidats Roleplay : `ChatRoleplaySurface`, `SpriteOverlay`, `SceneBanner`, `CyoaChoices`, `EncounterModal`. La découpe du HUD de Roleplay est en partie faite dans `RoleplayHUDActionsMenu.tsx` et `RoleplayHUDPanels.tsx`.
-2. Déplacer sous un module de jeu les helpers client réservés à Game Mode.
+2. Déplacer sous un module de jeu les helpers client réservés à Game mode.
    - Candidats : `game-audio`, `game-tag-parser`, `game-full-body-pose`, `game-character-name-match`, `game-segment-edits`, `party-dialogue-parser`.
 3. Découper `GameSurface.tsx` en hooks d'exécution et en conteneurs plus petits.
    - Hooks candidats : exécution de la narration, des assets, de l'analyse de scène, du combat, des logs et de l'historique, de l'audio.
 4. Découper `GameNarration.tsx` en analyse et formatage des commandes, plus des composants d'affichage.
-5. Découper `game.routes.ts` par groupe de handlers.
-   - Groupes candidats : configuration et session, génération du tour, dés et compétences et événements en temps limité, journal et inventaire, carte et voyage et météo, combat, assets et analyse de scène.
-6. Découper `services/generation/run-generation.ts` en traitement du pipeline des agents et helpers de commande et de post-traitement. L'issue #7573 a commencé ce travail : la chaîne de sortie des tokens, les tours d'appels d'outils, les commandes de réponse, le nettoyage du texte de réponse, les informations de génération du message enregistré, l'ancre de commande masquée et l'enregistrement de la réponse vivent désormais dans `routes/generate/`, chacun avec sa propre régression.
-7. Découper `ChatMetadata` en contrats de métadonnées propres à chaque mode.
-8. Sortir les visuels partagés Roleplay et Game Mode de `components/chat` avant que Game Mode n'importe encore plus d'éléments internes du chat.
+5. Découper `services/generation/run-generation.ts` en traitement du pipeline des agents et helpers de commande et de post-traitement. L'issue #7573 a commencé ce travail : la chaîne de sortie des tokens, les tours d'appels d'outils, les commandes de réponse, le nettoyage du texte de réponse, les informations de génération du message enregistré, l'ancre de commande masquée et l'enregistrement de la réponse vivent désormais dans `routes/generate/`, chacun avec sa propre régression.
+6. Découper `ChatMetadata` en contrats de métadonnées propres à chaque mode.
+7. Sortir les visuels partagés Roleplay et Game mode de `components/chat` avant que Game mode n'importe encore plus d'éléments internes du chat.
 
 ## Démarrage pratique
 

@@ -50,7 +50,7 @@ Settings 会在自己的窗口里打开，第一次靠近屏幕中央，之后�
 
 - 把它放到自己的顶栏按钮上。拖动时，该按钮会发亮。靠近按钮时，它会更亮并轻轻晃动（开启减少动态效果时，只会更亮）。在这里松手，面板就会收起并关闭。侧边栏保持原来的内容。如果开始拖动的位置紧挨着按钮，先移远一些。
 - 点击 **X**，或在窗口内按 <kbd>Esc</kbd>。在已有文字的文本框中，<kbd>Esc</kbd> 会交由文本框处理：点击 **X**，或先离开文本框。窗口会缩进自己的顶栏按钮，让你知道在哪里可以重新打开它。关闭侧边栏里的面板时也一样。开启减少动态效果后，两者都会立即关闭。
-- 点击 **Dock Settings back into the sidebar**(将 Settings 停靠回侧边栏)（与 **Float Settings** 是同一个按钮），可将它放回侧边栏。**Settings → Appearance**(设置 → 外观) 里的 **Reset Appearance**(重置外观) 会对所有面板执行这个操作。
+- 点击 **Dock Settings back into the sidebar**(将 Settings 停靠回侧边栏)（与 **Float Settings** 是同一个按钮），可将它放回侧边栏。**Settings → Appearance**(设置 → 外观) 里的 **Reset appearance**(重置外观) 会对所有面板执行这个操作。
 
 把面板收进自己的按钮后，再点击按钮，它会重新在侧边栏里打开。
 
@@ -85,7 +85,7 @@ Settings 会在自己的窗口里打开，第一次靠近屏幕中央，之后�
 <a id="move-pin-and-lock-a-chat-window"></a>
 ## 移动、固定和锁定聊天窗口
 
-在电脑上，**Chat Settings**(聊天设置) 浮动在聊天上方，内容会随窗口大小重新排列。窗口第一次在按钮下方打开，之后则在保存的位置打开。移出的分区和控制窗口也一样。
+在电脑上，**Chat settings**(聊天设置) 浮动在聊天上方，内容会随窗口大小重新排列。窗口第一次在按钮下方打开，之后则在保存的位置打开。移出的分区和控制窗口也一样。
 
 - 移动：拖动标题栏。也可以让标题栏获得焦点，再用方向键移动，按住 <kbd>Shift</kbd> 可加大步幅。
 - 调整大小：拖动边缘或角落。也可以让右下角手柄获得焦点，再用方向键调整。
@@ -93,72 +93,72 @@ Settings 会在自己的窗口里打开，第一次靠近屏幕中央，之后�
 - 锁定：点击 **Lock**(锁定)。窗口不能移动或调整大小，它的按钮也不能移动。仍然可以打开它。
 - 关闭：点击 **X**。
 
-窗口始终留在聊天区域内。窗口或按钮可以放在消息框旁边，但不会盖住消息框。在手机上，Chat Settings 会以全宽面板打开，放在键盘上方。
+窗口始终留在聊天区域内。窗口或按钮可以放在消息框旁边，但不会盖住消息框。在手机上，Chat settings 会以全宽面板打开，放在键盘上方。
 
-要移动用于打开 Chat Settings 的滑块按钮，见[打开 Chat Settings](chat-settings.md#opening-chat-settings)。
+要移动用于打开 Chat settings 的滑块按钮，见[打开 Chat settings](chat-settings.md#opening-chat-settings)。
 
 <a id="pop-a-section-out-into-its-own-window"></a>
 ## 将分区移出为独立窗口
 
-把 Chat Settings 中的分区移出，就能让它有自己的窗口。
+把 Chat settings 中的分区移出，就能让它有自己的窗口。
 
-1. 点击分区上的 **Pop out**(移出) 按钮（带箭头的方框，位于 **?** 旁边）。在电脑上，也可以把分区标题拖出 Chat Settings。
-2. 和 Chat Settings 一样，可以移动、调整大小、固定或锁定新窗口。它起初未固定，所以点击别处会缩成按钮。
-3. 想放回去，点击 **Put back in Chat Settings**(放回聊天设置)（**X** 旁边的弯箭头），或把窗口拖到 Chat Settings 上。
+1. 点击分区上的 **Pop out**(移出) 按钮（带箭头的方框，位于 **?** 旁边）。在电脑上，也可以把分区标题拖出 Chat settings。
+2. 和 Chat settings 一样，可以移动、调整大小、固定或锁定新窗口。它起初未固定，所以点击别处会缩成按钮。
+3. 想放回去，点击 **Put back in Chat settings**(放回聊天设置)（**X** 旁边的弯箭头），或把窗口拖到 Chat settings 上。
 
 **X** 会把分区缩成带有其图标的小按钮。把按钮拖到想要的位置，点击即可重新打开窗口。追踪器也可以用同样方式从 Trackers(追踪器) 窗口移出，返回按钮是 **Put back in Trackers**(放回追踪器)。
 
-在手机上，移出分区会关闭 Chat Settings，并把分区加入 **Chat tools**(聊天工具) 菜单。点三点按钮，再点分区的圆形图标。点 **Put back in Chat Settings** 即可放回去。
+在手机上，移出分区会关闭 Chat settings，并把分区加入 **Chat tools**(聊天工具) 菜单。点三点按钮，再点分区的圆形图标。点 **Put back in Chat settings** 即可放回去。
 
 <a id="the-phones-chat-tools-menu"></a>
 ### 手机上的 Chat tools 菜单
 
-可移动的三点按钮收纳从 Chat Settings 移出的工具。点它会展开一排圆形图标按钮，再点一个工具即可。再次点三点按钮可收起。追踪器按钮、Game Map(游戏地图) 按钮和 Character Profiles(角色资料) 不属于这个菜单。
+可移动的三点按钮收纳从 Chat settings 移出的工具。点它会展开一排圆形图标按钮，再点一个工具即可。再次点三点按钮可收起。追踪器按钮、Game Map(游戏地图) 按钮和 Character profiles(角色资料) 不属于这个菜单。
 
 拖动三点按钮可以移动菜单。展开后，用顶部的锁固定它的位置。未锁定时，上下拖动工具可以重新排序，也可以让工具获得焦点后使用方向键。锁定后既不能移动，也不能重新排序。菜单会沿用聊天组件的样式。
 
 <a id="control-windows-and-their-buttons"></a>
 ## 控制窗口及其按钮
 
-有些工具会打开自己的小窗口：Game 的 **Game controls**(游戏控制)、**Session**(会话)、**Volume**(音量) 和 **Game Assets**(游戏资源)，以及 **Connected chat**(关联聊天) 和已安装包提供的控件。
+有些工具会打开自己的小窗口：Game 的 **Game controls**(游戏控制)、**Session**(会话)、**Volume**(音量) 和 **Game assets**(游戏资源)，以及 **Connected chat**(关联聊天) 和已安装包提供的控件。
 
 在电脑上，这些按钮起初位于聊天右上方附近。点击按钮打开对应窗口，关闭窗口后按钮重新出现。在手机上，它们位于 **Chat tools** 菜单中，以全宽面板打开。
 
-想把其中一个留在 Chat Settings 内，打开它的窗口并选择 **Put back in Chat Settings**。用分区的移出按钮可再次分离。**Reset View**(重置视图) 会恢复初始布局。
+想把其中一个留在 Chat settings 内，打开它的窗口并选择 **Put back in Chat settings**。用分区的移出按钮可再次分离。**Reset view**(重置视图) 会恢复初始布局。
 
-拖动按钮可以移动它。拖动时，附近的按钮会自动对齐。按住 <kbd>Alt</kbd> 可自由放置，也可以让按钮获得焦点后使用方向键。Conversation(对话模式) 的 **Calls**(通话) 仍是普通按钮。在 Game(游戏模式) 中，**Character Profiles** 和手机上的 **Map**(地图) 按钮可以移动，它们的锁会为每个游戏保留位置。Game 的 HUD 面板见[移动和锁定面板](../game/hud-widgets.md#move-and-lock-panels)。
+拖动按钮可以移动它。拖动时，附近的按钮会自动对齐。按住 <kbd>Alt</kbd> 可自由放置，也可以让按钮获得焦点后使用方向键。Conversation(对话模式) 的 **Calls**(通话) 仍是普通按钮。在 Game(游戏模式) 中，**Character profiles** 和手机上的 **Map**(地图) 按钮可以移动，它们的锁会为每个游戏保留位置。Game 的 HUD 面板见[移动和锁定面板](../game/hud-widgets.md#move-and-lock-panels)。
 
 <a id="each-chat-keeps-its-own-layout"></a>
 ## 每个聊天保留自己的布局
 
 每个聊天都会记住窗口大小和位置、固定与锁定状态、移出的分区和按钮位置。手机上的位置，以及 Chat tools 的顺序和锁定状态，会与桌面位置分开保存。
 
-想重置某个聊天，点击 Chat Settings 标题栏里的 **Reset View**（圆形箭头）并确认。移出的分区会回到 Chat Settings，窗口大小、位置、固定和锁定状态会重置为该聊天的初始布局。
+想重置某个聊天，点击 Chat settings 标题栏里的 **Reset view**（圆形箭头）并确认。移出的分区会回到 Chat settings，窗口大小、位置、固定和锁定状态会重置为该聊天的初始布局。
 
 <a id="choose-a-layout-for-new-chats"></a>
 ## 为新聊天选择布局
 
-**Reset View** 旁边的星标（**Favorite layout**(收藏布局)）会把当前布局设为同一模式下新聊天的初始布局。Conversation、Roleplay(角色扮演) 和 Game 各有自己的收藏布局。
+**Reset view** 旁边的星标（**Favorite layout**(收藏布局)）会把当前布局设为同一模式下新聊天的初始布局。Conversation、Roleplay(角色扮演) 和 Game 各有自己的收藏布局。
 
-1. 安排窗口和按钮。把工具放进 Chat Settings，或将它们移出。
+1. 安排窗口和按钮。把工具放进 Chat settings，或将它们移出。
 2. 如果新聊天也应隐藏布局提示，就把提示隐藏。
-3. 点击星标。当前布局、提示和 Scoped Regex Scripts(限定范围的正则脚本) 模式与保存的收藏一致时，星标会变成实心。
+3. 点击星标。当前布局、提示和 Scoped regex scripts(限定范围的正则脚本) 模式与保存的收藏一致时，星标会变成实心。
 
-收藏会保存位置、大小、固定与锁定状态、移出或停靠的工具、布局提示选项，以及聊天的 [Scoped Regex Scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting) 模式。聊天设为 **Use preset default**(使用预设默认值) 时，不会保存模式，新聊天会跟随提示词预设。收藏不包含角色、模型、AI 设置或消息。
+收藏会保存位置、大小、固定与锁定状态、移出或停靠的工具、布局提示选项，以及聊天的 [Scoped regex scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting) 模式。聊天设为 **Use preset default**(使用预设默认值) 时，不会保存模式，新聊天会跟随提示词预设。收藏不包含角色、模型、AI 设置或消息。
 
-要替换收藏布局，改好布局后再次点击星标。要停止使用，点击实心星标。这只影响之后创建的聊天。全新安装时，工具都在 Chat Settings 内，没有收藏布局。
+要替换收藏布局，改好布局后再次点击星标。要停止使用，点击实心星标。这只影响之后创建的聊天。全新安装时没有收藏布局：各个区块都在 Chat settings 内，控制窗口一开始是聊天右上角附近的按钮。
 
-套用自带布局的[设置方案](settings-profiles.md)时，方案中的布局优先于收藏布局。不带布局的方案会保留现有布局。方案仍会应用自己的布局提示设置和 Scoped Regex Scripts 模式。
+套用自带布局的[设置方案](settings-profiles.md)时，方案中的布局优先于收藏布局。不带布局的方案会保留现有布局。方案仍会应用自己的布局提示设置和 Scoped regex scripts 模式。
 
 <a id="change-how-chat-windows-look"></a>
 ## 更改聊天窗口的外观
 
-**Settings → Appearance → App Style → Chat widget style**(设置 → 外观 → 应用样式 → 聊天小组件样式) 会更改三种聊天模式中可移动按钮、窗口和分区的外观：选择 **Default**(默认)、**Dottore** 或 **Prof. Mari**，并搭配自己的字体、形状和颜色。**Button size (px)**(按钮大小（px）) 设置可移动聊天按钮的大小。这些选项不会移动窗口。各个控件的说明见[聊天小组件样式](../appearance/appearance-settings.md#chat-widget-style)。
+**Settings → Appearance → App style → Chat widget style**(设置 → 外观 → 应用样式 → 聊天小组件样式) 会更改三种聊天模式中可移动按钮、窗口和分区的外观：选择 **Default**(默认)、**Dottore** 或 **Prof. Mari**，并搭配自己的字体、形状和颜色。**Button size (px)**(按钮大小（px）) 设置可移动聊天按钮的大小。这些选项不会移动窗口。各个控件的说明见[聊天小组件样式](../appearance/appearance-settings.md#chat-widget-style)。
 
 ## 相关指南
 
-- [Chat Settings 总览](chat-settings.md)：Chat Settings 内的各个分区。
+- [Chat settings 总览](chat-settings.md)：Chat settings 内的各个分区。
 - [设置方案](settings-profiles.md)：将布局与其他聊天设置一起保存。
 - [设置总览](../settings/settings-overview.md)：Settings 面板及其选项卡。
-- [外观设置](../appearance/appearance-settings.md)：侧边栏位置、**Reset Appearance** 及其他应用全局外观设置。
-- [Game Mode：HUD 组件](../game/hud-widgets.md)：移动和锁定游戏面板。
+- [外观设置](../appearance/appearance-settings.md)：侧边栏位置、**Reset appearance** 及其他应用全局外观设置。
+- [Game mode：HUD 组件](../game/hud-widgets.md)：移动和锁定游戏面板。

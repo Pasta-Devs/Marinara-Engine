@@ -128,7 +128,7 @@ Los contenedores no se actualizan solos. Haz primero una copia de seguridad (con
 docker compose pull && docker compose up -d
 ```
 
-Con Podman, usa `podman compose` en su lugar. En la app, **Settings → Advanced → Updates → Check for Updates** muestra la etiqueta de imagen y este comando. La app no puede aplicar la actualización por sí misma en un contenedor.
+Con Podman, usa `podman compose` en su lugar. En la app, **Settings → Advanced → Server & updates → Check for updates** muestra la etiqueta de imagen y este comando. La app no puede aplicar la actualización por sí misma en un contenedor.
 
 Para volver a una versión anterior, pon su etiqueta en la línea `image:` de `docker-compose.yml` y luego ejecuta `docker compose up -d`. Consulta antes [Volver a una versión anterior](../UPGRADING.md#downgrading-to-an-older-version). Las compilaciones más antiguas no pueden abrir datos que guardaron compilaciones más nuevas.
 
@@ -159,11 +159,12 @@ La imagen lite es una descarga más pequeña construida sobre Wolfi, una base de
 | --- | --- |
 | Built-in model (modelo integrado) | No puedes ejecutar un modelo de IA en tu propio hardware. |
 | Modelo de embedding local | Sin embeddings de texto en el dispositivo. |
-| Memory Recall (búsqueda semántica) | Depende del modelo de embedding local. |
-| Entrada de voz Local Whisper | Sin conversión de voz a texto para las llamadas de Conversation. |
+| Memory recall (búsqueda semántica) | Depende del modelo de embedding local. |
+| Entrada de voz Local Whisper | Sin conversión local de voz a texto. Puedes usar tu propio servidor de speech-to-text. |
+| Voces integradas | Para leer en voz alta hace falta un servicio de voz o tu propio servidor de voz. |
 | Lector de estado de ánimo de los avatares | 2D Avatars y 3D Avatars eligen las caras a partir de una lista de palabras, no del pequeño modelo local de emociones. |
 
-Todo lo demás funciona: chat, roleplay, Game Mode, agentes, lorebooks, personajes y servicios de IA remotos. Para las funciones de IA debes añadir una cuenta de un servicio externo. Consulta [Conectarse a un proveedor de IA](../connections/connecting-to-a-provider.md).
+Todo lo demás funciona: chat, roleplay, Game mode, agentes, lorebooks, personajes y servicios de IA remotos. Para las funciones de IA debes añadir una cuenta de un servicio externo. Consulta [Conectarse a un proveedor de IA](../connections/connecting-to-a-provider.md).
 
 ```bash
 docker run -d --name marinara-lite \
@@ -172,7 +173,7 @@ docker run -d --name marinara-lite \
   ghcr.io/pasta-devs/marinara-engine:lite
 ```
 
-Algunas imágenes lite más antiguas fallan en una Raspberry Pi 4 y computadoras ARM similares con un error `SIGILL` (un error de instrucción ilegal) durante las llamadas salientes de IA. En esos dispositivos, usa la imagen `latest` normal. Consulta [Solución de problemas de Marinara Engine](../TROUBLESHOOTING.md) para ver los detalles actuales.
+La imagen lite falla en una Raspberry Pi 4 y computadoras ARM similares con un error `SIGILL` (un error de instrucción ilegal) durante las llamadas salientes de IA. En esos dispositivos, usa la imagen `latest` normal. Consulta [Solución de problemas de Marinara Engine](../TROUBLESHOOTING.md) para ver los detalles actuales.
 
 ## Podman
 

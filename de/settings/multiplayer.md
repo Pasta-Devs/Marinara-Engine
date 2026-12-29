@@ -1,6 +1,6 @@
 # Mehrspieler
 
-Teile eine neue Sitzung in Conversation, Roleplay oder Game Mode mit Freunden. Jeder betreibt seine eigene Marinara-Installation. Nur der Host braucht ein KI-Konto für Antworten. Du kannst für die Einrichtung einen vorhandenen Chat verwenden, aber seine Nachrichten, Notizen und Erinnerungen bleiben privat.
+Teile eine neue Sitzung in Conversation, Roleplay oder Game mode mit Freunden. Jeder betreibt seine eigene Marinara-Installation. Nur der Host braucht ein KI-Konto für Antworten. Du kannst für die Einrichtung einen vorhandenen Chat verwenden, aber seine Nachrichten, Notizen und Erinnerungen bleiben privat.
 
 > **Warnung:** Spiele nur mit Menschen, denen du vertraust. Der Host kann deine Netzwerkadresse sehen, geteilte Inhalte aufbewahren und an seine KI-Dienste senden. Teile niemals Anmeldedaten, API-Schlüssel oder persönliche Informationen und installiere weder Dateien noch Erweiterungen oder Clients von einem Host.
 
@@ -58,11 +58,11 @@ Einladungen laufen nach 30 Minuten ab. **Einladung ersetzen** und **Einladung wi
 3. Gib das Raumpasswort ein und prüfe den Anzeigenamen und den Persona-Text, den du teilst.
 4. Wähle **Beitritt anfragen**. Der Raum öffnet sich, sobald der Host dich freigibt.
 
-Wenn die Einladung nicht funktioniert, prüfe [Raumadresse und Zertifikat](../TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems). Die native Android-App kann nicht als Gast beitreten.
+Wenn die Einladung nicht funktioniert, prüfe [Raumadresse und Zertifikat](../TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems). Mit der Termux-APK kannst du keinem Raum als Gast beitreten, und Marinara auf dem Handy selbst hat keinen Mehrspielermodus.
 
 <a id="play-game-mode-as-a-party"></a>
 
-## Game Mode als Gruppe spielen
+## Game mode als Gruppe spielen
 
 1. Prüfe als Host die Gruppe unter **Spieler** und wähle **Spiel starten**. KI-Gefährten sind optional.
 2. Öffne als Gast **Spielstatus**, um deinen Charakter, deine Tasche, Gruppenquests und entdeckte Orte zu prüfen. Wähle einen Gegenstand, eine Fähigkeit, ein Ziel oder eine vorgeschlagene Aktion, um sie deinem Entwurf hinzuzufügen. **Würfeln** beginnt einen bearbeitbaren Wurf in einem leeren Entwurf.
@@ -115,18 +115,18 @@ Alles läuft auf der Engine des Hosts. Ein Gast führt für den Raum nie einen B
 
 | Funktion | Im gemeinsamen Raum |
 | --- | --- |
-| Nachrichten und `/send` | Jeder Spieler kann Nachrichten senden. `/send` sendet ohne automatische Antwort. In Game Mode gehen Nachrichten in die Runde ein. |
-| `/roll`, `/r`, `/dice` | Jeder Spieler kann würfeln. Das Ergebnis erscheint mit seinem Namen. In Game Mode zählt ein Wurf als Aktion dieses Spielers für die Runde. |
-| Generieren und `/trigger` | Jeder Spieler kann in Conversation und Roleplay um eine Antwort bitten. Game Mode hat keinen separaten Auslöser: Die Runde wird ausgewertet, sobald alle bereit sind. |
+| Nachrichten und `/send` | Jeder Spieler kann Nachrichten senden. `/send` sendet ohne automatische Antwort. In Game mode gehen Nachrichten in die Runde ein. |
+| `/roll`, `/r`, `/dice` | Jeder Spieler kann würfeln. Das Ergebnis erscheint mit seinem Namen. In Game mode zählt ein Wurf als Aktion dieses Spielers für die Runde. |
+| Generieren und `/trigger` | Jeder Spieler kann in Conversation und Roleplay um eine Antwort bitten. Game mode hat keinen separaten Auslöser: Die Runde wird ausgewertet, sobald alle bereit sind. |
 | Andere Slash-Befehle | Nicht verfügbar. |
 | Gruppenchats | Der Host wählt die KI-Charaktere. `{{user}}` bezeichnet die Persona des Hosts, nicht den Gast, der zuletzt gesprochen hat. |
-| Conversation-Zeitpläne | Nur der Host führt sie aus. Sie pausieren, wenn 45 Sekunden lang kein Spieler gesehen wurde, und laufen nie in Game Mode. |
+| Conversation-Zeitpläne | Nur der Host führt sie aus. Sie pausieren, wenn 45 Sekunden lang kein Spieler gesehen wurde, und laufen nie in Game mode. |
 | Erinnerungen, Zeitplanänderungen, Reaktionen | Sie bleiben im Chat dieses Raums. Sie ändern nie die Erinnerungen eines Charakters in anderen Chats. |
 | Roleplay-Notizen, Flüstern und Masken | Private Notizen bleiben privat. Eine Flüsternachricht sieht nur der Spieler, für den sie bestimmt ist, aber der Host speichert sie trotzdem. Gäste sehen von einer Maske nur die Formulierung, nie ihre Wahrheit. Agenten lesen weder Flüsternachrichten noch die Wahrheit hinter einer Maske. |
 | Chatübergreifende Szenen und Browser-Erinnerungen | Nicht verfügbar. Beschreibe eine Szene im Chat oder nutze stattdessen Conversation-Zeitpläne. |
 | Lorebooks | Nur die Lorebooks, die der Host an den Raum angehängt hat. Globale Lorebooks und Erinnerungen aus anderen Chats bleiben außen vor. |
 | Tracker, Zusammenfassungen und Game-Zustand | Spieler sehen nur die öffentlichen Teile. Verborgene Gedankengänge, Debug-Prompts und private Notizen des Game Masters bleiben beim Host. |
-| Game-Aktionen, Bögen und Taschen | Jeder Gast sieht seine eigenen Werte und seine Tasche, öffentliche Quests und entdeckte Orte. Siehe [Game Mode als Gruppe spielen](#play-game-mode-as-a-party). |
+| Game-Aktionen, Bögen und Taschen | Jeder Gast sieht seine eigenen Werte und seine Tasche, öffentliche Quests und entdeckte Orte. Siehe [Game mode als Gruppe spielen](#play-game-mode-as-a-party). |
 | Kampf | Der Host führt den Kampf aus. Jeder Gast steuert seinen eigenen Charakter und kann nur handeln, wenn er am Zug ist. |
 | Antwortvorschläge und Würfel | Die Auswahl eines Antwortvorschlags (Conversation und Roleplay) oder die Würfelauswahl (alle Modi) füllt deinen Entwurf, damit du ihn vor dem Senden prüfen kannst. |
 | Eigene Tools, Erweiterungen und Geräte | Ein Gast kann keinen Code eines anderen Spielers ausführen, keine Gerätefunktionen wie Haptik nutzen und keine Pakete über eine Einladung installieren. |

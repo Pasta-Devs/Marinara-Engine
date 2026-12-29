@@ -1,6 +1,6 @@
 # Guide du thème CSS de fiche
 
-Le CSS de fiche donne à une fiche de personnage ou de persona son propre style dans le chat. Tu intègres du CSS dans le champ **Creator Notes** (notes du créateur) de la fiche, et Marinara l'applique aux messages de ce personnage. Il ne peut styliser que le chat, jamais le reste de l'application. Ce guide s'adresse aux créateurs de fiches.
+Le CSS de fiche donne à une fiche de personnage ou de persona son propre style dans le chat. Tu intègres du CSS dans le champ **Creator notes** (notes du créateur) de la fiche, et Marinara l'applique aux messages de ce personnage. Il ne peut styliser que le chat, jamais le reste de l'application. Ce guide s'adresse aux créateurs de fiches.
 
 ## Avant de commencer
 
@@ -8,7 +8,7 @@ Les termes utilisés dans ce guide :
 
 - Le **CSS** règle les couleurs, les polices, les bordures et les espacements.
 - Le **CSS de fiche** est du CSS intégré dans une fiche. Il habille les messages de cette fiche.
-- **Card Theming** (thème de fiche) est la commande, propre à chaque chat, qui active le CSS de fiche. Elle se trouve dans **Chat Settings → Characters** (réglages du chat → personnages), ou dans **Party** (équipe) en Game Mode.
+- **Card theming** (thème de fiche) est la commande, propre à chaque chat, qui active le CSS de fiche. Elle se trouve dans **Chat settings → Characters** (réglages du chat → personnages), ou dans **Party** (équipe) en Game mode.
 - Un **sélecteur** est la partie d'une règle CSS qui choisit les éléments à styliser. Une espace entre deux sélecteurs signifie "à l'intérieur de" : `.a .b` correspond donc à un `.b` situé dans un `.a`.
 - Une **mise en page** décrit la disposition des messages. Conversation propose des lignes, **Linear**, et des bulles, **Bubbles**.
 
@@ -37,15 +37,15 @@ Voici un bloc de départ à coller à l'étape 2 :
 
 Tu ajoutes le CSS à la fiche, puis tu l'actives dans le chat.
 
-1. Ouvre le personnage dans le Character Editor (éditeur de personnage) et repère **Creator Notes**. Les personas ont le même champ dans le Persona Editor (éditeur de persona).
-2. Colle le bloc de départ dans **Creator Notes**, puis enregistre la fiche.
+1. Ouvre le personnage dans le Character editor (éditeur de personnage) et repère **Creator notes**. Les personas ont le même champ dans le Persona editor (éditeur de persona).
+2. Colle le bloc de départ dans **Creator notes**, puis enregistre la fiche.
 3. Ouvre un chat avec ce personnage.
-4. Ouvre **Chat Settings**, puis **Characters** (ou **Party** en Game Mode).
-5. Choisis **Exclusive** ou **Chat** sous **Card Theming**. Le réglage démarre sur **Disabled**.
+4. Ouvre **Chat settings**, puis **Characters** (ou **Party** en Game mode).
+5. Choisis **Exclusive** ou **Chat** sous **Card theming**. Le réglage démarre sur **Disabled**.
 
 Les messages du personnage changent aussitôt.
 
-Si ça n'a pas marché : les boutons **Disabled**, **Exclusive** et **Chat** n'apparaissent que si un personnage actif du chat a du CSS dans son champ **Creator Notes**. Le CSS d'un persona seul ne les fait pas apparaître : le thème d'un persona a donc besoin, lui aussi, d'un personnage du chat avec un bloc `<style>`. Vérifie que ton bloc `<style>` a bien été enregistré.
+Si ça n'a pas marché : les boutons **Disabled**, **Exclusive** et **Chat** n'apparaissent que si un personnage actif du chat a du CSS dans son champ **Creator notes**. Le CSS d'un persona seul ne les fait pas apparaître : le thème d'un persona a donc besoin, lui aussi, d'un personnage du chat avec un bloc `<style>`. Vérifie que ton bloc `<style>` a bien été enregistré.
 
 Le nom brille en rose et le texte passe au rose pâle, dans toutes les mises en page. La règle de bulle ajoute un dégradé violet et une bordure rose. `.mari-message-bubble` n'existe que dans la mise en page **Bubbles** et en roleplay : dans **Linear**, la mise en page Conversation par défaut, la règle de bulle ne produit donc rien.
 
@@ -57,11 +57,11 @@ Pour un test très visible, utilise cette règle. Elle vise le texte du message,
 }
 ```
 
-## Fonctionnement du Card Theming
+## Fonctionnement du Card theming
 
-Quand un personnage avec du CSS dans **Creator Notes** est actif, Marinara lit chaque bloc `<style>`, retire tout ce qui est dangereux (voir [Ce que tu ne peux pas styliser](#what-you-cannot-style)), limite la portée du CSS pour qu'il n'atteigne que le chat, puis l'insère pour que ses sélecteurs l'emportent sur le style de message de l'application.
+Quand un personnage avec du CSS dans **Creator notes** est actif, Marinara lit chaque bloc `<style>`, retire tout ce qui est dangereux (voir [Ce que tu ne peux pas styliser](#what-you-cannot-style)), limite la portée du CSS pour qu'il n'atteigne que le chat, puis l'insère pour que ses sélecteurs l'emportent sur le style de message de l'application.
 
-Le mode d'application se choisit chat par chat, dans **Chat Settings → Characters** (ou **Party** en Game Mode).
+Le mode d'application se choisit chat par chat, dans **Chat settings → Characters** (ou **Party** en Game mode).
 
 | Mode | Effet |
 | --- | --- |
@@ -120,7 +120,7 @@ Place tes règles dans `@chat-mode roleplay`, `@chat-mode conversation` ou `@cha
 </style>
 ```
 
-Game Mode bénéficie d'une prise en charge de base. En mode **Chat**, le CSS de fiche atteint toute la surface de jeu : `[data-card-css]` habille donc la zone de jeu. Game Mode a sa propre mise en page, sans bulles de message : applique tes styles à des zones entières, comme l'arrière-plan de la zone de jeu. Le style par personnage (**Exclusive**) de la narration de jeu n'est pas encore disponible.
+Game mode bénéficie d'une prise en charge de base. En mode **Chat**, le CSS de fiche atteint toute la surface de jeu : `[data-card-css]` habille donc la zone de jeu. Game mode a sa propre mise en page, sans bulles de message : applique tes styles à des zones entières, comme l'arrière-plan de la zone de jeu. Le style par personnage (**Exclusive**) de la narration de jeu n'est pas encore disponible.
 
 ## Ce que tu peux styliser
 
@@ -140,7 +140,7 @@ Roleplay et Conversation reposent sur la même structure. Tiens-t'en aux classes
 | `[data-card-css] p`, `[data-card-css] span` | Les paragraphes et les éléments span en ligne dans le texte. |
 | `[data-grouped]` | Les messages qui prolongent ceux du même personnage. Conversation uniquement. Utilise `[data-card-css]:not([data-grouped])` pour le premier message d'un groupe. |
 
-Pour changer de mise en page, ouvre **Settings → Appearance → Conversation** (Paramètres → Apparence → Conversation), puis **Conversation Display** (affichage de Conversation), puis **Chat Layout** (disposition du chat). En **Linear**, stylise `.mari-message-content` (le texte) et `[data-card-css]` (la ligne), puisqu'il n'y a pas de bulle.
+Pour changer de mise en page, ouvre **Settings → Appearance → Conversation presentation → Chat layout** (Paramètres → Apparence → Présentation de Conversation → Disposition du chat). En **Linear**, stylise `.mari-message-content` (le texte) et `[data-card-css]` (la ligne), puisqu'il n'y a pas de bulle.
 
 Une bulle stylisée :
 
@@ -162,7 +162,7 @@ Une bulle stylisée :
 
 ### Indicateur de saisie
 
-Dans la mise en page **Linear** de Conversation, une ligne "(name) is typing..." s'affiche pendant qu'un personnage écrit.
+Dans la mise en page **Linear** de Conversation, une ligne "(name) is typing…" s'affiche pendant qu'un personnage écrit.
 
 | Sélecteur | Ce qu'il vise |
 | --- | --- |
@@ -196,9 +196,9 @@ L'avatar est un cercle par défaut. L'exemple vise le bouton d'avatar cliquable.
 }
 ```
 
-### Panneau contextuel de profil About Me (Conversation uniquement)
+### Panneau contextuel de profil About me (Conversation uniquement)
 
-En mode Conversation, un clic sur un avatar ouvre un panneau contextuel de profil avec le "about me". Les fiches de personnage et les personas peuvent habiller leur propre panneau contextuel. Il n'existe ni en roleplay ni en Game Mode : place donc ces règles dans `@chat-mode conversation` si ta fiche fournit aussi du CSS pour d'autres modes.
+En mode Conversation, un clic sur un avatar ouvre un panneau contextuel de profil avec le "about me". Les fiches de personnage et les personas peuvent habiller leur propre panneau contextuel. Il n'existe ni en roleplay ni en Game mode : place donc ces règles dans `@chat-mode conversation` si ta fiche fournit aussi du CSS pour d'autres modes.
 
 La carte du panneau contextuel est l'élément de portée. Vise-la avec `[data-card-css].mari-about-me-popout` (sans espace, même élément), et ses enfants comme des descendants. En mode **Chat**, tu peux utiliser `.mari-about-me-name` directement.
 
@@ -211,7 +211,7 @@ La carte du panneau contextuel est l'élément de portée. Vise-la avec `[data-c
 | `[data-card-css] .mari-about-me-name` | Le titre du nom affiché. |
 | `[data-card-css] .mari-about-me-handle` | La ligne secondaire en @nom, affichée quand un nom affiché Convo diffère. |
 | `[data-card-css] .mari-about-me-presence` | La ligne de statut ou d'activité (personnages uniquement). |
-| `[data-card-css] .mari-about-me-box` | Le cadre conteneur du About Me. |
+| `[data-card-css] .mari-about-me-box` | Le cadre conteneur du About me. |
 | `[data-card-css] .mari-about-me-label` | La légende "ABOUT ME". |
 | `[data-card-css] .mari-about-me-badge` | La pastille Default ou Chat-specific. |
 | `[data-card-css] .mari-about-me-text` | Le corps de texte "about me". |
@@ -272,7 +272,7 @@ Pour une police personnalisée, intègre-la avec un URI `data:` en base64, ou ut
 
 ## Vitrine : Eldritch Grimoire
 
-Cet exemple touche les principales accroches, dans chaque mode : des noms lumineux, un texte serif assorti, un avatar cerclé, une bulle de roleplay animée avec une rune dans le coin, une bulle de Conversation, un indicateur de saisie inquiétant et la surface de jeu. Colle-le dans **Creator Notes**, puis choisis un mode de Card Theming dans **Chat Settings → Characters** (ou **Party** en Game Mode). Choisis **Chat** pour la surface de jeu. Change les couleurs, le glyphe `content` et les polices pour en faire ta création.
+Cet exemple touche les principales accroches, dans chaque mode : des noms lumineux, un texte serif assorti, un avatar cerclé, une bulle de roleplay animée avec une rune dans le coin, une bulle de Conversation, un indicateur de saisie inquiétant et la surface de jeu. Colle-le dans **Creator notes**, puis choisis un mode de Card theming dans **Chat settings → Characters** (ou **Party** en Game mode). Choisis **Chat** pour la surface de jeu. Change les couleurs, le glyphe `content` et les polices pour en faire ta création.
 
 ```html
 <style>

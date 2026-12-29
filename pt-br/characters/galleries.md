@@ -4,19 +4,19 @@ A **Gallery** (galeria), parte da seção **Images** (imagens) dos editores de p
 
 ## Encontre a galeria
 
-Todo personagem e toda persona tem a própria galeria. Abra o personagem no Character Editor (editor de personagem) ou a persona no Persona Editor (editor de persona) abra a seção **Images** e depois clique em **Gallery** no topo. A galeria de um personagem tem o título **Character Gallery**, e a de uma persona, **Persona Gallery**. As duas funcionam do mesmo jeito.
+Todo personagem e toda persona tem a própria galeria. Abra o personagem no Character editor (editor de personagem) ou a persona no Persona editor (editor de persona) abra a seção **Images** e depois clique em **Gallery** no topo. A galeria de um personagem tem o título **Character gallery**, e a de uma persona, **Persona gallery**. As duas funcionam do mesmo jeito.
 
 A galeria tem duas sub-abas:
 
-- **Images** guarda as imagens que você envia.
+- **Images** guarda as imagens que você envia ou cria com IA.
 - **Videos** guarda os vídeos que você envia, mais os vídeos de cena e os trechos de chamada de vídeo ligados a este personagem.
 
-A **Gallery** do próprio chat, em **Chat Settings** (configurações do chat), é outro recurso. Ela guarda as ilustrações de cena e os anexos gerados daquele chat. Deixe lá a arte temporária de cena e aqui a arte que você quer manter por mais tempo. Veja [A seção Gallery](../media/scene-backgrounds.md#the-gallery-section).
+A **Gallery** do próprio chat, em **Chat settings** (configurações do chat), é outro recurso. Ela guarda as ilustrações de cena e os anexos gerados daquele chat. Deixe lá a arte temporária de cena e aqui a arte que você quer manter por mais tempo. Veja [A seção Gallery](../media/scene-backgrounds.md#the-gallery-section).
 
 ### Adicionar imagens
 
 1. Abra **Images → Gallery** e selecione **Images**.
-2. Arraste os arquivos de imagem para **Upload Character Images** (enviar imagens do personagem) ou clique nessa caixa para escolher os arquivos. Em uma persona, a caixa mostra **Upload Persona Images**.
+2. Arraste os arquivos de imagem para **Upload character images** (enviar imagens do personagem) ou clique nessa caixa para escolher os arquivos. Em uma persona, a caixa mostra **Upload persona images**.
 3. Espere o upload terminar. As novas imagens aparecem na grade.
 
 Clique em uma imagem para vê-la maior. Cada miniatura tem um controle de download e um de exclusão.
@@ -24,7 +24,7 @@ Clique em uma imagem para vê-la maior. Cada miniatura tem um controle de downlo
 ### Adicionar vídeos
 
 1. Abra **Images → Gallery** e selecione **Videos**.
-2. Arraste os arquivos de vídeo para **Upload Character Videos** (enviar vídeos do personagem) ou clique nessa caixa para escolher os arquivos. Em uma persona, a caixa mostra **Upload Persona Videos**.
+2. Arraste os arquivos de vídeo para **Upload character videos** (enviar vídeos do personagem) ou clique nessa caixa para escolher os arquivos. Em uma persona, a caixa mostra **Upload persona videos**.
 3. Espere o upload terminar.
 
 Os tipos compatíveis são MP4, WebM e MOV. Os vídeos mais recentes aparecem primeiro. Para ver quais vídeos de cena e trechos aparecem para cada personagem, veja [Quais vídeos aparecem na lista](#which-videos-are-listed).
@@ -45,9 +45,9 @@ Antes de começar: adicione uma conexão de geração de imagens.
 1. Abra **Imagens → Galeria** e clique em **Gerar com IA**.
 2. Escolha um **Tipo** e edite o prompt se quiser uma aparência ou um lugar diferente.
 3. Para uma folha de stickers ou emojis, liste os nomes em **Stickers to draw** (stickers para desenhar) ou **Emoji to draw** (emojis para desenhar), separados por vírgulas. Cabem até 16 em uma folha.
-4. Stickers e emojis podem ser desenhados a partir do avatar ou da [Character Sheet](sprites.md#character-sheet): marque a caixa da imagem que você quer.
+4. Stickers e emojis podem ser desenhados a partir do avatar ou da [Character sheet](sprites.md#character-sheet): marque a caixa da imagem que você quer.
 5. Clique em **Gerar**.
-6. Clique em **Save as Background** (salvar como plano de fundo), **Save Stickers** (salvar stickers) ou **Save Emoji** (salvar emojis), ou em **Salvar como ficha de personagem**.
+6. Clique em **Save as background** (salvar como plano de fundo), **Save stickers** (salvar stickers) ou **Save emoji** (salvar emojis), ou em **Salvar como ficha de personagem**.
 
 ### Corrigir o recorte de uma folha
 
@@ -67,15 +67,15 @@ O prompt enviado ao modelo de imagem é montado a partir dos campos da caixa de 
 
 <a id="manage-a-tagged-image"></a>
 
-Qualquer imagem da galeria pode virar um emoji personalizado (uma pequena imagem no meio do texto, escrita como `:name:`) ou um sticker (uma imagem maior em bloco, escrita como `sticker:name:`) para chats de Conversation Mode. Clique no pequeno botão de etiqueta no canto superior esquerdo da imagem (dica **Tag as emoji or sticker**, marcar como emoji ou figurinha), depois em **Make emoji** (criar emoji) ou **Make sticker** (criar sticker). Para os passos completos, nomes e limites de tamanho, veja [Marcar uma imagem da galeria como emoji ou sticker](../conversation/emoji-stickers-gifs.md#tag-a-gallery-image-as-an-emoji-or-sticker).
+Qualquer imagem da galeria pode virar um emoji personalizado (uma pequena imagem no meio do texto, escrita como `:name:`) ou um sticker (uma imagem maior em bloco, escrita como `sticker:name:`) para chats de Conversation mode. Clique no pequeno botão de etiqueta no canto superior esquerdo da imagem (dica **Tag as emoji or sticker**, marcar como emoji ou figurinha), depois em **Make emoji** (criar emoji) ou **Make sticker** (criar sticker). Para os passos completos, nomes e limites de tamanho, veja [Marcar uma imagem da galeria como emoji ou sticker](../conversation/emoji-stickers-gifs.md#tag-a-gallery-image-as-an-emoji-or-sticker).
 
-Um emoji ou sticker marcado na galeria funciona só para aquele personagem ou persona, em chats de Conversation Mode que incluam esse personagem ou persona.
+Um emoji ou sticker marcado na galeria funciona só para aquele personagem ou persona, em chats de Conversation mode que incluam esse personagem ou persona.
 
 <a id="describe-pictures"></a>
 
 ## Descrever imagens
 
-Qualquer imagem da galeria pode ter uma descrição curta do que mostra. Os chats de Conversation usam as descrições dos emojis e stickers marcados para escolher quais oferecer (veja [Descreva emojis e stickers](../conversation/emoji-stickers-gifs.md#describe-emojis-and-stickers)). A descrição é salva com a imagem e incluída em uma exportação **Marinara Native**.
+Qualquer imagem da galeria pode ter uma descrição curta do que mostra. Os chats de Conversation usam as descrições dos emojis e stickers marcados para escolher quais oferecer (veja [Descreva emojis e stickers](../conversation/emoji-stickers-gifs.md#describe-emojis-and-stickers)). A descrição é salva com a imagem e incluída em uma exportação **Marinara native**.
 
 - Para escrever uma, clique no botão de tag no canto superior esquerdo da imagem e escolha **Add description** (adicionar descrição), ou **Edit description** (editar descrição) para alterá-la.
 - Para a IA escrever as descrições, clique em **Select images** (selecionar imagens), escolha as imagens e depois clique em **Describe with AI** (descrever com IA). O modelo **Image reading** (leitura de imagens) examina cada uma e escreve uma descrição curta. Se algumas já tiverem descrição, escolha descrever apenas as que não têm ou todas novamente.
@@ -98,23 +98,23 @@ Qualquer imagem da galeria de um personagem pode aparecer dentro do texto do cha
 
 Funciona em:
 
-- **First Message**, **Alternate Greetings** e **Example Dialogue** no card de personagem. A pré-visualização de Markdown do campo mostra a imagem enquanto você edita.
+- **First message**, **Alternate greetings** e **Example dialogue** no card de personagem. A pré-visualização de Markdown do campo mostra a imagem enquanto você edita.
 - Qualquer mensagem que um personagem envia, no Roleplay e no modo Conversation.
 - Chats em grupo. Em uma resposta com vários falantes, `self` é resolvido para cada falante. Se a galeria do falante não tiver o arquivo, Marinara procura nos outros personagens do chat, na ordem do chat. Se dois personagens tiverem o mesmo nome de arquivo, a imagem do próprio falante prevalece.
 
 Não funciona em:
 
-- **As suas próprias mensagens**. Elas não têm personagem falante, então uma referência `self` aparece como imagem quebrada. Para publicar você mesmo a imagem de um personagem, use a inserção do navegador de recursos do chat, que escreve a forma completa `card://characters/<id>/...`.
+- **As suas próprias mensagens**. Elas não têm personagem falante, então uma referência `self` aparece como imagem quebrada. Para publicar você mesmo a imagem de um personagem, digite na caixa de busca da **Gallery** (galeria) do chat e clique na imagem. Isso escreve a forma completa `card://characters/<id>/...`.
 - **Mensagens do sistema**. Elas não mostram imagens de Markdown, então a referência aparece como texto.
 - **Galerias de persona**. As suas mensagens não têm falante, então use a forma de persona `card://personas/<id>/gallery/<file>`.
 
-Um link completo contém o id interno do personagem, e os ids são gerados de novo quando um personagem é importado, então os links completos quebram para qualquer pessoa com quem você compartilhe o personagem. A forma `self` não contém id. Ela continua funcionando depois de uma exportação e importação **Marinara Native**, porque a exportação inclui as imagens da galeria com os nomes dos arquivos. As exportações **Compatible PNG Card** e **Compatible JSON** não incluem a galeria, então nenhuma referência de galeria funciona depois de um compartilhamento desse jeito. Essas duas exportações também substituem as imagens de saudações que você salvou localmente pelos links originais da web. Use **Marinara Native** quando um personagem usar imagens da galeria.
+Um link completo contém o id interno do personagem, e os ids são gerados de novo quando um personagem é importado, então os links completos quebram para qualquer pessoa com quem você compartilhe o personagem. A forma `self` não contém id. Ela continua funcionando depois de uma exportação e importação **Marinara native**, porque a exportação inclui as imagens da galeria com os nomes dos arquivos. As exportações **Compatible PNG card** e **Compatible JSON** não incluem a galeria, então nenhuma referência de galeria funciona depois de um compartilhamento desse jeito. Essas duas exportações também substituem as imagens de saudações que você salvou localmente pelos links originais da web. Use **Marinara native** quando um personagem usar imagens da galeria.
 
 <a id="save-web-images-from-greetings"></a>
 
 ### Salvar imagens da web das saudações
 
-Muitos cards mostram imagens de outros sites nas saudações, e esses links podem quebrar. Quando **First Message** ou **Alternate Greetings** mostram imagens da web, a seção **Greetings & dialogue** (diálogo e saudações) tem um botão **Save images locally** (salvar imagens localmente).
+Muitos cards mostram imagens de outros sites nas saudações, e esses links podem quebrar. Quando **First message** ou **Alternate greetings** mostram imagens da web, a seção **Greetings & dialogue** (diálogo e saudações) tem um botão **Save images locally** (salvar imagens localmente).
 
 1. Abra a seção **Greetings & dialogue**.
 2. Clique em **Save images locally**. Marinara baixa as imagens para a galeria e troca cada link por uma referência `card://self/gallery/...`.
@@ -132,7 +132,7 @@ A sub-aba **Videos** lista os vídeos de cena gerados em chats com este personag
 
 - Uma mensagem de vídeo do Conversation aparece na lista dos personagens que ela mostra: o que a enviou e qualquer um que ela cite pelo nome. Basta o primeiro nome quando ninguém mais no chat tem o mesmo, desde que ele esteja escrito com letra maiúscula. Todos do chat entram quando o texto pede uma foto ou selfie em grupo. Nomes entre aspas não contam.
 - A galeria da sua persona só lista um trecho quando ele cita a sua persona.
-- Os vídeos mais antigos, e os vídeos de chats de Roleplay e Game Mode, aparecem para todos os personagens e para a persona do chat deles.
+- Os vídeos mais antigos, e os vídeos de chats de Roleplay e Game mode, aparecem para todos os personagens e para a persona do chat deles.
 
 ## Guias relacionados
 

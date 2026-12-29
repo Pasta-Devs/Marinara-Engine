@@ -1,26 +1,26 @@
-# 编写 Personal Extensions
+# 编写 Personal extensions
 
-本指南介绍如何编写 Browser Extension 或 Server Extension，以及如何打包和导入。它面向会写 JavaScript 的人。要审查并运行扩展，见 [Personal Extensions](personal-extensions.md)。
+本指南介绍如何编写 Browser extension 或 Server extension，以及如何打包和导入。它面向会写 JavaScript 的人。要审查并运行扩展，见 [Personal extensions](personal-extensions.md)。
 
-自行编写并导入的代码会被视为 **External Extension**(外部扩展)。它一开始处于禁用状态；只有在你检查代码并批准它精确的 SHA-256 哈希之后，它才能运行。
+自行编写并导入的代码会被视为 **External extension**(外部扩展)。它一开始处于禁用状态；只有在你检查代码并批准它精确的 SHA-256 哈希之后，它才能运行。
 
 ## 开始之前
 
-只有完成[允许第三方导入](personal-extensions.md#allow-third-party-imports)中的两个安全步骤后，External Extensions 才会显示：在 `.env` 中设置 `ENABLE_EXTERNAL_EXTENSIONS=true`，并在 **Settings → Advanced → Danger Zone**(设置 → 高级 → 危险区域) 下启用 **Allow third-party extension imports**(允许导入第三方扩展)。
+只有完成[允许第三方导入](personal-extensions.md#allow-third-party-imports)中的两个安全步骤后，External extensions 才会显示：在 `.env` 中设置 `ENABLE_EXTERNAL_EXTENSIONS=true`，并在 **Settings → Advanced → Danger zone**(设置 → 高级 → 危险区域) 下启用 **Allow third-party extension imports**(允许导入第三方扩展)。
 
-导入和管理扩展还需要通过 localhost 访问，或者提供管理员密钥。从手机、LAN 地址或远程浏览器访问时，在服务器上设置 `ADMIN_SECRET`，并在 **Settings → Advanced → Admin Access**(设置 → 高级 → 管理员访问) 中填入相同的值。
+导入和管理扩展还需要通过 localhost 访问，或者提供管理员密钥。从手机、LAN 地址或远程浏览器访问时，在服务器上设置 `ADMIN_SECRET`，并在 **Settings → Advanced → Server & updates → Admin access**(设置 → 高级 → 服务器与更新 → 管理员访问) 中填入相同的值。
 
 选择能完成任务且权限最少的运行时：
 
 | 运行时 | 适用场景 | 重要边界 |
 | ---------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Sandboxed Browser Extension | 私有状态、当前聊天上下文、按钮、菜单操作，以及由 Marinara 渲染的面板 | 无法访问 Marinara DOM、Cookie、浏览器存储、网络或任意 HTML |
-| Server Extension | 需要托管计时器和扩展私有存储的后台逻辑 | 独立的操作系统沙箱；无法访问 Marinara 文件、密钥、网络、子进程或原生模块 |
-| Full page External Extension | 需要访问 Marinara 页面或同源 API 的旧代码 | 没有沙箱；只用于已经逐字检查且完全信任的代码 |
+| Sandboxed Browser extension | 私有状态、当前聊天上下文、按钮、菜单操作，以及由 Marinara 渲染的面板 | 无法访问 Marinara DOM、Cookie、浏览器存储、网络或任意 HTML |
+| Server extension | 需要托管计时器和扩展私有存储的后台逻辑 | 独立的操作系统沙箱；无法访问 Marinara 文件、密钥、网络、子进程或原生模块 |
+| Full page External extension | 需要访问 Marinara 页面或同源 API 的旧代码 | 没有沙箱；只用于已经逐字检查且完全信任的代码 |
 
-Browser Extensions 可在所有受支持的平台上运行。Server Extensions 需要 macOS Seatbelt 或 Linux Bubblewrap。选择 Server Extension 前，请先查看[平台表](personal-extensions.md#platform-support)。
+Browser extensions 可在所有受支持的平台上运行。Server extensions 需要 macOS Seatbelt 或 Linux Bubblewrap。选择 Server extension 前，请先查看[平台表](personal-extensions.md#platform-support)。
 
-## Browser Extension 快速入门
+## Browser extension 快速入门
 
 创建采用以下结构的文件夹：
 
@@ -94,17 +94,17 @@ marinara.onCleanup(() => panel.remove());
 
 然后导入并运行扩展：
 
-1. 打开 **Settings → Addons → External Extensions**(设置 → 插件 → 外部扩展)。
-2. 选择 **Import Extension Folder**(导入扩展文件夹) 并指定 `Hello Panel`，或者把文件夹压缩成 ZIP，再用 **Import Extension File**(导入扩展文件) 导入这个 ZIP。
+1. 打开 **Settings → Addons → External extensions**(设置 → 插件 → 外部扩展)。
+2. 选择 **Import extension folder**(导入扩展文件夹) 并指定 `Hello Panel`，或者把文件夹压缩成 ZIP，再用 **Import extension file**(导入扩展文件) 导入这个 ZIP。
 3. 打开已禁用的草稿，检查其清单和 JavaScript。
-4. 选择 **Review and Run**(审查并运行)，批准界面显示的精确哈希。
+4. 选择 **Enable**(启用)，核对显示的哈希，再选择 **Run exact code**(运行此准确代码)。
 5. 打开 Extensions 菜单，选择 **Hello Panel**。
 
 仓库的 `docs/examples/personal-extensions/browser-minimal/` 中提供了同一个可运行示例。
 
 ## Browser API 参考
 
-在沙箱中运行的 Browser Extensions 会获得一个名为 `marinara` 的冻结全局对象：
+在沙箱中运行的 Browser extensions 会获得一个名为 `marinara` 的冻结全局对象：
 
 | API | 用途 |
 | --- | --- |
@@ -119,6 +119,7 @@ marinara.onCleanup(() => panel.remove());
 | `ui.registerContribution(options)` | 添加安全按钮、Extensions 菜单项或由 Marinara 渲染的面板 |
 | `ui.showWindow(options)` | 打开受限的 iframe 窗口 |
 | `dice.registerFormat(options)` | 为 `/roll` 添加一种写法；Marinara 负责掷出它指定的骰子 |
+| `estimateTextTokens(text)` | 估算一段文本有多少 Token |
 | `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` | 扩展停止时会移除的托管计时器 |
 | `onCleanup(callback)` | 注册额外的清理逻辑 |
 
@@ -141,18 +142,18 @@ marinara.onCleanup(() => panel.remove());
 
 - `read_active_characters` 用当前聊天中角色卡的有限字段填充 `characters`。
 - `read_active_persona` 用当前聊天选中的用户角色的有限字段填充 `persona`。
-- `full_page_access` 会选择不带沙箱的兼容运行时，且仅供 External Extensions 使用。见[旧版与整页扩展](#legacy-and-full-page-extensions)。
+- `full_page_access` 会选择不带沙箱的兼容运行时，且仅供 External extensions 使用。见[旧版与整页扩展](#legacy-and-full-page-extensions)。
 
 没有相应权限时，`characters` 就一直是 `[]`，`persona` 就一直是 `null`。扩展申请的每一项权限，Marinara 都会在 **Requested access**(申请的权限) 里列出，并在精确哈希审批窗口里再列一次。增删任何一项能力都会改变可执行代码的哈希值，扩展随之禁用，需要重新批准。各权限返回的确切字段见[使用当前聊天的上下文](#use-active-chat-context)。
 
 <a id="what-a-browser-extension-can-do"></a>
-### Browser Extension 能做什么
+### Browser extension 能做什么
 
-Browser Extension 运行在一个不透明源沙箱 iframe 里的专用 Worker 中。它访问不到 Marinara 的页面、DOM、Cookie、浏览器存储、同源 API 和网络。它能用的只有扩展私有存储、日志、托管计时器、清理回调注册、受限窗口、安全的主机贡献位，以及当前聊天和角色 ID 的只读快照。只有在相应权限已声明并获批之后，它才能拿到当前聊天中角色卡或所选用户角色的部分字段。
+Browser extension 运行在一个不透明源沙箱 iframe 里的专用 Worker 中。它访问不到 Marinara 的页面、DOM、Cookie、浏览器存储、同源 API 和网络。它能用的只有扩展私有存储、日志、托管计时器、清理回调注册、受限窗口、安全的主机贡献位、骰子格式、文本 Token 估算，以及当前聊天和角色 ID 的只读快照。只有在相应权限已声明并获批之后，它才能拿到当前聊天中角色卡或所选用户角色的部分字段。
 
 扩展可以用 `marinara.ui.registerContribution(...)` 添加顶栏或侧边面板操作、Extensions 菜单项和常驻的右侧面板。这些界面由 Marinara 用当前主题和一组固定控件渲染：标题、文本、预格式化输出、按钮、文本输入框、下拉菜单、开关、滑块、颜色控件和间隔块。扩展只提供内容和状态，永远不提供 HTML、CSS、URL、React 组件或主机事件处理函数。
 
-不管来源是什么，所有沙箱内的 Browser Extension 都适用同一套界面能力和规则。导入的第三方扩展（External Extension）默认也运行在这个安全运行时里，除非它的扩展包明确申请 **Full page access**(整页访问)，或者使用了下文介绍的沙箱之前的 `marinara.extension` 格式。
+不管来源是什么，所有沙箱内的 Browser extension 都适用同一套界面能力和规则。导入的第三方扩展（External extension）默认也运行在这个安全运行时里，除非它的扩展包明确申请 **Full page access**(整页访问)，或者使用了下文介绍的沙箱之前的 `marinara.extension` 格式。
 
 <a id="add-a-marinara-rendered-panel"></a>
 ### 添加由 Marinara 渲染的面板
@@ -195,7 +196,7 @@ const panel = marinara.ui.registerContribution({
 marinara.onCleanup(() => panel.remove());
 ```
 
-紧凑操作使用 `kind: "button"`，Extensions 菜单操作使用 `kind: "menu-item"`。`kind: "command"` 用于 Command Center(命令中心) 里的条目，它会激活同一扩展修订版本中已有的某个贡献项。命令必须带 `targetContributionId`，不能使用 `onActivate` 或 `onEvent`。
+紧凑操作使用 `kind: "button"`，Extensions 菜单操作使用 `kind: "menu-item"`。`kind: "command"` 用于搜索栏（<kbd>Ctrl</kbd>+<kbd>K</kbd>）里的条目，它会激活同一扩展修订版本中已有的某个贡献项。命令必须带 `targetContributionId`，不能使用 `onActivate` 或 `onEvent`。
 
 ```js
 marinara.ui.registerContribution({
@@ -260,7 +261,7 @@ marinara.onCleanup(unsubscribe);
 
 聊天和角色 ID 始终可用，扩展可以用它们为自己的私有存储划分命名空间。`characters` 和 `persona` 记录字段需要[上下文能力](#context-capabilities)中的可选权限。
 
-角色快照只包含 `id`、`name`、`description`、`personality`、`scenario`、`firstMessage`、`exampleDialogue`、`creator`、`characterVersion`、`tags`、`backstory`、`appearance`、`aboutMe` 和 `conversationDisplayName`。用户角色快照只包含 `id`、`name`、`description`、`personality`、`scenario`、`backstory`、`appearance`、`tags`、`aboutMe` 和 `conversationDisplayName`。文本在跨过沙箱桥之前长度就已经受限。
+角色快照只包含 `id`、`name`、`description`、`personality`、`scenario`、`firstMessage`、`exampleDialogue`、`creator`、`characterVersion`、`tags`、`backstory`、`appearance`、`aboutMe` 和 `conversationDisplayName`。用户角色快照只包含 `id`、`source`（`persona` 或 `character`）、`name`、`description`、`personality`、`scenario`、`backstory`、`appearance`、`tags`、`aboutMe` 和 `conversationDisplayName`。文本在跨过沙箱桥之前长度就已经受限。
 
 Marinara 绝不会发送消息、创作者备注、系统提示词、历史后指令、注释、头像路径、完整的角色库或用户角色库、未声明的字段、聊天元数据、数据库句柄、网络访问权限，也不会开放任何写操作。上下文更新同样绑定在已批准的代码哈希上，只在当前聊天、它的角色列表或所选用户角色发生变化时下发。
 
@@ -307,7 +308,7 @@ marinara.onCleanup(() => format.remove());
 
 界面贡献只提供界面，不会给扩展增加任何访问权限。上下文 API 始终提供当前聊天 ID 和角色 ID，除此之外最多只能给出上面列出的、已声明的活动记录字段。需要消息、预设、世界书、未声明的角色或用户角色数据、视觉场景特效的功能，仍然要等 Marinara 提供单独的、范围收窄的中介能力。扩展不得通过访问主机 DOM 或发起不受限的网络请求来自行模拟这类能力。
 
-如果某个 External Extension 离不开主机 DOM 访问权限，它可以这样申请：
+如果某个 External extension 离不开主机 DOM 访问权限，它可以这样申请：
 
 ```json
 {
@@ -318,13 +319,13 @@ marinara.onCleanup(() => format.remove());
 
 **整页访问权限不是一项沙箱能力。** 获批的 JavaScript 和 CSS 直接运行在 Marinara 的页面里。这些代码能读取或修改当前浏览器会话可见的一切，能查看聊天和角色卡，能使用浏览器存储、发起网络请求、调用同源的 Marinara API。它的实际页面权限，和你往浏览器控制台里粘贴一段代码没有区别。Professor Mari 的草稿不能申请这项权限。
 
-整页扩展应使用 `marinara.fetch(...)` 发送网络请求。它的签名和返回结果与 `window.fetch` 相同，同时让 **Settings → Addons → External Extensions**(设置 → 插件 → 外部扩展) 能够显示该扩展在当前会话中的请求数、响应所报告的传输字节数、近期请求频率，以及持续高流量警告。整页访问的代码属于受信任的页面代码，因此仍可直接调用原始的 `window.fetch`，但这些请求无法归属于该扩展。
+整页扩展应使用 `marinara.fetch(...)` 发送网络请求。它的签名和返回结果与 `window.fetch` 相同，同时让 **Settings → Addons → External extensions**(设置 → 插件 → 外部扩展) 能够显示该扩展在当前会话中的请求数、响应所报告的传输字节数、近期请求频率，以及持续高流量警告。整页访问的代码属于受信任的页面代码，因此仍可直接调用原始的 `window.fetch`，但这些请求无法归属于该扩展。
 
 Marinara 会把不带显式 `capabilities` 字段的旧版 `kind: "marinara.extension"` v1 封装识别成沙箱之前的老扩展包，并在导入时给它分配 **Full page access**。这样 WeatherTweaker 这类旧扩展包就能走进正确的审查流程，而不是在 Worker 里悄无声息地失败。如果一个新扩展包用了这种封装、却想留在安全运行时里，就必须写上 `"capabilities": []`。
 
-External Extension 的两个安全步骤和精确哈希审批依然适用。代码、CSS 或权限一旦变化，扩展就会自动禁用，需要重新批准。禁用时，Marinara 会移除自己插入的脚本和样式表节点，取消通过兼容 API 创建的计时器，并执行通过 `marinara.onCleanup(...)` 注册的回调。由于页面代码可以创建未登记的监听器、计时器、全局变量和 DOM 改动，清理只能做到尽力而为；禁用扩展后如果还有残留，刷新一下页面。
+External extension 的两个安全步骤和精确哈希审批依然适用。代码、CSS 或权限一旦变化，扩展就会自动禁用，需要重新批准。禁用时，Marinara 会移除自己插入的脚本和样式表节点，取消通过兼容 API 创建的计时器，并执行通过 `marinara.onCleanup(...)` 注册的回调。由于页面代码可以创建未登记的监听器、计时器、全局变量和 DOM 改动，清理只能做到尽力而为；禁用扩展后如果还有残留，刷新一下页面。
 
-## Server Extension 快速入门
+## Server extension 快速入门
 
 创建以下文件夹：
 
@@ -371,11 +372,11 @@ marinara.onCleanup(() => marinara.clearInterval(timer));
 
 服务器代码会获得 `marinara.runtime`、`marinara.version`、扩展身份信息、`log`、`storage`、`estimateTextTokens`、托管计时器和 `onCleanup`。它无法访问文件系统、进程、网络、模块加载功能或 Marinara 数据库。
 
-主机无法建立 Seatbelt 或 Bubblewrap 时，Server Extensions 会保持禁用。这是平台限制，不是扩展错误。
+主机无法建立 Seatbelt 或 Bubblewrap 时，Server extensions 会保持禁用。这是平台限制，不是扩展错误。
 
 ## 估算文本的 Token 数
 
-Browser、Full page access 和 Server Personal Extensions 都可以使用 Marinara 内置的文本 Token 数估算函数：
+Browser、Full page access 和 Server Personal extensions 都可以使用 Marinara 内置的文本 Token 数估算函数：
 
 ```js
 const tokens = marinara.estimateTextTokens(text);
@@ -393,7 +394,7 @@ const tokens = marinara.estimateTextTokens(text);
 | `config.version` | 可选扩展版本，例如 `1.2.0`；以点分隔的数字版本支持降级警告 |
 | `config.description` | 可选说明，最多 2,000 个字符 |
 | `config.runtime` | `client` 或 `server`；默认为 `client` |
-| `config.capabilities` | 请求的 Browser 能力；Server Extensions 必须使用空列表 |
+| `config.capabilities` | 请求的 Browser 能力；Server extensions 必须使用空列表 |
 | `config.jsPath` / `config.serverJsPath` | 相对于清单的 JavaScript 文件路径或有序路径数组 |
 | `config.cssPath` | 可选 CSS 文件路径或有序数组；安全运行时 CSS 只会留在沙箱 iframe 内 |
 | `config.js`, `config.serverJs`, `config.css` | 不需要独立文件时使用的内联替代项 |
@@ -428,20 +429,20 @@ ZIP、请求、沙箱消息和存储限制分别保护不同的传输或运行�
 
 | 症状 | 检查项 |
 | --- | --- |
-| 外部导入控件未显示 | 完成上文介绍的两个 External Extension 安全步骤 |
-| 管理界面提示需要 localhost 或 Admin Access | 配置 `ADMIN_SECRET` 并保存到 **Admin Access** |
+| 外部导入控件未显示 | 完成上文介绍的两个 External extension 安全步骤 |
+| 管理界面提示需要 localhost 或 Admin access | 配置 `ADMIN_SECRET` 并保存到 **Admin access** |
 | 导入操作找不到扩展 | 检查 `manifest.json` 及其相对路径；Server 需要 JS，Browser 需要 CSS 或 JS |
 | 编辑后扩展被禁用 | 这是预期行为；检查并批准新的精确哈希 |
 | Browser 代码无法使用 `document`、`window`、`fetch` 或本地存储 | 在安全沙箱中属于预期行为；使用文档列出的代理 API |
-| Server Extension 不可用 | 使用 macOS Seatbelt 或装有 Bubblewrap 的 Linux，或者改用 Browser Extension |
-| Browser Extension 抛出异常 | 打开浏览器开发者工具；`marinara.log` 和启动错误会带有扩展名称标签 |
-| Server Extension 抛出异常 | 在 **Settings → Addons**(设置 → 插件) 中检查它的状态，并查看 Marinara 服务器日志 |
+| Server extension 不可用 | 使用 macOS Seatbelt 或装有 Bubblewrap 的 Linux，或者改用 Browser extension |
+| Browser extension 抛出异常 | 打开浏览器开发者工具；`marinara.log` 和启动错误会带有扩展名称标签 |
+| Server extension 抛出异常 | 在 **Settings → Addons**(设置 → 插件) 中检查它的状态，并查看 Marinara 服务器日志 |
 
 CSS、私有存储、导入压缩包和运行时消息分别有独立的安全限制。Marinara 应报告拒绝包的具体边界，而不是把问题显示为执行失败。
 
 ## 相关指南
 
-- [Personal Extensions](personal-extensions.md)
+- [Personal extensions](personal-extensions.md)
 - [服务器配置](../CONFIGURATION.md)
 - [故障排除](../TROUBLESHOOTING.md)
 - [个人扩展架构](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md)，供维护者参考

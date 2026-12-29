@@ -879,3 +879,277 @@ These are translation choices, not a new native-reader review.
 - `roleplay/commands.md`: a *mask* is **le masque**, the *phrase* it shows is **la formule**, and the *truth* behind it is **la vérité**. **Masks**, **Masked phrases**, **Hidden**, **Spoiler**, **Truth** and **Who else knows the truth** have no value in the UI pack yet.
 
 These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0 (2026-12-29)
+
+Terms chosen for the interface texts that had no translation yet:
+
+- text (story SMS) = texto
+- Text a character = Écrire à un personnage
+- Send text = Envoyer le texto
+- Story phone = Téléphone de l'histoire
+- All texts = Tous les textos
+- Speak as = Parler en tant que
+- Change speaker = Changer d'intervenant
+- speaker (voice script) = locuteur
+- Masks = Masques; Masked phrases = Formules masquées; Truth = Vérité
+- Pending influences = Influences en attente
+- Agent thoughts = Pensées des agents
+- Backfill Trackers = Rattraper les trackers; Start Backfill = Lancer le rattrapage
+- Voice script & takes = Script vocal et prises; New take = Nouvelle prise; emotion cues = indications d'émotion
+- Source mode = Mode code source; build = compiler; built-in version = version intégrée
+- Player Setup = Configuration du joueur
+- Professor Mari presets = Presets de Professor Mari; Office Mari = Mari au bureau; Classic Mari = Mari classique; After-Party Mari = Mari lendemain de fête; Golden Chad Mari = Chad Mari dorée
+- Shared time = Temps partagé; Follows / Leads / Together = Suit / Mène / Ensemble; Link characters = Lier des personnages; Out of date = À mettre à jour; Redraft = Refaire
+- Older Summaries = Résumés plus anciens; Recent History = Historique récent; Current Wardrobe = Garde-robe actuelle
+- Private notes = Notes privées; Re-summarize = Résumer à nouveau; Keep as is = Garder tel quel; Messages changed = Messages modifiés; Read behind = Retard de lecture
+- Data (settings tab) = Données; Server & Updates = Serveur et mises à jour; Backup & Restore = Sauvegarde et restauration
+- Image / Video prompt templates = Modèles de prompt d'image / Modèles de prompt vidéo
+- Automatic Reply Notifications = Notifications de réponse automatique; Message Reply Sounds = Sons des réponses; Reply sound = Son de réponse
+- Accent pulse stays Pulsation de l'accent; Reduce motion and effects = Réduire les animations et les effets
+- Marinara's host device = appareil hôte de Marinara
+- Swipe controls = commandes de swipe
+- Reasoning (settings labels) = raisonnement
+- Use widget colors/font/shape in chat = Utiliser les couleurs/la police/la forme du widget dans le chat
+- Conversation Presentation = Présentation de Conversation
+- Model override = Modèle de remplacement; Timing = Déclenchement; Basics = Informations de base; Card details = Détails de la fiche; Game stats = Caractéristiques de jeu
+- Compatible JSON = JSON compatible; Marinara Native = Natif Marinara; Compatible PNG Card = Fiche PNG compatible
+- Float X = Faire flotter X; Dock X back into the sidebar = Réancrer X dans la barre latérale
+- Engine in This App = Engine dans cette application; Switch Engine = Changer d'Engine
+- Background Requests = Requêtes en arrière-plan; Marinara notices = Avis de Marinara
+- App icon = Icône de l'application (Betterave, Minuit, Encre de seiche)
+- Report a problem = Signaler un problème; Offensive AI reply = Réponse choquante de l'IA
+- Quick-time event = Événement de réflexes; Pick the lock = Crocheter la serrure; Match the runes = Associer les runes
+- volunteers (AI Horde) = bénévoles
+- negative tags = tags négatifs; background remover = outil de détourage par IA
+- initiative crash (Exalted-style rules) = faire chuter l'initiative
+
+Places that a native reader should look at first:
+
+- changed files: 278 of 726 rewritten. Many of the texts I left still fit, but the older French says more than the now shorter English (settings.controls.*.help, settings.personalExtensions.*, ui.panels.appearancesettings.*).
+- ui.panels.appearancesettings.chooseHowAvatarsSitNextToRoleplayMessagesNone, chooseWhetherGameModeUsesAClassicDialogueBox, showsEachChatsOwnBackgroundAsAMutedBanner, ui.panels.trackerpanelappearancedrawer.*, settings.controls.alwaysShowDockedThoughts.help: option names stay English (None, Glued Side Panel, Classic, History Above Dialogue Box, Active & Hovered, Docked, Floating, Compact, Expanded) because the buttons are written in English in SettingsPanel.tsx. Translate them once those buttons can be translated.
+- ui.diagnostics.storageHealthBanner.openBackups: the English still says Backup & Export; I used the section's new name, Sauvegarde et restauration.
+- Tracker Panel: older strings outside my files say both 'Tracker Panel' and 'Panneau des trackers' (e.g. settings.controls.replaceTrackerIcons.label, ui.chat.trackerpaneltogglebutton.showTrackerPanel); I used Panneau des trackers.
+- connections.defaults.followsMain (already translated) says 'Suit Principal' while other texts say 'Main'; connections.defaults.featureOption.random says 'Aléatoire' where other texts say 'Shuffle'.
+- navigation.sidebarHelp.* (existing strings outside my files: characters, personas, chats, lorebooks, agents, presets, trackerPanel) address the user as vous; the rest of the app says tu.
+- Older strings outside my files write the settings path as 'Réglages → …', mine write 'Paramètres → …' (e.g. seasonalThemes.*.greetingDetails, ui.colors.messageBoxHelp).
+- editor.tabs.agentConnection: the tab is 'Modèle de remplacement', but the existing field label ui.agents.agenteditor.connectionOverride is still 'Connexion de remplacement'.
+- 'Public Face' is 'Profil public' in the interface, while the French guides mostly say 'image publique'.
+- roleplay.phone.*, chat.input.forms.dm.*: 'texto' for in-story texts and 'Écrire à un personnage' for the action; check the tone.
+- roleplay.commands.mask.display.hidden: 'Invisible', chosen because 'Masqué' would be confused with masks.
+- agents.thoughts.call.pass.*: terse lower-case names of tracker passes, translated from the code.
+- multiplayer.guest.fightLift, fightHeighten, fightDesignate, fightCarry: one-word combat buttons, guessed from the code ('Niveaux d'élévation', 'Désavantager', 'Laisser passer', 'Emmener').
+- game.combat.ruleset.event.dyingValue*: a condition name is inserted mid-sentence; article and gender cannot agree with it.
+- game.combat.ruleset.event.shiftCrash: the old French meant 'collided with'; I took 'crashing' as the initiative crash rule. Someone who plays that system should confirm the term.
+- ui.chat.summarypopover.readBehind: 'Retard de lecture' for a very short English label.
+- roleplay.linkedRoleplayChoice (ui.chat.chatsettingsdrawer.linkedRoleplayChoice.inStory): 'Dans l'histoire' completes the label 'La Conversation est'.
+- editor.keywords.*: French search words with accents; whether a search without accents finds them depends on the app.
+- ui.modals.whatsnewmodal.release254.*: chat, outfit and item names stay English to match the pictures and videos.
+- Texts about preset markers and agent phases keep Chat History, Chat Summary, Pre-Generation, Parallel and Post-Processing in English, as the app shows them.
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, second round (2026-12-29)
+
+Buttons, messages and option names that were written in the code until now, and older translations that still used an English or a former name for them. Where this list differs from an earlier section, this list counts.
+
+Chosen terms:
+
+- Pre-Generation / Parallel / Post-Processing = Pré-génération / Parallèle / Post-traitement
+- Trigger Cadence = Fréquence de déclenchement
+- Latest Stable = Dernière version stable (in running text: la dernière version stable)
+- Chat History / Chat Summary (preset markers) = Historique du chat / Résumé du chat
+- Lorebook Marker (All / Before / After) = Marqueur de lorebook (tous / avant / après)
+- ID Macro Cards = Fiches par macro d'ID; Agent Data = Données d'agent; Dialogue Examples = Exemples de dialogue
+- Memory Recall stays English; Advanced Memory Recall = Rappel avancé des souvenirs (its existing title); the short name Advanced Memory stays English as in the present texts
+- Docked / Floating (thoughts) = Ancrées / Flottantes; Compact / Standard / Expanded = Compact / Standard / Étendu
+- Glued Side Panel = Panneau latéral collé; History Above Dialogue Box = Historique au-dessus de la boîte de dialogue; Active & Hovered = Actif et survolé; Classic Dialogue Box = Boîte de dialogue classique
+- Built-in model / local sidecar = Modèle intégré
+- tracker agents = agents trackers; Character Tracker / Persona Stats / Custom Tracker (result types only) = Tracker de personnages / Statistiques du persona / Tracker personnalisé; the agent names stay English
+- Inventory Tracker (result type only) = Tracker d'inventaire
+- Context injection = Insertion de contexte; Injections = Insertions
+- Prompt override = Remplacement de prompt
+- concurrency limit = limite de requêtes simultanées; rate limit = limite de débit
+- memory chunk = fragment de souvenir; party card = fiche d'équipe
+- impersonate prompt = prompt d'incarnation; status override = statut manuel; emote = émote
+- Conversation commands: Calls = Appels, Cross-post = Publication croisée, 8-ball pool = Billard américain, Haptics = Haptique, Last Card = Dernière carte, Tic-tac-toe = Morpion, Rock paper scissors = Pierre-feuille-ciseaux
+- Popular NSFW = Populaires NSFW; Hot = Tendances; Fresh = Tout frais; Top rated = Mieux notés
+- Lorebook logic: AND Any = ET au moins une; AND All = ET toutes; NOT All = PAS toutes; NOT Any = PAS une seule
+- DC = DD; LV = NIV; QTE = Réflexes; critical success = SUCCÈS CRITIQUE; defeated = hors de combat
+- strict lore = Lore strict; storyboard director = Réalisation du storyboard
+- Call clips: Idle loop / Talking loop = Boucle d'attente / Boucle de parole; Angry, Crying, Laughing, Sighing = Colère, Pleurs, Rire, Soupir
+- Sprite editor: Brush = Pinceau, Wand = Baguette, Clean = Nettoyer, Erase = Effacer, Blur = Flouter, Feather = adoucissement, Softness = douceur, slice = découpe / découpage, sheet = planche, full-body = en pied, Nudge = Décalage
+- Tracker card colors: Accent = Accent, Surface = Surface, Display = Affichage, Material = Matière, Glow = Lueur, Contrast = Contraste; Soft / Crisp / Vivid = Doux / Net / Vif
+- Tracker card stage = Décor (Ambient = Ambiance, Haze = Brume, Plain = Uni, Spotlight = Projecteur)
+- tracker art = image du tracker
+- Shuffle on / off (Spotify) = Lecture aléatoire activée / désactivée; Repeat = Répétition
+- Checkboxes / Dropdown / Listbox / Radios = Cases à cocher / Liste déroulante / Zone de liste / Boutons radio
+- voice ID, URL, or path = ID, URL ou chemin de la voix; clamped = limité(e)
+- Reputation: Allied, Devoted, Enemy, Friendly, Hostile, Neutral, Unfriendly = Allié, Dévoué, Ennemi, Amical, Hostile, Neutre, Inamical
+
+Places that a native reader should look at first:
+
+- Older texts (163 keys): mostly vous turned into tu (help overlay, sidebar help, Pygmalion, Atlas Cloud, model picker), texts that gave the user a gender, and outdated names (Télécharger des agents = Agent Organizer, Local Model / sidecar = Modèle intégré, Réglages → = Paramètres →, Tracker Panel = Panneau des trackers, mode source = mode code source).
+- ui.modals.storagemigrationnoticemodal.technicalDowngrade: rewritten although it is neither a wrong name nor a gender problem. The old French told people to run the unshard script, while the English now says to restore a full backup.
+- ui.chatSettings.combatstylesection.narrationHelp, connections.embeddingDefault.none and ui.modals.modeldownloadmodal.*: outdated translations rewritten to the present English while the built-in model's name was corrected.
+- connections.defaults.role.main and followsMain: changed from Principal to Main, because the glossary and every other connection text keep Main. connections.defaults.featureOption.random: changed from Aléatoire to Shuffle for the same reason.
+- settings.controls.enableStreaming.* (changed file): left as they are, because the present texts still say what the reworded English says. A closer label for Stream responses would be Réponses en streaming.
+- ui.panels.advancedsettings.youReOnTheLatest / target: the sentence is joined from pieces and now reads 'Tu es à jour : Dernière version stable – cible (...)'. Check it on screen.
+- ui.panels.advancedsettings.latestChannelFallback: 'version publiée', chosen to fit after 'Tu es à jour :'.
+- ui.game.tacticalcombatui.class.*, ui.game.gamesetupwizard.tones.*, ui.game.gamejournal.reputation*: masculine forms, although the character may be a woman.
+- ui.chat.conversationcommands.lastCard, eightBallPool, crossPost: 'Dernière carte', 'Billard américain' and 'Publication croisée' are my own choices. The first may need to stay English if it is meant as the game's name.
+- ui.chat.characterscheduleeditormodal.checkInStyle.*Chip: 'Loquacité rare' and its neighbours are a little stiff.
+- ui.lorebooks.lorebookentryrow.logic*: 'ET au moins une', 'PAS toutes', 'PAS une seule' are feminine because they refer to clés. Check that they are clear without the help text.
+- ui.trackerPanel.charactertrackercard.fieldInSentence, unnamedCharacter, questrow.questInSentence, statbar.statInSentence: written with a demonstrative ('ce champ', 'cette quête') so that 'Retirer …' and 'Portrait de …' read correctly. They fit every place used today, but would not fit a new one that needs the bare noun.
+- ui.trackerPanel.sectioncontrols.addThing: 'Ajouter : {{thing}}' avoids an article that would have to agree with the inserted noun.
+- ui.ui.trackercardcolorcontrols.stage and stageFinishMGC: the older French read stage as a step ('étape'). I took it as the background behind the portrait ('Décor').
+- ui.game.gamesurfacecomponent.elementStrike*: the element's name is inserted as it is and cannot agree.
+- ui.game.tacticalcombatui.range: 'Portée {{range}}' is longer than the English 'Rng'. Check it on a phone.
+- ui.ui.gifpicker.createAFreeKeyPasteItInto, inYour, fileThenSearchAgain: rewritten together so that the joined sentence reads correctly around GIPHY_API_KEY and .env.
+- mari.appearancePacks.party.description: 'entre vous, c'est déjà l'amitié du siècle' is freer than the English, to avoid giving the user a gender.
+- connections.device.installRuntime and its neighbours: 'environnement d'exécution local' follows the glossary but is long for a button.
+
+These are translation choices, not a native-reader review.
+
+## ElevenLabs voice IDs (2026-12-29, #12042)
+
+- `media/tts-setup.md`: a *voice ID* is **l'identifiant de voix** (**ID de voix** in the app's labels) and ElevenLabs' *Default voices* are **les voix par défaut**, with the English name once in brackets. **Add voice ID** (ajouter un ID de voix) follows the app's own label.
+- **My Voices** (mes voix) and **Copy voice ID** (copier l'ID de la voix) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
+- `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
+
+These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0, third round (2026-12-29)
+
+The FAQ on Home, renamed buttons and the ElevenLabs voice IDs. Chosen terms:
+
+- Jobs tab / job = onglet Tâches / tâche
+- From Jobs · {{job}} = Depuis Tâches · {{job}}
+- Voice settings = Réglages de Voix (synthèse vocale) (as the app builds it from "Réglages de {{role}}")
+- Decision settings = Réglages de Décision
+- embedding model = modèle d'embedding
+- voice ID = ID de voix
+- fast mode = mode rapide
+- installer = programme d'installation
+- updater = système de mise à jour
+- Git checkout = "git checkout" (kept in English, in quotes)
+- reverse proxy = proxy inverse
+- data folder = dossier de données
+- stronger model = modèle plus performant
+- helper jobs = tâches d'appoint
+- speech bubble = bulle
+- switch (list or grid) = sélecteur
+- switch (on or off) = interrupteur
+- world map source = source de la carte du monde
+- FAQ categories: Top issue = Fréquent, Setup = Installation, Connections = Connexions, Basics = Bases, Agents = Agents, Images = Images, Game Mode = Game Mode, Other = Autre
+- Elements: fire = feu, ice = glace, lightning = foudre, poison = poison, holy = sacrée, shadow = ombre
+
+Places that a native reader should look at first:
+
+- ui.game.gamesurfacecomponent.elements.*: the app puts these words into two different sentences and capitalises them in one, so "Frappe Feu" and "Une attaque élémentaire glace" read a little stiffly. Only "sacrée" agrees like an adjective.
+- ui.faq.connectModel.main: I say "Coche Main" as most of the interface does, but generation.fallback.category.main and ui.panels.connectiondefaultssection.main say "Principal".
+- ui.faq.audioCalls.*, ui.faq.pictureModes.default: names inside the Calls and Illustrator packages (Audio input mode, Call Audio Pipeline, Comic Page...) stay English because the packages have no French texts.
+- multiplayer.guest.fightLift: "À quelle hauteur les soulever" is chosen from the English alone. Someone who knows the combat rules should look at it.
+- ui.faq.categories.topIssue: "Fréquent" is short because it sits in a small tag. "Problème fréquent" would be clearer but nearly twice as long as the English.
+- ui.game.worldview.newsDaysAgo_one/_other: I start with a capital because it stands alone beside "Aujourd'hui", while the older ui.game.worldview.newsAgo_* start in lower case.
+- ui.faq.voices.autoPlay, tts.errors.timeout, ui.characters.voice.help: "Réglages de Voix (synthèse vocale)" is exact but long and heavy in a sentence.
+- ui.lorebooks.expandeddrawer.secondaryKeysHelp: "Sélective" agrees with "entrée". One other place (ui.chat.mariediteasyviewer.modeSelective) shows "Sélectif".
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, older texts read again and number forms (2026-12-29)
+
+About 1,450 older translations were compared with the present English, and about 80 messages with a number became whole sentences with real number forms. Where an older section names something differently, this one counts.
+
+One name per thing:
+
+- Tools (Presets tab, buttons, messages) = Outils / outil (was Fonctions / fonction)
+- Provider = Fournisseur, account = Compte, model = Modèle wherever the English now says so (was Connexion); connexion stays where the English still says connection
+- Built-in model = Modèle intégré (one leftover was modèle sur l'appareil)
+- Decision model = modèle de décision (already uniform); Decision provider = fournisseur de décision (was connexion de décision)
+- Game Master model = Modèle du Game Master (was Modèle GM / équipe and modèle GM)
+- Embedding model = modèle d'embedding (already uniform); Embedding provider = Fournisseur d'embedding (was Connexion d'embedding)
+- Model override = Modèle de remplacement (already uniform)
+- Agent Organizer = Agent Organizer (already uniform, same as its window)
+- Image reading model = modèle de lecture d'images (was modèle de description d'images in ui.gallery.describe.*)
+- Captioning model = Modèle de description d'images; Captioning provider = Fournisseur de description d'images (was Connexion de description d'images)
+- Voice (job) = Voix, Voice settings = Réglages de Voix (was Voix (synthèse vocale)); Dictation = Dictée (was Dictée (reconnaissance vocale))
+- Main = Main (two labels still said Principal)
+- Hidden chat context = contexte caché du chat, as in the tool editor (was contexte de chat masqué in the import messages)
+- Shared voice = Voix commune (was Voix pour tous les personnages)
+- Provider tests = Tests du fournisseur (was Tests de connexion, also quoted in connections.claudeCode.signIn.editorHint)
+- Prompt Model = Modèle rédacteur de prompts, Scoped Regex Scripts = Scripts regex ciblés, Backfill Summary = Rattraper le résumé: texts now quote the existing French labels (were in English)
+
+Messages with a number, and the last new texts:
+
+- exported regex = script regex / scripts regex (as in the rest of the interface)
+- day scheduled = jour planifié / jours planifiés, like ui.characters.convoprofilefields.daysPlanned (was au programme)
+- failed to copy / delete / move files, failed imports and uploads = Impossible de copier / supprimer / déplacer / importer / téléverser, like the other panels (was Échec de ...)
+- memory chunk = fragment de souvenir; provider block = bloc du fournisseur; agent job = tâche d'agent (kept)
+- game asset = ressource de jeu; background = fond; tool = outil; param = paramètre (kept)
+- Follow Main = Suivre Main; Shuffle = Shuffle; Shuffle pool = sélection Shuffle (as in the help of Shuffle pondéré; was groupe aléatoire)
+- places supported by the lorebooks = des lieux qui s'appuient sur les lorebooks (was appuyés par)
+- Runtime settings in the FAQ = Réglages de l'environnement d'exécution, the label of the page that also has the Réessayer button
+- seconds after a number = s, with a space in {{seconds}} s
+
+Places that a native reader should look at first:
+
+- ui.chat.chatsettingsdrawer.memoryNagSetupMessage: "Create Memories" stays English because I found no French label for that button in the app's texts.
+- ui.game.gamesetupshare.connectionUnavailable: left as "choisis une connexion", because the inserted name is still "La connexion du GM enregistrée", while the setup window now asks for a model.
+- ui.chat.chatsettingsdrawer.galleryVideoAndImageAnimateUseThisConnectionWith: "Gallery Video" and "Image Animate" have no label of their own in French, so I described them. Check it beside the real buttons.
+- ui.modals.modeldownloadmodal.runtimeSettings says "Réglages du runtime" while connections.device.runtimeSettings and the FAQ say "Réglages de l'environnement d'exécution". Each text matches its own screen, so I left both, but one word would be better.
+- ui.panels.ttsconfigcard.characterVoices ("Voix des personnages et des personas") and ui.panels.ttsconfigcard.speakerExtractorConnection ("Fournisseur de l'extracteur des interlocuteurs") are long. Check them on a phone.
+- game.combat.ruleset.event.dyingSuccess and dyingFailure: "jet contre la mort" follows the English "roll against death". Players of 5e may expect "jet de sauvegarde contre la mort".
+- game.ruleset.startingGear.intro: "kit d'historique" for "background kit" uses the usual 5e word. Someone who plays in French should confirm it.
+- settings.controls.*.help and ui.panels.appearancesettings.*: I rewrote the texts where the older French promised more than the shorter English. A few longer ones that are still true were left, such as ui.panels.themessettings.createOrImportCustomCssThemesThemesSyncAcross.
+- ui.chatSettings.functioncallingsection.* and two texts in ui.agents.agenteditor.* still say "fonctions", because their English still says functions.
+- All _one forms also cover 0 and 1.5 in French, so the app shows '0 fichier copié' and 'Pause entre les dialogues : 1.5 seconde'. That is correct French, but the app inserts 1.5 with a point instead of 1,5.
+- Exact millions (1 000 000, 2 000 000) are the category 'many' in French. No _many form was asked for, so ui.tokens.estimate and agentInstructionTokens would probably fall back to English there. Spanish and Brazilian Portuguese may be affected in the same way. I did not test this in the app.
+- ui.chat.homeprofessormarichat.imagesResizedForVision_*: 'prompt de vision' is kept from the old text and is a calque. It is clear to people who know vision models, but maybe not to everyone.
+- ui.panels.imagestyleprofileseditor.fragmentsCleaned_*: 'fragments en double ou mal placés nettoyés' is correct but heavy.
+- ui.characters.spritestab.exported*AsFolder_*: 'dans un dossier' (kept) means into a folder; 'sous forme de dossier' would be closer to 'as a folder'.
+- ui.chat.chatsettingsdrawer.extraCallsPerTurn_*: 'appels supplémentaires/tour' shares one truncated line with the token estimate and may be cut off on phones; not seen on screen.
+- ui.panels.functionssection.parameterCount_*: paramètres is longer than the English params in a very small badge.
+- ui.faq.gpuFallback.notStarting: the page says 'environnement d'exécution' while the button inside says 'Réinstaller le runtime'. I quote both labels exactly, but the interface uses two words for one thing.
+- ui.chatSettings.connectionsection.whichAiProviderAndModelToUseForThis: other texts still call the pool groupe aléatoire or réserve aléatoire (quickconnectionswitcher, characterscheduleeditormodal), so it now has three names in the interface.
+- ui.ui.spritegenerationmodal.sliceAgainHelp_*: gouttières for the gaps between the cells of a sheet is a layout term, kept from the old text.
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, numbers and forgotten English words (2026-12-29)
+
+About 200 messages with a number got a form for each number, and words that were still English in the middle of a translation were translated. Where an older section names something differently, this one counts.
+
+Names that were settled:
+
+- MRPG archetypes: Blade = Lame, Guard = Garde, Scout = Éclaireur, Herald = Héraut, Mender = Soigneur, Marksman = Tireur, Channeler = Canaliseur, Hexer = Envoûteur
+- MRPG stats and temperaments were already French and stay as they are
+- Shuffle = Shuffle, Shuffle pool = sélection Shuffle (replaces groupe aléatoire and réserve aléatoire)
+- Decision model = modèle de décision; Memory Decision model = Modèle de décision pour la mémoire
+- Default agent provider = Fournisseur par défaut des agents, as in the voice settings
+- Sound effects account = Compte pour les effets sonores; default account = Compte Musique et effets sonores par défaut
+- The saved GM model = Le modèle du GM enregistré
+- N selected (shared selection bar) = Sélection : N, because the bar counts masculine and feminine things
+- Counts such as 'a of b things' are written a/b choses or 'choses : a sur b', so the noun agrees with the number that picks the form
+- Session N replay = Relecture de la session N; cache write = écrit(s) en cache
+- succeeded / failed in the import result = réussite(s) / échec(s)
+- Discord Mirror = Miroir Discord; Lorebook Assistant = Assistant de lorebook; GIFs = GIF (as everywhere else)
+- (optional) in the two impersonate commands = (facultatif)
+- Pure in the combat sheet = arbre pur (Arbre pur : Lame), because the names of the trees are masculine and feminine; Shuffle pool = sélection Shuffle
+
+Places that a native reader should look at first:
+
+- game.combat.marinara.archetype.*: the class names inside a tree come as English data from the shared package, so the tree reads Lame while its base class still reads Blade. sheet.companionsHint also names Tracker and Huntsmaster in English.
+- game.combat.marinara.archetype.hexer: Envoûteur is my choice; Ensorceleur is the usual French word for the D&D Sorcerer.
+- game.combat.marinara.archetype.marksman: Tireur is short; the AI role game.combat.ai.role.marksman says Tireur d'élite.
+- game.combat.marinara.archetype.* and multiplayer.guest.build*: masculine class names, although the character may be a woman.
+- ui.game.gamesetupwizard.classic and game.combat.preference.narrated: Turn-Based and Narrated stay English beside the French Tactique, because combatstylesection.classicCinematicMenuBattles, preferenceIgnored, preferencePositions, narratedLabel and combatNarrated quote them. 'Au tour par tour' and 'Raconté' would need all of them to change.
+- game.style.overworld.title: left as Overworld, like game.worldKit.setup.overworldLocked, while the map itself is called 'Carte du monde' (game.overworld.region).
+- chat.activeContext.activeCount: the same text counts lorebook entries (feminine) and summaries (masculine). I used the masculine actif/actifs.
+- ui.chat.peekpromptmodal.plannerUsage: written as 'Tokens : X en entrée / Y en sortie', because only the output number picks the form.
+- game.combat.ruleset.event.owingDead and owingSafe: reworded to 'et lui coûte la vie' / 'sans lui coûter la vie', because the old text said 'il' for any combatant.
+- ui.game.gameinventory.useCharges_other: 'dépense 1 de ses 3 charges' appears in a short list of item facts; check that it reads well there.
+- game.combat.ruleset.note.actionsKept: assumes more than one action is kept; with exactly 1 it would read 'Seules les 1 premières actions'.
+- settings.notifications.paidAgentWarning.help: still says 'connexion d'agents par défaut' because its English says connection; the setting itself is now Fournisseur par défaut des agents.
+
+These are translation choices, not a native-reader review.

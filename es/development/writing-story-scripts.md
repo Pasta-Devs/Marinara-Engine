@@ -1,8 +1,8 @@
-# Escribir guiones de historia de Game Mode
+# Escribir guiones de historia de Game mode
 
 > **Nota:** Los guiones de historia pertenecen a las partidas de Overworld, que aún no están disponibles. Esta es una página para desarrolladores, excluida de Docs dentro de la app y de Professor Mari. Consulta [Partidas de Overworld (aún no disponibles)](overworld-games.md).
 
-Un guion de historia guía cómo se desarrolla una partida de Game Mode: escenas que se reproducen cuando el grupo llega a algún sitio, cosas que se le piden al Game Master cuando se cumple una condición, objetivos que el jugador sigue en el diario y momentos de la historia que el propio Game Master puede activar. Escribe uno si creas mundos para otras personas. Para jugar un mundo que tiene una historia, consulta [Crear un mundo](overworld-games.md#making-a-world).
+Un guion de historia guía cómo se desarrolla una partida de Game mode: escenas que se reproducen cuando el grupo llega a algún sitio, cosas que se le piden al Game Master cuando se cumple una condición, objetivos que el jugador sigue en el diario y momentos de la historia que el propio Game Master puede activar. Escribe uno si creas mundos para otras personas. Para jugar un mundo que tiene una historia, consulta [Crear un mundo](overworld-games.md#making-a-world).
 
 Un guion de historia son datos, no código. El motor nunca lo ejecuta. El motor lo comprueba contra el mundo al que pertenece, lo reproduce turno a turno y rechaza todo lo que no encaje.
 
@@ -140,7 +140,7 @@ Se comunican al Game Master como máximo 12 entradas por turno. Primero van las 
 ]
 ```
 
-Un guion contiene hasta 600 entradas. Se comunican como máximo 12 por turno, en el orden del guion, así que pon primero las que más importen.
+Un guion contiene hasta 600 entradas. Las entradas de cada persona se eligen en el orden del guion, así que pon primero las que más importen.
 
 ### Eventos
 
@@ -167,7 +167,7 @@ Un evento ocurre una sola vez, salvo que tenga `"repeat": true` (que `start`, `t
 | `arrive` | Mientras el grupo está en `place` (un ID de lugar) o en un lugar dentro de él, tras llegar allí por empezar en él, por una caminata por el mapa del mundo, por una visita en el pueblo o por un lugar que nombra el Game Master. Con `repeat`, de nuevo cada vez que vuelve desde otro lugar. |
 | `meet` | Cuando una respuesta ha nombrado a `person` (un ID de habitante como `p11-3`, o `p11-e1` para uno añadido a mano) con su nombre completo. Con `repeat`, de nuevo por cada respuesta que lo nombre. Solo se buscan nombres en las respuestas de esta sesión. |
 | `deed` | Cuando el mundo ha registrado un acto del grupo, del tipo `deed` y en `place` si se indica. Con `repeat`, de nuevo por cada respuesta que registre uno. |
-| `fight` | Cuando una pelea termina con `outcome`: `victory`, `defeat` o `flee`. Con `fight` (una de las peleas del guion), solo cuando esa pelea concreta terminó así. Debe ser la pelea que inició la última respuesta del Game Master, mediante la acción `fight` de la historia o al activar el Game Master un evento `gm`. |
+| `fight` | Cuando una pelea termina con `outcome`: `victory`, `defeat` o `flee`. Con `fight` (una de las peleas del guion), solo cuando esa pelea concreta terminó así. Debe ser la pelea que inició la última respuesta del Game Master, mediante la acción `fight` de la historia o al activar el Game Master un evento `gm`. Una batalla **Narrated** no informa de ningún resultado, así que no activa ninguno. |
 | `leave` | Cuando el grupo sale de `place` (un ID de lugar) y de todos los lugares dentro de él: por una caminata, una visita, un lugar que nombra el Game Master o el `move` de la historia, en la última respuesta o en este turno. Con `repeat`, de nuevo cada vez que sale. |
 | `broke` | Cuando una pelea rompió el elemento de escenario llamado `prop` (el nombre se compara sin distinguir mayúsculas de minúsculas). Solo se puede nombrar un elemento de escenario pintado en uno de los campos de batalla del mundo. |
 | `flags` | Cuando se cumplen sus condiciones. Con `repeat`, de nuevo cada vez que pasan a cumplirse después de no cumplirse. |
@@ -192,7 +192,7 @@ Un evento `meet` que se repite y cuya propia escena nombra a ese habitante, o un
 | `{ "show": "<flag>" }` | Muestra en el diario un objetivo de misión oculto. |
 | `{ "world": { "deed": "<kind>", "group": "...", "with": "...", "place": "<place id>", "who": "..." } }` | Registra un acto en el mundo. Se procesa de la misma forma que un acto que registra el Game Master. |
 | `{ "give": { "item": "<catalog/entry or a name>", "count": 1, "who": "...", "summary": "..." } }` | Da un objeto: uno de los objetos del conjunto de reglas del juego por su ID, u otro por su nombre (con `summary` para decir qué es), a la bolsa del jugador o al miembro del grupo que nombra `who`. Se añade de la misma forma que un objeto que da el Game Master, así que se aplican las reglas del inventario. Se rechaza un ID que no ofrece el conjunto de reglas, con el motivo en la respuesta. |
-| `{ "fight": "<fight id>" }` | Inicia una de las peleas del guion. Se le dice al Game Master que prepare su inicio, y la pelea que sigue tiene los oponentes de la historia. |
+| `{ "fight": "<fight id>" }` | Inicia una de las peleas del guion. Se le dice al Game Master que prepare su inicio, y la pelea que sigue tiene los oponentes de la historia. En una partida con batallas **Narrated**, el Game Master cuenta en la historia la pelea contra esos oponentes. |
 | `{ "move": "<place id>" }` | Sitúa al grupo en un lugar del mundo, como una caminata; un evento `arrive` que provoque ocurre en el mismo turno. |
 | `{ "ending": "<ending id>" }` | Termina la partida con uno de los finales del guion: se reproduce su escena, el Game Master cierra con su epílogo y al jugador se le muestra el final y se le ofrece terminar la sesión. Después no ocurre nada más en la historia. |
 | `{ "music": "<track id>" }` o `{ "music": null }` | Pone una pista de su Experience por encima de la música del lugar, hasta otra orden. `null` vuelve a la música del lugar. La pista debe ser una de las `music` del paquete de mapas. |

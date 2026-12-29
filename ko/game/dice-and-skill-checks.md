@@ -1,6 +1,6 @@
-# Game Mode: 주사위와 스킬 판정
+# Game mode: 주사위와 스킬 판정
 
-Game Mode(게임 모드)에서 Game Master(GM)에게 보낼 주사위를 굴리려면 주사위 버튼을 쓰세요. 이 가이드에서는 GM이 Difficulty Class(DC), 즉 굴림 결과가 도달하거나 넘어서야 하는 숫자를 기준으로 스킬 판정을 진행하는 방식도 설명합니다.
+Game mode(게임 모드)에서 Game Master(GM)에게 보낼 주사위를 굴리려면 주사위 버튼을 쓰세요. 이 가이드에서는 GM이 Difficulty Class(DC), 즉 굴림 결과가 도달하거나 넘어서야 하는 숫자를 기준으로 스킬 판정을 진행하는 방식도 설명합니다.
 
 ## 주사위 굴리기
 
@@ -134,7 +134,7 @@ GM은 이점(d20 2개를 굴려 높은 쪽을 남김)이나 불리점(낮은 쪽
 
 ### 주사위를 굴리는 턴의 서술 방식
 
-GM이 텍스트로 판정을 요구하면 Marinara가 주사위를 해결하며, 결과를 마무리하는 방법은 세 가지입니다. 세 가지 모두 **Chat Settings → Function Calling**(채팅 설정 → 기능 호출)에 있습니다.
+GM이 텍스트로 판정을 요구하면 Marinara가 주사위를 해결하며, 결과를 마무리하는 방법은 세 가지입니다. 세 가지 모두 **Chat settings → Function calling**(채팅 설정 → 기능 호출)에 있습니다.
 
 | 설정 | 기본값 | 동작 |
 | --- | --- | --- |
@@ -162,7 +162,7 @@ GM이 이 중 어느 형식에도 맞지 않게 판정을 쓰면 Marinara는 세
 
 - 이 설정이 켜져 있는 동안에는 **Narrate dice outcomes immediately**를 쓰지 않습니다. 이 설정은 보이지만 비활성 상태이며, 저장된 값은 이 설정을 끌 때를 위해 유지됩니다.
 - 기존 턴은 바뀌지 않습니다. 스위치는 켠 뒤에 생성된 턴에만 영향을 줍니다.
-- 두 경우에는 턴에 여전히 요청이 두 번 이상 들 수 있습니다. **Enable Tool Use**(도구 사용 활성화)가 켜져 있고 도구 목록에 주사위 도구가 있는 경우(도구 호출은 왕복 한 번을 추가로 씁니다), 그리고 **Game tool provider**(게임 도구 연결)가 **Same as narrator**(서술자와 동일) 이외의 값으로 설정된 경우(항상 계획 요청을 합니다)입니다.
+- 두 경우에는 턴에 여전히 요청이 두 번 이상 들 수 있습니다. **Enable tool use**(도구 사용 활성화)가 켜져 있고 도구 목록에 주사위 도구가 있는 경우(도구 호출은 왕복 한 번을 추가로 씁니다), 그리고 **Game tool provider**(게임 도구 연결)가 **Same as narrator**(서술자와 동일) 이외의 값으로 설정된 경우(항상 계획 요청을 합니다)입니다.
 - 굴릴 수 없는 것이 있으면 숫자 대신 짧은 안내가 들어가며, 지어낸 값은 절대 들어가지 않습니다. **Logs**에는 무엇이 빠졌는지 나옵니다.
 - 턴이 작성되는 동안 자리 표시자와 분기 블록은 스트리밍 텍스트에 표시되지 않으므로, 숫자가 바뀌는 모습을 보게 되는 일은 없습니다.
 
@@ -204,7 +204,7 @@ Marinara가 GM의 협조 없이 강제하는 것은 다음과 같습니다.
 
 ## 관련 가이드
 
-- [Game Mode: 규칙 집합으로 플레이하기](rulesets.md)
-- [Game Mode: 전투](combat.md)
-- [Game Mode: 시작하기](getting-started.md)
-- [Game Mode: 파티와 NPC](party-and-npcs.md)
+- [Game mode: 규칙 집합으로 플레이하기](rulesets.md)
+- [Game mode: 전투](combat.md)
+- [Game mode: 시작하기](getting-started.md)
+- [Game mode: 파티와 NPC](party-and-npcs.md)

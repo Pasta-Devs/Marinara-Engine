@@ -6,7 +6,7 @@
 
 每一张生成的图像最初都是一段文字提示词：头像、肖像、Conversation(对话模式) 里的自拍、场景背景、插图和立绘都是如此。风格方案是一组保存好的规则，Marinara 会把它加进那段提示词里。它可以加正向词（想要的效果）、负向词（想避开的效果），还能指定偏好的提示词写法。你选一个方案作为全应用默认，也可以给单个聊天或单个图像模型另行指定。
 
-打开 **Settings → Images & Video → Style Profiles**(设置 → 图像与视频 → 风格方案) 就能找到编辑器。在侧边栏里，用下拉菜单选择方案。如果设置窗口够宽，编辑器旁边会列出所有方案，还会显示搜索框。
+打开 **Settings → Images & video → Style profiles**(设置 → 图像与视频 → 风格方案) 就能找到编辑器。在侧边栏里，用下拉菜单选择方案。如果设置窗口够宽，编辑器旁边会列出所有方案，还会显示搜索框。
 
 ## 内置方案
 
@@ -35,7 +35,7 @@ Marinara 内置了 10 套风格方案，默认使用 **Auto**。每一套都可�
 
 除非聊天或图像模型另行指定，默认方案会作用于每一张图像。
 
-1. 打开 **Settings → Images & Video → Style Profiles**。
+1. 打开 **Settings → Images & video → Style profiles**。
 2. 选择一个方案。
 3. 点击 **Use as default**(设为默认)。按钮上的文字会变成 **Default style**(默认风格)。
 
@@ -68,7 +68,7 @@ Marinara 内置了 10 套风格方案，默认使用 **Auto**。每一套都可�
 - **Hybrid**(混合)：句子和标签混用，通用场合的稳妥选择。
 - **Danbooru tags**(Danbooru 标签)：逗号分隔的 Danbooru 风格短标签。最适合 Illustrious、Pony、NovelAI 这类动漫 SDXL checkpoint。
 - **Tags**(标签)：逗号分隔的短关键词，不遵循 Danbooru 那套约定。
-- **Natural language**(自然语言)：普通句子。最适合读散文的模型，比如 DALL-E 和 Z-Image Turbo 系列。
+- **Natural language**(自然语言)：普通句子。最适合读散文的模型，比如 GPT Image 和 Z-Image Turbo 系列。
 - **Off**：按原顺序保留拼接后的提示词文本，包括重复标签。图像模型需要精确的标签顺序时，选择这一项。
 
 ### 提示词语法：Off
@@ -103,7 +103,7 @@ Marinara 仍会拼接已配置的来源，比如连接前缀、方案标签、�
 
 - 去掉近似重复的标签，比如重复出现的质量标签；
 - 把“avoid text”或“no watermark”这类简单的否定短语挪进负向提示词；
-- 背景、插图和自拍图像保留原本的措辞，肖像、头像和立绘图像则把文字提炼成它能识别的简短视觉标签；
+- 保留你原本的措辞，头像图像除外：头像只留下 Marinara 能识别的简短视觉标签，除非语法是 **Natural language**(自然语言)；
 - 按当前生成的图像类型，补上方案里对应的分图像类型标签。
 
 ## 处理前后的例子
@@ -117,16 +117,16 @@ masterpiece, masterpiece, red-haired knight, no watermark
 这个选项卡里的 **Final positive prompt** 会显示以下内容：
 
 ```
-detailed eyes, solo, upper body, portrait, looking at viewer, anime screencap, masterpiece, best quality, absurdres
+masterpiece, best quality, absurdres, anime screencap, detailed eyes, solo, portrait, upper body, looking at viewer, red-haired knight
 ```
 
 这里发生了三件事：
 
 - “no watermark”从正向提示词挪进了 **Final negative prompt**，清理说明会把这次改动计入。
-- 方案补上了自己的风格标签、肖像的分图像类型标签和质量标签。结果里的“masterpiece”来自方案自带的标签，不是输入的文字。
-- 输入的文字被提炼过。肖像类图像只保留编译器能识别为明确视觉线索的片段，“red-haired knight”不属于其中，因此被丢掉了。
+- 方案先补上了自己的质量标签和风格标签，再补上肖像标签。结果里的“masterpiece”来自方案自带的标签。你输入的两个因为重复被去掉了。
+- 你自己写的“red-haired knight”按原样保留。
 
-如果肖像、头像或立绘把主体描述弄丢了，可以改用 **illustration** 图像类型，这一类会保留原本的措辞。
+如果头像把主体描述弄丢了，可以试试语法为 **Natural language** 的方案，它会保留你原本的措辞。
 
 ## 优先级：聊天、连接、全局
 
@@ -136,7 +136,7 @@ Marinara 会从三个地方挑选风格方案，越具体的选择优先级越�
 2. 图像模型上设置的风格方案，位于它编辑器里的 **Local image defaults**(本地图像默认值) 下面。
 3. **Settings** 里的全局 **Default style**。
 
-**Local image defaults** 部分只对 AUTOMATIC1111 / SD Web UI、ComfyUI 和 NovelAI 出现。其他所有服务的图像模型会优先使用聊天的风格方案；聊天没有设置方案时，则使用全局 **Default style**。要给单个模型指定风格方案，打开该图像模型，展开 **Local image defaults**，在风格方案列表里选一个方案。保持 **Use global default** 就是跟随全局选择。当 Marinara 能从模型名猜出合适的方案时，会显示一个“Use ...”按钮，点一下即可套用。
+**Local image defaults** 部分只对 SD Web UI（AUTOMATIC1111 / Forge）、Draw Things、Arli AI、ComfyUI、SwarmUI、RunPod 和 NovelAI 出现。其他所有服务的图像模型会优先使用聊天的风格方案；聊天没有设置方案时，则使用全局 **Default style**。要给单个模型指定风格方案，打开该图像模型，展开 **Local image defaults**，在风格方案列表里选一个方案。保持 **Use global default** 就是跟随全局选择。当 Marinara 能从模型名猜出合适的方案时，会显示一个“Use ...”按钮，点一下即可套用。
 
 ## Professor Mari 生成的图片
 

@@ -1,23 +1,23 @@
-# Approbations d'agents et Agent Suite
+# Approbations d'agents et Agent suite
 
-Les agents peuvent rédiger des entrées de lorebook, des résumés et des modifications de fiche de personnage. Ce guide explique comment relire ces écritures avant leur enregistrement, et comment consulter et corriger ce que les agents ont stocké avec l'éditeur **Agent Suite**.
+Les agents peuvent rédiger des entrées de lorebook, des résumés et des modifications de fiche de personnage. Ce guide explique comment relire ces écritures avant leur enregistrement, et comment consulter et corriger ce que les agents ont stocké avec l'éditeur **Agent suite**.
 
 ## Relire les écritures des agents avant leur enregistrement
 
-Par défaut, certaines écritures d'agents s'enregistrent toutes seules. Avec l'interrupteur **Review Agent Outputs** (relire les sorties des agents), chacune attend ton approbation.
+Par défaut, certaines écritures d'agents s'enregistrent toutes seules. Avec l'interrupteur **Review agent outputs** (relire les sorties des agents), chacune attend ton approbation.
 
-1. Ouvre le chat et clique sur **Chat Settings** (réglages du chat).
+1. Ouvre le chat et clique sur **Chat settings** (réglages du chat).
 2. Descends jusqu'à la section **Agents**.
-3. Dans un chat Roleplay, ouvre **Trackers Control** (contrôle des trackers). Dans une partie, ignore cette étape.
-4. Active **Review Agent Outputs**.
+3. Dans un chat Roleplay, ouvre **Trackers control** (contrôle des trackers). Dans une partie, ignore cette étape.
+4. Active **Review agent outputs**.
 
 Quand il est activé, les mises à jour de lorebook, les mises à jour de résumé et les autres sorties d'agents rédacteurs soumises à relecture attendent ton approbation. Quand il est désactivé, les mises à jour de lorebook et de résumé peuvent s'enregistrer automatiquement.
 
-Les modifications de fiche de personnage demandent toujours ton accord d'abord, même quand **Review Agent Outputs** est désactivé. Impossible de désactiver cette vérification.
+Les modifications de fiche de personnage demandent toujours ton accord d'abord, même quand **Review agent outputs** est désactivé. Impossible de désactiver cette vérification.
 
 ### Relire une mise à jour de lorebook ou de résumé
 
-Quand un agent propose une écriture, une fenêtre s'ouvre avec le titre **Review Lorebook Update** ou **Review Summary Update**. Elle affiche le nom de l'agent et un champ **Proposed Text** (texte proposé) que tu peux modifier. Pour les écritures de lorebook, elle te rappelle aussi de garder chaque entrée sous un titre `###`.
+Quand un agent propose une écriture, une fenêtre s'ouvre avec le titre **Review Lorebook update** ou **Review Summary update**. Elle affiche le nom de l'agent et un champ **Proposed text** (texte proposé) que tu peux modifier. Pour les écritures de lorebook, elle te rappelle aussi de garder chaque entrée sous un titre `###`.
 
 - **Accept** (accepter) enregistre le texte, avec tes modifications.
 - **Regenerate** (régénérer) relance uniquement cet agent pour obtenir une nouvelle proposition.
@@ -29,7 +29,7 @@ Un agent doté de la capacité **Create character cards** (créer des fiches de 
 
 ### Relire une mise à jour de fiche de personnage
 
-L'agent **Card Evolution Auditor** propose des modifications d'une fiche de personnage d'après ce qui s'est passé dans le roleplay. En mode Conversation, l'outil intégré `update_about_me` peut aussi proposer une modification de la partie publique About Me. Aucun des deux ne modifie ta fiche tout seul. Les deux ouvrent **Review Character Card Updates**.
+L'agent **Card Evolution Auditor** propose des modifications d'une fiche de personnage d'après ce qui s'est passé dans le roleplay. En mode Conversation, l'outil intégré `update_about_me` peut aussi proposer une modification de la partie publique About me. Aucun des deux ne modifie ta fiche tout seul. Les deux ouvrent **Review character card updates**.
 
 Pour chaque modification proposée, la fenêtre affiche le champ de la fiche concerné, une courte justification quand l'agent en donne une, un bloc **Before** (avant) avec le texte actuel et un champ **After** (après) que tu peux modifier.
 
@@ -41,36 +41,36 @@ Si la fiche a changé après que l'agent a rédigé sa proposition, la modificat
 
 ## Consulter et modifier ce que les agents ont stocké
 
-L'éditeur **Agent Suite** affiche tout ce que les agents de ce chat ont stocké : les données de tracker, comme la scène en cours, les personnages présents et les caractéristiques du persona, ainsi que les sorties enregistrées des agents personnalisés. Sers-t'en pour corriger un nom erroné, rectifier une caractéristique ou nettoyer un texte bancal.
+L'éditeur **Agent suite** affiche tout ce que les agents de ce chat ont stocké : les données de tracker, comme la scène en cours, les personnages présents et les caractéristiques du persona, ainsi que les sorties enregistrées des agents personnalisés. Sers-t'en pour corriger un nom erroné, rectifier une caractéristique ou nettoyer un texte bancal.
 
-1. Ouvre **Chat Settings** et descends jusqu'à **Agents**.
-2. Clique sur **Agent Suite**.
+1. Ouvre **Chat settings** et descends jusqu'à **Agents**.
+2. Clique sur **Agent suite**.
 3. Choisis un agent dans la liste de gauche.
 
-La partie droite présente des blocs modifiables, répartis en trois groupes au plus : **Stored Memory** (mémoire stockée), **Tracker Data** (données de tracker, pour les trackers uniquement) et **Recent Outputs** (sorties récentes, pour les agents personnalisés uniquement). Les agents qui ne suivent aucune donnée n'affichent que **Stored Memory**.
+La partie droite présente des blocs modifiables, répartis en trois groupes au plus : **Stored memory** (mémoire stockée), **Tracker data** (données de tracker, pour les trackers uniquement) et **Recent outputs** (sorties récentes, pour les agents personnalisés uniquement). Les agents qui ne suivent aucune donnée n'affichent que **Stored memory**.
 
-Chaque bloc est un éditeur de texte ou de JSON. Les blocs JSON affichent des numéros de ligne et signalent tout de suite un JSON invalide. **Enregistrer** reste désactivé tant que le JSON n'est pas valide. Pour chercher dans toutes les données de tracker ou les modifier sous forme de champs, clique sur **Ouvrir dans l'éditeur d'état** dans l'en-tête de **Données des trackers**. Voir [Le State Editor](../roleplay/hud-and-trackers.md#the-state-editor).
+Chaque bloc est un éditeur de texte ou de JSON. Les blocs JSON affichent des numéros de ligne et signalent tout de suite un JSON invalide. **Enregistrer** reste désactivé tant que le JSON n'est pas valide. Pour chercher dans toutes les données de tracker ou les modifier sous forme de champs, clique sur **Ouvrir dans l'éditeur d'état** dans l'en-tête de **Données des trackers**. Voir [Le State editor](../roleplay/hud-and-trackers.md#the-state-editor).
 
 Après avoir modifié un bloc, clique sur **Save** pour le conserver ou sur **Reset** (réinitialiser) pour revenir à la valeur stockée.
 
 ### Laisser l'IA réécrire un bloc
 
-1. Clique sur **AI Edit** (édition par IA) sur le bloc.
+1. Clique sur **AI edit** (édition par IA) sur le bloc.
 2. Pour ne modifier qu'une partie, sélectionne d'abord ce texte. Sans sélection, c'est tout le bloc qui est réécrit.
 3. Saisis une instruction, par exemple "corrige les noms de personnages déformés, elle s'appelle Mira".
-4. Facultatif : clique sur **Add Context** (ajouter du contexte) pour joindre des fiches de personnage ou des entrées de lorebook, afin que l'IA sache ce que représentent les données.
+4. Facultatif : clique sur **Add context** (ajouter du contexte) pour joindre des fiches de personnage ou des entrées de lorebook, afin que l'IA sache ce que représentent les données.
 5. Choisis la connexion (le service d'IA et le modèle) qui réalise la réécriture.
 6. Clique sur **Rewrite** (réécrire).
 
 Le résultat arrive dans le bloc sous forme de brouillon non enregistré. Relis-le, puis clique sur **Save** ou **Reset**.
 
 - Tant que des agents tournent encore pour ce chat, l'enregistrement attend qu'ils aient fini.
-- Le bouton **Clear memory** (effacer la mémoire) n'apparaît dans **Stored Memory** que si l'agent a stocké des données. Il supprime d'un coup tout ce que cet agent a stocké pour ce chat, sans retour possible. Marinara te demande d'abord confirmation.
+- Le bouton **Clear memory** (effacer la mémoire) n'apparaît dans **Stored memory** que si l'agent a stocké des données. Il supprime d'un coup tout ce que cet agent a stocké pour ce chat, sans retour possible. Marinara te demande d'abord confirmation.
 - Pour le **Narrative Director**, les spoilers stockés sont masqués. Utilise **Reveal spoilers** (afficher les spoilers) pour les voir et les modifier.
 
 ## Voir les insertions de prompt en cache
 
-Avant la génération d'une réponse, certains agents rédacteurs ajoutent du texte au prompt (le texte que Marinara envoie à l'IA). C'est courant pour **Prose Guardian**, **Narrative Director** et les agents d'insertion personnalisés. Le panneau **Cached prompt injections** (insertions de prompt en cache) affiche ce texte pour la réponse la plus récente. C'est une vue de dépannage.
+Avant la génération d'une réponse, certains agents ajoutent du texte au prompt (le texte que Marinara envoie à l'IA). C'est courant pour **Knowledge Retrieval**, **Knowledge Router** et les agents d'insertion personnalisés. Le panneau **Cached prompt injections** (insertions de prompt en cache) affiche ce texte pour la réponse la plus récente. C'est une vue de dépannage.
 
 Avant de commencer : active **Debug mode** (mode débogage). Voir la [vue d'ensemble des agents](agents-overview.md#tell-whether-an-agent-ran). Dans un chat Roleplay, ouvre l'onglet **Injections** du panneau **Agent activity** (activité des agents). Voir [Agent activity](../roleplay/getting-started.md#agent-activity).
 

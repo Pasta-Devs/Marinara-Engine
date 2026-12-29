@@ -15,7 +15,7 @@ Le mode reste verrouillé sauf si le serveur définit ce drapeau. Ne le document
 Une nouvelle partie se joue dans l'un de deux modes de jeu, choisi à la première étape et conservé pour toutes ses sessions :
 
 - **Overworld** : un monde créé pour ton univers, parcouru sur une carte du monde, avec des villes, des lieux à explorer et des donjons. Il lui faut un kit d'univers et un monde. Tant que tu n'as pas choisi de kit, celui de ton premier genre est pris (High fantasy si le genre n'en a pas), et un monde est tiré au sort pour lui.
-- **VN** : Game Mode tel qu'il a toujours été, raconté comme un roman visuel, scène par scène, avec la carte de scène et les combats, et sans kit d'univers, monde, carte du monde, villes ni cartes de donjon.
+- **VN** : Game mode tel qu'il a toujours été, raconté comme un roman visuel, scène par scène, avec la carte de scène et les combats, et sans kit d'univers, monde, carte du monde, villes ni cartes de donjon.
 
 Overworld est verrouillé tant que la personne qui exploite le serveur ne définit pas `MARINARA_OVERWORLD_GAMES`. Tant qu'il est verrouillé, son encart est grisé avec la note "Les parties Overworld, avec un kit d'univers et un monde généré, ne sont pas encore prêtes. Les nouvelles parties commencent comme des parties VN." Toute nouvelle partie est alors une partie VN, et les choix de kit d'univers et de monde n'apparaissent pas. Une partie créée avant l'existence de ce choix continue de se jouer comme avant : avec un monde, c'est une partie Overworld ; sans monde, une partie VN.
 
@@ -55,9 +55,9 @@ Un monde se crée à partir d'une **Graine du monde**. La même graine, le même
 
 **Modifications manuelles.** Dans un éditeur de monde, tu peux renommer ou déplacer des lieux, peindre le sol, ajouter des lieux et des habitants, peindre le champ de bataille tactique d'un lieu (voir [Combat](../game/combat.md#tactical-battles-and-terrain)) et disposer une ville (voir [La ville](#the-town)). Tous les éléments du jeu voient aussitôt les modifications. Un lieu renommé répond toujours à son ancien nom. Les modifications changent le monde à partir de maintenant, jamais son passé. Une ville garde sa disposition : les lieux et les habitants que tu ajoutes vont donc sur ses prochaines parcelles libres et dans ses prochains logements libres.
 
-**Fichiers de monde.** **Télécharger ce monde**, sous **Ton monde**, enregistre le monde que tu es en train de créer, et **Télécharger le monde**, dans l'onglet Monde d'une partie, enregistre le monde de cette partie, modifications manuelles comprises, dans un fichier `.world.json`. **Importer un fichier de monde**, à côté du kit d'univers, en lit un dans la configuration d'une nouvelle partie : il choisit le kit du fichier et crée son monde. **Tes mondes** fait de même avec un monde de ta bibliothèque. Un fichier peut aussi contenir l'histoire du monde : les événements et les scènes que son créateur a écrits. Les scènes d'une histoire apparaissent dans la narration avant la réponse du GM, exactement telles qu'elles ont été écrites, et ses objectifs de quête sont listés sous **Histoire** dans l'onglet Monde du journal. Pour en écrire une, voir [Écrire des scripts d'histoire Game Mode](writing-story-scripts.md). Les modifications manuelles et l'histoire appartiennent à cette graine et à ce brief : elles sont donc écartées si tu changes l'un ou l'autre. Un fichier illisible est refusé, et l'assistant dit pourquoi. Si le contenu d'un fichier ne correspond pas au kit, il est en partie écarté, et l'assistant indique ce qui l'a été.
+**Fichiers de monde.** **Télécharger ce monde**, sous **Ton monde**, enregistre le monde que tu es en train de créer, et **Télécharger le monde**, dans l'onglet Monde d'une partie, enregistre le monde de cette partie, modifications manuelles comprises, dans un fichier `.world.json`. **Importer un fichier de monde**, à côté du kit d'univers, en lit un dans la configuration d'une nouvelle partie : il choisit le kit du fichier et crée son monde. **Tes mondes** fait de même avec un monde de ta bibliothèque. Un fichier peut aussi contenir l'histoire du monde : les événements et les scènes que son créateur a écrits. Les scènes d'une histoire apparaissent dans la narration avant la réponse du GM, exactement telles qu'elles ont été écrites, et ses objectifs de quête sont listés sous **Histoire** dans l'onglet Monde du journal. Pour en écrire une, voir [Écrire des scripts d'histoire Game mode](writing-story-scripts.md). Les modifications manuelles et l'histoire appartiennent à cette graine et à ce brief : elles sont donc écartées si tu changes l'un ou l'autre. Un fichier illisible est refusé, et l'assistant dit pourquoi. Si le contenu d'un fichier ne correspond pas au kit, il est en partie écarté, et l'assistant indique ce qui l'a été.
 
-**Plus tard, et ce qui est enregistré.** Une partie créée sans monde peut en recevoir un plus tard depuis l'onglet **Monde** du journal, avec **Générer un monde pour cette partie**. Le monde commence au tour suivant, et les tours passés, la carte et les personnages restent. Le bouton est grisé tant qu'Overworld RPG est verrouillé. Une partie garde son monde tel qu'il a été créé : une nouvelle session, une branche et un chat exporté gardent donc le même monde. Un monde créé par une version antérieure du générateur continue de se jouer, mais ne peut plus être modifié.
+**Plus tard, et ce qui est enregistré.** Une partie créée sans monde peut en recevoir un plus tard depuis l'onglet **Monde** du journal, avec **Générer un monde pour cette partie**. Le monde commence au tour suivant, et les tours passés, la carte et les personnages restent. Le bouton est grisé tant qu'Overworld est verrouillé. Une partie garde son monde tel qu'il a été créé : une nouvelle session, une branche et un chat exporté gardent donc le même monde. Un monde créé par une version antérieure du générateur continue de se jouer, mais ne peut plus être modifié.
 
 Une partie avec un monde s'ouvre sur l'**overworld**, la carte du monde en pixels où tu fais marcher l'équipe d'une agglomération à l'autre et où tu entres dans les villes. Voir [La carte du monde](#the-overworld).
 
@@ -83,7 +83,7 @@ Pour changer de vue, utilise **Afficher la scène** et **Afficher la carte du mo
 
 ### Les packs de tuiles
 
-Les packs de tuiles contiennent la palette et chaque tuile (chaque type de terrain, les localités selon leur taille, l'équipe, ainsi que les rues, les toits et les habitants d'une ville) sous forme de lignes de pixels. Chaque famille d'univers possède un pack intégré. Ouvre le panneau **Agents** et trouve **Packs de tuiles** pour :
+Les packs de tuiles contiennent la palette et chaque tuile (chaque type de terrain, les localités selon leur taille, l'équipe, ainsi que les rues, les toits et les habitants d'une ville) sous forme de lignes de pixels ou, dans un pack d'images, de planches PNG. Chaque famille d'univers possède un pack intégré. Ouvre le panneau **Agents** et trouve **Packs de tuiles** pour :
 
 - choisir le pack avec lequel chaque univers est dessiné : **Intégré** désigne son propre pack,
 - utiliser **Importer un pack de tuiles** avec un fichier `.tilepack.json`,
@@ -93,13 +93,13 @@ Un pack n'a besoin que des tuiles qu'il change, et tout ce qu'il omet est dessin
 
 ### Choisir les icônes de l'inventaire
 
-Les packs d'icônes changent les images en Game Mode. Tes objets et les règles restent les mêmes.
+Les packs d'icônes changent les images en Game mode. Tes objets et les règles restent les mêmes.
 
 1. Ouvre **Agents → Icon packs** (Agents → Packs d'icônes) et clique sur **Import an icon pack** (importer un pack d'icônes).
 2. Choisis le fichier JSON d'un pack de plateau qui contient `"environment": "icons"`. Vérifie les images, la version et le nombre d'icônes dans l'aperçu.
 3. Clique sur **Import pack** (importer le pack). Le pack apparaît dans la liste.
 4. Choisis un pack sous **Default for all campaigns** (valeur par défaut pour toutes les campagnes). L'option **Automatic** (automatique) sélectionne le premier pack par ordre alphabétique.
-5. Pour changer les icônes d'une seule partie, ouvre **Chat Settings → Icon packs** (Paramètres du chat → Packs d'icônes) dans cette partie. Choisis un pack, **Use default** (utiliser la valeur par défaut) ou **No icon pack** (aucun pack d'icônes).
+5. Pour changer les icônes d'une seule partie, ouvre **Chat settings → Icon packs** (Paramètres du chat → Packs d'icônes) dans cette partie. Choisis un pack, **Use default** (utiliser la valeur par défaut) ou **No icon pack** (aucun pack d'icônes).
 
 Dans **Agents → Icon packs**, clique sur le nom d'un pack pour revoir l'aperçu. Clique sur **Export** (exporter) pour exporter le pack ou sur **Remove** (retirer) pour supprimer toutes ses versions.
 
@@ -152,7 +152,7 @@ Dans une partie avec un monde, le temps passe aussi tout seul :
 Les éléments qui existent dépendent de l'univers :
 
 - Sans kit d'univers, ou avec un kit qui n'en nomme aucun : les six classiques (feu, glace, foudre, poison, sacré, ombre).
-- Wuxia : les cinq phases (bois, feu, terre, métal, eau), chacune étant forte contre la suivante.
+- Wuxia : les cinq phases (bois, feu, terre, métal, eau), chacune étant forte contre la deuxième qui la suit.
 - Cyberpunk et space opera : cinétique, thermique, EM, et chimique ou plasma.
 - Époque moderne et années 1920 : aucun.
 
@@ -160,7 +160,7 @@ La pluie et les orages en terrain découvert affaiblissent les éléments de typ
 
 ### Butin
 
-Le butin dépend de ton univers. Une partie avec un kit d'univers fait tomber le butin propre au kit (une partie à l'époque moderne donne une carte cadeau ou une trousse de premiers secours, jamais une épée enchantée), et tu peux changer ces noms d'objets sous **Modifier ses termes**. Une partie sans kit fait tomber ce que son genre propose d'habitude. Un genre sans kit de départ, comme Steampunk, fait tomber des objets génériques. Dans une partie dont l'ensemble de règles a ses propres tables de butin, les ennemis lâchent plutôt les objets de l'ensemble de règles, et un ensemble de règles qui désactive les objets propres à Game Mode ne fait tomber que les siens.
+Le butin dépend de ton univers. Une partie avec un kit d'univers fait tomber le butin propre au kit (une partie à l'époque moderne donne une carte cadeau ou une trousse de premiers secours, jamais une épée enchantée), et tu peux changer ces noms d'objets sous **Modifier ses termes**. Une partie sans kit fait tomber ce que son genre propose d'habitude. Un genre sans kit de départ, comme Steampunk, fait tomber des objets génériques. Dans une partie dont l'ensemble de règles a ses propres tables de butin, les ennemis lâchent plutôt les objets de l'ensemble de règles, et un ensemble de règles qui désactive les objets propres à Game mode ne fait tomber que les siens.
 
 ### Champs de bataille faits à la main
 
@@ -194,7 +194,7 @@ Une partie lancée avec un kit d'univers a une famille artistique, affichée sou
 - **Arrière-plans** : `backgrounds/<family>`. Les arrière-plans générés dans une partie avec un kit d'univers y sont aussi enregistrés.
 - **Sons de combat** : un son placé dans `sfx/combat/<family>` qui porte le même nom qu'un son fourni, comme `sword-swing`, le remplace dans les parties de cette famille. Les sons de combat fournis sont de style fantasy : les combats des autres familles restent donc silencieux tant que tu n'ajoutes pas les leurs.
 
-Les arrière-plans de départ fournis comptent comme partagés, sauf ceux de fantasy (`ancient_library`, `castle_cliff`, `enchanted_forest`) et `city_night`, de la famille modern. Un kit d'univers enregistré avant l'arrivée des familles artistiques fonctionne toujours : un kit créé à partir d'un kit de départ utilise la famille de ce kit de départ, et tout autre kit utilise tous les dossiers jusqu'à ce que tu choisisses une famille sous **Visuels et musique**. La barre de sélection décrite plus haut indique la famille de la partie ouverte.
+Les arrière-plans de départ fournis comptent comme partagés, sauf ceux de fantasy (`ancient_library`, `castle_cliff`, `enchanted_forest`) et `city_night`, de la famille modern. Un kit d'univers enregistré avant l'arrivée des familles artistiques fonctionne toujours : un kit créé à partir d'un kit de départ utilise la famille de ce kit de départ, et tout autre kit utilise tous les dossiers jusqu'à ce que tu choisisses une famille sous **Visuels et musique**. La barre de sélection de **Ressources du jeu** indique la famille de la partie ouverte.
 
 ## World Maps : À partir du monde
 
@@ -202,4 +202,4 @@ Les arrière-plans de départ fournis comptent comme partagés, sauf ceux de fan
 
 ## Scripts d'histoire
 
-Les mondes peuvent contenir des scripts d'histoire. Voir [Écrire des scripts d'histoire pour Game Mode](writing-story-scripts.md).
+Les mondes peuvent contenir des scripts d'histoire. Voir [Écrire des scripts d'histoire pour Game mode](writing-story-scripts.md).

@@ -1,6 +1,6 @@
 # ルールセットの戦闘
 
-このページでは、ルールセットが戦闘にどう関わるかを決めます。`battle`ブロックはMarinaraの戦闘でキャラクターシートの値を使えるようにし、`combat`ブロックはベスティアリ、盤面、リアクション、対抗判定とともに、ルールセット独自の規則で戦闘全体を解決します。ルールセットの作者向けのページです。始める前に、[Game Modeのルールセットを作成する](writing-rulesets.md)を読んでください。
+このページでは、ルールセットが戦闘にどう関わるかを決めます。`battle`ブロックはMarinaraの戦闘でキャラクターシートの値を使えるようにし、`combat`ブロックはベスティアリ、盤面、リアクション、対抗判定とともに、ルールセット独自の規則で戦闘全体を解決します。ルールセットの作者向けのページです。始める前に、[Game modeのルールセットを作成する](writing-rulesets.md)を読んでください。
 
 ルールセットに必要なことがEngineでまだできない場合は、Marinara Engineのリポジトリーで[Issueを作成](https://github.com/Pasta-Devs/Marinara-Engine/issues/new/choose)し、ルールに何が必要かを伝えてください。
 
@@ -62,7 +62,7 @@
 }
 ```
 
-- `health`: 必須です。戦闘中のHPとなるライブプールで、`sheet.live.pools`の1つが必要です。行がプールになったリストは使えません。
+- `health`: 必須です。戦闘中のHPとなるライブプールで、`sheet.live.pools`の1つが必要です。行がプールになったリストは使えません。体力のトラックは、`combat`ブロックと同じように`{ "track": "harm" }`と書きます。
 - `energy`: 任意です。戦闘が消費し、MPバーになるライブプールです。スキルのコストとしてHPを消費することはできないため、`health`とは別のプールが必要です。
 - `slots`: 任意です。1回に1つ消費するライブプールで、それぞれ1～9の`level`を持ちます。`[{ "pool": "slots_1", "level": 1 }]`のように指定し、レベルとプールはそれぞれ重複不可です。
 - `skills`: 任意で最大8個です。行が戦闘スキルになるシートのリストです。カタログ由来で、元項目に`mechanics`がある行だけが対象です。手入力の行には、戦闘で使う数値がないためです。`onlyWhen`は準備済み呪文など、行で有効であるべき真偽値列です。`alwaysWhen`は未準備でも唱えられる呪文など、例外的に通す列と値です。`alwaysWhen`は`onlyWhen`の例外なので、`onlyWhen`がなければ拒否されます。
@@ -86,9 +86,9 @@
 
 カタログ項目の`mechanics`ブロックは、次のように読み取られます。
 
-- `kind`がスキルの種類になります。`utility`項目と`reaction`の指定があるものは、Marinaraの戦闘が対応していないため除外されます。
+- `kind`がスキルの種類になります。`utility`と`rider`の項目、`reaction`の指定があるものは、Marinaraの戦闘が対応していないため除外されます。
 - `amount`は威力を決めますが、ダメージの数値ではなく戦闘者自身の攻撃力に対する倍率として使います。より大きいダイスでスキルが弱くなることはなく、倍率も自動生成スキルがすでに使う範囲に収まります。
-- `range`と`area.size`をカタログの`units.distance.perCell`で割り、グリッドのマス数にします。切り捨てでゼロになることはありません。バーストは半径、コーンはその半分、ラインは1マスになります。範囲のあるものは覆う敵全員を対象とし、`friendlyFire`も反映されます。
+- `range`と`area.size`をカタログの`units.distance.perCell`で割り、グリッドのマス数にします。切り捨てでゼロになることはありません。バーストは半径、コーンと`box`は大きさの半分、ラインと`wall`は1マスになります。範囲のある`attack`や`debuff`は覆う敵全員を対象とし、範囲のある`heal`や`buff`の対象は1つのままで、`friendlyFire`も反映されます。
 - `damageType`はスキルの属性になります。`targets`は引き継ぎません。回復、強化、攻撃を誰に向けられるかは、Marinaraの戦闘がスキルの種類から判断します。
 - エネルギープールの`cost`はMPコストになり、複数のエネルギーコストは合算します。スロットちょうど1つの`cost`は、そのレベルのスロットを1つ消費します。Marinaraの戦闘が請求するのは1種類のエネルギー量かスロット1つだけで、両方には対応しません。そのため、スロット2つ、2つのレベルのスロット、スロットとエネルギーの両方を消費する項目は戦闘から除外されます。体力やクラスの資源など、ほかのプールのコストも同様です。そうしないと、Engineが無料で提供してしまうためです。
 - `buff`と`debuff`はMarinara自身の強化と弱体化になります。項目の文章にシートの状態の解除など、ほかの効果が書かれていても戦闘では適用されません。戦闘外でしか意味を持たない効果の項目には、`mechanics`を付けないでください。
@@ -129,7 +129,7 @@
 }
 ```
 
-これはEmber Roadsのブロックを一部省略したものです。[`ember-roads.json`](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/examples/rulesets/ember-roads.json)にある完全なものには、`distance`、移動、間合い、`wounded`の段階、判定、対抗判定、脅威の尺度もあります。Engine内の5eのテスト用コピーでは、同じキーをd20システムに使います。
+これはEmber Roadsのブロックを一部省略したものです。[`ember-roads.json`](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/examples/rulesets/ember-roads.json)にある完全なものには、`distance`、移動、間合い、`wounded`の状態、段階、判定、対抗判定、脅威の尺度もあります。Engine内の5eのテスト用コピーでは、同じキーをd20システムに使います。
 
 ```json
 "combat": {
@@ -195,7 +195,7 @@
 - `health`: 必須です。戦闘で減るものです。`{ "pool": "grit" }`なら減算するライブプールで、一時的なバッファがある場合はダメージで先にそれを消費します。`{ "track": "harm" }`なら印を付ける負傷トラックで、`damageKinds`の併記が必要です。または、`{ "track": "wounds" }`で、`min`から`max`へ向かって埋まる通常のトラック(`levels`も`boxes`もないもの)を指定できます(Capability API 1.383)。ダメージでポイントが増え、回復で減り、`max`に達すると、プールがゼロになったときと同じく戦闘不能になります。GenesysのWoundsがその一例で、Wound Thresholdが`max`です。しきい値を超えたときにだけ倒れるシステムでは、`max`をしきい値より一つ大きくします。通常の体力トラックは`default`から始まり(`startFrom`ではありません)、`max`から始めることはできず、`damageKinds`も持てません。シートが計算する`max`は、プールの最大値と同じく各キャラクター自身の値です。どのトラックも一時ポイントは与えません。
 - `defense`: 必須の値参照です。プレイヤーが入力するフィールドか、作者が計算する派生値です。
 - `initiative`: 必須です。開始時に一度振るダイスと、任意の修正値参照です。同値なら修正値が高い方が先で、それも同じなら戦闘の設定時の順序に従います。`"each": "round"`は、新しいラウンドの開始ごとに、その時点の修正値で全員のイニシアチブを振り直し(そのため負傷トラックを読む修正値なら、負傷後は遅くなります)、ラウンドは新しい順序の先頭から始まります。Capability API 1.47です。`dice-pool`の戦闘では、代わりにプールとして振れます。`pool`(値参照)はダイスの個数で、その成功数に`plus`を加えた値が数値になり、`dice`や`modifier`は併記しません。`pool`が必要な`resource`は、その数値を保持して攻撃で動かせるようにします(後述の「攻撃で動くイニシアチブ」を参照)。Capability API 1.48です。
-- `attackRoll`: `attack-vs-defense`では必須で、`resolution`のプールを振る`dice-pool`では拒否されます。ダイス、二回振って片方を使うか(`advantage`)、単一ダイスの最大・最小の目の効果(`naturals.max`: `critical`、`hit`、`none`、`naturals.min`: `miss`、`none`)、クリティカルヒットがダメージに与える効果(`critical`: `double-dice`はダメージダイスをもう一度振り、`max-dice`はその最大の目を一度加え、`double-total`はロールの合計の2倍を与え、`none`は通常の命中。[4段階の成功度](#four-degrees-of-success)を参照)を指定します。判定と同じく、特別な出目には単一のダイスが必要です。戦闘内のセーヴも同じダイスを振ります。`criticalFrom`はクリティカルになる出目の範囲を広げます。攻撃者のシートから読む、クリティカルと数える最小のナチュラルの面の値で、5eのChampionでシートの値が「19」なら`{ "field": "critical_from" }`です。ダイスの最大の面に収められ、2未満の値は範囲がないことを意味し(フィールドを「0」のままにしたキャラクターと同じく、最大の面だけです)、`naturals.max`を`critical`にした単一のダイスが必要です。Capability API 1.81です。`outcomes: "resolution"`にすると、攻撃とセーヴが宣言した結果帯を読むようになります([4段階の成功度](#four-degrees-of-success)を参照)。`multipleAttack`(Capability API 1.856)は、ターンの2回目以降の攻撃それぞれにペナルティーを付けます。`steps`はペナルティーを並べたもので、-100から0まで最大6つ指定でき、最後のものが以後のすべてに繰り返されます。`[-5, -10]`なら、1回目の攻撃はペナルティーなし、2回目は-5、3回目以降はすべて-10です。`lighter`は`lighter`の印が付いた攻撃用のステップを持ち、任意の`column`は`attacks`リストの行に印を付けるブール列を指定します。dice-poolやsymbol-poolの戦闘では`multipleAttack`は拒否されます。このペナルティーは、ダイスを合計するロールでのみ機能するためです。[2回目以降の攻撃と、コストが高いアクション](#later-attacks-and-actions-that-cost-more)を参照してください。
+- `attackRoll`: `attack-vs-defense`では必須で、`resolution`のプールを振る`dice-pool`と`symbol-pool`では拒否されます。ダイス、二回振って片方を使うか(`advantage`)、単一ダイスの最大・最小の目の効果(`naturals.max`: `critical`、`hit`、`none`、`naturals.min`: `miss`、`none`)、クリティカルヒットがダメージに与える効果(`critical`: `double-dice`はダメージダイスをもう一度振り、`max-dice`はその最大の目を一度加え、`double-total`はロールの合計の2倍を与え、`none`は通常の命中。[4段階の成功度](#four-degrees-of-success)を参照)を指定します。判定と同じく、特別な出目には単一のダイスが必要です。戦闘内のセーヴも同じダイスを振ります。`criticalFrom`はクリティカルになる出目の範囲を広げます。攻撃者のシートから読む、クリティカルと数える最小のナチュラルの面の値で、5eのChampionでシートの値が「19」なら`{ "field": "critical_from" }`です。ダイスの最大の面に収められ、2未満の値は範囲がないことを意味し(フィールドを「0」のままにしたキャラクターと同じく、最大の面だけです)、`naturals.max`を`critical`にした単一のダイスが必要です。Capability API 1.81です。`outcomes: "resolution"`にすると、攻撃とセーヴが宣言した結果帯を読むようになります([4段階の成功度](#four-degrees-of-success)を参照)。`multipleAttack`(Capability API 1.856)は、ターンの2回目以降の攻撃それぞれにペナルティーを付けます。`steps`はペナルティーを並べたもので、-100から0まで最大6つ指定でき、最後のものが以後のすべてに繰り返されます。`[-5, -10]`なら、1回目の攻撃はペナルティーなし、2回目は-5、3回目以降はすべて-10です。`lighter`は`lighter`の印が付いた攻撃用のステップを持ち、任意の`column`は`attacks`リストの行に印を付けるブール列を指定します。dice-poolやsymbol-poolの戦闘では`multipleAttack`は拒否されます。このペナルティーは、ダイスを合計するロールでのみ機能するためです。[2回目以降の攻撃と、コストが高いアクション](#later-attacks-and-actions-that-cost-more)を参照してください。
 - `economy`: 必須です。`budgets`は1ターンに消費できる行動枠の一覧です。各行動枠はID、ラベル、`per`(`turn`は所有者自身のターン開始時に、`round`は新しいラウンドの開始時に補充)、`count`を持ちます。最初に宣言した行動枠が主枠で、標準アクションはこれを消費します。`movement`は任意の値参照で、独自の距離単位による一ターンの歩行距離です。盤面上の戦闘が読み取ります(「位置」を参照)。
   `movementCosts`(Capability API 1.864)は、歩行に行動枠を消費させます。[位置](#positions-a-fight-on-a-board)の**アクションを消費する歩行**を参照してください。
 - `attacks`: 任意です。行が武器になるシートのリストです。`name`は行の名前にするテキスト列、`damage.dice`はダイス列で、`toHit.ability`、`toHit.proficiency`、`toHit.bonus`、`damage.ability`、`damage.bonus`、`damage.type`はそれぞれ同じリストの列を指定します。`ability`列は独自の能力値IDのいずれかを持つ`enum`です。それ以外の値は何も加算しません。`proficiency`列は`boolean`で、オンなら習熟ボーナスを加算します。読み取れるダイスがない行は攻撃にならないため、同じリストのロープは単なるロープのままです。`toHit.skill`は、スキルIDのいずれかを持つ`enum`列を指定します。行はそのスキルの判定が加える値を加え、行自身の`ability`が能力値を指定する場合は、判定の`with=`による入れ替えとまったく同じく、スキルの能力値の代わりにそれを使います(Capability API 1.47)。`abilityChoices`は、行の能力値列の値を、ルールセットで定義した二つ以上の能力値IDに対応付けます(Capability API 1.793)。その値を読む行は、命中に最も多く加算する能力値で攻撃し、ダメージにも同じ能力値を使います。SRD 5.1のFinesseを表現するためのもので、列の値に`finesse`を含め、`{ "finesse": ["str", "dex"] }`と記述します。その値自体が能力値である場合、シートにない能力値を指定する場合、または能力値列の選択肢にない場合は拒否されます。`toHit.sheetBonus`(Capability API 1.800)は、シートから読み取った数値を命中に加えます。`value`には任意の値参照を指定でき、`when: { "column": ..., "equals": ... }`は、その列にその値が入っている行だけに適用を限定します。SRD 5.1のArcheryにある「遠隔武器で行う攻撃ロールに+2のボーナス」は、`reach`の値が「0」の行で特性列の`listSum`を読み取るため、投げたダガーには加算されません。`strikes`は任意の値参照で、このリストの行動枠を一回消費すると何回の打撃を得るかを示します。手持ちの打撃がない状態で行を選ぶと行動枠を消費し、残りを手持ちにします。手持ちがある間、`strikes`を宣言したすべての行は行動枠を消費しません。そのため、別の武器、別の標的、合間の歩行が自然にメニューから選べます。`strikesCappedBy`は、その行自身をリストの打撃回数に関係なく一回に制限するブール列を指定します。使い手の回数にかかわらず一ターンに一回しか撃てない武器のためのもので、SRD 5.1のLoading特性を表現するために用意されています。もともと一回の消費で一打撃しか得ないリストでは意味がなく、拒否されます。手持ちの打撃は一つのリストではなく戦闘者に属します。二つの武器リストが両方とも`strikes`を宣言しているキャラクターは、どちらの行を振るっても同じ手持ちを消費します。獲得したターンの終了時に消去されます。`strikes`を指定しないリストは、一回の消費で一打撃を得ます。この機能以前のすべての戦闘と同じです。
@@ -217,10 +217,10 @@
 - `abilities`: 任意です。カタログの印が付いた行が能力になるシートのリストで、`battle.skills`とまったく同じく`onlyWhen`と`alwaysWhen`で絞り込みます。各能力の効果は元の項目の`mechanics`に従います。このブロックでは、デフォルトで消費する`budget`、命中判定をする項目に加える`toHit`、項目のセーヴの目標値となる`saveDifficulty`を指定します。項目自身のセーヴであれ、付与した状態を終了するセーヴであれ、配置先のリストに`saveDifficulty`がない項目は拒否されます。目標値のないセーヴは常に成功してしまうためです。
   Capability API 1.108では、`byColumn: { "column": "class", "values": { "cleric": { "toHit": { "derived": "spell_attack_cleric" }, "saveDifficulty": { "derived": "spell_dc_cleric" } }, "wizard": { "toHit": { "derived": "spell_attack_wizard" }, "saveDifficulty": { "derived": "spell_dc_wizard" } } }`が行のクラスによって参照を選びます。クレリック(3)/ウィザード(2)なら、クレリックの攻撃を習熟とWisdomから、難易度を「8 + その攻撃」から求め、ウィザードのものは代わりにIntelligenceから求められます。列は出所のリストに存在する必要があり、`values`には、1～20項目を指定します。各項目はどちらの参照も置き換えられます。省略した参照、列の値がない場合、列挙されていない値では、出所自身の参照を保ちます。戦闘、シートの行の要約、Game Masterの要約は、同じ行ごとの数値を読みます。`stamp`と`byColumn`はどちらも、schemaVersion 2とcapabilityApi 1.108以降が必要です。`actions`(Capability API 1.856)は`{ "column": "beats" }`です。同じリストの整数列から読み、1回の行の使用が消費する行動枠の量を決めます。1から10までの整数として数えます。空欄、0、それ以外の値は1として読みます。項目自身の`mechanics.actions`が優先されます。[2回目以降の攻撃と、コストが高いアクション](#later-attacks-and-actions-that-cost-more)を参照してください。
   `invented: false`(Capability API 1.874): Game Masterが作る敵は、ボスかどうかにかかわらず、このリストを何も持ちません。2eパッケージの呪文がその例です。ベスティアリのクリーチャーのシートとパーティーのシートは引き続き持ちます。受け付けるのは`false`だけです。作られる敵にもリストを持たせるには、キーを省きます。
-- `standard`: 任意で、固定リスト`dash`、`disengage`、`dodge`、`help`、`hide`、`ready`から選びます。`dodge`(回避中の者への攻撃は二回振って悪い方を使う)と`help`(援護された味方の次の攻撃は二回振って良い方を使う)は常に解決します。`dash`(同じ移動量をもう一度得る)と`disengage`(このターン、離れる際に攻撃されない)は盤面上では解決し、盤面外では記録します。`hide`は`combat.hiding`が実際のロールにする場合を除き、持ち主を隠れた状態にするだけです(Capability API 1.287)。`ready`は`combat.readying`が実際に機能させる場合を除き、持ち主が待機したと印を付けるだけで、アクションを取り置きしません(Capability API 1.288)。どちらも[Ready](ruleset-mechanics.md)で説明しています。
+- `standard`: 任意で、固定リスト`dash`、`disengage`、`disarm`、`dodge`、`help`、`hide`、`ready`、`search`から選びます。`dodge`(回避中の者への攻撃は二回振って悪い方を使う)と`help`(援護された味方の次の攻撃は二回振って良い方を使う)は常に解決します。`dash`(同じ移動量をもう一度得る)と`disengage`(このターン、離れる際に攻撃されない)は盤面上では解決し、盤面外では記録します。`hide`は`combat.hiding`が実際のロールにする場合を除き、持ち主を隠れた状態にするだけです(Capability API 1.287)。`ready`は`combat.readying`が実際に機能させる場合を除き、持ち主が待機したと印を付けるだけで、アクションを取り置きしません(Capability API 1.288)。どちらも[Ready](ruleset-mechanics.md)で説明しています。`search`は隠れている者を捜し、`combat.hiding`が必要です。`disarm`は、ゾーンが許す罠を解除します([段階のあるゾーン、グリフ、罠](ruleset-mechanics.md#zones-in-stages-glyphs-and-traps)を参照)。
 - `standardCosts`: 任意です(Capability API 1.856)。標準アクションのコストが1より大きい場合に、最初の行動枠から消費する量を指定します。`{ "ready": 2 }`ならReadyのコストは2になります。各価格は1から10までの整数で、指定する各アクションは`standard`リストに含まれている必要があります。項目が別の行動枠で付与する標準アクションは、その行動枠の1つを消費します。
 - `standardEffects`: 任意です。標準アクションに追加の効果を与えます。現在は`dodge`と`help`が対応しています。`{ "dodge": { "saves": ["dex_save"] } }`は、回避が続く間に二回振って良い方を使うセーヴを指定します。シートに宣言したセーヴだけを指定し、`standard`リストに`dodge`がある場合だけ使ってください。省略すれば回避は従来どおり、命中しにくくなるだけです。`{ "help": { "beside": true } }`(Capability API 1.771)は、相手に隣接している場合だけ援護を提示し、その援護は援護者に隣接していた相手に対してだけ有効になります。`standard`リストに`help`が必要です。
-- `conditions`: 任意です。独自の状態IDを効果に対応付けます。シートと戦闘の状態は一つの記録となり、毒を受けたキャラクターは戦闘後も毒のままです。効果は固定リストです。`own-attacks-advantage`、`own-attacks-disadvantage`、`attacks-against-advantage`、`attacks-against-disadvantage`、`attacks-against-adjacent-advantage`、`attacks-against-far-disadvantage`、`attacks-from-adjacent-critical`、`cannot-act`、`cannot-react`、`speed-zero`、`half-move-to-stand`、`ends-on-damage`、`own-saves-advantage`、`own-saves-disadvantage`、`own-checks-advantage`、`own-checks-disadvantage`、`resist-all`、`cannot-target-source`、`cannot-target-source-side`(1.278)、`cannot-approach-source`です。`failsSaves`は、ダイスを振らずに失敗するセーヴを指定します。距離や移動が必要な六つ(`attacks-against-adjacent-advantage`、`attacks-against-far-disadvantage`、`attacks-from-adjacent-critical`、`speed-zero`、`half-move-to-stand`、`cannot-approach-source`)は盤面のある戦闘だけが読み取り、盤面なしでは意味を持ちません(「位置」を参照)。`cannot-react`の所有者は歩行で開く応答ウィンドウから除外されるため、応答を求められません。状態には、次のキーも指定できます。
+- `conditions`: 任意です。独自の状態IDを効果に対応付けます。シートと戦闘の状態は一つの記録となり、毒を受けたキャラクターは戦闘後も毒のままです。効果は固定リストです。`own-attacks-advantage`、`own-attacks-disadvantage`、`attacks-against-advantage`、`attacks-against-disadvantage`、`attacks-against-adjacent-advantage`、`attacks-against-far-disadvantage`、`attacks-from-adjacent-critical`、`cannot-act`、`cannot-react`、`speed-zero`、`half-move-to-stand`、`ends-on-damage`、`own-saves-advantage`、`own-saves-disadvantage`、`own-checks-advantage`、`own-checks-disadvantage`、`resist-all`、`cannot-target-source`、`cannot-target-source-side`(1.278)、`cannot-approach-source`、`cannot-heal`(1.191)、`cannot-heal-nonmagical`(1.261)、`attacks-against-no-advantage`(1.417)、`cannot-harm`(1.457)、`criticals-against-normal`(1.510)です。最後の5つは[ルールセットのエントリーの仕組み](ruleset-mechanics.md)で説明しています。`failsSaves`は、ダイスを振らずに失敗するセーヴを指定します。距離や移動が必要な六つ(`attacks-against-adjacent-advantage`、`attacks-against-far-disadvantage`、`attacks-from-adjacent-critical`、`speed-zero`、`half-move-to-stand`、`cannot-approach-source`)は盤面のある戦闘だけが読み取り、盤面なしでは意味を持ちません(「位置」を参照)。`cannot-react`の所有者は歩行で開く応答ウィンドウから除外されるため、応答を求められません。状態には、次のキーも指定できます。
   - `modifiers`: 状態の間に変更する数値です。後述の「状態が変更する数値」を参照してください。
   - `saves`: 二つのセーヴ効果と、セーヴへの修正値の対象とするセーヴです。省略するとすべてが対象です。状態にセーヴの効果も修正値もない場合は、`saves`は拒否されます。
   - `skills`: 二つの判定効果と、独自の`skills`を指定しない判定への修正値の対象とするスキルです。省略するとすべてが対象です。状態に判定の効果も修正値もない場合は、`skills`は拒否されます。戦闘の対抗判定はスキルではなく戦闘自身の判定を振るため、スキルに絞り込んだ効果は対抗判定には適用されません。それらのスキルでの戦闘外の判定はこれを読みます([戦闘外の判定](ruleset-items.md#checks-outside-a-fight)を参照)。Capability API 1.53です。
@@ -231,7 +231,7 @@
   - 付与者のシートが許す間だけ付与する状態(Capability API 1.167): カタログの項目のmechanicsやアイテムの使用の`applies`の項目は、`usableWhen`と同じ形の`"when"`を持てます。付与しようとする瞬間に、付与者のシート、ライブ状態、アイテムから読み、範囲外の項目は飛ばします。ほかの項目は引き続き付与されます。5eのRageは、四項目の上限の中で`raging`と三つのダメージの状態の一つを付与します。`{ "condition": "raging_damage_2", "duration": { "rounds": 10 }, "when": { "value": { "derived": "barbarian_level" }, "atMost": 8 } }`、次に`"atLeast": 9, "atMost": 15`の`raging_damage_3`、`"atLeast": 16`の`raging_damage_4`です。シートのない付与者はすべての項目を付与します。クリーチャーのステータスブロックや状態の`onEnd`には読む付与者のシートがないため、そこでは`when`は拒否されます。schemaVersion 2とcapabilityApi 1.167以降が必要です。
   - クリーチャーの種類と標的の条件(Capability API 1.168): `combat.creatureTypes`は戦闘員がなり得るものを列挙します。`{ "types": [{ "id": "dragon", "label": "Dragon" }, ...], "tags": [{ "id": "devil", "label": "devil" }], "field": "race", "default": "humanoid" }`
     のように書きます。クリーチャーは自身の`type`と`tags`を指定します。キャラクターの種類は、テキストか選択のフィールド`field`の値が種類の一つならその値、そうでなければ`default`です(5eのキャラクターは人型生物です)。標的の条件は`{ "types": [...], "tags": [...] }`で、どれか一つが一致すれば通ります。種類もタグもない戦闘員は決して一致しません。これは三か所で使います。ダメージの条項の`targetIs`は、一致する標的にだけその条項を与えます(dragon slayerは`"plus": [{ "dice": "3d6", "type": "slashing", "targetIs": { "types": ["dragon"] } }]`、聖水は`{ "dice": "2d6", "type": "radiant", "targetIs": { "types": ["fiend", "undead"] } }`)。`applies`の項目の`targetIs`は、一致する標的にだけその状態を付与します。`mechanics.targetTypes: { "is": test, "not": test }`は、そもそも誰を選べるか、巻き込めるかを示します(Animal Friendshipは`{ "is": { "types": ["beast"] } }`、Sleepは`{ "not": { "types": ["undead"] } }`)。範囲効果は、`targetTypes`が除外する者には作用しません。ダメージの予測では、`targetIs`の条項を対象になる標的に対してだけ数え、シートに表示する平均からは除外します。戦闘パネルとGMは、各戦闘員の種類とタグを見られます。schemaVersion 2とcapabilityApi 1.168以降が必要です。
-  - 状態の終了(Capability API 1.125): Charm Personは`"endsWhen": ["harmed-by-source-side"]`を使います。付与した者かその側の誰かによるゼロより大きいダメージ、またはその者たちが攻撃、セーヴ、有害な状態で持ち主を狙うと、攻撃が外れてもセーヴが成功しても、有害なアクションが完全に解決した後に状態が終わります。`"saveWhenDamaged": true`は、ダメージでターンのセーヴを繰り返します。ゼロより大きいダメージを受けるたびに、付与したアクションの`saveEnds`を保存された難易度で繰り返し、成功すれば終わります。保存されたセーヴや難易度がなければ、何も振りません。Hypnotic Patternは`"endsWhen": ["damaged"]`と`"shakeOff": { "budget": "action" }`を使います。ゼロより大きいダメージで即座に終わるか、持ち主の側の別の戦闘員が自分のターンにその行動枠を消費して終わらせられます。`shakeOff.reach`はルールセットの距離の単位で、デフォルトは一マスです。盤面がなければ距離は測りません。行動の経済はその行動枠を宣言する必要があります。`endsWhen`は一～二個の重複しない項目を持ちます。これらのキーは、出所のダウンや集中による終了を変えません。ゼロより大きいダメージでだけ行い、ターンの開始時や終了時には行わないセーヴには、`saveEnds.at: "damaged"`を使います(Capability API 1.129)。Dominate Personのappliesは`{"condition":"dominated","duration":"until-save","saveEnds":{"save":"wis_save","at":"damaged"}}`で、`saveWhenDamaged`がなくても、付与したアクションの保存された難易度で打撃ごとに一回振ります。
+  - 状態の終了(Capability API 1.125): Charm Personは`"endsWhen": ["harmed-by-source-side"]`を使います。付与した者かその側の誰かによるゼロより大きいダメージ、またはその者たちが攻撃、セーヴ、有害な状態で持ち主を狙うと、攻撃が外れてもセーヴが成功しても、有害なアクションが完全に解決した後に状態が終わります。`"saveWhenDamaged": true`は、ダメージでターンのセーヴを繰り返します。ゼロより大きいダメージを受けるたびに、付与したアクションの`saveEnds`を保存された難易度で繰り返し、成功すれば終わります。保存されたセーヴや難易度がなければ、何も振りません。Hypnotic Patternは`"endsWhen": ["damaged"]`と`"shakeOff": { "budget": "action" }`を使います。ゼロより大きいダメージで即座に終わるか、持ち主の側の別の戦闘員が自分のターンにその行動枠を消費して終わらせられます。`shakeOff.reach`はルールセットの距離の単位で、デフォルトは一マスです。盤面がなければ距離は測りません。行動の経済はその行動枠を宣言する必要があります。`endsWhen`は1～6個の重複しない項目を持ちます。ほかの項目は`attacked`と`ally-harmed-in-sight`(Capability API 1.278)、`healed`と`healed-by-magic`(Capability API 1.684)です。これらのキーは、出所のダウンや集中による終了を変えません。ゼロより大きいダメージでだけ行い、ターンの開始時や終了時には行わないセーヴには、`saveEnds.at: "damaged"`を使います(Capability API 1.129)。Dominate Personのappliesは`{"condition":"dominated","duration":"until-save","saveEnds":{"save":"wis_save","at":"damaged"}}`で、`saveWhenDamaged`がなくても、付与したアクションの保存された難易度で打撃ごとに一回振ります。
   - `value`(Capability API 1.860): 状態が持つ数値で、たとえばfrightened 2の2です。`{ "max": 4, "decreases": { "at": "turn-end", "by": 1 } }`と書き、`decreases`は任意です。[値を持つ状態](#conditions-with-a-value)を参照してください。
   - HasteやSlowなどによる、行動の経済の変更(Capability API 1.76)です。
     - `budgets`: `[{ "budget": "haste", "flat": 1 }]`は、持ち主に毎ターン、ターンの行動枠をその数だけ多く(または少なく)与え、ゼロ未満にはなりません。この方法で変えられるのは、`per`ターンで補充される行動枠だけです。状態の効果でのみ追加される行動枠は`"count": 0`で宣言でき、画面は誰かがそれを持つ間だけ表示します。作られた敵がそれを消費することはありません。
@@ -254,7 +254,7 @@
 
 **状態が変えるダメージ(Capability API 1.133)。** `damage`は持ち主が与えるものを、`damage-taken`は持ち主が受けるものを変えます。どちらも`flat`、`dice`(と`minus`)、または`times: 0.5 | 2`を受け付けます。加算は、命中に複数のダメージの条項があっても、攻撃の命中ごとに1回行います。クリティカルは、ルールセットがほかのダイスを倍にするのと同じく、加えたダイスを倍にします。セーヴと自動命中には、その変更に`alsoUnrolled`を指定しない限り何も加わりません(Capability API 1.471以降)。`times`は加算の後、抵抗の前に命中全体のダメージに倍率を掛け、条項全体にわたって合計を1回切り捨てます。加えた量は、自身の`damageType`(`damageType`を省略した場合は命中の種類)で抵抗を受けます。同じ種類の加算は、抵抗の前にその量に合わさります。
 
-`attacks`は`weapon`、`spell`、`any`(デフォルト)のいずれかです。攻撃リストの行と装備したアイテムの攻撃は武器で、単一標的のステータスブロックの攻撃判定も武器です。カタログの能力(クリーチャーの呪文発動を含む)とアイテムの使用は、呪文やその他の攻撃です。`blow: "melee" | "ranged"`は1.118に従うため、間合い内の投擲武器は近接です。`ability`は、攻撃判定に選ばれた能力値を指定します。行の能力値か、アイテムが提示する最良の能力値の最初のもの(フィネスを含みます)です。ステータスブロックのアクションは独自の`ability`を指定しない限り能力値を持たないため、指定のないものは能力値の制限に一致することはありません。これらのキーと`damageType`は、ほかの修正値の対象では拒否されます。`fromSource: true`は`damage-taken`専用で、命中は追跡している状態を付与した者からのものである必要があります。追跡していない状態、段階、アイテムには付与した出所がないため、一致しません。
+`attacks`は`weapon`、`spell`、`any`(デフォルト)のいずれかです。攻撃リストの行と装備したアイテムの攻撃は武器で、単一標的のステータスブロックの攻撃判定も武器です。カタログの能力(クリーチャーの呪文発動を含む)とアイテムの使用は、呪文やその他の攻撃です。`blow: "melee" | "ranged"`は1.118に従うため、間合い内の投擲武器は近接です。`ability`は、攻撃判定に選ばれた能力値を指定します。行の能力値か、アイテムが提示する最良の能力値の最初のもの(フィネスを含みます)です。ステータスブロックのアクションは独自の`ability`を指定しない限り能力値を持たないため、指定のないものは能力値の制限に一致することはありません。`attacks`、`blow`、`ability`は`attacks`の変更も絞り込み、`blow`は`defense`の変更も絞り込みます([攻撃ロールの変更](ruleset-mechanics.md#changes-to-attack-rolls)を参照)。ほかの修正値の対象では拒否され、`damageType`を取るのは2つのダメージの対象だけです。`fromSource: true`は`damage-taken`に使い、命中は追跡している状態を付与した者からのものである必要があります。`mode`を持つ`attacks-taken`の変更にも付けられます(Capability API 1.502)。追跡していない状態、段階、アイテムには付与した出所がないため、一致しません。
 
 5eでは、シートでこれらの状態IDを宣言し、`combat.conditions`に次の項目を入れます。
 
@@ -282,14 +282,16 @@
 Divine FavorとRageは術者自身に、Ray of EnfeeblementとHunter's Markは標的に付与します。Hexは、マークの`damage-taken`の項目を`attacks: "any"`と`damageType: "necrotic"`で使います。段階と、アイテムの`worn`、`carried`、要件の`otherwise`の効果も、これらの修正値を共有します。攻撃メニューは持ち主自身の加算と倍率だけを数え、標的に付いたマークに依存するダメージは含めません。シートとプロンプトの要約は持ち主自身のダメージの修正値を説明し、戦闘の表示は受けるものも説明します。どちらの対象を使うパッケージも、アイテムが別のカタログファイルにある場合を含め、schemaVersion 2とcapabilityApi 1.133以降が必要です。
 
 **状態が変更する数値。** `modifiers`の各項目は、変更するもの(`to`)と量を指定します。
-- `defense`: 持ち主への攻撃が到達すべき数値です。固定値だけです。
+- `defense`: 持ち主への攻撃が到達すべき数値です。固定値か、下限を決める`atLeast`です([判定、防御、遮蔽の変更](ruleset-mechanics.md#changes-to-checks-defense-and-cover)を参照)。
 - `attacks`、`saves`、`checks`: 持ち主自身の攻撃判定、セーヴ、対抗判定です。固定値か、ロールのたびに振る`dice`(`"1d4"`)です。`minus: true`はダイスを加える代わりに差し引きます。
 - `speed`: 持ち主が歩く距離で、独自の距離単位による`flat`か、半分や2倍にする`times` 0.5または2です。倍率はすべての固定値の変更の後に適用します。`speed-zero`と同じく、盤面上でだけ読みます。
 - `health-max`: `times` 0.5だけを指定すると、持ち主の体力の最大値を半分にし、切り捨て、1未満にはなりません(Capability API 1.115)。マスで表す体力のトラックには半分にする最大値がありません。半分にした最大値を超える体力は戦闘開始時に失われ、回復でそれを超えることはありません。
+- `damage`、`damage-taken`: 上で説明しています。
+- `attacks-taken`、`checks-taken`、`save-difficulty`: 持ち主に対する攻撃と、持ち主を見つけるための判定(どちらも`mode`だけ)、そして持ち主が求めるセーヴの難易度(固定値)です。[ルールセットのエントリーの仕組み](ruleset-mechanics.md)を参照してください。
 
 固定の修正値は`kind`も持てます。また、`value`を持つ状態は、`flat`の代わりに`perValue`を書けます(`budgets`の項目でも同じです)。どちらもCapability API 1.860です。[値を持つ状態](#conditions-with-a-value)を参照してください。
 
-`checks`への修正値は独自の`skills`を、`saves`への修正値は独自の`saves`を指定でき、状態の指定の代わりにそれで絞り込みます。どちらも`mode: "advantage"`か`"disadvantage"`で2回振ることができ、同名の効果と一緒に数えて同じように打ち消し合い、数値の併記は任意です。そのため1つの状態でSneakを難しくし、同時にClimbを易しくできます。この3つのキーにはCapability API 1.53が必要です。
+`checks`への修正値は独自の`skills`を、`saves`への修正値は独自の`saves`を指定でき、状態の指定の代わりにそれで絞り込みます。どちらも`mode: "advantage"`か`"disadvantage"`で2回振ることができ、同名の効果と一緒に数えて同じように打ち消し合い、数値の併記は任意です。そのため1つの状態でSneakを難しくし、同時にClimbを易しくできます。この3つのキーにはCapability API 1.53が必要です。`attacks`の変更も`mode`を取ります(Capability API 1.247)。
 
 ```json
 { "condition": "muddy", "modifiers": [{ "to": "checks", "skills": ["sneak"], "mode": "disadvantage" }] }
@@ -352,8 +354,8 @@ Divine FavorとRageは術者自身に、Ray of EnfeeblementとHunter's Markは�
 - `dying`: 任意で、`kind: "saves"`または`kind: "value"`です。`"saves"`では、判定の回数を数える二つのトラック(必要回数は各トラック自身の最大値)、`dice`、`succeedAt`、最大・最小の目の効果(`naturals.max`: `revive-1`または`success`、`naturals.min`: `one-failure`または`two-failures`)、倒れている間のダメージのコスト(`damageWhileDown`、`criticalWhileDown`)、倒れたキャラクターの`condition`を指定します。このブロックがなければ、ゼロになったキャラクターは倒れ、回復すると復帰します。
   `kind: "value"`では、規則は増減する1つのカウンターになります。後述の「1つの数値で数える瀕死」を参照してください。Capability API 1.875です。
 - `damageTypes`: 任意です。独自システムのダメージ種別で、大文字・小文字を区別せず照合します。
-- `damageKinds`: `health`が負傷トラックを指定する場合は必須で、プールを指定する場合は拒否されます。種類を保持できるのは印だけで、点数のプールにはそれを記録する場所がないためです([負傷トラック](ruleset-sheets.md#wound-tracks-health-that-is-a-track-not-a-number)を参照)。打撃がトラックのどの`kinds`で印を付け、何マスを埋めるかを定めます。`default`は、種別のない打撃も含め、対応付けのないすべての被害の種類です。`byType`は独自の`damageTypes`を印の種類に対応付け、キーは種別と同様に大文字・小文字を区別しません。そのため`"Fire"`と`"fire"`は同じキーで、両方を指定すると拒否されます。`marks`にデフォルトはありません。二つの選択肢の意味が正反対だからです。`"per-point"`はダメージ判定が体力段階を数える方式で、三の打撃なら三マスを埋め、一だけ軽減することにも意味があります。`"per-blow"`は打撃が当たるか当たらないかの方式で、強さにかかわらず一マスを埋めます。ダメージ節が複数ある打撃でも、実際に届いた最も重い種類で一マスだけを埋めます。自分のシステムに合う方を指定してください。`{ "default": "bashing", "byType": { "fire": "aggravated" }, "marks": "per-point" }`。
-- `pool`: `dice-pool`では必須で、`attack-vs-defense`では拒否されます。「プールで振る戦闘」を参照してください。
+- `damageKinds`: `health`が負傷トラックを指定する場合は必須で、プールや通常のトラックを指定する場合は拒否されます。種類を保持できるのは負傷トラックの印だけだからです([負傷トラック](ruleset-sheets.md#wound-tracks-health-that-is-a-track-not-a-number)を参照)。打撃がトラックのどの`kinds`で印を付け、何マスを埋めるかを定めます。`default`は、種別のない打撃も含め、対応付けのないすべての被害の種類です。`byType`は独自の`damageTypes`を印の種類に対応付け、キーは種別と同様に大文字・小文字を区別しません。そのため`"Fire"`と`"fire"`は同じキーで、両方を指定すると拒否されます。`marks`にデフォルトはありません。二つの選択肢の意味が正反対だからです。`"per-point"`はダメージ判定が体力段階を数える方式で、三の打撃なら三マスを埋め、一だけ軽減することにも意味があります。`"per-blow"`は打撃が当たるか当たらないかの方式で、強さにかかわらず一マスを埋めます。ダメージ節が複数ある打撃でも、実際に届いた最も重い種類で一マスだけを埋めます。自分のシステムに合う方を指定してください。`{ "default": "bashing", "byType": { "fire": "aggravated" }, "marks": "per-point" }`。
+- `pool`: `dice-pool`では必須で、ほかの2種類では拒否されます。「プールで振る戦闘」を参照してください。
 - `spendLimits`: 任意です。戦闘の方式にかかわらず、一人の戦闘員が`turn`または`round`ごとにライブプールから消費できる量です。`[{ "pool": "blood", "max": { "derived": "blood_per_turn" }, "per": "turn" }]`のように書きます。`max`は戦闘開始時に一回読みます。上限の残りを超えるコストは、プールにどれだけあっても支払えないため、メニューに出ません。ターンごとの上限は持ち主自身のターン開始時に、ラウンドごとの上限はラウンド開始時にリセットします。数値で直接書いた敵はシートから何も支払わないため上限に縛られず、シートとして書いた敵は自身のプールから支払い、ほかと同じく上限に従います。Capability API 1.47です。
 - `threat`: 任意ですが、ベスティアリには必要です。`tiers`は敵を選ぶ尺度で、ID、ラベル、`health`の帯域、`defense`、`toHit`、`damagePerRound`の帯域、`saveDifficulty`を持ちます。提供するすべてのクリーチャーはこの段階のいずれかを指定します。作者が用意していない敵はGame Masterが求めた段階に調整するため、尺度から外れません。`damagePerRound`の帯域は、一連の行動全体を含め、一ラウンドに一体の標的へ与える量として読み取ります。
   段階には、遭遇の行動枠に対してその段階のクリーチャーをどれだけの価値として数えるかを示す`worth`(5eでは脅威度ごとの経験値)を指定でき、`threat`には、対峙するパーティーに対して戦闘に含められる価値を示す`budget`を指定できます(Capability API 1.803)。
@@ -400,7 +402,7 @@ Divine FavorとRageは術者自身に、Ray of EnfeeblementとHunter's Markは�
 
 ### 戦闘が`mechanics`から読み取るもの
 
-`kind`は`amount`がダメージか回復かを決めます。`reaction`が付いた項目はメニューから除外され、`utility`項目もターン自体に使えるものを変えない限り除外されます(後述)。`attackRoll`はリストの`toHit`を使って標的の防御への判定を行わせ、`autoHit`はそれを完全に省略します。`save`はリストの`saveDifficulty`に対して標的自身のセーヴを振り、`onSuccess`が成功時に半分を受けるかゼロになるかを決めます。`targetCount`は向けられる標的の数です。攻撃判定をしない能力(全員がセーヴする範囲や、自動で命中するもの)は全員分のダイスを一度だけ振り、各標的への命中判定をするものは命中ごとにダイスを振り直します。`applies`は影響を与えるものに状態を付与します。各状態は`duration`として`instant`(独自の持続時間がなく、何かで解除されるまで残る)、`until-save`(`saveEnds`の併記が必要)、`{ "rounds": n }`のいずれかを持ち、任意の`saveEnds`でセーヴと、それを`turn-end`か`turn-start`のどちらで繰り返すかを指定します。ラウンドは持ち主自身のターンが終わるごとに減ります。`{ "rounds": 1, "at": "turn-start" }`はターンが始まるごとに数え、「次の自分のターンの開始まで」を表します。`"of": "source"`(Capability API 1.119)は、代わりに付与した者のターンを、その者の次のターンから数え、ほかの者について「次の自分のターンの終了まで」を表します。Guiding Boltの`{ "duration": { "rounds": 1, "of": "source" }, "endsAfter": "attacked" }`は、術者の次のターンの終了前に、その標的に対する次の攻撃判定に有利を与えます。出所が戦闘を離れると、ラウンドは持ち主自身のターンで数えます。戦闘の状態の`delays`(Capability API 1.120)は、持ち主が使うものを遅らせます。持ち主がその`catalogs`のいずれかのアクションをその`budget`で支払って使うと、Engineが`chance.sides`面のダイスを振ります。`chance.atLeast`以上なら、アクションの実行が遅れます。持ち主の次のターンの開始時に、そのターンの行動枠を使って実行を完了し、リアクションも含めて通常どおり解決します。行動できないか、その行動枠がない場合は失われます。どちらの場合も、支払ったコストは消費されたままです。5eのSlowは`"delays": { "catalogs": ["spells"], "budget": "action", "chance": { "sides": 20, "atLeast": 11 } }`です。`endsAfter`は、ラウンド数が残っていても、最初の`own-attack`(持ち主の次の攻撃判定)、`attacked`(持ち主に対する次の攻撃判定)、`own-save`(持ち主の次のセーヴ)の後に状態を解除します。そのため`{ "duration": { "rounds": 1 }, "endsAfter": "own-attack" }`は「次のターンの終了前に行う次の攻撃まで」を表します。1回の攻撃の間続く状態は、ダメージも含めてその攻撃全体に適用されます。同じ命中でその状態が新たに付与された場合、新しい状態は残ります。どちらにもCapability API 1.45が必要です。`temporary`は体力プールに一時ポイントを与えますが、累積せず、大きい方のバッファが残ります。`scales`は読み取った値に対応して表が与える追加ダイスで量を増やします。`cost`はシート自身の`use`コマンドで支払い、`budget`は消費する行動枠を上書きします。
+`kind`は`amount`がダメージか回復かを決めます。`reaction`が付いた項目はメニューから除外され、`utility`項目もターン自体に使えるものを変えない限り除外されます(後述)。`attackRoll`はリストの`toHit`を使って標的の防御への判定を行わせ、`autoHit`はそれを完全に省略します。`save`はリストの`saveDifficulty`に対して標的自身のセーヴを振り、`onSuccess`が成功時に半分を受けるかゼロになるかを決めます。`targetCount`は向けられる標的の数です。攻撃判定をしない能力(全員がセーヴする範囲や、自動で命中するもの)は全員分のダイスを一度だけ振り、各標的への命中判定をするものは命中ごとにダイスを振り直します。`applies`は影響を与えるものに状態を付与します。各状態は`duration`として`instant`か`until-dispelled`(独自の持続時間がなく、何かで解除されるまで残る)、`until-save`(`saveEnds`の併記が必要)、`this-action`(応じたアクションが終わると消える)、`{ "rounds": n }`のいずれかを持ち、任意の`saveEnds`でセーヴと、それを`turn-end`か`turn-start`のどちらで繰り返すかを指定します(`damaged`、`action`、`source-turn-start`、`days`も指定できます。[状態を終わらせるもの](ruleset-mechanics.md#what-ends-them)を参照)。ラウンドは持ち主自身のターンが終わるごとに減ります。`{ "rounds": 1, "at": "turn-start" }`はターンが始まるごとに数え、「次の自分のターンの開始まで」を表します。`"of": "source"`(Capability API 1.119)は、代わりに付与した者のターンを、その者の次のターンから数え、ほかの者について「次の自分のターンの終了まで」を表します。Guiding Boltの`{ "duration": { "rounds": 1, "of": "source" }, "endsAfter": "attacked" }`は、術者の次のターンの終了前に、その標的に対する次の攻撃判定に有利を与えます。出所が戦闘を離れると、ラウンドは持ち主自身のターンで数えます。戦闘の状態の`delays`(Capability API 1.120)は、持ち主が使うものを遅らせます。持ち主がその`catalogs`のいずれかのアクションをその`budget`で支払って使うと、Engineが`chance.sides`面のダイスを振ります。`chance.atLeast`以上なら、アクションの実行が遅れます。持ち主の次のターンの開始時に、そのターンの行動枠を使って実行を完了し、リアクションも含めて通常どおり解決します。行動できないか、その行動枠がない場合は失われます。どちらの場合も、支払ったコストは消費されたままです。5eのSlowは`"delays": { "catalogs": ["spells"], "budget": "action", "chance": { "sides": 20, "atLeast": 11 } }`です。`endsAfter`は、ラウンド数が残っていても、最初の`own-attack`(持ち主の次の攻撃判定)、`own-hit`(持ち主の武器攻撃が次に命中したとき、Capability API 1.503)、`attacked`(持ち主に対する次の攻撃判定)、`attacked-by-source`(状態を付与した者による次の攻撃判定、Capability API 1.502)、`own-save`(持ち主の次のセーヴ)の後に状態を解除します。そのため`{ "duration": { "rounds": 1 }, "endsAfter": "own-attack" }`は「次のターンの終了前に行う次の攻撃まで」を表します。1回の攻撃の間続く状態は、ダメージも含めてその攻撃全体に適用されます。同じ命中でその状態が新たに付与された場合、新しい状態は残ります。どちらにもCapability API 1.45が必要です。`temporary`は体力プールに一時ポイントを与えますが、累積せず、大きい方のバッファが残ります。`scales`は読み取った値に対応して表が与える追加ダイスで量を増やします。`cost`はシート自身の`use`コマンドで支払い、`budget`は消費する行動枠を上書きします。
 
 `plus`は`amount`に加えて同じ打撃に最大3つの量を追加し、それぞれ独自に振り、種別を持たせます(「and 2d6 fire」)。節は`{ "dice": "2d6", "flat": 1, "type": "fire" }`の形で、独自の`save`として`{ "save": "con_save", "difficulty": 13, "onSuccess": "none" | "half" }`を持つこともできます。アクションがすでに別のセーヴを求めていても、標的はこのセーヴを振ります。成功時、`none`ならその節のダメージはゼロ、`half`なら半分となり、どちらでも打撃のほかの部分は変わりません。`difficulty`がなければ、アクション自身のセーヴが使う数値、次いでリストの`saveDifficulty`にフォールバックします。クリティカルは最初の量と同じルールで各節のダイスを倍にします。`type`がない節は打撃自身の被害の種類を使います。打撃全体は依然として、合計ダメージによる1回の集中判定と、1回の倒れるかどうかの判定です。節を付けるには`amount`が必要で、`heal`には付けられません。
 
@@ -427,7 +429,7 @@ Divine FavorとRageは術者自身に、Ray of EnfeeblementとHunter's Markは�
 
 [2回目以降の攻撃と、コストが高いアクション](#later-attacks-and-actions-that-cost-more)を参照してください。
 
-新しい`kind: "rider"`の項目は受動的です。誰も実行せず、メニューにも出ず、各期間で最初の条件を満たす命中に、ダメージ節を1つ自動で追加します。`rider`を持ち、ほかの実行する内容は持ちません。
+`kind: "rider"`の項目は受動的です。誰も実行せず、メニューにも出ず、各期間で最初の条件を満たす命中に、ダメージ節を1つ自動で追加します。`rider`を持ち、ほかの実行する内容は持ちません。
 
 ```json
 {
@@ -450,7 +452,7 @@ Divine FavorとRageは術者自身に、Ray of EnfeeblementとHunter's Markは�
 }
 ```
 
-`sources`は対象とする攻撃リストを、`requires`はその行の真と評価される列を1つ指定します。特定の武器だけで発動する追加効果でも、Engineが武器の意味を知らずに対象を指定できます。どちらも指定しなければ、所有者によるあらゆる命中が対象です。袋から手に持った武器は行ではないため、`weapons`(Capability API 1.70)で発動するアイテムのタグも指定します。`"weapons": { "tags": ["finesse", "ranged"] }`は、どちらかのタグを持つ手持ちの武器による命中で、オフハンドの打撃も含めて発動します。`weapons`だけを指定すると行では発動せず、行だけを指定すると手持ちの武器では発動しません。`when`はいずれか1つを満たせば成立します。`advantage`は最終的な攻撃判定が有利だったことを表し、`ally-adjacent`は攻撃者の立っていて行動可能な味方で、盤面上なら標的から1マス以内、盤面なしならどこにいても該当します。`ally-adjacent-no-disadvantage`(Capability API 1.126)は、さらに、有利と不利が打ち消し合った後の最終的なロールが不利でないことを求めます。上の例ではSneak Attackにこれを使っています。`oncePer`は`turn`(存在するすべてのターンの開始時に更新するため、他者の行動中の打撃にも乗せられる)か`round`です。`amount`は項目自身の`scales`で増え、`type`は被害の種類で、デフォルトは打撃自身の種類です。
+`sources`は対象とする攻撃リストを、`requires`はその行の真と評価される列を1つ指定します。特定の武器だけで発動する追加効果でも、Engineが武器の意味を知らずに対象を指定できます。どちらも指定しなければ、所有者によるあらゆる命中が対象です。袋から手に持った武器は行ではないため、`weapons`(Capability API 1.70)で発動するアイテムのタグも指定します。`"weapons": { "tags": ["finesse", "ranged"] }`は、どちらかのタグを持つ手持ちの武器による命中で、オフハンドの打撃も含めて発動します。`weapons`だけを指定すると行では発動せず、行だけを指定すると手持ちの武器では発動しません。`when`はいずれか1つを満たせば成立します。`advantage`は最終的な攻撃判定が有利だったことを表し、`ally-adjacent`は攻撃者の立っていて行動可能な味方で、盤面上なら標的から1マス以内、盤面なしならどこにいても該当します。`ally-adjacent-no-disadvantage`(Capability API 1.126)は、さらに、有利と不利が打ち消し合った後の最終的なロールが不利でないことを求めます。上の例ではSneak Attackにこれを使っています。`target-hurt`(Capability API 1.393)は体力が満タンでない標的、`target-surprised`と`target-not-yet-acted`(Capability API 1.544)は不意を突かれた標的と、まだターンを取っていない標的です。`oncePer`は`turn`(存在するすべてのターンの開始時に更新するため、他者の行動中の打撃にも乗せられる)、`round`、`own-turn`(持ち主自身のターンだけ、Capability API 1.393)のいずれかです。`amount`は項目自身の`scales`で増え、`type`は被害の種類で、デフォルトは打撃自身の種類です。
 
 <a id="how-rolls-are-resolved"></a>
 
@@ -483,7 +485,7 @@ Divine FavorとRageは術者自身に、Ray of EnfeeblementとHunter's Markは�
 
 セーヴがある戦闘は、攻撃と同じダイス(`attackRoll.dice`)を使うので、同じ結果帯がセーヴにも適用されます。セーヴの結果はその結果帯に従うため、セーヴが成功したかを問うすべての規則は、結果帯の答えを見ます。伝説的抵抗は失敗を通常の成功に変えるため、基本セーヴは半分になります。Evasionは、あらゆる成功で何も受けず、あらゆる失敗で半分を受けます。セーヴの`failedBy`は引き続き数値の差を読み、結果帯は読みません。そのため、失敗を成功の結果帯に引き上げるナチュラル20も、ロールがどれだけ不足したかを変えません。状態によるダメージの修正値は、`half`の後と同じく、基本セーヴの割合を適用した後に加わります。
 
-`onSuccess: "basic"`は、セーヴの新しい値です。アクションやエントリーの`save`では`none`、`half`、`negates`の隣に、`plus`の条項自身のセーヴでは`none`と`half`の隣に指定します。`attackRoll.outcomes`が`"resolution"`でない場合は拒否されます。
+`onSuccess: "basic"`は、セーヴのもう1つの値です。アクションやエントリーの`save`では`none`、`half`、`negates`の隣に、`plus`の条項自身のセーヴでは`none`と`half`の隣に指定します。`attackRoll.outcomes`が`"resolution"`でない場合は拒否されます。
 
 `critical: "double-total"`は、最初の量にもすべての`plus`の条項にも、打撃が振ったもの(ダイスと固定値を合わせたもの)の2倍を与えます。2倍にするのはスケーリング後の合計で、`double-dice`はダイスだけを振り直し、固定値の部分はそのままにします。攻撃者自身のダメージの修正値は、増減のどちらも一緒に2倍になりますが、標的のダメージ軽減は2倍になりません。クリティカルのときだけ存在する条項は、さらに2倍にはなりません。この値は、`outcomes`の設定の有無にかかわらず機能します。
 
@@ -1098,11 +1100,12 @@ GMに残るものです。
 ]
 ```
 
-- **`checks`**は対抗判定が読む数値で、それぞれシート上の値です。防御やセーヴと同じく、戦闘開始時に1回読みます。数値で直接書いたクリーチャーは独自の値を指定し(`"checks": { "brawn": 2 }`)、シートを持つクリーチャーはシートから読みます。最大12個です。
+- **`checks`**は対抗判定が読む数値で、それぞれシート上の値です。防御やセーヴと同じく、戦闘開始時に1回読みます。数値で直接書いたクリーチャーは独自の値を指定し(`"checks": { "brawn": 2 }`)、シートを持つクリーチャーはシートから読みます。最大16個です(12個を超える場合はCapability API 1.686が必要)。
 - **ロール。** 両者が`attackRoll.dice`を振り、ここで使える判定(`attacker.checks`、`defender.checks`)の最良のものを加えます。合計が高い方が勝ち、同値は`ties`が`"attacker"`でない限り防御側の勝ちです。ログは両者を示します(「Juno tries Grab on Ash-hound: 12 (6 + 6) + 3 = 15 with Brawn against 2 (1 + 1) + 2 = 4 with Brawn, and wins.」)。
 - **勝利**すると`onWin`の内容を行い、少なくとも1つ必要です。
   - `applies`は勝者を出所として敗者に状態を付与します。そのため`endsWhenSourceDown`を付けた状態は、掴んでいる者が倒れると終わります。`rounds`は状態が続くラウンド数を指定します。省略すると、何かが終わらせるまで続きます。
   - `ends`は実行者か標的から状態を解除します。
+  - `stabilizes`、`both`、`damage`: [対抗判定](ruleset-mechanics.md#contests)と、下の`damage`を参照してください。
   - `push`は敗者を勝者から真っすぐ離れる方向へ、独自の距離単位でその距離だけ動かし、固体、立っている者、盤面の端、すり抜けられないほど狭い角の手前で止まります。強制移動なので、移動量を消費せず、誰もそれに打撃しません。盤面のない戦闘では誰も動きません。
     掴みの失敗など、対抗判定に負けても何も起きません。結果が4段階の戦闘では、クリティカル失敗が何かを起こす場合があります。下の「標的自身のDCに対するロール」を参照してください。
 - **`from: { "holding": "held" }`**は、実行者にその状態を付与した者だけを対抗判定の対象にし、その状態がある間だけメニューに載せます。振りほどくことはこう表します。
@@ -1258,8 +1261,8 @@ DCは10に、そのセーヴでの標的のボーナスを足した値です。A
 - `inventory`(Capability API 1.795): 戦闘開始時に所持している可能性のあるもので、16行まで指定できます。各行は、独自のアイテムのいずれか(`item`、`<catalog>/<entry>`の形式)、または独自の戦利品表のいずれか(`table`)を指定し、`chance`(百分率、100がデフォルト)と`count`(数値かダイス、デフォルト: 1。表はその回数だけ振ります)を持ちます。独自のアイテムではない`item`(呪文など)は拒否されます。戦闘では使えるものを使います。`sheet`を持つクリーチャーはパーティーメンバーと同じようにアイテムを使い、通常のステータスブロックは、`use`が使用時に使い切る設定で、使用者の情報を何も読み取らないアイテム(ポーション、オイル)を使います。倒されると、残っているものを`loot`とともに落とし、逃げ去る場合は持っていきます。Game Masterは代わりに、相手の所持品を個別に指定できます(遭遇の`carrying`)。その場合はこれらの行に代わって適用されます。
 - `traits`: Game Masterに見せる短い名前と説明の組です。自動解決しないため、数値を持つ内容はアクションに書きます。
 - `signaturePoints`: 自身のターン開始時に戻るポイントで、`signature`アクションに消費します。
-- `riders`: 最大四つで、カタログ項目の`rider`と同じものをブロックに記述します。各項目は`{ "id": "pack", "name": "Pack", "on": "hit", "oncePer": "turn" | "round", "amount": { "dice": "1d6" } }`で、任意の`type`と、このブロック自身のどのアクションで発動するかを指定する任意の`actions`を持てます。ブロックの追加効果はシートのリストを読まないため、`sources`と`requires`の二つのキーを持ちません。シートとして記述したクリーチャーは、キャラクターと同じくリストの追加効果を得ます。
-- `actions`: 最大16個(Capability API 1.754より前は12個)で、それぞれ独自の`id`を持ちます。アクションは手書きのステータスブロックの内容(`toHit`、`autoHit`、`damage`、`save`、`applies`、`targetCount`、`reach`、`range`、`area`)に加え、クリーチャーだけが持つ四つの要素を持ちます。`reach`は打撃が届く距離、`range`は投擲や射撃の距離、`area`は着弾する形状で、すべて独自の距離単位です。`range`は単なる数値か、不利を受けてさらに届く場合は`{ "normal": 30, "long": 120 }`にできます。`area`は`{ "shape": "burst" | "cone" | "line", "size": n, "friendlyFire": false }`です(「位置」を参照)。
+- `riders`: 最大四つで、カタログ項目の`rider`と同じものをブロックに記述します。各項目は`{ "id": "pack", "name": "Pack", "on": "hit", "oncePer": "turn" | "round" | "own-turn", "amount": { "dice": "1d6" } }`で、任意の`type`、任意の`when`と、このブロック自身のどのアクションで発動するかを指定する任意の`actions`を持てます。ブロックの追加効果はシートのリストを読まないため、`sources`と`requires`の二つのキーを持ちません。シートとして記述したクリーチャーは、キャラクターと同じくリストの追加効果を得ます。
+- `actions`: 最大16個(Capability API 1.754より前は12個)で、それぞれ独自の`id`を持ちます。アクションは手書きのステータスブロックの内容(`toHit`、`autoHit`、`damage`、`save`、`applies`、`targetCount`、`reach`、`range`、`area`)に加え、次のキーを持ちます。`reach`は打撃が届く距離、`range`は投擲や射撃の距離、`area`は着弾する形状で、すべて独自の距離単位です。`range`は単なる数値か、不利を受けてさらに届く場合は`{ "normal": 30, "long": 120 }`にできます。`area`は`{ "shape": "burst" | "cone" | "line" | "box" | "wall", "size": n, "friendlyFire": false }`です(「位置」を参照。`wall`には`zone`が必要です)。
   - `uses`: `{ "per": "encounter" | "day", "count": n }`。使い切るとアクションはメニューから消えます。
   - `recharge`: `{ "dice": { "count": 1, "sides": 6 }, "from": 5 }`。戦闘開始時は使用可能で、使うと消費されます。自身のターン開始時に振り、`from`以上なら回復します。どちらの結果でもダイスをログに残します。
   - `damage.alternatives`(Capability API 1.102): 最初の量の代わりに与える最大四つの量で、それぞれ`{ "when": ..., "dice": "1d10", "flat": 3 }`です。最初に成り立つものが採用されます。種類、条項、性質はアクション自身のままです。`"when": "twoHanded"`は、クリーチャーが`"shield": true`を持たない限り成り立ちます。これは、5eの「両手で使う場合は、8(1d10 + 3)の斬撃ダメージ」です。`"when": { "selfHealthAtMost": 0.5 }`は、体力が最大値のその割合以下の間成り立ちます。これはスウォームの「スウォームのヒットポイントが半分以下なら、5(2d4)の刺突ダメージ」です。メニューの見込みと打撃は、どちらも現在の状態でそれを読みます。
@@ -1295,7 +1298,7 @@ DCは10に、そのセーヴでの標的のボーナスを足した値です。A
 }
 ```
 
-クリーチャーの`spellcasting`(Capability API 1.123)は、スロットやポイントを消費せずにカタログの呪文を発動します。その`saveDifficulty`と`toHit`が呪文の数値を与えます。`sheet`を持つクリーチャーは、それらを省略してシートの呪文発動の数値を使えます。普通のクリーチャーは、呪文が必要とする数値をすべて与える必要があります。各`entry`は、`mechanics`を持つ既存のカタログの項目を指定します。`uses`を省略すると無制限です。`level`は`perCostStep`のスケーリングに使う発動レベルで、省略すると項目の基本レベルです。項目は引き続き、行動枠、標的、集中、リアクション、範囲、召喚を与えます。ドライアドの一覧は次のように書けます。これらの呪文IDは説明用で、`spells`カタログで用意する必要があります。
+クリーチャーの`spellcasting`(Capability API 1.123)は、スロットやポイントを消費せずにカタログの呪文を発動します。ただし`slots`を指定した場合は別です(Capability API 1.642、[クリーチャーのアクション](ruleset-mechanics.md#creature-actions)を参照)。その`saveDifficulty`と`toHit`が呪文の数値を与えます。`sheet`を持つクリーチャーは、それらを省略してシートの呪文発動の数値を使えます。普通のクリーチャーは、呪文が必要とする数値をすべて与える必要があります。各`entry`は、`mechanics`を持つ既存のカタログの項目を指定します。`uses`を省略すると無制限です(`slots`がある場合はレベル0の呪文だけ)。`level`は`perCostStep`のスケーリングに使う発動レベルで、省略すると項目の基本レベルです。項目は引き続き、行動枠、標的、集中、リアクション、範囲、召喚を与えます。ドライアドの一覧は次のように書けます。これらの呪文IDは説明用で、`spells`カタログで用意する必要があります。
 
 ```json
 "spellcasting": {
@@ -1340,10 +1343,10 @@ Engine内の5eのテスト用コピー`docs/development/ruleset-5e-2014.example.
 ```
 
 - **すべての部分は任意です。** `abilities`、`skills`、`saves`、`bonuses`、`fields`、`lists`を、シートに宣言したIDをキーとして使います。省略したものは、空白のキャラクターと同じくシート自身のデフォルトを読み取ります。番人のGritが9なのは`grit_max`が4、Toughness、Brawnを足すためで、Guardが7なのも同じような理由です。
-- **各数値の出所は1つです。** シートを持つクリーチャーは`health`、`defense`、`initiativeModifier`、`speed`、`abilities`、`saves`、`checks`を別途指定できません。指定するとEngineはファイルを拒否します。リストが行動を定めるため、独自の`actions`を持たなくてもかまいません。シートのないクリーチャーは、引き続き最初の3つと少なくとも1つのアクションを指定します。
+- **各数値の出所は1つです。** シートを持つクリーチャーは`health`、`defense`、`initiativeModifier`、`speed`、`abilities`、`saves`、`checks`、`soak`、`hardness`を別途指定できません。指定するとEngineはファイルを拒否します。リストが行動を定めるため、独自の`actions`を持たなくてもかまいません。シートのないクリーチャーは、引き続き最初の3つと少なくとも1つのアクションを指定します。
 - **作者が書いたデータとして検証します。** IDはすべてシートに宣言したものでなければなりません。スキルとセーヴはその項目に提供した習熟段階のいずれかに設定し、フィールド、能力値、ボーナス、列は宣言された値(範囲内の整数、選択肢の1つなど)を持ち、リストの行数は上限を超えられません。クリーチャーの消費分は戦闘が記録するため、`live`部分はありません。
 - **行はカタログから取得できます。** `_catalog: "<catalog>/<entry>"`はキャラクターのシートと同じく行の選択元の項目を指定し、戦闘はその項目から行のコストと効果を読み取ります。カタログはそのリストに供給するものでなければなりません。インラインのカタログなら項目がその中に必要です。別ファイルなら、ファイルにない項目を指定する行はクリーチャーに何も与えません。ベスティアリのシートが指定するカタログは、ベスティアリと一緒に戦闘用に読み込みます。
-- **シートの外に書いた内容も有効です。** `tier`、`traits`、`actions`、`signaturePoints`、`riders`、`resist`、`vulnerable`、`immune`、`conditionImmunities`です。
+- **シートの外に書いた内容も有効です。** `tier`、`traits`、`actions`、`signaturePoints`、`riders`、`resist`、`vulnerable`、`immune`、`conditionImmunities`のほか、シートが置き換えないすべてのキーです。
 - **自身のプールから支払います。** プールは満タンで始まり、リストが与える行動に消費します。EngineとGame Masterのどちらが決める場合も、パーティーメンバーと同じく、より大きな支払い方法(高いスロットからの呪文など)が提示されます。番人のHold the LineはLuckを消費します。
 - **負傷トラックの場合、体力はトラックです。** 打撃は`resist`、`vulnerable`、`immune`を適用した後、`damageKinds`に従ってクリーチャー自身のトラックに印を付けます。ある種類の被害への完全耐性があれば、その印は付きません。
 - **あくまで敵です。** ゼロになると瀕死ではなく脱落し、死亡に対する判定はしません。画面には従来の敵の情報だけを出し、シートは表示しません。同名のキャラクターがいても、消費したものをどこかに書き戻すことはありません。
@@ -1410,9 +1413,9 @@ Ember Roadsはこの1行だけを宣言します。それ以外が必須では�
 
 **マス。** `distance.perCell`は1マスが独自の単位のいくつ分かを表し、`label`はその単位の呼び名です。`combat`ブロック内のすべての距離、つまり`economy.movement`、クリーチャーの`speed`、武器の`reach`と`range`、クリーチャーのアクションの`reach`と`range`がこの単位です。独自の`units.distance`を宣言するカタログは、自身の`perCell`で`mechanics.range`と`area.size`を変換します。宣言しないものはこの設定を使います。ゼロより大きな距離は最も近いマス数に丸め、ゼロにはしないため、数値を指定したものは少なくとも1マス届きます。ゼロは短い距離ではなく、独自の意味を保ちます。`mechanics.range`の0は自分か接触を意味します(他者への接触は隣のマスに届きます)。武器の`reach`または`range`列が0の行は、その種類の距離を持ちません。
 
-**盤面上で戦うかどうか。** 2つの条件を満たす必要があります。ブロックが`distance`を宣言し、プレイヤーのゲームがTactical戦闘スタイルに設定されていることです。Turn-Basedスタイル、または`distance`のないルールセットでは、想像上の戦闘となります。誰もが任意の相手を標的にでき、Engineはこのセクションの規則を無視します。Narratedスタイルでは、ルールセットの戦闘は始まりません。ゲームマスターが物語の中で戦闘を語り、`combat`ブロックは何も解決しません。
+**盤面上で戦うかどうか。** 2つの条件を満たす必要があります。ブロックが`distance`を宣言し、プレイヤーのゲームがTactical戦闘スタイルに設定されていることです。Turn-basedスタイル、または`distance`のないルールセットでは、想像上の戦闘となります。誰もが任意の相手を標的にでき、Engineはこのセクションの規則を無視します。Narratedスタイルでは、ルールセットの戦闘は始まりません。ゲームマスターが物語の中で戦闘を語り、`combat`ブロックは何も解決しません。
 
-**ゲームで使えるスタイル。** `combat.styles`は、ルールセットを使うゲームで選べる戦闘スタイルをIDで指定します。`classic`、`tactical`、`narrated`、またはクライアントが登録したスタイルです(最大8個で、それぞれ1回ずつ、`classic`、`tactical`、`narrated`の少なくとも1つを含めます)。省略すると、すべてのスタイルを選べます。`classic`は、アプリで**Turn-Based**(ターン制)と呼ばれるスタイルです。規則が盤面を必要とするルールセット(範囲、間合い、遮蔽、挟撃など)は、`"styles": ["tactical"]`を指定します。New Gameウィザードとゲームの設定にはTacticalだけが表示されるため、戦闘は必ず位置を持ちます。すでに保存済みのゲームがリストにないスタイルを使っている場合、列挙した中でクライアントが描画できる最初のものを使います(列挙した登録済みスタイルを持たないクライアントでは、列挙した最初の組み込みスタイルです)。リストにないスタイルでゲームを作成したり、設定でそのスタイルに切り替えたりすることはできません。進行中の戦闘は、開始時のスタイルを保ちます。このリストは戦闘ディレクターのオン・オフにかかわらず適用されるため、ルールセット上でのMarinara独自のTurn-BasedとTacticalの戦闘も制限します。`styles`を使うルールセットにはCapability API 1.379が必要です。3つのうち`narrated`だけを列挙する場合は1.878が必要です。プレイヤーにこの選択肢を残したいルールセットでは、`narrated`を列挙してください。
+**ゲームで使えるスタイル。** `combat.styles`は、ルールセットを使うゲームで選べる戦闘スタイルをIDで指定します。`classic`、`tactical`、`narrated`、またはクライアントが登録したスタイルです(最大8個で、それぞれ1回ずつ、`classic`、`tactical`、`narrated`の少なくとも1つを含めます)。省略すると、すべてのスタイルを選べます。`classic`は、アプリで**Turn-based**(ターン制)と呼ばれるスタイルです。規則が盤面を必要とするルールセット(範囲、間合い、遮蔽、挟撃など)は、`"styles": ["tactical"]`を指定します。New gameウィザードとゲームの設定にはTacticalだけが表示されるため、戦闘は必ず位置を持ちます。すでに保存済みのゲームがリストにないスタイルを使っている場合、列挙した中でクライアントが描画できる最初のものを使います(列挙した登録済みスタイルを持たないクライアントでは、列挙した最初の組み込みスタイルです)。リストにないスタイルでゲームを作成したり、設定でそのスタイルに切り替えたりすることはできません。進行中の戦闘は、開始時のスタイルを保ちます。このリストは戦闘ディレクターのオン・オフにかかわらず適用されるため、ルールセット上でのMarinara独自のTurn-basedとTacticalの戦闘も制限します。`styles`を使うルールセットにはCapability API 1.379が必要です。3つのうち`narrated`だけを列挙する場合は1.878が必要です。プレイヤーにこの選択肢を残したいルールセットでは、`narrated`を列挙してください。
 
 ```json
 "combat": {
@@ -1489,7 +1492,7 @@ Ember Roadsはこの1行だけを宣言します。それ以外が必須では�
 
 自分の高さと同じかそれより高い地面へ飛ぶと、地上の飛行者が崖の上へ飛ぶのと同じく着地します。新しいキーはありません。1.114より前のEngineは飛行者を地上に留めるため、高さに頼るパッケージは1.114を宣言します。
 
-**飛行中の状態**(Capability API 1.354)。どの盤面でも、飛行者が空中にいるかどうかは個別に保持します。歩行能力がないか`hover`を持つ飛行者は、空中から始まります。地上にいるものは、無償のTake offで、上へ飛ぶことで、または飛行でしか行えない一歩(水上や、飛行が歩行より低コストな場所への移動)で離陸します。歩行能力があれば無償のLandで着地でき、ホバリング能力がない場合は、伏せ状態にされる、倒される、移動速度を0にされることでも着地します。Fly downで地面まで下りても、着地するまでは地面の高さで空中に留まります。空中にいる間、クリーチャーの画像には飛行中の画像を使います。規則のほかの部分は、まだこの状態を読みません。
+**飛行中の状態**(Capability API 1.354)。どの盤面でも、飛行者が空中にいるかどうかは個別に保持します。歩行能力がないか`hover`を持つ飛行者は、空中から始まります。地上にいるものは、無償のTake offで、上へ飛ぶことで、または飛行でしか行えない一歩(水上や、飛行が歩行より低コストな場所への移動)で離陸します。歩行能力があれば無償のLandで着地でき、ホバリング能力がない場合は、伏せ状態にされる、倒される、移動速度を0にされることでも着地します。Fly downで地面まで下りても、着地するまでは地面の高さで空中に留まります。空中にいる間、クリーチャーの画像には飛行中の画像を使います。`whileFlying`を持つクリーチャーのアクションは、この状態でだけ使います(Capability API 1.787)。
 
 <a id="reach-range-and-areas"></a>
 
@@ -1532,7 +1535,7 @@ burst, size 1, aimed at X        cone, size 3, aimed right      line, size 3, ai
 . . . . .                        . . . .
 ```
 
-バーストは狙ったマスからサイズ以内のすべてのマスです。コーンは実行者からそのマスの方向へ伸び、各段階で距離と同じ幅になります。ラインは同じ方向へ1マス幅で伸びます。3つとも固体にぶつかると止まります。
+バーストは狙ったマスからサイズ以内のすべてのマスです。コーンは実行者からそのマスの方向へ伸び、各段階で距離と同じ幅になります。ラインは同じ方向へ1マス幅で伸びます。3つとも固体にぶつかると止まります。ただし、使用者を中心とするバーストが`throughWalls`を指定する場合は別です。`box`と`wall`については[射程と範囲の形](ruleset-mechanics.md#range-and-area-shapes)を参照してください。
 
 項目の`mechanics.area`やクリーチャーのアクションの`area`のラインは、`size`と同じ単位で`width`を持てます。最低1マスとしてマス単位に丸められます(Capability API 1.128)。たとえば、幅10フィートの60フィートのラインは`{ "shape": "line", "size": 60, "width": 10 }`です。1マスなら省略します。偶数のマス幅では、追加の列は術者の左側に置かれます。
 
@@ -1542,7 +1545,7 @@ burst, size 1, aimed at X        cone, size 3, aimed right      line, size 3, ai
 
 **視線と遮蔽。** Engineは、攻撃者と標的を直線で結ぶマスを調べます。その上に壁や山があれば射撃を遮り、範囲が向こうへ広がることを止め、標的はメニューに出なくなります。水は見通せます。射撃は川を越え、ラインの範囲はその上を進みます。Engine自身の戦闘も同じ視線の判定を使います。
 
-遮蔽は攻撃者の立つ位置から、DMGの任意のグリッド規則の角の線で読みます。攻撃者の最良の角から、標的のマスの各角へ1本ずつ線を引きます。3本か4本が壁や山を通れば四分の三遮蔽です。1本でも壁や山を通るか、遮蔽として意味のある地形(森、廃墟)を通れば半遮蔽です。低い地形だけでは半遮蔽を超えません。攻撃者からまったく見えない標的は完全遮蔽で、メニューに出ません。攻撃に対しては、遮蔽として意味のある地形に立つ標的は、これまでどおり少なくとも半遮蔽を得ます。セーヴについては、効果との間にあるものだけが助けになります。
+遮蔽は攻撃者の立つ位置から、DMGの任意のグリッド規則の角の線で読みます。攻撃者の最良の角から、標的のマスの各角へ1本ずつ線を引きます。3本か4本が壁や山を通れば四分の三遮蔽です。1本でも壁や山を通るか、遮蔽として意味のある地形(森、廃墟)を通れば半遮蔽です。低い地形だけでは半遮蔽を超えません。攻撃者からまったく見えない標的は完全遮蔽で、メニューに出ません。攻撃に対しては、遮蔽として意味のある地形に立つ標的は、`cover.groundUnderTarget`が`false`(Capability API 1.770)でない限り、少なくとも半遮蔽を得ます。セーヴについては、効果との間にあるものだけが助けになります。
 
 - `cover.bonus`は、半遮蔽が攻撃の対象となる防御に加える値で、ログもそれを示します。
 - `cover.threeQuarters`(Capability API 1.74)は、四分の三遮蔽が加える値です。なければ、`bonus`が両方に使われます。
@@ -1588,7 +1591,7 @@ burst, size 1, aimed at X        cone, size 3, aimed right      line, size 3, ai
 
 一部の瞬間には、行動中の戦闘員とは別の者が応答できます。Engineはその者の代わりに決めず、戦闘を一時停止して応答を求めます。この一時停止がウィンドウです。
 
-ウィンドウを開く状況は7つで、そのうち2つはすでに宣言した内容に由来します。
+次の状況がウィンドウを開きます。最初の2つは、すでに宣言した内容に由来します。
 
 - **誰かが離れる。** 攻撃可能な敵の間合いから出る歩行は、その一歩で止まり、敵に尋ねます。前述の「離れていく相手への打撃」を参照してください。
 - **あるターンと次のターンの間。** ターン終了時、次のターンが始まる前に、`signaturePoints`を持ち、自身の`signature`アクションのいずれかを支払える敵全員へ、購入するかを尋ねます。`combat.signatureAtTurnStart`が別の指定をしない限り、購入できるのはこの瞬間だけです。固有アクションは、自身も含め誰のターンメニューにも出ません。
@@ -1600,12 +1603,14 @@ burst, size 1, aimed at X        cone, size 3, aimed right      line, size 3, ai
 - **誰かが落下する。** ダメージと伏せ状態の前に、落下する者に届き、その側を許可するリアクションを持つ者に尋ねます(Capability API 1.124)。
 
 - **誰かがターンを開始する。** その者が行動する前に、標的の側でその者に届く項目に対して尋ねます(Capability API 1.131)。
+- **飛んできた物を受け止めた。** 攻撃の後、そのダメージをゼロまで減らした者に尋ねます(Capability API 1.416)。
+- **攻撃が終わった。** 命中でも外れでも、狙われた者に尋ねます(Capability API 1.422)。この2つの瞬間は[リアクション](ruleset-mechanics.md#reactions)で説明しています。
 
-最後の6つは、カタログ項目やクリーチャー自身のアクションが、待つ瞬間を指定して求めるものです。1つのアクションが`used`と`aimed`の両方を開く場合は、まず`used`ウィンドウで尋ね、誰も取り消さなければ次に向けられた者に尋ね、両方の回答後に解決します。`hit`ウィンドウは各ロールが命中するたびに開き、`harmed`ウィンドウはアクション全体の終了後に開きます。
+最後の8つは、カタログ項目やクリーチャー自身のアクションが、待つ瞬間を指定して求めるものです。1つのアクションが`used`と`aimed`の両方を開く場合は、まず`used`ウィンドウで尋ね、誰も取り消さなければ次に向けられた者に尋ね、両方の回答後に解決します。`hit`ウィンドウは各ロールが命中するたびに開き、`harmed`ウィンドウはアクション全体の終了後に開きます。待機させておいたもの(Capability API 1.288)と、`symbol-pool`でのプレイヤーのシンボルの使い道の選択でも、戦闘は一時停止します。
 
 どの状況で開いた場合も、ウィンドウは次のように動作します。
 
-- **開いている間は、ほかは何も動きません。** 現在のターンの実行者も、ターン終了も、別のウィンドウも進みません。戦闘は待機します。落下は、それを引き起こした行動の処理が終わるまで着地を保留し、それ以降の落下は後で尋ねます。
+- **開いている間は、ほかは何も動きません。** 現在のターンの実行者も、ターン終了も、別のウィンドウも進みません([未対応](#not-yet)にある例外を除く)。戦闘は待機します。落下は、それを引き起こした行動の処理が終わるまで着地を保留し、それ以降の落下は後で尋ねます。
 - **行動順に1人ずつ尋ね、各自に1回だけ尋ねます。** 見送りは常に有効な返答で、コストはありません。尋ねる対象に実行可能なものがなければ、質問せず飛ばします。
 - **止めた場所から正確に再開します。** 歩行は残りのマスを進み、通った各マスのコストを支払って完了します。
 - **操作担当が答えます。** 自分のパーティーメンバーのウィンドウは自分で答え、メニューに選択肢とPassが並びます。敵はその操作担当が答え、Game MasterのボスはGame Masterに尋ねます。機会を見送ることも返答の1つです。
@@ -1623,10 +1628,10 @@ burst, size 1, aimed at X        cone, size 3, aimed right      line, size 3, ai
 "reaction": { "on": "aimed", "at": "source", "cancels": true }
 ```
 
-- `on`は`used`、`aimed`、`hit`、`harmed`、`falls`、`turn-start`のいずれかで、そのウィンドウのメニューに項目を載せる指定です。Engineが監視する瞬間はこの6つだけです。依然として`"reaction": true`とだけ書かれた項目は、ターン中に実行しないことしか伝えません。いつ提示するかが指定されていないため、どのメニューにも出ません。
+- `on`は`used`、`aimed`、`hit`、`harmed`、`falls`、`turn-start`、`caught`、`attacked`のいずれかで、そのウィンドウのメニューに項目を載せる指定です。Engineが監視する瞬間はこの8つだけです。依然として`"reaction": true`とだけ書かれた項目は、ターン中に実行しないことしか伝えません。いつ提示するかが指定されていないため、どのメニューにも出ません。
 - `at`は`source`(デフォルト)、`target`、`chosen`のいずれかです。`source`はその瞬間を生じさせた相手へ実行内容を向け、標的を自動入力するため、選択を求めません。`chosen`は項目自身の対象設定を保ち、選択を求めます。`target`は、その瞬間の当事者であるクリーチャーに向けます。`falls`への応答は、選んだ落下者に効果を及ぼします。
 - `cancels`は、ウィンドウが保留していた内容自体の発生を止めます。指定できるのは`used`か`aimed`の項目だけです。すでに起きた瞬間は取り消せず、命中は判定済みだからです。
-- `against`は、項目が応じる対象を特定のカタログから使われたものに絞ります。`"against": { "catalogs": ["spells"] }`は呪文だけに応じます。背後に項目のないアクション(リストの武器、クリーチャー自身のアクション)はどのカタログにも由来しないため、カタログを指定する項目の瞬間を開きません。`against`を省略すると、項目は何にでも応じます。
+- `against`は、項目が応じる対象を特定のカタログから使われたものに絞ります。`"against": { "catalogs": ["spells"] }`は呪文だけに応じます。背後に項目のないアクション(リストの武器、クリーチャー自身のアクション)はどのカタログにも由来しないため、カタログを指定する項目の瞬間を開きません。`entries`、`actions`(どちらも後述)、`qualities`([リアクション](ruleset-mechanics.md#reactions)を参照)も指定できます。`against`を省略すると、項目は何にでも応じます。
 
 `budget`も指定してください。なければリストのデフォルトを消費します。リアクションはほとんどの場合、専用の行動枠を使います。これが1ターンに複数回使うことを防ぎます。
 
@@ -1656,7 +1661,7 @@ burst, size 1, aimed at X        cone, size 3, aimed right      line, size 3, ai
 }
 ```
 
-支払ったものの段階は、それを支払ったプールの段階です。プール自身の`level`(持ち主のシートから読む値。5eのパクト・スロットはウォーロックのスロットのレベルで発動します)があればそれ、なければグループ内の位置で、最初のプールが1です。コストがないものや、グループに属さないプールから支払ったものは段階0なので、そのような対抗手段はどれもそれを止めます。判定には戦闘のダイスを使い、リアクションする戦闘員の状態による判定への修正値を適用します。`dice-pool`の戦闘には達成すべき難易度がないため、`above`を拒否します。シートのないクリーチャーは判定を`{ "const": n }`と書きます。リアクションがより高いレベルのアクションを止めようとするときは、ログがレベルとロールを示し、それを止めたときは通常の行が続きます。`above`がなければ、より高いものは止まらず、応答のコストは引き続き消費されます。
+支払ったものの段階は、それを支払ったプールの段階です。プール自身の`level`(持ち主のシートから読む値。5eのパクト・スロットはウォーロックのスロットのレベルで発動します)があればそれ、なければグループ内の位置で、最初のプールが1です。クリーチャーの`spellcasting`の呪文や、`use`が`level`を定めるアイテムの呪文は、そのレベルとして数えます。それ以外でコストがないものや、グループに属さないプールから支払ったものは段階0なので、そのような対抗手段はどれもそれを止めます。判定には戦闘のダイスを使い、リアクションする戦闘員の状態による判定への修正値を適用します。`dice-pool`の戦闘には達成すべき難易度がないため、`above`を拒否します。シートのないクリーチャーは判定を`{ "const": n }`と書きます。リアクションがより高いレベルのアクションを止めようとするときは、ログがレベルとロールを示し、それを止めたときは通常の行が続きます。`above`がなければ、より高いものは止まらず、応答のコストは引き続き消費されます。
 
 **命中直後の瞬間。** `hit`の項目で、Shield、Parry、Uncanny Dodgeを表します。攻撃は判定の後で保留され、ダメージを与える前に命中を受けた者に尋ねます。その者が実行したことはその攻撃に反映されます。判定は振り直さず、その時点の防御に対して再確認するため、防御に加算する状態で命中を外れに変えられます。常に命中する出目はそれでも命中します。応答として付与した、1回の攻撃の間続く状態(`endsAfter: "attacked"`)は、ダメージも含めてこの攻撃に適用され、この攻撃で消費されます。「その攻撃のダメージを半減する」は、1回の攻撃に対する`resist-all`で表します。
 
@@ -1670,7 +1675,7 @@ burst, size 1, aimed at X        cone, size 3, aimed right      line, size 3, ai
 }
 ```
 
-攻撃は保留した場所から正確に再開します。残りの標的と、ほかのアクションで構成するクリーチャーのアクションなら残りの部分です。そうした応答を持つ者に命中した各ロールは順番に保留され、ウィンドウが開いている間に保存した戦闘も同じ状態で戻ります。ウィンドウ内で行った攻撃(離れていく相手への打撃、固有アクション、応答)は保留しません。ウィンドウ内で開いたものは別のウィンドウを開かないためです。ログは、ウィンドウが開いたときにロールとその対象値を示し、応答が防御を変えた場合は外れになったかを示します。Engineが操作する敵は、命中を外れに変えられる場合だけ防御手段を使います。
+攻撃は保留した場所から正確に再開します。残りの標的と、ほかのアクションで構成するクリーチャーのアクションなら残りの部分です。そうした応答を持つ者に命中した各ロールは順番に保留され、ウィンドウが開いている間に保存した戦闘も同じ状態で戻ります。ウィンドウ内で行った攻撃(固有アクションやリアクション)は保留しませんが、離れていく相手への打撃は保留します(Capability API 1.243)。ウィンドウ内で開いたものは別のウィンドウを開かないためです。ログは、ウィンドウが開いたときにロールとその対象値を示し、応答が防御を変えた場合は外れになったかを示します。Engineが操作する敵は、命中を外れに変えられる場合だけ、防御を上げるリアクションを使います。
 
 瞬間を指定するパッケージにはCapability API 1.33が、`used`や`against`を使うものには1.44が必要です。`hit`を待つものには1.46が必要です。
 
@@ -1697,13 +1702,13 @@ burst, size 1, aimed at X        cone, size 3, aimed right      line, size 3, ai
 
 打ち消せるのは最初の瞬間だけなので、打ち消すリアクションは`also`を持ちません。項目が指定するカタログは、ルールセットが持つものである必要があります。そのカタログにない名前はリアクションの対象になりません。このように防がれた打撃は、ログでは標的が完全耐性を持つものとして示されます。
 
-**一部の打撃にだけ応じる**(Capability API 1.118)。`hit`の瞬間は`"blow": "melee"`か`"blow": "ranged"`を指定できます。標的が武器の間合いに立っている間の打撃は近接なので、遠くから投げた短剣は遠隔で、標的の隣で使った同じ短剣は近接です。間合いがあって射程のない武器は常に近接で、射程があって間合いのない武器は常に遠隔です。盤面のない戦闘では、間合いのある武器は近接武器とみなします。`falls`を除くどの瞬間でも、`"seesSource": true`は、持ち主がそれを引き起こした者を見ている間だけ瞬間を開きます。これは盤面上で両者の間に視線があることを意味し(盤面がなければ全員が全員を見ています)、Hideの標準アクションを取った者は、次のターンの開始時にそれが切れるまで決して見えません。5eのParryは両方を使います。
+**一部の打撃にだけ応じる**(Capability API 1.118)。`hit`の瞬間は`"blow": "melee"`か`"blow": "ranged"`を指定できます。標的が武器の間合いに立っている間の打撃は近接なので、遠くから投げた短剣は遠隔で、標的の隣で使った同じ短剣は近接です。間合いがあって射程のない武器は常に近接で、射程があって間合いのない武器は常に遠隔です。盤面のない戦闘では、間合いのある武器は近接武器とみなします。`falls`を除くどの瞬間でも、`"seesSource": true`は、持ち主がそれを引き起こした者を見ている間だけ瞬間を開きます。これは盤面上で両者の間に視線があることを意味し(盤面がなければ全員が全員を見ています)、Hideの標準アクションを取った者は、次のターンの開始時にそれが切れるまで(`combat.hiding`があれば[隠れる行動と捜索](ruleset-mechanics.md#hiding-and-searching)が定める間)決して見えません。5eのParryは両方を使います。
 
 ```json
 "reaction": { "on": "hit", "blow": "melee", "seesSource": true }
 ```
 
-どちらのキーも`also`の瞬間に書けますが、`blow`は`hit`の瞬間にだけ書けます。
+どちらのキーも`also`の瞬間に書けますが、`blow`は`hit`、`aimed`、`attacked`の瞬間にだけ書けます。
 
 <a id="falls-allies-targets-and-turn-starts"></a>
 
@@ -1795,15 +1800,15 @@ burst, size 1, aimed at X        cone, size 3, aimed right      line, size 3, ai
 
 Engineは以下に対応していないため、ルールセットが対応していると説明しないでください。次のいずれか、またはEngineでまだできないほかのことがルールに必要な場合は、Marinara Engineのリポジトリーで[Issueを作成](https://github.com/Pasta-Devs/Marinara-Engine/issues/new/choose)し、ルールに何が必要かを伝えてください。
 
-- **盤面には制限があります。** 飛行する者も、高さにかかわらず、通行不能なマスを通り抜けることはできません。クリーチャーが動くのは、自身の歩行、乗騎の歩行、テレポート、押し出すもの(対抗判定、エントリー、クリーチャーのアクション、ゾーン)、引きずる者によるときだけです。
-- **対抗判定はウィンドウを開きません。** そのロールにはリアクションできませんが、それによって起きた落下にはリアクションできます。
-- **項目が待てる瞬間は`used`、`aimed`、`hit`、`harmed`、`falls`、`turn-start`の6つだけです**(前述の「ウィンドウ」を参照)。Engineはこれらを項目のために検知します。ほかの2つのウィンドウ、つまり離脱とターン間の一時停止は戦闘自身が開くもので、項目から求める瞬間ではありません。セーヴの判定や死亡に対応する瞬間はありません。
-- **ウィンドウは連鎖しません。** 戦闘で一度に開くウィンドウは1つだけなので、ウィンドウ内で起きたことは別のウィンドウを開きません。対抗にさらに対抗することはできず、リアクションによるダメージも追加のウィンドウを開かず、ウィンドウ内で行った攻撃は命中しても保留されません。ウィンドウの間に起きた応答可能な落下は、ウィンドウが閉じるまで保留され、その後順に尋ねられます。
+- **盤面には制限があります。** 飛行する者も、高さにかかわらず、通行不能なマスを通り抜けることはできません。ただし、状態の`passesObjects`がそれを許す場合は別です。クリーチャーが動くのは、自身の歩行、乗騎の歩行、テレポート、押し出すもの(対抗判定、エントリー、クリーチャーのアクション、ゾーン、盤面のイベント)、引きずる者や運ぶ者によるときだけです。
+- **対抗判定のロールはウィンドウを開きません。** そのロールにはリアクションできませんが、対抗判定によって起きた落下やダメージにはリアクションできます。
+- **項目が待てる瞬間は`used`、`aimed`、`hit`、`harmed`、`falls`、`turn-start`、`caught`、`attacked`の8つだけです**(前述の「ウィンドウ」を参照)。Engineはこれらを項目のために検知します。離脱やターン間の一時停止など、ほかのウィンドウは戦闘自身が開くもので、項目から求める瞬間ではありません。セーヴの判定や死亡に対応する瞬間はありません。
+- **ウィンドウはめったに連鎖しません。** 戦闘で一度に開くウィンドウは1つだけなので、ウィンドウ内で行ったことのほとんどは別のウィンドウを開きません。リアクションによるダメージは追加のウィンドウを開かず、リアクションや固有アクションとして行った攻撃は命中しても保留されません。例外は、相手側が応じられる、リアクションとして使ったカタログの項目(つまり、対抗にさらに対抗できます)、命中すると保留される、離れていく相手への打撃、そしてターン中と同じようにウィンドウを開く、伝説的な発動、住処アクション、待機させておいたものです。ウィンドウの間に起きた応答可能な落下は、ウィンドウが閉じるまで保留され、その後順に尋ねられます。
 - **命中となるのは攻撃判定だけです。** 攻撃判定なしでダメージを与えるもの(自動で命中するダーツ、全員がセーヴする範囲)は`hit`の瞬間を開きません。
 - **ダメージの修正値は攻撃の命中にだけ適用されます。** 応答は持ち主にダメージの修正値を付けたり、`resist-all`で受ける被害を半減したりできます。ダメージの修正値は、`alsoUnrolled`を指定しない限りセーヴだけの効果を変えることはありません。
 - **返却はありません。** キャンセルされたアクションのコストは消費済みです。
-- **状態が変えられる値は次のものだけです。** 防御、攻撃判定、セーヴ、対抗判定の判定、移動速度、体力の最大値、与えるダメージ、受けるダメージです(段階とアイテムの効果も同じです)。ダメージの修正値は攻撃の命中だけを変え、`alsoUnrolled`を指定した場合だけ、セーヴに基づくダメージや自動命中に加わります。
+- **状態の`modifiers`が変えられる値は次のものだけです。** 防御、攻撃判定、持ち主に対する攻撃、セーヴ、持ち主が求めるセーヴの難易度、判定、持ち主を見つけるための判定、移動速度、体力の最大値、与えるダメージ、受けるダメージです(段階とアイテムの効果も同じです)。ダメージの修正値は攻撃の命中だけを変え、`alsoUnrolled`を指定した場合だけ、セーヴに基づくダメージや自動命中に加わります。状態のほかのキー([ルールセットのエントリーの仕組み](ruleset-mechanics.md)を参照)は、能力値やサイズなど、さらに多くのものを変えます。
 - **数値で直接書いたクリーチャーには負傷トラックがありません。** 体力がトラックのルールセットでも、そのようなクリーチャーは点数を失います。`sheet`を与えると、命中によるダメージに自身の`resist`、`vulnerable`、`immune`を適用した後、マスに印を付けます。
 - **追加効果は自動発動します。** `on`の値は`hit`だけなので、各期間で最初の条件を満たす命中が効果を使います。消費するか尋ねる瞬間はありません。
 - **攻撃で変わるイニシアチブには制限があります。** 費やす打撃はイニシアチブの数値だけを振るため、武器の`floor`も含め、武器によって変わることはありません。奪う打撃を減らすのは標的の吸収だけで、費やす打撃を止めるのは標的の硬度だけです。クラッシュは、数値がしきい値をどれほど下回っていても、決まったターン数の後に終わります。ウィンドウ内で行う攻撃(離脱する相手への打撃、リアクション、固有の行動)は最初のスタイルで行います。
-- **作られた敵は何も吸収せず、硬度もありません。** GMが1回の戦闘のために作るクリーチャーは脅威尺度に制限され、尺度は吸収や硬度について何も示さないため、どちらも持ちません。
+- **作られた敵は何も吸収せず、硬度もありません。** GMが1回の戦闘のために数値だけで作るクリーチャーは脅威尺度に制限され、尺度は吸収や硬度について何も示さないため、どちらも持ちません。`sheet`として書かれたクリーチャーは、どちらもシートから読みます。

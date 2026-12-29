@@ -20,19 +20,17 @@ Marinara règle le style de la barre d'état sur `black` plutôt que sur `black-
 <meta name="apple-mobile-web-app-status-bar-style" content="black" />
 ```
 
-La balise viewport conserve `viewport-fit=cover` et le comportement clavier par défaut.
+La balise viewport conserve `viewport-fit=cover`. Son `interactive-widget=resizes-content` est destiné aux navigateurs Android : la page rétrécit quand le clavier s'ouvre, et la zone de message reste donc au-dessus.
 
 ```html
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
 ```
 
-En mode `black`, iOS ne verrouille pas la zone basse. La coque de l'application utilise `fixed inset-0` sans forcer la hauteur du viewport : elle peint donc jusqu'en bas, à l'intérieur de la zone de sécurité. Le className de la coque, dans `packages/client/src/components/layout/AppShell.tsx`, est le suivant :
+En mode `black`, iOS ne verrouille pas la zone basse. La coque de l'application utilise `fixed inset-0` : elle peint donc jusqu'en bas, à l'intérieur de la zone de sécurité. Sur iPhone et iPad, `globals.css` lui donne la hauteur de l'écran visible que mesure `AppShell.tsx` (`--mari-visual-viewport-height`), si bien qu'elle s'arrête au-dessus d'un clavier ouvert. Le className de la coque, dans `packages/client/src/components/layout/AppShell.tsx`, est le suivant :
 
 ```
 mari-app mari-app-background-paint fixed inset-0 flex overflow-hidden
 ```
-
-N'ajoute pas `interactive-widget=resizes-content` à la balise viewport. Sur les PWA mobiles, ce réglage peut redimensionner toute la coque du chat pendant l'animation du clavier et tronquer le défilement des messages.
 
 ## Le compromis
 
@@ -42,7 +40,7 @@ Impossible d'avoir à la fois une barre d'état translucide et un bas d'écran r
 
 ## Paysage : les marges latérales de la caméra
 
-Quand un iPhone est tourné à l'horizontale, sa caméra (l'encoche ou Dynamic Island) se trouve sur le bord gauche ou droit. Avec `viewport-fit=cover`, la page passe dessous, et iOS indique cet espace par `env(safe-area-inset-left)` et `env(safe-area-inset-right)`. Sur les modèles Dynamic Island, il mesure environ 59px de chaque côté, quel que soit le sens de rotation. L'application Android de Marinara (SDK cible 34, sans affichage bord à bord) est disposée à l'écart de la découpe : les deux marges y valent donc 0. D'autres navigateurs Android peuvent signaler des marges non nulles, par exemple en plein écran ou bord à bord ; les mêmes variables les prennent en compte.
+Quand un iPhone est tourné à l'horizontale, sa caméra (l'encoche ou Dynamic Island) se trouve sur le bord gauche ou droit. Avec `viewport-fit=cover`, la page passe dessous, et iOS indique cet espace par `env(safe-area-inset-left)` et `env(safe-area-inset-right)`. Sur les modèles Dynamic Island, il mesure environ 59px de chaque côté, quel que soit le sens de rotation. L'application Android qui ouvre Marinara dans Termux (`android/`, SDK cible 34, sans affichage bord à bord) est disposée à l'écart de la découpe : les deux marges y valent donc 0. L'application Android de `mobile/` s'affiche bord à bord et signale les marges réelles, comme d'autres navigateurs Android peuvent le faire en plein écran ou bord à bord ; les mêmes variables les prennent en compte.
 
 Marinara maintient l'application hors de cet espace, comme le fait la bande de la barre d'état en portrait :
 
@@ -80,16 +78,16 @@ Vérification 2. Confirme que le className d'AppShell, dans `packages/client/src
 Vérification 3. Lance le diagnostic par couleurs décrit plus haut pour voir quelle couche peint la bande. Force la fermeture de l'application, puis rouvre-la. Inutile de vider le cache, puisque le navigateur demande `dist/index.html` à chaque fois.
 
 - Bande rouge alors que le reste est bleu : la boîte de la coque n'atteint pas le bas. Vérifie que le style de la barre d'état est bien `black`.
-- Bande toujours rouge avec une coque bleue : la coque ne recouvre pas. Vérifie que `fixed inset-0` est intact.
+- Bande toujours rouge avec une coque bleue : la coque ne recouvre pas. Vérifie que `fixed inset-0` est intact et que `--mari-visual-viewport-height` sur `<html>` correspond à la hauteur totale de l'écran.
 - Bande bleue : la coque recouvre bien, mais la zone de saisie ne descend pas jusqu'en bas. Contrôle le padding du conteneur de saisie ci-dessous.
 
 ### Symptôme : la zone de saisie colle au bord de l'écran
 
-Les trois composants de saisie ont besoin de `pb-3` sur leur conteneur externe pour garder un espacement flottant naturel, et non de `pb-0`.
+Les zones de saisie du chat ont besoin d'une marge intérieure basse sur leur conteneur externe pour garder un espacement flottant naturel, et non de `pb-0`. Sur téléphone, la règle `.chat-input-container` de `globals.css` remplace les deux premières valeurs par `max(0.5em, var(--mari-bottom-clearance))`.
 
 - `packages/client/src/components/chat/ChatInput.tsx` : le conteneur contient `mari-chat-input chat-input-container px-3 pb-3`.
 - `packages/client/src/components/chat/ConversationInput.tsx` : le conteneur contient `mari-chat-input chat-input-container relative px-2 sm:px-3 pb-3`.
-- `packages/client/src/components/game/GameInput.tsx` : le conteneur contient `px-3 pt-2 pb-3`.
+- `packages/client/src/components/game/GameNarration.tsx`, qui contient la saisie de Game mode : le conteneur contient `pb-[max(0.75rem,var(--mari-bottom-clearance))]`.
 
 ## Reconstruire
 
@@ -109,7 +107,7 @@ Le navigateur demande `dist/index.html` à chaque fois. Sers-t'en pour injecter 
 - `black` ou `default` donne une barre d'état opaque et laisse les éléments fixed atteindre la zone de sécurité basse.
 - `env(safe-area-inset-bottom)` vaut environ 34px sur les iPhone Face ID. Utilise cette variable au besoin pour décaler le contenu interactif au-dessus de l'indicateur d'accueil.
 - En mode `black-translucent`, les unités de viewport `dvh` et `lvh` valent la hauteur du contenu sûr, pas la hauteur physique de l'écran. Ne les utilise pas pour étendre la coque au-delà de cette limite.
-- `interactive-widget=resizes-content` peut redimensionner la coque fixed du chat pendant l'ouverture du clavier. Mieux vaut garder le comportement viewport par défaut.
+- `interactive-widget=resizes-content` garde la zone de message au-dessus du clavier dans les navigateurs Android. Laisse-le dans la balise viewport ; `e2e/core-flows.e2e.ts` vérifie qu'il y est.
 
 ## Guides associés
 

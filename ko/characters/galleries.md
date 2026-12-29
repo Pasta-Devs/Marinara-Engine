@@ -4,19 +4,19 @@
 
 ## 갤러리 찾기
 
-모든 캐릭터와 페르소나에는 각자의 갤러리가 있습니다. Character Editor(캐릭터 편집기)에서 캐릭터를 열거나 Persona Editor(페르소나 편집기)에서 페르소나를 연 다음 **Images** 섹션을 열고 상단의 **Gallery**를 클릭하세요. 캐릭터의 갤러리에는 **Character Gallery**(캐릭터 갤러리), 페르소나의 갤러리에는 **Persona Gallery**(페르소나 갤러리)라는 제목이 붙습니다. 동작 방식은 둘 다 같습니다.
+모든 캐릭터와 페르소나에는 각자의 갤러리가 있습니다. Character editor(캐릭터 편집기)에서 캐릭터를 열거나 Persona editor(페르소나 편집기)에서 페르소나를 연 다음 **Images** 섹션을 열고 상단의 **Gallery**를 클릭하세요. 캐릭터의 갤러리에는 **Character gallery**(캐릭터 갤러리), 페르소나의 갤러리에는 **Persona gallery**(페르소나 갤러리)라는 제목이 붙습니다. 동작 방식은 둘 다 같습니다.
 
 Gallery에는 하위 탭이 두 개 있습니다.
 
-- **Images**(이미지)에는 업로드한 그림이 들어갑니다.
+- **Images**(이미지)에는 업로드하거나 AI로 만든 그림이 들어갑니다.
 - **Videos**(동영상)에는 업로드한 동영상과 함께, 이 캐릭터와 연결된 장면 동영상과 영상 통화 클립이 들어갑니다.
 
-**Chat Settings**(채팅 설정)에 있는 채팅 자체의 **Gallery**는 별개의 기능입니다. 그쪽에는 해당 채팅 하나에만 속하는 장면 삽화와 생성된 첨부 파일이 들어갑니다. 잠깐 쓰고 마는 장면 그림은 채팅 갤러리에, 오래 두고 쓸 그림은 여기에 보관하세요. [Gallery 섹션](../media/scene-backgrounds.md#the-gallery-section)을 참고하세요.
+**Chat settings**(채팅 설정)에 있는 채팅 자체의 **Gallery**는 별개의 기능입니다. 그쪽에는 해당 채팅 하나에만 속하는 장면 삽화와 생성된 첨부 파일이 들어갑니다. 잠깐 쓰고 마는 장면 그림은 채팅 갤러리에, 오래 두고 쓸 그림은 여기에 보관하세요. [Gallery 섹션](../media/scene-backgrounds.md#the-gallery-section)을 참고하세요.
 
 ### 이미지 추가하기
 
 1. **Images → Gallery**을 열고 **Images**를 선택하세요.
-2. 이미지 파일을 **Upload Character Images**(캐릭터 이미지 업로드)로 끌어다 놓거나, 클릭해서 파일을 고르세요. 페르소나에서는 이 상자에 **Upload Persona Images**(페르소나 이미지 업로드)라고 표시됩니다.
+2. 이미지 파일을 **Upload character images**(캐릭터 이미지 업로드)로 끌어다 놓거나, 클릭해서 파일을 고르세요. 페르소나에서는 이 상자에 **Upload persona images**(페르소나 이미지 업로드)라고 표시됩니다.
 3. 업로드가 끝날 때까지 기다리세요. 새 이미지가 격자에 나타납니다.
 
 이미지를 클릭하면 더 크게 볼 수 있습니다. 타일마다 다운로드 버튼과 삭제 버튼이 있습니다.
@@ -24,7 +24,7 @@ Gallery에는 하위 탭이 두 개 있습니다.
 ### 동영상 추가하기
 
 1. **Images → Gallery**을 열고 **Videos**를 선택하세요.
-2. 동영상 파일을 **Upload Character Videos**(캐릭터 동영상 업로드)로 끌어다 놓거나, 클릭해서 파일을 고르세요. 페르소나에서는 이 상자에 **Upload Persona Videos**(페르소나 동영상 업로드)라고 표시됩니다.
+2. 동영상 파일을 **Upload character videos**(캐릭터 동영상 업로드)로 끌어다 놓거나, 클릭해서 파일을 고르세요. 페르소나에서는 이 상자에 **Upload persona videos**(페르소나 동영상 업로드)라고 표시됩니다.
 3. 업로드가 끝날 때까지 기다리세요.
 
 지원하는 형식은 MP4, WebM, MOV입니다. 최신 동영상이 먼저 나열됩니다. 어떤 장면 동영상과 클립이 어떤 캐릭터에 표시되는지는 [목록에 표시되는 동영상](#which-videos-are-listed)을 참고하세요.
@@ -35,7 +35,7 @@ Gallery의 **Generate with AI**(AI로 생성)는 이미지 생성 연결을 사�
 
 | 유형                             | 만들어지는 이미지                                                                                           |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| **Character sheet**(캐릭터 시트) | 설정 자료용 시트입니다. **Character Sheet** 섹션에서 만든 시트와 같은 방식으로 저장됩니다.                  |
+| **Character sheet**(캐릭터 시트) | 설정 자료용 시트입니다. **Character sheet** 섹션에서 만든 시트와 같은 방식으로 저장됩니다.                  |
 | **Background**(배경)             | 카드의 시나리오를 바탕으로 만든 장소의 가로로 넓은 그림입니다. Gallery에 저장되고 채팅 배경으로 지정됩니다. |
 | **Sticker sheet**                | 여러 스티커가 담긴 그림 한 장을 스티커마다 별도의 이미지로 잘라 냅니다.                                     |
 | **Emoji sheet**                  | 스티커 시트와 같은 방식으로 작은 얼굴 이모지를 만듭니다.                                                    |
@@ -45,9 +45,9 @@ Gallery의 **Generate with AI**(AI로 생성)는 이미지 생성 연결을 사�
 1. **Images → Gallery**를 열고 **Generate with AI**를 클릭하세요.
 2. **Type**을 고르고, 다른 모습이나 장소를 원하면 프롬프트를 수정하세요.
 3. 스티커 시트나 이모지 시트라면 **Stickers to draw** 또는 **Emoji to draw**에 이름을 쉼표로 구분해서 적으세요. 한 시트에 최대 16개까지 넣을 수 있습니다.
-4. 스티커와 이모지는 아바타나 [Character Sheet](sprites.md#character-sheet)를 바탕으로 그릴 수 있습니다. 원하는 쪽의 체크박스를 켜세요.
+4. 스티커와 이모지는 아바타나 [Character sheet](sprites.md#character-sheet)를 바탕으로 그릴 수 있습니다. 원하는 쪽의 체크박스를 켜세요.
 5. **Generate**(생성)를 클릭하세요.
-6. **Save as Background**, **Save Stickers**, **Save Emoji** 또는 **Save as Character Sheet**(캐릭터 시트로 저장)를 클릭하세요.
+6. **Save as background**, **Save stickers**, **Save emoji** 또는 **Save as character sheet**(캐릭터 시트로 저장)를 클릭하세요.
 
 ### 시트가 잘린 모양 수정하기
 
@@ -67,15 +67,15 @@ Gallery의 **Generate with AI**(AI로 생성)는 이미지 생성 연결을 사�
 
 <a id="manage-a-tagged-image"></a>
 
-갤러리의 어떤 이미지든 Conversation Mode(대화 모드) 채팅에서 쓸 사용자 지정 이모지(`:name:`으로 적는 작은 인라인 이미지)나 스티커(`sticker:name:`으로 적는 더 큰 블록 이미지)로 만들 수 있습니다. 이미지 왼쪽 위 모서리의 작은 태그 버튼(툴팁 **Tag as emoji or sticker**(이모지 또는 스티커로 태그 지정))을 클릭한 다음 **Make emoji** 또는 **Make sticker**를 클릭하세요. 전체 절차와 이름 및 크기 제한은 [갤러리 이미지를 이모지나 스티커로 지정하기](../conversation/emoji-stickers-gifs.md#tag-a-gallery-image-as-an-emoji-or-sticker)를 참고하세요.
+갤러리의 어떤 이미지든 Conversation mode(대화 모드) 채팅에서 쓸 사용자 지정 이모지(`:name:`으로 적는 작은 인라인 이미지)나 스티커(`sticker:name:`으로 적는 더 큰 블록 이미지)로 만들 수 있습니다. 이미지 왼쪽 위 모서리의 작은 태그 버튼(툴팁 **Tag as emoji or sticker**(이모지 또는 스티커로 태그 지정))을 클릭한 다음 **Make emoji** 또는 **Make sticker**를 클릭하세요. 전체 절차와 이름 및 크기 제한은 [갤러리 이미지를 이모지나 스티커로 지정하기](../conversation/emoji-stickers-gifs.md#tag-a-gallery-image-as-an-emoji-or-sticker)를 참고하세요.
 
-갤러리에서 지정한 이모지나 스티커는 그 캐릭터나 페르소나 하나에만, 그 캐릭터나 페르소나가 참여한 Conversation Mode 채팅에서만 동작합니다.
+갤러리에서 지정한 이모지나 스티커는 그 캐릭터나 페르소나 하나에만, 그 캐릭터나 페르소나가 참여한 Conversation mode 채팅에서만 동작합니다.
 
 <a id="describe-pictures"></a>
 
 ## 이미지에 설명 붙이기
 
-갤러리의 모든 이미지에 어떤 모습인지 짧은 설명을 붙일 수 있습니다. Conversation 채팅은 태그한 이모지와 스티커의 설명을 사용해 어떤 항목을 제시할지 고릅니다([이모지와 스티커에 설명 붙이기](../conversation/emoji-stickers-gifs.md#describe-emojis-and-stickers) 참고). 설명은 이미지와 함께 저장되며 **Marinara Native** 내보내기에도 포함됩니다.
+갤러리의 모든 이미지에 어떤 모습인지 짧은 설명을 붙일 수 있습니다. Conversation 채팅은 태그한 이모지와 스티커의 설명을 사용해 어떤 항목을 제시할지 고릅니다([이모지와 스티커에 설명 붙이기](../conversation/emoji-stickers-gifs.md#describe-emojis-and-stickers) 참고). 설명은 이미지와 함께 저장되며 **Marinara native** 내보내기에도 포함됩니다.
 
 - 직접 쓰려면 이미지 왼쪽 위 모서리의 태그 버튼을 클릭하고 **Add description**(설명 추가)을 고르세요. 설명을 바꾸려면 **Edit description**(설명 편집)을 고르세요.
 - AI로 쓰려면 **Select images**(이미지 선택)를 클릭하고 이미지를 고른 다음 **Describe with AI**(AI로 설명 작성)를 클릭하세요. **Image reading**(이미지 읽기) 모델이 각 이미지를 보고 짧은 설명을 씁니다. 이미 설명이 있는 이미지가 있다면 설명이 없는 이미지만 작성할지, 모두 다시 작성할지 고르세요.
@@ -98,23 +98,23 @@ Gallery의 **Generate with AI**(AI로 생성)는 이미지 생성 연결을 사�
 
 작동하는 곳은 다음과 같습니다.
 
-- 캐릭터 카드의 **First Message**(첫 메시지), **Alternate Greetings**, **Example Dialogue**(예시 대화). 편집하는 동안 해당 필드의 Markdown 미리보기에 이미지가 표시됩니다.
+- 캐릭터 카드의 **First message**(첫 메시지), **Alternate greetings**, **Example dialogue**(예시 대화). 편집하는 동안 해당 필드의 Markdown 미리보기에 이미지가 표시됩니다.
 - Roleplay(롤플레이)와 Conversation 모드에서 캐릭터가 보내는 모든 메시지.
 - 그룹 채팅. 여러 화자가 포함된 답변에서는 `self`를 화자마다 해석합니다. 화자의 갤러리에 파일이 없으면 Marinara가 채팅에 있는 다른 캐릭터를 채팅 순서대로 확인합니다. 두 캐릭터가 같은 파일 이름을 가지고 있으면 화자 자신의 이미지가 우선합니다.
 
 작동하지 않는 곳은 다음과 같습니다.
 
-- **내가 쓴 메시지**. 말하는 캐릭터가 없으므로 `self` 참조는 깨진 이미지로 표시됩니다. 캐릭터의 이미지를 직접 올리려면 채팅 에셋 브라우저의 삽입 기능을 쓰세요. 이 기능은 완전한 `card://characters/<id>/...` 형식으로 적어 줍니다.
+- **내가 쓴 메시지**. 말하는 캐릭터가 없으므로 `self` 참조는 깨진 이미지로 표시됩니다. 캐릭터의 이미지를 직접 올리려면 채팅 **Gallery**(갤러리)의 검색창에 입력하고 이미지를 클릭하세요. 그러면 완전한 `card://characters/<id>/...` 형식으로 적힙니다.
 - **시스템 메시지**. Markdown 이미지를 표시하지 않으므로 참조가 글자 그대로 보입니다.
 - **페르소나 갤러리**. 내 메시지에는 화자가 없으므로 페르소나 형식인 `card://personas/<id>/gallery/<file>`을 쓰세요.
 
-완전한 링크에는 캐릭터의 내부 id가 들어 있고, 캐릭터를 가져올 때 id가 새로 생성되므로 캐릭터를 공유받은 사람에게는 완전한 링크가 깨집니다. `self` 형식에는 id가 없습니다. 갤러리 이미지가 파일 이름을 유지한 채 내보내기 안에 함께 들어가므로 **Marinara Native** 내보내기와 가져오기 후에도 작동합니다. **Compatible PNG Card**와 **Compatible JSON** 내보내기에는 갤러리가 들어가지 않으므로, 그렇게 공유하면 어떤 갤러리 참조도 작동하지 않습니다. 이 두 형식은 로컬에 저장한 인사말 이미지도 원래 웹 링크로 되돌립니다. 캐릭터가 갤러리 이미지를 쓴다면 **Marinara Native**를 사용하세요.
+완전한 링크에는 캐릭터의 내부 id가 들어 있고, 캐릭터를 가져올 때 id가 새로 생성되므로 캐릭터를 공유받은 사람에게는 완전한 링크가 깨집니다. `self` 형식에는 id가 없습니다. 갤러리 이미지가 파일 이름을 유지한 채 내보내기 안에 함께 들어가므로 **Marinara native** 내보내기와 가져오기 후에도 작동합니다. **Compatible PNG card**와 **Compatible JSON** 내보내기에는 갤러리가 들어가지 않으므로, 그렇게 공유하면 어떤 갤러리 참조도 작동하지 않습니다. 이 두 형식은 로컬에 저장한 인사말 이미지도 원래 웹 링크로 되돌립니다. 캐릭터가 갤러리 이미지를 쓴다면 **Marinara native**를 사용하세요.
 
 <a id="save-web-images-from-greetings"></a>
 
 ### 인사말의 웹 이미지 저장하기
 
-많은 카드가 인사말에 다른 웹사이트의 이미지를 표시하는데, 이런 링크는 깨질 수 있습니다. **First Message**나 **Alternate Greetings**에 웹 이미지가 있으면 **Greetings & dialogue**(인사말과 대화) 섹션에 **Save images locally**(이미지를 로컬에 저장) 버튼이 있습니다.
+많은 카드가 인사말에 다른 웹사이트의 이미지를 표시하는데, 이런 링크는 깨질 수 있습니다. **First message**나 **Alternate greetings**에 웹 이미지가 있으면 **Greetings & dialogue**(인사말과 대화) 섹션에 **Save images locally**(이미지를 로컬에 저장) 버튼이 있습니다.
 
 1. **Greetings & dialogue** 섹션을 여세요.
 2. **Save images locally**를 클릭하세요. Marinara가 이미지를 Gallery로 다운로드하고 각 링크를 `card://self/gallery/...` 참조로 바꿉니다.
@@ -132,7 +132,7 @@ Gallery의 **Generate with AI**(AI로 생성)는 이미지 생성 연결을 사�
 
 - Conversation 동영상 메시지는 그 영상에 나오는 캐릭터의 목록에 표시됩니다. 즉 보낸 캐릭터와 메시지에서 이름이 언급된 캐릭터입니다. 채팅에서 같은 이름을 쓰는 사람이 없다면 성 없이 이름만 적어도 되지만, 대문자로 시작해야 합니다. 텍스트가 단체 사진이나 셀카를 요청하면 채팅에 있는 모두가 포함됩니다. 따옴표 안의 이름은 세지 않습니다.
 - 내 페르소나의 갤러리에는 클립이 페르소나의 이름을 언급할 때만 표시됩니다.
-- 예전 동영상과 Roleplay, Game Mode(게임 모드) 채팅의 동영상은 그 채팅의 모든 캐릭터와 페르소나의 목록에 표시됩니다.
+- 예전 동영상과 Roleplay, Game mode(게임 모드) 채팅의 동영상은 그 채팅의 모든 캐릭터와 페르소나의 목록에 표시됩니다.
 
 ## 관련 가이드
 

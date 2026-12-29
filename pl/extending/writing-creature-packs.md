@@ -1,6 +1,6 @@
 # Pisanie pakietów stworzeń
 
-**Pakiet stworzeń** to grafika dla stworzeń, z którymi walczy się w trybie Game Mode. Gdy pakiet jest wybrany, wróg, dla którego zawiera on grafikę, jest rysowany na planszy bitwy właśnie tą grafiką, a nie jako okrągły żeton. Grafika jest zwrócona w kierunku ostatniego ruchu wroga i ma rozmiar właściwy dla danego stworzenia. Wróg, dla którego pakiet nie ma grafiki, pozostaje żetonem. Jak to wygląda w grze, opisuje sekcja [Walka taktyczna i teren](../game/combat.md#tactical-battles-and-terrain).
+**Pakiet stworzeń** to grafika dla stworzeń, z którymi walczy się w trybie Game mode. Gdy pakiet jest wybrany, wróg, który nie ma własnego obrazu i dla którego pakiet zawiera grafikę, jest rysowany na planszy bitwy właśnie tą grafiką, a nie jako żeton. Grafika jest zwrócona w kierunku ostatniego ruchu wroga i ma rozmiar właściwy dla danego stworzenia. Wróg, dla którego pakiet nie ma grafiki, pozostaje żetonem. Jak to wygląda w grze, opisuje sekcja [Walka taktyczna i teren](../game/combat.md#tactical-battles-and-terrain).
 
 Pakiet to jeden plik JSON (`.creatures.json`). Najłatwiej utworzyć go w zakładce **Creatures** (stworzenia) narzędzia Pixelforge, zewnętrznego programu, który buduje plik z jednego obrazka na każde stworzenie. Ten przewodnik opisuje sam plik, z myślą o osobach, które tworzą pakiety w inny sposób.
 
@@ -48,7 +48,7 @@ Wybrany pakiet jest używany w każdej walce. Aby wrócić do żetonów, usuń w
 | `id` | Małe litery, cyfry, `_` i `-`. Biblioteka zapisuje zaimportowany pakiet pod `local/<id>`. |
 | `name`, `author` | Wyświetlane w bibliotece. `author` jest opcjonalne. |
 | `version` | Liczba całkowita. Raz zapisanej wersji nigdy się nie nadpisuje: aby zmienić pakiet, podnieś jego wersję. Ponowny import tego samego pliku niczego nie zmienia. |
-| `tileSize` | Rozmiar jednego pola w pikselach, wielokrotność 16 od 16 do 96. Siatka trybu Game Mode ma 48. |
+| `tileSize` | Rozmiar jednego pola w pikselach, wielokrotność 16 od 16 do 96. Siatka trybu Game mode ma 48. |
 | `sheets` | Do 64 obrazów, każdy o boku najwyżej 8192 pikseli. |
 | `creatures` | Do 2000 stworzeń. |
 | Rozmiar pliku | Najwyżej 32 MB. |
@@ -63,7 +63,7 @@ Wartość `png` arkusza musi być **adresem data URL** obrazu PNG: `data:image/p
 | --- | --- |
 | `id` | Identyfikator stworzenia w pakiecie, unikalny. |
 | `match` | Stworzenia, których dotyczy ta grafika: od 1 do 16 wpisów. Każdy wpis to stworzenie z zestawu zasad albo nazwa, a jedna lista może łączyć oba rodzaje. |
-| `size` | `tiny`, `small`, `medium`, `large`, `huge` lub `gargantuan`. Wpływa tylko na wygląd: każda jednostka nadal zajmuje jedno pole. |
+| `size` | `tiny`, `small`, `medium`, `large`, `huge` lub `gargantuan`. To etykieta dla osób czytających plik. Nie zmienia ani obrazu (jego rozmiar określają `w` i `h`), ani liczby pól zajmowanych przez stworzenie: jest to jedno pole, chyba że zestaw zasad podaje więcej. |
 | `w`, `h` | Rozmiar jednej klatki w polach, każdy od 1 do 6. |
 | `frames` | `1` dla nieruchomego stworzenia, `3` dla chodzącego (krok, postawa, krok). |
 | `variants` | Jego warianty wyglądu, od 1 do 8, każdy wskazujący, gdzie na arkuszu zaczyna się jego blok: `sheet` oraz lewe górne pole `x`, `y`. |

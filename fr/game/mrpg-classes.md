@@ -1,4 +1,4 @@
-# Game Mode : classes MRPG
+# Game mode : classes MRPG
 
 Chaque nouvelle partie utilise les classes **MRPG** (Marinara RPG), y compris celles créées à partir d'une Experience. Chaque membre de l'équipe a une classe, gagne des niveaux grâce aux combats remportés par l'équipe et débloque de nouvelles classes en progressant. Cette page est le guide du joueur : elle explique comment choisir une classe, ce que signifient les caractéristiques, comment fonctionnent les niveaux et les promotions, et comment utiliser la fiche du personnage.
 
@@ -59,7 +59,7 @@ L'onglet **Classes** de la fiche du personnage décrit chaque classe et liste se
 
 ## Choisir les arbres d'un personnage
 
-**Arbre principal.** Choisis-le avant la partie, dans la section **Game Mode** de la section **Game stats** (caractéristiques de jeu) d'une fiche de personnage ou de persona de la bibliothèque (voir [Choix MRPG sur une fiche](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Si tu le laisses sur **Auto**, Marinara choisit l'arbre à partir de la description du personnage et, dans une partie, de sa classe et de ses capacités aussi. Un personnage dont la fiche ne nomme aucun arbre commence comme Blade. Tant qu'un personnage n'a pas gagné sa première expérience, tu peux aussi le modifier dans la partie, dans l'onglet **Classes** de sa fiche, sous **Arbre principal**.
+**Arbre principal.** Choisis-le avant la partie, dans le bloc **MRPG** de la section **Game stats** (caractéristiques de jeu) d'une fiche de personnage ou de persona de la bibliothèque (voir [Choix MRPG sur une fiche](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Si tu le laisses sur **Auto**, Marinara choisit l'arbre à partir de la description du personnage et, dans une partie, de sa classe et de ses capacités aussi. Un personnage dont la fiche ne nomme aucun arbre commence comme Blade. Tant qu'un personnage n'a pas gagné sa première expérience, tu peux aussi le modifier dans la partie, dans l'onglet **Classes** de sa fiche, sous **Arbre principal**.
 
 **Caractéristiques fortes et faibles.** La même section de la fiche te permet de choisir jusqu'à deux caractéristiques fortes sous **Fort en** et une caractéristique faible sous **Faible en**. Chaque partie tire à nouveau les taux de progression cachés de chaque personnage, et ces choix rendent le tirage plus ou moins favorable aux caractéristiques choisies. Ils ne définissent aucune valeur de caractéristique.
 
@@ -95,7 +95,7 @@ Les mêmes caractéristiques servent aux jets de compétence hors combat. Voir [
 
 **Expérience.** Quand l'équipe remporte un combat, elle gagne de l'expérience pour chaque ennemi qu'elle a vaincu, y compris ceux qui se sont rendus ou ont fui. La moitié est répartie également entre tous les participants, et l'autre selon la contribution de chacun : dégâts, soins et soutien. Les ennemis sous le niveau d'un personnage rapportent moins d'expérience, et ceux au-dessus en rapportent davantage. Un personnage sous le niveau moyen de l'équipe gagne 50 % d'expérience en plus. Tu ne gagnes aucune expérience lors d'un combat perdu ou fui, ni lors d'une [bataille Narrated](combat.md#narrated-battles).
 
-**Niveau du personnage.** Un personnage gagne un niveau tous les 100 points d'expérience, jusqu'à 30. Le panneau de fin de l'écran de combat, **Ce que l'équipe a gagné**, affiche l'expérience, chaque niveau gagné et les caractéristiques qui ont augmenté.
+**Niveau du personnage.** Un personnage gagne un niveau tous les 100 points d'expérience, jusqu'à 30. Le panneau de fin de l'écran de combat affiche l'expérience, chaque niveau gagné et les caractéristiques qui ont augmenté.
 
 **Niveau de classe.** La classe active reçoit la même expérience pour son propre niveau de classe. Une classe entraînée sous la moitié du niveau du personnage en gagne le double, afin qu'une classe que tu commences tard puisse rattraper son retard. Les caractéristiques d'un personnage viennent de sa classe active à son niveau de classe : chaque niveau de classe tire une augmentation pour chaque caractéristique selon la progression de la classe et les aptitudes cachées du personnage, et au moins deux caractéristiques augmentent à chaque fois.
 
@@ -117,9 +117,9 @@ Un personnage utilise uniquement les compétences de sa classe active, plus jusq
 
 ## La fiche du personnage
 
-Ouvre la fiche d'un membre de l'équipe depuis **Character Profiles**. Elle comporte quatre onglets :
+Ouvre la fiche d'un membre de l'équipe depuis **Character profiles**. Elle comporte quatre onglets :
 
-- **Statut** : le niveau, l'expérience, la classe active, les caractéristiques incluant les bonus de l'équipement, et les HP, MP et Stamina au début d'un combat. **Ligne** détermine s'il se tient sur la première ou la seconde ligne dans les batailles Turn-Based ; chaque classe a une valeur par défaut.
+- **Statut** : le niveau, l'expérience, la classe active, les caractéristiques incluant les bonus de l'équipement, et les HP, MP et Stamina au début d'un combat. **Ligne** détermine s'il se tient sur la première ou la seconde ligne dans les batailles Turn-based ; chaque classe a une valeur par défaut.
 - **Classes** : les deux arbres et toutes leurs classes, avec celles qui sont ouvertes, les prérequis de chacune et les promotions.
 - **Skills** : les compétences de la classe active et celles qui sont conservées, avec leur coût.
 - **Équipement** : un emplacement **Arme**, un **Armure** et deux **Accessoire**, remplis parmi ce que transporte l'équipe et ce que la classe peut utiliser. Chaque objet affiche ses caractéristiques avant que tu l'équipes. Avec un emplacement d'arme ou d'armure vide, le personnage combat avec l'objet standard de sa classe pour son niveau.
@@ -142,7 +142,7 @@ Les jets hors combat utilisent les caractéristiques MRPG du personnage, celles 
 
 **Un personnage qui rejoint une partie en cours.** Un compagnon qui rejoint l'équipe après le début de la partie arrive au niveau que lui attribue le Game Master. La plupart commencent à un niveau faible, tandis qu'un combattant aguerri peut commencer près du niveau de l'équipe. Le Game Master peut aussi donner à un nouveau venu talentueux une progression plus rapide de certaines caractéristiques pour qu'il rattrape son retard, ou de meilleures caractéristiques dès le départ à quelqu'un qui a déjà un bon niveau. Si le Game Master ne définit pas de niveau, le nouveau venu commence au niveau 1.
 
-**Invités dans une partie partagée.** Les parties partagées sont désactivées tant que la personne qui gère le serveur n'active pas le multijoueur. Voir [Multijoueur](../settings/multiplayer.md). Chaque invité construit son propre personnage lorsqu'il rejoint le salon : un nom, une description, un **concept de personnage** pour le Game Master et les mêmes choix de **Game Mode** qu'une fiche (arbre de départ, caractéristiques fortes et caractéristique faible). Choisir l'un de tes personas renseigne ces champs à partir de celui-ci. Utilise le concept pour indiquer au Game Master qui est ton personnage et comment tu aimerais qu'il entre dans l'histoire. Le Game Master intègre le personnage à l'histoire et choisit son arbre frère.
+**Invités dans une partie partagée.** Les parties partagées sont désactivées tant que la personne qui gère le serveur n'active pas le multijoueur. Voir [Multijoueur](../settings/multiplayer.md). Chaque invité construit son propre personnage lorsqu'il rejoint le salon : un nom, une description, un **concept de personnage** pour le Game Master et les mêmes choix de **Game mode** qu'une fiche (arbre de départ, caractéristiques fortes et caractéristique faible). Choisir l'un de tes personas renseigne ces champs à partir de celui-ci. Utilise le concept pour indiquer au Game Master qui est ton personnage et comment tu aimerais qu'il entre dans l'histoire. Le Game Master intègre le personnage à l'histoire et choisit son arbre frère.
 
 - **Une nouvelle partie.** Tout le monde, l'hôte comme les invités, commence au niveau 1.
 - **Une partie en cours.** Le Game Master définit aussi le niveau de départ, la progression et les caractéristiques de l'invité, comme pour tout nouveau venu.
@@ -176,7 +176,7 @@ La mise à niveau n'est pas proposée pendant un combat. Termine d'abord le comb
 
 ## Guides associés
 
-- [Game Mode : le combat](combat.md)
-- [Game Mode : l'équipe et les PNJ](party-and-npcs.md)
-- [Game Mode : jets de dés et jets de compétence](dice-and-skill-checks.md)
+- [Game mode : le combat](combat.md)
+- [Game mode : l'équipe et les PNJ](party-and-npcs.md)
+- [Game mode : jets de dés et jets de compétence](dice-and-skill-checks.md)
 - [Couleurs des personnages et Caractéristiques de Roleplay](../characters/colors-and-stats.md)

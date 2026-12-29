@@ -20,19 +20,17 @@ Marinara 把状态栏样式设为 `black`，而不是 `black-translucent`。对�
 <meta name="apple-mobile-web-app-status-bar-style" content="black" />
 ```
 
-viewport 标签保留 `viewport-fit=cover`，键盘行为也维持默认。
+viewport 标签保留 `viewport-fit=cover`。其中的 `interactive-widget=resizes-content` 是给 Android 浏览器用的：键盘打开时页面会缩小，消息输入框就会留在键盘上方。
 
 ```html
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
 ```
 
-在 `black` 模式下，iOS 不会锁死底部区域。应用外壳用的是 `fixed inset-0`，没有改写视口高度，所以能一直画到安全区里。`packages/client/src/components/layout/AppShell.tsx` 里外壳的 className 是：
+在 `black` 模式下，iOS 不会锁死底部区域。应用外壳用的是 `fixed inset-0`，所以能一直画到安全区里。在 iPhone 和 iPad 上，`globals.css` 会把 `AppShell.tsx` 测得的可见屏幕高度（`--mari-visual-viewport-height`）设给外壳，所以外壳会止于已打开的键盘上方。`packages/client/src/components/layout/AppShell.tsx` 里外壳的 className 是：
 
 ```
 mari-app mari-app-background-paint fixed inset-0 flex overflow-hidden
 ```
-
-不要往 viewport 标签里加 `interactive-widget=resizes-content`。在移动端 PWA 上，键盘弹出的动画过程中它会让整个聊天外壳跟着改变尺寸，消息滚动区域还会被裁掉一块。
 
 ## 必须付出的代价
 
@@ -42,7 +40,7 @@ mari-app mari-app-background-paint fixed inset-0 flex overflow-hidden
 
 ## 横屏：摄像头一侧的边距
 
-iPhone 横放时，摄像头（刘海或 Dynamic Island）位于左侧或右侧边缘。使用 `viewport-fit=cover` 时，页面会延伸到摄像头下面，iOS 通过 `env(safe-area-inset-left)` 和 `env(safe-area-inset-right)` 报告这部分空间。在 Dynamic Island 机型上，不论手机朝哪边转，两侧都约为 59px。Marinara 的 Android 应用（目标 SDK 34，非边到边布局）会避开摄像头开孔，因此两侧边距均为 0。其他 Android 浏览器在全屏或边到边显示等情况下可能报告非零边距，同样由这些变量处理。
+iPhone 横放时，摄像头（刘海或 Dynamic Island）位于左侧或右侧边缘。使用 `viewport-fit=cover` 时，页面会延伸到摄像头下面，iOS 通过 `env(safe-area-inset-left)` 和 `env(safe-area-inset-right)` 报告这部分空间。在 Dynamic Island 机型上，不论手机朝哪边转，两侧都约为 59px。打开 Termux 中 Marinara 的 Android 应用（`android/`，目标 SDK 34，非边到边布局）会避开摄像头开孔，因此两侧边距均为 0。`mobile/` 里的 Android 应用采用边到边绘制，并报告真实的边距；其他 Android 浏览器在全屏或边到边显示时也可能如此，同样由这些变量处理。
 
 Marinara 避开这部分空间的方式与竖屏时的状态栏色带相同：
 
@@ -80,16 +78,16 @@ html, body { background-color: #ff0000 !important; }
 检查 3：运行上面的颜色诊断，看清楚下巴那一块究竟是哪一层画出来的。强制退出再重新打开应用即可，不需要清缓存，因为浏览器每次都会请求 `dist/index.html`。
 
 - 下巴是红色、其他地方是蓝色，说明外壳盒子没铺到底部。确认状态栏样式是不是 `black`。
-- 外壳已经是蓝色、下巴却还是红色，说明外壳没盖过去。确认 `fixed inset-0` 有没有被改掉。
+- 外壳已经是蓝色、下巴却还是红色，说明外壳没盖过去。确认 `fixed inset-0` 有没有被改掉，以及 `<html>` 上的 `--mari-visual-viewport-height` 是不是整个屏幕的高度。
 - 下巴是蓝色，说明外壳盖住了，但输入框没有向下填满。检查下面讲的输入框外层容器内边距。
 
 ### 症状：输入框紧贴着屏幕边缘
 
-三个输入组件的外层容器都要有 `pb-3` 才会有自然的悬浮间距，不能写成 `pb-0`。
+聊天输入框的外层容器都要有底部内边距才会有自然的悬浮间距，不能写成 `pb-0`。在手机上，`globals.css` 里的 `.chat-input-container` 规则会把前两个值换成 `max(0.5em, var(--mari-bottom-clearance))`。
 
 - `packages/client/src/components/chat/ChatInput.tsx`：外层容器应为 `mari-chat-input chat-input-container px-3 pb-3`。
 - `packages/client/src/components/chat/ConversationInput.tsx`：外层容器应为 `mari-chat-input chat-input-container relative px-2 sm:px-3 pb-3`。
-- `packages/client/src/components/game/GameInput.tsx`：外层容器应为 `px-3 pt-2 pb-3`。
+- `packages/client/src/components/game/GameNarration.tsx`（Game mode 的输入框就在里面）：外层容器应为 `pb-[max(0.75rem,var(--mari-bottom-clearance))]`。
 
 ## 重新构建
 
@@ -109,7 +107,7 @@ pnpm build:client
 - `black` 或 `default` 给出实心状态栏，同时允许 fixed 元素铺进底部安全区。
 - `env(safe-area-inset-bottom)` 在 Face ID 机型的 iPhone 上大约是 34px。需要时用它给可交互内容留出主屏指示条上方的空间。
 - 在 `black-translucent` 模式下，`dvh` 和 `lvh` 这两个视口单位等于安全内容区的高度，不是屏幕的物理高度。不要拿它们把外壳撑出这条边界。
-- `interactive-widget=resizes-content` 会让 fixed 的聊天外壳在键盘弹出时改变尺寸。还是用默认的视口行为更稳妥。
+- `interactive-widget=resizes-content` 让消息输入框在 Android 浏览器里保持在键盘上方。请把它留在 viewport 标签里；`e2e/core-flows.e2e.ts` 会检查它在不在。
 
 ## 相关指南
 

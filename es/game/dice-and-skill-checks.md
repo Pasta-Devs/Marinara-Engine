@@ -1,6 +1,6 @@
-# Game Mode: dados y pruebas de habilidad
+# Game mode: dados y pruebas de habilidad
 
-Usa el botón de dados para tirar dados para el Game Master (GM, el director del juego) en Game Mode. Esta guía también muestra cómo el GM hace una prueba de habilidad contra una Clase de Dificultad (DC, Difficulty Class), el número que una tirada debe alcanzar o superar.
+Usa el botón de dados para tirar dados para el Game Master (GM, el director del juego) en Game mode. Esta guía también muestra cómo el GM hace una prueba de habilidad contra una Clase de Dificultad (DC, Difficulty Class), el número que una tirada debe alcanzar o superar.
 
 ## Tirar dados
 
@@ -134,7 +134,7 @@ En una partida con un conjunto de reglas, como 5e (SRD 5.1), las pruebas usan lo
 
 ### Cómo se narra un turno con dados
 
-Cuando el GM pide una prueba por texto, Marinara resuelve los dados y tiene tres formas de terminar el desenlace. Las tres están en **Chat Settings → Function Calling** (Ajustes del chat → Llamadas a funciones).
+Cuando el GM pide una prueba por texto, Marinara resuelve los dados y tiene tres formas de terminar el desenlace. Las tres están en **Chat settings → Function calling** (Ajustes del chat → Llamadas a funciones).
 
 | Ajuste | Predeterminado | Qué ocurre |
 | --- | --- | --- |
@@ -162,7 +162,7 @@ Si el GM escribe una prueba que no sigue ninguna de estas formas, Marinara la pr
 
 - **Narrate dice outcomes immediately** no se usa mientras esta opción está activada. Sigue visible pero desactivado, y su valor guardado se conserva para cuando desactives esta opción.
 - Los turnos existentes no cambian. El interruptor solo afecta a los turnos generados después de activarlo.
-- Un turno aún puede costar más de una solicitud en dos casos: si **Enable Tool Use** (Activar el uso de herramientas) está activado y la herramienta de dados está en tu lista de herramientas (una llamada a una herramienta cuesta una ronda completa adicional), o si hay configurado un **Game tool provider** (Proveedor de herramientas del juego) distinto de **Same as narrator** (El mismo que el narrador), que siempre hace una solicitud de planificación.
+- Un turno aún puede costar más de una solicitud en dos casos: si **Enable tool use** (Activar el uso de herramientas) está activado y la herramienta de dados está en tu lista de herramientas (una llamada a una herramienta cuesta una ronda completa adicional), o si hay configurado un **Game tool provider** (Proveedor de herramientas del juego) distinto de **Same as narrator** (El mismo que el narrador), que siempre hace una solicitud de planificación.
 - Cuando algo no puede tirarse, un aviso breve sustituye al número, nunca un valor inventado. **Logs** indica qué se omitió.
 - Mientras se escribe el turno, los marcadores y los bloques de ramas se retienen del texto en streaming, así que nunca ves cambiar un número.
 
@@ -204,7 +204,7 @@ Lo que Marinara impone sin depender de la cooperación del GM:
 
 ## Guías relacionadas
 
-- [Game Mode: jugar con un conjunto de reglas](rulesets.md)
-- [Game Mode: combate](combat.md)
-- [Game Mode: primeros pasos](getting-started.md)
-- [Game Mode: grupo y NPC](party-and-npcs.md)
+- [Game mode: jugar con un conjunto de reglas](rulesets.md)
+- [Game mode: combate](combat.md)
+- [Game mode: primeros pasos](getting-started.md)
+- [Game mode: grupo y NPC](party-and-npcs.md)

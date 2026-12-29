@@ -7,7 +7,7 @@ Marinara wysyła do AI), treści od użytkownika, wygenerowane wiadomości czatu
 Angielski jest podstawowym językiem katalogu i awaryjnym wyborem w czasie działania aplikacji. Kiedy brakuje
 tłumaczenia od społeczności, na ekranie pojawia się tekst angielski, a nie klucz tłumaczenia czy pusta kontrolka.
 
-Język interfejsu wybiera się w ustawieniach: **Settings → General → App Behavior → Language** (**Settings** to
+Język interfejsu wybiera się w ustawieniach: **Settings → General → App behavior → Language** (**Settings** to
 Ustawienia). Nowa instalacja pyta o niego też raz, na osobnym ekranie przed oprowadzeniem. Ten wybór zmienia kontrolki i teksty pomocy aplikacji Marinara Engine, a nie prompty modeli,
 przygotowane treści ani wiadomości czatu. Wybranie języka innego niż angielski pobiera jego pakiet, jeśli jest potrzebny. **Refresh language pack** (odśwież pakiet językowy) pobiera nowsze tłumaczenia. Pobrane pakiety są przechowywane w `DATA_DIR/ui-packs` i działają offline. Nieudane pobranie nie zmienia bieżącego języka ani zainstalowanego pakietu. Pakiety nigdy nie są pobierane automatycznie podczas uruchamiania ani aktualizacji.
 
@@ -59,6 +59,7 @@ zwykła korekta tekstu unieważniłaby wtedy każde tłumaczenie.
 - Tłumacz wyłącznie wartości. Nie zmieniaj nazw kluczy semantycznych.
 - Zachowaj znaczniki interpolacji, takie jak `{{name}}`, oraz znaczniki tekstu sformatowanego, takie jak `<strong>`.
 - Trzymaj klucze tłumaczeń w kolejności alfabetycznej.
+- Niektóre języki mają więcej form liczby mnogiej niż klucze `_one` i `_other` w angielskim. Dodaj brakujące formy jako dodatkowe klucze, na przykład `chats.count_few` i `chats.count_many` w polskim. Zamiast pominiętej formy pojawia się tekst `_other`.
 - Nazwy produktów, na przykład Marinara Engine, zostają bez zmian, dopóki projekt nie przyjmie oficjalnej wersji lokalnej.
 - Trzymaj się znaczenia i tonu pliku `en.json`; nie dodawaj zachowań ani obietnic, których nie ma w źródle angielskim.
 - Sprawdź, czy przetłumaczone etykiety mieszczą się na ekranie komputera i telefonu.
@@ -166,7 +167,7 @@ Wyszukiwarka ustawień, omnibar i Professor Mari odczytują nazwy ustawień z `S
 `packages/client/src/lib/settings-registry.ts`. Każda kontrolka ma tam `labelKey` i `descriptionKey` obok angielskich
 `label` i `description`. Użyj ponownie istniejącego klucza kontrolki, gdy jej angielski tekst jest taki sam; w przeciwnym
 razie dodaj do `en.json` klucz `settings.search.<id>.label` lub `.description`, z identyfikatorem kontrolki w camelCase
-(na przykład `settings.search.hideChatHelpButton.description`). `pnpm localization:check` zgłasza błąd, gdy kontrolka
+(na przykład `settings.search.musicPlayer.description`). `pnpm localization:check` zgłasza błąd, gdy kontrolka
 nie ma klucza, gdy klucza brakuje w `en.json` albo gdy angielski tekst w rejestrze nie zgadza się już z tekstem w `en.json`.
 
 ## Interfejsy pobieranych agentów

@@ -35,7 +35,7 @@ Die mitgelieferten Profile:
 
 Das Standardprofil gilt für jedes Bild, solange kein Chat und kein Bildmodell es überschreibt.
 
-1. Öffne **Settings → Images & Video → Style Profiles**.
+1. Öffne **Settings → Images & video → Style profiles**.
 2. Wähl ein Profil.
 3. Klick auf **Use as default** (Als Standard verwenden). Danach steht auf der Schaltfläche **Default style** (Standardstil).
 
@@ -68,7 +68,7 @@ Zwei Schaltflächen helfen bei der Verwaltung:
 - **Hybrid**: eine Mischung aus Sätzen und Tags. Eine sichere Allroundwahl.
 - **Danbooru tags**: kurze, kommagetrennte Tags im Danbooru-Stil. Ideal für Anime-Checkpoints auf SDXL-Basis wie Illustrious, Pony und NovelAI.
 - **Tags**: kurze, kommagetrennte Schlüsselwörter ohne die Danbooru-Konvention.
-- **Natural language**: schlichte Sätze. Ideal für Modelle, die Fließtext lesen, etwa DALL-E und Z-Image-Turbo-Modelle.
+- **Natural language**: schlichte Sätze. Ideal für Modelle, die Fließtext lesen, etwa GPT Image und Z-Image-Turbo-Modelle.
 - **Aus**: behält den zusammengesetzten Prompt-Text in seiner ursprünglichen Reihenfolge bei, auch wiederholte Tags. Wähle dies, wenn dein Bildmodell genaue Tag-Abfolgen braucht.
 
 ### Prompt-Grammatik: Aus
@@ -103,7 +103,7 @@ Bevor eine Bildanfrage Marinara verlässt, stellt es deinen Prompt mit dem aktiv
 
 - entfernt beinahe doppelte Tags, etwa ein wiederholtes Qualitäts-Tag;
 - verschiebt einfache Negativ-Formulierungen wie „avoid text“ oder „no watermark“ in den negativen Prompt;
-- behält bei Hintergrund-, Illustrations- und Selfie-Bildern deine eigene Formulierung bei, destilliert deine Wörter bei Porträt-, Avatar- und Sprite-Bildern aber zu kurzen visuellen Tags, die er erkennt; und
+- behält deine eigene Formulierung bei, außer bei Avatar-Bildern: Dort behält er nur kurze visuelle Tags, die er erkennt, es sei denn, die Grammatik ist **Natural language** (natürliche Sprache); und
 - fügt die Tags des Profils für die Bildart hinzu, die gerade entsteht.
 
 ## Beispiel: vorher und nachher
@@ -117,16 +117,16 @@ masterpiece, masterpiece, red-haired knight, no watermark
 Auf dem Tab siehst du dann unter **Final positive prompt** folgenden Text:
 
 ```
-detailed eyes, solo, upper body, portrait, looking at viewer, anime screencap, masterpiece, best quality, absurdres
+masterpiece, best quality, absurdres, anime screencap, detailed eyes, solo, portrait, upper body, looking at viewer, red-haired knight
 ```
 
 Drei Dinge sind passiert:
 
 - „no watermark“ ist aus dem positiven Prompt in den **Final negative prompt** gewandert. Der Bereinigungshinweis zählt diese Änderung mit.
-- Das Profil hat seine eigenen Stil-Tags, seine Porträt-Tags pro Bildart und seine Qualitäts-Tags ergänzt. Das „masterpiece“ im Ergebnis stammt aus den Tags des Profils, nicht aus deiner Eingabe.
-- Deine Wörter wurden destilliert. Bei Porträts behält der Compiler nur Fragmente, die er als eindeutige visuelle Hinweise erkennt. „red-haired knight“ gehört nicht dazu und fiel deshalb weg.
+- Das Profil hat seine eigenen Qualitäts- und Stil-Tags ergänzt, danach seine Porträt-Tags pro Bildart. Das „masterpiece“ im Ergebnis stammt aus den Tags des Profils. Deine zwei eingetippten Kopien wurden als Duplikate entfernt.
+- Deine eigenen Wörter, „red-haired knight“, blieben so, wie du sie eingetippt hast.
 
-Verschwinden bei Porträt, Avatar oder Sprite die Wörter zum Motiv, probier stattdessen die Bildart **illustration**. Sie behält deine eigene Formulierung bei.
+Verschwinden bei einem Avatar die Wörter zum Motiv, probier stattdessen ein Profil mit der Grammatik **Natural language**. Sie behält deine eigene Formulierung bei.
 
 ## Rangfolge der Einstellungen: Chat, Verbindung, dann global
 
@@ -136,7 +136,7 @@ Marinara kann das Stilprofil aus drei Quellen nehmen. Die spezifischste Wahl gew
 2. Das Stilprofil am Bildmodell, unter **Local image defaults** (lokale Bild-Standardwerte) in dessen Editor.
 3. Der globale **Default style** in **Settings**.
 
-Der Abschnitt **Lokale Bild-Standardwerte** erscheint nur bei AUTOMATIC1111 / SD Web UI, ComfyUI und NovelAI. Bildmodelle aller anderen Dienste verwenden das Profil des Chats, sofern eines festgelegt ist, und sonst den globalen **Standardstil**. Für ein Profil pro Modell öffnest du das Bildmodell, klappst **Lokale Bild-Standardwerte** auf und wählst in der Liste der Stilprofile ein Profil. Bleibt die Liste auf **Globalen Standard verwenden**, gilt weiterhin die globale Wahl. Kann Marinara aus dem Namen des Modells ein passendes Profil erraten, zeigt es eine Schaltfläche „Use ...“, die es mit einem Klick übernimmt.
+Der Abschnitt **Lokale Bild-Standardwerte** erscheint nur bei SD Web UI (AUTOMATIC1111 / Forge), Draw Things, Arli AI, ComfyUI, SwarmUI, RunPod und NovelAI. Bildmodelle aller anderen Dienste verwenden das Profil des Chats, sofern eines festgelegt ist, und sonst den globalen **Standardstil**. Für ein Profil pro Modell öffnest du das Bildmodell, klappst **Lokale Bild-Standardwerte** auf und wählst in der Liste der Stilprofile ein Profil. Bleibt die Liste auf **Globalen Standard verwenden**, gilt weiterhin die globale Wahl. Kann Marinara aus dem Namen des Modells ein passendes Profil erraten, zeigt es eine Schaltfläche „Use ...“, die es mit einem Klick übernimmt.
 
 ## Bilder von Professor Mari
 

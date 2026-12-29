@@ -8,33 +8,33 @@ Les tokens sont de petits morceaux de texte que les modèles comptent. La fenêt
 
 Marinara applique deux budgets chaque fois qu'il construit un prompt. Si une entrée fait dépasser son plafond à l'un des deux, elle est écartée.
 
-- Chaque lorebook a son propre **Token Budget** : le nombre maximal de tokens que ce lorebook peut ajouter à une réponse.
-- Chaque chat a un seul **Lorebook Token Budget** : le nombre maximal de tokens que tous les lorebooks actifs peuvent ajouter ensemble.
+- Chaque lorebook a son propre **Token budget** : le nombre maximal de tokens que ce lorebook peut ajouter à une réponse.
+- Chaque chat a un seul **Lorebook token budget** : le nombre maximal de tokens que tous les lorebooks actifs peuvent ajouter ensemble.
 
-## Régler les champs Token Budget et Entry Limit d'un lorebook
+## Régler les champs Token budget et Entry limit d'un lorebook
 
 1. Ouvre un lorebook depuis le panneau **Lorebooks**.
 2. Clique sur l'onglet **Overview** (vue d'ensemble).
-3. Règle **Token Budget** et **Entry Limit**.
+3. Règle **Token budget** et **Entry limit**.
 
 | Réglage | Par défaut | Rôle |
 | --- | --- | --- |
-| **Token Budget** | 2048 | Le nombre maximal de tokens que ce lorebook ajoute dans une réponse. 0 signifie illimité. |
-| **Entry Limit** | 100 | Le nombre maximal d'entrées que ce lorebook ajoute dans une réponse. Plage de 1 à 1000. |
+| **Token budget** | 2048 | Le nombre maximal de tokens que ce lorebook ajoute dans une réponse. 0 signifie illimité. |
+| **Entry limit** | 100 | Le nombre maximal d'entrées que ce lorebook ajoute dans une réponse. Plage de 1 à 1000. |
 
-**Entry Limit** compte des entrées, pas des tokens. Un lorebook cesse d'ajouter des entrées dès qu'il atteint l'une ou l'autre limite.
+**Entry limit** compte des entrées, pas des tokens. Un lorebook cesse d'ajouter des entrées dès qu'il atteint l'une ou l'autre limite.
 
-Par exemple, avec un **Token Budget** de 2048, une entrée de 3000 tokens ne peut jamais être ajoutée, même seule. Baisse un budget si un lorebook prend trop de place. Augmente-le si des entrées importantes sont sans cesse écartées.
+Par exemple, avec un **Token budget** de 2048, une entrée de 3000 tokens ne peut jamais être ajoutée, même seule. Baisse un budget si un lorebook prend trop de place. Augmente-le si des entrées importantes sont sans cesse écartées.
 
 <a id="set-the-chats-lorebook-token-budget"></a>
 
-## Régler le Lorebook Token Budget du chat
+## Régler le Lorebook token budget du chat
 
 1. Ouvre un chat.
-2. Ouvre **Chat Settings** (réglages du chat).
-3. Repère la section **Lorebooks** et renseigne **Lorebook Token Budget**.
+2. Ouvre **Chat settings** (réglages du chat).
+3. Repère la section **Lorebooks** et renseigne **Lorebook token budget**.
 
-La valeur par défaut est 8192, et 0 signifie illimité. C'est le total pour tous les lorebooks actifs dans ce chat, en plus du **Token Budget** propre à chaque lorebook.
+La valeur par défaut est 8192, et 0 signifie illimité. C'est le total pour tous les lorebooks actifs dans ce chat, en plus du **Token budget** propre à chaque lorebook.
 
 ## Comment les entrées sont élaguées
 
@@ -48,17 +48,17 @@ Marinara ajoute chaque entrée qui tient encore. Quand une entrée ne tient pas,
 
 <a id="seeing-skipped-entries-in-active-context"></a>
 
-## Voir les entrées écartées dans Active Context
+## Voir les entrées écartées dans Active context
 
-1. Ouvre **Chat Settings**.
-2. Déplie **Active Context** (contexte actif). Cette section affiche la dernière analyse des lorebooks.
+1. Ouvre **Chat settings**.
+2. Déplie **Active context** (contexte actif). Cette section affiche la dernière analyse des lorebooks.
 
 Si des entrées correspondantes ont été écartées, un avertissement en haut indique "N matching lore entries were skipped by token budget." Il nomme chaque budget qui a écarté des entrées et indique où le modifier. Déplie-le pour voir chaque entrée écartée, son lorebook, ses mots-clés correspondants, sa taille estimée et la part du budget déjà consommée. Le motif est l'un des suivants.
 
 | Motif | Signification |
 | --- | --- |
-| **lorebook budget** | L'entrée ne tenait pas dans le **Token Budget** de ce lorebook. |
-| **chat budget** | L'entrée ne tenait pas dans le **Lorebook Token Budget** du chat. |
+| **lorebook budget** | L'entrée ne tenait pas dans le **Token budget** de ce lorebook. |
+| **chat budget** | L'entrée ne tenait pas dans le **Lorebook token budget** du chat. |
 | **lorebook and chat budgets** | Les deux plafonds étaient déjà pleins. |
 | **current-location context cap** | L'entrée est rattachée au lieu actuel de la carte, qui a son propre plafond fixe de 2 048 tokens. |
 
@@ -72,13 +72,13 @@ En temps normal, Marinara ne cherche les mots-clés que dans tes messages récen
 
 1. Ouvre le lorebook et clique sur **Overview**.
 2. Active **Recursive**. L'option est désactivée par défaut.
-3. Règle **Max Depth** (profondeur maximale) si tu veux changer la longueur de l'enchaînement.
+3. Règle **Max depth** (profondeur maximale) si tu veux changer la longueur de l'enchaînement.
 
 **Profondeur max.** est le nombre de passes d'analyse supplémentaires. La valeur par défaut est 3 et la plage va de 1 à 10. Plus la valeur est élevée, plus tu trouves d'entrées liées, et plus le traitement prend du temps.
 
 Chaque entrée a aussi son propre interrupteur **Récursion**, désactivé par défaut, qui détermine si le contenu de cette entrée peut déclencher d'autres entrées. Laisse-le désactivé, sauf si l'entrée doit déclencher d'autres entrées. Voir [Les entrées de lorebook : mots-clés, position et déclenchement](entries.md).
 
-La récursivité ne contourne pas les budgets. Les entrées trouvées par une passe récursive comptent dans le **Token Budget**, le champ **Entry Limit** et le **Lorebook Token Budget** du chat.
+La récursivité ne contourne pas les budgets. Les entrées trouvées par une passe récursive comptent dans le **Token budget**, le champ **Entry limit** et le **Lorebook token budget** du chat.
 
 ## Guides associés
 

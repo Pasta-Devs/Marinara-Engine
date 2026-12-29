@@ -11,7 +11,7 @@ Sa fenêtre s'ouvre. Tu peux aussi la joindre depuis n'importe quel écran : sai
 
 Écris ton message en langage courant et appuie sur <kbd>Enter</kbd>. <kbd>Shift</kbd>+<kbd>Enter</kbd> ajoute une nouvelle ligne. Si tu désactives **Enter sends to Professor Mari** (Enter envoie à Professor Mari) dans ses réglages, <kbd>Enter</kbd> ajoute une nouvelle ligne et <kbd>Ctrl</kbd>+<kbd>Enter</kbd> ou le bouton d'envoi envoie le message. Le réglage est enregistré par appareil. Tu peux le désactiver sur ton téléphone et le laisser activé sur ton ordinateur. Ton premier message débloque le succès **Hello World**.
 
-Tous ses réglages se trouvent dans **Settings → General → Search and Professor Mari settings → Open** (Paramètres → Général → réglages de Search et de Professor Mari → ouvrir), ou derrière l'engrenage de Search. Sur téléphone, sa fenêtre occupe tout l'écran.
+Tous ses réglages se trouvent dans **Settings → General → Search and Professor Mari → Open Search and Professor Mari settings** (Paramètres → Général → Search et Professor Mari → ouvrir les réglages de Search et de Professor Mari), ou derrière l'icône de curseurs de Search. Sur téléphone, sa fenêtre occupe tout l'écran.
 
 <a id="float-her-beside-your-work-computer"></a>
 
@@ -40,7 +40,7 @@ Avant de commencer : ajoute un compte de génération de texte. Voir [Se connect
 6. Quand elle a terminé, clique sur **Open** (ouvrir) sur le résultat pour voir le nouveau personnage.
 7. Si une modification ne te plaît pas, clique sur **Undo** (annuler) sur son encart de modification.
 
-Si ça n'a pas marché : sans compte ajouté, la liste **Connections** (Connexions) s'ouvre quand tu appuies sur envoyer. Choisis ou ajoute un compte dans cette liste.
+Si ça n'a pas marché : sans compte ajouté, la liste **Model for Prof. Mari** (Modèle pour Prof. Mari) s'ouvre quand tu appuies sur envoyer. Ajoute un compte dans cette liste.
 
 ## Ce qu'elle sait faire
 
@@ -48,16 +48,16 @@ Elle lit un élément avant de le modifier, et elle pose des questions quand ta 
 
 - Expliquer un réglage, un mode ou un concept.
 - Créer ou modifier un personnage, un persona ou un lorebook. Une fiche de personnage donne à l'IA un nom, une personnalité et une voix. Un persona est la fiche de personnage qui te représente. Un lorebook est un recueil de faits sur ton univers, que l'IA lit quand leurs mots-clés apparaissent.
-- Écrire le [Player Setup](../characters/interactive-onboarding.md) d'un personnage, et remplir une [fiche d'ensemble de règles](../characters/colors-and-stats.md#ruleset-sheets) pour un ensemble de règles de Game Mode installé. Si une valeur ne respecte pas l'ensemble de règles, Marinara la refuse et explique pourquoi.
-- Créer ou modifier un thème, un agent, un preset de prompt ou un brouillon de Personal Extension. Un brouillon reste désactivé tant que tu n'as pas lu son code et ne l'as pas approuvé dans **Settings → Addons** (Paramètres → Modules complémentaires).
+- Écrire le [Player setup](../characters/interactive-onboarding.md) d'un personnage, et remplir une [fiche d'ensemble de règles](../characters/colors-and-stats.md#ruleset-sheets) pour un ensemble de règles de Game mode installé. Si une valeur ne respecte pas l'ensemble de règles, Marinara la refuse et explique pourquoi.
+- Créer ou modifier un thème, un agent, un preset de prompt ou un brouillon de Personal extension. Un brouillon reste désactivé tant que tu n'as pas lu son code et ne l'as pas approuvé dans **Settings → Addons** (Paramètres → Modules complémentaires).
 - Modifier une seule section d'un preset sur place, au lieu de remplacer le preset entier.
-- Comparer les agents à télécharger et te dire lesquels correspondent à ton objectif. En mode Workspace, elle peut lire la présentation d'un agent et demander ses guides par sujet quand ils existent. Interroge-la sur une tâche précise, comme la configuration d'un avatar. Pour installer des agents, elle t'oriente vers **Agents → Agent Organizer** (Agents → organisateur d'agents). Voir la [Référence des agents téléchargeables](../agents/built-in-agents.md).
+- Comparer les agents à télécharger et te dire lesquels correspondent à ton objectif. Elle peut lire la présentation d'un agent et demander ses guides par sujet quand ils existent. Interroge-la sur une tâche précise, comme la configuration d'un avatar. Pour installer des agents, elle t'oriente vers **Agents → Agent organizer** (Agents → organisateur d'agents). Voir la [Référence des agents téléchargeables](../agents/built-in-agents.md).
 - Générer ou attribuer des images, comme des avatars, des sprites et des arrière-plans. Il te faut d'abord un compte de génération d'images. Elle n'en crée pas à ta place. Clique sur une image qu'elle a créée pour l'ouvrir en taille réelle. Tu peux lire le prompt utilisé, télécharger l'image ou modifier le prompt et régénérer l'image. La nouvelle image remplace l'ancienne dans sa réponse.
 - Consulter les pages publiques des wikis Fandom quand tu te documentes sur un personnage ou un univers.
 
 ### Commencer par une pastille
 
-Dans un chat Professor Mari vide, des pastilles de démarrage t'aident à commencer : **Create a character**, **Create a lorebook** (créer un lorebook) et **Create a persona** (créer un persona). Clique sur une pastille pour remplir le champ de message, puis retouche le texte avant de l'envoyer. Pendant une tâche guidée, les pastilles changent pour coller à l'étape suivante. Les pastilles ne s'affichent que dans les chats Professor Mari.
+Dans un chat Professor Mari vide, des pastilles de démarrage t'aident à commencer : **Create a character**, **Create a lorebook** (créer un lorebook), **Create a persona** (créer un persona), **What can you do?** (que peux-tu faire ?) et **Surprise me** (surprends-moi). Clique sur une pastille pour remplir le champ de message, puis retouche le texte avant de l'envoyer. Pendant une tâche guidée, les pastilles changent pour coller à l'étape suivante. Les pastilles ne s'affichent que dans les chats Professor Mari.
 
 Quand ta demande laisse de vrais choix ouverts, elle peut poser ses questions sur une carte de questions sous sa réponse : jusqu'à quatre questions, une à la fois, avec des options et sa recommandation signalée. Choisis une option ou écris la tienne, puis clique sur **Submit**. Tes réponses partent comme ton message suivant. Tu peux aussi ignorer la carte et écrire un message à la place. Rien de ce qu'elle a proposé en même temps que la question ne s'exécute avant que tu aies répondu.
 
@@ -78,11 +78,11 @@ Elle ne reçoit pas un élément entier simplement parce que tu as ouvert son é
 
 Avant de commencer : ajoute un compte de génération de texte. Voir [Se connecter à un fournisseur d'IA](../connections/connecting-to-a-provider.md).
 
-1. Clique sur le bouton de connexion à côté du bouton plus. Il affiche le nom de son compte, ou **Select connection** (choisir une connexion) quand aucun n'est choisi.
-2. Choisis un compte de génération de texte dans la liste **Connections**. Si tu as téléchargé le **Built-in model** (modèle intégré), il s'affiche ici aussi.
-3. Clique sur un modèle de la liste pour l'utiliser. Le modèle est enregistré dans le compte : tes autres chats qui utilisent ce compte changent donc aussi de modèle. Le **Built-in model** n'a pas de liste de modèles.
+1. Clique sur le bouton de connexion (une icône de chaîne) à côté du bouton plus. Son infobulle indique son modèle, ou **Select provider** (choisir une connexion) quand aucun n'est choisi.
+2. Choisis un compte de génération de texte dans la liste **Model for Prof. Mari** pour voir ses modèles. Si tu as téléchargé le **Built-in model** (modèle intégré), il s'affiche ici aussi.
+3. Clique sur un modèle pour l'utiliser. Ce choix ne vaut que pour elle : tes autres chats gardent leurs modèles. Le **Built-in model** n'a pas de liste de modèles.
 
-Sur téléphone, touche un compte pour l'utiliser, ou touche la flèche au bout de sa ligne pour voir d'abord ses modèles. Tant que tu n'as aucun compte, la liste affiche **Add a connection** (ajouter une connexion).
+Sur téléphone, touche un compte pour voir ses modèles, puis touche un modèle. Tant que tu n'as aucun compte, la liste affiche **Add account** (ajouter un compte).
 
 <a id="reviewing-her-changes"></a>
 
@@ -103,9 +103,9 @@ Un encart appartient au chat dans lequel elle a effectué la modification. Suppr
 
 ### Les modifications qui t'attendent
 
-Une modification retenue n'est pas enregistrée tant que tu ne l'as pas approuvée. Elle affiche **Appliquer** et **Ne pas appliquer**. Une suppression affiche **Supprimer** et **Remettre en place**. Les modifications sont retenues en mode Manual, ainsi que pour les fichiers sensibles et les dépendances (voir [Modifications retenues pour les fichiers et les bibliothèques](#held-changes-for-files-and-libraries)). Search ne liste pas ses modifications : ouvre Professor Mari pour les appliquer ou les annuler.
+Une modification retenue n'est pas enregistrée tant que tu ne l'as pas approuvée. Elle affiche **Appliquer** et **Ne pas appliquer**. Une suppression affiche **Supprimer** et **Le remettre**. Les modifications sont retenues en mode Manual, ainsi que pour les fichiers sensibles et les dépendances (voir [Modifications retenues pour les fichiers et les bibliothèques](#held-changes-for-files-and-libraries)). Search ne liste pas ses modifications : ouvre Professor Mari pour les appliquer ou les annuler.
 
-Quand elle crée ou met à jour un personnage, un persona, un lorebook ou un preset, le résultat peut afficher **Open**, qui ouvre cet élément. Un résultat mis à jour peut aussi afficher **Review** (examiner) tant qu'une révision est en attente.
+Quand elle crée ou met à jour un personnage, un persona, un lorebook ou un preset, le résultat peut afficher **Open**, qui ouvre cet élément.
 
 ## Le menu plus
 
@@ -206,7 +206,7 @@ Les réponses rapides sont désactivées tant que tu n'actives pas **Quick answe
 
 ## Lire la FAQ
 
-Clique sur le marque-page **FAQ**, ou sur **Read FAQ** (lire la FAQ) dans le widget **Découvrir l'application**, pour ouvrir **Professor Mari's FAQ** (la FAQ de Professor Mari). C'est une liste fixe, rédigée à l'avance, pas le chat avec l'IA : elle ne connaît donc pas ta configuration. Saisis du texte dans **Search FAQ** (rechercher dans la FAQ) pour filtrer. Chaque question porte un tag de catégorie, par exemple **Setup**, **Connections** ou **Game Mode**. Touche une question pour lire la réponse.
+Clique sur le marque-page **FAQ**, ou sur **Read FAQ** (lire la FAQ) dans le widget **Découvrir l'application**, pour ouvrir **Professor Mari's FAQ** (la FAQ de Professor Mari). C'est une liste fixe, rédigée à l'avance, pas le chat avec l'IA : elle ne connaît donc pas ta configuration. Saisis du texte dans **Search FAQ** (rechercher dans la FAQ) pour filtrer. Chaque question porte un tag de catégorie, par exemple **Setup**, **Connections** ou **Game mode**. Touche une question pour lire la réponse.
 
 ## Limites et sécurité
 
@@ -220,7 +220,7 @@ Clique sur le marque-page **FAQ**, ou sur **Read FAQ** (lire la FAQ) dans le wid
 | Symptôme | Solution |
 | --- | --- |
 | Aucune réponse | Vérifie le compte affiché dans **Context**, ou choisis-en un avec le bouton de connexion. S'il n'y en a aucun, ajoutes-en un dans **Connections**. |
-| La liste **Connections** s'ouvre quand tu appuies sur envoyer | Aucun compte n'est choisi. Choisis-en un, ou clique sur **Add a connection**. |
+| **Model for Prof. Mari** s'ouvre quand tu appuies sur envoyer | Aucun modèle n'est choisi. Choisis-en un, ou clique sur **Add account**. |
 | Un transfert contient le mauvais élément | Retire l'élément de contexte, passe au bon chat Professor Mari, puis relance le transfert depuis l'endroit où tu as commencé. |
 | Un résultat n'apparaît pas dans un éditeur | Clique sur **Open** sur l'encart du résultat. La liste des éléments n'était peut-être pas à jour. |
 | Une demande échoue | Lis l'échec, corrige le problème indiqué, puis clique sur **Retry**. |
@@ -252,7 +252,7 @@ Si tu actives les thèmes saisonniers, Marinara change automatiquement de Mari c
 
 Si tu choisis une autre Mari pendant un événement, elle reste jusqu'à la fin de cet événement. Même si tu remplaces **Party Mari**, **After-Party Mari** prend le relais à 4 h. Tu retrouves ta Mari habituelle après Halloween et le 4 janvier.
 
-Pour garder ta Mari habituelle et retirer les décorations, active **Disable seasonal Engine themes** (désactiver les thèmes saisonniers) dans **Settings → Appearance** (réglages → apparence).
+Pour garder ta Mari habituelle et retirer les décorations, désactive **Seasonal themes** (thèmes saisonniers) dans **Settings → Appearance** (réglages → apparence).
 
 ### Skills
 
@@ -276,7 +276,7 @@ Un souvenir est une préférence durable qu'elle garde, par exemple les mots-cl�
 
 ## Confiance et reprise après échec
 
-Ouvre **Contexte** dans son en-tête pour voir ce qui est envoyé avec ton prochain message, ce qui reste dans ce chat et comment elle est configurée : le modèle, le budget de contexte et si son shell s'exécute dans un bac à sable. L'en-tête affiche aussi les approbations en attente, les Skills et les souvenirs. **Contexte** n'accorde aucun accès supplémentaire.
+Ouvre **Contexte** dans son en-tête pour voir ce qui est envoyé avec ton prochain message, ce qui reste dans ce chat et comment elle est configurée : le modèle, le budget de contexte et si son shell s'exécute dans un bac à sable. L'en-tête contient aussi **Changes** (modifications), **Skills** (compétences) et **Memories** (souvenirs). **Contexte** n'accorde aucun accès supplémentaire.
 
 Quand une demande échoue, le chat conserve la raison et affiche **Retry** (réessayer) quand tu peux la renvoyer. Corrige d'abord le problème indiqué : compte, bac à sable ou accès. Si ta question n'a pas été enregistrée, elle revient dans le champ de message avec ses fichiers. **Retry** et **Retry with another model** (réessayer avec un autre modèle) envoient alors ce qui se trouve dans le champ.
 
@@ -290,7 +290,7 @@ Sous **Runtime** (environnement d'exécution), tu peux choisir **Pi (experimenta
 
 **Lire le manuel avant la première modification**, également sous **Environnement d'exécution**, est activé par défaut. Sa première modification dans un domaine couvert par une Skill intégrée est refusée tant qu'elle n'a pas lu cette Skill. Cela aide les petits modèles. Toi seul peux le désactiver.
 
-**Emplacement du contexte du tour**, sous **Environnement d'exécution**, détermine où elle insère l'heure actuelle, les chats joints, les liens @ et ses notes des tours précédents. La valeur par défaut, **Au-dessus des 2 derniers messages**, place ce contexte au-dessus de sa dernière réponse et de ton message. Ta demande vient donc après, ce qui réduit le risque qu'elle continue une histoire provenant d'un chat joint. **À la fin, après ton message** lui fait lire le contexte en dernier. Plus le contexte est placé haut dans le prompt, moins ton fournisseur peut réutiliser le chat depuis son cache de prompts. Ses instructions restent toujours en premier et ne bougent pas.
+**Emplacement du contexte dans le prompt de Mari**, sous **Environnement d'exécution**, détermine où elle insère l'heure actuelle, les chats joints, les liens @ et ses notes des tours précédents. La valeur par défaut, **Au-dessus des 2 derniers messages**, place ce contexte au-dessus de sa dernière réponse et de ton message. Ta demande vient donc après, ce qui réduit le risque qu'elle continue une histoire provenant d'un chat joint. **À la fin, après ton message** lui fait lire le contexte en dernier. Plus le contexte est placé haut dans le prompt, moins ton fournisseur peut réutiliser le chat depuis son cache de prompts. Ses instructions restent toujours en premier et ne bougent pas.
 
 ### Ce qu'elle peut atteindre sur ton ordinateur
 
@@ -309,7 +309,7 @@ Dans l'application de bureau installée, elle ne peut le faire qu'en mode code s
 
 ### Modifications retenues pour les fichiers et les bibliothèques
 
-- **Sensitive files** (fichiers sensibles : fichiers de dépendances, lanceurs, installateurs, workflows CI) affichent le chemin et le nouveau contenu, avec **Apply change** (appliquer la modification) et **Discard** (abandonner).
+- **Sensitive files** (fichiers sensibles : fichiers de dépendances, lanceurs, installateurs, workflows CI) affichent le chemin et le nouveau contenu, avec **Apply change** (appliquer la modification) et **Not now** (pas maintenant).
 - **Dependencies** (dépendances) affichent le paquet npm, la version exacte et l'intégrité du registre, avec **Install** (installer) et **Not now** (pas maintenant). Les commandes d'installation sont bloquées dans son shell. Approuver une bibliothèque, c'est faire confiance à son code quand Marinara l'exécute.
 
 ### Comment elle gère Decisions
@@ -317,7 +317,7 @@ Dans l'application de bureau installée, elle ne peut le faire qu'en mode code s
 Un modèle de décision est un petit modèle qui répond à des questions par oui ou par non. Pour les **Activation questions** (questions d'activation) des agents, les énoncés **Decision** des lorebooks et les prompts conditionnels, elle vérifie d'abord quel modèle de décision tu as choisi.
 
 - Elle demande avant d'ajouter du contenu Decision, et sans modèle de décision, elle garde ses nouveaux travaux sans Decisions, sauf si tu le demandes.
-- Elle préfère un usage limité, avec un contrôle temporel : **Sticky** ou **Cooldown** pour les entrées de lorebook, **Trigger Cadence** pour l'activation des agents, et `sticky`, `cooldown` ou `every` dans les conditions de prompt.
+- Elle préfère un usage limité, avec un contrôle temporel : **Sticky** ou **Cooldown** pour les entrées de lorebook, **Trigger cadence** pour l'activation des agents, et `sticky`, `cooldown` ou `every` dans les conditions de prompt.
 - Elle demande avant d'ajouter du contenu qui change tôt dans un prompt ou dans l'historique du chat, pour que le début du prompt reste stable pour la mise en cache du prompt par le service.
 - Dis-lui "Arrête de me rappeler de configurer un modèle de décision" pour arrêter les rappels.
 

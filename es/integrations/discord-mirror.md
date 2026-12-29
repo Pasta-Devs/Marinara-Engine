@@ -22,25 +22,25 @@ Mantén esta URL privada. Cualquiera que la tenga puede publicar mensajes en tu 
 
 ## Activar el espejo
 
-El cuadro del webhook está en los ajustes de cada chat, dentro de **Connected Chats** (Chats conectados). Tiene la etiqueta **Discord Mirror**, y su marcador de posición dice `https://discord.com/api/webhooks/...`.
+El cuadro del webhook está en los ajustes de cada chat, dentro de **Connected chats** (Chats conectados). Tiene la etiqueta **Discord mirror**, y su marcador de posición dice `https://discord.com/api/webhooks/...`.
 
 1. Abre el chat que quieres reflejar.
-2. Abre **Chat Settings** (Ajustes del chat).
-3. Encuentra la sección **Connected Chats**.
+2. Abre **Chat settings** (Ajustes del chat).
+3. Encuentra la sección **Connected chats**.
 4. Pega tu URL de webhook en el cuadro de texto que está cerca del final de esa sección.
 
-El espejo ya está activo para ese chat. Para desactivarlo, vacía el cuadro.
+El espejo ya está activo para ese chat. Una URL guardada no vuelve a mostrarse en el cuadro. Para desactivar el espejo, haz clic en **Remove saved webhook** (Eliminar webhook guardado) debajo del cuadro.
 
 Si no funcionó: una URL que no es un webhook de Discord válido muestra el texto rojo "Invalid webhook URL format" (Formato de URL de webhook no válido) debajo del cuadro. Corrige la URL y el espejo se guarda. Marinara vuelve a comprobar la URL en el servidor cuando guardas.
 
-La URL del webhook se queda en esta instalación de Marinara. Las exportaciones de chats, los perfiles de ajustes exportados y los archivos de **Export Profile** (Exportar perfil) la dejan fuera, e importar cualquiera de ellos nunca activa un espejo. Para reflejar un chat que llevaste a otra instalación, vuelve a pegar allí la URL. Un perfil de ajustes que guardaste en esta instalación sigue configurando tu espejo cuando lo aplicas.
+La URL del webhook se queda en esta instalación de Marinara. Las exportaciones de chats, los perfiles de ajustes exportados y los archivos de **Export profile** (Exportar perfil) la dejan fuera, e importar cualquiera de ellos nunca activa un espejo. Para reflejar un chat que llevaste a otra instalación, vuelve a pegar allí la URL. Un perfil de ajustes que guardaste en esta instalación sigue configurando tu espejo cuando lo aplicas.
 
 ## Qué se envía
 
 Marinara refleja tus mensajes y las respuestas de la IA a medida que se generan.
 
 - Nombre del remitente: tus mensajes usan el nombre de tu persona activa. Los mensajes de la IA usan el nombre del personaje.
-- En Game Mode, los turnos de los miembros del grupo o de los NPC (personajes no jugadores) se envían bajo el nombre "Party" (Grupo). La narración de la historia se envía bajo "Narrator" (Narrador). Si tu juego usa la opción **Character GM**, las respuestas del Game Master (director del juego) usan en su lugar el nombre de ese personaje.
+- En Game mode, los turnos de los miembros del grupo o de los NPC (personajes no jugadores) se envían bajo el nombre "Party" (Grupo). La narración de la historia se envía bajo "Narrator" (Narrador). Si tu juego usa la opción **Character GM**, las respuestas del Game Master (director del juego) usan en su lugar el nombre de ese personaje.
 - No se envía ninguna imagen. Discord muestra solo el nombre del remitente y el texto.
 - Mensajes largos: Discord limita cada mensaje a 2000 caracteres. Un mensaje de más de 1997 caracteres se acorta, y la copia reflejada termina con "...".
 - Las menciones como @everyone o @here dentro del texto no notifican a nadie en tu canal de Discord.

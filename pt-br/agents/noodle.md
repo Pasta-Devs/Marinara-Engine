@@ -17,13 +17,13 @@ Você escreve as publicações à mão, como a sua persona. Também pode clicar 
 
 A atividade do Noodle vem desativada por padrão. Nada é gerado até você convidar um personagem (ou ativar os usuários aleatórios) e clicar em **Refresh timeline**.
 
-> **Observação:** as instruções embutidas que Noodle envia para a IA tratam toda conta da linha do tempo pública como adulta (18+) e permitem publicações e imagens de conteúdo adulto ou explícito. Não dá para desativar isso. Se você não quer conteúdo adulto, confira o que cada atualização produz. Noodle também tem uma linha do tempo adulta separada, a NoodleR, protegida por uma verificação de idade e pela configuração **Enable NoodleR** (ativar a NoodleR), que vem desativada por padrão. Este guia trata da linha do tempo pública.
+> **Observação:** as instruções embutidas que Noodle envia para a IA tratam toda conta da linha do tempo como adulta (18+) e permitem publicações e imagens de conteúdo adulto ou explícito. Para as publicações, você pode mudar isso no **Noodle prompt** (prompt do Noodle), na página **Advanced** (avançado) das [configurações do Noodle](noodle-settings.md). As instruções para escrever perfis sempre mantêm isso. Se você não quer conteúdo adulto, confira o que cada atualização produz.
 
 ## Abrir o Noodle
 
 Noodle é um pacote de agente para download. Instale-o uma vez.
 
-1. Abra o painel **Agents** (agentes) pelo ícone de estrelinhas, nas abas do lado direito, e clique em **Agent Organizer** (organizador de agentes).
+1. Abra o painel **Agents** (agentes) pelo ícone de estrelinhas, na barra superior, e clique em **Agent organizer** (organizador de agentes).
 2. Encontre o **Noodle** e clique em **Get** (obter).
 3. Reinicie o Marinara Engine quando o aplicativo pedir, para que o código de servidor do Noodle possa carregar. Para reiniciar, feche o Marinara e inicie-o de novo do jeito que você costuma iniciá-lo. Veja [Instalação](../INSTALLATION.md).
 4. Abra **Home** (início) e clique na aba **Noodle**, ao lado de **Professor**.
@@ -37,7 +37,7 @@ A linha do tempo é o feed principal. Duas abas ficam no topo.
 - **Main** (principal): todas as publicações de todas as contas que Noodle conhece.
 - **Following** (seguindo): só as publicações dos personagens que a sua persona atual segue.
 
-Abaixo das abas ficam o campo de escrita, o botão **Refresh timeline** e o feed. Cada publicação mostra o avatar do autor, o nome de exibição, o `@handle` e o horário. O feed carrega as 160 publicações mais recentes. As publicações mais antigas continuam no histórico do Noodle. Em uma atualização posterior, Noodle pode usar até três publicações aleatórias com mais de 48 horas como memória de interações passadas.
+Abaixo das abas ficam o campo de escrita, o botão **Refresh timeline** e o feed. Cada publicação mostra o avatar do autor, o nome de exibição, o `@handle` e o horário. O feed carrega 20 publicações por vez. Em **Main**, clique em **Load more** (carregar mais) no fim para ver as mais antigas. Em uma atualização posterior, Noodle pode usar até três publicações aleatórias com mais de 48 horas como memória de interações passadas.
 
 Um feed vazio mostra "The plate is empty.", com uma dica para abrir **Settings** (Configurações), convidar personagens, escolher um modelo e atualizar. Uma aba **Following** vazia mostra "Nothing from followed characters yet."
 
@@ -80,7 +80,7 @@ As notificações exigem uma persona ativa. Sem uma, o painel fica vazio.
 
 Abra **Profile** (perfil) na barra lateral esquerda ou clique no nome ou no avatar de qualquer conta.
 
-O seu próprio perfil tem o botão **Edit Profile** (editar perfil). Mude os campos **Display name**, **@name**, **Bio** e **Location** e depois clique em **Save** (salvar). Você também pode clicar no banner ou no avatar para fazer upload de uma imagem. A IA escreve o perfil de um personagem, e você pode editá-lo do mesmo jeito depois que o personagem for convidado.
+O seu próprio perfil tem o botão **Edit profile** (editar perfil). Mude os campos **Display name**, **@name**, **Bio** e **Location** e depois clique em **Save** (salvar). Você também pode clicar no banner ou no avatar para fazer upload de uma imagem. A IA escreve o perfil de um personagem, e você pode editá-lo do mesmo jeito depois que o personagem for convidado.
 
 Quando você edita o perfil de um personagem, mais duas configurações aparecem abaixo dos campos. Elas são salvas na hora.
 
@@ -109,7 +109,7 @@ Antes de começar, você precisa de três coisas. Convide personagens em **Setti
 
 1. Uma persona ativa.
 2. Pelo menos um personagem convidado, ou os usuários aleatórios ativados.
-3. Um **Generation model** (modelo de geração) escolhido em **Settings**, no Noodle. Veja [Configurações do Noodle e transferência para os chats](noodle-settings.md).
+3. Uma **Generation connection** (conexão de geração) escolhida em **Settings**, no Noodle. Veja [Configurações do Noodle e transferência para os chats](noodle-settings.md).
 
 Se faltar alguma coisa, Noodle bloqueia a atualização e diz o que corrigir, por exemplo "Choose a generation connection for Noodle first." Dando certo, aparece "Noodle timeline refreshed."
 
@@ -122,8 +122,8 @@ Você pode atualizar à mão a qualquer momento. Noodle também pode se atualiza
 Em uma tela estreita, Noodle muda para um layout de celular.
 
 - O logotipo do Noodle fica no centro do cabeçalho da linha do tempo.
-- Toque no avatar da sua persona, no canto superior esquerdo, para abrir um painel em tela cheia com **Home**, **Profile**, **Settings** e **Post**, e a troca de persona embaixo.
-- Uma barra inferior compacta fica fixa nas telas de linha do tempo, perfil, configurações, busca e notificações. **Home** volta para a linha do tempo e rola até o topo. **Search** (busca) abre a busca de contas e **Who to follow**. **Notifications** abre as notificações.
+- Toque no botão de menu, no canto superior esquerdo, ou no avatar da sua persona, na barra inferior, para abrir um painel em tela cheia com **Home**, **Profile**, **Settings** e **Post**, e a troca de persona embaixo.
+- Uma barra inferior compacta fica fixa nas telas de linha do tempo, perfil, configurações, busca e notificações. **Home** volta para a linha do tempo e rola até o topo. **Search** (busca) encontra publicações e contas e mostra **Who to follow**. **Notifications** e **Profile** abrem essas páginas.
 - As telas Profile, Settings, Search e Notifications têm, cada uma, uma seta de voltar para a linha do tempo.
 
 ## Guias relacionados

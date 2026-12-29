@@ -1135,3 +1135,277 @@ These are translation choices, not a new native-reader review.
 - `roleplay/commands.md`: a *mask* is **маска**, the *phrase* it shows is **фраза**, and the *truth* behind it is **правда**. **Masks**, **Masked phrases**, **Hidden**, **Spoiler**, **Truth** and **Who else knows the truth** have no value in the UI pack yet.
 
 These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0 (2026-12-29)
+
+Terms chosen for the interface texts that had no translation yet:
+
+- Agent thoughts = Рассуждения агентов (call = вызов, pass = проход)
+- Change speaker = Сменить говорящего
+- Speak as = Говорить за
+- Backfill Trackers = Дозаполнить трекеры
+- Text a character = Написать персонажу; Story phone = Сюжетный телефон; All texts = Вся переписка
+- Attach and more = Прикрепить и другое; On the bar = На панели
+- Private notes (summaries) = Приватные заметки (your own message notes stay Личные заметки)
+- Re-summarize = Создать сводку заново; Keep as is = Оставить как есть; Messages changed = Сообщения изменились
+- Previous summaries = Прошлые сводки; Older Summaries = Старые сводки; Read behind = Отставание чтения; Timeframe = Время действия
+- Masks = Маски; Masked phrases = Замаскированные фразы; Truth = Правда; Spoiler = Спойлер
+- Pending influences = Ожидающие влияния
+- Out of character = Вне роли; Part of the story = Часть истории
+- Source mode = Режим исходного кода; built-in version = встроенная версия
+- Engine in This App = Marinara Engine в этом приложении; Switch Engine = Сменить устройство
+- Background Requests = Фоновые запросы; Marinara notices = Уведомления Marinara
+- Custom Script Tools = Инструменты со скриптами; Run custom script tools = Запускать скрипты собственных инструментов
+- Floating Windows = Плавающие окна; Float {{panel}} = Сделать плавающей панель "{{panel}}"
+- Shared time = Общее время; Follows / Leads / Together = Следует / Ведет / Вместе; Redraft = Перепланировать; Out of date = Устарело
+- Voice script & takes = Текст озвучки и дубли; New take = Новый дубль; emotion cues = пометки эмоций
+- New subfolder = Новая вложенная папка; Top level = Верхний уровень; No folder = Без папки
+- Character fields / Persona fields = Поля персонажа / Поля персоны; RPG pools = Запасы RPG; Status bars = Полосы состояния
+- Bad end = Плохой край; Ranges = Диапазоны; Tracking note = Заметка для отслеживания
+- Image appearance = Внешность для изображений; Negative tags = Негативные теги
+- GM voice = Голос ведущего; Use global narrator = Глобальный голос рассказчика
+- Icon packs = Наборы значков; App icon = Значок приложения
+- Player Setup = Настройка игрока; Card details = Сведения о карточке; Personality & story = Характер и история
+- Introduction to AI roleplay = Введение в ролевые игры с ИИ; Terms of use = Условия использования
+- Compatible JSON = Совместимый JSON; Compatible PNG Card = Совместимая PNG-карточка; Marinara Native stays
+- Get reply now = Получить ответ сейчас; Guided re-roll = Перебросить с указанием
+- Office Mari = Офисная Mari; Classic Mari = Классическая Mari
+
+Places that a native reader should look at first:
+
+- editor.keywords.*: these are hidden search words, so I wrote lists of Russian words people might type. Endings matter: a search for one word form may not find another.
+- ui.presets.sectionstab.recentHistory: kept as "Recent History", because its partner "Chat History" is English in the code and an existing Russian text already says Recent History.
+- schedule.links.kind.follows / leads (Следует / Ведет): very short labels; check that they are clear next to a character's name.
+- multiplayer.guest.fightHeighten, fightChannel, fightCut, fightLift: short combat buttons, translated from the key and neighbouring texts without seeing the screen.
+- combat.preference narrated: kept as "Narrated" to match the existing label.
+- settings.appearance.appIcon.marinara: "Маринара" as the name of a sauce, next to Песто and Карбонара. Change it to "Marinara" if the product is meant.
+- chat.presence.storyTime.roundsOrHeard: depends on what {{heard}} contains.
+- ui.game.worldview.newsAgo_few / _many: {{days}} comes from the ruleset with one plural form, so the word after 2 or 5 cannot be right in every case.
+- ui.panels.functionssection.failedFunctions / importedFunctions: few and many say "функции" to match the present forms and section title, while newer texts call the same thing "инструменты".
+- mari.needsYou.then.delete_few / _many: I used the real Russian button names (Удалить, Вернуть их). The present one / other forms still show English names.
+- ui.modals.whatsnewmodal.release254.*: the character, chat, place and outfit names (Night Shift, The Lantern Ball, Midnight masquerade, Bellwater Bridge) stay in English. I assumed the pictures show them in English.
+- ui.modals.whatsnewmodal.release254.paragraphs.settings: the English says to type "sidebar". I wrote "боковой", because that word is inside the Russian setting name. I did not test the search.
+- Texts mentioning "Docked", "Floating", "Bubbles", "Compact", "Expanded", "None", "Glued Side Panel", "Active & Hovered", "Classic Dialogue Box" and "History Above Dialogue Box" quote them in English, because the app shows those options in English.
+- Reading once more: I re-read missing-01 to 07 and all changed files, except the last few keys of changed-05 and all of changed-06, which were cut off on screen. For missing-08 to 11 (except part of 08) and the plural files I relied on automatic checks for button names, equal English texts and style.
+- Older Russian mistakes, not changed: chat.settings.makeVersion.weather.clear is "Очистить" (should be "Ясно"); ui.agents.agenteditor.trackerDataMode.pick is "Пипетка" (should be "Выбрать"); mari.needsYou.then.install, file, held, delete_one and delete_other name buttons in English although the buttons are Russian.
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, second round (2026-12-29)
+
+Buttons, messages and option names that were written in the code until now, and older translations that still used an English or a former name for them. Where this list differs from an earlier section, this list counts.
+
+Chosen terms:
+
+- Pre-Generation / Parallel / Post-Processing = Перед генерацией / Параллельно / Постобработка
+- Trigger Cadence = Интервал запуска
+- Latest Stable = Последняя стабильная (Staging/UAT stays)
+- Chat History / Recent History / Chat Summary = История чата / Недавняя история / Сводка чата
+- Memory Recall (marker and section) = Извлечение воспоминаний
+- Character Info / Agent Data / Recalled Scenes = Сведения о персонаже / Данные агентов / Вспомненные сцены
+- Lorebook Marker (All / Before / After) = Маркер лорбука (все / до / после)
+- Docked / Floating (thoughts) = Закрепленные / Плавающие
+- Linear / Bubbles (conversation layout) = Строки / Пузыри
+- Tracker size Compact / Standard / Expanded = Компактный / Стандартный / Расширенный
+- None / Glued Side Panel (avatars) = Нет / Приклеенная боковая панель
+- Active & Hovered = Активный и под курсором
+- Classic Dialogue Box = Классическое диалоговое окно
+- History Above Dialogue Box = История над диалоговым окном
+- Custom Music (player and mode) = Своя музыка
+- AND Any / AND All / NOT All / NOT Any = И любой / И все / НЕ все / НЕ любой
+- Retry Failed Agents = Повторить агентов с ошибками
+- Discard scene / Keep scene = Отменить сцену / Оставить сцену
+- Backfill = дозаполнение
+- Card colours: Accent / Display / Surface / Material / Glow = Акцент / Надписи / Поверхность / Материал / Свечение
+- Card stages Ambient / Haze / Plain / Spotlight = Рассеянная / Дымка / Простая / Прожектор
+- Card finishes Soft / Crisp / Vivid = Мягкая / Четкая / Яркая
+- Sprite editor Wand / Nudge / Gap / Clean = Палочка (Волшебная палочка in messages) / Сдвиг / Зазор / Очистка
+- Prompt override Custom active / Custom paused = Свой включен / Свой приостановлен
+- Direction (narration badge) = Ремарка
+- Special (combat action) = Прием
+- Natural moments (schedule) = Естественные поводы
+- Name / Dialogue / Box Color = Цвет имени / Цвет реплик / Цвет блока
+- Attributes / Pool = Атрибуты / Запас
+- Cross-Post = Пересылка в другой чат
+- Haptics = Тактильные устройства
+- Reputation Devoted ... Enemy = Преданность, Союз, Дружелюбие, Нейтралитет, Неприязнь, Враждебность, Вражда
+- Choice blocks = Блоки выбора
+- Agent Organizer = Организатор агентов (older labels unified to it)
+- Shuffle = Shuffle (two older labels "Случайный выбор" changed back, because every other text says Shuffle)
+- GM / Game Master = ведущий everywhere
+- Party (game) = Отряд (older help title "Группа" corrected)
+
+Places that a native reader should look at first:
+
+- mari.table.*: the forms are nominative for one, genitive singular for few, genitive plural for many and other, so they fit after a number. Shown alone as a label they may look odd.
+- ui.game.gamejournal.reputation*: nouns (Преданность ... Вражда) were chosen so they need no gender. Check them beside a character's name.
+- ui.game.gamecombatui.actionSpecial: "Прием" for Special is a choice.
+- game.narration.badge.direction: "Ремарка" (stage direction) for Direction is a choice.
+- ui.game.tacticalcombatui.range: "Дал." is an abbreviation of дальность for Rng. Check that it is understood.
+- ui.game.gamesetupwizard.difficulties.hard: "Высокая" agrees with сложность. "Сложная" would also work.
+- ui.ui.trackercardcolorcontrols.display and the stage and finish names: "Надписи", "Рассеянная", "Прожектор" and the others are free choices. Check them on the screen.
+- ui.lorebooks.lorebookentryrow.logicNotAny: "НЕ любой" follows the English logic, but it can be read as "not just any". "Ни один" would be clearer but breaks the pattern of the four labels.
+- ui.trackerPanel.charactertrackercard.portraitPlaceholder and ui.trackerPanel.personaportraitstage.portraitPlaceholder: "Заглушка портрета" is a little technical.
+- chat.notifications.sentYouAMessage, notifications.message.title, generation.sceneStarted, game.party.joined and game.party.left: names are placed so that no gender or case is needed, which is sometimes less lively than the English.
+- desktop.channel.* and settings.desktopChannel.*: the name "Последняя стабильная" is quoted inside sentences. Check that it reads well there.
+- game.combat.ruleset.preferenceIgnored and preferencePositions: Turn-Based and Narrated stay in English, as in the rest of the interface, while Tactical is "Тактический". The three names look mixed.
+- chat.advancedMemory.*: Advanced Memory Recall is "Расширенный поиск воспоминаний", the activity Advanced Recall is "Расширенное извлечение воспоминаний", Advanced Memory mostly stays in English, and one message says "Расширенная память". These older choices were left as they are, but one name would be better.
+- ui.chat.conversationview.typing, awayRepliesSoon and busyRepliesLater: singular or plural verb depends on the number of names, and {{name}} may hold several names.
+- About 80 older texts still have the letter ё, a few long dashes or «» quotes. They were left alone as a matter of style.
+- The four older forms like "(а)" for characters, not for the user, were left alone where they occur.
+
+These are translation choices, not a native-reader review.
+
+## ElevenLabs voice IDs (2026-12-29, #12042)
+
+- `media/tts-setup.md`: a *voice ID* is **идентификатор голоса** (**ID голоса** in the app's labels) and ElevenLabs' *Default voices* are **стандартные голоса**, with the English name once in brackets. **Add voice ID** (добавить ID голоса) follows the app's own label.
+- **My Voices** (мои голоса) and **Copy voice ID** (скопировать ID голоса) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
+- `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
+
+These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0, third round (2026-12-29)
+
+The FAQ on Home, renamed buttons and the ElevenLabs voice IDs. Chosen terms:
+
+- Model override = Переопределение модели
+- Image model override = Переопределение модели изображений
+- Game Master model (label in the failed-game window) = Модель ведущего
+- Built-in model (decisions) = Встроенная модель (решения)
+- Turn on fast mode? = Включить быстрый режим?
+- Voice settings (window opened from the Voice job) = Настройки: Голос (синтез речи)
+- Decision settings (window opened from the Decision job) = Настройки: Решения
+- Embedding model = Модель эмбеддингов
+- Top issue (FAQ category) = Частая проблема
+- Setup (FAQ category) = Установка
+- Basics (FAQ category) = Основы
+- placeholder (ComfyUI workflow) = заполнитель
+- false positive (antivirus) = ложное срабатывание
+- Git checkout = рабочая копия Git
+- updater = программа обновления
+- reverse proxy = обратный прокси
+- sampler settings = параметры сэмплирования
+- voice ID = ID голоса
+- regex placement = размещение
+- commits behind {{target}} = Отставание от {{target}}: N коммитов
+- holy / shadow (elements) = свет / тьма
+- world map source = Источник карты мира
+- finish M/G/C = отделка М/С/К (Материал, Свечение, Контраст)
+
+Places that a native reader should look at first:
+
+- ui.faq.pictureModes.default: the names Illustration, Comic Page, Colored Manga, B&W Manga, Background and Selfie stay in English, because they appear to come from the Illustrator package and not from the interface texts. Check on the screen.
+- ui.faq.audioCalls.input, .turnOn, .whisper: the labels of the Calls package (Audio input mode, Mic recording + Local Whisper, Audio/Video Calls, Call Audio Pipeline, Whisper Tiny/Base) stay in English, because the package shows them in English.
+- ui.faq.gameSetup.repair: the window title "Repair Game Setup JSON" stays in English because the server sends it; the button beside it is translated.
+- ui.lorebooks.expandeddrawer.secondaryKeysHelp: the existing option name "НЕ любой" (NOT Any) is ambiguous in Russian on its own; the help explains it, but a native speaker may want a clearer name for the option.
+- ui.ui.trackercardcolorcontrols.colorsSummary: М/С/К stands for Материал/Свечение/Контраст and may be hard to guess, like M/G/C in English.
+- navigation.sidebarHelp.presets and settings.agentImports.review.functionsSkipped: the tab is called "Функции" in Russian although the English is now "Tools"; other texts say "инструменты" for the same thing.
+- ui.faq.dataFolder.contents: "папка хранения файлов" follows the existing term; the folder on disk is simply called storage.
+- ui.faq.switchChats.newBranch: "до этого сообщения" is as open as the English "up to that message" about whether the message itself is copied.
+- ui.faq.categories.topIssue: "Частая проблема" also stands on entries that are plain questions, such as how to connect a model.
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, older texts read again and number forms (2026-12-29)
+
+About 1,450 older translations were compared with the present English, and about 80 messages with a number became whole sentences with real number forms. Where an older section names something differently, this one counts.
+
+One name per thing:
+
+- Tools (tab in Presets) = Инструменты (was Функции)
+- Built-in model = Встроенная модель (was Local Model, Локальная модель, Локальный отдельный процесс)
+- Decision model = Модель решений (was Отдельный процесс решений)
+- Decision provider = провайдер решений (was подключение решений)
+- Image model = Модель изображений (was Подключение для изображений)
+- Selfie / Video / Scene effects model = Модель селфи / Модель видео / Модель эффектов сцены (were Подключение для ...)
+- Audio model = Аудиомодель, Video generation model = Модель генерации видео (were Подключение для ...)
+- Generation model = Модель генерации, Captioning model = Модель описания изображений (were Подключение для ...)
+- Provider = Провайдер (was Подключение)
+- Service (field in the connection editor) = Сервис (was Провайдер)
+- Model ID = ID модели (was Модель)
+- Provider tests = Проверки провайдера (was Проверки подключения)
+- Embedding provider = Провайдер эмбеддингов (was Подключение для эмбеддингов)
+- Summary provider = Провайдер сводок (was a name with Подключение)
+- Music & Sound Effects account = Аккаунт музыки и звуковых эффектов (was a name with Подключение)
+- Marinara's own search = Собственный поиск Marinara (was Нет (встроенная локальная модель))
+- Compatible (export format) = Совместимый; Native stays Native
+- Image reading prompt = промпт распознавания изображений (one text said промпт чтения изображений)
+- Already the same everywhere, not changed: Model override = Переопределение модели, Game Master model = Модель ведущего, Embedding model = Модель эмбеддингов, Agent Organizer = Организатор агентов
+
+Messages with a number, and the last new texts:
+
+- Result messages: the participle agrees with the number: Удален 1 / Удалены 2 / Удалено 5; time spans stay neuter after 2 (Запланировано 2 дня)
+- Characters and agents as object: genitive after 2 to 4 (Удалить 2 персонажей?, Не удалось удалить 2 агентов), as in settings.agentImports.import.failed
+- Personas as object: treated as things (Удалить 2 персоны?), as in the existing "Удалить персоны"
+- seconds after a number = с (as settings.units.secondsShort)
+- regex (exported) = regex-скрипт (as in regex.bulk.* and the character regex section)
+- Tools = инструменты
+- Remove agents (library) = удалить, not убрать as in the old pieces, because the button and the question before it say Удалить
+- vision prompt = визуальный промпт (was промпт зрения)
+- extra call/turn = доп. вызов за ход, shortened because the line is cut off when it is too long
+- agent proposed N changes = "{{agent}} предлагает N изменений", present tense, so the agent needs no gender
+- expression sprite = спрайт выражений; full-body sprite = спрайт в полный рост
+- provider block = блок провайдера; unchanged line = неизмененная строка
+- Shuffle pool = набор Shuffle (as in chat.settings.connectionModel.shuffleDetail)
+- network connection (firewall text) = соединение, internet connection = подключение к интернету, so neither is mistaken for the Connections section
+- chooseDate = Выбрать дату (it is the name of the calendar button and of its window)
+
+Places that a native reader should look at first:
+
+- ui.chatSettings.connectionsection.whichAiProviderAndModelToUseForThis: names the options the app really shows ("Использовать основную", "Shuffle"), while the English sentence says 'Use default' and 'Random'.
+- connections.defaults.role.voice and connections.defaults.role.stt: keep the additions "(синтез речи)" and "(распознавание речи)", because the glossary uses them in the window name.
+- ui.chat.chatsettingsdrawer.selfieConnection: the label is "Модель селфи", while neighbouring texts speak of the "провайдер селфи". English mixes the two in the same way.
+- ui.chatSettings.functioncallingsection.*: still "функции", because English still says functions there.
+- ui.game.gamesetupsummary.* and ui.game.gamesetupshare.*: still "подключение", because English still says connection, although the wizard's field is now called "Модель".
+- roleplay.commands.sound.defaultConnection: "Подключение музыки и звуковых эффектов" here, but "Аккаунт" in connections.audioGeneration.connection. English differs in the same way.
+- generation.fallback.fallback and generation.fallback.reason.failed: English only says "your fallback"; the Russian keeps "резервное подключение". A native speaker may prefer another noun.
+- ui.connections.connectioneditor.connection: "провайдер" is inserted into the delete question in place of a name; check how the whole question reads.
+- game.combat.ruleset.event.moraleCheck.surprised: "Бой застает {{actor}} врасплох" avoids gender, but the name is not declined; the same goes for game.combat.ruleset.event.inside.
+- game.combat.ruleset.event.reason.* and game.combat.ruleset.event.dyingStable: still use masculine forms ("держал", "стабилизирован"). I left them because the meaning is right.
+- navigation.topbar.cardBrowser, navigation.back.toCardBrowser and ui.cardUpdate.reasonBrowser: three different Russian names for the card browser. Not changed; someone should pick one.
+- ui.chat.chatsettingsdrawer.youtubeModeUsesTheMusicDjAgentSYoutube: "провайдер YouTube" follows the English but sounds a little odd.
+- ui.agents.regexscripteditor.bbadwordB: put back to the Latin example \bbadword\b, because \b does not work with Cyrillic letters in JavaScript.
+- settings.agentImports.review.functionsSkipped_*: "bundled tool" is now "инструмент из этого импорта", because "встроенный" would sound like a tool built into the app.
+- ui.panels.characterspanel.deleteSelectedCharactersQuestion_few, failedToDeleteCharacters_few, ui.panels.agentspanel.failedToDeleteAgents_few, failedToRemoveAgents_few: right for 2 to 4 (двух персонажей), but for 22, 23, 24 strict grammar wants "22 персонажа". One form cannot serve both.
+- ui.panels.personaspanel.deleteSelectedPersonasQuestion_few, failedToDeletePersonas_few: "2 персоны" treats a persona as a thing; a strict reader may expect "2 персон".
+- ui.ui.spritegenerationmodal.sliceAgainHelp_one and ui.chat.conversationquicksetup.generatingSchedules_one: the singular (исходный лист, Создание расписания) would also show for 21 sheets or 21 characters. I kept it because such numbers are very unlikely here.
+- ui.connections.connectioneditor.parallelAgentJobs_one: has no number, which is safe only because the field allows 1 to 16.
+- ui.panels.agentspanel.removedAgents, failedToRemoveAgents: changed from Убрано to Удалено, so failedToRemoveAgents now reads the same as failedToDeleteAgents.
+- ui.chat.homeprofessormarichat.imagesResizedForVision: "визуальный промпт" is my choice for vision prompt; check that it is understood.
+- ui.panels.imagestyleprofileseditor.fragmentsCleaned: "Очищен фрагмент" keeps the old verb, but the fragments are probably removed, so "Убран" might be clearer.
+- ui.chat.summarieseditormodal.entryCount: says "записи" like the English entries, while other texts in the same window count "сводки".
+- regex.library.exportedRegexes: says regex-скрипт, while the tab in Presets is called "Регулярные выражения".
+- ui.chatSettings.connectionsection.whichAiProviderAndModelToUseForThis: now says "набор Shuffle", but older texts that were not in this list (ui.chat.quickconnectionswitcher.*, ui.chat.characterscheduleeditormodal.randomConnectionHint) still say "случайный набор".
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, numbers and forgotten English words (2026-12-29)
+
+About 200 messages with a number got a form for each number, and words that were still English in the middle of a translation were translated. Where an older section names something differently, this one counts.
+
+Names that were settled:
+
+- Shuffle pool: набор Shuffle (Shuffle itself stays English)
+- Decision model: модель решений; Default agent provider: провайдер агентов по умолчанию; Sound effects account: аккаунт звуковых эффектов
+- Main badge: Основная, as in connections.defaults.role.main
+- Archetypes: Blade Клинок, Channeler Проводник, Guard Страж, Herald Глашатай, Hexer Чернокнижник, Marksman Стрелок, Mender Целитель, Scout Разведчик
+- Stats and short forms: Сила/Сил, Магия/Маг, Ловкость/Лов (Skill), Скорость/Скр, Удача/Удч, Защита/Защ, Сопротивление/Сопр
+- Stamina: Выносливость, short form ST: ВЫН; HP and MP stay
+- Temperaments use the same words as game.combat.ai.adjective.*
+- Pure tree: чистое дерево, beside the existing основное дерево
+- Overworld as a game style: Карта мира, as in game.overworld.region; game.style.label: Режим игры
+- Token numbers that can be compact (8.2k, 131K) use a wording that does not depend on the number, for example Токены: {{used}} / {{limit}}
+- The _other form, used only for fractions, is mostly a formula such as Удалено агентов: {{count}}
+
+Places that a native reader should look at first:
+
+- game.combat.marinara.card.statName.skill and stat.skill: Ловкость is freer than the English Skill; it avoids a clash with навык, which the same sheet uses for skills
+- game.combat.marinara.archetype.hexer, herald, channeler (and multiplayer.guest.build*): Чернокнижник, Глашатай and Проводник are my choice of game words; Проводник can also be read as a guide
+- game.combat.marinara.sheet2.st and cost.stamina: ВЫН stands in Cyrillic beside HP and MP
+- game.combat.marinara.sheet2.secondaryTree: the English is 'from {{temperament}}'; I wrote 'характер: {{temperament}}' because a preposition would need another case
+- game.style.overworld.title: Карта мира as the name of a game style beside VN; Turn-Based and Narrated stay English beside Тактический, as the glossary says
+- ui.chat.homeprofessormarichat.attachChatHistoryLastLabel_one: 'конец чата' instead of 'last message', for the same reason
+- chat.activeContext.budget.usedBeforeLocationCap: 'лимит места' for location cap is the old wording that I kept; место can also be read as space
+- game.combat.marinara.sheet2.temperament.coordinated, protective, supportive: Слаженный, Защищающий, Поддерживающий follow the existing AI adjectives, but sound a little stiff as a person's character
+
+These are translation choices, not a native-reader review.

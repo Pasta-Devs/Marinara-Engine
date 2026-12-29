@@ -1038,3 +1038,274 @@ These are translation choices, not a new native-reader review.
 - `roleplay/commands.md`: a *mask* is **マスク**, the *phrase* it shows is **見せる言葉**, and the *truth* behind it is **真実**. **Masks**, **Masked phrases**, **Hidden**, **Spoiler**, **Truth** and **Who else knows the truth** have no value in the UI pack yet.
 
 These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0 (2026-12-29)
+
+Terms chosen for the interface texts that had no translation yet:
+
+- Player Setup = プレイヤー設定
+- Server & Updates = サーバーとアップデート
+- Data (tab) = データ
+- Backup & Restore = バックアップと復元
+- Image/Video prompt templates = 画像/動画プロンプトのテンプレート
+- Debug & Support = デバッグとサポート
+- Reduce motion and effects = 動きとエフェクトを減らす
+- Marinara's host device = Marinaraを実行している端末
+- Professor Mari presets = Professor Mariのプリセット
+- Classic Mari = クラシックMari
+- Golden Chad Mari = ゴールデン・チャドMari
+- After-Party Mari = パーティー明けのMari
+- Party Mari = パーティーMari
+- Feral Raccoon Mari = 野生のアライグマMari
+- Safari Mari = サファリMari
+- Office Mari = オフィスMari
+- Backfill = 遡及処理
+- Scene Summary = シーンの要約
+- Masks = マスク
+- Change speaker = 発言者を変更
+- Agent thoughts = エージェントの思考
+- reasoning = 推論
+- Jobs = 用途
+- Basics = 基本
+- Card details = カードの詳細
+- Greetings & dialogue = 挨拶と会話
+- Personality & story = 性格と物語
+- Prompts & scripts = プロンプトとスクリプト
+- Game stats = ゲームのステータス
+- Model override = モデルの上書き
+- Private chat / private text = 個別チャット / 個別メッセージ
+- Text (to a character) = メッセージ
+- Guide reply = 返信を方向づける
+- critical success / critical failure = 大成功 / 大失敗
+- recovery check = 回復判定
+- Influence (linked chat) = 影響
+- Story phone = 物語のスマホ
+- Shared time = 一緒の時間
+- Follows / Leads / Together = 合わせる / 合わせてもらう / 互いに合わせる
+- Out of date = 古い状態
+- Redraft = 作り直す
+- Icon pack = アイコンパック
+- Party minigames = パーティーのミニゲーム
+- Shared scene = 共有シーン
+- Offer (gear) = 差し出す
+- Terms of use = 利用規約
+- Background Requests = バックグラウンドのリクエスト
+- Custom Script Tools = カスタムスクリプトツール
+- Engine in This App = このアプリのEngine
+- Source mode = ソースモード
+- Beetroot / Carbonara / Midnight / Pesto / Squid Ink = ビーツ / カルボナーラ / ミッドナイト / ジェノベーゼ / イカスミ
+- Private notes = 非公開メモ
+- Re-summarize = 要約し直す
+- Voice script & takes = 音声の台本とテイク
+- Take = テイク
+- Compatible JSON = 互換JSON
+- Marinara Native = Marinaraネイティブ
+- Image appearance (NPC) = 画像での外見
+- Import / Export = インポート/エクスポート
+- Top level (folders) = 最上位
+- Recent History (marker) = 最近の履歴
+- Tracking note = 記録用のメモ
+- Negative tags = ネガティブタグ
+- background cleanup (sprites) = 背景除去
+- Report a problem = 問題を報告
+- Float (window) = フローティング表示
+
+Places that a native reader should look at first:
+
+- Backfill texts (遡及処理): correct but stiff; a native speaker may prefer another word.
+- Player Setup (プレイヤー設定): can also be read as 'player settings'.
+- mari.appearancePacks.raccoon.description: playful line, needs a native ear.
+- Combat label 'Narrated' is still English in the existing interface, so new texts follow it.
+- onboarding.agents.phoneBody: names the button as エージェントをダウンロード because the present button still has that old name, while the window title is エージェント整理. The button text was not in the changed list and should be updated.
+- ui.presets.sectionstab.recentHistory: now 最近の履歴, but the existing recentHistoryWarning.duplicate still says 「Recent History」.
+- desktop.channel.builtInDetail and desktop.channel.noSourceMode: existing texts, not in the changed list, still point to 設定 > 詳細設定 > アップデート (old name).
+- chat.help.actions.branch*: existing texts mix ブランチ and 分岐.
+- navigation.sidebarHelp.agents: existing text uses an old name.
+- Knowledge Retrieval: appears both as 知識の検索 and in English in the existing interface.
+- multiplayer.persona.disclosureGame: 'Classic choices' was guessed as クラシックの選択内容.
+- multiplayer.guest.fight* short labels (向こう側 / 手前側 / 輪の形 / 除外 / 効果を強める相手 / 持ち上げる高さ, and {{name}}を放つ for Channel while the existing combat text uses 操る): written from very short English, should be seen on the combat screen.
+- ui.personas.personastatstab.direction: 'Bad end' = 悪い側, check in place.
+- 2.5.4 release notes: scene and chat names are translated (ベルウォーター橋, 夜勤, 最後の発車, ランタン舞踏会) while the screenshots beside them show the English names.
+- Korean and Japanese differ here on purpose: the Korean release notes keep those names in English.
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, second round (2026-12-29)
+
+Buttons, messages and option names that were written in the code until now, and older translations that still used an English or a former name for them. Where this list differs from an earlier section, this list counts.
+
+Chosen terms:
+
+- Trigger Cadence = 起動の頻度
+- encounter = 遭遇
+- session conclusion = 締めくくり
+- plot arcs = プロットの流れ
+- segment = 区切り
+- Skill Check = スキル判定
+- Cross-Post = クロスポスト
+- Talkativeness Rare / Quiet / Balanced / Social / Very frequent = まれ / 控えめ / バランス / 社交的 / とても頻繁
+- Chess / Poker / 8-Ball Pool / Tic-Tac-Toe / Rock-Paper-Scissors = チェス / ポーカー / エイトボール / 三目並べ / じゃんけん (Last Card stays)
+- Image Appearance Override = 画像での外見の上書き
+- Latest Stable = 最新の安定版
+- Glued Side Panel = 一体型サイドパネル
+- History Above Dialogue Box = ダイアログボックスの上に履歴
+- Active & Hovered = アクティブとホバー中
+- Docked / Floating = ドッキング / フローティング
+- Compact / Standard / Expanded = コンパクト / 標準 / 拡大
+- Bubbles / Linear = 吹き出し / 直線的な行
+- AND All / AND Any / NOT All / NOT Any = AND すべて / AND いずれか / NOT すべて / NOT いずれか
+- Chat Summary (marker) = チャットの要約
+- Recent History = 最近の履歴
+- Popular NSFW = 人気のNSFW
+- Lore + AI / Strict lore = ロアブック + AI / ロアブックに忠実
+- Surface / Material / Glow = 面 / 質感 / 光彩
+- Wand / Erase / Clean = ワンド / 消去 / 除去
+- Allied / Devoted / Enemy / Friendly / Hostile / Neutral / Unfriendly = 同盟 / 心酔 / 敵 / 友好的 / 敵対的 / 中立 / 非友好的
+- Agent Organizer = エージェント整理
+- Built-in model = 内蔵モデル
+- built-in decision model = 内蔵の判断モデル
+- Keep scene / Discard scene = シーンを残す / シーンを破棄
+
+Places that a native reader should look at first:
+
+- ui.chat.conversationcommands.* (games): the game names are now Japanese, while the downloaded games' own setup windows stay English
+- Result-type label for the character tracker is キャラクタートラッカー, while the agent's name stays Character Tracker in English
+- characterscheduleeditormodal Quiet = 控えめ, while the card editor's talkativeness slider says 無口
+- ui.ui.trackercardcolorcontrols.*: 面 / 質感 / 光彩 / かすみ need to be seen on the screen, because they name visual effects
+- ui.game.gamecombatui.log.*: the combat log uses the plain past form (〜した。), as Japanese games do, not です/ます like the rest
+- ui.chat.chatsettingsdrawer.localSidecar: translated as 内蔵モデル(Gemma), because the sibling text says Built-in model; the English still says Local sidecar
+- Backfill = 遡及処理 (the existing term) sounds stiff
+- Genre tones: Campy = わざとらしく大げさ and Gritty = ハードで生々しい are descriptions, there is no fixed Japanese word
+- ui.agents.agenteditor.knowledgeRetrieval: changed to the English agent name so that it matches the agent list
+- Cross-Post description (共通の別のチャットに転送): check that this is what the command does
+- connections.device.*: many older texts say 内蔵のローカルモデル, while the labels now say 内蔵モデル
+- ui.game.gamesurfacecomponent.openLocalAiModel: names the window by its new title 内蔵モデル, although the English still says Local AI Model
+- ui.chat.chatmessage.hiddenFrom and hiddenFromSelectedCharacters: use から隠す like the present neighbours; as a state, に非表示 would be more exact for all of them
+
+These are translation choices, not a native-reader review.
+
+## ElevenLabs voice IDs (2026-12-29, #12042)
+
+- `media/tts-setup.md`: a *voice ID* is **声のID** and ElevenLabs' *Default voices* are **デフォルトの声**, with the English name once in brackets. **Add voice ID**(声のIDを追加) follows the app's own label.
+- **My Voices**(自分の声) and **Copy voice ID**(声のIDをコピー) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
+- `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
+
+These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0, third round (2026-12-29)
+
+The FAQ on Home, renamed buttons and the ElevenLabs voice IDs. Chosen terms:
+
+- Model override = モデルの上書き (label and every mention; the label ui.agents.agenteditor.connectionOverride still said 接続の上書き)
+- Image model override = 画像モデルの上書き
+- Game Master model = ゲームマスターのモデル
+- Embedding model = 埋め込みモデル
+- ElevenLabs voice ID = ElevenLabsの声のID
+- Voice settings (Jobs tab) = 音声合成(Text to Speech)の設定 (built from the job's label on screen)
+- Decision settings (Jobs tab) = Decisionの設定 (same reason)
+- Top issue (FAQ category) = よくある問題
+- Setup (FAQ category) = セットアップ
+- Game Mode (FAQ category) = Game Mode (stays English, as in the rest of the interface)
+- World map source = ワールドマップの作成元
+- fire / ice / lightning / poison / holy / shadow = 炎 / 氷 / 雷 / 毒 / 聖 / 闇
+- None (wrap format) = なし
+- antivirus = ウイルス対策ソフト
+- false positive = 誤検知
+- private window = プライベートウィンドウ
+- instruct and context templates = インストラクトとコンテキストのテンプレート
+- message box = メッセージ入力欄
+- fast mode = 高速モード
+
+Places that a native reader should look at first:
+
+- connections.defaults.role.decision: the job row is still the English word 'Decision' in Japanese, while other texts say 判断. The texts that point there quote 'Decision' as shown on screen.
+- connections.defaults.role.voice: the long label 音声合成(Text to Speech) makes the FAQ paths heavy (ui.faq.audioCalls.voice, ui.faq.voices.autoPlay, tts.errors.timeout). A shorter label would read better.
+- ui.panels.functionssection.functions: the English tab is now 'Tools', the Japanese tab still says 関数. The texts follow the tab, so functionsSkipped also says 関数.
+- ui.game.gamesurfacecomponent.elements.shadow: 闇 (darkness) is the usual game word, not the literal 影.
+- ui.game.gamesurfacecomponent.elements.holy: 聖 should be seen in '{{element}} strike'.
+- ui.chat.chatsettingsdrawer.illustratorMakesDescription: three choices in one sentence; check that it reads naturally.
+- ui.characters.schedulemanager.removeSchedulesConfirm_*: the English 'that uses them' is unclear; translated as chats that use the schedules.
+- ui.faq.gameSetup.repair, ui.faq.audioCalls.turnOn, ui.faq.audioCalls.input, ui.faq.pictureModes.default: names stay in English because the app shows them in English.
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, older texts read again and number forms (2026-12-29)
+
+About 1,450 older translations were compared with the present English, and about 80 messages with a number became whole sentences with real number forms. Where an older section names something differently, this one counts.
+
+One name per thing:
+
+- Tools (Presets tab) = ツール (was 関数)
+- Built-in model = 内蔵モデル (was also 内蔵のローカルモデル, 内蔵ローカルモデル)
+- Voice (job) = 音声 (was 音声合成(Text to Speech)); Voice settings = 音声の設定
+- Dictation = 音声入力 (was 音声入力(Speech to Text), 文字起こし)
+- Decision (job) = 判断 (was Decision); Decision settings = 判断の設定
+- Image reading = 画像の読み取り (was also 画像認識)
+- Scene effects = シーンの演出 (was also シーンエフェクト, シーン効果)
+- account = アカウント, provider = プロバイダー (was 接続)
+- Music & Sound Effects account = 音楽と効果音のアカウント (was a 接続)
+- Image / Video / Selfie / Captioning / Generation model = 画像モデル / 動画モデル / 自撮りモデル / キャプション生成モデル / 生成モデル (was …接続)
+- Provider tests = プロバイダーのテスト (was 接続テスト)
+- Marinara's own search = Marinara独自の検索
+- critical failure = 大失敗 (was also 致命的失敗)
+- Impersonate = なりきり (was also なりすまし)
+- Classic (Professor Mari's runtime) = クラシック (was also Classic)
+- State Editor = 状態エディター, as the window's title (was also State Editor)
+- Mode names in labels = Conversation, Roleplay, Game / Gameモード (was also 会話, ロールプレイ, ゲームモード)
+- Already the same everywhere: Decision model = 判断モデル, Model override = モデルの上書き, Game Master model = ゲームマスターのモデル, Embedding model = 埋め込みモデル, Agent Organizer = エージェント整理
+
+Messages with a number, and the last new texts:
+
+- Counters: 個 for files, folders, agents, sprites, presets, personas, tools and parameters; 件 for entries, chats, regexes, backgrounds, vectors, clips and notes; 冊 for lorebooks; 人 for characters; 台 for haptic devices; 枚 for images
+- Files in the game asset browser: 個 instead of the old 件, because the window titles there already say {{count}}個のファイル
+- Haptic device = デバイス (the old piece said 端末, the rest of that panel says デバイス)
+- agents 'removed' = 削除, because the button and the confirmation in the same place say エージェントを削除 (the old toast said 取り外しました)
+- folders excluded = 除外中 (a state, the old text said 除外しました)
+- agent jobs = エージェントのジョブを同時に{{count}}個まで, so that it also reads right for 1
+- entries in the summaries editor = {{count}}件の要約
+- ~N tokens = 約Nトークン, as in the current texts
+- Tools = ツール (the present name of the tab)
+- field = 欄
+
+Places that a native reader should look at first:
+
+- game.overworld.show, game.style.overworld.title, ui.game.makeworld.intro: three words for Overworld (Overworld, ワールドマップ, オーバーワールド), and ワールドマップ is also World map. Left
+- ui.chat.chatsettingsdrawer.youtubeModeUsesTheMusicDjAgentSYoutube: 'YouTube provider' sounds odd, follows English
+- omnibar.settings.aside.connection.label: 'Answer with' = 回答に使うモデル is a guess from the context
+- ui.game.gamesetupwizard.sceneEffectsConnection: シーンの演出モデル, a native speaker may prefer another form
+- ui.chat.endscenebar.thisWillCreateANewRoleplayChatFromThe, ui.chat.summarypopover.offForThisRoleplayChat: running text still says ロールプレイ for roleplay chats while the labels say Roleplay. I changed only labels and the texts beside them
+- ui.faq.pictureModes.default: the picture mode names stay English because I couldn't see how the Illustrator package shows them
+- ui.modals.whatsnewmodal.* for 2.5.x: some of these keys no longer exist in English and can't be edited; they still name old labels
+- All *_one keys: Japanese has only the category 'other', so the app always shows the _other form, also for 1. The _one texts are written, but should never be seen.
+- ui.connections.connectioneditor.parallelAgentJobs_other: says 同時に…個まで (up to N at the same time), a little more than 'N agent jobs', because it also has to stand for 'One agent job at a time'.
+- ui.panels.extensionsettings.extensionsSavedAsDrafts: 無効な下書き follows the neighbouring texts, but 無効な can also be read as 'invalid'. If it is changed, the three older texts there should change too.
+- ui.panels.ttsconfigcard.pauseBetweenDialogues: セリフ間の間 repeats 間, kept because the older label for the same slider says the same.
+- ui.chat.chatsettingsdrawer.extraCallsPerTurn and agentInstructionTokens: written with a colon (追加の呼び出し: 約3回/ターン), stand on one line that is cut off on narrow screens; look at them on a phone.
+- ui.panels.agentspanel.failedToDeleteAgents and failedToRemoveAgents are now the same text.
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, numbers and forgotten English words (2026-12-29)
+
+About 200 messages with a number got a form for each number, and words that were still English in the middle of a translation were translated. Where an older section names something differently, this one counts.
+
+Names that were settled:
+
+- Shuffle シャッフル, Shuffle pool シャッフルプール; Decision model 判断モデル; account アカウント; provider プロバイダー
+- Archetypes: Blade 剣士, Channeler 元素使い, Guard 守護者, Herald 伝令官, Hexer 呪術師, Marksman 射手, Mender 癒し手, Scout 斥候
+- Stats, same word for the long and the short form: 筋力, 魔法, 技量, 速さ, 防御, 耐性, 運; Stamina スタミナ (ST stays); Pure 専修
+- Narrated ナレーション, Overworld (game style) オーバーワールド, Omnibar 検索バー, Lorebook Writer ロアブックへの書き込み, Lorebook Assistant ロアブックアシスタント, Inventory Tracker (labels) インベントリートラッカー, Date 日付
+- Counters: 個 for agents, ranges and dice, 件 for messages and entries, 冊 for lorebooks, 人 for characters, 枚 for images and cards, 体 for combat targets and opponents
+- The _other form is what the app also shows for 1, so 'all N' is written as すべての…({{count}}個), which reads right for 1 too
+
+Places that a native reader should look at first:
+
+- game.combat.marinara.archetype.*: the class names in the engine data (Blade, Guard and so on) stay English and stand beside the Japanese tree names
+- game.combat.marinara.card.statName.magic: 魔法 and not 魔力, because ui.game.gamecombatui.mp already calls MP 魔力
+- game.combat.marinara.sheet.pure, sheet2.pureTree: 専修 for Pure is my choice; 伝令官 for Herald may sound stiff
+- game.combat.preference.narrated: ナレーション is also the ordinary word for the narration in Game
+- game.style.overworld.title: オーバーワールド here, but game.overworld.region and game.overworld.show say ワールドマップ
+- game.ruleset.rules.highestCritical: クリティカル成功 like the texts around it, although the glossary says 大成功
+- game.combat.ruleset.target.promptRepeat_other: for exactly 1 target the hint about choosing the same target again is pointless, but the app shows this form for 1
+
+These are translation choices, not a native-reader review.

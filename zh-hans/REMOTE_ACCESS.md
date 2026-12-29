@@ -1,6 +1,6 @@
 # 远程访问：登录与 IP 允许列表
 
-本指南介绍怎样从另一台设备访问 Marinara Engine，比如手机或笔记本电脑，以及怎样阻止陌生人访问。主要办法是登录。此外还会讲到 IP 允许列表、登录代理、HTTPS、Admin Access 以及“保存被拦截”的 CSRF 提示。这里大多数设置都写在服务器的 `.env` 文件里。登录也可以在应用中设置。
+本指南介绍怎样从另一台设备访问 Marinara Engine，比如手机或笔记本电脑，以及怎样阻止陌生人访问。主要办法是登录。此外还会讲到 IP 允许列表、登录代理、HTTPS、Admin access 以及“保存被拦截”的 CSRF 提示。这里大多数设置都写在服务器的 `.env` 文件里。登录也可以在应用中设置。
 
 先明确几个贯穿全文的说法：
 
@@ -60,7 +60,7 @@ Docker 中的 **Access**(访问) 不会显示地址，因为 Marinara 无法看�
 
 > **注意：** Docker 安装不适用这个办法。Tailscale 流量要经过 Docker 网关才能到达容器，所以 Marinara 看不出它来自 Tailscale。先设置登录（[方案 1](#option-1-login-recommended)），再把端口发布到 `127.0.0.1` 之外。
 
-从远程设备执行备份、导入、更新和其他有风险的操作时，仍然需要管理员密钥。见 [Admin Access 与高权限操作](#admin-access-and-privileged-actions)。
+从远程设备执行备份、导入、更新和其他有风险的操作时，仍然需要管理员密钥。见 [Admin access 与高权限操作](#admin-access-and-privileged-actions)。
 
 ## Marinara 默认会拦截什么
 
@@ -70,7 +70,7 @@ Docker 中的 **Access**(访问) 不会显示地址，因为 Marinara 无法看�
 2. 你 tailnet 里的 Tailscale 设备。Tailscale 是一款私有网络工具，地址落在 `100.64.0.0/10` 段。
 3. 同一台主机上的 Docker 客户端。Marinara 认得容器自身的网络，以及容器里检测到的具体默认网关，因此 Docker Desktop 和自定义地址池也都能覆盖，但仅在尚未设置登录、`IP_ALLOWLIST` 或 `TRUSTED_AUTH_PROXY` 时才会这样处理。设置 `BYPASS_AUTH_DOCKER=true` 后，它还会信任整个 `172.16.0.0/12` 桥接网段，即使已设置登录也一样；见[访问控制](CONFIGURATION.md#access-control)。
 
-其余一律拦截，包括连着同一个 Wi-Fi 的手机和公网客户端，直到你设置登录为止。被拦截的设备在浏览器里打开 Marinara 会看到一个深色的设置页面，标题写着 **This Marinara Engine install needs a login before remote devices can connect.**，页面上有一个填写服务器日志里一次性设置码的表单，这样你就能在那台设备上设置登录。
+其余一律拦截，包括连着同一个 Wi-Fi 的手机和公网客户端，直到你设置登录为止。被拦截的设备在浏览器里打开 Marinara 会看到一个设置页面，标题写着 **This Marinara Engine install needs a login before remote devices can connect.**，页面上有一个填写服务器日志里一次性设置码的表单，这样你就能在那台设备上设置登录。
 
 如果什么都不做、也从不设密码，Marinara 就一直只对上面三类来源开放。这是最安全的默认状态。
 
@@ -118,7 +118,7 @@ HOST=0.0.0.0
 登录就是每台远程设备都要输入的一个用户名和密码。有三种设置方式：
 
 - **在 Settings 里设置。**在已经登录的浏览器里，或者在运行 Marinara 的那台电脑上（打开 `http://localhost:7860`），到 **Settings → Advanced → Access**(设置 → 高级 → 访问)。在 **Remote login** 下设置用户名和密码。还没有登录时，Marinara 拦下的设备，比如 Docker 主机上的浏览器，可以在同一个地方输入服务器日志里的设置码。
-- **用设置码，在任意设备上。**在没有设置登录、且服务器监听范围超出环回地址时，服务器会在日志里打印一个一次性设置码。日志行以 `[login] One-time setup code:` 开头。在运行 Marinara 的终端里找它。在 Docker 里，运行 `docker logs <container> 2>&1 | grep "setup code"`。只要还没有设置登录，日志里的拒绝警告就会重复这个设置码。然后在任意设备上打开 Marinara。拦下该设备的页面有一个表单，填设置码、用户名和密码。设置码形如 `XXXX-XXXX-XXXX-XXXX`，大小写、空格和短横线都不影响。每个设置码只能用一次；重启或重置后会打印一个新的。在 Docker 里，这个页面还会显示怎样在数据文件夹（`/app/data/.env`）里的 `.env` 文件中，或 compose 文件的 `environment:` 列表中设置登录（然后运行 `docker compose up -d`）。主机上没有浏览器的 Docker 和 NAS 安装适合这样用。Marinara 会在屏幕底部以卡片形式，向本机访客和已登录的会话显示一条缺少登录的横幅。
+- **用设置码，在任意设备上。**在没有设置登录、且服务器监听范围超出环回地址时，服务器会在日志里打印一个一次性设置码。日志行以 `[login] One-time setup code:` 开头。在运行 Marinara 的终端里找它。在 Docker 里，运行 `docker logs <container> 2>&1 | grep "setup code"`。只要还没有设置登录，日志里的拒绝警告就会重复这个设置码。然后在任意设备上打开 Marinara。拦下该设备的页面有一个表单，填设置码、用户名和密码。设置码形如 `XXXX-XXXX-XXXX-XXXX`，大小写、空格和短横线都不影响。每个设置码只能用一次；重启或重置后会打印一个新的。在 Docker 里，这个页面还会显示怎样在数据文件夹（`/app/data/.env`）里的 `.env` 文件中，或 compose 文件的 `environment:` 列表中设置登录（然后运行 `docker compose up -d`）。主机上没有浏览器的 Docker 和 NAS 安装适合这样用。Marinara 拒绝某台设备时，运行 Marinara 的电脑和已登录的浏览器里，应用顶部会显示横幅 **A device tried to connect**(有设备尝试连接)。
 - **在 `.env` 里设置。**加两行：
 
 ```env
@@ -140,13 +140,13 @@ openssl rand -base64 24
 2. 在登录页输入你的用户名和密码。
 3. 应用应该正常加载。浏览器最多会保持登录一年，直到你退出登录。脚本和 API 客户端每次请求都要带上用户名和密码（Basic Auth）。
 
-不输密码也能在另一台设备上登录，用配对码。在已登录的设备上，打开 **Settings → Advanced → Access**，选择 **Add a device**。然后在新设备的登录页输入这个码。每个码只能用一次，有效几分钟。如果配对码已过期，页面会显示提示。重新生成一个就行。在 **Signed-in devices** 下，可以看到每台设备的登录方式和首次登录的日期。可以让任何设备退出登录，包括你正在用的这台。也可以修改或移除密码。这时 Marinara 会要求输入当前密码，除非你在运行 Marinara 的那台电脑上操作，或者设置了 `ADMIN_SECRET`。
+不输密码也能在另一台设备上登录，用配对码。在已登录的设备上，打开 **Settings → Advanced → Access**，选择 **Add a device**。然后在新设备的登录页输入这个码。每个码只能用一次，有效几分钟。如果配对码已过期，页面会显示提示。重新生成一个就行。在 **Signed-in devices** 下，可以看到每台设备的登录方式和首次登录的日期。可以让任何设备退出登录，包括你正在用的这台。也可以修改或移除密码。这时 Marinara 会要求输入当前密码，除非你在运行 Marinara 的那台电脑上操作，或者使用保存了[管理员访问](#admin-access-and-privileged-actions)的浏览器。
 
 如果忘了密码，在运行 Marinara 的电脑上，到 Marinara 文件夹里运行 `node scripts/reset-login.mjs`。在 Docker 里，运行 `docker exec <container> node scripts/reset-login.mjs`。它会删除应用里设置的登录，并让每个浏览器退出登录。如果服务器监听范围超出环回地址，它随后会打印一个新的设置码。只有这条命令用不了时，才改为从数据文件夹里删除 `.remote-login.json` 和 `.remote-sessions.json`。用默认的 `/app/data` 时，运行 `docker exec <container> rm -f /app/data/.remote-login.json /app/data/.remote-sessions.json`；如果你改过 `DATA_DIR`，就用那个文件夹。你在 `.env` 里设置的登录要在 `.env` 里修改。
 
-**没有浏览器的无头服务器？**无头服务器上的原生安装只在环回地址上监听，也不会打印设置码。在你自己的电脑上，运行 `ssh -L 7860:127.0.0.1:7860 user@server`。然后在那里打开 `http://localhost:7860` 并使用 **Settings**。
+**没有浏览器的无头服务器？**用 `pnpm start` 启动的服务器只在环回地址上监听，也不会打印设置码，除非你设置了 `HOST`。在你自己的电脑上，运行 `ssh -L 7860:127.0.0.1:7860 user@server`。然后在那里打开 `http://localhost:7860` 并使用 **Settings**。
 
-如果 15 分钟内输错了 10 个不同的密码或设置码，Marinara 会以 **429 Too Many Requests** 拒绝来自该地址的登录，直到这 15 分钟过去。在此之前输对一次密码就会清零计数。主机上的反向代理或隧道转发过来的访客共用一个计数，其中一人登录成功也不会清零。重启服务器同样会清零。之前登录过的浏览器只要输对密码仍然能进，所以别人输错密码不会把你挡在自己常用的设备之外。登录页会告诉你还要等几分钟。如果忘了密码，登录页有 **Forgot the password?** 提示。
+如果 15 分钟内输错了 10 个不同的密码或设置码，Marinara 会以 **429 Too Many Requests** 拒绝来自该地址的登录，直到这 15 分钟过去。在此之前输对一次密码就会清零计数。在主机上的反向代理或隧道后面，每个浏览器各自计数，所有访客加起来输错 50 次后会一起被拒绝。登录成功不会清零这个共用计数。重启服务器同样会清零。仍处于登录状态的浏览器可以继续使用，所以别人输错密码不会把你挡在自己常用的设备之外。登录页会告诉你还要等几分钟。如果忘了密码，登录页有 **Forgot the password?** 提示。
 
 浏览器在 `/login` 页面登录。`BASIC_AUTH_REALM` 改的是面向脚本和 API 客户端的 Basic Auth 质询里的 realm，不会改登录页面。
 
@@ -272,7 +272,7 @@ TRUSTED_AUTH_PROXY=192.168.1.5
 - **只列出代理自己的地址。**范围必须限定在私有地址空间内；Marinara 会忽略其他范围。它会为每个范围记一条警告，因为范围内的每台设备都会跳过登录。
 - **像对待其他代理一样加上公网名称。**把主机名放进 `TRUSTED_HOSTS`，把来源放进 `CSRF_TRUSTED_ORIGINS`（见[保存为什么被拦截（CSRF）](#why-is-my-save-blocked-csrf)）。
 
-设置了 `TRUSTED_AUTH_PROXY` 时，Marinara 也会让自动的 Docker 信任失效。不是代理的直连访客需要 Marinara 登录或 IP 允许列表。Marinara 随后也不会再显示“尚无登录”横幅。
+设置了 `TRUSTED_AUTH_PROXY` 时，Marinara 也会让自动的 Docker 信任失效。不是代理的直连访客需要 Marinara 登录或 IP 允许列表。
 
 如果代理和 Marinara 运行在同一台电脑上，请使用 `TRUSTED_AUTH_PROXY=127.0.0.1`，并让代理指向 `127.0.0.1:7860`，而不是 `localhost:7860`。拨号 `localhost` 的代理可能从 `::1` 连接，它和 `127.0.0.1` 不匹配。这样，这台电脑上的其他每个代理或隧道也都被信任，所以只有当登录代理是唯一的代理时才用它。这不会让被代理的访客获得本机的访问权限。
 
@@ -324,7 +324,7 @@ SSL_KEY=/path/to/key.pem
 
 <a id="admin-access-and-privileged-actions"></a>
 
-## Admin Access 与高权限操作
+## Admin access 与高权限操作
 
 有些操作格外敏感：清除数据、创建或下载备份、导入和导出档案、安装主题和智能体、安装 **Built-in model**(内置模型) 运行时。除了上面选定的访问方案之外，这些操作还需要一个单独的共享密钥，叫管理员密钥。
 
@@ -334,11 +334,11 @@ SSL_KEY=/path/to/key.pem
 
 ### 在应用里生成管理员密钥
 
-1. 在运行 Marinara 的那台电脑上，打开 **Settings**(设置)，切到 **Advanced**(高级) 选项卡，找到 **Admin Access**(管理员访问) 一节。
-2. 点击 **Make admin secret**(生成管理员密钥)。Marinara 会把新密钥显示一次，并保存在这个浏览器里。
-3. 在每台远程设备上，打开 **Settings** → **Advanced** → **Admin Access**，把密钥输进输入框，然后点击 **Save**(保存)。大小写、空格和短横线都不影响。
+1. 在运行 Marinara 的那台电脑上，打开 **Settings**(设置)，切到 **Advanced**(高级) 选项卡，进入 **Server & updates**(服务器与更新) 主题，找到 **Admin access**(管理员访问) 一节。
+2. 点击 **Make admin secret**(生成管理员密钥)。Marinara 会把新密钥显示一次，并在这个浏览器里记住管理员访问。
+3. 在每台远程设备上，打开 **Settings** → **Advanced** → **Server & updates** → **Admin access**，把密钥输进输入框，然后点击 **Save**(保存)。大小写、空格和短横线都不影响。
 
-已经有密钥的设备也可以生成密钥。只用登录信息登录的设备不行。这样即使登录被盗，对方也没法接管这些高风险操作。
+保存了管理员访问的浏览器也可以生成密钥。只用登录信息登录的浏览器不行。要在某一个浏览器里清除管理员访问，清空密钥输入框，再点击 **Save**。
 
 用 Docker 时，浏览器是通过 Docker 网络访问 Marinara 的，所以 Marinara 不会把它当成同一台电脑。改为在 `.env` 里设置第一个密钥（见下文）。
 
@@ -354,16 +354,16 @@ SSL_KEY=/path/to/key.pem
 ADMIN_SECRET=some-long-random-string
 ```
 
-2. 在远程设备上打开 **Settings** → **Advanced** → **Admin Access**。
+2. 在远程设备上打开 **Settings** → **Advanced** → **Server & updates** → **Admin access**。
 3. 把同一个值粘进输入框（占位文字是 **ADMIN_SECRET**），然后点击 **Save**。
-4. 应该会看到提示 **Admin secret saved for this browser**。
+4. 应该会看到提示 **Admin access saved for this browser**。
 
-`.env` 里的 `ADMIN_SECRET` 优先于在应用里生成的密钥。设置了它时，**Admin Access** 会注明这一点，这时只能在 `.env` 里更改密钥。
+`.env` 里的 `ADMIN_SECRET` 优先于在应用里生成的密钥。设置了它时，**Admin access** 会注明这一点，这时只能在 `.env` 里更改密钥。
 
 ### 需要知道的事
 
-- 每个浏览器各自保存一份，不会在设备之间同步。
-- 输入框留空时点击 **Save** 会清除它，并显示 **Admin secret cleared**。
+- 每个浏览器都有自己的管理员访问，不会在设备之间同步。
+- 输入框留空时点击 **Save** 会清除它，并显示 **Admin access cleared for this browser**。
 - 服务器管理者如果设了 `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`，那么在环回机器上也要输密钥。这时在应用里生成、更换或移除密钥都需要当前的密钥，所以第一个密钥要在 `.env` 里设置。
 - 如果 15 分钟内输错了 10 个不同的管理员密钥，Marinara 会以 **429 Too Many Requests** 拒绝来自该地址的管理员访问，直到这 15 分钟过去，即使输对密钥也一样。重启服务器同样会解除限制。
 - 它和 Basic Auth 是两回事，两者可以同时用。Basic Auth 保护整个应用，管理员密钥保护这些危险操作。
@@ -399,7 +399,7 @@ TRUSTED_HOSTS=chat.example.com
 
 ## 关于本地服务商被拦截
 
-假设把 Marinara 连到本地的 AI 服务商，比如跑在自己机器上的那种。请求可能被拒绝，提示里提到“private, loopback, metadata, or reserved IP range”。这是另一套安全检查，叫 SSRF 防护。SSRF 指服务器端请求伪造，作用是阻止服务器在未获许可的情况下访问私有地址。错误提示会写明该设置哪个 `.env` 变量，比如 `PROVIDER_LOCAL_URLS_ENABLED`。完整清单见[服务器配置参考](CONFIGURATION.md)。
+假设把 Marinara 连到本地的 AI 服务商，比如跑在你网络里另一台电脑上的那种。请求可能被拒绝，提示里提到“private, loopback, metadata, or reserved IP range”。这是另一套安全检查，叫 SSRF 防护。SSRF 指服务器端请求伪造，作用是阻止服务器在未获许可的情况下访问私有地址。错误提示会写明该设置哪个 `.env` 变量，比如 `PROVIDER_LOCAL_URLS_ENABLED`。完整清单见[服务器配置参考](CONFIGURATION.md)。
 
 <a id="locked-out-after-updating"></a>
 

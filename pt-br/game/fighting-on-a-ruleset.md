@@ -1,17 +1,17 @@
-# Game Mode: lutas com um conjunto de regras
+# Game mode: lutas com um conjunto de regras
 
-Alguns conjuntos de regras, como 5e (SRD 5.1), resolvem uma batalha inteira segundo as próprias regras em vez de apenas fornecer números ao combate do Marinara. Este guia mostra como é uma luta assim e como jogar o seu turno. Para partidas com as regras do próprio Marinara, veja [Game Mode: combate](combat.md). Para escolher um conjunto de regras, veja [Jogar com um conjunto de regras](rulesets.md).
+Alguns conjuntos de regras, como 5e (SRD 5.1), resolvem uma batalha inteira segundo as próprias regras em vez de apenas fornecer números ao combate do Marinara. Este guia mostra como é uma luta assim e como jogar o seu turno. Para partidas com as regras do próprio Marinara, veja [Game mode: combate](combat.md). Para escolher um conjunto de regras, veja [Jogar com um conjunto de regras](rulesets.md).
 
 Você não inicia essas lutas. O Game Master (GM) inicia uma quando a história pede, como em qualquer partida. Marinara a monta a partir das fichas da equipe e das criaturas do conjunto de regras, ou de oponentes que o GM descreve nos termos do conjunto.
 
-> **Observação:** Com **Combat Preference** (preferência de combate) em **Narrated** (narrado), nenhuma luta do conjunto de regras começa. Em vez disso, o GM narra a luta na história. Veja [Batalhas Narrated](combat.md#narrated-battles).
+> **Observação:** Com **Combat preference** (preferência de combate) em **Narrated** (narrado), nenhuma luta do conjunto de regras começa. Em vez disso, o GM narra a luta na história. Veja [Batalhas Narrated](combat.md#narrated-battles).
 
 ## A tela de batalha
 
 A tela é a do próprio conjunto de regras:
 
 - **O menu** lista os ataques e as habilidades do seu personagem. Cada entrada mostra o que gasta da economia de ações do conjunto (o que você pode fazer a cada turno) e das reservas (estoques como os espaços de magia).
-- **O painel abaixo** mostra a ordem dos turnos, a rodada, as condições de todos com os nomes do conjunto e o que resta de cada orçamento.
+- **O painel abaixo** (ao lado do tabuleiro em um campo de batalha, ou nas abas **Ações** e **Ordem dos turnos** nesse caso no celular) mostra a ordem dos turnos, a rodada, as condições de todos com os nomes do conjunto e o que resta de cada orçamento.
 - **O registro** mostra a aritmética real, por exemplo "Juno attacks Rust jackal with Road axe: 8 (5 + 3) + 3 = 11 against Guard 6, a hit."
 
 Marinara salva cada ação na ficha de personagem assim que ela acontece. Você não perde nada se fechar a aba no meio da luta, e depois da luta o GM é avisado de que os números são definitivos.
@@ -24,7 +24,7 @@ Para consultar uma ação sem executá-la, passe o ponteiro do mouse sobre ela o
 2. Escolha um ataque ou uma habilidade no menu.
 3. Se precisar de um alvo, escolha um na lista. Em um campo de batalha, você também pode clicar em um no tabuleiro.
 4. Leia a linha do registro para ver o que aconteceu.
-5. Quando não houver mais nada a fazer, ou se quiser pular o turno, escolha **Pass** (passar).
+5. Quando não houver mais nada a fazer, ou se quiser pular o turno, escolha **Encerrar o turno**.
 
 Se você não consegue agir, uma ação pode estar faltando no menu de propósito. Confira estes pontos:
 
@@ -102,7 +102,7 @@ Um conjunto de regras pode permitir que qualquer um na luta inicie uma disputa: 
 
 ## Responder à jogada de outra pessoa
 
-Algumas habilidades são reações: você as usa em resposta à jogada de outro combatente, em vez de no seu próprio turno. A luta pausa e o menu oferece a sua reação ao lado de **Pass** quando:
+Algumas habilidades são reações: você as usa em resposta à jogada de outro combatente, em vez de no seu próprio turno. A luta pausa e o menu oferece a sua reação ao lado de **Não reagir** quando:
 
 - um oponente está prestes a usar algo,
 - algo é mirado em você,
@@ -117,7 +117,7 @@ Os oponentes também podem reagir, por exemplo com um aparo. Uma anulação pode
 
 ## Em um campo de batalha
 
-Um conjunto de regras pode definir a distância que uma casa do campo de batalha representa, em pés, passos ou na própria unidade. Quando ele faz isso, e a **Combat Preference** (preferência de combate) do seu jogo é **Tactical** (tático), a luta acontece em um campo de batalha. Ele usa os mesmos tabuleiros gerados, o mesmo terreno e o mesmo posicionamento inicial das [batalhas Tactical](combat.md#tactical-battles-and-terrain) próprias do Marinara. Um conjunto de regras sem distância, ou um jogo definido como **Turn-Based** (por turnos), luta sem posições, e qualquer um pode mirar em qualquer um.
+Um conjunto de regras pode definir a distância que uma casa do campo de batalha representa, em pés, passos ou na própria unidade. Quando ele faz isso, e a **Combat preference** (preferência de combate) do seu jogo é **Tactical** (tático), a luta acontece em um campo de batalha. Ele usa os mesmos tabuleiros gerados, o mesmo terreno e o mesmo posicionamento inicial das [batalhas Tactical](combat.md#tactical-battles-and-terrain) próprias do Marinara. Um conjunto de regras sem distância, ou um jogo definido como **Turn-based** (por turnos), luta sem posições, e qualquer um pode mirar em qualquer um.
 
 No campo de batalha, os números do próprio conjunto de regras decidem tudo:
 
@@ -140,11 +140,11 @@ Você pode gastar movimento antes e depois de uma ação. O menu volta com o que
 
 Alguns conjuntos de regras cobram uma ação por caminhar. Seu turno então começa sem movimento, e cada casa diz o que custa, como "1 action". Um **Move** pode comprar a sua velocidade inteira várias vezes, e o registro diz quantas ações gastou. A distância que você comprou e não usou se perde quando você faz outra coisa que custa uma dessas ações, então use a distância comprada antes de golpear, ou caminhe por último.
 
-Um conjunto de regras pode usar mais do campo de batalha: cobertura em graus até cobertura de três quartos, terreno mais alto que muda ataques e quedas, criaturas que voam, nadam, escalam ou escavam, **Hide** (esconder-se) e **Search** (procurar) no menu, e uma pausa que pergunta a um oponente se quer atacar quando alguém se afasta dele. Quais desses recursos uma luta usa depende do conjunto de regras. Um conjunto de regras também pode permitir que uma criatura se esprema por um espaço menor, cavalgue uma montaria ou arraste alguém que segura. Voar sobre obstáculos ainda não foi implementado: uma criatura voadora se move como qualquer outra.
+Um conjunto de regras pode usar mais do campo de batalha: cobertura em graus até cobertura de três quartos, terreno mais alto que muda ataques e quedas, criaturas que voam, nadam, escalam ou escavam, **Hide** (esconder-se) e **Search** (procurar) no menu, e uma pausa que pergunta a um oponente se quer atacar quando alguém se afasta dele. Quais desses recursos uma luta usa depende do conjunto de regras. Um conjunto de regras também pode permitir que uma criatura se esprema por um espaço menor, cavalgue uma montaria ou arraste alguém que segura. Uma criatura voadora atravessa água e desníveis de qualquer altura, mas não uma parede.
 
 ## Guias relacionados
 
-- [Game Mode: jogar com um conjunto de regras](rulesets.md)
-- [Game Mode: combate](combat.md)
-- [Game Mode: dados e testes de perícia](dice-and-skill-checks.md)
-- [Escrever conjuntos de regras de Game Mode](../extending/writing-rulesets.md)
+- [Game mode: jogar com um conjunto de regras](rulesets.md)
+- [Game mode: combate](combat.md)
+- [Game mode: dados e testes de perícia](dice-and-skill-checks.md)
+- [Escrever conjuntos de regras de Game mode](../extending/writing-rulesets.md)

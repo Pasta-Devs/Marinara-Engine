@@ -15,15 +15,15 @@ Si Intiface Central no se está ejecutando con su servidor iniciado, Marinara no
 ## Agrega el agente Haptic Feedback
 
 1. Abre un chat de Conversation, Roleplay o Game.
-2. Abre **Chat Settings** (Ajustes del chat) y ve a **Agents** (Agentes).
+2. Abre **Chat settings** (Ajustes del chat) y ve a **Agents** (Agentes).
 3. Agrega el agente **Haptic Feedback**. Aparece una tarjeta **Haptic Feedback** en la lista **Agents**.
 4. Activa el interruptor **Haptic Feedback** en la parte superior de la tarjeta.
 
-El interruptor está desactivado de forma predeterminada. Cuando está desactivado, la descripción dice "Allow this agent to send touch cues during the chat" (Permite que este agente envíe señales de contacto durante el chat). Cuando está activado, dice "Touch cues are enabled for this chat" (Las señales de contacto están activadas para este chat). Con él activado, la IA envía señales de contacto ocultas mientras escribe. Las señales no aparecen como texto en el chat. Marinara las envía a todos los dispositivos conectados.
+El interruptor está desactivado de forma predeterminada. Cuando está desactivado, la descripción dice "Allow this agent to send touch cues during the chat" (Permite que este agente envíe señales de contacto durante el chat). Cuando está activado, dice "Touch cues are enabled for this chat" (Las señales de contacto están activadas para este chat). Con él activado, la IA envía señales de contacto ocultas. Las señales no aparecen como texto en el chat. El agente elige el dispositivo para cada señal. Una señal que un personaje escribe en un mensaje de Conversation llega a todos los dispositivos conectados.
 
 ## Conecta y escanea
 
-Cuando abres la tarjeta, Marinara intenta conectarse a Intiface Central usando la dirección guardada. La fila de estado muestra un punto verde cuando hay conexión y un punto rojo cuando no la hay. Junto a él aparece **Connect** (Conectar) cuando estás sin conexión y **Disconnect** (Desconectar) cuando estás conectado.
+Cuando abres la tarjeta, Marinara intenta conectarse a Intiface Central usando la dirección guardada. La fila de estado dice **Connected** (Conectado) con la dirección del servidor, o **Not connected** (No conectado). Al lado aparece **Connect** (Conectar) cuando estás sin conexión y **Disconnect** (Desconectar) cuando estás conectado.
 
 1. Haz clic en **Connect**. Si funciona, la fila muestra "Connected" (Conectado) con la dirección del servidor.
 2. Haz clic en **Scan for devices** (Escanear dispositivos) para buscar de nuevo. El botón dice "Scanning..." (Escaneando...) mientras se ejecuta.
@@ -48,7 +48,7 @@ ws://127.0.0.1:12345
 
 `127.0.0.1` significa esta misma computadora. Si dejas el campo en blanco, Marinara usa el valor predeterminado del servidor, que puedes cambiar con la variable de entorno `INTIFACE_URL` en `.env`. Consulta la [Referencia de configuración del servidor](../CONFIGURATION.md). Marinara guarda tu dirección con el chat y la recuerda en este navegador, así que los demás chats que abras aquí empiezan con ella.
 
-La dirección se queda en esta instalación de Marinara. Las exportaciones de chats, los perfiles de ajustes exportados y los archivos de **Export Profile** (Exportar perfil) la dejan fuera, e importar cualquiera de ellos nunca la configura. Vuelve a introducirla después de llevar un chat a otra instalación.
+La dirección se queda en esta instalación de Marinara. Las exportaciones de chats, los perfiles de ajustes exportados y los archivos de **Export profile** (Exportar perfil) la dejan fuera, e importar cualquiera de ellos nunca la configura. Vuelve a introducirla después de llevar un chat a otra instalación.
 
 Si ejecutas Marinara en Docker, o la abres en un navegador en un dispositivo diferente, `127.0.0.1` no alcanzará Intiface Central. Ingresa la dirección de la computadora que la ejecuta, reemplazando los números por su dirección real:
 
@@ -76,7 +76,7 @@ El interruptor **Incidental contact** (Contacto incidental), que dice "Tiny taps
 
 De forma predeterminada, Marinara solo acepta comandos hápticos de la computadora que ejecuta el servidor de Marinara. Esto mantiene privado el control del dispositivo. Por eso, la respuesta háptica no funciona cuando abres Marinara desde un teléfono u otro dispositivo que accede a un servidor que está en otro lugar. Las acciones de conectar, escanear y enviar comandos se rechazan.
 
-Para permitirlo, activa el ajuste del servidor `HAPTICS_ALLOW_REMOTE` y configura una protección de acceso: un inicio de sesión o un secreto de administrador. Consulta la [Referencia de configuración del servidor](../CONFIGURATION.md) y la [guía de acceso remoto](../REMOTE_ACCESS.md). El acceso de administrador se introduce en **Settings → Advanced → Admin Access** (Configuración → Avanzado → Acceso de administrador).
+Para permitirlo, activa el ajuste del servidor `HAPTICS_ALLOW_REMOTE` y configura una protección de acceso: un inicio de sesión o un secreto de administrador. Consulta la [Referencia de configuración del servidor](../CONFIGURATION.md) y la [guía de acceso remoto](../REMOTE_ACCESS.md). El acceso de administrador se introduce en **Settings → Advanced → Server & updates → Admin access** (Configuración → Avanzado → Servidor y actualizaciones → Acceso de administrador).
 
 ## Si algo no funciona
 
@@ -84,7 +84,7 @@ Si la IA nunca activa tu dispositivo, revisa en orden:
 
 1. Intiface Central está abierta y su servidor está iniciado.
 2. Tu dispositivo está emparejado y aparece en la lista después de **Scan for devices**.
-3. El punto de estado está verde y el interruptor **Haptic Feedback** está activado.
+3. La fila de estado dice **Connected** y el interruptor **Haptic Feedback** está activado.
 4. Si estás en un teléfono o un dispositivo remoto, consulta [Úsalo desde otro dispositivo](#use-it-from-another-device).
 
 Cuando Intiface Central no está conectada, o no hay ningún dispositivo conectado, Marinara omite la señal y no muestra ningún error en el chat.

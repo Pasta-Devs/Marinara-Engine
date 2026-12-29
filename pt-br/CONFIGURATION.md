@@ -17,7 +17,7 @@ Marinara cria um arquivo `.env` vazio na primeira vez que inicia. Cada linha seg
 | Imagem oficial de Docker ou Podman | `/app/data/.env`, no mesmo volume dos seus dados |
 | Aplicativo Android, aplicativo para iPhone e iPad | Não existe. Um celular não tem um arquivo desses para editar. |
 
-1. Abra o arquivo `.env.example` na pasta raiz do projeto. Ele lista todas as configurações com o valor padrão. Com o aplicativo para computador ou um contêiner, leia o [`.env.example` no GitHub](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example).
+1. Abra o arquivo `.env.example` na pasta raiz do projeto. Ele lista a maioria das configurações com o valor padrão. Com o aplicativo para computador ou um contêiner, leia o [`.env.example` no GitHub](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example).
 2. Copie a linha que você quer para o arquivo `.env`.
 3. Mude o valor depois do `=` e salve o arquivo.
 
@@ -37,7 +37,7 @@ O aplicativo para computador define sozinho a pasta de dados e o arquivo `.env` 
 
 ## Reiniciar ou recarregar na hora
 
-Marinara observa o `.env` enquanto está em execução. A maioria das configurações passa a valer quase na hora, sem reiniciar. O log mostra uma linha `[env-watcher]` a cada mudança. Se a observação não conseguir começar, o servidor confere o arquivo a cada 30 segundos e avisa isso no log.
+Marinara observa o `.env` enquanto está em execução. A maioria das configurações passa a valer quase na hora, sem reiniciar. Com `LOG_LEVEL=info` ou `debug`, o log mostra uma linha `[env-watcher]` a cada mudança. Se a observação não conseguir começar, o servidor confere o arquivo a cada 30 segundos e avisa isso no log.
 
 Se as suas edições não forem detectadas, por exemplo quando você edita o arquivo de outra máquina ou dentro de um bind mount de contêiner, defina `MARINARA_ENV_WATCH=poll`. Para desligar a observação, defina `MARINARA_ENV_WATCH=0`. As duas são opções avançadas.
 
@@ -171,25 +171,25 @@ Quando você salva na galeria uma imagem 4K da API nativa do Gemini, Marinara gr
 
 ## APIs privilegiadas (ADMIN_SECRET)
 
-Ações destrutivas ou arriscadas, como fazer backup, limpar os dados, aplicar atualizações e instalar temas, exigem um segredo a mais, além das checagens normais de acesso. Você pode criar um em **Settings → Advanced → Admin Access** (Configurações → Avançado → Acesso de administrador) no próprio computador do servidor (veja [Admin Access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)) ou definir um valor longo e aleatório no servidor:
+Ações destrutivas ou arriscadas, como fazer backup, limpar os dados, aplicar atualizações e instalar temas, exigem um segredo a mais, além das checagens normais de acesso. Você pode criar um em **Settings → Advanced → Server & updates → Admin access** (Configurações → Avançado → Servidor e atualizações → Acesso de administrador) no próprio computador do servidor (veja [Admin access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)) ou definir um valor longo e aleatório no servidor:
 
 ```text
 ADMIN_SECRET=replace-this-with-a-long-random-secret
 ```
 
-No próprio computador do servidor, essas ações costumam funcionar sem o segredo. Uma requisição que um proxy ou túnel nesse computador encaminha conta como remota, a não ser que `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`. Requisições diretas de outro dispositivo precisam do segredo. Cole o mesmo valor em **Settings → Advanced → Admin Access**, e o aplicativo o envia por você. O `ADMIN_SECRET` do `.env` prevalece sobre um segredo criado no aplicativo. Sem segredo de administrador, as ações privilegiadas falham em todos os dispositivos, menos no próprio computador do servidor, e a mensagem de erro pede que você defina um. Os agentes instalados funcionam em qualquer dispositivo que entrou com o login; instalar, atualizar e remover agentes exige o segredo.
+No próprio computador do servidor, essas ações costumam funcionar sem o segredo. Uma requisição que um proxy ou túnel nesse computador encaminha conta como remota, a não ser que `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`. Requisições diretas de outro dispositivo precisam do segredo. Salve esse valor em **Settings → Advanced → Server & updates → Admin access** para que o navegador lembre o acesso de administrador. O `ADMIN_SECRET` do `.env` prevalece sobre um segredo criado no aplicativo. Sem segredo de administrador, as ações privilegiadas falham em todos os dispositivos, menos no próprio computador do servidor, e a mensagem de erro pede que você defina um. Os agentes instalados funcionam em qualquer dispositivo que entrou com o login; instalar, atualizar e remover agentes exige o segredo.
 
 | Variável | Padrão | O que faz |
 | --- | --- | --- |
 | `ADMIN_SECRET` | vazio | Segredo para ações privilegiadas vindas de dispositivos remotos. |
 | `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK` | `false` | `true` exige o segredo também no próprio computador do servidor. Defina `true` quando um proxy reverso ou túnel nesse computador publicar Marinara. |
-| `UPDATES_APPLY_ENABLED` | `false` | Permite que o navegador aplique atualizações do mesmo canal (**Apply Update**, aplicar a atualização). Uma troca de canal de versão feita por um navegador no computador do servidor funciona sem esta opção. Só em instalações via Git. |
+| `UPDATES_APPLY_ENABLED` | `false` | Permite que o navegador aplique atualizações do mesmo canal (**Apply update**, aplicar a atualização). Uma troca de canal de versão feita por um navegador no computador do servidor funciona sem esta opção. Só em instalações via Git. |
 | `UPDATES_APPLY_DISABLED` | não definido | Recusa toda aplicação de atualizações no servidor, inclusive a troca de canal. Prevalece sobre `UPDATES_APPLY_ENABLED`. Os inicializadores de desenvolvimento e de e2e definem esta variável. |
 | `UPDATES_ALLOW_REMOTE_APPLY` | `false` | Permite que um dispositivo remoto aplique atualizações, com um segredo válido. |
 | `HAPTICS_ALLOW_REMOTE` | `false` | Permite que um dispositivo remoto execute ações hápticas, com um segredo válido. |
-| `CUSTOM_TOOL_SCRIPT_ENABLED` | `false` | Ativa as ferramentas de script personalizadas. Mantenha desligado no caso de ferramentas não confiáveis ou importadas. Quando o aplicativo do celular roda Marinara no próprio celular, use **Run custom script tools** (executar ferramentas de script personalizadas) em **Settings → Advanced → Custom Script Tools** (Configurações → Avançado → Ferramentas de script personalizadas). |
+| `CUSTOM_TOOL_SCRIPT_ENABLED` | `false` | Ativa as ferramentas de script personalizadas. Mantenha desligado no caso de ferramentas não confiáveis ou importadas. Quando o aplicativo do celular roda Marinara no próprio celular, use **Run custom script tools** (executar ferramentas de script personalizadas) em **Settings → Advanced → Custom script tools** (Configurações → Avançado → Ferramentas de script personalizadas). |
 | `MARI_DB_ALLOW_UNSAFE_TRANSFORMS` | `false` | Permite que os scripts de transformação de banco de dados da Professor Mari rodem em hosts sem sandbox do sistema operacional (macOS Seatbelt ou Linux Bubblewrap, usados quando existem). Mantenha desligado, a não ser que você tenha revisado o script. |
-| `ENABLE_CUSTOM_AGENT_REPOS` | `false` | Ativa a pré-visualização e a sincronização manual de repositórios de agentes do GitHub no Agent Organizer. Veja [Adicionar um repositório de agentes personalizado](agents/agent-repositories.md#add-a-custom-agent-repository). |
+| `ENABLE_CUSTOM_AGENT_REPOS` | `false` | Ativa a pré-visualização e a sincronização manual de repositórios de agentes do GitHub no Agent organizer. Veja [Adicionar um repositório de agentes personalizado](agents/agent-repositories.md#add-a-custom-agent-repository). |
 | `ENABLE_EXTERNAL_EXTENSIONS` | `false` | A primeira das duas configurações necessárias para importar extensões de terceiros. Veja [Permitir importações de terceiros](extending/personal-extensions.md#allow-third-party-imports). |
 | `IMPORT_ALLOWED_ROOTS` | vazio | Pastas que a importação em massa pode ler sem token de seleção. |
 | `PROFILE_EXPORT_JSON_LIMIT_BYTES` | `268435456` (256 MiB) | Maior exportação de perfil em JSON, em um arquivo só, que o servidor monta. |
@@ -201,7 +201,7 @@ Por padrão, as requisições de saída para serviços de IA, serviços de image
 | Variável | Padrão | O que faz |
 | --- | --- | --- |
 | `PROVIDER_LOCAL_URLS_ENABLED` | `false` | URLs de serviços de IA podem alcançar endereços privados ou da rede local. Vem ativado por padrão no Android. |
-| `IMAGE_LOCAL_URLS_ENABLED` | `false` | URLs de serviços de imagem podem alcançar endereços privados ou da rede local. As URLs privadas de resultado ainda precisam bater com a origem exata do serviço. |
+| `IMAGE_LOCAL_URLS_ENABLED` | `false` | URLs de serviços de imagem podem alcançar endereços privados ou da rede local. ComfyUI, SwarmUI, SD Web UI e Draw Things funcionam sem isso. As URLs privadas de resultado ainda precisam bater com a origem exata do serviço. |
 | `TTS_LOCAL_URLS_ENABLED` | `false` | URLs de conversão de texto em voz podem alcançar endereços privados ou da rede local. Endereços do PocketTTS e de voz compatíveis com OpenAI funcionam sem isso. |
 | `STT_LOCAL_URLS_ENABLED` | `false` | A URL do servidor de Speech to text pode alcançar endereços privados ou da rede local. Um servidor na mesma máquina funciona sem isso. |
 | `DEEPLX_LOCAL_URLS_ENABLED` | `false` | URLs de tradução DeepLX podem alcançar endereços privados ou da rede local. |
@@ -227,7 +227,7 @@ Os avisos são alertas curtos dos mantenedores, por exemplo sobre um problema de
 - Um aviso é texto simples, com limite de tamanho. Os links só são mantidos quando apontam para `https://github.com/Pasta-Devs/`. Um aviso não pode instalar, executar nem alterar nada.
 - Só você vê os avisos: no próprio computador do servidor, a partir de um endereço em `IP_ALLOWLIST` ou depois de entrar com o seu login. Os outros visitantes recebem uma lista vazia.
 
-Para desativar os avisos, defina `MARINARA_NOTICES_ENABLED=false`. Quando o aplicativo do celular roda Marinara no próprio celular, em vez disso desative **Marinara notices** (avisos do Marinara) em **Settings → Advanced → Background Requests** (Configurações → Avançado → Requisições em segundo plano).
+Para desativar os avisos, defina `MARINARA_NOTICES_ENABLED=false`. Quando o aplicativo do celular roda Marinara no próprio celular, em vez disso desative **Marinara notices** (avisos do Marinara) em **Settings → Advanced → Background requests** (Configurações → Avançado → Requisições em segundo plano).
 
 > **Aviso:** com os avisos desativados, Marinara não pode informar você sobre correções de segurança ou passos necessários. Acompanhe você mesmo as [versões no GitHub](https://github.com/Pasta-Devs/Marinara-Engine/releases).
 
@@ -243,7 +243,7 @@ Cerca de um minuto após a inicialização e depois uma vez por dia, o servidor 
 
 O servidor ignora as listas que buscou nas últimas 12 horas. Se vários modelos compartilham uma lista, ele a atualiza uma única vez. Se a atualização falhar, o servidor espera um dia antes de tentar atualizar essa lista de novo. A cada nova falha, o tempo de espera dobra, até o limite de uma semana.
 
-Para desativar a atualização em segundo plano, defina `MODEL_CATALOG_REFRESH=false` e reinicie o servidor. O valor precisa ser exatamente `false`. Quando o aplicativo do celular roda Marinara no próprio celular, em vez disso desative **Background model list refresh** (atualização das listas de modelos em segundo plano) em **Settings → Advanced → Background Requests**, depois feche o aplicativo e abra de novo. Em **Connections** (Conexões), você ainda pode atualizar a lista manualmente com **Refresh model list** (atualizar a lista de modelos).
+Para desativar a atualização em segundo plano, defina `MODEL_CATALOG_REFRESH=false` e reinicie o servidor. O valor precisa ser exatamente `false`. Quando o aplicativo do celular roda Marinara no próprio celular, em vez disso desative **Background model list refresh** (atualização das listas de modelos em segundo plano) em **Settings → Advanced → Background requests**, depois feche o aplicativo e abra de novo. Em **Connections** (Conexões), você ainda pode atualizar a lista manualmente com **Refresh model list** (atualizar a lista de modelos).
 
 <a id="optional-multiplayer"></a>
 
@@ -257,7 +257,7 @@ Para desativar a atualização em segundo plano, defina `MODEL_CATALOG_REFRESH=f
 <a id="move-and-fight-together"></a>
 <a id="share-a-scene"></a>
 
-O multijogador permite que amigos compartilhem uma sessão de Conversation, Roleplay ou Game Mode, cada um no próprio Marinara. Vem desligado por padrão. Para ver os passos, os avisos e os limites, veja [Multijogador](settings/multiplayer.md).
+O multijogador permite que amigos compartilhem uma sessão de Conversation, Roleplay ou Game mode, cada um no próprio Marinara. Vem desligado por padrão. Para ver os passos, os avisos e os limites, veja [Multijogador](settings/multiplayer.md).
 
 <a id="prepare-the-hosts-https-address"></a>
 
@@ -275,7 +275,7 @@ Estas variáveis ativam o multijogador e definem o certificado da sala:
 <a id="custom-agent-repositories"></a>
 <a id="external-extensions"></a>
 
-Os agentes oficiais são instalados por **Agents → Agent Organizer** em `DATA_DIR/capability-packages`. [Arquivos de agentes](agents/agent-repositories.md#allow-custom-agent-imports), [repositórios de agentes no GitHub](agents/agent-repositories.md#add-a-custom-agent-repository) e [extensões de terceiros](agents/agent-repositories.md#allow-external-extensions) feitos por outras pessoas vêm bloqueados por padrão. `ENABLE_CUSTOM_AGENT_REPOS` e `ENABLE_EXTERNAL_EXTENSIONS`, em [APIs privilegiadas](#privileged-apis-admin_secret), são a parte do servidor na liberação deles. Para ver os passos e o que cada fonte pode fazer, veja [Repositórios de agentes e extensões externas](agents/agent-repositories.md).
+Os agentes oficiais são instalados por **Agents → Agent organizer** em `DATA_DIR/capability-packages`. [Arquivos de agentes](agents/agent-repositories.md#allow-custom-agent-imports), [repositórios de agentes no GitHub](agents/agent-repositories.md#add-a-custom-agent-repository) e [extensões de terceiros](agents/agent-repositories.md#allow-external-extensions) feitos por outras pessoas vêm bloqueados por padrão. `ENABLE_CUSTOM_AGENT_REPOS` e `ENABLE_EXTERNAL_EXTENSIONS`, em [APIs privilegiadas](#privileged-apis-admin_secret), são a parte do servidor na liberação deles. Para ver os passos e o que cada fonte pode fazer, veja [Repositórios de agentes e extensões externas](agents/agent-repositories.md).
 
 ## Referência completa das variáveis de ambiente
 
@@ -295,7 +295,7 @@ As tabelas anteriores cobrem controle de acesso, armazenamento, log, tempos limi
 | `MARINARA_NOTICES_URL` | `notices.json` na branch `notices` | Substitui o arquivo de avisos, para forks e espelhos. O arquivo é validado do mesmo jeito, e links fora de `https://github.com/Pasta-Devs/` são descartados. O host dessa URL precisa estar no arquivo hosts ou no DNS. Veja [Avisos do Marinara](#marinara-notices). |
 | `MODEL_CATALOG_REFRESH` | `true` | Define se o servidor atualiza em segundo plano as listas de modelos salvas. Veja [Atualização das listas de modelos em segundo plano](#background-model-list-refresh). |
 | `MARINARA_ENV_FILE` | o `.env` na raiz do projeto | Caminho alternativo para o arquivo `.env`. Defina antes de iniciar. |
-| `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | Número máximo de requisições de imagem ou vídeo ao mesmo tempo, no servidor inteiro. Diminua para 1-2 se um ComfyUI ou SwarmUI local ficar sem VRAM. `0` remove o limite. Valores inválidos são ignorados com um aviso. Tarefas em lote nunca ocupam a última vaga. Funciona além da opção **Queue image and video requests** (enfileirar requisições de geração de mídia), em **Settings → Images & Video → Overall Generations** (Configurações → Imagens e vídeo → Gerações em geral), ligada por padrão, que enfileira as tarefas de imagem e de vídeo por conta. |
+| `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | Número máximo de requisições de imagem ou vídeo ao mesmo tempo, no servidor inteiro. Diminua para 1-2 se um ComfyUI ou SwarmUI local ficar sem VRAM. `0` remove o limite. Valores inválidos são ignorados com um aviso. Tarefas em lote nunca ocupam a última vaga. Funciona além da opção **Queue image and video requests** (enfileirar requisições de geração de mídia), em **Settings → Images & video → Overall generations** (Configurações → Imagens e vídeo → Gerações em geral), ligada por padrão, que enfileira as tarefas de imagem e de vídeo por conta. |
 | `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS` | `600000` (10 min) | Quanto tempo uma requisição espera por uma vaga livre antes de falhar. `0` espera para sempre. |
 | `MARINARA_SHARED_GPU_HOSTS` | vazio | Lista de `host:port` separados por vírgula para uma GPU compartilhada por um modelo local e um backend local de imagem ou vídeo, como o llama-swap. As requisições de texto e de mídia a um host da lista se alternam, para que uma imagem não espere para sempre atrás das respostas do chat. Uma imagem ou um clipe espera no máximo `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS`. Os embeddings não ficam em espera. Vale para novas requisições sem reiniciar. |
 | `MARINARA_ENV_WATCH` | `1` | Como o `.env` é observado. Padrão: eventos de mudança (com espera de cerca de 250 ms), com a checagem a cada 30 segundos como alternativa. `poll`: sempre a checagem de 30 segundos. `0`: desligado. Veja [Reiniciar ou recarregar na hora](#restart-or-hot-reload). |
@@ -303,7 +303,7 @@ As tabelas anteriores cobrem controle de acesso, armazenamento, log, tempos limi
 | `CORS_ORIGINS` | vazio | Origens de navegador em outro endereço com permissão para fazer requisições entre origens diferentes. As próprias páginas do Marinara e o servidor de desenvolvimento do Vite não precisam de entrada. Em uma instalação Android gerenciada pelo APK, páginas servidas no próprio celular nunca são permitidas. |
 | `AUTO_CREATE_DEFAULT_CONNECTION` | `true` | Opção antiga. As versões atuais não trazem chave inicial embutida, então isso não cria nada. Adicione a sua própria conta dentro do aplicativo. |
 
-O **Schedule timezone** usa por padrão o fuso horário do seu dispositivo. Você pode mudá-lo durante a configuração do Conversation, nas Chat Settings (configurações do chat) do Conversation ou no editor de agenda do personagem. É uma configuração global única, compartilhada por todos os chats de Conversation e sincronizada com os outros clientes do mesmo servidor.
+O **Schedule timezone** usa por padrão o fuso horário do seu dispositivo. Você pode mudá-lo durante a configuração do Conversation, nas Chat settings (configurações do chat) do Conversation ou no editor de agenda do personagem. É uma configuração global única, compartilhada por todos os chats de Conversation e sincronizada com os outros clientes do mesmo servidor.
 
 ### Ferramentas de mídia e de sprite
 
@@ -323,7 +323,7 @@ As contas de vídeo são configuradas dentro do aplicativo. Estas configuraçõe
 
 | Variável | Padrão | O que faz |
 | --- | --- | --- |
-| `GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS` | `10000` | De quanto em quanto tempo o servidor consulta uma tarefa do Google Veo. |
+| `GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS` | `10000` | De quanto em quanto tempo o servidor consulta uma tarefa de vídeo do Google. |
 | `XAI_VIDEO_POLL_INTERVAL_MS` | `5000` | De quanto em quanto tempo ele consulta uma tarefa do xAI Imagine. |
 | `OPENROUTER_VIDEO_POLL_INTERVAL_MS` | `10000` | De quanto em quanto tempo ele consulta uma tarefa de vídeo do OpenRouter. |
 | `SEEDANCE_VIDEO_POLL_INTERVAL_MS` | `10000` | De quanto em quanto tempo ele consulta uma tarefa do Seedance. |
@@ -338,8 +338,8 @@ Todas vêm desativadas por padrão. `LOREBOOK_STABLE_GROUP_WINNERS` e `LOREBOOK_
 | Variável | Padrão | O que faz |
 | --- | --- | --- |
 | `LOREBOOK_STABLE_GROUP_WINNERS` | `false` | Mantém o mesmo vencedor do grupo de inclusão por chat enquanto os candidatos continuarem os mesmos, em vez de sortear de novo a cada geração. Mantém o início do prompt estável para o cache de prompt do provedor. |
-| `LOREBOOK_NEW_BOOK_VECTORS` | `false` | Inicia novos lorebooks com **Vetores** ativados, para que as entradas possam ser vetorizadas e encontradas pelo significado desde o início. Vale para lorebooks criados no aplicativo, importados sem configuração própria ou feitos pelo Game Mode e pelo Lorebook Keeper. Os lorebooks que a Professor Mari cria já começam com **Vetores** ativados. Os lorebooks existentes mantêm a própria configuração. |
-| `LOREBOOK_COMPACT_STORED_SCANS` | `false` | Guarda o texto completo das entradas ativadas só na mensagem mais recente do assistente ou do narrador. As mensagens antigas mantêm os IDs, as chaves e as pontuações das entradas. Deixa muito menores os chats com lorebooks grandes. Se mensagens mais novas forem excluídas, Active Context e as novas tentativas de agentes mostram o texto atual da entrada para a mensagem que volta a ser a mais recente. |
+| `LOREBOOK_NEW_BOOK_VECTORS` | `false` | Inicia novos lorebooks com **Vetores** ativados, para que as entradas possam ser vetorizadas e encontradas pelo significado desde o início. Vale para lorebooks criados no aplicativo, importados sem configuração própria ou feitos pelo Game mode e pelo Lorebook Keeper. Os lorebooks que a Professor Mari cria já começam com **Vetores** ativados. Os lorebooks existentes mantêm a própria configuração. |
+| `LOREBOOK_COMPACT_STORED_SCANS` | `false` | Guarda o texto completo das entradas ativadas só na mensagem mais recente do assistente ou do narrador. As mensagens antigas mantêm os IDs, as chaves e as pontuações das entradas. Deixa muito menores os chats com lorebooks grandes. Se mensagens mais novas forem excluídas, Active context e as novas tentativas de agentes mostram o texto atual da entrada para a mensagem que volta a ser a mais recente. |
 
 `scripts/compact-lorebook-scans.mjs` aplica a mesma regra aos chats mais antigos. Pare o servidor primeiro. O script só faz uma simulação, a não ser que você passe `--apply`, e faz backup das duas tabelas de mensagens antes de gravar.
 
@@ -357,8 +357,8 @@ Todas vêm desligadas por padrão, exceto `STORAGE_YIELDING_SERIALIZE`, que vem 
 | `STORAGE_CACHE_WINDOWS_BOOT_ID` | `false` | Somente Windows. Memoriza, até a próxima reinicialização do sistema, a verificação do horário de boot que o bloqueio de armazenamento faz a cada início (cerca de 1,5 a 2 s de PowerShell), em `.writer-boot-id.json` dentro de `DATA_DIR`. |
 | `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` | `false` | Somente Windows. <kbd>Ctrl</kbd>+<kbd>Break</kbd> e fechar o console também param o servidor corretamente e gravam os salvamentos pendentes. O fechamento do console usa prazos menores para caber nos cerca de 5 s que o Windows permite. |
 | `SHUTDOWN_FORCE_EXIT_ON_REPEAT` | `false` | Pressionar <kbd>Ctrl</kbd>+<kbd>C</kbd> ou <kbd>Ctrl</kbd>+<kbd>Break</kbd> de novo mais de 1,5 s depois da primeira vez encerra o servidor na hora. Salvamentos não gravados podem ser perdidos. Sem isso, as repetições são ignoradas e vale o limite de encerramento de 8 s. |
-| `SHUTDOWN_EARLY_FLUSH` | `false` | Começa a gravar os salvamentos pendentes quando chega um sinal de parada, enquanto as conexões ainda estão fechando. O reinício em Advanced Settings não usa isso. |
-| `SHUTDOWN_RUNTIME_STOP_BUDGET_MS` | `0` | Quanto tempo um sinal de parada espera pelos runtimes em segundo plano (pacotes, extensões, modelo embutido) antes de fechar o armazenamento. `0` espera todos eles. No máximo `2500`, para que o armazenamento feche dentro do limite de 8 s. O reinício em Advanced Settings continua esperando todos. |
+| `SHUTDOWN_EARLY_FLUSH` | `false` | Começa a gravar os salvamentos pendentes quando chega um sinal de parada, enquanto as conexões ainda estão fechando. O reinício em Advanced settings não usa isso. |
+| `SHUTDOWN_RUNTIME_STOP_BUDGET_MS` | `0` | Quanto tempo um sinal de parada espera pelos runtimes em segundo plano (pacotes, extensões, modelo embutido) antes de fechar o armazenamento. `0` espera todos eles. No máximo `2500`, para que o armazenamento feche dentro do limite de 8 s. O reinício em Advanced settings continua esperando todos. |
 
 <a id="integrations-and-extras"></a>
 

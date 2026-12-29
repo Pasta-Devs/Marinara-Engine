@@ -25,36 +25,36 @@ Installiere ffmpeg so, dass dein System es findet, oder setz die Umgebungsvariab
 
 Du nutzt dasselbe Fenster wie für statische Sprites.
 
-1. Öffne den **Character Editor** (Charakter-Editor) für einen Charakter oder den **Persona Editor** (Persona-Editor) für eine Persona.
-2. Öffne **Bilder → Sprites** und dann die Kategorie **Facial Expressions** (Gesichtsausdrücke).
-3. Klick auf **Generate Sprite** (Sprite generieren). Das Fenster **Generate Sprites** öffnet sich.
+1. Öffne den **Character editor** (Charakter-Editor) für einen Charakter oder den **Persona editor** (Persona-Editor) für eine Persona.
+2. Öffne **Bilder → Sprites** und dann die Kategorie **Facial expressions** (Gesichtsausdrücke).
+3. Klick auf **Add sprites** (Sprites hinzufügen) und dann auf **Generate sprite** (Sprite generieren). Das Fenster **Generate sprites** öffnet sich.
 4. Setz das Häkchen bei **Generate animated portraits** (animierte Porträts generieren). Das Fenster schaltet in den Animationsmodus um. Die Bildauswahl wird zur Videoauswahl, die Raster-Einstellungen für Sprite-Sheets verschwinden, und Marinara erstellt einen Gesichtsausdruck nach dem anderen.
 5. Wähl dein Videokonto.
-6. Füll **Appearance Description** (Aussehensbeschreibung) aus, damit der Dienst weiß, wie der Charakter aussieht.
+6. Füll **Appearance description** (Aussehensbeschreibung) aus, damit der Dienst weiß, wie der Charakter aussieht.
 7. Wähl die Gesichtsausdrücke aus, die entstehen sollen.
-8. Klick auf **Generate Animated Portrait** für einen Gesichtsausdruck oder auf **Generate Animated Portraits** für mehrere.
+8. Klick auf **Generate animated portrait** für einen Gesichtsausdruck oder auf **Generate animated portraits** für mehrere.
 
 Während der Generierung siehst du „Animierte Porträt-GIFs werden generiert…“. Ist sie abgeschlossen, prüf die Ergebnisse und klick auf die Speichern-Schaltfläche, um sie dem Charakter oder der Persona hinzuzufügen. Scheitert ein Gesichtsausdruck, behält Marinara die fertigen und listet die gescheiterten Namen auf, damit du sie erneut versuchen kannst.
 
 Animierte Gesichtsausdrücke dauern länger als statische Sprites, weil Marinara sie einzeln nacheinander generiert. Fang mit wenigen an.
 
-Ist **Medien-Prompts vor dem Senden aussetzen** an – zu finden unter **Einstellungen → Bilder und Videos → Allgemeine Generierungen** –, hält Marinara an, damit du jeden Prompt lesen und bearbeiten kannst, bevor er an den Dienst geht.
+Ist **Bild- und Video-Prompts prüfen** an – zu finden unter **Einstellungen → Bilder und Videos → Allgemeine Generierungen** –, hält Marinara an, damit du jeden Prompt lesen und bearbeiten kannst, bevor er an den Dienst geht.
 
 ## Länge und Format
 
-Jeder animierte Gesichtsausdruck ist ein hochformatiger Porträtclip im Seitenverhältnis 9:16, das sich nicht ändern lässt. Um festzulegen, wie lange jeder Clip läuft, öffne **Einstellungen → Bilder und Videos**, such **Video Generation** und stell **Animated expression length** ein. Der Standard sind 3 Sekunden, möglich sind 1 bis 8 Sekunden. Marinara speichert ein kleines GIF in Endlosschleife, 512 Pixel breit. Ein kürzerer Clip ergibt eine kleinere Datei und eine knappere Schleife.
+Jeder animierte Gesichtsausdruck ist ein hochformatiger Porträtclip im Seitenverhältnis 9:16, das sich nicht ändern lässt. Um festzulegen, wie lange jeder Clip läuft, öffne **Einstellungen → Bilder und Videos**, such **Video generation** und stell **Animated expression length** ein. Der Standard sind 3 Sekunden, möglich sind 1 bis 8 Sekunden. Marinara speichert ein kleines GIF in Endlosschleife, 512 Pixel breit. Ein kürzerer Clip ergibt eine kleinere Datei und eine knappere Schleife.
 
 <a id="backgrounds-are-not-removed"></a>
 
 ## Hintergründe werden nicht entfernt
 
-Bei statischen Sprites lässt sich der Hintergrund entfernen, sodass der Charakter frei über der Szene schwebt. Bei animierten Gesichtsausdrücken entfällt diese Bereinigung. Im Animationsmodus fügt das Kontrollkästchen **Prefer clean transparent-style background** dem Video-Prompt nur einen Hinweis hinzu. Sein Hilfetext lautet „GIF transparency is not guaranteed.“ Der Prüfschritt weist darauf hin, dass Hintergrundbereinigung, das Zerschneiden von Sheets und das Zuschneiden von Frames bei GIF-Ausgaben übersprungen werden. Ein animierter Gesichtsausdruck behält unter Umständen einen sichtbaren Hintergrund. Für ein saubereres Ergebnis verlang in **Appearance Description** einen schlichten Hintergrund.
+Bei statischen Sprites lässt sich der Hintergrund entfernen, sodass der Charakter frei über der Szene schwebt. Bei animierten Gesichtsausdrücken entfällt diese Bereinigung. Im Animationsmodus fügt das Kontrollkästchen **Prefer clean transparent-style background** dem Video-Prompt nur einen Hinweis hinzu. Sein Hilfetext lautet „GIF transparency is not guaranteed.“ Der Prüfschritt weist darauf hin, dass Hintergrundbereinigung, das Zerschneiden von Sheets und das Zuschneiden von Frames bei GIF-Ausgaben übersprungen werden. Ein animierter Gesichtsausdruck behält unter Umständen einen sichtbaren Hintergrund. Für ein saubereres Ergebnis verlang in **Appearance description** einen schlichten Hintergrund.
 
 ## Fehlerbehebung
 
 - **Die Generierung bricht mit einer Meldung zu ffmpeg ab**: Installiere ffmpeg oder setz `FFMPEG_PATH`. Siehe [Bevor du loslegst](#before-you-start).
-- **Die Auswahl meldet, dass keine Videokonten gefunden wurden**: Füge zuerst eins hinzu. Siehe [Szenenvideos generieren](scene-video.md).
-- **Die Schaltfläche Generate Sprite ist deaktiviert**: Auf manchen Geräten, etwa bei einigen Android- und Termux-Installationen, kann Marinara seine Bildbibliothek nicht laden. Damit ist die gesamte Sprite-Generierung abgeschaltet, animierte Gesichtsausdrücke eingeschlossen.
+- **Im Fenster steht Needs a video model** (Videomodell erforderlich): Füge zuerst ein Videokonto hinzu. Siehe [Szenenvideos generieren](scene-video.md).
+- **Die Schaltfläche Generate sprite ist deaktiviert**: Auf manchen Geräten, etwa bei einigen Android- und Termux-Installationen, kann Marinara seine Bildbibliothek nicht laden. Damit ist die gesamte Sprite-Generierung abgeschaltet, animierte Gesichtsausdrücke eingeschlossen.
 - **Das gespeicherte GIF zeigt weiterhin einen Hintergrund**: Das ist so vorgesehen. Siehe [Hintergründe werden nicht entfernt](#backgrounds-are-not-removed).
 
 ## Verwandte Anleitungen

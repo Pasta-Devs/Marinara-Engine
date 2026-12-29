@@ -1,6 +1,6 @@
 # Opcjonalna gra wieloosobowa
 
-Prace nad pokojami opisuje zgłoszenie [#6790](https://github.com/Pasta-Devs/Marinara-Engine/issues/6790), a grę drużynową [#10984](https://github.com/Pasta-Devs/Marinara-Engine/issues/10984). Dokument opisuje granice implementacji i wymagane dowody. Nie stwierdza, że gra wieloosobowa jest dostępna ani że dana platforma przeszła testy.
+Prace nad pokojami opisuje zgłoszenie [#6790](https://github.com/Pasta-Devs/Marinara-Engine/issues/6790), a grę drużynową [#10984](https://github.com/Pasta-Devs/Marinara-Engine/issues/10984). Dokument opisuje granice implementacji i wymagane dowody. Nie stwierdza, że dana platforma przeszła testy.
 
 <a id="smallest-architecture"></a>
 
@@ -37,17 +37,15 @@ Uwierzytelniony uczestnik nadal nie jest zaufany. Tekst promptu pozostaje dosło
 
 Gdy choć jedna zgoda jest wyłączona, nie ma przeglądania sesji, kontroli dostępności certyfikatów, odpytywania gospodarza/gościa ani autonomicznych zadań pokoju. Serwer odczytuje flagi, a klient buforuje jeden odczyt dostępności, odświeżany jawną czynnością Settings. Bezpośrednie żądania do wyłączonego API nadal są odrzucane. Sprzątanie zapisanych sesji czeka na aktywację i nie wznawia sieci.
 
-<a id="proof-before-enabling-the-feature"></a>
+<a id="proof-requirements"></a>
 
-## Dowody przed włączeniem
+## Wymagane dowody
 
 - Udowodnij, że złośliwy tekst nie może się wykonać, pobrać zasobów, nawigować, pobierać plików, dotrzeć do lokalnych API ani wywołać mostka natywnego w obsługiwanym kontekście gościa.
 - Udowodnij, że wyłączone zgody, nieuwierzytelnione przyjęcie, własność, projekcja prywatnego stanu, ograniczony ruch i cofnięcie dostępu blokują niedozwolone operacje.
 - Wykorzystaj istniejące generowanie, polecenia i autonomię przez jednego koordynatora gospodarza. Opublikuj tabelę zgodności poleceń z jawnymi ograniczeniami.
 - Udowodnij, że dwóch graczy Game tworzy jedną rundę dopiero po akcji lub jawnym spasowaniu obu; ponowienia, rozłączenia, anulowanie i restart nie mogą podwójnie zastosować stanu.
 - Sprawdź konfigurację, szufladę, panel boczny i pole wiadomości na komputerach oraz urządzeniach mobilnych, z czytelnymi Leave/Stop i odzyskiwaniem. Zapisz braki testów fizycznych urządzeń.
-
-Niepełne etapy pozostają wyłączone. Wszystkie trzy tryby i ich granice bezpieczeństwa muszą być gotowe przed zamknięciem #6790 jako ukończonego.
 
 <a id="command-and-feature-compatibility"></a>
 
@@ -68,7 +66,7 @@ Akcje pokoju przechodzą przez uwierzytelnionego koordynatora gospodarza. Tabela
 | Sceny między czatami i przypomnienia przeglądarki | Ograniczone, bo zwykły przebieg tworzy/otwiera powiązane prywatne czaty lub korzysta z lokalnego timera przeglądarki. | Opisuj sceny we wspólnej historii; autonomiczne wiadomości kieruj przez harmonogramy Conversation gospodarza. Otrzymane polecenie nie tworzy prywatnego czatu ani lokalnego przypomnienia. |
 | Lorebooki i wspomnienia | Dołączone/pokojowe książki sprawdzone przez gospodarza oraz wspomnienia rozmowy lokalne dla pokoju. | Tylko kontekst promptu, nie eksport biblioteki. Domyślne książki globalne, powiązane prywatne czaty i globalne wspomnienia kart są wykluczone. |
 | Trackery Engine, kości, stan, podsumowania i zmienne | Jawne listy dozwolone w rzeczywistym wykonawcy narzędzi/agentów, nie tylko w promptach. | Można udostępniać bezpieczne pola publiczne; surowe wyniki agentów, ukryte rozumowanie, prompty debugowania i prywatne pola GM są wstrzymane. Efekty Game wymagają przydziału rundy. |
-| Akcje, wybory, testy, ekwipunek i karty w trybie Game Mode | Gospodarz przygotowuje i rozpoczyna grę. Mechanizm generowania zapisuje deterministyczne skutki tury jeden raz. | Gospodarz gra z ekranu gry lub pokoju. Gość widzi swoje statystyki i torbę, publiczne zadania, odkryte miejsca i dostępne wybory. Wybór przedmiotu, zdolności, miejsca lub sugestii wypełnia szkic. Serwer czeka na wszystkie wymagane akcje lub pasy. |
+| Akcje, wybory, testy, ekwipunek i karty w trybie Game mode | Gospodarz przygotowuje i rozpoczyna grę. Mechanizm generowania zapisuje deterministyczne skutki tury jeden raz. | Gospodarz gra z ekranu gry lub pokoju. Gość widzi swoje statystyki i torbę, publiczne zadania, odkryte miejsca i dostępne wybory. Wybór przedmiotu, zdolności, miejsca lub sugestii wypełnia szkic. Serwer czeka na wszystkie wymagane akcje lub pasy. |
 | Edycja postaci gościa | Poza walką gość może zmienić tekst własnej karty przed wysłaniem akcji lub spasowaniem. | Gospodarz sprawdza rundę, właściciela i wyświetloną wersję karty. Dla pól rozwoju i zestawu reguł ponownie wylicza opcje oraz sprawdza wybór i uprawnienia. Kontroluje tożsamość gracza i zdobyte PD. |
 | Torba i wyposażenie gościa | Gość może zmienić nazwę stosu, podzielić go, założyć, powiązać lub włączyć sprzęt i przekazać zwykłe przedmioty. | Gospodarz sprawdza właściciela torby i wersję przedmiotu, stosuje reguły gry i zapisuje potwierdzenie, żeby ponowienie nie przekazało kolejnego przedmiotu. Tylko wskazany odbiorca może przyjąć ofertę. Gospodarz sprawdza pierwotny stos i nalicza odbiorcy obrażenia od kontaktu. Oferta wygasa po zgłoszeniu ruchu przez dowolną ze stron. |
 | **Use and submit turn** (użyj i zakończ turę) | Gracz używa przedmiotu z własnej torby zgodnie z zestawem reguł. | Gospodarz zapisuje razem efekt, zużycie przedmiotu lub ładunku i ruch. Gdy wszyscy są gotowi, mistrz gry otrzymuje wynik. Inni goście widzą ruch bez prywatnych wyników. Usunięcie gracza lub zamknięcie sesji pozostawia zapis ruchu na czacie. |
@@ -76,7 +74,7 @@ Akcje pokoju przechodzą przez uwierzytelnionego koordynatora gospodarza. Tabela
 | Sugerowane odpowiedzi i kości | W trybach Conversation i Roleplay gość może wybrać sugerowaną odpowiedź. Kości są dostępne we wszystkich trzech trybach. | Obie opcje tworzą szkic do sprawdzenia przed wysłaniem. |
 | Mapa drużyny i próby na czas | Gracz widzi tylko odkryte miejsca i przeznaczone dla niego zadania. | Cel podróży trafia do szkicu. Wyniki prób i minigier podaje gracz. Trafiają do gospodarza dopiero po wysłaniu przez gracza. |
 | Podglądy scen | Gospodarz może udostępnić podgląd i zdecydować, czy goście mogą go zastępować. Nadawca lub gospodarz może go usunąć. | Gospodarz przechowuje w pamięci jeden obraz 224 × 126, dziewięć klatek 72 × 40 lub 80 000 próbek dźwięku mono. Aplikacja odbiorcy nie otwiera pliku innego gracza. |
-| Własne narzędzia, Game Experiences i integracje urządzeń | Gospodarz obsługuje zainstalowane zestawy reguł i udostępnia obsługiwane opcje. | Gość nie może uruchamiać kodu innych graczy ani natywnych poleceń, instalować pakietów przez zaproszenie ani grać za inną osobę z jej prywatnego miejsca w grze trybu Conversation. |
+| Własne narzędzia, Game experiences i integracje urządzeń | Gospodarz obsługuje zainstalowane zestawy reguł i udostępnia obsługiwane opcje. | Gość nie może uruchamiać kodu innych graczy ani natywnych poleceń, instalować pakietów przez zaproszenie ani grać za inną osobę z jej prywatnego miejsca w grze trybu Conversation. |
 
 Historia dla modelu zachowuje nazwy graczy przy wiadomościach. Podczas przygotowania gospodarz wiąże karty z identyfikatorami uczestników. Jeśli dwie nieprzypisane karty mają tę samą nazwę gracza, ponowna próba tworzy je od nowa i zachowuje już przypisane karty. Gospodarz stosuje zmiany ekwipunku, drużyny i trackerów podczas zarezerwowanej tury także przy zamkniętym ekranie gry.
 
@@ -119,5 +117,3 @@ Automatyczne dowody używają jednorazowego magazynu, lokalnego testowego CA i s
 Przed scaleniem ponów `pnpm check`, odpowiednie regresje Node, `pnpm regression:prompt`, `pnpm smoke:ui` i ukierunkowaną macierz przeglądarek dla końcowej wersji. Zapisz rzeczywiste wyniki i rewizję w PR, ukończ CodeRabbit i skupiony przegląd bezpieczeństwa oraz sprawdź obsługiwane fizyczne urządzenia. Emulacja nie dowodzi działania na ekranie początkowym prawdziwego iPhone'a/iPada ani Androida. Natywna aplikacja opakowująca Android pozostaje wyłączona dla gości. Wyniki fizyczne są oczekujące do zapisania; profil viewportu nie potwierdza obsługi.
 
 Gość jest budowany jako klasyczne IIFE, ponieważ ładowanie modułów ES z nieprzezroczystego pochodzenia wymagałoby poluzowania CORS. Start produkcyjny i deweloperski buduje stałe lokalne zasoby gościa; po zmianie kodu przy działającym serwerze deweloperskim uruchom `node packages/client/scripts/build-multiplayer-guest.mjs` i odśwież widok. Kontrola kompletności programu uruchamiającego obejmuje oba izolowane zasoby.
-
-Zadanie tłumaczenia: [#6854](https://github.com/Pasta-Devs/Marinara-Engine/issues/6854).

@@ -15,15 +15,15 @@ Tant qu'Intiface Central ne tourne pas avec son serveur démarré, Marinara ne p
 ## Ajouter l'agent Haptic Feedback
 
 1. Ouvre un chat en mode Conversation, Roleplay ou Game.
-2. Ouvre **Chat Settings** (réglages du chat) et va dans **Agents**.
+2. Ouvre **Chat settings** (réglages du chat) et va dans **Agents**.
 3. Ajoute l'agent **Haptic Feedback**. Un encart **Haptic Feedback** apparaît dans la liste **Agents**.
 4. Active l'interrupteur **Haptic Feedback** en haut de l'encart.
 
-L'interrupteur est désactivé par défaut. Quand il est désactivé, la description affiche "Allow this agent to send touch cues during the chat." Quand il est activé, elle affiche "Touch cues are enabled for this chat." Une fois l'interrupteur activé, l'IA envoie des signaux tactiles cachés pendant qu'elle écrit. Ils n'apparaissent pas sous forme de texte dans le chat. Marinara les envoie à tous les appareils connectés.
+L'interrupteur est désactivé par défaut. Quand il est désactivé, la description affiche "Allow this agent to send touch cues during the chat." Quand il est activé, elle affiche "Touch cues are enabled for this chat." Une fois l'interrupteur activé, l'IA envoie des signaux tactiles cachés. Ils n'apparaissent pas sous forme de texte dans le chat. L'agent choisit l'appareil pour chaque signal. Un signal qu'un personnage écrit dans un message de Conversation part vers tous les appareils connectés.
 
 ## Se connecter et rechercher les appareils
 
-Quand tu ouvres l'encart, Marinara tente de se connecter à Intiface Central avec l'adresse enregistrée. La ligne d'état affiche un point vert quand la connexion est établie et un point rouge sinon. Juste à côté se trouve **Connect** (se connecter) quand tu es hors ligne et **Disconnect** (se déconnecter) quand tu es connecté.
+Quand tu ouvres l'encart, Marinara tente de se connecter à Intiface Central avec l'adresse enregistrée. La ligne d'état affiche **Connected** (connecté) avec l'adresse du serveur, ou **Not connected** (non connecté). Juste à côté se trouve **Connect** (se connecter) quand tu es hors ligne et **Disconnect** (se déconnecter) quand tu es connecté.
 
 1. Clique sur **Connect**. En cas de succès, la ligne affiche "Connected" avec l'adresse du serveur.
 2. Clique sur **Scan for devices** (rechercher des appareils) pour relancer la recherche. Pendant la recherche, le bouton affiche "Scanning...".
@@ -48,7 +48,7 @@ ws://127.0.0.1:12345
 
 `127.0.0.1` désigne cet ordinateur-ci. Si tu laisses le champ vide, Marinara utilise la valeur par défaut du serveur, que tu peux changer avec la variable d'environnement `INTIFACE_URL` dans `.env`. Voir la [référence de configuration du serveur](../CONFIGURATION.md). Marinara enregistre ton adresse avec le chat et la mémorise dans ce navigateur : les autres chats que tu ouvres ici démarrent donc avec elle.
 
-L'adresse reste sur cette installation de Marinara. Les exports de chat, les profils de réglages exportés et les fichiers **Export Profile** (exporter le profil) la laissent de côté, et l'import de l'un d'eux ne la définit jamais. Saisis-la de nouveau après avoir déplacé un chat vers une autre installation.
+L'adresse reste sur cette installation de Marinara. Les exports de chat, les profils de réglages exportés et les fichiers **Export profile** (exporter le profil) la laissent de côté, et l'import de l'un d'eux ne la définit jamais. Saisis-la de nouveau après avoir déplacé un chat vers une autre installation.
 
 Si tu fais tourner Marinara dans Docker, ou si tu l'ouvres dans un navigateur sur un autre appareil, `127.0.0.1` n'atteindra pas Intiface Central. Saisis l'adresse de l'ordinateur sur lequel Intiface Central tourne, en remplaçant les chiffres par son adresse réelle :
 
@@ -76,7 +76,7 @@ L'interrupteur **Contacts involontaires**, dont la description indique "Tiny tap
 
 Par défaut, Marinara n'accepte les commandes haptiques que depuis l'ordinateur qui fait tourner le serveur Marinara. Le pilotage de l'appareil reste ainsi privé. Le retour haptique ne fonctionne donc pas quand tu ouvres Marinara depuis un téléphone ou un autre appareil qui se connecte à un serveur situé ailleurs. Les actions de connexion, de recherche et de commande sont refusées.
 
-Pour l'autoriser, active le réglage serveur `HAPTICS_ALLOW_REMOTE` et mets en place une protection d'accès : une connexion par identifiants ou un secret d'administration. Voir la [référence de configuration du serveur](../CONFIGURATION.md) et le [guide de l'accès à distance](../REMOTE_ACCESS.md). L'accès administrateur se saisit dans **Settings → Advanced → Admin Access** (Paramètres → Avancé → Accès administrateur).
+Pour l'autoriser, active le réglage serveur `HAPTICS_ALLOW_REMOTE` et mets en place une protection d'accès : une connexion par identifiants ou un secret d'administration. Voir la [référence de configuration du serveur](../CONFIGURATION.md) et le [guide de l'accès à distance](../REMOTE_ACCESS.md). L'accès administrateur se saisit dans **Settings → Advanced → Server & updates → Admin access** (Paramètres → Avancé → Serveur et mises à jour → Accès administrateur).
 
 ## Si ça ne fonctionne pas
 
@@ -84,7 +84,7 @@ Si l'IA ne déclenche jamais ton appareil, vérifie dans l'ordre :
 
 1. Intiface Central est ouvert et son serveur est démarré.
 2. Ton appareil est associé et apparaît dans la liste après **Scan for devices**.
-3. Le point d'état est vert et l'interrupteur **Haptic Feedback** est activé.
+3. La ligne d'état affiche **Connected** et l'interrupteur **Haptic Feedback** est activé.
 4. Sur un téléphone ou un appareil distant, voir [Utiliser le retour haptique depuis un autre appareil](#use-it-from-another-device).
 
 Quand Intiface Central n'est pas connecté, ou qu'aucun appareil n'est branché, Marinara ignore le signal et n'affiche aucune erreur dans le chat.

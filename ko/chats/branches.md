@@ -2,31 +2,31 @@
 
 분기는 특정 메시지까지의 채팅을 복사한 사본입니다. 원래 채팅은 그대로 둔 채 다른 전개를 시험해 볼 때 사용합니다.
 
-한 채팅의 분기는 모두 하나로 묶입니다. 채팅 목록에서 그 채팅은 한 줄로 유지되고 분기 개수가 표시됩니다. 묶음 안의 분기 중 하나라도 어느 채팅에서 나왔는지 기록되어 있으면 개수를 클릭해 트리를 펼칠 수 있습니다. 이 기록이 없는 분기는 채팅 바로 아래에 놓입니다. 묶음 안의 어떤 분기에도 이 기록이 없으면(예전에 만들었거나 가져온 분기) 묶음은 한 줄로 유지됩니다. 이때는 **Chat Branches**(채팅 분기)에서 분기를 여세요. 분기에서 만든 분기는 그 분기 아래에 중첩되므로 트리 형태로 보입니다. 분기마다 표시 이름과 마지막 활동 시각이 있어서 "friendly ending", "dark ending"처럼 이름을 붙여 둘 수 있습니다. 표시 이름은 채팅 이름과 별개입니다. Game 묶음은 한 줄로 유지됩니다. Game 세션은 분기가 아니라 번호가 붙은 세션이기 때문입니다.
+한 채팅의 분기는 모두 하나로 묶입니다. 채팅 목록에서 그 채팅은 한 줄로 유지되고 분기 개수가 표시됩니다. 묶음 안의 분기 중 하나라도 어느 채팅에서 나왔는지 기록되어 있으면 개수를 클릭해 트리를 펼칠 수 있습니다. 이 기록이 없는 분기는 채팅 바로 아래에 놓입니다. 묶음 안의 어떤 분기에도 이 기록이 없으면(예전에 만들었거나 가져온 분기) 묶음은 한 줄로 유지됩니다. 이때는 **Chat branches**(채팅 분기)에서 분기를 여세요. 분기에서 만든 분기는 그 분기 아래에 중첩되므로 트리 형태로 보입니다. 분기마다 표시 이름과 마지막 활동 시각이 있어서 "friendly ending", "dark ending"처럼 이름을 붙여 둘 수 있습니다. 표시 이름은 채팅 이름과 별개입니다. Game 묶음은 한 줄로 유지됩니다. Game 세션은 분기가 아니라 번호가 붙은 세션이기 때문입니다.
 
 ## 여기서부터 분기 만들기
 
 1. 메시지를 탭해(컴퓨터에서는 마우스를 올려) 메시지 동작 막대를 표시하세요.
 2. 작은 분기 모양 아이콘인 **Branch from here**(여기서 분기 생성)를 클릭하세요.
 
-Marinara는 그 메시지까지 포함해 채팅을 복사하고 **New Branch**라는 이름의 새 분기를 만듭니다. 이름은 나중에 바꿀 수 있습니다.
+Marinara는 그 메시지까지 포함해 채팅을 새 분기로 복사합니다. Conversation과 Roleplay에서는 먼저 **Create a new branch?**(새 분기를 만들까요?) 창이 메시지를 바탕으로 이름을 제안합니다. 그대로 두거나 직접 입력한 다음 **Create branch**(분기 만들기)를 클릭하세요. Game에서는 새 분기 이름이 **New Branch**입니다. 이름은 나중에 바꿀 수 있습니다.
 
 새 분기는 다음과 같습니다.
 
 - 모드, 캐릭터, 페르소나, 프롬프트 프리셋, 연결이 원본과 같습니다.
-- **Card Field Alternatives**(카드 대체 필드)도 원본 채팅과 같은 것을 씁니다. 분기에서 바꿔도 원본 채팅은 그대로 남습니다. [선택한 채팅에서 대체 필드 사용](../characters/creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats)을 참고하세요.
+- **Card field alternatives**(카드 대체 필드)도 원본 채팅과 같은 것을 씁니다. 분기에서 바꿔도 원본 채팅은 그대로 남습니다. [선택한 채팅에서 대체 필드 사용](../characters/creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats)을 참고하세요.
 - 모든 메시지를 복사하며, 모든 스와이프와 어느 스와이프가 활성 상태였는지도 함께 복사합니다. [메시지 조작](messages.md)을 참고하세요.
 - 복사된 메시지에 연결된 트래커와 게임 상태를 복사합니다.
-- Roleplay(롤플레이) 채팅에서는 Advanced Memory의 데이터를 유지합니다. 이전에 끝난 장면의 기억은 계속 회상할 수 있는 상태로 남습니다. 분기한 지점의 장면은 다시 진행 중인 장면이 되며, 그 장면의 이전 기억은 버려집니다. [Advanced Memory Recall](../agents/advanced-memory.md#prepare-existing-history)을 참고하세요.
+- Roleplay(롤플레이) 채팅에서는 Advanced memory의 데이터를 유지합니다. 이전에 끝난 장면의 기억은 계속 회상할 수 있는 상태로 남습니다. 분기한 지점의 장면은 다시 진행 중인 장면이 되며, 그 장면의 이전 기억은 버려집니다. [Advanced memory recall](../agents/advanced-memory.md#prepare-existing-history)을 참고하세요.
 - 원본과 같은 채팅 폴더에 남습니다.
 
 일간 요약과 주간 요약은 넘어오지 않습니다. 복사된 메시지만 다루는 롤링 요약은 복사됩니다. 분기 지점을 넘어서는 요약과 메시지 정보가 없는 예전 요약은 제외되며, 새 분기는 그런 요약을 처음부터 다시 만듭니다.
 
 작동하지 않는 경우: 장면 채팅에는 **Branch from here**가 나타나지 않습니다. 장면 채팅에는 대신 **Clone from here**(여기서 복제)가 있습니다. [장면: Roleplay 분기하기](../roleplay/scenes.md)를 참고하세요.
 
-## Chat Branches 섹션
+## Chat branches 섹션
 
-**Chat Settings**(채팅 설정)를 열고 **Chat Name**(채팅 제목) 아래의 **Chat Branches**를 펼치세요. 헤더에 분기 개수가 표시됩니다. 컴퓨터에서는 이 섹션을 별도 창으로 꺼낼 수 있습니다. [섹션을 별도 창으로 꺼내기](windows-and-layouts.md#pop-a-section-out-into-its-own-window)을 참고하세요.
+**Chat settings**(채팅 설정)를 열고 **Chat name**(채팅 제목) 아래의 **Chat branches**를 펼치세요. 헤더에 분기 개수가 표시됩니다. 컴퓨터에서는 이 섹션을 별도 창으로 꺼낼 수 있습니다. [섹션을 별도 창으로 꺼내기](windows-and-layouts.md#pop-a-section-out-into-its-own-window)을 참고하세요.
 
 이 섹션에는 채팅의 모든 분기가 나열되며, 지금 보고 있는 분기가 맨 위에 옵니다. 각 줄에는 표시 이름과 마지막 수정 시각이 나옵니다. 줄을 클릭하면 그 분기로 전환됩니다.
 
@@ -44,7 +44,7 @@ Marinara는 그 메시지까지 포함해 채팅을 복사하고 **New Branch**�
 
 그래프는 목록으로는 알 수 없는, 각 분기가 갈라진 지점을 보여 줍니다.
 
-1. **Chat Branches**를 열고 **Branch graph**를 클릭하세요. 다시 클릭하면 그래프가 닫힙니다.
+1. **Chat branches**를 열고 **Branch graph**를 클릭하세요. 다시 클릭하면 그래프가 닫힙니다.
 
 그래프는 옮기고 크기를 바꿀 수 있는 별도 창으로 열립니다. 휴대폰에서는 시트로 열립니다. 묶음 안의 채팅마다 채팅 목록과 같은 순서로 한 행이 배정됩니다. 메시지는 왼쪽에서 오른쪽으로 이어지며, 메시지마다 점 하나로 표시됩니다.
 
@@ -59,8 +59,8 @@ Marinara는 그 메시지까지 포함해 채팅을 복사하고 **New Branch**�
 
 ### 분기 이름 바꾸기
 
-1. **Chat Branches**에서 분기 줄의 연필 버튼을 클릭하세요.
-2. **Rename Branch**(분기 이름 변경) 창("Set a display name for this chat branch.")에 새 이름을 입력하세요.
+1. **Chat branches**에서 분기 줄의 연필 버튼을 클릭하세요.
+2. **Rename branch**(분기 이름 변경) 창("Set a display name for this chat branch.")에 새 이름을 입력하세요.
 3. **Rename**(이름 바꾸기)을 클릭하세요.
 
 비어 있거나 바뀌지 않은 이름은 무시됩니다.
@@ -69,16 +69,16 @@ Marinara는 그 메시지까지 포함해 채팅을 복사하고 **New Branch**�
 
 ### 분기 삭제하기
 
-1. **Chat Branches**에서 분기 줄의 휴지통 버튼을 클릭하세요.
-2. **Delete Branch**(분기 삭제) 창("Delete this branch? Messages will be lost.")에서 **Delete**(삭제)를 클릭하세요.
+1. **Chat branches**에서 분기 줄의 휴지통 버튼을 클릭하세요.
+2. **Delete branch**(분기 삭제) 창("Delete this branch? Messages will be lost.")에서 **Delete**(삭제)를 클릭하세요.
 
 그 분기와 그 안의 메시지만 지워집니다. 다른 분기는 그대로 남습니다.
 
-분기가 둘 이상이면 섹션 아래쪽에 **Delete All Branches**(모든 분기 삭제)가 나타납니다. 이 버튼은 "Delete all N branches? This cannot be undone."라고 묻습니다. **Delete All**(전체 삭제)로 확정하세요. 채팅 목록에서 시작할 수도 있습니다. 분기가 있는 채팅을 목록에서 삭제하면 **Delete This Branch Only**(이 분기만 삭제)와 **Delete All N branches**가 제시됩니다. [채팅 목록 관리](managing-chats.md#delete-a-chat)를 참고하세요.
+분기가 둘 이상이면 섹션 아래쪽에 **Delete all branches**(모든 분기 삭제)가 나타납니다. 이 버튼은 "Delete all N branches? This cannot be undone."라고 묻습니다. **Delete all**(전체 삭제)로 확정하세요. 채팅 목록에서 시작할 수도 있습니다. 분기가 있는 채팅을 목록에서 삭제하면 **Delete this branch only**(이 분기만 삭제)와 **Delete all N Branches**가 제시됩니다. [채팅 목록 관리](managing-chats.md#delete-a-chat)를 참고하세요.
 
 ### 파일을 새 분기로 가져오기
 
-**Chat Branches**의 **Import**는 SillyTavern이나 Marinara의 `.jsonl` 파일을 현재 채팅에 새 분기로 추가합니다. [채팅을 새 분기로 가져오기](export-import.md#import-a-chat-as-a-new-branch)를 참고하세요.
+**Chat branches**의 **Import**는 SillyTavern이나 Marinara의 `.jsonl` 파일을 현재 채팅에 새 분기로 추가합니다. [채팅을 새 분기로 가져오기](export-import.md#import-a-chat-as-a-new-branch)를 참고하세요.
 
 ## 분기가 연결되는 방식
 
@@ -86,7 +86,7 @@ Marinara는 그 메시지까지 포함해 채팅을 복사하고 **New Branch**�
 
 - 각 분기에는 바로 위의 원본 채팅과 분기가 갈라진 메시지가 기록됩니다. 원본 메시지 ID와 복사된 메시지 ID를 둘 다 보관하므로, 복사된 메시지에 새 ID가 부여되어도 연동 기능이 분기 경계를 찾을 수 있습니다.
 - 분기에서 다시 분기를 만들면 맨 처음 원본이 아니라 그 분기가 부모로 기록됩니다.
-- 묶음 안의 분기 중 하나라도 원본을 기록하고 있으면 채팅 목록에서 개수를 클릭해 트리를 열 수 있습니다. 원본을 알 수 없는 분기는 채팅 바로 아래에 놓입니다. 알려진 원본이 하나도 없는 묶음은 한 줄로 유지되며, 그 분기는 **Chat Branches**에서 엽니다.
+- 묶음 안의 분기 중 하나라도 원본을 기록하고 있으면 채팅 목록에서 개수를 클릭해 트리를 열 수 있습니다. 원본을 알 수 없는 분기는 채팅 바로 아래에 놓입니다. 알려진 원본이 하나도 없는 묶음은 한 줄로 유지되며, 그 분기는 **Chat branches**에서 엽니다.
 - 부모 채팅을 삭제해도 자식 채팅에 기록된 원본은 바뀌지 않습니다. 묶음 전체를 삭제하면 그 안의 채팅이 모두 삭제됩니다.
 
 ## 관련 가이드

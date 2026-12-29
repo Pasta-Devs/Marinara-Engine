@@ -2,7 +2,7 @@
 
 <a id="ruleset-creators-guide"></a>
 
-Usa esta página para planificar un conjunto de reglas de Game Mode para tu propio sistema de mesa antes de abrir las páginas de referencia. Explica cómo encajan las partes de un conjunto de reglas, qué decisiones importan más y qué aprendimos al convertir 16 sistemas muy diferentes. Para empezar, probar y compartir un archivo de conjunto de reglas, y para ver las páginas de referencia en orden de lectura, consulta [Escribir conjuntos de reglas de Game Mode](writing-rulesets.md). Cada sección siguiente enlaza la página que resume.
+Usa esta página para planificar un conjunto de reglas de Game mode para tu propio sistema de mesa antes de abrir las páginas de referencia. Explica cómo encajan las partes de un conjunto de reglas, qué decisiones importan más y qué aprendimos al convertir 16 sistemas muy diferentes. Para empezar, probar y compartir un archivo de conjunto de reglas, y para ver las páginas de referencia en orden de lectura, consulta [Escribir conjuntos de reglas de Game mode](writing-rulesets.md). Cada sección siguiente enlaza la página que resume.
 
 El Engine tira cada prueba, aplica cada cambio de ficha y puede resolver peleas completas según tus reglas. Diseñas rellenando las mecánicas que el Engine ya conoce. Si tu sistema necesita algo que le falta al Engine, [abre una incidencia](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) en el repositorio del Engine y explica qué necesitan tus reglas.
 
@@ -10,12 +10,12 @@ Un número entre paréntesis después de una clave, como (1.135), indica la vers
 
 Es fácil confundir dos términos:
 
-- **Turn-Based** y **Tactical** son _estilos de combate_: una batalla con menús y filas delanteras y traseras, o una batalla sobre un tablero. Cualquier partida, con o sin conjunto de reglas, usa uno de ellos. En un archivo de conjunto de reglas, el id del estilo Turn-Based es `classic`. El tercer estilo, **Narrated**, no tiene pantalla de batalla: el Game Master narra la pelea y ninguna regla la resuelve.
+- **Turn-based** y **Tactical** son _estilos de combate_: una batalla con menús y filas delanteras y traseras, o una batalla sobre un tablero. Cualquier partida, con o sin conjunto de reglas, usa uno de ellos. En un archivo de conjunto de reglas, el id del estilo Turn-based es `classic`. El tercer estilo, **Narrated**, no tiene pantalla de batalla: el Game Master narra la pelea y ninguna regla la resuelve.
 - **Las reglas propias de Marinara** son las que usa una partida cuando no tiene conjunto de reglas. Un conjunto de reglas las sustituye.
 
 ## Anatomía de un conjunto de reglas
 
-Un conjunto de reglas es un archivo JSON que se valida entero al importarlo. Los conjuntos de reglas más grandes separan sus catálogos y traducciones en un archivo de paquete. [Escribir conjuntos de reglas de Game Mode](writing-rulesets.md) tiene lo que necesitas para empezar:
+Un conjunto de reglas es un archivo JSON que se valida entero al importarlo. Los conjuntos de reglas más grandes separan sus catálogos y traducciones en un archivo de paquete. [Escribir conjuntos de reglas de Game mode](writing-rulesets.md) tiene lo que necesitas para empezar:
 
 - los [archivos de ejemplo](writing-rulesets.md#start-a-ruleset) para copiar y la línea `$schema` que ofrece autocompletado y comprobaciones de errores de escritura en tu editor
 - [Partes del archivo](writing-rulesets.md#parts-of-the-file): cada clave de nivel superior, el límite de tamaño y las reglas de los id
@@ -68,21 +68,21 @@ Un conjunto de reglas participa en las peleas con uno de tres grados de profundi
 
 | Profundidad          | Qué escribes                                                                        | Qué ocurre en una pelea                                                                                                                                   | Adecuado para                                                          |
 | -------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Ninguna           | Sin bloque `battle` ni `combat`                                                         | El combate Turn-Based o Tactical propio de Marinara crea a los combatientes por su cuenta. La ficha no cambia                                                              | Sistemas narrativos donde las peleas son ficción (Fate, Blades, Trophy) |
+| Ninguna           | Sin bloque `battle` ni `combat`                                                         | El combate Turn-based o Tactical propio de Marinara crea a los combatientes por su cuenta. La ficha no cambia                                                              | Sistemas narrativos donde las peleas son ficción (Fate, Blades, Trophy) |
 | Prestar la ficha | Un bloque `battle`: reserva de salud, reserva de energía opcional, espacios de conjuro, hasta 8 listas de habilidades | Los cálculos y dados de Marinara, pero cada barra de salud empieza con la misma proporción de salud que tiene la ficha, y el resultado se vuelve a escribir en ella                                  | Sistemas ligeros que quieren consecuencias duraderas                     |
 | Tus propias reglas | Un bloque `combat`                                                                      | Tus dados resuelven cada ataque, salvación y enfrentamiento. Los oponentes vienen de tu bestiario o escala de amenaza, y cada coste se escribe en la ficha al producirse | Sistemas tácticos con muchas reglas (5e, Pathfinder, Storyteller, Genesys)   |
 
-**El bloque `combat`** configura uno de los tres tipos integrados en el Engine: `attack-vs-defense` (dados contra un número de defensa), `dice-pool` (tus reservas, contando éxitos) o `symbol-pool` (dados narrativos con gastos, 1.382). Lo esencial es `health` (una reserva que disminuye, un contador de heridas que se marca o un contador simple que se llena, 1.383), `defense`, `initiative`, `attackRoll` (solo para `attack-vs-defense`; `dice-pool` lo rechaza), una `economy` de acciones y las listas que se convierten en `attacks` y `abilities`. Un bloque pequeño puede ocupar unas 25 líneas; el bloque recortado de Ember Roads en [Combate de conjuntos de reglas](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) es una buena plantilla.
+**El bloque `combat`** configura uno de los tres tipos integrados en el Engine: `attack-vs-defense` (dados contra un número de defensa), `dice-pool` (tus reservas, contando éxitos) o `symbol-pool` (dados narrativos con gastos, 1.382). Lo esencial es `health` (una reserva que disminuye, un contador de heridas que se marca o un contador simple que se llena, 1.383), `defense`, `initiative`, `attackRoll` (solo para `attack-vs-defense`; los otros dos lo rechazan), una `economy` de acciones y las listas que se convierten en `attacks` y `abilities`. Un bloque pequeño puede ocupar unas 25 líneas; el bloque recortado de Ember Roads en [Combate de conjuntos de reglas](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) es una buena plantilla.
 
 Más allá de lo esencial, añade lo que necesite tu sistema:
 
-- **Estados**, con efectos de una lista cerrada (defensa, tiradas de ataque, salvaciones, enfrentamientos, velocidad, salud máxima, daño infligido y recibido).
-- **Salvaciones**, concentración, reglas de agonía y reacciones que se activan en **ventanas** (una entrada puede esperar a `used`, `aimed`, `hit`, `harmed`, `falls` o `turn-start`).
+- **Estados**, con efectos de una lista cerrada, como cambios en la defensa, las tiradas de ataque, las salvaciones, los enfrentamientos, la velocidad, la salud máxima y el daño infligido y recibido.
+- **Salvaciones**, concentración, reglas de agonía y reacciones que se activan en **ventanas** (una entrada puede esperar a `used`, `aimed`, `attacked`, `hit`, `harmed`, `caught`, `falls` o `turn-start`).
 - **Enfrentamientos** para agarrar, empujar y liberarse.
 - **Criaturas**: un catálogo de bestiario que lee la pelea, con bloques de estadísticas, acciones, sentidos y lanzamiento de conjuros. Una **escala de amenaza** permite al Game Master inventar un oponente para una pelea, y `combat.threat.budget` (1.803) crea encuentros con un presupuesto de experiencia por dificultad.
 - **Mecánicas de las entradas** en las entradas de catálogo: formas de área, zonas duraderas, muros, invocaciones, curas y sentidos. Consulta [Mecánicas de las entradas de conjuntos de reglas](ruleset-mechanics.md).
 
-**Turn-Based o Tactical.** Tus propias peleas solo tienen tablero si `combat` declara `distance` (`label`, `perCell`) y la ficha o las criaturas dan movimiento. Sin ellos, una partida Tactical sigue usando tus reglas sin tablero (teatro de la mente). Si tus reglas dependen de la posición (áreas, alcance, flanqueo), establece `"styles": ["tactical"]` (1.379) para que cada partida con tu conjunto de reglas tenga un tablero.
+**Turn-based o Tactical.** Tus propias peleas solo tienen tablero si `combat` declara `distance` (`label`, `perCell`) y la ficha o las criaturas dan movimiento. Sin ellos, una partida Tactical sigue usando tus reglas sin tablero (teatro de la mente). Si tus reglas dependen de la posición (áreas, alcance, flanqueo), establece `"styles": ["tactical"]` (1.379) para que cada partida con tu conjunto de reglas tenga un tablero.
 
 **El arte de criaturas** es independiente de las reglas: un [paquete de criaturas](writing-creature-packs.md) (`.creatures.json`, más fácil de crear en Pixelforge) dibuja tu bestiario en el tablero Tactical haciendo coincidir los IDs de criatura. Lo que no tiene arte conserva una ficha.
 
@@ -90,7 +90,7 @@ Más allá de lo esencial, añade lo que necesite tu sistema:
 
 ## La IA de combate: mentes, temperamentos y quién controla a los oponentes
 
-El Engine controla a cada oponente y compañero de IA que no controle nadie más, sin una llamada al modelo por turno. Es independiente del conjunto de reglas: la probamos con conversiones de Storyteller, Exalted, juegos de la vieja escuela, Call of Cthulhu, GURPS y Genesys, además de 5e. Funciona sin ninguna de las claves siguientes; estas hacen que cada criatura pelee a su manera. Todas están en [Mecánicas de las entradas de conjuntos de reglas](ruleset-mechanics.md), y el diseño está en [IA de combate de Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md).
+El Engine controla a cada oponente y compañero de IA que no controle nadie más, sin una llamada al modelo por turno. Es independiente del conjunto de reglas: la probamos con conversiones de Storyteller, Exalted, juegos de la vieja escuela, Call of Cthulhu, GURPS y Genesys, además de 5e. Funciona sin ninguna de las claves siguientes; estas hacen que cada criatura pelee a su manera. Todas están en [Mecánicas de las entradas de conjuntos de reglas](ruleset-mechanics.md), y el diseño está en [IA de combate de Game mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md).
 
 | Clave                                                               | Qué controla                                                                                                                                                                                                          | API            |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
@@ -107,9 +107,9 @@ El Engine controla a cada oponente y compañero de IA que no controle nadie más
 
 **Para peleas en tablero, la IA necesita** `combat.distance`, movimiento (`combat.economy.movement` o un `speed` de criatura), un `range` en los ataques a distancia y las filas de armas, y un `area` en todo lo que alcance una zona. Sin alcance, una pistola solo funciona a la distancia de un brazo. Sin áreas, la IA nunca se dispersa.
 
-**Sistemas narrativos.** De forma predeterminada, el Engine controla a los enemigos ordinarios y el Game Master controla a los jefes. Para un sistema cuya oposición es ficción en vez de daño (Fate, Blades, Trophy, Lasers & Feelings), `gm.opposition: "game-master"` permite al modelo interpretar a cada oponente según su personaje. Solo tiene efecto cuando el jugador activó "GM directs bosses" (El GM dirige a los jefes) en la configuración, porque ese es su consentimiento para las llamadas al modelo durante las peleas.
+**Sistemas narrativos.** De forma predeterminada, el Engine controla a los enemigos ordinarios y el Game Master controla a los jefes. Para un sistema cuya oposición es ficción en vez de daño (Fate, Blades, Trophy, Lasers & Feelings), `gm.opposition: "game-master"` permite al modelo interpretar a cada oponente según su personaje. Solo tiene efecto en una partida configurada con **GM directs bosses** (El GM dirige a los jefes) activado, que es el valor predeterminado, porque ese es el consentimiento del jugador para las llamadas al modelo durante las peleas.
 
-**Sin un bloque de combate**, tus partidas siguen teniendo moral en las peleas Turn-Based y Tactical: cada enemigo que no sea jefe ni carezca de mente obtiene una puntuación de 2 a 12 según su mente y temperamento, y los enemigos inteligentes pueden rendirse. Quien escribe el encuentro puede marcar el `leader` de un bando.
+**Sin un bloque de combate**, tus partidas siguen teniendo moral en las peleas Turn-based y Tactical: cada enemigo que no sea jefe ni carezca de mente obtiene una puntuación de 2 a 12 según su mente y temperamento, y los enemigos inteligentes pueden rendirse. Quien escribe el encuentro puede marcar el `leader` de un bando.
 
 **Temperamento del grupo.** Cada miembro del grupo recibe un temperamento a partir de su Description (Descripción) cuando empieza una partida, y solo cambia por motivos de la historia en la revisión de final de sesión. Los compañeros de IA pelean según ese temperamento. Un conjunto de reglas no lo establece, pero tu texto del Game Master puede hacer referencia a él.
 
@@ -119,14 +119,14 @@ El Engine controla a cada oponente y compañero de IA que no controle nadie más
 
 Tres mecanismos cambian un conjunto de reglas sin bifurcarlo. Usa una capa para una variante que elige el jugador, una superposición para contenido que pertenece a una aventura y una migración cuando cambias la estructura de la ficha.
 
-**Las capas** (`layers`, hasta 12) son interruptores en el asistente New Game (Nueva partida), fijos durante toda la vida de esa partida. Una capa solo puede restringir o añadir texto, nunca añadir reglas:
+**Las capas** (`layers`, hasta 12) son interruptores en el asistente New game (Nueva partida), fijos durante toda la vida de esa partida. Una capa solo puede restringir o sustituir lo que ya tiene tu conjunto de reglas, o añadir texto, nunca añadir reglas:
 
 - añadir orientación del Game Master (`gm.guidance`, `gm.worldGuidance`; 4,000 caracteres por capa);
 - quitar valores de un campo enumerado, sustituir la escala de dificultades u ocultar entradas de catálogo mediante un filtro declarado;
 - quitar monedas (1.64), quitar vendedores del mercado, marcar objetos como no disponibles para la venta o cambiar tablas de botín (1.813);
 - declarar `conflicts` con otras capas.
 
-Una capa no puede añadir un campo, valor, habilidad, reserva, descanso, vendedor ni tabla de botín, cambiar el tipo de resolución ni tocar los números de combate. Los personajes conservan todo lo que quita una capa. La capa **Low magic** (Magia escasa) del SRD es un buen modelo: conjuros limitados al nivel 5, objetos por encima de poco común más raros y normalmente no a la venta, criaturas de mucha magia fuera de los encuentros aleatorios y orientación del mundo que pide al Game Master explicar por qué la magia es escasa. Otros autores pueden copiarla. Todavía no se admiten capas escritas para el conjunto de reglas de otra persona.
+Una capa no puede añadir un campo, valor, habilidad, reserva, descanso, vendedor ni tabla de botín, cambiar el tipo de resolución ni tocar los números de combate. Los personajes conservan todo lo que quita una capa. La capa **Low magic** (Magia escasa) del SRD es un buen modelo: conjuros limitados al nivel 5, objetos mágicos que se encuentran rara vez y nunca se venden en tiendas, criaturas de mucha magia fuera de los encuentros aleatorios y orientación del mundo que pide al Game Master explicar por qué la magia es escasa. Otros autores pueden copiarla. Todavía no se admiten capas escritas para el conjunto de reglas de otra persona.
 
 **Las superposiciones** (1.355) permiten que el paquete de mapas de una Experience añada criaturas, estados, estados de ficha, objetos y contadores (1.367) a tu conjunto de reglas mientras esa Experience esté activa. Mantén los monstruos y el botín específicos de la aventura en una superposición, no en tu conjunto de reglas base. Una superposición que reutiliza uno de tus IDs, o que no encaja, se omite entera, lo que es otro motivo para mantener los IDs estables. Referencia: [superposiciones de conjuntos de reglas](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/optional-agent-packages.md#capability-api-1355-ruleset-overlays).
 
@@ -196,14 +196,14 @@ Convertimos 16 sistemas de una colección de la comunidad a este formato, desde 
 
 ## Versionado, pruebas y publicación
 
-**Importan dos números de versión.** La `version` de tu conjunto de reglas es un número entero que aumentas con cada cambio publicado. Una versión instalada nunca se reescribe, y cada partida permanece ligada a la versión exacta con la que se creó, así que una campaña en curso nunca cambia sus cálculos. La versión de **Capability API** indica qué funciones del Engine necesita tu archivo. El manifiesto de un paquete declara `schemaVersion: 2` y `capabilityApi: { "major": 1, "minor": N }`, donde N es la versión menor más alta de cualquier clave que uses, para que nunca se ofrezca tu conjunto de reglas a un Engine más antiguo. Los conjuntos de reglas del catálogo oficial necesitan al menos 1.374. Un archivo simple que importas no necesita nada, porque el Engine que lo lee lo valida.
+**Importan dos números de versión.** La `version` de tu conjunto de reglas es un número entero que aumentas con cada cambio publicado. Una versión instalada nunca se reescribe. Una partida con un conjunto de reglas importado sigue en su versión hasta que el jugador elige **Update this game** (Actualizar esta partida) en el Journal, así que una importación nunca cambia los cálculos de una campaña en curso. Una partida con un conjunto de reglas del catálogo oficial siempre usa la versión instalada más reciente. La versión de **Capability API** indica qué funciones del Engine necesita tu archivo. El manifiesto de un paquete declara `schemaVersion: 2` y `capabilityApi: { "major": 1, "minor": N }`, donde N es la versión menor más alta de cualquier clave que uses, para que nunca se ofrezca tu conjunto de reglas a un Engine más antiguo. Los conjuntos de reglas del catálogo oficial necesitan al menos 1.374. Un archivo simple que importas no necesita nada, porque el Engine que lo lee lo valida.
 
 **El ciclo de borrador** (editar, aumentar `version`, importar, iniciar una partida nueva) se explica en [Cambiar un conjunto de reglas que ya importaste](writing-rulesets.md#change-a-ruleset-you-already-imported). Aumenta `sheet.version` cuando cambie la forma de la ficha y escribe una migración cuando se muevan valores.
 
 **Pruebas.**
 
 - Usa la línea `$schema` para que tu editor detecte errores de escritura y tipos incorrectos mientras escribes.
-- Impórtalo (consulta [Probar tu conjunto de reglas](writing-rulesets.md#try-your-ruleset)). La revisión enumera cada problema con su ruta antes de guardar nada, incluidos los nombres que no coinciden con nada.
+- Impórtalo (consulta [Probar tu conjunto de reglas](writing-rulesets.md#try-your-ruleset)). Antes de guardar nada, la importación indica los tres primeros problemas con su ruta, incluidos los nombres que no coinciden con nada.
 - Juega unas cuantas pruebas de cada tipo que declaraste, incluidas las excepciones, los gastos y cada franja de resultado. El registro muestra los cálculos reales.
 - Si tienes un bloque `combat`, pelea en cada estilo que permita (consulta `combat.styles`), con compañeros de IA, contra criaturas de cada mente. Vigila los estancamientos (nadie puede alcanzar a nadie), el fuego amigo de las áreas y los enemigos que nunca usan sus mejores acciones.
 - Activa y desactiva cada capa, y cambia el idioma del Engine si distribuyes traducciones.
@@ -225,7 +225,7 @@ Convertimos 16 sistemas de una colección de la comunidad a este formato, desde 
 
 ## Guías relacionadas
 
-- [Escribir conjuntos de reglas de Game Mode](writing-rulesets.md)
-- [Arquitectura de Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-mode-architecture.md), para cambiar el código de reglas del Engine
-- [IA de combate de Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)
+- [Escribir conjuntos de reglas de Game mode](writing-rulesets.md)
+- [Arquitectura de Game mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-mode-architecture.md), para cambiar el código de reglas del Engine
+- [IA de combate de Game mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)
 - [Jugar con un conjunto de reglas](../game/rulesets.md)

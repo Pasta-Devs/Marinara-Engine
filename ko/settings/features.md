@@ -15,7 +15,7 @@
 | **Lorebook activation stats**(로어북 활성화 통계) | `usageAndActivationStats` | 꺼짐 | 없음 |
 | **Keep deleted Conversation messages**(삭제된 채팅 메시지 복구) | `messageTrash` | 꺼짐 | 없음 |
 | **Vectors on for new lorebooks**(새 로어북의 벡터 켜기) | `newLorebookVectors` | 꺼짐 | `LOREBOOK_NEW_BOOK_VECTORS` |
-| **Weighted Shuffle**(가중치 셔플) | `weightedShuffle` | 꺼짐 | 없음 |
+| **Weighted shuffle**(가중치 셔플) | `weightedShuffle` | 꺼짐 | 없음 |
 
 설정에서 `features`를 검색하면 해당 섹션으로 이동합니다.
 
@@ -73,7 +73,7 @@
 
 꺼짐: 새 로어북은 **Vectors**가 꺼진 상태로 시작합니다. 키워드는 계속 작동하며, 나중에 로어북에서 **Vectors**를 켤 수 있습니다.
 
-이 스위치는 자체 **Vectors** 값 없이 만드는 로어북의 시작값만 정합니다. **Create lorebook**(로어북 만들기)(스위치가 표시되어 해당 로어북의 값을 바꿀 수 있음), 파일에 자체 설정이 없는 가져오기, Game Mode나 Lorebook Keeper가 만드는 로어북이 해당됩니다. 기존 로어북은 자체 설정을 유지합니다. Professor Mari가 만드는 로어북은 이미 **Vectors**가 켜진 상태로 시작합니다.
+이 스위치는 자체 **Vectors** 값 없이 만드는 로어북의 시작값만 정합니다. **Create lorebook**(로어북 만들기)(스위치가 표시되어 해당 로어북의 값을 바꿀 수 있음), 파일에 자체 설정이 없는 가져오기, Game mode나 Lorebook Keeper가 만드는 로어북이 해당됩니다. 기존 로어북은 자체 설정을 유지합니다. Professor Mari가 만드는 로어북은 이미 **Vectors**가 켜진 상태로 시작합니다.
 
 <a id="weighted-shuffle"></a>
 

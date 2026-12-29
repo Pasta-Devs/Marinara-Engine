@@ -10,15 +10,15 @@
 
 始める前に: Conversationのチャットを開きます。新しいチャットは、これがオンの状態で始まります([Conversationモード: はじめに](getting-started.md)を参照)。
 
-1. チャットで**Chat Settings**を開きます。
-2. **Autonomous Messaging**セクションを探します。
-3. **Autonomous Messages**をオンにします。
+1. チャットで**Chat settings**を開きます。
+2. **Autonomous messaging**セクションを探します。
+3. **Autonomous messages**をオンにします。
 
-うまくいかなかった場合: 在席状況が**Do Not Disturb**のあいだは、キャラクターは沈黙したままです([在席ステータス](getting-started.md#your-presence-status)を参照)。
+うまくいかなかった場合: 在席状況が**Do not disturb**のあいだは、キャラクターは沈黙したままです([在席ステータス](getting-started.md#your-presence-status)を参照)。
 
 ### チェックインの上限を設定する
 
-**Chat Settings → Autonomous Messaging**の**Chat Check-In Cap**で、このチャットでキャラクターが1日に送れるチェックインの数を制限します。
+**Chat settings → Autonomous messaging**の**Chat check-in cap**で、このチャットでキャラクターが1日に送れるチェックインの数を制限します。
 
 - **Default chat ceiling (talkativeness-based)**は、各キャラクターの話好きの度合いから上限を決めます(下の表を参照)。
 - **Numeric value**は、数値の入力欄を表示します。1以上の整数を入力します。値が大きいと、モデルへのリクエストと通知が多くなることがあります。
@@ -41,9 +41,7 @@
 
 ## スケジュールをオンにする
 
-始める前に: **Autonomous Messages**をオンにします。
-
-1. **Chat Settings → Autonomous Messaging**で、**Schedules**をオンにします。(新規チャットのウィザードでは、同じオプションが**Generate Schedules**という名前です。)すでにあるスケジュールは、すぐに表示されます。
+1. **Chat settings → Autonomous messaging**で、**Schedules**をオンにします。(新規チャットのウィザードでは、同じオプションが**Generate schedules**という名前です。)すでにあるスケジュールは、すぐに表示されます。
 2. その下の欄で、タイムゾーンを選びます。
 3. **Generate**をクリックして、スケジュールがないキャラクターのスケジュールを作ります。スケジュールができた後は、ボタンの表示が**Regenerate**になります。
 4. 完了するまで待ちます。すると、**Edit schedules**の一覧が表示され、キャラクターごとに1行が並びます。行には、スケジュールが入っている日数(例: **3 days scheduled**)か、**Create schedule**が表示されます。この一覧は、スケジュールができた後にだけ表示されます。
@@ -51,13 +49,13 @@
 
 スケジュールはキャラクターのものであり、Conversationのどのチャットでも再利用されます。チャットで**Schedules**をオフにすると、そのチャットではオフのままになりますが、スケジュール自体は保持されます。
 
-スケジュールのリクエストはすべて、**Connections → Jobs**(接続 → 役割)にある**Schedules**の役割のモデルを使います。その役割にモデルがない間は、チャットのモデルを使い、チャットが開かれていないときはMainを使います。役割の**If it fails**(失敗したとき)のモデルは、最初のモデルがエラーを返したときに1回だけ答えます。**Character Schedule Manager**とスケジュールエディターには、それぞれ**Generation model**の一覧があり、そのウィンドウだけで役割を上書きします。これは保存されません。更新や、そのほかスケジュールを生成する場所では、役割を使います。
+スケジュールのリクエストはすべて、**Connections → Jobs**(接続 → 役割)にある**Schedules**の役割のモデルを使います。その役割にモデルがない間は、チャットのモデルを使い、チャットが開かれていないときはMainを使います。役割の**If it fails**(失敗したとき)のモデルは、最初のモデルがエラーを返したときに1回だけ答えます。**Character schedule manager**とスケジュールエディターには、それぞれ**Generation model**の一覧があり、そのウィンドウだけで役割を上書きします。これは保存されません。更新や、そのほかスケジュールを生成する場所では、役割を使います。
 
-毎週の自動更新は、**Character Schedule Manager**で、そのキャラクターの**Renew weekly**をオンにしない限り、オフです。**Chats**(チャット)の**CONVO**タブの下部にある、ステータスの欄の隣のカレンダーボタンで開きます。
+毎週の自動更新は、**Character schedule manager**で、そのキャラクターの**Renew weekly**をオンにしない限り、オフです。**Chats**(チャット)の**CONVO**タブの下部にある、ステータスの欄の隣のカレンダーボタンで開きます。
 
 Marinaraは、アプリのページを読み込むたびに、チャットごとに1回、更新を試みます。失敗した場合は、ページを再読み込みするまで再試行しません。もう一度試すには、**Generate**をクリックします。
 
-**Schedule generation preferences**は、**Chat Settings → Autonomous Messaging**のタイムゾーンの下にあります。スケジュールの書き方についての指示を自由に入力できます。次に生成するとき、すべてのConversationチャットに適用されます。例:
+**Schedule generation preferences**は、**Chat settings → Autonomous messaging**のタイムゾーンの下にあります。スケジュールの書き方についての指示を自由に入力できます。次に生成するとき、すべてのConversationチャットに適用されます。例:
 
 ```text
 Make everyone go to sleep before midnight. I work 9-5 on weekdays.
@@ -103,22 +101,22 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 
 キャラクターの組み合わせごとにリンクは1つです。両方のキャラクターのエディターにそれぞれの側から見たリンクが表示されます(一方の**Follows**は他方では**Leads**)。どちらからでも変更や削除ができます。3人以上の**Follows**が輪になる場合(AがB、BがC、CがAに合わせるなど)、直接リンクしている組ごとに、**Together**と同じように互いに予定を合わせます。
 
-**Chat Settings**または**Character Schedule Manager**の**Generate**で複数のキャラクターのスケジュールを一度に生成すると、リンクされたキャラクターをグループとして計画します。
+**Chat settings**または**Character schedule manager**の**Generate**で複数のキャラクターのスケジュールを一度に生成すると、リンクされたキャラクターをグループとして計画します。
 
-1. **Schedule AI**は、チームの練習や夕食など、リンクされたグループごとに一緒にする活動を決め、そのグループの全員に共通の時刻を割り当てます。その間、**Character Schedule Manager**の行に**Planning shared time**と表示されます。
+1. **Schedule AI**は、チームの練習や夕食など、リンクされたグループごとに一緒にする活動を決め、そのグループの全員に共通の時刻を割り当てます。その間、**Character schedule manager**の行に**Planning shared time**と表示されます。
 2. その計画に合わせて各キャラクターの1週間の下書きを作ります。ほかのキャラクターが予定を合わせる相手のスケジュールから先に作り、その新しい予定に合わせて、従う側のスケジュールを作ります。
 
 スケジュールに含まれるグループの計画は、エディターの**Shared time**の**Planned with the group**の後に表示されます。読み取り専用なので、変更するにはグループを再生成します。
 
-**Character Editor**の**Conversation**セクションにある**Weekly schedule**カードは、要約の下の**Shared time with**の後に、リンク先のキャラクター名を表示します。**Chat Settings**と**Character Schedule Manager**の**Edit schedules**の行にも名前が表示されます。
+**Character editor**の**Conversation**セクションにある**Weekly schedule**カードは、要約の下の**Shared time with**の後に、リンク先のキャラクター名を表示します。**Chat settings**と**Character schedule manager**の**Edit schedules**の行にも名前が表示されます。
 
 #### 更新が必要なスケジュール
 
 スケジュールは、計画を立てるときに合わせたリンク先のスケジュールを記憶します。その後リンク先の予定が変わると、**Out of date**の表示と、予定が変わったキャラクターの名前が次の場所に出ます。
 
-- **Character Schedule Manager**の対象行のバッジ。**Select out of date**でまとめて選び、再生成できます。
+- **Character schedule manager**の対象行のバッジ。**Select out of date**でまとめて選び、再生成できます。
 - エディターの**Shared time**にある対象キャラクターの行。
-- **Character Editor**の**Weekly schedule**カード。
+- **Character editor**の**Weekly schedule**カード。
 
 作成後に追加したリンクや、リンク先のキャラクターにスケジュールがない場合は、更新が必要とは表示されません。
 
@@ -172,7 +170,7 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 
 自律メッセージがオンなら、カードに「they'll reply when they're back」が加わります。この場合、キャラクターはスケジュール上で戻ったあと、自分から返信します。自律メッセージがオフなら、**Get reply now**をクリックするか、戻ったあとに別のメッセージを送るまで、誰も返信しません。
 
-キャラクターが**Busy**や**Away**のときは、同じカードに、戻ったら応答するという内容が表示され、**Get reply now**で待機が終わります。**Trigger Response**の選択メニューでキャラクターを選んでも同じように動きます。**Offline**のときでも、すぐに返信します。
+キャラクターが**Busy**や**Away**のときは、同じカードに、戻ったら応答するという内容が表示され、**Get reply now**で待機が終わります。**Trigger response**の選択メニューでキャラクターを選んでも同じように動きます。**Offline**のときでも、すぐに返信します。
 
 実行中のシーンの中にいるキャラクターは、**Get reply now**を使っても返信できません。
 
@@ -199,7 +197,7 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 
 ## キャラクターが自分のステータスを変えられるようにする
 
-**Chat Settings → Agents → Commands**で**Schedule Updates**がオンのとき、キャラクターは自分で、一時的なステータスと活動を設定できます。たとえば、1時間集中するように頼むと、活動「Studying」で**Busy**に切り替えられます。
+**Chat settings → Agents → Commands**で**Schedule updates**がオンのとき、キャラクターは自分で、一時的なステータスと活動を設定できます。たとえば、1時間集中するように頼むと、活動「Studying」で**Busy**に切り替えられます。
 
 - この変更は、キャラクターが言った時間か、言わなかった場合は1時間続きます。最長は7日間です。
 - 時間が過ぎると、キャラクターはスケジュールに戻ります。スケジュールがなければ**Online**に戻ります。
@@ -223,10 +221,10 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 
 ## グループのキャラクター同士で会話させる
 
-**Chat Settings → Autonomous Messaging**(チャット設定 → 自律メッセージ)で**Character Exchanges**(キャラクター同士のやり取り)をオンにすると、メッセージへの返事だけでなく、キャラクター同士でも会話するようになります。デフォルトではオフで、グループチャットにだけ表示されます。キャラクターのスケジュールの有無にかかわらず使えます。
+**Chat settings → Autonomous messaging**(チャット設定 → 自律メッセージ)で**Character exchanges**(キャラクター同士のやり取り)をオンにすると、メッセージへの返事だけでなく、キャラクター同士でも会話するようになります。デフォルトではオフで、グループチャットにだけ表示されます。キャラクターのスケジュールの有無にかかわらず使えます。
 
-- **メッセージを送った後。** **Individual**(個別)のチャットでは、送ったメッセージへの返事が終わると、少し間を置いて、別のキャラクターが最後の発言に返事をします。話好きなキャラクターほど、返事をする可能性が高くなります。その後も最大2回の返信が続くことがあり、それぞれ返事をするキャラクターの話好きの度合いによって決まります。新しいメッセージを送るか、**Stop**(停止)を押すと終わります。これは**Autonomous Messages**(自律メッセージ)のオンとオフにかかわらず動作し、開いているチャットだけで実行され、1日のメッセージ上限には数えません。**Grouped**(まとめる)のチャットでは、キャラクターはすでに1つの返信の中で互いに会話しています。
-- **自分から会話を始める場合。** **Autonomous Messages**もオンのときだけ動作します。チャットが静かなまま、キャラクターのチェックインまでの待ち時間が過ぎると、そのキャラクターがほかのキャラクターとの会話を始めることがあります。話好きなキャラクターほど頻繁に始めます。オフライン、取り込み中、グループ内で一時停止中、シーンに参加中のキャラクターは加わりません。キャラクターが会話を始めるのは、自分がそのチャットに一度メッセージを書いた後だけです。
+- **メッセージを送った後。** **Individual**(個別)のチャットでは、送ったメッセージへの返事が終わると、少し間を置いて、別のキャラクターが最後の発言に返事をします。話好きなキャラクターほど、返事をする可能性が高くなります。その後も最大2回の返信が続くことがあり、それぞれ返事をするキャラクターの話好きの度合いによって決まります。新しいメッセージを送るか、**Stop**(停止)を押すと終わります。これは**Autonomous messages**(自律メッセージ)のオンとオフにかかわらず動作し、開いているチャットだけで実行され、1日のメッセージ上限には数えません。**Grouped**(まとめる)のチャットでは、キャラクターはすでに1つの返信の中で互いに会話しています。
+- **自分から会話を始める場合。** **Autonomous messages**もオンのときだけ動作します。チャットが静かなまま、キャラクターのチェックインまでの待ち時間が過ぎると、そのキャラクターがほかのキャラクターとの会話を始めることがあります。話好きなキャラクターほど頻繁に始めます。オフライン、取り込み中、グループ内で一時停止中、シーンに参加中のキャラクターは加わりません。キャラクターが会話を始めるのは、自分がそのチャットに一度メッセージを書いた後だけです。
 - **会話の進み方。** **Grouped**のチャットでは、最初に話すキャラクターとほかのキャラクターが1つの返信の中で会話します。**Individual**のチャットでは、ほかのキャラクターが1人ずつ返事をし、1回のやり取りで最大3回の返信があります。チェックインの後にも、同じようにほかのキャラクターが返事をできます。
 - **一時停止するタイミング。** まだ読んでいないやり取りが2回になると、キャラクターはチャットを開くまで待ちます。最後に自分が送ったメッセージから6回のやり取りが続くと、読んだかどうかにかかわらず、何か書くまで待ちます。自分からの返事がないやり取りが増えるたびに、次のやり取りまでの待ち時間も少しずつ長くなります。
 - **上限。** 自発的に始まるやり取りと、チェックインへの返事は、自律メッセージの1日の上限を共有します。**Individual**のグループでは、やり取りと`@mention`への返事が、その日最後のグループのチェックインの枠を使うことはありません。
@@ -236,6 +234,6 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 ## 関連ガイド
 
 - [Conversationモード: はじめに](getting-started.md)
-- [Conversationモードのプロフィール(表示名、About Me、振る舞い)](profiles.md)
-- [Chat Settingsの概要](../chats/chat-settings.md)
+- [Conversationモードのプロフィール(表示名、About me、振る舞い)](profiles.md)
+- [Chat settingsの概要](../chats/chat-settings.md)
 - [グループチャットとグループでの会話](../chats/group-chats.md)

@@ -1,17 +1,17 @@
-# Card Browser: buscar e importar personajes
+# Card browser: buscar e importar personajes
 
-El **Card Browser** (Explorador de tarjetas) busca tarjetas de personaje en sitios públicos y las importa a tu biblioteca desde dentro de Marinara, así que no tienes que descargar y subir archivos a mano. Las versiones anteriores lo llamaban **Bot Browser** o **Browser**.
+El **Card browser** (Explorador de tarjetas) busca tarjetas de personaje en sitios públicos y las importa a tu biblioteca desde dentro de Marinara, así que no tienes que descargar y subir archivos a mano.
 
 Una tarjeta de personaje es un archivo que contiene el nombre, la personalidad, el saludo inicial y otros detalles de un personaje. No necesitas una cuenta ni una API key (clave de API) para explorar e importar con la configuración predeterminada.
 
-Si la app del teléfono ejecuta Marinara en el propio teléfono, no tiene Card Browser. Los botones **Download** aparecen en gris y, si tocas uno, la app te lo dice. Aun así puedes [importar un archivo de tarjeta](import-export.md#importing-a-character).
+Si la app del teléfono ejecuta Marinara en el propio teléfono, no tiene Card browser. Los botones **Download** aparecen en gris y, si tocas uno, la app te lo dice. Aun así puedes [importar un archivo de tarjeta](import-export.md#importing-a-character).
 
-## Abrir el Card Browser
+## Abrir el Card browser
 
 1. Haz clic en **Characters** (Personajes) o **Personas** en la barra de navegación superior. Si no los ves, abre primero **More** (Más).
 2. Haz clic en el botón **Download** (Descargar) de la parte de arriba. Su tooltip dice **Download character cards** (Descargar tarjetas de personaje).
 
-El Card Browser ocupa toda el área de contenido, con el título **Browse character cards online** (Explorar tarjetas de personaje en línea). Para salir, haz clic en la flecha hacia atrás de la esquina superior izquierda.
+El Card browser ocupa toda el área de contenido, con el título **Browse character cards online** (Explorar tarjetas de personaje en línea). Para salir, haz clic en la flecha hacia atrás de la esquina superior izquierda.
 
 El botón **Download** (Descargar) del panel **Lorebooks** abre el mismo navegador con lorebooks disponibles para descargar. Consulta [Descargar un lorebook de Chub](../lorebooks/import-export.md#download-a-lorebook-from-chub).
 
@@ -19,7 +19,7 @@ Si lo cierras y lo vuelves a abrir, tu última búsqueda, tus filtros y el perso
 
 ## Elegir una fuente
 
-Haz clic en el botón de fuente del encabezado. El menú muestra, en este orden: **ChubAI**, **JannyAI**, **CharacterTavern**, **Pygmalion**, **Wyvern**, **DataCat**, **PlotLight** y **PlotLight Personas** (Personas de PlotLight). **ChubAI** está seleccionada la primera vez. Cambiar de fuente borra tu texto de búsqueda, tus etiquetas y tus filtros. Cada fuente conserva su propia configuración de contenido para adultos y su propio inicio de sesión.
+Haz clic en el botón de fuente del encabezado. El menú muestra, en este orden: **ChubAI**, **JannyAI**, **CharacterTavern**, **Pygmalion**, **Wyvern**, **DataCat**, **PlotLight** y **PlotLight personas** (Personas de PlotLight). **ChubAI** está seleccionada la primera vez. Cambiar de fuente borra tu texto de búsqueda, tus etiquetas y tus filtros. Cada fuente conserva su propia configuración de contenido para adultos y su propio inicio de sesión.
 
 | Fuente | Contenido para adultos (NSFW) |
 | --- | --- |
@@ -28,7 +28,7 @@ Haz clic en el botón de fuente del encabezado. El menú muestra, en este orden:
 | **Pygmalion** | Atenuada hasta que [inicies sesión](#log-in-to-pygmalion). Después sigue la configuración de tu cuenta de Pygmalion. |
 | **Wyvern** | Siempre atenuada. Elige en su lugar el orden **🔞 Popular NSFW**. |
 | **DataCat** | Todas las tarjetas están etiquetadas como para adultos, así que la casilla queda bloqueada en activado. |
-| **PlotLight** y **PlotLight Personas** | Siempre atenuada. PlotLight aplica sus propias reglas. Los resultados etiquetados como para adultos llevan una insignia **NSFW**. |
+| **PlotLight** y **PlotLight personas** | Siempre atenuada. PlotLight aplica sus propias reglas. Los resultados etiquetados como para adultos llevan una insignia **NSFW**. |
 
 ¿No sabes por dónde empezar? Usa **ChubAI**, la primera fuente. Cada fuente empieza con su propio orden, y puedes cambiarlo en el menú desplegable de orden.
 
@@ -50,7 +50,7 @@ Los personajes que ya importaste desde CharacterTavern siguen en tu biblioteca.
 
 ### PlotLight
 
-PlotLight comparte personajes y personas públicos. **PlotLight** muestra tarjetas de personaje. **PlotLight Personas** muestra personas, los personajes que te representan en los chats. No necesitas una cuenta de PlotLight. La vista de detalle tiene un enlace **View on PlotLight** (Ver en PlotLight) a la página original.
+PlotLight comparte personajes y personas públicos. **PlotLight** muestra tarjetas de personaje. **PlotLight personas** muestra personas, los personajes que te representan en los chats. No necesitas una cuenta de PlotLight. La vista de detalle tiene un enlace **View on PlotLight** (Ver en PlotLight) a la página original.
 
 Marinara descarga el archivo que ofrece PlotLight. Una tarjeta de personaje suele venir como un PNG con su retrato y cualquier lorebook (libro de trasfondo) que su creador permita. Una persona viene como un archivo de texto, y Marinara copia su imagen por separado. Puedes importar cualquiera de los dos tipos como personaje o como persona.
 
@@ -77,18 +77,18 @@ En la mayoría de las fuentes, la lista se arma a partir de los personajes de tu
 
 La mayoría de las fuentes añaden un botón **Filters** (Filtros) con una insignia que cuenta los filtros activos. No aparece para **DataCat** ni **PlotLight**. El panel puede contener:
 
-- Casillas de contenido, como **Lorebook** o **Alt Greetings**, que conservan solo los personajes que tienen esa característica. Un lorebook es información de fondo adicional que viene con un personaje.
-- **Sort Direction** (Dirección del orden), **Descending** o **Ascending**, en **ChubAI** y **Pygmalion**.
-- Cuadros **Min Tokens** y **Max Output Tokens**, que limitan los resultados por tamaño. Déjalos en blanco para usar el valor predeterminado de la fuente.
-- Un interruptor **Show Low Quality** (Mostrar baja calidad) en **JannyAI**. Está desactivado, lo que oculta las tarjetas que JannyAI marcó como de baja calidad.
+- Casillas de contenido, como **Lorebook** o **Alt greetings**, que conservan solo los personajes que tienen esa característica. Un lorebook es información de fondo adicional que viene con un personaje.
+- **Sort direction** (Dirección del orden), **Descending** o **Ascending**, en **ChubAI** y **Pygmalion**.
+- Cuadros **Min tokens** y **Max output tokens**, que limitan los resultados por tamaño. Déjalos en blanco para usar el valor predeterminado de la fuente.
+- Un interruptor **Show low quality** (Mostrar baja calidad) en **JannyAI**. Está desactivado, lo que oculta las tarjetas que JannyAI marcó como de baja calidad.
 
-En **Wyvern**, las casillas **Lorebook** y **Alt Greetings** y los cuadros de tokens aparecen, pero no cambian los resultados. Usa en su lugar el menú desplegable de orden y las etiquetas.
+En **Wyvern**, las casillas **Lorebook** y **Alt greetings** y los cuadros de tokens aparecen, pero no cambian los resultados. Usa en su lugar el menú desplegable de orden y las etiquetas.
 
 ## Revisar un personaje
 
 Haz clic en un resultado para abrir su vista de detalle. **Back to results** (Volver a los resultados) regresa a la lista.
 
-La vista de detalle muestra el avatar, el nombre, el creador, un lema corto, hasta veinte chips de etiqueta y un enlace **View on** a la página original. Debajo están los detalles completos cuando la fuente los proporciona, con encabezados como **Creator's Notes**, **Personality**, **Scenario**, **First Message** y **Alternate Greetings**. Aparece una insignia ámbar **Has embedded lorebook** (Tiene lorebook incrustado) cuando la tarjeta lleva un lorebook. Si una fuente no devuelve detalles, la vista dice que aun así puedes importar con la información básica.
+La vista de detalle muestra el avatar, el nombre, el creador, un lema corto, hasta veinte chips de etiqueta y un enlace **View on** a la página original. Debajo están los detalles completos cuando la fuente los proporciona, con encabezados como **Creator's notes**, **Personality**, **Scenario**, **First message** y **Alternate greetings**. Aparece una insignia ámbar **Has embedded lorebook** (Tiene lorebook incrustado) cuando la tarjeta lleva un lorebook. Si una fuente no devuelve detalles, la vista dice que aun así puedes importar con la información básica.
 
 ## Importar un personaje
 
@@ -96,9 +96,9 @@ Antes de empezar: para chatear con el personaje necesitarás una conexión de te
 
 1. Abre la vista de detalle de un personaje.
 2. Elige una opción de **Imported tags** (Etiquetas importadas) junto al avatar. El valor predeterminado es **All tags**. Consulta [Opciones de importación](import-export.md#import-options).
-3. Haz clic en **Import** (Importar). Se abre una ventana **Import Card** (Importar tarjeta) que pregunta **Where should this card live?** (¿Dónde debe guardarse esta tarjeta?).
+3. Haz clic en **Import** (Importar). Se abre una ventana **Import card** (Importar tarjeta) que pregunta **Where should this card live?** (¿Dónde debe guardarse esta tarjeta?).
 4. Opcionalmente, marca **Split description into fields** (Dividir la descripción en campos). Consulta [Opciones de importación](import-export.md#import-options).
-5. Haz clic en **Import as Character** (Importar como personaje) para añadirla a **Characters**, o en **Import as Persona** (Importar como persona) para añadirla a **Personas**.
+5. Haz clic en **Import as character** (Importar como personaje) para añadirla a **Characters**, o en **Import as persona** (Importar como persona) para añadirla a **Personas**.
 6. Si la tarjeta tiene un lorebook incrustado, un panel **Embedded lorebook found** (Lorebook incrustado encontrado) muestra cuántas entradas tiene. Haz clic en **Import lorebook** (Importar lorebook) para crear además un lorebook independiente, o en **Skip lorebook** (Omitir lorebook) para mantenerlo solo dentro de la tarjeta. Consulta [Tarjetas con un lorebook integrado](import-export.md#cards-with-a-built-in-lorebook). **Back** (Atrás) vuelve al paso 5.
 7. Espera mientras el botón muestra **Importing...** (Importando...). Un mensaje dice `Imported "Name" successfully!`
 8. Abre **Characters** (o **Personas**) para encontrarlo.
@@ -109,7 +109,7 @@ Si no funcionó: lee el mensaje de error del aviso emergente. En **JannyAI**, un
 
 Si la tarjeta que importas ya está en tu biblioteca (descargada antes de la misma página, o con el mismo nombre y creador), la importación se detiene en **Ya está en tu biblioteca**. Elige **Actualizar "Nombre"** para actualizar tu copia en su lugar, **Agregar como personaje nuevo** para conservar ambas, o **Omitir esta tarjeta**. Para vincular la tarjeta a un personaje que llegó por otra vía, haz clic en **Actualizar un personaje que ya tienes…** en la ventana **Importar tarjeta** y elígelo de la lista. Consulta [Actualizar un personaje que ya tienes](import-export.md#update-a-character-you-already-have).
 
-Para buscar una versión más reciente de una tarjeta que descargaste aquí, abre el personaje, haz clic en **…** (**More actions**, Más acciones) junto a **Guardar** y elige **Buscar actualización**. El Card Browser se abre en esa tarjeta.
+Para buscar una versión más reciente de una tarjeta que descargaste aquí, abre el personaje, haz clic en **…** (**More actions**, Más acciones) junto a **Guardar** y elige **Buscar actualización**. El Card browser se abre en esa tarjeta.
 
 ### Download as PNG
 
@@ -132,19 +132,19 @@ Haz clic en **Download as PNG** (Descargar como PNG) en la vista de detalle para
 
 Pygmalion oculta su contenido para adultos detrás de un inicio de sesión. Los personajes públicos no necesitan inicio de sesión. Marinara nunca te pide tu contraseña. Pegas un valor copiado desde tu propia cuenta.
 
-1. Haz clic en **Log In** (Iniciar sesión) en la barra de herramientas. Se abre la ventana **Pygmalion Authentication** (Autenticación de Pygmalion).
+1. Haz clic en **Log in** (Iniciar sesión) en la barra de herramientas. Se abre la ventana **Pygmalion authentication** (Autenticación de Pygmalion).
 2. Ve a pygmalion.chat en tu navegador e inicia sesión.
 3. Abre las herramientas de desarrollo de tu navegador, un panel integrado para usuarios avanzados. En la mayoría de los navegadores de computadora, pulsa <kbd>F12</kbd>. Los navegadores de teléfono normalmente no tienen estas herramientas, así que usa una computadora para este paso.
 4. Abre la pestaña **Application** y luego **Local Storage**.
 5. Busca la entrada llamada `authn` y copia su valor.
-6. Pégalo en **Auth Token** en Marinara. El cuadro oculta lo que pegas.
-7. Haz clic en **Save & Connect** (Guardar y conectar). Un mensaje dice que el contenido NSFW está activado.
+6. Pégalo en **Auth token** en Marinara. El cuadro oculta lo que pegas.
+7. Haz clic en **Save & connect** (Guardar y conectar). Un mensaje dice que el contenido NSFW está activado.
 
 La ventana tiene una sección de ayuda que repite estos pasos y un enlace **Website** (Sitio web) a pygmalion.chat.
 
 Marinara comprueba primero el token con Pygmalion. Si Pygmalion lo rechaza, no se guarda nada y un mensaje explica por qué. Si Pygmalion deja de aceptarlo más adelante, Marinara cierra tu sesión y te pide que inicies sesión otra vez.
 
-El inicio de sesión se conserva solo en la memoria del servidor. Nunca se guarda en un archivo, así que reiniciar el servidor de Marinara cierra tu sesión. Para cerrar la sesión por tu cuenta, abre de nuevo la ventana y haz clic en **Log Out** (Cerrar sesión). Para cerrar sesión por completo, cierra sesión también en pygmalion.chat.
+El inicio de sesión se conserva solo en la memoria del servidor. Nunca se guarda en un archivo, así que reiniciar el servidor de Marinara cierra tu sesión. Para cerrar la sesión por tu cuenta, abre de nuevo la ventana y haz clic en **Log out** (Cerrar sesión). Para cerrar sesión por completo, cierra sesión también en pygmalion.chat.
 
 ## Guías relacionadas
 

@@ -22,8 +22,8 @@ Der Agent **Background** ist ein Helfer, der neben den Antworten mitläuft. Nach
 Bevor du anfängst: Installiere **Background** unter **Agenten → Agentenverwaltung**.
 
 1. Öffne deinen Roleplay-Chat.
-2. Öffne **Chat Settings** (Chat-Einstellungen) über die Schieberegler-Schaltfläche im Chat.
-3. Öffne **Agents** (Agenten) und schalte **Enable Agents** (Agenten aktivieren) ein.
+2. Öffne **Chat settings** (Chat-Einstellungen) über die Schieberegler-Schaltfläche im Chat.
+3. Öffne **Agents** (Agenten) und schalte **Enable agents** (Agenten aktivieren) ein.
 4. Füge den Agenten **Background** hinzu.
 
 Der Hintergrund ändert sich jetzt von allein, wenn die Geschichte von Ort zu Ort zieht.
@@ -198,4 +198,4 @@ Der Background-Agent wählt aus deiner Hintergrundbibliothek. Wie du Bilder impo
 
 - [Chat-Hintergründe](../appearance/chat-backgrounds.md): die Upload-Bibliothek und die Darstellungs-Einstellungen.
 - [Szenen-Hintergründe](../media/scene-backgrounds.md): KI-Szenenbilder aus deiner Gallery.
-- [Roleplay Mode: Erste Schritte](getting-started.md): die Roleplay-Bühne, Sprites und das HUD.
+- [Roleplay mode: Erste Schritte](getting-started.md): die Roleplay-Bühne, Sprites und das HUD.

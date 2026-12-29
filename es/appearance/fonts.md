@@ -4,9 +4,8 @@ Cambia la fuente que Marinara usa en toda la app. Elige la fuente incorporada, a
 
 ## Elegir una fuente para la app
 
-1. Abre **Settings** (Configuración) y haz clic en la pestaña **Appearance** (Apariencia) y luego en el botón **App**.
-2. Busca la sección **Text & Scale** (Texto y escala).
-3. Abre el menú desplegable **Font** (Fuente) y elige una fuente.
+1. Ve a **Settings → Appearance → Text & scale** (Configuración → Apariencia → Texto y escala).
+2. Abre el menú desplegable **Font** (Fuente) y elige una fuente.
 
 La forma más fácil de conseguir una fuente nueva es [Google Fonts](#downloading-from-google-fonts). La opción predeterminada es **Default (Inter)**, una fuente limpia elegida para leer en pantalla. Las fuentes que añades aparecen en el mismo menú desplegable, debajo de ella.
 
@@ -14,7 +13,7 @@ Tu elección de fuente se sincroniza entre dispositivos. Cada navegador conectad
 
 Los widgets del chat tienen una opción **Font** aparte en **Chat widget style** (Estilo de widgets del chat). Activa allí **Use widget font in chat** (Usar la fuente del widget en el chat) para usarla también en los mensajes, los campos de entrada y los controles del chat. Consulta [Estilo de widgets del chat](appearance-settings.md#chat-widget-style).
 
-Mientras está seleccionada la fuente predeterminada, los campos de prompt del editor de presets y el Example Dialogue de un personaje usan una fuente monoespaciada. Cualquier otra fuente también se aplica a ellos. Otros campos de prompt, como la plantilla de prompt de un agente, siguen siendo monoespaciados.
+Mientras está seleccionada la fuente predeterminada, los campos de prompt del editor de presets y el Example dialogue de un personaje usan una fuente monoespaciada. Cualquier otra fuente también se aplica a ellos. Otros campos de prompt, como la plantilla de prompt de un agente, siguen siendo monoespaciados.
 
 <a id="open-fonts-folder"></a>
 
@@ -22,9 +21,9 @@ Mientras está seleccionada la fuente predeterminada, los campos de prompt del e
 
 Antes de empezar: las fuentes van en una carpeta del servidor. El servidor es la computadora que ejecuta Marinara. Si ejecutas Marinara en tu propia computadora, esa es el servidor, y la carpeta de datos es donde Marinara guarda tus datos.
 
-1. Haz clic en **Open Fonts Folder** (Abrir carpeta de fuentes), junto al menú desplegable **Font**. Abre `data/fonts/` en el explorador de archivos de la computadora del servidor, no del dispositivo que estás usando. Desde un teléfono o una segunda computadora, busca tú mismo la carpeta `data/fonts/` del servidor.
+1. Haz clic en **Open fonts folder** (Abrir carpeta de fuentes), junto al menú desplegable **Font**. Abre `data/fonts/` en el explorador de archivos de la computadora del servidor, no del dispositivo que estás usando. Desde un teléfono o una segunda computadora, busca tú mismo la carpeta `data/fonts/` del servidor.
 2. Copia tu archivo de fuente en ella.
-3. Ve a **Settings → Appearance → App → Text & Scale** (Configuración → Apariencia → App → Texto y escala).
+3. Ve a **Settings → Appearance → Text & scale** (Configuración → Apariencia → Texto y escala).
 4. Abre el menú desplegable **Font**. Tu fuente está en la lista.
 5. Selecciónala. El texto de la app cambia al instante.
 
@@ -40,7 +39,7 @@ Si no funcionó: revisa el tipo de archivo y que el archivo esté en `data/fonts
 
 El servidor necesita acceso a internet para esto.
 
-1. Ve a **Settings → Appearance → App → Text & Scale**.
+1. Ve a **Settings → Appearance → Text & scale**.
 2. En el campo **Google Fonts**, escribe el nombre exacto de la fuente, por ejemplo `Fira Code` o `Lora`.
 3. Haz clic en **Add** (Añadir).
 4. Espera a que termine la descarga. La fuente aparece entonces en el menú desplegable **Font**.

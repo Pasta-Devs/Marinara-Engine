@@ -17,15 +17,15 @@ Przenieś dane z aplikacji SillyTavern do aplikacji Marinara Engine. Możesz zai
 ## Szybki import pojedynczych plików
 
 1. Otwórz **Settings → Data** (ustawienia, dane).
-2. W sekcji **SillyTavern Import** kliknij przycisk dla swojego typu pliku.
-3. Wybierz plik. Przyciski **Importuj postać**, **Importuj preset** i **Importuj lorebook** otwierają to samo okno co przycisk **Importuj** w ich własnym panelu, z tymi samymi opcjami i tym samym raportem o tym, co przeniesiono, a czego nie.
+2. W sekcji **SillyTavern import** kliknij przycisk dla swojego typu pliku.
+3. Wybierz plik. Przyciski **Importuj postać**, **Importuj preset** i **Importuj lorebook** otwierają to samo okno co **Importuj / eksportuj → Importuj** w ich własnym panelu, z tymi samymi opcjami i tym samym raportem o tym, co przeniesiono, a czego nie.
 
 | Przycisk | Plik |
 | --- | --- |
-| **Import Character (JSON/PNG)** (import postaci) | Karta postaci w pliku `.json` lub `.png`. |
-| **Import Chat (JSONL)** (import czatu) | Dziennik czatu w pliku `.jsonl` (jeden rekord JSON w każdym wierszu, czyli format, w którym SillyTavern zapisuje czaty). |
-| **Import Preset (JSON)** (import presetu) | Preset w pliku `.json`. |
-| **Import Lorebook (JSON)** (import lorebooka) | Plik World Info w formacie `.json`. |
+| **Import character (JSON/PNG)** (import postaci) | Karta postaci w pliku `.json` lub `.png`. |
+| **Import chat (JSONL)** (import czatu) | Dziennik czatu w pliku `.jsonl` (jeden rekord JSON w każdym wierszu, czyli format, w którym SillyTavern zapisuje czaty). |
+| **Import preset (JSON)** (import presetu) | Preset w pliku `.json`. |
+| **Import lorebook (JSON)** (import lorebooka) | Plik World Info w formacie `.json`. |
 
 Jeśli karta postaci zawiera lorebook, okno Importuj postać pyta, co z nim zrobić: **Importuj lorebook** zachowuje go jako lorebook do ponownego użycia, a **Bez importu** importuje tylko postać.
 
@@ -37,17 +37,17 @@ Możesz też zaimportować plik czatu z listy czatów: w panelu **Czaty** klikni
 
 ## Import folderu SillyTavern
 
-Zanim zaczniesz: kreator czyta pliki na komputerze serwera. Jeśli SillyTavern jest na innym komputerze, najpierw skopiuj jego folder (ten, w którym zainstalowano SillyTavern) na komputer, na którym działa aplikacja Marinara Engine. Na tym komputerze kreator nie wymaga dodatkowej konfiguracji. Aby użyć go z innego urządzenia, ustaw sekret administratora i wpisz go w **Settings → Advanced → Admin Access** (ustawienia, zaawansowane, dostęp administratora). Zobacz [Kopia zapasowa i przywracanie danych aplikacji Marinara](backup-and-restore.md) oraz sekcję "Privileged APIs (ADMIN_SECRET)" w [Dokumentacji konfiguracji serwera](../CONFIGURATION.md).
+Zanim zaczniesz: gdy Marinara działa w aplikacji mobilnej na samym telefonie, nie ma importu folderu, więc importuj pojedyncze pliki. Kreator czyta pliki na komputerze serwera. Jeśli SillyTavern jest na innym komputerze, najpierw skopiuj jego folder (ten, w którym zainstalowano SillyTavern) na komputer, na którym działa aplikacja Marinara Engine. Na tym komputerze kreator nie wymaga dodatkowej konfiguracji. Aby użyć go z innego urządzenia, ustaw sekret administratora i wpisz go w **Settings → Advanced → Server & updates → Admin access** (ustawienia, zaawansowane, serwer i aktualizacje, dostęp administratora). Zobacz [Kopia zapasowa i przywracanie danych aplikacji Marinara](backup-and-restore.md) oraz sekcję "Privileged APIs (ADMIN_SECRET)" w [Dokumentacji konfiguracji serwera](../CONFIGURATION.md).
 
-1. Otwórz **Settings → Data → SillyTavern Import**.
-2. Kliknij **Import from SillyTavern Folder** (import z folderu SillyTavern).
+1. Otwórz **Settings → Data → SillyTavern import**.
+2. Kliknij **Import from SillyTavern folder** (import z folderu SillyTavern).
 3. Wskaż folder SillyTavern. Wybierz folder główny, zwykle ten, który zawiera folder `data/` lub `public/`. Masz do wyboru jeden z tych sposobów:
    - Kliknij **Browse** (przeglądaj) i wskaż folder.
-   - Jeśli nie ma okna wyboru folderu (zdalny serwer), otwiera się wbudowana przeglądarka folderów. Pokazuje tylko foldery w folderze domowym użytkownika, który uruchamia serwer. Kliknij **Select This Folder**.
+   - Jeśli nie ma okna wyboru folderu (zdalny serwer), otwiera się wbudowana przeglądarka folderów. Pokazuje tylko foldery w folderze domowym użytkownika, który uruchamia serwer. Kliknij **Select this folder**.
    - Wpisz ścieżkę w polu **Ścieżka folderu SillyTavern**, na przykład `/home/you/SillyTavern`. Wpisana ścieżka działa, jeśli znajduje się wewnątrz folderu domowego użytkownika, który uruchamia serwer. Jeśli na serwerze ustawiono `IMPORT_ALLOWED_ROOTS`, musi zamiast tego znajdować się wewnątrz jednego z wymienionych tam folderów.
 4. Kliknij **Skanuj folder**. Aplikacja pokazuje, ile elementów znalazła w każdej kategorii.
 5. W oknie **Choose exactly what to import** zaznacz elementy, które chcesz zaimportować. Przy każdej kategorii są przyciski **All** i **None** oraz przełącznik **Show** lub **Hide**, który pokazuje lub ukrywa pojedyncze elementy.
-6. Kliknij **Import Selected** (importuj zaznaczone). Pasek postępu pokazuje bieżący element i liczbę dla każdej kategorii.
+6. Kliknij **Import selected** (importuj zaznaczone). Pasek postępu pokazuje bieżący element i liczbę dla każdej kategorii.
 7. Gdy wszystko zostało zaimportowane, okno się zamyka, a komunikat **Import zakończony!** pokazuje liczbę elementów w każdej kategorii. Jeśli coś się nie udało, zostało pominięte albo wymaga sprawdzenia, okno pozostaje otwarte: przeczytaj wyniki i kliknij **Gotowe**. Pod licznikami krótka lista podaje, ile czatów zachowało notatkę autora i personę, które nazwy użytkowników z aplikacji SillyTavern nie miały tutaj persony, jak presety rozmieszczają World Info i które ustawienia presetów pominięto.
 
 Opcja **Pomiń to, co już tu jest** (domyślnie włączona) pomija postacie, czaty i persony, które już masz, niezależnie od tego, czy pochodzą z wcześniejszego importu folderu, czy z importu pojedynczych plików. Persona z aplikacji SillyTavern o tej samej nazwie co jedna z twoich nie jest kopiowana: jej czaty zostają powiązane z twoją personą. Czat zaimportowany z pojedynczego pliku w starszej wersji nie jest rozpoznawany i zostanie zaimportowany ponownie.

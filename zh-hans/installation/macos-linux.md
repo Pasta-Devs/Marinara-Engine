@@ -92,8 +92,8 @@ git --version
 
 从 Git 下载的版本每次运行 `./start.sh` 时，启动脚本会：
 
-1. 检查有没有新版本，有就先更新。
-2. 检查 Node.js 和版本正确的 pnpm。
+1. 检查 Node.js 和版本正确的 pnpm。
+2. 检查有没有新版本，有就先更新。
 3. 代码有改动时，补装缺失的组成部分并重新构建应用。
 4. 启动服务器并打开浏览器。
 
@@ -109,7 +109,7 @@ AUTO_OPEN_BROWSER=false
 
 ## 更新 Marinara
 
-运行 `./start.sh` 时会先更新 Marinara。聊天、角色和设置都会原样保留。如果你自己改过代码，启动脚本会把这些改动暂存起来，更新完再放回去。跳过更新、应用内的 **Apply Update**(应用更新) 按钮和手动命令，见[升级 Marinara Engine](../UPGRADING.md#macos-and-linux)。
+运行 `./start.sh` 时会先更新 Marinara。聊天、角色和设置都会原样保留。如果你自己改过代码，启动脚本会把这些改动暂存起来，更新完再放回去。跳过更新、应用内的 **Apply update**(应用更新) 按钮和手动命令，见[升级 Marinara Engine](../UPGRADING.md#macos-and-linux)。
 
 <a id="manual-setup-without-the-launcher"></a>
 

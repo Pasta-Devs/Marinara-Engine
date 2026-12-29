@@ -33,7 +33,7 @@ La app pregunta tu edad una sola vez. Si los términos cambian más adelante, es
 
 La próxima vez que abras la app, iniciará Marinara por sí sola.
 
-Tus chats y personajes se quedan en el teléfono. Solo la app puede abrir este Marinara. Un navegador u otro dispositivo no puede.
+Tus chats y personajes se guardan en el teléfono. Solo la app puede abrir este Marinara. Un navegador u otro dispositivo no puede.
 
 Si no funcionó:
 
@@ -62,7 +62,7 @@ La app pide permiso para usar la cámara cuando tocas **Scan**. En Android 17 y 
 
 ### Cambiar entre tu teléfono y otro dispositivo
 
-La app abre el último Marinara que usaste. Para cambiar, ve a **Settings → Advanced → Engine in This App** (Configuración → Avanzado → Engine en esta app). Toca **Connect to another device** (Conectar a otro dispositivo) si Marinara se ejecuta en tu teléfono, o **Switch Engine** (Cambiar de Engine) si se ejecuta en otro dispositivo. También puedes mantener pulsado el icono de la app y tocar **Change server** (Cambiar de servidor).
+La app abre el último Marinara que usaste. Para cambiar, ve a **Settings → Advanced → Engine in this app** (Configuración → Avanzado → Engine en esta app). Toca **Connect to another device** (Conectar a otro dispositivo) si Marinara se ejecuta en tu teléfono, o **Switch Engine** (Cambiar de Engine) si se ejecuta en otro dispositivo. También puedes mantener pulsado el icono de la app y tocar **Change server** (Cambiar de servidor).
 
 ## Qué funciona de otra forma en un teléfono
 
@@ -72,24 +72,25 @@ Algunas cosas no funcionan cuando Marinara se ejecuta en el propio teléfono.
 | --- | --- |
 | El Built-in model (modelo integrado), la conversión local de voz a texto y las voces integradas | Usa la cuenta de un servicio. |
 | Las suscripciones de Claude, ChatGPT y Grok | Usa una API key (clave de API). Las suscripciones necesitan un programa en una computadora. |
-| Los agentes sin versión para teléfonos, como Calls, Noodle y Slurp | Mira en **Agent Organizer** (Organizador de agentes). Ahí llevan la etiqueta **No phone version yet** (Todavía sin versión para teléfonos). |
+| Los agentes sin versión para teléfonos, como Calls, Noodle y Slurp | Mira en **Agent organizer** (Organizador de agentes). Ahí llevan la etiqueta **No phone version yet** (Todavía sin versión para teléfonos). |
+| Descargar tarjetas de personaje y lorebooks dentro de Marinara | Descarga el archivo en tu navegador y luego [impórtalo](../characters/import-export.md#importing-a-character). |
 | Crear sprites (imágenes del personaje), quitar fondos y editar imágenes | Hazlo en una computadora. |
 | Importar una carpeta entera de SillyTavern | Importa los personajes, chats, presets (ajustes guardados) y lorebooks (libros de trasfondo) uno por uno. |
 | El trabajo de Professor Mari con archivos del programa | No hay alternativa. Ella sigue creando y editando personajes, personas, lorebooks y presets. |
 | Las extensiones de otras personas | Usa un Marinara en una computadora. Las que Professor Mari escribe para ti en el teléfono sí se ejecutan. |
-| El multijugador, las ventanas separadas y el archivo `.env` con los ajustes del servidor | Usa un Marinara en una computadora. |
+| El multijugador, la búsqueda de GIF, las ventanas separadas y el archivo `.env` con los ajustes del servidor | Usa un Marinara en una computadora. |
 
-Las herramientas personalizadas que ejecutan un script funcionan en el teléfono, pero al principio están desactivadas. Activa **Run custom script tools** (Ejecutar herramientas de script personalizadas) en **Settings → Advanced → Custom Script Tools** (Configuración → Avanzado → Herramientas de script personalizadas).
+Las herramientas personalizadas que ejecutan un script funcionan en el teléfono, pero al principio están desactivadas. Activa **Run custom script tools** (Ejecutar herramientas de script personalizadas) en **Settings → Advanced → Custom script tools** (Configuración → Avanzado → Herramientas de script personalizadas).
 
 Cuando la app muestra un Marinara de otro dispositivo, ese dispositivo hace el trabajo. Entonces solo faltan las ventanas separadas.
 
-Cuando Marinara se ejecuta en el propio teléfono, puedes desactivar dos descargas en segundo plano en **Settings → Advanced → Background Requests** (Configuración → Avanzado → Solicitudes en segundo plano). **Marinara notices** (Avisos de Marinara) es la descarga, cada hora, de [advertencias de los mantenedores](../CONFIGURATION.md#marinara-notices), por ejemplo sobre un problema de seguridad. **Background model list refresh** (Actualización de las listas de modelos en segundo plano) es la descarga diaria de [las listas de modelos de tus servicios en línea](../CONFIGURATION.md#background-model-list-refresh). Después de activar o desactivar la segunda, cierra la app y vuelve a abrirla.
+Cuando Marinara se ejecuta en el propio teléfono, puedes desactivar dos descargas en segundo plano en **Settings → Advanced → Background requests** (Configuración → Avanzado → Solicitudes en segundo plano). **Marinara notices** (Avisos de Marinara) es la descarga, cada hora, de [advertencias de los mantenedores](../CONFIGURATION.md#marinara-notices), por ejemplo sobre un problema de seguridad. **Background model list refresh** (Actualización de las listas de modelos en segundo plano) es la descarga diaria de [las listas de modelos de tus servicios en línea](../CONFIGURATION.md#background-model-list-refresh). Después de activar o desactivar la segunda, cierra la app y vuelve a abrirla.
 
-Cuando Marinara se ejecuta en el propio teléfono, pregunta una vez por cada servicio de IA antes de que tus chats vayan allí. La pregunta es **Send your chats to …?** (¿Enviar tus chats a …?) con el nombre del servicio. Toca **Allow** (Permitir) para aceptar. Si tocas **Not now** (Ahora no), no se envía nada allí. Para cambiar tu respuesta, abre **Connections** (Conexiones), toca **⋯** en la cuenta, elige **Edit account** (Editar cuenta) y mira en **What this phone sends** (Lo que envía este teléfono). No hay pregunta para un modelo en tu teléfono o en la red de tu casa. Google Translate y DeepL reciben la misma pregunta cuando traduces un mensaje con ellos por primera vez. Esa respuesta se cambia en **Chat Settings** (Ajustes del chat), en **Translation** (Traducción).
+Cuando Marinara se ejecuta en el propio teléfono, pregunta una vez por cada servicio de IA antes de que tus chats vayan allí. La pregunta es, por ejemplo, **Send your chats to …?** (¿Enviar tus chats a …?) con el nombre del servicio. Toca **Allow** (Permitir) para aceptar. Si tocas **Not now** (Ahora no), no se envía nada allí. Para cambiar tu respuesta, abre **Connections** (Conexiones), toca **⋯** en la cuenta, elige **Edit account** (Editar cuenta) y mira en **What this phone sends** (Lo que envía este teléfono). No hay pregunta para un modelo en tu teléfono o en la red de tu casa. Google Translate y DeepL reciben la misma pregunta cuando traduces un mensaje con ellos por primera vez. Esa respuesta se cambia en **Chat settings** (Ajustes del chat), en **Translation** (Traducción). Con otros servicios que configuras tú, como el [espejo de Discord](../integrations/discord-mirror.md) o el webhook de una herramienta personalizada, no aparece ninguna pregunta.
 
 ### Cambiar el icono de la app
 
-Abre **Settings → Appearance → App Style** y elige uno en **App icon** (Icono de la app). La pantalla de inicio lo muestra unos segundos después de que salgas de la app. El cambio cierra la app, así que empieza de nuevo la próxima vez que la abras. Consulta [App icon](../appearance/appearance-settings.md#app-icon).
+Abre **Settings → Appearance → App style** y elige uno en **App icon** (Icono de la app). La pantalla de inicio lo muestra unos segundos después de que salgas de la app. El cambio cierra la app, así que empieza de nuevo la próxima vez que la abras. Consulta [App icon](../appearance/appearance-settings.md#app-icon).
 
 <a id="leave-the-app-during-a-reply"></a>
 
@@ -100,7 +101,7 @@ Puedes usar otra app o bloquear el teléfono mientras Marinara escribe una respu
 Para recibir una notificación cuando la respuesta esté lista:
 
 1. Abre **Settings → General → Notifications**.
-2. En **System Notifications** (Notificaciones del sistema), activa **Generation completions** (Generaciones terminadas). Android pregunta si la app puede enviarte notificaciones.
+2. En **System notifications** (Notificaciones del sistema), activa **Generation completions** (Generaciones terminadas). Android pregunta si la app puede enviarte notificaciones.
 3. Toca **Allow** (Permitir).
 
 La notificación dice quién escribió y "Open Marinara to read it." (Abre Marinara para leerlo). Tócala para abrir la app. Si no permitiste las notificaciones, todavía puedes permitirlas para Marinara Engine en los ajustes de Android.
@@ -113,7 +114,7 @@ No quites la app de la lista de apps recientes deslizándola, y no toques **Stop
 
 ## Actualizar la app
 
-La app no busca versiones nuevas por sí sola. Para ver la versión que tienes, abre **Settings → Advanced → App Version** (Configuración → Avanzado → Versión de la app).
+La app no busca versiones nuevas por sí sola. Para ver la versión que tienes, abre **Settings → Advanced → App version** (Configuración → Avanzado → Versión de la app).
 
 Si instalaste la app desde Google Play, Google Play la actualiza. Si instalaste el archivo de GitHub:
 
@@ -163,8 +164,8 @@ Elige **Latest Stable** en **Release Channel**, toca **Switch channel** y luego 
 
 Tus datos están en el almacenamiento privado de la app, que ninguna otra app puede leer. Android los borra cuando quitas la app o usas **Clear storage** (Borrar almacenamiento). Las copias de seguridad automáticas están en el mismo almacenamiento, así que se borran con él.
 
-1. Abre **Settings → Data → Backup & Restore** (Configuración → Datos → Copia de seguridad y restauración).
-2. Toca **Download Backup** (Descargar copia de seguridad). La app guarda un archivo ZIP en Descargas.
+1. Abre **Settings → Data → Backup & restore** (Configuración → Datos → Copia de seguridad y restauración).
+2. Toca **Download backup** (Descargar copia de seguridad). La app guarda un archivo ZIP en Descargas.
 3. Copia el archivo a otro dispositivo.
 
 > **Advertencia:** una copia de seguridad contiene tus API keys guardadas y el archivo que las desbloquea. No la compartas nunca.
@@ -185,8 +186,8 @@ Antes de empezar, [instala la app](#install-the-app). Libera algo de espacio: la
 
 1. Inicia Marinara en Termux y abre `http://127.0.0.1:7860` en Chrome en el mismo teléfono. Si cambiaste `PORT` o `HOST` o configuraste un certificado (`SSL_CERT`), abre en su lugar la dirección que Termux imprime después de `Local browser URL`. Si esa línea no aparece, abre la que sigue a `Starting Marinara Engine on`.
    Si usas el APK para Termux, toca **Open in browser** (Abrir en el navegador) en su lanzador y luego **Retry connection** (Reintentar conexión). No uses la ventana propia del APK, porque no puede guardar la copia de seguridad.
-2. Espera hasta que Marinara haya terminado sus respuestas e imágenes. Luego abre **Settings → Data → Backup & Restore** y toca **Download Backup**. Chrome guarda en Descargas un archivo llamado `marinara-backup-` y la fecha.
-3. Abre la app de Android y toca **Start Marinara Engine**. Ve a **Settings → Data → Backup & Restore**, toca **Import Profile (JSON/ZIP)** (Importar perfil: JSON/ZIP) y elige el archivo. La app enumera lo que encontró. Toca **Import** (Importar) y espera a que aparezca **Profile import complete with warnings** (Importación del perfil completada con advertencias). Las advertencias indican qué se importó pero está desactivado.
+2. Espera hasta que Marinara haya terminado sus respuestas e imágenes. Luego abre **Settings → Data → Backup & restore** y toca **Download backup**. Chrome guarda en Descargas un archivo llamado `marinara-backup-` y la fecha.
+3. Abre la app de Android y toca **Start Marinara Engine**. Ve a **Settings → Data → Backup & restore**, toca **Import profile (JSON/ZIP)** (Importar perfil: JSON/ZIP) y elige el archivo. La app enumera lo que encontró. Toca **Import** (Importar) y espera a que aparezca **Profile import complete with warnings** (Importación del perfil completada con advertencias). Las advertencias indican qué se importó pero está desactivado.
 4. Vuelve a escribir tus API keys, activa lo que quieras usar e instala de nuevo tus agentes.
 5. Antes de quitar Termux, comprueba que se importó todo, porque quitar Termux borra sus datos. Revisa tus chats e imágenes. Luego abre la copia de seguridad en una app de archivos y lee el `RESTORE.txt` que contiene. Si Marinara no pudo leer un archivo o una carpeta, la nota termina con una advertencia que lo nombra, y esa parte no se importó. Cuando no falte nada, borra la copia de seguridad de Descargas o muévela a un lugar seguro. Contiene todos tus chats y tus API keys guardadas.
 
@@ -194,7 +195,7 @@ Si no funcionó:
 
 - **La app dice que falta un archivo de recursos en el ZIP.** Toca **Cancel** (Cancelar) y haz una copia de seguridad nueva. Si la app vuelve a nombrar el mismo archivo, Marinara en Termux no puede leerlo. Importa de todas formas. Todo lo demás se importa.
 - **`Import failed: ENOSPC: no space left on device`.** El teléfono está lleno. Tus datos en la app están como antes. Libera espacio y vuelve a importar.
-- **El archivo JSON es demasiado grande.** Elegiste un archivo de **Export Profile** (Exportar perfil). Usa **Download Backup** en su lugar.
+- **El archivo JSON es demasiado grande.** Elegiste un archivo de **Export profile** (Exportar perfil). Usa **Download backup** en su lugar.
 
 ### Qué se importa
 
@@ -209,7 +210,7 @@ Si no funcionó:
 Un archivo puede venir de otra persona, así que toda importación desactiva esto. Revísalo y luego activa lo que quieras.
 
 - Tus cuentas en **Connections** (Conexiones). Cada cuenta sigue desactivada hasta que la abras, la revises y la guardes, y ninguna es la predeterminada.
-- Las herramientas personalizadas que ejecutan un script o llaman a un webhook. Una herramienta que ejecuta un script también necesita **Run custom script tools** en **Settings → Advanced → Custom Script Tools**. Consulta [Script](../extending/custom-tools.md#script).
+- Las herramientas personalizadas que ejecutan un script o llaman a un webhook. Una herramienta que ejecuta un script también necesita **Run custom script tools** en **Settings → Advanced → Custom script tools**. Consulta [Script](../extending/custom-tools.md#script).
 - Las instrucciones de Professor Mari.
 - Las extensiones. No puedes activarlas mientras Marinara se ejecuta en el teléfono, aunque las haya escrito Professor Mari para ti. Marinara trata cada extensión importada como si fuera de otra persona.
 - El tema que usabas.

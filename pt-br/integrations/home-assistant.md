@@ -29,6 +29,7 @@ A integração se conecta sem usuário e sem senha, e o formulário de configura
 
 - Mesma máquina: a conexão funciona de imediato.
 - Outro dispositivo: Marinara bloqueia a conexão por padrão. Acrescente o endereço IP desse dispositivo (o número que o identifica na sua rede) a `IP_ALLOWLIST` no `.env`. Em uma rede doméstica de total confiança, você pode definir `ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK=true` no lugar.
+- Outro dispositivo: criar e alterar as ferramentas também exige o segredo de administrador do Marinara, uma segunda senha para ações arriscadas. [Crie o segredo de administrador](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) e informe-o em **Admin secret** ao configurar a integração.
 - Se Marinara usa `BASIC_AUTH_USER` e `BASIC_AUTH_PASS` (o login), a integração não consegue entrar. Nesse caso, ela só funciona a partir da mesma máquina ou de um dispositivo em `IP_ALLOWLIST`.
 
 Veja [Acesso remoto](../REMOTE_ACCESS.md) para saber qual opção escolher.
@@ -48,7 +49,7 @@ Veja [Acesso remoto](../REMOTE_ACCESS.md) para saber qual opção escolher.
 
 1. Vá em **Settings → Devices & Services** (Configurações → Dispositivos e serviços) e clique em **Add Integration** (adicionar integração).
 2. Busque por **Marinara Engine**.
-3. Informe o **Host** e a **Port** (porta) onde Marinara roda. Os padrões são `localhost` e `7860`.
+3. Informe o **Host** e a **Port** (porta) onde Marinara roda. Os padrões são `localhost` e `7860`. Se o Home Assistant roda em outro dispositivo, informe também o **Admin secret**.
 4. Clique em **Submit**.
 
 Se não funcionou: o Home Assistant mostra um erro quando não consegue alcançar Marinara. Veja [Solução de problemas](#troubleshooting).
@@ -59,7 +60,7 @@ Quando dá certo, a integração registra um webhook privado no Home Assistant, 
 
 Criar o agente não o vincula a todos os chats. Adicione-o a cada chat onde você quer o controle da casa inteligente.
 
-1. Abra o chat e clique em **Chat Settings** (configurações do chat).
+1. Abra o chat e clique em **Chat settings** (configurações do chat).
 2. Abra a seção **Agents**.
 3. Adicione o agente **Home Assistant**.
 
@@ -74,25 +75,26 @@ Se nada acontecer, verifique se `WEBHOOK_LOCAL_URLS_ENABLED=true` está definido
 
 ## Escolher quais ferramentas a IA pode usar
 
-As ferramentas ficam em oito categorias. Para escolher quais Marinara pode usar, abra **Settings → Devices & Services**, clique em **Marinara Engine** e depois em **Configure**. Há duas opções:
+As ferramentas ficam em oito categorias. Para escolher quais Marinara pode usar, abra **Settings → Devices & Services**, clique em **Marinara Engine** e depois em **Configure**. Há três opções:
 
-- **Primary Chat**: o chat padrão que os serviços do Home Assistant usam como alvo.
-- **Exposed Tool Categories**: as categorias que Marinara pode usar.
+- **Primary chat**: o chat padrão que os serviços do Home Assistant usam como alvo.
+- **Exposed tool categories**: as categorias que Marinara pode usar.
+- **Admin secret**: o segredo de administrador do Marinara, necessário apenas quando o Home Assistant roda em outro dispositivo. Esvazie o campo para removê-lo.
 
 | Categoria | Padrão | Ferramentas |
 | --- | --- | --- |
-| Lights & Switches | On | ha_turn_on, ha_turn_off, ha_toggle, ha_set_brightness, ha_set_color, ha_set_color_temp |
+| Lights & switches | On | ha_turn_on, ha_turn_off, ha_toggle, ha_set_brightness, ha_set_color, ha_set_color_temp |
 | Climate | On | ha_set_temperature, ha_set_hvac_mode |
-| Covers (Blinds & Garage) | On | ha_open_cover, ha_close_cover, ha_set_cover_position |
+| Covers (blinds & garage) | On | ha_open_cover, ha_close_cover, ha_set_cover_position |
 | Locks | Off | ha_lock, ha_unlock |
-| Media Players | On | ha_media_play, ha_media_pause, ha_set_volume |
-| Scenes & Scripts | On | ha_activate_scene, ha_run_script |
+| Media players | On | ha_media_play, ha_media_pause, ha_set_volume |
+| Scenes & scripts | On | ha_activate_scene, ha_run_script |
 | Query | On | ha_get_state, ha_list_areas, ha_list_entities, ha_notify |
-| Generic Service Calls (Advanced) | Off | ha_call_service |
+| Generic service calls (advanced) | Off | ha_call_service |
 
-> **Aviso:** **Generic Service Calls (Advanced)** deixa a IA chamar qualquer serviço do Home Assistant. **Locks** deixa a IA trancar e destrancar portas. As duas vêm desativadas por padrão. Ative-as só se você quiser usá-las.
+> **Aviso:** **Generic service calls (advanced)** deixa a IA chamar qualquer serviço do Home Assistant. **Locks** deixa a IA trancar e destrancar portas. As duas vêm desativadas por padrão. Ative-as só se você quiser usá-las.
 
-A maioria das ferramentas aceita um dispositivo ou o nome de um cômodo. Com o nome de um cômodo, a ferramenta age em todos os dispositivos correspondentes daquele cômodo. Mudanças nas categorias valem depois que você pressiona **Marinara Sync HA Tools** ou reinicia o Home Assistant.
+A maioria das ferramentas aceita um dispositivo ou o nome de um cômodo. Com o nome de um cômodo, a ferramenta age em todos os dispositivos correspondentes daquele cômodo. Mudanças nas categorias ou no segredo de administrador valem depois que você pressiona **Marinara sync HA tools** ou reinicia o Home Assistant.
 
 ## Entidades no Home Assistant
 
@@ -100,27 +102,27 @@ A integração cria estas entidades dentro de um dispositivo chamado **Marinara 
 
 | Entidade | Tipo | O que faz |
 | --- | --- | --- |
-| Marinara Chat Count | Sensor | Número total de chats do Marinara |
-| Marinara Active Agent Count | Sensor | Quantos agentes do Marinara estão ativos |
-| Marinara Active Chat | Select | Escolhe qual chat os serviços usam como alvo |
-| Marinara Agent: (nome) | Switch | Ativa ou desativa um agente, com um botão liga/desliga por agente |
-| Marinara Abort Generation | Button | Cancela qualquer resposta de IA que esteja sendo gerada |
-| Marinara Sync HA Tools | Button | Reenvia todas as ferramentas e remonta o agente Home Assistant |
+| Marinara chat count | Sensor | Número total de chats do Marinara |
+| Marinara active agent count | Sensor | Quantos agentes do Marinara estão ativos |
+| Marinara active chat | Select | Escolhe qual chat os serviços usam como alvo |
+| Marinara agent: (nome) | Switch | Ativa ou desativa um agente, com um botão liga/desliga por agente |
+| Marinara abort generation | Button | Cancela qualquer resposta de IA que esteja sendo gerada |
+| Marinara sync HA tools | Button | Reenvia todas as ferramentas e remonta o agente Home Assistant |
 
 A integração consulta Marinara em busca de novos chats e agentes a cada 30 segundos, então algo que você acabou de criar pode levar até 30 segundos para aparecer.
 
 ### Sincronizar depois de mudar as configurações
 
-Pressione o botão **Marinara Sync HA Tools** na página do dispositivo **Marinara Engine**. Ele atualiza as ferramentas existentes no lugar, remonta o agente **Home Assistant** se você o excluiu e desativa (sem excluir) as ferramentas cuja categoria você desligou. Não edite na mão as ferramentas do Home Assistant no Marinara. A próxima sincronização sobrescreve as suas edições e reativa as ferramentas.
+Pressione o botão **Marinara sync HA tools** na página do dispositivo **Marinara Engine**. Ele atualiza as ferramentas existentes no lugar, remonta o agente **Home Assistant** se você o excluiu e desativa (sem excluir) as ferramentas cuja categoria você desligou. Não edite na mão as ferramentas do Home Assistant no Marinara. A próxima sincronização sobrescreve as suas edições e reativa as ferramentas.
 
 ## Controlar Marinara a partir de automações
 
-A integração acrescenta dois serviços do Home Assistant para automações. Eles rodam dentro do Home Assistant, não no Marinara. Os dois usam o seu **Primary Chat** como alvo por padrão.
+A integração acrescenta dois serviços do Home Assistant para automações. Eles rodam dentro do Home Assistant, não no Marinara. Os dois usam o seu **Primary chat** como alvo por padrão.
 
 ### Send Message (marinara_engine.send_message)
 
 - `message`: o texto da mensagem. Obrigatório.
-- `chat_id`: para qual chat enviar. Em branco, usa o Primary Chat.
+- `chat_id`: para qual chat enviar. Em branco, usa o Primary chat.
 - `role`: `user`, `assistant`, `system` ou `narrator`. O padrão é `user`.
 - `trigger_generation`: quando verdadeiro, a IA também responde. O padrão é falso.
 
@@ -143,7 +145,7 @@ automation:
 
 Isto inicia uma resposta da IA sem uma mensagem visível.
 
-- `chat_id`: qual chat. Em branco, usa o Primary Chat.
+- `chat_id`: qual chat. Em branco, usa o Primary chat.
 - `user_message`: uma mensagem opcional para incluir no turno da resposta.
 
 <a id="troubleshooting"></a>
@@ -160,11 +162,13 @@ A chamada do webhook provavelmente está bloqueada. Acrescente `WEBHOOK_LOCAL_UR
 
 ### As ferramentas não aparecem em Tools
 
-Pressione **Marinara Sync HA Tools** ou reinicie o Home Assistant e depois confira a aba **Tools** no painel Presets.
+Pressione **Marinara sync HA tools** ou reinicie o Home Assistant e depois confira a aba **Tools** no painel Presets.
+
+Se o Home Assistant roda em outro dispositivo, Marinara recusa as ferramentas sem o segredo de administrador correto. Nesse caso, **Settings → System → Repairs** no Home Assistant mostra a resposta do Marinara. Clique em **Configure** na integração, informe o segredo em **Admin secret** e pressione **Marinara sync HA tools** de novo.
 
 ### O agente Home Assistant não está no meu chat
 
-Confirme se o agente existe no Marinara, em Agents. Se não existir, pressione **Marinara Sync HA Tools** para remontá-lo. Depois adicione-o em **Chat Settings → Agents**.
+Confirme se o agente existe no Marinara, em Agents. Se não existir, pressione **Marinara sync HA tools** para remontá-lo. Depois adicione-o em **Chat settings → Agents**.
 
 ### Encontrar o endereço do webhook na mão
 

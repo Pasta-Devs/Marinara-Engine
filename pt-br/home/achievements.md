@@ -31,9 +31,9 @@ São 24, em quatro categorias: **Milestone**, **Community**, **Creation** e **Co
 | **One Of Us** | Community | Clique no favorito **Discord** ou no link **Discord** do widget **Community** (comunidade). |
 | **Based Backer** | Community | Clique em **Support** (ele abre o Ko-fi) nos favoritos ou no widget **Community**. Quando o aplicativo do celular roda Marinara no próprio celular, ele não tem o link **Support** e não mostra esta conquista, a menos que você já a tenha. |
 | **Backseat Appreciator** | Community | Clique em **Credits** nos favoritos ou no widget **Community**. |
-| **Who Needs IRL Friends** | Creation | Crie chats no Conversation Mode (5, 25, 100). |
+| **Who Needs IRL Friends** | Creation | Crie chats no Conversation mode (5, 25, 100). |
 | **They Feel Real To Me** | Creation | Crie chats de Roleplay (5, 25, 100). |
-| **I Have No Other Hobbies** | Creation | Crie chats no Game Mode (5, 25, 100). |
+| **I Have No Other Hobbies** | Creation | Crie chats no Game mode (5, 25, 100). |
 | **Hoarder** | Collection | Junte personagens (5, 25, 100). |
 | **The World's A Stage** | Collection | Junte lorebooks (5, 25, 100). |
 | **I Am A Gamer** | Collection | Junte personas (5, 25, 100). |
@@ -53,7 +53,7 @@ Se você remover um agente, a seção dele desaparece e os seus desbloqueios sã
 ## Ativar ou desativar as conquistas
 
 1. Abra **Settings → General** (Configurações → Geral).
-2. Na seção **App Behavior** (comportamento do aplicativo), use o botão liga/desliga **Achievements** para ativar ou desativar o recurso. Ele vem ativado por padrão.
+2. Na seção **App behavior** (comportamento do aplicativo), use o botão liga/desliga **Achievements** para ativar ou desativar o recurso. Ele vem ativado por padrão.
 
 - Ativado: o favorito e a janela ficam disponíveis, e um aviso em pop-up aparece quando algo é desbloqueado.
 - Desativado: o favorito, o widget e os avisos em pop-up ficam escondidos. O aplicativo continua registrando os desbloqueios em segundo plano, então nada se perde quando você o ativa de novo.

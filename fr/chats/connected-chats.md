@@ -15,26 +15,26 @@ Un lien joint un chat Conversation à un chat Roleplay ou Game. Chaque chat ne p
 
 Avant de commencer : prépare les deux chats. Voir [Gérer ta liste de chats](managing-chats.md).
 
-1. Ouvre le chat Conversation, puis **Chat Settings**. Voir [Chat Settings](chat-settings.md).
-2. Ouvre la section **Connected Chats**.
-3. Clique sur **Link to Roleplay or Game** (relier à un Roleplay ou un Game).
+1. Ouvre le chat Conversation, puis **Chat settings**. Voir [Chat settings](chat-settings.md).
+2. Ouvre la section **Connected chats**.
+3. Clique sur **Link to roleplay or game** (relier à un Roleplay ou un Game).
 4. Cherche le chat dans le sélecteur, puis clique dessus.
 
 La section affiche alors le nom et le mode du chat lié, avec un petit bouton de déliaison. Clique sur le nom pour ouvrir ce chat. Pour un Roleplay, elle demande aussi [ce qu'est la Conversation](#out-of-character-or-part-of-the-story).
 
 Si ça n'a pas marché : seuls les chats qui ne sont pas déjà liés apparaissent dans le sélecteur. Délie d'abord l'autre chat.
 
-Pour partir plutôt du chat Roleplay ou Game, ouvre **Chat Settings → Connected Chats** dans ce chat, clique sur **Link to Conversation** (relier à une Conversation) et choisis la Conversation.
+Pour partir plutôt du chat Roleplay ou Game, ouvre **Chat settings → Connected chats** dans ce chat, clique sur **Link to conversation** (relier à une Conversation) et choisis la Conversation.
 
 ### Supprimer un lien
 
-Ouvre **Chat Settings → Connected Chats** et clique sur le bouton de déliaison (libellé **Disconnect**). Cela efface aussi les influences en attente et les notes enregistrées rattachées au lien. Supprimer un chat le déconnecte également.
+Ouvre **Chat settings → Connected chats** et clique sur le bouton de déliaison (libellé **Disconnect**). Cela efface aussi les influences en attente et les notes enregistrées rattachées au lien. Supprimer un chat le déconnecte également.
 
 <a id="out-of-character-or-part-of-the-story"></a>
 
 ## Hors personnage ou partie de l'histoire
 
-Sous le chat lié, **Connected Chats** affiche l'option **The Conversation is** (la Conversation est). Le choix est le même dans les réglages des deux chats, tu peux donc le changer depuis l'un ou l'autre :
+Sous le chat lié, **Connected chats** affiche l'option **The Conversation is** (la Conversation est). Le choix est le même dans les réglages des deux chats, tu peux donc le changer depuis l'un ou l'autre :
 
 - **Out of character** (hors personnage) : tu parles du roleplay de l'extérieur. L'histoire et la Conversation restent séparées : ce que tu y écris ne fait pas partie de l'histoire, et les messages entre toi et un personnage vont dans des chats privés. Un nouveau lien commence ainsi.
 - **Part of the story** (partie de l'histoire) : toi et les personnages, vous vous envoyez des messages texte dans la Conversation, à l'intérieur du roleplay. Voir [Quand le lien fait partie de l'histoire](#when-the-link-is-part-of-the-story).
@@ -50,7 +50,7 @@ Certains liens démarrent autrement ou n'offrent pas de choix :
 
 ## Temps passé ensemble
 
-**Temps passé ensemble** est un interrupteur de la section **Connected Chats** d'une Conversation liée à un Roleplay ou à un Game. Un chat privé ouvert depuis un Roleplay l'affiche aussi et compte alors le temps passé dans ce Roleplay. L'interrupteur est désactivé par défaut.
+**Temps passé ensemble** est un interrupteur de la section **Connected chats** d'une Conversation liée à un Roleplay ou à un Game. Un chat privé ouvert depuis un Roleplay l'affiche aussi et compte alors le temps passé dans ce Roleplay. L'interrupteur est désactivé par défaut.
 
 Quand il est activé, ton temps passé avec les personnages du chat lié compte comme du temps passé avec eux dans la Conversation :
 
@@ -80,17 +80,17 @@ Un chat privé qu'un Roleplay a ouvert (voir [Écrire à un personnage depuis l'
 
 ## Ce que sait l'autre chat
 
-Une Conversation liée, ou un chat privé ouvert depuis un Roleplay, lit les 20 derniers messages du Roleplay avant chaque réponse. Marinara les présente comme des événements : le texte du narrateur, avec les messages texte que le narrateur a envoyés intégrés dedans, et des lignes comme "Ylli texted Raven privately" pour les cartes. La narration de l'histoire parvient à chacun de ces chats. Un message texte, une réponse ou ce qui a été transmis n'arrive que dans un chat où l'un de ses personnages l'a envoyé ou reçu : un message privé à Raven n'apparaît donc jamais dans un chat de groupe où Raven n'est pas. **Peek Prompt** montre le même texte que celui utilisé pour générer la réponse.
+Une Conversation liée, ou un chat privé ouvert depuis un Roleplay, lit les 20 derniers messages du Roleplay avant chaque réponse. Marinara les présente comme des événements : le texte du narrateur, avec les messages texte que le narrateur a envoyés intégrés dedans, et des lignes comme "Ylli texted Raven privately" pour les cartes. La narration de l'histoire parvient à chacun de ces chats. Un message texte, une réponse ou ce qui a été transmis n'arrive que dans un chat où l'un de ses personnages l'a envoyé ou reçu : un message privé à Raven n'apparaît donc jamais dans un chat de groupe où Raven n'est pas. **Peek prompt** montre le même texte que celui utilisé pour générer la réponse.
 
 <a id="story-details"></a>
 
 ### Détails de l'histoire
 
-Tu trouveras l'interrupteur **Story details** (détails de l'histoire) dans la section **Connected Chats** des deux chats liés et de tout chat privé ouvert depuis un Roleplay. Il est activé par défaut. Tant qu'il reste activé, la Conversation dispose des informations suivantes.
+Tu trouveras l'interrupteur **Story details** (détails de l'histoire) dans la section **Connected chats** des deux chats liés et de tout chat privé ouvert depuis un Roleplay. Il est activé par défaut. Tant qu'il reste activé, la Conversation dispose des informations suivantes.
 
 - **La scène** comprend le lieu, l'heure, la date et la météo que le tracker World State indique dans le Roleplay.
 - **Les personnages** apparaissent tels que le [Character Tracker](../agents/built-in-agents.md#character-tracker) du Roleplay les a enregistrés la dernière fois. Il indique leur humeur, leur tenue, s'ils sont dans la scène et où ils s'y trouvent. Pour les absents, il précise où et quand ils sont apparus pour la dernière fois dans l'histoire.
-- **Les pensées et les objectifs** restent propres à chaque personnage dans un chat à deux ou un groupe où chacun répond séparément (**Individuel**). Chaque personnage ne reçoit que les siens. Dans un groupe en mode **Merged**, une seule réponse est rédigée pour tout le monde. Le prompt contient donc les pensées et les objectifs de chacun, avec son nom. Quand tu régénères l'un de tes propres messages, le prompt ne contient ni les pensées ni les objectifs d'aucun personnage.
+- **Les pensées et les objectifs** restent propres à chaque personnage dans un chat à deux ou un groupe où chacun répond séparément (**Individuel**). Chaque personnage ne reçoit que les siens. Dans un groupe en mode **Grouped** (groupé), une seule réponse est rédigée pour tout le monde. Le prompt contient donc les pensées et les objectifs de chacun, avec son nom. Quand tu régénères l'un de tes propres messages, le prompt ne contient ni les pensées ni les objectifs d'aucun personnage.
 
 Dans une Conversation hors personnage, Marinara précise que toutes ces informations appartiennent à l'histoire. Les personnages savent donc ce que la personne qu'ils incarnent y porte, ressent et pense.
 
@@ -100,11 +100,11 @@ L'objectif vient d'un champ personnalisé nommé **Goal** ou **Goals** sur la fi
 
 Aucun tracker ne tourne dans la Conversation et Marinara n'envoie aucune requête supplémentaire. Les champs que tu masques sur une fiche du tracker ou que tu désactives dans les réglages du Character Tracker restent exclus. Si le Character Tracker est désactivé dans le Roleplay, la Conversation reçoit uniquement la scène. Un lien avec un Game ne propose pas cet interrupteur.
 
-### Cross-Chat Awareness
+### Cross-chat awareness
 
-Sans aucun lien, une Conversation peut aussi connaître les autres chats de ses personnages. **Conscience entre chats** est un interrupteur de la section **Connected Chats** d'un chat Conversation. Sa description indique "Characters know what happens in their other chats". Quand un personnage est présent dans plusieurs chats Conversation, il peut se souvenir de ce qui s'est passé dans les autres et en parler. Marinara rapproche ces chats par personnage partagé, pas par utilisateur partagé. L'interrupteur est activé par défaut.
+Sans aucun lien, une Conversation peut aussi connaître les autres chats de ses personnages. **Conscience entre chats** est un interrupteur de la section **Connected chats** d'un chat Conversation. Sa description indique "Characters know what happens in their other chats". Quand un personnage est présent dans plusieurs chats Conversation, il peut se souvenir de ce qui s'est passé dans les autres et en parler. Marinara rapproche ces chats par personnage partagé, pas par utilisateur partagé. L'interrupteur est activé par défaut.
 
-Dans le prompt, chaque ligne venant d'un autre chat indique qui a parlé. Une réponse dans un chat de groupe en mode Merged est découpée en une ligne par personnage, une carte **From** venant d'un Roleplay est présentée comme un événement de l'histoire, et ce qu'une réponse a transmis avec `[influence]` est signalé comme une information transmise. Les messages masqués à un personnage restent masqués pour ce personnage dans ses autres chats aussi.
+Dans le prompt, chaque ligne venant d'un autre chat indique qui a parlé. Une réponse dans un chat de groupe en mode **Grouped** est découpée en une ligne par personnage, une carte **From** venant d'un Roleplay est présentée comme un événement de l'histoire, et ce qu'une réponse a transmis avec `[influence]` est signalé comme une information transmise. Les messages masqués à un personnage restent masqués pour ce personnage dans ses autres chats aussi.
 
 <a id="passing-information-across-the-link"></a>
 
@@ -118,9 +118,9 @@ Les personnages écrivent ces commandes dans leurs messages, et Marinara les ret
 | `[note]` | Enregistre un fait durable de la Conversation, ou d'un chat privé, dans le chat d'histoire. Il reste dans le prompt du chat d'histoire à chaque tour, jusqu'à ce que tu l'effaces. |
 | `<ooc>` | Permet à un personnage Roleplay de sortir de l'histoire et de répondre à la Conversation liée. Marinara y publie le texte. |
 
-### Conversation Notes
+### Conversation notes
 
-Les faits enregistrés avec `[note]` apparaissent dans une section **Conversation Notes** (notes de la Conversation) de la fenêtre **Chat Settings** du chat d'histoire. Chaque note a son bouton de suppression. **Clear all notes** (tout effacer) les supprime toutes après ta confirmation, et l'opération est irréversible. Sans note, la section indique que les notes enregistrées avec `[note]` apparaîtront à cet endroit.
+Les faits enregistrés avec `[note]` apparaissent dans une section **Conversation notes** (notes de la Conversation) de la fenêtre **Chat settings** du chat d'histoire. Chaque note a son bouton de suppression. **Clear all notes** (tout effacer) les supprime toutes après ta confirmation, et l'opération est irréversible. Sans note, la section indique que les notes enregistrées avec `[note]` apparaîtront à cet endroit.
 
 <a id="texts-join-the-story"></a>
 
@@ -150,7 +150,7 @@ Des cartes montrent ce qui est passé d'un chat à l'autre. Chacune a un bouton 
 - **You texted Raven**, dans le Roleplay d'où tu l'as envoyé : un message texte envoyé depuis l'histoire avec **Text a character** ou `/dm`. Il indique **privately** pour un chat privé, ou nomme le chat où il est allé.
 - **Text from Raven**, dans le Roleplay après ton message : la première réponse de Raven, intitulée de la même façon. Régénérer cette réponse met la carte à jour.
 - **Texted from** et le nom du Roleplay, au-dessus de ce message texte dans la Conversation : l'endroit d'où tu l'as envoyé, avec **Open chat** pour y retourner.
-- **From your texts with Raven**, dans le Roleplay juste après la dernière réponse du narrateur : ce que la Conversation a transmis. Un chat de groupe en mode Merged est nommé à la place du personnage qui a répondu. La carte apparaît dès que la Conversation transmet l'information. Ta prochaine réponse Roleplay l'utilise.
+- **From your texts with Raven**, dans le Roleplay juste après la dernière réponse du narrateur : ce que la Conversation a transmis. Un chat de groupe en mode **Grouped** est nommé à la place du personnage qui a répondu. La carte apparaît dès que la Conversation transmet l'information. Ta prochaine réponse Roleplay l'utilise.
 - **Texts with Raven**, dans le Roleplay au-dessus de ton message : les nouveaux messages texte de ce chat. Voir [Les messages texte rejoignent l'histoire](#texts-join-the-story).
 
 <a id="text-a-character-from-the-story"></a>
@@ -184,11 +184,11 @@ Avec `group`, le message va à tout le monde dans le chat lié, sans qu'aucun pe
 
 Une fois le lien en place, un bouton **Connected chat** (chat connecté), avec une icône en double flèche, apparaît dans les deux chats. Sur ordinateur, il se trouve d'abord en haut à droite, et tu peux le faire glisser. Sur téléphone, ouvre le menu à trois points **Chat tools** (outils du chat), ouvre **Connected chat**, puis choisis **Switch to** (passer à) et le nom de l'autre chat.
 
-Pour garder la commande dans Chat Settings, choisis **Put back in Chat Settings** (remettre dans Chat Settings). Elle apparaît alors comme une section **Connected chat** à part entière. Utilise le bouton de détachement de cette section pour en refaire une fenêtre séparée.
+Pour garder la commande dans Chat settings, choisis **Put back in Chat settings** (remettre dans Chat settings). Elle apparaît alors comme une section **Connected chat** à part entière. Utilise le bouton de détachement de cette section pour en refaire une fenêtre séparée.
 
 ## Les autres réglages de cette section
 
-- **Discord Mirror** : un champ dont l'espace réservé commence par `https://discord.com/api/webhooks/`. Colle une URL de webhook pour reproduire les messages du chat dans un salon Discord. Voir [Miroir des messages Discord](../integrations/discord-mirror.md).
+- **Discord mirror** : un champ dont l'espace réservé commence par `https://discord.com/api/webhooks/`. Colle une URL de webhook pour reproduire les messages du chat dans un salon Discord. Voir [Miroir des messages Discord](../integrations/discord-mirror.md).
 - **Allow Noodle references** (autoriser les références Noodle) : permet à la timeline Noodle de récupérer les messages récents de ce chat. Désactivé par défaut, ce réglage n'apparaît que si Noodle est installé.
 - **Allow character DMs** (autoriser les messages privés des personnages), côté Roleplay : permet à un personnage Roleplay de t'ouvrir un nouveau message privé en mode Conversation depuis l'histoire. Désactivé par défaut, ce réglage fonctionne même sans lien. Si le Roleplay est lié à une Conversation qui fait partie de l'histoire et que le personnage est dans cette Conversation, le message arrive là-bas à la place. Tous les autres personnages t'écrivent dans un chat privé. Au-dessus du message, une carte **From** avec le nom du Roleplay montre le message du Roleplay auquel il répond. Le personnage lit cette carte comme un contexte venu de l'histoire, et non comme quelque chose que tu aurais écrit dans le message privé. La réponse du Roleplay affiche une carte **Text from** à l'endroit où le message privé a été envoyé, et le narrateur s'en souvient aux tours suivants. Le narrateur peut aussi envoyer un message privé à un chat privé avec ce personnage plutôt qu'au chat lié.
 
@@ -198,5 +198,5 @@ Pendant que tu réponds au message privé d'un personnage, la Conversation appre
 
 - [Mode Conversation : premiers pas](../conversation/getting-started.md) : messages autonomes et emplois du temps.
 - [Mode Roleplay : premiers pas](../roleplay/getting-started.md) : le côté histoire d'un lien.
-- [Peek Prompt : voir ce que l'IA a reçu](peek-prompt.md) : voir ce qu'un chat a lu de l'autre.
+- [Peek prompt : voir ce que l'IA a reçu](peek-prompt.md) : voir ce qu'un chat a lu de l'autre.
 - [Référence des commandes slash](slash-commands.md) : `/dm` et les autres commandes.

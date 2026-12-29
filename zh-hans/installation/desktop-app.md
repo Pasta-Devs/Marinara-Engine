@@ -67,7 +67,7 @@ AppImage 是一个装着整个应用的文件，不需要安装。
 - **Start fresh**(重新开始) 会打开一个全新的空白 Marinara。
 - **Bring my data**(带入我的数据) 会从你已有的安装复制角色、聊天、连接和设置。步骤见下文。
 
-只有在应用里还没有数据时，它才会这样问。如果以后才想带入数据，或者想从另一台电脑带入，就在原来的 Marinara 里使用 **Download Backup**(下载备份)，再在这里使用 **Import Profile**(导入档案)。见[备份与恢复 Marinara](../data/backup-and-restore.md)。
+只有在应用里还没有数据时，它才会这样问。如果以后才想带入数据，或者想从另一台电脑带入，就在原来的 Marinara 里使用 **Download backup**(下载备份)，再在这里使用 **Import profile**(导入档案)。见[备份与恢复 Marinara](../data/backup-and-restore.md)。
 
 <a id="bring-your-data-from-an-earlier-install"></a>
 
@@ -123,13 +123,13 @@ AppImage 是一个装着整个应用的文件，不需要安装。
 
 如果你在这台电脑上运行模型，就关闭 **Hardware acceleration**，让模型能使用显存。这时窗口由处理器绘制，所以应用还会开启 [**Reduce motion and effects**](../appearance/appearance-settings.md#other-app-style-controls)(减少环境动画和特效)。打开这个 Marinara 的其他设备也共用这项设置。
 
-想保留特效，就在 **Settings → Appearance → App Style**(设置 → 外观 → 应用样式) 里关闭 **Reduce motion and effects**。只有你下次再关闭 **Hardware acceleration** 时，应用才会重新开启它。重新开启 **Hardware acceleration** 后，特效也会恢复，除非你自己改过这项设置。
+想保留特效，就在 **Settings → Appearance → App style**(设置 → 外观 → 应用样式) 里关闭 **Reduce motion and effects**。只有你下次再关闭 **Hardware acceleration** 时，应用才会重新开启它。重新开启 **Hardware acceleration** 后，特效也会恢复，除非你自己改过这项设置。
 
 如果你的 Linux 桌面不显示图标，再启动一次应用，窗口就会重新出现。要退出，按 <kbd>Ctrl</kbd>+<kbd>Q</kbd>。
 
-想给应用换个图标，就使用 **Settings → Appearance → App Style** 里的 [**App icon**](../appearance/appearance-settings.md#app-icon)(应用图标)。macOS 菜单栏里的图标不会变。
+想给应用换个图标，就使用 **Settings → Appearance → App style** 里的 [**App icon**](../appearance/appearance-settings.md#app-icon)(应用图标)。macOS 菜单栏里的图标不会变。
 
-这个菜单和应用自己的消息，使用你在 **Settings → General → App Behavior → Language**(设置 → 常规 → 应用行为 → 语言) 里选择的语言。
+这个菜单和应用自己的消息，使用你在 **Settings → General → App behavior → Language**(设置 → 常规 → 应用行为 → 语言) 里选择的语言。
 
 <a id="update-the-app"></a>
 
@@ -148,9 +148,9 @@ AppImage 是一个装着整个应用的文件，不需要安装。
 
 ## 切换到预发布通道
 
-应用自带 **Latest Stable**，也就是最新的正式发布版本。你可以把它切换到 **Staging/UAT** 这样的预发布分支，在新功能发布前先试用。预发布版本可能还没做完。
+应用自带 **Latest stable**，也就是最新的正式发布版本。你可以把它切换到 **Staging/UAT** 这样的预发布分支，在新功能发布前先试用。预发布版本可能还没做完。
 
-1. 打开 **Settings → Advanced → Server & Updates**(设置 → 高级 → 服务器与更新)，找到 **Release Channel**(发布通道)。
+1. 打开 **Settings → Advanced → Server & updates**(设置 → 高级 → 服务器与更新)，找到 **Release channel**(发布通道)。
 2. 选一个通道。下面那行会说明这个通道是什么。
 3. 点击 **Switch channel**(切换通道)，然后在应用的询问里点击 **Accept**(接受)。
 4. 点击 **Restart now**(立即重启)；如果想在下次启动应用时再切换，点击 **Later**(稍后)。
@@ -167,13 +167,13 @@ AppImage 是一个装着整个应用的文件，不需要安装。
 
 <a id="go-back-to-latest-stable"></a>
 
-### 回到 Latest Stable
+### 回到 Latest stable
 
-在 **Release Channel** 里选 **Latest Stable**，点击 **Switch channel**，然后重启应用。下次启动时，应用会删除这个通道的文件。
+在 **Release channel** 里选 **Latest stable**，点击 **Switch channel**，然后重启应用。下次启动时，应用会删除这个通道的文件。
 
-如果这个通道已经用更新的存储格式保存了你的数据，应用会拒绝切换回去，因为 Latest Stable 打不开这些数据。请留在这个通道上，等 Latest Stable 跟上，或者恢复 `storage-backups` 里的副本。
+如果这个通道已经用更新的存储格式保存了你的数据，应用会拒绝切换回去，因为 Latest stable 打不开这些数据。请留在这个通道上，等 Latest stable 跟上，或者恢复 `storage-backups` 里的副本。
 
-如果某个通道构建失败或无法启动，Marinara 这一次会运行 Latest Stable，告诉你原因，并在下次启动时再试。通道和[源码模式](#let-professor-mari-change-marinaras-own-code)不能同时开启：切换到通道会关闭源码模式。
+如果某个通道构建失败或无法启动，Marinara 这一次会运行 Latest stable，告诉你原因，并在下次启动时再试。通道和[源码模式](#let-professor-mari-change-marinaras-own-code)不能同时开启：切换到通道会关闭源码模式。
 
 <a id="find-your-data-and-settings"></a>
 
@@ -205,9 +205,9 @@ AppImage 是一个装着整个应用的文件，不需要安装。
 1. 在托盘图标的菜单里选择 **Move data folder…**。
 2. 选择一个空文件夹，也可以选择一个驱动器，或者一个里面已有其他文件的文件夹。后两种情况下，应用会提出在那里新建一个名为 `Marinara Engine Data` 的文件夹。点击 **Make the folder**(创建文件夹)。
 3. 核对两个文件夹，然后点击 **Move**(移动)。Marinara 会停止，正在写的回复会因此中断。应用会复制你的数据，检查副本，然后用新文件夹重新启动。
-4. 应用会问 **Do you want to remove the old folder?**(要移除旧文件夹吗？) 点击 **No**(否) 可以保留它，以后你可以自己删除。
+4. 应用会问 **Do you want to remove the old folder?**(要移除旧文件夹吗？) 点击 **Keep old folder**(保留旧文件夹) 可以保留它，以后你可以自己删除。
 
-> **警告：** **Yes**(是) 会删除旧文件夹和里面的所有内容。
+> **警告：** **Remove old folder**(移除旧文件夹) 会删除该文件夹和里面的所有内容。
 
 如果移动失败，或者你取消了移动，应用会继续使用旧文件夹。
 
@@ -228,7 +228,7 @@ AppImage 是一个装着整个应用的文件，不需要安装。
    HOST=0.0.0.0
    ```
 
-3. 在 Marinara 里，点击 **Settings → Advanced → Server & Updates**(设置 → 高级 → 服务器与更新) 里的 **Restart Server**(重启服务器)。
+3. 在 Marinara 里，点击 **Settings → Advanced → Server & updates**(设置 → 高级 → 服务器与更新) 里的 **Restart server**(重启服务器)。
 4. 设置登录。见[远程访问](../REMOTE_ACCESS.md#option-1-login-recommended)。
 
 之后，**Settings → Advanced → Access**(设置 → 高级 → 访问) 里会显示供手机使用的地址和它的二维码。后续步骤见[从手机或平板访问](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet)。
@@ -314,11 +314,11 @@ AppImage 是一个装着整个应用的文件，不需要安装。
 - **Professor Mari** 不能读取或更改程序文件、运行 shell 命令或安装库。在你开启[源码模式](#let-professor-mari-change-marinaras-own-code)之前，应用里没有可以让她更改的程序文件。她仍然可以创建和编辑角色、用户角色、世界书和预设。
 - **Claude (Subscription)** 背后的程序是 Claude Code。Claude Code 还没有登录时，会显示一个 **Sign in**(登录) 按钮。这个按钮只出现在应用自己的窗口里，浏览器里没有。
 - **Claude Code** 不包含在应用里。如果你电脑上的 Claude Code 版本足够新，Marinara 就使用它。否则，在你第一次测试或使用这个账号时，Marinara 会下载自己的那份。见 [Marinara 何时下载 Claude Code](../connections/subscription-clis.md#when-marinara-downloads-claude-code)。
-- **在使用 Intel 处理器的 Mac 上**，用于 Memory Recall(记忆功能)、语音转文字、语音合成和虚拟形象情绪识别的小型本地模型无法运行。前三项可以改用在线服务的账号。
+- **在使用 Intel 处理器的 Mac 上**，用于 Memory recall(记忆功能)、语音转文字、语音合成和虚拟形象情绪识别的小型本地模型无法运行。前三项可以改用在线服务的账号。
 - **Speech-to-text**(语音转文字)，也就是聊天输入框里的麦克风按钮，在应用的窗口里不能用。在托盘图标的菜单里选择 **Open in browser**，然后在支持它的浏览器里听写，例如 Chrome 或 Safari。在 Mac 上，应用完全无法使用麦克风。
 - **拼写检查**在 Windows 和 Linux 上跟随你的系统语言，在英语、法语、德语、印地语、韩语、波兰语、葡萄牙语、俄语和西班牙语中无需联网即可使用。对于其他语言，Linux 上没有拼写检查，而 Windows 如果安装了该语言，就会使用自带的拼写检查。macOS 使用自带的拼写检查。
 - **右键点击**带下划线的单词，可以选择一个建议，或选择 **Add to dictionary**(添加到词典)。在 macOS 和 Windows 上，**Add to dictionary** 还会把单词加入系统词典，其他程序也使用这个词典。在任何文本框中点击右键，都会出现 **Cut**(剪切)、**Copy** 和 **Paste**(粘贴)。
-- **更新**由应用自己提供。**Settings** 里有 **Release Channel**(发布通道)，但没有 **Apply Update**(应用更新)。参见[切换到预发布通道](#switch-to-a-pre-release-channel)。
+- **更新**由应用自己提供。**Settings** 里有 **Release channel**(发布通道)，但没有 **Apply update**(应用更新)。参见[切换到预发布通道](#switch-to-a-pre-release-channel)。
 
 ## 卸载应用
 

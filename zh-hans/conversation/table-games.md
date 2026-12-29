@@ -2,7 +2,7 @@
 
 在 Conversation(对话模式) 聊天中，与角色玩 Last Card、Chess(国际象棋)、Poker(扑克)、8-Ball Pool(美式八球)、Tic-Tac-Toe(井字棋) 和 Rock-Paper-Scissors(石头剪刀布)。Marinara 负责发牌或摆好棋盘，执行每一条规则，并让每个入座的角色以其角色的口吻讲述自己的走法。你游戏时，消息框上方会显示一块实时棋盘。
 
-每款游戏都是可选包。从 **Agents → Agent Organizer**(智能体管理器) 安装你想要的游戏；如果目录提示重启，请重启 Marinara。未安装的游戏没有斜杠命令，不会出现在游戏选择器中，它的 **Commands** 开关也会保持隐藏。
+每款游戏都是可选包。从 **Agents → Agent organizer**(智能体管理器) 安装你想要的游戏；如果目录提示重启，请重启 Marinara。未安装的游戏没有斜杠命令，不会出现在游戏选择器中，它的 **Commands** 开关也会保持隐藏。
 
 适用于所有游戏的规则：
 
@@ -98,7 +98,7 @@
 
 ## Blackjack、Five Letters 和其他游戏包
 
-Blackjack 和 Five Letters 也是 Conversation Mode 的官方游戏包，安装方式相同。安装后，从 `/games` 启动；每个游戏也有自己的 **Commands** 开关（参见[让角色自己发起游戏](#let-characters-start-games-on-their-own)）。
+Blackjack 和 Five Letters 也是 Conversation mode 的官方游戏包，安装方式相同。安装后，从 `/games` 启动；每个游戏也有自己的 **Commands** 开关（参见[让角色自己发起游戏](#let-characters-start-games-on-their-own)）。
 
 - **Blackjack**：和庄家玩二十一点。
 - **Five Letters**：每天一个单词，和角色比赛猜词。
@@ -118,9 +118,9 @@ Blackjack 和 Five Letters 也是 Conversation Mode 的官方游戏包，安装�
 <a id="let-characters-start-games-on-their-own"></a>
 ## 让角色自己发起游戏
 
-打开 **Chat Settings → Agents → Commands**，或在创建聊天时使用 **Automation**(自动化) 步骤。总开关 **Commands** 管控所有由角色执行的动作，包括桌游、自拍和通话。关闭它后，角色不会自行发起任何事项。
+打开 **Chat settings → Agents → Commands**，或在创建聊天时使用 **Automation**(自动化) 步骤。总开关 **Commands** 管控所有由角色执行的动作，包括桌游、自拍和通话。关闭它后，角色不会自行发起任何事项。
 
-每款已安装的游戏都有自己的开关，除非你关闭，否则默认开启：**Last Card**、**Chess**、**Poker**、**8-Ball Pool**、**Tic-Tac-Toe** 和 **Rock-Paper-Scissors**。其他游戏包（例如 Blackjack 或 Five Letters）的开关以游戏名命名。参见[选择角色可以使用的命令](getting-started.md#choose-which-commands-a-character-can-use)。
+每款已安装的游戏都有自己的开关，除非你关闭，否则默认开启：**Last Card**、**Chess**、**Poker**、**8-Ball Pool**、**Tic-tac-toe** 和 **Rock-paper-scissors**。其他游戏包（例如 Blackjack 或 Five Letters）的开关以游戏名命名。参见[选择角色可以使用的命令](getting-started.md#choose-which-commands-a-character-can-use)。
 
 这些开关只控制角色的行为。游戏的斜杠命令和 “let's play” 这类说法，即使该开关关闭也能使用。
 

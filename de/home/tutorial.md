@@ -11,10 +11,10 @@ Die Tour beginnt dann wieder beim ersten Schritt. Auf dem Handy tippst du links 
 
 ## Das Tutorial überspringen
 
-Jede Karte hat eine Schaltfläche zum Überspringen. Auf der ersten Karte heißt sie **Skip Tutorial** (Tutorial überspringen), auf den späteren Karten **Skip** (Überspringen). Klick darauf oder drück <kbd>Esc</kbd>, um die Tour sofort zu beenden.
+Jede Karte hat eine Schaltfläche zum Überspringen. Auf der ersten Karte heißt sie **Skip tutorial** (Tutorial überspringen), auf den späteren Karten **Skip** (Überspringen). Klick darauf oder drück <kbd>Esc</kbd>, um die Tour sofort zu beenden.
 
-- **Skip**, **Skip Tutorial**, <kbd>Esc</kbd> und **Get Started** (Los geht’s) markieren die Tour alle als erledigt, sodass sie nicht mehr von allein startet. Außerdem können sie die Errungenschaft **Diligent Student** freischalten.
-- Nur **Get Started** speichert die Anleitungssprache, die du auf der letzten Karte gewählt hast (die Sprache der Anleitungen in der App). **Skip** ändert die Anleitungssprache nicht. Ändern kannst du sie später unter **Settings → General** (Einstellungen → Allgemein).
+- **Skip**, **Skip tutorial**, <kbd>Esc</kbd> und **Get started** (Los geht’s) markieren die Tour alle als erledigt, sodass sie nicht mehr von allein startet. Außerdem können sie die Errungenschaft **Diligent Student** freischalten.
+- Nur **Get started** speichert die Anleitungssprache, die du auf der letzten Karte gewählt hast (die Sprache der Anleitungen in der App). **Skip** ändert die Anleitungssprache nicht. Ändern kannst du sie später unter **Settings → General** (Einstellungen → Allgemein).
 
 ## So funktioniert die Tour
 
@@ -22,7 +22,7 @@ Die Tour zeigt immer nur eine Karte auf einmal. Jede Karte hat einen Titel, eine
 
 Manche Schritte öffnen außerdem gleich das passende Panel oder den passenden Tab für dich. Der Schritt **Connections** (Verbindungen) öffnet zum Beispiel das Panel **Connections**.
 
-Klick auf **Next** (Weiter), um zur nächsten Karte zu kommen, oder auf **Back** (Zurück), um zur vorherigen zurückzukehren. Die erste Karte hat keine Schaltfläche **Back**. Im letzten Schritt heißt **Next** stattdessen **Get Started**.
+Klick auf **Next** (Weiter), um zur nächsten Karte zu kommen, oder auf **Back** (Zurück), um zur vorherigen zurückzukehren. Die erste Karte hat keine Schaltfläche **Back**. Im letzten Schritt heißt **Next** stattdessen **Get started**.
 
 Auf dem Handy oder einem anderen schmalen Bildschirm erscheint jede Karte mittig unter der oberen Leiste. Bei **Chats** und den Panels liegt der Ring um die Schaltfläche **More** (Mehr, drei Striche) in der oberen Leiste, weil du sie auf dem Handy über das Menü dieser Schaltfläche öffnest. Die Panels öffnen sich trotzdem und legen sich dann bildschirmfüllend über die Oberfläche.
 
@@ -34,7 +34,7 @@ Die Einführung ist für alle, die noch nie mit einer KI gespielt haben. Profess
 
 Die erste Tour startet automatisch. Wenn du sie beendest oder überspringst, fragt Professor Mari **Are you new to roleplaying with AI?** (Ist Roleplay mit KI neu für dich?). Klick auf **Yes (play through the introduction)** (Ja, Einführung durchspielen), um zu starten, oder auf **No** (Nein), um ohne sie weiterzumachen.
 
-Wenn du die Tour vom Home-Bildschirm aus wiederholst, fragt Mari erneut, sobald du auf der letzten Karte auf **Get Started** klickst. Überspringst du die Wiederholung, endet die Tour ohne die Frage.
+Wenn du die Tour vom Home-Bildschirm aus wiederholst, fragt Mari erneut, sobald du auf der letzten Karte auf **Get started** klickst. Überspringst du die Wiederholung, endet die Tour ohne die Frage.
 
 So startest du die Einführung später oder spielst sie noch einmal:
 
@@ -65,23 +65,23 @@ Steht auf der Karte **This step is on another screen.** (Dieser Schritt ist auf 
 | --- | --- | --- |
 | 1 | **Welcome to Marinara Engine!** | Eine mittig platzierte Willkommenskarte. Professor Mari bietet dir eine kleine Führung an. |
 | 2 | **Chats** | Die Schaltfläche **Chats**, auf dem Computer die erste der Panel-Schaltflächen. Öffnet **Chats** in der Seitenleiste, in der auch die Panels der nächsten Schritte erscheinen. Die Karte erklärt außerdem, dass du die Seitenleiste auf dem Computer unter **Einstellungen → Erscheinungsbild** links andocken kannst. |
-| 3 | **Conversation Mode** | Der Conversation-Tab mit der Beschriftung **CONVO**. |
-| 4 | **Roleplay Mode** | Der Roleplay-Tab mit der Beschriftung **RP**. |
-| 5 | **Game Mode** | Der Game-Tab mit der Beschriftung **GM**. |
-| 6 | **Floating Windows** | Die Schaltfläche **Float Chats** (Chats schweben lassen) in der Kopfzeile von **Chats**, auf dem Computer. **Chats** und die Panels der nächsten Schritte können sich in eigenen Fenstern öffnen, die du verschieben, in der Größe ändern, an einem Bildschirmrand andocken oder zurück in die Seitenleiste bringen kannst. Auf dem Handy sagt die Karte, dass das auf dem Computer funktioniert. |
+| 3 | **Conversation mode** | Der Conversation-Tab mit der Beschriftung **CONVO**. |
+| 4 | **Roleplay mode** | Der Roleplay-Tab mit der Beschriftung **RP**. |
+| 5 | **Game mode** | Der Game-Tab mit der Beschriftung **GM**. |
+| 6 | **Floating windows** | Die Schaltfläche **Float Chats** (Chats schweben lassen) in der Kopfzeile von **Chats**, auf dem Computer. **Chats** und die Panels der nächsten Schritte können sich in eigenen Fenstern öffnen, die du verschieben, in der Größe ändern, an einem Bildschirmrand andocken oder zurück in die Seitenleiste bringen kannst. Auf dem Handy sagt die Karte, dass das auf dem Computer funktioniert. |
 | 7 | **Characters** | Die Panel-Schaltfläche **Characters** (Charaktere). Dort sind deine Charaktere. |
 | 8 | **Personas** | Die Panel-Schaltfläche **Personas**. Dort legst du fest, wer du im Chat bist. |
 | 9 | **Lorebooks** | Die Panel-Schaltfläche **Lorebooks**. Lorebooks enthalten zusätzliche Details zur Welt und zu den Charakteren. |
 | 10 | **Presets** | Die Panel-Schaltfläche **Presets**. Presets steuern, wie der Prompt aufgebaut wird. |
 | 11 | **Verbindungen** | Die Panel-Schaltfläche **Verbindungen**. Verbindungen sind das Erste, was du vor dem Chatten einrichtest. |
-| 12 | **Agents** | Die Panel-Schaltfläche **Agents** (Agenten). Die Karte verweist dich auf **Agent Organizer** (Agentenverwaltung), um Agenten zu installieren. |
+| 12 | **Agents** | Die Panel-Schaltfläche **Agents** (Agenten). Die Karte verweist dich auf **Agent organizer** (Agentenverwaltung), um Agenten zu installieren. |
 | 13 | **Settings** | Die Panel-Schaltfläche **Settings**. Öffnet **Settings** auf dem Tab **General**. |
-| 14 | **Home: Your Story Hub** | Kehrt zu Home zurück. Auf Home setzt du einen Chat fort, startest einen neuen und ordnest Widgets an. |
-| 15 | **Ask Me Where Things Are** | Die Suchleiste oben auf Home. Auf dem Handy sagt dir die Karte, dass du von der oberen Leiste der App nach unten ziehst. |
-| 16 | **Guides and Home Controls** | Die Lesezeichen **Documentation** (Dokumentation), **Tutorial**, **FAQ** und **Widgets**. |
+| 14 | **Home: Your story hub** | Kehrt zu Home zurück. Auf Home setzt du einen Chat fort, startest einen neuen und ordnest Widgets an. |
+| 15 | **Ask me where things are** | Die Suchleiste oben auf Home. Auf dem Handy sagt dir die Karte, dass du von der oberen Leiste der App nach unten ziehst. |
+| 16 | **Guides and Home controls** | Die Lesezeichen **Documentation** (Dokumentation), **Tutorial**, **FAQ** und **Widgets**. |
 | 17 | **Migrating from SillyTavern?** | Wieder die Schaltfläche **Settings**. Öffnet **Settings** auf dem Tab **Data**. |
-| 18 | **You're All Set!** | Noch einmal die Panel-Schaltfläche **Connections**. |
-| 19 | **One Last Thing: Guide Language** | Das Lesezeichen **Documentation**. Eine Liste **Documentation Language** (Sprache der Dokumentation) legt die Sprache der Anleitungen in der App fest. Noch nicht übersetzte Anleitungen erscheinen auf Englisch. |
+| 18 | **You're all set!** | Noch einmal die Panel-Schaltfläche **Connections**. |
+| 19 | **One last thing: Guide language** | Das Lesezeichen **Documentation**. Eine Liste **Documentation language** (Sprache der Dokumentation) legt die Sprache der Anleitungen in der App fest. Noch nicht übersetzte Anleitungen erscheinen auf Englisch. |
 
 ## Verwandte Anleitungen
 

@@ -127,7 +127,7 @@ UI 디버그 토글은 계속 `logDebugOverride`를 통해 동작합니다. `LOG
 
 ## 앱 내 콘솔
 
-NAS, VPS, Docker, Termux처럼 터미널을 직접 볼 수 없는 환경에서는 Settings → Advanced → **Open Console**(콘솔 열기)에서 최근 서버 로그를 앱으로 볼 수 있습니다.
+NAS, VPS, Docker, Termux처럼 터미널을 직접 볼 수 없는 환경에서는 Settings → Advanced → **Open console**(콘솔 열기)에서 최근 서버 로그를 앱으로 볼 수 있습니다.
 
 - `lib/log-buffer.ts`는 최근 1,500줄을 메모리에 보관합니다. 총 약 400만 자까지 보관하며 각 메시지와 필드 블록은 16,000자에서 잘립니다. 디스크에 쓰지 않으며 다시 시작하면 비워집니다.
 - `logger.ts`는 Pino의 `hooks.streamWrite`를 통해 직렬화된 줄을 모두 복사합니다. 버퍼에는 같은 `LOG_LEVEL`에서 터미널이나 로그 파일에 기록된 줄이 들어갑니다. dotenv의 `injected env` 줄이나 하위 프로세스의 원시 출력처럼 Pino를 거치지 않는 줄은 들어가지 않습니다.

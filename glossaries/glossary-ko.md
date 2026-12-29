@@ -1066,3 +1066,309 @@ These are translation choices, not a new native-reader review.
 - `roleplay/commands.md`: a *mask* is **가면**, the *phrase* it shows is **문구**, and the *truth* behind it is **진실**. **Masks**, **Masked phrases**, **Hidden**, **Spoiler**, **Truth** and **Who else knows the truth** have no value in the UI pack yet.
 
 These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0 (2026-12-29)
+
+Terms chosen for the interface texts that had no translation yet:
+
+- Server & Updates = 서버 및 업데이트
+- Data = 데이터
+- Backup & Restore = 백업 및 복원
+- Debug & Support = 디버그 및 지원
+- Image/Video prompt templates = 이미지/동영상 프롬프트 템플릿
+- Reduce motion and effects = 동작 및 효과 줄이기
+- Marinara's host device = Marinara를 실행하는 기기
+- Professor Mari presets = Mari 교수님 프리셋
+- Classic / Golden Chad / After-Party / Party / Feral Raccoon / Safari / Office Mari = 클래식 / 골든 채드 / 파티 다음 날 / 파티 / 야생 너구리 / 사파리 / 오피스 Mari
+- Backfill = 백필
+- Scene Summary = 장면 요약
+- Masks = 가면
+- masked phrase = 가려진 문구
+- truth (behind a mask) = 진실
+- Change speaker = 발언자 변경
+- Agent thoughts = 에이전트의 생각
+- reasoning = 추론
+- Reply Checkup = 응답 점검
+- Impersonate = 유저 사칭
+- Text (to a character) = 문자
+- private chat / private text = 개인 채팅 / 개인 문자
+- Private notes = 비공개 메모
+- Guide reply = 방향 지시
+- Reminder = 미리 알림
+- critical success / critical failure = 대성공 / 대실패
+- recovery check = 회복 판정
+- Influence = 영향
+- Story phone = 이야기 속 휴대폰
+- Shared time = 함께하는 시간
+- Follows / Leads / Together = 맞추기 / 이끌기 / 함께
+- Out of date = 오래된 상태
+- Redraft = 다시 짜기
+- Icon pack = 아이콘 팩
+- Party minigames = 파티 미니게임
+- Shared scene = 공유 장면
+- Offer (gear) = 건네기
+- Bind / Unbind = 귀속 / 귀속 해제
+- Equip / Unequip = 장착 / 장착 해제
+- Terms of use = 이용 약관
+- Report a problem = 문제 신고
+- Background Requests = 백그라운드 요청
+- Marinara notices = Marinara 공지
+- Custom Script Tools = 사용자 지정 스크립트 도구
+- Engine in This App = 이 앱의 엔진
+- Switch Engine = 엔진 전환
+- Source mode = 소스 모드
+- Beetroot / Carbonara / Midnight / Pesto / Squid Ink = 비트 / 카르보나라 / 미드나이트 / 페스토 / 오징어 먹물
+- Re-summarize = 다시 요약
+- Messages changed = 메시지 변경됨
+- Keep as is = 그대로 두기
+- Summary headers & present range = 요약 머리글 및 현재 범위
+- Timeframe = 시간대
+- New take = 새 테이크
+- Image appearance (NPC) = 이미지용 외모
+- Tracking note = 추적 메모
+- Ranges = 구간
+- Bad end = 나쁜 쪽
+- Older Summaries = 이전 요약
+- Get reply now = 지금 답장 받기
+- automatic reply = 자동 답장
+- right-click context menus = 오른쪽 클릭 메뉴
+- Float X = X 떠 있는 창으로 열기
+- Narrated (combat) = 서술
+- GM voice = GM 음성
+
+Places that a native reader should look at first:
+
+- ruleset: 룰셋 in some areas and 규칙 집합 in others of the existing interface (the glossary says 규칙 집합); new texts follow their neighbours.
+- Mari 교수님 / 롤플레이 / 대화 / 게임 모드: the interface uses these, the docs glossary keeps the Latin names. I followed the interface.
+- editor.tabs.appearance: the existing tab says 모양 (look of a thing); for a character it should be 외모. Not in the changed list, so texts follow it.
+- editor.tabs.conversation: the existing tab is still the English word Conversation.
+- ui.panels.trackerpanelappearancedrawer.thoughtDisplayMode: existing 추론 표시 모드 means model reasoning, but the setting is about characters' thoughts (생각).
+- Agent Organizer: two existing places still call it 에이전트 다운로드 (old name); new texts follow the button.
+- settings.controls.accentPulse.label: left as 강조 효과, a loose name for 'Pulse accent colors'.
+- game.combat.ruleset.screen.stepHint: existing text spells the keys 엔터/이스케이프 while other texts say Enter/Esc.
+- Impersonate = 유저 사칭: existing term, sounds negative (like fraud) in Korean.
+- mari.appearancePacks.*: 골든 채드 Mari and the seasonal lines (raccoon, hungover) need a native ear.
+- 자동 답장 (automatic reply) and 자율 메시지 (autonomous messages): two names for closely related things, as in English.
+- Narration: 나레이션 in the Game and voice areas, 내레이션 in Settings, and narrator is 나레이터/내레이터/서술자 in the existing interface. I kept each area's spelling; 내레이션 is the standard one.
+- Schedule: 일정 in the schedule manager window, 스케줄 elsewhere (both existing).
+- multiplayer.guest.fight* short labels (먼 쪽 / 가까운 쪽 / 고리 모양 / 제외 / 효과를 강화할 대상 / {{name}} 불러오기 for Channel / {{name}} 끊기 for Cut): written from very short English, should be seen on the combat screen.
+- schedule.links.kind.*: 맞추기 / 이끌기 / 함께, check that the three read well side by side.
+- multiplayer.persona.disclosureGame: 'Classic choices' was guessed as 클래식 선택 사항.
+- Pass: 패스 for multiplayer rounds, 넘기기 in combat.
+- desktop.channel.*: existing texts say 복사본 and 업데이트 where new texts use 사본 and 서버 및 업데이트.
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, second round (2026-12-29)
+
+Buttons, messages and option names that were written in the code until now, and older translations that still used an English or a former name for them. Where this list differs from an earlier section, this list counts.
+
+Chosen terms:
+
+- Trigger Cadence = 트리거 빈도
+- Retry Failed Agents = 실패한 에이전트 재시도
+- backfill batch = 배치
+- encounter = 인카운터
+- Keep scene / Discard scene = 장면 유지 / 장면 삭제
+- session conclusion = 결론
+- plot arc = 플롯 아크
+- segment = 구간
+- Skill Check = 스킬 판정
+- Game badges Direction / State / Status / Element / modifier = 연출 / 상황 / 상태 변화 / 속성 / 수정치
+- concurrency limit = 동시 요청 한도
+- rate limit = 요청 한도
+- advanced parameters = 고급 매개변수
+- Pre-Generation / Parallel / Post-Processing = 생성 전 / 병렬 / 후처리
+- writer agents = 작가 에이전트
+- Talkativeness Rare / Quiet / Balanced / Social / Very frequent = 드묾 / 조용함 / 균형 / 사교적 / 매우 잦음
+- Cross-Post = 크로스포스트
+- Chess / Poker / 8-Ball Pool / Tic-Tac-Toe / Rock-Paper-Scissors = 체스 / 포커 / 에이트볼 / 틱택토 / 가위바위보 (Last Card stays)
+- Image Appearance Override = 이미지용 외모 재정의
+- Latest Stable = 최신 안정 버전
+- Glued Side Panel = 고정형 사이드 패널
+- History Above Dialogue Box = 대화 상자 위에 기록
+- Classic Dialogue Box = 클래식 대화 상자
+- Active & Hovered = 활성 및 가리킨 채팅
+- Docked / Floating = 고정 / 플로팅
+- Compact / Standard / Expanded = 컴팩트 / 표준 / 확장
+- Bubbles / Linear = 말풍선 / 직선형
+- Straight / Typographic (quotes) = 직선형 / 둥근형
+- AND All / AND Any / NOT All / NOT Any = AND 모두 / AND 하나라도 / NOT 모두 / NOT 하나라도
+- Chat Summary / Recent History / Memory Recall (markers) = 채팅 요약 / 최근 기록 / 기억 회상
+- Popular NSFW = 인기 NSFW
+- Lore + AI / Strict lore = 로어 + AI / 로어에 충실
+- Casual / Normal / Hard / Brutal = 캐주얼 / 일반 / 어려움 / 가혹함
+- Surface / Material / Glow / Contrast / Accent / Display = 표면 / 재질 / 광채 / 대비 / 강조 / 표시
+- Finish = 마감
+- Ambient / Haze / Plain / Spotlight = 앰비언트 / 안개 / 단순 / 스포트라이트
+- Wand / Erase / Clean / Blur = 마술봉 / 지우기 / 정리 / 흐림
+- Allied / Devoted / Enemy / Friendly / Hostile / Neutral / Unfriendly = 동맹 / 헌신적 / 적 / 우호적 / 적대적 / 중립 / 비우호적
+- Archer / Fighter / Healer / Knight / Mage / Rogue = 궁수 / 전사 / 치유사 / 기사 / 마법사 / 도적
+- Agent Organizer = Agent Organizer (stays English, as the window title does)
+- Built-in model = 내장 모델
+- Decision model (built-in) = 내장 결정 모델
+- card Appearance = 외모 (Settings > Appearance stays 모양)
+- Thought display mode = 생각 표시 모드
+- chat branch = 분기
+
+Places that a native reader should look at first:
+
+- Agent names are mixed in the older texts (일러스트레이터, 음악 DJ, 로어북 키퍼, 에코 챔버 beside Illustrator, Music DJ and so on); the new texts use the English names
+- Result-type labels (캐릭터 트래커, 페르소나 스탯) stand beside English agent names
+- Catalog headings say 추적 에이전트 / 작성 에이전트, while other texts say 트래커 / 작가 에이전트
+- Decision model: 결정 모델 and 판단 모델 (17 older uses) both occur
+- Lorebook drawer labels say 주요 키워드 / 보조 키워드, other places 기본 키 / 보조 키
+- World: 월드 and 세계 are mixed in the older texts
+- ui.chat.compactmarimessage.you, ui.game.gameinventory.you, ui.chat.partycard.you, ui.chat.conversationquicksetup.yourPersona: still use 당신, the new texts use 나 / 내
+- ui.game.gamesurfacecomponent.interruptChoices: quotes the present buttons 강제 개입 and 중단 시도, which use two different words for interrupt; a native speaker may want one word for both buttons
+- ui.ui.trackercardcolorcontrols.*: 표면 / 재질 / 광채 / 안개 and Finish 마감 need to be seen on the screen
+- Genre tones: Campy = 과장된 유머 and Gritty = 거칠고 현실적 are descriptions
+- Constant = 항상 포함 in the conversation profile, 상시 in lorebooks
+- Cross-Post = 크로스포스트 and its description (함께 있는 다른 채팅으로 돌려 보낼 수 있게): check that this is what the command does
+- ui.game.gamesurfacecomponent.openLocalAiModel: names the window by its new title 내장 모델, although the English still says Local AI Model
+- ui.chat.homefaq.*: one older text still says 로컬 사이드카, left as it is
+- ui.presets.overviewtab.controlsHowPromptSectionsAreFormattedWhenSentTo: keeps None in English, because the button shows raw NONE
+- Experiences: 경험 and 익스피리언스 both occur in the older texts
+
+These are translation choices, not a native-reader review.
+
+## ElevenLabs voice IDs (2026-12-29, #12042)
+
+- `media/tts-setup.md`: a *voice ID* is **음성 ID** and ElevenLabs' *Default voices* are **기본 목소리**, with the English name once in brackets. **Add voice ID**(음성 ID 추가) follows the app's own label.
+- **My Voices**(내 음성) and **Copy voice ID**(음성 ID 복사) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
+- `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
+
+These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0, third round (2026-12-29)
+
+The FAQ on Home, renamed buttons and the ElevenLabs voice IDs. Chosen terms:
+
+- Model override = 모델 재정의 (both labels still said 연결 재정의)
+- Image model override = 이미지 모델 재정의
+- Game Master model = 게임 마스터 모델
+- Hidden from AI (mark on a message) = AI에게서 숨김 (was the same as the button AI에게서 숨기기)
+- Embedding model = 임베딩 모델
+- ElevenLabs voice ID = ElevenLabs 음성 ID
+- Voice settings (Jobs tab) = 음성(음성 합성) 설정 (built from the job's label on screen)
+- Decision settings (Jobs tab) = 판단 설정 (same reason)
+- Top issue (FAQ category) = 흔한 문제
+- Setup (FAQ category) = 설치 (its entries are about installing and updating)
+- Game Mode (FAQ category and mentions) = 게임 모드
+- World map source = 세계 지도 생성 기준 (keeps the older wording)
+- fire / ice / lightning / poison / holy / shadow = 화염 / 냉기 / 번개 / 독 / 신성 / 암흑
+- Markdown / None (wrap format) = 마크다운 / 없음
+- antivirus = 백신
+- false positive = 오탐지
+- private window = 시크릿 창
+- instruct and context templates = 인스트럭트 및 컨텍스트 템플릿
+- message box = 메시지 입력란
+- art style = 그림체
+- attribution of a message = 발언자
+- fast mode = 빠른 모드
+
+Places that a native reader should look at first:
+
+- connections.star.stays: the old sentence joined a full sentence with '때문에', which is not grammatical. I rewrote it so that the four reasons fit; check it with each reason.
+- Decision: the job row says 판단 and the setting 턴당 판단문 수, while the model is called 결정 모델 and the statements 결정문. The texts quote each label as shown, so both words meet in one sentence (ui.chat.peekpromptmodal.decisions*, ui.lib.decisionimportnotice.*, ui.lorebooks.expandeddrawer.decisionModelMissing).
+- 'counted as no': 아니오 and 아니요 are both in the older interface. I kept the spelling of the neighbouring texts, so both remain.
+- reply: 답변 in the new texts, 응답 in ui.agents.contextinjectionpanel.injectionsHelp and in the presets help, as in the older texts there.
+- ui.lorebooks.expandeddrawer.secondaryKeysHelp: says 주요 키워드 / 보조 키워드 like the labels in that drawer; other places say 기본 키 / 보조 키.
+- ui.agents.agenteditor.holdMessageUntilRewrite and ui.chat.agentaddsetupfields.holdMessageUntilRewrite have two Korean names (재작성 완료까지 / 리라이트까지 메시지 보류). The FAQ quotes the one in the agent editor.
+- ui.panels.functionssection.functions: the English tab is now 'Tools', the Korean tab says 기능. The texts quote 기능 and call the content 도구.
+- ui.panels.agentspanel.rulesetMixedSkipped_*: 규칙 집합 as in the older text there; 룰셋 is used in other areas and in ui.faq.attributes.game.
+- connections.defaults.role.voice: 음성(음성 합성) repeats the word 음성, and the FAQ has to repeat it too.
+- ui.game.gamesurfacecomponent.elements.*: game words (암흑, 냉기) instead of the literal 그림자 and 얼음; see them in '{{element}} 타격'.
+- ui.faq.gameSetup.repair, ui.faq.audioCalls.turnOn, ui.faq.audioCalls.input, ui.faq.pictureModes.default: names stay in English because the app shows them in English.
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, older texts read again and number forms (2026-12-29)
+
+About 1,450 older translations were compared with the present English, and about 80 messages with a number became whole sentences with real number forms. Where an older section names something differently, this one counts.
+
+One name per thing:
+
+- Tools (Presets tab) = 도구 (was 함수, 기능)
+- provider = 제공자 (was 연결, also 프로바이더, 공급자, 제공업체); account = 계정 (was 연결)
+- Decision model = 결정 모델 (was also 판단 모델, Decision 모델); built-in decision model = 내장 결정 모델
+- Decision (job) = 판단, Decision settings = 판단 설정, Decision provider / source = 판단 제공자 / 판단 소스 (was also 결정 제공자 / 결정 소스)
+- Built-in model = 내장 모델 (was also 내장 로컬 모델)
+- Voice (job) = 음성 (was 음성(음성 합성)); Voice settings = 음성 설정
+- Dictation = 받아쓰기 (was 받아쓰기(음성을 텍스트로))
+- Image reading = 이미지 읽기 (was also 이미지 판독)
+- Provider tests = 제공자 테스트 (was 연결 테스트)
+- Image / Video / Selfie / Captioning / Generation / Audio / Scene effects model = 이미지 / 동영상 / 셀카 / 캡션 / 생성 / 오디오 / 장면 효과 모델 (was …연결)
+- Main = 메인, Follow Main = 메인 따르기 (was also Main, Main 따르기)
+- Mode names = 대화, 롤플레이, 게임 (was also Conversation, Roleplay, Game)
+- Professor Mari = Mari 교수님 (was also Professor Mari in 26 texts)
+- Impersonate = 유저 사칭 (was also Impersonate)
+- Function calling (Chat Settings) = 기능 호출 (was also 함수 호출)
+- Parameters = 매개변수 (was also 파라미터)
+- Constant = 상시 (was also 상수); Pre-Generation = 생성 전 (was also 사전 생성)
+- Classic (Professor Mari's runtime) = 클래식 (was also Classic); top bar = 상단 바 (was also 상단 막대)
+- Combat Preference = 전투 방식 설정 (was also 전투 선호도, 전투 설정)
+- Already the same everywhere: Model override = 모델 재정의, Game Master model = 게임 마스터 모델, Embedding model = 임베딩 모델, Agent Organizer = Agent Organizer (not translated)
+
+Messages with a number, and the last new texts:
+
+- Counters: 개 for almost everything, 명 for characters whose schedules are meant, 대 for haptic devices, 줄 for lines, 회 for calls
+- Characters in the library = 캐릭터 {{count}}개, as in the current library texts
+- Short toasts without a full stop keep the old short style (내보냄 / 삭제됨 / 삭제 실패); texts with a full stop are whole sentences (내보냈습니다 / 가져오지 못했습니다)
+- days scheduled = {{count}}일 계획됨 (the old 예정됨 could be read as 'planned for the Nth')
+- inventory item = 아이템 (the old piece said 항목)
+- X proposed N changes = X의 변경 제안 N개, which avoids 이(가)
+- entries in the summaries editor = 요약 {{count}}개
+- agent jobs = 한 번에 에이전트 작업 {{count}}개, right for 1 and for more
+- ~N tokens = 약 N 토큰
+- Shuffle = 'Shuffle' and Shuffle 풀, Follow Main = '메인 따르기', exactly as the labels
+- Tools = 도구 (the present name of the tab)
+- field = 입력란
+
+Places that a native reader should look at first:
+
+- connections.defaults.feature.impersonateConnectionId and the other Impersonate texts: 유저 사칭 follows the glossary but sounds like fraud; a native speaker should decide
+- ui.chat.chatarea.chooseASceneVideoConnectionInChatSettingsFirst: 비디오 and 동영상 are mixed in the app. I used 동영상 모델 for Video model and kept 장면 비디오 for the Scene Video setting
+- game.style.overworld.title: Overworld here, but 월드 맵 on game.overworld.region, which is also World map
+- game.combat.ruleset.* and game.ruleset.*: 룰셋 (about 105 texts) and 규칙 집합 (about 48) are mixed. Left
+- ui.chat.chatsettingsdrawer.youtubeModeUsesTheMusicDjAgentSYoutube: 'YouTube 제공자' sounds odd, follows English
+- ui.chatSettings.functioncallingsection.*: the section is called 기능 호출 but its texts say 함수; English still says functions there, so I left them
+- ui.modals.whatsnewmodal.release254.intro keeps 'Professor Mari입니다', because she speaks about herself and 교수님 would be wrong there
+- ui.chat.chatgallery.baseIllustrator and others: agent names are half English, half Korean (Illustrator / 일러스트레이터); known in the glossary, left
+- ui.panels.backgroundpicker.addValue1ToFavorites and a few more: I corrected particles only where I came across them; ui.modals.import.zipError.* still uses 이 and 은 after a file name
+- All *_one keys: Korean has only the category 'other', so the app always shows the _other form, also for 1. The _one texts are written, but should never be seen.
+- ui.panels.characterspanel.*: 캐릭터 N개 in the library, while chats and schedules count characters with 명. Both are in the present interface; a native speaker may want one counter.
+- ui.chat.chatsettingsdrawer.daysScheduled: {{count}}일 계획됨 is very short; check it on the character's row.
+- ui.chat.memoryrecallmemoriesmodal.chunksHeading: 메모리 청크 as in the current count text, while the rest of that window says 기억.
+- ui.tokens.estimate: 약 N 토큰 with a space; the present interface writes it with and without the space about equally often.
+- ui.agents.customagentrepositoriesmodal.contentChangesToReview: 콘텐츠 변경 사항 kept from the old text; 내용 변경 would be more Korean.
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, numbers and forgotten English words (2026-12-29)
+
+About 200 messages with a number got a form for each number, and words that were still English in the middle of a translation were translated. Where an older section names something differently, this one counts.
+
+Names that were settled:
+
+- Shuffle pool = Shuffle 풀; Decision model 결정 모델; account 계정; provider 제공자
+- Archetypes: Blade 검사, Channeler 원소술사, Guard 수호자, Herald 전령, Hexer 주술사, Marksman 명사수 (as in game.combat.ai.role.marksman), Mender 치유사, Scout 정찰병
+- Stats, same word for the long and the short form: 힘, 마법, 기량, 속도, 방어, 저항, 행운; Stamina 스태미나; Pure 순수
+- Turn-Based 턴제, Overworld (game style) 월드 맵, Omnibar 검색창, Echo Chamber (panel title) 에코 챔버, Lorebook Assistant 로어북 어시스턴트
+- Counters: 개 as the default, 명 for persons and combat targets, 회 for charges, uses and requests, 칸 for squares, 자 for text characters, 곡 for tracks
+- critical success is 대성공 in game.ruleset.rules.highestCritical, like the texts around it (the old one said 치명적 성공)
+- 'All N' is written as 모든 …({{count}}개), which also reads right for 1
+
+Places that a native reader should look at first:
+
+- game.combat.marinara.archetype.blade: 검사 (swordsman) can also mean 'inspection'; the context of a class tree should make it clear
+- game.combat.marinara.archetype.*: the class names in the engine data stay English and stand beside the Korean tree names
+- game.combat.marinara.card.statName.magic: 마법 and not 마력, because game.combat.director.mpCost calls MP 마력; ui.game.gamecombatui calls it 마나, so MP itself has two names
+- game.style.overworld.title: 월드 맵 is also the name of World map
+- settings.appearance.uiStyles.regions.omnibar: 검색창 is my choice; no other Korean text names the Omnibar
+- ui.lorebooks.contextfilters.triggerLorebookAssistant: 로어북 어시스턴트, while Marinara's helpers are sometimes 도우미
+- connections.defaults.featureOption.random (무작위 선택) and settings.features.weightedShuffle.label (가중치 셔플) still differ from the button Shuffle
+- 규칙 집합 and 룰셋 are both used for ruleset in older texts; I followed the wording of each place
+- Token spacing ({{tokens}}토큰 and {{tokens}} 토큰) is mixed in the older texts; I followed each old piece
+
+These are translation choices, not a native-reader review.

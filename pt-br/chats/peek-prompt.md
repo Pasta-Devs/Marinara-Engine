@@ -1,12 +1,12 @@
-# Peek Prompt: veja o que a IA recebeu
+# Peek prompt: veja o que a IA recebeu
 
-O Peek Prompt mostra o texto exato que Marinara Engine enviou ao modelo para uma resposta, ou uma prévia ao vivo da próxima. Use-o quando uma resposta não for o que você esperava e você quiser saber o que o modelo viu.
+O Peek prompt mostra o texto exato que Marinara Engine enviou ao modelo para uma resposta, ou uma prévia ao vivo da próxima. Use-o quando uma resposta não for o que você esperava e você quiser saber o que o modelo viu.
 
 O prompt é o bloco completo de instruções e histórico do chat que Marinara monta e envia. O modelo lê esse bloco e escreve a resposta.
 
-## Como abrir o Peek Prompt
+## Como abrir o Peek prompt
 
-Há duas formas de abrir a janela **Assembled Prompt** (prompt montado).
+Há duas formas de abrir a janela **Assembled prompt** (prompt montado).
 
 Por uma mensagem:
 
@@ -29,21 +29,21 @@ Um selo ao lado do título indica qual versão do prompt você está lendo.
 
 | Selo | Significado |
 | --- | --- |
-| **Exact Text Model Request** | A requisição literal que foi enviada ao modelo. |
-| **Live Preview** | Uma prévia montada neste momento. |
-| **Raw Messages** | A lista bruta de mensagens. |
-| **Prompt Preview** | Uma prévia geral. |
+| **Exact text model request** | A requisição literal que foi enviada ao modelo. |
+| **Live preview** | Uma prévia montada neste momento. |
+| **Raw messages** | A lista bruta de mensagens. |
+| **Prompt preview** | Uma prévia geral. |
 | **Decision test preview** | Um prompt montado com as respostas de um teste de decisões. Ele não foi enviado ao modelo de chat. |
 
-Abaixo dele, um painel de informações pode mostrar o serviço e o modelo, uma contagem estimada de tokens e a contagem real de tokens do prompt depois que a resposta termina. Um token é um pedacinho de texto que os modelos contam no lugar das palavras. O painel também mostra tags com os valores usados, como **Temperature**, **Max Output Tokens**, **Thinking**, **Reasoning**, **Verbosity**, **Service Tier** e **Assistant Prefill**, e valores de amostragem como **Top P**, **Top K** e **Min P**. Tags como **Service Tier** e **Assistant Prefill**, e os valores de amostragem, são configurações avançadas do modelo. No começo, você pode ignorá-las. Se o primeiro modelo falhou e o seu modelo de reserva escreveu a resposta, o painel mostra o modelo que falhou e um motivo curto, como "key rejected" ou "rate limited".
+Abaixo dele, um painel de informações pode mostrar o serviço e o modelo, uma contagem estimada de tokens e a contagem real de tokens do prompt depois que a resposta termina. Um token é um pedacinho de texto que os modelos contam no lugar das palavras. O painel também mostra tags com os valores usados, como **Temperature**, **Max output tokens**, **Thinking**, **Reasoning**, **Verbosity**, **Service tier** e **Assistant prefill**, e valores de amostragem como **Top P**, **Top K** e **Min P**. Tags como **Service tier** e **Assistant prefill**, e os valores de amostragem, são configurações avançadas do modelo. No começo, você pode ignorá-las. Se o primeiro modelo falhou e o seu modelo de reserva escreveu a resposta, o painel mostra o modelo que falhou e um motivo curto, como "key rejected" ou "rate limited".
 
-O resto é o prompt, em seções que abrem e fecham, cada uma com a sua própria estimativa aproximada de tokens. As mensagens do chat ficam agrupadas em **Chat History**. Em uma requisição salva exata, o serviço pode ter juntado vários turnos do chat em um só bloco, então abra cada bloco para ver todo o texto. Clique no cabeçalho de uma seção para abri-la ou fechá-la.
+O resto é o prompt, em seções que abrem e fecham, cada uma com a sua própria estimativa aproximada de tokens. As mensagens do chat ficam agrupadas em **Chat history**. Em uma requisição salva exata, o serviço pode ter juntado vários turnos do chat em um só bloco, então abra cada bloco para ver todo o texto. Clique no cabeçalho de uma seção para abri-la ou fechá-la.
 
 Alguns textos são inseridos em uma profundidade do chat: a **Nota do autor**, as entradas de World Info definidas como **@Depth** e o **Prompt de profundidade** de um personagem. Com **Pós-processamento de mensagens** definido como **Aplicar** (o padrão), o modelo recebe esse texto dentro da mensagem de usuário próxima, então ele aparece em uma mensagem **Você**. O Peek o marca ali com um título próprio, como **Nota do autor · enviada dentro da sua mensagem**, **World Info @depth 4 · enviado dentro da sua mensagem** ou **Character depth prompt @depth 4 · sent inside this message**. Com **Não aplicar**, ele é enviado como uma mensagem **Sistema** separada. O prompt de profundidade de um personagem é adicionado com o papel definido no card. Se esse papel for o de assistente, o texto passa a fazer parte de uma mensagem do assistente ou vira uma nova mensagem do assistente.
 
-Uma **Exact Text Model Request** é a requisição do jeito que foi enviada para aquela resposta. Ela foi salva antes de tudo o que foi executado depois da resposta, como um resumo automático ou a ocultação de mensagens, então pode conter mensagens que a próxima resposta não vai receber. Clique em **Show current context** (mostrar o contexto atual) para montar o prompt a partir do chat como ele está agora, sem enviá-lo. Clique em **Show sent request** (mostrar a requisição enviada) para voltar.
+Uma **Exact text model request** é a requisição do jeito que foi enviada para aquela resposta. Ela foi salva antes de tudo o que foi executado depois da resposta, como um resumo automático ou a ocultação de mensagens, então pode conter mensagens que a próxima resposta não vai receber. Clique em **Show current context** (mostrar o contexto atual) para montar o prompt a partir do chat como ele está agora, sem enviá-lo. Clique em **Show sent request** (mostrar a requisição enviada) para voltar.
 
-Em um chat de grupo de Roleplay no modo Individual com **Others' Public Faces** (faces públicas dos demais personagens) ativado e mais de um personagem ativo, uma prévia ao vivo mostra a face pública de cada personagem ativo onde a próxima resposta vai recebê-la, e uma nota avisa isso. O turno de cada personagem deixa de fora a própria face pública, então abra o Peek Prompt na resposta mais recente para ver exatamente o que aquele personagem recebeu. Com o Advanced Memory ativado, a prévia mostra o turno do primeiro personagem ativo, sem a face pública dele. Veja [Chats em grupo e conversas em grupo](group-chats.md).
+Em um chat de grupo de Roleplay no modo Individual com **Others' public faces** (faces públicas dos demais personagens) ativado e mais de um personagem ativo, uma prévia ao vivo mostra a face pública de cada personagem ativo onde a próxima resposta vai recebê-la, e uma nota avisa isso. O turno de cada personagem deixa de fora a própria face pública, então abra o Peek prompt na resposta mais recente para ver exatamente o que aquele personagem recebeu. Com o Advanced memory ativado, a prévia mostra o turno do primeiro personagem ativo, sem a face pública dele. Veja [Chats em grupo e conversas em grupo](group-chats.md).
 
 ### Copiar o prompt
 
@@ -68,11 +68,11 @@ Quando ajuda, um link leva direto à configuração que deve ser mudada, como **
 
 ## Investigar uma resposta inesperada
 
-Abra **Assembled Prompt** e verifique:
+Abra **Assembled prompt** e verifique:
 
 - **Informações ausentes.** Se uma entrada de lorebook, uma memória ou um detalhe da persona não está em nenhuma seção, o modelo nunca viu esse conteúdo.
-- **Tags de parâmetros.** Um valor alto de **Temperature** pode deixar as respostas aleatórias, e um valor baixo de **Max Output Tokens** pode cortá-las no meio.
-- **Chat History.** Confirme se as mensagens que você espera estão lá, na ordem certa.
+- **Tags de parâmetros.** Um valor alto de **Temperature** pode deixar as respostas aleatórias, e um valor baixo de **Max output tokens** pode cortá-las no meio.
+- **Chat history.** Confirme se as mensagens que você espera estão lá, na ordem certa.
 - **Contagem de tokens.** Um prompt grande pode empurrar as mensagens mais antigas para fora do limite do modelo.
 
 Depois, corrija a causa: edite um card de personagem, ajuste uma entrada de lorebook ou mude uma configuração de geração. Veja [Parâmetros de geração](../prompts/generation-parameters.md).
@@ -83,9 +83,9 @@ Para ler a direção por trás de uma resposta guiada, use **Stored guidance** (
 
 ## Como testar declarações de decisão
 
-Um [modelo de decisão](../connections/decision-models.md) responde a perguntas de sim ou não para recursos como os lorebooks. O **Decision diagnostics** (diagnóstico de decisões), dentro do Peek Prompt, permite inspecionar e testar essas perguntas para o chat atual.
+Um [modelo de decisão](../connections/decision-models.md) responde a perguntas de sim ou não para recursos como os lorebooks. O **Decision diagnostics** (diagnóstico de decisões), dentro do Peek prompt, permite inspecionar e testar essas perguntas para o chat atual.
 
-1. Abra o Peek Prompt e encontre **Decision diagnostics**.
+1. Abra o Peek prompt e encontre **Decision diagnostics**.
 2. Abrir o painel, ou clicar em **Preview inputs** (prévia das entradas), prepara os corpos das requisições sem consultar nenhum modelo. Expanda **Prepared request bodies** (corpos das requisições preparados) para ver as mensagens recentes, as declarações resolvidas, as opções e o formato da requisição.
 3. Clique em **Test decisions** (testar decisões) para enviar as perguntas elegíveis ao seu modelo de decisão.
 
@@ -97,13 +97,13 @@ Depois de um teste, o prompt abaixo usa as respostas do teste. Clique em **Show 
 
 Se não funcionou: **Could not prepare the decision test. Check the chat connection and try again.** Confira se o chat tem um modelo que funciona e tente de novo.
 
-Os testes usam o chat e as configurações atuais, mesmo quando você abriu o Peek Prompt a partir de uma resposta antiga. Eles não reconstroem as requisições de decisão originais. Eles cobrem as declarações do prompt e as decisões de lorebook, não a ativação de agentes nem as decisões posteriores à resposta.
+Os testes usam o chat e as configurações atuais, mesmo quando você abriu o Peek prompt a partir de uma resposta antiga. Eles não reconstroem as requisições de decisão originais. Eles cobrem as declarações do prompt e as decisões de lorebook, não a ativação de agentes nem as decisões posteriores à resposta.
 
-Quando **Use Decision model** (usar modelo de decisão) está ativado no Advanced Memory (o recurso de memória de longo prazo do Marinara, veja [Recuperação do Advanced Memory](../agents/advanced-memory.md)), o painel também mostra **Advanced Memory activity** (atividade do Advanced Memory). Esses relatórios salvos mostram a recuperação e a verificação de fim de cena mais recentes, com o modelo, o tempo, as pontuações, as seleções e o estado do fallback. Eles descrevem chamadas anteriores, não a prévia atual, e podem aparecer mesmo quando o prompt não tem declarações de decisão. Swipes compatíveis podem reutilizar um relatório de recuperação anterior. Cada relatório guarda até 128 resultados, com os selecionados primeiro, e conta os restantes. Novos relatórios aparecem depois da próxima chamada elegível ao modelo de decisão. Consultá-los não faz nenhuma requisição ao modelo.
+Quando **Use decision model** (usar modelo de decisão) está ativado no Advanced memory (o recurso de memória de longo prazo do Marinara, veja [Recuperação do Advanced memory](../agents/advanced-memory.md)), o painel também mostra **Advanced memory activity** (atividade do Advanced memory). Esses relatórios salvos mostram a recuperação e a verificação de fim de cena mais recentes, com o modelo, o tempo, as pontuações, as seleções e o estado do fallback. Eles descrevem chamadas anteriores, não a prévia atual, e podem aparecer mesmo quando o prompt não tem declarações de decisão. Swipes compatíveis podem reutilizar um relatório de recuperação anterior. Cada relatório guarda até 128 resultados, com os selecionados primeiro, e conta os restantes. Novos relatórios aparecem depois da próxima chamada elegível ao modelo de decisão. Consultá-los não faz nenhuma requisição ao modelo.
 
 ## Guias relacionados
 
 - [Parâmetros de geração](../prompts/generation-parameters.md): os valores enviados com o prompt.
 - [Orçamentos de tokens e recursão de lorebooks](../lorebooks/token-budgets.md): por que uma entrada ficou de fora.
-- [Memory Recall e resumos do chat](../agents/memory.md): as memórias que um prompt pode conter.
+- [Memory recall e resumos do chat](../agents/memory.md): as memórias que um prompt pode conter.
 - [Solução de problemas do Marinara Engine](../TROUBLESHOOTING.md): soluções para problemas comuns.

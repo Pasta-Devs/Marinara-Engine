@@ -60,7 +60,7 @@ Si la page ne se charge pas, vérifie que Tailscale est activé sur les deux app
 
 > **Remarque :** cela ne fonctionne pas pour les installations Docker. Le trafic Tailscale atteint le conteneur par la passerelle Docker : Marinara ne peut donc pas voir qu'il vient de Tailscale. Définis d'abord une connexion ([option 1](#option-1-login-recommended)), puis publie le port au-delà de `127.0.0.1`.
 
-Les sauvegardes, les imports, les mises à jour et les autres actions risquées exigent toujours le secret d'administration depuis un appareil distant. Voir [Admin Access et actions privilégiées](#admin-access-and-privileged-actions).
+Les sauvegardes, les imports, les mises à jour et les autres actions risquées exigent toujours le secret d'administration depuis un appareil distant. Voir [Admin access et actions privilégiées](#admin-access-and-privileged-actions).
 
 ## Ce que Marinara bloque par défaut
 
@@ -70,7 +70,7 @@ Pour protéger tes données, une installation neuve de Marinara refuse les conne
 2. Les appareils Tailscale de ton tailnet. Tailscale est un outil de réseau privé, et ses adresses utilisent la plage `100.64.0.0/10`.
 3. Les clients Docker sur le même hôte. Marinara reconnaît les réseaux propres au conteneur et sa passerelle par défaut exacte, ce qui couvre aussi Docker Desktop et les plages d'adresses personnalisées, et uniquement si aucune connexion, aucune valeur `IP_ALLOWLIST` ni aucune valeur `TRUSTED_AUTH_PROXY` n'est définie. Avec `BYPASS_AUTH_DOCKER=true`, Marinara fait aussi confiance à toute la plage de pont réseau `172.16.0.0/12`, même après la définition d'une connexion ; voir [Contrôle d'accès](CONFIGURATION.md#access-control).
 
-Tout le reste est bloqué tant que tu n'as pas défini de connexion : ton téléphone sur le même Wi-Fi, un client venant d'Internet, etc. Un appareil bloqué qui ouvre Marinara dans un navigateur tombe sur une page de configuration sombre. Son titre indique **This Marinara Engine install needs a login before remote devices can connect.** La page contient un formulaire pour le code de configuration à usage unique du log du serveur : tu peux ainsi définir la connexion depuis cet appareil.
+Tout le reste est bloqué tant que tu n'as pas défini de connexion : ton téléphone sur le même Wi-Fi, un client venant d'Internet, etc. Un appareil bloqué qui ouvre Marinara dans un navigateur tombe sur une page de configuration. Son titre indique **This Marinara Engine install needs a login before remote devices can connect.** La page contient un formulaire pour le code de configuration à usage unique du log du serveur : tu peux ainsi définir la connexion depuis cet appareil.
 
 Si tu ne fais rien et ne définis jamais de mot de passe, Marinara n'accepte que ces trois sources fiables. C'est le comportement par défaut, et il est sûr.
 
@@ -118,7 +118,7 @@ Une connexion est le choix le plus souple. Elle fonctionne depuis n'importe quel
 Une connexion est un nom d'utilisateur et un mot de passe que chaque appareil distant doit fournir. Tu peux la définir de trois façons :
 
 - **Dans les réglages.** Dans un navigateur déjà connecté, ou sur l'ordinateur qui fait tourner Marinara (ouvre `http://localhost:7860`), va dans **Settings → Advanced → Access** (Paramètres → Avancé → Accès). Définis un nom d'utilisateur et un mot de passe sous **Remote login** (connexion distante). Tant qu'aucune connexion n'existe, un appareil que Marinara refuse, comme le navigateur d'un hôte Docker, peut saisir le code de configuration du log du serveur au même endroit.
-- **Avec le code de configuration, depuis n'importe quel appareil.** Tant qu'aucune connexion n'est définie et que le serveur écoute au-delà du loopback, il affiche dans son log un code de configuration à usage unique. La ligne du log commence par `[login] One-time setup code:`. Trouve-la dans le terminal qui fait tourner Marinara. Dans Docker, lance `docker logs <container> 2>&1 | grep "setup code"`. L'avertissement de refus dans le log répète le code tant qu'aucune connexion n'existe. Ouvre ensuite Marinara sur n'importe quel appareil. La page qui bloque l'appareil contient un formulaire pour le code de configuration, un nom d'utilisateur et un mot de passe. Le code ressemble à `XXXX-XXXX-XXXX-XXXX`. Les majuscules, les espaces et les tirets n'ont pas d'importance. Chaque code ne fonctionne qu'une fois ; un redémarrage ou une réinitialisation en affiche un nouveau. Dans Docker, la page indique aussi comment définir la connexion dans le fichier `.env` du dossier de données (`/app/data/.env`) ou dans la liste `environment:` de ton fichier compose (puis lance `docker compose up -d`). Utilise cette méthode pour les installations Docker et NAS sans navigateur sur l'hôte. Marinara affiche une bannière sur la connexion manquante aux visiteurs locaux et aux sessions connectées, sous forme de carte en bas de l'écran.
+- **Avec le code de configuration, depuis n'importe quel appareil.** Tant qu'aucune connexion n'est définie et que le serveur écoute au-delà du loopback, il affiche dans son log un code de configuration à usage unique. La ligne du log commence par `[login] One-time setup code:`. Trouve-la dans le terminal qui fait tourner Marinara. Dans Docker, lance `docker logs <container> 2>&1 | grep "setup code"`. L'avertissement de refus dans le log répète le code tant qu'aucune connexion n'existe. Ouvre ensuite Marinara sur n'importe quel appareil. La page qui bloque l'appareil contient un formulaire pour le code de configuration, un nom d'utilisateur et un mot de passe. Le code ressemble à `XXXX-XXXX-XXXX-XXXX`. Les majuscules, les espaces et les tirets n'ont pas d'importance. Chaque code ne fonctionne qu'une fois ; un redémarrage ou une réinitialisation en affiche un nouveau. Dans Docker, la page indique aussi comment définir la connexion dans le fichier `.env` du dossier de données (`/app/data/.env`) ou dans la liste `environment:` de ton fichier compose (puis lance `docker compose up -d`). Utilise cette méthode pour les installations Docker et NAS sans navigateur sur l'hôte. Quand Marinara refuse un appareil, la bannière **A device tried to connect** (un appareil a tenté de se connecter) s'affiche en haut de l'application, sur l'ordinateur qui fait tourner Marinara et dans les navigateurs connectés.
 - **Dans `.env`.** Ajoute deux lignes :
 
 ```env
@@ -140,13 +140,13 @@ Ensuite, procède ainsi depuis l'appareil distant.
 2. Connecte-toi sur la page de connexion avec ton nom d'utilisateur et ton mot de passe.
 3. L'application doit se charger. Le navigateur reste connecté jusqu'à un an, jusqu'à ce que tu te déconnectes. Les scripts et les clients d'API envoient le nom d'utilisateur et le mot de passe à chaque requête (Basic Auth).
 
-Pour connecter un autre appareil sans retaper le mot de passe, utilise un code d'appairage. Sur un appareil déjà connecté, ouvre **Settings → Advanced → Access** et choisis **Add a device** (ajouter un appareil). Saisis ensuite le code sur la page de connexion du nouvel appareil. Le code ne fonctionne qu'une fois, pendant quelques minutes. Si le code a expiré, un message te l'indique. Crée un nouveau code. Sous **Signed-in devices** (appareils connectés), tu vois chaque appareil avec sa méthode de connexion et la date de sa première connexion. Tu peux déconnecter n'importe quel appareil, y compris celui que tu utilises. Tu peux aussi modifier ou supprimer le mot de passe. Pour cela, Marinara demande le mot de passe actuel, sauf si tu travailles sur l'ordinateur qui fait tourner Marinara ou si `ADMIN_SECRET` est défini.
+Pour connecter un autre appareil sans retaper le mot de passe, utilise un code d'appairage. Sur un appareil déjà connecté, ouvre **Settings → Advanced → Access** et choisis **Add a device** (ajouter un appareil). Saisis ensuite le code sur la page de connexion du nouvel appareil. Le code ne fonctionne qu'une fois, pendant quelques minutes. Si le code a expiré, un message te l'indique. Crée un nouveau code. Sous **Signed-in devices** (appareils connectés), tu vois chaque appareil avec sa méthode de connexion et la date de sa première connexion. Tu peux déconnecter n'importe quel appareil, y compris celui que tu utilises. Tu peux aussi modifier ou supprimer le mot de passe. Pour cela, Marinara demande le mot de passe actuel, sauf si tu travailles sur l'ordinateur qui fait tourner Marinara ou si tu utilises un navigateur où l'[accès administrateur](#admin-access-and-privileged-actions) est enregistré.
 
 Si tu oublies le mot de passe, lance `node scripts/reset-login.mjs` dans le dossier de Marinara, sur l'ordinateur qui fait tourner Marinara. Dans Docker, lance `docker exec <container> node scripts/reset-login.mjs`. Cette commande supprime la connexion définie dans l'application et déconnecte chaque navigateur. Si le serveur écoute au-delà du loopback, elle affiche ensuite un nouveau code de configuration. Seulement si cette commande ne fonctionne pas, supprime plutôt `.remote-login.json` et `.remote-sessions.json` du dossier de données. Avec le `/app/data` par défaut, lance `docker exec <container> rm -f /app/data/.remote-login.json /app/data/.remote-sessions.json` ; si tu as changé `DATA_DIR`, utilise ce dossier. Une connexion dans `.env` se modifie dans `.env`.
 
-**Serveur sans interface et sans navigateur ?** Une installation native sur un serveur sans interface écoute uniquement sur le loopback et n'affiche aucun code de configuration. Sur ton propre ordinateur, lance `ssh -L 7860:127.0.0.1:7860 user@server`. Ouvre ensuite `http://localhost:7860` et utilise **Settings**.
+**Serveur sans interface et sans navigateur ?** Avec `pnpm start`, un serveur écoute uniquement sur le loopback et n'affiche aucun code de configuration, sauf si tu définis `HOST`. Sur ton propre ordinateur, lance `ssh -L 7860:127.0.0.1:7860 user@server`. Ouvre ensuite `http://localhost:7860` et utilise **Settings**.
 
-Après 10 mots de passe ou codes erronés différents en 15 minutes, Marinara refuse les tentatives de connexion depuis cette adresse avec **429 Too Many Requests**, jusqu'à la fin de ces 15 minutes. Un mot de passe correct saisi avant remet le compteur à zéro. Les visiteurs transmis par un reverse proxy ou un tunnel sur l'hôte partagent un seul compteur, et la connexion de l'un d'eux ne le remet pas à zéro. Redémarrer le serveur le remet aussi à zéro. Un navigateur déjà connecté entre toujours avec le bon mot de passe : les mots de passe erronés d'autres personnes ne peuvent donc pas te bloquer l'accès depuis un appareil que tu utilises déjà. La page de connexion indique combien de minutes attendre. Si tu oublies le mot de passe, la page de connexion affiche un indice **Forgot the password?**.
+Après 10 mots de passe ou codes erronés différents en 15 minutes, Marinara refuse les tentatives de connexion depuis cette adresse avec **429 Too Many Requests**, jusqu'à la fin de ces 15 minutes. Un mot de passe correct saisi avant remet le compteur à zéro. Derrière un reverse proxy ou un tunnel sur l'hôte, chaque navigateur a son propre compteur, et tous les visiteurs ensemble sont refusés après 50 essais erronés. Une connexion réussie ne remet pas ce compteur commun à zéro. Redémarrer le serveur le remet aussi à zéro. Un navigateur encore connecté continue de fonctionner : les mots de passe erronés d'autres personnes ne peuvent donc pas te bloquer l'accès depuis un appareil que tu utilises déjà. La page de connexion indique combien de minutes attendre. Si tu oublies le mot de passe, la page de connexion affiche un indice **Forgot the password?**.
 
 Les navigateurs se connectent sur la page `/login`. `BASIC_AUTH_REALM` change le realm du défi Basic Auth pour les scripts et les clients d'API ; il ne change pas la page de connexion.
 
@@ -272,7 +272,7 @@ Avant de le définir :
 - **Indique uniquement l'adresse du proxy.** Une plage doit rester dans l'espace d'adresses privées ; Marinara ignore les autres plages. Il consigne un avertissement pour chaque plage, car chaque appareil d'une plage passe la connexion.
 - **Ajoute le nom public comme pour tout autre proxy.** Mets le nom d'hôte dans `TRUSTED_HOSTS` et l'origine dans `CSRF_TRUSTED_ORIGINS` (voir [Pourquoi mon enregistrement est-il bloqué (CSRF)](#why-is-my-save-blocked-csrf)).
 
-Quand `TRUSTED_AUTH_PROXY` est défini, Marinara arrête aussi la confiance automatique envers Docker. Les visiteurs directs qui ne sont pas le proxy ont besoin de la connexion de Marinara ou de la liste d'autorisation d'IP. Marinara n'affiche alors plus non plus la bannière "no login yet".
+Quand `TRUSTED_AUTH_PROXY` est défini, Marinara arrête aussi la confiance automatique envers Docker. Les visiteurs directs qui ne sont pas le proxy ont besoin de la connexion de Marinara ou de la liste d'autorisation d'IP.
 
 Si le proxy tourne sur le même ordinateur que Marinara, utilise `TRUSTED_AUTH_PROXY=127.0.0.1` et dirige le proxy vers `127.0.0.1:7860`, pas vers `localhost:7860`. Un proxy qui appelle `localhost` peut se connecter depuis `::1`, qui ne correspond pas à `127.0.0.1`. Tous les autres proxys ou tunnels de cet ordinateur sont alors aussi considérés de confiance : utilise donc ce réglage uniquement si le proxy de connexion est le seul. Cela ne donne pas aux visiteurs passant par le proxy l'accès de la machine locale.
 
@@ -324,7 +324,7 @@ Il te faut un certificat et une clé avant de définir les variables `SSL_CERT` 
 
 <a id="admin-access-and-privileged-actions"></a>
 
-## Admin Access et actions privilégiées
+## Admin access et actions privilégiées
 
 Certaines actions sont particulièrement sensibles : effacer des données, créer ou télécharger des sauvegardes, importer et exporter des profils, installer des thèmes et des agents, et installer le runtime du **Modèle intégré**. Elles demandent un secret partagé distinct, appelé secret d'administration, en plus de l'option d'accès que tu as choisie ci-dessus.
 
@@ -334,11 +334,11 @@ Les agents installés, comme ceux de l'écran d'accueil, n'ont pas besoin du sec
 
 ### Créer le secret d'administration dans l'application
 
-1. Sur l'ordinateur qui fait tourner Marinara, ouvre **Settings**, puis l'onglet **Advanced**, puis la section **Admin Access**.
-2. Clique sur **Make admin secret** (créer un secret d'administration). Marinara affiche le nouveau secret une seule fois et l'enregistre dans ce navigateur.
-3. Sur chaque appareil distant, ouvre **Settings** → **Advanced** → **Admin Access**, saisis le secret dans le champ, puis clique sur **Save**. Les majuscules, les espaces et les tirets n'ont pas d'importance.
+1. Sur l'ordinateur qui fait tourner Marinara, ouvre **Settings**, puis l'onglet **Advanced**, puis le thème **Server & updates** (serveur et mises à jour), puis la section **Admin access**.
+2. Clique sur **Make admin secret** (créer un secret d'administration). Marinara affiche le nouveau secret une seule fois et mémorise l'accès administrateur dans ce navigateur.
+3. Sur chaque appareil distant, ouvre **Settings** → **Advanced** → **Server & updates** → **Admin access**, saisis le secret dans le champ, puis clique sur **Save**. Les majuscules, les espaces et les tirets n'ont pas d'importance.
 
-Un appareil qui a déjà le secret peut aussi le créer. Un appareil seulement connecté avec la connexion ne le peut pas. Cela empêche qu'une connexion volée prenne le contrôle des actions risquées.
+Un navigateur où l'accès administrateur est enregistré peut aussi créer un secret. Un navigateur seulement connecté avec la connexion ne le peut pas. Pour effacer l'accès administrateur dans un seul navigateur, vide le champ du secret et clique sur **Save**.
 
 Avec Docker, ton navigateur atteint Marinara par le réseau Docker : Marinara ne le considère donc pas comme le même ordinateur. Définis plutôt le premier secret dans `.env` (voir plus bas).
 
@@ -354,16 +354,16 @@ Pour changer le secret, clique sur **Replace admin secret** (remplacer le secret
 ADMIN_SECRET=some-long-random-string
 ```
 
-2. Sur l'appareil distant, ouvre **Settings** → **Advanced** → **Admin Access**.
+2. Sur l'appareil distant, ouvre **Settings** → **Advanced** → **Server & updates** → **Admin access**.
 3. Colle la même valeur dans le champ (son texte indicatif affiche **ADMIN_SECRET**), puis clique sur **Save**.
-4. Le message **Admin secret saved for this browser** doit apparaître.
+4. Le message **Admin access saved for this browser** doit apparaître.
 
-`ADMIN_SECRET` dans `.env` l'emporte sur un secret créé dans l'application. Tant qu'il est défini, **Admin Access** l'indique, et tu ne changes le secret que dans `.env`.
+`ADMIN_SECRET` dans `.env` l'emporte sur un secret créé dans l'application. Tant qu'il est défini, **Admin access** l'indique, et tu ne changes le secret que dans `.env`.
 
 ### Bon à savoir
 
-- Chaque navigateur garde sa propre copie. Elle ne se synchronise pas entre les appareils.
-- Cliquer sur **Save** avec le champ vide efface le secret et affiche **Admin secret cleared**.
+- Chaque navigateur a son propre accès administrateur. Il ne se synchronise pas entre les appareils.
+- Cliquer sur **Save** avec le champ vide efface le secret et affiche **Admin access cleared for this browser**.
 - Si l'opérateur du serveur définit `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`, même la machine loopback a besoin du secret. Il faut alors le secret actuel pour le créer, le remplacer ou le supprimer dans l'application : définis donc le premier dans `.env`.
 - Après 10 secrets d'administration erronés différents en 15 minutes, Marinara refuse l'accès administrateur depuis cette adresse avec **429 Too Many Requests**, jusqu'à la fin de ces 15 minutes, même avec le bon secret. Redémarrer le serveur lève aussi ce blocage.
 - C'est indépendant de Basic Auth, et les deux se combinent. Basic Auth protège toute l'application, le secret d'administration protège les actions dangereuses.
@@ -399,7 +399,7 @@ Les origines loopback, les adresses LAN classiques, Tailscale (`100.64.0.0/10`) 
 
 ## Une note sur les fournisseurs locaux bloqués
 
-Imagine que tu connectes Marinara à un fournisseur d'IA local, par exemple un fournisseur qui tourne sur ta propre machine. La requête peut être refusée avec un message parlant de "private, loopback, metadata, or reserved IP range". Il s'agit d'un autre contrôle de sécurité, la protection SSRF. SSRF veut dire server-side request forgery, la falsification de requête côté serveur. Elle empêche le serveur d'appeler des adresses privées, sauf si tu l'y autorises. L'erreur nomme la variable `.env` exacte à définir, par exemple `PROVIDER_LOCAL_URLS_ENABLED`. La [référence de configuration du serveur](CONFIGURATION.md) en donne la liste complète.
+Imagine que tu connectes Marinara à un fournisseur d'IA local, par exemple un fournisseur qui tourne sur un autre ordinateur de ton réseau. La requête peut être refusée avec un message parlant de "private, loopback, metadata, or reserved IP range". Il s'agit d'un autre contrôle de sécurité, la protection SSRF. SSRF veut dire server-side request forgery, la falsification de requête côté serveur. Elle empêche le serveur d'appeler des adresses privées, sauf si tu l'y autorises. L'erreur nomme la variable `.env` exacte à définir, par exemple `PROVIDER_LOCAL_URLS_ENABLED`. La [référence de configuration du serveur](CONFIGURATION.md) en donne la liste complète.
 
 <a id="locked-out-after-updating"></a>
 

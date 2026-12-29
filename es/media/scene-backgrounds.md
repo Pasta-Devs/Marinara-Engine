@@ -4,11 +4,7 @@ Los fondos de escena generados por IA son imágenes de fondo que Marinara Engine
 
 ## Dónde funcionan los fondos de escena
 
-Los fondos de escena funcionan en los modos Roleplay y Game. No están disponibles en el modo Conversation. Si intentas generar uno en el modo Conversation, la app muestra este mensaje:
-
-```
-Scene background generation is available in Roleplay and Game modes.
-```
+Los fondos de escena funcionan en los modos Roleplay y Game. No están disponibles en el modo Conversation, así que su Gallery no tiene el botón **Background**.
 
 Antes de empezar: necesitas un modelo de imagen. Configura uno primero si aún no lo has hecho. Consulta [Proveedores de generación de imágenes y configuración](image-providers.md).
 
@@ -16,27 +12,27 @@ Antes de empezar: necesitas un modelo de imagen. Configura uno primero si aún n
 
 ## Generar y aplicar un fondo desde la galería
 
-La **Gallery** guarda las imágenes y los videos del chat. Es una sección de **Chat Settings** (Ajustes del chat). En una computadora puedes sacarla a su propia ventana (consulta [Abrir una sección en su propia ventana](../chats/windows-and-layouts.md#pop-a-section-out-into-its-own-window)). Su botón **Background** (Fondo) crea el fondo de la escena actual.
+La **Gallery** guarda las imágenes y los videos del chat. Es una sección de **Chat settings** (Ajustes del chat). En una computadora puedes sacarla a su propia ventana (consulta [Abrir una sección en su propia ventana](../chats/windows-and-layouts.md#pop-a-section-out-into-its-own-window)). Su botón **Background** (Fondo) crea el fondo de la escena actual.
 
 En Roleplay, el botón **Background** aparece en cuanto el agente **Illustrator** está instalado. No necesitas añadirlo al chat ni activar los agentes. Igual que **Illustrate** (Ilustrar), el botón **Fondo** ejecuta Illustrator una vez y no inicia ejecuciones automáticas.
 
 Para generar un fondo:
 
-1. Abre la sección **Gallery** de **Chat Settings**.
+1. Abre la sección **Gallery** de **Chat settings**.
 2. Haz clic en el botón **Background**.
 3. La etiqueta del botón cambia a **Generating...** mientras se crea la imagen.
 4. Un mensaje de estado dice "Illustrator is generating a background image for this scene."
 5. Cuando termina, la nueva imagen se añade a tu biblioteca de fondos y se aplica a la escena actual de inmediato.
 
-El fondo se construye a partir de tu escena actual. En un juego, esto incluye el género, el escenario, la ubicación, el clima y la hora del día. Los fondos generados usan el tamaño de lienzo **Backgrounds**, que es de 1280 por 720 píxeles de forma predeterminada. Puedes cambiar ese tamaño en **Settings** (Configuración), luego **Images & Video**, luego **Canvases**.
+El fondo se construye a partir de tu escena actual. En un juego, esto incluye el género, el escenario, la ubicación, el clima y la hora del día. Los fondos generados usan el tamaño de lienzo **Backgrounds**, que es de 1280 por 720 píxeles de forma predeterminada. Puedes cambiar ese tamaño en **Settings** (Configuración), luego **Images & video**, luego **Canvases**.
 
-Si no funcionó: si Marinara no encuentra ningún modelo de imagen para usar, el paso falla con este mensaje:
+Si no funcionó: si Marinara no encuentra ningún modelo de imagen para usar, el paso falla en Roleplay con este mensaje:
 
 ```
-Choose an image generation connection for the Illustrator agent, or mark one as the default image connection.
+No image model is set for Illustrator or as the Images default in the Connections sidebar.
 ```
 
-Marinara usa primero el modelo de imagen propio del agente **Illustrator** y luego la tarea **Images** (Imágenes). Para solucionarlo, establece la tarea **Images** en la pestaña **Jobs** (Tareas) del panel **Connections** (Conexiones), o dale al agente **Illustrator** su propio modelo de imagen.
+Marinara usa primero el **Image model** (Modelo de imagen) propio del chat, luego el del agente **Illustrator** y después la tarea **Images** (Imágenes). Para solucionarlo, establece la tarea **Images** en la pestaña **Jobs** (Tareas) del panel **Connections** (Conexiones), o dale al agente **Illustrator** su propio modelo de imagen. Un juego no usa aquí la tarea **Images**: activa **Game Illustrator** y elige su **Image model** en los **Chat settings** del juego.
 
 <a id="the-gallery-section"></a>
 
@@ -52,11 +48,10 @@ En la parte superior de la sección, los botones de acción solo aparecen cuando
 - **Selfie**: genera una selfie del personaje en el modo Conversation.
 - **Background**: genera y aplica un fondo de escena, como se describió arriba.
 - **Video**: crea un video de escena a partir de la ilustración más reciente. En el modo Conversation, envía en cambio un mensaje de video de un personaje; consulta [Mensajes de video](../conversation/selfies.md#video-messages).
-- **Create storyboard**: genera fotogramas clave del turno más reciente del Game Mode o del episodio de Roleplay terminado, cuando Storyboard (secuencia de viñetas) está activo.
-- **Browse Images**: abre un explorador de imágenes guardadas para insertar.
-- **View storyboard**: abre el storyboard más reciente del Game Mode.
+- **Create storyboard**: genera fotogramas clave del turno más reciente del Game mode o del episodio de Roleplay terminado, cuando Storyboard (secuencia de viñetas) está activo.
+- **View storyboard**: abre el storyboard más reciente del Game mode.
 
-Debajo de los botones está la zona de arrastre **Upload Images** (Subir imágenes). Arrastra imágenes sobre ella para añadir tus propias fotos a la galería de este chat.
+Debajo de los botones hay un cuadro de búsqueda para imágenes de chat, de personaje, de persona y de sprites. Haz clic en un resultado para añadirlo a tu mensaje. La pestaña **Images** tiene la zona de arrastre **Upload images** (Subir imágenes). Arrastra imágenes sobre ella para añadir tus propias fotos a la galería de este chat.
 
 ### Acciones por imagen
 
@@ -80,7 +75,7 @@ Puedes volver a crear una imagen generada sin regenerar la respuesta a la que pe
 3. Cambia lo que quieras en los cuadros debajo de la imagen: **Prompt**, **Negative prompt** (Prompt negativo), un cuadro para cada personaje en **Character prompts** (Prompts de personajes) cuando la imagen los tenía, y el modelo de imagen.
 4. Haz clic en **Generate image** (Generar imagen), o en **Cancel** (Cancelar) para dejar la imagen como está.
 
-La imagen nueva pasa a ser la versión seleccionada en el mensaje. Los resultados anteriores se mantienen juntos en una sola ficha de la Gallery con un recuento de versiones. Cada versión conserva su prompt, su prompt negativo y los demás detalles de generación guardados. Las imágenes de referencia se vuelven a enviar a partir de los avatares actuales de los personajes, seguidas de las imágenes de las entradas de lorebook (libro de trasfondo) con las que se dibujó la imagen por primera vez. Stability AI, Arli AI, SD Web UI y Draw Things no reciben imágenes de entradas. Algunas imágenes antiguas no guardaron su prompt negativo ni sus prompts de personaje; el editor lo indica cuando es así.
+La imagen nueva pasa a ser la versión seleccionada en el mensaje. Los resultados anteriores se mantienen juntos en una sola ficha de la Gallery con un recuento de versiones. Cada versión conserva su prompt, su prompt negativo y los demás detalles de generación guardados. Las imágenes de referencia se vuelven a enviar a partir de los avatares actuales de los personajes, seguidas de las imágenes de las entradas de lorebook (libro de trasfondo) con las que se dibujó la imagen por primera vez. Arli AI, SD Web UI y Draw Things no reciben imágenes de entradas. Algunas imágenes antiguas no guardaron su prompt negativo ni sus prompts de personaje; el editor lo indica cuando es así.
 
 ### Versiones de imagen
 
@@ -104,10 +99,10 @@ Estas opciones eliminan permanentemente las versiones guardadas. **Cancel** las 
 
 Puedes comprobar y editar el prompt antes de que Marinara envíe una petición de fondo a tu servicio de imágenes.
 
-1. Abre **Settings**, luego **Generations**, luego **Overall Generations** (Generaciones generales).
-2. Activa **Expose media prompts before sending**.
+1. Abre **Settings**, luego **Images & video**, luego **Overall generations** (Generaciones generales).
+2. Activa **Review image and video prompts**.
 
-Con este ajuste activado, se abre una ventana **Review Image Prompt** antes de que se envíe cada petición. Su texto de ayuda dice: "Edit the prompt below before Marinara sends the image request to your provider."
+Con este ajuste activado, se abre una ventana **Review image prompt** antes de que se envíe cada petición. Su texto de ayuda dice: "Edit the prompt below before Marinara sends the image request to your provider."
 
 En la ventana, puedes:
 
@@ -123,7 +118,7 @@ Cada fondo de escena que generas se guarda en tu biblioteca de fondos. También 
 
 Puedes etiquetar, renombrar y eliminar los fondos que hayas añadido. Las etiquetas van en minúsculas y pueden contener letras, números, espacios, guiones y guiones bajos, hasta 40 caracteres cada una. Los fondos de recursos de juego integrados aparecen junto a los tuyos, pero no puedes renombrarlos, etiquetarlos ni eliminarlos.
 
-Gestionas esta biblioteca y defines un fondo por chat o predeterminado desde los ajustes de apariencia. Para la biblioteca completa, el selector y **Background Blur**, consulta [Fondos de chat](../appearance/chat-backgrounds.md).
+Gestionas esta biblioteca y defines un fondo por chat o predeterminado desde los ajustes de apariencia. Para la biblioteca completa, el selector y **Background blur**, consulta [Fondos de chat](../appearance/chat-backgrounds.md).
 
 ## Guías relacionadas
 

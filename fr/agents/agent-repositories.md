@@ -1,14 +1,14 @@
 # Dépôts d'agents et extensions externes
 
-Marinara installe ses agents officiels depuis un catalogue de confiance. Ce guide couvre les autres sources : fichiers d'agents d'autres personnes, dépôts GitHub d'agents et d'ensembles de règles de Game Mode, et extensions tierces. Toutes sont désactivées tant que tu ne les autorises pas, car elle exécute des prompts ou du code que personne n'a vérifiés.
+Marinara installe ses agents officiels depuis un catalogue de confiance. Ce guide couvre les autres sources : fichiers d'agents d'autres personnes, dépôts GitHub d'agents et d'ensembles de règles de Game mode, et extensions tierces. Toutes sont désactivées tant que tu ne les autorises pas, car elle exécute des prompts ou du code que personne n'a vérifiés.
 
 <a id="how-installed-agent-packages-are-kept"></a>
 
 ## Comment les packages d'agents installés sont conservés
 
-Installe les agents officiels facultatifs dans l'application : **Agents → Agent Organizer**. Marinara choisit le catalogue [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents) qui correspond à sa version majeure.
+Installe les agents officiels facultatifs dans l'application : **Agents → Agent organizer**. Marinara choisit le catalogue [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents) qui correspond à sa version majeure.
 
-- **Mises à jour :** Marinara te demande ton accord avant de télécharger une nouvelle version d'un package installé. **Pas maintenant** conserve la version actuelle et tu peux toujours cliquer sur **Mettre à jour** plus tard dans Agent Organizer. Une nouvelle installation n'a aucun package.
+- **Mises à jour :** Marinara te demande ton accord avant de télécharger une nouvelle version d'un package installé. **Pas maintenant** conserve la version actuelle et tu peux toujours cliquer sur **Mettre à jour** plus tard dans Agent organizer. Une nouvelle installation n'a aucun package.
 - **Emplacement des packages :** `DATA_DIR/capability-packages`. Les volumes Docker, les dossiers de données personnalisés, les sauvegardes et les mises à jour ordinaires les conservent. Cela vaut sur ordinateur, Docker et Termux. Un navigateur sur un autre appareil, comme Safari sur un iPhone, utilise les packages du Marinara qu'il ouvre. Quand l'[application pour iPhone et iPad](../installation/iphone-app.md) fait tourner Marinara elle-même, elle n'exécute que les packages qu'elle a téléchargés depuis le catalogue officiel sur cet appareil.
 - **Espace disque :** Marinara garde la version actuelle et la version précédente de chaque package, et supprime les versions plus anciennes ainsi que les copies temporaires dans `DATA_DIR/capability-runtime-snapshots`. Les données des packages ne sont jamais supprimées.
 - **Hors ligne :** Les packages installés continuent de fonctionner dans leur version quand GitHub est inaccessible, qu'une mise à jour est refusée ou que la vérification échoue.
@@ -29,14 +29,14 @@ Les dépôts sont désactivés par défaut, car leurs prompts et leurs outils n'
 
 1. Sur l'ordinateur qui exécute Marinara, définis `ENABLE_CUSTOM_AGENT_REPOS=true` dans `.env`. Voir [Modifier le fichier .env](../CONFIGURATION.md#edit-the-env-file).
 2. Active **Autoriser l'import d'agents personnalisés** dans **Paramètres → Avancé → Zone de danger**.
-3. Ouvre **Agents → Agent Organizer → Sources personnalisées** et saisis l'adresse d'un dépôt GitHub public. Seules les URL GitHub qui pointent vers la racine du dépôt sont acceptées.
+3. Ouvre **Agents → Agent organizer → Sources personnalisées** et saisis l'adresse d'un dépôt GitHub public. Seules les URL GitHub qui pointent vers la racine du dépôt sont acceptées.
 4. Vérifie l'aperçu et confirme pour ajouter la source.
 
 La synchronisation est manuelle. Marinara ne clone jamais les dépôts et ne les interroge jamais en arrière-plan. Appliquer les changements ultérieurs d'une source demande aussi ta confirmation.
 
 ### Ce qu'un dépôt peut contenir
 
-Un dépôt peut contenir des agents, des ensembles de règles de Game Mode ou les deux. À la racine :
+Un dépôt peut contenir des agents, des ensembles de règles de Game mode ou les deux. À la racine :
 
 - `agents.json` est un tableau au format des agents téléchargeables :
 

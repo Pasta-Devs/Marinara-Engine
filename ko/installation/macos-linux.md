@@ -92,8 +92,8 @@ git --version
 
 Git으로 다운로드한 폴더에서 `./start.sh`를 실행할 때마다 런처는 다음 작업을 합니다.
 
-1. 새 버전이 있는지 확인하고, 있으면 업데이트합니다.
-2. Node.js와 알맞은 pnpm 버전을 확인합니다.
+1. Node.js와 알맞은 pnpm 버전을 확인합니다.
+2. 새 버전이 있는지 확인하고, 있으면 업데이트합니다.
 3. 빠진 구성 요소를 설치하고, 코드가 바뀌었으면 앱을 다시 빌드합니다.
 4. 서버를 시작하고 브라우저를 엽니다.
 
@@ -109,7 +109,7 @@ AUTO_OPEN_BROWSER=false
 
 ## Marinara 업데이트하기
 
-`./start.sh`를 실행하면 먼저 Marinara를 업데이트합니다. 채팅, 캐릭터, 설정은 그대로 남습니다. 코드를 직접 수정했다면 런처가 수정 내용을 따로 보관해 두었다가 업데이트가 끝난 뒤 되돌려 놓습니다. 업데이트 건너뛰기, 앱 안의 **Apply Update**(업데이트 적용) 버튼, 수동 명령은 [Marinara Engine 업데이트](../UPGRADING.md#macos-and-linux)를 참고하세요.
+`./start.sh`를 실행하면 먼저 Marinara를 업데이트합니다. 채팅, 캐릭터, 설정은 그대로 남습니다. 코드를 직접 수정했다면 런처가 수정 내용을 따로 보관해 두었다가 업데이트가 끝난 뒤 되돌려 놓습니다. 업데이트 건너뛰기, 앱 안의 **Apply update**(업데이트 적용) 버튼, 수동 명령은 [Marinara Engine 업데이트](../UPGRADING.md#macos-and-linux)를 참고하세요.
 
 <a id="manual-setup-without-the-launcher"></a>
 

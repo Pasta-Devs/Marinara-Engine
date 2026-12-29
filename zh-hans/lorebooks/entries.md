@@ -13,17 +13,17 @@
 - **Search entries…** 输入框按名称、关键词或内容筛选条目。
 - 排序菜单的选项有 **Prompt order**(提示词顺序)（先按条目在提示词中的位置，再按每个位置内的 **Order**）、**Entries**、**Name A→Z**、**Name Z→A**、**Tokens ↓**、**Keys ↓**、**Fired ↓**、**Newest** 和 **Oldest**。带 ↓ 的选项按从高到低排序。
 - **Select**(选择) 开启批量编辑，可以一次修改、复制、移动或删除多个条目。见[一次编辑多个条目](#edit-many-entries-at-once)。
-- **Add Folder**(添加文件夹) 新建一个文件夹（见[条目文件夹](#entry-folders)）。
-- **Add Entry**(添加条目) 在列表顶部新建一个空白条目。
+- **Add folder**(添加文件夹) 新建一个文件夹（见[条目文件夹](#entry-folders)）。
+- **Add entry**(添加条目) 在列表顶部新建一个空白条目。
 
 工具栏下方有一行，显示条目数、文件夹数，以及全部条目内容的估算 Token(模型切分文本的最小单位) 总量。
 
 ## 添加和编辑条目
 
-1. 点击 **Add Entry**，会出现新的一行。
+1. 点击 **Add entry**，会出现新的一行。
 2. 在这一行里填写名称。每个条目都必须有名称。名称是给你自己和搜索用的，不是给 AI 看的。
 3. 点击这一行或者行上的箭头，下方会展开一个面板，里面是全部字段。
-4. 在 **Primary Keys**(主关键词) 里输入一个关键词，按 <kbd>Enter</kbd>。然后在 **Content**(内容) 里写下给 AI 看的文本。见[内容与关键词](#content-and-keys)。
+4. 在 **Primary keys**(主关键词) 里输入一个关键词，按 <kbd>Enter</kbd>。然后在 **Content**(内容) 里写下给 AI 看的文本。见[内容与关键词](#content-and-keys)。
 
 编辑会自动保存。抽屉面板上先显示 **Autosaving…**，再显示 **Saving…**，然后显示 **Saved automatically**。保存失败时文字不会丢失，Marinara 会在你下次编辑时重试。
 
@@ -35,9 +35,9 @@
 
 | 字段 | 说明 |
 | --- | --- |
-| **Primary Keys** | 触发这个条目的词。输入一个关键词后按 <kbd>Enter</kbd> 添加。任何一个关键词匹配上，**Normal** 条目就会激活。 |
+| **Primary keys** | 触发这个条目的词。输入一个关键词后按 <kbd>Enter</kbd> 添加。任何一个关键词匹配上，**Normal** 条目就会激活。 |
 | **Content** | 发给 AI 的文本。写成一条平实的事实。内容里可以用[宏](../prompts/macros.md)，输入框下方会显示 Token 估算。 |
-| **Secondary Keys**(次关键词) | 额外的关键词，只有 **Selective** 条目才会用到。 |
+| **Secondary keys**(次关键词) | 额外的关键词，只有 **Selective** 条目才会用到。 |
 | **Description**(描述) | 一段简短的摘要，只有 **Knowledge Router**(知识路由) 智能体会读它。它永远不会发给主模型。参见[知识源](../agents/knowledge-sources.md)。 |
 
 关键词超过 10 个时，列表只显示前 10 个。点击 **Show N more**(再显示 N 个) 查看其余的关键词，点击 **Collapse**(收起) 再把它们藏起来。被藏起来的关键词照常参与匹配。
@@ -48,8 +48,8 @@
 
 默认情况下，关键词只要出现在最近聊天里的任意位置就算匹配，不区分大小写。有三个控件可以改变这一点。
 
-- **Whole Words**(全词匹配)（在条目面板里，默认关闭）：关键词必须是一个完整的词。`Ash` 能匹配“Ash”，但不匹配“cash”。
-- **Case Sensitive**(区分大小写)（在条目面板里，默认关闭）：大小写必须一致。`IT` 能匹配“IT”，但不匹配“it”。
+- **Whole words**(全词匹配)（在条目面板里，默认关闭）：关键词必须是一个完整的词。`Ash` 能匹配“Ash”，但不匹配“cash”。
+- **Case sensitive**(区分大小写)（在条目面板里，默认关闭）：大小写必须一致。`IT` 能匹配“IT”，但不匹配“it”。
 - **Regex**(正则)（行上的一个图标，提示文字是 **Enable regex key matching**(启用正则关键词匹配)，默认关闭）：把每个关键词当作正则表达式，也就是一种文本匹配模式。开启后图标会变成橙色。
 
 只有懂正则表达式时才用 **Regex**。每个模式运行时都有很短的时间限制，跑得太久的模式就不算匹配，所以模式要尽量简单。例如，`\bVlad(?:'s)?\b` 能匹配“Vlad”和“Vlad's”。
@@ -64,16 +64,16 @@
 
 每个 **Constant** 条目在每条消息上都要花 Token，所以要少用。
 
-**Selective** 条目要添加 **Secondary Keys**，并选择一个 **Logic**(逻辑) 按钮。
+**Selective** 条目要添加 **Secondary keys**，并选择一个 **Logic**(逻辑) 按钮。
 
 | 逻辑 | 条目在这种情况下触发 |
 | --- | --- |
-| **AND Any** | 至少还出现一个次关键词。 |
-| **AND All** | 每个次关键词也都出现。 |
-| **NOT Any** | 没有出现任何次关键词。 |
-| **NOT All** | 次关键词没有全部同时出现。 |
+| **AND any** | 至少还出现一个次关键词。 |
+| **AND all** | 每个次关键词也都出现。 |
+| **NOT any** | 没有出现任何次关键词。 |
+| **NOT all** | 次关键词没有全部同时出现。 |
 
-例如，主关键词 `king`、次关键词 `Silverhaven`，逻辑选 **AND Any**，只有聊天同时提到这两个词时才触发。
+例如，主关键词 `king`、次关键词 `Silverhaven`，逻辑选 **AND any**，只有聊天同时提到这两个词时才触发。
 
 如果没有生效：没有关键词的 **Normal** 条目无从匹配。给它加关键词，或者改成 **Constant**。不带关键词的条目仍然可以按意思被找到，但前提是[语义搜索](semantic-search.md)已经完全配好。
 
@@ -91,7 +91,7 @@
 | **Depth**(深度) | 只有选 **@ Depth** 时才显示。条目放在从最新消息往前数第几条消息的位置。默认是 4。 |
 | **Order**(顺序) | 多个条目同时激活时的先后顺序。数字越小越靠前，预算不足以容纳所有条目时也会优先保留。默认是 100。 |
 
-**Before character definitions** 和 **After character definitions** 的条目会放到预设中世界书标记所在的位置。**Lorebook Marker (All)**(世界书标记（全部）) 会添加尚未被前面标记添加的位置。如果只有这一个标记，就会把两个位置的条目放在一起。内置的 **Marinara's Universal Preset** 在聊天记录之前放了一个这样的标记。见[分区与标记](../prompts/presets.md#sections-and-markers)。
+**Before character definitions** 和 **After character definitions** 的条目会放到预设中世界书标记所在的位置。**Lorebook marker (all)**(世界书标记（全部）) 会添加尚未被前面标记添加的位置。如果只有这一个标记，就会把两个位置的条目放在一起。内置的 **Marinara's Universal Preset** 在聊天记录之前放了一个这样的标记。见[分区与标记](../prompts/presets.md#sections-and-markers)。
 
 **Role**(消息角色) 在展开的条目面板里，不在快捷控件里。它把注入的文本标记成 **System**、**User** 或 **Assistant**，只对 **@ Depth** 有意义，默认是 **System**。
 
@@ -105,7 +105,7 @@
 2. 填一个精确、区分大小写的名称，例如 `character_rules`。
 3. 在[预设](../prompts/presets.md)的某个提示词分区里，或者在 [Conversation(对话模式) 聊天](../prompts/presets.md#conversation-and-game-chats)的提示词里，写上 `{{outlet::character_rules}}`。
 
-同名的条目按 **Order** 顺序拼接，中间用换行分隔。Outlet 宏可以用在预设的提示词分区和 Conversation 的提示词里。Game(游戏模式) 聊天会让它们保持为空。在 Conversation 聊天里，名称没有被提示词用到的 Outlet 条目，会和其他条目一起进入世界书区块，所以仍会送到模型那里。只有本次回复激活的条目才会出现。它们仍然遵守关键词、概率、筛选、时机、**Entry Limit**(条目上限) 和 **Token Budget**(Token 预算) 的规则。没有激活条目时，这个宏什么也不添加。Outlet 条目里不能再调用另一个 Outlet 宏。这个宏的用法见[宏](../prompts/macros.md)。
+同名的条目按 **Order** 顺序拼接，中间用换行分隔。Outlet 宏可以用在预设的提示词分区和 Conversation 的提示词里。Game(游戏模式) 聊天会让它们保持为空。在 Conversation 聊天里，名称没有被提示词用到的 Outlet 条目，会和其他条目一起进入世界书区块，所以仍会送到模型那里。只有本次回复激活的条目才会出现。它们仍然遵守关键词、概率、筛选、时机、**Entry limit**(条目上限) 和 **Token budget**(Token 预算) 的规则。没有激活条目时，这个宏什么也不添加。Outlet 条目里不能再调用另一个 Outlet 宏。这个宏的用法见[宏](../prompts/macros.md)。
 
 ## 概率与时机
 
@@ -136,7 +136,7 @@
 
 陈述里可以用 `{{user}}`、`{{char}}` 等宏。
 
-开始之前：在 **Connections**(连接) 面板的 **Decision model**(判定模型) 下选好一个 Decision 模型。没有 Decision 模型，或者没有答案时，陈述一律算作否。没有设置时，编辑器会提醒你。
+开始之前：在 **Connections**(连接) 面板的 **Jobs**(分工) 选项卡里点击 **Decision**(判定)，选好一个模型。没有 Decision 模型，或者没有答案时，陈述一律算作否。没有设置时，编辑器会提醒你。
 
 - 这时 **Require** 条目不会新激活，但仍处于 **Sticky** 状态的条目会继续保持激活。
 - 这时 **Trigger** 陈述不会激活条目，但条目仍然可以靠关键词激活。
@@ -151,7 +151,7 @@ Decision 陈述会增加模型请求，并且共用 **Decision statements per tu
 
 - 条目处于 **Sticky** 状态期间，不会再次询问该陈述；条目处于冷却期时，也不会询问。
 - 活跃世界书列表会给由 **Trigger** 陈述激活的条目标注 **decision**。
-- **Peek Prompt**(查看提示词) 从不询问。它显示这一回合已有的答案。
+- **Peek prompt**(查看提示词) 从不询问。它显示这一回合已有的答案。
 - Decision 激活只适用于聊天回合。在游戏设置过程中，以及智能体自行扫描世界书时，每条判定陈述都视为否。
 - 条目内容里的 `{{#if decision:"..."}}` 是另一回事。它控制已经激活的条目中，哪些文本会被包含进去。
 
@@ -173,10 +173,10 @@ Decision 陈述会增加模型请求，并且共用 **Decision statements per tu
 | **Group**(分组) | 同一分组里的条目互斥，每条回复只激活其中一个。用于几种备选内容，比如三个“今天的天气”条目。配上较低的 **Probability**，传闻就只会偶尔出现。 |
 | **Tag**(标签) | 自己用来分类的自由文本标签。不影响激活。 |
 | **Locked**(锁定) | 禁止 **Lorebook Keeper** 智能体改动这个条目。参见[可下载智能体参考](../agents/built-in-agents.md)。 |
-| **No Vector**(不向量化) | 把条目排除在语义搜索之外。参见[世界书的语义搜索](semantic-search.md)。 |
+| **No vector**(不向量化) | 把条目排除在语义搜索之外。参见[世界书的语义搜索](semantic-search.md)。 |
 | **Recursion**(递归) | 允许这个条目的内容再触发别的条目。默认关闭。参见[世界书的 Token 预算与递归](token-budgets.md)。 |
 
-**Context filters & matching sources**(上下文筛选与匹配来源) 分区可以把条目限定到特定角色、角色标签或生成类型。它还能让条目的关键词额外扫描角色卡的其他字段，比如角色描述。在 **Individual**(单独) 模式的群聊里，每条回复只算写这条回复的那个角色，所以角色筛选能让条目不进入其他角色的回复。在 **Merged (Narrator)**(合并（叙述者）) 的回复里，聊天中的每个角色都算数，所以只要筛选指定的任意一个角色在聊天里，条目就会保留。这个筛选适合用于只有一个角色知道的秘密。
+**Context filters & matching sources**(上下文筛选与匹配来源) 分区可以把条目限定到特定角色、角色标签或生成类型。它还能让条目的关键词额外扫描角色卡的其他字段，比如角色描述。在 **Individual**(单独) 模式的群聊里，每条回复只算写这条回复的那个角色，所以角色筛选能让条目不进入其他角色的回复。在 **Merged (narrator)**(合并（叙述者）) 的回复里，聊天中的每个角色都算数，所以只要筛选指定的任意一个角色在聊天里，条目就会保留。这个筛选适合用于只有一个角色知道的秘密。
 
 ## 为一条事实选择设置
 
@@ -186,7 +186,7 @@ Decision 陈述会增加模型请求，并且共用 **Decision statements per tu
 | --- | --- |
 | 始终成立 | **Constant**。这类条目要少。 |
 | 只在被提到时才重要 | **Normal**，配上具体的关键词，比如 `Castle Dracul`、`the castle`、`the fortress`。 |
-| 它的关键词是常用词，比如 `king` 或 `home` | **Whole Words**，或者 **Selective** 加次关键词。 |
+| 它的关键词是常用词，比如 `king` 或 `home` | **Whole words**，或者 **Selective** 加次关键词。 |
 | 很重要，但很少被直接提到 | **Normal** 配合[语义搜索](semantic-search.md)，或者放宽关键词。 |
 | 有好几个版本，绝不能一起出现 | 放进同一个 **Group**。 |
 | 模型在场景中途老是忘掉的规则 | **@ Depth**，设在 1 到 4 附近。 |
@@ -198,7 +198,7 @@ Decision 陈述会增加模型请求，并且共用 **Decision statements per tu
 - 大世界观用树状结构搭建。除了给每个成员各写一个条目，再给它们所属的群体加一个枢纽条目，比如一个介绍帝国、列出其成员的条目。
 - 枢纽条目上不要开 **Recursion**。否则一提到这个群体，每个成员的完整条目都会一次性被拉进提示词。
 
-举个例子：怎样才能杀死反派这条规则，AI 很容易忘掉。把它设成 **Selective**，逻辑选 **AND Any**，开启 **Whole Words**，**Order** 设为 10。主关键词用 `weakness`、`kill`、`destroy`、`stake`，次关键词用 `Vlad`、`the count`。有了次关键词，队伍杀狼时它不会出声。**Whole Words** 让 `stake` 不会匹配到“mistake”。较低的 **Order** 数值能让它在大量条目激活时不被丢掉。
+举个例子：怎样才能杀死反派这条规则，AI 很容易忘掉。把它设成 **Selective**，逻辑选 **AND any**，开启 **Whole words**，**Order** 设为 10。主关键词用 `weakness`、`kill`、`destroy`、`stake`，次关键词用 `Vlad`、`the count`。有了次关键词，队伍杀狼时它不会出声。**Whole words** 让 `stake` 不会匹配到“mistake”。较低的 **Order** 数值能让它在大量条目激活时不被丢掉。
 
 世界书的设置方式（全局、关联或嵌入）决定了哪些聊天会使用它。详情见[世界书总览](overview.md)和[把世界书关联到角色和用户角色](linking-to-characters.md)。
 
@@ -270,7 +270,7 @@ Decision 陈述会增加模型请求，并且共用 **Decision statements per tu
 
 文件夹把一本世界书内部的条目分组。它和 **Lorebooks** 面板里的库文件夹是两回事。
 
-- 点击 **Add Folder**，然后就地给文件夹改名。
+- 点击 **Add folder**，然后就地给文件夹改名。
 - 把条目拖到文件夹上，或者用条目的 **Folder**(文件夹) 选择器（点按也能用）。
 - 把一个文件夹拖到另一个文件夹上可以嵌套，拖到顶部那一栏可以取消嵌套。
 - 每个文件夹都有一个启用开关（提示文字是“Folder enabled”）。关掉它，里面的每个条目都会停止激活。
@@ -284,10 +284,10 @@ Decision 陈述会增加模型请求，并且共用 **Decision statements per tu
 | 症状 | 解决办法 |
 | --- | --- |
 | 条目从来不触发。 | 给它加关键词，或者改成 **Constant**。确认这本世界书已启用，并且在当前聊天里生效。 |
-| 某个关键词起过作用，后来不灵了。 | Marinara 只扫描最近几条消息（**Scan Depth**(扫描深度)，默认是 2）。调高 **Scan Depth**，加上 **Sticky**，或者把条目改成 **Constant**。 |
-| 条目在不该出现的场景里触发。 | 用 **Whole Words**、**Selective** 的次关键词，或者角色筛选。 |
-| 重要设定被丢掉了。 | 给它一个更小的 **Order**，或者调高 **Token Budget**。**Chat Settings**(聊天设置) 里的 **Active Context**(活动上下文) 会显示哪些内容被跳过、为什么跳过。参见[世界书的 Token 预算与递归](token-budgets.md)。 |
-| AI 不理会某个条目。 | 先在 **Active Context** 里确认它确实激活了。离最新消息很远的事实，对模型的影响不如用 **@ Depth** 放在最新消息附近的事实。 |
+| 某个关键词起过作用，后来不灵了。 | Marinara 只扫描最近几条消息（**Scan depth**(扫描深度)，默认是 2）。调高 **Scan depth**，加上 **Sticky**，或者把条目改成 **Constant**。 |
+| 条目在不该出现的场景里触发。 | 用 **Whole words**、**Selective** 的次关键词，或者角色筛选。 |
+| 重要设定被丢掉了。 | 给它一个更小的 **Order**，或者调高 **Token budget**。**Chat settings**(聊天设置) 里的 **Active context**(活动上下文) 会显示哪些内容被跳过、为什么跳过。参见[世界书的 Token 预算与递归](token-budgets.md)。 |
+| AI 不理会某个条目。 | 先在 **Active context** 里确认它确实激活了。离最新消息很远的事实，对模型的影响不如用 **@ Depth** 放在最新消息附近的事实。 |
 
 ## 相关指南
 

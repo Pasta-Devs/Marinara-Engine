@@ -29,6 +29,7 @@ WEBHOOK_LOCAL_URLS_ENABLED=true
 
 - 同じコンピューター: そのままで接続できます。
 - 別のデバイス: Marinaraはデフォルトで接続をブロックします。`.env`の`IP_ALLOWLIST`に、そのデバイスのIPアドレス(ネットワーク上のデバイスを示す番号のアドレス)を追加してください。完全に信頼できる家庭内ネットワークであれば、代わりに`ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK=true`を設定してもかまいません。
+- 別のデバイス: ツールの作成と変更には、Marinaraの管理者用シークレット(危険な操作のための2つ目のパスワード)も必要です。[管理者用シークレットを作り](../REMOTE_ACCESS.md#admin-access-and-privileged-actions)、連携のセットアップ時に**Admin secret**へ入力してください。
 - Marinaraが`BASIC_AUTH_USER`と`BASIC_AUTH_PASS`(ログイン)を使っている場合、連携はサインインできません。その場合は、同じコンピューターか、`IP_ALLOWLIST`に載っているデバイスからしか動きません。
 
 どの方法を選ぶかは、[リモートアクセス](../REMOTE_ACCESS.md)を参照してください。
@@ -48,7 +49,7 @@ WEBHOOK_LOCAL_URLS_ENABLED=true
 
 1. **Settings → Devices & Services**(設定 → デバイスとサービス)を開き、**Add Integration**(統合を追加)をクリックします。
 2. **Marinara Engine**を検索します。
-3. Marinaraが動いている**Host**と**Port**を入力します。デフォルトは`localhost`と`7860`です。
+3. Marinaraが動いている**Host**と**Port**を入力します。デフォルトは`localhost`と`7860`です。Home Assistantが別のデバイスで動いている場合は、**Admin secret**も入力します。
 4. **Submit**をクリックします。
 
 うまくいかなかった場合: Marinaraに到達できないと、Home Assistantはエラーを表示します。[トラブルシューティング](#troubleshooting)を参照してください。
@@ -59,7 +60,7 @@ WEBHOOK_LOCAL_URLS_ENABLED=true
 
 エージェントを作っても、すべてのチャットに付くわけではありません。スマートホームを操作したいチャットごとに追加してください。
 
-1. チャットを開き、**Chat Settings**(チャット設定)をクリックします。
+1. チャットを開き、**Chat settings**(チャット設定)をクリックします。
 2. **Agents**セクションを開きます。
 3. **Home Assistant**エージェントを追加します。
 
@@ -74,25 +75,26 @@ Roleplay、Conversation、Gameのどのチャットでも動きます。追加�
 
 ## AIに使わせるツールを選ぶ
 
-ツールは8つのカテゴリーに分かれています。Marinaraにどれを使わせるかを選ぶには、**Settings → Devices & Services**(設定 → デバイスとサービス)を開き、**Marinara Engine**をクリックしてから**Configure**(設定)をクリックします。項目は2つあります。
+ツールは8つのカテゴリーに分かれています。Marinaraにどれを使わせるかを選ぶには、**Settings → Devices & Services**(設定 → デバイスとサービス)を開き、**Marinara Engine**をクリックしてから**Configure**(設定)をクリックします。項目は3つあります。
 
-- **Primary Chat**: Home Assistantのサービスが対象にするデフォルトのチャットです。
-- **Exposed Tool Categories**: Marinaraが使えるカテゴリーです。
+- **Primary chat**: Home Assistantのサービスが対象にするデフォルトのチャットです。
+- **Exposed tool categories**: Marinaraが使えるカテゴリーです。
+- **Admin secret**: Marinaraの管理者用シークレットです。Home Assistantが別のデバイスで動いている場合にだけ必要です。削除するには、この欄を空にします。
 
 | カテゴリー | デフォルト | ツール |
 | --- | --- | --- |
-| Lights & Switches | On | ha_turn_on, ha_turn_off, ha_toggle, ha_set_brightness, ha_set_color, ha_set_color_temp |
+| Lights & switches | On | ha_turn_on, ha_turn_off, ha_toggle, ha_set_brightness, ha_set_color, ha_set_color_temp |
 | Climate | On | ha_set_temperature, ha_set_hvac_mode |
-| Covers (Blinds & Garage) | On | ha_open_cover, ha_close_cover, ha_set_cover_position |
+| Covers (blinds & garage) | On | ha_open_cover, ha_close_cover, ha_set_cover_position |
 | Locks | Off | ha_lock, ha_unlock |
-| Media Players | On | ha_media_play, ha_media_pause, ha_set_volume |
-| Scenes & Scripts | On | ha_activate_scene, ha_run_script |
+| Media players | On | ha_media_play, ha_media_pause, ha_set_volume |
+| Scenes & scripts | On | ha_activate_scene, ha_run_script |
 | Query | On | ha_get_state, ha_list_areas, ha_list_entities, ha_notify |
-| Generic Service Calls (Advanced) | Off | ha_call_service |
+| Generic service calls (advanced) | Off | ha_call_service |
 
-> **Warning:** **Generic Service Calls (Advanced)**を使うと、AIはHome Assistantの任意のサービスを呼び出せます。**Locks**を使うと、ドアの施錠と解錠ができます。どちらもデフォルトでオフです。必要な場合だけオンにしてください。
+> **Warning:** **Generic service calls (advanced)**を使うと、AIはHome Assistantの任意のサービスを呼び出せます。**Locks**を使うと、ドアの施錠と解錠ができます。どちらもデフォルトでオフです。必要な場合だけオンにしてください。
 
-ほとんどのツールは、デバイス1つか部屋の名前を受け付けます。部屋の名前を指定すると、その部屋にある該当デバイスすべてに作用します。カテゴリーの変更は、**Marinara Sync HA Tools**を押すか、Home Assistantを再起動すると反映されます。
+ほとんどのツールは、デバイス1つか部屋の名前を受け付けます。部屋の名前を指定すると、その部屋にある該当デバイスすべてに作用します。カテゴリーや管理者用シークレットの変更は、**Marinara sync HA tools**を押すか、Home Assistantを再起動すると反映されます。
 
 ## Home Assistantのエンティティー
 
@@ -100,27 +102,27 @@ Roleplay、Conversation、Gameのどのチャットでも動きます。追加�
 
 | エンティティー | 種類 | 動作 |
 | --- | --- | --- |
-| Marinara Chat Count | センサー | Marinaraのチャットの総数 |
-| Marinara Active Agent Count | センサー | 有効になっているMarinaraのエージェントの数 |
-| Marinara Active Chat | セレクト | サービスが対象にするチャットを選びます |
-| Marinara Agent: (name) | スイッチ | エージェントを1つオンまたはオフにします。エージェントごとに1つずつあります |
-| Marinara Abort Generation | ボタン | 生成中のAIの返信を中止します |
-| Marinara Sync HA Tools | ボタン | すべてのツールを送り直し、Home Assistantエージェントを作り直します |
+| Marinara chat count | センサー | Marinaraのチャットの総数 |
+| Marinara active agent count | センサー | 有効になっているMarinaraのエージェントの数 |
+| Marinara active chat | セレクト | サービスが対象にするチャットを選びます |
+| Marinara agent: (name) | スイッチ | エージェントを1つオンまたはオフにします。エージェントごとに1つずつあります |
+| Marinara abort generation | ボタン | 生成中のAIの返信を中止します |
+| Marinara sync HA tools | ボタン | すべてのツールを送り直し、Home Assistantエージェントを作り直します |
 
 この連携は、新しいチャットやエージェントがないかを30秒ごとにMarinaraへ確認します。そのため、作ったばかりのものが表示されるまで最大30秒かかることがあります。
 
 ### 設定を変えたあとの同期
 
-**Marinara Engine**デバイスのページで**Marinara Sync HA Tools**を押します。既存のツールをその場で更新し、**Home Assistant**エージェントを削除していた場合は作り直し、カテゴリーをオフにしたツールを無効にします(削除はしません)。Marinaraの中でHome Assistantのツールを手作業で編集しないでください。次の同期で編集内容が上書きされ、ツールも再びオンに戻ります。
+**Marinara Engine**デバイスのページで**Marinara sync HA tools**を押します。既存のツールをその場で更新し、**Home Assistant**エージェントを削除していた場合は作り直し、カテゴリーをオフにしたツールを無効にします(削除はしません)。Marinaraの中でHome Assistantのツールを手作業で編集しないでください。次の同期で編集内容が上書きされ、ツールも再びオンに戻ります。
 
 ## オートメーションからMarinaraを操作する
 
-この連携は、オートメーション用にHome Assistantのサービスを2つ追加します。これらはMarinaraではなく、Home Assistantの中で動きます。どちらもデフォルトで**Primary Chat**を対象にします。
+この連携は、オートメーション用にHome Assistantのサービスを2つ追加します。これらはMarinaraではなく、Home Assistantの中で動きます。どちらもデフォルトで**Primary chat**を対象にします。
 
 ### Send Message (marinara_engine.send_message)
 
 - `message`: メッセージの本文です。必須です。
-- `chat_id`: 送信先のチャットです。空欄にすると、Primary Chatを使います。
+- `chat_id`: 送信先のチャットです。空欄にすると、Primary chatを使います。
 - `role`: `user`、`assistant`、`system`、`narrator`のいずれかです。デフォルトは`user`です。
 - `trigger_generation`: trueにすると、AIも返信します。デフォルトはfalseです。
 
@@ -143,7 +145,7 @@ automation:
 
 目に見えるメッセージを送らずに、AIの返信を始めます。
 
-- `chat_id`: 対象のチャットです。空欄にすると、Primary Chatを使います。
+- `chat_id`: 対象のチャットです。空欄にすると、Primary chatを使います。
 - `user_message`: 返信のターンに含める任意のメッセージです。
 
 <a id="troubleshooting"></a>
@@ -160,11 +162,13 @@ Webhookの呼び出しがブロックされている可能性が高いです。`
 
 ### ツールがToolsに出てこない
 
-**Marinara Sync HA Tools**を押すか、Home Assistantを再起動してから、Presetsパネルの**Tools**タブを確認します。
+**Marinara sync HA tools**を押すか、Home Assistantを再起動してから、Presetsパネルの**Tools**タブを確認します。
+
+Home Assistantが別のデバイスで動いている場合、正しい管理者用シークレットがないとMarinaraはツールを拒否します。そのときは、Home Assistantの**Settings → System → Repairs**にMarinaraの返答が表示されます。連携の**Configure**をクリックし、**Admin secret**にシークレットを入力して、もう一度**Marinara sync HA tools**を押してください。
 
 ### Home Assistantエージェントがチャットに出てこない
 
-MarinaraのAgentsにエージェントがあるか確認します。ない場合は、**Marinara Sync HA Tools**を押して作り直します。そのあと**Chat Settings → Agents**(チャット設定 → エージェント)で追加します。
+MarinaraのAgentsにエージェントがあるか確認します。ない場合は、**Marinara sync HA tools**を押して作り直します。そのあと**Chat settings → Agents**(チャット設定 → エージェント)で追加します。
 
 ### Webhookのアドレスを手動で調べる
 

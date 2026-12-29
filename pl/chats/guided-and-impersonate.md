@@ -25,11 +25,11 @@ Zamiast `/guided` możesz wpisać `/narrator`, `/narrate` albo `/nar`. Na czacie
 
 Podczas ponownego generowania Marinara może użyć tekstu z pola wiadomości jako wskazówki dla nowej odpowiedzi.
 
-1. Otwórz **Settings → Advanced → Message Tools** (ustawienia, zaawansowane, narzędzia wiadomości) i włącz **Guide swipes/regens with chat input** (sterowanie swipe'ami i ponownym generowaniem tekstem z pola wiadomości). Domyślnie jest wyłączone.
+1. Otwórz **Settings → General → Input & editing** (ustawienia, ogólne, wprowadzanie i edycja) i włącz **Use drafts to guide replies** (używanie szkiców do kierowania odpowiedziami). Domyślnie jest wyłączone.
 2. Na czacie wpisz wskazówkę w polu wiadomości, ale jej nie wysyłaj.
 3. Kliknij **Regenerate** (ponowne generowanie) na wiadomości AI. Gdy w polu jest tekst, przycisk nosi nazwę **Regenerate (guided)**.
 
-Wskazówka zostaje potem w polu, więc możesz ją poprawić i ponownie wygenerować odpowiedź. Żeby zamiast tego pole się czyściło, wyłącz **Keep guidance after regenerating** (zachowanie wskazówki po ponownym generowaniu) w **Settings → General → Input & Editing** (ustawienia, ogólne, wprowadzanie i edycja).
+Wskazówka zostaje potem w polu, więc możesz ją poprawić i ponownie wygenerować odpowiedź. Żeby zamiast tego pole się czyściło, wyłącz **Keep guidance after regenerating** (zachowanie wskazówki po ponownym generowaniu) w **Settings → General → Input & editing** (ustawienia, ogólne, wprowadzanie i edycja).
 
 Jeśli to nie zadziałało: przycisk musi nosić nazwę **Regenerate (guided)**. Jeśli widnieje na nim tylko **Regenerate**, ustawienie jest wyłączone albo pole jest puste.
 
@@ -44,7 +44,7 @@ Marinara zapisuje wskazówkę, która pokierowała odpowiedzią.
 1. Kliknij ikonę **Stored guidance** (zapisana wskazówka, zwój) na wiadomości AI.
 2. Okno o tytule **Stored guidance** pokazuje wskazówkę.
 
-Okno podaje, skąd pochodzi wskazówka: **/guided**, **Guided regenerate** (sterowane ponowne generowanie) albo **Game start** (konfiguracja trybu Game Mode). Przy wskazówkach z `/guided` i ze sterowanego ponownego generowania przycisk **Copy /guided** kopiuje gotową do użycia komendę `/guided`, którą możesz wkleić na innym czacie.
+Okno podaje, skąd pochodzi wskazówka: **/guided**, **Guided regenerate** (sterowane ponowne generowanie) albo **Game start** (konfiguracja trybu Game mode). Przy wskazówkach z `/guided` i ze sterowanego ponownego generowania przycisk **Copy /guided** kopiuje gotową do użycia komendę `/guided`, którą możesz wkleić na innym czacie.
 
 <a id="remove-stored-guidance"></a>
 
@@ -53,7 +53,7 @@ Okno podaje, skąd pochodzi wskazówka: **/guided**, **Guided regenerate** (ster
 1. Kliknij ikonę **Stored guidance** (zapisana wskazówka, zwój) na wiadomości AI.
 2. Kliknij **Remove guidance** (usunięcie wskazówki).
 
-Okno się zamyka. Przy sterowanym ponownym generowaniu lub odpowiedzi na `/guided` znika też ikona zwoju. Tekst oglądanej odpowiedzi pozostaje bez zmian. Następne **Regenerate** tworzy nowy swipe bez wskazówki. Pozostałe swipe'y wiadomości zachowują własne wskazówki. Wskazówki **Game start** nie można usunąć, ponieważ pochodzi z konfiguracji trybu Game Mode.
+Okno się zamyka. Przy sterowanym ponownym generowaniu lub odpowiedzi na `/guided` znika też ikona zwoju. Tekst oglądanej odpowiedzi pozostaje bez zmian. Następne **Regenerate** tworzy nowy swipe bez wskazówki. Pozostałe swipe'y wiadomości zachowują własne wskazówki. Wskazówki **Game start** nie można usunąć, ponieważ pochodzi z konfiguracji trybu Game mode.
 
 <a id="write-your-reply-with-impersonate"></a>
 
@@ -115,12 +115,12 @@ Te ustawienia dotyczą każdego `/impersonate` we wszystkich twoich czatach, okn
 | Kontrolka | Do czego służy |
 | --- | --- |
 | **Cel wyniku** | **Wyślij** dodaje wiadomość od razu do czatu. **Szkic wiadomości** wpisuje ją do pola wiadomości, aby można było ją poprawić i samodzielnie wysłać. Zobacz [Najpierw napisz szkic](#write-a-draft-first). Domyślnie: **Wyślij**. |
-| **Prompt Template** (szablon promptu) | Opcjonalna instrukcja wysyłana przy każdym użyciu Impersonate. Gdy pole jest puste, używany jest prompt samego czatu albo wbudowany prompt domyślny. Obsługuje `{{user}}`, `{{persona_description}}` i `{{impersonate_direction}}` – symbole zastępcze, które Marinara zamienia na prawdziwy tekst. Wybierz **Built-in default** (wbudowany domyślny), żeby przeczytać domyślną treść, **Copy built-in default to edit** (skopiowanie wbudowanego domyślnego do edycji), żeby zacząć od kopii, **Save as** (zapisanie jako), żeby zachować nazwany szablon, i **Delete template** (usunięcie szablonu), żeby go usunąć. |
+| **Prompt template** (szablon promptu) | Opcjonalna instrukcja wysyłana przy każdym użyciu Impersonate. Gdy pole jest puste, używany jest prompt samego czatu albo wbudowany prompt domyślny. Obsługuje `{{user}}`, `{{persona_description}}` i `{{impersonate_direction}}` – symbole zastępcze, które Marinara zamienia na prawdziwy tekst. Wybierz **Built-in default** (wbudowany domyślny), żeby przeczytać domyślną treść, **Copy built-in default to edit** (skopiowanie wbudowanego domyślnego do edycji), żeby zacząć od kopii, **Save as** (zapisanie jako), żeby zachować nazwany szablon, i **Delete template** (usunięcie szablonu), żeby go usunąć. |
 | **Preset** | Preset promptu tylko dla odpowiedzi z Impersonate. Domyślnie: **Use chat default** (użyj ustawienia czatu). Zobacz [Edytor presetów i menedżer promptów](../prompts/presets.md). |
 | **Connection** (połączenie) | Model dla odpowiedzi z Impersonate, na przykład tańszy albo szybszy. Domyślnie: **Use chat default**. Możesz też wybrać **Random** (losowo). Zobacz [Łączenie z dostawcą AI](../connections/connecting-to-a-provider.md). |
 | **Pomijaj agentów** | Pomija agentów (trackery, routery lorebooka i podobne narzędzia) podczas impersonate. Przyspiesza to działanie i zapobiega zmianom stanu świata. Domyślnie wyłączone. Szkic zawsze ich pomija. Zobacz [Agenci](../agents/agents-overview.md). |
-| **Send Public Faces** (wysyłanie publicznych wizerunków) | W czatach Roleplay postać z wypełnionym polem **Public Face** pojawia się w prompcie Impersonate tylko jako imię i publiczny wizerunek, więc odpowiedź opiera się tylko na tym, co może wiedzieć twoja persona. Publiczny wizerunek zastępuje wszystkie pozostałe dane wysyłane z karty: Description, Personality, Backstory, Appearance, Scenario, System Prompt, przykładowe dialogi, atrybuty RPG, Post-History Instructions i Depth Prompt. Postać z pustym polem Public Face zachowuje pełną kartę. Makra z presetu lub szablonu promptu Impersonate, np. `{{description}}`, nadal wysyłają wskazane dane. Opcja czatu **Send Public Face** (wysyłanie publicznego wizerunku) tu nie działa, więc twoja persona jest wysyłana w całości. **Regenerate** zachowuje ustawienie użyte do napisania wiadomości. Domyślnie wyłączone. Zobacz [Osobowość i fabuła](../characters/creating-and-editing-characters.md#personality--story). |
-| **Use CYOA as direction** (użycie CYOA jako wskazówki) | Kliknięcie opcji CYOA (choose your own adventure, czyli "wybierz własną przygodę") używa jej jako wskazówki dla Impersonate zamiast publikować ją na czacie. Domyślnie wyłączone. Jeśli w **Settings → General → Input & Editing** włączono **Dodawaj wybory CYOA do pola wiadomości zamiast je wysyłać**, kliknięcie tylko dodaje tekst do pola wiadomości, a to ustawienie nic nie zmienia. |
+| **Send public faces** (wysyłanie publicznych wizerunków) | W czatach Roleplay postać z wypełnionym polem **Public face** pojawia się w prompcie Impersonate tylko jako imię i publiczny wizerunek, więc odpowiedź opiera się tylko na tym, co może wiedzieć twoja persona. Publiczny wizerunek zastępuje wszystkie pozostałe dane wysyłane z karty: Description, Personality, Backstory, Appearance, Scenario, System prompt, przykładowe dialogi, atrybuty RPG, Post-history instructions i Depth prompt. Postać z pustym polem Public face zachowuje pełną kartę. Makra z presetu lub szablonu promptu Impersonate, np. `{{description}}`, nadal wysyłają wskazane dane. Opcja czatu **Send public face** (wysyłanie publicznego wizerunku) tu nie działa, więc twoja persona jest wysyłana w całości. **Regenerate** zachowuje ustawienie użyte do napisania wiadomości. Domyślnie wyłączone. Zobacz [Osobowość i fabuła](../characters/creating-and-editing-characters.md#personality--story). |
+| **Use CYOA as direction** (użycie CYOA jako wskazówki) | Kliknięcie opcji CYOA (choose your own adventure, czyli "wybierz własną przygodę") używa jej jako wskazówki dla Impersonate zamiast publikować ją na czacie. Domyślnie wyłączone. Jeśli w **Settings → General → Input & editing** włączono **Dodawaj wybory CYOA do szkicu**, kliknięcie tylko dodaje tekst do pola wiadomości, a to ustawienie nic nie zmienia. |
 
 ### Ustawianie promptu dla jednego czatu
 
@@ -137,7 +137,7 @@ Aby wrócić do domyślnego promptu, wpisz `/impersonate_prompt reset`. Odpowied
 
 Quick replies dodają obok **Send** alternatywy dostępne jednym kliknięciem, więc nie trzeba wpisywać komendy slash.
 
-1. Otwórz **Settings → General → Input & Editing**.
+1. Otwórz **Settings → General → Input & editing**.
 2. Włącz **Quick replies**. Domyślnie jest wyłączone.
 3. Rozwiń tę pozycję, żeby wybrać akcje, które mają się pojawić. Po włączeniu wszystkie trzy akcje są domyślnie włączone.
 
@@ -153,7 +153,7 @@ Gdy włączona jest jedna akcja, jej przycisk stoi obok **Send**. Gdy jest ich w
 
 Własna szybka odpowiedź to twój przycisk wysyłający ustalony tekst: wiadomość, makro takie jak `{{random}}` albo komendę slash, na przykład `/continue`.
 
-1. Otwórz **Ustawienia → Ogólne → Input & Editing** (wprowadzanie i edycja) i włącz **Szybkie odpowiedzi**.
+1. Otwórz **Ustawienia → Ogólne → Input & editing** (wprowadzanie i edycja) i włącz **Szybkie odpowiedzi**.
 2. W sekcji **Custom quick replies** (własne szybkie odpowiedzi) kliknij **Dodaj**.
 3. Wpisz nazwę przycisku w polu **Button label** (etykieta przycisku).
 4. Wpisz wysyłaną treść w polu poniżej (**Message, macro, or /slash command to send**, czyli wiadomość, makro lub komenda slash do wysłania).

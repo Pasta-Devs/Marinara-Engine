@@ -40,18 +40,19 @@ Roleplay 和 Conversation 各自保存选择，适用于该模式下所有聊天
 | **Change speaker**(更改发言者) | 仅限群聊。把一条 AI 消息改归另一个角色，在 Roleplay 中也可以改归旁白。见[更改消息的发言者](#change-who-said-a-message)。 |
 | **Hide from AI**(对 AI 隐藏) / **Unhide from AI**(恢复对 AI 显示) | 停止或恢复把这条消息发给模型。在 Roleplay 群聊里会打开一个角色选择器。 |
 | **Bookmark, pin or note**(添加书签、固定或记笔记) | 给消息加书签；或者固定它，让它超出历史上限后仍留在提示词里（每个聊天最多 10 条）；或者添加一条 **Private note**(私人笔记)。除非开启 **Show the note to the narrator character**(向旁白角色展示笔记)，否则模型永远看不到笔记。这个开关适用于单角色聊天，以及角色各自回复的群聊。 |
+| **Masks**(面具) | 仅限 Roleplay，且 **Masks** 命令已开启。显示消息中被遮掩的说法背后的真相，方便你查看、修改或移除。见[用一个说法隐藏真相](../roleplay/commands.md#hide-a-truth-behind-a-phrase)。 |
 | **Branch from here**(从这里分支) | 把截至这条消息的聊天复制成一个新分支。场景聊天里没有。 |
 | **Clone from here**(从这里克隆) | 把截至这条消息的场景聊天复制成一段新的 Roleplay。仅限场景聊天。 |
 | **Peek prompt**(查看提示词) | 显示这条回复实际使用的提示词。仅限最新一条 AI 消息。 |
 | **Stored guidance**(已保存的引导) | 显示引导这条回复的方向说明。仅限用引导方向或 Impersonate 生成的回复。 |
 | **View model thoughts**(查看模型思考过程) | 打开模型隐藏的推理内容。仅限模型返回了推理内容时。 |
 | **Show original before rewrite**(显示改写前的原文) / **Show rewritten version**(显示改写后的版本) | 当某个智能体（随回复一起运行的辅助程序）改写过这条消息时，在原文和改写后的文字之间切换。 |
-| **Mark as new start**(标记为新起点) | 仅限 Roleplay。开启 Advanced Memory(Marinara 的长期记忆功能) 时，让模型对这个聊天的记忆从这条消息开始。见 [Advanced Memory Recall](../agents/advanced-memory.md)。 |
-| **Speak**(朗读) / **Stop speaking**(停止朗读) | 开启 Text to Speech 时朗读消息。 |
+| **Mark as new start**(标记为新起点) | 仅限 Roleplay。开启 Advanced memory(Marinara 的长期记忆功能) 时，让模型对这个聊天的记忆从这条消息开始。见 [Advanced memory recall](../agents/advanced-memory.md)。 |
+| **Speak**(朗读) / **Stop speaking**(停止朗读) | 开启 Text to speech 时朗读消息。 |
 | **Voice controls**(语音控件) | 仅限 Roleplay。打开这条消息的朗读、暂停、清除缓存音频和音量控件。 |
-| **Pause speaking**(暂停朗读) / **Resume speaking**(继续朗读) / **Restart speaking**(重新朗读) | 在 Text to Speech(语音合成，用声音把消息朗读出来) 开启并正在朗读时，控制语音播放。 |
+| **Pause speaking**(暂停朗读) / **Resume speaking**(继续朗读) / **Restart speaking**(重新朗读) | 在 Text to speech(语音合成，用声音把消息朗读出来) 开启并正在朗读时，控制语音播放。 |
 
-更多内容：[Peek Prompt](peek-prompt.md)、[聊天分支](branches.md)、[场景](../roleplay/scenes.md)（场景聊天是从某个聊天分支出来的一段简短 Roleplay）、[消息翻译](../integrations/message-translation.md)、[Text to Speech (TTS) 设置](../media/tts-setup.md)、[引导生成与 Impersonate](guided-and-impersonate.md)、[私人笔记](../roleplay/commands.md#your-private-notes)。
+更多内容：[Peek prompt](peek-prompt.md)、[聊天分支](branches.md)、[场景](../roleplay/scenes.md)（场景聊天是从某个聊天分支出来的一段简短 Roleplay）、[消息翻译](../integrations/message-translation.md)、[Text to speech (TTS) 设置](../media/tts-setup.md)、[引导生成与 Impersonate](guided-and-impersonate.md)、[私人笔记](../roleplay/commands.md#your-private-notes)。
 
 ## 编辑消息
 
@@ -60,7 +61,7 @@ Roleplay 和 Conversation 各自保存选择，适用于该模式下所有聊天
 3. 点击 **Save**(保存)，或者按 <kbd>Ctrl</kbd>+<kbd>Enter</kbd>(Mac 上是 <kbd>Cmd</kbd>+<kbd>Enter</kbd>)。
 4. 不保存就退出，点击 **Cancel**(取消) 或按 <kbd>Esc</kbd>。
 
-**Settings → General → Input & Editing**(设置 → 常规 → 输入与编辑) 里有两个设置能让你更快进入编辑，两个都默认开启。
+**Settings → General → Input & editing**(设置 → 常规 → 输入与编辑) 里有两个设置能让你更快进入编辑，两个都默认开启。
 
 - **Up arrow edits last message**(上方向键编辑最后一条消息)：输入框为空时按 <kbd>Up</kbd>。
 - **Double-click edits messages in Roleplay**(双击编辑 Roleplay 消息)：双击一条 Roleplay 消息，或者在触屏上点两下。
@@ -80,11 +81,9 @@ Roleplay 和 Conversation 各自保存选择，适用于该模式下所有聊天
 
 在选择栏里，点击消息就能把它们加进选择范围。**Select all messages above**(选择上方所有消息) 和 **Select all messages below**(选择下方所有消息) 用来扩大选择范围，**Unselect all**(取消全选) 清空选择，**Delete selected**(删除所选消息) 则把选中的消息删掉。选择栏会显示已选中多少条。
 
-系统消息（比如一行“joined the chat”）点一下就会删除，不会弹出对话框。
-
 ## 备选回复：同一轮的其他版本
 
-备选回复就是 AI 回复的一个版本。一条消息可以存好几条，方便对比不同的答案，留下喜欢的那条。消息有两条或更多备选回复时，会出现一组备选回复控件，显示当前是第几条和总共几条，比如“2/4”。
+备选回复就是 AI 回复的一个版本。一条消息可以存好几条，方便对比不同的答案，留下喜欢的那条。在 Conversation 和 Roleplay 中，AI 回复带有一组备选回复控件，显示当前是第几条和总共几条，比如“2/4”。想只在消息有两条或更多备选回复时才显示它，请在 **Settings → Appearance**(设置 → 外观) 中关闭 **Always show swipe controls**(始终显示备选回复控件)。
 
 - **Previous swipe**(上一条备选回复) 和 **Next swipe**(下一条备选回复) 在备选回复之间前后翻。
 - 数字输入框可以直接跳到某条备选回复。输入序号后按 <kbd>Enter</kbd>。它的标签是 **Jump to swipe 1-N**。
@@ -126,7 +125,7 @@ Marinara 会在新文字前面加一个空行。想让新文字直接紧接上�
 
 要隐藏一段范围的消息，用 `/hide` 和 `/unhide`。见[斜杠命令](slash-commands.md)。消息编号从第一条消息开始，从 1 算起。
 
-开启 Advanced Memory 的 **Decide who sees new messages**(决定谁能看到新消息) 后，在角色逐个回复的群聊里，新消息会自动对不在场的角色隐藏。你自己的选择始终优先。见[决定谁能看到新消息](../agents/advanced-memory.md#deciding-who-sees-new-messages)。
+开启 Advanced memory 的 **Decide who sees new messages**(决定谁能看到新消息) 后，在角色逐个回复的群聊里，新消息会自动对不在场的角色隐藏。你自己的选择始终优先。见[决定谁能看到新消息](../agents/advanced-memory.md#deciding-who-sees-new-messages)。
 
 <a id="change-who-said-a-message"></a>
 
@@ -147,7 +146,7 @@ Marinara 会在新文字前面加一个空行。想让新文字直接紧接上�
 
 ## 消息显示开关
 
-这些开关在 **Settings → Advanced → Message Tools**(设置 → 高级 → 消息工具) 里。
+这些开关在 **Settings → Advanced → Message tools**(设置 → 高级 → 消息工具) 里。
 
 | 开关 | 默认 | 显示内容 |
 | --- | --- | --- |

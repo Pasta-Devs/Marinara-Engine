@@ -1,4 +1,4 @@
-# Game Mode: ustawienia historii
+# Game mode: ustawienia historii
 
 Cztery ustawienia decydują o tym, co może zawierać historia gry i jak mocne są jej treści: kategoria treści, styl historii, przemoc i granice treści. Wybierz je podczas tworzenia gry, a podczas rozgrywki zmieniaj wszystkie oprócz kategorii treści.
 
@@ -6,11 +6,11 @@ Cztery ustawienia decydują o tym, co może zawierać historia gry i jak mocne s
 
 ## Styl historii, przemoc i granice treści
 
-Ustawienia znajdują się w kroku **World** (Świat) kreatora konfiguracji, razem pod **Content Rating (sexual content)** (Kategoria treści (treści seksualne)). Po rozpoczęciu gry możesz zmienić je wszystkie oprócz kategorii treści. Zobacz [Zmiana ustawień podczas gry](#change-them-during-a-game).
+Ustawienia znajdują się w kroku **World** (Świat) kreatora konfiguracji, razem pod **Content rating (sexual content)** (Kategoria treści (treści seksualne)). Po rozpoczęciu gry możesz zmienić je wszystkie oprócz kategorii treści. Zobacz [Zmiana ustawień podczas gry](#change-them-during-a-game).
 
 | Ustawienie | Domyślnie | O czym decyduje |
 | --- | --- | --- |
-| **Content Rating (sexual content)** | SFW | **SFW**: romans i czułość, a sceny seksu kończą się przed opisem szczegółów. **NSFW**: sceny seksu mogą być opisane dosłownie. To ustawienie dotyczy tylko treści seksualnych. |
+| **Content rating (sexual content)** | SFW | **SFW**: romans i czułość, a sceny seksu kończą się przed opisem szczegółów. **NSFW**: sceny seksu mogą być opisane dosłownie. To ustawienie dotyczy tylko treści seksualnych. |
 | **Story style** (Styl historii) | Standardowy | **Standard** (Standardowy): błędy i pech mają rzeczywiste konsekwencje. **Gentle** (Łagodny): prawdziwe wyzwania, ale niepowodzenia nie przeradzają się w karę lub traumę. |
 | **Violence** (Przemoc) | Poważna (SFW) lub Dosłowna (NSFW) | **Mild** (Łagodna), **Serious** (Poważna) lub **Graphic** (Dosłowna): sposób przedstawiania przemocy. Początkowo to **Serious** dla SFW i **Graphic** dla NSFW, zgodnie z dotychczasowym znaczeniem obu kategorii. |
 | **Content boundaries** (Granice treści) | Brak | Tematy, których nigdy nie chcesz w historii, po jednym w wierszu, na przykład `harm to animals`. |
@@ -25,7 +25,7 @@ Wybierz **Gentle**, jeśli chcesz cieszyć się historią i jej postaciami bez k
 - Mistrz gry prosi o test umiejętności tylko wtedy, gdy znaczenie ma umiejętność lub wybór twojej postaci. Nigdy nie rzuca przeciw czemuś, czego postać nie kontroluje, na przykład niepełnosprawności, schorzeniu, swojemu ciału czy pochodzeniu. Zobacz [Testy umiejętności w grze Gentle](dice-and-skill-checks.md#skill-checks-in-a-gentle-game).
 - Świat jest planowany z ciepłem: wątki wyrastają z nadziei i relacji równie często jak z bólu z przeszłości, a zwroty akcji zaskakują cię, zamiast zdradzać twoje zaufanie.
 
-**Gentle** zastępuje tylko wbudowane instrukcje mistrza gry. Jeśli masz własny **GM Prompt** (Prompt mistrza gry), mistrz gry zachowuje twój tekst. Walka, obrażenia i ustawienie trudności działają tak samo w obu stylach.
+**Gentle** zastępuje tylko wbudowane instrukcje mistrza gry. Jeśli masz własny **GM prompt** (Prompt mistrza gry), mistrz gry zachowuje twój tekst. Walka, obrażenia i ustawienie trudności działają tak samo w obu stylach.
 
 <a id="content-boundaries"></a>
 
@@ -45,12 +45,12 @@ Pod przyciskami kategorii rozwiń **Edit rating guidelines** (Edytuj wytyczne ka
 
 ## Zmiana ustawień podczas gry
 
-Otwórz **Chat Settings → Prompt Preset** (ustawienia czatu → preset promptu). W grze ta sekcja zawiera też **Story style**, **Violence**, **Content boundaries** i **Rating guidelines** (Wytyczne kategorii treści). Zmiany obowiązują od następnej tury. Sama kategoria treści jest ustalona na stałe po utworzeniu gry.
+Otwórz **Chat settings → Prompt preset** (ustawienia czatu → preset promptu). W grze ta sekcja zawiera też **Story style**, **Violence**, **Content boundaries** i **Rating guidelines** (Wytyczne kategorii treści). Zmiany obowiązują od następnej tury. Sama kategoria treści jest ustalona na stałe po utworzeniu gry.
 
 Preset promptu może też przenosić styl historii, poziom przemocy i granice, żeby można było używać ich w każdej grze. Zobacz [Ustawienia historii gry](../prompts/presets.md#game-story-settings).
 
 ## Powiązane przewodniki
 
-- [Game Mode: pierwsze kroki](getting-started.md)
-- [Game Mode: kości i testy umiejętności](dice-and-skill-checks.md)
+- [Game mode: pierwsze kroki](getting-started.md)
+- [Game mode: kości i testy umiejętności](dice-and-skill-checks.md)
 - [Edytor presetów i menedżer promptów](../prompts/presets.md)

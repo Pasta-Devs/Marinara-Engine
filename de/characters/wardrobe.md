@@ -80,7 +80,7 @@ Er nutzt dieselbe Verbindung wie der Zauberstab der Karte (siehe [Ein Kartenfeld
 
 ## Ein Bild eines Eintrags generieren
 
-Klick unter **Bilder** eines Eintrags auf **Mit KI generieren**. Der Avatar-Generator öffnet sich und ist darauf eingestellt, den Charakter von Kopf bis Fuß zu zeichnen, damit das ganze Outfit zu sehen ist. Sein Prompt wird so ausgefüllt, wie ihn ein Chat senden würde, der nur diesen Eintrag trägt: **Aussehen** mit dem Outfit danach oder nur die Verwandlung, als Bild-Tags, wenn die Karte sie verwendet, samt negativen Tags. Der Avatar und der [Charakterbogen](sprites.md#character-sheet) der Karte werden als Referenz für die Ähnlichkeit angeboten. Klick auf **Add to Pictures** (zu den Bildern hinzufügen), um das Ergebnis zu den Bildern des Eintrags hinzuzufügen. Dort kannst du eine Bildunterschrift ergänzen oder **Avatar while worn** (Avatar beim Tragen) ankreuzen.
+Klick unter **Bilder** eines Eintrags auf **Mit KI generieren**. Der Avatar-Generator öffnet sich und ist darauf eingestellt, den Charakter von Kopf bis Fuß zu zeichnen, damit das ganze Outfit zu sehen ist. Sein Prompt wird so ausgefüllt, wie ihn ein Chat senden würde, der nur diesen Eintrag trägt: **Aussehen** mit dem Outfit danach oder nur die Verwandlung, als Bild-Tags, wenn die Karte sie verwendet, samt negativen Tags. Der Avatar und der [Charakterbogen](sprites.md#character-sheet) der Karte werden als Referenz für die Ähnlichkeit angeboten. Klick auf **Add to pictures** (zu den Bildern hinzufügen), um das Ergebnis zu den Bildern des Eintrags hinzuzufügen. Dort kannst du eine Bildunterschrift ergänzen oder **Avatar while worn** (Avatar beim Tragen) ankreuzen.
 
 ## Ein Bild beim Tragen als Avatar verwenden
 
@@ -123,7 +123,7 @@ Dieser Abschnitt erklärt, wie die einzelnen Teile von Marinara einen getragenen
 
 In einem Chat, in dem etwas getragen wird, endet der Prompt nach dem Chatverlauf mit einem kurzen Hinweis `<current_wardrobe>`. Er nennt für die Charaktere und die Persona jede getragene Verwandlung und jedes Outfit in einer kurzen Zeile mit der Kurzbeschreibung oder, falls keine vorhanden ist, dem Anfang der Prosa (etwa `Raven has taken the "Possessed" form: white hair, red glowing eyes, horns, dark aura.`). Er erklärt, dass eine Gestalt das Aussehen des Charakters ändert und ein Outfit die darin beschriebene Kleidung ersetzt. Die vollständige Beschreibung bleibt im Aussehen. Als Nächstes folgen die durch Schlüsselwort-Tags erwähnten Einträge. Ein Chat, in dem nichts getragen wird und kein Schlüsselwort passt, erhält den Hinweis nicht.
 
-Um den Hinweis in Roleplay an eine andere Stelle zu setzen, füge deinem [Preset](../prompts/presets.md) einen Marker **Current Wardrobe** (aktuelle Garderobe) hinzu und zieh ihn dorthin. Blende den Marker aus, um den Hinweis wegzulassen. Presets können das Outfit mit `{{outfit}}` und `{{personaOutfit}}` auch einzeln platzieren. Sie sind leer, wenn nichts getragen wird. Das Aussehen enthält das Outfit bereits, daher brauchen die meisten Presets beide nicht.
+Um den Hinweis in Roleplay an eine andere Stelle zu setzen, füge deinem [Preset](../prompts/presets.md) einen Marker **Current wardrobe** (aktuelle Garderobe) hinzu und zieh ihn dorthin. Blende den Marker aus, um den Hinweis wegzulassen. Presets können das Outfit mit `{{outfit}}` und `{{personaOutfit}}` auch einzeln platzieren. Sie sind leer, wenn nichts getragen wird. Das Aussehen enthält das Outfit bereits, daher brauchen die meisten Presets beide nicht.
 
 ### Bild-Prompts
 
@@ -152,7 +152,7 @@ Bei eingeschaltetem **Avatar-Referenzen senden** senden Illustrator, Selfies und
 
 - Für Illustrator richten sie sich nach **Referenzbilder senden an**, damit auch sein Prompt-Schreiber sie sehen kann. Siehe [Illustrator](../media/illustrator-agent.md). Selfies senden sie immer wie den Avatar an das Bildmodell.
 - Das eigene Bild jedes Charakters wird zuerst gesendet. Outfit-Bilder nutzen die verbleibenden Referenzplätze.
-- Ein Bilddienst, der das Bild aus seiner ersten Referenz erstellt, etwa Stability AI, bekommt nur das erste Referenzbild einer Verwandlung.
+- Ein Bilddienst, der das Bild aus seiner ersten Referenz erstellt, etwa Arli AI, bekommt nur das erste Referenzbild einer Verwandlung.
 - Ein Clip, dessen erstes Bild der Avatar ist, sendet keine Garderobenbilder: Er beginnt mit dem Avatar oder, falls keiner vorhanden ist, mit einem Sprite.
 - Beim Neugenerieren eines Bildes werden dieselben Bilder erneut gesendet, sofern die dabei verwendete Verbindung sie annimmt. Eine Verbindung, die mit ihrer ersten Referenz beginnt, erhält nur die Verwandlungsbilder.
 - Exportierte Karten enthalten die Bilder.

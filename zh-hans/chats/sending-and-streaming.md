@@ -15,7 +15,7 @@
 
 ### Send on Enter
 
-它在 **Settings → General → Input & Editing**(设置 → 常规 → 输入与编辑) 里。每种聊天模式各有一个开关。设置保存在你修改它的设备上，所以手机和电脑可以不同。
+它在 **Settings → General → Input & editing**(设置 → 常规 → 输入与编辑) 里。每种聊天模式各有一个开关。设置保存在你修改它的设备上，所以手机和电脑可以不同。
 
 | 聊天模式 | 默认 | 关闭时 |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ Marinara 接受图片、PDF 文件和纯文本文件（`.txt`、`.md`、`.markdo
 
 想生成一张图片再发出去，见[生成图片](#generate-a-picture)。
 
-只有支持视觉能力的模型才能看到图片。如果模型只能处理文本，就在 **Chat Settings → Advanced Parameters**(聊天设置 → 高级参数) 里开启 **Image captioning**(图像描述)。它默认关闭。开启后，Marinara 会用你选的模型把每张图片描述成文字，再用这段描述代替图片发出去。
+只有支持视觉能力的模型才能看到图片。如果模型只能处理文本，就在 **Chat settings → Advanced parameters**(聊天设置 → 高级参数) 里开启 **Image captioning**(图像描述)。它默认关闭。开启后，Marinara 会用你选的模型把每张图片描述成文字，再用这段描述代替图片发出去。
 
 <a id="generate-a-picture"></a>
 
@@ -47,9 +47,9 @@ Marinara 接受图片、PDF 文件和纯文本文件（`.txt`、`.md`、`.markdo
 
 1. 在 **What it shows**(画面内容) 中描述图片。描述会原样发给图像模型，同时带上聊天的风格方案和绘画风格。
 2. 可选：在 **Who's in the picture**(画面中的角色) 下勾选画面中的角色。想画自己的用户角色就勾选 **Me**(我)。这些人的外观会加入描述。
-3. 可选：开启 **Write the prompt for me**(帮我写提示词)。聊天的 Prompt Model 会根据描述和选中人物的外观编写图像提示词，不再原样发送你写的文字。它只读取描述和外观，不读取聊天。该开关的状态会在所有聊天中保留。如果聊天没有 Prompt Model 或模型失败，表单会说明原因，并且不会生成图片。
-4. 选择 **Shape**(形状)：**Square**(方形)、**Wide**(横向) 或 **Tall**(竖向)。各形状分别使用 **Settings → Images & Video → Canvases**(设置 → 图像与视频 → 画布) 里的 **Portraits**、**Backgrounds** 和 **Illustrations** 尺寸，并维持选定的形状。
-5. 选择 **Generate**(生成)。生成可能要花一分钟。在 **Settings → Images & Video → Overall Generations**(设置 → 图像与视频 → 通用生成设置) 里开启 **Review image and video prompts**(发送前显示媒体提示词) 后，会先显示提示词，供你查看和编辑。
+3. 可选：开启 **Write the prompt for me**(帮我写提示词)。聊天的 Prompt model 会根据描述和选中人物的外观编写图像提示词，不再原样发送你写的文字。它只读取描述和外观，不读取聊天。该开关的状态会在所有聊天中保留。如果聊天没有 Prompt model 或模型失败，表单会说明原因，并且不会生成图片。
+4. 选择 **Shape**(形状)：**Square**(方形)、**Wide**(横向) 或 **Tall**(竖向)。各形状分别使用 **Settings → Images & video → Canvases**(设置 → 图像与视频 → 画布) 里的 **Portraits**、**Backgrounds** 和 **Illustrations** 尺寸，并维持选定的形状。
+5. 选择 **Generate**(生成)。生成可能要花一分钟。在 **Settings → Images & video → Overall generations**(设置 → 图像与视频 → 通用生成设置) 里开启 **Review image and video prompts**(发送前显示媒体提示词) 后，会先显示提示词，供你查看和编辑。
 6. 在 **How it's sent**(发送方式) 中选择模型会如何看待这张图。选择 **Sent in the chat**(在聊天中发送)，模型会知道你在聊天中发了这张图。选择 **Reference for the narrator**(给叙述者的参考图)，模型会把它当作你提供的参考图，不会视为故事的一部分。每次打开表单，Conversation 都默认选择 **Sent in the chat**，Roleplay 则默认选择 **Reference for the narrator**。模型通过你填写的描述了解这张图。
 7. 选择 **Attach**。图片会像文件附件一样以小标签显示在输入框上方，并随下一条消息发出。
 
@@ -57,7 +57,7 @@ Marinara 接受图片、PDF 文件和纯文本文件（`.txt`、`.md`、`.markdo
 
 关闭表单时，所有未附加的图片都会删除。切换聊天或刷新页面也会关闭表单并清理图片，以免尝试过的图片堆满聊天图库。已附加的图片会留在图库里。
 
-使用 NovelAI 图像模型时，每个选中且有图片标签的人物都会有各自的角色描述，写入图像提示词。开启 **Write the prompt for me** 时，这些描述也由 Prompt Model 编写。确认提示词的界面会显示这些描述，确认后随提示词一起发送。
+使用 NovelAI 图像模型时，每个选中且有图片标签的人物都会有各自的角色描述，写入图像提示词。开启 **Write the prompt for me** 时，这些描述也由 Prompt model 编写。确认提示词的界面会显示这些描述，确认后随提示词一起发送。
 
 人物头像是否作为参考图发给图像模型，取决于聊天自己的设置：Conversation 用自拍设置，Roleplay 用 Illustrator 设置，Game 则用 Game 自己的设置。打开了 **Use as reference for illustrations**(用作插图参考) 的[角色设定图](../characters/sprites.md#character-sheet)，即使这项设置关闭也会发送。头像或设定图作为参考图发送过时，图片下方会有一行提示。
 
@@ -120,7 +120,7 @@ Roleplay 和 Conversation 分别保留自己的固定设置。它们会随设置
 ![a caption](card://characters/<character-id>/gallery/<filename>.png)
 ```
 
-在 Roleplay 中，聊天的资源浏览器可以帮你插入链接。你也可以把链接粘贴到消息、开场白和示例对话里。
+在 Conversation 和 Roleplay 中，聊天的 **Gallery**(图库) 可以帮你插入链接：在它的搜索框中输入内容，再点击结果里的图片。你也可以把链接粘贴到消息、开场白和示例对话里。
 
 引用角色自己图库里的图片时，使用可移植的 `card://self/gallery/<filename>` 形式。角色经过导出和导入后，它仍能正常工作。图库的 **Copy image reference**(复制图片引用) 按钮会生成这种链接。见[角色图库](../characters/galleries.md#reuse-a-gallery-image-in-messages-and-greetings)。
 
@@ -130,7 +130,7 @@ Roleplay 和 Conversation 分别保留自己的固定设置。它们会随设置
 
 | 设置 | 默认 | 作用 |
 | --- | --- | --- |
-| **Enable streaming**(启用流式输出) | 开启 | 回复一边写一边显示。关闭后，模型写完时整段回复才会出现。 |
+| **Stream responses**(启用流式输出) | 开启 | 回复一边写一边显示。关闭后，模型写完时整段回复才会出现。 |
 | **Streaming speed**(流式速度) | 50 | 1 到 100 的滑块。数值越低，打字机效果越慢。它不会改变模型写作的速度。 |
 | **Trim incomplete sentences from the response**(裁掉回复中不完整的句子) | 关闭 | 保存回复前删掉结尾没写完的那句话。完整的回复和命令式结尾保持原样。 |
 
@@ -138,13 +138,13 @@ Roleplay 和 Conversation 分别保留自己的固定设置。它们会随设置
 
 在第一个字出现之前，你会看到角色名字后面跟着三个跳动的点。在群聊里，每个正在回复的角色名字都会显示。服务器准备提示词期间，会有一行进度提示轮换显示下面这些文案。有些步骤只在聊天用到对应功能时才执行，所以不一定每条都能看到。
 
-- **Preparing context...**(准备上下文)
-- **Building prompt...**(拼装提示词)
-- **Scanning lorebooks...**(扫描世界书)
-- **Recalling memories...**(唤起记忆)
-- **Running agents...**(运行智能体)
-- **Retrieving knowledge...**(检索知识)
-- **Generating...**(生成中)
+- **Preparing context…**(准备上下文)
+- **Building prompt…**(拼装提示词)
+- **Scanning lorebooks…**(扫描世界书)
+- **Recalling memories…**(唤起记忆)
+- **Running agents…**(运行智能体)
+- **Retrieving knowledge…**(检索知识)
+- **Generating…**(生成中)
 
 如果某个角色的状态是忙碌或离开，显示的就不是那三个点，而是等待提示。角色恢复可用后，回复才会开始。
 
@@ -154,7 +154,7 @@ Roleplay 和 Conversation 分别保留自己的固定设置。它们会随设置
 
 有些模型会返回一段隐藏的推理过程，叫作“thinking”。回复带有这段内容时，消息上会出现一个大脑图标（**View model thoughts**(查看模型思考过程)）。点击它就能读到推理内容。
 
-要让它生效，模型必须返回推理内容。有些模型会用纯文本标签把推理包起来。遇到这类模型，就在生成设置里设置 **Thinking Tags**(思考标签)，让 Marinara 能把推理和回复分开。见[生成参数](../prompts/generation-parameters.md)。
+要让它生效，模型必须返回推理内容。有些模型会用纯文本标签把推理包起来。遇到这类模型，就在生成设置里设置 **Thinking tags**(思考标签)，让 Marinara 能把推理和回复分开。见[生成参数](../prompts/generation-parameters.md)。
 
 ## 中断回复
 
@@ -170,11 +170,11 @@ Roleplay 和 Conversation 分别保留自己的固定设置。它们会随设置
 
 ## 生成出错时
 
-回复失败时，屏幕底部会弹出一条通知（一条简短的弹出消息），停留大约 15 秒。通知里的文字可以复制。对于某些错误，Marinara 会把它改写成下一步该怎么做：
+回复失败时，屏幕顶部会弹出一条通知（一条简短的弹出消息），停留大约 15 秒。通知里的文字可以复制。对于某些错误，Marinara 会把它改写成下一步该怎么做：
 
 | 原因 | 通知告诉你的内容 |
 | --- | --- |
-| 模型拒绝了一个它不支持的参数 | 打开 **Chat Settings → Advanced Parameters**，把该参数的 **Send** 关掉。 |
+| 模型拒绝了一个它不支持的参数 | 打开 **Chat settings → Advanced parameters**，把该参数的 **Send** 关掉。 |
 | 模型要求一个已关闭的参数 | 在同一个位置把 **Send** 重新打开。 |
 | 回复返回的内容为空 | 再发一次你的消息。 |
 | 已经有一条回复在生成 | 等它结束，或者用停止按钮中断。 |
@@ -184,7 +184,7 @@ Roleplay 和 Conversation 分别保留自己的固定设置。它们会随设置
 
 ## 网络慢和手机上的选项卡
 
-长回复可能要花一些时间，你随时都可以中断它。在手机上，切到别处后浏览器可能会暂停聊天选项卡。如果当时回复正在流式输出，Marinara 会显示 **Finishing in background...**(正在后台完成)，然后检查服务器上的回复是否已经写完。如果回复还没出现，稍等片刻再刷新聊天。如果回复在你离开期间失败了，错误信息会告诉你原因。
+长回复可能要花一些时间，你随时都可以中断它。在手机上，切到别处后浏览器可能会暂停聊天选项卡。如果当时回复正在流式输出，Marinara 会显示 **Finishing in background…**(正在后台完成)，然后检查服务器上的回复是否已经写完。如果回复还没出现，稍等片刻再刷新聊天。如果回复在你离开期间失败了，错误信息会告诉你原因。
 
 ## 相关指南
 

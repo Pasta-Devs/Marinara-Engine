@@ -15,7 +15,7 @@ La correspondance par mots-clés fonctionne avec n'importe quel modèle, sans au
 ## Créer un lorebook et ajouter une entrée
 
 1. Ouvre le panneau **Lorebooks** depuis la barre supérieure.
-2. Clique sur **New** (nouveau, l'icône plus). La fenêtre **Créer un lorebook** s'ouvre.
+2. Clique sur **Add** (ajouter, l'icône plus). La fenêtre **Créer un lorebook** s'ouvre.
 3. Saisis un nom dans le champ **Name** (nom). Ce champ est obligatoire.
 4. Ajoute une **Description** si tu veux.
 5. Choisis une catégorie dans le menu **Category** (catégorie). La valeur par défaut est **Other**. Si tu comptes lier ce lorebook à un personnage, choisis **Character**, car le sélecteur du personnage n'affiche que cette catégorie.
@@ -23,14 +23,14 @@ La correspondance par mots-clés fonctionne avec n'importe quel modèle, sans au
 7. Clique sur **Créer un lorebook**. Le nouveau lorebook apparaît dans la liste.
 8. Clique sur la ligne du lorebook. L'éditeur pleine page s'ouvre.
 9. Clique sur l'onglet **Entries** (entrées).
-10. Clique sur **Add Entry** (ajouter une entrée). Une nouvelle ligne d'entrée vide apparaît.
+10. Clique sur **Add entry** (ajouter une entrée). Une nouvelle ligne d'entrée vide apparaît.
 11. Saisis un nom dans la ligne, par exemple `Eldoria`, puis clique sur la ligne pour l'ouvrir.
-12. Dans **Primary Keys** (clés principales), tape `Eldoria` et appuie sur <kbd>Enter</kbd>.
+12. Dans **Primary keys** (clés principales), tape `Eldoria` et appuie sur <kbd>Enter</kbd>.
 13. Dans **Content** (contenu), écris le texte destiné à l'IA.
 
 L'entrée s'enregistre toute seule un instant après que tu as cessé de taper, et **Saved automatically** s'affiche. Désormais, l'entrée rejoint le prompt chaque fois que son mot-clé correspond. Pour les mots-clés, la position et le déclenchement, voir [Les entrées de lorebook : mots-clés, position et déclenchement](entries.md).
 
-Si ça n'a pas marché : vérifie que le lorebook est actif dans le chat (voir plus bas), que son interrupteur **Enabled** (activé) est allumé, et que le mot-clé apparaît dans les derniers messages. Marinara n'examine que le nombre de messages indiqué par le réglage **Scan Depth** (profondeur d'analyse).
+Si ça n'a pas marché : vérifie que le lorebook est actif dans le chat (voir plus bas), que son interrupteur **Enabled** (activé) est allumé, et que le mot-clé apparaît dans les derniers messages. Marinara n'examine que le nombre de messages indiqué par le réglage **Scan depth** (profondeur d'analyse).
 
 ## Rendre un lorebook actif dans un chat
 
@@ -40,7 +40,7 @@ L'IA ne reçoit les entrées d'un lorebook que si celui-ci est actif dans le cha
 | --- | --- | --- |
 | Global | L'interrupteur **Global** de l'onglet **Overview** (vue d'ensemble) du lorebook | Tous les chats |
 | Lié | L'onglet **Overview** du lorebook, ou l'éditeur de personnage ou de persona (le personnage que tu incarnes) | Les chats avec ce personnage ou ce persona |
-| Ajouté à un seul chat | **Chat Settings → Lorebooks** (réglages du chat → Lorebooks) | Ce chat uniquement |
+| Ajouté à un seul chat | **Chat settings → Lorebooks** (réglages du chat → Lorebooks), ou le bouton de chat d'une ligne du panneau **Lorebooks** | Ce chat uniquement |
 
 Un lorebook ne peut pas être à la fois global et lié. Activer **Global** efface ses liens vers des personnages et des personas au moment de l'enregistrement.
 
@@ -54,10 +54,10 @@ Ouvre un lorebook et clique sur **Overview** pour régler le comportement du lor
 
 | Réglage | Rôle | Par défaut |
 | --- | --- | --- |
-| **Scan Depth** | Le nombre de messages récents que Marinara examine à la recherche de mots-clés. 0 analyse tout le chat. | 2 |
-| **Token Budget** | Le nombre maximal de tokens que ce lorebook peut ajouter à une réponse. 0 signifie aucune limite. | 2048 |
-| **Entry Limit** | Le nombre maximal d'entrées que ce lorebook peut ajouter à une réponse. Plage de 1 à 1000. | 100 |
-| **Max Depth** | Le nombre de passes supplémentaires pour la récursivité. Affiché seulement quand **Recursive** (récursif) est activé. Plage de 1 à 10. | 3 |
+| **Scan depth** | Le nombre de messages récents que Marinara examine à la recherche de mots-clés. 0 analyse tout le chat. | 2 |
+| **Token budget** | Le nombre maximal de tokens que ce lorebook peut ajouter à une réponse. 0 signifie aucune limite. | 2048 |
+| **Entry limit** | Le nombre maximal d'entrées que ce lorebook peut ajouter à une réponse. Plage de 1 à 1000. | 100 |
+| **Max depth** | Le nombre de passes supplémentaires pour la récursivité. Affiché seulement quand **Recursive** (récursif) est activé. Plage de 1 à 10. | 3 |
 
 Les tokens sont de petits morceaux de texte que les modèles comptent ; en anglais, un token vaut environ trois quarts de mot. Pour le rôle de chaque limite et le sens de la récursivité, voir [Budgets de tokens et récursivité des lorebooks](token-budgets.md).
 
@@ -72,7 +72,7 @@ Le panneau **Semantic search (embeddings)** (recherche sémantique), sous les in
 
 ## Ajouter une image à un lorebook
 
-L'image s'affiche dans le panneau **Lorebooks**, dans la bibliothèque de lorebooks et dans les sélecteurs de lorebooks.
+L'image s'affiche dans le panneau **Lorebooks** et dans les sélecteurs de lorebooks.
 
 1. Ouvre le lorebook et reste sur l'onglet **Overview** (vue d'ensemble). **Image** est la première section.
 2. Clique sur **Upload image** (téléverser une image) et choisis un fichier, ou clique sur **Generate with AI** (générer avec l'IA) pour créer une couverture avec ta connexion de génération d'images. **Generate with AI** est grisé tant que tu n'as pas configuré de connexion.
@@ -81,31 +81,29 @@ L'image s'affiche dans le panneau **Lorebooks**, dans la bibliothèque de lorebo
 
 Une nouvelle image s'affiche sans recadrage. Pour la retirer, clique sur **Remove** (retirer).
 
-<a id="the-lorebook-library"></a>
-
-## La bibliothèque de lorebooks
-
-La bibliothèque de lorebooks affiche en pleine page tes lorebooks avec leurs images, leurs descriptions et leur nombre d'entrées. Ouvre-la avec **Open Library** (ouvrir la bibliothèque) en haut du panneau **Lorebooks**.
-
-Clique sur un lorebook pour l'agrandir. **Edit Lorebook** (modifier le lorebook) ouvre l'éditeur, et la flèche de retour te ramène à la bibliothèque. **Active** (actif) active ou désactive le lorebook pour tous les chats, comme son interrupteur **Enabled**.
-
 ## Le panneau Lorebooks
 
-En haut du panneau, **Download** (télécharger) ouvre le Card Browser sur les lorebooks à télécharger (voir [Importer et exporter des lorebooks](import-export.md#download-a-lorebook-from-chub)), et **Open Library** ouvre la [bibliothèque de lorebooks](#the-lorebook-library).
+En haut du panneau, **Download** (télécharger) ouvre le Card browser sur les lorebooks à télécharger (voir [Importer et exporter des lorebooks](import-export.md#download-a-lorebook-from-chub)).
 
-En dessous, trois boutons à icône affichent leur nom quand tu passes le pointeur dessus.
+En dessous se trouvent deux boutons.
 
-- **New** ouvre la fenêtre **Créer un lorebook**.
-- **Import** (importer) ouvre la fenêtre **Importer un lorebook**. Voir [Importer et exporter des lorebooks](import-export.md).
-- **Select** active la sélection multiple pour **Activer**, **Désactiver**, exporter ou supprimer plusieurs lorebooks à la fois.
+- **Add** ouvre la fenêtre **Créer un lorebook**.
+- **Import / Export** (importer / exporter) importe des fichiers de lorebook ou exporte des lorebooks. Voir [Importer et exporter des lorebooks](import-export.md).
+- **More actions** (plus d'actions, les trois points) contient **Select lorebooks** (sélectionner des lorebooks), qui active la sélection multiple pour **Activer**, **Désactiver**, déplacer (**Move**), exporter (**Export**) ou supprimer (**Delete**) plusieurs lorebooks à la fois.
 
 Sous les boutons :
 
 - **Search lorebooks** (chercher des lorebooks) filtre par nom, description, nom du personnage ou du persona lié, et tags.
 - **Sort order** (ordre de tri) propose **Manual order** (ordre manuel), **A-Z**, **Z-A**, **Newest**, **Oldest** , **Most tokens** (le plus de tokens) et **Fewest tokens** (le moins de tokens). Le tri par taille utilise la taille estimée de toutes les entrées d'un lorebook, y compris celles qui sont désactivées. Chaque ligne affiche cette estimation. Avec **Manual order**, fais glisser les lorebooks à leur place, ou utilise <kbd>Alt</kbd>+<kbd>Up</kbd> et <kbd>Alt</kbd>+<kbd>Down</kbd>.
-- **New Folder** (nouveau dossier) crée un dossier de bibliothèque. Fais glisser un lorebook dessus. Sur téléphone, maintiens le lorebook appuyé, puis fais-le glisser. Ces dossiers n'ont rien à voir avec les dossiers d'entrées à l'intérieur d'un lorebook. Un dossier peut contenir d'autres dossiers : voir [Sous-dossiers](../characters/library-organization.md#folders-inside-folders).
+- **New folder** (nouveau dossier) crée un dossier de bibliothèque. Fais glisser un lorebook dessus. Sur téléphone, maintiens le lorebook appuyé, puis fais-le glisser. Ces dossiers n'ont rien à voir avec les dossiers d'entrées à l'intérieur d'un lorebook. Un dossier peut contenir d'autres dossiers : voir [Sous-dossiers](../characters/library-organization.md#folders-inside-folders).
 
-Chaque ligne comporte les boutons **Copy** (copier, duplique le lorebook) et **Delete** (supprimer). Ils apparaissent quand tu passes le pointeur sur la ligne, et restent toujours visibles sur mobile. Un lorebook désactivé affiche un badge **OFF**. Clique sur l'image pour la téléverser ou la remplacer.
+Chaque ligne comporte un bouton qui ajoute le lorebook au chat ouvert, **Copy** (copier, duplique le lorebook) et **Delete** (supprimer). Ils apparaissent quand tu passes le pointeur sur la ligne, et restent toujours visibles sur mobile. Un lorebook désactivé affiche un badge **OFF**. Clique sur l'image pour la téléverser ou la remplacer.
+
+### Vue en grille
+
+Les boutons **List view** (vue en liste) et **Grid view** (vue en grille) se trouvent au bout du titre **Lorebooks**, au-dessus de la liste. La grille montre une image par lorebook, avec plus de colonnes quand le panneau s'élargit.
+
+Clique sur une image pour voir le lorebook en plus grand. **Edit lorebook** (modifier le lorebook) ouvre l'éditeur. **Active** (actif) active ou désactive le lorebook pour tous les chats, comme son interrupteur **Enabled**.
 
 ### Faire flotter le panneau Lorebooks (ordinateur)
 
@@ -119,15 +117,15 @@ Une catégorie est une étiquette pour ta bibliothèque. Elle ne change pas le m
 
 Un ensemble de lorebooks est un groupe nommé de lorebooks que tu utilises en même temps, par exemple les lorebooks d'un même univers. Tu choisis tout le groupe d'un coup au lieu de choisir chaque lorebook. Un ensemble pointe vers tes lorebooks et ne les copie pas.
 
-1. Dans le panneau **Lorebooks**, clique sur **New set** (nouvel ensemble). Le nouvel ensemble s'ouvre sous **Lorebook Sets** (ensembles de lorebooks).
+1. Dans le panneau **Lorebooks**, clique sur **New set** (nouvel ensemble). Le nouvel ensemble s'ouvre sous **Lorebook sets** (ensembles de lorebooks).
 2. Saisis un nom dans **Set name** (nom de l'ensemble).
 3. Clique sur **Choose lorebooks** (choisir des lorebooks) et coche les lorebooks de l'ensemble. Chaque modification s'enregistre toute seule.
 
-Pour modifier un ensemble plus tard, clique dessus sous **Lorebook Sets**. Son bouton **Delete set** (supprimer l'ensemble) supprime l'ensemble, et ses lorebooks restent dans ta bibliothèque. Un lorebook que tu supprimes est retiré de tous les ensembles.
+Pour modifier un ensemble plus tard, clique dessus sous **Lorebook sets**. Son bouton **Delete set** (supprimer l'ensemble) supprime l'ensemble, et ses lorebooks restent dans ta bibliothèque. Un lorebook que tu supprimes est retiré de tous les ensembles.
 
 Choisis un ensemble dans **Use a saved set** (utiliser un ensemble enregistré), au-dessus de **Choose lorebooks**. Le champ apparaît dès que tu as un ensemble, aux endroits suivants :
 
-- L'étape **Attach Lorebooks** (attacher des lorebooks) d'un nouveau chat Roleplay.
+- L'étape **Attach lorebooks** (attacher des lorebooks) d'un nouveau chat Roleplay.
 - Les lorebooks fixes qui servent de source à un agent, comme ceux de Knowledge Router. Voir [Sources de connaissances : les agents Knowledge Retrieval et Knowledge Router](../agents/knowledge-sources.md#choose-the-sources).
 
 Choisir un ensemble remplace les lorebooks choisis à cet endroit. Tu peux ensuite ajouter ou retirer des lorebooks pour ce chat ou cet agent, et l'ensemble enregistré ne change pas.

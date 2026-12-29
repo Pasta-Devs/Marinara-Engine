@@ -1,6 +1,6 @@
-# Game Mode: combate
+# Game mode: combate
 
-O combate no Game Mode tem três tipos: batalhas **Turn-Based** (por turnos), com menus, batalhas **Tactical** (táticas), em grade, e batalhas **Narrated** (narradas), que o Game Master narra na história, sem tela de batalha. Em uma batalha Turn-Based ou Tactical, o Game Master (GM, a IA que conduz o jogo) monta a luta e narra o resultado, mas Marinara resolve cada ação com uma matemática de dados fixa, então a IA nunca decide quem acerta.
+O combate no Game mode tem três tipos: batalhas **Turn-based** (por turnos), com menus, batalhas **Tactical** (táticas), em grade, e batalhas **Narrated** (narradas), que o Game Master narra na história, sem tela de batalha. Em uma batalha Turn-based ou Tactical, o Game Master (GM, a IA que conduz o jogo) monta a luta e narra o resultado, mas Marinara resolve cada ação com uma matemática de dados fixa, então a IA nunca decide quem acerta.
 
 <a id="which-combat-is-this"></a>
 
@@ -11,20 +11,20 @@ Marinara tem três tipos de combate, cada um com seu próprio guia:
 | Onde você luta | Quem decide o resultado | Guia |
 | --- | --- | --- |
 | Um chat de Roleplay com o agente **Combat** | A tela de batalha do agente | [Encontros de combate (Roleplay)](../roleplay/combat-encounters.md) |
-| Uma partida de Game Mode com as regras do próprio Marinara (MRPG ou Legacy) | A matemática de dados do Marinara | Esta página |
-| Uma partida de Game Mode com um conjunto de regras que resolve as próprias lutas, como 5e (SRD 5.1) | As regras do conjunto | [Lutas com um conjunto de regras](fighting-on-a-ruleset.md) |
+| Uma partida de Game mode com as regras do próprio Marinara (MRPG ou Legacy) | A matemática de dados do Marinara | Esta página |
+| Uma partida de Game mode com um conjunto de regras que resolve as próprias lutas, como 5e (SRD 5.1) | As regras do conjunto | [Lutas com um conjunto de regras](fighting-on-a-ruleset.md) |
 
 Um conjunto de regras que usa a própria ficha nas batalhas do Marinara mantém o combate desta página. Veja [O que acontece nas batalhas](rulesets.md#what-happens-in-battles).
 
 ## Escolher um sistema de batalha
 
-Você escolhe entre Turn-Based, Tactical e Narrated em **Combat Preference** (preferência de combate), na etapa **World** (mundo) do assistente de configuração. Para mudar depois, abra **Chat Settings** (configurações do chat), expanda **Combat Style** (estilo de combate) e escolha um **Battle system**. Um conjunto de regras que conduz as próprias lutas pode limitar as opções. Em uma batalha Narrated, o GM decide tudo. Veja [Batalhas Narrated](#narrated-battles).
+Você escolhe entre Turn-based, Tactical e Narrated em **Combat preference** (preferência de combate), na etapa **World** (mundo) do assistente de configuração. Para mudar depois, abra **Chat settings** (configurações do chat), expanda **Combat style** (estilo de combate) e escolha um **Battle system**. Um conjunto de regras que conduz as próprias lutas pode limitar as opções. Em uma batalha Narrated, o GM decide tudo. Veja [Batalhas Narrated](#narrated-battles).
 
 ## Começar um encontro
 
-Você não começa o combate. O GM inicia uma luta quando a história pede, por exemplo quando você provoca um inimigo ou cai numa emboscada. Em uma partida Turn-Based ou Tactical, uma tela de batalha completa então se abre por cima da narração, montada a partir do que está acontecendo na história: a sua equipe, os inimigos, os atributos deles e eventuais regras especiais.
+Você não começa o combate. O GM inicia uma luta quando a história pede, por exemplo quando você provoca um inimigo ou cai numa emboscada. Em uma partida Turn-based ou Tactical, uma tela de batalha completa então se abre por cima da narração, montada a partir do que está acontecendo na história: a sua equipe, os inimigos, os atributos deles e eventuais regras especiais.
 
-A tela mostra a sua equipe de um lado e os inimigos do outro. Cada combatente tem uma barra de vida (HP, pontos de vida) e, se usar habilidades, uma barra de magia (MP, pontos de magia). O topo mostra **Next:** (próximo) e o nome de quem age em seguida, e **Round** (rodada) com o número da rodada.
+A tela mostra a sua equipe de um lado e os inimigos do outro. Cada combatente tem uma barra de vida (HP, pontos de vida) e, se usar habilidades, uma barra de magia (MP, pontos de magia). A tela também mostra quem age em seguida e o número da rodada (**Round**).
 
 O modo como uma luta é decidida depende do sistema de personagens da partida. Toda partida nova usa classes **MRPG**: cada combatente luta com os status, as habilidades e o equipamento da própria classe (veja [Batalhas numa partida MRPG](#battles-in-an-mrpg-game)). Uma partida **Legacy**, criada antes das classes MRPG, usa as regras antigas de Ataque e Defesa de [Referência: partidas Legacy](#reference-legacy-games). As telas e os botões abaixo são os mesmos nos dois casos.
 
@@ -32,9 +32,9 @@ O modo como uma luta é decidida depende do sistema de personagens da partida. T
 
 Para interromper enquanto o GM escreve, veja [Interromper o GM](getting-started.md#interrupt-the-gm).
 
-## Jogar uma batalha Turn-Based
+## Jogar uma batalha Turn-based
 
-Uma batalha Turn-Based não tem tabuleiro. Todos os integrantes da equipe participam. Você escolhe a ação de um personagem, o primeiro integrante vivo da equipe. Os outros companheiros agem por conta própria.
+Uma batalha Turn-based não tem tabuleiro. Todos os integrantes da equipe participam. Você escolhe a ação de um personagem, o primeiro integrante vivo da equipe. Os outros companheiros agem por conta própria, a menos que você tenha desativado **Companions fight on their own** (companheiros lutam por conta própria) ao configurar o jogo ou os tenha colocado em **Player** (jogador) em **Party control and combat styles** (controle do grupo e estilos de combate).
 
 No seu turno, escolha uma ação:
 
@@ -42,18 +42,18 @@ No seu turno, escolha uma ação:
 | --- | --- |
 | **Attack** (atacar) | Golpeia um inimigo com um ataque básico. |
 | **Skills** (habilidades) | Usa uma habilidade especial. Habilidades podem custar MP. Algumas curam um aliado, outras atingem um inimigo e outras aplicam um efeito positivo ou negativo (buff ou debuff). |
-| **Special** (ação livre) | Digite uma ação livre com as suas próprias palavras e depois pressione **Ask GM** (perguntar ao GM), por exemplo "Eu chuto areia na lente rachada do Ruin Guard." O GM decide o que acontece. |
+| **Special** (ação livre) | Só em jogos criados antes da versão 2.5.0. Digite uma ação livre com as suas próprias palavras e depois pressione **Ask GM** (perguntar ao GM), por exemplo "Eu chuto areia na lente rachada do Ruin Guard." O GM decide o que acontece. |
 | **Defend** (defender) | Aumenta a sua Defesa até o fim da rodada, então você sofre menos dano. |
-| **Items** (itens) | Usa um item da sua bolsa. **Full inventory** (inventário completo) abre a lista completa dos seus itens. |
+| **Items** (itens) | Usa um item da sua bolsa. |
 | **Flee** (fugir) | Sai da luta na hora. Sempre funciona e encerra o combate imediatamente. |
 
-Depois da escolha, a rodada acontece. Os resultados aparecem como números de dano flutuantes, mudanças nas barras de vida e linhas em **Combat Log** (registro de combate). Uma faixa **Victory!** aparece quando você vence, e uma faixa **Defeat...** se a sua equipe cair.
+Depois da escolha, a rodada acontece. Os resultados aparecem como números de dano flutuantes, mudanças nas barras de vida e linhas em **Combat log** (registro de combate). Uma faixa **Victory!** aparece quando você vence, e uma faixa **Defeat...** se a sua equipe cair.
 
-Em uma partida com um conjunto de regras, **Items** faz o que o conjunto de regras diz para os itens do próprio conjunto: quanto eles curam ou ferem e quais condições acrescentam. Você pode usar um item com cargas enquanto ele tiver usos. Se um item exigir um teste, Marinara rola o teste primeiro e, se o teste falhar, o item é gasto sem efeito. Itens para os quais o conjunto de regras não dá uso não são oferecidos. Os outros itens fazem o que o GM avaliou quando a luta começou, a menos que o conjunto de regras desative os itens próprios do Game Mode.
+Em uma partida com um conjunto de regras, **Items** faz o que o conjunto de regras diz para os itens do próprio conjunto: quanto eles curam ou ferem e quais condições acrescentam. Você pode usar um item com cargas enquanto ele tiver usos. Se um item exigir um teste, Marinara rola o teste primeiro e, se o teste falhar, o item é gasto sem efeito. Itens para os quais o conjunto de regras não dá uso não são oferecidos. Os outros itens fazem o que o GM avaliou quando a luta começou, a menos que o conjunto de regras desative os itens próprios do Game mode.
 
 ## Narração de batalha
 
-Em uma batalha Turn-Based, **Registro de combate** descreve cada ataque como uma frase curta em prosa, como "Os chifres de Xerneas brilham em prata antes de uma rajada de energia atingir o flanco de Houndoom". O dano, a cura e o acerto ou erro sempre vêm do jogo e aparecem em negrito após a frase. O modelo só descreve como o ataque se parece.
+Em uma batalha Turn-based, **Registro de combate** descreve cada ataque como uma frase curta em prosa, como "Os chifres de Xerneas brilham em prata antes de uma rajada de energia atingir o flanco de Houndoom". O dano, a cura e o acerto ou erro sempre vêm do jogo e aparecem em negrito após a frase. O modelo só descreve como o ataque se parece.
 
 A linha simples aparece primeiro e é substituída pela descrição logo depois. Marinara pede a rodada inteira em uma solicitação, não uma por ataque. As frases vêm da primeira fonte disponível:
 
@@ -71,19 +71,19 @@ Para mudar quantos ataques são narrados, abra **Configurações do chat**, expa
 | **Momentos-chave: críticos, nocautes, reações** | Só pede ao modelo acertos críticos, nocautes, reações elementais e ataques superefetivos. Os demais usam as frases da Marinara. |
 | **Desativado: registro de combate simples** | Mostra o registro de batalha simples. |
 
-Batalhas Tactical não usam narração de batalha.
+Batalhas Tactical nas regras próprias do Marinara não usam narração de batalha. Lutas em um conjunto de regras usam, com ou sem campo de batalha.
 
 ## Jogar uma batalha Tactical
 
 O combate Tactical coloca a sua equipe e os inimigos em um campo de batalha em grade. Cada quadrado é uma casa, como **Plains** (planície) ou **Forest** (floresta).
 
-1. Quando for o seu turno (o tabuleiro mostra **Player Phase**, ou o nome de uma unidade seguido de "'s turn"), clique em uma das suas unidades na grade. O alcance de movimento dela aparece no tabuleiro.
-2. Clique em uma casa de destino e depois em **Confirm Move** (confirmar movimento). Clique em **Reset Move** (refazer movimento) para escolher de novo.
-3. Depois de mover, o tabuleiro diz "Already moved — choose an action." Escolha **Attack**, **Defend** ou **Item**. **Flee** também fica aqui.
-4. Em **Attack**, o tabuleiro diz **Select an enemy** (selecione um inimigo). Clique em um. A previsão de ataque mostra o resultado esperado. Clique em **Confirm** (confirmar) para efetivar. **← Back** (voltar) volta um passo.
-5. Clique em **End Turn** (encerrar turno) quando terminar. Na ordem de turnos em que a equipe age primeiro, a **Enemy Phase** (fase inimiga) acontece em seguida.
+1. Quando for o seu turno (o tabuleiro mostra **Player phase**, ou o nome de uma unidade seguido de "'s turn"), clique na sua unidade na grade. O alcance de movimento dela aparece no tabuleiro. Na ordem de turnos em que a equipe age primeiro, escolha antes quem age abaixo do tabuleiro, por exemplo **Begin Mira’s turn** (começar o turno de Mira).
+2. Clique em uma casa de destino e depois em **Confirm move** (confirmar movimento). Clique em **Reset move** (refazer movimento) para escolher de novo.
+3. Depois de mover, o tabuleiro diz "Already moved — choose an action." Escolha **Attack**, **Skills**, **Item**, **Defend** ou **Wait** (esperar). **Attack** só aparece com um alvo ao alcance. **Flee** fica no topo, ao lado de **End turn**, e pede a sua confirmação.
+4. Em **Attack**, o tabuleiro diz **Select a target** (selecione um alvo). Clique em um inimigo. A previsão de ataque mostra o resultado esperado. Nela, clique em **Attack** (ataque) para efetivar. **← Back** (voltar) volta um passo.
+5. Clique em **End turn** (encerrar turno) quando terminar. Na ordem de turnos em que a equipe age primeiro, a **Enemy phase** (fase inimiga) acontece em seguida.
 
-Se o tabuleiro mostrar **Resolving…**, espere um momento. **Restart** (reiniciar) recomeça a batalha do início no mesmo campo de batalha, depois que você confirmar.
+Se o tabuleiro mostrar **Resolving…**, espere um momento. Em jogos criados antes da versão 2.5.0, **Restart** (reiniciar) recomeça a batalha do início no mesmo campo de batalha, depois que você confirmar.
 
 Quem age e quando depende de **Turn order** (ordem dos turnos). Veja [Ordem dos turnos](#turn-order). Os tabuleiros e as regras de terreno estão em [Batalhas táticas e terreno](#tactical-battles-and-terrain).
 
@@ -93,8 +93,8 @@ Quem age e quando depende de **Turn order** (ordem dos turnos). Veja [Ordem dos 
 
 Escolha **Narrated** (narrado) para passar por uma luta escrevendo, em vez de jogá-la em uma tela de batalha. O GM começa e termina a luta na história. Você continua escrevendo na mesma caixa de texto: diga o que o seu personagem faz, e o GM narra o que acontece e decide o resultado. Se a sua partida tem música, a música de batalha toca durante a luta.
 
-- **Em uma partida nova**, escolha **Narrated** em **Combat Preference**, na etapa **World** do assistente.
-- **Em uma partida que você já joga**, abra **Chat Settings**, expanda **Combat Style** e defina **Battle system** como **Narrated: no battle screen, the Game Master narrates fights** (sem tela de batalha, o Game Master narra as lutas). A mudança vale a partir da próxima batalha.
+- **Em uma partida nova**, escolha **Narrated** em **Combat preference**, na etapa **World** do assistente.
+- **Em uma partida que você já joga**, abra **Chat settings**, expanda **Combat style** e defina **Battle system** como **Narrated: no battle screen, the Game Master narrates fights** (sem tela de batalha, o Game Master narra as lutas). A mudança vale a partir da próxima batalha.
 
 Uma batalha Narrated deixa de fora tudo o que pertence à tela de batalha:
 
@@ -131,7 +131,7 @@ Numa partida com classes MRPG, cada integrante da equipe luta com a classe ativa
 
 ### Fileiras
 
-Uma batalha Turn-Based tem uma fileira da frente e uma de trás em cada lado. Um golpe corpo a corpo causa metade do dano quando o atacante ou o alvo está na fileira de trás, enquanto ataques à distância e magias causam dano integral em qualquer fileira. Quando não resta ninguém na fileira da frente de um lado, a fileira de trás desse lado passa a ser a fileira da frente dele. Cada classe tem uma fileira padrão, e você pode mudar a de um personagem na aba **Status** da ficha dele. As batalhas Tactical não têm fileiras: as posições no tabuleiro decidem quem alcança quem.
+Uma batalha Turn-based tem uma fileira da frente e uma de trás em cada lado. Um golpe corpo a corpo causa metade do dano quando o atacante ou o alvo está na fileira de trás, enquanto ataques à distância e magias causam dano integral em qualquer fileira. Quando não resta ninguém na fileira da frente de um lado, a fileira de trás desse lado passa a ser a fileira da frente dele. Cada classe tem uma fileira padrão, e você pode mudar a de um personagem na aba **Status** da ficha dele. As batalhas Tactical não têm fileiras: as posições no tabuleiro decidem quem alcança quem.
 
 ### Provocações, rendição e doma
 
@@ -147,23 +147,23 @@ Numa partida MRPG, **Difficulty** (dificuldade) determina quantos inimigos há e
 
 ## Mecânicas de chefe e loot
 
-Inimigos fortes podem ter mecânicas de chefe, regras especiais que o GM escreve para aquela luta. Uma mecânica é acionada em um intervalo definido, como a cada tantas rodadas, ou quando a vida do chefe cai abaixo de um valor definido. Uma mecânica pode atingir a equipe inteira, fortalecer o chefe ou aplicar um efeito de status. Quando uma é acionada, **Combat Log** mostra isso para você poder reagir.
+Inimigos fortes podem ter mecânicas de chefe, regras especiais que o GM escreve para aquela luta. Uma mecânica é acionada em um intervalo definido, como a cada tantas rodadas, ou quando a vida do chefe cai abaixo de um valor definido. Uma mecânica pode atingir a equipe inteira, fortalecer o chefe ou aplicar um efeito de status. Quando uma é acionada, **Combat log** mostra isso para você poder reagir.
 
 Numa partida MRPG, todo chefe também muda uma única vez durante a luta. Quando seu HP cai abaixo da metade, ele remove os próprios efeitos de status negativos e muda a forma de lutar. Um chefe rápido fica mais rápido, mas tem menos defesa, e um chefe de armadura larga a armadura para ganhar velocidade. Um chefe que usa ataques à distância ou magias gasta um turno preparando um ataque contra a equipe inteira, para que você possa se defender ou derrotar o chefe antes. Um curandeiro ergue um escudo.
 
 Quando você vence, os inimigos deixam loot (itens caídos), e o loot vai direto para as bolsas da equipe. Os itens têm uma raridade, de common a uncommon, rare, epic e legendary. A dificuldade mais alta puxa os itens para as raridades maiores e entrega um pouco mais deles. Uma notificação diz o que caiu, e o GM fica sabendo que os itens já estão nas suas bolsas.
 
-Os itens que caem dependem da sua partida. Em uma partida cujo conjunto de regras tem tabelas de loot próprias, os inimigos deixam os itens do conjunto de regras, e um conjunto de regras que desativa os itens próprios do Game Mode deixa só os dele.
+Os itens que caem dependem da sua partida. Em uma partida cujo conjunto de regras tem tabelas de loot próprias, os inimigos deixam os itens do conjunto de regras, e um conjunto de regras que desativa os itens próprios do Game mode deixa só os dele.
 
-## Quick-Time Events
+## Quick-time events
 
-O GM pode acionar um Quick-Time Event (QTE) em momentos rápidos, como desviar de um golpe ou perseguir alguém. Um painel aparece sobre a tela com uma barra de contagem regressiva que encolhe, o aviso **React quickly!** (reaja rápido!) e um botão numerado para cada opção. Clique na ação que você quer antes de o tempo acabar para ganhar um bônus. Quanto mais rápida a reação, maior o bônus. Se o tempo acabar, você leva uma penalidade. Um QTE não usa dados.
+O GM pode acionar um Quick-time event (QTE) em momentos rápidos, como desviar de um golpe ou perseguir alguém. Um painel aparece sobre a tela com uma barra de contagem regressiva que encolhe, o aviso **React quickly!** (reaja rápido!) e um botão numerado para cada opção. Clique na ação que você quer antes de o tempo acabar para ganhar um bônus. Quanto mais rápida a reação, maior o bônus. Se o tempo acabar, você leva uma penalidade. Um QTE não usa dados.
 
-Para jogar com leitor de tela ou sem limite de tempo, desligue os QTEs: desative **Quick Time Events** na etapa **Features** (recursos) do assistente.
+Para jogar com leitor de tela ou sem limite de tempo, desligue os QTEs: desative **Quick time events** na etapa **Features** (recursos) do assistente.
 
 ## Combate no celular
 
-No celular, os botões de ação ficam fixos na parte de baixo da tela. Os painéis que não cabem vão para uma gaveta que sobe de baixo, com quatro abas: **Party** (os integrantes e a vida deles), **Boss Mechanics** (as regras especiais da luta), **Dialogue** (as falas de batalha dos combatentes) e **Combat Log** (o registro rodada a rodada). Toque em uma aba para abrir a gaveta dela. Toque fora da gaveta ou no botão de fechar dela para fechá-la.
+No celular, os botões de ação ficam fixos na parte de baixo da tela. Os painéis que não cabem vão para uma gaveta que sobe de baixo, com até quatro abas: **Party** (os integrantes e a vida deles), **Mech** (as regras especiais da luta, quando há alguma), **Cues** (as falas de batalha dos combatentes, quando há alguma) e **Log** (o registro rodada a rodada). Toque em uma aba para abrir a gaveta dela. Toque fora da gaveta ou no botão de fechar dela para fechá-la.
 
 <a id="reference-legacy-games"></a>
 
@@ -255,7 +255,7 @@ Uma batalha Tactical organiza os turnos de uma de duas formas:
 - **One at a time, by initiative** (um por vez, por iniciativa): cada unidade recebe um lugar em uma ordem rolada, e só a unidade da vez pode agir. O tabuleiro mostra a ordem.
 - **Your whole party, then the enemies** (toda a sua equipe, depois os inimigos): cada unidade da equipe pode agir, e depois acontece a fase inimiga. As partidas VN usam esta forma.
 
-Para mudar, abra **Chat Settings**, expanda **Combat Style** e escolha uma **Turn order**. A opção aparece enquanto o **Battle system** é Tactical, a menos que o conjunto de regras da partida conduza as próprias lutas. A mudança vale a partir da próxima batalha. Uma batalha em andamento mantém a ordem dela.
+Para mudar, abra **Chat settings**, expanda **Combat style** e escolha uma **Turn order**. A opção aparece enquanto o **Battle system** é Tactical, a menos que o conjunto de regras da partida conduza as próprias lutas. A mudança vale a partir da próxima batalha. Uma batalha em andamento mantém a ordem dela.
 
 <a id="sight-cover-and-height"></a>
 
@@ -267,8 +267,8 @@ Para mudar, abra **Chat Settings**, expanda **Combat Style** e escolha uma **Tur
 
 ## Guias relacionados
 
-- [Game Mode: lutas com um conjunto de regras](fighting-on-a-ruleset.md)
-- [Game Mode: dados e testes de perícia](dice-and-skill-checks.md)
-- [Game Mode: equipe e NPCs](party-and-npcs.md)
-- [Game Mode: primeiros passos](getting-started.md)
+- [Game mode: lutas com um conjunto de regras](fighting-on-a-ruleset.md)
+- [Game mode: dados e testes de perícia](dice-and-skill-checks.md)
+- [Game mode: equipe e NPCs](party-and-npcs.md)
+- [Game mode: primeiros passos](getting-started.md)
 - [Encontros de combate (Roleplay)](../roleplay/combat-encounters.md)

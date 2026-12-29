@@ -6,7 +6,7 @@
 
 ## 开启命令
 
-1. 打开 **Chat Settings → Agents**(聊天设置 → 智能体)，展开 **Commands**(命令)。
+1. 打开 **Chat settings → Agents**(聊天设置 → 智能体)，展开 **Commands**(命令)。
 2. 开启顶部的 **Commands** 开关。里面的每条命令初始都处于关闭状态。
 3. 开启需要的命令。变灰的命令会显示还缺少什么条件。
 
@@ -14,9 +14,9 @@
 - **Combat**(战斗)：把 Combat 智能体添加到此聊天。
 - **Soundtrack**(配乐)：添加 Music DJ 智能体，并开启智能体。
 - **Whisper**(悄悄话)：使用单人聊天，或采用 **Individual**(单独) 生成方式的群聊。
-- **Sound Cues**(音效提示)：播放 Game Assets(游戏资源) 中的声音无需额外配置。要生成新声音，选择一个已开启音效的 Music & Sound Effects(音乐与音效) 连接。
-- **Gallery Pictures**(图库图片)：各角色的 Gallery(图库) 中带有描述的图片。最多提供最新的 20 张，不含表情符号和贴纸。见[描述图片](../characters/galleries.md#describe-pictures)。
-- **Documents**(文档)、**HTML Artifacts**(HTML 制品)、**Masks**(面具)、**Personal Notes**(个人笔记)、**Reminders**(提醒)、**Rolls**(掷骰)、**Direct Messages**(私信)、**Interruptions**(打断)：无需额外配置。
+- **Sound cues**(音效提示)：播放 Game assets(游戏资源) 中的声音无需额外配置。要生成新声音，选择一个已开启音效的 Music & sound effects(音乐与音效) 账号。
+- **Gallery pictures**(图库图片)：各角色的 Gallery(图库) 中带有描述的图片。最多提供最新的 20 张，不含表情符号和贴纸。见[描述图片](../characters/galleries.md#describe-pictures)。
+- **Documents**(文档)、**HTML artifacts**(HTML 制品)、**Masks**(面具)、**Personal notes**(个人笔记)、**Reminders**(提醒)、**Rolls**(掷骰)、**Direct messages**(私信)、**Interruptions**(打断)：无需额外配置。
 
 **Rolls**、**Combat**、**Documents**、**Whisper** 和 **Masks** 还需要选择谁可以使用：**All**(全部) 角色，或仅限 **Narrator**(旁白)。旁白是你在 **Narrator character**(旁白角色) 下选择的角色。旁白可以使用仅限旁白的命令，并读取所有人的笔记、提醒、悄悄话和面具。
 
@@ -30,7 +30,7 @@
 
 角色可以用 `[illustrate: subject="..." characters="..."]` 请求图片。图片使用此聊天的 Illustrator 设置，显示在消息下方。
 
-开启 **Render in-line**(内嵌显示)，就能在消息中角色写下命令的位置显示图片。选择图片可查看提示词，用 **X** 可移除图片。此设置只对新图片生效，不会改变 Illustrator 智能体自行生成的图片，也不会改变 Visual Novel(视觉小说) 布局。
+开启 **Render in-line**(内嵌显示)，就能在消息中角色写下命令的位置显示图片。选择图片可查看提示词，用 **X** 可移除图片。此设置只对新图片生效，不会改变 Illustrator 智能体自行生成的图片，也不会改变 Visual novel(视觉小说) 布局。
 
 也可以自己用 `/illustrate` 生成插图。在 Roleplay 中，这需要 Illustrator 智能体。
 
@@ -38,14 +38,14 @@
 
 ## 音效提示
 
-开启 **Sound Cues**，角色就能用 `[sound: description="..."]` 播放一段短音效。Marinara 会先在[游戏资源](../game/game-assets.md)中查找匹配的音效，包括初始音效、上传的音效和之前生成的音效。查找方式与 Game Mode(游戏模式) 相同，按文件夹和文件名中的词匹配；开启[按含义匹配资源](../game/game-assets.md#match-assets-by-meaning)后，还会按含义匹配。
+开启 **Sound cues**，角色就能用 `[sound: description="..."]` 播放一段短音效。Marinara 会先在[游戏资源](../game/game-assets.md)中查找匹配的音效，包括初始音效、上传的音效和之前生成的音效。查找方式与 Game mode(游戏模式) 相同，按文件夹和文件名中的词匹配；开启[按含义匹配资源](../game/game-assets.md#match-assets-by-meaning)后，还会按含义匹配。
 
 **Sound source**(音效来源) 决定没有匹配音效时怎么处理：
 
 | 选项 | 没有匹配音效时 |
 | --- | --- |
-| **Library, then generate**(先查资源库，再生成)（默认） | Marinara 使用 **Sound effects connection**(音效连接) 生成新音效并保存到 Game Assets，后续音效提示就能找到它。 |
-| **Library only**(仅使用资源库) | 不播放声音。Marinara 不生成任何内容，所以无需连接。 |
+| **Library, then generate**(先查资源库，再生成)（默认） | Marinara 使用 **Sound effects account**(音效账号) 生成新音效并保存到 Game assets，后续音效提示就能找到它。 |
+| **Library only**(仅使用资源库) | 不播放声音。Marinara 不生成任何内容，所以无需账号。 |
 
 如果没有成功：使用 **Library only** 时，上传一个文件名能说明内容的音效，或开启 **Match assets by meaning**(按含义匹配资源)。
 
@@ -53,9 +53,9 @@
 
 ## 按需生成物件
 
-开启 **HTML Artifacts**，旁白就能制作一个故事世界中的物件，例如法术书的一页、招牌、信上的素描或终端输出。命令是 `[html: prompt="..."]`，无需智能体。也可以自己用 `/html <what you want>` 请求生成。
+开启 **HTML artifacts**，旁白就能制作一个故事世界中的物件，例如法术书的一页、招牌、信上的素描或终端输出。命令是 `[html: prompt="..."]`，无需智能体。也可以自己用 `/html <what you want>` 请求生成。
 
-回复完成后，物件会出现在旁白放置命令的位置。在 Visual Novel 布局中，只会看到一个标记。一条回复最多生成 3 件物件，每件都是一次独立的模型请求。请求优先使用 **Immersive HTML**(沉浸式 HTML) 智能体的连接，没有就用默认智能体连接，再没有就用聊天的连接。该连接的 **Parallel requests**(并行请求数) 设置（在账号编辑器中）决定同时运行多少个请求。若只需要一个带样式的简单页面，内置的 **Documents** 类型免费且即时完成。
+回复完成后，物件会出现在旁白放置命令的位置。在 Visual novel 布局中，只会看到一个标记。一条回复最多生成 3 件物件，每件都是一次独立的模型请求。请求优先使用 **Immersive HTML**(沉浸式 HTML) 智能体的连接，没有就用默认智能体连接，再没有就用聊天的连接。该连接的 **Parallel requests**(并行请求数) 设置（在账号编辑器中）决定同时运行多少个请求。若只需要一个带样式的简单页面，内置的 **Documents** 类型免费且即时完成。
 
 旁白看不到物件的 HTML。之后的回合里，旁白看到的是简短的纯文本版本：物件中可读的文字，以及一句外观描述。打开消息下方的“used html command”标记，可以阅读或编辑这段文字，也可以删除物件；删除后，旁白也不会再记得它。生成物件失败时，标记会说明原因。
 
@@ -63,7 +63,7 @@
 
 ## 让角色发起战斗
 
-开始之前：从 **Agents → Agent Organizer**(智能体 → 智能体管理器) 安装 **Combat**，把 **Combat** 智能体添加到此聊天，并开启 **Combat** 命令。
+开始之前：从 **Agents → Agent organizer**(智能体 → 智能体管理器) 安装 **Combat**，把 **Combat** 智能体添加到此聊天，并开启 **Combat** 命令。
 
 场景进入战斗时，角色就可以用 `[combat]` 发起战斗。Combat 智能体会根据当前场景开始追踪遭遇战。开启此命令后，Combat 智能体不会在每次回复时都运行。它只会在收到 `[combat]` 命令后，或已有遭遇战进行时运行。
 
@@ -89,13 +89,14 @@
 - 在托管的多人房间中，智能体和 **Smart** 回复顺序都不会收到悄悄话。
 - Relationship Tracker 和 Memory Nag 自行读取聊天，看不到悄悄话。
 
+<a id="hide-a-truth-behind-a-phrase"></a>
 ## 用一个说法隐藏真相
 
 开启 **Masks**(面具)，角色或旁白就能向你隐瞒某件事，例如陌生人是谁、盒子里有什么，同时提前定好真相。命令是 `[mask: show="a man in a green sweater" truth="Joe Smith"]`。你只会在句子里读到表面的说法。之后的回复会同时收到说法和真相，所以故事能保持前后一致。面具适用于单人聊天和两种群聊。
 
 谁的提示词会收到真相：
 
-- 单人聊天，或采用 **Merged (Narrator)**(合并（旁白）) 生成方式：负责回复的角色或旁白。
+- 单人聊天，或采用 **Merged (narrator)**(合并（旁白）) 生成方式：负责回复的角色或旁白。
 - 采用 **Individual**(单独) 生成方式：写下面具的角色、旁白，以及面具用 `known="name, name"` 点名的角色。如果名字未知或对应两个角色，Marinara 会忽略它。其他角色只会收到说法。
 - 使用 **Impersonate**(代写) 时，你的用户角色只会收到说法。
 
@@ -114,13 +115,13 @@
 
 你可以在自己的消息里写面具，也可以在编辑任意消息时写。编辑带有面具的消息时，请在文字中保留它的说法。如果删除或改写说法，面具也会消失。
 
-> **注意：** 你仍可能通过其他途径得知真相。角色可能在回复中说漏嘴。会读取悄悄话的智能体(例如追踪器和 Lorebook Keeper)也会读取面具，它们写下的内容可能透露真相。[Peek Prompt](../chats/peek-prompt.md) 会显示完整的提示词，其中包含所有真相。
+> **注意：** 你仍可能通过其他途径得知真相。角色可能在回复中说漏嘴。会读取悄悄话的智能体(例如追踪器和 Lorebook Keeper)也会读取面具，它们写下的内容可能透露真相。[Peek prompt](../chats/peek-prompt.md) 会显示完整的提示词，其中包含所有真相。
 
-聊天摘要和 [Advanced Memory Recall](../agents/advanced-memory.md) 只读取说法。在托管的多人房间中，访客和智能体也只会收到说法。
+聊天摘要和 [Advanced memory recall](../agents/advanced-memory.md) 只读取说法。在托管的多人房间中，访客和智能体也只会收到说法。
 
 ## Merged 群聊中的笔记
 
-采用 **Merged (Narrator)**(合并（旁白）) 生成方式时，一条回复会替所有角色发言，因此旁白负责保存所有笔记和提醒：
+采用 **Merged (narrator)**(合并（旁白）) 生成方式时，一条回复会替所有角色发言，因此旁白负责保存所有笔记和提醒：
 
 - 没有指明角色的笔记属于旁白自己，用来记住想要延续的故事线。如果选择了 **Narrator character**，笔记就属于那个角色。
 - 旁白也可以替某个角色保存笔记，例如秘密或计划。提示词中的笔记会标明只有那个角色知道这些内容。
@@ -130,7 +131,7 @@
 
 ## 你的私人笔记
 
-开启 **Personal Notes**，然后在自己的消息中写入 `[notes: content="your private note"]`。只有旁白会收到这些笔记，其他角色和共享智能体都收不到。可在消息的命令详情中编辑或删除笔记。如果某个角色被禁用或移出群聊，旁白就不再收到那个角色的笔记。重新启用角色后，笔记也会恢复。
+开启 **Personal notes**，然后在自己的消息中写入 `[notes: content="your private note"]`。只有旁白会收到这些笔记，其他角色和共享智能体都收不到。可在消息的命令详情中编辑或删除笔记。如果某个角色被禁用或移出群聊，旁白就不再收到那个角色的笔记。重新启用角色后，笔记也会恢复。
 
 也可以给单条消息留备注：
 
@@ -144,9 +145,9 @@
 
 ## 视频短片
 
-开始之前：把 Illustrator 智能体添加到聊天，并在 Illustrator 的 **Scene Videos**(场景视频) 下选择视频连接。
+开始之前：把 Illustrator 智能体添加到聊天，并在 Illustrator 的 **Scene videos**(场景视频) 下选择视频连接。
 
-开启 **Video clips**，角色就能用 `[video: subject="the moment" motion="what moves and how the camera moves" characters="names"]` 请求关键时刻的短片。模型会被告知：当重点是动作时，优先用它而不是 `[illustrate]`。短片以 Illustrator 的 **First frame**(首帧) 所指定的图片开头（新生成的 Illustrator 图片、角色头像或立绘，也可以不指定）。短片准备好后会在回复中播放。只有 **Video Run Interval**(视频运行间隔) 允许时，角色才能请求短片，每段短片都会计入 **Max videos per reply**(每次回复的视频数)（**Settings → Images & Video → Video Generation**(设置 → 图像与视频 → 视频生成)）。
+开启 **Video clips**，角色就能用 `[video: subject="the moment" motion="what moves and how the camera moves" characters="names"]` 请求关键时刻的短片。模型会被告知：当重点是动作时，优先用它而不是 `[illustrate]`。短片以 Illustrator 的 **First frame**(首帧) 所指定的图片开头（新生成的 Illustrator 图片、角色头像或立绘，也可以不指定）。短片准备好后会在回复中播放。只有 **Video run interval**(视频运行间隔) 允许时，角色才能请求短片，每段短片都会计入 **Max videos per reply**(每次回复的视频数)（**Settings → Images & video → Video generation**(设置 → 图像与视频 → 视频生成)）。
 
 <a id="character-interruptions"></a>
 

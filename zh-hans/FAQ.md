@@ -27,7 +27,7 @@ Marinara 以服务器的形式跑在一台电脑上，在另一台设备上用�
 - `marinara-engine-android-app.apk` 是 Android 应用。它可以独立在手机上运行 Marinara。请用这个。
 - `marinara-engine-android.apk` 是 Termux APK，也就是以前的方式。它打开在 Termux 里运行的 Marinara，也可以帮你配置 Termux。见[用 Termux 在 Android 上安装](installation/android-termux.md)。
 
-在 Termux APK 里，启动界面提供 **Open in browser**(在浏览器中打开)、**Retry connection**(重试连接) 和 **Install / Start Marinara**。以后想改选择，用 **Settings → General → App Behavior → Open Android launcher (app or browser)**(设置 → 常规 → 应用行为 → 打开 Android 启动界面（应用或浏览器）)。旧版 APK 在 `/android-login` 手动登录。
+在 Termux APK 里，启动界面提供 **Open in browser**(在浏览器中打开)、**Retry connection**(重试连接) 和 **Install / Start Marinara**。以后想改选择，用 **Settings → General → App behavior → Open Android launcher (app or browser)**(设置 → 常规 → 应用行为 → 打开 Android 启动界面（应用或浏览器）)。旧版 APK 在 `/android-login` 手动登录。
 
 ## Windows 安装程序、启动脚本和 Termux 还能继续用吗？
 
@@ -49,19 +49,19 @@ Marinara 以服务器的形式跑在一台电脑上，在另一台设备上用�
 
 ## Conversation 的日程用的时区怎么改？
 
-打开一个 Conversation，在 Chat Settings(聊天设置) 里选择 **Schedule timezone**(日程时区)。**Use device**(使用设备时区) 会把它重置为设备的时区。这是一个全局设置，对所有 Conversation 聊天生效，并会同步到连着同一个服务器的其他设备。见 [Conversation 模式：入门](conversation/getting-started.md)。
+打开一个 Conversation，在 Chat settings(聊天设置) 里选择 **Schedule timezone**(日程时区)。**Use device**(使用设备时区) 会把它重置为设备的时区。这是一个全局设置，对所有 Conversation 聊天生效，并会同步到连着同一个服务器的其他设备。见 [Conversation 模式：入门](conversation/getting-started.md)。
 
 ## 每个 Conversation 聊天都有自己的日程吗？
 
-没有。日程属于角色，所以和这个角色的每个 Conversation 聊天都用同一份日程。在 **Character Editor → Convo → Weekly schedule**(角色编辑器 → Convo → 每周日程) 里编辑。
+没有。日程属于角色，所以和这个角色的每个 Conversation 聊天都用同一份日程。在 **Character editor → Convo → Weekly schedule**(角色编辑器 → Convo → 每周日程) 里编辑。
 
-想在某个聊天里立刻得到回复，就在那个聊天的 Chat Settings 里关掉 **Conversation schedules**(Conversation 日程)。**dnd**(请勿打扰) 这样的手动状态覆盖仍然生效，而且它属于角色，在每个聊天里都适用。用 **clear**(清除) 移除它。
+想在某个聊天里立刻得到回复，就在那个聊天的 Chat settings 里关掉 **Schedules**(日程)。**dnd**(请勿打扰) 这样的手动状态覆盖仍然生效，而且它属于角色，在每个聊天里都适用。用 **clear**(清除) 移除它。
 
 ## 用 Marinara 一定要有 API 密钥吗？
 
-用在线 AI 服务就需要。**API key**(API 密钥) 是 AI 服务发的一串秘密字符，Marinara 凭它使用你在那里的账号。开始聊天前至少要有一个账号。打开 **Connections**(连接)，点击 **Add**(添加)，选一个服务，粘贴密钥，再点击 **Connect**(连接)。见[连接 AI 服务商](connections/connecting-to-a-provider.md)。
+大多数在线 AI 服务都需要。**API key**(API 密钥) 是 AI 服务发的一串秘密字符，Marinara 凭它使用你在那里的账号。开始聊天前至少要有一个账号。打开 **Connections**(连接)，点击 **Add**(添加)，选一个服务，粘贴密钥，再点击 **Connect**(连接)。见[连接 AI 服务商](connections/connecting-to-a-provider.md)。
 
-有些选项不需要密钥。订阅类选项（Claude、ChatGPT 和 Grok）通过命令行工具登录。**Built-in model**(内置模型) 在你的电脑上运行。见[内置模型设置](connections/local-model.md)。
+有些选项不需要你自己的密钥。**AI Horde** 免费，没有账号也能用。订阅类选项（Claude、ChatGPT 和 Grok）通过命令行工具登录。**Built-in model**(内置模型) 在你的电脑上运行。见[内置模型设置](connections/local-model.md)。
 
 ## 支持哪些 AI 服务商？
 
@@ -73,29 +73,29 @@ Marinara 本身免费。你付的是 AI 服务收的费用。有些选项试起�
 
 ## API 密钥安全吗？
 
-安全。每个 API 密钥在保存之前都会用 AES-256 加密。导出账号和档案时，秘密字段会被剔除，所以用 **Import Profile**(导入档案) 之后要重新填写密钥，对完整备份 ZIP 也一样。完整备份 ZIP 里既有加密后的记录，也有解锁它们的密钥文件，所以要自己保管好，别外传。见[备份与恢复](data/backup-and-restore.md)。
+安全。每个 API 密钥在保存之前都会用 AES-256 加密。导出账号和档案时，秘密字段会被剔除，所以用 **Import profile**(导入档案) 之后要重新填写密钥，对完整备份 ZIP 也一样。完整备份 ZIP 里既有加密后的记录，也有解锁它们的密钥文件，所以要自己保管好，别外传。见[备份与恢复](data/backup-and-restore.md)。
 
 ## 角色卡是什么？
 
-角色卡就是一个 AI 角色保存下来的资料：名字、头像、性格、背景故事和开场白。角色卡在 **Character Editor**(角色编辑器) 里制作，也可以从其他应用导入。见[创建和编辑角色](characters/creating-and-editing-characters.md)。
+角色卡就是一个 AI 角色保存下来的资料：名字、头像、性格、背景故事和开场白。角色卡在 **Character editor**(角色编辑器) 里制作，也可以从其他应用导入。见[创建和编辑角色](characters/creating-and-editing-characters.md)。
 
 ## 世界书是什么？一本世界书怎么给多个角色用？
 
 世界书是一组世界设定。每个条目只在它的关键词出现在聊天里时，才会加入提示词。你可以：
 
-1. 在世界书编辑器里填写 **Linked Characters**(关联角色) 或 **Linked Personas**(关联用户角色)。之后，在任何有它们的聊天里，这本世界书都会生效。
-2. 打开 **Chat Settings → Lorebooks → Add Lorebook**(聊天设置 → 世界书 → 添加世界书)，把它挂到某一个聊天上。
+1. 在世界书编辑器里填写 **Linked characters**(关联角色) 或 **Linked personas**(关联用户角色)。之后，在任何有它们的聊天里，这本世界书都会生效。
+2. 打开 **Chat settings → Lorebooks → Add lorebook**(聊天设置 → 世界书 → 添加世界书)，把它挂到某一个聊天上。
 3. 把单个条目限定给特定角色。
 
 见[世界书](lorebooks/overview.md)。
 
 ## 智能体是什么？
 
-智能体是聊天过程中运行的可选 AI 帮手，各自负责一件具体的事，比如追踪场景或添加地图。全新安装不带任何智能体。打开 **Agents → Agent Organizer**(智能体 → 智能体管理器)，选一个安装。然后在 **Chat Settings** 里按聊天启用它。见[智能体](agents/agents-overview.md)。
+智能体是聊天过程中运行的可选 AI 帮手，各自负责一件具体的事，比如追踪场景或添加地图。全新安装不带任何智能体。打开 **Agents → Agent organizer**(智能体 → 智能体管理器)，选一个安装。然后在 **Chat settings** 里按聊天启用它。见[智能体](agents/agents-overview.md)。
 
 ## Noodle 怎么配置？
 
-Noodle 是专给你的角色用的本地虚构社交网络。从 **Agents → Agent Organizer** 安装 **Noodle**，按提示重启 Marinara，然后打开 **Home → Noodle**(主页 → Noodle)。见 [Noodle：应用内的社交时间线](agents/noodle.md)。
+Noodle 是专给你的角色用的本地虚构社交网络。从 **Agents → Agent organizer** 安装 **Noodle**，按提示重启 Marinara，然后打开 **Home → Noodle**(主页 → Noodle)。见 [Noodle：应用内的社交时间线](agents/noodle.md)。
 
 ## 角色为什么不回复？
 
@@ -103,15 +103,15 @@ Noodle 是专给你的角色用的本地虚构社交网络。从 **Agents → Ag
 
 ## 角色为什么不记得前面说过的话？
 
-模型一次能读取的文字有限，所以聊天较长时，早先的消息就会超出模型能读取的范围。有两个工具可以帮忙。**Memory Recall**(记忆召回) 会把相关的早先消息找回来，摘要则把旧消息压缩成简短的回顾。两者都在 **Chat Settings** 里。较长的 Roleplay 聊天，用 **Chat Settings → Memory Recall**(聊天设置 → 记忆召回) 里的 **Advanced Memory Recall**(高级记忆回忆)。见[记忆功能与聊天摘要](agents/memory.md)。
+模型一次能读取的文字有限，所以聊天较长时，早先的消息就会超出模型能读取的范围。有两个工具可以帮忙。**Memory recall**(记忆召回) 会把相关的早先消息找回来，摘要则把旧消息压缩成简短的回顾。两者都在 **Chat settings** 里。较长的 Roleplay 聊天，用 **Chat settings → Memory recall**(聊天设置 → 记忆召回) 里的 **Advanced memory recall**(高级记忆回忆)。见[记忆功能与聊天摘要](agents/memory.md)。
 
 ## 数据怎么备份？
 
-打开 **Settings → Data → Backup & Restore**(设置 → 数据 → 备份与恢复)，点击 **Download Backup**(下载备份)。这会保存一个 `.zip`，里面是你的数据和上传过的文件。要恢复，点击同一节里的 **Import Profile (JSON/ZIP)**。这一节里还能设置按日、按周或按月自动备份。见[备份与恢复](data/backup-and-restore.md)。
+打开 **Settings → Data → Backup & restore**(设置 → 数据 → 备份与恢复)，点击 **Download backup**(下载备份)。这会保存一个 `.zip`，里面是你的数据和上传过的文件。要恢复，点击同一节里的 **Import profile (JSON/ZIP)**。这一节里还能设置按日、按周或按月自动备份。见[备份与恢复](data/backup-and-restore.md)。
 
 ## 扩展是怎么运作的？能导入第三方代码吗？
 
-默认情况下，只有 Professor Mari 能创建 Personal Extension(个人扩展) 草稿。草稿一开始是关闭的，你要先批准它的确切代码，它才会运行。第三方导入默认隐藏，直到主机管理者在 `.env` 里设置 `ENABLE_EXTERNAL_EXTENSIONS=true`，并且你在 **Settings → Advanced → Danger Zone**(设置 → 高级 → 危险区域) 下接受警告。如果 Marinara 是在手机或平板上的 Android 应用或 iPhone 和 iPad 应用里运行的，别人写的扩展无法运行。要使用它们，请把应用连接到电脑上的 Marinara。见[个人扩展](extending/personal-extensions.md)。
+默认情况下，只有 Professor Mari 能创建 Personal extension(个人扩展) 草稿。草稿一开始是关闭的，你要先批准它的确切代码，它才会运行。第三方导入默认隐藏，直到主机管理者在 `.env` 里设置 `ENABLE_EXTERNAL_EXTENSIONS=true`，并且你在 **Settings → Advanced → Danger zone**(设置 → 高级 → 危险区域) 下接受警告。如果 Marinara 是在手机或平板上的 Android 应用或 iPhone 和 iPad 应用里运行的，别人写的扩展无法运行。要使用它们，请把应用连接到电脑上的 Marinara。见[个人扩展](extending/personal-extensions.md)。
 
 ## 数据存在哪里？
 
@@ -125,13 +125,13 @@ Noodle 是专给你的角色用的本地虚构社交网络。从 **Agents → Ag
 
 Professor Mari 是主页上的内置助手。她能讲解这个应用，也能按你的要求创建或编辑角色、用户角色、世界书和预设。每次改动都会显示一张带 **Undo**(撤销) 的卡片。见 [Professor Mari](home/professor-mari.md)。
 
-## Storyboard 智能体是什么？在 Game Mode 里怎么用？
+## Storyboard 智能体是什么？在 Game mode 里怎么用？
 
-它把写完的剧情文字变成图像。从 **Agents → Agent Organizer** 安装 **Storyboard**(分镜)，然后在聊天里开启它。见 [Storyboard 智能体指南](game/storyboard.md)。
+它把写完的剧情文字变成图像。从 **Agents → Agent organizer** 安装 **Storyboard**(分镜)，然后在聊天里开启它。见 [Storyboard 智能体指南](game/storyboard.md)。
 
 ## 角色能在通话里出声说话吗？
 
-能，在 Conversation 模式里。你需要先在 **Connections** 的 **Voice**(声音) 工作中选择一个模型。具体步骤见[通话](conversation/calls.md)，包括麦克风的语音识别。
+能，在 Conversation 模式里。从 **Agents → Agent organizer** 安装 **Calls**。你还需要在 **Connections** 的 **Voice**(声音) 工作中选择一个模型。具体步骤见[通话](conversation/calls.md)，包括麦克风的语音识别。
 
 ## Marinara 能生成图像吗？
 
@@ -139,7 +139,7 @@ Professor Mari 是主页上的内置助手。她能讲解这个应用，也能�
 
 ## 在应用里怎么看文档？
 
-在主页上，点击书签里的 **Documentation**(文档)。手机上要先打开书签菜单。在主页的常见问题里，也可以点击 **Open Documentation**(打开文档)。
+在主页上，点击书签里的 **Documentation**(文档)。手机上要先打开书签菜单。在主页的常见问题里，也可以点击 **Open documentation**(打开文档)。
 
 ## 去哪里求助或者报 Bug？
 

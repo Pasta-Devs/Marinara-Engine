@@ -15,7 +15,7 @@
 | **Lorebook activation stats**(ロアブックの有効化統計) | `usageAndActivationStats` | オフ | なし |
 | **Keep deleted Conversation messages**(削除したチャットメッセージを復元) | `messageTrash` | オフ | なし |
 | **Vectors on for new lorebooks**(新しいロアブックのベクトルをオンにする) | `newLorebookVectors` | オフ | `LOREBOOK_NEW_BOOK_VECTORS` |
-| **Weighted Shuffle**(重み付きシャッフル) | `weightedShuffle` | オフ | なし |
+| **Weighted shuffle**(重み付きシャッフル) | `weightedShuffle` | オフ | なし |
 
 設定で`features`を検索するとこのセクションに移動します。
 
@@ -73,7 +73,7 @@
 
 オフ: 新しいロアブックは**Vectors**がオフの状態で作成されます。キーワードは引き続き使え、後からそのロアブックで**Vectors**をオンにできます。
 
-このスイッチが設定するのは、独自の**Vectors**の値を持たずに作成されるロアブックの初期値だけです。対象は、**Create lorebook**(ロアブックを作成)(スイッチが表示され、その本に使う値を変更できます)、ファイルに独自の設定がないインポート、Game ModeやLorebook Keeperが作成する本です。既存のロアブックはそれぞれの設定を維持します。Professor Mariが作成するロアブックは、すでに**Vectors**がオンの状態で作成されます。
+このスイッチが設定するのは、独自の**Vectors**の値を持たずに作成されるロアブックの初期値だけです。対象は、**Create lorebook**(ロアブックを作成)(スイッチが表示され、その本に使う値を変更できます)、ファイルに独自の設定がないインポート、Game modeやLorebook Keeperが作成する本です。既存のロアブックはそれぞれの設定を維持します。Professor Mariが作成するロアブックは、すでに**Vectors**がオンの状態で作成されます。
 
 <a id="weighted-shuffle"></a>
 

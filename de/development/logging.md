@@ -129,7 +129,7 @@ Standardmäßig landen eingebettete Medien nur gekürzt im Log. `debugJson` erse
 
 ## Konsole in der App
 
-Unter **Settings → Advanced → Open Console** (Einstellungen → Erweitert → Konsole öffnen) siehst du aktuelle Serverzeilen in der App. Das hilft bei Installationen, deren Terminal du nicht direkt erreichst (NAS, VPS, Docker, Termux).
+Unter **Settings → Advanced → Open console** (Einstellungen → Erweitert → Konsole öffnen) siehst du aktuelle Serverzeilen in der App. Das hilft bei Installationen, deren Terminal du nicht direkt erreichst (NAS, VPS, Docker, Termux).
 
 - `lib/log-buffer.ts` hält die letzten 1.500 Zeilen im Arbeitsspeicher, höchstens etwa 4 Millionen Zeichen. Jede Meldung und jeder Feldblock wird bei 16.000 Zeichen gekürzt. Der Puffer schreibt nichts auf die Festplatte und wird beim Neustart geleert.
 - `logger.ts` kopiert jede serialisierte Zeile über Pinos `hooks.streamWrite` in den Puffer. Der Puffer enthält damit dieselben Zeilen wie das Terminal oder die Logdatei beim selben `LOG_LEVEL`. Zeilen, die Pino umgehen, etwa die Zeile `injected env` von dotenv oder die Rohausgabe eines Kindprozesses, fehlen.

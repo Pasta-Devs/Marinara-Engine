@@ -11,13 +11,13 @@ Zanim zaczniesz: czat potrzebuje modelu. Zobacz [Łączenie z dostawcą AI](../c
 
 Pojawia się twoja wiadomość, a potem napływa odpowiedź. W jednym czacie naraz generuje się tylko jedna odpowiedź. Podczas streamingu odpowiedzi przycisk **Send** zmienia się w przycisk zatrzymania.
 
-Jeśli to nie zadziałało: gdy czat nie ma ustawionego modelu, odpowiedź od razu kończy się błędem z informacją, że nie skonfigurowano żadnego połączenia. Wybierz je w panelu **Chat Settings** (ustawienia czatu) – zobacz [Panel **Chat Settings** – przegląd](chat-settings.md).
+Jeśli to nie zadziałało: gdy czat nie ma ustawionego modelu, odpowiedź od razu kończy się błędem z informacją, że nie skonfigurowano żadnego połączenia. Wybierz je w panelu **Chat settings** (ustawienia czatu) – zobacz [Panel **Chat settings** – przegląd](chat-settings.md).
 
 <a id="send-on-enter"></a>
 
 ### Ustawienie Send on Enter
 
-Znajdziesz je w **Settings → General → Input & Editing** (ustawienia, ogólne, wprowadzanie i edycja). Każdy tryb czatu ma własny przełącznik. Ustawienie zapisuje się na urządzeniu, na którym je zmienisz, więc na telefonie i komputerze może być inne.
+Znajdziesz je w **Settings → General → Input & editing** (ustawienia, ogólne, wprowadzanie i edycja). Każdy tryb czatu ma własny przełącznik. Ustawienie zapisuje się na urządzeniu, na którym je zmienisz, więc na telefonie i komputerze może być inne.
 
 | Tryb czatu | Domyślnie | Gdy wyłączone |
 | --- | --- | --- |
@@ -39,7 +39,7 @@ Marinara przyjmuje obrazy, pliki PDF i zwykłe pliki tekstowe (`.txt`, `.md`, `.
 
 Żeby wygenerować obraz do wysłania, zobacz [Wygeneruj obraz](#generate-a-picture).
 
-Model zobaczy obraz tylko wtedy, gdy obsługuje analizę obrazu. Dla modelu, który pracuje wyłącznie na tekście, włącz **Image captioning** (opisywanie obrazów) w **Chat Settings → Advanced Parameters** (ustawienia czatu, parametry zaawansowane). Domyślnie ta opcja jest wyłączona. Marinara opisuje wtedy słowami każdy obraz, korzystając z wybranego modelu, i wysyła ten opis zamiast obrazu.
+Model zobaczy obraz tylko wtedy, gdy obsługuje analizę obrazu. Dla modelu, który pracuje wyłącznie na tekście, włącz **Image captioning** (opisywanie obrazów) w **Chat settings → Advanced parameters** (ustawienia czatu, parametry zaawansowane). Domyślnie ta opcja jest wyłączona. Marinara opisuje wtedy słowami każdy obraz, korzystając z wybranego modelu, i wysyła ten opis zamiast obrazu.
 
 <a id="generate-a-picture"></a>
 
@@ -49,9 +49,9 @@ Model zobaczy obraz tylko wtedy, gdy obsługuje analizę obrazu. Dla modelu, kt�
 
 1. W **What it shows** (co przedstawia) opisz obraz. Marinara wysyła twój opis bez zmian do modelu obrazów, razem z profilem stylu i stylem artystycznym czatu.
 2. Opcjonalnie: w **Kto jest na zdjęciu** zaznacz postacie, które mają się pojawić, a dla swojej persony wybierz **Me** (ja). Ich wygląd zostanie dodany do opisu.
-3. Opcjonalnie: włącz **Write the prompt for me** (napisz za mnie prompt). Model Prompt Model czatu utworzy prompt obrazu z opisu i wyglądu wybranych osób zamiast przekazywać twoje słowa wprost. Czyta tylko te informacje, bez rozmowy. Marinara zapamiętuje to ustawienie dla wszystkich czatów. Jeśli czat nie ma modelu Prompt Model lub model zawiedzie, formularz pokaże powód i obraz nie zostanie wygenerowany.
-4. Wybierz **Shape** (kształt): **Square** (kwadratowy), **Wide** (poziomy) lub **Tall** (pionowy). Te trzy kształty korzystają odpowiednio z rozmiarów **Portraits**, **Backgrounds** i **Illustrations** z sekcji **Settings → Images & Video → Canvases** (ustawienia, obrazy i wideo, obszary robocze), dostosowanych tak, żeby zachować wybrany kształt.
-5. Wybierz **Generate** (wygeneruj). Utworzenie obrazu może potrwać minutę. Jeśli w **Ustawienia → Obrazy i wideo → Ogólne generowanie** włączysz **Pokazuj polecenia mediów przed wysłaniem**, najpierw zobaczysz prompt i możesz go edytować.
+3. Opcjonalnie: włącz **Write the prompt for me** (napisz za mnie prompt). Model Prompt model czatu utworzy prompt obrazu z opisu i wyglądu wybranych osób zamiast przekazywać twoje słowa wprost. Czyta tylko te informacje, bez rozmowy. Marinara zapamiętuje to ustawienie dla wszystkich czatów. Jeśli czat nie ma modelu Prompt model lub model zawiedzie, formularz pokaże powód i obraz nie zostanie wygenerowany.
+4. Wybierz **Shape** (kształt): **Square** (kwadratowy), **Wide** (poziomy) lub **Tall** (pionowy). Te trzy kształty korzystają odpowiednio z rozmiarów **Portraits**, **Backgrounds** i **Illustrations** z sekcji **Settings → Images & video → Canvases** (ustawienia, obrazy i wideo, obszary robocze), dostosowanych tak, żeby zachować wybrany kształt.
+5. Wybierz **Generate** (wygeneruj). Utworzenie obrazu może potrwać minutę. Jeśli w **Ustawienia → Obrazy i wideo → Ogólne generowanie** włączysz **Przeglądaj prompty obrazów i wideo**, najpierw zobaczysz prompt i możesz go edytować.
 6. W **How it's sent** (jak zostanie wysłany) wybierz, jak model odczyta obraz. Przy **Sent in the chat** (wysłany na czacie) model odczyta, że to ty go wysyłasz. Przy **Reference for the narrator** (referencja dla narratora) potraktuje go jako referencję od ciebie, poza fabułą. Po każdym otwarciu formularza Conversation wybiera **Sent in the chat**, a Roleplay **Reference for the narrator**. Model odczytuje twój opis, żeby dowiedzieć się, co przedstawia obraz.
 7. Wybierz **Attach**. Obraz pojawi się jako znacznik nad polem wpisywania, tak jak załączony plik, i zostanie wysłany z następną wiadomością.
 
@@ -59,7 +59,7 @@ Przed dołączeniem **Edit** otwiera obraz w pełnym podglądzie. Możesz wygene
 
 Po zamknięciu formularza wszystkie niedołączone obrazy są usuwane, także po zmianie czatu lub odświeżeniu strony. Dzięki temu odrzucone próby nie zapełniają galerii czatu. Dołączony obraz pozostaje w galerii.
 
-W modelu obrazów NovelAI prompt zawiera osobny opis każdej wybranej osoby, która ma tagi obrazów. Jeśli włączysz **Write the prompt for me**, Prompt Model napisze także te opisy. Widać je na podglądzie promptu, a Marinara wysyła je razem z zatwierdzonym promptem.
+W modelu obrazów NovelAI prompt zawiera osobny opis każdej wybranej osoby, która ma tagi obrazów. Jeśli włączysz **Write the prompt for me**, Prompt model napisze także te opisy. Widać je na podglądzie promptu, a Marinara wysyła je razem z zatwierdzonym promptem.
 
 O tym, czy awatary osób trafią do modelu obrazów jako obrazy referencyjne, decyduje ustawienie czatu: w Conversation ustawienie selfie, w Roleplay ustawienie Illustratora, a w Game ustawienie tego trybu. [Arkusz postaci](../characters/sprites.md#character-sheet) z włączoną opcją **Use as reference for illustrations** (użycie jako referencji do ilustracji) jest wysyłany nawet wtedy, gdy to ustawienie jest wyłączone. Jeśli awatary lub arkusze zostały wysłane jako obrazy referencyjne, pod obrazem pojawia się o tym informacja.
 
@@ -122,7 +122,7 @@ Załączniki są dla modelu. Łącze do galerii pokazuje obraz tobie, w treści 
 ![a caption](card://characters/<character-id>/gallery/<filename>.png)
 ```
 
-W trybie Roleplay przeglądarka zasobów czatu może wstawić łącze za ciebie. Możesz też wkleić je w wiadomościach, powitaniach i przykładowych dialogach.
+W trybach Conversation i Roleplay **Gallery** (galeria) czatu może wstawić łącze za ciebie: wpisz coś w jej polu wyszukiwania i kliknij obraz w wynikach. Możesz też wkleić je w wiadomościach, powitaniach i przykładowych dialogach.
 
 Dla własnej galerii postaci użyj przenośnej formy `card://self/gallery/<filename>`. Działa ona także po eksporcie i imporcie postaci. Tworzy ją przycisk **Copy image reference** (kopiowanie odwołania do obrazu) w galerii. Zobacz [Galerie postaci](../characters/galleries.md#reuse-a-gallery-image-in-messages-and-greetings).
 
@@ -132,7 +132,7 @@ Streaming pokazuje odpowiedź słowo po słowie, a nie całą naraz. Te ustawien
 
 | Ustawienie | Domyślnie | Do czego służy |
 | --- | --- | --- |
-| **Enable streaming** (włączenie streamingu) | Włączone | Pokazuje odpowiedź w trakcie pisania. Po wyłączeniu cała odpowiedź pojawia się, gdy model skończy. |
+| **Stream responses** (włączenie streamingu) | Włączone | Pokazuje odpowiedź w trakcie pisania. Po wyłączeniu cała odpowiedź pojawia się, gdy model skończy. |
 | **Streaming speed** (szybkość streamingu) | 50 | Suwak od 1 do 100. Niższa wartość to wolniejszy efekt maszyny do pisania. Nie zmienia tempa, w jakim pisze model. |
 | **Trim incomplete sentences from the response** (ucinanie niedokończonych zdań w odpowiedzi) | Wyłączone | Usuwa niedokończone ostatnie zdanie przed zapisaniem odpowiedzi. Kompletne odpowiedzi i zakończenia w stylu komendy zostają bez zmian. |
 
@@ -140,13 +140,13 @@ Streaming pokazuje odpowiedź słowo po słowie, a nie całą naraz. Te ustawien
 
 Zanim pojawi się pierwsze słowo, widać imię postaci i trzy animowane kropki. W czacie grupowym widać imiona wszystkich odpowiadających postaci. Gdy serwer przygotowuje prompt, linia postępu wyświetla kolejno te etykiety. Niektóre kroki uruchamiają się tylko wtedy, gdy czat korzysta z danej funkcji, więc nie wszystkie muszą się pojawić.
 
-- **Preparing context...**
-- **Building prompt...**
-- **Scanning lorebooks...**
-- **Recalling memories...**
-- **Running agents...**
-- **Retrieving knowledge...**
-- **Generating...**
+- **Preparing context…**
+- **Building prompt…**
+- **Scanning lorebooks…**
+- **Recalling memories…**
+- **Running agents…**
+- **Retrieving knowledge…**
+- **Generating…**
 
 Jeśli postać ma status zajęty albo nieobecny, zamiast kropek pojawia się wskaźnik oczekiwania. Odpowiedź rusza, gdy postać jest dostępna.
 
@@ -156,7 +156,7 @@ Usługa może odrzucić żądanie, jeśli w krótkim czasie było ich zbyt wiele
 
 Niektóre modele zwracają ukryty zapis rozumowania, nazywany "myśleniem". Gdy odpowiedź go ma, na wiadomości pojawia się ikona mózgu **View model thoughts** (podgląd myśli modelu). Kliknij ją, żeby przeczytać rozumowanie.
 
-Działa to tylko wtedy, gdy model zwraca rozumowanie. Niektóre modele opakowują je w zwykłe znaczniki tekstowe. Dla takich modeli ustaw **Thinking Tags** (znaczniki myślenia) w ustawieniach generowania, żeby Marinara umiała oddzielić rozumowanie od odpowiedzi. Zobacz [Parametry generowania](../prompts/generation-parameters.md).
+Działa to tylko wtedy, gdy model zwraca rozumowanie. Niektóre modele opakowują je w zwykłe znaczniki tekstowe. Dla takich modeli ustaw **Thinking tags** (znaczniki myślenia) w ustawieniach generowania, żeby Marinara umiała oddzielić rozumowanie od odpowiedzi. Zobacz [Parametry generowania](../prompts/generation-parameters.md).
 
 ## Zatrzymywanie odpowiedzi
 
@@ -172,11 +172,11 @@ W trybie Roleplay **Send** przy pustym polu uruchamia zupełnie nową odpowiedź
 
 ## Kiedy pojawia się błąd generowania
 
-Nieudana odpowiedź wyświetla na dole ekranu powiadomienie (krótki wyskakujący komunikat) na około 15 sekund. Jego treść można skopiować. Niektóre błędy Marinara zamienia na wskazówkę, co zrobić dalej:
+Nieudana odpowiedź wyświetla u góry ekranu powiadomienie (krótki wyskakujący komunikat) na około 15 sekund. Jego treść można skopiować. Niektóre błędy Marinara zamienia na wskazówkę, co zrobić dalej:
 
 | Przyczyna | Co mówi powiadomienie |
 | --- | --- |
-| Model odrzuca parametr, którego nie obsługuje | Otwórz **Chat Settings → Advanced Parameters** i wyłącz **Send** dla tego parametru. |
+| Model odrzuca parametr, którego nie obsługuje | Otwórz **Chat settings → Advanced parameters** i wyłącz **Send** dla tego parametru. |
 | Model wymaga parametru, który jest wyłączony | Włącz z powrotem **Send** w tym samym miejscu. |
 | Odpowiedź wróciła pusta | Wyślij wiadomość jeszcze raz. |
 | Odpowiedź już się generuje | Zaczekaj albo zatrzymaj ją przyciskiem zatrzymania. |
@@ -186,7 +186,7 @@ Jeśli błąd się powtarza, zobacz [Rozwiązywanie problemów](../TROUBLESHOOTI
 
 ## Wolne łącza i karty na telefonie
 
-Długa odpowiedź może chwilę potrwać. Możesz ją zatrzymać w każdej chwili. Na telefonie przeglądarka może wstrzymać kartę z czatem, gdy przełączysz się gdzie indziej. Jeśli odpowiedź była w trakcie streamingu, Marinara pokazuje **Finishing in background...** (kończenie w tle), a potem sprawdza, czy odpowiedź zakończyła się na serwerze. Jeśli się nie pojawiła, odśwież czat za chwilę. Jeśli odpowiedź nie powiodła się pod twoją nieobecność, komunikat o błędzie podaje przyczynę.
+Długa odpowiedź może chwilę potrwać. Możesz ją zatrzymać w każdej chwili. Na telefonie przeglądarka może wstrzymać kartę z czatem, gdy przełączysz się gdzie indziej. Jeśli odpowiedź była w trakcie streamingu, Marinara pokazuje **Finishing in background…** (kończenie w tle), a potem sprawdza, czy odpowiedź zakończyła się na serwerze. Jeśli się nie pojawiła, odśwież czat za chwilę. Jeśli odpowiedź nie powiodła się pod twoją nieobecność, komunikat o błędzie podaje przyczynę.
 
 ## Powiązane przewodniki
 

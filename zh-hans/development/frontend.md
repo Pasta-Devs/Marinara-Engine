@@ -35,7 +35,7 @@ Marinara Engine 是一个 AI 聊天应用，提供 Conversation(对话模式)、
 - 宽度：侧边栏内侧边缘的分隔条（aria-label 为“Resize sidebar”）设置共用宽度，范围从 `SHARED_SIDEBAR_WIDTH_MIN`(280) 到 `SHARED_SIDEBAR_WIDTH_MAX`(480)。用 `selectSharedSidebarWidth` 读取；store 会保持 `sidebarWidth` 和 `rightPanelWidth` 相等。
 - 停靠侧：设为 `sidebarSide: "left"` 时，插槽会获得 CSS `order: -1`。它在 React 树中的位置不变，因此切换左右侧不会重新挂载面板。`--mari-chat-ui-inset-left` / `--mari-chat-ui-inset-right`、停靠的追踪器面板偏移量，以及非模态 `Modal` 的内缩边距，都会随停靠侧调整。
 - 手机和平板：当 `isMobileShellViewport()` 为 true 时（满足 `MOBILE_SHELL_MEDIA_QUERY`，或窗口窄到无法容纳停靠布局），侧边栏是从右侧滑入的全屏浮层，以 `ChatSidebarPanel` 或 `RightPanelMobile` 渲染。这里 `sidebarSide` 只会让顶栏镜像排列。
-- 中间区域：要么是当前聊天界面，要么是某个完整编辑器（角色、世界书、预设等）。同一时刻只显示一个，编辑器会顶掉聊天区域。
+- 中间区域：要么是当前聊天界面，要么是某个完整编辑器（角色、世界书、预设等）。编辑器会顶掉聊天区域。在电脑上，分区编辑器也可以在聊天上方以独立窗口浮动（`components/layout/EditorFloatHost.tsx`）。
 - 面板（`components/layout/RightPanel.tsx`）：将 `rightPanel` 路由到面板组件，并保持访问过的面板处于挂载状态。见[面板系统](#panel-system-componentspanels)。
 - 顶栏（`components/layout/TopBar.tsx`）：主页和聊天信息在一侧。在侧边栏所在的另一侧，`[data-tour="panel-buttons"]` 先放聊天按钮（`[data-tour="sidebar-toggle"]`），再放各个面板的按钮。设为 `sidebarSide: "left"` 时，顶栏在所有设备上都镜像排列（`flex-row-reverse`）：面板按钮（或**更多**及其菜单）在左侧，主页在最右侧。在所有设备上，聊天按钮都和面板按钮放在一起；在竖屏手机上，聊天和面板按钮会移入**更多**菜单。主页浏览器的标签栏里没有主页自己的标签页：无论在哪个标签页，顶栏的主页按钮都能回到主页的主页面，标签栏里的意面标志也挪到了这个按钮正下方居中的位置。
 
@@ -49,29 +49,29 @@ Marinara Engine 是一个 AI 聊天应用，提供 Conversation(对话模式)、
 | 打开世界书编辑器 | `lorebookDetailId` | `openLorebookDetail(id)` |
 | 打开预设编辑器 | `presetDetailId` | `openPresetDetail(id)` |
 | 打开连接编辑器 | `connectionDetailId` | `openConnectionDetail(id)` |
-| 打开智能体编辑器 | `agentDetailId` | `openAgentDetail(id)` |
+| 打开智能体编辑器 | `agentDetailId` | `openAgentDetail(agentType)` |
 | 打开用户角色编辑器 | `personaDetailId` | `openPersonaDetail(id)` |
 | 显示面板 | `rightPanel` | `openRightPanel(name)` / `toggleRightPanel(name)` |
 | 显示 Chats | `sidebarOpen` | `toggleSidebar()` / `setSidebarOpen(open)` |
 | 打开窗口 | `modal` | `openModal(type, props?)` |
 
-聊天和面板共用侧边栏，因此在所有屏幕尺寸下都互斥。`openRightPanel` 和 `toggleRightPanel` 会关闭聊天列表，`toggleSidebar` 和 `setSidebarOpen(true)` 会关闭面板。`setSidebarOpen(false)` 不影响已打开的面板。面板打开时，`selectSidebarShown` 为 false，因此即使残留状态中两个标志都为 true，也只渲染面板；持久化状态还会将这样保存的标志组合修正为只打开面板。
+聊天和面板共用侧边栏，因此在所有屏幕尺寸下都互斥。`openRightPanel` 和 `toggleRightPanel` 会关闭聊天列表，`toggleSidebar` 和 `setSidebarOpen(true)` 会关闭面板。`setSidebarOpen(false)` 不影响已打开的面板。在电脑上，聊天列表或用户设为浮动的面板会改为打开和关闭自己的窗口（`panelFloats`、`panelFloatOpen`），侧边栏显示的内容保持不变。面板打开时，`selectSidebarShown` 为 false，因此即使残留状态中两个标志都为 true，也只渲染面板；持久化状态还会将这样保存的标志组合修正为只打开面板。
 
 ### 代码分割
 
-主要编辑器和重量级组件在 `AppShell.tsx` 里用 `React.lazy()` 配合 `Suspense` 懒加载，这样初始包体积能保持很小（见下文的打包体积预算）。
+主要编辑器和重量级组件在 `AppShell.tsx` 里用 `React.lazy()`（代码可以提前加载时用 `lib/preloaded-lazy.tsx` 的 `preloadedLazy`）配合 `Suspense` 懒加载，这样初始包体积能保持很小（见下文的打包体积预算）。
 
 ## 状态管理
 
 ### Zustand store(客户端状态)
 
-客户端在 `packages/client/src/stores/` 下放了一组 Zustand store，用来管理界面和运行时状态。持久化的是 `ui.store.ts`；`modal-sizes.store.ts` 只保存可调整大小的窗口尺寸，而且用的是自己的存储键，所以调整大小永远不会重写界面快照。其余保存的是聊天、智能体、游戏、本地模型运行时、翻译、窗口和回填的运行时状态。
+客户端在 `packages/client/src/stores/` 下放了一组 Zustand store，用来管理界面和运行时状态。持久化的是 `ui.store.ts`；`modal-sizes.store.ts` 只保存可调整大小的窗口尺寸，而且用的是自己的存储键，所以调整大小永远不会重写界面快照。其余保存的是聊天、智能体、游戏、本地模型运行时、翻译、窗口和回填的运行时状态。其中有几个也会把自己的某个值存到 localStorage，比如消息草稿（`chat.store.ts`）和钉住的图片（`gallery.store.ts`）。
 
-现有的 store 文件有：`agent.store.ts`、`backfill.store.ts`、`chat-tools-menu.store.ts`、`chat.store.ts`、`combat-screen.store.ts`、`conversation-games.store.ts`、`dialog.store.ts`、`encounter.store.ts`、`floating-window.store.ts`、`gallery.store.ts`、`game-asset.store.ts`、`game-mode.store.ts`、`game-state.store.ts`、`impersonate-draft.store.ts`、`modal-sizes.store.ts`、`roleplay-sheet.store.ts`、`sidecar.store.ts`、`translation.store.ts` 和 `ui.store.ts`。桌面游戏的 store 已经移进各自的可下载包里；`conversation-games.store.ts` 只记录 Conversation 游戏选择器和设置。`combat-screen.store.ts` 追踪当前显示的战斗界面和回合，顶栏只在战斗界面显示时提供战斗控件。`roleplay-sheet.store.ts` 追踪 Roleplay 聊天当前打开的是哪位成员的规则集人物卡。`impersonate-draft.store.ts` 保存每个聊天中 Impersonate 在用户发送前写入消息框的草稿。
+现有的 store 文件有：`agent.store.ts`、`backfill.store.ts`、`chat-tools-menu.store.ts`、`chat.store.ts`、`combat-screen.store.ts`、`conversation-games.store.ts`、`dialog.store.ts`、`encounter.store.ts`、`floating-window.store.ts`、`gallery.store.ts`、`game-asset.store.ts`、`game-mode.store.ts`、`game-state.store.ts`、`greeting-filter.store.ts`、`impersonate-draft.store.ts`、`modal-sizes.store.ts`、`provider-permission.store.ts`、`roleplay-sheet.store.ts`、`sidecar.store.ts`、`translation.store.ts` 和 `ui.store.ts`。桌面游戏的 store 已经移进各自的可下载包里；`conversation-games.store.ts` 只记录 Conversation 游戏选择器和设置。`combat-screen.store.ts` 追踪当前显示的战斗界面和回合，顶栏只在战斗界面显示时提供战斗控件。`roleplay-sheet.store.ts` 追踪 Roleplay 聊天当前打开的是哪位成员的规则集人物卡。`impersonate-draft.store.ts` 保存每个聊天中 Impersonate 在用户发送前写入消息框的草稿。`greeting-filter.store.ts` 保存正在挑选的开场白的标签筛选。`provider-permission.store.ts` 保存手机应用的权限弹窗正在询问的 AI 服务商。
 
 #### `ui.store.ts`：设置与界面外壳
 
-持久化的 store(通过 Zustand 的 `persist` 中间件写入 localStorage)。除了窗口尺寸（`modal-sizes.store.ts`），所有需要持久化的内容都放在这里。它保存：
+持久化的 store(通过 Zustand 的 `persist` 中间件写入 localStorage)。除了窗口尺寸（`modal-sizes.store.ts`），所有需要持久化的设置都放在这里。它保存：
 
 - 主题：`visualTheme`(“default”或“sillytavern”)、`data-theme` 的值（dark 或 light），以及自定义配色覆盖。
 - 外观：`fontSize`、`chatFontSize`、`fontFamily`、自定义字体和光标样式。
@@ -80,7 +80,7 @@ Marinara Engine 是一个 AI 聊天应用，提供 Conversation(对话模式)、
 - 流式输出：`enableStreaming` 和 `streamingSpeed`。
 - Conversation 主题：消息气泡的渐变色。
 - 声音：`convoNotificationSound` 和 `rpNotificationSound`。
-- 行为：`confirmBeforeDelete`、`enterToSendRP`、`enterToSendConvo`、`weatherEffects` 和 `guideGenerations`。
+- 行为：`enterToSendRP`、`enterToSendConvo`、`weatherEffects` 和 `guideGenerations`。
 - 导航：`rightPanel`、`rightPanelOpen`、`sidebarOpen`、`settingsTab`、全部 `*DetailId` 字段和 `modal`。
 - 侧边栏布局：`sidebarSide`（`"right"` 或 `"left"`，默认为 `"right"`，跨设备同步，`resetAppearanceSettings` 会将它重置为 `"right"`），以及 `sidebarWidth` / `rightPanelWidth`（保持相等；用 `selectSharedSidebarWidth` 读取）。
 
@@ -88,7 +88,7 @@ Marinara Engine 是一个 AI 聊天应用，提供 Conversation(对话模式)、
 
 #### `chat.store.ts`：聊天运行时
 
-不持久化，跟踪当前聊天会话：
+跟踪当前聊天会话。只有当前聊天、草稿和在地图上选定的移动会保留在 localStorage 中：
 
 - `activeChatId`：当前显示的是哪个聊天。
 - `isStreaming`、`streamingChatId`、`streamBuffer` / `streamBuffers`：正在进行的生成。
@@ -129,7 +129,7 @@ Marinara Engine 是一个 AI 聊天应用，提供 Conversation(对话模式)、
 
 #### `gallery.store.ts`：图片浮层
 
-- `pinnedImages`：以浮层形式钉在聊天区域上的图片。
+- `pinnedImages`：以浮层形式钉在聊天区域上的图片和视频，保存在 localStorage 中。
 
 ### React Query(服务器数据)
 
@@ -152,7 +152,7 @@ Marinara Engine 是一个 AI 聊天应用，提供 Conversation(对话模式)、
 | ---------------------------------- | -------------- | -------------------------------------------- |
 | `useChats()` | Query | 全部聊天 |
 | `useChat(id)` | Query | 按 ID 取单个聊天 |
-| `useChatMessages(chatId, perPage)` | Infinite Query | 某个聊天的分页消息 |
+| `useChatMessages(chatId, pageSize)` | Infinite Query | 某个聊天的分页消息 |
 | `useChatGroup(groupId)` | Query | 聊天分组 |
 | `useCreateChat()` | Mutation | 新建聊天 |
 | `useDeleteChat()` | Mutation | 删除聊天 |
@@ -246,11 +246,11 @@ Marinara Engine 是一个 AI 聊天应用，提供 Conversation(对话模式)、
 
 ### 聊天系统（`components/chat/`）
 
-聊天系统是最大的功能区。`ChatArea.tsx` 懒加载三个渲染界面：Conversation、Roleplay 和 Game Mode。
+聊天系统是最大的功能区。`ChatArea.tsx` 懒加载三个渲染界面：Conversation、Roleplay 和 Game mode。
 
 #### Conversation 模式（`ChatConversationSurface.tsx`）
 
-即时通讯风格的聊天气泡，用户消息在右，assistant 在左。功能包括：
+即时通讯风格的聊天。默认的经典消息样式把所有消息连同头像都排在左侧；气泡样式则是用户消息在右，assistant 在左。功能包括：
 
 - 无限滚动分页（往上滚就加载更早的消息）。
 - 单条消息的操作：编辑、复制、重新生成、删除、分支、查看提示词。
@@ -273,7 +273,7 @@ Marinara Engine 是一个 AI 聊天应用，提供 Conversation(对话模式)、
 - 用于分支迷你角色扮演的场景系统。
 - 带交叉淡入淡出过渡的背景图。
 
-#### Game Mode(`GameSurface.tsx`)
+#### Game mode(`GameSurface.tsx`)
 
 AI 游戏主持人（GM）界面。它不在 chat 文件夹里，而是位于 `components/game/GameSurface.tsx`。当聊天模式为 `game` 时，`ChatArea.tsx` 会渲染它。它读取专用的游戏 store(`game-mode.store.ts`、`game-asset.store.ts`、`game-state.store.ts`)，并通过 `use-game.ts` 和 `use-game-storyboards.ts` 里的 hook 驱动会话、掷骰、技能检定、地图和回合分镜。
 
@@ -310,7 +310,7 @@ AI 游戏主持人（GM）界面。它不在 chat 文件夹里，而是位于 `c
 | `create-persona` | `CreatePersonaModal` | 快速创建用户角色 |
 | `create-lorebook` | `CreateLorebookModal` | 快速创建世界书 |
 | `create-preset` | `CreatePresetModal` | 快速创建预设 |
-| `import-character` | `ImportCharacterModal` | 从文件导入（JSON 或 PNG） |
+| `import-character` | `ImportCharacterModal` | 导入 JSON、PNG、CharX、Marinara 或 ZIP |
 | `import-connection` | `ImportConnectionModal` | 导入连接包 |
 | `import-lorebook` | `ImportLorebookModal` | 从文件导入 |
 | `import-preset` | `ImportPresetModal` | 从文件导入 |
@@ -319,7 +319,7 @@ AI 游戏主持人（GM）界面。它不在 chat 文件夹里，而是位于 `c
 | `agent-write-approval` | `AgentWriteApprovalModal` | 智能体写入的授权与审阅 |
 | `docs-viewer` | `DocsViewerModal` | 应用内文档浏览器 |
 | `st-bulk-import` | `STBulkImportModal` | 批量导入 SillyTavern 数据 |
-| `about-me-viewer` | `AboutMeViewerModal` | 查看 Conversation 模式的 About Me |
+| `about-me-viewer` | `AboutMeViewerModal` | 查看 Conversation 模式的 About me |
 | `scene-prompt-preferences` | `ScenePromptPreferencesModal` | 场景提示词偏好设置 |
 
 窗口的通用写法：所有窗口都接收 `{ open, onClose }`，把内容包在 `Modal` 基础组件里，用 mutation 调 API，并根据 `mutation.isPending` 显示加载状态。
@@ -330,12 +330,12 @@ AI 游戏主持人（GM）界面。它不在 chat 文件夹里，而是位于 `c
 
 面板在侧边栏中取代聊天列表，展示资源列表，支持搜索、排序和筛选。点击某个资源，会在中间区域打开它的完整编辑器。
 
-面板要在 `RightPanel.tsx` 里两个地方注册：
+面板要在两个地方注册：
 
-1. `PANEL_CONFIG`：标题、图标和渐变色。
+1. `PANEL_CONFIG`（在 `panel-config.tsx` 中）：标题、图标、渐变色和帮助文字。
 2. `RIGHT_PANELS`（`right-panel-panels.ts` 内）：组件映射表。
 
-面板通过 `RightPanel` 内部一个 `useState` 中保存的 `mountedPanels` Set 保留状态。它记录访问过哪些面板。面板挂载后会留在 DOM 里，用 `display: none` 或 `aria-hidden` 隐藏，以保留状态。这个 Set 只属于某一次 `RightPanel` 挂载，因此重新挂载时（例如再次打开手机上的浮层），最初只包含当前面板。
+面板通过 `RightPanel` 内部一个 `useState` 中保存的 `mountedPanels` Set 保留状态。它记录访问过哪些面板。面板挂载后会留在 DOM 里，用 `display: none` 或 `aria-hidden` 隐藏，以保留状态。这个 Set 只属于某一次 `RightPanel` 挂载，因此重新挂载时（例如再次打开手机上的浮层），最初只包含当前面板。可以浮动的面板（`ui.store.ts` 中的 `FLOAT_PANEL_IDS`）在这种情况下也会保留状态：`PanelHome.tsx` 只渲染它一次，在侧边栏和它的窗口之间移动的只是 DOM 节点。
 
 ### UI 基础组件（`components/ui/`）
 
@@ -348,15 +348,15 @@ AI 游戏主持人（GM）界面。它不在 chat 文件夹里，而是位于 `c
 | `GifPicker` | 通过 Giphy API 搜索 GIF |
 | `HelpTooltip` | 悬停图标，显示由 portal 定位的提示气泡 |
 | `LibraryToolbar` | 所有资料库面板共用的工具栏 |
-| `EditorHeader` | 所有整页编辑器共用的标题栏（见下文） |
+| `EditorHeader` | 整页编辑器共用的标题栏（见下文） |
 
 所有 UI 组件都使用受控属性（value 加 onChange），浮层一律用 portal 渲染。
 
-**资料库面板使用 `LibraryToolbar`。** 角色、用户角色、世界书、智能体面板和 Presets 面板的各个选项卡都通过它显示顶部控件。顺序为：可选的资料库行（一个通栏按钮，或 Download 和 Open Library 两个按钮）、创建／导入／导出／选择、带共用排序菜单的搜索框、New Folder，以及通过 `children` 传入的面板筛选项。各行通过有类型的 props 传入，因此新增资料库面板也会使用相同的标记结构。需要新的控件时，请在这个组件上添加 prop，以便复用工具栏。
+**资料库面板使用 `LibraryToolbar`。** 角色、用户角色、世界书、智能体、连接面板和 Presets 面板的各个选项卡都通过它显示顶部控件。顺序为：可选的资料库行（一个通栏的 **Download** 按钮）、**Add**(添加)和旁边的 **Import**(导入)或 **Import / Export**(导入 / 导出)、带共用排序菜单和 `⋯` 菜单（选择和 `moreActions`）的搜索框、New folder，以及通过 `children` 传入的面板筛选项。各行通过有类型的 props 传入，因此新增资料库面板也会使用相同的标记结构。需要新的控件时，请在这个组件上添加 prop，以便复用工具栏。
 
-`LibraryToolbar.tsx` 还导出 `SegmentedButtons`，这是一个用 `|` 分隔的长条 `.mari-chrome-segmented` 按钮。它渲染下载 / 打开资料库两个按钮，以及 Presets 面板的**提示词** / **正则脚本** / **工具** / **方案**选项卡，让每个面板的顶行高度一致。传入 `groupLabel` 会让该行成为一个带 `role="group"` 的选项卡组，`pressed` 则设置各个选项卡的 `aria-pressed`。`.mari-chrome-segmented` 设有 `flex-shrink: 0`，因此面板自身固定高度的 flex 滚动容器（如 Characters 中的容器）不会压缩这一行。
+`LibraryToolbar.tsx` 还导出 `SegmentedButtons`，这是一个用 `|` 分隔的长条 `.mari-chrome-segmented` 按钮。它渲染下载 / 打开资料库两个按钮，以及 Presets 面板的**提示词** / **正则脚本** / **工具** / **方案**选项卡，让每个面板的顶行高度一致。它也渲染连接面板的选项卡。传入 `groupLabel` 会让该行带上 `role="group"`，`pressed` 则设置各个按钮的 `aria-pressed`。使用 `mode="tabs"` 时，该行是可用方向键操作的 `role="tablist"`，`pressed` 设置的是 `aria-selected`。`.mari-chrome-segmented` 设有 `flex-shrink: 0`，因此面板自身固定高度的 flex 滚动容器（如 Characters 中的容器）不会压缩这一行。
 
-**整页编辑器使用 `EditorHeader`。** 它采用两种布局之一，显示返回按钮、图标块、名称、可选的分区选项卡、操作按钮和关闭按钮。传入 `nav`（分区选项卡）时，`mari-editor-header--with-nav` 的密度规则会以选项卡为基准调整各部分的尺寸。不传时，手机上的操作按钮会独占一行，Save 只显示图标。名称、图标块的内容和按钮都是插槽，因此每个编辑器都能保留自己的名称字段和控件。使用 `EditorSaveButton` 和 `EditorHeaderAction` 构建标题栏按钮：它们的标签始终同时用作提示文字和无障碍名称。需要扩展时在这里添加插槽或部件，不要在编辑器里单独手写标题栏。
+**整页编辑器使用 `EditorHeader`。** 它采用两种布局之一，显示返回按钮、图标块、名称、操作按钮和关闭按钮。带分区的编辑器使用 `EditorShell`（`EditorShell.tsx`），它把 `shell` 传给标题栏，并在侧边的面板里列出各分区，编辑器较窄时则放进抽屉。不在 shell 里时，手机上的操作按钮会独占一行。在手机上，Save 只显示图标。名称、图标块的内容和按钮都是插槽，因此每个编辑器都能保留自己的名称字段和控件。使用 `EditorSaveButton` 和 `EditorHeaderAction` 构建标题栏按钮：它们的标签始终同时用作提示文字和无障碍名称。需要扩展时在这里添加插槽或部件，不要在编辑器里单独手写标题栏。
 
 ### 该用哪个共享元素
 
@@ -376,8 +376,8 @@ AI 游戏主持人（GM）界面。它不在 chat 文件夹里，而是位于 `c
 | 资料库文件夹的标题行 | `LibraryFolderHeader` | `components/ui/LibraryFolderHeader.tsx` |
 | 数字字段 | `DraftNumberInput`：保留输入的文字，在失去焦点或按 Enter 时提交 | `components/ui/DraftNumberInput.tsx` |
 | 加载指示器 | `Spinner` | `components/ui/Spinner.tsx` |
-| 侧边栏、面板或工具栏按钮 | `.mari-chrome-control`，可用 `--primary`、`--small`、`--icon`、`--danger` 等修饰符 | `styles/globals.css` |
-| 同一套界面外壳里的文本字段 | `.mari-chrome-field`(`--compact` 用于较小的高度) | `styles/globals.css` |
+| 侧边栏、面板或工具栏按钮 | `Button`，只有图标时用 `IconButton`，配合 `variant`（`primary`、`danger`、`card`、`chip`）和 `size`（`compact`、`small`、`icon`） | `components/ui/Button.tsx` |
+| 同一套界面外壳里的文本字段 | `Input`（`compact` 用于较小的高度）和 `Textarea` | `components/ui/Input.tsx` |
 | `Modal` 页脚或手机面板里的按钮 | `SHEET_BUTTON_PRIMARY`、`SHEET_BUTTON_SECONDARY`、`SHEET_BUTTON_DESTRUCTIVE`、`SHEET_BUTTON_QUIET` | `components/ui/neutral-surface-styles.ts` |
 | 操作失败时的 toast | `toastError(error, fallback)` | `lib/error-text.ts` |
 | 组件里的媒体查询 | `useMatchMedia`，配合 `PHONE_LAYOUT_QUERY` 这样的具名查询 | `hooks/use-match-media.ts` |
@@ -426,7 +426,7 @@ import { api, ApiError } from "@/lib/api-client";
 - **从列表中选一个值：**使用 `Select`。传入 `label`，为字段命名并设置窗口标题。
 - **选择一个库项目**（带文件夹、图片和 None 行）：使用 `PickerField`，或 `LibraryPickers.tsx` 里对应的字段。
 - **选择多个项目：**使用 `PickerListField`。按 Escape 或点击窗口外部可关闭窗口，选中项目时窗口保持打开。
-- **非字段控件**（例如打开简短列表的“Link to Conversation”按钮）：用 `useFieldWindow` 管理打开状态和焦点，将 `PickerWindow` 锚定到按钮，窗口内使用 `PickerFolderList` 或多行 `PickRow`。
+- **非字段控件**（例如打开简短列表的“Link to conversation”按钮）：用 `useFieldWindow` 管理打开状态和焦点，将 `PickerWindow` 锚定到按钮，窗口内使用 `PickerFolderList` 或多行 `PickRow`。
 
 共用选择器暂未覆盖：连接和模型选择器（`ConnectionSelect`／`ModelPicker`，使用自己的窗口）和世界书条目的状态菜单（`LorebookEntryRow.tsx`，由它自己放置的菜单）。其他自带界面的控件不属于选择器：图标库（`StatIconPicker`）、标签自动补全、上下文菜单和操作菜单。
 
@@ -449,7 +449,7 @@ import { api, ApiError } from "@/lib/api-client";
 
 ### 主题架构
 
-`globals.css` 按带标签的段落组织，其中包括 Tailwind 的 `@theme` 映射、暗色主题变量、亮色主题覆盖、基础重置、自定义光标、滚动条、玻璃面板、发光工具类、UI 组件和关键帧动画。其余段落涵盖聊天动画、分模式的聊天样式、立绘和游戏 HUD、函数调用卡片、响应式规则、导入的 SillyTavern 主题、无障碍规则和性能提示。
+`globals.css` 按带标签的段落组织，其中包括 Tailwind 的 `@theme` 映射、暗色主题变量、亮色主题覆盖、基础重置、自定义光标、滚动条、玻璃面板、发光工具类、UI 组件和关键帧动画。其余段落涵盖 Professor Mari、浮动窗口和抽屉、菜单、面板与编辑器的共用部件、聊天动画、分模式的聊天样式、响应式规则、导入的 SillyTavern 主题、无障碍规则、性能提示、显示大小和 Game mode。
 
 ### 自定义主题
 
@@ -457,9 +457,9 @@ import { api, ApiError } from "@/lib/api-client";
 
 同步的主题 CSS 可以用 `--marinara-theme-accent-pulse: enabled` 调用内置的 Accent Pulse 引擎。如果希望脉冲效果使用某个指定的主题强调色，而不是当前 Appearance 里的强调色，再加上 `--marinara-theme-accent-pulse-source: #a78bfa`(也可以是渐变)。
 
-### Personal Extensions
+### Personal extensions
 
-Personal Extensions(个人扩展) 是存在服务器上、按精确哈希审批的沙箱代码。Addons 界面使用 `use-personal-extensions.ts`；`PersonalExtensionInjector.tsx` 把已审批的 Browser 代码托管在一个专用 Worker 中，该 Worker 位于不透明来源的沙箱 iframe 内，并由它中转不可变的当前聊天上下文快照。上下文字段始终存在；不在活动聊天中时，`chatId` 和 `characterId` 为 `null`，`characterIds` 为空。要访问当前角色卡和所选用户角色的受限字段，需要单独声明、且与哈希绑定的权限。服务器端扩展在独立的 Node 进程里运行，外面套 macOS Seatbelt 或 Linux Bubblewrap；两种后端都不可用时直接拒绝运行。使用外部来源需要开启 `.env` 门禁，并在列出、审批和运行三个边界上都完成 Danger Zone 的确认。
+Personal extensions(个人扩展) 是存在服务器上、按精确哈希审批的沙箱代码。Addons 界面使用 `use-personal-extensions.ts`；`PersonalExtensionInjector.tsx` 把已审批的 Browser 代码托管在一个专用 Worker 中，该 Worker 位于不透明来源的沙箱 iframe 内，并由它中转不可变的当前聊天上下文快照。上下文字段始终存在；不在活动聊天中时，`chatId` 和 `characterId` 为 `null`，`characterIds` 为空。要访问当前角色卡和所选用户角色的受限字段，需要单独声明、且与哈希绑定的权限。服务器端扩展在独立的 Node 进程里运行，外面套 macOS Seatbelt 或 Linux Bubblewrap；两种后端都不可用时直接拒绝运行。使用外部来源需要开启 `.env` 门禁，并在列出、审批和运行三个边界上都完成 Danger zone 的确认。
 
 改动这个功能之前请先看[个人扩展架构](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md)。
 
@@ -490,7 +490,7 @@ Personal Extensions(个人扩展) 是存在服务器上、按精确哈希审批�
 | `lorebook.schema.ts` | 世界书与条目的创建/更新、激活条件、日程 |
 | `prompt.schema.ts` | 预设、段落、分组、choice block、生成参数 |
 | `regex.schema.ts` | 正则脚本的创建与更新 |
-| `personal-extension.schema.ts` | Personal Extension 的草稿、精确哈希审批、回滚和私有存储 |
+| `personal-extension.schema.ts` | Personal extension 的草稿、精确哈希审批、回滚和私有存储 |
 
 这个文件夹里还有应用设置、聊天设置方案、Conversation 通话、自定义表情和贴纸、Noodle 以及主题的 schema。
 
@@ -500,7 +500,7 @@ Personal Extensions(个人扩展) 是存在服务器上、按精确哈希审批�
 
 | 类型文件 | 主要接口 |
 | --------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `agent.ts` | `AgentConfig`、`AgentResult`、`AgentContext`、`ToolDefinition`、`ToolCall`、`ToolResult`、`BUILT_IN_AGENTS` |
+| `agent.ts` | `AgentConfig`、`AgentResult`、`AgentContext`、`BUILT_IN_AGENTS`（工具类型在 `features/function-calls/tool-definitions.ts` 中） |
 | `character.ts` | `Character`、`CharacterCardV2`、`CharacterData`、`RPGStatsConfig` |
 | `chat.ts` | `Chat`、`ChatMetadata`、`Message`、`MessageExtra`、`GenerationInfo`、`StreamEvent` |
 | `connection.ts` | `APIConnection`、`ModelInfo`、`ModelCapabilities`、`ConnectionTestResult` |
@@ -522,7 +522,7 @@ Personal Extensions(个人扩展) 是存在服务器上、按精确哈希审批�
 
 ## API 端点
 
-服务器（`packages/server`）在 `/api` 下暴露 REST API。下面是高层次的全景图，不是完整清单。以 `packages/server/src/routes/index.ts` 和各个路由文件为准。那里还注册了以下前缀，但下文没有介绍：`/api/access`、`/api/admin`、`/api/android-auth`、`/api/audio`、`/api/chat-insights`、`/api/connection-accounts`、`/api/csrf`、`/api/custom-agent-repositories`、`/api/decision`、`/api/docs`、`/api/library-folders`、`/api/local-models`、`/api/multiplayer`、`/api/notices`、`/api/source-mode`、`/api/ui-languages` 和 `/api/utility-sidecar`。
+服务器（`packages/server`）在 `/api` 下暴露 REST API。下面是高层次的全景图，不是完整清单。以 `packages/server/src/routes/index.ts` 和各个路由文件为准。那里还注册了以下前缀，但下文没有介绍：`/api/access`、`/api/admin`、`/api/android-auth`、`/api/audio`、`/api/builtin-embedding`、`/api/builtin-tts`、`/api/chat-insights`、`/api/connection-accounts`、`/api/csrf`、`/api/custom-agent-repositories`、`/api/decision`、`/api/desktop-channel`、`/api/docs`、`/api/gallery-descriptions`、`/api/library-folders`、`/api/local-models`、`/api/multiplayer`、`/api/notices`、`/api/notification-sound`、`/api/source-mode`、`/api/ui-languages` 和 `/api/utility-sidecar`。
 
 ### 核心资源
 
@@ -530,7 +530,7 @@ Personal Extensions(个人扩展) 是存在服务器上、按精确哈希审批�
 | -------------------- | ------------------------ | ----------------------------------------------------------------------------------------- |
 | `/api/characters` | GET, POST, PATCH, DELETE | 角色的增删改查、分组、导出（JSON 或 PNG） |
 | `/api/chats` | GET, POST, PATCH, DELETE | 聊天的增删改查、消息、元数据、连接与断开 |
-| `/api/prompts` | GET, POST, PATCH, DELETE | 预设的增删改查、段落、分组、choice block、导出 |
+| `/api/prompts` | GET, POST, PATCH, DELETE | 预设的增删改查、段落、分组、变量、导出 |
 | `/api/connections` | GET, POST, PATCH, DELETE | API 连接的增删改查、复制、测试 |
 | `/api/agents` | GET, POST, PATCH, DELETE | 智能体的增删改查、echo 消息、运行记录；内置智能体的开关走 `PUT /api/agents/toggle/:agentType` |
 | `/api/lorebooks` | GET, POST, PATCH, DELETE | 世界书的增删改查、条目、导出 |
@@ -559,9 +559,9 @@ Personal Extensions(个人扩展) 是存在服务器上、按精确哈希审批�
 | `/api/scene` | create, plan, conclude | 场景分支 |
 | `/api/encounter` | init, action, summary | 遭遇战 |
 | `/api/translate` | POST | 文本翻译 |
-| `/api/game` | 增删改查和各类动作 | Game Mode 的会话与状态 |
+| `/api/game` | 增删改查和各类动作 | Game mode 的会话与状态 |
 | `/api/game-assets` | 增删改查和上传 | 游戏素材 |
-| `/api/game-rulesets` | 导入、schema、源文件、移除 | 导入的 Game Mode 规则集 |
+| `/api/game-rulesets` | 导入、schema、源文件、移除 | 导入的 Game mode 规则集 |
 | `/api/game-worlds` | 世界库增删改查和世界编辑 | 新游戏和地图包所用的世界库 |
 | `/api/game-tile-packs` | 地块包，以及 `/creatures` 和 `/boards` | 地图、生物和战斗棋盘美术包 |
 | `/api/turn-games` | catalog, state, start, move, resign | Conversation 桌面游戏（由软件包提供游戏） |
@@ -580,7 +580,7 @@ Personal Extensions(个人扩展) 是存在服务器上、按精确哈希审批�
 | `/api/tts` | 语音合成路由 |
 | `/api/speech-to-text` | Speech to Text 服务器设置与测试 |
 | `/api/avatar-models` | 虚拟形象智能体使用的 2D 和 3D 虚拟形象模型 |
-| `/api/avatar-generation` | 根据立绘生成虚拟形象草稿，以及 Tripo 密钥 |
+| `/api/avatar-generation` | 根据立绘生成虚拟形象草稿 |
 | `/api/avatar-classify` | 虚拟形象情绪分类器及其本地模型 |
 | `/api/youtube` | YouTube DJ 路由 |
 | `/api/custom-emojis` | 自定义表情素材 |
@@ -597,7 +597,7 @@ Personal Extensions(个人扩展) 是存在服务器上、按精确哈希审批�
 | `/api/bot-browser/wyvern/*` | Wyvern 搜索 |
 | `/api/bot-browser/datacat/*` | DataCat 搜索 |
 | `/api/haptic/*` | 触觉设备控制 |
-| `/api/spotify/*` | Spotify 鉴权 |
+| `/api/spotify/*` | Spotify 鉴权和播放 |
 | `/api/knowledge-sources` | 用于检索的知识库 |
 
 ### 系统
@@ -648,12 +648,12 @@ Personal Extensions(个人扩展) 是存在服务器上、按精确哈希审批�
 智能体系统通过可配置的流水线加工 AI 回复。智能体分三个阶段运行：
 
 1. 生成前：主 LLM 调用之前（比如注入上下文或检索知识）。
-2. 并行：与主生成同时进行（比如追踪世界状态或战斗）。
+2. 并行：与主生成同时进行（比如echo chamber 或战斗）。
 3. 后处理：主回复完成之后（比如润色文风或更新世界书）。
 
-重试请求走 `/api/generate/retry-agents`，并显式带上 `agentTypes` 列表。像 **Re-run Trackers**(重跑追踪器) 这类范围较大的界面操作会传入全部活跃的追踪器类型，而单个小组件上的控件只传它自己对应的那个追踪器。
+重试请求走 `/api/generate/retry-agents`，并显式带上 `agentTypes` 列表。像 **Re-run trackers**(重跑追踪器) 这类范围较大的界面操作会传入全部活跃的追踪器类型，而单个小组件上的控件只传它自己对应的那个追踪器。
 
-智能体的记忆工具，例如 Narrative Director 的 Secret Plot 面板，走 `/api/agents/memory/:agentType/:chatId`。这个路由适用于配置了按聊天存储记忆的智能体。在当前配置中，Secret Plot 的记忆存在 `director` 下，旧聊天用的 `secret-plot-driver` 仍然被接受。
+智能体的记忆工具，例如 Narrative Director 的 Secret plot 面板，走 `/api/agents/memory/:agentType/:chatId`。这个路由适用于配置了按聊天存储记忆的智能体。在当前配置中，Secret plot 的记忆存在 `director` 下，旧聊天用的 `secret-plot-driver` 仍然被接受。
 
 ### 官方可下载智能体
 
@@ -663,7 +663,7 @@ Personal Extensions(个人扩展) 是存在服务器上、按精确哈希审批�
 | ------------------------ | --------------- | ----------------------------------------------------------------- |
 | `prose-guardian` | post_processing | 把关文字质量（防重复、少说多演） |
 | `continuity` | post_processing | 发现前后矛盾，并可给出改写指引 |
-| `director` | pre_generation | 注入叙事方向和可选的 Secret Plot 状态 |
+| `director` | pre_generation | 注入叙事方向和可选的 Secret plot 状态 |
 | `echo-chamber` | parallel | 模拟观众反应 |
 | `world-state` | post_processing | 从叙述里提取日期、时间、地点和天气 |
 | `expression` | post_processing | 挑选角色立绘表情 |
@@ -708,6 +708,8 @@ Personal Extensions(个人扩展) 是存在服务器上、按精确哈希审批�
 | `rock-paper-scissors` | feature | 添加 Conversation 的石头剪刀布对局 |
 | `wordle` | feature | 添加 Conversation 的每日 Five Letters 竞赛 |
 
+目录中还有 `procedural-music`（post_processing），它自己创作配乐，氛围由 Music DJ 和 Game mode 决定。
+
 ### 智能体结果类型
 
 智能体产出带类型的结果，由前端负责处理。`packages/shared/src/types/agent.ts` 里的 `AgentResultType` 联合类型包括：
@@ -724,9 +726,9 @@ Personal Extensions(个人扩展) 是存在服务器上、按精确哈希审批�
 
 带世界状态追踪的沉浸式叙事体验：场景上下文（地点、时间、天气）、角色在场情况和心情、玩家属性、物品栏和任务、遭遇战、来自世界书的设定内容，以及立绘表情。
 
-### Game Mode
+### Game mode
 
-由 AI 担任 GM 的会话，包含队伍成员、骰子、世界状态、素材、分镜、日志和结构化的会话生命周期。Game Mode 使用专门的 store 和路由来处理世界状态、素材、桌面游戏、场景视频和分镜。面向使用者的流程见 [Game Mode：入门](../game/getting-started.md)。
+由 AI 担任 GM 的会话，包含队伍成员、骰子、世界状态、素材、分镜、日志和结构化的会话生命周期。Game mode 使用专门的 store 和路由来处理世界状态、素材、场景视频和分镜。面向使用者的流程见 [Game mode：入门](../game/getting-started.md)。
 
 ## 开发
 
@@ -771,8 +773,8 @@ pnpm build
 ### 打包体积预算
 
 - 主入口：最大 1 MB。
-- 单个 chunk：`chunkSizeWarningLimit` 为 512 KB。超过时构建会打印警告并继续。
-- Vendor 分包：react、tanstack、motion、zustand、icons 和 misc。
+- 单个 chunk：最大 500 KiB。超过任一限制都会让构建失败（`vite.config.ts` 中的 `bundleBudget`）。
+- Vendor 分包：react、tanstack、motion、zustand、icons、zod、3D 虚拟形象库、ui 和 misc。
 
 ### 路径别名
 

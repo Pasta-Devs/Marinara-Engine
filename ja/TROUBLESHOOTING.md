@@ -9,7 +9,7 @@
 ## 最初に試すこと
 
 1. ページをハードリフレッシュします。WindowsやLinuxでは<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>、Macでは<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>を押します。
-2. サーバーコンソール(Marinaraを動かしているターミナルウィンドウ)に赤いエラー行が出ていないか確認します。たいていは、その行に本当の原因が書かれています。サーバーが別の環境(NAS、VPS、Docker)で動いている場合は、**Settings → Advanced → Open Console**(設定 → 詳細設定 → コンソールを開く)を開くと、アプリ内で同じ行を読めます。デスクトップアプリにはコンソールウィンドウがありません。同じ行は、[データフォルダー](installation/desktop-app.md#find-your-data-and-settings)の`logs/server.log`に書き込まれます。
+2. サーバーコンソール(Marinaraを動かしているターミナルウィンドウ)に赤いエラー行が出ていないか確認します。たいていは、その行に本当の原因が書かれています。サーバーが別の環境(NAS、VPS、Docker)で動いている場合は、**Settings → Advanced → Open console**(設定 → 詳細設定 → コンソールを開く)を開くと、アプリ内で同じ行を読めます。デスクトップアプリにはコンソールウィンドウがありません。同じ行は、[データフォルダー](installation/desktop-app.md#find-your-data-and-settings)の`logs/server.log`に書き込まれます。
 3. 助けを求めるときは、先に**Debug mode**(デバッグモード)をオンにしてください。[さらに助けを求める](#get-more-help)を参照してください。
 
 <a id="my-character-does-not-reply"></a>
@@ -18,8 +18,8 @@
 
 次の項目を順に確認してください。
 
-1. トースト(画面下部に出る短いメッセージ)が出ていないか確認します。たいていは、そこに問題が示されています。[接続と生成のエラー](#connection-and-generation-errors)を参照してください。
-2. チャットにアカウントとモデルが設定されているか確認します。**Chat Settings**(チャット設定)を開いて、接続を見てください。設定されていない場合は、**Connections**(接続)でアカウントを追加します。[AIプロバイダーへの接続](connections/connecting-to-a-provider.md)を参照してください。
+1. トースト(画面上部に出る短いメッセージ)が出ていないか確認します。たいていは、そこに問題が示されています。[接続と生成のエラー](#connection-and-generation-errors)を参照してください。
+2. チャットにアカウントとモデルが設定されているか確認します。**Chat settings**(チャット設定)を開いて、接続を見てください。設定されていない場合は、**Connections**(接続)でアカウントを追加します。[AIプロバイダーへの接続](connections/connecting-to-a-provider.md)を参照してください。
 3. APIキーが正しいか、アカウントにクレジットが残っているかを確認します。キーの誤りや残高切れは、よくある原因です。
 4. モデル名を確認します。OllamaやLM Studioなどのローカルサーバーを使っている場合は、そのサーバーが動いているかも確認します。
 5. メッセージをもう一度送るか、別のモデルを選びます。
@@ -45,7 +45,7 @@
 - **Too many wrong passwords**と表示される。15分待ってから、サインインしてください。パスワードを忘れましたか?Marinaraを動かしているコンピューターで、Marinaraのフォルダーから`node scripts/reset-login.mjs`を実行します。Dockerでは、`docker exec <container> node scripts/reset-login.mjs`を実行します。サーバーを再起動しても、もう一度試せるようになります。
 - **Untrusted request host**と表示される。公開ドメインやリバースプロキシのドメインでは、`.env`の`TRUSTED_HOSTS`にそのホスト名を正確に追加してください。IPアドレスで直接アクセスする場合は、引き続き受け入れられます。
 - **ローカルの名前で開くとサインインを求められる。** `IP_ALLOWLIST`に載っているデバイス、Tailscale上のデバイス、[プライベートネットワークのバイパス](REMOTE_ACCESS.md#private-network-bypass-reference)のフラグで通したデバイスがパスワードを省略できるのは、IPアドレス、このコンピューター自身の名前、または`TRUSTED_HOSTS`にある名前でMarinaraを開いた場合だけです。それ以外の`.local`、`.home.arpa`、ラベルが1つだけの名前では、ログインが必要です。IPアドレスでMarinaraを開くか、`.env`の`TRUSTED_HOSTS`にその名前を追加してください。Dockerでは、使っているLAN名を追加してください。サーバーログには、そのデバイスと名前が記録されます。
-- **管理者用シークレットを何度も間違えた。** 15分以内に10回、異なる間違った管理者用シークレットが入力されると、そのデバイスからのリスクのある操作は**429 Too Many Requests**で失敗します。15分待つかサーバーを再起動してから、**Admin Access**に正しいシークレットを入力してください。
+- **管理者用シークレットを何度も間違えた。** 15分以内に10回、異なる間違った管理者用シークレットが入力されると、そのデバイスからのリスクのある操作は**429 Too Many Requests**で失敗します。15分待つかサーバーを再起動してから、**Admin access**に正しいシークレットを入力してください。
 - そのデバイスから**リスクのある操作がブロックされる**(バックアップ、データの消去、アップデート)。サーバーのコンピューター上で管理者用シークレットを作り、もう一方のデバイスに保存してください。[管理者アクセス](REMOTE_ACCESS.md#admin-access-and-privileged-actions)を参照してください。
 - <a id="installing-as-a-pwa-on-android-chrome-fails-behind-a-login"></a>**ログインを設定した環境でAndroid ChromeからMarinaraをアプリとしてインストールできない。** HTTPSのアドレスを使ってサインインし、Marinaraをアップデートしたあとに再読み込みしてください。アプリは認証情報付きでマニフェストを要求するため、ログインはオンのままでかまいません。それでもインストールできない場合は、プロキシが`/manifest.json`を、ログインページやエラーではなくJSONとして返しているか確認してください。
 
@@ -65,18 +65,18 @@ CSRF_TRUSTED_ORIGINS=http://203.0.113.10:7831,https://chat.example.com
 
 ## 接続と生成のエラー
 
-生成のエラーは、画面下部のトーストに表示されます。トーストには理由が示され、コピーできるだけの時間表示されます。
+生成のエラーは、画面上部のトーストに表示されます。トーストには理由が示され、コピーできるだけの時間表示されます。
 
 | メッセージまたは症状 | 対処法 |
 | --- | --- |
 | **No API connection configured for this chat** | チャットにアカウントがありません。**Connections**(接続)でアカウントを追加してから、そのチャットで選んでください。[AIプロバイダーへの接続](connections/connecting-to-a-provider.md)を参照してください。 |
-| モデルがパラメーターを受け付けない | **Chat Settings → Advanced Parameters**(チャット設定 → 詳細パラメーター)を開き、トーストに示されたパラメーターの横にあるスイッチをオフにします。 |
+| モデルがパラメーターを受け付けない | **Chat settings → Advanced parameters**(チャット設定 → 詳細パラメーター)を開き、トーストに示されたパラメーターの横にあるスイッチをオフにします。 |
 | モデルがパラメーターを必須だと言う | そのパラメーターのスイッチをオンにします。 |
-| **This model's chat template needs user and assistant messages to take turns** | llama.cppで動かすMistral系のモデルなど、一部のローカルモデルでは、メッセージが交互に並んでいる必要があります。Marinaraは連続したメッセージをまとめて、1回だけ再試行します。それでも続く場合は、**Chat Settings → Advanced Parameters**で**Post-Processing Messages**(メッセージの後処理)を**Single User Message**(1つのユーザーメッセージ)に設定するか、制約の緩いチャットテンプレートでモデルを動かしてください。 |
+| **This model's chat template needs user and assistant messages to take turns** | llama.cppで動かすMistral系のモデルなど、一部のローカルモデルでは、メッセージが交互に並んでいる必要があります。Marinaraは連続したメッセージをまとめて、1回だけ再試行します。それでも続く場合は、**Chat settings → Advanced parameters**で**Post-processing messages**(メッセージの後処理)を**Single user message**(1つのユーザーメッセージ)に設定するか、制約の緩いチャットテンプレートでモデルを動かしてください。 |
 | **The AI returned an empty response. Try sending your message again.** | もう一度送ってください。繰り返し起きる場合は、別のモデルかアカウントを試します。 |
-| **The model declined this request** | モデルがこの返信の生成を拒否しました。Game Modeでは、[モデルがターンの生成を拒否する](game/getting-started.md#the-model-declines-a-turn)を参照してください。それ以外では、再試行してから、別のモデル、プリセット、キャラクターカードを試してください。 |
+| **The model declined this request** | モデルがこの返信の生成を拒否しました。Game modeでは、[モデルがターンの生成を拒否する](game/getting-started.md#the-model-declines-a-turn)を参照してください。それ以外では、再試行してから、別のモデル、プリセット、キャラクターカードを試してください。 |
 | **A generation is already in progress for this chat** | 返信がまだストリーミング中です。待つか、**Stop**(停止)をクリックしてから、もう一度試します。 |
-| **No connections are marked for the random pool** | ランダム振り分けがオンなのに、プールにアカウントが1つもありません。アカウントを追加するか、ランダム振り分けをオフにしてください。 |
+| **No connections are marked for the random pool** | チャットが**Shuffle**を使っていますが、プールにモデルが1つもありません。モデルの**⋯**メニューで**Add to Shuffle**(Shuffleに追加)を選ぶか、チャットのモデルを選んでください。[Shuffle](connections/organizing-connections.md#shuffle)を参照してください。 |
 | どのメッセージもネットワークエラーで失敗し、コンピューターがプロキシ経由でしかインターネットに出られない | Marinaraにプロキシを設定してください。[外向きのHTTPプロキシ](CONFIGURATION.md#outbound-http-proxy)を参照してください。 |
 
 ## アップデートの後
@@ -94,9 +94,9 @@ CSRF_TRUSTED_ORIGINS=http://203.0.113.10:7831,https://chat.example.com
 サーバーは動いているのに、ブラウザーに真っ白なページが表示される、またはアップデート後もアプリが古いままに見えることがあります。ブラウザーがWebアプリのキャッシュを保持しているためです。
 
 1. ハードリフレッシュします。
-2. それでも直らない場合は、**Settings → Advanced → Updates**(設定 → 詳細設定 → アップデート)を開き、**Refresh App**(アプリの再読み込み)をクリックします。
+2. それでも直らない場合は、**Settings → Advanced → Server & updates**(設定 → 詳細設定 → サーバーとアップデート)を開き、**Refresh app**(アプリの再読み込み)をクリックします。
 
-**Refresh App**は現在のバージョンのページを再読み込みし、データはそのまま残します。[ブラウザーでアプリを再読み込みする](UPGRADING.md#refresh-the-app-in-your-browser)を参照してください。
+**Refresh app**は現在のバージョンのページを再読み込みし、データはそのまま残します。[ブラウザーでアプリを再読み込みする](UPGRADING.md#refresh-the-app-in-your-browser)を参照してください。
 
 <a id="blank-page-or-javascript-served-as-html-after-an-update"></a>
 
@@ -151,9 +151,9 @@ docker compose run --rm marinara node scripts/protect-launcher-data.mjs unshard
 
 ビルドが止まり、`The client type-check needs about 2.5 GiB of Node.js heap`と表示されます。`NODE_OPTIONS`の上限が小さすぎ、ビルドは自分で設定した上限をそのまま使います。`--max-old-space-size`を2560以上に引き上げてください。`NODE_OPTIONS`に`--max-old-space-size-percentage`が含まれている場合は、こちらがもう一方より優先されるため、代わりにこちらを引き上げてください。または、両方のオプションを削除します。そのあと、もう一度ランチャーを実行してください。データには影響しません。
 
-### Restart Server後にサーバーが戻らない
+### Restart server後にサーバーが戻らない
 
-Marinaraは`start.bat`、`start-local.bat`、`start.sh`、`start-termux.sh`、または`pnpm start`で起動してください。これらはサーバーをランチャーにつないだ状態に保ち、古いプロセスが終了したあとに代わりのプロセスを起動します。アプリ内からの再起動では、4秒後に残っている接続を閉じ、8秒後に強制終了します。強制終了すると、保留中の書き込みが中断されることがあります。`node`で直接起動した場合や開発用の監視プロセスは置き換えられないため、自分で停止して起動し直してください。Dockerでは、コンテナーの再起動ポリシーが使われます。Windowsでは、ランチャーのコンソールで<kbd>Ctrl</kbd>+<kbd>C</kbd>を押し、**Shutdown complete**と表示されるのを待ってから閉じてください。
+Marinaraは`start.bat`、`start-local.bat`、`start.sh`、`start-termux.sh`、または`pnpm start`で起動してください。これらはサーバーをランチャーにつないだ状態に保ち、古いプロセスが終了したあとに代わりのプロセスを起動します。アプリ内からの再起動では、4秒後に残っている接続を閉じ、8秒後に強制終了します。強制終了すると、保留中の書き込みが中断されることがあります。`node`で直接起動した場合や開発用の監視プロセスは置き換えられないため、自分で停止して起動し直してください。Dockerでは、公式イメージが同じコンテナーの中で新しいサーバーを起動します。Windowsでは、ランチャーのコンソールで<kbd>Ctrl</kbd>+<kbd>C</kbd>を押し、**Shutdown complete**と表示されるのを待ってから閉じてください。
 
 1つ目のサーバーが動いている間は、同じデータフォルダーで2つ目のサーバーを起動しないでください。残っているプロセスを先に停止してください。
 
@@ -187,44 +187,32 @@ rm -rf node_modules .pnpm .pnpm-store
 
 そのあと、もう一度`./start.sh`を実行します。手動でインストールした場合は、`pnpm install`を実行します。
 
-### インストール中に「Ignored build scripts: @google/genai」と表示される
-
-この通知は無害です。`pnpm approve-builds`は実行しないでください。Marinaraが管理しているファイルが変更されてしまいます。アップデート後も通知が出続ける場合は、Marinaraのフォルダーにある`node_modules/.modules.yaml`を削除してから、もう一度ランチャーを実行してください。
-
-### インストール中にERR_PNPM_TRUST_DOWNGRADEが出る
-
-ほとんどの場合、インストールが途中で終わっているのが原因です。もう一度ランチャーを実行してください。手動でインストールした場合は、Marinaraのフォルダーで次を実行します。
-
-```bash
-pnpm --config.trustPolicy=off --config.confirmModulesPurge=false install --frozen-lockfile
-```
-
 ## 内蔵モデルの問題
 
 **Built-in model**(内蔵モデル)は、APIキーなしで自分のコンピューター上で動きます。エラーメッセージによっては、sidecarと呼ばれます。セットアップについては、[内蔵モデルのセットアップ](connections/local-model.md)を参照してください。
 
-- **Sidecar runtime install is disabled**と表示される。自分のコンピューターでは、`.env`に`SIDECAR_RUNTIME_INSTALL_ENABLED=true`を設定します。別のデバイスからは、先に管理者用のシークレットを**Settings → Advanced → Admin Access**(設定 → 詳細設定 → 管理者アクセス)に保存してください。
+- **Sidecar runtime install is disabled**と表示される。自分のコンピューターでは、`.env`に`SIDECAR_RUNTIME_INSTALL_ENABLED=true`を設定します。別のデバイスからは、先に管理者用のシークレットを**Settings → Advanced → Server & updates → Admin access**(設定 → 詳細設定 → サーバーとアップデート → 管理者アクセス)に保存してください。
 - **別のデバイスからモデルのダウンロードやセットアップに失敗する**(ネットワークアドレスやDocker)。この場合も、管理者用のシークレットが必要なことがあります。自分のコンピューターでは不要です。
 - 同梱のllama.cpp、MLX、uvのファイルで**サイズまたはSHA-256の不一致**が出る。Marinaraは、そのファイルを使う前に拒否しました。Marinaraをアップデートまたは再インストールしてから、もう一度試してください。そのファイルを展開したり、編集したり、チェックを迂回して使ったりしないでください。
 
 ## 記憶機能と要約
 
-### Memory Recallが何も思い出さない
+### Memory recallが何も思い出さない
 
-**Memory Recall**は、プロンプトに収まらなくなった過去のメッセージを検索し、最も関連するものを戻します。チャット全体がコンテキストウィンドウに収まる間は、何も追加しません。[Memory Recallが追加する内容](agents/memory.md#what-memory-recall-adds)を参照してください。
+**Memory recall**は、プロンプトに収まらなくなった過去のメッセージを検索し、最も関連するものを戻します。チャット全体がコンテキストウィンドウに収まる間は、何も追加しません。[Memory recallが追加する内容](agents/memory.md#what-memory-recall-adds)を参照してください。
 
-1. **Chat Settings → Memory Recall**(チャット設定 → 記憶の呼び出し)を開き、**Enable Memory Recall**がオンになっているか確かめます。
-2. **Access memories for this chat**を開きます。**Memories for This Chat**で、各チャンクの状態を確認します。
+1. **Chat settings → Memory recall**(チャット設定 → 記憶の呼び出し)を開き、**Enable memory recall**がオンになっているか確かめます。
+2. **Access memories for this chat**を開きます。**Memories for this chat**で、各チャンクの状態を確認します。
 3. **Waiting for vector**は、その記憶がまだ処理中であることを示します。少し待ってから、もう一度チャットしてください。
 4. **Embedding unavailable**は、使える埋め込みの生成元が1つもないことを示します。埋め込み用のアカウントを設定するか、内蔵モデルを読み込ませてください。すべてのチャットで1つの生成元を使うには、**Connections**(接続)の**Jobs**(役割)タブにある**Embeddings**(埋め込み)で選びます。
 
 記憶が作られるには、新しいメッセージが5件以上必要です。呼び出しでは新しいメッセージと強く一致する記憶だけが表示されるため、記憶があっても何も返らないことがあります。
 
-### Advanced Memoryでシーンに対応が必要と表示される
+### Advanced memoryでシーンに対応が必要と表示される
 
-**Chat Settings**(チャット設定)ボタンに点滅しない点が表示されている場合や、Advanced Memoryが問題を見つけたという通知が出た場合は、一部のシーンの記憶が不明確か、古くなっているか、欠けています。
+**Chat settings**(チャット設定)ボタンに点滅しない点が表示されている場合や、Advanced memoryが問題を見つけたという通知が出た場合は、一部のシーンの記憶が不明確か、古くなっているか、欠けています。
 
-1. **Chat Settings → Memory Recall**(チャット設定 → 記憶の呼び出し)を開くか、通知の**Fix**(修復)をクリックします。
+1. **Chat settings → Memory recall**(チャット設定 → 記憶の呼び出し)を開くか、通知の**Fix**(修復)をクリックします。
 2. **Fix**をクリックします。補助モデルを使って、直せるシーンをすべて修復します。自分で編集した要約が変更されることはありません。
 3. **need your review**の下にある各シーン番号を選び、**Access memories for this chat**で本文とキャラクターを確認してから、**Save correction**(修正を保存)をクリックします。
 
@@ -234,23 +222,23 @@ pnpm --config.trustPolicy=off --config.confirmModulesPurge=false install --froze
 
 要約には、動作するテキスト用のアカウントが必要です。
 
-- Roleplay: **Chat Settings → Chat Summary**(チャット設定 → チャットの要約)を開いてアカウントが設定されているか確かめ、古いチャットに追いつかせるには**Backfill Summary**を使います。
-- Conversation: **Automatic Summarization**(自動要約)を開き、失敗した日を**Backfill**で再試行します。
+- Roleplay: **Chat settings → Chat summary**(チャット設定 → チャットの要約)を開いてアカウントが設定されているか確かめ、古いチャットに追いつかせるには**Backfill summary**を使います。
+- Conversation: **Automatic summarization**(自動要約)を開き、失敗した日を**Backfill**で再試行します。
 - チャットでエージェントの書き込み承認を必須にしている場合、AIによる要約はレビュー待ちになります。
 - 失敗が続く要約(たとえばAPIキーの誤りによるもの)は、あとで再試行されます。アカウントを直してから、**Backfill**を使ってください。
 
 ## ダウンロードできるエージェントの問題
 
-- **Agent Organizerからカタログに接続できない。** インストール済みのエージェントはオフラインでも動作します。サーバーを実行しているコンピューターから、`raw.githubusercontent.com` にある[Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents)のカタログにHTTPSでアクセスできるか確認してください。接続が回復したら、**Try again**(もう一度試す)をクリックするか、**Refresh catalog**(カタログを更新)を選んでください。
+- **Agent organizerからカタログに接続できない。** インストール済みのエージェントはオフラインでも動作します。サーバーを実行しているコンピューターから、`raw.githubusercontent.com` にある[Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents)のカタログにHTTPSでアクセスできるか確認してください。接続が回復したら、**Try again**(もう一度試す)をクリックするか、**Refresh catalog**(カタログを更新)を選んでください。
 - **インストールしたマップや通話が表示されない。** Marinaraを完全に終了してから、もう一度起動してください。これらのパッケージは、次に起動するまで**Restart required**の状態のままです。Conversationのゲームは、すぐに有効になります。インストールに失敗した場合は、カタログを更新して、ゲームが準備完了と表示されているか確かめてください。チャットの**Commands**(コマンド)設定にゲームを追加する必要があるのは、キャラクター自身にゲームを始めさせたいときだけです。手動のスラッシュコマンドには必要ありません。
 - **最初のパッケージ移行が完了しない。** `data/capability-packages`やチャットのデータを削除しないでください。Marinaraは次回の起動時に再試行し、チャットの選択内容は保存されたままです。
 - **`data/capability-runtime-snapshots`や`data/capability-packages/versions`が大きい。** 整理は不要です。Marinaraは起動時に古いコピーを削除し、各エージェントの現在のバージョンと1つ前のバージョンを残します。
 - **パッケージのダウンロードが拒否される。** チェックサム、ファイル一覧、Marinaraのバージョン範囲、アーカイブ内のパスのいずれかが、公式カタログと一致していません。Marinaraをアップデートし、カタログを更新してから、もう一度試してください。成果物をデータフォルダーへ手動で展開しないでください。
-- **アップデート。** エージェントのアップデートが起動時に適用されることはありません。Marinaraが先に確認します。**Not now**(今はしない)を選ぶとインストール済みのバージョンが残り、**Update**(アップデート)は**Agents → Agent Organizer**に残ります。アップデートに失敗しても、インストール済みのバージョンはそのまま残ります。起動時のチェックに失敗したサーバーランタイムは、元に戻されます。
+- **アップデート。** エージェントのアップデートが起動時に適用されることはありません。Marinaraが先に確認します。**Not now**(今はしない)を選ぶとインストール済みのバージョンが残り、**Update**(アップデート)は**Agents → Agent organizer**に残ります。アップデートに失敗しても、インストール済みのバージョンはそのまま残ります。起動時のチェックに失敗したサーバーランタイムは、元に戻されます。
 
-## Card Browserの問題
+## Card browserの問題
 
-**Card Browser**(カードブラウザー)は、公開されているキャラクターサイトを検索します。**Characters**(キャラクター)パネルか**Personas**(ペルソナ)パネルの上部にある**Download**(ダウンロード)ボタンから開きます。
+**Card browser**(カードブラウザー)は、公開されているキャラクターサイトを検索します。**Characters**(キャラクター)パネルか**Personas**(ペルソナ)パネルの上部にある**Download**(ダウンロード)ボタンから開きます。
 
 - **JannyAIでCloudflareのブロックが表示される。** 同じブラウザーでJannyAIのサイトを一度開いてチャレンジを解除してから、もう一度試してください。
 - **再起動後にPygmalionのログインが切れる。** 仕様どおりです。このログイン情報は、サーバーのメモリー上にだけ存在します。ログインのウィンドウを開いて、トークンを貼り付け直してください。
@@ -266,38 +254,38 @@ pnpm --config.trustPolicy=off --config.confirmModulesPurge=false install --froze
 pnpm backgroundremover:install
 ```
 
-そのあとMarinaraを再起動し、スプライト生成のウィンドウで**Reapply Cleanup**(クリーンアップを再適用)をクリックします。Marinaraはまず内蔵の背景除去を試し、ふちが均一に見えないときだけAIモデルを使います。インストールに失敗する場合は、次を試してください。
+そのあとMarinaraを再起動し、スプライト生成のウィンドウで**Reapply cleanup**(クリーンアップを再適用)をクリックします。Marinaraはまず内蔵の背景除去を試し、ふちが均一に見えないときだけAIモデルを使います。インストールに失敗する場合は、次を試してください。
 
 - Python 3.9から3.11までがインストールされているか確かめます。これより新しいバージョンでは、時間のかかるネイティブビルドが必要になることがあります。
 - `pnpm backgroundremover:reinstall`を実行します。
 - 原因を調べている間、AIによる代替処理を使わないようにするには、`.env`に`SPRITE_BACKGROUND_REMOVAL_ENGINE=builtin`を設定します。
 
-### Game ModeやRoleplayの絵コンテが表示されない
+### Game modeやRoleplayの絵コンテが表示されない
 
-絵コンテは、書き終わった語りをキーフレーム画像と、任意の短い動画に変換します。[Storyboardエージェントガイド](game/storyboard.md)と[Game Mode: はじめに](game/getting-started.md)を参照してください。
+絵コンテは、書き終わった語りをキーフレーム画像と、任意の短い動画に変換します。[Storyboardエージェントガイド](game/storyboard.md)と[Game mode: はじめに](game/getting-started.md)を参照してください。
 
-- **Agents → Agent Organizer**から**Storyboard**をインストールし、そのチャットで**Enable Agents**(エージェントを有効にする)と**Enable Storyboards**(絵コンテを有効にする)をオンにします。
+- **Agents → Agent organizer**から**Storyboard**をインストールし、そのチャットで**Enable agents**(エージェントを有効にする)と**Enable storyboards**(絵コンテを有効にする)をオンにします。
 - キーフレームには、画像用のアカウントが必要です。動画には、さらに動画用のアカウントも必要です。
-- Game(自動): **Chat Settings → Agents → Storyboards**(チャット設定 → エージェント → 絵コンテ)を開き、**Automatic Storyboard Illustrations**がオンになっているか確かめます。短い動画も作るには、**Automatic Storyboard Animations**をオンにします。
-- 手動のシーン動画: **Chat Settings → Gallery**(チャット設定 → ギャラリー)を開き、画像を生成またはアップロードしてから、**Video**か**Animate**を使います。**Videos**タブを確認してください。
-- Roleplay: **Storyboard**エージェントをチャットに追加します。**Still images**か**Animations**を選び、**Messages per episode**を設定して、画像用のアカウントを選びます。**Manual only**の場合は、**Chat Settings**の**Gallery**セクションにある**Create storyboard**から実行します。
-- すべてのキャラクターをまとめたカスタムのプロンプトのほうがうまくいく場合は、**Use NovelAI Character Prompts**をオフにします。
+- Game(自動): **Chat settings → Agents → Storyboards**(チャット設定 → エージェント → 絵コンテ)を開き、**Automatic storyboard illustrations**がオンになっているか確かめます。短い動画も作るには、**Automatic storyboard animations**をオンにします。
+- 手動のシーン動画: **Chat settings → Gallery**(チャット設定 → ギャラリー)を開き、画像を生成またはアップロードしてから、**Video**か**Animate illustration**を使います。**Videos**タブを確認してください。
+- Roleplay: **Storyboard**エージェントをチャットに追加します。**Still images**か**Animations**を選び、**Messages per episode**を設定して、画像用のアカウントを選びます。**Manual only**の場合は、**Chat settings**の**Gallery**セクションにある**Create storyboard**から実行します。
+- すべてのキャラクターをまとめたカスタムのプロンプトのほうがうまくいく場合は、**Use NovelAI character prompts**をオフにします。
 - 応答の遅いサービスでは、タイムアウトすることがあります。`.env`の`IMAGE_GEN_TIMEOUT_MS`または`VIDEO_GEN_TIMEOUT_MS`を大きくしてから、Marinaraを再起動してください。
 - `Outbound response exceeded 31457280 bytes`と表示された場合は、画像サービスの応答が、Marinaraがメモリに読み込む応答のデフォルトの上限である30 MiBを超えています。ComfyUIがワークフローや参照画像をファイルに埋め込むと、この上限に達することがあります。ComfyUIでメタデータをオフにするか、`.env`の`IMAGE_GEN_MAX_RESPONSE_BYTES`を大きくしてMarinaraを再起動してください。ネイティブのGemini APIからストリーミングされる4K画像に適用される別の上限については、[タイムアウトと画像の応答の上限](CONFIGURATION.md#timeouts)を参照してください。
 
-### Game Modeの世界生成でJSONのエラーが出る
+### Game modeの世界生成でJSONのエラーが出る
 
-モデルが壊れたJSON(構造化されたテキスト)を返した場合、Marinaraはターンを捨てずに**Repair JSON**(JSONの修復)ウィンドウを開きます。
+モデルが壊れたJSON(構造化されたテキスト)を返した場合、Marinaraはターンを捨てずに**Repair game setup JSON**(ゲーム設定のJSONの修復)のようなウィンドウを開きます。
 
 1. エディターで括弧、カンマ、項目を直します。テキストを正しく解析できるようになると、バナーに**JSON is valid.**と表示されます。
 2. **Format**(整形)をクリックすると、レイアウトが整います。
-3. **Apply Repaired JSON**(修復したJSONを適用)をクリックすると、応答を再生成せずにそのJSONを使えます。
+3. **Apply repaired JSON**(修復したJSONを適用)をクリックすると、応答を再生成せずにそのJSONを使えます。
 
 ## 音声、通話、TTS
 
-- **通話でキャラクターが話さない。** **Voice**(音声)の役割にモデルが設定されていません。**Connections**(接続)を開き、**All jobs**(すべての役割)をクリックし、**Voice**をクリックして音声モデルを選びます。次に歯車をクリックして声を選びます。声がないキャラクターはテキストだけで表示されます。
-- **音声が「No audio after N s」で止まる。** 音声サーバーの応答が、Marinaraの待ち時間より遅くなっています。ノートパソコン上のローカルサーバーでは、よくあることです。`N`は、現在のタイムアウトの値です。**Voice settings**(音声の設定)の**More**(その他)にある**Request timeout (seconds)**(リクエストのタイムアウト、秒単位)を大きくしてください。このウィンドウは**Jobs**(役割)タブの**Voice**の横にある歯車で開きます。または、メッセージに記載された音声モデルの**Edit model**(モデルの編集)でタイムアウトを変更します。[リクエストのタイムアウト](media/tts-setup.md#request-timeout)を参照してください。
-- **マイクが動かない。** **Agents → Agent Organizer**から**Calls**をインストールします。次に**Connections**(接続)を開き、**On this device**(このデバイス上)のカードで**Local speech model**(ローカル音声モデル)を探して、Whisperのモデルを選び、**Download Whisper**(Whisperをダウンロード)をクリックします。Firefoxにはブラウザーの音声認識がないため、この手順が必要です。Callsをアンインストールすると、そのWhisperのモデルも削除されます。自分のサーバーを使うこともできます。[自分の音声認識サーバーを使う](conversation/calls.md#use-your-own-speech-to-text-server)を参照してください。
+- **通話でキャラクターが話さない。** **Voice**(音声)の役割にモデルが設定されていません。**Connections**(接続)で**Jobs**(役割)タブを開き、**Voice**をクリックして音声モデルを選びます。次に、その横にあるスライダーのアイコンをクリックして声を選びます。声がないキャラクターはテキストだけで表示されます。
+- **音声が「No audio after N s」で止まる。** 音声サーバーの応答が、Marinaraの待ち時間より遅くなっています。ノートパソコン上のローカルサーバーでは、よくあることです。`N`は、現在のタイムアウトの値です。**Voice settings**(音声の設定)の**More**(その他)にある**Request timeout (seconds)**(リクエストのタイムアウト、秒単位)を大きくしてください。このウィンドウは**Jobs**(役割)タブの**Voice**の横にあるスライダーのアイコンで開きます。または、メッセージに記載された音声モデルの**Edit model**(モデルの編集)でタイムアウトを変更します。[リクエストのタイムアウト](media/tts-setup.md#request-timeout)を参照してください。
+- **マイクが動かない。** **Agents → Agent organizer**から**Calls**をインストールします。次に**Connections**(接続)を開き、**On this device**(このデバイス上)のカードで**Local speech model**(ローカル音声モデル)を探して、Whisperのモデルを選び、**Download Whisper**(Whisperをダウンロード)をクリックします。Firefoxにはブラウザーの音声認識がないため、この手順が必要です。Callsをアンインストールすると、そのWhisperのモデルも削除されます。自分のサーバーを使うこともできます。[自分の音声認識サーバーを使う](conversation/calls.md#use-your-own-speech-to-text-server)を参照してください。
 - **「This device can't run the local model for this.」**(このデバイスでは、これに使うローカルモデルを動かせません)と表示される。Androidと、Intelプロセッサーを搭載したMacでは、Marinaraの小さなモデル(独自の検索、内蔵の音声、ローカル音声モデル、アバターの気分リーダー)を動かせません。代わりに使えるもの([自分の音声認識サーバー](conversation/calls.md#use-your-own-speech-to-text-server)など)は、メッセージに書かれています。Liteビルドにはこれらのモデルが含まれていないため、通常のインストールが必要だというメッセージが表示されます。
 
 ### リモートやネットワーク越しのインストールでMusic DJのSpotifyログインが失敗する
@@ -315,7 +303,7 @@ Music DJエージェントのSpotifyモードは、OAuthを使います。OAuth�
 
 ### ConversationのスケジュールやNoodleが間違ったタイムゾーンを使う、または`Etc/Unknown`と表示される
 
-Conversationのスケジュールについては、ConversationのChat Settingsか、キャラクターのスケジュールエディターで**Schedule timezone**(スケジュールのタイムゾーン)を選びます。**Use device**(デバイスに合わせる)で元に戻せます。
+Conversationのスケジュールについては、ConversationのChat settingsか、キャラクターのスケジュールエディターで**Schedule timezone**(スケジュールのタイムゾーン)を選びます。**Use device**(デバイスに合わせる)で元に戻せます。
 
 Noodleやそのほかのサーバーのジョブについては、`.env`から空の`TZ=`の行を削除し、Marinaraを再起動してホストのタイムゾーンを使わせてください。タイムゾーンを指定するには、`TZ=Europe/Warsaw`のようなIANA名を使います。
 
@@ -346,7 +334,7 @@ Marinaraはデータをデータフォルダーの中にだけ保存し、SillyT
 
 ### バックアップやエクスポートが403を返す
 
-同じコンピューターからのセッションなら、管理者用のシークレットなしでバックアップできます。別のデバイス、ネットワークアドレス、Docker、または同じコンピューター上のプロキシやトンネルからのリクエストには、シークレットが必要です。サーバーのコンピューター上の**Settings → Advanced → Admin Access**(設定 → 詳細設定 → 管理者アクセス)で作成するか、サーバーに`ADMIN_SECRET`を設定します。そのうえで、同じ値をもう一方のデバイスの**Admin Access**に保存してください。ループバックでも必須にするには、`MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`を設定します。`REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`の場合は、転送された訪問者にもローカルの免除が適用されます。公開しているプロキシやトンネルでは、この設定をオンのままにしてください。
+同じコンピューターからのセッションなら、管理者用のシークレットなしでバックアップできます。別のデバイス、ネットワークアドレス、Docker、または同じコンピューター上のプロキシやトンネルからのリクエストには、シークレットが必要です。サーバーのコンピューター上の**Settings → Advanced → Server & updates → Admin access**(設定 → 詳細設定 → サーバーとアップデート → 管理者アクセス)で作成するか、サーバーに`ADMIN_SECRET`を設定します。そのうえで、同じ値をもう一方のデバイスの**Admin access**に保存してください。ループバックでも必須にするには、`MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`を設定します。`REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`の場合は、転送された訪問者にもローカルの免除が適用されます。公開しているプロキシやトンネルでは、この設定をオンのままにしてください。
 
 ### インポートでファイルが読み取れるZIPアーカイブではないと表示される
 
@@ -389,7 +377,7 @@ Marinaraは、`.charx`カード、`.marinara`パッケージ、エージェン�
 | **This phone does not trust the Engine's certificate.** | スマートフォンがEngineの証明書を信頼していません。信頼できる認証局の証明書を使うか、自宅のネットワークで`http://`のアドレスを使います。 |
 | アプリを離れると返信が途中で切れる | [返信の途中でアプリを離れる](installation/android-app.md#leave-the-app-during-a-reply)を参照してください。 |
 | ログイン用プロキシを通してサインインするとき、Googleのサインインページが開かない | Googleはそのページをブラウザーでしか表示しません。別のサインイン方法を選ぶか、Marinara自身のログインを使います。 |
-| JSONファイルが大きすぎてインポートできない | 移行元のMarinaraで**Download Backup**(バックアップのダウンロード)を使い、そのZIPファイルをインポートします。 |
+| JSONファイルが大きすぎてインポートできない | 移行元のMarinaraで**Download backup**(バックアップのダウンロード)を使い、そのZIPファイルをインポートします。 |
 | `Import failed: ENOSPC: no space left on device` | インポートには、ファイルのサイズの約2倍の空き容量が必要です。空き容量を増やしてから、もう一度インポートします。 |
 
 <a id="iphone-and-ipad-app-problems"></a>
@@ -411,8 +399,8 @@ Marinaraは、`.charx`カード、`.marinara`パッケージ、エージェン�
 | アプリを離れると返信が途中で切れる | [返信の途中でアプリを離れる](installation/iphone-app.md#leave-the-app-during-a-reply)を参照してください。 |
 | ログイン用プロキシを通してサインインするとき、Googleのサインインページが開かない | Googleはそのページをブラウザーでしか表示しません。別のサインイン方法を選ぶか、Marinara自身のログインを使います。 |
 | **Some API keys are needed again** | データが別のデバイスから来ていて、APIキーを復号するキーがありません。**Connections**(接続)で、それぞれのキーを入力し直します。 |
-| エージェントに「Not downloaded on this device. Get it again to use it.」と表示される | **Agent Organizer**(エージェント管理)で、エージェントをもう一度ダウンロードします。エージェントのデータは残っています。 |
-| JSONファイルが大きすぎてインポートできない | 移行元のMarinaraで**Download Backup**(バックアップのダウンロード)を使い、そのZIPファイルをインポートします。 |
+| エージェントに「Not downloaded on this device. Get it again to use it.」と表示される | **Agent organizer**(エージェント管理)で、エージェントをもう一度ダウンロードします。エージェントのデータは残っています。 |
+| JSONファイルが大きすぎてインポートできない | 移行元のMarinaraで**Download backup**(バックアップのダウンロード)を使い、そのZIPファイルをインポートします。 |
 | `Import failed: ENOSPC: no space left on device` | インポートには、ファイルのサイズよりも多くの空き容量が必要です。空き容量を増やしてから、もう一度インポートします。 |
 
 <a id="android-problems"></a>
@@ -446,7 +434,7 @@ APKが管理するTermuxのインストールでは、インストールごと�
 
 オリジン`null`を示すエラーは、古いAPKとサーバーの組み合わせであることを意味します。`.env`を編集しても直りません。APKとMarinaraをアップデートしてください。
 
-同じスマートフォンのブラウザーで開くには、Androidランチャーで**Open in browser**(ブラウザーで開く)をタップし、次に**Retry connection**(接続を再試行)をタップします。サーバーの再起動後やセッションの期限切れ後も、この方法で開き直してください。ランチャーに戻るには、**Settings → General → App Behavior → Open Android launcher (app or browser)**(設定 → 一般 → アプリの動作 → Androidランチャーを開く(アプリまたはブラウザー))を使います。
+同じスマートフォンのブラウザーで開くには、Androidランチャーで**Open in browser**(ブラウザーで開く)をタップし、次に**Retry connection**(接続を再試行)をタップします。サーバーの再起動後やセッションの期限切れ後も、この方法で開き直してください。ランチャーに戻るには、**Settings → General → App behavior → Open Android launcher (app or browser)**(設定 → 一般 → アプリの動作 → Androidランチャーを開く(アプリまたはブラウザー))を使います。
 
 古いAPKでは、`/android-login`で`cat ~/.marinara-engine/android-secret`の値を使ってサインインします。ブラウザー用のリンクは1回だけ使え、1分で期限が切れるため、ランチャーから新しいリンクを開いてください。
 
@@ -508,7 +496,7 @@ Androidの設定で、Termuxのバックグラウンド実行を許可し、バ�
 
 ### Termuxを前面に出すまでMarinaraが応答しなくなる
 
-チャットが「Opening chat...」のまま止まり、アプリが**Server unreachable**と表示し、Support Diagnosticsでコピーした内容ではサーバーの項目が**Unreachable (request timed out)**になり、Termuxを開いた瞬間にすべてが復旧します。Androidがキャッシュ状態のアプリを凍結する仕組み(cached app freezer)が、Termuxのプロセスを停止させています。スマートフォンは接続を受け付けますが、凍結されたサーバーが応答することはありません。wake lockでは防げません。セッションのログには、エラーではなく、凍結されていた時間帯のタイムスタンプの空白が残ります。
+チャットが「Opening chat...」のまま止まり、アプリが**Server unreachable**と表示し、Support diagnosticsでコピーした内容ではサーバーの項目が**Unreachable (request timed out)**になり、Termuxを開いた瞬間にすべてが復旧します。Androidがキャッシュ状態のアプリを凍結する仕組み(cached app freezer)が、Termuxのプロセスを停止させています。スマートフォンは接続を受け付けますが、凍結されたサーバーが応答することはありません。wake lockでは防げません。セッションのログには、エラーではなく、凍結されていた時間帯のタイムスタンプの空白が残ります。
 
 Termuxをバッテリー最適化の対象から外し、バックグラウンドでの動作を許可し、端末が対応していれば最近使ったアプリの画面でTermuxをロックして、通知も表示したままにしてください。それでも凍結が続く場合は、Marinaraを使っている間、Termuxを前面に出したままにするか、画面をつけたままにしてください。
 
@@ -537,7 +525,7 @@ pnpm store prune
 
 ## Dockerの問題
 
-コンテナー内でServer Extensionが対応するサンドボックスを利用できないと表示する場合は、[Server Extensionが対応するサンドボックスを利用できないと表示される](#a-server-extension-says-no-supported-sandbox-is-available)を参照してください。
+コンテナー内でServer extensionが対応するサンドボックスを利用できないと表示する場合は、[Server extensionが対応するサンドボックスを利用できないと表示される](#a-server-extension-says-no-supported-sandbox-is-available)を参照してください。
 
 ### ボリュームマウントでコンテナーの権限エラーが出る
 
@@ -551,22 +539,22 @@ Raspberry Pi 4などのARMデバイスで、AIへのリクエストを送るた�
 
 ## 拡張機能の問題
 
-### AddonsにExternal Extensionsが表示されない
+### AddonsにExternal extensionsが表示されない
 
 このセクションは、次の2つの設定を両方オンにするまで表示されません。
 
 1. ホストの`.env`に`ENABLE_EXTERNAL_EXTENSIONS=true`を設定します。
-2. 少し待ってから、**Settings → Advanced → Danger Zone**(設定 → 詳細設定 → 危険な操作)を開き、データ削除の操作より下までスクロールして、**Allow third-party extension imports**(サードパーティー製拡張機能のインポートを許可)をオンにします。
+2. 少し待ってから、**Settings → Advanced → Danger zone**(設定 → 詳細設定 → 危険な操作)を開き、データ削除の操作より下までスクロールして、**Allow third-party extension imports**(サードパーティー製拡張機能のインポートを許可)をオンにします。
 
 スイッチが無効になっている場合は、ホスト側のフラグがまだfalseか、アプリが変更をまだ検知していません。[サーバー設定](CONFIGURATION.md)で説明している、実際に使われている`.env`を編集したか確認してください。Dockerでは通常`/app/data/.env`です。
 
-スマートフォンやタブレットの[Androidアプリ](installation/android-app.md)、または[iPhoneとiPadのアプリ](installation/iphone-app.md)でMarinaraを動かしている場合、このスイッチは常に無効で、**External Extensions**にはインポートボタンの代わりにメッセージが表示されます。他の人が作った拡張機能を使うには、**Settings → Advanced → Engine in This App**(設定 → 詳細設定 → このアプリのEngine)を開き、**Connect to another device**(別のデバイスに接続)をタップして、コンピューターのMarinaraに接続してください。
+スマートフォンやタブレットの[Androidアプリ](installation/android-app.md)、または[iPhoneとiPadのアプリ](installation/iphone-app.md)でMarinaraを動かしている場合、このスイッチは常に無効で、**External extensions**にはインポートボタンの代わりにメッセージが表示されます。他の人が作った拡張機能を使うには、**Settings → Advanced → Engine in this app**(設定 → 詳細設定 → このアプリのEngine)を開き、**Connect to another device**(別のデバイスに接続)をタップして、コンピューターのMarinaraに接続してください。
 
 どちらかの設定がオフの間は、外部拡張機能の記録は表示されず、実行もできません。設定を再びオンにしても、拡張機能はオンに戻りません。
 
 ### インポートしたブラウザー拡張機能は表示されるのに動かない
 
-**Settings → Addons → External Extensions**(設定 → アドオン → 外部拡張機能)でその拡張機能を開き、**Requested access**(要求されている権限)を読みます。機能の宣言がない`marinara.extension` v1形式の古いパッケージには、**Full page access**(ページ全体へのアクセス)と表示されます。承認するのは、自分で中身を確認して信頼できるハッシュだけにしてください。
+**Settings → Addons → External extensions**(設定 → アドオン → 外部拡張機能)でその拡張機能を開き、**Requested access**(要求されている権限)を読みます。機能の宣言がない`marinara.extension` v1形式の古いパッケージには、**Full page access**(ページ全体へのアクセス)と表示されます。承認するのは、自分で中身を確認して信頼できるハッシュだけにしてください。
 
 機能の一覧を空にして再エクスポートされたパッケージは、安全なサンドボックス拡張機能として扱われるため、ページのDOMを必要とするコードは動きません。マニフェストに`full_page_access`を追加するのは、そのコードがページ全体、ブラウザーのストレージ、ネットワークAPI、セッションにアクセスできるようになることを受け入れる場合だけにしてください。
 
@@ -574,9 +562,9 @@ Raspberry Pi 4などのARMデバイスで、AIへのリクエストを送るた�
 
 <a id="a-server-extension-says-no-supported-sandbox-is-available"></a>
 
-### Server Extensionが利用できるサンドボックスはないと表示される
+### Server extensionが利用できるサンドボックスはないと表示される
 
-Server ExtensionとProfessor Mariの生のシェルコマンドは、macOSのSeatbeltかLinuxのBubblewrapがある場合にだけ動きます。ネイティブのLinuxホストでは、`bwrap`をインストールしてからMarinaraを再起動してください。公式のDockerイメージにはBubblewrapが含まれていますが、デフォルトのコンテナーでは入れ子の名前空間を作れないため、Marinaraはこれらの機能をオフのままにします。
+Server extensionとProfessor Mariの生のシェルコマンドは、macOSのSeatbeltかLinuxのBubblewrapがある場合にだけ動きます。ネイティブのLinuxホストでは、`bwrap`をインストールしてからMarinaraを再起動してください。公式のDockerイメージにはBubblewrapが含まれていますが、デフォルトのコンテナーでは入れ子の名前空間を作れないため、Marinaraはこれらの機能をオフのままにします。
 
 より広いコンテナーの権限を受け入れる場合は、次の内容を`docker-compose.yml`の隣に`docker-compose.override.yml`として保存してから、コンテナーを作り直してください。
 
@@ -595,7 +583,7 @@ services:
 
 Dockerのデフォルトのseccompプロファイルは追加した権限に合わせて調整されるため、現在のDockerでは`seccomp=unconfined`は必要ないはずです。
 
-Windows、Android、そのほかの非対応のホストでは、Server Extensionの実行が拒否されます。Browser Extensionは、引き続きそれぞれのサンドボックスで動きます。
+Windows、Android、そのほかの非対応のホストでは、Server extensionの実行が拒否されます。Browser extensionは、引き続きそれぞれのサンドボックスで動きます。
 
 <a id="multiplayer-connection-or-turn-problems"></a>
 
@@ -603,7 +591,7 @@ Windows、Android、そのほかの非対応のホストでは、Server Extensio
 
 | 症状 | 対処法 |
 | --- | --- |
-| 操作できない | 各プレイヤーの`.env`に`MULTIPLAYER_ENABLED=true`を設定し、Marinaraを再起動して**Enable multiplayer**(マルチプレイヤーを有効にする)を選びます。Androidのネイティブアプリからはゲストとして参加できません。 |
+| 操作できない | 各プレイヤーの`.env`に`MULTIPLAYER_ENABLED=true`を設定し、Marinaraを再起動して**Enable multiplayer**(マルチプレイヤーを有効にする)を選びます。Termux APKからはゲストとして参加できません。スマートフォン自体で動かすMarinaraには、マルチプレイヤーがありません。 |
 | ホストを開始できない | ホストの`.env`で証明書と秘密鍵のパスを両方確認します。`7861`など、空いているポートをルームに使います。[ホストのHTTPSアドレスの準備](settings/multiplayer.md#prepare-the-hosts-https-address)を参照してください。 |
 | 招待が使えない | ゲストのEngineがルームのポートに接続でき、そのホスト名と正確に一致する証明書を信頼しているか確認します。Tailscaleでは両方のEngineを同じネットワークに接続し、`.ts.net`で終わる完全な名前を使います。証明書の検証は有効のままにし、通常のMarinaraのポートは公開しないでください。 |
 | 証明書が変わった | 新しいコードを依頼します。パスワードを入力する前に**Host fingerprint**(ホストのフィンガープリント)をホストと照合してください。 |
@@ -622,7 +610,7 @@ Windows、Android、そのほかの非対応のホストでは、Server Extensio
 
 ## さらに助けを求める
 
-1. **Settings → Advanced → Message Tools**(設定 → 詳細設定 → メッセージツール)を開き、**Debug mode**(デバッグモード)をオンにします。プロンプトと応答がサーバーコンソールに記録されます。
+1. **Settings → Advanced → Debug & support**(設定 → 詳細設定 → デバッグとサポート)を開き、**Debug mode**(デバッグモード)をオンにします。プロンプトと応答がサーバーコンソールに記録されます。
 2. 使っているオペレーティングシステム、Node.jsのバージョン、コンソールに出たエラーの全文を控えます。
 3. 何かを共有する前に、APIキー、アクセストークン、管理者用のシークレット、私的なチャットの内容を取り除きます。
 
@@ -640,7 +628,7 @@ Windows、Android、そのほかの非対応のホストでは、Server Extensio
 - [Marinara Engineのアップデート](UPGRADING.md)
 - [AIプロバイダーへの接続](connections/connecting-to-a-provider.md)
 - [内蔵モデルのセットアップ](connections/local-model.md)
-- [Game Mode: はじめに](game/getting-started.md)
+- [Game mode: はじめに](game/getting-started.md)
 - [設定の概要](settings/settings-overview.md)
 - [マルチプレイヤー](settings/multiplayer.md)
 

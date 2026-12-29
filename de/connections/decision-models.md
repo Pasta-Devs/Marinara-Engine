@@ -12,19 +12,19 @@ Lies vorher [Welche Möglichkeit passt?](#which-one-to-pick).
 
 1. Klick in der oberen Leiste auf **Verbindungen** und dann auf den Tab **Aufgaben**.
 2. Klick auf **Decision**. Eine Liste öffnet sich.
-3. Wähle ein Modell. Die Liste hat drei Gruppen:
-   - **None (decisions off)** ist der Standard. Es wird nichts gefragt, und die Felder für Aktivierungsfragen im Agenten-Editor bleiben deaktiviert.
-   - **Built-in model** (eingebautes Modell) listet die Modelle, die Marinara auf deinem Rechner ausführt: **Built-in model**, **Built-in model (utility)** und **Built-in model (decisions)**. Nichts verlässt deinen Rechner.
-   - **Connections** listet deine Konten, die Decisions beantworten können: gehostete oder ein Chat-Modell auf einem Server, den du bereits betreibst.
+3. Wähle ein Modell:
+   - **None (decisions off)**, die Schaltfläche ganz unten, ist der Standard. Es wird nichts gefragt, und die Felder für Aktivierungsfragen im Agenten-Editor bleiben deaktiviert.
+   - Die Modelle, die Marinara auf deinem Rechner ausführt, stehen oben in der Liste: **Built-in model** (eingebautes Modell), **Built-in model (utility)** und **Built-in model (decisions)**. Nichts verlässt deinen Rechner.
+   - Darunter stehen deine Konten: gehostete oder ein Chat-Modell auf einem Server, den du bereits betreibst. Marinara testet das Modell eines Kontos, wenn du es aus der Liste dieses Kontos wählst, und nutzt es nur, wenn es den Test besteht.
 
-   Klick links auf ein Konto, um seine Modelle zu sehen. Ein Konto bei NanoGPT, OpenRouter oder Google Gemini listet seine eigenen Decision-Modelle zuerst unter **Decision models** (Decision-Modelle) und seine Chat-Modelle darunter unter **Chat models** (Chat-Modelle). Ein Google-Gemini-Konto listet nur Decision-Modelle, da seine Chat-Modelle keine Decisions beantworten können. Ein zuvor ausgewähltes Decision-Modell steht über **Starred** (Mit Stern), mit dem Namen seines Kontos darunter.
-4. Zum Testen klick in der Zeile auf das Zahnrad **Decision settings** (Decision-Einstellungen) und dann auf **Test**. Diese Schaltfläche erscheint bei den Einträgen des eingebauten Modells. Bei einem Decision-Modell von TypeSafe, OpenRouter, NanoGPT oder Google Gemini öffnest du **Edit model** (Modell bearbeiten) und klickst auf **Test provider** (Anbieter testen). Bei einem Konto vom Typ **Own decision server** (eigener Decision-Server) nutzt du **Test** im Menü **⋯** des Kontos.
+   Klick links auf ein Konto, um seine Modelle zu sehen. Ein Konto bei NanoGPT, OpenRouter oder Google Gemini listet seine eigenen Decision-Modelle zuerst unter **Decision models** (Decision-Modelle) und seine Chat-Modelle darunter unter **Chat models** (Chat-Modelle). Ein Google-Gemini-Konto listet nur Decision-Modelle, da seine Chat-Modelle keine Decisions beantworten können. Ein zuvor ausgewähltes Decision-Modell steht über **Starred** (Mit Stern), mit dem Namen seines Kontos darunter. Wählst du es dort, testet Marinara es nicht noch einmal.
+4. Zum Testen klick in der Zeile auf das Reglersymbol **Decision settings** (Decision-Einstellungen) und dann auf **Test**. Diese Schaltfläche erscheint bei den Einträgen des eingebauten Modells. Bei einem Decision-Modell aus einem Konto öffnest du **Edit model** (Modell bearbeiten) und klickst auf **Test provider** (Anbieter testen).
 
 Ein bestandener Test zeigt die Wahrscheinlichkeit für ja und wie lange die Antwort gedauert hat. Bei einem Modell auf deinem Rechner nennt er außerdem, ob Log-Wahrscheinlichkeiten verfügbar waren und ob das Modell direkt antwortet. Log-Wahrscheinlichkeiten sind die Zahlen, mit denen das Modell angibt, wie sicher es sich bei jedem Wort ist, das es schreiben könnte. Der Test sendet ein festes Beispiel, nicht deinen Chat.
 
 Hat es nicht funktioniert, nennt die Meldung den Grund. Häufige Ursachen: Der Key wurde abgelehnt, der Dienst begrenzt Anfragen, das eingebaute Modell läuft nicht, oder die Antwort lag über dem Zeitlimit. Siehe [Fehlerbehebung](#troubleshooting).
 
-Einträge, die gerade nicht antworten können, bleiben ausgegraut und mit Begründung in der Liste. Wählst du **None**, schaltest du Decisions aus, ohne eine Aktivierungsfrage oder Decision-Aussage zu löschen.
+Modelle, die gerade nicht antworten können, stehen nicht in der Liste. Wählst du **None**, schaltest du Decisions aus, ohne eine Aktivierungsfrage oder Decision-Aussage zu löschen.
 
 <a id="which-one-to-pick"></a>
 
@@ -41,7 +41,7 @@ Jev und Open-Jev sind unterschiedliche Modelle. Jev ist das gehostete Modell von
 
 Unter Android (Termux) werden nur JevK5 und Liquid d1 als **Built-in decision model** angeboten, und der Prozessor eines Handys kann dafür zu langsam sein. Praktisch ist dort ein gehostetes Konto, etwa Jev über OpenRouter. Siehe [Ein Decision-Konto einrichten](#set-up-a-decision-account).
 
-Schreib Presets, Karten und Agenten für „ein Decision-Modell“, niemals mit „benötigt Jev“. Eine Aussage, die Bilder anfordert, funktioniert auch mit einem Modell, das nur Text liest: Es bekommt dann nur den Text. Sie verwenden mit jedem Modell dieselbe Aussage-Syntax, aber Modelle können unterschiedlich antworten. Importierst du Inhalte, die Decisions nutzen, auch eigene Agenten und Installationen aus dem Agent Organizer, zeigt Marinara einen Hinweis mit einem Link hierher. Beim Wiederherstellen eines vollständigen Profil-ZIP erscheint er nicht.
+Schreib Presets, Karten und Agenten für „ein Decision-Modell“, niemals mit „benötigt Jev“. Eine Aussage, die Bilder anfordert, funktioniert auch mit einem Modell, das nur Text liest: Es bekommt dann nur den Text. Sie verwenden mit jedem Modell dieselbe Aussage-Syntax, aber Modelle können unterschiedlich antworten. Importierst du Inhalte, die Decisions nutzen, auch eigene Agenten und Installationen aus dem Agent organizer, zeigt Marinara einen Hinweis mit einem Link hierher. Beim Wiederherstellen eines vollständigen Profil-ZIP erscheint er nicht.
 
 <a id="use-the-built-in-model"></a>
 
@@ -51,7 +51,7 @@ Hast du das eingebaute Modell heruntergeladen, kannst du es ohne Konto und ohne 
 
 1. Klick im Tab **Aufgaben** auf **Entscheidung**.
 2. Wähle **Built-in model** (oder **Built-in model (utility)**, falls du eines hast).
-3. Klick auf das Zahnrad **Decision settings** und dann auf **Test**.
+3. Klick auf das Reglersymbol **Decision settings** und dann auf **Test**.
 
 Marinara stellt dem Modell eine Ja/Nein-Frage, lässt es ein Token schreiben und liest die Antwort aus den Wahrscheinlichkeiten dieses Tokens. Es wird keine Chat-Antwort geschrieben, daher bleibt die Anfrage kurz. Eine Auswahl zwischen mehreren Antworten wird als eine Ja/Nein-Frage pro Antwort gestellt.
 
@@ -73,9 +73,8 @@ Du kannst für die Ja/Nein-Wahrscheinlichkeiten eines allgemeinen Chat-Modells e
 
 Läuft dein Chat-Modell in Ollama, LM Studio, llama.cpp oder einem anderen OpenAI-kompatiblen Server, kann es Decisions beantworten, ohne dass Marinara eine zweite Kopie lädt.
 
-1. Klick im Tab **Aufgaben** auf **Entscheidung**. Die Auswahl listet die Modelle aller Konten auf, auch dein Chat-Modell. Oder klick beim Modell auf **⋯** und wähle **Use for…** → **Entscheidung**.
-2. Klick auf das Zahnrad der Zeile **Decision** und dann auf **Test**. Ein bestandener Test nennt, ob der Server Log-Wahrscheinlichkeiten geliefert hat und ob das Modell zuerst nachdenken musste. Klick auf **Done**.
-Du kannst es auch selbst anlegen. Nimm ein Decision-Konto mit der Quelle **OpenAI-compatible chat model (Ollama, LM Studio, llama.cpp)**, derselben Adresse wie dein Chat-Konto (zum Beispiel `http://localhost:11434/v1` für Ollama) und dem Modellnamen, den der Server verwendet.
+1. Klick im Tab **Jobs** (Aufgaben) auf **Decision** (Entscheidung). Die Auswahl listet die Modelle aller Konten auf, auch dein Chat-Modell. Klick es an. Oder klick beim Modell auf **⋯**, wähle **Use for…** → **Decision** und klick dann auf **Test decision** (Entscheidung testen) und **Done**.
+2. Marinara testet das Modell und nutzt es nur, wenn der Server Log-Wahrscheinlichkeiten liefert. Tut er das nicht, zeigt die Zeile **No log-probabilities** oder den Fehler, und es ändert sich nichts.
 
 Marinara fragt dieses Modell genauso wie das eingebaute Modell: ein Ja/Nein-Wort pro Aussage. Aussagen gehen einzeln hinaus, weil Marinara nicht wissen kann, wie viele Anfragen dein Server gleichzeitig bearbeitet. **Thinking** ist für ein Konto immer **Auto**. Ein Server auf einem anderen Rechner braucht `PROVIDER_LOCAL_URLS_ENABLED`. Siehe [Ein lokales oder selbst gehostetes Modell verbinden](local-self-hosted.md).
 
@@ -114,16 +113,16 @@ Bei 20 Roleplay-Zügen in 8 Sprachen beantworteten JevK5 4B, Liquid d1 und Valen
 Ein gehostetes Decision-Konto sendet die ausgewählten jüngsten Nachrichten und Aussagen an den Dienst und kann Geld kosten. Die Smart-Antwortreihenfolge sendet zusätzlich eine [Charakterliste](#what-the-model-sees).
 
 1. Klick in der oberen Leiste auf **Connections** und dann auf **Add** (Hinzufügen).
-2. Klick bei den Typfiltern auf **Decision** (Entscheidungen) und dann auf **TypeSafe** oder **Own decision server**. Für NanoGPT siehe [Über NanoGPT](#through-nanogpt). Für OpenRouter oder Google Gemini siehe [Über OpenRouter oder Google Gemini](#through-openrouter-or-google-gemini).
+2. Klick bei den Typfiltern auf **Decision** und dann auf **TypeSafe** oder **Own decision server** (eigener Decision-Server). Für NanoGPT siehe [Über NanoGPT](#through-nanogpt). Für OpenRouter oder Google Gemini siehe [Über OpenRouter oder Google Gemini](#through-openrouter-or-google-gemini).
 3. Gib den **API key** ein oder bei **Own decision server** die **Server address** (Serveradresse). Klick auf **Connect** (Verbinden).
 4. Hak unter **Found in TypeSafe — use it for:** **Entscheidung** an und klick dann auf **Done**. Im Tab **Aufgaben** zeigt **Entscheidung** jetzt das Modell.
-5. Zum Testen klick im Panel auf das Modell, um **Edit model** zu öffnen, und dann in der Karte **Provider tests** (Anbietertests) auf **Test provider**. Ein Modell vom Typ **Own decision server** hat dort keine Schaltfläche **Test provider**. Öffne stattdessen im Panel das Menü **⋯** des Kontos und klick auf **Test**.
+5. Zum Testen klick im Panel auf das Modell, um **Edit model** zu öffnen, und dann in der Karte **Provider tests** (Anbietertests) auf **Test provider**.
 
 Ein bestandener **Test provider** zeigt die Wahrscheinlichkeit, wie lange die Antwort gedauert hat, und das Zeitlimit des Kontos. **Test** im Menü **⋯** des Kontos sagt nur, ob es funktioniert hat und wie lange es gedauert hat. Der Test wartet mindestens 10 Sekunden oder 5 Sekunden über ein längeres Limit hinaus. Hat die Antwort länger als das Limit gedauert, steht das im Ergebnis: Im Chat würde diese Antwort als keine Antwort zählen.
 
 Hat es nicht funktioniert, sieh unter [Fehlerbehebung](#troubleshooting) nach.
 
-Ein Decision-Modell hat diese Felder. Klick im Panel auf das Modell, um **Edit model** zu öffnen, oder im Tab **Aufgaben** auf das Zahnrad neben **Entscheidung**, um **Decision settings** für das aktuelle Decision-Modell zu öffnen:
+Ein Decision-Modell hat diese Felder. Klick im Panel auf das Modell, um **Edit model** zu öffnen, oder im Tab **Aufgaben** auf das Reglersymbol neben **Entscheidung**, um **Decision settings** für das aktuelle Decision-Modell zu öffnen:
 
 | Feld | Was es bewirkt |
 | --- | --- |
@@ -131,9 +130,9 @@ Ein Decision-Modell hat diese Felder. Klick im Panel auf das Modell, um **Edit m
 | **API key source** (API-Key-Quelle) | **Enter a separate key (optional for local servers)** oder **Use key from …** (Key von … verwenden) mit einem anderen Konto. Verknüpfte Keys folgen späteren Änderungen am Key. Ein Modell mit eigenem System-One-Endpunkt oder ein OpenAI-kompatibles Modell kann den Key eines eigenen Chat-Kontos nur ausleihen, wenn beide Adressen dasselbe Schema, denselben Host und denselben Port haben. |
 | **Recent-message token budget** (Token-Budget der jüngsten Nachrichten) | Wie viele geschätzte Tokens aus dem Chat gesendet werden. 1 bis 30.000. Standard 30.000 bei TypeSafe, OpenRouter, NanoGPT und Google Gemini und 3.500 bei eigenen Servern. Hat ein Decision-Modell eines NanoGPT-, OpenRouter- oder Google-Gemini-Kontos ein kleineres Eingabelimit, gelten stattdessen drei Viertel dieses Limits. Marinara entfernt zuerst ältere Nachrichten und kürzt dann den ältesten Teil der neuesten Nachricht. Eine abgelehnte oder das Budget überschreitende Anfrage liefert keine Antwort. |
 | **Time limit (seconds)** | Wie lange während eines Chats auf jede Aussage gewartet wird. 0,5 bis 30. Standard 1,5 oder 4 bei NanoGPT und bei einem OpenAI-kompatiblen Chat-Modell. Siehe [Zeitlimits](#time-limits). |
-| **Custom Request Headers** (Eigene Anfrage-Header) | Zusätzliche Header für jede Decision-Anfrage als JSON-Objekt, zum Beispiel `{"x-billing-mode": "paygo"}`. Authentifizierungs-Header für Keys werden abgelehnt. |
+| **Custom request headers** (Eigene Anfrage-Header) | Zusätzliche Header für jede Decision-Anfrage als JSON-Objekt, zum Beispiel `{"x-billing-mode": "paygo"}`. Authentifizierungs-Header für Keys werden abgelehnt. |
 
-TypeSafe sendet an `https://api.typesafe.ai`. Du kannst die **Base URL** durch einen anderen Server ersetzen, der die API von TypeSafe bereitstellt, ohne `/v1/systemone`. Er braucht trotzdem deinen TypeSafe-Key, der an diesen Server geht. **Custom System One endpoint** nimmt einen System-One-Server an, den du betreibst, etwa Open-Jev oder [Strands decider](#run-strands-decider-yourself). Gib seine Adresse ohne `/v1/systemone` ein. Ein Server für Chat-Modelle wie Ollama spricht kein System One. Nimm dafür **OpenAI-compatible chat model**.
+TypeSafe sendet an `https://api.typesafe.ai`. Du kannst die **Base URL** durch einen anderen Server ersetzen, der die API von TypeSafe bereitstellt, ohne `/v1/systemone`. Er braucht trotzdem deinen TypeSafe-Key, der an diesen Server geht. **Custom System One endpoint** nimmt einen System-One-Server an, den du betreibst, etwa Open-Jev oder [Strands decider](#run-strands-decider-yourself). Gib seine Adresse ohne `/v1/systemone` ein. Ein Server für Chat-Modelle wie Ollama spricht kein System One. Wie es damit geht, steht unter [Auf einem bereits laufenden Server](#on-a-server-you-already-run).
 
 <a id="through-nanogpt"></a>
 
@@ -143,11 +142,11 @@ NanoGPT listet eigene Decision-Modelle wie Jev Latest und beantwortet Anfragen �
 
 1. Verbinde NanoGPT wie gewohnt. Unter **Add** (Hinzufügen) findest du es auch mit dem Typfilter **Decision**.
 2. Hak unter **Found in NanoGPT — use it for:** (In NanoGPT gefunden – dafür verwenden) **Decision** an. Marinara wählt ein Decision-Modell aus deinem Abo, mit Jev Latest an erster Stelle.
-3. Für ein anderes Modell klick beim NanoGPT-Konto auf **⋯**, dann auf **Add model** (Modell hinzufügen) und den Tab **Decision**. Er listet nur Decision-Modelle. **Plan** (Abo) markiert die Modelle in deinem Abonnement. Wähl eines aus und klick auf **Test decision** (Entscheidung testen).
+3. Für ein anderes Modell klick beim NanoGPT-Konto auf **⋯**, dann auf **Add model** (Modell hinzufügen) und den Tab **Decision**. Er listet nur Decision-Modelle. **Plan** (Abo) markiert die Modelle in deinem Abonnement. Wähl eines aus und klick auf **Test decision**.
 
 Decision-Modelle erscheinen in keiner Liste für Chat-Modelle, da sie nicht chatten können.
 
-Standardmäßig entscheidet NanoGPT, ob eine Anfrage über dein Abo oder dein Guthaben abgerechnet wird. Wenn du immer das Guthaben nutzen willst, öffne beim Decision-Modell **Edit model** und gib in **Custom Request Headers** `{"x-billing-mode": "paygo"}` ein.
+Standardmäßig entscheidet NanoGPT, ob eine Anfrage über dein Abo oder dein Guthaben abgerechnet wird. Wenn du immer das Guthaben nutzen willst, öffne beim Decision-Modell **Edit model** und gib in **Custom request headers** `{"x-billing-mode": "paygo"}` ein.
 
 <a id="through-openrouter-or-google-gemini"></a>
 
@@ -173,12 +172,12 @@ Löschst du ein Konto, dessen Key für Decisions verwendet wird, erscheint eine 
 
 ## Wo Marinara es verwendet
 
-- [Aktivierungsfragen](../agents/custom-agents.md#activation-questions) entscheiden, ob ein eigener Agent läuft. Ohne Antwort: Die Frage hindert den Agenten nicht an der Ausführung. Schlüsselwörter und **Trigger Cadence** (Ausführungstakt) gelten weiterhin.
+- [Aktivierungsfragen](../agents/custom-agents.md#activation-questions) entscheiden, ob ein eigener Agent läuft. Ohne Antwort: Die Frage hindert den Agenten nicht an der Ausführung. Schlüsselwörter und **Trigger cadence** (Ausführungstakt) gelten weiterhin.
 - [Prompt-Aussagen](../prompts/conditional-prompts.md#asking-the-decision-model) wählen Text aus, wenn ein Chat- oder Agenten-Prompt zusammengesetzt wird. Ohne Antwort: Die Decision gilt als nein, ein Decision-Block nutzt also seinen `{{else}}`-Zweig, falls es einen gibt.
 - [Decision-Felder im Lorebook](../lorebooks/entries.md#decision-activation) prüfen Require oder Trigger beim Lorebook-Scan. Ohne Antwort: Ein Require-Eintrag kann nicht neu aktiviert werden, und die Trigger-Aussage aktiviert keinen Eintrag. Ein Eintrag, den **Haftend** bereits aktiv hält, bleibt aktiv, und ein Trigger-Eintrag kann weiterhin über seine Schlüsselwörter aktiviert werden.
 - Die [Smart-Antwortreihenfolge](../chats/group-chats.md#response-order-individual-only) bewertet, wenn sie eingeschaltet ist, wer in einem Gruppenchat als Nächstes spricht. Ohne Antwort: Die Smart-Reihenfolge macht ihren gewöhnlichen KI-Aufruf.
 - [Aktive Charaktere automatisieren](../chats/group-chats.md#automate-active-characters-merged-only) fragt vor jeder Antwort in einer Merged-Roleplay-Gruppe, wer in der Szene ist, wenn die Option auf **Decision model** (Entscheidungsmodell) steht. Ohne Antwort: Bekommt kein Charakter eine Antwort, nutzt Marinara die letzte Szene des Character Trackers oder behält die aktuelle Liste bei.
-- [Advanced Memory Recall](../agents/advanced-memory.md#optional-decision-model) kann für Szenengrenzen in Roleplay und die Auswahl von Erinnerungen ein eigenes Decision-Modell nutzen. Schalte **Use Decision model** (Entscheidungsmodell verwenden) in den Advanced-Memory-Einstellungen dieses Chats ein. Ohne Antwort: Fehlgeschlagene Decisions fallen auf den normalen Abruf oder die normale Szenenprüfung zurück. Zusammenfassungen nutzen weiterhin das Hilfsmodell.
+- [Advanced memory recall](../agents/advanced-memory.md#optional-decision-model) kann für Szenengrenzen in Roleplay und die Auswahl von Erinnerungen ein eigenes Decision-Modell nutzen. Schalte **Use decision model** (Entscheidungsmodell verwenden) in den Advanced-Memory-Einstellungen dieses Chats ein. Ohne Antwort: Fehlgeschlagene Decisions fallen auf den normalen Abruf oder die normale Szenenprüfung zurück. Zusammenfassungen nutzen weiterhin das Hilfsmodell.
 
 - [Funktionen, die Bilder ansehen](#features-that-look-at-pictures), prüfen neue Bilder, überspringen Wiederholungen, verwenden Hintergründe wieder und markieren Sprite-Gesichter, wenn sie eingeschaltet sind. Sie brauchen ein Decision-Modell, das Bilder liest.
 
@@ -235,7 +234,7 @@ Weitere geeignete Listen: die Art der Szene (`combat`, `dialogue`, `exploration`
 
 ### Ein Wert
 
-Manche Funktionen nutzen die Zahl selbst statt eines Ja oder Nein. Die [Smart-Antwortreihenfolge](../chats/group-chats.md#response-order-individual-only) bewertet, wie wahrscheinlich jeder Charakter als Nächstes spricht, und wählt den höchsten Wert. [Advanced Memory](../agents/advanced-memory.md#optional-decision-model) bewertet, wie relevant jede frühere Szene ist. **Entscheidungen testen** in Peek Prompt zeigt den Wert jeder Aussage. Das hilft dir, einen Schwellenwert zu wählen. Siehe [Entscheidungsaussagen testen](../chats/peek-prompt.md#testing-decision-statements).
+Manche Funktionen nutzen die Zahl selbst statt eines Ja oder Nein. Die [Smart-Antwortreihenfolge](../chats/group-chats.md#response-order-individual-only) bewertet, wie wahrscheinlich jeder Charakter als Nächstes spricht, und wählt den höchsten Wert. [Advanced memory](../agents/advanced-memory.md#optional-decision-model) bewertet, wie relevant jede frühere Szene ist. **Entscheidungen testen** in Peek prompt zeigt den Wert jeder Aussage. Das hilft dir, einen Schwellenwert zu wählen. Siehe [Entscheidungsaussagen testen](../chats/peek-prompt.md#testing-decision-statements).
 
 <a id="pictures-and-clips"></a>
 
@@ -275,7 +274,7 @@ Jedes Modell kann falsch antworten, und richtige Ja-Antworten können knapp an d
 
 - **Der Test schlägt fehl.** Die Meldung nennt den Grund: Der Key wurde abgelehnt, der Dienst begrenzt Anfragen, das eingebaute Modell läuft nicht, das Decision-Modell ist nicht installiert, das Modell hat nicht mit ja oder nein geantwortet, oder die Zeit ist abgelaufen.
 - **Ein Konto zeigt in der Auswahl keine Decision-Modelle.** Die gespeicherte Modellliste des Kontos ist älter als seine Decision-Modelle. Klick in der Auswahl neben dem Kontonamen auf die Schaltfläche zum Aktualisieren.
-- **Der Server hat keinen solchen Endpunkt.** Die Decision-Quelle passt nicht zum Server. Ollama, LM Studio und andere Server für Chat-Modelle brauchen **OpenAI-compatible chat model**. **Custom System One endpoint** ist nur für System-One-Server wie Open-Jev gedacht.
+- **Der Server hat keinen solchen Endpunkt.** Die Decision-Quelle passt nicht zum Server. **Custom System One endpoint** ist nur für System-One-Server wie Open-Jev gedacht. Verbinde Ollama, LM Studio und andere Server für Chat-Modelle wie gewohnt und lies dann [Auf einem bereits laufenden Server](#on-a-server-you-already-run).
 - **Die Antwort lag über dem Zeitlimit, oder Decisions funktionieren nur manchmal.** Der Dienst ist zeitweise langsamer als das **Time limit**. Teste mehrmals und erhöh das Limit über die langsamste Antwort.
 - **Ein Agent mit Aktivierungsfrage läuft jeden Zug.** Es ist kein Decision-Modell festgelegt, oder es antwortet nicht; der Agent läuft deshalb, als hätte er keine Frage. Führ einen Test durch.
 - **Ein Decision-Zweig in einem Prompt erscheint nie.** Siehe [Wenn ein Decision-Zweig nie erscheint](../prompts/conditional-prompts.md#when-a-decision-branch-never-appears).
@@ -285,7 +284,7 @@ Jedes Modell kann falsch antworten, und richtige Ja-Antworten können knapp an d
 - **Ein Modell meldet, dass es hier nicht laufen kann.** Die Begründung unter der Liste nennt, was fehlt, etwa eine Prozessorfunktion, eine Grafikkartengeneration oder eine Bibliothek. Wähle ein anderes Modell; Liquid d1 und JevK5 laufen auf fast jedem Rechner.
 - **Aktive Charaktere automatisieren folgt dem Character Tracker.** Das Modell hat nicht für jeden Charakter geantwortet, es denkt zuerst nach und **Also gate agents that run before the reply** ist aus, oder die Besetzung ist selbst mit reinen Namen zu groß für die Eingabe des Modells.
 
-Um Decision-Werte und -Ausgaben während der Generierung zu sehen, schalte Debug Mode ein oder setz das Log-Level auf debug. Siehe [Log-Stufen](../CONFIGURATION.md#logging-levels). Um eigene Aussagen zu testen, ohne eine Antwort zu generieren, öffne **Peek Prompt → Decision diagnostics → Test decisions** (Peek Prompt → Entscheidungsdiagnose → Entscheidungen testen). Ausdrückliche Tests rufen das gewählte Modell auf und können bei einem gehosteten Dienst Geld kosten. Siehe [Entscheidungsaussagen testen](../chats/peek-prompt.md#testing-decision-statements).
+Um Decision-Werte und -Ausgaben während der Generierung zu sehen, schalte Debug mode ein oder setz das Log-Level auf debug. Siehe [Log-Stufen](../CONFIGURATION.md#logging-levels). Um eigene Aussagen zu testen, ohne eine Antwort zu generieren, öffne **Peek prompt → Decision diagnostics → Test decisions** (Peek prompt → Entscheidungsdiagnose → Entscheidungen testen). Ausdrückliche Tests rufen das gewählte Modell auf und können bei einem gehosteten Dienst Geld kosten. Siehe [Entscheidungsaussagen testen](../chats/peek-prompt.md#testing-decision-statements).
 
 <a id="what-the-model-sees"></a>
 
@@ -294,7 +293,7 @@ Um Decision-Werte und -Ausgaben während der Generierung zu sehen, schalte Debug
 Bei Aktivierungsfragen und Aussagen in Prompts und Lorebooks bekommt das Modell die Aussage und die jüngsten Nachrichten so, wie sie im Chat gespeichert sind. Es bekommt weder dein Preset noch die Charakterkarte, die Persona, Lorebook-Einträge (auch keine Constant-Einträge), Zusammenfassungen oder Agentenausgaben. Text, der zwischen Nachrichten eingefügt wird, etwa ein Eintrag auf **@ Depth**, bleibt ebenfalls außen vor. Hängt eine Aussage von etwas davon ab, muss sie die Tatsache selbst nennen.
 
 - Aussagen in Prompts und Lorebooks, die Smart-Antwortreihenfolge und Aktive Charaktere automatisieren lesen die letzten 5 Nachrichten. Diese Zahl ist fest.
-- Aktivierungsfragen lesen die **Scan Depth** (Scan-Tiefe) des Agenten, standardmäßig 5.
+- Aktivierungsfragen lesen die **Scan depth** (Scan-Tiefe) des Agenten, standardmäßig 5.
 - Jede Nachricht trägt den Namen ihres Sprechers. Vor der KI verborgene Nachrichten werden ausgelassen.
 - Eine Prüfung, die nach der Antwort läuft, etwa die Frage eines nachverarbeitenden Agenten, sieht auch die geschriebene Antwort.
 - Makros in der Aussage werden zuerst ausgefüllt; `{{char}}` kommt also als Name des Charakters an.
@@ -306,7 +305,7 @@ Bei Aktivierungsfragen und Aussagen in Prompts und Lorebooks bekommt das Modell 
 
 Ein gehosteter Decision-Dienst erhält diese Charakterlisten zusätzlich zu den Nachrichten.
 
-**Advanced Memory** nutzt ein eigenes Decision-Modell pro Chat und nicht die Regel der letzten 5 Nachrichten. Szenenprüfungen lesen das betreffende Transkriptfenster. Der Abruf sendet aktuellen Gesprächstext und bis zu 24 vorausgewählte archivierte Zusammenfassungen – mehr, wenn **Maximum recalled scenes** (maximal abgerufene Szenen) höher ist –, danach Originalnachrichten aus den Szenen, die das Modell gewählt hat, nachdem der Charakterzugriff geprüft wurde. Gehostete Dienste erhalten diese Texte, manchmal in mehreren Paketen. Jeder Abrufdurchgang bekommt normalerweise 10 bis 25 Sekunden, je nach Geschwindigkeit des Modells. Beide Durchgänge teilen sich 40 Sekunden pro Antwort, sodass ein Durchgang auch weniger als 10 Sekunden bekommen kann. Erinnerungen ohne rechtzeitige Antwort fallen auf den normalen Abruf zurück. Siehe [Optionales Decision-Modell](../agents/advanced-memory.md#optional-decision-model).
+**Advanced memory** nutzt ein eigenes Decision-Modell pro Chat und nicht die Regel der letzten 5 Nachrichten. Szenenprüfungen lesen das betreffende Transkriptfenster. Der Abruf sendet aktuellen Gesprächstext und bis zu 24 vorausgewählte archivierte Zusammenfassungen – mehr, wenn **Maximum recalled scenes** (maximal abgerufene Szenen) höher ist –, danach Originalnachrichten aus den Szenen, die das Modell gewählt hat, nachdem der Charakterzugriff geprüft wurde. Gehostete Dienste erhalten diese Texte, manchmal in mehreren Paketen. Jeder Abrufdurchgang bekommt normalerweise 10 bis 25 Sekunden, je nach Geschwindigkeit des Modells. Beide Durchgänge teilen sich 40 Sekunden pro Antwort, sodass ein Durchgang auch weniger als 10 Sekunden bekommen kann. Erinnerungen ohne rechtzeitige Antwort fallen auf den normalen Abruf zurück. Siehe [Optionales Decision-Modell](../agents/advanced-memory.md#optional-decision-model).
 
 <a id="thresholds"></a>
 
@@ -338,9 +337,9 @@ Decision-Anfragen enden, wenn du eine Generierung abbrichst.
 
 ## Weitere Einstellungen
 
-Diese Einstellungen findest du hinter dem Zahnrad **Decision settings**:
+Diese Einstellungen findest du hinter dem Reglersymbol **Decision settings**:
 
-- **Also use it to pick who speaks in Smart response order** (auch die Sprecherwahl bei Smart-Reihenfolge übernehmen) ist standardmäßig aus. Siehe [Gruppenchats](../chats/group-chats.md#response-order-individual-only).
+- **Also use it to pick who speaks when Response order is Smart** (auch die Sprecherwahl bei Smart-Reihenfolge übernehmen) ist standardmäßig aus. Siehe [Gruppenchats](../chats/group-chats.md#response-order-individual-only).
 - **Decision statements per turn** (Decision-Aussagen pro Zug) begrenzt die Planung von Prompt- und Lorebook-Aussagen. Standard 32, höchstens 255. Das Aussagenkontingent gilt in mehreren Phasen und ist keine einzelne Obergrenze für alle Anfragen oder Kosten eines Zuges. Aktivierungsfragen von Agenten und die Smart-Antwortreihenfolge sind davon getrennt. Siehe [Grenzen und Kosten](../prompts/conditional-prompts.md#limits-and-cost).
 - **Also gate agents that run before the reply** und **Thinking** erscheinen bei den Einträgen des eingebauten Modells, die nachdenken können. Das **Built-in decision model** denkt nie nach und hat deshalb keine der beiden Optionen.
 
@@ -360,7 +359,7 @@ Diese Einstellungen findest du hinter dem Zahnrad **Decision settings**:
    Es nutzt eine NVIDIA-GPU oder Apple silicon, wenn es eines davon findet, und sonst langsamer den Prozessor. Beim ersten Start werden das Modell und etwa 4,6 GB Basisgewichte heruntergeladen; seine Python-Pakete belegen etwa 5,5 GB. Der Server hat kein Passwort, lass ihn deshalb auf `127.0.0.1`.
 
 2. Leg ein Konto vom Typ **Own decision server** mit der **Server address** `http://127.0.0.1:8000` an. Jeder Modellname funktioniert.
-3. Wähle es in der Zeile **Decision** und teste es dann mit **Test** im Menü **⋯** des Kontos. Seine erste Antwort nach dem Start dauert etwa 2 Sekunden, länger als das Standard-Zeitlimit; teste es deshalb einmal, bevor du chattest.
+3. Wähle es in der Zeile **Decision** und teste es dann mit **Test provider** unter **Edit model**. Seine erste Antwort nach dem Start dauert etwa 2 Sekunden, länger als das Standard-Zeitlimit; teste es deshalb einmal, bevor du chattest.
 
 Seine Wahrscheinlichkeiten sind kalibriert, deshalb passt die Standardschwelle 0,5 zu ihm, anders als bei einem selbst gehosteten Open-Jev (siehe [Schwellenwerte](#thresholds)). Seine Antworten hängen von der Formulierung ab, halte dich also an [Aussagen formulieren](../prompts/conditional-prompts.md#writing-statements).
 

@@ -1,41 +1,41 @@
-# Perfis do Conversation Mode (Display Name, About Me, Behavior)
+# Perfis do Conversation mode (Display name, About me, Behavior)
 
-Todo personagem e toda persona tem um pequeno perfil de aplicativo de chat para o Conversation Mode: um nome de exibição, uma biografia "sobre mim" e uma instrução de comportamento. Esses campos nunca são usados no Roleplay nem no Game Mode.
+Todo personagem e toda persona tem um pequeno perfil de aplicativo de chat para o Conversation mode: um nome de exibição e uma biografia "sobre mim". Os personagens também têm uma instrução de comportamento. Esses campos nunca são usados no Roleplay nem no Game mode.
 
-Este não é um perfil de configurações (um conjunto salvo de opções de chat, veja [Perfis de configurações](../chats/settings-profiles.md)). Está começando no modo? Leia primeiro [Conversation Mode: primeiros passos](getting-started.md). Uma persona é o cartão de personagem que representa você.
+Este não é um perfil de configurações (um conjunto salvo de opções de chat, veja [Perfis de configurações](../chats/settings-profiles.md)). Está começando no modo? Leia primeiro [Conversation mode: primeiros passos](getting-started.md). Uma persona é o cartão de personagem que representa você.
 
 ## Onde esses campos ficam
 
 Os campos ficam na seção **Conversation** do editor.
 
-1. Abra o personagem no **Character Editor**, ou a persona no **Persona Editor**. Para chegar lá, abra o painel **Personagens** ou **Personas** pela barra superior e clique no card (veja [Criando e editando personagens](../characters/creating-and-editing-characters.md) e [Personas de usuário](../characters/personas.md)).
+1. Abra o personagem no **Character editor**, ou a persona no **Persona editor**. Para chegar lá, abra o painel **Personagens** ou **Personas** pela barra superior e clique no card (veja [Criando e editando personagens](../characters/creating-and-editing-characters.md) e [Personas de usuário](../characters/personas.md)).
 2. Clique em **Conversation** no painel lateral do editor.
 
-A seção tem **Convo Display Name**, **About Me** e **Convo Behavior**. Em um personagem, ela também tem **Weekly schedule** (com **Edit schedule** ou **Create schedule**, veja [agendas](schedules.md)). As orientações para as selfies do personagem ficam na seção **Images** (imagens), no campo **Selfie instructions** (instruções para selfies). Veja [Selfies](selfies.md).
+A seção tem **Convo display name** e **About me**. Em um personagem, ela também tem **Convo behavior** e **Weekly schedule** (com **Edit schedule** ou **Create schedule**, veja [agendas](schedules.md)). As orientações para as selfies do personagem ficam na seção **Images** (imagens), no campo **Selfie instructions** (instruções para selfies). Veja [Selfies](selfies.md).
 
 ## Defina um nome de exibição
 
-**Convo Display Name** é o nome mostrado nos chats de Conversation. Deixe em branco para usar o nome do cartão. As mensagens existentes se atualizam na hora.
+**Convo display name** é o nome mostrado nos chats de Conversation. Deixe em branco para usar o nome do cartão. As mensagens existentes se atualizam na hora.
 
 Os personagens também têm **Declare this name on the card in the prompt**. Quando ativada, o Marinara adiciona uma linha como "Conversation display name: X" ao texto do cartão no prompt (o texto que o Marinara envia ao modelo), para o modelo saber qual cartão usa qual nome. Ela precisa de um nome de exibição antes.
 
-## Escreva um About Me
+## Escreva um About me
 
-**About Me** é uma biografia curta. Pode ser uma ou duas linhas, um emoji ou uma piada, ou você pode deixá-la vazia. O Marinara adiciona ao prompt, a cada turno, o **About Me** de todo personagem e persona presentes, para o modelo saber como cada um se apresenta. Isso acontece automaticamente.
+**About me** é uma biografia curta. Pode ser uma ou duas linhas, um emoji ou uma piada, ou você pode deixá-la vazia. O Marinara adiciona ao prompt, a cada turno, o **About me** de todo personagem e persona presentes, para o modelo saber como cada um se apresenta. Isso acontece automaticamente.
 
 Para preenchê-lo:
 
 - Digite você mesmo. O botão de emoji na barra de ferramentas insere um emoji. **Revert** restaura o texto de antes da sua edição atual.
-- Em um personagem salvo, clique no botão de varinha (**Generate About Me from this card**).
+- Em um personagem salvo, clique no botão de varinha (**Generate about me from this card**).
 - Peça à **Professor Mari** na tela inicial, por exemplo `Write Luna's About Me as a cryptic one-line bio.` Ela lê o perfil salvo, escreve a biografia na voz dessa pessoa e a salva. Você pode manter ou restaurar a mudança dela no fluxo de revisão de sempre.
 
-Em um card com [Player Setup](../characters/interactive-onboarding.md#character-questions), **About Me** e **Convo Behavior** podem usar o `{{name}}` de uma pergunta do personagem, e assim cada chat usa a resposta do próprio jogador.
+Em um card com [Player setup](../characters/interactive-onboarding.md#character-questions), **About me** e **Convo behavior** podem usar o `{{name}}` de uma pergunta do personagem, e assim cada chat usa a resposta do próprio jogador.
 
 Se não funcionou: o botão de varinha não aparece em um cartão que ainda não foi salvo. Salve o cartão primeiro.
 
-## Defina o Convo Behavior
+## Defina o Convo behavior
 
-**Convo Behavior** é uma instrução sobre como o personagem ou a persona age no Conversation Mode, por exemplo: manter as respostas curtas e em minúsculas e mandar mensagens como uma pessoa de verdade. Instruções pós-histórico são texto de prompt colocado depois do histórico recente do chat. Mantenha o padrão se você não escreve prompts personalizados. Use **Insertion** para escolher onde a instrução entra no prompt:
+**Convo behavior** é uma instrução sobre como o personagem age no Conversation mode, por exemplo: manter as respostas curtas e em minúsculas e mandar mensagens como uma pessoa de verdade. Instruções pós-histórico são texto de prompt colocado depois do histórico recente do chat. Mantenha o padrão se você não escreve prompts personalizados. Use **Insertion** para escolher onde a instrução entra no prompt:
 
 | Opção | Onde a instrução entra |
 | --- | --- |
@@ -46,21 +46,21 @@ Se não funcionou: o botão de varinha não aparece em um cartão que ainda não
 | **Replace post-history** | No lugar das instruções pós-histórico. |
 | **Only where {{convo_behavior}} is placed** | Só onde você coloca a macro em um prompt personalizado. |
 
-## Substituições de About Me específicas de um chat
+## Substituições de About me específicas de um chat
 
-O **About Me** do cartão é o padrão em todo lugar. Você pode definir uma biografia diferente só para um chat.
+O **About me** do cartão é o padrão em todo lugar. Você pode definir uma biografia diferente só para um chat.
 
 1. Em um chat de Conversation, clique no avatar ou no nome de um personagem ou persona. Um cartão de perfil se abre ao lado (pela parte de baixo, no celular).
-2. Leia o cartão. Ele mostra o avatar, o nome e o **About Me** atual. Um selo mostra **Default** ou **Chat-specific**. Os personagens também mostram **Online**, **Away**, **Busy** ou **Offline**.
+2. Leia o cartão. Ele mostra o avatar, o nome e o **About me** atual. Um selo mostra **Default** ou **Chat-specific**. Os personagens também mostram **Online**, **Away**, **Busy** ou **Offline**.
 3. Clique em **Edit**.
 4. Digite a biografia para este chat. Um seletor de emojis com uma aba **Custom emojis** está disponível.
 5. Clique em **Save**. Você vê "Chat-specific about me saved".
 
 **Cancel** fecha o modo de edição sem salvar. **Revert** desfaz as mudanças não salvas. **Clear** remove uma substituição existente e volta ao padrão do cartão. Salvar uma biografia vazia também a limpa.
 
-## Deixe um personagem mudar o próprio About Me
+## Deixe um personagem mudar o próprio About me
 
-Esta é uma opção avançada. Uma ferramenta chamada `update_about_me` permite que um personagem edite a própria biografia durante um chat. Ela vem desativada. Para usá-la, abra **Chat Settings → Function Calling**, ative **Enable Tool Use** e adicione a ferramenta `update_about_me`.
+Esta é uma opção avançada. Uma ferramenta chamada `update_about_me` permite que um personagem edite a própria biografia durante um chat. Ela vem desativada. Para usá-la, abra **Chat settings → Function calling**, ative **Enable tool use** e adicione a ferramenta `update_about_me`.
 
 O personagem escolhe uma de duas opções:
 
@@ -69,18 +69,18 @@ O personagem escolhe uma de duas opções:
 
 ## Macros para prompts personalizados
 
-Você não precisa de macros para que os perfis cheguem ao modelo. Use-as só para colocar um valor em um ponto exato de um prompt personalizado. Cada uma fica vazia fora do Conversation Mode. Veja [Macros](../prompts/macros.md).
+Você não precisa de macros para que os perfis cheguem ao modelo. Use-as só para colocar um valor em um ponto exato de um prompt personalizado. Cada uma fica vazia fora do Conversation mode. Veja [Macros](../prompts/macros.md).
 
 | Macro | Valor |
 | --- | --- |
 | `{{convo_display}}` | O nome de exibição do personagem que responde. |
-| `{{char_about}}` | O **About Me** efetivo do personagem. |
-| `{{persona_about}}` | O **About Me** efetivo da persona. |
-| `{{convo_behavior}}` | O **Convo Behavior** do personagem. |
+| `{{char_about}}` | O **About me** efetivo do personagem. |
+| `{{persona_about}}` | O **About me** efetivo da persona. |
+| `{{convo_behavior}}` | O **Convo behavior** do personagem. |
 
 ## Guias relacionados
 
-- [Conversation Mode: primeiros passos](getting-started.md)
+- [Conversation mode: primeiros passos](getting-started.md)
 - [Criando e editando personagens](../characters/creating-and-editing-characters.md)
 - [Personas de usuário: criar e editar](../characters/personas.md)
 - [Macros](../prompts/macros.md)

@@ -6,10 +6,10 @@ Karta postaci to jeden plik z jedną postacią: jej nazwą, opisem, osobowości�
 
 ## Importowanie postaci
 
-Zanim zaczniesz: przygotuj plik karty postaci na swoim urządzeniu. Jeśli wolisz poszukać kart w internecie, zobacz [Card Browser](bot-browser.md).
+Zanim zaczniesz: przygotuj plik karty postaci na swoim urządzeniu. Jeśli wolisz poszukać kart w internecie, zobacz [Card browser](bot-browser.md).
 
 1. Kliknij **Characters** (postacie) na górnym pasku nawigacji. Jeśli tej pozycji nie widzisz, najpierw otwórz **More** (więcej).
-2. Kliknij **Import** (import) na pasku narzędzi (ikona ze strzałką pobierania). Otwiera się okno **Importuj postać**.
+2. Kliknij **Import / Export** (import i eksport) na pasku narzędzi, a potem **Import** (import). Otwiera się okno **Import character** (import postaci).
 3. Ustaw opisane niżej opcje importu. Obowiązują dla każdego pliku w tej partii.
 4. Upuść pliki na to okno albo je dotknij lub kliknij, żeby otworzyć okno wyboru plików na swoim urządzeniu. Możesz wybrać kilka plików, także różnych typów.
 5. Poczekaj, aż okno samo się zamknie. Komunikat brzmi `Imported "Name"` albo podaje liczbę zaimportowanych postaci.
@@ -88,7 +88,7 @@ Dla postaci pobranej z [przeglądarki kart](bot-browser.md) to samo menu zawiera
 
 ### Notatki twórcy
 
-Notatki twórcy to krótki tekst pod każdą kartą w sekcji **Postacie**. Niektórzy przechowują tam własny CSS. Wybierz jedną opcję:
+Notatki twórcy to uwagi autora o karcie. Niektórzy przechowują tam własny CSS. Wybierz jedną opcję:
 
 | Opcja | Co się dzieje |
 | --- | --- |
@@ -105,28 +105,28 @@ Otwórz postać, znajdź **Historia wersji** w sekcji **Card details** (szczegó
 ## Eksportowanie postaci
 
 1. Otwórz postać w edytorze.
-2. Kliknij **…** w nagłówku, a potem **Export character** (eksport postaci). Otwiera się okno **Export Character**.
+2. Kliknij **…** w nagłówku, a potem **Export character** (eksport postaci). Otwiera się okno **Export character**.
 3. Wybierz format. Marinara pobiera plik.
 
 | Format | Co otrzymujesz | Najlepszy do |
 | --- | --- | --- |
-| **Marinara Native** | Plik `.marinara.json` z metadanymi aplikacji Marinara Engine, sprite'ami, obrazami z galerii i dołączonymi lorebookami. | Przenoszenia postaci między instalacjami aplikacji Marinara Engine z pełnią szczegółów. |
+| **Marinara native** | Plik `.marinara.json` z metadanymi aplikacji Marinara Engine, sprite'ami, obrazami z galerii i dołączonymi lorebookami. | Przenoszenia postaci między instalacjami aplikacji Marinara Engine z pełnią szczegółów. |
 | **Compatible JSON** | Zwykły plik karty, który odczytają inne aplikacje. Pomija dodatki dostępne tylko w aplikacji Marinara Engine, takie jak sprite'y i obrazy z galerii. | Innych aplikacji, które czytają karty JSON. |
-| **Compatible PNG Card** | Obrazek karty z danymi wewnątrz obrazu. Zawiera twoje sprite'y, ale nie obrazy z galerii. | Aplikacji i stron, które oczekują karty PNG, takich jak SillyTavern, Chub i Risu. |
+| **Compatible PNG card** | Obrazek karty z danymi wewnątrz obrazu. Zawiera twoje sprite'y, ale nie obrazy z galerii. | Aplikacji i stron, które oczekują karty PNG, takich jak SillyTavern, Chub i Risu. |
 
 Oba formaty **Compatible** dopisują niepuste pola **Backstory** (historia postaci) i **Appearance** (wygląd) do standardowego pola **Description**, żeby inne aplikacje zachowały te informacje. Twoja zapisana karta pozostaje bez zmian.
 
 Wszystkie trzy formaty zachowują pole **Title / comment** postaci, czyli krótką notatkę pod jej nazwą. Gdy ty albo osoba, której udostępnisz kartę, zaimportuje plik do aplikacji Marinara Engine jako nową postać, ta postać będzie mieć tę samą notatkę. Inne aplikacje ją ignorują.
 
-Funkcja [Player Setup](interactive-onboarding.md) zapisana w karcie zostaje zachowana w formatach **Marinara Native** i **Compatible PNG Card**, więc karta nadal zadaje swoje pytania, gdy ktoś zaimportuje ją do aplikacji Marinara Engine. Format **Compatible JSON** ją pomija.
+Funkcja [Player setup](interactive-onboarding.md) zapisana w karcie zostaje zachowana w formatach **Marinara native** i **Compatible PNG card**, więc karta nadal zadaje swoje pytania, gdy ktoś zaimportuje ją do aplikacji Marinara Engine. Format **Compatible JSON** ją pomija.
 
 <a id="export-many-characters-at-once"></a>
 
 ## Eksportowanie wielu postaci naraz
 
 1. Kliknij **Characters** na górnym pasku nawigacji (albo najpierw **More**, jeśli tej pozycji nie widać).
-2. Kliknij **Select** (wybór) na pasku narzędzi (ikona znaku zaznaczenia) i zaznacz wybrane postacie.
-3. Kliknij **Export** (eksport) na pasku na dole. Otwiera się okno **Eksportuj postać**.
+2. Kliknij **Import / Export** na pasku narzędzi, a potem **Export** (eksport), i zaznacz wybrane postacie.
+3. Kliknij **Export (N)**. Otwiera się okno **Export character** (eksport postaci).
 4. Wybierz format. Marinara pobiera jedno archiwum zip z jednym plikiem na postać w tym formacie: `marinara-characters.zip`, `compatible-characters.zip` lub `compatible-png-characters.zip`.
 
 Gdy zaznaczysz jedną postać, otrzymasz jej plik bez archiwum zip. Więcej sposobów zaznaczania postaci opisuje przewodnik [Porządkowanie biblioteki postaci](library-organization.md#export-or-delete-many-characters).
@@ -137,15 +137,15 @@ Gdy zaznaczysz jedną postać, otrzymasz jej plik bez archiwum zip. Więcej spos
 
 Persony korzystają z tego samego importera i formatów eksportu co postacie.
 
-- **Import**: kliknij **Importuj** w panelu **Persony**. Okno **Importuj personę** przyjmuje te same typy plików i opcje co **Importuj postać** i dodaje każdą kartę do twoich person.
-- **Eksport jednej persony**: otwórz ją, kliknij **…** (**Więcej działań**), a potem **Eksportuj personę**. Okno **Eksportuj personę** oferuje formaty **Marinara Native**, **Compatible JSON** i **Compatible PNG Card**. **Marinara Native** zachowuje wszystkie szczegóły persony z aplikacji Marinara, sprite'y i dołączone lorebooki.
-- **Eksport wielu person**: w panelu **Persony** kliknij **Zaznacz**, zaznacz persony i kliknij **Eksportuj**. Otrzymasz jedno archiwum zip z jednym plikiem na personę w wybranym formacie.
+- **Import**: kliknij **Import / Export** w panelu **Personas** (persony), a potem **Import**. Okno **Import persona** (import persony) przyjmuje te same typy plików i opcje co **Import character** i dodaje każdą kartę do twoich person.
+- **Eksport jednej persony**: otwórz ją, kliknij **…** (**Więcej działań**), a potem **Eksportuj personę**. Okno **Eksportuj personę** oferuje formaty **Marinara native**, **Compatible JSON** i **Compatible PNG card**. **Marinara native** zachowuje wszystkie szczegóły persony z aplikacji Marinara, sprite'y, obrazy z galerii i dołączone lorebooki.
+- **Eksport wielu person**: w panelu **Personas** kliknij **Import / Export**, a potem **Export**. Zaznacz persony i kliknij **Export (N)**. Otrzymasz jedno archiwum zip z jednym plikiem na personę w wybranym formacie.
 
 Aby użyć karty postaci jako persony lub odwrotnie, zobacz [Przenoszenie karty między postaciami a personami](personas.md#move-a-card-between-characters-and-personas).
 
 ## Powiązane przewodniki
 
 - [Tworzenie i edycja postaci](creating-and-editing-characters.md)
-- [Card Browser: wyszukiwanie i importowanie postaci](bot-browser.md)
+- [Card browser: wyszukiwanie i importowanie postaci](bot-browser.md)
 - [Persony](personas.md)
 - [Importowanie z SillyTavern](../data/importing-from-sillytavern.md)

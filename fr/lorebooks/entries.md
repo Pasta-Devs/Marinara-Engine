@@ -13,17 +13,17 @@ La barre d'outils propose ces contrôles.
 - **Search entries…** filtre par nom, par clés ou par contenu.
 - Le menu de tri propose **Ordre du prompt** (par emplacement dans le prompt, puis **Ordre** au sein de chaque emplacement), **Entrées**, **Name A→Z**, **Name Z→A**, **Tokens ↓**, **Keys ↓**, **Fired ↓**, **Plus récents** et **Plus anciens**. Les options ↓ trient du plus grand au plus petit.
 - **Sélectionner** active l'édition groupée, pour modifier, copier, déplacer ou supprimer plusieurs entrées à la fois. Voir [Modifier plusieurs entrées à la fois](#edit-many-entries-at-once).
-- **Add Folder** (ajouter un dossier) crée un dossier (voir [Les dossiers d'entrées](#entry-folders)).
-- **Add Entry** (ajouter une entrée) ajoute une entrée vide en haut de la liste.
+- **Add folder** (ajouter un dossier) crée un dossier (voir [Les dossiers d'entrées](#entry-folders)).
+- **Add entry** (ajouter une entrée) ajoute une entrée vide en haut de la liste.
 
 Sous la barre d'outils, une ligne affiche le nombre d'entrées, le nombre de dossiers et le total estimé, en tokens (de petits morceaux de texte), du contenu de toutes les entrées.
 
 ## Ajouter et modifier une entrée
 
-1. Clique sur **Add Entry**. Une nouvelle ligne apparaît.
+1. Clique sur **Add entry**. Une nouvelle ligne apparaît.
 2. Saisis un nom dans la ligne. Chaque entrée doit en avoir un. Le nom te sert à toi et à la recherche, pas à l'IA.
 3. Clique sur la ligne, ou sur sa flèche. Un panneau s'ouvre sous la ligne avec tous les champs.
-4. Saisis une clé dans **Primary Keys** (clés principales) et appuie sur <kbd>Enter</kbd>. Écris ensuite le texte destiné à l'IA dans **Content** (contenu). Voir [Contenu et clés](#content-and-keys).
+4. Saisis une clé dans **Primary keys** (clés principales) et appuie sur <kbd>Enter</kbd>. Écris ensuite le texte destiné à l'IA dans **Content** (contenu). Voir [Contenu et clés](#content-and-keys).
 
 Les modifications s'enregistrent d'elles-mêmes. Le tiroir affiche **Autosaving…**, puis **Saving…**, puis **Saved automatically**. Si un enregistrement échoue, ton texte reste en place et Marinara réessaie à ta modification suivante.
 
@@ -35,9 +35,9 @@ Pour copier une entrée, clique sur **Duplicate entry** (dupliquer l'entrée) su
 
 | Champ | Ce que c'est |
 | --- | --- |
-| **Primary Keys** | Les mots qui déclenchent l'entrée. Saisis une clé et appuie sur <kbd>Enter</kbd> pour l'ajouter. Une seule correspondance suffit à activer une entrée **Normal**. |
+| **Primary keys** | Les mots qui déclenchent l'entrée. Saisis une clé et appuie sur <kbd>Enter</kbd> pour l'ajouter. Une seule correspondance suffit à activer une entrée **Normal**. |
 | **Content** | Le texte envoyé à l'IA. Écris un simple fait. Il peut utiliser des [macros](../prompts/macros.md), des espaces réservés que Marinara remplace par du vrai texte, et une estimation en tokens s'affiche sous le champ. |
-| **Secondary Keys** (clés secondaires) | Des clés supplémentaires, utilisées seulement par les entrées **Selective**. |
+| **Secondary keys** (clés secondaires) | Des clés supplémentaires, utilisées seulement par les entrées **Selective**. |
 | **Description** | Un court résumé que seul l'agent **Knowledge Router** lit. Il n'est jamais envoyé au modèle principal. Voir [Sources de connaissances](../agents/knowledge-sources.md). |
 
 Une liste de plus de 10 clés n'affiche que les 10 premières. Clique sur **Show N more** (en afficher N de plus) pour voir le reste, et sur **Collapse** (replier) pour les masquer. Les clés masquées continuent de correspondre.
@@ -48,8 +48,8 @@ Par exemple, une entrée nommée `Silverhaven`, avec les clés `Silverhaven` et 
 
 Par défaut, une clé correspond dès qu'elle apparaît quelque part dans le chat récent, sans distinction de majuscules ni de minuscules. Trois contrôles modifient ce comportement.
 
-- **Whole Words** (mots entiers ; panneau de l'entrée, désactivé par défaut) : la clé doit être un mot entier. `Ash` correspond à "Ash", mais pas à "cash".
-- **Case Sensitive** (sensible à la casse ; panneau de l'entrée, désactivé par défaut) : les majuscules doivent correspondre. `IT` correspond à "IT", mais pas à "it".
+- **Whole words** (mots entiers ; panneau de l'entrée, désactivé par défaut) : la clé doit être un mot entier. `Ash` correspond à "Ash", mais pas à "cash".
+- **Case sensitive** (sensible à la casse ; panneau de l'entrée, désactivé par défaut) : les majuscules doivent correspondre. `IT` correspond à "IT", mais pas à "it".
 - **Regex** (une icône sur la ligne, avec l'infobulle **Enable regex key matching**, désactivée par défaut) : traite chaque clé comme une expression régulière, c'est-à-dire un motif de recherche dans le texte. L'icône devient orange quand l'option est active.
 
 N'utilise **Regex** que si tu connais les expressions régulières. Chaque motif s'exécute avec un court délai limite, et un motif trop long à s'exécuter ne correspond à rien : garde donc des motifs simples. Par exemple, `\bVlad(?:'s)?\b` correspond à "Vlad" et à "Vlad's".
@@ -64,16 +64,16 @@ Clique sur le point coloré de la ligne pour ouvrir le menu des types.
 
 Chaque entrée **Constant** coûte des tokens à chaque message : garde-en peu.
 
-Pour une entrée **Selective**, ajoute des **Secondary Keys** et choisis un bouton **Logic** (logique).
+Pour une entrée **Selective**, ajoute des **Secondary keys** et choisis un bouton **Logic** (logique).
 
 | Logique | L'entrée part quand |
 | --- | --- |
-| **AND Any** | Au moins une clé secondaire apparaît aussi. |
-| **AND All** | Toutes les clés secondaires apparaissent aussi. |
-| **NOT Any** | Aucune clé secondaire n'apparaît. |
-| **NOT All** | Les clés secondaires n'apparaissent pas toutes ensemble. |
+| **AND any** | Au moins une clé secondaire apparaît aussi. |
+| **AND all** | Toutes les clés secondaires apparaissent aussi. |
+| **NOT any** | Aucune clé secondaire n'apparaît. |
+| **NOT all** | Les clés secondaires n'apparaissent pas toutes ensemble. |
 
-Par exemple, la clé principale `king` avec la clé secondaire `Silverhaven` et **AND Any** ne part que si le chat mentionne les deux.
+Par exemple, la clé principale `king` avec la clé secondaire `Silverhaven` et **AND any** ne part que si le chat mentionne les deux.
 
 Si ça n'a pas marché : une entrée **Normal** sans clé n'a rien à faire correspondre. Ajoute des clés, ou passe-la en **Constant**. Une entrée sans clé peut encore être retrouvée par le sens, mais seulement si la [recherche sémantique](semantic-search.md) est complètement configurée.
 
@@ -91,7 +91,7 @@ Ces contrôles décident de l'endroit où une entrée activée est placée dans 
 | **Depth** (profondeur) | N'apparaît que pour **@ Depth**. Le nombre de messages à remonter, depuis le dernier, pour placer l'entrée. 4 par défaut. |
 | **Ordre** | L'ordre quand plusieurs entrées s'activent. Un nombre plus petit passe en premier et est conservé quand le budget est trop petit pour toutes les entrées. 100 par défaut. |
 
-**Avant les définitions du personnage** et **Après les définitions du personnage** placent les entrées là où le preset situe ses marqueurs de lorebook. Un **Lorebook Marker (All)** ajoute les positions qu'aucun marqueur précédent n'a ajoutées. S'il est le seul marqueur, il ajoute les deux ensemble. Le preset intégré **Marinara's Universal Preset** en contient un avant l'historique du chat. Voir [Sections et marqueurs](../prompts/presets.md#sections-and-markers).
+**Avant les définitions du personnage** et **Après les définitions du personnage** placent les entrées là où le preset situe ses marqueurs de lorebook. Un **Lorebook marker (all)** ajoute les positions qu'aucun marqueur précédent n'a ajoutées. S'il est le seul marqueur, il ajoute les deux ensemble. Le preset intégré **Marinara's Universal Preset** en contient un avant l'historique du chat. Voir [Sections et marqueurs](../prompts/presets.md#sections-and-markers).
 
 **Role** (rôle) se trouve dans le panneau déplié de l'entrée, pas dans les contrôles rapides. Il étiquette le texte inséré **System**, **User** ou **Assistant**, ne compte que pour **@ Depth**, et vaut **System** par défaut.
 
@@ -136,7 +136,7 @@ Le champ **Decision** (décision) laisse ton modèle de décision, un petit mod�
 
 Tu peux utiliser des macros comme `{{user}}` et `{{char}}` dans l'énoncé.
 
-Avant de commencer : choisis un modèle de décision sous **Decision model** (modèle de décision) dans le panneau **Connections** (Connexions). Sans modèle de décision, ou sans réponse, l'énoncé compte comme non. L'éditeur t'avertit quand aucun n'est défini.
+Avant de commencer : clique sur **Decision** (décision) dans l'onglet **Jobs** (tâches) du panneau **Connections** (Connexions), puis choisis un modèle. Sans modèle de décision, ou sans réponse, l'énoncé compte comme non. L'éditeur t'avertit quand aucun n'est défini.
 
 - Une entrée **Exiger** ne s'active alors pas de nouveau, mais une entrée encore **Persistant** reste active.
 - Un énoncé **Déclencher** n'active alors pas l'entrée, mais ses clés peuvent toujours l'activer.
@@ -151,7 +151,7 @@ Plus de détails :
 
 - L'énoncé n'est pas soumis à nouveau tant qu'une entrée est **Persistant**, et il n'est pas soumis pendant son temps de recharge.
 - La liste des lorebooks actifs affiche **decision** pour une entrée activée par un énoncé **Trigger**.
-- **Peek Prompt** n'interroge jamais. Il affiche les réponses dont le tour dispose déjà.
+- **Peek prompt** n'interroge jamais. Il affiche les réponses dont le tour dispose déjà.
 - L'activation par décision ne s'applique qu'aux tours du chat. Pendant la configuration d'une partie et quand les agents analysent des lorebooks pour eux-mêmes, chaque énoncé de décision compte comme un non.
 - Un `{{#if decision:"..."}}` dans le contenu de l'entrée, c'est autre chose. Il détermine quelles parties du texte sont incluses dans une entrée déjà activée.
 
@@ -173,7 +173,7 @@ Le tiroir déplié contient d'autres champs.
 | **Group** (groupe) | Les entrées d'un même groupe s'excluent mutuellement. Une seule s'active par réponse. Utilise-le pour des variantes, comme trois entrées "météo du jour". Associe-le à une **Probability** basse pour que les rumeurs restent occasionnelles. |
 | **Tag** | Une étiquette libre, pour ton propre classement. Elle n'influence pas l'activation. |
 | **Locked** (verrouillé) | Empêche l'agent **Lorebook Keeper** de modifier cette entrée. Voir [Référence des agents téléchargeables](../agents/built-in-agents.md). |
-| **No Vector** | Exclut l'entrée de la recherche sémantique. Voir [Recherche sémantique pour les lorebooks](semantic-search.md). |
+| **No vector** | Exclut l'entrée de la recherche sémantique. Voir [Recherche sémantique pour les lorebooks](semantic-search.md). |
 | **Recursion** (récursivité) | Permet au contenu de cette entrée de déclencher d'autres entrées. Désactivé par défaut. Voir [Budgets de tokens et récursivité des lorebooks](token-budgets.md). |
 
 La section **Filtres de contexte et sources de correspondance** limite une entrée à certains personnages, à certains tags de personnage ou à certains types de génération. Elle permet aussi d'analyser des champs supplémentaires de la fiche, comme la description du personnage, à la recherche des clés de l'entrée. Dans un chat de groupe en mode **Individuel**, chaque réponse ne compte que le personnage qui l'écrit : un filtre de personnage tient donc l'entrée à l'écart des réponses des autres personnages. Dans une réponse **Fusionné (narrateur)**, tous les personnages du chat comptent : l'entrée reste donc présente si l'un des personnages filtrés est dans le chat. Utilise ce filtre pour les secrets qu'un seul personnage connaît.
@@ -186,7 +186,7 @@ Demande-toi quand l'IA doit voir le fait, puis sers-toi de ce tableau.
 | --- | --- |
 | Toujours vrai | **Constant**. Garde-en peu. |
 | Ne compte que lorsqu'il est nommé | **Normal** avec des clés précises, comme `Castle Dracul`, `the castle`, `the fortress`. |
-| Sa clé est un mot courant, comme `king` ou `home` | **Whole Words**, ou **Selective** avec des clés secondaires. |
+| Sa clé est un mot courant, comme `king` ou `home` | **Whole words**, ou **Selective** avec des clés secondaires. |
 | Important mais rarement nommé | **Normal** avec la [recherche sémantique](semantic-search.md), ou des clés plus larges. |
 | Plusieurs versions qui ne doivent pas apparaître ensemble | Le même **Group**. |
 | Une règle que le modèle oublie en pleine scène | **@ Depth**, entre 1 et 4 environ. |
@@ -198,7 +198,7 @@ Les habitudes qui gardent un lorebook léger :
 - Construis les grands univers en arbre. Ajoute une entrée pivot pour un ensemble, par exemple une entrée The Empire qui liste ses membres, à côté d'une entrée pour chaque membre.
 - Laisse **Recursion** désactivé sur les pivots. Sinon, nommer l'ensemble tire d'un coup l'entrée complète de chaque membre dans le prompt.
 
-Prends par exemple la règle qui dit comment le méchant peut être tué, un fait que l'IA a tendance à oublier. Passe l'entrée en **Sélectif** avec **AND Any**, **Mots entiers** activé et **Ordre** 10. Utilise les clés principales `weakness`, `kill`, `destroy`, `stake` et les clés secondaires `Vlad`, `the count`. Les clés secondaires la gardent muette quand l'équipe tue un loup. **Mots entiers** empêche `stake` de correspondre à "mistake". La faible valeur de **Ordre** lui évite d'être écartée quand de nombreuses entrées s'activent.
+Prends par exemple la règle qui dit comment le méchant peut être tué, un fait que l'IA a tendance à oublier. Passe l'entrée en **Sélectif** avec **AND any**, **Mots entiers** activé et **Ordre** 10. Utilise les clés principales `weakness`, `kill`, `destroy`, `stake` et les clés secondaires `Vlad`, `the count`. Les clés secondaires la gardent muette quand l'équipe tue un loup. **Mots entiers** empêche `stake` de correspondre à "mistake". La faible valeur de **Ordre** lui évite d'être écartée quand de nombreuses entrées s'activent.
 
 La configuration d'un lorebook (global, lié ou intégré) détermine quels chats l'utilisent. Pour les détails, voir [Vue d'ensemble des lorebooks](overview.md) et [Lier des lorebooks à des personnages et à des personas](linking-to-characters.md).
 
@@ -270,23 +270,23 @@ Le test ignore le déclenchement, la probabilité, les filtres de personnage et 
 
 Les dossiers regroupent des entrées à l'intérieur d'un même lorebook. Ils sont distincts des dossiers de bibliothèque du panneau **Lorebooks**.
 
-- Clique sur **Add Folder**, puis renomme le dossier sur place.
+- Clique sur **Add folder**, puis renomme le dossier sur place.
 - Fais glisser une entrée sur un dossier, ou utilise le sélecteur **Folder** (dossier) de l'entrée (il fonctionne au toucher).
 - Fais glisser un dossier sur un autre pour l'imbriquer, ou sur la bande du haut pour le sortir de son parent.
 - Chaque dossier a un interrupteur d'activation (infobulle "Folder enabled"). Quand il est désactivé, toutes les entrées qu'il contient cessent de s'activer.
 - **Clone folder** (cloner le dossier) copie le dossier avec toutes ses entrées et ses sous-dossiers.
 - **Supprimer le dossier** ne supprime que le dossier. Son contenu passe au premier niveau.
 
-Les dossiers s'affichent en groupes seulement quand tu tries par **Ordre du prompt** sans recherche. Sinon, tu vois une liste à plat et la note **Vue par dossiers en pause (efface la recherche et trie par Ordre)**.
+Les dossiers s'affichent en groupes seulement quand tu tries par **Ordre du prompt** sans recherche. Sinon, tu vois une liste à plat et la note **Vue par dossiers en pause (efface la recherche et trie par Ordre du prompt)**.
 
 ## Dépannage
 
 | Symptôme | Solution |
 | --- | --- |
 | Une entrée ne part jamais. | Donne-lui des clés ou passe-la en **Constant**. Vérifie que le lorebook est activé et actif dans le chat. |
-| Une clé fonctionnait, puis a cessé. | Marinara n'analyse que les derniers messages (**Scan Depth**, profondeur d'analyse, 2 par défaut). Augmente **Scan Depth**, ajoute du **Sticky**, ou passe l'entrée en **Constant**. |
-| Une entrée part dans les mauvaises scènes. | Utilise **Whole Words**, des clés secondaires **Selective**, ou un filtre de personnage. |
-| Du lore important est écarté. | Donne-lui un **Order** plus bas ou augmente le **Token Budget**. **Active Context** (contexte actif), dans **Chat Settings** (réglages du chat), montre ce qui a été écarté, et pourquoi. Voir [Budgets de tokens et récursivité des lorebooks](token-budgets.md). |
+| Une clé fonctionnait, puis a cessé. | Marinara n'analyse que les derniers messages (**Scan depth**, profondeur d'analyse, 2 par défaut). Augmente **Scan depth**, ajoute du **Sticky**, ou passe l'entrée en **Constant**. |
+| Une entrée part dans les mauvaises scènes. | Utilise **Whole words**, des clés secondaires **Selective**, ou un filtre de personnage. |
+| Du lore important est écarté. | Donne-lui un **Order** plus bas ou augmente le **Token budget**. **Active context** (contexte actif), dans **Chat settings** (réglages du chat), montre ce qui a été écarté, et pourquoi. Voir [Budgets de tokens et récursivité des lorebooks](token-budgets.md). |
 | L'IA ignore une entrée. | Vérifie dans **Contexte actif** qu'elle s'est bien activée. Un fait placé loin du dernier message a moins d'influence qu'un fait placé près de celui-ci avec **@ Profondeur**. |
 
 ## Guides associés

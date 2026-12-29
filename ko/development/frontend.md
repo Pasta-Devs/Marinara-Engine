@@ -33,9 +33,9 @@ Marinara Engine은 Conversation(대화), Roleplay(롤플레이), Game(게임) �
 
 - 사이드바(`AppShell.tsx`의 `[data-component="SidebarSlot"]`): 데스크톱에서는 슬롯 하나입니다. 슬라이딩 래퍼(`SidebarSlotPanel`) 안에는 두 레이어가 겹쳐 있습니다. `ChatSidebarPanel`은 폴더와 모드 탭(Conversation, Roleplay, Game)을 갖춘 채팅 목록인 `components/layout/ChatSidebar.tsx`를 렌더링합니다. 읽지 않은 메시지 수와 알림 말풍선을 여기에서 불러오므로 데스크톱에서는 항상 마운트되어 있습니다. `RightPanelDesktop`은 `components/layout/RightPanel.tsx`를 렌더링하며 패널을 처음 열 때 마운트됩니다. 숨겨진 레이어는 `invisible`, `inert`, `aria-hidden` 상태입니다. Chats와 패널 사이의 전환은 즉시 이루어지고, 사이드바를 열거나 닫을 때는 슬라이딩합니다.
 - 너비: 사이드바 안쪽 가장자리의 구분선 하나(aria-label "Resize sidebar")로 `SHARED_SIDEBAR_WIDTH_MIN`(280)부터 `SHARED_SIDEBAR_WIDTH_MAX`(480)까지 공유 너비를 설정합니다. `selectSharedSidebarWidth`로 읽으세요. 스토어는 `sidebarWidth`와 `rightPanelWidth`를 같게 유지합니다.
-- 위치: `sidebarSide: "left"`이면 슬롯에 CSS `order: -1`이 적용됩니다. React 트리에서 위치를 유지하므로 좌우를 바꿔도 패널이 다시 마운트되지 않습니다. `--mari-chat-ui-inset-left` / `--mari-chat-ui-inset-right`, 고정된 Tracker Panel의 오프셋, 비모달 `Modal`의 안쪽 여백도 위치를 따릅니다.
+- 위치: `sidebarSide: "left"`이면 슬롯에 CSS `order: -1`이 적용됩니다. React 트리에서 위치를 유지하므로 좌우를 바꿔도 패널이 다시 마운트되지 않습니다. `--mari-chat-ui-inset-left` / `--mari-chat-ui-inset-right`, 고정된 Tracker panel의 오프셋, 비모달 `Modal`의 안쪽 여백도 위치를 따릅니다.
 - 휴대전화와 태블릿: `isMobileShellViewport()`가 true이면(`MOBILE_SHELL_MEDIA_QUERY`에 해당하거나 창이 고정 레이아웃에 비해 너무 좁으면) 사이드바는 오른쪽에서 열리는 전체 화면 시트이며, `ChatSidebarPanel` 또는 `RightPanelMobile`로 렌더링됩니다. 여기서 `sidebarSide`는 상단 막대만 좌우 반전합니다.
-- 가운데 영역: 현재 채팅 화면이거나 전체 화면 편집기(캐릭터, 로어북, 프리셋 등)입니다. 한 번에 하나만 보이며, 편집기를 열면 채팅 영역을 대신합니다.
+- 가운데 영역: 현재 채팅 화면이거나 전체 화면 편집기(캐릭터, 로어북, 프리셋 등)입니다. 편집기를 열면 채팅 영역을 대신합니다. 컴퓨터에서는 섹션 편집기를 채팅 위의 별도 창으로 띄울 수도 있습니다(`components/layout/EditorFloatHost.tsx`).
 - 패널(`components/layout/RightPanel.tsx`): `rightPanel`을 패널 컴포넌트로 연결하고 열어 본 패널의 마운트를 유지합니다. [패널 시스템](#panel-system-componentspanels)을 참고하세요.
 - 상단 막대(`components/layout/TopBar.tsx`): 한쪽에는 Home(홈)과 채팅 정보가 있습니다. 사이드바 쪽의 `[data-tour="panel-buttons"]`에는 Chats 버튼(`[data-tour="sidebar-toggle"]`)이 먼저 오고, 그 뒤에 각 패널의 버튼이 있습니다. `sidebarSide: "left"`이면 모든 기기에서 막대가 좌우 반전되어(`flex-row-reverse`) 패널 버튼 또는 **More**(더보기)와 그 메뉴는 왼쪽에, Home은 맨 오른쪽에 놓입니다. Chats는 모든 기기에서 패널 버튼과 함께 있으며, 세로 화면의 휴대전화에서는 Chats와 패널 버튼이 **More** 메뉴로 이동합니다. Home 브라우저의 탭 줄에는 Home 탭이 없습니다. 상단 막대의 Home 버튼이 어느 탭에서든 Home의 메인 페이지로 돌아가게 하며, 탭 줄의 파스타 로고는 그 버튼 아래 가운데에 오도록 옮겨져 있습니다.
 
@@ -49,29 +49,29 @@ Marinara Engine은 Conversation(대화), Roleplay(롤플레이), Game(게임) �
 | 로어북 편집기 열기 | `lorebookDetailId` | `openLorebookDetail(id)` |
 | 프리셋 편집기 열기 | `presetDetailId` | `openPresetDetail(id)` |
 | 연결 편집기 열기 | `connectionDetailId` | `openConnectionDetail(id)` |
-| 에이전트 편집기 열기 | `agentDetailId` | `openAgentDetail(id)` |
+| 에이전트 편집기 열기 | `agentDetailId` | `openAgentDetail(agentType)` |
 | 페르소나 편집기 열기 | `personaDetailId` | `openPersonaDetail(id)` |
 | 패널 표시 | `rightPanel` | `openRightPanel(name)` / `toggleRightPanel(name)` |
 | Chats 표시 | `sidebarOpen` | `toggleSidebar()` / `setSidebarOpen(open)` |
 | 창 열기 | `modal` | `openModal(type, props?)` |
 
-Chats와 패널은 사이드바를 공유하므로 모든 화면 크기에서 둘 중 하나만 표시됩니다. `openRightPanel`과 `toggleRightPanel`은 Chats를 닫고, `toggleSidebar`와 `setSidebarOpen(true)`는 패널을 닫습니다. `setSidebarOpen(false)`는 열려 있는 패널에 영향을 주지 않습니다. 패널이 열려 있으면 `selectSidebarShown`은 false이므로, 오래된 상태에서 두 플래그가 모두 true여도 패널을 표시하며, 영구 저장 상태는 이렇게 저장된 쌍을 패널만 열리는 상태로 바꿉니다.
+Chats와 패널은 사이드바를 공유하므로 모든 화면 크기에서 둘 중 하나만 표시됩니다. `openRightPanel`과 `toggleRightPanel`은 Chats를 닫고, `toggleSidebar`와 `setSidebarOpen(true)`는 패널을 닫습니다. `setSidebarOpen(false)`는 열려 있는 패널에 영향을 주지 않습니다. 컴퓨터에서는 Chats나 사용자가 띄우도록 설정한 패널이 사이드바 대신 자체 창을 열고 닫으며(`panelFloats`, `panelFloatOpen`), 사이드바는 보여 주던 내용을 그대로 유지합니다. 패널이 열려 있으면 `selectSidebarShown`은 false이므로, 오래된 상태에서 두 플래그가 모두 true여도 패널을 표시하며, 영구 저장 상태는 이렇게 저장된 쌍을 패널만 열리는 상태로 바꿉니다.
 
 ### 코드 분할
 
-주요 편집기와 무거운 컴포넌트는 `AppShell.tsx`에서 `React.lazy()`와 `Suspense`로 지연 로딩합니다. 덕분에 최초 번들이 작게 유지됩니다(아래 번들 예산 참고).
+주요 편집기와 무거운 컴포넌트는 `AppShell.tsx`에서 `React.lazy()`(코드를 미리 불러올 수 있는 곳에서는 `lib/preloaded-lazy.tsx`의 `preloadedLazy`)와 `Suspense`로 지연 로딩합니다. 덕분에 최초 번들이 작게 유지됩니다(아래 번들 예산 참고).
 
 ## 상태 관리
 
 ### Zustand 스토어(클라이언트 상태)
 
-클라이언트는 UI 상태와 런타임 상태를 `packages/client/src/stores/`의 Zustand 스토어 묶음으로 관리합니다. 저장되는 스토어는 `ui.store.ts`입니다. 단, 크기를 바꿀 수 있는 대화 상자의 크기만은 `modal-sizes.store.ts`가 별도의 저장소 키에 담으므로, 크기를 바꿔도 UI 스냅샷을 다시 쓰지 않습니다. 나머지는 채팅, 에이전트, 게임, 로컬 모델 런타임, 번역, 대화 상자, 백필의 런타임 상태를 담습니다.
+클라이언트는 UI 상태와 런타임 상태를 `packages/client/src/stores/`의 Zustand 스토어 묶음으로 관리합니다. 저장되는 스토어는 `ui.store.ts`입니다. 단, 크기를 바꿀 수 있는 대화 상자의 크기만은 `modal-sizes.store.ts`가 별도의 저장소 키에 담으므로, 크기를 바꿔도 UI 스냅샷을 다시 쓰지 않습니다. 나머지는 채팅, 에이전트, 게임, 로컬 모델 런타임, 번역, 대화 상자, 백필의 런타임 상태를 담습니다. 메시지 초안(`chat.store.ts`)과 고정한 이미지(`gallery.store.ts`)처럼 자체 값을 localStorage에 함께 저장하는 스토어도 몇 개 있습니다.
 
-현재 스토어 파일은 `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `impersonate-draft.store.ts`, `modal-sizes.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts`, `ui.store.ts`입니다. 테이블 게임 스토어는 다운로드 가능한 각 패키지로 옮겨졌으며, `conversation-games.store.ts`는 Conversation 게임 선택기와 설정만 추적합니다. `combat-screen.store.ts`는 표시 중인 전투 화면과 라운드를 추적하므로, 그때만 상단 바에 전투 조작 버튼이 뜹니다. `roleplay-sheet.store.ts`는 Roleplay 채팅에서 어떤 멤버의 규칙 집합 시트를 열었는지 추적합니다. `impersonate-draft.store.ts`는 사용자가 보내기 전에 Impersonate가 메시지 입력란에 작성하는 채팅별 초안을 담습니다.
+현재 스토어 파일은 `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `greeting-filter.store.ts`, `impersonate-draft.store.ts`, `modal-sizes.store.ts`, `provider-permission.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts`, `ui.store.ts`입니다. 테이블 게임 스토어는 다운로드 가능한 각 패키지로 옮겨졌으며, `conversation-games.store.ts`는 Conversation 게임 선택기와 설정만 추적합니다. `combat-screen.store.ts`는 표시 중인 전투 화면과 라운드를 추적하므로, 그때만 상단 바에 전투 조작 버튼이 뜹니다. `roleplay-sheet.store.ts`는 Roleplay 채팅에서 어떤 멤버의 규칙 집합 시트를 열었는지 추적합니다. `impersonate-draft.store.ts`는 사용자가 보내기 전에 Impersonate가 메시지 입력란에 작성하는 채팅별 초안을 담습니다. `greeting-filter.store.ts`는 아직 고르고 있는 인사말의 태그 필터를 담습니다. `provider-permission.store.ts`는 휴대전화 앱의 권한 시트가 묻고 있는 AI 제공업체를 담습니다.
 
 #### `ui.store.ts`: 설정과 UI 외형
 
-저장되는 스토어입니다(Zustand `persist` 미들웨어를 통해 localStorage에 저장). 대화 상자 크기(`modal-sizes.store.ts`)를 빼면 저장되는 것은 모두 여기에 들어갑니다. 다음을 담습니다.
+저장되는 스토어입니다(Zustand `persist` 미들웨어를 통해 localStorage에 저장). 대화 상자 크기(`modal-sizes.store.ts`)를 빼면 저장되는 설정은 모두 여기에 들어갑니다. 다음을 담습니다.
 
 - 테마: `visualTheme`("default" 또는 "sillytavern"), `data-theme` 값(dark 또는 light), 사용자 지정 색상 재정의.
 - 모양: `fontSize`, `chatFontSize`, `fontFamily`, 사용자 지정 글꼴, 커서 모양.
@@ -80,7 +80,7 @@ Chats와 패널은 사이드바를 공유하므로 모든 화면 크기에서 �
 - 스트리밍: `enableStreaming`, `streamingSpeed`.
 - Conversation 테마: 메시지 말풍선의 그라데이션 색상.
 - 소리: `convoNotificationSound`, `rpNotificationSound`.
-- 동작: `confirmBeforeDelete`, `enterToSendRP`, `enterToSendConvo`, `weatherEffects`, `guideGenerations`.
+- 동작: `enterToSendRP`, `enterToSendConvo`, `weatherEffects`, `guideGenerations`.
 - 화면 이동: `rightPanel`, `rightPanelOpen`, `sidebarOpen`, `settingsTab`, `*DetailId` 필드 전부, `modal`.
 - 사이드바 레이아웃: `sidebarSide`(`"right"` 또는 `"left"`, 기본값은 `"right"`, 기기 간 동기화되며 `resetAppearanceSettings`가 `"right"`로 초기화), `sidebarWidth` / `rightPanelWidth`(같게 유지하며 `selectSharedSidebarWidth`로 읽음).
 
@@ -88,7 +88,7 @@ Chats와 패널은 사이드바를 공유하므로 모든 화면 크기에서 �
 
 #### `chat.store.ts`: 채팅 런타임
 
-저장하지 않습니다. 현재 채팅 세션을 추적합니다.
+현재 채팅 세션을 추적합니다. localStorage에는 현재 채팅, 초안, 지도에서 고른 이동만 남습니다.
 
 - `activeChatId`: 화면에 표시 중인 채팅.
 - `isStreaming`, `streamingChatId`, `streamBuffer` / `streamBuffers`: 진행 중인 생성.
@@ -129,7 +129,7 @@ Roleplay 모드의 장면과 세계 컨텍스트를 담습니다.
 
 #### `gallery.store.ts`: 이미지 오버레이
 
-- `pinnedImages`: 채팅 영역에 오버레이로 고정한 이미지.
+- `pinnedImages`: 채팅 영역에 오버레이로 고정한 이미지와 동영상. localStorage에 저장합니다.
 
 ### React Query(서버 데이터)
 
@@ -152,7 +152,7 @@ Roleplay 모드의 장면과 세계 컨텍스트를 담습니다.
 | ---------------------------------- | -------------- | -------------------------------------------- |
 | `useChats()` | Query | 전체 채팅 |
 | `useChat(id)` | Query | ID로 채팅 하나 조회 |
-| `useChatMessages(chatId, perPage)` | Infinite Query | 채팅의 페이지 단위 메시지 |
+| `useChatMessages(chatId, pageSize)` | Infinite Query | 채팅의 페이지 단위 메시지 |
 | `useChatGroup(groupId)` | Query | 채팅 그룹 |
 | `useCreateChat()` | Mutation | 새 채팅 만들기 |
 | `useDeleteChat()` | Mutation | 채팅 삭제 |
@@ -246,11 +246,11 @@ Roleplay 모드의 장면과 세계 컨텍스트를 담습니다.
 
 ### 채팅 시스템(`components/chat/`)
 
-채팅 시스템은 가장 규모가 큰 기능 영역입니다. `ChatArea.tsx`가 Conversation, Roleplay, Game Mode(게임 모드) 세 가지 렌더링 화면을 지연 로딩합니다.
+채팅 시스템은 가장 규모가 큰 기능 영역입니다. `ChatArea.tsx`가 Conversation, Roleplay, Game mode(게임 모드) 세 가지 렌더링 화면을 지연 로딩합니다.
 
 #### Conversation 모드(`ChatConversationSurface.tsx`)
 
-메신저 형태의 말풍선 채팅입니다. 사용자 메시지는 오른쪽, 어시스턴트 메시지는 왼쪽에 표시합니다. 기능은 다음과 같습니다.
+메신저 형태의 채팅입니다. 기본값인 클래식 메시지 스타일은 모든 메시지를 아바타와 함께 왼쪽에 나열합니다. 말풍선 스타일은 사용자 메시지를 오른쪽, 어시스턴트 메시지를 왼쪽에 표시합니다. 기능은 다음과 같습니다.
 
 - 무한 스크롤 페이지 처리(위로 스크롤하면 이전 메시지를 불러옵니다).
 - 메시지별 동작: 편집, 복사, 재생성, 삭제, 분기, 프롬프트 미리보기.
@@ -273,7 +273,7 @@ Roleplay 모드의 장면과 세계 컨텍스트를 담습니다.
 - 짧은 롤플레이로 갈라지는 장면 시스템.
 - 크로스페이드로 전환되는 배경 이미지.
 
-#### Game Mode(`GameSurface.tsx`)
+#### Game mode(`GameSurface.tsx`)
 
 AI 게임 마스터(GM) 화면입니다. chat 폴더가 아니라 `components/game/GameSurface.tsx`에 있습니다. 채팅 모드가 `game`이면 `ChatArea.tsx`가 이 화면을 렌더링합니다. 전용 게임 스토어(`game-mode.store.ts`, `game-asset.store.ts`, `game-state.store.ts`)를 읽습니다. 세션, 주사위 굴림, 스킬 판정, 지도, 턴 스토리보드는 `use-game.ts`와 `use-game-storyboards.ts`의 훅으로 처리합니다.
 
@@ -310,7 +310,7 @@ AI 게임 마스터(GM) 화면입니다. chat 폴더가 아니라 `components/ga
 | `create-persona` | `CreatePersonaModal` | 페르소나 간단 생성 |
 | `create-lorebook` | `CreateLorebookModal` | 로어북 간단 생성 |
 | `create-preset` | `CreatePresetModal` | 프리셋 간단 생성 |
-| `import-character` | `ImportCharacterModal` | 파일에서 가져오기(JSON 또는 PNG) |
+| `import-character` | `ImportCharacterModal` | JSON, PNG, CharX, Marinara, ZIP 가져오기 |
 | `import-connection` | `ImportConnectionModal` | 연결 패키지 가져오기 |
 | `import-lorebook` | `ImportLorebookModal` | 파일에서 가져오기 |
 | `import-preset` | `ImportPresetModal` | 파일에서 가져오기 |
@@ -319,7 +319,7 @@ AI 게임 마스터(GM) 화면입니다. chat 폴더가 아니라 `components/ga
 | `agent-write-approval` | `AgentWriteApprovalModal` | 에이전트 쓰기 동의와 검토 |
 | `docs-viewer` | `DocsViewerModal` | 앱 안에서 보는 문서 |
 | `st-bulk-import` | `STBulkImportModal` | SillyTavern 데이터 일괄 가져오기 |
-| `about-me-viewer` | `AboutMeViewerModal` | Conversation 모드의 About Me 보기 |
+| `about-me-viewer` | `AboutMeViewerModal` | Conversation 모드의 About me 보기 |
 | `scene-prompt-preferences` | `ScenePromptPreferencesModal` | 장면 프롬프트 선호 설정 |
 
 창의 공통 규칙은 이렇습니다. 모든 창은 `{ open, onClose }`를 받고, 내용을 `Modal` 기본 컴포넌트로 감싸고, API 호출에는 뮤테이션을 쓰고, `mutation.isPending`으로 로딩 상태를 표시합니다.
@@ -330,12 +330,12 @@ AI 게임 마스터(GM) 화면입니다. chat 폴더가 아니라 `components/ga
 
 패널은 사이드바에서 Chats를 대신해 열리며 검색, 정렬, 필터를 갖춘 리소스 목록을 보여 줍니다. 리소스를 클릭하면 가운데 영역에 해당 편집기가 열립니다.
 
-패널은 `RightPanel.tsx`의 두 곳에 등록합니다.
+패널은 두 곳에 등록합니다.
 
-1. `PANEL_CONFIG`: 제목, 아이콘, 그라데이션 색.
+1. `PANEL_CONFIG`(`panel-config.tsx`에 있음): 제목, 아이콘, 그라데이션 색, 도움말 텍스트.
 2. `RIGHT_PANELS`(`right-panel-panels.ts`에 있음): 컴포넌트 맵.
 
-패널은 `RightPanel` 안의 `useState`에 둔 `mountedPanels` Set으로 상태를 유지합니다. 이 Set은 열어 본 패널을 기록합니다. 한 번 마운트된 패널은 상태를 유지하도록 DOM에 남고 `display: none`이나 `aria-hidden`으로 숨깁니다. 이 Set은 `RightPanel`의 한 번의 마운트에 속하므로, 휴대전화 시트가 다시 열리는 것처럼 재마운트되면 현재 패널만 포함한 상태로 시작합니다.
+패널은 `RightPanel` 안의 `useState`에 둔 `mountedPanels` Set으로 상태를 유지합니다. 이 Set은 열어 본 패널을 기록합니다. 한 번 마운트된 패널은 상태를 유지하도록 DOM에 남고 `display: none`이나 `aria-hidden`으로 숨깁니다. 이 Set은 `RightPanel`의 한 번의 마운트에 속하므로, 휴대전화 시트가 다시 열리는 것처럼 재마운트되면 현재 패널만 포함한 상태로 시작합니다. 띄울 수 있는 패널(`ui.store.ts`의 `FLOAT_PANEL_IDS`)은 그때도 상태를 유지합니다. `PanelHome.tsx`가 패널을 한 번만 렌더링하고, 사이드바와 창 사이에서는 DOM 노드만 옮겨집니다.
 
 ### UI 기본 요소(`components/ui/`)
 
@@ -348,15 +348,15 @@ AI 게임 마스터(GM) 화면입니다. chat 폴더가 아니라 `components/ga
 | `GifPicker` | Giphy API를 이용한 GIF 검색 |
 | `HelpTooltip` | 마우스를 올리면 포털 위치에 툴팁을 띄우는 아이콘 |
 | `LibraryToolbar` | 모든 라이브러리 패널이 공유하는 도구 모음 |
-| `EditorHeader` | 모든 전체 페이지 편집기가 공유하는 헤더(아래 참고) |
+| `EditorHeader` | 전체 페이지 편집기가 공유하는 헤더(아래 참고) |
 
 모든 UI 컴포넌트는 제어 방식 props(value와 onChange)를 쓰고, 오버레이는 포털로 렌더링합니다.
 
-캐릭터, 페르소나, 로어북, 에이전트 패널과 Presets 패널의 각 탭은 `LibraryToolbar`로 상단 컨트롤을 표시합니다. 선택 사항인 라이브러리 행(전체 너비 버튼 하나 또는 Download와 Open Library 버튼 두 개), 만들기·가져오기·내보내기·선택, 공통 정렬 메뉴가 있는 검색, New Folder, `children`으로 받은 패널 필터 순입니다. 행을 타입이 지정된 props로 받으므로 새 라이브러리 패널도 같은 마크업을 사용합니다. 패널에 도구 모음을 따로 만들기보다 이 컴포넌트에 prop을 추가하세요.
+캐릭터, 페르소나, 로어북, 에이전트, 연결 패널과 Presets 패널의 각 탭은 `LibraryToolbar`로 상단 컨트롤을 표시합니다. 선택 사항인 라이브러리 행(전체 너비의 **Download** 버튼 하나), **Add**(추가)와 그 옆의 **Import**(가져오기) 또는 **Import / Export**(가져오기 / 내보내기), 공통 정렬 메뉴와 `⋯` 메뉴(선택과 `moreActions`)가 있는 검색, New folder, `children`으로 받은 패널 필터 순입니다. 행을 타입이 지정된 props로 받으므로 새 라이브러리 패널도 같은 마크업을 사용합니다. 패널에 도구 모음을 따로 만들기보다 이 컴포넌트에 prop을 추가하세요.
 
-`LibraryToolbar.tsx`는 `|`로 나뉜 하나의 긴 `.mari-chrome-segmented` 버튼인 `SegmentedButtons`도 내보냅니다. Download(다운로드) / Open Library(라이브러리 열기) 쌍과 Presets 패널의 **Prompts**(프롬프트) / **Regexes**(정규식) / **Tools**(도구) / **Profiles**(프로필) 탭을 그리므로, 모든 패널의 상단 행 높이가 같습니다. `groupLabel`을 전달하면 행이 탭으로 이루어진 `role="group"`이 되고, `pressed`는 각 탭의 `aria-pressed`를 설정합니다. `.mari-chrome-segmented`에는 `flex-shrink: 0`이 있어 Characters처럼 패널 자체의 높이가 고정된 flex 스크롤 영역도 행을 압축할 수 없습니다.
+`LibraryToolbar.tsx`는 `|`로 나뉜 하나의 긴 `.mari-chrome-segmented` 버튼인 `SegmentedButtons`도 내보냅니다. Presets 패널의 **Prompts**(프롬프트) / **Regexes**(정규식) / **Tools**(도구) / **Profiles**(프로필) 탭을 그리므로, 모든 패널의 상단 행 높이가 같습니다. 연결 패널의 탭도 그립니다. `groupLabel`을 전달하면 행이 `role="group"`이 되고, `pressed`는 각 버튼의 `aria-pressed`를 설정합니다. `mode="tabs"`이면 행이 화살표 키로 이동하는 `role="tablist"`가 되고, `pressed`는 `aria-selected`를 설정합니다. `.mari-chrome-segmented`에는 `flex-shrink: 0`이 있어 Characters처럼 패널 자체의 높이가 고정된 flex 스크롤 영역도 행을 압축할 수 없습니다.
 
-**전체 페이지 편집기는 `EditorHeader`를 사용합니다.** 뒤로 가기, 아이콘 타일, 이름, 선택적 섹션 탭, 작업 버튼, 닫기를 두 가지 레이아웃 중 하나로 표시합니다. `nav`(섹션 탭)가 있으면 `mari-editor-header--with-nav` 밀도 규칙이 탭에 맞춰 각 요소의 크기를 정합니다. 없으면 휴대전화에서는 작업 버튼이 별도 행에 놓이고 Save는 아이콘만 표시됩니다. 이름, 타일의 내용, 버튼은 슬롯이므로 각 편집기가 자체 이름 필드와 조작 버튼을 유지합니다. 헤더 버튼은 `EditorSaveButton`과 `EditorHeaderAction`으로 만드세요. 라벨은 항상 툴팁과 접근성 이름으로 모두 쓰입니다. 편집기에서 헤더를 직접 만드는 대신 여기에 슬롯이나 구성 요소를 추가하세요.
+**전체 페이지 편집기는 `EditorHeader`를 사용합니다.** 뒤로 가기, 아이콘 타일, 이름, 작업 버튼, 닫기를 두 가지 레이아웃 중 하나로 표시합니다. 섹션이 있는 편집기는 `EditorShell`(`EditorShell.tsx`)을 사용합니다. `EditorShell`은 헤더에 `shell`을 전달하고, 섹션 목록을 옆 패널에, 좁은 편집기에서는 서랍에 보여 줍니다. 셸 밖에서는 휴대전화에서 작업 버튼이 별도 행에 놓입니다. 휴대전화에서 Save는 아이콘만 표시됩니다. 이름, 타일의 내용, 버튼은 슬롯이므로 각 편집기가 자체 이름 필드와 조작 버튼을 유지합니다. 헤더 버튼은 `EditorSaveButton`과 `EditorHeaderAction`으로 만드세요. 라벨은 항상 툴팁과 접근성 이름으로 모두 쓰입니다. 편집기에서 헤더를 직접 만드는 대신 여기에 슬롯이나 구성 요소를 추가하세요.
 
 ### 공용 요소 고르기
 
@@ -376,8 +376,8 @@ AI 게임 마스터(GM) 화면입니다. chat 폴더가 아니라 `components/ga
 | 라이브러리 폴더의 머리글 행 | `LibraryFolderHeader` | `components/ui/LibraryFolderHeader.tsx` |
 | 숫자 필드 | `DraftNumberInput`: 입력한 텍스트를 유지하고 포커스가 빠지거나 Enter를 누를 때 반영 | `components/ui/DraftNumberInput.tsx` |
 | 로딩 표시 | `Spinner` | `components/ui/Spinner.tsx` |
-| 사이드바, 패널 또는 도구 모음 버튼 | `.mari-chrome-control`, `--primary`, `--small`, `--icon`, `--danger` 같은 수정자와 함께 | `styles/globals.css` |
-| 같은 UI 외형의 텍스트 필드 | `.mari-chrome-field`(작은 높이에는 `--compact`) | `styles/globals.css` |
+| 사이드바, 패널 또는 도구 모음 버튼 | `Button`, 아이콘만 있으면 `IconButton`. `variant`(`primary`, `danger`, `card`, `chip`)와 `size`(`compact`, `small`, `icon`)를 지정 | `components/ui/Button.tsx` |
+| 같은 UI 외형의 텍스트 필드 | `Input`(작은 높이에는 `compact`)과 `Textarea` | `components/ui/Input.tsx` |
 | `Modal` 하단이나 휴대전화 시트의 버튼 | `SHEET_BUTTON_PRIMARY`, `SHEET_BUTTON_SECONDARY`, `SHEET_BUTTON_DESTRUCTIVE`, `SHEET_BUTTON_QUIET` | `components/ui/neutral-surface-styles.ts` |
 | 실패한 동작의 토스트 | `toastError(error, fallback)` | `lib/error-text.ts` |
 | 컴포넌트의 미디어 쿼리 | `useMatchMedia`, `PHONE_LAYOUT_QUERY` 같은 이름 붙은 쿼리와 함께 | `hooks/use-match-media.ts` |
@@ -426,7 +426,7 @@ import { api, ApiError } from "@/lib/api-client";
 - **목록의 값 하나:** `Select`를 쓰세요. `label`이 필드 이름과 창 제목이 됩니다.
 - **라이브러리 항목 하나**(폴더, 이미지, None 행 포함): `PickerField` 또는 `LibraryPickers.tsx`의 해당 필드를 쓰세요.
 - **항목 여러 개:** `PickerListField`를 쓰세요. Escape나 바깥 클릭으로 창을 닫을 수 있으며, 항목을 골라도 닫히지 않습니다.
-- **필드 이외의 컨트롤**("Link to Conversation"처럼 짧은 선택 목록을 여는 버튼): 열린 상태와 포커스에는 `useFieldWindow`를 쓰고, 버튼에 `PickerWindow`를 붙이고 내부에 `PickerFolderList` 또는 `PickRow`를 넣으세요.
+- **필드 이외의 컨트롤**("Link to conversation"처럼 짧은 선택 목록을 여는 버튼): 열린 상태와 포커스에는 `useFieldWindow`를 쓰고, 버튼에 `PickerWindow`를 붙이고 내부에 `PickerFolderList` 또는 `PickRow`를 넣으세요.
 
 아직 공용 선택기에 없는 것: 연결 및 모델 선택기(`ConnectionSelect` / `ModelPicker`, 자체 창)와 로어북 항목의 상태 메뉴(`LorebookEntryRow.tsx`, 스스로 배치하는 메뉴)입니다. 자체 표시 영역을 가진 다른 컨트롤은 선택기가 아닙니다. 아이콘 갤러리(`StatIconPicker`), 태그 자동 완성, 컨텍스트 메뉴와 작업 메뉴가 그렇습니다.
 
@@ -449,7 +449,7 @@ import { api, ApiError } from "@/lib/api-client";
 
 ### 테마 구조
 
-`globals.css`는 이름표를 붙인 여러 구역으로 나뉩니다. Tailwind `@theme` 매핑, 다크 테마 변수, 라이트 테마 재정의, 기본 리셋, 사용자 지정 커서, 스크롤 막대, 유리 패널, 발광 유틸리티, UI 컴포넌트, 키프레임 애니메이션이 여기에 들어갑니다. 나머지 구역은 채팅 애니메이션, 모드별 채팅 스타일, 스프라이트와 게임 HUD, 함수 호출 카드, 반응형 규칙, 가져온 SillyTavern 테마, 접근성 규칙, 성능 힌트를 다룹니다.
+`globals.css`는 이름표를 붙인 여러 구역으로 나뉩니다. Tailwind `@theme` 매핑, 다크 테마 변수, 라이트 테마 재정의, 기본 리셋, 사용자 지정 커서, 스크롤 막대, 유리 패널, 발광 유틸리티, UI 컴포넌트, 키프레임 애니메이션이 여기에 들어갑니다. 나머지 구역은 Professor Mari, 떠 있는 창과 서랍, 메뉴, 패널과 편집기의 공통 요소, 채팅 애니메이션, 모드별 채팅 스타일, 반응형 규칙, 가져온 SillyTavern 테마, 접근성 규칙, 성능 힌트, 표시 크기, Game mode를 다룹니다.
 
 ### 사용자 지정 테마
 
@@ -457,11 +457,11 @@ import { api, ApiError } from "@/lib/api-client";
 
 동기화된 테마 CSS는 `--marinara-theme-accent-pulse: enabled`로 기본 제공 Accent Pulse 엔진을 요청할 수 있습니다. 현재 **Appearance**(모양) 설정의 강조 색 대신 특정 테마 강조 색을 쓰려면 `--marinara-theme-accent-pulse-source: #a78bfa`(또는 그라데이션)를 함께 지정하세요.
 
-### Personal Extensions
+### Personal extensions
 
-Personal Extensions는 서버에 저장하고 정확한 해시로 승인하는 샌드박스 코드입니다. Addons UI는 `use-personal-extensions.ts`를 씁니다. `PersonalExtensionInjector.tsx`는 승인된 Browser 코드를 불투명 출처의 샌드박스 iframe 안 전용 Worker에서 실행하고, 변경할 수 없는 현재 채팅 컨텍스트 스냅샷을 중계합니다. 컨텍스트 필드는 항상 존재합니다. 활성 채팅 밖에서는 `chatId`와 `characterId`가 `null`이고 `characterIds`는 비어 있습니다. 현재 캐릭터 카드와 선택된 페르소나의 제한된 필드를 쓰려면 해시에 묶인 권한을 따로 선언해야 합니다. 서버 확장은 별도의 Node 프로세스에서 macOS Seatbelt나 Linux Bubblewrap 안에서 실행되며, 둘 다 없으면 실행을 거부합니다. 외부 소스는 목록 표시, 승인, 실행의 각 경계마다 `.env` 게이트와 Danger Zone 옵트인이 모두 필요합니다.
+Personal extensions는 서버에 저장하고 정확한 해시로 승인하는 샌드박스 코드입니다. Addons UI는 `use-personal-extensions.ts`를 씁니다. `PersonalExtensionInjector.tsx`는 승인된 Browser 코드를 불투명 출처의 샌드박스 iframe 안 전용 Worker에서 실행하고, 변경할 수 없는 현재 채팅 컨텍스트 스냅샷을 중계합니다. 컨텍스트 필드는 항상 존재합니다. 활성 채팅 밖에서는 `chatId`와 `characterId`가 `null`이고 `characterIds`는 비어 있습니다. 현재 캐릭터 카드와 선택된 페르소나의 제한된 필드를 쓰려면 해시에 묶인 권한을 따로 선언해야 합니다. 서버 확장은 별도의 Node 프로세스에서 macOS Seatbelt나 Linux Bubblewrap 안에서 실행되며, 둘 다 없으면 실행을 거부합니다. 외부 소스는 목록 표시, 승인, 실행의 각 경계마다 `.env` 게이트와 Danger zone 옵트인이 모두 필요합니다.
 
-이 기능을 고치기 전에 [Personal Extension 아키텍처](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md)를 읽어 보세요.
+이 기능을 고치기 전에 [Personal extension 아키텍처](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md)를 읽어 보세요.
 
 ## 공유 패키지(`packages/shared`)
 
@@ -490,7 +490,7 @@ Personal Extensions는 서버에 저장하고 정확한 해시로 승인하는 �
 | `lorebook.schema.ts` | 로어북과 항목 생성/수정, 활성화 조건, 스케줄 |
 | `prompt.schema.ts` | 프리셋, 섹션, 그룹, 선택 블록, 생성 파라미터 |
 | `regex.schema.ts` | 정규식 스크립트 생성과 수정 |
-| `personal-extension.schema.ts` | Personal Extension 초안, 정확한 해시 승인, 되돌리기, 비공개 저장소 |
+| `personal-extension.schema.ts` | Personal extension 초안, 정확한 해시 승인, 되돌리기, 비공개 저장소 |
 
 이 폴더에는 앱 설정, 채팅 설정 프로필, Conversation 통화, 사용자 지정 이모지와 스티커, Noodle, 테마의 스키마도 있습니다.
 
@@ -500,7 +500,7 @@ Personal Extensions는 서버에 저장하고 정확한 해시로 승인하는 �
 
 | 타입 파일 | 주요 인터페이스 |
 | --------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `agent.ts` | `AgentConfig`, `AgentResult`, `AgentContext`, `ToolDefinition`, `ToolCall`, `ToolResult`, `BUILT_IN_AGENTS` |
+| `agent.ts` | `AgentConfig`, `AgentResult`, `AgentContext`, `BUILT_IN_AGENTS`(도구 타입은 `features/function-calls/tool-definitions.ts`에 있음) |
 | `character.ts` | `Character`, `CharacterCardV2`, `CharacterData`, `RPGStatsConfig` |
 | `chat.ts` | `Chat`, `ChatMetadata`, `Message`, `MessageExtra`, `GenerationInfo`, `StreamEvent` |
 | `connection.ts` | `APIConnection`, `ModelInfo`, `ModelCapabilities`, `ConnectionTestResult` |
@@ -522,7 +522,7 @@ Personal Extensions는 서버에 저장하고 정확한 해시로 승인하는 �
 
 ## API 엔드포인트
 
-서버(`packages/server`)는 `/api` 아래에 REST API를 제공합니다. 아래는 전체 목록이 아니라 큰 그림입니다. 정확한 기준은 `packages/server/src/routes/index.ts` 파일과 개별 라우트 파일입니다. 여기에 등록되어 있지만 아래에서 설명하지 않는 접두사는 `/api/access`, `/api/admin`, `/api/android-auth`, `/api/audio`, `/api/chat-insights`, `/api/connection-accounts`, `/api/csrf`, `/api/custom-agent-repositories`, `/api/decision`, `/api/docs`, `/api/library-folders`, `/api/local-models`, `/api/multiplayer`, `/api/notices`, `/api/source-mode`, `/api/ui-languages` 및 `/api/utility-sidecar`입니다.
+서버(`packages/server`)는 `/api` 아래에 REST API를 제공합니다. 아래는 전체 목록이 아니라 큰 그림입니다. 정확한 기준은 `packages/server/src/routes/index.ts` 파일과 개별 라우트 파일입니다. 여기에 등록되어 있지만 아래에서 설명하지 않는 접두사는 `/api/access`, `/api/admin`, `/api/android-auth`, `/api/audio`, `/api/builtin-embedding`, `/api/builtin-tts`, `/api/chat-insights`, `/api/connection-accounts`, `/api/csrf`, `/api/custom-agent-repositories`, `/api/decision`, `/api/desktop-channel`, `/api/docs`, `/api/gallery-descriptions`, `/api/library-folders`, `/api/local-models`, `/api/multiplayer`, `/api/notices`, `/api/notification-sound`, `/api/source-mode`, `/api/ui-languages` 및 `/api/utility-sidecar`입니다.
 
 ### 핵심 리소스
 
@@ -530,7 +530,7 @@ Personal Extensions는 서버에 저장하고 정확한 해시로 승인하는 �
 | -------------------- | ------------------------ | ----------------------------------------------------------------------------------------- |
 | `/api/characters` | GET, POST, PATCH, DELETE | 캐릭터 CRUD, 그룹, 내보내기(JSON 또는 PNG) |
 | `/api/chats` | GET, POST, PATCH, DELETE | 채팅 CRUD, 메시지, 메타데이터, 연결과 연결 해제 |
-| `/api/prompts` | GET, POST, PATCH, DELETE | 프리셋 CRUD, 섹션, 그룹, 선택 블록, 내보내기 |
+| `/api/prompts` | GET, POST, PATCH, DELETE | 프리셋 CRUD, 섹션, 그룹, 변수, 내보내기 |
 | `/api/connections` | GET, POST, PATCH, DELETE | API 연결 CRUD, 복제, 테스트 |
 | `/api/agents` | GET, POST, PATCH, DELETE | 에이전트 CRUD, echo 메시지, 실행 기록. 기본 제공 에이전트 켜고 끄기는 `PUT /api/agents/toggle/:agentType` |
 | `/api/lorebooks` | GET, POST, PATCH, DELETE | 로어북 CRUD, 항목, 내보내기 |
@@ -559,9 +559,9 @@ Personal Extensions는 서버에 저장하고 정확한 해시로 승인하는 �
 | `/api/scene` | create, plan, conclude | 장면 분기 |
 | `/api/encounter` | init, action, summary | 전투 인카운터 |
 | `/api/translate` | POST | 텍스트 번역 |
-| `/api/game` | CRUD와 동작 | Game Mode 세션과 상태 |
+| `/api/game` | CRUD와 동작 | Game mode 세션과 상태 |
 | `/api/game-assets` | CRUD와 업로드 | 게임 에셋 |
-| `/api/game-rulesets` | 가져오기, 스키마, 원본, 제거 | 가져온 Game Mode 규칙 집합 |
+| `/api/game-rulesets` | 가져오기, 스키마, 원본, 제거 | 가져온 Game mode 규칙 집합 |
 | `/api/game-worlds` | 라이브러리 CRUD와 세계 편집 | 새 게임과 지도 팩용 세계 라이브러리 |
 | `/api/game-tile-packs` | 타일 팩, `/creatures`와 `/boards` 포함 | 지도, 크리처, 전투 보드 아트 팩 |
 | `/api/turn-games` | catalog, state, start, move, resign | Conversation 테이블 게임(게임은 패키지에서 제공) |
@@ -580,7 +580,7 @@ Personal Extensions는 서버에 저장하고 정확한 해시로 승인하는 �
 | `/api/tts` | 음성 합성 라우트 |
 | `/api/speech-to-text` | Speech to Text 서버 설정과 테스트 |
 | `/api/avatar-models` | 아바타 에이전트용 2D 및 3D 아바타 모델 |
-| `/api/avatar-generation` | 스프라이트로 만드는 아바타 초안과 Tripo 키 |
+| `/api/avatar-generation` | 스프라이트로 만드는 아바타 초안 |
 | `/api/avatar-classify` | 아바타 감정 분류기와 그 로컬 모델 |
 | `/api/youtube` | YouTube DJ 라우트 |
 | `/api/custom-emojis` | 사용자 지정 이모지 에셋 |
@@ -597,7 +597,7 @@ Personal Extensions는 서버에 저장하고 정확한 해시로 승인하는 �
 | `/api/bot-browser/wyvern/*` | Wyvern 검색 |
 | `/api/bot-browser/datacat/*` | DataCat 검색 |
 | `/api/haptic/*` | 햅틱 기기 제어 |
-| `/api/spotify/*` | Spotify 인증 |
+| `/api/spotify/*` | Spotify 인증과 재생 |
 | `/api/knowledge-sources` | 검색에 쓰는 지식 베이스 |
 
 ### 시스템
@@ -648,12 +648,12 @@ Personal Extensions는 서버에 저장하고 정확한 해시로 승인하는 �
 에이전트 시스템은 설정 가능한 파이프라인을 거쳐 AI 응답을 처리합니다. 에이전트는 세 단계로 실행됩니다.
 
 1. 생성 전: 주 LLM 호출 이전입니다(예: 컨텍스트 주입, 지식 검색).
-2. 병렬: 주 생성과 동시에 실행됩니다(예: 세계 상태 추적, 전투).
+2. 병렬: 주 생성과 동시에 실행됩니다(예: echo chamber, 전투).
 3. 후처리: 주 응답이 끝난 뒤입니다(예: 문장 다듬기, 로어북 갱신).
 
-재시도 요청은 명시적인 `agentTypes` 목록과 함께 `/api/generate/retry-agents`로 갑니다. **Re-run Trackers**(트래커 재생성) 같은 넓은 범위의 UI 동작은 활성화된 트래커 종류를 전부 넘깁니다. 위젯 하나의 컨트롤은 해당 트래커만 넘깁니다.
+재시도 요청은 명시적인 `agentTypes` 목록과 함께 `/api/generate/retry-agents`로 갑니다. **Re-run trackers**(트래커 재생성) 같은 넓은 범위의 UI 동작은 활성화된 트래커 종류를 전부 넘깁니다. 위젯 하나의 컨트롤은 해당 트래커만 넘깁니다.
 
-Narrative Director의 Secret Plot 패널처럼 에이전트의 기억을 다루는 도구는 `/api/agents/memory/:agentType/:chatId`를 씁니다. 이 라우트는 채팅별 기억을 저장하도록 설정된 에이전트에 적용됩니다. Secret Plot 기억은 현재 설정에서 `director` 아래에 저장하며, 예전 채팅을 위해 `secret-plot-driver`도 계속 받아들입니다.
+Narrative Director의 Secret plot 패널처럼 에이전트의 기억을 다루는 도구는 `/api/agents/memory/:agentType/:chatId`를 씁니다. 이 라우트는 채팅별 기억을 저장하도록 설정된 에이전트에 적용됩니다. Secret plot 기억은 현재 설정에서 `director` 아래에 저장하며, 예전 채팅을 위해 `secret-plot-driver`도 계속 받아들입니다.
 
 ### 공식 다운로드 에이전트
 
@@ -663,7 +663,7 @@ Narrative Director의 Secret Plot 패널처럼 에이전트의 기억을 다루�
 | ------------------------ | --------------- | ----------------------------------------------------------------- |
 | `prose-guardian` | post_processing | 글의 품질을 관리합니다(반복 억제, 설명 대신 묘사) |
 | `continuity` | post_processing | 앞뒤가 맞지 않는 부분을 찾아내고 고쳐 쓸 방향을 제시합니다 |
-| `director` | pre_generation | 이야기 방향과 선택적인 Secret Plot 상태를 주입합니다 |
+| `director` | pre_generation | 이야기 방향과 선택적인 Secret plot 상태를 주입합니다 |
 | `echo-chamber` | parallel | 관객 반응을 흉내 냅니다 |
 | `world-state` | post_processing | 서술에서 날짜, 시간, 장소, 날씨를 뽑아냅니다 |
 | `expression` | post_processing | 캐릭터 스프라이트의 표정을 고릅니다 |
@@ -708,6 +708,8 @@ Narrative Director의 Secret Plot 패널처럼 에이전트의 기억을 다루�
 | `rock-paper-scissors` | feature | Conversation에 Rock-Paper-Scissors 대결을 추가합니다 |
 | `wordle` | feature | Conversation에 매일 하는 Five Letters 경주를 추가합니다 |
 
+카탈로그에는 자체 사운드트랙을 작곡하는 `procedural-music`(post_processing)도 있습니다. 분위기는 Music DJ와 Game mode가 정합니다.
+
 ### 에이전트 결과 종류
 
 에이전트는 프런트엔드가 처리하는 타입이 정해진 결과를 내놓습니다. `packages/shared/src/types/agent.ts`의 `AgentResultType` 유니언에는 다음이 들어 있습니다.
@@ -724,9 +726,9 @@ AI 캐릭터 한 명 또는 여러 명과 나누는 평범한 대화입니다. �
 
 세계 상태를 추적하는 몰입형 서사 경험입니다. 장면 컨텍스트(장소, 시간, 날씨), 캐릭터의 등장 여부와 기분, 플레이어 능력치, 인벤토리와 퀘스트, 전투 인카운터, 로어북에서 온 world info, 스프라이트 표정을 다룹니다.
 
-### Game Mode
+### Game mode
 
-파티원, 주사위, 세계 상태, 에셋, 스토리보드, 일지, 그리고 정해진 세션 흐름을 갖춘 AI 게임 마스터 세션입니다. Game Mode는 세계 상태, 에셋, 테이블 게임, 장면 동영상, 스토리보드를 위한 전용 스토어와 라우트를 씁니다. 사용자 입장에서 본 진행 방법은 [Game Mode: 시작하기](../game/getting-started.md)를 참고하세요.
+파티원, 주사위, 세계 상태, 에셋, 스토리보드, 일지, 그리고 정해진 세션 흐름을 갖춘 AI 게임 마스터 세션입니다. Game mode는 세계 상태, 에셋, 장면 동영상, 스토리보드를 위한 전용 스토어와 라우트를 씁니다. 사용자 입장에서 본 진행 방법은 [Game mode: 시작하기](../game/getting-started.md)를 참고하세요.
 
 ## 개발
 
@@ -771,8 +773,8 @@ pnpm build
 ### 번들 예산
 
 - 메인 엔트리: 최대 1 MB.
-- 청크별: `chunkSizeWarningLimit`는 512 KB입니다. 넘으면 빌드가 경고를 출력하고 계속 진행합니다.
-- 벤더 분리: react, tanstack, motion, zustand, icons, misc.
+- 청크별: 최대 500 KiB. 두 한도 중 하나라도 넘으면 빌드가 실패합니다(`vite.config.ts`의 `bundleBudget`).
+- 벤더 분리: react, tanstack, motion, zustand, icons, zod, 3D 아바타 라이브러리, ui, misc.
 
 ### 경로 별칭
 

@@ -8,13 +8,13 @@ Marinara에 붙여넣는 JSON은 그 순간의 사본입니다. 저장된 JSON�
 
 ComfyUI를 설치하고, 워크플로에 필요한 체크포인트와 사용자 지정 노드를 추가한 다음 서버를 실행하세요. 로컬 주소는 보통 `http://127.0.0.1:8188`입니다.
 
-집 네트워크의 다른 컴퓨터에서 ComfyUI를 실행한다면, 그 서버가 Marinara에서 접근할 수 있는 주소로 대기해야 합니다. 이미지 계정에는 Marinara의 `.env`에 `IMAGE_LOCAL_URLS_ENABLED=true`도 필요합니다. [서버 설정 참고 문서](../CONFIGURATION.md)를 확인하세요. 그래도 연결되지 않으면 상대 컴퓨터의 방화벽을 살펴보세요.
+집 네트워크의 다른 컴퓨터에서 ComfyUI를 실행한다면, 그 서버가 Marinara에서 접근할 수 있는 주소로 대기해야 합니다. 연결되지 않으면 상대 컴퓨터의 방화벽을 살펴보세요.
 
 로컬 언어 모델과 이미지 모델이 GPU 메모리에 동시에 올라가지 않을 수 있습니다. 8 GB 그래픽 카드에서 특히 그렇습니다. Marinara의 이미지 대기열은 이미지 작업이 동시에 실행되지 않게 막지만, 이미 올라간 두 모델을 같은 VRAM에 욱여넣을 수는 없습니다. 메모리가 모자란다면 클라우드 언어 모델을 쓰거나, ComfyUI를 다른 기기에서 실행하거나, 한쪽 모델을 내린 뒤에 다른 쪽을 쓰세요.
 
 ## Marinara 연결 만들기
 
-1. **Connections**(연결)를 클릭한 다음 **Add**(추가)를 클릭하세요. **Add account**(계정 추가) 창의 **Images & video**(이미지 및 동영상) 아래에서 로컬 서버라면 **ComfyUI**를, RunPod 엔드포인트라면 **RunPod Serverless (ComfyUI)**를 고르세요.
+1. **Connections**(연결)를 클릭한 다음 **Add**(추가)를 클릭하세요. **Add account**(계정 추가) 창에서 로컬 서버라면 **ComfyUI**를, RunPod 엔드포인트라면 **RunPod Serverless (ComfyUI)**를 고르세요.
 2. 로컬 ComfyUI라면 주소(`http://127.0.0.1:8188`)를 입력하세요. ComfyUI 앞에 있는 프록시가 요구하지 않는 한 API 키는 필요 없습니다([인증 프록시 사용하기](#use-an-authenticated-proxy) 참고). **ComfyUI workflow (optional)**(ComfyUI 워크플로, 선택 사항) 입력란을 비워 두면 Marinara가 내장된 기본 텍스트-이미지 워크플로를 씁니다.
 3. RunPod이라면 API 키와 **RunPod endpoint ID**(RunPod 엔드포인트 ID)를 입력하세요. 이때는 사용자 지정 워크플로가 반드시 필요합니다.
 4. 이미지 모델에서 **Local image defaults**(로컬 이미지 기본값)를 설정하세요. 여기서 정한 값이 워크플로 안의 대응되는 플레이스홀더를 대신합니다.
@@ -30,10 +30,10 @@ ComfyUI 자체에는 로그인 기능이 없습니다. ComfyUI 앞에 있는 프
 
 1. 프록시가 토큰을 확인한다면 **Connections**를 열고 ComfyUI 계정을 편집한 다음 **API key**(API 키)에 토큰을 입력하세요. Marinara는 이 토큰을 `Authorization: Bearer` 헤더로 보냅니다. `Basic ...`처럼 이미 인증 방식이 붙어 있는 값은 그대로 보냅니다.
 2. 계정을 저장하세요.
-3. 프록시에 비밀 값이 아닌 추가 헤더가 필요하다면 이미지 모델이나 동영상 모델을 열고 **Local image defaults**나 **Video defaults**(동영상 기본값)를 펼치세요. **Custom Request Headers**(사용자 지정 요청 헤더)에 JSON 객체를 입력하세요.
+3. 프록시에 비밀 값이 아닌 추가 헤더가 필요하다면 이미지 모델이나 동영상 모델을 열고 **Local image defaults**나 **Video defaults**(동영상 기본값)를 펼치세요. **Custom request headers**(사용자 지정 요청 헤더)에 JSON 객체를 입력하세요.
 4. 모델을 저장하고 **Test image**나 **Test video**(영상 테스트)를 클릭하세요. 401이나 403 응답은 프록시가 인증 정보를 거부했다는 뜻입니다.
 
-> **경고:** **Custom Request Headers**에는 비밀 값을 절대 붙여넣지 마세요. 비밀 값은 **API key**에 넣으세요. 계정을 내보낼 때는 키가 빠집니다.
+> **경고:** **Custom request headers**에는 비밀 값을 절대 붙여넣지 마세요. 비밀 값은 **API key**에 넣으세요. 계정을 내보낼 때는 키가 빠집니다.
 
 ## 워크플로 만들고 내보내기
 
@@ -51,7 +51,7 @@ API 형식 워크플로는 평소 편집기에서 보는 워크플로와 다릅�
 
 ## ComfyUI 동영상 워크플로
 
-**Images & video** 아래에 **ComfyUI** 계정을 추가하고 그 계정의 동영상 모델을 여세요. **ComfyUI workflow (required)**(ComfyUI 워크플로, 필수) 입력란에 API 형식 워크플로를 붙여넣으세요. 같은 워크플로가 ComfyUI에서 그대로 돌아가고 코어의 **SaveVideo** 같은 출력 노드로 MP4를 저장하기만 하면, WAN 2.2를 비롯한 로컬 동영상 그래프를 쓸 수 있습니다.
+**ComfyUI** 계정을 추가하고 그 계정의 동영상 모델을 여세요. **ComfyUI workflow (required)**(ComfyUI 워크플로, 필수) 입력란에 API 형식 워크플로를 붙여넣으세요. 같은 워크플로가 ComfyUI에서 그대로 돌아가고 코어의 **SaveVideo** 같은 출력 노드로 MP4를 저장하기만 하면, WAN 2.2를 비롯한 로컬 동영상 그래프를 쓸 수 있습니다.
 
 동영상 워크플로에서는 다음 플레이스홀더를 따옴표 안에 넣어 쓸 수 있습니다.
 
@@ -71,7 +71,7 @@ LTX 2.3 스토리보드 워크플로는 `%global_prompt%`, `%local_prompts%`, `%
 
 Marinara는 `/prompt`로 워크플로를 대기열에 넣고 `/history`를 확인하면서, `gifs`나 `images` 출력에 적힌 MP4를 다운로드합니다. 이미지로 동영상을 만드는 동작은 `%reference_image_name%`을 제공하지만, 텍스트만 쓰는 연결 테스트는 제공하지 않습니다. 하나의 워크플로로 두 경우를 모두 지원하려면 그 입력을 선택 사항으로 두세요.
 
-로컬 WAN 렌더링은 중급 GPU에서 30분을 넘기기도 합니다. ComfyUI 동영상 작업은 이미지 전용인 `COMFYUI_GEN_TIMEOUT`이 아니라 `VIDEO_GEN_TIMEOUT_MS`를 따릅니다. 멀쩡한 워크플로가 도중에 끊긴다면 동영상 쪽 시간 초과 값을 올리고 Marinara를 다시 시작하세요.
+로컬 WAN 렌더링은 중급 GPU에서 30분을 넘기기도 합니다. ComfyUI 동영상 작업은 이미지 전용인 `COMFYUI_GEN_TIMEOUT`이 아니라 `VIDEO_GEN_TIMEOUT_MS`를 따릅니다. 멀쩡한 워크플로가 도중에 끊긴다면 **Settings → Advanced → Request timeouts**(설정 → 고급 → 요청 제한 시간)에서 **Video generation**(동영상 생성) 값을 올리고 Marinara를 다시 시작하세요.
 
 ## Marinara 플레이스홀더 넣기
 
@@ -159,13 +159,13 @@ Marinara가 제어해야 하는 값을 아래 플레이스홀더로 바꾸세요
 
 Marinara가 참조 이미지를 ComfyUI의 input 폴더로 업로드하고, ComfyUI가 돌려준 파일 이름으로 플레이스홀더를 바꿉니다. `%reference_image_name%`은 첫 번째 이미지를 가리킵니다. 참조 입력이 여러 개인 워크플로에서는 `%reference_image_name_01%`부터 `%reference_image_name_04%`까지 쓸 수 있습니다.
 
-워크플로에 이미지 입력이 반드시 있어야 한다면 **Local image defaults**에서 1x1 플레이스홀더 업로드 옵션을 켜세요. 그러면 요청에 실제 참조 이미지가 없을 때 Marinara가 아주 작은 대체 이미지를 넣어 줍니다.
+워크플로에 이미지 입력이 반드시 있어야 한다면 **Local image defaults**에서 **Upload a tiny placeholder when no reference image is provided**(참조 이미지가 없을 때 아주 작은 플레이스홀더 업로드) 옵션을 켜세요. 그러면 요청에 실제 참조 이미지가 없을 때 Marinara가 아주 작은 대체 이미지를 넣어 줍니다.
 
 ### base64 원본 이미지 데이터
 
 첫 번째 base64 원본 이미지에는 `%reference_image%`를, 번호가 붙은 입력에는 `%reference_image_01%`부터 `%reference_image_04%`까지를 쓰세요. 이 값에는 `data:image/...` 접두사가 없는 base64 데이터만 들어 있어서, 그 형식을 그대로 받는 사용자 지정 노드에서만 동작합니다.
 
-RunPod 워크플로는 base64 원본 플레이스홀더를 지원합니다. 파일 이름 업로드 플레이스홀더는 로컬 ComfyUI 전용이라 RunPod 핸들러에서는 쓸 수 없습니다.
+RunPod 워크플로는 두 종류의 플레이스홀더를 모두 지원합니다. 파일 이름 플레이스홀더를 쓰면 Marinara가 이미지를 작업과 함께 보냅니다. SwarmUI 워크플로는 base64 원본 플레이스홀더만 지원합니다.
 
 ## 캐릭터별 워크플로 관리하기
 
@@ -186,19 +186,19 @@ RunPod 워크플로는 base64 원본 플레이스홀더를 지원합니다. 파�
 | ComfyUI가 노드나 입력이 없다고 알립니다          | 워크플로를 만들 때 쓴 사용자 지정 노드 패키지를 똑같이 설치하고, 입력 이름이 바뀌지 않았는지 확인하세요.                                                                                                                      |
 | 작업은 끝났는데 Marinara가 이미지를 받지 못합니다 | 연결된 **SaveImage** 출력을 추가하고, ComfyUI에서 워크플로를 직접 다시 테스트하세요.                                                                                                                                          |
 | 참조 이미지 노드가 실패합니다                    | 일반적인 로컬 **LoadImage** 노드라면 `%reference_image_name...%` 플레이스홀더를 쓰세요. base64 원본은 그 형식을 위해 만들어진 노드에서만 쓰고, Marinara 기능이 참조 이미지를 실제로 넘겼는지 확인하세요.                      |
-| 원격이나 LAN의 ComfyUI 주소가 차단됩니다         | 이미지 연결이라면 `IMAGE_LOCAL_URLS_ENABLED`를 켜세요. ComfyUI가 네트워크 인터페이스에서 대기하도록 하고 호스트 방화벽을 확인하세요. 인증 없는 ComfyUI 서버를 공개 인터넷에 노출하지 마세요.                                   |
-| ComfyUI가 401이나 403으로 응답합니다             | ComfyUI 앞에 있는 프록시가 요청을 거부했습니다. 프록시용 인증 정보는 **API key**에, 추가 헤더는 **Custom Request Headers**에 넣은 다음 **Test image**를 다시 실행하세요. [인증 프록시 사용하기](#use-an-authenticated-proxy)를 참고하세요. |
+| 원격이나 LAN의 ComfyUI 주소에 연결되지 않습니다         | ComfyUI가 네트워크 인터페이스에서 대기하도록 하고 호스트 방화벽을 확인하세요. 인증 없는 ComfyUI 서버를 공개 인터넷에 노출하지 마세요.                                                                          |
+| ComfyUI가 401이나 403으로 응답합니다             | ComfyUI 앞에 있는 프록시가 요청을 거부했습니다. 프록시용 인증 정보는 **API key**에, 추가 헤더는 **Custom request headers**에 넣은 다음 **Test image**를 다시 실행하세요. [인증 프록시 사용하기](#use-an-authenticated-proxy)를 참고하세요. |
 | 오류: `Outbound response exceeded N bytes`      | 응답이 설정된 한도를 넘었습니다. 한도의 기본값은 30 MiB입니다. 워크플로나 참조 이미지 메타데이터가 파일에 포함되면 이런 일이 생길 수 있습니다. ComfyUI에서 메타데이터를 끄거나, Marinara의 `.env`에서 `IMAGE_GEN_MAX_RESPONSE_BYTES`를 늘리고 Marinara를 다시 시작하세요. |
-| 오래 걸리는 이미지 생성이 시간 초과로 끊깁니다   | Marinara의 `.env`에서 `COMFYUI_GEN_TIMEOUT`을 늘리세요. 단위는 초이고 기본값은 `2400`입니다.                                                                                                                                  |
-| 오래 걸리는 동영상 생성이 시간 초과로 끊깁니다   | Marinara의 `.env`에서 `VIDEO_GEN_TIMEOUT_MS`를 늘리세요. 단위는 밀리초이고 기본값은 `1800000`(30분)입니다.                                                                                                                    |
+| 오래 걸리는 이미지 생성이 시간 초과로 끊깁니다   | **Settings → Advanced → Request timeouts**에서 **ComfyUI workflows**(ComfyUI 워크플로)를 늘리고 Marinara를 다시 시작하세요. 단위는 초이고 기본값은 2400입니다.                                                                          |
+| 오래 걸리는 동영상 생성이 시간 초과로 끊깁니다   | **Settings → Advanced → Request timeouts**에서 **Video generation**을 늘리고 Marinara를 다시 시작하세요. 단위는 초이고 기본값은 1800(30분)입니다.                                                                                 |
 | 생성 중 GPU 메모리가 부족합니다                  | 이미지 크기나 모델 크기를 줄이거나, 로컬 언어 모델을 내리거나, 원격 언어 모델을 쓰거나, ComfyUI를 다른 기기로 옮기세요.                                                                                                       |
 
 ## 관련 가이드
 
 - [이미지 생성 제공자와 설정](image-providers.md) 문서에서 지원하는 모든 이미지 서비스와 공통 이미지 설정을 다룹니다.
 - [장면 동영상 생성](scene-video.md) 문서에서 동영상 연결과 장면 동영상 관련 화면 전체를 다룹니다.
-- [Game Mode의 LTX 2.3 스토리보드](ltx-2-3-storyboards.md) 문서에서 LTX Director API 워크플로, 플레이스홀더, 권장 Game 설정을 다룹니다.
+- [Game mode의 LTX 2.3 스토리보드](ltx-2-3-storyboards.md) 문서에서 LTX Director API 워크플로, 플레이스홀더, 권장 Game 설정을 다룹니다.
 - [이미지 스타일 프로필](style-profiles.md) 문서에서 Marinara의 재사용 가능한 프롬프트 스타일을 설명합니다.
 - [Illustrator 에이전트](illustrator-agent.md) 문서에서 장면 삽화 자동 생성을 다룹니다.
-- [서버 설정 참고 문서](../CONFIGURATION.md)에서 로컬 네트워크 접근과 ComfyUI 시간 초과 설정을 설명합니다.
+- [서버 설정 참고 문서](../CONFIGURATION.md)에서 ComfyUI 시간 초과와 이미지 크기 제한을 설명합니다.
 - [ComfyUI 워크플로 개념](https://docs.comfy.org/development/core-concepts/workflow) 문서는 공식 ComfyUI 문서에서 워크플로를 설명합니다.

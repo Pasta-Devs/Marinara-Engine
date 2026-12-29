@@ -29,6 +29,7 @@ WEBHOOK_LOCAL_URLS_ENABLED=true
 
 - एक ही मशीन: कनेक्शन बिना किसी बदलाव के काम करता है।
 - दूसरा डिवाइस: Marinara इसे डिफ़ॉल्ट रूप से रोक देता है। उस डिवाइस का IP पता (आपके नेटवर्क पर उसका नंबर वाला पता) `.env` के `IP_ALLOWLIST` में जोड़ें। पूरी तरह भरोसेमंद घरेलू नेटवर्क पर आप इसकी जगह `ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK=true` सेट कर सकते हैं।
+- दूसरा डिवाइस: टूल बनाने और बदलने के लिए Marinara का एडमिन सीक्रेट भी चाहिए, जो जोखिम वाले कामों का दूसरा पासवर्ड है। [एडमिन सीक्रेट बनाएँ](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) और इंटीग्रेशन सेट अप करते समय उसे **Admin secret** में डालें।
 - अगर Marinara `BASIC_AUTH_USER` और `BASIC_AUTH_PASS` (यानी लॉगिन) इस्तेमाल करता है, तो इंटीग्रेशन साइन इन नहीं कर पाता। तब यह सिर्फ़ उसी मशीन से या `IP_ALLOWLIST` में दर्ज किसी डिवाइस से काम करता है।
 
 कौन सा विकल्प चुनें, यह [रिमोट एक्सेस](../REMOTE_ACCESS.md) में देखें।
@@ -48,7 +49,7 @@ WEBHOOK_LOCAL_URLS_ENABLED=true
 
 1. **Settings → Devices & Services** (सेटिंग्स → डिवाइस और सर्विस) में जाएँ और **Add Integration** पर क्लिक करें।
 2. **Marinara Engine** सर्च करें।
-3. **Host** और **Port** में वह जगह डालें जहाँ Marinara चलता है। डिफ़ॉल्ट `localhost` और `7860` हैं।
+3. **Host** और **Port** में वह जगह डालें जहाँ Marinara चलता है। डिफ़ॉल्ट `localhost` और `7860` हैं। अगर Home Assistant किसी दूसरे डिवाइस पर चलता है, तो **Admin secret** भी डालें।
 4. **Submit** पर क्लिक करें।
 
 अगर यह काम नहीं किया: Marinara तक न पहुँच पाने पर Home Assistant एरर दिखाता है। [समस्या-समाधान](#troubleshooting) देखें।
@@ -59,7 +60,7 @@ WEBHOOK_LOCAL_URLS_ENABLED=true
 
 एजेंट बन जाने भर से वह हर चैट में नहीं लगता। जिस-जिस चैट में स्मार्ट होम कंट्रोल चाहिए, उसमें इसे जोड़ें।
 
-1. चैट खोलें और **Chat Settings** (चैट सेटिंग्स) पर क्लिक करें।
+1. चैट खोलें और **Chat settings** (चैट सेटिंग्स) पर क्लिक करें।
 2. **Agents** (एजेंट) सेक्शन खोलें।
 3. **Home Assistant** एजेंट जोड़ें।
 
@@ -74,25 +75,26 @@ WEBHOOK_LOCAL_URLS_ENABLED=true
 
 ## चुनें कि AI कौन से टूल इस्तेमाल कर सकता है
 
-टूल आठ कैटेगरी में बँटे हैं। Marinara कौन सी कैटेगरी इस्तेमाल कर सकता है, यह चुनने के लिए **Settings → Devices & Services** खोलें, **Marinara Engine** पर क्लिक करें, फिर **Configure** पर। इसमें दो विकल्प हैं:
+टूल आठ कैटेगरी में बँटे हैं। Marinara कौन सी कैटेगरी इस्तेमाल कर सकता है, यह चुनने के लिए **Settings → Devices & Services** खोलें, **Marinara Engine** पर क्लिक करें, फिर **Configure** पर। इसमें तीन विकल्प हैं:
 
-- **Primary Chat**: वह डिफ़ॉल्ट चैट जिस पर Home Assistant की सर्विस काम करती हैं।
-- **Exposed Tool Categories**: वे कैटेगरी जिन्हें Marinara इस्तेमाल कर सकता है।
+- **Primary chat**: वह डिफ़ॉल्ट चैट जिस पर Home Assistant की सर्विस काम करती हैं।
+- **Exposed tool categories**: वे कैटेगरी जिन्हें Marinara इस्तेमाल कर सकता है।
+- **Admin secret**: Marinara का एडमिन सीक्रेट, जो सिर्फ़ तब चाहिए जब Home Assistant किसी दूसरे डिवाइस पर चलता है। इसे हटाने के लिए फ़ील्ड खाली कर दें।
 
 | कैटेगरी | डिफ़ॉल्ट | टूल |
 | --- | --- | --- |
-| Lights & Switches | On | ha_turn_on, ha_turn_off, ha_toggle, ha_set_brightness, ha_set_color, ha_set_color_temp |
+| Lights & switches | On | ha_turn_on, ha_turn_off, ha_toggle, ha_set_brightness, ha_set_color, ha_set_color_temp |
 | Climate | On | ha_set_temperature, ha_set_hvac_mode |
-| Covers (Blinds & Garage) | On | ha_open_cover, ha_close_cover, ha_set_cover_position |
+| Covers (blinds & garage) | On | ha_open_cover, ha_close_cover, ha_set_cover_position |
 | Locks | Off | ha_lock, ha_unlock |
-| Media Players | On | ha_media_play, ha_media_pause, ha_set_volume |
-| Scenes & Scripts | On | ha_activate_scene, ha_run_script |
+| Media players | On | ha_media_play, ha_media_pause, ha_set_volume |
+| Scenes & scripts | On | ha_activate_scene, ha_run_script |
 | Query | On | ha_get_state, ha_list_areas, ha_list_entities, ha_notify |
-| Generic Service Calls (Advanced) | Off | ha_call_service |
+| Generic service calls (advanced) | Off | ha_call_service |
 
-> **Warning:** **Generic Service Calls (Advanced)** से AI कोई भी Home Assistant सर्विस कॉल कर सकता है। **Locks** से वह दरवाज़े लॉक और अनलॉक कर सकता है। दोनों डिफ़ॉल्ट रूप से बंद रहती हैं। इन्हें तभी चालू करें जब आप सचमुच चाहें।
+> **Warning:** **Generic service calls (advanced)** से AI कोई भी Home Assistant सर्विस कॉल कर सकता है। **Locks** से वह दरवाज़े लॉक और अनलॉक कर सकता है। दोनों डिफ़ॉल्ट रूप से बंद रहती हैं। इन्हें तभी चालू करें जब आप सचमुच चाहें।
 
-ज़्यादातर टूल एक डिवाइस या कमरे का नाम लेते हैं। कमरे का नाम देने पर टूल उस कमरे के हर मेल खाते डिवाइस पर काम करता है। कैटेगरी में किया गया बदलाव **Marinara Sync HA Tools** दबाने या Home Assistant दोबारा शुरू करने के बाद लागू होता है।
+ज़्यादातर टूल एक डिवाइस या कमरे का नाम लेते हैं। कमरे का नाम देने पर टूल उस कमरे के हर मेल खाते डिवाइस पर काम करता है। कैटेगरी या एडमिन सीक्रेट में किया गया बदलाव **Marinara sync HA tools** दबाने या Home Assistant दोबारा शुरू करने के बाद लागू होता है।
 
 ## Home Assistant में एंटिटी
 
@@ -100,27 +102,27 @@ WEBHOOK_LOCAL_URLS_ENABLED=true
 
 | एंटिटी | प्रकार | क्या करती है |
 | --- | --- | --- |
-| Marinara Chat Count | Sensor | Marinara की कुल चैट की संख्या |
-| Marinara Active Agent Count | Sensor | Marinara के कितने एजेंट चालू हैं |
-| Marinara Active Chat | Select | चुनती है कि सर्विस किस चैट पर काम करें |
-| Marinara Agent: (name) | Switch | एक एजेंट को चालू या बंद करती है, हर एजेंट के लिए एक स्विच |
-| Marinara Abort Generation | Button | बन रहा कोई भी AI जवाब रद्द करता है |
-| Marinara Sync HA Tools | Button | सारे टूल दोबारा भेजता है और Home Assistant एजेंट फिर से बनाता है |
+| Marinara chat count | Sensor | Marinara की कुल चैट की संख्या |
+| Marinara active agent count | Sensor | Marinara के कितने एजेंट चालू हैं |
+| Marinara active chat | Select | चुनती है कि सर्विस किस चैट पर काम करें |
+| Marinara agent: (name) | Switch | एक एजेंट को चालू या बंद करती है, हर एजेंट के लिए एक स्विच |
+| Marinara abort generation | Button | बन रहा कोई भी AI जवाब रद्द करता है |
+| Marinara sync HA tools | Button | सारे टूल दोबारा भेजता है और Home Assistant एजेंट फिर से बनाता है |
 
 इंटीग्रेशन हर 30 सेकंड में Marinara में नई चैट और एजेंट देखता है, इसलिए अभी-अभी बनाई गई किसी चीज़ को दिखने में 30 सेकंड तक लग सकते हैं।
 
 ### सेटिंग्स बदलने के बाद सिंक करें
 
-**Marinara Engine** डिवाइस के पेज पर **Marinara Sync HA Tools** दबाएँ। यह मौजूदा टूल वहीं के वहीं अपडेट करता है, अगर आपने **Home Assistant** एजेंट मिटा दिया हो तो उसे दोबारा बनाता है, और जिन टूल की कैटेगरी आपने बंद की है, उन्हें बंद कर देता है (मिटाता नहीं)। Marinara में Home Assistant वाले टूल हाथ से न बदलें। अगली सिंक आपके बदलावों को ओवरराइट कर देती है और टूल दोबारा चालू कर देती है।
+**Marinara Engine** डिवाइस के पेज पर **Marinara sync HA tools** दबाएँ। यह मौजूदा टूल वहीं के वहीं अपडेट करता है, अगर आपने **Home Assistant** एजेंट मिटा दिया हो तो उसे दोबारा बनाता है, और जिन टूल की कैटेगरी आपने बंद की है, उन्हें बंद कर देता है (मिटाता नहीं)। Marinara में Home Assistant वाले टूल हाथ से न बदलें। अगली सिंक आपके बदलावों को ओवरराइट कर देती है और टूल दोबारा चालू कर देती है।
 
 ## ऑटोमेशन से Marinara चलाएँ
 
-इंटीग्रेशन ऑटोमेशन के लिए Home Assistant में दो सर्विस जोड़ता है। ये Home Assistant के अंदर चलती हैं, Marinara में नहीं। दोनों डिफ़ॉल्ट रूप से आपकी **Primary Chat** पर काम करती हैं।
+इंटीग्रेशन ऑटोमेशन के लिए Home Assistant में दो सर्विस जोड़ता है। ये Home Assistant के अंदर चलती हैं, Marinara में नहीं। दोनों डिफ़ॉल्ट रूप से आपकी **Primary chat** पर काम करती हैं।
 
 ### संदेश भेजना (marinara_engine.send_message)
 
 - `message`: संदेश का टेक्स्ट। यह ज़रूरी है।
-- `chat_id`: किस चैट में भेजना है। खाली छोड़ने पर Primary Chat इस्तेमाल होती है।
+- `chat_id`: किस चैट में भेजना है। खाली छोड़ने पर Primary chat इस्तेमाल होती है।
 - `role`: `user`, `assistant`, `system` या `narrator`। डिफ़ॉल्ट `user` है।
 - `trigger_generation`: true होने पर AI जवाब भी देता है। डिफ़ॉल्ट false है।
 
@@ -143,7 +145,7 @@ automation:
 
 यह बिना किसी दिखने वाले संदेश के AI का जवाब शुरू कर देती है।
 
-- `chat_id`: कौन सी चैट। खाली छोड़ने पर Primary Chat इस्तेमाल होती है।
+- `chat_id`: कौन सी चैट। खाली छोड़ने पर Primary chat इस्तेमाल होती है।
 - `user_message`: जवाब वाले टर्न के साथ भेजा जाने वाला वैकल्पिक संदेश।
 
 <a id="troubleshooting"></a>
@@ -160,11 +162,13 @@ automation:
 
 ### टूल Tools में नहीं दिखते
 
-**Marinara Sync HA Tools** दबाएँ या Home Assistant दोबारा शुरू करें, फिर Presets पैनल का **Tools** टैब देखें।
+**Marinara sync HA tools** दबाएँ या Home Assistant दोबारा शुरू करें, फिर Presets पैनल का **Tools** टैब देखें।
+
+अगर Home Assistant किसी दूसरे डिवाइस पर चलता है, तो सही एडमिन सीक्रेट के बिना Marinara टूल अस्वीकार कर देता है। तब Home Assistant में **Settings → System → Repairs** पर Marinara का जवाब दिखता है। इंटीग्रेशन पर **Configure** पर क्लिक करें, **Admin secret** में सीक्रेट डालें और **Marinara sync HA tools** फिर से दबाएँ।
 
 ### Home Assistant एजेंट मेरी चैट में नहीं है
 
-जाँचें कि Marinara में Agents के नीचे यह एजेंट मौजूद है। अगर नहीं है, तो उसे दोबारा बनाने के लिए **Marinara Sync HA Tools** दबाएँ। फिर उसे **Chat Settings → Agents** (चैट सेटिंग्स → एजेंट) में जोड़ें।
+जाँचें कि Marinara में Agents के नीचे यह एजेंट मौजूद है। अगर नहीं है, तो उसे दोबारा बनाने के लिए **Marinara sync HA tools** दबाएँ। फिर उसे **Chat settings → Agents** (चैट सेटिंग्स → एजेंट) में जोड़ें।
 
 ### वेबहुक का पता हाथ से ढूँढें
 

@@ -36,16 +36,16 @@ Marinara는 내 컴퓨터에서 직접 실행되고, 캐릭터, 채팅, 설정�
 | `gallery` | 갤러리 이미지 |
 | `fonts` | 추가한 사용자 지정 글꼴 |
 | `knowledge-sources` | 지식 에이전트용으로 업로드한 파일 |
-| `game-assets` | Game Mode 에셋 |
-| `game-scene-videos` | Game Mode 장면 영상 |
-| `conversation-call-character-videos` | Conversation 통화용 캐릭터 영상 |
+| `game-assets` | Game mode 에셋 |
+| `game-scene-videos` | Game mode 장면 영상 |
+| `package-data` | 설치한 에이전트의 파일(에이전트마다 폴더 하나). 통화 클립과 사운드, 장기 기억 등 |
 | `custom-emojis` | 사용자 지정 이모지 이미지 |
 | `custom-stickers` | 사용자 지정 스티커 이미지 |
 | `notification-sounds` | 사용자 지정 알림 소리 |
-| `long-term-memory` | 장기 기억 에이전트의 데이터 |
+| `conversation-call-character-videos`, `long-term-memory` | 이 에이전트들의 이전 버전에서 쓰던 통화 클립과 장기 기억 |
 | `lorebooks/images`, `prompts/images`, `agents/images`, `connections/images` | 로어북, 프리셋, 에이전트, 계정에 첨부한 이미지 |
 
-데이터 폴더에는 `backups/`([자동 백업](backup-and-restore.md#automatic-backups)), 암호화 키 파일, **Agent Organizer**에서 설치한 에이전트가 들어 있는 `capability-packages/`도 있습니다([에이전트 저장소와 외부 확장](../agents/agent-repositories.md#how-installed-agent-packages-are-kept) 참고). 로그인 정보와 로그인한 브라우저 정보는 `.remote-login.json`과 `.remote-sessions.json`에, 관리자 시크릿의 지문은 `.admin-secret.json`에 저장됩니다. **Download Backup**(백업 다운로드)에는 표에 있는 모든 폴더, `storage` 폴더, 키 파일이 들어갑니다. 개발자는 [파일 네이티브 저장소](../development/file-storage.md)를 읽어 보세요.
+데이터 폴더에는 `backups/`([자동 백업](backup-and-restore.md#automatic-backups)), 암호화 키 파일, **Agent organizer**에서 설치한 에이전트가 들어 있는 `capability-packages/`도 있습니다([에이전트 저장소와 외부 확장](../agents/agent-repositories.md#how-installed-agent-packages-are-kept) 참고). 로그인 정보와 로그인한 브라우저 정보는 `.remote-login.json`과 `.remote-sessions.json`에, 관리자 시크릿의 지문은 `.admin-secret.json`에 저장됩니다. **Download backup**(백업 다운로드)에는 표에 있는 모든 폴더, `storage` 폴더, 키 파일이 들어갑니다. 개발자는 [파일 네이티브 저장소](../development/file-storage.md)를 읽어 보세요.
 
 <a id="keep-the-encryption-key-file"></a>
 
@@ -63,7 +63,7 @@ iPhone 및 iPad 앱에서는 키가 기기의 키체인, 즉 iOS가 암호를 �
 
 ## Android에서 데이터 복사하기
 
-Android에서는 데이터 폴더가 루팅 없이는 접근할 수 없는 앱 저장 영역에 있으므로 폴더를 복사할 수 없습니다. Android 앱도 Termux도 마찬가지입니다. **Settings → Data → Backup & Restore → Download Backup**(설정 → 데이터 → 백업 및 복원 → 백업 다운로드)을 사용하세요. `.zip`에는 `.encryption-key` 파일이 있으면 함께 들어갑니다. [Marinara 백업과 복원](backup-and-restore.md)을 참고하세요.
+Android에서는 데이터 폴더가 루팅 없이는 접근할 수 없는 앱 저장 영역에 있으므로 폴더를 복사할 수 없습니다. Android 앱도 Termux도 마찬가지입니다. **Settings → Data → Backup & restore → Download backup**(설정 → 데이터 → 백업 및 복원 → 백업 다운로드)을 사용하세요. `.zip`에는 `.encryption-key` 파일이 있으면 함께 들어갑니다. [Marinara 백업과 복원](backup-and-restore.md)을 참고하세요.
 
 자동 백업도 같은 앱 저장 영역에 저장됩니다. 앱을 제거하거나 초기화하면 실제 데이터와 함께 사라질 수 있으니 사본을 다른 곳에도 보관하세요.
 

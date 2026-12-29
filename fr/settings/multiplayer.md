@@ -1,6 +1,6 @@
 # Multijoueur
 
-Partage une nouvelle session Conversation, Roleplay ou Game Mode avec des amis. Chacun fait tourner son propre Marinara. Seul l'hôte a besoin d'un compte IA pour les réponses. Tu peux utiliser un chat existant pour la configuration, mais ses messages, ses notes et ses souvenirs restent privés.
+Partage une nouvelle session Conversation, Roleplay ou Game mode avec des amis. Chacun fait tourner son propre Marinara. Seul l'hôte a besoin d'un compte IA pour les réponses. Tu peux utiliser un chat existant pour la configuration, mais ses messages, ses notes et ses souvenirs restent privés.
 
 > **Attention :** Joue uniquement avec des personnes de confiance. L'hôte peut voir ton adresse réseau, conserver ce que tu partages et l'envoyer à ses services d'IA. Ne partage jamais d'identifiants, de clés API ni d'informations personnelles, et n'installe jamais de fichier, d'extension ou de client provenant d'un hôte.
 
@@ -58,11 +58,11 @@ Les invitations expirent après 30 minutes. **Remplacer l'invitation** et **Rév
 3. Saisis le mot de passe du salon et vérifie le nom affiché et le texte du persona que tu partages.
 4. Sélectionne **Demander à rejoindre**. Le salon s'ouvre quand l'hôte t'approuve.
 
-Si l'invitation échoue, vérifie [l'adresse du salon et le certificat](../TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems). L'application Android native ne peut pas rejoindre une session en tant qu'invité.
+Si l'invitation échoue, vérifie [l'adresse du salon et le certificat](../TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems). L'APK Termux ne permet pas de rejoindre un salon en tant qu'invité, et Marinara sur le téléphone lui-même n'a pas de multijoueur.
 
 <a id="play-game-mode-as-a-party"></a>
 
-## Jouer en équipe en Game Mode
+## Jouer en équipe en Game mode
 
 1. En tant qu'hôte, vérifie l'équipe dans **Joueurs** et sélectionne **Démarrer la partie**. Les compagnons IA sont facultatifs.
 2. En tant qu'invité, ouvre **État du jeu** pour consulter ton personnage, ton sac, les quêtes de l'équipe et les lieux découverts. Sélectionne un objet, une capacité, une destination ou une action suggérée pour l'ajouter à ton brouillon. **Lancer les dés** commence un jet modifiable dans un brouillon vide.
@@ -115,18 +115,18 @@ Tout s'exécute sur l'Engine de l'hôte. Un invité n'exécute jamais de command
 
 | Fonctionnalité | Dans un salon partagé |
 | --- | --- |
-| Messages et `/send` | Chaque joueur peut publier. `/send` publie sans réponse automatique. En Game Mode, les messages entrent dans le round. |
-| `/roll`, `/r`, `/dice` | Chaque joueur peut lancer les dés. Le résultat s'affiche avec son nom. En Game Mode, un jet compte comme l'action de ce joueur pour le round. |
-| Générer et `/trigger` | Chaque joueur peut demander une réponse en Conversation et en Roleplay. Game Mode n'a pas de déclenchement séparé : le round est résolu quand tout le monde est prêt. |
+| Messages et `/send` | Chaque joueur peut publier. `/send` publie sans réponse automatique. En Game mode, les messages entrent dans le round. |
+| `/roll`, `/r`, `/dice` | Chaque joueur peut lancer les dés. Le résultat s'affiche avec son nom. En Game mode, un jet compte comme l'action de ce joueur pour le round. |
+| Générer et `/trigger` | Chaque joueur peut demander une réponse en Conversation et en Roleplay. Game mode n'a pas de déclenchement séparé : le round est résolu quand tout le monde est prêt. |
 | Autres commandes slash | Indisponibles. |
 | Chats de groupe | L'hôte choisit les personnages IA. `{{user}}` désigne le persona de l'hôte, pas le dernier invité qui a parlé. |
-| Emplois du temps de Conversation | Seul l'hôte les exécute. Ils se mettent en pause quand aucun joueur n'a été vu depuis 45 secondes et ne s'exécutent jamais en Game Mode. |
+| Emplois du temps de Conversation | Seul l'hôte les exécute. Ils se mettent en pause quand aucun joueur n'a été vu depuis 45 secondes et ne s'exécutent jamais en Game mode. |
 | Souvenirs, changements d'emploi du temps, réactions | Ils restent dans le chat de ce salon. Ils ne modifient jamais les souvenirs d'un personnage dans d'autres chats. |
 | Notes, chuchotements et masques de Roleplay | Les notes privées restent privées. Un chuchotement n'est visible que par le joueur auquel il est destiné, mais l'hôte stocke quand même ce chuchotement. Les invités voient seulement la formule d'un masque, jamais sa vérité. Les agents ne lisent jamais les chuchotements ni la vérité derrière un masque. |
 | Scènes entre chats et rappels du navigateur | Indisponibles. Décris une scène dans le chat, ou utilise plutôt les emplois du temps de Conversation. |
 | Lorebooks | Uniquement les recueils de faits sur ton univers que l'hôte a associés au salon. Les lorebooks globaux et les souvenirs d'autres chats sont exclus. |
 | Trackers, résumés et état de Game | Les joueurs ne voient que les parties publiques. Le raisonnement caché, les prompts de débogage et les notes privées du GM restent chez l'hôte. |
-| Actions, fiches et sacs de Game | Chaque invité voit ses propres statistiques et son sac, les quêtes publiques et les lieux découverts. Consulte [Jouer en équipe en Game Mode](#play-game-mode-as-a-party). |
+| Actions, fiches et sacs de Game | Chaque invité voit ses propres statistiques et son sac, les quêtes publiques et les lieux découverts. Consulte [Jouer en équipe en Game mode](#play-game-mode-as-a-party). |
 | Combat | L'hôte gère le combat. Chaque invité dirige son propre personnage et ne peut agir qu'à son tour. |
 | Réponses suggérées et dés | Sélectionner une réponse suggérée (Conversation et Roleplay) ou utiliser le sélecteur de dés (tous les modes) remplit ton brouillon pour que tu le vérifies avant l'envoi. |
 | Outils personnalisés, extensions et appareils | Un invité ne peut pas exécuter le code d'un autre joueur, utiliser les fonctionnalités de l'appareil comme l'haptique, ni installer des packages par une invitation. |

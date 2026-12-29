@@ -1,25 +1,25 @@
-# Eigene Tools und Function Calling
+# Eigene Tools und Function calling
 
 Ein eigenes Tool (auch Function genannt) lässt die KI mitten im Chat eine kleine Aktion ausführen. Die Aktion kann einen festen Text zurückgeben, eine Webadresse aufrufen oder ein kurzes Skript auf dem Server ausführen. Nutze eines, wenn die KI etwas nachschlagen oder berechnen soll, statt zu raten.
 
-Function Calling bedeutet, dass die KI die App bittet, eine Aktion auszuführen, und das Ergebnis dann in ihrer Antwort verwendet. Marinara bringt bereits eingebaute Tools mit, etwa Würfelwürfe, die Lorebook-Suche und Änderungen am Spielzustand. Deine eigenen Tools arbeiten daneben. Ein eigenes Tool hängt nicht an einer Charakterkarte. Du schaltest es für einen Chat ein oder hängst es an einen Agenten (einen Helfer, der neben deinem Chat mitläuft).
+Function calling bedeutet, dass die KI die App bittet, eine Aktion auszuführen, und das Ergebnis dann in ihrer Antwort verwendet. Marinara bringt bereits eingebaute Tools mit, etwa Würfelwürfe, die Lorebook-Suche und Änderungen am Spielzustand. Deine eigenen Tools arbeiten daneben. Ein eigenes Tool hängt nicht an einer Charakterkarte. Du schaltest es für einen Chat ein oder hängst es an einen Agenten (einen Helfer, der neben deinem Chat mitläuft).
 
-> **Hinweis:** Tools brauchen eine Verbindung, die sie unterstützt. Abonnement-Verbindungen von Claude und Grok ignorieren Tool-Definitionen, deshalb zeigt **Chat Settings** (Chat-Einstellungen) bei ihnen einen Hinweis und deaktiviert die Tool-Bedienelemente. Textbefehle und Würfel-Tags funktionieren weiterhin.
+> **Hinweis:** Tools brauchen eine Verbindung, die sie unterstützt. Abonnement-Verbindungen von Claude und Grok ignorieren Tool-Definitionen, deshalb zeigt **Chat settings** (Chat-Einstellungen) bei ihnen einen Hinweis und deaktiviert die Tool-Bedienelemente. Textbefehle und Würfel-Tags funktionieren weiterhin.
 
 ## Ein Tool erstellen
 
-Bevor du anfängst, öffne über die obere Leiste das Panel **Presets**. Tools liegen dort im Tab **Tools** (Werkzeuge). Öffnest du Marinara von einem anderen Gerät aus, speichere zuerst das Admin-Secret unter **Settings → Advanced → Admin Access** (Einstellungen → Erweitert → Admin-Zugriff). Es muss mit `ADMIN_SECRET` auf dem Server übereinstimmen; siehe [Referenz zur Server-Konfiguration](../CONFIGURATION.md).
+Bevor du anfängst, öffne über die obere Leiste das Panel **Presets**. Tools liegen dort im Tab **Tools** (Werkzeuge). Öffnest du Marinara von einem anderen Gerät aus, speichere zuerst das Admin-Secret unter **Settings → Advanced → Server & updates → Admin access** (Einstellungen → Erweitert → Server und Updates → Admin-Zugriff). Es muss mit `ADMIN_SECRET` auf dem Server übereinstimmen; siehe [Referenz zur Server-Konfiguration](../CONFIGURATION.md).
 
-Für einen ersten Versuch wähle **Static Result**: Dieser Typ braucht sonst nichts.
+Für einen ersten Versuch wähle **Static result**: Dieser Typ braucht sonst nichts.
 
 <a id="creating-a-tool"></a>
 
 1. Öffne über die obere Leiste **Presets → Tools**.
-2. Klick auf **Create tool** (Werkzeug erstellen, Plus-Symbol). Ein leerer Tool-Editor öffnet sich.
+2. Klick auf **Add** (hinzufügen). Ein leerer Tool-Editor öffnet sich.
 3. Gib einen Namen in Kleinbuchstaben und snake_case ein, etwa `check_weather`. Genau unter diesem Namen ruft die KI das Tool auf. Er beginnt mit einem Kleinbuchstaben und besteht danach aus Kleinbuchstaben, Ziffern und Unterstrichen.
 4. Fülle **Description** (Beschreibung) aus. Formuliere sie als Anweisung an die KI, denn die KI entscheidet anhand dieses Textes, wann sie das Tool aufruft. Beispiel: `Get the current weather for a city the user names.`
 5. Ergänze die Parameter, die das Tool braucht (siehe [Parameter hinzufügen](#add-parameters)).
-6. Wähle einen **Execution Type** (Ausführungstyp): **Static Result**, **Webhook** oder **Script**.
+6. Wähle einen **Execution type** (Ausführungstyp): **Static result**, **Webhook** oder **Script**.
 7. Fülle das Feld für diesen Typ aus (siehe [Einen Ausführungstyp wählen](#choose-an-execution-type)).
 8. Klick auf **Save** (Speichern). Neben der Schaltfläche blitzt kurz ein grünes **Saved** auf.
 
@@ -33,24 +33,22 @@ Regeln für Namen und Beschreibungen:
 
 Oben im Tab **Tools** findest du:
 
-- **Create tool** (Plus-Symbol)
-- **Import tools from ZIP or JSON** (Werkzeuge aus ZIP oder JSON importieren)
-- **Export tools to ZIP** (Werkzeuge als ZIP exportieren) – ausgegraut, wenn du keine Tools hast
-- **Select tools** (Werkzeuge auswählen, Häkchensymbol)
+- **Add**, zum Anlegen eines Tools
+- **Import / Export** (importieren / exportieren) öffnet das Fenster **Import / Export tools** (Werkzeuge importieren / exportieren)
 
-Unter **Search tools** (Werkzeuge suchen) kannst du nach Tool-Namen und Beschreibungen suchen.
+Unter **Search tools** (Werkzeuge suchen) kannst du nach Tool-Namen und Beschreibungen suchen. **More actions** (weitere Aktionen, **…**) daneben enthält **Select tools** (Werkzeuge auswählen) und **Export tools to ZIP** (Werkzeuge als ZIP exportieren; ausgegraut, wenn du keine Tools hast).
 
 Jedes Tool in der Liste zeigt:
 
 - seinen Namen, seinen Typ, die Anzahl der Parameter und die Beschreibung
 - einen Ein-/Aus-Schalter
-- **Edit tool** (Werkzeug bearbeiten) und **Delete Tool** (Werkzeug löschen)
+- **Edit tool** (Werkzeug bearbeiten) und **Delete tool** (Werkzeug löschen)
 
 Zieh ein Tool an seinem Anfasser, um die Liste neu zu ordnen. Die Reihenfolge dient nur der Anzeige. Während einer Suche kannst du Tools nicht verschieben. Solange es keine Tools gibt, steht in der Liste **No tools yet** (Noch keine Werkzeuge).
 
 ### Tools in Ordnern organisieren
 
-1. Klick auf **New Folder** (Neuer Ordner) und gib dem Ordner einen Namen.
+1. Klick auf **New folder** (Neuer Ordner) und gib dem Ordner einen Namen.
 2. Klick in der Zeile eines Tools auf das Ordnersymbol, um **Move to folder** (In Ordner verschieben) zu öffnen.
 3. Wähl den Ordner. Um ein Tool aus einem Ordner zu verschieben, wähl **No folder (top level)** (Kein Ordner, oberste Ebene).
 
@@ -60,11 +58,11 @@ Mit Ordnern ist die Liste nach Ordnern gruppiert. Klick auf **Manual order** (ma
 
 ### Mehrere Tools auf einmal ändern
 
-1. Klick auf **Select tools**.
-2. Hak die gewünschten Tools an oder wähl **Select all tools** (Alle Werkzeuge auswählen).
-3. Klick auf **Enable selected** (Ausgewählte aktivieren), **Disable selected** (Ausgewählte deaktivieren) oder **Move to folder**. Du kannst die Auswahl auch exportieren oder löschen.
+1. Öffne **More actions** (**…**) und wähl **Select tools**.
+2. Hak die gewünschten Tools an oder wähl **Select all** (alle auswählen).
+3. Klick auf **Enable** (aktivieren), **Disable** (deaktivieren) oder **Move** (verschieben). Du kannst die Auswahl auch exportieren oder löschen.
 
-**Enable selected** ändert die einzelnen Schalter. Schalte einen pausierten Ordner wieder ein, damit seine Tools erneut angeboten werden.
+**Enable** ändert die einzelnen Schalter. Schalte einen pausierten Ordner wieder ein, damit seine Tools erneut angeboten werden.
 
 <a id="add-parameters"></a>
 
@@ -72,13 +70,13 @@ Mit Ordnern ist die Liste nach Ordnern gruppiert. Klick auf **Manual order** (ma
 
 Parameter sind die Eingaben, die die KI beim Aufruf an dein Tool schickt. Jeder Parameter hat einen Namen, einen Typ, eine Pflicht-Markierung und eine Beschreibung.
 
-1. Klick in der Gruppe **Parameters** (Parameter) auf **Add Parameter** (Parameter hinzufügen).
+1. Klick in der Gruppe **Parameters** (Parameter) auf **Add parameter** (Parameter hinzufügen).
 2. Gib einen Namen ein, etwa `city`.
 3. Wähle einen Typ: `string`, `number`, `boolean`, `array` oder `object`.
 4. Aktiviere **Required** (Pflichtfeld), wenn die KI diesen Wert immer mitschicken muss.
 5. Schreib eine Beschreibung, die der KI erklärt, was der Wert bedeutet, etwa `The city name to look up, such as Tokyo.`
 
-Mit **Add Parameter** fügst du weitere Zeilen hinzu, mit der Minus-Schaltfläche einer Zeile entfernst du sie. Eine Zeile ohne Namen fällt beim Speichern weg.
+Mit **Add parameter** fügst du weitere Zeilen hinzu, mit der Minus-Schaltfläche einer Zeile entfernst du sie. Eine Zeile ohne Namen fällt beim Speichern weg.
 
 Scheint die KI ein importiertes Tool nie aufzurufen, sind seine Parameter womöglich ungültig. Die App überspringt das Tool dann, ohne dir Bescheid zu geben. Lösche die Parameter und leg sie von Hand neu an.
 
@@ -86,13 +84,13 @@ Scheint die KI ein importiertes Tool nie aufzurufen, sind seine Parameter womög
 
 ## Einen Ausführungstyp wählen
 
-### Static Result
+### Static result
 
-Ein **Static Result**-Tool gibt bei jedem Aufruf denselben Text zurück. Es braucht keinen externen Dienst. Auf seiner Karte steht **Returns a fixed string when called.**
+Ein **Static result**-Tool gibt bei jedem Aufruf denselben Text zurück. Es braucht keinen externen Dienst. Auf seiner Karte steht **Returns a fixed string when called.**
 
-Das einzige Feld ist **Static Result**, ein mehrzeiliges Textfeld. Lässt du es leer, gibt das Tool `OK` zurück.
+Das einzige Feld ist **Static result**, ein mehrzeiliges Textfeld. Lässt du es leer, gibt das Tool `OK` zurück.
 
-Beispiel: ein Tool namens `store_hours` ohne Parameter mit diesem **Static Result**:
+Beispiel: ein Tool namens `store_hours` ohne Parameter mit diesem **Static result**:
 
 ```text
 We are open Monday to Friday, 9am to 5pm. We are closed on weekends.
@@ -135,17 +133,17 @@ Wenn es nicht funktioniert hat: Prüfe, ob die Adresse mit `https://` beginnt un
 
 Ein **Script**-Tool führt ein kurzes Stück JavaScript auf dem Server aus und gibt das Ergebnis zurück. JavaScript ist eine weit verbreitete Programmiersprache. Auf seiner Karte steht **Runs a JavaScript expression server-side.**
 
-Script-Tools sind standardmäßig aus. Hat dein Server sie nicht eingeschaltet, ist die Karte **Script** ausgegraut und es erscheint die bernsteinfarbene Pille **Script disabled**. Zum Einschalten trägt der Admin des Servers diese Zeile in die `.env`-Datei des Servers ein und startet Marinara neu:
+Script-Tools sind standardmäßig aus. Hat dein Server sie nicht eingeschaltet, ist die Karte **Script** ausgegraut und darunter steht **Script tools are disabled on this server.** (Script-Tools sind auf diesem Server deaktiviert.) Zum Einschalten trägt der Admin des Servers diese Zeile in die `.env`-Datei des Servers ein. Sie gilt nach einem Moment, ohne Neustart:
 
 ```text
 CUSTOM_TOOL_SCRIPT_ENABLED=true
 ```
 
-Wenn die Handy-App Marinara auf dem Handy selbst ausführt, schalte stattdessen **Run custom script tools** (eigene Skript-Tools ausführen) unter **Settings → Advanced → Custom Script Tools** (Einstellungen → Erweitert → Eigene Skript-Tools) ein. Das gilt sofort.
+Wenn die Handy-App Marinara auf dem Handy selbst ausführt, schalte stattdessen **Run custom script tools** (eigene Skript-Tools ausführen) unter **Settings → Advanced → Custom script tools** (Einstellungen → Erweitert → Eigene Skript-Tools) ein. Das gilt sofort.
 
-Das einzige Feld ist **Script Body**. Das Skript liest `args` (die Werte, die die KI gesendet hat) und muss mit `return` ein Ergebnis zurückgeben. `JSON`, `Math` und `Date` stehen zur Verfügung.
+Das einzige Feld ist **Script body**. Das Skript liest `args` (die Werte, die die KI gesendet hat) und muss mit `return` ein Ergebnis zurückgeben. `JSON`, `Math` und `Date` stehen zur Verfügung.
 
-Beispiel: ein Tool namens `add_numbers` mit zwei erforderlichen Number-Parametern `x` und `y` und diesem **Script Body**:
+Beispiel: ein Tool namens `add_numbers` mit zwei erforderlichen Number-Parametern `x` und `y` und diesem **Script body**:
 
 ```js
 const result = args.x + args.y;
@@ -162,7 +160,7 @@ Ein Skript führt echten Code auf deinem Server aus, und zwar in einer Sandbox (
 
 Die Sandbox ist keine vollständige Abschottung auf Betriebssystemebene. Wer Tools anlegen darf, kann trotzdem ein Skript schreiben, das CPU oder Arbeitsspeicher verschwendet. Schalte Script-Tools nur auf Servern ein, denen du vertraust, und sei vorsichtig mit Skripten, die andere geschrieben haben.
 
-Wenn es nicht funktioniert hat: Ist die Karte **Script** ausgegraut, bitte den Admin, `CUSTOM_TOOL_SCRIPT_ENABLED=true` zu setzen und neu zu starten. Wenn Marinara auf deinem Handy läuft, schalte stattdessen **Run custom script tools** ein.
+Wenn es nicht funktioniert hat: Ist die Karte **Script** ausgegraut, bitte den Admin, `CUSTOM_TOOL_SCRIPT_ENABLED=true` zu setzen. Wenn Marinara auf deinem Handy läuft, schalte stattdessen **Run custom script tools** ein.
 
 ### Verborgenen Chat-Kontext mitgeben
 
@@ -171,7 +169,7 @@ Wenn es nicht funktioniert hat: Ist die Karte **Script** ausgegraut, bitte den A
 - den Chat-Modus
 - den Namen der aktiven Persona und die Charakternamen
 - gespeicherte Chat-Variablen
-- im Game Mode den Spielzustand
+- im Game mode den Spielzustand
 
 So kann ein Tool sein Ergebnis anpassen, ohne dass die KI all diese Daten übergeben muss.
 
@@ -179,42 +177,41 @@ So kann ein Tool sein Ergebnis anpassen, ohne dass die KI all diese Daten überg
 
 Ein Tool zu erstellen bringt die KI noch nicht dazu, es zu nutzen. Du schaltest die Tool-Nutzung außerdem für den Chat ein.
 
-1. Öffne einen Chat und dann **Chat Settings**.
-2. Öffne den Bereich **Function Calling** (Funktionsaufrufe) mit dem Schraubenschlüssel-Symbol.
-3. Schalte **Enable Tool Use** (Tool-Nutzung aktivieren) ein. Die Beschreibung dazu lautet **Allow AI to call functions (dice rolls, game state, etc.)**. In einem neuen Chat ist die Option aus.
+1. Öffne einen Chat und dann **Chat settings**.
+2. Öffne den Bereich **Function calling** (Funktionsaufrufe) mit dem Schraubenschlüssel-Symbol.
+3. Schalte **Enable tool use** (Tool-Nutzung aktivieren) ein. Die Beschreibung dazu lautet **Allow AI to call functions (dice rolls, game state, etc.)**. In einem neuen Chat ist die Option aus.
 4. Prüfe, ob es funktioniert: Frag die KI etwas, das dein Tool beantwortet, beim Beispiel `store_hours` etwa „Wie sind eure Öffnungszeiten?“. Die Antwort sollte den Text des Tools verwenden.
 
-Ist **Enable Tool Use** eingeschaltet und darunter nichts hinzugefügt, kann der Chat jedes global aktivierte Tool verwenden, das er unterstützt: die eingebauten Tools und jedes eigene Tool, dessen Schalter im Tab **Tools** eingeschaltet ist und dessen Ordner nicht pausiert ist. Game-Chats brauchen für `search_lorebook` zusätzlich **Let the GM search lore** (GM im Weltwissen suchen lassen).
+Ist **Enable tool use** eingeschaltet und darunter nichts hinzugefügt, kann der Chat jedes global aktivierte Tool verwenden, das er unterstützt: die eingebauten Tools und jedes eigene Tool, dessen Schalter im Tab **Tools** eingeschaltet ist und dessen Ordner nicht pausiert ist. Game-Chats brauchen für `search_lorebook` zusätzlich **Let the GM search lore** (GM im Weltwissen suchen lassen).
 
-> **Hinweis:** Manche eingebauten Tools bleiben auch bei eingeschaltetem **Enable Tool Use** aus, bis du sie auswählst. Dazu gehört `web_fetch`, weil die KI damit selbst eine Webadresse zum Lesen auswählen kann. Das gilt auch für die Spotify-Tools.
+> **Hinweis:** Manche eingebauten Tools bleiben auch bei eingeschaltetem **Enable tool use** aus, bis du sie auswählst. Dazu gehört `web_fetch`, weil die KI damit selbst eine Webadresse zum Lesen auswählen kann. Das gilt auch für die Spotify-Tools.
 
 So begrenzt du einen Chat auf eine Auswahl:
 
-1. Klick auf **Add Functions** (Funktionen hinzufügen). Eine Auswahl öffnet sich, mit einem Suchfeld, das nur Tool-Namen durchsucht.
-2. Hake die gewünschten Tools an. Die Liste mischt eingebaute und eigene Tools.
-3. Klick auf **Add Selected** (ausgewählte hinzufügen).
+1. Klick auf **Add functions** (Funktionen hinzufügen). Eine Auswahl öffnet sich, mit einem Suchfeld, das nur Tool-Namen durchsucht.
+2. Hake die gewünschten Tools an. Die Liste mischt eingebaute und eigene Tools. Jedes Häkchen gilt sofort.
 
-Sobald du Tools hinzugefügt hast, funktionieren in diesem Chat nur noch diese. **New Custom Function** (neue eigene Funktion) in der Auswahl springt in den Tool-Editor.
+Sobald du Tools hinzugefügt hast, funktionieren in diesem Chat nur noch diese. **New custom function** (neue eigene Funktion) neben **Add functions** öffnet den Tool-Editor.
 
 Game-Chats können eine separate Verbindung für die Tool-Planung verwenden. Kosten und Verhalten erklärt [Optionale Tool-Planung und Lorebook-Suche](../game/getting-started.md#optional-tool-planning-and-lore-searches).
 
-Wenn es nicht funktioniert hat: Prüfe, ob **Enable Tool Use** eingeschaltet ist, ob das Tool in der Liste des Chats steht, falls du bestimmte Tools hinzugefügt hast, und ob der Schalter des Tools im Tab **Tools** eingeschaltet ist und sein Ordner nicht pausiert ist. Eine klarere **Description** und klarere Parameterbeschreibungen helfen der KI zu entscheiden, wann sie das Tool aufruft.
+Wenn es nicht funktioniert hat: Prüfe, ob **Enable tool use** eingeschaltet ist, ob das Tool in der Liste des Chats steht, falls du bestimmte Tools hinzugefügt hast, und ob der Schalter des Tools im Tab **Tools** eingeschaltet ist und sein Ordner nicht pausiert ist. Eine klarere **Description** und klarere Parameterbeschreibungen helfen der KI zu entscheiden, wann sie das Tool aufruft.
 
 ## Tools an einen Agenten hängen
 
 Du kannst ein Tool auch einem Agenten statt einem Chat geben.
 
 1. Öffne das Panel **Agents** und darin einen Agenten.
-2. Öffne seine Gruppe **Tools / Function Calling**.
+2. Öffne seine Gruppe **Tools / Function calling**.
 3. Schalte die Tools ein, die dieser Agent nutzen darf.
 
-**Enable Tool Use** im Bereich **Function Calling** des Chats musst du trotzdem einschalten. Die Fußzeile des Agenten-Editors erinnert dich daran. Mehr zu Agenten allgemein findest du unter [Eigene Agenten erstellen](../agents/custom-agents.md).
+**Enable tool use** im Bereich **Function calling** des Chats musst du trotzdem einschalten. Die Fußzeile des Agenten-Editors erinnert dich daran. Mehr zu Agenten allgemein findest du unter [Eigene Agenten erstellen](../agents/custom-agents.md).
 
 ## Tools exportieren und importieren
 
 - Um ein einzelnes Tool zu exportieren, öffne es und klick auf **Export tool** (Werkzeug exportieren). Das speichert eine `.json`-Datei.
-- Um alle Tools zu exportieren, klick auf **Export tools to ZIP**.
-- Zum Importieren klick auf **Import tools from ZIP or JSON** und wähle eine `.json`- oder `.zip`-Datei. Eine Meldung nennt die Anzahl der importierten Tools.
+- Um einige Tools zu exportieren, klick auf **Import / Export**, dann auf **Export** (exportieren), und hak die Tools an. Um alle Tools zu exportieren, öffne **More actions** (**…**) und wähl **Export tools to ZIP**.
+- Zum Importieren klick auf **Import / Export**, dann auf **Import** (importieren), und wähle eine `.json`- oder `.zip`-Datei. Eine Meldung nennt die Anzahl der importierten Tools.
 
 Ein Export lässt jede gespeicherte **Webhook URL** weg. Gib nach dem Import eines Webhook-Tools seine Adresse erneut ein.
 

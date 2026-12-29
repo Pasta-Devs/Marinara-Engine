@@ -1,6 +1,6 @@
-# Game Mode: Kampf
+# Game mode: Kampf
 
-Kämpfe in Game Mode gibt es in drei Varianten: **Turn-Based**-Menükämpfe, **Tactical**-Rasterkämpfe und **Narrated**-Kämpfe, die der Game Master ohne Kampfbildschirm in der Geschichte erzählt. Bei einem Turn-Based- oder Tactical-Kampf bereitet der Game Master (GM, die KI, die das Spiel leitet) den Kampf vor und erzählt das Ergebnis. Marinara berechnet aber jede Aktion mit festen Würfelregeln, sodass die KI nie entscheidet, wer trifft.
+Kämpfe in Game mode gibt es in drei Varianten: **Turn-based**-Menükämpfe, **Tactical**-Rasterkämpfe und **Narrated**-Kämpfe, die der Game Master ohne Kampfbildschirm in der Geschichte erzählt. Bei einem Turn-based- oder Tactical-Kampf bereitet der Game Master (GM, die KI, die das Spiel leitet) den Kampf vor und erzählt das Ergebnis. Marinara berechnet aber jede Aktion mit festen Würfelregeln, sodass die KI nie entscheidet, wer trifft.
 
 <a id="which-combat-is-this"></a>
 
@@ -18,13 +18,13 @@ Ein Regelsatz, der seinen Charakterbogen in Marinaras eigenen Kämpfen verwendet
 
 ## Ein Kampfsystem wählen
 
-Du wählst zwischen Turn-Based, Tactical und Narrated unter **Kampfpräferenz** im Schritt **Welt** des Einrichtungsassistenten. Um das später zu ändern, öffne **Chat-Einstellungen**, klappe **Kampfstil** auf und wähle ein **Kampfsystem**. Ein Regelsatz, der seine Kämpfe selbst auswertet, kann die Auswahl einschränken. Bei einem Narrated-Kampf entscheidet der GM alles. Siehe [Narrated-Kämpfe](#narrated-battles).
+Du wählst zwischen Turn-based, Tactical und Narrated unter **Kampfpräferenz** im Schritt **Welt** des Einrichtungsassistenten. Um das später zu ändern, öffne **Chat-Einstellungen**, klappe **Kampfstil** auf und wähle ein **Kampfsystem**. Ein Regelsatz, der seine Kämpfe selbst auswertet, kann die Auswahl einschränken. Bei einem Narrated-Kampf entscheidet der GM alles. Siehe [Narrated-Kämpfe](#narrated-battles).
 
 ## Eine Kampfbegegnung beginnt
 
-Den Kampf startest du nicht selbst. Der GM eröffnet ihn, sobald die Geschichte es verlangt, etwa wenn du einen Gegner reizt oder in einen Hinterhalt läufst. In einem Turn-Based- oder Tactical-Spiel legt sich dann ein vollständiger Kampfbildschirm über die Erzählung, gebaut aus dem, was gerade in der Geschichte passiert: deine Party, die Gegner, deren Werte und etwaige Sonderregeln.
+Den Kampf startest du nicht selbst. Der GM eröffnet ihn, sobald die Geschichte es verlangt, etwa wenn du einen Gegner reizt oder in einen Hinterhalt läufst. In einem Turn-based- oder Tactical-Spiel legt sich dann ein vollständiger Kampfbildschirm über die Erzählung, gebaut aus dem, was gerade in der Geschichte passiert: deine Party, die Gegner, deren Werte und etwaige Sonderregeln.
 
-Der Bildschirm zeigt deine Party auf der einen Seite und die Gegner auf der anderen. Jeder Kämpfer hat eine Lebensleiste (HP, Trefferpunkte) und, sofern er Fertigkeiten einsetzt, eine Magieleiste (MP, Magiepunkte). Oben stehen **Next:** und der Name dessen, der als Nächstes handelt, sowie **Round** mit der Rundennummer.
+Der Bildschirm zeigt deine Party auf der einen Seite und die Gegner auf der anderen. Jeder Kämpfer hat eine Lebensleiste (HP, Trefferpunkte) und, sofern er Fertigkeiten einsetzt, eine Magieleiste (MP, Magiepunkte). Der Bildschirm zeigt außerdem, wer als Nächstes handelt, und die Rundennummer (**Round**).
 
 Wie ein Kampf entschieden wird, hängt vom Charaktersystem des Spiels ab. Jedes neue Spiel nutzt **MRPG**-Klassen: Jeder Kämpfer kämpft mit den Werten, Fertigkeiten und der Ausrüstung seiner Klasse (siehe [Kämpfe in einem MRPG-Spiel](#battles-in-an-mrpg-game)). Ein **Legacy**-Spiel, das vor den MRPG-Klassen angelegt wurde, nutzt die älteren Regeln für Angriff und Verteidigung unter [Referenz: Legacy-Spiele](#reference-legacy-games). Die Bildschirme und Schaltflächen unten sind bei beiden gleich.
 
@@ -32,9 +32,9 @@ Wie ein Kampf entschieden wird, hängt vom Charaktersystem des Spiels ab. Jedes 
 
 Wie du den GM beim Schreiben unterbrichst, erfährst du unter [Den GM unterbrechen](getting-started.md#interrupt-the-gm).
 
-## Einen Turn-Based-Kampf spielen
+## Einen Turn-based-Kampf spielen
 
-Ein Turn-Based-Kampf hat kein Spielfeld. Alle Mitglieder der Party nehmen teil. Du wählst die Aktion für einen Charakter, das erste lebende Partymitglied. Die übrigen Begleiter handeln selbstständig.
+Ein Turn-based-Kampf hat kein Spielfeld. Alle Mitglieder der Party nehmen teil. Du wählst die Aktion für einen Charakter, das erste lebende Partymitglied. Die übrigen Begleiter handeln selbstständig, außer du hast **Companions fight on their own** (Gefährten kämpfen selbstständig) beim Einrichten des Spiels ausgeschaltet oder sie unter **Party control and combat styles** (Gruppensteuerung und Kampfstile) auf **Player** (Spieler) gestellt.
 
 Bist du am Zug, wähle eine Aktion:
 
@@ -42,18 +42,18 @@ Bist du am Zug, wähle eine Aktion:
 | --- | --- |
 | **Attack** (Angriff) | Trifft einen Gegner mit einem einfachen Angriff. |
 | **Skills** (Fertigkeiten) | Setzt eine besondere Fähigkeit ein. Fertigkeiten können MP kosten. Manche heilen einen Verbündeten, manche treffen einen Gegner, manche verteilen einen Buff oder Debuff. |
-| **Special** (Sonderaktion) | Tipp eine frei formulierte Aktion in eigenen Worten ein und drück dann auf **Ask GM** (den GM fragen), zum Beispiel „Ich kicke Sand in die gesprungene Linse des Ruin Guard.“ Was passiert, entscheidet der GM. |
+| **Special** (Sonderaktion) | Nur in Spielen, die vor Version 2.5.0 angelegt wurden. Tipp eine frei formulierte Aktion in eigenen Worten ein und drück dann auf **Ask GM** (den GM fragen), zum Beispiel „Ich kicke Sand in die gesprungene Linse des Ruin Guard.“ Was passiert, entscheidet der GM. |
 | **Defend** (Verteidigen) | Erhöht deine Verteidigung für den Rest der Runde, sodass du weniger Schaden nimmst. |
-| **Items** (Gegenstände) | Setzt einen Gegenstand aus deiner Tasche ein. **Full inventory** (vollständiges Inventar) öffnet deine komplette Gegenstandsliste. |
+| **Items** (Gegenstände) | Setzt einen Gegenstand aus deiner Tasche ein. |
 | **Flee** (Fliehen) | Verlässt den Kampf sofort. Das gelingt immer und beendet den Kampf augenblicklich. |
 
-Nach deiner Wahl läuft die Runde ab. Die Ergebnisse erscheinen als aufsteigende Schadenszahlen, als sich ändernde Lebensleisten und als Zeilen in **Combat Log** (Kampfprotokoll). Gewinnst du, erscheint das Banner **Victory!**, fällt deine Party, das Banner **Defeat...**.
+Nach deiner Wahl läuft die Runde ab. Die Ergebnisse erscheinen als aufsteigende Schadenszahlen, als sich ändernde Lebensleisten und als Zeilen in **Combat log** (Kampfprotokoll). Gewinnst du, erscheint das Banner **Victory!**, fällt deine Party, das Banner **Defeat...**.
 
-In einem Spiel mit Regelsatz tut **Items** bei den eigenen Gegenständen des Regelsatzes, was der Regelsatz sagt: wie viel sie heilen oder schaden und welche Zustände sie verursachen. Einen Gegenstand mit Ladungen kannst du verwenden, solange er noch Nutzungen hat. Verlangt ein Gegenstand eine Probe, würfelt Marinara diese zuerst, und misslingt sie, ist der Gegenstand ohne Wirkung verbraucht. Gegenstände, für die der Regelsatz keine Nutzung vorsieht, werden nicht angeboten. Andere Gegenstände tun, was der GM zu Kampfbeginn entschieden hat, außer der Regelsatz schaltet die eigenen Gegenstände von Game Mode ab.
+In einem Spiel mit Regelsatz tut **Items** bei den eigenen Gegenständen des Regelsatzes, was der Regelsatz sagt: wie viel sie heilen oder schaden und welche Zustände sie verursachen. Einen Gegenstand mit Ladungen kannst du verwenden, solange er noch Nutzungen hat. Verlangt ein Gegenstand eine Probe, würfelt Marinara diese zuerst, und misslingt sie, ist der Gegenstand ohne Wirkung verbraucht. Gegenstände, für die der Regelsatz keine Nutzung vorsieht, werden nicht angeboten. Andere Gegenstände tun, was der GM zu Kampfbeginn entschieden hat, außer der Regelsatz schaltet die eigenen Gegenstände von Game mode ab.
 
 ## Kampferzählung
 
-In einem Turn-Based-Kampf beschreibt **Kampfprotokoll** jeden Angriff mit einem kurzen Satz, etwa „Xerneas’ Geweih leuchtet silbern auf, bevor ein Energiestoß Houndoom in die Seite trifft.“ Schaden, Heilung und Treffer oder Fehlschlag stammen immer aus dem Spiel und stehen hinter dem Satz in Fettdruck. Das Modell beschreibt nur, wie der Angriff aussieht.
+In einem Turn-based-Kampf beschreibt **Kampfprotokoll** jeden Angriff mit einem kurzen Satz, etwa „Xerneas’ Geweih leuchtet silbern auf, bevor ein Energiestoß Houndoom in die Seite trifft.“ Schaden, Heilung und Treffer oder Fehlschlag stammen immer aus dem Spiel und stehen hinter dem Satz in Fettdruck. Das Modell beschreibt nur, wie der Angriff aussieht.
 
 Zuerst erscheint die einfache Zeile, kurz darauf ersetzt sie der erzählende Text. Marinara fragt die gesamte Runde in einer Anfrage ab, nicht jeden Angriff einzeln. Die Zeilen stammen aus der ersten verfügbaren Quelle:
 
@@ -71,19 +71,19 @@ Um zu ändern, wie viele Angriffe erzählt werden, öffne **Chat-Einstellungen**
 | **Schlüsselmomente: kritische Treffer, K. o., Reaktionen** | Fragt das Modell nur bei kritischen Treffern, K. o., Elementreaktionen und sehr effektiven Treffern. Andere Angriffe bekommen Marinaras eigene Zeilen. |
 | **Aus: einfaches Kampfprotokoll** | Zeigt das einfache Kampfprotokoll. |
 
-Tactical-Kämpfe verwenden keine Kampferzählung.
+Tactical-Kämpfe nach Marinaras eigenen Regeln verwenden keine Kampferzählung. Kämpfe mit einem Regelsatz schon, ob mit oder ohne Schlachtfeld.
 
 ## Einen Tactical-Kampf spielen
 
 Im Tactical-Kampf stehen deine Party und die Gegner auf einem Schlachtfeld mit Raster. Jedes Quadrat ist ein Feld, etwa **Plains** (Ebene) oder **Forest** (Wald).
 
-1. Bist du am Zug (**Player Phase**, oder am Namen einer Einheit steht „'s turn“), klick auf dem Raster auf eine deiner Einheiten. Ihre Bewegungsreichweite erscheint auf dem Spielfeld.
-2. Klick auf ein Zielfeld und dann auf **Confirm Move** (Bewegung bestätigen). Mit **Reset Move** (Bewegung zurücksetzen) wählst du neu.
-3. Nach der Bewegung meldet das Spielfeld „Already moved — choose an action.“ Wähle **Attack**, **Defend** oder **Item** (Gegenstand). Auch **Flee** steht hier.
-4. Bei **Attack** meldet das Spielfeld **Select an enemy**. Klick auf einen Gegner. Die Angriffsvorschau zeigt das erwartete Ergebnis. Klick auf **Confirm** (Bestätigen), um dich festzulegen. **← Back** (zurück) geht einen Schritt zurück.
-5. Klick auf **End Turn** (Zug beenden), wenn du fertig bist. In der Zugreihenfolge, in der die Party zuerst zieht, folgt dann die **Enemy Phase**.
+1. Bist du am Zug (**Player phase**, oder am Namen einer Einheit steht „'s turn“), klick auf dem Raster auf deine Einheit. Ihre Bewegungsreichweite erscheint auf dem Spielfeld. In der Zugreihenfolge, in der die Party zuerst zieht, wählst du erst unter dem Spielfeld, wer handelt, zum Beispiel mit **Begin Mira’s turn** (Zug von Mira beginnen).
+2. Klick auf ein Zielfeld und dann auf **Confirm move** (Bewegung bestätigen). Mit **Reset move** (Bewegung zurücksetzen) wählst du neu.
+3. Nach der Bewegung meldet das Spielfeld „Already moved — choose an action.“ Wähle **Attack**, **Skills**, **Item** (Gegenstand), **Defend** oder **Wait** (Warten). **Attack** erscheint nur, wenn ein Ziel in Reichweite ist. **Flee** steht oben neben **End turn** und fragt dich nach einer Bestätigung.
+4. Bei **Attack** meldet das Spielfeld **Select a target** (Ziel auswählen). Klick auf einen Gegner. Die Angriffsvorschau zeigt das erwartete Ergebnis. Klick dort auf **Attack** (Angriff), um dich festzulegen. **← Back** (zurück) geht einen Schritt zurück.
+5. Klick auf **End turn** (Zug beenden), wenn du fertig bist. In der Zugreihenfolge, in der die Party zuerst zieht, folgt dann die **Enemy phase**.
 
-Zeigt das Spielfeld **Resolving…**, warte einen Moment. **Restart** (Neustart) startet den Kampf nach einer Bestätigung von vorn, auf demselben Schlachtfeld.
+Zeigt das Spielfeld **Resolving…**, warte einen Moment. In Spielen, die vor Version 2.5.0 angelegt wurden, startet **Restart** (Neustart) den Kampf nach einer Bestätigung von vorn, auf demselben Schlachtfeld.
 
 Wer wann handelt, hängt von **Turn order** (Zugreihenfolge) ab. Siehe [Zugreihenfolge](#turn-order). Spielfelder und Geländeregeln stehen unter [Taktische Kämpfe und Gelände](#tactical-battles-and-terrain).
 
@@ -93,8 +93,8 @@ Wer wann handelt, hängt von **Turn order** (Zugreihenfolge) ab. Siehe [Zugreihe
 
 Wähle **Narrated** (erzählt), wenn du dich durch einen Kampf schreiben willst, statt ihn auf einem Kampfbildschirm auszutragen. Der GM beginnt und beendet den Kampf in der Geschichte. Du schreibst weiter im selben Eingabefeld: Sag, was dein Charakter tut, und der GM erzählt, was passiert, und entscheidet, wie es ausgeht. Hat dein Spiel Musik, läuft während des Kampfes Kampfmusik.
 
-- **In einem neuen Spiel** wählst du **Narrated** unter **Combat Preference** im Schritt **World** des Einrichtungsassistenten.
-- **In einem laufenden Spiel** öffnest du **Chat Settings**, klappst **Combat Style** auf und stellst **Battle system** auf **Narrated: no battle screen, the Game Master narrates fights** (kein Kampfbildschirm, der Game Master erzählt die Kämpfe). Die Änderung gilt ab dem nächsten Kampf.
+- **In einem neuen Spiel** wählst du **Narrated** unter **Combat preference** im Schritt **World** des Einrichtungsassistenten.
+- **In einem laufenden Spiel** öffnest du **Chat settings**, klappst **Combat style** auf und stellst **Battle system** auf **Narrated: no battle screen, the Game Master narrates fights** (kein Kampfbildschirm, der Game Master erzählt die Kämpfe). Die Änderung gilt ab dem nächsten Kampf.
 
 Ein Narrated-Kampf lässt alles weg, was zum Kampfbildschirm gehört:
 
@@ -131,7 +131,7 @@ In einem Spiel mit MRPG-Klassen kämpft jedes Partymitglied mit seiner aktiven K
 
 ### Reihen
 
-Ein Turn-Based-Kampf hat auf jeder Seite eine vordere und eine hintere Reihe. Ein Nahkampftreffer verursacht halben Schaden, wenn der Angreifer oder das Ziel in der hinteren Reihe steht, während Fernangriffe und Zauber beide Reihen mit vollem Schaden treffen. Steht niemand mehr in der vorderen Reihe einer Seite, wird die hintere Reihe dieser Seite zur vorderen. Jede Klasse hat eine Standardreihe. Du kannst die Reihe eines Charakters im Tab **Status** (Status) seines Bogens ändern. Tactical-Kämpfe haben keine Reihen: Die Positionen auf dem Spielfeld entscheiden, wer wen erreichen kann.
+Ein Turn-based-Kampf hat auf jeder Seite eine vordere und eine hintere Reihe. Ein Nahkampftreffer verursacht halben Schaden, wenn der Angreifer oder das Ziel in der hinteren Reihe steht, während Fernangriffe und Zauber beide Reihen mit vollem Schaden treffen. Steht niemand mehr in der vorderen Reihe einer Seite, wird die hintere Reihe dieser Seite zur vorderen. Jede Klasse hat eine Standardreihe. Du kannst die Reihe eines Charakters im Tab **Status** (Status) seines Bogens ändern. Tactical-Kämpfe haben keine Reihen: Die Positionen auf dem Spielfeld entscheiden, wer wen erreichen kann.
 
 ### Provokation, Aufgabe und Zähmen
 
@@ -147,23 +147,23 @@ In einem MRPG-Spiel bestimmt **Difficulty** (Schwierigkeit), wie viele Gegner ko
 
 ## Boss-Mechaniken und Beute
 
-Starke Gegner können Boss-Mechaniken haben, Sonderregeln, die der GM für genau diesen Kampf schreibt. Eine Mechanik greift nach Zeitplan, etwa alle paar Runden, oder sobald der Boss unter einen bestimmten Lebensstand fällt. Eine Mechanik kann die ganze Party treffen, den Boss stärken oder einen Statuseffekt verteilen. Löst eine aus, zeigt **Combat Log** sie an, damit du reagieren kannst.
+Starke Gegner können Boss-Mechaniken haben, Sonderregeln, die der GM für genau diesen Kampf schreibt. Eine Mechanik greift nach Zeitplan, etwa alle paar Runden, oder sobald der Boss unter einen bestimmten Lebensstand fällt. Eine Mechanik kann die ganze Party treffen, den Boss stärken oder einen Statuseffekt verteilen. Löst eine aus, zeigt **Combat log** sie an, damit du reagieren kannst.
 
 In einem MRPG-Spiel verändert sich außerdem jeder Boss einmal im Laufe des Kampfes. Fallen seine HP unter die Hälfte, entfernt er seine Statusleiden und ändert seine Kampfweise. Ein schneller Boss wird schneller, hat aber weniger Verteidigung, und ein gepanzerter Boss legt seine Rüstung ab, um schneller zu werden. Ein Boss, der Fernangriffe oder Zauber einsetzt, bereitet einen Zug lang einen Angriff auf die ganze Party vor, sodass du dich verteidigen oder den Boss vorher besiegen kannst. Ein Heiler-Boss errichtet einen Schild.
 
 Gewinnst du, lassen die Gegner Beute fallen, die direkt in den Taschen der Party landet. Gegenstände haben eine Seltenheit, von common über uncommon, rare und epic bis legendary. Höhere Schwierigkeit verschiebt die Beute zu selteneren Gegenständen und wirft etwas mehr davon ab. Eine Benachrichtigung nennt, was gefallen ist, und der GM erfährt, dass die Beute schon in deinen Taschen ist.
 
-Welche Gegenstände fallen, hängt von deinem Spiel ab. In einem Spiel, dessen Regelsatz eigene Beutetabellen hat, werfen die Gegner stattdessen die Gegenstände des Regelsatzes ab, und ein Regelsatz, der die eigenen Gegenstände von Game Mode abschaltet, wirft nur die Gegenstände des Regelsatzes ab.
+Welche Gegenstände fallen, hängt von deinem Spiel ab. In einem Spiel, dessen Regelsatz eigene Beutetabellen hat, werfen die Gegner stattdessen die Gegenstände des Regelsatzes ab, und ein Regelsatz, der die eigenen Gegenstände von Game mode abschaltet, wirft nur die Gegenstände des Regelsatzes ab.
 
 ## Quick-Time-Events
 
 Für schnelle Momente wie Ausweichen oder Verfolgen kann der GM ein Quick-Time-Event (QTE) auslösen. Ein Panel erscheint über dem Bildschirm mit einer schrumpfenden Countdown-Leiste, der Aufforderung **React quickly!** (schnell reagieren) und je einer nummerierten Schaltfläche pro Möglichkeit. Klick auf die gewünschte Aktion, bevor die Zeit abläuft, dann bekommst du einen Bonus. Je schneller du reagierst, desto größer der Bonus. Läuft die Zeit ab, kassierst du stattdessen einen Malus. Ein QTE kommt ohne Würfel aus.
 
-Willst du QTEs ausschalten, etwa für Screenreader oder für Spiel ohne Zeitdruck, schalte im Schritt **Features** des Assistenten **Quick Time Events** aus.
+Willst du QTEs ausschalten, etwa für Screenreader oder für Spiel ohne Zeitdruck, schalte im Schritt **Features** des Assistenten **Quick time events** aus.
 
 ## Kampf auf dem Handy
 
-Auf dem Handy kleben die Aktionsschaltflächen am unteren Bildschirmrand. Panels, die keinen Platz finden, wandern in ein Panel, das sich von unten aufschiebt und vier Tabs hat: **Party** (Mitglieder und Lebensstand), **Boss Mechanics** (die Sonderregeln des Kampfes), **Dialogue** (Kampfsprüche der Kämpfer) und **Combat Log** (der Verlauf Runde für Runde). Tipp auf einen Tab, um sein Panel zu öffnen. Zum Schließen tippst du daneben oder auf die Schließen-Schaltfläche.
+Auf dem Handy kleben die Aktionsschaltflächen am unteren Bildschirmrand. Panels, die keinen Platz finden, wandern in ein Panel, das sich von unten aufschiebt und bis zu vier Tabs hat: **Party** (Mitglieder und Lebensstand), **Mech** (die Sonderregeln des Kampfes, falls es welche gibt), **Cues** (Kampfsprüche der Kämpfer, falls es welche gibt) und **Log** (der Verlauf Runde für Runde). Tipp auf einen Tab, um sein Panel zu öffnen. Zum Schließen tippst du daneben oder auf die Schließen-Schaltfläche.
 
 <a id="reference-legacy-games"></a>
 
@@ -255,7 +255,7 @@ Ein Tactical-Kampf verteilt die Züge auf eine von zwei Arten:
 - **One at a time, by initiative** (einzeln nach Initiative): Jede Einheit bekommt einen Platz in einer ausgewürfelten Reihenfolge, und nur die Einheit, die am Zug ist, kann handeln. Das Spielfeld zeigt die Reihenfolge.
 - **Your whole party, then the enemies** (erst die ganze Party, dann die Gegner): Jede Einheit der Party kann handeln, dann folgt die Gegnerphase. VN-Spiele nutzen diese Art.
 
-Zum Ändern öffne **Chat Settings**, klapp **Combat Style** auf und wähle eine **Turn order**. Die Option erscheint, solange das **Battle system** auf Tactical steht, außer wenn der Regelsatz des Spiels seine Kämpfe selbst führt. Die Änderung gilt ab dem nächsten Kampf. Ein laufender Kampf behält seine Reihenfolge.
+Zum Ändern öffne **Chat settings**, klapp **Combat style** auf und wähle eine **Turn order**. Die Option erscheint, solange das **Battle system** auf Tactical steht, außer wenn der Regelsatz des Spiels seine Kämpfe selbst führt. Die Änderung gilt ab dem nächsten Kampf. Ein laufender Kampf behält seine Reihenfolge.
 
 <a id="sight-cover-and-height"></a>
 
@@ -267,8 +267,8 @@ Zum Ändern öffne **Chat Settings**, klapp **Combat Style** auf und wähle eine
 
 ## Verwandte Anleitungen
 
-- [Game Mode: Kämpfe mit einem Regelsatz](fighting-on-a-ruleset.md)
-- [Game Mode: Würfel und Fertigkeitsproben](dice-and-skill-checks.md)
-- [Game Mode: Party und NPCs](party-and-npcs.md)
-- [Game Mode: Erste Schritte](getting-started.md)
+- [Game mode: Kämpfe mit einem Regelsatz](fighting-on-a-ruleset.md)
+- [Game mode: Würfel und Fertigkeitsproben](dice-and-skill-checks.md)
+- [Game mode: Party und NPCs](party-and-npcs.md)
+- [Game mode: Erste Schritte](getting-started.md)
 - [Kampfbegegnungen (Roleplay)](../roleplay/combat-encounters.md)

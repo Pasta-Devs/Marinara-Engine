@@ -1,8 +1,8 @@
-# Game Mode: HUD-Widgets
+# Game mode: HUD-Widgets
 
 HUD-Widgets sind kleine Panels am linken und rechten Rand des Spielbildschirms. Sie führen Dinge mit wie eine Lebensanzeige, einen Goldzähler oder das Vertrauen eines Verbündeten. HUD steht für Heads-up-Display. Jedes Spiel hat eigene Widgets, getrennt von den HUD-Trackern in Roleplay (siehe [Roleplay-HUD und Tracker](../roleplay/hud-and-trackers.md)).
 
-Ein Spiel kann insgesamt bis zu 4 Widgets haben, beliebig auf die linke und die rechte Seite verteilt. Widgets kommen nur zum Einsatz, wenn **Custom HUD Widgets** (eigene HUD-Widgets) für das Spiel eingeschaltet ist. Im Einrichtungsassistenten ist die Option standardmäßig an. Der Game Master (GM) entwirft dann beim Aufbau deiner Welt einen Startsatz.
+Ein Spiel kann insgesamt bis zu 4 Widgets haben, beliebig auf die linke und die rechte Seite verteilt. Widgets kommen nur zum Einsatz, wenn **Custom HUD widgets** (eigene HUD-Widgets) für das Spiel eingeschaltet ist. Im Einrichtungsassistenten ist die Option standardmäßig an. Der Game Master (GM) entwirft dann beim Aufbau deiner Welt einen Startsatz.
 
 ## Widget-Typen
 
@@ -10,24 +10,24 @@ Der GM wählt für jedes Widget, das er anlegt, einen Typ. Baust du Widgets von 
 
 | Widget-Typ | Was es anzeigt |
 | --- | --- |
-| **Progress Bar** | Ein waagerechter Balken für einen Wert im Verhältnis zu einem Maximum, etwa Leben oder Ausdauer. |
+| **Progress bar** | Ein waagerechter Balken für einen Wert im Verhältnis zu einem Maximum, etwa Leben oder Ausdauer. |
 | **Gauge** | Eine halbrunde Skala für einen Wert im Verhältnis zu einem Maximum. |
-| **Relationship Meter** | Ein Balken mit Meilenstein-Markierungen und Beschriftung, passend für das Vertrauen eines NPC (Nicht-Spieler-Charakter) oder eine Bindung. |
+| **Relationship meter** | Ein Balken mit Meilenstein-Markierungen und Beschriftung, passend für das Vertrauen eines NPC (Nicht-Spieler-Charakter) oder eine Bindung. |
 | **Counter** | Eine große Zahl, etwa Gold, vergangene Tage oder erledigte Gegner. |
-| **Stat Block** | Ein kleines Raster aus benannten Feldern mit Werten, etwa STR und DEX oder ein Statuswort. |
+| **Stat block** | Ein kleines Raster aus benannten Feldern mit Werten, etwa STR und DEX oder ein Statuswort. |
 | **List** | Eine kurze Aufzählung mit Texteinträgen, etwa aktive Ziele. |
-| **Inventory Grid** | Ein Raster aus Inventarplätzen, optional mit Kategorie-Tabs und Stückzahlen. |
+| **Inventory grid** | Ein Raster aus Inventarplätzen, optional mit Kategorie-Tabs und Stückzahlen. |
 | **Timer** | Eine Countdown-Uhr in Minuten und Sekunden, die live herunterlaufen kann. |
 
 ## Widgets vor dem Spielstart prüfen
 
-Gibt es eigene Widgets, sitzt auf dem Spielbildschirm unter **Spiel starten** eine Schaltfläche **Start-Widgets prüfen**. Ein Klick darauf öffnet vor dem Start das Fenster **Start-Widgets prüfen**. Es listet jedes Start-Widget auf, damit du die Widgets anpassen kannst, bevor das Spiel beginnt.
+Gibt es eigene Widgets, sitzt auf dem Spielbildschirm unter **Spiel starten** eine Schaltfläche **Start-Widgets prüfen**. Ein Klick darauf öffnet vor dem Start das Fenster **Anfängliche Widgets prüfen**. Es listet jedes Start-Widget auf, damit du die Widgets anpassen kannst, bevor das Spiel beginnt.
 
-1. Drück bei einem Widget auf **Edit** (bearbeiten), um seine Startwerte zu ändern oder **Stat Block**-Felder umzubenennen.
+1. Drück bei einem Widget auf **Edit** (bearbeiten), um seine Startwerte zu ändern oder **Stat block**-Felder umzubenennen.
 2. Drück auf **Remove** (entfernen), um ein Widget zu verwerfen, das du nicht willst.
-3. Drück auf **Start Game**, um mit den gezeigten Widgets loszuspielen. Mit **Back** (zurück) schließt du das Fenster, ohne zu starten.
+3. Drück auf **Start game**, um mit den gezeigten Widgets loszuspielen. Mit **Back** (zurück) schließt du das Fenster, ohne zu starten.
 
-Ein ähnliches Fenster, **Prepare Next Session Widgets** (Widgets für die nächste Sitzung vorbereiten), erscheint, wenn du in einem laufenden Spiel eine neue Sitzung beginnst. Es hat **Start Next Session** (nächste Sitzung starten) statt **Start Game** und **Cancel** (Abbrechen) statt **Back**.
+Ein ähnliches Fenster, **Prepare next session widgets** (Widgets für die nächste Sitzung vorbereiten), erscheint, wenn du in einem laufenden Spiel eine neue Sitzung beginnst. Es hat **Start next session** (nächste Sitzung starten) statt **Start game** und **Cancel** (Abbrechen) statt **Back**.
 
 ## Ein Widget im laufenden Spiel bearbeiten
 
@@ -58,25 +58,25 @@ Am Handy erscheinen Widgets als kleine Pillen statt als volle Panels. Tipp auf e
 
 Du kannst Widgets auch selbst entwerfen, statt sie den GM anlegen zu lassen. Den manuellen Editor öffnest du an einer dieser Stellen:
 
-- Im Einrichtungsassistenten: Schalte **Custom HUD Widgets** ein und dann **Build Widget Setup** (Widget-Setup bauen). Der Editor erscheint darunter.
-- In einem bestehenden Spiel: Öffne **Chat Settings** (Chat-Einstellungen) und dann den Bereich **Widgets**.
+- Im Einrichtungsassistenten: Schalte **Custom HUD widgets** ein und dann **Build widget setup** (Widget-Setup bauen). Der Editor erscheint darunter.
+- In einem bestehenden Spiel: Öffne **Chat settings** (Chat-Einstellungen) und dann den Bereich **Widgets**.
 
 1. Wähl im Dropdown-Menü einen Widget-Typ und drück auf **Add** (hinzufügen).
 2. Leg **Icon** (ein kurzes Symbol oder Emoji), **Label**, **Type**, **Side** (**Left HUD** oder **Right HUD**) und **Accent** (die Farbe) fest.
 3. Füll die Felder des jeweiligen Typs aus: Ein Balken nutzt **Value** und **Max**, ein Zähler **Count**, ein Inventarraster **Slots** und **Contents** und ein Timer **Seconds** und **Running**.
-4. Drück in den **Chat Settings** auf **Save Widgets** (Widgets speichern), um deine Änderungen zu übernehmen. **Reset** (zurücksetzen) macht ungespeicherte Bearbeitungen rückgängig.
+4. Drück in den **Chat settings** auf **Save widgets** (Widgets speichern), um deine Änderungen zu übernehmen. **Reset** (zurücksetzen) macht ungespeicherte Bearbeitungen rückgängig.
 
 Der Editor zeigt, wie viele der 4 erlaubten Widgets du schon verwendet hast.
 
 ## Widgets über Import und Export teilen
 
-Ein Widget-Layout lässt sich in eine Datei speichern und in ein anderes Spiel laden. Der Einrichtungsassistent und der Bereich **Widgets** der **Chat Settings** haben beide diese Schaltflächen.
+Ein Widget-Layout lässt sich in eine Datei speichern und in ein anderes Spiel laden. Der Einrichtungsassistent und der Bereich **Widgets** der **Chat settings** haben beide diese Schaltflächen.
 
-1. Drück auf **Export Widgets** (Widgets exportieren), um deine Widgets als JSON-Datei (ein reines Textdatenformat) herunterzuladen.
-2. Drück in einem anderen Spiel auf **Import Widgets** (Widgets importieren) und wähl diese Datei aus.
-3. Drück in den **Chat Settings** auf **Save Widgets**, damit die geladenen Widgets greifen.
+1. Drück auf **Export widgets** (Widgets exportieren), um deine Widgets als JSON-Datei (ein reines Textdatenformat) herunterzuladen.
+2. Drück in einem anderen Spiel auf **Import widgets** (Widgets importieren) und wähl diese Datei aus.
+3. Drück in den **Chat settings** auf **Save widgets**, damit die geladenen Widgets greifen.
 
 ## Verwandte Anleitungen
 
-- [Game Mode: Erste Schritte](getting-started.md)
+- [Game mode: Erste Schritte](getting-started.md)
 - [Roleplay-HUD und Tracker](../roleplay/hud-and-trackers.md)

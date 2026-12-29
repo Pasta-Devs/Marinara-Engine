@@ -1,18 +1,18 @@
 # Testes de conjuntos de regras
 
-Use esta página para definir como o seu conjunto de regras rola um teste ou uma salvaguarda: os cinco tipos de resolução, faixas de resultado, testes que rolam do próprio jeito e gastos ou amuletos que mudam uma rolagem. Ela é para autores de conjuntos de regras. Antes de começar, leia [Escrever conjuntos de regras de Game Mode](writing-rulesets.md).
+Use esta página para definir como o seu conjunto de regras rola um teste ou uma salvaguarda: os cinco tipos de resolução, faixas de resultado, testes que rolam do próprio jeito e gastos ou amuletos que mudam uma rolagem. Ela é para autores de conjuntos de regras. Antes de começar, leia [Escrever conjuntos de regras de Game mode](writing-rulesets.md).
 
 <a id="resolution-kinds"></a>
 
 ## Tipos de resolução
 
-`resolution.kind` escolhe como rolar um teste. Todos os tipos leem a mesma ficha e compartilham três chaves; as partes do arquivo depois de `resolution` não mudam ao alternar:
+`resolution.kind` escolhe como rolar um teste. Todos os tipos leem a mesma ficha e compartilham as três chaves que leem os números dela; as partes do arquivo depois de `resolution` não mudam ao alternar:
 
 - `abilityModifier`: como uma pontuação da ficha vira um número. `identity` usa a própria pontuação; `floorHalfMinusTen` é a regra de 5e; `stepTable` permite definir seus limiares como `[[score, number], ...]`.
 - `proficiencyTiers`: níveis de treinamento de uma perícia ou salvaguarda. O primeiro vale para uma perícia não listada. Um nível adiciona `flat`, ou `multiplier` vezes um bônus de proficiência, ou ambos. Se o sistema tem esse bônus, indique a origem com `"proficiency": { "bonus": { "derived": "proficiency_bonus" } }`.
 - `proficiency`: opcional, necessário apenas para um nível que multiplica.
 
-O significado do número depende do tipo: `dice-sum` o soma à rolagem; `dice-pool` e `dice-highest` rolam essa quantidade de dados. `symbol-pool` mantém atributo e treinamento separados para montar e aprimorar dados narrativos.
+O significado do número depende do tipo: `dice-sum` o soma à rolagem; `dice-pool` e `dice-highest` rolam essa quantidade de dados; `roll-against` rola contra ele. `symbol-pool` mantém atributo e treinamento separados para montar e aprimorar dados narrativos.
 
 ### `dice-sum`: somar os dados
 
@@ -182,11 +182,11 @@ Um conjunto empacotado que usa reservas exige Capability API 1.24; um `min` em `
 [skill_check: skill="Ward" dc="2" reroll="careful"]
 ```
 
-- `dc` é a quantidade de **sucessos** necessária, não o alvo por dado. Vai de 1 ao máximo que uma rolagem poderia contar: máximo da reserva, dobrado se os dados explodem e dobrado novamente se as faces contam duas vezes.
+- `dc` é a quantidade de **sucessos** necessária, não o alvo por dado. Vai de 1 ao máximo que uma rolagem poderia contar: máximo da reserva, dobrado se os dados explodem e dobrado novamente se as faces contam duas vezes (com `pairs`, metade desses dados vezes o `successes` dele).
 - `threshold=` ajusta o alvo por dado e só é oferecido quando `target.min` é menor que `target.max`.
 - `bonus=` adiciona ou retira dados e só é oferecido se `situationalDice` estiver declarado.
-- `with=` rola uma perícia ou salvaguarda com outro atributo. Funciona nos dois tipos; 5e obtém "Strength (Intimidation)" pelo mesmo atributo. Num teste de atributo, ele adiciona um segundo atributo, quando `pool.abilityPlusAbility` está ativado.
-- `difficulty=` nomeia um patamar da escala no lugar de `dc=`, nos dois tipos: seus sucessos (ou sua dificuldade numa soma) e, numa reserva, seu alvo. Um `dc=` escrito ao lado ainda prevalece para o número, e `threshold=` para o alvo. Um nome ao qual nenhum patamar responde, ou que dois patamares compartilham, é ignorado.
+- `with=` rola uma perícia ou salvaguarda com outro atributo. Funciona em todos os tipos; 5e obtém "Strength (Intimidation)" pelo mesmo atributo. Num teste de atributo, ele adiciona um segundo atributo, quando `pool.abilityPlusAbility` está ativado.
+- `difficulty=` nomeia um patamar da escala no lugar de `dc=`, em todos os tipos: numa reserva, seus sucessos e seu alvo; nos outros, sua dificuldade. Um `dc=` escrito ao lado ainda prevalece para o número, e `threshold=` para o alvo. Um nome ao qual nenhum patamar responde, ou que dois patamares compartilham, é ignorado.
 - `explode=` e `double=` movem as faces dessas regras neste teste e só são oferecidos quando a regra tem um `min`.
 - `reroll=` nomeia uma das suas entradas `reroll` para este teste e só é oferecido quando você declarou alguma. Um nome ao qual nenhuma delas responde é ignorado.
 
@@ -399,6 +399,8 @@ Alguns sistemas permitem pagar por uma rolagem prestes a acontecer: um ponto de 
 
 **O gasto vai no próprio teste.** O GM escreve `[skill_check: skill="Nerve" dc="2" spend="resolve:1"]`, não um comando `[sheet:]` separado: os dados são rolados antes de aplicar comandos de ficha e não restaria nada para mudar. Uma única resolução rola os dados e paga pelo que os modificou.
 
+<a id="a-charm-that-changes-a-roll"></a>
+
 ## Um amuleto que muda uma rolagem
 
 `resolution.spend` é uma regra do sistema. Uma entrada que o personagem ESCOLHEU também pode mudar um teste, com `mechanics.check` na entrada de catálogo:
@@ -416,7 +418,7 @@ Alguns sistemas permitem pagar por uma rolagem prestes a acontecer: um ponto de 
 - `dice` adiciona dados antes da rolagem; `successes` adiciona sucessos depois da contagem; `threshold` fixa o alvo por dado para aquela rolagem, dentro da faixa permitida por `target`.
 - `explode` e `double` movem as faces dessas regras para aquela rolagem, e só quando sua regra tem um `min` e dentro dele: `"check": { "explode": 8 }` é uma entrada que faz os oitos rolarem de novo. Eles prevalecem sobre o que o GM escreveu na tag, como `threshold`. Capability API 1.37.
 - É necessário pelo menos um destes; caso contrário, a entrada não faz nada e é recusada.
-- Só `dice-pool` pode aplicar isso; um conjunto `dice-sum` com `mechanics.check` é recusado na importação.
+- Só `dice-pool` pode aplicar isso; um conjunto de qualquer outro tipo com `mechanics.check` é recusado na importação.
 
 **O custo é o `cost` da entrada**, pago pelo mesmo mecanismo de qualquer outro uso: a reserva e um uso de cada contador que essa entrada escreveu. `perCostStep` indica que a entrada ESCALA. Uma entrada que o declara é comprada uma vez para cada pagamento do preço. Uma entrada sem ele é comprada só uma vez, independentemente do valor oferecido.
 

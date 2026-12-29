@@ -17,15 +17,15 @@ Amène tes données SillyTavern dans Marinara Engine. Importe un fichier à la f
 ## Imports rapides d'un seul fichier
 
 1. Ouvre **Settings → Data** (Paramètres → Données).
-2. Dans **SillyTavern Import**, clique sur le bouton qui correspond à ton type de fichier.
-3. Choisis le fichier. **Importer un personnage**, **Importer un preset** et **Importer un lorebook** ouvrent la même fenêtre que le bouton **Importer** de leur propre panneau, avec les mêmes choix et le même compte rendu de ce qui a été repris ou non.
+2. Dans **SillyTavern import**, clique sur le bouton qui correspond à ton type de fichier.
+3. Choisis le fichier. **Importer un personnage**, **Importer un preset** et **Importer un lorebook** ouvrent la même fenêtre que **Importer / Exporter → Importer** dans leur propre panneau, avec les mêmes choix et le même compte rendu de ce qui a été repris ou non.
 
 | Bouton | Fichier |
 | ------------------------------- | -------------------------------------------------------------------------------------- |
-| **Import Character (JSON/PNG)** (importer un personnage) | Un personnage en `.json` ou `.png`. |
-| **Import Chat (JSONL)** (importer un chat) | Un journal de chat en `.jsonl` (un enregistrement JSON par ligne, le format dans lequel SillyTavern enregistre les chats). |
-| **Import Preset (JSON)** (importer un preset) | Un preset en `.json`. |
-| **Import Lorebook (JSON)** (importer un lorebook) | Un fichier World Info en `.json`. |
+| **Import character (JSON/PNG)** (importer un personnage) | Un personnage en `.json` ou `.png`. |
+| **Import chat (JSONL)** (importer un chat) | Un journal de chat en `.jsonl` (un enregistrement JSON par ligne, le format dans lequel SillyTavern enregistre les chats). |
+| **Import preset (JSON)** (importer un preset) | Un preset en `.json`. |
+| **Import lorebook (JSON)** (importer un lorebook) | Un fichier World Info en `.json`. |
 
 Si une fiche de personnage contient un lorebook, la fenêtre Importer un personnage te demande quoi en faire : **Importer le lorebook** le conserve comme lorebook réutilisable, et **Ignorer le lorebook** importe uniquement le personnage.
 
@@ -37,17 +37,17 @@ Tu peux aussi importer un fichier de chat depuis la liste des chats : dans **Cha
 
 ## Importer un dossier SillyTavern
 
-Avant de commencer : l'assistant lit les fichiers sur l'ordinateur du serveur. Si SillyTavern est sur un autre ordinateur, copie d'abord son dossier (celui où tu as installé SillyTavern) sur l'ordinateur de Marinara. Sur l'ordinateur de Marinara, l'assistant fonctionne tout de suite. Depuis un autre appareil, définis le secret d'administration et saisis-le dans **Paramètres → Avancé → Mises à jour → Accès administrateur**. Voir [Sauvegarder et restaurer Marinara](backup-and-restore.md) et la section "Privileged APIs (ADMIN_SECRET)" de la [référence de configuration du serveur](../CONFIGURATION.md).
+Avant de commencer : quand l'application mobile fait tourner Marinara sur le téléphone lui-même, il n'y a pas d'import de dossier. Importe alors les fichiers un par un. L'assistant lit les fichiers sur l'ordinateur du serveur. Si SillyTavern est sur un autre ordinateur, copie d'abord son dossier (celui où tu as installé SillyTavern) sur l'ordinateur de Marinara. Sur l'ordinateur de Marinara, l'assistant fonctionne tout de suite. Depuis un autre appareil, définis le secret d'administration et saisis-le dans **Paramètres → Avancé → Serveur et mises à jour → Accès administrateur**. Voir [Sauvegarder et restaurer Marinara](backup-and-restore.md) et la section "Privileged APIs (ADMIN_SECRET)" de la [référence de configuration du serveur](../CONFIGURATION.md).
 
-1. Ouvre **Settings → Data → SillyTavern Import**.
-2. Clique sur **Import from SillyTavern Folder**.
+1. Ouvre **Settings → Data → SillyTavern import**.
+2. Clique sur **Import from SillyTavern folder**.
 3. Choisis ton dossier SillyTavern. Choisis le dossier principal, d'habitude celui qui contient un dossier `data/` ou `public/`. Utilise l'une de ces méthodes :
    - Clique sur **Browse** et choisis le dossier.
-   - S'il n'y a pas de sélecteur de dossier (un serveur distant), un navigateur de dossiers intégré s'ouvre. Il liste seulement les dossiers dans le dossier personnel de l'utilisateur qui exécute le serveur. Clique sur **Select This Folder**.
+   - S'il n'y a pas de sélecteur de dossier (un serveur distant), un navigateur de dossiers intégré s'ouvre. Il liste seulement les dossiers dans le dossier personnel de l'utilisateur qui exécute le serveur. Clique sur **Select this folder**.
    - Saisis le chemin dans **Chemin du dossier SillyTavern**, par exemple `/home/you/SillyTavern`. Un chemin saisi fonctionne s'il se trouve dans le dossier personnel de l'utilisateur qui exécute le serveur. Si le réglage `IMPORT_ALLOWED_ROOTS` du serveur est défini, il doit plutôt se trouver dans l'un des dossiers indiqués.
 4. Clique sur **Analyser le dossier**. Marinara affiche combien d'éléments il a trouvés dans chaque catégorie.
 5. Dans **Choose exactly what to import**, coche les éléments que tu veux. Chaque catégorie a des boutons **All** et **None**, et un bouton **Show** ou **Hide** pour les éléments individuels.
-6. Clique sur **Import Selected**. Une barre de progression montre l'élément en cours et un compteur par catégorie.
+6. Clique sur **Import selected**. Une barre de progression montre l'élément en cours et un compteur par catégorie.
 7. Quand tout a été importé, la fenêtre se ferme et un message **Import terminé !** affiche le nombre pour chaque catégorie. Si quelque chose a échoué, a été ignoré ou est à vérifier, la fenêtre reste ouverte : lis les résultats et clique sur **Terminé**. Sous les nombres, une courte liste indique combien de chats ont gardé leurs notes de l'auteur et leur persona, quels noms d'utilisateur SillyTavern n'avaient pas de persona ici, comment les presets placent World Info et quels réglages de preset ont été laissés de côté.
 
 **Ignorer les éléments déjà présents** (activé par défaut) laisse de côté les personnages, chats et personas que tu as déjà, qu'ils viennent d'un précédent import de dossier ou d'imports fichier par fichier. Un persona SillyTavern qui porte le même nom qu'un des tiens n'est pas copié : ses chats sont liés au tien. Un chat importé comme fichier individuel par une ancienne version n'est pas reconnu et est importé une nouvelle fois.

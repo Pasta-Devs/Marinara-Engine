@@ -10,7 +10,7 @@ La pestaña **Accounts** (Cuentas) del panel enumera tus cuentas. Cada cuenta mu
 
 Haz clic en la fila de una cuenta para plegar sus modelos, y haz clic de nuevo para mostrarlos. Marinara recuerda qué cuentas plegaste.
 
-En la parte superior de la pestaña **Accounts**, **Add** (Añadir) abre **Add account** (Añadir cuenta) e **Import / Export** (Importar / Exportar) abre **Import / Export Connections** (Importar / Exportar conexiones) (consulta [Exportar e importar](#export-and-import)). El cuadro de búsqueda, **Search N models** (Buscar en N modelos), filtra la lista a medida que escribes. **Sort accounts** (Ordenar cuentas), a su lado, ordena las cuentas: **Manual order** (Orden manual; arrastra para reordenar), **A-Z**, **Z-A**, **Newest** (Más recientes) u **Oldest** (Más antiguos). **New Folder** (Nueva carpeta) añade una carpeta (consulta [Carpetas](#folders)).
+En la parte superior de la pestaña **Accounts**, **Add** (Añadir) abre **Add account** (Añadir cuenta) e **Import / Export** (Importar / Exportar) abre **Import / Export connections** (Importar / Exportar conexiones) (consulta [Exportar e importar](#export-and-import)). El cuadro de búsqueda, **Search N models** (Buscar en N modelos), filtra la lista a medida que escribes. **Sort accounts** (Ordenar cuentas), a su lado, ordena las cuentas: **Manual order** (Orden manual; arrastra para reordenar), **A-Z**, **Z-A**, **Newest** (Más recientes) u **Oldest** (Más antiguos). **New folder** (Nueva carpeta) añade una carpeta (consulta [Carpetas](#folders)).
 
 **More actions** (Más acciones; tres puntos), junto al cuadro de búsqueda, tiene estos elementos:
 
@@ -52,7 +52,7 @@ Cada cuenta muestra el icono de su servicio. Los iconos vienen con Marinara y nu
 
 ## Modelos con estrella
 
-Una estrella marca los modelos que quieres encontrar rápido. Los modelos con estrella aparecen en **Starred** (Con estrella), cerca de la parte superior de cada selector de modelos: las ventanas **Model for** (Modelo para) de la pestaña **Jobs** (Tareas), **Model for this chat** (Modelo para este chat) y los campos de modelo de **Chat Settings** (Ajustes del chat) y del editor de agentes.
+Una estrella marca los modelos que quieres encontrar rápido. Los modelos con estrella aparecen en **Starred** (Con estrella), cerca de la parte superior de cada selector de modelos: las ventanas **Model for** (Modelo para) de la pestaña **Jobs** (Tareas), **Model for this chat** (Modelo para este chat) y los campos de modelo de **Chat settings** (Ajustes del chat) y del editor de agentes.
 
 Para marcar un modelo con estrella, haz clic en su estrella en la lista **Add model** de la cuenta, o elige **Star** (Marcar con estrella) en el menú **⋯** del modelo. Darle una tarea a un modelo también lo guarda.
 
@@ -109,7 +109,7 @@ Una carpeta puede tener un icono y un color. Para cambiar el nombre de una carpe
 Shuffle permite que un chat elija un modelo distinto cada vez que escribe una respuesta. Úsalo para repartir las solicitudes entre varios servicios o modelos.
 
 1. Haz clic en **⋯** en cada modelo que quieras en el grupo y elige **Add to Shuffle**.
-2. En un chat, abre **Model for this chat** desde la entrada del chat, o **Chat Settings → Connection → Model** (Ajustes del chat → Conexión → Modelo), y elige **Shuffle** (Aleatorio).
+2. En un chat, abre **Model for this chat** desde la entrada del chat, o **Chat settings → Connection → Model** (Ajustes del chat → Conexión → Modelo), y elige **Shuffle** (Aleatorio).
 
 Entonces cada respuesta elige un modelo al azar de tu grupo de Shuffle.
 
@@ -119,13 +119,13 @@ Entonces cada respuesta elige un modelo al azar de tu grupo de Shuffle.
 
 Todos los modelos del grupo tienen la misma probabilidad, salvo que les asignes pesos. Usa los pesos cuando un modelo deba escribir la mayoría de las respuestas y los demás deban aportar variedad.
 
-1. Abre **Settings → Advanced → Features** (Configuración → Avanzado → Funciones) y activa **Weighted Shuffle** (Aleatorio ponderado).
+1. Abre **Settings → Advanced → Features** (Configuración → Avanzado → Funciones) y activa **Weighted shuffle** (Aleatorio ponderado).
 2. En un chat, abre **Model for this chat** y elige **Shuffle**.
 3. Escribe un peso en el campo junto a cada modelo del grupo y luego pulsa <kbd>Enter</kbd> o haz clic fuera del campo.
 
 La probabilidad de un modelo es su peso dividido entre el total de todos los pesos. Con pesos 1, 4 y 2, los tres modelos escriben en promedio 1, 4 y 2 de cada 7 respuestas. El porcentaje junto a cada campo muestra esa proporción. Un modelo pendiente de revisión, o cuya cuenta está desactivada o necesita una clave, muestra **Skipped** en lugar de un porcentaje, porque Shuffle no lo elige. Pasa el puntero sobre **Skipped** para ver el motivo.
 
-Un modelo nuevo empieza con 1. Un peso puede ser cualquier número de 0,001 a 1.000. Un número fuera de ese rango se ajusta al límite más cercano, así que 0 pasa a ser 0,001. Una proporción por debajo del 0,1% se muestra como `<0.1%`. Para sacar un modelo del grupo, desmárcalo. Cuando desactivas **Weighted Shuffle**, los pesos se conservan pero no se usan, y todos los modelos vuelven a tener la misma probabilidad.
+Un modelo nuevo empieza con 1. Un peso puede ser cualquier número de 0,001 a 1.000. Un número fuera de ese rango se ajusta al límite más cercano, así que 0 pasa a ser 0,001. Una proporción por debajo del 0,1% se muestra como `<0.1%`. Para sacar un modelo del grupo, desmárcalo. Cuando desactivas **Weighted shuffle**, los pesos se conservan pero no se usan, y todos los modelos vuelven a tener la misma probabilidad.
 
 Si el modelo que eligió una respuesta falla y **Main** tiene un modelo **If it fails** (Si falla), ese modelo escribe la respuesta en su lugar. Un aviso nombra el modelo que falló y un motivo breve, como "key rejected", "rate limited" o "not found", con el código de error cuando el servicio lo envió. La respuesta conserva una pequeña etiqueta **Fallback** (Respaldo). Tócala, o pasa el puntero sobre ella, para volver a ver esa misma línea.
 
@@ -149,4 +149,4 @@ Un solo modelo se descarga como un archivo `.connection.json`. Varios se descarg
 ## Guías relacionadas
 
 - [Conectarse a un proveedor de IA](connecting-to-a-provider.md)
-- [Resumen de Chat Settings](../chats/chat-settings.md)
+- [Resumen de Chat settings](../chats/chat-settings.md)

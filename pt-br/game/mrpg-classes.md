@@ -1,4 +1,4 @@
-# Game Mode: classes MRPG
+# Game mode: classes MRPG
 
 Toda partida nova usa classes **MRPG** (Marinara RPG), inclusive as partidas criadas a partir de uma Experience. Cada integrante da equipe tem uma classe, ganha níveis nas lutas que a equipe vence e abre novas classes conforme progride. Esta página é o guia do jogador para essas classes: como escolher uma classe, o que os status significam, como os níveis e as promoções funcionam e como é a ficha do personagem.
 
@@ -59,7 +59,7 @@ A aba **Classes** da ficha do personagem descreve cada classe e lista as habilid
 
 ## Escolher as árvores de um personagem
 
-**Árvore principal.** Escolha-a antes da partida, na seção **Game Mode** da seção **Game stats** (status de jogo) do card de um personagem ou de uma persona da biblioteca (veja [Escolhas de MRPG em um card](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Se você deixar a opção em **Auto**, Marinara escolhe a árvore a partir da descrição do personagem e, dentro da partida, também da classe e das habilidades dele. Um personagem cujo card não menciona nenhuma árvore começa como Blade. Até o personagem ganhar a primeira experiência, você também pode mudar a árvore dentro da partida, na aba **Classes** da ficha, em **Main tree** (árvore principal).
+**Árvore principal.** Escolha-a antes da partida, no bloco **MRPG** da seção **Game stats** (status de jogo) do card de um personagem ou de uma persona da biblioteca (veja [Escolhas de MRPG em um card](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Se você deixar a opção em **Auto**, Marinara escolhe a árvore a partir da descrição do personagem e, dentro da partida, também da classe e das habilidades dele. Um personagem cujo card não menciona nenhuma árvore começa como Blade. Até o personagem ganhar a primeira experiência, você também pode mudar a árvore dentro da partida, na aba **Classes** da ficha, em **Main tree** (árvore principal).
 
 **Status fortes e fracos.** A mesma seção do card permite escolher até dois status nos quais o personagem é **Strong in** (forte em) e um no qual ele é **Weak in** (fraco em). Cada partida rola de novo as taxas de crescimento ocultas de cada personagem, e essas escolhas fazem a rolagem favorecer ou desfavorecer esses status. Elas não definem os valores dos status.
 
@@ -95,7 +95,7 @@ Os mesmos status são usados nos testes de perícia fora da batalha. Veja [Teste
 
 **Experiência.** Quando a equipe vence uma luta, ela ganha experiência por cada inimigo que derrotou, inclusive os que se renderam ou fugiram. Metade é dividida igualmente entre todos que lutaram, e metade conforme a contribuição de cada um: dano, cura e suporte. Inimigos abaixo do nível de um personagem concedem menos experiência, e os que estão acima concedem mais. Um personagem abaixo do nível médio da equipe ganha 50% a mais. Você não ganha experiência numa luta que perder ou da qual fugir, nem numa [batalha Narrated](combat.md#narrated-battles).
 
-**Nível do personagem.** Um personagem ganha um nível a cada 100 pontos de experiência, até o 30. O painel final da tela de batalha, **What the party gained** (o que a equipe ganhou), mostra a experiência, cada nível ganho e os status que aumentaram.
+**Nível do personagem.** Um personagem ganha um nível a cada 100 pontos de experiência, até o 30. O painel final da tela de batalha mostra a experiência, cada nível ganho e os status que aumentaram.
 
 **Nível de classe.** A classe ativa recebe a mesma experiência para o próprio nível de classe. Uma classe treinada abaixo da metade do nível do personagem recebe o dobro, para que uma classe adotada mais tarde alcance as outras. Os status de um personagem vêm da classe ativa no nível de classe dela: cada nível de classe rola um aumento para cada status, de acordo com o crescimento da classe e as aptidões ocultas do personagem, e pelo menos dois status aumentam a cada vez.
 
@@ -117,9 +117,9 @@ Um personagem usa apenas as habilidades da classe ativa, mais até quatro habili
 
 ## A ficha do personagem
 
-Abra a ficha de um integrante da equipe em **Character Profiles** (perfis dos personagens). Ela tem quatro abas:
+Abra a ficha de um integrante da equipe em **Character profiles** (perfis dos personagens). Ela tem quatro abas:
 
-- **Status**: nível, experiência, classe ativa, status incluindo os bônus do equipamento e HP, MP e Stamina no início de uma luta. **Row** (fileira) define se o personagem fica na fileira da frente ou de trás nas batalhas Turn-Based; cada classe tem um padrão.
+- **Status**: nível, experiência, classe ativa, status incluindo os bônus do equipamento e HP, MP e Stamina no início de uma luta. **Row** (fileira) define se o personagem fica na fileira da frente ou de trás nas batalhas Turn-based; cada classe tem um padrão.
 - **Classes**: as duas árvores e todas as classes delas, com o que está aberto, os requisitos de cada classe e as promoções.
 - **Skills**: as habilidades da classe ativa e aquelas levadas de outras classes, com os respectivos custos.
 - **Gear** (equipamento): um espaço de **Weapon** (arma), um de **Armour** (armadura) e dois de **Accessory** (acessório), preenchidos com o que a equipe carrega e a classe pode usar. Cada peça mostra os status antes de você equipá-la. Com o espaço de arma ou armadura vazio, o personagem luta com a peça padrão da classe para o nível dele.
@@ -142,7 +142,7 @@ Os testes fora da batalha usam os status MRPG do personagem, aqueles concedidos 
 
 **Quem entra numa partida em andamento.** Um companheiro que entra depois do início da partida começa no nível que o Game Master determinar. A maioria começa em um nível baixo, e um combatente experiente pode começar perto do nível da equipe. O Game Master também pode dar a um recém-chegado talentoso um crescimento mais rápido em alguns status para que alcance os outros, ou dar status melhores desde o início a alguém que já tenha competência. Se o Game Master não definir um nível, o recém-chegado começa no nível 1.
 
-**Convidados numa partida compartilhada.** As partidas compartilhadas ficam desativadas, a menos que o dono do servidor ative o multijogador. Veja [Multijogador](../settings/multiplayer.md). Cada convidado monta o próprio personagem ao entrar na sala: nome, descrição, um **conceito do personagem** para o Game Master e as mesmas escolhas de **Game Mode** de um card (árvore inicial, status fortes e status fraco). Ao escolher uma das suas personas, esses campos são preenchidos a partir dela. Use o conceito para dizer ao Game Master quem é o seu personagem e como gostaria que ele entrasse na história. O Game Master encaixa o personagem na história e escolhe a árvore irmã dele.
+**Convidados numa partida compartilhada.** As partidas compartilhadas ficam desativadas, a menos que o dono do servidor ative o multijogador. Veja [Multijogador](../settings/multiplayer.md). Cada convidado monta o próprio personagem ao entrar na sala: nome, descrição, um **conceito do personagem** para o Game Master e as mesmas escolhas de **Game mode** de um card (árvore inicial, status fortes e status fraco). Ao escolher uma das suas personas, esses campos são preenchidos a partir dela. Use o conceito para dizer ao Game Master quem é o seu personagem e como gostaria que ele entrasse na história. O Game Master encaixa o personagem na história e escolhe a árvore irmã dele.
 
 - **Uma partida nova.** Todos, o anfitrião e os convidados, começam no nível 1.
 - **Uma partida em andamento.** O Game Master também define o nível inicial, o crescimento e os status do convidado, como faria com qualquer recém-chegado.
@@ -176,7 +176,7 @@ A atualização não é oferecida durante uma luta. Termine a luta primeiro. Uma
 
 ## Guias relacionados
 
-- [Game Mode: combate](combat.md)
-- [Game Mode: equipe e NPCs](party-and-npcs.md)
-- [Game Mode: dados e testes de perícia](dice-and-skill-checks.md)
+- [Game mode: combate](combat.md)
+- [Game mode: equipe e NPCs](party-and-npcs.md)
+- [Game mode: dados e testes de perícia](dice-and-skill-checks.md)
 - [Cores do personagem e Status de Roleplay](../characters/colors-and-stats.md)

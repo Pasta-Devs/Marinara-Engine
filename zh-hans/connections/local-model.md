@@ -2,7 +2,7 @@
 
 **Built-in model**(内置模型) 是一个由 Marinara 下载、在你自己的电脑上运行的小型 AI 模型。它不需要 API 密钥，也不需要在线账号，任何数据都不会离开你的电脑。
 
-它很小，所以适合后台辅助工作：追踪器智能体（负责记录故事细节的辅助功能）、Game Mode(游戏模式) 场景效果、世界书嵌入和判定检查。它太弱，做不好角色扮演，也做不好 Professor Mari 的编辑。这些工作请改用更强的账号。见[连接 AI 服务商](connecting-to-a-provider.md)。
+它很小，所以适合后台辅助工作：追踪器智能体（负责记录故事细节的辅助功能）、Game mode(游戏模式) 场景效果、世界书嵌入和判定检查。它太弱，做不好角色扮演，也做不好 Professor Mari 的编辑。这些工作请改用更强的账号。见[连接 AI 服务商](connecting-to-a-provider.md)。
 
 在 **Connections**(连接) 面板的 **Built-in**(内置) 选项卡中，可以在 **On this device**(本设备上) 下方找到它，那里还列有 Marinara 能在此设备上运行的其他模型：**Built-in decision model**(内置决策模型)、**Built-in model (embeddings)**(内置模型（嵌入）)、内置语音和听写模型。如果那里没有 **Built-in model**，说明你装的是“Lite”版，这是去掉了本地运行时的精简构建。
 
@@ -66,19 +66,19 @@ Apple Silicon 上改为显示两个 MLX 预设：
 
 | 控件 | 作用 |
 | --- | --- |
-| **Use for tracker agents (roleplay)**(用于追踪器智能体，角色扮演) | 让模型为追踪器智能体保持运行。默认关闭。 |
-| **Use for game scene analysis**(用于游戏场景分析) | 让它为 Game Mode 的场景效果保持运行，比如背景、音乐和天气。默认开启。 |
+| **Use for tracker agents (roleplay)**(用于追踪器智能体，角色扮演) | 为追踪器智能体运行模型。默认关闭。 |
+| **Use for game scene analysis**(用于游戏场景分析) | 为 Game mode 的场景效果运行它，比如背景、音乐和天气。默认开启。 |
 | **Use the built-in model for all tracker agents**(所有追踪器智能体都使用内置模型) | 把所有内置追踪器智能体都指向这个模型。它不会把智能体开启。 |
 
-两个开关都关时，模型不会自己启动。开启其中一个，或者有聊天或工作用到它时，它才会启动。启用智能体的方法见[记忆功能与聊天摘要](../agents/memory.md)。
+两个开关都关时，模型不会自己启动。开启其中一个，或者有聊天或工作用到它时，它才会启动。如果 15 分钟没有任何功能用到它，Marinara 会把它卸载，直到再次需要时才加载。这个时间可以用页面上的 **When unused**(闲置时) 更改。启用智能体的方法见[记忆功能与聊天摘要](../agents/memory.md)。
 
-在 Game Mode 的设置里，**Scene effects model**(场景效果模型) 可以使用内置模型。见 [Game Mode：入门](../game/getting-started.md)。
+在 Game mode 的设置里，**Scene effects model**(场景效果模型) 可以使用内置模型。见 [Game mode：入门](../game/getting-started.md)。
 
 ### 世界书嵌入
 
 嵌入是一组数字，让世界书或记忆功能能按意思搜索。使用独立的 **Built-in model (embeddings)** 来生成嵌入。见[使用内置嵌入模型](#use-the-built-in-embedding-model)。
 
-内置模型本身也能生成嵌入。在世界书的 **Semantic search (embeddings)**(语义搜索（嵌入）) 面板中，将来源选为 **Built-in model**。在运行时设置中把 **Pooling type**(池化类型) 设为 **Mean**(均值)，并先开启 **Use for tracker agents (roleplay)** 或 **Use for game scene analysis**，否则请求会失败。这条路径需要 GGUF 运行时，所以在 Apple Silicon 的 MLX 上不可用。见[世界书的语义搜索](../lorebooks/semantic-search.md)。
+内置模型本身也能生成嵌入。在世界书的 **Semantic search (embeddings)**(语义搜索（嵌入）) 面板中，将来源选为 **Built-in model**。在运行时设置中把 **Embedding endpoint**(嵌入端点) 设为 **Mean**(均值)，并先开启 **Use for tracker agents (roleplay)** 或 **Use for game scene analysis**，否则请求会失败。这条路径需要 GGUF 运行时，所以在 Apple Silicon 的 MLX 上不可用。见[世界书的语义搜索](../lorebooks/semantic-search.md)。
 
 ### Decision 模型
 
@@ -88,9 +88,9 @@ Apple Silicon 上改为显示两个 MLX 预设：
 
 要用内置模型聊天：
 
-1. 打开一个聊天，点击聊天输入框里的模型按钮（链接图标）。
-2. 在 **Model for this chat**(此聊天的模型) 里选 **Built-in model (on this device)**。它在列表最下面，模型下载完成后才会出现。
-3. 发一条消息。会弹出一条警告，说明这个模型很小，回复可能又慢又短、质量偏低。
+1. 打开一个 Conversation 或 Roleplay 聊天，点击聊天输入框里的模型按钮（链接图标）。
+2. 在 **Model for this chat**(此聊天的模型) 里选 **Built-in model**。它在列表最下面。如果模型还没有下载，选中它会打开设置界面。
+3. 发一条消息。这个模型很小，回复可能又慢又短、质量偏低。
 
 <a id="use-the-built-in-embedding-model"></a>
 
@@ -178,14 +178,14 @@ Nemotron-3.5-Embed-1B 还能读取图片。将它用作 **Embeddings** 模型时
 | --- | --- | --- |
 | **Native tool calls**(原生工具调用) | On | 允许模型使用工具。Professor Mari 和自定义智能体需要开启它。 |
 | **At once**(并发请求数) | Auto | 模型同时处理多少个请求。每个请求都会在内存中保留自己的上下文副本。内存足够容纳两份时，**Auto**(自动) 选择 2，否则选择 1，并显示选择结果，例如 **Auto (2 now)**(自动（当前为 2）)。也可以选择 1、2、3、4、6 或 8。 |
-| **Pooling type**(池化类型) | None | 模型怎样把文本转成数字，供世界书搜索使用。做世界书嵌入时选 **Mean**。 |
+| **Embedding endpoint** | None | 模型怎样把文本转成数字，供世界书搜索使用。做世界书嵌入时选 **Mean**。 |
 | **Physical batch size** | 512 | 每批世界书嵌入处理的文本量。128 到 32768。长条目失败时调大。Gemma 通常用 1024 就行。 |
 
 有些设置因系统而异：
 
 - 在 Windows 和 Linux(x64) 上，**Runtime target** 提供 Auto detect、NVIDIA GPU、AMD GPU、Intel GPU、Vulkan GPU、CPU only 和 System llama-server。其他系统的选项更少。
-- 在 Apple Silicon 上，MLX 会自动帮你选加速器。**Runtime target**、**GPU offload**、**KV cache type**、**Native tool calls**、**Pooling type** 和 **Physical batch size** 都不显示。
-- **Max response tokens** 不限制 Game Mode 的场景分析，后者有自己的上限。
+- 在 Apple Silicon 上，MLX 会自动帮你选加速器。**Runtime target** 和 **GPU offload** 只显示一条说明，**KV cache type**、**Native tool calls**、**Embedding endpoint** 和 **Physical batch size** 都不显示。
+- **Max response tokens** 不限制 Game mode 的场景分析，后者有自己的上限。
 - **Expert** 里的 **Diagnostics**(诊断信息) 会显示运行时构建版本、检测到的显卡和上一次的启动命令。
 
 <a id="allow-runtime-installs"></a>
@@ -194,14 +194,14 @@ Nemotron-3.5-Embed-1B 还能读取图片。将它用作 **Embeddings** 模型时
 
 安装或重装运行时属于受保护操作。Windows 一键安装版会自动为你放行。在 macOS、Linux 和 Docker 上，做下面其中一项，然后重试：
 
-- 在 **Settings → Advanced → Admin Access**(设置 → 高级 → 管理员访问) 里输入管理员密钥。管理员密钥是用于高风险操作的第二个密码。可以在服务器所在电脑的 **Admin Access** 里生成它，也可以在服务器的 `.env` 文件里把它设为 `ADMIN_SECRET`。见 [Admin Access](../REMOTE_ACCESS.md#admin-access-and-privileged-actions)。
+- 在 **Settings → Advanced → Server & updates → Admin access**(设置 → 高级 → 服务器与更新 → 管理员访问) 里输入管理员密钥。管理员密钥是用于高风险操作的第二个密码。可以在服务器所在电脑的 **Admin access** 里生成它，也可以在服务器的 `.env` 文件里把它设为 `ADMIN_SECRET`。见 [Admin access](../REMOTE_ACCESS.md#admin-access-and-privileged-actions)。
 - 在服务器的 `.env` 文件里加上 `SIDECAR_RUNTIME_INSTALL_ENABLED=true`，然后重启 Marinara。`.env` 文件是 Marinara 文件夹里的一个文本文件。见[编辑 .env 文件](../CONFIGURATION.md#edit-the-env-file)。
 
 Marinara 只下载为你当前版本批准的 llama.cpp、MLX 和 uv 版本，并在运行任何内容之前校验每个文件的大小和 SHA-256 校验和。
 
 ## 本地语音模型
 
-**Local speech model**(本地语音模型)（在 **Built-in** 选项卡中叫 **Built-in model (dictation)**(内置模型（听写）)）在你自己的电脑上把声音转成文字，用于 Conversation 通话。它是 Whisper 模型，也就是语音转文字模型。它需要 **Calls**(通话) 智能体资源包，可在 **Agents → Agent Organizer**(智能体 → 智能体管理器) 中安装。
+**Local speech model**(本地语音模型)（在 **Built-in** 选项卡中叫 **Built-in model (dictation)**(内置模型（听写）)）在你自己的电脑上把声音转成文字，用于 Conversation 通话。它是 Whisper 模型，也就是语音转文字模型。它需要 **Calls**(通话) 智能体资源包，可在 **Agents → Agent organizer**(智能体 → 智能体管理器) 中安装。
 
 1. 点击顶栏里的 **Connections**，再点击 **Built-in** 选项卡。
 2. 点击 **Built-in model (dictation)**。
@@ -216,7 +216,7 @@ Marinara 只下载为你当前版本批准的 llama.cpp、MLX 和 uv 版本，�
 
 Tiny 最适合手机和旧电脑作为首选。Base 对不清晰的语音识别更准，但启动更慢。在模型页面点击 **Remove files**(删除文件)，即可移除下载的模型。**Jobs** 选项卡中 **Dictation**(听写) 工作的设置里，**Local speech model** 下方也有相同的选项。卸载 Calls 也会移除它。
 
-你的音频不会离开你的电脑，只有文字会发给你的聊天模型。要在通话中使用它，把通话的音频输入设为 Local Whisper。见 [Conversation 音频和视频通话](../conversation/calls.md)。如果改为开启 **Speech to text** 服务器，通话就会把你的语音发到那里。见[使用你自己的语音识别服务器](../conversation/calls.md#use-your-own-speech-to-text-server)。
+你的音频不会离开你的电脑，只有文字会发给你的聊天模型。要在通话中使用它，把通话的音频输入设为 Local Whisper。见 [Conversation 音频和视频通话](../conversation/calls.md)。如果改为在 **Dictation** 工作的设置里填写你自己的语音识别服务器，通话就会把你的语音发到那里。见[使用你自己的语音识别服务器](../conversation/calls.md#use-your-own-speech-to-text-server)。
 
 <a id="troubleshooting"></a>
 
@@ -228,7 +228,7 @@ Tiny 最适合手机和旧电脑作为首选。Base 对不清晰的语音识别�
 | **Local runtime failed to start.** 窗口会显示错误和日志文件路径。模型页面会显示 **Local runtime unavailable**。 | 点击 **Retry startup**(重试启动)。还是不行就点击 **Reinstall runtime**(重新安装运行时)，或者换一个 **Runtime target**。**Continue without local AI**(不使用本地 AI，继续) 会关闭辅助开关，让 Marinara 在没有这个模型的情况下继续工作。 |
 | 运行时下载报告文件大小或 SHA-256 不匹配。 | Marinara 已经丢弃了这个文件。更新 Marinara 后再试。如果仍然失败，不要自己打开这个文件，把运行时目标和错误信息报告出来。 |
 | 世界书搜索提示本地模型未启用。 | 开启 **Use for tracker agents (roleplay)** 或 **Use for game scene analysis**，然后重新向量化。 |
-| Game Mode 横幅显示 **Local scene helper failed to start**。 | 点击横幅里的 **Open Local AI Model**(打开本地 AI 模型)，可以重试、换模型，或者关闭本地场景分析。 |
+| Game mode 横幅显示 **Local scene helper failed to start**。 | 点击横幅里的 **Open Built-in model**(打开内置模型)，可以重试、换模型，或者关闭本地场景分析。 |
 
 需要更多帮助，见 [Marinara Engine 故障排查](../TROUBLESHOOTING.md)。
 
@@ -239,5 +239,5 @@ Tiny 最适合手机和旧电脑作为首选。Base 对不清晰的语音识别�
 - [连接本地或自托管模型](local-self-hosted.md)
 - [记忆功能与聊天摘要](../agents/memory.md)
 - [Conversation 音频和视频通话](../conversation/calls.md)
-- [Game Mode：入门](../game/getting-started.md)
+- [Game mode：入门](../game/getting-started.md)
 - [世界书的语义搜索](../lorebooks/semantic-search.md)

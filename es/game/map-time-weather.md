@@ -1,15 +1,15 @@
-# Game Mode: mapa, tiempo y clima
+# Game mode: mapa, tiempo y clima
 
 Usa el panel de mapa para ver dónde está tu grupo y para moverlo. Esta guía también cubre los sistemas que registran el mundo alrededor del grupo: el día y la hora, el clima y la moral del grupo.
 
 ## El panel de mapa
 
-Game Mode muestra un panel de mapa en la pantalla de juego. Lista el nombre del mapa actual, el día de juego y un icono de cielo según la hora del día.
+Game mode muestra un panel de mapa en la pantalla de juego. Lista el nombre del mapa actual, el día de juego y un icono de cielo según la hora del día.
 
 Esta página cubre el mapa normal de Game. Para un mapa de lugares anidados unos dentro de otros, como una costa, un pueblo y una posada, instala el agente World Maps. Consulta [World Maps](../agents/hierarchical-maps.md) y [Mapa jerárquico del mundo frente al mapa normal de Game](../agents/hierarchical-maps.md#hierarchical-world-map-versus-the-regular-game-map).
 
-- **En una computadora**, el mapa es un panel integrado que puedes leer de un vistazo. Puedes arrastrarlo y fijarlo en su lugar. Para saber cómo funcionan los paneles arrastrables, consulta [Game Mode: widgets del HUD](hud-widgets.md).
-- **En un teléfono**, toca **Map** (Mapa) para abrir el panel. Su botón empieza cerca de la esquina superior izquierda y se puede arrastrar por el chat. Usa **Lock window** (Fijar ventana) para mantener el botón en su sitio, y **Close** (Cerrar) para volver a él. La posición se guarda con el chat. El mapa del teléfono usa el estilo de widgets del chat de **Settings → Appearance → App** (Configuración → Apariencia → App), y su botón se mantiene separado del menú de tres puntos **Chat tools** (Herramientas del chat).
+- **En una computadora**, el mapa es un panel integrado que puedes leer de un vistazo. Puedes arrastrarlo y fijarlo en su lugar. Para saber cómo funcionan los paneles arrastrables, consulta [Game mode: widgets del HUD](hud-widgets.md).
+- **En un teléfono**, toca **Map** (Mapa) para abrir el panel. Su botón empieza cerca de la esquina superior izquierda y se puede arrastrar por el chat. Usa **Lock window** (Fijar ventana) para mantener el botón en su sitio, y **Close** (Cerrar) para volver a él. La posición se guarda con el chat. El mapa del teléfono usa el estilo de widgets del chat de **Settings → Appearance → App style** (Configuración → Apariencia → Estilo de la app), y su botón se mantiene separado del menú de tres puntos **Chat tools** (Herramientas del chat).
 
 ### Vista de cuadrícula y vista de nodos
 
@@ -35,7 +35,7 @@ Si no funcionó, comprueba que el cuadro esté junto a tu grupo y descubierto, o
 ### Hacer zoom, cambiar y generar mapas
 
 - **Zoom.** Usa **Zoom in** (Acercar, el botón de más) y **Zoom out** (Alejar, el botón de menos) en la esquina superior derecha. El zoom va del 75% al 180%, en pasos de 25%.
-- **Cambiar de mapa.** Cuando un juego tiene más de un mapa o región, un menú desplegable en la parte superior del panel te permite ver otro. El mapa en el que estás se marca como **(Current)** (Actual).
+- **Cambiar de mapa.** Cuando un juego tiene más de un mapa o región, un menú desplegable en la parte superior del panel te permite ver otro. El mapa en el que estás se marca como **(current)** (Actual).
 - **Generar un mapa.** Haz clic en el botón de varita **Generate another map** (Generar otro mapa) de la esquina superior izquierda para reemplazar el mapa actual por uno nuevo. Un juego sin mapa muestra **No map yet** (Aún no hay mapa) y un botón **Generate** (Generar) que hace lo mismo.
 
 ## Fijar el día y la hora a mano
@@ -49,24 +49,17 @@ El control de día y hora está en la parte superior del panel de mapa. Muestra 
 
 Esto es una anulación manual, aparte del reloj automático. El reloj también puede mostrar **Noon** (Mediodía) por su cuenta, pero Noon no es una opción manual.
 
+<a id="how-time-passes"></a>
+
 ## Cómo pasa el tiempo
 
-El reloj del juego usa cálculos fijos, no la IA. Cada partida nueva empieza en el Día 1, a las 08:00. Cada acción mueve el reloj hacia adelante:
+Cada partida nueva empieza en el Día 1, a las 08:00. Después de cada turno, el análisis de escena revisa la narración y mueve el reloj cuando la historia llega a otro momento del día, como el anochecer o la mañana después de una noche de sueño. Hablar o explorar por sí solo no lo mueve. Cuando pasa a un momento del día anterior, por ejemplo de la noche a la mañana, el número de día sube en uno.
 
-| Acción | Tiempo añadido |
-| --- | --- |
-| Hablar | 15 minutos |
-| Explorar | 30 minutos |
-| Una ronda de combate | 5 minutos |
-| Un descanso corto | 1 hora |
-| Un descanso largo | 8 horas |
-| Viajar | 2 horas |
-
-Cuando el reloj pasa la medianoche, el número de día sube en uno.
+El análisis de escena necesita que la partida tenga activado **Enable agents** (Activar agentes) y un **Scene effects model** (Modelo de efectos de escena); consulta [Valores predeterminados que conviene conocer](getting-started.md#defaults-worth-knowing). Una partida creada a partir de una Experience no necesita **Enable agents**. Sin el análisis de escena, ajusta el día y la hora a mano.
 
 ## Clima
 
-El juego registra el clima con cálculos fijos, no con la IA. El clima depende del bioma (el tipo de lugar en el que está el grupo, como desierto, ártico, costero o montaña) y de la estación. Algunos ejemplos son despejado, nublado, lluvia, tormenta, nieve, ventisca, niebla y tormenta de arena. El clima cambia con más frecuencia cuando viajas o tomas un descanso largo, a veces cuando exploras, y rara vez en otros casos. El clima afecta a cómo el GM describe cada escena.
+Marinara sortea el clima con cálculos fijos, no con la IA. Depende del bioma (el tipo de lugar en el que está el grupo, como desierto, ártico, costero o montaña). Algunos ejemplos son despejado, nublado, lluvia, tormenta, nieve, ventisca, niebla y tormenta de arena. El clima cambia con más frecuencia mientras el grupo viaja o descansa, a veces cuando exploras, y rara vez en otros casos. Con el análisis de escena activo (consulta [Cómo pasa el tiempo](#how-time-passes)), lo sustituye el clima que describe la narración. El clima afecta a cómo el GM describe cada escena.
 
 Para ver el clima en pantalla, activa **Settings → Appearance → Weather effects** (Configuración → Apariencia → Efectos de clima dinámicos (lluvia, nieve, niebla, etc.)). Esta opción está activada de forma predeterminada. Entonces aparecen partículas de lluvia, nieve y niebla sobre el juego, que coinciden con el clima y la hora del día. Consulta [Configuración de apariencia](../appearance/appearance-settings.md).
 
@@ -74,12 +67,12 @@ Para ver el clima en pantalla, activa **Settings → Appearance → Weather effe
 
 El juego mantiene una puntuación oculta de moral del grupo de 0 a 100. Tiene cinco niveles, del más bajo al más alto: Broken (Quebrada), Low (Baja), Steady (Estable), High (Alta) e Inspired (Inspirada).
 
-La moral sube cuando ganas una pelea, completas una misión o encuentras un tesoro. Baja cuando pierdes una pelea, fallas una misión o pierdes a un aliado. Con el tiempo, vuelve poco a poco hacia el punto medio. No se muestra como un número. La moral afecta a cómo el GM describe el ánimo de tu grupo. No cambia tus tiradas de dados.
+Empieza en 50, Steady. Cuando terminas una sesión, la IA que escribe el resumen la vuelve a fijar según lo que ocurrió. El número aparece en los datos del juego, en **Time, weather & morale** (Hora, clima y moral); consulta [Editar los datos del juego a mano](sessions-and-saves.md#editing-game-data-by-hand). La moral afecta a cómo el GM describe el ánimo de tu grupo. No cambia tus tiradas de dados.
 
 <a id="dungeons-caves-and-stations"></a>
 
 ## Guías relacionadas
 
-- [Game Mode: primeros pasos](getting-started.md)
-- [Game Mode: widgets del HUD](hud-widgets.md)
+- [Game mode: primeros pasos](getting-started.md)
+- [Game mode: widgets del HUD](hud-widgets.md)
 - [Configuración de apariencia](../appearance/appearance-settings.md)

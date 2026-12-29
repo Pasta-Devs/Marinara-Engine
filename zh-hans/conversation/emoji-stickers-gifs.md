@@ -1,17 +1,16 @@
 # 自定义表情、贴纸和 GIF
 
-上传你自己的 emoji 和贴纸，搜索 GIF，并控制角色在回复中可以使用哪些自定义 emoji 和贴纸。这些工具只在 Conversation(对话模式) 中可用。Roleplay(角色扮演) 和 Game Mode(游戏模式) 只有普通的 emoji 选择器。
+上传你自己的 emoji 和贴纸，搜索 GIF，并控制角色在回复中可以使用哪些自定义 emoji 和贴纸。这些工具只在 Conversation(对话模式) 中可用。Roleplay(角色扮演) 和 Game mode(游戏模式) 只有普通的 emoji 选择器。
 
 ## 这些工具在哪里
 
-在 Conversation 聊天中，点击消息框旁边的圆形笑脸按钮 **Emoji, GIFs & stickers**(表情、GIF 与贴纸)。面板会在它上方打开（在手机上是键盘上方的抽出面板）。面板的选项卡有：
+在 Conversation 聊天中，点击消息框旁边的圆形笑脸按钮 **Emoji, GIFs, stickers & tools**(表情符号、GIF、贴纸和工具)。面板会在它上方打开（在手机上是键盘上方的抽出面板）。面板的选项卡有：
 
 - **Emoji**：标准表情网格，另外有一个星标选项卡 **Custom emojis**(自定义表情)，用于存放你上传的图片。
-- **GIFs**：实时 GIF 搜索。
+- **GIFs**：实时 GIF 搜索。如果手机应用直接在手机上运行 Marinara，就没有这个选项卡。
 - **Kaomoji**(颜文字)：文字表情，例如 `(^_^)`。
 - **Stickers**(贴纸)：你上传的贴纸。
-
-开启其他输入工具时，还会显示 **Tools**(工具) 选项卡。
+- **Tools**(工具)：**Translate draft**(翻译草稿)，以及开启后的快捷回复。
 
 ## 上传自定义表情
 
@@ -63,7 +62,7 @@
 
 **GIFs** 选项卡搜索 Giphy，这是一个在线 GIF 库。你可以在搜索框中输入，也可以浏览热门列表，然后点击一个 GIF 将其发送。
 
-**开始之前：** GIF 搜索需要一个免费的 Giphy API 密钥。密钥是一串秘密代码，让 Marinara 能代表你使用 Giphy 服务。没有密钥时，该选项卡会显示一张设置卡片。设置方法是编辑 `.env` 文件，这是 Marinara 的纯文本设置文件。它位于 Marinara 项目文件夹中；在 Docker 中则位于 `/app/data/.env`（参见[编辑 .env 文件](../CONFIGURATION.md#edit-the-env-file)）。
+**开始之前：** GIF 搜索需要一个免费的 Giphy API 密钥。密钥是一串秘密代码，让 Marinara 能代表你使用 Giphy 服务。没有密钥时，该选项卡会显示一张设置卡片。设置方法是编辑 `.env` 文件，这是 Marinara 的纯文本设置文件。它的位置取决于你安装 Marinara 的方式（参见[编辑 .env 文件](../CONFIGURATION.md#edit-the-env-file)）。
 
 1. 打开 Giphy 开发者控制台，地址为 `https://developers.giphy.com/dashboard/`。
 2. 为网页应用创建一个 API 密钥，并复制它。
@@ -74,7 +73,7 @@
    GIPHY_API_KEY=your_key_here
    ```
 
-5. 重启 Marinara。也就是说，先停止它，然后按你平常的方式再次启动（参见[安装指南](../INSTALLATION.md)）。
+5. 再次打开 **GIFs** 选项卡。Marinara 无需重启就会读取密钥。如果仍然看到设置卡片，请等待 30 秒，再重新打开该选项卡。如果它还在，请重启 Marinara。
 
 GIF 结果采用 Giphy 的成人级分级。你无法在应用中更改它，因此结果可能包含成人 GIF。目前没有仅限安全内容的 GIF 来源。
 
@@ -83,11 +82,11 @@ GIF 结果采用 Giphy 的成人级分级。你无法在应用中更改它，因
 
 角色图库或用户角色图库中的任何图片，都可以变成表情或贴纸。它只在包含该角色或用户角色的聊天中生效。
 
-1. 打开 **Character Editor**(角色编辑器) 或 **Persona Editor**(用户角色编辑器)。
+1. 打开 **Character editor**(角色编辑器) 或 **Persona editor**(用户角色编辑器)。
 2. 打开 **Images**(图片) 区域，进入 **Gallery**(图库)，再打开 **Images**。
 3. 将鼠标悬停在图片上，然后点击其左上角的标记按钮。
 4. 选择 **Make emoji**(设为表情) 或 **Make sticker**(设为贴纸)。
-5. 在 **Custom Emoji** 或 **Custom Sticker** 窗口中输入名字。
+5. 在 **Custom emoji** 或 **Custom sticker** 窗口中输入名字。
 
 标记按钮现在会显示该名字。同样的尺寸限制适用；图片太大时会显示红色错误。之后要修改，请再次点击标记按钮，选择 **Rename**(重命名)、切换选项（例如 **Switch to sticker**(改为贴纸)），或移除选项（例如 **Remove emoji**(移除表情)）。图片仍然是一张普通的图库图片。
 

@@ -24,15 +24,14 @@ Tu peux ajouter les deux à un même chat, mais ils se recoupent et font grimper
 
 ## Ajouter un agent Knowledge à un chat
 
-Avant de commencer : installe l'agent depuis **Agent Organizer** (organisateur d'agents). Voir la [vue d'ensemble des agents](agents-overview.md).
+Avant de commencer : installe l'agent depuis **Agent organizer** (organisateur d'agents). Voir la [vue d'ensemble des agents](agents-overview.md).
 
-1. Dans un chat Roleplay, ouvre **Chat Settings** (réglages du chat).
-2. Repère la section **Agents** et active **Enable Agents** (activer les agents).
-3. Clique sur **Ajouter un agent**.
-4. Ouvre le groupe **Writer Agents** et choisis **Knowledge Retrieval** ou **Knowledge Router**.
-5. Dans la fenêtre de configuration, choisis tes sources (voir plus bas).
+1. Dans un chat Roleplay, ouvre **Chat settings** (réglages du chat).
+2. Repère la section **Agents** et active **Enable agents** (activer les agents).
+3. Ouvre le groupe **Writer agents** et clique sur **Knowledge Retrieval** ou **Knowledge Router**.
+4. Dans la fenêtre de configuration, choisis tes sources (voir plus bas), puis clique sur **Ajouter un agent**.
 
-La carte de réglages de l'agent apparaît alors dans **Agents**, et l'agent tourne à chaque nouveau tour. Pendant que Knowledge Retrieval travaille, l'indicateur de progression peut afficher **Retrieving knowledge...**.
+La carte de réglages de l'agent apparaît alors dans **Agents**, et l'agent tourne à chaque nouveau tour. Pendant que Knowledge Retrieval travaille, l'indicateur de progression peut afficher **Retrieving knowledge…**.
 
 > **Remarque :** ces agents ne tournent que sur les nouveaux tours. Ils ne se relancent pas quand tu régénères une réponse.
 
@@ -43,7 +42,7 @@ La carte de réglages de l'agent apparaît alors dans **Agents**, et l'agent tou
 Les deux agents partagent les mêmes réglages de source.
 
 - L'interrupteur **Use chat-active lorebooks** (utiliser les lorebooks actifs du chat) est activé par défaut. Dans l'éditeur d'agents, le même interrupteur s'appelle **Use this chat's active lorebooks**. Tant qu'il est activé et que tu ne choisis aucun lorebook fixe, l'agent lit les lorebooks actifs du chat en cours.
-- **Fixed source override** (**Fixed Source Lorebooks** dans la fenêtre de configuration) verrouille l'agent sur les lorebooks que tu choisis. Une sélection fixe l'emporte toujours sur les lorebooks actifs du chat, dans chaque chat qui utilise cet agent.
+- **Fixed source override** (**Fixed source lorebooks** dans la fenêtre de configuration) verrouille l'agent sur les lorebooks que tu choisis. Une sélection fixe l'emporte toujours sur les lorebooks actifs du chat, dans chaque chat qui utilise cet agent.
 
 Passe par des sources fixes quand un agent doit toujours lire le même lorebook de référence. Laisse l'interrupteur activé, sans sélection fixe, pour suivre ce que le chat utilise.
 

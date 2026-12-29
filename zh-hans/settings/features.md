@@ -15,7 +15,7 @@
 | **Lorebook activation stats**(世界书激活统计) | `usageAndActivationStats` | 关闭 | 无 |
 | **Keep deleted Conversation messages**(恢复已删除的聊天消息) | `messageTrash` | 关闭 | 无 |
 | **Vectors on for new lorebooks**(新世界书默认开启向量) | `newLorebookVectors` | 关闭 | `LOREBOOK_NEW_BOOK_VECTORS` |
-| **Weighted Shuffle**(加权随机轮换) | `weightedShuffle` | 关闭 | 无 |
+| **Weighted shuffle**(加权随机轮换) | `weightedShuffle` | 关闭 | 无 |
 
 在设置中搜索 `features` 可找到此部分。
 
@@ -69,7 +69,7 @@
 
 关闭：新世界书默认关闭 **Vectors**。关键词仍然有效，以后也可以在世界书里开启 **Vectors**。
 
-这个开关只决定创建时没有自带 **Vectors** 值的世界书的初始值：通过 **Create lorebook**(创建世界书) 创建的世界书（这里会显示开关，可以为这本书单独修改）、导入文件没有自带设置的世界书，以及 Game Mode 或 Lorebook Keeper 创建的世界书。已有世界书保留各自的设置。Professor Mari 创建的世界书本来就默认开启 **Vectors**。
+这个开关只决定创建时没有自带 **Vectors** 值的世界书的初始值：通过 **Create lorebook**(创建世界书) 创建的世界书（这里会显示开关，可以为这本书单独修改）、导入文件没有自带设置的世界书，以及 Game mode 或 Lorebook Keeper 创建的世界书。已有世界书保留各自的设置。Professor Mari 创建的世界书本来就默认开启 **Vectors**。
 
 ### 加权随机轮换
 

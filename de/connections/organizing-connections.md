@@ -10,7 +10,7 @@ Der Tab **Konten** des Panels listet deine Konten. Jedes Konto zeigt sein Bild, 
 
 Ein Klick auf die Zeile eines Kontos klappt seine Modelle ein, ein weiterer Klick zeigt sie wieder. Marinara merkt sich, welche Konten du eingeklappt hast.
 
-Oben im Tab **Konten** öffnet **Hinzufügen** den Dialog **Konto hinzufügen**, und **Import / Export** öffnet **Import / Export Connections** (siehe [Exportieren und importieren](#export-and-import)). Das Suchfeld **N Modelle durchsuchen** filtert die Liste beim Tippen. Daneben sortiert **Sort accounts** die Konten: **Manuelle Reihenfolge** (zum Umsortieren ziehen), **A–Z**, **Z–A**, **Neueste** oder **Älteste**. **Neuer Ordner** fügt einen Ordner hinzu (siehe [Ordner](#folders)).
+Oben im Tab **Konten** öffnet **Hinzufügen** den Dialog **Konto hinzufügen**, und **Import / Export** öffnet **Import / Export connections** (siehe [Exportieren und importieren](#export-and-import)). Das Suchfeld **N Modelle durchsuchen** filtert die Liste beim Tippen. Daneben sortiert **Sort accounts** die Konten: **Manuelle Reihenfolge** (zum Umsortieren ziehen), **A–Z**, **Z–A**, **Neueste** oder **Älteste**. **Neuer Ordner** fügt einen Ordner hinzu (siehe [Ordner](#folders)).
 
 **Weitere Aktionen** (drei Punkte) neben dem Suchfeld enthält diese Einträge:
 
@@ -52,7 +52,7 @@ Jedes Konto zeigt das Symbol seines Dienstes. Die Symbole werden mit Marinara au
 
 ## Mit Stern markierte Modelle
 
-Ein Stern markiert die Modelle, die du schnell finden willst. Mit Stern markierte Modelle stehen unter **Starred** (mit Stern markiert) weit oben in jeder Modellauswahl: in den Fenstern **Model for** (Modell für) im Tab **Aufgaben**, in **Model for this chat** (Modell für diesen Chat) und in den Modellfeldern der **Chat Settings** (Chat-Einstellungen) und des Agenten-Editors.
+Ein Stern markiert die Modelle, die du schnell finden willst. Mit Stern markierte Modelle stehen unter **Starred** (mit Stern markiert) weit oben in jeder Modellauswahl: in den Fenstern **Model for** (Modell für) im Tab **Aufgaben**, in **Model for this chat** (Modell für diesen Chat) und in den Modellfeldern der **Chat settings** (Chat-Einstellungen) und des Agenten-Editors.
 
 Um ein Modell mit einem Stern zu markieren, klick in der Liste **Add model** (Modell hinzufügen) des Kontos auf seinen Stern oder wähl **Star** (mit Stern markieren) im Menü **⋯** des Modells. Auch wenn du einem Modell eine Aufgabe gibst, wird es gespeichert.
 
@@ -109,7 +109,7 @@ Ein Ordner kann ein Symbol und eine Farbe haben. Um einen Ordner umzubenennen od
 Mit Shuffle wählt ein Chat jedes Mal ein anderes Modell, wenn er eine Antwort schreibt. Nutze es, um Anfragen über mehrere Dienste oder Modelle zu verteilen.
 
 1. Klick an jedem Modell, das in den Pool soll, auf **⋯** und wähl **Add to Shuffle** (zu Shuffle hinzufügen).
-2. Öffne in einem Chat **Model for this chat** im Eingabebereich des Chats oder **Chat Settings → Connection → Model** (Chat-Einstellungen → Verbindung → Modell) und wähl **Shuffle** (Zufallsauswahl).
+2. Öffne in einem Chat **Model for this chat** im Eingabebereich des Chats oder **Chat settings → Connection → Model** (Chat-Einstellungen → Verbindung → Modell) und wähl **Shuffle** (Zufallsauswahl).
 
 Jede Antwort greift dann auf ein zufälliges Modell aus deinem Shuffle-Pool zurück.
 
@@ -119,13 +119,13 @@ Jede Antwort greift dann auf ein zufälliges Modell aus deinem Shuffle-Pool zur�
 
 Jedes Modell im Pool hat dieselbe Chance, solange du den Modellen keine Gewichte gibst. Gewichte lohnen sich, wenn ein Modell die meisten Antworten schreiben soll und die anderen für Abwechslung sorgen sollen.
 
-1. Öffne **Settings → Advanced → Features** (Einstellungen → Erweitert → Funktionen) und schalte **Weighted Shuffle** (gewichtete Zufallsauswahl) ein.
+1. Öffne **Settings → Advanced → Features** (Einstellungen → Erweitert → Funktionen) und schalte **Weighted shuffle** (gewichtete Zufallsauswahl) ein.
 2. Öffne in einem Chat **Model for this chat** und wähl **Shuffle**.
 3. Gib in das Feld neben jedem Modell im Pool ein Gewicht ein und drück dann <kbd>Enter</kbd> oder klick außerhalb des Felds.
 
 Die Chance eines Modells ist sein Gewicht geteilt durch die Summe aller Gewichte. Bei den Gewichten 1, 4 und 2 schreiben die drei Modelle im Schnitt 1, 4 und 2 von je 7 Antworten. Der Prozentwert neben jedem Feld zeigt diesen Anteil. Ein Modell, das auf eine Prüfung wartet oder dessen Konto aus ist oder einen Key braucht, zeigt statt eines Prozentwerts **Skipped**, weil Shuffle es nicht wählt. Zeig auf **Skipped**, um den Grund zu sehen.
 
-Ein neues Modell startet mit dem Gewicht 1. Ein Gewicht kann jede Zahl von 0,001 bis 1.000 sein. Eine Zahl außerhalb dieses Bereichs wird auf die nächste Grenze gesetzt, aus 0 wird also 0,001. Ein Anteil unter 0,1 % erscheint als `<0.1%`. Um ein Modell aus dem Pool zu nehmen, entferne sein Häkchen. Schaltest du **Weighted Shuffle** aus, bleiben die Gewichte erhalten, werden aber nicht verwendet, und alle Modelle haben wieder dieselbe Chance.
+Ein neues Modell startet mit dem Gewicht 1. Ein Gewicht kann jede Zahl von 0,001 bis 1.000 sein. Eine Zahl außerhalb dieses Bereichs wird auf die nächste Grenze gesetzt, aus 0 wird also 0,001. Ein Anteil unter 0,1 % erscheint als `<0.1%`. Um ein Modell aus dem Pool zu nehmen, entferne sein Häkchen. Schaltest du **Weighted shuffle** aus, bleiben die Gewichte erhalten, werden aber nicht verwendet, und alle Modelle haben wieder dieselbe Chance.
 
 Scheitert das Modell, das für eine Antwort gezogen wurde, und hat **Main** ein Modell unter **If it fails** (falls es fehlschlägt), schreibt stattdessen dieses Modell die Antwort. Ein Hinweis nennt das gescheiterte Modell und einen kurzen Grund wie „key rejected“, „rate limited“ oder „not found“, dazu den Fehlercode, wenn der Dienst einen mitgeschickt hat. Die Antwort behält eine kleine Markierung **Fallback**. Tipp darauf oder zeig darauf, um dieselbe Zeile erneut zu sehen.
 
@@ -149,4 +149,4 @@ Ein einzelnes Modell wird als `.connection.json`-Datei heruntergeladen. Mehrere 
 ## Verwandte Anleitungen
 
 - [Verbindung zu einem KI-Anbieter herstellen](connecting-to-a-provider.md)
-- [Chat Settings im Überblick](../chats/chat-settings.md)
+- [Chat settings im Überblick](../chats/chat-settings.md)

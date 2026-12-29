@@ -1,8 +1,8 @@
-# Escrever roteiros de história de Game Mode
+# Escrever roteiros de história de Game mode
 
 > **Nota:** Os roteiros de história pertencem às partidas Overworld, que ainda não foram lançadas. Esta é uma página para desenvolvedores, mantida fora da página Docs do aplicativo e da Professor Mari. Veja [Partidas Overworld (ainda não lançadas)](overworld-games.md).
 
-Um roteiro de história conduz o rumo de uma partida de Game Mode: cenas que acontecem quando a equipe chega a algum lugar, pedidos feitos ao Game Master assim que uma condição é cumprida, objetivos que o jogador acompanha no Journal e momentos da história que o próprio Game Master pode acionar. Escreva um se você cria mundos para outras pessoas. Para jogar num mundo que tem uma história, veja [Criar um mundo](overworld-games.md#making-a-world).
+Um roteiro de história conduz o rumo de uma partida de Game mode: cenas que acontecem quando a equipe chega a algum lugar, pedidos feitos ao Game Master assim que uma condição é cumprida, objetivos que o jogador acompanha no Journal e momentos da história que o próprio Game Master pode acionar. Escreva um se você cria mundos para outras pessoas. Para jogar num mundo que tem uma história, veja [Criar um mundo](overworld-games.md#making-a-world).
 
 Um roteiro de história é feito de dados, não de código. O Engine nunca o executa. O Engine confere o roteiro com o mundo para o qual ele foi escrito, aplica-o turno a turno e recusa tudo o que não se encaixa.
 
@@ -140,7 +140,7 @@ No máximo 12 entradas são passadas ao Game Master por turno. Primeiro vêm as 
 ]
 ```
 
-Um roteiro comporta até 600 entradas. No máximo 12 são passadas por turno, na ordem do roteiro, então coloque primeiro as mais importantes.
+Um roteiro comporta até 600 entradas. As entradas de cada pessoa são escolhidas na ordem do roteiro, então coloque primeiro as mais importantes.
 
 ### Eventos
 
@@ -167,7 +167,7 @@ Um evento acontece uma vez, a menos que tenha `"repeat": true` (que `start`, `tu
 | `arrive` | Enquanto a equipe está em `place` (um ID de lugar) ou num lugar dentro dele, tendo chegado ali por ter começado ali, por uma caminhada no overworld, por uma visita na cidade ou por um lugar que o Game Master nomeia. Com `repeat`, de novo a cada vez que ela volta de outro lugar. |
 | `meet` | Assim que uma resposta tiver nomeado `person` (um ID de pessoa como `p11-3`, ou `p11-e1` para alguém acrescentado manualmente) pelo nome completo. Com `repeat`, de novo a cada resposta que a nomeie. Só as respostas desta sessão são lidas em busca de nomes. |
 | `deed` | Assim que o mundo tiver registrado um feito da equipe, do tipo `deed` e em `place`, quando informado. Com `repeat`, de novo a cada resposta que registre um. |
-| `fight` | Quando uma luta termina com o `outcome`: `victory`, `defeat` ou `flee`. Com `fight` (uma das lutas do roteiro), só quando essa luta terminou assim. Ela precisa ter sido iniciada pela última resposta do Game Master, pela ação `fight` da história ou pelo acionamento de um evento `gm` pelo Game Master. |
+| `fight` | Quando uma luta termina com o `outcome`: `victory`, `defeat` ou `flee`. Com `fight` (uma das lutas do roteiro), só quando essa luta terminou assim. Ela precisa ter sido iniciada pela última resposta do Game Master, pela ação `fight` da história ou pelo acionamento de um evento `gm` pelo Game Master. Uma batalha **Narrated** não informa resultado, então não aciona nenhum. |
 | `leave` | Quando a equipe sai de `place` (um ID de lugar) e de todos os lugares dentro dele: por uma caminhada, uma visita, um lugar nomeado pelo Game Master ou o `move` da história, na última resposta ou neste turno. Com `repeat`, de novo a cada vez que ela sai. |
 | `broke` | Quando uma luta quebrou o objeto de cenário chamado `prop`, comparado sem diferenciar maiúsculas e minúsculas. Só é possível nomear um objeto de cenário pintado em um dos campos de batalha do mundo. |
 | `flags` | Quando as suas condições são cumpridas. Com `repeat`, de novo a cada vez que elas voltam a valer depois de terem deixado de valer. |
@@ -192,7 +192,7 @@ Um evento `meet` repetível cuja própria cena nomeia essa pessoa, ou um evento 
 | `{ "show": "<flag>" }` | Mostra no Journal um objetivo de missão oculto. |
 | `{ "world": { "deed": "<kind>", "group": "...", "with": "...", "place": "<place id>", "who": "..." } }` | Registra um feito no mundo. Ele é tratado da mesma forma que um feito registrado pelo Game Master. |
 | `{ "give": { "item": "<catalog/entry or a name>", "count": 1, "who": "...", "summary": "..." } }` | Dá um item: um dos itens do conjunto de regras da partida pelo ID, ou qualquer outro pelo nome (com `summary` explicando o que é), à bolsa do jogador ou ao membro da equipe nomeado por `who`. Ele é adicionado da mesma forma que um item dado pelo Game Master, então as regras do inventário se aplicam. Um ID que o conjunto de regras da partida não oferece é recusado, com o motivo na resposta. |
-| `{ "fight": "<fight id>" }` | Inicia uma das lutas do roteiro. O Game Master é orientado a preparar a entrada nela, e a luta seguinte tem os oponentes da história. |
+| `{ "fight": "<fight id>" }` | Inicia uma das lutas do roteiro. O Game Master é orientado a preparar a entrada nela, e a luta seguinte tem os oponentes da história. Em um jogo com batalhas **Narrated**, o Game Master narra na história a luta contra esses oponentes. |
 | `{ "move": "<place id>" }` | Coloca a equipe num lugar do mundo, como uma caminhada faria; um evento `arrive` provocado por isso acontece no mesmo turno. |
 | `{ "ending": "<ending id>" }` | Encerra a partida com um dos finais do roteiro: a cena é reproduzida, o Game Master conclui com o epílogo e o jogador vê o final e recebe a opção de encerrar a sessão. Nada na história acontece depois disso. |
 | `{ "music": "<track id>" }` or `{ "music": null }` | Coloca uma das faixas da sua Experience no lugar da música do local, até outra indicação. `null` volta à música do local. A faixa precisa estar em `music` do pacote de mapas. |

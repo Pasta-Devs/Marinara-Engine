@@ -25,8 +25,8 @@ Fais une sauvegarde avant tout grand saut de version, et toujours avant un éven
 
 1. Ouvre **Settings** (Paramètres).
 2. Va dans l'onglet **Data** (données).
-3. Repère la section **Backup & Restore** (sauvegarde et restauration).
-4. Clique sur **Download Backup** (télécharger la sauvegarde).
+3. Repère la section **Backup & restore** (sauvegarde et restauration).
+4. Clique sur **Download backup** (télécharger la sauvegarde).
 5. Enregistre le fichier `.zip` dans un endroit sûr.
 
 Le bouton affiche **Creating backup…** pendant le traitement. À la fin, ton navigateur enregistre un `.zip` de tes données. Pour la restauration, voir [Sauvegarder et restaurer Marinara](data/backup-and-restore.md).
@@ -180,8 +180,8 @@ Les applications copient tes données. Ton installation existante reste telle qu
 Une installation en version 3.0 continue de fonctionner, mais elle ne reçoit aucune version suivante.
 
 - Le lanceur affiche un avis dans le terminal à chaque démarrage. Il indique où obtenir l'application et renvoie à cette section.
-- Dans Marinara, le propriétaire voit la bannière **Marinara Engine is an app now** (Marinara Engine est désormais une application) et peut la fermer. **Settings → Advanced → Server & Updates** garde les liens vers l'application et vers cette section.
-- Quand une version plus récente ne contient plus ton lanceur, celui-ci ne fait pas la mise à jour. Il démarre la version que tu as. **Check for Updates** montre toujours la version plus récente, mais indique "No further updates for this way of installing" (plus de mises à jour pour ce mode d'installation) à la place de **Apply Update**.
+- Dans Marinara, le propriétaire voit la bannière **Marinara Engine is an app now** (Marinara Engine est désormais une application) et peut la fermer. **Settings → Advanced → Server & updates** garde les liens vers l'application et vers cette section.
+- Quand une version plus récente ne contient plus ton lanceur, celui-ci ne fait pas la mise à jour. Il démarre la version que tu as. **Check for updates** montre toujours la version plus récente, mais indique "No further updates for this way of installing" (plus de mises à jour pour ce mode d'installation) à la place de **Apply update**.
 
 ### De l'installateur Windows ou d'un lanceur à l'application de bureau
 
@@ -217,25 +217,25 @@ Marinara peut interroger GitHub pour repérer une version plus récente. Certain
 
 1. Ouvre **Settings**.
 2. Va dans l'onglet **Advanced**.
-3. Repère la section **Updates** (mises à jour).
+3. Repère la section **Server & updates** (serveur et mises à jour).
 
 ### Choisir un canal de publication
 
-Le menu déroulant **Release Channel** (canal de publication) détermine les builds que tu suis.
+Le menu déroulant **Release channel** (canal de publication) détermine les builds que tu suis.
 
-- **Latest Stable** : les versions taguées `vX.Y.Z`. C'est le choix normal.
+- **Latest stable** : les versions taguées `vX.Y.Z`. C'est le choix normal.
 - **Staging/UAT** : les builds de test pré-publication, qui peuvent être inachevées. Le choisir affiche l'avertissement "Staging builds are pre-release tester builds. Back up your app data before applying them."
-- D'autres branches de préversion apparaissent aussi ici quand l'équipe Marinara les ajoute, chacune avec son propre avertissement. La liste est `release-channels.json` dans le dépôt. Les installations en conteneur n'affichent que Latest Stable et Staging/UAT, car seules ces deux ont des images.
+- D'autres branches de préversion apparaissent aussi ici quand l'équipe Marinara les ajoute, chacune avec son propre avertissement. La liste est `release-channels.json` dans le dépôt. Les installations en conteneur n'affichent que Latest stable et Staging/UAT, car seules ces deux ont des images.
 
-L'application de bureau a son propre sélecteur **Release Channel**. Voir [Passer à un canal de préversion](installation/desktop-app.md#switch-to-a-pre-release-channel).
+L'application de bureau a son propre sélecteur **Release channel**. Voir [Passer à un canal de préversion](installation/desktop-app.md#switch-to-a-pre-release-channel).
 
-Quand tu choisis un autre canal dans un navigateur situé sur l'ordinateur même du serveur, le bouton de mise à jour affiche **Switch to** (passer à) suivi du nom du canal. Il fonctionne même quand les mises à jour ordinaires depuis l'application sont désactivées, et affiche **Switching…** pendant l'opération. Les appareils distants ne peuvent pas le faire, sauf s'ils remplissent les conditions décrites plus bas pour **Apply Update** (appliquer la mise à jour).
+Quand tu choisis un autre canal dans un navigateur situé sur l'ordinateur même du serveur, le bouton de mise à jour affiche **Switch to** (passer à) suivi du nom du canal. Il fonctionne même quand les mises à jour ordinaires depuis l'application sont désactivées, et affiche **Switching…** pendant l'opération. Les appareils distants ne peuvent pas le faire, sauf s'ils remplissent les conditions décrites plus bas pour **Apply update** (appliquer la mise à jour).
 
-### Check for Updates
+### Check for updates
 
-Clique sur **Check for Updates**. Le bouton affiche **Checking…** pendant le traitement. En dessous, tu vois ta version sous **Release**, le code de commit de ta build sous **Build** et, quand elle est connue, ta branche sous **Branch**.
+Clique sur **Check for updates**. Le bouton affiche **Checking…** pendant le traitement. En dessous, tu vois ta version sous **Release**, le code de commit de ta build sous **Build** et, quand elle est connue, ta branche sous **Branch**.
 
-- Si tu es à jour, une ligne verte indique "You're on the latest" avec ta version.
+- Si tu es à jour, une ligne verte indique "You're up to date on" avec ton canal de publication et ta version.
 - Si une version plus récente existe, une carte affiche "vX.Y.Z available" avec un lien **Release notes** (notes de version).
 - Si une copie Git est en retard, la carte affiche "N commits behind". Un commit est une modification enregistrée dans le code : ce décompte peut donc inclure du travail non publié.
 
@@ -243,9 +243,9 @@ La vérification de version est gardée en cache environ 15 minutes et le décom
 
 Si la vérification échoue, tu vois "Could not check for updates. Try again later." C'est en général un problème de réseau ou de GitHub.
 
-### Apply Update
+### Apply update
 
-Le bouton **Apply Update** met à jour une copie Git depuis le navigateur. Il n'apparaît que si toutes ces conditions sont remplies :
+Le bouton **Apply update** met à jour une copie Git depuis le navigateur. Il n'apparaît que si toutes ces conditions sont remplies :
 
 - L'installation est une copie Git. Les conteneurs et les autres installations ne peuvent pas appliquer de mise à jour de cette façon.
 - La branche est `main`, `master`, `staging` ou la branche d'un canal de publication de la liste, ou bien la copie est un checkout détaché. Une copie sur toute autre branche compte comme un checkout de développement et Marinara refuse.
@@ -263,11 +263,11 @@ Appliquer une mise à jour depuis un autre appareil est désactivé par défaut.
 
 - `UPDATES_ALLOW_REMOTE_APPLY=true` dans le `.env` du serveur.
 - `ADMIN_SECRET` défini dans le `.env` du serveur. C'est un second mot de passe pour les actions risquées.
-- Le même secret enregistré sur ton appareil dans **Settings → Advanced → Admin Access** (Paramètres → Avancé → Accès administrateur).
+- Le même secret enregistré sur ton appareil dans **Settings → Advanced → Server & updates → Admin access** (Paramètres → Avancé → Serveur et mises à jour → Accès administrateur).
 
-Clique sur **Apply Update**. Le bouton affiche **Updating…** pendant que le serveur récupère le code, réinstalle, reconstruit et s'arrête. Tu vois ensuite "Update applied successfully. Please relaunch the app to use the new version." Relance Marinara pour terminer.
+Clique sur **Apply update**. Le bouton affiche **Updating…** pendant que le serveur récupère le code, réinstalle, reconstruit et s'arrête. Tu vois ensuite "Update applied successfully. Please relaunch the app to use the new version." Relance Marinara pour terminer.
 
-Si ça n'a pas marché : quand le bouton **Apply Update** n'apparaît pas, Marinara explique pourquoi.
+Si ça n'a pas marché : quand le bouton **Apply update** n'apparaît pas, Marinara explique pourquoi.
 
 - Les installations en conteneur affichent le tag de l'image et la commande `docker compose pull && docker compose up -d` à lancer sur l'hôte.
 - Les copies Git dont l'application des mises à jour est désactivée affichent une commande manuelle que tu peux copier.
@@ -278,7 +278,7 @@ Si ça n'a pas marché : quand le bouton **Apply Update** n'apparaît pas, Marin
 
 ## Rafraîchir l'application dans ton navigateur
 
-Le bouton **Refresh App** (rafraîchir l'application) se trouve dans la même section **Updates**. Il ne met pas le serveur à jour. Il supprime le service worker (un petit script que ton navigateur utilise pour afficher les notifications) et tout ce qu'une ancienne version de Marinara avait stocké pour l'application, puis charge la version actuelle de la page. Tes chats et tes réglages restent.
+Le bouton **Refresh app** (rafraîchir l'application) se trouve dans la même section **Server & updates**. Il ne met pas le serveur à jour. Il supprime le service worker (un petit script que ton navigateur utilise pour afficher les notifications) et tout ce qu'une ancienne version de Marinara avait stocké pour l'application, puis charge la version actuelle de la page. Tes chats et tes réglages restent.
 
 Utilise-le quand l'application semble ancienne ou reste blanche alors que le serveur est déjà à jour. Le bouton affiche **Refreshing…** pendant le traitement.
 
@@ -290,8 +290,8 @@ Une mise à jour remplace le code de l'application, pas ton dossier de données 
 
 - **Âge et conditions d'utilisation.** Une installation qui ne l'a pas encore fait te demande une fois, après la mise à jour, si tu as 18 ans ou plus, et affiche les conditions d'utilisation. Voir [Confirmer ton âge et accepter les conditions](home/welcome.md#confirm-your-age-and-accept-the-terms). Tant que tu n'as pas répondu, seule la page de l'application attend. Le serveur continue de tourner, avec ses mises à jour automatiques et les connexions des invités du multijoueur.
 - **Packages optionnels.** Quand tu mets à jour depuis une version qui embarquait les agents, cartes, appels ou jeux Conversation d'origine, le premier démarrage télécharge les packages optionnels correspondants. Tes sélections, tes réglages et ton historique restent. Garde le serveur connecté pour ce premier démarrage. Si la source de téléchargement est injoignable, Marinara réessaie au démarrage suivant et ne supprime rien.
-- **Langue des guides.** Si tu utilises une langue de documentation téléchargée, choisie dans **Settings → General → Documentation Language** (Paramètres → Général → Langue de la documentation), le premier démarrage après une mise à jour l'actualise. Si elle est injoignable, Marinara garde ton pack installé, affiche en anglais les guides manquants et réessaie au démarrage suivant.
-- **Comptes Music & Sound Effects.** Quand tu mets à jour depuis une version sans ce type de compte, chaque compte Audio dont la génération est activée reçoit un compte Music & Sound Effects distinct. Les anciens réglages ElevenLabs autonomes de Game peuvent créer le leur : tu peux donc en voir plusieurs. Les comptes de synthèse vocale et les attributions de voix restent inchangés, tout comme les ID des comptes Game enregistrés. La génération ne fonctionne que si le compte migré correspondant est disponible et que son option de musique ou d'effets sonores est activée. Sinon, choisis un autre compte adapté. Supprimer un compte migré ne le recrée pas au redémarrage. Les points de terminaison restaurés depuis un profil restent indisponibles tant que tu ne les as pas vérifiés et enregistrés localement.
+- **Langue des guides.** Si tu utilises une langue de documentation téléchargée, choisie dans **Settings → General → Documentation language** (Paramètres → Général → Langue de la documentation), le premier démarrage après une mise à jour l'actualise. Si elle est injoignable, Marinara garde ton pack installé, affiche en anglais les guides manquants et réessaie au démarrage suivant.
+- **Comptes Music & sound effects.** Quand tu mets à jour depuis une version sans ce type de compte, chaque compte Audio dont la génération est activée reçoit un compte Music & sound effects distinct. Les anciens réglages ElevenLabs autonomes de Game peuvent créer le leur : tu peux donc en voir plusieurs. Les comptes de synthèse vocale et les attributions de voix restent inchangés, tout comme les ID des comptes Game enregistrés. La génération ne fonctionne que si le compte migré correspondant est disponible et que son option de musique ou d'effets sonores est activée. Sinon, choisis un autre compte adapté. Supprimer un compte migré ne le recrée pas au redémarrage. Les points de terminaison restaurés depuis un profil restent indisponibles tant que tu ne les as pas vérifiés et enregistrés localement.
 - **Chats connectés.** Les liens créés avant le choix **Hors personnage** / **Partie de l'histoire** continuent de fonctionner. Ils comptent comme une partie de l'histoire si **Temps passé ensemble** ou **Autoriser les messages privés des personnages** était activé, et comme hors personnage sinon. Voir [Chats connectés](chats/connected-chats.md).
 - **Langue de l'interface.** Les packs de langue de l'interface sont un téléchargement séparé et manuel. Lors de la première mise à jour depuis une version qui incluait les traductions, l'interface revient à l'anglais. Choisis de nouveau ta langue dans **Settings → General → Language** (Paramètres → Général → Langue). Les mises à jour suivantes conservent les packs téléchargés. Utilise **Refresh language pack** (actualiser le pack de langue) pour obtenir les nouvelles traductions. Les traductions manquantes s'affichent en anglais.
 
@@ -304,7 +304,7 @@ Les étapes de mise à jour sont les mêmes pour un serveur utilisé par d'autre
 - **Un reverse proxy ou un tunnel sur le même ordinateur.** Les visiteurs que nginx, Caddy, Cloudflare Tunnel, Tailscale Serve ou ngrok transmettent à Marinara comptent comme distants. Sans connexion, ils voient la page de configuration, et les sauvegardes et les autres actions protégées demandent le secret d'administration. Voir [Reverse proxies et tunnels sur le même ordinateur](REMOTE_ACCESS.md#reverse-proxies-and-tunnels-on-the-same-computer).
 - **Exception de connexion Tailscale.** Les connexions directes vers l'adresse Tailscale de cet ordinateur passent toujours sans connexion. Les autres connexions depuis `100.64.0.0/10` ne passent plus sans connexion, et les visiteurs de Tailscale Serve et Funnel doivent se connecter. Voir [Contournement Tailscale et Docker](REMOTE_ACCESS.md#tailscale-and-docker-bypass).
 - **Docker avec un mot de passe ou une liste d'autorisation.** Avec une connexion définie (connexion d'application ou Basic Auth), le navigateur de l'ordinateur hôte doit lui aussi la fournir. Il en va de même avec `TRUSTED_AUTH_PROXY`, sauf si c'est le proxy qui se connecte. Si seule `IP_ALLOWLIST` est définie, le navigateur de l'hôte est refusé à moins que tu ne listes la passerelle du conteneur : utilise donc une connexion. Voir [Contournement Tailscale et Docker](REMOTE_ACCESS.md#tailscale-and-docker-bypass).
-- **Chats et profils déplacés vers une autre installation.** Un journal de chat, un profil de réglages ou un profil complet n'emporte plus son **Discord Mirror** (miroir Discord), son **DeepLX URL** (URL DeepLX), sa **DeepL API Key** (clé API DeepL) ni son **Intiface URL** (URL Intiface) vers une autre installation. Saisis-les de nouveau là-bas. Tes propres profils, ainsi qu'un profil complet restauré sur la même installation, les conservent.
+- **Chats et profils déplacés vers une autre installation.** Un journal de chat, un profil de réglages ou un profil complet n'emporte plus son **Discord mirror** (miroir Discord), son **DeepLX URL** (URL DeepLX), sa **DeepL API key** (clé API DeepL) ni son **Intiface URL** (URL Intiface) vers une autre installation. Saisis-les de nouveau là-bas. Tes propres profils, ainsi qu'un profil complet restauré sur la même installation, les conservent.
 - **Verrouillé après une mise à jour ?** Voir [Verrouillé après une mise à jour](REMOTE_ACCESS.md#locked-out-after-updating).
 
 <a id="downgrading-to-an-older-version"></a>
@@ -338,7 +338,7 @@ Pour revenir exactement là où tu en étais, fais une sauvegarde avant de mettr
 La plupart des échecs viennent d'une version de Node.js trop ancienne, d'un téléchargement incomplet ou d'un cache de navigateur périmé.
 
 - Si le lanceur indique que Node.js est trop ancien, installe Node.js 24 LTS et relance.
-- Si l'application semble cassée après la mise à jour du serveur, clique sur **Refresh App**.
+- Si l'application semble cassée après la mise à jour du serveur, clique sur **Refresh app**.
 - Si une copie Git ne se met pas à jour proprement, utilise les commandes de [mise à jour manuelle](#manual-update-git-copy-no-launcher).
 
 Pour les messages d'erreur et les correctifs, consulte [Résoudre les problèmes de Marinara Engine](TROUBLESHOOTING.md).

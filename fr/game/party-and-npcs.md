@@ -1,24 +1,24 @@
-# Game Mode : l'équipe et les PNJ
+# Game mode : l'équipe et les PNJ
 
-Ce guide présente les personnes de ta campagne Game Mode : les membres de ton équipe et les personnages non-joueurs (PNJ) que le Game Master (GM, le maître du jeu) fait entrer en scène. Sers-t'en pour ouvrir et modifier les feuilles de personnage, gérer l'inventaire, lire l'Adventure Journal (le journal d'aventure) et choisir un mode de GM. Pour la configuration et les bases, voir [Game Mode : premiers pas](getting-started.md).
+Ce guide présente les personnes de ta campagne Game mode : les membres de ton équipe et les personnages non-joueurs (PNJ) que le Game Master (GM, le maître du jeu) fait entrer en scène. Sers-t'en pour ouvrir et modifier les feuilles de personnage, gérer l'inventaire, lire l'Adventure journal (le journal d'aventure) et choisir un mode de GM. Pour la configuration et les bases, voir [Game mode : premiers pas](getting-started.md).
 
 ## Vérifier ton équipe et ton inventaire
 
-1. Clique sur **Character Profiles** (profils des personnages) et choisis un portrait pour voir la feuille de ce personnage.
+1. Clique sur **Character profiles** (profils des personnages) et choisis un portrait pour voir la feuille de ce personnage.
 2. Clique sur **Inventory** (inventaire) au-dessus du texte de l'histoire pour voir ce que chacun transporte.
 
 Les détails des deux suivent.
 
-## Character Profiles
+## Character profiles
 
-**Character Profiles** est un bouton portrait qui montre qui voyage avec toi. Il reste en dehors du menu **Chat tools** (outils du chat). Voir [Les contrôles du jeu](getting-started.md#the-games-controls). Quand l'équipe compte plusieurs membres, il fait défiler leurs portraits et affiche un badge avec leur nombre. Tant que l'histoire n'a ajouté personne, l'équipe se limite à ton persona.
+**Character profiles** est un bouton portrait qui montre qui voyage avec toi. Il reste en dehors du menu **Chat tools** (outils du chat). Voir [Les contrôles du jeu](getting-started.md#the-games-controls). Quand l'équipe compte plusieurs membres, il fait défiler leurs portraits et affiche un badge avec leur nombre. Tant que l'histoire n'a ajouté personne, l'équipe se limite à ton persona.
 
-1. Clique ou touche le bouton **Character Profiles**.
+1. Clique ou touche le bouton **Character profiles**.
 2. Clique ou touche un portrait pour ouvrir la feuille de ce personnage.
 
 Pour retirer un compagnon, passe le pointeur sur son portrait sur ordinateur et clique sur le **X**. Cela fonctionne pour tout compagnon recruté par le GM, pendant la configuration ou plus tard. Ton propre persona (le personnage que tu incarnes) n'a pas de **X**.
 
-Tu peux faire glisser le bouton dans le chat, sur ordinateur comme sur téléphone. Ouvre-le et utilise **Lock window** (verrouiller la fenêtre) pour le garder en place. Sur ordinateur, tu peux aussi déplacer et redimensionner la fenêtre, et **Close** (fermer) la réduit de nouveau à son bouton. Sa position est enregistrée avec le chat, et il suit le style des widgets du chat choisi dans **Settings → Appearance → App** (Paramètres → Apparence → Application). Sur téléphone, il reste séparé du menu à trois points **Chat tools**.
+Tu peux faire glisser le bouton dans le chat, sur ordinateur comme sur téléphone. Ouvre-le et utilise **Lock window** (verrouiller la fenêtre) pour le garder en place. Sur ordinateur, tu peux aussi déplacer et redimensionner la fenêtre, et **Close** (fermer) la réduit de nouveau à son bouton. Sa position est enregistrée avec le chat, et il suit le style des widgets du chat choisi dans **Settings → Appearance → App style** (Paramètres → Apparence → Style de l'application). Sur téléphone, il reste séparé du menu à trois points **Chat tools**.
 
 ## Les feuilles de personnage
 
@@ -42,17 +42,17 @@ Un nouveau personnage peut afficher "Character data will populate as the story p
 
 ### Modifier une feuille à la main
 
-**Retry** (réessayer), **Save Sheet** (enregistrer la feuille) et **Cancel** (annuler) n'apparaissent qu'après un clic sur **Edit card** (modifier la fiche).
+**Retry** (réessayer), **Save sheet** (enregistrer la feuille) et **Cancel** (annuler) n'apparaissent qu'après un clic sur **Edit card** (modifier la fiche).
 
 1. Ouvre la feuille du personnage et clique sur **Edit card**.
 2. Change ce dont tu as besoin :
-   - **Class** (classe) et une courte description, sous **Sheet Details** (détails de la feuille).
-   - **Roleplay Stats** (Caractéristiques de Roleplay, parties Legacy) : active **Enable** (activer) pour suivre des jauges et des attributs. **Add Pool** (ajouter une jauge) ajoute une barre (nom, valeur actuelle, valeur maximale, couleur). **Add Attribute** (ajouter un attribut) ajoute un score comme STR. Une partie utilisant les classes MRPG ne s'en sert ni pour les jets ni pour les combats.
+   - **Class** (classe) et une courte description, sous **Sheet details** (détails de la feuille).
+   - **Roleplay stats** (Caractéristiques de Roleplay, parties Legacy) : active **Enable** (activer) pour suivre des jauges et des attributs. **Add pool** (ajouter une jauge) ajoute une barre (nom, valeur actuelle, valeur maximale, couleur). **Add attribute** (ajouter un attribut) ajoute un score comme STR. Une partie utilisant les classes MRPG ne s'en sert ni pour les jets ni pour les combats.
    - **Abilities**, **Strengths** et **Weaknesses** : **Add** (ajouter) ajoute une ligne à la fin.
-   - **Details** : **Add Detail** (ajouter un détail) ajoute une information avec son intitulé.
-3. Clique sur **Save Sheet**. Clique sur **Cancel** pour abandonner tes modifications.
+   - **Details** : **Add detail** (ajouter un détail) ajoute une information avec son intitulé.
+3. Clique sur **Save sheet**. Clique sur **Cancel** pour abandonner tes modifications.
 
-Pour que l'IA recrée la feuille, clique sur **Retry** pendant la modification. La régénération s'appuie sur le personnage et sur l'historique de jeu en cours, et envoie une requête à ton modèle. Elle crée un brouillon : "new sheet draft is ready. Review it, then save to apply." Relis le brouillon, puis clique sur **Save Sheet**. Sers-t'en quand l'histoire a beaucoup fait évoluer un personnage. Sur un écran étroit, le bouton n'affiche qu'une icône.
+Pour que l'IA recrée la feuille, clique sur **Retry** pendant la modification. La régénération s'appuie sur le personnage et sur l'historique de jeu en cours, et envoie une requête à ton modèle. Elle crée un brouillon : "new sheet draft is ready. Review it, then save to apply." Relis le brouillon, puis clique sur **Save sheet**. Sers-t'en quand l'histoire a beaucoup fait évoluer un personnage. Sur un écran étroit, le bouton n'affiche qu'une icône.
 
 <a id="the-ruleset-sheet"></a>
 
@@ -99,9 +99,9 @@ Le GM ajoute, retire et remet des objets au fil de l'histoire, et indique qui le
 - En combat, tu utilises les objets via l'action **Objets** et compte ensemble toutes les piles d'un même objet.
 - Chaque sac, chaque division et chaque surnom sont conservés à la session suivante.
 
-## L'Adventure Journal
+## L'Adventure journal
 
-L'Adventure Journal tient le registre de ta campagne. Il se construit à partir des événements de jeu enregistrés, et non de textes écrits par l'IA : il reste donc factuel.
+L'Adventure journal tient le registre de ta campagne. Il se construit à partir des événements de jeu enregistrés, et non de textes écrits par l'IA : il reste donc factuel.
 
 1. Ouvre **Session** (voir [Ouvrir Session](sessions-and-saves.md#opening-session)).
 2. Choisis l'onglet **Journal**.
@@ -151,7 +151,7 @@ Quand un PNJ porte le même nom qu'une de tes fiches de personnage, les illustra
 
 ### Les voix des PNJ
 
-Quand la synthèse vocale est activée, chaque ligne de PNJ affiche **Voice:** (voix) et la voix avec laquelle ce PNJ parle. **Automatic** (automatique) est la voix que Game Mode lui attribue : la voix d'un personnage du même nom, un choix tiré de **Random NPC voices** (voix aléatoires des PNJ) ou ta voix par défaut. Voir [Configuration du Text to Speech (TTS)](../media/tts-setup.md#random-npc-voices-game-mode-only).
+Quand la synthèse vocale est activée, chaque ligne de PNJ affiche **Voice:** (voix) et la voix avec laquelle ce PNJ parle. **Automatic** (automatique) est la voix que Game mode lui attribue : la voix d'un personnage du même nom, un choix tiré de **Random NPC voices** (voix aléatoires des PNJ) ou ta voix par défaut. Voir [Configuration du Text to speech (TTS)](../media/tts-setup.md#random-npc-voices).
 
 1. Sélectionne **Voice:** sous le PNJ.
 2. Choisis une voix dans la liste. Elle s'enregistre aussitôt et lit les répliques du PNJ dans la narration et en combat, dans cette partie uniquement.
@@ -163,7 +163,7 @@ Chaque voix choisie fonctionne uniquement avec le modèle vocal sur lequel tu l'
 
 ## Les modes de Game Master
 
-Tu choisis qui mène la partie dans l'assistant de configuration, à l'étape **Party** (équipe), sous **Game Master Mode** (mode du Game Master). Le mode se règle au moment de créer la partie.
+Tu choisis qui mène la partie dans l'assistant de configuration, à l'étape **Party** (équipe), sous **Game Master mode** (mode du Game Master). Le mode se règle au moment de créer la partie.
 
 - **Standalone GM** (par défaut) : Marinara construit un GM pour toi. L'assistant le décrit ainsi : "A snarky narrator running the show". Aucune fiche de personnage n'est nécessaire.
 - **Character GM** : l'une de tes propres fiches de personnage sert de GM. Le modèle joue ce personnage tout en menant la partie. Choisis cette option si tu veux que ce personnage raconte l'histoire à sa manière.
@@ -198,7 +198,7 @@ Ces contrôles n'apparaissent que quand la partie tourne sur un ensemble de règ
   - Certains objets demandent d'abord un test, comme un parchemin au-dessus de ton niveau de lecture. Marinara lance le test et, si le test échoue, l'objet est consommé sans effet.
 - Sélectionner un objet de l'ensemble de règles affiche son type, sa rareté, ses tags, ses statistiques et sa description. Une pile ne contient que la quantité fixée par l'ensemble de règles, et le surplus commence une nouvelle pile.
 - Le GM peut inventer un objet dans les termes de l'ensemble de règles, comme une lame qui porte un nom. Il fonctionne comme un objet de l'ensemble, et ses détails indiquent qu'il a été inventé et ce que Marinara a changé pour l'adapter à l'ensemble de règles, comme un bonus limité à ce que permet sa rareté.
-- Certains ensembles de règles désactivent les objets propres à Game Mode. Le GM ne donne alors que les objets de l'ensemble et ceux qu'il invente, et tu peux toujours saisir tes propres objets, sauf si l'ensemble de règles n'accepte que les siens.
+- Certains ensembles de règles désactivent les objets propres à Game mode. Le GM ne donne alors que les objets de l'ensemble et ceux qu'il invente, et tu peux toujours saisir tes propres objets, sauf si l'ensemble de règles n'accepte que les siens.
 
 ### Porter, lier et transporter
 
@@ -228,6 +228,6 @@ Un ensemble de règles peut aussi avoir des marchés : ce que tu peux acheter d�
 
 ## Guides associés
 
-- [Game Mode : jouer avec un ensemble de règles](rulesets.md)
-- [Game Mode : premiers pas](getting-started.md)
-- [Game Mode : sessions et sauvegardes](sessions-and-saves.md)
+- [Game mode : jouer avec un ensemble de règles](rulesets.md)
+- [Game mode : premiers pas](getting-started.md)
+- [Game mode : sessions et sauvegardes](sessions-and-saves.md)

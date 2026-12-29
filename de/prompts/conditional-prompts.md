@@ -140,7 +140,7 @@ Before replying, write your plan inside <plan></plan> tags.
 
 Eine Bedingung kann dein Decision-Modell fragen, was im Chat passiert. Das Decision-Modell ist ein kleines Modell, das die letzten Nachrichten und eine von dir geschriebene Aussage liest und sagt, ob die Aussage wahr ist. Es schreibt nie etwas in den Chat. So kann ein Preset, eine Karte, ein Lorebook-Eintrag oder ein Agenten-Prompt eine Anweisung nur in den Zügen senden, in denen sie passt.
 
-Bevor du anfängst: Wähle unter **Decision model** (Entscheidungsmodell) im Panel **Connections** (Verbindungen) ein Decision-Modell aus. [Decision-Modelle](../connections/decision-models.md) erklärt, was es ist und wie du eines auswählst. Soll entschieden werden, ob ein ganzer Lorebook-Eintrag aktiviert wird, nutze stattdessen das Feld [Decision](../lorebooks/entries.md#decision-activation) des Eintrags.
+Bevor du anfängst: Klick im Panel **Connections** (Verbindungen) auf dem Tab **Jobs** (Aufgaben) auf **Decision** (Entscheidung) und wähle ein Modell aus. [Decision-Modelle](../connections/decision-models.md) erklärt, was es ist und wie du eines auswählst. Soll entschieden werden, ob ein ganzer Lorebook-Eintrag aktiviert wird, nutze stattdessen das Feld [Decision](../lorebooks/entries.md#decision-activation) des Eintrags.
 
 Es kann mit ja oder nein antworten (`decision:`) oder eine von mehreren Antworten wählen (`decision_choice:`). Ein eingebautes Modell, das Bilder liest, kann auch Bilder und Clips im Chat ansehen. Die Antwortarten und weitere Beispiele findest du unter [Was ein Decision-Modell beantworten kann](../connections/decision-models.md#what-a-decision-model-can-answer).
 
@@ -253,7 +253,7 @@ Enthält ein Prompt-Plan mehr Aussagen, als das Kontingent **Decision statements
 ```
 
 - Aussagen mit hoher Priorität werden zuerst gefragt, solche mit niedriger zuletzt. Bei gleicher Priorität entscheidet die Reihenfolge im Prompt.
-- Aussagen über dem Limit gelten als nein, die mit der niedrigsten Priorität zuerst, und Peek Prompt listet sie auf.
+- Aussagen über dem Limit gelten als nein, die mit der niedrigsten Priorität zuerst, und Peek prompt listet sie auf.
 - Steht eine Aussage an mehreren Stellen, gilt die höchste Priorität.
 - Die eigenen Aussagen des Prompts (Preset, Karten, Persona, Autorennotizen) werden zuerst geplant. Lorebook-Aussagen nutzen die verbleibenden Plätze, unabhängig von ihrer Priorität.
 
@@ -296,10 +296,10 @@ Jedes Modell kann falsch antworten. Weitere Hinweise findest du unter [Falsche A
 
 So testest du deine Formulierung:
 
-1. Wähle unter **Decision model** ein Modell aus und klick auf **Test**. Das prüft die Verbindung mit einem festen Beispiel. Deine Aussage wird dabei nicht getestet.
+1. Klick im Panel **Connections** auf dem Tab **Jobs** auf das Reglersymbol neben **Decision** und dann auf **Test**. Bei einem Modell aus einem Konto öffnest du stattdessen dort **Edit model** (Modell bearbeiten) und klickst auf **Test provider** (Anbieter testen). Das prüft die Verbindung mit einem festen Beispiel. Deine Aussage wird dabei nicht getestet.
 2. Ergänze die Aussage in deinem Prompt und sende Nachrichten, bei denen sie wahr sein soll, und Nachrichten, bei denen sie falsch sein soll.
-3. Nutze **Peek Prompt**, um zu sehen, welcher Zweig gesendet wurde. Öffne **Decision diagnostics** (Entscheidungsdiagnose) und wähle dann **Test decisions** (Entscheidungen testen), um neue Decision-Antworten zu bekommen, ohne eine Chat-Antwort zu generieren. Gehostete Tests können Geld kosten. Siehe [Entscheidungsaussagen testen](../chats/peek-prompt.md#testing-decision-statements).
-4. Passe die Formulierung an und teste erneut. Um die Antworten laufender Generierungen zu sehen, schalte Debug Mode oder das [Debug-Logging](../CONFIGURATION.md#logging-levels) ein.
+3. Nutze **Peek prompt**, um zu sehen, welcher Zweig gesendet wurde. Öffne **Decision diagnostics** (Entscheidungsdiagnose) und wähle dann **Test decisions** (Entscheidungen testen), um neue Decision-Antworten zu bekommen, ohne eine Chat-Antwort zu generieren. Gehostete Tests können Geld kosten. Siehe [Entscheidungsaussagen testen](../chats/peek-prompt.md#testing-decision-statements).
+4. Passe die Formulierung an und teste erneut. Um die Antworten laufender Generierungen zu sehen, schalte Debug mode oder das [Debug-Logging](../CONFIGURATION.md#logging-levels) ein.
 
 <a id="limits-and-cost"></a>
 
@@ -309,7 +309,7 @@ So testest du deine Formulierung:
 
 #### Aussagenkontingent
 
-**Decision statements per turn** unter **Decision model** steht standardmäßig auf 32. Das ist keine einzelne Grenze für alle Decision-Anfragen oder für die Ausgaben. Marinara wendet das Kontingent in Phasen an.
+**Decision statements per turn** in **Decision settings** (Decision-Einstellungen, das Reglersymbol neben **Decision**) steht standardmäßig auf 32. Das ist keine einzelne Grenze für alle Decision-Anfragen oder für die Ausgaben. Marinara wendet das Kontingent in Phasen an.
 
 1. Die Aussagen des Haupt-Chat-Prompts werden innerhalb des Kontingents geplant. Lorebook-Decisions nutzen, was übrig bleibt.
 2. Agenten, die vor oder parallel zur Antwort laufen, bekommen einen gemeinsamen Plan mit dem Haupt-Prompt, für den das Kontingent erneut gilt. In dieser Phase wird der Lorebook-Verbrauch nicht abgezogen; die Summe kann die Einstellung deshalb überschreiten.
@@ -349,7 +349,7 @@ Die wahrscheinlichsten Ursachen, in dieser Reihenfolge:
 4. Zu viele Aussagen in der Planungsphase, mehr als das Kontingent erlaubt.
 5. Es antwortet, aber unterhalb seiner Schwelle. Meist liegt das an der Formulierung.
 
-Prüfe, was **Testen** meldet, und sieh mit **Prompt ansehen** nach, welche Zweige gesendet wurden. Peek Prompt listet Aussagen auf, die noch keine Antwort haben; sie gelten als nein. Mit Log-Level debug werden jede Aussage, ihre Antwort und ob sie als ja galt protokolliert. Siehe [Log-Stufen](../CONFIGURATION.md#logging-levels). Die Struktur des Presets ist selten das Problem. Meist liegt es an der Formulierung der Aussage oder an einem Zweig, der Text enthält, den der Prompt jedes Mal braucht.
+Prüfe, was **Test** oder **Test provider** meldet, und sieh mit **Prompt ansehen** nach, welche Zweige gesendet wurden. Peek prompt listet Aussagen auf, die noch keine Antwort haben; sie gelten als nein. Mit Log-Level debug werden jede Aussage, ihre Antwort und ob sie als ja galt protokolliert. Siehe [Log-Stufen](../CONFIGURATION.md#logging-levels). Die Struktur des Presets ist selten das Problem. Meist liegt es an der Formulierung der Aussage oder an einem Zweig, der Text enthält, den der Prompt jedes Mal braucht.
 
 ## Verwandte Anleitungen
 

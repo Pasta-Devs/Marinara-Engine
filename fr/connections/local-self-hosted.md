@@ -13,7 +13,7 @@ Avant de commencer, installe un serveur de modèles, démarre-le et charge un mo
 3. Vérifie le champ **Server address** (adresse du serveur). Pour les quatre serveurs nommés, il est déjà rempli. Pour un autre serveur, tape son adresse. Voir le tableau ci-dessous. Une adresse de chat complète qui se termine par `/chat/completions` fonctionne aussi. Marinara utilise la partie qui la précède.
 4. Laisse le champ **API key (optional)** (clé API, facultative) vide. La plupart des serveurs locaux n'ont besoin d'aucune clé. Pour nommer le compte, tape un nom dans **Name (optional)** (nom, facultatif).
 5. Clique sur **Connect** (connecter). Marinara teste l'adresse. **Connected** veut dire que Marinara a pu joindre le serveur.
-6. La suite varie selon que tu as déjà un modèle Main (principal) ou non. Si tu n'en as pas, ou si tu as ouvert Add depuis un nouveau chat, la fenêtre affiche les modèles annoncés par ton serveur. Choisis-en un, ou tape un ID de modèle dans **Search or enter model ID…** (rechercher ou saisir un ID de modèle), puis clique sur **Done** (terminé). Si tu as déjà un modèle Main, la fenêtre se ferme et un message indique que le compte a été ajouté. Clique alors sur **⋯** sur le compte et choisis **Add model** (ajouter un modèle).
+6. Sous **Found in … — use it for:**, coche les tâches à confier à ton serveur, comme **Main** (principal, écrit les réponses de tes chats), et clique sur **Done** (terminé). Ou clique sur **Skip** (passer) pour garder le compte sans lui donner de tâche. Si tu as ouvert Add depuis un nouveau chat, la fenêtre affiche plutôt les modèles annoncés par ton serveur : choisis-en un, ou tape un ID de modèle dans **Search or enter model ID…** (rechercher ou saisir un ID de modèle). Pour ajouter d'autres modèles, clique sur **⋯** sur le compte et choisis **Add model** (ajouter un modèle).
 
 Le panneau affiche maintenant le compte. Teste-le avant de compter dessus (voir [Tester la connexion](#test-the-connection)).
 
@@ -30,7 +30,7 @@ Un serveur local ou auto-hébergé peut répondre avec le modèle qu'il a charg�
 
 - Un nouveau compte pour un serveur sur ton ordinateur ou ton réseau commence avec un modèle **Par défaut**.
 - Pour en ajouter un plus tard, clique sur **⋯** sur le compte et choisis **Ajouter un modèle**. **Par défaut** est la première ligne.
-- Utilise **Default** (par défaut) comme n'importe quel autre modèle : attribue-lui une tâche comme **Main** (principal) dans l'onglet **Jobs** (tâches), ou choisis-le dans **Model for this chat** (modèle pour ce chat).
+- Utilise **Default** (par défaut) comme n'importe quel autre modèle : attribue-lui une tâche comme **Main** dans l'onglet **Jobs** (tâches), ou choisis-le dans **Model for this chat** (modèle pour ce chat).
 - Clique sur **Par défaut** dans le panneau pour lui attribuer ses propres réglages, comme ses paramètres et son preset de prompt, comme tu le ferais pour un modèle nommé.
 
 **Par défaut** est disponible pour un serveur sur ton ordinateur ou ton réseau, ainsi que pour la CLI Grok, qui a sa propre valeur par défaut (voir [CLI avec abonnement](subscription-clis.md)). Un service d'API hébergé a besoin d'un nom de modèle.
@@ -46,7 +46,7 @@ Un port est le canal numéroté qu'un serveur utilise sur ton ordinateur. `local
 | KoboldCpp | `http://localhost:5001/v1` |
 | llama.cpp | `http://localhost:8080/v1` |
 
-Dans **Edit model** (modifier le modèle), le champ d'adresse affiche cet avertissement : "Only use URLs from providers you trust. A malicious endpoint could intercept your messages and API keys." Ne saisis qu'une adresse que tu as configurée toi-même ou en laquelle tu as pleinement confiance.
+Ne saisis qu'une adresse que tu as configurée toi-même ou en laquelle tu as pleinement confiance. Un serveur malveillant pourrait intercepter tes messages et tes clés API.
 
 Sous Windows, un serveur qui tourne peut quand même être bloqué. Si Marinara ne le détecte pas, le pare-feu Windows Defender le bloque peut-être. Ouvre **Windows Security → Firewall & network protection → Allow an app through firewall** (Sécurité Windows → Pare-feu et protection du réseau → Autoriser une application via le pare-feu), et ajoute Node.js ou le programme de ton serveur.
 
@@ -54,13 +54,13 @@ Sous Windows, un serveur qui tourne peut quand même être bloqué. Si Marinara 
 
 ## Tester la connexion
 
-**Connect** a déjà vérifié l'adresse. L'éditeur de modèle propose une carte **Provider tests** (tests du fournisseur) pour une seconde vérification.
+**Connect** a déjà vérifié l'adresse. Tu peux la tester à nouveau, et tester aussi le modèle lui-même.
 
-1. Clique sur ton modèle dans le panneau **Connections**. L'éditeur de modèle s'ouvre.
-2. Clique sur **Test provider** (tester le fournisseur). Il vérifie que l'adresse est joignable et indique le temps que ça a pris.
-3. Choisis un modèle si ce n'est pas déjà fait, puis clique sur **Send test message** (envoyer un message de test). Il envoie un court message et affiche la réponse.
+1. Dans le panneau **Connections**, clique sur **⋯** sur le compte et choisis **Test** (tester). Le test vérifie que l'adresse est joignable et indique le temps que ça a pris.
+2. Clique sur ton modèle dans le panneau. L'éditeur de modèle s'ouvre.
+3. Dans la carte **Provider tests** (tests du fournisseur), clique sur **Send test message** (envoyer un message de test). Il envoie un court message et affiche la réponse.
 
-Si les deux réussissent, ouvre un chat et choisis le compte dans **Model for this chat**. Voir [Choisir un modèle pour un seul chat](connecting-to-a-provider.md#choosing-a-model-for-one-chat).
+Si les deux réussissent, ouvre un chat et choisis le modèle dans **Model for this chat**. Voir [Choisir un modèle pour un seul chat](connecting-to-a-provider.md#choosing-a-model-for-one-chat).
 
 Si un test échoue, vérifie que le serveur tourne avec un modèle chargé, et que l'adresse et le port correspondent exactement. Pour un serveur sur un autre ordinateur, vérifie les étapes ci-dessous.
 
@@ -90,9 +90,9 @@ Le même modèle peut répondre aux questions de décision, comme les vérificat
 
 ## Les requêtes suivent l'ordre des tâches
 
-Une connexion Custom à un serveur sur ton propre ordinateur ou ton réseau domestique reçoit deux requêtes à la fois de Marinara, dans l'ordre des tâches : les agents qui s'exécutent avant la réponse, puis la réponse, puis les agents qui s'exécutent en parallèle ou après elle, puis tout le reste. L'une des deux places reste libre pour la réponse, pour qu'un tracker ou un assistant de mémoire ne la fasse jamais attendre derrière lui.
+Un compte **OpenAI-compatible** pour un serveur sur ton propre ordinateur ou ton réseau domestique reçoit deux requêtes à la fois de Marinara, dans l'ordre des tâches : les agents qui s'exécutent avant la réponse, puis la réponse, puis les agents qui s'exécutent en parallèle ou après elle, puis tout le reste. L'une des deux places reste libre pour la réponse, pour qu'un tracker ou un assistant de mémoire ne la fasse jamais attendre derrière lui.
 
-Si ton serveur exécute un nombre différent de requêtes à la fois (par exemple avec `OLLAMA_NUM_PARALLEL` dans Ollama, ou le réglage de parallélisme dans LM Studio ou KoboldCpp), ouvre **Modifier le compte** → **Plus d'options** et règle **Requêtes parallèles** sur le même nombre. Avec deux ou plus, les trackers et les tâches en arrière-plan laissent une place libre pour la réponse. Avec 1, Marinara envoie une requête à la fois : une réponse peut donc devoir attendre qu'un tracker en cours ait terminé.
+Si ton serveur exécute un nombre différent de requêtes à la fois (par exemple avec `OLLAMA_NUM_PARALLEL` dans Ollama, ou le réglage de parallélisme dans LM Studio ou KoboldCpp), ouvre **Modifier le compte** → **Plus d'options** et règle **Requêtes parallèles** sur le même nombre. Avec deux ou plus, les trackers et les tâches en arrière-plan laissent une place libre pour la réponse. Avec 1, Marinara envoie une requête à la fois : une réponse peut donc devoir attendre qu'un tracker en cours ait terminé. Un compte pour un service connu, comme OpenAI, qui passe par un proxy sur ton ordinateur n'a pas de limite tant que tu n'en règles pas une ici.
 
 ## L'interrupteur Treat as local/custom endpoint
 

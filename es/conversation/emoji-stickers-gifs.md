@@ -1,17 +1,16 @@
 # Emojis, stickers y GIF personalizados
 
-Sube tus propios emojis y stickers, busca GIF y controla qué emojis y stickers personalizados puede usar un personaje en sus respuestas. Estas herramientas funcionan solo en Conversation Mode (modo Conversación). Roleplay y Game Mode tienen el selector de emoji simple.
+Sube tus propios emojis y stickers, busca GIF y controla qué emojis y stickers personalizados puede usar un personaje en sus respuestas. Estas herramientas funcionan solo en Conversation mode (modo Conversación). Roleplay y Game mode tienen el selector de emoji simple.
 
 ## Dónde encontrar estas herramientas
 
-En un chat de Conversation, haz clic en el botón redondo de carita sonriente **Emoji, GIFs & stickers** junto al cuadro de mensaje. Encima se abre un panel (una hoja sobre el teclado en un teléfono). Sus pestañas son:
+En un chat de Conversation, haz clic en el botón redondo de carita sonriente **Emoji, GIFs, stickers & tools** junto al cuadro de mensaje. Encima se abre un panel (una hoja sobre el teclado en un teléfono). Sus pestañas son:
 
 - **Emoji**: la cuadrícula de emoji estándar, más una pestaña con estrella **Custom emojis** para tus imágenes subidas.
-- **GIFs**: búsqueda de GIF en vivo.
+- **GIFs**: búsqueda de GIF en vivo. No está cuando la app del teléfono ejecuta Marinara en el propio teléfono.
 - **Kaomoji**: caras de texto como `(^_^)`.
 - **Stickers**: tus stickers subidos.
-
-También se muestra una pestaña **Tools** cuando hay otras herramientas de entrada activadas.
+- **Tools**: **Translate draft** (Traducir borrador) y tus respuestas rápidas cuando están activadas.
 
 ## Subir un emoji personalizado
 
@@ -63,7 +62,7 @@ Para enviar un sticker, haz clic en su icono. El cuadro de diálogo **Send stick
 
 La pestaña **GIFs** busca en Giphy, una biblioteca de GIF en línea. Escribe en el cuadro de búsqueda o explora la lista de tendencias, y luego haz clic en un GIF para enviarlo.
 
-Antes de empezar: la búsqueda de GIF necesita una API key (clave de API) gratuita de Giphy. Una clave es un código secreto que permite a Marinara usar el servicio de Giphy por ti. Sin ella, la pestaña muestra una tarjeta de configuración. Definirla significa editar el archivo `.env`, que es el archivo de ajustes en texto sin formato de Marinara. Está en la carpeta del proyecto de Marinara, o en `/app/data/.env` en Docker (consulta [Editar el archivo .env](../CONFIGURATION.md#edit-the-env-file)).
+Antes de empezar: la búsqueda de GIF necesita una API key (clave de API) gratuita de Giphy. Una clave es un código secreto que permite a Marinara usar el servicio de Giphy por ti. Sin ella, la pestaña muestra una tarjeta de configuración. Definirla significa editar el archivo `.env`, que es el archivo de ajustes en texto sin formato de Marinara. Su ubicación depende de cómo instalaste Marinara (consulta [Editar el archivo .env](../CONFIGURATION.md#edit-the-env-file)).
 
 1. Abre el panel de desarrolladores de Giphy en `https://developers.giphy.com/dashboard/`.
 2. Crea una API key para una app web y cópiala.
@@ -74,7 +73,7 @@ Antes de empezar: la búsqueda de GIF necesita una API key (clave de API) gratui
    GIPHY_API_KEY=your_key_here
    ```
 
-5. Reinicia Marinara. Eso significa detenerla y volver a iniciarla de la forma en que la inicias normalmente (consulta [Instalación](../INSTALLATION.md)).
+5. Abre de nuevo la pestaña **GIFs**. Marinara lee la clave sin reiniciarse. Si sigues viendo la tarjeta de configuración, espera 30 segundos y abre la pestaña otra vez. Si todavía aparece, reinicia Marinara.
 
 Los resultados de GIF usan la clasificación para adultos de Giphy. No puedes cambiarla en la app, así que los resultados pueden incluir GIF para adultos. No hay ninguna fuente de GIF solo seguros.
 
@@ -82,13 +81,13 @@ Los resultados de GIF usan la clasificación para adultos de Giphy. No puedes ca
 
 ## Etiquetar una imagen de la galería como emoji o sticker
 
-Cualquier imagen de una Character Gallery o una Persona Gallery puede convertirse en un emoji o un sticker. Funciona solo en los chats que incluyen ese personaje o persona.
+Cualquier imagen de una Character gallery o una Persona gallery puede convertirse en un emoji o un sticker. Funciona solo en los chats que incluyen ese personaje o persona.
 
-1. Abre el **Character Editor** o el **Persona Editor**.
+1. Abre el **Character editor** o el **Persona editor**.
 2. Abre la sección **Images**, ve a **Gallery** y luego abre **Images**.
 3. Pasa el cursor sobre una imagen y haz clic en el botón de etiqueta de su esquina superior izquierda.
 4. Elige **Make emoji** o **Make sticker**.
-5. En el cuadro de diálogo **Custom Emoji** o **Custom Sticker**, escribe un nombre.
+5. En el cuadro de diálogo **Custom emoji** o **Custom sticker**, escribe un nombre.
 
 El botón de etiqueta ahora muestra el nombre. Se aplican las mismas reglas de tamaño, y una imagen demasiado grande muestra un borde rojo. Para cambiarlo más tarde, haz clic en el botón de etiqueta de nuevo para ver **Rename**, una opción de cambio como **Switch to sticker**, o una opción de quitar como **Remove emoji**. La imagen también sigue siendo una imagen normal de la galería.
 
@@ -142,6 +141,6 @@ Puedes reaccionar a un mensaje con un emoji personalizado, pero solo con los emo
 
 ## Guías relacionadas
 
-- [Conversation Mode: primeros pasos](getting-started.md)
+- [Conversation mode: primeros pasos](getting-started.md)
 - [Galerías de personajes y personas](../characters/galleries.md)
 - [Referencia de configuración del servidor](../CONFIGURATION.md)

@@ -1,4 +1,4 @@
-# Game Mode: klasy MRPG
+# Game mode: klasy MRPG
 
 Każda nowa gra korzysta z klas **MRPG** (Marinara RPG), również gra utworzona z Experience. Każdy członek drużyny ma klasę, zdobywa poziomy za wygrane przez drużynę walki i w miarę rozwoju odblokowuje nowe klasy. Ta strona to przewodnik gracza po klasach: ich wybieraniu, znaczeniu statystyk, działaniu poziomów i awansów klas oraz arkuszu postaci.
 
@@ -59,7 +59,7 @@ Zakładka **Classes** (klasy) arkusza postaci opisuje każdą klasę i wymienia 
 
 ## Wybieranie drzewek postaci
 
-**Główne drzewko.** Wybierz je przed grą w części **Game Mode** sekcji **Game stats** (statystyki gry) na karcie postaci z biblioteki albo persony (zobacz [Wybory MRPG na karcie](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Jeśli pozostawisz opcję **Auto**, Marinara wybiera drzewko na podstawie opisu postaci, a w grze również jej klasy i zdolności. Postać, której karta nie wskazuje żadnego drzewka, zaczyna jako Blade. Dopóki postać nie zdobędzie pierwszego punktu doświadczenia, drzewko można też zmienić w grze na zakładce **Classes** jej arkusza, w polu **Main tree** (główne drzewko).
+**Główne drzewko.** Wybierz je przed grą w bloku **MRPG** sekcji **Game stats** (statystyki gry) na karcie postaci z biblioteki albo persony (zobacz [Wybory MRPG na karcie](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Jeśli pozostawisz opcję **Auto**, Marinara wybiera drzewko na podstawie opisu postaci, a w grze również jej klasy i zdolności. Postać, której karta nie wskazuje żadnego drzewka, zaczyna jako Blade. Dopóki postać nie zdobędzie pierwszego punktu doświadczenia, drzewko można też zmienić w grze na zakładce **Classes** jej arkusza, w polu **Main tree** (główne drzewko).
 
 **Mocne i słabe statystyki.** Ta sama sekcja karty pozwala wybrać maksymalnie dwie statystyki, w których postać jest **Strong in** (mocna), i jedną, w której jest **Weak in** (słaba). Każda gra od nowa losuje ukryte tempo rozwoju każdej postaci. Te wybory zwiększają lub zmniejszają szanse rozwoju wybranych statystyk podczas losowania. Nie ustawiają wartości statystyk.
 
@@ -95,7 +95,7 @@ Te same statystyki są używane w testach umiejętności poza walką. Zobacz [Te
 
 **Doświadczenie.** Gdy drużyna wygrywa walkę, otrzymuje doświadczenie za każdego pokonanego przeciwnika, w tym takiego, który się poddał albo uciekł. Połowa jest dzielona równo między wszystkich uczestników walki, a druga połowa według wkładu każdej postaci: obrażeń, leczenia i wsparcia. Przeciwnicy poniżej poziomu postaci dają mniej doświadczenia, a powyżej jej poziomu więcej. Postać poniżej średniego poziomu drużyny dostaje o 50% więcej doświadczenia. Nie otrzymujesz doświadczenia za przegraną walkę ani za walkę, z której uciekniesz, podobnie jak za [walkę Narrated](combat.md#narrated-battles).
 
-**Poziom postaci.** Postać zdobywa jeden poziom za każde 100 punktów doświadczenia, maksymalnie do poziomu 30. Panel końcowy ekranu walki **What the party gained** (co zdobyła drużyna) pokazuje doświadczenie, każdy zdobyty poziom i statystyki, które wzrosły.
+**Poziom postaci.** Postać zdobywa jeden poziom za każde 100 punktów doświadczenia, maksymalnie do poziomu 30. Panel końcowy ekranu walki pokazuje doświadczenie, każdy zdobyty poziom i statystyki, które wzrosły.
 
 **Poziom klasy.** Aktywna klasa dostaje tyle samo doświadczenia na poczet własnego poziomu klasy. Klasa trenowana poniżej połowy poziomu postaci dostaje podwójne doświadczenie, dzięki czemu klasa, w której zaczniesz szkolić postać później, może nadrobić zaległości. Statystyki postaci wynikają z aktywnej klasy na jej poziomie klasy: na każdym poziomie klasy losowany jest wzrost każdej statystyki zgodnie z rozwojem klasy i ukrytymi predyspozycjami postaci, a za każdym razem rosną co najmniej dwie statystyki.
 
@@ -117,9 +117,9 @@ Postać korzysta tylko z umiejętności swojej aktywnej klasy oraz maksymalnie c
 
 ## Arkusz postaci
 
-Otwórz arkusz członka drużyny z panelu **Character Profiles**. Ma cztery zakładki:
+Otwórz arkusz członka drużyny z panelu **Character profiles**. Ma cztery zakładki:
 
-- **Status** (stan): poziom, doświadczenie, aktywna klasa, statystyki z uwzględnieniem premii z wyposażenia oraz HP, MP i Stamina na początku walki. Pole **Row** (szereg) ustala, czy postać stoi w przednim, czy tylnym szeregu w walkach Turn-Based. Każda klasa ma ustawienie domyślne.
+- **Status** (stan): poziom, doświadczenie, aktywna klasa, statystyki z uwzględnieniem premii z wyposażenia oraz HP, MP i Stamina na początku walki. Pole **Row** (szereg) ustala, czy postać stoi w przednim, czy tylnym szeregu w walkach Turn-based. Każda klasa ma ustawienie domyślne.
 - **Classes**: dwa drzewka i wszystkie ich klasy wraz z informacją o tym, co jest odblokowane, czego wymaga każda klasa i jak przebiegają awanse klas.
 - **Skills**: umiejętności aktywnej klasy i umiejętności przeniesione wraz z ich kosztami.
 - **Gear** (wyposażenie): miejsce na **Weapon** (broń), **Armour** (pancerz) i dwa **Accessory** (akcesoria), wypełniane tym, co niesie drużyna i czego może używać klasa. Każdy przedmiot pokazuje swoje statystyki przed założeniem. Postać z pustym miejscem na broń albo pancerz walczy standardowym przedmiotem swojej klasy odpowiednim dla poziomu.
@@ -142,7 +142,7 @@ Testy poza walką korzystają ze statystyk MRPG postaci, które daje jej aktywna
 
 **Osoba dołączająca do trwającej gry.** Towarzysz, który dołącza po rozpoczęciu gry, wchodzi do niej na poziomie nadanym przez Game Master. Większość zaczyna na niskim poziomie, ale doświadczony wojownik może zacząć blisko poziomu drużyny. Mistrz gry może też przyznać utalentowanemu nowemu członkowi drużyny szybszy rozwój niektórych statystyk, żeby nadrobił zaległości, albo dać lepsze statystyki początkowe komuś, kto już wiele potrafi. Jeśli mistrz gry nie ustali poziomu, nowy członek drużyny zaczyna na poziomie 1.
 
-**Goście w grze współdzielonej.** Gry współdzielone są wyłączone, dopóki właściciel serwera nie włączy trybu wieloosobowego. Zobacz [Tryb wieloosobowy](../settings/multiplayer.md). Każdy gość tworzy własną postać, gdy dołącza do pokoju: nadaje jej nazwę, opisuje ją, podaje **koncepcję postaci** dla mistrza gry oraz dokonuje tych samych wyborów w sekcji **Game Mode** co na karcie (drzewko początkowe, mocne statystyki i słaba statystyka). Wybranie jednej ze swoich person uzupełnia te pola jej danymi. W koncepcji powiedz mistrzowi gry, kim jest twoja postać i jak ma wejść do historii. Game Master wpisuje postać w historię i wybiera jej siostrzane drzewko.
+**Goście w grze współdzielonej.** Gry współdzielone są wyłączone, dopóki właściciel serwera nie włączy trybu wieloosobowego. Zobacz [Tryb wieloosobowy](../settings/multiplayer.md). Każdy gość tworzy własną postać, gdy dołącza do pokoju: nadaje jej nazwę, opisuje ją, podaje **koncepcję postaci** dla mistrza gry oraz dokonuje tych samych wyborów w sekcji **Game mode** co na karcie (drzewko początkowe, mocne statystyki i słaba statystyka). Wybranie jednej ze swoich person uzupełnia te pola jej danymi. W koncepcji powiedz mistrzowi gry, kim jest twoja postać i jak ma wejść do historii. Game Master wpisuje postać w historię i wybiera jej siostrzane drzewko.
 
 - **Nowa gra.** Wszyscy – gospodarz i goście – zaczynają na poziomie 1.
 - **Trwająca gra.** Game Master ustala też poziom początkowy, rozwój i statystyki gościa, tak jak w przypadku każdego nowego członka drużyny.
@@ -176,7 +176,7 @@ Ulepszenie nie jest dostępne podczas walki. Najpierw zakończ walkę. Gry rozgr
 
 ## Powiązane przewodniki
 
-- [Game Mode: walka](combat.md)
-- [Game Mode: drużyna i postacie NPC](party-and-npcs.md)
-- [Game Mode: rzuty kośćmi i testy umiejętności](dice-and-skill-checks.md)
+- [Game mode: walka](combat.md)
+- [Game mode: drużyna i postacie NPC](party-and-npcs.md)
+- [Game mode: rzuty kośćmi i testy umiejętności](dice-and-skill-checks.md)
 - [Kolory postaci i Statystyki Roleplay](../characters/colors-and-stats.md)

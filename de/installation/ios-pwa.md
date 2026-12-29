@@ -76,11 +76,11 @@ Siehe [Ausgesperrt nach dem Update](../REMOTE_ACCESS.md#locked-out-after-updatin
 
 **Safari zeigt weiterhin einen alten Build.** Lad die Seite neu. Sieht sie danach immer noch alt aus, installier die PWA mit den Schritten oben neu.
 
-**Die Home-Bildschirm-App schließt sich oder wird während der Generierung leer.** Öffne sie erneut und kehr zum Chat zurück. Ein gesunder Server arbeitet weiter: Chat-Antworten und Bildanfragen an Illustrator laufen auf dem Server weiter, und der wieder geöffnete Chat aktualisiert sich, sobald sie fertig sind. **Stop** bricht die Generierung im gewählten Chat weiterhin ab. Kommt der leere Bildschirm immer wieder, melde es zusammen mit deinen Support Diagnostics.
+**Die Home-Bildschirm-App schließt sich oder wird während der Generierung leer.** Öffne sie erneut und kehr zum Chat zurück. Ein gesunder Server arbeitet weiter: Chat-Antworten und Bildanfragen an Illustrator laufen auf dem Server weiter, und der wieder geöffnete Chat aktualisiert sich, sobald sie fertig sind. **Stop** bricht die Generierung im gewählten Chat weiterhin ab. Kommt der leere Bildschirm immer wieder, melde es zusammen mit deinen Support diagnostics.
 
 **Ein rotes Banner meldet, dass Speichervorgänge stillschweigend fehlschlagen.** Das ist eine Vertrauenswarnung des Servers zum Netzwerk, kein Problem deines iPhones oder iPads. Der Server-Betreiber muss deine Adresse als vertrauenswürdig eintragen. Siehe [Fernzugriff](../REMOTE_ACCESS.md#why-is-my-save-blocked-csrf).
 
-**Privilegierte Aktionen werden blockiert.** Manche Wartungsaktionen brauchen das Admin-Secret (ein zweites Passwort) vom Server-Betreiber. Speichere es auf deinem iPhone oder iPad unter **Settings → Advanced → Admin Access**. Siehe [Fernzugriff](../REMOTE_ACCESS.md#admin-access-and-privileged-actions).
+**Privilegierte Aktionen werden blockiert.** Manche Wartungsaktionen brauchen das Admin-Secret (ein zweites Passwort) vom Server-Betreiber. Speichere es auf deinem iPhone oder iPad unter **Settings → Advanced → Server & updates → Admin access**. Siehe [Fernzugriff](../REMOTE_ACCESS.md#admin-access-and-privileged-actions).
 
 ## Verwandte Anleitungen
 

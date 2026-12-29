@@ -129,7 +129,7 @@ UIのデバッグ切り替えは`logDebugOverride`経由で引き続き機能し
 
 ## アプリ内コンソール
 
-NAS、VPS、Docker、Termuxなど、ターミナルにアクセスできない環境では、Settings → Advanced → **Open Console**(コンソールを開く)からサーバーの最近のログをアプリ内で確認できます。
+NAS、VPS、Docker、Termuxなど、ターミナルにアクセスできない環境では、Settings → Advanced → **Open console**(コンソールを開く)からサーバーの最近のログをアプリ内で確認できます。
 
 - `lib/log-buffer.ts`は直近1,500行をメモリーに保持します。全体で約400万文字までで、メッセージやフィールドの各ブロックは16,000文字で切り詰められます。ディスクには書き込まれず、再起動すると空になります。
 - `logger.ts`はPinoの`hooks.streamWrite`を通じてシリアライズ済みの行をすべてコピーします。バッファーには、同じ`LOG_LEVEL`でターミナルやログファイルに出た行が入ります。dotenvの`injected env`行や子プロセスの生出力など、Pinoを経由しない行は入りません。

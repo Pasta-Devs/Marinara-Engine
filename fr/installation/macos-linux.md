@@ -92,8 +92,8 @@ Si ça n'a pas marché :
 
 Chaque fois que tu lances `./start.sh` depuis un téléchargement Git, le lanceur :
 
-1. Cherche une version plus récente et se met à jour s'il en trouve une.
-2. Vérifie Node.js et la bonne version de pnpm.
+1. Vérifie Node.js et la bonne version de pnpm.
+2. Cherche une version plus récente et se met à jour s'il en trouve une.
 3. Installe les parties manquantes et recompile l'application si le code a changé.
 4. Démarre le serveur et ouvre ton navigateur.
 
@@ -109,7 +109,7 @@ AUTO_OPEN_BROWSER=false
 
 ## Mettre à jour Marinara
 
-Lancer `./start.sh` met d'abord Marinara à jour. Tes chats, tes personnages et tes réglages restent en place. Si tu as modifié le code toi-même, le lanceur met tes modifications de côté et les remet en place après la mise à jour. Pour sauter une mise à jour, pour le bouton **Apply Update** (appliquer la mise à jour) de l'application et pour les commandes manuelles, voir [Mettre à jour Marinara Engine](../UPGRADING.md#macos-and-linux).
+Lancer `./start.sh` met d'abord Marinara à jour. Tes chats, tes personnages et tes réglages restent en place. Si tu as modifié le code toi-même, le lanceur met tes modifications de côté et les remet en place après la mise à jour. Pour sauter une mise à jour, pour le bouton **Apply update** (appliquer la mise à jour) de l'application et pour les commandes manuelles, voir [Mettre à jour Marinara Engine](../UPGRADING.md#macos-and-linux).
 
 <a id="manual-setup-without-the-launcher"></a>
 

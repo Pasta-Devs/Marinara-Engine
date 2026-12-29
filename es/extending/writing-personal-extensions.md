@@ -1,26 +1,26 @@
 # Escribir extensiones personales
 
-Esta guía muestra cómo escribir una Browser Extension o una Server Extension, empaquetarla e importarla. Está dirigida a quienes saben escribir JavaScript. Para revisar y ejecutar una extensión, consulta [Personal Extensions](personal-extensions.md).
+Esta guía muestra cómo escribir una Browser extension o una Server extension, empaquetarla e importarla. Está dirigida a quienes saben escribir JavaScript. Para revisar y ejecutar una extensión, consulta [Personal extensions](personal-extensions.md).
 
-El código que escribas e importes se trata como una **External Extension** (extensión externa). Empieza desactivado y no puede ejecutarse hasta que lo inspecciones y apruebes su hash SHA-256 exacto.
+El código que escribas e importes se trata como una **External extension** (extensión externa). Empieza desactivado y no puede ejecutarse hasta que lo inspecciones y apruebes su hash SHA-256 exacto.
 
 ## Antes de empezar
 
-Las External Extensions permanecen ocultas hasta que completes los dos pasos de seguridad de [Permitir importaciones de terceros](personal-extensions.md#allow-third-party-imports): `ENABLE_EXTERNAL_EXTENSIONS=true` en `.env` y **Allow third-party extension imports** (Permitir importaciones de extensiones de terceros) en **Settings → Advanced → Danger Zone** (Configuración → Avanzado → Zona de peligro).
+Las External extensions permanecen ocultas hasta que completes los dos pasos de seguridad de [Permitir importaciones de terceros](personal-extensions.md#allow-third-party-imports): `ENABLE_EXTERNAL_EXTENSIONS=true` en `.env` y **Allow third-party extension imports** (Permitir importaciones de extensiones de terceros) en **Settings → Advanced → Danger zone** (Configuración → Avanzado → Zona de peligro).
 
-Importar y administrar extensiones también requiere acceso por localhost o el secreto de administrador. Desde un teléfono, una dirección LAN o un navegador remoto, establece `ADMIN_SECRET` en el servidor e introduce el mismo valor en **Settings → Advanced → Admin Access** (Configuración → Avanzado → Acceso de administrador).
+Importar y administrar extensiones también requiere acceso por localhost o el secreto de administrador. Desde un teléfono, una dirección LAN o un navegador remoto, establece `ADMIN_SECRET` en el servidor e introduce el mismo valor en **Settings → Advanced → Server & updates → Admin access** (Configuración → Avanzado → Servidor y actualizaciones → Acceso de administrador).
 
 Elige el entorno con menos privilegios que pueda realizar la tarea:
 
 | Entorno | Úsalo para | Límite importante |
 | --- | --- | --- |
-| Sandboxed Browser Extension | Estado privado, contexto del chat activo, botones, acciones de menú y paneles renderizados por Marinara | Sin DOM de Marinara, cookies, almacenamiento del navegador, red ni HTML arbitrario |
-| Server Extension | Lógica en segundo plano que necesita temporizadores administrados y almacenamiento privado de la extensión | Sandbox separada del sistema operativo; sin archivos ni secretos de Marinara, red, procesos secundarios ni módulos nativos |
+| Sandboxed Browser extension | Estado privado, contexto del chat activo, botones, acciones de menú y paneles renderizados por Marinara | Sin DOM de Marinara, cookies, almacenamiento del navegador, red ni HTML arbitrario |
+| Server extension | Lógica en segundo plano que necesita temporizadores administrados y almacenamiento privado de la extensión | Sandbox separada del sistema operativo; sin archivos ni secretos de Marinara, red, procesos secundarios ni módulos nativos |
 | Extensión externa de página completa | Código antiguo que necesita la página de Marinara o las API del mismo origen                              | Sin sandbox; úsalo solo para código exacto en el que confíes por completo                                       |
 
-Las Browser Extensions funcionan en todas las plataformas compatibles. Las Server Extensions requieren Seatbelt en macOS o Bubblewrap en Linux. Consulta la [tabla de plataformas](personal-extensions.md#platform-support) antes de elegir una Server Extension.
+Las Browser extensions funcionan en todas las plataformas compatibles. Las Server extensions requieren Seatbelt en macOS o Bubblewrap en Linux. Consulta la [tabla de plataformas](personal-extensions.md#platform-support) antes de elegir una Server extension.
 
-## Inicio rápido de una Browser Extension
+## Inicio rápido de una Browser extension
 
 Crea una carpeta con esta estructura:
 
@@ -94,17 +94,17 @@ Usa este `extension.css` para aplicar estilos a la ventana iframe limitada que a
 
 Después, importa y ejecuta la extensión:
 
-1. Abre **Settings → Addons → External Extensions** (Configuración → Complementos → Extensiones externas).
-2. Elige **Import Extension Folder** (Importar carpeta de extensión) y selecciona `Hello Panel`, o comprime la carpeta e importa el ZIP con **Import Extension File** (Importar archivo de extensión).
+1. Abre **Settings → Addons → External extensions** (Configuración → Complementos → Extensiones externas).
+2. Elige **Import extension folder** (Importar carpeta de extensión) y selecciona `Hello Panel`, o comprime la carpeta e importa el ZIP con **Import extension file** (Importar archivo de extensión).
 3. Abre el borrador desactivado e inspecciona su manifiesto y su JavaScript.
-4. Elige **Review and Run** y aprueba el hash exacto que se muestra.
+4. Elige **Enable** (Activar), revisa el hash que se muestra y elige **Run exact code** (Ejecutar el código exacto).
 5. Abre el menú Extensions y selecciona **Hello Panel**.
 
 El mismo ejemplo ejecutable se encuentra en `docs/examples/personal-extensions/browser-minimal/` dentro del repositorio.
 
 ## Referencia de la Browser API
 
-Las Browser Extensions aisladas reciben un único objeto global inmutable llamado `marinara`:
+Las Browser extensions aisladas reciben un único objeto global inmutable llamado `marinara`:
 
 | API | Propósito |
 | --- | --- |
@@ -119,6 +119,7 @@ Las Browser Extensions aisladas reciben un único objeto global inmutable llamad
 | `ui.registerContribution(options)` | Añadir un botón seguro, una entrada del menú Extensions o un panel renderizado por Marinara |
 | `ui.showWindow(options)` | Abrir una ventana iframe limitada |
 | `dice.registerFormat(options)` | Añadir una notación a `/roll`; Marinara tira los dados que indica |
+| `estimateTextTokens(text)` | Estimar cuántos tokens tiene un texto |
 | `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` | Temporizadores administrados que se eliminan cuando se detiene la extensión |
 | `onCleanup(callback)` | Registrar lógica adicional de limpieza |
 
@@ -142,19 +143,19 @@ Declara el acceso opcional a registros en `config.capabilities`:
 
 - `read_active_characters` rellena `characters` con campos limitados de las tarjetas de personaje del chat activo.
 - `read_active_persona` rellena `persona` con campos limitados de la persona seleccionada por el chat activo.
-- `full_page_access` selecciona el entorno de compatibilidad sin sandbox y solo está disponible para External Extensions. Consulta [Extensiones antiguas y de página completa](#legacy-and-full-page-extensions).
+- `full_page_access` selecciona el entorno de compatibilidad sin sandbox y solo está disponible para External extensions. Consulta [Extensiones antiguas y de página completa](#legacy-and-full-page-extensions).
 
 Sin el permiso correspondiente, `characters` permanece en `[]` y `persona` en `null`. Marinara muestra cada permiso solicitado en **Requested access** (Acceso solicitado) y de nuevo en el diálogo de aprobación del hash exacto. Añadir o quitar una capacidad cambia el hash ejecutable, desactiva la extensión y requiere una nueva aprobación. Los campos exactos que devuelve cada permiso se enumeran en [Usar el contexto del chat activo](#use-active-chat-context).
 
 <a id="what-a-browser-extension-can-do"></a>
 
-### Qué puede hacer una Browser Extension
+### Qué puede hacer una Browser extension
 
-Una Browser Extension se ejecuta en un Worker dedicado dentro de un iframe aislado de origen opaco. No puede acceder a la página de Marinara, ni al DOM, las cookies, el almacenamiento del navegador, las API de origen o la red. Sus capacidades son el almacenamiento privado de la extensión, los registros, los temporizadores administrados, el registro de funciones de limpieza, las ventanas limitadas, los espacios seguros de contribución en el host y una instantánea de solo lectura del chat activo y de los IDs de personaje. Puede recibir campos seleccionados de las tarjetas de personaje activas o de la persona seleccionada solo cuando los permisos correspondientes están declarados y aprobados.
+Una Browser extension se ejecuta en un Worker dedicado dentro de un iframe aislado de origen opaco. No puede acceder a la página de Marinara, ni al DOM, las cookies, el almacenamiento del navegador, las API de origen o la red. Sus capacidades son el almacenamiento privado de la extensión, los registros, los temporizadores administrados, el registro de funciones de limpieza, las ventanas limitadas, los espacios seguros de contribución en el host, los formatos de dados, las estimaciones de tokens de texto y una instantánea de solo lectura del chat activo y de los IDs de personaje. Puede recibir campos seleccionados de las tarjetas de personaje activas o de la persona seleccionada solo cuando los permisos correspondientes están declarados y aprobados.
 
 Las extensiones pueden añadir acciones a la barra superior o a los paneles laterales, entradas del menú Extensions y paneles persistentes en el lado derecho con `marinara.ui.registerContribution(...)`. Marinara renderiza estas superficies con el tema activo y un conjunto fijo de controles: encabezados, texto, salida preformateada, botones, campos de texto, selectores, interruptores, controles deslizantes, controles de color y espaciadores. Una extensión aporta contenido y estado, nunca HTML, CSS, URL, componentes de React ni manejadores de eventos del host.
 
-Estas capacidades y reglas de la interfaz son idénticas para toda Browser Extension aislada, sea cual sea su origen. Una extensión de terceros (External) importada usa este entorno seguro, salvo que su paquete solicite explícitamente **Full page access** (Acceso completo a la página) o use el formato `marinara.extension` previo a la sandbox que se describe más abajo.
+Estas capacidades y reglas de la interfaz son idénticas para toda Browser extension aislada, sea cual sea su origen. Una extensión de terceros (External) importada usa este entorno seguro, salvo que su paquete solicite explícitamente **Full page access** (Acceso completo a la página) o use el formato `marinara.extension` previo a la sandbox que se describe más abajo.
 
 <a id="add-a-marinara-rendered-panel"></a>
 
@@ -198,7 +199,7 @@ const panel = marinara.ui.registerContribution({
 marinara.onCleanup(() => panel.remove());
 ```
 
-Usa `kind: "button"` para una acción compacta y `kind: "menu-item"` para una acción del menú Extensions. Usa `kind: "command"` para una entrada del Command Center que activa una contribución existente de la misma revisión de la extensión. Un comando requiere `targetContributionId` y no puede usar `onActivate` ni `onEvent`.
+Usa `kind: "button"` para una acción compacta y `kind: "menu-item"` para una acción del menú Extensions. Usa `kind: "command"` para una entrada en la barra de búsqueda (<kbd>Ctrl</kbd>+<kbd>K</kbd>) que activa una contribución existente de la misma revisión de la extensión. Un comando requiere `targetContributionId` y no puede usar `onActivate` ni `onEvent`.
 
 ```js
 marinara.ui.registerContribution({
@@ -264,7 +265,7 @@ marinara.onCleanup(unsubscribe);
 
 Los ID del chat y de los personajes siempre están disponibles y permiten que una extensión organice su propio almacenamiento privado por espacios de nombres. Los campos de registro `characters` y `persona` necesitan los permisos opcionales de [Capacidades de contexto](#context-capabilities).
 
-Las instantáneas de personaje contienen únicamente `id`, `name`, `description`, `personality`, `scenario`, `firstMessage`, `exampleDialogue`, `creator`, `characterVersion`, `tags`, `backstory`, `appearance`, `aboutMe` y `conversationDisplayName`. Las instantáneas de persona contienen únicamente `id`, `name`, `description`, `personality`, `scenario`, `backstory`, `appearance`, `tags`, `aboutMe` y `conversationDisplayName`. El texto se limita antes de cruzar el puente de la sandbox.
+Las instantáneas de personaje contienen únicamente `id`, `name`, `description`, `personality`, `scenario`, `firstMessage`, `exampleDialogue`, `creator`, `characterVersion`, `tags`, `backstory`, `appearance`, `aboutMe` y `conversationDisplayName`. Las instantáneas de persona contienen únicamente `id`, `source` (`persona` o `character`), `name`, `description`, `personality`, `scenario`, `backstory`, `appearance`, `tags`, `aboutMe` y `conversationDisplayName`. El texto se limita antes de cruzar el puente de la sandbox.
 
 Marinara nunca envía mensajes, notas del creador, prompts de sistema, instrucciones posteriores al historial, comentarios, rutas de avatar, bibliotecas completas de personajes o de personas, campos no declarados, metadatos del chat, identificadores de base de datos, acceso a la red ni operaciones de modificación. Las actualizaciones de contexto siguen ligadas al hash de código aprobado y se entregan cuando cambian el chat activo, su lista de personajes o su persona seleccionada.
 
@@ -313,7 +314,7 @@ Los controladores de clima, los editores de prompts y otros flujos de trabajo su
 
 Las contribuciones de interfaz solo proporcionan la interfaz. No dan ningún acceso adicional a la extensión. La API de contexto siempre expone los IDs del chat activo y de los personajes, y puede exponer únicamente los campos declarados de los registros activos que se listan arriba. Las funciones que necesitan mensajes, presets, lorebooks, datos no declarados de personajes o personas, o efectos visuales de escena siguen necesitando una capacidad intermediaria (broker) aparte y de alcance muy acotado que exponga Marinara. Una extensión no debe simularla mediante el acceso al DOM del host ni con solicitudes de red sin restricciones.
 
-Si una External Extension depende del acceso al DOM del host, puede solicitar:
+Si una External extension depende del acceso al DOM del host, puede solicitar:
 
 ```json
 {
@@ -324,13 +325,13 @@ Si una External Extension depende del acceso al DOM del host, puede solicitar:
 
 **Full page access no es una capacidad de la sandbox.** El JavaScript y el CSS aprobados se ejecutan dentro de la página de Marinara. El código puede leer o cambiar cualquier cosa visible para la sesión actual del navegador, inspeccionar chats y tarjetas, usar el almacenamiento del navegador, hacer solicitudes de red y llamar a las API de Marinara del mismo origen. En la práctica tiene los mismos permisos sobre la página que un código pegado en la consola del navegador. Los borradores de Professor Mari no pueden solicitarlo.
 
-Las extensiones de página completa deberían usar `marinara.fetch(...)` para las solicitudes de red. Tiene la misma firma y el mismo resultado que `window.fetch`, y permite que **Settings → Addons → External Extensions** muestre el número de solicitudes de esa extensión en la sesión, los bytes transferidos que indican las respuestas, la frecuencia reciente de solicitudes y una advertencia de tráfico elevado sostenido. La llamada directa a `window.fetch` sigue disponible porque el acceso a la página completa es código de confianza de la página, pero esas solicitudes no se pueden atribuir a la extensión.
+Las extensiones de página completa deberían usar `marinara.fetch(...)` para las solicitudes de red. Tiene la misma firma y el mismo resultado que `window.fetch`, y permite que **Settings → Addons → External extensions** muestre el número de solicitudes de esa extensión en la sesión, los bytes transferidos que indican las respuestas, la frecuencia reciente de solicitudes y una advertencia de tráfico elevado sostenido. La llamada directa a `window.fetch` sigue disponible porque el acceso a la página completa es código de confianza de la página, pero esas solicitudes no se pueden atribuir a la extensión.
 
 Marinara reconoce el contenedor v1 más antiguo `kind: "marinara.extension"` sin un campo `capabilities` explícito como un paquete previo a la sandbox y le asigna **Full page access** durante la importación. Esto permite que paquetes antiguos como WeatherTweaker lleguen al flujo de revisión correcto en vez de fallar en silencio dentro de un Worker. Un paquete moderno que use ese contenedor pero quiera el entorno seguro debe incluir `"capabilities": []`.
 
-Los dos pasos de seguridad de las External Extensions y la aprobación del hash exacto siguen aplicándose. Un cambio de código, de CSS o de permisos desactiva la extensión y exige una nueva aprobación. Al desactivarla se eliminan los nodos de script y de hoja de estilos de Marinara, se cancelan los temporizadores creados con la API de compatibilidad y se ejecutan las funciones registradas con `marinara.onCleanup(...)`. Como el código de la página puede crear escuchadores, temporizadores, variables globales o cambios del DOM sin registrar, la limpieza es de mejor esfuerzo; recarga la página después de desactivar una extensión si queda algo.
+Los dos pasos de seguridad de las External extensions y la aprobación del hash exacto siguen aplicándose. Un cambio de código, de CSS o de permisos desactiva la extensión y exige una nueva aprobación. Al desactivarla se eliminan los nodos de script y de hoja de estilos de Marinara, se cancelan los temporizadores creados con la API de compatibilidad y se ejecutan las funciones registradas con `marinara.onCleanup(...)`. Como el código de la página puede crear escuchadores, temporizadores, variables globales o cambios del DOM sin registrar, la limpieza es de mejor esfuerzo; recarga la página después de desactivar una extensión si queda algo.
 
-## Inicio rápido de una Server Extension
+## Inicio rápido de una Server extension
 
 Crea esta carpeta:
 
@@ -377,7 +378,7 @@ El mismo paquete ejecutable está disponible en `docs/examples/personal-extensio
 
 El código del servidor recibe `marinara.runtime`, `marinara.version`, la identidad de la extensión, `log`, `storage`, `estimateTextTokens`, temporizadores administrados y `onCleanup`. No recibe acceso al sistema de archivos, a procesos, a la red, a la carga de módulos ni a la base de datos de Marinara.
 
-Las Server Extensions permanecen desactivadas cuando el host no puede establecer Seatbelt o Bubblewrap. Es una restricción de la plataforma, no un error de la extensión.
+Las Server extensions permanecen desactivadas cuando el host no puede establecer Seatbelt o Bubblewrap. Es una restricción de la plataforma, no un error de la extensión.
 
 ## Estimar los tokens de un texto
 
@@ -399,7 +400,7 @@ La firma es `estimateTextTokens(text: string): number`, que también describe el
 | `config.version` | Versión opcional de la extensión, como `1.2.0`; las versiones numéricas con puntos permiten advertir sobre una reversión |
 | `config.description` | Descripción opcional de hasta 2000 caracteres |
 | `config.runtime` | `client` o `server`; el valor predeterminado es `client` |
-| `config.capabilities` | Capacidades Browser solicitadas; las Server Extensions deben usar una lista vacía |
+| `config.capabilities` | Capacidades Browser solicitadas; las Server extensions deben usar una lista vacía |
 | `config.jsPath` / `config.serverJsPath` | Ruta del archivo JavaScript o matriz ordenada de rutas, relativa al manifiesto |
 | `config.cssPath` | Ruta opcional del archivo CSS o matriz ordenada; el CSS del entorno seguro permanece en el iframe aislado |
 | `config.js`, `config.serverJs`, `config.css` | Alternativas en línea cuando no hacen falta archivos separados |
@@ -434,20 +435,20 @@ El historial de revisiones, la restauración, la eliminación y la recuperación
 
 | Síntoma | Comprueba |
 | --- | --- |
-| No aparecen los controles de importación externa | Completa los dos pasos de seguridad de External Extension descritos arriba |
-| La administración indica que se necesita localhost o Admin Access | Configura `ADMIN_SECRET` y guárdalo en **Admin Access** |
+| No aparecen los controles de importación externa | Completa los dos pasos de seguridad de External extension descritos arriba |
+| La administración indica que se necesita localhost o Admin access | Configura `ADMIN_SECRET` y guárdalo en **Admin access** |
 | La importación no encuentra ninguna extensión | Comprueba `manifest.json` y sus rutas relativas; Server necesita JS, mientras que Browser necesita CSS o JS |
 | La extensión se desactiva después de editarla | Es lo esperado: inspecciona y aprueba el hash exacto nuevo |
 | El código Browser no puede usar `document`, `window`, `fetch` ni almacenamiento local | Es lo esperado en la sandbox segura; usa las API intermediarias documentadas |
-| Server Extension no está disponible | Usa Seatbelt en macOS o Linux con Bubblewrap, o cambia a una Browser Extension |
-| Browser Extension genera una excepción | Abre las herramientas de desarrollo del navegador; `marinara.log` y los errores de inicio llevan el nombre de la extensión |
-| Server Extension genera una excepción | Comprueba su estado en **Settings → Addons** y el registro del servidor Marinara |
+| Server extension no está disponible | Usa Seatbelt en macOS o Linux con Bubblewrap, o cambia a una Browser extension |
+| Browser extension genera una excepción | Abre las herramientas de desarrollo del navegador; `marinara.log` y los errores de inicio llevan el nombre de la extensión |
+| Server extension genera una excepción | Comprueba su estado en **Settings → Addons** y el registro del servidor Marinara |
 
 El CSS, el almacenamiento privado, los archivos importados y los mensajes de ejecución mantienen límites de seguridad separados. Marinara debe indicar qué límite rechazó un paquete en vez de presentarlo como un fallo de ejecución.
 
 ## Guías relacionadas
 
-- [Personal Extensions](personal-extensions.md)
+- [Personal extensions](personal-extensions.md)
 - [Configuración del servidor](../CONFIGURATION.md)
 - [Solución de problemas](../TROUBLESHOOTING.md)
 - [Arquitectura de las extensiones personales](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md), para quienes mantienen el proyecto

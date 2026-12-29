@@ -1,14 +1,14 @@
-# Eigene Personal Extensions schreiben
+# Eigene Personal extensions schreiben
 
-In dieser Anleitung erfährst du, wie du eine Browser-Erweiterung oder eine Server-Erweiterung schreibst, als Paket verpackst und importierst. Sie richtet sich an alle, die JavaScript schreiben können. Wie du eine Erweiterung prüfst und ausführst, steht unter [Personal Extensions](personal-extensions.md).
+In dieser Anleitung erfährst du, wie du eine Browser-Erweiterung oder eine Server-Erweiterung schreibst, als Paket verpackst und importierst. Sie richtet sich an alle, die JavaScript schreiben können. Wie du eine Erweiterung prüfst und ausführst, steht unter [Personal extensions](personal-extensions.md).
 
-Code, den du selbst schreibst und importierst, wird als **External Extension** (externe Erweiterung) behandelt. Er ist anfangs deaktiviert und kann erst laufen, nachdem du ihn geprüft und seinen exakten SHA-256-Hash freigegeben hast.
+Code, den du selbst schreibst und importierst, wird als **External extension** (externe Erweiterung) behandelt. Er ist anfangs deaktiviert und kann erst laufen, nachdem du ihn geprüft und seinen exakten SHA-256-Hash freigegeben hast.
 
 ## Bevor du beginnst
 
-External Extensions bleiben verborgen, bis du beide Sicherheitsschritte aus [Importe von Fremdanbietern erlauben](personal-extensions.md#allow-third-party-imports) erledigt hast: `ENABLE_EXTERNAL_EXTENSIONS=true` in `.env` und **Allow third-party extension imports** (Importe von Fremdanbietern erlauben) unter **Settings → Advanced → Danger Zone** (Einstellungen → Erweitert → Gefahrenbereich).
+External extensions bleiben verborgen, bis du beide Sicherheitsschritte aus [Importe von Fremdanbietern erlauben](personal-extensions.md#allow-third-party-imports) erledigt hast: `ENABLE_EXTERNAL_EXTENSIONS=true` in `.env` und **Allow third-party extension imports** (Importe von Fremdanbietern erlauben) unter **Settings → Advanced → Danger zone** (Einstellungen → Erweitert → Gefahrenbereich).
 
-Zum Importieren und Verwalten von Erweiterungen brauchst du außerdem Zugriff über localhost oder das Admin-Secret. Von einem Smartphone, einer LAN-Adresse oder einem entfernten Browser aus setzt du `ADMIN_SECRET` auf dem Server und trägst denselben Wert unter **Settings → Advanced → Admin Access** (Einstellungen → Erweitert → Admin-Zugriff) ein.
+Zum Importieren und Verwalten von Erweiterungen brauchst du außerdem Zugriff über localhost oder das Admin-Secret. Von einem Smartphone, einer LAN-Adresse oder einem entfernten Browser aus setzt du `ADMIN_SECRET` auf dem Server und trägst denselben Wert unter **Settings → Advanced → Server & updates → Admin access** (Einstellungen → Erweitert → Server und Updates → Admin-Zugriff) ein.
 
 Wähle die Laufzeitumgebung mit den geringsten Rechten, die für die Aufgabe ausreicht:
 
@@ -16,7 +16,7 @@ Wähle die Laufzeitumgebung mit den geringsten Rechten, die für die Aufgabe aus
 | --- | --- | --- |
 | Browser-Erweiterung in der Sandbox | Privaten Zustand, Kontext des aktiven Chats, Schaltflächen, Menüaktionen und von Marinara gerenderte Panels | Kein Zugriff auf Marinara-DOM, Cookies, Browser-Speicher, Netzwerk oder beliebiges HTML |
 | Server-Erweiterung | Hintergrundlogik, die verwaltete Timer und privaten Erweiterungsspeicher braucht | Eigene Betriebssystem-Sandbox; kein Zugriff auf Marinara-Dateien, Geheimnisse, Netzwerk, Kindprozesse oder native Module |
-| External Extension mit Vollzugriff auf die Seite | Älteren Code, der Marinaras Seite oder Same-Origin-APIs braucht | Keine Sandbox; nur für genau den Code verwenden, dem du vollständig vertraust |
+| External extension mit Vollzugriff auf die Seite | Älteren Code, der Marinaras Seite oder Same-Origin-APIs braucht | Keine Sandbox; nur für genau den Code verwenden, dem du vollständig vertraust |
 
 Browser-Erweiterungen funktionieren auf jeder unterstützten Plattform. Server-Erweiterungen benötigen macOS Seatbelt oder Linux Bubblewrap. Sieh dir die [Plattformtabelle](personal-extensions.md#platform-support) an, bevor du dich für eine Server-Erweiterung entscheidest.
 
@@ -94,10 +94,10 @@ Verwende diese `extension.css`, um das eingeschränkte iframe-Fenster zu gestalt
 
 Importiere die Erweiterung anschließend und führe sie aus:
 
-1. Öffne **Settings → Addons → External Extensions**.
-2. Wähle **Import Extension Folder** (Erweiterungsordner importieren) und den Ordner `Hello Panel` aus, oder packe den Ordner als ZIP-Datei und importiere sie mit **Import Extension File** (Erweiterungsdatei importieren).
+1. Öffne **Settings → Addons → External extensions**.
+2. Wähle **Import extension folder** (Erweiterungsordner importieren) und den Ordner `Hello Panel` aus, oder packe den Ordner als ZIP-Datei und importiere sie mit **Import extension file** (Erweiterungsdatei importieren).
 3. Öffne den deaktivierten Entwurf und prüfe sein Manifest und sein JavaScript.
-4. Wähle **Review and Run** (prüfen und ausführen) und gib den exakt angezeigten Hash frei.
+4. Wähle **Enable** (aktivieren), prüf den angezeigten Hash und wähle **Run exact code** (exakten Code ausführen).
 5. Öffne das Extensions-Menü und wähle **Hello Panel**.
 
 Dasselbe ausführbare Beispiel liegt im Repository unter `docs/examples/personal-extensions/browser-minimal/`.
@@ -119,6 +119,7 @@ Browser-Erweiterungen in der Sandbox erhalten ein einziges unveränderliches glo
 | `ui.registerContribution(options)` | Sichere Schaltfläche, Eintrag im Extensions-Menü oder von Marinara gerendertes Panel hinzufügen |
 | `ui.showWindow(options)` | Eingeschränktes iframe-Fenster öffnen |
 | `dice.registerFormat(options)` | Eine Notation zu `/roll` hinzufügen; Marinara wirft die darin angeforderten Würfel |
+| `estimateTextTokens(text)` | Schätzen, wie viele Tokens ein Text hat |
 | `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` | Verwaltete Timer, die beim Stoppen der Erweiterung entfernt werden |
 | `onCleanup(callback)` | Zusätzliche Bereinigungslogik registrieren |
 
@@ -142,7 +143,7 @@ Deklariere den optionalen Zugriff auf Datensätze in `config.capabilities`:
 
 - `read_active_characters` füllt `characters` mit begrenzten Feldern der Charakterkarten im aktiven Chat.
 - `read_active_persona` füllt `persona` mit begrenzten Feldern der vom aktiven Chat ausgewählten Persona.
-- `full_page_access` wählt die Kompatibilitätslaufzeit ohne Sandbox und ist nur für External Extensions verfügbar. Siehe [Ältere Erweiterungen und Erweiterungen mit Vollzugriff auf die Seite](#legacy-and-full-page-extensions).
+- `full_page_access` wählt die Kompatibilitätslaufzeit ohne Sandbox und ist nur für External extensions verfügbar. Siehe [Ältere Erweiterungen und Erweiterungen mit Vollzugriff auf die Seite](#legacy-and-full-page-extensions).
 
 Ohne die jeweilige Berechtigung bleibt `characters` bei `[]` und `persona` bei `null`. Marinara zeigt jede angeforderte Berechtigung unter **Angeforderter Zugriff** und erneut im Freigabedialog für den exakten Hash. Das Hinzufügen oder Entfernen einer Fähigkeit ändert den Hash des ausführbaren Inhalts, deaktiviert die Erweiterung und erfordert eine neue Freigabe. Die genauen Felder, die jede Berechtigung zurückgibt, stehen unter [Den aktiven Chat-Kontext nutzen](#use-active-chat-context).
 
@@ -150,11 +151,11 @@ Ohne die jeweilige Berechtigung bleibt `characters` bei `[]` und `persona` bei `
 
 ### Was eine Browser-Erweiterung kann
 
-Eine Browser-Erweiterung läuft in einem eigenen Worker innerhalb eines Sandbox-iframes mit undurchsichtigem Origin. Sie kommt weder an Marinaras Seite noch an DOM, Cookies, Browser-Speicher, Origin-APIs oder das Netzwerk heran. Ihre Fähigkeiten sind privater Erweiterungsspeicher, Logging, verwaltete Timer, die Registrierung von Bereinigungslogik, eingeschränkte Fenster, sichere Beitragsplätze des Hosts und ein schreibgeschützter Snapshot des aktiven Chats und der Charakter-IDs. Ausgewählte Felder der aktiven Charakterkarten oder der ausgewählten Persona bekommt sie nur, wenn die passenden Berechtigungen deklariert und freigegeben sind.
+Eine Browser-Erweiterung läuft in einem eigenen Worker innerhalb eines Sandbox-iframes mit undurchsichtigem Origin. Sie kommt weder an Marinaras Seite noch an DOM, Cookies, Browser-Speicher, Origin-APIs oder das Netzwerk heran. Ihre Fähigkeiten sind privater Erweiterungsspeicher, Logging, verwaltete Timer, die Registrierung von Bereinigungslogik, eingeschränkte Fenster, sichere Beitragsplätze des Hosts, Würfelformate, Token-Schätzungen für Text und ein schreibgeschützter Snapshot des aktiven Chats und der Charakter-IDs. Ausgewählte Felder der aktiven Charakterkarten oder der ausgewählten Persona bekommt sie nur, wenn die passenden Berechtigungen deklariert und freigegeben sind.
 
 Mit `marinara.ui.registerContribution(...)` können Erweiterungen Aktionen in der oberen Leiste oder in Seitenpanels, Einträge im Extensions-Menü und dauerhafte Panels am rechten Rand hinzufügen. Marinara rendert diese Flächen im aktiven Theme und mit einem festen Satz an Bedienelementen: Überschriften, Text, vorformatierte Ausgabe, Schaltflächen, Texteingaben, Auswahlfelder, Schalter, Schieberegler, Farbwähler und Abstandshalter. Eine Erweiterung liefert Inhalt und Zustand, niemals HTML, CSS, URLs, React-Komponenten oder Event-Handler des Hosts.
 
-Diese Oberflächen-Fähigkeiten und Regeln gelten für jede Browser-Erweiterung in der Sandbox gleichermaßen, egal woher sie stammt. Eine importierte Erweiterung eines Fremdanbieters (External Extension) läuft in dieser sicheren Laufzeitumgebung, es sei denn, ihr Paket verlangt ausdrücklich **Full page access** (Vollzugriff auf die Seite) oder nutzt das weiter unten beschriebene Format `marinara.extension` aus der Zeit vor der Sandbox.
+Diese Oberflächen-Fähigkeiten und Regeln gelten für jede Browser-Erweiterung in der Sandbox gleichermaßen, egal woher sie stammt. Eine importierte Erweiterung eines Fremdanbieters (External extension) läuft in dieser sicheren Laufzeitumgebung, es sei denn, ihr Paket verlangt ausdrücklich **Full page access** (Vollzugriff auf die Seite) oder nutzt das weiter unten beschriebene Format `marinara.extension` aus der Zeit vor der Sandbox.
 
 <a id="add-a-marinara-rendered-panel"></a>
 
@@ -198,7 +199,7 @@ const panel = marinara.ui.registerContribution({
 marinara.onCleanup(() => panel.remove());
 ```
 
-Verwende `kind: "button"` für eine kompakte Aktion und `kind: "menu-item"` für eine Aktion im Extensions-Menü. Mit `kind: "command"` legst du einen Eintrag im Command Center an, der einen vorhandenen Beitrag aus derselben Revision der Erweiterung aktiviert. Ein Befehl braucht `targetContributionId` und kann weder `onActivate` noch `onEvent` verwenden.
+Verwende `kind: "button"` für eine kompakte Aktion und `kind: "menu-item"` für eine Aktion im Extensions-Menü. Mit `kind: "command"` legst du einen Eintrag in der Suche (<kbd>Strg</kbd>+<kbd>K</kbd>) an, der einen vorhandenen Beitrag aus derselben Revision der Erweiterung aktiviert. Ein Befehl braucht `targetContributionId` und kann weder `onActivate` noch `onEvent` verwenden.
 
 ```js
 marinara.ui.registerContribution({
@@ -264,9 +265,9 @@ marinara.onCleanup(unsubscribe);
 
 Chat- und Charakter-IDs sind immer verfügbar und erlauben einer Erweiterung, ihren eigenen privaten Speicher nach diesen IDs zu gliedern. Die Datensatzfelder `characters` und `persona` brauchen die optionalen Berechtigungen unter [Kontextberechtigungen](#context-capabilities).
 
-Charakter-Snapshots enthalten ausschließlich `id`, `name`, `description`, `personality`, `scenario`, `firstMessage`, `exampleDialogue`, `creator`, `characterVersion`, `tags`, `backstory`, `appearance`, `aboutMe` und `conversationDisplayName`. Persona-Snapshots enthalten ausschließlich `id`, `name`, `description`, `personality`, `scenario`, `backstory`, `appearance`, `tags`, `aboutMe` und `conversationDisplayName`. Texte werden auf eine Höchstlänge begrenzt, bevor sie die Sandbox-Brücke passieren.
+Charakter-Snapshots enthalten ausschließlich `id`, `name`, `description`, `personality`, `scenario`, `firstMessage`, `exampleDialogue`, `creator`, `characterVersion`, `tags`, `backstory`, `appearance`, `aboutMe` und `conversationDisplayName`. Persona-Snapshots enthalten ausschließlich `id`, `source` (`persona` oder `character`), `name`, `description`, `personality`, `scenario`, `backstory`, `appearance`, `tags`, `aboutMe` und `conversationDisplayName`. Texte werden auf eine Höchstlänge begrenzt, bevor sie die Sandbox-Brücke passieren.
 
-Marinara übergibt niemals Nachrichten, Creator Notes, System-Prompts, Post-History-Anweisungen, Kommentare, Avatar-Pfade, vollständige Charakter- oder Persona-Bibliotheken, nicht deklarierte Felder, Chat-Metadaten, Datenbank-Handles, Netzwerkzugriff oder schreibende Operationen. Kontext-Aktualisierungen bleiben an den freigegebenen Code-Hash gebunden und kommen an, sobald sich der aktive Chat, seine Charakterliste oder die ausgewählte Persona ändert.
+Marinara übergibt niemals Nachrichten, Creator notes, System-Prompts, Post-History-Anweisungen, Kommentare, Avatar-Pfade, vollständige Charakter- oder Persona-Bibliotheken, nicht deklarierte Felder, Chat-Metadaten, Datenbank-Handles, Netzwerkzugriff oder schreibende Operationen. Kontext-Aktualisierungen bleiben an den freigegebenen Code-Hash gebunden und kommen an, sobald sich der aktive Chat, seine Charakterliste oder die ausgewählte Persona ändert.
 
 <a id="add-a-dice-format"></a>
 
@@ -313,7 +314,7 @@ Wetter-Steuerungen, Prompt-Editoren und andere umfangreiche Abläufe sind legiti
 
 Beiträge zur Oberfläche stellen nur die Bedienoberfläche bereit. Sie geben der Erweiterung keine zusätzlichen Zugriffsrechte. Die Kontext-API gibt immer die IDs des aktiven Chats und der Charaktere heraus und darüber hinaus nur die oben aufgeführten, deklarierten Felder der aktiven Datensätze. Funktionen, die Nachrichten, Presets, Lorebooks, nicht deklarierte Charakter- oder Persona-Daten oder visuelle Szeneneffekte brauchen, benötigen weiterhin eine eigene, eng zugeschnittene Broker-Fähigkeit, die Marinara bereitstellt. Eine Erweiterung darf eine solche Fähigkeit nicht über Zugriffe auf das Host-DOM oder uneingeschränkte Netzwerkanfragen nachbilden.
 
-Hängt eine External Extension vom Zugriff auf das Host-DOM ab, darf sie Folgendes anfordern:
+Hängt eine External extension vom Zugriff auf das Host-DOM ab, darf sie Folgendes anfordern:
 
 ```json
 {
@@ -324,11 +325,11 @@ Hängt eine External Extension vom Zugriff auf das Host-DOM ab, darf sie Folgend
 
 **Vollzugriff auf die Seite ist keine Sandbox-Fähigkeit.** Das freigegebene JavaScript und CSS laufen innerhalb von Marinaras Seite. Der Code kann alles lesen oder ändern, was für die aktuelle Browser-Sitzung sichtbar ist, Chats und Karten einsehen, den Browser-Speicher nutzen, Netzwerkanfragen stellen und Marinara-APIs derselben Origin aufrufen. In der Praxis hat er in der Seite dieselben Rechte wie Code, den du in die Browser-Konsole einfügst. Entwürfe von Professor Mari können ihn nicht anfordern.
 
-Erweiterungen mit Vollzugriff auf die Seite sollten für Netzwerkanfragen `marinara.fetch(...)` verwenden. Signatur und Ergebnis entsprechen `window.fetch`; zusätzlich kann **Einstellungen → Add-ons → External Extensions** dann für diese Erweiterung die Anzahl der Anfragen in der Sitzung, die von Antworten gemeldeten übertragenen Bytes, die aktuelle Anfragerate und eine Warnung bei anhaltend hohem Datenverkehr anzeigen. Ein direktes `window.fetch` bleibt verfügbar, weil Code mit Vollzugriff auf die Seite vertrauenswürdiger Seitencode ist; diese Anfragen lassen sich der Erweiterung aber nicht zuordnen.
+Erweiterungen mit Vollzugriff auf die Seite sollten für Netzwerkanfragen `marinara.fetch(...)` verwenden. Signatur und Ergebnis entsprechen `window.fetch`; zusätzlich kann **Einstellungen → Add-ons → External extensions** dann für diese Erweiterung die Anzahl der Anfragen in der Sitzung, die von Antworten gemeldeten übertragenen Bytes, die aktuelle Anfragerate und eine Warnung bei anhaltend hohem Datenverkehr anzeigen. Ein direktes `window.fetch` bleibt verfügbar, weil Code mit Vollzugriff auf die Seite vertrauenswürdiger Seitencode ist; diese Anfragen lassen sich der Erweiterung aber nicht zuordnen.
 
 Marinara erkennt die ältere v1-Hülle mit `kind: "marinara.extension"` ohne ausdrückliches Feld `capabilities` als Paket aus der Zeit vor der Sandbox und vergibt beim Import **Full page access**. So landen ältere Pakete wie WeatherTweaker im richtigen Prüfablauf, statt still in einem Worker zu scheitern. Ein modernes Paket, das diese Hülle nutzt, aber die sichere Laufzeitumgebung will, muss `"capabilities": []` enthalten.
 
-Die beiden Sicherheitsschritte für External Extensions und die Freigabe per exaktem Hash gelten weiterhin. Eine Änderung an Code, CSS oder Berechtigungen deaktiviert die Erweiterung und verlangt eine neue Freigabe. Beim Deaktivieren entfernt Marinara die eigenen Script- und Stylesheet-Knoten, bricht die über die Kompatibilitäts-API angelegten Timer ab und ruft die mit `marinara.onCleanup(...)` registrierten Callbacks auf. Weil Seitencode nicht registrierte Listener, Timer, globale Variablen oder DOM-Änderungen anlegen kann, ist das Aufräumen nur ein Versuch nach bestem Wissen; lade die Seite nach dem Deaktivieren einer Erweiterung neu, falls etwas übrig bleibt.
+Die beiden Sicherheitsschritte für External extensions und die Freigabe per exaktem Hash gelten weiterhin. Eine Änderung an Code, CSS oder Berechtigungen deaktiviert die Erweiterung und verlangt eine neue Freigabe. Beim Deaktivieren entfernt Marinara die eigenen Script- und Stylesheet-Knoten, bricht die über die Kompatibilitäts-API angelegten Timer ab und ruft die mit `marinara.onCleanup(...)` registrierten Callbacks auf. Weil Seitencode nicht registrierte Listener, Timer, globale Variablen oder DOM-Änderungen anlegen kann, ist das Aufräumen nur ein Versuch nach bestem Wissen; lade die Seite nach dem Deaktivieren einer Erweiterung neu, falls etwas übrig bleibt.
 
 ## Schnellstart für Server-Erweiterungen
 
@@ -381,7 +382,7 @@ Server-Erweiterungen bleiben deaktiviert, wenn der Host Seatbelt oder Bubblewrap
 
 ## Text-Tokens schätzen
 
-Personal Extensions für Browser, Full page access und Server können Marinaras eingebauten Schätzer für Text-Tokens verwenden:
+Personal extensions für Browser, Full page access und Server können Marinaras eingebauten Schätzer für Text-Tokens verwenden:
 
 ```js
 const tokens = marinara.estimateTextTokens(text);
@@ -434,8 +435,8 @@ Versionsverlauf, Wiederherstellen, Löschen und das Retten einer defekten Erweit
 
 | Symptom | Prüfen |
 | --- | --- |
-| Bedienelemente für externe Importe fehlen | Führe beide oben beschriebenen Sicherheitsschritte für External Extensions aus |
-| Die Verwaltung meldet, dass localhost oder Admin Access erforderlich ist | Richte `ADMIN_SECRET` ein und speichere es unter **Admin Access** |
+| Bedienelemente für externe Importe fehlen | Führe beide oben beschriebenen Sicherheitsschritte für External extensions aus |
+| Die Verwaltung meldet, dass localhost oder Admin access erforderlich ist | Richte `ADMIN_SECRET` ein und speichere es unter **Admin access** |
 | Beim Import wird keine Erweiterung gefunden | Prüfe `manifest.json` und die relativen Pfade darin; Server braucht JS, Browser dagegen CSS oder JS |
 | Die Erweiterung wird nach einer Änderung deaktiviert | Erwartetes Verhalten: Prüfe den neuen exakten Hash und gib ihn frei |
 | Browser-Code kann `document`, `window`, `fetch` oder lokalen Speicher nicht verwenden | In der sicheren Sandbox erwartet; verwende die dokumentierten Broker-APIs |
@@ -447,7 +448,7 @@ CSS, privater Speicher, Importarchive und Laufzeitnachrichten haben weiterhin je
 
 ## Verwandte Anleitungen
 
-- [Personal Extensions](personal-extensions.md)
+- [Personal extensions](personal-extensions.md)
 - [Server-Konfiguration](../CONFIGURATION.md)
 - [Fehlerbehebung](../TROUBLESHOOTING.md)
-- [Architektur von Personal Extensions](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md), für Maintainer
+- [Architektur von Personal extensions](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md), für Maintainer

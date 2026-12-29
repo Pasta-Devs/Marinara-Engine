@@ -92,8 +92,8 @@ Se não funcionou:
 
 Sempre que você executa `./start.sh` em uma cópia baixada com o Git, o inicializador:
 
-1. Procura uma versão mais nova e atualiza Marinara se encontrar uma.
-2. Confere o Node.js e a versão correta do pnpm.
+1. Confere o Node.js e a versão correta do pnpm.
+2. Procura uma versão mais nova e atualiza Marinara se encontrar uma.
 3. Instala as partes que faltam e recompila o aplicativo se o código mudou.
 4. Inicia o servidor e abre o navegador.
 
@@ -109,7 +109,7 @@ AUTO_OPEN_BROWSER=false
 
 ## Atualizar Marinara
 
-Executar `./start.sh` atualiza Marinara antes de iniciar. Os seus chats, personagens e configurações continuam no lugar. Se você mesmo alterou o código, o inicializador deixa as suas alterações de lado e as devolve depois da atualização. Para pular uma atualização, para o botão **Apply Update** (aplicar a atualização) dentro do aplicativo e para os comandos manuais, veja [Atualizando Marinara Engine](../UPGRADING.md#macos-and-linux).
+Executar `./start.sh` atualiza Marinara antes de iniciar. Os seus chats, personagens e configurações continuam no lugar. Se você mesmo alterou o código, o inicializador deixa as suas alterações de lado e as devolve depois da atualização. Para pular uma atualização, para o botão **Apply update** (aplicar a atualização) dentro do aplicativo e para os comandos manuais, veja [Atualizando Marinara Engine](../UPGRADING.md#macos-and-linux).
 
 <a id="manual-setup-without-the-launcher"></a>
 

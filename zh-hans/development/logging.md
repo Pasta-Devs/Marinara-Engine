@@ -129,7 +129,7 @@ UI 调试开关仍通过 `logDebugOverride` 工作。这是在 `LOG_LEVEL` 隐�
 
 ## 应用内控制台
 
-在 NAS、VPS、Docker、Termux 等无法直接访问终端的安装环境中，可通过 Settings → Advanced → **Open Console**(打开控制台) 在应用里查看最近的服务器日志。
+在 NAS、VPS、Docker、Termux 等无法直接访问终端的安装环境中，可通过 Settings → Advanced → **Open console**(打开控制台) 在应用里查看最近的服务器日志。
 
 - `lib/log-buffer.ts` 在内存中保留最近 1,500 行，总计最多约 400 万个字符，每条消息和每个字段块都在 16,000 个字符处截断。日志不会写入磁盘，重启会清空缓冲区。
 - `logger.ts` 通过 Pino 的 `hooks.streamWrite` 将每一行序列化日志复制到缓冲区，因此它和终端或日志文件收到的内容一致，也遵循同一个 `LOG_LEVEL`。绕过 Pino 的行不会进入缓冲区，例如 dotenv 的 `injected env` 行或子进程的原始输出。

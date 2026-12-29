@@ -1,6 +1,6 @@
-# Game Mode आर्किटेक्चर: नियमसेट, चेक और लड़ाई
+# Game mode आर्किटेक्चर: नियमसेट, चेक और लड़ाई
 
-यह Game Mode के नियमों का कोड बदलने वाले लोगों के लिए नक्शा है: नियमसेट कहाँ पढ़ा जाता है, चेक और लड़ाई का नतीजा कैसे निकाला जाता है, स्टेट कहाँ रखा जाता है और नियमसेट की नई कुंजी को क्या चाहिए। खिलाड़ियों के दस्तावेज़ `docs/game/` में हैं, नियमसेट की लेखक गाइड [`docs/extending/writing-rulesets.md`](../extending/writing-rulesets.md) से शुरू होती है और लड़ाई AI का अपना पेज है, [Game Mode लड़ाई AI](game-combat-ai.md)।
+यह Game mode के नियमों का कोड बदलने वाले लोगों के लिए नक्शा है: नियमसेट कहाँ पढ़ा जाता है, चेक और लड़ाई का नतीजा कैसे निकाला जाता है, स्टेट कहाँ रखा जाता है और नियमसेट की नई कुंजी को क्या चाहिए। खिलाड़ियों के दस्तावेज़ `docs/game/` में हैं, नियमसेट की लेखक गाइड [`docs/extending/writing-rulesets.md`](../extending/writing-rulesets.md) से शुरू होती है और लड़ाई AI का अपना पेज है, [Game mode लड़ाई AI](game-combat-ai.md)।
 
 ## क्या कहाँ है
 
@@ -11,7 +11,7 @@
 | शीट की गणना और लाइव स्टेट | `packages/shared/src/features/rulesets/`: `sheet-math.ts`, `live-state.ts` (`[sheet:]` ऑपरेशन), `sheet-commands.ts`, `sheet-builder.ts`, `layers.ts`, `item-*.ts`, `loot.ts`, `market.ts`, `combat-bridge.ts` (`battle` ब्लॉक)। |
 | नियमसेट की लड़ाइयाँ | `packages/shared/src/features/ruleset-combat/`: `resolve.ts`, `options.ts` (लड़ाई के मेन्यू में दिए गए विकल्प), `grid.ts`, `sight.ts`, `zones.ts`, `creatures.ts`, `pool.ts`, `symbols.ts`, `dice.ts`। सभी `(definition, state)` पर काम करने वाले प्योर फ़ंक्शन हैं। |
 | Marinara की अपनी लड़ाई | `packages/shared/src/features/tactical-combat/` (Tactical इंजन, ग्रिड जेनरेशन, AI), `combat-director.ts`, `combat-conditions.ts`। |
-| लड़ाई AI | `packages/shared/src/features/combat-ai.ts`, `combat-minds.ts`; [Game Mode लड़ाई AI](game-combat-ai.md) देखें। |
+| लड़ाई AI | `packages/shared/src/features/combat-ai.ts`, `combat-minds.ts`; [Game mode लड़ाई AI](game-combat-ai.md) देखें। |
 | सर्वर: नियमसेट | `packages/server/src/services/game/ruleset-registry.service.ts` (इंस्टॉल और इंपोर्ट किए गए नियमसेट पढ़ता है, गेम का पिन रिज़ॉल्व करता है), `ruleset-catalog.service.ts`, `ruleset-sheet-turn.service.ts` (टर्न की `[sheet:]` कमांड लागू करता है), `game-ruleset-version.service.ts`, `routes/game-rulesets.routes.ts`। |
 | सर्वर: चेक और डाइस | `skill-check-resolution.service.ts`, `skill-check.service.ts`, `dice.service.ts`, `dice-pool.service.ts`, `one-request-dice.ts`, `dice-rng.ts`। |
 | सर्वर: लड़ाइयाँ | `combat-director.service.ts` (Classic और Tactical), `combat.service.ts` (Classic राउंड की गणना, `resolveCombatRound`), `ruleset-combat-director.service.ts` (वह लड़ाई जिसका नतीजा नियमसेट निकालता है), `combat-ai.service.ts`, `combat-boss.service.ts`, `tactical-battlefield.service.ts`, `made-battlefield.service.ts`। रूट: `routes/combat-director.routes.ts` (डायरेक्टर की शुरुआत, स्टेट और कमांड), `routes/encounter.routes.ts`, और `routes/game.routes.ts` में पुराने `POST /game/combat/round`, `/game/combat/tactical/start` और `/game/combat/tactical/action`। |
@@ -30,7 +30,7 @@
 | हिस्सा | क्या रहता है | कहाँ | स्वाइप के साथ पीछे लौटता है |
 | --- | --- | --- | --- |
 | शुरुआती बिल्ड | वह शीट जो खिलाड़ी कार्ड या पर्सोना पर भरते हैं | कार्ड का `data.extensions.rulesetSheets[rulesetId]`, पर्सोना का `personaStats.rulesetSheets[rulesetId]` | लागू नहीं |
-| गेम बिल्ड | सेटअप के समय ली गई कॉपी, जिसे **Edit sheet** (शीट एडिट करें) और स्तर बढ़ने से बदला जाता है | `chat.metadata.gameCharacterCards[].rulesetSheet` | नहीं |
+| गेम बिल्ड | सेटअप के समय ली गई कॉपी, जिसे **Edit ruleset sheet** (नियमसेट शीट एडिट करें) और स्तर बढ़ने से बदला जाता है | `chat.metadata.gameCharacterCards[].rulesetSheet` | नहीं |
 | लाइव स्टेट | पूल, ट्रैक, स्थितियाँ, स्टेट, नोट | `game_state_snapshots.ruleset_live` | हाँ |
 | लड़ाई | एनकाउंटर, उसका सीड और डाइस कर्सर, किसका टर्न है | लड़ाई डायरेक्टर की स्टोरेज पंक्ति, हर चैट के लिए एक | इसे शुरू करने वाले टर्न के साथ रिस्टोर होती है |
 
@@ -45,11 +45,11 @@
 
 ## शीट कमांड
 
-Game Master `[sheet: who="Name" op="…"]` से शीट बदलता है। टैग में बताए जा सकने वाले ऑपरेशन हैं `spend`, `restore` (दूसरा नाम `heal`), `damage`, `temp`, `track`, `condition`, `state`, `note`, `rest`, `use` (दूसरा नाम `cast`), `pass`, `advance`, `dismiss`, `prepare` और `unprepare` (`live-state.ts` में `RULESET_SHEET_OP_NAMES` और `RulesetSheetOp`)। `ruleset-sheet-turn.service.ts` हर ऑपरेशन को लाइव शीट से जाँचता है; जो हो नहीं सकता, जैसे कोई स्लॉट बचे बिना स्पेल कास्ट करना, उसे अस्वीकार करके लॉग में दर्ज किया जाता है और हर टर्न में एक बार दिखाया जाता है, और कुछ भी आधा लागू नहीं होता। `sheet` आरक्षित GM टैग है।
+Game Master `[sheet: who="Name" op="…"]` से शीट बदलता है। टैग में बताए जा सकने वाले ऑपरेशन हैं `spend`, `restore` (दूसरा नाम `heal`), `damage`, `temp`, `track`, `practice`, `condition`, `state`, `note`, `rest`, `use` (दूसरा नाम `cast`), `pass`, `advance`, `dismiss`, `prepare` और `unprepare` (`live-state.ts` में `RULESET_SHEET_OP_NAMES` और `RulesetSheetOp`)। `ruleset-sheet-turn.service.ts` हर ऑपरेशन को लाइव शीट से जाँचता है; जो हो नहीं सकता, जैसे कोई स्लॉट बचे बिना स्पेल कास्ट करना, उसे अस्वीकार करके लॉग में दर्ज किया जाता है और हर टर्न में एक बार दिखाया जाता है, और कुछ भी आधा लागू नहीं होता। `sheet` आरक्षित GM टैग है।
 
 ## लड़ाई, शुरू से अंत तक
 
-गेम की लड़ाई तीन शैलियों में से किसी एक में खेली जाती है, जिसे नियमसेट और गेम की **Combat Preference** (लड़ाई की पसंद) चुनते हैं:
+**Combat preference** (लड़ाई की पसंद) **Narrated** पर हो, तो Game Master लड़ाई को कहानी में सुनाता है और नीचे बताया गया कोड नहीं चलता। बाकी हर लड़ाई तीन शैलियों में से किसी एक में खेली जाती है, जिसे नियमसेट और गेम की **Combat preference** चुनते हैं:
 
 | नियमसेट | शैली | सर्वर |
 | --- | --- | --- |
@@ -66,13 +66,12 @@ Game Master `[sheet: who="Name" op="…"]` से शीट बदलता ह�
 3. इसे पहले प्योर साझा कोड में इम्प्लीमेंट करें, फिर सर्वर से जोड़ें, फिर क्लाइंट से।
 4. `docs/extending/ruleset.schema.json` को दोबारा जेनरेट करने के लिए `pnpm ruleset:schema` चलाएँ।
 5. लेखक गाइड के संबंधित पेज (`docs/extending/ruleset-*.md`) पर इसका विवरण लिखें, और अगर खिलाड़ी इसे देखेंगे तो उनके दस्तावेज़ों में भी लिखें।
-6. `scripts/regressions/*.regression.ts` जोड़ें जो इसे प्योर कोड से चलाकर जाँचे और उसमें अस्वीकार किया गया इनपुट भी शामिल हो।
+6. `scripts/regressions/game-ruleset/` में ऐसा रिग्रेशन टेस्ट जोड़ें जो इसे प्योर कोड से चलाकर जाँचे और उसमें अस्वीकार किया गया इनपुट भी शामिल हो।
 7. बदले हुए अंग्रेज़ी पेजों का अनुवाद करने वाला पुल रिक्वेस्ट `docs-i18n` के लिए तुरंत खोलें। अगर आप अनुवाद नहीं कर सकते, तो उन्हें `[docs-i18n]` इश्यू पर सूचीबद्ध करें और कारण बताएँ।
 
 `docs/development/ruleset-5e-2014.example.json` 5e का छोटा किया गया ड्राफ़्ट है जिसे सैकड़ों रिग्रेशन और शुरू से अंत तक चलने वाले टेस्ट फ़िक्स्चर के रूप में पढ़ते हैं। यह जारी किया गया SRD पैकेज नहीं है, जो Marinara-Agents में `packages/ruleset-5e-2014/` के तहत है।
 
 ## बाकी काम
 
-- नियमसेट के बोर्ड पर बाधाओं के ऊपर उड़ना: उड़ने वाले जीव भी दूसरे जीवों की तरह चलते हैं।
-- Marinara की अपनी Classic और Tactical लड़ाई में समन करना (नियमसेट की लड़ाइयों में पहले से समन होता है)। डिज़ाइन [Game Mode लड़ाई AI](game-combat-ai.md#summoning-design-extension) में है।
-- Battlefield Scout Agent जो लड़ाई के टेरेन का संक्षिप्त विवरण तैयार करे, जिसका विवरण [Game Mode लड़ाई AI](game-combat-ai.md#encounter-environment-agent-handoff) में है।
+- Marinara की अपनी Classic और Tactical लड़ाई में समन करना (नियमसेट की लड़ाइयों में पहले से समन होता है)। डिज़ाइन [Game mode लड़ाई AI](game-combat-ai.md#summoning-design-extension) में है।
+- Battlefield Scout Agent जो लड़ाई के टेरेन का संक्षिप्त विवरण तैयार करे, जिसका विवरण [Game mode लड़ाई AI](game-combat-ai.md#encounter-environment-agent-handoff) में है।

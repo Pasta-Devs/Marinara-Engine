@@ -9,13 +9,13 @@ Bevor du anfängst: Du brauchst einen API-Key (einen geheimen Code, ähnlich ein
 1. Installiere Marinara Engine und öffne die App im Browser. Deine Plattform wählst du unter [Marinara Engine installieren](../INSTALLATION.md).
 2. Leg ein Konto an. Ein Konto ist ein API-Key für einen KI-Dienst. Siehe [Verbindung zu einem KI-Anbieter herstellen](../connections/connecting-to-a-provider.md).
 3. Wähl die Modelle, die das Konto nutzen soll. Wie das geht, zeigt dieselbe Anleitung.
-4. Erstelle oder importiere einen Charakter. Öffne das Panel **Characters** (Charaktere) und klick auf **New** (Neu), um das Fenster **Create Character** (Charakter erstellen) zu öffnen, oder klick auf **Import** (Importieren), um eine Karte aus einer Datei hereinzuholen. Siehe [Charaktere anlegen und bearbeiten](../characters/creating-and-editing-characters.md).
-5. Klick in der oberen Leiste auf **Chats**, um deine Chatliste zu öffnen. Ihre Tabs heißen **CONVO**, **RP** und **GM**. Wähle einen aus und klick dann auf **+**. Je nach Tab heißt die Schaltfläche **Neue Unterhaltung**, **Neues Roleplay** oder **Neues Spiel**.
-6. Folge dem Einrichtungsfenster, das sich öffnet, und klick dann auf **Create Chat** (Chat erstellen).
+4. Erstelle oder importiere einen Charakter. Öffne das Panel **Characters** (Charaktere) und klick auf **Add** (Hinzufügen), um das Fenster **Create character** (Charakter erstellen) zu öffnen, oder klick auf **Import / Export** (Importieren / Exportieren), um eine Karte aus einer Datei hereinzuholen. Siehe [Charaktere anlegen und bearbeiten](../characters/creating-and-editing-characters.md).
+5. Klick in der oberen Leiste auf **Chats**, um deine Chatliste zu öffnen. Ihre Tabs heißen **CONVO**, **RP** und **GM**. Wähle einen aus und klick dann auf **Add** (Hinzufügen). Je nach Tab lautet der Tooltip **Neue Unterhaltung**, **Neues Roleplay** oder **Neues Spiel**.
+6. Folge dem Einrichtungsfenster, das sich öffnet. Die letzte Schaltfläche heißt je nach Modus **Start chatting** (Chat beginnen), **Start** (Starten) oder **Create world** (Welt erstellen).
 
 Was du siehst: Der neue Chat öffnet sich, und du kannst deine erste Nachricht schreiben.
 
-Hast du noch kein Konto, öffnet sich zuerst das Fenster zum Hinzufügen eines Kontos, und es endet mit **Start chatting** (Chat beginnen). Fragt dich ein Fenster **Set Up** nach einem Konto, wähl eines aus der Liste und klick dann auf **Create Chat**.
+Hast du noch kein Konto, öffnet sich zuerst das Fenster zum Hinzufügen eines Kontos, und es endet mit **Start chatting** (Chat beginnen). Fragt dich ein Fenster **Set up** nach einem Konto, wähl eines aus der Liste und klick dann auf **Create chat**.
 
 Eine Online-KI bringt Marinara nicht mit. Die meisten verbinden sich mit einem Online-Dienst. Du kannst auch das **Built-in model** herunterladen, ein kleines Modell, das ohne API-Key auf deinem Computer läuft. Es ist gut für kleine Hilfsaufgaben, nicht für deinen Haupt-Chat. Siehe [Eingebautes Modell einrichten](../connections/local-model.md).
 
@@ -44,15 +44,15 @@ Danach zeigt eine neue Installation die Sprachen, jede mit ihrem eigenen Namen. 
 1. Wähl eine Sprache.
 2. Klick auf **Continue** (Weiter). Jede Sprache außer Englisch wird einmal heruntergeladen, dieser Schritt braucht also eine Internetverbindung.
 
-Schlägt der Download fehl, klick auf **Try again** (erneut versuchen) oder auf **Continue in English** (auf Englisch weitermachen). Du kannst die Sprache später unter **Settings → General → App Behavior → Language** ändern.
+Schlägt der Download fehl, klick auf **Try again** (erneut versuchen) oder auf **Continue in English** (auf Englisch weitermachen). Du kannst die Sprache später unter **Settings → General → App behavior → Language** ändern.
 
 ## Der Home-Bildschirm im Überblick
 
 Der Home-Bildschirm erscheint, solange kein Chat geöffnet ist. Er sieht aus wie ein Webbrowser: oben Tabs und Lesezeichen, darunter Widgets.
 
-- **Tabs.** **Professor** öffnet Professor Mari. Manche installierten Agenten fügen einen eigenen Tab hinzu. Um von einem Tab zurück zur Hauptseite zu kommen, klick oben links in der oberen Leiste auf **Home** (Startseite). Steht **Sidebar side** (Position der Seitenleiste) unter **Settings → Appearance → App** (Einstellungen → Darstellung → App) auf **Left** (Links), ist **Home** stattdessen oben rechts.
+- **Tabs.** **Professor** öffnet Professor Mari. Manche installierten Agenten fügen einen eigenen Tab hinzu. Um von einem Tab zurück zur Hauptseite zu kommen, klick oben links in der oberen Leiste auf **Home** (Startseite). Steht **Sidebar side** (Position der Seitenleiste) unter **Settings → Appearance → App style** (Einstellungen → Darstellung → App-Stil) auf **Left** (Links), ist **Home** stattdessen oben rechts.
 - **Suchleiste.** Am Computer klickst du auf die Leiste unter den Tabs oder drückst <kbd>Strg</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> auf dem Mac), um Chats, Charaktere, Einstellungen und mehr zu finden. Auf Handys, Tablets und in schmalen Fenstern fehlt diese Leiste.
-- **Lesezeichen.** Schnelllinks zu **Discord**, **Support**, **Credits**, **Documentation** (Dokumentation), **Tutorial**, **Introduction to AI roleplay** (Einführung in KI-Roleplay), **FAQ**, **Achievements** (Errungenschaften) und **Widgets**. **Achievements** erscheint nur, wenn die Achievements-Einstellung eingeschaltet ist. Lesezeichen erscheinen nur auf der Hauptseite. Auf dem Handy, dem Tablet oder in einem schmalen Fenster tippst du links neben den Tabs auf die Lesezeichen-Schaltfläche **Open bookmarks** (Lesezeichen öffnen), um sie als Liste zu sehen.
+- **Lesezeichen.** Schnelllinks zu **Discord**, **Support**, **Credits**, **Documentation** (Dokumentation), **Tutorial**, **Introduction to AI roleplay** (Einführung in KI-Roleplay), **FAQ**, **Achievements** (Errungenschaften) und **Widgets**. **Achievements** erscheint nur, wenn die Achievements-Einstellung eingeschaltet ist. In den Handy-Apps gibt es außerdem **Report a problem** (Problem melden). Wenn die Handy-App Marinara auf dem Handy selbst ausführt, fehlt der Link **Support**. Lesezeichen erscheinen nur auf der Hauptseite. Auf dem Handy, dem Tablet oder in einem schmalen Fenster tippst du links neben den Tabs auf die Lesezeichen-Schaltfläche **Open bookmarks** (Lesezeichen öffnen), um sie als Liste zu sehen.
 
 In der Mitte siehst du das Logo, den Schriftzug **Marinara Engine** und die Versionsnummer. Darunter startet jede der Schaltflächen **Conversation**, **Roleplay** und **Game** einen neuen Chat im jeweiligen Modus.
 
@@ -62,9 +62,9 @@ In der Mitte siehst du das Logo, den Schriftzug **Marinara Engine** und die Vers
 
 Den Modus wählst du, wenn du einen Chat startest.
 
-- **Conversation**: ein schlichter KI-Chat, aufgemacht wie ein Messenger. Siehe [Conversation Mode: Erste Schritte](../conversation/getting-started.md).
-- **Roleplay**: eine Geschichte mit einem oder mehreren Charakteren. Die App behält die Szene im Blick, etwa Ort und Zeit. Siehe [Roleplay Mode: Erste Schritte](../roleplay/getting-started.md).
-- **Game**: ein Einzelspieler-Spiel. Die KI übernimmt die Rolle des Game Masters, der die Geschichte erzählt. Du bekommst eine Gruppe von Gefährten (eine Party), Würfelwürfe, Karten und Quests. Siehe [Game Mode: Erste Schritte](../game/getting-started.md).
+- **Conversation**: ein schlichter KI-Chat, aufgemacht wie ein Messenger. Siehe [Conversation mode: Erste Schritte](../conversation/getting-started.md).
+- **Roleplay**: eine Geschichte mit einem oder mehreren Charakteren. Die App behält die Szene im Blick, etwa Ort und Zeit. Siehe [Roleplay mode: Erste Schritte](../roleplay/getting-started.md).
+- **Game**: ein Einzelspieler-Spiel. Die KI übernimmt die Rolle des Game Masters, der die Geschichte erzählt. Du bekommst eine Gruppe von Gefährten (eine Party), Würfelwürfe, Karten und Quests. Siehe [Game mode: Erste Schritte](../game/getting-started.md).
 
 <a id="home-widgets"></a>
 
@@ -72,7 +72,7 @@ Den Modus wählst du, wenn du einen Chat startest.
 
 Widgets sind kleine Karten, die du ein- und ausblenden und verschieben kannst.
 
-1. Klick in den Lesezeichen auf **Widgets**. Das Fenster **Home Widgets** (Home-Widgets) öffnet sich. Es listet die Widgets unter **Built-in** (eingebaut), **Agents** (Agenten) und **Personal** (persönlich) auf.
+1. Klick in den Lesezeichen auf **Widgets**. Das Fenster **Home widgets** (Home-Widgets) öffnet sich. Es listet die Widgets unter **Built-in** (eingebaut), **Agents** (Agenten) und **Personal** (persönlich) auf.
 2. Klick auf die Augen-Schaltfläche neben einem Widget, um es ein- oder auszublenden. Ein wieder eingeblendetes Widget kommt an den ersten freien Platz auf Home.
 3. Um ein Widget zu verschieben, zieh den Griff in seiner oberen rechten Ecke. Am Computer erscheint der Griff, wenn du auf das Widget zeigst.
 
@@ -87,11 +87,11 @@ Professor Mari baut dir ein persönliches Widget, wenn du sie darum bittest. Auc
 | **Professor Mari** | **Ask Professor Mari** (Professor Mari fragen) öffnet ihren Chat. | Ja |
 | **Letzte Chats** | Deine neuesten Chats. Klick auf einen, um ihn wieder zu öffnen. Ohne Chats: **Your chats will show here**. | Ja |
 | **Die Engine kennenlernen** | Links zu **Documentation**, **Replay tutorial** (Tutorial wiederholen), **Introduction to AI roleplay** (Einführung in KI-Roleplay) und **Read FAQ** (FAQ lesen). | Ja |
-| **What's New** (Neuigkeiten) | **See what's new** (Neuigkeiten ansehen) und **Read release notes** (Release Notes lesen). | Ja |
+| **What's new** (Neuigkeiten) | **See what's new** (Neuigkeiten ansehen) und **Read release notes** (Release Notes lesen). | Ja |
 | **Community** | Links zu **Discord**, **Support** und **Credits**. | Ja |
-| **Character Library** (Charakterbibliothek) | Jeden Tag eine neue Auswahl deiner Charaktere. | Nein |
+| **Character library** (Charakterbibliothek) | Jeden Tag eine neue Auswahl deiner Charaktere. | Nein |
 | **Entdeckerecke** | Agenten, die du noch nicht installiert hast. **Browse agents** (Agenten durchsuchen) öffnet den Katalog. | Nein |
-| **Character of the Day** (Charakter des Tages) | Ein Charakter aus deiner Bibliothek, mit **Start a chat** (Chat starten) und **View character** (Charakter ansehen). | Nein |
+| **Character of the day** (Charakter des Tages) | Ein Charakter aus deiner Bibliothek, mit **Start a chat** (Chat starten) und **View character** (Charakter ansehen). | Nein |
 | **Uhr & Kalender** | Das heutige Datum und die Uhrzeit. | Nein |
 | **Achievements** | Deine neuesten und deine fast erreichten Errungenschaften. Die Achievements-Einstellung muss eingeschaltet sein. | Nein |
 

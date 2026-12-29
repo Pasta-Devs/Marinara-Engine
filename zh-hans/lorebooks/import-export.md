@@ -15,7 +15,7 @@ Marinara 会自动判断文件类型，不需要账号，也不需要 API 密钥
 ## 导入世界书
 
 1. 打开 **Lorebooks**(世界书) 面板。
-2. 点击顶部一排三个图标中间的那个下载箭头图标，它的提示文字是 **Import**(导入)。加号图标是 **New**(新建)，对勾图标是 **Select**(选择)。
+2. 点击 **Import / Export**(导入 / 导出)，再点击 **Import**(导入)。
 3. 在 **Import lorebook**(导入世界书) 窗口里，点按或点击写着 **Drop one or more lorebook files here or click to browse** 的方框，选择文件。在电脑上也可以把文件拖到方框上。可以一次选多个，也可以混合不同文件类型。
 4. 等待窗口自动关闭。会有一条消息显示世界书的名称，或导入了多少本。新的世界书就在 **Lorebooks** 面板里。
 5. 如果窗口没有关闭，请阅读每个文件旁的说明，然后点击 **Close**(关闭)。出现这种情况，是因为有文件导入失败（红色标记和一条错误信息），或者 Marinara 把条目移到了提示词中的其他位置，例如 SillyTavern 放在作者注释旁边的条目。
@@ -30,7 +30,7 @@ Marinara 会沿用文件自带的日期作为创建日期。
 [Chub](https://chub.ai/lorebooks) 上分享的世界书可以直接导入，无需先保存文件。如果手机应用直接在手机上运行 Marinara，**Download** 显示为灰色，请改为导入世界书文件。
 
 1. 打开 **Lorebooks** 面板。
-2. 点击顶部的 **Download**(下载)。Card Browser 会打开，标题是 **Browse lorebooks online**(在线浏览世界书)。
+2. 点击顶部的 **Download**(下载)。Card browser 会打开，标题是 **Browse lorebooks online**(在线浏览世界书)。
 3. 搜索、排序或按标签筛选，然后点击一本世界书。详情页会显示简介和前 30 个条目。点击条目即可阅读。
 4. 在 **Imported tags**(导入的标签) 下，选择 **All tags**(所有标签)、**No tags**(无标签) 或 **Existing only**(仅现有标签，即你的世界书已经使用的标签)。
 5. 点击 **Import**。世界书及其所有条目、图片和你选中的标签都会出现在 **Lorebooks** 面板中。
@@ -45,23 +45,23 @@ Chub 无法筛除成人世界书，因此它们始终会显示。标签中提到
 
 1. 在 **Lorebooks** 面板里点击一本世界书，打开它。
 2. 点击编辑器标题栏里的 **…**（**More actions**(更多操作)），再点击 **Export lorebook**(导出世界书)。
-3. 在 **Export Lorebook** 窗口里选择一种格式。浏览器会下载这个文件。
+3. 在 **Export lorebook** 窗口里选择一种格式。浏览器会下载这个文件。
 
 | 格式 | 得到什么 | 用途 |
 | --- | --- | --- |
-| **Marinara Native**(Marinara 原生格式) | 所有条目字段和文件夹。文件名以 `.marinara.json` 结尾。 | 把世界书搬到另一个 Marinara 安装实例。 |
+| **Marinara native**(Marinara 原生格式) | 所有条目字段和文件夹。文件名以 `.marinara.json` 结尾。 | 把世界书搬到另一个 Marinara 安装实例。 |
 | **Compatible JSON**(兼容 JSON) | 不带文件夹的 World Info 文件，文件名以 `.json` 结尾。部分 Marinara 独有的细节会丢失。 | 其他角色扮演工具。 |
 | **Markdown** | 每个条目一个 `## Name` 标题，下面带一行 `Keys:`。 | 在文本编辑器里阅读和编辑。 |
 | **CSV** | 一张电子表格，包含 name、keys、content、folder、enabled、constant 和 probability 列。 | 在电子表格里编辑大量条目。 |
 
 ## 一次导出多本世界书
 
-1. 在 **Lorebooks** 面板里点击对勾图标（**Select**）。
+1. 在 **Lorebooks** 面板里点击 **Import / Export**，再点击 **Export**(导出)。
 2. 勾选每本想导出的世界书。
-3. 点击底部栏里的 **Export**(导出)。**Export Lorebook** 窗口随即打开。
+3. 点击 **Export**，按钮上会显示你选了多少本。**Export lorebook** 窗口随即打开。
 4. 选择格式。浏览器会下载一个 zip，例如 `marinara-lorebooks.zip`，里面每本世界书对应一个所选格式的文件。
 
-只选中一本世界书时，下载的是该世界书的文件，不打包成 zip。要把 zip 导入回来，在 **Import lorebook** 窗口中导入它。使用 **Marinara Native**，才能保留所有字段和文件夹。
+只选中一本世界书时，下载的是该世界书的文件，不打包成 zip。要把 zip 导入回来，在 **Import lorebook** 窗口中导入它。使用 **Marinara native**，才能保留所有字段和文件夹。
 
 <a id="import-entries-from-markdown-or-csv"></a>
 

@@ -1,8 +1,8 @@
-# Écrire des scripts d'histoire Game Mode
+# Écrire des scripts d'histoire Game mode
 
 > **Note :** Les scripts d'histoire appartiennent aux parties Overworld, qui ne sont pas encore disponibles. Cette page est destinée aux développeurs ; elle est exclue de la documentation intégrée et de Professor Mari. Voir [Parties Overworld (non disponibles)](overworld-games.md).
 
-Un script d'histoire oriente le déroulement d'une partie Game Mode : des scènes qui se jouent quand l'équipe arrive quelque part, des choses que le Game Master (le maître du jeu) doit faire une fois une condition remplie, des objectifs que le joueur suit dans le journal, et des moments de l'histoire que le Game Master peut déclencher lui-même. Écris-en un si tu crées des mondes pour d'autres. Pour jouer dans un monde qui a une histoire, consulte [Créer un monde](overworld-games.md#making-a-world).
+Un script d'histoire oriente le déroulement d'une partie Game mode : des scènes qui se jouent quand l'équipe arrive quelque part, des choses que le Game Master (le maître du jeu) doit faire une fois une condition remplie, des objectifs que le joueur suit dans le journal, et des moments de l'histoire que le Game Master peut déclencher lui-même. Écris-en un si tu crées des mondes pour d'autres. Pour jouer dans un monde qui a une histoire, consulte [Créer un monde](overworld-games.md#making-a-world).
 
 Un script d'histoire, ce sont des données, pas du code. Le moteur ne l'exécute jamais. Le moteur le vérifie par rapport au monde auquel il est destiné, le joue tour par tour et refuse tout ce qui ne convient pas.
 
@@ -138,7 +138,7 @@ Au plus 12 entrées sont transmises au Game Master à chaque tour. Les entrées 
 ]
 ```
 
-Un script contient jusqu'à 600 entrées. Au plus 12 sont transmises par tour, dans l'ordre du script : place donc les plus importantes en premier.
+Un script contient jusqu'à 600 entrées. Les entrées de chaque personne sont choisies dans l'ordre du script : place donc les plus importantes en premier.
 
 ### Événements
 
@@ -165,7 +165,7 @@ Un événement ne se produit qu'une fois, sauf s'il a `"repeat": true` (que `sta
 | `arrive` | Tant que l'équipe se trouve dans `place` (un identifiant de lieu) ou dans un lieu qu'il contient, après y être arrivée en y commençant la partie, par un trajet sur la carte du monde, par une visite en ville ou parce que le Game Master nomme ce lieu. Avec `repeat`, de nouveau chaque fois qu'elle y revient d'ailleurs. |
 | `meet` | Dès qu'une réponse a nommé `person` (un identifiant de personne comme `p11-3`, ou `p11-e1` pour une personne ajoutée à la main) par son nom complet. Avec `repeat`, de nouveau pour chaque réponse qui la nomme. Seules les réponses de cette session sont lues pour trouver les noms. |
 | `deed` | Dès que le monde a enregistré un acte de l'équipe, du type `deed`, et à `place` si ce champ est indiqué. Avec `repeat`, de nouveau pour chaque réponse qui en enregistre un. |
-| `fight` | Quand un combat se termine par `outcome` : `victory`, `defeat` ou `flee`. Avec `fight` (un des combats du script), seulement si ce combat précis s'est terminé ainsi. Il doit s'agir du combat lancé par la dernière réponse du Game Master, par l'action `fight` de l'histoire ou par le déclenchement d'un événement `gm` par le Game Master. |
+| `fight` | Quand un combat se termine par `outcome` : `victory`, `defeat` ou `flee`. Avec `fight` (un des combats du script), seulement si ce combat précis s'est terminé ainsi. Il doit s'agir du combat lancé par la dernière réponse du Game Master, par l'action `fight` de l'histoire ou par le déclenchement d'un événement `gm` par le Game Master. Une bataille **Narrated** ne donne aucun résultat et n'en déclenche donc aucun. |
 | `leave` | Quand l'équipe quitte `place` (un identifiant de lieu) et tous les lieux qu'il contient : par un trajet, une visite, un lieu que nomme le Game Master ou le `move` de l'histoire, dans la dernière réponse ou pendant ce tour. Avec `repeat`, de nouveau à chaque départ. |
 | `broke` | Quand un combat a brisé l'élément de décor nommé `prop` (la comparaison du nom ignore la casse). Seul un élément de décor peint sur l'un des champs de bataille du monde peut être nommé. |
 | `flags` | Quand ses conditions sont remplies. Avec `repeat`, de nouveau chaque fois qu'elles redeviennent vraies après avoir été fausses. |
@@ -190,7 +190,7 @@ Un événement `meet` répétable dont la propre scène nomme cette personne, ou
 | `{ "show": "<flag>" }` | Montre dans le journal un objectif de quête caché. |
 | `{ "world": { "deed": "<kind>", "group": "...", "with": "...", "place": "<place id>", "who": "..." } }` | Enregistre un acte dans le monde. Il est traité de la même façon qu'un acte consigné par le Game Master. |
 | `{ "give": { "item": "<catalog/entry or a name>", "count": 1, "who": "...", "summary": "..." } }` | Donne un objet : un des objets de l'ensemble de règles de la partie par son identifiant, ou un autre par son nom (avec `summary` pour le décrire), dans le sac du joueur ou du membre de l'équipe nommé par `who`. Il est ajouté de la même façon qu'un objet donné par le Game Master : les règles de l'inventaire s'appliquent. Un identifiant absent de l'ensemble de règles de la partie est refusé, avec la raison dans la réponse. |
-| `{ "fight": "<fight id>" }` | Lance un des combats du script. Le Game Master reçoit pour consigne de l'amener dans le récit, et le combat qui suit a les adversaires de l'histoire. |
+| `{ "fight": "<fight id>" }` | Lance un des combats du script. Le Game Master reçoit pour consigne de l'amener dans le récit, et le combat qui suit a les adversaires de l'histoire. Dans une partie avec des batailles **Narrated**, le Game Master raconte dans l'histoire le combat contre ces adversaires. |
 | `{ "move": "<place id>" }` | Place l'équipe dans un lieu du monde, comme un trajet ; un événement `arrive` ainsi déclenché se produit pendant le même tour. |
 | `{ "ending": "<ending id>" }` | Termine la partie avec une des fins du script : sa scène se joue, le Game Master conclut sur son épilogue, puis le joueur voit la fin et peut terminer la session. Rien d'autre ne se produit dans l'histoire après cela. |
 | `{ "music": "<track id>" }` ou `{ "music": null }` | Lance une piste de son Experience à la place de la musique du lieu, jusqu'au prochain changement. `null` rétablit la musique du lieu. La piste doit faire partie de `music` dans le pack de carte. |
