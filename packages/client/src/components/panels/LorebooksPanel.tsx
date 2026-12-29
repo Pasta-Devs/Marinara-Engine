@@ -91,13 +91,13 @@ import {
   LibrarySectionHeader,
   LibraryList,
   pictureOnlyCard,
-  type LibraryTiles,
 } from "../ui/library-grid";
 import { CardPreviewModal } from "../characters/CardPreviewModal";
 import { LorebookSelectionEnableActions } from "./library/LorebookSelectionEnableActions";
 import { LorebookSetsSection } from "./library/LorebookSetsSection";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { PanelLoadMoreBar } from "./PanelLoadMoreBar";
+import type { GridTiles } from "./PanelVirtualList";
 import { PanelListSkeleton } from "../ui/PanelStates";
 import { EmptyState } from "../ui/EmptyState";
 import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../../lib/chat-resource-drag";
@@ -833,7 +833,7 @@ export function LorebooksPanel() {
   });
 
   const renderLorebookRow = useCallback(
-    (lb: LorebookListItem, tiles?: LibraryTiles) => {
+    (lb: LorebookListItem, tiles?: GridTiles) => {
       const combinedNames = [...getCharacterNames(lb), ...getPersonaNames(lb)].join(", ") || undefined;
       return (
         <LorebookRow
@@ -1437,7 +1437,7 @@ function LorebookRow({
   characterName?: string;
   onClick: () => void;
   grid?: boolean;
-  tiles?: LibraryTiles;
+  tiles?: GridTiles;
   onDelete: () => void;
   onDuplicate: () => void;
   onImagePick: () => void;

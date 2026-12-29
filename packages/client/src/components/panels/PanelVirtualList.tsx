@@ -26,6 +26,11 @@ type Key = VirtualItem["key"];
 
 /** A grid of tiles, for one width of the list. Lengths are in px. */
 export interface GridTiles {
+  /** Too small for text: a tile is only its picture. */
+  pictureOnly?: boolean;
+  /** Screen pixels across the picture, when it is larger than usual. */
+  sharpPx?: number;
+  // A tile's place. The tile itself depends only on the two above.
   perRow: number;
   /** A tile's width; without it the tiles fill the row. */
   width?: number;
@@ -35,12 +40,12 @@ export interface GridTiles {
   rowGap: number;
 }
 
-interface PanelVirtualListProps<Tiles extends GridTiles> {
+interface PanelVirtualListProps {
   /** Stable id of this list (e.g. "characters:root"); keys the remembered row measurements. */
   listKey: string;
   count: number;
   getItemKey: (index: number) => string;
-  renderRow: (index: number, tiles?: Tiles) => ReactNode;
+  renderRow: (index: number, tiles?: GridTiles) => ReactNode;
   /** Row height guess in px until the row is measured. */
   estimateSize: number;
   /** Space between rows in px. */
@@ -74,7 +79,7 @@ interface PanelVirtualListProps<Tiles extends GridTiles> {
    * tiles are in one CSS grid, so at another size they move to other rows and keep their pictures. `listKey` must name
    * the size, because the measured heights are remembered by it.
    */
-  tiles?: (width: number) => Tiles;
+  tiles?: (width: number) => GridTiles;
   /** Off for lists whose rows carry their own roles (a picker's `option` rows). */
   asList?: boolean;
 }
@@ -88,7 +93,7 @@ const isRendered = (el: Element) => el.getClientRects().length > 0;
  * container's top and re-measures when anything above it (its ancestors or their earlier siblings) changes size.
  * Rows are wrapped, so `data-virtual-list` marks the row scope for sibling lookups (see use-library-order).
  */
-export function PanelVirtualList<Tiles extends GridTiles = GridTiles>({
+export function PanelVirtualList({
   listKey,
   count,
   getItemKey,
@@ -104,7 +109,7 @@ export function PanelVirtualList<Tiles extends GridTiles = GridTiles>({
   columns,
   tiles: tilesFor,
   asList = true,
-}: PanelVirtualListProps<Tiles>) {
+}: PanelVirtualListProps) {
   const [listEl, setListEl] = useState<HTMLDivElement | null>(null);
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
   const [scrollMargin, setScrollMargin] = useState(0);
@@ -268,47 +273,58 @@ export function PanelVirtualList<Tiles extends GridTiles = GridTiles>({
     if (!event.currentTarget.contains(event.relatedTarget)) setFocusedKey(undefined);
   };
 
+  // Drawn again when a tile itself changes, not when it only moves: hundreds of small ones can be on screen.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const drawnTiles = useMemo(() => new Map<number, ReactNode>(), [renderRow, tiles?.pictureOnly, tiles?.sharpPx]);
+  const drawTile = (index: number) => {
+    if (!drawnTiles.has(index)) drawnTiles.set(index, renderRow(index, tiles));
+    return drawnTiles.get(index);
+  };
   const drawTiles = ({ width, columnGap, rowGap }: GridTiles) => (
-    <div
-      style={{
-        display: "grid",
-        gridTemplateColumns: `repeat(${perRow}, ${width === undefined ? "minmax(0, 1fr)" : `${width}px`})`,
-        justifyContent: "space-evenly",
-        gap: `${rowGap}px ${columnGap}px`,
-        transform: `translateY(${(items[0]?.start ?? 0) - virtualizer.options.scrollMargin}px)`,
-      }}
-    >
-      {items.flatMap((row, position) => {
-        const above = items[position - 1];
-        const first = row.index * perRow;
-        const cells = Array.from({ length: Math.min(perRow, count - first) }, (_, offset) => {
-          const key = getItemKey(first + offset);
-          return (
-            // Every tile is as tall as its row, so one a row is measured.
-            <div
-              key={key}
-              ref={offset === 0 ? virtualizer.measureElement : undefined}
-              data-index={row.index}
-              className="grid min-w-0"
-              onFocus={() => setFocusedKey(key)}
-              onBlur={leaveFocus}
-            >
-              {renderRow(first + offset, tiles)}
-            </div>
-          );
-        });
-        // A pinned row can be away from the others: the rows between keep their room.
-        if (above && above.index < row.index - 1)
-          cells.unshift(
-            <div
-              key={`skipped:${row.index}`}
-              className="col-span-full"
-              style={{ height: row.start - above.end - 2 * rowGap }}
-            />,
-          );
-        return cells;
-      })}
-    </div>
+    <>
+      {/* Heights change while scrolling. Only empty elements carry them: a new inline style restyles all it contains. */}
+      <div style={{ height: virtualizer.getTotalSize() }} />
+      <div
+        className="absolute inset-x-0 top-0 grid"
+        style={{
+          gridTemplateColumns: `repeat(${perRow}, ${width === undefined ? "minmax(0, 1fr)" : `${width}px`})`,
+          justifyContent: "space-evenly",
+          gap: `${rowGap}px ${columnGap}px`,
+        }}
+      >
+        {items.flatMap((row, position) => {
+          const first = row.index * perRow;
+          const cells = Array.from({ length: Math.min(perRow, count - first) }, (_, offset) => {
+            const key = getItemKey(first + offset);
+            return (
+              // Every tile is as tall as its row, so one a row is measured.
+              <div
+                key={key}
+                ref={offset === 0 ? virtualizer.measureElement : undefined}
+                data-index={row.index}
+                className="grid min-w-0"
+                onFocus={() => setFocusedKey(key)}
+                onBlur={leaveFocus}
+              >
+                {drawTile(first + offset)}
+              </div>
+            );
+          });
+          // Rows that are not drawn keep their room: those above the view, and those up to a pinned row away from it.
+          const above = items[position - 1];
+          const undrawn = above ? row.start - above.end - rowGap : row.start - virtualizer.options.scrollMargin;
+          if (undrawn > rowGap)
+            cells.unshift(
+              <div
+                key={above ? `skipped:${row.index}` : "above"}
+                className="col-span-full"
+                style={{ height: undrawn - rowGap }}
+              />,
+            );
+          return cells;
+        })}
+      </div>
+    </>
   );
 
   return (
@@ -318,7 +334,7 @@ export function PanelVirtualList<Tiles extends GridTiles = GridTiles>({
       data-count={rowCount}
       role={asList && perRow === 1 && !tiles ? "list" : undefined}
       className={className}
-      style={{ position: "relative", height: virtualizer.getTotalSize() }}
+      style={{ position: "relative", height: tiles ? undefined : virtualizer.getTotalSize() }}
     >
       {tiles
         ? drawTiles(tiles)

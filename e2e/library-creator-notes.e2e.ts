@@ -300,3 +300,63 @@ test("Escape from the preview's More actions menu returns focus to the card", as
     await request.delete(`/api/characters/${id}`);
   }
 });
+
+test("The grid's size slider resizes one sidebar's pictures and is remembered", async ({ page, request }, info) => {
+  const name = `Picture size ${info.testId}`;
+  const cards: Array<{ kind: Kind; id: string }> = [];
+  const slider = page.getByRole("slider", { name: "Picture size" });
+  /** Shows a sidebar with only this test's cards. */
+  const openLibrary = async (kind: Kind) => {
+    await page.evaluate(async (kind) => {
+      const { useUIStore } = (await import("/src/stores/ui.store.ts" as string)) as PageUiStoreModule;
+      useUIStore.getState().openRightPanel(kind);
+    }, kind);
+    await page.getByPlaceholder(`Search ${kind}/tags`).fill(name);
+    await expect(page.getByText(new RegExp(`^${kind} \\(3\\)$`, "iu"))).toBeVisible();
+  };
+  /** The widths of a tile and its list, in layout pixels: a panel can still be growing in. */
+  const widths = () =>
+    page
+      .locator("[data-virtual-list] [data-drag-payload]")
+      .first()
+      .evaluate((tile) => ({
+        tile: parseFloat(getComputedStyle(tile).width),
+        list: tile.closest("[data-virtual-list]")!.clientWidth,
+      }));
+  try {
+    for (const kind of ["characters", "personas"] as const)
+      for (const number of [1, 2, 3])
+        cards.push({ kind, id: await createCard(request, kind, `${name} ${number}`, "") });
+    // Only if nothing is saved yet, so that the reload below finds what the app saved.
+    await prepareApp(page, { mode: "if-missing" });
+    await page.goto("/");
+
+    await openLibrary("characters");
+    await expect(slider).toHaveCount(0);
+    await page.getByRole("button", { name: "Grid view" }).click();
+    await expect(slider).toHaveValue("100");
+    const standard = (await widths()).tile;
+
+    // A small tile is only its picture, so the name is on the tile itself.
+    await slider.fill("50");
+    await expect.poll(async () => (await widths()).tile).toBeCloseTo(standard / 2, 0);
+    await expect(page.getByRole("button", { name: `${name} 1`, exact: true })).toHaveAttribute("title", `${name} 1`);
+
+    await slider.fill("300");
+    await expect.poll(async () => (await widths()).tile).toBeGreaterThan(standard);
+    const largest = await widths();
+    expect(largest.tile).toBeLessThanOrEqual(largest.list);
+
+    await page.reload();
+    await openLibrary("characters");
+    await expect(slider).toHaveValue("300");
+    await openLibrary("personas");
+    await page.getByRole("button", { name: "Grid view" }).click();
+    await expect(slider).toHaveValue("100");
+    await expect.poll(async () => (await widths()).tile).toBeCloseTo(standard, 0);
+    await page.getByRole("button", { name: "List view" }).click();
+    await expect(slider).toHaveCount(0);
+  } finally {
+    for (const { kind, id } of cards) await request.delete(`${KINDS[kind].endpoint}/${id}`);
+  }
+});

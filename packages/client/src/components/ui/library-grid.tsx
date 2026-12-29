@@ -19,15 +19,8 @@ const FOLDER_INDENT_PX = 22;
 /** Under this width a name and its details no longer fit below the picture. */
 const CAPTION_MIN_REM = 5.5;
 
-export interface LibraryTiles extends GridTiles {
-  /** Too small for text: the tile is only its picture (see `pictureOnlyCard`). */
-  pictureOnly?: boolean;
-  /** Screen pixels across the picture, when it is larger than at 100%. */
-  sharpPx?: number;
-}
-
 /** A library's tiles for its list's width. Sized 50%, a tile is half as wide as at 100%; none is wider than the list. */
-function libraryTiles(width: number, size: number, indent: number, rem: number): LibraryTiles {
+function libraryTiles(width: number, size: number, indent: number, rem: number): GridTiles {
   const room = width + indent;
   const columns = Math.max(2, Math.floor(room / GRID_TILE_PX));
   if (size === 100) return { perRow: columns, height: 130, columnGap: GRID_GAP_PX, rowGap: GRID_GAP_PX };
@@ -60,7 +53,7 @@ export function LibraryList({
   grid,
   listKey,
   ...props
-}: Omit<ComponentProps<typeof PanelVirtualList<LibraryTiles>>, "columns" | "tiles"> & { grid: boolean }) {
+}: Omit<ComponentProps<typeof PanelVirtualList>, "columns" | "tiles"> & { grid: boolean }) {
   const listColumns = usePanelListColumns();
   const size = useUIStore((s) => s.libraryGridSize[listKey.split(":")[0] as CardLibraryKind] ?? 100);
   const rem = useUIStore((s) => s.fontSize);
@@ -98,7 +91,7 @@ export const GRID_CHECKBOX_CLASS = "absolute left-2 top-2 z-10";
  * the others fade, so nothing covers the picture. `note` is what the card would otherwise mark in another way.
  */
 export function pictureOnlyCard(
-  tiles: LibraryTiles | undefined,
+  tiles: GridTiles | undefined,
   card: { name: string; note?: string | false; favorite?: boolean; selected?: boolean },
 ) {
   if (!tiles?.pictureOnly) return null;
