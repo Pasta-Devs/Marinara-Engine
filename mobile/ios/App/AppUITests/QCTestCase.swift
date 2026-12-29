@@ -443,6 +443,9 @@ class QCTestCase: XCTestCase {
         let no = app.webViews.buttons["No"]
         XCTAssertTrue(no.waitForExistence(timeout: 30), "the question after the tutorial")
         no.tap()
+        // On a holiday, the seasonal greeting opens next, once, and covers Home.
+        let keep = app.webViews.buttons["Keep it"]
+        if keep.waitForExistence(timeout: 10) { keep.tap() }
     }
 
     func waitForPhoneHome() throws {
