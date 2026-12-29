@@ -127,7 +127,7 @@ Release channels are only in the app from GitHub. A copy from Google Play gets i
 
 The download needs an internet connection and some free storage. The app checks each download before it uses it. If a channel stops twice while it starts, the app goes back to **Latest Stable** and says why under **Release Channel**. When your data is already in a format that **Latest Stable** cannot open, the app stays on the channel instead.
 
-When a channel saves your data in a newer storage format than your data has, the app copies your data to a backup in its private storage first. **Latest Stable** cannot open data in the newer format. To keep a copy you can restore anywhere, [download a backup](#keep-a-copy-of-your-data) before you switch.
+When a channel saves your data in a newer storage format than your data has, the app copies your data to a backup in its private storage first. The **Latest Stable** in your app may not open data in the newer format. To keep a copy you can restore anywhere, [download a backup](#keep-a-copy-of-your-data) before you switch.
 
 ### Update a pre-release channel
 
@@ -137,7 +137,7 @@ Some channel versions need a newer version of the app itself. **Release Channel*
 
 ### Go back to Latest Stable
 
-Pick **Latest Stable** under **Release Channel**, tap **Switch channel**, then **Restart now**. If the channel already saved your data in a newer storage format, the app refuses to switch back. Stay on the channel until **Latest Stable** has caught up, or restore a backup from before the switch.
+Pick **Latest Stable** under **Release Channel**, tap **Switch channel**, then **Restart now**. If your data is in a storage format newer than the app's own **Latest Stable** can open, the app refuses to switch back. Stay on the channel until an update of the app brings a **Latest Stable** that opens it, or restore a backup from before the switch.
 
 ## Keep a copy of your data
 

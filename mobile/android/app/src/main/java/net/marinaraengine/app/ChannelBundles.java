@@ -235,7 +235,9 @@ final class ChannelBundles {
                 : packages.getInstallerPackageName(name);
             return GOOGLE_PLAY.equals(installer);
         } catch (PackageManager.NameNotFoundException | RuntimeException e) {
-            return false;
+            // An installer that cannot be read counts as Google Play: no channels rather than code Google Play did not get.
+            Log.w(TAG, "Could not read which app installed this one", e);
+            return true;
         }
     }
 
@@ -250,6 +252,13 @@ final class ChannelBundles {
         SharedPreferences settings = settings();
         SharedPreferences.Editor edit = settings.edit();
         String pending = settings.getString(PENDING, null);
+        // A copy from Google Play runs only the APK's own core, also when a GitHub copy that Google Play updated had a
+        // channel on (with the same signing key it can). With data newer than that core opens, it refuses it unchanged.
+        boolean store = fromGooglePlay();
+        if (store && (pending != null || settings.contains(BACKED_UP))) {
+            edit.remove(PENDING).remove(BACKED_UP).commit();
+            pending = null;
+        }
         // A bundle that needs a backup first waits for restartForChannel, which makes it with the core stopped: a start
         // that comes another way (the app closed and opened again) keeps what ran before.
         if (pending != null && !pending.equals(STABLE) && !pending.equals(settings.getString(BACKED_UP, null))) {
@@ -274,6 +283,7 @@ final class ChannelBundles {
         String detail = null;
         Manifest manifest = null;
         try {
+            if (store) throw new Refused("store_install", null);
             manifest = installed(active);
             // The native shell first: a bundle this APK cannot run never stays, however its starts went.
             if (manifest.nativeShell != NATIVE_SHELL) {
