@@ -1351,6 +1351,7 @@ export function toldRoundText(round: ToldRound): string {
       (round.turns
         ? `In one reply each of them has ${round.turns} actions. Each thing on the list takes one, unless it says how many. Write an [act: ...] of its own for every one of them, each attack too: their 1st, 2nd and 3rd attack of the reply, whatever the weapon, come out as the list says.`
         : 'In one reply each of them takes one action and at most one bonus action. An action with several attacks makes all of them, in one [act: ...]: at="Orc 1" for all of them at one foe, at="Orc 1, Orc 2" for the first at one and the rest at the other. Tell every one of them, hit or miss.') +
+      " Everything on the list is at hand, its weapons too, whatever the inventory says." +
       " Write no [sheet: ...] command for what an [act: ...] costs, harms or heals: the Engine writes it.",
     ...round.party.map(
       ({ name, down, actions, ready }) =>
