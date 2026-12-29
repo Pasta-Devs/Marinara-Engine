@@ -244,6 +244,8 @@ jobs:
     # are never interleaved with another run's.
     concurrency:
       group: phone-channel-publish-${{ needs.build.outputs.channel }}
+      # Every waiting run is kept, not just the newest: the check below decides which of them may publish.
+      queue: max
       cancel-in-progress: false
     timeout-minutes: 20
     permissions:
@@ -289,9 +291,13 @@ jobs:
           fi
           if [ -n "$published" ] && [ "$published" != "$COMMIT" ]; then
             order=$(gh api "repos/$GH_REPO/compare/$published...$COMMIT" --jq .status)
-            head=$(gh api "repos/$GH_REPO/git/ref/heads/$BRANCH" --jq .object.sha)
-            # ahead: this commit is newer. diverged: the branch was rewritten, and only its head may replace the channel.
-            if [ "$order" != "ahead" ] && ! { [ "$order" = "diverged" ] && [ "$head" = "$COMMIT" ]; }; then
+            # ahead: this commit is newer. diverged: the branch was rewritten, and only a commit in its history now may
+            # replace the channel (behind or identical to the head: a docs-only push may have come after it).
+            onBranch=""
+            if [ "$order" = "diverged" ]; then
+              onBranch=$(gh api "repos/$GH_REPO/compare/$COMMIT...$BRANCH" --jq .status)
+            fi
+            if [ "$order" != "ahead" ] && [ "$onBranch" != "ahead" ] && [ "$onBranch" != "identical" ]; then
               echo "::notice::The $CHANNEL channel has ${published:0:12} ($order against ${COMMIT:0:12}), so this run leaves it as it is."
               exit 0
             fi
