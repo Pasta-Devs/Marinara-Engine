@@ -78,7 +78,7 @@ Game Modeには、**Prompt Mode**と**Prompt Model**の項目がありません�
 
 **Send Avatar References**(アバターを参照画像として送信)は、キャラクターとペルソナのアバター、またはそのスプライトを参照画像として画像サービスに送り、モデルが顔立ちや衣装を真似できるようにします。参照画像を受け付けないサービスもあります。Roleplayのチャットでは、**Attach Card Appearance**と同じような一覧になります。動画を含めると、**First frame**(開始フレーム)が**Prompt only**のクリップはキャラクターのアバターかスプライトから始まり、選択肢の表示は**Prompt only (avatar from Send Avatar References)**になります。
 
-[Character Sheet](../characters/sprites.md#character-sheet)の下の**Use as reference for illustrations**(イラストの参照として使う)がオンのキャラクターやペルソナは、アバターの代わりにそのシートを送ります。シートは、**Send Avatar References**がオフでもイラストに送られます。その場合に送るのはシートだけで、アバターやスプライトは送りません。
+[Character Sheet](../characters/sprites.md#character-sheet)の下の**Use as reference for illustrations**(イラストの参照として使う)がオンのキャラクターやペルソナは、アバターの代わりにそのシートを送ります。シートは、**Send Avatar References**がオフでもイラストに送られます。その場合に送るのはシートだけで、アバターやスプライトは送りません。NovelAI V4.5とV5、GPT Image、Geminiのように、画像からキャラクターを写し取る画像サービスでは、このようなカードに**Appearance**の文章は必要ありません。プロンプトを書くモデルは、容姿の描写をシートに任せます。
 
 **Reference pictures go to**(参照画像の送信先)で、シートも含めた参照画像を送る相手を選びます。
 

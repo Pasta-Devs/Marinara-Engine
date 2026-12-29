@@ -78,7 +78,7 @@ Gdy to ustawienie jest włączone, karta lub persona korzystająca z zakładki *
 
 **Send Avatar References** (wysyłanie awatarów jako referencji) wysyła do usługi obrazów awatary postaci i persony albo ich sprite'y jako obrazy referencyjne, żeby model mógł odwzorować twarz lub strój. Nie każda usługa je przyjmuje. W czacie Roleplay jest to lista, tak jak **Attach Card Appearance**. Gdy uwzględnisz filmy, klip, którego **First frame** (pierwsza klatka) ma wartość **Prompt only**, zaczyna się od awatara lub sprite'a postaci, a ta opcja ma wtedy nazwę **Prompt only (avatar from Send Avatar References)**.
 
-Postać lub persona z włączoną opcją **Use as reference for illustrations** (użycie jako referencji do ilustracji), pod jej [arkuszem postaci](../characters/sprites.md#character-sheet), wysyła ten arkusz zamiast awatara. Arkusz trafia do ilustracji nawet wtedy, gdy opcja **Send Avatar References** jest wyłączona. Wysyłane są wtedy tylko arkusze, bez awatarów i sprite'ów.
+Postać lub persona z włączoną opcją **Use as reference for illustrations** (użycie jako referencji do ilustracji), pod jej [arkuszem postaci](../characters/sprites.md#character-sheet), wysyła ten arkusz zamiast awatara. Arkusz trafia do ilustracji nawet wtedy, gdy opcja **Send Avatar References** jest wyłączona. Wysyłane są wtedy tylko arkusze, bez awatarów i sprite'ów. Taka karta nie potrzebuje tekstu w polu **Wygląd** w usługach obrazów, które odwzorowują postać z obrazu, takich jak NovelAI V4.5 i V5, GPT Image i Gemini: model piszący prompty pozostawia wygląd arkuszowi.
 
 Ustawienie **Reference pictures go to** (odbiorca obrazów referencyjnych) określa, kto otrzymuje obrazy referencyjne, w tym arkusze:
 
