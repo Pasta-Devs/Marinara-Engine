@@ -967,12 +967,7 @@ test("Professor Mari answers a question with no runtime chosen, on Classic, and 
   });
   expect(chosen.status).toBe(200);
   await ui.goto(bed.interfaceUrl);
-  await ui.getByRole("button", { name: "Home", exact: true }).first().click();
-  await ui.getByRole("button", { name: "Ask Professor Mari", exact: true }).click();
-  const mari = ui.locator('[data-component="GlobalOmnibar.Mari"]');
-  const composer = mari.getByPlaceholder("Ask Professor Mari… @ to link, / for commands");
-  await composer.fill("What is a lorebook?");
-  await composer.press("Control+Enter");
+  const mari = await askMari("What is a lorebook?");
   await expect(mari.getByText(REPLY_PIECES.join(""), { exact: true })).toBeVisible({ timeout: 30_000 });
   const status = await fetch(api(`professor-mari/workspace/status?connectionId=${connection!.id}`));
   // The first start stores Pi, which this build does not have, and a computer that gets the data still finds it.
@@ -1008,6 +1003,7 @@ const makesPersona = (name: string) => [
 /**
  * Asks her in the interface and gives her pane. Asks once her last turn is over, as a person who read her answer does: in a
  * failed run in WebKit the question was typed while a turn ended, and the field was empty when the keys that send it came.
+ * Her window also moves the focus while it opens, and text typed in that moment is lost, so it is typed until it stays.
  */
 async function askMari(question: string) {
   const mari = ui.locator('[data-component="GlobalOmnibar.Mari"]');
@@ -1020,8 +1016,10 @@ async function askMari(question: string) {
   await expect(mari.getByRole("button", { name: "Stop Professor Mari", exact: true })).toHaveCount(0, {
     timeout: 30_000,
   });
-  await composer.fill(question);
-  await expect(composer).toHaveValue(question);
+  await expect(async () => {
+    await composer.fill(question);
+    await expect(composer).toHaveValue(question, { timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
   await composer.press("Control+Enter");
   return mari;
 }
