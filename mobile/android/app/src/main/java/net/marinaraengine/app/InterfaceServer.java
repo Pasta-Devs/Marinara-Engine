@@ -454,7 +454,8 @@ final class InterfaceServer {
                     (request.keepAlive ? "\r\n\r\n" : "\r\nConnection: close\r\n\r\n");
                 ByteArrayOutputStream whole = new ByteArrayOutputStream();
                 whole.write(head.getBytes(StandardCharsets.US_ASCII));
-                whole.write(own.body);
+                // A HEAD answer names the length and sends no body, or the connection's next answer would start inside it.
+                if (!request.method.equals("HEAD")) whole.write(own.body);
                 out.write(whole.toByteArray());
                 return request.keepAlive && fill(IDLE_MS);
             }

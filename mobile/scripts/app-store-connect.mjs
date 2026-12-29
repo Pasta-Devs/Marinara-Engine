@@ -345,6 +345,15 @@ export async function waitForBuild(
   }
 }
 
+/** The external states of a build that Beta App Review has, or has passed. */
+const REVIEWED = new Set([
+  "WAITING_FOR_BETA_REVIEW",
+  "IN_BETA_REVIEW",
+  "BETA_APPROVED",
+  "READY_FOR_BETA_TESTING",
+  "IN_BETA_TESTING",
+]);
+
 const GROUPS_PAGE = "App Store Connect > Apps > Marinara Engine > TestFlight";
 
 /**
@@ -421,8 +430,13 @@ export async function addToGroup(key, appId, version, buildNumber, name, { api =
       await send(key, "POST", "/v1/betaAppReviewSubmissions", review, { api });
       lines.push("It went to Beta App Review; its testers get it once Apple passes it.");
     } catch (error) {
-      // 409: the build or its version is in review or passed already.
+      // Apple answers 409 both when the build is in review or passed already and when the submission is refused, such
+      // as for a missing test description: only a build whose external state says so counts.
       if (/** @type {any} */ (error).status !== 409) throw error;
+      const { data: beta } = await get(key, `/v1/builds/${build.id}/buildBetaDetail`, { api }).catch(() => ({
+        data: null,
+      }));
+      if (!REVIEWED.has(beta?.attributes?.externalBuildState)) throw error;
       lines.push("Beta App Review has it already.");
     }
   }

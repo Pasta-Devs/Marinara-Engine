@@ -131,10 +131,10 @@ If the app shows a Marinara on another device, update Marinara there too. See [U
 
 A release channel is the version of Marinara the app runs. The App Store app, once Apple has approved it, follows **Latest Stable**. On an iPhone, the other channels come as TestFlight builds, because an App Store app cannot download a new version of itself. TestFlight is Apple's app for testing apps before they are in the App Store.
 
-| Channel          | What it is                                                                                                        | Join                                                    |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| **Staging/UAT**  | The next release, while it is tested                                                                              | [Staging/UAT on TestFlight](STAGING_TESTFLIGHT_LINK)    |
-| **ui/kolacheee** | kolacheee's alternative UI/UX branch. Receives daily staging updates and may contain some differences of its own. | [ui/kolacheee on TestFlight](KOLACHEEE_TESTFLIGHT_LINK) |
+| Channel          | What it is                                                                                                            | Join                                                    |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| **Staging/UAT**  | The next release, while it is tested                                                                                  | [Staging/UAT on TestFlight](STAGING_TESTFLIGHT_LINK)    |
+| **ui/kolacheee** | A version with a different layout and design. It gets the **Staging/UAT** changes every day, plus changes of its own. | [ui/kolacheee on TestFlight](KOLACHEEE_TESTFLIGHT_LINK) |
 
 1. Install **TestFlight** from the App Store.
 2. Open the link of the channel you want on your iPhone, and tap **Accept**.

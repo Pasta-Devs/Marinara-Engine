@@ -263,17 +263,34 @@ jobs:
           path: ${{ runner.temp }}/signed
 
       # The ZIP goes up first, under its own name, and channel.json last, so the app never reads a manifest whose ZIP is
-      # not there yet. The two newest ZIPs stay, for a phone that is still downloading the one before.
+      # not there yet. The two newest ZIPs stay, for a phone that is still downloading the one before. A run whose commit
+      # is no longer the branch's head publishes nothing: a re-run of an older run would move the channel back.
       - name: Put the bundle on the channel's release
         run: |
           tag="channel-$CHANNEL"
           file="bundle-${COMMIT:0:12}.zip"
+          head=$(gh api "repos/$GH_REPO/git/ref/heads/$BRANCH" --jq .object.sha)
+          if [ "$head" != "$COMMIT" ]; then
+            echo "::notice::$BRANCH is at ${head:0:12} now, so this run of ${COMMIT:0:12} leaves the $CHANNEL channel as it is."
+            exit 0
+          fi
           notes="Phone bundle of the $BRANCH branch at $COMMIT, for the Android app's $CHANNEL release channel. Built by the Phone channel bundles workflow; not a release to install."
           if ! gh release view "$tag" >/dev/null 2>&1; then
             gh release create "$tag" --prerelease --target "$COMMIT" --title "Phone channel: $BRANCH" --notes "$notes"
           fi
-          gh release upload "$tag" "$RUNNER_TEMP/bundle/$file" --clobber
-          gh release upload "$tag" "$RUNNER_TEMP/signed/channel.json" --clobber
+          # --clobber deletes the old asset before the upload, so an upload that fails leaves none: it is tried again, and a
+          # ZIP that is there already with the same bytes (a re-run) is kept.
+          upload() {
+            for attempt in 1 2 3; do
+              gh release upload "$tag" "$1" --clobber && return 0
+              echo "The upload of $(basename "$1") failed (attempt $attempt)"; sleep $((attempt * 10))
+            done
+            return 1
+          }
+          sha=$(sha256sum "$RUNNER_TEMP/bundle/$file" | cut -d' ' -f1)
+          there=$(gh release view "$tag" --json assets --jq ".assets[] | select(.name == \"$file\") | .digest // \"\"")
+          if [ "$there" != "sha256:$sha" ]; then upload "$RUNNER_TEMP/bundle/$file"; fi
+          upload "$RUNNER_TEMP/signed/channel.json"
           gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$tag" -f sha="$COMMIT" -F force=true >/dev/null
           gh release edit "$tag" --notes "$notes"
           old=$(gh release view "$tag" --json assets --jq '[.assets[] | select(.name | test("^bundle-[0-9a-f]{12}\\.zip$"))] | sort_by(.createdAt) | reverse | .[2:] | .[].name')

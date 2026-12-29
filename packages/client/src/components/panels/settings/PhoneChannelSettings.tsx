@@ -160,7 +160,9 @@ function AndroidChannel({ anchorId }: { anchorId?: string }) {
             {t("settings.appChannel.cancel")}
           </SettingsButton>
         </div>
-      ) : state.pending && state.pending.id !== running ? (
+      ) : state.pending &&
+        // An update of the channel that runs waits with the same id and another commit.
+        (state.pending.id !== running || state.pending.commit !== state.running?.commit) ? (
         <div className="flex flex-col gap-1.5">
           <p className={`px-1.5 ${SETTINGS_HINT_CLASS}`}>
             {t(state.pending.backup ? "settings.appChannel.readyBackup" : "settings.appChannel.ready", {

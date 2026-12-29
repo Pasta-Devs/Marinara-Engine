@@ -1498,7 +1498,17 @@ export function App() {
         }
       />
       {RUNS_ON_PHONE && (
-        <AppChannelUpdatePrompt allowed={!introductionOpen && whatsNewResolved && !hasModalOpen && !whatsNewOpen} />
+        <AppChannelUpdatePrompt
+          allowed={
+            !introductionOpen &&
+            whatsNewResolved &&
+            !hasModalOpen &&
+            !hasAppDialogOpen &&
+            !whatsNewOpen &&
+            !migrationNoticePending &&
+            !migrationNotice
+          }
+        />
       )}
       <AgentUpdatePrompter
         onOpenChange={setAgentUpdateOpen}

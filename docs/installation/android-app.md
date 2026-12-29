@@ -123,7 +123,7 @@ A release channel is the version of Marinara the app runs. **Latest Stable** com
 3. Tap **Switch channel**. The app downloads the channel and shows how far it is.
 4. Tap **Restart now**. Marinara starts again on the new channel.
 
-The download needs an internet connection and some free storage. The app checks each download before it uses it. If a channel stops twice while it starts, the app goes back to **Latest Stable** and says why under **Release Channel**.
+The download needs an internet connection and some free storage. The app checks each download before it uses it. If a channel stops twice while it starts, the app goes back to **Latest Stable** and says why under **Release Channel**. When your data is already in a format that **Latest Stable** cannot open, the app stays on the channel instead.
 
 When a channel saves your data in a newer storage format than your data has, the app copies your data to a backup in its private storage first. **Latest Stable** cannot open data in the newer format. To keep a copy you can restore anywhere, [download a backup](#keep-a-copy-of-your-data) before you switch.
 

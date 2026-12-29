@@ -546,6 +546,7 @@ await runNamedCases([
         [true, 0],
         [false, 201],
         [false, 409],
+        [false, 4090],
       ] as const) {
         const calls: string[] = [];
         const apple = await startFakeProvider((request, response, body) => {
@@ -571,9 +572,13 @@ await runNamedCases([
             return response.end();
           }
           if (url.pathname === "/v1/betaAppReviewSubmissions") {
-            return review === 409
-              ? json(409, { errors: [{ code: "STATE_ERROR", detail: "already submitted" }] })
-              : json(201, { data: { id: "r", type: "betaAppReviewSubmissions" } });
+            return review === 201
+              ? json(201, { data: { id: "r", type: "betaAppReviewSubmissions" } })
+              : json(409, { errors: [{ code: "STATE_ERROR", detail: "already submitted" }] });
+          }
+          if (url.pathname === "/v1/builds/b9/buildBetaDetail") {
+            const externalBuildState = review === 409 ? "WAITING_FOR_BETA_REVIEW" : "MISSING_EXPORT_COMPLIANCE";
+            return json(200, { data: { id: "d", type: "buildBetaDetails", attributes: { externalBuildState } } });
           }
           json(404, { errors: [{ code: "NOT_FOUND", detail: url.pathname }] });
         });
@@ -584,7 +589,10 @@ await runNamedCases([
           delete process.env.GITHUB_STEP_SUMMARY;
           console.log = (line: string) => void lines.push(line);
           const key = readKey({ ...settings(), API_PRIVATE_KEYS_DIR: folder });
-          await addToGroup(key, "6700000000", "2.5.4", "53.12.1", "ui/kolacheee", { api: apple.origin });
+          const adding = addToGroup(key, "6700000000", "2.5.4", "53.12.1", "ui/kolacheee", { api: apple.origin });
+          // 4090: a 409 for a submission Apple refused, which the build's state shows.
+          if (review === 4090) await assert.rejects(adding, /answered 409/u);
+          else await adding;
         } finally {
           console.log = log;
           if (summary !== undefined) process.env.GITHUB_STEP_SUMMARY = summary;
@@ -595,6 +603,7 @@ await runNamedCases([
         const reviews = calls.filter((call) => call.startsWith("POST /v1/betaAppReviewSubmissions"));
         assert.equal(reviews.length, internal ? 0 : 1, String(internal));
         if (!internal) assert.match(reviews[0]!, /"id":"b9"/u);
+        if (review === 4090) continue;
         assert.match(lines.join("\n"), /is in the TestFlight group "ui\/kolacheee"/u);
         if (review === 409) assert.match(lines.join("\n"), /Beta App Review has it already/u);
       }

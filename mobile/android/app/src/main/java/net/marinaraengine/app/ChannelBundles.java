@@ -98,6 +98,8 @@ final class ChannelBundles {
     private static final String STARTS = "starts";
     /** Why the app last went back to its own files or refused a bundle, and what it said. */
     private static final String PROBLEM = "problem";
+    /** The pending bundle whose backup is made, or that needs none: only such a bundle becomes active at a start. */
+    private static final String BACKED_UP = "backedUp";
     private static final String PROBLEM_DETAIL = "problemDetail";
 
     /** A bundle's manifest, as build-channel-bundle.mjs writes it. */
@@ -221,10 +223,19 @@ final class ChannelBundles {
         SharedPreferences settings = settings();
         SharedPreferences.Editor edit = settings.edit();
         String pending = settings.getString(PENDING, null);
+        // A bundle that needs a backup first waits for restartForChannel, which makes it with the core stopped: a start
+        // that comes another way (the app closed and opened again) keeps what ran before.
+        if (pending != null && !pending.equals(STABLE) && !pending.equals(settings.getString(BACKED_UP, null))) {
+            try {
+                if (needsBackup(installed(pending))) pending = null;
+            } catch (Refused e) {
+                // Checked again as the active bundle below.
+            }
+        }
         if (pending != null) {
             if (pending.equals(STABLE)) edit.remove(ACTIVE);
             else edit.putString(ACTIVE, pending);
-            edit.remove(PENDING).putInt(STARTS, 0).remove(PROBLEM).remove(PROBLEM_DETAIL).commit();
+            edit.remove(PENDING).remove(BACKED_UP).putInt(STARTS, 0).remove(PROBLEM).remove(PROBLEM_DETAIL).commit();
         }
         String active = settings.getString(ACTIVE, null);
         running = EngineFiles.builtIn(context);
@@ -240,14 +251,25 @@ final class ChannelBundles {
             } else if (manifest.nativeShell != NATIVE_SHELL) {
                 problem = manifest.nativeShell > NATIVE_SHELL ? "needs_newer_app" : "needs_older_app";
             } else {
-                Integer data = dataFormat();
-                if (data != null && manifest.storageFormat < data) problem = "older_than_data";
+                Integer stored = dataFormat();
+                if (stored != null && manifest.storageFormat < stored) problem = "older_than_data";
             }
         } catch (Refused e) {
             problem = e.code;
             detail = e.getMessage();
         }
+        Integer data = dataFormat();
+        if ("early_stops".equals(problem) && data != null && data > builtInFormat()) {
+            // The APK's core cannot open this data, so going back to it would only show why: the bundle is the one core
+            // that can, and it keeps its chance at each start. The picker says it stopped, and an update may fix it.
+            Log.w(TAG, "The bundle " + active + " stopped early, and the APK's core cannot open format " + data + " data");
+            edit.putInt(STARTS, 1).putString(PROBLEM, problem).putString(PROBLEM_DETAIL, detail).commit();
+            running = EngineFiles.bundle(context, new File(root(), active), manifest);
+            return running;
+        }
         if (problem != null) {
+            // With data newer than the APK's core opens, that core refuses it and says so (storage-blocked-server.ts),
+            // without changing it.
             Log.w(TAG, "The app runs its own Engine: the bundle " + active + " did not pass (" + problem + ")");
             edit.remove(ACTIVE).putInt(STARTS, 0).putString(PROBLEM, problem).putString(PROBLEM_DETAIL, detail).commit();
             return running;
@@ -549,6 +571,8 @@ final class ChannelBundles {
             } catch (Refused notYet) {
                 // Downloaded next.
             }
+            // Another switch may have started since the check above, which left the lock.
+            if (work != null) throw new Refused("busy", work.id);
             Work started = work = new Work(id, manifest.size);
             Thread thread = new Thread(() -> download(started, manifest, label), "marinara-channel");
             thread.setDaemon(true);
@@ -593,9 +617,12 @@ final class ChannelBundles {
                 out.write(manifest.signed);
                 out.getFD().sync();
             }
-            removeAll(folder);
-            if (!unpacking.renameTo(folder)) throw new IOException("The bundle's folder could not be moved into place");
+            // The folder and PENDING change under the lock that removeOthers takes, so it never sees one without the other,
+            // and a cancel that came during the last file still counts.
             synchronized (ChannelBundles.class) {
+                if (started.cancelled) throw new Refused("cancelled", null);
+                removeAll(folder);
+                if (!unpacking.renameTo(folder)) throw new IOException("The bundle's folder could not be moved into place");
                 settings()
                     .edit()
                     .putString(PENDING, manifest.folderName())
@@ -692,7 +719,10 @@ final class ChannelBundles {
         } catch (Refused e) {
             return;
         }
-        if (!needsBackup(manifest)) return;
+        if (!needsBackup(manifest)) {
+            backedUp(pending);
+            return;
+        }
         File data = new File(context.getFilesDir(), "engine/data");
         String time = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(new Date());
         File backup = new File(context.getFilesDir(), "engine/backups/before-" + manifest.channel + "-" + time);
@@ -700,7 +730,12 @@ final class ChannelBundles {
         removeAll(partial);
         copyAll(data, partial);
         if (!partial.renameTo(backup)) throw new IOException("The backup could not be moved into place");
+        backedUp(pending);
         Log.i(TAG, "The data was copied to " + backup + " before the first start of the " + manifest.channel + " bundle");
+    }
+
+    private static synchronized void backedUp(String pending) {
+        if (pending.equals(settings().getString(PENDING, null))) settings().edit().putString(BACKED_UP, pending).commit();
     }
 
     /** The backup before a switch failed: the switch is dropped, and the interface says why. */
@@ -790,7 +825,9 @@ final class ChannelBundles {
         if (from.isDirectory()) {
             if (!to.isDirectory() && !to.mkdirs()) throw new IOException("No folder " + to);
             File[] children = from.listFiles();
-            if (children != null) for (File child : children) copyAll(child, new File(to, child.getName()));
+            // An unreadable folder must not pass for an empty one: the backup would miss it.
+            if (children == null) throw new IOException("The folder " + from + " cannot be read");
+            for (File child : children) copyAll(child, new File(to, child.getName()));
             return;
         }
         if (!from.isFile()) return;
