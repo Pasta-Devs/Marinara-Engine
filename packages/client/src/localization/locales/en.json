@@ -1842,6 +1842,7 @@
   "chat.trackers.backfill.wholeChat_one": "Whole chat ({{value}} message)",
   "chat.trackers.backfill.wholeChat_other": "Whole chat ({{value}} messages)",
   "chat.trackers.clearConfirmation": "Clear all trackers for this chat? This cannot be undone.",
+  "chat.trackers.editWhileUpdating": "The trackers are updating, so this change wasn't saved. Try again when they're done.",
   "chat.trackerWindow.close": "Close Trackers",
   "chat.trackerWindow.title": "Trackers",
   "chat.translation.defaults.description": "Saves these translation settings for new chats in every mode. Settings from the setup wizard and chat profiles come first. Existing chats keep theirs.",
