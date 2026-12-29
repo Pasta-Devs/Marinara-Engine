@@ -5,7 +5,7 @@
 // Stable is the built-in Engine. A switch is saved at once and done at the next start, before the Engine starts. While a
 // branch runs, the app asks at each start whether to update it when the branch has a newer commit. main.mjs loads this
 // once a channel is chosen or asked about, and lends it what it needs of the shell.
-import { lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { cp, mkdir, readdir, rename, rm } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { Readable } from "node:stream";
@@ -55,6 +55,8 @@ const TREE_LIMIT = 32 * 1024 * 1024;
 const LIST_LIMIT = 64 * 1024;
 const PNPM_LIMIT = 64 * 1024 * 1024;
 const EARLY_MS = 60_000;
+/** In a store while a backup is put back into it; one left after a crash says where the data is. */
+const RESTORE_MARKER = ".restore-in-progress.json";
 const START_LIMIT_MS = 5 * 60_000;
 /** The folders the app makes for a channel's copy (channelPlaces): <id>-<first 8 of the commit>. */
 const COPY_NAME = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?-[0-9a-f]{8}$/u;
@@ -467,13 +469,20 @@ export function createChannelMode(shell) {
     const restored = [];
     /** @type {string | null} */
     let partial = null;
+    // With FILE_STORAGE_DIR naming the backups folder itself, the store holds the backup and the folders made here.
+    const ours = new Set([skipped, backup, kept, incoming].map((path) => resolve(path)));
+    const marker = join(from, RESTORE_MARKER);
+    // Kept when the store could not be put back whole, so that no Engine opens it and the next start says where it is.
+    let keepLease = false;
     try {
       // The backup is copied whole before the store is touched, so a copy that fails changes nothing.
       await cp(backup, incoming, { recursive: true, errorOnExist: true, force: false });
       await mkdir(kept, { recursive: true });
+      // A crash from here on leaves the store part one, part the other: the next start reads this and says so.
+      writeFileSync(marker, JSON.stringify({ backup, kept }));
       try {
         for (const entry of await readdir(from)) {
-          if (entry === ".writer-lease" || resolve(from, entry) === skipped) continue;
+          if (entry === ".writer-lease" || entry === RESTORE_MARKER || ours.has(resolve(from, entry))) continue;
           partial = join(kept, entry);
           await move(join(from, entry), partial, () => void ((partial = null), moved.push(entry)));
         }
@@ -497,14 +506,38 @@ export function createChannelMode(shell) {
             ),
           );
         }
+        keepLease = !whole;
+        if (whole) rmSync(marker, { force: true });
         throw Object.assign(new Error(String(error), { cause: error }), { kept: whole ? null : kept });
       }
+      rmSync(marker, { force: true });
     } finally {
       await rm(incoming, { recursive: true, force: true }).catch(() => {});
-      releaseLeases(leases);
+      if (!keepLease) releaseLeases(leases);
     }
     log(`Restored ${backup} into ${store}; what the store held is in ${kept}.`);
     return kept;
+  }
+
+  /** Says, before any Engine starts, that a restore of a backup stopped halfway and where the data is. */
+  async function tellInterruptedRestore() {
+    let record;
+    try {
+      record = JSON.parse(readFileSync(join(shell.store(), RESTORE_MARKER), "utf8"));
+    } catch {
+      return;
+    }
+    log(`A restore of ${record?.backup} did not finish; what the store held is in ${record?.kept}.`);
+    await shell.choose({
+      message: t("desktop.channel.restoreFailed"),
+      detail: t("desktop.channel.restoreInterrupted", {
+        backup: record?.backup,
+        folder: record?.kept,
+        marker: join(shell.store(), RESTORE_MARKER),
+      }),
+      buttons: [t("desktop.button.ok")],
+      byItself: false,
+    });
   }
 
   /** A store's path as it is on disk, so that two ways to name one folder are one. @param {string} store */
@@ -669,6 +702,7 @@ export function createChannelMode(shell) {
      */
     async prepare() {
       if (!own) return;
+      await tellInterruptedRestore();
       const channel = settings.channel;
       current = channel;
       if (!channel) return void (await removeOthers([]));
@@ -945,8 +979,10 @@ export function createChannelMode(shell) {
 
     /**
      * The copy's server has stopped by itself. Returns whether the app starts one again: the copy's once more, and after
-     * a second early stop in a row the built-in Engine, with a message.
+     * a second early stop in a row the built-in Engine, with a message. A message instead of true when no Engine may
+     * start: a restore of the backup left the store in part.
      * @param {boolean} wasReady @param {number} code @param {string} [lastSaid]
+     * @returns {Promise<boolean | string>}
      */
     async stoppedEarly(wasReady, code, lastSaid = "") {
       const isEarly = !wasReady || (code !== RESTART_EXIT_CODE && Date.now() - startedAt < earlyMs);
@@ -990,11 +1026,11 @@ export function createChannelMode(shell) {
             return true;
           } catch (error) {
             const left = /** @type {{ kept?: string | null }} */ (error).kept;
-            const detail = left
-              ? t("desktop.channel.restoreFailedDetail", { folder: left })
-              : t("desktop.channel.backedUpDetail", { folder: backup });
-            shell.whenServerReady(() => shell.tell(t("desktop.channel.restoreFailed"), detail));
             log(`The backup could not be restored: ${error}`);
+            // A store that is not whole again is opened by no Engine: the app says where the data is and ends.
+            if (left) return t("desktop.channel.restoreFailedDetail", { folder: left });
+            const detail = t("desktop.channel.backedUpDetail", { folder: backup });
+            shell.whenServerReady(() => shell.tell(t("desktop.channel.restoreFailed"), detail));
             return true;
           } finally {
             restoring = null;

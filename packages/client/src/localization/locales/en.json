@@ -3646,6 +3646,7 @@
   "desktop.channel.restoreDetail": "{{reason}} Restore brings back your data from before {{label}} started, from {{folder}}, and keeps later changes beside it.",
   "desktop.channel.restoreFailed": "Your data could not be restored",
   "desktop.channel.restoreFailedDetail": "Some of your data could not be put back in the storage folder, so copy it back from {{folder}} before you start Marinara Engine again.",
+  "desktop.channel.restoreInterrupted": "Putting back the backup in {{backup}} stopped halfway, so your other data is in {{folder}}; once the storage folder holds your data again, delete {{marker}} and the .writer-lease folder beside it.",
   "desktop.channel.restoreQuestion": "Restore your data from before {{label}}?",
   "desktop.channel.sourceModeBusy": "Source mode is building its copy, so wait until it is done, then switch the release channel again.",
   "desktop.channel.sourceModeGoesOff": "Source mode will be turned off. Your copy of the source stays where it is.",

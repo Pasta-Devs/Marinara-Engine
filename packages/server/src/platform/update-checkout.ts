@@ -32,6 +32,8 @@ export type { UpdateChannelInfo };
 export const UPDATE_CHANNELS = BUILT_IN_UPDATE_CHANNELS;
 
 let listedChannels: UpdateChannelInfo[] | null = null;
+/** Whether the channels came from a list that could be read, not only the two built in. */
+let listedChannelsRead = false;
 let listedChannelsFetchedAt = 0;
 const LISTED_CHANNELS_TTL_MS = 15 * 60_000;
 
@@ -40,6 +42,7 @@ function useChannelList(parsed: ParsedReleaseChannels, source: string): UpdateCh
     logger.warn("[Update] Parts of %s were left out: %s", source, parsed.problems.join("; "));
   }
   listedChannels = parsed.channels.map(updateChannelInfo);
+  listedChannelsRead = !parsed.unreadable;
   return listedChannels;
 }
 
@@ -54,6 +57,7 @@ export function getUpdateChannels(): UpdateChannelInfo[] {
     return useChannelList(parseReleaseChannelsText(readFileSync(file, "utf8"), APP_VERSION), file);
   } catch {
     listedChannels = [UPDATE_CHANNELS.stable, UPDATE_CHANNELS.staging];
+    listedChannelsRead = false;
     return listedChannels;
   }
 }
@@ -163,6 +167,8 @@ export async function isDelistedCheckout(root: string, branch: string | null | u
       if (stdout.trim() !== branch) await git([FOLLOWED_BRANCH_KEY, branch]);
       return false;
     }
+    // Without a list that could be read, nothing says the branch was dropped.
+    if (!listedChannelsRead) return false;
     return (await git(["--get", FOLLOWED_BRANCH_KEY])).stdout.trim() === branch;
   } catch {
     // No such key, or no git: a branch that is not listed is a development branch, as before.

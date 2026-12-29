@@ -495,11 +495,12 @@ try {
         answers.list = listing;
         const at = "9".repeat(40);
         builtCopy(at, 14);
-        for (const kind of ["later", "moved", "switched", "leased", "restored", "flat"] as const) {
+        for (const kind of ["later", "moved", "switched", "leased", "restored", "flat", "backups"] as const) {
           const flat = kind === "flat";
           // "restored" and "flat" press Restore, with the store in the data folder's storage folder or the folder itself.
           const dataDir = join(scratch, `restore ${kind}`);
-          const store = flat ? dataDir : join(dataDir, "storage");
+          // "backups": FILE_STORAGE_DIR names the backups folder itself, which then holds the backup and the restore's folders.
+          const store = flat ? dataDir : join(dataDir, kind === "backups" ? "storage-backups" : "storage");
           mkdirSync(join(store, "chats"), { recursive: true });
           writeFileSync(join(store, "manifest.json"), '{ "version": 13 }');
           writeFileSync(join(store, "chats", "old.json"), "old");
@@ -509,7 +510,7 @@ try {
           failing.shell.choose = async ({ message }: { message: string }) => (questions.push(message), press);
           await failing.mode.prepare();
           const backups = join(dataDir, "storage-backups");
-          const [backup] = readdirOf(backups);
+          const backup = readdirOf(backups).find((name) => name.startsWith("before-"))!;
           // The copy changes the data to its format, writes, and stops early twice.
           const migrate = () => {
             failing.mode.toStart();
@@ -572,9 +573,32 @@ try {
           assert.equal(readFileSync(join(backups, replaced!, "chats", "new.json"), "utf8"), "new");
           assert.equal(existsSync(join(backups, replaced!, "storage-backups")), false);
           assert.ok(existsSync(join(backups, backup, "manifest.json")), "the backup stays as it was");
-          assert.equal(readdirOf(backups).length, 2, "the folder the restore came through is gone");
+          assert.deepEqual(
+            readdirOf(backups)
+              .filter((name) => /^(before|replaced|restoring)-/u.test(name))
+              .map((name) => name.split("-")[0])
+              .sort(),
+            ["before", "replaced"],
+            "the folder the restore came through is gone",
+          );
+          assert.equal(existsSync(join(store, ".restore-in-progress.json")), false);
           assert.match(failing.told.at(-1) ?? "", /Your data was restored/u);
         }
+        // A restore that a crash stopped halfway leaves its record: the next start says where the data is.
+        const crashed = join(scratch, "restore crashed");
+        mkdirSync(join(crashed, "storage"), { recursive: true });
+        writeFileSync(
+          join(crashed, "storage", ".restore-in-progress.json"),
+          JSON.stringify({ backup: "/b/before-overhaul", kept: "/b/replaced-overhaul" }),
+        );
+        const next = channelMode({ ...overhaul, commit: at }, { dataDir: crashed });
+        const said: string[] = [];
+        next.shell.choose = async ({ message, detail }: { message: string; detail: string }) => (
+          said.push(`${message} ${detail}`),
+          0
+        );
+        await next.mode.prepare();
+        assert.match(said[0] ?? "", /could not be restored.*stopped halfway.*replaced-overhaul/su);
       },
     },
     {
