@@ -296,7 +296,7 @@ Describe the new weather in a sentence.
 
 표현을 시험하는 방법은 다음과 같습니다.
 
-1. **Connections** 패널의 **Jobs** 탭에서 **Decision** 옆의 슬라이더 아이콘을 클릭한 다음 **Test**(테스트)를 클릭하세요. 온라인 서비스에서 돌아가는 모델이라면 대신 그 모델의 **Edit model**(모델 편집)을 열고 **Test provider**(연결 테스트)를 클릭하세요. 고정 샘플로 연결을 확인할 뿐이며 직접 쓴 문장은 시험하지 않습니다.
+1. **Connections** 패널의 **Jobs** 탭에서 **Decision** 옆의 슬라이더 아이콘을 클릭한 다음 **Test**(테스트)를 클릭하세요. 계정의 모델이라면 대신 그 모델의 **Edit model**(모델 편집)을 열고 **Test provider**(연결 테스트)를 클릭하세요. 고정 샘플로 연결을 확인할 뿐이며 직접 쓴 문장은 시험하지 않습니다.
 2. 프롬프트에 문장을 추가하고, 문장이 참이어야 하는 메시지와 거짓이어야 하는 메시지를 보내세요.
 3. **Peek Prompt**(프롬프트 미리보기)로 어떤 분기가 전송됐는지 확인하세요. **Decision diagnostics**(결정 진단)를 연 다음 **Test decisions**(결정 테스트)를 선택하면 답글을 생성하지 않고 새 답을 받을 수 있습니다. 호스팅 테스트에는 비용이 들 수 있습니다. [Decision 문 테스트](../chats/peek-prompt.md#testing-decision-statements)를 참고하세요.
 4. 문구를 고친 뒤 다시 테스트하세요. 실제 생성에서 나온 답을 보려면 Debug Mode나 [디버그 로그](../CONFIGURATION.md#logging-levels)를 켜세요.

@@ -107,7 +107,7 @@ Marinara 会在每一次提示词里把你的用户角色发给 AI。在聊天�
 
 ## 导入和导出用户角色
 
-用户角色与角色使用相同的导入窗口和导出格式。要导入，在 **Personas** 面板里点击 **Import / Export**，再点击 **Import**(导入)。**Import Persona**(导入用户角色) 窗口接受与 **Import character**(导入角色) 相同的文件，也可以一次导入多个。要导出，在编辑器里点击 **…**，再点击 **Export persona**，或者点击 **Import / Export**，再点击 **Export**(导出) 来选择多个。**Export Persona**(导出用户角色) 窗口提供 **Marinara Native**(Marinara 原生格式)、**Compatible JSON**(兼容 JSON) 和 **Compatible PNG Card**(兼容 PNG 角色卡)。见[导入和导出用户角色](import-export.md#import-and-export-personas)。
+用户角色与角色使用相同的导入窗口和导出格式。要导入，在 **Personas** 面板里点击 **Import / Export**，再点击 **Import**(导入)。**Import Persona**(导入用户角色) 窗口接受与 **Import character**(导入角色) 相同的文件，也可以一次导入多个。要导出，在编辑器里点击 **…**，再点击 **Export persona**。要导出多个，点击 **Import / Export**，再点击 **Export**(导出)，勾选用户角色，然后点击 **Export (N)**。**Export Persona**(导出用户角色) 窗口提供 **Marinara Native**(Marinara 原生格式)、**Compatible JSON**(兼容 JSON) 和 **Compatible PNG Card**(兼容 PNG 角色卡)。见[导入和导出用户角色](import-export.md#import-and-export-personas)。
 
 ## 复制或删除用户角色
 
@@ -132,7 +132,7 @@ Persona Editor 的 **…** 菜单里的 **Move to Characters**，以及 Characte
 
 ## 把用户角色添加为角色
 
-编辑器标题栏 **…** 菜单中的 **Add persona as character** 会在你的角色里新建一张角色卡。它会复制卡片的所有字段和头像，但不包括图库和角色设定图。用户角色本身保持不变。要编辑新卡片，见[创建和编辑角色](creating-and-editing-characters.md)。
+编辑器标题栏 **…** 菜单中的 **Add persona as character** 会在你的角色里新建一张角色卡。它会复制卡片的字段和头像，但不包括图库和角色设定图。请在新卡片上重新设置三项：头像的裁剪、从图库选取的 **Game Mode Icon**，以及使用替代字段的聊天。用户角色本身保持不变。要编辑新卡片，见[创建和编辑角色](creating-and-editing-characters.md)。
 
 ## 相关指南
 

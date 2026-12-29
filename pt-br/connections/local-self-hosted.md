@@ -90,9 +90,9 @@ O mesmo modelo pode responder às perguntas de decisão, como as verificações 
 
 ## As requisições seguem a ordem das tarefas
 
-Uma conta de um servidor no seu próprio computador ou na rede de casa recebe duas requisições por vez do Marinara, na ordem das tarefas: agentes que rodam antes da resposta, depois a resposta, depois agentes que rodam em paralelo ou após ela e, por fim, todo o resto. Uma das duas vagas fica reservada para a resposta, para que um tracker ou um auxiliar de memória nunca faça a resposta esperar atrás dele.
+Uma conta **OpenAI-compatible** de um servidor no seu próprio computador ou na rede de casa recebe duas requisições por vez do Marinara, na ordem das tarefas: agentes que rodam antes da resposta, depois a resposta, depois agentes que rodam em paralelo ou após ela e, por fim, todo o resto. Uma das duas vagas fica reservada para a resposta, para que um tracker ou um auxiliar de memória nunca faça a resposta esperar atrás dele.
 
-Se o seu servidor roda um número diferente de requisições ao mesmo tempo (por exemplo, `OLLAMA_NUM_PARALLEL` no Ollama, ou a configuração de paralelismo no LM Studio ou KoboldCpp), abra **Edit account** (editar conta) → **More options** (mais opções) e defina **Parallel requests** (requisições paralelas) com o mesmo número. Com duas ou mais, os trackers e as tarefas em segundo plano deixam uma vaga livre para a resposta. Com 1, Marinara envia uma requisição por vez, então uma resposta pode esperar até que um tracker em execução termine.
+Se o seu servidor roda um número diferente de requisições ao mesmo tempo (por exemplo, `OLLAMA_NUM_PARALLEL` no Ollama, ou a configuração de paralelismo no LM Studio ou KoboldCpp), abra **Edit account** (editar conta) → **More options** (mais opções) e defina **Parallel requests** (requisições paralelas) com o mesmo número. Com duas ou mais, os trackers e as tarefas em segundo plano deixam uma vaga livre para a resposta. Com 1, Marinara envia uma requisição por vez, então uma resposta pode esperar até que um tracker em execução termine. Uma conta de um serviço conhecido, como a OpenAI, que passa por um proxy no seu computador não tem limite até você definir um aqui.
 
 ## O botão Treat as local/custom endpoint
 

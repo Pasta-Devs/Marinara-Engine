@@ -107,7 +107,7 @@ La section **Game stats** comporte deux blocs distincts : **Activer Persona Stat
 
 ## Importer et exporter des personas
 
-Les personas utilisent la même fenêtre d'import et les mêmes formats d'export que les personnages. Pour importer, clique sur **Import / Export** dans le panneau **Personas**, puis sur **Import** (importer). La fenêtre **Import Persona** (importer un persona) accepte les mêmes fichiers que **Import character** (importer un personnage), plusieurs à la fois. Pour exporter, clique sur **…**, puis sur **Export persona** dans l'éditeur, ou choisis-en plusieurs avec **Import / Export**, puis **Export** (exporter). La fenêtre **Export Persona** propose **Marinara Native** (natif Marinara), **Compatible JSON** (JSON compatible) et **Compatible PNG Card** (fiche PNG compatible). Voir [Importer et exporter des personas](import-export.md#import-and-export-personas).
+Les personas utilisent la même fenêtre d'import et les mêmes formats d'export que les personnages. Pour importer, clique sur **Import / Export** dans le panneau **Personas**, puis sur **Import** (importer). La fenêtre **Import Persona** (importer un persona) accepte les mêmes fichiers que **Import character** (importer un personnage), plusieurs à la fois. Pour exporter, clique sur **…**, puis sur **Export persona** dans l'éditeur. Pour en exporter plusieurs, clique sur **Import / Export**, puis sur **Export** (exporter), coche les personas et clique sur **Export (N)**. La fenêtre **Export Persona** propose **Marinara Native** (natif Marinara), **Compatible JSON** (JSON compatible) et **Compatible PNG Card** (fiche PNG compatible). Voir [Importer et exporter des personas](import-export.md#import-and-export-personas).
 
 ## Dupliquer ou supprimer un persona
 
@@ -132,7 +132,7 @@ Pour garder la fiche et créer plutôt une copie indépendante dans l'autre bibl
 
 ## Ajouter un persona comme personnage
 
-**Add persona as character**, dans le menu **…** de l'en-tête de l'éditeur, crée une nouvelle fiche parmi tes personnages. Elle reprend tous les champs de la fiche et l'avatar, mais pas la galerie ni la fiche de référence du personnage (**Character Sheet**). Le persona reste tel quel. Pour modifier la nouvelle fiche, voir [Créer et modifier des personnages](creating-and-editing-characters.md).
+**Add persona as character**, dans le menu **…** de l'en-tête de l'éditeur, crée une nouvelle fiche parmi tes personnages. Elle reprend les champs de la fiche et l'avatar, mais pas la galerie ni la fiche de référence du personnage (**Character Sheet**). Règle de nouveau trois choses sur la nouvelle fiche : le recadrage de l'avatar, une **Icône de Game Mode** prise dans la galerie et les chats qui utilisent un champ alternatif. Le persona reste tel quel. Pour modifier la nouvelle fiche, voir [Créer et modifier des personnages](creating-and-editing-characters.md).
 
 ## Guides associés
 

@@ -90,9 +90,9 @@ Dasselbe Modell kann auch Entscheidungsfragen beantworten, etwa Aktivierungsprü
 
 ## Anfragen kommen nach Aufgaben geordnet an die Reihe
 
-An ein Konto für einen Server auf deinem eigenen Rechner oder im Heimnetzwerk sendet Marinara zwei Anfragen gleichzeitig, nach Aufgaben geordnet: zuerst Agenten, die vor der Antwort laufen, dann die Antwort, dann Agenten, die parallel dazu oder danach laufen, und zuletzt alles andere. Einer der beiden Plätze bleibt für die Antwort frei, damit sie nie auf einen Tracker oder einen Gedächtnishelfer warten muss.
+An ein **OpenAI-compatible**-Konto für einen Server auf deinem eigenen Rechner oder im Heimnetzwerk sendet Marinara zwei Anfragen gleichzeitig, nach Aufgaben geordnet: zuerst Agenten, die vor der Antwort laufen, dann die Antwort, dann Agenten, die parallel dazu oder danach laufen, und zuletzt alles andere. Einer der beiden Plätze bleibt für die Antwort frei, damit sie nie auf einen Tracker oder einen Gedächtnishelfer warten muss.
 
-Verarbeitet dein Server eine andere Anzahl an Anfragen gleichzeitig (zum Beispiel über `OLLAMA_NUM_PARALLEL` in Ollama oder die Einstellung für parallele Anfragen in LM Studio oder KoboldCpp), öffne **Konto bearbeiten** → **Weitere Optionen** und setz **Parallele Anfragen** auf dieselbe Zahl. Bei zwei oder mehr lassen Tracker und Aufgaben im Hintergrund einen Platz für die Antwort frei. Bei 1 sendet Marinara eine Anfrage nach der anderen, sodass eine Antwort möglicherweise warten muss, bis ein laufender Tracker fertig ist.
+Verarbeitet dein Server eine andere Anzahl an Anfragen gleichzeitig (zum Beispiel über `OLLAMA_NUM_PARALLEL` in Ollama oder die Einstellung für parallele Anfragen in LM Studio oder KoboldCpp), öffne **Konto bearbeiten** → **Weitere Optionen** und setz **Parallele Anfragen** auf dieselbe Zahl. Bei zwei oder mehr lassen Tracker und Aufgaben im Hintergrund einen Platz für die Antwort frei. Bei 1 sendet Marinara eine Anfrage nach der anderen, sodass eine Antwort möglicherweise warten muss, bis ein laufender Tracker fertig ist. Ein Konto für einen bekannten Dienst wie OpenAI, das über einen Proxy auf deinem Rechner läuft, hat keine Begrenzung, bis du hier eine einstellst.
 
 ## Der Schalter Treat as local/custom endpoint
 

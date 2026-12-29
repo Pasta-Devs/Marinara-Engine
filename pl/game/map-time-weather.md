@@ -55,7 +55,7 @@ To ustawienie ręczne, niezależne od automatycznego zegara. Zegar potrafi też 
 
 Każda nowa gra zaczyna się w dniu 1 o godzinie 08:00. Po każdej turze analiza scen sprawdza narrację i przestawia zegar, gdy w fabule nadchodzi inna pora dnia, na przykład zapada noc albo nastaje poranek po przespanej nocy. Sama rozmowa ani eksploracja go nie przesuwa. Gdy zegar przechodzi na wcześniejszą porę dnia, na przykład z nocy na poranek, numer dnia rośnie o jeden.
 
-Analiza scen wymaga włączonej w grze opcji **Enable Agents** (włączenie agentów) oraz modelu **Scene effects model** (model efektów scen) – zobacz [Wartości domyślne, które warto znać](getting-started.md#defaults-worth-knowing). Bez niej ustaw dzień i godzinę ręcznie.
+Analiza scen wymaga włączonej w grze opcji **Enable Agents** (włączenie agentów) oraz modelu **Scene effects model** (model efektów scen) – zobacz [Wartości domyślne, które warto znać](getting-started.md#defaults-worth-knowing). Gra utworzona z Experience nie wymaga opcji **Enable Agents**. Bez analizy scen ustaw dzień i godzinę ręcznie.
 
 ## Pogoda
 

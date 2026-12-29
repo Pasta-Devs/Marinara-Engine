@@ -296,7 +296,7 @@ Cualquier modelo puede equivocarse. Para el resto de estos consejos, consulta [P
 
 Para probar la redacción:
 
-1. En la pestaña **Jobs** del panel **Connections**, haz clic en el icono de controles deslizantes junto a **Decision** y luego en **Test** (probar). Para un modelo alojado, abre en su lugar **Edit model** (editar modelo) y haz clic en **Test provider** (probar proveedor). Esto comprueba la conexión con una muestra fija. No prueba tu declaración.
+1. En la pestaña **Jobs** del panel **Connections**, haz clic en el icono de controles deslizantes junto a **Decision** y luego en **Test** (probar). Para un modelo de una cuenta, abre en su lugar **Edit model** (editar modelo) y haz clic en **Test provider** (probar proveedor). Esto comprueba la conexión con una muestra fija. No prueba tu declaración.
 2. Añade la declaración al prompt y envía mensajes en los que deba ser verdadera y mensajes en los que deba ser falsa.
 3. Usa **Peek Prompt** para ver qué rama se envió. Abre **Decision diagnostics** (diagnóstico de decisiones) y luego elige **Test decisions** (probar decisiones) para obtener respuestas nuevas sin generar una respuesta de chat. Las pruebas alojadas pueden costar dinero. Consulta [Probar declaraciones de decisión](../chats/peek-prompt.md#testing-decision-statements).
 4. Ajusta la redacción y vuelve a probar. Para ver las respuestas de las generaciones en curso, activa Debug Mode o el [registro de depuración](../CONFIGURATION.md#logging-levels).

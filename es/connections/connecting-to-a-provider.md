@@ -25,7 +25,7 @@ La mayoría de los servicios te piden que te registres, y algunos que añadas cr
 El paso 6 es distinto cuando abres Add desde uno de estos lugares:
 
 - **Un chat nuevo:** la ventana muestra los modelos del servicio. Los modelos **Recommended** (Recomendados) están arriba. Haz clic en un modelo para añadirlo, o escribe un nombre en **Search or enter model ID…** (Buscar o escribir un ID de modelo…). Si no sabes cuál elegir, toma uno **Recommended**. Puedes cambiarlo más tarde. Deja marcada la opción **Make … my Main model** (Convertir … en mi modelo principal): Main (Principal) es la tarea de escribir las respuestas de tus chats. Si ya tienes un modelo Main, en su lugar aparece un botón **Set … as Main** (Establecer … como principal). Luego haz clic en **Start chatting** (Empezar a chatear).
-- **El selector de una tarea:** la ventana muestra la misma lista. Añade un modelo y haz clic en **Done**. La tarea lo usa desde ese momento.
+- **El selector de una tarea:** la ventana muestra la misma lista. Añade un modelo y haz clic en **Done**. La tarea lo usa desde ese momento. Para **Decision** y **Voice**, haz clic primero en **Test decision** (Probar decisión) o **Test voice** (Probar voz). **Done** solo aparece cuando se supera la prueba.
 
 El panel muestra tu cuenta. **Connected** en el paso 5 ya significa que la clave funciona. Si el modelo nuevo es tu modelo Main, empieza un chat y envía un mensaje: una respuesta significa que todo funciona. Si ya tenías un modelo Main y no marcaste **Main** en el paso 6, los chats nuevos lo siguen usando. Para usar la cuenta nueva, añádele un modelo (**⋯** → **Add model**) y luego elige ese modelo para un chat o una tarea (consulta [Elegir el modelo para cada tarea](#choosing-the-model-for-each-job)).
 

@@ -1,6 +1,6 @@
 {
   "language": "zh-hans",
-  "sourceCommit": "71f1cad8b955712e7d26b11fa5ab7a2b40bcfa5a",
+  "sourceCommit": "a19a96c2f0f2ab552c8f6bc8c7af1c1cba7fae67",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -159,8 +159,8 @@
     },
     {
       "path": "characters/personas.md",
-      "sha256": "3dd0307fc4fb90f68e200248533a0798065b7da08633b9965e64235b82ec334d",
-      "bytes": 13833
+      "sha256": "7f147782763db1136e451d8156c10e820624d2d9b9c5be4d0142f892f1fb3826",
+      "bytes": 14007
     },
     {
       "path": "characters/sprites.md",
@@ -239,13 +239,13 @@
     },
     {
       "path": "connections/connecting-to-a-provider.md",
-      "sha256": "b4d8515eb99929d92c6bcd3b8fa8113daaa843e7e4e25c023774719d45b0f75b",
-      "bytes": 17498
+      "sha256": "db9fe19d96fcedf8ea8b2300e70264078193ff43de8d018786fbfbeb821d288a",
+      "bytes": 17650
     },
     {
       "path": "connections/decision-models.md",
-      "sha256": "ad4bff6dc2f6bb25895f155070bc0b846f7e8fd37eabe5db93ec04ef736160d3",
-      "bytes": 38393
+      "sha256": "c06556808bfc971174cf4f5c6d7a2a22e58fa87484a66318a9494aa0db5aaccf",
+      "bytes": 38459
     },
     {
       "path": "connections/local-model.md",
@@ -254,8 +254,8 @@
     },
     {
       "path": "connections/local-self-hosted.md",
-      "sha256": "96f0717b0e3faa6a3f3ba93022d6b01197974379f2cc9aeaea074a77e396b4ff",
-      "bytes": 8920
+      "sha256": "84bfc16c6162e53a9c63bce35887d11862b5fcbe4f3b036118fe67ebff2dee00",
+      "bytes": 9053
     },
     {
       "path": "connections/organizing-connections.md",
@@ -274,13 +274,13 @@
     },
     {
       "path": "conversation/calls.md",
-      "sha256": "aa62a7bfcaa0617df63dbc9a88a6c936422b72f25b26b6447e7d335832b9c2fb",
-      "bytes": 19454
+      "sha256": "1cc11862cea632b4e4ec02fe0d3dfc3c2cacdea23912de026c80c9dc3eda3149",
+      "bytes": 19572
     },
     {
       "path": "conversation/emoji-stickers-gifs.md",
-      "sha256": "6d52f5583de4b0cb9d3e4aae8db62e76202c06e3a9fc20d5ca3ba6969037e2d9",
-      "bytes": 11683
+      "sha256": "12cf9cf1c96221cc1ede9f2498596f2e956f00f659b1a9bf34852c036283eeb2",
+      "bytes": 11804
     },
     {
       "path": "conversation/getting-started.md",
@@ -504,8 +504,8 @@
     },
     {
       "path": "game/map-time-weather.md",
-      "sha256": "2f3936f0380c9d18971e90ef02545ecd6dda9d0d886a7ff129377a8240f8bbda",
-      "bytes": 6336
+      "sha256": "1268e9c26fb701e4bd30825bc480c5cbadd0b96688b0e0b57d4ad47eabffd7ae",
+      "bytes": 6405
     },
     {
       "path": "game/mrpg-classes.md",
@@ -704,8 +704,8 @@
     },
     {
       "path": "prompts/conditional-prompts.md",
-      "sha256": "25d961a3775d39c91cf9c9536d21cb30e32df0a180ef2a2b625fa4df527212e3",
-      "bytes": 20585
+      "sha256": "f76a57d80cd9dcfc554fe79f5535638e809f1917df5ed7faa325920a7e9a95cd",
+      "bytes": 20579
     },
     {
       "path": "prompts/generation-parameters.md",

@@ -107,7 +107,7 @@ Der Abschnitt **Game stats** hat zwei getrennte Blöcke: **Persona-Werte aktivie
 
 ## Personas importieren und exportieren
 
-Personas nutzen dasselbe Importfenster und dieselben Exportformate wie Charaktere. Zum Importieren klick im Panel **Personas** auf **Import / Export** und dann auf **Import** (Importieren). Das Fenster **Import Persona** (Persona importieren) nimmt dieselben Dateien wie **Import character** (Charakter importieren) an, auch mehrere auf einmal. Zum Exportieren klick im Editor auf **…** und dann **Export persona**, oder wähl mehrere über **Import / Export** und dann **Export** (Exportieren) aus. Das Fenster **Export Persona** bietet **Marinara Native**, **Compatible JSON** und **Compatible PNG Card**. Siehe [Personas importieren und exportieren](import-export.md#import-and-export-personas).
+Personas nutzen dasselbe Importfenster und dieselben Exportformate wie Charaktere. Zum Importieren klick im Panel **Personas** auf **Import / Export** und dann auf **Import** (Importieren). Das Fenster **Import Persona** (Persona importieren) nimmt dieselben Dateien wie **Import character** (Charakter importieren) an, auch mehrere auf einmal. Zum Exportieren klick im Editor auf **…** und dann **Export persona**. Um mehrere zu exportieren, klick auf **Import / Export** und dann auf **Export** (Exportieren), hake die Personas an und klick auf **Export (N)**. Das Fenster **Export Persona** bietet **Marinara Native**, **Compatible JSON** und **Compatible PNG Card**. Siehe [Personas importieren und exportieren](import-export.md#import-and-export-personas).
 
 ## Eine Persona duplizieren oder löschen
 
@@ -132,7 +132,7 @@ Um die Karte stattdessen zu behalten und in der anderen Bibliothek eine unabhän
 
 ## Eine Persona als Charakter hinzufügen
 
-**Add persona as character** im Menü **…** in der Kopfzeile des Editors legt eine neue Karte bei deinen Charakteren an. Sie übernimmt alle Felder der Karte und den Avatar, aber nicht die Galerie oder den Charakterbogen. Die Persona bleibt, wie sie war. Wie du die neue Karte bearbeitest, steht unter [Charaktere anlegen und bearbeiten](creating-and-editing-characters.md).
+**Add persona as character** im Menü **…** in der Kopfzeile des Editors legt eine neue Karte bei deinen Charakteren an. Sie übernimmt die Felder der Karte und den Avatar, aber nicht die Galerie oder den Charakterbogen. Drei Dinge stellst du auf der neuen Karte noch einmal ein: den Zuschnitt des Avatars, ein **Game Mode Icon** aus der Galerie und die Chats, die ein alternatives Feld verwenden. Die Persona bleibt, wie sie war. Wie du die neue Karte bearbeitest, steht unter [Charaktere anlegen und bearbeiten](creating-and-editing-characters.md).
 
 ## Verwandte Anleitungen
 

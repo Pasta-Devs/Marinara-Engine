@@ -90,9 +90,9 @@ Le même modèle peut répondre aux questions de décision, comme les vérificat
 
 ## Les requêtes suivent l'ordre des tâches
 
-Un compte pour un serveur sur ton propre ordinateur ou ton réseau domestique reçoit deux requêtes à la fois de Marinara, dans l'ordre des tâches : les agents qui s'exécutent avant la réponse, puis la réponse, puis les agents qui s'exécutent en parallèle ou après elle, puis tout le reste. L'une des deux places reste libre pour la réponse, pour qu'un tracker ou un assistant de mémoire ne la fasse jamais attendre derrière lui.
+Un compte **OpenAI-compatible** pour un serveur sur ton propre ordinateur ou ton réseau domestique reçoit deux requêtes à la fois de Marinara, dans l'ordre des tâches : les agents qui s'exécutent avant la réponse, puis la réponse, puis les agents qui s'exécutent en parallèle ou après elle, puis tout le reste. L'une des deux places reste libre pour la réponse, pour qu'un tracker ou un assistant de mémoire ne la fasse jamais attendre derrière lui.
 
-Si ton serveur exécute un nombre différent de requêtes à la fois (par exemple avec `OLLAMA_NUM_PARALLEL` dans Ollama, ou le réglage de parallélisme dans LM Studio ou KoboldCpp), ouvre **Modifier le compte** → **Plus d'options** et règle **Requêtes parallèles** sur le même nombre. Avec deux ou plus, les trackers et les tâches en arrière-plan laissent une place libre pour la réponse. Avec 1, Marinara envoie une requête à la fois : une réponse peut donc devoir attendre qu'un tracker en cours ait terminé.
+Si ton serveur exécute un nombre différent de requêtes à la fois (par exemple avec `OLLAMA_NUM_PARALLEL` dans Ollama, ou le réglage de parallélisme dans LM Studio ou KoboldCpp), ouvre **Modifier le compte** → **Plus d'options** et règle **Requêtes parallèles** sur le même nombre. Avec deux ou plus, les trackers et les tâches en arrière-plan laissent une place libre pour la réponse. Avec 1, Marinara envoie une requête à la fois : une réponse peut donc devoir attendre qu'un tracker en cours ait terminé. Un compte pour un service connu, comme OpenAI, qui passe par un proxy sur ton ordinateur n'a pas de limite tant que tu n'en règles pas une ici.
 
 ## L'interrupteur Treat as local/custom endpoint
 

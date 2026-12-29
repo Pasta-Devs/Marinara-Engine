@@ -164,7 +164,7 @@ Mientras haya una **Server URL** escrita, **Mic recording + Local Whisper** env�
 
 Un servidor en la misma computadora funciona tal cual. Un servidor en otra computadora de tu red se rechaza a menos que definas `STT_LOCAL_URLS_ENABLED=true` en `.env` (consulta la [Referencia de configuración del servidor](../CONFIGURATION.md)).
 
-Si no funcionó: lee el mensaje debajo de **Test**. "Could not reach the speech-to-text server" significa que la dirección es incorrecta o que el servidor está apagado. Un mensaje que nombra `STT_LOCAL_URLS_ENABLED` significa que el servidor está en otra computadora. Un número viene de tu servidor: 401 normalmente significa una API key incorrecta, 404 una dirección o un nombre de modelo incorrectos. Si las llamadas siguen usando Local Whisper, actualiza Calls desde **Agents → Agent Organizer**.
+Si no funcionó: lee el mensaje debajo de **Test**. "Could not reach the speech-to-text server" significa que la dirección es incorrecta o que el servidor está apagado. Un mensaje que nombra `STT_LOCAL_URLS_ENABLED` significa que el servidor está en otra computadora. Un número viene de tu servidor: 401 normalmente significa una API key incorrecta, 404 una dirección o un nombre de modelo incorrectos. Si las llamadas siguen usando Local Whisper, borra la **Server URL** y escríbela de nuevo: una dirección guardada en una versión anterior puede seguir desactivada. Si eso no ayuda, actualiza Calls desde **Agents → Agent Organizer**.
 
 ## Ajustes y valores predeterminados
 

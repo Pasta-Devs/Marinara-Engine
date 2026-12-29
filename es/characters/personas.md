@@ -107,7 +107,7 @@ La sección **Game stats** tiene dos bloques separados: **Enable Persona Stats**
 
 ## Importar y exportar personas
 
-Las personas usan la misma ventana de importación y los mismos formatos de exportación que los personajes. Para importar, haz clic en **Import / Export** en el panel **Personas** y luego en **Import** (Importar). La ventana **Import Persona** (Importar persona) acepta los mismos archivos que **Import character** (Importar personaje), varios a la vez. Para exportar, haz clic en **…** y luego en **Export persona** en el editor, o elige varias con **Import / Export** y luego **Export** (Exportar). La ventana **Export Persona** (Exportar persona) ofrece **Marinara Native** (Nativo de Marinara), **Compatible JSON** (JSON compatible) y **Compatible PNG Card** (Tarjeta PNG compatible). Consulta [Importar y exportar personas](import-export.md#import-and-export-personas).
+Las personas usan la misma ventana de importación y los mismos formatos de exportación que los personajes. Para importar, haz clic en **Import / Export** en el panel **Personas** y luego en **Import** (Importar). La ventana **Import Persona** (Importar persona) acepta los mismos archivos que **Import character** (Importar personaje), varios a la vez. Para exportar, haz clic en **…** y luego en **Export persona** en el editor. Para exportar varias, haz clic en **Import / Export** y luego en **Export** (Exportar), marca las personas y haz clic en **Export (N)**. La ventana **Export Persona** (Exportar persona) ofrece **Marinara Native** (Nativo de Marinara), **Compatible JSON** (JSON compatible) y **Compatible PNG Card** (Tarjeta PNG compatible). Consulta [Importar y exportar personas](import-export.md#import-and-export-personas).
 
 ## Duplicar o eliminar una persona
 
@@ -132,7 +132,7 @@ Para conservar la tarjeta y crear una copia independiente en la otra biblioteca,
 
 ## Añadir una persona como personaje
 
-**Add persona as character**, en el menú **…** del encabezado del editor, crea una tarjeta nueva entre tus personajes. Copia todos los campos de la tarjeta y el avatar, pero no la galería ni la hoja de personaje. La persona queda como estaba. Para editar la tarjeta nueva, consulta [Crear y editar personajes](creating-and-editing-characters.md).
+**Add persona as character**, en el menú **…** del encabezado del editor, crea una tarjeta nueva entre tus personajes. Copia los campos de la tarjeta y el avatar, pero no la galería ni la hoja de personaje. Vuelve a ajustar tres cosas en la tarjeta nueva: el recorte del avatar, un **Game Mode Icon** tomado de la galería y los chats que usan un campo alternativo. La persona queda como estaba. Para editar la tarjeta nueva, consulta [Crear y editar personajes](creating-and-editing-characters.md).
 
 ## Guías relacionadas
 

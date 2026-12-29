@@ -296,7 +296,7 @@ Każdy model może odpowiedzieć błędnie. Dalsze wskazówki znajdziesz w sekcj
 
 Jak sprawdzić sformułowanie:
 
-1. Na zakładce **Jobs** w panelu **Connections** kliknij ikonę suwaków obok **Decision**, a potem **Test** (test). Przy modelu działającym w usłudze online otwórz zamiast tego jego okno **Edit model** (edycja modelu) i kliknij **Test provider** (test dostawcy). To sprawdza połączenie na stałym przykładzie. Nie testuje twojego stwierdzenia.
+1. Na zakładce **Jobs** w panelu **Connections** kliknij ikonę suwaków obok **Decision**, a potem **Test** (test). Przy modelu z konta otwórz zamiast tego jego okno **Edit model** (edycja modelu) i kliknij **Test provider** (test dostawcy). To sprawdza połączenie na stałym przykładzie. Nie testuje twojego stwierdzenia.
 2. Dodaj stwierdzenie do promptu i wyślij wiadomości, dla których powinno być prawdziwe, oraz takie, dla których powinno być fałszywe.
 3. Użyj **Peek Prompt**, żeby zobaczyć, która gałąź została wysłana. Otwórz **Decision diagnostics** (diagnostyka decyzji), a potem wybierz **Test decisions** (testowanie decyzji), żeby otrzymać świeże odpowiedzi bez generowania odpowiedzi na czacie. Testy hostowane mogą kosztować. Zobacz [Testowanie stwierdzeń decyzyjnych](../chats/peek-prompt.md#testing-decision-statements).
 4. Popraw sformułowanie i sprawdź ponownie. Żeby zobaczyć odpowiedzi z bieżących generowań, włącz Debug Mode albo [logowanie debug](../CONFIGURATION.md#logging-levels).

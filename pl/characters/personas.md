@@ -107,7 +107,7 @@ Sekcja **Game stats** ma dwa osobne bloki: **Enable Persona Stats** (włączenie
 
 ## Import i eksport person
 
-Persony korzystają z tego samego okna importu i formatów eksportu co postacie. Aby zaimportować personę, kliknij **Import / Export** w panelu **Personas**, a potem **Import** (import). Okno **Import Persona** (import persony) przyjmuje te same pliki co **Import character** (Importuj postać), także kilka naraz. Aby wyeksportować personę, kliknij **…**, a potem **Export persona** w edytorze albo wybierz kilka przez **Import / Export**, a potem **Export** (eksport). Okno **Export Persona** (Eksportuj personę) oferuje **Marinara Native** (Natywny format Marinara), **Compatible JSON** (Zgodny JSON) i **Compatible PNG Card** (Zgodna karta PNG). Zobacz [Import i eksport person](import-export.md#import-and-export-personas).
+Persony korzystają z tego samego okna importu i formatów eksportu co postacie. Aby zaimportować personę, kliknij **Import / Export** w panelu **Personas**, a potem **Import** (import). Okno **Import Persona** (import persony) przyjmuje te same pliki co **Import character** (Importuj postać), także kilka naraz. Aby wyeksportować personę, kliknij **…**, a potem **Export persona** w edytorze. Aby wyeksportować kilka, kliknij **Import / Export**, a potem **Export** (eksport), zaznacz persony i kliknij **Export (N)**. Okno **Export Persona** (Eksportuj personę) oferuje **Marinara Native** (Natywny format Marinara), **Compatible JSON** (Zgodny JSON) i **Compatible PNG Card** (Zgodna karta PNG). Zobacz [Import i eksport person](import-export.md#import-and-export-personas).
 
 ## Duplikowanie i usuwanie persony
 
@@ -132,7 +132,7 @@ Aby usunąć personę, kliknij **Delete** w wierszu albo **Delete persona** w me
 
 ## Dodanie persony jako postaci
 
-**Add persona as character** w menu **…** w nagłówku edytora tworzy nową kartę wśród twoich postaci. Kopiuje wszystkie pola karty i awatar, ale bez galerii i arkusza postaci. Persona pozostaje bez zmian. Edycję nowej karty opisuje przewodnik [Tworzenie i edycja postaci](creating-and-editing-characters.md).
+**Add persona as character** w menu **…** w nagłówku edytora tworzy nową kartę wśród twoich postaci. Kopiuje pola karty i awatar, ale bez galerii i arkusza postaci. Na nowej karcie ustaw ponownie trzy rzeczy: kadrowanie awatara, **Game Mode Icon** wybraną z galerii i czaty, które używają alternatywnego pola. Persona pozostaje bez zmian. Edycję nowej karty opisuje przewodnik [Tworzenie i edycja postaci](creating-and-editing-characters.md).
 
 ## Powiązane przewodniki
 

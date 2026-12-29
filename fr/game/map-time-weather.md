@@ -55,7 +55,7 @@ C'est un réglage manuel, distinct de l'horloge automatique. L'horloge peut auss
 
 Chaque nouvelle partie commence au jour 1, à 08:00. Après chaque tour, l'analyse de scène lit la narration et règle l'horloge quand l'histoire atteint un autre moment de la journée, comme la tombée de la nuit ou le matin après une nuit de sommeil. Parler ou explorer ne suffit pas à la faire bouger. Quand elle passe à un moment plus tôt dans la journée, par exemple de la nuit au matin, le numéro du jour augmente de un.
 
-L'analyse de scène a besoin que **Enable Agents** (activer les agents) soit activé pour la partie et d'un **Scene effects model** (modèle des effets de scène), voir [Valeurs par défaut à connaître](getting-started.md#defaults-worth-knowing). Sans elle, règle le jour et l'heure à la main.
+L'analyse de scène a besoin que **Enable Agents** (activer les agents) soit activé pour la partie et d'un **Scene effects model** (modèle des effets de scène), voir [Valeurs par défaut à connaître](getting-started.md#defaults-worth-knowing). Une partie créée à partir d'une Experience n'a pas besoin de **Enable Agents**. Sans l'analyse de scène, règle le jour et l'heure à la main.
 
 ## La météo
 

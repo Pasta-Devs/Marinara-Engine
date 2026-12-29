@@ -289,7 +289,7 @@ Describe the new weather in a sentence.
 
 测试措辞的方法：
 
-1. 在 **Connections** 面板的 **Jobs** 选项卡里，点击 **Decision** 旁边的滑块图标，再点击 **Test**(测试)。如果是在线服务上的模型，则打开该模型的 **Edit model**(编辑模型)，点击 **Test provider**(测试服务商)。这会用固定样本检查连接，不会测试你的陈述。
+1. 在 **Connections** 面板的 **Jobs** 选项卡里，点击 **Decision** 旁边的滑块图标，再点击 **Test**(测试)。如果是账号里的模型，则打开该模型的 **Edit model**(编辑模型)，点击 **Test provider**(测试服务商)。这会用固定样本检查连接，不会测试你的陈述。
 2. 把陈述加进提示词，分别发送它应为真和应为假的消息。
 3. 用 **Peek Prompt** 查看发送的是哪个分支。打开 **Decision diagnostics**(决策诊断)，再选择 **Test decisions**(测试决策)，无需生成回复就能拿到新的答案。托管测试可能收费。见[测试 Decision 语句](../chats/peek-prompt.md#testing-decision-statements)。
 4. 调整措辞后再测一次。要查看实际生成时的答案，开启 Debug Mode 或[调试日志](../CONFIGURATION.md#logging-levels)。

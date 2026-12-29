@@ -107,7 +107,7 @@ A seção **Game stats** tem dois blocos separados: **Enable Persona Stats** (ba
 
 ## Importar e exportar personas
 
-As personas usam a mesma janela de importação e os mesmos formatos de exportação dos personagens. Para importar, clique em **Import / Export** no painel **Personas** e depois em **Import** (importar). A janela **Import Persona** (importar persona) aceita os mesmos arquivos de **Import character**, vários de uma vez. Para exportar, clique em **…** e depois em **Export persona** no editor ou escolha várias com **Import / Export** e depois **Export** (exportar). A janela **Export Persona** oferece **Marinara Native**, **Compatible JSON** e **Compatible PNG Card**. Veja [Importar e exportar personas](import-export.md#import-and-export-personas).
+As personas usam a mesma janela de importação e os mesmos formatos de exportação dos personagens. Para importar, clique em **Import / Export** no painel **Personas** e depois em **Import** (importar). A janela **Import Persona** (importar persona) aceita os mesmos arquivos de **Import character**, vários de uma vez. Para exportar, clique em **…** e depois em **Export persona** no editor. Para exportar várias, clique em **Import / Export** e depois em **Export** (exportar), marque as personas e clique em **Export (N)**. A janela **Export Persona** oferece **Marinara Native**, **Compatible JSON** e **Compatible PNG Card**. Veja [Importar e exportar personas](import-export.md#import-and-export-personas).
 
 ## Duplicar ou excluir uma persona
 
@@ -132,7 +132,7 @@ Para manter o card e fazer uma cópia independente na outra biblioteca, use **Ad
 
 ## Adicionar a persona como personagem
 
-**Add persona as character**, no menu **…** do cabeçalho do editor, cria um card novo entre os seus personagens. Ele copia todos os campos do card e o avatar, mas não a galeria nem a ficha do personagem. A persona continua como estava. Para editar o card novo, veja [Criando e editando personagens](creating-and-editing-characters.md).
+**Add persona as character**, no menu **…** do cabeçalho do editor, cria um card novo entre os seus personagens. Ele copia os campos do card e o avatar, mas não a galeria nem a ficha do personagem. Ajuste de novo três coisas no card novo: o recorte do avatar, um **Game Mode Icon** tirado da galeria e os chats que usam um campo alternativo. A persona continua como estava. Para editar o card novo, veja [Criando e editando personagens](creating-and-editing-characters.md).
 
 ## Guias relacionados
 

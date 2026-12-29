@@ -105,7 +105,7 @@ Marinaraは毎回のプロンプトで、ペルソナをAIに送ります。ペ�
 
 ## ペルソナのインポートとエクスポート
 
-ペルソナのインポートウィンドウとエクスポート形式はキャラクターと同じです。インポートするには、**Personas**パネルの**Import / Export**、**Import**(インポート)の順にクリックします。**Import Persona**(ペルソナをインポート)ウィンドウでは**Import character**(キャラクターをインポート)と同じファイルを扱え、複数を一度に読み込めます。エクスポートするには、エディターで**…**をクリックしてから**Export persona**(ペルソナをエクスポート)を選ぶか、**Import / Export**、**Export**(エクスポート)の順にクリックして複数を選びます。**Export Persona**(ペルソナをエクスポート)ウィンドウでは、**Marinara Native**(Marinara形式)、**Compatible JSON**(互換JSON)、**Compatible PNG Card**(互換PNGカード)を選べます。[ペルソナのインポートとエクスポート](import-export.md#import-and-export-personas)を参照してください。
+ペルソナのインポートウィンドウとエクスポート形式はキャラクターと同じです。インポートするには、**Personas**パネルの**Import / Export**、**Import**(インポート)の順にクリックします。**Import Persona**(ペルソナをインポート)ウィンドウでは**Import character**(キャラクターをインポート)と同じファイルを扱え、複数を一度に読み込めます。エクスポートするには、エディターで**…**をクリックしてから**Export persona**(ペルソナをエクスポート)を選びます。複数をエクスポートするには、**Import / Export**、**Export**(エクスポート)の順にクリックし、ペルソナにチェックを入れて**Export (N)**をクリックします。**Export Persona**(ペルソナをエクスポート)ウィンドウでは、**Marinara Native**(Marinara形式)、**Compatible JSON**(互換JSON)、**Compatible PNG Card**(互換PNGカード)を選べます。[ペルソナのインポートとエクスポート](import-export.md#import-and-export-personas)を参照してください。
 
 ## ペルソナの複製と削除
 
@@ -130,7 +130,7 @@ Persona Editorの**…**メニューの**Move to Characters**(キャラクター
 
 ## ペルソナをキャラクターとして追加
 
-エディターのヘッダーの**…**メニューにある**Add persona as character**(ペルソナをキャラクターとして追加)を使うと、キャラクターに新しいカードが作成されます。カードのすべての項目とアバターがコピーされますが、ギャラリーとキャラクターシートはコピーされません。ペルソナは元のまま残ります。新しいカードの編集については[キャラクターの作成と編集](creating-and-editing-characters.md)を参照してください。
+エディターのヘッダーの**…**メニューにある**Add persona as character**(ペルソナをキャラクターとして追加)を使うと、キャラクターに新しいカードが作成されます。カードの項目とアバターがコピーされますが、ギャラリーとキャラクターシートはコピーされません。新しいカードでは、アバターの切り抜き、ギャラリーから選んだ**Game Mode Icon**、代替項目を使うチャットの3つを設定し直してください。ペルソナは元のまま残ります。新しいカードの編集については[キャラクターの作成と編集](creating-and-editing-characters.md)を参照してください。
 
 ## 関連ガイド
 

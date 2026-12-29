@@ -73,7 +73,7 @@ Zanim zaczniesz: wyszukiwanie GIF-ów wymaga darmowego klucza API Giphy. Klucz t
    GIPHY_API_KEY=your_key_here
    ```
 
-5. Otwórz ponownie zakładkę **GIFs**. Aplikacja Marinara Engine odczyta klucz bez ponownego uruchamiania.
+5. Otwórz ponownie zakładkę **GIFs**. Aplikacja Marinara Engine odczyta klucz bez ponownego uruchamiania. Jeśli nadal widzisz kartę konfiguracji, odczekaj 30 sekund i otwórz zakładkę jeszcze raz. Jeśli karta nie zniknie, uruchom aplikację ponownie.
 
 Wyniki GIF-ów używają dojrzałej klasyfikacji Giphy. Nie możesz jej zmienić w aplikacji, więc wyniki mogą zawierać GIF-y dla dorosłych. Nie ma źródła GIF-ów tylko bezpiecznych.
 

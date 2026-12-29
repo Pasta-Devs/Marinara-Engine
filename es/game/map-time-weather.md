@@ -55,7 +55,7 @@ Esto es una anulación manual, aparte del reloj automático. El reloj también p
 
 Cada partida nueva empieza en el Día 1, a las 08:00. Después de cada turno, el análisis de escena revisa la narración y mueve el reloj cuando la historia llega a otro momento del día, como el anochecer o la mañana después de una noche de sueño. Hablar o explorar por sí solo no lo mueve. Cuando pasa a un momento del día anterior, por ejemplo de la noche a la mañana, el número de día sube en uno.
 
-El análisis de escena necesita que la partida tenga activado **Enable Agents** (Activar agentes) y un **Scene effects model** (Modelo de efectos de escena); consulta [Valores predeterminados que conviene conocer](getting-started.md#defaults-worth-knowing). Sin él, ajusta el día y la hora a mano.
+El análisis de escena necesita que la partida tenga activado **Enable Agents** (Activar agentes) y un **Scene effects model** (Modelo de efectos de escena); consulta [Valores predeterminados que conviene conocer](getting-started.md#defaults-worth-knowing). Una partida creada a partir de una Experience no necesita **Enable Agents**. Sin el análisis de escena, ajusta el día y la hora a mano.
 
 ## Clima
 

@@ -55,7 +55,7 @@ Das ist eine manuelle Übersteuerung, unabhängig von der automatischen Uhr. Die
 
 Jedes neue Spiel startet an Tag 1 um 08:00 Uhr. Nach jedem Zug prüft die Szenenanalyse die Erzählung und stellt die Uhr um, sobald die Geschichte eine andere Tageszeit erreicht, etwa bei Einbruch der Nacht oder am Morgen nach einer durchschlafenen Nacht. Reden oder Erkunden allein stellt sie nicht um. Springt sie auf eine frühere Tageszeit, etwa von der Nacht auf den Morgen, steigt die Tageszahl um eins.
 
-Für die Szenenanalyse muss im Spiel **Enable Agents** (Agenten aktivieren) an sein, und es braucht ein **Scene effects model** (Modell für Szeneneffekte), siehe [Standardwerte, die du kennen solltest](getting-started.md#defaults-worth-knowing). Ohne sie stellst du Tag und Uhrzeit von Hand ein.
+Für die Szenenanalyse muss im Spiel **Enable Agents** (Agenten aktivieren) an sein, und es braucht ein **Scene effects model** (Modell für Szeneneffekte), siehe [Standardwerte, die du kennen solltest](getting-started.md#defaults-worth-knowing). Ein Spiel aus einer Experience braucht **Enable Agents** nicht. Ohne Szenenanalyse stellst du Tag und Uhrzeit von Hand ein.
 
 ## Wetter
 

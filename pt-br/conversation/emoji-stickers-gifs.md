@@ -73,7 +73,7 @@ Antes de começar: a busca de GIFs precisa de uma chave de API gratuita do Giphy
    GIPHY_API_KEY=your_key_here
    ```
 
-5. Abra a aba **GIFs** de novo. O Marinara lê a chave sem precisar reiniciar.
+5. Abra a aba **GIFs** de novo. O Marinara lê a chave sem precisar reiniciar. Se o cartão de configuração ainda aparecer, espere 30 segundos e abra a aba de novo. Se ele continuar lá, reinicie o Marinara.
 
 Os resultados de GIF usam a classificação adulta do Giphy. Você não pode mudá-la no aplicativo, então os resultados podem incluir GIFs adultos. Não existe uma fonte de GIFs só seguros.
 

@@ -288,7 +288,7 @@ Qualquer modelo pode responder errado. Para o restante destas orientações, vej
 
 Para testar a redação:
 
-1. Na aba **Jobs** do painel **Connections**, clique no ícone de controles deslizantes ao lado de **Decision** e depois em **Test** (testar). Para um modelo hospedado, abra **Edit model** (editar modelo) nele e clique em **Test provider** (testar provedor). Isso verifica a conexão com uma amostra fixa. Não testa a sua declaração.
+1. Na aba **Jobs** do painel **Connections**, clique no ícone de controles deslizantes ao lado de **Decision** e depois em **Test** (testar). Para um modelo de uma conta, abra **Edit model** (editar modelo) nele e clique em **Test provider** (testar provedor). Isso verifica a conexão com uma amostra fixa. Não testa a sua declaração.
 2. Adicione a declaração ao prompt e envie mensagens em que ela deve ser verdadeira e mensagens em que deve ser falsa.
 3. Use o **Peek Prompt** para ver qual ramo foi enviado. Abra **Decision diagnostics** (diagnóstico de decisões) e escolha **Test decisions** (testar decisões) para obter novas respostas sem gerar uma réplica. Testes hospedados podem gerar cobranças. Veja [Como testar declarações de decisão](../chats/peek-prompt.md#testing-decision-statements).
 4. Ajuste a redação e teste novamente. Para ver as respostas das gerações em andamento, ative Debug Mode ou os [logs de depuração](../CONFIGURATION.md#logging-levels).

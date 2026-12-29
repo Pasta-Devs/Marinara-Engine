@@ -296,7 +296,7 @@ N'importe quel modèle peut se tromper. Pour la suite de ces conseils, voir [Pr�
 
 Pour tester ta formulation :
 
-1. Dans l'onglet **Jobs** du panneau **Connections**, clique sur l'icône de curseurs à côté de **Decision**, puis sur **Test** (tester). Pour un modèle hébergé, ouvre plutôt **Edit model** (modifier le modèle) sur ce modèle et clique sur **Test provider** (tester le fournisseur). Cela vérifie la connexion avec un exemple fixe. Cela ne teste pas ton énoncé.
+1. Dans l'onglet **Jobs** du panneau **Connections**, clique sur l'icône de curseurs à côté de **Decision**, puis sur **Test** (tester). Pour un modèle qui vient d'un compte, ouvre plutôt **Edit model** (modifier le modèle) sur ce modèle et clique sur **Test provider** (tester le fournisseur). Cela vérifie la connexion avec un exemple fixe. Cela ne teste pas ton énoncé.
 2. Ajoute l'énoncé à ton prompt, puis envoie des messages où il devrait être vrai et d'autres où il devrait être faux.
 3. Utilise **Peek Prompt** pour voir quelle branche a été envoyée. Ouvre **Decision diagnostics** (diagnostic des décisions), puis choisis **Test decisions** (tester les décisions) pour obtenir de nouvelles réponses sans lancer de génération. Les tests hébergés peuvent être payants. Voir [Tester les énoncés de décision](../chats/peek-prompt.md#testing-decision-statements).
 4. Ajuste la formulation et teste de nouveau. Pour voir les réponses des générations réelles, active Debug Mode ou les [logs de débogage](../CONFIGURATION.md#logging-levels) du serveur.

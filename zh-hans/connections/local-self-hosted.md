@@ -90,9 +90,9 @@ PROVIDER_LOCAL_URLS_ENABLED=true
 
 ## 请求按任务顺序处理
 
-对于自己电脑或家庭网络上的服务器的账号，Marinara 会同时发送两个请求，并按任务顺序处理：先是回复前运行的智能体，再是回复，然后是与回复同时运行或在回复后运行的智能体，最后是其他任务。其中一个空位会留给回复，所以追踪器或记忆辅助智能体不会让回复排在它们后面等待。
+对于自己电脑或家庭网络上的服务器的 **OpenAI-compatible** 账号，Marinara 会同时发送两个请求，并按任务顺序处理：先是回复前运行的智能体，再是回复，然后是与回复同时运行或在回复后运行的智能体，最后是其他任务。其中一个空位会留给回复，所以追踪器或记忆辅助智能体不会让回复排在它们后面等待。
 
-如果服务器同时处理的请求数不同（例如 Ollama 的 `OLLAMA_NUM_PARALLEL`，或 LM Studio、KoboldCpp 的并行设置），打开 **Edit account**(编辑账号) → **More options**(更多选项)，把 **Parallel requests**(并行请求数) 设为相同的数量。设为 2 或更多时，追踪器和后台任务会为回复留出一个空位。设为 1 时，Marinara 每次只发送一个请求，所以回复可能要等正在运行的追踪器完成。
+如果服务器同时处理的请求数不同（例如 Ollama 的 `OLLAMA_NUM_PARALLEL`，或 LM Studio、KoboldCpp 的并行设置），打开 **Edit account**(编辑账号) → **More options**(更多选项)，把 **Parallel requests**(并行请求数) 设为相同的数量。设为 2 或更多时，追踪器和后台任务会为回复留出一个空位。设为 1 时，Marinara 每次只发送一个请求，所以回复可能要等正在运行的追踪器完成。如果 OpenAI 这类服务的账号要经过你电脑上的代理，在这里设置之前没有数量限制。
 
 ## Treat as local/custom endpoint 开关
 

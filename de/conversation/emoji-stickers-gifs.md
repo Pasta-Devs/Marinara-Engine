@@ -73,7 +73,7 @@ Bevor du anfängst: Die GIF-Suche braucht einen kostenlosen Giphy-API-Key. Ein K
    GIPHY_API_KEY=your_key_here
    ```
 
-5. Öffne den Tab **GIFs** noch einmal. Marinara liest den Key ohne Neustart.
+5. Öffne den Tab **GIFs** noch einmal. Marinara liest den Key ohne Neustart. Siehst du die Einrichtungskarte noch, warte 30 Sekunden und öffne den Tab noch einmal. Ist sie dann immer noch da, starte Marinara neu.
 
 GIF-Ergebnisse nutzen Giphys Freigabestufe für nicht jugendfreie Inhalte. Du kannst sie in der App nicht ändern, also können Ergebnisse GIFs für Erwachsene enthalten. Es gibt keine rein jugendfreie GIF-Quelle.
 

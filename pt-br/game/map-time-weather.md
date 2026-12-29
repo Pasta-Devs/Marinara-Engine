@@ -55,7 +55,7 @@ Esse é um ajuste manual, à parte do relógio automático. O relógio também p
 
 Todo jogo novo começa no Day 1, às 08:00. Depois de cada turno, a análise de cena verifica a narração e muda o relógio quando a história chega a outro momento do dia, como o anoitecer ou a manhã depois de uma noite de sono. Só conversar ou explorar não muda o relógio. Quando ele passa para um momento anterior do dia, por exemplo da noite para a manhã, o número do dia aumenta em um.
 
-A análise de cena precisa de **Enable Agents** (ativar agentes) ligado no jogo e de um **Scene effects model** (modelo de efeitos de cena); veja [Padrões que vale conhecer](getting-started.md#defaults-worth-knowing). Sem ela, defina o dia e a hora à mão.
+A análise de cena precisa de **Enable Agents** (ativar agentes) ligado no jogo e de um **Scene effects model** (modelo de efeitos de cena); veja [Padrões que vale conhecer](getting-started.md#defaults-worth-knowing). Um jogo criado a partir de uma Experience não precisa de **Enable Agents**. Sem a análise de cena, defina o dia e a hora à mão.
 
 ## Clima
 

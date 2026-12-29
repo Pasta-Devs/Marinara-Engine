@@ -296,7 +296,7 @@ Jedes Modell kann falsch antworten. Weitere Hinweise findest du unter [Falsche A
 
 So testest du deine Formulierung:
 
-1. Klick im Panel **Connections** auf dem Tab **Jobs** auf das Reglersymbol neben **Decision** und dann auf **Test**. Bei einem gehosteten Modell öffnest du stattdessen dort **Edit model** (Modell bearbeiten) und klickst auf **Test provider** (Anbieter testen). Das prüft die Verbindung mit einem festen Beispiel. Deine Aussage wird dabei nicht getestet.
+1. Klick im Panel **Connections** auf dem Tab **Jobs** auf das Reglersymbol neben **Decision** und dann auf **Test**. Bei einem Modell aus einem Konto öffnest du stattdessen dort **Edit model** (Modell bearbeiten) und klickst auf **Test provider** (Anbieter testen). Das prüft die Verbindung mit einem festen Beispiel. Deine Aussage wird dabei nicht getestet.
 2. Ergänze die Aussage in deinem Prompt und sende Nachrichten, bei denen sie wahr sein soll, und Nachrichten, bei denen sie falsch sein soll.
 3. Nutze **Peek Prompt**, um zu sehen, welcher Zweig gesendet wurde. Öffne **Decision diagnostics** (Entscheidungsdiagnose) und wähle dann **Test decisions** (Entscheidungen testen), um neue Decision-Antworten zu bekommen, ohne eine Chat-Antwort zu generieren. Gehostete Tests können Geld kosten. Siehe [Entscheidungsaussagen testen](../chats/peek-prompt.md#testing-decision-statements).
 4. Passe die Formulierung an und teste erneut. Um die Antworten laufender Generierungen zu sehen, schalte Debug Mode oder das [Debug-Logging](../CONFIGURATION.md#logging-levels) ein.

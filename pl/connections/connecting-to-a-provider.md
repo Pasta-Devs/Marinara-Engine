@@ -25,7 +25,7 @@ Większość usług wymaga rejestracji, a niektóre także doładowania środkó
 Krok 6 wygląda inaczej, gdy otwierasz okno Add z jednego z tych miejsc:
 
 - **Nowy czat:** okno pokazuje modele usługi. Modele **Recommended** (zalecane) są na górze. Kliknij model, żeby go dodać, albo wpisz nazwę w polu **Search or enter model ID…** (wyszukiwanie lub wpisanie identyfikatora modelu). Jeśli nie wiesz, który wybrać, weź jeden z modeli **Recommended**. Możesz to później zmienić. Zostaw zaznaczone **Make … my Main model** (ustaw jako mój model główny): Main to zadanie pisania odpowiedzi w twoich czatach. Gdy masz już model Main, zamiast tego pola pojawia się przycisk **Set … as Main** (ustaw jako model główny). Potem kliknij **Start chatting** (rozpocznij czat).
-- **Selektor zadania:** okno pokazuje tę samą listę. Dodaj model i kliknij **Done**. Od tej chwili zadanie go używa.
+- **Selektor zadania:** okno pokazuje tę samą listę. Dodaj model i kliknij **Done**. Od tej chwili zadanie go używa. Przy zadaniach **Decision** i **Voice** kliknij najpierw **Test decision** (test decyzji) albo **Test voice** (test głosu). **Done** pojawia się dopiero po udanym teście.
 
 Panel pokazuje twoje konto. **Connected** w kroku 5 już oznacza, że klucz działa. Jeśli nowy model jest twoim modelem Main, rozpocznij czat i wyślij wiadomość: odpowiedź oznacza, że wszystko działa. Jeśli model Main był już wcześniej ustawiony, a w kroku 6 pole **Main** zostało niezaznaczone, nowe czaty nadal go używają. Żeby korzystać z nowego konta, dodaj do niego model (**⋯** → **Add model**), a potem wybierz ten model dla czatu albo zadania (zobacz [Wybór modelu do każdego zadania](#choosing-the-model-for-each-job)).
 

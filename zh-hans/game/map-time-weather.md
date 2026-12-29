@@ -55,7 +55,7 @@ Game Mode(游戏模式) 会在游戏画面上显示一个地图面板，上面�
 
 每局新游戏都从第 1 天 08:00 开始。每个回合之后，场景分析会检查叙述，当故事进入另一个时段，比如天黑了，或者睡了一夜到了早晨，就调整时钟。只是交谈或探索不会让时钟变动。时钟回到更早的时段时，比如从夜晚到早晨，天数加一。
 
-场景分析需要在这局游戏里开启 **Enable Agents**(启用智能体)，并且有一个 **Scene effects model**(场景效果模型)（见[值得先了解的默认值](getting-started.md#defaults-worth-knowing)）。没有它时，请手动设置日期和时间。
+场景分析需要在这局游戏里开启 **Enable Agents**(启用智能体)，并且有一个 **Scene effects model**(场景效果模型)（见[值得先了解的默认值](getting-started.md#defaults-worth-knowing)）。从 Experience 创建的游戏不需要 **Enable Agents**。没有场景分析时，请手动设置日期和时间。
 
 ## 天气
 

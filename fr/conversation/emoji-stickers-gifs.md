@@ -73,7 +73,7 @@ L'onglet **GIFs** cherche dans Giphy, une bibliothèque de GIF en ligne. Tape da
    GIPHY_API_KEY=your_key_here
    ```
 
-5. Ouvre de nouveau l'onglet **GIFs**. Marinara lit la clé sans redémarrage.
+5. Ouvre de nouveau l'onglet **GIFs**. Marinara lit la clé sans redémarrage. Si tu vois encore la carte de configuration, attends 30 secondes et rouvre l'onglet. Si elle est toujours là, redémarre Marinara.
 
 Les résultats de GIF utilisent la classification pour adultes de Giphy. Tu ne peux pas la changer dans l'application, donc les résultats peuvent inclure des GIF pour adultes. Il n'y a pas de source de GIF sans contenu adulte.
 

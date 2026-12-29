@@ -107,7 +107,7 @@ Persona Editor는 [Character Editor](creating-and-editing-characters.md#the-char
 
 ## 페르소나 가져오기와 내보내기
 
-페르소나는 캐릭터와 같은 가져오기 창과 내보내기 형식을 사용합니다. 가져오려면 **Personas** 패널에서 **Import / Export**를 클릭한 다음 **Import**(가져오기)를 클릭하세요. **Import Persona**(페르소나 가져오기) 창은 **Import character**(캐릭터 가져오기)와 같은 파일을 받으며, 여러 파일을 한꺼번에 가져올 수도 있습니다. 내보내려면 편집기에서 **…**, **Export persona** 순으로 클릭하거나, **Import / Export**, **Export**(내보내기) 순으로 클릭해 여러 개를 고르세요. **Export Persona** 창에서는 **Marinara Native**(Marinara 기본 형식), **Compatible JSON**(호환 JSON), **Compatible PNG Card**(호환 PNG 카드)를 고를 수 있습니다. [페르소나 가져오기와 내보내기](import-export.md#import-and-export-personas)를 참고하세요.
+페르소나는 캐릭터와 같은 가져오기 창과 내보내기 형식을 사용합니다. 가져오려면 **Personas** 패널에서 **Import / Export**를 클릭한 다음 **Import**(가져오기)를 클릭하세요. **Import Persona**(페르소나 가져오기) 창은 **Import character**(캐릭터 가져오기)와 같은 파일을 받으며, 여러 파일을 한꺼번에 가져올 수도 있습니다. 내보내려면 편집기에서 **…**, **Export persona** 순으로 클릭하세요. 여러 개를 내보내려면 **Import / Export**, **Export**(내보내기) 순으로 클릭하고 페르소나에 체크한 다음 **Export (N)**을 클릭하세요. **Export Persona** 창에서는 **Marinara Native**(Marinara 기본 형식), **Compatible JSON**(호환 JSON), **Compatible PNG Card**(호환 PNG 카드)를 고를 수 있습니다. [페르소나 가져오기와 내보내기](import-export.md#import-and-export-personas)를 참고하세요.
 
 ## 페르소나 복제하기와 삭제하기
 
@@ -132,7 +132,7 @@ Persona Editor의 **…** 메뉴에 있는 **Move to Characters**와 Character E
 
 ## 페르소나를 캐릭터로 추가하기
 
-편집기 헤더의 **…** 메뉴에서 **Add persona as character**는 내 캐릭터에 새 카드를 만듭니다. 카드의 모든 필드와 아바타를 복사하지만, 갤러리와 캐릭터 시트는 복사하지 않습니다. 페르소나는 그대로 남습니다. 새 카드를 편집하려면 [캐릭터 만들기와 편집](creating-and-editing-characters.md)을 참고하세요.
+편집기 헤더의 **…** 메뉴에서 **Add persona as character**는 내 캐릭터에 새 카드를 만듭니다. 카드의 필드와 아바타를 복사하지만, 갤러리와 캐릭터 시트는 복사하지 않습니다. 새 카드에서는 아바타 자르기, 갤러리에서 고른 **Game Mode Icon**, 대체 필드를 쓰는 채팅, 이 세 가지를 다시 설정하세요. 페르소나는 그대로 남습니다. 새 카드를 편집하려면 [캐릭터 만들기와 편집](creating-and-editing-characters.md)을 참고하세요.
 
 ## 관련 가이드
 
