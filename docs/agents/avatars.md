@@ -233,7 +233,7 @@ The line under the title counts every picture, such as `Pictures saved: 40 of 58
 
 With an image account that accepts a reference picture, your sprite is the only reference, at the size and shape the model accepts, with a prompt that asks to change only the eyes or mouth. Models move, scale or pad the picture they return, so it is lined up with your sprite first. Only the eyes (for a blink) or the mouth (for talking) are taken from it. Everything else stays your sprite's own pixels, so the avatar does not jump. If the eyes did not close, the mouth did not open, or the picture was too far off to line up, the picture fails with a message. Try again.
 
-Some accounts cannot edit pictures, such as Pollinations, Together AI, Horde, DALL-E, or a ComfyUI workflow with no reference slot. With one of them, **Make** draws a new face with its blink and talk pictures in one picture, so the three match, as [Faces from the avatar](#faces-from-the-avatar) does. The row shows **New face**. **Keep** keeps the face and both pictures together, and saving makes the new face that feeling's face. Your sprite is not changed. This needs an appearance or description on the character or persona.
+Some accounts cannot edit pictures, such as Pollinations, Horde, DALL-E, or a ComfyUI workflow with no reference slot. With one of them, **Make** draws a new face with its blink and talk pictures in one picture, so the three match, as [Faces from the avatar](#faces-from-the-avatar) does. The row shows **New face**. **Keep** keeps the face and both pictures together, and saving makes the new face that feeling's face. Your sprite is not changed. This needs an appearance or description on the character or persona.
 
 ### Mesh avatar
 

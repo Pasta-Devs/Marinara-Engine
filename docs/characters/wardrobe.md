@@ -138,7 +138,7 @@ With **Send avatar references** on, the Illustrator, selfies and clips (except a
 
 - For the Illustrator they follow **Reference pictures go to**, so its prompt writer can see them too. See [Illustrator](../media/illustrator-agent.md). Selfies always send them to the image model, like the avatar.
 - Each character's own picture is sent first. Outfit pictures use any remaining reference slots.
-- An image service that starts the picture from its first reference, such as Stability AI, gets only a transformation's first reference picture.
+- An image service that starts the picture from its first reference, such as Arli AI, gets only a transformation's first reference picture.
 - A clip whose first frame is the avatar sends no wardrobe pictures: it starts from the avatar, or a sprite without one.
 - Regenerating an image sends the same pictures again, if the connection you regenerate with accepts them. A connection that starts from its first reference gets only the transformation pictures.
 - Exported cards carry the pictures.
