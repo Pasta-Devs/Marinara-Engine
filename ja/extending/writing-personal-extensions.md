@@ -97,7 +97,7 @@ marinara.onCleanup(() => panel.remove());
 1. **Settings → Addons → External Extensions**(設定 → アドオン → 外部拡張機能)を開きます。
 2. **Import Extension Folder**(拡張機能のフォルダーをインポート)を選んで`Hello Panel`を指定するか、フォルダーをZIPにして**Import Extension File**(拡張機能のファイルをインポート)でインポートします。
 3. 無効な下書きを開き、マニフェストとJavaScriptを確認します。
-4. **Review and Run**(確認して実行)を選び、表示された正確なハッシュを承認します。
+4. **Enable**(有効にする)を選び、表示されたハッシュを確認して、**Run Exact Code**(正確なコードを実行)を選びます。
 5. Extensionsメニューを開き、**Hello Panel**を選びます。
 
 同じ実行可能な例は、リポジトリーの`docs/examples/personal-extensions/browser-minimal/`にあります。
@@ -119,6 +119,7 @@ marinara.onCleanup(() => panel.remove());
 | `ui.registerContribution(options)` | 安全なボタン、Extensionsメニュー項目、Marinaraが描画するパネルを追加 |
 | `ui.showWindow(options)` | 制限付きiframeウィンドウを開く |
 | `dice.registerFormat(options)` | `/roll`に独自の記法を追加し、指定したダイスをMarinaraが振る |
+| `estimateTextTokens(text)` | テキストのトークン数を見積もる |
 | `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` | 拡張機能の停止時に削除される管理対象タイマー |
 | `onCleanup(callback)` | 追加のクリーンアップ処理を登録 |
 
@@ -150,7 +151,7 @@ marinara.onCleanup(() => panel.remove());
 
 ### Browser Extensionでできること
 
-Browser Extensionは、opaque originのサンドボックス化されたiframeの中で、専用のWorkerとして動きます。MarinaraのページやDOM、Cookie、ブラウザーストレージ、オリジンのAPI、ネットワークにはアクセスできません。使える機能は、拡張機能専用の非公開ストレージ、ログ出力、管理対象タイマー、クリーンアップの登録、制限付きのウィンドウ、安全なホスト側のコントリビューション枠、そしてアクティブチャットとキャラクターIDの読み取り専用スナップショットです。アクティブなキャラクターカードや選択中のペルソナから一部のフィールドを受け取れるのは、対応する権限が宣言され、承認されている場合だけです。
+Browser Extensionは、opaque originのサンドボックス化されたiframeの中で、専用のWorkerとして動きます。MarinaraのページやDOM、Cookie、ブラウザーストレージ、オリジンのAPI、ネットワークにはアクセスできません。使える機能は、拡張機能専用の非公開ストレージ、ログ出力、管理対象タイマー、クリーンアップの登録、制限付きのウィンドウ、安全なホスト側のコントリビューション枠、ダイスの記法、テキストのトークン数の見積もり、そしてアクティブチャットとキャラクターIDの読み取り専用スナップショットです。アクティブなキャラクターカードや選択中のペルソナから一部のフィールドを受け取れるのは、対応する権限が宣言され、承認されている場合だけです。
 
 拡張機能は`marinara.ui.registerContribution(...)`で、上部バーやサイドパネルの操作、Extensionsメニューの項目、右側に常駐するパネルを追加できます。Marinaraはこうした表示面を、現在のテーマと決められたコントロール一式で描画します。使えるのは、見出し、テキスト、整形済みの出力、ボタン、テキスト入力、セレクト、トグル、スライダー、色のコントロール、スペーサーです。拡張機能が渡せるのは内容と状態だけで、HTML、CSS、URL、Reactコンポーネント、ホスト側のイベントハンドラーは渡せません。
 
@@ -198,7 +199,7 @@ const panel = marinara.ui.registerContribution({
 marinara.onCleanup(() => panel.remove());
 ```
 
-簡潔な操作には`kind: "button"`を、Extensionsメニューの操作には`kind: "menu-item"`を使います。同じ拡張機能のリビジョンにある既存のコントリビューションを起動するCommand Centerの項目には、`kind: "command"`を使います。コマンドには`targetContributionId`が必須で、`onActivate`や`onEvent`は使えません。
+簡潔な操作には`kind: "button"`を、Extensionsメニューの操作には`kind: "menu-item"`を使います。同じ拡張機能のリビジョンにある既存のコントリビューションを起動する検索バー(<kbd>Ctrl</kbd>+<kbd>K</kbd>)の項目には、`kind: "command"`を使います。コマンドには`targetContributionId`が必須で、`onActivate`や`onEvent`は使えません。
 
 ```js
 marinara.ui.registerContribution({
@@ -264,7 +265,7 @@ marinara.onCleanup(unsubscribe);
 
 チャットとキャラクターのIDは常に取得でき、拡張機能が自分の非公開ストレージを名前空間で分けるのに使えます。レコードのフィールドである`characters`と`persona`には、[コンテキスト機能](#context-capabilities)にある任意の権限が必要です。
 
-キャラクターのスナップショットに含まれるのは、`id`、`name`、`description`、`personality`、`scenario`、`firstMessage`、`exampleDialogue`、`creator`、`characterVersion`、`tags`、`backstory`、`appearance`、`aboutMe`、`conversationDisplayName`だけです。ペルソナのスナップショットに含まれるのは、`id`、`name`、`description`、`personality`、`scenario`、`backstory`、`appearance`、`tags`、`aboutMe`、`conversationDisplayName`だけです。テキストは、サンドボックスのブリッジを越える前に長さが制限されます。
+キャラクターのスナップショットに含まれるのは、`id`、`name`、`description`、`personality`、`scenario`、`firstMessage`、`exampleDialogue`、`creator`、`characterVersion`、`tags`、`backstory`、`appearance`、`aboutMe`、`conversationDisplayName`だけです。ペルソナのスナップショットに含まれるのは、`id`、`source`(`persona`または`character`)、`name`、`description`、`personality`、`scenario`、`backstory`、`appearance`、`tags`、`aboutMe`、`conversationDisplayName`だけです。テキストは、サンドボックスのブリッジを越える前に長さが制限されます。
 
 Marinaraは、メッセージ、作成者ノート、システムプロンプト、履歴の後ろに置く指示、コメント、アバターのパス、キャラクターやペルソナのライブラリー全体、宣言されていないフィールド、チャットのメタデータ、データベースのハンドル、ネットワークアクセス、書き換えの操作を、いっさい渡しません。コンテキストの更新は承認済みのコードハッシュに結び付いたままで、アクティブチャット、その参加キャラクターの一覧、そのチャットで選ばれているペルソナが変わったときに届きます。
 

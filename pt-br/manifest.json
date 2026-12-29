@@ -1,6 +1,6 @@
 {
   "language": "pt-br",
-  "sourceCommit": "5683a9a3f0418874cef2f3030c9c16486e357c8f",
+  "sourceCommit": "0529b226c5c2ff493253b7ab8586fd9bfaebbc40",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -339,18 +339,18 @@
     },
     {
       "path": "development/frontend.md",
-      "sha256": "8c9459aff53b66c7e934fbbfc5dcc8d7b34aa32a6b0fa69202a6a67dd0e616da",
-      "bytes": 69827
+      "sha256": "2e21d3c447fb7251de62d4b2480dd3a3ede6d240c696b2af30aedc1d67b6c0e9",
+      "bytes": 71861
     },
     {
       "path": "development/game-combat-ai.md",
-      "sha256": "411c1d50f4cef4d434371f6e7ebfd1c16c7b4fe23dec527244b09eaef3fc9154",
-      "bytes": 101450
+      "sha256": "f718cb532ed6e7861c1a2fd0a4233480850893f8eb6489f273b223e263938c8b",
+      "bytes": 97015
     },
     {
       "path": "development/game-mode-architecture.md",
-      "sha256": "d90fb6b5368e744fb56f6aff57589912c0d8a952e8d16d1caf5dc6c01073e8ca",
-      "bytes": 11940
+      "sha256": "ff55f6dfc772cd53b952d3c823a860d3facd8b64a4aa8e9420fa44e1a17b0ddc",
+      "bytes": 12007
     },
     {
       "path": "development/ios-pwa-safe-area.md",
@@ -369,8 +369,8 @@
     },
     {
       "path": "development/multiplayer.md",
-      "sha256": "2062deb3572a93e5c3f6c6c0eb3bfbbc4269def94dc060c46dc8159e839bb1df",
-      "bytes": 22899
+      "sha256": "f8a16d798a243ce3ac95be0349b0b15b9a2c6bbcff937389c561959549ff3efe",
+      "bytes": 22586
     },
     {
       "path": "development/noodle-internals.md",
@@ -379,98 +379,98 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "078089c5db3c8c7fbe6669dec2ae1e975d1987fda473074f70f6accc0fb225d2",
-      "bytes": 258356
+      "sha256": "0b924bc395f8fac9ea72f2fc75f7c18817dcb5b4b50956c924e0a4cbc4cd37cf",
+      "bytes": 258852
     },
     {
       "path": "development/overworld-games.md",
-      "sha256": "c9bf29d41d63904b35f101f6be27d2d62c6224c65c05eada63a2b08f95d307ae",
-      "bytes": 27576
+      "sha256": "43368b0f36968289942c003e1812c4008259f40675423ad4d0c6eb3c04263272",
+      "bytes": 27646
     },
     {
       "path": "development/personal-extensions.md",
-      "sha256": "3b57ad61a6dcc55c09e809153c315184e9bb7a1b00bcb2f52c098547ae8c2300",
-      "bytes": 18187
+      "sha256": "6481c74c17cdade4229a97b89bfdf152ef38863cbf1bcbaa31e917d4092f1275",
+      "bytes": 19167
     },
     {
       "path": "development/writing-story-scripts.md",
-      "sha256": "21968ee5bbad6d3e5c838a30e2d58ed9ed32bb535a1368ff9299f3778bd81d9d",
-      "bytes": 36290
+      "sha256": "69aa838d236f2194c75663d854091bee48139a85db6731170c431390a7c2c9d1",
+      "bytes": 36472
     },
     {
       "path": "extending/custom-tools.md",
-      "sha256": "1804aacd6277658f18a70423af797f22ac5a6d9ba5648856068552ac0f7aeee3",
-      "bytes": 17038
+      "sha256": "bcae3f5d8d63dd64a319c774f9aae7cc227911e72ad01f3be83f63728531276b",
+      "bytes": 17269
     },
     {
       "path": "extending/personal-extensions.md",
-      "sha256": "523f7044d71b37337688a0d0f5556af8a36dc0a2f181cdd6bd6c4f2335ff93f8",
-      "bytes": 11218
+      "sha256": "9c75ce7e1134167b7368399f5c28596cd19b1e9725fe2b2baf30fce64a7dc76f",
+      "bytes": 11242
     },
     {
       "path": "extending/regex-scripts.md",
-      "sha256": "95a04227a3d0d9d83f002bb4a62d0e8366a40995f156cd5db5517d4da18ebcc0",
-      "bytes": 18520
+      "sha256": "35c2f86d62d9ca0a704e39a9909f82b282a402ed3c7808cb588daaabd1060d2a",
+      "bytes": 18701
     },
     {
       "path": "extending/ruleset-catalogs.md",
-      "sha256": "0700f4f7f9a256103b474dcc5d6bd0c9c69b830a2beb35995e789f4b5b798eaa",
-      "bytes": 18843
+      "sha256": "03b7415e81c55e5370d2564c4c42dee5034eed3dbb2ee25d5040a7e456aeecbd",
+      "bytes": 19314
     },
     {
       "path": "extending/ruleset-character-builder.md",
-      "sha256": "efa6c78a9ab4fa216363555c6dec4c6845430c3ce09a1577fabb7b665f7603d5",
-      "bytes": 67911
+      "sha256": "ba3d5fb4e3104eddac0c8639ffc998946448a057d09a68c4bf3804ff8632b4f8",
+      "bytes": 68021
     },
     {
       "path": "extending/ruleset-checks.md",
-      "sha256": "2033c87eda1fff6407205b308b3e77e855c2aec908a363296f42054a06037bfe",
-      "bytes": 46581
+      "sha256": "37b09b6cff06d81e9a44bd298287b6ee0c2e9479ed764520a1e17eb3f97ff96d",
+      "bytes": 46759
     },
     {
       "path": "extending/ruleset-combat.md",
-      "sha256": "397f69bd7f3f72c2d2c542ed7a29f46209ce92c183c135045bcf23efaab1002f",
-      "bytes": 210426
+      "sha256": "9a844a97c7f03d67775670ed9285ee932b30cf44f451063a7500c8b54d0efaff",
+      "bytes": 215181
     },
     {
       "path": "extending/ruleset-design-guide.md",
-      "sha256": "90989525f929a8d115edd1f1538f3a8b8c699d4433e270f61d36a545f3ac5514",
-      "bytes": 30418
+      "sha256": "633050bd8b704bd00def90a23ba63cf5b996a852b05bafea67bed7f2a0829570",
+      "bytes": 30780
     },
     {
       "path": "extending/ruleset-items.md",
-      "sha256": "9303d4250901c9da4358d7a56cab77e368cd0e2e77bcd37556e08ac4d3939ebf",
-      "bytes": 95154
+      "sha256": "beff006e1ed214f81fb69a106573e9522473ffb2b981d8ad4a94f757fc653530",
+      "bytes": 96250
     },
     {
       "path": "extending/ruleset-layers-and-translations.md",
-      "sha256": "862d3671c9e10937dc8f4609eaf28b44f54e5fc4878ef27ec70dd423169feeb9",
-      "bytes": 16368
+      "sha256": "b290d534d780ad1ccef0823c827f140f8713679be1898c5105ca2d38c53209b6",
+      "bytes": 16456
     },
     {
       "path": "extending/ruleset-mechanics.md",
-      "sha256": "7b799c237b3e863577b3fed630662f78bca7c37975cfa6b11223441918819a5e",
-      "bytes": 531979
+      "sha256": "c5c73402a97d499546e08d80190d8c52d5346007af83d9173be42baaecc5ab9c",
+      "bytes": 532837
     },
     {
       "path": "extending/ruleset-sheets.md",
-      "sha256": "a17cdec25ce5cd40b0b567e82370408e74b2e0b218ccd2bb4ca58991f33067d1",
-      "bytes": 42568
+      "sha256": "08ffd8af238fa0ddd782652379d656faa8c0b6c9bd9e01ea02c367cb522341a8",
+      "bytes": 42998
     },
     {
       "path": "extending/writing-creature-packs.md",
-      "sha256": "2f62537d8e27e2bc056fe1c79993cb1beaeaeda654cc14d62008d261ad7fa9c7",
-      "bytes": 7385
+      "sha256": "e08f2a8d2f8e5b8b899d59ed523c98e6657f64857247e459de55e19c55b6db04",
+      "bytes": 7544
     },
     {
       "path": "extending/writing-personal-extensions.md",
-      "sha256": "5ab1d06773e6f7dd3182fbb545e5267f19919a244d5fed8f7c7adf0d12fbef1b",
-      "bytes": 29426
+      "sha256": "201b6ab146b66f0eccd4deb6bea0d56d0be0f0b3b0e106b374d2d89564f48537",
+      "bytes": 29636
     },
     {
       "path": "extending/writing-rulesets.md",
-      "sha256": "ed87df7b7c3f4b596557f022d94f797b95c70e72738562fe93a6d27f5bf0b925",
-      "bytes": 21143
+      "sha256": "83d221eca36bf8375182e99f4b6fccc491f6a0f5a7f89d27ab98938c44bd8ebe",
+      "bytes": 21409
     },
     {
       "path": "game/combat.md",

@@ -25,7 +25,7 @@ She smiles Hello there.
 <a id="creating-a-regex-script"></a>
 
 1. **Presets**를 열고 **Regexes**를 찾으세요.
-2. **Create regex**(정규식 만들기)를 클릭하세요. 전체 편집기가 열립니다.
+2. **Add**(추가)를 클릭하세요. 전체 편집기가 열립니다.
 3. 맨 위에 이름을 입력하세요. 새 스크립트의 이름은 "New Regex Script"입니다.
 4. **Find Pattern (Regex)**(패턴 찾기 (정규식))에 `\*([^*]+)\*`를 입력하세요([편집기 입력란](#editor-fields) 참고).
 5. **Replace With**(교체할 내용)에 `$1`을 입력하세요.
@@ -58,11 +58,11 @@ She smiles Hello there.
 
 ### 여러 스크립트 한꺼번에 변경하기
 
-1. **Select regex scripts**(정규식 스크립트 선택)를 클릭하세요.
+1. 검색창 옆의 **More actions**(추가 작업, **…**)를 열고 **Select regex scripts**(정규식 스크립트 선택)를 고르세요.
 2. 변경할 스크립트를 체크하세요.
-3. **Enable selected**, **Disable selected**, **Move to folder**(폴더로 이동) 중 하나를 클릭하세요. 선택한 스크립트를 내보내거나 삭제할 수도 있습니다.
+3. **Enable**(활성화), **Disable**(비활성화), **Move**(이동) 중 하나를 클릭하세요. 선택한 스크립트를 내보내거나 삭제할 수도 있습니다.
 
-**Enable selected**는 각 스크립트의 스위치를 바꿉니다. 일시 중지된 폴더의 활성 스크립트를 다시 실행하려면 폴더의 일시 중지를 해제하세요.
+**Enable**는 각 스크립트의 스위치를 바꿉니다. 일시 중지된 폴더의 활성 스크립트를 다시 실행하려면 폴더의 일시 중지를 해제하세요.
 
 <a id="editor-fields"></a>
 
@@ -202,14 +202,14 @@ Marinara는 SillyTavern 캐릭터 카드에 함께 들어 있는 정규식 스�
 - **Character only**(기본값): 스크립트가 그 캐릭터에게만 묶인 채로 남습니다.
 - **Global**: 스크립트가 **Presets → Regexes**에 추가되어 여러 채팅에서 실행될 수 있습니다.
 
-이 선택지는 캐릭터 하나를 가져오는 대화 상자와, 여러 개를 한꺼번에 가져오는 **Import from SillyTavern Folder**(SillyTavern 폴더에서 가져오기) 과정에 나타납니다. 패턴이 비어 있거나 안전성 검사를 통과하지 못한 스크립트는 건너뜁니다. 스크립트만 담긴 일반 JSON 파일을 가져오려면 **Regexes**에서 **Import regexes from JSON**을 쓰세요. [SillyTavern에서 가져오기](../data/importing-from-sillytavern.md)를 참고하세요.
+이 선택지는 캐릭터 하나를 가져오는 대화 상자와, 여러 개를 한꺼번에 가져오는 **Import from SillyTavern Folder**(SillyTavern 폴더에서 가져오기) 과정에 나타납니다. 패턴이 비어 있거나 안전성 검사를 통과하지 못한 스크립트는 건너뜁니다. 스크립트만 담긴 일반 JSON 파일을 가져오려면 **Regexes**에서 **Import / Export**(가져오기 / 내보내기)를 클릭한 다음 **Import**(가져오기)를 클릭하세요. [SillyTavern에서 가져오기](../data/importing-from-sillytavern.md)를 참고하세요.
 
-**Export regexes to JSON**(정규식을 JSON으로 내보내기)은 모든 전역 스크립트를 파일 하나에 저장합니다. 선택 중에 **Export**(내보내기)를 쓰면 고른 스크립트만 저장합니다. 정규식 JSON으로 내보내면 각 스크립트의 설정이 보존됩니다. 폴더 소속과 일시 중지 설정도 보존하려면 **Export Profile**(프로필 내보내기)에서 **Marinara Native**를 쓰세요. [프로필 내보내기](../data/backup-and-restore.md#export-a-profile)를 참고하세요. 정규식 JSON에서 가져온 스크립트는 최상위에 나타납니다. 가져온 후 폴더로 옮기세요.
+**More actions**(**…**)의 **Export regexes to JSON**(정규식을 JSON으로 내보내기)은 모든 전역 스크립트를 파일 하나에 저장합니다. 일부만 저장하려면 **Import / Export**를 클릭한 다음 **Export**(내보내기)를 클릭하거나, 선택 중에 **Export**를 쓰세요. 정규식 JSON으로 내보내면 각 스크립트의 설정이 보존됩니다. 폴더 소속과 일시 중지 설정도 보존하려면 **Export Profile**(프로필 내보내기)에서 **Marinara Native**를 쓰세요. [프로필 내보내기](../data/backup-and-restore.md#export-a-profile)를 참고하세요. 정규식 JSON에서 가져온 스크립트는 최상위에 나타납니다. 가져온 후 폴더로 옮기세요.
 
 ### 정규식 팩 교체하기
 
-1. **Presets → Regexes**(프리셋 → 정규식)에서 **Select regex scripts**(정규식 스크립트 선택)를 고르세요.
-2. 이전 팩의 항목을 체크하세요. **Select all regex scripts**(모든 정규식 스크립트 선택)는 접힌 폴더 안의 스크립트까지 전체 라이브러리를 선택합니다.
+1. **Presets → Regexes**(프리셋 → 정규식)에서 **More actions**(**…**)를 열고 **Select regex scripts**(정규식 스크립트 선택)를 고르세요.
+2. 이전 팩의 항목을 체크하세요. **Select all**(모두 선택)은 접힌 폴더 안의 스크립트까지 전체 라이브러리를 선택합니다.
 3. 작업 바에서 **Delete**(삭제)를 클릭하세요. Marinara가 확인을 요청합니다. 사본을 남기려면 삭제하기 전에 **Export**(내보내기)를 클릭하세요.
 4. 업데이트된 팩을 가져오세요.
 5. 팩을 폴더로 관리하는 경우 새 스크립트를 해당 폴더로 옮기세요.
@@ -235,7 +235,7 @@ Regex pattern is unsafe: avoid nested quantifiers, ambiguous quantified alternat
 
 `a+`나 `(a+)` 같은 단일 반복, 또는 `.*` 하나 같은 넓은 와일드카드 하나는 괜찮습니다.
 
-안전한 패턴이라도 긴 메시지에서는 바꾸기 한 번마다 시간 제한이 있습니다. 어떤 스크립트가 한 메시지에서 너무 오래 걸리면, 앱은 그 메시지에 한해서만 해당 스크립트를 건너뜁니다. 스크립트는 켜진 채로 남아 다음 메시지에서 다시 시도합니다. 새 패턴은 먼저 **Live Test**에서 짧은 예시 텍스트로 시험하세요.
+스크립트가 모델이 받는 텍스트를 바꿀 때는, 안전한 패턴이라도 긴 메시지에서 시간 제한이 있습니다. 어떤 스크립트가 한 메시지에서 너무 오래 걸리면, 앱은 그 메시지에 한해서만 해당 스크립트를 건너뜁니다. 스크립트는 켜진 채로 남아 다음 메시지에서 다시 시도합니다. 새 패턴은 먼저 **Live Test**에서 짧은 예시 텍스트로 시험하세요.
 
 <a id="older-scripts-and-messages"></a>
 

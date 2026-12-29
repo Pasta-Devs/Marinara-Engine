@@ -35,7 +35,7 @@ Kod klienta znajduje się w `packages/client`. Komunikuje się z serwerem API op
 - Szerokość: jeden separator na wewnętrznej krawędzi paska bocznego (aria-label "Resize sidebar") ustawia wspólną szerokość, od `SHARED_SIDEBAR_WIDTH_MIN` (280) do `SHARED_SIDEBAR_WIDTH_MAX` (480). Odczytuj ją przez `selectSharedSidebarWidth`; magazyn utrzymuje równe wartości `sidebarWidth` i `rightPanelWidth`.
 - Strona: przy `sidebarSide: "left"` miejsce na pasek dostaje CSS `order: -1`. Zachowuje pozycję w drzewie React, więc zmiana strony nigdy nie montuje panelu ponownie. `--mari-chat-ui-inset-left` / `--mari-chat-ui-inset-right`, przesunięcie zadokowanego panelu trackerów i odstępy niemodalnego `Modal` dostosowują się do strony.
 - Telefony i tablety: gdy `isMobileShellViewport()` zwraca prawdę (`MOBILE_SHELL_MEDIA_QUERY` albo okno zbyt wąskie na układ z zadokowanym paskiem), pasek boczny jest pełnoekranowym panelem wysuwanym z prawej, renderowanym jako `ChatSidebarPanel` lub `RightPanelMobile`. Tam `sidebarSide` odwraca tylko układ górnego paska.
-- Środkowa kolumna: albo aktywna powierzchnia czatu, albo pełnoekranowy edytor (postaci, lorebooka, presetu i tak dalej). Zawsze widać tylko jedno. Edytory zastępują obszar czatu.
+- Środkowa kolumna: albo aktywna powierzchnia czatu, albo pełnoekranowy edytor (postaci, lorebooka, presetu i tak dalej). Edytory zastępują obszar czatu. Na komputerze edytor sekcji może też pływać we własnym oknie nad czatem (`components/layout/EditorFloatHost.tsx`).
 - Panele (`components/layout/RightPanel.tsx`): kieruje `rightPanel` do komponentu panelu i utrzymuje odwiedzone panele zamontowane. Zobacz [System paneli](#panel-system-componentspanels).
 - Górny pasek (`components/layout/TopBar.tsx`): Strona główna i informacje o czacie po jednej stronie. Po stronie paska bocznego `[data-tour="panel-buttons"]` zawiera najpierw przycisk Czaty (`[data-tour="sidebar-toggle"]`), a następnie po jednym przycisku dla każdego panelu. Przy `sidebarSide: "left"` pasek odwraca układ na każdym urządzeniu (`flex-row-reverse`): przyciski paneli albo przycisk **Więcej** z jego menu są po lewej, a Strona główna na skraju po prawej. Czaty na każdym urządzeniu pozostają przy przyciskach paneli, a na telefonie trzymanym pionowo Czaty i przyciski paneli trafiają do menu **Więcej**. Strona główna nie ma własnej zakładki na pasku zakładek przeglądarki Home: przycisk Strona główna na górnym pasku z dowolnej zakładki wraca na stronę główną ekranu Home, a logo z makaronem z paska zakładek jest przesunięte tak, że stoi wyśrodkowane pod tym przyciskiem.
 
@@ -49,29 +49,29 @@ Nawigacja opiera się na stanie. Nie ma routera adresów URL. O tym, co się ren
 | Otwarcie edytora lorebooka   | `lorebookDetailId`   | `openLorebookDetail(id)`                           |
 | Otwarcie edytora presetu     | `presetDetailId`     | `openPresetDetail(id)`                             |
 | Otwarcie edytora połączenia | `connectionDetailId` | `openConnectionDetail(id)`                         |
-| Otwarcie edytora agenta      | `agentDetailId`      | `openAgentDetail(id)`                              |
+| Otwarcie edytora agenta      | `agentDetailId`      | `openAgentDetail(agentType)`                        |
 | Otwarcie edytora persony    | `personaDetailId`    | `openPersonaDetail(id)`                            |
 | Wyświetlenie panelu | `rightPanel` | `openRightPanel(name)` / `toggleRightPanel(name)` |
 | Wyświetlenie widoku Czaty | `sidebarOpen` | `toggleSidebar()` / `setSidebarOpen(open)` |
 | Otwarcie okna modalnego              | `modal`              | `openModal(type, props?)`                          |
 
-Czaty i panele współdzielą pasek boczny, więc wykluczają się przy każdym rozmiarze ekranu. `openRightPanel` i `toggleRightPanel` zamykają Czaty, a `toggleSidebar` i `setSidebarOpen(true)` zamykają panel. `setSidebarOpen(false)` pozostawia otwarty panel bez zmian. `selectSidebarShown` ma wartość false, gdy panel jest otwarty, więc nieaktualna para z obiema flagami ustawionymi na true wyświetla panel, a utrwalany stan przekształca taką zapisaną parę w sam panel.
+Czaty i panele współdzielą pasek boczny, więc wykluczają się przy każdym rozmiarze ekranu. `openRightPanel` i `toggleRightPanel` zamykają Czaty, a `toggleSidebar` i `setSidebarOpen(true)` zamykają panel. `setSidebarOpen(false)` pozostawia otwarty panel bez zmian. Na komputerze Czaty albo panel, który użytkownik ustawił jako pływający, otwierają i zamykają zamiast tego własne okno (`panelFloats`, `panelFloatOpen`), a pasek boczny zachowuje to, co pokazuje. `selectSidebarShown` ma wartość false, gdy panel jest otwarty, więc nieaktualna para z obiema flagami ustawionymi na true wyświetla panel, a utrwalany stan przekształca taką zapisaną parę w sam panel.
 
 ### Dzielenie kodu
 
-Największe edytory i ciężkie komponenty ładują się leniwie w `AppShell.tsx` przez `React.lazy()` i `Suspense`. Dzięki temu początkowa paczka zostaje mała (zobacz budżet paczki poniżej).
+Największe edytory i ciężkie komponenty ładują się leniwie w `AppShell.tsx` przez `React.lazy()`, a tam, gdzie kod może się wczytać wcześniej, przez `preloadedLazy` z `lib/preloaded-lazy.tsx`, razem z `Suspense`. Dzięki temu początkowa paczka zostaje mała (zobacz budżet paczki poniżej).
 
 ## Zarządzanie stanem
 
 ### Magazyny Zustand (stan klienta)
 
-Do stanu interfejsu i stanu czasu wykonania klient używa zestawu magazynów Zustand w `packages/client/src/stores/`. Trwale zapisuje się `ui.store.ts`; `modal-sizes.store.ts` trzyma pod własnym kluczem przechowywania tylko rozmiary okien dialogowych o zmiennym rozmiarze, żeby zmiana rozmiaru nigdy nie nadpisywała migawki interfejsu. Pozostałe trzymają stan czasu wykonania dla czatów, agentów, gier, lokalnego środowiska modelu, tłumaczenia, okien dialogowych oraz uzupełniania wstecznego.
+Do stanu interfejsu i stanu czasu wykonania klient używa zestawu magazynów Zustand w `packages/client/src/stores/`. Trwale zapisuje się `ui.store.ts`; `modal-sizes.store.ts` trzyma pod własnym kluczem przechowywania tylko rozmiary okien dialogowych o zmiennym rozmiarze, żeby zmiana rozmiaru nigdy nie nadpisywała migawki interfejsu. Pozostałe trzymają stan czasu wykonania dla czatów, agentów, gier, lokalnego środowiska modelu, tłumaczenia, okien dialogowych oraz uzupełniania wstecznego. Kilka z nich zapisuje też własną wartość w localStorage, na przykład wersje robocze wiadomości (`chat.store.ts`) i przypięte obrazy (`gallery.store.ts`).
 
-Obecne pliki magazynów to: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `impersonate-draft.store.ts`, `modal-sizes.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts` oraz `ui.store.ts`. Magazyny gier stołowych przeniesiono do ich pakietów do pobrania; `conversation-games.store.ts` śledzi tylko wybór gry w trybie Conversation i jej konfigurację. `combat-screen.store.ts` śledzi widoczny ekran walki i jego rundę, aby górny pasek pokazywał przyciski walki tylko na tym ekranie. `roleplay-sheet.store.ts` śledzi, czyj arkusz zestawu zasad jest otwarty w czacie Roleplay. `impersonate-draft.store.ts` przechowuje osobną dla każdego czatu wersję roboczą, którą funkcja Impersonate wpisuje w pole wiadomości, zanim użytkownik ją wyśle.
+Obecne pliki magazynów to: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `greeting-filter.store.ts`, `impersonate-draft.store.ts`, `modal-sizes.store.ts`, `provider-permission.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts` oraz `ui.store.ts`. Magazyny gier stołowych przeniesiono do ich pakietów do pobrania; `conversation-games.store.ts` śledzi tylko wybór gry w trybie Conversation i jej konfigurację. `combat-screen.store.ts` śledzi widoczny ekran walki i jego rundę, aby górny pasek pokazywał przyciski walki tylko na tym ekranie. `roleplay-sheet.store.ts` śledzi, czyj arkusz zestawu zasad jest otwarty w czacie Roleplay. `impersonate-draft.store.ts` przechowuje osobną dla każdego czatu wersję roboczą, którą funkcja Impersonate wpisuje w pole wiadomości, zanim użytkownik ją wyśle. `greeting-filter.store.ts` trzyma filtr tagów dla powitania, które jest jeszcze wybierane. `provider-permission.store.ts` trzyma dostawcę AI, o którego pyta arkusz zgody w aplikacji na telefon.
 
 #### `ui.store.ts`: ustawienia i oprawa interfejsu
 
-Magazyn zapisywany trwale (localStorage przez oprogramowanie pośredniczące `persist` z Zustand); trafia tu wszystko, co jest zapisywane trwale, poza rozmiarami okien dialogowych (`modal-sizes.store.ts`). Trzyma:
+Magazyn zapisywany trwale (localStorage przez oprogramowanie pośredniczące `persist` z Zustand); trafia tu każde ustawienie zapisywane trwale, poza rozmiarami okien dialogowych (`modal-sizes.store.ts`). Trzyma:
 
 - Motyw: `visualTheme` ("default" albo "sillytavern"), wartość `data-theme` (dark lub light) oraz własne nadpisania kolorów.
 - Wygląd: `fontSize`, `chatFontSize`, `fontFamily`, własne czcionki i styl kursora.
@@ -88,7 +88,7 @@ Zsynchronizowanych własnych motywów `ui.store.ts` nie przechowuje. Pobiera je 
 
 #### `chat.store.ts`: czas wykonania czatu
 
-Nie zapisuje się trwale. Śledzi aktywną sesję czatu:
+Śledzi aktywną sesję czatu. W localStorage zostają tylko aktywny czat, wersje robocze i wybrane ruchy na mapie:
 
 - `activeChatId`: który czat jest wyświetlany.
 - `isStreaming`, `streamingChatId`, `streamBuffer` / `streamBuffers`: trwające generowanie.
@@ -129,7 +129,7 @@ Stan walki turowej:
 
 #### `gallery.store.ts`: nakładki z obrazami
 
-- `pinnedImages`: obrazy przypięte do obszaru czatu jako nakładki.
+- `pinnedImages`: obrazy i filmy przypięte do obszaru czatu jako nakładki, zapisywane w localStorage.
 
 ### React Query (dane z serwera)
 
@@ -152,7 +152,7 @@ Wszystkie hooki leżą w `src/hooks/` i trzymają się wzorca `use-{entity}.ts`.
 | ---------------------------------- | -------------- | -------------------------------------------- |
 | `useChats()`                       | Query          | Wszystkie czaty                              |
 | `useChat(id)`                      | Query          | Pojedynczy czat po ID                        |
-| `useChatMessages(chatId, perPage)` | Infinite Query | Stronicowane wiadomości czatu                |
+| `useChatMessages(chatId, pageSize)` | Infinite Query | Stronicowane wiadomości czatu                |
 | `useChatGroup(groupId)`            | Query          | Grupa czatów                                 |
 | `useCreateChat()`                  | Mutation       | Utworzenie nowego czatu                      |
 | `useDeleteChat()`                  | Mutation       | Usunięcie czatu                              |
@@ -250,7 +250,7 @@ System czatu to największy obszar funkcjonalny. `ChatArea.tsx` ładuje leniwie 
 
 #### Tryb Conversation (`ChatConversationSurface.tsx`)
 
-Dymki czatu jak w komunikatorze. Wiadomości użytkownika po prawej, asystenta po lewej. Możliwości:
+Czat jak w komunikatorze. Klasyczny styl wiadomości, czyli domyślny, pokazuje wszystkie wiadomości po lewej, z awatarem. Styl z dymkami umieszcza wiadomości użytkownika po prawej, a asystenta po lewej. Możliwości:
 
 - Nieskończone przewijanie ze stronicowaniem (starsze wiadomości dogrywają się przy przewijaniu w górę).
 - Akcje przy każdej wiadomości: edycja, kopiowanie, ponowne wygenerowanie, usunięcie, utworzenie gałęzi, podgląd promptu.
@@ -310,7 +310,7 @@ Obecne typy okien modalnych obejmują (lista jest poglądowa, nie wyczerpująca)
 | `create-persona`           | `CreatePersonaModal`          | Szybkie tworzenie persony                  |
 | `create-lorebook`          | `CreateLorebookModal`         | Szybkie tworzenie lorebooka                |
 | `create-preset`            | `CreatePresetModal`           | Szybkie tworzenie presetu                  |
-| `import-character`         | `ImportCharacterModal`        | Import z pliku (JSON albo PNG)             |
+| `import-character`         | `ImportCharacterModal`        | Import JSON, PNG, CharX, Marinara albo ZIP             |
 | `import-connection`        | `ImportConnectionModal`       | Import pakietu połączenia                  |
 | `import-lorebook`          | `ImportLorebookModal`         | Import z pliku                             |
 | `import-preset`            | `ImportPresetModal`           | Import z pliku                             |
@@ -330,12 +330,12 @@ Wzorzec okna modalnego: każde okno przyjmuje `{ open, onClose }`, opakowuje tre
 
 Panele otwierają się w pasku bocznym zamiast widoku Czaty i pokazują listy zasobów z wyszukiwaniem, sortowaniem i filtrowaniem. Kliknięty zasób otwiera się w pełnym edytorze w środkowej kolumnie.
 
-Panele rejestruje się w `RightPanel.tsx` w dwóch miejscach:
+Panele rejestruje się w dwóch miejscach:
 
-1. `PANEL_CONFIG`: tytuł, ikona i kolor gradientu.
+1. `PANEL_CONFIG` (w `panel-config.tsx`): tytuł, ikona, kolor gradientu i tekst pomocy.
 2. `RIGHT_PANELS` (w `right-panel-panels.ts`): mapa komponentów.
 
-Panele zachowują stan dzięki zbiorowi `mountedPanels` przechowywanemu w `useState` wewnątrz `RightPanel`. Śledzi on odwiedzone panele. Raz zamontowany panel zostaje w DOM (ukryty przez `display: none` albo `aria-hidden`), żeby zachować stan. Zbiór należy do jednego montowania `RightPanel`, więc ponowne zamontowanie, na przykład przy ponownym otwarciu panelu na telefonie, zaczyna tylko z bieżącym panelem.
+Panele zachowują stan dzięki zbiorowi `mountedPanels` przechowywanemu w `useState` wewnątrz `RightPanel`. Śledzi on odwiedzone panele. Raz zamontowany panel zostaje w DOM (ukryty przez `display: none` albo `aria-hidden`), żeby zachować stan. Zbiór należy do jednego montowania `RightPanel`, więc ponowne zamontowanie, na przykład przy ponownym otwarciu panelu na telefonie, zaczyna tylko z bieżącym panelem. Panel, który może pływać (`FLOAT_PANEL_IDS` w `ui.store.ts`), zachowuje stan także wtedy: `PanelHome.tsx` renderuje go raz, a między paskiem bocznym a oknem przenosi się tylko jego węzeł DOM.
 
 ### Prymitywy interfejsu (`components/ui/`)
 
@@ -348,15 +348,15 @@ Panele zachowują stan dzięki zbiorowi `mountedPanels` przechowywanemu w `useSt
 | `GifPicker`        | Wyszukiwanie GIF-ów przez API Giphy                                    |
 | `HelpTooltip`      | Ikona, która po najechaniu pokazuje podpowiedź umieszczoną w portalu   |
 | `LibraryToolbar` | Wspólny pasek narzędzi wszystkich paneli biblioteki (zobacz niżej) |
-| `EditorHeader` | Wspólny nagłówek wszystkich edytorów pełnostronicowych (zobacz niżej) |
+| `EditorHeader` | Wspólny nagłówek edytorów pełnostronicowych (zobacz niżej) |
 
 Wszystkie komponenty interfejsu korzystają z kontrolowanych właściwości (value oraz onChange) i renderują nakładki w portalu.
 
-**Panele biblioteki używają `LibraryToolbar`.** Panele Postacie, Persony, Lorebooki, Agenci i zakładki panelu Presety renderują przez niego górne kontrolki: opcjonalny wiersz biblioteki (jeden przycisk na całą szerokość albo para Pobierz / Otwórz bibliotekę), tworzenie / import / eksport / zaznaczanie, wyszukiwanie ze wspólnym menu sortowania, Nowy folder, a potem filtry panelu jako `children`. Wiersze są typowanymi propsami, a nie slotami, więc nowy panel biblioteki dostaje ten sam markup zamiast kopii, która z czasem zaczyna się różnić. Dodaj tam prop zamiast ręcznie budować pasek narzędzi w panelu.
+**Panele biblioteki używają `LibraryToolbar`.** Panele Postacie, Persony, Lorebooki, Agenci, Połączenia i zakładki panelu Presety renderują przez niego górne kontrolki: opcjonalny wiersz biblioteki (jeden przycisk na całą szerokość albo para Pobierz / Otwórz bibliotekę), **Dodaj** obok **Importuj** albo **Import / Export** (import i eksport), wyszukiwanie ze wspólnym menu sortowania i menu `⋯` (zaznaczanie i `moreActions`), Nowy folder, a potem filtry panelu jako `children`. Wiersze są typowanymi propsami, a nie slotami, więc nowy panel biblioteki dostaje ten sam markup zamiast kopii, która z czasem zaczyna się różnić. Dodaj tam prop zamiast ręcznie budować pasek narzędzi w panelu.
 
-`LibraryToolbar.tsx` eksportuje też `SegmentedButtons`, jeden długi przycisk `.mari-chrome-segmented` podzielony znakami `|`. Renderuje on parę Pobierz / Otwórz bibliotekę i zakładki **Prompty** / **Regexy** / **Narzędzia** / **Profile** panelu Presety, dzięki czemu górny wiersz każdego panelu ma tę samą wysokość. Przekazanie `groupLabel` nadaje wierszowi zakładek `role="group"`, a `pressed` ustawia `aria-pressed` każdej zakładki. `.mari-chrome-segmented` ma `flex-shrink: 0`, więc własny przewijany kontener flex panelu o stałej wysokości (jak w panelu Postacie) nie może ścisnąć tego wiersza.
+`LibraryToolbar.tsx` eksportuje też `SegmentedButtons`, jeden długi przycisk `.mari-chrome-segmented` podzielony znakami `|`. Renderuje on parę Pobierz / Otwórz bibliotekę i zakładki **Prompty** / **Regexy** / **Narzędzia** / **Profile** panelu Presety, dzięki czemu górny wiersz każdego panelu ma tę samą wysokość. Rysuje też zakładki panelu Połączenia. Przekazanie `groupLabel` nadaje wierszowi `role="group"`, a `pressed` ustawia `aria-pressed` każdego przycisku. Z `mode="tabs"` wiersz jest listą `role="tablist"` obsługiwaną klawiszami strzałek, a `pressed` ustawia `aria-selected`. `.mari-chrome-segmented` ma `flex-shrink: 0`, więc własny przewijany kontener flex panelu o stałej wysokości (jak w panelu Postacie) nie może ścisnąć tego wiersza.
 
-**Edytory pełnostronicowe używają `EditorHeader`.** Rysuje on przycisk Wstecz, kafelek ikony, nazwę, opcjonalne zakładki sekcji, akcje i przycisk Zamknij w jednym z dwóch układów. Z `nav` (zakładkami sekcji) reguły zagęszczenia `mari-editor-header--with-nav` dopasowują rozmiary wszystkiego do zakładek. Bez niego akcje dostają na telefonach własny wiersz, a przycisk Zapisz pokazuje tam tylko ikonę. Nazwa, zawartość kafelka i przyciski to sloty, więc każdy edytor zachowuje własne pole nazwy i własne kontrolki. Twórz przyciski nagłówka za pomocą `EditorSaveButton` i `EditorHeaderAction`: ich etykieta jest zawsze jednocześnie podpowiedzią i nazwą dostępną dla technologii wspomagających. Dodaj tam slot lub element, zamiast ręcznie budować nagłówek w edytorze.
+**Edytory pełnostronicowe używają `EditorHeader`.** Rysuje on przycisk Wstecz, kafelek ikony, nazwę, akcje i przycisk Zamknij w jednym z dwóch układów. Edytor z sekcjami używa `EditorShell` (`EditorShell.tsx`), który przekazuje nagłówkowi `shell` i pokazuje listę sekcji w panelu z boku, a w wąskich edytorach w wysuwanej szufladzie. Poza powłoką akcje dostają na telefonach własny wiersz. Na telefonach przycisk Zapisz pokazuje tylko ikonę. Nazwa, zawartość kafelka i przyciski to sloty, więc każdy edytor zachowuje własne pole nazwy i własne kontrolki. Twórz przyciski nagłówka za pomocą `EditorSaveButton` i `EditorHeaderAction`: ich etykieta jest zawsze jednocześnie podpowiedzią i nazwą dostępną dla technologii wspomagających. Dodaj tam slot lub element, zamiast ręcznie budować nagłówek w edytorze.
 
 ### Który wspólny element wybrać
 
@@ -376,8 +376,8 @@ Sięgaj po te elementy, zanim napiszesz własną kontrolkę albo funkcję pomocn
 | Wiersz nagłówka folderu biblioteki | `LibraryFolderHeader` | `components/ui/LibraryFolderHeader.tsx` |
 | Pole liczbowe | `DraftNumberInput`: zachowuje wpisany tekst i zatwierdza wartość po utracie fokusu lub po naciśnięciu Enter | `components/ui/DraftNumberInput.tsx` |
 | Wskaźnik ładowania | `Spinner` | `components/ui/Spinner.tsx` |
-| Przycisk paska bocznego, panelu albo paska narzędzi | `.mari-chrome-control`, z modyfikatorami takimi jak `--primary`, `--small`, `--icon`, `--danger` | `styles/globals.css` |
-| Pole tekstowe w tym samym interfejsie | `.mari-chrome-field` (`--compact` dla mniejszej wysokości) | `styles/globals.css` |
+| Przycisk paska bocznego, panelu albo paska narzędzi | `Button` albo `IconButton` dla samej ikony, z `variant` (`primary`, `danger`, `card`, `chip`) i `size` (`compact`, `small`, `icon`) | `components/ui/Button.tsx` |
+| Pole tekstowe w tym samym interfejsie | `Input` (`compact` dla mniejszej wysokości) i `Textarea` | `components/ui/Input.tsx` |
 | Przyciski w stopce `Modal` albo w wysuwanym panelu telefonu | `SHEET_BUTTON_PRIMARY`, `SHEET_BUTTON_SECONDARY`, `SHEET_BUTTON_DESTRUCTIVE`, `SHEET_BUTTON_QUIET` | `components/ui/neutral-surface-styles.ts` |
 | Toast po nieudanej akcji | `toastError(error, fallback)` | `lib/error-text.ts` |
 | Zapytanie o media w komponencie | `useMatchMedia`, z nazwanym zapytaniem takim jak `PHONE_LAYOUT_QUERY` | `hooks/use-match-media.ts` |
@@ -449,7 +449,7 @@ Projekt korzysta z Tailwind CSS v4 i wtyczki `@tailwindcss/vite` (konfiguracja P
 
 ### Architektura motywów
 
-Plik `globals.css` dzieli się na opisane sekcje. Są wśród nich mapowanie `@theme` z Tailwind, zmienne motywu ciemnego, nadpisania motywu jasnego, bazowy reset, własne kursory, paski przewijania, panele szklane, narzędzia poświaty, komponenty interfejsu i animacje klatek kluczowych. Kolejne sekcje obejmują animacje czatu, stylowanie czatu osobno dla każdego trybu, sprite'y i pasek HUD w grze, karty wywołań funkcji, reguły responsywności, zaimportowany motyw SillyTavern, reguły dostępności i wskazówki wydajnościowe.
+Plik `globals.css` dzieli się na opisane sekcje. Są wśród nich mapowanie `@theme` z Tailwind, zmienne motywu ciemnego, nadpisania motywu jasnego, bazowy reset, własne kursory, paski przewijania, panele szklane, narzędzia poświaty, komponenty interfejsu i animacje klatek kluczowych. Kolejne sekcje obejmują Professor Mari, pływające okna i szuflady, menu, wspólne elementy paneli i edytorów, animacje czatu, stylowanie czatu osobno dla każdego trybu, reguły responsywności, zaimportowany motyw SillyTavern, reguły dostępności, wskazówki wydajnościowe, rozmiar wyświetlania i Game Mode.
 
 ### Własne motywy
 
@@ -500,7 +500,7 @@ Definicje typów encji leżą w `packages/shared/src/types/`. Próbka najważnie
 
 | Plik typów            | Kluczowe interfejsy                                                                                         |
 | --------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `agent.ts`            | `AgentConfig`, `AgentResult`, `AgentContext`, `ToolDefinition`, `ToolCall`, `ToolResult`, `BUILT_IN_AGENTS` |
+| `agent.ts`            | `AgentConfig`, `AgentResult`, `AgentContext`, `BUILT_IN_AGENTS` (typy narzędzi są w `features/function-calls/tool-definitions.ts`) |
 | `character.ts`        | `Character`, `CharacterCardV2`, `CharacterData`, `RPGStatsConfig`                                           |
 | `chat.ts`             | `Chat`, `ChatMetadata`, `Message`, `MessageExtra`, `GenerationInfo`, `StreamEvent`                          |
 | `connection.ts`       | `APIConnection`, `ModelInfo`, `ModelCapabilities`, `ConnectionTestResult`                                   |
@@ -522,7 +522,7 @@ Definicje typów encji leżą w `packages/shared/src/types/`. Próbka najważnie
 
 ## Punkty końcowe API
 
-Serwer (`packages/server`) udostępnia API REST pod `/api`. To mapa ogólna, a nie pełna lista. Źródłem prawdy są plik `packages/server/src/routes/index.ts` oraz poszczególne pliki tras. Zarejestrowane tam prefiksy, których nie opisano poniżej, to `/api/access`, `/api/admin`, `/api/android-auth`, `/api/audio`, `/api/chat-insights`, `/api/connection-accounts`, `/api/csrf`, `/api/custom-agent-repositories`, `/api/decision`, `/api/docs`, `/api/library-folders`, `/api/local-models`, `/api/multiplayer`, `/api/notices`, `/api/source-mode`, `/api/ui-languages` i `/api/utility-sidecar`.
+Serwer (`packages/server`) udostępnia API REST pod `/api`. To mapa ogólna, a nie pełna lista. Źródłem prawdy są plik `packages/server/src/routes/index.ts` oraz poszczególne pliki tras. Zarejestrowane tam prefiksy, których nie opisano poniżej, to `/api/access`, `/api/admin`, `/api/android-auth`, `/api/audio`, `/api/builtin-embedding`, `/api/builtin-tts`, `/api/chat-insights`, `/api/connection-accounts`, `/api/csrf`, `/api/custom-agent-repositories`, `/api/decision`, `/api/desktop-channel`, `/api/docs`, `/api/gallery-descriptions`, `/api/library-folders`, `/api/local-models`, `/api/multiplayer`, `/api/notices`, `/api/notification-sound`, `/api/source-mode`, `/api/ui-languages` i `/api/utility-sidecar`.
 
 ### Zasoby podstawowe
 
@@ -530,7 +530,7 @@ Serwer (`packages/server`) udostępnia API REST pod `/api`. To mapa ogólna, a n
 | -------------------- | ------------------------ | ----------------------------------------------------------------------------------------- |
 | `/api/characters`    | GET, POST, PATCH, DELETE | CRUD postaci, grupy, eksport (JSON albo PNG)                                               |
 | `/api/chats`         | GET, POST, PATCH, DELETE | CRUD czatów, wiadomości, metadane, podłączanie i odłączanie                                     |
-| `/api/prompts`       | GET, POST, PATCH, DELETE | CRUD presetów, sekcje, grupy, bloki wyborów, eksport                                      |
+| `/api/prompts`       | GET, POST, PATCH, DELETE | CRUD presetów, sekcje, grupy, zmienne, eksport                                      |
 | `/api/connections`   | GET, POST, PATCH, DELETE | CRUD połączeń API, duplikowanie, test                                                      |
 | `/api/agents`        | GET, POST, PATCH, DELETE | CRUD agentów, wiadomości echo, uruchomienia; przełączniki agentów wbudowanych korzystają z `PUT /api/agents/toggle/:agentType` |
 | `/api/lorebooks`     | GET, POST, PATCH, DELETE | CRUD lorebooków, wpisy, eksport                                                            |
@@ -580,7 +580,7 @@ Narzędzia pamięci agentów korzystają z `/api/agents/memory/:agentType/:chatI
 | `/api/tts`                    | Trasy syntezy mowy           |
 | `/api/speech-to-text`         | Ustawienia i test serwera Speech to Text |
 | `/api/avatar-models`          | Modele awatarów 2D i 3D dla agentów awatarów |
-| `/api/avatar-generation`      | Szkice awatarów ze sprite'ów i klucz Tripo |
+| `/api/avatar-generation`      | Szkice awatarów ze sprite'ów |
 | `/api/avatar-classify`        | Klasyfikator emocji awatarów i jego model lokalny |
 | `/api/youtube`                | Trasy YouTube DJ             |
 | `/api/custom-emojis`          | Zasoby własnych emoji        |
@@ -597,7 +597,7 @@ Narzędzia pamięci agentów korzystają z `/api/agents/memory/:agentType/:chatI
 | `/api/bot-browser/wyvern/*`     | Wyszukiwanie w Wyvern        |
 | `/api/bot-browser/datacat/*`    | Wyszukiwanie w DataCat       |
 | `/api/haptic/*`                 | Sterowanie urządzeniem haptycznym |
-| `/api/spotify/*`                | Uwierzytelnianie Spotify     |
+| `/api/spotify/*`                | Uwierzytelnianie i odtwarzanie Spotify     |
 | `/api/knowledge-sources`        | Baza wiedzy do wyszukiwania  |
 
 ### System
@@ -648,7 +648,7 @@ Karta otwarta w czasie aktualizacji może potrzebować skryptu, którego w nowej
 System agentów przetwarza odpowiedzi AI przez konfigurowalne pipeline'y. Agenci działają w trzech fazach:
 
 1. Przed generowaniem: przed głównym wywołaniem modelu LLM (na przykład wstawianie kontekstu albo pobieranie wiedzy).
-2. Równolegle: obok głównego generowania (na przykład śledzenie stanu świata albo walka).
+2. Równolegle: obok głównego generowania (na przykład echo chamber albo walka).
 3. Po przetworzeniu: po głównej odpowiedzi (na przykład przepisanie stylu albo aktualizacja lorebooków).
 
 Żądania ponowienia idą przez `/api/generate/retry-agents` z jawną listą `agentTypes`. Szeroka akcja interfejsu, taka jak **Re-run Trackers** (ponowne uruchomienie trackerów), przekazuje wszystkie aktywne typy trackerów. Kontrolka pojedynczego widgetu przekazuje tylko swój tracker.
@@ -708,6 +708,8 @@ Lekka wersja Engine startuje z pustym rejestrem agentów. Pakiety zainstalowane 
 | `rock-paper-scissors`    | feature         | Dodaje partie w kamień, papier, nożyce w trybie Conversation      |
 | `wordle`                 | feature         | Dodaje codzienny wyścig Five Letters w trybie Conversation        |
 
+Katalog zawiera też `procedural-music` (post_processing), który komponuje własną ścieżkę dźwiękową. Nastrój ustalają Music DJ i Game Mode.
+
 ### Typy wyników agentów
 
 Agenci zwracają wyniki o określonych typach, które obsługuje frontend. Unia `AgentResultType` w `packages/shared/src/types/agent.ts` obejmuje:
@@ -726,7 +728,7 @@ Wciągające doświadczenie narracyjne ze śledzeniem stanu świata: kontekst sc
 
 ### Game Mode
 
-Sesje z Game Master sterowanym przez AI: członkowie drużyny, kości, stan świata, zasoby, storyboardy, dziennik i ustrukturyzowany cykl życia sesji. Game Mode korzysta z dedykowanych magazynów i tras dla stanu świata, zasobów, gier stołowych, filmów scen i storyboardów. Sposób pracy od strony użytkownika opisuje [Game Mode: pierwsze kroki](../game/getting-started.md).
+Sesje z Game Master sterowanym przez AI: członkowie drużyny, kości, stan świata, zasoby, storyboardy, dziennik i ustrukturyzowany cykl życia sesji. Game Mode korzysta z dedykowanych magazynów i tras dla stanu świata, zasobów, filmów scen i storyboardów. Sposób pracy od strony użytkownika opisuje [Game Mode: pierwsze kroki](../game/getting-started.md).
 
 ## Rozwój
 
@@ -771,8 +773,8 @@ pnpm build
 ### Budżet paczki
 
 - Wejście główne: maksymalnie 1 MB.
-- Rozmiar pojedynczego fragmentu: `chunkSizeWarningLimit` to 512 KB. Przekroczenie tego progu wyświetla ostrzeżenie podczas kompilacji, która trwa dalej.
-- Podziały bibliotek zewnętrznych: react, tanstack, motion, zustand, icons i misc.
+- Rozmiar pojedynczego fragmentu: maksymalnie 500 KiB. Przekroczenie któregokolwiek z tych dwóch limitów przerywa kompilację błędem (`bundleBudget` w `vite.config.ts`).
+- Podziały bibliotek zewnętrznych: react, tanstack, motion, zustand, icons, zod, biblioteki awatarów 3D, ui i misc.
 
 ### Alias ścieżki
 

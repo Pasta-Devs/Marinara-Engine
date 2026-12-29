@@ -6,13 +6,13 @@ Ta strona pomoże ci ustalić, jak twój zestaw zasad wykonuje rzut w teście lu
 
 ## Rodzaje rozstrzygania
 
-`resolution.kind` wybiera sposób rzutu testu. Każdy rodzaj czyta ten sam arkusz postaci i korzysta z tych samych trzech kluczy, więc zmiana rodzaju nie zmienia części pliku poniżej `resolution`:
+`resolution.kind` wybiera sposób rzutu testu. Każdy rodzaj czyta ten sam arkusz postaci i korzysta z tych samych trzech kluczy, które odczytują jego liczby, więc zmiana rodzaju nie zmienia części pliku poniżej `resolution`:
 
 - `abilityModifier`: jak wynik w arkuszu staje się liczbą. `identity` oznacza, że wynik jest tą liczbą. `floorHalfMinusTen` to reguła 5e. `stepTable` pozwala podać własne progi jako `[[score, number], ...]`.
 - `proficiencyTiers`: poziomy wyszkolenia umiejętności lub rzutu obronnego. Pierwszy dostaje niewymieniona umiejętność. Poziom dodaje `flat`, albo `multiplier` razy premię biegłości, albo oba. Jeśli system ma premię biegłości, wskaż jej źródło przez `"proficiency": { "bonus": { "derived": "proficiency_bonus" } }`.
 - `proficiency`: opcjonalne, potrzebne tylko poziomowi używającemu mnożnika.
 
-Każdy rodzaj inaczej wykorzystuje otrzymaną liczbę: `dice-sum` dodaje ją do rzutu, `dice-pool` i `dice-highest` rzucają tyloma kośćmi. `symbol-pool` trzyma atrybut i wyszkolenie osobno, aby zbudować i ulepszyć kości narracyjne.
+Każdy rodzaj inaczej wykorzystuje otrzymaną liczbę: `dice-sum` dodaje ją do rzutu, `dice-pool` i `dice-highest` rzucają tyloma kośćmi, a `roll-against` rzuca przeciwko niej. `symbol-pool` trzyma atrybut i wyszkolenie osobno, aby zbudować i ulepszyć kości narracyjne.
 
 ### `dice-sum`: dodawanie kości
 
@@ -182,11 +182,11 @@ Zestaw z pulą dostarczany jako pakiet wymaga Capability API 1.24; `min` w `expl
 [skill_check: skill="Ward" dc="2" reroll="careful"]
 ```
 
-- `dc` to liczba wymaganych **sukcesów**, nie próg pojedynczej kości. Może wynosić od 1 do maksimum możliwego do zliczenia: maksimum puli, podwojonego przy eksplozjach i ponownie podwojonego przy podwójnych sukcesach.
+- `dc` to liczba wymaganych **sukcesów**, nie próg pojedynczej kości. Może wynosić od 1 do maksimum możliwego do zliczenia: maksimum puli, podwojonego przy eksplozjach i ponownie podwojonego przy podwójnych sukcesach (przy `pairs` połowa tych kości razy jego `successes`).
 - `threshold=` zmienia próg pojedynczej kości i jest dostępne tylko, gdy `target.min` jest mniejsze od `target.max`.
 - `bonus=` dodaje lub odejmuje kości i jest dostępne tylko przy zadeklarowanym `situationalDice`.
-- `with=` wykonuje test umiejętności lub rzut obronny z innym atrybutem. Działa w obu rodzajach, więc zestaw 5e uzyskuje "Strength (Intimidation)" tym samym atrybutem. W teście atrybutu dodaje zamiast tego drugi atrybut, jeśli włączono `pool.abilityPlusAbility`.
-- `difficulty=` wskazuje stopień drabiny zamiast `dc=`, w obu rodzajach: jego sukcesy (lub trudność przy sumie) i, przy puli, jego próg. `dc=` zapisane obok nadal decyduje o liczbie, a `threshold=` o progu. Nazwa, której nie ma żaden stopień albo którą dzielą dwa stopnie, jest ignorowana.
+- `with=` wykonuje test umiejętności lub rzut obronny z innym atrybutem. Działa w każdym rodzaju, więc zestaw 5e uzyskuje "Strength (Intimidation)" tym samym atrybutem. W teście atrybutu dodaje zamiast tego drugi atrybut, jeśli włączono `pool.abilityPlusAbility`.
+- `difficulty=` wskazuje stopień drabiny zamiast `dc=`, w każdym rodzaju: przy puli jego sukcesy i próg, przy pozostałych jego trudność. `dc=` zapisane obok nadal decyduje o liczbie, a `threshold=` o progu. Nazwa, której nie ma żaden stopień albo którą dzielą dwa stopnie, jest ignorowana.
 - `explode=` i `double=` przesuwają wyniki tych reguł w danym teście i są dostępne tylko wtedy, gdy reguła ma `min`.
 - `reroll=` wskazuje jeden z twoich wpisów `reroll` dla danego testu i jest dostępne tylko wtedy, gdy jakieś zadeklarowano. Nazwa, której nie odpowiada żaden z nich, jest ignorowana.
 
@@ -399,6 +399,8 @@ Niektóre systemy pozwalają graczowi zapłacić za nadchodzący rzut, np. punkt
 
 **Wydatek wpisuje się w sam test.** Game Master pisze `[skill_check: skill="Nerve" dc="2" spend="resolve:1"]`, nie osobną komendę `[sheet:]`, ponieważ kości rzuca się przed wykonaniem komend arkusza i później nie byłoby już czego zmieniać. Jedno rozstrzygnięcie rzuca kośćmi i płaci za to, co je zmieniło.
 
+<a id="a-charm-that-changes-a-roll"></a>
+
 ## Talizman zmieniający rzut
 
 `resolution.spend` jest regułą systemu. Wpis WYBRANY przez postać także może zmienić test, przez `mechanics.check` we wpisie katalogu:
@@ -416,7 +418,7 @@ Niektóre systemy pozwalają graczowi zapłacić za nadchodzący rzut, np. punkt
 - `dice` dodaje kości przed rzutem, `successes` dodaje sukcesy po ich zliczeniu, a `threshold` ustala próg pojedynczej kości tego rzutu w zakresie dozwolonym przez `target`.
 - `explode` i `double` przesuwają wyniki tych reguł dla tego jednego rzutu, tylko gdy reguła ma `min`, i w jego granicach: `"check": { "explode": 8 }` to wpis, dzięki któremu ósemki dają dodatkową kość. Mają pierwszeństwo przed tym, co Game Master zapisał w znaczniku, tak jak `threshold`. Capability API 1.37.
 - Wymagane jest co najmniej jedno z tych pól; inaczej wpis niczego nie robi i jest odrzucany.
-- Obsługuje to wyłącznie `dice-pool`, więc `dice-sum` z `mechanics.check` jest odrzucane przy imporcie.
+- Obsługuje to wyłącznie `dice-pool`, więc zestaw zasad każdego innego rodzaju z `mechanics.check` jest odrzucany przy imporcie.
 
 **Koszt określa własne `cost` wpisu**, płacone tak samo jak za użycie innych rzeczy: pula i jedno użycie każdego licznika zapisanego przez ten wpis. `perCostStep` oznacza wpis, który się SKALUJE. Wpis z tym polem kupuje się raz za każde opłacenie jego ceny. Wpis bez niego kupuje się tylko raz, niezależnie od zaoferowanej kwoty.
 

@@ -6,13 +6,13 @@ Utilise cette page pour régler la façon dont ton ensemble de règles lance un 
 
 ## Types de résolution
 
-`resolution.kind` choisit le jet. Tous les types lisent la même fiche et partagent trois clés ; les parties du fichier après `resolution` ne changent donc pas quand tu passes de l'un à l'autre :
+`resolution.kind` choisit le jet. Tous les types lisent la même fiche et partagent les trois clés qui lisent ses nombres ; les parties du fichier après `resolution` ne changent donc pas quand tu passes de l'un à l'autre :
 
 - `abilityModifier` : comment une valeur de fiche devient un nombre. `identity` utilise la valeur elle-même ; `floorHalfMinusTen` est la règle 5e ; `stepTable` permet de définir tes seuils sous la forme `[[score, number], ...]`.
 - `proficiencyTiers` : les niveaux d'entraînement d'une compétence ou sauvegarde. Le premier s'applique à une compétence non renseignée. Un niveau ajoute `flat`, ou `multiplier` fois un bonus de maîtrise, ou les deux. Si ton système possède ce bonus, indique sa source avec `"proficiency": { "bonus": { "derived": "proficiency_bonus" } }`.
 - `proficiency` : facultatif, nécessaire seulement pour un niveau qui multiplie.
 
-Chaque type utilise le nombre obtenu différemment : `dice-sum` l'ajoute au jet ; `dice-pool` et `dice-highest` lancent ce nombre de dés. `symbol-pool` garde l'attribut et l'entraînement séparés pour constituer et améliorer des dés narratifs.
+Chaque type utilise le nombre obtenu différemment : `dice-sum` l'ajoute au jet ; `dice-pool` et `dice-highest` lancent ce nombre de dés ; `roll-against` lance contre lui. `symbol-pool` garde l'attribut et l'entraînement séparés pour constituer et améliorer des dés narratifs.
 
 ### `dice-sum` : additionner les dés
 
@@ -182,11 +182,11 @@ Un ensemble en package utilisant des réserves relève de Capability API 1.24 ; 
 [skill_check: skill="Ward" dc="2" reroll="careful"]
 ```
 
-- `dc` est le nombre de **réussites** demandé, pas une cible par dé. Il va de 1 au maximum que pourrait compter un jet : maximum de la réserve, doublé si les dés explosent, puis doublé encore si les faces comptent deux fois.
+- `dc` est le nombre de **réussites** demandé, pas une cible par dé. Il va de 1 au maximum que pourrait compter un jet : maximum de la réserve, doublé si les dés explosent, puis doublé encore si les faces comptent deux fois (avec `pairs`, la moitié de ces dés multipliée par son `successes`).
 - `threshold=` déplace la cible par dé et n'est proposé que si `target.min` est inférieur à `target.max`.
 - `bonus=` ajoute ou retire des dés et n'est proposé que si `situationalDice` est déclaré.
-- `with=` lance une compétence ou sauvegarde avec un autre attribut. Il fonctionne pour les deux types ; 5e obtient ainsi "Strength (Intimidation)" par le même attribut. Sur un test d'attribut, il ajoute plutôt un second attribut, si `pool.abilityPlusAbility` est activé.
-- `difficulty=` nomme un palier de l'échelle à la place de `dc=`, pour les deux types : ses réussites (ou sa difficulté pour une somme) et, pour une réserve, sa cible. Un `dc=` écrit à côté l'emporte toujours pour le nombre, et `threshold=` pour la cible. Un nom auquel aucun palier ne répond, ou que deux paliers partagent, est ignoré.
+- `with=` lance une compétence ou sauvegarde avec un autre attribut. Il fonctionne pour tous les types ; 5e obtient ainsi "Strength (Intimidation)" par le même attribut. Sur un test d'attribut, il ajoute plutôt un second attribut, si `pool.abilityPlusAbility` est activé.
+- `difficulty=` nomme un palier de l'échelle à la place de `dc=`, pour tous les types : ses réussites et sa cible pour une réserve, sa difficulté pour les autres. Un `dc=` écrit à côté l'emporte toujours pour le nombre, et `threshold=` pour la cible. Un nom auquel aucun palier ne répond, ou que deux paliers partagent, est ignoré.
 - `explode=` et `double=` déplacent les faces de ces règles pour ce test et ne sont proposés que si la règle a un `min`.
 - `reroll=` nomme l'une de tes entrées `reroll` pour ce test et n'est proposé que si tu en as déclaré. Un nom auquel aucune ne répond est ignoré.
 
@@ -399,6 +399,8 @@ Certains systèmes permettent de payer un jet à venir : un point de volonté po
 
 **La dépense se place sur le test lui-même.** Le GM écrit `[skill_check: skill="Nerve" dc="2" spend="resolve:1"]`, pas une commande `[sheet:]` séparée : les dés sont lancés avant d'appliquer les commandes de fiche et il ne resterait rien à modifier. Une seule résolution lance les dés et paie ce qui les a modifiés.
 
+<a id="a-charm-that-changes-a-roll"></a>
+
 ## Un charme qui modifie un jet
 
 `resolution.spend` est une règle du système. Une entrée CHOISIE par le personnage peut aussi modifier un test, avec `mechanics.check` sur son entrée de catalogue :
@@ -416,7 +418,7 @@ Certains systèmes permettent de payer un jet à venir : un point de volonté po
 - `dice` ajoute des dés avant le jet ; `successes` ajoute des réussites après comptage ; `threshold` fixe la cible par dé de ce jet dans la plage autorisée par `target`.
 - `explode` et `double` déplacent les faces de ces règles pour ce seul jet, uniquement si ta règle a un `min` et sans descendre en dessous : `"check": { "explode": 8 }` est une entrée qui fait relancer les huit. Ils l'emportent sur ce que le Game Master a écrit sur la balise, comme `threshold`. Capability API 1.37.
 - Il faut au moins l'un d'eux, sinon l'entrée ne fait rien et est refusée.
-- Seul `dice-pool` peut les appliquer ; un ensemble `dice-sum` avec `mechanics.check` est refusé à l'importation.
+- Seul `dice-pool` peut les appliquer ; un ensemble de tout autre type avec `mechanics.check` est refusé à l'importation.
 
 **Le coût est le `cost` de l'entrée**, payé de la même façon que tout autre usage : la réserve et une utilisation de chaque compteur écrit par cette entrée. `perCostStep` indique qu'elle CHANGE D'ÉCHELLE. Une entrée qui le déclare est achetée une fois pour chaque paiement de son prix. Sans cette propriété, elle n'est achetée qu'une fois, quelle que soit la somme offerte.
 

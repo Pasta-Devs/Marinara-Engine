@@ -293,7 +293,7 @@ Armor of invulnerability는 `worn` 효과 안에서 같은 `resist` 배열을 �
 
 ## 전투 중 무기
 
-아이템은 무기일 수 있습니다(Capability API 1.55). `attack`은 전투 블록의 [공격 행](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)과 같은 형태이며 열 대신 값을 쓰고, [규칙 집합 전투](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)는 아이템을 착용한 동안, 즉 필요한 손에 들고 귀속하는 아이템이면 귀속한 동안 이를 공격으로 제공합니다. 집어넣었거나 소지만 한 무기는 공격을 제공하지 않으며, 공격 행과 생물 자체의 행동은 이전과 똑같이 작동합니다. Ember Roads의 손도끼는 다음과 같습니다.
+아이템은 무기일 수 있습니다(Capability API 1.55). `attack`은 전투 블록의 [공격 행](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)과 같은 형태이며 열 대신 값을 쓰고, [규칙 집합 전투](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)는 아이템을 착용한 동안, 즉 필요한 손에 들고 귀속하는 아이템이면 귀속한 동안 이를 공격으로 제공합니다. 집어넣었거나 소지만 한 무기는 `items` 블록의 `drawOnUse`가 적용되지 않는 한 공격을 제공하지 않습니다(Capability API 1.808, [규칙 집합 항목 메커니즘](ruleset-mechanics.md) 참고). 귀속하는 무기는 그 경우에도 귀속되어 있어야 합니다. 공격 행과 생물 자체의 행동은 그 옆에 함께 제공됩니다. Ember Roads의 손도끼는 다음과 같습니다.
 
 ```json
 "attack": {
@@ -365,7 +365,7 @@ Armor of invulnerability는 `worn` 효과 안에서 같은 `resist` 배열을 �
 - `floor`: 명중이 주는 최소 피해로 직접 쓰거나 아이템의 숫자 스탯에서 읽습니다. 풀 전투의 흡수 후 피해나 합산 전투의 피해를 저항으로 절반이 되기 전에 이 값까지 올리며 로그에 알립니다. 소비 타격은 공격자의 우선권 수치만큼 주사위를 굴리며, 피해를 하한까지 올리지 않습니다.
 - `onHit`: 타격이 준 피해가 `atLeast`에 도달하면 대상이 받는 상태 최대 네 개이며, 대상 자신의 턴으로 `rounds`만큼, 없으면 무언가 해제할 때까지 유지합니다. 피해는 흡수와 저항 뒤 실제로 들어간 양입니다. 빼앗는 타격은 체력 대신 우선권을 줄이므로 상태를 걸지 않습니다.
   항목은 `save: { "save": <save id>, "difficulty": n }`도 가질 수 있으며, 상태가 걸리려 할 때 대상이 굴려 성공하면 막습니다. `saveEnds: { "save", "difficulty", "at": "turn-start" | "turn-end" | "damaged" }`는 보유자가 각 턴의 시작이나 끝, 또는 영보다 큰 피해를 받을 때 그 내성에 성공할 때까지 상태를 유지하게 합니다(이때는 `rounds`가 없음). 둘 다 그 상태에 대한 내성으로 세며, 무기가 마법이면 마법에 대한 내성으로도 셉니다(Capability API 1.169). 5e의 sword of wounding은 `{ "condition": "wounded", "atLeast": 1, "saveEnds": { "save": "con_save", "difficulty": 15, "at": "turn-start" } }`입니다.
-- `plus`: 명중마다 더하는 최대 세 개의 추가 양으로, 각각 `{ "dice", "flat", "type", "save", "targetIs", "when" }`이며 따로 굴리고, 자체 유형을 가지며, 따로 저항받습니다(Capability API 1.169). `save`는 자체 `difficulty`와 `onSuccess`(`half` 또는 `none`)를 지정합니다. `targetIs`는 그 생물 유형이나 태그의 대상에게만 줍니다(전투 페이지의 [모든 키](ruleset-combat.md#every-key)에 있는 '생물 유형과 대상 검사' 참고). `when: "critical"`은 치명타에서만 줍니다. 모든 절의 주사위는 무기의 주사위처럼 치명타에서 두 배가 됩니다. javelin of lightning은 `{ "dice": "4d6", "type": "lightning" }`, dragon slayer는 `{ "dice": "3d6", "type": "slashing", "targetIs": { "types": ["dragon"] } }`, sword of sharpness는 `{ "flat": 14, "type": "slashing", "when": "critical" }`입니다. 예측은 절이 닿는 대상에 대해서만 세며 치명타 전용 절은 세지 않습니다. `when: "toggled"`는 아이템의 스위치가 켜진 동안에만 줍니다(Capability API 1.170, 아래 `toggle` 참고).
+- `plus`: 명중마다 더하는 최대 세 개의 추가 양으로, 각각 `{ "dice", "flat", "type", "save", "targetIs", "when" }`이며 따로 굴리고, 자체 유형을 가지며, 따로 저항받습니다(Capability API 1.169). `save`는 자체 `difficulty`와 `onSuccess`(`half`, `none`, Capability API 1.855에서는 `basic`도 가능)를 지정합니다. `targetIs`는 그 생물 유형이나 태그의 대상에게만 줍니다(전투 페이지의 [모든 키](ruleset-combat.md#every-key)에 있는 '생물 유형과 대상 검사' 참고). `when: "critical"`은 치명타에서만 줍니다. 모든 절의 주사위는 무기의 주사위처럼 치명타에서 두 배가 됩니다. javelin of lightning은 `{ "dice": "4d6", "type": "lightning" }`, dragon slayer는 `{ "dice": "3d6", "type": "slashing", "targetIs": { "types": ["dragon"] } }`, sword of sharpness는 `{ "flat": 14, "type": "slashing", "when": "critical" }`입니다. 예측은 절이 닿는 대상에 대해서만 세며 치명타 전용 절은 세지 않습니다. `when: "toggled"`는 아이템의 스위치가 켜진 동안에만 줍니다(Capability API 1.170, [개별 아이템](#an-item)의 `toggle` 참고).
 
 무기 세부 정보와 Game Master의 줄이 이를 모두 알려 줍니다. `modes Volley (2 shots, -2 to hit, up to 2 targets)`, `off hand (Quick)`, `at least 1 on a hit before resistance`, `+3d6 slashing against Dragon`, `Marked for 2 rounds when a hit deals 2 or more`입니다.
 
@@ -401,7 +401,7 @@ Gravewatch의 저주받은 과부의 반지는 모든 공격에서 주사위 하
 
 ## 전투 중 아이템 사용
 
-아이템은 전투에서 사용할 수 있습니다(Capability API 1.59). 예를 들어 습포, 강장제, 종 등입니다. `use`는 카탈로그 항목의 `mechanics`와 같은 키로 사용 효과를 정합니다([전투가 `mechanics`에서 읽는 것](ruleset-combat.md#what-a-fight-reads-from-mechanics) 참고). `kind`(`heal`, `attack`, `buff`, `debuff`), `amount`, `damageType`, `plus`, `attackRoll`, `save`, `applies`, `temporary`, `range`, `area`, `targets`, `targetCount`, `friendlyFire`, 그리고 Capability API 1.174부터 `concentration`과 `zone`이며, 여기에 소모하는 `budget` 또는 `free`를 함께 씁니다. Ember Roads의 습포, Gravewatch의 데우는 강장제와 새벽 종은 다음과 같습니다.
+아이템은 전투에서 사용할 수 있습니다(Capability API 1.59). 예를 들어 습포, 강장제, 종 등입니다. `use`는 카탈로그 항목의 `mechanics`와 같은 키로 사용 효과를 정합니다([전투가 `mechanics`에서 읽는 것](ruleset-combat.md#what-a-fight-reads-from-mechanics) 참고). `kind`(`heal`, `attack`, `buff`, `debuff`, Capability API 1.181에서는 `utility`도 가능), `amount`, `damageType`, `plus`, `attackRoll`, `save`, `applies`, `temporary`, `range`, `area`, `targets`, `targetCount`, `friendlyFire`, 그리고 Capability API 1.174부터 `concentration`과 `zone`이며, 여기에 소모하는 `budget` 또는 `free`를 함께 씁니다. Ember Roads의 습포, Gravewatch의 데우는 강장제와 새벽 종은 다음과 같습니다.
 
 ```json
 "use": { "kind": "heal", "budget": "act", "range": 0, "targets": "ally", "amount": { "dice": "1d4", "flat": 1 }, "consumes": true }
@@ -425,13 +425,13 @@ Gravewatch의 저주받은 과부의 반지는 모든 공격에서 주사위 하
 "charges": { "max": 3 }
 ```
 
-- 사용은 전투 메뉴의 **Items**(아이템) 아래에 묶음 이름과 관계없이 아이템 이름("Poultice")으로 나옵니다. 슬롯을 차지하거나 귀속하는 아이템은 종처럼 착용한 동안(귀속하는 아이템이면 귀속한 동안도) 사용하고, 그 밖의 아이템은 소지한 동안 사용합니다.
-- 사용은 예산을 소모하거나 `free`이며, 비용은 아이템 자체뿐입니다. `cost`, `perCostStep`, `check`, `concentration`, `reaction`, `scales`, `gives`, `standard`, `rider`는 시트가 보유한 카탈로그 항목용이므로 사용에서는 거부합니다.
+- 사용은 전투 메뉴의 **Items**(아이템) 아래에 묶음 이름과 관계없이 아이템 이름("Poultice")으로 나옵니다. 슬롯을 차지하는 아이템은 (`drawOnUse`가 적용되지 않는 한) 착용한 동안 사용하고, 귀속하는 아이템은 종처럼 귀속한 동안만 사용하며, 그 밖의 아이템은 소지한 동안 사용합니다.
+- 사용은 예산을 소모하거나 `free`이며, 비용은 아이템 자체뿐입니다. `cost`, `perCostStep`, `targetsPerCostStep`, `check`, `scales`, `summons`, `conjures`, `standard`, `rider`는 시트가 보유한 카탈로그 항목용이므로 사용에서는 거부합니다. `reaction`은 응답할 순간을 지정해야 합니다(Capability API 1.322).
 - `attackRoll`이 있는 사용의 `toHit`은 무기의 `toHit`과 같은 방식으로 명중에 더하는 값입니다(전투 중 무기 참고). 능력치, 기술, 보너스, 풀 전투에서는 주사위별 목표입니다. 없으면 굴림에 아무것도 더하지 않습니다.
-- `saveDifficulty`: 사용이 요구하는 내성(자체 내성, 부여한 상태를 끝내는 내성, `difficulty`가 없는 절의 내성)을 굴릴 때의 목표 숫자로, 직접 쓰거나 아이템의 숫자 스탯에서 읽습니다. 시트의 항목은 카탈로그 출처에서 이 숫자를 읽지만 아이템에는 출처가 없으므로 직접 지정합니다.
+- `saveDifficulty`: 사용이 요구하는 내성(자체 내성, 부여한 상태를 끝내는 내성, `difficulty`가 없는 절의 내성)을 굴릴 때의 목표 숫자로, 직접 쓰거나 아이템의 숫자 스탯에서 읽습니다. 시트의 항목은 카탈로그 출처에서 이 숫자를 읽지만 아이템에는 출처가 없으므로 직접 지정하거나 `sheetDifficulty`로 소지자의 시트에서 읽습니다(Capability API 1.269).
 - `consumes: true`는 사용할 때마다 아이템 묶음에서 하나를 빼며 메뉴에 남은 수를 표시합니다. 마지막 하나를 쓰면 묶음이 사라집니다.
 - `restore`(Capability API 1.60)는 혈액 주머니가 피를 돌려주듯, 효과가 닿은 각 시트의 풀을 일부 돌려줍니다. `{ "pool": "resolve", "amount": { "flat": 1 } }`처럼 쓰며 `amount`와 같이 `dice`와 `flat`을 씁니다. 실시간 풀 하나를 지정하며 체력 풀은 지정할 수 없고(체력은 회복으로 돌아옴), `heal`이나 `buff`처럼 돕는 사용에만 둡니다. 생물에게는 풀이 없으므로 받지 않습니다. 로그에 기록되며("Ada gets back 1 Resolve and now has 3 of 4."), Engine이 조종하는 파티원은 가득 찬 풀에는 쓰지 않습니다. Gravewatch의 데우는 강장제는 회복과 함께 Resolve 1점을 돌려줍니다.
-- `use` 안의 `charges`는 아이템 자체의 `charges`를 지정한 만큼 소모합니다. 그 `max`는 담는 양으로 1부터 100까지이며 직접 쓰거나 아이템의 숫자 스탯에서 읽습니다(그 스탯을 1 미만으로 주는 아이템은 거부하고, 100을 넘으면 100을 담습니다). 충전 수는 아이템의 인벤토리 묶음에 저장하므로 한 전투에서 두 번 울린 종은 다음 전투에서 충전이 하나 남고, 아무도 울리지 않은 종은 가득 찬 상태입니다. 충전은 아이템 하나의 것이므로 충전을 담는 아이템의 `stack`은 1입니다. 사용은 소진되거나 충전을 쓰며 둘 다 하지는 않고, 아이템의 충전은 항상 그 사용이 소모합니다. Gravewatch의 새벽 종처럼 `charges`에는 키 두 개를 더 넣을 수 있습니다(Capability API 1.61).
+- `use` 안의 `charges`는 아이템 자체의 `charges`를 지정한 만큼 소모합니다. 그 `max`는 담는 양으로 1부터 100까지이며 직접 쓰거나 아이템의 숫자 스탯에서 읽습니다(그 스탯을 1 미만으로 주는 아이템은 거부하고, 100을 넘으면 100을 담습니다). 충전 수는 아이템의 인벤토리 묶음에 저장하므로 한 전투에서 두 번 울린 종은 다음 전투에서 충전이 하나 남고, 아무도 울리지 않은 종은 가득 찬 상태입니다. 충전은 아이템 하나의 것이므로 충전을 담는 아이템의 `stack`은 1입니다. 사용은 소진되거나 충전을 쓰며 둘 다 하지는 않고, 충전을 담는 아이템에는 충전을 소모할 방법이 있어야 합니다. 사용, 무기의 `modes`, `slay`, `spends`, 또는 착용한 동안 흡수하는 것(`absorbs`)입니다. Gravewatch의 새벽 종처럼 `charges`에는 키 두 개를 더 넣을 수 있습니다(Capability API 1.61).
 
   ```json
   "charges": { "max": 3, "recharge": { "rests": ["vigil"], "amount": "max" }, "breaksOn": { "die": 20, "atMost": 1 } }
@@ -459,7 +459,7 @@ Gravewatch의 저주받은 과부의 반지는 모든 공격에서 주사위 하
 - `targets`는 누구에게 사용하는지입니다. 없으면 회복이나 강화는 아군에게, 공격이나 약화는 적에게 갑니다.
 - `consumes: true`는 묶음에서 하나를 빼고, 없으면 아이템은 그대로 남습니다.
 - 명중 굴림, 내성, 범위, 임시 점수, 회복하는 풀은 카탈로그 항목의 `mechanics`와 마찬가지로 이 전투에서는 작동하지 않습니다. 메뉴의 아이템 설명에는 여전히 나옵니다.
-- 규칙 집합 전투와 마찬가지로 슬롯을 차지하는 아이템은 착용한 동안만, 귀속하는 아이템은 귀속한 동안만 사용합니다. 소진되는 아이템은 착용한 것에서 가져가며 가방의 여분에서 가져가지 않습니다.
+- 규칙 집합 전투와 마찬가지로 슬롯을 차지하는 아이템은 (`drawOnUse`가 적용되지 않는 한) 착용한 동안만, 귀속하는 아이템은 귀속한 동안만 사용합니다. 소진되는 아이템은 착용한 것에서 가져가며 가방의 여분에서 가져가지 않습니다.
 - `charges`를 쓰는 아이템은 사용이 남아 있는 동안 제공하며 Items 메뉴가 사용 횟수를 셉니다. 사용할 때마다 아이템 묶음에서, 플레이어 자신의 것부터 소모하며, 마지막 충전을 쓰면 `breaksOn`을 굴립니다. 부서지면 가방에서 사라지고 일지는 잃은 것으로 셉니다.
 - 먼저 판정을 요구하는 아이템(`gate`)은 파티원이 사용할 때 서버에서 그 파티원의 시트와 착용한 것으로 판정을 굴리며(자체 카드가 없는 동료는 빈 시트로 굴리고, 플레이어 자신의 유닛만 플레이어 카드를 대신 씀), Use 버튼과 같은 방식이고 `unless`가 충족되면 건너뜁니다. 실패하면 아이템(또는 충전)을 소모하고 아무 효과도 없으며 로그에 기록됩니다. "Ada rolls Ward to use Page of the vigil litany: 0 against 2, failed, and it is used up for nothing."
 - `use`가 없는 아이템은 이 전투에서 제공하지 않으며, `amount`가 없는 회복도 마찬가지입니다.
@@ -470,7 +470,7 @@ Engine이 각 아이템의 효과를 직접 계산하므로, 화면이 보내는
 
 ## 전리품
 
-이긴 전투는 모든 Game Mode 게임에서 한 번, 파티의 가방에 전리품을 떨어뜨립니다. 규칙 집합이 없으면 Game Mode 자체 표에서 나오며(어려운 게임일수록 더 많고 희귀함), 전리품 표를 선언하지 않고 `native`를 켜 둔 규칙 집합도 마찬가지입니다. 전리품 표를 선언한 규칙 집합은 대신 자체 아이템을 떨어뜨리고, `native: false`이며 표가 없는 규칙 집합은 아무것도 떨어뜨리지 않습니다.
+이긴 전투는 모든 Game Mode 게임에서 한 번, 파티의 가방에 전리품을 떨어뜨립니다(**Narrated**(서술) 전투는 떨어뜨리지 않음). 규칙 집합이 없으면 Game Mode 자체 표에서 나오며(어려운 게임일수록 더 많고 희귀함), 전리품 표를 선언하지 않고 `native`를 켜 둔 규칙 집합도 마찬가지입니다. 전리품 표를 선언한 규칙 집합은 대신 자체 아이템을 떨어뜨리고, `native: false`이며 표가 없는 규칙 집합은 아무것도 떨어뜨리지 않습니다.
 
 Gravewatch의 부장품처럼 `items` 블록의 `lootTables`(Capability API 1.63)가 표를 나열합니다.
 
@@ -582,7 +582,7 @@ Engine은 선언하지 않은 표를 지정한 줄, 카탈로그에 없는 아�
 
 ## 시작 장비
 
-`items.startingGear`(Capability API 1.78)는 캐릭터가 시작할 때 가방에 받을 수 있는 장비를 나열합니다. 클래스의 꾸러미, 배경의 꾸러미, 소명의 꾸러미 등입니다. 저절로 주어지지는 않습니다. 인벤토리에 **Starting gear**(시작 장비) 줄이 표시되며, 플레이어는 장비 하나, 각 선택의 선택지, 각 목록의 아이템을 고른 뒤 플레이어의 가방이나 파티원의 가방에 받습니다. 캐릭터 시트가 `fits`하는 장비가 먼저, 그다음 `fits`가 없는 장비(배경의 것처럼 아무 캐릭터용)가 나열됩니다. 캐릭터의 콘셉트는 플레이어와 Game Master가 합의할 일이므로 모든 장비가 제공됩니다.
+`items.startingGear`(Capability API 1.78)는 캐릭터가 시작할 때 가방에 받을 수 있는 장비를 나열합니다. 클래스의 꾸러미, 배경의 꾸러미, 소명의 꾸러미 등입니다. 저절로 주어지지는 않습니다. 인벤토리에 **Starting gear**(시작 장비) 줄이 표시되며, 플레이어는 장비 하나, 각 선택의 선택지, 각 목록의 아이템을 고른 뒤 플레이어의 가방이나 파티원의 가방에 받습니다. 캐릭터 시트가 `fits`하는 장비가 먼저, 그다음 `fits`가 없는 장비(배경의 것처럼 아무 캐릭터용)가 나열됩니다. 캐릭터의 콘셉트는 플레이어와 Game Master가 합의할 일이므로, 빌더의 시작 장비 단계가 `strict`가 아닌 한([단계 종류](ruleset-character-builder.md#step-kinds) 참고) 모든 장비가 제공됩니다.
 
 ```json
 "startingGear": [
@@ -614,8 +614,8 @@ Engine은 선언하지 않은 표를 지정한 줄, 카탈로그에 없는 아�
 - 줄은 규칙 집합의 아이템(`item`), 동전(`coins`, 단위 ID), 고정 목록에서 플레이어가 고르는 아이템 하나(`oneOf`, 아이템 2~48개), 또는 이름으로 지정한 일반 아이템(`name`. `freeform`이 일반 아이템을 허용할 때이며, 라벨 규칙을 따르므로 대괄호, `{{`, 줄바꿈 불가) 중 하나입니다. `count`는 1~999이며, `equip: true`는 슬롯이 비어 있으면 받을 때 아이템을 착용하므로 방어구가 처음부터 적용됩니다.
 - `choices`는 0~8개이며 각각 자체 줄을 가진 선택지 2~6개를 가집니다.
 - `group`: 캐릭터는 그룹마다 장비를 한 번 받습니다(예: 클래스 꾸러미 하나와 배경 꾸러미 하나). 같은 그룹을 다시 받는 것은 플레이어가 대화 상자에서 하는 선택이며, 이미 가방에 있는 것에 더해집니다. 그룹이 없는 장비는 자체 그룹이며, 같은 이름의 그룹과는 결코 같지 않습니다.
-- `fits`는 소지와 마찬가지로 실시간 상태 없이 시트를 읽습니다. 목록 순서만 정합니다.
-- 받기는 전부 아니면 전무입니다. 보유자에게 너무 무거운 장비는 통째로 거부하며, 대화 상자가 무게와 아직 소지할 수 있는 양을 알려 줍니다. 레이어가 게임에서 제외한 아이템은 빼고 이름을 알리며, 아이템이 모두 제외된 목록도 마찬가지입니다. 레이어가 제외한 동전은 같은 가치의 남은 가장 큰 동전으로 지급하며 대화 상자도 그렇게 보여 줍니다. 남는 것이 없는 장비는 거부하므로, 캐릭터가 아무것도 받지 않았는데 받은 것으로 표시되는 일은 없습니다. 서비스는 목록에서 제공하지 않습니다.
+- `fits`는 소지와 마찬가지로 실시간 상태 없이 시트를 읽습니다. 빌더의 시작 장비 단계가 `strict`가 아닌 한 목록 순서만 정합니다.
+- 받기는 전부 아니면 전무입니다. 보유자에게 너무 무거운 장비는 플레이어가 **Free edit**(자유 편집, `strict` 시작 장비 단계에서 제공)를 켜지 않는 한 통째로 거부하며, 대화 상자가 무게와 아직 소지할 수 있는 양을 알려 줍니다. 레이어가 게임에서 제외한 아이템은 빼고 이름을 알리며, 아이템이 모두 제외된 목록도 마찬가지입니다. 레이어가 제외한 동전은 같은 가치의 남은 가장 큰 동전으로 지급하며 대화 상자도 그렇게 보여 줍니다. 남는 것이 없는 장비는 거부하므로, 캐릭터가 아무것도 받지 않았는데 받은 것으로 표시되는 일은 없습니다. 서비스는 목록에서 제공하지 않습니다.
 - 가져오기는 모든 아이템(별도 파일의 카탈로그에 있는 아이템은 패키지를 설치하거나 패키지 파일을 가져올 때 검사), 동전, 일반 아이템, `fits` 참조를 검사하며, 서비스를 거부하고, 가방이 한 번에 받는 것보다 많은 묶음이 필요한 개수를 거부합니다.
 
 <a id="markets"></a>
@@ -768,7 +768,7 @@ Capability API 1.802는 캐릭터가 직접 하는 판정이나 누군가 비용
 
 - 회복은 체력을 돌려줍니다. 전투의 회복과 마찬가지로 체력 풀에는 그 양을 더하고 일반 체력 트랙에서는 그 양을 빼며, 부상 트랙에서는 표시 하나를 지웁니다. `temporary` 점수는 체력 풀에 쌓이고, `restore`는 해당 풀을 돌려주며, `applies`의 각 상태는 무언가 해제할 때까지 걸립니다.
 - 피해를 주거나 상대편을 겨누는 사용(`kind`가 `attack`이나 `debuff`, 또는 `targets`가 `enemy`)은 아무에게도 영향을 주지 않습니다. 전투 밖에는 공격할 대상이 보드에 없기 때문입니다. 아이템은 여전히 사용되며 Game Master는 서술하도록 그 효과를 안내받습니다.
-- 전투와 똑같이 묶음에서 하나를 빼거나 충전을 소모하며, 남은 것이 없거나, 슬롯을 차지하거나 귀속하는데 착용하지 않은 아이템은 거부하고 아무것도 바꾸지 않습니다. 시트와 가방은 함께 기록합니다.
+- 전투와 똑같이 묶음에서 하나를 빼거나 충전을 소모하며, 남은 것이 없는 아이템, 슬롯을 차지하는데 착용하지 않은 아이템(`drawOnUse`가 적용되는 아이템 제외), 귀속하는데 귀속되지 않은 아이템은 거부하고 아무것도 바꾸지 않습니다. 시트와 가방은 함께 기록합니다.
 - `gate`는 판정처럼 먼저 굴립니다. 규칙 집합 자체 주사위와 시트 숫자, 사용자의 부상 페널티, 상태와 착용·소지 아이템이 그 판정에 주는 효과를 씁니다. 실패하면 아무 효과 없이 아이템을 소진하며 그 줄에 알립니다("Ada uses Page of the vigil litany: Ward check 1 against 2, failed; it is used up for nothing. 1 left.").
 
 결과는 한 줄로 알립니다. "Juno uses Poultice: heals 4 (Grit 6/11). 1 left." Use 버튼은 "I use my Poultice." 뒤에 `[item_used]` 블록으로 이를 Game Master에게 보내며, 채팅은 이를 배지로 표시합니다. Game Master 자신의 태그도 이것으로 응답하며, 다른 태그처럼 턴이 시작된 시점을 기준으로 하므로 재생성한 답변이 아이템을 두 번 쓰지 않습니다. `use`가 없는 아이템이나 규칙 집합이 없는 게임에서는 버튼이 "I use my rope."라는 메시지만 보냅니다.

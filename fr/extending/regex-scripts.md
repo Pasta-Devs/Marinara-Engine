@@ -25,7 +25,7 @@ Tes scripts globaux se trouvent dans l'onglet **Regexes** (regex) du panneau **P
 <a id="creating-a-regex-script"></a>
 
 1. Ouvre **Presets → Regexes** depuis la barre du haut.
-2. Clique sur **Create regex** (créer une regex). L'éditeur complet s'ouvre.
+2. Clique sur **Add** (ajouter). L'éditeur complet s'ouvre.
 3. Saisis un nom en haut. Un nouveau script s'appelle "New Regex Script".
 4. Dans **Find Pattern (Regex)** (motif recherché), saisis `\*([^*]+)\*` (voir [Champs de l'éditeur](#editor-fields)).
 5. Dans **Replace With** (texte de remplacement), saisis `$1`.
@@ -58,11 +58,11 @@ Les dossiers regroupent les scripts sans changer leur ordre d'exécution. Clique
 
 ### Modifier plusieurs scripts à la fois
 
-1. Clique sur **Select regex scripts** (sélectionner les scripts regex).
+1. Ouvre **More actions** (plus d'actions, **…**) à côté du champ de recherche et choisis **Select regex scripts** (sélectionner les scripts regex).
 2. Coche les scripts à modifier.
-3. Clique sur **Enable selected** (activer la sélection), **Disable selected** (désactiver la sélection) ou **Move to folder**. Tu peux aussi exporter ou supprimer la sélection.
+3. Clique sur **Enable** (activer), **Disable** (désactiver) ou **Move** (déplacer). Tu peux aussi exporter ou supprimer la sélection.
 
-**Enable selected** change les interrupteurs individuels. Réactive un dossier en pause pour que ses scripts activés puissent de nouveau s'exécuter.
+**Enable** change les interrupteurs individuels. Réactive un dossier en pause pour que ses scripts activés puissent de nouveau s'exécuter.
 
 <a id="editor-fields"></a>
 
@@ -202,14 +202,14 @@ Marinara lit les scripts regex intégrés à une fiche de personnage SillyTavern
 - **Character only** (par défaut) : les scripts restent limités à ce personnage.
 - **Global** : Les scripts vont dans **Presets → Regexes** et peuvent s'exécuter dans plusieurs chats.
 
-Ce choix apparaît dans la fenêtre d'import d'un personnage seul et dans l'import groupé **Import from SillyTavern Folder** (importer depuis un dossier SillyTavern). Les scripts dont le motif est vide, ou dont le motif échoue au contrôle de sécurité, sont ignorés. Pour importer un simple fichier JSON de scripts, utilise **Import regexes from JSON** dans **Regexes**. Voir [Importer depuis SillyTavern](../data/importing-from-sillytavern.md).
+Ce choix apparaît dans la fenêtre d'import d'un personnage seul et dans l'import groupé **Import from SillyTavern Folder** (importer depuis un dossier SillyTavern). Les scripts dont le motif est vide, ou dont le motif échoue au contrôle de sécurité, sont ignorés. Pour importer un simple fichier JSON de scripts, clique sur **Import / Export** (importer / exporter) dans **Regexes**, puis sur **Import** (importer). Voir [Importer depuis SillyTavern](../data/importing-from-sillytavern.md).
 
-**Export regexes to JSON** enregistre tous les scripts globaux dans un seul fichier. Utilise **Export** pendant la sélection pour enregistrer les scripts choisis. Un export de regex en JSON conserve les réglages de chaque script. Utilise **Export Profile** avec **Marinara Native** pour conserver aussi le classement par dossier et les réglages de pause. Voir [Exporter un profil](../data/backup-and-restore.md#export-a-profile). Les scripts importés depuis un fichier JSON de regex apparaissent au premier niveau. Déplace-les dans un dossier après l'import.
+**Export regexes to JSON**, dans **More actions** (**…**), enregistre tous les scripts globaux dans un seul fichier. Pour n'en enregistrer que certains, clique sur **Import / Export**, puis sur **Export** (exporter), ou utilise **Export** pendant la sélection. Un export de regex en JSON conserve les réglages de chaque script. Utilise **Export Profile** avec **Marinara Native** pour conserver aussi le classement par dossier et les réglages de pause. Voir [Exporter un profil](../data/backup-and-restore.md#export-a-profile). Les scripts importés depuis un fichier JSON de regex apparaissent au premier niveau. Déplace-les dans un dossier après l'import.
 
 ### Remplacer un ensemble de scripts regex
 
-1. Dans **Presets → Regexes**, choisis **Select regex scripts** (sélectionner des scripts regex).
-2. Coche les entrées de l'ancien ensemble. **Select all regex scripts** (sélectionner tous les scripts regex) sélectionne toute la bibliothèque, y compris les scripts dans les dossiers repliés.
+1. Dans **Presets → Regexes**, ouvre **More actions** (**…**) et choisis **Select regex scripts** (sélectionner des scripts regex).
+2. Coche les entrées de l'ancien ensemble. **Select all** (tout sélectionner) sélectionne toute la bibliothèque, y compris les scripts dans les dossiers repliés.
 3. Clique sur **Delete** (supprimer) dans la barre d'actions. Marinara demande une confirmation. Pour garder une copie, clique sur **Export** (exporter) avant de supprimer.
 4. Importe l'ensemble à jour.
 5. Si tu utilises un dossier pour l'ensemble, déplace les nouveaux scripts dans ce dossier.
@@ -235,7 +235,7 @@ Si tu vois ce message, raccourcis et simplifie le motif. Évite ces formes :
 
 Une répétition simple comme `a+` ou `(a+)`, ou un seul joker large comme un unique `.*`, ne pose pas de problème.
 
-Même un motif sûr a une limite de durée par remplacement sur un long message. Si un script prend trop de temps sur un message, l'application saute ce script pour ce message uniquement. Le script reste activé et réessaie au message suivant. Teste d'abord un nouveau motif dans **Live Test** sur un court texte d'exemple.
+Quand un script modifie le texte que reçoit le modèle, même un motif sûr a une limite de durée sur un long message. Si un script prend trop de temps sur un message, l'application saute ce script pour ce message uniquement. Le script reste activé et réessaie au message suivant. Teste d'abord un nouveau motif dans **Live Test** sur un court texte d'exemple.
 
 <a id="older-scripts-and-messages"></a>
 

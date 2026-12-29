@@ -16,7 +16,7 @@ Esta página trata de começar, testar e compartilhar um conjunto de regras. Par
    - O [pacote 5e (SRD 5.1)](https://github.com/Pasta-Devs/Marinara-Agents/tree/staging/packages/ruleset-5e-2014) oficial, um exemplo completo. O `ruleset.json` e os `catalogs/` dele são o que o Agent Organizer instala.
 2. Troque `id` pelo seu. Um ID é feito de letras minúsculas, dígitos e hífens simples, como `ember-roads`.
 3. Abra a sua cópia em um editor de texto, como o Bloco de Notas ou o VS Code, e salve-a com a terminação `.json`. Mude primeiro `name`, depois os nomes dos atributos em `sheet` e, por fim, `rests` e o texto de `gm`. [Partes do arquivo](#parts-of-the-file) lista cada chave, e [Páginas de referência](#reference-pages) traz os links para as páginas que as explicam.
-4. Importe o arquivo (veja [Experimentar o seu conjunto de regras](#try-your-ruleset)). A importação verifica o arquivo inteiro e informa o que está errado, linha por linha, antes de salvar qualquer coisa.
+4. Importe o arquivo (veja [Experimentar o seu conjunto de regras](#try-your-ruleset)). A importação verifica o arquivo inteiro antes de salvar qualquer coisa e informa os três primeiros problemas com o lugar deles no arquivo.
 5. Crie uma partida nova (veja [Game Mode: primeiros passos](../game/getting-started.md)), escolha o seu conjunto de regras em **Rules** (regras) e jogue alguns testes.
 
 Se não funcionou, veja [Solução de problemas](#troubleshooting).
@@ -47,7 +47,7 @@ Uma mecânica que não se encaixa nessas formas, como reservas opostas ou reserv
 
 O mesmo vale para qualquer outra coisa que falte no Engine para o seu conjunto de regras funcionar, em testes, fichas, itens ou lutas: [abra uma issue](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) no repositório do Engine e diga do que as suas regras precisam, em vez de adaptar as regras para que se encaixem.
 
-O Game Mode resolve uma luta com o combate próprio do Marinara ou com as regras do seu conjunto de regras. Um bloco opcional `battle` permite que o combate do Marinara use os números das suas fichas de personagem: veja [Batalhas](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat). Um bloco opcional `combat` define como o próprio conjunto de regras resolve a luta: veja [Combate](ruleset-combat.md#combat-a-fight-your-own-rules-resolve). A **Combat Preference** (preferência de combate) da partida escolhe a apresentação **Turn-Based** ou, quando o conjunto de regras define distância, um campo de batalha **Tactical**. Um conjunto de regras pode limitar quais dessas opções as partidas dele usam com `combat.styles`, em que `classic` é o id de **Turn-Based** (veja [Posições: uma luta no tabuleiro](ruleset-combat.md#positions-a-fight-on-a-board)). Até onde um conjunto de regras deve aprofundar as lutas está em [Combate](ruleset-design-guide.md#combat), no Guia de criação.
+O Game Mode resolve uma luta com o combate próprio do Marinara ou com as regras do seu conjunto de regras. Um bloco opcional `battle` permite que o combate do Marinara use os números das suas fichas de personagem: veja [Batalhas](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat). Um bloco opcional `combat` define como o próprio conjunto de regras resolve a luta: veja [Combate](ruleset-combat.md#combat-a-fight-your-own-rules-resolve). A **Combat Preference** (preferência de combate) da partida escolhe a apresentação **Turn-Based**, um campo de batalha **Tactical** quando o conjunto de regras define distância, ou **Narrated** (narrado), em que o Game Master conta a luta na história e nenhuma regra a resolve. Um conjunto de regras pode limitar quais dessas opções as partidas dele usam com `combat.styles`, em que `classic` é o id de **Turn-Based** (veja [Posições: uma luta no tabuleiro](ruleset-combat.md#positions-a-fight-on-a-board)). Até onde um conjunto de regras deve aprofundar as lutas está em [Combate](ruleset-design-guide.md#combat), no Guia de design de conjuntos de regras.
 
 <a id="parts-of-the-file"></a>
 
@@ -118,9 +118,9 @@ O seu conjunto de regras aparece na seção **Rules** do painel e na opção **R
 
 ### Alterar um conjunto de regras já importado
 
-Uma versão importada nunca é reescrita. Se você importar um arquivo alterado com a mesma `version`, a importação é recusada e pede que você aumente o número. Uma partida fica vinculada à versão exata em que foi criada, então uma campanha em andamento nunca muda os cálculos.
+Uma versão importada nunca é reescrita. Se você importar um arquivo alterado com a mesma `version`, a importação é recusada e pede que você aumente o número. Uma partida continua na versão em que foi criada até o jogador escolher **Update this game** (atualizar este jogo) no Journal dela, então uma importação nunca muda os cálculos de uma campanha em andamento.
 
-Enquanto você faz o rascunho, o ciclo é: editar, aumentar `version`, importar, iniciar uma partida nova. As versões antigas continuam instaladas ao lado da nova até você remover o conjunto de regras da seção **Rules**. Remover um conjunto de regras que uma partida ainda usa faz essa partida dizer que o conjunto de regras dela está ausente até você importá-lo de novo.
+Enquanto você faz o rascunho, o ciclo é: editar, aumentar `version`, importar e depois iniciar uma partida nova ou atualizar aquela em que você testa. As versões antigas continuam instaladas ao lado da nova até você remover o conjunto de regras da seção **Rules**. Remover um conjunto de regras que uma partida ainda usa faz essa partida dizer que o conjunto de regras dela está ausente até você importá-lo de novo.
 
 Se você mudar a estrutura da ficha (adicionar, remover ou renomear coisas), aumente também `sheet.version`. As fichas existentes são lidas com tolerância: os valores que a nova ficha não conhece são mantidos, e os que faltam recebem os seus padrões.
 
@@ -207,5 +207,5 @@ Publique apenas textos de regras que você tem o direito de compartilhar. Muitos
 - **A importação diz que um nome não existe.** Algo no arquivo aponta para um ID que não foi declarado, como uma perícia que nomeia um atributo que você removeu. A mensagem informa o caminho até a linha.
 - **A importação diz que uma versão já está instalada com conteúdo diferente.** Aumente `version` e importe de novo.
 - **O meu conjunto de regras não aparece no assistente de configuração.** Confira se **Allow custom Agent imports** está ativado. Enquanto estiver desativado, os conjuntos de regras importados ficam fora das partidas novas, e as partidas que já usam um continuam funcionando.
-- **Uma partida diz que o conjunto de regras dela está ausente.** A versão exata em que a partida foi criada não está instalada. Importe essa versão do arquivo de novo.
+- **Uma partida diz que o conjunto de regras dela está ausente.** A versão exata que a partida usa não está instalada. Importe essa versão do arquivo de novo.
 - **As minhas regras precisam de algo que o Engine não consegue fazer.** Se nenhuma chave ou valor nas páginas de referência cobre uma regra de que o seu sistema precisa, [abra uma issue](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) no repositório do Engine. Diga o que a regra faz e dê um exemplo resolvido de uma partida.

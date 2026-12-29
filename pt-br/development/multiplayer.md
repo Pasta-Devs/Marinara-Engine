@@ -1,6 +1,6 @@
 # Multijogador opcional
 
-Acompanhe a implementação inicial das salas em [#6790](https://github.com/Pasta-Devs/Marinara-Engine/issues/6790) e o jogo em equipe em [#10984](https://github.com/Pasta-Devs/Marinara-Engine/issues/10984). Este documento registra os limites da implementação e as provas exigidas. Não afirma que o multijogador esteja disponível nem que uma plataforma tenha passado nos testes.
+A implementação inicial das salas está em [#6790](https://github.com/Pasta-Devs/Marinara-Engine/issues/6790) e o jogo em equipe em [#10984](https://github.com/Pasta-Devs/Marinara-Engine/issues/10984). Este documento registra os limites da implementação e as provas exigidas. Não afirma que uma plataforma tenha passado nos testes.
 
 <a id="smallest-architecture"></a>
 
@@ -37,17 +37,15 @@ Um participante autenticado continua não confiável. O texto do prompt é prese
 
 Enquanto qualquer autorização estiver desligada, não há buscas de sessões, verificações de disponibilidade de certificados, consultas de anfitrião/convidado ou tarefas autônomas de sala. O servidor lê os indicadores e o cliente guarda uma leitura de disponibilidade; ações explícitas de Settings podem atualizá-la. Solicitações diretas à API desativada continuam sendo recusadas com segurança. A limpeza de sessões salvas espera a ativação, sem retomar a rede.
 
-<a id="proof-before-enabling-the-feature"></a>
+<a id="proof-requirements"></a>
 
-## Provas antes de ativar
+## Provas exigidas
 
 - Provar que texto malicioso de participantes não executa, busca recursos, navega, baixa arquivos, alcança APIs locais nem chama uma ponte nativa no contexto de convidado compatível.
 - Provar que autorizações desativadas, admissão não autenticada, propriedade, projeção de estado privado, tráfego limitado e revogação recusam acessos indevidos.
 - Reutilizar geração, comandos e autonomia em um único coordenador anfitrião. Publicar a matriz por comando com restrições explícitas.
 - Provar que dois jogadores de Game produzem uma rodada apenas depois de ambos enviarem ou passarem explicitamente; tentativas, desconexões, cancelamento e reinício não podem aplicar estado duas vezes.
 - Testar configuração, gaveta, barra lateral e campo de mensagem existentes em desktop e celular, com Leave/Stop e recuperação claros. Registrar lacunas em aparelhos físicos.
-
-Etapas incompletas permanecem desativadas. Os três modos e seus limites de segurança são necessários antes de considerar #6790 concluída.
 
 <a id="command-and-feature-compatibility"></a>
 
@@ -119,5 +117,3 @@ Provas automatizadas usam armazenamento descartável, uma autoridade certificado
 Antes de mesclar, execute novamente `pnpm check`, regressões Node relevantes, `pnpm regression:prompt`, `pnpm smoke:ui` e a matriz focada de navegadores no candidato final. Registre resultados reais e revisão no PR, conclua CodeRabbit e uma revisão focada de segurança e verifique aparelhos físicos compatíveis. Emulação de navegador não prova funcionamento na tela inicial de iPhone/iPad físico nem em Android real. O wrapper nativo Android permanece desativado como convidado. Resultados físicos estão pendentes até serem registrados; não deduza suporte de um perfil de viewport.
 
 O convidado é compilado como IIFE clássica porque módulos ES com origem opaca exigiriam relaxar CORS. O início de produção e desenvolvimento compila os recursos locais fixos do convidado; depois de editar seu código com o servidor de desenvolvimento em execução, rode `node packages/client/scripts/build-multiplayer-guest.mjs` e recarregue a visualização. A verificação de integridade do inicializador inclui os dois recursos isolados.
-
-Acompanhamento das traduções: [#6854](https://github.com/Pasta-Devs/Marinara-Engine/issues/6854).

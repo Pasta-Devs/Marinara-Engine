@@ -2,6 +2,8 @@
 
 As Personal Extensions vêm desativadas por padrão. São código aprovado por hash, com dois ambientes de execução isolados. Por padrão, só existe uma classe de extensão disponível: os rascunhos criados pela Professor Mari. Qualquer outra origem conta como External Extension e exige duas autorizações independentes do operador.
 
+Esta página reúne as invariantes, as rotas e a validação para quem mantém o projeto. O fluxo do usuário está em [Extensões pessoais](../extending/personal-extensions.md), e a API para autores, o manifesto e os limites estão em [Como escrever Personal Extensions](../extending/writing-personal-extensions.md).
+
 ## Invariantes de segurança
 
 Estas propriedades precisam continuar valendo:
@@ -27,11 +29,11 @@ As autorizações são aplicadas nas rotas e nos serviços de execução. Escond
 
 ## Armazenamento e política
 
-A tabela de arquivos `installed_extensions` guarda os metadados, o código executável, o `contentHash`, o `approvedHash`, a origem e até dez revisões anteriores do código executável. As configurações privadas de cada extensão usam chaves de `app_settings` com o prefixo `extension-storage:`. A permissão da seção **Danger Zone** usa `external-extensions-enabled`.
+A tabela de arquivos `installed_extensions` guarda os metadados, o código executável, o `contentHash`, o `approvedHash`, a origem e as revisões anteriores do código executável até o limite de revisões configurado (0–10, padrão 10, `PERSONAL_EXTENSION_MAX_REVISIONS`). As configurações privadas de cada extensão usam chaves de `app_settings` com o prefixo `extension-storage:`. A permissão da seção **Danger Zone** usa `external-extensions-enabled`.
 
 Na inicialização, Marinara executa `preparePersonalExtensionTrust`. Uma linha antiga sem hash é mantida, mas fica desativada e sem aprovação. Uma linha cujo hash armazenado não corresponde mais aos campos executáveis também é desativada e recebe uma nova impressão digital.
 
-O arquivo `personal-extension-policy.service.ts` combina a autorização ativa do arquivo `.env` com a permissão salva pelo usuário. O arquivo `personal-extension-storage.service.ts` consegue desativar todos os registros que não sejam da Professor Mari. O monitor do arquivo `.env` reaplica a política em cerca de dois segundos e pede que o servidor pare o código quando a autorização é fechada.
+O arquivo `personal-extension-policy.service.ts` combina a autorização ativa do arquivo `.env` com a permissão salva pelo usuário. O arquivo `personal-extension-storage.service.ts` consegue desativar todos os registros que não sejam da Professor Mari. O monitor do arquivo `.env` reaplica a política assim que o arquivo muda (em até 30 segundos quando precisa consultá-lo periodicamente) e pede que o servidor pare o código quando a autorização é fechada.
 
 ## API
 
@@ -39,11 +41,14 @@ A superfície de gerenciamento fica em `/api/personal-extensions`:
 
 - `GET /policy` retorna o estado das duas autorizações e a disponibilidade da sandbox no servidor.
 - `PATCH /policy/external` altera a permissão da seção **Danger Zone** e recusa o valor `true` enquanto a autorização do arquivo `.env` estiver fechada.
+- `GET /revision-history` e `PATCH /revision-history` leem e alteram o limite de revisões. Reduzir o limite apaga as revisões mais antigas e retorna `409 confirmation_required` até que a solicitação confirme a remoção.
 - `GET /` lista os rascunhos da Professor Mari e, apenas com as duas autorizações abertas, também os rascunhos externos.
 - `POST /` importa uma External Extension e é rejeitado se as duas autorizações não estiverem abertas.
 - `PATCH /:id` edita ou desativa um rascunho.
 - `POST /:id/approve` aprova o hash exato e atual, aplica a autorização externa e recusa a aprovação de código de servidor sem uma sandbox de sistema operacional compatível.
 - `POST /:id/rollback` restaura uma revisão anterior desativada.
+- `GET`, `PATCH` e `DELETE /:id/storage` intermediam o acesso ao armazenamento privado da extensão.
+- `POST /:id/context` retorna, para o chat ativo informado, os campos de personagem e de persona limitados pelas permissões.
 - `DELETE /:id` exclui a extensão e as configurações privadas dela.
 
 Os metadados do ambiente de navegador aprovado são lidos em `GET /runtime/client`. O código em sandbox é servido por `GET /:id/sandbox.html?hash=...`. O código e o CSS de página completa são servidos por `GET /:id/page-runtime.js?hash=...` e `GET /:id/page-style.css?hash=...`. Todas as rotas exigem que o hash exato continue ativado, aprovado e permitido pela política; as rotas de página exigem ainda uma origem externa e a permissão `full_page_access`.
@@ -63,9 +68,11 @@ O worker recebe apenas:
 - identificadores somente leitura do chat ativo e dos personagens, através de `marinara.context`;
 - campos delimitados dos cards de personagem ativos e da persona selecionada, apenas através de capacidades aprovadas separadamente;
 - uma janela de iframe restrita, através de `marinara.ui.showWindow(...)`;
-- espaços confiáveis de contribuição ao host, através de `marinara.ui.registerContribution(...)`.
+- espaços confiáveis de contribuição ao host, através de `marinara.ui.registerContribution(...)`;
+- formatos de dados de jogo para `/roll`, através de `marinara.dice.registerFormat(...)`;
+- estimativas de tokens de texto, através de `marinara.estimateTextTokens(...)`.
 
-A versão 5 da API de Browser Extension acrescenta `marinara.context.get()` e `marinara.context.subscribe(listener)`. O snapshot é imutável e tem este formato:
+A API de Browser Extension inclui `marinara.context.get()` e `marinara.context.subscribe(listener)`. O snapshot é imutável e tem este formato:
 
 ```ts
 {
@@ -82,7 +89,7 @@ O cliente monta o snapshot a partir da store `useChatStore` e o envia quando mud
 
 O campo `characterId` é uma conveniência para chats individuais e continua `null` em chats em grupo; o campo `characterIds` traz todos os participantes ativos. O campo `personaId` só fica disponível com a permissão `read_active_persona`. Sem chat ativo, os campos `chatId`, `characterId`, `personaId` e `persona` ficam `null`, enquanto `characterIds` e `characters` ficam vazios. As extensões podem usar os identificadores com segurança como chaves no próprio armazenamento privado.
 
-A permissão `read_active_characters` deixa o campo `characters` conter apenas os valores `id`, `name`, `description`, `personality`, `scenario`, `firstMessage`, `exampleDialogue`, `creator`, `characterVersion`, `tags`, `backstory`, `appearance`, `aboutMe` e `conversationDisplayName` dos cards ativos. A permissão `read_active_persona` deixa o campo `persona` conter apenas `id`, `name`, `description`, `personality`, `scenario`, `backstory`, `appearance`, `tags`, `aboutMe` e `conversationDisplayName`. O servidor monta os dois conjuntos a partir do chat ativo, aplica limites por campo e no total, e nunca aceita um ID de registro enviado pelo cliente como prova de escopo.
+As permissões `read_active_characters` e `read_active_persona` acrescentam os campos permitidos, listados na seção [Usar o contexto do chat ativo](../extending/writing-personal-extensions.md#use-active-chat-context) do guia para autores; mantenha essa lista e a lista de permissões de `personal-extension-context.ts` sincronizadas. O servidor monta os dois conjuntos a partir do chat ativo, aplica limites por campo e no total, e nunca aceita um ID de registro enviado pelo cliente como prova de escopo.
 
 As capacidades são declaradas na carga da extensão, salvas em toda revisão, exibidas na seção **Settings** (Configurações) e na caixa de diálogo de aprovação, e incluídas no hash executável. O host envia primeiro o snapshot só com IDs e depois o enriquece através do intermediário aprovado para aquela extensão. O Worker, por conta própria, descarta registros não declarados, recusa registros de personagem cujos IDs não estejam em `characterIds`, aplica os limites de novo e congela o resultado.
 
@@ -93,18 +100,9 @@ A chamada `marinara.ui.showWindow({ title, elements, onEvent, onClose })` devolv
 - `button`: uma ação compacta na barra superior por padrão, ou uma ação renderizada pelo host na superfície `chats`, `bots`, `characters`, `personas`, `lorebooks`, `presets`, `connections`, `agents` ou `settings`;
 - `menu-item`: uma ação no menu **Extensions**;
 - `panel`: um item que abre o painel lateral confiável **Extensions** do Marinara.
-- `command`: um item no Command Center (central de comandos) que aciona um `button`, um `menu-item` ou um `panel` já existente da mesma revisão da extensão.
+- `command`: um item na barra de busca (<kbd>Ctrl</kbd>+<kbd>K</kbd>) que aciona um `button`, um `menu-item` ou um `panel` já existente da mesma revisão da extensão.
 
-Os comandos contêm `targetContributionId` e não têm callback `onActivate` nem `onEvent`. O host resolve o destino pelo ID da extensão, pelo hash do conteúdo e pelo ID da contribuição. Um destino ausente ou de outra revisão falha de forma fechada. Por exemplo:
-
-```js
-marinara.ui.registerContribution({
-  id: "open-weather",
-  kind: "command",
-  label: "Open weather controls",
-  targetContributionId: "weather-panel",
-});
-```
+Os comandos contêm `targetContributionId` e não têm callback `onActivate` nem `onEvent`. O host resolve o destino pelo ID da extensão, pelo hash do conteúdo e pelo ID da contribuição. Um destino ausente ou de outra revisão falha de forma fechada. Os exemplos para autores estão em [Como escrever Personal Extensions](../extending/writing-personal-extensions.md#add-a-marinara-rendered-panel).
 
 Botões do painel lateral aceitam `position: "header"`, `"before-content"` ou `"after-content"`. Botões da barra superior omitem `position`. Os ícones são nomes kebab-case limitados do catálogo Lucide do Marinara; nomes sem suporte usam o ícone de quebra-cabeça.
 
@@ -120,7 +118,7 @@ O protocolo de contribuições continua sendo o caminho preferido para ferrament
 
 Pacotes antigos que inserem botões usando seletores do host, percorrem as estruturas internas do React, escrevem sobreposições arbitrárias ou chamam rotas `/api` de mesma origem não funcionam sem alterações no ambiente seguro. Prefira fazer a portabilidade deles para descritores de contribuição e capacidades intermediárias restritas.
 
-Quando a compatibilidade realmente exigir a página do host, uma External Extension pode solicitar a permissão `full_page_access`. O arquivo `PersonalExtensionInjector.tsx` carrega aquela revisão aprovada exata através de um elemento de script de mesma origem e de uma folha de estilo opcional. O código roda dentro de uma função assíncrona, com um pequeno objeto `marinara` de compatibilidade para identidade, log, armazenamento privado, temporizadores gerenciados e registro de limpeza. Os globais da página continuam disponíveis, porque é exatamente essa a autoridade solicitada.
+Quando a compatibilidade realmente exigir a página do host, uma External Extension pode solicitar a permissão `full_page_access`. O arquivo `PersonalExtensionInjector.tsx` carrega aquela revisão aprovada exata através de um elemento de script de mesma origem e de uma folha de estilo opcional. O código roda dentro de uma função assíncrona, com um pequeno objeto `marinara` de compatibilidade para identidade, log, armazenamento privado, estimativas de tokens, solicitações de rede atribuídas, temporizadores gerenciados e registro de limpeza. Os globais da página continuam disponíveis, porque é exatamente essa a autoridade solicitada.
 
 O carregador de página confere o `id`, o nome e o hash de conteúdo contra os metadados de execução antes de invocar o código. O servidor verifica separadamente o hash exato, o estado de ativação, a origem externa, a permissão e a política das duas autorizações a cada requisição de script ou de folha de estilo. Fechar uma autorização desativa o registro; a verificação periódica remove então os nós inseridos e faz uma limpeza de melhor esforço. Isso não desfaz os efeitos colaterais arbitrários que o código de página com confiança total já criou, então o fluxo mostrado ao usuário avisa que pode ser necessário recarregar a página.
 
@@ -133,7 +131,7 @@ O código de servidor roda em um processo Node separado, nunca por importação 
 - Seatbelt no macOS; ou
 - Bubblewrap no Linux, com namespaces separados de PID, rede, IPC e montagem.
 
-A sandbox recebe um ambiente mínimo, um heap pequeno do V8, nenhum arquivo do aplicativo, nenhum segredo do servidor e arquivos de protocolo delimitados por linha, com tamanho limitado, dentro da pasta temporária privada dela. Ela recebe apenas log, armazenamento privado da extensão, temporizadores gerenciados e registro de limpeza. Cotas de mensagens e um arquivo de heartbeat separado contêm o excesso de tráfego no protocolo e os laços infinitos.
+A sandbox recebe um ambiente mínimo, um heap pequeno do V8, nenhum arquivo do aplicativo, nenhum segredo do servidor e arquivos de protocolo delimitados por linha, com tamanho limitado, dentro da pasta temporária privada dela. Ela recebe apenas log, armazenamento privado da extensão, estimativas de tokens de texto, temporizadores gerenciados e registro de limpeza. Cotas de mensagens e um arquivo de heartbeat separado contêm o excesso de tráfego no protocolo e os laços infinitos.
 
 As permissões do Node e o `node:vm` são camadas extras de defesa, não a barreira de segurança. A sandbox separada do sistema operacional é obrigatória. Windows, Android, Linux sem o `bwrap` e qualquer outra plataforma sem suporte recusam a ativação de extensões de servidor.
 

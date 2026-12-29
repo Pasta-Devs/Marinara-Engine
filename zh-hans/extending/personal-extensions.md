@@ -19,9 +19,9 @@
 1. 打开 **Settings → Addons**。在 **External Extensions**(外部扩展) 下，导入 `.zip`、`.json`、`.css` 或 `.js` 文件时选择 **Import Extension File**(导入扩展文件)，导入文件夹时选择 **Import Extension Folder**(导入扩展文件夹)。
 2. 打开新的草稿。它处于禁用状态，并显示自己的代码和一个哈希值。哈希值是这段确切代码的简短指纹（Marinara 使用 SHA-256）。
 3. 阅读代码和 **Requested access**(申请的权限) 列表。
-4. 只有在你认可这个确切版本时，才选择 **Review and Run**(审查并运行)。之后扩展会显示为已启用。
+4. 只有在你认可这个确切版本时，才选择 **Enable**(启用)，再选择 **Run Exact Code**(运行此准确代码)。之后扩展会显示为已启用。
 
-如果没有成功：如果导入按钮不见了，说明那两个步骤中有一步还没完成。修改 `.env` 之后，记得重启 Marinara。
+如果没有成功：如果导入按钮不见了，说明那两个步骤中有一步还没完成。
 
 ## 审查 Professor Mari 写的扩展
 
@@ -29,7 +29,7 @@
 
 1. 打开 **Settings → Addons → Personal Extensions**(设置 → 插件 → 个人扩展)。没有草稿时，这里显示：“Ask Professor Mari to create an extension.”
 2. 打开草稿并阅读代码。核对哈希值和 **Requested access** 列表。
-3. 只有在你认可这个确切版本时，才选择 **Review and Run**。
+3. 只有在你认可这个确切版本时，才选择 **Enable**，再选择 **Run Exact Code**。
 
 每份草稿一开始都是禁用状态。任何代码修改、权限变更或恢复的修订版本，都会让扩展禁用，需要重新批准。
 
@@ -77,7 +77,7 @@ Windows 和 Android 上没有受支持的进程沙箱，所以服务器扩展不
 
 第三方导入默认是锁定并隐藏的，因为它们会运行别人写的代码。解锁它需要两步。第一步是服务器管理者的许可，第二步是你表示接受：
 
-1. 在运行 Marinara 的电脑上，在 `.env` 文件里设置 `ENABLE_EXTERNAL_EXTENSIONS=true`，然后重启 Marinara。参见[服务器配置参考](../CONFIGURATION.md)。
+1. 在运行 Marinara 的电脑上，在 `.env` 文件里设置 `ENABLE_EXTERNAL_EXTENSIONS=true`，稍等片刻即可，无需重启 Marinara。参见[服务器配置参考](../CONFIGURATION.md)。
 2. 打开 **Settings → Advanced → Danger Zone**(设置 → 高级 → 危险区域)，滚动到数据删除控件下方，阅读警告，然后开启 **Allow third-party extension imports**(允许导入第三方扩展)。
 
 > **注意：** 如果 Marinara 是在手机或平板上的 [Android 应用](../installation/android-app.md)或 [iPhone 和 iPad 应用](../installation/iphone-app.md)里运行的，这些步骤不起作用，开关会一直保持关闭。要使用别人写的扩展，请把应用连接到电脑上的 Marinara：打开 **Settings → Advanced → Engine in This App**(设置 → 高级 → 此应用中的 Engine)，然后点击 **Connect to another device**(连接到其他设备)。Professor Mari 在手机上为你写的 Browser Extension 可以运行。

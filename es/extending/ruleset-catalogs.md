@@ -28,8 +28,8 @@ La cabecera va en `catalogs`, en el nivel superior del archivo, junto a `gm`.
 ```
 
 - `id` y `label`: el ID sigue las reglas de IDs de ficha; la etiqueta da nombre al selector.
-- `holds`: `"rows"` (predeterminado), `"creatures"` o `"items"`. Un catálogo de criaturas es un bestiario que usan los combates, y un catálogo de objetos enumera cosas que lleva el grupo. Ninguno de los dos escribe en fichas, declara `feeds` ni aparece nunca en el selector. Consulta [Criaturas](ruleset-combat.md#creatures-a-bestiary-a-fight-reads) y [Objetos](ruleset-items.md) más abajo.
-- `feeds`: de una a ocho listas de ficha donde pueden escribir las entradas. Obligatorio para filas y rechazado para criaturas u objetos. Una entrada no puede escribir en otra lista ni colocar un valor que sus columnas no admitan.
+- `holds`: `"rows"` (predeterminado), `"creatures"` o `"items"`. Un catálogo de criaturas es un bestiario que usan los combates, y un catálogo de objetos enumera cosas que lleva el grupo. Ninguno de los dos escribe en fichas, declara `feeds` ni aparece nunca en el selector. Consulta [Criaturas](ruleset-combat.md#creatures-a-bestiary-a-fight-reads) y [Objetos](ruleset-items.md).
+- `feeds`: de una a ocho listas de ficha donde pueden escribir las entradas. Obligatorio para filas, salvo que las entradas solo lleven `grants` (consulta [Lo que da una selección](ruleset-character-builder.md#what-a-pick-gives)), y rechazado para criaturas u objetos. Una entrada no puede escribir en otra lista ni colocar un valor que sus columnas no admitan.
 - `filters`: opcional, hasta ocho. Define cómo acotar el selector: `number`, un valor `text` o `tags` (varias palabras). `startFrom` nombra un campo de la ficha cuyo valor usa el selector para filtrar al abrirse: un personaje con Calling Tinker ve primero las entradas Tinker.
 - `units`: opcional. Define qué significa en el sistema un alcance o tamaño de área del bloque `mechanics`.
 - `entries`: las propias entradas, hasta 2.000 (consulta [Una entrada](#an-entry)).
@@ -59,7 +59,7 @@ La cabecera va en `catalogs`, en el nivel superior del archivo, junto a `gm`.
 - `label` y `summary`: lo que muestra el selector. El resumen es opcional, de una línea y hasta 300 caracteres.
 - `filters`: valores de los filtros de la cabecera. Un filtro `number` recibe un número; `text`, una cadena; `tags`, una lista de cadenas.
 - `rows`: las filas que se añaden a la ficha al elegir la entrada, entre una y seis. `list` pertenece a `feeds`; las claves de `values` son los IDs de columnas de esa lista.
-- `creature`: un adversario en vez de filas, para catálogos cuyo `holds` indica criaturas. Cada entrada tiene exactamente uno entre `rows` y `creature`; una criatura no lleva `mechanics`, pues define lo que hace en sus acciones.
+- `creature`: un adversario en vez de filas, para catálogos cuyo `holds` indica criaturas, o `item`: algo que llevar encima, para catálogos cuyo `holds` indica objetos. Cada entrada tiene exactamente uno entre `rows`, `creature` e `item`, o solo `grants`. Ni una criatura ni un objeto llevan `mechanics`: lo que hacen lo definen las acciones de la criatura y el bloque `item`.
 
 Cada valor se valida contra las columnas de destino. Los nombres mal escritos o números fuera de rango se notifican con su entrada de origen. Las entradas incluidas en el archivo de reglas se validan al cargarlo, que para un archivo importado es durante la importación. Un catálogo separado de paquete se valida junto con el archivo de reglas que lo acompaña cuando se instala el paquete o se importa su archivo de paquete, y de nuevo la primera vez que lo solicita el selector; si contiene un error, muestra allí sus motivos en vez de entradas.
 
@@ -83,7 +83,7 @@ Un rasgo de usos limitados ocupa dos filas: el rasgo y su contador. El jugador s
 
 ## Valores que mantiene actualizados el conjunto
 
-El jugador controla los números de una fila desde que la elige. Hay una excepción útil: máximos que dependen del personaje, como usos iguales a un atributo o un recurso de clase que crece por nivel. Una fila puede nombrar hasta cuatro columnas numéricas propias en un mapa `scaled`; el editor mantiene esas celdas actualizadas.
+El jugador controla los números de una fila desde que la elige. Hay una excepción útil: máximos que dependen del personaje, como usos iguales a un atributo o un recurso de clase que crece por nivel. Una fila puede nombrar hasta cuatro columnas propias en un mapa `scaled`; el editor mantiene esas celdas actualizadas.
 
 ```json
 {
@@ -93,10 +93,10 @@ El jugador controla los números de una fila desde que la elige. Hay una excepci
 }
 ```
 
-- La clave es una columna `number` de la lista.
-- `from` es una referencia de valor ordinaria, con el mismo vocabulario cerrado del resto del formato. Para algo más complejo, declara un valor `derived` y apúntalo desde `from` (`"from": { "derived": "lay_on_hands_max" }`). Aquí no se añade aritmética nueva.
+- La clave es una columna `number` de la lista, o una columna `text` o `enum` con `texts` en lugar de `table` (Capability API 1.411, consulta [Mecánicas de las entradas de conjuntos de reglas](ruleset-mechanics.md)).
+- `from` es una referencia de valor ordinaria, con el mismo vocabulario cerrado del resto del formato. Para algo más complejo, declara un valor `derived` y apúntalo desde `from` (`"from": { "derived": "lay_on_hands_max" }`). Aquí no se añade aritmética nueva, y no puede leer un valor que suma una lista.
 - `table` es opcional. Consulta el valor de la referencia en una tabla por peldaños, como cuando un nivel determina un número: `"scaled": { "max": { "from": { "field": "level" }, "table": [[1, 2], [3, 3], [6, 4]] } }`.
-- `values` debe seguir incluyendo un número ordinario para la columna; omitirlo se rechaza. La fila usa ese número antes de conocer la ficha y lo conserva en una ficha que no tenga esa referencia.
+- `values` debe seguir incluyendo un valor ordinario para la columna; omitirlo se rechaza. La fila usa ese valor antes de conocer la ficha y lo conserva en una ficha que no tenga esa referencia.
 - Una fila con `scaled` debe ser la única de la entrada para esa lista; así, una fila marcada siempre coincide con una sola especificación. O bien (Capability API 1.92) cada fila que la entrada escribe en esa lista debe llevar su propio nombre en la columna de nombre de la lista (la `nameColumn` de sus reservas o, si no, su primera columna de texto). Entonces la fila de la ficha se empareja con su especificación por ese nombre, de modo que un rasgo puede dar dos usos que crecen cada uno por su cuenta; una fila que el jugador renombra se deja como está.
 
 El valor se calcula al editar la ficha, nunca al leerla: el número guardado en una fila siempre es el que se muestra. El valor se ajusta a su columna: se limita entre `min` y `max` y se redondea hacia abajo si admite enteros. En el ejemplo, Heart 3 da tres usos y Heart 0 o menor, ninguno. La fila permanece con 0 usos; un contador con máximo 0 no es una reserva, por lo que no hay nada que gastar.
@@ -137,7 +137,7 @@ Un conjunto puede permitir cambios en la creación permanente del personaje con 
 }
 ```
 
-Incluye solo IDs de campos que tu ficha declare como número o texto (`text` o `longtext`), como máximo 24. Los booleanos permiten, respectivamente, todos los atributos, habilidades o salvaciones; omitidos o falsos significan que no hay permiso. Al importar se rechazan un conjunto de permisos vacío, un campo desconocido, un tipo de campo no admitido o una clave desconocida. `text` es una guía opcional de como máximo 400 caracteres aptos para prompts. Sin `advancement`, los comandos existentes se comportan como antes y se rechaza toda solicitud `advance`.
+Incluye solo IDs de campos que tu ficha declare como número o texto (`text` o `longtext`), como máximo 24, o 64 con Capability API 1.219. Los booleanos permiten, respectivamente, todos los atributos, habilidades o salvaciones; omitidos o falsos significan que no hay permiso. Al importar se rechazan un conjunto de permisos vacío, un campo desconocido, un tipo de campo no admitido o una clave desconocida. `text` es una guía opcional de como máximo 400 caracteres aptos para prompts. Sin `advancement`, se rechaza toda solicitud `advance`.
 
 ```
 [sheet: op="advance" field="xp" by="250" who="party"]
@@ -158,7 +158,7 @@ El motor guarda la creación en la tarjeta de la partida mediante el mismo almac
 
 ## El comando `use`: permitir al Game Master pagar el coste que escribiste
 
-Mientras narra, el GM actualiza fichas con comandos `[sheet: ...]`: `spend`, `restore` (`heal` significa lo mismo), `damage`, `temp`, `track`, `condition`, `note` y `rest`. Los conjuntos con catálogos reciben otro:
+Mientras narra, el GM actualiza fichas con comandos `[sheet: ...]`, como `spend`, `restore` (`heal` significa lo mismo), `damage`, `temp`, `track`, `condition`, `note` y `rest`. Los conjuntos con un catálogo de filas reciben además `use`:
 
 ```
 [sheet: who="Mira" op="use" name="Fireball"]
