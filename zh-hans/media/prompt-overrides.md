@@ -1,21 +1,21 @@
 # 图像与视频的提示词覆盖
 
-Marinara 制作图片或视频片段时，会按模板为图像模型或视频模型编写提示词。Prompt Overrides(提示词覆盖) 让你编辑这些模板，改变向模型描述肖像、自拍、立绘、场景美术、分镜或视频片段的方式。
+Marinara 制作图片或视频片段时，会按模板为图像模型或视频模型编写提示词。Prompt overrides(提示词覆盖) 让你编辑这些模板，改变向模型描述肖像、自拍、立绘、场景美术、分镜或视频片段的方式。
 
-这些模板只影响图像和视频，两个 **Noodle Timeline** 模板除外：它们改变 Noodle 帖子的写法。要改变发给聊天模型的内容，编辑预设：见[预设编辑器与提示词管理器](../prompts/presets.md)。
+这些模板只影响图像和视频，两个 **Noodle timeline** 模板除外：它们改变 Noodle 帖子的写法。要改变发给聊天模型的内容，编辑预设：见[预设编辑器与提示词管理器](../prompts/presets.md)。
 
-立绘是一张角色美术图，比如一个表情或一个姿势。分镜是一组插画帧，来自 Game Mode(游戏模式) 的一个回合，或一集已完成的 Roleplay(角色扮演)。
+立绘是一张角色美术图，比如一个表情或一个姿势。分镜是一组插画帧，来自 Game mode(游戏模式) 的一个回合，或一集已完成的 Roleplay(角色扮演)。
 
-开始之前：Prompt Overrides 只对会生成图像或视频的功能起作用，而这些功能需要先有一个图像或视频生成账号。没有账号，模板就永远用不上。见[图像生成服务商与设置](image-providers.md)和[场景视频生成](scene-video.md)。
+开始之前：Prompt overrides 只对会生成图像或视频的功能起作用，而这些功能需要先有一个图像或视频生成账号。没有账号，模板就永远用不上。见[图像生成服务商与设置](image-providers.md)和[场景视频生成](scene-video.md)。
 
 ## 找到编辑器
 
-打开 **Settings → Images & Video → Prompt Overrides**(设置 → 图像与视频 → 提示词覆盖)。点击编辑器标题即可展开。
+打开 **Settings → Images & video → Prompt overrides**(设置 → 图像与视频 → 提示词覆盖)。点击编辑器标题即可展开。
 
 | 编辑器 | 涵盖的模板 |
 | --- | --- |
 | **Video prompt templates**(视频提示词模板) | Game 和 Gallery(图库) 的场景视频、Conversation(对话模式) 的视频消息、Conversation Call 的角色片段、会动的 Expression(表情) 肖像。 |
-| **Image prompt templates**(图像提示词模板) | Conversation 自拍、Game 的 NPC 肖像、场景美术、分镜提示词、**Noodle Post Image** 模板、各编辑器里 **Generate with AI**(用 AI 生成) 生成的图像，以及其他图像构建器。 |
+| **Image prompt templates**(图像提示词模板) | Conversation 自拍、Game 的 NPC 肖像、场景美术、分镜提示词、**Noodle post image** 模板、各编辑器里 **Generate with AI**(用 AI 生成) 生成的图像，以及其他图像构建器。 |
 
 ## 编辑模板
 
@@ -42,7 +42,7 @@ Marinara 制作图片或视频片段时，会按模板为图像模型或视频�
 
 ## 恢复内置模板
 
-点击 **Reset to Default**(恢复默认)。如果已经保存过覆盖，Marinara 会让你确认。状态标记随后回到 **Default**。
+点击 **Reset to default**(恢复默认)。如果已经保存过覆盖，Marinara 会让你确认。状态标记随后回到 **Default**。
 
 ## 各编辑器 Generate with AI 按钮用的模板
 
@@ -50,18 +50,18 @@ Marinara 制作图片或视频片段时，会按模板为图像模型或视频�
 
 | 按钮 | 模板 |
 | --- | --- |
-| 头像 → **Generate with AI** | **Character Avatar Portrait** |
-| **Wardrobe**(衣橱) → 某件物品的 **Images**(图像) → **Generate with AI** | **Wardrobe Outfit Picture** |
-| **Character Sheet**(角色设定图) → **Generate with AI**，或 **Gallery**(图库) → **Generate with AI** → **Character sheet**(角色设定图) | **Character Reference Sheet** |
-| **Gallery** → **Generate with AI** → **Background**(背景) | **Character Gallery Background** |
-| **Gallery** → **Generate with AI** → **Sticker sheet**(贴纸合集图) | **Character Sticker Sheet** |
-| **Gallery** → **Generate with AI** → **Emoji sheet**(Emoji 合集图) | **Character Emoji Sheet** |
-| 世界书编辑器 → 封面 → **Generate with AI** | **Lorebook Cover** |
-| **Sprites**(立绘) → **Full-body**(全身) → **Generate Sprites**(生成立绘) | **Full-Body Sprite Framing**，加在全身立绘模板之后 |
+| 头像 → **Generate with AI** | **Character avatar portrait** |
+| **Wardrobe**(衣橱) → 某件物品的 **Images**(图像) → **Generate with AI** | **Wardrobe outfit picture** |
+| **Character sheet**(角色设定图) → **Generate with AI**，或 **Gallery**(图库) → **Generate with AI** → **Character sheet**(角色设定图) | **Character reference sheet** |
+| **Gallery** → **Generate with AI** → **Background**(背景) | **Character gallery Background** |
+| **Gallery** → **Generate with AI** → **Sticker sheet**(贴纸合集图) | **Character sticker sheet** |
+| **Gallery** → **Generate with AI** → **Emoji sheet**(Emoji 合集图) | **Character emoji sheet** |
+| 世界书编辑器 → 封面 → **Generate with AI** | **Lorebook cover** |
+| **Sprites**(立绘) → **Full-body**(全身) → **Generate sprites**(生成立绘) | **Full-body sprite framing**，加在全身立绘模板之后 |
 
-**Character Avatar Portrait** 和 **Wardrobe Outfit Picture** 就是风格方案的标签所追加到的那条图像提示词。`${appearance}` 是你在 **Generate with AI** 窗口中填写的外貌。对衣橱物品来说，它是穿着该物品的角色。只有模板里含有 `${appearance}` 时，Marinara 才会发送外貌描述。内置文本取决于图像风格方案的 **Prompt grammar**(提示词语法)。使用 **Natural language**(自然语言) 或 **Hybrid**(混合) 时，以及使用 **Off**(关闭) 风格方案时，它是一句话。使用 **Tags**(标签) 或 **Danbooru tags**(Danbooru 标签) 时，它是标签。如果方案已经带有自己的头像标签，使用标签语法时，内置头像模板就只有 `${appearance}`。你保存的模板，无论语法是什么，都会按你写的原样发送。风格方案已经追加的标签，比如 `upper body`，不会重复发送。见[图像风格方案](style-profiles.md)。
+**Character avatar portrait** 和 **Wardrobe outfit picture** 就是风格方案的标签所追加到的那条图像提示词。`${appearance}` 是你在 **Generate with AI** 窗口中填写的外貌。对衣橱物品来说，它是穿着该物品的角色。只有模板里含有 `${appearance}` 时，Marinara 才会发送外貌描述。内置文本取决于图像风格方案的 **Prompt grammar**(提示词语法)。使用 **Natural language**(自然语言) 或 **Hybrid**(混合) 时，以及使用 **Off**(关闭) 风格方案时，它是一句话。使用 **Tags**(标签) 或 **Danbooru tags**(Danbooru 标签) 时，它是标签。如果方案已经带有自己的头像标签，使用标签语法时，内置头像模板就只有 `${appearance}`。你保存的模板，无论语法是什么，都会按你写的原样发送。风格方案已经追加的标签，比如 `upper body`，不会重复发送。见[图像风格方案](style-profiles.md)。
 
-**Full-Body Sprite Framing** 可以保存为空。取景留空时，Marinara 不会在立绘提示词之后追加取景文本。`cropped legs` 这类全身负向标签仍会保留。
+**Full-body sprite framing** 可以保存为空。取景留空时，Marinara 不会在立绘提示词之后追加取景文本。`cropped legs` 这类全身负向标签仍会保留。
 
 ## 相关指南
 

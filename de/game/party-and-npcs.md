@@ -1,24 +1,24 @@
-# Game Mode: Party und NPCs
+# Game mode: Party und NPCs
 
-In dieser Anleitung geht es um die Leute in deiner Game-Mode-Kampagne: deine Partymitglieder und die NPCs (Nicht-Spieler-Charaktere), die der Game Master (GM) einführt. Du erfährst, wie du Charakterbögen öffnest und bearbeitest, das Inventar verwaltest, das Adventure Journal (Abenteuer-Tagebuch) liest und einen GM-Modus wählst. Einrichtung und Grundlagen stehen unter [Game Mode: Erste Schritte](getting-started.md).
+In dieser Anleitung geht es um die Leute in deiner Game-Mode-Kampagne: deine Partymitglieder und die NPCs (Nicht-Spieler-Charaktere), die der Game Master (GM) einführt. Du erfährst, wie du Charakterbögen öffnest und bearbeitest, das Inventar verwaltest, das Adventure journal (Abenteuer-Tagebuch) liest und einen GM-Modus wählst. Einrichtung und Grundlagen stehen unter [Game mode: Erste Schritte](getting-started.md).
 
 ## Party und Inventar ansehen
 
-1. Klick auf **Character Profiles** (Charakterprofile) und wähl ein Porträt, um den Charakterbogen dieses Charakters zu sehen.
+1. Klick auf **Character profiles** (Charakterprofile) und wähl ein Porträt, um den Charakterbogen dieses Charakters zu sehen.
 2. Klick über dem Erzähltext auf **Inventory** (Inventar), um zu sehen, was alle bei sich tragen.
 
 Einzelheiten zu beidem folgen unten.
 
-## Character Profiles
+## Character profiles
 
-**Character Profiles** ist eine Porträt-Schaltfläche, die zeigt, wer mit dir reist. Sie bleibt außerhalb des Menüs **Chat tools** (Chat-Tools), siehe [Die Bedienelemente des Spiels](getting-started.md#the-games-controls). Bei mehreren Partymitgliedern wechselt sie durch ihre Porträts und zeigt ein Abzeichen mit der Anzahl. Bevor die Geschichte jemanden hinzufügt, besteht die Party nur aus deiner Persona.
+**Character profiles** ist eine Porträt-Schaltfläche, die zeigt, wer mit dir reist. Sie bleibt außerhalb des Menüs **Chat tools** (Chat-Tools), siehe [Die Bedienelemente des Spiels](getting-started.md#the-games-controls). Bei mehreren Partymitgliedern wechselt sie durch ihre Porträts und zeigt ein Abzeichen mit der Anzahl. Bevor die Geschichte jemanden hinzufügt, besteht die Party nur aus deiner Persona.
 
-1. Klick oder tipp auf die Schaltfläche **Character Profiles**.
+1. Klick oder tipp auf die Schaltfläche **Character profiles**.
 2. Klick oder tipp auf ein Porträt, um den Charakterbogen dieses Charakters zu öffnen.
 
 Um einen Gefährten zu entfernen, zeig am Computer mit der Maus auf sein Porträt und klick auf das **X**. Das geht bei jedem Gefährten, den der GM angeworben hat, ob bei der Einrichtung oder später. Deine eigene Persona (der Charakter, den du spielst) hat kein **X**.
 
-Du kannst die Schaltfläche am Computer und am Handy im Chat herumziehen. Öffne sie und nutze **Lock window** (Fenster sperren), damit sie an ihrem Platz bleibt. Am Computer kannst du das Fenster außerdem verschieben und in der Größe ändern, und **Close** (Schließen) macht es wieder zur Schaltfläche. Seine Position wird mit dem Chat gespeichert, und es folgt deinem Chat-Widget-Stil aus **Settings → Appearance → App Style** (Einstellungen → Darstellung → App-Stil). Am Handy bleibt es vom Drei-Punkte-Menü **Chat tools** getrennt.
+Du kannst die Schaltfläche am Computer und am Handy im Chat herumziehen. Öffne sie und nutze **Lock window** (Fenster sperren), damit sie an ihrem Platz bleibt. Am Computer kannst du das Fenster außerdem verschieben und in der Größe ändern, und **Close** (Schließen) macht es wieder zur Schaltfläche. Seine Position wird mit dem Chat gespeichert, und es folgt deinem Chat-Widget-Stil aus **Settings → Appearance → App style** (Einstellungen → Darstellung → App-Stil). Am Handy bleibt es vom Drei-Punkte-Menü **Chat tools** getrennt.
 
 ## Charakterbögen
 
@@ -42,17 +42,17 @@ Bei einem neuen Charakter steht womöglich „Character data will populate as th
 
 ### Einen Bogen von Hand bearbeiten
 
-**Retry** (wiederholen), **Save Sheet** (Bogen speichern) und **Cancel** (Abbrechen) erscheinen erst, wenn du auf **Edit card** (Karte bearbeiten) klickst.
+**Retry** (wiederholen), **Save sheet** (Bogen speichern) und **Cancel** (Abbrechen) erscheinen erst, wenn du auf **Edit card** (Karte bearbeiten) klickst.
 
 1. Öffne den Charakterbogen und klick auf **Edit card**.
 2. Ändere, was du brauchst:
-   - **Class** (Klasse) und eine kurze Beschreibung unter **Sheet Details** (Details zum Bogen).
-   - **Roleplay Stats** (Roleplay-Werte, Legacy-Spiele): Schalte **Enable** (Aktivieren) ein, um Pools und Attribute mitzuführen. **Add Pool** (Pool hinzufügen) fügt einen Balken hinzu (Name, aktueller Wert, Maximalwert, Farbe). **Add Attribute** (Attribut hinzufügen) fügt einen Wert wie STR hinzu. Ein Spiel mit MRPG-Klassen nutzt sie weder für Proben noch für Kämpfe.
+   - **Class** (Klasse) und eine kurze Beschreibung unter **Sheet details** (Details zum Bogen).
+   - **Roleplay stats** (Roleplay-Werte, Legacy-Spiele): Schalte **Enable** (Aktivieren) ein, um Pools und Attribute mitzuführen. **Add pool** (Pool hinzufügen) fügt einen Balken hinzu (Name, aktueller Wert, Maximalwert, Farbe). **Add attribute** (Attribut hinzufügen) fügt einen Wert wie STR hinzu. Ein Spiel mit MRPG-Klassen nutzt sie weder für Proben noch für Kämpfe.
    - **Abilities**, **Strengths** und **Weaknesses**: **Add** (Hinzufügen) hängt eine Zeile an.
-   - **Details**: **Add Detail** (Detail hinzufügen) fügt eine beschriftete Angabe hinzu.
-3. Klick auf **Save Sheet**. Mit **Cancel** verwirfst du deine Änderungen.
+   - **Details**: **Add detail** (Detail hinzufügen) fügt eine beschriftete Angabe hinzu.
+3. Klick auf **Save sheet**. Mit **Cancel** verwirfst du deine Änderungen.
 
-Soll die KI den Bogen neu erstellen, klick beim Bearbeiten auf **Retry**. Dafür nutzt sie den Charakter und den bisherigen Spielverlauf und schickt eine Anfrage an dein Modell. Dabei entsteht ein Entwurf: „new sheet draft is ready. Review it, then save to apply.“ Prüf den Entwurf und klick dann auf **Save Sheet**. Das lohnt sich, wenn die Geschichte einen Charakter stark verändert hat. Auf einem schmalen Bildschirm zeigt die Schaltfläche nur ein Symbol.
+Soll die KI den Bogen neu erstellen, klick beim Bearbeiten auf **Retry**. Dafür nutzt sie den Charakter und den bisherigen Spielverlauf und schickt eine Anfrage an dein Modell. Dabei entsteht ein Entwurf: „new sheet draft is ready. Review it, then save to apply.“ Prüf den Entwurf und klick dann auf **Save sheet**. Das lohnt sich, wenn die Geschichte einen Charakter stark verändert hat. Auf einem schmalen Bildschirm zeigt die Schaltfläche nur ein Symbol.
 
 <a id="the-ruleset-sheet"></a>
 
@@ -99,9 +99,9 @@ Der GM fügt im Lauf der Geschichte Gegenstände hinzu, entfernt sie und übergi
 - Im Kampf benutzt du Gegenstände über die Aktion **Gegenstände**; dabei werden alle Stapel desselben Gegenstands zusammengezählt.
 - Jede Tasche, jede Teilung und jeder Spitzname wird in die nächste Sitzung übernommen.
 
-## Das Adventure Journal
+## Das Adventure journal
 
-Das Adventure Journal protokolliert deine Kampagne fortlaufend. Es entsteht aus gespeicherten Spielereignissen und stammt nicht von der KI, deshalb bleibt es sachlich.
+Das Adventure journal protokolliert deine Kampagne fortlaufend. Es entsteht aus gespeicherten Spielereignissen und stammt nicht von der KI, deshalb bleibt es sachlich.
 
 1. Öffne **Session** (Sitzung). Wie das geht, steht unter [Session öffnen](sessions-and-saves.md#opening-session).
 2. Wähl den Tab **Journal**.
@@ -151,7 +151,7 @@ Hat ein NPC denselben Namen wie eine deiner Charakterkarten, verwenden Szenenbil
 
 ### NPC-Stimmen
 
-Ist die Sprachausgabe eingeschaltet, zeigt jede NPC-Zeile **Voice:** (Stimme) und die Stimme, mit der dieser NPC spricht. **Automatic** (automatisch) ist die Stimme, die der Game Mode ihm gibt: die Stimme eines Charakters mit demselben Namen, eine Auswahl aus **Random NPC voices** (zufällige NPC-Stimmen) oder deine Standardstimme. Siehe [Text to Speech (TTS) einrichten](../media/tts-setup.md#random-npc-voices).
+Ist die Sprachausgabe eingeschaltet, zeigt jede NPC-Zeile **Voice:** (Stimme) und die Stimme, mit der dieser NPC spricht. **Automatic** (automatisch) ist die Stimme, die der Game mode ihm gibt: die Stimme eines Charakters mit demselben Namen, eine Auswahl aus **Random NPC voices** (zufällige NPC-Stimmen) oder deine Standardstimme. Siehe [Text to speech (TTS) einrichten](../media/tts-setup.md#random-npc-voices).
 
 1. Wähl unter dem NPC **Voice:**.
 2. Wähl in der Liste eine Stimme. Sie wird sofort gespeichert und liest in Erzählung und Kampf vor, was der NPC sagt – nur in diesem Spiel.
@@ -163,7 +163,7 @@ Eine gewählte Stimme funktioniert nur mit dem Voice-Modell, auf dem du sie gew�
 
 ## Game-Master-Modi
 
-Wer das Spiel leitet, legst du im Einrichtungsassistenten fest, im Schritt **Party** unter **Game Master Mode** (Game-Master-Modus). Der Modus wird beim Anlegen des Spiels festgelegt.
+Wer das Spiel leitet, legst du im Einrichtungsassistenten fest, im Schritt **Party** unter **Game Master mode** (Game-Master-Modus). Der Modus wird beim Anlegen des Spiels festgelegt.
 
 - **Standalone GM** (Standard): Marinara baut dir einen GM. Der Einrichtungsassistent beschreibt ihn als „A snarky narrator running the show“. Eine Charakterkarte brauchst du nicht.
 - **Character GM**: Eine deiner eigenen Charakterkarten ist der GM. Das Modell spielt diesen Charakter und leitet dabei weiter das Spiel. Wähl diese Option, wenn dieser Charakter die Geschichte in seinem eigenen Stil erzählen soll.
@@ -198,7 +198,7 @@ Diese Bedienelemente erscheinen nur, wenn das Spiel mit einem Regelsatz läuft, 
   - Manche Gegenstände verlangen zuerst eine Probe, etwa eine Schriftrolle über deiner Lesestufe. Marinara würfelt die Probe. Misslingt sie, wird der Gegenstand ohne Wirkung verbraucht.
 - Wählst du einen Gegenstand des Regelsatzes aus, siehst du Art, Seltenheit, Tags, Werte und Beschreibung. Ein Stapel fasst nur so viele Gegenstände, wie der Regelsatz erlaubt; weitere Gegenstände kommen in einen neuen Stapel.
 - Der GM kann einen Gegenstand in den Worten des Regelsatzes erfinden, etwa eine benannte Klinge. Er funktioniert wie ein Gegenstand des Regelsatzes, und seine Details sagen, dass er erfunden wurde und was Marinara angepasst hat, damit er zum Regelsatz passt, etwa einen Bonus, der auf das begrenzt ist, was seine Seltenheit erlaubt.
-- Manche Regelsätze schalten die eigenen Gegenstände von Game Mode ab. Der GM gibt dann nur die Gegenstände des Regelsatzes und die, die er erfindet, und du kannst weiterhin eigene Gegenstände eintippen, außer der Regelsatz lässt nur seine eigenen zu.
+- Manche Regelsätze schalten die eigenen Gegenstände von Game mode ab. Der GM gibt dann nur die Gegenstände des Regelsatzes und die, die er erfindet, und du kannst weiterhin eigene Gegenstände eintippen, außer der Regelsatz lässt nur seine eigenen zu.
 
 ### Tragen, Binden und Mitführen
 
@@ -228,6 +228,6 @@ Ein Regelsatz kann auch Märkte haben, sodass davon, wo du bist, abhängt, was d
 
 ## Verwandte Anleitungen
 
-- [Game Mode: Mit einem Regelsatz spielen](rulesets.md)
-- [Game Mode: Erste Schritte](getting-started.md)
-- [Game Mode: Sitzungen und Spielstände](sessions-and-saves.md)
+- [Game mode: Mit einem Regelsatz spielen](rulesets.md)
+- [Game mode: Erste Schritte](getting-started.md)
+- [Game mode: Sitzungen und Spielstände](sessions-and-saves.md)

@@ -2,7 +2,7 @@
 
 <a id="ruleset-creators-guide"></a>
 
-Ta strona pomoże ci zaplanować zestaw zasad trybu Game Mode dla własnego systemu stołowego, zanim otworzysz strony referencyjne. Wyjaśnia, jak części zestawu zasad łączą się ze sobą, które decyzje mają największe znaczenie i czego nauczyła nas konwersja 16 bardzo różnych systemów. Jak zacząć, wypróbować i udostępnić plik zestawu zasad oraz w jakiej kolejności czytać dokumentację, dowiesz się z przewodnika [Pisanie zestawów zasad Game Mode](writing-rulesets.md). Każda sekcja poniżej zawiera link do strony, którą podsumowuje.
+Ta strona pomoże ci zaplanować zestaw zasad trybu Game mode dla własnego systemu stołowego, zanim otworzysz strony referencyjne. Wyjaśnia, jak części zestawu zasad łączą się ze sobą, które decyzje mają największe znaczenie i czego nauczyła nas konwersja 16 bardzo różnych systemów. Jak zacząć, wypróbować i udostępnić plik zestawu zasad oraz w jakiej kolejności czytać dokumentację, dowiesz się z przewodnika [Pisanie zestawów zasad Game mode](writing-rulesets.md). Każda sekcja poniżej zawiera link do strony, którą podsumowuje.
 
 Engine wykonuje każdy test, stosuje każdą zmianę arkusza i może prowadzić całe walki według twoich zasad. Projektowanie polega na uzupełnianiu mechanik, które Engine już zna. Jeśli twój system potrzebuje czegoś, czego brakuje w aplikacji Marinara Engine, [otwórz zgłoszenie](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) w jej repozytorium i opisz, czego wymagają twoje zasady.
 
@@ -10,12 +10,12 @@ Liczba w nawiasach po kluczu, taka jak (1.135), wskazuje wersję podrzędną Cap
 
 Łatwo pomylić dwa pojęcia:
 
-- **Turn-Based** i **Tactical** to _style walki_: bitwa w menu z przednim i tylnym szeregiem albo bitwa na planszy. Każda gra, z zestawem zasad lub bez niego, korzysta z jednego z nich. W pliku zestawu zasad identyfikator stylu Turn-Based to `classic`. Trzeci styl, **Narrated** (walka opowiadana), nie ma ekranu bitwy: mistrz gry opisuje przebieg walki i nie rozstrzygają jej żadne zasady.
+- **Turn-based** i **Tactical** to _style walki_: bitwa w menu z przednim i tylnym szeregiem albo bitwa na planszy. Każda gra, z zestawem zasad lub bez niego, korzysta z jednego z nich. W pliku zestawu zasad identyfikator stylu Turn-based to `classic`. Trzeci styl, **Narrated** (walka opowiadana), nie ma ekranu bitwy: mistrz gry opisuje przebieg walki i nie rozstrzygają jej żadne zasady.
 - **Własne zasady aplikacji Marinara** są używane przez grę, która nie ma zestawu zasad. Zestaw zasad je zastępuje.
 
 ## Budowa zestawu zasad
 
-Zestaw zasad to jeden plik JSON, sprawdzany w całości przy imporcie. Większe zestawy zasad rozdzielają katalogi i tłumaczenia w pliku pakietu. Przewodnik [Pisanie zestawów zasad Game Mode](writing-rulesets.md) zawiera wszystko, czego potrzebujesz na początek:
+Zestaw zasad to jeden plik JSON, sprawdzany w całości przy imporcie. Większe zestawy zasad rozdzielają katalogi i tłumaczenia w pliku pakietu. Przewodnik [Pisanie zestawów zasad Game mode](writing-rulesets.md) zawiera wszystko, czego potrzebujesz na początek:
 
 - [przykładowe pliki](writing-rulesets.md#start-a-ruleset) do skopiowania i linię `$schema`, która zapewnia w edytorze autouzupełnianie i wykrywanie literówek
 - [Części pliku](writing-rulesets.md#parts-of-the-file): wszystkie klucze najwyższego poziomu, limit rozmiaru i zasady dotyczące identyfikatorów
@@ -68,7 +68,7 @@ Zestaw zasad uczestniczy w walkach na jednym z trzech poziomów. Możesz zaczą�
 
 | Poziom | Co piszesz | Co dzieje się podczas walki | Do czego pasuje |
 | -------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Brak | Bez bloku `battle` ani `combat` | Własna walka Turn-Based lub Tactical aplikacji Marinara samodzielnie tworzy walczących. Arkusz pozostaje nietknięty | Systemy narracyjne, w których walki są fikcją (Fate, Blades, Trophy) |
+| Brak | Bez bloku `battle` ani `combat` | Własna walka Turn-based lub Tactical aplikacji Marinara samodzielnie tworzy walczących. Arkusz pozostaje nietknięty | Systemy narracyjne, w których walki są fikcją (Fate, Blades, Trophy) |
 | Udostępnienie arkusza | Blok `battle`: pula zdrowia, opcjonalna pula energii, komórki zaklęć, do 8 list umiejętności | Obliczenia i kości aplikacji Marinara, ale każdy pasek zdrowia jest początkowo wypełniony w takim samym stopniu jak zdrowie w arkuszu, a wynik jest zapisywany z powrotem | Proste systemy, w których konsekwencje mają pozostać |
 | Własne zasady | Blok `combat` | Twoje kości rozstrzygają każdy atak, rzut obronny i test przeciwstawny. Przeciwnicy pochodzą z twojego bestiariusza lub skali zagrożenia, a każdy koszt jest od razu zapisywany w arkuszu | Rozbudowane systemy taktyczne (5e, Pathfinder, Storyteller, Genesys) |
 
@@ -82,7 +82,7 @@ Poza podstawami dodaj to, czego potrzebuje twój system:
 - **Stworzenia**: katalog bestiariusza odczytywany przez walkę, z blokami statystyk, akcjami, zmysłami i rzucaniem zaklęć. **Skala zagrożenia** pozwala mistrzowi gry wymyślić przeciwnika na jedną walkę, a `combat.threat.budget` (1.803) tworzy starcia według budżetu doświadczenia dla danego poziomu trudności.
 - **Mechanika wpisów** we wpisach katalogu: kształty obszarów, trwałe strefy, ściany, przywołania, leczenie dolegliwości i zmysły. Zobacz [Mechanika wpisów zestawu zasad](ruleset-mechanics.md).
 
-**Turn-Based lub Tactical.** Twoje walki otrzymują planszę tylko wtedy, gdy `combat` deklaruje `distance` (`label`, `perCell`), a arkusz lub stworzenia określają ruch. Bez nich gra Tactical nadal korzysta z twoich zasad, ale bez planszy (walka toczy się w wyobraźni). Jeśli twoje zasady zależą od pozycji (obszary, zasięg, flankowanie), ustaw `"styles": ["tactical"]` (1.379), aby każda gra z twoim zestawem zasad miała planszę.
+**Turn-based lub Tactical.** Twoje walki otrzymują planszę tylko wtedy, gdy `combat` deklaruje `distance` (`label`, `perCell`), a arkusz lub stworzenia określają ruch. Bez nich gra Tactical nadal korzysta z twoich zasad, ale bez planszy (walka toczy się w wyobraźni). Jeśli twoje zasady zależą od pozycji (obszary, zasięg, flankowanie), ustaw `"styles": ["tactical"]` (1.379), aby każda gra z twoim zestawem zasad miała planszę.
 
 **Grafika stworzeń** jest oddzielona od zasad: [pakiet stworzeń](writing-creature-packs.md) (`.creatures.json`, najłatwiej utworzyć go w edytorze Pixelforge) przedstawia twój bestiariusz na planszy Tactical przez dopasowanie identyfikatorów stworzeń. Wszystko bez grafiki zachowuje znacznik.
 
@@ -90,7 +90,7 @@ Poza podstawami dodaj to, czego potrzebuje twój system:
 
 ## AI walki: umysły, temperamenty i kto prowadzi przeciwników
 
-Engine prowadzi każdego przeciwnika i towarzysza AI, którego nie kontroluje nikt inny, bez wywołania modelu w każdej turze. Jest niezależny od zestawu zasad: testowaliśmy go na konwersjach Storyteller, Exalted, systemów klasycznych, Call of Cthulhu, GURPS i Genesys, a także 5e. Działa bez żadnego z poniższych kluczy; sprawiają one, że każde stworzenie walczy na swój sposób. Wszystkie opisuje [Mechanika wpisów zestawu zasad](ruleset-mechanics.md), a projekt przedstawia strona [AI walki w trybie Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md).
+Engine prowadzi każdego przeciwnika i towarzysza AI, którego nie kontroluje nikt inny, bez wywołania modelu w każdej turze. Jest niezależny od zestawu zasad: testowaliśmy go na konwersjach Storyteller, Exalted, systemów klasycznych, Call of Cthulhu, GURPS i Genesys, a także 5e. Działa bez żadnego z poniższych kluczy; sprawiają one, że każde stworzenie walczy na swój sposób. Wszystkie opisuje [Mechanika wpisów zestawu zasad](ruleset-mechanics.md), a projekt przedstawia strona [AI walki w trybie Game mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md).
 
 | Klucz | Czym steruje | API |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
@@ -109,7 +109,7 @@ Engine prowadzi każdego przeciwnika i towarzysza AI, którego nie kontroluje ni
 
 **Systemy narracyjne.** Domyślnie Engine prowadzi zwykłych wrogów, a mistrz gry prowadzi bossów. W systemie, w którym przeciwników opisuje fikcja, a nie obrażenia (Fate, Blades, Trophy, Lasers & Feelings), `gm.opposition: "game-master"` pozwala modelowi prowadzić każdego przeciwnika zgodnie z jego charakterem. Działa to tylko w grze skonfigurowanej z włączonym **GM directs bosses** (mistrz gry kieruje bossami), co jest ustawieniem domyślnym, ponieważ jest to zgoda gracza na wywołania modelu podczas walk.
 
-**Bez bloku walki** twoje gry nadal otrzymują morale w walkach Turn-Based i Tactical: każdy wróg niebędący bossem ani bezmyślnym stworzeniem otrzymuje wynik od 2 do 12 na podstawie umysłu i temperamentu, a inteligentni wrogowie mogą się poddać. Osoba tworząca starcie może oznaczyć `leader` danej strony.
+**Bez bloku walki** twoje gry nadal otrzymują morale w walkach Turn-based i Tactical: każdy wróg niebędący bossem ani bezmyślnym stworzeniem otrzymuje wynik od 2 do 12 na podstawie umysłu i temperamentu, a inteligentni wrogowie mogą się poddać. Osoba tworząca starcie może oznaczyć `leader` danej strony.
 
 **Temperament drużyny.** Każdy członek drużyny otrzymuje temperament na podstawie pola **Description** (opis) na początku gry i zmienia się on tylko z powodów fabularnych podczas przeglądu na koniec sesji. Towarzysze AI walczą zgodnie z nim. Zestaw zasad go nie ustala, ale twój tekst mistrza gry może się do niego odwoływać.
 
@@ -118,7 +118,7 @@ Engine prowadzi każdego przeciwnika i towarzysza AI, którego nie kontroluje ni
 
 Trzy mechanizmy zmieniają zestaw zasad bez tworzenia jego osobnej odmiany. Użyj warstwy dla wariantu wybieranego przez gracza, nakładki dla treści należących do jednej przygody, a migracji, gdy zmieniasz strukturę arkusza.
 
-**Warstwy** (`layers`, do 12) to przełączniki w kreatorze **New Game** (nowa gra), ustalane na cały czas trwania danej gry. Warstwa może tylko zawężać lub zastępować to, co ma twój zestaw zasad, albo dodawać tekst, nigdy dodawać zasad:
+**Warstwy** (`layers`, do 12) to przełączniki w kreatorze **New game** (nowa gra), ustalane na cały czas trwania danej gry. Warstwa może tylko zawężać lub zastępować to, co ma twój zestaw zasad, albo dodawać tekst, nigdy dodawać zasad:
 
 - dopisywać wskazówki mistrza gry (`gm.guidance`, `gm.worldGuidance`; 4,000 znaków na warstwę);
 - usuwać wartości z pola wyliczeniowego, zastępować drabinę trudności lub ukrywać wpisy katalogu przez zadeklarowany filtr;
@@ -223,7 +223,7 @@ Przekonwertowaliśmy do tego formatu 16 systemów ze zbioru społeczności, od g
 
 ## Powiązane przewodniki
 
-- [Pisanie zestawów zasad Game Mode](writing-rulesets.md)
-- [Architektura trybu Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-mode-architecture.md), do zmieniania kodu zasad Engine
-- [AI walki w trybie Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)
-- [Game Mode: gra z zestawem zasad](../game/rulesets.md)
+- [Pisanie zestawów zasad Game mode](writing-rulesets.md)
+- [Architektura trybu Game mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-mode-architecture.md), do zmieniania kodu zasad Engine
+- [AI walki w trybie Game mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)
+- [Game mode: gra z zestawem zasad](../game/rulesets.md)

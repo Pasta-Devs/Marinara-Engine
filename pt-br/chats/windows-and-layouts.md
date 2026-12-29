@@ -51,7 +51,7 @@ Quando você fecha o editor, a lista volta para a janela na mesma posição, e a
 
 - Solte-o no próprio botão da barra superior. Enquanto você arrasta, esse botão brilha. Perto dele, o botão brilha mais e balança (com movimento reduzido ativado, só brilha mais). Solte ali para fechar o painel. A barra lateral não muda. Se você começar a arrastar bem ao lado do botão, afaste-se dele primeiro.
 - Clique em **X**, ou pressione <kbd>Esc</kbd> dentro da janela. Em um campo de texto que contém texto, <kbd>Esc</kbd> se aplica ao campo, não à janela: clique em **X**, ou saia do campo primeiro. A janela encolhe até o botão da barra superior, para você ver onde reabri-la. Um painel na barra lateral faz o mesmo quando você o fecha. Com movimento reduzido ativado, ambos fecham imediatamente.
-- Clique em **Dock Settings back into the sidebar** (encaixar Settings de volta na barra lateral), o mesmo botão que **Float Settings**, para devolvê-lo à barra lateral. **Reset Appearance** (restaurar a aparência) em **Settings → Appearance** (Configurações → Aparência) faz isso com todos os painéis.
+- Clique em **Dock Settings back into the sidebar** (encaixar Settings de volta na barra lateral), o mesmo botão que **Float Settings**, para devolvê-lo à barra lateral. **Reset appearance** (restaurar a aparência) em **Settings → Appearance** (Configurações → Aparência) faz isso com todos os painéis.
 
 Depois que um painel é recolhido no botão, clicar no botão abre-o de novo na barra lateral.
 
@@ -88,7 +88,7 @@ No layout de celular, os editores abrem como um painel sobreposto.
 
 ## Mova, fixe e trave uma janela de chat
 
-No computador, **Chat Settings** (configurações do chat) flutua sobre o chat, e o conteúdo se reorganiza para caber no tamanho da janela. Uma janela abre abaixo do botão na primeira vez e, depois, na posição salva. Seções separadas e janelas de controle funcionam da mesma forma.
+No computador, **Chat settings** (configurações do chat) flutua sobre o chat, e o conteúdo se reorganiza para caber no tamanho da janela. Uma janela abre abaixo do botão na primeira vez e, depois, na posição salva. Seções separadas e janelas de controle funcionam da mesma forma.
 
 - Mover: arraste a barra de título. Ou coloque o foco nela e use as setas do teclado, com <kbd>Shift</kbd> para passos maiores.
 - Redimensionar: arraste uma borda ou um canto. Ou coloque o foco na alça do canto inferior direito e use as setas do teclado.
@@ -96,29 +96,29 @@ No computador, **Chat Settings** (configurações do chat) flutua sobre o chat, 
 - Travar: clique em **Lock** (travar a janela). A janela não pode ser movida nem redimensionada, e o botão dela não pode ser movido. Você ainda pode abri-la.
 - Fechar: clique em **X**.
 
-As janelas ficam dentro da área do chat. Uma janela ou botão pode ficar ao lado da caixa de mensagem, mas nunca a cobre. No celular, Chat Settings abre como um painel de largura total que cabe acima do teclado.
+As janelas ficam dentro da área do chat. Uma janela ou botão pode ficar ao lado da caixa de mensagem, mas nunca a cobre. No celular, Chat settings abre como um painel de largura total que cabe acima do teclado.
 
-Para mover o botão de controles deslizantes que abre Chat Settings, veja [Como abrir Chat Settings](chat-settings.md#opening-chat-settings).
+Para mover o botão de controles deslizantes que abre Chat settings, veja [Como abrir Chat settings](chat-settings.md#opening-chat-settings).
 
 <a id="pop-a-section-out-into-its-own-window"></a>
 
 ## Separe uma seção em uma janela própria
 
-Separe uma seção de Chat Settings para dar a ela uma janela própria.
+Separe uma seção de Chat settings para dar a ela uma janela própria.
 
-1. Clique no botão **Pop out** (separar) da seção (a caixa com uma seta, ao lado do **?**). No computador, você também pode arrastar o título da seção para fora de Chat Settings.
-2. Mova, redimensione, fixe ou trave a nova janela como Chat Settings. Ela começa não fixada, então clicar em outro lugar a recolhe em um botão.
-3. Para devolvê-la, clique em **Put back in Chat Settings** (pôr de volta em Configurações do chat), a seta curva ao lado do **X**, ou arraste a janela para Chat Settings.
+1. Clique no botão **Pop out** (separar) da seção (a caixa com uma seta, ao lado do **?**). No computador, você também pode arrastar o título da seção para fora de Chat settings.
+2. Mova, redimensione, fixe ou trave a nova janela como Chat settings. Ela começa não fixada, então clicar em outro lugar a recolhe em um botão.
+3. Para devolvê-la, clique em **Put back in Chat settings** (pôr de volta em Configurações do chat), a seta curva ao lado do **X**, ou arraste a janela para Chat settings.
 
 **X** recolhe a seção em um botão pequeno com o ícone dela. Arraste o botão para onde quiser e clique nele para reabrir a janela. Trackers se separam da janela Trackers da mesma forma, e o botão de retorno deles é **Put back in Trackers** (pôr de volta em Trackers).
 
-No celular, separar fecha Chat Settings e adiciona a seção ao menu **Chat tools** (ferramentas do chat). Toque nos três pontos e depois no ícone redondo da seção. Toque em **Put back in Chat Settings** para devolvê-la.
+No celular, separar fecha Chat settings e adiciona a seção ao menu **Chat tools** (ferramentas do chat). Toque nos três pontos e depois no ícone redondo da seção. Toque em **Put back in Chat settings** para devolvê-la.
 
 <a id="the-phones-chat-tools-menu"></a>
 
 ### O menu Chat tools do celular
 
-O botão móvel de três pontos reúne as ferramentas que você tirou de Chat Settings. Toque nele para mostrar os botões redondos com ícones, depois toque em uma ferramenta. Toque nos pontos de novo para ocultá-los. Os botões de trackers, o botão Game Map e Character Profiles não fazem parte desse menu.
+O botão móvel de três pontos reúne as ferramentas que você tirou de Chat settings. Toque nele para mostrar os botões redondos com ícones, depois toque em uma ferramenta. Toque nos pontos de novo para ocultá-los. Os botões de trackers, o botão Game Map e Character profiles não fazem parte desse menu.
 
 Arraste o botão de três pontos para mover o menu. Abra-o e use o cadeado no topo para fixá-lo no lugar. Enquanto estiver destravado, arraste uma ferramenta para cima ou para baixo para reordená-la, ou coloque o foco nela e use as setas do teclado. Travar impede tanto mover quanto reordenar. O menu usa o estilo dos widgets do chat.
 
@@ -126,13 +126,13 @@ Arraste o botão de três pontos para mover o menu. Abra-o e use o cadeado no to
 
 ## Janelas de controle e seus botões
 
-Algumas ferramentas abrem pequenas janelas próprias: **Game controls** (controles do jogo), **Session** (sessão), **Volume** e **Game Assets** (recursos do jogo) de um Game, **Connected chat** (chat conectado) e controles de pacotes instalados.
+Algumas ferramentas abrem pequenas janelas próprias: **Game controls** (controles do jogo), **Session** (sessão), **Volume** e **Game assets** (recursos do jogo) de um Game, **Connected chat** (chat conectado) e controles de pacotes instalados.
 
 No computador, esses botões começam perto do canto superior direito do chat. Clique em um para abrir a janela. Fechar a janela traz o botão de volta. No celular, eles ficam no menu **Chat tools** e abrem como painéis de largura total.
 
-Para manter um deles dentro de Chat Settings, abra a janela e escolha **Put back in Chat Settings**. Use o botão de separar da seção para separá-lo de novo. **Reset View** (redefinir visualização) restaura a disposição inicial.
+Para manter um deles dentro de Chat settings, abra a janela e escolha **Put back in Chat settings**. Use o botão de separar da seção para separá-lo de novo. **Reset view** (redefinir visualização) restaura a disposição inicial.
 
-Arraste um botão para movê-lo. Botões próximos se alinham enquanto você arrasta. Segure <kbd>Alt</kbd> para posicioná-lo livremente, ou use as setas do teclado enquanto ele estiver com o foco. **Calls** (chamadas) de Conversation continua sendo um botão comum. No Game, **Character Profiles** (perfis dos personagens) e o botão **Map** (mapa) do celular são móveis, e o cadeado deles mantém as posições de cada jogo. Para os painéis do HUD do Game, veja [Mover e travar painéis](../game/hud-widgets.md#move-and-lock-panels).
+Arraste um botão para movê-lo. Botões próximos se alinham enquanto você arrasta. Segure <kbd>Alt</kbd> para posicioná-lo livremente, ou use as setas do teclado enquanto ele estiver com o foco. **Calls** (chamadas) de Conversation continua sendo um botão comum. No Game, **Character profiles** (perfis dos personagens) e o botão **Map** (mapa) do celular são móveis, e o cadeado deles mantém as posições de cada jogo. Para os painéis do HUD do Game, veja [Mover e travar painéis](../game/hud-widgets.md#move-and-lock-panels).
 
 <a id="each-chat-keeps-its-own-layout"></a>
 
@@ -140,34 +140,34 @@ Arraste um botão para movê-lo. Botões próximos se alinham enquanto você arr
 
 Cada chat lembra tamanhos e posições de janelas, fixações e travas, seções separadas e posições de botões. As posições no celular e a ordem e a trava de Chat tools são salvas separadamente das posições no computador.
 
-Para recomeçar em um chat, clique em **Reset View** (a seta circular) na barra de título de Chat Settings e confirme. As seções separadas voltam para Chat Settings, e tamanhos, posições, fixações e travas das janelas voltam ao layout inicial do chat.
+Para recomeçar em um chat, clique em **Reset view** (a seta circular) na barra de título de Chat settings e confirme. As seções separadas voltam para Chat settings, e tamanhos, posições, fixações e travas das janelas voltam ao layout inicial do chat.
 
 <a id="choose-a-layout-for-new-chats"></a>
 
 ## Escolha um layout para chats novos
 
-A estrela ao lado de **Reset View** (**Favorite layout**: layout favorito) torna a disposição atual o layout inicial dos chats novos do mesmo modo. Conversation, Roleplay e Game têm, cada um, o próprio favorito.
+A estrela ao lado de **Reset view** (**Favorite layout**: layout favorito) torna a disposição atual o layout inicial dos chats novos do mesmo modo. Conversation, Roleplay e Game têm, cada um, o próprio favorito.
 
-1. Organize as janelas e os botões. Coloque ferramentas dentro de Chat Settings ou separe-as.
+1. Organize as janelas e os botões. Coloque ferramentas dentro de Chat settings ou separe-as.
 2. Oculte as dicas de layout se os chats novos também devem ocultá-las.
-3. Clique na estrela. Ela fica preenchida quando o layout atual, as dicas e o modo de Scoped Regex Scripts correspondem ao favorito salvo.
+3. Clique na estrela. Ela fica preenchida quando o layout atual, as dicas e o modo de Scoped regex scripts correspondem ao favorito salvo.
 
-O favorito salva posições, tamanhos, fixações, travas, ferramentas separadas ou encaixadas, a escolha das dicas de layout e o modo de [Scoped Regex Scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting) do chat. Um chat em **Use preset default** (usar o padrão do preset) não salva um modo, então os chats novos seguem o preset de prompt deles. O favorito não inclui personagens, modelo, configurações de IA nem mensagens.
+O favorito salva posições, tamanhos, fixações, travas, ferramentas separadas ou encaixadas, a escolha das dicas de layout e o modo de [Scoped regex scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting) do chat. Um chat em **Use preset default** (usar o padrão do preset) não salva um modo, então os chats novos seguem o preset de prompt deles. O favorito não inclui personagens, modelo, configurações de IA nem mensagens.
 
-Para substituir o favorito, mude a disposição e clique na estrela de novo. Para parar de usá-lo, clique na estrela preenchida. Isso só afeta os chats que você criar depois. Uma instalação nova não tem favorito: as seções ficam dentro de Chat Settings, e as janelas de controle começam como botões perto do canto superior direito do chat.
+Para substituir o favorito, mude a disposição e clique na estrela de novo. Para parar de usá-lo, clique na estrela preenchida. Isso só afeta os chats que você criar depois. Uma instalação nova não tem favorito: as seções ficam dentro de Chat settings, e as janelas de controle começam como botões perto do canto superior direito do chat.
 
-Um [perfil de configurações](settings-profiles.md) com layout salvo próprio tem prioridade sobre o favorito quando aplicado. Um perfil sem layout mantém a disposição no lugar. Os perfis continuam aplicando as próprias configurações de dicas de layout e modo de Scoped Regex Scripts.
+Um [perfil de configurações](settings-profiles.md) com layout salvo próprio tem prioridade sobre o favorito quando aplicado. Um perfil sem layout mantém a disposição no lugar. Os perfis continuam aplicando as próprias configurações de dicas de layout e modo de Scoped regex scripts.
 
 <a id="change-how-chat-windows-look"></a>
 
 ## Mude a aparência das janelas do chat
 
-**Settings → Appearance → App Style → Chat widget style** (Configurações → Aparência → Estilo do aplicativo → Estilo dos widgets do chat) muda a aparência dos botões móveis, janelas e seções do chat nos três modos: **Default** (padrão), **Dottore** ou **Prof. Mari**, com fonte, forma e cores próprias. **Button size (px)** (tamanho do botão: px) define o tamanho dos botões móveis do chat. Essas escolhas nunca movem as janelas. Veja [Estilo dos widgets do chat](../appearance/appearance-settings.md#chat-widget-style) para conhecer todos os controles.
+**Settings → Appearance → App style → Chat widget style** (Configurações → Aparência → Estilo do aplicativo → Estilo dos widgets do chat) muda a aparência dos botões móveis, janelas e seções do chat nos três modos: **Default** (padrão), **Dottore** ou **Prof. Mari**, com fonte, forma e cores próprias. **Button size (px)** (tamanho do botão: px) define o tamanho dos botões móveis do chat. Essas escolhas nunca movem as janelas. Veja [Estilo dos widgets do chat](../appearance/appearance-settings.md#chat-widget-style) para conhecer todos os controles.
 
 ## Guias relacionados
 
-- [Visão geral de Chat Settings](chat-settings.md): as seções dentro de Chat Settings.
+- [Visão geral de Chat settings](chat-settings.md): as seções dentro de Chat settings.
 - [Perfis de configurações](settings-profiles.md): salvar um layout junto com outras configurações do chat.
 - [Visão geral das configurações](../settings/settings-overview.md): o painel Settings e suas abas.
-- [Configurações de aparência](../appearance/appearance-settings.md): lado da barra lateral, **Reset Appearance** e outros visuais do aplicativo inteiro.
-- [Game Mode: widgets do HUD](../game/hud-widgets.md): mover e travar os painéis de um jogo.
+- [Configurações de aparência](../appearance/appearance-settings.md): lado da barra lateral, **Reset appearance** e outros visuais do aplicativo inteiro.
+- [Game mode: widgets do HUD](../game/hud-widgets.md): mover e travar os painéis de um jogo.

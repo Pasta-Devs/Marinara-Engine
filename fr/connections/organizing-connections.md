@@ -10,7 +10,7 @@ L'onglet **Comptes** du panneau liste tes comptes. Chaque compte affiche son ima
 
 Clique sur la ligne d'un compte pour replier ses modèles, et clique de nouveau pour les afficher. Marinara se souvient des comptes que tu as repliés.
 
-En haut de l'onglet **Comptes**, **Ajouter** ouvre **Ajouter un compte** et **Import / Export** (importer / exporter) ouvre **Import / Export Connections** (importer / exporter les connexions), voir [Exporter et importer](#export-and-import). La zone de recherche, **Rechercher dans N modèles**, filtre la liste au fil de la saisie. **Sort accounts** (trier les comptes), à côté, trie les comptes : **Ordre manuel** (fais glisser pour réordonner), **A-Z**, **Z-A**, **Plus récents** ou **Plus anciens**. **Nouveau dossier** ajoute un dossier, voir [Dossiers](#folders).
+En haut de l'onglet **Comptes**, **Ajouter** ouvre **Ajouter un compte** et **Import / Export** (importer / exporter) ouvre **Import / Export connections** (importer / exporter les connexions), voir [Exporter et importer](#export-and-import). La zone de recherche, **Rechercher dans N modèles**, filtre la liste au fil de la saisie. **Sort accounts** (trier les comptes), à côté, trie les comptes : **Ordre manuel** (fais glisser pour réordonner), **A-Z**, **Z-A**, **Plus récents** ou **Plus anciens**. **Nouveau dossier** ajoute un dossier, voir [Dossiers](#folders).
 
 **Plus d'actions** (trois points), à côté de la zone de recherche, propose ces éléments :
 
@@ -52,7 +52,7 @@ Chaque compte affiche l'icône de son service. Les icônes sont livrées avec Ma
 
 ## Modèles favoris
 
-Une étoile marque les modèles que tu veux retrouver vite. Les modèles étoilés sont listés sous **Starred** (favoris), près du haut de chaque sélecteur de modèle : les fenêtres **Model for** (modèle pour) de l'onglet **Jobs**, **Model for this chat** (modèle pour ce chat), et les champs de modèle dans **Chat Settings** (réglages du chat) et dans l'éditeur d'agent.
+Une étoile marque les modèles que tu veux retrouver vite. Les modèles étoilés sont listés sous **Starred** (favoris), près du haut de chaque sélecteur de modèle : les fenêtres **Model for** (modèle pour) de l'onglet **Jobs**, **Model for this chat** (modèle pour ce chat), et les champs de modèle dans **Chat settings** (réglages du chat) et dans l'éditeur d'agent.
 
 Pour étoiler un modèle, clique sur son étoile dans la liste **Add model** du compte, ou choisis **Star** (étoiler) dans le menu **⋯** du modèle. Confier une tâche à un modèle l'enregistre aussi.
 
@@ -109,7 +109,7 @@ Un dossier peut avoir une icône et une couleur. Pour renommer ou supprimer un d
 Shuffle permet à un chat de choisir un modèle différent chaque fois qu'il écrit une réponse. Sers-t'en pour répartir les requêtes entre plusieurs services ou modèles.
 
 1. Clique sur **⋯** sur chaque modèle que tu veux inclure dans Shuffle et choisis **Add to Shuffle**.
-2. Dans un chat, ouvre **Model for this chat** depuis la zone de saisie du chat, ou **Chat Settings → Connection → Model** (réglages du chat → connexion → modèle), et choisis **Shuffle**.
+2. Dans un chat, ouvre **Model for this chat** depuis la zone de saisie du chat, ou **Chat settings → Connection → Model** (réglages du chat → connexion → modèle), et choisis **Shuffle**.
 
 Chaque réponse pioche alors un modèle au hasard parmi ceux que tu as ajoutés à Shuffle.
 
@@ -119,13 +119,13 @@ Chaque réponse pioche alors un modèle au hasard parmi ceux que tu as ajoutés 
 
 Tous les modèles de Shuffle ont les mêmes chances d'être choisis, sauf si tu leur donnes des poids. Utilise des poids quand un modèle doit écrire la plupart des réponses et que les autres doivent apporter de la variété.
 
-1. Ouvre **Settings → Advanced → Features** (Paramètres → Avancé → Fonctionnalités) et active **Weighted Shuffle** (mélange pondéré).
+1. Ouvre **Settings → Advanced → Features** (Paramètres → Avancé → Fonctionnalités) et active **Weighted shuffle** (mélange pondéré).
 2. Dans un chat, ouvre **Model for this chat** et choisis **Shuffle**.
 3. Saisis un poids dans le champ à côté de chaque modèle de Shuffle, puis appuie sur <kbd>Enter</kbd> ou clique en dehors du champ.
 
 La probabilité qu'un modèle soit choisi est son poids divisé par la somme de tous les poids. Avec les poids 1, 4 et 2, les trois modèles écrivent en moyenne 1, 4 et 2 réponses sur 7. Le pourcentage à côté de chaque champ indique cette part. Un modèle en attente de vérification, ou dont le compte est désactivé ou a besoin d'une clé, affiche **Skipped** au lieu d'un pourcentage, car Shuffle ne le choisit pas. Passe le pointeur sur **Skipped** pour voir pourquoi.
 
-Un nouveau modèle commence à 1. Un poids peut être n'importe quel nombre de 0,001 à 1 000. Un nombre hors de cette plage est ramené à la limite la plus proche : 0 devient donc 0,001. Une part inférieure à 0,1 % s'affiche sous la forme `<0.1%`. Pour retirer un modèle de Shuffle, décoche-le. Quand tu désactives **Weighted Shuffle**, les poids sont conservés mais ne sont pas utilisés, et tous les modèles ont de nouveau les mêmes chances d'être choisis.
+Un nouveau modèle commence à 1. Un poids peut être n'importe quel nombre de 0,001 à 1 000. Un nombre hors de cette plage est ramené à la limite la plus proche : 0 devient donc 0,001. Une part inférieure à 0,1 % s'affiche sous la forme `<0.1%`. Pour retirer un modèle de Shuffle, décoche-le. Quand tu désactives **Weighted shuffle**, les poids sont conservés mais ne sont pas utilisés, et tous les modèles ont de nouveau les mêmes chances d'être choisis.
 
 Si le modèle choisi pour une réponse échoue et que **Main** a un modèle **If it fails** (en cas d'échec), c'est ce modèle qui écrit la réponse. Un avis nomme le modèle qui a échoué et une courte raison, comme "key rejected", "rate limited" ou "not found", avec le code d'erreur quand le service en a envoyé un. La réponse garde une petite étiquette **Fallback** (secours). Touche-la, ou pointe dessus, pour revoir la même ligne.
 

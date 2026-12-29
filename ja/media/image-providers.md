@@ -23,7 +23,7 @@ APIキーとは、サービスが発行する秘密のコードで、Marinaraが
 画像モデルを**Images**(画像)の役割に設定したら、チャットで画像を依頼します。
 
 1. RoleplayのチャットにIllustratorエージェントを追加します。[Illustratorエージェント](illustrator-agent.md)を参照してください。
-2. **Chat Settings**(チャット設定)を開き、**Gallery**(ギャラリー)を展開して、**Illustrate**(イラストを生成)をクリックします。
+2. **Chat settings**(チャット設定)を開き、**Gallery**(ギャラリー)を展開して、**Illustrate**(イラストを生成)をクリックします。
 3. **Generating...**の表示が終わるまで待ちます。画像がGalleryに表示されます。
 
 Roleplayのチャットでは、`/illustrate`コマンドも使えます。[スラッシュコマンド](../chats/slash-commands.md)を参照してください。
@@ -80,7 +80,7 @@ Roleplayのチャットでは、`/illustrate`コマンドも使えます。[ス�
 
 GPT Image 2.6は**OpenAI**のアカウントで動きます。**GPT Image 2.6 Flare**は速いほうのモデルです。**GPT Image 2.6 Sunburst**は品質がより高く、編集を重ねてもより安定します。どちらもGPT Image 2.5と同じサイズと透過背景に対応し、**Image quality**(画質)は**Max**(最大)まで上げられます。
 
-このモデルは、描く前に画像ごとに計画を立てます。計画を減らすには、画像モデルの**Custom Parameters**(カスタムパラメーター)に`{"complexity": "low"}`または`{"complexity": "medium"}`を追加してください。デフォルトは`high`です。complexityが高いほど時間がかかることがあり、編集では頼んだ以上に変更されることがあります。
+このモデルは、描く前に画像ごとに計画を立てます。計画を減らすには、画像モデルの**Custom parameters**(カスタムパラメーター)に`{"complexity": "low"}`または`{"complexity": "medium"}`を追加してください。デフォルトは`high`です。complexityが高いほど時間がかかることがあり、編集では頼んだ以上に変更されることがあります。
 
 GPT Image 2.6は、短いループGIFも作れます。MarinaraがGIFを依頼するのは、機能やダウンロードしたエージェントがGIFを提供している場合だけです。
 
@@ -133,7 +133,7 @@ MarinaraはAtlas Cloudの最新のtext-to-imageとimage-to-imageのカタログ�
 
 [fal.ai](https://fal.ai/dashboard/keys)でAPIキーを作成します。初期リストには`fal-ai/flux/schnell`と`fal-ai/flux/dev`があります。入力と出力の形式が対応している、別のtext-to-imageエンドポイントIDも入力できます。アカウントの**⋯**メニューにある**Test**(テスト)は設定だけを確認します。**Test image**(画像をテスト)は実際にリクエストを送り、fal.aiのクレジットを消費します。
 
-Marinaraはプロンプトとサイズを送り、最初に返された画像をダウンロードします。ネガティブプロンプトはテキストとして追加されます。`seed`、`num_inference_steps`、`image_size`などのモデルのオプションには、**Custom Parameters**(カスタムパラメーター)を使ってください。同期式のtext-to-imageリクエストを使い、参照画像は送らず、中断したジョブは再開しません。モデルの[APIリファレンス](https://fal.ai/models/fal-ai/flux/schnell/api)を参照してください。
+Marinaraはプロンプトとサイズを送り、最初に返された画像をダウンロードします。ネガティブプロンプトはテキストとして追加されます。`seed`、`num_inference_steps`、`image_size`などのモデルのオプションには、**Custom parameters**(カスタムパラメーター)を使ってください。同期式のtext-to-imageリクエストを使い、参照画像は送らず、中断したジョブは再開しません。モデルの[APIリファレンス](https://fal.ai/models/fal-ai/flux/schnell/api)を参照してください。
 
 ### SpicyAPI
 
@@ -141,13 +141,13 @@ Marinaraはプロンプトとサイズを送り、最初に返された画像を
 
 **SpicyAPI**のサービスを選んでください。**OpenAI**や、SpicyAPIのアドレスを入れたOpenAI互換のアカウントは使わないでください。SpicyAPIのOpenAI形式のアドレスは、テキストしか扱いません。
 
-モデルごとに受け付ける設定が異なります。Marinaraは、モデルが受け付ける設定をSpicyAPIに問い合わせてそれだけを送り、モデルが用意している形式のうち最も近いもの(アスペクト比、幅と高さ、固定サイズ)を使います。ネガティブプロンプトの欄がないモデルでは、ネガティブプロンプトをプロンプトの末尾に追加します。`seed`、`resolution`、`loras`などのその他のオプションには、**Custom Parameters**(カスタムパラメーター)を使ってください。
+モデルごとに受け付ける設定が異なります。Marinaraは、モデルが受け付ける設定をSpicyAPIに問い合わせてそれだけを送り、モデルが用意している形式のうち最も近いもの(アスペクト比、幅と高さ、固定サイズ)を使います。ネガティブプロンプトの欄がないモデルでは、ネガティブプロンプトをプロンプトの末尾に追加します。`seed`、`resolution`、`loras`などのその他のオプションには、**Custom parameters**(カスタムパラメーター)を使ってください。
 
 画像は1枚ずつタスクとして処理されます。Marinaraは完了を待ち、1分ほどたったら状態を確認し直してから、結果をダウンロードします。接続が切れた場合は、新しいタスクに料金を払うのではなく、同じタスクを引き継ぎます。編集モデル(IDが`/edit`で終わるもの)には参照画像が送られます。SpicyAPIが受け付けるのは1枚あたり1 MBまで、1リクエストあたり2 MBまでなので、Marinaraは大きい画像を縮小し、収まらない分の画像は送りません。
 
 ### SwarmUI
 
-SwarmUIは、ComfyUIの処理を独自のキューに振り分けられます。アカウントのないローカルサーバーなら、キーは不要です。サーバーでアカウントが必要な場合は、**API key**(APIキー)にSwarm Auth Tokenを貼り付けます。モデル一覧には、SwarmUIサーバーにあるモデルが表示されます。
+SwarmUIは、ComfyUIの処理を独自のキューに振り分けられます。アカウントのないローカルサーバーなら、キーは不要です。サーバーでアカウントが必要な場合は、**API key**(APIキー)にSwarm Auth tokenを貼り付けます。モデル一覧には、SwarmUIサーバーにあるモデルが表示されます。
 
 **ComfyUI workflow (optional)**(ComfyUIワークフロー、任意)欄は空のままでかまいません。空のままにするとSwarmUI自身の画像設定を使います。ワークフローを貼り付けることもできます(後述)。各画像をSwarmUIの出力フォルダーにも残すには、**Local image defaults**(ローカル画像のデフォルト設定)で**Save images in SwarmUI**(SwarmUIに画像を保存)をオンにします。どちらの場合も、Marinaraは自分用のコピーを保存します。
 
@@ -254,9 +254,9 @@ NovelAIには、専用のタグ`transparent background, alpha transparency`を�
 
 NovelAIの精密な参照画像は、`nai-diffusion-4-5-full`や`nai-diffusion-5-full`のようなV4.5とV5のモデルで動作します。それより古いモデルでは、Marinaraは参照画像なしで画像を生成し、サーバーに警告を記録します。V5にはスタイルの忠実度がないため、**Style fidelity (V4.5 only)**は無視されます。参照画像には、画像を生成するたびに1枚ごとに、NovelAI自身の料金として5 Anlasがかかります。
 
-この料金に上限を設けるには、接続のNovelAI設定で**Reference pictures per image**(画像1枚あたりの参照画像数)を設定します。空欄のままなら無制限です。スタイルの参照画像も数に含まれます。チャットの画像(Illustrator、自撮り写真、Regenerate)の参照画像が上限を超えると、Marinaraはロアブックの画像、Mapsの場所の画像、衣装の画像の順に外し、キャラクター自身の画像を最も長く残します。Game Modeやエージェントパッケージなど、同じ接続を使うほかの機能では、リストの先頭から上限までの画像を残し、残りを外します。0にすると参照画像をまったく送りません。
+この料金に上限を設けるには、接続のNovelAI設定で**Reference pictures per image**(画像1枚あたりの参照画像数)を設定します。空欄のままなら無制限です。スタイルの参照画像も数に含まれます。チャットの画像(Illustrator、自撮り写真、Regenerate)の参照画像が上限を超えると、Marinaraはロアブックの画像、Mapsの場所の画像、衣装の画像の順に外し、キャラクター自身の画像を最も長く残します。Game modeやエージェントパッケージなど、同じ接続を使うほかの機能では、リストの先頭から上限までの画像を残し、残りを外します。0にすると参照画像をまったく送りません。
 
-V5では、チャットの画像(Illustrator、自撮り写真、Regenerate)で、それぞれの参照画像の用途をNovelAIに伝えます。アバター、Character Sheet、変身の画像はキャラクターが誰かを示すため、**Prefer same outfit**(同じ衣装を優先)をオフにして送り、プロンプトの服装を優先します。着用中の衣装の画像ではオンにして、衣装を保ちます。ワードローブで**Only the outfit**(衣装のみ)と指定した画像は、NovelAIのOutfit referenceとして送り、顔ではなく服を取り込みます。プロンプトに1語か2語でも服装を記すと、よりうまく働きます。プロンプトに服装がない場合でも、NovelAIは参照画像から衣装をコピーします。場所とロアブックの画像は、通常の設定のまま送ります。
+V5では、チャットの画像(Illustrator、自撮り写真、Regenerate)で、それぞれの参照画像の用途をNovelAIに伝えます。アバター、Character sheet、変身の画像はキャラクターが誰かを示すため、**Prefer same outfit**(同じ衣装を優先)をオフにして送り、プロンプトの服装を優先します。着用中の衣装の画像ではオンにして、衣装を保ちます。ワードローブで**Only the outfit**(衣装のみ)と指定した画像は、NovelAIのOutfit referenceとして送り、顔ではなく服を取り込みます。プロンプトに1語か2語でも服装を記すと、よりうまく働きます。プロンプトに服装がない場合でも、NovelAIは参照画像から衣装をコピーします。場所とロアブックの画像は、通常の設定のまま送ります。
 
 **Character references without their art style**(画風を含めずにキャラクターを参照)は、これらの画像をNovelAIのCharacter & StyleではなくCharacter referenceとして送ります。画像はキャラクターの特徴と服装を伝え、プロンプトのスタイルタグで画風を決められます。キャラクターのワードローブで衣装を生成するときに送るアバター画像や、Otome Hearthなどのエージェントパッケージが描くキャラクターも対象です。デフォルトはオフで、V5だけに適用されます。
 
@@ -264,7 +264,7 @@ V5では、チャットの画像(Illustrator、自撮り写真、Regenerate)で�
 
 ## 画像と動画のリクエストを順番に処理
 
-**Queue image and video requests**(メディア生成リクエストを順番待ちにする)トグルは、**Settings → Images & Video → Overall Generations**(設定 → 画像と動画 → 生成全般)にあります。デフォルトはオンです。
+**Queue image and video requests**(メディア生成リクエストを順番待ちにする)トグルは、**Settings → Images & video → Overall generations**(設定 → 画像と動画 → 生成全般)にあります。デフォルトはオンです。
 
 オンのとき、Marinaraは画像のジョブを画像のアカウントごとに1件ずつ、動画のジョブを動画のアカウントごとに1件ずつ、別々のキューで送ります。同じアカウントでも、画像と動画は同時に処理できます。これは、画像や動画を求めるすべての機能に適用されます。対象は、Illustrator、トラッカー、コマンド、Gallery、Gameのアセット、Slurpのようなダウンロードしたエージェントです。アドレスとAPIキーが同じ2つのモデルは、キューを共有します。異なるアカウントは、引き続き同時に処理されます。NovelAIでは、ジョブの間に短い間隔も空けます。NovelAIが混雑していると応答した場合、Marinaraは待ってから、さらに2回まで再試行します。
 

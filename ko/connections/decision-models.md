@@ -41,7 +41,7 @@ Jev와 Open-Jev는 다른 모델입니다. Jev는 TypeSafe의 호스팅 모델�
 
 Android(Termux)에서는 **Built-in decision model**로 JevK5와 Liquid d1만 제공하며, 휴대전화 프로세서에서는 너무 느릴 수 있습니다. OpenRouter를 통한 Jev처럼 호스팅 계정이 실용적인 선택입니다. [Decision 계정 설정하기](#set-up-a-decision-account)를 참고하세요.
 
-프리셋, 카드, 에이전트는 "Decision 모델"을 기준으로 작성하고 "Jev 필수"로 만들지 마세요. 이미지를 요청하는 판정문도 텍스트만 읽는 모델에서 작동하며, 텍스트만 전달됩니다. 어떤 모델에서든 같은 문장 구문을 쓰지만 모델마다 답이 다를 수 있습니다. 사용자 지정 에이전트와 Agent Organizer 설치를 포함해 판정을 사용하는 콘텐츠를 가져오면 Marinara가 이 가이드로 연결되는 알림을 표시합니다. 전체 프로필 ZIP을 복원할 때는 이 알림이 표시되지 않습니다.
+프리셋, 카드, 에이전트는 "Decision 모델"을 기준으로 작성하고 "Jev 필수"로 만들지 마세요. 이미지를 요청하는 판정문도 텍스트만 읽는 모델에서 작동하며, 텍스트만 전달됩니다. 어떤 모델에서든 같은 문장 구문을 쓰지만 모델마다 답이 다를 수 있습니다. 사용자 지정 에이전트와 Agent organizer 설치를 포함해 판정을 사용하는 콘텐츠를 가져오면 Marinara가 이 가이드로 연결되는 알림을 표시합니다. 전체 프로필 ZIP을 복원할 때는 이 알림이 표시되지 않습니다.
 
 <a id="use-the-built-in-model"></a>
 
@@ -130,7 +130,7 @@ Marinara는 모델에 예/아니요 질문 하나를 보내 토큰 하나를 쓰
 | **API key source**(API 키 소스) | **Enter a separate key (optional for local servers)**(별도의 키를 입력하세요, 로컬 서버는 선택 사항) 또는 다른 계정의 **Use key from …**(…의 키 사용)입니다. 연결된 키는 이후의 키 변경을 따라갑니다. 사용자 지정 System One 모델이나 OpenAI 호환 모델은 두 주소의 스킴, 호스트, 포트가 같을 때만 사용자 지정 채팅 계정의 키를 빌릴 수 있습니다. |
 | **Recent-message token budget**(최근 메시지 토큰 예산) | 보낼 채팅의 추정 토큰 수입니다. 1부터 30,000까지입니다. 기본값은 TypeSafe, OpenRouter, NanoGPT, Google Gemini가 30,000, 사용자 지정 서버가 3,500입니다. NanoGPT, OpenRouter 또는 Google Gemini 계정의 판단 모델 입력 한도가 이보다 작으면 그 한도의 4분의 3을 사용합니다. Marinara는 오래된 메시지부터 버린 다음 가장 최신 메시지의 앞부분을 잘라 냅니다. 거부되거나 예산을 넘긴 요청은 답 없음이 됩니다. |
 | **Time limit (seconds)**(제한 시간, 초) | 채팅 중 판정문 하나마다 기다리는 시간입니다. 0.5부터 30까지입니다. 기본값은 1.5이며, NanoGPT와 OpenAI 호환 채팅 모델은 4입니다. [시간 제한](#time-limits)을 참고하세요. |
-| **Custom Request Headers**(사용자 지정 요청 헤더) | 각 판단 요청에 추가할 헤더를 JSON 객체로 지정합니다. 예를 들어 `{"x-billing-mode": "paygo"}`를 쓸 수 있습니다. 키는 넣을 수 없으며 인증 헤더는 거부됩니다. |
+| **Custom request headers**(사용자 지정 요청 헤더) | 각 판단 요청에 추가할 헤더를 JSON 객체로 지정합니다. 예를 들어 `{"x-billing-mode": "paygo"}`를 쓸 수 있습니다. 키는 넣을 수 없으며 인증 헤더는 거부됩니다. |
 
 TypeSafe는 `https://api.typesafe.ai`로 요청을 보냅니다. **Base URL**(기본 URL)을 TypeSafe의 API를 실행하는 다른 서버로 바꿀 수 있으며, 이때 `/v1/systemone`은 빼고 입력합니다. 이 경우에도 TypeSafe 키가 필요하며 키는 그 서버로 전송됩니다. **Custom System One endpoint**는 Open-Jev나 [Strands decider](#run-strands-decider-yourself)처럼 직접 실행하는 System One 서버를 받습니다. 주소는 `/v1/systemone` 없이 입력하세요. Ollama 같은 채팅 모델 서버는 System One을 사용하지 않습니다. 이런 서버는 [이미 실행 중인 서버에서 사용하기](#on-a-server-you-already-run)를 참고하세요.
 
@@ -146,7 +146,7 @@ NanoGPT에는 Jev Latest와 같은 자체 판단 모델이 있습니다. Marinar
 
 판단 모델은 채팅할 수 없으므로 채팅 모델 목록에 표시되지 않습니다.
 
-기본적으로 NanoGPT가 요청에 구독을 적용할지 잔액을 쓸지 정합니다. 항상 잔액을 쓰려면 판단 모델의 **Edit model**을 열고 **Custom Request Headers**에 `{"x-billing-mode": "paygo"}`를 입력하세요.
+기본적으로 NanoGPT가 요청에 구독을 적용할지 잔액을 쓸지 정합니다. 항상 잔액을 쓰려면 판단 모델의 **Edit model**을 열고 **Custom request headers**에 `{"x-billing-mode": "paygo"}`를 입력하세요.
 
 <a id="through-openrouter-or-google-gemini"></a>
 
@@ -172,12 +172,12 @@ OpenRouter 계정에서는 로그 확률을 반환하는 채팅 모델이 아래
 
 ## Marinara에서 사용하는 곳
 
-- [활성화 질문](../agents/custom-agents.md#activation-questions)은 사용자 지정 에이전트의 실행 여부를 정합니다. 답이 없으면 질문이 실행을 막지 않습니다. 키워드와 **Trigger Cadence**(실행 주기)는 계속 적용됩니다.
+- [활성화 질문](../agents/custom-agents.md#activation-questions)은 사용자 지정 에이전트의 실행 여부를 정합니다. 답이 없으면 질문이 실행을 막지 않습니다. 키워드와 **Trigger cadence**(실행 주기)는 계속 적용됩니다.
 - [프롬프트 판정문](../prompts/conditional-prompts.md#asking-the-decision-model)은 채팅이나 에이전트 프롬프트를 만들 때 텍스트를 고릅니다. 답이 없으면 판정을 아니요로 읽으므로, 판정 블록은 `{{else}}` 분기가 있으면 그 분기를 사용합니다.
 - [로어북 Decision 필드](../lorebooks/entries.md#decision-activation)는 로어북 스캔 중 Require나 Trigger를 확인합니다. 답이 없으면 Require 항목은 새로 활성화될 수 없고, Trigger 문도 항목을 활성화하지 않습니다. **Sticky**(유지)가 이미 활성 상태로 유지하는 항목은 그대로 유지되며, Trigger 항목은 여전히 키워드로 활성화될 수 있습니다.
 - [Smart 응답 순서](../chats/group-chats.md#response-order-individual-only)는 켜져 있으면 그룹 채팅에서 다음에 누가 말할지 점수를 매깁니다. 답이 없으면 Smart 순서가 평소의 AI 호출을 합니다.
 - [활성 캐릭터 자동화](../chats/group-chats.md#automate-active-characters-merged-only)는 **Decision model**(결정 모델)로 설정되어 있으면 Merged Roleplay 그룹에서 답글마다 그 전에 장면에 누가 있는지 묻습니다. 답이 없는 경우, 어떤 캐릭터도 답을 받지 못하면 Character Tracker의 마지막 장면을 쓰거나 목록을 그대로 둡니다.
-- [Advanced Memory Recall](../agents/advanced-memory.md#optional-decision-model)은 Roleplay의 장면 경계와 기억 선택에 자체 Decision 모델을 쓸 수 있습니다. 해당 채팅의 Advanced Memory 설정에서 **Use Decision model**을 켜세요. 답이 없으면 실패한 판정은 일반 회상이나 장면 검사로 대체됩니다. 요약은 계속 보조 모델이 작성합니다.
+- [Advanced memory recall](../agents/advanced-memory.md#optional-decision-model)은 Roleplay의 장면 경계와 기억 선택에 자체 Decision 모델을 쓸 수 있습니다. 해당 채팅의 Advanced memory 설정에서 **Use decision model**을 켜세요. 답이 없으면 실패한 판정은 일반 회상이나 장면 검사로 대체됩니다. 요약은 계속 보조 모델이 작성합니다.
 
 - [이미지를 확인하는 기능](#features-that-look-at-pictures)은 켜져 있으면 새 이미지를 확인하고, 반복을 건너뛰고, 배경을 재사용하고, 스프라이트 얼굴에 표시합니다. 이미지를 읽는 판단 모델이 필요합니다.
 
@@ -191,11 +191,11 @@ OpenRouter 계정에서는 로그 확률을 반환하는 채팅 모델이 아래
 
 | 기능 | 위치 | 동작 |
 | --- | --- | --- |
-| **Picture check**(이미지 확인) | **Chat Settings → Agents → Illustrator**(채팅 설정 → 에이전트 → Illustrator) | Illustrator의 새 그림과 셀카를 하나씩 보고 요청한 내용이 담겼는지 확인합니다. 셀카는 캐릭터의 아바타와도 비교합니다. **Make another if it doesn't match**(일치하지 않으면 다시 생성)는 일치하지 않으면 한 번 더 그립니다. **Always make two, keep the better**(항상 2개를 만들고 더 나은 이미지 유지)는 두 개를 그려 더 잘 맞는 것을 남깁니다. 그림을 하나 더 만들 때마다 이미지 생성 비용이 추가됩니다. |
+| **Picture check**(이미지 확인) | **Chat settings → Agents → Illustrator**(채팅 설정 → 에이전트 → Illustrator) | Illustrator의 새 그림과 셀카를 하나씩 보고 요청한 내용이 담겼는지 확인합니다. 셀카는 캐릭터의 아바타와도 비교합니다. **Make another if it doesn't match**(일치하지 않으면 다시 생성)는 일치하지 않으면 한 번 더 그립니다. **Always make two, keep the better**(항상 2개를 만들고 더 나은 이미지 유지)는 두 개를 그려 더 잘 맞는 것을 남깁니다. 그림을 하나 더 만들 때마다 이미지 생성 비용이 추가됩니다. |
 | **Also check**(추가 확인 사항) | **Picture check** 아래 | `Kaelen has short red hair`처럼 직접 정한 확인 사항을 한 줄에 하나씩, 최대 6개 입력합니다. `not: The picture has writing or a watermark`처럼 그림에 나오면 안 되는 내용은 줄 앞에 `not:`를 붙이세요. |
 | **Skip a picture the newest one already shows**(최신 이미지에 이미 나온 내용은 생성 건너뛰기) | Illustrator 카드 | 그리기 전에 채팅의 최신 이미지와 그리려는 내용을 비교해 같은 장면을 다시 보여 주게 된다면 건너뜁니다. 직접 요청한 그림은 항상 만듭니다. |
 | **Reuse a library background that looks like the place**(장소와 비슷한 라이브러리 배경 재사용) | Illustrator 카드 | 라이브러리에 새 장소의 이름으로 된 배경이 없으면 같은 단어가 들어간 배경을 최대 4개까지 보고, 일치하는 배경이 있으면 새로 그리는 대신 표시합니다. [판단 모델로 이미지 확인하기](../media/illustrator-agent.md#check-pictures-with-a-decision-model)를 참고하세요. |
-| **Flag faces that don't match their expression**(지정한 표정과 다른 얼굴 표시) | **Generate Sprites**(스프라이트 생성) 창, 표정만 해당 | 각 얼굴을 그린 뒤 확인하고 지정한 표정과 다를 수 있는 얼굴에 표시하므로, 선택을 해제하거나 다시 그릴 수 있습니다. [AI로 스프라이트 생성하기](../characters/sprites.md#generate-sprites-with-ai)를 참고하세요. |
+| **Flag faces that don't match their expression**(지정한 표정과 다른 얼굴 표시) | **Generate sprites**(스프라이트 생성) 창, 표정만 해당 | 각 얼굴을 그린 뒤 확인하고 지정한 표정과 다를 수 있는 얼굴에 표시하므로, 선택을 해제하거나 다시 그릴 수 있습니다. [AI로 스프라이트 생성하기](../characters/sprites.md#generate-sprites-with-ai)를 참고하세요. |
 
 모델이 꺼져 있거나 느리거나 실패해서 확인을 실행할 수 없으면 통과로 처리합니다. 그림은 만들어진 그대로 유지됩니다.
 
@@ -234,7 +234,7 @@ Kaelen speaks normally.
 
 ### 점수
 
-일부 기능은 예 또는 아니요 대신 숫자 자체를 사용합니다. [Smart 응답 순서](../chats/group-chats.md#response-order-individual-only)는 각 캐릭터가 다음에 말할 가능성을 점수로 매겨 가장 높은 캐릭터를 고릅니다. [Advanced Memory](../agents/advanced-memory.md#optional-decision-model)는 과거 장면마다 관련성을 점수로 매깁니다. Peek Prompt의 **Test decisions**(결정 테스트)는 모든 판정문의 점수를 보여 주므로 임계값을 고르는 데 도움이 됩니다. [판정문 테스트하기](../chats/peek-prompt.md#testing-decision-statements)를 참고하세요.
+일부 기능은 예 또는 아니요 대신 숫자 자체를 사용합니다. [Smart 응답 순서](../chats/group-chats.md#response-order-individual-only)는 각 캐릭터가 다음에 말할 가능성을 점수로 매겨 가장 높은 캐릭터를 고릅니다. [Advanced memory](../agents/advanced-memory.md#optional-decision-model)는 과거 장면마다 관련성을 점수로 매깁니다. Peek prompt의 **Test decisions**(결정 테스트)는 모든 판정문의 점수를 보여 주므로 임계값을 고르는 데 도움이 됩니다. [판정문 테스트하기](../chats/peek-prompt.md#testing-decision-statements)를 참고하세요.
 
 <a id="pictures-and-clips"></a>
 
@@ -284,7 +284,7 @@ Kaelen speaks normally.
 - **모델이 이 기기에서 실행할 수 없다고 합니다.** 목록 아래의 이유에 프로세서 기능, 그래픽 카드 세대, 라이브러리 등 부족한 항목이 표시됩니다. 다른 모델을 고르세요. Liquid d1과 JevK5는 거의 모든 컴퓨터에서 실행됩니다.
 - **활성 캐릭터 자동화가 Character Tracker를 따라감.** 모델이 모든 캐릭터에 대해 답하지 않았거나, 먼저 생각하는 모델인데 **Also gate agents that run before the reply**가 꺼져 있거나, 출연진이 너무 많아 이름만으로도 모델 입력에 들어가지 않습니다.
 
-생성 중 판정 점수와 출력을 보려면 Debug Mode를 켜거나 로그 레벨을 debug로 설정하세요. [로그 레벨](../CONFIGURATION.md#logging-levels)을 참고하세요. 답글을 생성하지 않고 직접 쓴 판정문을 테스트하려면 **Peek Prompt → Decision diagnostics → Test decisions**(프롬프트 미리보기 → 결정 진단 → 결정 테스트)를 여세요. 명시적 테스트는 선택한 모델을 호출하므로 호스팅 서비스에서는 비용이 발생할 수 있습니다. [Decision 문 테스트](../chats/peek-prompt.md#testing-decision-statements)를 참고하세요.
+생성 중 판정 점수와 출력을 보려면 Debug mode를 켜거나 로그 레벨을 debug로 설정하세요. [로그 레벨](../CONFIGURATION.md#logging-levels)을 참고하세요. 답글을 생성하지 않고 직접 쓴 판정문을 테스트하려면 **Peek prompt → Decision diagnostics → Test decisions**(프롬프트 미리보기 → 결정 진단 → 결정 테스트)를 여세요. 명시적 테스트는 선택한 모델을 호출하므로 호스팅 서비스에서는 비용이 발생할 수 있습니다. [Decision 문 테스트](../chats/peek-prompt.md#testing-decision-statements)를 참고하세요.
 
 <a id="what-the-model-sees"></a>
 
@@ -293,7 +293,7 @@ Kaelen speaks normally.
 활성화 질문과 프롬프트 및 로어북 판정문의 경우, 모델은 판정문과 채팅에 저장된 최근 메시지를 받습니다. 프리셋, 캐릭터 카드, 페르소나, 로어북 항목(Constant 항목 포함), 요약, 에이전트 출력은 받지 않습니다. **@ Depth**로 설정한 항목처럼 메시지 사이에 배치한 텍스트도 제외됩니다. 이런 정보에 의존하는 판정문에는 그 사실 자체를 적어야 합니다.
 
 - 프롬프트와 로어북 판정문, Smart 응답 순서, 활성 캐릭터 자동화는 최근 메시지 5개를 읽습니다. 이 수는 고정입니다.
-- 활성화 질문은 에이전트의 **Scan Depth**(깊이 스캔)만큼 읽으며 기본값은 5입니다.
+- 활성화 질문은 에이전트의 **Scan depth**(깊이 스캔)만큼 읽으며 기본값은 5입니다.
 - 각 메시지에는 발언자의 이름이 붙습니다. AI에 숨긴 메시지는 제외됩니다.
 - 후처리 에이전트의 질문처럼 답글 뒤에 실행되는 확인은 작성된 답글도 봅니다.
 - 판정문의 매크로를 먼저 채우므로 `{{char}}`은 캐릭터 이름으로 전달됩니다.
@@ -305,7 +305,7 @@ Kaelen speaks normally.
 
 호스팅된 판정 서비스는 메시지와 함께 이 명단도 받습니다.
 
-**Advanced Memory**는 채팅별 전용 Decision 모델을 쓰며 최근 5개 규칙을 따르지 않습니다. 장면 검사는 관련 기록 범위를 읽습니다. 회상은 최근 대화 텍스트와 후보로 추린 보관 요약을 최대 24개까지 보냅니다. **Maximum recalled scenes**(최대 회상 장면 수)가 더 크면 더 많이 보냅니다. 그다음 캐릭터 접근 권한을 확인한 뒤 모델이 고른 장면의 원본 메시지를 보냅니다. 호스팅 서비스는 이 텍스트를 받으며, 때로는 여러 묶음으로 나누어 받습니다. 회상 단계마다 보통 모델 속도에 맞춰 10~25초가 주어집니다. 두 단계가 답글 하나당 40초를 함께 쓰므로 한 단계에 10초보다 짧은 시간이 주어질 수 있습니다. 시간 안에 답을 받지 못한 기억은 일반 회상으로 대체됩니다. [선택 사항인 Decision 모델](../agents/advanced-memory.md#optional-decision-model)을 참고하세요.
+**Advanced memory**는 채팅별 전용 Decision 모델을 쓰며 최근 5개 규칙을 따르지 않습니다. 장면 검사는 관련 기록 범위를 읽습니다. 회상은 최근 대화 텍스트와 후보로 추린 보관 요약을 최대 24개까지 보냅니다. **Maximum recalled scenes**(최대 회상 장면 수)가 더 크면 더 많이 보냅니다. 그다음 캐릭터 접근 권한을 확인한 뒤 모델이 고른 장면의 원본 메시지를 보냅니다. 호스팅 서비스는 이 텍스트를 받으며, 때로는 여러 묶음으로 나누어 받습니다. 회상 단계마다 보통 모델 속도에 맞춰 10~25초가 주어집니다. 두 단계가 답글 하나당 40초를 함께 쓰므로 한 단계에 10초보다 짧은 시간이 주어질 수 있습니다. 시간 안에 답을 받지 못한 기억은 일반 회상으로 대체됩니다. [선택 사항인 Decision 모델](../agents/advanced-memory.md#optional-decision-model)을 참고하세요.
 
 <a id="thresholds"></a>
 
@@ -339,7 +339,7 @@ Custom System One 계정 뒤에서 직접 호스팅하는 Open-Jev도 0.5를 사
 
 다음 설정은 슬라이더 아이콘으로 여는 **Decision settings** 안에 있습니다.
 
-- **Also use it to pick who speaks when Response Order is Smart**(스마트 응답 순서에서 발언자를 정하는 데도 사용)는 기본적으로 꺼져 있습니다. [그룹 채팅](../chats/group-chats.md#response-order-individual-only)을 참고하세요.
+- **Also use it to pick who speaks when Response order is Smart**(스마트 응답 순서에서 발언자를 정하는 데도 사용)는 기본적으로 꺼져 있습니다. [그룹 채팅](../chats/group-chats.md#response-order-individual-only)을 참고하세요.
 - **Decision statements per turn**(턴당 판단문 수)은 프롬프트와 로어북 판정문 계획을 제한합니다. 기본값은 32, 최대 255입니다. 이 허용량은 여러 단계에 적용되며 한 턴의 모든 요청이나 지출에 대한 단일 한도가 아닙니다. 에이전트 활성화 질문과 Smart 응답 순서는 별개입니다. [제한과 비용](../prompts/conditional-prompts.md#limits-and-cost)을 참고하세요.
 - **Also gate agents that run before the reply**와 **Thinking**은 생각할 수 있는 내장 모델 항목에 표시됩니다. **Built-in decision model**은 추론하지 않으므로 둘 다 없습니다.
 

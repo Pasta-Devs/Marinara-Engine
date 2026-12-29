@@ -1,8 +1,8 @@
-# Architektur der Personal Extensions
+# Architektur der Personal extensions
 
-**Personal Extensions** (persönliche Erweiterungen) sind standardmäßig deaktiviert, per Hash freigegeben und laufen in zwei voneinander isolierten Laufzeitumgebungen. Standardmäßig steht nur eine Klasse zur Verfügung: Entwürfe von Professor Mari. Jede andere Herkunft gilt als **External Extension** (externe Erweiterung) und braucht zwei unabhängige Freigaben durch die betreibende Person.
+**Personal extensions** (persönliche Erweiterungen) sind standardmäßig deaktiviert, per Hash freigegeben und laufen in zwei voneinander isolierten Laufzeitumgebungen. Standardmäßig steht nur eine Klasse zur Verfügung: Entwürfe von Professor Mari. Jede andere Herkunft gilt als **External extension** (externe Erweiterung) und braucht zwei unabhängige Freigaben durch die betreibende Person.
 
-Diese Seite enthält die Garantien, Routen und Prüfungen für Maintainer. Der Ablauf für Nutzer steht in [Personal Extensions](../extending/personal-extensions.md), die Autoren-API, das Manifest und die Grenzwerte in [Eigene Personal Extensions schreiben](../extending/writing-personal-extensions.md).
+Diese Seite enthält die Garantien, Routen und Prüfungen für Maintainer. Der Ablauf für Nutzer steht in [Personal extensions](../extending/personal-extensions.md), die Autoren-API, das Manifest und die Grenzwerte in [Eigene Personal extensions schreiben](../extending/writing-personal-extensions.md).
 
 ## Sicherheitsgarantien
 
@@ -15,7 +15,7 @@ Diese Eigenschaften müssen jederzeit gelten:
 5. Backup und Profil-Import setzen Freigabe und Aktivierung zurück.
 6. Professor Mari darf Entwürfe anlegen und aktualisieren, hat aber keine Aktion, die sie freigibt oder aktiviert.
 7. Jede Herkunft außer `professor_mari` gilt als extern – also `external`, `local`, `legacy`, `profile_import` sowie unbekannte Werte, die zu `legacy` normalisiert werden.
-8. Externe Datensätze tauchen weder in der Verwaltung noch in Laufzeit-Antworten auf, solange nicht `ENABLE_EXTERNAL_EXTENSIONS=true` gesetzt ist **und** zusätzlich die gespeicherte Zustimmung in der **Danger Zone** (Gefahrenbereich) vorliegt.
+8. Externe Datensätze tauchen weder in der Verwaltung noch in Laufzeit-Antworten auf, solange nicht `ENABLE_EXTERNAL_EXTENSIONS=true` gesetzt ist **und** zusätzlich die gespeicherte Zustimmung in der **Danger zone** (Gefahrenbereich) vorliegt.
 9. Schließt eine der beiden Freigaben, deaktiviert Marinara die gespeicherten externen Datensätze und beendet laufende Server-Prozesse. Das Polling der Browser-Laufzeit entfernt aktive Browser-Worker.
 10. Browser-Code aus der Sandbox läuft nie im Marinara-Dokument. Nur eine externe Browser-Erweiterung mit einem per exaktem Hash freigegebenen `full_page_access` darf die separate Seiten-Laufzeit nutzen. Server-Code läuft nie im Marinara-Serverprozess.
 11. Es gibt weder einen URL-Installer noch einen entfernten Katalog oder einen automatischen Updater.
@@ -23,13 +23,13 @@ Diese Eigenschaften müssen jederzeit gelten:
 13. Registrierung, Aktivierung, Events, Updates und Entfernen eines Beitrags bleiben an den exakten freigegebenen Inhalts-Hash der aktivierten Erweiterung gebunden.
 14. Kontext-Schnappschüsse im Browser enthalten grundsätzlich nur die ID des aktiven Chats und die Charakter-IDs. Die optionalen Berechtigungen `read_active_characters` und `read_active_persona` können begrenzte, per Allowlist freigegebene Felder ergänzen – ausschließlich aus Datensätzen, die in diesem Chat aktiv sind. Nachrichten, ganze Bibliotheken, nicht deklarierte Felder, Metadaten oder Anwendungszugriff geben sie nie preis.
 15. Angeforderte Berechtigungen fließen in den Hash des ausführbaren Codes ein. Jede Änderung daran deaktiviert die Erweiterung und verlangt eine neue Freigabe mit exaktem Hash.
-16. `full_page_access` gibt es nur extern, verlangt beide **External Extension**-Freigaben und steht Entwürfen von Professor Mari nie zur Verfügung. Es ist ein ausdrücklicher Vertrauensmodus und kein Versprechen einer Sandbox.
+16. `full_page_access` gibt es nur extern, verlangt beide **External extension**-Freigaben und steht Entwürfen von Professor Mari nie zur Verfügung. Es ist ein ausdrücklicher Vertrauensmodus und kein Versprechen einer Sandbox.
 
 Durchgesetzt werden die beiden Freigaben in den Routen und in den Laufzeitdiensten. Bedienelemente auszublenden ist keine Sicherheitsgrenze. Ein extern stammender Datensatz – von Hand angelegt, wiederhergestellt, aus einer Altversion oder auf anderem Weg eingeschleust – muss unsichtbar und nicht ausführbar bleiben, solange eine der beiden Freigaben fehlt.
 
 ## Speicherung und Richtlinie
 
-Die Dateitabelle `installed_extensions` speichert Metadaten, ausführbaren Code, `contentHash`, `approvedHash`, die Herkunft und frühere Code-Revisionen bis zur eingestellten Obergrenze (0–10, Standard 10, `PERSONAL_EXTENSION_MAX_REVISIONS`). Private Einstellungen einer Erweiterung liegen in `app_settings` unter Schlüsseln mit dem Präfix `extension-storage:`. Die Zustimmung in der **Danger Zone** steckt in `external-extensions-enabled`.
+Die Dateitabelle `installed_extensions` speichert Metadaten, ausführbaren Code, `contentHash`, `approvedHash`, die Herkunft und frühere Code-Revisionen bis zur eingestellten Obergrenze (0–10, Standard 10, `PERSONAL_EXTENSION_MAX_REVISIONS`). Private Einstellungen einer Erweiterung liegen in `app_settings` unter Schlüsseln mit dem Präfix `extension-storage:`. Die Zustimmung in der **Danger zone** steckt in `external-extensions-enabled`.
 
 Beim Start läuft `preparePersonalExtensionTrust`. Eine alte Zeile ohne Hash bleibt erhalten, ist aber deaktiviert und nicht freigegeben. Eine Zeile, deren gespeicherter Hash nicht mehr zu ihren ausführbaren Feldern passt, wird ebenfalls deaktiviert und neu gehasht.
 
@@ -40,10 +40,10 @@ Beim Start läuft `preparePersonalExtensionTrust`. Eine alte Zeile ohne Hash ble
 Die Verwaltung liegt unter `/api/personal-extensions`:
 
 - `GET /policy` liefert beide Freigabe-Zustände und die Verfügbarkeit der Server-Sandbox.
-- `PATCH /policy/external` ändert die Zustimmung in der **Danger Zone** und lehnt `true` ab, solange die `.env`-Freigabe geschlossen ist.
+- `PATCH /policy/external` ändert die Zustimmung in der **Danger zone** und lehnt `true` ab, solange die `.env`-Freigabe geschlossen ist.
 - `GET /revision-history` und `PATCH /revision-history` lesen und ändern die Obergrenze für Revisionen. Wird sie gesenkt, löscht das ältere Revisionen; die Anfrage liefert `409 confirmation_required`, bis sie das Löschen bestätigt.
 - `GET /` listet die Entwürfe von Professor Mari – externe Entwürfe nur dann, wenn beide Freigaben offen sind.
-- `POST /` importiert eine **External Extension** und wird abgelehnt, solange nicht beide Freigaben offen sind.
+- `POST /` importiert eine **External extension** und wird abgelehnt, solange nicht beide Freigaben offen sind.
 - `PATCH /:id` bearbeitet oder deaktiviert einen Entwurf.
 - `POST /:id/approve` gibt genau den aktuellen Hash frei, wendet die externe Freigabe an und verweigert die Freigabe von Server-Code ohne unterstützte Betriebssystem-Sandbox.
 - `POST /:id/rollback` stellt eine frühere, deaktivierte Revision wieder her.
@@ -102,7 +102,7 @@ Fähigkeiten stehen in den Nutzdaten der Erweiterung, werden mit jeder Revision 
 - `panel`: ein Eintrag, der Marinaras vertrauenswürdiges **Extensions**-Panel öffnet.
 - `command`: ein Eintrag in der Suche (<kbd>Strg</kbd>+<kbd>K</kbd>), der einen vorhandenen `button`, `menu-item` oder `panel` aus derselben Revision der Erweiterung auslöst.
 
-Befehle enthalten `targetContributionId` und haben keinen `onActivate`- oder `onEvent`-Callback. Der Host löst das Ziel über Erweiterungs-ID, Inhalts-Hash und Beitrags-ID auf. Fehlt das Ziel oder stammt es aus einer anderen Revision, wird der Befehl abgelehnt. Beispiele für Autoren stehen in [Eigene Personal Extensions schreiben](../extending/writing-personal-extensions.md#add-a-marinara-rendered-panel).
+Befehle enthalten `targetContributionId` und haben keinen `onActivate`- oder `onEvent`-Callback. Der Host löst das Ziel über Erweiterungs-ID, Inhalts-Hash und Beitrags-ID auf. Fehlt das Ziel oder stammt es aus einer anderen Revision, wird der Befehl abgelehnt. Beispiele für Autoren stehen in [Eigene Personal extensions schreiben](../extending/writing-personal-extensions.md#add-a-marinara-rendered-panel).
 
 Schaltflächen in Seitenpanels akzeptieren `position: "header"`, `"before-content"` oder `"after-content"`. Schaltflächen der oberen Leiste lassen `position` weg. Icons verwenden begrenzte Kebab-Case-Namen aus Marinaras Lucide-Katalog; nicht unterstützte Namen fallen auf das Puzzle-Symbol zurück.
 
@@ -118,7 +118,7 @@ Für einstellungslastige Werkzeuge und mehrstufige Abläufe bleibt das Beitragsp
 
 Ältere Pakete laufen in der sicheren Laufzeit nicht unverändert weiter – etwa solche, die Schaltflächen über Host-Selektoren einhängen, React-Interna durchlaufen, beliebige Overlays zeichnen oder Same-Origin-Routen unter `/api` aufrufen. Portiere sie am besten auf Beitrags-Deskriptoren und eng umrissene Vermittlungsfähigkeiten.
 
-Braucht die Kompatibilität wirklich die Host-Seite, darf eine **External Extension** `full_page_access` anfordern. `PersonalExtensionInjector.tsx` lädt genau diese freigegebene Revision über ein Same-Origin-Skriptelement und optional ein Stylesheet. Der Code läuft in einer asynchronen Funktion mit einem kleinen Kompatibilitäts-Objekt `marinara` für Identität, Logging, privaten Speicher, Token-Schätzungen, zugeordnete Netzwerkanfragen, verwaltete Timer und die Registrierung für Aufräumarbeiten. Die üblichen Globals der Seite bleiben verfügbar – genau darum geht es bei diesem Recht.
+Braucht die Kompatibilität wirklich die Host-Seite, darf eine **External extension** `full_page_access` anfordern. `PersonalExtensionInjector.tsx` lädt genau diese freigegebene Revision über ein Same-Origin-Skriptelement und optional ein Stylesheet. Der Code läuft in einer asynchronen Funktion mit einem kleinen Kompatibilitäts-Objekt `marinara` für Identität, Logging, privaten Speicher, Token-Schätzungen, zugeordnete Netzwerkanfragen, verwaltete Timer und die Registrierung für Aufräumarbeiten. Die üblichen Globals der Seite bleiben verfügbar – genau darum geht es bei diesem Recht.
 
 Der Seiten-Loader prüft `id`, Namen und Inhalts-Hash gegen die Laufzeit-Metadaten, bevor er Code aufruft. Der Server prüft bei jeder Anfrage nach Skript oder Stylesheet zusätzlich den exakten Hash, den Aktivierungszustand, die externe Herkunft, die Berechtigung und die Richtlinie mit ihren beiden Freigaben. Schließt eine Freigabe, deaktiviert Marinara den Datensatz; das Polling der Laufzeit entfernt danach die eingefügten Knoten und räumt so gut wie möglich auf. Nebenwirkungen, die Seiten-Code mit vollem Vertrauen bereits erzeugt hat, lassen sich damit nicht zurücknehmen – der Ablauf weist deshalb darauf hin, dass ein Neuladen nötig sein kann.
 

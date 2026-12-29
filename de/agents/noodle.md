@@ -17,13 +17,13 @@ Beiträge schreibst du selbst als deine Persona. Du kannst auch auf **Refresh ti
 
 Die Noodle-Aktivität ist standardmäßig aus. Es wird nichts generiert, bis du einen Charakter einlädst (oder die zufälligen Nutzer einschaltest) und **Refresh timeline** drückst.
 
-> **Hinweis:** Die eingebauten Anweisungen, die Noodle an die KI schickt, behandeln jedes Konto auf der Timeline als volljährig (18+) und erlauben erwachsene oder explizite Beiträge und Bilder. Für Beiträge kannst du das im **Noodle Prompt** auf der Seite **Advanced** (Erweitert) in den [Noodle-Einstellungen](noodle-settings.md) ändern. In den Anweisungen zum Schreiben der Profile bleibt es immer so. Wenn du keine Inhalte für Erwachsene möchtest, prüf, was jeder Durchlauf erzeugt.
+> **Hinweis:** Die eingebauten Anweisungen, die Noodle an die KI schickt, behandeln jedes Konto auf der Timeline als volljährig (18+) und erlauben erwachsene oder explizite Beiträge und Bilder. Für Beiträge kannst du das im **Noodle prompt** auf der Seite **Advanced** (Erweitert) in den [Noodle-Einstellungen](noodle-settings.md) ändern. In den Anweisungen zum Schreiben der Profile bleibt es immer so. Wenn du keine Inhalte für Erwachsene möchtest, prüf, was jeder Durchlauf erzeugt.
 
 ## Noodle öffnen
 
 Noodle ist ein herunterladbares Agentenpaket. Installiere es einmal.
 
-1. Öffne das Panel **Agents** (Agenten) über das Symbol mit den Funkeln in der oberen Leiste und klick auf **Agent Organizer** (Agentenverwaltung).
+1. Öffne das Panel **Agents** (Agenten) über das Symbol mit den Funkeln in der oberen Leiste und klick auf **Agent organizer** (Agentenverwaltung).
 2. Such **Noodle** und klick auf **Get** (Herunterladen).
 3. Starte Marinara Engine neu, wenn du dazu aufgefordert wirst, damit der Servercode des Pakets geladen werden kann. Schließ Marinara dazu und starte es wieder so, wie du es normalerweise startest. Siehe [Installation](../INSTALLATION.md).
 4. Öffne **Home** und klick auf den Tab **Noodle** neben **Professor**.
@@ -80,7 +80,7 @@ Benachrichtigungen brauchen eine aktive Persona. Ohne sie ist das Panel leer.
 
 Öffne **Profile** (Profil) in der linken Seitenleiste oder klick auf den Namen oder Avatar eines beliebigen Kontos.
 
-Dein eigenes Profil hat **Edit Profile** (Profil bearbeiten). Ändere **Display name**, **@name**, **Bio** und **Location** und klick dann auf **Save**. Du kannst auch auf Banner oder Avatar klicken, um ein Bild hochzuladen. Das Profil eines Charakters schreibt die KI. Du kannst es auf dieselbe Weise bearbeiten, sobald der Charakter eingeladen ist.
+Dein eigenes Profil hat **Edit profile** (Profil bearbeiten). Ändere **Display name**, **@name**, **Bio** und **Location** und klick dann auf **Save**. Du kannst auch auf Banner oder Avatar klicken, um ein Bild hochzuladen. Das Profil eines Charakters schreibt die KI. Du kannst es auf dieselbe Weise bearbeiten, sobald der Charakter eingeladen ist.
 
 Bearbeitest du das Profil eines Charakters, erscheinen unter den Feldern zwei weitere Einstellungen, die sofort gespeichert werden.
 

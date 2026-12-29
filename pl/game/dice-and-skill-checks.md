@@ -1,6 +1,6 @@
-# Game Mode: rzuty kośćmi i testy umiejętności
+# Game mode: rzuty kośćmi i testy umiejętności
 
-Przycisk z kością pozwala w trybie Game Mode rzucać kośćmi dla postaci Game Master (GM, mistrz gry). Ten przewodnik pokazuje też, jak GM przeprowadza test umiejętności przeciwko poziomowi trudności (DC, Difficulty Class), czyli liczbie, którą rzut musi osiągnąć albo przebić.
+Przycisk z kością pozwala w trybie Game mode rzucać kośćmi dla postaci Game Master (GM, mistrz gry). Ten przewodnik pokazuje też, jak GM przeprowadza test umiejętności przeciwko poziomowi trudności (DC, Difficulty Class), czyli liczbie, którą rzut musi osiągnąć albo przebić.
 
 ## Rzucanie kośćmi
 
@@ -134,7 +134,7 @@ W grze z zestawem zasad, na przykład 5e (SRD 5.1), testy korzystają z kości, 
 
 ### Jak opisywana jest tura z rzutem
 
-Gdy GM wywołuje test w tekście, Marinara rozstrzyga rzut i ma trzy sposoby dokończenia wyniku. Wszystkie trzy są w **Chat Settings → Function Calling**.
+Gdy GM wywołuje test w tekście, Marinara rozstrzyga rzut i ma trzy sposoby dokończenia wyniku. Wszystkie trzy są w **Chat settings → Function calling**.
 
 | Ustawienie | Domyślnie | Co się dzieje |
 | --- | --- | --- |
@@ -162,7 +162,7 @@ Jeśli GM zapisze test w formie innej niż te trzy, Marinara obsługuje go tak j
 
 - **Narrate dice outcomes immediately** nie jest używane, gdy ta opcja jest włączona. Pozostaje widoczne, ale nieaktywne, a jego zapisana wartość zostaje zachowana na czas, gdy tę opcję wyłączysz.
 - Istniejące tury się nie zmieniają. Przełącznik dotyczy tylko tur wygenerowanych po jego włączeniu.
-- Tura nadal może kosztować więcej niż jedno żądanie w dwóch przypadkach: gdy **Enable Tool Use** (zezwolenie na korzystanie z narzędzi) jest włączone, a narzędzie kości jest na twojej liście narzędzi (wywołanie narzędzia kosztuje pełną dodatkową rundę), albo gdy **Game tool provider** (dostawca dla narzędzi gry) jest ustawiony na coś innego niż **Same as narrator** (takie samo jak narrator), bo wtedy zawsze wykonuje się żądanie planowania.
+- Tura nadal może kosztować więcej niż jedno żądanie w dwóch przypadkach: gdy **Enable tool use** (zezwolenie na korzystanie z narzędzi) jest włączone, a narzędzie kości jest na twojej liście narzędzi (wywołanie narzędzia kosztuje pełną dodatkową rundę), albo gdy **Game tool provider** (dostawca dla narzędzi gry) jest ustawiony na coś innego niż **Same as narrator** (takie samo jak narrator), bo wtedy zawsze wykonuje się żądanie planowania.
 - Gdy czegoś nie da się rzucić, liczbę zastępuje krótki komunikat, a nigdy wymyślona wartość. **Logs** podaje, co pominięto.
 - Podczas pisania tury znaczniki i bloki rozgałęzień są wstrzymywane w strumieniowanym tekście, więc nigdy nie widzisz, jak liczba się zmienia.
 
@@ -204,7 +204,7 @@ Niezależnie od współpracy GM Marinara wymusza:
 
 ## Powiązane przewodniki
 
-- [Game Mode: gra z zestawem zasad](rulesets.md)
-- [Game Mode: walka](combat.md)
-- [Game Mode: pierwsze kroki](getting-started.md)
-- [Game Mode: drużyna i postacie NPC](party-and-npcs.md)
+- [Game mode: gra z zestawem zasad](rulesets.md)
+- [Game mode: walka](combat.md)
+- [Game mode: pierwsze kroki](getting-started.md)
+- [Game mode: drużyna i postacie NPC](party-and-npcs.md)

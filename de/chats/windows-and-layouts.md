@@ -150,13 +150,13 @@ Der Stern neben **Ansicht zurücksetzen** (**Favorite layout**) macht deine aktu
 
 1. Ordne Fenster und Schaltflächen an. Leg Tools in die Chat-Einstellungen oder löse sie heraus.
 2. Blende die Layout-Tipps aus, wenn sie auch in neuen Chats ausgeblendet sein sollen.
-3. Klick auf den Stern. Er ist ausgefüllt, wenn das aktuelle Layout, die Tipps und der Modus für Scoped Regex Scripts deinem gespeicherten Favoriten entsprechen.
+3. Klick auf den Stern. Er ist ausgefüllt, wenn das aktuelle Layout, die Tipps und der Modus für Scoped regex scripts deinem gespeicherten Favoriten entsprechen.
 
-Der Favorit speichert Positionen, Größen, Anheftungen, Sperren, herausgelöste oder angedockte Tools, die Auswahl für Layout-Tipps und den Modus des Chats für [Scoped Regex Scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting). Ein Chat mit **Preset-Standard verwenden** speichert keinen Modus, sodass neue Chats ihrem Prompt-Preset folgen. Der Favorit enthält keine Charaktere, kein Modell, keine KI-Einstellungen und keine Nachrichten.
+Der Favorit speichert Positionen, Größen, Anheftungen, Sperren, herausgelöste oder angedockte Tools, die Auswahl für Layout-Tipps und den Modus des Chats für [Scoped regex scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting). Ein Chat mit **Preset-Standard verwenden** speichert keinen Modus, sodass neue Chats ihrem Prompt-Preset folgen. Der Favorit enthält keine Charaktere, kein Modell, keine KI-Einstellungen und keine Nachrichten.
 
 Um den Favoriten zu ersetzen, ändere die Anordnung und klick erneut auf den Stern. Um ihn nicht mehr zu verwenden, klick auf den ausgefüllten Stern. Das betrifft nur Chats, die du danach erstellst. Bei einer frischen Installation gibt es keinen Favoriten: Die Abschnitte liegen in den Chat-Einstellungen, und die Steuerungsfenster beginnen als Schaltflächen oben rechts im Chat.
 
-Ein [Einstellungsprofil](settings-profiles.md) mit eigenem gespeichertem Layout hat beim Anwenden Vorrang vor dem Favoriten. Ein Profil ohne eigenes Layout lässt die Anordnung bestehen. Profile wenden weiterhin ihre eigene Einstellung für Layout-Tipps und ihren Modus für Scoped Regex Scripts an.
+Ein [Einstellungsprofil](settings-profiles.md) mit eigenem gespeichertem Layout hat beim Anwenden Vorrang vor dem Favoriten. Ein Profil ohne eigenes Layout lässt die Anordnung bestehen. Profile wenden weiterhin ihre eigene Einstellung für Layout-Tipps und ihren Modus für Scoped regex scripts an.
 
 <a id="change-how-chat-windows-look"></a>
 
@@ -170,4 +170,4 @@ Ein [Einstellungsprofil](settings-profiles.md) mit eigenem gespeichertem Layout 
 - [Einstellungsprofile](settings-profiles.md): ein Layout zusammen mit anderen Chat-Einstellungen speichern.
 - [Einstellungen im Überblick](../settings/settings-overview.md): das Einstellungen-Panel und seine Tabs.
 - [Darstellungseinstellungen](../appearance/appearance-settings.md): Seite der Seitenleiste, **Erscheinungsbild zurücksetzen** und weitere Einstellungen für das Aussehen der ganzen App.
-- [Game Mode: HUD-Widgets](../game/hud-widgets.md): die Panels eines Games verschieben und sperren.
+- [Game mode: HUD-Widgets](../game/hud-widgets.md): die Panels eines Games verschieben und sperren.

@@ -129,7 +129,7 @@ De forma predeterminada, los archivos multimedia insertados aparecen abreviados 
 
 ## Consola en la aplicación
 
-**Settings → Advanced → Open Console** (Configuración → Avanzado → Abrir consola) muestra las líneas recientes del servidor en la aplicación. Sirve para instalaciones cuyo terminal queda fuera de alcance (un NAS, un VPS, Docker o Termux).
+**Settings → Advanced → Open console** (Configuración → Avanzado → Abrir consola) muestra las líneas recientes del servidor en la aplicación. Sirve para instalaciones cuyo terminal queda fuera de alcance (un NAS, un VPS, Docker o Termux).
 
 - `lib/log-buffer.ts` conserva las últimas 1.500 líneas en memoria, con un máximo aproximado de 4 millones de caracteres. Cada mensaje y cada bloque de campos se recortan a 16.000 caracteres. No se escribe nada en disco y el búfer se vacía al reiniciar.
 - `logger.ts` copia cada línea serializada al búfer mediante `hooks.streamWrite` de Pino. Así, el búfer contiene lo mismo que recibió el terminal o el archivo de registro, con el mismo `LOG_LEVEL`. Quedan fuera las líneas que no pasan por Pino, como `injected env` de dotenv o la salida sin procesar de un proceso hijo.

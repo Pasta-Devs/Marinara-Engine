@@ -1,4 +1,4 @@
-# Game Mode : réglages de l'histoire
+# Game mode : réglages de l'histoire
 
 Quatre réglages décident de ce que l'histoire d'une partie peut contenir et de son intensité : la classification du contenu, le style de l'histoire, la violence et les limites de contenu. Définis-les à la création d'une partie, puis modifie-les pendant le jeu, à l'exception de la classification du contenu.
 
@@ -51,6 +51,6 @@ Un preset de prompt peut aussi contenir un style d'histoire, un niveau de violen
 
 ## Guides associés
 
-- [Game Mode : premiers pas](getting-started.md)
-- [Game Mode : dés et tests de compétence](dice-and-skill-checks.md)
+- [Game mode : premiers pas](getting-started.md)
+- [Game mode : dés et tests de compétence](dice-and-skill-checks.md)
 - [Éditeur de presets et gestionnaire de prompts](../prompts/presets.md)

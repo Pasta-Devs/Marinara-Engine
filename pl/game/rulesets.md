@@ -1,6 +1,6 @@
-# Game Mode: gra z zestawem zasad
+# Game mode: gra z zestawem zasad
 
-Zestaw zasad mówi aplikacji Marinara Engine, jak działa system stołowy: jakimi kośćmi rzuca się w testach, co jest w arkuszu postaci, jakie zasoby się zużywa, co przywraca odpoczynek, a w niektórych zestawach – jak przebiega cała walka. Ten przewodnik opisuje zdobywanie lub tworzenie zestawu zasad oraz korzystanie z jego testów i arkuszy w trybach Game Mode i Roleplay. Gra bez zestawu korzysta z własnych zasad aplikacji Marinara Engine, opisanych w pozostałych przewodnikach po Game Mode.
+Zestaw zasad mówi aplikacji Marinara Engine, jak działa system stołowy: jakimi kośćmi rzuca się w testach, co jest w arkuszu postaci, jakie zasoby się zużywa, co przywraca odpoczynek, a w niektórych zestawach – jak przebiega cała walka. Ten przewodnik opisuje zdobywanie lub tworzenie zestawu zasad oraz korzystanie z jego testów i arkuszy w trybach Game mode i Roleplay. Gra bez zestawu korzysta z własnych zasad aplikacji Marinara Engine, opisanych w pozostałych przewodnikach po Game mode.
 
 Aby grać według zestawu zasad w czacie Roleplay, zobacz [Roleplay: gra z zestawem zasad](../roleplay/rulesets.md).
 
@@ -11,7 +11,7 @@ Aby grać według zestawu zasad w czacie Roleplay, zobacz [Roleplay: gra z zesta
 Żeby zainstalować oficjalny zestaw zasad, na przykład 5e (SRD 5.1):
 
 1. Kliknij ikonę Sparkles, żeby otworzyć panel **Agents** (agenci).
-2. Wybierz **Agent Organizer** (organizowanie agentów).
+2. Wybierz **Agent organizer** (organizowanie agentów).
 3. Znajdź zestaw zasad. Zestawy zasad mają oznaczenie **Rules**.
 4. Kliknij **Install** (instalacja).
 
@@ -23,23 +23,23 @@ Następnie rozpocznij nową grę i wybierz go (zobacz niżej). Zestawy zasad poc
 
 Każdy z tych zestawów działa też w czacie Roleplay. Zobacz [Roleplay: gra z zestawem zasad](../roleplay/rulesets.md).
 
-Import korzysta z tego samego przełącznika **Allow custom Agent imports** co importowani agenci (**Settings → Advanced → Danger Zone**, ustawienia, zaawansowane, strefa zagrożenia). Gdy jest wyłączony, importowane zestawy zasad nie są dostępne w nowych grach, a gry, które już ich używają, nadal działają. Gra na importowanym zestawie zasad zostaje przy wersji, na której powstała. Gdy zaimportowana zostanie nowsza wersja, **Journal** (dziennik) pokazuje przycisk **Update this game** (zaktualizuj tę grę), który przenosi grę na tę wersję. Powrót do starszej wersji nie jest możliwy.
+Import korzysta z tego samego przełącznika **Allow custom agent imports** co importowani agenci (**Settings → Advanced → Danger zone**, ustawienia, zaawansowane, strefa zagrożenia). Gdy jest wyłączony, importowane zestawy zasad nie są dostępne w nowych grach, a gry, które już ich używają, nadal działają. Gra na importowanym zestawie zasad zostaje przy wersji, na której powstała. Gdy zaimportowana zostanie nowsza wersja, **Journal** (dziennik) pokazuje przycisk **Update this game** (zaktualizuj tę grę), który przenosi grę na tę wersję. Powrót do starszej wersji nie jest możliwy.
 
 ### Import pliku zestawu zasad
 
-Zanim zaczniesz: włącz **Allow custom Agent imports**.
+Zanim zaczniesz: włącz **Allow custom agent imports**.
 
 1. Otwórz panel **Agents** i wybierz **Import agents** (Importuj agentów, ikona pobierania u góry panelu).
-2. Wybierz **Game Mode ruleset** (zestaw zasad Game Mode) i wskaż plik `.json` lub `.ruleset.json` zestawu zasad.
+2. Wybierz **Game mode ruleset** (zestaw zasad Game mode) i wskaż plik `.json` lub `.ruleset.json` zestawu zasad.
 3. Przeczytaj podsumowanie do sprawdzenia i wybierz **Import** (Importuj).
 
-Zestaw zasad pojawia się w sekcji **Rules** panelu i w wyborze **Rules** w kreatorze konfiguracji. Więcej informacji, na przykład o importowaniu zmienionej wersji, znajdziesz w sekcji [Wypróbuj swój zestaw zasad](../extending/writing-rulesets.md#try-your-ruleset). Aby napisać plik zestawu zasad ręcznie, zobacz [Pisanie zestawów zasad Game Mode](../extending/writing-rulesets.md).
+Zestaw zasad pojawia się w sekcji **Rules** panelu i w wyborze **Rules** w kreatorze konfiguracji. Więcej informacji, na przykład o importowaniu zmienionej wersji, znajdziesz w sekcji [Wypróbuj swój zestaw zasad](../extending/writing-rulesets.md#try-your-ruleset). Aby napisać plik zestawu zasad ręcznie, zobacz [Pisanie zestawów zasad Game mode](../extending/writing-rulesets.md).
 
 Własny tekst zestawu zasad, na przykład nazwy umiejętności, zaklęcia i tekst mistrza gry (GM, Game Master), jest w języku ustawionym w **Settings** (Ustawienia). Oficjalny zestaw zasad pobiera tylko tłumaczenie na ten język, po zmianie języka pobiera nowe, a dla języka, którego nie ma, używa tekstu angielskiego. Zestaw zasad zaimportowany z pliku zachowuje tylko tłumaczenie na język wybrany w chwili importu. Żeby zmienić język, zaimportuj plik ponownie.
 
 ## Wybór zestawu zasad dla gry
 
-Pole **Rules** (zasady) pojawia się w kroku **World** (świat) kreatora tylko wtedy, gdy jest zainstalowany przynajmniej jeden zestaw zasad, i tylko przy nowej grze. Jest niezależne od **Combat Preference** (preferowany rodzaj walki): **Rules** decyduje o działaniu testów i arkuszy, a **Combat Preference** o tym, jak pokazywane są walki.
+Pole **Rules** (zasady) pojawia się w kroku **World** (świat) kreatora tylko wtedy, gdy jest zainstalowany przynajmniej jeden zestaw zasad, i tylko przy nowej grze. Jest niezależne od **Combat preference** (preferowany rodzaj walki): **Rules** decyduje o działaniu testów i arkuszy, a **Combat preference** o tym, jak pokazywane są walki.
 
 1. W kreatorze konfiguracji otwórz krok **World**.
 2. W polu **Rules** zostaw **Marinara's own rules** (własne zasady aplikacji Marinara Engine, czyli wbudowane testy d20 i arkusz sześciu atrybutów) albo wybierz zestaw zasad, na przykład **5e (SRD 5.1)**.
@@ -71,11 +71,11 @@ To, co zestaw zasad robi w walce, zależy od tego, jak został napisany. Linia p
 
 | Zestaw zasad | Walki |
 | --- | --- |
-| Sam rozstrzyga walki, jak 5e (SRD 5.1) | Rozgrywane według zasad zestawu, na jego własnym ekranie walki. Zobacz [Game Mode: walki z zestawem zasad](fighting-on-a-ruleset.md). |
+| Sam rozstrzyga walki, jak 5e (SRD 5.1) | Rozgrywane według zasad zestawu, na jego własnym ekranie walki. Zobacz [Game mode: walki z zestawem zasad](fighting-on-a-ruleset.md). |
 | Używa swojego arkusza postaci w walkach aplikacji Marinara Engine | Własny system walki aplikacji Marinara Engine, korzystający ze zdrowia, komórek zaklęć i zdolności z arkusza (zobacz niżej). |
-| Nie zawiera zasad walki | Własny system walki aplikacji Marinara Engine, dokładnie jak w grze bez zestawu zasad. Zobacz [Game Mode: walka](combat.md). |
+| Nie zawiera zasad walki | Własny system walki aplikacji Marinara Engine, dokładnie jak w grze bez zestawu zasad. Zobacz [Game mode: walka](combat.md). |
 
-Gdy **Combat Preference** (preferowany rodzaj walki) to **Narrated** (walka opowiadana), nic z tego nie ma zastosowania: GM opisuje przebieg walk w fabule. Zobacz [Walki Narrated](combat.md#narrated-battles).
+Gdy **Combat preference** (preferowany rodzaj walki) to **Narrated** (walka opowiadana), nic z tego nie ma zastosowania: GM opisuje przebieg walk w fabule. Zobacz [Walki Narrated](combat.md#narrated-battles).
 
 Gdy zestaw zasad używa swojego arkusza postaci w systemie walki aplikacji Marinara Engine, system korzysta z arkusza tak:
 
@@ -148,7 +148,7 @@ Kośćmi nadal rzuca Marinara, a karta rzutu dostosowuje się do zestawu:
 
 ## Arkusz zestawu zasad
 
-W grze z zestawem zasad każdy arkusz postaci zaczyna się od bloku **Ruleset sheet**. Jego układ pochodzi z zestawu, więc arkusz 5e i arkusz innego systemu wyglądają inaczej. Gra bez zestawu zasad nie ma tego bloku. Zobacz też [Okno Character Profiles](party-and-npcs.md#character-profiles).
+W grze z zestawem zasad każdy arkusz postaci zaczyna się od bloku **Ruleset sheet**. Jego układ pochodzi z zestawu, więc arkusz 5e i arkusz innego systemu wyglądają inaczej. Gra bez zestawu zasad nie ma tego bloku. Zobacz też [Okno Character profiles](party-and-npcs.md#character-profiles).
 
 | Część | Jak działa |
 | --- | --- |
@@ -203,13 +203,13 @@ Zestaw może też używać **Progress clocks** (zegary postępu): kół podzielo
 
 ## Tworzenie własnego zestawu zasad
 
-Kreator zestawów zasad tworzy z formularza niewielki zestaw zasad: jak rzuca się testy, co jest w arkuszu i jakie instrukcje otrzymuje narrator lub mistrz gry. Użyj go dla systemu, którego Marinara nie ma. Utworzony przez ciebie zestaw zasad działa jak zainstalowany, w trybie Roleplay i w trybie Game Mode: pojawia się w wyborze **Rules** kreatora konfiguracji nowych gier.
+Kreator zestawów zasad tworzy z formularza niewielki zestaw zasad: jak rzuca się testy, co jest w arkuszu i jakie instrukcje otrzymuje narrator lub mistrz gry. Użyj go dla systemu, którego Marinara nie ma. Utworzony przez ciebie zestaw zasad działa jak zainstalowany, w trybie Roleplay i w trybie Game mode: pojawia się w wyborze **Rules** kreatora konfiguracji nowych gier.
 
-Kreator otwiera się w sekcji **Chat Settings → Ruleset** (ustawienia czatu, zestaw zasad) czatu Roleplay. Pokoje gry wieloosobowej nie mają tej sekcji.
+Kreator otwiera się w sekcji **Chat settings → Ruleset** (ustawienia czatu, zestaw zasad) czatu Roleplay. Pokoje gry wieloosobowej nie mają tej sekcji.
 
-Zanim zaczniesz: włącz **Allow custom Agent imports** (**Settings → Advanced → Danger Zone**), bo kreator zapisuje zestaw zasad tak samo jak import.
+Zanim zaczniesz: włącz **Allow custom agent imports** (**Settings → Advanced → Danger zone**), bo kreator zapisuje zestaw zasad tak samo jak import.
 
-1. Otwórz czat Roleplay, potem **Chat Settings → Ruleset**, i kliknij **New ruleset…** (Nowy zestaw zasad...).
+1. Otwórz czat Roleplay, potem **Chat settings → Ruleset**, i kliknij **New ruleset…** (Nowy zestaw zasad...).
 2. Wypełnij pole **Name** (nazwa).
 3. W sekcji **Dice** (kości) wybierz, jak rzuca się testy (zobacz tabelę niżej). Wybór opcji wypełnia formularz początkowymi statystykami, pulami i licznikami, które możesz zmienić.
 4. Zmień **Difficulties** (trudności), **Stats** (statystyki), **Skills** (umiejętności) i resztę formularza. Większość sekcji ma krótkie wyjaśnienie pod tytułem.
@@ -234,10 +234,10 @@ Jeśli zainstalowany zestaw zasad już rzuca w wybrany przez ciebie sposób, sek
 ### Zmiana własnego zestawu zasad
 
 1. Włącz zestaw zasad dla czatu Roleplay.
-2. W **Chat Settings → Ruleset** kliknij **Edit ruleset** (edycja zestawu zasad).
+2. W **Chat settings → Ruleset** kliknij **Edit ruleset** (edycja zestawu zasad).
 3. Wprowadź zmiany i kliknij **Save new version** (zapisz nową wersję).
 
-Czat przechodzi na nową wersję i zachowuje wszystkie arkusze. Zmiana nazwy statystyki, umiejętności, puli albo kolumny listy zachowuje to, co każda postać w nich ma. Inny czat na tym samym zestawie zasad przechodzi na nową wersję, gdy klikniesz w nim **Add missing sheets**. Gra w trybie Game Mode zachowuje swoją wersję, dopóki nie klikniesz **Update this game** (zaktualizuj tę grę) w jej **Journal** (dzienniku).
+Czat przechodzi na nową wersję i zachowuje wszystkie arkusze. Zmiana nazwy statystyki, umiejętności, puli albo kolumny listy zachowuje to, co każda postać w nich ma. Inny czat na tym samym zestawie zasad przechodzi na nową wersję, gdy klikniesz w nim **Add missing sheets**. Gra w trybie Game mode zachowuje swoją wersję, dopóki nie klikniesz **Update this game** (zaktualizuj tę grę) w jej **Journal** (dzienniku).
 
 Przycisk **Edit ruleset** pojawia się przy zestawie zasad utworzonym przez ciebie albo zaimportowanym z pliku, gdy formularz mieści go w całości: przy zestawie z kreatora albo przy ręcznie napisanym pliku, który korzysta tylko z tego, co pokazuje formularz. Nie pojawia się przy zestawie zasad z pakietu ani z repozytorium. Kreator nigdy nie otwiera zestawu zasad zawierającego coś, czego formularz nie może pokazać, na przykład zasady walki albo komentarze, więc zapis nie może usunąć tych części. Przycisk pojawia się też tylko w czacie korzystającym z najnowszej wersji; w czacie na starszej wersji najpierw kliknij **Add missing sheets**.
 
@@ -267,12 +267,12 @@ Sekcja **Prompts** (prompty) zawiera instrukcje dotyczące twojego zestawu zasad
 | **Checks** | Kiedy prosić o test i jak wybrać umiejętność oraz trudność. |
 | **Keeping the sheets** | Jak arkusze zmieniają się podczas gry. |
 | **Rules reference** (podręczne zasady) | Zasady domowe i wszystko inne, co narrator powinien zawsze mieć przed oczami. |
-| **World (Game Mode)** (świat w trybie Game Mode) | Odczytywane raz, gdy na tym zestawie zasad powstaje gra w trybie Game Mode, żeby jej świat pasował do zasad. |
+| **World (Game mode)** (świat w trybie Game mode) | Odczytywane raz, gdy na tym zestawie zasad powstaje gra w trybie Game mode, żeby jej świat pasował do zasad. |
 
 ## Powiązane przewodniki
 
-- [Game Mode: walki z zestawem zasad](fighting-on-a-ruleset.md)
-- [Game Mode: rzuty kośćmi i testy umiejętności](dice-and-skill-checks.md)
-- [Game Mode: drużyna i postacie NPC](party-and-npcs.md)
+- [Game mode: walki z zestawem zasad](fighting-on-a-ruleset.md)
+- [Game mode: rzuty kośćmi i testy umiejętności](dice-and-skill-checks.md)
+- [Game mode: drużyna i postacie NPC](party-and-npcs.md)
 - [Kolory postaci i Statystyki Roleplay: arkusze zestawu zasad](../characters/colors-and-stats.md#ruleset-sheets)
-- [Pisanie zestawów zasad Game Mode](../extending/writing-rulesets.md)
+- [Pisanie zestawów zasad Game mode](../extending/writing-rulesets.md)

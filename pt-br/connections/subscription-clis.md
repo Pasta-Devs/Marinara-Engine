@@ -81,7 +81,7 @@ Use **Diagnose model routing** quando você pediu um modelo grande, como o Opus,
 
 Este serviço usa a sua conta do ChatGPT por meio do CLI do Codex. Marinara lê o arquivo de login local do Codex e renova a sessão sempre que consegue. Toda requisição em um chat leva a mesma chave de cache, para que o serviço possa reutilizar o início inalterado do prompt, consumindo menos do seu plano.
 
-Para definir quanto tempo o Codex pensa antes de responder, abra **Edit model**, ative **Use custom defaults for this model** (usar padrões personalizados para este modelo) e escolha um nível em **Reasoning Effort** (esforço de raciocínio). O ajuste começa em **Default**, que mantém o nível próprio do Codex para o modelo. Um chat pode escolher o próprio nível em **Advanced Parameters** (parâmetros avançados). O nível definido em um preset não muda isso. Um modelo Codex usado como reserva segue apenas o próprio nível, e os agentes que usam o modelo seguem o nível do modelo. Os níveis que você vê correspondem aos disponíveis para o modelo escolhido.
+Para definir quanto tempo o Codex pensa antes de responder, abra **Edit model**, ative **Use custom defaults for this model** (usar padrões personalizados para este modelo) e escolha um nível em **Reasoning effort** (esforço de raciocínio). O ajuste começa em **Default**, que mantém o nível próprio do Codex para o modelo. Um chat pode escolher o próprio nível em **Advanced parameters** (parâmetros avançados). O nível definido em um preset não muda isso. Um modelo Codex usado como reserva segue apenas o próprio nível, e os agentes que usam o modelo seguem o nível do modelo. Os níveis que você vê correspondem aos disponíveis para o modelo escolhido.
 
 ## Grok CLI (Subscription)
 
@@ -113,7 +113,7 @@ Cada período de limite ganha uma barra com a porcentagem usada e quando ele é 
 ## Limitações destes serviços
 
 - Eles precisam de um plano pago (ou de um plano elegível do ChatGPT) e do CLI com login feito no computador do Marinara.
-- Nenhum deles oferece embeddings. A busca semântica dos lorebooks e o Memory Recall precisam de uma conta separada para os embeddings.
+- Nenhum deles oferece embeddings. A busca semântica dos lorebooks e o Memory recall precisam de uma conta separada para os embeddings.
 - **Send test message** (enviar mensagem de teste) exige um modelo escolhido antes, exceto no Grok CLI.
 
 ## Guias relacionados

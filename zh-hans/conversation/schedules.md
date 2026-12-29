@@ -10,15 +10,15 @@
 
 **开始之前：** 打开一个 Conversation 聊天。新聊天默认开启此功能（参见[Conversation 模式：入门](getting-started.md)）。
 
-1. 在聊天中打开 **Chat Settings**(聊天设置)。
-2. 找到 **Autonomous Messaging**(自主消息设置) 部分。
-3. 开启 **Autonomous Messages**。
+1. 在聊天中打开 **Chat settings**(聊天设置)。
+2. 找到 **Autonomous messaging**(自主消息设置) 部分。
+3. 开启 **Autonomous messages**。
 
-如果没有成功：当你的在线状态为 **Do Not Disturb**(勿扰) 时，角色会保持沉默（参见[你的在线状态](getting-started.md#your-presence-status)）。
+如果没有成功：当你的在线状态为 **Do not disturb**(勿扰) 时，角色会保持沉默（参见[你的在线状态](getting-started.md#your-presence-status)）。
 
 ### 设置问候次数上限
 
-在 **Chat Settings → Autonomous Messaging** 中，**Chat Check-In Cap**(问候次数上限) 限制角色每天在这个聊天中可以发送的问候次数。
+在 **Chat settings → Autonomous messaging** 中，**Chat check-in cap**(问候次数上限) 限制角色每天在这个聊天中可以发送的问候次数。
 
 - **Default chat ceiling (talkativeness-based)** 会根据每个角色的健谈度设置上限（见下表）。
 - **Numeric value** 会显示数字输入框，可以输入任意 1 或更大的整数。数字越大，模型请求和通知可能越多。
@@ -40,7 +40,7 @@
 <a id="turn-on-schedules"></a>
 ## 开启日程
 
-1. 在 **Chat Settings → Autonomous Messaging** 中开启 **Schedules**(日程)。（在新建聊天向导中，同一选项叫 **Generate Schedules**(生成日程)。）已有的日程会立即显示。
+1. 在 **Chat settings → Autonomous messaging** 中开启 **Schedules**(日程)。（在新建聊天向导中，同一选项叫 **Generate schedules**(生成日程)。）已有的日程会立即显示。
 2. 在其下方的字段中选择你的时区。
 3. 点击 **Generate**(生成)，为尚无日程的角色生成日程。日程存在后，按钮会显示 **Regenerate**(重新生成)。
 4. 等待生成完成。随后会出现 **Edit schedules**(编辑日程) 列表，每个角色占一行。每行显示已安排的天数（例如 **3 days scheduled**），或显示 **Create schedule**(创建日程)。只有存在日程后，列表才会显示。
@@ -48,13 +48,13 @@
 
 日程属于角色，会在每个 Conversation 聊天中复用。在某个聊天中关闭 **Schedules**，只会让该聊天中的日程保持关闭，日程本身会保留。
 
-每个日程请求都使用 **Connections → Jobs**(连接 → 分工) 中 **Schedules** 工作所用的模型。该工作没有设置模型时，会用聊天的模型；没有打开任何聊天时用 Main。该工作的 **If it fails**(失败时) 模型，会在第一个模型返回错误时回答一次。**Character Schedule Manager**(角色日程管理器) 和日程编辑器各有一个 **Generation model**(生成模型) 列表，仅在当前窗口覆盖该工作，且这项选择不会保存。更新以及其他生成日程的地方都使用该工作。
+每个日程请求都使用 **Connections → Jobs**(连接 → 分工) 中 **Schedules** 工作所用的模型。该工作没有设置模型时，会用聊天的模型；没有打开任何聊天时用 Main。该工作的 **If it fails**(失败时) 模型，会在第一个模型返回错误时回答一次。**Character schedule manager**(角色日程管理器) 和日程编辑器各有一个 **Generation model**(生成模型) 列表，仅在当前窗口覆盖该工作，且这项选择不会保存。更新以及其他生成日程的地方都使用该工作。
 
-除非你在 **Character Schedule Manager** 中为该角色开启 **Renew weekly**(每周更新)，否则自动每周更新默认关闭。点击 **Chats**(聊天) 的 **CONVO** 选项卡底部状态框旁边的日历按钮即可打开它。
+除非你在 **Character schedule manager** 中为该角色开启 **Renew weekly**(每周更新)，否则自动每周更新默认关闭。点击 **Chats**(聊天) 的 **CONVO** 选项卡底部状态框旁边的日历按钮即可打开它。
 
 每次加载应用页面时，Marinara 会对每个聊天尝试一次更新。如果失败，在你重新加载页面之前不会再次尝试。点击 **Generate** 即可重试。
 
-**Schedule generation preferences**(日程生成偏好) 位于 **Chat Settings → Autonomous Messaging**(聊天设置 → 自主消息) 中的时区下方。可以在这里用自由文本说明该怎么写日程。下次生成日程时，它会应用于每个 Conversation 聊天。示例：
+**Schedule generation preferences**(日程生成偏好) 位于 **Chat settings → Autonomous messaging**(聊天设置 → 自主消息) 中的时区下方。可以在这里用自由文本说明该怎么写日程。下次生成日程时，它会应用于每个 Conversation 聊天。示例：
 
 ```text
 Make everyone go to sleep before midnight. I work 9-5 on weekdays.
@@ -100,22 +100,22 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 
 每对角色只有一条关联。双方的编辑器都会从自己的角度显示它（一方的 **Follows** 就是另一方的 **Leads**），也都能修改或删除。如果三个或更多角色的 **Follows** 关联连成一个环（A 跟随 B，B 跟随 C，C 跟随 A），每对直接关联的角色会像 **Together** 那样互相配合。
 
-在 **Chat Settings** 或 **Character Schedule Manager** 中用 **Generate** 一次生成多个角色的日程时，会把关联的角色当成一组来安排：
+在 **Chat settings** 或 **Character schedule manager** 中用 **Generate** 一次生成多个角色的日程时，会把关联的角色当成一组来安排：
 
-1. **Schedule AI** 先定下每组角色一起做什么，例如团队训练或晚餐，并为全组定出同一个时间。这期间 **Character Schedule Manager** 会在对应的行显示 **Planning shared time**(正在安排共处时间)。
+1. **Schedule AI** 先定下每组角色一起做什么，例如团队训练或晚餐，并为全组定出同一个时间。这期间 **Character schedule manager** 会在对应的行显示 **Planning shared time**(正在安排共处时间)。
 2. 再围绕这些共同计划起草每个角色的一周。被其他角色跟随的角色先安排，跟随者根据新日程安排自己的时间。
 
 日程参与的共同计划列在编辑器的 **Shared time** 下、**Planned with the group**(与小组共同安排) 后面。这些计划只能查看。想改动，可以为小组重新生成日程。
 
-**Character Editor** 的 **Conversation** 区域中，**Weekly schedule** 卡片会在摘要下方的 **Shared time with**(共处时间对象) 后列出关联角色。**Chat Settings** 和 **Character Schedule Manager** 中的 **Edit schedules** 列表行也会显示这些角色。
+**Character editor** 的 **Conversation** 区域中，**Weekly schedule** 卡片会在摘要下方的 **Shared time with**(共处时间对象) 后列出关联角色。**Chat settings** 和 **Character schedule manager** 中的 **Edit schedules** 列表行也会显示这些角色。
 
 #### 已过期的日程
 
 日程会记住制定时参考了哪些关联日程。如果其中一份后来变了，这份日程就会标为 **Out of date**(已过期)，并显示哪名角色的日程变了：
 
-- **Character Schedule Manager** 会在日程所在的行显示徽章，还可以用 **Select out of date**(选择已过期日程) 一起重新生成；
+- **Character schedule manager** 会在日程所在的行显示徽章，还可以用 **Select out of date**(选择已过期日程) 一起重新生成；
 - 编辑器中 **Shared time** 下的对应角色行会显示一行提示；
-- **Character Editor** 中的 **Weekly schedule** 卡片也会显示一行提示。
+- **Character editor** 中的 **Weekly schedule** 卡片也会显示一行提示。
 
 日程制定后才添加的关联，或尚无日程的关联角色，都不会使任何日程过期。
 
@@ -169,7 +169,7 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 
 开启自主消息时，这张卡片会多出“they'll reply when they're back”：角色按日程回来后会自己回复。关闭自主消息时，除非你点击 **Get reply now**，或在它回来后再发一条消息，否则没有人会回复。
 
-角色处于 **Busy** 或 **Away** 时，同一张卡片会写明它回来后会回应，**Get reply now** 则会结束等待。在 **Trigger Response** 选择器里选一个角色，效果相同：它会立刻回复，即使它处于 **Offline**。
+角色处于 **Busy** 或 **Away** 时，同一张卡片会写明它回来后会回应，**Get reply now** 则会结束等待。在 **Trigger response** 选择器里选一个角色，效果相同：它会立刻回复，即使它处于 **Offline**。
 
 正在进行的场景里的角色，即使用 **Get reply now** 也无法回复。
 
@@ -196,7 +196,7 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 
 ## 让角色更改自己的状态
 
-在 **Chat Settings → Agents → Commands** 中开启 **Schedule Updates**(更新日程) 后，角色可以设置它自己的临时状态和活动。例如，如果你请它专心一小时，它可以切换到 **Busy**，并把活动设为 “Studying”。
+在 **Chat settings → Agents → Commands** 中开启 **Schedule updates**(更新日程) 后，角色可以设置它自己的临时状态和活动。例如，如果你请它专心一小时，它可以切换到 **Busy**，并把活动设为 “Studying”。
 
 - 这项改动持续的时间由角色指定；如果角色没有指定，则为一小时。最长为七天。
 - 时间到后，角色会回到自己的日程；如果没有日程，则回到 **Online**。
@@ -220,10 +220,10 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 
 ## 让群聊角色互相交谈
 
-在 **Chat Settings → Autonomous Messaging** 中开启 **Character Exchanges**(角色互动轮次)，角色就能互相交谈，而不只是和你说话。它默认关闭，只在群聊中显示。无论是否设置角色日程，都能使用。
+在 **Chat settings → Autonomous messaging** 中开启 **Character exchanges**(角色互动轮次)，角色就能互相交谈，而不只是和你说话。它默认关闭，只在群聊中显示。无论是否设置角色日程，都能使用。
 
-- **在你发消息后。** 在 **Individual**(单独) 聊天中，角色回复你之后，另一个角色会稍等片刻，再回复最后发言的角色。角色越健谈，就越可能接话。之后还可能再有最多两条回复，每条是否发出都取决于接话角色的健谈度。发送新消息或按 **Stop** 就会结束这轮交谈。无论 **Autonomous Messages** 开关是否开启，这个功能都能使用，但只在当前打开的聊天中运行，不计入每日消息上限。在 **Grouped**(合并) 聊天中，角色本来就会在同一条回复里互相交谈。
-- **主动交谈。** 只有同时开启 **Autonomous Messages** 时才会发生。聊天安静的时间达到某个角色的问候等待时间后，该角色就可能和其他角色聊起来。越健谈的角色越常主动开口。处于离线、忙碌、在群聊中暂停或正在场景中的角色不会参与。你至少在聊天里发过一次消息后，角色才会主动交谈。
+- **在你发消息后。** 在 **Individual**(单独) 聊天中，角色回复你之后，另一个角色会稍等片刻，再回复最后发言的角色。角色越健谈，就越可能接话。之后还可能再有最多两条回复，每条是否发出都取决于接话角色的健谈度。发送新消息或按 **Stop** 就会结束这轮交谈。无论 **Autonomous messages** 开关是否开启，这个功能都能使用，但只在当前打开的聊天中运行，不计入每日消息上限。在 **Grouped**(合并) 聊天中，角色本来就会在同一条回复里互相交谈。
+- **主动交谈。** 只有同时开启 **Autonomous messages** 时才会发生。聊天安静的时间达到某个角色的问候等待时间后，该角色就可能和其他角色聊起来。越健谈的角色越常主动开口。处于离线、忙碌、在群聊中暂停或正在场景中的角色不会参与。你至少在聊天里发过一次消息后，角色才会主动交谈。
 - **交谈的形式。** 在 **Grouped** 聊天中，先开口的角色和其他角色会在同一条回复里交谈。在 **Individual** 聊天中，其他角色会逐个回复，每轮交谈最多三条回复。一次问候之后，其他角色也可以用同样的方式接话。
 - **何时暂停。** 有两轮交谈你还没看过时，角色会等到你打开聊天。自你上次发消息以来有了六轮交谈后，无论你是否读过，角色都会等到你再次发消息。每一轮你没有回复的交谈，也会让下一轮多等一会儿。
 - **上限。** 主动发起的交谈和对问候的回复，共用自主消息的每日上限。在 **Individual** 群聊中，角色交谈和 `@mention` 回复都不会用掉群聊当天最后一次问候的额度。
@@ -233,6 +233,6 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 ## 相关指南
 
 - [Conversation 模式：入门](getting-started.md)
-- [Conversation Mode 个人资料（显示名称、自我介绍、行为指令）](profiles.md)
+- [Conversation mode 个人资料（显示名称、自我介绍、行为指令）](profiles.md)
 - [聊天设置总览](../chats/chat-settings.md)
 - [群聊与群组对话](../chats/group-chats.md)

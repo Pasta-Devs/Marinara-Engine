@@ -1,6 +1,6 @@
 # Creador de personajes de conjuntos de reglas
 
-Usa esta página para añadir un creador guiado que crea un personaje por pasos, desde la raza y la clase hasta las puntuaciones, las competencias, los conjuros y el equipo. Es para quienes escriben conjuntos de reglas. Antes de empezar, lee [Escribir conjuntos de reglas de Game Mode](writing-rulesets.md).
+Usa esta página para añadir un creador guiado que crea un personaje por pasos, desde la raza y la clase hasta las puntuaciones, las competencias, los conjuros y el equipo. Es para quienes escriben conjuntos de reglas. Antes de empezar, lee [Escribir conjuntos de reglas de Game mode](writing-rulesets.md).
 
 Secciones de esta página:
 

@@ -23,7 +23,7 @@ Si ça n'a pas marché : **Test image** échoue quand la clé ou l'adresse est f
 Une fois qu'un modèle d'images est défini pour la tâche **Images**, demande une image dans un chat.
 
 1. Ajoute l'agent Illustrator à un chat Roleplay. Voir [Agent Illustrator](illustrator-agent.md).
-2. Ouvre **Chat Settings** (réglages du chat), déplie **Gallery** (galerie) et clique sur **Illustrate** (illustrer).
+2. Ouvre **Chat settings** (réglages du chat), déplie **Gallery** (galerie) et clique sur **Illustrate** (illustrer).
 3. Attends la fin de **Generating...**. L'image apparaît dans la galerie.
 
 Dans un chat Roleplay, tu peux aussi utiliser la commande `/illustrate`. Voir [Commandes slash](../chats/slash-commands.md).
@@ -80,7 +80,7 @@ Si tu renseignes toi-même l'adresse d'un compte **OpenAI**, **xAI / Grok**, **T
 
 GPT Image 2.6 fonctionne avec un compte **OpenAI**. **GPT Image 2.6 Flare** est le modèle le plus rapide. **GPT Image 2.6 Sunburst** offre une meilleure qualité et des résultats plus cohérents d'une édition à l'autre. Les deux acceptent les mêmes tailles et les mêmes arrière-plans transparents que GPT Image 2.5, et **Image quality** (qualité d'image) monte jusqu'à **Max**.
 
-Le modèle planifie chaque image avant de la dessiner. Pour qu'il planifie moins, ajoute `{"complexity": "low"}` ou `{"complexity": "medium"}` dans les **Custom Parameters** (paramètres personnalisés) du modèle d'images. La valeur par défaut est `high`. Une complexité plus élevée peut prendre plus de temps et, lors d'une édition, changer davantage que ce que tu as demandé.
+Le modèle planifie chaque image avant de la dessiner. Pour qu'il planifie moins, ajoute `{"complexity": "low"}` ou `{"complexity": "medium"}` dans les **Custom parameters** (paramètres personnalisés) du modèle d'images. La valeur par défaut est `high`. Une complexité plus élevée peut prendre plus de temps et, lors d'une édition, changer davantage que ce que tu as demandé.
 
 GPT Image 2.6 peut aussi générer un court GIF en boucle. Marinara n'en demande un que là où une fonctionnalité ou un agent téléchargé propose des GIF :
 
@@ -133,7 +133,7 @@ Marinara charge le catalogue actuel des modèles texte-vers-image et image-vers-
 
 Crée une clé API sur [fal.ai](https://fal.ai/dashboard/keys). La liste de départ propose `fal-ai/flux/schnell` et `fal-ai/flux/dev`. Tu peux saisir l'identifiant d'un autre point d'accès texte-vers-image dont l'entrée et la sortie sont compatibles. **Test**, dans le menu **⋯** du compte, vérifie uniquement la configuration. **Test image** envoie une vraie requête et consomme du crédit fal.ai.
 
-Marinara envoie le prompt et les dimensions, puis télécharge la première image renvoyée. Les prompts négatifs sont ajoutés sous forme de texte. Utilise **Custom Parameters** pour les options du modèle, comme `seed`, `num_inference_steps` ou `image_size`. Ce service utilise des requêtes synchrones texte-vers-image, n'envoie pas d'images de référence et ne reprend pas les tâches interrompues. Voir la [référence API](https://fal.ai/models/fal-ai/flux/schnell/api) du modèle.
+Marinara envoie le prompt et les dimensions, puis télécharge la première image renvoyée. Les prompts négatifs sont ajoutés sous forme de texte. Utilise **Custom parameters** pour les options du modèle, comme `seed`, `num_inference_steps` ou `image_size`. Ce service utilise des requêtes synchrones texte-vers-image, n'envoie pas d'images de référence et ne reprend pas les tâches interrompues. Voir la [référence API](https://fal.ai/models/fal-ai/flux/schnell/api) du modèle.
 
 ### SpicyAPI
 
@@ -141,13 +141,13 @@ Crée une clé dans la [console SpicyAPI](https://spicyapi.ai/console/keys) et c
 
 Choisis le service **SpicyAPI**. N'utilise ni **OpenAI** ni un compte compatible OpenAI avec une adresse SpicyAPI. L'adresse de style OpenAI de SpicyAPI ne gère que le texte.
 
-Chaque modèle prend ses propres paramètres. Marinara demande à SpicyAPI lesquels le modèle accepte et n'envoie que ceux-là, sous la forme la plus proche qu'il propose (rapport d'aspect, largeur et hauteur, ou taille fixe). Si un modèle n'a pas de champ de prompt négatif, le prompt négatif est ajouté à la fin du prompt. Utilise **Custom Parameters** pour les autres options, comme `seed`, `resolution` ou `loras`.
+Chaque modèle prend ses propres paramètres. Marinara demande à SpicyAPI lesquels le modèle accepte et n'envoie que ceux-là, sous la forme la plus proche qu'il propose (rapport d'aspect, largeur et hauteur, ou taille fixe). Si un modèle n'a pas de champ de prompt négatif, le prompt négatif est ajouté à la fin du prompt. Utilise **Custom parameters** pour les autres options, comme `seed`, `resolution` ou `loras`.
 
 Chaque image est une tâche. Marinara attend, revient vérifier au bout d'une minute environ, puis télécharge le résultat. Si la connexion tombe, il reprend la même tâche au lieu d'en payer une nouvelle. Les modèles d'édition (identifiants qui se terminent par `/edit`) reçoivent tes images de référence. SpicyAPI accepte jusqu'à 1 Mo par image et 2 Mo par requête : Marinara réduit donc les images plus grandes et laisse de côté celles en trop qui ne tiennent pas.
 
 ### SwarmUI
 
-SwarmUI peut répartir le travail de ComfyUI dans sa propre file d'attente. Un serveur local sans comptes ne demande aucune clé. Si ton serveur exige un compte, colle un Swarm Auth Token dans **API key**. La liste des modèles affiche les modèles de ton serveur SwarmUI.
+SwarmUI peut répartir le travail de ComfyUI dans sa propre file d'attente. Un serveur local sans comptes ne demande aucune clé. Si ton serveur exige un compte, colle un Swarm Auth token dans **API key**. La liste des modèles affiche les modèles de ton serveur SwarmUI.
 
 Le champ **ComfyUI workflow (optional)** peut rester vide. Laisse-le vide pour utiliser les propres réglages d'image de SwarmUI, ou colle un workflow (voir plus bas). Active **Save images in SwarmUI** (enregistrer les images dans SwarmUI) dans **Local image defaults** pour garder aussi chaque image dans le dossier de sortie de SwarmUI. Marinara conserve sa propre copie dans tous les cas.
 
@@ -254,9 +254,9 @@ Une image de référence est une image existante que tu envoies avec ton prompt,
 
 La référence précise de NovelAI fonctionne sur les modèles V4.5 et V5, comme `nai-diffusion-4-5-full` ou `nai-diffusion-5-full`. Sur un modèle plus ancien, Marinara génère l'image sans les références et inscrit un avertissement dans le journal du serveur. V5 n'a pas de fidélité au style : il ignore donc **Style fidelity (V4.5 only)**. Chaque référence coûte le prix fixé par NovelAI, soit 5 Anlas par image, pour chaque image générée.
 
-Pour limiter ce coût, règle **Reference pictures per image** (images de référence par image) dans les réglages NovelAI de la connexion. Laissé vide, ce champ n'impose aucune limite. La référence de style compte dans cette limite. Quand une image de chat (Illustrator, selfies, Regenerate) a plus de références que la limite, Marinara retire d'abord les images de lorebook, puis le lieu de Maps, puis les images de tenue, et garde le plus longtemps les images propres aux personnages. Pour les autres fonctionnalités qui utilisent cette connexion, comme le Game Mode et les packages d'agents, Marinara garde les premières images de la liste et retire les autres. Une limite de 0 n'envoie aucune référence.
+Pour limiter ce coût, règle **Reference pictures per image** (images de référence par image) dans les réglages NovelAI de la connexion. Laissé vide, ce champ n'impose aucune limite. La référence de style compte dans cette limite. Quand une image de chat (Illustrator, selfies, Regenerate) a plus de références que la limite, Marinara retire d'abord les images de lorebook, puis le lieu de Maps, puis les images de tenue, et garde le plus longtemps les images propres aux personnages. Pour les autres fonctionnalités qui utilisent cette connexion, comme le Game mode et les packages d'agents, Marinara garde les premières images de la liste et retire les autres. Une limite de 0 n'envoie aucune référence.
 
-Sur V5, les images de chat (Illustrator, selfies, Regenerate) indiquent à NovelAI à quoi sert chaque référence. Un avatar, une Character Sheet ou une image de transformation montre qui est le personnage : l'option **Prefer same outfit** (préférer la même tenue) est donc désactivée pour cette image, et les vêtements du prompt l'emportent. Elle est activée pour une image de tenue portée, afin que la tenue reste. Une image marquée **Only the outfit** (uniquement la tenue) dans la garde-robe est envoyée comme référence Outfit de NovelAI, qui prend les vêtements et pas le visage. Cela fonctionne mieux quand le prompt nomme les vêtements, même en un ou deux mots : sans vêtements dans le prompt, NovelAI copie tout de même la tenue des références. Les images de lieu et de lorebook gardent leurs réglages habituels.
+Sur V5, les images de chat (Illustrator, selfies, Regenerate) indiquent à NovelAI à quoi sert chaque référence. Un avatar, une Character sheet ou une image de transformation montre qui est le personnage : l'option **Prefer same outfit** (préférer la même tenue) est donc désactivée pour cette image, et les vêtements du prompt l'emportent. Elle est activée pour une image de tenue portée, afin que la tenue reste. Une image marquée **Only the outfit** (uniquement la tenue) dans la garde-robe est envoyée comme référence Outfit de NovelAI, qui prend les vêtements et pas le visage. Cela fonctionne mieux quand le prompt nomme les vêtements, même en un ou deux mots : sans vêtements dans le prompt, NovelAI copie tout de même la tenue des références. Les images de lieu et de lorebook gardent leurs réglages habituels.
 
 **Character references without their art style** (références de personnage sans leur style artistique) envoie ces images comme référence Character de NovelAI plutôt que Character & Style : les images transmettent donc qui est le personnage et ce qu'il porte, tandis que les tags de style de ton prompt définissent le rendu. Cela vaut aussi pour les images d'avatar envoyées quand tu génères une tenue dans la garde-robe d'un personnage, et pour les personnages dessinés par des packages d'agents comme Otome Hearth. Cette option est désactivée par défaut et ne s'applique qu'à V5.
 
@@ -266,7 +266,7 @@ Sur V5, les images de chat (Illustrator, selfies, Regenerate) indiquent à Novel
 
 L'interrupteur **Mettre en file les requêtes d'image et de vidéo** se trouve dans **Paramètres → Images et vidéo → Générations en général**. Il est activé par défaut.
 
-Quand il est activé, Marinara envoie les tâches d'image à chaque compte d'images une par une, et les tâches de vidéo à chaque compte de vidéos une par une, dans des files séparées. Une image et une vidéo pour le même compte peuvent s'exécuter en même temps. Ces files s'appliquent à toutes les fonctionnalités qui demandent des images ou des vidéos : l'Illustrator, les trackers, les commandes, la galerie, les ressources de Game Mode et les agents téléchargés comme Slurp. Deux modèles qui ont la même adresse et la même clé API partagent une file. Des comptes différents s'exécutent toujours en même temps. NovelAI bénéficie aussi d'une courte pause entre deux tâches, et quand il répond qu'il est occupé, Marinara attend et réessaie deux fois.
+Quand il est activé, Marinara envoie les tâches d'image à chaque compte d'images une par une, et les tâches de vidéo à chaque compte de vidéos une par une, dans des files séparées. Une image et une vidéo pour le même compte peuvent s'exécuter en même temps. Ces files s'appliquent à toutes les fonctionnalités qui demandent des images ou des vidéos : l'Illustrator, les trackers, les commandes, la galerie, les ressources de Game mode et les agents téléchargés comme Slurp. Deux modèles qui ont la même adresse et la même clé API partagent une file. Des comptes différents s'exécutent toujours en même temps. NovelAI bénéficie aussi d'une courte pause entre deux tâches, et quand il répond qu'il est occupé, Marinara attend et réessaie deux fois.
 
 Garde-le activé pour les services qui refusent deux requêtes simultanées. Désactive-le seulement si ton service gère beaucoup de requêtes à la fois et que tu veux aller plus vite.
 

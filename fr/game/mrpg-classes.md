@@ -1,4 +1,4 @@
-# Game Mode : classes MRPG
+# Game mode : classes MRPG
 
 Chaque nouvelle partie utilise les classes **MRPG** (Marinara RPG), y compris celles créées à partir d'une Experience. Chaque membre de l'équipe a une classe, gagne des niveaux grâce aux combats remportés par l'équipe et débloque de nouvelles classes en progressant. Cette page est le guide du joueur : elle explique comment choisir une classe, ce que signifient les caractéristiques, comment fonctionnent les niveaux et les promotions, et comment utiliser la fiche du personnage.
 
@@ -117,9 +117,9 @@ Un personnage utilise uniquement les compétences de sa classe active, plus jusq
 
 ## La fiche du personnage
 
-Ouvre la fiche d'un membre de l'équipe depuis **Character Profiles**. Elle comporte quatre onglets :
+Ouvre la fiche d'un membre de l'équipe depuis **Character profiles**. Elle comporte quatre onglets :
 
-- **Statut** : le niveau, l'expérience, la classe active, les caractéristiques incluant les bonus de l'équipement, et les HP, MP et Stamina au début d'un combat. **Ligne** détermine s'il se tient sur la première ou la seconde ligne dans les batailles Turn-Based ; chaque classe a une valeur par défaut.
+- **Statut** : le niveau, l'expérience, la classe active, les caractéristiques incluant les bonus de l'équipement, et les HP, MP et Stamina au début d'un combat. **Ligne** détermine s'il se tient sur la première ou la seconde ligne dans les batailles Turn-based ; chaque classe a une valeur par défaut.
 - **Classes** : les deux arbres et toutes leurs classes, avec celles qui sont ouvertes, les prérequis de chacune et les promotions.
 - **Skills** : les compétences de la classe active et celles qui sont conservées, avec leur coût.
 - **Équipement** : un emplacement **Arme**, un **Armure** et deux **Accessoire**, remplis parmi ce que transporte l'équipe et ce que la classe peut utiliser. Chaque objet affiche ses caractéristiques avant que tu l'équipes. Avec un emplacement d'arme ou d'armure vide, le personnage combat avec l'objet standard de sa classe pour son niveau.
@@ -142,7 +142,7 @@ Les jets hors combat utilisent les caractéristiques MRPG du personnage, celles 
 
 **Un personnage qui rejoint une partie en cours.** Un compagnon qui rejoint l'équipe après le début de la partie arrive au niveau que lui attribue le Game Master. La plupart commencent à un niveau faible, tandis qu'un combattant aguerri peut commencer près du niveau de l'équipe. Le Game Master peut aussi donner à un nouveau venu talentueux une progression plus rapide de certaines caractéristiques pour qu'il rattrape son retard, ou de meilleures caractéristiques dès le départ à quelqu'un qui a déjà un bon niveau. Si le Game Master ne définit pas de niveau, le nouveau venu commence au niveau 1.
 
-**Invités dans une partie partagée.** Les parties partagées sont désactivées tant que la personne qui gère le serveur n'active pas le multijoueur. Voir [Multijoueur](../settings/multiplayer.md). Chaque invité construit son propre personnage lorsqu'il rejoint le salon : un nom, une description, un **concept de personnage** pour le Game Master et les mêmes choix de **Game Mode** qu'une fiche (arbre de départ, caractéristiques fortes et caractéristique faible). Choisir l'un de tes personas renseigne ces champs à partir de celui-ci. Utilise le concept pour indiquer au Game Master qui est ton personnage et comment tu aimerais qu'il entre dans l'histoire. Le Game Master intègre le personnage à l'histoire et choisit son arbre frère.
+**Invités dans une partie partagée.** Les parties partagées sont désactivées tant que la personne qui gère le serveur n'active pas le multijoueur. Voir [Multijoueur](../settings/multiplayer.md). Chaque invité construit son propre personnage lorsqu'il rejoint le salon : un nom, une description, un **concept de personnage** pour le Game Master et les mêmes choix de **Game mode** qu'une fiche (arbre de départ, caractéristiques fortes et caractéristique faible). Choisir l'un de tes personas renseigne ces champs à partir de celui-ci. Utilise le concept pour indiquer au Game Master qui est ton personnage et comment tu aimerais qu'il entre dans l'histoire. Le Game Master intègre le personnage à l'histoire et choisit son arbre frère.
 
 - **Une nouvelle partie.** Tout le monde, l'hôte comme les invités, commence au niveau 1.
 - **Une partie en cours.** Le Game Master définit aussi le niveau de départ, la progression et les caractéristiques de l'invité, comme pour tout nouveau venu.
@@ -176,7 +176,7 @@ La mise à niveau n'est pas proposée pendant un combat. Termine d'abord le comb
 
 ## Guides associés
 
-- [Game Mode : le combat](combat.md)
-- [Game Mode : l'équipe et les PNJ](party-and-npcs.md)
-- [Game Mode : jets de dés et jets de compétence](dice-and-skill-checks.md)
+- [Game mode : le combat](combat.md)
+- [Game mode : l'équipe et les PNJ](party-and-npcs.md)
+- [Game mode : jets de dés et jets de compétence](dice-and-skill-checks.md)
 - [Couleurs des personnages et Caractéristiques de Roleplay](../characters/colors-and-stats.md)

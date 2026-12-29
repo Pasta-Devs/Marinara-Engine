@@ -1,6 +1,6 @@
 # Objets des ensembles de règles
 
-Utilise cette page pour décrire ce que transporte une équipe : catégories, armes, armures, munitions, butin, argent, équipement de départ et marchés. Elle s'adresse aux auteurs d'ensembles de règles. Avant de commencer, lis [Écrire des ensembles de règles Game Mode](writing-rulesets.md).
+Utilise cette page pour décrire ce que transporte une équipe : catégories, armes, armures, munitions, butin, argent, équipement de départ et marchés. Elle s'adresse aux auteurs d'ensembles de règles. Avant de commencer, lis [Écrire des ensembles de règles Game mode](writing-rulesets.md).
 
 Sections de cette page :
 
@@ -13,7 +13,7 @@ Sections de cette page :
 - [Les armes en combat](#weapons-in-a-fight)
 - [Armures et effets portés en combat](#armor-and-worn-effects-in-a-fight)
 - [Utiliser des objets en combat](#using-items-in-a-fight)
-- [Les objets dans les batailles Turn-Based et Tactical](#items-in-turn-based-and-tactical-battles)
+- [Les objets dans les batailles Turn-based et Tactical](#items-in-turn-based-and-tactical-battles)
 - [Butin](#loot)
 - [Récolte et recettes](#gathering-and-recipes)
 - [Provisions](#supplies)
@@ -103,7 +103,7 @@ Le bloc va dans `items`, au premier niveau du fichier. Voici celui d'Ember Roads
   - Les pièces sont l'argent de l'équipe, rangées dans les sacs comme n'importe quel objet (voir Argent, ci-dessous).
 - `rarityCaps` : facultatif, au plus un par rareté. Le maximum qu'un objet inventé par le Game Master peut donner à cette rareté : la plus grande valeur de chaque statistique numérique nommée dans `stats`, dans la plage de cette statistique et en nombre entier pour une statistique qui prend des entiers, et `bonus` (Capability API 1.53), le plus grand bonus fixe que l'un de ses modificateurs portés ou transportés peut ajouter. À une rareté dotée d'un `bonus`, un bonus en dés est omis, car des dés ne peuvent pas être limités à un nombre ; une pénalité n'est jamais plafonnée. Ces plafonds s'appliquent uniquement aux objets inventés ; les objets listés dans tes catalogues ne sont jamais plafonnés.
 - `propose` : `true` par défaut. `false` interdit au Game Master d'inventer des objets de ton ensemble.
-- `native` : `true` par défaut. `false` désactive les objets non typés propres à Game Mode dans les parties de ton ensemble (voir **Ce qui lit les objets**). Le Game Master peut toujours inventer des objets, écrits dans les mots de ton ensemble.
+- `native` : `true` par défaut. `false` désactive les objets non typés propres à Game mode dans les parties de ton ensemble (voir **Ce qui lit les objets**). Le Game Master peut toujours inventer des objets, écrits dans les mots de ton ensemble.
 - `freeform` : la façon dont un objet saisi par le joueur est traité. `"plain"` (par défaut) le garde comme objet sans règles. `"refuse"` n'autorise que les objets de ton ensemble.
 - `lootTables` (Capability API 1.63) : facultatif, jusqu'à 24. Les tables qui définissent ce que les créatures lâchent après un combat gagné et ce que donne la commande `[loot:]` du Game Master (voir Butin, ci-dessous).
 - `gathering` (Capability API 1.870) : facultatif, jusqu'à 40. Quelle table de butin lance un point de récolte sur la carte du monde (voir Récolte et recettes, ci-dessous).
@@ -142,7 +142,7 @@ Chaque entrée porte un `item` au lieu de `rows` ou d'une `creature` :
 - `category` est obligatoire. `rarity` et `tags` sont facultatifs, et tous trois nomment les identifiants propres au bloc. Un objet ne peut avoir de rareté que si le bloc en déclare.
 - `stats` : les valeurs des statistiques du bloc. Chacune est une valeur que sa statistique peut contenir.
 - `slots` : combien d'emplacements de chaque type l'objet occupe, jamais plus qu'un personnage n'en a.
-- `stack` : le maximum d'une pile, de 1 à 999 999. Sans lui, une pile contient autant que n'importe quelle pile de Game Mode. Un objet qui contient des `charges` est seul dans sa pile.
+- `stack` : le maximum d'une pile, de 1 à 999 999. Sans lui, une pile contient autant que n'importe quelle pile de Game mode. Un objet qui contient des `charges` est seul dans sa pile.
 - `cost` : un `amount` entier d'une seule pièce, nommée par son identifiant `unit`. Le sélecteur l'affiche, et le Game Master le voit à côté de l'objet (voir Argent, ci-dessous).
 - `sold` (Capability API 1.65) : `{ "place": "city" }`, le plus petit des lieux de ton marché qui vend l'objet, prioritaire sur toute règle du marché. Depuis 1.69, `sold` peut aussi, ou à la place, indiquer combien d'exemplaires un lieu garde en stock pour une journée (`"limited": 2` ou `"limited": "1d3"`) (voir Marchés, ci-dessous).
 - `service` (Capability API 1.65) : `true` pour un logement, une traversée, une bénédiction : acheté comme un objet et jamais transporté. L'acheter ne fait que payer ; rien d'autre n'en met un dans un sac (un ajout est refusé comme `service`), et le sélecteur omet les services. Un service a un `cost` et aucune clé concernant le transport ou l'utilisation (`slots`, `stack`, `binds`, `worn`, `carried`, `requires`, `attack`, `use`, `charges`).
@@ -159,13 +159,13 @@ Un objet ne porte pas de `mechanics` : ce qu'il fait est écrit dans son bloc `i
 
 ## Ce qui lit les objets
 
-Tout ce qui précède est vérifié à l'importation de l'ensemble, et tes catalogues d'objets sont distribués avec lui. En partie, l'inventaire de Game Mode les lit :
+Tout ce qui précède est vérifié à l'importation de l'ensemble, et tes catalogues d'objets sont distribués avec lui. En partie, l'inventaire de Game mode les lit :
 
 - **Tes objets sont dans le sac.** Une pile peut être l'un de tes objets, et reste cet objet quel que soit le nom que lui donne le joueur. Le bouton **From the ruleset** (depuis l'ensemble de règles) de l'inventaire ouvre un sélecteur de tous les objets listés par tes catalogues, avec la recherche et les filtres du catalogue ; une couche qui masque une entrée la masque aussi là.
 - **Les noms trouvent tes objets.** Un nom que saisit le joueur, ou que le Game Master écrit dans `[inventory: action="add"]`, et qui est le `label` de l'un de tes objets, quelle que soit la casse, ajoute cet objet. Si deux objets partagent un libellé, un nom trouve celui que tes catalogues listent en premier.
 - **`stack`** est respecté : ajouter, fixer, fusionner ou donner au-delà remplit la pile et en commence une nouvelle.
 - **`freeform: "refuse"`** ne laisse au joueur que tes objets : le sélecteur, et les noms qui sont tes objets.
-- **`native: false`** ne laisse au Game Master que tes objets et ceux qu'il invente : un nom qui n'est ni l'un ni l'autre est refusé (`not-ruleset-item`), alors qu'on peut toujours ajouter davantage d'un objet déjà tenu, et ses instructions le disent. Un combat ne demande pas à un modèle ce que font les objets de l'inventaire ; seuls tes objets fonctionnent donc en combat : dans un combat régi par l'ensemble, tes armes tenues et les utilisations de tes objets (voir Les armes en combat, ci-dessous), et dans une bataille Turn-Based ou Tactical, tes objets dotés d'un `use` (voir Les objets dans les batailles Turn-Based et Tactical, ci-dessous). Ce que saisit le joueur suit toujours `freeform`, et ce que l'équipe transportait revient dans une nouvelle session dans les deux cas.
+- **`native: false`** ne laisse au Game Master que tes objets et ceux qu'il invente : un nom qui n'est ni l'un ni l'autre est refusé (`not-ruleset-item`), alors qu'on peut toujours ajouter davantage d'un objet déjà tenu, et ses instructions le disent. Un combat ne demande pas à un modèle ce que font les objets de l'inventaire ; seuls tes objets fonctionnent donc en combat : dans un combat régi par l'ensemble, tes armes tenues et les utilisations de tes objets (voir Les armes en combat, ci-dessous), et dans une bataille Turn-based ou Tactical, tes objets dotés d'un `use` (voir Les objets dans les batailles Turn-based et Tactical, ci-dessous). Ce que saisit le joueur suit toujours `freeform`, et ce que l'équipe transportait revient dans une nouvelle session dans les deux cas.
 - **Ce qu'est un objet** s'affiche sur la pile sélectionnée : sa catégorie, sa rareté et ses tags par leurs libellés, les statistiques qu'il donne, son résumé et le contenu maximal d'une pile. Le sélecteur affiche aussi son `cost`. Le Game Master voit chacun de tes objets tenus avec sa catégorie, sa rareté, ses tags et les statistiques laissées `promptVisible`, comme `Hand axe [Weapon, Common, Thrown; Damage 1d6, Reach close]`.
 
 - **`slots`** : un objet qui occupe des emplacements peut être équipé par celui qui le transporte, tant qu'il a ces emplacements libres, et un exemplaire d'une pile plus grande est placé dans sa propre pile pour être porté. L'inventaire affiche les emplacements utilisés par chaque personnage.
@@ -178,7 +178,7 @@ Tout ce qui précède est vérifié à l'importation de l'ensemble, et tes catal
 - **Ce que fait une arme** s'affiche de la même façon ("Attack (Action): Brawn to hit, 1d6 + Brawn cut damage"), et un combat la propose tant qu'elle est tenue (voir Les armes en combat, ci-dessous).
 - **Ce que fait l'utilisation d'un objet** s'affiche de la même façon ("Use (Action): heals 1d4 + 1, range 0 paces, used up"), avec les charges qui lui restent. Un combat la propose, tout comme le bouton **Use** (utiliser) de l'inventaire et la commande `[inventory: action="use"]` du Game Master (voir Utiliser des objets en combat et Utiliser des objets hors combat, ci-dessous).
 
-Dans une bataille Turn-Based ou Tactical, chacun de tes objets doté d'un `use` y fait ce qu'il dit, et un objet qui n'en a pas n'est pas proposé (voir Les objets dans les batailles Turn-Based et Tactical, ci-dessous). Quoi que dise `native`, la fiche peut lire tes objets (ci-dessous), une arme tenue peut servir à attaquer dans un combat régi par l'ensemble, avec des munitions prises dans le sac, ce que fait un objet porté ou transporté y compte (voir Armures et effets portés en combat, ci-dessous), un objet doté d'un `use` est utilisé selon ses propres règles, en combat et hors combat (voir Utiliser des objets en combat et Utiliser des objets hors combat, ci-dessous), et tes `currencies` sont l'argent de l'équipe (voir Argent, ci-dessous).
+Dans une bataille Turn-based ou Tactical, chacun de tes objets doté d'un `use` y fait ce qu'il dit, et un objet qui n'en a pas n'est pas proposé (voir Les objets dans les batailles Turn-based et Tactical, ci-dessous). Quoi que dise `native`, la fiche peut lire tes objets (ci-dessous), une arme tenue peut servir à attaquer dans un combat régi par l'ensemble, avec des munitions prises dans le sac, ce que fait un objet porté ou transporté y compte (voir Armures et effets portés en combat, ci-dessous), un objet doté d'un `use` est utilisé selon ses propres règles, en combat et hors combat (voir Utiliser des objets en combat et Utiliser des objets hors combat, ci-dessous), et tes `currencies` sont l'argent de l'équipe (voir Argent, ci-dessous).
 
 <a id="items-on-the-sheet"></a>
 
@@ -449,9 +449,9 @@ Ce qu'un combat consomme et les charges qu'il laisse sont écrits dans l'inventa
 
 <a id="items-in-turn-based-and-tactical-battles"></a>
 
-## Les objets dans les batailles Turn-Based et Tactical
+## Les objets dans les batailles Turn-based et Tactical
 
-Un ensemble qui ne résout pas ses propres combats les confie aux batailles Turn-Based et Tactical propres à Game Mode, où l'on demande à un modèle ce que font les objets de l'inventaire au début d'un combat. Le modèle ne devine pas les effets de tes objets : chaque objet doté d'un `use` fait ce que son `use` indique, avec les nombres propres au moteur, et le modèle n'est interrogé que sur les objets qui ne sont pas les tiens (et pour aucun avec `native: false`).
+Un ensemble qui ne résout pas ses propres combats les confie aux batailles Turn-based et Tactical propres à Game mode, où l'on demande à un modèle ce que font les objets de l'inventaire au début d'un combat. Le modèle ne devine pas les effets de tes objets : chaque objet doté d'un `use` fait ce que son `use` indique, avec les nombres propres au moteur, et le modèle n'est interrogé que sur les objets qui ne sont pas les tiens (et pour aucun avec `native: false`).
 
 - Un `heal` soigne et une `attack` blesse d'une part de la santé maximale de la cible, calculée à partir de la moyenne de son `amount` : une moyenne de 7, le `1d8+3` d'une arme de base, représente un peu plus d'un cinquième de cette santé, jamais moins d'un vingtième et au plus la totalité. C'est l'échelle à laquelle le pont de combat lit les nombres d'une entrée de catalogue. Le `damageType` est l'élément.
 - Le premier état de `applies` s'applique comme un statut portant son propre nom, pendant ses `rounds` (2 sans eux), et un `buff` ou un `debuff` se réduit à ce statut, qui augmente ou baisse la défense comme les statuts propres au moteur.
@@ -469,7 +469,7 @@ Le moteur calcule lui-même l'effet de chaque objet ; ce qu'envoie l'écran ne d
 
 ## Butin
 
-Un combat gagné lâche du butin dans chaque partie Game Mode, une seule fois, dans les sacs de l'équipe (une bataille **Narrated** (racontée) n'en lâche aucun). Sans ensemble de règles, il vient des tables propres à Game Mode (plus abondant et plus rare dans une partie plus difficile), et il en va de même dans un ensemble qui ne déclare aucune table de butin et laisse `native` activé. Un ensemble qui déclare des tables de butin lâche plutôt ses propres objets, et un ensemble avec `native: false` et sans tables ne lâche rien.
+Un combat gagné lâche du butin dans chaque partie Game mode, une seule fois, dans les sacs de l'équipe (une bataille **Narrated** (racontée) n'en lâche aucun). Sans ensemble de règles, il vient des tables propres à Game mode (plus abondant et plus rare dans une partie plus difficile), et il en va de même dans un ensemble qui ne déclare aucune table de butin et laisse `native` activé. Un ensemble qui déclare des tables de butin lâche plutôt ses propres objets, et un ensemble avec `native: false` et sans tables ne lâche rien.
 
 `lootTables` dans le bloc `items` (Capability API 1.63) les liste, comme le font les objets funéraires de Gravewatch :
 
@@ -500,7 +500,7 @@ Un combat gagné lâche du butin dans chaque partie Game Mode, une seule fois, d
 
 ## Récolte et recettes
 
-Il est prévu d'ajouter à la carte du monde de Game Mode des points de récolte (herbes, minerai, bois, matériaux de récupération et lieux de pêche) et un moyen pour l'équipe de fabriquer des objets dans un camp en pleine nature ou dans l'atelier d'une ville, sans solliciter le modèle à chaque action. Il s'agit d'un travail distinct, encore prévu : Capability API 1.870 ajoute les déclarations que la carte lira, `gathering` et `recipes` dans le bloc `items`, pour que les parties de ton ensemble de règles puissent y utiliser tes propres objets. Tant que la carte du monde ne les lit pas, elles sont seulement vérifiées à l'importation et rien d'autre ne les utilise :
+Il est prévu d'ajouter à la carte du monde de Game mode des points de récolte (herbes, minerai, bois, matériaux de récupération et lieux de pêche) et un moyen pour l'équipe de fabriquer des objets dans un camp en pleine nature ou dans l'atelier d'une ville, sans solliciter le modèle à chaque action. Il s'agit d'un travail distinct, encore prévu : Capability API 1.870 ajoute les déclarations que la carte lira, `gathering` et `recipes` dans le bloc `items`, pour que les parties de ton ensemble de règles puissent y utiliser tes propres objets. Tant que la carte du monde ne les lit pas, elles sont seulement vérifiées à l'importation et rien d'autre ne les utilise :
 
 ```json
 "gathering": [
@@ -519,7 +519,7 @@ Il est prévu d'ajouter à la carte du monde de Game Mode des points de récolte
 ]
 ```
 
-- Une ligne de récolte nomme l'une de tes `lootTables`, les terrains auxquels elle s'applique avec `habitats` (les noms de terrains de la carte du monde : `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`, `underground`, `urban`, les mêmes noms qu'utilisent les `habitats` d'une créature), et éventuellement les types de points avec `kinds` (`herb`, `ore`, `timber`, `salvage`, `fish`). Une fois que la carte du monde les lira, un point prendra la première ligne qui lui correspond et lancera cette table : les poids, les quantités et les dés fonctionneront donc comme pour le butin, et un point auquel aucune ligne ne correspond donnera les objets ordinaires propres à Game Mode.
+- Une ligne de récolte nomme l'une de tes `lootTables`, les terrains auxquels elle s'applique avec `habitats` (les noms de terrains de la carte du monde : `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`, `underground`, `urban`, les mêmes noms qu'utilisent les `habitats` d'une créature), et éventuellement les types de points avec `kinds` (`herb`, `ore`, `timber`, `salvage`, `fish`). Une fois que la carte du monde les lira, un point prendra la première ligne qui lui correspond et lancera cette table : les poids, les quantités et les dés fonctionneront donc comme pour le butin, et un point auquel aucune ligne ne correspond donnera les objets ordinaires propres à Game mode.
 - Une recette a un `id`, un `label` facultatif, une `station` (`camp` ou `workshop`), jusqu'à six `inputs` et un `output`, chacun étant l'un de tes objets sous la forme `<catalog>/<entry>` avec un `count` (1 par défaut), et éventuellement le nombre de `minutes` de jeu qu'elle prend.
 - Ce que fait un objet récolté ou fabriqué est le `use` propre à cet objet (voir **Utiliser des objets hors combat**). Une racine crue qui rend malade celui qui la mange et le tonique préparé à partir de cette racine qui réchauffe et soigne sont deux objets : le `use` de la racine blesse ou inflige un état, celui du tonique soigne.
 
@@ -529,7 +529,7 @@ Le moteur refuse une ligne dont tu ne déclares pas la table, un objet de recett
 
 ## Provisions
 
-Dans certains jeux, l'équipe doit compter ses rations, ses torches et son fourrage. Capability API 1.873 ajoute `supplies` au bloc `items` : lesquels de tes objets l'équipe consomme en pleine nature, à quel rythme et ce qui arrive quand ils manquent. Comme la récolte et les recettes, ces provisions sont destinées à la carte du monde de Game Mode, un chantier distinct prévu pour plus tard. Tant que la carte ne les lit pas, elles sont vérifiées à l'importation et rien d'autre ne les utilise :
+Dans certains jeux, l'équipe doit compter ses rations, ses torches et son fourrage. Capability API 1.873 ajoute `supplies` au bloc `items` : lesquels de tes objets l'équipe consomme en pleine nature, à quel rythme et ce qui arrive quand ils manquent. Comme la récolte et les recettes, ces provisions sont destinées à la carte du monde de Game mode, un chantier distinct prévu pour plus tard. Tant que la carte ne les lit pas, elles sont vérifiées à l'importation et rien d'autre ne les utilise :
 
 ```json
 "supplies": [
@@ -712,7 +712,7 @@ Capability API 1.79 permet qu'un objet soit risqué ou une contrefaçon, et qu'u
 - **Une contrefaçon dans le sac** apparaît comme l'objet qu'elle imite partout où le joueur regarde (le sac, le journal, les notifications, les combats), et garde ce qu'elle est vraiment. Le bloc d'inventaire du Game Master la marque `(FAKE: really <name>)` et lui demande de continuer à l'appeler par le nom sous lequel elle s'affiche.
 - **Démasquée** : `[inventory: action="reveal" item="Bag of Holding" who="Ada"]`, en la liant (l'harmonisation révèle une malédiction), en l'utilisant (ce qu'elle fait vraiment se produit ; quand les règles n'en tirent rien, le Game Master le raconte), ou en la vendant à un acheteur honnête, qui dit ce qu'elle est vraiment et paie ce que cela vaut (son propre `cost`), ou refuse si elle n'en a pas. Un acheteur malhonnête prend une contrefaçon pour ce qu'elle semble être. Dès lors, elle devient son véritable objet.
 - **Portée ou transportée** : une contrefaçon fait ce qu'elle fait vraiment sur la fiche du personnage (ses effets `worn` ou `carried` et ses statistiques). Le premier changement d'inventaire après lequel la fiche affiche un nombre, ou ce qu'ajoute un test, que l'objet imité ne donnerait pas, la démasque, et le journal et l'écran disent ce qu'elle était. Une différence que seul un combat lit (une résistance) ne la démasque pas, pas plus qu'un changement de la seule fiche jusqu'au changement d'inventaire suivant. En combat, une arme contrefaite portée attaque toujours comme l'arme qu'elle imite.
-- En confiance solo (un seul joueur), Peek Prompt montre la vue du Game Master, vérité comprise.
+- En confiance solo (un seul joueur), Peek prompt montre la vue du Game Master, vérité comprise.
 
 <a id="spotting-fakes"></a>
 

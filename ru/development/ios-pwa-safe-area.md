@@ -87,7 +87,7 @@ html, body { background-color: #ff0000 !important; }
 
 - `packages/client/src/components/chat/ChatInput.tsx`: обертка выглядит как `mari-chat-input chat-input-container px-3 pb-3`.
 - `packages/client/src/components/chat/ConversationInput.tsx`: обертка выглядит как `mari-chat-input chat-input-container relative px-2 sm:px-3 pb-3`.
-- `packages/client/src/components/game/GameNarration.tsx`, где находится поле ввода Game Mode: обертка выглядит как `pb-[max(0.75rem,var(--mari-bottom-clearance))]`.
+- `packages/client/src/components/game/GameNarration.tsx`, где находится поле ввода Game mode: обертка выглядит как `pb-[max(0.75rem,var(--mari-bottom-clearance))]`.
 
 ## Пересборка
 

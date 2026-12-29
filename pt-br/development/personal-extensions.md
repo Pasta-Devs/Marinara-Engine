@@ -1,8 +1,8 @@
-# Arquitetura das Personal Extensions
+# Arquitetura das Personal extensions
 
-As Personal Extensions vêm desativadas por padrão. São código aprovado por hash, com dois ambientes de execução isolados. Por padrão, só existe uma classe de extensão disponível: os rascunhos criados pela Professor Mari. Qualquer outra origem conta como External Extension e exige duas autorizações independentes do operador.
+As Personal extensions vêm desativadas por padrão. São código aprovado por hash, com dois ambientes de execução isolados. Por padrão, só existe uma classe de extensão disponível: os rascunhos criados pela Professor Mari. Qualquer outra origem conta como External extension e exige duas autorizações independentes do operador.
 
-Esta página reúne as invariantes, as rotas e a validação para quem mantém o projeto. O fluxo do usuário está em [Extensões pessoais](../extending/personal-extensions.md), e a API para autores, o manifesto e os limites estão em [Como escrever Personal Extensions](../extending/writing-personal-extensions.md).
+Esta página reúne as invariantes, as rotas e a validação para quem mantém o projeto. O fluxo do usuário está em [Extensões pessoais](../extending/personal-extensions.md), e a API para autores, o manifesto e os limites estão em [Como escrever Personal extensions](../extending/writing-personal-extensions.md).
 
 ## Invariantes de segurança
 
@@ -15,21 +15,21 @@ Estas propriedades precisam continuar valendo:
 5. O backup e a importação de perfil limpam a aprovação e o estado de ativação.
 6. A Professor Mari pode criar e atualizar rascunhos, mas não tem nenhuma ação que os aprove ou ative.
 7. Toda origem diferente de `professor_mari` é externa, incluindo `external`, `local`, `legacy`, `profile_import` e valores desconhecidos, que são normalizados para `legacy`.
-8. Registros externos não aparecem nas respostas de gerenciamento nem de execução, a menos que `ENABLE_EXTERNAL_EXTENSIONS=true` e a permissão salva na seção **Danger Zone** (zona de perigo) também esteja marcada.
+8. Registros externos não aparecem nas respostas de gerenciamento nem de execução, a menos que `ENABLE_EXTERNAL_EXTENSIONS=true` e a permissão salva na seção **Danger zone** (zona de perigo) também esteja marcada.
 9. Fechar qualquer uma das duas autorizações desativa os registros externos armazenados e encerra os processos ativos no servidor. A verificação periódica do ambiente do navegador remove os workers ativos no navegador.
-10. Código de navegador em sandbox nunca é executado no documento do Marinara. Só uma Browser Extension externa com `full_page_access` aprovado por hash exato pode usar o ambiente de página separado. Código de servidor nunca é executado no processo do servidor do Marinara.
+10. Código de navegador em sandbox nunca é executado no documento do Marinara. Só uma Browser extension externa com `full_page_access` aprovado por hash exato pode usar o ambiente de página separado. Código de servidor nunca é executado no processo do servidor do Marinara.
 11. Não existe instalador por URL, catálogo remoto nem atualizador automático.
 12. As contribuições ao host são descritores simples e validados. Marcação, estilos, URLs, componentes e callbacks da extensão nunca entram na árvore React do Marinara.
 13. O registro, a ativação, os eventos, as atualizações e a remoção de contribuições continuam presos ao hash de conteúdo exato e aprovado da extensão ativada.
 14. Os snapshots de contexto do navegador trazem, na base, apenas o ID do chat ativo e os IDs dos personagens. As permissões opcionais `read_active_characters` e `read_active_persona` podem acrescentar campos delimitados, que passam por lista de permissões, vindos só dos registros ativos naquele chat. Elas nunca expõem mensagens, bibliotecas inteiras, campos não declarados, metadados nem acesso ao aplicativo.
 15. As permissões solicitadas fazem parte do hash executável. Qualquer mudança de permissão desativa a extensão e exige uma nova aprovação por hash exato.
-16. A permissão `full_page_access` é exclusiva de extensões externas, exige as duas autorizações de External Extension e nunca fica disponível para os rascunhos da Professor Mari. Ela é um modo de confiança explícito, não uma promessa de sandbox.
+16. A permissão `full_page_access` é exclusiva de extensões externas, exige as duas autorizações de External extension e nunca fica disponível para os rascunhos da Professor Mari. Ela é um modo de confiança explícito, não uma promessa de sandbox.
 
 As autorizações são aplicadas nas rotas e nos serviços de execução. Esconder controles não é uma barreira de segurança. Um registro externo adicionado manualmente, restaurado, herdado de versões antigas ou vindo por fora precisa continuar invisível e inexecutável enquanto qualquer uma das duas autorizações estiver fechada.
 
 ## Armazenamento e política
 
-A tabela de arquivos `installed_extensions` guarda os metadados, o código executável, o `contentHash`, o `approvedHash`, a origem e as revisões anteriores do código executável até o limite de revisões configurado (0–10, padrão 10, `PERSONAL_EXTENSION_MAX_REVISIONS`). As configurações privadas de cada extensão usam chaves de `app_settings` com o prefixo `extension-storage:`. A permissão da seção **Danger Zone** usa `external-extensions-enabled`.
+A tabela de arquivos `installed_extensions` guarda os metadados, o código executável, o `contentHash`, o `approvedHash`, a origem e as revisões anteriores do código executável até o limite de revisões configurado (0–10, padrão 10, `PERSONAL_EXTENSION_MAX_REVISIONS`). As configurações privadas de cada extensão usam chaves de `app_settings` com o prefixo `extension-storage:`. A permissão da seção **Danger zone** usa `external-extensions-enabled`.
 
 Na inicialização, Marinara executa `preparePersonalExtensionTrust`. Uma linha antiga sem hash é mantida, mas fica desativada e sem aprovação. Uma linha cujo hash armazenado não corresponde mais aos campos executáveis também é desativada e recebe uma nova impressão digital.
 
@@ -40,10 +40,10 @@ O arquivo `personal-extension-policy.service.ts` combina a autorização ativa d
 A superfície de gerenciamento fica em `/api/personal-extensions`:
 
 - `GET /policy` retorna o estado das duas autorizações e a disponibilidade da sandbox no servidor.
-- `PATCH /policy/external` altera a permissão da seção **Danger Zone** e recusa o valor `true` enquanto a autorização do arquivo `.env` estiver fechada.
+- `PATCH /policy/external` altera a permissão da seção **Danger zone** e recusa o valor `true` enquanto a autorização do arquivo `.env` estiver fechada.
 - `GET /revision-history` e `PATCH /revision-history` leem e alteram o limite de revisões. Reduzir o limite apaga as revisões mais antigas e retorna `409 confirmation_required` até que a solicitação confirme a remoção.
 - `GET /` lista os rascunhos da Professor Mari e, apenas com as duas autorizações abertas, também os rascunhos externos.
-- `POST /` importa uma External Extension e é rejeitado se as duas autorizações não estiverem abertas.
+- `POST /` importa uma External extension e é rejeitado se as duas autorizações não estiverem abertas.
 - `PATCH /:id` edita ou desativa um rascunho.
 - `POST /:id/approve` aprova o hash exato e atual, aplica a autorização externa e recusa a aprovação de código de servidor sem uma sandbox de sistema operacional compatível.
 - `POST /:id/rollback` restaura uma revisão anterior desativada.
@@ -72,7 +72,7 @@ O worker recebe apenas:
 - formatos de dados de jogo para `/roll`, através de `marinara.dice.registerFormat(...)`;
 - estimativas de tokens de texto, através de `marinara.estimateTextTokens(...)`.
 
-A API de Browser Extension inclui `marinara.context.get()` e `marinara.context.subscribe(listener)`. O snapshot é imutável e tem este formato:
+A API de Browser extension inclui `marinara.context.get()` e `marinara.context.subscribe(listener)`. O snapshot é imutável e tem este formato:
 
 ```ts
 {
@@ -102,7 +102,7 @@ A chamada `marinara.ui.showWindow({ title, elements, onEvent, onClose })` devolv
 - `panel`: um item que abre o painel lateral confiável **Extensions** do Marinara.
 - `command`: um item na barra de busca (<kbd>Ctrl</kbd>+<kbd>K</kbd>) que aciona um `button`, um `menu-item` ou um `panel` já existente da mesma revisão da extensão.
 
-Os comandos contêm `targetContributionId` e não têm callback `onActivate` nem `onEvent`. O host resolve o destino pelo ID da extensão, pelo hash do conteúdo e pelo ID da contribuição. Um destino ausente ou de outra revisão falha de forma fechada. Os exemplos para autores estão em [Como escrever Personal Extensions](../extending/writing-personal-extensions.md#add-a-marinara-rendered-panel).
+Os comandos contêm `targetContributionId` e não têm callback `onActivate` nem `onEvent`. O host resolve o destino pelo ID da extensão, pelo hash do conteúdo e pelo ID da contribuição. Um destino ausente ou de outra revisão falha de forma fechada. Os exemplos para autores estão em [Como escrever Personal extensions](../extending/writing-personal-extensions.md#add-a-marinara-rendered-panel).
 
 Botões do painel lateral aceitam `position: "header"`, `"before-content"` ou `"after-content"`. Botões da barra superior omitem `position`. Os ícones são nomes kebab-case limitados do catálogo Lucide do Marinara; nomes sem suporte usam o ícone de quebra-cabeça.
 
@@ -118,7 +118,7 @@ O protocolo de contribuições continua sendo o caminho preferido para ferrament
 
 Pacotes antigos que inserem botões usando seletores do host, percorrem as estruturas internas do React, escrevem sobreposições arbitrárias ou chamam rotas `/api` de mesma origem não funcionam sem alterações no ambiente seguro. Prefira fazer a portabilidade deles para descritores de contribuição e capacidades intermediárias restritas.
 
-Quando a compatibilidade realmente exigir a página do host, uma External Extension pode solicitar a permissão `full_page_access`. O arquivo `PersonalExtensionInjector.tsx` carrega aquela revisão aprovada exata através de um elemento de script de mesma origem e de uma folha de estilo opcional. O código roda dentro de uma função assíncrona, com um pequeno objeto `marinara` de compatibilidade para identidade, log, armazenamento privado, estimativas de tokens, solicitações de rede atribuídas, temporizadores gerenciados e registro de limpeza. Os globais da página continuam disponíveis, porque é exatamente essa a autoridade solicitada.
+Quando a compatibilidade realmente exigir a página do host, uma External extension pode solicitar a permissão `full_page_access`. O arquivo `PersonalExtensionInjector.tsx` carrega aquela revisão aprovada exata através de um elemento de script de mesma origem e de uma folha de estilo opcional. O código roda dentro de uma função assíncrona, com um pequeno objeto `marinara` de compatibilidade para identidade, log, armazenamento privado, estimativas de tokens, solicitações de rede atribuídas, temporizadores gerenciados e registro de limpeza. Os globais da página continuam disponíveis, porque é exatamente essa a autoridade solicitada.
 
 O carregador de página confere o `id`, o nome e o hash de conteúdo contra os metadados de execução antes de invocar o código. O servidor verifica separadamente o hash exato, o estado de ativação, a origem externa, a permissão e a política das duas autorizações a cada requisição de script ou de folha de estilo. Fechar uma autorização desativa o registro; a verificação periódica remove então os nós inseridos e faz uma limpeza de melhor esforço. Isso não desfaz os efeitos colaterais arbitrários que o código de página com confiança total já criou, então o fluxo mostrado ao usuário avisa que pode ser necessário recarregar a página.
 

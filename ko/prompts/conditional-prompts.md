@@ -192,7 +192,7 @@ Keep combat pacing rules in effect.
 - sticky나 cooldown이 적용되는 동안에는 문장을 묻지 않으며 **Decision statements per turn**(턴당 판단문 수)에 포함되지 않습니다.
 - `decision_choice:`에서 sticky는 선택한 옵션을 유지하고 cooldown 동안에는 모든 비교가 거짓입니다.
 - 여러 곳에 쓴 같은 문장은 가장 긴 sticky와 cooldown을 사용합니다.
-- Peek Prompt는 저장된 답을 보여 주며 타이머를 진행시키지 않습니다.
+- Peek prompt는 저장된 답을 보여 주며 타이머를 진행시키지 않습니다.
 
 **Decision**(결정) 필드로 활성화하는 로어북 항목에는 대신 항목 자체의 **Sticky**(유지)와 **Cooldown**(쿨다운)을 사용하세요.
 
@@ -253,7 +253,7 @@ Describe the new weather in a sentence.
 ```
 
 - high 문장을 먼저, low 문장을 마지막에 묻습니다. 같은 우선순위 안에서는 프롬프트에 나오는 순서로 정합니다.
-- 한도를 넘은 문장은 가장 낮은 우선순위부터 아니요로 처리되며, Peek Prompt에 나열됩니다.
+- 한도를 넘은 문장은 가장 낮은 우선순위부터 아니요로 처리되며, Peek prompt에 나열됩니다.
 - 여러 곳에 쓴 같은 문장은 가장 높은 우선순위를 사용합니다.
 - 프롬프트 자체의 문장(프리셋, 카드, 페르소나, 작가 노트)을 먼저 계획합니다. 로어북 문장은 우선순위와 관계없이 남은 슬롯을 사용합니다.
 
@@ -298,8 +298,8 @@ Describe the new weather in a sentence.
 
 1. **Connections** 패널의 **Jobs** 탭에서 **Decision** 옆의 슬라이더 아이콘을 클릭한 다음 **Test**(테스트)를 클릭하세요. 계정의 모델이라면 대신 그 모델의 **Edit model**(모델 편집)을 열고 **Test provider**(연결 테스트)를 클릭하세요. 고정 샘플로 연결을 확인할 뿐이며 직접 쓴 문장은 시험하지 않습니다.
 2. 프롬프트에 문장을 추가하고, 문장이 참이어야 하는 메시지와 거짓이어야 하는 메시지를 보내세요.
-3. **Peek Prompt**(프롬프트 미리보기)로 어떤 분기가 전송됐는지 확인하세요. **Decision diagnostics**(결정 진단)를 연 다음 **Test decisions**(결정 테스트)를 선택하면 답글을 생성하지 않고 새 답을 받을 수 있습니다. 호스팅 테스트에는 비용이 들 수 있습니다. [Decision 문 테스트](../chats/peek-prompt.md#testing-decision-statements)를 참고하세요.
-4. 문구를 고친 뒤 다시 테스트하세요. 실제 생성에서 나온 답을 보려면 Debug Mode나 [디버그 로그](../CONFIGURATION.md#logging-levels)를 켜세요.
+3. **Peek prompt**(프롬프트 미리보기)로 어떤 분기가 전송됐는지 확인하세요. **Decision diagnostics**(결정 진단)를 연 다음 **Test decisions**(결정 테스트)를 선택하면 답글을 생성하지 않고 새 답을 받을 수 있습니다. 호스팅 테스트에는 비용이 들 수 있습니다. [Decision 문 테스트](../chats/peek-prompt.md#testing-decision-statements)를 참고하세요.
+4. 문구를 고친 뒤 다시 테스트하세요. 실제 생성에서 나온 답을 보려면 Debug mode나 [디버그 로그](../CONFIGURATION.md#logging-levels)를 켜세요.
 
 <a id="limits-and-cost"></a>
 
@@ -349,7 +349,7 @@ Marinara는 보통 같은 턴과 같은 Decision 모델에 대해 성공한 답�
 4. 계획 단계의 문장이 너무 많아 허용량을 넘었습니다.
 5. 답은 하지만 임계값에 미치지 못합니다. 보통 표현이 원인입니다.
 
-**Test**나 **Test provider**가 무엇을 보고하는지 확인하고, **Peek Prompt**로 전송된 분기를 보세요. Peek Prompt는 아직 답이 없는 문장을 나열하며, 이런 문장은 아니요로 처리됩니다. 로그 레벨이 debug이면 각 문장, 그 답, 예로 처리되었는지가 기록됩니다. [로그 레벨](../CONFIGURATION.md#logging-levels)을 참고하세요. 프리셋 구조가 문제인 경우는 드뭅니다. 보통 판정문의 표현이나, 프롬프트에 매번 필요한 텍스트를 담은 분기가 원인입니다.
+**Test**나 **Test provider**가 무엇을 보고하는지 확인하고, **Peek prompt**로 전송된 분기를 보세요. Peek prompt는 아직 답이 없는 문장을 나열하며, 이런 문장은 아니요로 처리됩니다. 로그 레벨이 debug이면 각 문장, 그 답, 예로 처리되었는지가 기록됩니다. [로그 레벨](../CONFIGURATION.md#logging-levels)을 참고하세요. 프리셋 구조가 문제인 경우는 드뭅니다. 보통 판정문의 표현이나, 프롬프트에 매번 필요한 텍스트를 담은 분기가 원인입니다.
 
 ## 관련 가이드
 

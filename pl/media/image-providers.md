@@ -23,7 +23,7 @@ Jeśli się nie udało: **Test image** kończy się błędem, gdy klucz lub adre
 Gdy model obrazów jest już ustawiony w zadaniu **Images**, poproś o obraz w czacie.
 
 1. Dodaj agenta Illustrator do czatu w trybie Roleplay. Zobacz [Agent Illustrator](illustrator-agent.md).
-2. Otwórz **Chat Settings** (ustawienia czatu), rozwiń sekcję **Gallery** (galeria) i kliknij **Illustrate** (zilustruj).
+2. Otwórz **Chat settings** (ustawienia czatu), rozwiń sekcję **Gallery** (galeria) i kliknij **Illustrate** (zilustruj).
 3. Poczekaj, aż skończy się etap **Generating...** (generowanie). Obraz pojawi się w galerii.
 
 W czacie w trybie Roleplay możesz też użyć komendy `/illustrate`. Opisuje ją przewodnik [Lista komend slash](../chats/slash-commands.md).
@@ -80,7 +80,7 @@ Jeśli samodzielnie wypełniasz adres konta **OpenAI**, **xAI / Grok**, **Togeth
 
 GPT Image 2.6 działa na koncie **OpenAI**. **GPT Image 2.6 Flare** to szybszy model. **GPT Image 2.6 Sunburst** zapewnia wyższą jakość i bardziej spójne wyniki kolejnych edycji. Oba modele przyjmują te same rozmiary i przezroczyste tła co GPT Image 2.5, a najwyższa wartość ustawienia **Image quality** (jakość obrazu) to **Max** (maksymalny).
 
-Model planuje każdy obraz, zanim zacznie go rysować. Żeby planował mniej, dodaj `{"complexity": "low"}` albo `{"complexity": "medium"}` w polu **Custom Parameters** (parametry niestandardowe) modelu obrazów. Wartość domyślna to `high`. Przy wyższej złożoności tworzenie obrazu może trwać dłużej, a przy edycji model może zmienić więcej, niż prosisz.
+Model planuje każdy obraz, zanim zacznie go rysować. Żeby planował mniej, dodaj `{"complexity": "low"}` albo `{"complexity": "medium"}` w polu **Custom parameters** (parametry niestandardowe) modelu obrazów. Wartość domyślna to `high`. Przy wyższej złożoności tworzenie obrazu może trwać dłużej, a przy edycji model może zmienić więcej, niż prosisz.
 
 GPT Image 2.6 potrafi też utworzyć krótki zapętlony GIF. Marinara prosi o niego tylko tam, gdzie GIF-y oferuje jakaś funkcja albo pobrany agent:
 
@@ -133,7 +133,7 @@ Marinara wczytuje aktualny katalog modeli text-to-image i image-to-image usługi
 
 Utwórz klucz API w serwisie [fal.ai](https://fal.ai/dashboard/keys). Lista startowa zawiera `fal-ai/flux/schnell` i `fal-ai/flux/dev`. Możesz wpisać identyfikator innego punktu końcowego text-to-image ze zgodnym wejściem i wyjściem. **Test** w menu **⋯** konta sprawdza tylko konfigurację. **Test image** wysyła prawdziwe żądanie i zużywa kredyty fal.ai.
 
-Marinara wysyła prompt i wymiary, a potem pobiera pierwszy zwrócony obraz. Negatywne prompty są dopisywane jako tekst. Do opcji modelu, takich jak `seed`, `num_inference_steps` czy `image_size`, użyj pola **Custom Parameters**. Integracja korzysta z synchronicznych żądań text-to-image, nie wysyła obrazów referencyjnych i nie wznawia przerwanych zadań. Zobacz [dokumentację API](https://fal.ai/models/fal-ai/flux/schnell/api) modelu.
+Marinara wysyła prompt i wymiary, a potem pobiera pierwszy zwrócony obraz. Negatywne prompty są dopisywane jako tekst. Do opcji modelu, takich jak `seed`, `num_inference_steps` czy `image_size`, użyj pola **Custom parameters**. Integracja korzysta z synchronicznych żądań text-to-image, nie wysyła obrazów referencyjnych i nie wznawia przerwanych zadań. Zobacz [dokumentację API](https://fal.ai/models/fal-ai/flux/schnell/api) modelu.
 
 ### SpicyAPI
 
@@ -141,13 +141,13 @@ Utwórz klucz w [konsoli SpicyAPI](https://spicyapi.ai/console/keys) i wybierz *
 
 Wybierz usługę **SpicyAPI**. Nie używaj usługi **OpenAI** ani konta zgodnego z OpenAI z adresem SpicyAPI. Adres SpicyAPI w stylu OpenAI obsługuje tylko tekst.
 
-Każdy model przyjmuje własne ustawienia. Marinara pyta usługę SpicyAPI, które z nich przyjmuje dany model, i wysyła tylko te, w najbliższym formacie, jaki model oferuje (proporcje obrazu, szerokość i wysokość albo stały rozmiar). Jeśli model nie ma pola na negatywny prompt, negatywny prompt jest dopisywany na końcu promptu. Do innych opcji, takich jak `seed`, `resolution` czy `loras`, użyj pola **Custom Parameters**.
+Każdy model przyjmuje własne ustawienia. Marinara pyta usługę SpicyAPI, które z nich przyjmuje dany model, i wysyła tylko te, w najbliższym formacie, jaki model oferuje (proporcje obrazu, szerokość i wysokość albo stały rozmiar). Jeśli model nie ma pola na negatywny prompt, negatywny prompt jest dopisywany na końcu promptu. Do innych opcji, takich jak `seed`, `resolution` czy `loras`, użyj pola **Custom parameters**.
 
 Każdy obraz to osobne zadanie. Marinara czeka, sprawdza je ponownie po mniej więcej minucie, a potem pobiera wynik. Jeśli połączenie zostanie przerwane, wraca do tego samego zadania, zamiast płacić za nowe. Modele do edycji (identyfikatory kończące się na `/edit`) dostają twoje obrazy referencyjne. Usługa SpicyAPI przyjmuje do 1 MB na obraz i do 2 MB na żądanie, więc Marinara zmniejsza większe obrazy i pomija nadmiarowe, które się nie mieszczą.
 
 ### SwarmUI
 
-SwarmUI potrafi rozdzielać pracę ComfyUI w ramach własnej kolejki. Lokalny serwer bez kont nie potrzebuje klucza. Jeśli twój serwer wymaga konta, wklej Swarm Auth Token (token uwierzytelniający SwarmUI) do pola **API key**. Lista modeli pokazuje modele z twojego serwera SwarmUI.
+SwarmUI potrafi rozdzielać pracę ComfyUI w ramach własnej kolejki. Lokalny serwer bez kont nie potrzebuje klucza. Jeśli twój serwer wymaga konta, wklej Swarm Auth token (token uwierzytelniający SwarmUI) do pola **API key**. Lista modeli pokazuje modele z twojego serwera SwarmUI.
 
 Pole **ComfyUI workflow (optional)** (workflow ComfyUI, opcjonalny) może zostać puste. Zostaw je puste, żeby korzystać z ustawień obrazów samego SwarmUI, albo wklej workflow (opis niżej). Włącz **Save images in SwarmUI** (zapisywanie obrazów w SwarmUI) w panelu **Local image defaults**, żeby dodatkowo zachowywać każdy obraz w folderze wyjściowym SwarmUI. Marinara i tak trzyma własną kopię.
 
@@ -256,7 +256,7 @@ Precyzyjne obrazy referencyjne w usłudze NovelAI działają na modelach V4.5 i 
 
 Żeby ograniczyć ten koszt, ustaw **Reference pictures per image** (obrazy referencyjne na obraz) w ustawieniach NovelAI połączenia. Puste pole oznacza brak limitu. Obraz referencyjny stylu też się do niego wlicza. Gdy obraz czatu (Illustrator, selfie, Regenerate) ma więcej obrazów referencyjnych niż limit, Marinara pomija najpierw obrazy lorebooków, potem lokalizację z Maps, następnie obrazy strojów, a najdłużej zachowuje własne obrazy postaci. W przypadku innych funkcji korzystających z tego połączenia, takich jak tryb Game i pakiety agentów, Marinara zachowuje pierwsze obrazy z listy, a pozostałe pomija. Limit 0 nie wysyła żadnych obrazów referencyjnych.
 
-Na V5 obrazy czatu (Illustrator, selfie, Regenerate) informują usługę NovelAI o roli każdego obrazu referencyjnego. Awatar, Character Sheet albo obraz przemiany pokazuje, kim jest postać, więc trafia z wyłączonym **Prefer same outfit** (preferowanie tego samego stroju), a ubrania z promptu mają pierwszeństwo. Obraz używanego stroju trafia z tą opcją włączoną, żeby zachować strój. Obraz oznaczony w garderobie jako **Only the outfit** (tylko strój) trafia jako obraz referencyjny Outfit usługi NovelAI, który bierze ubranie, a nie twarz. Działa to najlepiej, gdy prompt wymienia ubranie, choćby w jednym lub dwóch słowach: bez ubrania w prompcie NovelAI nadal kopiuje strój z obrazów referencyjnych. Obrazy lokalizacji i lorebooków zachowują swoje zwykłe ustawienia.
+Na V5 obrazy czatu (Illustrator, selfie, Regenerate) informują usługę NovelAI o roli każdego obrazu referencyjnego. Awatar, Character sheet albo obraz przemiany pokazuje, kim jest postać, więc trafia z wyłączonym **Prefer same outfit** (preferowanie tego samego stroju), a ubrania z promptu mają pierwszeństwo. Obraz używanego stroju trafia z tą opcją włączoną, żeby zachować strój. Obraz oznaczony w garderobie jako **Only the outfit** (tylko strój) trafia jako obraz referencyjny Outfit usługi NovelAI, który bierze ubranie, a nie twarz. Działa to najlepiej, gdy prompt wymienia ubranie, choćby w jednym lub dwóch słowach: bez ubrania w prompcie NovelAI nadal kopiuje strój z obrazów referencyjnych. Obrazy lokalizacji i lorebooków zachowują swoje zwykłe ustawienia.
 
 **Character references without their art style** (obrazy referencyjne postaci bez ich stylu graficznego) wysyła te obrazy jako obraz referencyjny Character usługi NovelAI zamiast Character & Style, więc obrazy przekazują tożsamość postaci i jej ubranie, a tagi stylu w prompcie ustalają wygląd grafiki. Obejmuje to też obrazy awatara wysyłane, gdy generujesz strój w garderobie postaci, oraz postacie rysowane przez pakiety agentów, takie jak Otome Hearth. Opcja jest domyślnie wyłączona i dotyczy tylko V5.
 
@@ -266,7 +266,7 @@ Na V5 obrazy czatu (Illustrator, selfie, Regenerate) informują usługę NovelAI
 
 Przełącznik **Kolejkuj żądania obrazów i wideo** znajduje się w **Ustawienia → Obrazy i wideo → Ogólne generowanie**. Domyślnie jest włączony.
 
-Kiedy jest włączony, Marinara wysyła zadania graficzne do każdego konta obrazów pojedynczo, a zadania wideo do każdego konta wideo również pojedynczo, w osobnych kolejkach. Obraz i wideo dla tego samego konta mogą powstawać jednocześnie. Dotyczy to każdej funkcji, która je zleca: agenta Illustrator, trackerów, komend, galerii, zasobów trybu Game Mode i pobranych agentów, takich jak Slurp. Dwa modele z tym samym adresem i kluczem API dzielą kolejkę. Różne konta nadal działają jednocześnie. Usługa NovelAI dostaje też krótką przerwę między zadaniami, a gdy odpowiada, że jest zajęta, Marinara czeka i próbuje jeszcze dwa razy.
+Kiedy jest włączony, Marinara wysyła zadania graficzne do każdego konta obrazów pojedynczo, a zadania wideo do każdego konta wideo również pojedynczo, w osobnych kolejkach. Obraz i wideo dla tego samego konta mogą powstawać jednocześnie. Dotyczy to każdej funkcji, która je zleca: agenta Illustrator, trackerów, komend, galerii, zasobów trybu Game mode i pobranych agentów, takich jak Slurp. Dwa modele z tym samym adresem i kluczem API dzielą kolejkę. Różne konta nadal działają jednocześnie. Usługa NovelAI dostaje też krótką przerwę między zadaniami, a gdy odpowiada, że jest zajęta, Marinara czeka i próbuje jeszcze dwa razy.
 
 Zostaw go włączonego przy usługach, które odrzucają dwa żądania naraz. Wyłącz go tylko wtedy, gdy twoja usługa obsługuje wiele żądań jednocześnie, a zależy ci na szybkości.
 

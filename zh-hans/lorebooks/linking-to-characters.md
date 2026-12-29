@@ -20,15 +20,15 @@
 角色编辑器和用户角色编辑器都有 **Lorebook**(世界书) 分区，位于 **Their world**(角色的世界) 分组中。
 
 1. 打开一个角色或用户角色进行编辑。
-2. 打开 **Lorebook** 分区。**Lorebooks**(世界书) 部分里有两个按钮：**New**(新建) 和 **Assign Lorebook**(指派世界书)。
+2. 打开 **Lorebook** 分区。**Lorebooks**(世界书) 部分里有两个按钮：**New**(新建) 和 **Assign lorebook**(指派世界书)。
 
-**New** 会新建一本已经关联到这个角色或用户角色的世界书，分类设为 **Character**(角色)。**Assign Lorebook** 用来关联你已有的世界书。
+**New** 会新建一本已经关联到这个角色或用户角色的世界书，分类设为 **Character**(角色)。**Assign lorebook** 用来关联你已有的世界书。
 
 ## 指派一本已有的世界书
 
 开始之前：选择器只列出 **Category**(分类) 为 **Character** 的世界书，用户角色也一样。如果找不到某本世界书，就打开它，在 **Overview**(总览) 选项卡上把 **Category** 设为 **Character**，然后再试一次。
 
-1. 在 **Lorebook** 分区里点击 **Assign Lorebook**。
+1. 在 **Lorebook** 分区里点击 **Assign lorebook**。
 2. 在搜索框里输入名称的一部分。
 3. 点击这本世界书，会出现一个对勾。
 4. 让 **Scope**(生效范围) 保持为 **All chats with**(所有包含……的聊天) 后接名称，或者改成别的（见下文）。
@@ -67,18 +67,18 @@
 
 角色卡里有嵌入的世界书时，已指派列表下方会出现以下控件，还有一份嵌入条目的只读清单。
 
-- **Import Embedded Lorebook**(导入嵌入的世界书) 会把卡里的条目变成你库里一本正常的世界书，并反过来关联到这个角色。关联副本存在之后，按钮会变成 **Reimport Embedded Lorebook**(重新导入嵌入的世界书)。
-- **Edit Embedded Lorebook**(编辑嵌入的世界书) 打开那本关联的世界书。你的修改会同步回卡里的副本。
+- **Import embedded lorebook**(导入嵌入的世界书) 会把卡里的条目变成你库里一本正常的世界书，并反过来关联到这个角色。关联副本存在之后，按钮会变成 **Reimport embedded lorebook**(重新导入嵌入的世界书)。
+- **Edit embedded lorebook**(编辑嵌入的世界书) 打开那本关联的世界书。你的修改会同步回卡里的副本。
 - **Remove from card**(从角色卡移除) 删除嵌入副本。另外关联的世界书不受影响。
 
-很多从其他工具导入的角色卡都自带嵌入的世界书。可以在导入角色卡时创建关联的世界书（见[自带世界书的角色卡](../characters/import-export.md#cards-with-a-built-in-lorebook)），也可以之后用 **Import Embedded Lorebook** 创建。
+很多从其他工具导入的角色卡都自带嵌入的世界书。可以在导入角色卡时创建关联的世界书（见[自带世界书的角色卡](../characters/import-export.md#cards-with-a-built-in-lorebook)），也可以之后用 **Import embedded lorebook** 创建。
 
-## Chat Settings 里的 Lorebooks 区域
+## Chat settings 里的 Lorebooks 区域
 
 每个聊天都有自己的世界书控件。
 
 1. 打开一个聊天。
-2. 打开 **Chat Settings**(聊天设置)。
+2. 打开 **Chat settings**(聊天设置)。
 3. 找到 **Lorebooks** 区域。角标会显示有多少本世界书正在生效。
 
 每本生效的世界书都带一个角标，说明它为什么生效。
@@ -92,16 +92,16 @@
 
 你可以只针对这个聊天更改生效内容。
 
-- **Add Lorebook**(添加世界书) 把一本世界书添加到这个聊天，它会带 **Chat** 角标。
+- **Add lorebook**(添加世界书) 把一本世界书添加到这个聊天，它会带 **Chat** 角标。
 - 垃圾桶图标（**Remove from chat**(从聊天移除)）移除你添加的世界书。
 - 闭眼图标（**Disable in this chat**(在此聊天中禁用)）在这里隐藏一本自动生效的世界书，但不解除关联。之后它的名称会带删除线，并显示 **Disabled**(已禁用) 角标。
 - 眼睛图标（**Enable in this chat**(在此聊天中启用)）让它重新生效。
 
 要在单个聊天里开启或关闭某些条目，点击世界书旁的铅笔图标（**Edit lorebook entries**(编辑世界书条目)）。这里每个条目的开关只影响当前聊天，其他修改则会改变世界书本身。
 
-### Lorebook Token Budget
+### Lorebook token budget
 
-这个区域还有聊天的 **Lorebook Token Budget**(世界书 Token 预算)，限制这个聊天最多能加入多少世界书文本。见[设置聊天的 Lorebook Token Budget](token-budgets.md#set-the-chats-lorebook-token-budget)。
+这个区域还有聊天的 **Lorebook token budget**(世界书 Token 预算)，限制这个聊天最多能加入多少世界书文本。见[设置聊天的 Lorebook token budget](token-budgets.md#set-the-chats-lorebook-token-budget)。
 
 ## 相关指南
 

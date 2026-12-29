@@ -1,6 +1,6 @@
 # Regelsatzebenen, Übersetzungen und Migrationen
 
-Auf dieser Seite erfährst du, wie du Varianten anbietest, die ein Spieler für ein einzelnes Spiel einschaltet, wie du die Texte eines Regelsatzes übersetzt und wie du gespeicherte Werte auf neue IDs verschiebst, wenn sich ein Bogen ändert. Sie richtet sich an Regelsatz-Autoren. Bevor du anfängst, lies [Regelsätze für Game Mode schreiben](writing-rulesets.md).
+Auf dieser Seite erfährst du, wie du Varianten anbietest, die ein Spieler für ein einzelnes Spiel einschaltet, wie du die Texte eines Regelsatzes übersetzt und wie du gespeicherte Werte auf neue IDs verschiebst, wenn sich ein Bogen ändert. Sie richtet sich an Regelsatz-Autoren. Bevor du anfängst, lies [Regelsätze für Game mode schreiben](writing-rulesets.md).
 
 ## Ebenen: Varianten deines eigenen Regelsatzes
 

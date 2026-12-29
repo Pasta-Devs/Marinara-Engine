@@ -1,24 +1,24 @@
-# Game Mode: equipe e NPCs
+# Game mode: equipe e NPCs
 
-Este guia trata das pessoas da sua campanha no Game Mode: os integrantes da sua equipe e os NPCs (personagens não jogáveis) que o Game Master (GM) apresenta. Use-o para abrir e editar fichas de personagem, gerenciar o inventário, ler o Adventure Journal e escolher um modo de GM. Para a configuração e o básico, veja [Game Mode: primeiros passos](getting-started.md).
+Este guia trata das pessoas da sua campanha no Game mode: os integrantes da sua equipe e os NPCs (personagens não jogáveis) que o Game Master (GM) apresenta. Use-o para abrir e editar fichas de personagem, gerenciar o inventário, ler o Adventure journal e escolher um modo de GM. Para a configuração e o básico, veja [Game mode: primeiros passos](getting-started.md).
 
 ## Confira a equipe e o inventário
 
-1. Clique em **Character Profiles** (perfis dos personagens) e escolha um retrato para ver a ficha daquele personagem.
+1. Clique em **Character profiles** (perfis dos personagens) e escolha um retrato para ver a ficha daquele personagem.
 2. Clique em **Inventory** (inventário) acima do texto da história para ver o que cada um carrega.
 
 Os detalhes dos dois vêm a seguir.
 
-## Character Profiles
+## Character profiles
 
-**Character Profiles** é um botão de retrato que mostra quem viaja com você. Ele fica fora do menu **Chat tools** (ferramentas do chat; veja [Os controles do jogo](getting-started.md#the-games-controls)). Com vários integrantes na equipe, ele alterna entre os retratos deles e mostra um contador. Antes de a história acrescentar alguém, a equipe é só a sua persona.
+**Character profiles** é um botão de retrato que mostra quem viaja com você. Ele fica fora do menu **Chat tools** (ferramentas do chat; veja [Os controles do jogo](getting-started.md#the-games-controls)). Com vários integrantes na equipe, ele alterna entre os retratos deles e mostra um contador. Antes de a história acrescentar alguém, a equipe é só a sua persona.
 
-1. Clique ou toque no botão **Character Profiles**.
+1. Clique ou toque no botão **Character profiles**.
 2. Clique ou toque em um retrato para abrir a ficha daquele personagem.
 
 Para remover um companheiro, passe o mouse sobre o retrato dele no computador e clique no **X**. Isso funciona com qualquer companheiro que o GM recrutou, na configuração inicial ou mais tarde. A sua própria persona (o personagem que você interpreta) não tem **X**.
 
-Você pode arrastar o botão pelo chat no computador ou no celular. Abra-o e use **Lock window** (travar janela) para mantê-lo no lugar. No computador, você também pode mover e redimensionar a janela, e **Close** (fechar) a devolve ao botão. A posição fica salva com o chat e segue o estilo de widget do chat definido em **Settings → Appearance → App Style**. No celular, ele fica separado do menu de três pontos **Chat tools**.
+Você pode arrastar o botão pelo chat no computador ou no celular. Abra-o e use **Lock window** (travar janela) para mantê-lo no lugar. No computador, você também pode mover e redimensionar a janela, e **Close** (fechar) a devolve ao botão. A posição fica salva com o chat e segue o estilo de widget do chat definido em **Settings → Appearance → App style**. No celular, ele fica separado do menu de três pontos **Chat tools**.
 
 ## Fichas de personagem
 
@@ -42,17 +42,17 @@ Um personagem novo pode mostrar "Character data will populate as the story progr
 
 ### Editar a ficha à mão
 
-**Retry**, **Save Sheet** e **Cancel** só aparecem depois que você clica em **Edit card** (editar card).
+**Retry**, **Save sheet** e **Cancel** só aparecem depois que você clica em **Edit card** (editar card).
 
 1. Abra a ficha do personagem e clique em **Edit card**.
 2. Mude o que precisar:
-   - **Class** (classe) e uma descrição curta, em **Sheet Details**.
-   - **Roleplay Stats** (Status de Roleplay, em partidas Legacy): ative **Enable** para acompanhar reservas e atributos. **Add Pool** cria uma barra (nome, valor atual, valor máximo, cor). **Add Attribute** cria um valor como STR. Uma partida com classes MRPG não os usa para testes nem lutas.
+   - **Class** (classe) e uma descrição curta, em **Sheet details**.
+   - **Roleplay stats** (Status de Roleplay, em partidas Legacy): ative **Enable** para acompanhar reservas e atributos. **Add pool** cria uma barra (nome, valor atual, valor máximo, cor). **Add attribute** cria um valor como STR. Uma partida com classes MRPG não os usa para testes nem lutas.
    - **Abilities**, **Strengths** e **Weaknesses**: **Add** (adicionar) acrescenta uma linha.
-   - **Details**: **Add Detail** acrescenta um fato com rótulo.
-3. Clique em **Save Sheet** (salvar a ficha). Clique em **Cancel** (cancelar) para descartar as alterações.
+   - **Details**: **Add detail** acrescenta um fato com rótulo.
+3. Clique em **Save sheet** (salvar a ficha). Clique em **Cancel** (cancelar) para descartar as alterações.
 
-Para a IA recriar a ficha, clique em **Retry** (tentar novamente) durante a edição. Ele usa o personagem e o histórico atual do jogo e faz uma requisição ao seu modelo. Ele cria um rascunho: "new sheet draft is ready. Review it, then save to apply." Revise o rascunho e depois clique em **Save Sheet**. Use isso depois que a história tiver mudado muito um personagem. Em uma tela estreita, o botão mostra só um ícone.
+Para a IA recriar a ficha, clique em **Retry** (tentar novamente) durante a edição. Ele usa o personagem e o histórico atual do jogo e faz uma requisição ao seu modelo. Ele cria um rascunho: "new sheet draft is ready. Review it, then save to apply." Revise o rascunho e depois clique em **Save sheet**. Use isso depois que a história tiver mudado muito um personagem. Em uma tela estreita, o botão mostra só um ícone.
 
 <a id="the-ruleset-sheet"></a>
 
@@ -99,9 +99,9 @@ O GM acrescenta, remove e entrega itens conforme a história avança, e diz quem
 - Em uma luta, você usa itens pela ação **Items** (itens), e todas as pilhas do mesmo item são contadas juntas.
 - Todas as bolsas, divisões e apelidos passam para a próxima sessão.
 
-## O Adventure Journal
+## O Adventure journal
 
-O Adventure Journal (o diário da aventura) é um registro contínuo da sua campanha. Ele é montado a partir dos eventos salvos do jogo, e não escrito pela IA, então se mantém factual.
+O Adventure journal (o diário da aventura) é um registro contínuo da sua campanha. Ele é montado a partir dos eventos salvos do jogo, e não escrito pela IA, então se mantém factual.
 
 1. Abra **Session** (veja [Abrir Session](sessions-and-saves.md#opening-session)).
 2. Escolha a aba **Journal**.
@@ -151,7 +151,7 @@ Quando um NPC tem o mesmo nome de um dos seus cards de personagem, as ilustraç�
 
 ### Vozes dos NPCs
 
-Quando a conversão de texto em fala está ativada, cada linha de NPC mostra **Voice:** (voz) e a voz com que aquele NPC fala. **Automatic** (automática) é a voz que o Game Mode dá a ele: a voz de um personagem com o mesmo nome, uma escolha de **Random NPC voices** (vozes aleatórias para NPCs) ou a sua voz padrão. Veja [Configuração de Text to Speech (TTS)](../media/tts-setup.md#random-npc-voices).
+Quando a conversão de texto em fala está ativada, cada linha de NPC mostra **Voice:** (voz) e a voz com que aquele NPC fala. **Automatic** (automática) é a voz que o Game mode dá a ele: a voz de um personagem com o mesmo nome, uma escolha de **Random NPC voices** (vozes aleatórias para NPCs) ou a sua voz padrão. Veja [Configuração de Text to speech (TTS)](../media/tts-setup.md#random-npc-voices).
 
 1. Selecione **Voice:** embaixo do NPC.
 2. Escolha uma voz na lista. Ela é salva na hora e lê as falas do NPC na narração e no combate, só neste jogo.
@@ -163,7 +163,7 @@ Cada voz escolhida funciona apenas com o modelo de voz em que você a escolheu. 
 
 ## Modos de Game Master
 
-Você escolhe quem conduz o jogo no assistente de configuração, na etapa **Party** (equipe), em **Game Master Mode** (modo de Game Master). O modo é definido quando você cria o jogo.
+Você escolhe quem conduz o jogo no assistente de configuração, na etapa **Party** (equipe), em **Game Master mode** (modo de Game Master). O modo é definido quando você cria o jogo.
 
 - **Standalone GM** (padrão): Marinara monta um GM para você. O assistente o descreve como "A snarky narrator running the show". Você não precisa de um card de personagem.
 - **Character GM**: um dos seus próprios cards de personagem é o GM. O modelo interpreta esse personagem enquanto continua conduzindo o jogo. Escolha esta opção se quiser que esse personagem conte a história do jeito dele.
@@ -198,7 +198,7 @@ Estes controles só aparecem quando a partida roda com um conjunto de regras que
   - Alguns itens pedem um teste antes, como um pergaminho acima do seu nível de leitura. Marinara rola o teste e, se o teste falhar, o item é consumido sem efeito.
 - Selecionar um item do conjunto mostra o tipo, a raridade, as etiquetas, os atributos e a descrição dele. Uma pilha comporta só a quantidade de itens que o conjunto permite, e os itens a mais começam uma nova pilha.
 - O GM pode inventar um item com as palavras do conjunto, como uma lâmina com nome. Ele funciona como um item do conjunto, e os detalhes dele dizem que foi inventado e o que Marinara mudou para encaixá-lo no conjunto, como um bônus limitado ao que a raridade permite.
-- Alguns conjuntos desativam os itens próprios do Game Mode. Aí o GM dá só os itens do conjunto e os que ele inventa, e você ainda pode digitar itens seus, a menos que o conjunto aceite só os próprios itens.
+- Alguns conjuntos desativam os itens próprios do Game mode. Aí o GM dá só os itens do conjunto e os que ele inventa, e você ainda pode digitar itens seus, a menos que o conjunto aceite só os próprios itens.
 
 ### Vestir, vincular e carregar
 
@@ -228,6 +228,6 @@ Um conjunto também pode ter mercados, de modo que o que você pode comprar depe
 
 ## Guias relacionados
 
-- [Game Mode: jogar com um conjunto de regras](rulesets.md)
-- [Game Mode: primeiros passos](getting-started.md)
-- [Game Mode: sessões e saves](sessions-and-saves.md)
+- [Game mode: jogar com um conjunto de regras](rulesets.md)
+- [Game mode: primeiros passos](getting-started.md)
+- [Game mode: sessões e saves](sessions-and-saves.md)

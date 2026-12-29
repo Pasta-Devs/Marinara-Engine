@@ -36,8 +36,8 @@ Marinara Engine(以下Marinara)は手元のコンピューターで動き、キ�
 | `gallery` | ギャラリーの画像 |
 | `fonts` | 追加したカスタムフォント |
 | `knowledge-sources` | 知識エージェント用にアップロードしたファイル |
-| `game-assets` | Game Modeのアセット |
-| `game-scene-videos` | Game Modeのシーン動画 |
+| `game-assets` | Game modeのアセット |
+| `game-scene-videos` | Game modeのシーン動画 |
 | `package-data` | インストールしたエージェントのファイル(エージェントごとに1フォルダー)。通話のクリップとサウンド、長期記憶など |
 | `custom-emojis` | カスタム絵文字の画像 |
 | `custom-stickers` | カスタムスタンプの画像 |
@@ -45,7 +45,7 @@ Marinara Engine(以下Marinara)は手元のコンピューターで動き、キ�
 | `conversation-call-character-videos`, `long-term-memory` | これらのエージェントの古いバージョンの通話クリップと長期記憶 |
 | `lorebooks/images`、`prompts/images`、`agents/images`、`connections/images` | ロアブック、プリセット、エージェント、アカウントに付けた画像 |
 
-データフォルダーには、`backups/`([自動バックアップ](backup-and-restore.md#automatic-backups))、暗号化キーのファイル、**Agent Organizer**(エージェント整理)からインストールしたエージェントが入る`capability-packages/`もあります([エージェントリポジトリーと外部拡張機能](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)を参照)。ログイン情報とサインイン済みのブラウザーは`.remote-login.json`と`.remote-sessions.json`に、管理者用シークレットのフィンガープリントは`.admin-secret.json`に保存されます。**Download Backup**には、表のすべてのフォルダー、`storage`フォルダー、キーのファイルが含まれます。開発者は[ファイルネイティブストレージ](../development/file-storage.md)を読んでください。
+データフォルダーには、`backups/`([自動バックアップ](backup-and-restore.md#automatic-backups))、暗号化キーのファイル、**Agent organizer**(エージェント整理)からインストールしたエージェントが入る`capability-packages/`もあります([エージェントリポジトリーと外部拡張機能](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)を参照)。ログイン情報とサインイン済みのブラウザーは`.remote-login.json`と`.remote-sessions.json`に、管理者用シークレットのフィンガープリントは`.admin-secret.json`に保存されます。**Download backup**には、表のすべてのフォルダー、`storage`フォルダー、キーのファイルが含まれます。開発者は[ファイルネイティブストレージ](../development/file-storage.md)を読んでください。
 
 <a id="keep-the-encryption-key-file"></a>
 
@@ -63,7 +63,7 @@ iPhoneとiPadのアプリでは、キーはデバイスのキーチェーン(iOS
 
 ## Androidからのデータのコピー
 
-Androidでは、データフォルダーはroot権限なしでは手が届かないアプリのストレージにあるため、コピーできません。これはAndroidアプリでもTermuxでも同じです。**Settings → Data → Backup & Restore → Download Backup**(設定 → データ → バックアップと復元 → バックアップのダウンロード)を使ってください。`.zip`には、`.encryption-key`ファイルが存在すれば含まれます。[Marinaraのバックアップと復元](backup-and-restore.md)を参照してください。
+Androidでは、データフォルダーはroot権限なしでは手が届かないアプリのストレージにあるため、コピーできません。これはAndroidアプリでもTermuxでも同じです。**Settings → Data → Backup & restore → Download backup**(設定 → データ → バックアップと復元 → バックアップのダウンロード)を使ってください。`.zip`には、`.encryption-key`ファイルが存在すれば含まれます。[Marinaraのバックアップと復元](backup-and-restore.md)を参照してください。
 
 自動バックアップは、同じアプリのストレージに保存されます。アプリをアンインストールしたりリセットしたりすると、実データと一緒に消えることがあります。コピーを別の場所にも置いてください。
 

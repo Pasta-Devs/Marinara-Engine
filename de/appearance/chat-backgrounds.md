@@ -2,7 +2,7 @@
 
 In der Hintergrund-Bibliothek liegen Bilder, die du hochlädst und von Hand hinter deinen Chat legst. Der **Background**-Agent (Hintergrund), der dir in jedem Zug einen Szenen-Hintergrund aussucht, steht unter [Roleplay-Hintergründe](../roleplay/backgrounds.md). Wie du Hintergründe per KI aus der Gallery erzeugst, steht unter [Szenen-Hintergründe und die Gallery](../media/scene-backgrounds.md).
 
-Ein Chat-Hintergrund erscheint in allen Chat-Modi. In Conversation-Chats gehst du zu **Settings → Appearance → Conversation Presentation**. Dort tönst du das Bild mit **Conversation gradient** (Conversation-Farbverlauf) und legst mit **Conversation background image opacity** (Deckkraft des Hintergrundbilds in Conversation) fest, wie stark es durchscheint. Siehe [Darstellungseinstellungen](appearance-settings.md).
+Ein Chat-Hintergrund erscheint in allen Chat-Modi. In Conversation-Chats gehst du zu **Settings → Appearance → Conversation presentation**. Dort tönst du das Bild mit **Conversation gradient** (Conversation-Farbverlauf) und legst mit **Conversation background image opacity** (Deckkraft des Hintergrundbilds in Conversation) fest, wie stark es durchscheint. Siehe [Darstellungseinstellungen](appearance-settings.md).
 
 <a id="where-to-find-backgrounds"></a>
 <a id="pick-a-background-for-the-current-chat"></a>
@@ -34,7 +34,7 @@ Die Schaltflächen unter **Filter by source** (nach Herkunft filtern) – **All 
 
 ### Einen Hintergrund importieren
 
-1. Suche im Fenster **Background library** neben dem Suchfeld **Import Backgrounds** (Hintergründe importieren).
+1. Suche im Fenster **Background library** neben dem Suchfeld **Import backgrounds** (Hintergründe importieren).
 2. Tippe oder klick darauf und wähle Bilddateien aus. Du kannst mehrere auf einmal wählen. Am Computer kannst du Dateien auch darauf ziehen.
 3. Warte. Solange der Import läuft, zeigt das Feld **Importing…** an.
 
@@ -55,7 +55,7 @@ Klick auf den Stern an einem Bild, um es deinen Favoriten hinzuzufügen. Am Stan
 
 Ordner sortieren die Bibliothek, ohne die Bilddateien zu verschieben oder auszublenden.
 
-1. Klick auf **New Folder** (Neuer Ordner), gib einen Namen ein und klick auf **Add** (Hinzufügen).
+1. Klick auf **New folder** (Neuer Ordner), gib einen Namen ein und klick auf **Add** (Hinzufügen).
 2. Tippe bei einem Bild auf die Schaltfläche **Move to folder** (in Ordner verschieben) und wähle den Ordner. Oder zieh das Bild auf einen Ordner-Chip. Auf Handy oder Tablet hältst du das Bild gedrückt und ziehst es dann.
 3. Um ein Bild zurückzuholen, zieh es auf **Unfiled**.
 4. Wähle einen Ordner-Chip, um die Schaltflächen Stift (**Rename folder**, Ordner umbenennen) und Papierkorb (**Delete folder**, Ordner löschen) einzublenden.
@@ -104,11 +104,11 @@ Der Standard-Hintergrund für Roleplay ist das Bild, mit dem jeder neue Roleplay
 
 Auf dem Vorschaubild erscheint die Beschriftung **Default**. Um das rückgängig zu machen, klick erneut auf die Stecknadel dieses Bilds oder auf **Reset Roleplay default** (Roleplay-Standard zurücksetzen) über dem Raster. Diese Schaltfläche erscheint nur, wenn dein Standard vom mitgelieferten abweicht.
 
-## Background Blur
+## Background blur
 
-**Background Blur** zeichnet den Hintergrund hinter dem Chat weich, damit der Text besser lesbar ist. Die Einstellung gilt für Hintergründe in allen Chat-Modi.
+**Background blur** zeichnet den Hintergrund hinter dem Chat weich, damit der Text besser lesbar ist. Die Einstellung gilt für Hintergründe in allen Chat-Modi.
 
-1. Suche im Abschnitt **Backgrounds** den Schieberegler **Background Blur**.
+1. Suche im Abschnitt **Backgrounds** den Schieberegler **Background blur**.
 2. Zieh ihn auf einen Wert von 0 bis 24. Je höher der Wert, desto stärker die Unschärfe.
 
 Bei 0 zeigt er **Off**, und die Hintergründe bleiben scharf. Der Standard ist 0.
@@ -119,7 +119,7 @@ Bei 0 zeigt er **Off**, und die Hintergründe bleiben scharf. Der Standard ist 0
 | --- | --- |
 | Das Hintergrundbild, das du für einen Chat wählst | Mit diesem Chat auf dem Server. Du siehst ihn auf jedem Gerät, auf dem du den Chat öffnest. |
 | Ordner und ihre Zuordnungen | Auf dem Server, zusammen mit der Bibliothek. |
-| Der Standardhintergrund für Roleplay und **Background Blur** | In deinen App-Einstellungen. Sie werden mit anderen Browsern und Geräten synchronisiert, die denselben Server nutzen. |
+| Der Standardhintergrund für Roleplay und **Background blur** | In deinen App-Einstellungen. Sie werden mit anderen Browsern und Geräten synchronisiert, die denselben Server nutzen. |
 
 Wie die Synchronisierung insgesamt funktioniert, steht unter [Wie Einstellungen zwischen Geräten synchronisiert werden](../settings/settings-overview.md#how-settings-sync-across-devices).
 

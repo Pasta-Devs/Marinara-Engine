@@ -14,14 +14,14 @@ Zapisz czat do pliku, udostępnij go jako czytelną opowieść albo wczytaj z po
 
 Pliki **Markdown** i **Story** pomijają wiadomości systemowe oraz wiadomości ukryte przed tobą. Import czatu przyjmuje pliki **JSONL**, osobno lub spakowane w `.zip`, więc jeśli czat ma się dać później zaimportować, wyeksportuj go jako **JSONL**.
 
-Plik **JSONL** pomija kilka adresów zapisanych razem z czatem: webhook kopii czatu w serwisie Discord, adres DeepLX, klucz DeepL, adres Intiface i folder Music DJ. Import również nigdy ich nie przenosi. Jeśli z nich korzystasz, wpisz je ponownie w **Chat Settings** (ustawienia czatu) zaimportowanego czatu.
+Plik **JSONL** pomija kilka adresów zapisanych razem z czatem: webhook kopii czatu w serwisie Discord, adres DeepLX, klucz DeepL, adres Intiface i folder Music DJ. Import również nigdy ich nie przenosi. Jeśli z nich korzystasz, wpisz je ponownie w **Chat settings** (ustawienia czatu) zaimportowanego czatu.
 
-Plik **JSONL** całego czatu zachowuje też pamięć czatu: wspomnienia Memory Recall z każdego czatu, a w czacie Roleplay także podsumowania scen, osobiste wspomnienia postaci i ustawienia Advanced Memory. Zaimportowany czat zachowuje tę pamięć niezależnie od tego, czy importujesz go do tej samej, czy do innej instalacji. Jego postacie są dopasowywane najpierw po identyfikatorze, a potem po imieniu. Plik nie zawiera wektorów wyszukiwania, więc po imporcie źródło embeddingów odbudowuje je w tle. Advanced Memory przywołuje swoje sceny od pierwszej odpowiedzi, a wspomnienia Memory Recall są przywoływane, gdy tylko ich wektory będą gotowe. Eksport zakresu pomija pamięć.
+Plik **JSONL** całego czatu zachowuje też pamięć czatu: wspomnienia Memory recall z każdego czatu, a w czacie Roleplay także podsumowania scen, osobiste wspomnienia postaci i ustawienia Advanced memory. Zaimportowany czat zachowuje tę pamięć niezależnie od tego, czy importujesz go do tej samej, czy do innej instalacji. Jego postacie są dopasowywane najpierw po identyfikatorze, a potem po imieniu. Plik nie zawiera wektorów wyszukiwania, więc po imporcie źródło embeddingów odbudowuje je w tle. Advanced memory przywołuje swoje sceny od pierwszej odpowiedzi, a wspomnienia Memory recall są przywoływane, gdy tylko ich wektory będą gotowe. Eksport zakresu pomija pamięć.
 
 ## Eksport pojedynczego czatu
 
 1. Otwórz czat.
-2. Otwórz **Chat Settings** i rozwiń sekcję **Chat Branches** (gałęzie czatu) pod **Chat Name**. Przyciski eksportu są w tej sekcji nawet wtedy, gdy czat ma tylko jedną gałąź.
+2. Otwórz **Chat settings** i rozwiń sekcję **Chat branches** (gałęzie czatu) pod **Chat name**. Przyciski eksportu są w tej sekcji nawet wtedy, gdy czat ma tylko jedną gałąź.
 3. Dotknij przycisku **JSONL**, **Text**, **Markdown** lub **Story**.
 
 Przeglądarka pobiera plik. Zawiera on gałąź, którą właśnie oglądasz, razem z jej wiadomościami.
@@ -31,7 +31,7 @@ Przeglądarka pobiera plik. Zawiera on gałąź, którą właśnie oglądasz, ra
 
 Użyj **Export a range** (eksport zakresu), żeby zapisać tylko część wiadomości. Ta opcja nie jest dostępna w czatach Game.
 
-1. W sekcji **Chat Branches** kliknij **Export a range**.
+1. W sekcji **Chat branches** kliknij **Export a range**.
 2. Kliknij pierwszą wiadomość, a potem ostatnią. Wyświetla się wskazówka "Select the first and last message to export."
 3. Kliknij **Export selected** (eksport zaznaczonych).
 4. W oknie **Export messages** (eksport wiadomości) sprawdź liczbę wiadomości oraz pierwszą i ostatnią wiadomość, a potem wybierz **Text**, **Markdown**, **JSONL** lub **Story**.
@@ -47,7 +47,7 @@ Możesz wybrać czaty w oknie **Import / Export** (import / eksport) albo zaznac
 Z okna **Import / Export**:
 
 1. W panelu **Chats** kliknij zakładkę wybranego trybu: **CONVO**, **RP** lub **GM**. Okno pokazuje tylko czaty z tej zakładki.
-2. Kliknij **Import / Export** u góry panelu. Otworzy się okno **Import / Export Chats** (import / eksport czatów).
+2. Kliknij **Import / Export** u góry panelu. Otworzy się okno **Import / Export chats** (import / eksport czatów).
 3. Kliknij **Export**.
 4. Zaznacz wybrane czaty. **Select all** (Zaznacz wszystko) zaznacza wszystkie widoczne czaty, a **Add all** (Dodaj wszystkie) przy folderze dodaje czaty z niego i jego podfolderów. Wyszukaj czaty, żeby zawęzić listę.
 5. Kliknij **Export (N)** (eksport N czatów).
@@ -66,7 +66,7 @@ W obu przypadkach przeglądarka pobiera plik `.zip` z jednym plikiem **JSONL** n
 
 Tworzy to nowe czaty z plików `.jsonl` zapisanych przez aplikację Marinara lub wyeksportowanych z aplikacji SillyTavern albo z zawierającego je pliku `.zip`, na przykład z eksportu zbiorczego.
 
-1. W panelu **Chats** kliknij **Import / Export** u góry panelu. Otworzy się okno **Import / Export Chats**.
+1. W panelu **Chats** kliknij **Import / Export** u góry panelu. Otworzy się okno **Import / Export chats**.
 2. Kliknij **Import**.
 3. Upuść jeden lub więcej plików na okno albo kliknij je, żeby wybrać pliki. Każdy plik może być czatem `.jsonl` lub archiwum `.zip` z czatami `.jsonl`.
 
@@ -83,7 +83,7 @@ Jeśli się nie uda: okno pokazuje przyczynę obok pliku. Przy archiwum `.zip` b
 W ten sposób plik `.jsonl` trafia do istniejącego czatu jako nowa gałąź. Zobacz [Gałęzie czatu](branches.md).
 
 1. Otwórz czat, do którego ma trafić gałąź.
-2. Otwórz **Chat Settings**, rozwiń sekcję **Chat Branches** i kliknij **Import**.
+2. Otwórz **Chat settings**, rozwiń sekcję **Chat branches** i kliknij **Import**.
 3. Wybierz jeden plik `.jsonl` wyeksportowany z aplikacji SillyTavern lub Marinara.
 
 Pojawia się komunikat "Imported N messages as a new branch", a Marinara przełącza się na nową gałąź. Dołącza ona do grupy gałęzi czatu. Gałąź przejmuje z otwartego czatu postacie, personę, połączenie i preset promptu.
@@ -92,7 +92,7 @@ Jeśli się nie uda: komunikat **Import failed** (import nie powiódł się) pod
 
 ## Dołączanie toku rozumowania i prywatnych notatek do eksportów
 
-Dwa ustawienia decydują o tym, czy ukryty tekst trafia do plików eksportu. Oba są przełącznikami w sekcji **Settings → Advanced → Message Tools** (ustawienia, zaawansowane, narzędzia wiadomości) i oba są domyślnie wyłączone. Działają przy eksporcie pojedynczego czatu i przy eksporcie do pliku `.zip`.
+Dwa ustawienia decydują o tym, czy ukryty tekst trafia do plików eksportu. Oba są przełącznikami w sekcji **Settings → Advanced → Message tools** (ustawienia, zaawansowane, narzędzia wiadomości) i oba są domyślnie wyłączone. Działają przy eksporcie pojedynczego czatu i przy eksporcie do pliku `.zip`.
 
 | Ustawienie | Gdy jest włączone |
 | --- | --- |
@@ -103,7 +103,7 @@ Dwa ustawienia decydują o tym, czy ukryty tekst trafia do plików eksportu. Oba
 
 ## Powiązane przewodniki
 
-- [Gałęzie czatu](branches.md): sekcja **Chat Branches** i jej przyciski eksportu.
+- [Gałęzie czatu](branches.md): sekcja **Chat branches** i jej przyciski eksportu.
 - [Zarządzanie listą czatów](managing-chats.md): zaznaczanie, przenoszenie i usuwanie wielu czatów.
 - [Import z SillyTavern](../data/importing-from-sillytavern.md): przenoszenie czatów, postaci i innych danych z aplikacji SillyTavern.
 - [Kopie zapasowe i przywracanie aplikacji Marinara](../data/backup-and-restore.md): zapis wszystkich danych naraz.

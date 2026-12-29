@@ -25,7 +25,7 @@
 2. किसी एक्शन को टूलबार पर रखने के लिए उसके बगल के पिन को टैप करें। उसे वापस More में भेजने के लिए भरे हुए पिन को टैप करें।
 3. पिन किए गए एक्शन के बगल का हैंडल खींचकर उसकी जगह बदलें, या हैंडल पर फ़ोकस करके <kbd>Alt</kbd>+<kbd>Up</kbd> या <kbd>Alt</kbd>+<kbd>Down</kbd> दबाएँ।
 
-Roleplay और Conversation अपनी-अपनी पसंद याद रखते हैं। वह उस मोड की हर चैट और हर डिवाइस पर लागू होती है। किसी संदेश पर लागू न होने वाला पिन किया गया एक्शन वहाँ नहीं दिखता, जैसे रीज़निंग या दोबारा लिखा टेक्स्ट न हो, या Text to Speech बंद हो।
+Roleplay और Conversation अपनी-अपनी पसंद याद रखते हैं। वह उस मोड की हर चैट और हर डिवाइस पर लागू होती है। किसी संदेश पर लागू न होने वाला पिन किया गया एक्शन वहाँ नहीं दिखता, जैसे रीज़निंग या दोबारा लिखा टेक्स्ट न हो, या Text to speech बंद हो।
 
 ### हर एक्शन क्या करता है
 
@@ -47,12 +47,12 @@ Roleplay और Conversation अपनी-अपनी पसंद याद �
 | **Stored guidance** (सेव की हुई दिशा) | वह दिशा दिखाता है जिसके हिसाब से यह जवाब लिखा गया था। सिर्फ़ उन जवाबों पर जो दिशा देकर या Impersonate से बने हों। |
 | **View model thoughts** (मॉडल की सोच देखें) | मॉडल की छिपी हुई रीज़निंग खोलता है। सिर्फ़ तब, जब मॉडल ने रीज़निंग लौटाई हो। |
 | **Show original before rewrite** / **Show rewritten version** | जब किसी एजेंट (जवाबों के साथ चलने वाला मददगार) ने संदेश दोबारा लिखा हो, तब मूल और दोबारा लिखे गए टेक्स्ट के बीच स्विच करता है। |
-| **Mark as new start** | सिर्फ़ Roleplay में। Advanced Memory (Marinara की लंबे समय तक याद रखने वाली सुविधा) चालू हो, तो चैट के बारे में मॉडल की याद इसी संदेश से शुरू करता है। देखें [Advanced Memory Recall](../agents/advanced-memory.md)। |
-| **Speak** / **Stop speaking** | Text to Speech चालू हो तो संदेश ज़ोर से पढ़ता है। |
+| **Mark as new start** | सिर्फ़ Roleplay में। Advanced memory (Marinara की लंबे समय तक याद रखने वाली सुविधा) चालू हो, तो चैट के बारे में मॉडल की याद इसी संदेश से शुरू करता है। देखें [Advanced memory recall](../agents/advanced-memory.md)। |
+| **Speak** / **Stop speaking** | Text to speech चालू हो तो संदेश ज़ोर से पढ़ता है। |
 | **Voice controls** | सिर्फ़ Roleplay में। इस संदेश को पढ़कर सुनाने, रोकने, कैश किया ऑडियो हटाने और वॉल्यूम बदलने के कंट्रोल खोलता है। |
-| **Pause speaking** / **Resume speaking** / **Restart speaking** | Text to Speech (संदेशों को ज़ोर से पढ़कर सुनाने वाली आवाज़) चालू हो और बोल रहा हो, तब बोली जा रही आवाज़ को कंट्रोल करते हैं। |
+| **Pause speaking** / **Resume speaking** / **Restart speaking** | Text to speech (संदेशों को ज़ोर से पढ़कर सुनाने वाली आवाज़) चालू हो और बोल रहा हो, तब बोली जा रही आवाज़ को कंट्रोल करते हैं। |
 
-और जानकारी: [Peek Prompt](peek-prompt.md), [चैट ब्रांच](branches.md), [सीन](../roleplay/scenes.md) (सीन चैट किसी चैट से अलग की गई छोटी Roleplay चैट होती है), [संदेश अनुवाद](../integrations/message-translation.md), [Text to Speech (TTS) सेटअप](../media/tts-setup.md), [गाइडेड जेनरेशन और Impersonate](guided-and-impersonate.md), [निजी नोट](../roleplay/commands.md#your-private-notes)।
+और जानकारी: [Peek prompt](peek-prompt.md), [चैट ब्रांच](branches.md), [सीन](../roleplay/scenes.md) (सीन चैट किसी चैट से अलग की गई छोटी Roleplay चैट होती है), [संदेश अनुवाद](../integrations/message-translation.md), [Text to speech (TTS) सेटअप](../media/tts-setup.md), [गाइडेड जेनरेशन और Impersonate](guided-and-impersonate.md), [निजी नोट](../roleplay/commands.md#your-private-notes)।
 
 ## संदेश एडिट करना
 
@@ -61,7 +61,7 @@ Roleplay और Conversation अपनी-अपनी पसंद याद �
 3. **Save** (सेव करें) पर क्लिक करें, या <kbd>Ctrl</kbd>+<kbd>Enter</kbd> दबाएँ (Mac पर <kbd>Cmd</kbd>+<kbd>Enter</kbd>)।
 4. बिना सेव किए रुकना हो तो **Cancel** (रद्द करें) पर क्लिक करें या <kbd>Esc</kbd> दबाएँ।
 
-**Settings → General → Input & Editing** (सेटिंग्स → जनरल → इनपुट और एडिटिंग) की दो सेटिंग्स से एडिट जल्दी शुरू होता है। दोनों डिफ़ॉल्ट रूप से चालू रहती हैं।
+**Settings → General → Input & editing** (सेटिंग्स → जनरल → इनपुट और एडिटिंग) की दो सेटिंग्स से एडिट जल्दी शुरू होता है। दोनों डिफ़ॉल्ट रूप से चालू रहती हैं।
 
 - **Up arrow edits last message**: इनपुट बॉक्स खाली हो, तब <kbd>Up</kbd> दबाएँ।
 - **Double-click edits messages in Roleplay**: किसी Roleplay संदेश पर डबल-क्लिक या डबल-टैप करें।
@@ -125,7 +125,7 @@ Roleplay ग्रुप चैट में **Hide from AI** अवतार �
 
 संदेशों की रेंज छिपाने के लिए `/hide` और `/unhide` इस्तेमाल करें। देखें [स्लैश कमांड](slash-commands.md)। संदेशों के नंबर पहले संदेश पर 1 से शुरू होते हैं।
 
-Advanced Memory का **Decide who sees new messages** (नए संदेश कौन देखे, यह तय करें) चालू हो, तो जिस ग्रुप चैट में कैरेक्टर एक-एक करके जवाब देते हैं, उसके नए संदेश उन कैरेक्टर से अपने आप छिप जाते हैं जो मौजूद नहीं हैं। आपका अपना चुनाव हमेशा माना जाता है। देखें [नए संदेश कौन देखे, यह तय करना](../agents/advanced-memory.md#deciding-who-sees-new-messages)।
+Advanced memory का **Decide who sees new messages** (नए संदेश कौन देखे, यह तय करें) चालू हो, तो जिस ग्रुप चैट में कैरेक्टर एक-एक करके जवाब देते हैं, उसके नए संदेश उन कैरेक्टर से अपने आप छिप जाते हैं जो मौजूद नहीं हैं। आपका अपना चुनाव हमेशा माना जाता है। देखें [नए संदेश कौन देखे, यह तय करना](../agents/advanced-memory.md#deciding-who-sees-new-messages)।
 
 <a id="change-who-said-a-message"></a>
 
@@ -146,7 +146,7 @@ Advanced Memory का **Decide who sees new messages** (नए संदेश 
 
 ## संदेश पर दिखने वाले डिस्प्ले टॉगल
 
-ये **Settings → Advanced → Message Tools** (सेटिंग्स → एडवांस्ड → संदेश टूल) में हैं।
+ये **Settings → Advanced → Message tools** (सेटिंग्स → एडवांस्ड → संदेश टूल) में हैं।
 
 | टॉगल | डिफ़ॉल्ट | क्या दिखाता है |
 | --- | --- | --- |

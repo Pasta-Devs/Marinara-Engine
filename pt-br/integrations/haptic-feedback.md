@@ -15,7 +15,7 @@ Sem o Intiface Central aberto e com o servidor iniciado, Marinara não consegue 
 ## Adicione o agente Haptic Feedback
 
 1. Abra um chat de Conversation, Roleplay ou Game.
-2. Abra **Chat Settings** (configurações do chat) e vá até **Agents**.
+2. Abra **Chat settings** (configurações do chat) e vá até **Agents**.
 3. Adicione o agente **Haptic Feedback**. Um cartão **Haptic Feedback** aparece na lista **Agents**.
 4. Ative o botão liga/desliga **Haptic Feedback** no topo do cartão.
 
@@ -48,7 +48,7 @@ ws://127.0.0.1:12345
 
 `127.0.0.1` significa este mesmo computador. Se você deixar o campo em branco, Marinara usa o padrão do servidor, que você pode mudar com a variável de ambiente `INTIFACE_URL` no `.env`. Veja a [Referência de configuração do servidor](../CONFIGURATION.md). Marinara salva o endereço com o chat e o memoriza neste navegador, então os outros chats que você abre aqui começam com ele.
 
-O endereço fica nesta instalação do Marinara. As exportações de chat, os perfis de configurações exportados e os arquivos do **Export Profile** (exportar perfil) o deixam de fora, e importar qualquer um deles nunca o define. Digite-o de novo depois de levar um chat para outra instalação.
+O endereço fica nesta instalação do Marinara. As exportações de chat, os perfis de configurações exportados e os arquivos do **Export profile** (exportar perfil) o deixam de fora, e importar qualquer um deles nunca o define. Digite-o de novo depois de levar um chat para outra instalação.
 
 Se você roda Marinara no Docker, ou o abre no navegador de outro dispositivo, `127.0.0.1` não chega até o Intiface Central. Informe o endereço do computador que roda o Intiface Central, trocando os números pelo endereço real desse computador:
 
@@ -76,7 +76,7 @@ O botão liga/desliga **Incidental contact** (contato incidental), que diz "Tiny
 
 Por padrão, Marinara só aceita comandos táteis do computador que roda o servidor do Marinara. Isso mantém o controle do dispositivo privado. Por isso, o feedback tátil não funciona quando você abre Marinara pelo celular ou por outro dispositivo que acessa um servidor em outro lugar. As ações de conectar, procurar e comandar são recusadas.
 
-Para liberar isso, ative a configuração de servidor `HAPTICS_ALLOW_REMOTE` e configure uma proteção de acesso: um login ou um segredo de administrador. Veja a [Referência de configuração do servidor](../CONFIGURATION.md) e o guia [Acesso remoto](../REMOTE_ACCESS.md). O acesso de administrador é informado em **Settings → Advanced → Server & Updates → Admin Access** (Configurações → Avançado → Servidor e atualizações → acesso de administrador).
+Para liberar isso, ative a configuração de servidor `HAPTICS_ALLOW_REMOTE` e configure uma proteção de acesso: um login ou um segredo de administrador. Veja a [Referência de configuração do servidor](../CONFIGURATION.md) e o guia [Acesso remoto](../REMOTE_ACCESS.md). O acesso de administrador é informado em **Settings → Advanced → Server & updates → Admin access** (Configurações → Avançado → Servidor e atualizações → acesso de administrador).
 
 ## Se algo não estiver funcionando
 

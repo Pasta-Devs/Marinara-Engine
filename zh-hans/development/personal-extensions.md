@@ -2,7 +2,7 @@
 
 个人扩展默认禁用，代码要按哈希批准后才能跑，并且分处两套彼此隔离的运行时。默认可用的扩展只有 Professor Mari 起草的那一类。其余来源一律算外部扩展，必须开启两道彼此独立、需人工操作的开关才能使用。
 
-本页汇总供维护者使用的不变量、路由和验证方法。用户操作流程见[个人扩展](../extending/personal-extensions.md)，作者 API、清单和各项上限见[编写 Personal Extensions](../extending/writing-personal-extensions.md)。
+本页汇总供维护者使用的不变量、路由和验证方法。用户操作流程见[个人扩展](../extending/personal-extensions.md)，作者 API、清单和各项上限见[编写 Personal extensions](../extending/writing-personal-extensions.md)。
 
 ## 安全不变量
 
@@ -15,7 +15,7 @@
 5. 备份恢复和档案导入都会清除批准状态和启用状态。
 6. Professor Mari 可以创建和更新草稿，但没有任何手段批准或启用它们。
 7. 除 `professor_mari` 以外的来源全都算外部来源，包括 `external`、`local`、`legacy`、`profile_import`，以及会被归一化成 `legacy` 的未知值。
-8. 除非 `ENABLE_EXTERNAL_EXTENSIONS=true`，并且持久保存的 Danger Zone(危险区域) 手动启用项同样为 true，否则管理接口和运行时响应里都不会出现外部记录。
+8. 除非 `ENABLE_EXTERNAL_EXTENSIONS=true`，并且持久保存的 Danger zone(危险区域) 手动启用项同样为 true，否则管理接口和运行时响应里都不会出现外部记录。
 9. 任何一道开关关闭，都会禁用已存储的外部记录，并停掉正在运行的服务端进程。浏览器运行时的轮询则会移除处于活动状态的浏览器 worker。
 10. 沙箱里的浏览器代码绝不会在 Marinara 的文档中执行。只有通过精确哈希批准、且带 `full_page_access` 的外部浏览器扩展，才能使用另外那套页面运行时。服务器代码绝不会在 Marinara 的服务器进程里执行。
 11. 没有 URL 安装器，没有远程目录，也没有自动更新器。
@@ -29,7 +29,7 @@
 
 ## 存储与策略
 
-`installed_extensions` 文件表保存元数据、可执行代码、`contentHash`、`approvedHash`、来源，以及不超过所设版本上限的历史可执行版本（0–10，默认 10，`PERSONAL_EXTENSION_MAX_REVISIONS`）。扩展的私有设置存在 `app_settings` 中以 `extension-storage:` 为前缀的键里。Danger Zone 的手动启用项对应 `external-extensions-enabled`。
+`installed_extensions` 文件表保存元数据、可执行代码、`contentHash`、`approvedHash`、来源，以及不超过所设版本上限的历史可执行版本（0–10，默认 10，`PERSONAL_EXTENSION_MAX_REVISIONS`）。扩展的私有设置存在 `app_settings` 中以 `extension-storage:` 为前缀的键里。Danger zone 的手动启用项对应 `external-extensions-enabled`。
 
 启动时会运行 `preparePersonalExtensionTrust`。没有哈希的遗留行会保留下来，但置为禁用且未批准。存储哈希与可执行字段对不上的行同样会被禁用，并重新计算指纹。
 
@@ -40,7 +40,7 @@
 管理接口位于 `/api/personal-extensions` 之下：
 
 - `GET /policy` 返回两道开关的状态和服务端沙箱的可用性。
-- `PATCH /policy/external` 修改 Danger Zone 手动启用项，`.env` 那道开关没开启时会拒绝设为 `true`。
+- `PATCH /policy/external` 修改 Danger zone 手动启用项，`.env` 那道开关没开启时会拒绝设为 `true`。
 - `GET /revision-history` 和 `PATCH /revision-history` 读取和修改版本上限。调低上限会删除较旧的版本；请求确认删除之前，会返回 `409 confirmation_required`。
 - `GET /` 列出 Professor 草稿，只有两道开关都开启时才一并列出外部草稿。
 - `POST /` 导入一个外部扩展，两道开关没有都开启就会被拒绝。
@@ -102,7 +102,7 @@ worker 能拿到的只有：
 - `panel`：一个入口，点开后进入 Marinara 受信任的 Extensions 侧边面板。
 - `command`：搜索栏（<kbd>Ctrl</kbd>+<kbd>K</kbd>）里的一个条目，用来激活同一扩展修订版本中已有的 `button`、`menu-item` 或 `panel`。
 
-命令包含 `targetContributionId`，没有 `onActivate` 或 `onEvent` 回调。宿主按扩展 ID、内容哈希和贡献项 ID 解析目标。目标缺失或来自其他修订版本时，按拒绝方式失败。面向作者的示例见[编写 Personal Extensions](../extending/writing-personal-extensions.md#add-a-marinara-rendered-panel)。
+命令包含 `targetContributionId`，没有 `onActivate` 或 `onEvent` 回调。宿主按扩展 ID、内容哈希和贡献项 ID 解析目标。目标缺失或来自其他修订版本时，按拒绝方式失败。面向作者的示例见[编写 Personal extensions](../extending/writing-personal-extensions.md#add-a-marinara-rendered-panel)。
 
 侧栏按钮接受 `position: "header"`、`"before-content"` 或 `"after-content"`。顶栏按钮省略 `position`。图标使用 Marinara 的 Lucide 图标目录中受限的 kebab-case 名称；不支持的名称会回退到拼图图标。
 

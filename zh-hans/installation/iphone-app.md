@@ -66,7 +66,7 @@ Marinara 前面的[登录代理](../REMOTE_ACCESS.md#login-proxies-forward-auth)
 
 ### 在 iPhone 和其他设备之间切换
 
-应用会打开你上次使用的 Marinara。要切换，打开 **Settings → Advanced → Engine in This App**(设置 → 高级 → 此应用中的 Engine)。如果 Marinara 在 iPhone 上运行，点击 **Connect to another device**(连接到其他设备)；如果它在其他设备上运行，点击 **Switch Engine**(切换 Engine)。也可以长按应用图标，然后点击 **Change server**(更换服务器)。
+应用会打开你上次使用的 Marinara。要切换，打开 **Settings → Advanced → Engine in this app**(设置 → 高级 → 此应用中的 Engine)。如果 Marinara 在 iPhone 上运行，点击 **Connect to another device**(连接到其他设备)；如果它在其他设备上运行，点击 **Switch Engine**(切换 Engine)。也可以长按应用图标，然后点击 **Change server**(更换服务器)。
 
 使用其他设备时，iPhone 上的聊天仍然留在 iPhone 上。两边的聊天互不共享。
 
@@ -78,7 +78,7 @@ Marinara 直接在 iPhone 上运行时，有些功能不可用。
 | --- | --- |
 | 内置模型、本地语音转文字和内置语音 | 使用在线服务的账号。 |
 | Claude、ChatGPT 和 Grok 订阅 | 使用 API 密钥。这些订阅需要电脑上的程序。 |
-| 没有手机版的智能体，例如 Calls、Noodle 和 Slurp | 在 **Agent Organizer**(智能体管理器) 里查看。它们会标有 **No phone version yet**(暂无手机版)。 |
+| 没有手机版的智能体，例如 Calls、Noodle 和 Slurp | 在 **Agent organizer**(智能体管理器) 里查看。它们会标有 **No phone version yet**(暂无手机版)。 |
 | 在 Marinara 里下载角色卡和世界书 | 在 Safari 里下载文件，然后[导入它](../characters/import-export.md#importing-a-character)。 |
 | 制作立绘、去除背景和编辑图片 | 在电脑上做。 |
 | 导入整个 SillyTavern 文件夹 | 逐个导入角色、聊天、预设和世界书。 |
@@ -86,13 +86,13 @@ Marinara 直接在 iPhone 上运行时，有些功能不可用。
 | 别人写的扩展 | 使用电脑上的 Marinara。Professor Mari 在 iPhone 上为你写的扩展可以运行。 |
 | 多人模式、GIF 搜索、独立窗口和保存服务器设置的 `.env` 文件 | 使用电脑上的 Marinara。 |
 
-运行脚本的自定义工具可以在 iPhone 上使用，但一开始是关闭的。在 **Settings → Advanced → Custom Script Tools**(设置 → 高级 → 自定义脚本工具) 中开启 **Run custom script tools**(运行自定义脚本工具)。
+运行脚本的自定义工具可以在 iPhone 上使用，但一开始是关闭的。在 **Settings → Advanced → Custom script tools**(设置 → 高级 → 自定义脚本工具) 中开启 **Run custom script tools**(运行自定义脚本工具)。
 
 应用显示的是另一台设备上的 Marinara 时，实际工作由那台设备完成。这时只有独立窗口不可用。
 
-Marinara 直接在 iPhone 上运行时，你可以在 **Settings → Advanced → Background Requests**(设置 → 高级 → 后台请求) 中关闭两项后台下载。**Marinara notices**(Marinara 通知) 每小时下载一次[维护者发出的警告](../CONFIGURATION.md#marinara-notices)，例如有关安全问题的警告。**Background model list refresh**(后台刷新模型列表) 每天下载一次[你的在线服务的模型列表](../CONFIGURATION.md#background-model-list-refresh)。打开或关闭第二项后，请关闭应用并重新打开。
+Marinara 直接在 iPhone 上运行时，你可以在 **Settings → Advanced → Background requests**(设置 → 高级 → 后台请求) 中关闭两项后台下载。**Marinara notices**(Marinara 通知) 每小时下载一次[维护者发出的警告](../CONFIGURATION.md#marinara-notices)，例如有关安全问题的警告。**Background model list refresh**(后台刷新模型列表) 每天下载一次[你的在线服务的模型列表](../CONFIGURATION.md#background-model-list-refresh)。打开或关闭第二项后，请关闭应用并重新打开。
 
-Marinara 直接在 iPhone 上运行时，在你的聊天发往某个 AI 服务之前，会就这个服务询问一次。例如，问题会是 **Send your chats to …?**(把你的聊天发送给…?)，其中带有服务的名称。同意就点击 **Allow**(允许)。如果点击 **Not now**(暂不)，就不会向那里发送任何内容。要更改你的回答，请打开 **Connections**(连接)，点击账号上的 **⋯**，选择 **Edit account**(编辑账号)，然后查看 **What this phone sends**(这部手机发送的内容)。对于家庭网络里的模型，不会询问。第一次用 Google Translate 或 DeepL 翻译消息时，也会出现同样的问题。这个回答可以在 **Chat Settings**(聊天设置) 的 **Translation**(翻译) 中更改。你自己设置的其他服务，例如 [Discord 镜像](../integrations/discord-mirror.md)或自定义工具的 webhook，不会有这个询问。
+Marinara 直接在 iPhone 上运行时，在你的聊天发往某个 AI 服务之前，会就这个服务询问一次。例如，问题会是 **Send your chats to …?**(把你的聊天发送给…?)，其中带有服务的名称。同意就点击 **Allow**(允许)。如果点击 **Not now**(暂不)，就不会向那里发送任何内容。要更改你的回答，请打开 **Connections**(连接)，点击账号上的 **⋯**，选择 **Edit account**(编辑账号)，然后查看 **What this phone sends**(这部手机发送的内容)。对于家庭网络里的模型，不会询问。第一次用 Google Translate 或 DeepL 翻译消息时，也会出现同样的问题。这个回答可以在 **Chat settings**(聊天设置) 的 **Translation**(翻译) 中更改。你自己设置的其他服务，例如 [Discord 镜像](../integrations/discord-mirror.md)或自定义工具的 webhook，不会有这个询问。
 
 ### 播放 YouTube 音乐
 
@@ -102,7 +102,7 @@ YouTube 的 Cookie 不会保存在 iPhone 上。停止音乐、选择其他音�
 
 ### 更换应用图标
 
-此设置需要 iOS 16.4 或 iPadOS 16.4 或更高版本。打开 **Settings → Appearance → App Style**，在 **App icon**(应用图标) 下选一个。主屏幕会立即显示它，iOS 会弹出一条消息告诉你图标已更换。见 [App icon](../appearance/appearance-settings.md#app-icon)。
+此设置需要 iOS 16.4 或 iPadOS 16.4 或更高版本。打开 **Settings → Appearance → App style**，在 **App icon**(应用图标) 下选一个。主屏幕会立即显示它，iOS 会弹出一条消息告诉你图标已更换。见 [App icon](../appearance/appearance-settings.md#app-icon)。
 
 <a id="leave-the-app-during-a-reply"></a>
 
@@ -118,7 +118,7 @@ Marinara 写回复时，你可以使用其他应用，也可以锁定 iPhone。�
 要在回复写好时收到通知：
 
 1. 打开 **Settings → General → Notifications**。
-2. 在 **System Notifications**(系统通知) 下，在 **This app**(此应用) 一列开启 **Generation completions**(生成完成)。iOS 会询问是否允许应用向你发送通知。
+2. 在 **System notifications**(系统通知) 下，在 **This app**(此应用) 一列开启 **Generation completions**(生成完成)。iOS 会询问是否允许应用向你发送通知。
 3. 点击 **Allow**(允许)。
 
 通知会显示是谁写的，以及“Open Marinara to read it.”（打开 Marinara 查看）这句话。点击通知即可打开应用。如果当时没有允许通知，之后仍可在 iPhone 设置的 **Notifications**(通知) 里为 Marinara Engine 开启通知。
@@ -129,7 +129,7 @@ Marinara 写回复时，你可以使用其他应用，也可以锁定 iPhone。�
 
 ## 更新应用
 
-应用不会自己检查有没有新版本。在 App Store 上架后，更新会来自 App Store。要查看你现在的版本，打开 **Settings → Advanced → App Version**(设置 → 高级 → 应用版本)。
+应用不会自己检查有没有新版本。在 App Store 上架后，更新会来自 App Store。要查看你现在的版本，打开 **Settings → Advanced → App version**(设置 → 高级 → 应用版本)。
 
 > **警告：** 不要为了更新而删除应用。iOS 会把你的聊天和角色连同应用一起删除。
 
@@ -143,8 +143,8 @@ Marinara 写回复时，你可以使用其他应用，也可以锁定 iPhone。�
 
 iPhone 自带的备份，无论是在 iCloud 里还是在电脑上，都包含你的数据。要保留一份可以自己打开和移动的副本：
 
-1. 打开 **Settings → Data → Backup & Restore**(设置 → 数据 → 备份与恢复)。
-2. 点击 **Download Backup**(下载备份)。ZIP 文件准备好后，iOS 会询问保存到哪里。
+1. 打开 **Settings → Data → Backup & restore**(设置 → 数据 → 备份与恢复)。
+2. 点击 **Download backup**(下载备份)。ZIP 文件准备好后，iOS 会询问保存到哪里。
 3. 在“文件”里选择一个文件夹，例如 iCloud Drive 里的文件夹，然后保存文件。如果取消，就不会保存任何内容。
 
 > **警告：** 备份里有你的每一个聊天和所有角色。千万不要分享它。
@@ -153,10 +153,10 @@ iPhone 自带的备份，无论是在 iCloud 里还是在电脑上，都包含�
 
 ### 换新 iPhone
 
-iPhone 到 iPhone 的传输和整个 iPhone 的备份也会带上你的数据。请先用 **Download Backup** 做一份备份，并留着旧 iPhone，直到你在新 iPhone 上看到自己的聊天。在新 iPhone 上，有两样东西可能需要你处理：
+iPhone 到 iPhone 的传输和整个 iPhone 的备份也会带上你的数据。请先用 **Download backup** 做一份备份，并留着旧 iPhone，直到你在新 iPhone 上看到自己的聊天。在新 iPhone 上，有两样东西可能需要你处理：
 
 - **API 密钥。** iPhone 到 iPhone 的传输和电脑上的加密备份会带上它们。iCloud 备份只会在制作它的那部 iPhone 上恢复它们。在另一部 iPhone 上，Marinara 会显示 **Some API keys are needed again**(有些 API 密钥需要重新填写)，并列出账号名称。
-- **智能体。** **Agent Organizer**(智能体管理器) 会显示“Not downloaded on this device. Get it again to use it.”（未下载到此设备）。请重新下载它们。它们的数据还在。
+- **智能体。** **Agent organizer**(智能体管理器) 会显示“Not downloaded on this device. Get it again to use it.”（未下载到此设备）。请重新下载它们。它们的数据还在。
 
 <a id="move-your-data-over-from-another-marinara"></a>
 
@@ -168,9 +168,9 @@ iPhone 到 iPhone 的传输和整个 iPhone 的备份也会带上你的数据。
 
 开始之前，先在 iPhone 上腾出一些空间。导入需要的空间比备份文件本身更大。
 
-1. 在运行 Marinara 的设备上，等它完成正在进行的回复和图片。然后打开 **Settings → Data → Backup & Restore**，点击 **Download Backup**。你会得到一个文件，文件名是 `marinara-backup-` 加上日期。在其他任何设备上，Marinara 会先要求输入管理员密钥。见[备份与恢复 Marinara](../data/backup-and-restore.md)。
+1. 在运行 Marinara 的设备上，等它完成正在进行的回复和图片。然后打开 **Settings → Data → Backup & restore**，点击 **Download backup**。你会得到一个文件，文件名是 `marinara-backup-` 加上日期。在其他任何设备上，Marinara 会先要求输入管理员密钥。见[备份与恢复 Marinara](../data/backup-and-restore.md)。
 2. 把文件放到 iPhone 的“文件”应用能看到的地方，例如 iCloud Drive。
-3. 打开应用，点击 **Start Marinara Engine**。进入 **Settings → Data → Backup & Restore**，点击 **Import Profile (JSON/ZIP)**(导入资料（JSON/ZIP）)，然后选择这个文件。应用会列出它找到的内容。点击 **Import**(导入)，等待 **Profile import complete with warnings**(资料导入完成，但有警告) 出现。警告会列出哪些内容导入后处于关闭状态。
+3. 打开应用，点击 **Start Marinara Engine**。进入 **Settings → Data → Backup & restore**，点击 **Import profile (JSON/ZIP)**(导入资料（JSON/ZIP）)，然后选择这个文件。应用会列出它找到的内容。点击 **Import**(导入)，等待 **Profile import complete with warnings**(资料导入完成，但有警告) 出现。警告会列出哪些内容导入后处于关闭状态。
 4. 重新填写 API 密钥，开启你想用的内容，并重新安装智能体。
 5. 删除原来的 Marinara 之前，先确认所有内容都已导入。看看你的聊天和图片。然后在电脑上打开备份文件，阅读里面的 `RESTORE.txt`。如果有 Marinara 读不了的文件或文件夹，这份说明的末尾会有一条警告列出它，而那部分内容没有导入。确认没有缺少任何内容后，把备份文件删除，或者移到安全的地方。它可能包含你保存的 API 密钥，以及能解锁这些密钥的文件。
 
@@ -178,7 +178,7 @@ iPhone 到 iPhone 的传输和整个 iPhone 的备份也会带上你的数据。
 
 - **应用提示 ZIP 里缺少某个素材文件。** 点击 **Cancel**(取消)，重新做一份备份。如果应用再次提到同一个文件，说明原来的 Marinara 读不了这个文件。照样导入即可，其余内容都会导入。
 - **`Import failed: ENOSPC: no space left on device`。** iPhone 存储空间满了。腾出一些空间，然后重新导入。
-- **JSON 文件太大。** 你选的是 **Export Profile**(导出档案) 生成的文件。请改用 **Download Backup**。
+- **JSON 文件太大。** 你选的是 **Export profile**(导出档案) 生成的文件。请改用 **Download backup**。
 
 ### 会导入的内容
 
@@ -193,7 +193,7 @@ iPhone 到 iPhone 的传输和整个 iPhone 的备份也会带上你的数据。
 文件可能来自别人，所以每次导入都会关闭下面这些内容。请检查一遍，然后开启你想用的。
 
 - **Connections**(连接) 里的账号。每个账号都要等你打开、检查并保存之后才能使用，而且都不会是默认账号。
-- 运行脚本或调用 webhook 的自定义工具。运行脚本的工具还需要在 **Settings → Advanced → Custom Script Tools** 中开启 **Run custom script tools**。参见 [Script](../extending/custom-tools.md#script)。
+- 运行脚本或调用 webhook 的自定义工具。运行脚本的工具还需要在 **Settings → Advanced → Custom script tools** 中开启 **Run custom script tools**。参见 [Script](../extending/custom-tools.md#script)。
 - Professor Mari 的指令。
 - 扩展。Marinara 在 iPhone 上运行时，你无法开启它们，即使是 Professor Mari 为你写的也不行。Marinara 会把每个导入的扩展都当作别人写的扩展。
 - 你之前使用的主题。

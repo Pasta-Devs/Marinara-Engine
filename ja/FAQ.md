@@ -27,7 +27,7 @@ Marinaraは1台のコンピューターでサーバーとして動き、ほか�
 - `marinara-engine-android-app.apk`はAndroidアプリです。スマートフォンだけでMarinaraを動かします。こちらを使ってください。
 - `marinara-engine-android.apk`はTermux APKで、以前からの方法です。Termuxで動くMarinaraを開くもので、Termuxのセットアップも代わりに行えます。[Android(Termux)インストールガイド](installation/android-termux.md)を参照してください。
 
-Termux APKでは、ランチャーに**Open in browser**(ブラウザーで開く)、**Retry connection**(接続を再試行)、**Install / Start Marinara**(Marinaraのインストール/起動)が表示されます。あとで選択を変えるには、**Settings → General → App Behavior → Open Android launcher (app or browser)**(設定 → 一般 → アプリの動作 → Androidランチャーを開く(アプリまたはブラウザー))を使います。古いAPKでは、`/android-login`で手動でサインインします。
+Termux APKでは、ランチャーに**Open in browser**(ブラウザーで開く)、**Retry connection**(接続を再試行)、**Install / Start Marinara**(Marinaraのインストール/起動)が表示されます。あとで選択を変えるには、**Settings → General → App behavior → Open Android launcher (app or browser)**(設定 → 一般 → アプリの動作 → Androidランチャーを開く(アプリまたはブラウザー))を使います。古いAPKでは、`/android-login`で手動でサインインします。
 
 ## Windowsインストーラー、起動スクリプト、Termuxは使い続けられますか?
 
@@ -49,13 +49,13 @@ Termux APKでは、ランチャーに**Open in browser**(ブラウザーで開�
 
 ## Conversationのスケジュールで使うタイムゾーンを変更するには?
 
-Conversationを開き、Chat Settings(チャット設定)で**Schedule timezone**(スケジュールのタイムゾーン)を選びます。**Use device**(デバイスに合わせる)を選ぶと、デバイスのタイムゾーンに戻ります。これはすべてのConversationチャットに共通する1つの設定で、同じサーバーにつながっているほかのデバイスにも同期します。[Conversationモード: はじめに](conversation/getting-started.md)を参照してください。
+Conversationを開き、Chat settings(チャット設定)で**Schedule timezone**(スケジュールのタイムゾーン)を選びます。**Use device**(デバイスに合わせる)を選ぶと、デバイスのタイムゾーンに戻ります。これはすべてのConversationチャットに共通する1つの設定で、同じサーバーにつながっているほかのデバイスにも同期します。[Conversationモード: はじめに](conversation/getting-started.md)を参照してください。
 
 ## Conversationのチャットごとに別のスケジュールがありますか?
 
-いいえ。スケジュールはキャラクターに属するので、そのキャラクターとのConversationチャットはすべて同じスケジュールを使います。編集は**Character Editor → Convo → Weekly schedule**(キャラクターエディター → Convo → 週間スケジュール)で行います。
+いいえ。スケジュールはキャラクターに属するので、そのキャラクターとのConversationチャットはすべて同じスケジュールを使います。編集は**Character editor → Convo → Weekly schedule**(キャラクターエディター → Convo → 週間スケジュール)で行います。
 
-1つのチャットだけですぐに返信がほしい場合は、そのチャットのChat Settingsで**Schedules**(スケジュール)をオフにします。**dnd**のような手動のステータス設定は引き続き適用され、すべてのチャットでそのキャラクターに属します。解除するには**clear**を使います。
+1つのチャットだけですぐに返信がほしい場合は、そのチャットのChat settingsで**Schedules**(スケジュール)をオフにします。**dnd**のような手動のステータス設定は引き続き適用され、すべてのチャットでそのキャラクターに属します。解除するには**clear**を使います。
 
 ## Marinaraを使うにはAPIキーが必要ですか?
 
@@ -73,29 +73,29 @@ Marinaraは無料です。費用は、使うAIサービスの料金だけです�
 
 ## APIキーは安全ですか?
 
-はい。APIキーはすべて、保存する前にAES-256で暗号化されます。アカウントとプロファイルのエクスポートでは秘密の値が除外されるので、**Import Profile**(プロファイルのインポート)を使ったあとは、キーを入力し直してください。フルバックアップのZIPに使った場合も同じです。フルバックアップのZIPには、暗号化されたレコードと、それを解除する鍵ファイルが含まれるので、他人の目に触れないように保管してください。[バックアップと復元](data/backup-and-restore.md)を参照してください。
+はい。APIキーはすべて、保存する前にAES-256で暗号化されます。アカウントとプロファイルのエクスポートでは秘密の値が除外されるので、**Import profile**(プロファイルのインポート)を使ったあとは、キーを入力し直してください。フルバックアップのZIPに使った場合も同じです。フルバックアップのZIPには、暗号化されたレコードと、それを解除する鍵ファイルが含まれるので、他人の目に触れないように保管してください。[バックアップと復元](data/backup-and-restore.md)を参照してください。
 
 ## キャラクターカードとは?
 
-キャラクターカードは、AIキャラクターのプロフィールを保存したものです。名前、アバター、性格、背景の設定、挨拶メッセージが含まれます。カードは**Character Editor**(キャラクターエディター)で作るか、ほかのアプリからインポートします。[キャラクターの作成と編集](characters/creating-and-editing-characters.md)を参照してください。
+キャラクターカードは、AIキャラクターのプロフィールを保存したものです。名前、アバター、性格、背景の設定、挨拶メッセージが含まれます。カードは**Character editor**(キャラクターエディター)で作るか、ほかのアプリからインポートします。[キャラクターの作成と編集](characters/creating-and-editing-characters.md)を参照してください。
 
 ## ロアブックとは? 複数のキャラクターで使うには?
 
 ロアブックは、世界の設定の集まりです。各エントリーは、きっかけになる言葉がチャットに現れたときだけプロンプトに加わります。使い方は次のとおりです。
 
-1. ロアブックエディターで**Linked Characters**(紐付けるキャラクター)または**Linked Personas**(紐付けるペルソナ)を入力します。これで、そのキャラクターやペルソナがいるどのチャットでも働きます。
-2. **Chat Settings → Lorebooks → Add Lorebook**(チャット設定 → ロアブック → ロアブックの追加)を開いて、1つのチャットに付けます。
+1. ロアブックエディターで**Linked characters**(紐付けるキャラクター)または**Linked personas**(紐付けるペルソナ)を入力します。これで、そのキャラクターやペルソナがいるどのチャットでも働きます。
+2. **Chat settings → Lorebooks → Add lorebook**(チャット設定 → ロアブック → ロアブックの追加)を開いて、1つのチャットに付けます。
 3. 個々のエントリーを、特定のキャラクターに限定します。
 
 [ロアブック](lorebooks/overview.md)を参照してください。
 
 ## エージェントとは?
 
-エージェントは、チャット中に動いて決まった役割をこなす、任意のAIの補助機能です。たとえば、シーンを追跡したり、マップを追加したりします。インストール直後の状態では、1つも入っていません。**Agents → Agent Organizer**を開き、エージェントを選んでインストールします。そのあと、**Chat Settings**(チャット設定)でチャットごとにオンにします。[エージェント](agents/agents-overview.md)を参照してください。
+エージェントは、チャット中に動いて決まった役割をこなす、任意のAIの補助機能です。たとえば、シーンを追跡したり、マップを追加したりします。インストール直後の状態では、1つも入っていません。**Agents → Agent organizer**を開き、エージェントを選んでインストールします。そのあと、**Chat settings**(チャット設定)でチャットごとにオンにします。[エージェント](agents/agents-overview.md)を参照してください。
 
 ## Noodleを設定するには?
 
-Noodleは、キャラクターのための、ローカルで動く架空のソーシャルネットワークです。**Agents → Agent Organizer**から**Noodle**をインストールし、求められたらMarinaraを再起動してから、**Home → Noodle**(ホーム → Noodle)を開きます。[Noodle: アプリ内のソーシャルタイムライン](agents/noodle.md)を参照してください。
+Noodleは、キャラクターのための、ローカルで動く架空のソーシャルネットワークです。**Agents → Agent organizer**から**Noodle**をインストールし、求められたらMarinaraを再起動してから、**Home → Noodle**(ホーム → Noodle)を開きます。[Noodle: アプリ内のソーシャルタイムライン](agents/noodle.md)を参照してください。
 
 ## キャラクターが返信しないのはなぜ?
 
@@ -103,15 +103,15 @@ Noodleは、キャラクターのための、ローカルで動く架空のソ�
 
 ## キャラクターが前のメッセージを覚えていないのはなぜ?
 
-モデルが一度に読める文章の量には限りがあるので、長いチャットでは古いメッセージが外れていきます。これを補う道具が2つあります。**Memory Recall**(記憶の呼び出し)は関連する古いメッセージを呼び戻し、要約は古いメッセージを短いあらすじにまとめます。どちらも**Chat Settings**(チャット設定)にあります。長いRoleplayのチャットでは、**Chat Settings → Memory Recall**(チャット設定 → 記憶の呼び出し)の**Advanced Memory Recall**(高度な記憶の呼び出し)を使ってください。[記憶と要約](agents/memory.md)を参照してください。
+モデルが一度に読める文章の量には限りがあるので、長いチャットでは古いメッセージが外れていきます。これを補う道具が2つあります。**Memory recall**(記憶の呼び出し)は関連する古いメッセージを呼び戻し、要約は古いメッセージを短いあらすじにまとめます。どちらも**Chat settings**(チャット設定)にあります。長いRoleplayのチャットでは、**Chat settings → Memory recall**(チャット設定 → 記憶の呼び出し)の**Advanced memory recall**(高度な記憶の呼び出し)を使ってください。[記憶と要約](agents/memory.md)を参照してください。
 
 ## データをバックアップするには?
 
-**Settings → Data → Backup & Restore**(設定 → データ → バックアップと復元)を開き、**Download Backup**(バックアップのダウンロード)をクリックします。データとアップロードしたファイルをまとめた`.zip`が保存されます。復元するには、同じセクションの**Import Profile (JSON/ZIP)**をクリックします。このセクションでは、日次、週次、月次のバックアップを実行することもできます。[バックアップと復元](data/backup-and-restore.md)を参照してください。
+**Settings → Data → Backup & restore**(設定 → データ → バックアップと復元)を開き、**Download backup**(バックアップのダウンロード)をクリックします。データとアップロードしたファイルをまとめた`.zip`が保存されます。復元するには、同じセクションの**Import profile (JSON/ZIP)**をクリックします。このセクションでは、日次、週次、月次のバックアップを実行することもできます。[バックアップと復元](data/backup-and-restore.md)を参照してください。
 
 ## 拡張機能はどのような仕組みですか? 第三者のコードをインポートできますか?
 
-デフォルトでは、Personal Extensionの下書きを作れるのはProfessor Mariだけです。下書きは最初はオフで、実行する前に、そのコードそのものを自分で承認します。第三者のインポートは、ホストが`.env`で`ENABLE_EXTERNAL_EXTENSIONS=true`を設定し、**Settings → Advanced → Danger Zone**(設定 → 詳細設定 → 危険な操作)の警告に同意するまで表示されません。スマートフォンやタブレットのAndroidアプリ、またはiPhoneとiPadのアプリでMarinaraを動かしている場合、他の人が作った拡張機能は動きません。使うには、アプリをコンピューターのMarinaraに接続します。[個人用拡張機能](extending/personal-extensions.md)を参照してください。
+デフォルトでは、Personal extensionの下書きを作れるのはProfessor Mariだけです。下書きは最初はオフで、実行する前に、そのコードそのものを自分で承認します。第三者のインポートは、ホストが`.env`で`ENABLE_EXTERNAL_EXTENSIONS=true`を設定し、**Settings → Advanced → Danger zone**(設定 → 詳細設定 → 危険な操作)の警告に同意するまで表示されません。スマートフォンやタブレットのAndroidアプリ、またはiPhoneとiPadのアプリでMarinaraを動かしている場合、他の人が作った拡張機能は動きません。使うには、アプリをコンピューターのMarinaraに接続します。[個人用拡張機能](extending/personal-extensions.md)を参照してください。
 
 ## データはどこに保存されますか?
 
@@ -125,13 +125,13 @@ Marinaraを動かしているデバイスに保存されます。デスクトッ
 
 Professor Mariは、ホーム画面に組み込まれたアシスタントです。アプリの説明をし、頼めばキャラクター、ペルソナ、ロアブック、プリセットの作成や編集をします。変更のたびに、**Undo**(元に戻す)の付いたカードが表示されます。[Professor Mari](home/professor-mari.md)を参照してください。
 
-## Storyboardエージェントとは何ですか? Game Modeではどう使いますか?
+## Storyboardエージェントとは何ですか? Game modeではどう使いますか?
 
-できあがった物語の文章を、画像に変えるエージェントです。**Agents → Agent Organizer**から**Storyboard**をインストールし、チャットでオンにします。[Storyboardエージェントガイド](game/storyboard.md)を参照してください。
+できあがった物語の文章を、画像に変えるエージェントです。**Agents → Agent organizer**から**Storyboard**をインストールし、チャットでオンにします。[Storyboardエージェントガイド](game/storyboard.md)を参照してください。
 
 ## 通話でキャラクターに声を出してもらえますか?
 
-はい。Conversationモードで使えます。**Agents → Agent Organizer**から**Calls**をインストールします。**Connections**(接続)で**Voice**(音声)の役割にモデルを設定しておく必要もあります。マイクの音声認識を含む手順は、[通話](conversation/calls.md)を参照してください。
+はい。Conversationモードで使えます。**Agents → Agent organizer**から**Calls**をインストールします。**Connections**(接続)で**Voice**(音声)の役割にモデルを設定しておく必要もあります。マイクの音声認識を含む手順は、[通話](conversation/calls.md)を参照してください。
 
 ## Marinaraは画像を生成できますか?
 
@@ -139,7 +139,7 @@ Professor Mariは、ホーム画面に組み込まれたアシスタントです
 
 ## アプリの中でドキュメントを読むには?
 
-ホーム画面で、ブックマークの**Documentation**(ドキュメント)をクリックします。スマートフォンでは、先にブックマークのメニューを開いてください。ホーム画面のFAQで、**Open Documentation**(ドキュメントを開く)をクリックすることもできます。
+ホーム画面で、ブックマークの**Documentation**(ドキュメント)をクリックします。スマートフォンでは、先にブックマークのメニューを開いてください。ホーム画面のFAQで、**Open documentation**(ドキュメントを開く)をクリックすることもできます。
 
 ## 助けを求めたり、バグを報告したりするには?
 

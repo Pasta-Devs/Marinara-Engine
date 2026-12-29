@@ -1,6 +1,6 @@
 # Acceso remoto: inicio de sesión y lista de IP permitidas
 
-Esta guía explica cómo acceder a Marinara Engine desde otro dispositivo, como tu teléfono o una computadora portátil, y cómo impedir la entrada de desconocidos. Cubre la opción principal: un inicio de sesión. También cubre la lista de IP permitidas, los proxies de inicio de sesión, HTTPS, Admin Access y el mensaje CSRF de "guardado bloqueado". La mayoría de los ajustes están en el archivo `.env` del servidor. También puedes configurar el inicio de sesión en la app.
+Esta guía explica cómo acceder a Marinara Engine desde otro dispositivo, como tu teléfono o una computadora portátil, y cómo impedir la entrada de desconocidos. Cubre la opción principal: un inicio de sesión. También cubre la lista de IP permitidas, los proxies de inicio de sesión, HTTPS, Admin access y el mensaje CSRF de "guardado bloqueado". La mayoría de los ajustes están en el archivo `.env` del servidor. También puedes configurar el inicio de sesión en la app.
 
 Una lista rápida de palabras que se usan en toda esta guía:
 
@@ -60,7 +60,7 @@ Si la página no carga, revisa que Tailscale esté activado en ambos dispositivo
 
 > **Nota:** Esto no funciona en las instalaciones de Docker. El tráfico de Tailscale llega al contenedor a través de la puerta de enlace de Docker, así que Marinara no puede ver que vino de Tailscale. Configura primero un inicio de sesión ([Opción 1](#option-1-login-recommended)) y luego publica el puerto más allá de `127.0.0.1`.
 
-Las copias de seguridad, las importaciones, las actualizaciones y otras acciones de riesgo siguen necesitando el secreto de admin desde un dispositivo remoto. Consulta [Admin Access y acciones privilegiadas](#admin-access-and-privileged-actions).
+Las copias de seguridad, las importaciones, las actualizaciones y otras acciones de riesgo siguen necesitando el secreto de admin desde un dispositivo remoto. Consulta [Admin access y acciones privilegiadas](#admin-access-and-privileged-actions).
 
 ## Lo que Marinara bloquea de forma predeterminada
 
@@ -324,7 +324,7 @@ Necesitas un certificado y una clave antes de configurar `SSL_CERT` y `SSL_KEY`.
 
 <a id="admin-access-and-privileged-actions"></a>
 
-## Admin Access y acciones privilegiadas
+## Admin access y acciones privilegiadas
 
 Algunas acciones son especialmente sensibles: borrar datos, crear o descargar copias de seguridad, importar y exportar perfiles, instalar temas y agentes e instalar el entorno de ejecución de **Built-in model** (Modelo integrado). Necesitan un secreto compartido aparte, llamado secreto de administrador, además de la opción de acceso que hayas elegido arriba.
 
@@ -334,9 +334,9 @@ Los agentes instalados, como los de la pantalla de inicio, no necesitan el secre
 
 ### Crear el secreto de admin en la app
 
-1. En la computadora que ejecuta Marinara, abre **Settings** (Configuración), luego la pestaña **Advanced** (Avanzado), luego el tema **Server & Updates** (Servidor y actualizaciones), luego la sección **Admin Access** (Acceso de administrador).
+1. En la computadora que ejecuta Marinara, abre **Settings** (Configuración), luego la pestaña **Advanced** (Avanzado), luego el tema **Server & updates** (Servidor y actualizaciones), luego la sección **Admin access** (Acceso de administrador).
 2. Haz clic en **Make admin secret** (Crear secreto de admin). Marinara muestra el secreto nuevo una sola vez y recuerda el acceso de administrador en este navegador.
-3. En cada dispositivo remoto, abre **Settings** → **Advanced** → **Server & Updates** → **Admin Access**, escribe el secreto en la casilla y luego haz clic en **Save** (Guardar). Las mayúsculas, los espacios y los guiones no importan.
+3. En cada dispositivo remoto, abre **Settings** → **Advanced** → **Server & updates** → **Admin access**, escribe el secreto en la casilla y luego haz clic en **Save** (Guardar). Las mayúsculas, los espacios y los guiones no importan.
 
 Un navegador con el acceso de administrador guardado también puede crear un secreto. Un navegador que solo entró con el inicio de sesión no puede. Para borrar el acceso de administrador en un solo navegador, vacía la casilla del secreto y haz clic en **Save**.
 
@@ -354,11 +354,11 @@ Para cambiar el secreto, haz clic en **Replace admin secret** (Reemplazar secret
 ADMIN_SECRET=some-long-random-string
 ```
 
-2. En el dispositivo remoto, abre **Settings** → **Advanced** → **Server & Updates** → **Admin Access**.
+2. En el dispositivo remoto, abre **Settings** → **Advanced** → **Server & updates** → **Admin access**.
 3. Pega el mismo valor en la casilla (su marcador de posición dice **ADMIN_SECRET**), luego haz clic en **Save**.
 4. Deberías ver el mensaje **Admin access saved for this browser** (Acceso de administrador guardado para este navegador).
 
-`ADMIN_SECRET` en `.env` tiene prioridad sobre un secreto creado en la app. Mientras está configurado, **Admin Access** lo indica y solo cambias el secreto en `.env`.
+`ADMIN_SECRET` en `.env` tiene prioridad sobre un secreto creado en la app. Mientras está configurado, **Admin access** lo indica y solo cambias el secreto en `.env`.
 
 ### Conviene saber
 

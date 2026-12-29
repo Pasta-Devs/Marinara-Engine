@@ -53,7 +53,7 @@ Entfernst du einen Agenten, verschwindet sein Abschnitt, und deine Freischaltung
 ## Errungenschaften ein- oder ausschalten
 
 1. Öffne **Settings → General** (Einstellungen → Allgemein).
-2. Schalte im Bereich **App Behavior** (App-Verhalten) den Schalter **Achievements** ein oder aus. Er ist standardmäßig eingeschaltet.
+2. Schalte im Bereich **App behavior** (App-Verhalten) den Schalter **Achievements** ein oder aus. Er ist standardmäßig eingeschaltet.
 
 - Ein: Lesezeichen und Fenster stehen bereit, und beim Freischalten erscheint eine Einblendung.
 - Aus: Lesezeichen, Widget und Einblendungen sind ausgeblendet. Die App zeichnet Freischaltungen im Hintergrund weiter auf, deshalb geht nichts verloren, wenn du die Einstellung wieder einschaltest.

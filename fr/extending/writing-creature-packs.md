@@ -1,6 +1,6 @@
 # Écrire des packs de créatures
 
-Un **pack de créatures** rassemble les illustrations des créatures qu'on affronte en Game Mode. Quand tu choisis un pack, chaque ennemi qui n'a pas d'image à lui et pour lequel ce pack contient une illustration apparaît avec cette illustration sur le plateau de combat, au lieu d'un pion. L'illustration est tournée dans la direction du dernier déplacement de l'ennemi et dessinée à la taille propre de la créature. Un ennemi pour lequel le pack n'a pas d'illustration garde son pion. Consulte [Combats tactiques et terrain](../game/combat.md#tactical-battles-and-terrain) pour voir le rendu en jeu.
+Un **pack de créatures** rassemble les illustrations des créatures qu'on affronte en Game mode. Quand tu choisis un pack, chaque ennemi qui n'a pas d'image à lui et pour lequel ce pack contient une illustration apparaît avec cette illustration sur le plateau de combat, au lieu d'un pion. L'illustration est tournée dans la direction du dernier déplacement de l'ennemi et dessinée à la taille propre de la créature. Un ennemi pour lequel le pack n'a pas d'illustration garde son pion. Consulte [Combats tactiques et terrain](../game/combat.md#tactical-battles-and-terrain) pour voir le rendu en jeu.
 
 Un pack est un seul fichier JSON (`.creatures.json`). Le plus simple pour en créer un est l'onglet **Creatures** (créatures) de Pixelforge, un outil externe qui construit le fichier à partir d'une image par créature. Ce guide décrit le fichier lui-même, pour qui construit ses packs autrement.
 
@@ -48,7 +48,7 @@ Le pack choisi est utilisé pour tous les combats. Pour revenir aux pions, retir
 | `id` | Lettres minuscules, chiffres, `_` et `-`. La bibliothèque range un pack importé sous `local/<id>`. |
 | `name`, `author` | Affichés dans la bibliothèque. `author` est facultatif. |
 | `version` | Un nombre entier. Une version n'est jamais réécrite : pour modifier un pack, augmente sa version. Importer de nouveau le même fichier ne change rien. |
-| `tileSize` | La taille d'une case en pixels, un multiple de 16 compris entre 16 et 96. La grille de Game Mode est de 48. |
+| `tileSize` | La taille d'une case en pixels, un multiple de 16 compris entre 16 et 96. La grille de Game mode est de 48. |
 | `sheets` | Jusqu'à 64 planches, c'est-à-dire des images d'au plus 8 192 pixels de côté chacune. |
 | `creatures` | Jusqu'à 2 000 créatures. |
 | Taille du fichier | Au plus 32 Mo. |

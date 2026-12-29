@@ -1,6 +1,6 @@
 # Warstwy, tłumaczenia i migracje zestawu zasad
 
-Z tej strony dowiesz się, jak oferować warianty, które gracz włącza dla jednej gry, jak przetłumaczyć tekst zestawu zasad i jak przenieść zapisane wartości do nowych identyfikatorów, gdy zmienia się arkusz postaci. Jest przeznaczona dla osób tworzących zestawy zasad. Zanim zaczniesz, przeczytaj przewodnik [Pisanie zestawów zasad Game Mode](writing-rulesets.md).
+Z tej strony dowiesz się, jak oferować warianty, które gracz włącza dla jednej gry, jak przetłumaczyć tekst zestawu zasad i jak przenieść zapisane wartości do nowych identyfikatorów, gdy zmienia się arkusz postaci. Jest przeznaczona dla osób tworzących zestawy zasad. Zanim zaczniesz, przeczytaj przewodnik [Pisanie zestawów zasad Game mode](writing-rulesets.md).
 
 ## Warstwy: warianty twojego zestawu zasad
 

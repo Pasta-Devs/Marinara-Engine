@@ -109,7 +109,7 @@ AUTO_OPEN_BROWSER=false
 
 ## Marinaraをアップデートする
 
-`./start.sh`を実行すると、最初にMarinaraがアップデートされます。チャット、キャラクター、設定はそのまま残ります。自分でコードを変更していた場合、ランチャーはその変更をいったん退避し、アップデート後に元に戻します。アップデートを飛ばす方法、アプリ内の**Apply Update**(アップデートの適用)ボタン、手動のコマンドについては、[Marinara Engineのアップデート](../UPGRADING.md#macos-and-linux)を参照してください。
+`./start.sh`を実行すると、最初にMarinaraがアップデートされます。チャット、キャラクター、設定はそのまま残ります。自分でコードを変更していた場合、ランチャーはその変更をいったん退避し、アップデート後に元に戻します。アップデートを飛ばす方法、アプリ内の**Apply update**(アップデートの適用)ボタン、手動のコマンドについては、[Marinara Engineのアップデート](../UPGRADING.md#macos-and-linux)を参照してください。
 
 <a id="manual-setup-without-the-launcher"></a>
 

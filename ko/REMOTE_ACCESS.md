@@ -1,6 +1,6 @@
 # 원격 접근: 로그인과 IP 허용 목록
 
-이 가이드에서는 휴대폰이나 노트북처럼 다른 기기에서 Marinara Engine에 접근하고 낯선 사람의 접속을 막는 방법을 설명합니다. 주된 선택지는 로그인입니다. IP 허용 목록, 로그인 프록시, HTTPS, Admin Access(관리자 접근), "save blocked" CSRF 메시지도 함께 다룹니다. 여기 나오는 설정은 대부분 서버의 `.env` 파일에 있습니다. 로그인은 앱에서도 설정할 수 있습니다.
+이 가이드에서는 휴대폰이나 노트북처럼 다른 기기에서 Marinara Engine에 접근하고 낯선 사람의 접속을 막는 방법을 설명합니다. 주된 선택지는 로그인입니다. IP 허용 목록, 로그인 프록시, HTTPS, Admin access(관리자 접근), "save blocked" CSRF 메시지도 함께 다룹니다. 여기 나오는 설정은 대부분 서버의 `.env` 파일에 있습니다. 로그인은 앱에서도 설정할 수 있습니다.
 
 이 가이드에서 반복해서 쓰는 용어를 먼저 정리합니다.
 
@@ -60,7 +60,7 @@ Docker에서는 Marinara가 컴퓨터의 주소를 볼 수 없어 **Access**에 
 
 > **참고:** Docker로 설치한 경우에는 이 방법이 통하지 않습니다. Tailscale 트래픽은 Docker 게이트웨이를 거쳐 컨테이너에 도착하므로, Marinara는 그 트래픽이 Tailscale에서 왔다는 것을 알 수 없습니다. 먼저 로그인을 설정한 다음([선택지 1](#option-1-login-recommended)), 포트를 `127.0.0.1` 밖으로 공개하세요.
 
-원격 기기에서 백업, 가져오기, 업데이트를 비롯한 위험한 작업을 하려면 여전히 관리자 시크릿이 필요합니다. [Admin Access와 권한이 필요한 작업](#admin-access-and-privileged-actions)을 참고하세요.
+원격 기기에서 백업, 가져오기, 업데이트를 비롯한 위험한 작업을 하려면 여전히 관리자 시크릿이 필요합니다. [Admin access와 권한이 필요한 작업](#admin-access-and-privileged-actions)을 참고하세요.
 
 ## Marinara가 기본적으로 차단하는 것
 
@@ -324,7 +324,7 @@ SSL_KEY=/path/to/key.pem
 
 <a id="admin-access-and-privileged-actions"></a>
 
-## Admin Access와 권한이 필요한 작업
+## Admin access와 권한이 필요한 작업
 
 특히 민감한 작업이 있습니다. 데이터 삭제, 백업 생성과 다운로드, 프로필 가져오기와 내보내기, 테마와 에이전트 설치, **Built-in model**(내장 모델) 런타임 설치가 그렇습니다. 이런 작업에는 위에서 고른 접근 방식과 별개로, 관리자 시크릿이라고 부르는 공유 비밀 문자열이 따로 필요합니다.
 
@@ -334,9 +334,9 @@ SSL_KEY=/path/to/key.pem
 
 ### 앱에서 관리자 시크릿 만들기
 
-1. Marinara를 실행하는 컴퓨터에서 **Settings**(설정)를 열고 **Advanced**(고급) 탭에서 **Server & Updates**(서버 및 업데이트) 주제를 연 다음 **Admin Access**(관리자 접근) 항목으로 이동하세요.
+1. Marinara를 실행하는 컴퓨터에서 **Settings**(설정)를 열고 **Advanced**(고급) 탭에서 **Server & updates**(서버 및 업데이트) 주제를 연 다음 **Admin access**(관리자 접근) 항목으로 이동하세요.
 2. **Make admin secret**(관리자 시크릿 만들기)을 클릭하세요. Marinara는 새 시크릿을 한 번만 보여 주고 이 브라우저에 관리자 접근을 기억합니다.
-3. 각 원격 기기에서 **Settings** → **Advanced** → **Server & Updates** → **Admin Access**를 열고 입력란에 시크릿을 입력한 다음 **Save**(저장)를 클릭하세요. 대소문자, 공백, 대시는 상관없습니다.
+3. 각 원격 기기에서 **Settings** → **Advanced** → **Server & updates** → **Admin access**를 열고 입력란에 시크릿을 입력한 다음 **Save**(저장)를 클릭하세요. 대소문자, 공백, 대시는 상관없습니다.
 
 관리자 접근이 저장된 브라우저에서도 시크릿을 만들 수 있습니다. 로그인만 한 브라우저에서는 만들 수 없습니다. 한 브라우저에서만 관리자 접근을 지우려면 시크릿 입력란을 비우고 **Save**를 클릭하세요.
 
@@ -354,11 +354,11 @@ Docker에서는 브라우저가 Docker 네트워크를 거쳐 Marinara에 접속
 ADMIN_SECRET=some-long-random-string
 ```
 
-2. 원격 기기에서 **Settings** → **Advanced** → **Server & Updates** → **Admin Access**를 여세요.
+2. 원격 기기에서 **Settings** → **Advanced** → **Server & updates** → **Admin access**를 여세요.
 3. 같은 값을 입력란(플레이스홀더에 **ADMIN_SECRET**이 표시됩니다)에 붙여넣고 **Save**를 클릭하세요.
 4. **Admin access saved for this browser** 메시지가 표시됩니다.
 
-`.env`의 `ADMIN_SECRET`은 앱에서 만든 시크릿보다 우선합니다. 이 값이 설정되어 있는 동안에는 **Admin Access**에 그 사실이 표시되며, 시크릿은 `.env`에서만 바꿀 수 있습니다.
+`.env`의 `ADMIN_SECRET`은 앱에서 만든 시크릿보다 우선합니다. 이 값이 설정되어 있는 동안에는 **Admin access**에 그 사실이 표시되며, 시크릿은 `.env`에서만 바꿀 수 있습니다.
 
 ### 알아 둘 점
 

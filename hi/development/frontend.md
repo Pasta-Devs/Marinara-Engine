@@ -4,7 +4,7 @@
 
 ## एक नज़र में
 
-Marinara Engine एक AI चैट ऐप है जिसमें Conversation, Roleplay और Game Mode हैं। क्लाइंट React 19 का सिंगल-पेज ऐप है, जिसे Vite सर्व करता है, स्टाइलिंग Tailwind CSS v4 से होती है, और यह Progressive Web App (PWA) के रूप में पैक किया जाता है।
+Marinara Engine एक AI चैट ऐप है जिसमें Conversation, Roleplay और Game mode हैं। क्लाइंट React 19 का सिंगल-पेज ऐप है, जिसे Vite सर्व करता है, स्टाइलिंग Tailwind CSS v4 से होती है, और यह Progressive Web App (PWA) के रूप में पैक किया जाता है।
 
 क्लाइंट `packages/client` में रहता है। यह Fastify API सर्वर (`packages/server`) से REST और Server-Sent Events (SSE) के ज़रिए बात करता है। साझा डेटा कॉन्ट्रैक्ट (टाइप, Zod स्कीमा, कॉन्स्टेंट) `packages/shared` में रहते हैं और दोनों तरफ़ इंपोर्ट होते हैं।
 
@@ -33,7 +33,7 @@ Marinara Engine एक AI चैट ऐप है जिसमें Conversatio
 
 - साइडबार (`AppShell.tsx` में `[data-component="SidebarSlot"]`): डेस्कटॉप पर एक स्लॉट। इसके स्लाइड होने वाले रैपर (`SidebarSlotPanel`) के अंदर दो परतें एक के ऊपर एक रहती हैं। `ChatSidebarPanel`, `components/layout/ChatSidebar.tsx` रेंडर करता है, जिसमें फ़ोल्डर और मोड टैब (Conversation, Roleplay, Game) वाली चैट लिस्ट होती है। यह डेस्कटॉप पर हमेशा माउंट रहता है, क्योंकि अनपढ़े संदेशों की गिनती और नोटिफ़िकेशन बबल इससे लोड होते हैं। `RightPanelDesktop`, `components/layout/RightPanel.tsx` रेंडर करता है और पहली बार कोई पैनल खुलने पर माउंट होता है। छिपी परत `invisible`, `inert` और `aria-hidden` होती है। चैट और पैनल के बीच बदलाव तुरंत होता है, और साइडबार खुलते या बंद होते समय स्लाइड होता है।
 - चौड़ाई: साइडबार के अंदरूनी किनारे पर एक सेपरेटर (aria-label "Resize sidebar") साझा चौड़ाई सेट करता है, `SHARED_SIDEBAR_WIDTH_MIN` (280) से `SHARED_SIDEBAR_WIDTH_MAX` (480) तक। इसे `selectSharedSidebarWidth` से पढ़ें; स्टोर `sidebarWidth` और `rightPanelWidth` बराबर रखता है।
-- तरफ़: `sidebarSide: "left"` होने पर स्लॉट को CSS `order: -1` मिलता है। React ट्री में इसकी जगह वही रहती है, इसलिए तरफ़ बदलने से पैनल कभी दोबारा माउंट नहीं होता। `--mari-chat-ui-inset-left` / `--mari-chat-ui-inset-right`, डॉक किए गए Tracker Panel का ऑफ़सेट और मॉडलैस `Modal` के इनसेट उसी तरफ़ के हिसाब से बदलते हैं।
+- तरफ़: `sidebarSide: "left"` होने पर स्लॉट को CSS `order: -1` मिलता है। React ट्री में इसकी जगह वही रहती है, इसलिए तरफ़ बदलने से पैनल कभी दोबारा माउंट नहीं होता। `--mari-chat-ui-inset-left` / `--mari-chat-ui-inset-right`, डॉक किए गए Tracker panel का ऑफ़सेट और मॉडलैस `Modal` के इनसेट उसी तरफ़ के हिसाब से बदलते हैं।
 - फ़ोन और टैबलेट: जब `isMobileShellViewport()` सही हो (`MOBILE_SHELL_MEDIA_QUERY`, या डॉक किए गए लेआउट के लिए विंडो बहुत सँकरी हो), तो साइडबार दाईं तरफ़ से आने वाली पूरी स्क्रीन की शीट होता है, जो `ChatSidebarPanel` या `RightPanelMobile` के रूप में रेंडर होता है। वहाँ `sidebarSide` सिर्फ़ ऊपर की पट्टी का क्रम उलटता है।
 - बीच का हिस्सा: या तो चालू चैट सरफ़ेस, या कोई पूरा एडिटर (कैरेक्टर, लोरबुक, प्रीसेट वगैरह)। एडिटर चैट एरिया की जगह ले लेते हैं। कंप्यूटर पर सेक्शन एडिटर चैट के ऊपर अपनी अलग विंडो में भी तैर सकता है (`components/layout/EditorFloatHost.tsx`)।
 - पैनल (`components/layout/RightPanel.tsx`): `rightPanel` को पैनल कंपोनेंट पर भेजता है और पहले खोले गए पैनल माउंट रखता है। [पैनल सिस्टम](#panel-system-componentspanels) देखें।
@@ -246,7 +246,7 @@ Roleplay मोड के लिए सीन और दुनिया का �
 
 ### चैट सिस्टम (`components/chat/`)
 
-चैट सिस्टम सबसे बड़ा फ़ीचर एरिया है। `ChatArea.tsx` तीन रेंडरिंग सरफ़ेस लेज़ी-लोड करता है: Conversation, Roleplay और Game Mode।
+चैट सिस्टम सबसे बड़ा फ़ीचर एरिया है। `ChatArea.tsx` तीन रेंडरिंग सरफ़ेस लेज़ी-लोड करता है: Conversation, Roleplay और Game mode।
 
 #### Conversation मोड (`ChatConversationSurface.tsx`)
 
@@ -273,7 +273,7 @@ Roleplay मोड के लिए सीन और दुनिया का �
 - छोटे-छोटे ब्रांचिंग रोलप्ले के लिए सीन सिस्टम।
 - क्रॉसफ़ेड ट्रांज़िशन वाली बैकग्राउंड इमेज।
 
-#### Game Mode (`GameSurface.tsx`)
+#### Game mode (`GameSurface.tsx`)
 
 AI Game Master वाला सरफ़ेस। यह चैट फ़ोल्डर के बाहर, `components/game/GameSurface.tsx` में रहता है। चैट का मोड `game` होने पर `ChatArea.tsx` इसे रेंडर करता है। यह गेम के अपने स्टोर पढ़ता है (`game-mode.store.ts`, `game-asset.store.ts`, `game-state.store.ts`)। सेशन, डाइस रोल, स्किल चेक, मैप और टर्न स्टोरीबोर्ड यह `use-game.ts` तथा `use-game-storyboards.ts` के हुक से चलाता है।
 
@@ -289,11 +289,11 @@ AI Game Master वाला सरफ़ेस। यह चैट फ़ोल�
 
 | एडिटर             | फ़ाइल                                          | क्या संभालता है                                                                 |
 | ----------------- | --------------------------------------------- | ------------------------------------------------------------------------------- |
-| Card Editor       | `components/cards/CardEditorScreen.tsx`       | कैरेक्टर और पर्सोना कार्ड: फ़ील्ड, अवतार, इमेज, स्टैट, वर्ज़न, मेटाडेटा |
-| Lorebook Editor   | `components/lorebooks/LorebookEditor.tsx`     | लोरबुक का मेटाडेटा और एंट्री, उनकी कीवर्ड, चालू होने के नियम, प्रॉम्प्ट में जोड़ने की सेटिंग्स   |
-| Preset Editor     | `components/presets/PresetEditor.tsx`         | प्रॉम्प्ट सेक्शन, ग्रुप, मार्कर, जेनरेशन पैरामीटर, चॉइस ब्लॉक                    |
-| Connection Editor | `components/connections/ConnectionEditor.tsx` | API प्रोवाइडर, बेस URL, मॉडल, कॉन्टेक्स्ट विंडो, फ़्लैग                           |
-| Agent Editor      | `components/agents/AgentEditor.tsx`           | एजेंट का प्रॉम्प्ट टेम्पलेट, फ़ेज़, कनेक्शन, टूल, सेटिंग्स                        |
+| Card editor       | `components/cards/CardEditorScreen.tsx`       | कैरेक्टर और पर्सोना कार्ड: फ़ील्ड, अवतार, इमेज, स्टैट, वर्ज़न, मेटाडेटा |
+| Lorebook editor   | `components/lorebooks/LorebookEditor.tsx`     | लोरबुक का मेटाडेटा और एंट्री, उनकी कीवर्ड, चालू होने के नियम, प्रॉम्प्ट में जोड़ने की सेटिंग्स   |
+| Preset editor     | `components/presets/PresetEditor.tsx`         | प्रॉम्प्ट सेक्शन, ग्रुप, मार्कर, जेनरेशन पैरामीटर, चॉइस ब्लॉक                    |
+| Connection editor | `components/connections/ConnectionEditor.tsx` | API प्रोवाइडर, बेस URL, मॉडल, कॉन्टेक्स्ट विंडो, फ़्लैग                           |
+| Agent editor      | `components/agents/AgentEditor.tsx`           | एजेंट का प्रॉम्प्ट टेम्पलेट, फ़ेज़, कनेक्शन, टूल, सेटिंग्स                        |
 
 **कैरेक्टर और पर्सोना के लिए एक कार्ड एडिटर।** `AppShell` `CardEditorScreen` को `library` (`character` या `persona`) और कार्ड id के साथ माउंट करता है, उसकी कुंजी `${library}:${id}` है, इसलिए दूसरा कार्ड खोलने पर नई स्क्रीन माउंट होती है। स्क्रीन दोनों लाइब्रेरी का साझा हिस्सा है: कार्ड को एक बार पढ़ना (`useCharacter`), ड्राफ़्ट सेशन (`useCardEditorSession`), राइट लॉक (`useCardWriteLock`), बिना सेव किए बदलावों का स्टेट और पेज छोड़ने की चेतावनी, निकलते समय सेव, सेव स्टेट और Prof. Mari का फ़ील्ड रिव्यू। लाइब्रेरी का अलग व्यवहार (उसके सेव नियम, अवतार, डिलीट, मेन्यू, विंडो और दिखाए जाने वाले सेक्शन) उसके कार्ड एक्शन हुक, `characters/use-character-card-actions.tsx` या `personas/use-persona-card-actions.tsx`, से `cards/card-editor-actions.ts` के कॉन्ट्रैक्ट के ज़रिए आता है। स्क्रीन हर रेंडर पर दोनों हुक कॉल करती है, और जिस हुक की लाइब्रेरी खुली नहीं है उसे `id: null` मिलता है और वह कोई काम नहीं करता। सेक्शन खुद साझा `components/cards/Card*Section.tsx` कंपोनेंट हैं जो `library` और `cardId` को प्रॉप के रूप में लेते हैं। दोनों लाइब्रेरी पर लागू होने वाला नियम स्क्रीन या साझा सेक्शन में जाता है, किसी एक हुक में नहीं।
 
@@ -319,7 +319,7 @@ AI Game Master वाला सरफ़ेस। यह चैट फ़ोल�
 | `agent-write-approval`     | `AgentWriteApprovalModal`     | एजेंट के लिखने की मंज़ूरी और समीक्षा         |
 | `docs-viewer`              | `DocsViewerModal`             | ऐप के अंदर डॉक्यूमेंटेशन ब्राउज़र            |
 | `st-bulk-import`           | `STBulkImportModal`           | SillyTavern के डेटा का थोक इंपोर्ट          |
-| `about-me-viewer`          | `AboutMeViewerModal`          | Conversation मोड का About Me देखना          |
+| `about-me-viewer`          | `AboutMeViewerModal`          | Conversation मोड का About me देखना          |
 | `scene-prompt-preferences` | `ScenePromptPreferencesModal` | सीन प्रॉम्प्ट की पसंद वाली सेटिंग्स         |
 
 विंडो का पैटर्न: हर विंडो `{ open, onClose }` लेती है, सामग्री को `Modal` बेस कंपोनेंट में लपेटती है, API कॉल के लिए म्यूटेशन इस्तेमाल करती है, और लोडिंग स्टेट `mutation.isPending` से दिखाती है।
@@ -352,7 +352,7 @@ AI Game Master वाला सरफ़ेस। यह चैट फ़ोल�
 
 सारे UI कंपोनेंट कंट्रोल्ड प्रॉप (value और onChange) इस्तेमाल करते हैं और ओवरले के लिए पोर्टल रेंडरिंग।
 
-**लाइब्रेरी पैनल `LibraryToolbar` इस्तेमाल करते हैं।** Characters, Personas, Lorebooks, Agents, Connections और Presets पैनल के टैब अपने ऊपरी कंट्रोल इससे रेंडर करते हैं। इसमें पहले वैकल्पिक लाइब्रेरी पंक्ति (पूरी चौड़ाई का **Download** बटन), फिर **Import** (इंपोर्ट करें) या **Import / Export** (इंपोर्ट / एक्सपोर्ट) के बगल में **Add** (जोड़ें), साझा सॉर्ट मेन्यू और `⋯` मेन्यू (चुनना और `moreActions`) के साथ सर्च, New Folder और आखिर में `children` के तौर पर पैनल के फ़िल्टर आते हैं। पंक्तियाँ टाइप वाले प्रॉप हैं। नया लाइब्रेरी पैनल भी इसी मार्कअप का इस्तेमाल करता है। नया कंट्रोल जोड़ने के लिए वहीं प्रॉप जोड़ें।
+**लाइब्रेरी पैनल `LibraryToolbar` इस्तेमाल करते हैं।** Characters, Personas, Lorebooks, Agents, Connections और Presets पैनल के टैब अपने ऊपरी कंट्रोल इससे रेंडर करते हैं। इसमें पहले वैकल्पिक लाइब्रेरी पंक्ति (पूरी चौड़ाई का **Download** बटन), फिर **Import** (इंपोर्ट करें) या **Import / Export** (इंपोर्ट / एक्सपोर्ट) के बगल में **Add** (जोड़ें), साझा सॉर्ट मेन्यू और `⋯` मेन्यू (चुनना और `moreActions`) के साथ सर्च, New folder और आखिर में `children` के तौर पर पैनल के फ़िल्टर आते हैं। पंक्तियाँ टाइप वाले प्रॉप हैं। नया लाइब्रेरी पैनल भी इसी मार्कअप का इस्तेमाल करता है। नया कंट्रोल जोड़ने के लिए वहीं प्रॉप जोड़ें।
 
 `LibraryToolbar.tsx`, `SegmentedButtons` भी एक्सपोर्ट करता है, जो `|` से बँटा एक लंबा `.mari-chrome-segmented` बटन है। यह डाउनलोड करें / लाइब्रेरी खोलें की जोड़ी और प्रीसेट पैनल के **प्रॉम्प्ट** / **रेजेक्स** / **टूल** / **प्रोफ़ाइल** टैब बनाता है, ताकि हर पैनल की ऊपरी पंक्ति की ऊँचाई एक जैसी रहे। कनेक्शन पैनल के टैब भी यही बनाता है। `groupLabel` देने पर पंक्ति `role="group"` बन जाती है, और `pressed` हर बटन का `aria-pressed` सेट करता है। `mode="tabs"` के साथ पंक्ति ऐरो कुंजियों वाली `role="tablist"` होती है, और `pressed` `aria-selected` सेट करता है। `.mari-chrome-segmented` में `flex-shrink: 0` है, इसलिए पैनल का अपना तय ऊँचाई वाला फ़्लेक्स स्क्रॉलर (जैसे कैरेक्टर में) पंक्ति को सिकोड़ नहीं सकता।
 
@@ -426,7 +426,7 @@ import { api, ApiError } from "@/lib/api-client";
 - **लिस्ट से एक वैल्यू:** `Select`। `label` दें। इससे फ़ील्ड का नाम और विंडो का शीर्षक तय होता है।
 - **लाइब्रेरी का एक आइटम** (फ़ोल्डर, चित्र और None वाली पंक्ति के साथ): `PickerField` या `LibraryPickers.tsx` में उसका फ़ील्ड।
 - **कई आइटम:** `PickerListField`। Escape और बाहर क्लिक करने से विंडो बंद होती है। आइटम चुनने से बंद नहीं होती।
-- **फ़ील्ड के अलावा कुछ** (जैसे "Link to Conversation" का बटन जो छोटी लिस्ट खोलता है): खुली हालत और फ़ोकस के लिए `useFieldWindow`, बटन से जुड़ी `PickerWindow`, और उसके अंदर `PickerFolderList` या `PickRow`।
+- **फ़ील्ड के अलावा कुछ** (जैसे "Link to conversation" का बटन जो छोटी लिस्ट खोलता है): खुली हालत और फ़ोकस के लिए `useFieldWindow`, बटन से जुड़ी `PickerWindow`, और उसके अंदर `PickerFolderList` या `PickRow`।
 
 अभी साझा पिकर पर नहीं: कनेक्शन और मॉडल पिकर (`ConnectionSelect` / `ModelPicker`, अपनी विंडो) और लोरबुक एंट्री का स्टेटस मेन्यू (`LorebookEntryRow.tsx`, ऐसा मेन्यू जो वह अपनी जगह खुद रखता है)। आइकन गैलरी (`StatIconPicker`), टैग ऑटोकंप्लीट, कॉन्टेक्स्ट मेन्यू और एक्शन मेन्यू की अपनी सतह है और ये पिकर नहीं हैं।
 
@@ -449,7 +449,7 @@ import { api, ApiError } from "@/lib/api-client";
 
 ### थीम आर्किटेक्चर
 
-`globals.css` नाम वाले सेक्शन में बँटी है। इनमें Tailwind की `@theme` मैपिंग, डार्क थीम वेरिएबल, लाइट थीम ओवरराइड, बेस रीसेट, कस्टम कर्सर, स्क्रॉलबार, ग्लास पैनल, ग्लो यूटिलिटी, UI कंपोनेंट और कीफ़्रेम एनिमेशन शामिल हैं। बाकी सेक्शन Professor Mari, फ़्लोटिंग विंडो और ड्रॉअर, मेन्यू, पैनल और एडिटर के साझा हिस्से, चैट एनिमेशन, हर मोड की चैट स्टाइलिंग, रिस्पॉन्सिव नियम, इंपोर्ट की गई SillyTavern थीम, ऐक्सेसिबिलिटी नियम, परफ़ॉर्मेंस संकेत, डिस्प्ले साइज़ और Game Mode संभालते हैं।
+`globals.css` नाम वाले सेक्शन में बँटी है। इनमें Tailwind की `@theme` मैपिंग, डार्क थीम वेरिएबल, लाइट थीम ओवरराइड, बेस रीसेट, कस्टम कर्सर, स्क्रॉलबार, ग्लास पैनल, ग्लो यूटिलिटी, UI कंपोनेंट और कीफ़्रेम एनिमेशन शामिल हैं। बाकी सेक्शन Professor Mari, फ़्लोटिंग विंडो और ड्रॉअर, मेन्यू, पैनल और एडिटर के साझा हिस्से, चैट एनिमेशन, हर मोड की चैट स्टाइलिंग, रिस्पॉन्सिव नियम, इंपोर्ट की गई SillyTavern थीम, ऐक्सेसिबिलिटी नियम, परफ़ॉर्मेंस संकेत, डिस्प्ले साइज़ और Game mode संभालते हैं।
 
 ### कस्टम थीम
 
@@ -457,9 +457,9 @@ import { api, ApiError } from "@/lib/api-client";
 
 सिंक होने वाली थीम की CSS `--marinara-theme-accent-pulse: enabled` लिखकर बिल्ट-इन Accent Pulse इंजन माँग सकती है। अगर पल्स को Appearance के मौजूदा एक्सेंट की जगह किसी खास थीम एक्सेंट पर चलाना हो तो `--marinara-theme-accent-pulse-source: #a78bfa` (या कोई ग्रेडिएंट) जोड़ें।
 
-### Personal Extensions
+### Personal extensions
 
-Personal Extensions सर्वर पर सेव, हैश से हूबहू मंज़ूर किया गया सैंडबॉक्स्ड कोड होता है। Addons UI `use-personal-extensions.ts` इस्तेमाल करता है; `PersonalExtensionInjector.tsx` मंज़ूर हुए Browser कोड को एक opaque-origin सैंडबॉक्स्ड iframe के अंदर अलग Worker में चलाता है और चालू चैट के कॉन्टेक्स्ट के न बदलने वाले स्नैपशॉट पहुँचाता है। कॉन्टेक्स्ट के फ़ील्ड हमेशा मौजूद रहते हैं; चालू चैट के बाहर `chatId` और `characterId` `null` होते हैं और `characterIds` खाली रहता है। चालू कैरेक्टर कार्ड और चुने हुए पर्सोना के सीमित फ़ील्ड के लिए अलग से घोषित, हैश से बँधी परमिशन चाहिए। सर्वर एक्सटेंशन एक अलग Node प्रोसेस में, macOS Seatbelt या Linux Bubblewrap के अंदर चलते हैं, और दोनों में से कोई बैकएंड न मिलने पर बंद हो जाते हैं। बाहरी सोर्स के लिए `.env` गेट चाहिए, और लिस्टिंग, मंज़ूरी तथा रनटाइम, तीनों सीमाओं पर Danger Zone वाली सहमति भी।
+Personal extensions सर्वर पर सेव, हैश से हूबहू मंज़ूर किया गया सैंडबॉक्स्ड कोड होता है। Addons UI `use-personal-extensions.ts` इस्तेमाल करता है; `PersonalExtensionInjector.tsx` मंज़ूर हुए Browser कोड को एक opaque-origin सैंडबॉक्स्ड iframe के अंदर अलग Worker में चलाता है और चालू चैट के कॉन्टेक्स्ट के न बदलने वाले स्नैपशॉट पहुँचाता है। कॉन्टेक्स्ट के फ़ील्ड हमेशा मौजूद रहते हैं; चालू चैट के बाहर `chatId` और `characterId` `null` होते हैं और `characterIds` खाली रहता है। चालू कैरेक्टर कार्ड और चुने हुए पर्सोना के सीमित फ़ील्ड के लिए अलग से घोषित, हैश से बँधी परमिशन चाहिए। सर्वर एक्सटेंशन एक अलग Node प्रोसेस में, macOS Seatbelt या Linux Bubblewrap के अंदर चलते हैं, और दोनों में से कोई बैकएंड न मिलने पर बंद हो जाते हैं। बाहरी सोर्स के लिए `.env` गेट चाहिए, और लिस्टिंग, मंज़ूरी तथा रनटाइम, तीनों सीमाओं पर Danger zone वाली सहमति भी।
 
 इस फ़ीचर में बदलाव से पहले [पर्सनल एक्सटेंशन का आर्किटेक्चर](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md) पढ़ें।
 
@@ -490,7 +490,7 @@ Personal Extensions सर्वर पर सेव, हैश से हूब
 | `lorebook.schema.ts`    | लोरबुक और एंट्री बनाना/अपडेट करना, चालू होने की शर्तें, शेड्यूल      |
 | `prompt.schema.ts`      | प्रीसेट, सेक्शन, ग्रुप, चॉइस ब्लॉक, जेनरेशन पैरामीटर                |
 | `regex.schema.ts`       | रेजेक्स स्क्रिप्ट बनाना और अपडेट करना                              |
-| `personal-extension.schema.ts` | Personal Extension के ड्राफ़्ट, हैश से हूबहू मंज़ूरी, रोलबैक, और निजी स्टोरेज |
+| `personal-extension.schema.ts` | Personal extension के ड्राफ़्ट, हैश से हूबहू मंज़ूरी, रोलबैक, और निजी स्टोरेज |
 
 इसी फ़ोल्डर में ऐप सेटिंग्स, चैट सेटिंग्स प्रोफ़ाइल, Conversation कॉल, कस्टम इमोजी और स्टिकर, Noodle तथा थीम की स्कीमा भी हैं।
 
@@ -559,9 +559,9 @@ Personal Extensions सर्वर पर सेव, हैश से हूब
 | `/api/scene`              | create, plan, conclude           | सीन ब्रांचिंग                 |
 | `/api/encounter`          | init, action, summary            | कॉम्बैट एनकाउंटर              |
 | `/api/translate`          | POST                             | टेक्स्ट ट्रांसलेशन            |
-| `/api/game`               | CRUD और एक्शन                     | Game Mode के सेशन और स्टेट    |
+| `/api/game`               | CRUD और एक्शन                     | Game mode के सेशन और स्टेट    |
 | `/api/game-assets`        | CRUD और अपलोड                     | गेम ऐसेट                      |
-| `/api/game-rulesets`      | इंपोर्ट, स्कीमा, सोर्स, हटाना       | इंपोर्ट किए गए Game Mode रूलसेट |
+| `/api/game-rulesets`      | इंपोर्ट, स्कीमा, सोर्स, हटाना       | इंपोर्ट किए गए Game mode रूलसेट |
 | `/api/game-worlds`        | लाइब्रेरी CRUD और दुनिया की एडिटिंग | नए गेम और मैप पैक के लिए दुनिया की लाइब्रेरी |
 | `/api/game-tile-packs`    | टाइल पैक, साथ में `/creatures` और `/boards` | मैप, क्रीचर और लड़ाई के बोर्ड के आर्ट पैक |
 | `/api/turn-games` | catalog, state, start, move, resign | Conversation के टेबल गेम (गेम पैकेज से आते हैं) |
@@ -651,9 +651,9 @@ Personal Extensions सर्वर पर सेव, हैश से हूब
 2. समानांतर: मुख्य जेनरेशन के साथ-साथ (जैसे echo chamber या कॉम्बैट)।
 3. बाद की प्रोसेसिंग: मुख्य जवाब के बाद (जैसे लेखन सुधारना या लोरबुक अपडेट करना)।
 
-रीट्राई रिक्वेस्ट `/api/generate/retry-agents` से जाती हैं और उनमें साफ़-साफ़ `agentTypes` की सूची होती है। **Re-run Trackers** जैसा चौड़ा UI एक्शन सारे चालू ट्रैकर टाइप भेजता है। किसी एक विजेट का कंट्रोल सिर्फ़ अपना ट्रैकर भेजता है।
+रीट्राई रिक्वेस्ट `/api/generate/retry-agents` से जाती हैं और उनमें साफ़-साफ़ `agentTypes` की सूची होती है। **Re-run trackers** जैसा चौड़ा UI एक्शन सारे चालू ट्रैकर टाइप भेजता है। किसी एक विजेट का कंट्रोल सिर्फ़ अपना ट्रैकर भेजता है।
 
-एजेंट मेमोरी टूल, जैसे Narrative Director का Secret Plot पैनल, `/api/agents/memory/:agentType/:chatId` इस्तेमाल करते हैं। यह रूट उन्हीं एजेंट पर लागू होता है जो हर चैट की अपनी मेमोरी रखते हैं। अभी के कॉन्फ़िग में Secret Plot मेमोरी `director` के नीचे सेव होती है, जबकि पुरानी चैट के लिए `secret-plot-driver` अब भी स्वीकार किया जाता है।
+एजेंट मेमोरी टूल, जैसे Narrative Director का Secret plot पैनल, `/api/agents/memory/:agentType/:chatId` इस्तेमाल करते हैं। यह रूट उन्हीं एजेंट पर लागू होता है जो हर चैट की अपनी मेमोरी रखते हैं। अभी के कॉन्फ़िग में Secret plot मेमोरी `director` के नीचे सेव होती है, जबकि पुरानी चैट के लिए `secret-plot-driver` अब भी स्वीकार किया जाता है।
 
 ### डाउनलोड होने वाले फ़र्स्ट-पार्टी एजेंट
 
@@ -663,7 +663,7 @@ Personal Extensions सर्वर पर सेव, हैश से हूब
 | ------------------------ | --------------- | ----------------------------------------------------------------- |
 | `prose-guardian`         | post_processing | लेखन की गुणवत्ता बनाए रखता है (दोहराव रोकना, दिखाओ-बताओ मत)         |
 | `continuity`             | post_processing | कहानी की असंगतियाँ पकड़ता है और सुधार के निर्देश दे सकता है          |
-| `director`               | pre_generation  | कहानी की दिशा और वैकल्पिक Secret Plot स्टेट प्रॉम्प्ट में जोड़ता है  |
+| `director`               | pre_generation  | कहानी की दिशा और वैकल्पिक Secret plot स्टेट प्रॉम्प्ट में जोड़ता है  |
 | `echo-chamber`           | parallel        | दर्शकों के रिएक्शन की नकल करता है                                  |
 | `world-state`            | post_processing | कहानी से तारीख, समय, जगह और मौसम निकालता है                         |
 | `expression`             | post_processing | कैरेक्टर के स्प्राइट एक्सप्रेशन चुनता है                            |
@@ -708,7 +708,7 @@ Personal Extensions सर्वर पर सेव, हैश से हूब
 | `rock-paper-scissors`    | feature         | Conversation में Rock-Paper-Scissors के मैच जोड़ता है                |
 | `wordle` | feature | Conversation में रोज़ की Five Letters रेस जोड़ता है |
 
-कैटलॉग में `procedural-music` (post_processing) भी है, जो अपना साउंडट्रैक खुद बनाता है। उसका मूड Music DJ और Game Mode तय करते हैं।
+कैटलॉग में `procedural-music` (post_processing) भी है, जो अपना साउंडट्रैक खुद बनाता है। उसका मूड Music DJ और Game mode तय करते हैं।
 
 ### एजेंट रिज़ल्ट टाइप
 
@@ -726,9 +726,9 @@ Personal Extensions सर्वर पर सेव, हैश से हूब
 
 गेम स्टेट पर नज़र रखने वाला डुबो देने वाला कथा अनुभव: सीन का कॉन्टेक्स्ट (जगह, समय, मौसम), कैरेक्टर की मौजूदगी और मिज़ाज, प्लेयर स्टैट, इन्वेंटरी और क्वेस्ट, कॉम्बैट एनकाउंटर, लोरबुक से आया World Info, और स्प्राइट एक्सप्रेशन।
 
-### Game Mode
+### Game mode
 
-AI Game Master वाले सेशन, जिनमें पार्टी के साथी, डाइस, गेम स्टेट, ऐसेट, स्टोरीबोर्ड, एक जर्नल और सुव्यवस्थित सेशन जीवनचक्र होते हैं। Game Mode गेम स्टेट, ऐसेट, सीन वीडियो और स्टोरीबोर्ड के लिए अपने अलग स्टोर और रूट इस्तेमाल करता है। पाठक के नज़रिए से पूरा तरीका [Game Mode: शुरुआत](../game/getting-started.md) में देखें।
+AI Game Master वाले सेशन, जिनमें पार्टी के साथी, डाइस, गेम स्टेट, ऐसेट, स्टोरीबोर्ड, एक जर्नल और सुव्यवस्थित सेशन जीवनचक्र होते हैं। Game mode गेम स्टेट, ऐसेट, सीन वीडियो और स्टोरीबोर्ड के लिए अपने अलग स्टोर और रूट इस्तेमाल करता है। पाठक के नज़रिए से पूरा तरीका [Game mode: शुरुआत](../game/getting-started.md) में देखें।
 
 ## डेवलपमेंट
 

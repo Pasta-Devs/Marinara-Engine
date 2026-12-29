@@ -25,8 +25,8 @@
 
 1. 打开 **Settings**(设置)。
 2. 切换到 **Data**(数据) 选项卡。
-3. 找到 **Backup & Restore**(备份与恢复) 一节。
-4. 点击 **Download Backup**(下载备份)。
+3. 找到 **Backup & restore**(备份与恢复) 一节。
+4. 点击 **Download backup**(下载备份)。
 5. 把 `.zip` 文件保存到安全的位置。
 
 处理过程中按钮会显示 **Creating backup…**。完成后，浏览器会保存一个包含数据的 `.zip` 压缩包。恢复方法见[备份与恢复 Marinara](data/backup-and-restore.md)。
@@ -68,7 +68,7 @@ Linux 上用 `.deb` 安装的应用无法替换自己。它会提供 **Open the 
 
 启动脚本会拉取最新代码，重新安装有变动的部分，重新构建，然后启动新版本。如果你自己改过代码，它会把这些改动暂存起来，更新完再放回去；做不到时，它会保留当前版本并打印一条说明。更新之前它会先复制一份数据；如果某次更新要安装的版本太旧，无法读取你的数据，它会跳过这次更新（见[降级到旧版本](#downgrading-to-an-older-version)）。这份副本不包含你的自动备份（数据文件夹里 `backups/` 文件夹中的 `marinara-automatic-backup` zip 压缩包）。该文件夹里的其他备份仍会照常复制。
 
-只想跳过这一次更新，运行 `start.bat --skip-update`。想让已安装的版本在之后每次启动时都保持不变，在项目的 `.env` 里设置 `AUTO_UPDATE_ENABLED=false`。这只关闭自动更新，手动命令和 **Settings → Advanced → Server & Updates → Check for Updates**(设置 → 高级 → 服务器与更新 → 检查更新) 仍然可用。
+只想跳过这一次更新，运行 `start.bat --skip-update`。想让已安装的版本在之后每次启动时都保持不变，在项目的 `.env` 里设置 `AUTO_UPDATE_ENABLED=false`。这只关闭自动更新，手动命令和 **Settings → Advanced → Server & updates → Check for updates**(设置 → 高级 → 服务器与更新 → 检查更新) 仍然可用。
 
 如果启动脚本提示 Node.js 版本太旧，先安装 Node.js 24 LTS(Long Term Support，即推荐使用的长期支持稳定版)，再重新启动 Marinara。也可以从 GitHub Releases 页面下载最新的安装程序来运行。
 
@@ -180,8 +180,8 @@ git checkout -B staging origin/staging
 3.0 版本的安装可以继续使用，但不会再收到以后的版本。
 
 - 启动脚本每次启动时都会在终端里显示一条通知，说明在哪里获取应用，并附上指向本节的链接。
-- 在 Marinara 里，服务器所有者会看到 **Marinara Engine is an app now**(Marinara Engine 现在是应用了) 横幅，可以把它关掉。**Settings → Advanced → Server & Updates** 会一直保留指向应用和本节的链接。
-- 如果新版本里不再有你的启动脚本，它就不会更新，而是启动你现有的版本。**Check for Updates** 仍然会显示新版本，但原来 **Apply Update** 的位置会显示“No further updates for this way of installing”（这种安装方式不再有更新）。
+- 在 Marinara 里，服务器所有者会看到 **Marinara Engine is an app now**(Marinara Engine 现在是应用了) 横幅，可以把它关掉。**Settings → Advanced → Server & updates** 会一直保留指向应用和本节的链接。
+- 如果新版本里不再有你的启动脚本，它就不会更新，而是启动你现有的版本。**Check for updates** 仍然会显示新版本，但原来 **Apply update** 的位置会显示“No further updates for this way of installing”（这种安装方式不再有更新）。
 
 ### 从 Windows 安装程序或启动脚本迁移到桌面应用
 
@@ -217,23 +217,23 @@ Marinara 可以向 GitHub 检查有没有新版本。部分安装方式还能直
 
 1. 打开 **Settings**。
 2. 切换到 **Advanced** 选项卡。
-3. 找到 **Server & Updates**(服务器与更新) 一节。
+3. 找到 **Server & updates**(服务器与更新) 一节。
 
 ### 选择发布通道
 
-**Release Channel**(发布通道) 决定你跟踪哪一类构建。
+**Release channel**(发布通道) 决定你跟踪哪一类构建。
 
-- **Latest Stable**：打了 `vX.Y.Z` 标签的正式发布版本，一般选这个。
+- **Latest stable**：打了 `vX.Y.Z` 标签的正式发布版本，一般选这个。
 - **Staging/UAT**：预发布的测试版构建，可能还没做完。选中它会出现警告“Staging builds are pre-release tester builds. Back up your app data before applying them.”
-- Marinara 团队把其他预发布分支加入列表后，它们也会出现在这里，每个都有自己的警告。这个列表就是仓库里的 `release-channels.json`。容器安装只显示 Latest Stable 和 Staging/UAT，因为只有这两个有镜像。
+- Marinara 团队把其他预发布分支加入列表后，它们也会出现在这里，每个都有自己的警告。这个列表就是仓库里的 `release-channels.json`。容器安装只显示 Latest stable 和 Staging/UAT，因为只有这两个有镜像。
 
-桌面应用有自己的 **Release Channel** 选择。参见[切换到预发布通道](installation/desktop-app.md#switch-to-a-pre-release-channel)。
+桌面应用有自己的 **Release channel** 选择。参见[切换到预发布通道](installation/desktop-app.md#switch-to-a-pre-release-channel)。
 
-在服务器所在电脑的浏览器里选中另一个通道时，更新按钮会变成 **Switch to** 加通道名。即使普通的应用内更新已经关闭，它照样能用，运行期间显示 **Switching…**。远程设备只有满足下面 **Apply Update**(应用更新) 的条件，才能这样切换。
+在服务器所在电脑的浏览器里选中另一个通道时，更新按钮会变成 **Switch to** 加通道名。即使普通的应用内更新已经关闭，它照样能用，运行期间显示 **Switching…**。远程设备只有满足下面 **Apply update**(应用更新) 的条件，才能这样切换。
 
-### Check for Updates
+### Check for updates
 
-点击 **Check for Updates**(检查更新)。检查期间按钮显示 **Checking…**。按钮下方会显示你的 **Release** 版本号、**Build** 提交码，已知时还会显示 **Branch**。
+点击 **Check for updates**(检查更新)。检查期间按钮显示 **Checking…**。按钮下方会显示你的 **Release** 版本号、**Build** 提交码，已知时还会显示 **Branch**。
 
 - 已经是最新版时，会出现一行绿色提示，写着“You're up to date on”、发布通道和当前版本号。
 - 有新版本时，会出现一张卡片，写着“vX.Y.Z available”，并带一个 **Release notes** 链接。
@@ -243,9 +243,9 @@ Marinara 可以向 GitHub 检查有没有新版本。部分安装方式还能直
 
 如果检查失败，会看到“Could not check for updates. Try again later.”这通常是网络或 GitHub 出了问题。
 
-### Apply Update
+### Apply update
 
-**Apply Update** 在浏览器里更新 git 副本。只有以下条件全部满足时，它才会出现：
+**Apply update** 在浏览器里更新 git 副本。只有以下条件全部满足时，它才会出现：
 
 - 这是一个 git 副本。容器和其他安装方式没法这样应用更新。
 - 分支是 `main`、`master`、`staging` 或列表中某个发布通道的分支，或者是处于分离（detached）状态的仓库。其他任何分支上的副本都算作开发用的仓库，Marinara 会拒绝更新。
@@ -263,11 +263,11 @@ Marinara 可以向 GitHub 检查有没有新版本。部分安装方式还能直
 
 - 服务器的 `.env` 里设置了 `UPDATES_ALLOW_REMOTE_APPLY=true`。
 - 服务器的 `.env` 里设置了 `ADMIN_SECRET`。这是用于高风险操作的第二个密码。
-- 在你的设备上，把同一个密钥保存到 **Settings → Advanced → Server & Updates → Admin Access**(设置 → 高级 → 服务器与更新 → 管理员访问)。
+- 在你的设备上，把同一个密钥保存到 **Settings → Advanced → Server & updates → Admin access**(设置 → 高级 → 服务器与更新 → 管理员访问)。
 
-点击 **Apply Update**。服务器拉取代码、重新安装、重新构建并关闭期间，按钮显示 **Updating…**。接着会看到“Update applied successfully. Please relaunch the app to use the new version.”再次启动 Marinara 就完成了。
+点击 **Apply update**。服务器拉取代码、重新安装、重新构建并关闭期间，按钮显示 **Updating…**。接着会看到“Update applied successfully. Please relaunch the app to use the new version.”再次启动 Marinara 就完成了。
 
-如果没有成功：**Apply Update** 不出现时，Marinara 会说明原因。
+如果没有成功：**Apply update** 不出现时，Marinara 会说明原因。
 
 - 容器安装会显示镜像标签，以及要在主机上运行的 `docker compose pull && docker compose up -d` 命令。
 - 关闭了应用更新的 git 副本会显示一条可以复制的手动命令。
@@ -278,7 +278,7 @@ Marinara 可以向 GitHub 检查有没有新版本。部分安装方式还能直
 
 ## 在浏览器里刷新应用
 
-**Refresh App**(刷新应用) 也在同一个 **Server & Updates** 一节。它不会更新服务器。它会移除 service worker(浏览器用来显示通知的一个小脚本) 以及旧版本 Marinara 为应用保存的内容，然后加载当前版本的页面。聊天和设置都不受影响。
+**Refresh app**(刷新应用) 也在同一个 **Server & updates** 一节。它不会更新服务器。它会移除 service worker(浏览器用来显示通知的一个小脚本) 以及旧版本 Marinara 为应用保存的内容，然后加载当前版本的页面。聊天和设置都不受影响。
 
 服务器已经更新，应用却看起来还是旧的或一片空白时，就用它。运行期间按钮显示 **Refreshing…**。
 
@@ -290,8 +290,8 @@ Marinara 可以向 GitHub 检查有没有新版本。部分安装方式还能直
 
 - **年龄与使用条款。** 还没有询问过的安装，会在更新之后问一次你是否已满 18 岁，并显示使用条款。见[确认年龄并接受条款](home/welcome.md#confirm-your-age-and-accept-the-terms)。在你回答之前，只有应用的页面在等待。服务器照常运行，自动更新和多人模式访客的连接都不受影响。
 - **可选包。** 从内置了第一方智能体、地图、通话或 Conversation(对话模式) 小游戏的版本升级时，第一次启动会下载对应的可选包。你的选择、设置和历史记录都会保留。第一次启动时请保持服务器联网。如果下载源连不上，Marinara 会在下次启动时重试，不会删除任何东西。
-- **指南语言。** 如果使用了下载的文档语言（**Settings → General → Documentation Language**(设置 → 常规 → 文档语言)），更新后第一次启动会刷新它。如果连不上下载源，Marinara 会保留已安装的语言包，缺失的指南显示英文，并在下次启动时再试一次。
-- **Music & Sound Effects 账号。** 从还没有这种账号类型的版本升级时，每个开启了生成的 Audio 账号都会多出一个独立的 Music & Sound Effects 账号。旧版独立的 ElevenLabs Game 设置也可能创建自己的账号，所以可能会出现多个。语音账号和声音分配保持不变，已保存的 Game 账号 ID 也不变。只有迁移后对应的账号可用，且开启了音乐或音效选项时，生成才会生效。否则请选择其他合适的账号。删除迁移生成的账号后，重启不会重新创建它。从档案恢复的端点会保持不可用，直到在本地审查并保存。
+- **指南语言。** 如果使用了下载的文档语言（**Settings → General → Documentation language**(设置 → 常规 → 文档语言)），更新后第一次启动会刷新它。如果连不上下载源，Marinara 会保留已安装的语言包，缺失的指南显示英文，并在下次启动时再试一次。
+- **Music & sound effects 账号。** 从还没有这种账号类型的版本升级时，每个开启了生成的 Audio 账号都会多出一个独立的 Music & sound effects 账号。旧版独立的 ElevenLabs Game 设置也可能创建自己的账号，所以可能会出现多个。语音账号和声音分配保持不变，已保存的 Game 账号 ID 也不变。只有迁移后对应的账号可用，且开启了音乐或音效选项时，生成才会生效。否则请选择其他合适的账号。删除迁移生成的账号后，重启不会重新创建它。从档案恢复的端点会保持不可用，直到在本地审查并保存。
 - **关联聊天。** 在加入 **Out of character**(戏外) / **Part of the story**(剧情的一部分) 选项之前建立的关联仍然有效。如果之前开启了 **Time together**(共处时间) 或 **Allow character DMs**(允许角色私聊)，就算作剧情的一部分；否则算作戏外。见[关联聊天](chats/connected-chats.md)。
 - **界面语言。** 界面语言包需要单独手动下载。首次从内置翻译的版本升级时，界面会恢复为英文。请在 **Settings → General → Language**(设置 → 常规 → 语言) 里重新选择你的语言。后续更新会保留已下载的语言包。使用 **Refresh language pack**(刷新语言包) 获取新翻译。缺失的翻译显示英文。
 
@@ -304,7 +304,7 @@ Marinara 可以向 GitHub 检查有没有新版本。部分安装方式还能直
 - **同一台电脑上的反向代理或隧道。** nginx、Caddy、Cloudflare Tunnel、Tailscale Serve 或 ngrok 转发给 Marinara 的访客算作远程访客。没有登录时，他们看到的是设置页面，备份和其他受保护的操作也需要管理员密钥。见[同一台电脑上的反向代理和隧道](REMOTE_ACCESS.md#reverse-proxies-and-tunnels-on-the-same-computer)。
 - **Tailscale 登录放行。** 直接连到这台电脑 Tailscale 地址的连接仍然跳过登录。来自 `100.64.0.0/10` 的其他连接不再跳过，通过 Tailscale Serve 和 Funnel 的访客需要登录。见 [Tailscale 与 Docker 放行](REMOTE_ACCESS.md#tailscale-and-docker-bypass)。
 - **设置了密码或允许列表的 Docker。** 设置了登录（应用登录或 Basic Auth）后，主机上的浏览器也会被要求登录。设置了 `TRUSTED_AUTH_PROXY` 时也一样，除非连接过来的正是那个代理。如果只设置了 `IP_ALLOWLIST`，主机浏览器会被拒绝，除非你把容器的网关列进去，所以请改用登录。见 [Tailscale 与 Docker 放行](REMOTE_ACCESS.md#tailscale-and-docker-bypass)。
-- **迁移到另一个安装的聊天和档案。** 聊天记录、设置方案或完整档案不会再把它的 **Discord Mirror**(Discord 镜像)、**DeepLX URL**(DeepLX 地址)、**DeepL API Key**(DeepL API 密钥) 或 **Intiface URL**(Intiface 地址) 带到另一个安装里，需要在那边重新填写。你自己的设置方案，以及在同一个安装上恢复的完整档案，会保留这些值。
+- **迁移到另一个安装的聊天和档案。** 聊天记录、设置方案或完整档案不会再把它的 **Discord mirror**(Discord 镜像)、**DeepLX URL**(DeepLX 地址)、**DeepL API key**(DeepL API 密钥) 或 **Intiface URL**(Intiface 地址) 带到另一个安装里，需要在那边重新填写。你自己的设置方案，以及在同一个安装上恢复的完整档案，会保留这些值。
 - **更新后被锁在外面？** 见[更新后被锁在外面](REMOTE_ACCESS.md#locked-out-after-updating)。
 
 <a id="downgrading-to-an-older-version"></a>
@@ -338,7 +338,7 @@ Marinara 可以向 GitHub 检查有没有新版本。部分安装方式还能直
 升级出问题，多半是 Node.js 版本太旧、下载不完整，或者浏览器缓存过期。
 
 - 启动脚本提示 Node.js 版本太旧时，安装 Node.js 24 LTS 后重新启动。
-- 服务器更新后应用看起来不正常时，点击 **Refresh App**。
+- 服务器更新后应用看起来不正常时，点击 **Refresh app**。
 - git 副本没法干净地更新时，用[手动更新](#manual-update-git-copy-no-launcher)的命令。
 
 具体报错信息和解决办法，见 [Marinara Engine 故障排查](TROUBLESHOOTING.md)。

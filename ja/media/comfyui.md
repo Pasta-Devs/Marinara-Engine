@@ -30,10 +30,10 @@ ComfyUI自体にはログイン機能がありません。ComfyUIの手前にあ
 
 1. プロキシがトークンを確認する場合は、**Connections**(接続)を開いてComfyUIのアカウントを編集し、**API key**(APIキー)欄にトークンを入力します。Marinaraはこれを`Authorization: Bearer`ヘッダーとして送ります。`Basic ...`のように、すでに認証スキームが付いている値は、そのまま送られます。
 2. アカウントを保存します。
-3. プロキシが秘密情報を含まない追加のヘッダーを必要とする場合は、画像モデルまたは動画モデルを開き、**Local image defaults**(ローカル画像のデフォルト設定)または**Video defaults**(動画のデフォルト設定)を展開します。**Custom Request Headers**(カスタムリクエストヘッダー)欄にJSONオブジェクトを入力します。
+3. プロキシが秘密情報を含まない追加のヘッダーを必要とする場合は、画像モデルまたは動画モデルを開き、**Local image defaults**(ローカル画像のデフォルト設定)または**Video defaults**(動画のデフォルト設定)を展開します。**Custom request headers**(カスタムリクエストヘッダー)欄にJSONオブジェクトを入力します。
 4. モデルを保存し、**Test image**(画像をテスト)または**Test video**(動画をテスト)を選びます。401または403が返る場合は、プロキシが認証情報を拒否しています。
 
-> **Warning:** **Custom Request Headers**に秘密情報を貼り付けないでください。秘密情報には**API key**を使ってください。アカウントをエクスポートしたファイルにキーは含まれません。
+> **Warning:** **Custom request headers**に秘密情報を貼り付けないでください。秘密情報には**API key**を使ってください。アカウントをエクスポートしたファイルにキーは含まれません。
 
 ## ワークフローを作ってエクスポートする
 
@@ -187,7 +187,7 @@ RunPodのワークフローは、どちらの種類のプレースホルダー�
 | ジョブは完了するのにMarinaraに画像が届かない     | 接続済みの**SaveImage**出力を追加し、ComfyUIでワークフローをもう一度直接テストします。                                                                                                                                       |
 | 参照画像のノードが失敗する                       | 通常のローカルの**LoadImage**ノードには`%reference_image_name...%`のプレースホルダーを使います。base64の生データは、それ専用のノードでのみ使い、Marinaraの機能が実際に参照画像を渡したかどうかも確認します。                |
 | リモートやLANのComfyUIのURLに接続できない      | ComfyUIがネットワークインターフェイスで待ち受けるように設定し、ホストのファイアウォールも確認します。認証のないComfyUIサーバーをインターネットに公開しないでください。 |
-| ComfyUIが401または403を返す                      | ComfyUIの手前にあるプロキシがリクエストを拒否しました。プロキシの認証情報を**API key**(APIキー)に、追加のヘッダーを**Custom Request Headers**(カスタムリクエストヘッダー)に入力してから、もう一度**Test image**(画像をテスト)を実行します。[認証付きプロキシを使う](#use-an-authenticated-proxy)を参照してください。 |
+| ComfyUIが401または403を返す                      | ComfyUIの手前にあるプロキシがリクエストを拒否しました。プロキシの認証情報を**API key**(APIキー)に、追加のヘッダーを**Custom request headers**(カスタムリクエストヘッダー)に入力してから、もう一度**Test image**(画像をテスト)を実行します。[認証付きプロキシを使う](#use-an-authenticated-proxy)を参照してください。 |
 | エラー: `Outbound response exceeded N bytes`     | 応答が設定された上限(デフォルトは30 MiB)を超えました。画像に埋め込まれたワークフローや参照画像のメタデータが原因になることがあります。ComfyUIでメタデータをオフにするか、Marinaraの`.env`で`IMAGE_GEN_MAX_RESPONSE_BYTES`を大きくしてMarinaraを再起動します。 |
 | 時間のかかる画像生成がタイムアウトする           | **Settings → Advanced → Request timeouts**の**ComfyUI workflows**(ComfyUIワークフロー)を大きくし、Marinaraを再起動します。単位は秒で、デフォルトは2400です。                                                                        |
 | 時間のかかる動画生成がタイムアウトする           | **Settings → Advanced → Request timeouts**の**Video generation**を大きくし、Marinaraを再起動します。単位は秒で、デフォルトは1800(30分)です。                                                                                |
@@ -197,7 +197,7 @@ RunPodのワークフローは、どちらの種類のプレースホルダー�
 
 - [画像生成プロバイダーと設定](image-providers.md)では、対応しているすべての画像サービスと共通の画像設定を説明しています。
 - [シーン動画の生成](scene-video.md)では、動画の接続とシーン動画に関わるすべての画面を説明しています。
-- [Game ModeのLTX 2.3絵コンテ](ltx-2-3-storyboards.md)では、LTX DirectorのAPIワークフロー、プレースホルダー、おすすめのGameの設定を説明しています。
+- [Game modeのLTX 2.3絵コンテ](ltx-2-3-storyboards.md)では、LTX DirectorのAPIワークフロー、プレースホルダー、おすすめのGameの設定を説明しています。
 - [画像スタイルプロファイル](style-profiles.md)では、Marinaraで使い回せるプロンプトのスタイルを説明しています。
 - [Illustratorエージェント](illustrator-agent.md)では、シーンの自動イラスト生成を説明しています。
 - [サーバー設定リファレンス](../CONFIGURATION.md)では、ComfyUIのタイムアウトと画像サイズの上限を説明しています。

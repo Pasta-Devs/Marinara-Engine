@@ -1,6 +1,6 @@
 # World Maps: 설정, 제작, 이동
 
-World Maps는 해안, 마을, 구역, 여관처럼 서로의 안에 들어갈 수 있는 장소들로 이야기의 지도를 만들어 줍니다. Roleplay와 Game 채팅에서 작동합니다. Marinara는 파티가 어디에 있는지 항상 알고 있고, AI는 그 정보로 일관성을 유지합니다. 써 보려면 **Agent Organizer**에서 **World Maps**를 설치하고 다시 시작한 다음 [빠르게 시작하기](#quick-start)를 따르세요.
+World Maps는 해안, 마을, 구역, 여관처럼 서로의 안에 들어갈 수 있는 장소들로 이야기의 지도를 만들어 줍니다. Roleplay와 Game 채팅에서 작동합니다. Marinara는 파티가 어디에 있는지 항상 알고 있고, AI는 그 정보로 일관성을 유지합니다. 써 보려면 **Agent organizer**에서 **World Maps**를 설치하고 다시 시작한 다음 [빠르게 시작하기](#quick-start)를 따르세요.
 
 현재 위치를 자유 입력 문구 하나로 두는 대신, 세계는 겹겹이 중첩된 장소의 모음이 됩니다.
 
@@ -51,9 +51,9 @@ World Maps가 제공하는 기능입니다.
 
 ## 빠르게 시작하기
 
-1. **Agents**(에이전트)를 열고 **Agent Organizer**를 클릭한 뒤 **World Maps**를 설치하세요. 패키지에 서버 코드가 들어 있으므로 안내가 나오면 Marinara를 다시 시작하세요.
+1. **Agents**(에이전트)를 열고 **Agent organizer**를 클릭한 뒤 **World Maps**를 설치하세요. 패키지에 서버 코드가 들어 있으므로 안내가 나오면 Marinara를 다시 시작하세요.
 2. Roleplay 또는 Game 채팅을 여세요.
-3. **Agents → World Maps**를 열어 이 채팅에서 활성화하세요. **Chat Settings → Agents**(채팅 설정 → 에이전트)에서 켤 수도 있습니다.
+3. **Agents → World Maps**를 열어 이 채팅에서 활성화하세요. **Chat settings → Agents**(채팅 설정 → 에이전트)에서 켤 수도 있습니다.
 4. **Use template**, **Create with AI**, **Build manually** 중 하나로 지도를 만드세요. 이미 있는 채팅이라면 지도 파일을 가져올 수도 있습니다.
 5. 작업 중인 계층을 검토하고 시작 위치를 고른 다음, **Enabled**(활성화)를 켜고 **Save**(저장)를 클릭하세요.
 6. 채팅하는 중에 **Story map**을 여세요. 장소를 선택하고 **Step by step** 또는 **Travel now**를 고른 다음, 다음 메시지를 보내세요. 메시지에서 파티의 이동을 밝혀서 Maps가 도착을 검증하고 적용하도록 할 수도 있습니다.
@@ -61,7 +61,7 @@ World Maps가 제공하는 기능입니다.
 
 템플릿, AI 초안, 가져온 파일을 적용해도 편집기의 작업 사본만 바뀝니다. 계층을 활성화하고 저장하기 전까지는 답변에 영향을 주지 않습니다.
 
-작동하지 않으면 [Chat Settings에 World Maps가 없습니다](#world-maps-is-missing-from-chat-settings) 항목을 참고하세요.
+작동하지 않으면 [Chat settings에 World Maps가 없습니다](#world-maps-is-missing-from-chat-settings) 항목을 참고하세요.
 
 ## 패키지 설치와 활성화
 
@@ -69,9 +69,9 @@ World Maps 페이지에는 설치된 버전과 준비 상태, 계정 전체 세�
 
 ### Roleplay
 
-1. Roleplay 채팅을 열고 **Chat Settings**를 클릭하세요.
-2. **Enable Agents**(에이전트 활성화)를 켜세요.
-3. **Tracker Agents**(추적 에이전트) 아래에서 **World Maps**를 활성화하세요.
+1. Roleplay 채팅을 열고 **Chat settings**를 클릭하세요.
+2. **Enable agents**(에이전트 활성화)를 켜세요.
+3. **Tracker agents**(추적 에이전트) 아래에서 **World Maps**를 활성화하세요.
 4. **Edit world map** 또는 **World map library**를 여세요.
 
 라이브러리는 어디에서 열든 똑같이 동작합니다. 독립된 템플릿 사본을 만들려면 **Add to chat**을, 계속 유지되는 공유 세계에 붙이려면 **Link to chat**을 쓰세요.
@@ -91,7 +91,7 @@ Game 설정 과정에서 World Maps를 고른 다음, 설정 방식을 하나 �
 
 선택한 자원의 장소가 계층형 시작 세계가 됩니다. 대체용 일반 Game 지도를 대신 사용하지는 않습니다.
 
-이미 만들어 둔 Game에 나중에 World Maps를 추가하려면 **Chat Settings → Agents**에서 하면 됩니다.
+이미 만들어 둔 Game에 나중에 World Maps를 추가하려면 **Chat settings → Agents**에서 하면 됩니다.
 
 ## 지도 템플릿 만들기와 재사용
 
@@ -101,15 +101,15 @@ Game 설정 과정에서 World Maps를 고른 다음, 설정 방식을 하나 �
 
 사용할 때마다 독립된 작업 사본이 만들어집니다. 나중에 템플릿을 고쳐도 이미 복사해 간 채팅은 바뀌지 않고, 채팅에서 고친 내용도 템플릿을 바꾸지 않습니다.
 
-템플릿은 계정 전체에서 쓰는 Global Gallery 아트워크 참조를 유지합니다. 채팅에서 **Save as template**을 쓰면 Maps가 참조된 채팅 아트워크를 Global Gallery로 올리고, 똑같은 공유 이미지가 이미 있으면 그것을 재사용합니다. 공유되는 것은 아트워크뿐입니다. 적용된 지도는 저마다 여전히 독립된 사본입니다.
+템플릿은 계정 전체에서 쓰는 Global gallery 아트워크 참조를 유지합니다. 채팅에서 **Save as template**을 쓰면 Maps가 참조된 채팅 아트워크를 Global gallery로 올리고, 똑같은 공유 이미지가 이미 있으면 그것을 재사용합니다. 공유되는 것은 아트워크뿐입니다. 적용된 지도는 저마다 여전히 독립된 사본입니다.
 
 ## 여러 채팅을 공유 세계 하나에 연결하기
 
-여러 Roleplay 또는 Game 채팅이 같은 계층을 읽어야 한다면 World map library의 **Shared worlds**를 쓰세요. 빈 공유 세계를 만들거나, 공유 세계를 하나 가져오거나, 템플릿을 **Make shared**로 승격하거나, 저장된 채팅 지도를 열어 **Make shared**를 고르면 됩니다. 마지막 방법은 참조된 채팅 아트워크를 Global Gallery로 올리고, 공유 세계를 만든 뒤, 원래 채팅을 거기에 연결합니다.
+여러 Roleplay 또는 Game 채팅이 같은 계층을 읽어야 한다면 World map library의 **Shared worlds**를 쓰세요. 빈 공유 세계를 만들거나, 공유 세계를 하나 가져오거나, 템플릿을 **Make shared**로 승격하거나, 저장된 채팅 지도를 열어 **Make shared**를 고르면 됩니다. 마지막 방법은 참조된 채팅 아트워크를 Global gallery로 올리고, 공유 세계를 만든 뒤, 원래 채팅을 거기에 연결합니다.
 
 라이브러리의 대상 채팅 표시에 이름이 나온 채팅을 붙이려면 **Link to chat**을 고르세요. 현재 위치와 캠페인 기록이 이미 사용한 장소 ID가 모두 공유 세계에 있어야 합니다. 그렇지 않다면 **Independent copy**를 쓰거나, 채팅의 현재 지도를 새 공유 세계로 먼저 옮기세요.
 
-연결된 채팅이 공유하는 것은 지도 정의와 Global Gallery 아트워크뿐입니다. 메시지, 현재 위치, 이동 스냅샷, Game 상태, Game 지도 바인딩, 제공자 연결, 인증 정보는 공유되지 않습니다.
+연결된 채팅이 공유하는 것은 지도 정의와 Global gallery 아트워크뿐입니다. 메시지, 현재 위치, 이동 스냅샷, Game 상태, Game 지도 바인딩, 제공자 연결, 인증 정보는 공유되지 않습니다.
 
 연결된 채팅 안에서 편집하거나 새로 발견한 내용은 그 채팅의 게시 전 초안으로 저장됩니다. **Publish**를 고르기 전까지는 정본 세계도, 다른 채팅도 바뀌지 않습니다. 초안을 **Discard**(변경 취소)하거나, **Detach and keep copy**로 채팅의 현재 버전을 유지한 채 공유를 그만둘 수도 있습니다. 초안이 남아 있는 동안 정본 세계가 바뀌면 Maps가 충돌을 알리고, 어느 한쪽을 조용히 덮어쓰는 대신 분리나 폐기를 요구합니다.
 
@@ -117,7 +117,7 @@ Game 설정 과정에서 World Maps를 고른 다음, 설정 방식을 하나 �
 
 라이브러리에서 공유 세계를 편집하면 정본 정의가 바로 갱신됩니다. 공유 세계 편집기에는 장소를 영구 삭제하는 기능이 없습니다. 안정적인 ID가 남아 있도록 장소를 보관 처리하세요. 연결된 채팅에서도 **Detach and keep copy**를 고르기 전에는 어떤 장소도 영구 삭제할 수 없습니다. 또한 연결된 채팅을 모두 분리하거나 다시 연결하기 전에는 공유 세계 자체를 삭제할 수 없습니다.
 
-공유 세계와 템플릿은 이미지 파일을 채팅마다 복사하지 않고 Global Gallery 아트워크 참조만 유지합니다. 저장된 템플릿, 공유 세계, 독립 채팅 지도, 연결된 채팅의 초안 중 하나라도 참조하고 있으면 Marinara가 해당 Global Gallery 이미지의 삭제를 막습니다. 자산 자체를 지우려면 아트워크 연결부터 해제하세요.
+공유 세계와 템플릿은 이미지 파일을 채팅마다 복사하지 않고 Global gallery 아트워크 참조만 유지합니다. 저장된 템플릿, 공유 세계, 독립 채팅 지도, 연결된 채팅의 초안 중 하나라도 참조하고 있으면 Marinara가 해당 Global gallery 이미지의 삭제를 막습니다. 자산 자체를 지우려면 아트워크 연결부터 해제하세요.
 
 ## 분리하기, 교체하기, 처음부터 다시 만들기
 
@@ -185,7 +185,7 @@ Game 설정 과정에서 World Maps를 고른 다음, 설정 방식을 하나 �
 
 생성 결과는 초안이며, 저장된 지도가 아닙니다. 전체 미리보기를 검색하거나 펼쳐 보고, 장소를 선택해 경로, 설명, 비공개 모델 기억, 로어 출처를 확인하세요. 이어서 진행하기 전에 **Edit prompt**(프롬프트 편집), **Regenerate**(재생성), **Discard draft**(초안 버리기)를 쓸 수 있습니다.
 
-모델이 형식은 잘못됐지만 끝까지 완성된 JSON을 돌려주면, World Maps는 형식만 고치는 복구를 한 번 시도합니다. 복구 요청은 생성된 장소와 값을 모두 그대로 두고 JSON 구문만 고치라고 모델에 지시합니다. 불완전한 응답은 복구로 보내지 않습니다. 대신 Maps가 다시 시도하기 전에 연결의 **Max Output Tokens**(최대 출력 토큰)를 높이거나 더 작은 지도 크기를 고르라고 안내합니다.
+모델이 형식은 잘못됐지만 끝까지 완성된 JSON을 돌려주면, World Maps는 형식만 고치는 복구를 한 번 시도합니다. 복구 요청은 생성된 장소와 값을 모두 그대로 두고 JSON 구문만 고치라고 모델에 지시합니다. 불완전한 응답은 복구로 보내지 않습니다. 대신 Maps가 다시 시도하기 전에 연결의 **Max output tokens**(최대 출력 토큰)를 높이거나 더 작은 지도 크기를 고르라고 안내합니다.
 
 새 지도라면 **Continue to editor**를, 확장이라면 **Add to working map**을 클릭하세요. 캠페인 기록이 장소 ID를 참조하기 시작한 뒤에는, Maps가 그 참조를 지키려고 통째로 갈아엎는 대신 확장만 허용합니다.
 
@@ -294,7 +294,7 @@ Maps가 파티를 옮기는 방법은 두 가지입니다. 지도에서 직접 �
 
 ### Game에서의 이동
 
-Game Mode(게임 모드)에는 **Hierarchical world map**(계층형 세계 지도)이 더해집니다. **You are here**가 현재 이야기 위치를 표시합니다. 둘러보기, 중앙 맞추기, 살펴보기는 파티를 움직이지 않습니다. 장소를 선택하고 **Step by step** 또는 **Travel now**를 고른 다음, **Talk to Party**(파티에게 말하기)와 **Talk to GM**(GM에게 말하기)을 끈 채로 Game의 다음 턴을 보내세요.
+Game mode(게임 모드)에는 **Hierarchical world map**(계층형 세계 지도)이 더해집니다. **You are here**가 현재 이야기 위치를 표시합니다. 둘러보기, 중앙 맞추기, 살펴보기는 파티를 움직이지 않습니다. 장소를 선택하고 **Step by step** 또는 **Travel now**를 고른 다음, **Talk to party**(파티에게 말하기)와 **Talk to GM**(GM에게 말하기)을 끈 채로 Game의 다음 턴을 보내세요.
 
 가장 최근 사용자 메시지가 파티의 도착을 분명히 정하면, 생성된 Game 응답이 계층 위치를 갱신하는 숨은 명령을 낼 수 있습니다. 그러면 GM, 파티, 장면 아트, 조건을 만족하는 스토리보드 참조가 현재 장소 정보를 사용합니다.
 
@@ -317,7 +317,7 @@ World Maps가 Game 시작을 맡으면, 선택한 템플릿이나 검토를 마�
 
 | 아트워크 | 용도 | 이미지 생성에 전달되나요? |
 | --- | --- | --- |
-| **Location reference image** | 정확한 현재 장소의 시각적 개성을 붙잡아 둡니다. 채팅 아트나 공유 Global Gallery 아트를 고르거나 AI로 만들 수 있습니다. | 전달됩니다. **Use for Roleplay illustrations and Game storyboards**가 켜져 있고 요청이 조건을 만족할 때입니다. |
+| **Location reference image** | 정확한 현재 장소의 시각적 개성을 붙잡아 둡니다. 채팅 아트나 공유 Global gallery 아트를 고르거나 AI로 만들 수 있습니다. | 전달됩니다. **Use for Roleplay illustrations and Game storyboards**가 켜져 있고 요청이 조건을 만족할 때입니다. |
 | **Child map background** | Map 표시 방식을 쓰는 상위 장소에서 옮길 수 있는 하위 장소 뒤에 깔립니다. 지도 레이어마다 배경을 따로 둘 수 있습니다. | 전달되지 않습니다. 화면 표시 전용입니다. |
 
 캐릭터나 페르소나 참조는 장면 속 인물을 일관되게 유지합니다. 장소 참조는 장소를 일관되게 유지합니다. 제공자가 지원한다면 둘을 함께 쓸 때 캐릭터와 배경이 여러 이미지에 걸쳐 일관되게 유지됩니다.
@@ -333,7 +333,7 @@ World Maps가 Game 시작을 맡으면, 선택한 템플릿이나 검토를 마�
 
 편집기에서 장소를 선택하고 **Location reference image**를 여세요.
 
-- **Choose artwork**는 현재 채팅이나 공유 Global Gallery에서 검토를 마친 이미지를 지정합니다. 선택 창에 출처가 표시됩니다.
+- **Choose artwork**는 현재 채팅이나 공유 Global gallery에서 검토를 마친 이미지를 지정합니다. 선택 창에 출처가 표시됩니다.
 - **Create with AI**는 편집할 수 있는 장소 소개 이미지 프롬프트를 열고, 사용할지 정하기 전에 결과를 Gallery에 저장합니다.
 - **Use for Roleplay illustrations and Game storyboards**는 선택한 이미지를 조건을 만족하는 생성에 참여시킬지 정합니다.
 
@@ -360,7 +360,7 @@ Gallery 이미지 하나가 두 역할을 모두 맡고 있을 때 **Remove refe
 
 ## 자동 아트워크 프롬프트 바꾸기
 
-**Settings → Images & Video → Prompt Overrides**(설정 → 이미지 및 동영상 → 프롬프트 재정의)를 열고 **Maps location artwork**를 선택하세요. 이것은 Maps가 자동 장소 아트워크를 미리 보고 생성할 때 쓰는 전역 틀입니다. 변수는 `${variableName}` 형태이며 편집기에서 삽입할 수 있습니다.
+**Settings → Images & video → Prompt overrides**(설정 → 이미지 및 동영상 → 프롬프트 재정의)를 열고 **Maps location artwork**를 선택하세요. 이것은 Maps가 자동 장소 아트워크를 미리 보고 생성할 때 쓰는 전역 틀입니다. 변수는 `${variableName}` 형태이며 편집기에서 삽입할 수 있습니다.
 
 | 변수 | 의미 |
 | --- | --- |
@@ -373,7 +373,7 @@ Gallery 이미지 하나가 두 역할을 모두 맡고 있을 때 **Remove refe
 | `${locationPath}` | 최상위부터 현재 장소까지의 전체 브레드크럼 |
 | `${genre}` / `${genreLine}` | Game 장르의 원문 또는 문장 부호가 붙은 형태. Game 밖에서는 빈 값 |
 | `${campaignArtStyle}` / `${campaignArtStyleLine}` | **Use campaign art style**(캠페인 아트 스타일 사용)이 켜져 있을 때만 캠페인 스타일 |
-| `${imageInstructions}` / `${imageInstructionsLine}` | Chat Settings에 저장한 이미지 지시의 원문 또는 정리된 형태 |
+| `${imageInstructions}` / `${imageInstructionsLine}` | Chat settings에 저장한 이미지 지시의 원문 또는 정리된 형태 |
 
 기본 틀은 정확한 장소 프롬프트에 장르, 캠페인 스타일, 저장된 이미지 지시를 선택적으로 더합니다. 상위 장소의 설명과 전체 경로는 의도적으로 기본값에서 빼 두었습니다. 그래야 탑 같은 상위 지형지물이 모든 하위 장소나 층 이미지에 억지로 끼어들지 않습니다.
 
@@ -408,7 +408,7 @@ World Maps는 로어를 두 가지 방식으로 씁니다.
 - **Generation prompt**는 AI 지도 초안과 확장에 쓰는, 이름이 붙은 Roleplay/Game 라이브러리입니다. 채팅마다 원하는 항목을 따로 고를 수 있습니다. 결과 미리보기는 모델에 요청을 보내지 않고 실제 설정, 캐릭터, 로어, 지도 컨텍스트를 사용합니다.
 - **Turn prompt insert**는 평범한 턴에서 현재 위치를 알려 주는 전역 Roleplay/Game 시스템 문구를 관리합니다. Marinara는 자체 `<spatial_context>` 래퍼와 필수 변수를 그 주위에 그대로 유지합니다.
 
-같은 페이지의 **Connection Override**(연결 재정의)는 AI 지도 초안과 확장에 영향을 줍니다. 현재 채팅의 연결을 쓰려면 비워 두세요. 이 설정들은 전역 Generation 설정 아래의 별도 항목인 **Maps location artwork** 재정의를 대신하지 않습니다.
+같은 페이지의 **Connection override**(연결 재정의)는 AI 지도 초안과 확장에 영향을 줍니다. 현재 채팅의 연결을 쓰려면 비워 두세요. 이 설정들은 전역 Generation 설정 아래의 별도 항목인 **Maps location artwork** 재정의를 대신하지 않습니다.
 
 이 컨트롤들은 고급 사용자를 위한 것입니다. 필수 변수를 지우지 말고, 저장하기 전에 결과 미리보기로 확인하세요.
 
@@ -441,7 +441,7 @@ World Maps는 로어를 두 가지 방식으로 씁니다.
 
 가져오기가 끝나면 Maps가 실제로 재사용한 로어북과 새로 만든 로어북을 나열합니다. 새로 만든 사본은 나중에 지도를 지워도 Lorebooks 라이브러리에 남습니다. 메인 Lorebooks 화면은 바로 새로 고쳐집니다.
 
-묶여 있던 아트워크도 복원되고 이미지 링크가 다시 매핑됩니다. 채팅 소유 아트워크는 대상 채팅의 Gallery로 돌아갑니다. 공유 아트워크는 같은 이미지가 Global Gallery에 이미 있으면 그것을 재사용하고, 템플릿이나 공유 참조에 필요할 때는 Global Gallery에 한 번만 추가합니다.
+묶여 있던 아트워크도 복원되고 이미지 링크가 다시 매핑됩니다. 채팅 소유 아트워크는 대상 채팅의 Gallery로 돌아갑니다. 공유 아트워크는 같은 이미지가 Global gallery에 이미 있으면 그것을 재사용하고, 템플릿이나 공유 참조에 필요할 때는 Global gallery에 한 번만 추가합니다.
 
 가져온 지도를 검토하고 **Save**를 클릭해야 기준이 되는 지도가 됩니다. 가져오기만으로는 바로 저장되지 않습니다. **Map only** 내보내기는 읽을 수 있는 로어 출처와 기존의 정확한 ID 연결을 유지할 수 있지만, 파일에 내용이 없기 때문에 삭제된 로어북이나 항목을 다시 만들 수는 없습니다.
 
@@ -463,9 +463,9 @@ World Maps는 로어를 두 가지 방식으로 씁니다.
 
 <a id="world-maps-is-missing-from-chat-settings"></a>
 
-### Chat Settings에 World Maps가 없습니다
+### Chat settings에 World Maps가 없습니다
 
-패키지를 설치하고 Marinara를 다시 시작하세요. 채팅은 Roleplay나 Game이어야 합니다. **Enable Agents**를 켠 다음 **Tracker Agents** 아래에서 **World Maps**를 활성화하세요.
+패키지를 설치하고 Marinara를 다시 시작하세요. 채팅은 Roleplay나 Game이어야 합니다. **Enable agents**를 켠 다음 **Tracker agents** 아래에서 **World Maps**를 활성화하세요.
 
 ### 세계 라이브러리에 Add to chat이나 Link to chat이 없습니다
 
@@ -485,9 +485,9 @@ World Maps는 로어를 두 가지 방식으로 씁니다.
 
 ### AI 지도 생성을 쓸 수 없거나 실패합니다
 
-- 채팅이나 World Maps 페이지의 **Connection Override**에 동작하는 언어 모델 연결이 있는지 확인하세요.
+- 채팅이나 World Maps 페이지의 **Connection override**에 동작하는 언어 모델 연결이 있는지 확인하세요.
 - AI 제작 기능을 다시 열기 전에 편집기의 변경 사항을 저장하거나 폐기하세요. 확장할 때는 활성 상태의 대상을 고르세요. 로어를 근거로 생성하려면 활성화되어 있고 채팅에서 제외되지 않은 로어북을 최소 하나 선택하세요.
-- 완전한 JSON이 나오기 전에 응답이 끝났다고 Maps가 알리면, 연결의 **Max Output Tokens**를 높이거나 더 작은 지도 크기를 고르세요. Maps는 불완전한 응답을 복구하지 않습니다.
+- 완전한 JSON이 나오기 전에 응답이 끝났다고 Maps가 알리면, 연결의 **Max output tokens**를 높이거나 더 작은 지도 크기를 고르세요. Maps는 불완전한 응답을 복구하지 않습니다.
 - Maps가 잘못된 형식의 JSON을 보고했다면 구문만 고치는 복구를 이미 한 번 시도한 것입니다. 다시 시도하세요. 모델이 계속 실패하면 다른 연결이나 모델을 쓰세요.
 
 ### 메시지를 보냈는데 현재 위치가 따라오지 않습니다
@@ -504,7 +504,7 @@ World Maps는 로어를 두 가지 방식으로 씁니다.
 
 ### 한 단계씩 가는 이동이 진행되지 않습니다
 
-메시지를 하나 보낼 때마다 파티가 경유지 하나만큼 이동하고, 그다음 **Story location** 막대에 **Next stop**이 표시됩니다. 재생성, 이어 쓰기, 지침 기반 생성은 새 메시지를 보내지 않으므로 파티를 움직이지 않습니다. Game에서 **Talk to Party**나 **Talk to GM**을 켠 채로 보낸 메시지는 예약된 이동을 쓰지 않습니다. 끄고 다시 보내세요. 보낸 메시지가 이동을 진행시키지 못하면 이동을 취소하고 현재 위치에서 목적지를 다시 고르세요. 저장된 위치가 틀렸다면 **Set current story location**과 **Save**를 쓰세요. 그러면 예약된 이동이 지워집니다.
+메시지를 하나 보낼 때마다 파티가 경유지 하나만큼 이동하고, 그다음 **Story location** 막대에 **Next stop**이 표시됩니다. 재생성, 이어 쓰기, 지침 기반 생성은 새 메시지를 보내지 않으므로 파티를 움직이지 않습니다. Game에서 **Talk to party**나 **Talk to GM**을 켠 채로 보낸 메시지는 예약된 이동을 쓰지 않습니다. 끄고 다시 보내세요. 보낸 메시지가 이동을 진행시키지 못하면 이동을 취소하고 현재 위치에서 목적지를 다시 고르세요. 저장된 위치가 틀렸다면 **Set current story location**과 **Save**를 쓰세요. 그러면 예약된 이동이 지워집니다.
 
 ### 이 채팅에 전혀 다른 지도를 쓰고 싶습니다
 
@@ -516,8 +516,8 @@ World Maps는 로어를 두 가지 방식으로 씁니다.
 
 ### 자동 아트워크 프롬프트에 원하지 않는 내용이 들어갑니다
 
-- Game 장르가 항상 나오는 경우: **Settings → Images & Video → Prompt Overrides → Maps location artwork**를 열고 `${genreLine}`을 지운 다음 저장하세요.
-- 꺼 두었는데도 캠페인 스타일이 나오는 경우: **Chat Settings → Illustrator → Use campaign art style**을 확인하세요. 꺼져 있으면 `${campaignArtStyle}`과 `${campaignArtStyleLine}`은 빈 값이 됩니다.
+- Game 장르가 항상 나오는 경우: **Settings → Images & video → Prompt overrides → Maps location artwork**를 열고 `${genreLine}`을 지운 다음 저장하세요.
+- 꺼 두었는데도 캠페인 스타일이 나오는 경우: **Chat settings → Illustrator → Use campaign art style**을 확인하세요. 꺼져 있으면 `${campaignArtStyle}`과 `${campaignArtStyleLine}`은 빈 값이 됩니다.
 - 상위 지형지물이 모든 하위 장소 이미지에 나오는 경우: 꼭 필요한 경우가 아니면 틀에서 `${parentLocationDescription}`과 `${locationPath}`를 쓰지 마세요.
 - 부정 프롬프트에 예상하지 못한 문구가 있는 경우: 확정하기 전에 부정 프롬프트란을 편집한 다음 전역 부정 이미지 설정을 확인하세요. Maps 틀은 긍정 프롬프트만 만듭니다.
 
@@ -538,6 +538,6 @@ Gallery 이미지가 아직 남아 있는지, 그리고 정확한 현재 장소�
 - [에이전트: 채팅을 도와주는 AI](agents-overview.md)
 - [다운로드 가능한 에이전트 레퍼런스](built-in-agents.md)
 - [로어북](../lorebooks/overview.md)
-- [Roleplay Mode: 시작하기](../roleplay/getting-started.md)
-- [Game Mode: 시작하기](../game/getting-started.md)
-- [Game Mode: 지도, 시간, 날씨](../game/map-time-weather.md)
+- [Roleplay mode: 시작하기](../roleplay/getting-started.md)
+- [Game mode: 시작하기](../game/getting-started.md)
+- [Game mode: 지도, 시간, 날씨](../game/map-time-weather.md)

@@ -1,4 +1,4 @@
-# Game Mode: 스토리 설정
+# Game mode: 스토리 설정
 
 콘텐츠 등급, 스토리 스타일, 폭력 묘사, 콘텐츠 제한 사항이라는 네 가지 설정이 게임 이야기에 무엇이 들어갈 수 있는지와 그 강도를 정합니다. 게임을 만들 때 설정하고, 플레이 중에는 콘텐츠 등급을 제외한 나머지를 바꿀 수 있습니다.
 
@@ -6,11 +6,11 @@
 
 ## 스토리 스타일, 폭력 묘사, 콘텐츠 제한 사항
 
-설정 마법사의 **World** 단계에서 **Content Rating (sexual content)**(콘텐츠 등급, 성적 콘텐츠) 아래에 모여 있습니다. 게임을 시작한 뒤에도 콘텐츠 등급을 제외한 나머지는 바꿀 수 있습니다. [게임 도중 변경하기](#change-them-during-a-game)를 참고하세요.
+설정 마법사의 **World** 단계에서 **Content rating (sexual content)**(콘텐츠 등급, 성적 콘텐츠) 아래에 모여 있습니다. 게임을 시작한 뒤에도 콘텐츠 등급을 제외한 나머지는 바꿀 수 있습니다. [게임 도중 변경하기](#change-them-during-a-game)를 참고하세요.
 
 | 설정 | 기본값 | 정하는 내용 |
 | --- | --- | --- |
-| **Content Rating (sexual content)** | SFW | **SFW**: 연애와 애정 표현은 가능하며, 성관계 장면은 직접 묘사하지 않고 넘어갑니다. **NSFW**: 성관계 장면을 노골적으로 묘사할 수 있습니다. 이 설정은 성적 콘텐츠에만 영향을 줍니다. |
+| **Content rating (sexual content)** | SFW | **SFW**: 연애와 애정 표현은 가능하며, 성관계 장면은 직접 묘사하지 않고 넘어갑니다. **NSFW**: 성관계 장면을 노골적으로 묘사할 수 있습니다. 이 설정은 성적 콘텐츠에만 영향을 줍니다. |
 | **Story style**(스토리 스타일) | 표준 | **Standard**(표준): 실수와 불운에 실질적인 결과가 따릅니다. **Gentle**(온화함): 실제로 어려움을 겪지만, 좌절이 처벌이나 트라우마로 번지지 않습니다. |
 | **Violence**(폭력 묘사) | 심각함(SFW) 또는 적나라함(NSFW) | **Mild**(가벼움), **Serious**(심각함), **Graphic**(적나라함): 폭력을 어떻게 보여 줄지 정합니다. SFW는 **Serious**, NSFW는 **Graphic**으로 시작하며, 이는 각 등급이 원래 의미하던 수준입니다. |
 | **Content boundaries**(콘텐츠 제한 사항) | 없음 | `harm to animals`처럼 이야기에 절대 나오지 않았으면 하는 주제를 한 줄에 하나씩 적습니다. |
@@ -25,7 +25,7 @@ GM(Game Master, 게임을 진행하는 AI)이 실수할 때마다 벌을 주지 
 - GM은 캐릭터 자신의 능력이나 선택이 중요할 때만 능력 판정을 요구합니다. 장애, 질환, 신체, 배경처럼 캐릭터가 통제할 수 없는 일에는 주사위를 굴리지 않습니다. [Gentle 게임의 능력 판정](dice-and-skill-checks.md#skill-checks-in-a-gentle-game)을 참고하세요.
 - 세계는 따뜻한 방향으로 설계됩니다. 이야기의 흐름은 상처뿐 아니라 희망과 관계에서도 자라나며, 반전은 기대를 배신하기보다 놀라움을 줍니다.
 
-**Gentle**은 내장 GM 지시문만 바꿉니다. 직접 **GM Prompt**(GM 프롬프트)를 작성했다면 GM은 그 텍스트를 유지합니다. 전투, 피해, 난이도 설정은 두 스타일에서 똑같이 작동합니다.
+**Gentle**은 내장 GM 지시문만 바꿉니다. 직접 **GM prompt**(GM 프롬프트)를 작성했다면 GM은 그 텍스트를 유지합니다. 전투, 피해, 난이도 설정은 두 스타일에서 똑같이 작동합니다.
 
 <a id="content-boundaries"></a>
 
@@ -45,12 +45,12 @@ GM(Game Master, 게임을 진행하는 AI)이 실수할 때마다 벌을 주지 
 
 ## 게임 도중 변경하기
 
-**Chat Settings → Prompt Preset**(채팅 설정 → 프롬프트 프리셋)을 여세요. 게임에서는 이 섹션에 **Story style**, **Violence**, **Content boundaries**, **Rating guidelines**(등급 지침)도 있습니다. 변경 사항은 다음 턴부터 적용됩니다. 콘텐츠 등급 자체는 게임을 만들면 고정됩니다.
+**Chat settings → Prompt preset**(채팅 설정 → 프롬프트 프리셋)을 여세요. 게임에서는 이 섹션에 **Story style**, **Violence**, **Content boundaries**, **Rating guidelines**(등급 지침)도 있습니다. 변경 사항은 다음 턴부터 적용됩니다. 콘텐츠 등급 자체는 게임을 만들면 고정됩니다.
 
 프롬프트 프리셋에도 스토리 스타일, 폭력 묘사 수준, 제한 사항을 담아 게임마다 재사용할 수 있습니다. [게임 스토리 설정](../prompts/presets.md#game-story-settings)을 참고하세요.
 
 ## 관련 가이드
 
-- [Game Mode: 시작하기](getting-started.md)
-- [Game Mode: 주사위와 능력 판정](dice-and-skill-checks.md)
-- [Preset Editor와 프롬프트 관리](../prompts/presets.md)
+- [Game mode: 시작하기](getting-started.md)
+- [Game mode: 주사위와 능력 판정](dice-and-skill-checks.md)
+- [Preset editor와 프롬프트 관리](../prompts/presets.md)

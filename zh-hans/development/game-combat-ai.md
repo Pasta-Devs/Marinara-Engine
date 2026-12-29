@@ -1,6 +1,6 @@
-# Game Mode(游戏模式) 战斗 AI
+# Game mode(游戏模式) 战斗 AI
 
-Engine 如何决定对手与 AI 控制的同伴在 Classic、Tactical 和规则集战斗中的行为，以及游戏主持人（GM）如何操控首领。代码位于 `packages/shared/src/features/combat-ai.ts`、`combat-minds.ts`、`marinara-ai.ts`（MRPG 职业战斗）、`tactical-combat/ai.ts` 和 `tactical-combat/profile-ai.ts`，服务器端代码位于 `packages/server/src/services/game/combat-director.service.ts`、`marinara-director.service.ts`、`combat-ai.service.ts`、`combat-boss.service.ts` 和 `ruleset-combat-director.service.ts`。战斗在整个 Game Mode 中的位置，见 [Game Mode 架构](game-mode-architecture.md)。
+Engine 如何决定对手与 AI 控制的同伴在 Classic、Tactical 和规则集战斗中的行为，以及游戏主持人（GM）如何操控首领。代码位于 `packages/shared/src/features/combat-ai.ts`、`combat-minds.ts`、`marinara-ai.ts`（MRPG 职业战斗）、`tactical-combat/ai.ts` 和 `tactical-combat/profile-ai.ts`，服务器端代码位于 `packages/server/src/services/game/combat-director.service.ts`、`marinara-director.service.ts`、`combat-ai.service.ts`、`combat-boss.service.ts` 和 `ruleset-combat-director.service.ts`。战斗在整个 Game mode 中的位置，见 [Game mode 架构](game-mode-architecture.md)。
 
 实现部分（[当前普通 AI 实现边界](#current-ordinary-ai-implementation-boundary)及与具名常量对应的部分）中的数值是 Engine 当前采用的调参值。标为示例、提案、暂定值或设计目标的数值则不是；这些数值都不代表经过试玩验证的平衡结论。Marinara 自有 Classic 和 Tactical 战斗中的召唤仍是提案（[召唤设计扩展](#summoning-design-extension)）；规则集战斗通过各自的 `summons` 规则召唤。
 
@@ -342,7 +342,7 @@ v1 分配遵循[分配行为档案：职责、经验、个性，再加入有种�
 - **Patient：**在不利交锋前偏好有限防御等待；Classic 等待即将就绪的冷却，而不是虚构移动。有有效动作时不能无限等待。
 - **Methodical：**优先真实支持的减防铺垫，保留目标，在状态已可利用时攻击；不虚构连招树或搜索未来骰子。
 - **Coordinated：**考虑盟友记录的目标和有效减益支援，每次接受动作后重算；没有全知团队规划器，也不预留尚未提交的玩家动作。
-- **同伴：**战斗内提供本地化的逐成员 Player/AI 选择，当前队长仍手动控制。Tactical 同伴在剩余手动命令之后或选择 End Turn 时行动，行动前仍可手动接管。控制器变化、档案和记忆随战斗单位/Tactical 快照保存。
+- **同伴：**战斗内提供本地化的逐成员 Player/AI 选择，当前队长仍手动控制。Tactical 同伴在剩余手动命令之后或选择 End turn 时行动，行动前仍可手动接管。控制器变化、档案和记忆随战斗单位/Tactical 快照保存。
 - **Classic 持久化（没有调度器的游戏）：**在表现动画前，把已接受轮次结果和下一轮编号交给现有快照回调；逐次使用的冷却能跨此保存/恢复保留。Classic 仍使用原有随机战斗掷骰，不是精确骰子重放或服务器幂等账本。
 
 首个里程碑未包含首领服务商调用及反应；[GM 首领、传奇动作与反应](#gm-bosses-legendary-actions-and-reactions)记录后续实现。剩余限制包括更丰富目标及常驻 NPC 档案注册表。原提案未实现部分仍属待验收工作，不能暗示已发布。桌面合成基准不等于真实移动设备性能校准。
@@ -443,7 +443,7 @@ Tactical 中，查看/选择单位与**确认开始其行动**必须分开。首
 - 编写明确的首领身份和小型合法传奇菜单；不要从最高的 HP 推断 GM 权限。
 - 起始可见预算 3 点，动作花费 1–3 点，在首领普通行动开始时恢复。遭遇开始时固定初始预算及突袭/失能政策。这是 Marinara 调参提案，不要求照抄已出版怪物。
 - 每次合格的其他单位行动，每首领至多一次预判和一次回合后传奇选择，共用有限池。这样满足预判需求而不增加点数。跳过也关闭窗口；开始下一行动前先结算前一回合后窗口。
-- Tactical 的回合后窗口跟在移动加动作或 Wait 后，不跟随移动点击、逐次打击、反击、动画帧或整段玩家阶段。Classic 跟在已结算先攻位后。End Turn 对每个合格的跳过行动最多关闭一次；召唤物按已固定资格规则处理。
+- Tactical 的回合后窗口跟在移动加动作或 Wait 后，不跟随移动点击、逐次打击、反击、动画帧或整段玩家阶段。Classic 跟在已结算先攻位后。End turn 对每个合格的跳过行动最多关闭一次；召唤物按已固定资格规则处理。
 - 提供 `pass` 及预算内合法候选。传奇动作不打开另一传奇窗口，不授予速度翻倍。传奇施法仅在所选规则适配器支持时触发 Counterspell，两类预算仍独立。
 - 请求决定前及接受决定前，都重验首领存活/可行动、目标合法性和战斗结局。已败首领不能消耗迟到回复；Mindless 目标/追击约束也覆盖传奇选项。
 - 普通动作、反应、传奇动作、巢穴/阶段事件各有预算和触发，不能凭描述制造伤害或免费行动。
@@ -486,7 +486,7 @@ UI 显示剩余传奇点、反应可用性和候选技能成本，区分预判�
 
 ## 遭遇环境智能体交接
 
-游戏创建中的 **Terrain guidance**(地形指导) 文本框及摘要行已移除。旧设置文件可为兼容保留字段，但遭遇生成不再每战注入。Battlefield Size 仍是可复用设置；新战斗各获内部种子，保存地图和重开保留已接受种子。Tactical 标签只说明移动、地形和预测，不提另一款游戏。
+游戏创建中的 **Terrain guidance**(地形指导) 文本框及摘要行已移除。旧设置文件可为兼容保留字段，但遭遇生成不再每战注入。Battlefield size 仍是可复用设置；新战斗各获内部种子，保存地图和重开保留已接受种子。Tactical 标签只说明移动、地形和预测，不提另一款游戏。
 
 未来的 **Battlefield Scout** 智能体应该在准备遭遇时运行，使用玩家的当前位置、最新场景/环境、明确定义的地图详细信息、天气和相关的近期事件。它会在遭遇生成之前向 GM 发送一份简明的环境简介，而不是在世界创建时，也不是每个普通回合发送一次。
 

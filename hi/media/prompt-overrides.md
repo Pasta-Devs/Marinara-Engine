@@ -1,21 +1,21 @@
 # इमेज और वीडियो के लिए प्रॉम्प्ट ओवरराइड
 
-जब Marinara तस्वीर या वीडियो क्लिप बनाता है, तो वह टेम्पलेट से इमेज या वीडियो मॉडल के लिए प्रॉम्प्ट लिखता है। Prompt Overrides से आप ये टेम्पलेट एडिट कर सकते हैं, ताकि मॉडल को पोर्ट्रेट, सेल्फ़ी, स्प्राइट, सीन आर्ट, Storyboard या वीडियो क्लिप का ब्योरा देने का तरीका बदल सके।
+जब Marinara तस्वीर या वीडियो क्लिप बनाता है, तो वह टेम्पलेट से इमेज या वीडियो मॉडल के लिए प्रॉम्प्ट लिखता है। Prompt overrides से आप ये टेम्पलेट एडिट कर सकते हैं, ताकि मॉडल को पोर्ट्रेट, सेल्फ़ी, स्प्राइट, सीन आर्ट, Storyboard या वीडियो क्लिप का ब्योरा देने का तरीका बदल सके।
 
-इन टेम्पलेट का असर सिर्फ़ इमेज और वीडियो पर होता है, दो **Noodle Timeline** टेम्पलेट को छोड़कर: वे Noodle की पोस्ट लिखने का तरीका बदलते हैं। चैट मॉडल को भेजा जाने वाला टेक्स्ट बदलने के लिए प्रीसेट एडिट करें: देखें [Preset Editor और Prompt Manager](../prompts/presets.md)।
+इन टेम्पलेट का असर सिर्फ़ इमेज और वीडियो पर होता है, दो **Noodle timeline** टेम्पलेट को छोड़कर: वे Noodle की पोस्ट लिखने का तरीका बदलते हैं। चैट मॉडल को भेजा जाने वाला टेक्स्ट बदलने के लिए प्रीसेट एडिट करें: देखें [Preset editor और Prompt Manager](../prompts/presets.md)।
 
-स्प्राइट यानी कैरेक्टर के आर्टवर्क का एक टुकड़ा, जैसे कोई एक्सप्रेशन या पोज़। स्टोरीबोर्ड यानी चित्रों वाले फ़्रेम का सेट, जो Game Mode के किसी टर्न या पूरे हो चुके Roleplay एपिसोड से बनता है।
+स्प्राइट यानी कैरेक्टर के आर्टवर्क का एक टुकड़ा, जैसे कोई एक्सप्रेशन या पोज़। स्टोरीबोर्ड यानी चित्रों वाले फ़्रेम का सेट, जो Game mode के किसी टर्न या पूरे हो चुके Roleplay एपिसोड से बनता है।
 
-शुरू करने से पहले: Prompt Overrides सिर्फ़ उन सुविधाओं के लिए मायने रखते हैं जो इमेज या वीडियो जेनरेट करती हैं, और उन सुविधाओं के लिए पहले इमेज या वीडियो जेनरेशन का अकाउंट चाहिए। उसके बिना टेम्पलेट कभी इस्तेमाल नहीं होता। देखें [इमेज जेनरेशन प्रोवाइडर और सेटअप](image-providers.md) और [सीन वीडियो जेनरेशन](scene-video.md)।
+शुरू करने से पहले: Prompt overrides सिर्फ़ उन सुविधाओं के लिए मायने रखते हैं जो इमेज या वीडियो जेनरेट करती हैं, और उन सुविधाओं के लिए पहले इमेज या वीडियो जेनरेशन का अकाउंट चाहिए। उसके बिना टेम्पलेट कभी इस्तेमाल नहीं होता। देखें [इमेज जेनरेशन प्रोवाइडर और सेटअप](image-providers.md) और [सीन वीडियो जेनरेशन](scene-video.md)।
 
 ## एडिटर ढूँढना
 
-**Settings → Images & Video → Prompt Overrides** (सेटिंग्स → इमेज और वीडियो → प्रॉम्प्ट ओवरराइड) खोलें। किसी एडिटर को खोलने के लिए उसके शीर्षक पर क्लिक करें।
+**Settings → Images & video → Prompt overrides** (सेटिंग्स → इमेज और वीडियो → प्रॉम्प्ट ओवरराइड) खोलें। किसी एडिटर को खोलने के लिए उसके शीर्षक पर क्लिक करें।
 
 | एडिटर | इसमें आने वाले टेम्पलेट |
 | --- | --- |
 | **Video prompt templates** | Game और Gallery के सीन वीडियो, Conversation के वीडियो संदेश, Conversation Call के कैरेक्टर क्लिप, एनिमेटेड एक्सप्रेशन पोर्ट्रेट |
-| **Image prompt templates** | Conversation की सेल्फ़ी, Game के NPC पोर्ट्रेट, सीन आर्ट, स्टोरीबोर्ड प्रॉम्प्ट, **Noodle Post Image** टेम्पलेट, एडिटरों के **Generate with AI** वाली तस्वीरें और बाकी इमेज बिल्डर |
+| **Image prompt templates** | Conversation की सेल्फ़ी, Game के NPC पोर्ट्रेट, सीन आर्ट, स्टोरीबोर्ड प्रॉम्प्ट, **Noodle post image** टेम्पलेट, एडिटरों के **Generate with AI** वाली तस्वीरें और बाकी इमेज बिल्डर |
 
 ## टेम्पलेट में बदलाव करना
 
@@ -42,7 +42,7 @@
 
 ## बिल्ट-इन टेम्पलेट पर लौटना
 
-**Reset to Default** पर क्लिक करें। कोई ओवरराइड सेव हो, तो Marinara पुष्टि माँगता है। पिल फिर से **Default** दिखाने लगती है।
+**Reset to default** पर क्लिक करें। कोई ओवरराइड सेव हो, तो Marinara पुष्टि माँगता है। पिल फिर से **Default** दिखाने लगती है।
 
 ## एडिटर के Generate with AI बटनों के टेम्पलेट
 
@@ -50,18 +50,18 @@
 
 | बटन | टेम्पलेट |
 | --- | --- |
-| अवतार → **Generate with AI** | **Character Avatar Portrait** |
-| **Wardrobe** → किसी आइटम की **Images** (इमेज) → **Generate with AI** | **Wardrobe Outfit Picture** |
-| **Character Sheet** (कैरेक्टर शीट) → **Generate with AI**, या **Gallery** (गैलरी) → **Generate with AI** → **Character sheet** | **Character Reference Sheet** |
-| **Gallery** → **Generate with AI** → **Background** (बैकग्राउंड) | **Character Gallery Background** |
-| **Gallery** → **Generate with AI** → **Sticker sheet** | **Character Sticker Sheet** |
-| **Gallery** → **Generate with AI** → **Emoji sheet** | **Character Emoji Sheet** |
-| लोरबुक एडिटर → कवर → **Generate with AI** | **Lorebook Cover** |
-| **Sprites** (स्प्राइट) → **Full-body** (पूरे शरीर की इमेज) → **Generate Sprites** | **Full-Body Sprite Framing**, जो पूरे शरीर वाले स्प्राइट टेम्पलेट के बाद जुड़ता है |
+| अवतार → **Generate with AI** | **Character avatar portrait** |
+| **Wardrobe** → किसी आइटम की **Images** (इमेज) → **Generate with AI** | **Wardrobe outfit picture** |
+| **Character sheet** (कैरेक्टर शीट) → **Generate with AI**, या **Gallery** (गैलरी) → **Generate with AI** → **Character sheet** | **Character reference sheet** |
+| **Gallery** → **Generate with AI** → **Background** (बैकग्राउंड) | **Character gallery Background** |
+| **Gallery** → **Generate with AI** → **Sticker sheet** | **Character sticker sheet** |
+| **Gallery** → **Generate with AI** → **Emoji sheet** | **Character emoji sheet** |
+| लोरबुक एडिटर → कवर → **Generate with AI** | **Lorebook cover** |
+| **Sprites** (स्प्राइट) → **Full-body** (पूरे शरीर की इमेज) → **Generate sprites** | **Full-body sprite framing**, जो पूरे शरीर वाले स्प्राइट टेम्पलेट के बाद जुड़ता है |
 
-**Character Avatar Portrait** और **Wardrobe Outfit Picture** वह इमेज प्रॉम्प्ट हैं जिसमें आपकी स्टाइल प्रोफ़ाइल के टैग जोड़े जाते हैं। `${appearance}` वह दिखावट है जो **Generate with AI** विंडो में दी गई है। Wardrobe आइटम के लिए यह वह कैरेक्टर है जिसने वह आइटम पहना है। Marinara दिखावट सिर्फ़ तभी भेजता है जब आपके टेम्पलेट में `${appearance}` हो। बिल्ट-इन टेक्स्ट आपकी इमेज स्टाइल प्रोफ़ाइल के **Prompt grammar** (प्रॉम्प्ट ग्रामर) पर निर्भर करता है। **Natural language** या **Hybrid** के साथ, और **बंद** स्टाइल प्रोफ़ाइल के साथ, यह एक वाक्य होता है। **Tags** या **Danbooru tags** के साथ यह टैग के रूप में होता है। अगर प्रोफ़ाइल में पहले से अपने अवतार टैग हों, तो टैग ग्रामर के लिए बिल्ट-इन अवतार टेम्पलेट में सिर्फ़ `${appearance}` होता है। आपका सेव किया टेम्पलेट ग्रामर चाहे जो हो, जैसा आपने लिखा वैसा ही भेजा जाता है। आपकी स्टाइल प्रोफ़ाइल जो टैग पहले से जोड़ती है, जैसे `upper body`, वे दो बार नहीं भेजे जाते। देखें [इमेज स्टाइल प्रोफ़ाइल](style-profiles.md)।
+**Character avatar portrait** और **Wardrobe outfit picture** वह इमेज प्रॉम्प्ट हैं जिसमें आपकी स्टाइल प्रोफ़ाइल के टैग जोड़े जाते हैं। `${appearance}` वह दिखावट है जो **Generate with AI** विंडो में दी गई है। Wardrobe आइटम के लिए यह वह कैरेक्टर है जिसने वह आइटम पहना है। Marinara दिखावट सिर्फ़ तभी भेजता है जब आपके टेम्पलेट में `${appearance}` हो। बिल्ट-इन टेक्स्ट आपकी इमेज स्टाइल प्रोफ़ाइल के **Prompt grammar** (प्रॉम्प्ट ग्रामर) पर निर्भर करता है। **Natural language** या **Hybrid** के साथ, और **बंद** स्टाइल प्रोफ़ाइल के साथ, यह एक वाक्य होता है। **Tags** या **Danbooru tags** के साथ यह टैग के रूप में होता है। अगर प्रोफ़ाइल में पहले से अपने अवतार टैग हों, तो टैग ग्रामर के लिए बिल्ट-इन अवतार टेम्पलेट में सिर्फ़ `${appearance}` होता है। आपका सेव किया टेम्पलेट ग्रामर चाहे जो हो, जैसा आपने लिखा वैसा ही भेजा जाता है। आपकी स्टाइल प्रोफ़ाइल जो टैग पहले से जोड़ती है, जैसे `upper body`, वे दो बार नहीं भेजे जाते। देखें [इमेज स्टाइल प्रोफ़ाइल](style-profiles.md)।
 
-**Full-Body Sprite Framing** को खाली भी सेव किया जा सकता है। फ़्रेमिंग खाली होने पर Marinara स्प्राइट प्रॉम्प्ट के बाद कोई फ़्रेमिंग टेक्स्ट नहीं जोड़ता। पूरे शरीर के नेगेटिव टैग, जैसे `cropped legs`, बने रहते हैं।
+**Full-body sprite framing** को खाली भी सेव किया जा सकता है। फ़्रेमिंग खाली होने पर Marinara स्प्राइट प्रॉम्प्ट के बाद कोई फ़्रेमिंग टेक्स्ट नहीं जोड़ता। पूरे शरीर के नेगेटिव टैग, जैसे `cropped legs`, बने रहते हैं।
 
 ## मिलती-जुलती गाइड
 
@@ -69,5 +69,5 @@
 - [सीन वीडियो जेनरेशन](scene-video.md)
 - [इमेज स्टाइल प्रोफ़ाइल](style-profiles.md)
 - [Noodle की सेटिंग्स और चैट कैरीओवर](../agents/noodle-settings.md)
-- [Preset Editor और प्रॉम्प्ट मैनेजर](../prompts/presets.md)
+- [Preset editor और प्रॉम्प्ट मैनेजर](../prompts/presets.md)
 - [जेनरेशन पैरामीटर](../prompts/generation-parameters.md)

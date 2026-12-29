@@ -59,22 +59,22 @@ Une fois **Vectors** activé, le panneau apparaît sur l'onglet **Overview** ave
 
 | Réglage | Rôle | Par défaut | Plage |
 | --- | --- | --- | --- |
-| **Query Messages** | Le nombre de tes messages récents qui servent à la recherche. 0 utilise tous les messages disponibles. | 10 | 0 à 100 |
-| **Score Threshold** | La similarité qu'une entrée doit atteindre pour s'activer. Plus la valeur est haute, plus c'est strict. | 0,3 | 0 à 1 |
-| **Vector Limit** | Le nombre maximal d'entrées que ce lorebook peut ajouter par le sens dans une réponse. | 10 | 1 à 100 |
+| **Query messages** | Le nombre de tes messages récents qui servent à la recherche. 0 utilise tous les messages disponibles. | 10 | 0 à 100 |
+| **Score threshold** | La similarité qu'une entrée doit atteindre pour s'activer. Plus la valeur est haute, plus c'est strict. | 0,3 | 0 à 1 |
+| **Vector limit** | Le nombre maximal d'entrées que ce lorebook peut ajouter par le sens dans une réponse. | 10 | 1 à 100 |
 
-**Include character context** (inclure le contexte des personnages) cherche aussi dans les réponses récentes des personnages, séparément de tes messages, et garde la correspondance la plus forte. Ce réglage calcule l'embedding de texte supplémentaire et il est désactivé par défaut. **Query Messages** s'applique alors aussi aux réponses des personnages.
+**Include character context** (inclure le contexte des personnages) cherche aussi dans les réponses récentes des personnages, séparément de tes messages, et garde la correspondance la plus forte. Ce réglage calcule l'embedding de texte supplémentaire et il est désactivé par défaut. **Query messages** s'applique alors aussi aux réponses des personnages.
 
 Une valeur basse de **Seuil de score**, comme 0,2, laisse passer plus d'entrées, au risque de correspondances hors sujet. Une valeur haute, comme 0,5, ne retient que les sens proches. Commence par la valeur par défaut.
 
-**Vector Limit** ne compte que les correspondances par le sens. Tes budgets de tokens habituels (un token est un petit morceau de texte) s'appliquent toujours.
+**Vector limit** ne compte que les correspondances par le sens. Tes budgets de tokens habituels (un token est un petit morceau de texte) s'appliquent toujours.
 
 ## Revectoriser, supprimer et exclure
 
 - **Re-vectorize N entries** apparaît quand chaque entrée a un vecteur. Ce bouton reconstruit tous les vecteurs après ta confirmation.
 - **Re-vectorize all** apparaît quand certaines entrées ont un vecteur et d'autres non. Ce bouton reconstruit tout en une seule passe.
 - **Delete vectors** (supprimer les vecteurs) ne supprime que les vecteurs enregistrés. Le texte des entrées et les mots-clés restent, et les mots-clés continuent de fonctionner.
-- **No Vector**, sur une entrée, l'exclut. Son texte d'aide indique que la vectorisation groupée ignore l'entrée et supprime tout embedding enregistré. L'entrée s'active toujours par mot-clé.
+- **No vector**, sur une entrée, l'exclut. Son texte d'aide indique que la vectorisation groupée ignore l'entrée et supprime tout embedding enregistré. L'entrée s'active toujours par mot-clé.
 
 ### Après un changement de modèle d'embedding
 

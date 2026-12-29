@@ -1,6 +1,6 @@
-# Architektur von Game Mode: Regelsätze, Proben und Kampf
+# Architektur von Game mode: Regelsätze, Proben und Kampf
 
-Hier findest du die Übersicht, wenn du den Regelcode von Game Mode ändern möchtest: wo ein Regelsatz gelesen wird, wie eine Probe und ein Kampf aufgelöst werden, wo der Zustand gespeichert wird und was ein neuer Regelsatzschlüssel braucht. Die Dokumentation für Spieler steht in `docs/game/`, die Anleitung für Regelsatz-Autoren beginnt bei [`docs/extending/writing-rulesets.md`](../extending/writing-rulesets.md), und die Kampf-KI hat eine eigene Seite: [Kampf-KI im Game Mode](game-combat-ai.md).
+Hier findest du die Übersicht, wenn du den Regelcode von Game mode ändern möchtest: wo ein Regelsatz gelesen wird, wie eine Probe und ein Kampf aufgelöst werden, wo der Zustand gespeichert wird und was ein neuer Regelsatzschlüssel braucht. Die Dokumentation für Spieler steht in `docs/game/`, die Anleitung für Regelsatz-Autoren beginnt bei [`docs/extending/writing-rulesets.md`](../extending/writing-rulesets.md), und die Kampf-KI hat eine eigene Seite: [Kampf-KI im Game mode](game-combat-ai.md).
 
 ## Wo du was findest
 
@@ -11,7 +11,7 @@ Hier findest du die Übersicht, wenn du den Regelcode von Game Mode ändern möc
 | Berechnungen für Charakterbögen und Live-Zustand | `packages/shared/src/features/rulesets/`: `sheet-math.ts`, `live-state.ts` (die `[sheet:]`-Operationen), `sheet-commands.ts`, `sheet-builder.ts`, `layers.ts`, `item-*.ts`, `loot.ts`, `market.ts`, `combat-bridge.ts` (der `battle`-Block). |
 | Regelsatz-Kämpfe | `packages/shared/src/features/ruleset-combat/`: `resolve.ts`, `options.ts` (die Auswahlmöglichkeiten im Kampfmenü), `grid.ts`, `sight.ts`, `zones.ts`, `creatures.ts`, `pool.ts`, `symbols.ts`, `dice.ts`. Alles reine Funktionen über `(definition, state)`. |
 | Marinaras eigener Kampf | `packages/shared/src/features/tactical-combat/` (Tactical-Engine, Rastererzeugung, KI), `combat-director.ts`, `combat-conditions.ts`. |
-| Kampf-KI | `packages/shared/src/features/combat-ai.ts`, `combat-minds.ts`; siehe [Kampf-KI im Game Mode](game-combat-ai.md). |
+| Kampf-KI | `packages/shared/src/features/combat-ai.ts`, `combat-minds.ts`; siehe [Kampf-KI im Game mode](game-combat-ai.md). |
 | Server: Regelsätze | `packages/server/src/services/game/ruleset-registry.service.ts` (liest installierte und importierte Regelsätze, löst die Bindung eines Spiels auf), `ruleset-catalog.service.ts`, `ruleset-sheet-turn.service.ts` (wendet die `[sheet:]`-Befehle eines Zugs an), `game-ruleset-version.service.ts`, `routes/game-rulesets.routes.ts`. |
 | Server: Proben und Würfel | `skill-check-resolution.service.ts`, `skill-check.service.ts`, `dice.service.ts`, `dice-pool.service.ts`, `one-request-dice.ts`, `dice-rng.ts`. |
 | Server: Kämpfe | `combat-director.service.ts` (Classic und Tactical), `combat.service.ts` (die Rundenberechnung für Classic, `resolveCombatRound`), `ruleset-combat-director.service.ts` (ein Kampf, den der Regelsatz auflöst), `combat-ai.service.ts`, `combat-boss.service.ts`, `tactical-battlefield.service.ts`, `made-battlefield.service.ts`. Routen: `routes/combat-director.routes.ts` (Start, Zustand und Befehl des Directors), `routes/encounter.routes.ts` sowie die älteren `POST /game/combat/round`, `/game/combat/tactical/start` und `/game/combat/tactical/action` in `routes/game.routes.ts`. |
@@ -49,7 +49,7 @@ Der Game Master ändert einen Charakterbogen mit `[sheet: who="Name" op="…"]`.
 
 ## Ein Kampf von Anfang bis Ende
 
-Steht **Combat Preference** (Kampfpräferenz) auf **Narrated** (erzählt), erzählt der Game Master den Kampf in der Geschichte, und der im Folgenden beschriebene Code läuft nicht. Jeder andere Kampf wird in einem von drei Stilen ausgetragen, abhängig vom Regelsatz und der **Combat Preference** des Spiels:
+Steht **Combat preference** (Kampfpräferenz) auf **Narrated** (erzählt), erzählt der Game Master den Kampf in der Geschichte, und der im Folgenden beschriebene Code läuft nicht. Jeder andere Kampf wird in einem von drei Stilen ausgetragen, abhängig vom Regelsatz und der **Combat preference** des Spiels:
 
 | Regelsatz | Stil | Server |
 | --- | --- | --- |
@@ -73,5 +73,5 @@ Alle drei nutzen das Kampfprotokoll des Directors: einen Speicherdatensatz je Ch
 
 ## Offene Arbeiten
 
-- Beschwörungen in Marinaras eigenem Classic- und Tactical-Kampf (Regelsatz-Kämpfe können bereits beschwören). Der Entwurf steht unter [Kampf-KI im Game Mode](game-combat-ai.md#summoning-design-extension).
-- Ein Battlefield Scout Agent, der den Geländeüberblick für einen Kampf vorbereitet, beschrieben unter [Kampf-KI im Game Mode](game-combat-ai.md#encounter-environment-agent-handoff).
+- Beschwörungen in Marinaras eigenem Classic- und Tactical-Kampf (Regelsatz-Kämpfe können bereits beschwören). Der Entwurf steht unter [Kampf-KI im Game mode](game-combat-ai.md#summoning-design-extension).
+- Ein Battlefield Scout Agent, der den Geländeüberblick für einen Kampf vorbereitet, beschrieben unter [Kampf-KI im Game mode](game-combat-ai.md#encounter-environment-agent-handoff).

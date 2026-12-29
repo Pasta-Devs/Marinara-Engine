@@ -11,11 +11,11 @@ Bevor du anfängst: Dein Chat braucht ein Modell. Siehe [Verbindung zu einem KI-
 
 Deine Nachricht erscheint, dann streamt die Antwort herein. Pro Chat kann immer nur eine Antwort gleichzeitig entstehen. Während eine Antwort streamt, wird **Send** zur Stopp-Schaltfläche.
 
-Wenn es nicht funktioniert hat: Ist für den Chat kein Modell eingestellt, schlägt die Antwort sofort fehl, mit dem Hinweis, dass keine Verbindung eingerichtet ist. Wähl eine in den [Chat Settings](chat-settings.md).
+Wenn es nicht funktioniert hat: Ist für den Chat kein Modell eingestellt, schlägt die Antwort sofort fehl, mit dem Hinweis, dass keine Verbindung eingerichtet ist. Wähl eine in den [Chat settings](chat-settings.md).
 
 ### Send on Enter
 
-Du findest die Einstellung unter **Settings → General → Input & Editing**. Pro Chat-Modus gibt es einen Schalter. Es wird auf dem jeweiligen Gerät gespeichert. Auf dem Handy kann die Einstellung also anders sein als am Computer.
+Du findest die Einstellung unter **Settings → General → Input & editing**. Pro Chat-Modus gibt es einen Schalter. Es wird auf dem jeweiligen Gerät gespeichert. Auf dem Handy kann die Einstellung also anders sein als am Computer.
 
 | Chat-Modus | Standard | Wenn aus |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ Marinara akzeptiert Bilder, PDF-Dateien und reine Textdateien (`.txt`, `.md`, `.
 
 Wenn du ein Bild zum Senden erstellen möchtest, siehe [Ein Bild generieren](#generate-a-picture).
 
-Ein Bild sieht ein Modell nur, wenn es Bilder verarbeiten kann (Vision). Bei einem reinen Textmodell schalte **Image captioning** (Bildbeschreibung) unter **Chat Settings → Advanced Parameters** ein. Standardmäßig ist es aus. Marinara beschreibt dann jedes Bild mit einem Modell deiner Wahl in Textform und schickt diese Beschreibung statt des Bildes.
+Ein Bild sieht ein Modell nur, wenn es Bilder verarbeiten kann (Vision). Bei einem reinen Textmodell schalte **Image captioning** (Bildbeschreibung) unter **Chat settings → Advanced parameters** ein. Standardmäßig ist es aus. Marinara beschreibt dann jedes Bild mit einem Modell deiner Wahl in Textform und schickt diese Beschreibung statt des Bildes.
 
 <a id="generate-a-picture"></a>
 
@@ -154,7 +154,7 @@ Ein Dienst kann eine Anfrage ablehnen, weil du in kurzer Zeit zu viele geschickt
 
 Manche Modelle geben eine verborgene Gedankenspur zurück, „Thinking“ genannt. Hat eine Antwort eine, erscheint an der Nachricht ein Gehirn-Symbol, **View model thoughts** (Gedanken des Modells anzeigen). Klick darauf, um die Gedanken zu lesen.
 
-Damit das funktioniert, muss das Modell seine Gedanken auch zurückgeben. Manche Modelle verpacken sie in einfache Text-Tags. Setz für diese Modelle **Thinking Tags** in den Generierungseinstellungen, damit Marinara die Gedanken von der Antwort trennen kann. Siehe [Generierungsparameter](../prompts/generation-parameters.md).
+Damit das funktioniert, muss das Modell seine Gedanken auch zurückgeben. Manche Modelle verpacken sie in einfache Text-Tags. Setz für diese Modelle **Thinking tags** in den Generierungseinstellungen, damit Marinara die Gedanken von der Antwort trennen kann. Siehe [Generierungsparameter](../prompts/generation-parameters.md).
 
 ## Eine Antwort stoppen
 
@@ -174,7 +174,7 @@ Bei einer fehlgeschlagenen Antwort erscheint oben am Bildschirm für etwa 15 Sek
 
 | Ursache | Was der Toast dir sagt |
 | --- | --- |
-| Das Modell lehnt einen Parameter ab, den es nicht unterstützt | Öffne **Chat Settings → Advanced Parameters** und schalte **Send** für diesen Parameter aus. |
+| Das Modell lehnt einen Parameter ab, den es nicht unterstützt | Öffne **Chat settings → Advanced parameters** und schalte **Send** für diesen Parameter aus. |
 | Das Modell verlangt einen Parameter, der aus ist | Schalte **Send** an derselben Stelle wieder ein. |
 | Die Antwort kam leer zurück | Sende deine Nachricht noch einmal. |
 | Es entsteht bereits eine Antwort | Warte oder stopp sie mit der Stopp-Schaltfläche. |

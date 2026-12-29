@@ -1,6 +1,6 @@
 # Eigene Emojis, Sticker und GIFs
 
-Lade eigene Emojis und Sticker hoch, suche GIFs und steuere, welche eigenen Emojis und Sticker ein Charakter in seinen Antworten verwenden darf. Diese Werkzeuge gibt es nur in Conversation Mode. Roleplay und Game Mode haben nur die einfache Emoji-Auswahl.
+Lade eigene Emojis und Sticker hoch, suche GIFs und steuere, welche eigenen Emojis und Sticker ein Charakter in seinen Antworten verwenden darf. Diese Werkzeuge gibt es nur in Conversation mode. Roleplay und Game mode haben nur die einfache Emoji-Auswahl.
 
 ## Wo du diese Werkzeuge findest
 
@@ -82,11 +82,11 @@ GIF-Ergebnisse nutzen Giphys Freigabestufe für nicht jugendfreie Inhalte. Du ka
 
 Jedes Bild in einer Charakter-Galerie oder Persona-Galerie kann ein eigenes Emoji oder ein Sticker werden. Es funktioniert nur in Chats, die diesen Charakter oder diese Persona enthalten.
 
-1. Öffne den **Character Editor** oder den **Persona Editor**.
+1. Öffne den **Character editor** oder den **Persona editor**.
 2. Öffne den Abschnitt **Bilder**, geh zu **Galerie** und öffne dann **Bilder**.
 3. Zeige auf ein Bild und klicke auf die Tag-Schaltfläche oben links.
 4. Wähle **Make emoji** oder **Make sticker**.
-5. Tippe im Dialogfenster **Custom Emoji** oder **Custom Sticker** einen Namen ein.
+5. Tippe im Dialogfenster **Custom emoji** oder **Custom sticker** einen Namen ein.
 
 Die Tag-Schaltfläche zeigt nun den Namen. Es gelten dieselben Größenlimits, und ein zu großes Bild zeigt einen roten Fehler. Um es später zu ändern, klicke erneut auf die Tag-Schaltfläche, für **Rename**, eine Umschaltoption wie **Switch to sticker** oder eine Entfernen-Option wie **Remove emoji**. Das Bild bleibt außerdem ein normales Galeriebild.
 
@@ -139,6 +139,6 @@ Du kannst auf eine Nachricht mit einem eigenen Emoji reagieren, aber nur aus den
 
 ## Verwandte Anleitungen
 
-- [Conversation Mode: Erste Schritte](getting-started.md)
+- [Conversation mode: Erste Schritte](getting-started.md)
 - [Charakter- und Persona-Galerien](../characters/galleries.md)
 - [Referenz zur Server-Konfiguration](../CONFIGURATION.md)

@@ -53,7 +53,7 @@ Si tu supprimes un agent, sa section disparaît et tes déblocages sont conserv�
 ## Activer ou désactiver les succès
 
 1. Ouvre **Settings → General** (Paramètres → Général).
-2. Dans la section **App Behavior** (comportement de l'application), active ou désactive l'interrupteur **Achievements**. Il est activé par défaut.
+2. Dans la section **App behavior** (comportement de l'application), active ou désactive l'interrupteur **Achievements**. Il est activé par défaut.
 
 - Activé : le marque-page et la fenêtre sont disponibles, et une notification apparaît à chaque déblocage.
 - Désactivé : le marque-page, le widget et les notifications sont masqués. L'application continue d'enregistrer les déblocages en arrière-plan : rien n'est donc perdu quand tu le réactives.

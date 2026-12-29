@@ -1,26 +1,26 @@
 # Roleplay: gra z zestawem zasad
 
-Czat Roleplay może być rozgrywany według zestawu zasad stołowych, takiego samego, jakiego używa Game Mode. Narrator prosi o test, gdy dzieje się coś niepewnego, Marinara rzuca kośćmi z arkusza postaci, a odpowiedź opisuje wynik rzutu. Użyj tego, gdy chcesz prawdziwych kości i arkusza postaci w roleplayu bez rozpoczynania gry w trybie Game Mode.
+Czat Roleplay może być rozgrywany według zestawu zasad stołowych, takiego samego, jakiego używa Game mode. Narrator prosi o test, gdy dzieje się coś niepewnego, Marinara rzuca kośćmi z arkusza postaci, a odpowiedź opisuje wynik rzutu. Użyj tego, gdy chcesz prawdziwych kości i arkusza postaci w roleplayu bez rozpoczynania gry w trybie Game mode.
 
-Działa każdy zestaw zasad zainstalowany dla Game Mode, na przykład 5e (SRD 5.1), a także arkusze, które już dla niego zrobiłeś w edytorze postaci i person.
+Działa każdy zestaw zasad zainstalowany dla Game mode, na przykład 5e (SRD 5.1), a także arkusze, które już dla niego zrobiłeś w edytorze postaci i person.
 
 ## Włączanie zestawu zasad dla czatu
 
 Zanim zaczniesz: zainstaluj zestaw zasad. Zobacz [Uzyskanie zestawu zasad](../game/rulesets.md#get-a-ruleset).
 
 1. Otwórz czat Roleplay.
-2. Otwórz **Chat Settings** (ustawienia czatu) i znajdź sekcję **Ruleset** (zestaw zasad).
+2. Otwórz **Chat settings** (ustawienia czatu) i znajdź sekcję **Ruleset** (zestaw zasad).
 3. Wybierz zestaw zasad z listy. Pokazuje zainstalowane zestawy.
 4. Marinara daje każdemu członkowi czatu arkusz i mówi, ile ich dodała. Każdy członek jest wymieniony pod zestawem zasad.
 
 Każdy członek dostaje kopię własnego arkusza dla tego zestawu zasad z edytora postaci lub persony (zobacz [Arkusze zestawów zasad](../characters/colors-and-stats.md#ruleset-sheets)). Członek bez arkusza dostaje pusty arkusz, oznaczony na liście jako **blank sheet** (pusty arkusz), do wypełnienia w czacie. Twoja persona jest pierwsza. Zmiany wprowadzone w czacie dotyczą tylko tego czatu. Nigdy nie są kopiowane z powrotem do postaci ani persony.
 
-Jeśli to nie zadziałało: importowany zestaw zasad wymaga włączonego **Allow custom Agent imports** (zezwolenie na import własnych agentów). Zobacz [Uzyskanie zestawu zasad](../game/rulesets.md#get-a-ruleset).
+Jeśli to nie zadziałało: importowany zestaw zasad wymaga włączonego **Allow custom agent imports** (zezwolenie na import własnych agentów). Zobacz [Uzyskanie zestawu zasad](../game/rulesets.md#get-a-ruleset).
 
 ### Wypełnianie pustego arkusza
 
 1. W sekcji **Ruleset** kliknij **Build sheet** (utwórz arkusz) obok członka.
-2. Arkusz postaci otwiera się w edytorze arkusza. Jeśli zestaw zasad ma kreator krok po kroku, otwiera się najpierw w nim, tak samo jak w trybie Game Mode i w edytorze postaci.
+2. Arkusz postaci otwiera się w edytorze arkusza. Jeśli zestaw zasad ma kreator krok po kroku, otwiera się najpierw w nim, tak samo jak w trybie Game mode i w edytorze postaci.
 3. Dokonaj wyborów i kliknij **Save sheet** (zapisz arkusz).
 
 ### Dodawanie arkusza dla nowego członka
@@ -53,13 +53,13 @@ Dla tur **Impersonate** (podszywanie się) nie rzuca się testów. Pokój gry wi
 
 ## Korzystanie z arkuszy postaci
 
-Kliknij **Open sheet** (Otwórz arkusz) obok członka w sekcji **Ruleset**. Przycisk ze zwojem u góry panelu trackerów otwiera arkusz twojej persony. To ten sam arkusz co w trybie Game Mode, z tymi samymi przyciskami **−** i **+** oraz **Edit ruleset sheet** (Edytuj arkusz zestawu zasad). Zobacz [Arkusz zestawu zasad](../game/rulesets.md#the-ruleset-sheet) i [Edycja arkusza zestawu zasad](../game/rulesets.md#edit-the-ruleset-sheet). Zmiana jest zapisywana z bieżącą wiadomością, więc każdy swipe i każda gałąź zachowują własne wartości.
+Kliknij **Open sheet** (Otwórz arkusz) obok członka w sekcji **Ruleset**. Przycisk ze zwojem u góry panelu trackerów otwiera arkusz twojej persony. To ten sam arkusz co w trybie Game mode, z tymi samymi przyciskami **−** i **+** oraz **Edit ruleset sheet** (Edytuj arkusz zestawu zasad). Zobacz [Arkusz zestawu zasad](../game/rulesets.md#the-ruleset-sheet) i [Edycja arkusza zestawu zasad](../game/rulesets.md#edit-the-ruleset-sheet). Zmiana jest zapisywana z bieżącą wiadomością, więc każdy swipe i każda gałąź zachowują własne wartości.
 
 Narrator czyta arkusze w każdej turze i zmienia je poleceniami arkusza w swojej odpowiedzi, które Marinara stosuje i ukrywa w wiadomości. Aby odpocząć, powiedz to w swojej turze, na przykład "bierzemy długi odpoczynek". Narrator zapisuje odpoczynek, a arkusze odzyskują to, co według zestawu zasad przywraca odpoczynek. Możesz też kliknąć jeden z przycisków odpoczynku na arkuszu.
 
 ## Tworzenie własnego zestawu zasad
 
-Kreator zestawów zasad tworzy z formularza niewielki zestaw zasad dla systemu, którego Marinara nie ma. Otwiera się go w sekcji **Chat Settings → Ruleset** (ustawienia czatu, zestaw zasad) tego czatu: kliknij **New ruleset…** (Nowy zestaw zasad...). Utworzony zestaw zasad działa w trybie Roleplay i w trybie Game Mode. W czacie bez zestawu zasad nowy zestaw zostaje włączony.
+Kreator zestawów zasad tworzy z formularza niewielki zestaw zasad dla systemu, którego Marinara nie ma. Otwiera się go w sekcji **Chat settings → Ruleset** (ustawienia czatu, zestaw zasad) tego czatu: kliknij **New ruleset…** (Nowy zestaw zasad...). Utworzony zestaw zasad działa w trybie Roleplay i w trybie Game mode. W czacie bez zestawu zasad nowy zestaw zostaje włączony.
 
 <a id="lay-out-the-sheet"></a>
 <a id="tell-the-narrator-about-your-rules"></a>
@@ -68,7 +68,7 @@ Instrukcje, wybór kości, [układ arkusza](../game/rulesets.md#lay-out-the-shee
 
 <a id="change-a-ruleset-you-made"></a>
 
-Aby zmienić własny zestaw zasad, włącz go dla czatu i kliknij **Edit ruleset** (Edytuj zestaw zasad) w **Chat Settings → Ruleset**. Czat przechodzi na nową wersję i zachowuje wszystkie arkusze. Zobacz [Zmiana własnego zestawu zasad](../game/rulesets.md#change-a-ruleset-you-made).
+Aby zmienić własny zestaw zasad, włącz go dla czatu i kliknij **Edit ruleset** (Edytuj zestaw zasad) w **Chat settings → Ruleset**. Czat przechodzi na nową wersję i zachowuje wszystkie arkusze. Zobacz [Zmiana własnego zestawu zasad](../game/rulesets.md#change-a-ruleset-you-made).
 
 ## Rozwiązywanie problemów
 
@@ -80,6 +80,6 @@ Aby zmienić własny zestaw zasad, włącz go dla czatu i kliknij **Edit ruleset
 
 ## Powiązane przewodniki
 
-- [Game Mode: gra z zestawem zasad](../game/rulesets.md)
-- [Game Mode: rzuty kośćmi i testy umiejętności](../game/dice-and-skill-checks.md)
+- [Game mode: gra z zestawem zasad](../game/rulesets.md)
+- [Game mode: rzuty kośćmi i testy umiejętności](../game/dice-and-skill-checks.md)
 - [Tryb Roleplay: pierwsze kroki](getting-started.md)

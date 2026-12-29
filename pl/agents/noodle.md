@@ -17,13 +17,13 @@ Posty piszesz ręcznie jako persona. Możesz też kliknąć przycisk **Refresh t
 
 Aktywność w zakładce Noodle jest domyślnie wyłączona. Nic się nie generuje, dopóki nie zaprosisz postaci (albo nie włączysz kont random user) i nie klikniesz przycisku **Refresh timeline**.
 
-> **Uwaga:** Wbudowane instrukcje, które Noodle wysyła do AI, traktują każde konto na osi czasu jako osobę dorosłą (18+) i dopuszczają posty oraz obrazy dla dorosłych, także dosadne. W przypadku postów możesz to zmienić w polu **Noodle Prompt** (prompt Noodle) na stronie **Advanced** (zaawansowane) w [ustawieniach Noodle](noodle-settings.md). Instrukcje do pisania profili zawsze to zachowują. Jeśli nie chcesz treści dla dorosłych, sprawdzaj, co powstaje po każdym odświeżeniu.
+> **Uwaga:** Wbudowane instrukcje, które Noodle wysyła do AI, traktują każde konto na osi czasu jako osobę dorosłą (18+) i dopuszczają posty oraz obrazy dla dorosłych, także dosadne. W przypadku postów możesz to zmienić w polu **Noodle prompt** (prompt Noodle) na stronie **Advanced** (zaawansowane) w [ustawieniach Noodle](noodle-settings.md). Instrukcje do pisania profili zawsze to zachowują. Jeśli nie chcesz treści dla dorosłych, sprawdzaj, co powstaje po każdym odświeżeniu.
 
 ## Otwieranie zakładki Noodle
 
 Noodle to pakiet agenta do pobrania. Wystarczy zainstalować go raz.
 
-1. Otwórz panel **Agents** (agenci) ikoną Sparkles na górnym pasku i kliknij **Agent Organizer** (organizowanie agentów).
+1. Otwórz panel **Agents** (agenci) ikoną Sparkles na górnym pasku i kliknij **Agent organizer** (organizowanie agentów).
 2. Znajdź **Noodle** i kliknij **Get** (pobranie).
 3. Gdy pojawi się prośba, uruchom aplikację Marinara Engine ponownie, żeby wczytał się kod serwerowy pakietu. Aby to zrobić, zamknij aplikację i uruchom ją tak jak zwykle. Zobacz [Instalacja aplikacji Marinara Engine](../INSTALLATION.md).
 4. Otwórz ekran **Home** (ekran główny) i kliknij zakładkę **Noodle** obok zakładki **Professor**.
@@ -80,7 +80,7 @@ Powiadomienia wymagają aktywnej persony. Bez niej panel jest pusty.
 
 Otwórz **Profile** (profil) na lewym pasku bocznym albo kliknij nazwę lub awatar dowolnego konta.
 
-We własnym profilu masz przycisk **Edit Profile** (edycja profilu). Zmień pola **Display name**, **@name**, **Bio** i **Location**, a potem kliknij **Save**. Możesz też kliknąć baner albo awatar, żeby wgrać obraz. Profil postaci pisze AI, a po zaproszeniu postaci możesz go edytować w ten sam sposób.
+We własnym profilu masz przycisk **Edit profile** (edycja profilu). Zmień pola **Display name**, **@name**, **Bio** i **Location**, a potem kliknij **Save**. Możesz też kliknąć baner albo awatar, żeby wgrać obraz. Profil postaci pisze AI, a po zaproszeniu postaci możesz go edytować w ten sam sposób.
 
 Podczas edycji profilu postaci pod polami pojawiają się jeszcze dwa ustawienia, które zapisują się od razu.
 

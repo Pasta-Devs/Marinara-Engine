@@ -1,6 +1,6 @@
-# Архитектура Game Mode: наборы правил, проверки и бой
+# Архитектура Game mode: наборы правил, проверки и бой
 
-Это карта для тех, кто собирается менять код правил Game Mode: где читается набор правил, как разрешаются проверка и бой, где хранится состояние и что нужно для нового ключа набора правил. Документация для игроков находится в `docs/game/`, руководство для авторов наборов правил начинается с [`docs/extending/writing-rulesets.md`](../extending/writing-rulesets.md), а боевому ИИ посвящена отдельная страница [ИИ боя Game Mode](game-combat-ai.md).
+Это карта для тех, кто собирается менять код правил Game mode: где читается набор правил, как разрешаются проверка и бой, где хранится состояние и что нужно для нового ключа набора правил. Документация для игроков находится в `docs/game/`, руководство для авторов наборов правил начинается с [`docs/extending/writing-rulesets.md`](../extending/writing-rulesets.md), а боевому ИИ посвящена отдельная страница [ИИ боя Game mode](game-combat-ai.md).
 
 ## Где что находится
 
@@ -11,7 +11,7 @@
 | Расчеты листа персонажа и текущее состояние | `packages/shared/src/features/rulesets/`: `sheet-math.ts`, `live-state.ts` (операции `[sheet:]`), `sheet-commands.ts`, `sheet-builder.ts`, `layers.ts`, `item-*.ts`, `loot.ts`, `market.ts`, `combat-bridge.ts` (блок `battle`). |
 | Бои по наборам правил | `packages/shared/src/features/ruleset-combat/`: `resolve.ts`, `options.ts` (варианты, предлагаемые в меню боя), `grid.ts`, `sight.ts`, `zones.ts`, `creatures.ts`, `pool.ts`, `symbols.ts`, `dice.ts`. Все функции чистые, работают с `(definition, state)`. |
 | Собственный бой Marinara | `packages/shared/src/features/tactical-combat/` (движок Tactical, создание сетки, ИИ), `combat-director.ts`, `combat-conditions.ts`. |
-| Боевой ИИ | `packages/shared/src/features/combat-ai.ts`, `combat-minds.ts`; см. [ИИ боя Game Mode](game-combat-ai.md). |
+| Боевой ИИ | `packages/shared/src/features/combat-ai.ts`, `combat-minds.ts`; см. [ИИ боя Game mode](game-combat-ai.md). |
 | Сервер: наборы правил | `packages/server/src/services/game/ruleset-registry.service.ts` (читает установленные и импортированные наборы правил, разрешает закрепление игры), `ruleset-catalog.service.ts`, `ruleset-sheet-turn.service.ts` (применяет команды `[sheet:]` за ход), `game-ruleset-version.service.ts`, `routes/game-rulesets.routes.ts`. |
 | Сервер: проверки и кости | `skill-check-resolution.service.ts`, `skill-check.service.ts`, `dice.service.ts`, `dice-pool.service.ts`, `one-request-dice.ts`, `dice-rng.ts`. |
 | Сервер: бои | `combat-director.service.ts` (Classic и Tactical), `combat.service.ts` (расчеты раунда Classic, `resolveCombatRound`), `ruleset-combat-director.service.ts` (бой, который разрешает набор правил), `combat-ai.service.ts`, `combat-boss.service.ts`, `tactical-battlefield.service.ts`, `made-battlefield.service.ts`. Маршруты: `routes/combat-director.routes.ts` (запуск, состояние и команда режиссера), `routes/encounter.routes.ts`, а также более старые `POST /game/combat/round`, `/game/combat/tactical/start` и `/game/combat/tactical/action` в `routes/game.routes.ts`. |
@@ -49,7 +49,7 @@ Game Master изменяет лист персонажа с помощью `[she
 
 ## Бой от начала до конца
 
-Если **Combat Preference** (предпочтение боя) стоит на **Narrated** (в повествовании), Game Master рассказывает бой в истории, и описанный ниже код не работает. Любой другой бой проходит в одном из трех стилей, выбранном набором правил и настройкой игры **Combat Preference**:
+Если **Combat preference** (предпочтение боя) стоит на **Narrated** (в повествовании), Game Master рассказывает бой в истории, и описанный ниже код не работает. Любой другой бой проходит в одном из трех стилей, выбранном набором правил и настройкой игры **Combat preference**:
 
 | Набор правил | Стиль | Сервер |
 | --- | --- | --- |
@@ -73,5 +73,5 @@ Game Master изменяет лист персонажа с помощью `[she
 
 ## Незавершенная работа
 
-- Призыв в собственных боях Classic и Tactical приложения Marinara (в боях по наборам правил призыв уже есть). Проект описан в разделе [ИИ боя Game Mode](game-combat-ai.md#summoning-design-extension).
-- Агент Battlefield Scout Agent, который готовит описание местности для боя и описан в разделе [ИИ боя Game Mode](game-combat-ai.md#encounter-environment-agent-handoff).
+- Призыв в собственных боях Classic и Tactical приложения Marinara (в боях по наборам правил призыв уже есть). Проект описан в разделе [ИИ боя Game mode](game-combat-ai.md#summoning-design-extension).
+- Агент Battlefield Scout Agent, который готовит описание местности для боя и описан в разделе [ИИ боя Game mode](game-combat-ai.md#encounter-environment-agent-handoff).

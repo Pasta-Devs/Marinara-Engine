@@ -34,7 +34,7 @@
 | `/hide` | 以降のターンで、メッセージをモデルから隠します。書式は`/hide [range] [name (optional)]`です。 |
 | `/unhide` | 隠したメッセージを、再びモデルに送るようにします。書式は`/unhide [range] [name (optional)]`です。 |
 | `/sys` | システムメッセージを追加します。チャットに表示されてモデルの動きを誘導しますが、どのキャラクターの発言にもなりません。別名は`/system`です。書式は`/sys [message]`です。 |
-| `/prompt` | メッセージを送信せずに、このチャットのプロンプトのプレビューを開きます。`{{prompt}}`を入力しても同じです。[Peek Prompt](peek-prompt.md)を参照してください。 |
+| `/prompt` | メッセージを送信せずに、このチャットのプロンプトのプレビューを開きます。`{{prompt}}`を入力しても同じです。[Peek prompt](peek-prompt.md)を参照してください。 |
 | `/macros` | `{{user}}`や`{{char}}`などのプロンプトマクロを一覧表示します。別名は`/macro`です。 |
 | `/photo` | **Generate a picture**を開き、画像を作って次のメッセージに添付します。コマンドの後に入力した文章が画像の説明になります。Illustratorエージェントが必要です。[画像の生成](sending-and-streaming.md#generate-a-picture)を参照してください。書式: `/photo [what it shows (optional)]`。 |
 | `/remind` | タイマーを設定し、時間になったらチャットにリマインダーを投稿します。別名は`/reminder`、`/timer`です。書式は`/remind [time] [message]`です。 |
@@ -77,7 +77,7 @@ Roleplayでは、範囲のあとにキャラクター名を付けると、その
 | `/illustrate` | Roleplay専用です。ギャラリーの画像を生成します。Illustratorエージェントが必要です。別名は`/ill`です。書式は`/illustrate [range=N-M] [characters="Name, Name"] [template=name] [prompt]`です。 |
 | `/html` | Roleplay専用です。最新の返信の末尾に、`a spellbook page`のような作中世界のアーティファクトを1つ作ります。書式は`/html [what you want]`です。 |
 | `/video` | Roleplay専用です。最新の返信、または指定した内容の短いクリップを、その返信の下に作ります。Illustratorの**First frame**(開始フレーム)設定に従います。Illustratorが必要です。書式は`/video [description]`です。 |
-| `/impersonate` | ペルソナとして返信を書きます。通常は投稿し、Chat Settingsの**Result goes to**(結果の送り先)が**Message draft**(メッセージの下書き)ならメッセージ入力欄に下書きを作成します。別名は`/imp`です。書式は`/impersonate [direction (optional)]`です。 |
+| `/impersonate` | ペルソナとして返信を書きます。通常は投稿し、Chat settingsの**Result goes to**(結果の送り先)が**Message draft**(メッセージの下書き)ならメッセージ入力欄に下書きを作成します。別名は`/imp`です。書式は`/impersonate [direction (optional)]`です。 |
 | `/impersonate_draft` | 送信前に編集できるよう、ペルソナの返信をメッセージ入力欄に書きます。投稿はしません。別名は`/impd`、`/imp_draft`です。書式は`/impersonate_draft [direction (optional)]`です。 |
 | `/impersonate_post` | **Result goes to**に関係なく、ペルソナの返信をすぐに書いて投稿します。別名は`/impp`、`/imp_post`です。書式は`/impersonate_post [direction (optional)]`です。 |
 | `/impersonate_prompt` | このチャットで`/impersonate`が使う指示を設定します。別名は`/imp_prompt`です。書式は`/impersonate_prompt [prompt or reset]`です。 |
@@ -121,16 +121,16 @@ Roleplayでは、範囲のあとにキャラクター名を付けると、その
 
 ### イラストとアーティファクトを作る
 
-`/illustrate range=12`は、メッセージ12を描きます。`/illustrate range=12-18`は、メッセージ12から18をIllustratorに送ります。`/goto`と同じメッセージ番号を昇順で使い、最大200件まで指定できます。隠したメッセージは除外されます。画像は、範囲内で最後に表示されているメッセージに添付されます。Advanced Memoryがオンでも、以前のメッセージを引き続き使えます。`range=`を付けない場合、コマンドは現在のシーンを対象にします。`template=`を付けない場合、入力したプロンプトは書いたとおりに使われます。
+`/illustrate range=12`は、メッセージ12を描きます。`/illustrate range=12-18`は、メッセージ12から18をIllustratorに送ります。`/goto`と同じメッセージ番号を昇順で使い、最大200件まで指定できます。隠したメッセージは除外されます。画像は、範囲内で最後に表示されているメッセージに添付されます。Advanced memoryがオンでも、以前のメッセージを引き続き使えます。`range=`を付けない場合、コマンドは現在のシーンを対象にします。`template=`を付けない場合、入力したプロンプトは書いたとおりに使われます。
 
-`template=`は、Illustratorの**Prompt Mode**(プロンプトモード)の選択肢にある別の画風で、絵を1枚描きます。チャット自身の**Prompt Mode**は変わりません。画風の名前は、選択肢に表示されるとおりに入力してください。大文字と小文字は区別しません。空白、`-`、`_`は同じものとみなされ、空白を含む名前は引用符で囲みます。`template=default`は**Illustration**(イラスト)です。
+`template=`は、Illustratorの**Prompt mode**(プロンプトモード)の選択肢にある別の画風で、絵を1枚描きます。チャット自身の**Prompt mode**は変わりません。画風の名前は、選択肢に表示されるとおりに入力してください。大文字と小文字は区別しません。空白、`-`、`_`は同じものとみなされ、空白を含む名前は引用符で囲みます。`template=default`は**Illustration**(イラスト)です。
 
 ```text
 /illustrate template=comic-page
 /illustrate range=17 template="Comic Page" Aster holds the gate open and looks back
 ```
 
-`template=`を付けた場合、入力したテキストで、何を描くかをプロンプトを書くモデルに伝えます。テキストは2,000文字までです。画風は引き続きモードで決まります。**Attach Card Appearance**(カードの外見情報を添付)と**Send Avatar References**(アバターを参照画像として送信)は、Galleryの**Illustrate**(イラストを生成)ボタンの場合と同じように動作します。`range=`と`template=`は、テキストより前に置いてください。順序はどちらが先でもかまいません。どの画風にも一致しない名前を指定すると、使える画風が一覧表示されます。同じ名前の画風が2つある場合は、メッセージに括弧付きで表示されるIDを入力してください。
+`template=`を付けた場合、入力したテキストで、何を描くかをプロンプトを書くモデルに伝えます。テキストは2,000文字までです。画風は引き続きモードで決まります。**Attach card appearance**(カードの外見情報を添付)と**Send avatar references**(アバターを参照画像として送信)は、Galleryの**Illustrate**(イラストを生成)ボタンの場合と同じように動作します。`range=`と`template=`は、テキストより前に置いてください。順序はどちらが先でもかまいません。どの画風にも一致しない名前を指定すると、使える画風が一覧表示されます。同じ名前の画風が2つある場合は、メッセージに括弧付きで表示されるIDを入力してください。
 
 `characters=`には、画像に写る人物の名前をカンマで区切って指定します。チャットで使われる名前か、名だけを書きます。自分のペルソナには`me`を使います。同名のキャラクターがいると`me`は受け付けられません。そのキャラクターを指定するか、指定から外してください。プロンプトを書くモデルに渡るのは、その人物たちの外見、参照画像、NovelAIの場合はキャラクターの記述だけです。`characters=`を省くと、誰を描くかは場面に応じて決まります。`characters=`と一緒にテキストを指定すると、そのまま使われる代わりに、2,000文字までがプロンプトを書くモデルへの指示として渡ります。名前は12人分まで指定できます。
 
@@ -139,7 +139,7 @@ Roleplayでは、範囲のあとにキャラクター名を付けると、その
 /illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
 ```
 
-`/html a terminal readout`はエージェントが不要で、**HTML Artifacts**(HTMLアーティファクト)がオンでもオフでも動作します。**Chat Settings → Agents → Commands**(チャット設定 → エージェント → コマンド)で**HTML Artifacts**がオンの場合は、ナレーターも`[html: prompt="..."]`で同じものを依頼できます。[オンデマンドのアーティファクト](../roleplay/commands.md#artifacts-on-demand)を参照してください。
+`/html a terminal readout`はエージェントが不要で、**HTML artifacts**(HTMLアーティファクト)がオンでもオフでも動作します。**Chat settings → Agents → Commands**(チャット設定 → エージェント → コマンド)で**HTML artifacts**がオンの場合は、ナレーターも`[html: prompt="..."]`で同じものを依頼できます。[オンデマンドのアーティファクト](../roleplay/commands.md#artifacts-on-demand)を参照してください。
 
 ### 自分の返信を書く
 

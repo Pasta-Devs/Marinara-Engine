@@ -2,11 +2,11 @@
 
 이 가이드에서는 Conversation 채팅의 캐릭터와 겨루는 Last Card, Chess, Poker, 8-Ball Pool, Tic-Tac-Toe, Rock-Paper-Scissors를 설명합니다. Marinara는 카드를 나누거나 게임판을 차리고, 모든 규칙을 적용하며, 자리에 앉은 캐릭터가 자기 수를 각자의 말투로 이야기하게 합니다. 게임을 하는 동안에는 메시지 입력란 위에 실시간 게임판이 나타납니다.
 
-게임은 모두 선택 사항인 패키지입니다. 원하는 게임을 **Agents**(에이전트) → **Agent Organizer**에서 설치하고, 카탈로그가 요구하면 Marinara를 다시 시작하세요. 설치하지 않은 게임은 슬래시 명령어가 없고, 게임 선택 목록에 나오지 않으며, **Commands**(명령어) 스위치도 숨겨져 있습니다.
+게임은 모두 선택 사항인 패키지입니다. 원하는 게임을 **Agents**(에이전트) → **Agent organizer**에서 설치하고, 카탈로그가 요구하면 Marinara를 다시 시작하세요. 설치하지 않은 게임은 슬래시 명령어가 없고, 게임 선택 목록에 나오지 않으며, **Commands**(명령어) 스위치도 숨겨져 있습니다.
 
 모든 게임에 적용되는 규칙은 다음과 같습니다.
 
-- 테이블 게임은 Conversation Mode에서만 작동합니다. Roleplay 채팅에서는 게임을 Conversation 채팅에서만 할 수 있다는 메시지가 표시됩니다.
+- 테이블 게임은 Conversation mode에서만 작동합니다. Roleplay 채팅에서는 게임을 Conversation 채팅에서만 할 수 있다는 메시지가 표시됩니다.
 - 채팅 하나에서 진행할 수 있는 게임은 하나뿐입니다. 새 게임을 시작하면 현재 게임이 대체됩니다. 종료 배너가 아직 표시된 끝난 게임도 마찬가지입니다.
 - 채팅에는 캐릭터가 한 명 이상 있어야 하며, 그중 최소 한 명을 봇으로 앉혀야 합니다. 봇이 두는 수는 평소 채팅 응답과 같은 모델을 씁니다. 별도의 계정이나 API 키는 필요 없습니다.
 
@@ -98,7 +98,7 @@
 
 ## Blackjack, Five Letters와 그 밖의 게임 패키지
 
-Blackjack과 Five Letters도 Conversation Mode용 공식 게임 패키지입니다. 같은 방법으로 설치하세요. 설치한 뒤에는 `/games`에서 시작할 수 있으며, 각각 자체 **Commands** 스위치가 있습니다([캐릭터가 게임 시작하게 하기](#let-characters-start-games-on-their-own) 참고).
+Blackjack과 Five Letters도 Conversation mode용 공식 게임 패키지입니다. 같은 방법으로 설치하세요. 설치한 뒤에는 `/games`에서 시작할 수 있으며, 각각 자체 **Commands** 스위치가 있습니다([캐릭터가 게임 시작하게 하기](#let-characters-start-games-on-their-own) 참고).
 
 - **Blackjack**: 하우스를 상대로 블랙잭을 플레이합니다.
 - **Five Letters**: 하루에 단어 하나를 놓고 캐릭터들과 맞히기 경주를 합니다.
@@ -119,13 +119,13 @@ Blackjack과 Five Letters도 Conversation Mode용 공식 게임 패키지입니�
 
 ## 캐릭터가 스스로 게임 시작하게 하기
 
-**Chat Settings** → **Agents** → **Commands**를 열거나, 채팅을 만들 때 **Automation**(자동화) 단계를 쓰세요. 마스터 **Commands** 스위치는 테이블 게임, 셀카, 통화를 포함해 캐릭터가 실행하는 모든 동작을 통제합니다. 이 스위치가 꺼져 있으면 캐릭터는 스스로 아무것도 시작하지 않습니다.
+**Chat settings** → **Agents** → **Commands**를 열거나, 채팅을 만들 때 **Automation**(자동화) 단계를 쓰세요. 마스터 **Commands** 스위치는 테이블 게임, 셀카, 통화를 포함해 캐릭터가 실행하는 모든 동작을 통제합니다. 이 스위치가 꺼져 있으면 캐릭터는 스스로 아무것도 시작하지 않습니다.
 
-설치한 게임마다 자체 스위치가 있으며, 직접 끄지 않으면 켜져 있습니다. **Last Card**, **Chess**, **Poker**, **8-Ball Pool**, **Tic-Tac-Toe**, **Rock-Paper-Scissors**입니다. Blackjack이나 Five Letters와 같은 다른 게임 패키지에는 게임 이름을 딴 스위치가 생깁니다. [캐릭터가 쓸 수 있는 Commands 고르기](getting-started.md#choose-which-commands-a-character-can-use)를 참고하세요.
+설치한 게임마다 자체 스위치가 있으며, 직접 끄지 않으면 켜져 있습니다. **Last Card**, **Chess**, **Poker**, **8-Ball Pool**, **Tic-tac-toe**, **Rock-paper-scissors**입니다. Blackjack이나 Five Letters와 같은 다른 게임 패키지에는 게임 이름을 딴 스위치가 생깁니다. [캐릭터가 쓸 수 있는 Commands 고르기](getting-started.md#choose-which-commands-a-character-can-use)를 참고하세요.
 
 이 스위치들은 캐릭터가 하는 일만 통제합니다. 게임의 슬래시 명령어와 "let's play" 문구는 스위치가 꺼져 있어도 작동합니다.
 
 ## 관련 가이드
 
-- [Conversation Mode: 시작하기](getting-started.md)
+- [Conversation mode: 시작하기](getting-started.md)
 - [슬래시 명령어 참조](../chats/slash-commands.md)

@@ -29,7 +29,7 @@ WEBHOOK_LOCAL_URLS_ENABLED=true
 
 - 同一台机器：连接开箱即用。
 - 另一台设备：Marinara 默认会拦截。把那台设备的 IP 地址（它在网络中的编号地址）加进 `.env` 里的 `IP_ALLOWLIST`。如果家里的网络完全可信，也可以改为设置 `ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK=true`。
-- 另一台设备：创建和修改工具还需要 Marinara 的管理员密钥，也就是用于高风险操作的第二个密码。先[生成管理员密钥](../REMOTE_ACCESS.md#admin-access-and-privileged-actions)，再在设置集成时把它填进 **Admin Secret**。
+- 另一台设备：创建和修改工具还需要 Marinara 的管理员密钥，也就是用于高风险操作的第二个密码。先[生成管理员密钥](../REMOTE_ACCESS.md#admin-access-and-privileged-actions)，再在设置集成时把它填进 **Admin secret**。
 - 如果 Marinara 设置了 `BASIC_AUTH_USER` 和 `BASIC_AUTH_PASS`(也就是登录)，集成无法登录。这时它只能在同一台机器上工作，或者从 `IP_ALLOWLIST` 里的设备工作。
 
 该选哪种做法，见[远程访问](../REMOTE_ACCESS.md)。
@@ -49,7 +49,7 @@ WEBHOOK_LOCAL_URLS_ENABLED=true
 
 1. 打开 **Settings → Devices & Services**(设置 → 设备与服务)，点击 **Add Integration**(添加集成)。
 2. 搜索 **Marinara Engine**。
-3. 填入 Marinara 运行所在的 **Host**(主机) 和 **Port**(端口)。默认是 `localhost` 和 `7860`。如果 Home Assistant 运行在另一台设备上，还要填写 **Admin Secret**(管理员密钥)。
+3. 填入 Marinara 运行所在的 **Host**(主机) 和 **Port**(端口)。默认是 `localhost` 和 `7860`。如果 Home Assistant 运行在另一台设备上，还要填写 **Admin secret**(管理员密钥)。
 4. 点击 **Submit**(提交)。
 
 如果没有成功：Home Assistant 访问不到 Marinara 时会报错。见[故障排查](#troubleshooting)。
@@ -60,7 +60,7 @@ WEBHOOK_LOCAL_URLS_ENABLED=true
 
 创建好智能体，并不等于它会挂到每个聊天上。想在哪个聊天里控制智能家居，就把它加进哪个聊天。
 
-1. 打开聊天，点击 **Chat Settings**(聊天设置)。
+1. 打开聊天，点击 **Chat settings**(聊天设置)。
 2. 打开 **Agents**(智能体) 部分。
 3. 添加 **Home Assistant** 智能体。
 
@@ -77,24 +77,24 @@ WEBHOOK_LOCAL_URLS_ENABLED=true
 
 工具分成八类。要选择 Marinara 可以使用哪几类，打开 **Settings → Devices & Services**，点击 **Marinara Engine**，再点击 **Configure**(配置)。这里有三个选项：
 
-- **Primary Chat**(主聊天)：Home Assistant 服务默认作用的聊天。
-- **Exposed Tool Categories**(开放的工具类别)：允许 Marinara 使用的类别。
-- **Admin Secret**(管理员密钥)：Marinara 的管理员密钥，只有 Home Assistant 运行在另一台设备上时才需要。清空输入框即可移除。
+- **Primary chat**(主聊天)：Home Assistant 服务默认作用的聊天。
+- **Exposed tool categories**(开放的工具类别)：允许 Marinara 使用的类别。
+- **Admin secret**(管理员密钥)：Marinara 的管理员密钥，只有 Home Assistant 运行在另一台设备上时才需要。清空输入框即可移除。
 
 | 类别 | 默认 | 工具 |
 | --- | --- | --- |
-| Lights & Switches(灯光与开关) | 开启 | ha_turn_on, ha_turn_off, ha_toggle, ha_set_brightness, ha_set_color, ha_set_color_temp |
+| Lights & switches(灯光与开关) | 开启 | ha_turn_on, ha_turn_off, ha_toggle, ha_set_brightness, ha_set_color, ha_set_color_temp |
 | Climate(温控) | 开启 | ha_set_temperature, ha_set_hvac_mode |
-| Covers (Blinds & Garage)(遮挡设备：窗帘与车库门) | 开启 | ha_open_cover, ha_close_cover, ha_set_cover_position |
+| Covers (blinds & garage)(遮挡设备：窗帘与车库门) | 开启 | ha_open_cover, ha_close_cover, ha_set_cover_position |
 | Locks(门锁) | 关闭 | ha_lock, ha_unlock |
-| Media Players(媒体播放器) | 开启 | ha_media_play, ha_media_pause, ha_set_volume |
-| Scenes & Scripts(场景与脚本) | 开启 | ha_activate_scene, ha_run_script |
+| Media players(媒体播放器) | 开启 | ha_media_play, ha_media_pause, ha_set_volume |
+| Scenes & scripts(场景与脚本) | 开启 | ha_activate_scene, ha_run_script |
 | Query(查询) | 开启 | ha_get_state, ha_list_areas, ha_list_entities, ha_notify |
-| Generic Service Calls (Advanced)(通用服务调用：进阶) | 关闭 | ha_call_service |
+| Generic service calls (advanced)(通用服务调用：进阶) | 关闭 | ha_call_service |
 
-> **警告：** **Generic Service Calls (Advanced)** 允许 AI 调用任意 Home Assistant 服务。**Locks** 允许它给门上锁和解锁。两者默认都是关闭的，确实需要时再开启。
+> **警告：** **Generic service calls (advanced)** 允许 AI 调用任意 Home Assistant 服务。**Locks** 允许它给门上锁和解锁。两者默认都是关闭的，确实需要时再开启。
 
-多数工具既接受单个设备，也接受房间名。给的是房间名时，工具会作用于那个房间里所有匹配的设备。类别或管理员密钥的改动要等你按下 **Marinara Sync HA Tools** 或重启 Home Assistant 之后才生效。
+多数工具既接受单个设备，也接受房间名。给的是房间名时，工具会作用于那个房间里所有匹配的设备。类别或管理员密钥的改动要等你按下 **Marinara sync HA tools** 或重启 Home Assistant 之后才生效。
 
 ## Home Assistant 里的实体
 
@@ -102,27 +102,27 @@ WEBHOOK_LOCAL_URLS_ENABLED=true
 
 | 实体 | 类型 | 作用 |
 | --- | --- | --- |
-| Marinara Chat Count | 传感器 | Marinara 聊天的总数 |
-| Marinara Active Agent Count | 传感器 | 有多少个 Marinara 智能体处于启用状态 |
-| Marinara Active Chat | 选择器 | 选择服务作用于哪个聊天 |
-| Marinara Agent: (name) | 开关 | 开启或关闭某一个智能体，每个智能体一个开关 |
-| Marinara Abort Generation | 按钮 | 取消正在生成的 AI 回复 |
-| Marinara Sync HA Tools | 按钮 | 重新发送全部工具，并重建 Home Assistant 智能体 |
+| Marinara chat count | 传感器 | Marinara 聊天的总数 |
+| Marinara active agent count | 传感器 | 有多少个 Marinara 智能体处于启用状态 |
+| Marinara active chat | 选择器 | 选择服务作用于哪个聊天 |
+| Marinara agent: (name) | 开关 | 开启或关闭某一个智能体，每个智能体一个开关 |
+| Marinara abort generation | 按钮 | 取消正在生成的 AI 回复 |
+| Marinara sync HA tools | 按钮 | 重新发送全部工具，并重建 Home Assistant 智能体 |
 
 集成每 30 秒向 Marinara 查询一次新增的聊天和智能体，所以刚建好的东西最多要等 30 秒才会出现。
 
 ### 改过设置之后重新同步
 
-在 **Marinara Engine** 的设备页面上按 **Marinara Sync HA Tools**。它会就地更新已有的工具；如果你删掉了 **Home Assistant** 智能体，会重新建好它；已关闭类别下的工具会被禁用（不会删除）。不要在 Marinara 里手动编辑这些 Home Assistant 工具。下一次同步会覆盖你的改动，并把工具重新开启。
+在 **Marinara Engine** 的设备页面上按 **Marinara sync HA tools**。它会就地更新已有的工具；如果你删掉了 **Home Assistant** 智能体，会重新建好它；已关闭类别下的工具会被禁用（不会删除）。不要在 Marinara 里手动编辑这些 Home Assistant 工具。下一次同步会覆盖你的改动，并把工具重新开启。
 
 ## 从自动化控制 Marinara
 
-集成为自动化添加了两个 Home Assistant 服务。它们在 Home Assistant 里运行，而不是在 Marinara 里。两个服务默认都作用于 **Primary Chat**。
+集成为自动化添加了两个 Home Assistant 服务。它们在 Home Assistant 里运行，而不是在 Marinara 里。两个服务默认都作用于 **Primary chat**。
 
 ### Send Message (marinara_engine.send_message)
 
 - `message`：消息正文，必填。
-- `chat_id`：发给哪个聊天。留空则使用 Primary Chat。
+- `chat_id`：发给哪个聊天。留空则使用 Primary chat。
 - `role`：`user`、`assistant`、`system` 或 `narrator`，默认是 `user`。
 - `trigger_generation`：设为 true 时，AI 也会回复。默认是 false。
 
@@ -145,7 +145,7 @@ automation:
 
 这个服务不发出可见消息，直接让 AI 开始回复。
 
-- `chat_id`：使用哪个聊天。留空则使用 Primary Chat。
+- `chat_id`：使用哪个聊天。留空则使用 Primary chat。
 - `user_message`：可选，随这一轮回复一起带上的消息。
 
 <a id="troubleshooting"></a>
@@ -161,13 +161,13 @@ automation:
 
 ### Tools 里看不到这些工具
 
-按一下 **Marinara Sync HA Tools**，或者重启 Home Assistant，然后到 Presets 面板的 **Tools** 选项卡里查看。
+按一下 **Marinara sync HA tools**，或者重启 Home Assistant，然后到 Presets 面板的 **Tools** 选项卡里查看。
 
-如果 Home Assistant 运行在另一台设备上，没有正确的管理员密钥，Marinara 会拒绝这些工具。这时 Home Assistant 的 **Settings → System → Repairs** 里会显示 Marinara 的答复。点击该集成的 **Configure**，在 **Admin Secret** 里填入密钥，然后再按一次 **Marinara Sync HA Tools**。
+如果 Home Assistant 运行在另一台设备上，没有正确的管理员密钥，Marinara 会拒绝这些工具。这时 Home Assistant 的 **Settings → System → Repairs** 里会显示 Marinara 的答复。点击该集成的 **Configure**，在 **Admin secret** 里填入密钥，然后再按一次 **Marinara sync HA tools**。
 
 ### 聊天里没有 Home Assistant 智能体
 
-先确认 Marinara 的 Agents 下面确实有这个智能体。如果没有，按 **Marinara Sync HA Tools** 重建它。然后在 **Chat Settings → Agents**(聊天设置 → 智能体) 里把它加进聊天。
+先确认 Marinara 的 Agents 下面确实有这个智能体。如果没有，按 **Marinara sync HA tools** 重建它。然后在 **Chat settings → Agents**(聊天设置 → 智能体) 里把它加进聊天。
 
 ### 手动查找 webhook 地址
 

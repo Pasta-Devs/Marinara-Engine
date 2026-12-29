@@ -13,9 +13,9 @@ Noodle을 처음 쓴다면 [Noodle: 앱 안의 소셜 타임라인](noodle.md)�
 | 페이지 | 섹션 |
 | --- | --- |
 | **General**(일반) | [Refresh](#refresh), [Translation](#translation) |
-| **Timeline**(타임라인) | [Activity](#activity), [Image Generation](#image-generation) |
-| **Participants**(참가자) | [Invites](#invites), [Random users](#random-users)(**Ambient Profiles**), [Active Accounts](#active-accounts) |
-| **Advanced**(고급) | **Noodle Prompt**(Noodle 프롬프트), [Image Understanding](#image-understanding), [Timeline Writing](#timeline-writing), [World / Lore](#world--lore), [Carryover](#carryover), [Reset Noodle](#reset-noodle) |
+| **Timeline**(타임라인) | [Activity](#activity), [Image generation](#image-generation) |
+| **Participants**(참가자) | [Invites](#invites), [Random users](#random-users)(**Ambient profiles**), [Active accounts](#active-accounts) |
+| **Advanced**(고급) | **Noodle prompt**(Noodle 프롬프트), [Image understanding](#image-understanding), [Timeline writing](#timeline-writing), [World / lore](#world--lore), [Carryover](#carryover), [Reset Noodle](#reset-noodle) |
 
 Noodle 설정은 모두 전역 설정입니다. 모든 페르소나와 채팅에 적용됩니다. 바꾼 내용은 바로 저장됩니다. 기본값 전체 목록은 [설정과 기본값](#settings-and-defaults)에 있습니다.
 
@@ -40,7 +40,7 @@ Noodle 설정은 모두 전역 설정입니다. 모든 페르소나와 채팅에
 
 **Translate posts automatically**(게시물 자동 번역)는 기본값이 **off**입니다. 켜면 내 페르소나가 쓰지 않은 모든 게시물과 댓글 아래에 번역을 표시하므로, 하나하나 **Translate**(번역)를 클릭할 필요가 없습니다. Noodle은 채팅의 **Translation** 설정에서 **Save translator defaults**(번역기 기본값 저장)로 저장한 번역기 기본값을 사용합니다. 저장된 기본값이 없으면 Google Translate를 사용해 영어로 번역합니다. [메시지 번역](../integrations/message-translation.md)을 참고하세요. 이미 대상 언어로 쓰인 글에는 번역을 따로 붙이지 않고, 직접 숨긴 번역은 계속 숨겨 두며, 스위치를 끄면 아직 대기 중인 번역을 중단합니다.
 
-번역은 자동으로 만든 것이든 **Translate**로 만든 것이든 이 브라우저에 저장됩니다. 타임라인을 새로 고치거나, Noodle에서 나갔다가 돌아오거나, 페이지를 다시 불러와도 저장된 번역이 다시 표시됩니다. 다른 기기나 데이터를 삭제한 브라우저에서는 다시 번역합니다. **Reset Noodle Timeline**(Noodle 타임라인 초기화)도 저장된 번역을 지웁니다.
+번역은 자동으로 만든 것이든 **Translate**로 만든 것이든 이 브라우저에 저장됩니다. 타임라인을 새로 고치거나, Noodle에서 나갔다가 돌아오거나, 페이지를 다시 불러와도 저장된 번역이 다시 표시됩니다. 다른 기기나 데이터를 삭제한 브라우저에서는 다시 번역합니다. **Reset Noodle timeline**(Noodle 타임라인 초기화)도 저장된 번역을 지웁니다.
 
 <a id="invites"></a>
 
@@ -49,8 +49,8 @@ Noodle 설정은 모두 전역 설정입니다. 모든 페르소나와 채팅에
 **Invites**에서는 새로고침에 참여할 수 있는 캐릭터를 고릅니다.
 
 - **Professor Mari participates**(Mari 교수님 참여): 기본값은 **on**입니다. 끄면 계정 검색에서 Professor Mari를 숨기고, 새 게시물, 답글, 반응, 멘션, 프로필 생성, 채팅 반영에서 제외합니다. 기존 기록은 그대로 남고, 다시 켜면 계정도 돌아옵니다.
-- **Characters to Invite**(초대할 캐릭터): 폴더 목록과 캐릭터 목록을 함께 걸러 내는 검색창입니다.
-- **Add from Folder**(폴더에서 추가): 캐릭터 폴더 목록을 펼칩니다. 폴더를 하나 이상 체크한 다음 아래쪽 초대 버튼을 클릭하세요. 버튼 라벨은 아무것도 체크하지 않았을 때 **Select folders to invite**, 이미 전부 초대되어 있을 때 **Selected folder characters are invited**, 새로 초대할 캐릭터가 있을 때 **Invite N characters**입니다.
+- **Characters to invite**(초대할 캐릭터): 폴더 목록과 캐릭터 목록을 함께 걸러 내는 검색창입니다.
+- **Add from folder**(폴더에서 추가): 캐릭터 폴더 목록을 펼칩니다. 폴더를 하나 이상 체크한 다음 아래쪽 초대 버튼을 클릭하세요. 버튼 라벨은 아무것도 체크하지 않았을 때 **Select folders to invite**, 이미 전부 초대되어 있을 때 **Selected folder characters are invited**, 새로 초대할 캐릭터가 있을 때 **Invite N characters**입니다.
 - **Characters**(캐릭터): 라이브러리의 모든 캐릭터입니다. 각 행에는 초대 버튼이나 제거 버튼과 상태가 있습니다. 상태는 **Invited**(초대됨), **Included by folder**(폴더로 포함됨), **Not invited**(초대되지 않음) 중 하나입니다.
 
 폴더에서 초대하는 것은 한 번뿐인 일괄 작업이며, 실시간 동기화가 아닙니다. 나중에 그 폴더에 추가한 캐릭터는 자동으로 초대되지 않습니다.
@@ -63,13 +63,13 @@ Noodle 설정은 모두 전역 설정입니다. 모든 페르소나와 채팅에
 
 **Invites**의 **Characters** 목록 맨 위에 있는 **Random users** 행에서 켜세요. 기본값은 **off**이며, 꺼져 있으면 **Ambient fake profiles**(배경용 가상 프로필), 켜져 있으면 **Enabled**(활성화됨)로 표시됩니다. 켜 두면 이 계정들은 새로고침 동안 게시물을 올리고 좋아요, 리포스트, 답글, 팔로우를 할 수 있습니다. 이 계정들은 팔로우할 수 없습니다.
 
-**Participants** 페이지의 **Ambient Profiles**(앰비언트 프로필)에서 이 계정들의 정체성을 편집하거나 다른 세트를 생성할 수 있습니다. 다시 생성하면 게시물과 관계는 유지되지만 프로필 이미지는 지워집니다.
+**Participants** 페이지의 **Ambient profiles**(앰비언트 프로필)에서 이 계정들의 정체성을 편집하거나 다른 세트를 생성할 수 있습니다. 다시 생성하면 게시물과 관계는 유지되지만 프로필 이미지는 지워집니다.
 
 <a id="active-accounts"></a>
 
-## Active Accounts(활성 계정)
+## Active accounts(활성 계정)
 
-**Active Accounts**에서는 새로고침 한 번에 대상 계정이 몇 개 참여할지 정합니다. 대상 계정은 초대한 캐릭터, 폴더로 포함된 캐릭터, 그리고 켜 두었다면 랜덤 유저입니다. 사용 중인 페르소나는 여기에 더해 항상 대상이 되며, Professor Mari도 참여하는 동안에는 대상이 됩니다.
+**Active accounts**에서는 새로고침 한 번에 대상 계정이 몇 개 참여할지 정합니다. 대상 계정은 초대한 캐릭터, 폴더로 포함된 캐릭터, 그리고 켜 두었다면 랜덤 유저입니다. 사용 중인 페르소나는 여기에 더해 항상 대상이 되며, Professor Mari도 참여하는 동안에는 대상이 됩니다.
 
 - **Active selection**(활성 선택 항목)의 기본값은 **Random range**(랜덤 범위)입니다. 선택지는 **Random range**, **Exact count**(정확한 개수), **All invited**(모두 초대됨)입니다.
 - **Random range**를 고르면 **Min active**(최소 활성 계정 수, 1에서 100, 기본값 2)와 **Max active**(최대 활성 계정 수, 1에서 100, 기본값 5)가 나타납니다. 새로고침마다 그 사이에서 개수를 정합니다.
@@ -93,7 +93,7 @@ Noodle은 첫 프로필을 준비하기 전에 활성 계정을 먼저 고릅니
 
 <a id="image-generation"></a>
 
-## Image Generation(이미지 생성)
+## Image generation(이미지 생성)
 
 이 섹션을 쓰면 Noodle이 일부 게시물에 AI가 만든 이미지를 붙일 수 있습니다. 이미지 모델이 필요합니다. [지원하는 AI 제공자](../connections/providers-reference.md)와 [이미지 생성 제공자와 설정](../media/image-providers.md)을 참고하세요.
 
@@ -110,11 +110,11 @@ Noodle은 첫 프로필을 준비하기 전에 활성 계정을 먼저 고릅니
 
 작동하지 않는 경우: 이미지 생성을 켰는데 쓸 수 있는 이미지 모델이 없으면 새로고침이 막히고 "Choose an image generation connection for Noodle first."가 표시됩니다. 이미지 생성에 실패하면 한 번 다시 시도합니다. 다시 실패하면 새로고침은 계속 진행되고 텍스트만 있는 깔끔한 게시물을 공개합니다.
 
-이 이미지 프롬프트에 쓰는 템플릿은 **Noodle Post Image**입니다. **Settings → Images & Video → Prompt Overrides → Image prompt templates**에서 편집하세요. 이미지 지침은 이 템플릿으로 들어가고, 그 결과는 스타일 프로필을 거칩니다. [이미지와 동영상을 위한 Prompt Overrides](../media/prompt-overrides.md)와 [이미지 스타일 프로필](../media/style-profiles.md)을 참고하세요. Professor Mari는 캐릭터 카드가 없어서 이미지 게시물에 내장 아바타와 참조 그림을 사용합니다.
+이 이미지 프롬프트에 쓰는 템플릿은 **Noodle post image**입니다. **Settings → Images & video → Prompt overrides → Image prompt templates**에서 편집하세요. 이미지 지침은 이 템플릿으로 들어가고, 그 결과는 스타일 프로필을 거칩니다. [이미지와 동영상을 위한 Prompt overrides](../media/prompt-overrides.md)와 [이미지 스타일 프로필](../media/style-profiles.md)을 참고하세요. Professor Mari는 캐릭터 카드가 없어서 이미지 게시물에 내장 아바타와 참조 그림을 사용합니다.
 
 <a id="image-understanding"></a>
 
-## Image Understanding(이미지 이해)
+## Image understanding(이미지 이해)
 
 이 섹션에서는 타임라인 작성 모델이 이미 타임라인에 있는 그림을 어떻게 볼지 정합니다.
 
@@ -126,7 +126,7 @@ Noodle은 첫 프로필을 준비하기 전에 활성 계정을 먼저 고릅니
 
 <a id="timeline-writing"></a>
 
-## Timeline Writing(타임라인 작성)
+## Timeline writing(타임라인 작성)
 
 이 섹션에서는 새로고침에서 글을 쓰는 모델의 어조와 기억을 조정합니다.
 
@@ -135,13 +135,13 @@ Noodle은 첫 프로필을 준비하기 전에 활성 계정을 먼저 고릅니
 
 ### 작성 모델의 어조 바꾸기
 
-작성 모델에 내장된 어조와 창작 자유도 지시는 **Settings → Images & Video → Prompt Overrides → Image prompt templates → Noodle Timeline Voice & Tone**에서 다시 쓸 수 있습니다. 목록 제목에는 "Image"가 붙어 있지만, 여기에는 사용자 지정할 수 있는 Noodle과 Conversation의 텍스트 프롬프트가 모두 들어 있습니다. 그곳의 기본 문구는 직접 쓴 글을 저장하기 전까지 **Enhanced tone & continuity**를 따르며, 저장한 뒤에는 그 설정과 관계없이 직접 쓴 글을 사용합니다.
+작성 모델에 내장된 어조와 창작 자유도 지시는 **Settings → Images & video → Prompt overrides → Image prompt templates → Noodle timeline voice & tone**에서 다시 쓸 수 있습니다. 목록 제목에는 "Image"가 붙어 있지만, 여기에는 사용자 지정할 수 있는 Noodle과 Conversation의 텍스트 프롬프트가 모두 들어 있습니다. 그곳의 기본 문구는 직접 쓴 글을 저장하기 전까지 **Enhanced tone & continuity**를 따르며, 저장한 뒤에는 그 설정과 관계없이 직접 쓴 글을 사용합니다.
 
-이 재정의는 어조만 다룹니다. 어떤 구조화된 동작이 허용되는지처럼 새로고침 결과를 올바르게 유지하는 규칙은 **Advanced** 페이지의 **Noodle Prompt**에 있습니다.
+이 재정의는 어조만 다룹니다. 어떤 구조화된 동작이 허용되는지처럼 새로고침 결과를 올바르게 유지하는 규칙은 **Advanced** 페이지의 **Noodle prompt**에 있습니다.
 
 <a id="world--lore"></a>
 
-## World / Lore(세계관 / 설정)
+## World / lore(세계관 / 설정)
 
 **Lorebook context**(로어북 컨텍스트)는 기본값이 **off**이며, 새로고침이 로어북 항목을 쓰게 합니다. 켜면 새로고침마다 최근 Noodle 게시물과 답글 문구, 그리고 활성 캐릭터의 프로필에서 로어북 키워드와 맞는 것을 찾습니다. 맞는 항목은 그 새로고침에 참여하는 계정을 위한 세계관 컨텍스트로 들어갑니다. 활성 캐릭터에 연결된 로어북이나 전역으로 표시한 로어북만 작동할 수 있습니다. 작동한 내용에는 활성 계정 하나당 400 토큰이 주어지며, 새로고침 한 번당 최소 1,500, 최대 8,192 토큰입니다.
 
@@ -163,7 +163,7 @@ Noodle은 첫 프로필을 준비하기 전에 활성 계정을 먼저 고릅니
 
 계정과 설정은 남긴 채 타임라인을 지웁니다.
 
-1. **Reset Noodle Timeline**을 클릭하세요.
+1. **Reset Noodle timeline**을 클릭하세요.
 2. 확인 창의 안내를 읽으세요. "This removes all posts, replies, likes, reposts, activity digests, and refresh records. Profiles, follows, invites, and settings stay."라고 적혀 있습니다.
 3. **Reset timeline**(타임라인 초기화)을 클릭해 확정하세요.
 
@@ -174,7 +174,7 @@ Noodle은 첫 프로필을 준비하기 전에 활성 계정을 먼저 고릅니
 Noodle과 채팅은 두 방향으로 컨텍스트를 주고받을 수 있습니다. 한쪽을 켜도 다른 쪽은 켜지지 않습니다.
 
 - Noodle 설정의 **Carryover to chats**는 Noodle 활동을 채팅으로 보냅니다. [Carryover](#carryover)를 참고하세요.
-- **Allow Noodle references**는 채팅 활동을 Noodle로 보내는 채팅별 토글입니다. 채팅 자체 설정의 **Connected Chats**(연결된 채팅) 근처에 있습니다. [채팅 설정 개요](../chats/chat-settings.md)를 참고하세요. 기본값은 **off**입니다. 설명에는 "Timeline refreshes may include recent messages from this chat, with the chat name, mode, and participants stated in the prompt."라고 적혀 있습니다. 그 채팅에서 [Conversation 캐릭터 스케줄](../conversation/schedules.md)도 돌고 있다면, 그 이야기 속 캐릭터의 현재 상태와 활동(예: "currently dnd (At the office)")이 들어가며, 적용 범위는 그 채팅으로 한정됩니다.
+- **Allow Noodle references**는 채팅 활동을 Noodle로 보내는 채팅별 토글입니다. 채팅 자체 설정의 **Connected chats**(연결된 채팅) 근처에 있습니다. [채팅 설정 개요](../chats/chat-settings.md)를 참고하세요. 기본값은 **off**입니다. 설명에는 "Timeline refreshes may include recent messages from this chat, with the chat name, mode, and participants stated in the prompt."라고 적혀 있습니다. 그 채팅에서 [Conversation 캐릭터 스케줄](../conversation/schedules.md)도 돌고 있다면, 그 이야기 속 캐릭터의 현재 상태와 활동(예: "currently dnd (At the office)")이 들어가며, 적용 범위는 그 채팅으로 한정됩니다.
 
 둘 중 하나만 써도 되고, 둘 다 같이 써도 됩니다.
 

@@ -1,21 +1,21 @@
-# Prompt Overrides para imagem e vídeo
+# Prompt overrides para imagem e vídeo
 
 Quando Marinara cria uma imagem ou um clipe de vídeo, escreve um prompt para o modelo de imagem ou vídeo a partir de um modelo de texto. As substituições de prompt permitem editar esses modelos de texto para mudar como retratos, selfies, sprites, arte de cena, storyboards ou clipes de vídeo são descritos ao modelo.
 
-Esses modelos de texto afetam só imagens e vídeo, exceto os dois modelos **Noodle Timeline**, que mudam como as postagens do Noodle são escritas. Para mudar o que é enviado ao modelo de chat, edite um preset: veja [Editor de presets e gerenciador de prompts](../prompts/presets.md).
+Esses modelos de texto afetam só imagens e vídeo, exceto os dois modelos **Noodle timeline**, que mudam como as postagens do Noodle são escritas. Para mudar o que é enviado ao modelo de chat, edite um preset: veja [Editor de presets e gerenciador de prompts](../prompts/presets.md).
 
-Um sprite é uma arte do personagem, como uma expressão ou uma pose. Um storyboard é um conjunto de quadros ilustrados de um turno do Game Mode ou de um episódio de Roleplay concluído.
+Um sprite é uma arte do personagem, como uma expressão ou uma pose. Um storyboard é um conjunto de quadros ilustrados de um turno do Game mode ou de um episódio de Roleplay concluído.
 
-Antes de começar: os Prompt Overrides só importam para os recursos que geram imagens ou vídeos, e esses recursos precisam antes de uma conta de geração de imagens ou de vídeos. Sem ela, o modelo de prompt nunca é usado. Veja [Provedores de geração de imagens e configuração](image-providers.md) e [Geração de vídeo de cena](scene-video.md).
+Antes de começar: os Prompt overrides só importam para os recursos que geram imagens ou vídeos, e esses recursos precisam antes de uma conta de geração de imagens ou de vídeos. Sem ela, o modelo de prompt nunca é usado. Veja [Provedores de geração de imagens e configuração](image-providers.md) e [Geração de vídeo de cena](scene-video.md).
 
 ## Encontrar os editores
 
-Abra **Settings → Images & Video → Prompt Overrides** (Configurações → Imagens e vídeo → Substituições de prompt). Clique no título de um editor para expandi-lo.
+Abra **Settings → Images & video → Prompt overrides** (Configurações → Imagens e vídeo → Substituições de prompt). Clique no título de um editor para expandi-lo.
 
 | Editor | Modelos que ele cobre |
 | --- | --- |
 | **Video prompt templates** (modelos de prompt de vídeo) | Vídeos de cena do Game e da galeria, mensagens de vídeo do Conversation, clipes de personagem das chamadas do Conversation, retratos animados de expressão. |
-| **Image prompt templates** (modelos de prompt de imagem) | Selfies do Conversation, retratos de NPC do Game, arte de cena, prompts de storyboard, o modelo **Noodle Post Image**, as imagens dos botões **Generate with AI** (gerar com IA) dos editores e outros construtores de imagem. |
+| **Image prompt templates** (modelos de prompt de imagem) | Selfies do Conversation, retratos de NPC do Game, arte de cena, prompts de storyboard, o modelo **Noodle post image**, as imagens dos botões **Generate with AI** (gerar com IA) dos editores e outros construtores de imagem. |
 
 ## Editar um modelo
 
@@ -42,7 +42,7 @@ Desative a opção **Use custom template** (usar modelo personalizado), abaixo d
 
 ## Voltar ao modelo embutido
 
-Clique em **Reset to Default** (restaurar o padrão). Se houver uma substituição salva, Marinara pede que você confirme. A etiqueta volta para **Default**.
+Clique em **Reset to default** (restaurar o padrão). Se houver uma substituição salva, Marinara pede que você confirme. A etiqueta volta para **Default**.
 
 ## Modelos dos botões Generate with AI dos editores
 
@@ -50,18 +50,18 @@ Os botões **Generate with AI** dos editores de personagem, persona, guarda-roup
 
 | Botão | Modelo |
 | --- | --- |
-| Avatar → **Generate with AI** | **Character Avatar Portrait** |
-| **Wardrobe** (guarda-roupa) → **Images** (imagens) de um item → **Generate with AI** | **Wardrobe Outfit Picture** |
-| **Character Sheet** (ficha do personagem) → **Generate with AI**, ou **Gallery** (galeria) → **Generate with AI** → **Character sheet** | **Character Reference Sheet** |
-| **Gallery** → **Generate with AI** → **Background** (plano de fundo) | **Character Gallery Background** |
-| **Gallery** → **Generate with AI** → **Sticker sheet** (folha de stickers) | **Character Sticker Sheet** |
-| **Gallery** → **Generate with AI** → **Emoji sheet** (folha de emojis) | **Character Emoji Sheet** |
-| Editor de lorebook → capa → **Generate with AI** | **Lorebook Cover** |
-| **Sprites** → **Full-body** (corpo inteiro) → **Generate Sprites** (gerar sprites) | **Full-Body Sprite Framing**, adicionado depois do modelo do sprite de corpo inteiro |
+| Avatar → **Generate with AI** | **Character avatar portrait** |
+| **Wardrobe** (guarda-roupa) → **Images** (imagens) de um item → **Generate with AI** | **Wardrobe outfit picture** |
+| **Character sheet** (ficha do personagem) → **Generate with AI**, ou **Gallery** (galeria) → **Generate with AI** → **Character sheet** | **Character reference sheet** |
+| **Gallery** → **Generate with AI** → **Background** (plano de fundo) | **Character gallery Background** |
+| **Gallery** → **Generate with AI** → **Sticker sheet** (folha de stickers) | **Character sticker sheet** |
+| **Gallery** → **Generate with AI** → **Emoji sheet** (folha de emojis) | **Character emoji sheet** |
+| Editor de lorebook → capa → **Generate with AI** | **Lorebook cover** |
+| **Sprites** → **Full-body** (corpo inteiro) → **Generate sprites** (gerar sprites) | **Full-body sprite framing**, adicionado depois do modelo do sprite de corpo inteiro |
 
-**Character Avatar Portrait** e **Wardrobe Outfit Picture** são o prompt de imagem ao qual as tags do seu perfil de estilo são adicionadas. `${appearance}` é a aparência informada na janela **Generate with AI**. Para um item do guarda-roupa, é o personagem usando o item. Marinara só envia a aparência se o seu modelo contiver `${appearance}`. O texto embutido depende da **Prompt grammar** (gramática do prompt) do seu perfil de estilo de imagem. Com **Natural language** ou **Hybrid**, e com o perfil de estilo **Off** (desativado), é uma frase. Com **Tags** ou **Danbooru tags**, são tags. Quando o perfil já tem as próprias tags de avatar, o modelo de avatar embutido para uma gramática de tags contém só `${appearance}`. Um modelo que você salva é enviado como você o escreveu, seja qual for a gramática. As tags que o seu perfil de estilo já adiciona, como `upper body`, não são enviadas duas vezes. Veja [Perfis de estilo de imagem](style-profiles.md).
+**Character avatar portrait** e **Wardrobe outfit picture** são o prompt de imagem ao qual as tags do seu perfil de estilo são adicionadas. `${appearance}` é a aparência informada na janela **Generate with AI**. Para um item do guarda-roupa, é o personagem usando o item. Marinara só envia a aparência se o seu modelo contiver `${appearance}`. O texto embutido depende da **Prompt grammar** (gramática do prompt) do seu perfil de estilo de imagem. Com **Natural language** ou **Hybrid**, e com o perfil de estilo **Off** (desativado), é uma frase. Com **Tags** ou **Danbooru tags**, são tags. Quando o perfil já tem as próprias tags de avatar, o modelo de avatar embutido para uma gramática de tags contém só `${appearance}`. Um modelo que você salva é enviado como você o escreveu, seja qual for a gramática. As tags que o seu perfil de estilo já adiciona, como `upper body`, não são enviadas duas vezes. Veja [Perfis de estilo de imagem](style-profiles.md).
 
-O modelo **Full-Body Sprite Framing** pode ser salvo em branco. Se o enquadramento estiver em branco, Marinara não acrescenta texto de enquadramento depois do prompt do sprite. As tags negativas de corpo inteiro, como `cropped legs`, continuam.
+O modelo **Full-body sprite framing** pode ser salvo em branco. Se o enquadramento estiver em branco, Marinara não acrescenta texto de enquadramento depois do prompt do sprite. As tags negativas de corpo inteiro, como `cropped legs`, continuam.
 
 ## Guias relacionados
 

@@ -171,25 +171,25 @@ Marinara 把数据保存为普通的 JSON 文件，所以备份可以直接复�
 
 ## 高权限 API(ADMIN_SECRET)
 
-备份、清空数据、应用更新和安装主题这类具有破坏性或风险较高的操作，在常规访问检查之外还需要一个额外的密钥。可以在服务器所在的电脑上，到 **Settings → Advanced → Server & Updates → Admin Access**(设置 → 高级 → 服务器与更新 → 管理员访问) 里生成一个（见 [Admin Access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)），也可以在服务器上设一个长且随机的值：
+备份、清空数据、应用更新和安装主题这类具有破坏性或风险较高的操作，在常规访问检查之外还需要一个额外的密钥。可以在服务器所在的电脑上，到 **Settings → Advanced → Server & updates → Admin access**(设置 → 高级 → 服务器与更新 → 管理员访问) 里生成一个（见 [Admin access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)），也可以在服务器上设一个长且随机的值：
 
 ```text
 ADMIN_SECRET=replace-this-with-a-long-random-secret
 ```
 
-在服务器所在的电脑上，这些操作通常不用密钥也能完成。这台电脑上的代理或隧道转发过来的请求算作远程请求，除非设置了 `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`。从其他设备直接发出的请求需要密钥。把这个值保存到 **Settings → Advanced → Server & Updates → Admin Access**(设置 → 高级 → 服务器与更新 → 管理员访问)，浏览器就会记住管理员访问权限。`.env` 里的 `ADMIN_SECRET` 优先于在应用里生成的密钥。如果没有管理员密钥，那么除服务器本机外，任何设备执行高权限操作都会失败，错误提示会让你设置一个。已安装的智能体在任何用登录信息登录过的设备上都能使用；安装、更新和移除智能体则需要密钥。
+在服务器所在的电脑上，这些操作通常不用密钥也能完成。这台电脑上的代理或隧道转发过来的请求算作远程请求，除非设置了 `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`。从其他设备直接发出的请求需要密钥。把这个值保存到 **Settings → Advanced → Server & updates → Admin access**(设置 → 高级 → 服务器与更新 → 管理员访问)，浏览器就会记住管理员访问权限。`.env` 里的 `ADMIN_SECRET` 优先于在应用里生成的密钥。如果没有管理员密钥，那么除服务器本机外，任何设备执行高权限操作都会失败，错误提示会让你设置一个。已安装的智能体在任何用登录信息登录过的设备上都能使用；安装、更新和移除智能体则需要密钥。
 
 | 变量 | 默认值 | 作用 |
 | --- | --- | --- |
 | `ADMIN_SECRET` | 空 | 远程设备执行高权限操作时使用的密钥。 |
 | `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK` | `false` | 设为 `true` 时，服务器本机也要求提供密钥。这台电脑上的反向代理或隧道公开 Marinara 时，请设为 `true`。 |
-| `UPDATES_APPLY_ENABLED` | `false` | 允许在浏览器里应用同一发布通道内的更新（**Apply Update**(应用更新)）。在服务器本机的浏览器里切换发布通道不需要它。仅适用于基于 Git 的安装。 |
+| `UPDATES_APPLY_ENABLED` | `false` | 允许在浏览器里应用同一发布通道内的更新（**Apply update**(应用更新)）。在服务器本机的浏览器里切换发布通道不需要它。仅适用于基于 Git 的安装。 |
 | `UPDATES_APPLY_DISABLED` | 未设置 | 拒绝所有服务端的更新应用，包括切换发布通道。优先级高于 `UPDATES_APPLY_ENABLED`。dev 和 e2e 启动脚本会设上它。 |
 | `UPDATES_ALLOW_REMOTE_APPLY` | `false` | 允许远程设备在提供有效密钥的前提下应用更新。 |
 | `HAPTICS_ALLOW_REMOTE` | `false` | 允许远程设备在提供有效密钥的前提下执行触感设备操作。 |
-| `CUSTOM_TOOL_SCRIPT_ENABLED` | `false` | 启用自定义脚本工具。工具来源不可信或是导入来的，就保持关闭。如果手机应用直接在手机上运行 Marinara，请改用 **Settings → Advanced → Custom Script Tools**(设置 → 高级 → 自定义脚本工具) 中的 **Run custom script tools**(运行自定义脚本工具)。 |
+| `CUSTOM_TOOL_SCRIPT_ENABLED` | `false` | 启用自定义脚本工具。工具来源不可信或是导入来的，就保持关闭。如果手机应用直接在手机上运行 Marinara，请改用 **Settings → Advanced → Custom script tools**(设置 → 高级 → 自定义脚本工具) 中的 **Run custom script tools**(运行自定义脚本工具)。 |
 | `MARI_DB_ALLOW_UNSAFE_TRANSFORMS` | `false` | 允许 Professor Mari 的数据库转换脚本在没有操作系统沙箱的主机上运行（沙箱指 macOS Seatbelt 或 Linux Bubblewrap，存在时会自动使用）。除非你审查过脚本，否则保持关闭。 |
-| `ENABLE_CUSTOM_AGENT_REPOS` | `false` | 在 Agent Organizer(智能体管理器) 里启用手动的 GitHub 智能体仓库预览与同步。见[添加自定义智能体仓库](agents/agent-repositories.md#add-a-custom-agent-repository)。 |
+| `ENABLE_CUSTOM_AGENT_REPOS` | `false` | 在 Agent organizer(智能体管理器) 里启用手动的 GitHub 智能体仓库预览与同步。见[添加自定义智能体仓库](agents/agent-repositories.md#add-a-custom-agent-repository)。 |
 | `ENABLE_EXTERNAL_EXTENSIONS` | `false` | 导入第三方扩展所需的两项设置中的第一项。见[允许第三方导入](extending/personal-extensions.md#allow-third-party-imports)。 |
 | `IMPORT_ALLOWED_ROOTS` | 空 | 批量导入无需文件选择器授权即可读取的文件夹。 |
 | `PROFILE_EXPORT_JSON_LIMIT_BYTES` | `268435456`(256 MiB) | 服务器构建单个 JSON 档案导出文件的大小上限。 |
@@ -227,7 +227,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 - 通知只是纯文本，并有大小限制。只有指向 `https://github.com/Pasta-Devs/` 的链接才会保留。通知不能安装、运行或更改任何东西。
 - 只有你能看到通知：在服务器所在的电脑上、从 `IP_ALLOWLIST` 中的地址访问，或登录之后。其他访问者得到的是空列表。
 
-要关闭通知，设置 `MARINARA_NOTICES_ENABLED=false`。如果手机应用直接在手机上运行 Marinara，请改为在 **Settings → Advanced → Background Requests**(设置 → 高级 → 后台请求) 中关闭 **Marinara notices**(Marinara 通知)。
+要关闭通知，设置 `MARINARA_NOTICES_ENABLED=false`。如果手机应用直接在手机上运行 Marinara，请改为在 **Settings → Advanced → Background requests**(设置 → 高级 → 后台请求) 中关闭 **Marinara notices**(Marinara 通知)。
 
 > **警告：** 关闭通知后，Marinara 就无法告诉你安全修复或必需的步骤。请自己关注 [GitHub 发布页](https://github.com/Pasta-Devs/Marinara-Engine/releases)。
 
@@ -243,7 +243,7 @@ Fork 可以让 `MARINARA_NOTICES_URL` 指向自己的文件。
 
 服务器会跳过过去 12 小时内获取的列表。多个模型共用同一份列表时，只刷新一次。如果刷新失败，服务器会等 1 天再重试该列表。如果连续失败，等待时间每次翻倍，最长为 1 周。
 
-要关闭后台刷新，请设置 `MODEL_CATALOG_REFRESH=false` 并重启服务器。值必须与 `false` 完全一致。如果手机应用直接在手机上运行 Marinara，请改为在 **Settings → Advanced → Background Requests** 中关闭 **Background model list refresh**(后台刷新模型列表)，然后关闭应用并重新打开。关闭后台刷新后，你仍然可以在 **Connections**(连接) 中点击 **Refresh model list**(刷新模型列表) 手动刷新列表。
+要关闭后台刷新，请设置 `MODEL_CATALOG_REFRESH=false` 并重启服务器。值必须与 `false` 完全一致。如果手机应用直接在手机上运行 Marinara，请改为在 **Settings → Advanced → Background requests** 中关闭 **Background model list refresh**(后台刷新模型列表)，然后关闭应用并重新打开。关闭后台刷新后，你仍然可以在 **Connections**(连接) 中点击 **Refresh model list**(刷新模型列表) 手动刷新列表。
 
 <a id="optional-multiplayer"></a>
 
@@ -257,7 +257,7 @@ Fork 可以让 `MARINARA_NOTICES_URL` 指向自己的文件。
 <a id="move-and-fight-together"></a>
 <a id="share-a-scene"></a>
 
-多人模式让朋友各自在自己的 Marinara 中，一起参与同一个 Conversation、Roleplay 或 Game Mode 会话。默认关闭。操作步骤、警告和限制见[多人模式](settings/multiplayer.md)。
+多人模式让朋友各自在自己的 Marinara 中，一起参与同一个 Conversation、Roleplay 或 Game mode 会话。默认关闭。操作步骤、警告和限制见[多人模式](settings/multiplayer.md)。
 
 <a id="prepare-the-hosts-https-address"></a>
 
@@ -275,7 +275,7 @@ Fork 可以让 `MARINARA_NOTICES_URL` 指向自己的文件。
 <a id="custom-agent-repositories"></a>
 <a id="external-extensions"></a>
 
-官方智能体从 **Agents → Agent Organizer**(智能体 → 智能体管理器) 安装到 `DATA_DIR/capability-packages`。来自其他人的[智能体文件](agents/agent-repositories.md#allow-custom-agent-imports)、[GitHub 智能体仓库](agents/agent-repositories.md#add-a-custom-agent-repository)和[第三方扩展](agents/agent-repositories.md#allow-external-extensions)默认锁定。[高权限 API](#privileged-apis-admin_secret) 中的 `ENABLE_CUSTOM_AGENT_REPOS` 和 `ENABLE_EXTERNAL_EXTENSIONS` 是解锁它们所需的服务器端设置。操作步骤和各类来源能做什么，见[智能体仓库与外部扩展](agents/agent-repositories.md)。
+官方智能体从 **Agents → Agent organizer**(智能体 → 智能体管理器) 安装到 `DATA_DIR/capability-packages`。来自其他人的[智能体文件](agents/agent-repositories.md#allow-custom-agent-imports)、[GitHub 智能体仓库](agents/agent-repositories.md#add-a-custom-agent-repository)和[第三方扩展](agents/agent-repositories.md#allow-external-extensions)默认锁定。[高权限 API](#privileged-apis-admin_secret) 中的 `ENABLE_CUSTOM_AGENT_REPOS` 和 `ENABLE_EXTERNAL_EXTENSIONS` 是解锁它们所需的服务器端设置。操作步骤和各类来源能做什么，见[智能体仓库与外部扩展](agents/agent-repositories.md)。
 
 ## 环境变量完整参考
 
@@ -295,7 +295,7 @@ Fork 可以让 `MARINARA_NOTICES_URL` 指向自己的文件。
 | `MARINARA_NOTICES_URL` | `notices` 分支上的 `notices.json` | 覆盖通知文件，用于 fork 和镜像。该文件的验证方式相同，指向 `https://github.com/Pasta-Devs/` 之外的链接会被丢弃。该 URL 的主机必须能在 hosts 文件或 DNS 中找到。见 [Marinara 通知](#marinara-notices)。 |
 | `MODEL_CATALOG_REFRESH` | `true` | 服务器是否在后台刷新已保存的模型列表。见 [在后台刷新模型列表](#background-model-list-refresh)。 |
 | `MARINARA_ENV_FILE` | 项目根目录的 `.env` | 覆盖 `.env` 文件的路径。要在启动前设置。 |
-| `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | 整个服务器同时进行的图像或视频请求上限。本地 ComfyUI 或 SwarmUI 显存不足时，降到 1-2。`0` 取消这个上限。无效值会被忽略，并记录一条警告。批量任务永远不会占用最后一个名额。这个上限叠加在 **Queue image and video requests**(媒体生成请求排队) 之上（位于 **Settings → Images & Video → Overall Generations**(设置 → 图像与视频 → 通用生成设置)，默认开启），后者会按账号排队图像和视频任务。 |
+| `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | 整个服务器同时进行的图像或视频请求上限。本地 ComfyUI 或 SwarmUI 显存不足时，降到 1-2。`0` 取消这个上限。无效值会被忽略，并记录一条警告。批量任务永远不会占用最后一个名额。这个上限叠加在 **Queue image and video requests**(媒体生成请求排队) 之上（位于 **Settings → Images & video → Overall generations**(设置 → 图像与视频 → 通用生成设置)，默认开启），后者会按账号排队图像和视频任务。 |
 | `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS` | `600000`(10 分钟) | 请求在失败之前等待空闲名额的最长时间。`0` 表示一直等待。 |
 | `MARINARA_SHARED_GPU_HOSTS` | 空 | 以逗号分隔的 `host:port` 列表，用于本地模型与本地图像或视频后端共享同一块 GPU 的情况，例如 llama-swap。发往列表中主机的文本和媒体请求会轮流执行，这样图片不会一直排在聊天回复后面。图片或片段最多等待 `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS`。嵌入请求无需等待。无需重启，对新请求生效。 |
 | `MARINARA_ENV_WATCH` | `1` | `.env` 的监视方式。默认：使用变更事件（约 250 ms 防抖），并以 30 秒检查作为后备。`poll`：始终使用 30 秒检查。`0`：关闭。见[重启还是热重载](#restart-or-hot-reload)。 |
@@ -303,7 +303,7 @@ Fork 可以让 `MARINARA_NOTICES_URL` 指向自己的文件。
 | `CORS_ORIGINS` | 空 | 允许发起跨源请求的、其他地址上的浏览器源。Marinara 自己的页面和 Vite 开发服务器不需要列出。在由 APK 管理的 Android 安装上，手机本身提供的页面永远不会被允许。 |
 | `AUTO_CREATE_DEFAULT_CONNECTION` | `true` | 遗留开关。当前版本不再内置任何入门密钥，所以它什么也不会创建。请在应用里自行添加账号。 |
 
-**Schedule timezone** 默认使用你设备的时区。你可以在 Conversation 的设置流程中、Conversation 的 Chat Settings(聊天设置) 里，或者角色日程编辑器里修改它。它是一项全局设置，所有 Conversation 聊天共用，并会同步到同一服务器上的其他客户端。
+**Schedule timezone** 默认使用你设备的时区。你可以在 Conversation 的设置流程中、Conversation 的 Chat settings(聊天设置) 里，或者角色日程编辑器里修改它。它是一项全局设置，所有 Conversation 聊天共用，并会同步到同一服务器上的其他客户端。
 
 ### 媒体与立绘工具
 
@@ -338,8 +338,8 @@ Fork 可以让 `MARINARA_NOTICES_URL` 指向自己的文件。
 | 变量 | 默认值 | 作用 |
 | --- | --- | --- |
 | `LOREBOOK_STABLE_GROUP_WINNERS` | `false` | 只要候选不变，就在每个聊天中保留同一个包含组胜出条目，而不是每次生成重新抽选。这能让提示词开头保持稳定，便于服务商缓存提示词。 |
-| `LOREBOOK_NEW_BOOK_VECTORS` | `false` | 新世界书默认开启 **Vectors**(向量)，让条目可以立即向量化并按含义查找。适用于在应用里创建的世界书、导入时没有自带设置的世界书，以及 Game Mode 和 Lorebook Keeper 创建的世界书。Professor Mari 创建的世界书本来就默认开启 **Vectors**。已有世界书保留各自的设置。 |
-| `LOREBOOK_COMPACT_STORED_SCANS` | `false` | 只在最新的助手或旁白消息上保存激活条目的完整文本。旧消息保留条目 ID、关键词和评分。这能让带大型世界书的聊天小得多。如果删除了较新的消息，Active Context 和智能体重试会为再次成为最新的那条消息显示条目当前的文本。 |
+| `LOREBOOK_NEW_BOOK_VECTORS` | `false` | 新世界书默认开启 **Vectors**(向量)，让条目可以立即向量化并按含义查找。适用于在应用里创建的世界书、导入时没有自带设置的世界书，以及 Game mode 和 Lorebook Keeper 创建的世界书。Professor Mari 创建的世界书本来就默认开启 **Vectors**。已有世界书保留各自的设置。 |
+| `LOREBOOK_COMPACT_STORED_SCANS` | `false` | 只在最新的助手或旁白消息上保存激活条目的完整文本。旧消息保留条目 ID、关键词和评分。这能让带大型世界书的聊天小得多。如果删除了较新的消息，Active context 和智能体重试会为再次成为最新的那条消息显示条目当前的文本。 |
 
 `scripts/compact-lorebook-scans.mjs` 会把同样的规则应用到较早的聊天。先停止服务器。不传入 `--apply` 时它只是试运行，写入前会备份两个消息表。
 
@@ -357,8 +357,8 @@ Fork 可以让 `MARINARA_NOTICES_URL` 指向自己的文件。
 | `STORAGE_CACHE_WINDOWS_BOOT_ID` | `false` | 仅限 Windows。把存储锁每次启动都要执行的系统启动时间检查（约 1.5 到 2 秒的 PowerShell）记在 `DATA_DIR` 里的 `.writer-boot-id.json` 中，直到下次重启系统。 |
 | `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` | `false` | 仅限 Windows。<kbd>Ctrl</kbd>+<kbd>Break</kbd> 和关闭控制台也会正常停止服务器，并写入待保存的内容。关闭控制台时期限更短，以适应 Windows 允许的约 5 秒。 |
 | `SHUTDOWN_FORCE_EXIT_ON_REPEAT` | `false` | 第一次按下后超过 1.5 秒再按 <kbd>Ctrl</kbd>+<kbd>C</kbd> 或 <kbd>Ctrl</kbd>+<kbd>Break</kbd>，会立即终止服务器。尚未写入的保存可能丢失。不开启时，重复按键会被忽略，适用 8 秒的关闭期限。 |
-| `SHUTDOWN_EARLY_FLUSH` | `false` | 收到停止信号时就开始写入待保存的内容，此时连接可能仍在关闭。Advanced Settings 里的重启不使用它。 |
-| `SHUTDOWN_RUNTIME_STOP_BUDGET_MS` | `0` | 停止信号在关闭存储之前等待后台运行时（包、扩展、内置模型）的时长。`0` 会等待全部结束。最大 `2500`，确保存储在 8 秒期限内关闭。Advanced Settings 里的重启仍会等待全部结束。 |
+| `SHUTDOWN_EARLY_FLUSH` | `false` | 收到停止信号时就开始写入待保存的内容，此时连接可能仍在关闭。Advanced settings 里的重启不使用它。 |
+| `SHUTDOWN_RUNTIME_STOP_BUDGET_MS` | `0` | 停止信号在关闭存储之前等待后台运行时（包、扩展、内置模型）的时长。`0` 会等待全部结束。最大 `2500`，确保存储在 8 秒期限内关闭。Advanced settings 里的重启仍会等待全部结束。 |
 
 <a id="integrations-and-extras"></a>
 

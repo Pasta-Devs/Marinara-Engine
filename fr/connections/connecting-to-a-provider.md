@@ -48,9 +48,9 @@ Certains services utilisent une identification sur ton ordinateur au lieu d'une 
 
 <a id="adding-a-music--sound-effects-account"></a>
 
-### Ajouter un compte Music & Sound Effects
+### Ajouter un compte Music & sound effects
 
-Un compte **Music & Sound Effects** (musique et effets sonores) compose de la musique et des effets sonores pour Game Mode, les **Sound Cues** (signaux sonores) de Roleplay et des agents comme Gacha Forge. Il est distinct des comptes de synthèse vocale qui lisent les messages à voix haute.
+Un compte **Music & sound effects** (musique et effets sonores) compose de la musique et des effets sonores pour Game mode, les **Sound cues** (signaux sonores) de Roleplay et des agents comme Gacha Forge. Il est distinct des comptes de synthèse vocale qui lisent les messages à voix haute.
 
 1. Dans **Add account**, clique sur **Music**. La liste affiche **ElevenLabs**, **SunoAPI** et **Own music server** (ton propre serveur de musique).
 2. Clique sur ton service.
@@ -58,7 +58,7 @@ Un compte **Music & Sound Effects** (musique et effets sonores) compose de la mu
 4. Clique sur **Connect**. Marinara enregistre le compte sans tester la clé. Les effets sonores sont activés. La musique est activée pour **ElevenLabs** et **Own music server**. La musique SunoAPI reste désactivée tant que tu n'as pas ajouté son URL de rappel à l'étape suivante. Avec **ElevenLabs**, la fenêtre se ferme et le compte est prêt.
 5. Avec **SunoAPI** ou **Own music server**, l'éditeur de modèle du compte s'ouvre. Pour SunoAPI, saisis la **SunoAPI music callback URL** (URL de rappel pour la musique SunoAPI) et active **Music generation** (génération de musique). Pour ton propre serveur, choisis le réglage **Generation API format** (format d'API de génération) et saisis les chemins des points d'accès. Enregistre ensuite.
 
-Ton premier compte Music & Sound Effects devient le compte par défaut, celui qu'utilise **Use the default Music & Sound Effects account** (utiliser le compte de musique et d'effets sonores par défaut) dans la configuration de Game. Pour vérifier la clé, ouvre le modèle du compte avec **Edit model** (modifier le modèle) et clique sur **Generate test music** (générer une musique de test). Chaque piste de test peut te coûter de l'argent auprès de ton service. Pour le détail de chaque service, voir [Musique et effets sonores](providers-reference.md#music--sound-effects).
+Ton premier compte Music & sound effects devient le compte par défaut, celui qu'utilise **Use the default music & sound effects account** (utiliser le compte de musique et d'effets sonores par défaut) dans la configuration de Game. Pour vérifier la clé, ouvre le modèle du compte avec **Edit model** (modifier le modèle) et clique sur **Generate test music** (générer une musique de test). Chaque piste de test peut te coûter de l'argent auprès de ton service. Pour le détail de chaque service, voir [Musique et effets sonores](providers-reference.md#music--sound-effects).
 
 ### Démarrer un chat sans compte
 
@@ -111,7 +111,7 @@ Dans **Model for** :
 
 ### Quand une fonction a besoin d'un modèle
 
-Une fonction qui ne peut pas marcher sans un certain type de modèle affiche une étiquette **Needs an image model** (ou son équivalent pour la vidéo, l'audio, la décision ou le chat). Tu la vois sur la carte de l'agent dans le panneau **Agents**, dans **Chat Settings** (réglages du chat), dans l'éditeur d'agent et dans les fenêtres d'images et de vidéo. Clique sur **Set up** à côté, puis choisis un modèle. Tu peux aussi ouvrir **More actions** en bas et cliquer sur **Add account**. L'étiquette disparaît dès que la tâche a un modèle.
+Une fonction qui ne peut pas marcher sans un certain type de modèle affiche une étiquette **Needs an image model** (ou son équivalent pour la vidéo, l'audio, la décision ou le chat). Tu la vois sur la carte de l'agent dans le panneau **Agents**, dans **Chat settings** (réglages du chat), dans l'éditeur d'agent et dans les fenêtres d'images et de vidéo. Clique sur **Set up** à côté, puis choisis un modèle. Tu peux aussi ouvrir **More actions** en bas et cliquer sur **Add account**. L'étiquette disparaît dès que la tâche a un modèle.
 
 ## Tester un compte
 
@@ -121,7 +121,7 @@ Une fonction qui ne peut pas marcher sans un certain type de modèle affiche une
 
 ## Choisir un modèle pour un seul chat
 
-Un nouveau chat utilise ton modèle **Main**. Pour donner un autre modèle à un chat, clique sur le bouton du modèle dans la zone de saisie du chat (l'icône de lien, qui porte le nom du modèle actuel), ou utilise le champ **Model** (modèle) dans **Chat Settings → Connection** (réglages du chat → connexion). Les deux ouvrent **Model for this chat** (modèle pour ce chat) :
+Un nouveau chat utilise ton modèle **Main**. Pour donner un autre modèle à un chat, clique sur le bouton du modèle dans la zone de saisie du chat (l'icône de lien, qui porte le nom du modèle actuel), ou utilise le champ **Model** (modèle) dans **Chat settings → Connection** (réglages du chat → connexion). Les deux ouvrent **Model for this chat** (modèle pour ce chat) :
 
 - **Actuel** affiche le modèle utilisé dans le chat. Ses tâches, comme **Main**, figurent à côté de son nom complet et son compte apparaît en dessous. Il reste visible quand un compte ou **Favoris** est ouvert. Sur un téléphone, le sélecteur ouvert depuis **Réglages du chat** masque **Actuel** quand l'écran est peu haut, que le texte est grand ou que le clavier est ouvert, pour afficher plus de modèles. La liste signale toujours le modèle actuel.
 - **Starred** affiche tes modèles favoris, puis **Recent** (récents) affiche les derniers modèles choisis sur cet appareil. **Edit order** (modifier l'ordre) règle l'ordre dans **Starred** (voir [Modèles favoris](organizing-connections.md#starred-models)).
@@ -132,7 +132,7 @@ Un nouveau chat utilise ton modèle **Main**. Pour donner un autre modèle à un
 - Dans une longue liste, des boutons comme **Claude**, **GPT** et **DeepSeek** n'affichent qu'une famille de modèles à la fois. **All** (tous) réaffiche tous les modèles. La zone de recherche ne tient pas compte de ces boutons.
 - La rangée du bas contient **Follow Main**, **Shuffle** (mélange) et **More actions**. **Follow Main** efface le choix propre au chat. Le bouton apparaît enfoncé tant que le chat suit Main. **Shuffle** choisit au hasard un modèle du groupe. **More actions** propose **Add account** et les réglages d'affichage du menu **⋯** du panneau Connections : **Show cost badges**, **Prices, plan badges and balances** et, quand la liste des comptes est visible, **Group by account** et **Group by folder**. Toute modification s'applique aussi au panneau.
 
-Un choix ne change que ce chat. Le message qui suit un choix propose **En faire mon modèle Main** et **Annuler**. Pour désactiver ce message, ouvre **Connections → Jobs**, clique sur le bouton de réglages de **Main** et désactive **Show model switch notice** (afficher l'avis de changement de modèle). En Game Mode, le champ s'intitule **Modèle GM / équipe**.
+Un choix ne change que ce chat. Le message qui suit un choix propose **En faire mon modèle Main** et **Annuler**. Pour désactiver ce message, ouvre **Connections → Jobs**, clique sur le bouton de réglages de **Main** et désactive **Show model switch notice** (afficher l'avis de changement de modèle). En Game mode, le champ s'intitule **Modèle GM / équipe**.
 
 ## Erreurs fréquentes
 

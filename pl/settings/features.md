@@ -15,7 +15,7 @@ Zmiany obowiązują od razu, bez restartu serwera ani odświeżania strony.
 | **Lorebook activation stats** (statystyki aktywacji lorebooków) | `usageAndActivationStats` | Wyłączony | brak |
 | **Keep deleted Conversation messages** (Odzyskuj usunięte wiadomości czatu) | `messageTrash` | Wyłączony | brak |
 | **Wektory włączone dla nowych lorebooków** | `newLorebookVectors` | Wyłączony | `LOREBOOK_NEW_BOOK_VECTORS` |
-| **Weighted Shuffle** (losowanie ważone) | `weightedShuffle` | Wyłączony | brak |
+| **Weighted shuffle** (losowanie ważone) | `weightedShuffle` | Wyłączony | brak |
 
 Wyszukanie `features` w ustawieniach prowadzi do tej sekcji.
 
@@ -73,7 +73,7 @@ Włączony: nowy lorebook ma włączoną opcję **Wektory**, więc jego wpisy mo
 
 Wyłączony: nowy lorebook ma wyłączoną opcję **Wektory**. Słowa kluczowe nadal działają, a opcję **Wektory** możesz włączyć w lorebooku później.
 
-Ten przełącznik ustawia tylko początkową wartość dla lorebooków tworzonych bez własnej wartości opcji **Wektory**: przez **Utwórz lorebook** (gdzie przełącznik jest widoczny, więc możesz go zmienić dla tego lorebooka), import plików bez własnego ustawienia oraz tworzenie przez tryb Game Mode lub agenta Lorebook Keeper. Istniejące lorebooki zachowują własne ustawienie. Lorebooki tworzone przez asystentkę Professor Mari już mają na początku włączoną opcję **Wektory**.
+Ten przełącznik ustawia tylko początkową wartość dla lorebooków tworzonych bez własnej wartości opcji **Wektory**: przez **Utwórz lorebook** (gdzie przełącznik jest widoczny, więc możesz go zmienić dla tego lorebooka), import plików bez własnego ustawienia oraz tworzenie przez tryb Game mode lub agenta Lorebook Keeper. Istniejące lorebooki zachowują własne ustawienie. Lorebooki tworzone przez asystentkę Professor Mari już mają na początku włączoną opcję **Wektory**.
 
 <a id="weighted-shuffle"></a>
 

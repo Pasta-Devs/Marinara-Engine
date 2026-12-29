@@ -11,11 +11,11 @@ Avant de commencer : ton chat a besoin d'un modèle. Voir [Se connecter à un fo
 
 Ton message apparaît, puis la réponse arrive en streaming. Un chat ne peut générer qu'une réponse à la fois. Pendant le streaming d'une réponse, **Send** se change en bouton d'arrêt.
 
-Si ça n'a pas marché : si aucun modèle n'est défini pour le chat, la réponse échoue aussitôt avec un message qui indique qu'aucune connexion n'est configurée. Choisis-en un dans [Chat Settings](chat-settings.md).
+Si ça n'a pas marché : si aucun modèle n'est défini pour le chat, la réponse échoue aussitôt avec un message qui indique qu'aucune connexion n'est configurée. Choisis-en un dans [Chat settings](chat-settings.md).
 
 ### Send on Enter
 
-Ce réglage se trouve dans **Settings → General → Input & Editing** (Paramètres → Général → Saisie et édition). Il y a un interrupteur par mode de chat. Il est enregistré sur l'appareil où tu le règles. Tu peux donc avoir un réglage différent sur ton téléphone et sur ton ordinateur.
+Ce réglage se trouve dans **Settings → General → Input & editing** (Paramètres → Général → Saisie et édition). Il y a un interrupteur par mode de chat. Il est enregistré sur l'appareil où tu le règles. Tu peux donc avoir un réglage différent sur ton téléphone et sur ton ordinateur.
 
 | Mode de chat | Par défaut | Quand il est désactivé |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ Marinara accepte les images, les fichiers PDF et les fichiers texte brut (`.txt`
 
 Pour créer une image à envoyer, voir [Générer une image](#generate-a-picture).
 
-Un modèle ne peut voir une image que s'il prend en charge la vision. Pour un modèle qui ne traite que du texte, active **Image captioning** (description des images) dans **Chat Settings → Advanced Parameters** (réglages du chat → paramètres avancés). Ce réglage est désactivé par défaut. Marinara décrit alors chaque image en texte, avec un modèle de ton choix, et envoie cette description à la place de l'image.
+Un modèle ne peut voir une image que s'il prend en charge la vision. Pour un modèle qui ne traite que du texte, active **Image captioning** (description des images) dans **Chat settings → Advanced parameters** (réglages du chat → paramètres avancés). Ce réglage est désactivé par défaut. Marinara décrit alors chaque image en texte, avec un modèle de ton choix, et envoie cette description à la place de l'image.
 
 <a id="generate-a-picture"></a>
 
@@ -48,7 +48,7 @@ Dans la section **Joindre** du menu plus, **Generate a picture** (générer une 
 1. Sous **What it shows** (ce que montre l'image), décris l'image. Marinara envoie ta description telle quelle au modèle d'images, avec le profil de style et le style artistique du chat.
 2. Facultatif : sous **Qui figure dans l'image**, coche les personnages à représenter et **Me** (moi) pour ton persona. Leur apparence est ajoutée à la description.
 3. Facultatif : active **Write the prompt for me** (écrire le prompt à ma place). Le modèle de prompt du chat transforme ta description et l'apparence des personnes choisies en prompt d'image, au lieu d'envoyer ton texte tel quel. Il ne lit que ces éléments, sans le chat. Le réglage est mémorisé pour tous les chats. Si le chat n'a pas de modèle de prompt ou si ce modèle échoue, le formulaire en indique la raison et aucune image n'est créée.
-4. Choisis une **Forme** : **Carrée**, **Wide** (large) ou **Tall** (vertical). Ces formats utilisent les dimensions **Portraits**, **Arrière-plans** et **Illustrations** définies dans **Settings → Images & Video → Canvases**, adaptées à la forme choisie.
+4. Choisis une **Forme** : **Carrée**, **Wide** (large) ou **Tall** (vertical). Ces formats utilisent les dimensions **Portraits**, **Arrière-plans** et **Illustrations** définies dans **Settings → Images & video → Canvases**, adaptées à la forme choisie.
 5. Choisis **Generate** (générer). Une image peut prendre une minute. Si **Vérifier les prompts d'image et de vidéo** est activé dans **Paramètres → Images et vidéo → Générations en général**, tu vois d'abord le prompt et tu peux le modifier.
 6. Dans **How it's sent** (mode d'envoi), choisis comment le modèle reçoit l'image. Avec **Sent in the chat** (envoyée dans le chat), il comprend que tu l'as envoyée. Avec **Reference for the narrator** (référence pour le narrateur), il comprend que tu lui fournis une image de référence hors de l'histoire. À chaque ouverture du formulaire, Conversation choisit **Sent in the chat** et Roleplay **Reference for the narrator**. Le modèle lit ta description pour savoir ce que l'image montre.
 7. Choisis **Joindre**. L'image s'affiche sous forme de pastille au-dessus de la saisie, comme un fichier joint, et part avec ton prochain message.
@@ -154,7 +154,7 @@ Un service peut refuser une requête parce que tu en as envoyé trop en peu de t
 
 Certains modèles renvoient une trace de raisonnement cachée, appelée "thinking". Quand une réponse en comporte une, une icône de cerveau, **View model thoughts** (voir les pensées du modèle), apparaît sur le message. Clique dessus pour lire le raisonnement.
 
-Pour que cela fonctionne, le modèle doit renvoyer son raisonnement. Certains modèles l'encadrent de balises en texte brut. Pour ceux-là, définis **Thinking Tags** (balises de réflexion) dans les paramètres de génération, pour que Marinara puisse séparer le raisonnement de la réponse. Voir [Paramètres de génération](../prompts/generation-parameters.md).
+Pour que cela fonctionne, le modèle doit renvoyer son raisonnement. Certains modèles l'encadrent de balises en texte brut. Pour ceux-là, définis **Thinking tags** (balises de réflexion) dans les paramètres de génération, pour que Marinara puisse séparer le raisonnement de la réponse. Voir [Paramètres de génération](../prompts/generation-parameters.md).
 
 ## Arrêter une réponse
 
@@ -174,7 +174,7 @@ Une réponse qui échoue affiche une notification toast (un court message contex
 
 | Cause | Ce que t'indique la notification |
 | --- | --- |
-| Le modèle refuse un paramètre qu'il ne prend pas en charge | Ouvre **Chat Settings → Advanced Parameters** et désactive **Send** pour ce paramètre. |
+| Le modèle refuse un paramètre qu'il ne prend pas en charge | Ouvre **Chat settings → Advanced parameters** et désactive **Send** pour ce paramètre. |
 | Le modèle exige un paramètre qui est désactivé | Réactive **Send** au même endroit. |
 | La réponse est revenue vide | Renvoie ton message. |
 | Une réponse est déjà en cours de génération | Attends, ou arrête-la avec le bouton d'arrêt. |

@@ -81,7 +81,7 @@ Marinara 启动 Claude Code 时，会关闭它的使用统计、错误报告和�
 
 这个服务通过 Codex CLI 使用你的 ChatGPT 账号。Marinara 读取本地 Codex 登录文件，并在可以时刷新会话。同一个聊天的每次请求都携带相同的缓存键，让服务商可以复用提示词开头未变的部分，减少套餐用量。
 
-要设置 Codex 回答前思考多久，打开 **Edit model**，开启 **Use custom defaults for this model**(为此模型使用自定义默认值)，然后选一个 **Reasoning Effort**(推理强度)。初始值是 **Default**，即沿用 Codex 对该模型的级别。单个聊天可以在 **Advanced Parameters**(高级参数) 里选自己的级别。预设里的级别不会改变它。作为备用模型使用的 Codex 模型只遵循它自己的级别，该模型上的智能体使用模型自己的级别。你看到的可选级别与所选模型实际提供的级别一致。
+要设置 Codex 回答前思考多久，打开 **Edit model**，开启 **Use custom defaults for this model**(为此模型使用自定义默认值)，然后选一个 **Reasoning effort**(推理强度)。初始值是 **Default**，即沿用 Codex 对该模型的级别。单个聊天可以在 **Advanced parameters**(高级参数) 里选自己的级别。预设里的级别不会改变它。作为备用模型使用的 Codex 模型只遵循它自己的级别，该模型上的智能体使用模型自己的级别。你看到的可选级别与所选模型实际提供的级别一致。
 
 ## Grok CLI (Subscription)
 

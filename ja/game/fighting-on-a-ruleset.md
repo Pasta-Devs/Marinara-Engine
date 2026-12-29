@@ -1,10 +1,10 @@
-# Game Mode: ルールセットでの戦闘
+# Game mode: ルールセットでの戦闘
 
-5e (SRD 5.1)など一部のルールセットは、Marinara独自の戦闘に数値を提供するだけでなく、独自のルールで戦闘全体を解決します。このガイドでは、そのような戦闘の見た目と、自分のターンの進め方を説明します。Marinara独自のルールを使うゲームについては、[Game Mode: 戦闘](combat.md)を参照してください。ルールセットを選ぶには、[ルールセットで遊ぶ](rulesets.md)を参照してください。
+5e (SRD 5.1)など一部のルールセットは、Marinara独自の戦闘に数値を提供するだけでなく、独自のルールで戦闘全体を解決します。このガイドでは、そのような戦闘の見た目と、自分のターンの進め方を説明します。Marinara独自のルールを使うゲームについては、[Game mode: 戦闘](combat.md)を参照してください。ルールセットを選ぶには、[ルールセットで遊ぶ](rulesets.md)を参照してください。
 
 このような戦闘を自分で始めることはありません。ほかのゲームと同じように、物語の流れに応じてゲームマスター(GM)が開始します。Marinaraは、パーティーのシートとルールセットのクリーチャー、またはルールセットの用語でGMが説明した相手から戦闘を組み立てます。
 
-> **Note:** **Combat Preference**(戦闘の種類)が**Narrated**(語りによる戦闘)のとき、ルールセットの戦闘は始まりません。代わりに、GMが物語の中で戦闘を語ります。[Narratedの戦闘](combat.md#narrated-battles)を参照してください。
+> **Note:** **Combat preference**(戦闘の種類)が**Narrated**(語りによる戦闘)のとき、ルールセットの戦闘は始まりません。代わりに、GMが物語の中で戦闘を語ります。[Narratedの戦闘](combat.md#narrated-battles)を参照してください。
 
 ## 戦闘画面
 
@@ -117,7 +117,7 @@ Genesys形式のシステムなど、ナラティブシンボルダイスを振�
 
 ## 戦場での戦闘
 
-ルールセットは、戦場の1マスが独自の距離でどれだけに相当するかを、フィート、歩、または独自の単位で指定できます。指定があり、ゲームの**Combat Preference**(戦闘の種類)が**Tactical**(グリッド式戦闘)の場合、戦闘は戦場で行われます。Marinara独自の[Tactical戦闘](combat.md#tactical-battles-and-terrain)と同じ自動生成の盤面、地形、配置を使います。距離を指定しないルールセットや、**Turn-Based**(ターン制のメニュー式戦闘)に設定したゲームでは位置を使わずに戦い、誰でも誰を対象にもできます。
+ルールセットは、戦場の1マスが独自の距離でどれだけに相当するかを、フィート、歩、または独自の単位で指定できます。指定があり、ゲームの**Combat preference**(戦闘の種類)が**Tactical**(グリッド式戦闘)の場合、戦闘は戦場で行われます。Marinara独自の[Tactical戦闘](combat.md#tactical-battles-and-terrain)と同じ自動生成の盤面、地形、配置を使います。距離を指定しないルールセットや、**Turn-based**(ターン制のメニュー式戦闘)に設定したゲームでは位置を使わずに戦い、誰でも誰を対象にもできます。
 
 戦場では、すべてルールセット自身の数値で決まります。
 
@@ -144,7 +144,7 @@ Genesys形式のシステムなど、ナラティブシンボルダイスを振�
 
 ## 関連ガイド
 
-- [Game Mode: ルールセットで遊ぶ](rulesets.md)
-- [Game Mode: 戦闘](combat.md)
-- [Game Mode: ダイスとスキル判定](dice-and-skill-checks.md)
-- [Game Modeのルールセットを作成する](../extending/writing-rulesets.md)
+- [Game mode: ルールセットで遊ぶ](rulesets.md)
+- [Game mode: 戦闘](combat.md)
+- [Game mode: ダイスとスキル判定](dice-and-skill-checks.md)
+- [Game modeのルールセットを作成する](../extending/writing-rulesets.md)

@@ -1,8 +1,8 @@
-# Escribir guiones de historia de Game Mode
+# Escribir guiones de historia de Game mode
 
 > **Nota:** Los guiones de historia pertenecen a las partidas de Overworld, que aún no están disponibles. Esta es una página para desarrolladores, excluida de Docs dentro de la app y de Professor Mari. Consulta [Partidas de Overworld (aún no disponibles)](overworld-games.md).
 
-Un guion de historia guía cómo se desarrolla una partida de Game Mode: escenas que se reproducen cuando el grupo llega a algún sitio, cosas que se le piden al Game Master cuando se cumple una condición, objetivos que el jugador sigue en el diario y momentos de la historia que el propio Game Master puede activar. Escribe uno si creas mundos para otras personas. Para jugar un mundo que tiene una historia, consulta [Crear un mundo](overworld-games.md#making-a-world).
+Un guion de historia guía cómo se desarrolla una partida de Game mode: escenas que se reproducen cuando el grupo llega a algún sitio, cosas que se le piden al Game Master cuando se cumple una condición, objetivos que el jugador sigue en el diario y momentos de la historia que el propio Game Master puede activar. Escribe uno si creas mundos para otras personas. Para jugar un mundo que tiene una historia, consulta [Crear un mundo](overworld-games.md#making-a-world).
 
 Un guion de historia son datos, no código. El motor nunca lo ejecuta. El motor lo comprueba contra el mundo al que pertenece, lo reproduce turno a turno y rechaza todo lo que no encaje.
 

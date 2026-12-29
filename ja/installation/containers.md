@@ -128,7 +128,7 @@ Docker Desktop、OrbStack、rootless Dockerでは、このコンピューター�
 docker compose pull && docker compose up -d
 ```
 
-Podmanでは、代わりに`podman compose`を使います。アプリでは、**Settings → Advanced → Server & Updates → Check for Updates**(設定 → 詳細設定 → サーバーとアップデート → アップデートの確認)にイメージのタグとこのコマンドが表示されます。コンテナーの場合、アプリ自身がアップデートを適用することはできません。
+Podmanでは、代わりに`podman compose`を使います。アプリでは、**Settings → Advanced → Server & updates → Check for updates**(設定 → 詳細設定 → サーバーとアップデート → アップデートの確認)にイメージのタグとこのコマンドが表示されます。コンテナーの場合、アプリ自身がアップデートを適用することはできません。
 
 古いリリースに戻すには、`docker-compose.yml`の`image:`行にそのタグを指定してから、`docker compose up -d`を実行します。先に[古いバージョンに戻す](../UPGRADING.md#downgrading-to-an-older-version)を参照してください。古いビルドは、新しいビルドが保存したデータを開けません。
 
@@ -159,12 +159,12 @@ liteイメージは、コンテナー向けの最小構成のLinuxベースで�
 | --- | --- |
 | 内蔵モデル | AIモデルを自分のハードウェアで動かせません。 |
 | ローカル埋め込みモデル | デバイス上でのテキスト埋め込みができません。 |
-| Memory Recall(セマンティック検索) | ローカル埋め込みモデルに依存しています。 |
+| Memory recall(セマンティック検索) | ローカル埋め込みモデルに依存しています。 |
 | ローカルのWhisper音声入力 | ローカルの音声認識はありません。自分の音声認識サーバーを使えます。 |
 | 内蔵の声 | 読み上げには、音声サービスか自分の音声サーバーが必要です。 |
 | アバターの気分の読み取り | 2D Avatarsと3D Avatarsは、小さなローカルの感情モデルではなく、単語の一覧から表情を選びます。 |
 
-チャット、Roleplay、Game Mode、エージェント、ロアブック、キャラクター、リモートのAIサービスなど、それ以外の機能はすべて動きます。AIの機能を使うには、外部サービスのアカウントを追加する必要があります。[AIプロバイダーへの接続](../connections/connecting-to-a-provider.md)を参照してください。
+チャット、Roleplay、Game mode、エージェント、ロアブック、キャラクター、リモートのAIサービスなど、それ以外の機能はすべて動きます。AIの機能を使うには、外部サービスのアカウントを追加する必要があります。[AIプロバイダーへの接続](../connections/connecting-to-a-provider.md)を参照してください。
 
 ```bash
 docker run -d --name marinara-lite \

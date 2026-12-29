@@ -13,17 +13,17 @@ Die Werkzeugleiste bietet diese Bedienelemente:
 - **Search entries…** (Einträge durchsuchen) filtert nach Name, Schlüsselwörtern oder Inhalt.
 - Das Sortiermenü bietet **Prompt-Reihenfolge** (die Stelle der Einträge im Prompt, dann **Reihenfolge** innerhalb jeder Stelle), **Einträge**, **Name A→Z**, **Name Z→A**, **Tokens ↓**, **Keys ↓**, **Fired ↓**, **Newest** und **Oldest**. Die ↓-Optionen sortieren vom höchsten zum niedrigsten Wert.
 - **Auswählen** schaltet die Stapelbearbeitung ein, damit du mehrere Einträge auf einmal ändern, kopieren, verschieben oder löschen kannst. Siehe [Viele Einträge auf einmal bearbeiten](#edit-many-entries-at-once).
-- **Add Folder** (Ordner hinzufügen) legt einen Ordner an (siehe [Eintrags-Ordner](#entry-folders)).
-- **Add Entry** (Eintrag hinzufügen) legt ganz oben einen leeren Eintrag an.
+- **Add folder** (Ordner hinzufügen) legt einen Ordner an (siehe [Eintrags-Ordner](#entry-folders)).
+- **Add entry** (Eintrag hinzufügen) legt ganz oben einen leeren Eintrag an.
 
 Eine Zeile unter der Werkzeugleiste zeigt die Anzahl der Einträge, die Anzahl der Ordner und die geschätzte Token-Summe aller Eintragsinhalte.
 
 ## Einträge anlegen und bearbeiten
 
-1. Klick auf **Add Entry**. Eine neue Zeile erscheint.
+1. Klick auf **Add entry**. Eine neue Zeile erscheint.
 2. Trag in der Zeile einen Namen ein. Jeder Eintrag braucht einen. Der Name ist für dich und für die Suche da, nicht für die KI.
 3. Klick auf die Zeile oder auf ihren Pfeil. Unter der Zeile öffnet sich ein Panel mit allen Feldern.
-4. Tipp ein Schlüsselwort in **Primary Keys** (Hauptschlüsselwörter) ein und drück <kbd>Enter</kbd>. Schreib dann den Text für die KI in **Content** (Inhalt). Siehe [Inhalt und Schlüsselwörter](#content-and-keys).
+4. Tipp ein Schlüsselwort in **Primary keys** (Hauptschlüsselwörter) ein und drück <kbd>Enter</kbd>. Schreib dann den Text für die KI in **Content** (Inhalt). Siehe [Inhalt und Schlüsselwörter](#content-and-keys).
 
 Änderungen speichern sich von selbst. Das aufgeklappte Panel zeigt **Autosaving…**, dann **Saving…** und dann **Saved automatically**. Schlägt das Speichern fehl, bleibt dein Text erhalten, und Marinara versucht es bei deiner nächsten Änderung erneut.
 
@@ -35,9 +35,9 @@ Zum Kopieren klickst du in der Zeile eines Eintrags auf **Duplicate entry** (Ein
 
 | Feld | Was es ist |
 | --- | --- |
-| **Primary Keys** | Wörter, die den Eintrag auslösen. Tipp ein Schlüsselwort ein und drück <kbd>Enter</kbd>, um es hinzuzufügen. Schon ein einziger Treffer aktiviert einen **Normal**-Eintrag. |
+| **Primary keys** | Wörter, die den Eintrag auslösen. Tipp ein Schlüsselwort ein und drück <kbd>Enter</kbd>, um es hinzuzufügen. Schon ein einziger Treffer aktiviert einen **Normal**-Eintrag. |
 | **Content** | Der Text, der an die KI geht. Schreib eine schlichte Tatsache. Er kann [Makros](../prompts/macros.md) verwenden, und unter dem Feld steht eine Token-Schätzung. |
-| **Secondary Keys** | Zusätzliche Schlüsselwörter, die nur **Selective**-Einträge nutzen. |
+| **Secondary keys** | Zusätzliche Schlüsselwörter, die nur **Selective**-Einträge nutzen. |
 | **Description** | Eine kurze Zusammenfassung, die nur der Agent **Knowledge Router** liest. Sie geht nie an das Hauptmodell. Siehe [Wissensquellen](../agents/knowledge-sources.md). |
 
 Eine Liste mit mehr als 10 Schlüsselwörtern zeigt die ersten 10. Klick auf **Show N more** (N weitere anzeigen), um den Rest zu sehen, und auf **Collapse** (Einklappen), um ihn wieder auszublenden. Ausgeblendete Schlüsselwörter treffen weiterhin.
@@ -48,8 +48,8 @@ Ein Eintrag namens `Silverhaven` mit den Schlüsselwörtern `Silverhaven` und `t
 
 Standardmäßig trifft ein Schlüsselwort, sobald es irgendwo im jüngsten Chatverlauf vorkommt; Groß- und Kleinschreibung spielt dabei keine Rolle. Drei Bedienelemente ändern das.
 
-- **Whole Words** (Eintrags-Panel, standardmäßig aus): Das Schlüsselwort muss ein ganzes Wort sein. `Ash` trifft „Ash“, aber nicht „cash“.
-- **Case Sensitive** (Eintrags-Panel, standardmäßig aus): Groß- und Kleinschreibung müssen übereinstimmen. `IT` trifft „IT“, aber nicht „it“.
+- **Whole words** (Eintrags-Panel, standardmäßig aus): Das Schlüsselwort muss ein ganzes Wort sein. `Ash` trifft „Ash“, aber nicht „cash“.
+- **Case sensitive** (Eintrags-Panel, standardmäßig aus): Groß- und Kleinschreibung müssen übereinstimmen. `IT` trifft „IT“, aber nicht „it“.
 - **Regex** (ein Symbol in der Zeile mit dem Tooltip **Enable regex key matching**, standardmäßig aus): Jedes Schlüsselwort gilt als regulärer Ausdruck, also als Muster, das Text abgleicht. Das Symbol färbt sich orange, wenn es an ist.
 
 Nutz **Regex** nur, wenn du dich mit regulären Ausdrücken auskennst. Jedes Muster läuft mit einem kurzen Zeitlimit, und ein Muster, das zu lange läuft, trifft nicht – halte Muster deshalb einfach. `\bVlad(?:'s)?\b` trifft zum Beispiel „Vlad“ und „Vlad's“.
@@ -60,20 +60,20 @@ Klick auf den farbigen Punkt in der Zeile, um das Typmenü zu öffnen.
 
 - **Normal** (grüner Punkt, der Standard): wird aktiv, wenn ein Primary Key trifft. Nimm ihn für die meisten Einträge: Personen, Orte, Gegenstände. Gib jedem drei bis acht konkrete Schlüsselwörter.
 - **Konstant** (gelber Punkt): wird jedes Mal aktiv, solange das Lorebook aktiv ist – ganz ohne Schlüsselwort. Nimm ihn für die wenigen Tatsachen, die immer präsent sein müssen, etwa das Jahr oder den Ton. Timing, Wahrscheinlichkeit und Filter gelten trotzdem.
-- **Selective** (roter Punkt): wird aktiv, wenn ein Primary Key trifft und die Logik der Secondary Keys aufgeht. Nimm ihn, wenn ein Allerweltswort sonst in der falschen Szene auslösen würde.
+- **Selective** (roter Punkt): wird aktiv, wenn ein Primary Key trifft und die Logik der Secondary keys aufgeht. Nimm ihn, wenn ein Allerweltswort sonst in der falschen Szene auslösen würde.
 
 Jeder **Constant**-Eintrag kostet bei jeder Nachricht Tokens, also halte ihre Zahl klein.
 
-Für einen **Selective**-Eintrag ergänzt du **Secondary Keys** (Zweitschlüsselwörter) und wählst eine **Logic**-Schaltfläche (Verknüpfung).
+Für einen **Selective**-Eintrag ergänzt du **Secondary keys** (Zweitschlüsselwörter) und wählst eine **Logic**-Schaltfläche (Verknüpfung).
 
 | Logic | Wann der Eintrag auslöst |
 | --- | --- |
-| **AND Any** | Mindestens ein Secondary Key kommt ebenfalls vor. |
-| **AND All** | Jeder Secondary Key kommt ebenfalls vor. |
-| **NOT Any** | Kein Secondary Key kommt vor. |
-| **NOT All** | Nicht alle Secondary Keys kommen gemeinsam vor. |
+| **AND any** | Mindestens ein Secondary Key kommt ebenfalls vor. |
+| **AND all** | Jeder Secondary Key kommt ebenfalls vor. |
+| **NOT any** | Kein Secondary Key kommt vor. |
+| **NOT all** | Nicht alle Secondary keys kommen gemeinsam vor. |
 
-Ein Eintrag mit dem Primary Key `king`, dem Secondary Key `Silverhaven` und **AND Any** löst zum Beispiel nur aus, wenn der Chat beide erwähnt.
+Ein Eintrag mit dem Primary Key `king`, dem Secondary Key `Silverhaven` und **AND any** löst zum Beispiel nur aus, wenn der Chat beide erwähnt.
 
 Wenn es nicht funktioniert hat: Ein **Normal**-Eintrag ohne Schlüsselwörter bietet nichts, was treffen könnte. Ergänze Schlüsselwörter oder stell ihn auf **Constant**. Ein Eintrag ohne Schlüsselwörter lässt sich zwar trotzdem nach Bedeutung finden, aber nur bei vollständig eingerichteter [semantischer Suche](semantic-search.md).
 
@@ -91,7 +91,7 @@ Diese Bedienelemente legen fest, wo ein aktivierter Eintrag im Prompt eingefügt
 | **Depth** | Erscheint nur bei **@ Depth**. Wie viele Nachrichten vor der neuesten der Eintrag sitzt. Standard 4. |
 | **Reihenfolge** | Die Reihenfolge, wenn mehrere Einträge aktiv werden. Ein niedrigerer Wert kommt zuerst und bleibt erhalten, wenn das Budget nicht für alle Einträge reicht. Standard 100. |
 
-**Vor den Charakterdefinitionen** und **Nach den Charakterdefinitionen** werden dort eingefügt, wo das Preset seine Lorebook-Marker platziert. Ein **Lorebook Marker (All)** fügt die Positionen ein, die kein früherer Marker bereits eingefügt hat. Ist er der einzige Marker, fügt er beide zusammen ein. Das mitgelieferte **Marinara's Universal Preset** hat einen solchen Marker vor dem Chatverlauf. Siehe [Abschnitte und Marker](../prompts/presets.md#sections-and-markers).
+**Vor den Charakterdefinitionen** und **Nach den Charakterdefinitionen** werden dort eingefügt, wo das Preset seine Lorebook-Marker platziert. Ein **Lorebook marker (all)** fügt die Positionen ein, die kein früherer Marker bereits eingefügt hat. Ist er der einzige Marker, fügt er beide zusammen ein. Das mitgelieferte **Marinara's Universal Preset** hat einen solchen Marker vor dem Chatverlauf. Siehe [Abschnitte und Marker](../prompts/presets.md#sections-and-markers).
 
 Die Einstellung **Role** (Rolle) sitzt im aufgeklappten Eintrags-Panel, nicht in der Schnellsteuerung. Sie kennzeichnet den eingefügten Text als **System**, **User** oder **Assistant**, wirkt sich nur bei **@ Depth** aus und steht standardmäßig auf **System**.
 
@@ -151,7 +151,7 @@ Weitere Einzelheiten:
 
 - Solange ein Eintrag **Haftend** ist, wird die Aussage nicht erneut abgefragt. Während der Abklingzeit wird sie ebenfalls nicht abgefragt.
 - Die Liste aktiver Lorebooks zeigt **decision** bei einem Eintrag, den eine **Trigger**-Aussage aktiviert hat.
-- **Peek Prompt** fragt nie selbst an. Es zeigt die Antworten, die für den Zug schon vorliegen.
+- **Peek prompt** fragt nie selbst an. Es zeigt die Antworten, die für den Zug schon vorliegen.
 - Decision-Aktivierung gilt nur für Chat-Züge. Bei der Spieleinrichtung und wenn Agenten Lorebooks selbstständig durchsuchen, zählt jede Entscheidungsaussage als Nein.
 - Ein `{{#if decision:"..."}}` im Inhalt des Eintrags ist etwas anderes. Es steuert, welche Textteile in einem bereits aktivierten Eintrag enthalten sind.
 
@@ -173,7 +173,7 @@ Das aufgeklappte Panel enthält weitere Felder.
 | **Group** | Einträge in derselben Gruppe schließen sich gegenseitig aus. Pro Antwort wird nur einer aktiv. Nimm es für Alternativen, etwa drei Einträge „weather today“. Kombinier es mit einer niedrigen **Probability**, damit Gerüchte nur gelegentlich auftauchen. |
 | **Tag** | Ein frei wählbares Schlagwort für deine eigene Sortierung. Auf die Aktivierung wirkt es sich nicht aus. |
 | **Locked** | Verhindert, dass der Agent **Lorebook Keeper** diesen Eintrag ändert. Siehe [Referenz der herunterladbaren Agenten](../agents/built-in-agents.md). |
-| **No Vector** | Nimmt den Eintrag von der semantischen Suche aus. Siehe [Semantische Suche für Lorebooks](semantic-search.md). |
+| **No vector** | Nimmt den Eintrag von der semantischen Suche aus. Siehe [Semantische Suche für Lorebooks](semantic-search.md). |
 | **Recursion** | Lässt den Inhalt dieses Eintrags weitere Einträge auslösen. Standardmäßig aus. Siehe [Token-Budgets und Rekursion bei Lorebooks](token-budgets.md). |
 
 Der Abschnitt **Kontextfilter & Quellen für Treffer** beschränkt einen Eintrag auf bestimmte Charaktere, Charakter-Tags oder Generierungsarten. Außerdem kannst du dort weitere Kartenfelder, etwa die Charakterbeschreibung, nach den Schlüsselwörtern des Eintrags durchsuchen lassen. In einem Gruppenchat im Modus **Einzeln** zählt bei jeder Antwort nur der Charakter, der sie schreibt; ein Charakterfilter hält den Eintrag also aus den Antworten anderer Charaktere heraus. Bei einer Antwort im Modus **Zusammengeführt (Erzähler)** zählt jeder Charakter im Chat; der Eintrag bleibt also enthalten, wenn irgendein gefilterter Charakter im Chat ist. Nutz diesen Filter für Geheimnisse, die nur ein Charakter kennt.
@@ -186,7 +186,7 @@ Frag dich, wann die KI die Tatsache sehen soll, und nimm dann diese Tabelle zu H
 | --- | --- |
 | Gilt immer | **Constant**. Davon nur wenige. |
 | Zählt nur, wenn sie genannt wird | **Normal** mit konkreten Schlüsselwörtern wie `Castle Dracul`, `the castle`, `the fortress`. |
-| Ihr Schlüsselwort ist ein Allerweltswort wie `king` oder `home` | **Whole Words** oder **Selective** mit Secondary Keys. |
+| Ihr Schlüsselwort ist ein Allerweltswort wie `king` oder `home` | **Whole words** oder **Selective** mit Secondary keys. |
 | Wichtig, aber selten beim Namen genannt | **Normal** mit [semantischer Suche](semantic-search.md) oder breitere Schlüsselwörter. |
 | Mehrere Fassungen, die nicht zusammen auftauchen dürfen | Dieselbe **Group**. |
 | Eine Regel, die das Modell mitten in der Szene vergisst | **@ Depth** bei etwa 1 bis 4. |
@@ -198,7 +198,7 @@ Gewohnheiten, die ein Lorebook schlank halten:
 - Bau große Welten als Baum auf. Leg neben einem Eintrag für jedes Mitglied einen Hub-Eintrag für die Gruppe an, etwa einen für das Imperium, der seine Mitglieder aufzählt.
 - Lass **Recursion** bei Hubs aus. Sonst zieht schon der Name der Gruppe den vollständigen Eintrag jedes Mitglieds auf einmal in den Prompt.
 
-Nimm zum Beispiel die Regel, wie sich ein Schurke töten lässt – eine Tatsache, die die KI gern vergisst. Stell sie auf **Selektiv** mit **AND Any**, schalt **Ganze Wörter** ein und setz **Reihenfolge** auf 10. Nimm die primären Schlüsselwörter `weakness`, `kill`, `destroy`, `stake` und die sekundären Schlüsselwörter `Vlad`, `the count`. Die sekundären Schlüsselwörter verhindern die Aktivierung, wenn die Gruppe einen Wolf tötet. **Ganze Wörter** verhindert, dass `stake` in „mistake“ trifft. Der niedrige Wert unter **Reihenfolge** verhindert, dass der Eintrag weggelassen wird, wenn viele Einträge aktiv werden.
+Nimm zum Beispiel die Regel, wie sich ein Schurke töten lässt – eine Tatsache, die die KI gern vergisst. Stell sie auf **Selektiv** mit **AND any**, schalt **Ganze Wörter** ein und setz **Reihenfolge** auf 10. Nimm die primären Schlüsselwörter `weakness`, `kill`, `destroy`, `stake` und die sekundären Schlüsselwörter `Vlad`, `the count`. Die sekundären Schlüsselwörter verhindern die Aktivierung, wenn die Gruppe einen Wolf tötet. **Ganze Wörter** verhindert, dass `stake` in „mistake“ trifft. Der niedrige Wert unter **Reihenfolge** verhindert, dass der Eintrag weggelassen wird, wenn viele Einträge aktiv werden.
 
 Wie ein Lorebook eingerichtet ist (global, verknüpft oder eingebettet), entscheidet darüber, welche Chats es verwenden. Mehr dazu unter [Lorebooks – Überblick](overview.md) und [Lorebooks mit Charakteren und Personas verknüpfen](linking-to-characters.md).
 
@@ -270,7 +270,7 @@ Der Test ignoriert Timing, Wahrscheinlichkeit, Charakter- und Persona-Filter sow
 
 Ordner gruppieren Einträge innerhalb eines Lorebooks. Mit den Bibliotheks-Ordnern im Panel **Lorebooks** haben sie nichts zu tun.
 
-- Klick auf **Add Folder** und benenn den Ordner direkt an Ort und Stelle um.
+- Klick auf **Add folder** und benenn den Ordner direkt an Ort und Stelle um.
 - Zieh einen Eintrag auf einen Ordner, oder nutz die Auswahl **Folder** (Ordner) im Eintrag – das klappt auch per Tippen.
 - Zieh einen Ordner auf einen anderen, um ihn zu verschachteln, oder auf den oberen Streifen, um die Verschachtelung aufzuheben.
 - Jeder Ordner hat einen Schalter zum Aktivieren (Tooltip „Folder enabled“). Ist er aus, wird kein Eintrag darin mehr aktiv.
@@ -284,9 +284,9 @@ Als Gruppen erscheinen Ordner nur, wenn du nach **Prompt-Reihenfolge** sortierst
 | Symptom | Lösung |
 | --- | --- |
 | Ein Eintrag löst nie aus. | Gib ihm Schlüsselwörter oder stell ihn auf **Constant**. Prüf, ob das Lorebook eingeschaltet und im Chat aktiv ist. |
-| Ein Schlüsselwort hat funktioniert und dann nicht mehr. | Marinara durchsucht nur die letzten paar Nachrichten (**Scan Depth**, Standard 2). Erhöh **Scan Depth**, ergänze **Sticky** oder stell den Eintrag auf **Constant**. |
-| Ein Eintrag löst in den falschen Szenen aus. | Nutz **Whole Words**, Secondary Keys mit **Selective** oder einen Charakterfilter. |
-| Wichtiges Weltwissen fällt weg. | Gib ihm einen niedrigeren **Order**-Wert oder erhöh das **Token Budget**. **Active Context** in **Chat Settings** (Chat-Einstellungen) zeigt, was übersprungen wurde und warum. Siehe [Token-Budgets und Rekursion bei Lorebooks](token-budgets.md). |
+| Ein Schlüsselwort hat funktioniert und dann nicht mehr. | Marinara durchsucht nur die letzten paar Nachrichten (**Scan depth**, Standard 2). Erhöh **Scan depth**, ergänze **Sticky** oder stell den Eintrag auf **Constant**. |
+| Ein Eintrag löst in den falschen Szenen aus. | Nutz **Whole words**, Secondary keys mit **Selective** oder einen Charakterfilter. |
+| Wichtiges Weltwissen fällt weg. | Gib ihm einen niedrigeren **Order**-Wert oder erhöh das **Token budget**. **Active context** in **Chat settings** (Chat-Einstellungen) zeigt, was übersprungen wurde und warum. Siehe [Token-Budgets und Rekursion bei Lorebooks](token-budgets.md). |
 | Die KI ignoriert einen Eintrag. | Prüf in **Aktiver Kontext**, ob er aktiviert wurde. Eine Tatsache weit weg von der neuesten Nachricht hat weniger Einfluss als eine, die mit **@ Tiefe** nahe an ihr steht. |
 
 ## Verwandte Anleitungen

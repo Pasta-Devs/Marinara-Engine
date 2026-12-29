@@ -4,7 +4,7 @@
 
 변수에 이름을 붙이고, 질문을 쓰고, 옵션을 나열하세요. 그런 다음 아무 프롬프트 섹션에 `{{tone}}`처럼 이름을 중괄호 두 겹으로 감싸 넣으세요. AI가 답변을 생성할 때 Marinara가 `{{tone}}`을 사용자가 고른 옵션 값으로 바꿉니다.
 
-프리셋 변수는 프롬프트 프리셋이 있어야 하므로 Roleplay(롤플레이) 채팅에서 동작합니다. Conversation(대화) 채팅과 Game(게임) 채팅은 섹션 대신 프롬프트 글 하나를 쓰므로 적용되지 않습니다. 프리셋 자체는 [Preset Editor와 프롬프트 관리](presets.md)를 참고하세요.
+프리셋 변수는 프롬프트 프리셋이 있어야 하므로 Roleplay(롤플레이) 채팅에서 동작합니다. Conversation(대화) 채팅과 Game(게임) 채팅은 섹션 대신 프롬프트 글 하나를 쓰므로 적용되지 않습니다. 프리셋 자체는 [Preset editor와 프롬프트 관리](presets.md)를 참고하세요.
 
 ## 프리셋 변수의 종류
 
@@ -12,16 +12,16 @@
 
 | 종류 | 만드는 방법 | 동작 |
 | --- | --- | --- |
-| **Boolean Toggle**(불리언 토글) | 변수에 옵션을 정확히 하나만 두세요. | 켜기/끄기 스위치가 됩니다. 켜면 옵션 값이 삽입되고, 끄면 아무것도 삽입되지 않습니다. |
-| **Multi-Select**(다중 선택) | **Multi-Select**를 켜세요. | 사용자가 옵션을 여러 개 고릅니다. 값은 구분자로 이어 붙이며, 기본 구분자는 `, `입니다. Romance, Fantasy, Action은 "Romance, Fantasy, Action"이 됩니다. |
-| **Random Pick**(무작위 선택) | **Random Pick**을 켜세요. | 단일 선택 변수에서는 새 채팅마다 Marinara가 옵션 하나를 무작위로 미리 고르며, 직접 바꿀 때까지 그 선택이 유지됩니다. **Multi-Select**를 켜면 사용자가 후보 묶음을 고르고, 답변마다 그 안에서 옵션 하나가 뽑힙니다. |
+| **Boolean toggle**(불리언 토글) | 변수에 옵션을 정확히 하나만 두세요. | 켜기/끄기 스위치가 됩니다. 켜면 옵션 값이 삽입되고, 끄면 아무것도 삽입되지 않습니다. |
+| **Multi-select**(다중 선택) | **Multi-select**를 켜세요. | 사용자가 옵션을 여러 개 고릅니다. 값은 구분자로 이어 붙이며, 기본 구분자는 `, `입니다. Romance, Fantasy, Action은 "Romance, Fantasy, Action"이 됩니다. |
+| **Random pick**(무작위 선택) | **Random pick**을 켜세요. | 단일 선택 변수에서는 새 채팅마다 Marinara가 옵션 하나를 무작위로 미리 고르며, 직접 바꿀 때까지 그 선택이 유지됩니다. **Multi-select**를 켜면 사용자가 후보 묶음을 고르고, 답변마다 그 안에서 옵션 하나가 뽑힙니다. |
 
 ## 프리셋 변수 추가하기
 
-1. **Presets**(프리셋) 패널을 열고 프리셋을 클릭해 **Preset Editor**를 여세요.
-2. **Sections**(섹션) 탭으로 이동한 다음 맨 아래의 **Preset Variables**(프리셋 변수) 패널까지 스크롤하세요.
-3. **Add Variable**(변수 추가)을 클릭하세요. 새 변수 카드가 나타납니다. 카드를 클릭해 펼치세요.
-4. **Variable Name**(변수 이름)을 정하세요. 이 필드에는 영문자, 숫자, 밑줄만 남습니다. 중괄호 안에 넣는 이름이 바로 이 이름입니다.
+1. **Presets**(프리셋) 패널을 열고 프리셋을 클릭해 **Preset editor**를 여세요.
+2. **Sections**(섹션) 탭으로 이동한 다음 맨 아래의 **Preset variables**(프리셋 변수) 패널까지 스크롤하세요.
+3. **Add variable**(변수 추가)을 클릭하세요. 새 변수 카드가 나타납니다. 카드를 클릭해 펼치세요.
+4. **Variable name**(변수 이름)을 정하세요. 이 필드에는 영문자, 숫자, 밑줄만 남습니다. 중괄호 안에 넣는 이름이 바로 이 이름입니다.
 5. **Question (shown to user)**(질문(사용자에게 표시))를 채우세요. 사용자가 값을 고를 때 이 질문을 읽습니다.
 6. **Options**(옵션) 목록을 편집하세요. 옵션마다 사용자에게 보이는 **Label**과 프롬프트에 삽입되는 글인 **Value**가 있습니다. 값을 비워 두면 아무것도 삽입되지 않습니다.
 7. **Presentation**(표시 방식)에서 **Auto**, 버튼형(**Radios** 또는 **Checkboxes**), 간결형(**Dropdown** 또는 **Listbox**) 중 하나를 고르세요. 옵션을 라벨 순으로 정렬하려면 **Alphabetical option display**(옵션을 가나다순으로 표시)를 켜세요.
@@ -34,31 +34,31 @@
 
 ## 변수에 답하기
 
-변수가 있는 프리셋을 채팅에 지정하면 **Configure Preset Variables**(프리셋 변수 구성) 창이 열립니다. 창에는 "This preset has configurable variables. Select option(s) for each to customize your experience."라고 적혀 있습니다.
+변수가 있는 프리셋을 채팅에 지정하면 **Configure preset variables**(프리셋 변수 구성) 창이 열립니다. 창에는 "This preset has configurable variables. Select option(s) for each to customize your experience."라고 적혀 있습니다.
 
 각 변수에는 질문, `{{tone}}` 같은 토큰, 그리고 해당할 때만 붙는 배지(**Boolean toggle**, **Multi-select**, **Random pick**)가 표시됩니다. 컴퓨터에서는 프리셋에 변수가 두 개 이상이면 변수가 두 열로 들어갈 만큼 창이 넓게 열립니다. 가장자리나 모서리를 끌어 크기를 바꾸세요. 다음에도 그 크기로 열립니다.
 
 1. 변수마다 값을 고르세요.
-2. **Confirm Choices**(선택 적용)를 클릭하세요.
+2. **Confirm choices**(선택 적용)를 클릭하세요.
 
 다른 조작 요소는 다음과 같습니다.
 
-- **Save as default**(기본값으로 저장)는 스위치입니다. **Confirm Choices**(선택 확인)를 클릭하기 전에 켜면 고른 값을 프리셋에 저장해 다음번에 미리 채워지게 합니다.
+- **Save as default**(기본값으로 저장)는 스위치입니다. **Confirm choices**(선택 확인)를 클릭하기 전에 켜면 고른 값을 프리셋에 저장해 다음번에 미리 채워지게 합니다.
 - **Skip**(건너뛰기)은 저장하지 않고 창을 닫습니다.
 
-**Confirm Choices**는 모든 단일 선택 변수에 값이 있을 때까지 비활성화 상태로 남습니다. **Boolean toggle** 변수와 **Multi-select** 변수는 아무것도 고르지 않아도 됩니다. 다른 프리셋으로 바꾸면 이전 프리셋에서 고른 값은 지워집니다.
+**Confirm choices**는 모든 단일 선택 변수에 값이 있을 때까지 비활성화 상태로 남습니다. **Boolean toggle** 변수와 **Multi-select** 변수는 아무것도 고르지 않아도 됩니다. 다른 프리셋으로 바꾸면 이전 프리셋에서 고른 값은 지워집니다.
 
 ## 나중에 답 바꾸기
 
-선택한 프리셋에 변수가 있으면 **Chat Settings**(채팅 설정)의 **Prompt Preset**(프롬프트 프리셋) 섹션에 연필 버튼인 **Edit preset variables**(프리셋 변수 편집)가 나타납니다. 이 버튼을 클릭하면 현재 고른 값이 채워진 상태로 창이 다시 열립니다.
+선택한 프리셋에 변수가 있으면 **Chat settings**(채팅 설정)의 **Prompt preset**(프롬프트 프리셋) 섹션에 연필 버튼인 **Edit preset variables**(프리셋 변수 편집)가 나타납니다. 이 버튼을 클릭하면 현재 고른 값이 채워진 상태로 창이 다시 열립니다.
 
 ## 변수가 아닌 이름
 
-Marinara는 `{{user}}`, `{{char}}` 같은 내장 매크로를 먼저 처리합니다. 그다음 나머지 `{{NAME}}`(영문자, 숫자, 밑줄)을 프리셋 변수와 대조합니다. 일치하는 것이 없으면 **Chat Settings**의 **Chat Variables**(채팅 변수) 섹션에 있는 채팅 자체의 변수를 확인합니다. 양쪽에 같은 이름이 있으면 프리셋 변수가 우선합니다. 어느 쪽에도 그 이름이 없으면 텍스트는 오류 없이 입력한 그대로 남습니다. [프롬프트 매크로](macros.md)를 참고하세요.
+Marinara는 `{{user}}`, `{{char}}` 같은 내장 매크로를 먼저 처리합니다. 그다음 나머지 `{{NAME}}`(영문자, 숫자, 밑줄)을 프리셋 변수와 대조합니다. 일치하는 것이 없으면 **Chat settings**의 **Chat variables**(채팅 변수) 섹션에 있는 채팅 자체의 변수를 확인합니다. 양쪽에 같은 이름이 있으면 프리셋 변수가 우선합니다. 어느 쪽에도 그 이름이 없으면 텍스트는 오류 없이 입력한 그대로 남습니다. [프롬프트 매크로](macros.md)를 참고하세요.
 
 ## 옵션 안의 판정 블록
 
-옵션 값에도 다른 프롬프트 텍스트처럼 `{{#if decision:"..."}}` 판정 블록을 넣을 수 있습니다. Marinara는 채팅에서 선택한 옵션 안의 문장에 대해서만 Decision 모델에 묻고, 이 문장은 **Decision statements per turn**(턴당 판단문 수)에 포함됩니다. **Random Pick** 변수는 어떤 옵션이든 뽑힐 수 있으므로 후보 묶음의 모든 옵션에 대해 묻습니다. [Decision 모델에 묻기](conditional-prompts.md#asking-the-decision-model)를 참고하세요.
+옵션 값에도 다른 프롬프트 텍스트처럼 `{{#if decision:"..."}}` 판정 블록을 넣을 수 있습니다. Marinara는 채팅에서 선택한 옵션 안의 문장에 대해서만 Decision 모델에 묻고, 이 문장은 **Decision statements per turn**(턴당 판단문 수)에 포함됩니다. **Random pick** 변수는 어떤 옵션이든 뽑힐 수 있으므로 후보 묶음의 모든 옵션에 대해 묻습니다. [Decision 모델에 묻기](conditional-prompts.md#asking-the-decision-model)를 참고하세요.
 
 판정에 따라 값이 바뀌면 `{{name}}`이 놓인 위치부터는 프롬프트 캐시를 재사용하지 못할 수 있습니다. [판정 블록과 프롬프트 캐시](presets.md#decision-blocks-and-prompt-caching)를 참고하세요.
 
@@ -68,5 +68,5 @@ Marinara는 `{{user}}`, `{{char}}` 같은 내장 매크로를 먼저 처리합�
 
 ## 관련 가이드
 
-- [Preset Editor와 프롬프트 관리](presets.md)
+- [Preset editor와 프롬프트 관리](presets.md)
 - [프롬프트 매크로](macros.md)

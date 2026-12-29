@@ -41,7 +41,7 @@ JevとOpen-Jevは別のモデルです。JevはTypeSafeのホスト型モデル�
 
 Android(Termux)で**Built-in decision model**として提供されるのはJevK5とLiquid d1だけで、これらもスマートフォンのプロセッサーでは遅すぎることがあります。OpenRouter経由のJevなど、ホスト型のアカウントが実用的です。[Decision接続の設定](#set-up-a-decision-account)を参照してください。
 
-プリセット、カード、エージェントは「Decisionモデル」を前提に書き、「Jev必須」とはしないでください。画像を要求する判定文も、テキストだけを読み取るモデルで動作し、その場合はテキストだけが渡されます。どのモデルでも同じ判定文の構文を使いますが、モデルによって回答が異なることがあります。判定を使うコンテンツをインポートすると、カスタムエージェントやAgent Organizerからのインストールも含め、Marinaraはこのガイドへのリンク付きの通知を表示します。プロファイル全体のZIPを復元した場合は表示されません。
+プリセット、カード、エージェントは「Decisionモデル」を前提に書き、「Jev必須」とはしないでください。画像を要求する判定文も、テキストだけを読み取るモデルで動作し、その場合はテキストだけが渡されます。どのモデルでも同じ判定文の構文を使いますが、モデルによって回答が異なることがあります。判定を使うコンテンツをインポートすると、カスタムエージェントやAgent organizerからのインストールも含め、Marinaraはこのガイドへのリンク付きの通知を表示します。プロファイル全体のZIPを復元した場合は表示されません。
 
 <a id="use-the-built-in-model"></a>
 
@@ -130,7 +130,7 @@ Marinaraはモデルにはい・いいえの質問を1つ送り、1トークン�
 | **API key source**(APIキーの取得元) | **Enter a separate key (optional for local servers)**(別のキーを入力、ローカルサーバーでは任意)か、ほかのアカウントの**Use key from …**(…のキーを使用)です。リンクしたキーは、後からのキーの変更に追従します。カスタムSystem OneモデルやOpenAI互換モデルがカスタムチャットアカウントのキーを借りられるのは、両方のアドレスのスキーム、ホスト、ポートが同じ場合だけです。 |
 | **Recent-message token budget**(最近のメッセージのトークン予算) | 送信するチャットの推定トークン数です。1から30,000まで。デフォルトはTypeSafe、OpenRouter、NanoGPT、Google Geminiで30,000、カスタムサーバーで3,500です。NanoGPT、OpenRouter、Google Geminiのアカウントの判定モデルで入力上限がこれより小さい場合は、その上限の4分の3を使います。Marinaraは古いメッセージから除外し、続いて最新メッセージの最も古い部分を切り詰めます。拒否されたリクエストや予算を超えたリクエストは、回答なしになります。 |
 | **Time limit (seconds)**(制限時間、秒) | チャット中に、判定文ごとに回答を待つ時間です。0.5から30まで。デフォルトは1.5、NanoGPTとOpenAI互換チャットモデルでは4です。[制限時間](#time-limits)を参照してください。 |
-| **Custom Request Headers**(カスタムリクエストヘッダー) | 判定リクエストのたびに送る追加ヘッダーです。`{"x-billing-mode": "paygo"}`のようなJSONオブジェクトで指定します。キーには使えません。認証ヘッダーは拒否されます。 |
+| **Custom request headers**(カスタムリクエストヘッダー) | 判定リクエストのたびに送る追加ヘッダーです。`{"x-billing-mode": "paygo"}`のようなJSONオブジェクトで指定します。キーには使えません。認証ヘッダーは拒否されます。 |
 
 TypeSafeは`https://api.typesafe.ai`に送信します。**Base URL**(ベースURL)は、TypeSafeのAPIを動かしている別のサーバーのアドレスに置き換えられます。アドレスには`/v1/systemone`を含めません。その場合もTypeSafeのキーが必要で、キーはそのサーバーに送信されます。**Custom System One endpoint**には、Open-Jevや[Strands decider](#run-strands-decider-yourself)など、自分で動かしているSystem Oneサーバーを指定できます。アドレスは`/v1/systemone`を含めずに入力します。OllamaなどのチャットモデルサーバーはSystem Oneに対応していません。その場合は[稼働中のサーバーでの利用](#on-a-server-you-already-run)を参照してください。
 
@@ -146,7 +146,7 @@ NanoGPTにはJev Latestなどの独自の判定モデルがあり、MarinaraはN
 
 判定モデルはチャットに対応していないため、チャット用モデルの一覧には表示されません。
 
-デフォルトでは、サブスクリプションと残高のどちらを使うかはNanoGPTが決めます。常に残高を使うには、判定モデルの**Edit model**を開き、**Custom Request Headers**に`{"x-billing-mode": "paygo"}`と入力します。
+デフォルトでは、サブスクリプションと残高のどちらを使うかはNanoGPTが決めます。常に残高を使うには、判定モデルの**Edit model**を開き、**Custom request headers**に`{"x-billing-mode": "paygo"}`と入力します。
 
 <a id="through-openrouter-or-google-gemini"></a>
 
@@ -172,12 +172,12 @@ OpenRouterアカウントでは、その下の**Chat models**に対数確率を�
 
 ## Marinaraでの用途
 
-- [起動質問](../agents/custom-agents.md#activation-questions)は、カスタムエージェントを実行するかどうかを決めます。回答がない場合、質問によって実行が止まることはありません。キーワードと**Trigger Cadence**(起動頻度)は引き続き適用されます。
+- [起動質問](../agents/custom-agents.md#activation-questions)は、カスタムエージェントを実行するかどうかを決めます。回答がない場合、質問によって実行が止まることはありません。キーワードと**Trigger cadence**(起動頻度)は引き続き適用されます。
 - [プロンプト内の判定文](../prompts/conditional-prompts.md#asking-the-decision-model)は、チャットやエージェントのプロンプトを組み立てるときにテキストを選びます。回答がない場合は判定がいいえとなるため、判定ブロックに`{{else}}`分岐があればそれを使います。
 - [ロアブックのDecision欄](../lorebooks/entries.md#decision-activation)は、ロアブックのスキャン中にRequireまたはTriggerを確認します。回答がない場合、Requireのエントリーは新たに発動できず、Triggerの判定文によってエントリーが発動することもありません。**Sticky**(スティッキー)によってすでに有効なエントリーは有効なままで、Triggerのエントリーは引き続きキーワードで発動できます。
 - [Smart応答順](../chats/group-chats.md#response-order-individual-only)は、オンにしている場合、グループチャットで次に誰が話すかを採点します。回答がない場合、Smart応答順は通常のAI呼び出しを行います。
 - [アクティブなキャラクターの自動化](../chats/group-chats.md#automate-active-characters-merged-only)は、**Decision model**に設定している場合、MergedのRoleplayグループで返信のたびに、シーンにいるのは誰かを尋ねます。回答がない場合、どのキャラクターについても回答が得られなければ、Character Trackerの直近のシーンを使うか、一覧をそのまま維持します。
-- [Advanced Memory Recall](../agents/advanced-memory.md#optional-decision-model)は、Roleplayのシーン境界と記憶の選択に、専用のDecisionモデルを使えます。そのチャットのAdvanced Memory設定で**Use Decision model**(判断モデルを使用)をオンにしてください。回答がない場合、失敗した判定は通常の記憶の呼び出しまたはシーン確認に戻ります。要約には引き続き補助モデルを使います。
+- [Advanced memory recall](../agents/advanced-memory.md#optional-decision-model)は、Roleplayのシーン境界と記憶の選択に、専用のDecisionモデルを使えます。そのチャットのAdvanced memory設定で**Use decision model**(判断モデルを使用)をオンにしてください。回答がない場合、失敗した判定は通常の記憶の呼び出しまたはシーン確認に戻ります。要約には引き続き補助モデルを使います。
 
 - [画像を参照する機能](#features-that-look-at-pictures)は、オンにすると、新しい画像の確認、重複の省略、背景の再利用、スプライトの顔への印付けを行います。画像を読み取れる判定モデルが必要です。
 
@@ -191,11 +191,11 @@ OpenRouterアカウントでは、その下の**Chat models**に対数確率を�
 
 | 機能 | 場所 | 動作 |
 | --- | --- | --- |
-| **Picture check**(画像の確認) | **Chat Settings → Agents → Illustrator**(チャット設定 → エージェント → Illustrator) | Illustratorの新しい画像や自撮り写真を1枚ずつ見て、依頼した内容が描かれているかを確認します。自撮り写真はキャラクターのアバターとも比較します。**Make another if it doesn't match**(合っていなければ別の画像を作る)は、不一致の場合にもう1枚描きます。**Always make two, keep the better**(常に2枚作り、良い方を残す)は、2枚描いて依頼内容により合うほうを残します。画像を追加するたびに、もう1回分の画像生成費用がかかります。 |
+| **Picture check**(画像の確認) | **Chat settings → Agents → Illustrator**(チャット設定 → エージェント → Illustrator) | Illustratorの新しい画像や自撮り写真を1枚ずつ見て、依頼した内容が描かれているかを確認します。自撮り写真はキャラクターのアバターとも比較します。**Make another if it doesn't match**(合っていなければ別の画像を作る)は、不一致の場合にもう1枚描きます。**Always make two, keep the better**(常に2枚作り、良い方を残す)は、2枚描いて依頼内容により合うほうを残します。画像を追加するたびに、もう1回分の画像生成費用がかかります。 |
 | **Also check**(追加の確認項目) | **Picture check**の下 | `Kaelen has short red hair`のような独自の確認項目を、1行に1つ、最大6つ指定します。画像に含めたくないものは、行頭に`not:`を付けて、`not: The picture has writing or a watermark`のように書いてください。 |
 | **Skip a picture the newest one already shows**(最新の画像にすでに描かれている内容は描かない) | Illustratorのカード | 描く前にチャットの最新の画像とこれから描く内容を比較し、同じシーンをもう一度描くことになる場合は省きます。手動で依頼した画像は必ず作成します。 |
 | **Reuse a library background that looks like the place**(場所の見た目に合う背景をライブラリーから再利用) | Illustratorのカード | 新しい場所と同じ名前の背景がライブラリーにない場合、名前に共通の単語を含む背景を最大4枚確認し、合うものがあれば、新しく描かずにその背景を表示します。[判定モデルで画像を確認する](../media/illustrator-agent.md#check-pictures-with-a-decision-model)を参照してください。 |
-| **Flag faces that don't match their expression**(指定の表情に合わない顔に印を付ける) | **Generate Sprites**(スプライトを生成)ウィンドウ、表情のみ | 描画後の顔を1つずつ確認し、指定の表情に見えない可能性がある顔に印を付けます。チェックを外したり、描き直したりできます。[AIでスプライトを生成する](../characters/sprites.md#generate-sprites-with-ai)を参照してください。 |
+| **Flag faces that don't match their expression**(指定の表情に合わない顔に印を付ける) | **Generate sprites**(スプライトを生成)ウィンドウ、表情のみ | 描画後の顔を1つずつ確認し、指定の表情に見えない可能性がある顔に印を付けます。チェックを外したり、描き直したりできます。[AIでスプライトを生成する](../characters/sprites.md#generate-sprites-with-ai)を参照してください。 |
 
 モデルがオフ、遅い、失敗するなどの理由で実行できない確認は、合格として扱われます。画像は生成されたまま残ります。
 
@@ -234,7 +234,7 @@ Kaelen speaks normally.
 
 ### スコア
 
-はい・いいえではなく、数値そのものを使う機能もあります。[Smart応答順](../chats/group-chats.md#response-order-individual-only)は、各キャラクターが次に発言する可能性を採点し、最も高いキャラクターを選びます。[Advanced Memory](../agents/advanced-memory.md#optional-decision-model)は、過去の各シーンの関連度を採点します。Peek Promptの**Test decisions**(判断をテスト)は、すべての判定文のスコアを表示するため、しきい値を選ぶのに役立ちます。[判定文のテスト](../chats/peek-prompt.md#testing-decision-statements)を参照してください。
+はい・いいえではなく、数値そのものを使う機能もあります。[Smart応答順](../chats/group-chats.md#response-order-individual-only)は、各キャラクターが次に発言する可能性を採点し、最も高いキャラクターを選びます。[Advanced memory](../agents/advanced-memory.md#optional-decision-model)は、過去の各シーンの関連度を採点します。Peek promptの**Test decisions**(判断をテスト)は、すべての判定文のスコアを表示するため、しきい値を選ぶのに役立ちます。[判定文のテスト](../chats/peek-prompt.md#testing-decision-statements)を参照してください。
 
 <a id="pictures-and-clips"></a>
 
@@ -284,7 +284,7 @@ Kaelen speaks normally.
 - **この端末では実行できないとモデルに表示される。** リストの下の理由に、プロセッサーの機能、グラフィックカードの世代、ライブラリーなど、不足しているものが表示されます。別のモデルを選んでください。Liquid d1とJevK5は、ほとんどのコンピューターで動作します。
 - **アクティブなキャラクターの自動化がCharacter Trackerに従う。** モデルがすべてのキャラクターについて回答しなかったか、先に推論するモデルで**Also gate agents that run before the reply**(返信前に実行するエージェントも判定)がオフになっているか、出演者が多すぎて、名前だけでもモデルの入力に収まりません。
 
-生成中の判定スコアと出力を見るには、Debug Modeをオンにするか、ログレベルをdebugにします。[ログレベル](../CONFIGURATION.md#logging-levels)を参照してください。返信を生成せずに自分の判定文をテストするには、**Peek Prompt → Decision diagnostics → Test decisions**(Peek Prompt → Decision診断 → 判断をテスト)を開きます。明示的なテストは選択したモデルを呼び出すため、ホスト型サービスでは料金が発生することがあります。[判定文のテスト](../chats/peek-prompt.md#testing-decision-statements)を参照してください。
+生成中の判定スコアと出力を見るには、Debug modeをオンにするか、ログレベルをdebugにします。[ログレベル](../CONFIGURATION.md#logging-levels)を参照してください。返信を生成せずに自分の判定文をテストするには、**Peek prompt → Decision diagnostics → Test decisions**(Peek prompt → Decision診断 → 判断をテスト)を開きます。明示的なテストは選択したモデルを呼び出すため、ホスト型サービスでは料金が発生することがあります。[判定文のテスト](../chats/peek-prompt.md#testing-decision-statements)を参照してください。
 
 <a id="what-the-model-sees"></a>
 
@@ -293,7 +293,7 @@ Kaelen speaks normally.
 起動質問と、プロンプトおよびロアブックの判定文では、モデルは判定文と、チャットに保存されたとおりの最近のメッセージを受け取ります。プリセット、キャラクターカード、ペルソナ、ロアブックエントリー(Constantのものも含む)、要約、エージェントの出力は受け取りません。**@ Depth**に設定したエントリーなど、メッセージの間に挿入されるテキストも含まれません。これらに依存する判定文では、必要な事実を判定文自体に書いてください。
 
 - プロンプトとロアブックの判定文、Smart応答順、アクティブなキャラクターの自動化は、直近5件のメッセージを読みます。この数は固定です。
-- 起動質問は、エージェントの**Scan Depth**(スキャン深度)の件数を読みます。デフォルトは5です。
+- 起動質問は、エージェントの**Scan depth**(スキャン深度)の件数を読みます。デフォルトは5です。
 - 各メッセージには発言者の名前が付きます。AIから隠したメッセージは除外されます。
 - 後処理エージェントの質問など、返信の後に行う確認では、書き終えた返信も読み取ります。
 - 判定文のマクロは先に展開されるため、`{{char}}`はキャラクター名として渡ります。
@@ -305,7 +305,7 @@ Kaelen speaks normally.
 
 ホスト型の判定サービスは、メッセージに加えてこれらの一覧も受け取ります。
 
-**Advanced Memory**は、チャットごとの専用Decisionモデルを使い、直近5件のルールは適用されません。シーン確認は、関連する履歴の範囲を読み取ります。記憶の呼び出しでは、最近の会話のテキストと、候補に絞り込んだ過去の要約を最大24件送ります(**Maximum recalled scenes**(想起するシーンの最大数)のほうが大きい場合はそれ以上)。続いて、キャラクターのアクセス権を確認したうえで、モデルが選んだシーンの元のメッセージを送ります。ホスト型サービスはこれらのテキストを受け取り、複数のバッチに分けて受け取ることもあります。記憶の呼び出しの各段階には、通常、モデルの速さに合わせて10～25秒が割り当てられます。両段階は1回の返信につき合わせて40秒を共有するため、1つの段階の時間が10秒未満になることもあります。時間内に回答が得られなかった記憶は、通常の記憶の呼び出しに戻ります。[任意のDecisionモデル](../agents/advanced-memory.md#optional-decision-model)を参照してください。
+**Advanced memory**は、チャットごとの専用Decisionモデルを使い、直近5件のルールは適用されません。シーン確認は、関連する履歴の範囲を読み取ります。記憶の呼び出しでは、最近の会話のテキストと、候補に絞り込んだ過去の要約を最大24件送ります(**Maximum recalled scenes**(想起するシーンの最大数)のほうが大きい場合はそれ以上)。続いて、キャラクターのアクセス権を確認したうえで、モデルが選んだシーンの元のメッセージを送ります。ホスト型サービスはこれらのテキストを受け取り、複数のバッチに分けて受け取ることもあります。記憶の呼び出しの各段階には、通常、モデルの速さに合わせて10～25秒が割り当てられます。両段階は1回の返信につき合わせて40秒を共有するため、1つの段階の時間が10秒未満になることもあります。時間内に回答が得られなかった記憶は、通常の記憶の呼び出しに戻ります。[任意のDecisionモデル](../agents/advanced-memory.md#optional-decision-model)を参照してください。
 
 <a id="thresholds"></a>
 
@@ -339,7 +339,7 @@ Custom System Oneのアカウントの背後で自分で動かしているOpen-J
 
 これらは、スライダーのアイコンで開く**Decision settings**(判定の設定)の中にあります。
 
-- **Also use it to pick who speaks when Response Order is Smart**(Smart応答順の発言者選択にも使用)は、デフォルトでオフです。[グループチャット](../chats/group-chats.md#response-order-individual-only)を参照してください。
+- **Also use it to pick who speaks when Response order is Smart**(Smart応答順の発言者選択にも使用)は、デフォルトでオフです。[グループチャット](../chats/group-chats.md#response-order-individual-only)を参照してください。
 - **Decision statements per turn**(1ターンあたりの判定文数)は、プロンプトとロアブックの判定文の計画を制限します。デフォルトは32、最大255です。この枠は複数の段階で適用され、1ターンのすべてのリクエストや支出に対する単一の上限ではありません。エージェントの起動質問とSmart応答順は別枠です。[制限と費用](../prompts/conditional-prompts.md#limits-and-cost)を参照してください。
 - **Also gate agents that run before the reply**(返信前に実行するエージェントも判定)と**Thinking**(推論)は、推論できる内蔵モデルの項目に表示されます。**Built-in decision model**は推論しないため、どちらもありません。
 

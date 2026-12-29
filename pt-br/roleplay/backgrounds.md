@@ -10,7 +10,7 @@ Os lugares fixados e os planos de fundo da galeria com locais associados só mud
 
 Use isto para manter uma imagem atrás do chat aberto, em vez de deixar o agente escolher. A mudança vale só para esse chat.
 
-1. Abra o chat, depois abra **Chat Settings** (configurações do chat) pelo botão de controles deslizantes no chat e expanda **Background** (plano de fundo).
+1. Abra o chat, depois abra **Chat settings** (configurações do chat) pelo botão de controles deslizantes no chat e expanda **Background** (plano de fundo).
 2. Clique em **Choose from library** (navegar pela biblioteca) e escolha uma imagem enviada por você ou um dos planos de fundo dos recursos de jogo.
 
 Você vê a imagem atrás das mensagens. Para voltar ao padrão, clique em **Reset to default** (voltar ao padrão) na prévia. **Settings → Appearance → Backgrounds** (Configurações → Aparência → Planos de fundo) tem o mesmo seletor. Para saber sobre envio, pastas, tags e o plano de fundo padrão para novos chats de Roleplay, veja [Planos de fundo do chat](../appearance/chat-backgrounds.md).
@@ -19,11 +19,11 @@ Você vê a imagem atrás das mensagens. Para voltar ao padrão, clique em **Res
 
 O agente **Background** é um ajudante que roda junto com as respostas. Depois de cada resposta, ele lê a cena atual e escolhe, entre todos os seus planos de fundo, a imagem mais adequada. Ele só escolhe imagens que já existem. O agente **Illustrator** cria imagens novas automaticamente.
 
-Antes de começar: instale **Background** em **Agents → Agent Organizer** (agentes → Organizador de agentes).
+Antes de começar: instale **Background** em **Agents → Agent organizer** (agentes → Organizador de agentes).
 
 1. Abra o chat de Roleplay.
-2. Abra **Chat Settings** (configurações do chat) pelo botão de controles deslizantes no chat.
-3. Abra **Agents** e ative a opção **Enable Agents**.
+2. Abra **Chat settings** (configurações do chat) pelo botão de controles deslizantes no chat.
+3. Abra **Agents** e ative a opção **Enable agents**.
 4. Adicione o agente **Background**.
 
 A partir daí, o plano de fundo muda sozinho conforme a história passa de um lugar para outro.
@@ -129,7 +129,7 @@ Se não funcionou: sem um modelo de decisão escolhido, a lista fica desativada 
 
 ## Gerar um plano de fundo na mão
 
-Clique em **Background** na seção **Gallery** de **Chat Settings** para criar um plano de fundo a partir da cena atual. É preciso ter o agente **Illustrator** instalado (sem precisar adicioná-lo ao chat) e uma conta de imagem. A nova imagem é adicionada à biblioteca de planos de fundo e aplicada à cena. Para os passos e o que fazer se falhar, veja [Gerar e aplicar um plano de fundo pela galeria](../media/scene-backgrounds.md#generating-and-applying-a-background-from-the-gallery).
+Clique em **Background** na seção **Gallery** de **Chat settings** para criar um plano de fundo a partir da cena atual. É preciso ter o agente **Illustrator** instalado (sem precisar adicioná-lo ao chat) e uma conta de imagem. A nova imagem é adicionada à biblioteca de planos de fundo e aplicada à cena. Para os passos e o que fazer se falhar, veja [Gerar e aplicar um plano de fundo pela galeria](../media/scene-backgrounds.md#generating-and-applying-a-background-from-the-gallery).
 
 ## Criar você mesmo uma versão de clima ou hora do dia
 
@@ -182,10 +182,10 @@ Os planos de fundo da galeria que indicam lugares funcionam como lugares fixados
 
 ## A biblioteca e o desfoque
 
-O agente Background escolhe imagens da biblioteca de planos de fundo. Para importar, marcar, renomear ou excluir imagens, ajustar o controle deslizante **Background Blur** ou escolher o plano de fundo padrão para novos chats de Roleplay, veja [Planos de fundo do chat](../appearance/chat-backgrounds.md).
+O agente Background escolhe imagens da biblioteca de planos de fundo. Para importar, marcar, renomear ou excluir imagens, ajustar o controle deslizante **Background blur** ou escolher o plano de fundo padrão para novos chats de Roleplay, veja [Planos de fundo do chat](../appearance/chat-backgrounds.md).
 
 ## Guias relacionados
 
 - [Planos de fundo do chat](../appearance/chat-backgrounds.md): a biblioteca de imagens enviadas e os controles de aparência.
 - [Planos de fundo de cena](../media/scene-backgrounds.md): arte de cena feita por IA a partir da galeria.
-- [Roleplay Mode: primeiros passos](getting-started.md): o palco do Roleplay, os sprites e o HUD.
+- [Roleplay mode: primeiros passos](getting-started.md): o palco do Roleplay, os sprites e o HUD.

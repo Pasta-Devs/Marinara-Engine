@@ -4,13 +4,13 @@ Uma ferramenta personalizada (também chamada de função) permite que a IA exec
 
 A chamada de funções significa que a IA pede ao aplicativo que execute uma ação e depois usa o resultado na resposta. Marinara já vem com ferramentas integradas, como rolagens de dados, busca em lorebook e atualizações do estado do jogo. As suas ferramentas personalizadas funcionam ao lado delas. Uma ferramenta personalizada não fica presa a um card de personagem. Você a ativa em um chat ou a anexa a um agente (um ajudante que roda junto com o seu chat).
 
-> **Observação:** as ferramentas precisam de uma conexão que tenha suporte a elas. As conexões de assinatura do Claude e do Grok ignoram definições de ferramentas, então **Chat Settings** (configurações do chat) mostra um aviso e desativa os controles de ferramentas para elas. Os comandos de texto e as tags de dados continuam funcionando.
+> **Observação:** as ferramentas precisam de uma conexão que tenha suporte a elas. As conexões de assinatura do Claude e do Grok ignoram definições de ferramentas, então **Chat settings** (configurações do chat) mostra um aviso e desativa os controles de ferramentas para elas. Os comandos de texto e as tags de dados continuam funcionando.
 
 ## Criar uma ferramenta
 
-Antes de começar, abra o painel **Presets** pela barra superior. As ferramentas ficam na aba **Tools** (ferramentas) dele. Se você abrir Marinara de outro dispositivo, primeiro salve o segredo de administrador em **Settings → Advanced → Server & Updates → Admin Access** (Configurações → Avançado → Servidor e atualizações → acesso de administrador). Ele precisa coincidir com o `ADMIN_SECRET` do servidor; veja a [Referência de configuração do servidor](../CONFIGURATION.md).
+Antes de começar, abra o painel **Presets** pela barra superior. As ferramentas ficam na aba **Tools** (ferramentas) dele. Se você abrir Marinara de outro dispositivo, primeiro salve o segredo de administrador em **Settings → Advanced → Server & updates → Admin access** (Configurações → Avançado → Servidor e atualizações → acesso de administrador). Ele precisa coincidir com o `ADMIN_SECRET` do servidor; veja a [Referência de configuração do servidor](../CONFIGURATION.md).
 
-Para uma primeira tentativa, escolha **Static Result** (resultado estático): ele não precisa de mais nada.
+Para uma primeira tentativa, escolha **Static result** (resultado estático): ele não precisa de mais nada.
 
 <a id="creating-a-tool"></a>
 
@@ -19,7 +19,7 @@ Para uma primeira tentativa, escolha **Static Result** (resultado estático): el
 3. Digite um nome em snake_case minúsculo, como `check_weather`. Esse é exatamente o nome que a IA chama. Ele começa com uma letra minúscula e depois usa letras minúsculas, números e sublinhados.
 4. Preencha **Description** (descrição). Escreva o texto como uma instrução para a IA, porque a IA o lê para decidir quando chamar a ferramenta. Exemplo: `Get the current weather for a city the user names.`
 5. Adicione os parâmetros de que a ferramenta precisa (veja [Adicionar parâmetros](#add-parameters)).
-6. Escolha um **Execution Type** (tipo de execução): **Static Result**, **Webhook** ou **Script**.
+6. Escolha um **Execution type** (tipo de execução): **Static result**, **Webhook** ou **Script**.
 7. Preencha o campo desse tipo (veja [Escolher um tipo de execução](#choose-an-execution-type)).
 8. Clique em **Save** (salvar). Um aviso verde **Saved** pisca perto do botão.
 
@@ -34,7 +34,7 @@ Regras para nomes e descrições:
 No topo da aba **Tools** ficam estes botões:
 
 - **Add**, que cria uma ferramenta
-- **Import / Export** (importar / exportar), que abre a janela **Import / Export Tools** (importar / exportar ferramentas)
+- **Import / Export** (importar / exportar), que abre a janela **Import / Export tools** (importar / exportar ferramentas)
 
 Abaixo dos botões, **Search tools** (buscar ferramentas) pesquisa nos nomes e nas descrições das ferramentas. Ao lado, **More actions** (mais ações, **…**) tem **Select tools** (selecionar ferramentas) e **Export tools to ZIP** (exportar ferramentas para ZIP), esmaecido quando você não tem ferramentas.
 
@@ -48,7 +48,7 @@ Arraste uma ferramenta pela alça para reordenar a lista. A ordem serve só para
 
 ### Organizar ferramentas em pastas
 
-1. Clique em **New Folder** (nova pasta) e dê um nome à pasta.
+1. Clique em **New folder** (nova pasta) e dê um nome à pasta.
 2. Clique no ícone de pasta na linha de uma ferramenta para abrir **Move to folder** (mover para a pasta).
 3. Escolha a pasta. Para tirar uma ferramenta de uma pasta, escolha **No folder (top level)** (sem pasta, nível superior).
 
@@ -70,13 +70,13 @@ Quando há pastas, a lista agrupa as ferramentas por pasta. Clique em **Manual o
 
 Os parâmetros são os valores de entrada que a IA envia quando chama a sua ferramenta. Cada um tem um nome, um tipo, uma marcação de obrigatório e uma descrição.
 
-1. No grupo **Parameters** (parâmetros), clique em **Add Parameter** (adicionar parâmetro).
+1. No grupo **Parameters** (parâmetros), clique em **Add parameter** (adicionar parâmetro).
 2. Digite um nome, como `city`.
 3. Escolha um tipo: `string`, `number`, `boolean`, `array` ou `object`.
 4. Ative **Required** (obrigatório) se a IA sempre precisar enviar esse valor.
 5. Escreva uma descrição que diga à IA o que o valor significa, como `The city name to look up, such as Tokyo.`
 
-Adicione mais linhas com **Add Parameter** ou remova uma linha com o botão de menos dela. Uma linha com o nome vazio é descartada quando você salva.
+Adicione mais linhas com **Add parameter** ou remova uma linha com o botão de menos dela. Uma linha com o nome vazio é descartada quando você salva.
 
 Se a IA parece nunca chamar uma ferramenta importada, os parâmetros dela podem ser inválidos, e então o aplicativo ignora a ferramenta sem avisar você. Exclua os parâmetros e adicione-os de novo à mão.
 
@@ -84,13 +84,13 @@ Se a IA parece nunca chamar uma ferramenta importada, os parâmetros dela podem 
 
 ## Escolher um tipo de execução
 
-### Static Result
+### Static result
 
-Uma ferramenta **Static Result** devolve o mesmo texto toda vez. Ela não precisa de nenhum serviço externo. O cartão dela diz **Returns a fixed string when called.**
+Uma ferramenta **Static result** devolve o mesmo texto toda vez. Ela não precisa de nenhum serviço externo. O cartão dela diz **Returns a fixed string when called.**
 
-O único campo é **Static Result**, uma caixa de várias linhas. Se você deixá-la vazia, a ferramenta devolve `OK`.
+O único campo é **Static result**, uma caixa de várias linhas. Se você deixá-la vazia, a ferramenta devolve `OK`.
 
-Exemplo: uma ferramenta chamada `store_hours`, sem parâmetros, com este **Static Result**:
+Exemplo: uma ferramenta chamada `store_hours`, sem parâmetros, com este **Static result**:
 
 ```text
 We are open Monday to Friday, 9am to 5pm. We are closed on weekends.
@@ -139,11 +139,11 @@ As ferramentas de script vêm desativadas por padrão. Se o seu servidor não as
 CUSTOM_TOOL_SCRIPT_ENABLED=true
 ```
 
-Quando o aplicativo do celular roda Marinara no próprio celular, em vez disso ative **Run custom script tools** (executar ferramentas de script personalizadas) em **Settings → Advanced → Custom Script Tools** (Configurações → Avançado → Ferramentas de script personalizadas). A mudança vale na hora.
+Quando o aplicativo do celular roda Marinara no próprio celular, em vez disso ative **Run custom script tools** (executar ferramentas de script personalizadas) em **Settings → Advanced → Custom script tools** (Configurações → Avançado → Ferramentas de script personalizadas). A mudança vale na hora.
 
-O único campo é **Script Body** (corpo do script). O script lê `args` (os valores que a IA enviou) e precisa devolver um resultado com `return`. `JSON`, `Math` e `Date` estão disponíveis.
+O único campo é **Script body** (corpo do script). O script lê `args` (os valores que a IA enviou) e precisa devolver um resultado com `return`. `JSON`, `Math` e `Date` estão disponíveis.
 
-Exemplo: uma ferramenta chamada `add_numbers` com dois parâmetros obrigatórios do tipo number, `x` e `y`, e este **Script Body**:
+Exemplo: uma ferramenta chamada `add_numbers` com dois parâmetros obrigatórios do tipo number, `x` e `y`, e este **Script body**:
 
 ```js
 const result = args.x + args.y;
@@ -169,7 +169,7 @@ As ferramentas **Webhook** e **Script** podem receber dados extras do chat que a
 - o modo do chat
 - o nome da persona ativa e os nomes dos personagens
 - as variáveis salvas do chat
-- no Game Mode, o estado do jogo
+- no Game mode, o estado do jogo
 
 Assim, uma ferramenta personaliza o resultado sem que a IA precise passar todos esses dados.
 
@@ -177,35 +177,35 @@ Assim, uma ferramenta personaliza o resultado sem que a IA precise passar todos 
 
 Criar uma ferramenta não faz a IA usá-la. Você também precisa ativar o uso de ferramentas no chat.
 
-1. Abra um chat e depois abra **Chat Settings**.
-2. Abra a seção **Function Calling** (chamada de funções), que tem o ícone de chave inglesa.
-3. Ative **Enable Tool Use** (permitir o uso de ferramentas). A descrição dela diz **Allow AI to call functions (dice rolls, game state, etc.)**. Em um chat novo, ela vem desativada.
+1. Abra um chat e depois abra **Chat settings**.
+2. Abra a seção **Function calling** (chamada de funções), que tem o ícone de chave inglesa.
+3. Ative **Enable tool use** (permitir o uso de ferramentas). A descrição dela diz **Allow AI to call functions (dice rolls, game state, etc.)**. Em um chat novo, ela vem desativada.
 4. Confira se funciona: pergunte à IA algo que a sua ferramenta responde, como "What are your store hours?" no exemplo de `store_hours`. A resposta deve usar o texto da ferramenta.
 
-Com **Enable Tool Use** ativado e nada adicionado abaixo dele, o chat pode usar todas as ferramentas ativadas globalmente que sejam compatíveis com ele: as ferramentas integradas e cada ferramenta personalizada cujo botão liga/desliga está ativado na aba **Tools**. Os chats de Game também precisam de **Let the GM search lore** (permitir que o GM busque lore) para `search_lorebook`.
+Com **Enable tool use** ativado e nada adicionado abaixo dele, o chat pode usar todas as ferramentas ativadas globalmente que sejam compatíveis com ele: as ferramentas integradas e cada ferramenta personalizada cujo botão liga/desliga está ativado na aba **Tools**. Os chats de Game também precisam de **Let the GM search lore** (permitir que o GM busque lore) para `search_lorebook`.
 
-> **Nota:** Algumas ferramentas integradas ficam desativadas até você marcá-las, mesmo com **Enable Tool Use** ativado. Uma delas é `web_fetch`, que permite à IA escolher qual endereço da web ler. As ferramentas do Spotify funcionam da mesma forma.
+> **Nota:** Algumas ferramentas integradas ficam desativadas até você marcá-las, mesmo com **Enable tool use** ativado. Uma delas é `web_fetch`, que permite à IA escolher qual endereço da web ler. As ferramentas do Spotify funcionam da mesma forma.
 
 Para limitar um chat a um conjunto escolhido:
 
-1. Clique em **Add Functions** (adicionar funções). Abre-se um seletor com um campo de busca que procura só pelo nome das ferramentas.
+1. Clique em **Add functions** (adicionar funções). Abre-se um seletor com um campo de busca que procura só pelo nome das ferramentas.
 2. Marque as ferramentas que quiser. A lista mistura ferramentas integradas e personalizadas. Cada marcação vale na hora.
 
-Depois que você adiciona qualquer ferramenta, só essas ferramentas funcionam naquele chat. **New Custom Function** (nova função personalizada), ao lado de **Add Functions**, abre o editor de ferramentas.
+Depois que você adiciona qualquer ferramenta, só essas ferramentas funcionam naquele chat. **New custom function** (nova função personalizada), ao lado de **Add functions**, abre o editor de ferramentas.
 
 Os chats de Game podem usar uma conexão separada para o planejamento de ferramentas. Veja [Planejamento opcional de ferramentas e buscas de lore](../game/getting-started.md#optional-tool-planning-and-lore-searches) para saber o custo e o funcionamento.
 
-Se não funcionou: confirme que **Enable Tool Use** está ativado, que a ferramenta está na lista do chat, se você adicionou ferramentas específicas, e que o botão liga/desliga da ferramenta na aba **Tools** está ativado. Uma **Description** mais clara e descrições de parâmetros mais claras ajudam a IA a decidir quando chamá-la.
+Se não funcionou: confirme que **Enable tool use** está ativado, que a ferramenta está na lista do chat, se você adicionou ferramentas específicas, e que o botão liga/desliga da ferramenta na aba **Tools** está ativado. Uma **Description** mais clara e descrições de parâmetros mais claras ajudam a IA a decidir quando chamá-la.
 
 ## Anexar ferramentas a um agente
 
 Você também pode dar uma ferramenta a um agente, em vez de a um chat.
 
 1. Abra o painel **Agents** (agentes) e abra um agente.
-2. Abra o grupo **Tools / Function Calling** dele.
+2. Abra o grupo **Tools / Function calling** dele.
 3. Ative as ferramentas que esse agente pode usar.
 
-Você ainda precisa ativar **Enable Tool Use** na seção **Function Calling** do chat. O rodapé do editor de agentes lembra você disso. Para agentes em geral, veja [Como criar agentes personalizados](../agents/custom-agents.md).
+Você ainda precisa ativar **Enable tool use** na seção **Function calling** do chat. O rodapé do editor de agentes lembra você disso. Para agentes em geral, veja [Como criar agentes personalizados](../agents/custom-agents.md).
 
 ## Exportar e importar ferramentas
 

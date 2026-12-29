@@ -35,7 +35,7 @@ Die mitgelieferten Profile:
 
 Das Standardprofil gilt für jedes Bild, solange kein Chat und kein Bildmodell es überschreibt.
 
-1. Öffne **Settings → Images & Video → Style Profiles**.
+1. Öffne **Settings → Images & video → Style profiles**.
 2. Wähl ein Profil.
 3. Klick auf **Use as default** (Als Standard verwenden). Danach steht auf der Schaltfläche **Default style** (Standardstil).
 

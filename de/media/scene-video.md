@@ -1,10 +1,10 @@
 # Szenenvideos generieren
 
-Ein Szenenvideo ist ein kurzer MP4-Clip der Szene. Es kann ein Bild aus der Galerie animieren: Das Bild wird zum ersten Frame, und die KI ergänzt die Bewegung. In Roleplay kann es auch allein aus der Geschichte entstehen. In dieser Anleitung erfährst du, wie du einen Videodienst einrichtest, Clips aus der Galerie und im Game Mode erstellst und die Video-Einstellungen änderst.
+Ein Szenenvideo ist ein kurzer MP4-Clip der Szene. Es kann ein Bild aus der Galerie animieren: Das Bild wird zum ersten Frame, und die KI ergänzt die Bewegung. In Roleplay kann es auch allein aus der Geschichte entstehen. In dieser Anleitung erfährst du, wie du einen Videodienst einrichtest, Clips aus der Galerie und im Game mode erstellst und die Video-Einstellungen änderst.
 
 Szenenvideos funktionieren in Roleplay- und Game-Chats. Conversation-Chats verschicken stattdessen Videonachrichten. Siehe [Videonachrichten](../conversation/selfies.md#video-messages).
 
-Game Mode und **Animate illustration** (Illustration animieren) beginnen immer mit einem Bild. Generiere oder lade also zuerst eines hoch. In Roleplay folgen `/video` und die Schaltfläche **Video** der Galerie Illustrators Einstellung **First frame** (Startbild). Ist kein Startbild gewählt, brauchen sie kein Bild.
+Game mode und **Animate illustration** (Illustration animieren) beginnen immer mit einem Bild. Generiere oder lade also zuerst eines hoch. In Roleplay folgen `/video` und die Schaltfläche **Video** der Galerie Illustrators Einstellung **First frame** (Startbild). Ist kein Startbild gewählt, brauchen sie kein Bild.
 
 Szenenvideos brauchen ein Videomodell, kein Bildmodell. Fertige Clips werden mit dem Chat gespeichert und in der Galerie angezeigt. Dort kannst du sie anheften, herunterladen oder ansehen.
 
@@ -12,7 +12,7 @@ Szenenvideos brauchen ein Videomodell, kein Bildmodell. Fertige Clips werden mit
 
 1. Klick in der oberen Leiste auf **Connections** (Verbindungen) und dann auf **Add** (Hinzufügen). Das Fenster **Add account** (Konto hinzufügen) öffnet sich.
 2. Klick bei den Typ-Chips auf **Video** und wähle einen Dienst. Die Dienste stehen unten.
-3. Füge bei einem Cloud-Dienst den API-Key ein. Ein lokales ComfyUI braucht keinen. SwarmUI braucht ein Swarm Auth Token nur, wenn dein Server ein Konto verlangt.
+3. Füge bei einem Cloud-Dienst den API-Key ein. Ein lokales ComfyUI braucht keinen. SwarmUI braucht ein Swarm Auth token nur, wenn dein Server ein Konto verlangt.
 4. Klick auf **Connect** (Verbinden). Setz unter **Found in … — use it for:** (gefunden, verwenden für) den Haken bei **Video**. Hat die Zeile ein leeres Feld, tipp die Modell-ID ein. Klick auf **Done** (Fertig). NanoGPT hat kein Standardmodell, wähl also eines aus seiner Liste. Bei ComfyUI und SwarmUI kann das Feld leer bleiben. Tipp dort nur dann ein Modell ein, wenn dein Workflow `%model%` verwendet.
 5. Öffne das Videomodell und klick auf **Test video** (Video testen), um es zu prüfen.
 
@@ -33,7 +33,7 @@ Jeder Dienst trägt eine Standardadresse und, wo sinnvoll, ein Standardmodell ei
 
 Für **ComfyUI** nimmst du `http://127.0.0.1:8188` und fügst einen Video-Workflow im API-Format in **ComfyUI workflow (required)** ein. Platzhalter und Ausgabe-Nodes stehen unter [ComfyUI-Workflow einrichten](comfyui.md#comfyui-video-workflows).
 
-Für **SwarmUI** trägt Marinara `http://127.0.0.1:7801` ein. Füge einen Video-Workflow im API-Format in **ComfyUI workflow (required)** ein. SwarmUI kann die Platzhalter `%reference_image_name%` nicht verwenden, nimm also `%reference_image%`. Verlangt dein Server ein Konto, füge ein Swarm Auth Token in **API key** ein.
+Für **SwarmUI** trägt Marinara `http://127.0.0.1:7801` ein. Füge einen Video-Workflow im API-Format in **ComfyUI workflow (required)** ein. SwarmUI kann die Platzhalter `%reference_image_name%` nicht verwenden, nimm also `%reference_image%`. Verlangt dein Server ein Konto, füge ein Swarm Auth token in **API key** ein.
 
 <a id="make-it-the-default-video-model"></a>
 
@@ -43,7 +43,7 @@ Soll ein Videomodell gelten, wenn ein Chat kein eigenes hat, setze die Aufgabe *
 
 ### Anweisungen für Video-Prompts
 
-Jedes Videomodell hat ein Feld **Video prompting instructions** (Anweisungen für Video-Prompts). Damit sagst du der KI, die deine Video-Prompts schreibt, was dein Videomodell erwartet, etwa Kamerabewegungen, Prompt-Länge oder Ton. Diese Anweisungen steuern Animationen aus der Roleplay-Galerie, Videonachrichten in Conversation und die **Image-aware shot planning** (bildgestützte Planung der Kameraeinstellungen) von Storyboard. Übernimmt die KI einen ganzen Satz daraus in den Prompt, entfernt Marinara diesen Satz. Szenenvideos im Game Mode, Clips für Anrufe und animierte Gesichtsausdrücke schreiben ihre Prompts getrennt und ignorieren das Feld.
+Jedes Videomodell hat ein Feld **Video prompting instructions** (Anweisungen für Video-Prompts). Damit sagst du der KI, die deine Video-Prompts schreibt, was dein Videomodell erwartet, etwa Kamerabewegungen, Prompt-Länge oder Ton. Diese Anweisungen steuern Animationen aus der Roleplay-Galerie, Videonachrichten in Conversation und die **Image-aware shot planning** (bildgestützte Planung der Kameraeinstellungen) von Storyboard. Übernimmt die KI einen ganzen Satz daraus in den Prompt, entfernt Marinara diesen Satz. Szenenvideos im Game mode, Clips für Anrufe und animierte Gesichtsausdrücke schreiben ihre Prompts getrennt und ignorieren das Feld.
 
 ### Video-Standardwerte pro Modell
 
@@ -75,7 +75,7 @@ Hat dein Marinara-Server bereits eine öffentliche Adresse, kannst du stattdesse
 
 ## Ein Video aus der Galerie erstellen
 
-Roleplay- und Game-Chats können Szenenvideos aus der Galerie erstellen. Öffne **Chat Settings** (Chat-Einstellungen) und klapp **Gallery** (Galerie) auf. Die Galerie hat einen Tab **Images** (Bilder) und einen Tab **Videos**, jeweils mit Anzahl. Gemeint ist die Galerie des Chats, nicht die Galerie auf einer Charakterkarte (siehe [Galerien für Charaktere und Personas](../characters/galleries.md)).
+Roleplay- und Game-Chats können Szenenvideos aus der Galerie erstellen. Öffne **Chat settings** (Chat-Einstellungen) und klapp **Gallery** (Galerie) auf. Die Galerie hat einen Tab **Images** (Bilder) und einen Tab **Videos**, jeweils mit Anzahl. Gemeint ist die Galerie des Chats, nicht die Galerie auf einer Charakterkarte (siehe [Galerien für Charaktere und Personas](../characters/galleries.md)).
 
 ### In Roleplay
 
@@ -84,14 +84,14 @@ Roleplay- und Game-Chats können Szenenvideos aus der Galerie erstellen. Öffne 
 - **First frame**: folgt Illustrators Einstellung **First frame**. Das ist ein neues Illustrator-Bild der neuesten Antwort (erst gezeichnet, dann animiert), der Avatar oder das Sprite des Charakters oder gar kein Bild. Ist keines gewählt, entsteht der Clip allein aus der Geschichte.
 - **Avatar**: Der Clip beginnt mit der Person, die deine Beschreibung zuerst nennt, einschließlich deiner Persona. Ein Namensteil, den niemand sonst teilt, genügt, wenn er großgeschrieben ist („Lena“ für „Dr. Lena Kowalski“). Nennt deine Beschreibung niemanden, beginnt der Clip mit dem Charakter des Chats.
 - **Prüfen**: Ist **Bild- und Video-Prompts prüfen** eingeschaltet, kannst du den Prompt des Clips vorher prüfen und bearbeiten.
-- **Kontext**: Die KI liest so viele aktuelle Nachrichten wie Illustrator für ein Bild (Illustrators **Context Size** unter **Agent Budget** auf seinem Setup-Bildschirm).
-- **Ohne Bild**: Beginnt der Clip ohne Bild oder mit einem Avatar, beschreibt die KI die Szene selbst. Ihre Anweisungen stehen unter **Roleplay Clip Director** (Clip-Regie für Roleplay) in **Einstellungen → Bilder und Videos → Prompt-Überschreibungen → Video prompt templates**.
+- **Kontext**: Die KI liest so viele aktuelle Nachrichten wie Illustrator für ein Bild (Illustrators **Context size** unter **Agent budget** auf seinem Setup-Bildschirm).
+- **Ohne Bild**: Beginnt der Clip ohne Bild oder mit einem Avatar, beschreibt die KI die Szene selbst. Ihre Anweisungen stehen unter **Roleplay clip director** (Clip-Regie für Roleplay) in **Einstellungen → Bilder und Videos → Prompt-Überschreibungen → Video prompt templates**.
 
 Der fertige Clip läuft direkt im Chat unter der neuesten Antwort, auch wenn das Bild aus einer früheren stammt. Clips öffnen sich nicht von selbst in einem schwebenden Fenster. Soll einer schweben, nutze **Pin video to chat** (Video an den Chat anheften) unter **Videos**. Über seine Schaltfläche **X** entfernst du einen Clip aus einer Nachricht. In der Galerie bleibt er erhalten.
 
-### Im Game Mode
+### Im Game mode
 
-Bevor du anfängst: Schalte **Enable Scene Videos** unter **Chat Settings → Agents → Illustrator** ein. In einem neuen Spiel ist es aus, und solange es aus ist, zeigt die Galerie keine Video-Schaltflächen.
+Bevor du anfängst: Schalte **Enable scene videos** unter **Chat settings → Agents → Illustrator** ein. In einem neuen Spiel ist es aus, und solange es aus ist, zeigt die Galerie keine Video-Schaltflächen.
 
 1. Achte darauf, dass das Spiel eine Szenenillustration hat. Mit **Illustrate** (Illustrieren) erstellst du eine. Der Clip beginnt mit der neuesten.
 2. Klick auf **Video** in der Aktionsleiste oben in der Galerie.
@@ -109,7 +109,7 @@ Gibt es keine Illustration, meldet Marinara „Generate a scene illustration bef
 2. Zeig mit der Maus auf das Bild.
 3. Klick auf **Animate illustration** (das Filmsymbol).
 
-Ist die Prompt-Prüfung eingeschaltet, zeigt ein Fenster genau den zusammengesetzten Prompt, dazu Dauer, Seitenverhältnis und Auflösung für dieses Bild. Deine Änderung gilt nur für diesen Clip. In Roleplay liest die KI, die die Bewegung plant, so viele aktuelle Nachrichten wie Illustrator, bis einschließlich der Antwort, zu der das Bild gehört. Ihre wiederverwendbaren Anweisungen stehen unter **Roleplay Gallery Animation Director** in **Einstellungen → Bilder und Videos → Prompt-Überschreibungen → Video prompt templates**.
+Ist die Prompt-Prüfung eingeschaltet, zeigt ein Fenster genau den zusammengesetzten Prompt, dazu Dauer, Seitenverhältnis und Auflösung für dieses Bild. Deine Änderung gilt nur für diesen Clip. In Roleplay liest die KI, die die Bewegung plant, so viele aktuelle Nachrichten wie Illustrator, bis einschließlich der Antwort, zu der das Bild gehört. Ihre wiederverwendbaren Anweisungen stehen unter **Roleplay gallery animation director** in **Einstellungen → Bilder und Videos → Prompt-Überschreibungen → Video prompt templates**.
 
 Jeder Clip unter **Videos** läuft eingebettet und zeigt Länge und Modellnamen. Nutze **Pin video to chat** oder **Download scene video** (Szenenvideo herunterladen). Gibt es keine Clips, zeigt der Tab **No videos yet**.
 
@@ -152,49 +152,49 @@ Oben in **Model options** stehen die Längen, Auflösungen, Bildgrößen und Sei
 
 Die Auswahl wird pro Modell gespeichert. **Reset model options** (Modelloptionen zurücksetzen) löscht sie für das aktuelle Modell. Klick auf **Save** (Speichern), um deine Änderungen zu behalten. Passt eine gespeicherte Option nicht mehr zum Modell, lässt Marinara sie weg und nennt sie in der Logzeile.
 
-## Ein Video in Game Assets erstellen
+## Ein Video in Game assets erstellen
 
-Im Game Mode gibt es eine zweite Stelle für Szenenvideos: **Game Assets**. Klick auf seine Schaltfläche mit dem Ordnersymbol, nahe der oberen rechten Ecke des Chats. Am Computer öffnet es sich als Fenster, am Telefon als Panel über die ganze Breite. Hast du es in die Chat-Einstellungen verschoben, öffne dort den Abschnitt **Game Assets**.
+Im Game mode gibt es eine zweite Stelle für Szenenvideos: **Game assets**. Klick auf seine Schaltfläche mit dem Ordnersymbol, nahe der oberen rechten Ecke des Chats. Am Computer öffnet es sich als Fenster, am Telefon als Panel über die ganze Breite. Hast du es in die Chat-Einstellungen verschoben, öffne dort den Abschnitt **Game assets**.
 
-1. Öffne **Game Assets**.
+1. Öffne **Game assets**.
 2. Klick auf **Generate video** (Video generieren, „Generate a scene video from the latest illustration“).
 3. Sobald der neueste Clip fertig ist, läuft er dort.
 
-**Generate video** erscheint, wenn **Enable Scene Videos** eingeschaltet ist. Die Schaltfläche bleibt inaktiv, bis es eine Szenen-Illustration und ein Videomodell gibt, entweder das eigene des Spiels oder das Standardmodell für **Video**. In der Galerie siehst du womöglich „Choose a Video Generation connection in Game Settings first.“ (wähle ein Videomodell für das Spiel oder leg einen Standard fest) oder „Generate a scene illustration before generating a scene video.“ Scheitert ein Clip, zeigt das Panel „Scene video generation failed.“ Versuch es erneut, und prüf deinen Key, falls es weiter scheitert.
+**Generate video** erscheint, wenn **Enable scene videos** eingeschaltet ist. Die Schaltfläche bleibt inaktiv, bis es eine Szenen-Illustration und ein Videomodell gibt, entweder das eigene des Spiels oder das Standardmodell für **Video**. In der Galerie siehst du womöglich „Choose a video generation connection in Game settings first.“ (wähle ein Videomodell für das Spiel oder leg einen Standard fest) oder „Generate a scene illustration before generating a scene video.“ Scheitert ein Clip, zeigt das Panel „Scene video generation failed.“ Versuch es erneut, und prüf deinen Key, falls es weiter scheitert.
 
 ## Ein Videomodell für einen Chat wählen
 
-Jeder Chat wählt sein eigenes Videomodell auf der Karte **Illustrator**, unter **Chat Settings → Agents → Illustrator → Scene Videos**.
+Jeder Chat wählt sein eigenes Videomodell auf der Karte **Illustrator**, unter **Chat settings → Agents → Illustrator → Scene videos**.
 
-- **Roleplay**: **Scene Videos** („Generate manual MP4 scene videos from gallery images“) hat ein einziges Bedienelement, die Liste der Videomodelle.
-- **Game Mode**: Schalte zuerst **Enable Scene Videos** (Szenenvideos aktivieren) ein. In einem neuen Spiel ist es aus. Darunter erscheint dann **Scene Videos** („Generate MP4 scene videos from game illustrations“) mit mehr Bedienelementen. Die Liste der Videomodelle wählt das Modell. **Game Video Prompt** ist die Vorlage, die bestimmt, wie sich das Bild bewegt. Der eingebaute Standard ist **Cinematic Scene Video**. Um den Text zu ändern, bearbeitest du **Game Video** unter **Settings → Images & Video → Prompt Overrides → Video prompt templates**.
+- **Roleplay**: **Scene videos** („Generate manual MP4 scene videos from gallery images“) hat ein einziges Bedienelement, die Liste der Videomodelle.
+- **Game mode**: Schalte zuerst **Enable scene videos** (Szenenvideos aktivieren) ein. In einem neuen Spiel ist es aus. Darunter erscheint dann **Scene videos** („Generate MP4 scene videos from game illustrations“) mit mehr Bedienelementen. Die Liste der Videomodelle wählt das Modell. **Game video prompt** ist die Vorlage, die bestimmt, wie sich das Bild bewegt. Der eingebaute Standard ist **Cinematic scene video**. Um den Text zu ändern, bearbeitest du **Game video** unter **Settings → Images & video → Prompt overrides → Video prompt templates**.
 
-**Game Video Prompt** steuert die manuellen Videos aus Galerie und Game Assets im Game Mode. Galerie-Animationen in Roleplay nutzen stattdessen **Roleplay Gallery Animation Director**. Der Storyboard-Agent hat einen eigenen Standard für den **Storyboard Video Prompt**. Jeder Chat kann ihn unter **Chat Settings → Agents → Storyboards** überschreiben. Beim Zurücksetzen gilt wieder der Standard des Storyboard-Agenten.
+**Game video prompt** steuert die manuellen Videos aus Galerie und Game assets im Game mode. Galerie-Animationen in Roleplay nutzen stattdessen **Roleplay gallery animation director**. Der Storyboard-Agent hat einen eigenen Standard für den **Storyboard video prompt**. Jeder Chat kann ihn unter **Chat settings → Agents → Storyboards** überschreiben. Beim Zurücksetzen gilt wieder der Standard des Storyboard-Agenten.
 
 Beim Anlegen eines Game-Chats bietet der Einrichtungsassistent im Schritt **Features** eine Auswahl für das Videomodell, sobald du **Illustrator** einschaltest.
 
 ## Einstellungen zur Videogenerierung
 
-Einige Video-Standardwerte gelten app-weit. Öffne **Einstellungen → Bilder und Videos** und such den Bereich **Video Generation** („Set default clip lengths for Game, Gallery, and Calls“).
+Einige Video-Standardwerte gelten app-weit. Öffne **Einstellungen → Bilder und Videos** und such den Bereich **Video generation** („Set default clip lengths for Game, Gallery, and Calls“).
 
 - **Default scene video length** (Standardlänge für Szenenvideos): greift nur, wenn das gewählte Videomodell keine eigene Länge hat. Standard sind 10 Sekunden. Möglich sind 1 bis 60.
-- **Video prompt templates** im Bereich **Prompt-Überschreibungen** desselben Tabs: Hier bearbeitest du die wiederverwendbaren Video-Prompts. **Roleplay Gallery Animation Director** legt die Anweisungen fest, die vor einem Galerie-Clip in Roleplay an das Prompt Model gehen. Seine Variable `${durationSeconds}` wird zur Cliplänge.
+- **Video prompt templates** im Bereich **Prompt-Überschreibungen** desselben Tabs: Hier bearbeitest du die wiederverwendbaren Video-Prompts. **Roleplay gallery animation director** legt die Anweisungen fest, die vor einem Galerie-Clip in Roleplay an das Prompt model gehen. Seine Variable `${durationSeconds}` wird zur Cliplänge.
 - **Max. Videos pro Antwort**: wie viele Videonachrichten Conversation-Charaktere in einer Antwort senden können und wie viele Clips Illustrator einer Roleplay-Antwort hinzufügt. Standard ist 3. Möglich sind 1 bis 10. Jeder Conversation-Charakter sendet höchstens eine. Dieses Limit ist in Gruppenchats relevant und wenn du mehrere Videos auf einmal anforderst. Erhöhe den Wert, damit mehr Charaktere einen Clip senden können. Senke ihn, um Anfragen zu sparen. Clips über dem Limit werden übersprungen. `/video` und die Schaltfläche **Video** der Galerie zählen nicht dazu.
 - **Animated expression length** gehört zu den animierten Porträt-Sprites. Siehe [Animierte Gesichtsausdrücke](animated-expressions.md).
 
 ## Storyboards
 
-Der herunterladbare Storyboard-Agent verwandelt eine Szene in eine geordnete Folge von Keyframe-Bildern und kann sie mit deinem Videomodell animieren. Siehe die [Anleitung zum Storyboard-Agenten](../game/storyboard.md). Einen LTX-2.3-Workflow in ComfyUI findest du unter [LTX-2.3-Storyboards in Game Mode](ltx-2-3-storyboards.md).
+Der herunterladbare Storyboard-Agent verwandelt eine Szene in eine geordnete Folge von Keyframe-Bildern und kann sie mit deinem Videomodell animieren. Siehe die [Anleitung zum Storyboard-Agenten](../game/storyboard.md). Einen LTX-2.3-Workflow in ComfyUI findest du unter [LTX-2.3-Storyboards in Game mode](ltx-2-3-storyboards.md).
 
 ## Fehlerbehebung
 
-### „Choose a Video Generation connection“
+### „Choose a video generation connection“
 
-Dein Chat hat kein Videomodell, und es gibt keinen Standard. Öffne **Chat Settings → Agents → Illustrator → Scene Videos** und wähle eines, oder [leg einen Standard fest](#make-it-the-default-video-model). Im Game Mode schaltest du dort zuerst **Enable Scene Videos** ein. Ist die Liste leer, füge unter **Connections** eines hinzu.
+Dein Chat hat kein Videomodell, und es gibt keinen Standard. Öffne **Chat settings → Agents → Illustrator → Scene videos** und wähle eines, oder [leg einen Standard fest](#make-it-the-default-video-model). Im Game mode schaltest du dort zuerst **Enable scene videos** ein. Ist die Liste leer, füge unter **Connections** eines hinzu.
 
 ### „Generate a scene illustration before generating a scene video“
 
-Im Game Mode braucht die Schaltfläche **Video** eine Szenenillustration. Erstell eine mit **Illustrate** oder klick bei einem vorhandenen Bild auf **Animate illustration**. Roleplay kann einen Clip allein aus der Geschichte erstellen, wenn kein Startbild gewählt ist.
+Im Game mode braucht die Schaltfläche **Video** eine Szenenillustration. Erstell eine mit **Illustrate** oder klick bei einem vorhandenen Bild auf **Animate illustration**. Roleplay kann einen Clip allein aus der Geschichte erstellen, wenn kein Startbild gewählt ist.
 
 ### Das Video dauert lange
 
@@ -212,6 +212,6 @@ Prüf, ob das Konto einen gültigen API-Key und Videozugriff hat. Öffne das Kon
 
 - [Animierte Gesichtsausdrücke](animated-expressions.md)
 - [Anleitung zum Storyboard-Agenten](../game/storyboard.md)
-- [LTX-2.3-Storyboards im Game Mode](ltx-2-3-storyboards.md)
+- [LTX-2.3-Storyboards im Game mode](ltx-2-3-storyboards.md)
 - [Unterstützte KI-Anbieter](../connections/providers-reference.md)
 - [Referenz zur Server-Konfiguration](../CONFIGURATION.md)

@@ -1,6 +1,6 @@
 # World Maps：搭建地图、编写内容与移动
 
-World Maps 给你的故事提供一张地图，上面的地点可以层层嵌套，比如一段海岸、一座城镇、一个城区和一家旅店。它适用于 Roleplay 和 Game 聊天。Marinara 始终知道队伍在哪里，AI 会据此保持前后一致。想试试的话：在 **Agent Organizer**(智能体管理器) 里安装 **World Maps**，重启，然后按[快速上手](#quick-start)操作。
+World Maps 给你的故事提供一张地图，上面的地点可以层层嵌套，比如一段海岸、一座城镇、一个城区和一家旅店。它适用于 Roleplay 和 Game 聊天。Marinara 始终知道队伍在哪里，AI 会据此保持前后一致。想试试的话：在 **Agent organizer**(智能体管理器) 里安装 **World Maps**，重启，然后按[快速上手](#quick-start)操作。
 
 世界不再只是一段自由文本的位置，而是一组层层嵌套的地点：
 
@@ -51,9 +51,9 @@ World Maps 为你提供：
 
 ## 快速上手
 
-1. 打开 **Agents**(智能体)，点击 **Agent Organizer**，安装 **World Maps**。出现提示时重启 Marinara，因为这个包包含服务器端代码。
+1. 打开 **Agents**(智能体)，点击 **Agent organizer**，安装 **World Maps**。出现提示时重启 Marinara，因为这个包包含服务器端代码。
 2. 打开一个 Roleplay 或 Game 聊天。
-3. 打开 **Agents → World Maps**，然后为这个聊天启用它。也可以在 **Chat Settings → Agents**(聊天设置 → 智能体) 里启用。
+3. 打开 **Agents → World Maps**，然后为这个聊天启用它。也可以在 **Chat settings → Agents**(聊天设置 → 智能体) 里启用。
 4. 用 **Use template**、**Create with AI** 或 **Build manually** 创建地图。已有的聊天也可以导入地图文件。
 5. 检查工作中的层级结构，选好起始地点，开启 **Enabled**，然后点击 **Save**(保存)。
 6. 聊天过程中打开 **Story map**。选一个地点，选择 **Step by step** 或 **Travel now**，然后发出下一条消息。也可以直接在消息里写明队伍的移动，让 Maps 校验并落实这次抵达。
@@ -61,7 +61,7 @@ World Maps 为你提供：
 
 套用模板、AI 草稿或导入的文件，改动的只是编辑器里的工作副本。在层级结构启用并保存之前，回复不会受影响。
 
-如果没有成功，请看 [Chat Settings 里找不到 World Maps](#world-maps-is-missing-from-chat-settings)。
+如果没有成功，请看 [Chat settings 里找不到 World Maps](#world-maps-is-missing-from-chat-settings)。
 
 ## 安装并启用这个包
 
@@ -69,9 +69,9 @@ World Maps 页面会显示已安装的版本和就绪状态、账号级的世界
 
 ### Roleplay
 
-1. 打开 Roleplay 聊天，点击 **Chat Settings**。
-2. 开启 **Enable Agents**。
-3. 在 **Tracker Agents** 下面启用 **World Maps**。
+1. 打开 Roleplay 聊天，点击 **Chat settings**。
+2. 开启 **Enable agents**。
+3. 在 **Tracker agents** 下面启用 **World Maps**。
 4. 打开 **Edit world map** 或 **World map library**。
 
 不管从哪里打开，资源库的行为都一样。要一份独立的模板副本就用 **Add to chat**，要一个长期共享的世界就用 **Link to chat**。
@@ -91,7 +91,7 @@ World Maps 页面会显示已安装的版本和就绪状态、账号级的世界
 
 所选资源里的地点会成为层级化的起始世界。系统不会拿一张后备的普通 Game 地图顶上。
 
-也可以之后从 **Chat Settings → Agents** 给已有的 Game 加上 World Maps。
+也可以之后从 **Chat settings → Agents** 给已有的 Game 加上 World Maps。
 
 ## 创建和复用地图模板
 
@@ -101,15 +101,15 @@ World Maps 页面会显示已安装的版本和就绪状态、账号级的世界
 
 每次套用都会生成一份独立的工作副本。之后改模板不会影响已经复制过它的聊天，聊天里的改动也不会回传到模板。
 
-模板保留的是账号级 Global Gallery 的配图引用。从聊天里使用 **Save as template** 时，Maps 会把引用到的聊天图片提升到 Global Gallery；如果已经存在一张完全相同的共享图片，就直接复用。共享的只有图片。每份套用出来的地图仍然是独立的副本。
+模板保留的是账号级 Global gallery 的配图引用。从聊天里使用 **Save as template** 时，Maps 会把引用到的聊天图片提升到 Global gallery；如果已经存在一张完全相同的共享图片，就直接复用。共享的只有图片。每份套用出来的地图仍然是独立的副本。
 
 ## 把多个聊天关联到同一个共享世界
 
-当多个 Roleplay 或 Game 聊天应该读同一套层级结构时，用 World map library 里的 **Shared worlds**。可以新建一个空的共享世界、导入一个、用 **Make shared** 把模板提升上来，也可以打开一份已保存的聊天地图再选 **Make shared**。最后这种做法会把它引用的聊天图片提升到 Global Gallery，创建共享世界，并把原来的聊天关联过去。
+当多个 Roleplay 或 Game 聊天应该读同一套层级结构时，用 World map library 里的 **Shared worlds**。可以新建一个空的共享世界、导入一个、用 **Make shared** 把模板提升上来，也可以打开一份已保存的聊天地图再选 **Make shared**。最后这种做法会把它引用的聊天图片提升到 Global gallery，创建共享世界，并把原来的聊天关联过去。
 
 选择 **Link to chat**，挂上的是资源库目标聊天状态里写明的那个聊天。当前位置，以及战役历史里已经用到的所有地点 ID，都必须在共享世界里存在。否则就改用 **Independent copy**，或者先把这个聊天当前的地图迁移成一个新的共享世界。
 
-关联的聊天之间只共享地图定义和 Global Gallery 配图。消息、当前位置、移动快照、Game 状态、Game 地图绑定、服务商连接和凭据都不共享。
+关联的聊天之间只共享地图定义和 Global gallery 配图。消息、当前位置、移动快照、Game 状态、Game 地图绑定、服务商连接和凭据都不共享。
 
 在关联聊天内部做的编辑和发现，会作为那个聊天尚未发布的草稿保存下来。在你选择 **Publish** 之前，它们不会改动权威世界，也不会影响别的聊天。你也可以 **Discard** 掉这份草稿，或者用 **Detach and keep copy** 停止共享、同时保留这个聊天当前的版本。如果草稿还没处理，权威世界那边就先变了，Maps 会报冲突，要求你解除关联或者丢弃草稿，而不是悄悄覆盖掉任何一边。
 
@@ -117,7 +117,7 @@ World Maps 页面会显示已安装的版本和就绪状态、账号级的世界
 
 从资源库里编辑共享世界，改的是权威定义本身。共享世界编辑器不提供永久删除地点的功能；请改用归档，这样它们稳定的 ID 依然可用。关联的聊天同样无法永久删除任何地点，除非你先选择 **Detach and keep copy**。共享世界本身也要等所有关联聊天都解除关联或改挂别处之后才能删除。
 
-共享世界和模板保留的是 Global Gallery 的配图引用，不会把图片文件复制进每个聊天。只要还有已保存的模板、共享世界、独立聊天地图或关联聊天草稿引用着某张 Global Gallery 图片，Marinara 就不允许删除它。确实想删掉图片本身时，请先解除这些引用。
+共享世界和模板保留的是 Global gallery 的配图引用，不会把图片文件复制进每个聊天。只要还有已保存的模板、共享世界、独立聊天地图或关联聊天草稿引用着某张 Global gallery 图片，Marinara 就不允许删除它。确实想删掉图片本身时，请先解除这些引用。
 
 ## 解除关联、更换地图或者重来一次
 
@@ -185,7 +185,7 @@ AI 不会读回合历史。设置内容或世界设定里缺什么，就补进 *
 
 生成出来的是草稿，不是已保存的地图。你可以在完整预览里搜索或展开，选中地点，逐个看它们的路径、描述、私密备注和设定出处。继续之前还可以用 **Edit prompt**、**Regenerate** 或 **Discard draft**。
 
-如果模型返回的 JSON 完整但格式有误，World Maps 会尝试一次仅修复格式的请求。修复请求会要求模型保留所有生成的地点和值，只纠正 JSON 语法。不完整的响应不会送去修复；Maps 会提示你提高连接的 **Max Output Tokens**(最大输出 Token 数)，或选择更小的地图规模后再试。
+如果模型返回的 JSON 完整但格式有误，World Maps 会尝试一次仅修复格式的请求。修复请求会要求模型保留所有生成的地点和值，只纠正 JSON 语法。不完整的响应不会送去修复；Maps 会提示你提高连接的 **Max output tokens**(最大输出 Token 数)，或选择更小的地图规模后再试。
 
 新建地图点击 **Continue to editor**，扩展则点击 **Add to working map**。等战役历史引用了地点 ID 之后，Maps 会保护这些引用，只允许扩展，不允许毫不相干的整体替换。
 
@@ -294,7 +294,7 @@ Maps 有两种方式移动队伍：你在地图上选定的行程，以及你的
 
 ### Game 里的移动
 
-Game Mode 多出一张 **Hierarchical world map**。**You are here** 标出当前故事位置。浏览、居中和查看都不会移动队伍。选中一个地点，选择 **Step by step** 或 **Travel now**，然后在关闭 **Talk to Party**(对队伍说) 和 **Talk to GM**(对 GM 说) 的情况下发出下一个 Game 回合。
+Game mode 多出一张 **Hierarchical world map**。**You are here** 标出当前故事位置。浏览、居中和查看都不会移动队伍。选中一个地点，选择 **Step by step** 或 **Travel now**，然后在关闭 **Talk to party**(对队伍说) 和 **Talk to GM**(对 GM 说) 的情况下发出下一个 Game 回合。
 
 当最新一条用户消息确立了队伍的抵达时，生成出来的 Game 回复可以发出那条隐藏命令来更新层级位置。之后 GM、队伍、场景配图和符合条件的分镜参考都会使用当前地点的详细信息。
 
@@ -317,7 +317,7 @@ Game 里可以同时存在两套地图系统：
 
 | 配图 | 用途 | 会发给图像生成吗？ |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| **Location reference image** | 锚定精确当前地点的视觉形象。可以选聊天图库或共享 Global Gallery 里的图，也可以用 AI 生成。 | 会，前提是 **Use for Roleplay illustrations and Game storyboards** 已开启，且这次请求符合条件。 |
+| **Location reference image** | 锚定精确当前地点的视觉形象。可以选聊天图库或共享 Global gallery 里的图，也可以用 AI 生成。 | 会，前提是 **Use for Roleplay illustrations and Game storyboards** 已开启，且这次请求符合条件。 |
 | **Child map background** | 对使用 Map 呈现方式的父地点，显示在可拖动的子地点后面。每个地图图层可以有自己的背景。 | 不会。它只用于显示。 |
 
 角色参考图或用户角色参考图用来保持画面中人物的一致性。地点参考图用来保持地点的一致性。服务商支持的话，两者配合能让角色和背景在多张图之间都保持一致。
@@ -333,7 +333,7 @@ Game 里可以同时存在两套地图系统：
 
 在编辑器里选中一个地点，打开 **Location reference image**。
 
-- **Choose artwork** 从当前聊天或共享的 Global Gallery 里指定一张已过目的图片。选择器会标出每张图的来源。
+- **Choose artwork** 从当前聊天或共享的 Global gallery 里指定一张已过目的图片。选择器会标出每张图的来源。
 - **Create with AI** 会打开一段可编辑的定场图提示词，并在你决定用不用之前先把结果存进 Gallery。
 - **Use for Roleplay illustrations and Game storyboards** 控制选中的图片要不要参与符合条件的生成。
 
@@ -360,7 +360,7 @@ Game 里可以同时存在两套地图系统：
 
 ## 自定义自动配图提示词
 
-打开 **Settings → Images & Video → Prompt Overrides**(设置 → 图像与视频 → 提示词覆盖)，选择 **Maps location artwork**。这是 Maps 预览和生成自动地点配图时使用的全局模板。变量写作 `${variableName}` 的形式，可以从编辑器里插入。
+打开 **Settings → Images & video → Prompt overrides**(设置 → 图像与视频 → 提示词覆盖)，选择 **Maps location artwork**。这是 Maps 预览和生成自动地点配图时使用的全局模板。变量写作 `${variableName}` 的形式，可以从编辑器里插入。
 
 | 变量 | 含义 |
 | --------------------------------------------------- | ---------------------------------------------------------- |
@@ -373,7 +373,7 @@ Game 里可以同时存在两套地图系统：
 | `${locationPath}` | 从根到本地点的完整面包屑路径 |
 | `${genre}` / `${genreLine}` | Game 题材的原始形式或带标点形式；Game 之外为空 |
 | `${campaignArtStyle}` / `${campaignArtStyleLine}` | 仅当 **Use campaign art style** 开启时才是战役画风 |
-| `${imageInstructions}` / `${imageInstructionsLine}` | Chat Settings 里保存的图像说明，原始形式或格式化形式 |
+| `${imageInstructions}` / `${imageInstructionsLine}` | Chat settings 里保存的图像说明，原始形式或格式化形式 |
 
 内置模板用的是精确地点的提示词，外加可选的题材、战役画风和已保存的图像说明。它默认有意不带父地点描述和完整路径，这样才不会把塔之类的父级地标硬塞进每一张子地点或楼层的图里。
 
@@ -408,7 +408,7 @@ World Maps 用到世界设定的地方有两处：
 - **Generation prompt** 是一个带名字的 Roleplay/Game 提示词库，供 AI 起草和扩展地图使用。每个聊天可以各自选一项。解析后的预览会用上实时的设置内容、角色、世界设定和地图上下文，而不会真的发起一次模型请求。
 - **Turn prompt insert** 控制的是全局的 Roleplay/Game 系统文本，负责在普通回合里呈现当前位置。Marinara 会保留应用自己的 `<spatial_context>` 外壳和它周围必需的变量。
 
-同一页面上的 **Connection Override** 影响的是 AI 起草和扩展地图。留空就用当前聊天的连接。这些设置替代不了全局生成设置下面那个独立的 **Maps location artwork** 覆盖模板。
+同一页面上的 **Connection override** 影响的是 AI 起草和扩展地图。留空就用当前聊天的连接。这些设置替代不了全局生成设置下面那个独立的 **Maps location artwork** 覆盖模板。
 
 这些控件是给进阶自定义用的。必需的变量务必保留，保存之前先看一遍解析后的预览。
 
@@ -441,7 +441,7 @@ World Maps 用到世界设定的地方有两处：
 
 导入之后，Maps 会列出它具体复用了和新建了哪些世界书。即使以后删除了地图，新建的副本也会留在 Lorebooks 资源库里。Lorebooks 主视图会立即刷新。
 
-打包的配图也会一并恢复，它的图片链接会重新映射。归聊天所有的配图回到目标聊天的 Gallery。共享配图如果在 Global Gallery 里已有同一张图，就直接复用；如果模板或共享引用需要它，就往 Global Gallery 里添加一次。
+打包的配图也会一并恢复，它的图片链接会重新映射。归聊天所有的配图回到目标聊天的 Gallery。共享配图如果在 Global gallery 里已有同一张图，就直接复用；如果模板或共享引用需要它，就往 Global gallery 里添加一次。
 
 检查导入的地图，然后点击 **Save**，它才会成为权威版本。导入本身不会立即保存。**Map only** 导出可以保留可读的世界设定出处和现有的精确 ID 关联，但无法重建已删除的世界书或条目，因为文件里没有它们的内容。
 
@@ -463,9 +463,9 @@ World Maps 用到世界设定的地方有两处：
 
 <a id="world-maps-is-missing-from-chat-settings"></a>
 
-### Chat Settings 里找不到 World Maps
+### Chat settings 里找不到 World Maps
 
-安装这个包，然后重启 Marinara。聊天必须是 Roleplay 或 Game。开启 **Enable Agents**，然后在 **Tracker Agents** 下面启用 **World Maps**。
+安装这个包，然后重启 Marinara。聊天必须是 Roleplay 或 Game。开启 **Enable agents**，然后在 **Tracker agents** 下面启用 **World Maps**。
 
 ### 世界资源库里没有 Add to chat 或 Link to chat
 
@@ -485,9 +485,9 @@ World Maps 用到世界设定的地方有两处：
 
 ### 用不了 AI 生成地图，或者生成失败
 
-- 确认聊天或 World Maps 页面上的 **Connection Override** 有一个可用的语言模型连接。
+- 确认聊天或 World Maps 页面上的 **Connection override** 有一个可用的语言模型连接。
 - 重新打开 AI 建图之前，先保存或丢弃编辑器里的改动。做扩展时，要选一个活跃的目标。要基于世界设定生成，至少选中一本已启用、且没被排除的世界书。
-- 如果 Maps 提示响应在 JSON 完整之前就结束了，请提高连接的 **Max Output Tokens**，或选择更小的地图规模。Maps 不会修复不完整的响应。
+- 如果 Maps 提示响应在 JSON 完整之前就结束了，请提高连接的 **Max output tokens**，或选择更小的地图规模。Maps 不会修复不完整的响应。
 - 如果 Maps 报告 JSON 格式错误，说明它已经尝试过一次仅修复语法的请求。再试一次。如果模型反复失败，就换一个连接或模型。
 
 ### 当前位置没有跟着消息走
@@ -504,7 +504,7 @@ World Maps 用到世界设定的地方有两处：
 
 ### 逐站行程不往前走
 
-你每发一条消息，队伍就前进一站，然后 **Story location** 栏会显示 **Next stop**。重新生成、续写和引导生成不会发送新消息，所以不会移动队伍。在 Game 里，开启 **Talk to Party** 或 **Talk to GM** 时发出的消息不会使用排队中的行程。把它关掉，再发一次。如果发出的消息没有让行程推进，就取消行程，从当前位置重新选择目的地。如果保存的位置不对，请用 **Set current story location** 再 **Save**，这样会清掉排队中的行程。
+你每发一条消息，队伍就前进一站，然后 **Story location** 栏会显示 **Next stop**。重新生成、续写和引导生成不会发送新消息，所以不会移动队伍。在 Game 里，开启 **Talk to party** 或 **Talk to GM** 时发出的消息不会使用排队中的行程。把它关掉，再发一次。如果发出的消息没有让行程推进，就取消行程，从当前位置重新选择目的地。如果保存的位置不对，请用 **Set current story location** 再 **Save**，这样会清掉排队中的行程。
 
 ### 这个聊天该换一张完全不同的地图
 
@@ -516,8 +516,8 @@ World Maps 用到世界设定的地方有两处：
 
 ### 自动配图提示词里带上了不想要的内容
 
-- 总是出现 Game 题材：打开 **Settings → Images & Video → Prompt Overrides → Maps location artwork**，删掉 `${genreLine}` 并保存。
-- 战役画风该关的时候却出现了：检查 **Chat Settings → Illustrator → Use campaign art style**。关闭时，`${campaignArtStyle}` 和 `${campaignArtStyleLine}` 为空。
+- 总是出现 Game 题材：打开 **Settings → Images & video → Prompt overrides → Maps location artwork**，删掉 `${genreLine}` 并保存。
+- 战役画风该关的时候却出现了：检查 **Chat settings → Illustrator → Use campaign art style**。关闭时，`${campaignArtStyle}` 和 `${campaignArtStyleLine}` 为空。
 - 每张子地点图里都冒出父级地标：除非确有必要，模板里别用 `${parentLocationDescription}` 和 `${locationPath}`。
 - 负向提示词里有意料之外的文字：确认之前先修改负向字段，然后检查全局负向图像设置。Maps 模板只负责拼正向提示词。
 
@@ -539,5 +539,5 @@ World Maps 用到世界设定的地方有两处：
 - [可下载智能体参考](built-in-agents.md)
 - [世界书](../lorebooks/overview.md)
 - [Roleplay 模式：入门](../roleplay/getting-started.md)
-- [Game Mode：入门](../game/getting-started.md)
-- [Game Mode：地图、时间与天气](../game/map-time-weather.md)
+- [Game mode：入门](../game/getting-started.md)
+- [Game mode：地图、时间与天气](../game/map-time-weather.md)

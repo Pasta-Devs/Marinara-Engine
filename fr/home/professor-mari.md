@@ -48,10 +48,10 @@ Elle lit un élément avant de le modifier, et elle pose des questions quand ta 
 
 - Expliquer un réglage, un mode ou un concept.
 - Créer ou modifier un personnage, un persona ou un lorebook. Une fiche de personnage donne à l'IA un nom, une personnalité et une voix. Un persona est la fiche de personnage qui te représente. Un lorebook est un recueil de faits sur ton univers, que l'IA lit quand leurs mots-clés apparaissent.
-- Écrire le [Player Setup](../characters/interactive-onboarding.md) d'un personnage, et remplir une [fiche d'ensemble de règles](../characters/colors-and-stats.md#ruleset-sheets) pour un ensemble de règles de Game Mode installé. Si une valeur ne respecte pas l'ensemble de règles, Marinara la refuse et explique pourquoi.
-- Créer ou modifier un thème, un agent, un preset de prompt ou un brouillon de Personal Extension. Un brouillon reste désactivé tant que tu n'as pas lu son code et ne l'as pas approuvé dans **Settings → Addons** (Paramètres → Modules complémentaires).
+- Écrire le [Player setup](../characters/interactive-onboarding.md) d'un personnage, et remplir une [fiche d'ensemble de règles](../characters/colors-and-stats.md#ruleset-sheets) pour un ensemble de règles de Game mode installé. Si une valeur ne respecte pas l'ensemble de règles, Marinara la refuse et explique pourquoi.
+- Créer ou modifier un thème, un agent, un preset de prompt ou un brouillon de Personal extension. Un brouillon reste désactivé tant que tu n'as pas lu son code et ne l'as pas approuvé dans **Settings → Addons** (Paramètres → Modules complémentaires).
 - Modifier une seule section d'un preset sur place, au lieu de remplacer le preset entier.
-- Comparer les agents à télécharger et te dire lesquels correspondent à ton objectif. Elle peut lire la présentation d'un agent et demander ses guides par sujet quand ils existent. Interroge-la sur une tâche précise, comme la configuration d'un avatar. Pour installer des agents, elle t'oriente vers **Agents → Agent Organizer** (Agents → organisateur d'agents). Voir la [Référence des agents téléchargeables](../agents/built-in-agents.md).
+- Comparer les agents à télécharger et te dire lesquels correspondent à ton objectif. Elle peut lire la présentation d'un agent et demander ses guides par sujet quand ils existent. Interroge-la sur une tâche précise, comme la configuration d'un avatar. Pour installer des agents, elle t'oriente vers **Agents → Agent organizer** (Agents → organisateur d'agents). Voir la [Référence des agents téléchargeables](../agents/built-in-agents.md).
 - Générer ou attribuer des images, comme des avatars, des sprites et des arrière-plans. Il te faut d'abord un compte de génération d'images. Elle n'en crée pas à ta place. Clique sur une image qu'elle a créée pour l'ouvrir en taille réelle. Tu peux lire le prompt utilisé, télécharger l'image ou modifier le prompt et régénérer l'image. La nouvelle image remplace l'ancienne dans sa réponse.
 - Consulter les pages publiques des wikis Fandom quand tu te documentes sur un personnage ou un univers.
 
@@ -206,7 +206,7 @@ Les réponses rapides sont désactivées tant que tu n'actives pas **Quick answe
 
 ## Lire la FAQ
 
-Clique sur le marque-page **FAQ**, ou sur **Read FAQ** (lire la FAQ) dans le widget **Découvrir l'application**, pour ouvrir **Professor Mari's FAQ** (la FAQ de Professor Mari). C'est une liste fixe, rédigée à l'avance, pas le chat avec l'IA : elle ne connaît donc pas ta configuration. Saisis du texte dans **Search FAQ** (rechercher dans la FAQ) pour filtrer. Chaque question porte un tag de catégorie, par exemple **Setup**, **Connections** ou **Game Mode**. Touche une question pour lire la réponse.
+Clique sur le marque-page **FAQ**, ou sur **Read FAQ** (lire la FAQ) dans le widget **Découvrir l'application**, pour ouvrir **Professor Mari's FAQ** (la FAQ de Professor Mari). C'est une liste fixe, rédigée à l'avance, pas le chat avec l'IA : elle ne connaît donc pas ta configuration. Saisis du texte dans **Search FAQ** (rechercher dans la FAQ) pour filtrer. Chaque question porte un tag de catégorie, par exemple **Setup**, **Connections** ou **Game mode**. Touche une question pour lire la réponse.
 
 ## Limites et sécurité
 
@@ -317,7 +317,7 @@ Dans l'application de bureau installée, elle ne peut le faire qu'en mode code s
 Un modèle de décision est un petit modèle qui répond à des questions par oui ou par non. Pour les **Activation questions** (questions d'activation) des agents, les énoncés **Decision** des lorebooks et les prompts conditionnels, elle vérifie d'abord quel modèle de décision tu as choisi.
 
 - Elle demande avant d'ajouter du contenu Decision, et sans modèle de décision, elle garde ses nouveaux travaux sans Decisions, sauf si tu le demandes.
-- Elle préfère un usage limité, avec un contrôle temporel : **Sticky** ou **Cooldown** pour les entrées de lorebook, **Trigger Cadence** pour l'activation des agents, et `sticky`, `cooldown` ou `every` dans les conditions de prompt.
+- Elle préfère un usage limité, avec un contrôle temporel : **Sticky** ou **Cooldown** pour les entrées de lorebook, **Trigger cadence** pour l'activation des agents, et `sticky`, `cooldown` ou `every` dans les conditions de prompt.
 - Elle demande avant d'ajouter du contenu qui change tôt dans un prompt ou dans l'historique du chat, pour que le début du prompt reste stable pour la mise en cache du prompt par le service.
 - Dis-lui "Arrête de me rappeler de configurer un modèle de décision" pour arrêter les rappels.
 

@@ -1,8 +1,8 @@
-# Escrever roteiros de história de Game Mode
+# Escrever roteiros de história de Game mode
 
 > **Nota:** Os roteiros de história pertencem às partidas Overworld, que ainda não foram lançadas. Esta é uma página para desenvolvedores, mantida fora da página Docs do aplicativo e da Professor Mari. Veja [Partidas Overworld (ainda não lançadas)](overworld-games.md).
 
-Um roteiro de história conduz o rumo de uma partida de Game Mode: cenas que acontecem quando a equipe chega a algum lugar, pedidos feitos ao Game Master assim que uma condição é cumprida, objetivos que o jogador acompanha no Journal e momentos da história que o próprio Game Master pode acionar. Escreva um se você cria mundos para outras pessoas. Para jogar num mundo que tem uma história, veja [Criar um mundo](overworld-games.md#making-a-world).
+Um roteiro de história conduz o rumo de uma partida de Game mode: cenas que acontecem quando a equipe chega a algum lugar, pedidos feitos ao Game Master assim que uma condição é cumprida, objetivos que o jogador acompanha no Journal e momentos da história que o próprio Game Master pode acionar. Escreva um se você cria mundos para outras pessoas. Para jogar num mundo que tem uma história, veja [Criar um mundo](overworld-games.md#making-a-world).
 
 Um roteiro de história é feito de dados, não de código. O Engine nunca o executa. O Engine confere o roteiro com o mundo para o qual ele foi escrito, aplica-o turno a turno e recusa tudo o que não se encaixa.
 

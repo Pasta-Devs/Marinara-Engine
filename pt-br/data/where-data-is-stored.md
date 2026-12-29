@@ -36,8 +36,8 @@ As suas imagens, áudios e outros arquivos ficam em pastas próprias, ao lado de
 | `gallery` | Imagens da galeria |
 | `fonts` | Fontes personalizadas que você adicionou |
 | `knowledge-sources` | Arquivos que você enviou para os agentes de conhecimento |
-| `game-assets` | Recursos do Game Mode |
-| `game-scene-videos` | Vídeos de cena do Game Mode |
+| `game-assets` | Recursos do Game mode |
+| `game-scene-videos` | Vídeos de cena do Game mode |
 | `package-data` | Arquivos dos agentes instalados, uma pasta por agente, como os clipes e sons de chamadas e a memória de longo prazo |
 | `custom-emojis` | Imagens de emojis personalizados |
 | `custom-stickers` | Imagens de stickers personalizados |
@@ -45,7 +45,7 @@ As suas imagens, áudios e outros arquivos ficam em pastas próprias, ao lado de
 | `conversation-call-character-videos`, `long-term-memory` | Clipes de chamadas e memória de longo prazo de versões antigas desses agentes |
 | `lorebooks/images`, `prompts/images`, `agents/images`, `connections/images` | Imagens anexadas a lorebooks, presets, agentes e contas |
 
-A pasta de dados também guarda `backups/` (os seus [backups automáticos](backup-and-restore.md#automatic-backups)), o arquivo da chave de criptografia e `capability-packages/` com os agentes que você instalou pelo **Agent Organizer** (veja [Repositórios de agentes e extensões externas](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)). O login e os navegadores com login feito ficam em `.remote-login.json` e `.remote-sessions.json`, e a impressão digital do segredo de administrador fica em `.admin-secret.json`. **Download Backup** inclui todas as pastas da tabela, a pasta `storage` e o arquivo da chave. Desenvolvedores podem ler [File-Native Storage](../development/file-storage.md).
+A pasta de dados também guarda `backups/` (os seus [backups automáticos](backup-and-restore.md#automatic-backups)), o arquivo da chave de criptografia e `capability-packages/` com os agentes que você instalou pelo **Agent organizer** (veja [Repositórios de agentes e extensões externas](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)). O login e os navegadores com login feito ficam em `.remote-login.json` e `.remote-sessions.json`, e a impressão digital do segredo de administrador fica em `.admin-secret.json`. **Download backup** inclui todas as pastas da tabela, a pasta `storage` e o arquivo da chave. Desenvolvedores podem ler [File-Native Storage](../development/file-storage.md).
 
 <a id="keep-the-encryption-key-file"></a>
 
@@ -63,7 +63,7 @@ No aplicativo para iPhone e iPad, a chave fica no Keychain do dispositivo, o lug
 
 ## Copie os seus dados do Android
 
-No Android, a pasta de dados fica no armazenamento do aplicativo, que você não alcança sem acesso root, então você não consegue copiá-la. Isso vale para o aplicativo Android e para o Termux. Use **Settings → Data → Backup & Restore → Download Backup** (Configurações → Dados → Backup e restauração → baixar o backup). O `.zip` inclui o arquivo `.encryption-key` quando ele existe. Veja [Fazer backup e restaurar o Marinara](backup-and-restore.md).
+No Android, a pasta de dados fica no armazenamento do aplicativo, que você não alcança sem acesso root, então você não consegue copiá-la. Isso vale para o aplicativo Android e para o Termux. Use **Settings → Data → Backup & restore → Download backup** (Configurações → Dados → Backup e restauração → baixar o backup). O `.zip` inclui o arquivo `.encryption-key` quando ele existe. Veja [Fazer backup e restaurar o Marinara](backup-and-restore.md).
 
 Os backups automáticos são salvos no mesmo armazenamento do aplicativo. Desinstalar ou redefinir o aplicativo pode removê-los junto com os dados ativos, então guarde uma cópia em outro lugar.
 

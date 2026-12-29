@@ -19,7 +19,7 @@
 | `SERVER-SHARED` | सिर्फ़ सर्वर वाली स्टोरेज, DB, LLM, प्रॉम्प्ट, लोरबुक, इंपोर्ट और इंटीग्रेशन की नींव | `packages/server/src/services`, `db`, `utils`, `lib` |
 | `MODE-CONVERSATION` | सिर्फ़ Conversation मोड का UI और सर्वर व्यवहार | conversation कंपोनेंट, `/api/conversation`, conversation सर्विसेज़ |
 | `MODE-ROLEPLAY` | Roleplay का UI, सीन, स्प्राइट, एनकाउंटर हेल्पर | roleplay चैट कंपोनेंट, `/api/scene`, `/api/encounter`, `/api/sprites` |
-| `MODE-GAME` | Game Mode का UI, GM प्रॉम्प्ट, डाइस, पार्टी, मैप, कॉम्बैट, असेट, सेशन | `components/game`, `/api/game`, game सर्विसेज़ |
+| `MODE-GAME` | Game mode का UI, GM प्रॉम्प्ट, डाइस, पार्टी, मैप, कॉम्बैट, असेट, सेशन | `components/game`, `/api/game`, game सर्विसेज़ |
 | `FEATURE-AGENTS` | एजेंट की परिभाषाएँ, एक्ज़ीक्यूशन, डीबग स्टेट, नॉलेज रूटिंग | एजेंट कंपोनेंट, एजेंट स्टोर, एजेंट रूट और सर्विसेज़ |
 | `FEATURE-ASSETS` | बैकग्राउंड, अवतार, गैलरी, जेनरेट की हुई इमेज, स्प्राइट, गेम असेट | असेट रूट, गैलरी स्टोरेज, इमेज सर्विसेज़ |
 | `FEATURE-SIDECAR` | लोकल मॉडल रनटाइम, सीन एनालिसिस, डाउनलोड, प्रोसेस कंट्रोल | sidecar स्टोर, `/api/sidecar`, sidecar सर्विसेज़ |
@@ -41,7 +41,7 @@
 - `schemas`: सेव होने वाली और साझा एंटिटी के Zod स्कीमा।
 - `constants`: प्रोवाइडर, डिफ़ॉल्ट, चैट मोड, मॉडल लिस्ट, एजेंट प्रॉम्प्ट।
 - `utils`: प्योर हेल्पर, जैसे मैक्रो एक्सपैंशन, XML रैपिंग और म्यूज़िक स्कोरिंग।
-- `features`: एजेंट मैनिफ़ेस्ट और रजिस्ट्री, फ़ंक्शन-कॉल की परिभाषाएँ, फ़ोल्डर पैकेज, टर्न-गेम इंजन का कॉन्ट्रैक्ट और रजिस्ट्री (गेम खुद वैकल्पिक पैकेज से आते हैं), Game Mode के रूलसेट और उनकी लड़ाई (`rulesets`, `ruleset-combat`, `tactical-combat` और `combat-*` फ़ाइलें), और `world` में दुनिया बनाने वाला जेनरेटर अपनी शेयर फ़ाइलों के साथ (सेटिंग किट, दुनिया, टाइल, बोर्ड और क्रीचर पैक)। `marinara-*.ts` फ़ाइलों (`ai`, `bestiary`, `bestiary-threat`, `classes`, `combat`, `items`, `loot`, `party`) में Engine के अपने Classic Marinara रूलसेट का डेटा और गणनाएँ हैं।
+- `features`: एजेंट मैनिफ़ेस्ट और रजिस्ट्री, फ़ंक्शन-कॉल की परिभाषाएँ, फ़ोल्डर पैकेज, टर्न-गेम इंजन का कॉन्ट्रैक्ट और रजिस्ट्री (गेम खुद वैकल्पिक पैकेज से आते हैं), Game mode के रूलसेट और उनकी लड़ाई (`rulesets`, `ruleset-combat`, `tactical-combat` और `combat-*` फ़ाइलें), और `world` में दुनिया बनाने वाला जेनरेटर अपनी शेयर फ़ाइलों के साथ (सेटिंग किट, दुनिया, टाइल, बोर्ड और क्रीचर पैक)। `marinara-*.ts` फ़ाइलों (`ai`, `bestiary`, `bestiary-threat`, `classes`, `combat`, `items`, `loot`, `party`) में Engine के अपने Classic Marinara रूलसेट का डेटा और गणनाएँ हैं।
 
 नियम:
 
@@ -59,20 +59,20 @@ React 19 और Vite PWA। अभी इसमें कई सौ सोर्
 - `components/layout`: ऐप शेल, साइडबार, टॉप बार, विंडो रेंडरर।
 - `components/ui`: दोबारा इस्तेमाल होने वाले UI प्रिमिटिव।
 - `components/chat`: आम चैट, Conversation, Roleplay, सीन, स्प्राइट और एनकाउंटर का मिला-जुला UI।
-- `components/game`: Game Mode की सतह और पैनल।
+- `components/game`: Game mode की सतह और पैनल।
 - `components/panels`, `components/modals`, एंटिटी एडिटर: सेटिंग्स और रिसोर्स मैनेजमेंट।
 - `features`: अलग निकाले गए फ़ीचर मॉड्यूल, जिनमें फ़िलहाल चैट-सेटिंग्स के सेक्शन, ट्रैकर-पैनल के हिस्से, मल्टीप्लेयर, और अवतार एजेंट का कॉन्ट्रैक्ट, सेटअप, स्टेज और रेंडरर (`features/avatars`) शामिल हैं।
 - `hooks`: ज़्यादातर API फ़ीचर के लिए React Query हुक और रनटाइम हुक।
-- `lib`: ब्राउज़र और क्लाइंट हेल्पर। अभी यहाँ आम हेल्पर और सिर्फ़ Game Mode वाले हेल्पर एक साथ पड़े हैं।
-- `stores`: UI, चैट रनटाइम, एजेंट, वर्ल्ड स्टेट, Game Mode, असेट, sidecar, ट्रांसलेशन, गैलरी, एनकाउंटर, कॉम्बैट और Roleplay शीट की स्क्रीन, और Conversation गेम के Zustand स्टोर।
+- `lib`: ब्राउज़र और क्लाइंट हेल्पर। अभी यहाँ आम हेल्पर और सिर्फ़ Game mode वाले हेल्पर एक साथ पड़े हैं।
+- `stores`: UI, चैट रनटाइम, एजेंट, वर्ल्ड स्टेट, Game mode, असेट, sidecar, ट्रांसलेशन, गैलरी, एनकाउंटर, कॉम्बैट और Roleplay शीट की स्क्रीन, और Conversation गेम के Zustand स्टोर।
 - `styles`: ग्लोबल स्टाइलशीट और थीम के अपने CSS।
 
 अभी के अहम क्रॉसओवर:
 
-- `components/game`, `components/chat` से साझा विज़ुअल हिस्से इंपोर्ट करता है, जैसे मौसम के इफ़ेक्ट, पिन की हुई इमेज का ओवरले, और चैट टूलबार और कंट्रोल विंडो। गैलरी Chat Settings (`features/chat-settings/ChatGalleryPanel.tsx`) में है। Game Mode उसे `hooks/use-chat-gallery-actions.ts` के ज़रिए अपनी इमेज भेजता है।
+- `components/game`, `components/chat` से साझा विज़ुअल हिस्से इंपोर्ट करता है, जैसे मौसम के इफ़ेक्ट, पिन की हुई इमेज का ओवरले, और चैट टूलबार और कंट्रोल विंडो। गैलरी Chat settings (`features/chat-settings/ChatGalleryPanel.tsx`) में है। Game mode उसे `hooks/use-chat-gallery-actions.ts` के ज़रिए अपनी इमेज भेजता है।
 - `components/chat`, Roleplay फ़ीचर के लिए वर्ल्ड स्टेट और एनकाउंटर स्टेट इंपोर्ट करता है।
-- `hooks/use-generate.ts` चैट स्टेट, एजेंट स्टेट, वर्ल्ड स्टेट, Game Mode स्टेट, sidecar स्टेट, ट्रैकर बैकफ़िल स्टेट और UI सेटिंग्स, सबको छूता है।
-- `lib/game-*` हेल्पर सिर्फ़ Game Mode के हैं, फिर भी ग्लोबल हेल्पर के बगल में पड़े हैं।
+- `hooks/use-generate.ts` चैट स्टेट, एजेंट स्टेट, वर्ल्ड स्टेट, Game mode स्टेट, sidecar स्टेट, ट्रैकर बैकफ़िल स्टेट और UI सेटिंग्स, सबको छूता है।
+- `lib/game-*` हेल्पर सिर्फ़ Game mode के हैं, फिर भी ग्लोबल हेल्पर के बगल में पड़े हैं।
 
 ### packages/server
 
@@ -81,16 +81,16 @@ Fastify API, फ़ाइल-नेटिव स्टोरेज और प्
 अभी का ऊपरी ढाँचा:
 
 - `app.ts`, `index.ts`, `core-startup.ts`: ऐप फ़ैक्टरी, बूटस्ट्रैप, स्टैटिक फ़ाइलें परोसना, फ़ाइल-स्टोरेज हाइड्रेशन और सीडर।
-- `routes`: बहुत सारी रूट फ़ाइलें। ज़्यादातर पतली CRUD API हैं। `game.routes.ts` में Game Mode के ऑर्केस्ट्रेशन रूट हैं, जिनके हैंडलर `services/game` में हैं, और असेट, बोर्ड पैक, क्रीचर पैक, इन्वेंटरी, रूलसेट, टाइल पैक और वर्ल्ड पास की `game-*.routes.ts` फ़ाइलों में अलग किए गए हैं। `generate.routes.ts` जेनरेशन के रूट रजिस्टर करता है, और `services/generation/run-generation.ts` हर जेनरेशन चलाता है। जेनरेशन पथ से अब तक निकाले गए हिस्से `routes/generate/` फ़ोल्डर में हैं, जिनमें टोकन आउटपुट चेन (`generation-stream-output.ts`), टूल-कॉल राउंड (`tool-rounds.ts`), जवाब के कमांड की पार्सिंग और टेक्स्ट की सफ़ाई, और जवाब सेव करना (`save-generated-reply.ts`) शामिल हैं।
+- `routes`: बहुत सारी रूट फ़ाइलें। ज़्यादातर पतली CRUD API हैं। `game.routes.ts` में Game mode के ऑर्केस्ट्रेशन रूट हैं, जिनके हैंडलर `services/game` में हैं, और असेट, बोर्ड पैक, क्रीचर पैक, इन्वेंटरी, रूलसेट, टाइल पैक और वर्ल्ड पास की `game-*.routes.ts` फ़ाइलों में अलग किए गए हैं। `generate.routes.ts` जेनरेशन के रूट रजिस्टर करता है, और `services/generation/run-generation.ts` हर जेनरेशन चलाता है। जेनरेशन पथ से अब तक निकाले गए हिस्से `routes/generate/` फ़ोल्डर में हैं, जिनमें टोकन आउटपुट चेन (`generation-stream-output.ts`), टूल-कॉल राउंड (`tool-rounds.ts`), जवाब के कमांड की पार्सिंग और टेक्स्ट की सफ़ाई, और जवाब सेव करना (`save-generated-reply.ts`) शामिल हैं।
 - `services/storage`: चैट, कैरेक्टर, प्रॉम्प्ट, लोरबुक, सेटिंग्स, असेट, थीम और वर्ल्ड स्टेट के लिए स्टोरेज की फ़साड लेयर।
 - `services/llm`: प्रोवाइडर रजिस्ट्री, बेस प्रोवाइडर कॉन्ट्रैक्ट, OpenAI-कंपैटिबल प्रोवाइडर, लोकल sidecar ब्रिज।
-- `services/prompt`: Game Mode के बाहर की जेनरेशन के लिए साझा प्रॉम्प्ट असेंबली।
+- `services/prompt`: Game mode के बाहर की जेनरेशन के लिए साझा प्रॉम्प्ट असेंबली।
 - `services/conversation`: शेड्यूल, ऑटोनॉमस संदेश, अवेयरनेस, conversation प्रोफ़ाइल, Conversation के कमांड संभालना।
 - `services/game`: GM प्रॉम्प्ट, डाइस, कॉम्बैट, स्टेट मशीन, पार्टी प्रॉम्प्ट, मैप, मौसम, समय, सेशन, चेकपॉइंट, रेप्युटेशन, असेट।
 - `services/sidecar`: मॉडल मैनेजमेंट, सीन एनालिसिस, सीन पोस्टप्रोसेसिंग।
 - `platform/local-models`: लोकल रनटाइम, जिसमें मॉडल डाउनलोड, रनटाइम इंस्टॉल, मॉडल प्रोसेस और वर्कर थ्रेड आते हैं।
 - `services/agents`: एजेंट एक्ज़ीक्यूशन और नॉलेज रूटिंग।
-- फ़ीचर की नींव: `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall.ts`, `services/capability-packages` (वैकल्पिक एजेंट पैकेज), `services/multiplayer`, `services/extensions` (Personal Extensions), `services/decision`, `services/spatial-context` (हायरार्किकल मैप), `services/knowledge`, `services/backup`, `services/updates`, `services/roleplay`, `services/features` (फ़ीचर स्विच), `services/avatars` (अवतार एजेंट के लिए अवतार मॉडल का स्टोरेज, जेनरेशन और भाव पहचानने वाला क्लासिफ़ायर), `speech-to-text.service.ts` और `discord-webhook.ts`।
+- फ़ीचर की नींव: `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall.ts`, `services/capability-packages` (वैकल्पिक एजेंट पैकेज), `services/multiplayer`, `services/extensions` (Personal extensions), `services/decision`, `services/spatial-context` (हायरार्किकल मैप), `services/knowledge`, `services/backup`, `services/updates`, `services/roleplay`, `services/features` (फ़ीचर स्विच), `services/avatars` (अवतार एजेंट के लिए अवतार मॉडल का स्टोरेज, जेनरेशन और भाव पहचानने वाला क्लासिफ़ायर), `speech-to-text.service.ts` और `discord-webhook.ts`।
 - `db/schema`: `DATA_DIR/storage` के नीचे सेव होने वाले डेटा की फ़ाइल-टेबल परिभाषाएँ।
 - `db/file-schema.ts`, `db/file-query.ts`: नेटिव टेबल मेटाडेटा और क्वेरी एक्सप्रेशन।
 - `bin/mari.ts`: `mari` कमांड लाइन टूल (पैकेज की इकलौती `bin` एंट्री), जो चल रहे लोकल सर्वर से बात करता है।
@@ -102,7 +102,7 @@ Fastify API, फ़ाइल-नेटिव स्टोरेज और प्
 - रूट फ़ाइलें स्टोरेज, LLM, प्रॉम्प्ट, लोरबुक, गेम, sidecar और फ़ीचर सर्विसेज़ को सीधे इंपोर्ट करती हैं।
 - `services/generation/run-generation.ts`, `generate.routes.ts` के लिए Conversation और Roleplay, दोनों का मुख्य जेनरेशन पथ चलाता है, और साथ में एजेंट पाइपलाइन भी।
 - `services/game` के पास गेम ऑर्केस्ट्रेशन तो है ही, वह LLM, sidecar, लोरबुक, इमेज, स्टोरेज और Discord वेबहुक के व्यवहार तक भी पहुँचता है।
-- सीन एनालिसिस sidecar सर्विसेज़ में रहती है, पर Game Mode उसे या तो sidecar से चला सकता है या चुने हुए LLM कनेक्शन से।
+- सीन एनालिसिस sidecar सर्विसेज़ में रहती है, पर Game mode उसे या तो sidecar से चला सकता है या चुने हुए LLM कनेक्शन से।
 
 ## किस मोड की क्या ज़िम्मेदारी
 
@@ -143,9 +143,9 @@ Fastify API, फ़ाइल-नेटिव स्टोरेज और प्
 तय सीमा:
 
 - सीन, स्प्राइट का दिखना, CYOA विकल्प, Roleplay का HUD और Roleplay के एनकाउंटर हेल्पर फ़्लो, ये सब Roleplay के ज़िम्मे हैं।
-- जो साझा विज़ुअल इफ़ेक्ट Game Mode भी इस्तेमाल करता है, उन्हें `components/chat` से बाहर ले जाना चाहिए।
+- जो साझा विज़ुअल इफ़ेक्ट Game mode भी इस्तेमाल करता है, उन्हें `components/chat` से बाहर ले जाना चाहिए।
 
-### Game Mode
+### Game mode
 
 मुख्य कोड:
 
@@ -155,8 +155,8 @@ Fastify API, फ़ाइल-नेटिव स्टोरेज और प्
 
 तय सीमा:
 
-- GM प्रॉम्प्ट, पार्टी प्रॉम्प्ट, डाइस, स्किल चेक, क्विक-टाइम इवेंट, गेम कॉम्बैट, मैप, यात्रा और आराम, मौसम और समय, NPC रेप्युटेशन, गेम सेशन के सारांश, जेनरेट किए गए गेम असेट और गेम लॉग, ये सब Game Mode के ज़िम्मे हैं।
-- Game Mode को चैट मोड के UI पर निर्भर नहीं रहना चाहिए, सिवाय साझा प्रिमिटिव या साफ़ तौर पर साझा किए गए फ़ीचर कंपोनेंट के ज़रिए।
+- GM प्रॉम्प्ट, पार्टी प्रॉम्प्ट, डाइस, स्किल चेक, क्विक-टाइम इवेंट, गेम कॉम्बैट, मैप, यात्रा और आराम, मौसम और समय, NPC रेप्युटेशन, गेम सेशन के सारांश, जेनरेट किए गए गेम असेट और गेम लॉग, ये सब Game mode के ज़िम्मे हैं।
+- Game mode को चैट मोड के UI पर निर्भर नहीं रहना चाहिए, सिवाय साझा प्रिमिटिव या साफ़ तौर पर साझा किए गए फ़ीचर कंपोनेंट के ज़रिए।
 
 ## अभी की बड़ी फ़ाइलें
 

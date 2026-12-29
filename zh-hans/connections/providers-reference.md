@@ -66,7 +66,7 @@
 
 ### Google Gemini 和 Google Vertex AI
 
-**Google Gemini** 通过 Google AI Studio 提供 Gemini 系列模型。它是两个 Google 选项里更简单的那个。在两个 Google 选项上，Marinara 都会关闭 Google 可调整的安全过滤器，你自己在 **Custom Parameters**(自定义参数) 里设置的类别除外。Google 的核心保护措施，例如儿童安全，仍然有效。
+**Google Gemini** 通过 Google AI Studio 提供 Gemini 系列模型。它是两个 Google 选项里更简单的那个。在两个 Google 选项上，Marinara 都会关闭 Google 可调整的安全过滤器，你自己在 **Custom parameters**(自定义参数) 里设置的类别除外。Google 的核心保护措施，例如儿童安全，仍然有效。
 
 **Google Vertex AI** 通过一个 Google Cloud 项目运行 Gemini，需要更多配置。编辑地址，把 `YOUR_PROJECT_ID` 换成你的项目 ID。如果地区不是 `us-central1`，也要改掉。**API key** 输入框接受下面任意一种，Marinara 会识别你粘贴的是哪一种：
 
@@ -145,11 +145,11 @@ OpenAI 自己运行 GPT-5.6 及更新版本时，聊天历史会一直留在缓�
 
 GLM 5.4 只在 GLM Coding Plan 里提供。要使用它，把账号的 **Address** 设为 `https://api.z.ai/api/coding/paas/v4`。
 
-GLM 5.3 和 GLM 5.4 始终会思考，所以 Marinara 发送给它们的 **Reasoning Effort**(推理强度) 会是 **Low**、**High** 或 **Max**，绝不会是 **Off**(关闭)。
+GLM 5.3 和 GLM 5.4 始终会思考，所以 Marinara 发送给它们的 **Reasoning effort**(推理强度) 会是 **Low**、**High** 或 **Max**，绝不会是 **Off**(关闭)。
 
 ### DeepSeek
 
-**DeepSeek** 提供 `deepseek-flash` 和 `deepseek-v4-pro`。DeepSeek 默认会思考。它的 **Reasoning Effort** 使用 DeepSeek 自己的级别，**Off** 会为该次请求关闭思考。DeepSeek 会把 **Medium**(中) 请求按 **High** 处理。思考内容会以平常的思考显示方式出现在回复里。
+**DeepSeek** 提供 `deepseek-flash` 和 `deepseek-v4-pro`。DeepSeek 默认会思考。它的 **Reasoning effort** 使用 DeepSeek 自己的级别，**Off** 会为该次请求关闭思考。DeepSeek 会把 **Medium**(中) 请求按 **High** 处理。思考内容会以平常的思考显示方式出现在回复里。
 
 有些参数不适用，所以面板不显示它们：**Verbosity**(详细度)、**Top K** 和各项惩罚都已弃用，发送了也会被忽略。只有关闭思考时才会看到 **Temperature**(温度)。**Top P** 在 `deepseek-v4-pro` 上是关闭思考时显示，在 `deepseek-flash` 上是开启思考时显示。
 
@@ -204,13 +204,13 @@ OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI 和 Google 的图像和视�
 
 每个来源都会填好默认的地址和模型。**Default voice**(默认声音) 是在没有设置更具体的声音（比如单个角色的声音）时使用的声音。**Request timeout (seconds)**(请求超时，单位为秒) 是 Marinara 等待一句语音的时长。语音服务器较慢时调高它。
 
-要选择 Marinara 默认使用的语音账号，在 **Jobs**(分工) 选项卡上点击 **Voice**(声音)。要用某个语音账号朗读消息，就为 **Voice** 选择它的模型。见[Text to Speech (TTS) 设置](../media/tts-setup.md)和[使用账号中的语音模型](../media/tts-setup.md#use-a-voice-model-from-an-account)。
+要选择 Marinara 默认使用的语音账号，在 **Jobs**(分工) 选项卡上点击 **Voice**(声音)。要用某个语音账号朗读消息，就为 **Voice** 选择它的模型。见[Text to speech (TTS) 设置](../media/tts-setup.md)和[使用账号中的语音模型](../media/tts-setup.md#use-a-voice-model-from-an-account)。
 
 <a id="music--sound-effects"></a>
 
 ## 音乐与音效
 
-这类账号用于生成纯器乐音乐和音效，与语音分开。要添加一个，在 **Add account** 里点击 **Music**(音乐)，再点击 **ElevenLabs**、**SunoAPI** 或 **Own music server**(自有音乐服务器)。见[添加音乐与音效账号](connecting-to-a-provider.md#adding-a-music--sound-effects-account)。升级（见下文）或导入也能创建这类账号。用 **Edit model** 编辑它，在里面选择服务，并开启 **Music generation**(音乐生成)、**Sound-effect generation**(音效生成)，或同时开启两项。Game 设置会在 **Music & Sound Effects account**(音乐与音效账号) 里要求选一个，默认选项是 **Use the default Music & Sound Effects account**(使用默认的音乐与音效账号)。
+这类账号用于生成纯器乐音乐和音效，与语音分开。要添加一个，在 **Add account** 里点击 **Music**(音乐)，再点击 **ElevenLabs**、**SunoAPI** 或 **Own music server**(自有音乐服务器)。见[添加音乐与音效账号](connecting-to-a-provider.md#adding-a-music--sound-effects-account)。升级（见下文）或导入也能创建这类账号。用 **Edit model** 编辑它，在里面选择服务，并开启 **Music generation**(音乐生成)、**Sound-effect generation**(音效生成)，或同时开启两项。Game 设置会在 **Music & sound effects account**(音乐与音效账号) 里要求选一个，默认选项是 **Use the default music & sound effects account**(使用默认的音乐与音效账号)。
 
 可用的服务：
 
@@ -224,15 +224,15 @@ OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI 和 Google 的图像和视�
 - 音乐风格提示词最多 1,000 个字符，音效提示词最多 500 个字符。
 - 每次请求都可能在服务商那里产生费用。见[音乐 API](https://docs.sunoapi.org/suno-api/generate-music) 和[音效 API](https://docs.sunoapi.org/suno-api/generate-sounds)。SunoAPI 音效尚未用付费账号验证过。
 
-从还没有这种账号类型的版本升级时，可能会根据 Audio 账号创建 Music & Sound Effects 账号。见[数据与可选下载](../UPGRADING.md#your-data-and-optional-downloads)。
+从还没有这种账号类型的版本升级时，可能会根据 Audio 账号创建 Music & sound effects 账号。见[数据与可选下载](../UPGRADING.md#your-data-and-optional-downloads)。
 
-按游戏单独开启生成音频，或者在 Roleplay 的命令设置里开启 **Sound Cues**(音效提示)，就能使用 `[sound: description="..."]`。Gacha Forge 有自己的生成音频设置。关闭生成时，Game 自带的音频仍然可用。
+按游戏单独开启生成音频，或者在 Roleplay 的命令设置里开启 **Sound cues**(音效提示)，就能使用 `[sound: description="..."]`。Gacha Forge 有自己的生成音频设置。关闭生成时，Game 自带的音频仍然可用。
 
 <a id="embeddings"></a>
 
 ## 嵌入
 
-嵌入把文本转成一串串数字，让 Marinara 能找出相关的文本。世界书的语义搜索和 Memory Recall(记忆功能) 都靠它驱动。大多数聊天服务都允许你在模型的 **Edit model** 窗口中打开 **More** → **Semantic search (embeddings)**(语义搜索与嵌入)后设置嵌入模型，以及可选的 **Embedding endpoint URL**(嵌入端点 URL)。
+嵌入把文本转成一串串数字，让 Marinara 能找出相关的文本。世界书的语义搜索和 Memory recall(记忆功能) 都靠它驱动。大多数聊天服务都允许你在模型的 **Edit model** 窗口中打开 **More** → **Semantic search (embeddings)**(语义搜索与嵌入)后设置嵌入模型，以及可选的 **Embedding endpoint URL**(嵌入端点 URL)。
 
 **Anthropic**、**Claude (Subscription)**、**OpenAI (ChatGPT)** 和 **Grok CLI (Subscription)** 无法生成嵌入。遇到这几家，就用 **Embedding provider**(嵌入服务商) 下拉菜单借用另一个账号，比如某个 OpenAI 兼容账号、**Google Gemini** 或 **Built-in model**(内置模型)。
 
@@ -258,4 +258,4 @@ Marinara 也能在自己的电脑上运行嵌入模型，不需要账号：它�
 - [图像生成服务商与设置](../media/image-providers.md)
 - [场景视频生成](../media/scene-video.md)
 - [Decision 模型](decision-models.md)
-- [Text to Speech (TTS) 设置](../media/tts-setup.md)
+- [Text to speech (TTS) 设置](../media/tts-setup.md)

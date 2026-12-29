@@ -1,10 +1,10 @@
 # Storyboard एजेंट गाइड
 
-डाउनलोड किया जाने वाला **Storyboard** एजेंट पूरी हो चुकी कहानी के टेक्स्ट को क्रम से लगी कीफ़्रेम इमेज में बदल देता है, और चाहें तो इमेज टू वीडियो की छोटी क्लिप भी बनाता है। यह Game Mode और Roleplay में चलता है। Conversation चैट इसका इस्तेमाल नहीं करतीं।
+डाउनलोड किया जाने वाला **Storyboard** एजेंट पूरी हो चुकी कहानी के टेक्स्ट को क्रम से लगी कीफ़्रेम इमेज में बदल देता है, और चाहें तो इमेज टू वीडियो की छोटी क्लिप भी बनाता है। यह Game mode और Roleplay में चलता है। Conversation चैट इसका इस्तेमाल नहीं करतीं।
 
-Storyboard पैकेज योजना बनाने वाले प्रॉम्प्ट, डिफ़ॉल्ट वैल्यू और हर चैट के कंट्रोल देता है। Marinara मीडिया बनाता है, नतीजों को Gallery (गैलरी) में सेव करता है और उन्हें चैट या Game व्यूअर में दिखाता है। यह गाइड पहले Game Mode के बारे में बताती है। Roleplay का तरीका उसके बाद [Roleplay के स्टोरीबोर्ड](#roleplay-storyboards) में है। Roleplay के बाकी हिस्सों के लिए [Roleplay मोड: शुरुआत](../roleplay/getting-started.md) देखें।
+Storyboard पैकेज योजना बनाने वाले प्रॉम्प्ट, डिफ़ॉल्ट वैल्यू और हर चैट के कंट्रोल देता है। Marinara मीडिया बनाता है, नतीजों को Gallery (गैलरी) में सेव करता है और उन्हें चैट या Game व्यूअर में दिखाता है। यह गाइड पहले Game mode के बारे में बताती है। Roleplay का तरीका उसके बाद [Roleplay के स्टोरीबोर्ड](#roleplay-storyboards) में है। Roleplay के बाकी हिस्सों के लिए [Roleplay मोड: शुरुआत](../roleplay/getting-started.md) देखें।
 
-- **Game Mode** GM (कहानी चलाने वाला AI) का एक पूरा हो चुका नैरेशन टर्न इस्तेमाल करता है। इसमें **Automatic Storyboard Illustrations** और **Automatic Storyboard Animations** के अलग-अलग स्विच हैं, और GM के सबसे नए टर्न के लिए **Gallery → Create storyboard** (गैलरी → स्टोरीबोर्ड बनाएँ) है। स्टोरीबोर्ड फ़्लोटिंग व्यूअर में या Game बैकग्राउंड के रूप में, नैरेशन के साथ मिलाकर दिखता है, और स्टिल व एनिमेशन के लिए अलग-अलग प्लानर इस्तेमाल करता है।
+- **Game mode** GM (कहानी चलाने वाला AI) का एक पूरा हो चुका नैरेशन टर्न इस्तेमाल करता है। इसमें **Automatic storyboard illustrations** और **Automatic storyboard animations** के अलग-अलग स्विच हैं, और GM के सबसे नए टर्न के लिए **Gallery → Create storyboard** (गैलरी → स्टोरीबोर्ड बनाएँ) है। स्टोरीबोर्ड फ़्लोटिंग व्यूअर में या Game बैकग्राउंड के रूप में, नैरेशन के साथ मिलाकर दिखता है, और स्टिल व एनिमेशन के लिए अलग-अलग प्लानर इस्तेमाल करता है।
 - **Roleplay** पिछले सफल एपिसोड के बाद के पूरे हो चुके संदेश इस्तेमाल करता है। इसके ऑटोमैटिक विकल्प **Manual only**, **Still images** या **Animations** हैं, और **Gallery → Create storyboard** असिस्टेंट के सबसे नए पूरे हुए जवाब पर काम करता है। स्टोरीबोर्ड उस जवाब के ठीक नीचे इनलाइन दिखता है जिस पर एपिसोड खत्म होता है। Roleplay में episode contract, visual style, वैकल्पिक animation addon और output contract इस्तेमाल होते हैं।
 
 दोनों मोड कीफ़्रेम इमेज को Gallery के **Images** टैब में और क्लिप को उसके **Videos** टैब में सेव करते हैं।
@@ -12,29 +12,29 @@ Storyboard पैकेज योजना बनाने वाले प्�
 ## एजेंट इंस्टॉल करें
 
 1. **Agents** (एजेंट) पैनल खोलें (Sparkles आइकन)।
-2. **Agent Organizer** (एजेंट ऑर्गनाइज़र) चुनें।
+2. **Agent organizer** (एजेंट ऑर्गनाइज़र) चुनें।
 3. **Storyboard** खोलें और **Install** चुनें।
-4. कोई Game या Roleplay चैट खोलें, फिर **Chat Settings → Agents** (चैट सेटिंग्स → एजेंट) खोलें।
-5. **Enable Agents** चालू करें, फिर Storyboard कार्ड में **Enable Storyboards** चालू करें।
+4. कोई Game या Roleplay चैट खोलें, फिर **Chat settings → Agents** (चैट सेटिंग्स → एजेंट) खोलें।
+5. **Enable agents** चालू करें, फिर Storyboard कार्ड में **Enable storyboards** चालू करें।
 
 इंस्टॉल करने से एजेंट उपलब्ध हो जाता है, पर हर चैट में चालू नहीं होता। Marinara को दोबारा शुरू करने की ज़रूरत नहीं है।
 
-अगर यह काम नहीं किया और Chat Settings में Storyboard नहीं दिखता, तो जाँच लें कि पैकेज इंस्टॉल है, चैट Game या Roleplay की है, और पैकेज का वर्ज़न आपके Marinara वर्ज़न के साथ चलता है।
+अगर यह काम नहीं किया और Chat settings में Storyboard नहीं दिखता, तो जाँच लें कि पैकेज इंस्टॉल है, चैट Game या Roleplay की है, और पैकेज का वर्ज़न आपके Marinara वर्ज़न के साथ चलता है।
 
-## Game Mode के स्टोरीबोर्ड
+## Game mode के स्टोरीबोर्ड
 
-Game Mode में Storyboard कहानी के स्रोत के तौर पर ठीक एक पूरा हो चुका GM नैरेशन टर्न लेता है। यह छिपे हुए GM कमांड टैग हटाता है, क्रम से फ़्रेम की योजना बनाता है और हर फ़्रेम को टर्न के पढ़े जाने वाले हिस्सों की एक रेंज से जोड़ देता है। आप जैसे-जैसे उन हिस्सों से गुज़रते हैं, व्यूअर फ़्रेम बदलता रहता है।
+Game mode में Storyboard कहानी के स्रोत के तौर पर ठीक एक पूरा हो चुका GM नैरेशन टर्न लेता है। यह छिपे हुए GM कमांड टैग हटाता है, क्रम से फ़्रेम की योजना बनाता है और हर फ़्रेम को टर्न के पढ़े जाने वाले हिस्सों की एक रेंज से जोड़ देता है। आप जैसे-जैसे उन हिस्सों से गुज़रते हैं, व्यूअर फ़्रेम बदलता रहता है।
 
 ### Game स्टोरीबोर्ड बनाएँ
 
 **शुरू करने से पहले:** गेम को एक इमेज अकाउंट चाहिए (Game का अपना, या ग्लोबल Storyboard सेटअप से मिला हुआ)। [इमेज जेनरेशन प्रोवाइडर और सेटअप](../media/image-providers.md) देखें।
 
-1. Storyboard इंस्टॉल करें और कोई Game Mode चैट खोलें।
-2. **Chat Settings → Agents** खोलें, **Enable Agents** चालू करें, फिर **Enable Storyboards**।
+1. Storyboard इंस्टॉल करें और कोई Game mode चैट खोलें।
+2. **Chat settings → Agents** खोलें, **Enable agents** चालू करें, फिर **Enable storyboards**।
 3. GM का कोई नैरेशन टर्न पूरा होने दें।
-4. **Chat Settings → Gallery** (चैट सेटिंग्स → गैलरी) खोलें और **Create storyboard** चुनें।
+4. **Chat settings → Gallery** (चैट सेटिंग्स → गैलरी) खोलें और **Create storyboard** चुनें।
 
-बंद किया हुआ व्यूअर दोबारा खोलने के लिए Gallery में **View storyboard** (स्टोरीबोर्ड देखें) चुनें। मैनुअल जेनरेशन एनिमेशन की मौजूदा सेटिंग के हिसाब से चलता है: **Automatic Storyboard Animations** चालू हो तो मैनुअल स्टोरीबोर्ड भी क्लिप माँगता है।
+बंद किया हुआ व्यूअर दोबारा खोलने के लिए Gallery में **View storyboard** (स्टोरीबोर्ड देखें) चुनें। मैनुअल जेनरेशन एनिमेशन की मौजूदा सेटिंग के हिसाब से चलता है: **Automatic storyboard animations** चालू हो तो मैनुअल स्टोरीबोर्ड भी क्लिप माँगता है।
 
 अगर यह काम नहीं किया, तो [समस्या-समाधान](#troubleshooting) देखें।
 
@@ -42,45 +42,45 @@ Game Mode में Storyboard कहानी के स्रोत के त
 
 Storyboard कार्ड में दो स्विच हैं:
 
-- **Automatic Storyboard Illustrations** GM का टर्न पूरा होने के बाद स्टिल कीफ़्रेम बनाता है।
-- **Automatic Storyboard Animations** हर कीफ़्रेम के लिए एक क्लिप भी बनाता है। एनिमेशन चालू करने पर इलस्ट्रेशन भी चालू हो जाते हैं, और इलस्ट्रेशन बंद करने पर एनिमेशन भी बंद हो जाते हैं।
+- **Automatic storyboard illustrations** GM का टर्न पूरा होने के बाद स्टिल कीफ़्रेम बनाता है।
+- **Automatic storyboard animations** हर कीफ़्रेम के लिए एक क्लिप भी बनाता है। एनिमेशन चालू करने पर इलस्ट्रेशन भी चालू हो जाते हैं, और इलस्ट्रेशन बंद करने पर एनिमेशन भी बंद हो जाते हैं।
 
 ऑटोमैटिक जेनरेशन तभी चलता है जब उस गेम के लिए एजेंट चालू हो, और जिस टर्न का स्टोरीबोर्ड पहले से है, उसके लिए दोबारा स्टोरीबोर्ड नहीं बनाता। सबसे नए टर्न का एक और स्टोरीबोर्ड चाहिए, तो Gallery वाला मैनुअल तरीका इस्तेमाल करें।
 
-अगर **Review image and video prompts** (भेजने से पहले मीडिया प्रॉम्प्ट दिखाएँ) चालू है (**Settings → Images & Video → Overall Generations**), तो मैन्युअल Game Storyboard अपने तैयार इमेज प्रॉम्प्ट जाँचने के लिए दिखा सकता है। ऑटोमैटिक स्टोरीबोर्ड यह जाँच छोड़ देते हैं, ताकि गेम बीच में न रुके।
+अगर **Review image and video prompts** (भेजने से पहले मीडिया प्रॉम्प्ट दिखाएँ) चालू है (**Settings → Images & video → Overall generations**), तो मैन्युअल Game storyboard अपने तैयार इमेज प्रॉम्प्ट जाँचने के लिए दिखा सकता है। ऑटोमैटिक स्टोरीबोर्ड यह जाँच छोड़ देते हैं, ताकि गेम बीच में न रुके।
 
 ### Game की सेटिंग्स
 
-**Chat Settings → Agents → Storyboards** (चैट सेटिंग्स → एजेंट → स्टोरीबोर्ड) खोलें।
+**Chat settings → Agents → Storyboards** (चैट सेटिंग्स → एजेंट → स्टोरीबोर्ड) खोलें।
 
 | सेटिंग | एजेंट का डिफ़ॉल्ट | यह क्या तय करती है |
 | --- | --- | --- |
-| **Enable Storyboards** | हर चैट में Off | इस गेम के लिए इंस्टॉल किए हुए एजेंट को चालू करता है। |
-| **Automatic Storyboard Illustrations** | Automatic generation से तय | हर GM टर्न के बाद स्टिल कीफ़्रेम |
-| **Automatic Storyboard Animations** | Automatic generation से तय | हर कीफ़्रेम के लिए MP4 क्लिप |
-| **Keyframes per Turn** | 3 (1 से 200) | फ़्रेम की लक्ष्य संख्या। छोटे टर्न में इससे कम भी बन सकते हैं। |
-| **Animation Clip Duration** | 5 सेकंड (1 से 15) | हर क्लिप की माँगी गई लंबाई। कोई सेवा इसे अपनी सीमा तक घटा सकती है। |
-| **Viewer Display** | **Floating viewer** | **Floating viewer** (खींचकर ले जा सकते हैं) या **Game background**। |
-| **Still planner** (स्टिल प्लानर) | Still Keyframes | पूरी स्टिल इलस्ट्रेशन की योजना बनाता है। |
-| **Animation planner** (एनिमेशन प्लानर) | Comic Page Animation | एनिमेशन के लिए तैयार पहले फ़्रेम और मोशन निर्देशों की योजना बनाता है। |
-| **Use Storyboard Template** | On | चुना हुआ अंतिम इलस्ट्रेशन फ़ॉर्मैटर लगाता है। |
-| **Storyboard Illustration Prompt** | Game Scene Illustration | प्लान किए हुए फ़्रेम को इमेज सेवा के लिए फ़ॉर्मैट करता है। |
-| **Storyboard Video Prompt** | Cinematic Scene Video | पहले फ़्रेम और मोशन प्लान को वीडियो सेवा के लिए फ़ॉर्मैट करता है। |
+| **Enable storyboards** | हर चैट में Off | इस गेम के लिए इंस्टॉल किए हुए एजेंट को चालू करता है। |
+| **Automatic storyboard illustrations** | Automatic generation से तय | हर GM टर्न के बाद स्टिल कीफ़्रेम |
+| **Automatic storyboard animations** | Automatic generation से तय | हर कीफ़्रेम के लिए MP4 क्लिप |
+| **Keyframes per turn** | 3 (1 से 200) | फ़्रेम की लक्ष्य संख्या। छोटे टर्न में इससे कम भी बन सकते हैं। |
+| **Animation clip duration** | 5 सेकंड (1 से 15) | हर क्लिप की माँगी गई लंबाई। कोई सेवा इसे अपनी सीमा तक घटा सकती है। |
+| **Viewer display** | **Floating viewer** | **Floating viewer** (खींचकर ले जा सकते हैं) या **Game background**। |
+| **Still planner** (स्टिल प्लानर) | Still keyframes | पूरी स्टिल इलस्ट्रेशन की योजना बनाता है। |
+| **Animation planner** (एनिमेशन प्लानर) | Comic page animation | एनिमेशन के लिए तैयार पहले फ़्रेम और मोशन निर्देशों की योजना बनाता है। |
+| **Use storyboard template** | On | चुना हुआ अंतिम इलस्ट्रेशन फ़ॉर्मैटर लगाता है। |
+| **Storyboard illustration prompt** | Game scene illustration | प्लान किए हुए फ़्रेम को इमेज सेवा के लिए फ़ॉर्मैट करता है। |
+| **Storyboard video prompt** | Cinematic scene video | पहले फ़्रेम और मोशन प्लान को वीडियो सेवा के लिए फ़ॉर्मैट करता है। |
 
-पैकेज में NovelAI, कॉमिक, मंगा, एनिमे और LTX वाले प्लानर भी आते हैं। सिर्फ़ कोई एनिमेशन प्लानर चुन लेने से वीडियो चालू नहीं होता। इसके लिए **Automatic Storyboard Animations** और एक वीडियो अकाउंट अब भी ज़रूरी हैं।
+पैकेज में NovelAI, कॉमिक, मंगा, एनिमे और LTX वाले प्लानर भी आते हैं। सिर्फ़ कोई एनिमेशन प्लानर चुन लेने से वीडियो चालू नहीं होता। इसके लिए **Automatic storyboard animations** और एक वीडियो अकाउंट अब भी ज़रूरी हैं।
 
-हर चैट एजेंट के डिफ़ॉल्ट को अपने ओवरराइड से बदल सकती है। Chat Settings विरासत में मिली वैल्यू पर **Using agent default** दिखाता है, और किसी वैल्यू को ओवरराइड करने के बाद एक रीसेट कंट्रोल देता है।
+हर चैट एजेंट के डिफ़ॉल्ट को अपने ओवरराइड से बदल सकती है। Chat settings विरासत में मिली वैल्यू पर **Using agent default** दिखाता है, और किसी वैल्यू को ओवरराइड करने के बाद एक रीसेट कंट्रोल देता है।
 
 ### Game स्टोरीबोर्ड कैसे बनता है
 
-Game Mode स्टिल और एनिमेशन के लिए अलग-अलग प्लानर रखता है।
+Game mode स्टिल और एनिमेशन के लिए अलग-अलग प्लानर रखता है।
 
 ```text
 completed GM narration
   -> still or animation planner
-  -> Storyboard Illustration Prompt
+  -> Storyboard illustration prompt
   -> image account
-  -> optional Storyboard Video Prompt
+  -> optional storyboard video prompt
   -> video account
 ```
 
@@ -91,34 +91,34 @@ completed GM narration
 - **Floating viewer** गेम के ऊपर रहने वाला एक पैनल है, जिसे खींचकर हिलाया और छोटा-बड़ा किया जा सकता है। यह नैरेशन में आपकी पढ़ने की जगह के साथ चलता है और उससे मेल खाता फ़्रेम दिखाता है। वीडियो तैयार हो तो वह चलता है, वरना फ़्रेम की इमेज दिखती है। इसे बंद करने पर यह मौजूदा टर्न के लिए छिप जाता है। दोबारा खोलने के लिए **Gallery → View storyboard** इस्तेमाल करें।
 - **Game background** सक्रिय फ़्रेम को बाकी स्क्रीन के पीछे लगा देता है। चालू रहने तक यह जेनरेट किए गए सीन बैकग्राउंड की जगह ले लेता है, इसलिए **Generate background** उपलब्ध नहीं रहता। बैकग्राउंड की क्लिप एक ही बार चलती हैं और अपने आखिरी फ़्रेम पर रुकी रहती हैं।
 
-**Floating viewer** के रीप्ले, प्ले/पॉज़ और म्यूट के अपने बटन हैं। बैकग्राउंड की क्लिप के लिए **Game controls** (गेम कंट्रोलर वाला बटन, चैट के ऊपर दाईं तरफ़ के पास) खोलें। कंप्यूटर पर यह विंडो में खुलता है और फ़ोन पर पैनल में। अगर आपने इसे Chat Settings में रख दिया है, तो वहाँ **Game controls** सेक्शन खोलें।
+**Floating viewer** के रीप्ले, प्ले/पॉज़ और म्यूट के अपने बटन हैं। बैकग्राउंड की क्लिप के लिए **Game controls** (गेम कंट्रोलर वाला बटन, चैट के ऊपर दाईं तरफ़ के पास) खोलें। कंप्यूटर पर यह विंडो में खुलता है और फ़ोन पर पैनल में। अगर आपने इसे Chat settings में रख दिया है, तो वहाँ **Game controls** सेक्शन खोलें।
 
-### Storyboard Optimized एजेंट का स्विच नहीं है
+### Storyboard optimized एजेंट का स्विच नहीं है
 
-विज़ार्ड का **Storyboard Optimized** प्रेज़ेंटेशन GM के नैरेशन प्रॉम्प्ट को बदल देता है, ताकि टर्न में फ़िल्माने लायक विज़ुअल पल ज़्यादा साफ़ आएँ। यह न Storyboard को इंस्टॉल या चालू करता है, न ऑटोमैटिक मीडिया चालू करता है, न इमेज और वीडियो अकाउंट चुनता है। एजेंट को **Standard** या **Storyboard Optimized**, किसी के भी साथ इस्तेमाल कर सकते हैं। एजेंट को अलग से इंस्टॉल और चालू करें।
+विज़ार्ड का **Storyboard optimized** प्रेज़ेंटेशन GM के नैरेशन प्रॉम्प्ट को बदल देता है, ताकि टर्न में फ़िल्माने लायक विज़ुअल पल ज़्यादा साफ़ आएँ। यह न Storyboard को इंस्टॉल या चालू करता है, न ऑटोमैटिक मीडिया चालू करता है, न इमेज और वीडियो अकाउंट चुनता है। एजेंट को **Standard** या **Storyboard optimized**, किसी के भी साथ इस्तेमाल कर सकते हैं। एजेंट को अलग से इंस्टॉल और चालू करें।
 
-### Game Mode की रेसिपी
+### Game mode की रेसिपी
 
 हर रेसिपी एक Storyboard कड़ी को Game और सेवा की बाकी सेटिंग्स के साथ जोड़ती है। आपका पैकेज वह कड़ी नाम से देता हो तो उसे लागू करें, वरना नीचे लिखे विकल्प खुद चुनें।
 
-#### Google Comic Storyboards
+#### Google comic storyboards
 
-कड़ी: **Still planner** Still Keyframes, **Animation planner** Comic Page Animation, **Storyboard Illustration Prompt** Game Scene Illustration, **Storyboard Video Prompt** Comic Page Video, **Use Storyboard Template** On।
+कड़ी: **Still planner** Still keyframes, **Animation planner** Comic page animation, **Storyboard illustration prompt** Game scene illustration, **Storyboard video prompt** Comic page video, **Use storyboard template** On।
 
 Game की चेकलिस्ट:
 
 - **Illustrator**: On (विज़ार्ड का Features स्टेप)
-- इमेज अकाउंट: Google/Nano Banana, **Image Style**: Default, और सेटअप में बनी आर्ट स्टाइल वैसी ही रहने दें
-- **Automatic Storyboard Illustrations**: On
-- **Automatic Storyboard Animations**: Off
-- **Keyframes per Turn**: 3
+- इमेज अकाउंट: Google/Nano Banana, **Image style**: Default, और सेटअप में बनी आर्ट स्टाइल वैसी ही रहने दें
+- **Automatic storyboard illustrations**: On
+- **Automatic storyboard animations**: Off
+- **Keyframes per turn**: 3
 - वीडियो अकाउंट: None
 
-इससे सामान्य स्टिल स्टोरीबोर्ड बनते हैं। सेव की हुई Comic Page एनिमेशन कड़ी तभी लागू होती है जब आप आगे चलकर कोई वीडियो अकाउंट चुनें और **Automatic Storyboard Animations** चालू करें।
+इससे सामान्य स्टिल स्टोरीबोर्ड बनते हैं। सेव की हुई Comic page एनिमेशन कड़ी तभी लागू होती है जब आप आगे चलकर कोई वीडियो अकाउंट चुनें और **Automatic storyboard animations** चालू करें।
 
 #### NovelAI Direct Tags
 
-कड़ी: **Still planner** NovelAI Keyframes। **Storyboard Illustration Prompt** के लिए अपना एक विकल्प बनाएँ, जिसके प्रॉम्प्ट में सिर्फ़ नीचे वाला टेक्स्ट हो। **Use Storyboard Template** को On पर रखें। एनिमेशन प्लानर और वीडियो प्रॉम्प्ट को बिना बदले रहने दें।
+कड़ी: **Still planner** NovelAI keyframes। **Storyboard illustration prompt** के लिए अपना एक विकल्प बनाएँ, जिसके प्रॉम्प्ट में सिर्फ़ नीचे वाला टेक्स्ट हो। **Use storyboard template** को On पर रखें। एनिमेशन प्लानर और वीडियो प्रॉम्प्ट को बिना बदले रहने दें।
 
 ```text
 ${scenePrompt}
@@ -126,10 +126,10 @@ ${scenePrompt}
 
 Game की चेकलिस्ट:
 
-- **Image Style**: Danbooru, और Danbooru प्रोफ़ाइल से गद्य वाला **Style text** हटा दें
-- **Use Campaign Art Style**: Off
-- **Attach Card Appearance**: Off
-- **Send Avatar References**: Off
+- **Image style**: Danbooru, और Danbooru प्रोफ़ाइल से गद्य वाला **Style text** हटा दें
+- **Use campaign art style**: Off
+- **Attach card appearance**: Off
+- **Send avatar references**: Off
 - **Use NovelAI character prompts**: Off
 - **Queue image and video requests**: On
 - पॉज़िटिव, नेगेटिव और इलस्ट्रेशन टैग ज़रूरत के मुताबिक बदलें
@@ -138,9 +138,9 @@ Game की चेकलिस्ट:
 
 #### Local Krea 2 + LTX 2.3
 
-कड़ी: **Still planner** Still Keyframes, सिर्फ़ स्टिल वाले फ़ॉलबैक के तौर पर, **Animation planner** LTX Simple Image-to-Video, **Storyboard Illustration Prompt** Storyboard First Frame, **Storyboard Video Prompt** Narration Passthrough, **Use Storyboard Template** On।
+कड़ी: **Still planner** Still keyframes, सिर्फ़ स्टिल वाले फ़ॉलबैक के तौर पर, **Animation planner** LTX simple image-to-video, **Storyboard illustration prompt** Storyboard first frame, **Storyboard video prompt** Narration passthrough, **Use storyboard template** On।
 
-8 GB VRAM वाले GPU पर शुरुआत 480p के एक कीफ़्रेम से करें। वह चल जाए, तब तीन कीफ़्रेम और बड़े साइज़ की तरफ़ बढ़ें। ComfyUI अकाउंट, प्लेसहोल्डर और पूरी जाँच के लिए [Game Mode में LTX 2.3 स्टोरीबोर्ड](../media/ltx-2-3-storyboards.md) देखें।
+8 GB VRAM वाले GPU पर शुरुआत 480p के एक कीफ़्रेम से करें। वह चल जाए, तब तीन कीफ़्रेम और बड़े साइज़ की तरफ़ बढ़ें। ComfyUI अकाउंट, प्लेसहोल्डर और पूरी जाँच के लिए [Game mode में LTX 2.3 स्टोरीबोर्ड](../media/ltx-2-3-storyboards.md) देखें।
 
 <a id="roleplay-storyboards"></a>
 
@@ -151,13 +151,13 @@ Roleplay के स्टोरीबोर्ड पूरी हो चुक�
 ### Roleplay स्टोरीबोर्ड बनाएँ
 
 1. Storyboard इंस्टॉल करें और उसे Roleplay चैट के लिए चालू करें।
-2. **Chat Settings → Agents → Storyboards** में एक **Prompt connection** और **Image model** चुनें, या ग्लोबल सेटअप पूरा हो तो इन्हें **Use global default** पर रहने दें।
+2. **Chat settings → Agents → Storyboards** में एक **Prompt connection** और **Image model** चुनें, या ग्लोबल सेटअप पूरा हो तो इन्हें **Use global default** पर रहने दें।
 3. एक **Automatic mode** चुनें:
    - **Manual only**: कोई ऑटोमैटिक एपिसोड नहीं। **Create storyboard** माँगने पर स्टिल एपिसोड बनाता है।
    - **Still images**: अपने आप इलस्ट्रेशन वाला एपिसोड बनाता है।
    - **Animations**: अपने आप कीफ़्रेम इमेज और हर फ़्रेम की एक क्लिप बनाता है। इसके लिए वीडियो अकाउंट ज़रूरी है।
 4. **Messages per episode** और **Keyframes per episode** सेट करें।
-5. असिस्टेंट का कोई नया जवाब पूरा होने दें, या **Chat Settings → Gallery** खोलकर **Create storyboard** चुनें।
+5. असिस्टेंट का कोई नया जवाब पूरा होने दें, या **Chat settings → Gallery** खोलकर **Create storyboard** चुनें।
 
 एक से ज़्यादा कीफ़्रेम वाले स्टोरीबोर्ड में फ़्रेम बदलने के लिए तीर के निशान इस्तेमाल करें। एनिमेटेड फ़्रेम अपनी क्लिप वहीं इनलाइन दिखाता है, और जब तक क्लिप बन रही हो या उपलब्ध न हो, अपनी इमेज दिखाता है।
 
@@ -173,12 +173,12 @@ Roleplay चुने हुए चार प्रॉम्प्ट से प
 
 | सेटिंग | डिफ़ॉल्ट | मकसद |
 | --- | --- | --- |
-| **Episode contract** | Completed Roleplay Episode | स्रोत से पुष्ट होने वाले पल चुनता है और उन्हें संदेशों के क्रम में रखता है। |
-| **Visual style** | Normal / Anime | हर कीफ़्रेम का लुक। दूसरे विकल्प: NovelAI, Comic, Colored Manga, B&W Manga। |
-| **Animation addon** | Simple Storyboard Motion | सिर्फ़ क्लिप के लिए इस्तेमाल होता है। एक करने लायक एक्शन, कैमरे का व्यवहार, स्रोत का संवाद और साउंड, माहौल और अंत का ठहराव जोड़ता है। |
-| **Output contract** | Roleplay Keyframe JSON | कीफ़्रेम के वे तय ढाँचे वाले फ़ील्ड, जो प्लानर लौटाता है |
+| **Episode contract** | Completed Roleplay episode | स्रोत से पुष्ट होने वाले पल चुनता है और उन्हें संदेशों के क्रम में रखता है। |
+| **Visual style** | Normal / Anime | हर कीफ़्रेम का लुक। दूसरे विकल्प: NovelAI, Comic, Colored manga, B&W manga। |
+| **Animation addon** | Simple storyboard motion | सिर्फ़ क्लिप के लिए इस्तेमाल होता है। एक करने लायक एक्शन, कैमरे का व्यवहार, स्रोत का संवाद और साउंड, माहौल और अंत का ठहराव जोड़ता है। |
+| **Output contract** | Roleplay keyframe JSON | कीफ़्रेम के वे तय ढाँचे वाले फ़ील्ड, जो प्लानर लौटाता है |
 
-इसके बाद **Storyboard Illustration Prompt** हर पहले फ़्रेम को इमेज सेवा के लिए फ़ॉर्मैट करता है, और क्लिप चालू हों तो **Storyboard Video Prompt** मोशन प्लान को फ़ॉर्मैट करता है। इन्हें एडिट करने के लिए Stage 1 की सिमटी हुई **Prompt library** (प्रॉम्प्ट लाइब्रेरी) खोलें। अपने प्रॉम्प्ट के लिए **Add option** (विकल्प जोड़ें) इस्तेमाल करें, फिर उसका नाम बदलें, छोटा विवरण जोड़ें और मुख्य टेक्स्ट एडिट करें। बिल्ट-इन विकल्पों को उनके डिफ़ॉल्ट पर लौटाया जा सकता है। Roleplay का कोई visual style एडिट करने से Game Mode के प्लानर नहीं बदलते।
+इसके बाद **Storyboard illustration prompt** हर पहले फ़्रेम को इमेज सेवा के लिए फ़ॉर्मैट करता है, और क्लिप चालू हों तो **Storyboard video prompt** मोशन प्लान को फ़ॉर्मैट करता है। इन्हें एडिट करने के लिए Stage 1 की सिमटी हुई **Prompt library** (प्रॉम्प्ट लाइब्रेरी) खोलें। अपने प्रॉम्प्ट के लिए **Add option** (विकल्प जोड़ें) इस्तेमाल करें, फिर उसका नाम बदलें, छोटा विवरण जोड़ें और मुख्य टेक्स्ट एडिट करें। बिल्ट-इन विकल्पों को उनके डिफ़ॉल्ट पर लौटाया जा सकता है। Roleplay का कोई visual style एडिट करने से Game mode के प्लानर नहीं बदलते।
 
 ### Storyboard और Illustrator साथ में
 
@@ -199,17 +199,17 @@ Storyboard, Illustrator से अलग है, और Illustrator के म�
 | **Viewer display** | Floating viewer | Game व्यूअर का डिफ़ॉल्ट। Roleplay में स्टोरीबोर्ड हमेशा इनलाइन दिखते हैं। |
 | **Default Roleplay episode interval** | 1 (1 से 100) | दो ऑटोमैटिक एपिसोड के बीच Roleplay में ज़रूरी नई सामग्री |
 | **कार्ड की दिखावट जोड़ें** | चालू | मेल खाने वाले कैरेक्टर की दिखावट इमेज प्रॉम्प्ट में जोड़ता है। जिन कार्ड या पर्सोना में **इमेज टैग** (इमेज टैग) इस्तेमाल हो रहे हैं, वे **रूप** के गद्य की जगह वही भेजते हैं। |
-| **Send Avatar References** | On | इमेज सेवा रेफ़रेंस लेती हो तो मेल खाते कैरेक्टर और पर्सोना के अवतार भेजता है। |
-| **Use the final image template** | On | प्लान किए हुए फ़्रेम को इमेज सेवा तक जाने से पहले फ़ॉर्मैट करता है। Game चैट में इसका नाम **Use Storyboard Template** है। |
+| **Send avatar references** | On | इमेज सेवा रेफ़रेंस लेती हो तो मेल खाते कैरेक्टर और पर्सोना के अवतार भेजता है। |
+| **Use the final image template** | On | प्लान किए हुए फ़्रेम को इमेज सेवा तक जाने से पहले फ़ॉर्मैट करता है। Game चैट में इसका नाम **Use storyboard template** है। |
 | **Use NovelAI character prompts** | On | हर कैरेक्टर के लिए नेटिव प्रॉम्प्टिंग, सिर्फ़ समर्थित आधिकारिक NovelAI V4, V4.5 और V5 मॉडल पर। दूसरी सेवाएँ साझा प्रॉम्प्ट वाला रास्ता इस्तेमाल करती हैं। |
 
-Game Mode के लिए लाइब्रेरी में प्लानर की दो सेटिंग्स हैं। Marinara इनमें से एक इस आधार पर चुनता है कि गेम स्टिल बनाता है या क्लिप: **Still planner** (डिफ़ॉल्ट Still Keyframes) और **Animation planner** (डिफ़ॉल्ट Comic Page Animation)। प्लानर का टेक्स्ट ग्लोबल एजेंट सेटअप में एडिट किया जा सकता है, और हर Game चैट अपनी सेटिंग्स में इन विकल्पों में से चुनती है।
+Game mode के लिए लाइब्रेरी में प्लानर की दो सेटिंग्स हैं। Marinara इनमें से एक इस आधार पर चुनता है कि गेम स्टिल बनाता है या क्लिप: **Still planner** (डिफ़ॉल्ट Still keyframes) और **Animation planner** (डिफ़ॉल्ट Comic page animation)। प्लानर का टेक्स्ट ग्लोबल एजेंट सेटअप में एडिट किया जा सकता है, और हर Game चैट अपनी सेटिंग्स में इन विकल्पों में से चुनती है।
 
-योजना बनने के बाद साझा फ़ॉर्मैटर अंतिम रिक्वेस्ट बनाते हैं: **Default image prompt** (Game Scene Illustration) और **Default video prompt** (Cinematic Scene Video)। हर नंबर वाले स्टेज की अपनी सिमटी हुई **Prompt library** है: Stage 2 में इमेज फ़ॉर्मैटर, Stage 3 में इमेज देखकर मोशन की योजना बनाने वाले प्लानर और Stage 4 में वीडियो पासथ्रू फ़ॉर्मैटर। इमेज के विकल्पों में **Storyboard Illustration** और **Storyboard First Frame** भी हैं। वीडियो के विकल्पों में **Anime Game Video**, **Comic Page Video** और **Narration Passthrough** शामिल हैं। Game और Roleplay चैट अलग-अलग फ़ॉर्मैटर चुन सकती हैं।
+योजना बनने के बाद साझा फ़ॉर्मैटर अंतिम रिक्वेस्ट बनाते हैं: **Default image prompt** (Game scene illustration) और **Default video prompt** (Cinematic scene video)। हर नंबर वाले स्टेज की अपनी सिमटी हुई **Prompt library** है: Stage 2 में इमेज फ़ॉर्मैटर, Stage 3 में इमेज देखकर मोशन की योजना बनाने वाले प्लानर और Stage 4 में वीडियो पासथ्रू फ़ॉर्मैटर। इमेज के विकल्पों में **Storyboard illustration** और **Storyboard first frame** भी हैं। वीडियो के विकल्पों में **Anime Game video**, **Comic page video** और **Narration passthrough** शामिल हैं। Game और Roleplay चैट अलग-अलग फ़ॉर्मैटर चुन सकती हैं।
 
 Stage 3 की **Image-aware shot planning** (इमेज देखकर शॉट की योजना) वीडियो अकाउंट के **Video prompting instructions** (वीडियो प्रॉम्प्ट के निर्देश) का भी पालन करती है। अकाउंट एडिटर में इस फ़ील्ड से बताएँ कि आपका वीडियो मॉडल क्या चाहता है, जैसे कैमरे के शब्द, प्रॉम्प्ट की लंबाई या साउंड के संकेत।
 
-अकाउंट हर मोड में थोड़े अलग तरीके से चुने जाते हैं। Roleplay में हर चैट के लिए प्रॉम्प्ट, इमेज और वीडियो के सिलेक्टर हैं, और **Use global default** Storyboard का सेटअप अपनाता है। Game Mode सेट होने पर अपने प्लानिंग, इमेज और वीडियो अकाउंट इस्तेमाल करता है, वरना एजेंट के डिफ़ॉल्ट पर लौट जाता है। स्टिल इमेज के लिए इमेज अकाउंट चाहिए। एनिमेशन के लिए सफलतापूर्वक बनी कीफ़्रेम इमेज और वीडियो अकाउंट चाहिए।
+अकाउंट हर मोड में थोड़े अलग तरीके से चुने जाते हैं। Roleplay में हर चैट के लिए प्रॉम्प्ट, इमेज और वीडियो के सिलेक्टर हैं, और **Use global default** Storyboard का सेटअप अपनाता है। Game mode सेट होने पर अपने प्लानिंग, इमेज और वीडियो अकाउंट इस्तेमाल करता है, वरना एजेंट के डिफ़ॉल्ट पर लौट जाता है। स्टिल इमेज के लिए इमेज अकाउंट चाहिए। एनिमेशन के लिए सफलतापूर्वक बनी कीफ़्रेम इमेज और वीडियो अकाउंट चाहिए।
 
 ## इमेज प्रॉम्प्ट और कैरेक्टर की एकरूपता
 
@@ -220,8 +220,8 @@ Stage 3 की **Image-aware shot planning** (इमेज देखकर श�
 कैरेक्टर की शक्ल एक जैसी बनाए रखने के लिए:
 
 - कैरेक्टर कार्ड के Appearance फ़ील्ड ठोस और अपडेट रखें।
-- **Attach Card Appearance** चालू रखें, जब तक प्लानर ज़रूरी ब्योरे पहले से न दोहराता हो।
-- सेवा रेफ़रेंस लेती हो और अवतार आपकी चाही हुई शक्ल से मेल खाते हों, तो **Send Avatar References** चालू रखें।
+- **Attach card appearance** चालू रखें, जब तक प्लानर ज़रूरी ब्योरे पहले से न दोहराता हो।
+- सेवा रेफ़रेंस लेती हो और अवतार आपकी चाही हुई शक्ल से मेल खाते हों, तो **Send avatar references** चालू रखें।
 - हर फ़्रेम में कम और साफ़ दिखने वाले कैरेक्टर रखें। Storyboard चैट के हर किसी को नहीं, सिर्फ़ मेल खाते और दिखने वाले कैरेक्टर और पर्सोना शामिल करता है।
 
 ## खर्च और रफ़्तार
@@ -234,7 +234,7 @@ Stage 3 की **Image-aware shot planning** (इमेज देखकर श�
 
 ### Create storyboard उपलब्ध है, पर जेनरेशन नाकाम हो जाता है
 
-- चैट के लिए **Enable Agents** और **Enable Storyboards** चालू करें।
+- चैट के लिए **Enable agents** और **Enable storyboards** चालू करें।
 - Roleplay के Storyboard कार्ड, Game की सेटिंग्स या ग्लोबल Storyboard सेटअप में कोई सही इमेज जेनरेशन अकाउंट चुनें।
 - असिस्टेंट या GM का जवाब पूरा होने दें, फिर दोबारा कोशिश करें।
 
@@ -247,8 +247,8 @@ Stage 3 की **Image-aware shot planning** (इमेज देखकर श�
 
 ### इमेज बनती हैं, पर वीडियो नहीं
 
-- Roleplay में **Animations** चुनें। Game Mode में **Automatic Storyboard Animations** चालू करें।
-- ऐसा Video Generation अकाउंट चुनें जो इमेज टू वीडियो इनपुट सपोर्ट करता हो।
+- Roleplay में **Animations** चुनें। Game mode में **Automatic storyboard animations** चालू करें।
+- ऐसा Video generation अकाउंट चुनें जो इमेज टू वीडियो इनपुट सपोर्ट करता हो।
 - Gallery का **Videos** टैब देखें। कोई क्लिप अपनी कीफ़्रेम इमेज के बाद पूरी हो सकती है।
 - मॉडल के फ़ेल होने पर योजना फ़ॉलबैक पर चली गई हो, तो Marinara उस रन के लिए फ़ॉलबैक इमेज रख सकता है और वीडियो छोड़ सकता है।
 
@@ -262,14 +262,14 @@ Stage 3 की **Image-aware shot planning** (इमेज देखकर श�
 
 ### पुराना गेम एजेंट के डिफ़ॉल्ट नहीं मानता
 
-पहले से मौजूद Game चैट में पुराने, बिल्ट-इन Storyboard UI की सेटिंग्स हो सकती हैं। पैकेज इंस्टॉल होने पर Marinara उन्हें उसी चैट के ओवरराइड के तौर पर रखता है, इसलिए कोई पुराना गेम एजेंट के मौजूदा डिफ़ॉल्ट से अलग व्यवहार कर सकता है। **Chat Settings → Agents → Storyboards** खोलें और किसी फ़ील्ड को फिर से एजेंट के डिफ़ॉल्ट पर लाने के लिए उसका रीसेट कंट्रोल इस्तेमाल करें। ये सेटिंग्स सिर्फ़ आपके पुराने चुनाव बनाए रखती हैं। जेनरेशन के लिए अब भी पैकेज का इंस्टॉल होना और उस गेम के लिए चालू होना ज़रूरी है।
+पहले से मौजूद Game चैट में पुराने, बिल्ट-इन Storyboard UI की सेटिंग्स हो सकती हैं। पैकेज इंस्टॉल होने पर Marinara उन्हें उसी चैट के ओवरराइड के तौर पर रखता है, इसलिए कोई पुराना गेम एजेंट के मौजूदा डिफ़ॉल्ट से अलग व्यवहार कर सकता है। **Chat settings → Agents → Storyboards** खोलें और किसी फ़ील्ड को फिर से एजेंट के डिफ़ॉल्ट पर लाने के लिए उसका रीसेट कंट्रोल इस्तेमाल करें। ये सेटिंग्स सिर्फ़ आपके पुराने चुनाव बनाए रखती हैं। जेनरेशन के लिए अब भी पैकेज का इंस्टॉल होना और उस गेम के लिए चालू होना ज़रूरी है।
 
 ## मिलती-जुलती गाइड
 
 - [एजेंट: आपकी चैट में मदद करने वाले AI](../agents/agents-overview.md)
 - [डाउनलोड किए जाने वाले एजेंट का रेफ़रेंस](../agents/built-in-agents.md)
-- [Game Mode: शुरुआत](getting-started.md)
+- [Game mode: शुरुआत](getting-started.md)
 - [Roleplay मोड: शुरुआत](../roleplay/getting-started.md)
 - [इमेज जेनरेशन प्रोवाइडर और सेटअप](../media/image-providers.md)
 - [सीन वीडियो जेनरेशन](../media/scene-video.md)
-- [Game Mode में LTX 2.3 स्टोरीबोर्ड](../media/ltx-2-3-storyboards.md)
+- [Game mode में LTX 2.3 स्टोरीबोर्ड](../media/ltx-2-3-storyboards.md)

@@ -81,7 +81,7 @@ Nutze **Diagnose model routing**, wenn du ein großes Modell wie Opus angefragt 
 
 Dieser Dienst nutzt dein ChatGPT-Konto über die Codex CLI. Marinara liest die lokale Codex-Anmeldedatei und erneuert die Sitzung, wenn möglich. Jede Anfrage in einem Chat trägt denselben Cache-Schlüssel, damit der Dienst den unveränderten Anfang deines Prompts wiederverwenden kann. So verbrauchst du weniger von deinem Abo-Kontingent.
 
-Wie lange Codex vor der Antwort nachdenkt, stellst du so ein: Öffne **Edit model**, schalte **Use custom defaults for this model** (eigene Standardwerte für dieses Modell verwenden) ein und wähl bei **Reasoning Effort** (Denkaufwand) eine Stufe. Anfangs steht dort **Default**; damit bleibt die Stufe, die Codex selbst für das Modell nutzt. Ein Chat kann unter **Advanced Parameters** (Erweiterte Parameter) eine eigene Stufe wählen. Die Stufe in einem Preset ändert daran nichts. Ein als Fallback genutztes Codex-Modell richtet sich nur nach seiner eigenen Stufe, und Agenten auf dem Modell verwenden die Stufe des Modells. Die angezeigten Stufen entsprechen denen, die für das gewählte Modell verfügbar sind.
+Wie lange Codex vor der Antwort nachdenkt, stellst du so ein: Öffne **Edit model**, schalte **Use custom defaults for this model** (eigene Standardwerte für dieses Modell verwenden) ein und wähl bei **Reasoning effort** (Denkaufwand) eine Stufe. Anfangs steht dort **Default**; damit bleibt die Stufe, die Codex selbst für das Modell nutzt. Ein Chat kann unter **Advanced parameters** (Erweiterte Parameter) eine eigene Stufe wählen. Die Stufe in einem Preset ändert daran nichts. Ein als Fallback genutztes Codex-Modell richtet sich nur nach seiner eigenen Stufe, und Agenten auf dem Modell verwenden die Stufe des Modells. Die angezeigten Stufen entsprechen denen, die für das gewählte Modell verfügbar sind.
 
 ## Grok CLI (Subscription)
 
@@ -113,7 +113,7 @@ Jedes Limit-Zeitfenster bekommt einen Balken mit dem verbrauchten Prozentsatz un
 ## Grenzen dieser Dienste
 
 - Diese Dienste brauchen einen kostenpflichtigen Tarif (oder einen berechtigten ChatGPT-Tarif) und die angemeldete CLI auf dem Marinara-Rechner.
-- Keiner von ihnen bietet Embeddings. Die semantische Lorebook-Suche und Memory Recall brauchen dafür ein eigenes Konto.
+- Keiner von ihnen bietet Embeddings. Die semantische Lorebook-Suche und Memory recall brauchen dafür ein eigenes Konto.
 - **Send test message** (Testnachricht senden) braucht ein zuvor gewähltes Modell, außer bei der Grok CLI.
 
 ## Verwandte Anleitungen

@@ -1,6 +1,6 @@
 # 캐릭터 스케줄과 자율 메시지
 
-이 가이드에서는 캐릭터가 먼저 보내는 자율 메시지와 캐릭터 스케줄을 설명합니다. 자율 메시지는 한동안 말이 없을 때 캐릭터가 먼저 보내는 메시지입니다. 스케줄은 캐릭터의 주간 계획으로, 시간대에 따라 깨어 있거나, 바쁘거나, 자고 있는 것처럼 보이게 합니다. 둘 다 Conversation Mode에서만 작동합니다.
+이 가이드에서는 캐릭터가 먼저 보내는 자율 메시지와 캐릭터 스케줄을 설명합니다. 자율 메시지는 한동안 말이 없을 때 캐릭터가 먼저 보내는 메시지입니다. 스케줄은 캐릭터의 주간 계획으로, 시간대에 따라 깨어 있거나, 바쁘거나, 자고 있는 것처럼 보이게 합니다. 둘 다 Conversation mode에서만 작동합니다.
 
 스케줄은 선택 사항입니다. 스케줄을 꺼 두어도 캐릭터는 수다스러움(캐릭터가 얼마나 자주 대화를 시작하는지)과 내 상태에 따라 먼저 연락합니다.
 
@@ -8,17 +8,17 @@
 
 ## 자율 메시지 켜기
 
-**시작하기 전에:** Conversation 채팅을 여세요. 새 채팅은 이 기능이 켜진 채로 시작합니다([Conversation Mode: 시작하기](getting-started.md) 참고).
+**시작하기 전에:** Conversation 채팅을 여세요. 새 채팅은 이 기능이 켜진 채로 시작합니다([Conversation mode: 시작하기](getting-started.md) 참고).
 
-1. 채팅에서 **Chat Settings**(채팅 설정)를 여세요.
-2. **Autonomous Messaging**(자율 메시지) 섹션을 찾으세요.
-3. **Autonomous Messages**를 켜세요.
+1. 채팅에서 **Chat settings**(채팅 설정)를 여세요.
+2. **Autonomous messaging**(자율 메시지) 섹션을 찾으세요.
+3. **Autonomous messages**를 켜세요.
 
-작동하지 않는 경우: 내 상태가 **Do Not Disturb**일 때는 캐릭터가 조용히 있습니다([내 상태 표시](getting-started.md#your-presence-status) 참고).
+작동하지 않는 경우: 내 상태가 **Do not disturb**일 때는 캐릭터가 조용히 있습니다([내 상태 표시](getting-started.md#your-presence-status) 참고).
 
 ### 체크인 한도 정하기
 
-**Chat Settings** → **Autonomous Messaging**에서 **Chat Check-In Cap**(채팅 체크인 제한)은 이 채팅에서 캐릭터가 하루에 보낼 수 있는 체크인 횟수를 제한합니다.
+**Chat settings** → **Autonomous messaging**에서 **Chat check-in cap**(채팅 체크인 제한)은 이 채팅에서 캐릭터가 하루에 보낼 수 있는 체크인 횟수를 제한합니다.
 
 - **Default chat ceiling (talkativeness-based)**(기본 채팅 상한(수다스러움 기준))는 캐릭터별 수다스러움에 따라 한도를 정합니다(아래 표 참고).
 - **Numeric value**(숫자 값)를 고르면 숫자 입력란이 나타납니다. 1 이상의 정수를 입력하세요. 숫자가 높으면 모델 요청과 알림이 많아질 수 있습니다.
@@ -41,7 +41,7 @@
 
 ## 스케줄 켜기
 
-1. **Chat Settings** → **Autonomous Messaging**에서 **Schedules**(스케줄)를 켜세요. (새 채팅 마법사에서는 같은 옵션 이름이 **Generate Schedules**(스케줄 생성)입니다.) 이미 있는 스케줄은 바로 나타납니다.
+1. **Chat settings** → **Autonomous messaging**에서 **Schedules**(스케줄)를 켜세요. (새 채팅 마법사에서는 같은 옵션 이름이 **Generate schedules**(스케줄 생성)입니다.) 이미 있는 스케줄은 바로 나타납니다.
 2. 그 아래 입력란에서 시간대를 고르세요.
 3. **Generate**를 클릭해 스케줄이 없는 캐릭터의 스케줄을 만드세요. 스케줄이 생기면 버튼 이름이 **Regenerate**로 바뀝니다.
 4. 끝날 때까지 기다리세요. 그러면 캐릭터당 한 줄씩 있는 **Edit schedules**(스케줄 편집) 목록이 나타납니다. 줄에는 며칠 치가 채워졌는지(예: **3 days scheduled**) 또는 **Create schedule**(스케줄 만들기)이 표시됩니다. 이 목록은 스케줄이 생긴 뒤에만 나타납니다.
@@ -49,13 +49,13 @@
 
 스케줄은 캐릭터에 속하며 모든 Conversation 채팅에서 재사용됩니다. 채팅 하나에서 **Schedules**를 끄면 그 채팅에서만 꺼지고, 스케줄은 그대로 남습니다.
 
-스케줄 요청은 모두 **Connections → Jobs**(연결 → 작업)에 있는 **Schedules** 작업의 모델을 씁니다. 그 작업에 모델이 없으면 채팅의 모델을 쓰고, 열린 채팅이 없으면 Main을 씁니다. 작업의 **If it fails**(실패하면) 모델은 첫 모델이 오류를 돌려줄 때 한 번 대신 답합니다. **Character Schedule Manager**(캐릭터 일정 관리자)와 스케줄 편집기에는 각각 **Generation model**(생성 연결) 목록이 있어 그 창에서만 작업을 덮어씁니다. 이 선택은 저장되지 않습니다. 갱신과 스케줄을 생성하는 그 밖의 곳은 작업을 씁니다.
+스케줄 요청은 모두 **Connections → Jobs**(연결 → 작업)에 있는 **Schedules** 작업의 모델을 씁니다. 그 작업에 모델이 없으면 채팅의 모델을 쓰고, 열린 채팅이 없으면 Main을 씁니다. 작업의 **If it fails**(실패하면) 모델은 첫 모델이 오류를 돌려줄 때 한 번 대신 답합니다. **Character schedule manager**(캐릭터 일정 관리자)와 스케줄 편집기에는 각각 **Generation model**(생성 연결) 목록이 있어 그 창에서만 작업을 덮어씁니다. 이 선택은 저장되지 않습니다. 갱신과 스케줄을 생성하는 그 밖의 곳은 작업을 씁니다.
 
-주간 자동 갱신은 **Character Schedule Manager**에서 그 캐릭터의 **Renew weekly**(매주 갱신)를 켜기 전까지 꺼져 있습니다. **CONVO** 탭의 **Chats**(채팅) 아래쪽 상태 입력란 옆의 달력 버튼으로 엽니다.
+주간 자동 갱신은 **Character schedule manager**에서 그 캐릭터의 **Renew weekly**(매주 갱신)를 켜기 전까지 꺼져 있습니다. **CONVO** 탭의 **Chats**(채팅) 아래쪽 상태 입력란 옆의 달력 버튼으로 엽니다.
 
 Marinara는 앱 페이지를 불러올 때마다 채팅마다 한 번씩 갱신을 시도합니다. 실패하면 페이지를 새로 고칠 때까지 다시 시도하지 않습니다. **Generate**를 클릭하면 다시 시도합니다.
 
-**Schedule generation preferences**(스케줄 생성 설정)는 **Chat Settings → Autonomous Messaging**의 시간대 아래에 있습니다. 스케줄을 쓰는 방식에 대한 자유 형식 지침을 적을 수 있습니다. 다음에 스케줄을 생성할 때 모든 Conversation 채팅에 적용됩니다. 예시는 다음과 같습니다.
+**Schedule generation preferences**(스케줄 생성 설정)는 **Chat settings → Autonomous messaging**의 시간대 아래에 있습니다. 스케줄을 쓰는 방식에 대한 자유 형식 지침을 적을 수 있습니다. 다음에 스케줄을 생성할 때 모든 Conversation 채팅에 적용됩니다. 예시는 다음과 같습니다.
 
 ```text
 Make everyone go to sleep before midnight. I work 9-5 on weekdays.
@@ -101,22 +101,22 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 
 캐릭터 두 명 사이에는 연결이 하나만 있습니다. 두 캐릭터의 편집기에 각각 자기 관점의 연결이 표시됩니다. 한쪽의 **Follows**는 반대쪽의 **Leads**입니다. 어느 쪽에서든 연결을 바꾸거나 지울 수 있습니다. 캐릭터 셋 이상이 **Follows**로 원을 이루면(A가 B, B가 C, C가 A를 따르는 경우), 직접 연결된 두 캐릭터씩 **Together**처럼 서로의 일정에 맞춰 계획합니다.
 
-**Chat Settings** 또는 **Character Schedule Manager**에서 **Generate**로 여러 캐릭터의 스케줄을 한꺼번에 생성하면, 연결된 캐릭터들은 그룹 단위로 계획을 세웁니다.
+**Chat settings** 또는 **Character schedule manager**에서 **Generate**로 여러 캐릭터의 스케줄을 한꺼번에 생성하면, 연결된 캐릭터들은 그룹 단위로 계획을 세웁니다.
 
-1. **Schedule AI**가 먼저 팀 훈련이나 저녁 식사처럼 각 그룹이 함께 할 일을 정합니다. 그룹 내 모든 캐릭터에 같은 시간을 정하며, 그동안 **Character Schedule Manager**의 해당 행에는 **Planning shared time**이 표시됩니다.
+1. **Schedule AI**가 먼저 팀 훈련이나 저녁 식사처럼 각 그룹이 함께 할 일을 정합니다. 그룹 내 모든 캐릭터에 같은 시간을 정하며, 그동안 **Character schedule manager**의 해당 행에는 **Planning shared time**이 표시됩니다.
 2. 그 계획에 맞춰 캐릭터마다 한 주의 초안을 작성합니다. 다른 캐릭터들이 따르는 캐릭터의 스케줄을 먼저 쓰고, 그 뒤에 따르는 캐릭터의 스케줄을 새 스케줄에 맞춰 계획합니다.
 
 스케줄에 포함된 공동 계획은 편집기의 **Shared time** 아래 **Planned with the group** 뒤에 나옵니다. 읽기 전용입니다. 바꾸려면 그룹 스케줄을 다시 생성하세요.
 
-**Character Editor**의 **Conversation** 섹션에 있는 **Weekly schedule** 카드는 요약 아래의 **Shared time with** 뒤에 연결된 캐릭터의 이름을 표시합니다. **Chat Settings**와 **Character Schedule Manager**의 **Edit schedules** 아래 행에도 이름이 표시됩니다.
+**Character editor**의 **Conversation** 섹션에 있는 **Weekly schedule** 카드는 요약 아래의 **Shared time with** 뒤에 연결된 캐릭터의 이름을 표시합니다. **Chat settings**와 **Character schedule manager**의 **Edit schedules** 아래 행에도 이름이 표시됩니다.
 
 #### 갱신이 필요한 스케줄
 
 스케줄은 계획할 때 기준으로 삼은 연결 스케줄을 기억합니다. 나중에 그중 하나가 바뀌면 스케줄에 **Out of date** 표시와 스케줄이 바뀐 캐릭터의 이름이 아래 위치에 나타납니다.
 
-- **Character Schedule Manager**의 해당 행 배지. **Select out of date**로 한꺼번에 선택해 함께 다시 생성할 수 있습니다.
+- **Character schedule manager**의 해당 행 배지. **Select out of date**로 한꺼번에 선택해 함께 다시 생성할 수 있습니다.
 - 편집기의 **Shared time** 아래 해당 캐릭터의 행.
-- **Character Editor**의 **Weekly schedule** 카드.
+- **Character editor**의 **Weekly schedule** 카드.
 
 스케줄의 초안을 만든 뒤에 추가된 연결이나, 아직 스케줄이 없는 캐릭터와의 연결은 다른 스케줄을 오래된 것으로 표시하지 않습니다.
 
@@ -170,13 +170,13 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 
 자율 메시지가 켜져 있으면 이 카드에 "they'll reply when they're back"이 덧붙습니다. 이 경우 캐릭터는 스케줄상 돌아온 뒤 스스로 답변합니다. 자율 메시지가 꺼져 있으면 **Get reply now**를 클릭하거나 캐릭터가 돌아온 뒤 다른 메시지를 보낼 때까지 아무도 답변하지 않습니다.
 
-캐릭터가 **Busy**나 **Away**일 때는 같은 카드에 돌아오면 응답한다는 내용이 나오며, **Get reply now**가 그 기다림을 끝냅니다. **Trigger Response** 선택기에서 캐릭터를 고르는 것도 같은 방식으로 동작합니다. **Offline**이어도 곧바로 답변합니다.
+캐릭터가 **Busy**나 **Away**일 때는 같은 카드에 돌아오면 응답한다는 내용이 나오며, **Get reply now**가 그 기다림을 끝냅니다. **Trigger response** 선택기에서 캐릭터를 고르는 것도 같은 방식으로 동작합니다. **Offline**이어도 곧바로 답변합니다.
 
 진행 중인 장면 안에 있는 캐릭터는 **Get reply now**로도 답변할 수 없습니다.
 
 ## /status로 상태 정하기
 
-`/status`는 저장된 스케줄을 바꾸지 않고 캐릭터의 임시 상태를 정하거나 해제합니다. Conversation Mode에서만 작동합니다. 이 상태는 캐릭터에 속하므로 그 캐릭터가 있는 모든 채팅에 적용됩니다.
+`/status`는 저장된 스케줄을 바꾸지 않고 캐릭터의 임시 상태를 정하거나 해제합니다. Conversation mode에서만 작동합니다. 이 상태는 캐릭터에 속하므로 그 캐릭터가 있는 모든 채팅에 적용됩니다.
 
 메시지 입력창에 다음 중 하나를 입력하세요.
 
@@ -197,7 +197,7 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 
 ## 캐릭터가 스스로 상태 바꾸게 하기
 
-**Chat Settings** → **Agents**(에이전트) → **Commands**(명령어)에서 **Schedule Updates**를 켜 두면 캐릭터가 스스로 임시 상태와 활동을 정할 수 있습니다. 예를 들어 한 시간 동안 집중하라고 부탁하면 활동을 "Studying"으로 하고 **Busy**로 바꿀 수 있습니다.
+**Chat settings** → **Agents**(에이전트) → **Commands**(명령어)에서 **Schedule updates**를 켜 두면 캐릭터가 스스로 임시 상태와 활동을 정할 수 있습니다. 예를 들어 한 시간 동안 집중하라고 부탁하면 활동을 "Studying"으로 하고 **Busy**로 바꿀 수 있습니다.
 
 - 변경은 캐릭터가 말한 시간만큼, 말하지 않으면 한 시간 동안 유지됩니다. 가장 길게는 7일입니다.
 - 시간이 끝나면 캐릭터는 스케줄로 돌아가고, 스케줄이 없으면 **Online**으로 돌아갑니다.
@@ -221,10 +221,10 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 
 ## 그룹 캐릭터끼리 대화하게 하기
 
-**Chat Settings → Autonomous Messaging**(채팅 설정 → 자율 메시지)에서 **Character Exchanges**(캐릭터 간 대화)를 켜면 캐릭터가 사용자뿐 아니라 서로에게도 말을 합니다. 기본값은 꺼짐이며 그룹 채팅에서만 표시됩니다. 캐릭터 스케줄 사용 여부와 관계없이 작동합니다.
+**Chat settings → Autonomous messaging**(채팅 설정 → 자율 메시지)에서 **Character exchanges**(캐릭터 간 대화)를 켜면 캐릭터가 사용자뿐 아니라 서로에게도 말을 합니다. 기본값은 꺼짐이며 그룹 채팅에서만 표시됩니다. 캐릭터 스케줄 사용 여부와 관계없이 작동합니다.
 
-- **내 메시지 뒤에.** **Individual**(개별) 채팅에서는 캐릭터들이 내게 답한 뒤 잠시 쉬었다가 다른 캐릭터가 마지막으로 말한 캐릭터에게 답합니다. 수다스러운 캐릭터일수록 답할 가능성이 높습니다. 답하는 캐릭터의 수다스러움에 따라 답변이 최대 두 번 더 이어질 수 있습니다. 새 메시지를 보내거나 **Stop**(중지)을 누르면 끝납니다. **Autonomous Messages**가 켜져 있든 꺼져 있든 작동하고, 현재 열어 둔 채팅에서만 실행되며, 일일 메시지 한도에 포함되지 않습니다. **Grouped**(그룹) 채팅에서는 이미 하나의 답변 안에서 캐릭터끼리 대화합니다.
-- **스스로 시작하기.** **Autonomous Messages**도 켜져 있을 때만 작동합니다. 캐릭터의 안부 메시지 대기 시간만큼 채팅이 조용하면 해당 캐릭터가 다른 캐릭터들과 대화를 시작할 수 있습니다. 수다스러운 캐릭터일수록 더 자주 시작합니다. 오프라인이거나, 바쁘거나, 그룹에서 일시 중지되었거나, 장면에 참여 중인 캐릭터는 참여하지 않습니다. 사용자가 채팅에 한 번이라도 글을 쓴 뒤에만 캐릭터들이 대화를 시작합니다.
+- **내 메시지 뒤에.** **Individual**(개별) 채팅에서는 캐릭터들이 내게 답한 뒤 잠시 쉬었다가 다른 캐릭터가 마지막으로 말한 캐릭터에게 답합니다. 수다스러운 캐릭터일수록 답할 가능성이 높습니다. 답하는 캐릭터의 수다스러움에 따라 답변이 최대 두 번 더 이어질 수 있습니다. 새 메시지를 보내거나 **Stop**(중지)을 누르면 끝납니다. **Autonomous messages**가 켜져 있든 꺼져 있든 작동하고, 현재 열어 둔 채팅에서만 실행되며, 일일 메시지 한도에 포함되지 않습니다. **Grouped**(그룹) 채팅에서는 이미 하나의 답변 안에서 캐릭터끼리 대화합니다.
+- **스스로 시작하기.** **Autonomous messages**도 켜져 있을 때만 작동합니다. 캐릭터의 안부 메시지 대기 시간만큼 채팅이 조용하면 해당 캐릭터가 다른 캐릭터들과 대화를 시작할 수 있습니다. 수다스러운 캐릭터일수록 더 자주 시작합니다. 오프라인이거나, 바쁘거나, 그룹에서 일시 중지되었거나, 장면에 참여 중인 캐릭터는 참여하지 않습니다. 사용자가 채팅에 한 번이라도 글을 쓴 뒤에만 캐릭터들이 대화를 시작합니다.
 - **답변 작성 방식.** **Grouped** 채팅에서는 대화를 시작한 캐릭터와 다른 캐릭터들이 하나의 답변 안에서 이야기합니다. **Individual** 채팅에서는 다른 캐릭터들이 한 번에 하나씩 답하며, 한 차례 대화에 최대 3개의 답변이 이어집니다. 안부 메시지 뒤에도 다른 캐릭터들이 같은 방식으로 답할 수 있습니다.
 - **잠시 멈추는 시점.** 읽지 않은 대화가 두 차례 쌓이면 캐릭터들은 사용자가 채팅을 열 때까지 기다립니다. 마지막으로 보낸 메시지 이후 대화가 여섯 차례 쌓이면 읽었는지와 관계없이 사용자가 글을 쓸 때까지 기다립니다. 사용자의 답변 없이 대화가 이어질 때마다 다음 대화까지의 대기 시간도 조금씩 길어집니다.
 - **한도.** 스스로 시작한 대화와 안부 메시지에 대한 답변은 자율 메시지의 일일 메시지 한도를 함께 씁니다. **Individual** 그룹에서는 캐릭터 간 대화와 `@mention` 답변이 그날 그룹의 마지막 안부 메시지 몫을 쓰지 않습니다.
@@ -233,7 +233,7 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 
 ## 관련 가이드
 
-- [Conversation Mode: 시작하기](getting-started.md)
-- [Conversation Mode 프로필](profiles.md)
+- [Conversation mode: 시작하기](getting-started.md)
+- [Conversation mode 프로필](profiles.md)
 - [채팅 설정 개요](../chats/chat-settings.md)
 - [그룹 채팅과 그룹 대화](../chats/group-chats.md)

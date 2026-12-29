@@ -2,7 +2,7 @@
 
 通话是一个实时画面，类似语音聊天应用。你可以通过麦克风或打字与一个或多个角色交谈。通话进行时，它会覆盖在普通的 Conversation(对话模式) 聊天之上。通话只存在于 Conversation 模式中。
 
-通话是一个可选包。从 **Agents → Agent Organizer**(智能体管理器) 安装 **Calls**(通话)。如果目录提示你重启，请停止 Marinara，然后按你平常的方式再次启动（参见[安装指南](../INSTALLATION.md)）。
+通话是一个可选包。从 **Agents → Agent organizer**(智能体管理器) 安装 **Calls**(通话)。如果目录提示你重启，请停止 Marinara，然后按你平常的方式再次启动（参见[安装指南](../INSTALLATION.md)）。
 
 通话中，已配置可用的语音合成（TTS，即把文字转换为语音）声音的角色会开口说话。没有声音的角色会在通话聊天中以文字消息回复。你也可以用循环播放的 AI 生成视频片段代替静态头像来展示角色。
 
@@ -15,19 +15,19 @@ Marinara 在你的浏览器中录制麦克风或摄像头。根据下文的输�
 开始之前：安装 **Calls**，打开一个至少有一个角色的 Conversation 聊天，并准备一个用于撰写回复的模型账号（参见[连接 AI 服务商](../connections/connecting-to-a-provider.md)）。语音合成是可选的；没有它，角色会以文字回复。默认麦克风模式需要一次性下载 Local Whisper（见[下载 Local Whisper](#download-local-whisper)），也可以在通话聊天里打字。
 
 1. 可选：设置语音合成（参见[设置语音合成](#set-up-text-to-speech)）。
-2. 打开聊天，然后打开 **Chat Settings → Agents → Calls**。
-3. 开启 **Audio/Video Calls**。聊天名称旁边会出现一个通话按钮。
-4. 开启 **Call Audio Pipeline**。没有它，任何通话都无法开始，即使你只打字或只听也一样。它还会启用麦克风。
+2. 打开聊天，然后打开 **Chat settings → Agents → Calls**。
+3. 开启 **Audio/video calls**。聊天名称旁边会出现一个通话按钮。
+4. 开启 **Call audio pipeline**。没有它，任何通话都无法开始，即使你只打字或只听也一样。它还会启用麦克风。
 5. 选择一个 **Audio input mode**(音频输入模式)（见下文）。
 6. 点击 **Start call**(开始通话)。
 
-如果没有成功：如果看到 “Conversation call audio is not enabled in Chat Settings”，说明 **Call Audio Pipeline** 已关闭。它是全局设置，因此在一个聊天中开启它，就会对所有 Conversation 通话生效。
+如果没有成功：如果看到 “Conversation call audio is not enabled in Chat settings”，说明 **Call audio pipeline** 已关闭。它是全局设置，因此在一个聊天中开启它，就会对所有 Conversation 通话生效。
 
-对于新聊天，请先完成设置向导，然后打开该聊天的 **Chat Settings**。只有安装了 Calls，通话设置才会显示。
+对于新聊天，请先完成设置向导，然后打开该聊天的 **Chat settings**。只有安装了 Calls，通话设置才会显示。
 
 有两个开关看起来相似，但作用不同：
 
-- **Audio/Video Calls** 会显示通话按钮，让你可以给角色打电话。
+- **Audio/video calls** 会显示通话按钮，让你可以给角色打电话。
 - **Calls** 命令让角色可以先给你打电话。关闭它后，你仍可以自己发起通话。
 
 同一区域中的总开关 **Commands** 必须开启，通话中的命令才能使用。通话本身即使在它关闭时也能开始。
@@ -35,7 +35,7 @@ Marinara 在你的浏览器中录制麦克风或摄像头。根据下文的输�
 <a id="set-up-text-to-speech"></a>
 ### 设置语音合成
 
-语音合成决定哪些角色能开口说话，以及使用哪种声音。完整步骤请阅读 [Text to Speech (TTS) 设置](../media/tts-setup.md)。简要步骤如下：
+语音合成决定哪些角色能开口说话，以及使用哪种声音。完整步骤请阅读 [Text to speech (TTS) 设置](../media/tts-setup.md)。简要步骤如下：
 
 1. 打开 **Connections**，在 **Jobs**(分工) 选项卡上点击 **Voice**。
 2. 选择语音模型或语音服务。选中后即开启语音合成。密钥和地址由模型所属账号提供。
@@ -47,7 +47,7 @@ Marinara 在你的浏览器中录制麦克风或摄像头。根据下文的输�
 
 ### 选择音频输入模式
 
-开启 **Call Audio Pipeline** 后，会显示 **Audio input mode** 列表。如果你不确定，请保持默认值。
+开启 **Call audio pipeline** 后，会显示 **Audio input mode** 列表。如果你不确定，请保持默认值。
 
 | 模式 | 作用 |
 | --- | --- |
@@ -103,13 +103,13 @@ Marinara 在你的浏览器中录制麦克风或摄像头。根据下文的输�
 
 ## Character Video Presence
 
-这一部分是可选的高级功能。**Character video presence** 会用角色的循环 AI 生成片段，替换静态头像方块。它默认关闭。开关位于 **Chat Settings → Agents → Calls** 中。
+这一部分是可选的高级功能。**Character video presence** 会用角色的循环 AI 生成片段，替换静态头像方块。它默认关闭。开关位于 **Chat settings → Agents → Calls** 中。
 
 开始之前：在 **Connections** 中添加一个视频生成账号，并在 **Jobs** 选项卡中将其用于 **Video** 工作，或每次手动选择。
 
 1. 打开角色编辑器或用户角色编辑器。
 2. 打开 **Images**(图像) 分区，进入 **Sprites**(立绘)，再打开 **Clips**(片段)。只有安装了 Calls 才会显示 **Clips**。
-3. 点击 **Generate Clips**(生成片段)，或点击 **Upload extra**(额外上传) 添加你自己的片段。
+3. 点击 **Generate clips**(生成片段)，或点击 **Upload extra**(额外上传) 添加你自己的片段。
 4. 在 **Generate call clips**(生成通话片段) 窗口中，选择一个 **Video generation model**(视频生成模型)，并选择 **Use avatar as reference**(使用头像作为参考)。
 5. 选择要制作的标准片段：**Idle**（待机）、**Talking**（说话）、**Laughing**（大笑）、**Angry**（生气）、**Crying**（哭泣）和 **Sighing**（叹气）。你也可以用 **Clip name**(片段名称) 和一段动作描述，定义一个自定义片段。
 
@@ -161,7 +161,7 @@ Local Whisper 会在运行 Marinara 的电脑上把你的语音转换为文字�
 
 同一台电脑上的服务器可以直接使用。网络中另一台电脑上的服务器会被拒绝，除非你在 `.env` 中设置 `STT_LOCAL_URLS_ENABLED=true`（参见[服务器配置参考](../CONFIGURATION.md)）。
 
-如果没有成功：请阅读 **Test** 下方的消息。“Could not reach the speech-to-text server” 表示地址错误或服务器已关闭。提到 `STT_LOCAL_URLS_ENABLED` 的消息表示服务器位于另一台电脑上。数字来自你的服务器：401 通常表示 API 密钥错误，404 表示地址或模型名称错误。如果 **Server URL** 下方显示“Calls use Local Whisper, not this server.”，请点击 **Use this server**：旧版本保存的地址可能仍处于关闭状态。如果通话仍在使用 Local Whisper，请从 **Agents → Agent Organizer** 更新 Calls。
+如果没有成功：请阅读 **Test** 下方的消息。“Could not reach the speech-to-text server” 表示地址错误或服务器已关闭。提到 `STT_LOCAL_URLS_ENABLED` 的消息表示服务器位于另一台电脑上。数字来自你的服务器：401 通常表示 API 密钥错误，404 表示地址或模型名称错误。如果 **Server URL** 下方显示“Calls use Local Whisper, not this server.”，请点击 **Use this server**：旧版本保存的地址可能仍处于关闭状态。如果通话仍在使用 Local Whisper，请从 **Agents → Agent organizer** 更新 Calls。
 
 ## 设置与默认值
 
@@ -169,10 +169,10 @@ Local Whisper 会在运行 Marinara 的电脑上把你的语音转换为文字�
 
 | 设置 | 范围 | 默认值 |
 | --- | --- | --- |
-| **Audio/Video Calls** | 按聊天 | 关闭 |
+| **Audio/video calls** | 按聊天 | 关闭 |
 | **Calls**(命令) | 按聊天 | 开启 |
 | **Generate voice cues in [tags]** | 按聊天 | 开启 |
-| **Call Audio Pipeline** | 全局 | 关闭 |
+| **Call audio pipeline** | 全局 | 关闭 |
 | **Audio input mode** | 全局 | Mic recording + Local Whisper |
 | **Camera and screen input** | 全局 | 关闭 |
 | **Character video presence** | 全局 | 关闭 |
@@ -183,21 +183,21 @@ Local Whisper 会在运行 Marinara 的电脑上把你的语音转换为文字�
 
 ## 通话中的命令
 
-角色在通话中使用的隐藏命令，与普通消息中的相同。每个命令都需要在 **Chat Settings → Agents → Commands** 中开启其开关，并且总开关 **Commands** 也要开启。参见[选择角色可以使用的命令](getting-started.md#choose-which-commands-a-character-can-use)。这些命令会静默运行，绝不会被说出来。
+角色在通话中使用的隐藏命令，与普通消息中的相同。每个命令都需要在 **Chat settings → Agents → Commands** 中开启其开关，并且总开关 **Commands** 也要开启。参见[选择角色可以使用的命令](getting-started.md#choose-which-commands-a-character-can-use)。这些命令会静默运行，绝不会被说出来。
 
 通话中还有两个额外功能：**Soundboard**（音效板，角色播放一段音效），以及离开或结束（角色离开通话，或为所有人结束通话）。**Notes** 和 **Influence** 只有在聊天中有连接的聊天时才会出现（参见[把 Conversation 聊天连接到 Roleplay 或 Game](../chats/connected-chats.md)）。自拍需要 **Selfie model**（参见[自拍](selfies.md)）。有些命令会在通话聊天中添加一条小记录，例如附带图片的 “sent a selfie”。
 
 ## 通话结束摘要
 
-通话结束时，Conversation 中会出现一张卡片。卡片标题为 **Call Started**（通话开始）、**Incoming Call**（来电）、**Call Ended**（通话结束，并附带时长）、**Call Declined**（已拒接）或 **Missed Call**（未接来电）。在 **Call Ended** 之后，如果发生了任何有意义的事情，Marinara 会在后台写一段简短摘要，并将其作为隐藏上下文添加，供模型读取。这样模型能了解通话情况，而不会把它复制到可见的聊天中。
+通话结束时，Conversation 中会出现一张卡片。卡片标题为 **Call started**（通话开始）、**Incoming call**（来电）、**Call ended**（通话结束，并附带时长）、**Call declined**（已拒接）或 **Missed call**（未接来电）。在 **Call ended** 之后，如果发生了任何有意义的事情，Marinara 会在后台写一段简短摘要，并将其作为隐藏上下文添加，供模型读取。这样模型能了解通话情况，而不会把它复制到可见的聊天中。
 
 ## 故障排查
 
 | 症状 | 解决方法 |
 | --- | --- |
-| 角色听不到我说话 | 确认 **Call Audio Pipeline** 已开启，并且浏览器允许 Marinara 页面使用麦克风。在 Firefox 上，或浏览器语音不工作时，请下载 Local Whisper，并使用 **Mic recording + Local Whisper**。 |
+| 角色听不到我说话 | 确认 **Call audio pipeline** 已开启，并且浏览器允许 Marinara 页面使用麦克风。在 Firefox 上，或浏览器语音不工作时，请下载 Local Whisper，并使用 **Mic recording + Local Whisper**。 |
 | 浏览器语音选项没有任何反应 | Firefox 不具备 Chromium 和 Safari 等浏览器所有的 Web Speech 语音识别功能。请使用 **Mic recording + Local Whisper**，或 **Manual system dictation**。 |
-| 角色只打字不说话 | 检查语音合成设置和声音分配。参见 [Text to Speech (TTS) 设置](../media/tts-setup.md)。 |
+| 角色只打字不说话 | 检查语音合成设置和声音分配。参见 [Text to speech (TTS) 设置](../media/tts-setup.md)。 |
 | 模型听错了我说的话 | 请尝试 **Whisper Base (Multilingual)**、减少噪音，或在模型支持时使用 **Provider-native audio/video**。对于 Whisper 处理不佳的语言，请[使用你自己的语音识别服务器](#use-your-own-speech-to-text-server)，并设置其 **Language**。 |
 | 摄像头或屏幕按钮是禁用的 | 请使用 **Provider-native audio/video** 模式，并开启 **Camera and screen input**。你的模型也必须接受摄像头或屏幕输入。 |
 | 角色通话中途不回复了 | 检查该聊天的模型账号，然后在通话聊天中重新发送消息。 |
@@ -205,7 +205,7 @@ Local Whisper 会在运行 Marinara 的电脑上把你的语音转换为文字�
 
 ## 相关指南
 
-- [Text to Speech (TTS) 设置](../media/tts-setup.md)
+- [Text to speech (TTS) 设置](../media/tts-setup.md)
 - [本地模型设置](../connections/local-model.md)
 - [角色立绘（表情和全身）](../characters/sprites.md)
 - [Conversation 模式：入门](getting-started.md)

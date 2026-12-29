@@ -80,7 +80,7 @@ Elle utilise la même connexion que la baguette de la fiche (voir [Écrire un ch
 
 ## Générer une image d'un élément
 
-Dans les **Images** d'un élément, clique sur **Générer avec l'IA**. Le générateur d'avatar s'ouvre, réglé pour dessiner le personnage de la tête aux pieds, afin que toute la tenue soit visible. Son prompt est rempli comme un chat ne portant que cet élément l'enverrait : **Apparence** suivie de la tenue, ou seulement la transformation, sous forme de tags d'image si la fiche les utilise, avec leurs tags négatifs. L'avatar et la [fiche de personnage](sprites.md#character-sheet) sont proposés comme référence de ressemblance. Clique sur **Add to Pictures** (ajouter aux images) pour ajouter le résultat aux images de l'élément, où tu peux lui donner une légende ou cocher **Avatar while worn** (avatar quand l'élément est porté).
+Dans les **Images** d'un élément, clique sur **Générer avec l'IA**. Le générateur d'avatar s'ouvre, réglé pour dessiner le personnage de la tête aux pieds, afin que toute la tenue soit visible. Son prompt est rempli comme un chat ne portant que cet élément l'enverrait : **Apparence** suivie de la tenue, ou seulement la transformation, sous forme de tags d'image si la fiche les utilise, avec leurs tags négatifs. L'avatar et la [fiche de personnage](sprites.md#character-sheet) sont proposés comme référence de ressemblance. Clique sur **Add to pictures** (ajouter aux images) pour ajouter le résultat aux images de l'élément, où tu peux lui donner une légende ou cocher **Avatar while worn** (avatar quand l'élément est porté).
 
 ## Utiliser une image comme avatar pendant le port
 
@@ -123,7 +123,7 @@ Cette section décrit ce que chaque partie de Marinara fait d'un élément port�
 
 Dans un chat où quelque chose est porté, le prompt se termine par une courte note `<current_wardrobe>` après l'historique du chat. Elle donne chaque transformation et tenue portée sur une courte ligne, avec sa description, ou le début de sa prose s'il n'a pas de description (comme `Raven has taken the "Possessed" form: white hair, red glowing eyes, horns, dark aura.`), pour les personnages et le persona, et indique qu'une forme change l'apparence du personnage et qu'une tenue remplace les vêtements qu'elle contient. La description complète reste dans Apparence. Les éléments évoqués par les tags mots-clés sont listés ensuite. Un chat où rien n'est porté et où aucun mot-clé ne correspond ne reçoit pas la note.
 
-Pour placer la note ailleurs en Roleplay, ajoute un marqueur **Current Wardrobe** (garde-robe actuelle) à ton [preset](../prompts/presets.md) et fais-le glisser à cet endroit ; masque le marqueur pour omettre la note. Les presets peuvent aussi placer la tenue seule avec `{{outfit}}` et `{{personaOutfit}}`. Ces macros sont vides quand rien n'est porté. Apparence inclut déjà la tenue : la plupart des presets n'ont donc besoin d'aucune des deux.
+Pour placer la note ailleurs en Roleplay, ajoute un marqueur **Current wardrobe** (garde-robe actuelle) à ton [preset](../prompts/presets.md) et fais-le glisser à cet endroit ; masque le marqueur pour omettre la note. Les presets peuvent aussi placer la tenue seule avec `{{outfit}}` et `{{personaOutfit}}`. Ces macros sont vides quand rien n'est porté. Apparence inclut déjà la tenue : la plupart des presets n'ont donc besoin d'aucune des deux.
 
 ### Prompts d'image
 

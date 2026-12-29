@@ -19,7 +19,7 @@
 | `SERVER-SHARED` | サーバー専用のストレージ、DB、LLM、プロンプト、ロアブック、インポート、連携の土台 | `packages/server/src/services`、`db`、`utils`、`lib` |
 | `MODE-CONVERSATION` | Conversation専用のUIとサーバー側の動作 | conversationのコンポーネント、`/api/conversation`、conversationのサービス |
 | `MODE-ROLEPLAY` | RoleplayのUI、シーン、スプライト、エンカウント用ヘルパー | roleplayのチャットコンポーネント、`/api/scene`、`/api/encounter`、`/api/sprites` |
-| `MODE-GAME` | Game ModeのUI、GMプロンプト、ダイス、パーティー、マップ、戦闘、アセット、セッション | `components/game`、`/api/game`、gameのサービス |
+| `MODE-GAME` | Game modeのUI、GMプロンプト、ダイス、パーティー、マップ、戦闘、アセット、セッション | `components/game`、`/api/game`、gameのサービス |
 | `FEATURE-AGENTS` | エージェントの定義、実行、デバッグ状態、知識のルーティング | エージェントのコンポーネント、エージェントストア、エージェントのルートとサービス |
 | `FEATURE-ASSETS` | 背景、アバター、ギャラリー、生成画像、スプライト、ゲームのアセット | アセットのルート、ギャラリーのストレージ、画像サービス |
 | `FEATURE-SIDECAR` | ローカルモデルのランタイム、シーン解析、ダウンロード、プロセス制御 | sidecarストア、`/api/sidecar`、sidecarのサービス |
@@ -41,7 +41,7 @@
 - `schemas`: 永続化するエンティティーと共有エンティティーのZodスキーマ。
 - `constants`: プロバイダー、デフォルト、チャットモード、モデル一覧、エージェントのプロンプト。
 - `utils`: マクロ展開、XMLラップ、音楽のスコアリングなどの純粋なヘルパー。
-- `features`: エージェントのマニフェストとレジストリー、function callの定義、フォルダーパッケージ、ターン制ゲームエンジンの契約とレジストリー(ゲーム自体はオプションのパッケージで提供)、Game Modeのルールセットとその戦闘(`rulesets`、`ruleset-combat`、`tactical-combat`と`combat-*`のファイル群)、共有ファイル(舞台設定キット、世界、タイル・盤面・クリーチャーのパック)を含む`world`の世界ジェネレーター。`marinara-*.ts`のファイル(`ai`、`bestiary`、`bestiary-threat`、`classes`、`combat`、`items`、`loot`、`party`)は、Engine独自のルールセットClassic Marinaraのデータと計算処理を収めています。
+- `features`: エージェントのマニフェストとレジストリー、function callの定義、フォルダーパッケージ、ターン制ゲームエンジンの契約とレジストリー(ゲーム自体はオプションのパッケージで提供)、Game modeのルールセットとその戦闘(`rulesets`、`ruleset-combat`、`tactical-combat`と`combat-*`のファイル群)、共有ファイル(舞台設定キット、世界、タイル・盤面・クリーチャーのパック)を含む`world`の世界ジェネレーター。`marinara-*.ts`のファイル(`ai`、`bestiary`、`bestiary-threat`、`classes`、`combat`、`items`、`loot`、`party`)は、Engine独自のルールセットClassic Marinaraのデータと計算処理を収めています。
 
 ルール:
 
@@ -59,20 +59,20 @@ React 19とVite PWAです。現時点でソースファイルは数百ありま�
 - `components/layout`: アプリのシェル、サイドバー、トップバー、ウィンドウのレンダラー。
 - `components/ui`: 再利用できるUIプリミティブ。
 - `components/chat`: 共通のチャット、conversation、roleplay、シーン、スプライト、エンカウントのUIが混在しています。
-- `components/game`: Game Modeの画面とパネル。
+- `components/game`: Game modeの画面とパネル。
 - `components/panels`、`components/modals`、各エンティティーのエディター: 設定とリソース管理。
-- `features`: 切り出した機能モジュール。現時点ではChat Settingsの各セクション、トラッカーパネルの部品、マルチプレイヤー、アバターエージェントの契約・セットアップ・ステージ・レンダラー(`features/avatars`)が入っています。
+- `features`: 切り出した機能モジュール。現時点ではChat settingsの各セクション、トラッカーパネルの部品、マルチプレイヤー、アバターエージェントの契約・セットアップ・ステージ・レンダラー(`features/avatars`)が入っています。
 - `hooks`: ほとんどのAPI機能に対応するReact Queryのフックとランタイム用フック。
-- `lib`: ブラウザー用とクライアント用のヘルパー。現時点では共通ヘルパーとGame Mode専用のヘルパーが混在しています。
-- `stores`: UI、チャットのランタイム、エージェント、ゲームの状態、Game Mode、アセット、sidecar、翻訳、ギャラリー、エンカウント、戦闘画面、Roleplayのシート画面、ConversationのゲームのZustandストア。
+- `lib`: ブラウザー用とクライアント用のヘルパー。現時点では共通ヘルパーとGame mode専用のヘルパーが混在しています。
+- `stores`: UI、チャットのランタイム、エージェント、ゲームの状態、Game mode、アセット、sidecar、翻訳、ギャラリー、エンカウント、戦闘画面、Roleplayのシート画面、ConversationのゲームのZustandストア。
 - `styles`: グローバルのスタイルシートとテーマごとのCSS。
 
 現時点で注意したい依存の交差:
 
-- `components/game`は、天候エフェクト、ピン留め画像のオーバーレイ、チャットツールバー、操作ウィンドウなどの共通の表示部品を`components/chat`から読み込みます。ギャラリーはChat Settings(`features/chat-settings/ChatGalleryPanel.tsx`)にあり、Game Modeからは`hooks/use-chat-gallery-actions.ts`を介して画像を渡します。
+- `components/game`は、天候エフェクト、ピン留め画像のオーバーレイ、チャットツールバー、操作ウィンドウなどの共通の表示部品を`components/chat`から読み込みます。ギャラリーはChat settings(`features/chat-settings/ChatGalleryPanel.tsx`)にあり、Game modeからは`hooks/use-chat-gallery-actions.ts`を介して画像を渡します。
 - `components/chat`は、Roleplayの機能のためにゲームの状態とエンカウントの状態を読み込んでいます。
-- `hooks/use-generate.ts`は、チャットの状態、エージェントの状態、ゲームの状態、Game Modeの状態、sidecarの状態、トラッカーの補完の状態、UIの設定に触れています。
-- `lib/game-*`のヘルパーはGame Mode専用ですが、グローバルなヘルパーと同じ場所に置かれています。
+- `hooks/use-generate.ts`は、チャットの状態、エージェントの状態、ゲームの状態、Game modeの状態、sidecarの状態、トラッカーの補完の状態、UIの設定に触れています。
+- `lib/game-*`のヘルパーはGame mode専用ですが、グローバルなヘルパーと同じ場所に置かれています。
 
 ### packages/server
 
@@ -81,10 +81,10 @@ Fastify製のAPI、ファイルネイティブのストレージ、プロバイ�
 現在のトップレベルの構成:
 
 - `app.ts`、`index.ts`、`core-startup.ts`: アプリのファクトリー、ブートストラップ、静的配信、ファイルストレージのハイドレーション、シーダー。
-- `routes`: 多数のルートファイル。大半は薄いCRUD APIです。`game.routes.ts`にはGame Modeのオーケストレーションのルートがあり、そのハンドラーは`services/game`にあります。アセット、盤面パック、クリーチャーパック、インベントリー、ルールセット、タイルパック、世界は、同じ階層の`game-*.routes.ts`ファイルに分かれています。`generate.routes.ts`は生成のルートを登録し、`services/generation/run-generation.ts`が各生成を実行します。`routes/generate/`フォルダーには、これまでに生成パスから切り出した部品が入っています。トークン出力のチェーン(`generation-stream-output.ts`)、ツール呼び出しのラウンド(`tool-rounds.ts`)、返信のコマンド解析とテキストの整理、返信の保存(`save-generated-reply.ts`)などです。
+- `routes`: 多数のルートファイル。大半は薄いCRUD APIです。`game.routes.ts`にはGame modeのオーケストレーションのルートがあり、そのハンドラーは`services/game`にあります。アセット、盤面パック、クリーチャーパック、インベントリー、ルールセット、タイルパック、世界は、同じ階層の`game-*.routes.ts`ファイルに分かれています。`generate.routes.ts`は生成のルートを登録し、`services/generation/run-generation.ts`が各生成を実行します。`routes/generate/`フォルダーには、これまでに生成パスから切り出した部品が入っています。トークン出力のチェーン(`generation-stream-output.ts`)、ツール呼び出しのラウンド(`tool-rounds.ts`)、返信のコマンド解析とテキストの整理、返信の保存(`save-generated-reply.ts`)などです。
 - `services/storage`: チャット、キャラクター、プロンプト、ロアブック、設定、アセット、テーマ、ゲームの状態に対するストレージのファサード層。
 - `services/llm`: プロバイダーのレジストリー、プロバイダーの基底契約、OpenAI互換プロバイダー、ローカルのsidecarブリッジ。
-- `services/prompt`: Game Mode以外の生成で共通に使うプロンプト組み立て。
+- `services/prompt`: Game mode以外の生成で共通に使うプロンプト組み立て。
 - `services/conversation`: スケジュール、自動メッセージ、awareness、conversationのプロファイル、conversationのコマンド処理。
 - `services/game`: GMプロンプト、ダイス、戦闘、ステートマシン、パーティーのプロンプト、マップ、天候、時間、セッション、チェックポイント、評判、アセット。
 - `services/sidecar`: モデル管理、シーン解析、シーンの後処理。
@@ -102,7 +102,7 @@ Fastify製のAPI、ファイルネイティブのストレージ、プロバイ�
 - ルートは、ストレージ、LLM、プロンプト、ロアブック、game、sidecar、各機能のサービスを直接読み込んでいます。
 - `services/generation/run-generation.ts`は、`generate.routes.ts`のリクエストを受けて、ConversationとRoleplayの主要な生成パスに加えて、エージェントのパイプラインも担っています。
 - `services/game`はゲームのオーケストレーションを担当しつつ、LLM、sidecar、ロアブック、画像、ストレージ、Discord webhookの動作にも手を伸ばしています。
-- シーン解析はsidecarのサービスにありますが、Game Modeはsidecar経由でも、選択したLLMの接続経由でも実行できます。
+- シーン解析はsidecarのサービスにありますが、Game modeはsidecar経由でも、選択したLLMの接続経由でも実行できます。
 
 ## モードごとの担当範囲
 
@@ -143,9 +143,9 @@ Fastify製のAPI、ファイルネイティブのストレージ、プロバイ�
 想定する境界:
 
 - Roleplayが担当するのは、シーン、スプライトの表示、CYOAの選択肢、RoleplayのHUD、Roleplayのエンカウント補助フローです。
-- Game Modeでも使う共通の視覚効果は、`components/chat`の外へ移します。
+- Game modeでも使う共通の視覚効果は、`components/chat`の外へ移します。
 
-### Game Mode
+### Game mode
 
 主なコード:
 
@@ -155,8 +155,8 @@ Fastify製のAPI、ファイルネイティブのストレージ、プロバイ�
 
 想定する境界:
 
-- Game Modeが担当するのは、GMプロンプト、パーティーのプロンプト、ダイス、スキル判定、クイックタイムイベント、ゲームの戦闘、マップ、移動と休息、天候と時間、NPCの評判、ゲームセッションの要約、生成したゲームのアセット、ゲームのログです。
-- Game Modeは、共有プリミティブか明示的に共有した機能コンポーネントを介する場合を除き、チャットモードのUIに依存しないようにします。
+- Game modeが担当するのは、GMプロンプト、パーティーのプロンプト、ダイス、スキル判定、クイックタイムイベント、ゲームの戦闘、マップ、移動と休息、天候と時間、NPCの評判、ゲームセッションの要約、生成したゲームのアセット、ゲームのログです。
+- Game modeは、共有プリミティブか明示的に共有した機能コンポーネントを介する場合を除き、チャットモードのUIに依存しないようにします。
 
 ## 現時点で大きいファイル
 
@@ -289,14 +289,14 @@ packages/shared/src/
    - 共通の候補: `ChatCommonOverlays`、`ChatBranchesPanel`と`ChatGalleryPanel`(現在はどちらも`features/chat-settings`内)、`WeatherEffects`、共通のメッセージと入力のプリミティブ。
    - conversationの候補: `ChatConversationSurface`、`ConversationView`、`ConversationMessage`、`ConversationInput`。
    - roleplayの候補: `ChatRoleplaySurface`、`SpriteOverlay`、`SceneBanner`、`CyoaChoices`、`EncounterModal`。RoleplayのHUDの分割は`RoleplayHUDActionsMenu.tsx`と`RoleplayHUDPanels.tsx`で途中まで進んでいます。
-2. Game Mode専用のクライアントヘルパーをgameのモジュール配下へ移す。
+2. Game mode専用のクライアントヘルパーをgameのモジュール配下へ移す。
    - 候補: `game-audio`、`game-tag-parser`、`game-full-body-pose`、`game-character-name-match`、`game-segment-edits`、`party-dialogue-parser`。
 3. `GameSurface.tsx`をランタイムのフックと小さめのコンテナーに分割する。
    - フックの候補: ナレーションのランタイム、アセットのランタイム、シーン解析のランタイム、戦闘のランタイム、ログと履歴のランタイム、音声のランタイム。
 4. `GameNarration.tsx`を、コマンドの解析と整形、および表示コンポーネントに分割する。
 5. `services/generation/run-generation.ts`を、エージェントのパイプライン処理と、コマンドと後処理のヘルパーに分割する。Issue #7573で着手済みです。トークン出力のチェーン、ツールのラウンド、返信のコマンド、返信テキストの整理、保存メッセージの生成情報、隠しコマンドのアンカー、返信の保存は、それぞれ専用の回帰テスト付きで`routes/generate/`に移りました。
 6. `ChatMetadata`をモードごとのメタデータの契約に分割する。
-7. gameがチャットの内部をこれ以上読み込む前に、共通のRoleplayとGame Modeの視覚要素を`components/chat`の外へ移す。
+7. gameがチャットの内部をこれ以上読み込む前に、共通のRoleplayとGame modeの視覚要素を`components/chat`の外へ移す。
 
 ## 実際の進め方
 

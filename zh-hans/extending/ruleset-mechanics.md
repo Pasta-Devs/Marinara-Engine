@@ -1,6 +1,6 @@
 # 规则集条目机制
 
-用本页查阅目录条目在数值上的作用：条目的 `mechanics` 块，由检定、休息和战斗读取。这是一份面向规则集作者的参考。开始之前，先读[编写 Game Mode 规则集](writing-rulesets.md)。
+用本页查阅目录条目在数值上的作用：条目的 `mechanics` 块，由检定、休息和战斗读取。这是一份面向规则集作者的参考。开始之前，先读[编写 Game mode 规则集](writing-rulesets.md)。
 
 如果规则集需要 Engine 尚不支持的功能，可以在 Marinara Engine 仓库[提交 issue](https://github.com/Pasta-Devs/Marinara-Engine/issues/new/choose)，说明规则需要什么。
 
@@ -2269,7 +2269,7 @@ cult fanatic 的追随者 `{"guards": ["casters"]}`。
 都会在自身回合开始时停止逃跑，
 并在自己的下个回合再次检定勇气。
 
-狂热者（Capability API 1.778）。`behavior.temperament` 为 `fanatical` 的性格从不随机分配，只能由生物数据或故事指定：无论身处何种危险，它都会全力攻击，维护己方，从不检定 `combat.morale`，在 Turn-Based 和 Tactical 战斗中也没有士气分值。`disciplined` 生物（无次版本要求）会保持阵形，考虑跟随己方移动，执行首领选定的目标，且不会因己方第一个成员倒下（`first-fall`）而动摇。5e：邪教狂信徒及其邪教徒 `{"temperament": "fanatical"}`。指定 `fanatical` 的规则集需要 Capability API 1.778。
+狂热者（Capability API 1.778）。`behavior.temperament` 为 `fanatical` 的性格从不随机分配，只能由生物数据或故事指定：无论身处何种危险，它都会全力攻击，维护己方，从不检定 `combat.morale`，在 Turn-based 和 Tactical 战斗中也没有士气分值。`disciplined` 生物（无次版本要求）会保持阵形，考虑跟随己方移动，执行首领选定的目标，且不会因己方第一个成员倒下（`first-fall`）而动摇。5e：邪教狂信徒及其邪教徒 `{"temperament": "fanatical"}`。指定 `fanatical` 的规则集需要 Capability API 1.778。
 
 会转变的性格（Capability API 1.779）。`behavior` 可以声明 `shifts`，包含一到四个 `{"on": trigger, "to": temperament}`，每个触发条件只能出现一次：`bloodied`(生命值低于一半)、`ally-down`(己方一员倒下或离场)、`leader-down`(己方首领倒下) 或 `cornered`(生命值低于四分之一、身旁有对手且无路可逃)。在它每个回合开始时，首个已经发生的触发条件会使其性格转变，每场战斗只转变一次，此后它自己的 `temperament` 不再适用。游戏主持人（GM）为单场战斗指定的 `shifts` 优先于此设置。无心智生物从不转变。5e：傲慢的龙 `{"temperament": "opportunistic", "shifts": [{"on": "bloodied", "to": "methodical"}]}`，走投无路的强盗 `{"shifts": [{"on": "cornered", "to": "reckless"}]}`。使用 `shifts` 的规则集需要 Capability API 1.779。
 

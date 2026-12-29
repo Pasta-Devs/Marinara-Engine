@@ -1,6 +1,6 @@
-# Game Mode：骰子与技能检定
+# Game mode：骰子与技能检定
 
-在 Game Mode(游戏模式) 里，用骰子按钮为游戏主持人（GM）掷骰。本指南还会说明 GM 如何按难度等级（Difficulty Class，DC）判定技能检定，DC 就是掷骰结果必须达到或超过的数字。
+在 Game mode(游戏模式) 里，用骰子按钮为游戏主持人（GM）掷骰。本指南还会说明 GM 如何按难度等级（Difficulty Class，DC）判定技能检定，DC 就是掷骰结果必须达到或超过的数字。
 
 ## 掷骰
 
@@ -134,7 +134,7 @@ GM 在掷骰后如何写完一个回合，以及这样做要花多少，见[掷�
 
 ### 掷骰回合怎么叙述
 
-GM 在文字里要求检定时，Marinara 会结算骰子，并有三种方式写完结果。这三种都在 **Chat Settings → Function Calling**(聊天设置 → 函数调用) 里。
+GM 在文字里要求检定时，Marinara 会结算骰子，并有三种方式写完结果。这三种都在 **Chat settings → Function calling**(聊天设置 → 函数调用) 里。
 
 | 设置 | 默认值 | 效果 |
 | --- | --- | --- |
@@ -162,7 +162,7 @@ GM 在文字里要求检定时，Marinara 会结算骰子，并有三种方式�
 
 - 开启期间不使用 **Narrate dice outcomes immediately**。它仍会显示，但处于禁用状态；它保存的值不变，等你关闭这个开关时再用。
 - 已有回合不会改变。开关只影响开启之后生成的回合。
-- 有两种情况下，一个回合仍可能花不止一次请求：开启了 **Enable Tool Use**(启用工具调用)，且工具列表里有骰子工具（每次工具调用都要多一整轮往返）；或者 **Game tool provider**(游戏工具服务商) 设成了 **Same as narrator**(与旁白相同) 以外的选项（它总会发起一次规划请求）。
+- 有两种情况下，一个回合仍可能花不止一次请求：开启了 **Enable tool use**(启用工具调用)，且工具列表里有骰子工具（每次工具调用都要多一整轮往返）；或者 **Game tool provider**(游戏工具服务商) 设成了 **Same as narrator**(与旁白相同) 以外的选项（它总会发起一次规划请求）。
 - 无法掷骰时，数字会被一条简短提示代替，绝不会填入编造的值。**Logs** 会说明省略了什么。
 - 回合写作期间，占位符和分支块不会进入流式文本，所以你不会看到数字变来变去。
 
@@ -204,7 +204,7 @@ GM 可以指定其他写法，例如 `[skill_check: skill="Endurance" dc="12" di
 
 ## 相关指南
 
-- [Game Mode：使用规则集游玩](rulesets.md)
-- [Game Mode：战斗](combat.md)
-- [Game Mode：入门](getting-started.md)
-- [Game Mode：队伍与 NPC](party-and-npcs.md)
+- [Game mode：使用规则集游玩](rulesets.md)
+- [Game mode：战斗](combat.md)
+- [Game mode：入门](getting-started.md)
+- [Game mode：队伍与 NPC](party-and-npcs.md)

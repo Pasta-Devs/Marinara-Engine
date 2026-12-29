@@ -111,11 +111,11 @@ Jeśli nie wczyta się żaden głos ElevenLabs, w każdym miejscu wyboru głosu 
 2. Wskaż postać lub personę na liście po lewej, a głos na liście po prawej.
 3. Powtórz to dla każdej z nich.
 
-Głos postaci możesz też wybrać w sekcji **Voice** w **Character Editor**. To ustawienie zmienia ten sam wpis co **Voice settings**. Gdy postacie dzielą głos, sekcja pokazuje **All characters share one voice right now.** Kliknij **Use a voice per character**, a potem wybierz głos. **Open Text to Speech settings** otwiera okno **Voice settings**. **Refresh** w **Character and persona voices** pobiera listę ponownie. Najpierw utwórz postać lub personę. Jeśli nie masz żadnej, przycisk ma napis **Create character** (utwórz postać).
+Głos postaci możesz też wybrać w sekcji **Voice** w **Character editor**. To ustawienie zmienia ten sam wpis co **Voice settings**. Gdy postacie dzielą głos, sekcja pokazuje **All characters share one voice right now.** Kliknij **Use a voice per character**, a potem wybierz głos. **Open Text to speech settings** otwiera okno **Voice settings**. **Refresh** w **Character and persona voices** pobiera listę ponownie. Najpierw utwórz postać lub personę. Jeśli nie masz żadnej, przycisk ma napis **Create character** (utwórz postać).
 
 Postać bez własnego głosu korzysta z głosu karty o pasującej nazwie, na przykład oryginału kopii AU. W przeciwnym razie używa wspólnego głosu. Zobacz [Tworzenie i edycja postaci](../characters/creating-and-editing-characters.md).
 
-Kwestia zaczynająca się od imienia postaci z czatu lub twojej persony i dwukropka, na przykład `Lilya: I was hoping you'd stop by!`, jest odczytywana głosem tej postaci, a imię i dwukropek są pomijane. Tak samo działa **Convo Display Name** (nazwa wyświetlana w trybie Conversation) postaci.
+Kwestia zaczynająca się od imienia postaci z czatu lub twojej persony i dwukropka, na przykład `Lilya: I was hoping you'd stop by!`, jest odczytywana głosem tej postaci, a imię i dwukropek są pomijane. Tak samo działa **Convo display name** (nazwa wyświetlana w trybie Conversation) postaci.
 
 ### Głos narratora
 
@@ -125,7 +125,7 @@ Narracja to tekst, którego nie wypowiada żadna konkretna postać, na przykład
 2. Zostaw **Narrator source** (źródło narratora) na **Same as character voices** (tak jak głosy postaci) albo wybierz inny model głosu do narracji.
 3. Wybierz głos.
 
-Marinara używa głosu narratora, gdy mówiącym w danej kwestii jest Narrator, GM, Game Master albo System, w wiadomościach trybu Roleplay i trybu Conversation, w narracji, którą **Roleplay speaker extractor** (rozpoznawanie mówców w trybie Roleplay) oddziela od dialogu, a także w narracji trybu Game Mode bez wskazanego mówcy. Przy źródle ElevenLabs wybierz tu głos narratora. Jeśli zostawisz to pole puste, narracja korzysta z głosu zastępczego tylko wtedy, gdy ustawiony jest głos globalny.
+Marinara używa głosu narratora, gdy mówiącym w danej kwestii jest Narrator, GM, Game Master albo System, w wiadomościach trybu Roleplay i trybu Conversation, w narracji, którą **Roleplay speaker extractor** (rozpoznawanie mówców w trybie Roleplay) oddziela od dialogu, a także w narracji trybu Game mode bez wskazanego mówcy. Przy źródle ElevenLabs wybierz tu głos narratora. Jeśli zostawisz to pole puste, narracja korzysta z głosu zastępczego tylko wtedy, gdy ustawiony jest głos globalny.
 
 **Narrator source** zawiera modele głosu z twoich kont Audio oraz usługi głosowe, które selektor **Voice** oznacza jako **This device** (to urządzenie), na przykład **Local PocketTTS** (lokalny PocketTTS) oraz, po pobraniu wbudowanego modelu głosu, **Built-in model (TTS)** (model wbudowany). Narrację czyta wtedy to źródło głosem wybranym poniżej, a postacie i persony zachowują główny model głosu. Na przykład model wbudowany może za darmo czytać narrację, a ElevenLabs dialogi. Jeśli zostawisz pole głosu puste, narracja używa domyślnego głosu tego źródła. ElevenLabs nie ma własnego, więc przy ElevenLabs wybierz tu głos albo ustaw **Default voice** w jego modelu. Jeśli głosu nie ma, narracja wraca do modelu głosów postaci.
 
@@ -134,7 +134,7 @@ Jeśli to konto zostanie usunięte albo to źródło przestanie być dostępne, 
 <a id="random-npc-voices"></a>
 ### Losowe głosy postaci NPC
 
-To ustawienie przydziela pobocznym postaciom w grze, które śledzi tryb Game Mode, jeden z zaznaczonych przez ciebie głosów. W trybie Conversation nie ma żadnego efektu. W trybie Roleplay działa tylko przy włączonej opcji **Roleplay speaker extractor** i tylko dla mówców bez przypisanego głosu.
+To ustawienie przydziela pobocznym postaciom w grze, które śledzi tryb Game mode, jeden z zaznaczonych przez ciebie głosów. W trybie Conversation nie ma żadnego efektu. W trybie Roleplay działa tylko przy włączonej opcji **Roleplay speaker extractor** i tylko dla mówców bez przypisanego głosu.
 
 1. W ramce **Random NPC voices** (losowe głosy postaci NPC) włącz **Choose voices for random NPCs** (wybierz głosy dla losowych postaci NPC). Marinara zaznacza wtedy głosy, o których wie, że są męskie lub żeńskie.
 2. Na listach **Voices for male NPCs** (głosy dla męskich postaci NPC) i **Voices for female NPCs** (głosy dla żeńskich postaci NPC) zaznacz wszystkie swoje głosy, których mogą używać postacie NPC. Jeśli głosy ElevenLabs się nie wczytają, wpisz tam identyfikator głosu i kliknij **Add voice ID** (dodaj ID głosu).
@@ -143,7 +143,7 @@ Każda lista zaczyna się od głosów, których płeć jest znana i pasuje do li
 
 Śledzona postać NPC bez własnego głosu dostaje stały wybór z pasującej listy i zachowuje go przez całą sesję. Postać NPC z przypisanym głosem zostaje przy tym głosie. Postacie NPC o niejasnej płci wybierają z obu list.
 
-Aby samodzielnie wybrać głos jednej postaci NPC, użyj jej wiersza w panelu Adventure Journal. Zobacz [Głosy postaci NPC](../game/party-and-npcs.md#npc-voices).
+Aby samodzielnie wybrać głos jednej postaci NPC, użyj jej wiersza w panelu Adventure journal. Zobacz [Głosy postaci NPC](../game/party-and-npcs.md#npc-voices).
 
 ## Format dźwięku i prędkość
 
@@ -166,7 +166,7 @@ Każdy przełącznik **Auto-play** czyta jeden rodzaj nowej wiadomości zaraz po
 
 - **Roleplay messages**: nowe odpowiedzi w trybie Roleplay.
 - **Conversation messages**: nowe odpowiedzi w trybie Conversation.
-- **Game narration**: nowa narracja i wiersze walki w trybie Game Mode.
+- **Game narration**: nowa narracja i wiersze walki w trybie Game mode.
 - **Progressive playback**: gdy odpowiedź ma kilka wierszy, odtwarza pierwszy od razu, bez czekania na całą odpowiedź.
 - **Only read dialogues**: czyta wyłącznie kwestie ujęte w cudzysłów lub oznaczone jako mówione i pomija zwykłą narrację.
 
@@ -176,7 +176,7 @@ W trybie Roleplay przygotowanie głosu zaczyna się zaraz po zapisaniu głównej
 
 ### Sygnały dźwiękowe w trybie Roleplay
 
-Gdy automatyczne odtwarzanie albo **Speak** czyta odpowiedź w trybie Roleplay, każdy dźwięk z **Sound Cues** (sygnały dźwiękowe) odtwarza się w miejscu, w którym zapisała go postać, między dwiema wypowiadanymi kwestiami. Kwestia z dźwiękiem w środku jest czytana w dwóch częściach, a dźwięk rozbrzmiewa między nimi. Następna kwestia nie czeka, aż dźwięk się skończy.
+Gdy automatyczne odtwarzanie albo **Speak** czyta odpowiedź w trybie Roleplay, każdy dźwięk z **Sound cues** (sygnały dźwiękowe) odtwarza się w miejscu, w którym zapisała go postać, między dwiema wypowiadanymi kwestiami. Kwestia z dźwiękiem w środku jest czytana w dwóch częściach, a dźwięk rozbrzmiewa między nimi. Następna kwestia nie czeka, aż dźwięk się skończy.
 
 - Jeśli dźwięk jest jeszcze generowany, czytanie czeka na niego najwyżej 20 sekund. Jeśli nie uda się wygenerować dźwięku, czytanie trwa dalej bez niego.
 - Przy włączonym **Only read dialogues** dźwięk w narracji, której się nie czyta, odtwarza się przed następną wypowiadaną kwestią.
@@ -204,7 +204,7 @@ Te filtry działają przy ręcznym i automatycznym odtwarzaniu, także dla narra
 - **Skip text inside square brackets** (pomijaj tekst w nawiasach kwadratowych).
 - **Skip emojis and stickers** (pomijaj emoji i naklejki): pomija emoji, kody skrótu emoji, takie jak `:wave:`, oraz naklejki. Wiadomość złożona wyłącznie z emoji lub naklejek nie jest odczytywana.
 
-Włącz **Roleplay speaker extractor**, aby zobaczyć opcję **Enable emotion indicators** (włącz oznaczenia emocji). Dodaje ona wskazówki dotyczące głosu bez zmiany słów kwestii. Gdy oznaczenia emocji są włączone, tekst w nawiasach kwadratowych trafia do usługi syntezy mowy nawet przy włączonej opcji **Skip text inside square brackets**. Dotyczy to także notatek. Aby notatki w nawiasach nie były odczytywane, wyłącz oznaczenia emocji i zostaw pomijanie włączone. Wskazówki takie jak `[Low, steady voice, restrained urgency]` pozostają w całości, gdy długa kwestia jest dzielona. Znane oznaczenia mówców i scen nadal są usuwane. O tym, jak wykorzystać daną wskazówkę, decyduje model mowy. Gdy zadanie **Voice** ma wybrany model, a **Game narration** i oznaczenia emocji są włączone, wskazówki mogą też trafiać do dialogów w scenach, w drużynie i podczas walki w trybie Game Mode.
+Włącz **Roleplay speaker extractor**, aby zobaczyć opcję **Enable emotion indicators** (włącz oznaczenia emocji). Dodaje ona wskazówki dotyczące głosu bez zmiany słów kwestii. Gdy oznaczenia emocji są włączone, tekst w nawiasach kwadratowych trafia do usługi syntezy mowy nawet przy włączonej opcji **Skip text inside square brackets**. Dotyczy to także notatek. Aby notatki w nawiasach nie były odczytywane, wyłącz oznaczenia emocji i zostaw pomijanie włączone. Wskazówki takie jak `[Low, steady voice, restrained urgency]` pozostają w całości, gdy długa kwestia jest dzielona. Znane oznaczenia mówców i scen nadal są usuwane. O tym, jak wykorzystać daną wskazówkę, decyduje model mowy. Gdy zadanie **Voice** ma wybrany model, a **Game narration** i oznaczenia emocji są włączone, wskazówki mogą też trafiać do dialogów w scenach, w drużynie i podczas walki w trybie Game mode.
 
 ## Odczytanie pojedynczej wiadomości
 
@@ -215,7 +215,7 @@ Gdy zadanie **Voice** ma wybrany model, w menu **More actions** każdej wiadomo�
 - Kliknij go ponownie w trakcie odtwarzania, żeby przerwać. Podpowiedź brzmi wtedy **Stop speaking**.
 - Wiadomość bez tekstu do odczytania, na przykład sam obrazek albo same emoji i naklejki przy włączonej opcji **Skip emojis and stickers**, pokazuje **No dialogue to speak** i pozostaje nieaktywna. Gdy opcja **Roleplay speaker extractor** jest włączona, przycisk **Speak** przy odpowiedzi w trybie Roleplay złożonej tylko z emoji lub naklejek pozostaje aktywny, ale niczego nie odczytuje.
 
-W trybie Roleplay **Voice controls** (sterowanie głosem, ikona słuchawek) w menu **More actions** ma więcej przycisków. W trakcie odczytywania wiadomości pokazuje **Pause speaking**, **Resume speaking** i **Restart speaking**. Jest tam też suwak **Line volume** w zakresie od 0 do 100 procent (domyślnie 50), niezależny od miksera w trybie Game Mode i od głośności rozmowy w trybie Conversation.
+W trybie Roleplay **Voice controls** (sterowanie głosem, ikona słuchawek) w menu **More actions** ma więcej przycisków. W trakcie odczytywania wiadomości pokazuje **Pause speaking**, **Resume speaking** i **Restart speaking**. Jest tam też suwak **Line volume** w zakresie od 0 do 100 procent (domyślnie 50), niezależny od miksera w trybie Game mode i od głośności rozmowy w trybie Conversation.
 
 Jeśli to nie zadziałało, zobacz [Rozwiązywanie problemów](#troubleshooting).
 
@@ -227,11 +227,11 @@ Marinara zapisuje wygenerowany dźwięk w przeglądarce, żeby nie tworzyć tej 
 
 - Tryb **Roleplay** korzysta z przełącznika **Roleplay messages** i z przycisków **Speak**. Zobacz [Tryb Roleplay: pierwsze kroki](../roleplay/getting-started.md).
 - Tryb **Conversation** korzysta z przełącznika **Conversation messages** i z przycisku **Speak**, bez **Voice controls**. Rozmowy audio opisuje przewodnik [Rozmowy audio i wideo w trybie Conversation](../conversation/calls.md).
-- Tryb **Game Mode** korzysta z przełącznika **Game narration**. Jego mikser ma kanał **TTS** obok kanałów **Master**, **Music**, **Sound Effects** i **Ambient**. Ten kanał ustawia głośność mówionego dźwięku w grze i startuje na 100 procent. Zobacz [Kontrolki gry](../game/getting-started.md#the-games-controls).
+- Tryb **Game mode** korzysta z przełącznika **Game narration**. Jego mikser ma kanał **TTS** obok kanałów **Master**, **Music**, **Sound effects** i **Ambient**. Ten kanał ustawia głośność mówionego dźwięku w grze i startuje na 100 procent. Zobacz [Kontrolki gry](../game/getting-started.md#the-games-controls).
 
 ### Phonetic name (wymowa w rozmowach)
 
-Jeśli głos przekręca nazwę postaci albo persony, uzupełnij pole **Phonetic name** (nazwa fonetyczna) i wpisz, jak nazwa ma brzmieć. W oknie **Character Editor** pole to jest w sekcji **Voice**. W oknie **Persona Editor** znajduje się przy polach z podstawowymi informacjami. Nazwa fonetyczna jest wymawiana wyłącznie podczas rozmów audio i wideo w trybie Conversation oraz w **Preview** w sekcji **Voice**. Przycisk **Speak**, automatyczne odtwarzanie i narracja w trybie Game Mode pomijają nazwę fonetyczną.
+Jeśli głos przekręca nazwę postaci albo persony, uzupełnij pole **Phonetic name** (nazwa fonetyczna) i wpisz, jak nazwa ma brzmieć. W oknie **Character editor** pole to jest w sekcji **Voice**. W oknie **Persona editor** znajduje się przy polach z podstawowymi informacjami. Nazwa fonetyczna jest wymawiana wyłącznie podczas rozmów audio i wideo w trybie Conversation oraz w **Preview** w sekcji **Voice**. Przycisk **Speak**, automatyczne odtwarzanie i narracja w trybie Game mode pomijają nazwę fonetyczną.
 
 <a id="troubleshooting"></a>
 ## Rozwiązywanie problemów
@@ -250,7 +250,7 @@ Jeśli głos przekręca nazwę postaci albo persony, uzupełnij pole **Phonetic 
 
 ## Muzyka i efekty dźwiękowe
 
-Generowanie muzyki i efektów dźwiękowych korzysta z osobnego konta **Music & Sound Effects** (muzyka i efekty dźwiękowe), a nie z zadania **Voice**. Konfigurację takiego konta, w tym własnego zgodnego serwera audio, opisuje sekcja [Generowanie muzyki i efektów dźwiękowych](music.md#generate-music-and-sound-effects).
+Generowanie muzyki i efektów dźwiękowych korzysta z osobnego konta **Music & sound effects** (muzyka i efekty dźwiękowe), a nie z zadania **Voice**. Konfigurację takiego konta, w tym własnego zgodnego serwera audio, opisuje sekcja [Generowanie muzyki i efektów dźwiękowych](music.md#generate-music-and-sound-effects).
 
 <a id="gacha-forge-dialogue-and-audio"></a>
 ### Dialogi i dźwięk w pakiecie Gacha Forge
@@ -259,7 +259,7 @@ Gacha Forge używa konta wybranego dla zadania **Voice** i jego przypisań głos
 
 - Włącz **Read character dialogue** (czytanie dialogów postaci), żeby odczytywać dialogi zaimportowanych postaci z przypisanym głosem. Ta opcja jest w kroku **Lore** (wiedza o świecie) podczas tworzenia nowego świata albo we własnych ustawieniach świata pakietu Gacha Forge dla istniejącego świata. Wygenerowane jednostki bez identyfikatora postaci w aplikacji Marinara Engine, postacie NPC oraz postacie bez głosu pozostają nieme, chyba że włączysz też **Voice other characters** (głos dla innych postaci, domyślnie wyłączone) obok tej opcji w ustawieniach świata. Korzysta ona z głosów opisanych w sekcji [Losowe głosy postaci NPC](#random-npc-voices). Narracja i myśli zawsze pozostają nieme. Gacha Forge nigdy nie przypisuje jednostce głosu innej postaci tylko dlatego, że ich nazwy są takie same.
 - Wybranego konta Audio można używać, gdy zadanie **Voice** nie ma ustawienia **Off**.
-- Wbudowana muzyka i efekty dźwiękowe Game nie wymagają konta do generowania. Żeby tworzyć nowe utwory, włącz **Generate music and sound effects** (generowanie muzyki i efektów dźwiękowych) w pakiecie Gacha Forge i wybierz konto Music & Sound Effects w polu **Audio connection** (połączenie audio). To pole pojawia się po włączeniu generowania. Utwory ekranu głównego, walki, bossów, scen fabularnych i historii postaci są generowane przy pierwszej potrzebie, a potem używane ponownie. Te żądania korzystają z twojego konta w usłudze. Zobacz [Generowanie muzyki i efektów dźwiękowych](music.md#generate-music-and-sound-effects).
+- Wbudowana muzyka i efekty dźwiękowe Game nie wymagają konta do generowania. Żeby tworzyć nowe utwory, włącz **Generate music and sound effects** (generowanie muzyki i efektów dźwiękowych) w pakiecie Gacha Forge i wybierz konto Music & sound effects w polu **Audio connection** (połączenie audio). To pole pojawia się po włączeniu generowania. Utwory ekranu głównego, walki, bossów, scen fabularnych i historii postaci są generowane przy pierwszej potrzebie, a potem używane ponownie. Te żądania korzystają z twojego konta w usłudze. Zobacz [Generowanie muzyki i efektów dźwiękowych](music.md#generate-music-and-sound-effects).
 - Przycisk wyciszenia w prawym górnym rogu wycisza jednocześnie muzykę, dialogi i efekty dźwiękowe. Ustawienia wizualne pakietu Gacha Forge mają osobne regulatory głośności tych trzech kanałów, w tym głośność zerową, oraz pauzę automatycznego odtwarzania (domyślnie **3 sekundy**, po zakończeniu odsłaniania tekstu i ewentualnej wypowiadanej kwestii). Wybory nadal czekają na gracza. Opuszczenie sceny anuluje wypowiadany dialog. Opuszczenie świata zatrzymuje jego dźwięk.
 
 ## Powiązane przewodniki
@@ -267,7 +267,7 @@ Gacha Forge używa konta wybranego dla zadania **Voice** i jego przypisań głos
 - [Rozmowy audio i wideo w trybie Conversation](../conversation/calls.md)
 - [Synchronizacja ust z syntezą mowy](../agents/avatars.md#lip-sync-with-text-to-speech) dla awatarów 2D i 3D
 - [Tryb Roleplay: pierwsze kroki](../roleplay/getting-started.md)
-- [Game Mode: pierwsze kroki](../game/getting-started.md)
+- [Game mode: pierwsze kroki](../game/getting-started.md)
 - [Obsługiwani dostawcy AI](../connections/providers-reference.md)
 - [Tworzenie i edycja postaci](../characters/creating-and-editing-characters.md)
 - [Konfiguracja serwera](../CONFIGURATION.md)

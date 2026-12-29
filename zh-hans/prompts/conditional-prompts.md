@@ -190,7 +190,7 @@ Keep combat pacing rules in effect.
 - sticky 或 cooldown 生效期间，不会询问陈述，也不计入 **Decision statements per turn**(每回合判定陈述数)。
 - 对 `decision_choice:`，sticky 保留所选的选项，cooldown 期间的每个比较都为假。
 - 同一陈述写在多处时，使用最长的 sticky 和 cooldown。
-- Peek Prompt 显示已保存的答案，不会推进任何计时器。
+- Peek prompt 显示已保存的答案，不会推进任何计时器。
 
 通过 **Decision** 字段激活的世界书条目，改用条目自己的 **Sticky** 和 **Cooldown**。
 
@@ -248,7 +248,7 @@ Describe the new weather in a sentence.
 ```
 
 - 高优先级的陈述先询问，低优先级的最后询问。同一优先级内，按陈述在提示词中的顺序决定。
-- 超出限制的陈述按否处理，从最低优先级开始，并列在 Peek Prompt 里。
+- 超出限制的陈述按否处理，从最低优先级开始，并列在 Peek prompt 里。
 - 同一陈述写在多处时，使用最高的优先级。
 - 先规划提示词自身的陈述（预设、角色卡、用户角色、作者注）。世界书陈述无论优先级如何，都只能用剩下的名额。
 
@@ -291,8 +291,8 @@ Describe the new weather in a sentence.
 
 1. 在 **Connections** 面板的 **Jobs** 选项卡里，点击 **Decision** 旁边的滑块图标，再点击 **Test**(测试)。如果是账号里的模型，则打开该模型的 **Edit model**(编辑模型)，点击 **Test provider**(测试服务商)。这会用固定样本检查连接，不会测试你的陈述。
 2. 把陈述加进提示词，分别发送它应为真和应为假的消息。
-3. 用 **Peek Prompt** 查看发送的是哪个分支。打开 **Decision diagnostics**(决策诊断)，再选择 **Test decisions**(测试决策)，无需生成回复就能拿到新的答案。托管测试可能收费。见[测试 Decision 语句](../chats/peek-prompt.md#testing-decision-statements)。
-4. 调整措辞后再测一次。要查看实际生成时的答案，开启 Debug Mode 或[调试日志](../CONFIGURATION.md#logging-levels)。
+3. 用 **Peek prompt** 查看发送的是哪个分支。打开 **Decision diagnostics**(决策诊断)，再选择 **Test decisions**(测试决策)，无需生成回复就能拿到新的答案。托管测试可能收费。见[测试 Decision 语句](../chats/peek-prompt.md#testing-decision-statements)。
+4. 调整措辞后再测一次。要查看实际生成时的答案，开启 Debug mode 或[调试日志](../CONFIGURATION.md#logging-levels)。
 
 <a id="limits-and-cost"></a>
 ### 限制与成本
@@ -337,7 +337,7 @@ Marinara 通常会在同一回合、同一 Decision 模型下复用成功的答�
 4. 规划阶段的陈述太多，超过了额度。
 5. 它回答了，但低于阈值。这通常是措辞的问题。
 
-看看 **Test** 或 **Test provider** 报告了什么，再用 **Peek Prompt** 查看实际发送的分支。它会列出还没有答案的陈述，这些陈述按否处理。日志级别设为 debug 时，会记录每条陈述、它的答案以及是否按是处理。见[日志级别](../CONFIGURATION.md#logging-levels)。预设结构通常不是问题所在。常见原因是陈述的措辞，或者某个分支包含了提示词每次都需要的文字。
+看看 **Test** 或 **Test provider** 报告了什么，再用 **Peek prompt** 查看实际发送的分支。它会列出还没有答案的陈述，这些陈述按否处理。日志级别设为 debug 时，会记录每条陈述、它的答案以及是否按是处理。见[日志级别](../CONFIGURATION.md#logging-levels)。预设结构通常不是问题所在。常见原因是陈述的措辞，或者某个分支包含了提示词每次都需要的文字。
 
 ## 相关指南
 

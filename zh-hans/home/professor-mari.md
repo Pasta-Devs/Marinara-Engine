@@ -50,10 +50,10 @@ Professor Mari 是主页上的内置助手。她能讲解这个应用、帮你�
 
 - 讲解某个设置、某种模式或某个概念。
 - 创建或编辑角色、用户角色或世界书。角色卡为 AI 设定名字、性格和说话方式。用户角色是代表你的那张角色卡。世界书是一组世界设定，相关关键词出现时 AI 会读到它们。
-- 为角色编写 [Player Setup](../characters/interactive-onboarding.md)，并为已安装的 Game Mode(游戏模式) 规则集填写[规则集人物卡](../characters/colors-and-stats.md#ruleset-sheets)。数值不符合规则集时，她的改动会被拒绝，并附上原因。
-- 创建或编辑主题、智能体、提示词预设或 Personal Extension(个人扩展) 草稿。在你读过草稿的代码并在 **Settings → Addons**(设置 → 插件) 里批准之前，它一直处于关闭状态。
+- 为角色编写 [Player setup](../characters/interactive-onboarding.md)，并为已安装的 Game mode(游戏模式) 规则集填写[规则集人物卡](../characters/colors-and-stats.md#ruleset-sheets)。数值不符合规则集时，她的改动会被拒绝，并附上原因。
+- 创建或编辑主题、智能体、提示词预设或 Personal extension(个人扩展) 草稿。在你读过草稿的代码并在 **Settings → Addons**(设置 → 插件) 里批准之前，它一直处于关闭状态。
 - 就地编辑预设的某一部分，而不必替换整份预设。
-- 对比各个可下载的智能体，告诉你哪些适合你的目标。她可以阅读智能体的概览，并在有主题指南时调取它们。可以问她某个具体任务，比如怎么设置虚拟形象。她会让你去 **Agents → Agent Organizer**(智能体 → 智能体管理器) 安装智能体。见[可下载智能体参考](../agents/built-in-agents.md)。
+- 对比各个可下载的智能体，告诉你哪些适合你的目标。她可以阅读智能体的概览，并在有主题指南时调取它们。可以问她某个具体任务，比如怎么设置虚拟形象。她会让你去 **Agents → Agent organizer**(智能体 → 智能体管理器) 安装智能体。见[可下载智能体参考](../agents/built-in-agents.md)。
 - 生成或指定图像，比如头像、立绘和背景。你需要先有一个图像生成账号，她不会替你创建。点击她生成的图像，可以按原尺寸打开、查看生成用的提示词、下载，或编辑提示词后重新生成。新图像会替换她回复里的旧图像。
 - 你研究某个角色或世界观时，查阅公开的 Fandom wiki 页面。
 
@@ -210,7 +210,7 @@ Send now 只适用于纯文字。带文件、`@` 链接或从编辑器交给她�
 
 ## 阅读 FAQ
 
-点击 **FAQ** 书签，或者 **Learn the Engine**(了解引擎) 小组件里的 **Read FAQ**(查看常见问题)，即可打开 **Professor Mari's FAQ**(Professor Mari 的常见问题)。这是一份写好的固定清单，不是 AI 聊天，所以它不了解你的配置。在 **Search FAQ**(搜索常见问题) 里输入文字可以筛选。每个问题都带一个分类标签，比如 **Setup**、**Connections** 或 **Game Mode**。点一下问题就能看答案。
+点击 **FAQ** 书签，或者 **Learn the Engine**(了解引擎) 小组件里的 **Read FAQ**(查看常见问题)，即可打开 **Professor Mari's FAQ**(Professor Mari 的常见问题)。这是一份写好的固定清单，不是 AI 聊天，所以它不了解你的配置。在 **Search FAQ**(搜索常见问题) 里输入文字可以筛选。每个问题都带一个分类标签，比如 **Setup**、**Connections** 或 **Game mode**。点一下问题就能看答案。
 
 ## 限制和安全
 
@@ -321,7 +321,7 @@ Skill 是一份简短的说明文档，用来改变她处理某一类请求的�
 Decision 模型是一个回答“是”或“否”问题的小模型。处理智能体的 **Activation questions**(激活问题)、世界书的 **Decision** 语句和条件提示词时，她会先检查你选了哪个 Decision 模型。
 
 - 加入 Decision 内容之前，她会先询问。没有 Decision 模型时，除非你要求，她新做的内容都不会用到 Decision。
-- 她倾向于少量使用，并配合时机控制：世界书条目用 **Sticky** 或 **Cooldown**，智能体激活用 **Trigger Cadence**，提示词条件用 `sticky`、`cooldown` 或 `every`。
+- 她倾向于少量使用，并配合时机控制：世界书条目用 **Sticky** 或 **Cooldown**，智能体激活用 **Trigger cadence**，提示词条件用 `sticky`、`cooldown` 或 `every`。
 - 要加入会在提示词靠前位置或聊天历史里变化的内容之前，她会先询问，这样提示词的开头能保持稳定，便于服务商的提示词缓存。
 - 告诉她“别再提醒我设置 Decision 模型”，就能停止这些提醒。
 

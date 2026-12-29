@@ -50,10 +50,10 @@ Professor Mari는 항목을 편집하기 전에 먼저 읽고, 요청이 모호�
 
 - 설정, 모드, 개념 설명하기.
 - 캐릭터, 페르소나, 로어북 만들기와 편집하기. 캐릭터 카드는 AI에게 이름과 성격, 말투를 부여합니다. 페르소나는 나를 나타내는 캐릭터 카드입니다. 로어북은 키워드가 나올 때 AI가 읽는 세계 설정 모음입니다.
-- 캐릭터의 [Player Setup](../characters/interactive-onboarding.md) 작성하기, 설치된 Game Mode 규칙 집합의 [규칙 집합 시트](../characters/colors-and-stats.md#ruleset-sheets) 채우기. 값이 규칙 집합에 맞지 않으면 이유와 함께 변경이 거부됩니다.
-- 테마, 에이전트, 프롬프트 프리셋, Personal Extension(개인 확장) 초안 만들기와 편집하기. 초안은 코드를 직접 읽고 **Settings → Addons**(설정 → 애드온)에서 승인하기 전까지 꺼져 있습니다.
+- 캐릭터의 [Player setup](../characters/interactive-onboarding.md) 작성하기, 설치된 Game mode 규칙 집합의 [규칙 집합 시트](../characters/colors-and-stats.md#ruleset-sheets) 채우기. 값이 규칙 집합에 맞지 않으면 이유와 함께 변경이 거부됩니다.
+- 테마, 에이전트, 프롬프트 프리셋, Personal extension(개인 확장) 초안 만들기와 편집하기. 초안은 코드를 직접 읽고 **Settings → Addons**(설정 → 애드온)에서 승인하기 전까지 꺼져 있습니다.
 - 프리셋 전체를 갈아 끼우지 않고 프리셋의 한 섹션만 그 자리에서 편집하기.
-- 다운로드 가능한 에이전트를 비교하고 목적에 맞는 것을 알려 주기. 에이전트 개요를 읽고, 주제별 가이드가 있으면 요청할 수 있습니다. 아바타 설정처럼 구체적인 작업을 물어보세요. 에이전트 설치는 **Agents → Agent Organizer**(에이전트 → Agent Organizer)로 안내합니다. [다운로드 가능한 에이전트 레퍼런스](../agents/built-in-agents.md)를 참고하세요.
+- 다운로드 가능한 에이전트를 비교하고 목적에 맞는 것을 알려 주기. 에이전트 개요를 읽고, 주제별 가이드가 있으면 요청할 수 있습니다. 아바타 설정처럼 구체적인 작업을 물어보세요. 에이전트 설치는 **Agents → Agent organizer**(에이전트 → Agent organizer)로 안내합니다. [다운로드 가능한 에이전트 레퍼런스](../agents/built-in-agents.md)를 참고하세요.
 - 아바타, 스프라이트, 배경 같은 이미지 만들기와 지정하기. 먼저 이미지 생성 계정이 있어야 합니다. 계정을 대신 만들어 주지는 않습니다. 만든 이미지를 클릭하면 원래 크기로 열어 프롬프트를 읽거나 이미지를 다운로드하거나 프롬프트를 수정해 다시 생성할 수 있습니다. 새 이미지가 답변 속 기존 이미지를 대체합니다.
 - 캐릭터나 세계관을 조사할 때 공개된 Fandom 위키 문서 찾아보기.
 
@@ -210,7 +210,7 @@ Professor Mari의 채팅은 평소의 채팅 목록과 따로 보관됩니다.
 
 ## FAQ 읽기
 
-**FAQ** 북마크나 **Learn the Engine**(엔진 배우기) 위젯의 **Read FAQ**(FAQ 보기)를 클릭하면 **Professor Mari's FAQ**(Mari 교수님의 FAQ)가 열립니다. FAQ는 AI 채팅이 아니라 미리 적어 둔 고정 목록이라 내 설정을 알지 못합니다. **Search FAQ**(FAQ 검색)에 입력하면 질문이 걸러집니다. 질문마다 **Setup**, **Connections**, **Game Mode** 같은 분류 태그가 붙습니다. 질문을 탭하면 답변을 읽을 수 있습니다.
+**FAQ** 북마크나 **Learn the Engine**(엔진 배우기) 위젯의 **Read FAQ**(FAQ 보기)를 클릭하면 **Professor Mari's FAQ**(Mari 교수님의 FAQ)가 열립니다. FAQ는 AI 채팅이 아니라 미리 적어 둔 고정 목록이라 내 설정을 알지 못합니다. **Search FAQ**(FAQ 검색)에 입력하면 질문이 걸러집니다. 질문마다 **Setup**, **Connections**, **Game mode** 같은 분류 태그가 붙습니다. 질문을 탭하면 답변을 읽을 수 있습니다.
 
 ## 한계와 안전
 
@@ -321,7 +321,7 @@ Professor Mari는 앱을 고칠 수 있도록 Marinara 자체의 프로그램 �
 Decision 모델은 예/아니요 질문에 답하는 작은 모델입니다. 에이전트의 **Activation questions**(활성화 질문), 로어북의 **Decision** 문, 조건부 프롬프트를 다룰 때 Professor Mari는 먼저 어떤 Decision 모델을 골랐는지 확인합니다.
 
 - Decision 콘텐츠를 추가하기 전에 묻고, Decision 모델이 없으면 요청하지 않는 한 새 작업에 Decision을 넣지 않습니다.
-- 타이밍 제어와 함께 드물게 쓰는 쪽을 선호합니다. 로어북 항목에는 **Sticky**나 **Cooldown**, 에이전트 활성화에는 **Trigger Cadence**, 프롬프트 조건에는 `sticky`, `cooldown`, `every`를 씁니다.
+- 타이밍 제어와 함께 드물게 쓰는 쪽을 선호합니다. 로어북 항목에는 **Sticky**나 **Cooldown**, 에이전트 활성화에는 **Trigger cadence**, 프롬프트 조건에는 `sticky`, `cooldown`, `every`를 씁니다.
 - 프롬프트 앞부분이나 채팅 기록 사이에 바뀌는 내용을 추가하기 전에는 묻습니다. 그래야 서비스의 프롬프트 캐싱을 위해 프롬프트 시작 부분이 안정적으로 유지됩니다.
 - "Decision 모델을 설정하라는 알림을 그만해"라고 말하면 알림이 멈춥니다.
 

@@ -12,22 +12,22 @@
 
 | Что нужно | Куда идти |
 | --- | --- |
-| Сменить язык | **Settings → General → App Behavior → Language** |
-| Увеличить текст | **Settings → Appearance → Text & Scale** |
-| Сменить тему или цвета | **Settings → Appearance → App Style** |
+| Сменить язык | **Settings → General → App behavior → Language** |
+| Увеличить текст | **Settings → Appearance → Text & scale** |
+| Сменить тему или цвета | **Settings → Appearance → App style** |
 | Задать звук уведомления | **Settings → General → Notifications** |
-| Добавить быстрые ответы | **Settings → General → Input & Editing** |
-| Сделать резервную копию | **Settings → Data → Backup & Restore** |
-| Удалить мои данные | **Settings → Advanced → Danger Zone** |
-| Обновить Marinara | **Settings → Advanced → Server & Updates** |
+| Добавить быстрые ответы | **Settings → General → Input & editing** |
+| Сделать резервную копию | **Settings → Data → Backup & restore** |
+| Удалить мои данные | **Settings → Advanced → Danger zone** |
+| Обновить Marinara | **Settings → Advanced → Server & updates** |
 
 ### Что находится на каждой вкладке
 
-- На вкладке **General** (общие) находятся **App Behavior** (поведение приложения), **Search and Professor Mari** (поиск и Professor Mari), **Notifications** (уведомления), **Responses** (ответы) и **Input & Editing** (ввод и правка).
+- На вкладке **General** (общие) находятся **App behavior** (поведение приложения), **Search and Professor Mari** (поиск и Professor Mari), **Notifications** (уведомления), **Responses** (ответы) и **Input & editing** (ввод и правка).
 - На вкладке **Appearance** (оформление) девять тем с настройками стиля приложения, тем оформления, текста, каждого режима чата и фонов. См. [Настройки оформления](../appearance/appearance-settings.md).
-- На вкладке **Images & Video** (изображения и видео) находятся **Overall Generations** (общие параметры генерации), **Style Profiles** (профили стилей), **Canvases** (холсты), **Video Generation** и **Prompt Overrides**. Эти настройки доступны и без агента Illustrator.
-- На вкладке **Addons** (дополнения) доступны **Revision history** (история версий) и **Personal Extensions**, а после разблокировки также **External Extensions**. См. [Личные расширения](../extending/personal-extensions.md).
-- На вкладке **Data** (данные) находятся **Backup & Restore**, **Game Assets**, **SillyTavern Import** и **Storage Optimization**. См. [Резервное копирование и восстановление Marinara](../data/backup-and-restore.md).
+- На вкладке **Images & video** (изображения и видео) находятся **Overall generations** (общие параметры генерации), **Style profiles** (профили стилей), **Canvases** (холсты), **Video generation** и **Prompt overrides**. Эти настройки доступны и без агента Illustrator.
+- На вкладке **Addons** (дополнения) доступны **Revision history** (история версий) и **Personal extensions**, а после разблокировки также **External extensions**. См. [Личные расширения](../extending/personal-extensions.md).
+- На вкладке **Data** (данные) находятся **Backup & restore**, **Game assets**, **SillyTavern import** и **Storage optimization**. См. [Резервное копирование и восстановление Marinara](../data/backup-and-restore.md).
 - На вкладке **Advanced** (расширенные) находятся настройки доступа, мультиплеера, переключателей функций, обновлений, диагностики, времени ожидания, параметров, инструментов для сообщений и удаления данных. См. [Вкладка Advanced](#the-advanced-tab).
 
 ### Плавающая панель рядом с вашей работой (на компьютере)
@@ -42,28 +42,28 @@
 
 | Раздел | Чем управляет |
 | --- | --- |
-| **App Behavior** | Язык, кнопка **Help** в чате, достижения и **Music Player**. См. [App Behavior](#app-behavior). |
+| **App behavior** | Язык, кнопка **Help** в чате, достижения и **Music player**. См. [App behavior](#app-behavior). |
 | **Notifications** | Звуки уведомлений, уведомления браузера и Android, а также push-уведомления через ntfy. См. [Notifications](#notifications). |
 | **Responses** | Стриминг, обрезка и **Messages per page**. См. [Отправка сообщений и стриминг](../chats/sending-and-streaming.md). |
-| **Input & Editing** | **Send on Enter**, **Quick replies**, быстрые действия для свайпов и правки. См. [Input and Editing](#input-and-editing). |
+| **Input & editing** | **Send on Enter**, **Quick replies**, быстрые действия для свайпов и правки. См. [Input and Editing](#input-and-editing). |
 | **Search and Professor Mari** | Настройки поиска, быстрых ответов и Mari. Их можно открыть и прямо из окон поиска и Mari. |
 
-### App Behavior
+### App behavior
 
 | Настройка | Что делает |
 | --- | --- |
 | **Language** | Задает язык интерфейса. Не меняет промпты для модели и содержимое чата. Непереведенный текст показывается по-английски. Арабский использует расположение справа налево. Новая установка сначала спрашивает язык. По умолчанию: английский. |
-| **Documentation Language** | Задает язык встроенных руководств. См. ниже. По умолчанию: английский. |
+| **Documentation language** | Задает язык встроенных руководств. См. ниже. По умолчанию: английский. |
 | **Chat Help button** | Показывает кнопку **Help** в чатах Conversation, Roleplay и Game. По умолчанию: включено. |
 | **Show Android status bar** | Оставляет время, заряд и значки уведомлений видимыми над Marinara. Работает только в приложении для Android. По умолчанию: выключено. |
 | **Achievements** | Отслеживает достижения, показывает сообщения о получении, закладку и виджет на главном экране. См. [Достижения](../home/achievements.md). По умолчанию: включено. |
-| **Music Player** | Показывает компактный проигрыватель Music Player. Нужен агент **Music DJ** или **Procedural Music** из **Agents → Agent Organizer**, и пока вы не установите один из них, переключатель неактивен. См. [Music DJ: Spotify, YouTube и локальная музыка](../media/music.md). По умолчанию: включено. |
+| **Music player** | Показывает компактный проигрыватель Music player. Нужен агент **Music DJ** или **Procedural Music** из **Agents → Agent organizer**, и пока вы не установите один из них, переключатель неактивен. См. [Music DJ: Spotify, YouTube и локальная музыка](../media/music.md). По умолчанию: включено. |
 
 Откройте **General → Search and Professor Mari**, чтобы изменить настройки прямо на панели. Кнопки настроек в поиске и у Mari открывают те же параметры в отдельных окнах. См. [Professor Mari](../home/professor-mari.md).
 
 Языки интерфейса: арабский, упрощенный китайский, английский, французский, немецкий, хинди, японский, корейский, польский, бразильский португальский, русский и испанский. Чтобы улучшить перевод или добавить язык, см. [Локализация интерфейса](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/localization.md) на GitHub.
 
-Для **Documentation Language** английский встроен. Выберите другой язык и нажмите **Download & Replace** (скачать и заменить). Marinara один раз скачивает этот языковой пакет и удаляет предыдущий, поэтому скачанным остается только один язык. Еще не переведенные руководства открываются по-английски с маленьким значком `EN`. Поиск по документации работает на активном языке. Ваш выбор сохраняется после обновлений, а пакет обновляется после обновления, если его переводы изменились. Если скачанные руководства пропали или повреждены, появляется кнопка **Fix documentation** (исправить документацию). Она скачивает пакет заново или возвращает руководства к английскому, если источник загрузки недоступен.
+Для **Documentation language** английский встроен. Выберите другой язык и нажмите **Download & replace** (скачать и заменить). Marinara один раз скачивает этот языковой пакет и удаляет предыдущий, поэтому скачанным остается только один язык. Еще не переведенные руководства открываются по-английски с маленьким значком `EN`. Поиск по документации работает на активном языке. Ваш выбор сохраняется после обновлений, а пакет обновляется после обновления, если его переводы изменились. Если скачанные руководства пропали или повреждены, появляется кнопка **Fix documentation** (исправить документацию). Она скачивает пакет заново или возвращает руководства к английскому, если источник загрузки недоступен.
 
 ### Notifications
 
@@ -74,7 +74,7 @@
 
 Звук проигрывается на каждом устройстве, подключенном к этому серверу. Его можно прослушать, заменить или удалить. Если файл не читается, Marinara проигрывает встроенный сигнал. Файл входит в резервные копии и экспорт профиля.
 
-В разделе **System Notifications** (системные уведомления) выберите **Browser** (браузер) или **Android** для **Automatic Conversation replies** (автоматические ответы в режиме Conversation) и **Generation completions** (завершение генерации). Включите **Show notifications when Marinara is focused** (показывать уведомления, когда окно Marinara активно), чтобы получать такие уведомления и во время работы в Marinara. Уведомления браузера и Android не содержат текста сообщений.
+В разделе **System notifications** (системные уведомления) выберите **Browser** (браузер) или **Android** для **Automatic Conversation replies** (автоматические ответы в режиме Conversation) и **Generation completions** (завершение генерации). Включите **Show notifications when Marinara is focused** (показывать уведомления, когда окно Marinara активно), чтобы получать такие уведомления и во время работы в Marinara. Уведомления браузера и Android не содержат текста сообщений.
 
 В приложении Marinara Engine на телефоне оба вида находятся в столбце **This app** (это приложение). Такие уведомления появляются, только пока приложения нет на экране. Когда вы впервые включаете одно из них, телефон спрашивает, можно ли приложению отправлять вам уведомления.
 
@@ -105,7 +105,7 @@
 
 ### Ввод и правка
 
-Настройки в **Settings → General → Input & Editing**:
+Настройки в **Settings → General → Input & editing**:
 
 | Настройка | Что делает |
 | --- | --- |
@@ -131,7 +131,7 @@
 
 ### Automatically load external images
 
-Этот переключатель находится в **Settings → General → App Behavior**. Когда настройка выключена, изображение с другого сайта в сообщении, приветствии или предпросмотре карточки показывает название сайта и кнопку **Load image**. Так сообщение не может автоматически обращаться к другим сайтам. Выберите **Load image**, чтобы показать это изображение. Marinara запоминает ваш выбор на всех ваших устройствах. Включите настройку, чтобы сразу показывать все изображения. Изображения, которые хранятся в Marinara, например картинки галереи, аватары и спрайты, показываются всегда.
+Этот переключатель находится в **Settings → General → App behavior**. Когда настройка выключена, изображение с другого сайта в сообщении, приветствии или предпросмотре карточки показывает название сайта и кнопку **Load image**. Так сообщение не может автоматически обращаться к другим сайтам. Выберите **Load image**, чтобы показать это изображение. Marinara запоминает ваш выбор на всех ваших устройствах. Включите настройку, чтобы сразу показывать все изображения. Изображения, которые хранятся в Marinara, например картинки галереи, аватары и спрайты, показываются всегда.
 
 <a id="the-advanced-tab"></a>
 
@@ -141,28 +141,28 @@
 
 | Раздел | Что в нем | Подробнее |
 | --- | --- | --- |
-| **Engine in This App** (Marinara Engine в этом приложении) | Какую Marinara открывает мобильное приложение: на телефоне или на другом устройстве. Только в мобильных приложениях. | [Приложение для Android](../installation/android-app.md#switch-between-your-phone-and-another-device), [приложение для iPhone и iPad](../installation/iphone-app.md#switch-between-your-iphone-and-another-device) |
+| **Engine in this app** (Marinara Engine в этом приложении) | Какую Marinara открывает мобильное приложение: на телефоне или на другом устройстве. Только в мобильных приложениях. | [Приложение для Android](../installation/android-app.md#switch-between-your-phone-and-another-device), [приложение для iPhone и iPad](../installation/iphone-app.md#switch-between-your-iphone-and-another-device) |
 | **Доступ** | Вход с паролем, который позволяет другим устройствам открывать Marinara. Не показывается, пока Marinara работает на самом телефоне. | [Удаленный доступ](../REMOTE_ACCESS.md) |
 | **Мультиплеер** | Создание общих сессий и подключение к ним. Не показывается, пока Marinara работает на самом телефоне. | [Мультиплеер](multiplayer.md) |
 | **Функции** | Необязательные варианты поведения сервера, все выключены по умолчанию. | [Переключатели функций](features.md) |
-| **Server & Updates** (сервер и обновления) | Доступ администратора, перезапуск сервера, обновления и **Обновить приложение**. Пока Marinara работает на самом телефоне, этот раздел называется **App Version** (версия приложения). | [Обновление Marinara Engine](../UPGRADING.md) и [Доступ администратора](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) |
+| **Server & updates** (сервер и обновления) | Доступ администратора, перезапуск сервера, обновления и **Обновить приложение**. Пока Marinara работает на самом телефоне, этот раздел называется **App version** (версия приложения). | [Обновление Marinara Engine](../UPGRADING.md) и [Доступ администратора](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) |
 | **Source mode** (режим исходного кода) | Запускает настольное приложение из копии его исходного кода. Только в окне настольного приложения. | [Настольное приложение](../installation/desktop-app.md#turn-on-source-mode) |
-| **Debug & Support** (отладка и поддержка) | Диагностика для поддержки, запись отладочного журнала и консоль сервера. | [Отладка и поддержка](#debug-and-support) |
-| **Background Requests** (фоновые запросы) | Выключает уведомления и фоновое обновление списков моделей, когда Marinara работает на самом телефоне. | [Уведомления Marinara](../CONFIGURATION.md#marinara-notices) |
-| **Custom Script Tools** (пользовательские скриптовые инструменты) | Позволяет пользовательским инструментам запускать скрипт, когда Marinara работает на самом телефоне. | [Привилегированные API](../CONFIGURATION.md#privileged-apis-admin_secret) |
+| **Debug & support** (отладка и поддержка) | Диагностика для поддержки, запись отладочного журнала и консоль сервера. | [Отладка и поддержка](#debug-and-support) |
+| **Background requests** (фоновые запросы) | Выключает уведомления и фоновое обновление списков моделей, когда Marinara работает на самом телефоне. | [Уведомления Marinara](../CONFIGURATION.md#marinara-notices) |
+| **Custom script tools** (пользовательские скриптовые инструменты) | Позволяет пользовательским инструментам запускать скрипт, когда Marinara работает на самом телефоне. | [Привилегированные API](../CONFIGURATION.md#privileged-apis-admin_secret) |
 | **Request timeouts** (тайм-ауты запросов) | Как долго текст, агенты и медиа ждут ответа от медленного бэкенда. | [Тайм-ауты](../CONFIGURATION.md#timeouts) |
-| **Model Request Parameters** (параметры запросов к модели) | Дополнительные поля запроса для повторного использования, например Top A или seed. | [Параметры генерации](../prompts/generation-parameters.md) |
+| **Model request parameters** (параметры запросов к модели) | Дополнительные поля запроса для повторного использования, например Top A или seed. | [Параметры генерации](../prompts/generation-parameters.md) |
 | **Инструменты сообщений** | Переключатели отображения и экспорта сообщений. | [Инструменты сообщений](#message-tools) |
 | **Опасная зона** | Удаление данных и переключатели, которые разрешают импорт пользовательских агентов и расширений. | [Очистка и сброс данных](../data/clearing-data.md) |
 
-### Message Tools
+### Message tools
 
 Эти переключатели находятся в **Настройки → Дополнительно → Инструменты сообщений**. По умолчанию все выключены, кроме **Показывать использование контекста** и **Show when older messages were left out** (показывать, когда старые сообщения не вошли в промпт).
 
 | Переключатель | Что делает |
 | --- | --- |
 | **Show message timestamps** | Показывает время сообщений в Conversation и Classic Roleplay. Для объединенных сообщений указано одно общее время. |
-| **Show characters in Persona pickers** | Показывает ваших персонажей в списках выбора персоны, чтобы можно было играть за одного из них. |
+| **Show characters in persona pickers** | Показывает ваших персонажей в списках выбора персоны, чтобы можно было играть за одного из них. |
 | **Show model name on messages** | Показывает, какая модель написала каждый ответ. |
 | **Show token usage on messages** | Показывает число токенов промпта и ответа у каждого сообщения. |
 | **Show context usage** | Показывает, насколько был заполнен контекст при последнем измеренном запросе, в переключателях подключений и в настройках чата Game. |
@@ -171,15 +171,15 @@
 | **Include reasoning in exports** | Добавляет скрытые размышления модели в экспорт чата. |
 | **Include private notes in exports** | Добавляет ваши личные заметки к сообщениям в экспорт JSONL и текст. Держите выключенным, когда делитесь расшифровкой. |
 
-Подробнее см. [Действия с сообщением: редактирование, удаление, свайпы, повторная генерация](../chats/messages.md), [Персоны: создание и редактирование](../characters/personas.md), [Выбор модели для одного чата](../connections/connecting-to-a-provider.md#choosing-a-model-for-one-chat), [Peek Prompt: посмотреть, что получила модель ИИ](../chats/peek-prompt.md), [Направляемая генерация и Impersonate](../chats/guided-and-impersonate.md), [Экспорт и импорт чатов](../chats/export-import.md) и [Устранение неполадок](../TROUBLESHOOTING.md).
+Подробнее см. [Действия с сообщением: редактирование, удаление, свайпы, повторная генерация](../chats/messages.md), [Персоны: создание и редактирование](../characters/personas.md), [Выбор модели для одного чата](../connections/connecting-to-a-provider.md#choosing-a-model-for-one-chat), [Peek prompt: посмотреть, что получила модель ИИ](../chats/peek-prompt.md), [Направляемая генерация и Impersonate](../chats/guided-and-impersonate.md), [Экспорт и импорт чатов](../chats/export-import.md) и [Устранение неполадок](../TROUBLESHOOTING.md).
 
 <a id="debug-and-support"></a>
 
 ### Отладка и поддержка
 
-Откройте **Settings → Advanced → Debug & Support** (настройки → дополнительно → отладка и поддержка). **Copy Support Diagnostics** (скопировать данные диагностики) копирует сведения для обращения в поддержку. **Debug mode** (режим отладки) записывает в журнал запросы к модели и ответы. **Show tap timings** (показывать время отклика) измеряет, как быстро устройство реагирует на касания и щелчки.
+Откройте **Settings → Advanced → Debug & support** (настройки → дополнительно → отладка и поддержка). **Copy support diagnostics** (скопировать данные диагностики) копирует сведения для обращения в поддержку. **Debug mode** (режим отладки) записывает в журнал запросы к модели и ответы. **Show tap timings** (показывать время отклика) измеряет, как быстро устройство реагирует на касания и щелчки.
 
-**Open Console** (открыть консоль) показывает последние записи журнала сервера в перемещаемом окне только для чтения. Откройте консоль на компьютере с сервером или сохраните секрет администратора в **Server & Updates → Admin Access** (сервер и обновления → доступ администратора). На компьютере кнопка отделения открывает консоль в отдельном окне.
+**Open console** (открыть консоль) показывает последние записи журнала сервера в перемещаемом окне только для чтения. Откройте консоль на компьютере с сервером или сохраните секрет администратора в **Server & updates → Admin access** (сервер и обновления → доступ администратора). На компьютере кнопка отделения открывает консоль в отдельном окне.
 
 <a id="how-settings-sync-across-devices"></a>
 
@@ -195,11 +195,11 @@ Marinara хранит большинство настроек на сервер�
 
 Некоторые настройки никогда не синхронизируются. Задайте их заново на каждом устройстве:
 
-- **Display Size** и **Chat Font Size** в **Settings → Appearance → Text & Scale**
-- **Pulse accent colors**, **RGB Mode**, **Tint menus with the accent color** и **Marinara mouse pointer** в **Settings → Appearance → App Style**
-- **Roleplay Avatars** (аватары Roleplay), **Message avatar scale** (масштаб аватара в сообщении) и **Simplify Roleplay effects** в **Settings → Appearance → Roleplay Presentation**
-- **Send on Enter** в **Settings → General → Input & Editing**
-- **Debug mode** в **Settings → Advanced → Debug & Support**
+- **Display size** и **Chat font size** в **Settings → Appearance → Text & scale**
+- **Pulse accent colors**, **RGB mode**, **Tint menus with the accent color** и **Marinara mouse pointer** в **Settings → Appearance → App style**
+- **Roleplay avatars** (аватары Roleplay), **Message avatar scale** (масштаб аватара в сообщении) и **Simplify Roleplay effects** в **Settings → Appearance → Roleplay presentation**
+- **Send on Enter** в **Settings → General → Input & editing**
+- **Debug mode** в **Settings → Advanced → Debug & support**
 
 См. [Настройки оформления](../appearance/appearance-settings.md). Если сервер недоступен, приложение продолжает работать с локальными настройками и повторяет попытку при следующем изменении.
 

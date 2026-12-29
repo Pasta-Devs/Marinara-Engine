@@ -10,7 +10,7 @@ Zakładka **Accounts** (Konta) panelu wymienia twoje konta. Każde konto pokazuj
 
 Kliknij wiersz konta, żeby zwinąć jego modele, i kliknij ponownie, żeby je pokazać. Marinara pamięta, które konta zostały zwinięte.
 
-U góry zakładki **Accounts** przycisk **Add** (Dodaj) otwiera **Add account** (Dodaj konto), a **Import / Export** (import / eksport) otwiera **Import / Export Connections** (import / eksport połączeń; zobacz [Eksport i import](#export-and-import)). Pole wyszukiwania **Search N models** (Szukaj wśród modeli (N)) filtruje listę w trakcie pisania. Przycisk **Sort accounts** (sortowanie kont) obok niego sortuje konta: **Manual order** (Kolejność ręczna; przeciągnij, żeby zmienić kolejność), **A-Z** (A–Z), **Z-A** (Z–A), **Newest** (Najnowsze) albo **Oldest** (Najstarsze). **New Folder** (Nowy folder) dodaje folder (zobacz [Foldery](#folders)).
+U góry zakładki **Accounts** przycisk **Add** (Dodaj) otwiera **Add account** (Dodaj konto), a **Import / Export** (import / eksport) otwiera **Import / Export connections** (import / eksport połączeń; zobacz [Eksport i import](#export-and-import)). Pole wyszukiwania **Search N models** (Szukaj wśród modeli (N)) filtruje listę w trakcie pisania. Przycisk **Sort accounts** (sortowanie kont) obok niego sortuje konta: **Manual order** (Kolejność ręczna; przeciągnij, żeby zmienić kolejność), **A-Z** (A–Z), **Z-A** (Z–A), **Newest** (Najnowsze) albo **Oldest** (Najstarsze). **New folder** (Nowy folder) dodaje folder (zobacz [Foldery](#folders)).
 
 Menu **More actions** (Więcej działań, trzy kropki) obok pola wyszukiwania ma takie pozycje:
 
@@ -52,7 +52,7 @@ Każde konto pokazuje ikonę swojej usługi. Ikony są dostarczane razem z aplik
 
 ## Modele oznaczone gwiazdką
 
-Gwiazdka oznacza modele, które chcesz szybko znajdować. Modele oznaczone gwiazdką są wymienione w grupie **Starred** (oznaczone gwiazdką) blisko góry każdego selektora modeli: w oknach **Model for** (model dla) w zakładce **Jobs**, w oknie **Model for this chat** (model dla tego czatu) oraz w polach modelu w **Chat Settings** (ustawienia czatu) i w edytorze agenta.
+Gwiazdka oznacza modele, które chcesz szybko znajdować. Modele oznaczone gwiazdką są wymienione w grupie **Starred** (oznaczone gwiazdką) blisko góry każdego selektora modeli: w oknach **Model for** (model dla) w zakładce **Jobs**, w oknie **Model for this chat** (model dla tego czatu) oraz w polach modelu w **Chat settings** (ustawienia czatu) i w edytorze agenta.
 
 Aby oznaczyć model gwiazdką, kliknij jego gwiazdkę na liście **Add model** konta albo wybierz **Star** (oznaczenie gwiazdką) w menu **⋯** modelu. Przydzielenie modelowi zadania też go zapisuje.
 
@@ -111,7 +111,7 @@ Folder może mieć ikonę i kolor. Żeby zmienić nazwę folderu albo go usuną�
 Funkcja Shuffle pozwala czatowi wybierać inny model przy każdej odpowiedzi. Przydaje się, gdy żądania mają się rozkładać na kilka usług albo modeli.
 
 1. Kliknij **⋯** na każdym modelu, który ma trafić do puli, i wybierz **Add to Shuffle**.
-2. W czacie otwórz okno **Model for this chat** z pola wiadomości albo **Chat Settings → Connection → Model** (ustawienia czatu, połączenie, model) i wybierz **Shuffle** (losowanie).
+2. W czacie otwórz okno **Model for this chat** z pola wiadomości albo **Chat settings → Connection → Model** (ustawienia czatu, połączenie, model) i wybierz **Shuffle** (losowanie).
 
 Każda odpowiedź losuje wtedy model z twojej puli Shuffle.
 
@@ -121,13 +121,13 @@ Każda odpowiedź losuje wtedy model z twojej puli Shuffle.
 
 Każdy model w puli ma taką samą szansę, dopóki nie nadasz modelom wag. Wagi przydają się, gdy jeden model ma pisać większość odpowiedzi, a pozostałe mają wnosić różnorodność.
 
-1. Otwórz **Settings → Advanced → Features** (ustawienia, zaawansowane, funkcje) i włącz **Weighted Shuffle** (losowanie ważone).
+1. Otwórz **Settings → Advanced → Features** (ustawienia, zaawansowane, funkcje) i włącz **Weighted shuffle** (losowanie ważone).
 2. W czacie otwórz okno **Model for this chat** i wybierz **Shuffle**.
 3. Wpisz wagę w polu obok każdego modelu w puli, a potem naciśnij <kbd>Enter</kbd> albo kliknij poza polem.
 
 Szansa modelu to jego waga podzielona przez sumę wszystkich wag. Przy wagach 1, 4 i 2 trzy modele piszą średnio 1, 4 i 2 z każdych 7 odpowiedzi. Procent obok każdego pola pokazuje ten udział. Model, który czeka na sprawdzenie albo którego konto jest wyłączone lub wymaga klucza, zamiast procentu pokazuje status **Skipped**, bo funkcja Shuffle go nie losuje. Najedź kursorem na **Skipped**, żeby zobaczyć powód.
 
-Nowy model zaczyna od wagi 1. Waga może być dowolną liczbą od 0,001 do 1 000. Liczba spoza tego zakresu zmienia się na najbliższą granicę, więc 0 staje się 0,001. Udział poniżej 0,1% wyświetla się jako `<0.1%`. Żeby usunąć model z puli, odznacz go. Po wyłączeniu przełącznika **Weighted Shuffle** wagi zostają zachowane, ale nie są używane, a wszystkie modele znów mają taką samą szansę.
+Nowy model zaczyna od wagi 1. Waga może być dowolną liczbą od 0,001 do 1 000. Liczba spoza tego zakresu zmienia się na najbliższą granicę, więc 0 staje się 0,001. Udział poniżej 0,1% wyświetla się jako `<0.1%`. Żeby usunąć model z puli, odznacz go. Po wyłączeniu przełącznika **Weighted shuffle** wagi zostają zachowane, ale nie są używane, a wszystkie modele znów mają taką samą szansę.
 
 Jeśli model wylosowany dla odpowiedzi zawiedzie, a **Main** ma model **If it fails** (jeśli zawiedzie), odpowiedź pisze ten model. Powiadomienie podaje model, który zawiódł, i krótki powód, na przykład "key rejected", "rate limited" albo "not found", wraz z kodem błędu, jeśli usługa go przesłała. Odpowiedź zachowuje małą etykietę **Fallback** (połączenie zapasowe). Dotknij jej albo wskaż ją kursorem, żeby znów zobaczyć tę samą informację.
 
@@ -151,4 +151,4 @@ Jeden model pobiera się jako plik `.connection.json`. Kilka modeli pobiera się
 ## Powiązane przewodniki
 
 - [Łączenie z dostawcą AI](connecting-to-a-provider.md)
-- [Panel **Chat Settings** – przegląd](../chats/chat-settings.md)
+- [Panel **Chat settings** – przegląd](../chats/chat-settings.md)

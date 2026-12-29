@@ -25,7 +25,7 @@ La barre d'outils affiche quelques boutons épinglés et **More actions** (plus 
 2. Appuie sur l'épingle à côté d'une action pour la garder dans la barre. Appuie sur une épingle pleine pour remettre l'action dans le menu.
 3. Fais glisser la poignée à côté d'une action épinglée pour la déplacer, ou place le focus sur la poignée et appuie sur <kbd>Alt</kbd>+<kbd>Up</kbd> ou <kbd>Alt</kbd>+<kbd>Down</kbd>.
 
-Roleplay et Conversation enregistrent chacun leur propre choix. Il s'applique à tous les chats du mode et sur tous les appareils. Une action épinglée ne s'affiche pas si elle ne s'applique pas au message, par exemple si le modèle n'a pas renvoyé de raisonnement, si le texte n'a pas été réécrit ou si Text to Speech est désactivé.
+Roleplay et Conversation enregistrent chacun leur propre choix. Il s'applique à tous les chats du mode et sur tous les appareils. Une action épinglée ne s'affiche pas si elle ne s'applique pas au message, par exemple si le modèle n'a pas renvoyé de raisonnement, si le texte n'a pas été réécrit ou si Text to speech est désactivé.
 
 ### Ce que fait chaque action
 
@@ -47,12 +47,12 @@ Roleplay et Conversation enregistrent chacun leur propre choix. Il s'applique à
 | **Consigne enregistrée** | Affiche la direction qui a orienté cette réponse. Seulement pour les réponses produites avec une consigne ou avec Impersonate. |
 | **View model thoughts** (voir les pensées du modèle) | Ouvre le raisonnement caché du modèle. Seulement si le modèle a renvoyé un raisonnement. |
 | **Show original before rewrite** / **Show rewritten version** (voir l'original avant réécriture / voir la version réécrite) | Bascule entre le texte d'origine et le texte réécrit quand un agent (une aide qui s'exécute en parallèle des réponses) a réécrit le message. |
-| **Mark as new start** (marquer comme nouveau début) | Roleplay uniquement. Fait partir de ce message la mémoire que le modèle garde du chat, quand Advanced Memory (la fonctionnalité de mémoire à long terme de Marinara) est activé. Voir [Advanced Memory Recall](../agents/advanced-memory.md). |
-| **Speak** / **Stop speaking** (lire / arrêter la lecture) | Lit le message à haute voix lorsque Text to Speech est activé. |
+| **Mark as new start** (marquer comme nouveau début) | Roleplay uniquement. Fait partir de ce message la mémoire que le modèle garde du chat, quand Advanced memory (la fonctionnalité de mémoire à long terme de Marinara) est activé. Voir [Advanced memory recall](../agents/advanced-memory.md). |
+| **Speak** / **Stop speaking** (lire / arrêter la lecture) | Lit le message à haute voix lorsque Text to speech est activé. |
 | **Voice controls** (commandes vocales) | Roleplay uniquement. Ouvre les commandes pour lire, mettre en pause, vider le cache audio ou régler le volume de ce message. |
-| **Pause speaking** / **Resume speaking** / **Restart speaking** (mettre en pause / reprendre / relancer la lecture) | Pilote l'audio parlé quand Text to Speech (une voix lit les messages à haute voix) est activé et en train de parler. |
+| **Pause speaking** / **Resume speaking** / **Restart speaking** (mettre en pause / reprendre / relancer la lecture) | Pilote l'audio parlé quand Text to speech (une voix lit les messages à haute voix) est activé et en train de parler. |
 
-Pour aller plus loin : [Peek Prompt](peek-prompt.md), [Branches de chat](branches.md), [Les scènes](../roleplay/scenes.md) (un chat de scène est un court Roleplay créé en branche à partir d'un chat), [Traduction des messages](../integrations/message-translation.md), [Configuration du Text to Speech (TTS)](../media/tts-setup.md), [Génération guidée et Impersonate](guided-and-impersonate.md), [notes privées](../roleplay/commands.md#your-private-notes).
+Pour aller plus loin : [Peek prompt](peek-prompt.md), [Branches de chat](branches.md), [Les scènes](../roleplay/scenes.md) (un chat de scène est un court Roleplay créé en branche à partir d'un chat), [Traduction des messages](../integrations/message-translation.md), [Configuration du Text to speech (TTS)](../media/tts-setup.md), [Génération guidée et Impersonate](guided-and-impersonate.md), [notes privées](../roleplay/commands.md#your-private-notes).
 
 ## Modifier un message
 
@@ -61,7 +61,7 @@ Pour aller plus loin : [Peek Prompt](peek-prompt.md), [Branches de chat](branche
 3. Clique sur **Save** (enregistrer), ou appuie sur <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd> sur un Mac).
 4. Pour arrêter sans enregistrer, clique sur **Cancel** (annuler) ou appuie sur <kbd>Esc</kbd>.
 
-Deux réglages de **Settings → General → Input & Editing** (Paramètres → Général → Saisie et édition) permettent de lancer une modification plus vite. Les deux sont activés par défaut.
+Deux réglages de **Settings → General → Input & editing** (Paramètres → Général → Saisie et édition) permettent de lancer une modification plus vite. Les deux sont activés par défaut.
 
 - **La flèche haut modifie le dernier message** : appuie sur <kbd>Up</kbd> quand la zone de saisie est vide.
 - **Double-clic pour modifier les messages en Roleplay** : double-clique sur un message Roleplay, ou touche-le deux fois.
@@ -125,7 +125,7 @@ Si tu masques un message à un personnage et que ce message contient un murmure 
 
 Pour masquer une plage de messages, utilise `/hide` et `/unhide`. Voir [Commandes slash](slash-commands.md). La numérotation des messages commence à 1 au premier message.
 
-Quand l'option **Decide who sees new messages** (décider qui voit les nouveaux messages) d'Advanced Memory est activée, les nouveaux messages d'un chat de groupe où les personnages répondent un par un sont automatiquement masqués aux personnages absents. Ton propre choix l'emporte toujours. Voir [Décider qui voit les nouveaux messages](../agents/advanced-memory.md#deciding-who-sees-new-messages).
+Quand l'option **Decide who sees new messages** (décider qui voit les nouveaux messages) d'Advanced memory est activée, les nouveaux messages d'un chat de groupe où les personnages répondent un par un sont automatiquement masqués aux personnages absents. Ton propre choix l'emporte toujours. Voir [Décider qui voit les nouveaux messages](../agents/advanced-memory.md#deciding-who-sees-new-messages).
 
 <a id="change-who-said-a-message"></a>
 
@@ -146,7 +146,7 @@ Le message affiche le nouvel intervenant, et les tours suivants le lisent comme 
 
 ## Interrupteurs d'affichage des messages
 
-Ils se trouvent dans **Settings → Advanced → Message Tools** (Paramètres → Avancé → Outils de message).
+Ils se trouvent dans **Settings → Advanced → Message tools** (Paramètres → Avancé → Outils de message).
 
 | Interrupteur | Par défaut | Ce qu'il affiche |
 | --- | --- | --- |

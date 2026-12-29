@@ -2,7 +2,7 @@
 
 Conversationのチャットのキャラクターを相手に、Last Card、チェス、ポーカー、8-Ball Pool、Tic-Tac-Toe、Rock-Paper-Scissorsで遊びます。Marinaraがカードを配ったり盤面を用意したりし、すべてのルールを適用し、席に着いたキャラクターが、キャラクターらしく手を語ります。遊んでいるあいだ、メッセージ入力欄の上にライブの盤面が表示されます。
 
-ゲームは、それぞれが任意のパッケージです。使いたいものを**Agents → Agent Organizer**からインストールし、カタログが求めたら、Marinaraを再起動してください。インストールしていないゲームには、スラッシュコマンドがなく、ゲームの選択画面にも表示されず、**Commands**スイッチも隠れたままです。
+ゲームは、それぞれが任意のパッケージです。使いたいものを**Agents → Agent organizer**からインストールし、カタログが求めたら、Marinaraを再起動してください。インストールしていないゲームには、スラッシュコマンドがなく、ゲームの選択画面にも表示されず、**Commands**スイッチも隠れたままです。
 
 すべてのゲームに共通するルールは次のとおりです。
 
@@ -98,7 +98,7 @@ Conversationのチャットのキャラクターを相手に、Last Card、チ�
 
 ## Blackjack、Five Letters、その他のゲームパッケージ
 
-BlackjackとFive Lettersも、Conversation Mode向けの公式ゲームパッケージです。同じ手順でインストールしてください。インストールすると、`/games`から始められ、それぞれ専用の**Commands**(コマンド)スイッチが使えます([キャラクターが自分でゲームを始められるようにする](#let-characters-start-games-on-their-own)を参照)。
+BlackjackとFive Lettersも、Conversation mode向けの公式ゲームパッケージです。同じ手順でインストールしてください。インストールすると、`/games`から始められ、それぞれ専用の**Commands**(コマンド)スイッチが使えます([キャラクターが自分でゲームを始められるようにする](#let-characters-start-games-on-their-own)を参照)。
 
 - **Blackjack**: ハウスを相手にブラックジャックを遊びます。
 - **Five Letters**: 1日1つの単語を、キャラクターと競って当てます。
@@ -119,9 +119,9 @@ BlackjackとFive Lettersも、Conversation Mode向けの公式ゲームパッケ
 
 ## キャラクターが自分でゲームを始められるようにする
 
-**Chat Settings → Agents → Commands**を開くか、チャットを作るときに**Automation**のステップを使います。マスターの**Commands**スイッチは、テーブルゲーム、自撮り写真、通話を含む、キャラクター主導のすべての操作を制御します。オフのときは、キャラクターが自分から何かを始めることはありません。
+**Chat settings → Agents → Commands**を開くか、チャットを作るときに**Automation**のステップを使います。マスターの**Commands**スイッチは、テーブルゲーム、自撮り写真、通話を含む、キャラクター主導のすべての操作を制御します。オフのときは、キャラクターが自分から何かを始めることはありません。
 
-インストールしたゲームには、それぞれ専用のスイッチがあり、オフにしない限りオンです。**Last Card**、**Chess**、**Poker**、**8-Ball Pool**、**Tic-Tac-Toe**、**Rock-Paper-Scissors**です。BlackjackやFive Lettersなど、ほかのゲームパッケージにはゲーム名の付いたスイッチが表示されます。[キャラクターが使えるCommandsの選択](getting-started.md#choose-which-commands-a-character-can-use)を参照してください。
+インストールしたゲームには、それぞれ専用のスイッチがあり、オフにしない限りオンです。**Last Card**、**Chess**、**Poker**、**8-Ball Pool**、**Tic-tac-toe**、**Rock-paper-scissors**です。BlackjackやFive Lettersなど、ほかのゲームパッケージにはゲーム名の付いたスイッチが表示されます。[キャラクターが使えるCommandsの選択](getting-started.md#choose-which-commands-a-character-can-use)を参照してください。
 
 これらのスイッチが制御するのは、キャラクターができることだけです。ゲームのスラッシュコマンドと、「let's play」という言い方は、スイッチがオフでも動作します。
 

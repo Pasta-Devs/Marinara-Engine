@@ -1,6 +1,6 @@
-# Configuração de Text to Speech (TTS)
+# Configuração de Text to speech (TTS)
 
-O Text to Speech (TTS), a conversão de texto em voz, lê em voz alta as mensagens do chat e a narração do jogo. Este guia mostra como ativá-lo, escolher um serviço de voz e as vozes, configurar a leitura automática e usar os controles de cada mensagem.
+O Text to speech (TTS), a conversão de texto em voz, lê em voz alta as mensagens do chat e a narração do jogo. Este guia mostra como ativá-lo, escolher um serviço de voz e as vozes, configurar a leitura automática e usar os controles de cada mensagem.
 
 ## Início rápido
 
@@ -9,7 +9,7 @@ O Text to Speech (TTS), a conversão de texto em voz, lê em voz alta as mensage
 3. Em **Found in … — use it for:**, marque **Voice** e clique em **Done**. Escolher um modelo para Voice ativa a conversão de texto em fala.
 4. Clique no ícone de controles deslizantes ao lado de **Voice** na aba **Jobs** (tarefas) e depois em **Preview** (ouvir) para escutar uma amostra. No chat, clique em **More actions** (mais ações) abaixo de uma mensagem e depois em **Speak** (falar).
 
-## Ative o Text to Speech
+## Ative o Text to speech
 
 Escolher um modelo para a tarefa **Voice** ativa a conversão de texto em fala. Ativar essa função não faz Marinara ler nada em voz alta por conta própria. Isso adiciona **Speak** a **More actions** em cada mensagem e exibe as opções de **Auto-play** (reprodução automática). Você ainda escolhe o que é lido e quando.
 
@@ -114,11 +114,11 @@ Se nenhuma voz do ElevenLabs carregar, cada seletor de voz mostra no lugar da li
 2. Escolha um personagem ou uma persona na lista da esquerda e uma voz na lista da direita.
 3. Repita para cada um.
 
-Você também pode escolher a voz de um personagem na seção **Voice** do **Character Editor**. Essa configuração altera a mesma entrada que **Voice settings**. Enquanto os personagens compartilham uma voz, a seção mostra **All characters share one voice right now.** Clique em **Use a voice per character** e depois escolha a voz. **Open Text to Speech settings** abre **Voice settings**. **Refresh** em **Character and persona voices** recarrega a lista. Crie primeiro os seus personagens. Se não houver nenhum, o botão mostra **Create character** (criar personagem).
+Você também pode escolher a voz de um personagem na seção **Voice** do **Character editor**. Essa configuração altera a mesma entrada que **Voice settings**. Enquanto os personagens compartilham uma voz, a seção mostra **All characters share one voice right now.** Clique em **Use a voice per character** e depois escolha a voz. **Open Text to speech settings** abre **Voice settings**. **Refresh** em **Character and persona voices** recarrega a lista. Crie primeiro os seus personagens. Se não houver nenhum, o botão mostra **Create character** (criar personagem).
 
 Um personagem sem voz própria usa a voz de um card com nome correspondente, como o original de uma cópia AU. Caso contrário, ele usa a voz compartilhada. Veja [Criando e editando personagens](../characters/creating-and-editing-characters.md).
 
-Uma linha que começa com o nome de um personagem do chat ou da sua persona seguido de dois-pontos, como `Lilya: I was hoping you'd stop by!`, é lida com a voz desse personagem, e o nome e os dois-pontos não são lidos. O **Convo Display Name** de um personagem funciona do mesmo jeito.
+Uma linha que começa com o nome de um personagem do chat ou da sua persona seguido de dois-pontos, como `Lilya: I was hoping you'd stop by!`, é lida com a voz desse personagem, e o nome e os dois-pontos não são lidos. O **Convo display name** de um personagem funciona do mesmo jeito.
 
 ### Voz do narrador
 
@@ -128,7 +128,7 @@ A narração é o texto que nenhum personagem em particular fala, como a descri�
 2. Deixe **Narrator source** (fonte do narrador) em **Same as character voices** (igual às vozes dos personagens) ou escolha outro modelo de voz para a narração.
 3. Escolha uma voz.
 
-Marinara usa a voz do narrador quando quem fala em uma linha é Narrator, GM, Game Master ou System, nas mensagens de Roleplay e de Conversation, na narração que o **Roleplay speaker extractor** (identificação de falantes em Roleplay) separa do diálogo, e na narração do Game Mode sem um falante com nome. No ElevenLabs, escolha aqui uma voz de narrador. Se você deixar o campo vazio, a narração só recorre a outra voz quando existe uma voz global definida.
+Marinara usa a voz do narrador quando quem fala em uma linha é Narrator, GM, Game Master ou System, nas mensagens de Roleplay e de Conversation, na narração que o **Roleplay speaker extractor** (identificação de falantes em Roleplay) separa do diálogo, e na narração do Game mode sem um falante com nome. No ElevenLabs, escolha aqui uma voz de narrador. Se você deixar o campo vazio, a narração só recorre a outra voz quando existe uma voz global definida.
 
 **Narrator source** lista os modelos de voz das suas contas Audio e os serviços de voz que o seletor **Voice** marca como **This device** (este dispositivo), como **Local PocketTTS** (PocketTTS local) e, depois que um modelo de voz embutido é baixado, **Built-in model (TTS)** (modelo embutido). A narração passa então a usar essa fonte e a voz que você escolher abaixo dela, enquanto personagens e personas continuam com o modelo de voz principal. Por exemplo, o modelo embutido pode ler a narração de graça enquanto o ElevenLabs lê os diálogos. Se você deixar a voz vazia, a narração usa a voz padrão dessa fonte. O ElevenLabs não tem uma própria, então, no ElevenLabs, escolha uma voz aqui ou defina **Default voice** no modelo dele. Sem nenhuma, a narração volta para o modelo das vozes dos personagens.
 
@@ -138,7 +138,7 @@ Se essa conta for excluída ou essa fonte deixar de ser oferecida, por exemplo d
 
 ### Vozes aleatórias para NPCs
 
-Essa configuração dá aos personagens secundários do jogo que o Game Mode acompanha uma voz entre as que você marcar. Ela não tem efeito no Conversation. No Roleplay, só funciona com o **Roleplay speaker extractor** ativado, para falantes sem voz.
+Essa configuração dá aos personagens secundários do jogo que o Game mode acompanha uma voz entre as que você marcar. Ela não tem efeito no Conversation. No Roleplay, só funciona com o **Roleplay speaker extractor** ativado, para falantes sem voz.
 
 1. Em **Random NPC voices** (vozes aleatórias para NPCs), ative **Choose voices for random NPCs** (escolher vozes para NPCs aleatórios). Marinara marca as vozes que sabe serem masculinas ou femininas.
 2. Em **Voices for male NPCs** (vozes para NPCs masculinos) e **Voices for female NPCs** (vozes para NPCs femininas), marque cada uma das suas vozes que os NPCs (personagens não jogáveis) podem usar. Se nenhuma voz do ElevenLabs carregar, digite ali um ID de voz e clique em **Add voice ID** (adicionar ID de voz).
@@ -147,7 +147,7 @@ Cada lista começa com as vozes que se sabe serem daquele gênero. As vozes de g
 
 Um NPC acompanhado que não tenha voz própria recebe uma escolha estável da lista correspondente e fica com ela durante a sessão. Um NPC com voz atribuída fica com essa voz. Os NPCs de gênero indefinido escolhem das duas listas.
 
-Para escolher por conta própria a voz de um NPC, use a linha dele no Adventure Journal. Veja [Vozes dos NPCs](../game/party-and-npcs.md#npc-voices).
+Para escolher por conta própria a voz de um NPC, use a linha dele no Adventure journal. Veja [Vozes dos NPCs](../game/party-and-npcs.md#npc-voices).
 
 ## Formato do áudio e velocidade
 
@@ -170,7 +170,7 @@ Cada opção de **Auto-play** lê um tipo de mensagem nova logo após a geraçã
 
 - **Roleplay messages**: as novas respostas do Roleplay.
 - **Conversation messages**: as novas respostas do Conversation.
-- **Game narration**: a narração e as linhas de combate novas do Game Mode.
+- **Game narration**: a narração e as linhas de combate novas do Game mode.
 - **Progressive playback**: começa a tocar na hora a primeira linha de uma resposta com várias linhas, em vez de esperar a resposta inteira.
 - **Only read dialogues**: lê apenas as falas entre aspas ou marcadas como fala e pula a narração comum.
 
@@ -180,7 +180,7 @@ Em Roleplay, a preparação da voz começa assim que a resposta principal é sal
 
 ### Sinais sonoros no Roleplay
 
-Quando o Auto-play ou o **Speak** lê uma resposta de Roleplay, cada som dos **Sound Cues** (sinais sonoros) toca no ponto em que o personagem o escreveu, entre duas falas. Uma linha com um som no meio é lida em duas partes, com o som entre elas. A linha seguinte não espera o som terminar.
+Quando o Auto-play ou o **Speak** lê uma resposta de Roleplay, cada som dos **Sound cues** (sinais sonoros) toca no ponto em que o personagem o escreveu, entre duas falas. Uma linha com um som no meio é lida em duas partes, com o som entre elas. A linha seguinte não espera o som terminar.
 
 - Se um som ainda estiver sendo gerado, a leitura espera até 20 segundos por ele. Se a geração do som falhar, a leitura continua sem ele.
 - Com **Only read dialogues** ativado, um som em um trecho de narração que não é lido toca antes da próxima fala.
@@ -219,7 +219,7 @@ Com um modelo selecionado na tarefa **Voice**, o botão **Speak** (ícone de alt
 - Clique de novo durante a reprodução para parar. A dica mostra **Stop speaking**.
 - Uma mensagem sem texto legível, como uma que tenha só uma imagem, ou só emojis e stickers enquanto **Skip emojis and stickers** está ativado, mostra **No dialogue to speak** e fica desativada. Com **Roleplay speaker extractor** ativado, **Speak** continua habilitado em uma resposta de Roleplay só com emojis ou stickers, mas não lê nada.
 
-No Roleplay, **Voice controls** (controles de voz, o ícone de fones de ouvido), em **More actions**, tem mais botões. Enquanto uma mensagem é falada, ele mostra **Pause speaking**, **Resume speaking** e **Restart speaking**. Ali também fica o controle deslizante **Line volume** (volume da fala), de 0 a 100% (50 por padrão), que é separado do mixer do Game Mode e do volume da chamada no Conversation.
+No Roleplay, **Voice controls** (controles de voz, o ícone de fones de ouvido), em **More actions**, tem mais botões. Enquanto uma mensagem é falada, ele mostra **Pause speaking**, **Resume speaking** e **Restart speaking**. Ali também fica o controle deslizante **Line volume** (volume da fala), de 0 a 100% (50 por padrão), que é separado do mixer do Game mode e do volume da chamada no Conversation.
 
 Se não funcionou, veja [Solução de problemas](#troubleshooting).
 
@@ -229,13 +229,13 @@ Marinara salva o áudio gerado no seu navegador para não gerar a mesma fala dua
 
 ## O TTS em cada modo de chat
 
-- O **Roleplay** usa o botão liga/desliga **Roleplay messages** e os controles **Speak**. Veja [Roleplay Mode: primeiros passos](../roleplay/getting-started.md).
+- O **Roleplay** usa o botão liga/desliga **Roleplay messages** e os controles **Speak**. Veja [Roleplay mode: primeiros passos](../roleplay/getting-started.md).
 - O **Conversation** usa o botão **Conversation messages** e **Speak**, sem **Voice controls**. As chamadas de áudio são explicadas em [Chamadas de áudio e vídeo no Conversation](../conversation/calls.md).
-- O **Game Mode** usa o botão **Game narration**. O mixer dele tem um canal **TTS** ao lado de **Master**, **Music**, **Sound Effects** e **Ambient**. Esse canal define o volume do áudio falado do jogo e começa em 100%. Veja [Os controles do jogo](../game/getting-started.md#the-games-controls).
+- O **Game mode** usa o botão **Game narration**. O mixer dele tem um canal **TTS** ao lado de **Master**, **Music**, **Sound effects** e **Ambient**. Esse canal define o volume do áudio falado do jogo e começa em 100%. Veja [Os controles do jogo](../game/getting-started.md#the-games-controls).
 
 ### Nome fonético (pronúncia nas chamadas)
 
-Se a voz pronunciar errado o nome de um personagem ou de uma persona, adicione um **Phonetic name** (nome fonético) e digite como ele deve soar. No **Character Editor**, ele fica na seção **Voice**. No **Persona Editor** (editor de persona), ele fica junto dos campos de informação básica. O nome fonético só é falado nas chamadas de áudio e vídeo do Conversation e no **Preview** da seção **Voice**. O **Speak**, a leitura automática e a narração do Game Mode o ignoram.
+Se a voz pronunciar errado o nome de um personagem ou de uma persona, adicione um **Phonetic name** (nome fonético) e digite como ele deve soar. No **Character editor**, ele fica na seção **Voice**. No **Persona editor** (editor de persona), ele fica junto dos campos de informação básica. O nome fonético só é falado nas chamadas de áudio e vídeo do Conversation e no **Preview** da seção **Voice**. O **Speak**, a leitura automática e a narração do Game mode o ignoram.
 
 <a id="troubleshooting"></a>
 
@@ -255,7 +255,7 @@ Se a voz pronunciar errado o nome de um personagem ou de uma persona, adicione u
 
 ## Música e efeitos sonoros
 
-A geração de música e efeitos sonoros usa uma conta **Music & Sound Effects** separada, e não a tarefa **Voice**. Para configurar uma, inclusive seu próprio servidor de áudio compatível, veja [Gerar música e efeitos sonoros](music.md#generate-music-and-sound-effects).
+A geração de música e efeitos sonoros usa uma conta **Music & sound effects** separada, e não a tarefa **Voice**. Para configurar uma, inclusive seu próprio servidor de áudio compatível, veja [Gerar música e efeitos sonoros](music.md#generate-music-and-sound-effects).
 
 <a id="gacha-forge-dialogue-and-audio"></a>
 
@@ -265,15 +265,15 @@ Gacha Forge usa a conta selecionada da tarefa **Voice** e suas atribuições de 
 
 - Ative **Read character dialogue** (ler diálogos dos personagens) para ler os diálogos de personagens importados que tenham uma voz atribuída. Essa opção fica na etapa **Lore** (conhecimento do mundo) da configuração de um mundo novo, ou nas configurações de mundo do próprio Gacha Forge, para um mundo existente. Unidades geradas sem um ID de personagem do Engine, NPCs e personagens sem voz ficam em silêncio, a menos que você também ative **Voice other characters** (dar voz a outros personagens, desativado por padrão), ao lado dessa opção nas configurações do mundo. Ele usa as vozes de [Vozes aleatórias para NPCs](#random-npc-voices). Narração e pensamentos sempre ficam em silêncio. Gacha Forge nunca dá a uma unidade a voz de outro personagem só porque os nomes são iguais.
 - A conta Audio selecionada fica disponível quando a tarefa **Voice** está com uma opção diferente de **Off**.
-- A música e os efeitos sonoros incluídos de Game não precisam de uma conta de geração. Para compor faixas novas, ative **Generate music and sound effects** (gerar música e efeitos sonoros) no Gacha Forge e escolha uma conta Music & Sound Effects em **Audio connection** (conexão de áudio). Esse seletor aparece quando a geração está ativada. As faixas da tela inicial, de combate, de chefe, de cenas de história e de histórias de personagens são geradas no primeiro uso e depois reutilizadas. Essas requisições usam a sua conta no serviço. Veja [Gerar música e efeitos sonoros](music.md#generate-music-and-sound-effects).
+- A música e os efeitos sonoros incluídos de Game não precisam de uma conta de geração. Para compor faixas novas, ative **Generate music and sound effects** (gerar música e efeitos sonoros) no Gacha Forge e escolha uma conta Music & sound effects em **Audio connection** (conexão de áudio). Esse seletor aparece quando a geração está ativada. As faixas da tela inicial, de combate, de chefe, de cenas de história e de histórias de personagens são geradas no primeiro uso e depois reutilizadas. Essas requisições usam a sua conta no serviço. Veja [Gerar música e efeitos sonoros](music.md#generate-music-and-sound-effects).
 - O botão de silenciar no canto superior direito silencia música, diálogo e efeitos sonoros juntos. As configurações visuais do Gacha Forge têm controles de volume separados para os três, inclusive volume zero, além da pausa da reprodução automática (padrão de **3 segundos**, depois da revelação do texto e de qualquer diálogo falado). As escolhas continuam esperando pelo jogador. O diálogo falado é cancelado quando você sai de uma cena. Sair do mundo interrompe o áudio dele.
 
 ## Guias relacionados
 
 - [Chamadas de áudio e vídeo no Conversation](../conversation/calls.md)
 - [Sincronia labial com a conversão de texto em voz](../agents/avatars.md#lip-sync-with-text-to-speech), para avatares 2D e 3D
-- [Roleplay Mode: primeiros passos](../roleplay/getting-started.md)
-- [Game Mode: primeiros passos](../game/getting-started.md)
+- [Roleplay mode: primeiros passos](../roleplay/getting-started.md)
+- [Game mode: primeiros passos](../game/getting-started.md)
 - [Provedores de IA compatíveis](../connections/providers-reference.md)
 - [Criando e editando personagens](../characters/creating-and-editing-characters.md)
 - [Referência de configuração do servidor](../CONFIGURATION.md)

@@ -190,7 +190,7 @@ Keep combat pacing rules in effect.
 - Enquanto sticky ou cooldown se aplica, a declaração não é perguntada e não conta em **Decision statements per turn** (declarações de decisão por turno).
 - Para `decision_choice:`, o sticky mantém a opção escolhida, e, durante o cooldown, toda comparação é falsa.
 - Uma declaração escrita em vários lugares usa o sticky e o cooldown mais longos.
-- O Peek Prompt mostra a resposta armazenada e não avança nenhum temporizador.
+- O Peek prompt mostra a resposta armazenada e não avança nenhum temporizador.
 
 Para uma entrada de lorebook ativada pelo campo **Decision** dela, use os próprios **Sticky** e **Cooldown** da entrada.
 
@@ -245,7 +245,7 @@ Quando um plano de prompt tem mais declarações que o orçamento de **Decision 
 ```
 
 - As declarações de prioridade alta são perguntadas primeiro e as de prioridade baixa, por último. Na mesma prioridade, decide a ordem no prompt.
-- As declarações acima do limite valem não, começando pela menor prioridade, e o Peek Prompt as lista.
+- As declarações acima do limite valem não, começando pela menor prioridade, e o Peek prompt as lista.
 - Uma declaração escrita em vários lugares usa a maior prioridade.
 - As declarações do próprio prompt (preset, cards, persona, notas do autor) são planejadas primeiro. As declarações de lorebook usam as vagas que sobram, qualquer que seja a prioridade delas.
 
@@ -290,8 +290,8 @@ Para testar a redação:
 
 1. Na aba **Jobs** do painel **Connections**, clique no ícone de controles deslizantes ao lado de **Decision** e depois em **Test** (testar). Para um modelo de uma conta, abra **Edit model** (editar modelo) nele e clique em **Test provider** (testar provedor). Isso verifica a conexão com uma amostra fixa. Não testa a sua declaração.
 2. Adicione a declaração ao prompt e envie mensagens em que ela deve ser verdadeira e mensagens em que deve ser falsa.
-3. Use o **Peek Prompt** para ver qual ramo foi enviado. Abra **Decision diagnostics** (diagnóstico de decisões) e escolha **Test decisions** (testar decisões) para obter novas respostas sem gerar uma réplica. Testes hospedados podem gerar cobranças. Veja [Como testar declarações de decisão](../chats/peek-prompt.md#testing-decision-statements).
-4. Ajuste a redação e teste novamente. Para ver as respostas das gerações em andamento, ative Debug Mode ou os [logs de depuração](../CONFIGURATION.md#logging-levels).
+3. Use o **Peek prompt** para ver qual ramo foi enviado. Abra **Decision diagnostics** (diagnóstico de decisões) e escolha **Test decisions** (testar decisões) para obter novas respostas sem gerar uma réplica. Testes hospedados podem gerar cobranças. Veja [Como testar declarações de decisão](../chats/peek-prompt.md#testing-decision-statements).
+4. Ajuste a redação e teste novamente. Para ver as respostas das gerações em andamento, ative Debug mode ou os [logs de depuração](../CONFIGURATION.md#logging-levels).
 
 <a id="limits-and-cost"></a>
 
@@ -337,7 +337,7 @@ Causas prováveis, em ordem:
 4. Há declarações demais na etapa de planejamento, acima do orçamento.
 5. Ele responde, mas abaixo do limiar. Geralmente é a redação.
 
-Veja o que o **Test** ou o **Test provider** informa e use o **Peek Prompt** para ver os ramos que foram enviados. Ele lista as declarações ainda sem resposta, que valem não. Com o nível de log em debug, cada declaração, a resposta dela e se ela contou como sim ficam registradas. Veja [Níveis de log](../CONFIGURATION.md#logging-levels). A estrutura do preset raramente é o problema. A causa costuma ser a redação da declaração ou um ramo que contém texto necessário ao prompt em todos os turnos.
+Veja o que o **Test** ou o **Test provider** informa e use o **Peek prompt** para ver os ramos que foram enviados. Ele lista as declarações ainda sem resposta, que valem não. Com o nível de log em debug, cada declaração, a resposta dela e se ela contou como sim ficam registradas. Veja [Níveis de log](../CONFIGURATION.md#logging-levels). A estrutura do preset raramente é o problema. A causa costuma ser a redação da declaração ou um ramo que contém texto necessário ao prompt em todos os turnos.
 
 ## Guias relacionados
 

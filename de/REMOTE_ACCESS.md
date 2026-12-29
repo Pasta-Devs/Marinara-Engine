@@ -60,7 +60,7 @@ Lädt die Seite nicht, prüfe, ob Tailscale auf beiden Geräten eingeschaltet is
 
 > **Hinweis:** Bei Docker-Installationen funktioniert das nicht. Tailscale-Verkehr erreicht den Container über das Docker-Gateway, deshalb kann Marinara nicht erkennen, dass er über Tailscale kam. Lege zuerst eine Anmeldung fest ([Option 1](#option-1-login-recommended)) und veröffentliche den Port erst dann über `127.0.0.1` hinaus.
 
-Backups, Importe, Updates und andere heikle Aktionen brauchen von einem entfernten Gerät aus weiterhin das Admin-Secret. Siehe [Admin Access und heikle Aktionen](#admin-access-and-privileged-actions).
+Backups, Importe, Updates und andere heikle Aktionen brauchen von einem entfernten Gerät aus weiterhin das Admin-Secret. Siehe [Admin access und heikle Aktionen](#admin-access-and-privileged-actions).
 
 ## Was Marinara standardmäßig blockiert
 
@@ -322,7 +322,7 @@ Zertifikat und Schlüssel müssen vorliegen, bevor du `SSL_CERT` und `SSL_KEY` s
 
 <a id="admin-access-and-privileged-actions"></a>
 
-## Admin Access und heikle Aktionen
+## Admin access und heikle Aktionen
 
 Manche Aktionen sind besonders heikel: Daten löschen, Backups erstellen oder herunterladen, Profile importieren und exportieren, Themes und Agenten installieren und die Laufzeitumgebung für das **Integrierte Modell** installieren. Sie brauchen zusätzlich zur gewählten Zugriffsoption ein eigenes gemeinsames Geheimnis, das Admin-Secret.
 
@@ -332,9 +332,9 @@ Installierte Agenten, etwa die auf dem Home-Bildschirm, brauchen das Admin-Secre
 
 ### Das Admin-Secret in der App erstellen
 
-1. Öffne auf dem Computer, auf dem Marinara läuft, **Settings** (Einstellungen), dann den Tab **Advanced** (Erweitert), das Thema **Server & Updates** (Server und Updates) und dort den Abschnitt **Admin Access**.
+1. Öffne auf dem Computer, auf dem Marinara läuft, **Settings** (Einstellungen), dann den Tab **Advanced** (Erweitert), das Thema **Server & updates** (Server und Updates) und dort den Abschnitt **Admin access**.
 2. Klick auf **Make admin secret** (Admin-Secret erstellen). Marinara zeigt das neue Geheimnis einmal an und merkt sich den Admin-Zugriff in diesem Browser.
-3. Öffne auf jedem entfernten Gerät **Settings** → **Advanced** → **Server & Updates** → **Admin Access**, tipp das Geheimnis in das Feld und klick auf **Save** (Speichern). Großbuchstaben, Leerzeichen und Bindestriche spielen keine Rolle.
+3. Öffne auf jedem entfernten Gerät **Settings** → **Advanced** → **Server & updates** → **Admin access**, tipp das Geheimnis in das Feld und klick auf **Save** (Speichern). Großbuchstaben, Leerzeichen und Bindestriche spielen keine Rolle.
 
 Auch ein Browser mit gespeichertem Admin-Zugriff kann ein Geheimnis erstellen. Ein Browser, der nur mit der Anmeldung angemeldet ist, kann das nicht. Um den Admin-Zugriff in einem einzelnen Browser zu löschen, leere das Feld für das Geheimnis und klick auf **Save**.
 
@@ -352,7 +352,7 @@ Um das Geheimnis zu ändern, klick auf **Replace admin secret** (Admin-Secret er
 ADMIN_SECRET=some-long-random-string
 ```
 
-2. Öffne auf dem entfernten Gerät **Settings** → **Advanced** → **Server & Updates** → **Admin Access**.
+2. Öffne auf dem entfernten Gerät **Settings** → **Advanced** → **Server & updates** → **Admin access**.
 3. Füge denselben Wert in das Feld ein (sein Platzhalter lautet **ADMIN_SECRET**) und klick auf **Save**.
 4. Es sollte die Meldung **Admin access saved for this browser** erscheinen.
 

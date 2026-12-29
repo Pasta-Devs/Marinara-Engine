@@ -6,13 +6,13 @@ Modele Live2D nie są obsługiwane. Licencja Live2D wymaga osobnej umowy nawet w
 
 ## Instalowanie agentów awatarów
 
-Obaj agenci są dostępni na ekranie **Agent Organizer** (organizowanie agentów) w każdej instalacji, w filtrach **Roleplay** i **Game**. Wymagają aplikacji Marinara Engine w wersji 2.5.1 lub nowszej. Starsza wersja aplikacji odmawia ich instalacji. Każdego z nich pobiera się osobno, więc zainstaluj tylko tego agenta, którego chcesz. Obaj działają dla postaci i person w czatach w trybie Roleplay i Game, a podczas czatu nie wysyłają żadnych dodatkowych zapytań do twoich modeli AI.
+Obaj agenci są dostępni na ekranie **Agent organizer** (organizowanie agentów) w każdej instalacji, w filtrach **Roleplay** i **Game**. Wymagają aplikacji Marinara Engine w wersji 2.5.1 lub nowszej. Starsza wersja aplikacji odmawia ich instalacji. Każdego z nich pobiera się osobno, więc zainstaluj tylko tego agenta, którego chcesz. Obaj działają dla postaci i person w czatach w trybie Roleplay i Game, a podczas czatu nie wysyłają żadnych dodatkowych zapytań do twoich modeli AI.
 
-1. Otwórz **Agents → Agent Organizer** (agenci, organizowanie agentów) i zainstaluj **2D Avatars**, **3D Avatars** albo obu agentów. Żaden z nich nie wymaga restartu.
+1. Otwórz **Agents → Agent organizer** (agenci, organizowanie agentów) i zainstaluj **2D Avatars**, **3D Avatars** albo obu agentów. Żaden z nich nie wymaga restartu.
 2. Skonfiguruj każdy awatar na stronie agenta (zobacz [Konfigurowanie awatara](#set-up-an-avatar)).
-3. W czacie w trybie Roleplay albo Game otwórz **Chat Settings → Agents → Misc Agents** (ustawienia czatu, agenci, agenci różni) i dodaj agenta.
+3. W czacie w trybie Roleplay albo Game otwórz **Chat settings → Agents → Misc agents** (ustawienia czatu, agenci, agenci różni) i dodaj agenta.
 
-Awatar pojawia się w czacie w trybie Roleplay, Visual Novel albo Game, gdy agenci są włączeni, a odpowiedni agent jest dodany. Działa z agentem Expression Engine i bez niego. Awatar nie ukrywa sprite'a całej sylwetki, więc jeśli awatar ma go zastąpić, wyłącz ten sprite samodzielnie. Awatary pojawiają się tam, gdzie byłby sprite całej sylwetki, i mają ten sam rozmiar.
+Awatar pojawia się w czacie w trybie Roleplay, Visual novel albo Game, gdy agenci są włączeni, a odpowiedni agent jest dodany. Działa z agentem Expression Engine i bez niego. Awatar nie ukrywa sprite'a całej sylwetki, więc jeśli awatar ma go zastąpić, wyłącz ten sprite samodzielnie. Awatary pojawiają się tam, gdzie byłby sprite całej sylwetki, i mają ten sam rozmiar.
 
 <a id="set-up-an-avatar"></a>
 
@@ -32,7 +32,7 @@ Otwórz panel **Agents**, otwórz **2D Avatars** albo **3D Avatars** i skorzysta
 
 ### Zmiana rozmiaru i przesuwanie awatarów w czacie
 
-1. Otwórz **Chat Settings → Agents** (ustawienia czatu, agenci) i otwórz **Avatars**.
+1. Otwórz **Chat settings → Agents** (ustawienia czatu, agenci) i otwórz **Avatars**.
 2. Wybierz awatar z listy i użyj jego suwaka rozmiaru.
 3. Wybierz **Arrange** (rozmieszczanie), żeby przesuwać awatary. Przeciągaj je myszą albo palcem albo ustaw fokus na jednym z nich i użyj klawiszy strzałek (przytrzymaj <kbd>Shift</kbd>, żeby przesunąć dalej).
 4. Wybierz **Done** (gotowe). Awatary zostają w wybranych przez ciebie miejscach, a kliknięcia znów docierają do czatu. **Reset** przywraca wszystkie awatary na miejsce.
@@ -43,11 +43,11 @@ Układ jest zapisywany dla tego czatu na tym urządzeniu. Nie synchronizuje się
 
 ### Gdzie leżą pliki awatarów
 
-Importowane pliki są sprawdzane przed zapisaniem. Jedynym limitem rozmiaru jest zwykły limit wgrywania na serwerze. Pliki leżą w folderze danych w `avatar-models/<character or persona>/<id>/`, obok pliku `avatar.json` z ustawieniami. Kopie zapasowe i eksporty profilu obejmują ten folder. Usunięcie postaci lub persony usuwa jej awatar, podobnie jak wyczyszczenie wszystkich **Characters** (postacie), **Personas** (persony) albo **Media & Assets** (multimedia i zasoby) w sekcji Danger Zone ustawień. Eksport karty postaci nigdy nie zawiera awatarów.
+Importowane pliki są sprawdzane przed zapisaniem. Jedynym limitem rozmiaru jest zwykły limit wgrywania na serwerze. Pliki leżą w folderze danych w `avatar-models/<character or persona>/<id>/`, obok pliku `avatar.json` z ustawieniami. Kopie zapasowe i eksporty profilu obejmują ten folder. Usunięcie postaci lub persony usuwa jej awatar, podobnie jak wyczyszczenie wszystkich **Characters** (postacie), **Personas** (persony) albo **Media & assets** (multimedia i zasoby) w sekcji Danger zone ustawień. Eksport karty postaci nigdy nie zawiera awatarów.
 
 ### Czaty grupowe
 
-Czaty grupowe pokazują każdego członka z zapisanym, włączonym awatarem, którego agent jest włączony, bez stałego limitu. W trybie **Individual** mówi i okazuje emocje postać, która odpowiada. W trybie **Merged (Narrator)** znaczniki mówiącego i dialogi przypisane imieniem kierują odpowiednią postacią. Przy włączonych głosach synchronizacja ust podąża za postacią, której głos jest właśnie odtwarzany.
+Czaty grupowe pokazują każdego członka z zapisanym, włączonym awatarem, którego agent jest włączony, bez stałego limitu. W trybie **Individual** mówi i okazuje emocje postać, która odpowiada. W trybie **Merged (narrator)** znaczniki mówiącego i dialogi przypisane imieniem kierują odpowiednią postacią. Przy włączonych głosach synchronizacja ust podąża za postacią, której głos jest właśnie odtwarzany.
 
 <a id="2d-avatars-pngtuber-sprites-and-mesh-avatars"></a>
 
@@ -185,7 +185,7 @@ Awatar PNGTuber z minami dla [dodatkowych emocji](#pngtuber-sprites) może pokaz
 - Wbudowana lista słów odpowiada od razu, wszędzie, i zna popularne słowa opisujące nastrój w kilku językach.
 - Na komputerach, które to udźwigną, zdania czyta zamiast tego mały model emocji, czyli czytnik nastroju. Rozumie on 36 języków. Pobiera się raz, około 300 MB, przy pierwszym otwarciu czatu w trybie Roleplay z włączonym agentem 2D Avatars lub 3D Avatars. Strona każdego agenta awatarów w panelu **Agents** pokazuje postęp. Nieudane pobieranie ponawia się po około 10 minutach. Dopóki czytnik nie jest gotowy, odpowiada lista słów, a po pobraniu czytnik działa bez połączenia z internetem. W trakcie pracy zajmuje około 1 GB pamięci i jest usuwany z pamięci po 10 minutach bezczynności. Instalacje Lite, Marinara działająca na telefonie i komputery z mniej niż 3 GB pamięci zostają przy liście słów.
 
-**Miny w trybie Game Mode.** Każda kwestia pokazywana przez postać Game Master ma przypisany wyraz twarzy, którego używa awatar mówiącej postaci, nawet gdy kwestię czyta głos. Wewnętrzne myśli zmieniają minę, ale nie poruszają ustami.
+**Miny w trybie Game mode.** Każda kwestia pokazywana przez postać Game Master ma przypisany wyraz twarzy, którego używa awatar mówiącej postaci, nawet gdy kwestię czyta głos. Wewnętrzne myśli zmieniają minę, ale nie poruszają ustami.
 
 **Agent Expression Engine.** Gdy jest włączony, jego wybór po odpowiedzi jest ostateczną miną dla tej odpowiedzi. Jeśli wybór nadejdzie już po wysłaniu przez ciebie kolejnej wiadomości, dotyczy tylko tej odpowiedzi, dla której powstał. Przy syntezie mowy wybrana mina pojawia się, kiedy głos skończy czytać.
 
@@ -215,7 +215,7 @@ Szczegóły:
 - **Pauza, zatrzymanie i przełączanie czatów.** Wstrzymanie albo zatrzymanie głosu zatrzymuje usta. Jeśli przełączysz czat, gdy odpowiedź jest czytana, awatary w tamtym czacie pozostają nieruchome. Jeśli wrócisz, gdy głos jeszcze gra, awatar znów zacznie za nim podążać.
 - **Głośność.** **Line volume** (głośność kwestii) zmienia głośność, a nie to, jak szeroko otwierają się usta.
 - **Persony.** Usta persony nie poruszają się przy twoich własnych wiadomościach.
-- **Game Mode.** Przy włączonej syntezie mowy i **Auto-play** usta czekają na głos swojej postaci i podążają za nim. Kwestie bez głosu zachowują animację z tekstu. Głosy narratora i gracza nie poruszają ustami żadnej postaci. Wewnętrzne myśli nie są czytane na głos.
+- **Game mode.** Przy włączonej syntezie mowy i **Auto-play** usta czekają na głos swojej postaci i podążają za nim. Kwestie bez głosu zachowują animację z tekstu. Głosy narratora i gracza nie poruszają ustami żadnej postaci. Wewnętrzne myśli nie są czytane na głos.
 
 Synchronizacja ust nie zmienia sposobu odtwarzania głosu. Marinara odczytuje osobną kopię każdego klipu, żeby zgrać ruch ust w czasie, więc odtwarzanie działa tak jak wcześniej, także w przeglądarce Safari oraz na urządzeniach iPhone i iPad. Jeśli pierwszy klip zacznie się, zanim synchronizacja będzie gotowa, jego tekst porusza ustami, dopóki nie przejmie tego synchronizacja z głosem. Jeśli przeglądarka nie może odczytać klipu, głos nadal gra, a tylko usta przestają za nim podążać.
 
@@ -285,7 +285,7 @@ Postać lub persona może bez rysowania używać swoich sprite'ów wyrazów twar
 
 1. Narysuj po jednym obrazku dla każdej emocji, wszystkie w tym samym rozmiarze, z postacią w tym samym miejscu. Nazwij każdy według jego emocji: `neutral`, `happy`, `angry`, `sad`, `relaxed`, `surprised`. Działają też nazwy zawierające słowo opisujące emocję, takie jak `smile`, `cry`, `calm` czy `shock`. Dla opcjonalnych [dodatkowych emocji](#pngtuber-sprites) nazwij obrazki na przykład `amusement`, `fear` albo `gratitude`.
 2. Żeby usta się poruszały, narysuj ten sam obrazek z otwartymi ustami i dodaj `_talk`, na przykład `happy_talk`. Do mrugania zamknij oczy i dodaj `_blink`. Przy obu zmianach dodaj `_blink_talk`.
-3. Dodaj obrazki w **Images → Sprites**, w kategorii **Facial Expressions** (wyrazy twarzy). Nazwa każdego pliku staje się nazwą jego sprite'a. Zobacz [Sprite'y postaci](../characters/sprites.md#upload-your-own-sprites).
+3. Dodaj obrazki w **Images → Sprites**, w kategorii **Facial expressions** (wyrazy twarzy). Nazwa każdego pliku staje się nazwą jego sprite'a. Zobacz [Sprite'y postaci](../characters/sprites.md#upload-your-own-sprites).
 4. Otwórz **2D Avatars** w panelu **Agents**, wybierz postać lub personę i włącz **Show this avatar in chats**.
 
 ### PNGTuber Plus

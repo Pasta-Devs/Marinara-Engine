@@ -15,7 +15,7 @@ Komendy to działania, które postać może samodzielnie podjąć w czacie w try
 - **Ścieżka dźwiękowa**: dodaj agenta Music DJ i włącz agentów.
 - **Szept**: użyj czatu z jedną postacią lub czatu grupowego z generowaniem **Indywidualnie**.
 - **Sygnały dźwiękowe**: odtwarzanie dźwięków z Zasobów gry nie wymaga niczego więcej. Żeby generować nowe dźwięki, wybierz konto muzyki i efektów dźwiękowych z włączonymi efektami dźwiękowymi.
-- **Gallery Pictures** (obrazy z galerii): obrazy z opisem w Galerii każdej postaci. Dostępnych jest do 20 najnowszych, z pominięciem emoji i naklejek. Zobacz [Opisywanie obrazów](../characters/galleries.md#describe-pictures).
+- **Gallery pictures** (obrazy z galerii): obrazy z opisem w Galerii każdej postaci. Dostępnych jest do 20 najnowszych, z pominięciem emoji i naklejek. Zobacz [Opisywanie obrazów](../characters/galleries.md#describe-pictures).
 - **Dokumenty**, **Artefakty HTML**, **Masks** (maski), **Osobiste notatki**, **Przypomnienia**, **Rzuty**, **Wiadomości prywatne**, **Przerwania**: nie wymagają niczego więcej.
 
 **Rzuty**, **Walka**, **Dokumenty**, **Szept** i **Masks** pozwalają też wybrać, kto może ich używać: **Wszystkie** postacie lub tylko **Narrator**. Narratorem jest postać wybrana w polu **Postać narratora**. Może używać komend przeznaczonych tylko dla narratora i czytać notatki, przypomnienia, szepty i maski wszystkich.
@@ -30,7 +30,7 @@ Zanim zaczniesz: dodaj agenta Illustrator do czatu i włącz **Ilustracje**.
 
 Postać może poprosić o obraz komendą `[illustrate: subject="..." characters="..."]`. Obraz korzysta z ustawień agenta Illustrator w czacie i pojawia się pod wiadomością.
 
-Włącz **Renderuj w tekście**, żeby każdy obraz pojawiał się wewnątrz wiadomości, w miejscu komendy napisanej przez postać. Wybierz obraz, żeby zobaczyć jego prompt, lub użyj **X**, żeby go usunąć. Ustawienie dotyczy tylko nowych obrazów. Nie zmienia obrazów tworzonych samodzielnie przez agenta Illustrator ani układu Visual Novel.
+Włącz **Renderuj w tekście**, żeby każdy obraz pojawiał się wewnątrz wiadomości, w miejscu komendy napisanej przez postać. Wybierz obraz, żeby zobaczyć jego prompt, lub użyj **X**, żeby go usunąć. Ustawienie dotyczy tylko nowych obrazów. Nie zmienia obrazów tworzonych samodzielnie przez agenta Illustrator ani układu Visual novel.
 
 Możesz też samodzielnie utworzyć ilustrację przez `/illustrate`. W trybie Roleplay wymaga to agenta Illustrator.
 
@@ -38,7 +38,7 @@ Możesz też samodzielnie utworzyć ilustrację przez `/illustrate`. W trybie Ro
 
 ## Sygnały dźwiękowe
 
-Włącz **Sygnały dźwiękowe**, żeby postać mogła odtwarzać krótkie dźwięki przez `[sound: description="..."]`. Marinara najpierw szuka pasującego efektu dźwiękowego w [Zasobach gry](../game/game-assets.md): wśród dźwięków początkowych, przesłanych i wcześniej wygenerowanych. Wyszukuje je tak jak tryb Game Mode, według słów w nazwach folderów i plików, a także według znaczenia, gdy włączone jest [Dopasuj zasoby według znaczenia](../game/game-assets.md#match-assets-by-meaning).
+Włącz **Sygnały dźwiękowe**, żeby postać mogła odtwarzać krótkie dźwięki przez `[sound: description="..."]`. Marinara najpierw szuka pasującego efektu dźwiękowego w [Zasobach gry](../game/game-assets.md): wśród dźwięków początkowych, przesłanych i wcześniej wygenerowanych. Wyszukuje je tak jak tryb Game mode, według słów w nazwach folderów i plików, a także według znaczenia, gdy włączone jest [Dopasuj zasoby według znaczenia](../game/game-assets.md#match-assets-by-meaning).
 
 **Źródło dźwięku** określa, co się dzieje, gdy żaden dźwięk nie pasuje:
 
@@ -55,7 +55,7 @@ Jeśli to nie zadziałało: przy opcji **Tylko biblioteka** prześlij dźwięk, 
 
 Włącz **Artefakty HTML**, żeby narrator mógł stworzyć pojedynczy przedmiot ze świata opowieści, na przykład stronę księgi zaklęć, szyld, szkic na liście lub odczyt z terminala. Służy do tego komenda `[html: prompt="..."]`. Nie wymaga agenta. Możesz też poprosić o artefakt przez `/html <what you want>`.
 
-Artefakt pojawia się po zakończeniu odpowiedzi w miejscu, w którym narrator umieścił komendę. W układzie Visual Novel widać tylko znacznik. Jedna odpowiedź może utworzyć najwyżej 3 artefakty, a każdy wymaga osobnego żądania do modelu. Żądanie używa połączenia agenta **Immersive HTML**, jeśli jest ustawione, w przeciwnym razie domyślnego połączenia agentów, a następnie połączenia czatu. Ustawienie **Równoległe żądania** tego połączenia (w edytorze konta) określa, ile żądań działa naraz. Do prostej strony ze stylowaniem służą wbudowane rodzaje **Dokumenty**, które są bezpłatne i powstają natychmiast.
+Artefakt pojawia się po zakończeniu odpowiedzi w miejscu, w którym narrator umieścił komendę. W układzie Visual novel widać tylko znacznik. Jedna odpowiedź może utworzyć najwyżej 3 artefakty, a każdy wymaga osobnego żądania do modelu. Żądanie używa połączenia agenta **Immersive HTML**, jeśli jest ustawione, w przeciwnym razie domyślnego połączenia agentów, a następnie połączenia czatu. Ustawienie **Równoległe żądania** tego połączenia (w edytorze konta) określa, ile żądań działa naraz. Do prostej strony ze stylowaniem służą wbudowane rodzaje **Dokumenty**, które są bezpłatne i powstają natychmiast.
 
 Narrator nie widzi kodu HTML artefaktu. W kolejnych turach widzi krótką wersję tekstową: czytelny tekst artefaktu i jeden wiersz opisujący jego wygląd. Otwórz znacznik "used html command" pod wiadomością, żeby przeczytać lub zmienić ten tekst albo usunąć artefakt, co usuwa go też z pamięci narratora. Jeśli utworzenie artefaktu się nie powiedzie, znacznik podaje przyczynę.
 
@@ -63,7 +63,7 @@ Narrator nie widzi kodu HTML artefaktu. W kolejnych turach widzi krótką wersj�
 
 ## Pozwól postaciom rozpoczynać walkę
 
-Zanim zaczniesz: zainstaluj **Combat** z sekcji **Agenci → Agent Organizer**, dodaj agenta **Combat** do tego czatu i włącz komendę **Walka**.
+Zanim zaczniesz: zainstaluj **Combat** z sekcji **Agenci → Agent organizer**, dodaj agenta **Combat** do tego czatu i włącz komendę **Walka**.
 
 Postać może wtedy rozpocząć walkę przez `[combat]`, gdy scena przerodzi się w starcie. Agent Combat zaczyna śledzić starcie na podstawie bieżącej sceny. Przy włączonej komendzie agent Combat nie uruchamia się po każdej odpowiedzi. Uruchamia się tylko po komendzie `[combat]` lub w trakcie trwającego już starcia.
 
@@ -115,9 +115,9 @@ Kto dostaje prawdę w swoim prompcie:
 
 Możesz napisać maskę we własnej wiadomości lub podczas edycji dowolnej wiadomości. Gdy edytujesz wiadomość z maską, zostaw jej określenie w tekście. Jeśli je usuniesz lub zmienisz, maska też zniknie.
 
-> **Uwaga:** Prawda może dotrzeć do ciebie inaczej. Postać może się wygadać w odpowiedzi. Agenci, którzy czytają szepty, na przykład trackery i Lorebook Keeper, czytają też maski, a ich teksty mogą zdradzić prawdę. [Peek Prompt](../chats/peek-prompt.md) pokazuje cały prompt, razem z każdą prawdą.
+> **Uwaga:** Prawda może dotrzeć do ciebie inaczej. Postać może się wygadać w odpowiedzi. Agenci, którzy czytają szepty, na przykład trackery i Lorebook Keeper, czytają też maski, a ich teksty mogą zdradzić prawdę. [Peek prompt](../chats/peek-prompt.md) pokazuje cały prompt, razem z każdą prawdą.
 
-Podsumowania czatu i [Advanced Memory Recall](../agents/advanced-memory.md) czytają tylko określenie. W hostowanym pokoju wieloosobowym goście i agenci też dostają tylko określenie.
+Podsumowania czatu i [Advanced memory recall](../agents/advanced-memory.md) czytają tylko określenie. W hostowanym pokoju wieloosobowym goście i agenci też dostają tylko określenie.
 
 ## Notatki w grupie z generowaniem połączonym
 
@@ -163,4 +163,4 @@ Włącz **Przerwania**, żeby postać mogła przerwać najnowszą wiadomość, g
 - [Starcia bojowe (Roleplay)](combat-encounters.md)
 - [Agent Illustrator](../media/illustrator-agent.md)
 - [Spis komend slash](../chats/slash-commands.md)
-- [Wybór komend dostępnych dla postaci](../conversation/getting-started.md#choose-which-commands-a-character-can-use) (tryb Conversation Mode)
+- [Wybór komend dostępnych dla postaci](../conversation/getting-started.md#choose-which-commands-a-character-can-use) (tryb Conversation mode)

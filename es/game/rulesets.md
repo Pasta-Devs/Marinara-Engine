@@ -1,6 +1,6 @@
-# Game Mode: jugar con un conjunto de reglas
+# Game mode: jugar con un conjunto de reglas
 
-Un conjunto de reglas explica a Marinara cómo funciona un sistema de mesa: qué dados tira una prueba, qué contiene la ficha de personaje, qué recursos se gastan, qué recupera un descanso y, en algunos conjuntos de reglas, cómo se resuelve una pelea completa. Esta guía explica cómo obtener o crear un conjunto de reglas y usar sus pruebas y fichas, en Game Mode y en Roleplay. Una partida sin conjunto de reglas usa las reglas propias de Marinara, descritas en las demás guías de Game Mode.
+Un conjunto de reglas explica a Marinara cómo funciona un sistema de mesa: qué dados tira una prueba, qué contiene la ficha de personaje, qué recursos se gastan, qué recupera un descanso y, en algunos conjuntos de reglas, cómo se resuelve una pelea completa. Esta guía explica cómo obtener o crear un conjunto de reglas y usar sus pruebas y fichas, en Game mode y en Roleplay. Una partida sin conjunto de reglas usa las reglas propias de Marinara, descritas en las demás guías de Game mode.
 
 Para jugar un chat de Roleplay con un conjunto de reglas, consulta [Roleplay: jugar con un conjunto de reglas](../roleplay/rulesets.md).
 
@@ -11,7 +11,7 @@ Para jugar un chat de Roleplay con un conjunto de reglas, consulta [Roleplay: ju
 Para instalar un conjunto de reglas oficial, como 5e (SRD 5.1):
 
 1. Abre el panel **Agents** (Agentes) desde el icono de destellos.
-2. Selecciona **Agent Organizer** (Organizador de agentes).
+2. Selecciona **Agent organizer** (Organizador de agentes).
 3. Busca el conjunto de reglas. Los conjuntos de reglas están marcados con **Rules** (Reglas).
 4. Selecciona **Install** (Instalar).
 
@@ -23,23 +23,23 @@ Después, empieza una partida nueva y elígelo (consulta más abajo). Los conjun
 
 Cualquiera de estos también funciona en un chat de Roleplay. Consulta [Roleplay: jugar con un conjunto de reglas](../roleplay/rulesets.md).
 
-Importarlos usa el mismo interruptor **Allow custom Agent imports** (Permitir importaciones de agentes personalizados) que los agentes importados (**Settings → Advanced → Danger Zone**, Configuración → Avanzado → Zona de peligro). Mientras está desactivado, los conjuntos de reglas importados se dejan fuera de las partidas nuevas, y las partidas que ya usan uno siguen funcionando. Una partida con un conjunto de reglas importado conserva la versión con la que se creó. Cuando se importa una versión más nueva, el **Journal** (Diario) muestra **Update this game** (Actualizar esta partida), que pasa la partida a esa versión. Una partida no puede volver a una versión anterior.
+Importarlos usa el mismo interruptor **Allow custom agent imports** (Permitir importaciones de agentes personalizados) que los agentes importados (**Settings → Advanced → Danger zone**, Configuración → Avanzado → Zona de peligro). Mientras está desactivado, los conjuntos de reglas importados se dejan fuera de las partidas nuevas, y las partidas que ya usan uno siguen funcionando. Una partida con un conjunto de reglas importado conserva la versión con la que se creó. Cuando se importa una versión más nueva, el **Journal** (Diario) muestra **Update this game** (Actualizar esta partida), que pasa la partida a esa versión. Una partida no puede volver a una versión anterior.
 
 ### Importar un archivo de conjunto de reglas
 
-Antes de empezar: activa **Allow custom Agent imports**.
+Antes de empezar: activa **Allow custom agent imports**.
 
 1. Abre el panel **Agents** y elige **Import agents** (Importar agentes), el icono de descarga en la parte superior del panel.
-2. Selecciona **Game Mode ruleset** (Conjunto de reglas de Game Mode) y elige el archivo `.json` o `.ruleset.json` del conjunto de reglas.
+2. Selecciona **Game mode ruleset** (Conjunto de reglas de Game mode) y elige el archivo `.json` o `.ruleset.json` del conjunto de reglas.
 3. Lee la revisión y elige **Import** (Importar).
 
-El conjunto de reglas aparece en la sección **Rules** del panel y en la opción **Rules** del asistente de configuración. Para más detalles, como importar una versión modificada, consulta [Probar tu conjunto de reglas](../extending/writing-rulesets.md#try-your-ruleset). Para escribir un archivo de conjunto de reglas a mano, consulta [Escribir conjuntos de reglas de Game Mode](../extending/writing-rulesets.md).
+El conjunto de reglas aparece en la sección **Rules** del panel y en la opción **Rules** del asistente de configuración. Para más detalles, como importar una versión modificada, consulta [Probar tu conjunto de reglas](../extending/writing-rulesets.md#try-your-ruleset). Para escribir un archivo de conjunto de reglas a mano, consulta [Escribir conjuntos de reglas de Game mode](../extending/writing-rulesets.md).
 
 El texto propio de un conjunto de reglas, como los nombres de las habilidades, los conjuros y el texto para el Game Master (GM), sigue el idioma elegido en **Settings** (Configuración). Un conjunto de reglas oficial descarga solo la traducción de ese idioma, obtiene una nueva cuando cambias de idioma y recurre al inglés para un idioma que no tiene. Un conjunto de reglas importado desde un archivo conserva solo la traducción del idioma que tenías al importarlo. Para cambiarlo, importa el archivo de nuevo.
 
 ## Elegir un conjunto de reglas para una partida
 
-**Rules** aparece en el paso **World** (Mundo) del asistente solo cuando hay al menos un conjunto de reglas instalado, y solo para una partida nueva. Es independiente de **Combat Preference** (Preferencia de combate): **Rules** define cómo funcionan las pruebas y las fichas, y **Combat Preference** define cómo se muestran las batallas.
+**Rules** aparece en el paso **World** (Mundo) del asistente solo cuando hay al menos un conjunto de reglas instalado, y solo para una partida nueva. Es independiente de **Combat preference** (Preferencia de combate): **Rules** define cómo funcionan las pruebas y las fichas, y **Combat preference** define cómo se muestran las batallas.
 
 1. En el asistente de configuración, abre el paso **World**.
 2. En **Rules**, conserva **Marinara's own rules** (Las reglas propias de Marinara: las pruebas d20 integradas y la ficha de seis atributos), o elige un conjunto de reglas como **5e (SRD 5.1)**.
@@ -75,7 +75,7 @@ Lo que hace un conjunto de reglas en una pelea depende de cómo se haya escrito.
 | Usa su ficha de personaje en las batallas de Marinara | El combate propio de Marinara, usando la salud, los espacios de conjuro y las capacidades de la ficha (consulta más abajo). |
 | No tiene reglas de batalla | El combate propio de Marinara, exactamente como sin conjunto de reglas. Consulta [Combate](combat.md). |
 
-Con **Combat Preference** (Preferencia de combate) en **Narrated** (Narrada), nada de esto se aplica: el GM narra las batallas en la historia. Consulta [Batallas Narrated](combat.md#narrated-battles).
+Con **Combat preference** (Preferencia de combate) en **Narrated** (Narrada), nada de esto se aplica: el GM narra las batallas en la historia. Consulta [Batallas Narrated](combat.md#narrated-battles).
 
 Cuando un conjunto de reglas usa su ficha de personaje en el combate de Marinara, el combate usa la ficha así:
 
@@ -203,13 +203,13 @@ Un conjunto de reglas también puede usar **Progress clocks** (Relojes de progre
 
 ## Crear tu propio conjunto de reglas
 
-El creador de conjuntos de reglas hace un conjunto pequeño a partir de un formulario: cómo se tiran las pruebas, qué contiene la ficha y qué se le indica al narrador o al GM. Úsalo para un sistema que Marinara no tenga. Un conjunto de reglas que crees funciona como uno instalado, en Roleplay y en Game Mode: aparece en la opción **Rules** del asistente de configuración para las partidas nuevas.
+El creador de conjuntos de reglas hace un conjunto pequeño a partir de un formulario: cómo se tiran las pruebas, qué contiene la ficha y qué se le indica al narrador o al GM. Úsalo para un sistema que Marinara no tenga. Un conjunto de reglas que crees funciona como uno instalado, en Roleplay y en Game mode: aparece en la opción **Rules** del asistente de configuración para las partidas nuevas.
 
-El creador se abre desde la sección **Chat Settings → Ruleset** (Ajustes del chat → Conjunto de reglas) de un chat de Roleplay. Las salas multijugador no tienen esta sección.
+El creador se abre desde la sección **Chat settings → Ruleset** (Ajustes del chat → Conjunto de reglas) de un chat de Roleplay. Las salas multijugador no tienen esta sección.
 
-Antes de empezar: activa **Allow custom Agent imports** (**Settings → Advanced → Danger Zone**), porque el creador guarda el conjunto de reglas de la misma forma que una importación.
+Antes de empezar: activa **Allow custom agent imports** (**Settings → Advanced → Danger zone**), porque el creador guarda el conjunto de reglas de la misma forma que una importación.
 
-1. Abre un chat de Roleplay, luego **Chat Settings → Ruleset**, y haz clic en **New ruleset…** (Nuevo conjunto de reglas…).
+1. Abre un chat de Roleplay, luego **Chat settings → Ruleset**, y haz clic en **New ruleset…** (Nuevo conjunto de reglas…).
 2. Escribe un **Name** (Nombre).
 3. En **Dice** (Dados), elige cómo se tiran las pruebas (consulta la tabla de abajo). Al elegir uno se rellenan los atributos, las reservas y los contadores iniciales, que puedes cambiar.
 4. Cambia **Difficulties** (Dificultades), **Stats** (Atributos), **Skills** (Habilidades) y el resto del formulario. La mayoría de las secciones tienen una breve explicación bajo su título.
@@ -234,10 +234,10 @@ Si un conjunto de reglas instalado ya tira de la forma que elegiste, la sección
 ### Cambiar un conjunto de reglas que creaste
 
 1. Activa el conjunto de reglas para un chat de Roleplay.
-2. En **Chat Settings → Ruleset**, haz clic en **Edit ruleset** (Editar conjunto de reglas).
+2. En **Chat settings → Ruleset**, haz clic en **Edit ruleset** (Editar conjunto de reglas).
 3. Haz tus cambios y haz clic en **Save new version** (Guardar nueva versión).
 
-El chat pasa a la versión nueva y conserva todas las fichas. Renombrar un atributo, una habilidad, una reserva o una columna de lista conserva lo que cada personaje tiene en ella. Otro chat con el mismo conjunto de reglas pasa a la versión nueva cuando haces clic en **Add missing sheets** (Añadir las fichas que faltan) en ese chat. Una partida de Game Mode conserva su versión hasta que haces clic en **Update this game** (Actualizar esta partida) en su **Journal** (Diario).
+El chat pasa a la versión nueva y conserva todas las fichas. Renombrar un atributo, una habilidad, una reserva o una columna de lista conserva lo que cada personaje tiene en ella. Otro chat con el mismo conjunto de reglas pasa a la versión nueva cuando haces clic en **Add missing sheets** (Añadir las fichas que faltan) en ese chat. Una partida de Game mode conserva su versión hasta que haces clic en **Update this game** (Actualizar esta partida) en su **Journal** (Diario).
 
 **Edit ruleset** aparece para un conjunto de reglas que creaste o importaste desde un archivo, cuando el formulario puede contenerlo entero: uno que hizo el constructor, o un archivo escrito a mano que solo usa lo que muestra el formulario. No aparece para un conjunto de reglas de un paquete o de un repositorio. El constructor nunca abre un conjunto de reglas que tenga algo que el formulario no pueda mostrar, como reglas de combate o comentarios, así que al guardar no se pueden eliminar esas partes. Además, solo aparece en un chat que juega la versión más nueva; en un chat con una más antigua, haz clic primero en **Add missing sheets**.
 
@@ -267,12 +267,12 @@ La sección **Prompts** contiene lo que se le indica al narrador, o al GM en una
 | **Checks** | Cuándo pedir una prueba y cómo elegir la habilidad y la dificultad. |
 | **Keeping the sheets** | Cómo cambian las fichas durante el juego. |
 | **Rules reference** (Referencia de reglas) | Las reglas de la casa y cualquier otra cosa que el narrador deba tener siempre delante. |
-| **World (Game Mode)** (Mundo: Game Mode) | Se lee una vez cuando se crea una partida de Game Mode con el conjunto de reglas, para que su mundo encaje con las reglas. |
+| **World (Game mode)** (Mundo: Game mode) | Se lee una vez cuando se crea una partida de Game mode con el conjunto de reglas, para que su mundo encaje con las reglas. |
 
 ## Guías relacionadas
 
-- [Game Mode: peleas con un conjunto de reglas](fighting-on-a-ruleset.md)
-- [Game Mode: dados y pruebas de habilidad](dice-and-skill-checks.md)
-- [Game Mode: grupo y NPC](party-and-npcs.md)
+- [Game mode: peleas con un conjunto de reglas](fighting-on-a-ruleset.md)
+- [Game mode: dados y pruebas de habilidad](dice-and-skill-checks.md)
+- [Game mode: grupo y NPC](party-and-npcs.md)
 - [Colores del personaje y Estadísticas de Roleplay: fichas de conjuntos de reglas](../characters/colors-and-stats.md#ruleset-sheets)
-- [Escribir conjuntos de reglas de Game Mode](../extending/writing-rulesets.md)
+- [Escribir conjuntos de reglas de Game mode](../extending/writing-rulesets.md)

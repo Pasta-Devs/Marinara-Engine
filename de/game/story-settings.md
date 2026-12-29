@@ -1,4 +1,4 @@
-# Game Mode: Story-Einstellungen
+# Game mode: Story-Einstellungen
 
 Vier Einstellungen bestimmen, was die Geschichte eines Spiels enthalten darf und wie hart es zugeht: Altersfreigabe, Erzählstil, Gewalt und inhaltliche Grenzen. Lege sie beim Erstellen eines Spiels fest. Bis auf die Altersfreigabe kannst du sie alle während des Spiels ändern.
 
@@ -47,10 +47,10 @@ Klapp unter den Schaltflächen für die Altersfreigabe **Richtlinien zur Altersf
 
 Öffne **Chat-Einstellungen → Prompt-Preset**. Bei einem Spiel enthält dieser Abschnitt auch **Erzählstil**, **Gewalt**, **Inhaltliche Grenzen** und **Richtlinien zur Altersfreigabe**. Änderungen gelten ab der nächsten Runde. Die Altersfreigabe selbst steht fest, sobald das Spiel erstellt ist.
 
-Ein Prompt-Preset kann auch einen Erzählstil, eine Gewaltstufe und Grenzen mitbringen, damit du sie in jedem Spiel wiederverwenden kannst. Siehe [Story-Einstellungen für Game Mode](../prompts/presets.md#game-story-settings).
+Ein Prompt-Preset kann auch einen Erzählstil, eine Gewaltstufe und Grenzen mitbringen, damit du sie in jedem Spiel wiederverwenden kannst. Siehe [Story-Einstellungen für Game mode](../prompts/presets.md#game-story-settings).
 
 ## Weiterführende Anleitungen
 
-- [Game Mode: Erste Schritte](getting-started.md)
-- [Game Mode: Würfel und Fertigkeitsproben](dice-and-skill-checks.md)
+- [Game mode: Erste Schritte](getting-started.md)
+- [Game mode: Würfel und Fertigkeitsproben](dice-and-skill-checks.md)
 - [Preset-Editor und Prompt-Manager](../prompts/presets.md)

@@ -34,7 +34,7 @@ Funcionan en Conversation y Roleplay.
 | `/hide` | Oculta mensajes al modelo en los turnos siguientes. Formato: `/hide [range] [name (optional)]`. |
 | `/unhide` | Vuelve a enviar al modelo los mensajes ocultos. Formato: `/unhide [range] [name (optional)]`. |
 | `/sys` | Añade un mensaje de sistema. Aparece en el chat y guía al modelo, pero ningún personaje lo dice. También `/system`. Formato: `/sys [message]`. |
-| `/prompt` | Abre la vista previa del prompt de este chat sin enviar un mensaje. Escribir `{{prompt}}` hace lo mismo. Consulta [Peek Prompt](peek-prompt.md). |
+| `/prompt` | Abre la vista previa del prompt de este chat sin enviar un mensaje. Escribir `{{prompt}}` hace lo mismo. Consulta [Peek prompt](peek-prompt.md). |
 | `/macros` | Enumera las macros de prompt, como `{{user}}` y `{{char}}`. También `/macro`. |
 | `/photo` | Abre **Generate a picture** (Generar una imagen) para crear una imagen y adjuntarla al próximo mensaje. El texto que escribas después del comando se usa como descripción de la imagen. Necesita el agente Illustrator. Consulta [Generar una imagen](sending-and-streaming.md#generate-a-picture). Formato: `/photo [what it shows (optional)]`. |
 | `/remind` | Configura un temporizador y luego publica un recordatorio en el chat. También `/reminder`, `/timer`. Formato: `/remind [time] [message]`. |
@@ -121,16 +121,16 @@ Con un nombre y sin expresión, enumera las expresiones de ese personaje. Necesi
 
 ### Ilustrar y crear artefactos
 
-`/illustrate range=12` ilustra el mensaje 12. `/illustrate range=12-18` envía los mensajes del 12 al 18 al Illustrator. Usa los mismos números de mensaje que `/goto`, en orden ascendente y con un máximo de 200 mensajes. Los mensajes ocultos quedan fuera. La imagen se adjunta al último mensaje visible del rango. Los mensajes anteriores siguen disponibles con Advanced Memory activado. Sin `range=`, el comando trabaja sobre la escena actual. Si omites `template=`, el prompt que escribas se usa tal como está.
+`/illustrate range=12` ilustra el mensaje 12. `/illustrate range=12-18` envía los mensajes del 12 al 18 al Illustrator. Usa los mismos números de mensaje que `/goto`, en orden ascendente y con un máximo de 200 mensajes. Los mensajes ocultos quedan fuera. La imagen se adjunta al último mensaje visible del rango. Los mensajes anteriores siguen disponibles con Advanced memory activado. Sin `range=`, el comando trabaja sobre la escena actual. Si omites `template=`, el prompt que escribas se usa tal como está.
 
-`template=` dibuja una sola imagen en otro estilo del selector **Prompt Mode** (Modo de prompt) del Illustrator. El chat conserva su propio **Prompt Mode**. Escribe el nombre del estilo tal como lo muestra el selector, con cualquier combinación de mayúsculas y minúsculas. Los espacios, `-` y `_` cuentan como lo mismo, y un nombre con espacios va entre comillas. `template=default` es **Illustration**.
+`template=` dibuja una sola imagen en otro estilo del selector **Prompt mode** (Modo de prompt) del Illustrator. El chat conserva su propio **Prompt mode**. Escribe el nombre del estilo tal como lo muestra el selector, con cualquier combinación de mayúsculas y minúsculas. Los espacios, `-` y `_` cuentan como lo mismo, y un nombre con espacios va entre comillas. `template=default` es **Illustration**.
 
 ```text
 /illustrate template=comic-page
 /illustrate range=17 template="Comic Page" Aster holds the gate open and looks back
 ```
 
-Con `template=`, el texto que escribes, de hasta 2.000 caracteres, le dice al modelo que escribe el prompt qué mostrar, y el estilo sigue viniendo del modo. **Attach Card Appearance** (Adjuntar la apariencia de la tarjeta) y **Send Avatar References** (Enviar referencias de avatar) funcionan igual que con el botón **Illustrate** (Ilustrar) de la Gallery. Pon `range=` y `template=` antes de tu texto, en cualquier orden. Si un nombre no coincide con ningún estilo, se enumeran los que puedes usar. Si dos estilos comparten nombre, escribe el ID que el mensaje muestra entre paréntesis.
+Con `template=`, el texto que escribes, de hasta 2.000 caracteres, le dice al modelo que escribe el prompt qué mostrar, y el estilo sigue viniendo del modo. **Attach card appearance** (Adjuntar la apariencia de la tarjeta) y **Send avatar references** (Enviar referencias de avatar) funcionan igual que con el botón **Illustrate** (Ilustrar) de la Gallery. Pon `range=` y `template=` antes de tu texto, en cualquier orden. Si un nombre no coincide con ningún estilo, se enumeran los que puedes usar. Si dos estilos comparten nombre, escribe el ID que el mensaje muestra entre paréntesis.
 
 `characters=` indica quién aparece en la imagen, con los nombres separados por comas. Usa el nombre tal como se conoce en el chat o solo el nombre de pila, y `me` para tu persona. Si un personaje tiene el nombre de tu persona, el comando rechaza `me`. Escribe el nombre del personaje u omítelo. El modelo que redacta el prompt solo recibe el aspecto, las imágenes de referencia y, con NovelAI, las descripciones individuales de quienes elegiste. Sin `characters=`, la escena decide. Si añades texto junto con `characters=`, el modelo que redacta el prompt recibe ese texto como orientación, hasta 2.000 caracteres, en lugar de usarlo tal como lo escribiste. Puedes indicar hasta 12 nombres.
 
@@ -139,7 +139,7 @@ Con `template=`, el texto que escribes, de hasta 2.000 caracteres, le dice al mo
 /illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
 ```
 
-`/html a terminal readout` no necesita ningún agente y funciona tanto si **HTML Artifacts** (Artefactos HTML) está activado como si no. El narrador puede pedir lo mismo con `[html: prompt="..."]` cuando **HTML Artifacts** está activado en **Chat Settings → Agents → Commands** (Ajustes del chat → Agentes → Comandos). Consulta [Artefactos bajo demanda](../roleplay/commands.md#artifacts-on-demand).
+`/html a terminal readout` no necesita ningún agente y funciona tanto si **HTML artifacts** (Artefactos HTML) está activado como si no. El narrador puede pedir lo mismo con `[html: prompt="..."]` cuando **HTML artifacts** está activado en **Chat settings → Agents → Commands** (Ajustes del chat → Agentes → Comandos). Consulta [Artefactos bajo demanda](../roleplay/commands.md#artifacts-on-demand).
 
 ### Escribir tu respuesta
 

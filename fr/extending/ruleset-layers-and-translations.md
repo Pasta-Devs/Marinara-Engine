@@ -1,6 +1,6 @@
 # Couches, traductions et migrations des ensembles de règles
 
-Utilise cette page pour proposer des variantes qu'un joueur active pour une partie, pour traduire le texte d'un ensemble de règles et pour déplacer des valeurs enregistrées vers de nouveaux identifiants quand une fiche change. Elle s'adresse aux auteurs d'ensembles de règles. Avant de commencer, lis [Écrire des ensembles de règles Game Mode](writing-rulesets.md).
+Utilise cette page pour proposer des variantes qu'un joueur active pour une partie, pour traduire le texte d'un ensemble de règles et pour déplacer des valeurs enregistrées vers de nouveaux identifiants quand une fiche change. Elle s'adresse aux auteurs d'ensembles de règles. Avant de commencer, lis [Écrire des ensembles de règles Game mode](writing-rulesets.md).
 
 ## Couches : variantes de ton propre ensemble de règles
 

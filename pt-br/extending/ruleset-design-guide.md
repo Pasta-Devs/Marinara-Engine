@@ -2,7 +2,7 @@
 
 <a id="ruleset-creators-guide"></a>
 
-Use esta página para planejar um conjunto de regras de Game Mode para o seu próprio sistema de mesa antes de abrir as páginas de referência. Ela explica como as partes de um conjunto de regras se encaixam, quais escolhas mais importam e o que aprendemos ao converter 16 sistemas muito diferentes. Para começar, experimentar e compartilhar um arquivo de conjunto de regras, e para ver as páginas de referência na ordem de leitura, veja [Escrever conjuntos de regras de Game Mode](writing-rulesets.md). Cada seção abaixo traz um link para a página que resume.
+Use esta página para planejar um conjunto de regras de Game mode para o seu próprio sistema de mesa antes de abrir as páginas de referência. Ela explica como as partes de um conjunto de regras se encaixam, quais escolhas mais importam e o que aprendemos ao converter 16 sistemas muito diferentes. Para começar, experimentar e compartilhar um arquivo de conjunto de regras, e para ver as páginas de referência na ordem de leitura, veja [Escrever conjuntos de regras de Game mode](writing-rulesets.md). Cada seção abaixo traz um link para a página que resume.
 
 O Engine rola cada teste, aplica cada mudança na ficha e pode conduzir lutas inteiras pelas suas regras. Você cria o sistema preenchendo mecânicas que o Engine já conhece. Se o seu sistema precisa de algo que falta no Engine, [abra uma issue](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) no repositório do Engine e diga do que as suas regras precisam.
 
@@ -10,12 +10,12 @@ Um número entre parênteses após uma chave, como (1.135), indica a versão sec
 
 É fácil confundir dois termos:
 
-- **Turn-Based** e **Tactical** são _estilos de combate_: uma batalha por menus com fileiras de frente e de trás, ou uma batalha num tabuleiro. Toda partida, com ou sem conjunto de regras, usa um deles. Em um arquivo de conjunto de regras, o ID do estilo Turn-Based é `classic`. O terceiro estilo, **Narrated**, não tem tela de batalha: o Game Master narra a luta, e nenhuma regra a resolve.
+- **Turn-based** e **Tactical** são _estilos de combate_: uma batalha por menus com fileiras de frente e de trás, ou uma batalha num tabuleiro. Toda partida, com ou sem conjunto de regras, usa um deles. Em um arquivo de conjunto de regras, o ID do estilo Turn-based é `classic`. O terceiro estilo, **Narrated**, não tem tela de batalha: o Game Master narra a luta, e nenhuma regra a resolve.
 - **As regras próprias do Marinara** são o que uma partida usa quando não tem conjunto de regras. Um conjunto de regras as substitui.
 
 ## Anatomia de um conjunto de regras
 
-Um conjunto de regras é um arquivo JSON, validado por inteiro na importação. Conjuntos de regras maiores dividem os catálogos e as traduções em um arquivo de pacote. [Escrever conjuntos de regras de Game Mode](writing-rulesets.md) tem o que você precisa para começar:
+Um conjunto de regras é um arquivo JSON, validado por inteiro na importação. Conjuntos de regras maiores dividem os catálogos e as traduções em um arquivo de pacote. [Escrever conjuntos de regras de Game mode](writing-rulesets.md) tem o que você precisa para começar:
 
 - os [arquivos de exemplo](writing-rulesets.md#start-a-ruleset) para copiar e a linha `$schema`, que oferece preenchimento automático e verificação de erros de digitação no editor
 - [Partes do arquivo](writing-rulesets.md#parts-of-the-file): cada chave de nível superior, o limite de tamanho e as regras de IDs
@@ -68,7 +68,7 @@ Um conjunto de regras participa das lutas em um de três níveis de profundidade
 
 | Profundidade | O que você escreve | O que acontece numa luta | Indicado para |
 | --- | --- | --- | --- |
-| Nenhuma | Nenhum bloco `battle` ou `combat` | O combate Turn-Based ou Tactical do próprio Marinara monta os combatentes por conta própria. A ficha não é alterada | Sistemas narrativos em que as lutas são ficção (Fate, Blades, Trophy) |
+| Nenhuma | Nenhum bloco `battle` ou `combat` | O combate Turn-based ou Tactical do próprio Marinara monta os combatentes por conta própria. A ficha não é alterada | Sistemas narrativos em que as lutas são ficção (Fate, Blades, Trophy) |
 | Emprestar a ficha | Um bloco `battle`: reserva de saúde, reserva de energia opcional, espaços de magia, até 8 listas de perícias | Os cálculos e dados são os do Marinara, mas cada barra de saúde começa tão cheia quanto a saúde na ficha, e o resultado é escrito de volta | Sistemas leves que querem consequências duradouras |
 | Suas próprias regras | Um bloco `combat` | Seus dados resolvem cada ataque, salvaguarda e disputa. Os oponentes vêm do bestiário ou da escala de ameaça, e cada custo é escrito na ficha assim que ocorre | Sistemas táticos com regras detalhadas (5e, Pathfinder, Storyteller, Genesys) |
 
@@ -82,7 +82,7 @@ Além do essencial, adicione o que o seu sistema precisa:
 - **Criaturas**: um catálogo de bestiário que a luta lê, com blocos de estatísticas, ações, sentidos e conjuração. Uma **escala de ameaça** permite ao Game Master inventar um oponente para uma luta, e `combat.threat.budget` (1.803) monta encontros com um orçamento de experiência por dificuldade.
 - **Mecânicas de entradas** nas entradas de catálogo: formatos de área, zonas duradouras, paredes, invocações, curas e sentidos. Veja [Mecânicas de entradas de conjuntos de regras](ruleset-mechanics.md).
 
-**Turn-Based ou Tactical.** Suas próprias lutas só recebem um tabuleiro se `combat` declarar `distance` (`label`, `perCell`) e a ficha ou as criaturas fornecerem movimento. Sem isso, uma partida Tactical ainda usa as suas regras sem tabuleiro (teatro da mente). Se as suas regras dependem de posição (áreas, alcance, flanqueamento), defina `"styles": ["tactical"]` (1.379) para que toda partida com o seu conjunto de regras tenha um tabuleiro.
+**Turn-based ou Tactical.** Suas próprias lutas só recebem um tabuleiro se `combat` declarar `distance` (`label`, `perCell`) e a ficha ou as criaturas fornecerem movimento. Sem isso, uma partida Tactical ainda usa as suas regras sem tabuleiro (teatro da mente). Se as suas regras dependem de posição (áreas, alcance, flanqueamento), defina `"styles": ["tactical"]` (1.379) para que toda partida com o seu conjunto de regras tenha um tabuleiro.
 
 **A arte das criaturas** é separada das regras: um [pacote de criaturas](writing-creature-packs.md) (`.creatures.json`, mais fácil de criar no Pixelforge) desenha o bestiário no tabuleiro Tactical pela correspondência de IDs de criaturas. Tudo que não tem arte mantém um token.
 
@@ -90,7 +90,7 @@ Além do essencial, adicione o que o seu sistema precisa:
 
 ## A IA das lutas: mentes, temperamentos e quem joga com os oponentes
 
-O Engine joga com cada oponente e companheiro de IA que ninguém mais controla, sem chamar o modelo a cada turno. Ele é independente do conjunto de regras: ele foi testado em conversões de Storyteller, Exalted, jogos da velha escola, Call of Cthulhu, GURPS e Genesys, além de 5e. Funciona sem nenhuma das chaves abaixo; elas fazem suas criaturas lutarem de acordo com suas características. Todas estão em [Mecânicas de entradas de conjuntos de regras](ruleset-mechanics.md), e o design está em [IA de combate de Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md).
+O Engine joga com cada oponente e companheiro de IA que ninguém mais controla, sem chamar o modelo a cada turno. Ele é independente do conjunto de regras: ele foi testado em conversões de Storyteller, Exalted, jogos da velha escola, Call of Cthulhu, GURPS e Genesys, além de 5e. Funciona sem nenhuma das chaves abaixo; elas fazem suas criaturas lutarem de acordo com suas características. Todas estão em [Mecânicas de entradas de conjuntos de regras](ruleset-mechanics.md), e o design está em [IA de combate de Game mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md).
 
 | Chave | O que controla | API |
 | --- | --- | --- |
@@ -109,7 +109,7 @@ O Engine joga com cada oponente e companheiro de IA que ninguém mais controla, 
 
 **Sistemas narrativos.** Por padrão, o Engine joga com inimigos comuns e o Game Master joga com chefes. Para um sistema cuja oposição é ficção em vez de dano (Fate, Blades, Trophy, Lasers & Feelings), `gm.opposition: "game-master"` permite ao modelo jogar com cada oponente sem sair do personagem. Isso só tem efeito numa partida configurada com **GM directs bosses** (o GM dirige os chefes) ativado, que é o padrão, porque essa é a autorização do jogador para chamadas ao modelo durante as lutas.
 
-**Sem um bloco de combate**, suas partidas ainda têm moral nas lutas Turn-Based e Tactical: cada inimigo que não é chefe e que raciocina recebe uma pontuação de 2 a 12 a partir da mente e do temperamento, e inimigos inteligentes podem se render. Quem escreve o encontro pode marcar o `leader` de um lado.
+**Sem um bloco de combate**, suas partidas ainda têm moral nas lutas Turn-based e Tactical: cada inimigo que não é chefe e que raciocina recebe uma pontuação de 2 a 12 a partir da mente e do temperamento, e inimigos inteligentes podem se render. Quem escreve o encontro pode marcar o `leader` de um lado.
 
 **Temperamento do grupo.** Cada membro do grupo recebe um temperamento a partir de sua Description (descrição) quando uma partida começa, e ele muda apenas por motivos da história na revisão de fim de sessão. Companheiros de IA lutam de acordo com ele. Um conjunto de regras não o define, mas o texto do Game Master pode se referir a ele.
 
@@ -119,7 +119,7 @@ O Engine joga com cada oponente e companheiro de IA que ninguém mais controla, 
 
 Três mecanismos alteram um conjunto de regras sem criar uma cópia independente dele. Use uma camada para uma variante que o jogador escolhe, uma sobreposição para conteúdo que pertence a uma aventura e uma migração quando você muda a estrutura da ficha.
 
-**Camadas** (`layers`, até 12) são botões liga/desliga no assistente de configuração de New Game (nova partida), fixos por toda a duração da partida. Uma camada só pode restringir ou substituir o que o seu conjunto de regras tem, ou adicionar texto, nunca adicionar regras:
+**Camadas** (`layers`, até 12) são botões liga/desliga no assistente de configuração de New game (nova partida), fixos por toda a duração da partida. Uma camada só pode restringir ou substituir o que o seu conjunto de regras tem, ou adicionar texto, nunca adicionar regras:
 
 - acrescentar orientações do Game Master (`gm.guidance`, `gm.worldGuidance`; 4,000 caracteres por camada);
 - remover valores de um campo enumerado, substituir a escala de dificuldade ou ocultar entradas de catálogo por um filtro declarado;
@@ -225,7 +225,7 @@ Convertemos 16 sistemas de uma coleção da comunidade para este formato, de jog
 
 ## Guias relacionados
 
-- [Escrever conjuntos de regras de Game Mode](writing-rulesets.md)
-- [Arquitetura de Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-mode-architecture.md), para alterar o código de regras do Engine
-- [IA de combate de Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)
+- [Escrever conjuntos de regras de Game mode](writing-rulesets.md)
+- [Arquitetura de Game mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-mode-architecture.md), para alterar o código de regras do Engine
+- [IA de combate de Game mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)
 - [Jogar com um conjunto de regras](../game/rulesets.md)

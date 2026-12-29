@@ -1,6 +1,6 @@
-# Game Mode : combats avec un ensemble de règles
+# Game mode : combats avec un ensemble de règles
 
-Certains ensembles de règles, comme 5e (SRD 5.1), résolvent une bataille entière selon leurs propres règles au lieu de simplement fournir des valeurs numériques au système de combat propre à Marinara. Ce guide montre à quoi ressemble un tel combat et comment jouer ton tour. Pour les parties utilisant les règles propres à Marinara, voir [Game Mode : combat](combat.md). Pour choisir un ensemble de règles, voir [Jouer avec un ensemble de règles](rulesets.md).
+Certains ensembles de règles, comme 5e (SRD 5.1), résolvent une bataille entière selon leurs propres règles au lieu de simplement fournir des valeurs numériques au système de combat propre à Marinara. Ce guide montre à quoi ressemble un tel combat et comment jouer ton tour. Pour les parties utilisant les règles propres à Marinara, voir [Game mode : combat](combat.md). Pour choisir un ensemble de règles, voir [Jouer avec un ensemble de règles](rulesets.md).
 
 Tu ne déclenches pas ces combats. Le Game Master (GM, le maître du jeu) en déclenche un quand l'histoire le demande, comme dans toute partie. Marinara le construit à partir des fiches de l'équipe et des créatures de l'ensemble de règles, ou à partir d'adversaires que le GM décrit dans les termes de l'ensemble de règles.
 
@@ -117,7 +117,7 @@ Les adversaires peuvent aussi réagir, par exemple avec une parade. Un contre pe
 
 ## Sur un champ de bataille
 
-Un ensemble de règles peut définir la distance que couvre une case du champ de bataille, en pieds, en pas ou dans sa propre unité. S'il le fait et que le réglage **Préférence de combat** de ta partie est sur **Tactique**, le combat se déroule sur un champ de bataille : les mêmes plateaux générés, terrains et déploiements que les [batailles Tactical](combat.md#tactical-battles-and-terrain) propres à Marinara. Un ensemble de règles sans distance, ou une partie réglée sur **Turn-Based**, combat sans positions, et chacun peut cibler n'importe qui.
+Un ensemble de règles peut définir la distance que couvre une case du champ de bataille, en pieds, en pas ou dans sa propre unité. S'il le fait et que le réglage **Préférence de combat** de ta partie est sur **Tactique**, le combat se déroule sur un champ de bataille : les mêmes plateaux générés, terrains et déploiements que les [batailles Tactical](combat.md#tactical-battles-and-terrain) propres à Marinara. Un ensemble de règles sans distance, ou une partie réglée sur **Turn-based**, combat sans positions, et chacun peut cibler n'importe qui.
 
 Sur le champ de bataille, les nombres de l'ensemble de règles déterminent tout :
 
@@ -144,7 +144,7 @@ Un ensemble de règles peut exploiter davantage le champ de bataille : un couver
 
 ## Guides associés
 
-- [Game Mode : jouer avec un ensemble de règles](rulesets.md)
-- [Game Mode : le combat](combat.md)
-- [Game Mode : les dés et les tests de compétence](dice-and-skill-checks.md)
-- [Écrire des ensembles de règles de Game Mode](../extending/writing-rulesets.md)
+- [Game mode : jouer avec un ensemble de règles](rulesets.md)
+- [Game mode : le combat](combat.md)
+- [Game mode : les dés et les tests de compétence](dice-and-skill-checks.md)
+- [Écrire des ensembles de règles de Game mode](../extending/writing-rulesets.md)

@@ -25,23 +25,23 @@ Bevor du anfängst: Füge unter **Connections** (Verbindungen) mindestens ein Ko
 1. Klick auf den Tab des gewünschten Modus.
 2. Tipp oben im Panel auf **Hinzufügen** (die Schaltfläche **+**).
 
-Marinara legt den Chat an und öffnet ihn zusammen mit einem Einrichtungsassistenten. In Conversation und Roleplay öffnet sich **Chat Settings** (Chat-Einstellungen), wenn du den Assistenten abschließt. Der Chat heißt anfangs **New Conversation**, **New Roleplay** oder **New Game**. Hast du für Conversation oder Roleplay ein mit Stern markiertes Standard-Einstellungsprofil gespeichert, wendet Marinara es auf den neuen Chat an. Siehe [Einstellungsprofile](settings-profiles.md).
+Marinara legt den Chat an und öffnet ihn zusammen mit einem Einrichtungsassistenten. In Conversation und Roleplay öffnet sich **Chat settings** (Chat-Einstellungen), wenn du den Assistenten abschließt. Der Chat heißt anfangs **New Conversation**, **New Roleplay** oder **New Game**. Hast du für Conversation oder Roleplay ein mit Stern markiertes Standard-Einstellungsprofil gespeichert, wendet Marinara es auf den neuen Chat an. Siehe [Einstellungsprofile](settings-profiles.md).
 
 Wenn es nicht funktioniert hat: Ist noch kein Konto gespeichert, öffnet sich statt eines Chats das Fenster **Add account** (Konto hinzufügen). Wähl einen Dienst, klick auf **Connect** (Verbinden) und wähl dann ein Modell. Die vollständigen Schritte stehen in [Verbindung zu einem KI-Anbieter herstellen](../connections/connecting-to-a-provider.md).
 
 ## Einen Chat importieren
 
-**Import / Export** oben im Panel öffnet das Fenster **Import / Export Chats**. Es importiert `.jsonl`-Chats aus SillyTavern oder Marinara oder eine `.zip` mit solchen Chats und exportiert Chats als eine `.zip`. Siehe [Einen Chat als neuen Chat importieren](export-import.md#import-a-chat-as-a-new-chat) und [Mehrere Chats auf einmal exportieren](export-import.md#export-several-chats-at-once).
+**Import / Export** oben im Panel öffnet das Fenster **Import / Export chats**. Es importiert `.jsonl`-Chats aus SillyTavern oder Marinara oder eine `.zip` mit solchen Chats und exportiert Chats als eine `.zip`. Siehe [Einen Chat als neuen Chat importieren](export-import.md#import-a-chat-as-a-new-chat) und [Mehrere Chats auf einmal exportieren](export-import.md#export-several-chats-at-once).
 
 ## Einen Chat umbenennen
 
 Den Chatnamen siehst nur du. Er wird nicht an das Modell gesendet.
 
-1. Öffne den Chat und dann **Chat Settings**.
-2. Klick unter **Chat Name** (Chatname) auf den aktuellen Namen.
+1. Öffne den Chat und dann **Chat settings**.
+2. Klick unter **Chat name** (Chatname) auf den aktuellen Namen.
 3. Tipp den neuen Namen ein und drück <kbd>Enter</kbd> oder klick auf das Häkchen.
 
-Wie du das Panel öffnest, steht in [Chat Settings](chat-settings.md).
+Wie du das Panel öffnest, steht in [Chat settings](chat-settings.md).
 
 <a id="delete-a-chat"></a>
 
@@ -58,8 +58,8 @@ Hat der Chat mehrere Verzweigungen, nennt das Dialogfenster die Anzahl und biete
 
 Ordner gruppieren Chats innerhalb eines Modus-Tabs.
 
-1. Öffne einen Tab mit mindestens einem Chat. Nur dann erscheint unter den Tabs **New Folder** (Neuer Ordner).
-2. Klick auf **New Folder**, tipp im Dialogfenster **New folder** einen Namen ein und klick auf **Create** (Erstellen).
+1. Öffne einen Tab mit mindestens einem Chat. Nur dann erscheint unter den Tabs **New folder** (Neuer Ordner).
+2. Klick auf **New folder**, tipp im Dialogfenster **New folder** einen Namen ein und klick auf **Create** (Erstellen).
 
 | Vorhaben | So geht's |
 | --- | --- |
@@ -113,7 +113,7 @@ In diesem Panel kannst du einem Chat keine Tags hinzufügen.
 2. Klick jeden gewünschten Chat an. Statt sich zu öffnen, zeigen die Zeilen nun ein Kontrollkästchen.
 3. Nutze die Leiste unten, die anzeigt, wie viele Chats ausgewählt sind.
 
-**Export** (Exportieren) lädt die ausgewählten Chats als eine `.zip`-Datei mit `.jsonl`-Dateien herunter (siehe [Mehrere Chats auf einmal exportieren](export-import.md#export-several-chats-at-once)). **Delete** fordert dich in einem Dialogfenster **Delete Chats** zur Bestätigung auf und entfernt sie dann. **Move** (Verschieben) legt sie in einem Ordner ab, den du auswählst. Um den Auswahlmodus zu verlassen, klick in der Leiste auf **Fertig** oder wähle **Weitere Aktionen → Auswahl aufheben**. Auch ein Tab-Wechsel hebt die Auswahl auf.
+**Export** (Exportieren) lädt die ausgewählten Chats als eine `.zip`-Datei mit `.jsonl`-Dateien herunter (siehe [Mehrere Chats auf einmal exportieren](export-import.md#export-several-chats-at-once)). **Delete** fordert dich in einem Dialogfenster **Delete chats** zur Bestätigung auf und entfernt sie dann. **Move** (Verschieben) legt sie in einem Ordner ab, den du auswählst. Um den Auswahlmodus zu verlassen, klick in der Leiste auf **Fertig** oder wähle **Weitere Aktionen → Auswahl aufheben**. Auch ein Tab-Wechsel hebt die Auswahl auf.
 
 <a id="applying-a-profile-to-several-chats"></a>
 

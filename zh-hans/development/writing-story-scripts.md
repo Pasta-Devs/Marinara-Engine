@@ -1,8 +1,8 @@
-# 编写 Game Mode 故事脚本
+# 编写 Game mode 故事脚本
 
 > **注意：** 故事脚本属于尚未发布的 Overworld 游戏。这是开发者页面，应用内 Docs 和 Professor Mari 不会读取它。见 [Overworld 游戏（尚未发布）](overworld-games.md)。
 
-故事脚本掌控一局 Game Mode(游戏模式) 游戏如何展开：队伍到达某地时播放的场景、条件满足后请 Game Master(游戏主持人) 去做的事、玩家在冒险日志里跟进的目标，以及 Game Master 自己可以触发的剧情时刻。如果你为别人构建世界，就写一份故事脚本。要游玩带故事的世界，见[创建世界](overworld-games.md#making-a-world)。
+故事脚本掌控一局 Game mode(游戏模式) 游戏如何展开：队伍到达某地时播放的场景、条件满足后请 Game Master(游戏主持人) 去做的事、玩家在冒险日志里跟进的目标，以及 Game Master 自己可以触发的剧情时刻。如果你为别人构建世界，就写一份故事脚本。要游玩带故事的世界，见[创建世界](overworld-games.md#making-a-world)。
 
 故事脚本是数据，不是代码。Engine 不会把它当作代码执行。Engine 会对照它所属的世界检查它，逐回合播放，并拒绝任何不符合的内容。
 

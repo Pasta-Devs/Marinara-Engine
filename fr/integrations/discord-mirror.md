@@ -22,25 +22,25 @@ Garde cette URL privée. Quiconque la possède peut publier des messages dans le
 
 ## Activer le miroir
 
-Le champ du webhook se trouve dans les réglages de chaque chat, dans **Connected Chats** (chats connectés). Il s'intitule **Discord Mirror** (miroir Discord), et son texte indicatif affiche `https://discord.com/api/webhooks/...`.
+Le champ du webhook se trouve dans les réglages de chaque chat, dans **Connected chats** (chats connectés). Il s'intitule **Discord mirror** (miroir Discord), et son texte indicatif affiche `https://discord.com/api/webhooks/...`.
 
 1. Ouvre le chat à mettre en miroir.
-2. Ouvre **Chat Settings** (réglages du chat).
-3. Repère la section **Connected Chats**.
+2. Ouvre **Chat settings** (réglages du chat).
+3. Repère la section **Connected chats**.
 4. Colle l'URL de webhook dans le champ de saisie, vers le bas de cette section.
 
 Le miroir est maintenant actif pour ce chat. Une URL enregistrée ne s'affiche plus dans le champ. Pour désactiver le miroir, clique sur **Remove saved webhook** (retirer le webhook enregistré) sous le champ.
 
 Si ça n'a pas marché : une URL qui n'est pas un webhook Discord valide affiche le texte rouge "Invalid webhook URL format" sous le champ. Corrige l'URL et le miroir s'enregistre. Marinara vérifie de nouveau l'URL côté serveur au moment de l'enregistrement.
 
-L'URL du webhook reste sur cette installation de Marinara. Les exports de chat, les profils de réglages exportés et les fichiers **Export Profile** (exporter le profil) la laissent de côté, et l'import de l'un d'eux n'active jamais de miroir. Pour recopier un chat que tu as déplacé vers une autre installation, colle de nouveau l'URL là-bas. Un profil de réglages enregistré sur cette installation règle toujours ton miroir quand tu l'appliques.
+L'URL du webhook reste sur cette installation de Marinara. Les exports de chat, les profils de réglages exportés et les fichiers **Export profile** (exporter le profil) la laissent de côté, et l'import de l'un d'eux n'active jamais de miroir. Pour recopier un chat que tu as déplacé vers une autre installation, colle de nouveau l'URL là-bas. Un profil de réglages enregistré sur cette installation règle toujours ton miroir quand tu l'appliques.
 
 ## Ce qui part vers Discord
 
 Marinara recopie tes messages ainsi que les réponses de l'IA à mesure qu'elles sont générées.
 
 - Nom de l'expéditeur : tes messages portent le nom du persona actif, c'est-à-dire le personnage que tu incarnes. Les messages de l'IA portent le nom du personnage.
-- En Game Mode, les tours joués par les membres de l'équipe ou par les PNJ (personnages non-joueurs) partent sous le nom "Party". La narration de l'histoire part sous "Narrator". Si la partie utilise l'option **Character GM**, les réponses du GM (le maître du jeu) portent le nom de ce personnage.
+- En Game mode, les tours joués par les membres de l'équipe ou par les PNJ (personnages non-joueurs) partent sous le nom "Party". La narration de l'histoire part sous "Narrator". Si la partie utilise l'option **Character GM**, les réponses du GM (le maître du jeu) portent le nom de ce personnage.
 - Aucune image n'est envoyée. Discord affiche uniquement le nom de l'expéditeur et le texte.
 - Messages longs : Discord plafonne chaque message à 2 000 caractères. Au-delà de 1 997 caractères, le message est raccourci et la copie envoyée se termine par "...".
 - Les mentions du type @everyone ou @here présentes dans le texte ne notifient personne dans le salon Discord.

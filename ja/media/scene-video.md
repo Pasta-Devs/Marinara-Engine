@@ -1,10 +1,10 @@
 # シーン動画の生成
 
-シーン動画は、場面を映す短いMP4クリップです。Galleryの画像を開始フレームにして、AIが動きを加えることができます。Roleplayでは、物語だけから作ることもできます。このガイドでは、動画サービスの設定、GalleryとGame Modeからクリップを作る方法、動画の設定の変え方を説明します。
+シーン動画は、場面を映す短いMP4クリップです。Galleryの画像を開始フレームにして、AIが動きを加えることができます。Roleplayでは、物語だけから作ることもできます。このガイドでは、動画サービスの設定、GalleryとGame modeからクリップを作る方法、動画の設定の変え方を説明します。
 
-シーン動画は、RoleplayとGame Modeのチャットで使えます。Conversationのチャットでは、代わりに動画メッセージが送られます。[動画メッセージ](../conversation/selfies.md#video-messages)を参照してください。
+シーン動画は、RoleplayとGame modeのチャットで使えます。Conversationのチャットでは、代わりに動画メッセージが送られます。[動画メッセージ](../conversation/selfies.md#video-messages)を参照してください。
 
-Game Modeと**Animate illustration**は必ず画像から始まるため、先に画像を生成するかアップロードしてください。Roleplayの`/video`とGalleryの**Video**ボタンは、Illustratorの**First frame**(開始フレーム)設定に従います。First frameを選んでいなければ、画像は必要ありません。
+Game modeと**Animate illustration**は必ず画像から始まるため、先に画像を生成するかアップロードしてください。Roleplayの`/video`とGalleryの**Video**ボタンは、Illustratorの**First frame**(開始フレーム)設定に従います。First frameを選んでいなければ、画像は必要ありません。
 
 シーン動画には、画像モデルではなく動画モデルが必要です。完成したクリップはチャットとともに保存され、Galleryに表示されます。Galleryでは、ピン留め、ダウンロード、再生ができます。
 
@@ -12,7 +12,7 @@ Game Modeと**Animate illustration**は必ず画像から始まるため、先�
 
 1. 上部バーの**Connections**(接続)をクリックし、続いて**Add**(追加)をクリックします。**Add account**(アカウントの追加)ウィンドウが開きます。
 2. 種類のボタンで**Video**(動画)をクリックし、サービスを選びます。サービスの一覧は下にあります。
-3. クラウドサービスの場合は、APIキーを貼り付けます。ローカルのComfyUIには不要です。SwarmUIでは、サーバーでアカウントが必要な場合にだけSwarm Auth Tokenが要ります。
+3. クラウドサービスの場合は、APIキーを貼り付けます。ローカルのComfyUIには不要です。SwarmUIでは、サーバーでアカウントが必要な場合にだけSwarm Auth tokenが要ります。
 4. **Connect**(接続)をクリックします。**Found in … — use it for:**(見つかったモデルの用途)で**Video**にチェックを入れます。その行に空の欄がある場合は、モデルIDを入力します。**Done**(完了)をクリックします。NanoGPTにはデフォルトがないため、一覧から1つ選んでください。ComfyUIとSwarmUIでは、この欄は空のままでかまいません。ワークフローが`%model%`を使う場合だけ、モデルを入力します。
 5. 動画モデルを開き、**Test video**(動画をテスト)をクリックして確認します。
 
@@ -33,17 +33,17 @@ Game Modeと**Animate illustration**は必ず画像から始まるため、先�
 
 **ComfyUI**では`http://127.0.0.1:8188`を使い、API形式の動画ワークフローを**ComfyUI workflow (required)**(ComfyUIワークフロー、必須)に貼り付けます。プレースホルダーと出力ノードについては、[ComfyUIワークフローの設定](comfyui.md#comfyui-video-workflows)を参照してください。
 
-**SwarmUI**では、Marinaraが`http://127.0.0.1:7801`を入力します。API形式の動画ワークフローを**ComfyUI workflow (required)**に貼り付けます。SwarmUIでは`%reference_image_name%`のプレースホルダーを使えないため、`%reference_image%`を使ってください。サーバーでアカウントが必要な場合は、**API key**(APIキー)にSwarm Auth Tokenを貼り付けます。
+**SwarmUI**では、Marinaraが`http://127.0.0.1:7801`を入力します。API形式の動画ワークフローを**ComfyUI workflow (required)**に貼り付けます。SwarmUIでは`%reference_image_name%`のプレースホルダーを使えないため、`%reference_image%`を使ってください。サーバーでアカウントが必要な場合は、**API key**(APIキー)にSwarm Auth tokenを貼り付けます。
 
 <a id="make-it-the-default-video-model"></a>
 
 ### デフォルトの動画モデルにする
 
-チャットに独自の動画モデルがないときに使う動画モデルを決めるには、**Connections**(接続)パネルの**Jobs**(役割)タブで**Video**(動画)の役割を設定します。Chat SettingsとGameの設定ウィザードでは、これが**Default video provider**と表示されます。チャットのモデルもデフォルトもない場合、動画の操作時にモデルを選ぶよう警告が表示されます。
+チャットに独自の動画モデルがないときに使う動画モデルを決めるには、**Connections**(接続)パネルの**Jobs**(役割)タブで**Video**(動画)の役割を設定します。Chat settingsとGameの設定ウィザードでは、これが**Default video provider**と表示されます。チャットのモデルもデフォルトもない場合、動画の操作時にモデルを選ぶよう警告が表示されます。
 
 ### Video prompting instructions
 
-各動画モデルには、**Video prompting instructions**(動画プロンプトの作成指示)欄があります。動画のプロンプトを書くAIに、カメラの動き、プロンプトの長さ、音など、使う動画モデルが求めるものを伝えます。この指示は、RoleplayのGalleryのアニメーション、Conversationの動画メッセージ、Storyboardの**Image-aware shot planning**(画像を考慮したショット計画)に使われます。AIがこの欄の文をまるごとプロンプトに写した場合、Marinaraはその文を取り除きます。Game Modeのシーン動画、通話のクリップ、アニメーション表情はプロンプトを別に作るため、この指示を無視します。
+各動画モデルには、**Video prompting instructions**(動画プロンプトの作成指示)欄があります。動画のプロンプトを書くAIに、カメラの動き、プロンプトの長さ、音など、使う動画モデルが求めるものを伝えます。この指示は、RoleplayのGalleryのアニメーション、Conversationの動画メッセージ、Storyboardの**Image-aware shot planning**(画像を考慮したショット計画)に使われます。AIがこの欄の文をまるごとプロンプトに写した場合、Marinaraはその文を取り除きます。Game modeのシーン動画、通話のクリップ、アニメーション表情はプロンプトを別に作るため、この指示を無視します。
 
 ### モデルごとの動画デフォルト
 
@@ -75,7 +75,7 @@ Marinaraサーバーにすでに公開アドレスがある場合は、代わり
 
 ## Galleryから動画を作る
 
-RoleplayとGame Modeのチャットでは、Galleryからシーン動画を作れます。**Chat Settings**(チャット設定)を開き、**Gallery**(ギャラリー)を展開してください。Galleryには**Images**タブと**Videos**タブがあり、それぞれ件数が表示されます。これはチャットのGalleryで、キャラクターカードのGalleryとは別のものです([キャラクターとペルソナのギャラリー](../characters/galleries.md)を参照)。
+RoleplayとGame modeのチャットでは、Galleryからシーン動画を作れます。**Chat settings**(チャット設定)を開き、**Gallery**(ギャラリー)を展開してください。Galleryには**Images**タブと**Videos**タブがあり、それぞれ件数が表示されます。これはチャットのGalleryで、キャラクターカードのGalleryとは別のものです([キャラクターとペルソナのギャラリー](../characters/galleries.md)を参照)。
 
 ### Roleplayの場合
 
@@ -84,18 +84,18 @@ Gallery上部の操作列にある**Video**は、`/video`と同じく、最新�
 - **First frame**(開始フレーム): Illustratorの**First frame**設定に従います。最新の返信を描いた新しいIllustrator画像(先に描いてから動かします)、キャラクターのアバターやスプライト、または画像なしのいずれかです。何も選んでいなければ、物語だけからクリップを作ります。
 - **アバター**: 説明の中で最初に名前を挙げた人物から始まります。ペルソナも対象です。ほかの人と重ならない名前の一部を、先頭を大文字にして書けば十分です(「Dr. Lena Kowalski」に対する「Lena」など)。名前を挙げなければ、チャットのキャラクターから始まります。
 - **確認**: **Review image and video prompts**(送信前にメディアのプロンプトを表示)がオンなら、先にクリップのプロンプトを確認して編集できます。
-- **文脈**: AIは、Illustratorが画像を作るときと同じ件数の最近のメッセージを読みます(Illustratorの設定画面の**Agent Budget**(エージェントの予算)にある**Context Size**(コンテキストサイズ))。
-- **画像なし**: 画像なし、またはアバターから始まるクリップでは、AIが場面自体を描写します。その指示は、**Settings → Images & Video → Prompt Overrides → Video prompt templates**(設定 → 画像と動画 → プロンプトの上書き → 動画プロンプトのテンプレート)の**Roleplay Clip Director**(Roleplayクリップの演出)です。
+- **文脈**: AIは、Illustratorが画像を作るときと同じ件数の最近のメッセージを読みます(Illustratorの設定画面の**Agent budget**(エージェントの予算)にある**Context size**(コンテキストサイズ))。
+- **画像なし**: 画像なし、またはアバターから始まるクリップでは、AIが場面自体を描写します。その指示は、**Settings → Images & video → Prompt overrides → Video prompt templates**(設定 → 画像と動画 → プロンプトの上書き → 動画プロンプトのテンプレート)の**Roleplay clip director**(Roleplayクリップの演出)です。
 
 完成したクリップは、画像がそれより前の返信のものでも、最新の返信の下でその場で再生されます。クリップが自動でフローティングウィンドウに開くことはありません。フローティング表示にするには、**Videos**の**Pin video to chat**(動画をチャットにピン留め)を使います。メッセージからクリップを外すには、その**X**ボタンを使います。外したクリップはGalleryに残ります。
 
-### Game Modeの場合
+### Game modeの場合
 
-始める前に: **Chat Settings → Agents → Illustrator**(チャット設定 → エージェント → Illustrator)で**Enable Scene Videos**をオンにしてください。新しいゲームではオフになっていて、オフの間はGalleryに動画のボタンが表示されません。
+始める前に: **Chat settings → Agents → Illustrator**(チャット設定 → エージェント → Illustrator)で**Enable scene videos**をオンにしてください。新しいゲームではオフになっていて、オフの間はGalleryに動画のボタンが表示されません。
 
 1. ゲームにシーンのイラストがあることを確かめます。**Illustrate**で作れます。クリップは最新のイラストから始まります。
 2. Gallery上部の操作列で**Video**をクリックします。
-3. **Settings → Images & Video → Overall Generations**(設定 → 画像と動画 → 生成全般)で**Review image and video prompts**(送信前にメディアのプロンプトを表示)がオンになっている場合は、プロンプトを確認または編集し、**Generate**をクリックします。キャンセルした場合、リクエストは送られません。
+3. **Settings → Images & video → Overall generations**(設定 → 画像と動画 → 生成全般)で**Review image and video prompts**(送信前にメディアのプロンプトを表示)がオンになっている場合は、プロンプトを確認または編集し、**Generate**をクリックします。キャンセルした場合、リクエストは送られません。
 4. ボタンが**Generating...**になり、動画生成が進行中であることを知らせるバナーが出ます。
 5. 完成すると、クリップが**Videos**に表示されます。
 
@@ -109,7 +109,7 @@ Gallery上部の操作列にある**Video**は、`/video`と同じく、最新�
 2. 画像にカーソルを合わせます。
 3. **Animate illustration**ボタン(フィルムのアイコン)をクリックします。
 
-プロンプトの確認がオンの場合、その画像に使われる、組み立て済みのプロンプト、長さ、アスペクト比、解像度が、そのままウィンドウに表示されます。ここでの編集は、そのクリップにだけ適用されます。Roleplayでは、動きを計画するAIが、Illustratorと同じ件数の最近のメッセージを読みます。読み取る範囲は、その画像が属する返信で終わります。繰り返し使うその指示は、**Settings → Images & Video → Prompt Overrides → Video prompt templates**(設定 → 画像と動画 → プロンプトの上書き → 動画プロンプトのテンプレート)の**Roleplay Gallery Animation Director**です。
+プロンプトの確認がオンの場合、その画像に使われる、組み立て済みのプロンプト、長さ、アスペクト比、解像度が、そのままウィンドウに表示されます。ここでの編集は、そのクリップにだけ適用されます。Roleplayでは、動きを計画するAIが、Illustratorと同じ件数の最近のメッセージを読みます。読み取る範囲は、その画像が属する返信で終わります。繰り返し使うその指示は、**Settings → Images & video → Prompt overrides → Video prompt templates**(設定 → 画像と動画 → プロンプトの上書き → 動画プロンプトのテンプレート)の**Roleplay gallery animation director**です。
 
 **Videos**の各クリップはその場で再生され、長さとモデル名が表示されます。**Pin video to chat**(動画をチャットにピン留め)か**Download scene video**(シーン動画をダウンロード)を使えます。クリップがない場合、タブには**No videos yet**と表示されます。
 
@@ -152,49 +152,49 @@ Atlas Cloudのモデルが受け付ける設定は一律ではありません。
 
 選択内容はモデルごとに保存されます。**Reset model options**(モデルオプションをリセット)は、現在のモデルの選択内容を消去します。変更を保持するには、**Save**(保存)をクリックします。保存済みのオプションがモデルに合わなくなった場合、Marinaraはそのオプションを送信せず、ログ行にその名前を記録します。
 
-## Game Assetsで動画を作る
+## Game assetsで動画を作る
 
-Game Modeには、シーン動画を作る2つ目の場所として**Game Assets**(ゲームアセット)があります。チャットの右上付近にあるフォルダーボタンをクリックしてください。コンピューターではウィンドウ、スマートフォンでは画面幅いっぱいのパネルとして開きます。Chat Settingsに移した場合は、そこの**Game Assets**セクションを開いてください。
+Game modeには、シーン動画を作る2つ目の場所として**Game assets**(ゲームアセット)があります。チャットの右上付近にあるフォルダーボタンをクリックしてください。コンピューターではウィンドウ、スマートフォンでは画面幅いっぱいのパネルとして開きます。Chat settingsに移した場合は、そこの**Game assets**セクションを開いてください。
 
-1. **Game Assets**を開きます。
+1. **Game assets**を開きます。
 2. **Generate video**(「Generate a scene video from the latest illustration」)をクリックします。
 3. 完成すると、いちばん新しいクリップがそこで再生されます。
 
-**Generate video**は、**Enable Scene Videos**がオンのときに表示されます。シーンのイラストと動画モデル(ゲーム独自のもの、またはデフォルトの**Video**モデル)がそろうまで押せません。Galleryでは、「Choose a Video Generation connection in Game Settings first.」(ゲームの動画モデルを選ぶか、デフォルトを設定してください)や、「Generate a scene illustration before generating a scene video.」と表示されることがあります。クリップの生成に失敗すると、パネルに「Scene video generation failed.」と表示されます。もう一度試し、それでも失敗が続く場合はキーを確認してください。
+**Generate video**は、**Enable scene videos**がオンのときに表示されます。シーンのイラストと動画モデル(ゲーム独自のもの、またはデフォルトの**Video**モデル)がそろうまで押せません。Galleryでは、「Choose a video generation connection in Game settings first.」(ゲームの動画モデルを選ぶか、デフォルトを設定してください)や、「Generate a scene illustration before generating a scene video.」と表示されることがあります。クリップの生成に失敗すると、パネルに「Scene video generation failed.」と表示されます。もう一度試し、それでも失敗が続く場合はキーを確認してください。
 
 ## チャットで使う動画モデルを選ぶ
 
-動画モデルは、チャットごとに**Illustrator**カードの**Chat Settings → Agents → Illustrator → Scene Videos**(チャット設定 → エージェント → Illustrator → シーン動画)で選びます。
+動画モデルは、チャットごとに**Illustrator**カードの**Chat settings → Agents → Illustrator → Scene videos**(チャット設定 → エージェント → Illustrator → シーン動画)で選びます。
 
-- **Roleplay**: **Scene Videos**(「Generate manual MP4 scene videos from gallery images」)の操作は、動画モデルの一覧の1つだけです。
-- **Game Mode**: まず**Enable Scene Videos**(シーン動画を有効にする)をオンにします。新しいゲームではオフです。オンにすると、その下に操作の多い**Scene Videos**(「Generate MP4 scene videos from game illustrations」)が表示されます。動画モデルの一覧でモデルを選びます。**Game Video Prompt**は、画像をどう動かすかを決めるテンプレートです。組み込みのデフォルトは**Cinematic Scene Video**です。その文章を変えるには、**Settings → Images & Video → Prompt Overrides → Video prompt templates**で**Game Video**を編集します。
+- **Roleplay**: **Scene videos**(「Generate manual MP4 scene videos from gallery images」)の操作は、動画モデルの一覧の1つだけです。
+- **Game mode**: まず**Enable scene videos**(シーン動画を有効にする)をオンにします。新しいゲームではオフです。オンにすると、その下に操作の多い**Scene videos**(「Generate MP4 scene videos from game illustrations」)が表示されます。動画モデルの一覧でモデルを選びます。**Game video prompt**は、画像をどう動かすかを決めるテンプレートです。組み込みのデフォルトは**Cinematic scene video**です。その文章を変えるには、**Settings → Images & video → Prompt overrides → Video prompt templates**で**Game video**を編集します。
 
-**Game Video Prompt**は、Game ModeでGalleryとGame Assetsから手動で作る動画に適用されます。RoleplayのGalleryのアニメーションでは、代わりに**Roleplay Gallery Animation Director**を使います。Storyboardエージェントは、独自のデフォルトの**Storyboard Video Prompt**を持ちます。チャットごとに、**Chat Settings → Agents → Storyboards**(チャット設定 → エージェント → 絵コンテ)で上書きできます。リセットすると、Storyboardエージェントのデフォルトに戻ります。
+**Game video prompt**は、Game modeでGalleryとGame assetsから手動で作る動画に適用されます。RoleplayのGalleryのアニメーションでは、代わりに**Roleplay gallery animation director**を使います。Storyboardエージェントは、独自のデフォルトの**Storyboard video prompt**を持ちます。チャットごとに、**Chat settings → Agents → Storyboards**(チャット設定 → エージェント → 絵コンテ)で上書きできます。リセットすると、Storyboardエージェントのデフォルトに戻ります。
 
-Game Modeのチャットを作成するとき、**Illustrator**をオンにすると、設定ウィザードの**Features**ステップに動画モデルの選択欄が表示されます。
+Game modeのチャットを作成するとき、**Illustrator**をオンにすると、設定ウィザードの**Features**ステップに動画モデルの選択欄が表示されます。
 
 ## 動画生成の設定
 
-動画のデフォルトの一部は、アプリ全体の設定です。**Settings → Images & Video**(設定 → 画像と動画)を開き、**Video Generation**(「Set default clip lengths for Game, Gallery, and Calls」)を探します。
+動画のデフォルトの一部は、アプリ全体の設定です。**Settings → Images & video**(設定 → 画像と動画)を開き、**Video generation**(「Set default clip lengths for Game, Gallery, and Calls」)を探します。
 
 - **Default scene video length**(シーン動画のデフォルトの長さ): 選んだ動画モデルに独自の長さがない場合にだけ使われます。デフォルトは10秒です。範囲は1から60です。
-- 同じタブの**Prompt Overrides**(プロンプトの上書き)セクションにある**Video prompt templates**(動画プロンプトのテンプレート): 繰り返し使う動画プロンプトを編集します。**Roleplay Gallery Animation Director**は、RoleplayのGalleryのクリップを作る前にPrompt Modelへ送る指示を決めます。その`${durationSeconds}`変数は、クリップの長さに置き換わります。
+- 同じタブの**Prompt overrides**(プロンプトの上書き)セクションにある**Video prompt templates**(動画プロンプトのテンプレート): 繰り返し使う動画プロンプトを編集します。**Roleplay gallery animation director**は、RoleplayのGalleryのクリップを作る前にPrompt modelへ送る指示を決めます。その`${durationSeconds}`変数は、クリップの長さに置き換わります。
 - **Max videos per reply**(返信ごとの動画数): Conversationのキャラクターが1返信で送れる動画メッセージの数と、IllustratorがRoleplayの1返信に追加するクリップの数です。デフォルトは3です。範囲は1から10です。Conversationの各キャラクターが送るのは最大1本です。この上限は、グループチャットや複数の動画をまとめて頼むときに関係します。値を増やすと、より多くのキャラクターがクリップを送れます。値を下げると、リクエストを節約できます。上限を超えるクリップはスキップされます。`/video`とGalleryの**Video**ボタンは、数に含まれません。
 - **Animated expression length**は、アニメーションする立ち絵スプライトの設定です。[アニメーション表情](animated-expressions.md)を参照してください。
 
 ## 絵コンテ
 
-ダウンロードできるStoryboard Agentは、シーンを順番のあるキーフレーム画像にし、動画モデルで動かすこともできます。[Storyboardエージェントガイド](../game/storyboard.md)を参照してください。ComfyUIでのLTX 2.3ワークフローについては、[Game ModeでのLTX 2.3 Storyboard](ltx-2-3-storyboards.md)を参照してください。
+ダウンロードできるStoryboard agentは、シーンを順番のあるキーフレーム画像にし、動画モデルで動かすこともできます。[Storyboardエージェントガイド](../game/storyboard.md)を参照してください。ComfyUIでのLTX 2.3ワークフローについては、[Game modeでのLTX 2.3 Storyboard](ltx-2-3-storyboards.md)を参照してください。
 
 ## トラブルシューティング
 
-### 「Choose a Video Generation connection」と表示される
+### 「Choose a video generation connection」と表示される
 
-チャットに動画モデルがなく、デフォルトもありません。**Chat Settings → Agents → Illustrator → Scene Videos**(チャット設定 → エージェント → Illustrator → シーン動画)を開いて選ぶか、[デフォルトを設定](#make-it-the-default-video-model)してください。Game Modeでは、先にそこで**Enable Scene Videos**をオンにします。一覧が空の場合は、**Connections**(接続)で追加します。
+チャットに動画モデルがなく、デフォルトもありません。**Chat settings → Agents → Illustrator → Scene videos**(チャット設定 → エージェント → Illustrator → シーン動画)を開いて選ぶか、[デフォルトを設定](#make-it-the-default-video-model)してください。Game modeでは、先にそこで**Enable scene videos**をオンにします。一覧が空の場合は、**Connections**(接続)で追加します。
 
 ### 「Generate a scene illustration before generating a scene video」と表示される
 
-Game Modeの**Video**ボタンには、シーンのイラストが必要です。**Illustrate**で作るか、手持ちの画像で**Animate illustration**をクリックしてください。Roleplayでは、開始フレームを選んでいなければ、物語だけからクリップを作れます。
+Game modeの**Video**ボタンには、シーンのイラストが必要です。**Illustrate**で作るか、手持ちの画像で**Animate illustration**をクリックしてください。Roleplayでは、開始フレームを選んでいなければ、物語だけからクリップを作れます。
 
 ### 動画の生成に時間がかかる
 
@@ -212,6 +212,6 @@ Seedanceには、画像への公開リンクが必要です。ローカルサー
 
 - [アニメーション表情](animated-expressions.md)
 - [Storyboardエージェントガイド](../game/storyboard.md)
-- [Game ModeのLTX 2.3絵コンテ](ltx-2-3-storyboards.md)
+- [Game modeのLTX 2.3絵コンテ](ltx-2-3-storyboards.md)
 - [対応しているAIプロバイダー](../connections/providers-reference.md)
 - [サーバー設定リファレンス](../CONFIGURATION.md)

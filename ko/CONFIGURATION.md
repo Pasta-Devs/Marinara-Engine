@@ -171,25 +171,25 @@ Marinara는 데이터를 일반 JSON 파일로 보관하므로 백업을 복사�
 
 ## 관리자 권한 API(ADMIN_SECRET)
 
-백업, 데이터 삭제, 업데이트 적용, 테마 설치처럼 되돌릴 수 없거나 위험한 동작에는 일반 접근 검사에 더해 시크릿이 하나 더 필요합니다. 서버가 실행 중인 컴퓨터의 **Settings → Advanced → Server & Updates → Admin Access**(설정 → 고급 → 서버 및 업데이트 → 관리자 접근)에서 만들거나([Admin Access](REMOTE_ACCESS.md#admin-access-and-privileged-actions) 참고), 서버에 길고 무작위한 값을 설정하세요.
+백업, 데이터 삭제, 업데이트 적용, 테마 설치처럼 되돌릴 수 없거나 위험한 동작에는 일반 접근 검사에 더해 시크릿이 하나 더 필요합니다. 서버가 실행 중인 컴퓨터의 **Settings → Advanced → Server & updates → Admin access**(설정 → 고급 → 서버 및 업데이트 → 관리자 접근)에서 만들거나([Admin access](REMOTE_ACCESS.md#admin-access-and-privileged-actions) 참고), 서버에 길고 무작위한 값을 설정하세요.
 
 ```text
 ADMIN_SECRET=replace-this-with-a-long-random-secret
 ```
 
-서버가 실행 중인 컴퓨터에서는 이런 동작이 대개 시크릿 없이 됩니다. 그 컴퓨터의 프록시나 터널이 전달한 요청은 `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`가 아닌 한 원격으로 간주합니다. 다른 기기에서 직접 보내는 요청에는 시크릿이 필요합니다. 브라우저에 관리자 접근 권한을 기억시키려면 **Settings → Advanced → Server & Updates → Admin Access**(설정 → 고급 → 서버 및 업데이트 → 관리자 접근)에 그 값을 저장하세요. `.env`의 `ADMIN_SECRET`은 앱에서 만든 시크릿보다 우선합니다. 관리자 시크릿이 없으면 서버 컴퓨터를 제외한 모든 기기에서 권한이 필요한 동작이 실패하며, 오류 메시지가 시크릿을 설정하라고 안내합니다. 설치된 에이전트는 로그인한 모든 기기에서 동작하지만, 에이전트를 설치, 업데이트, 제거하려면 시크릿이 필요합니다.
+서버가 실행 중인 컴퓨터에서는 이런 동작이 대개 시크릿 없이 됩니다. 그 컴퓨터의 프록시나 터널이 전달한 요청은 `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`가 아닌 한 원격으로 간주합니다. 다른 기기에서 직접 보내는 요청에는 시크릿이 필요합니다. 브라우저에 관리자 접근 권한을 기억시키려면 **Settings → Advanced → Server & updates → Admin access**(설정 → 고급 → 서버 및 업데이트 → 관리자 접근)에 그 값을 저장하세요. `.env`의 `ADMIN_SECRET`은 앱에서 만든 시크릿보다 우선합니다. 관리자 시크릿이 없으면 서버 컴퓨터를 제외한 모든 기기에서 권한이 필요한 동작이 실패하며, 오류 메시지가 시크릿을 설정하라고 안내합니다. 설치된 에이전트는 로그인한 모든 기기에서 동작하지만, 에이전트를 설치, 업데이트, 제거하려면 시크릿이 필요합니다.
 
 | 변수 | 기본값 | 설명 |
 | --- | --- | --- |
 | `ADMIN_SECRET` | 비어 있음 | 원격 기기에서 권한이 필요한 동작을 할 때 쓰는 시크릿입니다. |
 | `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK` | `false` | `true`로 두면 서버 컴퓨터에서도 시크릿을 요구합니다. 그 컴퓨터의 리버스 프록시나 터널이 Marinara를 공개할 때 설정하세요. |
-| `UPDATES_APPLY_ENABLED` | `false` | **Apply Update**(업데이트 적용)로 브라우저에서 같은 채널의 업데이트를 적용할 수 있게 합니다. 서버 컴퓨터의 브라우저에서 릴리스 채널을 바꾸는 경우에는 이 설정이 없어도 동작합니다. Git 설치에서만 쓸 수 있습니다. |
+| `UPDATES_APPLY_ENABLED` | `false` | **Apply update**(업데이트 적용)로 브라우저에서 같은 채널의 업데이트를 적용할 수 있게 합니다. 서버 컴퓨터의 브라우저에서 릴리스 채널을 바꾸는 경우에는 이 설정이 없어도 동작합니다. Git 설치에서만 쓸 수 있습니다. |
 | `UPDATES_APPLY_DISABLED` | 설정하지 않음 | 채널 전환을 포함해 서버 측 업데이트 적용을 모두 거부합니다. `UPDATES_APPLY_ENABLED`보다 우선합니다. 개발용 런처와 e2e 런처가 이 값을 설정합니다. |
 | `UPDATES_ALLOW_REMOTE_APPLY` | `false` | 유효한 시크릿이 있으면 원격 기기에서도 업데이트를 적용할 수 있게 합니다. |
 | `HAPTICS_ALLOW_REMOTE` | `false` | 유효한 시크릿이 있으면 원격 기기에서도 햅틱 동작을 실행할 수 있게 합니다. |
-| `CUSTOM_TOOL_SCRIPT_ENABLED` | `false` | 사용자 지정 스크립트 도구를 켭니다. 신뢰할 수 없거나 가져온 도구라면 꺼 두세요. 휴대폰 앱이 휴대폰 자체에서 Marinara를 실행할 때는 대신 **Settings → Advanced → Custom Script Tools**(설정 → 고급 → 사용자 지정 스크립트 도구)에서 **Run custom script tools**(사용자 지정 스크립트 도구 실행)을 사용하세요. |
+| `CUSTOM_TOOL_SCRIPT_ENABLED` | `false` | 사용자 지정 스크립트 도구를 켭니다. 신뢰할 수 없거나 가져온 도구라면 꺼 두세요. 휴대폰 앱이 휴대폰 자체에서 Marinara를 실행할 때는 대신 **Settings → Advanced → Custom script tools**(설정 → 고급 → 사용자 지정 스크립트 도구)에서 **Run custom script tools**(사용자 지정 스크립트 도구 실행)을 사용하세요. |
 | `MARI_DB_ALLOW_UNSAFE_TRANSFORMS` | `false` | OS 샌드박스(macOS Seatbelt 또는 Linux Bubblewrap, 있으면 사용)가 없는 호스트에서도 Professor Mari의 데이터베이스 변환 스크립트를 실행할 수 있게 합니다. 스크립트를 검토하지 않았다면 꺼 두세요. |
-| `ENABLE_CUSTOM_AGENT_REPOS` | `false` | Agent Organizer에서 GitHub 에이전트 저장소를 수동으로 미리 보고 동기화할 수 있게 합니다. [사용자 지정 에이전트 저장소 추가하기](agents/agent-repositories.md#add-a-custom-agent-repository)를 참고하세요. |
+| `ENABLE_CUSTOM_AGENT_REPOS` | `false` | Agent organizer에서 GitHub 에이전트 저장소를 수동으로 미리 보고 동기화할 수 있게 합니다. [사용자 지정 에이전트 저장소 추가하기](agents/agent-repositories.md#add-a-custom-agent-repository)를 참고하세요. |
 | `ENABLE_EXTERNAL_EXTENSIONS` | `false` | 서드파티 확장을 가져오는 데 필요한 두 설정 중 첫 번째입니다. [서드파티 가져오기 허용하기](extending/personal-extensions.md#allow-third-party-imports)를 참고하세요. |
 | `IMPORT_ALLOWED_ROOTS` | 비어 있음 | 선택기 토큰 없이 일괄 가져오기가 읽을 수 있는 폴더입니다. |
 | `PROFILE_EXPORT_JSON_LIMIT_BYTES` | `268435456`(256 MiB) | 서버가 만드는 단일 JSON 프로필 내보내기의 최대 크기입니다. |
@@ -227,7 +227,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 - 공지는 크기 제한이 있는 일반 텍스트입니다. 링크는 `https://github.com/Pasta-Devs/`를 가리킬 때만 유지됩니다. 공지는 아무것도 설치, 실행, 변경할 수 없습니다.
 - 공지는 사용자 본인만 볼 수 있습니다. 서버 컴퓨터에서, `IP_ALLOWLIST`에 있는 주소에서, 또는 로그인한 뒤에 볼 수 있습니다. 다른 방문자에게는 빈 목록이 돌아갑니다.
 
-공지를 끄려면 `MARINARA_NOTICES_ENABLED=false`로 설정하세요. 휴대폰 앱이 휴대폰 자체에서 Marinara를 실행할 때는 대신 **Settings → Advanced → Background Requests**(설정 → 고급 → 백그라운드 요청)에서 **Marinara notices**(Marinara 공지)를 끄세요.
+공지를 끄려면 `MARINARA_NOTICES_ENABLED=false`로 설정하세요. 휴대폰 앱이 휴대폰 자체에서 Marinara를 실행할 때는 대신 **Settings → Advanced → Background requests**(설정 → 고급 → 백그라운드 요청)에서 **Marinara notices**(Marinara 공지)를 끄세요.
 
 > **경고:** 공지를 끄면 Marinara가 보안 수정이나 필수 단계를 알려 줄 수 없습니다. [GitHub 릴리스](https://github.com/Pasta-Devs/Marinara-Engine/releases)를 직접 확인하세요.
 
@@ -243,7 +243,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 
 서버는 지난 12시간 동안 가져온 목록을 건너뜁니다. 여러 모델이 같은 목록을 공유하면 한 번만 새로 고칩니다. 새로고침에 실패하면 하루 뒤에 해당 목록을 다시 새로 고칩니다. 이후에도 실패할 때마다 대기 시간이 두 배로 늘어나며 최대 1주일까지 기다립니다.
 
-백그라운드 새로고침을 끄려면 `MODEL_CATALOG_REFRESH=false`로 설정하고 서버를 다시 시작하세요. 값은 정확히 `false`여야 합니다. 휴대폰 앱이 휴대폰 자체에서 Marinara를 실행할 때는 대신 **Settings → Advanced → Background Requests**에서 **Background model list refresh**(백그라운드 모델 목록 새로고침)를 끈 다음 앱을 닫았다가 다시 여세요. 이 기능을 꺼도 **Connections**(연결)에서 **Refresh model list**(모델 목록 새로고침)를 눌러 직접 새로 고칠 수 있습니다.
+백그라운드 새로고침을 끄려면 `MODEL_CATALOG_REFRESH=false`로 설정하고 서버를 다시 시작하세요. 값은 정확히 `false`여야 합니다. 휴대폰 앱이 휴대폰 자체에서 Marinara를 실행할 때는 대신 **Settings → Advanced → Background requests**에서 **Background model list refresh**(백그라운드 모델 목록 새로고침)를 끈 다음 앱을 닫았다가 다시 여세요. 이 기능을 꺼도 **Connections**(연결)에서 **Refresh model list**(모델 목록 새로고침)를 눌러 직접 새로 고칠 수 있습니다.
 
 <a id="optional-multiplayer"></a>
 
@@ -257,7 +257,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 <a id="move-and-fight-together"></a>
 <a id="share-a-scene"></a>
 
-멀티플레이어를 쓰면 친구들과 각자의 Marinara에서 Conversation, Roleplay 또는 Game Mode 세션을 함께 즐길 수 있습니다. 기본적으로 꺼져 있습니다. 사용 방법, 경고와 제한은 [멀티플레이어](settings/multiplayer.md)를 참고하세요.
+멀티플레이어를 쓰면 친구들과 각자의 Marinara에서 Conversation, Roleplay 또는 Game mode 세션을 함께 즐길 수 있습니다. 기본적으로 꺼져 있습니다. 사용 방법, 경고와 제한은 [멀티플레이어](settings/multiplayer.md)를 참고하세요.
 
 <a id="prepare-the-hosts-https-address"></a>
 
@@ -275,7 +275,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 <a id="custom-agent-repositories"></a>
 <a id="external-extensions"></a>
 
-공식 에이전트는 **Agents → Agent Organizer**(에이전트 → Agent Organizer)에서 `DATA_DIR/capability-packages`에 설치합니다. 다른 사람이 만든 [에이전트 파일](agents/agent-repositories.md#allow-custom-agent-imports), [GitHub 에이전트 저장소](agents/agent-repositories.md#add-a-custom-agent-repository), [서드파티 확장](agents/agent-repositories.md#allow-external-extensions)은 기본적으로 잠겨 있습니다. [권한이 필요한 API](#privileged-apis-admin_secret)의 `ENABLE_CUSTOM_AGENT_REPOS`와 `ENABLE_EXTERNAL_EXTENSIONS`는 이 잠금을 해제하기 위한 서버 쪽 설정입니다. 사용 방법과 각 소스가 할 수 있는 일은 [에이전트 저장소와 외부 확장](agents/agent-repositories.md)을 참고하세요.
+공식 에이전트는 **Agents → Agent organizer**(에이전트 → Agent organizer)에서 `DATA_DIR/capability-packages`에 설치합니다. 다른 사람이 만든 [에이전트 파일](agents/agent-repositories.md#allow-custom-agent-imports), [GitHub 에이전트 저장소](agents/agent-repositories.md#add-a-custom-agent-repository), [서드파티 확장](agents/agent-repositories.md#allow-external-extensions)은 기본적으로 잠겨 있습니다. [권한이 필요한 API](#privileged-apis-admin_secret)의 `ENABLE_CUSTOM_AGENT_REPOS`와 `ENABLE_EXTERNAL_EXTENSIONS`는 이 잠금을 해제하기 위한 서버 쪽 설정입니다. 사용 방법과 각 소스가 할 수 있는 일은 [에이전트 저장소와 외부 확장](agents/agent-repositories.md)을 참고하세요.
 
 ## 전체 환경 변수 목록
 
@@ -295,7 +295,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 | `MARINARA_NOTICES_URL` | `notices` 브랜치의 `notices.json` | 포크와 미러를 위한 공지 파일 재정의입니다. 같은 방식으로 검증되며, `https://github.com/Pasta-Devs/` 밖을 가리키는 링크는 제거됩니다. 이 URL의 호스트는 hosts 파일이나 DNS에 있어야 합니다. [Marinara 공지](#marinara-notices)를 참고하세요. |
 | `MODEL_CATALOG_REFRESH` | `true` | 서버가 저장된 모델 목록을 백그라운드에서 새로 고칠지 정합니다. [백그라운드에서 모델 목록 새로고침](#background-model-list-refresh)을 참고하세요. |
 | `MARINARA_ENV_FILE` | 프로젝트 최상위의 `.env` | `.env` 파일 경로를 재정의합니다. 시작하기 전에 설정하세요. |
-| `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | 서버 전체에서 동시에 보내는 이미지나 동영상 요청 수의 상한입니다. 로컬 ComfyUI나 SwarmUI의 VRAM이 부족하면 1-2로 낮추세요. `0`은 상한을 없앱니다. 잘못된 값은 경고를 남기고 무시합니다. 일괄 작업은 마지막 자리를 차지하지 않습니다. **Settings → Images & Video → Overall Generations**(설정 → 이미지 및 동영상 → 전체 생성)에 있는 **Queue image and video requests**(미디어 생성 요청 대기열 사용) 위에 추가로 적용됩니다. 이 설정은 기본적으로 켜져 있으며 계정마다 이미지와 동영상 작업을 대기열에 넣습니다. |
+| `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | 서버 전체에서 동시에 보내는 이미지나 동영상 요청 수의 상한입니다. 로컬 ComfyUI나 SwarmUI의 VRAM이 부족하면 1-2로 낮추세요. `0`은 상한을 없앱니다. 잘못된 값은 경고를 남기고 무시합니다. 일괄 작업은 마지막 자리를 차지하지 않습니다. **Settings → Images & video → Overall generations**(설정 → 이미지 및 동영상 → 전체 생성)에 있는 **Queue image and video requests**(미디어 생성 요청 대기열 사용) 위에 추가로 적용됩니다. 이 설정은 기본적으로 켜져 있으며 계정마다 이미지와 동영상 작업을 대기열에 넣습니다. |
 | `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS` | `600000`(10분) | 요청이 빈 자리를 기다리다 실패하기까지의 시간입니다. `0`이면 무한정 기다립니다. |
 | `MARINARA_SHARED_GPU_HOSTS` | 비어 있음 | 로컬 모델과 로컬 이미지/동영상 백엔드가 GPU 하나를 공유할 때(llama-swap 등) 쓰는 쉼표로 구분한 `host:port` 목록입니다. 목록에 있는 호스트로 가는 텍스트 요청과 미디어 요청은 번갈아 처리되므로, 이미지가 채팅 응답 뒤에서 끝없이 기다리지 않습니다. 이미지나 클립이 기다리는 시간은 최대 `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS`입니다. 임베딩은 대기시키지 않습니다. 재시작 없이 새 요청에 적용됩니다. |
 | `MARINARA_ENV_WATCH` | `1` | `.env`를 감시하는 방식입니다. 기본값은 변경 이벤트(약 250 ms 디바운스)를 쓰고 30초 간격 확인을 대체 수단으로 둡니다. `poll`은 항상 30초 간격으로 확인합니다. `0`은 감시를 끕니다. [재시작과 즉시 반영](#restart-or-hot-reload)을 참고하세요. |
@@ -303,7 +303,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 | `CORS_ORIGINS` | 비어 있음 | 교차 출처 요청을 보낼 수 있는, 다른 주소의 브라우저 출처입니다. Marinara 자신의 페이지와 Vite 개발 서버는 따로 적을 필요가 없습니다. APK로 관리하는 Android 설치에서는 휴대폰 자체에서 제공하는 페이지가 절대 허용되지 않습니다. |
 | `AUTO_CREATE_DEFAULT_CONNECTION` | `true` | 예전 방식의 플래그입니다. 현재 빌드에는 기본 제공 키가 없어서 아무것도 만들지 않습니다. 앱에서 직접 계정을 추가하세요. |
 
-**Schedule timezone**의 기본값은 기기의 시간대입니다. Conversation을 설정할 때, Conversation의 Chat Settings(채팅 설정)에서, 또는 캐릭터 스케줄 편집기에서 바꿀 수 있습니다. 모든 Conversation 채팅이 함께 쓰는 하나의 전역 설정이며, 같은 서버의 다른 클라이언트에도 동기화됩니다.
+**Schedule timezone**의 기본값은 기기의 시간대입니다. Conversation을 설정할 때, Conversation의 Chat settings(채팅 설정)에서, 또는 캐릭터 스케줄 편집기에서 바꿀 수 있습니다. 모든 Conversation 채팅이 함께 쓰는 하나의 전역 설정이며, 같은 서버의 다른 클라이언트에도 동기화됩니다.
 
 ### 미디어와 스프라이트 도구
 
@@ -338,8 +338,8 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 | 변수 | 기본값 | 설명 |
 | --- | --- | --- |
 | `LOREBOOK_STABLE_GROUP_WINNERS` | `false` | 후보가 그대로인 동안 채팅마다 같은 포함 그룹 승자를 유지하며, 생성할 때마다 다시 추첨하지 않습니다. 제공자 프롬프트 캐시를 위해 프롬프트 앞부분을 안정적으로 유지합니다. |
-| `LOREBOOK_NEW_BOOK_VECTORS` | `false` | 새 로어북을 **Vectors**(벡터)가 켜진 상태로 시작하여 항목을 바로 벡터화하고 의미로 찾을 수 있게 합니다. 앱에서 만들거나, 자체 설정 없이 가져오거나, Game Mode와 Lorebook Keeper가 만드는 로어북에 적용됩니다. Professor Mari가 만드는 로어북은 이미 **Vectors**가 켜진 상태로 시작합니다. 기존 로어북은 자체 설정을 유지합니다. |
-| `LOREBOOK_COMPACT_STORED_SCANS` | `false` | 활성화된 항목의 전체 텍스트를 최신 어시스턴트 또는 내레이터 메시지에만 저장합니다. 이전 메시지는 항목 ID, 키, 점수만 보관합니다. 큰 로어북을 쓰는 채팅의 크기가 훨씬 작아집니다. 새 메시지를 삭제하면 다시 최신이 된 메시지에 대해 Active Context와 에이전트 재시도가 항목의 현재 텍스트를 보여 줍니다. |
+| `LOREBOOK_NEW_BOOK_VECTORS` | `false` | 새 로어북을 **Vectors**(벡터)가 켜진 상태로 시작하여 항목을 바로 벡터화하고 의미로 찾을 수 있게 합니다. 앱에서 만들거나, 자체 설정 없이 가져오거나, Game mode와 Lorebook Keeper가 만드는 로어북에 적용됩니다. Professor Mari가 만드는 로어북은 이미 **Vectors**가 켜진 상태로 시작합니다. 기존 로어북은 자체 설정을 유지합니다. |
+| `LOREBOOK_COMPACT_STORED_SCANS` | `false` | 활성화된 항목의 전체 텍스트를 최신 어시스턴트 또는 내레이터 메시지에만 저장합니다. 이전 메시지는 항목 ID, 키, 점수만 보관합니다. 큰 로어북을 쓰는 채팅의 크기가 훨씬 작아집니다. 새 메시지를 삭제하면 다시 최신이 된 메시지에 대해 Active context와 에이전트 재시도가 항목의 현재 텍스트를 보여 줍니다. |
 
 `scripts/compact-lorebook-scans.mjs`는 예전 채팅에도 같은 규칙을 적용합니다. 먼저 서버를 중지하세요. `--apply`를 넘기지 않으면 시험 실행만 하며, 쓰기 전에 두 메시지 테이블을 모두 백업합니다.
 
@@ -357,8 +357,8 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 | `STORAGE_CACHE_WINDOWS_BOOT_ID` | `false` | Windows 전용입니다. 저장소 잠금이 시작할 때마다 하는 부팅 시간 검사(약 1.5~2초의 PowerShell)를 다음 재부팅까지 `DATA_DIR`의 `.writer-boot-id.json`에 기억합니다. |
 | `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` | `false` | Windows 전용입니다. <kbd>Ctrl</kbd>+<kbd>Break</kbd>와 콘솔 닫기로도 서버를 정상 종료하고 대기 중인 저장을 기록합니다. 콘솔을 닫을 때는 Windows가 허용하는 약 5초에 맞춰 더 짧은 기한을 씁니다. |
 | `SHUTDOWN_FORCE_EXIT_ON_REPEAT` | `false` | 처음 누른 지 1.5초가 지난 뒤 <kbd>Ctrl</kbd>+<kbd>C</kbd>나 <kbd>Ctrl</kbd>+<kbd>Break</kbd>를 다시 누르면 서버가 즉시 종료됩니다. 아직 기록하지 않은 저장을 잃을 수 있습니다. 이 설정이 없으면 반복 입력을 무시하고 8초 종료 제한을 적용합니다. |
-| `SHUTDOWN_EARLY_FLUSH` | `false` | 중지 신호가 오면 연결이 아직 닫히는 중에도 대기 중인 저장을 쓰기 시작합니다. Advanced Settings의 재시작에는 쓰지 않습니다. |
-| `SHUTDOWN_RUNTIME_STOP_BUDGET_MS` | `0` | 중지 신호가 저장소를 닫기 전에 백그라운드 런타임(패키지, 확장, 내장 모델)을 기다리는 시간입니다. `0`은 모두 기다립니다. 최대 `2500`이므로 저장소는 8초 제한 안에 닫힙니다. Advanced Settings의 재시작은 여전히 모두 기다립니다. |
+| `SHUTDOWN_EARLY_FLUSH` | `false` | 중지 신호가 오면 연결이 아직 닫히는 중에도 대기 중인 저장을 쓰기 시작합니다. Advanced settings의 재시작에는 쓰지 않습니다. |
+| `SHUTDOWN_RUNTIME_STOP_BUDGET_MS` | `0` | 중지 신호가 저장소를 닫기 전에 백그라운드 런타임(패키지, 확장, 내장 모델)을 기다리는 시간입니다. `0`은 모두 기다립니다. 최대 `2500`이므로 저장소는 8초 제한 안에 닫힙니다. Advanced settings의 재시작은 여전히 모두 기다립니다. |
 
 <a id="integrations-and-extras"></a>
 

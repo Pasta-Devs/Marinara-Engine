@@ -60,7 +60,7 @@ Si la page ne se charge pas, vérifie que Tailscale est activé sur les deux app
 
 > **Remarque :** cela ne fonctionne pas pour les installations Docker. Le trafic Tailscale atteint le conteneur par la passerelle Docker : Marinara ne peut donc pas voir qu'il vient de Tailscale. Définis d'abord une connexion ([option 1](#option-1-login-recommended)), puis publie le port au-delà de `127.0.0.1`.
 
-Les sauvegardes, les imports, les mises à jour et les autres actions risquées exigent toujours le secret d'administration depuis un appareil distant. Voir [Admin Access et actions privilégiées](#admin-access-and-privileged-actions).
+Les sauvegardes, les imports, les mises à jour et les autres actions risquées exigent toujours le secret d'administration depuis un appareil distant. Voir [Admin access et actions privilégiées](#admin-access-and-privileged-actions).
 
 ## Ce que Marinara bloque par défaut
 
@@ -324,7 +324,7 @@ Il te faut un certificat et une clé avant de définir les variables `SSL_CERT` 
 
 <a id="admin-access-and-privileged-actions"></a>
 
-## Admin Access et actions privilégiées
+## Admin access et actions privilégiées
 
 Certaines actions sont particulièrement sensibles : effacer des données, créer ou télécharger des sauvegardes, importer et exporter des profils, installer des thèmes et des agents, et installer le runtime du **Modèle intégré**. Elles demandent un secret partagé distinct, appelé secret d'administration, en plus de l'option d'accès que tu as choisie ci-dessus.
 
@@ -334,9 +334,9 @@ Les agents installés, comme ceux de l'écran d'accueil, n'ont pas besoin du sec
 
 ### Créer le secret d'administration dans l'application
 
-1. Sur l'ordinateur qui fait tourner Marinara, ouvre **Settings**, puis l'onglet **Advanced**, puis le thème **Server & Updates** (serveur et mises à jour), puis la section **Admin Access**.
+1. Sur l'ordinateur qui fait tourner Marinara, ouvre **Settings**, puis l'onglet **Advanced**, puis le thème **Server & updates** (serveur et mises à jour), puis la section **Admin access**.
 2. Clique sur **Make admin secret** (créer un secret d'administration). Marinara affiche le nouveau secret une seule fois et mémorise l'accès administrateur dans ce navigateur.
-3. Sur chaque appareil distant, ouvre **Settings** → **Advanced** → **Server & Updates** → **Admin Access**, saisis le secret dans le champ, puis clique sur **Save**. Les majuscules, les espaces et les tirets n'ont pas d'importance.
+3. Sur chaque appareil distant, ouvre **Settings** → **Advanced** → **Server & updates** → **Admin access**, saisis le secret dans le champ, puis clique sur **Save**. Les majuscules, les espaces et les tirets n'ont pas d'importance.
 
 Un navigateur où l'accès administrateur est enregistré peut aussi créer un secret. Un navigateur seulement connecté avec la connexion ne le peut pas. Pour effacer l'accès administrateur dans un seul navigateur, vide le champ du secret et clique sur **Save**.
 
@@ -354,11 +354,11 @@ Pour changer le secret, clique sur **Replace admin secret** (remplacer le secret
 ADMIN_SECRET=some-long-random-string
 ```
 
-2. Sur l'appareil distant, ouvre **Settings** → **Advanced** → **Server & Updates** → **Admin Access**.
+2. Sur l'appareil distant, ouvre **Settings** → **Advanced** → **Server & updates** → **Admin access**.
 3. Colle la même valeur dans le champ (son texte indicatif affiche **ADMIN_SECRET**), puis clique sur **Save**.
 4. Le message **Admin access saved for this browser** doit apparaître.
 
-`ADMIN_SECRET` dans `.env` l'emporte sur un secret créé dans l'application. Tant qu'il est défini, **Admin Access** l'indique, et tu ne changes le secret que dans `.env`.
+`ADMIN_SECRET` dans `.env` l'emporte sur un secret créé dans l'application. Tant qu'il est défini, **Admin access** l'indique, et tu ne changes le secret que dans `.env`.
 
 ### Bon à savoir
 

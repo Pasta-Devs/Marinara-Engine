@@ -15,7 +15,7 @@ In dieser Anleitung erfährst du, wie Charaktere in einem Roleplay-Chat selbstst
 - **Soundtrack**: Füge den Agenten Music DJ hinzu und schalte Agenten ein.
 - **Flüstern**: Nutze einen Einzelchat oder einen Gruppenchat mit der Generierung **Einzeln**.
 - **Sound-Cues**: Für Töne aus den Spielressourcen brauchst du nichts weiter. Um neue Töne zu generieren, wähle ein Konto für Musik und Soundeffekte mit eingeschalteten Soundeffekten.
-- **Gallery Pictures** (Galeriebilder): Bilder mit einer Beschreibung in der Galerie des jeweiligen Charakters. Bis zu 20 der neuesten werden angeboten, ohne Emojis und Sticker. Siehe [Bilder beschreiben](../characters/galleries.md#describe-pictures).
+- **Gallery pictures** (Galeriebilder): Bilder mit einer Beschreibung in der Galerie des jeweiligen Charakters. Bis zu 20 der neuesten werden angeboten, ohne Emojis und Sticker. Siehe [Bilder beschreiben](../characters/galleries.md#describe-pictures).
 - **Dokumente**, **HTML-Artefakte**, **Masks** (Masken), **Persönliche Notizen**, **Merkzettel**, **Würfe**, **Direktnachrichten**, **Unterbrechungen**: Du brauchst nichts weiter.
 
 Bei **Würfe**, **Kampf**, **Dokumente**, **Flüstern** und **Masks** wählst du außerdem, wer sie nutzen darf: **Alle** Charaktere oder nur der **Erzähler**. Der Erzähler ist der Charakter, den du unter **Erzähler-Charakter** auswählst. Der Erzähler kann reine Erzählerbefehle nutzen und die Notizen, Merkzettel, das Geflüster und die Masken aller lesen.
@@ -36,7 +36,7 @@ Du kannst auch selbst mit `/illustrate` eine Illustration erstellen. In Roleplay
 
 ## Sound-Cues
 
-Schalte **Sound-Cues** ein, damit ein Charakter mit `[sound: description="..."]` einen kurzen Ton abspielen kann. Marinara sucht zuerst in den [Spielressourcen](../game/game-assets.md) nach einem passenden Soundeffekt: unter den mitgelieferten Tönen, deinen Uploads und früher generierten Tönen. Die Suche funktioniert wie in Game Mode anhand der Wörter in Ordner- und Dateinamen sowie nach Bedeutung, wenn [Ressourcen nach Bedeutung finden](../game/game-assets.md#match-assets-by-meaning) eingeschaltet ist.
+Schalte **Sound-Cues** ein, damit ein Charakter mit `[sound: description="..."]` einen kurzen Ton abspielen kann. Marinara sucht zuerst in den [Spielressourcen](../game/game-assets.md) nach einem passenden Soundeffekt: unter den mitgelieferten Tönen, deinen Uploads und früher generierten Tönen. Die Suche funktioniert wie in Game mode anhand der Wörter in Ordner- und Dateinamen sowie nach Bedeutung, wenn [Ressourcen nach Bedeutung finden](../game/game-assets.md#match-assets-by-meaning) eingeschaltet ist.
 
 **Soundquelle** legt fest, was passiert, wenn kein Ton passt:
 
@@ -61,7 +61,7 @@ Der Erzähler sieht das HTML des Artefakts nicht. In späteren Runden sieht der 
 
 ## Charaktere einen Kampf beginnen lassen
 
-Bevor du anfängst: Installiere **Combat** über **Agenten → Agent Organizer**, füge diesem Chat den Agenten **Combat** hinzu und schalte den Befehl **Kampf** ein.
+Bevor du anfängst: Installiere **Combat** über **Agenten → Agent organizer**, füge diesem Chat den Agenten **Combat** hinzu und schalte den Befehl **Kampf** ein.
 
 Ein Charakter kann dann mit `[combat]` einen Kampf beginnen, wenn die Szene in einen Kampf übergeht. Der Agent Combat beginnt dann, eine Begegnung anhand der aktuellen Szene zu verfolgen. Bei eingeschaltetem Befehl läuft der Agent Combat nicht nach jeder Antwort. Er läuft nur nach einem `[combat]`-Befehl oder während einer bereits laufenden Begegnung.
 
@@ -113,9 +113,9 @@ So liest, änderst oder entfernst du eine Maske, auch bei **Hidden**:
 
 Du kannst eine Maske in deine eigene Nachricht schreiben oder beim Bearbeiten einer beliebigen Nachricht einfügen. Wenn du eine Nachricht mit einer Maske bearbeitest, lass die Formulierung im Text stehen. Löschst oder änderst du sie, verschwindet auch die Maske.
 
-> **Hinweis:** Die Wahrheit kann dich trotzdem auf anderen Wegen erreichen. Ein Charakter kann sich in einer Antwort verplappern. Agenten, die Geflüster lesen, etwa Tracker und Lorebook Keeper, lesen auch Masken, und ihre Texte können die Wahrheit verraten. [Peek Prompt](../chats/peek-prompt.md) zeigt den ganzen Prompt mit jeder Wahrheit darin.
+> **Hinweis:** Die Wahrheit kann dich trotzdem auf anderen Wegen erreichen. Ein Charakter kann sich in einer Antwort verplappern. Agenten, die Geflüster lesen, etwa Tracker und Lorebook Keeper, lesen auch Masken, und ihre Texte können die Wahrheit verraten. [Peek prompt](../chats/peek-prompt.md) zeigt den ganzen Prompt mit jeder Wahrheit darin.
 
-Chat-Zusammenfassungen und [Advanced Memory Recall](../agents/advanced-memory.md) lesen nur die Formulierung. In einem gehosteten Mehrspielerraum bekommen auch Gäste und Agenten nur die Formulierung.
+Chat-Zusammenfassungen und [Advanced memory recall](../agents/advanced-memory.md) lesen nur die Formulierung. In einem gehosteten Mehrspielerraum bekommen auch Gäste und Agenten nur die Formulierung.
 
 ## Notizen in einer zusammengeführten Gruppe
 

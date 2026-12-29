@@ -128,7 +128,7 @@ Container aktualisieren sich nicht selbst. Leg zuerst ein Backup an (siehe [Mari
 docker compose pull && docker compose up -d
 ```
 
-Mit Podman nimmst du stattdessen `podman compose`. In der App zeigt **Settings → Advanced → Server & Updates → Check for Updates** das Image-Tag und diesen Befehl. Bei einem Container kann die App das Update nicht selbst einspielen.
+Mit Podman nimmst du stattdessen `podman compose`. In der App zeigt **Settings → Advanced → Server & updates → Check for updates** das Image-Tag und diesen Befehl. Bei einem Container kann die App das Update nicht selbst einspielen.
 
 Um zu einem älteren Release zurückzukehren, trag dessen Tag in der Zeile `image:` der `docker-compose.yml` ein und führ dann `docker compose up -d` aus. Lies vorher [Zurück zu einer älteren Version](../UPGRADING.md#downgrading-to-an-older-version). Ältere Builds können Daten, die neuere Builds gespeichert haben, nicht öffnen.
 
@@ -159,12 +159,12 @@ Das lite-Image ist ein kleinerer Download auf Basis von Wolfi, einem minimalen L
 | --- | --- |
 | Eingebautes Modell | Du kannst kein KI-Modell auf deiner eigenen Hardware ausführen. |
 | Lokales Embedding-Modell | Keine Text-Embeddings auf dem Gerät. |
-| Memory Recall (semantische Suche) | Hängt vom lokalen Embedding-Modell ab. |
+| Memory recall (semantische Suche) | Hängt vom lokalen Embedding-Modell ab. |
 | Lokale Spracheingabe mit Whisper | Keine lokale Sprache-zu-Text-Umsetzung. Du kannst deinen eigenen Speech-to-Text-Server nutzen. |
 | Eingebaute Stimmen | Zum Vorlesen brauchst du einen Sprachdienst oder einen eigenen Sprachserver. |
 | Stimmungserkennung für Avatare | 2D- und 3D-Avatare wählen Gesichter anhand einer Wortliste statt mit dem kleinen lokalen Emotionsmodell. |
 
-Alles andere funktioniert: Chat, Roleplay, Game Mode, Agenten, Lorebooks, Charaktere und entfernte KI-Dienste. Für KI-Funktionen musst du ein Konto bei einem externen Dienst hinzufügen. Siehe [Verbindung zu einem KI-Anbieter herstellen](../connections/connecting-to-a-provider.md).
+Alles andere funktioniert: Chat, Roleplay, Game mode, Agenten, Lorebooks, Charaktere und entfernte KI-Dienste. Für KI-Funktionen musst du ein Konto bei einem externen Dienst hinzufügen. Siehe [Verbindung zu einem KI-Anbieter herstellen](../connections/connecting-to-a-provider.md).
 
 ```bash
 docker run -d --name marinara-lite \

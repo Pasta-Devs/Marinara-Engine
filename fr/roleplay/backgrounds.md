@@ -19,11 +19,11 @@ L'image s'affiche derrière tes messages. Pour revenir à la valeur par défaut,
 
 L'agent **Background** est un assistant qui travaille en parallèle des réponses. Après chaque réponse, il lit la scène en cours et choisit, parmi tous tes arrière-plans, l'image qui convient le mieux. Il ne choisit que des images existantes. C'est l'agent **Illustrator** (illustrateur) qui en crée de nouvelles automatiquement.
 
-Avant de commencer : installe **Background** depuis **Agents → Agent Organizer**.
+Avant de commencer : installe **Background** depuis **Agents → Agent organizer**.
 
 1. Ouvre ton chat Roleplay.
-2. Ouvre **Chat Settings** (réglages du chat) avec le bouton de curseurs dans le chat.
-3. Ouvre **Agents** et active **Enable Agents** (activer les agents).
+2. Ouvre **Chat settings** (réglages du chat) avec le bouton de curseurs dans le chat.
+3. Ouvre **Agents** et active **Enable agents** (activer les agents).
 4. Ajoute l'agent **Background**.
 
 L'arrière-plan change désormais tout seul quand l'histoire passe d'un lieu à l'autre.

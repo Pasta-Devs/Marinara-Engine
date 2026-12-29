@@ -31,7 +31,7 @@ Wenn es nicht funktioniert hat: Lies den Fehler neben der Datei. Eine Datei, die
 Lorebooks auf [Chub](https://chub.ai/lorebooks) kannst du importieren, ohne vorher eine Datei zu speichern. Wenn die Handy-App Marinara auf dem Handy selbst ausführt, ist **Download** ausgegraut, und du importierst stattdessen eine Lorebook-Datei.
 
 1. Öffne das Panel **Lorebooks**.
-2. Klick oben auf **Download** (Herunterladen). Der Card Browser öffnet sich mit dem Titel **Browse lorebooks online** (Lorebooks online durchsuchen).
+2. Klick oben auf **Download** (Herunterladen). Der Card browser öffnet sich mit dem Titel **Browse lorebooks online** (Lorebooks online durchsuchen).
 3. Suche, sortiere oder filtere nach Tags und klick dann auf ein Lorebook. Seine Seite zeigt die Beschreibung und die ersten 30 Einträge. Klick auf einen Eintrag, um ihn zu lesen.
 4. Wähl unter **Imported tags** (importierte Tags) **All tags** (alle Tags), **No tags** (keine Tags) oder **Existing only** (nur vorhandene Tags, die deine Lorebooks bereits verwenden).
 5. Klick auf **Import** (Importieren). Das Lorebook, alle seine Einträge, sein Bild und die gewählten Tags erscheinen im Panel **Lorebooks**.
@@ -46,11 +46,11 @@ Ein importiertes Lorebook funktioniert sofort mit Schlüsselwörtern. Nutzt du d
 
 1. Klick im Panel **Lorebooks** auf ein Lorebook, um es zu öffnen.
 2. Klick in der Kopfzeile des Editors auf **…** (**Weitere Aktionen**) und dann auf **Lorebook exportieren**.
-3. Wähle im Fenster **Export Lorebook** ein Format. Dein Browser lädt die Datei herunter.
+3. Wähle im Fenster **Export lorebook** ein Format. Dein Browser lädt die Datei herunter.
 
 | Format | Was du bekommst | Wofür |
 | --- | --- | --- |
-| **Marinara Native** | Jedes Feld der Einträge und jeden Ordner. Die Datei endet auf `.marinara.json`. | Ein Lorebook in eine andere Marinara-Installation bringen. |
+| **Marinara native** | Jedes Feld der Einträge und jeden Ordner. Die Datei endet auf `.marinara.json`. | Ein Lorebook in eine andere Marinara-Installation bringen. |
 | **Compatible JSON** | Eine ordnerlose World-Info-Datei, die auf `.json` endet. Einige Marinara-eigene Details gehen verloren. | Andere Roleplay-Tools. |
 | **Markdown** | Eine Überschrift `## Name` pro Eintrag mit einer Zeile `Keys:`. | Lesen und Bearbeiten in einem Texteditor. |
 | **CSV** | Eine Tabelle mit den Spalten name, keys, content, folder, enabled, constant und probability. | Viele Einträge in einer Tabellenkalkulation bearbeiten. |
@@ -62,7 +62,7 @@ Ein importiertes Lorebook funktioniert sofort mit Schlüsselwörtern. Nutzt du d
 3. Klick auf **Exportieren**; die Schaltfläche zeigt, wie viele du ausgewählt hast. Das Fenster **Lorebook exportieren** öffnet sich.
 4. Wähle ein Format. Dein Browser lädt ein ZIP mit einer Datei pro Lorebook in diesem Format herunter, etwa `marinara-lorebooks.zip`.
 
-Ist nur ein Lorebook ausgewählt, erhältst du dessen Datei ohne ZIP. Um ein ZIP wieder einzulesen, importiere es im Fenster **Lorebook importieren**. Nimm **Marinara Native**, damit alle Felder und Ordner zurückkommen.
+Ist nur ein Lorebook ausgewählt, erhältst du dessen Datei ohne ZIP. Um ein ZIP wieder einzulesen, importiere es im Fenster **Lorebook importieren**. Nimm **Marinara native**, damit alle Felder und Ordner zurückkommen.
 
 <a id="import-entries-from-markdown-or-csv"></a>
 

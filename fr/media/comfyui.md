@@ -30,10 +30,10 @@ ComfyUI lui-même n'a pas de système d'identification. Quand un proxy placé de
 
 1. Si le proxy vérifie un jeton, ouvre **Connections**, modifie le compte ComfyUI et saisis le jeton dans **API key** (clé API). Marinara l'envoie dans un en-tête `Authorization: Bearer`. Une valeur qui inclut déjà un schéma, comme `Basic ...`, est envoyée telle quelle.
 2. Enregistre le compte.
-3. Si le proxy a besoin d'en-têtes supplémentaires non secrets, ouvre le modèle d'images ou le modèle vidéo et déplie **Local image defaults** ou **Video defaults** (réglages vidéo par défaut). Saisis un objet JSON dans **Custom Request Headers** (en-têtes de requête personnalisés).
+3. Si le proxy a besoin d'en-têtes supplémentaires non secrets, ouvre le modèle d'images ou le modèle vidéo et déplie **Local image defaults** ou **Video defaults** (réglages vidéo par défaut). Saisis un objet JSON dans **Custom request headers** (en-têtes de requête personnalisés).
 4. Enregistre le modèle et choisis **Test image** ou **Test video** (tester la vidéo). Une erreur 401 ou 403 signifie que le proxy a refusé les identifiants.
 
-> **Avertissement :** ne colle jamais de secrets dans **Custom Request Headers**. Utilise **API key** pour les secrets. Les exports de comptes n'incluent pas la clé.
+> **Avertissement :** ne colle jamais de secrets dans **Custom request headers**. Utilise **API key** pour les secrets. Les exports de comptes n'incluent pas la clé.
 
 ## Construire et exporter un workflow
 
@@ -187,7 +187,7 @@ Le résultat peut être plus cohérent qu'avec un workflow générique unique, m
 | Le travail se termine, mais Marinara ne reçoit aucune image | Ajoute une sortie **SaveImage** correctement reliée, puis teste de nouveau le workflow directement dans ComfyUI. |
 | Un node d'image de référence échoue | Pour un node **LoadImage** local normal, utilise un placeholder `%reference_image_name...%`. Ne recours au base64 brut qu'avec un node prévu pour, et vérifie que la fonctionnalité Marinara a bien fourni une référence. |
 | Une URL ComfyUI distante ou en réseau local est injoignable | Fais écouter ComfyUI sur l'interface réseau et vérifie le pare-feu de la machine hôte. N'expose pas un serveur ComfyUI sans authentification sur l'internet public. |
-| ComfyUI renvoie une erreur 401 ou 403 | Le proxy placé devant ComfyUI a refusé la requête. Saisis ses identifiants dans **API key** et les éventuels en-têtes supplémentaires dans **Custom Request Headers**, puis relance **Test image**. Voir [Utiliser un proxy avec authentification](#use-an-authenticated-proxy). |
+| ComfyUI renvoie une erreur 401 ou 403 | Le proxy placé devant ComfyUI a refusé la requête. Saisis ses identifiants dans **API key** et les éventuels en-têtes supplémentaires dans **Custom request headers**, puis relance **Test image**. Voir [Utiliser un proxy avec authentification](#use-an-authenticated-proxy). |
 | Erreur : `Outbound response exceeded N bytes` | La réponse a dépassé la limite configurée, de 30 Mio par défaut. Les métadonnées de workflow ou d'images de référence intégrées au fichier peuvent en être la cause. Désactive les métadonnées dans ComfyUI, ou augmente `IMAGE_GEN_MAX_RESPONSE_BYTES` dans le fichier `.env` de Marinara et redémarre Marinara. |
 | Une longue génération d'images dépasse le délai | Augmente **ComfyUI workflows** (workflows ComfyUI) dans **Settings → Advanced → Request timeouts** et redémarre Marinara. La valeur s'exprime en secondes et vaut 2400 par défaut. |
 | Une longue génération de vidéos dépasse le délai | Augmente **Video generation** dans **Settings → Advanced → Request timeouts** et redémarre Marinara. La valeur s'exprime en secondes et vaut 1800 (30 minutes) par défaut. |
@@ -197,7 +197,7 @@ Le résultat peut être plus cohérent qu'avec un workflow générique unique, m
 
 - [Fournisseurs de génération d'images et configuration](image-providers.md) présente tous les services d'images pris en charge et les réglages d'image communs.
 - [Génération de vidéos de scène](scene-video.md) présente les connexions vidéo et tous les endroits où la vidéo de scène apparaît.
-- [Storyboards LTX 2.3 dans Game Mode](ltx-2-3-storyboards.md) présente un workflow LTX Director API, ses placeholders et les réglages Game recommandés.
+- [Storyboards LTX 2.3 dans Game mode](ltx-2-3-storyboards.md) présente un workflow LTX Director API, ses placeholders et les réglages Game recommandés.
 - [Profils de style d'image](style-profiles.md) explique les styles de prompt réutilisables de Marinara.
 - [Agent Illustrator](illustrator-agent.md) présente l'illustration automatique des scènes.
 - [Référence de configuration du serveur](../CONFIGURATION.md) documente les délais d'expiration et la taille maximale des images ComfyUI.

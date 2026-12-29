@@ -1,6 +1,6 @@
 # 自定义表情、贴纸和 GIF
 
-上传你自己的 emoji 和贴纸，搜索 GIF，并控制角色在回复中可以使用哪些自定义 emoji 和贴纸。这些工具只在 Conversation(对话模式) 中可用。Roleplay(角色扮演) 和 Game Mode(游戏模式) 只有普通的 emoji 选择器。
+上传你自己的 emoji 和贴纸，搜索 GIF，并控制角色在回复中可以使用哪些自定义 emoji 和贴纸。这些工具只在 Conversation(对话模式) 中可用。Roleplay(角色扮演) 和 Game mode(游戏模式) 只有普通的 emoji 选择器。
 
 ## 这些工具在哪里
 
@@ -82,11 +82,11 @@ GIF 结果采用 Giphy 的成人级分级。你无法在应用中更改它，因
 
 角色图库或用户角色图库中的任何图片，都可以变成表情或贴纸。它只在包含该角色或用户角色的聊天中生效。
 
-1. 打开 **Character Editor**(角色编辑器) 或 **Persona Editor**(用户角色编辑器)。
+1. 打开 **Character editor**(角色编辑器) 或 **Persona editor**(用户角色编辑器)。
 2. 打开 **Images**(图片) 区域，进入 **Gallery**(图库)，再打开 **Images**。
 3. 将鼠标悬停在图片上，然后点击其左上角的标记按钮。
 4. 选择 **Make emoji**(设为表情) 或 **Make sticker**(设为贴纸)。
-5. 在 **Custom Emoji** 或 **Custom Sticker** 窗口中输入名字。
+5. 在 **Custom emoji** 或 **Custom sticker** 窗口中输入名字。
 
 标记按钮现在会显示该名字。同样的尺寸限制适用；图片太大时会显示红色错误。之后要修改，请再次点击标记按钮，选择 **Rename**(重命名)、切换选项（例如 **Switch to sticker**(改为贴纸)），或移除选项（例如 **Remove emoji**(移除表情)）。图片仍然是一张普通的图库图片。
 

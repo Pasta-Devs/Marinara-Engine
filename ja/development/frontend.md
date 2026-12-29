@@ -4,7 +4,7 @@
 
 ## 概要
 
-Marinara Engineは、Conversation、Roleplay、Game Modeの3つのモードを備えたAIチャットアプリです。クライアントはReact 19のシングルページアプリで、Viteが配信し、Tailwind CSS v4でスタイルを当て、Progressive Web App (PWA)としてパッケージ化しています。
+Marinara Engineは、Conversation、Roleplay、Game modeの3つのモードを備えたAIチャットアプリです。クライアントはReact 19のシングルページアプリで、Viteが配信し、Tailwind CSS v4でスタイルを当て、Progressive Web App (PWA)としてパッケージ化しています。
 
 クライアントの実体は`packages/client`にあります。Fastify製のAPIサーバー(`packages/server`)とはRESTおよびServer-Sent Events (SSE)で通信します。両者で共有するデータ契約(型、Zodスキーマ、定数)は`packages/shared`にあり、双方から読み込みます。
 
@@ -33,7 +33,7 @@ Marinara Engineは、Conversation、Roleplay、Game Modeの3つのモードを�
 
 - サイドバー(`AppShell.tsx`内の`[data-component="SidebarSlot"]`): デスクトップでは1つのスロットです。スライドするラッパー(`SidebarSlotPanel`)内に、2つのレイヤーが重なっています。`ChatSidebarPanel`は`components/layout/ChatSidebar.tsx`を描画し、フォルダーとモードタブ(Conversation、Roleplay、Game)を備えたチャット一覧を表示します。未読数と通知バブルをここから読み込むため、デスクトップでは常にマウントされています。`RightPanelDesktop`は`components/layout/RightPanel.tsx`を描画し、初めてパネルを開いたときにマウントされます。隠れているレイヤーは`invisible`、`inert`、`aria-hidden`になります。チャットとパネルの切り替えは即座に行われ、サイドバーの開閉時はスライドします。
 - 幅: サイドバーの内側の端にある1つの区切り(aria-label "Resize sidebar")で、`SHARED_SIDEBAR_WIDTH_MIN`(280)から`SHARED_SIDEBAR_WIDTH_MAX`(480)までの共有幅を設定します。読み取りには`selectSharedSidebarWidth`を使ってください。ストアは`sidebarWidth`と`rightPanelWidth`を同じ値に保ちます。
-- 配置側: `sidebarSide: "left"`のとき、スロットにCSSの`order: -1`が適用されます。Reactツリー内の位置は変わらないため、配置側を変更してもパネルは再マウントされません。`--mari-chat-ui-inset-left` / `--mari-chat-ui-inset-right`、固定されたTracker Panelのオフセット、モードレスの`Modal`のインセットは、配置側に追従します。
+- 配置側: `sidebarSide: "left"`のとき、スロットにCSSの`order: -1`が適用されます。Reactツリー内の位置は変わらないため、配置側を変更してもパネルは再マウントされません。`--mari-chat-ui-inset-left` / `--mari-chat-ui-inset-right`、固定されたTracker panelのオフセット、モードレスの`Modal`のインセットは、配置側に追従します。
 - スマートフォンとタブレット: `isMobileShellViewport()`がtrueのとき(`MOBILE_SHELL_MEDIA_QUERY`に該当するか、ウィンドウが固定レイアウトには狭すぎる場合)、サイドバーは右から開く全画面シートとなり、`ChatSidebarPanel`または`RightPanelMobile`として描画されます。そこでは`sidebarSide`はトップバーを反転させるだけです。
 - 中央ペイン: アクティブなチャット画面か、全画面のエディター(キャラクター、ロアブック、プリセットなど)のどちらかです。エディターを開くとチャット領域と入れ替わります。パソコンでは、セクションエディターをチャットの上に独立したウィンドウとして浮かせることもできます(`components/layout/EditorFloatHost.tsx`)。
 - パネル(`components/layout/RightPanel.tsx`): `rightPanel`に対応するパネルコンポーネントを表示し、訪問済みのパネルはマウントしたままにします。[パネルの仕組み](#panel-system-componentspanels)を参照してください。
@@ -246,7 +246,7 @@ Roleplayモードのシーンと世界の状態を保持します。
 
 ### チャットシステム(`components/chat/`)
 
-チャットシステムは最も大きな機能領域です。`ChatArea.tsx`が3つの描画サーフェス(Conversation、Roleplay、Game Mode)を遅延読み込みします。
+チャットシステムは最も大きな機能領域です。`ChatArea.tsx`が3つの描画サーフェス(Conversation、Roleplay、Game mode)を遅延読み込みします。
 
 #### Conversationモード(`ChatConversationSurface.tsx`)
 
@@ -273,7 +273,7 @@ Roleplayモードのシーンと世界の状態を保持します。
 - ミニロールプレイに分岐するためのシーンシステム。
 - クロスフェードで切り替わる背景画像。
 
-#### Game Mode(`GameSurface.tsx`)
+#### Game mode(`GameSurface.tsx`)
 
 AIゲームマスター(GM)の画面です。chatフォルダーの外、`components/game/GameSurface.tsx`にあります。チャットのモードが`game`のとき、`ChatArea.tsx`がこれを描画します。専用のゲームストア(`game-mode.store.ts`、`game-asset.store.ts`、`game-state.store.ts`)を読み取り、`use-game.ts`と`use-game-storyboards.ts`のフックを通じてセッション、ダイスロール、スキル判定、マップ、ターンごとの絵コンテを動かします。
 
@@ -289,11 +289,11 @@ AIゲームマスター(GM)の画面です。chatフォルダーの外、`compon
 
 | エディター            | ファイル                                          | 扱う内容                                                                         |
 | ----------------- | --------------------------------------------- | ------------------------------------------------------------------------------- |
-| Card Editor | `components/cards/CardEditorScreen.tsx` | キャラクターとペルソナのカード: フィールド、アバター、画像、能力値、バージョン、メタデータ |
-| Lorebook Editor   | `components/lorebooks/LorebookEditor.tsx`     | ロアブックのメタデータと、キー、発動条件、挿入設定を持つエントリー   |
-| Preset Editor     | `components/presets/PresetEditor.tsx`         | プロンプトのセクション、グループ、マーカー、生成パラメーター、choice block          |
-| Connection Editor | `components/connections/ConnectionEditor.tsx` | APIプロバイダー、ベースURL、モデル、コンテキストウィンドウ、各種フラグ                            |
-| Agent Editor      | `components/agents/AgentEditor.tsx`           | エージェントのプロンプトテンプレート、フェーズ、接続、ツール、設定                       |
+| Card editor | `components/cards/CardEditorScreen.tsx` | キャラクターとペルソナのカード: フィールド、アバター、画像、能力値、バージョン、メタデータ |
+| Lorebook editor   | `components/lorebooks/LorebookEditor.tsx`     | ロアブックのメタデータと、キー、発動条件、挿入設定を持つエントリー   |
+| Preset editor     | `components/presets/PresetEditor.tsx`         | プロンプトのセクション、グループ、マーカー、生成パラメーター、choice block          |
+| Connection editor | `components/connections/ConnectionEditor.tsx` | APIプロバイダー、ベースURL、モデル、コンテキストウィンドウ、各種フラグ                            |
+| Agent editor      | `components/agents/AgentEditor.tsx`           | エージェントのプロンプトテンプレート、フェーズ、接続、ツール、設定                       |
 
 **キャラクターとペルソナで1つのカードエディターを共有します。** `AppShell`は`library`(`character`または`persona`)とカードIDを渡して`CardEditorScreen`をマウントし、キーを`${library}:${id}`にするので、別のカードを開くと新しい画面がマウントされます。画面は、両方のライブラリーで共有する部分です。1つのカードの読み取り(`useCharacter`)、下書きのセッション(`useCardEditorSession`)、書き込みロック(`useCardWriteLock`)、未保存の変更の状態とページを離れる際の警告、エディターを離れる際の保存、保存状態、Prof. Mariによるフィールドの確認を担当します。ライブラリーごとに異なる動作(保存のルール、アバター、削除、メニュー、モーダル、表示するセクション)は、`cards/card-editor-actions.ts`の契約を通して、カード操作のフックである`characters/use-character-card-actions.tsx`か`personas/use-persona-card-actions.tsx`から受け取ります。画面は再描画のたびに両方のフックを呼び出し、開いていないライブラリー側には`id: null`を渡して待機させます。セクション自体は共通の`components/cards/Card*Section.tsx`コンポーネントで、propsとして`library`と`cardId`を受け取ります。両方のライブラリーに当てはまるルールは、片方のフックではなく、画面か共有セクションに置いてください。
 
@@ -319,7 +319,7 @@ AIゲームマスター(GM)の画面です。chatフォルダーの外、`compon
 | `agent-write-approval`     | `AgentWriteApprovalModal`     | エージェントの書き込みに対する同意と確認             |
 | `docs-viewer`              | `DocsViewerModal`             | アプリ内のドキュメントビューアー               |
 | `st-bulk-import`           | `STBulkImportModal`           | SillyTavernのデータを一括インポート             |
-| `about-me-viewer`          | `AboutMeViewerModal`          | ConversationモードのAbout Meを表示          |
+| `about-me-viewer`          | `AboutMeViewerModal`          | ConversationモードのAbout meを表示          |
 | `scene-prompt-preferences` | `ScenePromptPreferencesModal` | シーンプロンプトの設定                     |
 
 ウィンドウの共通パターン: どのウィンドウも`{ open, onClose }`を受け取り、中身を`Modal`ベースコンポーネントで包み、API呼び出しにはミューテーションを使い、`mutation.isPending`から読み込み中の表示を出します。
@@ -352,7 +352,7 @@ AIゲームマスター(GM)の画面です。chatフォルダーの外、`compon
 
 UIコンポーネントはすべて制御コンポーネント(valueとonChange)として作り、オーバーレイはポータルで描画します。
 
-キャラクター、ペルソナ、ロアブック、エージェント、接続の各パネルとPresetsパネルの各タブは、`LibraryToolbar`で上部の操作を表示します。任意のライブラリー行(全幅の**Download**ボタン)、**Add**(追加)と、その隣の**Import**(インポート)または**Import / Export**(インポート / エクスポート)、共通の並べ替えメニューと`⋯`メニュー(選択と`moreActions`)の付いた検索欄、New Folder、`children`で渡すパネル固有のフィルターの順です。各行は型付きのpropsとして渡すので、新しいライブラリーパネルにも同じマークアップが適用されます。パネルごとにツールバーを組む代わりに、このコンポーネントにpropを追加してください。
+キャラクター、ペルソナ、ロアブック、エージェント、接続の各パネルとPresetsパネルの各タブは、`LibraryToolbar`で上部の操作を表示します。任意のライブラリー行(全幅の**Download**ボタン)、**Add**(追加)と、その隣の**Import**(インポート)または**Import / Export**(インポート / エクスポート)、共通の並べ替えメニューと`⋯`メニュー(選択と`moreActions`)の付いた検索欄、New folder、`children`で渡すパネル固有のフィルターの順です。各行は型付きのpropsとして渡すので、新しいライブラリーパネルにも同じマークアップが適用されます。パネルごとにツールバーを組む代わりに、このコンポーネントにpropを追加してください。
 
 `LibraryToolbar.tsx`は、`|`で区切った1本の長い`.mari-chrome-segmented`ボタンである`SegmentedButtons`もエクスポートします。ダウンロード / ライブラリーを開くの組み合わせと、Presetsパネルの**プロンプト** / **正規表現** / **ツール** / **プロファイル**タブを描画するため、すべてのパネルの最上段が同じ高さになります。接続パネルのタブも描画します。`groupLabel`を渡すと、その行は`role="group"`となり、`pressed`が各ボタンの`aria-pressed`を設定します。`mode="tabs"`では、行は矢印キーで操作できる`role="tablist"`となり、`pressed`は`aria-selected`を設定します。`.mari-chrome-segmented`には`flex-shrink: 0`が指定されているため、Charactersのようにパネル独自の高さ固定のflexスクロール領域があっても、この行は押し縮められません。
 
@@ -426,7 +426,7 @@ import { api, ApiError } from "@/lib/api-client";
 - **一覧から1つの値:** `Select`を使います。`label`が欄の名前とウィンドウの見出しになります。
 - **ライブラリーの項目1つ**(フォルダー、画像、None行付き): `PickerField`か、`LibraryPickers.tsx`の対応する欄を使います。
 - **複数の項目:** `PickerListField`を使います。Escapeや外側のクリックでウィンドウが閉じます。項目を選んでも閉じません。
-- **入力欄以外**(「Link to Conversation」のように少数の選択肢を開くボタン): 開閉の状態とフォーカスに`useFieldWindow`を使い、ボタンに`PickerWindow`を配置し、中に`PickerFolderList`または`PickRow`を入れます。
+- **入力欄以外**(「Link to conversation」のように少数の選択肢を開くボタン): 開閉の状態とフォーカスに`useFieldWindow`を使い、ボタンに`PickerWindow`を配置し、中に`PickerFolderList`または`PickRow`を入れます。
 
 共有のピッカーにまだ含まれていないのは、接続とモデルのピッカー(`ConnectionSelect` / `ModelPicker`、専用ウィンドウ)と、ロアブックのエントリーのステータスメニュー(`LorebookEntryRow.tsx`、独自に配置するメニュー)です。アイコンギャラリー(`StatIconPicker`)、タグの自動補完、コンテキストメニュー、アクションメニューにも独自の表示面があり、ピッカーには含まれません。
 
@@ -449,7 +449,7 @@ import { api, ApiError } from "@/lib/api-client";
 
 ### テーマのアーキテクチャ
 
-`globals.css`はラベル付きのセクションに分かれています。Tailwindの`@theme`マッピング、ダークテーマの変数、ライトテーマの上書き、ベースのリセット、カスタムカーソル、スクロールバー、ガラス風パネル、グロー系ユーティリティー、UIコンポーネント、キーフレームアニメーションなどが含まれます。ほかにも、Professor Mari、フローティングウィンドウとドロワー、メニュー、パネルとエディターの共通部品、チャットのアニメーション、モードごとのチャットのスタイル、レスポンシブの規則、取り込んだSillyTavernテーマ、アクセシビリティーの規則、パフォーマンスのヒント、表示サイズ、Game Modeを扱うセクションがあります。
+`globals.css`はラベル付きのセクションに分かれています。Tailwindの`@theme`マッピング、ダークテーマの変数、ライトテーマの上書き、ベースのリセット、カスタムカーソル、スクロールバー、ガラス風パネル、グロー系ユーティリティー、UIコンポーネント、キーフレームアニメーションなどが含まれます。ほかにも、Professor Mari、フローティングウィンドウとドロワー、メニュー、パネルとエディターの共通部品、チャットのアニメーション、モードごとのチャットのスタイル、レスポンシブの規則、取り込んだSillyTavernテーマ、アクセシビリティーの規則、パフォーマンスのヒント、表示サイズ、Game modeを扱うセクションがあります。
 
 ### カスタムテーマ
 
@@ -457,11 +457,11 @@ import { api, ApiError } from "@/lib/api-client";
 
 同期されるテーマのCSSからは、`--marinara-theme-accent-pulse: enabled`で組み込みのAccent Pulseエンジンを呼び出せます。現在のAppearanceのアクセント色ではなく特定のテーマのアクセント色でパルスさせたいときは、`--marinara-theme-accent-pulse-source: #a78bfa`(またはグラデーション)を追加します。
 
-### Personal Extensions
+### Personal extensions
 
-Personal Extensionsは、サーバーに保存され、ハッシュの完全一致で承認される、サンドボックス内で動くコードです。AddonsのUIは`use-personal-extensions.ts`を使います。`PersonalExtensionInjector.tsx`は、承認済みのBrowser用コードを不透明オリジンのサンドボックス化iframe内の専用Workerで実行し、変更不可のアクティブチャットのコンテキストスナップショットを仲介します。コンテキストの項目は常に存在します。アクティブなチャットがないときは`chatId`と`characterId`が`null`になり、`characterIds`は空になります。アクティブなキャラクターカードと選択中のペルソナの一部の項目を読むには、別途宣言してハッシュに紐づけた権限が必要です。サーバー側の拡張機能は、macOSのSeatbeltまたはLinuxのBubblewrap内の独立したNodeプロセスで動き、どちらのバックエンドも使えない場合は動作を停止します。外部ソースを使うには、`.env`のゲートに加えて、一覧表示、承認、実行の各境界でDanger Zoneのオプトインが必要です。
+Personal extensionsは、サーバーに保存され、ハッシュの完全一致で承認される、サンドボックス内で動くコードです。AddonsのUIは`use-personal-extensions.ts`を使います。`PersonalExtensionInjector.tsx`は、承認済みのBrowser用コードを不透明オリジンのサンドボックス化iframe内の専用Workerで実行し、変更不可のアクティブチャットのコンテキストスナップショットを仲介します。コンテキストの項目は常に存在します。アクティブなチャットがないときは`chatId`と`characterId`が`null`になり、`characterIds`は空になります。アクティブなキャラクターカードと選択中のペルソナの一部の項目を読むには、別途宣言してハッシュに紐づけた権限が必要です。サーバー側の拡張機能は、macOSのSeatbeltまたはLinuxのBubblewrap内の独立したNodeプロセスで動き、どちらのバックエンドも使えない場合は動作を停止します。外部ソースを使うには、`.env`のゲートに加えて、一覧表示、承認、実行の各境界でDanger zoneのオプトインが必要です。
 
-この機能を変更する前に、[Personal Extensionのアーキテクチャ](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md)を読んでください。
+この機能を変更する前に、[Personal extensionのアーキテクチャ](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md)を読んでください。
 
 ## 共有パッケージ(`packages/shared`)
 
@@ -490,7 +490,7 @@ Personal Extensionsは、サーバーに保存され、ハッシュの完全一�
 | `lorebook.schema.ts`    | ロアブックとエントリーの作成/更新、発動条件、スケジュール |
 | `prompt.schema.ts`      | プリセット、セクション、グループ、choice block、生成パラメーター         |
 | `regex.schema.ts`       | 正規表現スクリプトの作成と更新                                   |
-| `personal-extension.schema.ts` | Personal Extensionの下書き、ハッシュ完全一致による承認、ロールバック、専用ストレージ |
+| `personal-extension.schema.ts` | Personal extensionの下書き、ハッシュ完全一致による承認、ロールバック、専用ストレージ |
 
 このフォルダーには、アプリ設定、チャットの設定プロファイル、Conversationの通話、カスタム絵文字とスタンプ、Noodle、テーマのスキーマもあります。
 
@@ -559,9 +559,9 @@ Personal Extensionsは、サーバーに保存され、ハッシュの完全一�
 | `/api/scene`              | create, plan, conclude           | シーンの分岐             |
 | `/api/encounter`          | init, action, summary            | 戦闘エンカウント            |
 | `/api/translate`          | POST                             | テキストの翻訳             |
-| `/api/game`               | CRUDと各種アクション                 | Game Modeのセッションと状態 |
+| `/api/game`               | CRUDと各種アクション                 | Game modeのセッションと状態 |
 | `/api/game-assets`        | CRUDとアップロード                 | ゲームのアセット                  |
-| `/api/game-rulesets` | インポート、スキーマ、ソース、削除 | インポートしたGame Modeのルールセット |
+| `/api/game-rulesets` | インポート、スキーマ、ソース、削除 | インポートしたGame modeのルールセット |
 | `/api/game-worlds` | ライブラリーのCRUDと世界の編集 | 新しいゲームとマップパック用の世界ライブラリー |
 | `/api/game-tile-packs` | タイルパック、および`/creatures`と`/boards` | マップ、クリーチャー、戦闘盤面のアートパック |
 | `/api/turn-games` | catalog, state, start, move, resign | Conversationのテーブルゲーム(ゲームはパッケージで提供) |
@@ -651,9 +651,9 @@ Personal Extensionsは、サーバーに保存され、ハッシュの完全一�
 2. 並行: メインの生成と同時(例: エコーチェンバー、戦闘)。
 3. 後処理: メインの応答の後(例: 文章の書き直し、ロアブックの更新)。
 
-再試行のリクエストは、明示的な`agentTypes`の一覧を付けて`/api/generate/retry-agents`へ送ります。**Re-run Trackers**(トラッカーの再実行)のような広い範囲のUI操作は、有効なトラッカーの種別をすべて渡します。個々のウィジェットの操作は、対象のトラッカーだけを渡します。
+再試行のリクエストは、明示的な`agentTypes`の一覧を付けて`/api/generate/retry-agents`へ送ります。**Re-run trackers**(トラッカーの再実行)のような広い範囲のUI操作は、有効なトラッカーの種別をすべて渡します。個々のウィジェットの操作は、対象のトラッカーだけを渡します。
 
-エージェントの記憶機能のツール(Narrative DirectorのSecret Plotパネルなど)は`/api/agents/memory/:agentType/:chatId`を使います。このルートは、チャットごとの記憶を保存するよう設定されたエージェントに適用されます。Secret Plotの記憶は、現在の設定では`director`の下に保存しますが、以前のチャット向けに`secret-plot-driver`も引き続き受け付けます。
+エージェントの記憶機能のツール(Narrative DirectorのSecret plotパネルなど)は`/api/agents/memory/:agentType/:chatId`を使います。このルートは、チャットごとの記憶を保存するよう設定されたエージェントに適用されます。Secret plotの記憶は、現在の設定では`director`の下に保存しますが、以前のチャット向けに`secret-plot-driver`も引き続き受け付けます。
 
 ### 公式のダウンロード可能なエージェント
 
@@ -663,7 +663,7 @@ Personal Extensionsは、サーバーに保存され、ハッシュの完全一�
 | ------------------------ | --------------- | ----------------------------------------------------------------- |
 | `prose-guardian`         | post_processing | 文章の質を保つ(繰り返しの抑制、描写重視)       |
 | `continuity`             | post_processing | 整合性の問題を検出し、書き直しの指示を出せる        |
-| `director`               | pre_generation  | 物語の方向づけと、任意でSecret Plotの状態を挿入する       |
+| `director`               | pre_generation  | 物語の方向づけと、任意でSecret plotの状態を挿入する       |
 | `echo-chamber`           | parallel        | 観客の反応をシミュレートする                                      |
 | `world-state`            | post_processing | 物語から日付、時刻、場所、天候を抽出する     |
 | `expression`             | post_processing | キャラクターのスプライトの表情を選ぶ                                |
@@ -692,7 +692,7 @@ Personal Extensionsは、サーバーに保存され、ハッシュの完全一�
 | `2d-avatars` | feature | アニメーションする2Dのスプライトやメッシュのキャラクターアバターを表示します |
 | `3d-avatars` | feature | アニメーションするVRM、MMD PMX、GLB、FBXの3Dアバターを表示します |
 | `conversation-calls`     | feature         | Conversationに音声/動画通話と関連設定を追加する          |
-| `hierarchical-maps`      | feature         | RoleplayとGame Modeにマップ、空間的なコンテキスト、移動を追加する             |
+| `hierarchical-maps`      | feature         | RoleplayとGame modeにマップ、空間的なコンテキスト、移動を追加する             |
 | `noodle` | feature | ローカルのNoodleのソーシャルフィードをHomeに追加します |
 | `otome-forge` | feature | キャラクターから作る乙女ゲームOtome HearthをHomeに追加します |
 | `saucelings` | feature | キャラクターが育てるバーチャルペットSaucelingsをHomeに追加します |
@@ -708,7 +708,7 @@ Personal Extensionsは、サーバーに保存され、ハッシュの完全一�
 | `rock-paper-scissors`    | feature         | ConversationにRock-Paper-Scissorsの対戦を追加する                     |
 | `wordle` | feature | Conversationに毎日のFive Lettersのレースを追加する |
 
-カタログには、独自のサウンドトラックを作曲する`procedural-music`(post_processing)もあります。雰囲気はMusic DJとGame Modeが決めます。
+カタログには、独自のサウンドトラックを作曲する`procedural-music`(post_processing)もあります。雰囲気はMusic DJとGame modeが決めます。
 
 ### エージェントの結果の種別
 
@@ -726,9 +726,9 @@ Personal Extensionsは、サーバーに保存され、ハッシュの完全一�
 
 ゲームの状態を追跡する、没入型の物語体験です。シーンのコンテキスト(場所、時刻、天候)、キャラクターの登場状況と気分、プレイヤーの能力値、インベントリーとクエスト、戦闘エンカウント、ロアブックからの世界情報、スプライトの表情を扱います。
 
-### Game Mode
+### Game mode
 
-AIゲームマスター(GM)によるセッションです。パーティーメンバー、ダイス、ゲームの状態、アセット、絵コンテ、ジャーナル、そして構造化されたセッションの進行を備えます。Game Modeは、ゲームの状態、アセット、シーンの動画、絵コンテのために専用のストアとルートを使います。利用者向けの操作の流れは[Game Mode: はじめに](../game/getting-started.md)を参照してください。
+AIゲームマスター(GM)によるセッションです。パーティーメンバー、ダイス、ゲームの状態、アセット、絵コンテ、ジャーナル、そして構造化されたセッションの進行を備えます。Game modeは、ゲームの状態、アセット、シーンの動画、絵コンテのために専用のストアとルートを使います。利用者向けの操作の流れは[Game mode: はじめに](../game/getting-started.md)を参照してください。
 
 ## 開発
 

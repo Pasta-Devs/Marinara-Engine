@@ -129,7 +129,7 @@ A mídia embutida aparece de forma abreviada no log. `debugJson` troca cada cont
 
 ## Console no aplicativo
 
-Abra **Settings → Advanced → Open Console** (Configurações → Avançado → abrir console) para ver no aplicativo as linhas recentes do servidor quando você não tem acesso ao terminal (NAS, VPS, Docker, Termux).
+Abra **Settings → Advanced → Open console** (Configurações → Avançado → abrir console) para ver no aplicativo as linhas recentes do servidor quando você não tem acesso ao terminal (NAS, VPS, Docker, Termux).
 
 - `lib/log-buffer.ts` mantém as últimas 1.500 linhas na memória, até cerca de 4 milhões de caracteres. Cada mensagem e cada bloco de campos são cortados em 16 mil caracteres. Nada é gravado em disco, e reiniciar esvazia o buffer.
 - `logger.ts` copia cada linha serializada pelo `hooks.streamWrite` do Pino. O buffer guarda o que chegou ao terminal ou ao arquivo de log, no mesmo `LOG_LEVEL`. As linhas que passam fora do Pino, como a linha `injected env` do dotenv ou a saída bruta de um processo filho, ficam fora do buffer.

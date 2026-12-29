@@ -2,7 +2,7 @@
 
 Mit haptischem Feedback schickt ein KI-Charakter während eines Chats Berührungsimpulse an ein angeschlossenes haptisches Gerät (ein intimes Spielzeug). In dieser Anleitung erfährst du, wie du die Begleit-App installierst, den Agenten **Haptic Feedback** einem Chat hinzufügst, dich mit deinem Gerät verbindest und die Einstellungen für Berührungen anpasst.
 
-Marinara Engine spricht das Gerät nicht direkt an. Es schickt Befehle an die kostenlose Begleit-App **Intiface Central**, die dann dein Gerät steuert. Intiface Central beherrscht **Buttplug.io**, einen offenen Standard, den viele Spielzeuge und Apps unterstützen. Marinara verbindet sich über eine Netzwerkadresse mit der App. Haptisches Feedback ist ein Chat-Agent (ein KI-Helfer, den du einem Chat hinzufügst). Es funktioniert in Conversation, Roleplay und Game Mode.
+Marinara Engine spricht das Gerät nicht direkt an. Es schickt Befehle an die kostenlose Begleit-App **Intiface Central**, die dann dein Gerät steuert. Intiface Central beherrscht **Buttplug.io**, einen offenen Standard, den viele Spielzeuge und Apps unterstützen. Marinara verbindet sich über eine Netzwerkadresse mit der App. Haptisches Feedback ist ein Chat-Agent (ein KI-Helfer, den du einem Chat hinzufügst). Es funktioniert in Conversation, Roleplay und Game mode.
 
 ## Bevor du loslegst
 
@@ -15,7 +15,7 @@ Läuft Intiface Central nicht mit gestartetem Server, kann Marinara keine Berüh
 ## Den Haptic-Feedback-Agenten hinzufügen
 
 1. Öffne einen Conversation-, Roleplay- oder Game-Chat.
-2. Öffne **Chat Settings** (Chat-Einstellungen) und wechsle zu **Agents**.
+2. Öffne **Chat settings** (Chat-Einstellungen) und wechsle zu **Agents**.
 3. Füge den Agenten **Haptic Feedback** hinzu. In der Liste **Agents** erscheint eine Karte **Haptic Feedback**.
 4. Schalte oben auf der Karte den Schalter **Haptic Feedback** an.
 
@@ -48,7 +48,7 @@ ws://127.0.0.1:12345
 
 `127.0.0.1` bedeutet: genau dieser Computer. Bleibt das Feld leer, nutzt Marinara den Standard des Servers, den du mit der Umgebungsvariable `INTIFACE_URL` in `.env` ändern kannst. Siehe die [Referenz zur Server-Konfiguration](../CONFIGURATION.md). Marinara speichert deine Adresse mit dem Chat und merkt sie sich in diesem Browser, sodass andere Chats, die du hier öffnest, mit ihr beginnen.
 
-Die Adresse bleibt in dieser Marinara-Installation. Chat-Exporte, exportierte Einstellungsprofile und Dateien aus **Export Profile** (Profil exportieren) lassen sie weg, und der Import dieser Dateien setzt sie nie. Trag sie erneut ein, nachdem du einen Chat in eine andere Installation umgezogen hast.
+Die Adresse bleibt in dieser Marinara-Installation. Chat-Exporte, exportierte Einstellungsprofile und Dateien aus **Export profile** (Profil exportieren) lassen sie weg, und der Import dieser Dateien setzt sie nie. Trag sie erneut ein, nachdem du einen Chat in eine andere Installation umgezogen hast.
 
 Läuft Marinara in Docker oder öffnest du es im Browser eines anderen Geräts, erreicht `127.0.0.1` Intiface Central nicht. Trag die Adresse des Computers ein, auf dem die App läuft, und ersetze die Zahlen durch seine echte Adresse:
 
@@ -76,7 +76,7 @@ Der Schalter **Beiläufiger Kontakt** mit der Beschreibung „Tiny taps for acci
 
 Standardmäßig nimmt Marinara haptische Befehle nur von dem Computer an, auf dem der Marinara-Server läuft. So bleibt die Gerätesteuerung privat. Deshalb funktioniert haptisches Feedback nicht, wenn du Marinara vom Handy oder von einem anderen Gerät aus öffnest, das auf einen Server an einem anderen Ort zugreift. Verbinden, Suchen und Befehle werden abgelehnt.
 
-Um das zu erlauben, aktivierst du die Server-Einstellung `HAPTICS_ALLOW_REMOTE` und richtest einen Zugriffsschutz ein: eine Anmeldung oder ein Admin-Secret. Siehe die [Referenz zur Server-Konfiguration](../CONFIGURATION.md) und die [Anleitung zum Fernzugriff](../REMOTE_ACCESS.md). Den Admin-Zugang trägst du unter **Settings → Advanced → Server & Updates → Admin Access** ein.
+Um das zu erlauben, aktivierst du die Server-Einstellung `HAPTICS_ALLOW_REMOTE` und richtest einen Zugriffsschutz ein: eine Anmeldung oder ein Admin-Secret. Siehe die [Referenz zur Server-Konfiguration](../CONFIGURATION.md) und die [Anleitung zum Fernzugriff](../REMOTE_ACCESS.md). Den Admin-Zugang trägst du unter **Settings → Advanced → Server & updates → Admin access** ein.
 
 ## Wenn etwas nicht funktioniert
 

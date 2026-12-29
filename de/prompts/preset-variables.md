@@ -12,16 +12,16 @@ Eine Variable mit mehreren Optionen ist standardmäßig eine Einfachauswahl. Gew
 
 | Art | So bekommst du sie | Verhalten |
 | --- | --- | --- |
-| **Boolean Toggle** | Gib der Variable genau eine Option. | Ein Ein-/Aus-Schalter. An fügt den Wert der Option ein. Aus fügt nichts ein. |
-| **Multi-Select** (Mehrfachauswahl) | Schalte **Multi-Select** ein. | Es lassen sich mehrere Optionen wählen. Die Werte werden mit einem Trennzeichen verbunden, standardmäßig `, `. Aus Romance, Fantasy und Action wird „Romance, Fantasy, Action“. |
-| **Random Pick** (Zufallsauswahl) | Schalte **Random Pick** ein. | Bei einer Variable mit Einfachauswahl wählt Marinara für jeden neuen Chat zufällig eine Option vor, und die Wahl bleibt fest, bis du sie änderst. Ist **Multi-Select** an, wird ein Pool aus Optionen gewählt, und jede Antwort zieht eine Option daraus. |
+| **Boolean toggle** | Gib der Variable genau eine Option. | Ein Ein-/Aus-Schalter. An fügt den Wert der Option ein. Aus fügt nichts ein. |
+| **Multi-select** (Mehrfachauswahl) | Schalte **Multi-select** ein. | Es lassen sich mehrere Optionen wählen. Die Werte werden mit einem Trennzeichen verbunden, standardmäßig `, `. Aus Romance, Fantasy und Action wird „Romance, Fantasy, Action“. |
+| **Random pick** (Zufallsauswahl) | Schalte **Random pick** ein. | Bei einer Variable mit Einfachauswahl wählt Marinara für jeden neuen Chat zufällig eine Option vor, und die Wahl bleibt fest, bis du sie änderst. Ist **Multi-select** an, wird ein Pool aus Optionen gewählt, und jede Antwort zieht eine Option daraus. |
 
 ## Eine Preset-Variable anlegen
 
-1. Öffne das Panel **Presets** und klick auf ein Preset, um den **Preset Editor** (Preset-Editor) zu öffnen.
-2. Wechsle zum Tab **Sections** (Abschnitte) und scroll zum Panel **Preset Variables** (Preset-Variablen) ganz unten.
-3. Klick auf **Add Variable** (Variable hinzufügen). Eine neue Variablen-Karte erscheint. Klick darauf, um sie aufzuklappen.
-4. Leg den **Variable Name** (Variablenname) fest. Das Feld behält nur Buchstaben, Ziffern und Unterstriche. Diesen Namen schreibst du in die Klammern.
+1. Öffne das Panel **Presets** und klick auf ein Preset, um den **Preset editor** (Preset-Editor) zu öffnen.
+2. Wechsle zum Tab **Sections** (Abschnitte) und scroll zum Panel **Preset variables** (Preset-Variablen) ganz unten.
+3. Klick auf **Add variable** (Variable hinzufügen). Eine neue Variablen-Karte erscheint. Klick darauf, um sie aufzuklappen.
+4. Leg den **Variable name** (Variablenname) fest. Das Feld behält nur Buchstaben, Ziffern und Unterstriche. Diesen Namen schreibst du in die Klammern.
 5. Fülle **Question (shown to user)** aus. Diesen Text liest, wer die Auswahl trifft.
 6. Bearbeite die Liste **Options** (Optionen). Jede Option hat ein **Label** (Beschriftung), das angezeigt wird, und einen **Value** (Wert), also den Text, der in den Prompt eingefügt wird. Ein leerer Wert fügt nichts ein.
 7. Wähle unter **Presentation** (Darstellung) **Auto**, eine Schaltflächen-Variante (**Radios** oder **Checkboxes**) oder eine kompakte Variante (**Dropdown** oder **Listbox**). Schalte **Alphabetical option display** ein, um die Optionen nach Beschriftung zu sortieren.
@@ -34,23 +34,23 @@ Eine Variable behält immer mindestens eine Option. Versuchst du, die letzte zu 
 
 ## Die Variablen beantworten
 
-Weist du einem Chat ein Preset mit Variablen zu, öffnet sich das Fenster **Configure Preset Variables** (Preset-Variablen konfigurieren). Darin steht: „This preset has configurable variables. Select option(s) for each to customize your experience.“
+Weist du einem Chat ein Preset mit Variablen zu, öffnet sich das Fenster **Configure preset variables** (Preset-Variablen konfigurieren). Darin steht: „This preset has configurable variables. Select option(s) for each to customize your experience.“
 
 Jede Variable zeigt ihre Frage, ihren Platzhalter, etwa `{{tone}}`, und gegebenenfalls ein Abzeichen (**Boolean toggle**, **Multi-select** oder **Random pick**). Am Computer öffnet sich das Fenster breit genug für zwei Spalten mit Variablen, wenn das Preset mehr als eine hat. Zieh an einer Kante oder Ecke, um die Größe zu ändern. Beim nächsten Mal behält das Fenster diese Größe.
 
 1. Wähle für jede Variable einen Wert.
-2. Klick auf **Confirm Choices** (Auswahl bestätigen).
+2. Klick auf **Confirm choices** (Auswahl bestätigen).
 
 Die anderen Bedienelemente:
 
-- **Save as default** (als Standard speichern) ist ein Schalter. Schalte ihn ein, bevor du auf **Confirm Choices** (Auswahl bestätigen) klickst: Dann wird deine Auswahl im Preset gespeichert und ist beim nächsten Mal schon eingetragen.
+- **Save as default** (als Standard speichern) ist ein Schalter. Schalte ihn ein, bevor du auf **Confirm choices** (Auswahl bestätigen) klickst: Dann wird deine Auswahl im Preset gespeichert und ist beim nächsten Mal schon eingetragen.
 - **Skip** (überspringen) schließt das Fenster, ohne zu speichern.
 
 **Auswahl bestätigen** bleibt deaktiviert, bis jede Variable mit Einfachauswahl einen Wert hat. Bei Variablen vom Typ **Ein/Aus-Schalter** und **Mehrfachauswahl** brauchst du keine Auswahl zu treffen. Wechselst du zu einem anderen Preset, verwirft Marinara deine Auswahl für das bisherige.
 
 ## Antworten nachträglich ändern
 
-In **Chat Settings** (Chat-Einstellungen) zeigt der Abschnitt **Prompt Preset** eine Stift-Schaltfläche, **Edit preset variables** (Preset-Variablen bearbeiten), wenn das gewählte Preset Variablen hat. Klick darauf, um das Fenster mit deiner aktuellen Auswahl erneut zu öffnen.
+In **Chat settings** (Chat-Einstellungen) zeigt der Abschnitt **Prompt preset** eine Stift-Schaltfläche, **Edit preset variables** (Preset-Variablen bearbeiten), wenn das gewählte Preset Variablen hat. Klick darauf, um das Fenster mit deiner aktuellen Auswahl erneut zu öffnen.
 
 ## Namen, die keine Variablen sind
 

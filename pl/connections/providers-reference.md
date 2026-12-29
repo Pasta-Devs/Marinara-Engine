@@ -67,7 +67,7 @@ Agregator to usługa, w której jeden klucz daje dostęp do modeli wielu firm. A
 
 ### Google Gemini i Google Vertex AI
 
-**Google Gemini** udostępnia modele Gemini przez Google AI Studio. To prostsza z opcji od Google. Na obu opcjach od Google Marinara wyłącza regulowane filtry bezpieczeństwa Google, z wyjątkiem kategorii, które ustawisz samodzielnie w polu **Custom Parameters** (parametry własne). Podstawowe zabezpieczenia Google, takie jak ochrona dzieci, nadal obowiązują.
+**Google Gemini** udostępnia modele Gemini przez Google AI Studio. To prostsza z opcji od Google. Na obu opcjach od Google Marinara wyłącza regulowane filtry bezpieczeństwa Google, z wyjątkiem kategorii, które ustawisz samodzielnie w polu **Custom parameters** (parametry własne). Podstawowe zabezpieczenia Google, takie jak ochrona dzieci, nadal obowiązują.
 
 **Google Vertex AI** udostępnia modele Gemini przez projekt w Google Cloud i wymaga więcej konfiguracji. Zmień adres i zastąp `YOUR_PROJECT_ID` identyfikatorem swojego projektu. Zmień też region, jeśli nie jest to `us-central1`. Pole **API key** przyjmuje dowolne z poniższych poświadczeń, a Marinara sama rozpoznaje, które zostało wklejone:
 
@@ -150,7 +150,7 @@ Modele GLM 5.3 i GLM 5.4 zawsze myślą, więc Marinara wysyła ich ustawienie *
 
 ### DeepSeek
 
-**DeepSeek** udostępnia modele `deepseek-flash` i `deepseek-v4-pro`. Usługa DeepSeek domyślnie korzysta z myślenia. Jej ustawienie **Reasoning Effort** używa własnych poziomów usługi DeepSeek, a **Off** wyłącza myślenie w danym żądaniu. Usługa DeepSeek traktuje żądanie z poziomem **Średni** jak żądanie z poziomem **Wysoki**. Myślenie widać w odpowiedzi, w zwykłym podglądzie myśli.
+**DeepSeek** udostępnia modele `deepseek-flash` i `deepseek-v4-pro`. Usługa DeepSeek domyślnie korzysta z myślenia. Jej ustawienie **Reasoning effort** używa własnych poziomów usługi DeepSeek, a **Off** wyłącza myślenie w danym żądaniu. Usługa DeepSeek traktuje żądanie z poziomem **Średni** jak żądanie z poziomem **Wysoki**. Myślenie widać w odpowiedzi, w zwykłym podglądzie myśli.
 
 Część parametrów nie ma zastosowania, więc panel je pomija: ustawienia **Verbosity**, **Top K** i kary za powtórzenia zostały wycofane i są ignorowane. **Temperature** (losowość) widzisz tylko przy wyłączonym myśleniu. **Top P** widzisz dla `deepseek-v4-pro` przy wyłączonym myśleniu, a dla `deepseek-flash` przy włączonym.
 
@@ -209,7 +209,7 @@ Każde źródło wpisuje domyślny adres i model. **Default voice** (domyślny g
 
 ## Muzyka i efekty dźwiękowe
 
-Ten typ konta generuje instrumentalną muzykę i efekty dźwiękowe, niezależnie od mowy. Żeby dodać takie konto, kliknij **Music** (muzyka) w oknie **Add account**, a potem **ElevenLabs**, **SunoAPI** albo **Own music server** (własny serwer muzyki). Zobacz [Dodawanie konta muzyki i efektów dźwiękowych](connecting-to-a-provider.md#adding-a-music--sound-effects-account). Takie konto może też powstać przy aktualizacji (zobacz niżej) albo przez import. Edytujesz je przez **Edit model**, gdzie wybierasz usługę i włączasz **Music generation** (generowanie muzyki), **Sound-effect generation** (generowanie efektów dźwiękowych) albo oba przełączniki. Konfiguracja gry w trybie Game Mode prosi o takie konto w polu **Music & Sound Effects account** (konto muzyki i efektów dźwiękowych), a jego domyślny wybór to **Use the default Music & Sound Effects account** (użycie domyślnego konta muzyki i efektów dźwiękowych).
+Ten typ konta generuje instrumentalną muzykę i efekty dźwiękowe, niezależnie od mowy. Żeby dodać takie konto, kliknij **Music** (muzyka) w oknie **Add account**, a potem **ElevenLabs**, **SunoAPI** albo **Own music server** (własny serwer muzyki). Zobacz [Dodawanie konta muzyki i efektów dźwiękowych](connecting-to-a-provider.md#adding-a-music--sound-effects-account). Takie konto może też powstać przy aktualizacji (zobacz niżej) albo przez import. Edytujesz je przez **Edit model**, gdzie wybierasz usługę i włączasz **Music generation** (generowanie muzyki), **Sound-effect generation** (generowanie efektów dźwiękowych) albo oba przełączniki. Konfiguracja gry w trybie Game mode prosi o takie konto w polu **Music & sound effects account** (konto muzyki i efektów dźwiękowych), a jego domyślny wybór to **Use the default music & sound effects account** (użycie domyślnego konta muzyki i efektów dźwiękowych).
 
 Usługi:
 
@@ -223,15 +223,15 @@ Uwagi:
 - Prompty stylu muzyki mogą mieć do 1 000 znaków. Prompty efektów dźwiękowych mogą mieć do 500.
 - Każde żądanie może kosztować u twojego dostawcy. Zobacz dokumentację [API muzyki](https://docs.sunoapi.org/suno-api/generate-music) i [API efektów dźwiękowych](https://docs.sunoapi.org/suno-api/generate-sounds). Efekty dźwiękowe SunoAPI nie zostały zweryfikowane z użyciem płatnego konta.
 
-Aktualizacja z wersji bez tego typu konta może utworzyć konta Music & Sound Effects na podstawie twoich kont Audio. Zobacz [Twoje dane i opcjonalne pobieranie](../UPGRADING.md#your-data-and-optional-downloads).
+Aktualizacja z wersji bez tego typu konta może utworzyć konta Music & sound effects na podstawie twoich kont Audio. Zobacz [Twoje dane i opcjonalne pobieranie](../UPGRADING.md#your-data-and-optional-downloads).
 
-Włącz generowany dźwięk osobno dla każdej gry albo włącz **Sound Cues** (sygnały dźwiękowe) w ustawieniach komend trybu Roleplay, żeby używać `[sound: description="..."]`. Gacha Forge ma własne ustawienie generowania dźwięku. Wbudowane dźwięki Game pozostają dostępne przy wyłączonym generowaniu.
+Włącz generowany dźwięk osobno dla każdej gry albo włącz **Sound cues** (sygnały dźwiękowe) w ustawieniach komend trybu Roleplay, żeby używać `[sound: description="..."]`. Gacha Forge ma własne ustawienie generowania dźwięku. Wbudowane dźwięki Game pozostają dostępne przy wyłączonym generowaniu.
 
 <a id="embeddings"></a>
 
 ## Embeddingi
 
-Embeddingi zamieniają tekst na listy liczb, dzięki czemu Marinara może znajdować powiązany tekst. Napędzają wyszukiwanie semantyczne w lorebookach i funkcję Memory Recall. Większość usług czatu pozwala ustawić model embeddingów i opcjonalne pole **Embedding endpoint URL** (adres URL endpointu embeddingów) w oknie **Edit model** modelu, w **More** → **Semantic search (embeddings)**.
+Embeddingi zamieniają tekst na listy liczb, dzięki czemu Marinara może znajdować powiązany tekst. Napędzają wyszukiwanie semantyczne w lorebookach i funkcję Memory recall. Większość usług czatu pozwala ustawić model embeddingów i opcjonalne pole **Embedding endpoint URL** (adres URL endpointu embeddingów) w oknie **Edit model** modelu, w **More** → **Semantic search (embeddings)**.
 
 **Anthropic**, **Claude (Subscription)**, **OpenAI (ChatGPT)** i **Grok CLI (Subscription)** nie potrafią tworzyć embeddingów. W ich przypadku użyj listy rozwijanej **Embedding provider** (dostawca embeddingów), żeby pożyczyć inne konto, na przykład zgodne z OpenAI, **Google Gemini** albo **Built-in model** (model wbudowany).
 

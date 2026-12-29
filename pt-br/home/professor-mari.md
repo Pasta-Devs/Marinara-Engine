@@ -50,10 +50,10 @@ Ela lê um item antes de editá-lo e pergunta quando o seu pedido está vago.
 
 - Explicar uma configuração, um modo ou um conceito.
 - Criar ou editar um personagem, uma persona ou um lorebook. O card de personagem dá à IA um nome, uma personalidade e uma voz. A persona é o card de personagem que representa você. O lorebook é um conjunto de fatos do mundo que a IA lê quando as palavras-chave deles aparecem.
-- Escrever o [Player Setup](../characters/interactive-onboarding.md) de um personagem e preencher uma [ficha de conjunto de regras](../characters/colors-and-stats.md#ruleset-sheets) para um conjunto de regras de Game Mode instalado. Se um valor não for válido para o conjunto de regras, Marinara o recusa e informa o motivo.
-- Criar ou editar um tema, um agente, um preset de prompt ou um rascunho de Personal Extension. O rascunho fica desativado até você ler o código dele e aprová-lo em **Settings → Addons** (Configurações → Complementos).
+- Escrever o [Player setup](../characters/interactive-onboarding.md) de um personagem e preencher uma [ficha de conjunto de regras](../characters/colors-and-stats.md#ruleset-sheets) para um conjunto de regras de Game mode instalado. Se um valor não for válido para o conjunto de regras, Marinara o recusa e informa o motivo.
+- Criar ou editar um tema, um agente, um preset de prompt ou um rascunho de Personal extension. O rascunho fica desativado até você ler o código dele e aprová-lo em **Settings → Addons** (Configurações → Complementos).
 - Editar uma seção de um preset no próprio lugar, em vez de substituir o preset inteiro.
-- Comparar os agentes disponíveis para download e dizer quais combinam com o seu objetivo. Ela consegue ler a visão geral de um agente e pedir os guias por tópico dele, quando existirem. Pergunte sobre uma tarefa específica, como configurar um avatar. Ela encaminha você para **Agents → Agent Organizer** (agentes → Organizador de agentes) para instalar os agentes. Veja [Referência dos agentes para download](../agents/built-in-agents.md).
+- Comparar os agentes disponíveis para download e dizer quais combinam com o seu objetivo. Ela consegue ler a visão geral de um agente e pedir os guias por tópico dele, quando existirem. Pergunte sobre uma tarefa específica, como configurar um avatar. Ela encaminha você para **Agents → Agent organizer** (agentes → Organizador de agentes) para instalar os agentes. Veja [Referência dos agentes para download](../agents/built-in-agents.md).
 - Gerar ou atribuir imagens, como avatares, sprites e planos de fundo. Antes, você precisa de uma conta de geração de imagens. Ela não cria essa conta. Clique em uma imagem que ela criou para abri-la em tamanho real, ler o prompt que a gerou, baixá-la ou editar o prompt e gerar a imagem de novo. A imagem nova substitui a anterior na resposta dela.
 - Consultar páginas públicas de wikis do Fandom quando você pesquisa um personagem ou um mundo.
 
@@ -210,7 +210,7 @@ As respostas rápidas ficam desativadas até você ligar **Quick answers in Sear
 
 ## Ler o FAQ
 
-Clique no favorito **FAQ**, ou em **Read FAQ** (ler o FAQ) no widget **Learn the Engine** (conhecer o Engine), para abrir o **Professor Mari's FAQ** (FAQ da Professor Mari). É uma lista fixa já escrita, não o chat com a IA, então ela não conhece a sua configuração. Digite em **Search FAQ** (buscar no FAQ) para filtrar. Cada pergunta tem uma tag de categoria, como **Setup**, **Connections** ou **Game Mode**. Toque em uma pergunta para ler a resposta.
+Clique no favorito **FAQ**, ou em **Read FAQ** (ler o FAQ) no widget **Learn the Engine** (conhecer o Engine), para abrir o **Professor Mari's FAQ** (FAQ da Professor Mari). É uma lista fixa já escrita, não o chat com a IA, então ela não conhece a sua configuração. Digite em **Search FAQ** (buscar no FAQ) para filtrar. Cada pergunta tem uma tag de categoria, como **Setup**, **Connections** ou **Game mode**. Toque em uma pergunta para ler a resposta.
 
 ## Limites e segurança
 
@@ -321,9 +321,9 @@ No aplicativo para computador instalado, ela só pode fazer isso no modo de cód
 Um modelo de decisão é um modelo pequeno que responde a perguntas de sim ou não. Para as **Activation questions** (perguntas de ativação) dos agentes, as declarações **Decision** dos lorebooks e os prompts condicionais, ela verifica antes qual modelo de decisão você escolheu.
 
 - Ela pergunta antes de acrescentar conteúdo de Decision e, sem um modelo de decisão, mantém o trabalho novo sem Decisions, a menos que você peça.
-- Ela prefere usar poucas decisões, com um controle de tempo: **Sticky** ou **Cooldown** para entradas de lorebook, **Trigger Cadence** para a ativação de agentes e `sticky`, `cooldown` ou `every` em condições de prompt.
+- Ela prefere usar poucas decisões, com um controle de tempo: **Sticky** ou **Cooldown** para entradas de lorebook, **Trigger cadence** para a ativação de agentes e `sticky`, `cooldown` ou `every` em condições de prompt.
 - Ela pergunta antes de acrescentar conteúdo que muda no início de um prompt ou dentro do histórico do chat, para que o começo do prompt continue estável para o cache de prompt do serviço.
-- Diga a ela "Stop reminding me to set up a Decision model" para parar os lembretes.
+- Diga a ela "Stop reminding me to set up a decision model" para parar os lembretes.
 
 Veja [Modelos de decisão](../connections/decision-models.md), [Prompts condicionais](../prompts/conditional-prompts.md), [Agentes personalizados](../agents/custom-agents.md#activation-questions) e [Entradas de lorebook](../lorebooks/entries.md#decision-activation).
 

@@ -15,7 +15,7 @@ Intiface Central이 실행 중이고 서버가 시작되어 있지 않으면 Mar
 ## Haptic Feedback 에이전트 추가하기
 
 1. Conversation, Roleplay 또는 Game 채팅을 여세요.
-2. **Chat Settings**(채팅 설정)를 열고 **Agents**(에이전트)로 이동하세요.
+2. **Chat settings**(채팅 설정)를 열고 **Agents**(에이전트)로 이동하세요.
 3. **Haptic Feedback** 에이전트를 추가하세요. **Agents** 목록에 **Haptic Feedback** 카드가 나타납니다.
 4. 카드 위쪽의 **Haptic Feedback** 토글을 켜세요.
 
@@ -48,7 +48,7 @@ ws://127.0.0.1:12345
 
 `127.0.0.1`은 지금 쓰고 있는 이 컴퓨터를 뜻합니다. 입력란을 비워 두면 Marinara는 서버 기본값을 사용하며, 이 기본값은 `.env`의 `INTIFACE_URL` 환경 변수로 바꿀 수 있습니다. [서버 설정 참고 문서](../CONFIGURATION.md)를 참고하세요. Marinara는 주소를 채팅과 함께 저장하고 이 브라우저에도 기억해 두므로, 여기서 여는 다른 채팅도 그 주소로 시작합니다.
 
-주소는 이 Marinara 설치에만 남습니다. 채팅 내보내기, 내보낸 설정 프로필, **Export Profile**(프로필 내보내기) 파일에는 들어가지 않으며, 이런 파일을 가져와도 주소가 설정되지 않습니다. 채팅을 다른 설치로 옮긴 뒤에는 주소를 다시 입력하세요.
+주소는 이 Marinara 설치에만 남습니다. 채팅 내보내기, 내보낸 설정 프로필, **Export profile**(프로필 내보내기) 파일에는 들어가지 않으며, 이런 파일을 가져와도 주소가 설정되지 않습니다. 채팅을 다른 설치로 옮긴 뒤에는 주소를 다시 입력하세요.
 
 Marinara를 Docker로 실행하거나 다른 기기의 브라우저에서 열면 `127.0.0.1`로는 Intiface Central에 닿지 않습니다. Intiface Central을 실행하는 컴퓨터의 주소를 입력하세요. 숫자 부분은 그 컴퓨터의 실제 주소로 바꾸세요.
 
@@ -76,7 +76,7 @@ ws://192.168.1.50:12345
 
 기본적으로 Marinara는 Marinara 서버를 실행하는 컴퓨터에서 보낸 햅틱 명령만 받아들입니다. 기기 제어를 비공개로 유지하기 위해서입니다. 그래서 다른 곳에 있는 서버에 접속하는 휴대폰이나 다른 기기에서 Marinara를 열면 햅틱 피드백이 작동하지 않습니다. 연결, 검색, 명령 동작이 모두 거부됩니다.
 
-허용하려면 서버 설정 `HAPTICS_ALLOW_REMOTE`를 켜고, 로그인이나 관리자 시크릿 같은 접근 보호를 설정하세요. [서버 설정 참고 문서](../CONFIGURATION.md)와 [원격 접근](../REMOTE_ACCESS.md) 가이드를 참고하세요. 관리자 접근 정보는 **Settings → Advanced → Server & Updates → Admin Access**(설정 → 고급 → 서버 및 업데이트 → 관리자 접근)에서 입력합니다.
+허용하려면 서버 설정 `HAPTICS_ALLOW_REMOTE`를 켜고, 로그인이나 관리자 시크릿 같은 접근 보호를 설정하세요. [서버 설정 참고 문서](../CONFIGURATION.md)와 [원격 접근](../REMOTE_ACCESS.md) 가이드를 참고하세요. 관리자 접근 정보는 **Settings → Advanced → Server & updates → Admin access**(설정 → 고급 → 서버 및 업데이트 → 관리자 접근)에서 입력합니다.
 
 ## 잘 작동하지 않을 때
 

@@ -87,7 +87,7 @@ html, body { background-color: #ff0000 !important; }
 
 - `packages/client/src/components/chat/ChatInput.tsx`: ラッパーは`mari-chat-input chat-input-container px-3 pb-3`です。
 - `packages/client/src/components/chat/ConversationInput.tsx`: ラッパーは`mari-chat-input chat-input-container relative px-2 sm:px-3 pb-3`です。
-- `packages/client/src/components/game/GameNarration.tsx`(Game Modeの入力欄を含みます): ラッパーは`pb-[max(0.75rem,var(--mari-bottom-clearance))]`です。
+- `packages/client/src/components/game/GameNarration.tsx`(Game modeの入力欄を含みます): ラッパーは`pb-[max(0.75rem,var(--mari-bottom-clearance))]`です。
 
 ## 再ビルド
 

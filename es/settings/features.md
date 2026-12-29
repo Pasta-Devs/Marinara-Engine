@@ -15,7 +15,7 @@ Los cambios se aplican de inmediato. No hace falta reiniciar el servidor ni reca
 | **Lorebook activation stats** (estadísticas de activación del lorebook) | `usageAndActivationStats` | Desactivado | ninguna |
 | **Keep deleted Conversation messages** (Recuperar mensajes de chat eliminados) | `messageTrash`             | Desactivado     | ninguna                              |
 | **Vectores activado para los lorebooks nuevos** | `newLorebookVectors` | Desactivado | `LOREBOOK_NEW_BOOK_VECTORS` |
-| **Weighted Shuffle** (aleatorio ponderado) | `weightedShuffle` | Desactivado | ninguna |
+| **Weighted shuffle** (aleatorio ponderado) | `weightedShuffle` | Desactivado | ninguna |
 
 Buscar `features` en los ajustes lleva a esta sección.
 
@@ -69,7 +69,7 @@ Activado: un lorebook nuevo empieza con **Vectores** activado, para que sus entr
 
 Desactivado: un lorebook nuevo empieza con **Vectores** desactivado. Las palabras clave siguen funcionando, y puedes activar **Vectores** en el lorebook más adelante.
 
-Este interruptor solo establece el valor inicial de los lorebooks creados sin un valor propio de **Vectores**: **Crear lorebook**, que muestra el interruptor para que puedas cambiarlo para ese libro, las importaciones cuyo archivo no tiene un ajuste propio y los libros creados por Game Mode o Lorebook Keeper. Los lorebooks existentes conservan su propio ajuste. Los lorebooks que crea Professor Mari ya empiezan con **Vectores** activado.
+Este interruptor solo establece el valor inicial de los lorebooks creados sin un valor propio de **Vectores**: **Crear lorebook**, que muestra el interruptor para que puedas cambiarlo para ese libro, las importaciones cuyo archivo no tiene un ajuste propio y los libros creados por Game mode o Lorebook Keeper. Los lorebooks existentes conservan su propio ajuste. Los lorebooks que crea Professor Mari ya empiezan con **Vectores** activado.
 
 ### Aleatorio ponderado
 

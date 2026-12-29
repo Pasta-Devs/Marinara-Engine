@@ -6,7 +6,7 @@ Das Panel **Characters** (Charaktere) ist die Liste in der Seitenleiste mit jede
 
 Oben im Panel hast du diese Möglichkeiten:
 
-- Klick auf **Download** (Herunterladen), um den [Card Browser](bot-browser.md) zu öffnen und Charaktere auf öffentlichen Seiten zu finden.
+- Klick auf **Download** (Herunterladen), um den [Card browser](bot-browser.md) zu öffnen und Charaktere auf öffentlichen Seiten zu finden.
 - Klick auf **Add** (Hinzufügen), um das Fenster **Create character** (Charakter erstellen) zu öffnen.
 - Klick auf **Import / Export** (Importieren / Exportieren), um Charakterdateien zu importieren oder mehrere Charaktere zu exportieren. Siehe [Charakterkarten importieren und exportieren](import-export.md).
 - Klick auf **More actions** (Weitere Aktionen; die Schaltfläche **⋯** neben dem Sortiermenü) und wähl **Select characters** (Charaktere auswählen), um den Auswahlmodus für Sammelaktionen einzuschalten.
@@ -17,7 +17,7 @@ Jede Zeile zeigt den Avatar, den Namen, optional eine Titelzeile, Ersteller und 
 
 Die Schaltflächen **List view** (Listenansicht) und **Grid view** (Rasteransicht) stehen am Ende der Überschrift **Characters** über der Liste. Marinara merkt sich deine Wahl für jedes Panel.
 
-Das Raster zeigt für jeden Charakter ein Bild, mit mehr Spalten, je breiter das Panel ist. Klick auf ein Bild, um die Karte größer zu sehen. Dort öffnet **Edit Character** (Charakter bearbeiten) den Editor, und **Chat Now** (Jetzt chatten) startet einen Chat.
+Das Raster zeigt für jeden Charakter ein Bild, mit mehr Spalten, je breiter das Panel ist. Klick auf ein Bild, um die Karte größer zu sehen. Dort öffnet **Edit character** (Charakter bearbeiten) den Editor, und **Chat now** (Jetzt chatten) startet einen Chat.
 
 ### Das Panel „Characters“ schweben lassen (Computer)
 
@@ -62,7 +62,7 @@ Für eine manuelle Reihenfolge ziehst du eine Zeile nach oben oder unten oder dr
 
 Ordner gruppieren verwandte Charaktere, etwa nach Geschichte oder Serie, sodass sich eine lange Liste leichter überblicken lässt. Sie sind optional.
 
-1. Klick auf **New Folder** (Neuer Ordner), gib einen Namen ein und klick auf **Create** (Erstellen).
+1. Klick auf **New folder** (Neuer Ordner), gib einen Namen ein und klick auf **Create** (Erstellen).
 2. Später umbenennen kannst du ihn per Doppelklick oder doppeltem Tippen darauf, oder du wählst ihn aus und drückst <kbd>F2</kbd>. Tipp den neuen Namen ein und drück <kbd>Enter</kbd>.
 3. Zieh eine Charakterzeile auf den Ordner, um den Charakter hineinzulegen. Sobald es einen Ordner gibt, erscheint der Hinweis **Drag and drop characters to folders, double-click or double-tap to rename**.
 

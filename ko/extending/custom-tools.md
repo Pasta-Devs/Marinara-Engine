@@ -4,13 +4,13 @@
 
 기능 호출은 AI가 앱에 동작 실행을 요청하고 그 결과를 답변에 활용하는 방식입니다. Marinara에는 주사위 굴림, 로어북 검색, 게임 상태 갱신 같은 기본 제공 도구가 이미 들어 있습니다. 사용자 지정 도구는 그 도구들과 나란히 동작합니다. 사용자 지정 도구는 캐릭터 카드에 붙지 않습니다. 채팅에서 켜거나, 에이전트(채팅과 함께 돌아가는 보조 기능)에 붙여서 씁니다.
 
-> **참고:** 도구를 쓰려면 도구를 지원하는 연결이 필요합니다. Claude와 Grok 구독 연결은 도구 정의를 무시하므로, **Chat Settings**(채팅 설정)에 안내가 표시되고 해당 연결의 도구 컨트롤이 비활성화됩니다. 텍스트 명령과 주사위 태그는 계속 작동합니다.
+> **참고:** 도구를 쓰려면 도구를 지원하는 연결이 필요합니다. Claude와 Grok 구독 연결은 도구 정의를 무시하므로, **Chat settings**(채팅 설정)에 안내가 표시되고 해당 연결의 도구 컨트롤이 비활성화됩니다. 텍스트 명령과 주사위 태그는 계속 작동합니다.
 
 ## 도구 만들기
 
-시작하기 전에 상단 바에서 **Presets**(프리셋) 패널을 여세요. 도구는 이 패널의 **Tools**(도구) 탭에 있습니다. 다른 기기에서 Marinara를 연다면 먼저 **Settings → Advanced → Server & Updates → Admin Access**(설정 → 고급 → 서버 및 업데이트 → 관리자 접근)에 관리자 시크릿을 저장하세요. 이 값은 서버의 `ADMIN_SECRET`과 일치해야 합니다. [서버 설정 참고 문서](../CONFIGURATION.md)를 참고하세요.
+시작하기 전에 상단 바에서 **Presets**(프리셋) 패널을 여세요. 도구는 이 패널의 **Tools**(도구) 탭에 있습니다. 다른 기기에서 Marinara를 연다면 먼저 **Settings → Advanced → Server & updates → Admin access**(설정 → 고급 → 서버 및 업데이트 → 관리자 접근)에 관리자 시크릿을 저장하세요. 이 값은 서버의 `ADMIN_SECRET`과 일치해야 합니다. [서버 설정 참고 문서](../CONFIGURATION.md)를 참고하세요.
 
-처음이라면 **Static Result**(고정 응답)를 고르세요. 다른 준비가 필요 없습니다.
+처음이라면 **Static result**(고정 응답)를 고르세요. 다른 준비가 필요 없습니다.
 
 <a id="creating-a-tool"></a>
 
@@ -19,7 +19,7 @@
 3. `check_weather`처럼 소문자 snake_case로 이름을 입력하세요. AI가 호출할 때 쓰는 이름과 정확히 같습니다. 이름은 소문자로 시작하고, 그다음부터는 소문자, 숫자, 밑줄을 사용합니다.
 4. **Description**(설명)을 채우세요. AI가 이 글을 읽고 언제 도구를 호출할지 판단하므로, AI에게 주는 지시처럼 쓰세요. 예: `Get the current weather for a city the user names.`
 5. 도구에 필요한 파라미터를 추가하세요([파라미터 추가하기](#add-parameters) 참고).
-6. **Execution Type**(실행 유형)을 고르세요. **Static Result**, **Webhook**(웹훅), **Script**(스크립트) 중 하나입니다.
+6. **Execution type**(실행 유형)을 고르세요. **Static result**, **Webhook**(웹훅), **Script**(스크립트) 중 하나입니다.
 7. 고른 유형의 입력란을 채우세요([실행 유형 고르기](#choose-an-execution-type) 참고).
 8. **Save**(저장)를 클릭하세요. 버튼 근처에 초록색 **Saved**(저장됨) 표시가 잠깐 나타납니다.
 
@@ -34,7 +34,7 @@
 **Tools** 탭 상단에 다음 버튼이 있습니다.
 
 - **Add**: 도구를 만듭니다
-- **Import / Export**(가져오기 / 내보내기): **Import / Export Tools**(도구 가져오기 / 내보내기) 창을 엽니다
+- **Import / Export**(가져오기 / 내보내기): **Import / Export tools**(도구 가져오기 / 내보내기) 창을 엽니다
 
 그 아래 **Search tools**(도구 검색)에서는 도구 이름과 설명을 검색할 수 있습니다. 그 옆의 **More actions**(추가 작업, **…**)에는 **Select tools**(도구 선택)와 **Export tools to ZIP**(도구를 ZIP으로 내보내기, 도구가 없으면 회색으로 비활성화)이 있습니다.
 
@@ -48,7 +48,7 @@
 
 ### 폴더로 도구 정리하기
 
-1. **New Folder**(새 폴더)를 클릭하고 이름을 입력하세요.
+1. **New folder**(새 폴더)를 클릭하고 이름을 입력하세요.
 2. 도구 행의 폴더 아이콘을 클릭해 **Move to folder**(폴더로 이동)를 여세요.
 3. 폴더를 고르세요. 도구를 폴더 밖으로 옮기려면 **No folder (top level)**(폴더 없음, 최상위)을 고르세요.
 
@@ -70,13 +70,13 @@
 
 파라미터는 AI가 도구를 호출할 때 보내는 입력값입니다. 각 파라미터에는 이름, 유형, 필수 여부, 설명이 있습니다.
 
-1. **Parameters**(파라미터) 그룹에서 **Add Parameter**(매개변수 추가)를 클릭하세요.
+1. **Parameters**(파라미터) 그룹에서 **Add parameter**(매개변수 추가)를 클릭하세요.
 2. `city`처럼 이름을 입력하세요.
 3. 유형을 고르세요. `string`, `number`, `boolean`, `array`, `object` 중 하나입니다.
 4. AI가 이 값을 항상 보내야 한다면 **Required**(필수)를 켜세요.
 5. `The city name to look up, such as Tokyo.`처럼 그 값이 무엇을 뜻하는지 AI에게 알려 주는 설명을 쓰세요.
 
-**Add Parameter**로 줄을 더 추가하거나, 각 줄의 빼기 버튼으로 줄을 지울 수 있습니다. 이름이 비어 있는 줄은 저장할 때 사라집니다.
+**Add parameter**로 줄을 더 추가하거나, 각 줄의 빼기 버튼으로 줄을 지울 수 있습니다. 이름이 비어 있는 줄은 저장할 때 사라집니다.
 
 가져온 도구를 AI가 전혀 호출하지 않는 것 같다면 파라미터가 올바르지 않을 수 있습니다. 이때 앱은 알리지 않고 그 도구를 건너뜁니다. 파라미터를 지우고 직접 다시 추가하세요.
 
@@ -84,13 +84,13 @@
 
 ## 실행 유형 고르기
 
-### Static Result
+### Static result
 
-**Static Result** 도구는 매번 같은 문구를 돌려줍니다. 바깥 서비스가 필요 없습니다. 카드에는 **Returns a fixed string when called.**라고 적혀 있습니다.
+**Static result** 도구는 매번 같은 문구를 돌려줍니다. 바깥 서비스가 필요 없습니다. 카드에는 **Returns a fixed string when called.**라고 적혀 있습니다.
 
-입력란은 여러 줄을 넣을 수 있는 상자인 **Static Result** 하나뿐입니다. 비워 두면 도구는 `OK`를 돌려줍니다.
+입력란은 여러 줄을 넣을 수 있는 상자인 **Static result** 하나뿐입니다. 비워 두면 도구는 `OK`를 돌려줍니다.
 
-예: 파라미터가 없는 `store_hours`라는 도구에 다음 **Static Result**를 넣습니다.
+예: 파라미터가 없는 `store_hours`라는 도구에 다음 **Static result**를 넣습니다.
 
 ```text
 We are open Monday to Friday, 9am to 5pm. We are closed on weekends.
@@ -139,11 +139,11 @@ AI가 `city`를 Tokyo로 지정해 호출하면 서비스가 날씨를 찾아보
 CUSTOM_TOOL_SCRIPT_ENABLED=true
 ```
 
-휴대폰 앱이 휴대폰 자체에서 Marinara를 실행할 때는 대신 **Settings → Advanced → Custom Script Tools**(설정 → 고급 → 사용자 지정 스크립트 도구)에서 **Run custom script tools**(사용자 지정 스크립트 도구 실행)을 켜세요. 바로 적용됩니다.
+휴대폰 앱이 휴대폰 자체에서 Marinara를 실행할 때는 대신 **Settings → Advanced → Custom script tools**(설정 → 고급 → 사용자 지정 스크립트 도구)에서 **Run custom script tools**(사용자 지정 스크립트 도구 실행)을 켜세요. 바로 적용됩니다.
 
-입력란은 **Script Body**(스크립트 본문) 하나뿐입니다. 스크립트는 `args`(AI가 보낸 값)를 읽고, 결과를 반드시 `return`해야 합니다. `JSON`, `Math`, `Date`를 사용할 수 있습니다.
+입력란은 **Script body**(스크립트 본문) 하나뿐입니다. 스크립트는 `args`(AI가 보낸 값)를 읽고, 결과를 반드시 `return`해야 합니다. `JSON`, `Math`, `Date`를 사용할 수 있습니다.
 
-예: 필수 number 파라미터 `x`와 `y`를 가진 `add_numbers`라는 도구에 다음 **Script Body**를 넣습니다.
+예: 필수 number 파라미터 `x`와 `y`를 가진 `add_numbers`라는 도구에 다음 **Script body**를 넣습니다.
 
 ```js
 const result = args.x + args.y;
@@ -169,7 +169,7 @@ AI가 `x`를 2로, `y`를 3으로 지정해 호출하면 도구는 합계 5를 �
 - 채팅 모드
 - 사용 중인 페르소나 이름과 캐릭터 이름
 - 저장된 채팅 변수
-- Game Mode(게임 모드)에서는 게임 상태
+- Game mode(게임 모드)에서는 게임 상태
 
 덕분에 AI가 그 데이터를 모두 넘기지 않아도 도구가 결과를 상황에 맞게 다듬을 수 있습니다.
 
@@ -177,35 +177,35 @@ AI가 `x`를 2로, `y`를 3으로 지정해 호출하면 도구는 합계 5를 �
 
 도구를 만들었다고 해서 AI가 바로 쓰지는 않습니다. 채팅에서 도구 사용도 켜야 합니다.
 
-1. 채팅을 열고 **Chat Settings**를 여세요.
-2. **Function Calling**(기능 호출) 섹션(렌치 아이콘)을 여세요.
-3. **Enable Tool Use**(도구 사용 활성화)를 켜세요. 설명에는 **Allow AI to call functions (dice rolls, game state, etc.)**라고 적혀 있습니다. 새 채팅에서는 기본적으로 꺼져 있습니다.
+1. 채팅을 열고 **Chat settings**를 여세요.
+2. **Function calling**(기능 호출) 섹션(렌치 아이콘)을 여세요.
+3. **Enable tool use**(도구 사용 활성화)를 켜세요. 설명에는 **Allow AI to call functions (dice rolls, game state, etc.)**라고 적혀 있습니다. 새 채팅에서는 기본적으로 꺼져 있습니다.
 4. 작동하는지 확인하세요. `store_hours` 예제라면 "What are your store hours?"처럼 도구가 답할 수 있는 질문을 AI에게 하세요. 답변에 도구의 문구가 쓰여야 합니다.
 
-**Enable Tool Use**를 켜고 그 아래에 아무것도 추가하지 않으면, 채팅은 지원하는 전역 활성화 도구를 모두 사용할 수 있습니다. 기본 제공 도구와, **Tools**에서 스위치를 켠 모든 사용자 지정 도구입니다. Game 채팅에서 `search_lorebook`을 쓰려면 **Let the GM search lore**(게임 마스터의 로어 검색 허용)도 필요합니다.
+**Enable tool use**를 켜고 그 아래에 아무것도 추가하지 않으면, 채팅은 지원하는 전역 활성화 도구를 모두 사용할 수 있습니다. 기본 제공 도구와, **Tools**에서 스위치를 켠 모든 사용자 지정 도구입니다. Game 채팅에서 `search_lorebook`을 쓰려면 **Let the GM search lore**(게임 마스터의 로어 검색 허용)도 필요합니다.
 
-> **참고:** **Enable Tool Use**를 켜도 직접 체크할 때까지 꺼져 있는 기본 제공 도구가 있습니다. `web_fetch`는 AI가 읽을 웹 주소를 고르게 하므로 여기에 해당합니다. Spotify 도구도 같은 방식으로 작동합니다.
+> **참고:** **Enable tool use**를 켜도 직접 체크할 때까지 꺼져 있는 기본 제공 도구가 있습니다. `web_fetch`는 AI가 읽을 웹 주소를 고르게 하므로 여기에 해당합니다. Spotify 도구도 같은 방식으로 작동합니다.
 
 채팅에서 쓸 도구를 골라 제한하려면 다음과 같이 하세요.
 
-1. **Add Functions**(함수 추가)를 클릭하세요. 도구 이름만 검색하는 검색 상자가 있는 선택 창이 열립니다.
+1. **Add functions**(함수 추가)를 클릭하세요. 도구 이름만 검색하는 검색 상자가 있는 선택 창이 열립니다.
 2. 원하는 도구를 체크하세요. 목록에는 기본 제공 도구와 사용자 지정 도구가 섞여 있습니다. 체크하면 바로 적용됩니다.
 
-도구를 하나라도 추가하면 그 채팅에서는 추가한 도구만 작동합니다. **Add Functions** 옆의 **New Custom Function**(새 사용자 지정 함수)은 도구 편집기를 엽니다.
+도구를 하나라도 추가하면 그 채팅에서는 추가한 도구만 작동합니다. **Add functions** 옆의 **New custom function**(새 사용자 지정 함수)은 도구 편집기를 엽니다.
 
 Game 채팅은 도구 계획에 별도의 연결을 쓸 수 있습니다. 비용과 동작은 [선택적 도구 계획과 로어 검색](../game/getting-started.md#optional-tool-planning-and-lore-searches)을 참고하세요.
 
-작동하지 않는 경우: **Enable Tool Use**가 켜져 있는지, 특정 도구를 추가했다면 그 도구가 채팅 목록에 있는지, **Tools**에서 도구의 스위치가 켜져 있는지 확인하세요. **Description**과 파라미터 설명을 더 분명하게 쓰면 AI가 언제 도구를 호출할지 판단하는 데 도움이 됩니다.
+작동하지 않는 경우: **Enable tool use**가 켜져 있는지, 특정 도구를 추가했다면 그 도구가 채팅 목록에 있는지, **Tools**에서 도구의 스위치가 켜져 있는지 확인하세요. **Description**과 파라미터 설명을 더 분명하게 쓰면 AI가 언제 도구를 호출할지 판단하는 데 도움이 됩니다.
 
 ## 에이전트에 도구 붙이기
 
 채팅 대신 에이전트에 도구를 줄 수도 있습니다.
 
 1. **Agents**(에이전트) 패널을 열고 에이전트를 하나 여세요.
-2. 에이전트의 **Tools / Function Calling**(도구 / 기능 호출) 그룹을 여세요.
+2. 에이전트의 **Tools / Function calling**(도구 / 기능 호출) 그룹을 여세요.
 3. 그 에이전트가 쓸 수 있는 도구를 켜세요.
 
-그래도 채팅의 **Function Calling** 섹션에서 **Enable Tool Use**를 켜야 합니다. 에이전트 편집기 아래쪽에도 이 안내가 있습니다. 에이전트 전반은 [사용자 지정 에이전트 만들기](../agents/custom-agents.md)를 참고하세요.
+그래도 채팅의 **Function calling** 섹션에서 **Enable tool use**를 켜야 합니다. 에이전트 편집기 아래쪽에도 이 안내가 있습니다. 에이전트 전반은 [사용자 지정 에이전트 만들기](../agents/custom-agents.md)를 참고하세요.
 
 ## 도구 내보내기와 가져오기
 

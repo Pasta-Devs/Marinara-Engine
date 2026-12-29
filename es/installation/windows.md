@@ -117,7 +117,7 @@ El instalador, su acceso directo y `start.bat` dejan que otros dispositivos de t
 
 ## Actualizar Marinara
 
-Cada vez que inicias Marinara desde el acceso directo o `start.bat`, el lanzador busca actualizaciones, las instala, recompila e inicia. Tus chats, personajes y ajustes se mantienen en su sitio. Si cambiaste el código tú mismo, el lanzador aparta tus cambios y los vuelve a poner después de la actualización. Si no puede, mantiene tu versión actual e imprime una nota. Para el botón **Apply Update** (Aplicar actualización) dentro de la app, omitir una actualización y los comandos manuales, consulta [Actualizar Marinara Engine](../UPGRADING.md#windows).
+Cada vez que inicias Marinara desde el acceso directo o `start.bat`, el lanzador busca actualizaciones, las instala, recompila e inicia. Tus chats, personajes y ajustes se mantienen en su sitio. Si cambiaste el código tú mismo, el lanzador aparta tus cambios y los vuelve a poner después de la actualización. Si no puede, mantiene tu versión actual e imprime una nota. Para el botón **Apply update** (Aplicar actualización) dentro de la app, omitir una actualización y los comandos manuales, consulta [Actualizar Marinara Engine](../UPGRADING.md#windows).
 
 ## Encontrar tus datos o desinstalar
 

@@ -6,7 +6,7 @@
 
 在面板顶部可以：
 
-- 点击 **Download**(下载) 打开 [Card Browser](bot-browser.md)，在公开网站上查找角色。
+- 点击 **Download**(下载) 打开 [Card browser](bot-browser.md)，在公开网站上查找角色。
 - 点击 **Add**(添加) 打开 **Create character**(创建角色) 窗口。
 - 点击 **Import / Export**(导入 / 导出) 导入角色文件，或者一次导出多个角色，见[导入和导出角色卡](import-export.md)。
 - 点击 **More actions**(更多操作)（排序菜单旁边的 **⋯** 按钮），再选 **Select characters**(选择角色)，开启选择模式，用于批量操作。
@@ -17,7 +17,7 @@
 
 **List view**(列表视图)和 **Grid view**(网格视图)按钮位于列表上方 **Characters** 标题的末尾。Marinara 会分别记住每个面板的选择。
 
-网格为每个角色显示一张图片，面板越宽，列数越多。点击图片可以放大查看角色卡。在那里，**Edit Character**(编辑角色)打开编辑器，**Chat Now**(立即聊天)开始聊天。
+网格为每个角色显示一张图片，面板越宽，列数越多。点击图片可以放大查看角色卡。在那里，**Edit character**(编辑角色)打开编辑器，**Chat now**(立即聊天)开始聊天。
 
 ### 让 Characters 面板浮动（电脑）
 
@@ -61,7 +61,7 @@
 
 文件夹把相关的角色归到一起，例如按故事或系列分组，让长列表更容易浏览。文件夹是可选的。
 
-1. 点击 **New Folder**(新建文件夹)，输入名称，再点击 **Create**(创建)。
+1. 点击 **New folder**(新建文件夹)，输入名称，再点击 **Create**(创建)。
 2. 之后想改名：双击、在触屏上点两下，或者选中后按 <kbd>F2</kbd>。输入新名称，按 <kbd>Enter</kbd>。
 3. 把角色行拖到文件夹上，就能把它放进去。只要有了文件夹，就会显示一行提示：**Drag and drop characters to folders, double-click or double-tap to rename**。
 
@@ -130,7 +130,7 @@
 
 - **Move**(移动) 把选中的角色放进文件夹。
 - **Tags** 为选中的所有角色添加、移除或重命名标签。
-- **Export**(导出) 会打开 **Export Character**(导出角色) 窗口，供你选择格式。Marinara 会下载一个 zip 文件，每个角色各占一个文件；只选了一个角色时，则直接下载该角色的文件。见[批量导出角色](import-export.md#export-many-characters-at-once)。
+- **Export**(导出) 会打开 **Export character**(导出角色) 窗口，供你选择格式。Marinara 会下载一个 zip 文件，每个角色各占一个文件；只选了一个角色时，则直接下载该角色的文件。见[批量导出角色](import-export.md#export-many-characters-at-once)。
 - **Delete** 删除选中的角色。删除前会先问你：**Delete N characters?**
 
 在选择模式下，还可以把选中的角色一起拖进某个文件夹。文件格式见[导入和导出角色卡](import-export.md)。

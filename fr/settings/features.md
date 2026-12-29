@@ -15,7 +15,7 @@ Les changements s'appliquent immédiatement, sans redémarrage du serveur ni rec
 | **Lorebook activation stats** (statistiques d'activation du lorebook) | `usageAndActivationStats` | Désactivé | aucune |
 | **Conserver les messages Conversation supprimés** | `messageTrash` | Désactivé | aucune |
 | **Activer Vecteurs pour les nouveaux lorebooks** | `newLorebookVectors` | Désactivé | `LOREBOOK_NEW_BOOK_VECTORS` |
-| **Weighted Shuffle** (mélange pondéré) | `weightedShuffle` | Désactivé | aucune |
+| **Weighted shuffle** (mélange pondéré) | `weightedShuffle` | Désactivé | aucune |
 
 Recherche `features` dans les réglages pour ouvrir cette section.
 
@@ -57,7 +57,7 @@ Clé : `messageTrash`. Aucune variable d'environnement.
 
 Malgré son nom, cet interrupteur couvre les chats Conversation et Roleplay.
 
-Activé : les messages de chat supprimés vont dans l'onglet **Trash** (corbeille) de la recherche des chats. Utilise **Restore** (restaurer) dans cet onglet sous 30 jours ; passé ce délai, ils sont supprimés définitivement. Les messages de Game Mode et les suppressions par retour en arrière restent définitifs.
+Activé : les messages de chat supprimés vont dans l'onglet **Trash** (corbeille) de la recherche des chats. Utilise **Restore** (restaurer) dans cet onglet sous 30 jours ; passé ce délai, ils sont supprimés définitivement. Les messages de Game mode et les suppressions par retour en arrière restent définitifs.
 
 Désactivé : les messages supprimés disparaissent immédiatement.
 
@@ -69,7 +69,7 @@ Activé : un nouveau lorebook démarre avec **Vecteurs** activé, pour que ses e
 
 Désactivé : un nouveau lorebook démarre avec **Vecteurs** désactivé. Les mots-clés fonctionnent toujours, et tu peux activer **Vecteurs** dans le lorebook plus tard.
 
-Cet interrupteur définit uniquement la valeur de départ des lorebooks créés sans valeur **Vecteurs** propre : **Créer un lorebook** (qui affiche l'interrupteur pour que tu puisses le changer pour ce lorebook), les imports dont le fichier n'a pas de réglage propre, et les lorebooks créés par Game Mode ou Lorebook Keeper. Les lorebooks existants gardent leur propre réglage. Les lorebooks créés par Professor Mari démarrent déjà avec **Vecteurs** activé.
+Cet interrupteur définit uniquement la valeur de départ des lorebooks créés sans valeur **Vecteurs** propre : **Créer un lorebook** (qui affiche l'interrupteur pour que tu puisses le changer pour ce lorebook), les imports dont le fichier n'a pas de réglage propre, et les lorebooks créés par Game mode ou Lorebook Keeper. Les lorebooks existants gardent leur propre réglage. Les lorebooks créés par Professor Mari démarrent déjà avec **Vecteurs** activé.
 
 ### Mélange pondéré
 

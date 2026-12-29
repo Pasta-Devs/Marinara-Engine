@@ -87,7 +87,7 @@ html, body { background-color: #ff0000 !important; }
 
 - `packages/client/src/components/chat/ChatInput.tsx`: 래퍼가 `mari-chat-input chat-input-container px-3 pb-3`입니다.
 - `packages/client/src/components/chat/ConversationInput.tsx`: 래퍼가 `mari-chat-input chat-input-container relative px-2 sm:px-3 pb-3`입니다.
-- `packages/client/src/components/game/GameNarration.tsx`(Game Mode 입력란이 들어 있음): 래퍼가 `pb-[max(0.75rem,var(--mari-bottom-clearance))]`입니다.
+- `packages/client/src/components/game/GameNarration.tsx`(Game mode 입력란이 들어 있음): 래퍼가 `pb-[max(0.75rem,var(--mari-bottom-clearance))]`입니다.
 
 ## 다시 빌드하기
 

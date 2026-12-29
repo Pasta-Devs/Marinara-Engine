@@ -11,11 +11,11 @@ Antes de empezar: tu chat necesita un modelo. Consulta [Conectarte a un proveedo
 
 Tu mensaje aparece y luego la respuesta llega con streaming. Solo puede generarse una respuesta por chat a la vez. Mientras una respuesta está en streaming, **Send** se convierte en un botón de detener.
 
-Si no funcionó: si el chat no tiene ningún modelo configurado, la respuesta falla de inmediato con un mensaje que dice que no hay ninguna conexión configurada. Elige una en [Chat Settings](chat-settings.md).
+Si no funcionó: si el chat no tiene ningún modelo configurado, la respuesta falla de inmediato con un mensaje que dice que no hay ninguna conexión configurada. Elige una en [Chat settings](chat-settings.md).
 
 ### Send on Enter
 
-Está en **Settings → General → Input & Editing** (Configuración → General → Entrada y edición). Hay un interruptor por cada modo de chat. Se guarda en el dispositivo donde lo configuras, así que el ajuste puede ser distinto en el teléfono y en la computadora.
+Está en **Settings → General → Input & editing** (Configuración → General → Entrada y edición). Hay un interruptor por cada modo de chat. Se guarda en el dispositivo donde lo configuras, así que el ajuste puede ser distinto en el teléfono y en la computadora.
 
 | Modo de chat | Predeterminado | Cuando está desactivado |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ Marinara acepta imágenes, archivos PDF y archivos de texto plano (`.txt`, `.md`
 
 Para generar una imagen y enviarla, consulta [Generar una imagen](#generate-a-picture).
 
-Un modelo solo puede ver una imagen si admite visión. Para un modelo de solo texto, activa **Image captioning** (Descripción de imágenes) en **Chat Settings → Advanced Parameters** (Ajustes del chat → Parámetros avanzados). Está desactivado de forma predeterminada. Entonces Marinara describe cada imagen en texto, con un modelo que tú eliges, y envía esa descripción en lugar de la imagen.
+Un modelo solo puede ver una imagen si admite visión. Para un modelo de solo texto, activa **Image captioning** (Descripción de imágenes) en **Chat settings → Advanced parameters** (Ajustes del chat → Parámetros avanzados). Está desactivado de forma predeterminada. Entonces Marinara describe cada imagen en texto, con un modelo que tú eliges, y envía esa descripción en lugar de la imagen.
 
 <a id="generate-a-picture"></a>
 
@@ -47,9 +47,9 @@ Un modelo solo puede ver una imagen si admite visión. Para un modelo de solo te
 
 1. En **What it shows** (Qué muestra), describe la imagen. Marinara envía tu descripción al modelo de imágenes tal como la escribiste, con el perfil de estilo y el estilo artístico del chat.
 2. Opcional: en **Who's in the picture** (Quién aparece en la imagen), marca los personajes que quieres en la imagen y **Me** (Yo) para incluir a tu persona. Sus aspectos se añaden a la descripción.
-3. Opcional: activa **Write the prompt for me** (Escribe el prompt por mí). El Prompt Model del chat redacta el prompt de imagen a partir de tu descripción y del aspecto de quienes elegiste, en lugar de enviar tus palabras tal como están. Solo lee esos datos, sin leer el chat. Marinara recuerda el interruptor para todos los chats. Si el chat no tiene Prompt Model o el modelo falla, el formulario indica el motivo y no se genera la imagen.
-4. Elige una **Shape** (Forma): **Square**, **Wide** o **Tall**. Las tres formas toman sus tamaños de **Portraits**, **Backgrounds** e **Illustrations** de **Settings → Images & Video → Canvases**, ajustados para mantener la forma.
-5. Elige **Generate** (Generar). Crear una imagen puede tardar un minuto. Si **Review image and video prompts** (Mostrar los prompts de medios antes de enviar) está activado en **Settings → Images & Video → Overall Generations** (Configuración → Imágenes y video → Generaciones generales), primero ves el prompt y puedes editarlo.
+3. Opcional: activa **Write the prompt for me** (Escribe el prompt por mí). El Prompt model del chat redacta el prompt de imagen a partir de tu descripción y del aspecto de quienes elegiste, en lugar de enviar tus palabras tal como están. Solo lee esos datos, sin leer el chat. Marinara recuerda el interruptor para todos los chats. Si el chat no tiene Prompt model o el modelo falla, el formulario indica el motivo y no se genera la imagen.
+4. Elige una **Shape** (Forma): **Square**, **Wide** o **Tall**. Las tres formas toman sus tamaños de **Portraits**, **Backgrounds** e **Illustrations** de **Settings → Images & video → Canvases**, ajustados para mantener la forma.
+5. Elige **Generate** (Generar). Crear una imagen puede tardar un minuto. Si **Review image and video prompts** (Mostrar los prompts de medios antes de enviar) está activado en **Settings → Images & video → Overall generations** (Configuración → Imágenes y video → Generaciones generales), primero ves el prompt y puedes editarlo.
 6. En **How it's sent** (Cómo se envía), elige cómo interpreta la imagen el modelo. Con **Sent in the chat** (Enviada en el chat), lee que tú la enviaste. Con **Reference for the narrator** (Referencia para el narrador), la lee como una referencia tuya que queda fuera de la historia. Cada vez que abres el formulario, Conversation empieza con **Sent in the chat** y Roleplay con **Reference for the narrator**. El modelo lee tu descripción para saber qué muestra la imagen.
 7. Elige **Attach** (Adjuntar). La imagen aparece como una ficha sobre la entrada, igual que un archivo adjunto, y se envía con tu próximo mensaje.
 
@@ -57,7 +57,7 @@ Antes de adjuntar, **Edit** abre la imagen en el visor completo. Allí puedes re
 
 Al cerrar el formulario, cambiar de chat o recargar la página, se borran todas las imágenes que no adjuntaste. Así los intentos descartados no llenan la galería del chat. La imagen adjunta se conserva en la galería.
 
-Con un modelo de imágenes de NovelAI, el prompt de imagen incluye una descripción de personaje para cada persona seleccionada que tenga etiquetas de imagen. Si **Write the prompt for me** está activado, el Prompt Model redacta esas descripciones también. La revisión del prompt muestra estas descripciones, y Marinara las envía con el prompt que confirmas.
+Con un modelo de imágenes de NovelAI, el prompt de imagen incluye una descripción de personaje para cada persona seleccionada que tenga etiquetas de imagen. Si **Write the prompt for me** está activado, el Prompt model redacta esas descripciones también. La revisión del prompt muestra estas descripciones, y Marinara las envía con el prompt que confirmas.
 
 El ajuste del chat decide si los avatares se envían al modelo de imágenes como referencia. En Conversation se usa el ajuste de selfies, en Roleplay el de Illustrator y en el modo Game el de la propia partida. Una [hoja del personaje](../characters/sprites.md#character-sheet) con **Use as reference for illustrations** (Usar como referencia para las ilustraciones) activado se envía aunque ese ajuste esté desactivado. Si los avatares o las hojas se enviaron como referencia, se indica debajo de la imagen.
 
@@ -154,7 +154,7 @@ Un servicio puede rechazar una solicitud porque enviaste demasiadas en poco tiem
 
 Algunos modelos devuelven un rastro de razonamiento oculto, llamado "pensamiento". Cuando una respuesta tiene uno, aparece en el mensaje un icono de cerebro (**View model thoughts**, Ver los pensamientos del modelo). Haz clic en él para leer el razonamiento.
 
-Para que esto funcione, el modelo debe devolver su razonamiento. Algunos modelos lo envuelven en etiquetas de texto plano. Para esos, configura **Thinking Tags** (Etiquetas de pensamiento) en los ajustes de generación para que Marinara pueda separar el razonamiento de la respuesta. Consulta [Parámetros de generación](../prompts/generation-parameters.md).
+Para que esto funcione, el modelo debe devolver su razonamiento. Algunos modelos lo envuelven en etiquetas de texto plano. Para esos, configura **Thinking tags** (Etiquetas de pensamiento) en los ajustes de generación para que Marinara pueda separar el razonamiento de la respuesta. Consulta [Parámetros de generación](../prompts/generation-parameters.md).
 
 ## Detener una respuesta
 
@@ -174,7 +174,7 @@ Una respuesta fallida muestra un toast (un mensaje emergente breve) en la parte 
 
 | Causa | Lo que te dice el toast |
 | --- | --- |
-| El modelo rechaza un parámetro que no admite | Abre **Chat Settings → Advanced Parameters** y desactiva **Send** para ese parámetro. |
+| El modelo rechaza un parámetro que no admite | Abre **Chat settings → Advanced parameters** y desactiva **Send** para ese parámetro. |
 | El modelo requiere un parámetro que está desactivado | Vuelve a activar **Send** en el mismo lugar. |
 | La respuesta llegó vacía | Envía tu mensaje de nuevo. |
 | Ya se está generando una respuesta | Espera, o detenla con el botón de detener. |

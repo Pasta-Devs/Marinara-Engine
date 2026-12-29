@@ -6,7 +6,7 @@ Um perfil de estilo é um "estilo da casa" reaproveitável que molda todo prompt
 
 Toda imagem gerada começa como um prompt de texto: avatares, retratos, selfies do Conversation, planos de fundo de cena, ilustrações e sprites. Um perfil de estilo é um conjunto salvo de regras que Marinara acrescenta a esse prompt. Ele pode acrescentar palavras positivas (o que você quer), palavras negativas (o que você quer evitar) e um estilo de prompt preferido. Você escolhe um perfil como padrão do aplicativo inteiro. Esse padrão pode ser substituído em um chat ou em um modelo de imagem.
 
-Para abrir o editor, acesse **Settings → Images & Video → Style Profiles** (Configurações → Imagens e vídeo → Perfis de estilo). Quando o editor está na barra lateral, escolha o perfil no menu suspenso. Em uma janela larga de configurações, a lista de perfis e o campo de busca ficam ao lado do editor.
+Para abrir o editor, acesse **Settings → Images & video → Style profiles** (Configurações → Imagens e vídeo → Perfis de estilo). Quando o editor está na barra lateral, escolha o perfil no menu suspenso. Em uma janela larga de configurações, a lista de perfis e o campo de busca ficam ao lado do editor.
 
 ## Os perfis prontos
 
@@ -35,7 +35,7 @@ Os perfis prontos são:
 
 O perfil padrão vale para toda imagem, a menos que um chat ou um modelo de imagem o substitua.
 
-1. Abra **Settings → Images & Video → Style Profiles**.
+1. Abra **Settings → Images & video → Style profiles**.
 2. Escolha um perfil.
 3. Clique em **Use as default** (usar como padrão). O botão passa a mostrar **Default style** (estilo padrão).
 
@@ -89,7 +89,7 @@ Você pode selecionar a gramática **Desativada** em um perfil que acrescenta ta
 
 ## Prévia do prompt
 
-A aba **Preview prompt** (prévia do prompt) do editor de Style Profiles mostra exatamente o que Marinara enviaria, sem gerar uma imagem.
+A aba **Preview prompt** (prévia do prompt) do editor de Style profiles mostra exatamente o que Marinara enviaria, sem gerar uma imagem.
 
 1. Escolha um **Image kind** (tipo de imagem), por exemplo retrato ou plano de fundo.
 2. Digite um prompt aproximado no campo **Sample input** (entrada de exemplo).

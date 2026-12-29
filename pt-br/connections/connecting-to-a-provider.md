@@ -48,9 +48,9 @@ Alguns serviços usam um login no seu computador no lugar da chave. Eles mostram
 
 <a id="adding-a-music--sound-effects-account"></a>
 
-### Como adicionar uma conta Music & Sound Effects
+### Como adicionar uma conta Music & sound effects
 
-Uma conta **Music & Sound Effects** (música e efeitos sonoros) compõe música e efeitos sonoros para o Game Mode, para os **Sound Cues** (sinais sonoros) do Roleplay e para agentes como o Gacha Forge. Ela é separada das contas de fala que leem as mensagens em voz alta.
+Uma conta **Music & sound effects** (música e efeitos sonoros) compõe música e efeitos sonoros para o Game mode, para os **Sound cues** (sinais sonoros) do Roleplay e para agentes como o Gacha Forge. Ela é separada das contas de fala que leem as mensagens em voz alta.
 
 1. Em **Add account**, clique em **Music**. A lista mostra **ElevenLabs**, **SunoAPI** e **Own music server** (servidor de música próprio).
 2. Clique no seu serviço.
@@ -58,7 +58,7 @@ Uma conta **Music & Sound Effects** (música e efeitos sonoros) compõe música 
 4. Clique em **Connect**. Marinara salva a conta sem testar a chave. Os efeitos sonoros ficam ativados. A música fica ativada na **ElevenLabs** e no **Own music server**. A música da SunoAPI fica desativada até você adicionar a URL de callback dela no próximo passo. Com a **ElevenLabs**, a janela fecha e a conta está pronta.
 5. Com a **SunoAPI** ou o **Own music server**, o editor de modelo da conta abre. Na SunoAPI, preencha o campo **SunoAPI music callback URL** (URL de callback de música da SunoAPI) e ative **Music generation** (geração de música). No seu próprio servidor, escolha o **Generation API format** (formato da API de geração) e preencha os caminhos dos endpoints. Depois salve.
 
-A sua primeira conta Music & Sound Effects vira a padrão, que é a usada pela opção **Use the default Music & Sound Effects account** (usar a conta padrão de música e efeitos sonoros) da configuração de Game. Para conferir a chave, abra o modelo da conta com **Edit model** (editar modelo) e clique em **Generate test music** (gerar música de teste). Cada faixa de teste pode custar dinheiro no seu serviço. Para os detalhes de cada serviço, veja [Música e efeitos sonoros](providers-reference.md#music--sound-effects).
+A sua primeira conta Music & sound effects vira a padrão, que é a usada pela opção **Use the default music & sound effects account** (usar a conta padrão de música e efeitos sonoros) da configuração de Game. Para conferir a chave, abra o modelo da conta com **Edit model** (editar modelo) e clique em **Generate test music** (gerar música de teste). Cada faixa de teste pode custar dinheiro no seu serviço. Para os detalhes de cada serviço, veja [Música e efeitos sonoros](providers-reference.md#music--sound-effects).
 
 ### Como começar um chat sem conta
 
@@ -76,10 +76,10 @@ Você gerencia as contas no painel **Connections**. Ele tem três abas no topo:
 
 A aba **Accounts** tem estes controles no topo:
 
-- **Add**, que abre **Add account**, e **Import / Export** (importar / exportar), que abre **Import / Export Connections** (importar / exportar conexões). Veja [Exportar e importar](organizing-connections.md#export-and-import).
+- **Add**, que abre **Add account**, e **Import / Export** (importar / exportar), que abre **Import / Export connections** (importar / exportar conexões). Veja [Exportar e importar](organizing-connections.md#export-and-import).
 - Uma caixa de busca, **Search N models** (buscar N modelos), que filtra a lista enquanto você digita.
 - **Sort accounts** (ordenar contas), ao lado da caixa de busca, e **More actions** (mais ações, os três pontos), com **Select models** (selecionar modelos), **Export all accounts** (exportar todas as contas), recolhimento, agrupamento e configurações de etiquetas.
-- **New Folder** (nova pasta). Veja [Pastas](organizing-connections.md#folders).
+- **New folder** (nova pasta). Veja [Pastas](organizing-connections.md#folders).
 
 Uma **conta** é uma chave, um login ou um endereço salvo para um serviço. Se você usa duas chaves do mesmo serviço, tem duas contas. Um **modelo** é um modelo de IA que você salvou a partir de uma conta. Cada modelo salvo guarda as próprias configurações.
 
@@ -111,7 +111,7 @@ Em **Model for**:
 
 ### Quando um recurso precisa de um modelo
 
-Um recurso que não funciona sem um certo tipo de modelo mostra o rótulo **Needs an image model** (ou o equivalente para vídeo, áudio, decisão ou chat). Você vê o rótulo no card do agente no painel **Agents**, em **Chat Settings** (configurações do chat), no editor de agente e nas janelas de imagem e de vídeo. Clique em **Set up** (configurar) ao lado dele e escolha um modelo ou abra **More actions**, embaixo, e clique em **Add account**. O rótulo some quando a tarefa ganha um modelo.
+Um recurso que não funciona sem um certo tipo de modelo mostra o rótulo **Needs an image model** (ou o equivalente para vídeo, áudio, decisão ou chat). Você vê o rótulo no card do agente no painel **Agents**, em **Chat settings** (configurações do chat), no editor de agente e nas janelas de imagem e de vídeo. Clique em **Set up** (configurar) ao lado dele e escolha um modelo ou abra **More actions**, embaixo, e clique em **Add account**. O rótulo some quando a tarefa ganha um modelo.
 
 ## Como testar uma conta
 
@@ -121,9 +121,9 @@ O **Connect** já testa a chave. Para testar de novo depois, abra o menu **⋯**
 
 ## Como escolher um modelo para um chat
 
-Um chat novo usa o seu modelo **Main**. Para dar a um chat um modelo diferente, clique no botão de modelo na caixa de mensagem (o ícone de link, com o nome do modelo atual), ou use o campo **Model** (modelo) em **Chat Settings → Connection**. Os dois abrem **Model for this chat** (modelo para este chat):
+Um chat novo usa o seu modelo **Main**. Para dar a um chat um modelo diferente, clique no botão de modelo na caixa de mensagem (o ícone de link, com o nome do modelo atual), ou use o campo **Model** (modelo) em **Chat settings → Connection**. Os dois abrem **Model for this chat** (modelo para este chat):
 
-- **Now** mostra o modelo que o chat usa, com as tarefas dele, como **Main**, ao lado do nome completo e a conta abaixo. **Now** permanece visível enquanto uma conta ou **Starred** estiver aberta. No celular, o seletor aberto em **Chat Settings** oculta **Now** quando a tela tem pouca altura, o texto é grande ou o teclado está aberto, para caberem mais modelos. A lista continua marcando o modelo atual.
+- **Now** mostra o modelo que o chat usa, com as tarefas dele, como **Main**, ao lado do nome completo e a conta abaixo. **Now** permanece visível enquanto uma conta ou **Starred** estiver aberta. No celular, o seletor aberto em **Chat settings** oculta **Now** quando a tela tem pouca altura, o texto é grande ou o teclado está aberto, para caberem mais modelos. A lista continua marcando o modelo atual.
 - **Starred** lista os modelos com estrela. Depois, **Recent** (recentes) lista os últimos modelos que você escolheu neste dispositivo. **Edit order** (editar ordem) ajusta a ordem de **Starred**. Veja [Modelos com estrela](organizing-connections.md#starred-models).
 - **Search models or paste an ID…** (buscar modelos ou colar um ID) busca em todas as contas. Com uma conta aberta, a busca abrange só essa conta. Clique em **Search all accounts** (buscar em todas as contas) para buscar nas outras.
 - Clique em uma conta para ver os modelos dela: primeiro **Starred**, depois **Saved** (salvos, os modelos que você salvou, com configurações próprias) e depois o resto. Uma lista longa começa recolhida em **Browse all N models** (ver todos os N modelos). Clique nele para mostrar todos os modelos.
@@ -132,7 +132,7 @@ Um chat novo usa o seu modelo **Main**. Para dar a um chat um modelo diferente, 
 - Numa lista longa, botões como **Claude**, **GPT** e **DeepSeek** mostram uma família de modelos por vez. **All** (todos) mostra todos os modelos de novo. A caixa de busca ignora esses botões.
 - Na linha de baixo estão **Follow Main**, **Shuffle** (sortear) e **More actions**. **Follow Main** limpa a escolha do chat e aparece pressionado enquanto o chat segue Main. **Shuffle** sorteia um modelo da lista. **More actions** inclui **Add account** e as opções de visualização do menu **⋯** do painel Connections: **Show cost badges**, **Prices, plan badges and balances** (preços, selos de planos e saldos) e, enquanto a lista de contas estiver visível, **Group by account** e **Group by folder**. Uma mudança aqui também altera o painel.
 
-Uma escolha muda só aquele chat. A mensagem que aparece depois de uma escolha oferece **Make it my Main model** (tornar este o meu modelo principal) e **Undo** (desfazer). Para desativar esse aviso, abra **Connections → Jobs**, clique no botão de configurações em **Main** e desative **Show model switch notice** (mostrar aviso de troca de modelo). No Game Mode, o campo aparece como **Game Master model**.
+Uma escolha muda só aquele chat. A mensagem que aparece depois de uma escolha oferece **Make it my Main model** (tornar este o meu modelo principal) e **Undo** (desfazer). Para desativar esse aviso, abra **Connections → Jobs**, clique no botão de configurações em **Main** e desative **Show model switch notice** (mostrar aviso de troca de modelo). No Game mode, o campo aparece como **Game Master model**.
 
 ## Erros comuns
 

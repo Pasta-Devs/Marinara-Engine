@@ -80,7 +80,7 @@ Używa tego samego połączenia co różdżka karty (zobacz [Pisanie pola karty 
 
 ## Generowanie obrazu elementu
 
-W sekcji **Obrazy** elementu kliknij **Wygeneruj z AI**. Otwiera się generator awatara ustawiony na rysowanie postaci od stóp do głów, więc widać cały strój. Prompt wypełnia się tak, jak wysłałby go czat używający tylko tego elementu: **Wygląd**, a po nim strój, lub sama przemiana, w postaci tagów obrazów, gdy karta ich używa, wraz z tagami negatywnymi. Awatar i [arkusz postaci](sprites.md#character-sheet) z karty są proponowane jako odniesienie dla podobieństwa. Kliknij **Add to Pictures** (dodanie do obrazów), żeby dodać wynik do obrazów elementu, gdzie możesz nadać mu podpis lub zaznaczyć **Avatar while worn** (awatar podczas noszenia).
+W sekcji **Obrazy** elementu kliknij **Wygeneruj z AI**. Otwiera się generator awatara ustawiony na rysowanie postaci od stóp do głów, więc widać cały strój. Prompt wypełnia się tak, jak wysłałby go czat używający tylko tego elementu: **Wygląd**, a po nim strój, lub sama przemiana, w postaci tagów obrazów, gdy karta ich używa, wraz z tagami negatywnymi. Awatar i [arkusz postaci](sprites.md#character-sheet) z karty są proponowane jako odniesienie dla podobieństwa. Kliknij **Add to pictures** (dodanie do obrazów), żeby dodać wynik do obrazów elementu, gdzie możesz nadać mu podpis lub zaznaczyć **Avatar while worn** (awatar podczas noszenia).
 
 ## Używanie obrazu jako awatara podczas noszenia
 
@@ -123,7 +123,7 @@ Ta sekcja opisuje, co każda część aplikacji Marinara Engine robi z noszonym 
 
 W czacie, w którym coś jest noszone, prompt kończy się krótką notatką `<current_wardrobe>` po historii czatu. Podaje ona każdą używaną przemianę i strój w jednym krótkim wierszu, z opisem lub początkiem tekstu (na przykład `Raven has taken the "Possessed" form: white hair, red glowing eyes, horns, dark aura.`), dla postaci i persony, oraz wyjaśnia, że forma zmienia wygląd postaci, a strój zastępuje opisane w nim ubranie. Pełny opis pozostaje w polu Wygląd. Dalej są elementy przywołane tagami ze słowami kluczowymi. Czat, w którym nic nie jest noszone i nie pasuje żadne słowo kluczowe, nie otrzymuje notatki.
 
-Żeby umieścić notatkę gdzie indziej w trybie Roleplay, dodaj znacznik **Current Wardrobe** (bieżąca garderoba) do [presetu](../prompts/presets.md) i przeciągnij go w wybrane miejsce. Ukryj znacznik, żeby pominąć notatkę. Presety mogą też umieszczać sam strój przez `{{outfit}}` i `{{personaOutfit}}`. Gdy nic nie jest noszone, są puste. Wygląd zawiera już strój, więc większość presetów nie potrzebuje żadnego z nich.
+Żeby umieścić notatkę gdzie indziej w trybie Roleplay, dodaj znacznik **Current wardrobe** (bieżąca garderoba) do [presetu](../prompts/presets.md) i przeciągnij go w wybrane miejsce. Ukryj znacznik, żeby pominąć notatkę. Presety mogą też umieszczać sam strój przez `{{outfit}}` i `{{personaOutfit}}`. Gdy nic nie jest noszone, są puste. Wygląd zawiera już strój, więc większość presetów nie potrzebuje żadnego z nich.
 
 ### Prompty obrazów
 

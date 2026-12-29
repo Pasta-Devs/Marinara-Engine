@@ -171,7 +171,7 @@ Cuando guardas en la galería una imagen 4K de la API nativa de Gemini, Marinara
 
 ## APIs privilegiadas (ADMIN_SECRET)
 
-Las acciones destructivas o de riesgo, como las copias de seguridad, borrar datos, aplicar actualizaciones e instalar temas, necesitan un secreto adicional además de las comprobaciones de acceso normales. Puedes crear uno en **Settings → Advanced → Server & Updates → Admin Access** (Configuración → Avanzado → Servidor y actualizaciones → Acceso de administrador) en la propia computadora del servidor (consulta [Admin Access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)), o establecer un valor largo y aleatorio en el servidor:
+Las acciones destructivas o de riesgo, como las copias de seguridad, borrar datos, aplicar actualizaciones e instalar temas, necesitan un secreto adicional además de las comprobaciones de acceso normales. Puedes crear uno en **Settings → Advanced → Server & updates → Admin access** (Configuración → Avanzado → Servidor y actualizaciones → Acceso de administrador) en la propia computadora del servidor (consulta [Admin access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)), o establecer un valor largo y aleatorio en el servidor:
 
 ```text
 ADMIN_SECRET=replace-this-with-a-long-random-secret
@@ -183,13 +183,13 @@ En la propia computadora del servidor, estas acciones suelen funcionar sin el se
 | --- | --- | --- |
 | `ADMIN_SECRET` | vacío | Secreto para acciones privilegiadas desde dispositivos remotos. |
 | `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK` | `false` | `true` exige el secreto también en la propia computadora del servidor. Actívalo cuando un proxy inverso o un túnel en esa computadora publique Marinara. |
-| `UPDATES_APPLY_ENABLED` | `false` | Permite que el navegador aplique actualizaciones del mismo canal (**Apply Update**, Aplicar actualización). Un cambio de canal de versión desde un navegador en la computadora del servidor funciona sin él. Solo instalaciones basadas en Git. |
+| `UPDATES_APPLY_ENABLED` | `false` | Permite que el navegador aplique actualizaciones del mismo canal (**Apply update**, Aplicar actualización). Un cambio de canal de versión desde un navegador en la computadora del servidor funciona sin él. Solo instalaciones basadas en Git. |
 | `UPDATES_APPLY_DISABLED` | sin configurar | Rechaza toda aplicación de actualizaciones del lado del servidor, incluido el cambio de canal. Tiene prioridad sobre `UPDATES_APPLY_ENABLED`. Los lanzadores de dev y de e2e lo establecen. |
 | `UPDATES_ALLOW_REMOTE_APPLY` | `false` | Permite que un dispositivo remoto aplique actualizaciones, con un secreto válido. |
 | `HAPTICS_ALLOW_REMOTE` | `false` | Permite que un dispositivo remoto ejecute acciones hápticas, con un secreto válido. |
-| `CUSTOM_TOOL_SCRIPT_ENABLED` | `false` | Activa las herramientas de script personalizadas. Mantenlo desactivado para herramientas no confiables o importadas. Si la app del teléfono ejecuta Marinara en el propio teléfono, usa en su lugar **Run custom script tools** (Ejecutar herramientas de script personalizadas) en **Settings → Advanced → Custom Script Tools** (Configuración → Avanzado → Herramientas de script personalizadas). |
+| `CUSTOM_TOOL_SCRIPT_ENABLED` | `false` | Activa las herramientas de script personalizadas. Mantenlo desactivado para herramientas no confiables o importadas. Si la app del teléfono ejecuta Marinara en el propio teléfono, usa en su lugar **Run custom script tools** (Ejecutar herramientas de script personalizadas) en **Settings → Advanced → Custom script tools** (Configuración → Avanzado → Herramientas de script personalizadas). |
 | `MARI_DB_ALLOW_UNSAFE_TRANSFORMS` | `false` | Permite que los scripts de transformación de base de datos de Professor Mari se ejecuten en hosts sin un entorno aislado del sistema operativo (macOS Seatbelt o Linux Bubblewrap, que se usan cuando están presentes). Mantenlo desactivado salvo que hayas revisado el script. |
-| `ENABLE_CUSTOM_AGENT_REPOS` | `false` | Activa la vista previa y la sincronización manual de repositorios de agentes de GitHub en Agent Organizer. Consulta [Añadir un repositorio de agentes personalizados](agents/agent-repositories.md#add-a-custom-agent-repository). |
+| `ENABLE_CUSTOM_AGENT_REPOS` | `false` | Activa la vista previa y la sincronización manual de repositorios de agentes de GitHub en Agent organizer. Consulta [Añadir un repositorio de agentes personalizados](agents/agent-repositories.md#add-a-custom-agent-repository). |
 | `ENABLE_EXTERNAL_EXTENSIONS` | `false` | Primero de los dos ajustes necesarios para importar extensiones de terceros. Consulta [Permitir las importaciones de terceros](extending/personal-extensions.md#allow-third-party-imports). |
 | `IMPORT_ALLOWED_ROOTS` | vacío | Carpetas que la importación masiva puede leer sin un token de selector. |
 | `PROFILE_EXPORT_JSON_LIMIT_BYTES` | `268435456` (256 MiB) | Mayor exportación de perfil JSON única que construye el servidor. |
@@ -227,7 +227,7 @@ Los avisos son advertencias breves de los mantenedores, como un problema de segu
 - Un aviso es texto plano con un límite de tamaño. Los enlaces se conservan solo si apuntan a `https://github.com/Pasta-Devs/`. Un aviso no puede instalar, ejecutar ni cambiar nada.
 - Solo tú ves los avisos: en la propia computadora del servidor, desde una dirección de `IP_ALLOWLIST` o después de iniciar sesión. Los demás visitantes reciben una lista vacía.
 
-Para desactivar los avisos, establece `MARINARA_NOTICES_ENABLED=false`. Si la app del teléfono ejecuta Marinara en el propio teléfono, desactiva en su lugar **Marinara notices** (Avisos de Marinara) en **Settings → Advanced → Background Requests** (Configuración → Avanzado → Solicitudes en segundo plano).
+Para desactivar los avisos, establece `MARINARA_NOTICES_ENABLED=false`. Si la app del teléfono ejecuta Marinara en el propio teléfono, desactiva en su lugar **Marinara notices** (Avisos de Marinara) en **Settings → Advanced → Background requests** (Configuración → Avanzado → Solicitudes en segundo plano).
 
 > **Advertencia:** con los avisos desactivados, Marinara no puede avisarte de correcciones de seguridad ni de pasos necesarios. Sigue tú mismo las [versiones en GitHub](https://github.com/Pasta-Devs/Marinara-Engine/releases).
 
@@ -243,7 +243,7 @@ Aproximadamente un minuto después del inicio y luego una vez al día, el servid
 
 El servidor omite las listas que obtuvo en las últimas 12 horas. Si varios modelos comparten una lista, la actualiza una sola vez. Si la actualización falla, espera un día antes de volver a intentarlo con esa lista. Cada nuevo fallo duplica la espera hasta un máximo de una semana.
 
-Para desactivar la actualización en segundo plano, establece `MODEL_CATALOG_REFRESH=false` y reinicia el servidor. El valor debe ser exactamente `false`. Si la app del teléfono ejecuta Marinara en el propio teléfono, desactiva en su lugar **Background model list refresh** (Actualización de las listas de modelos en segundo plano) en **Settings → Advanced → Background Requests**; después, cierra la app y vuelve a abrirla. En **Connections** (Conexiones) puedes seguir actualizando la lista a mano con **Refresh model list** (Actualizar la lista de modelos).
+Para desactivar la actualización en segundo plano, establece `MODEL_CATALOG_REFRESH=false` y reinicia el servidor. El valor debe ser exactamente `false`. Si la app del teléfono ejecuta Marinara en el propio teléfono, desactiva en su lugar **Background model list refresh** (Actualización de las listas de modelos en segundo plano) en **Settings → Advanced → Background requests**; después, cierra la app y vuelve a abrirla. En **Connections** (Conexiones) puedes seguir actualizando la lista a mano con **Refresh model list** (Actualizar la lista de modelos).
 
 <a id="optional-multiplayer"></a>
 
@@ -257,7 +257,7 @@ Para desactivar la actualización en segundo plano, establece `MODEL_CATALOG_REF
 <a id="move-and-fight-together"></a>
 <a id="share-a-scene"></a>
 
-El multijugador permite compartir una sesión de Conversation, Roleplay o Game Mode con amigos, cada uno desde su propio Marinara. Está desactivado de forma predeterminada. Consulta los pasos, las advertencias y los límites en [Multijugador](settings/multiplayer.md).
+El multijugador permite compartir una sesión de Conversation, Roleplay o Game mode con amigos, cada uno desde su propio Marinara. Está desactivado de forma predeterminada. Consulta los pasos, las advertencias y los límites en [Multijugador](settings/multiplayer.md).
 
 <a id="prepare-the-hosts-https-address"></a>
 
@@ -275,7 +275,7 @@ Estas variables activan el multijugador y establecen el certificado de la sala:
 <a id="custom-agent-repositories"></a>
 <a id="external-extensions"></a>
 
-Los agentes oficiales se instalan desde **Agents → Agent Organizer** (Agentes → Organizador de agentes) en `DATA_DIR/capability-packages`. Los [archivos de agentes](agents/agent-repositories.md#allow-custom-agent-imports), los [repositorios de agentes de GitHub](agents/agent-repositories.md#add-a-custom-agent-repository) y las [extensiones de terceros](agents/agent-repositories.md#allow-external-extensions) de otras personas están bloqueados de forma predeterminada. `ENABLE_CUSTOM_AGENT_REPOS` y `ENABLE_EXTERNAL_EXTENSIONS`, en [APIs privilegiadas](#privileged-apis-admin_secret), son la parte que le corresponde al servidor para desbloquearlos. Consulta los pasos y lo que puede hacer cada fuente en [Repositorios de agentes y extensiones externas](agents/agent-repositories.md).
+Los agentes oficiales se instalan desde **Agents → Agent organizer** (Agentes → Organizador de agentes) en `DATA_DIR/capability-packages`. Los [archivos de agentes](agents/agent-repositories.md#allow-custom-agent-imports), los [repositorios de agentes de GitHub](agents/agent-repositories.md#add-a-custom-agent-repository) y las [extensiones de terceros](agents/agent-repositories.md#allow-external-extensions) de otras personas están bloqueados de forma predeterminada. `ENABLE_CUSTOM_AGENT_REPOS` y `ENABLE_EXTERNAL_EXTENSIONS`, en [APIs privilegiadas](#privileged-apis-admin_secret), son la parte que le corresponde al servidor para desbloquearlos. Consulta los pasos y lo que puede hacer cada fuente en [Repositorios de agentes y extensiones externas](agents/agent-repositories.md).
 
 ## Referencia completa de variables de entorno
 
@@ -295,7 +295,7 @@ Las tablas de arriba cubren el control de acceso, el almacenamiento, el registro
 | `MARINARA_NOTICES_URL` | `notices.json` en la rama `notices` | Sustituye el archivo de avisos, para bifurcaciones y réplicas. Se valida igual, y los enlaces que no apuntan a `https://github.com/Pasta-Devs/` se quitan. El nombre de host de la URL debe estar en el archivo hosts o en el DNS. Consulta [Avisos de Marinara](#marinara-notices). |
 | `MODEL_CATALOG_REFRESH` | `true` | Indica si el servidor actualiza en segundo plano las listas de modelos guardadas. Consulta [Actualización de las listas de modelos en segundo plano](#background-model-list-refresh). |
 | `MARINARA_ENV_FILE` | `.env` en la raíz del proyecto | Anula la ruta del archivo `.env`. Establécela antes del arranque. |
-| `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | Máximo de solicitudes de imagen o video a la vez, en todo el servidor. Bájalo a 1-2 si un ComfyUI o SwarmUI local se queda sin VRAM. `0` quita el límite. Los valores no válidos se ignoran con una advertencia. El trabajo por lotes nunca ocupa el último hueco. Se aplica además de **Queue image and video requests** (Poner en cola las solicitudes de generación de medios), en **Settings → Images & Video → Overall Generations** (Configuración → Imágenes y video → Generaciones generales) y activado de forma predeterminada, que pone en cola los trabajos de imagen y video por cuenta. |
+| `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | Máximo de solicitudes de imagen o video a la vez, en todo el servidor. Bájalo a 1-2 si un ComfyUI o SwarmUI local se queda sin VRAM. `0` quita el límite. Los valores no válidos se ignoran con una advertencia. El trabajo por lotes nunca ocupa el último hueco. Se aplica además de **Queue image and video requests** (Poner en cola las solicitudes de generación de medios), en **Settings → Images & video → Overall generations** (Configuración → Imágenes y video → Generaciones generales) y activado de forma predeterminada, que pone en cola los trabajos de imagen y video por cuenta. |
 | `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS` | `600000` (10 min) | Cuánto espera una solicitud a que quede libre un hueco antes de fallar. `0` espera indefinidamente. |
 | `MARINARA_SHARED_GPU_HOSTS` | vacío | Lista de `host:port` separados por comas para una GPU compartida por un modelo local y un backend local de imagen o video, como llama-swap. Las solicitudes de texto y de medios a un host de la lista se turnan, para que una imagen no espere indefinidamente detrás de las respuestas del chat. Una imagen o un clip espera como máximo `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS`. Los embeddings no esperan. Se aplica a las solicitudes nuevas sin reiniciar. |
 | `MARINARA_ENV_WATCH` | `1` | Cómo se vigila `.env`. Predeterminado: eventos de cambio (con una espera de unos 250 ms) y una comprobación cada 30 segundos como respaldo. `poll`: siempre la comprobación cada 30 segundos. `0`: desactivado. Consulta [Reinicio o recarga en caliente](#restart-or-hot-reload). |
@@ -303,7 +303,7 @@ Las tablas de arriba cubren el control de acceso, el almacenamiento, el registro
 | `CORS_ORIGINS` | vacío | Orígenes de navegador en otra dirección con permiso para hacer solicitudes de origen cruzado. Las propias páginas de Marinara y el servidor de desarrollo de Vite no necesitan ninguna entrada. En una instalación de Android gestionada por el APK, las páginas servidas en el propio teléfono nunca se permiten. |
 | `AUTO_CREATE_DEFAULT_CONNECTION` | `true` | Indicador heredado. Las compilaciones actuales no incluyen ninguna clave inicial, así que no crea nada. Añade tu propia cuenta en la app. |
 
-**Schedule timezone** usa de forma predeterminada la zona horaria de tu dispositivo. Puedes cambiarla durante la configuración de Conversation, en Conversation Chat Settings o en el editor de horario del personaje. Es un único ajuste global que comparten todos los chats de Conversation y que se sincroniza con otros clientes del mismo servidor.
+**Schedule timezone** usa de forma predeterminada la zona horaria de tu dispositivo. Puedes cambiarla durante la configuración de Conversation, en Conversation chat Settings o en el editor de horario del personaje. Es un único ajuste global que comparten todos los chats de Conversation y que se sincroniza con otros clientes del mismo servidor.
 
 ### Herramientas de medios y sprite
 
@@ -338,8 +338,8 @@ Todos están desactivados de forma predeterminada. `LOREBOOK_STABLE_GROUP_WINNER
 | Variable | Predeterminado | Qué hace |
 | --- | --- | --- |
 | `LOREBOOK_STABLE_GROUP_WINNERS` | `false` | Conserva el mismo ganador del grupo de inclusión por chat mientras los candidatos no cambien, en vez de sortearlo en cada generación. Mantiene estable el inicio del prompt para la caché de prompts del proveedor. |
-| `LOREBOOK_NEW_BOOK_VECTORS` | `false` | Inicia los lorebooks nuevos con **Vectores** activado, para que sus entradas puedan vectorizarse y encontrarse por su significado de inmediato. Se aplica a los lorebooks creados en la app, importados sin un ajuste propio o creados por Game Mode y el Lorebook Keeper. Los lorebooks que crea Professor Mari ya empiezan con **Vectores** activado. Los lorebooks existentes conservan su propio ajuste. |
-| `LOREBOOK_COMPACT_STORED_SCANS` | `false` | Guarda el texto completo de las entradas activadas solo en el mensaje de asistente o narrador más reciente. Los mensajes más antiguos conservan los ID, las claves y las puntuaciones de las entradas. Hace mucho más pequeños los chats con lorebooks grandes. Si se borran mensajes más recientes, Active Context y los reintentos de agentes muestran el texto actual de la entrada para el mensaje que vuelve a ser el más reciente. |
+| `LOREBOOK_NEW_BOOK_VECTORS` | `false` | Inicia los lorebooks nuevos con **Vectores** activado, para que sus entradas puedan vectorizarse y encontrarse por su significado de inmediato. Se aplica a los lorebooks creados en la app, importados sin un ajuste propio o creados por Game mode y el Lorebook Keeper. Los lorebooks que crea Professor Mari ya empiezan con **Vectores** activado. Los lorebooks existentes conservan su propio ajuste. |
+| `LOREBOOK_COMPACT_STORED_SCANS` | `false` | Guarda el texto completo de las entradas activadas solo en el mensaje de asistente o narrador más reciente. Los mensajes más antiguos conservan los ID, las claves y las puntuaciones de las entradas. Hace mucho más pequeños los chats con lorebooks grandes. Si se borran mensajes más recientes, Active context y los reintentos de agentes muestran el texto actual de la entrada para el mensaje que vuelve a ser el más reciente. |
 
 `scripts/compact-lorebook-scans.mjs` aplica la misma regla a los chats más antiguos. Detén primero el servidor. Es una simulación a menos que pases `--apply`, y hace una copia de seguridad de ambas tablas de mensajes antes de escribir.
 
@@ -357,8 +357,8 @@ Todos están desactivados de forma predeterminada, salvo `STORAGE_YIELDING_SERIA
 | `STORAGE_CACHE_WINDOWS_BOOT_ID` | `false` | Solo Windows. Recuerda, hasta el siguiente reinicio del sistema, la comprobación de la hora de arranque que hace el bloqueo de almacenamiento en cada inicio (unos 1,5 a 2 s de PowerShell), en `.writer-boot-id.json` dentro de `DATA_DIR`. |
 | `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` | `false` | Solo Windows. <kbd>Ctrl</kbd>+<kbd>Break</kbd> y cerrar la consola también detienen el servidor limpiamente y escriben los guardados pendientes. Al cerrar la consola, los plazos son más breves para caber en los aproximadamente 5 s que permite Windows. |
 | `SHUTDOWN_FORCE_EXIT_ON_REPEAT` | `false` | Pulsar <kbd>Ctrl</kbd>+<kbd>C</kbd> o <kbd>Ctrl</kbd>+<kbd>Break</kbd> otra vez más de 1,5 s después de la primera vez termina el servidor de inmediato. Pueden perderse los guardados no escritos. Sin este ajuste, las repeticiones se ignoran y se aplica el límite de cierre de 8 s. |
-| `SHUTDOWN_EARLY_FLUSH` | `false` | Empieza a escribir los guardados pendientes cuando llega una señal de parada, mientras las conexiones aún se cierran. El reinicio de Advanced Settings no lo usa. |
-| `SHUTDOWN_RUNTIME_STOP_BUDGET_MS` | `0` | Cuánto espera una señal de parada a los runtimes en segundo plano (paquetes, extensiones, modelo integrado) antes de cerrar el almacenamiento. `0` espera a todos. Como máximo `2500`, para que el almacenamiento se cierre dentro del límite de 8 s. El reinicio de Advanced Settings sigue esperando a todos. |
+| `SHUTDOWN_EARLY_FLUSH` | `false` | Empieza a escribir los guardados pendientes cuando llega una señal de parada, mientras las conexiones aún se cierran. El reinicio de Advanced settings no lo usa. |
+| `SHUTDOWN_RUNTIME_STOP_BUDGET_MS` | `0` | Cuánto espera una señal de parada a los runtimes en segundo plano (paquetes, extensiones, modelo integrado) antes de cerrar el almacenamiento. `0` espera a todos. Como máximo `2500`, para que el almacenamiento se cierre dentro del límite de 8 s. El reinicio de Advanced settings sigue esperando a todos. |
 
 <a id="integrations-and-extras"></a>
 

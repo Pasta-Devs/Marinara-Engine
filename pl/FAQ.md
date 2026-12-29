@@ -27,7 +27,7 @@ Wydanie może mieć dwa pliki na system Android. To osobne aplikacje.
 - `marinara-engine-android-app.apk` to aplikacja na system Android. Działa na telefonie samodzielnie. Użyj tego pliku.
 - `marinara-engine-android.apk` to plik APK dla środowiska Termux, czyli wcześniejszy sposób. Otwiera aplikację Marinara Engine, która działa w środowisku Termux, i potrafi za ciebie skonfigurować Termux. Zobacz [Przewodnik instalacji na Android (Termux)](installation/android-termux.md).
 
-W aplikacji z pliku APK dla środowiska Termux ekran uruchamiania oferuje opcje **Open in browser** (otwórz w przeglądarce), **Retry connection** (ponów połączenie) i **Install / Start Marinara**. Aby później zmienić wybór, użyj **Settings → General → App Behavior → Open Android launcher (app or browser)** (ustawienia, ogólne, zachowanie aplikacji, otwórz ekran uruchamiania Android: aplikacja lub przeglądarka). Starsze pliki APK logują się ręcznie pod adresem `/android-login`.
+W aplikacji z pliku APK dla środowiska Termux ekran uruchamiania oferuje opcje **Open in browser** (otwórz w przeglądarce), **Retry connection** (ponów połączenie) i **Install / Start Marinara**. Aby później zmienić wybór, użyj **Settings → General → App behavior → Open Android launcher (app or browser)** (ustawienia, ogólne, zachowanie aplikacji, otwórz ekran uruchamiania Android: aplikacja lub przeglądarka). Starsze pliki APK logują się ręcznie pod adresem `/android-login`.
 
 ## Czy mogę dalej używać instalatora dla systemu Windows, skryptów startowych albo środowiska Termux?
 
@@ -49,13 +49,13 @@ Tak. Opcjonalna gra wieloosobowa pozwala kilku osobom dzielić jedną sesję Con
 
 ## Jak zmienić strefę czasową harmonogramów w trybie Conversation?
 
-Otwórz czat w trybie Conversation i wybierz opcję **Schedule timezone** (strefa czasowa harmonogramu) w panelu Chat Settings. **Use device** (użyj ustawień urządzenia) przywraca strefę czasową twojego urządzenia. To jedno globalne ustawienie dla wszystkich czatów w trybie Conversation, które synchronizuje się z innymi urządzeniami podłączonymi do tego samego serwera. Zobacz [Tryb Conversation: pierwsze kroki](conversation/getting-started.md).
+Otwórz czat w trybie Conversation i wybierz opcję **Schedule timezone** (strefa czasowa harmonogramu) w panelu Chat settings. **Use device** (użyj ustawień urządzenia) przywraca strefę czasową twojego urządzenia. To jedno globalne ustawienie dla wszystkich czatów w trybie Conversation, które synchronizuje się z innymi urządzeniami podłączonymi do tego samego serwera. Zobacz [Tryb Conversation: pierwsze kroki](conversation/getting-started.md).
 
 ## Czy każdy czat w trybie Conversation ma własny harmonogram?
 
-Nie. Harmonogram należy do postaci, więc używa go każdy czat w trybie Conversation z tą postacią. Edytuj go w **Character Editor → Convo → Weekly schedule** (edytor postaci, Convo, harmonogram tygodniowy).
+Nie. Harmonogram należy do postaci, więc używa go każdy czat w trybie Conversation z tą postacią. Edytuj go w **Character editor → Convo → Weekly schedule** (edytor postaci, Convo, harmonogram tygodniowy).
 
-Żeby w jednym czacie dostawać odpowiedzi od razu, wyłącz **Schedules** (harmonogramy) w panelu Chat Settings tego czatu. Ręczne nadpisanie statusu, takie jak **dnd**, nadal obowiązuje i należy do postaci we wszystkich czatach. Użyj **clear**, żeby je usunąć.
+Żeby w jednym czacie dostawać odpowiedzi od razu, wyłącz **Schedules** (harmonogramy) w panelu Chat settings tego czatu. Ręczne nadpisanie statusu, takie jak **dnd**, nadal obowiązuje i należy do postaci we wszystkich czatach. Użyj **clear**, żeby je usunąć.
 
 ## Czy do korzystania z aplikacji Marinara Engine potrzebny jest klucz API?
 
@@ -73,29 +73,29 @@ Marinara jest darmowa. Płacisz tyle, ile liczy sobie twoja usługa AI. Niektór
 
 ## Czy klucze API są bezpieczne?
 
-Tak. Każdy klucz API jest szyfrowany algorytmem AES-256, zanim zostanie zapisany. Eksport kont i profilu pomija tajne wartości, więc po użyciu funkcji **Import Profile** (import profilu) wpisz klucze ponownie, także przy imporcie pliku ZIP z pełną kopią zapasową. Plik ZIP z pełną kopią zapasową zawiera zaszyfrowane rekordy i plik klucza, który je odblokowuje, więc trzymaj go prywatnie. Zobacz [Kopia zapasowa i przywracanie danych aplikacji Marinara](data/backup-and-restore.md).
+Tak. Każdy klucz API jest szyfrowany algorytmem AES-256, zanim zostanie zapisany. Eksport kont i profilu pomija tajne wartości, więc po użyciu funkcji **Import profile** (import profilu) wpisz klucze ponownie, także przy imporcie pliku ZIP z pełną kopią zapasową. Plik ZIP z pełną kopią zapasową zawiera zaszyfrowane rekordy i plik klucza, który je odblokowuje, więc trzymaj go prywatnie. Zobacz [Kopia zapasowa i przywracanie danych aplikacji Marinara](data/backup-and-restore.md).
 
 ## Czym jest karta postaci?
 
-Karta postaci to zapisany profil postaci AI: imię, awatar, osobowość, historia i powitanie. Karty tworzy się w panelu **Character Editor** (edytor postaci) albo importuje z innych aplikacji. Zobacz [Tworzenie i edycja postaci](characters/creating-and-editing-characters.md).
+Karta postaci to zapisany profil postaci AI: imię, awatar, osobowość, historia i powitanie. Karty tworzy się w panelu **Character editor** (edytor postaci) albo importuje z innych aplikacji. Zobacz [Tworzenie i edycja postaci](characters/creating-and-editing-characters.md).
 
 ## Czym jest lorebook i jak używać jednego przy kilku postaciach?
 
 Lorebook to zbiór faktów o świecie. Każdy wpis trafia do promptu tylko wtedy, gdy w czacie pojawią się jego słowa wyzwalające. Możesz:
 
-1. Wypełnić pole **Linked Characters** (powiązane postacie) lub **Linked Personas** (powiązane persony) w edytorze lorebooka. Lorebook działa wtedy w każdym czacie z nimi.
-2. Otworzyć **Chat Settings → Lorebooks → Add Lorebook** (ustawienia czatu, lorebooki, dodanie lorebooka), żeby przypisać go do jednego czatu.
+1. Wypełnić pole **Linked characters** (powiązane postacie) lub **Linked personas** (powiązane persony) w edytorze lorebooka. Lorebook działa wtedy w każdym czacie z nimi.
+2. Otworzyć **Chat settings → Lorebooks → Add lorebook** (ustawienia czatu, lorebooki, dodanie lorebooka), żeby przypisać go do jednego czatu.
 3. Ograniczyć pojedyncze wpisy do wybranych postaci.
 
 Zobacz [Lorebooki](lorebooks/overview.md).
 
 ## Czym jest agent?
 
-Agent to opcjonalny pomocnik AI, który działa w trakcie czatu i zajmuje się jednym konkretnym zadaniem, na przykład śledzi scenę albo dodaje mapy. Świeża instalacja nie ma żadnych agentów. Otwórz **Agents → Agent Organizer** (agenci, organizowanie agentów), wybierz agenta i zainstaluj go. Potem włącz go osobno dla każdego czatu w **Chat Settings**. Zobacz [Agenci](agents/agents-overview.md).
+Agent to opcjonalny pomocnik AI, który działa w trakcie czatu i zajmuje się jednym konkretnym zadaniem, na przykład śledzi scenę albo dodaje mapy. Świeża instalacja nie ma żadnych agentów. Otwórz **Agents → Agent organizer** (agenci, organizowanie agentów), wybierz agenta i zainstaluj go. Potem włącz go osobno dla każdego czatu w **Chat settings**. Zobacz [Agenci](agents/agents-overview.md).
 
 ## Jak skonfigurować Noodle?
 
-Noodle to lokalna, fikcyjna sieć społecznościowa dla twoich postaci. Zainstaluj **Noodle** z **Agents → Agent Organizer**, uruchom aplikację Marinara Engine ponownie, gdy pojawi się prośba, a potem otwórz **Home → Noodle** (ekran główny, Noodle). Zobacz [Noodle: wbudowana oś czasu społecznościowa](agents/noodle.md).
+Noodle to lokalna, fikcyjna sieć społecznościowa dla twoich postaci. Zainstaluj **Noodle** z **Agents → Agent organizer**, uruchom aplikację Marinara Engine ponownie, gdy pojawi się prośba, a potem otwórz **Home → Noodle** (ekran główny, Noodle). Zobacz [Noodle: wbudowana oś czasu społecznościowa](agents/noodle.md).
 
 ## Dlaczego postać nie odpowiada?
 
@@ -103,15 +103,15 @@ Zwykle czat nie ma konta ani modelu, klucz API jest błędny albo na koncie sko�
 
 ## Dlaczego postać nie pamięta wcześniejszych wiadomości?
 
-Modele czytają naraz tylko ograniczoną ilość tekstu, więc w długich czatach stare wiadomości wypadają z pola widzenia. Pomagają w tym dwa narzędzia. **Memory Recall** przywraca pasujące starsze wiadomości, a podsumowania skracają stare wiadomości do streszczeń. Oba znajdziesz w **Chat Settings**. W długich czatach w trybie Roleplay użyj funkcji **Advanced Memory Recall** (zaawansowane przywoływanie pamięci) w **Chat Settings → Memory Recall**. Zobacz [Memory Recall i podsumowania czatu](agents/memory.md).
+Modele czytają naraz tylko ograniczoną ilość tekstu, więc w długich czatach stare wiadomości wypadają z pola widzenia. Pomagają w tym dwa narzędzia. **Memory recall** przywraca pasujące starsze wiadomości, a podsumowania skracają stare wiadomości do streszczeń. Oba znajdziesz w **Chat settings**. W długich czatach w trybie Roleplay użyj funkcji **Advanced memory recall** (zaawansowane przywoływanie pamięci) w **Chat settings → Memory recall**. Zobacz [Memory recall i podsumowania czatu](agents/memory.md).
 
 ## Jak utworzyć kopię zapasową danych?
 
-Otwórz **Settings → Data → Backup & Restore** (ustawienia, dane, kopia zapasowa i przywracanie) i kliknij **Download Backup** (pobranie kopii zapasowej). Zapisuje to plik `.zip` z twoimi danymi i wgranymi plikami. Żeby przywrócić dane, kliknij **Import Profile (JSON/ZIP)** w tej samej sekcji. Ta sama sekcja może też tworzyć kopię zapasową codziennie, co tydzień albo co miesiąc. Zobacz [Kopia zapasowa i przywracanie danych aplikacji Marinara](data/backup-and-restore.md).
+Otwórz **Settings → Data → Backup & restore** (ustawienia, dane, kopia zapasowa i przywracanie) i kliknij **Download backup** (pobranie kopii zapasowej). Zapisuje to plik `.zip` z twoimi danymi i wgranymi plikami. Żeby przywrócić dane, kliknij **Import profile (JSON/ZIP)** w tej samej sekcji. Ta sama sekcja może też tworzyć kopię zapasową codziennie, co tydzień albo co miesiąc. Zobacz [Kopia zapasowa i przywracanie danych aplikacji Marinara](data/backup-and-restore.md).
 
 ## Jak działają rozszerzenia i czy da się importować kod z zewnątrz?
 
-Domyślnie szkice rozszerzeń Personal Extension tworzy tylko Professor Mari. Szkic na starcie jest wyłączony, a przed jego uruchomieniem zatwierdzasz dokładny kod. Import z zewnątrz jest ukryty, dopóki host nie ustawi `ENABLE_EXTERNAL_EXTENSIONS=true` w pliku `.env`, a ty nie zaakceptujesz ostrzeżenia w **Settings → Advanced → Danger Zone** (ustawienia, zaawansowane, strefa zagrożenia). Gdy Marinara działa na telefonie lub tablecie w aplikacji na system Android albo w aplikacji na iPhone'a i iPada, rozszerzenia od innych osób nie działają. Żeby ich używać, połącz aplikację z aplikacją Marinara na komputerze. Zobacz [Rozszerzenia osobiste](extending/personal-extensions.md).
+Domyślnie szkice rozszerzeń Personal extension tworzy tylko Professor Mari. Szkic na starcie jest wyłączony, a przed jego uruchomieniem zatwierdzasz dokładny kod. Import z zewnątrz jest ukryty, dopóki host nie ustawi `ENABLE_EXTERNAL_EXTENSIONS=true` w pliku `.env`, a ty nie zaakceptujesz ostrzeżenia w **Settings → Advanced → Danger zone** (ustawienia, zaawansowane, strefa zagrożenia). Gdy Marinara działa na telefonie lub tablecie w aplikacji na system Android albo w aplikacji na iPhone'a i iPada, rozszerzenia od innych osób nie działają. Żeby ich używać, połącz aplikację z aplikacją Marinara na komputerze. Zobacz [Rozszerzenia osobiste](extending/personal-extensions.md).
 
 ## Gdzie przechowywane są moje dane?
 
@@ -125,13 +125,13 @@ Nie. Aktualizacja zachowuje postacie, czaty i ustawienia. Mimo to najpierw zrób
 
 Professor Mari to wbudowana asystentka na ekranie głównym. Wyjaśnia działanie aplikacji, a na twoją prośbę tworzy i edytuje postacie, persony, lorebooki i presety. Każda zmiana pokazuje kartę z przyciskiem **Undo** (cofnięcie). Zobacz [Professor Mari](home/professor-mari.md).
 
-## Czym jest agent Storyboard i jak go używać w trybie Game Mode?
+## Czym jest agent Storyboard i jak go używać w trybie Game mode?
 
-Zamienia gotowy tekst opowieści w obrazy. Zainstaluj agenta **Storyboard** z **Agents → Agent Organizer**, a potem włącz go w czacie. Zobacz [Przewodnik po agencie Storyboard](game/storyboard.md).
+Zamienia gotowy tekst opowieści w obrazy. Zainstaluj agenta **Storyboard** z **Agents → Agent organizer**, a potem włącz go w czacie. Zobacz [Przewodnik po agencie Storyboard](game/storyboard.md).
 
 ## Czy postacie mogą mówić na głos w rozmowie?
 
-Tak, w trybie Conversation. Zainstaluj **Calls** z **Agents → Agent Organizer**. Potrzebny jest też model dla zadania **Voice** (głos) w **Connections**. Kroki, w tym rozpoznawanie mowy z mikrofonu, opisuje przewodnik [Rozmowy](conversation/calls.md).
+Tak, w trybie Conversation. Zainstaluj **Calls** z **Agents → Agent organizer**. Potrzebny jest też model dla zadania **Voice** (głos) w **Connections**. Kroki, w tym rozpoznawanie mowy z mikrofonu, opisuje przewodnik [Rozmowy](conversation/calls.md).
 
 ## Czy Marinara potrafi generować obrazy?
 
@@ -139,7 +139,7 @@ Tak. Dodaj konto do generowania obrazów, na przykład **Pollinations** (bez klu
 
 ## Jak czytać dokumentację w aplikacji?
 
-Na ekranie głównym kliknij **Documentation** (dokumentacja) na pasku skrótów. Na telefonie najpierw otwórz menu skrótów. W sekcji FAQ na ekranie głównym możesz też kliknąć **Open Documentation** (otwarcie dokumentacji).
+Na ekranie głównym kliknij **Documentation** (dokumentacja) na pasku skrótów. Na telefonie najpierw otwórz menu skrótów. W sekcji FAQ na ekranie głównym możesz też kliknąć **Open documentation** (otwarcie dokumentacji).
 
 ## Gdzie szukać pomocy albo zgłosić błąd?
 

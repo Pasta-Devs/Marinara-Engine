@@ -1,6 +1,6 @@
-# Game Mode: Würfel und Fertigkeitsproben
+# Game mode: Würfel und Fertigkeitsproben
 
-Mit der Würfel-Schaltfläche würfelst du im Game Mode für den Game Master (GM). Diese Anleitung zeigt außerdem, wie der GM eine Fertigkeitsprobe gegen eine Difficulty Class (DC) abwickelt, die Zahl, die ein Wurf erreichen oder übertreffen muss.
+Mit der Würfel-Schaltfläche würfelst du im Game mode für den Game Master (GM). Diese Anleitung zeigt außerdem, wie der GM eine Fertigkeitsprobe gegen eine Difficulty Class (DC) abwickelt, die Zahl, die ein Wurf erreichen oder übertreffen muss.
 
 ## Würfeln
 
@@ -134,7 +134,7 @@ In einem Spiel mit Regelsatz, etwa 5e (SRD 5.1), nutzen Proben die eigenen Würf
 
 ### Wie ein gewürfelter Zug erzählt wird
 
-Fordert der GM im Text eine Probe an, wertet Marinara die Würfel aus und hat drei Wege, den Ausgang abzuschließen. Alle drei stehen unter **Chat Settings → Function Calling**.
+Fordert der GM im Text eine Probe an, wertet Marinara die Würfel aus und hat drei Wege, den Ausgang abzuschließen. Alle drei stehen unter **Chat settings → Function calling**.
 
 | Einstellung | Standard | Was passiert |
 | --- | --- | --- |
@@ -162,7 +162,7 @@ Schreibt der GM eine Probe in keiner dieser Formen, behandelt Marinara sie wie d
 
 - **Narrate dice outcomes immediately** wird währenddessen nicht verwendet. Die Option bleibt sichtbar, aber deaktiviert, und ihr gespeicherter Wert bleibt erhalten und gilt wieder, sobald du diese Option ausschaltest.
 - Bestehende Züge ändern sich nicht. Der Schalter betrifft nur Züge, die nach dem Einschalten generiert werden.
-- In zwei Fällen kann ein Zug weiterhin mehr als eine Anfrage kosten: wenn **Enable Tool Use** (Tool-Nutzung aktivieren) an ist und das Würfel-Tool in deiner Tool-Liste steht (ein Tool-Aufruf kostet eine volle zusätzliche Runde), oder wenn ein anderer **Game tool provider** (Anbieter für Game-Tools) als **Same as narrator** (wie der Erzähler) eingestellt ist (er stellt immer eine Planungsanfrage).
+- In zwei Fällen kann ein Zug weiterhin mehr als eine Anfrage kosten: wenn **Enable tool use** (Tool-Nutzung aktivieren) an ist und das Würfel-Tool in deiner Tool-Liste steht (ein Tool-Aufruf kostet eine volle zusätzliche Runde), oder wenn ein anderer **Game tool provider** (Anbieter für Game-Tools) als **Same as narrator** (wie der Erzähler) eingestellt ist (er stellt immer eine Planungsanfrage).
 - Lässt sich etwas nicht würfeln, ersetzt ein kurzer Hinweis die Zahl, nie ein erfundener Wert. **Logs** sagt, was ausgelassen wurde.
 - Während der Zug geschrieben wird, bleiben Platzhalter und Zweigblöcke aus dem Streaming-Text heraus, sodass du nie siehst, wie sich eine Zahl ändert.
 
@@ -204,7 +204,7 @@ Was Marinara ohne die Mitarbeit des GM durchsetzt:
 
 ## Verwandte Anleitungen
 
-- [Game Mode: Mit einem Regelsatz spielen](rulesets.md)
-- [Game Mode: Kampf](combat.md)
-- [Game Mode: Erste Schritte](getting-started.md)
-- [Game Mode: Party und NPCs](party-and-npcs.md)
+- [Game mode: Mit einem Regelsatz spielen](rulesets.md)
+- [Game mode: Kampf](combat.md)
+- [Game mode: Erste Schritte](getting-started.md)
+- [Game mode: Party und NPCs](party-and-npcs.md)

@@ -87,7 +87,7 @@ html, body { background-color: #ff0000 !important; }
 
 - `packages/client/src/components/chat/ChatInput.tsx`：外层容器应为 `mari-chat-input chat-input-container px-3 pb-3`。
 - `packages/client/src/components/chat/ConversationInput.tsx`：外层容器应为 `mari-chat-input chat-input-container relative px-2 sm:px-3 pb-3`。
-- `packages/client/src/components/game/GameNarration.tsx`（Game Mode 的输入框就在里面）：外层容器应为 `pb-[max(0.75rem,var(--mari-bottom-clearance))]`。
+- `packages/client/src/components/game/GameNarration.tsx`（Game mode 的输入框就在里面）：外层容器应为 `pb-[max(0.75rem,var(--mari-bottom-clearance))]`。
 
 ## 重新构建
 

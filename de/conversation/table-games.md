@@ -2,11 +2,11 @@
 
 Spiele Last Card, Schach, Poker, 8-Ball Pool, Tic-Tac-Toe und Schere, Stein, Papier gegen die Charaktere eines Conversation-Chats. Marinara teilt die Karten aus, baut das Spielfeld auf, achtet auf jede Regel, und jeder Charakter am Tisch erzählt seine Züge im Rollenspiel-Ton. Während du spielst, erscheint über dem Nachrichtenfeld ein lebendes Spielfeld.
 
-Jedes Spiel ist ein optionales Paket. Installiere die, die du willst, über **Agents → Agent Organizer** und starte Marinara neu, wenn der Katalog dazu auffordert. Ein Spiel, das du nicht installiert hast, hat keinen Slash-Befehl, erscheint nicht in der Spieleauswahl, und sein Schalter **Commands** bleibt verborgen.
+Jedes Spiel ist ein optionales Paket. Installiere die, die du willst, über **Agents → Agent organizer** und starte Marinara neu, wenn der Katalog dazu auffordert. Ein Spiel, das du nicht installiert hast, hat keinen Slash-Befehl, erscheint nicht in der Spieleauswahl, und sein Schalter **Commands** bleibt verborgen.
 
 Regeln, die für jedes Spiel gelten:
 
-- Tischspiele funktionieren nur in Conversation Mode. In einem Roleplay-Chat siehst du eine Nachricht, dass Spiele nur in Conversation-Chats gespielt werden können.
+- Tischspiele funktionieren nur in Conversation mode. In einem Roleplay-Chat siehst du eine Nachricht, dass Spiele nur in Conversation-Chats gespielt werden können.
 - Pro Chat kann immer nur ein Spiel aktiv sein. Ein neues Spiel zu starten ersetzt das aktuelle, auch ein beendetes, das noch sein Endbanner zeigt.
 - Der Chat braucht mindestens einen Charakter, und du musst mindestens einen davon als Bot setzen. Züge der Bots nutzen dasselbe Modell wie die normalen Chat-Antworten. Ein zusätzliches Konto oder ein API-Key ist nicht nötig.
 
@@ -119,13 +119,13 @@ Ein Spiel vorzeitig zu beenden löscht seinen Stand und vermerkt keinen Sieger.
 
 ## Charaktere selbst Spiele starten lassen
 
-Öffne **Chat Settings → Agents → Commands**, oder nutze beim Erstellen des Chats den Schritt **Automation**. Der Hauptschalter **Commands** steuert alle Aktionen, die Charaktere selbst auslösen, auch Tischspiele, Selfies und Anrufe. Ist er aus, beginnen Charaktere von sich aus nichts.
+Öffne **Chat settings → Agents → Commands**, oder nutze beim Erstellen des Chats den Schritt **Automation**. Der Hauptschalter **Commands** steuert alle Aktionen, die Charaktere selbst auslösen, auch Tischspiele, Selfies und Anrufe. Ist er aus, beginnen Charaktere von sich aus nichts.
 
-Jedes installierte Spiel hat einen eigenen Schalter, der an ist, solange du ihn nicht ausschaltest: **Last Card**, **Chess**, **Poker**, **8-Ball Pool**, **Tic-Tac-Toe** und **Rock-Paper-Scissors**. Weitere Spielepakete wie Blackjack oder Five Letters haben einen Schalter mit dem Namen des Spiels. Siehe [Wählen, welche Commands ein Charakter nutzen darf](getting-started.md#choose-which-commands-a-character-can-use).
+Jedes installierte Spiel hat einen eigenen Schalter, der an ist, solange du ihn nicht ausschaltest: **Last Card**, **Chess**, **Poker**, **8-Ball Pool**, **Tic-tac-toe** und **Rock-paper-scissors**. Weitere Spielepakete wie Blackjack oder Five Letters haben einen Schalter mit dem Namen des Spiels. Siehe [Wählen, welche Commands ein Charakter nutzen darf](getting-started.md#choose-which-commands-a-character-can-use).
 
 Diese Schalter steuern nur, was Charaktere tun. Der Slash-Befehl eines Spiels und die Formulierung „let's play“ funktionieren auch, wenn sein Schalter aus ist.
 
 ## Verwandte Anleitungen
 
-- [Conversation Mode: Erste Schritte](getting-started.md)
+- [Conversation mode: Erste Schritte](getting-started.md)
 - [Referenz der Slash-Befehle](../chats/slash-commands.md)

@@ -15,7 +15,7 @@ El modo permanece bloqueado salvo que el servidor configure esta opción. No la 
 Una partida nueva se juega en uno de dos modos de juego. Eliges el modo en el primer paso, y la partida lo conserva en todas sus sesiones:
 
 - **Overworld** es un mundo creado para tu ambientación, que se recorre en un mapa del overworld, con pueblos, lugares que explorar y mazmorras. Necesita un kit de ambientación y un mundo. Hasta que elijas un kit, se usa el de tu primer género (High fantasy si el género no tiene uno), y se genera un mundo al azar para él.
-- **VN** es Game Mode como siempre ha sido, contado como una novela visual: escena por escena, con el mapa de la escena y las batallas, y sin kit de ambientación, mundo, overworld, pueblos ni mapas de mazmorras.
+- **VN** es Game mode como siempre ha sido, contado como una novela visual: escena por escena, con el mapa de la escena y las batallas, y sin kit de ambientación, mundo, overworld, pueblos ni mapas de mazmorras.
 
 Overworld está bloqueado salvo que quien administra el servidor defina `MARINARA_OVERWORLD_GAMES`. Mientras está bloqueado, su tarjeta aparece atenuada con la nota "Las partidas Overworld, con un kit de ambientación y un mundo generado, todavía no están listas. Las partidas nuevas empiezan como partidas VN." Entonces todas las partidas nuevas son VN, y las opciones de kit de ambientación y de mundo no aparecen. Una partida creada antes de que existiera esta opción sigue jugándose como antes: con un mundo es una partida Overworld; sin él, una partida VN.
 
@@ -55,7 +55,7 @@ Un mundo se crea a partir de una **World seed** (Semilla del mundo). La misma se
 
 **Ediciones manuales.** En un editor de mundos puedes renombrar o mover lugares, pintar el terreno, añadir lugares y personas, pintar el campo de batalla táctico de un lugar (consulta [Combate](../game/combat.md#tactical-battles-and-terrain)) y trazar un pueblo (consulta [El pueblo](#the-town)). Todas las partes del juego ven las ediciones al instante. Un lugar renombrado sigue respondiendo a su nombre anterior. Las ediciones cambian el mundo de ahora en adelante, nunca su pasado. Un pueblo conserva su trazado, así que los lugares y las personas que añades van a sus siguientes parcelas libres y viviendas.
 
-**Archivos de mundo.** **Download this world** (Descargar este mundo), en **Your world**, guarda el mundo que estás creando, y **Download the world** (Descargar el mundo), en la pestaña World de una partida, guarda el mundo de esa partida con sus ediciones manuales como un archivo `.world.json`. **Import a world file** (Importar un archivo de mundo), junto al kit de ambientación, lo lee en la configuración de una partida nueva: elige el kit del archivo y crea su mundo. **Your worlds** (Tus mundos) hace lo mismo con un mundo de tu biblioteca. Un archivo también puede llevar la historia del mundo: los sucesos y las escenas que escribió quien lo creó. Las escenas de una historia aparecen en la narración antes de la respuesta del GM, exactamente como se escribieron, y sus objetivos de misión aparecen en **Story** (Historia), en la pestaña World del diario. Para escribir una, consulta [Escribir guiones de historia de Game Mode](writing-story-scripts.md). Las ediciones manuales y la historia pertenecen a esa semilla y ese planteamiento, así que se dejan fuera si cambias cualquiera de los dos. Un archivo que no se puede leer se rechaza y el asistente dice por qué. Si el contenido de un archivo no encaja con el kit, una parte se deja fuera y el asistente dice cuál.
+**Archivos de mundo.** **Download this world** (Descargar este mundo), en **Your world**, guarda el mundo que estás creando, y **Download the world** (Descargar el mundo), en la pestaña World de una partida, guarda el mundo de esa partida con sus ediciones manuales como un archivo `.world.json`. **Import a world file** (Importar un archivo de mundo), junto al kit de ambientación, lo lee en la configuración de una partida nueva: elige el kit del archivo y crea su mundo. **Your worlds** (Tus mundos) hace lo mismo con un mundo de tu biblioteca. Un archivo también puede llevar la historia del mundo: los sucesos y las escenas que escribió quien lo creó. Las escenas de una historia aparecen en la narración antes de la respuesta del GM, exactamente como se escribieron, y sus objetivos de misión aparecen en **Story** (Historia), en la pestaña World del diario. Para escribir una, consulta [Escribir guiones de historia de Game mode](writing-story-scripts.md). Las ediciones manuales y la historia pertenecen a esa semilla y ese planteamiento, así que se dejan fuera si cambias cualquiera de los dos. Un archivo que no se puede leer se rechaza y el asistente dice por qué. Si el contenido de un archivo no encaja con el kit, una parte se deja fuera y el asistente dice cuál.
 
 **Más adelante, y lo que se conserva.** A una partida creada sin mundo se le puede dar uno más adelante desde la pestaña **World** (Mundo) del diario, con **Generate a world for this game** (Generar un mundo para esta partida). El mundo empieza a partir del siguiente turno, y los turnos pasados, el mapa y la gente se quedan como están. El botón aparece atenuado mientras Overworld está bloqueado. Una partida conserva su mundo tal como se creó, así que una sesión nueva, una rama y un chat exportado conservan el mismo mundo. Un mundo creado por una versión anterior del generador sigue jugándose, pero ya no se puede editar.
 
@@ -93,13 +93,13 @@ Un paquete solo necesita los mosaicos que cambia, y todo lo que deja fuera se di
 
 ### Elegir iconos para el inventario
 
-Los paquetes de iconos cambian las imágenes en Game Mode. Tus objetos y las reglas siguen igual.
+Los paquetes de iconos cambian las imágenes en Game mode. Tus objetos y las reglas siguen igual.
 
 1. Abre **Agents → Icon packs** (Agentes → Paquetes de iconos) y haz clic en **Import an icon pack** (Importar un paquete de iconos).
 2. Elige un archivo JSON de un paquete de tablero que contenga `"environment": "icons"`. Revisa las imágenes, la versión y el número de iconos en la vista previa.
 3. Haz clic en **Import pack** (Importar paquete). El paquete aparece en la lista.
 4. Elige un paquete en **Default for all campaigns** (Predeterminado para todas las campañas). Con **Automatic** (Automático) se usa el primer paquete en orden alfabético.
-5. Para cambiar los iconos de una sola partida, abre **Chat Settings → Icon packs** (Configuración del chat → Paquetes de iconos) en esa partida. Elige un paquete, **Use default** (Usar el predeterminado) o **No icon pack** (Sin paquete de iconos).
+5. Para cambiar los iconos de una sola partida, abre **Chat settings → Icon packs** (Configuración del chat → Paquetes de iconos) en esa partida. Elige un paquete, **Use default** (Usar el predeterminado) o **No icon pack** (Sin paquete de iconos).
 
 En **Agents → Icon packs**, haz clic en el nombre del paquete para volver a ver la vista previa. Usa **Export** para exportarlo o **Remove** para quitar todas sus versiones.
 
@@ -160,7 +160,7 @@ La lluvia y las tormentas en terreno abierto debilitan los elementos parecidos a
 
 ### Botín
 
-El botín depende de tu ambientación. Una partida con kit de ambientación suelta el botín propio del kit (una partida de la época actual suelta una tarjeta regalo o un botiquín, nunca una espada encantada), y puedes cambiar los nombres de esos objetos en **Edit its terms**. Una partida sin kit suelta lo que suele tener su género. Un género sin kit inicial, como Steampunk, suelta objetos genéricos. En una partida cuyo conjunto de reglas tiene sus propias tablas de botín, los enemigos sueltan en su lugar los objetos del conjunto, y un conjunto que desactiva los objetos propios de Game Mode suelta solo los suyos.
+El botín depende de tu ambientación. Una partida con kit de ambientación suelta el botín propio del kit (una partida de la época actual suelta una tarjeta regalo o un botiquín, nunca una espada encantada), y puedes cambiar los nombres de esos objetos en **Edit its terms**. Una partida sin kit suelta lo que suele tener su género. Un género sin kit inicial, como Steampunk, suelta objetos genéricos. En una partida cuyo conjunto de reglas tiene sus propias tablas de botín, los enemigos sueltan en su lugar los objetos del conjunto, y un conjunto que desactiva los objetos propios de Game mode suelta solo los suyos.
 
 ### Campos de batalla hechos a mano
 
@@ -194,7 +194,7 @@ Un juego que empezó con un kit de ambientación tiene una familia artística, q
 - **Backgrounds**: `backgrounds/<family>`. Los fondos generados en un juego con kit de ambientación también se guardan ahí.
 - **Sonidos de combate**: un sonido en `sfx/combat/<family>` con el mismo nombre que uno incluido, como `sword-swing`, lo reemplaza en los juegos de esa familia. Los sonidos de combate incluidos son de fantasía, así que los combates de otras familias quedan en silencio hasta que añadas los suyos.
 
-Los fondos iniciales incluidos cuentan como compartidos, excepto los de fantasía (`ancient_library`, `castle_cliff`, `enchanted_forest`) y el moderno `city_night`. Un kit de ambientación guardado antes de que existieran las familias artísticas sigue funcionando: uno creado a partir de un kit inicial usa la familia de ese kit inicial, y cualquier otro usa todas las carpetas hasta que elijas una familia en **Art and music**. La barra de selección de **Game Assets** (Recursos del juego) muestra la familia del juego abierto.
+Los fondos iniciales incluidos cuentan como compartidos, excepto los de fantasía (`ancient_library`, `castle_cliff`, `enchanted_forest`) y el moderno `city_night`. Un kit de ambientación guardado antes de que existieran las familias artísticas sigue funcionando: uno creado a partir de un kit inicial usa la familia de ese kit inicial, y cualquier otro usa todas las carpetas hasta que elijas una familia en **Art and music**. La barra de selección de **Game assets** (Recursos del juego) muestra la familia del juego abierto.
 
 ## World Maps: desde el mundo
 
@@ -202,4 +202,4 @@ Los fondos iniciales incluidos cuentan como compartidos, excepto los de fantasí
 
 ## Guiones de historia
 
-Los mundos pueden incluir guiones de historia. Consulta [Escribir guiones de historia de Game Mode](writing-story-scripts.md).
+Los mundos pueden incluir guiones de historia. Consulta [Escribir guiones de historia de Game mode](writing-story-scripts.md).

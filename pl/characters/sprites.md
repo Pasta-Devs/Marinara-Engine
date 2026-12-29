@@ -6,18 +6,18 @@ Zanim zaczniesz: nazwij każdy plik tak jak nastrój, na przykład `happy.png`, 
 
 Są dwa rodzaje sprite'ów:
 
-- **Facial Expressions** (wyrazy twarzy) to portrety dla nastrojów takich jak radość, smutek albo złość.
+- **Facial expressions** (wyrazy twarzy) to portrety dla nastrojów takich jak radość, smutek albo złość.
 - **Full-body** (całe sylwetki) to obrazy całej postaci w pozach takich jak idle, walk albo battle stance.
 
-Sprite'y widać na ekranie w trybie Roleplay Mode i Game Mode, ale nie w czatach w trybie Conversation. Wgrywać je można w każdym trybie, bo sprite'y postaci są dostępne w każdym czacie. Persona ma tę samą część **Sprites** (sprite'y), która działa w ten sam sposób.
+Sprite'y widać na ekranie w trybie Roleplay mode i Game mode, ale nie w czatach w trybie Conversation. Wgrywać je można w każdym trybie, bo sprite'y postaci są dostępne w każdym czacie. Persona ma tę samą część **Sprites** (sprite'y), która działa w ten sam sposób.
 
 ## Gdzie znaleźć sprite'y
 
 1. Otwórz postać (albo personę) w jej edytorze.
 2. Otwórz sekcję **Images** (obrazy), a potem kliknij **Sprites** u góry sekcji.
-3. Na górze wybierz kategorię: **Facial Expressions**, **Full-body** albo **Clips**.
+3. Na górze wybierz kategorię: **Facial expressions**, **Full-body** albo **Clips**.
 
-Poniższe sekcje opisują kategorie **Facial Expressions** i **Full-body**. Kategoria **Clips** (klipy) należy do funkcji rozmów i pojawia się po jej zainstalowaniu. Zobacz [Rozmowy audio i wideo w trybie Conversation](../conversation/calls.md).
+Poniższe sekcje opisują kategorie **Facial expressions** i **Full-body**. Kategoria **Clips** (klipy) należy do funkcji rozmów i pojawia się po jej zainstalowaniu. Zobacz [Rozmowy audio i wideo w trybie Conversation](../conversation/calls.md).
 
 <a id="upload-your-own-sprites"></a>
 ## Wgrywanie własnych sprite'ów
@@ -26,7 +26,7 @@ Można wgrać obrazy PNG, JPEG, GIF, WebP, AVIF i SVG. Najlepiej wyglądają pli
 
 ### Wgrywanie jednego lub kilku sprite'ów
 
-1. Otwórz **Images → Sprites** i wybierz **Facial Expressions** albo **Full-body**.
+1. Otwórz **Images → Sprites** i wybierz **Facial expressions** albo **Full-body**.
 2. Kliknij **Add sprites** (dodawanie sprite'ów).
 3. Kliknij **Upload images** (wgrywanie obrazów), przejdź do swojego folderu i zaznacz znajdujące się w nim obrazy. Można zaznaczyć kilka naraz.
 4. W oknie **Import images** (import obrazów) kliknij **Import** (import). **Cancel** (anulowanie) niczego nie dodaje.
@@ -55,9 +55,9 @@ Agent Expression Engine widzi zarówno wyraz twarzy (`happy`), jak i pełną naz
 
 O tym, kiedy i jak pojawiają się sprite'y, decydujesz w ustawieniach czatu, a nie w edytorze postaci.
 
-### Roleplay Mode
+### Roleplay mode
 
-W trybie Roleplay sprite'ami steruje agent Expression Engine. Agent to pomocnik, który działa równolegle z odpowiedziami. Zobacz [Agenci: pomocnicy AI w czatach](../agents/agents-overview.md). Expression Engine odczytuje nastrój każdej wiadomości i dobiera pasujący sprite z wyrazem twarzy. Dodaj go do czatu, a jeśli go nie masz, zainstaluj go z sekcji **Agent Organizer** (organizowanie agentów). Zobacz [Agenci do pobrania: przegląd pakietów](../agents/built-in-agents.md#expression-engine).
+W trybie Roleplay sprite'ami steruje agent Expression Engine. Agent to pomocnik, który działa równolegle z odpowiedziami. Zobacz [Agenci: pomocnicy AI w czatach](../agents/agents-overview.md). Expression Engine odczytuje nastrój każdej wiadomości i dobiera pasujący sprite z wyrazem twarzy. Dodaj go do czatu, a jeśli go nie masz, zainstaluj go z sekcji **Agent organizer** (organizowanie agentów). Zobacz [Agenci do pobrania: przegląd pakietów](../agents/built-in-agents.md#expression-engine).
 
 Żeby sprite'y się pojawiły, muszą być spełnione wszystkie poniższe warunki:
 
@@ -65,41 +65,41 @@ W trybie Roleplay sprite'ami steruje agent Expression Engine. Agent to pomocnik,
 - Przynajmniej jedna postać albo persona jest wybrana jako właściciel sprite'ów.
 - Przynajmniej jedno źródło sprite'ów jest włączone.
 
-Otwórz **Chat Settings → Agents** (ustawienia czatu, agenci) i znajdź kafelek **Expression Engine**:
+Otwórz **Chat settings → Agents** (ustawienia czatu, agenci) i znajdź kafelek **Expression Engine**:
 
-- **Sprite Source** (źródło sprite'ów): **Expressions**, **Full-body** albo oba. Domyślnie oba są włączone, a przynajmniej jedno musi zostać włączone.
-- **Expression Avatars** (awatary z wyrazami twarzy) zastępuje mały awatar przy wiadomości pasującym sprite'em z wyrazem twarzy. Domyślnie jest wyłączone i działa tylko w trybie Roleplay.
+- **Sprite source** (źródło sprite'ów): **Expressions**, **Full-body** albo oba. Domyślnie oba są włączone, a przynajmniej jedno musi zostać włączone.
+- **Expression avatars** (awatary z wyrazami twarzy) zastępuje mały awatar przy wiadomości pasującym sprite'em z wyrazem twarzy. Domyślnie jest wyłączone i działa tylko w trybie Roleplay.
 - **Only show active sprites** (pokazywanie tylko aktywnych sprite'ów) pokazuje tylko postacie z ostatniego ukończonego wyniku i zostawia bieżące sprite'y widoczne, dopóki powstaje kolejny wynik.
 
-### Game Mode
+### Game mode
 
-W trybie Game Mode sprite całej sylwetki pokazuje się automatycznie dla postaci, która mówi albo walczy. Agent Expression Engine nie jest potrzebny, wystarczą sprite'y całej sylwetki tej postaci. Zobacz [Game Mode: pierwsze kroki](../game/getting-started.md).
+W trybie Game mode sprite całej sylwetki pokazuje się automatycznie dla postaci, która mówi albo walczy. Agent Expression Engine nie jest potrzebny, wystarczą sprite'y całej sylwetki tej postaci. Zobacz [Game mode: pierwsze kroki](../game/getting-started.md).
 
 Postać NPC, która nazywa się dokładnie tak jak jedna z twoich kart postaci, też pokazuje sprite'y tej karty, choć nie dołącza do drużyny. Działa to wyłącznie wtedy, gdy takie imię ma tylko jedna karta. Postać NPC, która jest w drużynie jako własna postać gry, nie pokazuje żadnych sprite'ów. Zobacz [Werbowanie i usuwanie członków drużyny](../game/party-and-npcs.md#recruit-and-remove-party-members).
 
 ### Przesuwanie i zmiana rozmiaru sprite'ów
 
-Kiedy właściciel sprite'ów jest już włączony, na kafelku **Expression Engine** pojawia się sekcja **Sprite Layout** (układ sprite'ów).
+Kiedy właściciel sprite'ów jest już włączony, na kafelku **Expression Engine** pojawia się sekcja **Sprite layout** (układ sprite'ów).
 
 1. Kliknij **Arrange** (rozmieszczanie), a potem przeciągnij każdego sprite'a w wybrane miejsce.
 2. Kliknij **Done** (gotowe).
 
-**Reset** czyści twoje pozycje i przywraca układ automatyczny. **Default Side** (domyślna strona) to **Left** (lewa) albo **Right** (prawa), a na start ustawiona jest Left. Zmiana tego ustawienia odwraca bieżący układ. **Apply to** (zastosowanie do) pozwala ustawić układ dla wszystkich postaci albo dla jednej.
+**Reset** czyści twoje pozycje i przywraca układ automatyczny. **Default side** (domyślna strona) to **Left** (lewa) albo **Right** (prawa), a na start ustawiona jest Left. Zmiana tego ustawienia odwraca bieżący układ. **Apply to** (zastosowanie do) pozwala ustawić układ dla wszystkich postaci albo dla jednej.
 
-Rozmiar i stopień przezroczystości ustawiają cztery suwaki. **Expression Size** i **Full-body Size** działają w zakresie od 5% do 200%. **Expression Opacity** i **Full-body Opacity** działają w zakresie od 0% do 100%. Rozmiary i krycie startują na 100%.
+Rozmiar i stopień przezroczystości ustawiają cztery suwaki. **Expression size** i **Full-body size** działają w zakresie od 5% do 200%. **Expression opacity** i **Full-body opacity** działają w zakresie od 0% do 100%. Rozmiary i krycie startują na 100%.
 
 <a id="generate-sprites-with-ai"></a>
 ## Generowanie sprite'ów przy pomocy AI
 
 Zanim zaczniesz: dodaj połączenie do generowania obrazów. Do animowanych sprite'ów potrzebne jest też połączenie wideo. Zobacz [Łączenie z dostawcą AI](../connections/connecting-to-a-provider.md).
 
-1. Otwórz **Add sprites** i kliknij **Generate Sprite** (generowanie sprite'a). Otwiera się okno **Generate Sprites**.
-2. Na górze wybierz źródło: **Expressions (Portrait)** albo **Full-body**.
-3. Wybierz połączenie w polu **Image Generation Connection** (połączenie do generowania obrazów).
-4. Opcjonalnie dodaj **Reference Images** (Obrazy referencyjne) albo zaznacz pole wyboru, żeby użyć bieżącego awatara lub [arkusza postaci](#character-sheet) jako referencji. Wysyłane są maksymalnie cztery obrazy, a każde zaznaczone pole liczy się jako jeden. Gdy postać ma już sprite'y, opcja **Użyj zapisanego sprite'a jako obrazu referencyjnego** jest włączona: do żądania dołączana jest jej twarz w spoczynku (neutralna, jeśli taka istnieje), żeby nowe sprite'y wyglądały podobnie do tych, które już masz.
-5. Wpisz **Appearance Description** (opis wyglądu). To pole jest wymagane, chyba że zaznaczono **Use the character sheet as a reference** (użycie arkusza postaci jako referencji).
-6. Opcjonalnie włącz **Transparent sprite background** (Przezroczyste tło sprite'a). Marinara robi tło przezroczyste. Model, który rysuje obrazy z przezroczystym tłem, dostaje takie żądanie, a jego krawędzie pozostają dokładnie takie, jak je narysowano. Każdy inny model rysuje jednolite tło zielone, magentowe albo cyjanowe, które różni się od kolorów z pola **Appearance Description** (Opis wyglądu), a Marinara je usuwa. Wiersz pod polem wyboru mówi, który sposób zostanie użyty. To, które modele rysują obrazy z przezroczystym tłem, ustawia się w połączeniu: zobacz [Przezroczyste tła](../media/image-providers.md#transparent-backgrounds).
-7. Ustaw **Expression Count** (liczba wyrazów twarzy) albo, przy całych sylwetkach, **Pose Count** (liczba póz) i wybierz, które wyrazy twarzy albo pozy mają powstać.
+1. Otwórz **Add sprites** i kliknij **Generate sprite** (generowanie sprite'a). Otwiera się okno **Generate sprites**.
+2. Na górze wybierz źródło: **Expressions (portrait)** albo **Full-body**.
+3. Wybierz połączenie w polu **Image generation connection** (połączenie do generowania obrazów).
+4. Opcjonalnie dodaj **Reference images** (Obrazy referencyjne) albo zaznacz pole wyboru, żeby użyć bieżącego awatara lub [arkusza postaci](#character-sheet) jako referencji. Wysyłane są maksymalnie cztery obrazy, a każde zaznaczone pole liczy się jako jeden. Gdy postać ma już sprite'y, opcja **Użyj zapisanego sprite'a jako obrazu referencyjnego** jest włączona: do żądania dołączana jest jej twarz w spoczynku (neutralna, jeśli taka istnieje), żeby nowe sprite'y wyglądały podobnie do tych, które już masz.
+5. Wpisz **Appearance description** (opis wyglądu). To pole jest wymagane, chyba że zaznaczono **Use the character sheet as a reference** (użycie arkusza postaci jako referencji).
+6. Opcjonalnie włącz **Transparent sprite background** (Przezroczyste tło sprite'a). Marinara robi tło przezroczyste. Model, który rysuje obrazy z przezroczystym tłem, dostaje takie żądanie, a jego krawędzie pozostają dokładnie takie, jak je narysowano. Każdy inny model rysuje jednolite tło zielone, magentowe albo cyjanowe, które różni się od kolorów z pola **Appearance description** (Opis wyglądu), a Marinara je usuwa. Wiersz pod polem wyboru mówi, który sposób zostanie użyty. To, które modele rysują obrazy z przezroczystym tłem, ustawia się w połączeniu: zobacz [Przezroczyste tła](../media/image-providers.md#transparent-backgrounds).
+7. Ustaw **Expression count** (liczba wyrazów twarzy) albo, przy całych sylwetkach, **Pose count** (liczba póz) i wybierz, które wyrazy twarzy albo pozy mają powstać.
 8. Opcjonalnie, dla wyrazów twarzy: zaznacz **Oznacz twarze, które nie pasują do przypisanej miny**. [Model decyzyjny odczytujący obrazy](../connections/decision-models.md#features-that-look-at-pictures) ogląda każdą twarz po narysowaniu i oznacza te, które mogą nie oddawać przypisanego wyrazu twarzy, etykietą **Sprawdź**, żeby można było je odznaczyć lub narysować ponownie. Każda twarz zajmuje chwilę. Bez takiego modelu pole jest wyszarzone.
 9. Kliknij **Generate**.
 
@@ -111,7 +111,7 @@ Generowanie może potrwać kilka minut, a w wolnych usługach dłużej. Poczekaj
 
 ### Animowane portrety
 
-W źródle **Expressions (Portrait)** opcja **Generate animated portraits** (generowanie animowanych portretów) tworzy krótkie ruchome klipy i zamienia każdy z nich w zapętlonego sprite'a GIF. GIF to plik graficzny, który odtwarza krótką animację. Ta opcja korzysta z połączenia wideo zamiast z połączenia obrazowego. Zobacz [Animowane wyrazy twarzy](../media/animated-expressions.md).
+W źródle **Expressions (portrait)** opcja **Generate animated portraits** (generowanie animowanych portretów) tworzy krótkie ruchome klipy i zamienia każdy z nich w zapętlonego sprite'a GIF. GIF to plik graficzny, który odtwarza krótką animację. Ta opcja korzysta z połączenia wideo zamiast z połączenia obrazowego. Zobacz [Animowane wyrazy twarzy](../media/animated-expressions.md).
 
 ## Czyszczenie tła sprite'ów
 
@@ -126,11 +126,11 @@ Otwórz podgląd sprite'a i kliknij przycisk z różdżką, żeby go wyczyścić
 ### Czyszczenie wielu sprite'ów naraz
 
 1. Kliknij **Select** i wybierz sprite'y.
-2. Kliknij **Clean Backgrounds** (czyszczenie teł).
+2. Kliknij **Clean backgrounds** (czyszczenie teł).
 3. Ustaw suwak **Cleanup strength** (siła czyszczenia) w zakresie od **Soft** (łagodnie) do **Aggressive** (agresywnie), od 0 do 100. Startuje na 35. Wyższa wartość usuwa więcej tła, ale może podgryźć samą postać.
 4. Kliknij **Clean N sprites** (Oczyść N sprite'ów; N to liczba zaznaczonych sprite'ów).
 
-Marinara zachowuje kopię bezpieczeństwa. Pojawia się wiersz "Last cleanup has a restore point" z przyciskiem **Undo Cleanup** (cofnięcie czyszczenia). Kliknij go, żeby przywrócić każdy zmieniony sprite.
+Marinara zachowuje kopię bezpieczeństwa. Pojawia się wiersz "Last cleanup has a restore point" z przyciskiem **Undo cleanup** (cofnięcie czyszczenia). Kliknij go, żeby przywrócić każdy zmieniony sprite.
 
 Czyszczenie działa na obrazach PNG, JPG, JPEG, WEBP i AVIF. Nie działa na plikach GIF ani SVG.
 
@@ -157,11 +157,11 @@ Przeciągaj sprite'y do folderu albo przeciągnij sprite'a z folderu na obszar l
 
 Kliknij **Select**, żeby pokazać pola wyboru i **Select all sprites** (zaznaczenie wszystkich sprite'ów), a potem przeciągnij zaznaczone sprite'y razem albo użyj czyszczenia i usuwania. **Cancel** (anulowanie) kończy tryb zaznaczania. Wyszukiwanie filtruje widoczne sprite'y. Brak wyników wyszukiwania nie oznacza, że biblioteka jest pusta.
 
-### Character Sheet
+### Character sheet
 
-**Character Sheet** (arkusz postaci) jest u góry sekcji **Images**, nad sprite'ami. To obraz, który pokazuje modelom obrazów, jak wygląda postać, często z kilku stron. Kliknij **Manage** (zarządzanie), żeby utworzyć, wgrać lub wybrać arkusz.
+**Character sheet** (arkusz postaci) jest u góry sekcji **Images**, nad sprite'ami. To obraz, który pokazuje modelom obrazów, jak wygląda postać, często z kilku stron. Kliknij **Manage** (zarządzanie), żeby utworzyć, wgrać lub wybrać arkusz.
 
-**Use as reference for illustrations** (użycie jako referencji do ilustracji), pod arkuszem, wysyła go zamiast awatara w obrazach agenta [Illustrator](../media/illustrator-agent.md), w [selfie](../conversation/selfies.md) i w klipach. Agent Illustrator i selfie wysyłają go nawet wtedy, gdy opcja **Send Avatar References** (wysyłanie referencji awatarów) jest wyłączona. Klipy stosują się do tego ustawienia. Usługa obrazów musi przyjmować obrazy referencyjne, a niektóre pobierają opłatę za każdy z nich: NovelAI pobiera Anlas.
+**Use as reference for illustrations** (użycie jako referencji do ilustracji), pod arkuszem, wysyła go zamiast awatara w obrazach agenta [Illustrator](../media/illustrator-agent.md), w [selfie](../conversation/selfies.md) i w klipach. Agent Illustrator i selfie wysyłają go nawet wtedy, gdy opcja **Send avatar references** (wysyłanie referencji awatarów) jest wyłączona. Klipy stosują się do tego ustawienia. Usługa obrazów musi przyjmować obrazy referencyjne, a niektóre pobierają opłatę za każdy z nich: NovelAI pobiera Anlas.
 
 Gdy generujesz awatar, obraz stroju, naklejki, emoji lub sprite'y, zaznacz **Use the character sheet as a reference**, żeby narysować je na podstawie arkusza. Opis może wtedy zostać pusty. Pole jest od razu zaznaczone, gdy włączono **Use as reference for illustrations**, a pole awatara jest wtedy niezaznaczone. Możesz zaznaczyć oba.
 
@@ -180,7 +180,7 @@ Dostajesz plik zip z plikami sprite'ów i plikiem `catalog.json` z etykietami i 
 - [Tworzenie i edycja postaci](creating-and-editing-characters.md)
 - [Persony](personas.md)
 - [Tryb Roleplay: pierwsze kroki](../roleplay/getting-started.md)
-- [Game Mode: pierwsze kroki](../game/getting-started.md)
+- [Game mode: pierwsze kroki](../game/getting-started.md)
 - [Rozmowy audio i wideo w trybie Conversation](../conversation/calls.md)
 - [Animowane wyrazy twarzy](../media/animated-expressions.md): zamienianie sprite'ów w zapętlone animowane portrety.
 - [Awatary 2D i 3D](../agents/avatars.md#making-an-avatar-from-a-sprite): tworzenie mówiącego awatara 2D ze sprite'ów.

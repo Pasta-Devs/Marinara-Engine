@@ -25,7 +25,7 @@ Fixados por padrão:
 2. Toque no alfinete ao lado de uma ação para mantê-la na barra. Para devolvê-la ao menu, toque no alfinete preenchido.
 3. Arraste a alça ao lado de uma ação fixada para mudar a posição dela, ou coloque o foco na alça e pressione <kbd>Alt</kbd>+<kbd>Up</kbd> ou <kbd>Alt</kbd>+<kbd>Down</kbd>.
 
-Roleplay e Conversation guardam escolhas separadas. A escolha vale para todos os chats do modo e para todos os dispositivos. Uma ação fixada é omitida quando não cabe naquela mensagem, por exemplo, se não houver raciocínio ou reescrita, ou se Text to Speech estiver desativado.
+Roleplay e Conversation guardam escolhas separadas. A escolha vale para todos os chats do modo e para todos os dispositivos. Uma ação fixada é omitida quando não cabe naquela mensagem, por exemplo, se não houver raciocínio ou reescrita, ou se Text to speech estiver desativado.
 
 ### O que cada ação faz
 
@@ -47,12 +47,12 @@ Roleplay e Conversation guardam escolhas separadas. A escolha vale para todos os
 | **Stored guidance** (orientação salva) | Mostra a direção que guiou esta resposta. Só em respostas feitas com orientação ou com o Impersonate. |
 | **View model thoughts** (ver o raciocínio do modelo) | Abre o raciocínio oculto do modelo. Só se o modelo devolveu o raciocínio. |
 | **Show original before rewrite** / **Show rewritten version** (mostrar o original antes da reescrita / mostrar a versão reescrita) | Alterna entre o texto original e o reescrito quando um agente (um ajudante que roda junto com as respostas) reescreveu a mensagem. |
-| **Mark as new start** (marcar como novo início) | Só no Roleplay. Faz a memória do modelo sobre o chat começar nesta mensagem, quando o Advanced Memory (o recurso de memória de longo prazo do Marinara) está ativado. Veja [Advanced Memory Recall](../agents/advanced-memory.md). |
-| **Speak** (ler em voz alta) / **Stop speaking** (parar a leitura) | Lê a mensagem em voz alta quando Text to Speech está ativado. |
+| **Mark as new start** (marcar como novo início) | Só no Roleplay. Faz a memória do modelo sobre o chat começar nesta mensagem, quando o Advanced memory (o recurso de memória de longo prazo do Marinara) está ativado. Veja [Advanced memory recall](../agents/advanced-memory.md). |
+| **Speak** (ler em voz alta) / **Stop speaking** (parar a leitura) | Lê a mensagem em voz alta quando Text to speech está ativado. |
 | **Voice controls** (controles de voz) | Só no Roleplay. Abre os controles para ler, pausar, limpar o áudio em cache e ajustar o volume desta mensagem. |
-| **Pause speaking** / **Resume speaking** / **Restart speaking** (pausar / retomar / reiniciar a fala) | Controla o áudio falado quando o Text to Speech (uma voz lê as mensagens em voz alta) está ativado e falando. |
+| **Pause speaking** / **Resume speaking** / **Restart speaking** (pausar / retomar / reiniciar a fala) | Controla o áudio falado quando o Text to speech (uma voz lê as mensagens em voz alta) está ativado e falando. |
 
-Saiba mais: [Peek Prompt](peek-prompt.md), [Ramificações de chat](branches.md), [Cenas](../roleplay/scenes.md) (um chat de cena é um Roleplay curto ramificado a partir de um chat), [Tradução de mensagens](../integrations/message-translation.md), [Configuração de Text to Speech (TTS)](../media/tts-setup.md), [Geração guiada e Impersonate](guided-and-impersonate.md), [notas privadas](../roleplay/commands.md#your-private-notes).
+Saiba mais: [Peek prompt](peek-prompt.md), [Ramificações de chat](branches.md), [Cenas](../roleplay/scenes.md) (um chat de cena é um Roleplay curto ramificado a partir de um chat), [Tradução de mensagens](../integrations/message-translation.md), [Configuração de Text to speech (TTS)](../media/tts-setup.md), [Geração guiada e Impersonate](guided-and-impersonate.md), [notas privadas](../roleplay/commands.md#your-private-notes).
 
 ## Editar uma mensagem
 
@@ -61,7 +61,7 @@ Saiba mais: [Peek Prompt](peek-prompt.md), [Ramificações de chat](branches.md)
 3. Clique em **Save** (salvar) ou pressione <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd> no Mac).
 4. Para sair sem salvar, clique em **Cancel** (cancelar) ou pressione <kbd>Esc</kbd>.
 
-Duas configurações em **Settings → General → Input & Editing** (Configurações → Geral → Entrada e edição) abrem a edição mais rápido. As duas vêm ativadas por padrão.
+Duas configurações em **Settings → General → Input & editing** (Configurações → Geral → Entrada e edição) abrem a edição mais rápido. As duas vêm ativadas por padrão.
 
 - **Up arrow edits last message** (seta para cima edita a última mensagem): pressione <kbd>Up</kbd> com a caixa de entrada vazia.
 - **Double-click edits messages in Roleplay** (clique duplo edita as mensagens): dê um clique duplo ou um toque duplo em uma mensagem de Roleplay.
@@ -125,7 +125,7 @@ Se você ocultar uma mensagem de um personagem e ela contiver um sussurro para e
 
 Para ocultar um intervalo de mensagens, use `/hide` e `/unhide`. Veja [Referência de comandos de barra](slash-commands.md). A numeração das mensagens começa em 1, na primeira mensagem.
 
-Quando a opção **Decide who sees new messages** (decidir quem vê as novas mensagens) do Advanced Memory está ativada, as novas mensagens de um chat em grupo em que os personagens respondem um de cada vez ficam ocultas automaticamente dos personagens ausentes. A sua própria escolha sempre prevalece. Veja [Decidir quem vê as novas mensagens](../agents/advanced-memory.md#deciding-who-sees-new-messages).
+Quando a opção **Decide who sees new messages** (decidir quem vê as novas mensagens) do Advanced memory está ativada, as novas mensagens de um chat em grupo em que os personagens respondem um de cada vez ficam ocultas automaticamente dos personagens ausentes. A sua própria escolha sempre prevalece. Veja [Decidir quem vê as novas mensagens](../agents/advanced-memory.md#deciding-who-sees-new-messages).
 
 <a id="change-who-said-a-message"></a>
 
@@ -146,7 +146,7 @@ A mensagem mostra o novo falante, e os turnos seguintes a leem como dele. O text
 
 ## Botões de exibição das mensagens
 
-Eles ficam em **Settings → Advanced → Message Tools** (Configurações → Avançado → Ferramentas de mensagem).
+Eles ficam em **Settings → Advanced → Message tools** (Configurações → Avançado → Ferramentas de mensagem).
 
 | Botão liga/desliga | Padrão | O que mostra |
 | --- | --- | --- |

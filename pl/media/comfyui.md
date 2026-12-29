@@ -30,10 +30,10 @@ ComfyUI nie ma własnego logowania. Gdy proxy przed nim wymaga tokenu albo dodat
 
 1. Jeśli proxy sprawdza token, otwórz **Connections**, edytuj konto ComfyUI i wpisz token w polu **API key** (klucz API). Marinara wysyła go jako nagłówek `Authorization: Bearer`. Wartość, która zawiera już schemat uwierzytelniania, na przykład `Basic ...`, jest wysyłana bez zmian.
 2. Zapisz konto.
-3. Jeśli proxy potrzebuje dodatkowych nagłówków HTTP, które nie zawierają sekretów, otwórz model obrazów lub wideo i rozwiń panel **Local image defaults** albo **Video defaults** (domyślne ustawienia wideo). W polu **Custom Request Headers** (własne nagłówki żądań) wpisz obiekt JSON.
+3. Jeśli proxy potrzebuje dodatkowych nagłówków HTTP, które nie zawierają sekretów, otwórz model obrazów lub wideo i rozwiń panel **Local image defaults** albo **Video defaults** (domyślne ustawienia wideo). W polu **Custom request headers** (własne nagłówki żądań) wpisz obiekt JSON.
 4. Zapisz model i wybierz **Test image** albo **Test video** (test wideo). Błąd 401 lub 403 oznacza, że proxy odrzuciło dane uwierzytelniające.
 
-> **Ostrzeżenie:** Nigdy nie wklejaj sekretów w polu **Custom Request Headers**. Sekrety wpisuj w polu **API key**. Eksport konta nie zawiera klucza API.
+> **Ostrzeżenie:** Nigdy nie wklejaj sekretów w polu **Custom request headers**. Sekrety wpisuj w polu **API key**. Eksport konta nie zawiera klucza API.
 
 ## Tworzenie i eksport workflow
 
@@ -187,7 +187,7 @@ Efekty bywają dzięki temu spójniejsze niż przy jednym uniwersalnym workflow,
 | Zadanie kończy się, ale Marinara nie dostaje obrazu | Dodaj podłączone wyjście **SaveImage** i przetestuj workflow jeszcze raz bezpośrednio w ComfyUI.                                                                                                                            |
 | Węzeł obrazu referencyjnego zgłasza błąd         | Przy zwykłym lokalnym węźle **LoadImage** użyj symbolu `%reference_image_name...%`. Surowego base64 używaj tylko z węzłem stworzonym pod ten format i sprawdź, czy funkcja aplikacji Marinara Engine faktycznie przekazała obraz referencyjny. |
 | Zdalny adres ComfyUI w sieci lokalnej jest nieosiągalny | Ustaw nasłuchiwanie ComfyUI na interfejsie sieciowym i sprawdź zaporę na komputerze docelowym. Nie wystawiaj serwera ComfyUI bez uwierzytelniania do publicznego internetu. |
-| ComfyUI zwraca błąd 401 lub 403                  | Proxy przed ComfyUI odrzuciło żądanie. Wpisz dane uwierzytelniające tego proxy w polu **API key**, a ewentualne dodatkowe nagłówki HTTP w polu **Custom Request Headers**. Potem jeszcze raz uruchom **Test image**. Zobacz [Korzystanie z proxy wymagającego uwierzytelniania](#use-an-authenticated-proxy). |
+| ComfyUI zwraca błąd 401 lub 403                  | Proxy przed ComfyUI odrzuciło żądanie. Wpisz dane uwierzytelniające tego proxy w polu **API key**, a ewentualne dodatkowe nagłówki HTTP w polu **Custom request headers**. Potem jeszcze raz uruchom **Test image**. Zobacz [Korzystanie z proxy wymagającego uwierzytelniania](#use-an-authenticated-proxy). |
 | Błąd: `Outbound response exceeded N bytes`      | Odpowiedź przekroczyła ustawiony limit, domyślnie 30 MiB. Mogą to spowodować osadzone w metadanych workflow lub obrazy referencyjne. Wyłącz metadane w ComfyUI albo zwiększ `IMAGE_GEN_MAX_RESPONSE_BYTES` w pliku `.env` aplikacji Marinara Engine i uruchom ją ponownie. |
 | Długie generowanie obrazu przekracza limit czasu | Zwiększ **ComfyUI workflows** (przepływy ComfyUI) w **Settings → Advanced → Request timeouts** i uruchom aplikację Marinara Engine ponownie. Wartość podaje się w sekundach, domyślnie 2400.                                  |
 | Długie generowanie wideo przekracza limit czasu  | Zwiększ **Video generation** w **Settings → Advanced → Request timeouts** i uruchom aplikację Marinara Engine ponownie. Wartość podaje się w sekundach, domyślnie 1800 (30 minut).                                            |
@@ -197,7 +197,7 @@ Efekty bywają dzięki temu spójniejsze niż przy jednym uniwersalnym workflow,
 
 - [Dostawcy generowania obrazów i konfiguracja](image-providers.md) opisuje wszystkie obsługiwane usługi obrazów oraz wspólne ustawienia obrazów.
 - [Generowanie wideo sceny](scene-video.md) opisuje połączenia wideo i wszystkie miejsca, w których pojawia się wideo scen.
-- [Storyboardy LTX 2.3 w Game Mode](ltx-2-3-storyboards.md) opisuje workflow LTX Director API, symbole zastępcze i zalecane ustawienia trybu Game Mode.
+- [Storyboardy LTX 2.3 w Game mode](ltx-2-3-storyboards.md) opisuje workflow LTX Director API, symbole zastępcze i zalecane ustawienia trybu Game mode.
 - [Profile stylu obrazów](style-profiles.md) wyjaśniają, czym są wielokrotnego użytku style promptów w aplikacji Marinara Engine.
 - [Agent Illustrator](illustrator-agent.md) opisuje automatyczne ilustrowanie scen.
 - [Konfiguracja serwera](../CONFIGURATION.md) dokumentuje limity czasu oraz limit rozmiaru obrazów z ComfyUI.

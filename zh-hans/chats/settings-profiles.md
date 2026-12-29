@@ -2,13 +2,13 @@
 
 设置方案就是一组起了名字、可以反复套用的聊天设置：连接、提示词预设、智能体、工具、翻译、记忆功能、高级参数等等。想在另一个聊天里用同一套配置，直接套用方案就行，不必从头再设一遍。
 
-方案位于 **Chat Settings**(聊天设置) 的最上方，适用于 Conversation(对话模式) 和 Roleplay(角色扮演)。Game(游戏模式) 聊天不显示方案控件。
+方案位于 **Chat settings**(聊天设置) 的最上方，适用于 Conversation(对话模式) 和 Roleplay(角色扮演)。Game(游戏模式) 聊天不显示方案控件。
 
 **提示词预设**则不同。它控制系统提示词的结构和生成参数，在 Presets(预设) 面板里编辑。见[预设编辑器与提示词管理器](../prompts/presets.md)。设置方案是范围更大的一整套配置，提示词预设可以作为其中一项包含进来。
 
 ## 套用方案
 
-1. 打开要修改的聊天，再打开 **Chat Settings**。见[聊天设置](chat-settings.md)。
+1. 打开要修改的聊天，再打开 **Chat settings**。见[聊天设置](chat-settings.md)。
 2. 打开 **Profile**(设置方案) 下拉菜单（提示文字为 **Apply a settings profile to this chat**）。
 3. 按名称选择一个方案。
 
@@ -42,9 +42,9 @@
 - 点击槽位的字段，会打开和预设及世界书选择器一样的窗口，里面有搜索框和你的库文件夹。只能放一项的槽位可以用 **None**(无) 清空。
 - **Agents** 和 **Lorebooks** 可以选多项。在窗口中勾选，或用文件夹上的 **Add all**(全部添加)。各项会连同移除按钮显示在字段下方，**Clear selection**(清除选择) 会清空槽位。**Tools** 是复选框列表，勾选各工具即可启用。
 - 在电脑上，可以在编辑器保持打开的同时打开资料库侧边栏，然后把项目拖到对应的字段上。
-- **Parameters**、**Memory & summary** 和 **Translation** 只显示方案是否包含这些设置。先在 Chat Settings 中修改，再保存到方案里。
+- **Parameters**、**Memory & summary** 和 **Translation** 只显示方案是否包含这些设置。先在 Chat settings 中修改，再保存到方案里。
 
-在新建聊天向导的 **Use a Profile**(使用方案) 步骤中，方案字段旁有 **New**，已保存的方案旁有 **Edit**。保存后，向导会选中该方案。
+在新建聊天向导的 **Use a profile**(使用方案) 步骤中，方案字段旁有 **New**，已保存的方案旁有 **Edit**。保存后，向导会选中该方案。
 
 <a id="the-profiles-tab"></a>
 ## Profiles 选项卡
@@ -57,7 +57,7 @@
 - **Select profiles**(选择方案) 可一次导出或删除多个方案。**Select all profiles**(选择所有方案) 会跳过无法删除的 Default 方案。每个方案会单独导出为一个文件。
 - **Import settings profile (.json)**(导入设置方案) 会加载 `.marinara-settings-profile.json` 文件。
 
-Chat Settings 中的 **Edit** 仍会在聊天上方弹出方案编辑窗口。
+Chat settings 中的 **Edit** 仍会在聊天上方弹出方案编辑窗口。
 
 ## 把聊天设置保存到方案
 
@@ -76,7 +76,7 @@ Chat Settings 中的 **Edit** 仍会在聊天上方弹出方案编辑窗口。
 每个聊天都保存着自己的一份方案设置，所以保存方案本身不会改变其他聊天。如果同一模式下还有其他聊天在使用这个方案，**Other chats use this profile**(其他聊天正在使用此方案) 弹窗会询问：
 
 - **Save to this profile only**(仅保存到此方案) 只保存方案，其他聊天保持原样。
-- **Save and update N other chats**(保存并更新其他 N 个聊天) 还会把方案的 Chat Settings 复制到那些聊天里。那些聊天自己对这些设置做过的改动会被替换；在你执行保存的聊天里保持默认值的设置，在那些聊天里也会恢复为默认值。
+- **Save and update N other chats**(保存并更新其他 N 个聊天) 还会把方案的 Chat settings 复制到那些聊天里。那些聊天自己对这些设置做过的改动会被替换；在你执行保存的聊天里保持默认值的设置，在那些聊天里也会恢复为默认值。
 
 如果没有其他聊天使用这个方案，**Save** 会直接保存，不会询问。多人模式房间永远不会通过这种方式更新。
 
@@ -100,7 +100,7 @@ Conversation 和 Roleplay 各自内置了一个 **Default**(默认) 方案。套
 
 ## 收藏窗口布局
 
-保存了布局的方案优先于收藏布局（**Reset View**(重置视图) 旁的星标，不是 **Profile** 下拉菜单旁的星标）；没有保存布局的方案会保留聊天原本的排列。见[为新聊天选择布局](windows-and-layouts.md#choose-a-layout-for-new-chats)。
+保存了布局的方案优先于收藏布局（**Reset view**(重置视图) 旁的星标，不是 **Profile** 下拉菜单旁的星标）；没有保存布局的方案会保留聊天原本的排列。见[为新聊天选择布局](windows-and-layouts.md#choose-a-layout-for-new-chats)。
 
 ## 方案包含哪些内容
 
@@ -109,8 +109,8 @@ Conversation 和 Roleplay 各自内置了一个 **Default**(默认) 方案。套
 - 连接。
 - 提示词预设（在 Conversation 中叫提示词来源），以及为它的[预设变量](../prompts/preset-variables.md)所做的选择。套用方案会把这些选择带入聊天。如果方案是在尚不支持保存这些选择时保存的，聊天会保留自己的选择。
 - 智能体和工具。
-- 翻译、Memory Recall(记忆功能) 和 Advanced Parameters(高级参数)。
-- 窗口和按钮布局：位置、大小、固定、锁定、哪些工具在 Chat Settings 里或已弹出、打开的控制窗口，以及电脑和手机上的按钮位置。没有保存布局的方案（比如 **Default**）会保留聊天当前的布局。
+- 翻译、Memory recall(记忆功能) 和 Advanced parameters(高级参数)。
+- 窗口和按钮布局：位置、大小、固定、锁定、哪些工具在 Chat settings 里或已弹出、打开的控制窗口，以及电脑和手机上的按钮位置。没有保存布局的方案（比如 **Default**）会保留聊天当前的布局。
 - 是否隐藏布局提示。套用 **Default** 或没有这个选项的旧方案，会重新显示提示。
 - 其他可复用的聊天选项。
 
@@ -119,10 +119,10 @@ Conversation 和 Roleplay 各自内置了一个 **Default**(默认) 方案。套
 - 套用方案时，这些选择会复制到聊天里。如果方案某一项留空，聊天会保留自己的。
 - 方案中的其他设置仍会替换聊天的设置。
 - 这些选择不会与方案保持关联。之后在聊天中做的改动不会改变方案。
-- **Save current chat settings into this profile** 会把方案里的世界书替换成通过 **Add Lorebook**(添加世界书) 或套用方案添加到聊天里的世界书。Lorebook Keeper 为这个聊天创建的世界书不会保存到方案里。如果没有添加过世界书，保存后方案里就没有世界书。方案会保留自己的用户角色和背景。如果方案没有背景，保存时会采用聊天的背景。
+- **Save current chat settings into this profile** 会把方案里的世界书替换成通过 **Add lorebook**(添加世界书) 或套用方案添加到聊天里的世界书。Lorebook Keeper 为这个聊天创建的世界书不会保存到方案里。如果没有添加过世界书，保存后方案里就没有世界书。方案会保留自己的用户角色和背景。如果方案没有背景，保存时会采用聊天的背景。
 - 更新其他聊天绝不会改变它们的用户角色、世界书或背景。
 
-方案不会替换属于聊天本身的内容：角色、立绘、摘要、标签、场景提示词和 **Author's Notes**(作者注释)。方案里也不包含聊天记录，以及宏变量、你关闭的角色或多人模式房间这类运行状态。早期版本保存的方案可能仍包含 **Author's Notes**，但套用时会保留聊天自己的注释。
+方案不会替换属于聊天本身的内容：角色、立绘、摘要、标签、场景提示词和 **Author's notes**(作者注释)。方案里也不包含聊天记录，以及宏变量、你关闭的角色或多人模式房间这类运行状态。早期版本保存的方案可能仍包含 **Author's notes**，但套用时会保留聊天自己的注释。
 
 ### Save and update 会复制什么
 
@@ -142,15 +142,15 @@ Conversation 和 Roleplay 各自内置了一个 **Default**(默认) 方案。套
 - 连接、提示词预设和自定义提示词。
 - 故事和角色。
 - 世界书和背景。
-- **Author's Notes** 和进度。
+- **Author's notes** 和进度。
 - 哪些 Roleplay 命令只能由该聊天的旁白使用的设置。
 - 是否允许 Noodle 使用该聊天消息的设置。
 
-Advanced Parameters 和图像描述（是否开启，以及由哪个连接描述图像）只在使用方案所用连接的聊天里改变，因为它们是针对那个连接设置的。角色日程只有在你执行保存的聊天里被开启或关闭过，才会改变。Knowledge Retrieval、Knowledge Router、Lorebook Keeper 和 Expression Engine 的开关状态及其提示词模板，都保持各个聊天原有的设置。它们的来源、世界书或立绘由每个聊天自己选择。
+Advanced parameters 和图像描述（是否开启，以及由哪个连接描述图像）只在使用方案所用连接的聊天里改变，因为它们是针对那个连接设置的。角色日程只有在你执行保存的聊天里被开启或关闭过，才会改变。Knowledge Retrieval、Knowledge Router、Lorebook Keeper 和 Expression Engine 的开关状态及其提示词模板，都保持各个聊天原有的设置。它们的来源、世界书或立绘由每个聊天自己选择。
 
 ## 相关指南
 
 - [聊天设置总览](chat-settings.md)：方案保存的设置。
-- [Preset Editor 与 Prompt Manager](../prompts/presets.md)：方案可以包含的提示词预设。
+- [Preset editor 与 Prompt Manager](../prompts/presets.md)：方案可以包含的提示词预设。
 - [窗口、面板与布局](windows-and-layouts.md)：方案可以保存的窗口布局。
 - [管理聊天列表](managing-chats.md#applying-a-profile-to-several-chats)：给多个聊天套用方案。

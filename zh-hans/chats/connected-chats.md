@@ -2,7 +2,7 @@
 
 把一个 Conversation(对话模式) 聊天和一个 Roleplay(角色扮演) 或 Game(游戏模式) 聊天连起来，让两边共享上下文。连接 Roleplay 时，你可以选择这个 Conversation 是什么：是以戏外（OOC）的身份聊故事的地方，还是你和角色在故事里互发的文字消息。
 
-**Chat Settings**(聊天设置) 的 **Connected Chats**(关联聊天) 区域里有两个不同的功能。**Connected Chats** 连接是一对一的，需要手动建立。**Cross-Chat Awareness**(跨聊天感知) 不需要连接，能让角色记住自己所在的其他 Conversation 聊天。见[跨聊天感知](#cross-chat-awareness)。
+**Chat settings**(聊天设置) 的 **Connected chats**(关联聊天) 区域里有两个不同的功能。**Connected chats** 连接是一对一的，需要手动建立。**Cross-chat awareness**(跨聊天感知) 不需要连接，能让角色记住自己所在的其他 Conversation 聊天。见[跨聊天感知](#cross-chat-awareness)。
 
 ## 连接的工作方式
 
@@ -15,26 +15,26 @@
 
 开始之前：先准备好这两个聊天。见[管理聊天列表](managing-chats.md)。
 
-1. 打开 Conversation 聊天，再打开 **Chat Settings**。见[聊天设置](chat-settings.md)。
-2. 打开 **Connected Chats** 区域。
-3. 点击 **Link to Roleplay or Game**(关联到 Roleplay 或 Game)。
+1. 打开 Conversation 聊天，再打开 **Chat settings**。见[聊天设置](chat-settings.md)。
+2. 打开 **Connected chats** 区域。
+3. 点击 **Link to roleplay or game**(关联到 Roleplay 或 Game)。
 4. 在选择器里搜索这个聊天，然后点击它。
 
 随后区域里会显示所连聊天的名称和模式，旁边有一个小的解除连接按钮。点击名称即可打开那个聊天。对于 Roleplay，这里还会问你 [Conversation 是什么](#out-of-character-or-part-of-the-story)。
 
 如果没有成功：选择器里只会列出尚未连接的聊天。先解除另一个聊天的连接。
 
-也可以从 Roleplay 或 Game 聊天发起：打开它的 **Chat Settings → Connected Chats**(聊天设置 → 关联聊天)，点击 **Link to Conversation**(关联到 Conversation)，再选择对应的 Conversation。
+也可以从 Roleplay 或 Game 聊天发起：打开它的 **Chat settings → Connected chats**(聊天设置 → 关联聊天)，点击 **Link to conversation**(关联到 Conversation)，再选择对应的 Conversation。
 
 ### 解除连接
 
-打开 **Chat Settings → Connected Chats**，点击解除连接按钮（标签是 **Disconnect**）。这样还会清掉这条连接上待生效的影响和已保存的笔记。删除聊天同样会解除它的连接。
+打开 **Chat settings → Connected chats**，点击解除连接按钮（标签是 **Disconnect**）。这样还会清掉这条连接上待生效的影响和已保存的笔记。删除聊天同样会解除它的连接。
 
 <a id="out-of-character-or-part-of-the-story"></a>
 
 ## 戏外，还是故事的一部分
 
-在所连聊天下方，**Connected Chats** 会问 **The Conversation is**(Conversation 的身份)。这个选择在两个聊天的设置里是同一个，所以在哪一边都可以改：
+在所连聊天下方，**Connected chats** 会问 **The Conversation is**(Conversation 的身份)。这个选择在两个聊天的设置里是同一个，所以在哪一边都可以改：
 
 - **Out of character**(戏外)：你在故事之外谈论这个 Roleplay。故事和 Conversation 互相分开：你在那里写的内容不属于故事，你和角色之间的文字消息会发到私聊里。新建的连接默认是这种状态。
 - **Part of the story**(故事的一部分)：你和角色在 Roleplay 里通过 Conversation 互发文字消息。见[连接成为故事一部分时](#when-the-link-is-part-of-the-story)。
@@ -52,7 +52,7 @@
 
 ## 共处时间
 
-**Time together**(共处时间) 是连接到 Roleplay 或 Game 的 Conversation 在 **Connected Chats** 区域里的一个开关。Roleplay 开启的私聊里也有这个开关，计算的是在那个 Roleplay 里共处的时间。它默认关闭。
+**Time together**(共处时间) 是连接到 Roleplay 或 Game 的 Conversation 在 **Connected chats** 区域里的一个开关。Roleplay 开启的私聊里也有这个开关，计算的是在那个 Roleplay 里共处的时间。它默认关闭。
 
 开启后，你在所连聊天里和角色相处的时间，也算作在 Conversation 里和他们相处的时间：
 
@@ -82,13 +82,13 @@
 
 ## 另一个聊天知道什么
 
-所连的 Conversation，或从 Roleplay 开启的私聊，每次回复前都会读取 Roleplay 的最近 20 条消息。Marinara 会把这些消息呈现为事件：旁白的文字（旁白发出的文字消息嵌在其中），以及用来代替卡片的“Ylli texted Raven privately”这类行。故事旁白会送达每一个这样的聊天。文字消息、回复或传递的内容，只会送达其中有角色发出或收到它的聊天，所以发给 Raven 的私下文字消息，不会出现在 Raven 不在的群聊里。**Peek Prompt** 显示的就是回复拿到的同一段文本。
+所连的 Conversation，或从 Roleplay 开启的私聊，每次回复前都会读取 Roleplay 的最近 20 条消息。Marinara 会把这些消息呈现为事件：旁白的文字（旁白发出的文字消息嵌在其中），以及用来代替卡片的“Ylli texted Raven privately”这类行。故事旁白会送达每一个这样的聊天。文字消息、回复或传递的内容，只会送达其中有角色发出或收到它的聊天，所以发给 Raven 的私下文字消息，不会出现在 Raven 不在的群聊里。**Peek prompt** 显示的就是回复拿到的同一段文本。
 
 <a id="story-details"></a>
 
 ### 故事详情
 
-相连的两个聊天和 Roleplay 开启的私聊里，**Connected Chats** 区域都有 **Story details**(故事详情) 开关。它默认开启。开启时，Conversation 始终能读到以下信息。
+相连的两个聊天和 Roleplay 开启的私聊里，**Connected chats** 区域都有 **Story details**(故事详情) 开关。它默认开启。开启时，Conversation 始终能读到以下信息。
 
 - **场景**：Roleplay 的 World State 追踪器上记录的地点、时间、日期和天气。
 - **角色**：Roleplay 的 [Character Tracker](../agents/built-in-agents.md#character-tracker) 上次保存的心情、穿着、角色现在是否在场，以及身在何处。对于不在场的角色，会注明上次在故事里出现的地点和时间。
@@ -102,9 +102,9 @@
 
 Conversation 里不会运行追踪器，也不会多发请求。你在追踪卡上隐藏的字段，以及在 Character Tracker 设置里关闭的字段，都不会分享。如果 Roleplay 里的 Character Tracker 已关闭，Conversation 就只会收到场景信息。连接 Game 时没有这个开关。
 
-### Cross-Chat Awareness
+### Cross-chat awareness
 
-即使没有连接，Conversation 也可以了解其中角色的其他聊天。**Cross-Chat Awareness** 是 Conversation 聊天 **Connected Chats** 区域里的一个开关，说明文字是“Characters know what happens in their other chats”。当一个角色出现在多个 Conversation 聊天里时，它能记住并提起其他聊天里发生过的事。Marinara 判断这些聊天的依据是共用角色，而不是共用用户。这个开关默认开启。
+即使没有连接，Conversation 也可以了解其中角色的其他聊天。**Cross-chat awareness** 是 Conversation 聊天 **Connected chats** 区域里的一个开关，说明文字是“Characters know what happens in their other chats”。当一个角色出现在多个 Conversation 聊天里时，它能记住并提起其他聊天里发生过的事。Marinara 判断这些聊天的依据是共用角色，而不是共用用户。这个开关默认开启。
 
 在提示词里，来自其他聊天的每一行都会写明是谁说的。**Grouped** 群聊里的一条回复会按角色拆成一行一行，来自 Roleplay 的 **From** 卡片会被当作故事说的话，而一条回复用 `[influence]` 传递的内容会被标明是传递过来的。对某个角色隐藏的消息，在它的其他聊天里也同样保持隐藏。
 
@@ -120,9 +120,9 @@ Conversation 里不会运行追踪器，也不会多发请求。你在追踪卡�
 | `[note]` | 把一条长期有效的事实从 Conversation 或私聊存进故事聊天。在你清除之前，它每一轮都留在故事聊天的提示词里。 |
 | `<ooc>` | 让 Roleplay 角色跳出故事，回复所连的 Conversation。Marinara 会把这段文字发到那里。 |
 
-### Conversation Notes
+### Conversation notes
 
-保存下来的 `[note]` 事实会出现在故事聊天 **Chat Settings** 里的 **Conversation Notes**(对话笔记) 区域。每条笔记都带一个删除按钮。**Clear all notes**(清除所有笔记) 会在你确认后删除全部笔记，而且无法撤销。没有笔记时，区域里会说明：用 `[note]` 保存的笔记会出现在这里。
+保存下来的 `[note]` 事实会出现在故事聊天 **Chat settings** 里的 **Conversation notes**(对话笔记) 区域。每条笔记都带一个删除按钮。**Clear all notes**(清除所有笔记) 会在你确认后删除全部笔记，而且无法撤销。没有笔记时，区域里会说明：用 `[note]` 保存的笔记会出现在这里。
 
 <a id="texts-join-the-story"></a>
 
@@ -186,11 +186,11 @@ Conversation 里不会运行追踪器，也不会多发请求。你在追踪卡�
 
 建立连接后，两个聊天上都会出现一个 **Connected chat**(所连聊天)（双向箭头图标）按钮。在电脑上，它一开始在右上角，可以拖动。在手机上，打开三点 **Chat tools**(聊天工具) 菜单，打开 **Connected chat**，再选择 **Switch to** 加另一个聊天的名称。
 
-想把这个控件留在 Chat Settings 里，就选择 **Put back in Chat Settings**(放回聊天设置)。它会变成单独的 **Connected chat** 区域。用该区域的弹出按钮可以再把它变回独立窗口。
+想把这个控件留在 Chat settings 里，就选择 **Put back in Chat settings**(放回聊天设置)。它会变成单独的 **Connected chat** 区域。用该区域的弹出按钮可以再把它变回独立窗口。
 
 ## 这个区域里的其他控件
 
-- **Discord Mirror**(Discord 镜像)：一个输入框，占位文字以 `https://discord.com/api/webhooks/` 开头的占位文字。粘贴 webhook URL，就能把这个聊天的消息镜像到 Discord 频道。见 [Discord 消息镜像](../integrations/discord-mirror.md)。
+- **Discord mirror**(Discord 镜像)：一个输入框，占位文字以 `https://discord.com/api/webhooks/` 开头的占位文字。粘贴 webhook URL，就能把这个聊天的消息镜像到 Discord 频道。见 [Discord 消息镜像](../integrations/discord-mirror.md)。
 - **Allow Noodle references**(允许引用 Noodle)：让 Noodle 时间线拉取这个聊天的最近消息。它默认关闭，只有安装了 Noodle 才会显示。
 - **Allow character DMs**(允许角色发私聊)（Roleplay）：让 Roleplay 角色在故事里主动给你开一条新的 Conversation 私聊。它默认关闭，即使没有连接也能用。如果 Roleplay 连接的 Conversation 是故事的一部分，且该角色在这个 Conversation 里，消息会改为发到这个 Conversation 里。其他角色都会在单独的私聊里给你发消息。消息上方有一张写着 Roleplay 名称的 **From** 卡片，显示这条私聊所回应的 Roleplay 消息。角色把这张卡片当作来自故事的上下文来读，而不是你在私聊里写的话。Roleplay 回复里，在私聊发出的位置会显示一张 **Text from** 卡片，旁白在之后的轮次里会记得它。旁白也可以把私聊消息发到和该角色的私聊里，而不是所连的那个聊天。
 
@@ -200,5 +200,5 @@ Conversation 里不会运行追踪器，也不会多发请求。你在追踪卡�
 
 - [Conversation 模式：入门](../conversation/getting-started.md)：自主消息和日程。
 - [Roleplay 模式：入门](../roleplay/getting-started.md)：连接中的故事一侧。
-- [Peek Prompt：查看 AI 收到了什么](peek-prompt.md)：查看一个聊天从另一个聊天读取了什么。
+- [Peek prompt：查看 AI 收到了什么](peek-prompt.md)：查看一个聊天从另一个聊天读取了什么。
 - [斜杠命令参考](slash-commands.md)：`/dm` 和其他命令。

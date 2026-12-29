@@ -2,40 +2,40 @@
 
 Selfie to obraz, który postać generuje z samej siebie i wysyła w czacie Conversation, jak zdjęcie udostępnione w komunikatorze. Ten przewodnik opisuje włączanie selfie, wybór ich wyglądu, ręczne proszenie o selfie i wiadomości wideo.
 
-Selfie pochodzą z opcjonalnego pakietu **Illustrator** i korzystają z generowania obrazów. Każde selfie to jedno żądanie obrazu do wybranej usługi, więc pozostają wyłączone, dopóki ich nie skonfigurujesz. Różnią się od obrazów scen w trybach Roleplay i Game Mode.
+Selfie pochodzą z opcjonalnego pakietu **Illustrator** i korzystają z generowania obrazów. Każde selfie to jedno żądanie obrazu do wybranej usługi, więc pozostają wyłączone, dopóki ich nie skonfigurujesz. Różnią się od obrazów scen w trybach Roleplay i Game mode.
 
 ## Włącz selfie
 
-Zanim zaczniesz: zainstaluj pakiet **Illustrator** z **Agents → Agent Organizer** (organizator agentów) i dodaj konto obrazów, czyli konto usługi, która tworzy obrazy (zobacz [Dostawcy generowania obrazów i konfiguracja](../media/image-providers.md)).
+Zanim zaczniesz: zainstaluj pakiet **Illustrator** z **Agents → Agent organizer** (organizator agentów) i dodaj konto obrazów, czyli konto usługi, która tworzy obrazy (zobacz [Dostawcy generowania obrazów i konfiguracja](../media/image-providers.md)).
 
-1. Otwórz czat Conversation, a potem otwórz **Chat Settings** (ustawienia czatu).
-2. Znajdź sekcję **Agents** i otwórz **Illustrator Settings**.
-3. Włącz **Generated Selfies** (generowane selfie). Poniżej pojawią się ustawienia selfie.
+1. Otwórz czat Conversation, a potem otwórz **Chat settings** (ustawienia czatu).
+2. Znajdź sekcję **Agents** i otwórz **Illustrator settings**.
+3. Włącz **Generated selfies** (generowane selfie). Poniżej pojawią się ustawienia selfie.
 4. W polu **Selfie model** (model selfie) wybierz konto obrazów albo zostaw pole puste, żeby użyć swojego domyślnego modelu obrazów (**Connections → Jobs**).
 
-Włączenie **Generated Selfies** włącza też główny przełącznik **Commands** dla tego czatu.
+Włączenie **Generated selfies** włącza też główny przełącznik **Commands** dla tego czatu.
 
-Postacie wysyłają selfie dopiero wtedy, gdy jest model obrazów: **Selfie model** albo twój domyślny model obrazów. Gdy nie ma żadnego z nich, ustawienia pokazują komunikat "Choose a Selfie Provider to let characters generate selfie images."
+Postacie wysyłają selfie dopiero wtedy, gdy jest model obrazów: **Selfie model** albo twój domyślny model obrazów. Gdy nie ma żadnego z nich, ustawienia pokazują komunikat "Choose a selfie provider to let characters generate selfie images."
 
-Jeśli to nie zadziałało: sekcja **Illustrator Settings** pokazuje się tylko wtedy, gdy zainstalowano Illustrator. Selfie wymagają też komendy **Selfies** (zobacz [Wybierz, których komend może używać postać](getting-started.md#choose-which-commands-a-character-can-use)).
+Jeśli to nie zadziałało: sekcja **Illustrator settings** pokazuje się tylko wtedy, gdy zainstalowano Illustrator. Selfie wymagają też komendy **Selfies** (zobacz [Wybierz, których komend może używać postać](getting-started.md#choose-which-commands-a-character-can-use)).
 
 ## Ustawienia selfie
 
-Wszystkie leżą w **Illustrator Settings** i dotyczą tylko bieżącego czatu.
+Wszystkie leżą w **Illustrator settings** i dotyczą tylko bieżącego czatu.
 
 - **Selfie model**: konto obrazów, które rysuje obraz. Domyślnie **Default Images model**: twój domyślny model obrazów z **Connections → Jobs**. Pole podaje model, którego użyje. Gdy nie ma domyślnego modelu obrazów, widnieje w nim **None (no default Images model)**.
-- **Prompt Model** (model promptu): model tekstowy, który pisze opis obrazu. Domyślnie **Agent default** (ustawienie domyślne agenta): własny model agenta Illustrator, w przeciwnym razie twój model Agents, a w przeciwnym razie model czatu. Pole podaje model, którego użyje.
-- **Image Style** (styl obrazu): zapisany zestaw słów opisujących styl graficzny, takich jak "anime". Domyślnie jest to styl domyślny z **Settings → Images & Video → Style Profiles** (ustawienia, obrazy i wideo, profile stylu). Zobacz [Profile stylu obrazów](../media/style-profiles.md).
-- **Images Per Generation** (obrazy na generowanie): ile wariantów zrobić dla każdej ilustracji lub selfie.
+- **Prompt model** (model promptu): model tekstowy, który pisze opis obrazu. Domyślnie **Agent default** (ustawienie domyślne agenta): własny model agenta Illustrator, w przeciwnym razie twój model Agents, a w przeciwnym razie model czatu. Pole podaje model, którego użyje.
+- **Image style** (styl obrazu): zapisany zestaw słów opisujących styl graficzny, takich jak "anime". Domyślnie jest to styl domyślny z **Settings → Images & video → Style profiles** (ustawienia, obrazy i wideo, profile stylu). Zobacz [Profile stylu obrazów](../media/style-profiles.md).
+- **Images per generation** (obrazy na generowanie): ile wariantów zrobić dla każdej ilustracji lub selfie.
 - **Resolution** (rozdzielczość): rozmiar obrazu. Pokazuje się, gdy selfie mają model obrazów. Domyślnie 896x1152.
-- **Send Avatar References**: wysyła awatar lub sprite'a postaci jako obraz referencyjny. Domyślnie wyłączone. Działa tylko wtedy, gdy usługa obrazów przyjmuje obrazy referencyjne. [Arkusz postaci](../characters/sprites.md#character-sheet) z włączoną opcją **Use as reference for illustrations** (użycie jako referencji do ilustracji) jest wysyłany zamiast awatara, także gdy to ustawienie jest wyłączone.
-- **Attach Card Appearance**: dodaje do promptu tekst **Appearance** z karty każdej wymienionej postaci. Domyślnie wyłączone.
+- **Send avatar references**: wysyła awatar lub sprite'a postaci jako obraz referencyjny. Domyślnie wyłączone. Działa tylko wtedy, gdy usługa obrazów przyjmuje obrazy referencyjne. [Arkusz postaci](../characters/sprites.md#character-sheet) z włączoną opcją **Use as reference for illustrations** (użycie jako referencji do ilustracji) jest wysyłany zamiast awatara, także gdy to ustawienie jest wyłączone.
+- **Attach card appearance**: dodaje do promptu tekst **Appearance** z karty każdej wymienionej postaci. Domyślnie wyłączone.
 
 Opcje **Resolution**: 512x512, 512x768, 768x768, 768x1024, 896x1152 i 1024x1024. Rozdzielczość 896x1152 to wysoki portret, który pasuje do większości selfie.
 
-**Send Avatar References** i **Attach Card Appearance** mają po cztery opcje: **Off**, **Images only**, **Videos only** i **Images and videos**.
+**Send avatar references** i **Attach card appearance** mają po cztery opcje: **Off**, **Images only**, **Videos only** i **Images and videos**.
 
-Jeśli karta lub persona używa opcji **Tagi obrazów** (zakładka **Tagi obrazów** w sekcji **Wygląd** w edytorze, z zaznaczonym **Używaj do promptów obrazów**), Marinara wysyła je zamiast prozy z pola **Wygląd**. Wariant wyglądu aktywny w czacie używa własnych tagów lub prozy. Skorzystaj z tego, gdy pole **Wygląd** jest napisane na potrzeby fabuły, a nie obrazów. Gdy **Attach Card Appearance** jest włączone, a na selfie jest jedna postać, jej **Negative tags** trafiają do promptu negatywnego. Selfie grupowe je pomija.
+Jeśli karta lub persona używa opcji **Tagi obrazów** (zakładka **Tagi obrazów** w sekcji **Wygląd** w edytorze, z zaznaczonym **Używaj do promptów obrazów**), Marinara wysyła je zamiast prozy z pola **Wygląd**. Wariant wyglądu aktywny w czacie używa własnych tagów lub prozy. Skorzystaj z tego, gdy pole **Wygląd** jest napisane na potrzeby fabuły, a nie obrazów. Gdy **Attach card appearance** jest włączone, a na selfie jest jedna postać, jej **Negative tags** trafiają do promptu negatywnego. Selfie grupowe je pomija.
 
 Przy selfie, które postać wysyła w odpowiedzi, wysyłane są też obrazy z pola **Reference images** (obrazy referencyjne) wpisów lorebooka aktywnych dla tej odpowiedzi, jeśli usługa obrazów przyjmuje obrazy referencyjne. Nie włącza ich żadne ustawienie. Usługi Stability AI, Arli AI, SD Web UI i Draw Things nie dostają żadnych, bo użyłyby obrazu z wpisu jako obrazu początkowego selfie. Selfie, o które prosisz ręcznie, nie wysyła żadnych.
 
@@ -57,17 +57,17 @@ Selfie pojawia się w nowej wiadomości osoby, która jest na zdjęciu, i zapisu
 
 Model piszący prompt obrazu dodaje jedno proste zdanie o tym, co widać. Kliknij obraz, aby przeczytać to zdanie nad promptem. Późniejsze odpowiedzi odczytują to zdanie zamiast promptu. Jeśli **Image captioning** jest włączone, odczytują opis modelu opisującego obrazy. Gdy zdania brakuje, odczytują początek promptu.
 
-Model opisujący obraz czyta tyle ostatnich wiadomości, ile Illustrator czyta dla obrazu (**Agent Budget**). Tekst po imieniu trafia na koniec i określa zawartość obrazu. Aby uwzględnić wszystkie postacie, poproś o grupowe selfie, na przykład `/selfie me group selfie with everyone`. Na swoim selfie znajdziesz się także ty.
+Model opisujący obraz czyta tyle ostatnich wiadomości, ile Illustrator czyta dla obrazu (**Agent budget**). Tekst po imieniu trafia na koniec i określa zawartość obrazu. Aby uwzględnić wszystkie postacie, poproś o grupowe selfie, na przykład `/selfie me group selfie with everyone`. Na swoim selfie znajdziesz się także ty.
 
 Pozycja **Selfie** w menu plusa otwiera formularz dla tej samej komendy. W **Kto jest na zdjęciu** wybierz dowolną liczbę postaci i opcję **Ja**. Pierwsza wybrana osoba wysyła selfie, a pozostałe są na obrazie. Formularz pokazuje uruchamianą komendę jako `/selfie "Emma" with="James, me"`. Postać z przecinkiem lub cudzysłowem w imieniu może wysłać selfie, jeśli wybierzesz ją jako pierwszą, ale nie może być jedną z pozostałych osób, bo lista `with="..."` nie może zawierać takiego imienia. Formularz o tym informuje. Ponowne wpisanie nadawcy w `with=` nie ma żadnego skutku.
 
-Grupowe selfie publikuje osoba, która je robi. Model przygotowujący obraz dostaje informację o pozostałych osobach i rysuje każdą według jej własnego wyglądu i obrazu referencyjnego, zgodnie z **Send Avatar References** i **Attach Card Appearance**. Pomija ich **Negative tags**. Późniejsze odpowiedzi widzą notatkę taką jak `[Emma sent a selfie with James and Fel: …]`.
+Grupowe selfie publikuje osoba, która je robi. Model przygotowujący obraz dostaje informację o pozostałych osobach i rysuje każdą według jej własnego wyglądu i obrazu referencyjnego, zgodnie z **Send avatar references** i **Attach card appearance**. Pomija ich **Negative tags**. Późniejsze odpowiedzi widzą notatkę taką jak `[Emma sent a selfie with James and Fel: …]`.
 
 Fragment słowa nie jest rozpoznawany jako imię. W `/selfie a cozy morning` cały tekst opisuje obraz. Ujmij imię w cudzysłów, aby zostało odczytane jako imię: `/selfie "Emma Frost" waving`.
 
 Aby użyć Gallery:
 
-1. Otwórz **Chat Settings** i rozwiń sekcję **Gallery**.
+1. Otwórz **Chat settings** i rozwiń sekcję **Gallery**.
 2. Kliknij **Selfie**. Gdy postaci jest więcej niż jedna, wybierz obok przycisku, kto ma zrobić selfie.
 3. Poczekaj, aż przycisk przestanie pokazywać **Generating...**.
 
@@ -79,11 +79,11 @@ Jeśli obraz powstał, ale nie można go opublikować, zostanie w Gallery i zoba
 
 Postać sama decyduje, kiedy wysłać selfie. Nie musisz nic wpisywać. Aplikacja generuje obraz i publikuje go, a późniejsze odpowiedzi widzą krótką notatkę o tym, co przedstawiał.
 
-Jeśli czat ma [własnych agentów](../agents/custom-agents.md), którzy działają przed odpowiedzią i dodają do niej tekst, model piszący opis obrazu czyta też to, co napisali na potrzeby tej odpowiedzi. Chodzi o agentów z ustawieniami **Pre-Generation** (przed generowaniem) i **Context Injection**. Agent, który śledzi, gdzie jest postać i co ma na sobie lub w ręku, wpływa więc także na obraz. W razie sprzeczności pierwszeństwo ma opis samego selfie. Selfie, o które prosisz ręcznie, nie korzysta z tych notatek.
+Jeśli czat ma [własnych agentów](../agents/custom-agents.md), którzy działają przed odpowiedzią i dodają do niej tekst, model piszący opis obrazu czyta też to, co napisali na potrzeby tej odpowiedzi. Chodzi o agentów z ustawieniami **Pre-generation** (przed generowaniem) i **Context injection**. Agent, który śledzi, gdzie jest postać i co ma na sobie lub w ręku, wpływa więc także na obraz. W razie sprzeczności pierwszeństwo ma opis samego selfie. Selfie, o które prosisz ręcznie, nie korzysta z tych notatek.
 
-Jeśli w czacie grupowym włączono **Character Exchanges** (wymiana wiadomości między postaciami) w **Chat Settings → Autonomous Messaging**, postać może też zrobić selfie z innymi postaciami z czatu. Tag wymienia je z imienia i wszystkie są widoczne na obrazie. Jeśli **Character Exchanges** jest wyłączone lub imię nie należy do żadnej postaci w czacie, efekt przedstawia tylko nadawcę. Przy wyłączonej opcji **Character Exchanges** dotyczy to także prośby postaci o "group selfie with everyone" w jej własnej odpowiedzi. Gdy prosisz o nie ręcznie, te słowa nadal obejmują cały czat.
+Jeśli w czacie grupowym włączono **Character exchanges** (wymiana wiadomości między postaciami) w **Chat settings → Autonomous messaging**, postać może też zrobić selfie z innymi postaciami z czatu. Tag wymienia je z imienia i wszystkie są widoczne na obrazie. Jeśli **Character exchanges** jest wyłączone lub imię nie należy do żadnej postaci w czacie, efekt przedstawia tylko nadawcę. Przy wyłączonej opcji **Character exchanges** dotyczy to także prośby postaci o "group selfie with everyone" w jej własnej odpowiedzi. Gdy prosisz o nie ręcznie, te słowa nadal obejmują cały czat.
 
-Jeśli to nie zadziałało: gdy w wiadomości widzisz dosłowny tekst `[selfie...]`, sprawdź, czy czat jest w trybie Conversation, czy **Commands** i **Selfies** są włączone, a **Generated Selfies** jest włączone i ustawiono **Selfie model** albo domyślny model obrazów. Jeśli generowanie się zaczyna, ale kończy się błędem, przeczytaj błąd o koncie obrazów.
+Jeśli to nie zadziałało: gdy w wiadomości widzisz dosłowny tekst `[selfie...]`, sprawdź, czy czat jest w trybie Conversation, czy **Commands** i **Selfies** są włączone, a **Generated selfies** jest włączone i ustawiono **Selfie model** albo domyślny model obrazów. Jeśli generowanie się zaczyna, ale kończy się błędem, przeczytaj błąd o koncie obrazów.
 
 ## Zrób selfie ponownie
 
@@ -100,15 +100,15 @@ Nowy obraz zastępuje stary w wiadomości. Stary zostaje w galerii (Gallery). Je
 
 Postać może wysłać krótką wiadomość wideo. Najpierw zainstaluj Illustrator. Selfie mogą pozostać wyłączone.
 
-Aby samodzielnie poprosić o wideo, wpisz `/video` albo `/video Aster`, aby wybrać postać. Możesz też kliknąć **Video** w sekcji **Gallery** czatu, która używa postaci wybranej tam. Klip przychodzi jako nowa wiadomość i odtwarza się w czacie. Pokazuje najnowszy moment rozmowy: model, który pisze prompt, czyta tyle ostatnich wiadomości, ile czyta Illustrator przy obrazie (jego **Agent Budget**). Możesz też animować obraz z galerii. Klip kontynuuje ten obraz i dołącza do najnowszej odpowiedzi.
+Aby samodzielnie poprosić o wideo, wpisz `/video` albo `/video Aster`, aby wybrać postać. Możesz też kliknąć **Video** w sekcji **Gallery** czatu, która używa postaci wybranej tam. Klip przychodzi jako nowa wiadomość i odtwarza się w czacie. Pokazuje najnowszy moment rozmowy: model, który pisze prompt, czyta tyle ostatnich wiadomości, ile czyta Illustrator przy obrazie (jego **Agent budget**). Możesz też animować obraz z galerii. Klip kontynuuje ten obraz i dołącza do najnowszej odpowiedzi.
 
 Jeśli nie da się dodać klipu do czatu, jest on nadal zapisany na karcie **Videos** w galerii. Galeria własna postaci pokazuje wideo tylko wtedy, gdy klip przedstawia tę postać (zobacz [Galerie postaci i person](../characters/galleries.md)).
 
 ### Ustawienia wideo
 
-Otwórz **Chat Settings → Agents → Illustrator Settings**, **Video messages**.
+Otwórz **Chat settings → Agents → Illustrator settings**, **Video messages**.
 
-- **Generated Videos**: pozwala postaciom wysyłać wiadomości wideo samodzielnie. W nowych czatach jest domyślnie wyłączone, bo każdy klip to żądanie wideo. Wymaga też **Videos** na liście **Commands**.
+- **Generated videos**: pozwala postaciom wysyłać wiadomości wideo samodzielnie. W nowych czatach jest domyślnie wyłączone, bo każdy klip to żądanie wideo. Wymaga też **Videos** na liście **Commands**.
 - **Interwał generowania filmów**: pokazuje się po włączeniu opcji **Wygenerowane filmy**. Określa, ile wiadomości musi minąć między klipami. Ustaw **0**, żeby wyłączyć automatyczne klipy.
 - **Video model**: konto wideo. **Default video provider** używa twojego ustawienia domyślnego.
 - **First frame**: obraz, od którego zaczyna się klip (patrz niżej).
@@ -120,11 +120,11 @@ Opcje **First frame**:
 - **New selfie, or the avatar if no selfie provider** (domyślnie): nowe selfie, gdy selfie są włączone i mają model obrazów, w przeciwnym razie awatar.
 - **New selfie, then animate it**: zawsze nowe selfie, zapisane też w galerii. Wymaga włączonych selfie i modelu obrazów.
 - **Avatar or sprite**: awatar albo sprite całej postaci, jeśli nie ma awatara.
-- **Prompt only (no picture)**: bez obrazu. Niektóre przepływy ComfyUI nie działają bez obrazu. Jeśli włączono **Send Avatar References**, a obejmuje on wideo, ta opcja czyta **Prompt only (avatar from Send Avatar References)** i zaczyna od awatara.
+- **Prompt only (no picture)**: bez obrazu. Niektóre przepływy ComfyUI nie działają bez obrazu. Jeśli włączono **Send avatar references**, a obejmuje on wideo, ta opcja czyta **Prompt only (avatar from Send avatar references)** i zaczyna od awatara.
 
 Gdy **Przeglądaj prompty obrazów i wideo** jest włączone, przeglądasz prompt selfie razem z promptem klipu.
 
-Obrazy w innych formatach, takich jak WebP, są konwertowane dla usługi wideo. Jedna wiadomość wideo to jedno żądanie wideo, plus żądanie obrazu, gdy zaczyna się od nowego selfie. Twój **Prompt Model** pisze prompt wideo, a jego instrukcje znajdziesz w **Ustawienia → Obrazy i wideo → Nadpisania poleceń**, w sekcji **Video prompt templates** (szablony promptów wideo; zobacz [Nadpisywanie promptów obrazów i wideo](../media/prompt-overrides.md)).
+Obrazy w innych formatach, takich jak WebP, są konwertowane dla usługi wideo. Jedna wiadomość wideo to jedno żądanie wideo, plus żądanie obrazu, gdy zaczyna się od nowego selfie. Twój **Prompt model** pisze prompt wideo, a jego instrukcje znajdziesz w **Ustawienia → Obrazy i wideo → Nadpisania poleceń**, w sekcji **Video prompt templates** (szablony promptów wideo; zobacz [Nadpisywanie promptów obrazów i wideo](../media/prompt-overrides.md)).
 
 ## Odniesienie: tag selfie
 
@@ -136,7 +136,7 @@ Postacie proszą o selfie za pomocą tagu w swojej odpowiedzi. Nigdy go nie wpis
 
 Działają też `[selfie: "standing beside the river"]` i `[selfie: standing beside the river]`, w dowolnej wielkości liter. Aplikacja usuwa tag i publikuje obraz.
 
-Jeśli **Character Exchanges** jest włączone, w tagu można wymienić pozostałe osoby na selfie. `context` może być przed listą lub za nią.
+Jeśli **Character exchanges** jest włączone, w tagu można wymienić pozostałe osoby na selfie. `context` może być przed listą lub za nią.
 
 ```text
 [selfie: with="Starfire, Raven" context="the three of us on the rooftop"]

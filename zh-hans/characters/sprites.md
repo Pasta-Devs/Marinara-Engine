@@ -6,18 +6,18 @@
 
 立绘分两类：
 
-- **Facial Expressions**(面部表情) 是对应不同心情的半身像，比如开心、难过或生气。
+- **Facial expressions**(面部表情) 是对应不同心情的半身像，比如开心、难过或生气。
 - **Full-body**(全身) 是对应不同姿势的全身图，比如待机、行走或战斗姿态。
 
-立绘只在 Roleplay Mode 和 Game Mode(游戏模式) 里显示在屏幕上，Conversation(对话模式) 聊天里不显示。不过在任何模式下都可以上传立绘，因为角色的立绘在每个聊天里都可用。用户角色也有同样的 **Sprites**(立绘) 部分，用法相同。
+立绘只在 Roleplay mode 和 Game mode(游戏模式) 里显示在屏幕上，Conversation(对话模式) 聊天里不显示。不过在任何模式下都可以上传立绘，因为角色的立绘在每个聊天里都可用。用户角色也有同样的 **Sprites**(立绘) 部分，用法相同。
 
 ## 找到立绘
 
 1. 在编辑器里打开一个角色（或用户角色）。
 2. 打开 **Images**(图像) 区域，再点击顶部的 **Sprites**。
-3. 在顶部选一个分类：**Facial Expressions**、**Full-body** 或 **Clips**(片段)。
+3. 在顶部选一个分类：**Facial expressions**、**Full-body** 或 **Clips**(片段)。
 
-下面几节讲 **Facial Expressions** 和 **Full-body**。**Clips** 属于通话功能，安装通话功能后才会显示，参见 [Conversation 音频和视频通话](../conversation/calls.md)。
+下面几节讲 **Facial expressions** 和 **Full-body**。**Clips** 属于通话功能，安装通话功能后才会显示，参见 [Conversation 音频和视频通话](../conversation/calls.md)。
 
 <a id="upload-your-own-sprites"></a>
 
@@ -27,7 +27,7 @@
 
 ### 上传一张或多张立绘
 
-1. 打开 **Images → Sprites**，选择 **Facial Expressions** 或 **Full-body**。
+1. 打开 **Images → Sprites**，选择 **Facial expressions** 或 **Full-body**。
 2. 点击 **Add sprites**(添加立绘)。
 3. 点击 **Upload images**(上传图片)，进入你的文件夹，选中里面的图片。可以一次选多个。
 4. 在 **Import images**(导入图片) 确认框里点击 **Import**(导入)。点击 **Cancel**(取消) 则什么都不会添加。
@@ -58,9 +58,9 @@ Expression Engine 既能看到表情（`happy`），也能看到完整名称（`
 
 立绘什么时候出现、以什么方式出现，要在聊天设置里设定，不在角色编辑器里。
 
-### Roleplay Mode
+### Roleplay mode
 
-在 Roleplay 里，立绘由 Expression Engine 智能体负责。智能体是和回复一起运行的帮手，参见[智能体：聊天里的 AI 帮手](../agents/agents-overview.md)。它会读取每条消息的情绪，挑一张对应的表情立绘。把它添加到聊天里；如果还没有，就先从 **Agent Organizer**(智能体管理器) 安装它。参见[可下载智能体参考](../agents/built-in-agents.md#expression-engine)。
+在 Roleplay 里，立绘由 Expression Engine 智能体负责。智能体是和回复一起运行的帮手，参见[智能体：聊天里的 AI 帮手](../agents/agents-overview.md)。它会读取每条消息的情绪，挑一张对应的表情立绘。把它添加到聊天里；如果还没有，就先从 **Agent organizer**(智能体管理器) 安装它。参见[可下载智能体参考](../agents/built-in-agents.md#expression-engine)。
 
 要让立绘出现，下面几条必须同时成立：
 
@@ -68,28 +68,28 @@ Expression Engine 既能看到表情（`happy`），也能看到完整名称（`
 - 至少选定了一个角色或用户角色作为立绘的归属对象。
 - 至少开启了一个立绘来源。
 
-打开 **Chat Settings → Agents**(聊天设置 → 智能体)，找到 **Expression Engine** 卡片：
+打开 **Chat settings → Agents**(聊天设置 → 智能体)，找到 **Expression Engine** 卡片：
 
-- **Sprite Source**(立绘来源) 可选 **Expressions**、**Full-body** 或两者都要。默认两个都开，至少要留一个开着。
-- **Expression Avatars**(表情头像) 会把消息旁边的小头像换成对应的表情立绘。默认关闭，且只在 Roleplay 里有效。
+- **Sprite source**(立绘来源) 可选 **Expressions**、**Full-body** 或两者都要。默认两个都开，至少要留一个开着。
+- **Expression avatars**(表情头像) 会把消息旁边的小头像换成对应的表情立绘。默认关闭，且只在 Roleplay 里有效。
 - **Only show active sprites**(只显示活跃立绘) 只显示最新一个已完成结果里出现的角色，并在生成下一个结果期间保持当前立绘可见。
 
-### Game Mode
+### Game mode
 
-在 Game Mode 里，正在说话或战斗的角色会自动显示全身立绘。不需要 Expression Engine，只要那个角色有全身立绘就行。参见 [Game Mode：入门](../game/getting-started.md)。
+在 Game mode 里，正在说话或战斗的角色会自动显示全身立绘。不需要 Expression Engine，只要那个角色有全身立绘就行。参见 [Game mode：入门](../game/getting-started.md)。
 
 如果某个 NPC 和你的一张角色卡名字完全相同，即使它没有加入你的队伍，也会显示这张卡的立绘。只有恰好一张卡用这个名字时才会这样。作为游戏自己的角色加入你队伍的 NPC 不显示立绘。参见[招募和移除队伍成员](../game/party-and-npcs.md#recruit-and-remove-party-members)。
 
 ### 移动和缩放立绘
 
-只要开启了立绘归属对象，**Expression Engine** 卡片上就会出现 **Sprite Layout**(立绘布局)。
+只要开启了立绘归属对象，**Expression Engine** 卡片上就会出现 **Sprite layout**(立绘布局)。
 
 1. 点击 **Arrange**(排布)，然后把每张立绘拖到想要的位置。
 2. 点击 **Done**(完成)。
 
-**Reset**(重置) 会清掉你设置的位置，回到自动布局。**Default Side**(默认方位) 可选 **Left**(左) 或 **Right**(右)，初始是 Left。改动它会让当前布局左右翻转。**Apply to**(应用于) 可以把布局设置给所有角色，或者只给某一个角色。
+**Reset**(重置) 会清掉你设置的位置，回到自动布局。**Default side**(默认方位) 可选 **Left**(左) 或 **Right**(右)，初始是 Left。改动它会让当前布局左右翻转。**Apply to**(应用于) 可以把布局设置给所有角色，或者只给某一个角色。
 
-四个滑块控制大小和透明程度。**Expression Size**(表情大小) 和 **Full-body Size**(全身大小) 的范围是 5% 到 200%。**Expression Opacity**(表情不透明度) 和 **Full-body Opacity**(全身不透明度) 的范围是 0% 到 100%。大小和不透明度都从 100% 起步。
+四个滑块控制大小和透明程度。**Expression size**(表情大小) 和 **Full-body size**(全身大小) 的范围是 5% 到 200%。**Expression opacity**(表情不透明度) 和 **Full-body opacity**(全身不透明度) 的范围是 0% 到 100%。大小和不透明度都从 100% 起步。
 
 <a id="generate-sprites-with-ai"></a>
 
@@ -97,13 +97,13 @@ Expression Engine 既能看到表情（`happy`），也能看到完整名称（`
 
 开始之前：添加一个图像生成连接。要生成动态立绘，还需要一个视频连接。参见[连接 AI 服务商](../connections/connecting-to-a-provider.md)。
 
-1. 打开 **Add sprites**，点击 **Generate Sprite**(生成立绘)。**Generate Sprites** 窗口会打开。
-2. 在顶部选择来源：**Expressions (Portrait)**(表情半身像) 或 **Full-body**。
-3. 选择一个 **Image Generation Connection**(图像生成连接)。
-4. 可以添加 **Reference Images**(参考图)，或者勾选复选框，把当前头像或[角色设定图](#character-sheet)当作参考。最多发送四张图片，每个勾选的复选框算一张。角色已有立绘时，**Use a saved sprite as a reference image**(使用已保存的立绘作为参考图) 默认开启：请求会附上角色的静息表情图（有 neutral 时就用它），让新立绘与已有立绘保持一致。
-5. 填写 **Appearance Description**(外观描述)。除非勾选了 **Use the character sheet as a reference**(使用角色设定图作参考)，否则这一项必填。
-6. 可以开启 **Transparent sprite background**(透明立绘背景)。Marinara 会让背景透明。能生成透明背景图片的模型会收到相应要求，生成图片的边缘会原样保留。其他模型会画一层和 **Appearance Description** 里的颜色都不同的纯绿色、洋红或青色背景，再由 Marinara 去掉。复选框下方的文字会说明采用哪种方式。哪些模型能生成透明背景图片，在连接中设置：见[透明背景](../media/image-providers.md#transparent-backgrounds)。
-7. 设置 **Expression Count**(表情数量)（全身图则是 **Pose Count**(姿势数量)），并挑选要生成哪些表情或姿势。
+1. 打开 **Add sprites**，点击 **Generate sprite**(生成立绘)。**Generate sprites** 窗口会打开。
+2. 在顶部选择来源：**Expressions (portrait)**(表情半身像) 或 **Full-body**。
+3. 选择一个 **Image generation connection**(图像生成连接)。
+4. 可以添加 **Reference images**(参考图)，或者勾选复选框，把当前头像或[角色设定图](#character-sheet)当作参考。最多发送四张图片，每个勾选的复选框算一张。角色已有立绘时，**Use a saved sprite as a reference image**(使用已保存的立绘作为参考图) 默认开启：请求会附上角色的静息表情图（有 neutral 时就用它），让新立绘与已有立绘保持一致。
+5. 填写 **Appearance description**(外观描述)。除非勾选了 **Use the character sheet as a reference**(使用角色设定图作参考)，否则这一项必填。
+6. 可以开启 **Transparent sprite background**(透明立绘背景)。Marinara 会让背景透明。能生成透明背景图片的模型会收到相应要求，生成图片的边缘会原样保留。其他模型会画一层和 **Appearance description** 里的颜色都不同的纯绿色、洋红或青色背景，再由 Marinara 去掉。复选框下方的文字会说明采用哪种方式。哪些模型能生成透明背景图片，在连接中设置：见[透明背景](../media/image-providers.md#transparent-backgrounds)。
+7. 设置 **Expression count**(表情数量)（全身图则是 **Pose count**(姿势数量)），并挑选要生成哪些表情或姿势。
 8. 可选，仅限表情：勾选 **Flag faces that don't match their expression**(标记不符合指定表情的面部图片)。[能读取图片的判定模型](../connections/decision-models.md#features-that-look-at-pictures)会在每张脸画好后查看它，用 **Check**(检查) 标记可能没有体现指定表情的图片，方便取消勾选或重新绘制。每张脸需要一点时间。没有这类模型时，复选框会显示为灰色。
 9. 点击 **Generate**(生成)。
 
@@ -115,13 +115,13 @@ Expression Engine 既能看到表情（`happy`），也能看到完整名称（`
 
 ### 动态半身立绘
 
-在 **Expressions (Portrait)** 来源下，**Generate animated portraits**(生成动态立绘) 会生成短小的动态片段，并把每个片段转成循环播放的 GIF 立绘。GIF 是一种能播放短动画的图片文件。它用的是视频连接，不是图像连接。参见[动态表情](../media/animated-expressions.md)。
+在 **Expressions (portrait)** 来源下，**Generate animated portraits**(生成动态立绘) 会生成短小的动态片段，并把每个片段转成循环播放的 GIF 立绘。GIF 是一种能播放短动画的图片文件。它用的是视频连接，不是图像连接。参见[动态表情](../media/animated-expressions.md)。
 
 ## 清理立绘背景
 
 立绘只显示角色时效果最好。模型支持时，生成的立绘会使用原生透明。否则 Marinara 会去掉一层自适应的纯色背景，边缘做柔化处理，并把这种颜色从头发、布料和其他半透明像素里清理掉。早期的白底立绘仍然可用。
 
-图片已经有透明背景时，不会再次清理：去除背景只会让原本清晰的边缘变得模糊。如果支持透明背景的模型仍然返回了不透明背景的图片，Marinara 会保留原图，并在检查步骤中说明。点击 **Apply Cleanup**(应用清理) 去掉背景，也可以保留图片原样。
+图片已经有透明背景时，不会再次清理：去除背景只会让原本清晰的边缘变得模糊。如果支持透明背景的模型仍然返回了不透明背景的图片，Marinara 会保留原图，并在检查步骤中说明。点击 **Apply cleanup**(应用清理) 去掉背景，也可以保留图片原样。
 
 ### 手动清理单张立绘
 
@@ -130,11 +130,11 @@ Expression Engine 既能看到表情（`happy`），也能看到完整名称（`
 ### 一次清理多张立绘
 
 1. 点击 **Select**(选择) 并选好立绘。
-2. 点击 **Clean Backgrounds**(清理背景)。
+2. 点击 **Clean backgrounds**(清理背景)。
 3. 设置 **Cleanup strength**(清理强度) 滑块，从 **Soft**(柔和) 到 **Aggressive**(激进)，取值 0 到 100，初始为 35。数值越高，去掉的背景越多，但也可能啃到角色本身。
 4. 点击 **Clean N sprites**(清理 N 张立绘)（N 是选中的数量）。
 
-Marinara 会保留一份安全副本。界面上会出现一行“Last cleanup has a restore point”和 **Undo Cleanup**(撤销清理)。点击它就能把所有受影响的立绘恢复原样。
+Marinara 会保留一份安全副本。界面上会出现一行“Last cleanup has a restore point”和 **Undo cleanup**(撤销清理)。点击它就能把所有受影响的立绘恢复原样。
 
 清理支持 PNG、JPG、JPEG、WEBP 和 AVIF，不支持 GIF 和 SVG。
 
@@ -163,11 +163,11 @@ Marinara 会保留一份安全副本。界面上会出现一行“Last cleanup h
 
 <a id="character-sheet"></a>
 
-### Character Sheet
+### Character sheet
 
-**Character Sheet**(角色设定图) 位于 **Images** 区域顶部、立绘上方。它是一张向图像模型展示角色长相的图片，通常包含多个角度。点击 **Manage**(管理) 创建、上传或选择设定图。
+**Character sheet**(角色设定图) 位于 **Images** 区域顶部、立绘上方。它是一张向图像模型展示角色长相的图片，通常包含多个角度。点击 **Manage**(管理) 创建、上传或选择设定图。
 
-打开设定图下方的 **Use as reference for illustrations**(用作插图参考)，[Illustrator](../media/illustrator-agent.md) 的图片、[自拍](../conversation/selfies.md)和短片就会发送设定图，代替头像。即使 **Send Avatar References**(发送头像参考图) 关闭，Illustrator 和自拍也会发送设定图；短片则按这项设置来。图像服务必须接受参考图，有些服务会按张收费：NovelAI 会消耗 Anlas。
+打开设定图下方的 **Use as reference for illustrations**(用作插图参考)，[Illustrator](../media/illustrator-agent.md) 的图片、[自拍](../conversation/selfies.md)和短片就会发送设定图，代替头像。即使 **Send avatar references**(发送头像参考图) 关闭，Illustrator 和自拍也会发送设定图；短片则按这项设置来。图像服务必须接受参考图，有些服务会按张收费：NovelAI 会消耗 Anlas。
 
 生成头像、服装图片、贴纸、Emoji 或立绘时，勾选 **Use the character sheet as a reference**(使用角色设定图作参考)，就会根据设定图来画，描述可以留空。**Use as reference for illustrations** 打开时，这个复选框一开始就是勾选的，头像的复选框则不勾选。你也可以两个都勾选。
 
@@ -186,7 +186,7 @@ Marinara 会保留一份安全副本。界面上会出现一行“Last cleanup h
 - [创建和编辑角色](creating-and-editing-characters.md)
 - [用户角色](personas.md)
 - [Roleplay 模式：入门](../roleplay/getting-started.md)
-- [Game Mode：入门](../game/getting-started.md)
+- [Game mode：入门](../game/getting-started.md)
 - [Conversation 音频和视频通话](../conversation/calls.md)
 - [动态表情](../media/animated-expressions.md)：把立绘转成循环播放的动态半身像。
 - [2D 和 3D 虚拟形象](../agents/avatars.md#making-an-avatar-from-a-sprite)：用立绘制作会说话的 2D 虚拟形象。

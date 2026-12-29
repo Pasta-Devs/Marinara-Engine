@@ -1,6 +1,6 @@
 # Dostęp zdalny: logowanie i lista dozwolonych adresów IP
 
-Ten przewodnik wyjaśnia, jak połączyć się z aplikacją Marinara Engine z innego urządzenia, na przykład telefonu lub laptopa, i jak zablokować dostęp obcym. Opisuje główną opcję: logowanie. Obejmuje też listę dozwolonych adresów IP, proxy logowania, HTTPS, Admin Access i komunikat CSRF o zablokowanym zapisie. Większość tych ustawień znajduje się w pliku `.env` serwera. Logowanie można też skonfigurować w aplikacji.
+Ten przewodnik wyjaśnia, jak połączyć się z aplikacją Marinara Engine z innego urządzenia, na przykład telefonu lub laptopa, i jak zablokować dostęp obcym. Opisuje główną opcję: logowanie. Obejmuje też listę dozwolonych adresów IP, proxy logowania, HTTPS, Admin access i komunikat CSRF o zablokowanym zapisie. Większość tych ustawień znajduje się w pliku `.env` serwera. Logowanie można też skonfigurować w aplikacji.
 
 Kilka pojęć, które wracają w całym przewodniku:
 
@@ -60,7 +60,7 @@ Jeśli strona się nie wczytuje, sprawdź, czy na obu urządzeniach włączono T
 
 > **Uwaga:** To nie działa w instalacjach w kontenerze Docker. Ruch z sieci Tailscale dociera do kontenera przez bramę sieci Docker, więc Marinara nie widzi, że przyszedł z sieci Tailscale. Najpierw ustaw logowanie ([Opcja 1](#option-1-login-recommended)), a potem opublikuj port poza `127.0.0.1`.
 
-Ze zdalnego urządzenia kopie zapasowe, importy, aktualizacje i inne ryzykowne działania nadal wymagają sekretu administratora. Zobacz [Sekcja Admin Access i działania uprzywilejowane](#admin-access-and-privileged-actions).
+Ze zdalnego urządzenia kopie zapasowe, importy, aktualizacje i inne ryzykowne działania nadal wymagają sekretu administratora. Zobacz [Sekcja Admin access i działania uprzywilejowane](#admin-access-and-privileged-actions).
 
 ## Co Marinara blokuje domyślnie
 
@@ -324,7 +324,7 @@ Zanim ustawisz `SSL_CERT` i `SSL_KEY`, potrzebujesz certyfikatu i klucza. Do uż
 
 <a id="admin-access-and-privileged-actions"></a>
 
-## Sekcja Admin Access i działania uprzywilejowane
+## Sekcja Admin access i działania uprzywilejowane
 
 Niektóre działania są szczególnie wrażliwe: czyszczenie danych, tworzenie lub pobieranie kopii zapasowych, import i eksport profili, instalowanie motywów i agentów oraz instalowanie środowiska uruchomieniowego **Built-in model** (Model wbudowany). Wymagają one osobnego wspólnego sekretu, zwanego sekretem administratora, niezależnie od wybranej wyżej opcji dostępu.
 
@@ -334,9 +334,9 @@ Zainstalowani agenci, na przykład ci na ekranie głównym, nie wymagają sekret
 
 ### Tworzenie sekretu administratora w aplikacji
 
-1. Na komputerze, na którym działa aplikacja Marinara, otwórz sekcję **Settings** (Ustawienia), potem zakładkę **Advanced**, temat **Server & Updates** (serwer i aktualizacje), a następnie sekcję **Admin Access**.
+1. Na komputerze, na którym działa aplikacja Marinara, otwórz sekcję **Settings** (Ustawienia), potem zakładkę **Advanced**, temat **Server & updates** (serwer i aktualizacje), a następnie sekcję **Admin access**.
 2. Kliknij **Make admin secret** (utworzenie sekretu administratora). Marinara pokazuje nowy sekret jeden raz i zapamiętuje dostęp administratora w tej przeglądarce.
-3. Na każdym zdalnym urządzeniu otwórz **Settings** → **Advanced** → **Server & Updates** → **Admin Access**, wpisz sekret w pole i kliknij **Save** (Zapisz). Wielkość liter, spacje i myślniki nie mają znaczenia.
+3. Na każdym zdalnym urządzeniu otwórz **Settings** → **Advanced** → **Server & updates** → **Admin access**, wpisz sekret w pole i kliknij **Save** (Zapisz). Wielkość liter, spacje i myślniki nie mają znaczenia.
 
 Sekret może utworzyć także przeglądarka z zapisanym dostępem administratora. Przeglądarka zalogowana tylko danymi logowania nie może tego zrobić. Aby usunąć dostęp administratora w jednej przeglądarce, wyczyść pole sekretu i kliknij **Save**.
 
@@ -354,11 +354,11 @@ Aby zmienić sekret, kliknij **Replace admin secret** (zastąpienie sekretu admi
 ADMIN_SECRET=some-long-random-string
 ```
 
-2. Na zdalnym urządzeniu otwórz **Settings** → **Advanced** → **Server & Updates** → **Admin Access**.
+2. Na zdalnym urządzeniu otwórz **Settings** → **Advanced** → **Server & updates** → **Admin access**.
 3. Wklej tę samą wartość do pola (jego tekst zastępczy to **ADMIN_SECRET**) i kliknij przycisk **Save**.
 4. Powinien pojawić się komunikat **Admin access saved for this browser**.
 
-`ADMIN_SECRET` w pliku `.env` ma pierwszeństwo przed sekretem utworzonym w aplikacji. Dopóki jest ustawiony, sekcja **Admin Access** to pokazuje, a sekret zmieniasz wyłącznie w pliku `.env`.
+`ADMIN_SECRET` w pliku `.env` ma pierwszeństwo przed sekretem utworzonym w aplikacji. Dopóki jest ustawiony, sekcja **Admin access** to pokazuje, a sekret zmieniasz wyłącznie w pliku `.env`.
 
 ### Warto wiedzieć
 

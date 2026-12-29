@@ -20,15 +20,15 @@
 캐릭터 편집기와 페르소나 편집기 모두 **Their world**(캐릭터의 세계) 그룹에 **Lorebook**(로어북) 섹션이 있습니다.
 
 1. 편집할 캐릭터나 페르소나를 여세요.
-2. **Lorebook** 섹션을 여세요. **Lorebooks**(로어북) 부분에는 **New**(추가)와 **Assign Lorebook**(로어북 할당) 두 버튼이 있습니다.
+2. **Lorebook** 섹션을 여세요. **Lorebooks**(로어북) 부분에는 **New**(추가)와 **Assign lorebook**(로어북 할당) 두 버튼이 있습니다.
 
-**New**는 이 캐릭터나 페르소나에 이미 연결되고 카테고리가 **Character**(캐릭터)로 지정된 새 로어북을 만듭니다. **Assign Lorebook**은 이미 가지고 있는 로어북을 연결합니다.
+**New**는 이 캐릭터나 페르소나에 이미 연결되고 카테고리가 **Character**(캐릭터)로 지정된 새 로어북을 만듭니다. **Assign lorebook**은 이미 가지고 있는 로어북을 연결합니다.
 
 ## 기존 로어북 할당하기
 
 시작하기 전에: 선택 창에는 **Category**(범주)가 **Character**인 로어북만 나옵니다. 페르소나에서도 마찬가지입니다. 로어북이 보이지 않으면 그 로어북을 열고 **Overview**(개요) 탭에서 **Category**를 **Character**로 바꾼 다음 다시 시도하세요.
 
-1. **Lorebook** 섹션에서 **Assign Lorebook**을 클릭하세요.
+1. **Lorebook** 섹션에서 **Assign lorebook**을 클릭하세요.
 2. 검색창에 이름의 일부를 입력하세요.
 3. 로어북을 클릭하세요. 체크 표시가 나타납니다.
 4. **Scope**(범위)를 이름이 붙은 **All chats with**(이름 포함 모든 채팅)로 그대로 두거나 바꾸세요(아래 참고).
@@ -67,18 +67,18 @@
 
 카드에 내장 로어북이 있으면 할당 목록 아래에 다음 컨트롤이 나타나며, 내장된 항목의 읽기 전용 목록도 함께 표시됩니다.
 
-- **Import Embedded Lorebook**(내장된 로어북 가져오기)은 카드의 항목을 라이브러리의 일반 로어북으로 만들고, 그 로어북을 다시 캐릭터에 연결합니다. 연결된 사본이 생기면 버튼 이름이 **Reimport Embedded Lorebook**(내장 로어북 다시 가져오기)으로 바뀝니다.
-- **Edit Embedded Lorebook**(내장된 로어북 편집)은 연결된 그 로어북을 엽니다. 편집한 내용은 카드의 사본에 다시 동기화됩니다.
+- **Import embedded lorebook**(내장된 로어북 가져오기)은 카드의 항목을 라이브러리의 일반 로어북으로 만들고, 그 로어북을 다시 캐릭터에 연결합니다. 연결된 사본이 생기면 버튼 이름이 **Reimport embedded lorebook**(내장 로어북 다시 가져오기)으로 바뀝니다.
+- **Edit embedded lorebook**(내장된 로어북 편집)은 연결된 그 로어북을 엽니다. 편집한 내용은 카드의 사본에 다시 동기화됩니다.
 - **Remove from card**(카드에서 제거)는 내장 사본을 삭제합니다. 따로 연결된 로어북은 그대로 남습니다.
 
-다른 도구에서 가져온 카드에는 내장 로어북이 들어 있는 경우가 많습니다. 카드를 가져올 때 연결된 로어북을 만들거나([로어북이 내장된 카드](../characters/import-export.md#cards-with-a-built-in-lorebook) 참고), 나중에 **Import Embedded Lorebook**로 만들 수 있습니다.
+다른 도구에서 가져온 카드에는 내장 로어북이 들어 있는 경우가 많습니다. 카드를 가져올 때 연결된 로어북을 만들거나([로어북이 내장된 카드](../characters/import-export.md#cards-with-a-built-in-lorebook) 참고), 나중에 **Import embedded lorebook**로 만들 수 있습니다.
 
-## Chat Settings의 Lorebooks 섹션
+## Chat settings의 Lorebooks 섹션
 
 채팅마다 자체 로어북 컨트롤이 있습니다.
 
 1. 채팅을 여세요.
-2. **Chat Settings**(채팅 설정)를 여세요.
+2. **Chat settings**(채팅 설정)를 여세요.
 3. **Lorebooks** 섹션을 찾으세요. 배지에 활성화된 로어북 수가 표시됩니다.
 
 활성화된 로어북마다 켜진 이유를 알려 주는 배지가 붙습니다.
@@ -92,16 +92,16 @@
 
 이 채팅에서만 무엇을 활성화할지 바꿀 수 있습니다.
 
-- **Add Lorebook**(로어북 추가)은 이 채팅에 로어북을 추가합니다. 추가한 로어북에는 **Chat** 배지가 붙습니다.
+- **Add lorebook**(로어북 추가)은 이 채팅에 로어북을 추가합니다. 추가한 로어북에는 **Chat** 배지가 붙습니다.
 - 휴지통 아이콘(**Remove from chat**, 채팅에서 제거)은 직접 추가한 로어북을 제거합니다.
 - 눈 가림 아이콘(**Disable in this chat**, 이 채팅에서 비활성화)은 자동으로 켜진 로어북을 연결은 끊지 않고 이 채팅에서만 숨깁니다. 그러면 이름에 취소선이 그어지고 **Disabled**(비활성화됨) 배지가 붙습니다.
 - 눈 아이콘(**Enable in this chat**, 이 채팅에서 활성화)은 그 로어북을 다시 켭니다.
 
 한 채팅에서 항목을 개별적으로 켜거나 끄려면 로어북 옆의 연필 아이콘(**Edit lorebook entries**(로어북 항목 편집))을 클릭하세요. 여기서 각 항목의 스위치는 해당 채팅만 바꿉니다. 다른 편집은 로어북 자체를 바꿉니다.
 
-### Lorebook Token Budget
+### Lorebook token budget
 
-이 섹션에는 채팅이 추가할 수 있는 로어북 텍스트의 최대량인 **Lorebook Token Budget**(로어북 토큰 예산)도 있습니다. [채팅의 Lorebook Token Budget 설정하기](token-budgets.md#set-the-chats-lorebook-token-budget)를 참고하세요.
+이 섹션에는 채팅이 추가할 수 있는 로어북 텍스트의 최대량인 **Lorebook token budget**(로어북 토큰 예산)도 있습니다. [채팅의 Lorebook token budget 설정하기](token-budgets.md#set-the-chats-lorebook-token-budget)를 참고하세요.
 
 ## 관련 가이드
 

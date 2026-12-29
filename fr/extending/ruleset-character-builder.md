@@ -1,6 +1,6 @@
 # Assistant de création de personnages des ensembles de règles
 
-Utilise cette page pour ajouter un assistant de création guidée qui crée un personnage par étapes, de la race et de la classe aux scores, aux maîtrises, aux sorts et à l'équipement. Elle s'adresse aux auteurs d'ensembles de règles. Avant de commencer, lis [Écrire des ensembles de règles Game Mode](writing-rulesets.md).
+Utilise cette page pour ajouter un assistant de création guidée qui crée un personnage par étapes, de la race et de la classe aux scores, aux maîtrises, aux sorts et à l'équipement. Elle s'adresse aux auteurs d'ensembles de règles. Avant de commencer, lis [Écrire des ensembles de règles Game mode](writing-rulesets.md).
 
 Sections de cette page :
 

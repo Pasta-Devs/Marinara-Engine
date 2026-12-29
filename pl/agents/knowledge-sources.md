@@ -24,11 +24,11 @@ Do jednego czatu można dodać obu agentów, ale ich działanie się pokrywa i p
 
 ## Dodawanie agenta wiedzy do czatu
 
-Zanim zaczniesz: zainstaluj agenta z sekcji **Agent Organizer** (organizowanie agentów). Zobacz [Agenci: pomocnicy AI w czatach](agents-overview.md).
+Zanim zaczniesz: zainstaluj agenta z sekcji **Agent organizer** (organizowanie agentów). Zobacz [Agenci: pomocnicy AI w czatach](agents-overview.md).
 
-1. W czacie Roleplay otwórz **Chat Settings** (ustawienia czatu).
-2. Znajdź sekcję **Agents** i włącz **Enable Agents** (włączenie agentów).
-3. Rozwiń grupę **Writer Agents** i kliknij **Knowledge Retrieval** albo **Knowledge Router**.
+1. W czacie Roleplay otwórz **Chat settings** (ustawienia czatu).
+2. Znajdź sekcję **Agents** i włącz **Enable agents** (włączenie agentów).
+3. Rozwiń grupę **Writer agents** i kliknij **Knowledge Retrieval** albo **Knowledge Router**.
 4. W oknie konfiguracji wybierz źródła (opis niżej), a potem kliknij **Dodaj agenta**.
 
 Karta ustawień agenta pojawia się wtedy w sekcji **Agents**, a agent uruchamia się w każdej nowej turze. Kiedy pracuje Knowledge Retrieval, wskaźnik postępu może pokazywać **Retrieving knowledge…**.
@@ -42,7 +42,7 @@ Karta ustawień agenta pojawia się wtedy w sekcji **Agents**, a agent uruchamia
 Obaj agenci mają te same kontrolki źródeł.
 
 - Przełącznik **Use chat-active lorebooks** (używaj lorebooków aktywnych na czacie) jest domyślnie włączony. W edytorze agentów ten sam przełącznik nazywa się **Use this chat's active lorebooks**. Kiedy jest włączony i nie wybierzesz żadnych stałych lorebooków, agent czyta lorebooki aktywne w bieżącym czacie.
-- **Fixed source override** (w oknie konfiguracji **Fixed Source Lorebooks**) przypina agenta do wybranych lorebooków. Stały wybór zawsze ma pierwszeństwo przed lorebookami aktywnymi w czacie, w każdym czacie z tym agentem.
+- **Fixed source override** (w oknie konfiguracji **Fixed source lorebooks**) przypina agenta do wybranych lorebooków. Stały wybór zawsze ma pierwszeństwo przed lorebookami aktywnymi w czacie, w każdym czacie z tym agentem.
 
 Stałe źródła sprawdzają się, gdy jeden agent ma zawsze czytać ten sam lorebook referencyjny. Zostaw przełącznik włączony, bez stałego wyboru, jeśli agent ma podążać za tym, czego używa czat.
 

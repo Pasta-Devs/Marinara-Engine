@@ -67,7 +67,7 @@ Ein Aggregator ist ein Dienst, bei dem ein einziger Key Modelle vieler Firmen er
 
 ### Google Gemini und Google Vertex AI
 
-**Google Gemini** betreibt die Gemini-Modelle über Google AI Studio. Es ist die einfachere der beiden Google-Optionen. Bei beiden Google-Optionen schaltet Marinara die einstellbaren Sicherheitsfilter von Google aus, außer für Kategorien, die du selbst unter **Custom Parameters** (eigene Parameter) festlegst. Die grundlegenden Schutzmaßnahmen von Google, etwa zum Schutz von Kindern, gelten weiterhin.
+**Google Gemini** betreibt die Gemini-Modelle über Google AI Studio. Es ist die einfachere der beiden Google-Optionen. Bei beiden Google-Optionen schaltet Marinara die einstellbaren Sicherheitsfilter von Google aus, außer für Kategorien, die du selbst unter **Custom parameters** (eigene Parameter) festlegst. Die grundlegenden Schutzmaßnahmen von Google, etwa zum Schutz von Kindern, gelten weiterhin.
 
 **Google Vertex AI** betreibt Gemini über ein Google-Cloud-Projekt und braucht mehr Einrichtung. Bearbeite die Adresse und ersetze `YOUR_PROJECT_ID` durch deine Projekt-ID. Ändere die Region, falls sie nicht `us-central1` lautet. Das Feld **API key** akzeptiert jede der folgenden Arten von Zugangsdaten, und Marinara erkennt, welche du eingefügt hast:
 
@@ -146,7 +146,7 @@ Dieselbe Anzeige erscheint unter dem Kontextbalken in der Verbindungsauswahl ein
 
 GLM 5.4 gibt es nur im GLM Coding Plan. Um es zu nutzen, setz die **Address** des Kontos auf `https://api.z.ai/api/coding/paas/v4`.
 
-GLM 5.3 und GLM 5.4 denken immer nach. Deshalb sendet Marinara ihren **Reasoning Effort** als **Low**, **High** oder **Max**, niemals als **Off**.
+GLM 5.3 und GLM 5.4 denken immer nach. Deshalb sendet Marinara ihren **Reasoning effort** als **Low**, **High** oder **Max**, niemals als **Off**.
 
 ### DeepSeek
 
@@ -203,13 +203,13 @@ Der Typfilter **Voice** unter **Add** listet **ElevenLabs**, **PocketTTS**, **Ow
 
 Jede Quelle trägt eine Standardadresse und ein Standardmodell ein. **Default voice** (Standardstimme) ist die Stimme, die gilt, solange nichts Spezifischeres festgelegt ist, etwa eine eigene Stimme pro Charakter. **Request timeout (seconds)** legt fest, wie lange Marinara auf eine gesprochene Zeile wartet. Erhöhe den Wert bei einem langsamen Sprachserver.
 
-Um das Standardkonto für die Sprachausgabe zu wählen, klick im Tab **Jobs** (Aufgaben) auf **Voice** (Stimme). Damit der Dienst Nachrichten vorliest, wähl sein Modell für **Voice**. Siehe [Text to Speech (TTS) einrichten](../media/tts-setup.md) und [Ein Stimmmodell aus einem Konto verwenden](../media/tts-setup.md#use-a-voice-model-from-an-account).
+Um das Standardkonto für die Sprachausgabe zu wählen, klick im Tab **Jobs** (Aufgaben) auf **Voice** (Stimme). Damit der Dienst Nachrichten vorliest, wähl sein Modell für **Voice**. Siehe [Text to speech (TTS) einrichten](../media/tts-setup.md) und [Ein Stimmmodell aus einem Konto verwenden](../media/tts-setup.md#use-a-voice-model-from-an-account).
 
 <a id="music--sound-effects"></a>
 
 ## Musik und Soundeffekte
 
-Dieser Kontotyp erzeugt Instrumentalmusik und Soundeffekte getrennt von der Sprachausgabe. Um ein solches Konto hinzuzufügen, klick in **Add account** auf **Music** (Musik) und dann auf **ElevenLabs**, **SunoAPI** oder **Own music server** (eigener Musikserver). Siehe [Ein Konto für Musik und Soundeffekte hinzufügen](connecting-to-a-provider.md#adding-a-music--sound-effects-account). Auch ein Upgrade (siehe unten) oder ein Import kann eines anlegen. Bearbeiten kannst du eines mit **Edit model**; dort wählst du seinen Dienst und schaltest **Music generation** (Musikgenerierung), **Sound-effect generation** (Soundeffektgenerierung) oder beides ein. Die Game-Einrichtung fragt unter **Music & Sound Effects account** (Konto für Musik und Soundeffekte) nach einem solchen Konto; die Standardauswahl ist **Use the default Music & Sound Effects account** (Standardkonto für Musik und Soundeffekte verwenden).
+Dieser Kontotyp erzeugt Instrumentalmusik und Soundeffekte getrennt von der Sprachausgabe. Um ein solches Konto hinzuzufügen, klick in **Add account** auf **Music** (Musik) und dann auf **ElevenLabs**, **SunoAPI** oder **Own music server** (eigener Musikserver). Siehe [Ein Konto für Musik und Soundeffekte hinzufügen](connecting-to-a-provider.md#adding-a-music--sound-effects-account). Auch ein Upgrade (siehe unten) oder ein Import kann eines anlegen. Bearbeiten kannst du eines mit **Edit model**; dort wählst du seinen Dienst und schaltest **Music generation** (Musikgenerierung), **Sound-effect generation** (Soundeffektgenerierung) oder beides ein. Die Game-Einrichtung fragt unter **Music & sound effects account** (Konto für Musik und Soundeffekte) nach einem solchen Konto; die Standardauswahl ist **Use the default music & sound effects account** (Standardkonto für Musik und Soundeffekte verwenden).
 
 Die Dienste:
 
@@ -223,13 +223,13 @@ Hinweise:
 - Musikstil-Prompts dürfen bis zu 1.000 Zeichen lang sein, Soundeffekt-Prompts bis zu 500.
 - Jede Anfrage kann bei deinem Anbieter Geld kosten. Siehe die [Musik-API](https://docs.sunoapi.org/suno-api/generate-music) und die [Soundeffekt-API](https://docs.sunoapi.org/suno-api/generate-sounds). SunoAPI-Soundeffekte wurden noch nicht mit einem kostenpflichtigen Konto geprüft.
 
-Ein Upgrade von einer Version ohne diesen Kontotyp kann aus deinen Audio-Konten Konten für Music & Sound Effects erstellen. Siehe [Deine Daten und optionale Downloads](../UPGRADING.md#your-data-and-optional-downloads).
+Ein Upgrade von einer Version ohne diesen Kontotyp kann aus deinen Audio-Konten Konten für Music & sound effects erstellen. Siehe [Deine Daten und optionale Downloads](../UPGRADING.md#your-data-and-optional-downloads).
 
-Schalte generiertes Audio für jedes Game einzeln ein, oder schalte **Sound Cues** (Sound-Cues) in den Befehlseinstellungen von Roleplay ein, um `[sound: description="..."]` zu verwenden. Gacha Forge hat eine eigene Einstellung für generatives Audio. Die mitgelieferten Game-Sounds bleiben verfügbar, wenn die Generierung aus ist.
+Schalte generiertes Audio für jedes Game einzeln ein, oder schalte **Sound cues** (Sound-Cues) in den Befehlseinstellungen von Roleplay ein, um `[sound: description="..."]` zu verwenden. Gacha Forge hat eine eigene Einstellung für generatives Audio. Die mitgelieferten Game-Sounds bleiben verfügbar, wenn die Generierung aus ist.
 
 ## Embeddings
 
-Embeddings verwandeln Text in Zahlenlisten, damit Marinara verwandten Text finden kann. Sie treiben die semantische Suche in Lorebooks und Memory Recall an. Bei den meisten Chat-Diensten kannst du unter **More** (Mehr) → **Semantic search (embeddings)** (semantische Suche) im Fenster **Edit model** ein Embedding-Modell und optional eine **Embedding endpoint URL** angeben.
+Embeddings verwandeln Text in Zahlenlisten, damit Marinara verwandten Text finden kann. Sie treiben die semantische Suche in Lorebooks und Memory recall an. Bei den meisten Chat-Diensten kannst du unter **More** (Mehr) → **Semantic search (embeddings)** (semantische Suche) im Fenster **Edit model** ein Embedding-Modell und optional eine **Embedding endpoint URL** angeben.
 
 **Anthropic**, **Claude (Subscription)**, **OpenAI (ChatGPT)** und **Grok CLI (Subscription)** können keine Embeddings erzeugen. Nutze dort das Dropdown-Menü **Embedding provider** (Embedding-Anbieter), um ein anderes Konto mitzuverwenden, etwa ein OpenAI-kompatibles, **Google Gemini** oder das **Built-in model** (eingebautes Modell).
 
@@ -255,4 +255,4 @@ Langsame Modelle können an die Zeitlimits des Servers für Chat-Antworten und A
 - [Anbieter für Bildgenerierung und Einrichtung](../media/image-providers.md)
 - [Szenenvideos generieren](../media/scene-video.md)
 - [Decision-Modelle](decision-models.md)
-- [Text to Speech (TTS) einrichten](../media/tts-setup.md)
+- [Text to speech (TTS) einrichten](../media/tts-setup.md)
