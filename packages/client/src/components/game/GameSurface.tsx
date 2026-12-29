@@ -15440,7 +15440,7 @@ function GameSurfaceComponent({
                 <AlertTriangle size="1.125rem" className="text-red-300" />
               </div>
               <p className="text-sm text-[var(--muted-foreground)]">
-                {localizeUi("ui.game.gamesurfacecomponent.interruptionAttemptsCanGoBadlyDependingOnTheSituation")}
+                {localizeUi("ui.game.gamesurfacecomponent.interruptChoices")}
               </p>
             </div>
 

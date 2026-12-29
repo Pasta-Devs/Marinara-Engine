@@ -17563,7 +17563,7 @@
   "ui.game.gamesurfacecomponent.imageGenerationTimedOutTheSceneWillContinueWithout": "Image generation timed out. The scene will continue without generated assets.",
   "ui.game.gamesurfacecomponent.imagePromptPreviewTimedOutContinuingWithTheDefault": "Image prompt preview timed out. Continuing with the default prompts.",
   "ui.game.gamesurfacecomponent.imagePromptReviewTimedOutContinuingWithTheDefault": "Image prompt review timed out. Continuing with the default prompts.",
-  "ui.game.gamesurfacecomponent.interruptionAttemptsCanGoBadlyDependingOnTheSituation": "Interruption attempts can go badly depending on the situation. Force Interrupt cuts in cleanly without telling the GM it was an interrupt — Yes attempts an in-fiction interruption that the GM may resist.",
+  "ui.game.gamesurfacecomponent.interruptChoices": "Interruption attempts can go badly depending on the situation. Force interrupt cuts in cleanly without telling the GM it was an interrupt. Try to interrupt is an in-fiction attempt that the GM may resist.",
   "ui.game.gamesurfacecomponent.inventoryBuyRefused": "{{item}} was not bought: {{why}}",
   "ui.game.gamesurfacecomponent.inventoryRefusedBecause.cannotAfford": "there is not enough money.",
   "ui.game.gamesurfacecomponent.inventoryRefusedBecause.cursed": "nobody will buy a cursed item.",
