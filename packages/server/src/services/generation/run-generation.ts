@@ -15003,7 +15003,7 @@ export function createGenerationRunner(
                 data: buildSummaryWriteApprovalProposal({
                   chatId: input.chatId,
                   agentType: null,
-                  agentName: "Automatic Summary",
+                  agentName: "Automatic summary",
                   text: newText,
                   payload: {
                     messageIds: selectedMessages.map((message: any) => message.id),

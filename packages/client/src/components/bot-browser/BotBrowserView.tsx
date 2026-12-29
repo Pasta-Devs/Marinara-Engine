@@ -2353,8 +2353,8 @@ export function BotBrowserView() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             ...embedded,
-            name: optionalString(embedded.name) ?? `${personaName}'s Lorebook`,
-            __filename: `${personaName}'s Lorebook`,
+            name: optionalString(embedded.name) ?? `${personaName}'s lorebook`,
+            __filename: `${personaName}'s lorebook`,
           }),
         });
         const lorebook = (await lorebookResponse.json()) as { success?: boolean; error?: string };
