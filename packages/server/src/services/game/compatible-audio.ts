@@ -1,5 +1,5 @@
 import { safeFetch } from "../../utils/security.js";
-import { base64ToBytes } from "@marinara-engine/shared";
+import { base64ToBytes, isNanoGptBaseUrl } from "@marinara-engine/shared";
 import { requireProviderPermission } from "../connections/provider-permission.js";
 
 /** Explicit, bounded contracts for user-configured endpoints; never follows provider result URLs. */
@@ -40,8 +40,11 @@ export async function generateCompatibleGameAudio(input: {
           }
         : {
             model: input.model,
-            prompt: input.prompt,
-            duration: input.duration,
+            // NanoGPT makes music at its speech address, which takes the prompt as `input` and has no length field
+            // (https://docs.nano-gpt.com/api-reference/music-generation).
+            ...(isNanoGptBaseUrl(input.baseUrl)
+              ? { input: input.prompt }
+              : { prompt: input.prompt, duration: input.duration }),
             response_format: "mp3",
           },
     ),

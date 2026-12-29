@@ -452,9 +452,33 @@ try {
     },
   ];
 
+  // Families without a saved list: the levels come from what each maker documents (REASONING_FAMILIES).
+  const decemberModels = [
+    "mistralai/mistral-5-flash",
+    "moonshotai/kimi-k3.2-flash",
+    "moonshotai/kimi-k3.1-pro",
+    "minimax/minimax-m4",
+    "deepseek/deepseek-v4.1-flash-1214",
+    "qwen/qwen4-max",
+    "z-ai/glm-5.4",
+    "amazon/ergo-1.0",
+    "meta/muse-ember-1.1",
+    "stepfun/step-5",
+    "prime-intellect/intellect-4",
+    "upstage/solar-mini-4-5",
+  ];
   const auditedModels: Record<string, string[]> = {
-    openai: ["gpt-5-mini", "gpt-5-nano", "gpt-5.2", "gpt-5.2-codex", "gpt-5.3-codex", "gpt-5.4-pro", "gpt-5.5-pro"],
-    openai_chatgpt: ["gpt-5.2-codex", "gpt-5.3-codex", "gpt-5.4-pro", "gpt-5.5-pro"],
+    openai: [
+      "gpt-6.1-terra",
+      "gpt-5-mini",
+      "gpt-5-nano",
+      "gpt-5.2",
+      "gpt-5.2-codex",
+      "gpt-5.3-codex",
+      "gpt-5.4-pro",
+      "gpt-5.5-pro",
+    ],
+    openai_chatgpt: ["gpt-6.1-terra", "gpt-6.3-astra", "gpt-5.2-codex", "gpt-5.3-codex", "gpt-5.4-pro", "gpt-5.5-pro"],
     anthropic: [
       "claude-opus-4-5",
       "claude-sonnet-4-6",
@@ -504,6 +528,9 @@ try {
       "gemini-3-pro-image-preview",
       "gemini-2.5-flash-image",
       "gemini-2.5-flash-image-preview",
+      // Google answers these with Gemini 3.8 Flash and 3.5 Flash-Lite, which ignore the samplers.
+      "gemini-2.5-pro",
+      "gemini-2.5-flash",
     ],
     google_vertex: [
       "gemini-4-hydrogen",
@@ -523,8 +550,12 @@ try {
       "moonshotai/kimi-k3",
       "moonshotai/kimi-k2.6",
       "xiaomi/mimo-v2.5-pro",
+      "openai/gpt-6.1-terra",
+      ...decemberModels,
     ],
     nanogpt: [
+      ...decemberModels,
+      "google/gemini-4-helium",
       "openai/gpt-5.5",
       "openai/gpt-5.6-sol",
       "moonshotai/kimi-k3",
@@ -543,9 +574,24 @@ try {
       "kimi-k3",
       "kimi-k2.6",
       "mimo-v2.5-pro",
+      "gpt-6.1-terra",
+      "MiniMax-M4-Highspeed",
+      "DeepSeek-Flash",
+      "doubao-seed-2-2-turbo-261215",
+      "us.amazon.ergo-1.0",
+      "qwen-4-35b-a3b",
+      ...decemberModels,
     ],
     cohere: ["command-a-reasoning-08-2025", "command-a-plus-05-2026", "command-a-plus-08-2025"],
-    mistral: ["mistral-small-2603"],
+    mistral: [
+      "mistral-small-2603",
+      "mistral-5-flash",
+      "mistral-5-0-nano",
+      "zai-glm-5-3",
+      "zai-glm-5-4",
+      "mistral-large-latest",
+      "mistral-medium-latest",
+    ],
   };
   for (const testCase of cases) testCase.models.push(...(auditedModels[testCase.provider] ?? []));
   cases.push({

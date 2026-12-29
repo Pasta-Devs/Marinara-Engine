@@ -31,6 +31,16 @@ assert.deepEqual(buildVeniceImageRequest({ model: "gpt-image-2", prompt: "canal"
   aspect_ratio: "3:2",
   resolution: "2K",
 });
+for (const [model, resolution] of [
+  ["nano-banana-3", "4K"],
+  ["flux-3-1-image-fast", "4K"],
+  ["muse-image-2", "2K"],
+] as const) {
+  const body = buildVeniceImageRequest({ model, prompt: "canal", width: 3840, height: 2160 });
+  assert.equal(body.resolution, resolution, `${model} is asked for the largest size it has`);
+  assert.equal(body.aspect_ratio, "16:9");
+  assert.equal(body.width, undefined);
+}
 const tinyVenicePng = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).toString("base64");
 assert.equal(parseVeniceImageResponse({ images: [tinyVenicePng] }).mimeType, "image/png");
 assert.deepEqual(

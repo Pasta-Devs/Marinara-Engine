@@ -143,6 +143,7 @@ const sound = runInNewContext(
       source: "elevenlabs",
       ...GENERATIVE_AUDIO_DEFAULTS.elevenlabs,
       model: "music_v1",
+      soundEffectsModel: "eleven_text_to_sound_v2",
       legacyId: "fixture",
       soundEffects: true,
       apiKey: "fixture-key",

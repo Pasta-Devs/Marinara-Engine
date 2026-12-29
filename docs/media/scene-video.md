@@ -20,16 +20,16 @@ Each service fills in a default address and, where it applies, a default model. 
 
 | Video service | Default model | Notes |
 | --- | --- | --- |
-| **Google Gemini** | `gemini-omni-flash-preview` | Runs Gemini Omni and Veo models through the Gemini API. |
+| **Google Gemini** | `gemini-omni-1.2-flash` | Runs Gemini Omni through the Gemini API. |
 | **xAI / Grok** | `grok-imagine-video-1.5` | Grok Imagine video through the xAI Videos API. |
-| **OpenRouter** | `google/veo-3.1` | You can type any OpenRouter video model ID. |
+| **OpenRouter** | `google/veo-3.1` | Lists the video models OpenRouter offers today. |
 | **NanoGPT** | none, pick one | Video models through NanoGPT. |
 | **Atlas Cloud** | `google/veo3.1/text-to-video` | Hosted text-to-video and image-to-video models. |
 | **Seedance 2.0** | `seedance-2-0` | Text, first-frame, and first and last frame modes. |
 | **ComfyUI** | set by the workflow | Local WAN and other video workflows in API format. |
 | **SwarmUI** | set by the workflow | ComfyUI video workflows through your SwarmUI server. |
 
-**Google Gemini** covers two families. **Gemini Omni** uses `gemini-omni-flash-preview`. **Google Veo** uses `veo-3.1-generate-preview`. The model you pick decides which runs.
+On October 22, 2026 Google switched off its Veo models and `gemini-omni-flash-preview`. If your Google video model still has one of those names, open it and choose `gemini-omni-1.2-flash`.
 
 For **ComfyUI**, use `http://127.0.0.1:8188` and paste an API-format video workflow into **ComfyUI workflow (required)**. See [ComfyUI Workflow Setup](comfyui.md#comfyui-video-workflows) for placeholders and output nodes.
 
@@ -49,15 +49,12 @@ A video model has a **Video defaults** panel for default clip length, aspect rat
 
 Default length, range, aspect ratio and resolution for each service:
 
-- Gemini Omni: 10s, 1 to 60s, 16:9, provider-default resolution.
-- Google Veo: 8s, 4, 6 or 8s, 16:9, 720p.
+- Gemini Omni: 10s, 3 to 15s, 16:9, 720p.
 - xAI / Grok: 10s, 1 to 15s, 16:9, 720p.
-- OpenRouter: 10s, 1 to 60s, 16:9, 720p. MiniMax Hailuo 3 Max takes 5 to 15s and Seedance 2.5 takes 4 to 30s.
+- OpenRouter: 10s, 16:9, 720p. The panel offers the lengths and resolutions that OpenRouter lists for the model. For a model OpenRouter does not list, it offers 1 to 60s.
 - Atlas Cloud: 8s, 1 to 60s, 16:9, 720p.
 - Seedance 2.0: 5s, 4 to 15s, 16:9, 720p.
 - ComfyUI and SwarmUI: 5s, 1 to 60s, 16:9, 720p.
-
-Gemini Omni has no resolution field, and its length goes into the prompt text. Google Veo forces 8 seconds whenever it animates a reference image, because it needs 8 seconds to blend the first and last frames.
 
 ### Seedance reference frames
 
@@ -111,10 +108,9 @@ Each clip under **Videos** plays inline with its length and model name. Use **Pi
 
 All eight services make short clips from your image.
 
-- **Google Gemini (Gemini Omni)**: length up to 60 seconds, written into the prompt.
-- **Google Gemini (Veo)**: strong quality, fixed at 4, 6 or 8 seconds. It uses 8 when it animates an image.
+- **Google Gemini**: Gemini Omni, 3 to 15 seconds in 720p or 1080p.
 - **xAI / Grok**: 1 to 15 seconds, with a shorter prompt limit than the others.
-- **OpenRouter**: 1 to 60 seconds, with any video model your account supports.
+- **OpenRouter**: many video models on one account. Marinara reads OpenRouter's own list of what each model takes and changes your length to the nearest listed one. If the model does not offer your resolution, Marinara takes the next higher one. It sends your picture as a first frame or as a reference picture, whichever the model takes.
 - **NanoGPT**: 1 to 60 seconds, no default model.
 - **Atlas Cloud**: loads Atlas Cloud's current video catalog, image-to-video models first, each with its starting price per second of output. If it cannot, Marinara shows Veo 3.1 and Seedance 2.0 starter models. You can type an exact model ID. Model limits still apply.
 - **Seedance 2.0**: 4 to 15 seconds, with first-frame and first-and-last-frame modes. It needs a public link to your reference image.
@@ -129,7 +125,7 @@ Atlas Cloud models do not all accept the same settings. Before each request, Mar
 
 - Marinara puts the source picture in the image field that the model uses.
 - Marinara changes the clip length to the nearest length the model offers. For a model limited to 5 or 10 seconds, an 8-second default becomes 10.
-- Marinara changes the resolution to the nearest tier the model offers. Models that take a pixel size get the closest `width*height` for your aspect ratio and resolution.
+- If the model does not offer your resolution, Marinara takes the next higher one, or the highest one when there is none above it. Models that take a pixel size get the closest `width*height` for your aspect ratio and resolution.
 - Marinara leaves out a setting the model does not support, so the model's default applies.
 
 The server log lists every changed value on a line starting `[video-gen/atlas-cloud] fitted request`. If the schema cannot be read, Marinara sends the same general request as before.

@@ -7,6 +7,7 @@ import {
   type KnownModel,
   type ModelCatalogPricing,
   type ModelParameterCapabilities,
+  type VideoModelLimits,
 } from "@marinara-engine/shared";
 
 /** A model as a provider's model list reports it (see GET /connections/:id/models). */
@@ -31,6 +32,8 @@ export type RemoteConnectionModel = {
   inputModalities?: string[];
   /** What the model produces, when the provider reports it. */
   outputModalities?: string[];
+  /** The lengths and sizes a video model takes, when the provider lists them. */
+  videoLimits?: VideoModelLimits;
 };
 
 export type ConnectionModelOption = {

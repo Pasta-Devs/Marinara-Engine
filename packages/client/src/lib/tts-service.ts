@@ -395,6 +395,7 @@ class TTSService {
       if (data.code === "tts_voice_not_found" && typeof data.voice === "string") {
         return translate("tts.errors.voiceNotFound", { voice: data.voice });
       }
+      if (data.code === "tts_openai_model_ended") return translate("tts.openAiModelEnds");
       const error = typeof data.error === "string" ? data.error : "";
       const detail = typeof data.detail === "string" ? data.detail : "";
       const message = typeof data.message === "string" ? data.message : "";

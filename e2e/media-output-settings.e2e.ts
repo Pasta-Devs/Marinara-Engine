@@ -98,10 +98,35 @@ for (const theme of ONE_THEME) {
 
   test(`OpenRouter H3 Max and Seedance 2.5 selections persist in ${theme}`, async ({ page, request }, info) => {
     await seed(page, theme);
+    // The server passes on what OpenRouter's own list says each model takes.
+    const seconds = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, index) => from + index);
+    await page.route("**/api/connections/*/models", (route) =>
+      route.fulfill({
+        json: {
+          models: [
+            {
+              id: "minimax/hailuo-3-max",
+              name: "MiniMax: H3 Max",
+              videoLimits: { durations: seconds(5, 15), resolutions: ["480p", "768p"] },
+            },
+            {
+              id: "bytedance/seedance-2.5",
+              name: "ByteDance: Seedance 2.5",
+              videoLimits: { durations: seconds(4, 30), resolutions: ["480p", "720p", "1080p"] },
+            },
+            {
+              id: "google/veo-3.1",
+              name: "Google: Veo 3.1",
+              videoLimits: { durations: [4, 6, 8], resolutions: ["720p", "1080p", "4K"] },
+            },
+          ],
+        },
+      }),
+    );
     await page.goto("/");
     for (const model of [
       { id: "minimax/hailuo-3-max", resolution: "768p", duration: "15", resolutions: ["480p", "768p"] },
-      { id: "bytedance/seedance-2.5", resolution: "720p", duration: "30", resolutions: ["480p", "720p"] },
+      { id: "bytedance/seedance-2.5", resolution: "720p", duration: "30", resolutions: ["480p", "720p", "1080p"] },
     ]) {
       const response = await request.post("/api/connections", {
         data: {

@@ -1060,7 +1060,7 @@ export function createGameStoryboards(db: DB) {
                     {
                       prompt,
                       model: videoRuntime.model,
-                      durationSeconds: Math.min(videoRuntime.maxDurationSeconds, plannedFrame.durationSeconds),
+                      durationSeconds: videoRuntime.fitDuration(plannedFrame.durationSeconds),
                       aspectRatio: plannedFrame.aspectRatio,
                       resolution: videoRuntime.resolution,
                       comfyWorkflow: videoRuntime.comfyWorkflow,
@@ -1088,7 +1088,7 @@ export function createGameStoryboards(db: DB) {
                 prompt,
                 provider: videoRuntime.source,
                 model: videoRuntime.model,
-                durationSeconds: Math.min(videoRuntime.maxDurationSeconds, plannedFrame.durationSeconds),
+                durationSeconds: videoRuntime.fitDuration(plannedFrame.durationSeconds),
                 aspectRatio: plannedFrame.aspectRatio,
               });
               if (!videoRow) throw new Error("Storyboard video metadata could not be saved.");

@@ -312,10 +312,7 @@ export function createGalleryVideos(db: DB) {
     const fallbackDurationSeconds = videoRuntime.hasStoredDefaults
       ? videoRuntime.activeDefaults.durationSeconds
       : videoSettings.sceneVideoDurationSeconds;
-    const durationSeconds = Math.min(
-      videoRuntime.maxDurationSeconds,
-      Math.max(videoRuntime.minDurationSeconds, Math.trunc(input.durationSeconds ?? fallbackDurationSeconds)),
-    );
+    const durationSeconds = videoRuntime.fitDuration(input.durationSeconds ?? fallbackDurationSeconds);
     const aspectRatio = input.aspectRatio ?? videoRuntime.activeDefaults.aspectRatio;
     const messages = await chats.listMessages(input.chatId);
     const swipes = await chats.listSwipesByMessageIds(messages.map((message) => message.id));

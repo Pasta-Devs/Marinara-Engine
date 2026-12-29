@@ -150,7 +150,9 @@ export async function resolveGenerativeAudioConfig(db: DB, requestedId?: string 
     apiKey: row.apiKey,
     baseUrl: row.baseUrl || defaults.baseUrl,
     model: row.model || defaults.model,
-    soundEffectsModel: row.audioSoundEffectsModel || defaults.soundEffectsModel,
+    // A blank ElevenLabs field keeps the name its saved effects are filed under; the request asks for the newer model.
+    soundEffectsModel:
+      row.audioSoundEffectsModel || (source === "elevenlabs" ? "eleven_text_to_sound_v2" : defaults.soundEffectsModel),
     callbackUrl: row.audioGenerationCallbackUrl || undefined,
     musicEndpoint: row.audioMusicEndpoint || undefined,
     soundEffectsEndpoint: row.audioSoundEffectsEndpoint || undefined,

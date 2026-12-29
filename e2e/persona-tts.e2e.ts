@@ -111,7 +111,14 @@ test("random NPCs can use voices with and without a gender label", async ({ page
   };
   const voiceOptions = [
     { id: "wizard", name: "My wizard", category: "cloned", labels: null },
-    { id: "guard", name: "Guard", category: "professional", labels: { gender: "male" } },
+    // His label counts, not the girl in his description.
+    {
+      id: "guard",
+      name: "Guard",
+      category: "professional",
+      description: "Keeps a girl safe",
+      labels: { gender: "male" },
+    },
     { id: "robot", name: "Robot", category: "generated", labels: { gender: "neutral" } },
     { id: "queen", name: "Queen", category: "professional", labels: { gender: "female" } },
   ];

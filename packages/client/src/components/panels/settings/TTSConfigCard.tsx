@@ -49,6 +49,7 @@ import {
   TTS_REQUEST_TIMEOUT_MS,
   TTS_SOURCE_CONNECTION_PREFIX,
   isChatProvider,
+  isEndingOpenAiTtsModel,
   ttsSourceOfConnectionId,
 } from "@marinara-engine/shared";
 import { DraftNumberInput } from "../../ui/DraftNumberInput";
@@ -401,6 +402,10 @@ function readVoiceMetadata(option: VoiceOption): string {
 }
 
 function inferVoiceOptionGender(option: VoiceOption): "male" | "female" | null {
+  // The voice's own label wins: a male voice's description can mention a girl.
+  const label = Object.entries(option.labels ?? {}).find(([key]) => key.toLowerCase() === "gender")?.[1];
+  const labelled = normalizeVoiceName(String(label ?? ""));
+  if (labelled === "male" || labelled === "female") return labelled;
   const metadata = normalizeVoiceName(readVoiceMetadata(option));
   if (/\b(female|feminine|woman|girl|lady)\b/.test(metadata)) return "female";
   if (/\b(male|masculine|man|boy|gentleman)\b/.test(metadata)) return "male";
@@ -1393,7 +1398,9 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   };
 
   const toggleNarratorVoice = (enabled: boolean) => {
-    const nextNarratorVoice = enabled && !narratorVoice ? voice || selectedSource.voice : narratorVoice;
+    // A connection's service may not know the source's usual voice: OpenRouter and Mistral have no "alloy".
+    const usualVoice = selectedConnection ? selectedConnection.voice : selectedSource.voice;
+    const nextNarratorVoice = enabled && !narratorVoice ? voice || usualVoice : narratorVoice;
     setNarratorVoiceEnabled(enabled);
     setNarratorVoice(nextNarratorVoice);
     mark({ narratorVoiceEnabled: enabled, narratorVoice: nextNarratorVoice });
@@ -1416,6 +1423,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
     mark({ narratorSourceVoice: nextVoice });
   };
 
+  const narratorIdentity = narratorSource === savedConfig?.narratorSource ? savedConfig?.narratorSourceIdentity : null;
   // While the narrator's own source can speak, the narrator voice is one of its voices; otherwise the main source's.
   const narratorVoiceSource = narratorSourceKind ?? source;
   const narratorVoiceValue = narratorSourceKind ? narratorSourceVoice : narratorVoice;
@@ -1479,6 +1487,11 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   return (
     <div data-component="TTSConfigCard" className="space-y-4">
       <TtsSectionTitle>{localizeUi("connections.jobSettings.whoSpeaks")}</TtsSectionTitle>
+      {enabled &&
+        source === "openai" &&
+        isEndingOpenAiTtsModel(baseUrl || selectedSource.baseUrl, model || selectedSource.model) && (
+          <TtsNotice>{localizeUi("tts.openAiModelEnds")}</TtsNotice>
+        )}
       <FieldRow
         label={localizeUi("ui.panels.ttsconfigcard.allCharactersVoice")}
         help={
@@ -1686,6 +1699,11 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
           {narratorVoiceEnabled && narratorSourceMissing && (
             <TtsNotice>{localizeUi("tts.narratorSource.missing")}</TtsNotice>
           )}
+          {narratorVoiceEnabled &&
+            narratorIdentity?.source === "openai" &&
+            isEndingOpenAiTtsModel(narratorIdentity.baseUrl, narratorIdentity.model) && (
+              <TtsNotice>{localizeUi("tts.openAiModelEnds")}</TtsNotice>
+            )}
           {narratorVoiceEnabled && (
             <div className="flex gap-2 max-sm:flex-col">
               {narratorVoiceSource === "pockettts" ? (

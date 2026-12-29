@@ -65,14 +65,8 @@ export async function resolveChatVideoSetup(db: DB, chatMeta: Record<string, unk
   const videoSettings = normalizeVideoGenerationUserSettings(
     await createAppSettingsStorage(db).get(VIDEO_GENERATION_SETTINGS_KEY),
   );
-  const durationSeconds = Math.min(
-    runtime.maxDurationSeconds,
-    Math.max(
-      runtime.minDurationSeconds,
-      Math.trunc(
-        runtime.hasStoredDefaults ? runtime.activeDefaults.durationSeconds : videoSettings.sceneVideoDurationSeconds,
-      ),
-    ),
+  const durationSeconds = runtime.fitDuration(
+    runtime.hasStoredDefaults ? runtime.activeDefaults.durationSeconds : videoSettings.sceneVideoDurationSeconds,
   );
   return { videoConnectionId, videoConn, runtime, durationSeconds, aspectRatio: runtime.activeDefaults.aspectRatio };
 }
