@@ -51,7 +51,7 @@ export function GroupChatSection({
 }: GroupChatSectionProps) {
   const { t: localizeUi } = useUiTranslation();
   const updateMeta = useUpdateChatMetadata();
-  // Generation waits for queued saves, so the next reply uses the narration mode shown here (#6959).
+  // Generation waits for queued saves, so the next reply uses the narration mode and scenario shown here (#6959).
   const updateGroupChatModeMeta = useUpdateChatMetadata({ serialize: true });
   const hasDecisionModel = useHasDecisionModel();
   const characterTrackerEnabled =
@@ -70,7 +70,7 @@ export function GroupChatSection({
 
   const saveScenario = () => {
     if (groupScenarioDraft !== (metadata.groupScenarioText ?? "")) {
-      updateMeta.mutate({ id: chat.id, groupScenarioText: groupScenarioDraft });
+      updateGroupChatModeMeta.mutate({ id: chat.id, groupScenarioText: groupScenarioDraft });
     }
   };
   const scenarioBox = (
