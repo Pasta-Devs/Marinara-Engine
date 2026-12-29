@@ -103,7 +103,7 @@ assert.deepEqual(
 assert.ok(strange.foes[1]!.max > 0 && strange.foes[1]!.does.length > 0);
 
 // A friend whose dying is stopped without a point of health is stable on the sheet too, and that stays in the list
-// (Sonnet D&D playtest, 2026-12-29: Spare the Dying was told and nothing changed).
+// (Spare the Dying was told and nothing changed).
 const aidDoc = JSON.parse(
   readFileSync(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url), "utf8"),
 );
@@ -134,7 +134,7 @@ assert.match(
   /\[inventory: action="remove" item="Arrows" count="2" who="Ada"\]/u,
 );
 // One command stands for every attack of an action, and commands past the actions somebody has are an attack each.
-// The player's list holds all of them, and a foe who is down is struck no more (Sonnet D&D playtest, 2026-12-29).
+// The player's list holds all of them, and a foe who is down is struck no more.
 const swinging = structuredClone(round);
 const [foeOne, foeTwo] = swinging.foes;
 foeOne!.value = foeOne!.max = foeTwo!.value = foeTwo!.max = 20;
@@ -234,6 +234,46 @@ assert.equal(
   writeToldRound(three, `${act3} ${act3} ${act3}`).shown.foes[0]!.left,
   Math.max(0, three.foes[0]!.value - each.reduce((sum, one) => sum + one, 0)),
 );
+
+// A shield that went up against a foe who fell first goes up against the next, and costs what it costs; a reaction is had
+// once a round.
+{
+  const [one, two] = round.foes;
+  const ada = round.party[0]!;
+  const spend = `[sheet: who="Ada" op="spend" pool="1st-level slots" amount="1"]`;
+  const shield = { by: "Ada", uses: "reaction", sheet: [spend] };
+  const line = (what: string, answer?: true) => ({ who: "Ada", what, results: [], ...(answer ? { answer } : {}) });
+  const blow = {
+    member: ada.id,
+    sheet: [spend],
+    lines: [line("Shield", true)],
+    answers: [{ ...shield, line: line("Shield", true), lasts: true as const }],
+  };
+  const block = {
+    member: ada.id,
+    sheet: [],
+    lines: [line("Block", true)],
+    answers: [{ by: "Ada", uses: "reaction", sheet: [], line: line("Block", true) }],
+    tired: { sheet: [], lines: [line("Hit")] },
+  };
+  const next = { member: ada.id, sheet: [], lines: [line("Miss")] };
+  const after = writeToldRound(
+    {
+      ...round,
+      party: [ada],
+      foes: [
+        { ...one!, effects: [blow] },
+        { ...two!, effects: [next, block] },
+      ],
+    },
+    `One falls. [foe_out: ${one!.name}]`,
+  );
+  assert.equal(after.sheet, spend);
+  assert.deepEqual(
+    after.shown.lines.map(({ what }) => what),
+    ["Miss", "Shield", "Hit"],
+  );
+}
 
 // What a foe is held by lasts as long as it says, a round less each time, and ends as it is hurt where the rules say so.
 {

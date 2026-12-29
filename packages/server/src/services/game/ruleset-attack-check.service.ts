@@ -8,6 +8,7 @@ import {
   type RulesetCatalogEntriesById,
   type RulesetCombatAction,
   type RulesetDefinition,
+  rulesetHeldReady,
   type RulesetLiveState,
   type RulesetSheetBuild,
   type RulesetSheetItem,
@@ -44,9 +45,20 @@ export function rulesetAttackDice(definition: RulesetDefinition): "over" | null 
   return roll?.dice ? "over" : null;
 }
 
-/** A weapon in the pack is one drawn in the story: a shortbow not in hand was rolled without its bonus. */
-export const weaponsDrawn = (items: readonly RulesetSheetItem[] | undefined): RulesetSheetItem[] | undefined =>
-  items?.map((held) => (held.item.attack && !held.worn ? { ...held, worn: true } : held));
+/** A weapon in the pack is one drawn in the story: a shortbow not in hand was rolled without its bonus. It is drawn as it is used where that can be done, so that it counts as in hand for itself
+ *  only: two handaxes in the pack took a duelist's bonus off the longsword. */
+export const weaponsDrawn = (
+  definition: RulesetDefinition,
+  items: readonly RulesetSheetItem[] | undefined,
+): RulesetSheetItem[] | undefined =>
+  items?.map((held, index) => {
+    if (!held.item.attack || held.worn) return held;
+    const drawn = { ...held, drawOnUse: true as const };
+    const around = items.map((one, at) => (at === index ? drawn : one));
+    if (rulesetHeldReady(definition, around, index)) return drawn;
+    // (a bow beside a shield: in hand all the same, and no second weapon for what counts them)
+    return { ...held, worn: true, item: { ...held.item, category: "drawn" } };
+  });
 
 /** What somebody can attack with, off their sheet and what they hold, and their defense. Null for a ruleset whose attacks
  *  are no roll of dice added up. */
@@ -58,7 +70,7 @@ export function rulesetSheetAttacks(
 ): { defense: number; attacks: RulesetSheetAttack[] } | null {
   if (!rulesetAttackDice(definition)) return null;
   try {
-    const items = weaponsDrawn(who.items);
+    const items = weaponsDrawn(definition, who.items);
     const [fighter] = createRulesetEncounter({
       definition,
       seed: 1,

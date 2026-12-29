@@ -420,7 +420,8 @@ function toldFight(
     partyCatalogs: party.partyCatalogs,
     bestiary: withSteadyHealth(party.bestiary, new Set(foes.flatMap(({ creature }) => creature.label ?? []))),
     // (without them a foe's dice were thrown at people with no armor on)
-    items: (name) => weaponsDrawn(party.cards.find((card) => nameKey(card.name) === nameKey(name))?.items) ?? [],
+    items: (name) =>
+      weaponsDrawn(definition, party.cards.find((card) => nameKey(card.name) === nameKey(name))?.items) ?? [],
   });
   if (!built.ok) {
     logger.debug("[game/narrated] %s", built.error);

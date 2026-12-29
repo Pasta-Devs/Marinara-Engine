@@ -56,6 +56,7 @@ export {
   type RulesetRecoveryBand,
 } from "./dying-value.js";
 export { RULESET_SHAPE_REVERT_ID } from "./shape.js";
+export { rulesetHeldReady } from "./ammo.js";
 export {
   RULESET_PICK_UP_OPTION_PREFIX,
   RULESET_AVERT_OPTION_PREFIX,
