@@ -114,6 +114,29 @@ Your chats and settings stay.
 
 If the app shows a Marinara on another device, update Marinara there too. See [Upgrading Marinara Engine](../UPGRADING.md).
 
+## Switch to a pre-release channel
+
+A release channel is the version of Marinara the app runs. **Latest Stable** comes with the app. The other channels, such as **Staging/UAT**, are versions still in testing: they get new features first, and they can have bugs.
+
+1. Open **Settings → Advanced → Server & Updates** and find **Release Channel**.
+2. Pick a channel. The line below it says what that channel is.
+3. Tap **Switch channel**. The app downloads the channel and shows how far it is.
+4. Tap **Restart now**. Marinara starts again on the new channel.
+
+The download needs an internet connection and some free storage. The app checks each download before it uses it. If a channel stops twice while it starts, the app goes back to **Latest Stable** and says why under **Release Channel**.
+
+When a channel saves your data in a newer storage format than your data has, the app copies your data to a backup in its private storage first. **Latest Stable** cannot open data in the newer format. To keep a copy you can restore anywhere, [download a backup](#keep-a-copy-of-your-data) before you switch.
+
+### Update a pre-release channel
+
+When the channel has a newer version, Marinara asks when it starts. Tap **Download update**, then **Restart now** once it is ready. With **Later**, Marinara asks again the next time.
+
+Some channel versions need a newer version of the app itself. **Release Channel** then says to update the app first: see [Update the app](#update-the-app).
+
+### Go back to Latest Stable
+
+Pick **Latest Stable** under **Release Channel**, tap **Switch channel**, then **Restart now**. If the channel already saved your data in a newer storage format, the app refuses to switch back. Stay on the channel until **Latest Stable** has caught up, or restore a backup from before the switch.
+
 ## Keep a copy of your data
 
 Your data is in the app's private storage, which no other app can read. Android deletes it when you remove the app or use **Clear storage**. Automatic backups are in the same storage, so they are deleted with it.

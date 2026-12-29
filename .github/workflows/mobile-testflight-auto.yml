@@ -1,24 +1,26 @@
 name: iPhone TestFlight after merges
 
-# Uploads the iPhone and iPad app to TestFlight by itself: about 30 minutes after the last merge into staging that
-# changes what the app is built from, this starts the iPhone TestFlight workflow (mobile-testflight.yml) on staging.
+# Uploads the iPhone and iPad app to TestFlight by itself: about 30 minutes after the last merge into staging or
+# ui/kolacheee that changes what the app is built from, this starts the iPhone TestFlight workflow (mobile-testflight.yml)
+# on that branch. Each branch is a release channel whose builds go to its own TestFlight group.
 #
 # It waits so that merges close together give one upload, and it stops at eight uploads in 24 hours, those started by
 # hand included. Apple publishes no number, but an app that sends too many is refused for a day or longer (ITMS-90382),
-# and then the one upload a tester needs is refused too. An upload started by hand never waits here and has no limit.
+# and then the one upload a tester needs is refused too. The two branches share the eight. An upload started by hand
+# never waits here and has no limit.
 #
 # To pause it: Actions > iPhone TestFlight after merges > Show workflow options (...) > Disable workflow. A run that
 # already waits is cancelled on its own page.
 #
 # The wait is the environment's (Settings > Environments > testflight-auto): a wait timer of 30 minutes, deployment
-# branches staging only, no secrets, no reviewers. GitHub creates an environment that is missing, without the wait.
+# branches staging and ui/kolacheee only, no secrets, no reviewers. GitHub creates an environment that is missing, without the wait.
 #
 # There is no concurrency group: a waiting run would hold it and keep the newer ones back. Each run waits on its own and
 # then decides (scripts/testflight-after-merges.mjs). It is no schedule either: GitHub runs those from main, and this
 # has to work from staging.
 on:
   push:
-    branches: [staging]
+    branches: [staging, ui/kolacheee]
     # What the iPhone app is built from; the last pattern that matches a file decides. The app also carries the guides
     # (docs/) and README.md, for the Guides screen and Professor Mari: a change to those alone waits for the next upload.
     paths:

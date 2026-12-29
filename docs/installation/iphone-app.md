@@ -127,6 +127,23 @@ The app does not look for new versions by itself. Once it is in the App Store, u
 
 If the app shows a Marinara on another device, update Marinara there too. See [Upgrading Marinara Engine](../UPGRADING.md).
 
+## Try a pre-release version
+
+A release channel is the version of Marinara the app runs. The App Store app, once Apple has approved it, follows **Latest Stable**. On an iPhone, the other channels come as TestFlight builds, because an App Store app cannot download a new version of itself. TestFlight is Apple's app for testing apps before they are in the App Store.
+
+| Channel          | What it is                                                                                                        | Join                                                    |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| **Staging/UAT**  | The next release, while it is tested                                                                              | [Staging/UAT on TestFlight](STAGING_TESTFLIGHT_LINK)    |
+| **ui/kolacheee** | kolacheee's alternative UI/UX branch. Receives daily staging updates and may contain some differences of its own. | [ui/kolacheee on TestFlight](KOLACHEEE_TESTFLIGHT_LINK) |
+
+1. Install **TestFlight** from the App Store.
+2. Open the link of the channel you want on your iPhone, and tap **Accept**.
+3. Tap **Install** in TestFlight. The TestFlight build replaces the app you have, and your data stays.
+
+Join one channel only. With two, TestFlight installs whichever build is newest. To see which channel you run, open **Settings → Advanced → Server & Updates** and find **Release Channel**. To go back to **Latest Stable**, install Marinara Engine from the App Store once it is there.
+
+> **Warning:** A channel can save your data in a newer storage format, which the App Store version cannot open. [Keep a copy of your data](#keep-a-copy-of-your-data) before you join.
+
 ## Keep a copy of your data
 
 Your data is in the app's own storage. The Files app does not show it, and iOS deletes it when you delete the app. Automatic backups are in the same storage, so they are deleted with it.

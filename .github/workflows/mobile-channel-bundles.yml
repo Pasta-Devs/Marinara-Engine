@@ -1,0 +1,281 @@
+name: Phone channel bundles
+
+# The Android app's release channels (mobile/README.md, "Release channels on the phones"). Each push to a branch that
+# release-channels.json lists, Latest Stable apart, builds that commit's core and interface into one ZIP, signs its
+# manifest with the channel bundle key and puts both on the channel's rolling pre-release, channel-<id>. The app
+# downloads them from there, checks the signature and the ZIP's SHA-256, and runs them in place of the ones in its APK.
+# The iPhone app downloads no code: its channels are TestFlight builds (mobile-testflight.yml).
+#
+# A branch the list names gets bundles only when it is in `branches` below as well: a workflow's triggers cannot be read
+# from a file. The workflow runs from the branch that was pushed, so that branch must have this file.
+#
+# Three jobs, so that no job has more than it needs:
+# - build runs the Engine's builds, with the code of its packages, and holds no secret.
+# - sign alone gets PHONE_BUNDLE_SIGNING_KEY, in the phone-bundles environment (Settings > Environments > phone-bundles,
+#   deployment branches: the branches below). It checks out only the public key's file, runs only openssl, and signs a
+#   manifest only when the ZIP it names has the SHA-256 it says.
+# - publish may write releases and holds no key. It checks out nothing.
+#
+# A pull request that changes this file or the bundle's build runs build alone, for the staging channel, and keeps
+# nothing.
+on:
+  push:
+    branches: [staging, ui/kolacheee]
+    # What a bundle is made from: the interface, the core's page and bundle, and their builds.
+    paths:
+      - packages/client/**
+      - "!packages/client/.*"
+      - "!packages/client/.*/**"
+      - "!packages/client/assets/**"
+      - packages/shared/**
+      - "!packages/shared/*.md"
+      - packages/server/src/**
+      - packages/server/scripts/write-build-meta.mjs
+      - packages/server/package.json
+      - mobile/core/**
+      - mobile/connect/host-http.mjs
+      - mobile/build-core.mjs
+      - mobile/build-client.mjs
+      - mobile/build-channel-bundle.mjs
+      - mobile/phone-client.mjs
+      - mobile/native-shell.json
+      - scripts/build-web-core.mjs
+      - scripts/interruptible-wasm.mjs
+      - scripts/web-core-features.json
+      - scripts/web-core-switch.mjs
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .npmrc
+      - patches/**
+      - tsconfig.base.json
+      - release-channels.json
+      - storage-format.json
+      - .github/workflows/mobile-channel-bundles.yml
+  workflow_dispatch:
+  pull_request:
+    branches: [staging]
+    paths:
+      - .github/workflows/mobile-channel-bundles.yml
+      - mobile/build-channel-bundle.mjs
+      - mobile/build-core.mjs
+      - mobile/build-client.mjs
+      - mobile/phone-client.mjs
+
+permissions: {}
+
+# The newest commit of a branch wins: an older run still on its way is cancelled, so a channel never goes back to it.
+concurrency:
+  group: phone-channel-bundles-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: build-bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    env:
+      ONNXRUNTIME_NODE_INSTALL: skip
+      CAP_TELEMETRY_DISABLED: "1"
+    outputs:
+      channel: ${{ steps.channel.outputs.channel }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Find the branch's channel
+        id: channel
+        env:
+          BRANCH: ${{ github.event_name == 'pull_request' && 'staging' || github.ref_name }}
+        run: |
+          channel=$(node mobile/build-channel-bundle.mjs channel-of "$BRANCH" | jq -r '.id // empty')
+          if [ -z "$channel" ]; then
+            echo "::notice::release-channels.json lists no channel with bundles for $BRANCH, so nothing is built."
+          else
+            echo "$BRANCH is the $channel channel." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+
+      - name: Set up pnpm
+        if: steps.channel.outputs.channel != ''
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          run_install: false
+
+      - name: Set up Node.js
+        if: steps.channel.outputs.channel != ''
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            mobile/pnpm-lock.yaml
+
+      - name: Build Marinara Engine's shared code and client
+        if: steps.channel.outputs.channel != ''
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build:shared
+          pnpm --filter @marinara-engine/client build
+          pnpm --dir mobile install --frozen-lockfile
+
+      # The same two builds as the APK's (pnpm --dir mobile build), without Capacitor's copy of the connect screen,
+      # which stays the APK's.
+      - name: Build the core and the interface for the channel
+        if: steps.channel.outputs.channel != ''
+        env:
+          MARINARA_PHONE_CHANNEL: ${{ steps.channel.outputs.channel }}
+          MARINARA_PHONE_BRANCH: ${{ github.event_name == 'pull_request' && 'staging' || github.ref_name }}
+        run: |
+          node mobile/build-core.mjs
+          node mobile/build-client.mjs android
+
+      - name: Pack the bundle
+        if: steps.channel.outputs.channel != ''
+        env:
+          CHANNEL: ${{ steps.channel.outputs.channel }}
+          BRANCH: ${{ github.event_name == 'pull_request' && 'staging' || github.ref_name }}
+          COMMIT: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: |
+          node mobile/build-channel-bundle.mjs --channel "$CHANNEL" --branch "$BRANCH" --commit "$COMMIT" \
+            --out "$RUNNER_TEMP/bundle"
+          {
+            echo '```json'
+            cat "$RUNNER_TEMP/bundle/manifest.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the bundle for the signing job
+        if: steps.channel.outputs.channel != '' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: phone-channel-bundle
+          path: ${{ runner.temp }}/bundle/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  sign:
+    name: sign-manifest
+    needs: build
+    if: needs.build.outputs.channel != '' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: phone-bundles
+    permissions:
+      contents: read
+    env:
+      CHANNEL: ${{ needs.build.outputs.channel }}
+      BRANCH: ${{ github.ref_name }}
+      COMMIT: ${{ github.sha }}
+    steps:
+      # Only the public key: nothing of the repository runs in this job.
+      - name: Checkout the public key
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: mobile/android/app/src/main/res/raw/channel_bundle_key.txt
+          sparse-checkout-cone-mode: false
+
+      - name: Fetch the bundle
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: phone-channel-bundle
+          path: ${{ runner.temp }}/bundle
+
+      # The manifest must be this run's channel, branch and commit, and name the ZIP beside it by its size and SHA-256.
+      - name: Check the manifest against the ZIP
+        run: |
+          cd "$RUNNER_TEMP/bundle"
+          manifest=manifest.json
+          field() { jq -er --arg name "$1" '.[$name]' "$manifest"; }
+          file=$(field file)
+          [ "$(field channel)" = "$CHANNEL" ] && [ "$(field branch)" = "$BRANCH" ] && [ "$(field commit)" = "$COMMIT" ] ||
+            { echo "::error::The manifest is not the one of $CHANNEL ($BRANCH at $COMMIT)"; exit 1; }
+          [ "$file" = "bundle-${COMMIT:0:12}.zip" ] && [ -f "$file" ] ||
+            { echo "::error::The manifest names $file, which is not this commit's ZIP"; exit 1; }
+          [ "$(sha256sum "$file" | cut -d' ' -f1)" = "$(field sha256)" ] && [ "$(stat -c %s "$file")" = "$(field size)" ] ||
+            { echo "::error::The ZIP is not the one the manifest describes"; exit 1; }
+
+      - name: Sign the manifest
+        env:
+          SIGNING_KEY: ${{ secrets.PHONE_BUNDLE_SIGNING_KEY }}
+        run: |
+          [ -n "$SIGNING_KEY" ] ||
+            { echo "::error::PHONE_BUNDLE_SIGNING_KEY is missing: a secret of the phone-bundles environment (mobile/README.md, Release channels on the phones)"; exit 1; }
+          umask 077
+          key="$RUNNER_TEMP/key.pem"
+          printf '%s\n' "$SIGNING_KEY" > "$key"
+          cd "$RUNNER_TEMP/bundle"
+          # The app holds the public key; a secret that is another key would sign bundles that no app takes.
+          own=$(openssl pkey -in "$key" -pubout -outform DER | base64 -w0)
+          known=$(tr -d '[:space:]' < "$GITHUB_WORKSPACE/mobile/android/app/src/main/res/raw/channel_bundle_key.txt")
+          [ "$own" = "$known" ] ||
+            { echo "::error::PHONE_BUNDLE_SIGNING_KEY is not the key whose public half is in channel_bundle_key.txt"; rm -f "$key"; exit 1; }
+          openssl dgst -sha256 -sign "$key" -out manifest.sig manifest.json
+          rm -f "$key"
+          openssl dgst -sha256 -verify <(base64 -d <<<"$known" | openssl pkey -pubin -inform DER) \
+            -signature manifest.sig manifest.json
+          jq -n --arg manifest "$(base64 -w0 manifest.json)" --arg signature "$(base64 -w0 manifest.sig)" \
+            '{ manifest: $manifest, signature: $signature }' > channel.json
+
+      - name: Keep the signed manifest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: phone-channel-manifest
+          path: ${{ runner.temp }}/bundle/channel.json
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: publish-to-channel
+    needs: [build, sign]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      CHANNEL: ${{ needs.build.outputs.channel }}
+      BRANCH: ${{ github.ref_name }}
+      COMMIT: ${{ github.sha }}
+    steps:
+      - name: Fetch the bundle
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: phone-channel-bundle
+          path: ${{ runner.temp }}/bundle
+
+      - name: Fetch the signed manifest
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: phone-channel-manifest
+          path: ${{ runner.temp }}/signed
+
+      # The ZIP goes up first, under its own name, and channel.json last, so the app never reads a manifest whose ZIP is
+      # not there yet. The two newest ZIPs stay, for a phone that is still downloading the one before.
+      - name: Put the bundle on the channel's release
+        run: |
+          tag="channel-$CHANNEL"
+          file="bundle-${COMMIT:0:12}.zip"
+          notes="Phone bundle of the $BRANCH branch at $COMMIT, for the Android app's $CHANNEL release channel. Built by the Phone channel bundles workflow; not a release to install."
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --prerelease --target "$COMMIT" --title "Phone channel: $BRANCH" --notes "$notes"
+          fi
+          gh release upload "$tag" "$RUNNER_TEMP/bundle/$file" --clobber
+          gh release upload "$tag" "$RUNNER_TEMP/signed/channel.json" --clobber
+          gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$tag" -f sha="$COMMIT" -F force=true >/dev/null
+          gh release edit "$tag" --notes "$notes"
+          old=$(gh release view "$tag" --json assets --jq '[.assets[] | select(.name | test("^bundle-[0-9a-f]{12}\\.zip$"))] | sort_by(.createdAt) | reverse | .[2:] | .[].name')
+          for name in $old; do gh release delete-asset "$tag" "$name" --yes; done
+          echo "The $CHANNEL channel now has $file: https://github.com/$GH_REPO/releases/tag/$tag" >> "$GITHUB_STEP_SUMMARY"

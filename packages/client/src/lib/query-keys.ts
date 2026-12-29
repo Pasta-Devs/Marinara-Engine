@@ -88,6 +88,10 @@ export const desktopChannelKeys = {
   state: ["desktop-channel"] as const,
 };
 
+export const appChannelKeys = {
+  state: ["app-channel"] as const,
+};
+
 export const professorMariKeys = {
   docs: ["professor-mari", "docs"] as const,
   /** Settings' support snapshot. Its own entry, apart from `professorMariWorkspaceStatusKeys.all`'s polling. */
