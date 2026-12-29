@@ -11,7 +11,7 @@ Actions: reads `lorebook.list|get|entries|getEntry|search|testScan|folder.list|l
 
 ## Write contract
 
-- **Creates write by default; updates and deletes only preview.** `create`, `addEntry`, `linkCharacter`, `folder.create` and `libraryFolder.create` apply unless you send `apply: false`; `update`, `updateEntry`, `deleteEntry` and `unlinkCharacter` write only with `apply: true`, and without it return `mode: "dry-run"` and a `summary`.
+- **Creates write by default; updates and deletes need `apply: true`.** `create`, `addEntry`, `linkCharacter`, `folder.create` and `libraryFolder.create` apply unless you send `apply: false`; `update`, `updateEntry`, `deleteEntry` and `unlinkCharacter` are refused without `apply`, and `apply: false` returns `mode: "dry-run"` and a `summary`.
 - An applied write returns `readBack`: `status: "verified"` with `checkedRows`, `"mismatch"` when the rows came back different, or `"unavailable"`. Only `verified` means it landed; on `mismatch`, read the row back yourself.
 - Fields go in `data` (create) or `patch` (update); top-level names work too, and entries belong in `data.entries`.
 - `entryId` is the entry; `lorebookId` is the book, required by `addEntry`, `entries`, `testScan` and `folder.*`; `create` takes a chosen book id and `addEntry` a chosen entry id, but entries saved inside a `create` get generated ids — read them from `lorebook.entries`.
@@ -47,7 +47,7 @@ Actions: reads `lorebook.list|get|entries|getEntry|search|testScan|folder.list|l
 - Recursion only runs when the book's `recursive` (`recursiveScanning`) is on, and **`preventRecursion` is inverted and defaults to `true`**: true means the entry's content never triggers others. To let entries trigger each other, turn the book's `recursive` on **and** set `preventRecursion: false` on every entry whose content should trigger; the book switch alone changes nothing. `excludeRecursion: true` keeps an entry from being reached by recursion; `delayUntilRecursion: true` lets it fire only that way.
 - `enabled: false` stops an entry entirely. `locked: true` stops the Lorebook Keeper agent from changing it, not the user.
 - `null` clears `probability`, `scanDepth`, `sticky`, `cooldown`, `delay`, `ephemeral`, `groupWeight` and `folderId`; every other field is replaced by what you send.
-- `app_data` clamps what the REST API rejects: `probability` to 0-100, `entryLimit` to 1-1000, `maxRecursionDepth` to at least 1, `vectorQueryDepth`/`vectorMaxResults` to their ranges. Unmatched enum strings and unknown fields are dropped silently, so a typo costs behaviour with no error.
+- `app_data` clamps what the REST API rejects: `probability` to 0-100, `entryLimit` to 1-1000, `maxRecursionDepth` to 1-10, `vectorQueryDepth`/`vectorMaxResults` to their ranges. Unmatched enum strings and unknown fields are dropped silently, so a typo costs behaviour with no error.
 
 ## Entry folders and panel folders
 
