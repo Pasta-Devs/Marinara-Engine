@@ -72,12 +72,12 @@ GM 通过 Engine 自动教给它的人物卡命令来修改人物卡，使用的
 | 借出人物卡 | 一个 `battle` 块：生命池、可选的能量池、法术位，最多 8 个技能列表。 | 使用 Marinara 的计算和骰子，但初始生命条比例与人物卡相同，结果会写回人物卡。 | 希望战斗后果能保留下来的轻量系统 |
 | 使用自己的规则 | 一个 `combat` 块。 | 每次攻击、豁免和对抗都用你的骰子结算。对手来自生物图鉴或威胁尺度，每笔消耗都会即时写入人物卡。 | 规则细致的战术系统（5e、Pathfinder、Storyteller、Genesys） |
 
-**`combat` 块**为 Engine 内置的三种类型之一提供参数：`attack-vs-defense`（掷骰对抗防御数值）、`dice-pool`（使用你的骰池，统计成功数）或 `symbol-pool`（带资源消费的叙事骰，1.382）。基本内容是 `health`（递减的资源池、标记伤势的轨道，或不断填满的普通轨道，1.383）、`defense`、`initiative`、`attackRoll`（仅适用于 `attack-vs-defense`；`dice-pool` 不接受它）、行动 `economy`，以及用作 `attacks` 和 `abilities` 的列表。一个小型块可以只有约 25 行；[规则集战斗](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)中精简后的 Ember Roads 块就是很好的模板。
+**`combat` 块**为 Engine 内置的三种类型之一提供参数：`attack-vs-defense`（掷骰对抗防御数值）、`dice-pool`（使用你的骰池，统计成功数）或 `symbol-pool`（带资源消费的叙事骰，1.382）。基本内容是 `health`（递减的资源池、标记伤势的轨道，或不断填满的普通轨道，1.383）、`defense`、`initiative`、`attackRoll`（仅适用于 `attack-vs-defense`；另外两种不接受它）、行动 `economy`，以及用作 `attacks` 和 `abilities` 的列表。一个小型块可以只有约 25 行；[规则集战斗](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)中精简后的 Ember Roads 块就是很好的模板。
 
 在基本内容之外，再添加系统需要的部分：
 
-- **状态**，效果从固定列表中选择（防御、攻击掷骰、豁免、对抗、速度、最大生命值、造成和受到的伤害）。
-- **豁免**、专注、濒死规则，以及在**窗口**中触发的反应（条目可以等待 `used`、`aimed`、`hit`、`harmed`、`falls` 或 `turn-start`）。
+- **状态**，效果从固定列表中选择，例如改变防御、攻击掷骰、豁免、对抗、速度、最大生命值，以及造成和受到的伤害。
+- **豁免**、专注、濒死规则，以及在**窗口**中触发的反应（条目可以等待 `used`、`aimed`、`attacked`、`hit`、`harmed`、`caught`、`falls` 或 `turn-start`）。
 - **对抗**，用于擒抱、推撞和挣脱。
 - **生物**：战斗会读取的生物图鉴目录，包含属性块、行动、感官和施法。**威胁尺度**让 GM 为单场战斗临时创造对手，`combat.threat.budget`(1.803) 则按每种难度的经验预算构建遭遇。
 - 目录条目上的**条目机制**：范围形状、持续区域、墙、召唤物、治愈和感官。见[规则集条目机制](ruleset-mechanics.md)。
@@ -107,7 +107,7 @@ Engine 操控所有无人控制的对手和 AI 同伴，每回合无需调用模
 
 **棋盘战斗中的 AI 需要** `combat.distance`、移动能力（`combat.economy.movement` 或生物的 `speed`）、远程攻击和武器条目上的 `range`，以及任何范围效果上的 `area`。没有射程，手枪就只能在近身距离使用。没有范围，AI 就永远不会分散站位。
 
-**叙事系统。**默认由 Engine 操控普通敌人，GM 操控首领。对于通过叙事而非伤害来处理对抗的系统（Fate、Blades、Trophy、Lasers & Feelings），`gm.opposition: "game-master"` 让模型按每个对手的角色特点来操控它。只有玩家在设置时开启了“GM directs bosses”(GM 指挥首领) 才会生效，因为这代表玩家同意在战斗中调用模型。
+**叙事系统。**默认由 Engine 操控普通敌人，GM 操控首领。对于通过叙事而非伤害来处理对抗的系统（Fate、Blades、Trophy、Lasers & Feelings），`gm.opposition: "game-master"` 让模型按每个对手的角色特点来操控它。只有在设置时开启了 **GM directs bosses**(由 GM 指挥首领) 的游戏中才会生效（默认开启），因为这代表玩家同意在战斗中调用模型。
 
 **没有战斗块时**，Turn-Based 和 Tactical 战斗中仍然有士气：每个非首领、非无心智的敌人都会按心智和性格获得一个 2 到 12 的分值，能够思考的敌人可能投降。遭遇的编写者可以标记一方的 `leader`。
 
@@ -118,14 +118,14 @@ Engine 操控所有无人控制的对手和 AI 同伴，每回合无需调用模
 
 有三种机制可以在不另建分支的情况下修改规则集。玩家选择的变体使用层，属于某次冒险的内容使用叠加层，改变人物卡结构时使用迁移。
 
-**层**（`layers`，最多 12 个）是 New Game(新游戏) 设置向导中的开关，在该局游戏的整个生命周期内固定不变。层只能缩小范围或添加文本，不能添加规则：
+**层**（`layers`，最多 12 个）是 New Game(新游戏) 设置向导中的开关，在该局游戏的整个生命周期内固定不变。层只能缩小或替换规则集已有的内容，或添加文本，不能添加规则：
 
 - 追加 GM 指引（`gm.guidance`、`gm.worldGuidance`；每层 4,000 个字符）；
 - 从枚举字段中移除值、替换难度阶梯，或通过声明的过滤器隐藏目录条目；
 - 移除货币（1.64）、移除市场卖家、把物品标为不出售，或替换战利品表（1.813）；
 - 用 `conflicts` 声明与其他层的冲突。
 
-层不能添加字段、值、技能、资源池、休息、卖家或战利品表，不能改变结算类型，也不能修改战斗数值。角色会保留层所移除的任何东西。SRD 的 **Low magic**(低魔) 层就是很好的范例：法术最高 5 级、高于非普通稀有度的物品更罕见且通常不出售、高魔生物不会进入随机遭遇，世界指引则要求 GM 解释魔法为何罕见。其他作者可以复制它。目前尚不支持为别人的规则集编写层。
+层不能添加字段、值、技能、资源池、休息、卖家或战利品表，不能改变结算类型，也不能修改战斗数值。角色会保留层所移除的任何东西。SRD 的 **Low magic**(低魔) 层就是很好的范例：法术最高 5 级、魔法物品很少能找到且从不在商店出售、高魔生物不会进入随机遭遇，世界指引则要求 GM 解释魔法为何罕见。其他作者可以复制它。目前尚不支持为别人的规则集编写层。
 
 **叠加层**(1.355) 让 Experience 的地图包在该 Experience 启用期间，为规则集添加生物、状态、人物卡状态、物品和轨道（1.367）。把冒险专用的怪物和战利品放在叠加层中，不要放进基础规则集。若叠加层复用了已有 ID，或与规则集不兼容，整个叠加层都会被忽略，这也是保持 ID 稳定的另一个原因。参考：[规则集叠加层](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/optional-agent-packages.md#capability-api-1355-ruleset-overlays)。
 
@@ -194,14 +194,14 @@ Marinara-Agents 中的 [ruleset-5e-2014 包](https://github.com/Pasta-Devs/Marin
 <a id="versioning-testing-and-publishing"></a>
 ## 版本管理、测试与发布
 
-**有两个重要的版本号。**规则集的 `version` 是整数，每次发布修改都要提高。已安装的版本永远不会被重写，每场游戏都始终绑定创建时的确切版本，因此进行中的战役不会改变计算方式。**Capability API** 版本说明文件需要哪些 Engine 功能。包的清单声明 `schemaVersion: 2` 和 `capabilityApi: { "major": 1, "minor": N }`，其中 N 是所用键中最高的次版本，因此旧版 Engine 永远不会收到你的规则集。官方目录中的规则集至少需要 1.374。直接导入的普通文件无需声明，因为读取它的 Engine 会校验它。
+**有两个重要的版本号。**规则集的 `version` 是整数，每次发布修改都要提高。已安装的版本永远不会被重写。使用导入规则集的游戏会一直使用自己的版本，直到玩家在 Journal 中选择 **Update this game**(更新此游戏)，因此导入不会改变进行中战役的计算方式。使用官方目录规则集的游戏始终采用已安装的最新版本。**Capability API** 版本说明文件需要哪些 Engine 功能。包的清单声明 `schemaVersion: 2` 和 `capabilityApi: { "major": 1, "minor": N }`，其中 N 是所用键中最高的次版本，因此旧版 Engine 永远不会收到你的规则集。官方目录中的规则集至少需要 1.374。直接导入的普通文件无需声明，因为读取它的 Engine 会校验它。
 
 **起草循环**（编辑、提高 `version`、导入、开始新游戏）见[修改已经导入的规则集](writing-rulesets.md#change-a-ruleset-you-already-imported)。人物卡结构改变时提高 `sheet.version`，值需要转移时编写迁移。
 
 **测试。**
 
 - 使用 `$schema` 行，让编辑器在编写时发现拼写和类型错误。
-- 导入它（见[试用你的规则集](writing-rulesets.md#try-your-ruleset)）。保存之前，审查会列出每个问题及其路径，包括没有指向任何内容的名称。
+- 导入它（见[试用你的规则集](writing-rulesets.md#try-your-ruleset)）。保存之前，导入会指出前三个问题及其路径，包括没有指向任何内容的名称。
 - 对声明的每种检定都在游戏中尝试几次，包括覆盖规则、资源消费和每个结果档。日志会显示实际计算过程。
 - 如果有 `combat` 块，就测试它允许的每种战斗样式（见 `combat.styles`），带上 AI 同伴，对抗各种心智类型的生物。留意战斗卡住（谁也够不到谁）、范围效果误伤友军，以及敌人从不用最好的动作等问题。
 - 逐一开启和关闭各个层；如果提供译文，也要切换 Engine 的语言。

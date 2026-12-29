@@ -25,7 +25,7 @@ Twoje globalne skrypty znajdują się w panelu **Presets** (presety), w sekcji *
 <a id="creating-a-regex-script"></a>
 
 1. Otwórz **Presets** i znajdź **Regexes**.
-2. Kliknij **Create regex** (utworzenie skryptu regex). Otwiera się pełny edytor.
+2. Kliknij **Add** (dodaj). Otwiera się pełny edytor.
 3. Wpisz nazwę na górze. Nowy skrypt ma nazwę "New Regex Script".
 4. W polu **Find Pattern (Regex)** (wzorzec wyszukiwania) wpisz `\*([^*]+)\*` (zobacz [Pola edytora](#editor-fields)).
 5. W polu **Replace With** (zamiana na) wpisz `$1`.
@@ -58,11 +58,11 @@ Foldery grupują skrypty bez zmiany kolejności ich uruchamiania. Kliknij **Exec
 
 ### Zmienianie kilku skryptów naraz
 
-1. Kliknij **Select regex scripts**.
+1. Otwórz **More actions** (więcej działań, **…**) obok pola wyszukiwania i wybierz **Select regex scripts**.
 2. Zaznacz skrypty, które chcesz zmienić.
-3. Kliknij **Enable selected** (włącz zaznaczone), **Disable selected** (wyłącz zaznaczone) lub **Move to folder**. Możesz też wyeksportować albo usunąć zaznaczone skrypty.
+3. Kliknij **Enable** (włącz), **Disable** (wyłącz) lub **Move** (przenieś). Możesz też wyeksportować albo usunąć zaznaczone skrypty.
 
-**Enable selected** zmienia przełączniki poszczególnych skryptów. Wznów wstrzymany folder, żeby włączone skrypty mogły znowu działać.
+**Enable** zmienia przełączniki poszczególnych skryptów. Wznów wstrzymany folder, żeby włączone skrypty mogły znowu działać.
 
 <a id="editor-fields"></a>
 
@@ -202,14 +202,14 @@ Marinara odczytuje skrypty regex dołączone do karty postaci z aplikacji SillyT
 - **Character only** (tylko postać; domyślnie): skrypty pozostają przypisane do tej postaci.
 - **Global** (globalnie): skrypty trafiają do **Presets → Regexes** i mogą działać w różnych czatach.
 
-Ten wybór pojawia się w oknie importu pojedynczej postaci i w zbiorczym imporcie **Import from SillyTavern Folder**. Skrypty z pustym wzorcem albo ze wzorcem, który nie przechodzi kontroli bezpieczeństwa, są pomijane. Żeby zaimportować zwykły plik JSON ze skryptami, użyj **Import regexes from JSON** w sekcji **Regexes**. Zobacz [Importowanie z SillyTavern](../data/importing-from-sillytavern.md).
+Ten wybór pojawia się w oknie importu pojedynczej postaci i w zbiorczym imporcie **Import from SillyTavern Folder**. Skrypty z pustym wzorcem albo ze wzorcem, który nie przechodzi kontroli bezpieczeństwa, są pomijane. Żeby zaimportować zwykły plik JSON ze skryptami, kliknij w sekcji **Regexes** przycisk **Import / Export** (import i eksport), a potem **Import** (importuj). Zobacz [Importowanie z SillyTavern](../data/importing-from-sillytavern.md).
 
-**Export regexes to JSON** zapisuje wszystkie globalne skrypty do jednego pliku. Podczas zaznaczania skryptów użyj **Export**, żeby zapisać tylko zaznaczone. Eksport regexów do JSON zachowuje ustawienia pojedynczych skryptów. Użyj **Export Profile** w formacie **Marinara Native**, aby zachować także przypisanie do folderów i ustawienia wstrzymania. Zobacz [Eksport profilu](../data/backup-and-restore.md#export-a-profile). Skrypty importowane z JSON pojawiają się na poziomie głównym. Po imporcie możesz przenieść je do folderu.
+**Export regexes to JSON** w menu **More actions** (**…**) zapisuje wszystkie globalne skrypty do jednego pliku. Żeby zapisać tylko niektóre, kliknij **Import / Export**, a potem **Export** (eksportuj), albo użyj **Export** podczas zaznaczania skryptów. Eksport regexów do JSON zachowuje ustawienia pojedynczych skryptów. Użyj **Export Profile** w formacie **Marinara Native**, aby zachować także przypisanie do folderów i ustawienia wstrzymania. Zobacz [Eksport profilu](../data/backup-and-restore.md#export-a-profile). Skrypty importowane z JSON pojawiają się na poziomie głównym. Po imporcie możesz przenieść je do folderu.
 
 ### Zastępowanie pakietu regexów
 
-1. W **Presets → Regexes** (presety, skrypty regex) wybierz **Select regex scripts** (wybierz skrypty regex).
-2. Zaznacz wpisy starego pakietu. **Select all regex scripts** (zaznacz wszystkie skrypty regex) zaznacza całą bibliotekę, w tym skrypty w zwiniętych folderach.
+1. W **Presets → Regexes** (presety, skrypty regex) otwórz **More actions** (**…**) i wybierz **Select regex scripts** (wybierz skrypty regex).
+2. Zaznacz wpisy starego pakietu. **Select all** (zaznacz wszystko) zaznacza całą bibliotekę, w tym skrypty w zwiniętych folderach.
 3. Kliknij **Delete** (usuń) na pasku akcji. Marinara poprosi o potwierdzenie. Żeby najpierw zachować kopię, kliknij **Export** (eksportuj) przed usunięciem.
 4. Zaimportuj zaktualizowany pakiet.
 5. Jeśli pakiet ma własny folder, przenieś do niego nowe skrypty.
@@ -235,7 +235,7 @@ Jeśli widzisz ten komunikat, skróć i uprość wzorzec. Unikaj takich konstruk
 
 Pojedyncze powtórzenie w rodzaju `a+` albo `(a+)` lub jeden szeroki symbol wieloznaczny, np. pojedyncze `.*`, są w porządku.
 
-Nawet bezpieczny wzorzec ma limit czasu na jedną zamianę w długiej wiadomości. Jeśli skrypt trwa zbyt długo przy jednej wiadomości, aplikacja pomija ten skrypt tylko dla tej wiadomości. Skrypt pozostaje włączony i próbuje ponownie przy następnej wiadomości. Najpierw przetestuj nowy wzorzec w sekcji **Live Test** na krótkim przykładowym tekście.
+Gdy skrypt zmienia tekst, który dostaje model, nawet bezpieczny wzorzec ma limit czasu w długiej wiadomości. Jeśli skrypt trwa zbyt długo przy jednej wiadomości, aplikacja pomija ten skrypt tylko dla tej wiadomości. Skrypt pozostaje włączony i próbuje ponownie przy następnej wiadomości. Najpierw przetestuj nowy wzorzec w sekcji **Live Test** na krótkim przykładowym tekście.
 
 <a id="older-scripts-and-messages"></a>
 

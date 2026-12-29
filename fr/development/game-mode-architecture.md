@@ -30,7 +30,7 @@ Voici les repères pour quiconque s'apprête à modifier le code des règles de 
 | Partie | Contenu | Emplacement | Retour arrière avec les swipes |
 | --- | --- | --- | --- |
 | Configuration de départ | La fiche qu'un joueur remplit sur une fiche de personnage ou un persona | `data.extensions.rulesetSheets[rulesetId]` de la fiche de personnage, `personaStats.rulesetSheets[rulesetId]` du persona | sans objet |
-| Configuration de partie | Une copie prise à la configuration, modifiée par **Edit sheet** (modifier la fiche) et les montées de niveau | `chat.metadata.gameCharacterCards[].rulesetSheet` | Non |
+| Configuration de partie | Une copie prise à la configuration, modifiée par **Edit ruleset sheet** (modifier la fiche de l'ensemble de règles) et les montées de niveau | `chat.metadata.gameCharacterCards[].rulesetSheet` | Non |
 | État vivant | Réserves, pistes, états, statuts, notes | `game_state_snapshots.ruleset_live` | Oui |
 | Un combat | La rencontre, sa graine et son curseur de dés, le tour en cours | La ligne de stockage du directeur de combat, une par chat | Restauré avec le tour qui l'a commencé |
 
@@ -45,11 +45,11 @@ L'état vivant appartient à l'instantané pour qu'un tour régénéré ne dépe
 
 ## Commandes de fiche
 
-Le GM modifie une fiche avec `[sheet: who="Name" op="…"]`. Les opérations qu'une balise peut spécifier sont `spend`, `restore` (alias `heal`), `damage`, `temp`, `track`, `condition`, `state`, `note`, `rest`, `use` (alias `cast`), `pass`, `advance`, `dismiss`, `prepare` et `unprepare` (`RULESET_SHEET_OP_NAMES` et `RulesetSheetOp` dans `live-state.ts`). `ruleset-sheet-turn.service.ts` valide chacune par rapport à la fiche vivante ; une opération impossible, comme le lancement d'un sort sans emplacement restant, est refusée, consignée dans les journaux et signalée une fois par tour, et rien n'est partiellement appliqué. `sheet` est une balise réservée au GM.
+Le GM modifie une fiche avec `[sheet: who="Name" op="…"]`. Les opérations qu'une balise peut spécifier sont `spend`, `restore` (alias `heal`), `damage`, `temp`, `track`, `practice`, `condition`, `state`, `note`, `rest`, `use` (alias `cast`), `pass`, `advance`, `dismiss`, `prepare` et `unprepare` (`RULESET_SHEET_OP_NAMES` et `RulesetSheetOp` dans `live-state.ts`). `ruleset-sheet-turn.service.ts` valide chacune par rapport à la fiche vivante ; une opération impossible, comme le lancement d'un sort sans emplacement restant, est refusée, consignée dans les journaux et signalée une fois par tour, et rien n'est partiellement appliqué. `sheet` est une balise réservée au GM.
 
 ## Un combat, de bout en bout
 
-Un combat d'une partie se joue selon l'un des trois styles, choisi par l'ensemble de règles et le réglage **Combat Preference** (préférence de combat) de la partie :
+Quand **Combat Preference** (préférence de combat) est sur **Narrated** (racontées), le GM raconte le combat dans l'histoire et rien du code ci-dessous ne s'exécute. Tout autre combat se joue selon l'un des trois styles, choisi par l'ensemble de règles et le réglage **Combat Preference** de la partie :
 
 | Ensemble de règles | Style | Serveur |
 | --- | --- | --- |
@@ -66,13 +66,12 @@ Tous trois partagent le registre du directeur : une ligne de stockage par chat, 
 3. Implémente-la d'abord dans le code partagé pur, puis raccorde le serveur, puis le client.
 4. Exécute `pnpm ruleset:schema` pour régénérer `docs/extending/ruleset.schema.json`.
 5. Documente-la sur la page correspondante du guide de l'auteur (`docs/extending/ruleset-*.md`), et dans la documentation des joueurs si elle leur sera visible.
-6. Ajoute un fichier `scripts/regressions/*.regression.ts` qui la fait passer par le code pur, avec notamment une entrée refusée.
+6. Ajoute sous `scripts/regressions/game-ruleset/` un test de régression qui la fait passer par le code pur, avec notamment une entrée refusée.
 7. Ouvre immédiatement une pull request sur `docs-i18n` qui traduit les pages anglaises modifiées. Si tu ne peux pas traduire, liste-les plutôt dans une issue `[docs-i18n]` et explique pourquoi.
 
 `docs/development/ruleset-5e-2014.example.json` est une ébauche 5e allégée que des centaines de tests de régression et de tests de bout en bout lisent comme jeu de données de test. Ce n'est pas le package SRD distribué, qui se trouve dans Marinara-Agents sous `packages/ruleset-5e-2014/`.
 
 ## Travaux en cours
 
-- Survoler les obstacles sur un plateau d'ensemble de règles : les créatures volantes se déplacent comme les autres créatures.
 - L'invocation dans les combats Classic et Tactical propres à Marinara (les combats des ensembles de règles invoquent déjà). La conception se trouve dans [IA de combat de Game Mode](game-combat-ai.md#summoning-design-extension).
 - Un agent Battlefield Scout qui prépare le descriptif du terrain d'un combat, décrit dans [IA de combat de Game Mode](game-combat-ai.md#encounter-environment-agent-handoff).

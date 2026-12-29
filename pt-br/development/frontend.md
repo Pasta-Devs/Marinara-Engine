@@ -35,7 +35,7 @@ O cliente fica em `packages/client`. Ele conversa com um servidor de API Fastify
 - Largura: um separador na borda interna da barra lateral (aria-label "Resize sidebar") define a largura compartilhada, de `SHARED_SIDEBAR_WIDTH_MIN` (280) a `SHARED_SIDEBAR_WIDTH_MAX` (480). Leia o valor com `selectSharedSidebarWidth`; a store mantém `sidebarWidth` e `rightPanelWidth` iguais.
 - Lado: com `sidebarSide: "left"`, o espaço recebe o CSS `order: -1`. Ele mantém sua posição na árvore React, então trocar de lado nunca remonta um painel. `--mari-chat-ui-inset-left` / `--mari-chat-ui-inset-right`, o deslocamento do Tracker Panel acoplado e os recuos de `Modal` não modal acompanham o lado.
 - Celulares e tablets: quando `isMobileShellViewport()` é verdadeiro (`MOBILE_SHELL_MEDIA_QUERY`, ou uma janela estreita demais para o layout acoplado), a barra lateral é um painel de tela cheia que vem da direita, renderizado como `ChatSidebarPanel` ou `RightPanelMobile`. Nesse caso, `sidebarSide` só afeta a barra superior, espelhando-a.
-- Painel central: a superfície do chat ativo ou um editor de tela cheia (personagem, lorebook, preset e assim por diante). Só um aparece de cada vez. Os editores substituem a área do chat.
+- Painel central: a superfície do chat ativo ou um editor de tela cheia (personagem, lorebook, preset e assim por diante). Os editores substituem a área do chat. No computador, um editor de seção também pode flutuar em sua própria janela sobre o chat (`components/layout/EditorFloatHost.tsx`).
 - Painéis (`components/layout/RightPanel.tsx`): encaminha `rightPanel` para um componente de painel e mantém os painéis visitados montados. Veja [Sistema de painéis](#panel-system-componentspanels).
 - Barra superior (`components/layout/TopBar.tsx`): Início e as informações do chat de um lado. No lado da barra lateral, `[data-tour="panel-buttons"]` contém primeiro o botão Chats (`[data-tour="sidebar-toggle"]`), seguido por um botão para cada painel. Com `sidebarSide: "left"`, a barra fica espelhada em todos os dispositivos (`flex-row-reverse`): os botões dos painéis, ou **Mais** e o menu dele, ficam à esquerda, e Início na ponta direita. Chats fica junto dos botões dos painéis em todos os dispositivos e, em um celular na vertical, Chats e os botões dos painéis passam para o menu **Mais**. Início não tem aba na faixa de abas do navegador de Início: o botão Início da barra superior volta para a página principal de Início a partir de qualquer aba, e o logo de macarrão da faixa é movido para ficar centralizado embaixo dele.
 
@@ -49,29 +49,29 @@ A navegação é guiada por estado. Não existe roteador de URL. A store Zustand
 | Abrir o editor de lorebook   | `lorebookDetailId`   | `openLorebookDetail(id)`                           |
 | Abrir o editor de preset     | `presetDetailId`     | `openPresetDetail(id)`                             |
 | Abrir o editor de conexão | `connectionDetailId` | `openConnectionDetail(id)`                         |
-| Abrir o editor de agente      | `agentDetailId`      | `openAgentDetail(id)`                              |
+| Abrir o editor de agente      | `agentDetailId`      | `openAgentDetail(agentType)`                        |
 | Abrir o editor de persona    | `personaDetailId`    | `openPersonaDetail(id)`                            |
 | Mostrar um painel     | `rightPanel`         | `openRightPanel(name)` / `toggleRightPanel(name)` |
 | Mostrar Chats | `sidebarOpen` | `toggleSidebar()` / `setSidebarOpen(open)` |
 | Abrir uma janela             | `modal`              | `openModal(type, props?)`                          |
 
-Chats e os painéis compartilham a barra lateral, então são mutuamente exclusivos em qualquer tamanho de tela. `openRightPanel` e `toggleRightPanel` fecham Chats, e `toggleSidebar` e `setSidebarOpen(true)` fecham o painel. `setSidebarOpen(false)` não interfere em um painel aberto. `selectSidebarShown` é falso enquanto um painel está aberto, então um par desatualizado com os dois sinalizadores verdadeiros renderiza o painel, e o estado persistido transforma um par salvo assim em apenas o painel.
+Chats e os painéis compartilham a barra lateral, então são mutuamente exclusivos em qualquer tamanho de tela. `openRightPanel` e `toggleRightPanel` fecham Chats, e `toggleSidebar` e `setSidebarOpen(true)` fecham o painel. `setSidebarOpen(false)` não interfere em um painel aberto. No computador, Chats ou um painel que o usuário deixou flutuante abre e fecha a própria janela (`panelFloats`, `panelFloatOpen`), e a barra lateral mantém o que está mostrando. `selectSidebarShown` é falso enquanto um painel está aberto, então um par desatualizado com os dois sinalizadores verdadeiros renderiza o painel, e o estado persistido transforma um par salvo assim em apenas o painel.
 
 ### Divisão de código
 
-Os editores principais e os componentes pesados são carregados sob demanda em `AppShell.tsx`, com `React.lazy()` e `Suspense`. Assim o pacote inicial fica pequeno (veja o orçamento de bundle mais adiante).
+Os editores principais e os componentes pesados são carregados sob demanda em `AppShell.tsx`, com `React.lazy()`, ou com `preloadedLazy` de `lib/preloaded-lazy.tsx` quando o código pode carregar antes, junto com `Suspense`. Assim o pacote inicial fica pequeno (veja o orçamento de bundle mais adiante).
 
 ## Gerenciamento de estado
 
 ### Stores Zustand (estado do cliente)
 
-O cliente usa um conjunto de stores Zustand em `packages/client/src/stores/` para o estado da interface e de execução. A `ui.store.ts` é a store persistida; a `modal-sizes.store.ts` guarda só o tamanho das janelas redimensionáveis, com uma chave de armazenamento própria, para que redimensionar nunca reescreva o snapshot da interface. As outras guardam o estado de execução de chats, agentes, jogos, runtime de modelo local, tradução, janelas e backfill.
+O cliente usa um conjunto de stores Zustand em `packages/client/src/stores/` para o estado da interface e de execução. A `ui.store.ts` é a store persistida; a `modal-sizes.store.ts` guarda só o tamanho das janelas redimensionáveis, com uma chave de armazenamento própria, para que redimensionar nunca reescreva o snapshot da interface. As outras guardam o estado de execução de chats, agentes, jogos, runtime de modelo local, tradução, janelas e backfill. Algumas também salvam um valor próprio no localStorage, como os rascunhos de mensagens (`chat.store.ts`) e as imagens fixadas (`gallery.store.ts`).
 
-Os arquivos de store atuais são: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `impersonate-draft.store.ts`, `modal-sizes.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts` e `ui.store.ts`. As stores dos jogos de mesa foram para os pacotes para download deles; `conversation-games.store.ts` só acompanha o seletor e a configuração de jogos do Conversation. A `combat-screen.store.ts` acompanha a tela de combate exibida e sua rodada, para a barra superior só mostrar os controles de combate nesse momento. A `roleplay-sheet.store.ts` indica de qual integrante é a ficha do conjunto de regras aberta em um chat de Roleplay. `impersonate-draft.store.ts` guarda o rascunho de cada chat que o Impersonate escreve na caixa de mensagem antes de o usuário enviá-lo.
+Os arquivos de store atuais são: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `greeting-filter.store.ts`, `impersonate-draft.store.ts`, `modal-sizes.store.ts`, `provider-permission.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts` e `ui.store.ts`. As stores dos jogos de mesa foram para os pacotes para download deles; `conversation-games.store.ts` só acompanha o seletor e a configuração de jogos do Conversation. A `combat-screen.store.ts` acompanha a tela de combate exibida e sua rodada, para a barra superior só mostrar os controles de combate nesse momento. A `roleplay-sheet.store.ts` indica de qual integrante é a ficha do conjunto de regras aberta em um chat de Roleplay. `impersonate-draft.store.ts` guarda o rascunho de cada chat que o Impersonate escreve na caixa de mensagem antes de o usuário enviá-lo. `greeting-filter.store.ts` guarda o filtro de tags de uma saudação que ainda está sendo escolhida. `provider-permission.store.ts` guarda o provedor de IA sobre o qual a janela de permissão do app de celular pergunta.
 
 #### `ui.store.ts`: configurações e elementos de interface
 
-A store persistida (em localStorage, pelo middleware `persist` do Zustand); tudo o que é persistido fica aqui, exceto o tamanho das janelas (`modal-sizes.store.ts`). Ela guarda:
+A store persistida (em localStorage, pelo middleware `persist` do Zustand); toda configuração persistida fica aqui, exceto o tamanho das janelas (`modal-sizes.store.ts`). Ela guarda:
 
 - Tema: `visualTheme` ("default" ou "sillytavern"), o valor de `data-theme` (dark ou light) e as cores personalizadas.
 - Aparência: `fontSize`, `chatFontSize`, `fontFamily`, fontes personalizadas e estilo do cursor.
@@ -88,7 +88,7 @@ Os temas personalizados sincronizados não ficam em `ui.store.ts`. Marinara busc
 
 #### `chat.store.ts`: execução do chat
 
-Não é persistida. Acompanha a sessão de chat ativa:
+Acompanha a sessão de chat ativa. Só o chat ativo, os rascunhos e os movimentos escolhidos no mapa ficam no localStorage:
 
 - `activeChatId`: qual chat está sendo exibido.
 - `isStreaming`, `streamingChatId`, `streamBuffer` / `streamBuffers`: geração em andamento.
@@ -129,7 +129,7 @@ Estado do combate por turnos:
 
 #### `gallery.store.ts`: sobreposições de imagem
 
-- `pinnedImages`: imagens fixadas na área do chat como sobreposição.
+- `pinnedImages`: imagens e vídeos fixados na área do chat como sobreposição, salvos no localStorage.
 
 ### React Query (dados do servidor)
 
@@ -152,7 +152,7 @@ Todos os hooks ficam em `src/hooks/` e seguem o padrão `use-{entity}.ts`. As ta
 | ---------------------------------- | -------------- | -------------------------------------------- |
 | `useChats()`                       | Query          | Todos os chats                                    |
 | `useChat(id)`                      | Query          | Um chat pelo ID                            |
-| `useChatMessages(chatId, perPage)` | Infinite Query | Mensagens paginadas de um chat                |
+| `useChatMessages(chatId, pageSize)` | Infinite Query | Mensagens paginadas de um chat                |
 | `useChatGroup(groupId)`            | Query          | Grupo de chats                                   |
 | `useCreateChat()`                  | Mutation       | Cria um chat                            |
 | `useDeleteChat()`                  | Mutation       | Exclui um chat                            |
@@ -250,7 +250,7 @@ O sistema de chat é a maior área de recursos. O arquivo `ChatArea.tsx` carrega
 
 #### Modo Conversation (`ChatConversationSurface.tsx`)
 
-Balões de chat no estilo mensageiro. As mensagens do usuário ficam à direita e as do assistente à esquerda. Recursos:
+Chat no estilo mensageiro. O estilo de mensagem clássico, que é o padrão, mostra todas as mensagens à esquerda com o avatar. O estilo de balões coloca as mensagens do usuário à direita e as do assistente à esquerda. Recursos:
 
 - Paginação com rolagem infinita (as mensagens antigas carregam quando você rola para cima).
 - Ações por mensagem: editar, copiar, regenerar, excluir, criar ramificação, espiar o prompt.
@@ -310,7 +310,7 @@ Os tipos de janela atuais incluem (a lista é ilustrativa, não completa):
 | `create-persona`           | `CreatePersonaModal`          | Criação rápida de persona                      |
 | `create-lorebook`          | `CreateLorebookModal`         | Criação rápida de lorebook                     |
 | `create-preset`            | `CreatePresetModal`           | Criação rápida de preset                       |
-| `import-character`         | `ImportCharacterModal`        | Importação a partir de arquivo (JSON ou PNG)             |
+| `import-character`         | `ImportCharacterModal`        | Importação de JSON, PNG, CharX, Marinara ou ZIP             |
 | `import-connection`        | `ImportConnectionModal`       | Importação de um pacote de conexão              |
 | `import-lorebook`          | `ImportLorebookModal`         | Importação a partir de arquivo                            |
 | `import-preset`            | `ImportPresetModal`           | Importação a partir de arquivo                            |
@@ -330,12 +330,12 @@ Padrão das janelas: todas aceitam `{ open, onClose }`, envolvem o conteúdo no 
 
 Os painéis abrem na barra lateral no lugar de Chats e mostram listas de recursos com busca, ordenação e filtros. Ao clicar em um recurso, o editor completo dele abre no painel central.
 
-Os painéis são registrados em `RightPanel.tsx`, em dois lugares:
+Os painéis são registrados em dois lugares:
 
-1. `PANEL_CONFIG`: título, ícone e cor do gradiente.
+1. `PANEL_CONFIG` (em `panel-config.tsx`): título, ícone, cor do gradiente e texto de ajuda.
 2. `RIGHT_PANELS` (em `right-panel-panels.ts`): o mapa de componentes.
 
-Os painéis preservam o estado por meio de um Set `mountedPanels` mantido em um `useState` dentro de `RightPanel`. Ele registra os painéis já visitados. Depois de montado, um painel permanece no DOM (oculto com `display: none` ou `aria-hidden`) para preservar o estado. O Set pertence a uma montagem de `RightPanel`, então uma remontagem, como a reabertura do painel no celular, começa apenas com o painel atual.
+Os painéis preservam o estado por meio de um Set `mountedPanels` mantido em um `useState` dentro de `RightPanel`. Ele registra os painéis já visitados. Depois de montado, um painel permanece no DOM (oculto com `display: none` ou `aria-hidden`) para preservar o estado. O Set pertence a uma montagem de `RightPanel`, então uma remontagem, como a reabertura do painel no celular, começa apenas com o painel atual. Um painel que pode flutuar (`FLOAT_PANEL_IDS` em `ui.store.ts`) mantém o estado também nesse caso: `PanelHome.tsx` o renderiza uma única vez, e só o nó do DOM dele passa da barra lateral para a janela e vice-versa.
 
 ### Primitivos de interface (`components/ui/`)
 
@@ -348,15 +348,15 @@ Os painéis preservam o estado por meio de um Set `mountedPanels` mantido em um 
 | `GifPicker`        | Busca de GIFs pela API do Giphy                                          |
 | `HelpTooltip`      | Ícone que, ao passar o mouse, mostra uma dica posicionada em portal                     |
 | `LibraryToolbar` | Barra de ferramentas compartilhada por todos os painéis da biblioteca (veja abaixo) |
-| `EditorHeader` | O cabeçalho compartilhado por todos os editores de página inteira (veja abaixo) |
+| `EditorHeader` | O cabeçalho compartilhado pelos editores de página inteira (veja abaixo) |
 
 Todos os componentes de interface usam props controladas (value mais onChange) e renderização em portal para as sobreposições.
 
-**Os painéis de biblioteca usam `LibraryToolbar`.** Os painéis Characters, Personas, Lorebooks e Agents e as abas do painel Presets renderizam por ele os controles do topo: uma linha opcional de biblioteca (um botão de largura total ou o par Download / Open Library), criar, importar, exportar e selecionar, a busca com o menu de ordenação compartilhado, New Folder e os filtros do painel como `children`. As linhas são props tipadas, e não slots, para que os painéis de biblioteca usem a mesma marcação. Adicione uma prop ali em vez de montar uma barra de ferramentas à mão em um painel.
+**Os painéis de biblioteca usam `LibraryToolbar`.** Os painéis Characters, Personas, Lorebooks, Agents e Connections e as abas do painel Presets renderizam por ele os controles do topo: uma linha opcional de biblioteca (um botão de largura total ou o par Download / Open Library), **Add** (Adicionar) ao lado de **Import** (Importar) ou **Import / Export** (Importar / Exportar), a busca com o menu de ordenação compartilhado e um menu `⋯` (Selecionar e `moreActions`), New Folder e os filtros do painel como `children`. As linhas são props tipadas, e não slots, para que os painéis de biblioteca usem a mesma marcação. Adicione uma prop ali em vez de montar uma barra de ferramentas à mão em um painel.
 
-`LibraryToolbar.tsx` também exporta `SegmentedButtons`, um botão longo `.mari-chrome-segmented` dividido por `|`. Ele desenha o par Baixar / Abrir a biblioteca e as abas **Prompts** / **Regexes** / **Ferramentas** / **Perfis** do painel Presets, para que a linha superior de todos os painéis tenha a mesma altura. Passar `groupLabel` transforma a linha em um `role="group"` de abas, e `pressed` define o `aria-pressed` de cada aba. `.mari-chrome-segmented` tem `flex-shrink: 0`, então o contêiner de rolagem flex de altura fixa de um painel (como em Personagens) não consegue comprimir a linha.
+`LibraryToolbar.tsx` também exporta `SegmentedButtons`, um botão longo `.mari-chrome-segmented` dividido por `|`. Ele desenha o par Baixar / Abrir a biblioteca e as abas **Prompts** / **Regexes** / **Ferramentas** / **Perfis** do painel Presets, para que a linha superior de todos os painéis tenha a mesma altura. Ele também desenha as abas do painel de conexões. Passar `groupLabel` transforma a linha em um `role="group"`, e `pressed` define o `aria-pressed` de cada botão. Com `mode="tabs"`, a linha é um `role="tablist"` com teclas de seta, e `pressed` define `aria-selected`. `.mari-chrome-segmented` tem `flex-shrink: 0`, então o contêiner de rolagem flex de altura fixa de um painel (como em Personagens) não consegue comprimir a linha.
 
-**Os editores de página inteira usam `EditorHeader`.** Ele desenha Voltar, o bloco do ícone, o nome, as abas de seção opcionais, as ações e Fechar, em um de dois layouts. Com `nav` (abas de seção), as regras de densidade de `mari-editor-header--with-nav` dimensionam tudo em relação às abas. Sem ele, as ações ganham uma linha própria nos celulares, e Salvar mostra só o ícone ali. O nome, o conteúdo do bloco e os botões são slots, então cada editor mantém seu próprio campo de nome e seus controles. Monte os botões do cabeçalho com `EditorSaveButton` e `EditorHeaderAction`: o rótulo deles é sempre tanto a dica quanto o nome acessível. Acrescente um slot ou uma parte ali em vez de montar um cabeçalho à mão em um editor.
+**Os editores de página inteira usam `EditorHeader`.** Ele desenha Voltar, o bloco do ícone, o nome, as ações e Fechar, em um de dois layouts. Um editor com seções usa `EditorShell` (`EditorShell.tsx`), que passa `shell` para o cabeçalho e lista as seções em um painel ao lado, ou em uma gaveta nos editores estreitos. Fora de um shell, as ações ganham uma linha própria nos celulares. Nos celulares, Salvar mostra só o ícone. O nome, o conteúdo do bloco e os botões são slots, então cada editor mantém seu próprio campo de nome e seus controles. Monte os botões do cabeçalho com `EditorSaveButton` e `EditorHeaderAction`: o rótulo deles é sempre tanto a dica quanto o nome acessível. Acrescente um slot ou uma parte ali em vez de montar um cabeçalho à mão em um editor.
 
 ### Qual elemento compartilhado usar
 
@@ -376,8 +376,8 @@ Use estes antes de escrever um controle ou ajudante próprio: uma cópia particu
 | A linha de cabeçalho de uma pasta da biblioteca | `LibraryFolderHeader` | `components/ui/LibraryFolderHeader.tsx` |
 | Um campo numérico | `DraftNumberInput`: mantém o texto digitado e confirma ao sair do campo ou com Enter | `components/ui/DraftNumberInput.tsx` |
 | Um indicador de carregamento | `Spinner` | `components/ui/Spinner.tsx` |
-| Um botão da barra lateral, do painel ou da barra de ferramentas | `.mari-chrome-control`, com modificadores como `--primary`, `--small`, `--icon`, `--danger` | `styles/globals.css` |
-| Um campo de texto na mesma moldura | `.mari-chrome-field` (`--compact` para a altura pequena) | `styles/globals.css` |
+| Um botão da barra lateral, do painel ou da barra de ferramentas | `Button`, ou `IconButton` para um ícone sozinho, com `variant` (`primary`, `danger`, `card`, `chip`) e `size` (`compact`, `small`, `icon`) | `components/ui/Button.tsx` |
+| Um campo de texto na mesma moldura | `Input` (`compact` para a altura pequena) e `Textarea` | `components/ui/Input.tsx` |
 | Botões no rodapé de um `Modal` ou em um painel inferior de celular | `SHEET_BUTTON_PRIMARY`, `SHEET_BUTTON_SECONDARY`, `SHEET_BUTTON_DESTRUCTIVE`, `SHEET_BUTTON_QUIET` | `components/ui/neutral-surface-styles.ts` |
 | Um toast para uma ação que falhou | `toastError(error, fallback)` | `lib/error-text.ts` |
 | Uma media query em um componente | `useMatchMedia`, com uma consulta nomeada como `PHONE_LAYOUT_QUERY` | `hooks/use-match-media.ts` |
@@ -449,7 +449,7 @@ O projeto usa Tailwind CSS v4 com o plugin `@tailwindcss/vite` (sem precisar de 
 
 ### Arquitetura de temas
 
-O arquivo `globals.css` está dividido em seções nomeadas. Entre elas estão o mapeamento `@theme` do Tailwind, as variáveis do tema escuro, os ajustes do tema claro, o reset base, os cursores personalizados, as barras de rolagem, os painéis de vidro, os utilitários de brilho, os componentes de interface e as animações de keyframe. Outras seções cuidam das animações do chat, do estilo de chat por modo, dos sprites e do HUD de jogo, dos cards de chamada de função, das regras responsivas, do tema importado do SillyTavern, das regras de acessibilidade e das dicas de desempenho.
+O arquivo `globals.css` está dividido em seções nomeadas. Entre elas estão o mapeamento `@theme` do Tailwind, as variáveis do tema escuro, os ajustes do tema claro, o reset base, os cursores personalizados, as barras de rolagem, os painéis de vidro, os utilitários de brilho, os componentes de interface e as animações de keyframe. Outras seções cuidam da Professor Mari, das janelas flutuantes e gavetas, dos menus, dos elementos comuns de painéis e editores, das animações do chat, do estilo de chat por modo, das regras responsivas, do tema importado do SillyTavern, das regras de acessibilidade, das dicas de desempenho, do tamanho de exibição e do Game Mode.
 
 ### Temas personalizados
 
@@ -500,7 +500,7 @@ As definições de tipo das entidades ficam em `packages/shared/src/types/`. Uma
 
 | Arquivo de tipos             | Interfaces principais                                                                                              |
 | --------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `agent.ts`            | `AgentConfig`, `AgentResult`, `AgentContext`, `ToolDefinition`, `ToolCall`, `ToolResult`, `BUILT_IN_AGENTS` |
+| `agent.ts`            | `AgentConfig`, `AgentResult`, `AgentContext`, `BUILT_IN_AGENTS` (os tipos de ferramentas ficam em `features/function-calls/tool-definitions.ts`) |
 | `character.ts`        | `Character`, `CharacterCardV2`, `CharacterData`, `RPGStatsConfig`                                           |
 | `chat.ts`             | `Chat`, `ChatMetadata`, `Message`, `MessageExtra`, `GenerationInfo`, `StreamEvent`                          |
 | `connection.ts`       | `APIConnection`, `ModelInfo`, `ModelCapabilities`, `ConnectionTestResult`                                   |
@@ -522,7 +522,7 @@ As definições de tipo das entidades ficam em `packages/shared/src/types/`. Uma
 
 ## Endpoints da API
 
-O servidor (`packages/server`) expõe APIs REST sob `/api`. Este é um mapa geral, não a lista completa. A fonte da verdade é o arquivo `packages/server/src/routes/index.ts` junto com os arquivos de rota individuais. Os prefixos registrados ali, mas não descritos abaixo, incluem `/api/access`, `/api/admin`, `/api/android-auth`, `/api/audio`, `/api/chat-insights`, `/api/connection-accounts`, `/api/csrf`, `/api/custom-agent-repositories`, `/api/decision`, `/api/docs`, `/api/library-folders`, `/api/local-models`, `/api/multiplayer`, `/api/notices`, `/api/source-mode`, `/api/ui-languages` e `/api/utility-sidecar`.
+O servidor (`packages/server`) expõe APIs REST sob `/api`. Este é um mapa geral, não a lista completa. A fonte da verdade é o arquivo `packages/server/src/routes/index.ts` junto com os arquivos de rota individuais. Os prefixos registrados ali, mas não descritos abaixo, incluem `/api/access`, `/api/admin`, `/api/android-auth`, `/api/audio`, `/api/builtin-embedding`, `/api/builtin-tts`, `/api/chat-insights`, `/api/connection-accounts`, `/api/csrf`, `/api/custom-agent-repositories`, `/api/decision`, `/api/desktop-channel`, `/api/docs`, `/api/gallery-descriptions`, `/api/library-folders`, `/api/local-models`, `/api/multiplayer`, `/api/notices`, `/api/notification-sound`, `/api/source-mode`, `/api/ui-languages` e `/api/utility-sidecar`.
 
 ### Recursos principais
 
@@ -530,7 +530,7 @@ O servidor (`packages/server`) expõe APIs REST sob `/api`. Este é um mapa gera
 | -------------------- | ------------------------ | ----------------------------------------------------------------------------------------- |
 | `/api/characters`    | GET, POST, PATCH, DELETE | CRUD de personagens, grupos, exportação (JSON ou PNG)                                               |
 | `/api/chats`         | GET, POST, PATCH, DELETE | CRUD de chats, mensagens, metadados, conectar e desconectar                                     |
-| `/api/prompts`       | GET, POST, PATCH, DELETE | CRUD de presets, seções, grupos, blocos de escolha, exportação                                      |
+| `/api/prompts`       | GET, POST, PATCH, DELETE | CRUD de presets, seções, grupos, variáveis, exportação                                      |
 | `/api/connections`   | GET, POST, PATCH, DELETE | CRUD de conexões de API, duplicar, testar                                                      |
 | `/api/agents`        | GET, POST, PATCH, DELETE | CRUD de agentes, mensagens de eco, execuções; os agentes nativos são ativados por `PUT /api/agents/toggle/:agentType` |
 | `/api/lorebooks`     | GET, POST, PATCH, DELETE | CRUD de lorebooks, entradas, exportação                                                            |
@@ -580,7 +580,7 @@ As ferramentas de memória dos agentes usam `/api/agents/memory/:agentType/:chat
 | `/api/tts`                    | Rotas de Text to Speech (conversão de texto em voz)        |
 | `/api/speech-to-text` | Configurações e teste do servidor de Speech to Text |
 | `/api/avatar-models` | Modelos de avatar 2D e 3D dos agentes de avatar |
-| `/api/avatar-generation` | Rascunhos de avatar a partir de sprites e a chave do Tripo |
+| `/api/avatar-generation` | Rascunhos de avatar a partir de sprites |
 | `/api/avatar-classify` | Classificador de emoções dos avatares e o modelo local dele |
 | `/api/youtube`                | Rotas do YouTube DJ           |
 | `/api/custom-emojis`          | Recursos de emojis personalizados          |
@@ -597,7 +597,7 @@ As ferramentas de memória dos agentes usam `/api/agents/memory/:agentType/:chat
 | `/api/bot-browser/wyvern/*`     | Busca no Wyvern                  |
 | `/api/bot-browser/datacat/*`    | Busca no DataCat                 |
 | `/api/haptic/*`                 | Controle de dispositivos hápticos        |
-| `/api/spotify/*`                | Autenticação do Spotify                 |
+| `/api/spotify/*`                | Autenticação e reprodução do Spotify                 |
 | `/api/knowledge-sources`        | Base de conhecimento para recuperação |
 
 ### Sistema
@@ -648,7 +648,7 @@ Uma aba que ficou aberta durante uma atualização pode precisar de um script qu
 O sistema de agentes processa as respostas da IA por pipelines configuráveis. Os agentes rodam em três fases:
 
 1. Pré-geração: antes da chamada principal ao LLM (por exemplo, inserção de contexto ou recuperação de conhecimento).
-2. Paralela: junto com a geração principal (por exemplo, acompanhamento do estado do mundo ou combate).
+2. Paralela: junto com a geração principal (por exemplo, a câmara de eco ou o combate).
 3. Pós-processamento: depois da resposta principal (por exemplo, reescrita da prosa ou atualização de lorebooks).
 
 As novas tentativas passam por `/api/generate/retry-agents` com uma lista explícita em `agentTypes`. Uma ação ampla da interface, como o botão **Re-run Trackers** (rodar os trackers de novo), envia todos os tipos de tracker ativos. Um controle de widget individual envia só o tracker que ele acompanha.
@@ -708,6 +708,8 @@ A Engine, na versão leve, vem com o registro de agentes em tempo de execução 
 | `rock-paper-scissors`    | feature         | Acrescenta as partidas de Rock-Paper-Scissors ao Conversation                     |
 | `wordle` | feature | Acrescenta a corrida diária de Five Letters ao Conversation |
 
+O catálogo também tem `procedural-music` (post_processing), que compõe a própria trilha sonora. O Music DJ e o Game Mode definem o clima.
+
 ### Tipos de resultado dos agentes
 
 Os agentes produzem resultados tipados que o frontend sabe tratar. A união `AgentResultType`, em `packages/shared/src/types/agent.ts`, inclui:
@@ -726,7 +728,7 @@ Uma experiência narrativa imersiva com acompanhamento do estado do jogo: contex
 
 ### Game Mode
 
-Sessões com um Game Master por IA, com membros de equipe, dados, estado do jogo, recursos, storyboards, um diário e um ciclo de sessão estruturado. O Game Mode usa stores e rotas dedicadas para o estado do jogo, os recursos, os jogos de mesa, os vídeos de cena e os storyboards. Veja [Game Mode: primeiros passos](../game/getting-started.md) para o fluxo do ponto de vista de quem joga.
+Sessões com um Game Master por IA, com membros de equipe, dados, estado do jogo, recursos, storyboards, um diário e um ciclo de sessão estruturado. O Game Mode usa stores e rotas dedicadas para o estado do jogo, os recursos, os vídeos de cena e os storyboards. Veja [Game Mode: primeiros passos](../game/getting-started.md) para o fluxo do ponto de vista de quem joga.
 
 ## Desenvolvimento
 
@@ -771,8 +773,8 @@ pnpm build
 ### Orçamento de bundle
 
 - Entrada principal: no máximo 1 MB.
-- Por chunk: `chunkSizeWarningLimit` é de 512 KB. Passar desse limite gera um aviso durante o build, que continua normalmente.
-- Divisões de vendor: react, tanstack, motion, zustand, icons e misc.
+- Por chunk: no máximo 500 KiB. Passar de qualquer um dos dois limites faz o build falhar (`bundleBudget` em `vite.config.ts`).
+- Divisões de vendor: react, tanstack, motion, zustand, icons, zod, as bibliotecas de avatares 3D, ui e misc.
 
 ### Alias de caminho
 

@@ -19,9 +19,9 @@ Bevor du anfängst: Erledige die beiden Schritte unter [Importe von Fremdanbiete
 1. Öffne **Settings → Addons**. Wähle unter **External Extensions** (externe Erweiterungen) für eine `.zip`-, `.json`-, `.css`- oder `.js`-Datei **Import Extension File** (Erweiterungsdatei importieren) oder für einen Ordner **Import Extension Folder** (Erweiterungsordner importieren).
 2. Öffne den neuen Entwurf. Er ist deaktiviert und zeigt seinen Code und einen Hash, einen kurzen Fingerabdruck genau dieses Codes (Marinara verwendet SHA-256).
 3. Lies den Code und die Liste **Requested access** (angeforderter Zugriff).
-4. Wähle **Review and Run** (prüfen und ausführen) nur, wenn du genau diese Version akzeptierst. Danach wird die Erweiterung als aktiviert angezeigt.
+4. Wähle **Enable** (aktivieren) und dann **Run Exact Code** (exakten Code ausführen) nur, wenn du genau diese Version akzeptierst. Danach wird die Erweiterung als aktiviert angezeigt.
 
-Wenn es nicht funktioniert hat: Fehlen die Import-Schaltflächen, ist einer der beiden Schritte nicht erledigt. Denk daran, Marinara neu zu starten, nachdem du `.env` geändert hast.
+Wenn es nicht funktioniert hat: Fehlen die Import-Schaltflächen, ist einer der beiden Schritte nicht erledigt.
 
 ## Eine Erweiterung von Professor Mari prüfen
 
@@ -29,7 +29,7 @@ Bevor du anfängst: Bitte [Professor Mari](../home/professor-mari.md), eine Erwe
 
 1. Öffne **Settings → Addons → Personal Extensions**. Ohne Entwürfe steht dort: „Bitte Professor Mari, eine Erweiterung zu erstellen.“
 2. Öffne den Entwurf und lies den Code. Prüf den Hash und die Liste **Requested access**.
-3. Wähle **Review and Run** nur, wenn du genau diese Version akzeptierst.
+3. Wähle **Enable** und dann **Run Exact Code** nur, wenn du genau diese Version akzeptierst.
 
 Jeder Entwurf ist zunächst deaktiviert. Jede Änderung am Code, jede geänderte Berechtigung und jede wiederhergestellte Fassung deaktiviert die Erweiterung und verlangt eine neue Freigabe.
 
@@ -77,7 +77,7 @@ Unter Windows und Android gibt es keine unterstützte Prozess-Sandbox, deshalb s
 
 Importe von Fremdanbietern sind standardmäßig gesperrt und ausgeblendet, weil sie Code ausführen, den andere geschrieben haben. Zwei Schritte geben sie frei. Der erste ist die Erlaubnis des Host-Betreibers, der zweite deine Zustimmung:
 
-1. Setze auf dem Rechner, auf dem Marinara läuft, `ENABLE_EXTERNAL_EXTENSIONS=true` in der Datei `.env` und starte Marinara danach neu. Siehe die [Referenz zur Server-Konfiguration](../CONFIGURATION.md).
+1. Setze auf dem Rechner, auf dem Marinara läuft, `ENABLE_EXTERNAL_EXTENSIONS=true` in der Datei `.env` und warte einen Moment. Marinara braucht keinen Neustart. Siehe die [Referenz zur Server-Konfiguration](../CONFIGURATION.md).
 2. Öffne **Settings → Advanced → Danger Zone**, scroll unter die Bedienelemente zum Löschen von Daten, lies die Warnung und schalte **Allow third-party extension imports** (Importe von Fremdanbietern erlauben) ein.
 
 > **Hinweis:** Diese Schritte funktionieren nicht, wenn Marinara auf deinem Handy oder Tablet in der [Android-App](../installation/android-app.md) oder der [App für iPhone und iPad](../installation/iphone-app.md) läuft. Der Schalter bleibt dort aus. Um Erweiterungen von anderen Leuten zu nutzen, verbinde die App mit einem Marinara auf einem Computer: Geh zu **Settings → Advanced → Engine in This App** (Einstellungen → Erweitert → Engine in dieser App) und tipp auf **Connect to another device** (mit einem anderen Gerät verbinden). Browser Extensions, die Professor Mari auf dem Handy für dich schreibt, laufen dort.

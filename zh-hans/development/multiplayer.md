@@ -1,6 +1,6 @@
 # 可选多人模式
 
-最初的房间功能见 [#6790](https://github.com/Pasta-Devs/Marinara-Engine/issues/6790)，组队游玩见 [#10984](https://github.com/Pasta-Devs/Marinara-Engine/issues/10984)。本文记录实现边界与验证要求，并不表示多人模式已经可用，也不表示某个平台已通过测试。
+最初的房间功能见 [#6790](https://github.com/Pasta-Devs/Marinara-Engine/issues/6790)，组队游玩见 [#10984](https://github.com/Pasta-Devs/Marinara-Engine/issues/10984)。本文记录实现边界与验证要求，并不表示某个平台已通过测试。
 
 <a id="smallest-architecture"></a>
 ## 最小架构
@@ -34,16 +34,14 @@
 
 任一条件关闭时，都没有多人会话扫描、证书可用性检查、房主/访客轮询或自主房间任务。服务器读取启用标志，客户端缓存一次可用性查询；明确的 Settings 操作可以刷新它。对禁用 API 的直接请求仍会被拒绝。保存会话的清理推迟至启用后，不会恢复网络。
 
-<a id="proof-before-enabling-the-feature"></a>
-## 启用前的验证
+<a id="proof-requirements"></a>
+## 验证要求
 
 - 证明在支持的访客上下文中，恶意对端文本无法执行、获取资源、导航、下载、访问本地 API 或调用原生桥接。
 - 证明关闭的开关、未认证入场、所有权、私有状态投影、流量限制和撤销机制会拒绝不被允许的操作。
 - 通过唯一的房主协调器复用生成、命令和自主行为。发布逐命令兼容性表并明确限制。
 - 证明两位 Game 玩家都提交或明确跳过后才产生一轮；重试、断线、取消和重启不能重复应用状态。
 - 在桌面和移动端操作已有设置、抽屉、侧栏和输入框，包括清晰的 Leave/Stop 与恢复控件。记录实机验证缺口。
-
-未完成的增量仍须禁用。在三个模式及其安全边界全部完成前，不能将 #6790 视为完成。
 
 <a id="command-and-feature-compatibility"></a>
 ## 命令与功能兼容性
@@ -112,5 +110,3 @@ Game 在现有聊天元数据中保存必需参与者、每次提交修订和唯
 合并前，在最终候选版本上重新运行 `pnpm check`、相关 Node 回归测试、`pnpm regression:prompt`、`pnpm smoke:ui` 和专项浏览器矩阵。在 PR 中记录真实命令结果与修订版本，完成 CodeRabbit 和专项安全审查，并验证支持的实机。浏览器模拟不是实体 iPhone/iPad 主屏幕或 Android 验证。Android 原生封装继续禁止作为访客。实机结果在记录前均视为待验证；不能从视口预设推断支持。
 
 访客构建为传统 IIFE，因为从不透明来源加载 ES 模块会要求放宽 CORS。生产和开发启动都会构建固定本地访客资源；在开发服务器运行时修改访客源码后，运行 `node packages/client/scripts/build-multiplayer-guest.mjs` 并刷新访客视图。启动器完整性检查包含两个隔离资源。
-
-翻译后续事项：[#6854](https://github.com/Pasta-Devs/Marinara-Engine/issues/6854)。

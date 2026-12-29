@@ -57,7 +57,7 @@ Eine Welt entsteht aus einem **Welt-Seed**. Derselbe Seed, dasselbe Kit und dies
 
 **Weltdateien.** **Diese Welt herunterladen** (unter **Deine Welt**) speichert die Welt, die du gerade erstellst, und **Welt herunterladen** auf dem Tab Welt eines Spiels speichert dessen Welt samt Änderungen von Hand als `.world.json`-Datei. **Weltdatei importieren** (neben dem Setting-Kit) liest eine in die Einrichtung eines neuen Spiels ein: Es wählt das Kit der Datei und erstellt ihre Welt. **Deine Welten** macht dasselbe mit einer Welt aus deiner Bibliothek. Eine Datei kann auch die Story der Welt mitbringen: Ereignisse und Szenen, die ihr Ersteller geschrieben hat. Die Szenen einer Story erscheinen in der Erzählung vor der Antwort des GM, genau so, wie sie geschrieben sind, und ihre Questziele stehen unter **Geschichte** auf dem Tab Welt des Journals. Wie du eine schreibst, steht unter [Game-Mode-Story-Skripte schreiben](writing-story-scripts.md). Änderungen von Hand und die Story gehören zu diesem Seed und dieser Vorgabe, sie fallen also weg, wenn du eines davon änderst. Eine Datei, die sich nicht lesen lässt, wird abgelehnt, und der Assistent sagt, warum. Passt der Inhalt einer Datei nicht zum Kit, wird er teilweise weggelassen, und der Assistent sagt, was.
 
-**Später und gespeichert.** Ein Spiel, das ohne Welt angelegt wurde, kann später über den Tab **Welt** des Journals mit **Eine Welt für dieses Spiel generieren** eine bekommen. Die Welt beginnt mit dem nächsten Zug; die bisherigen Züge, die Karte und die Bewohner bleiben. Solange Overworld RPG gesperrt ist, ist die Schaltfläche ausgegraut. Ein Spiel behält seine Welt so, wie sie erstellt wurde, sodass eine neue Sitzung, eine Verzweigung und ein exportierter Chat dieselbe Welt behalten. Eine Welt, die eine frühere Version des Generators erstellt hat, lässt sich weiterhin spielen, aber nicht mehr bearbeiten.
+**Später und gespeichert.** Ein Spiel, das ohne Welt angelegt wurde, kann später über den Tab **Welt** des Journals mit **Eine Welt für dieses Spiel generieren** eine bekommen. Die Welt beginnt mit dem nächsten Zug; die bisherigen Züge, die Karte und die Bewohner bleiben. Solange Overworld gesperrt ist, ist die Schaltfläche ausgegraut. Ein Spiel behält seine Welt so, wie sie erstellt wurde, sodass eine neue Sitzung, eine Verzweigung und ein exportierter Chat dieselbe Welt behalten. Eine Welt, die eine frühere Version des Generators erstellt hat, lässt sich weiterhin spielen, aber nicht mehr bearbeiten.
 
 Ein Spiel mit Welt öffnet sich auf der **Oberwelt**, einer Pixelkarte, auf der du die Party zwischen Siedlungen wandern lässt und Städte betrittst. Siehe [Die Oberwelt](#the-overworld).
 
@@ -83,7 +83,7 @@ Zum Wechseln zwischen den Ansichten nutzt du **Szene anzeigen** und **Oberwelt a
 
 ### Tile-Packs
 
-Tile-Packs enthalten die Farbpalette und jedes Tile als Reihen von Pixeln: jede Bodenart, die Siedlungen nach Größe, die Party sowie die Straßen, Dächer und Bewohner einer Stadt. Jede Stilfamilie hat ein eingebautes Pack. Öffne das Panel **Agenten** und such **Kachelpakete**. Dort kannst du:
+Tile-Packs enthalten die Farbpalette und jedes Tile als Reihen von Pixeln oder, in einem Bildpaket, als PNG-Bögen: jede Bodenart, die Siedlungen nach Größe, die Party sowie die Straßen, Dächer und Bewohner einer Stadt. Jede Stilfamilie hat ein eingebautes Pack. Öffne das Panel **Agenten** und such **Kachelpakete**. Dort kannst du:
 
 - festlegen, mit welchem Pack jedes Setting gezeichnet wird; **Eingebaut** ist sein eigenes,
 - mit **Kachelpaket importieren** ein Pack aus einer `.tilepack.json`-Datei importieren,
@@ -152,7 +152,7 @@ In einem Spiel mit Welt vergeht die Zeit außerdem von selbst:
 Welche Elemente es gibt, hängt vom Setting ab:
 
 - Kein Setting-Kit oder ein Kit, das keine nennt: die klassischen sechs (Feuer, Eis, Blitz, Gift, Heiliges, Schatten).
-- Wuxia: die fünf Wandlungsphasen (Holz, Feuer, Erde, Metall, Wasser), von denen jede gegen die nächste stark ist.
+- Wuxia: die fünf Wandlungsphasen (Holz, Feuer, Erde, Metall, Wasser), von denen jede gegen die übernächste stark ist.
 - Cyberpunk und Space Opera: kinetisch, thermisch, EM sowie chemisch oder Plasma.
 - Gegenwart und 1920er-Jahre: keine.
 
@@ -194,7 +194,7 @@ Ein Spiel, das mit einem Setting-Kit gestartet wurde, hat eine Stilfamilie für 
 - **Hintergründe**: `backgrounds/<family>`. Hintergründe, die in einem Spiel mit Setting-Kit generiert werden, landen ebenfalls dort.
 - **Kampfgeräusche**: Ein Geräusch in `sfx/combat/<family>`, das genauso heißt wie ein mitgeliefertes, etwa `sword-swing`, ersetzt dieses in Spielen dieser Familie. Die mitgelieferten Kampfgeräusche sind Fantasy, die Kämpfe anderer Familien bleiben also still, bis du eigene Geräusche für sie hinzufügst.
 
-Die mitgelieferten Starter-Hintergründe gelten als gemeinsam, außer den Fantasy-Hintergründen (`ancient_library`, `castle_cliff`, `enchanted_forest`) und dem modernen `city_night`. Ein Setting-Kit, das gespeichert wurde, bevor es Stilfamilien gab, funktioniert weiter: Eines, das aus einem Starter-Kit entstanden ist, nutzt dessen Familie, und jedes andere nutzt jeden Ordner, bis du unter **Grafik und Musik** eine Familie auswählst. Die Auswahlleiste oben nennt die Familie des geöffneten Spiels.
+Die mitgelieferten Starter-Hintergründe gelten als gemeinsam, außer den Fantasy-Hintergründen (`ancient_library`, `castle_cliff`, `enchanted_forest`) und dem modernen `city_night`. Ein Setting-Kit, das gespeichert wurde, bevor es Stilfamilien gab, funktioniert weiter: Eines, das aus einem Starter-Kit entstanden ist, nutzt dessen Familie, und jedes andere nutzt jeden Ordner, bis du unter **Grafik und Musik** eine Familie auswählst. Die Auswahlleiste in **Spielressourcen** nennt die Familie des geöffneten Spiels.
 
 ## World Maps: Aus der Welt
 

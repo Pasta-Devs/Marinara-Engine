@@ -35,7 +35,7 @@ Marinara Engine एक AI चैट ऐप है जिसमें Conversatio
 - चौड़ाई: साइडबार के अंदरूनी किनारे पर एक सेपरेटर (aria-label "Resize sidebar") साझा चौड़ाई सेट करता है, `SHARED_SIDEBAR_WIDTH_MIN` (280) से `SHARED_SIDEBAR_WIDTH_MAX` (480) तक। इसे `selectSharedSidebarWidth` से पढ़ें; स्टोर `sidebarWidth` और `rightPanelWidth` बराबर रखता है।
 - तरफ़: `sidebarSide: "left"` होने पर स्लॉट को CSS `order: -1` मिलता है। React ट्री में इसकी जगह वही रहती है, इसलिए तरफ़ बदलने से पैनल कभी दोबारा माउंट नहीं होता। `--mari-chat-ui-inset-left` / `--mari-chat-ui-inset-right`, डॉक किए गए Tracker Panel का ऑफ़सेट और मॉडलैस `Modal` के इनसेट उसी तरफ़ के हिसाब से बदलते हैं।
 - फ़ोन और टैबलेट: जब `isMobileShellViewport()` सही हो (`MOBILE_SHELL_MEDIA_QUERY`, या डॉक किए गए लेआउट के लिए विंडो बहुत सँकरी हो), तो साइडबार दाईं तरफ़ से आने वाली पूरी स्क्रीन की शीट होता है, जो `ChatSidebarPanel` या `RightPanelMobile` के रूप में रेंडर होता है। वहाँ `sidebarSide` सिर्फ़ ऊपर की पट्टी का क्रम उलटता है।
-- बीच का हिस्सा: या तो चालू चैट सरफ़ेस, या कोई पूरा एडिटर (कैरेक्टर, लोरबुक, प्रीसेट वगैरह)। एक बार में सिर्फ़ एक ही दिखता है। एडिटर चैट एरिया की जगह ले लेते हैं।
+- बीच का हिस्सा: या तो चालू चैट सरफ़ेस, या कोई पूरा एडिटर (कैरेक्टर, लोरबुक, प्रीसेट वगैरह)। एडिटर चैट एरिया की जगह ले लेते हैं। कंप्यूटर पर सेक्शन एडिटर चैट के ऊपर अपनी अलग विंडो में भी तैर सकता है (`components/layout/EditorFloatHost.tsx`)।
 - पैनल (`components/layout/RightPanel.tsx`): `rightPanel` को पैनल कंपोनेंट पर भेजता है और पहले खोले गए पैनल माउंट रखता है। [पैनल सिस्टम](#panel-system-componentspanels) देखें।
 - ऊपर की पट्टी (`components/layout/TopBar.tsx`): एक तरफ़ होम और चैट की जानकारी। साइडबार वाली तरफ़, `[data-tour="panel-buttons"]` में पहले चैट बटन (`[data-tour="sidebar-toggle"]`) होता है, फिर हर पैनल के लिए एक बटन। `sidebarSide: "left"` होने पर हर डिवाइस पर पट्टी उलट जाती है (`flex-row-reverse`): पैनल बटन, या **ज़्यादा** और उसका मेन्यू, बाईं तरफ़ रहते हैं और होम सबसे दाईं तरफ़ होता है। चैट हर डिवाइस पर पैनल बटन के साथ ही रहता है, और सीधे (पोर्ट्रेट) पकड़े गए फ़ोन पर चैट और पैनल बटन **ज़्यादा** मेन्यू में चले जाते हैं। होम ब्राउज़र की टैब वाली पट्टी में होम का कोई टैब नहीं होता: ऊपर की पट्टी का होम बटन किसी भी टैब से होम के मुख्य पेज पर लौटा देता है, और टैब वाली पट्टी का पास्ता लोगो खिसकाकर ठीक उसके नीचे बीच में रखा जाता है।
 
@@ -49,29 +49,29 @@ Marinara Engine एक AI चैट ऐप है जिसमें Conversatio
 | लोरबुक एडिटर खोलना     | `lorebookDetailId`   | `openLorebookDetail(id)`                           |
 | प्रीसेट एडिटर खोलना    | `presetDetailId`     | `openPresetDetail(id)`                             |
 | कनेक्शन एडिटर खोलना    | `connectionDetailId` | `openConnectionDetail(id)`                         |
-| एजेंट एडिटर खोलना      | `agentDetailId`      | `openAgentDetail(id)`                              |
+| एजेंट एडिटर खोलना      | `agentDetailId`      | `openAgentDetail(agentType)`                        |
 | पर्सोना एडिटर खोलना    | `personaDetailId`    | `openPersonaDetail(id)`                            |
 | पैनल दिखाना       | `rightPanel`         | `openRightPanel(name)` / `toggleRightPanel(name)` |
 | चैट दिखाना | `sidebarOpen` | `toggleSidebar()` / `setSidebarOpen(open)` |
 | विंडो खोलना            | `modal`              | `openModal(type, props?)`                          |
 
-चैट और पैनल एक ही साइडबार इस्तेमाल करते हैं, इसलिए हर स्क्रीन साइज़ पर दोनों में से सिर्फ़ एक दिखता है। `openRightPanel` और `toggleRightPanel` चैट को बंद करते हैं, और `toggleSidebar` तथा `setSidebarOpen(true)` पैनल को बंद करते हैं। `setSidebarOpen(false)` खुले पैनल को नहीं बदलता। पैनल खुला होने पर `selectSidebarShown` false होता है, इसलिए किसी पुरानी स्थिति में दोनों फ़्लैग true हों तो पैनल दिखता है, और सेव की गई स्थिति ऐसी जोड़ी को सिर्फ़ पैनल में बदल देती है।
+चैट और पैनल एक ही साइडबार इस्तेमाल करते हैं, इसलिए हर स्क्रीन साइज़ पर दोनों में से सिर्फ़ एक दिखता है। `openRightPanel` और `toggleRightPanel` चैट को बंद करते हैं, और `toggleSidebar` तथा `setSidebarOpen(true)` पैनल को बंद करते हैं। `setSidebarOpen(false)` खुले पैनल को नहीं बदलता। कंप्यूटर पर चैट या वह पैनल जिसे यूज़र ने फ़्लोटिंग बनाया है, इसके बजाय अपनी विंडो खोलता और बंद करता है (`panelFloats`, `panelFloatOpen`), और साइडबार में जो दिख रहा था वही रहता है। पैनल खुला होने पर `selectSidebarShown` false होता है, इसलिए किसी पुरानी स्थिति में दोनों फ़्लैग true हों तो पैनल दिखता है, और सेव की गई स्थिति ऐसी जोड़ी को सिर्फ़ पैनल में बदल देती है।
 
 ### कोड स्प्लिटिंग
 
-बड़े एडिटर और भारी कंपोनेंट `AppShell.tsx` में `React.lazy()` और `Suspense` से लेज़ी-लोड होते हैं। इससे शुरुआती बंडल छोटा रहता है (नीचे बंडल बजट देखें)।
+बड़े एडिटर और भारी कंपोनेंट `AppShell.tsx` में `React.lazy()` से, या जहाँ कोड पहले लोड हो सकता है वहाँ `lib/preloaded-lazy.tsx` के `preloadedLazy` से, और `Suspense` के साथ लेज़ी-लोड होते हैं। इससे शुरुआती बंडल छोटा रहता है (नीचे बंडल बजट देखें)।
 
 ## स्टेट मैनेजमेंट
 
 ### Zustand स्टोर (क्लाइंट स्टेट)
 
-UI और रनटाइम स्टेट के लिए क्लाइंट `packages/client/src/stores/` में Zustand स्टोर का एक सेट इस्तेमाल करता है। परसिस्ट होने वाला स्टोर `ui.store.ts` है। `modal-sizes.store.ts` सिर्फ़ उन डायलॉग का आकार रखता है जिनका आकार बदला जा सकता है, और वह भी अपनी अलग स्टोरेज कुंजी में, ताकि आकार बदलने से UI स्नैपशॉट कभी दोबारा न लिखा जाए। बाकी स्टोर चैट, एजेंट, गेम, लोकल मॉडल रनटाइम, ट्रांसलेशन, डायलॉग और बैकफ़िल की रनटाइम स्टेट रखते हैं।
+UI और रनटाइम स्टेट के लिए क्लाइंट `packages/client/src/stores/` में Zustand स्टोर का एक सेट इस्तेमाल करता है। परसिस्ट होने वाला स्टोर `ui.store.ts` है। `modal-sizes.store.ts` सिर्फ़ उन डायलॉग का आकार रखता है जिनका आकार बदला जा सकता है, और वह भी अपनी अलग स्टोरेज कुंजी में, ताकि आकार बदलने से UI स्नैपशॉट कभी दोबारा न लिखा जाए। बाकी स्टोर चैट, एजेंट, गेम, लोकल मॉडल रनटाइम, ट्रांसलेशन, डायलॉग और बैकफ़िल की रनटाइम स्टेट रखते हैं। इनमें से कुछ अपनी एक वैल्यू localStorage में भी सेव करते हैं, जैसे संदेशों के ड्राफ़्ट (`chat.store.ts`) और पिन की गई इमेज (`gallery.store.ts`)।
 
-अभी की स्टोर फ़ाइलें ये हैं: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `impersonate-draft.store.ts`, `modal-sizes.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts`, और `ui.store.ts`। टेबल-गेम के स्टोर उनके डाउनलोड होने वाले पैकेज में चले गए हैं; `conversation-games.store.ts` सिर्फ़ Conversation के गेम पिकर और सेटअप पर नज़र रखता है। `combat-screen.store.ts` खुली लड़ाई की स्क्रीन और उसका राउंड याद रखता है, ताकि ऊपर की पट्टी पर कॉम्बैट कंट्रोल तभी दिखें। `roleplay-sheet.store.ts` याद रखता है कि Roleplay चैट में किस सदस्य की रूलसेट शीट खुली है। `impersonate-draft.store.ts` हर चैट का वह ड्राफ़्ट रखता है जो Impersonate यूज़र के भेजने से पहले संदेश बॉक्स में लिखता है।
+अभी की स्टोर फ़ाइलें ये हैं: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `greeting-filter.store.ts`, `impersonate-draft.store.ts`, `modal-sizes.store.ts`, `provider-permission.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts`, और `ui.store.ts`। टेबल-गेम के स्टोर उनके डाउनलोड होने वाले पैकेज में चले गए हैं; `conversation-games.store.ts` सिर्फ़ Conversation के गेम पिकर और सेटअप पर नज़र रखता है। `combat-screen.store.ts` खुली लड़ाई की स्क्रीन और उसका राउंड याद रखता है, ताकि ऊपर की पट्टी पर कॉम्बैट कंट्रोल तभी दिखें। `roleplay-sheet.store.ts` याद रखता है कि Roleplay चैट में किस सदस्य की रूलसेट शीट खुली है। `impersonate-draft.store.ts` हर चैट का वह ड्राफ़्ट रखता है जो Impersonate यूज़र के भेजने से पहले संदेश बॉक्स में लिखता है। `greeting-filter.store.ts` उस ग्रीटिंग का टैग फ़िल्टर रखता है जिसे अभी चुना जा रहा है। `provider-permission.store.ts` वह AI प्रोवाइडर रखता है जिसके बारे में फ़ोन ऐप की अनुमति वाली शीट पूछती है।
 
 #### `ui.store.ts`: सेटिंग्स और UI क्रोम
 
-यह परसिस्ट होने वाला स्टोर है (Zustand के `persist` मिडलवेयर के ज़रिए localStorage में)। डायलॉग के आकार (`modal-sizes.store.ts`) को छोड़कर जो कुछ भी परसिस्ट होता है, वह यहीं रहता है। इसमें रहता है:
+यह परसिस्ट होने वाला स्टोर है (Zustand के `persist` मिडलवेयर के ज़रिए localStorage में)। डायलॉग के आकार (`modal-sizes.store.ts`) को छोड़कर परसिस्ट होने वाली हर सेटिंग यहीं रहती है। इसमें रहता है:
 
 - थीम: `visualTheme` ("default" या "sillytavern"), `data-theme` की वैल्यू (dark या light), और कस्टम रंग ओवरराइड।
 - अपीयरेंस: `fontSize`, `chatFontSize`, `fontFamily`, कस्टम फ़ॉन्ट, और कर्सर स्टाइल।
@@ -88,7 +88,7 @@ UI और रनटाइम स्टेट के लिए क्लाइं
 
 #### `chat.store.ts`: चैट रनटाइम
 
-परसिस्ट नहीं होता। चालू चैट सेशन पर नज़र रखता है:
+चालू चैट सेशन पर नज़र रखता है। localStorage में सिर्फ़ चालू चैट, ड्राफ़्ट और मैप पर चुनी गई चालें रहती हैं:
 
 - `activeChatId`: कौन-सी चैट दिख रही है।
 - `isStreaming`, `streamingChatId`, `streamBuffer` / `streamBuffers`: जेनरेशन चल रहा है।
@@ -129,7 +129,7 @@ Roleplay मोड के लिए सीन और दुनिया का �
 
 #### `gallery.store.ts`: इमेज ओवरले
 
-- `pinnedImages`: चैट एरिया पर ओवरले की तरह पिन की गई इमेज।
+- `pinnedImages`: चैट एरिया पर ओवरले की तरह पिन की गई इमेज और वीडियो, जो localStorage में सेव होते हैं।
 
 ### React Query (सर्वर डेटा)
 
@@ -152,7 +152,7 @@ Roleplay मोड के लिए सीन और दुनिया का �
 | ---------------------------------- | -------------- | -------------------------------------------- |
 | `useChats()`                       | Query          | सारी चैट                                     |
 | `useChat(id)`                      | Query          | ID से एक चैट                                 |
-| `useChatMessages(chatId, perPage)` | Infinite Query | चैट के संदेश, पेज दर पेज                     |
+| `useChatMessages(chatId, pageSize)` | Infinite Query | चैट के संदेश, पेज दर पेज                     |
 | `useChatGroup(groupId)`            | Query          | चैट ग्रुप                                    |
 | `useCreateChat()`                  | Mutation       | नई चैट बनाना                                 |
 | `useDeleteChat()`                  | Mutation       | चैट मिटाना                                   |
@@ -250,7 +250,7 @@ Roleplay मोड के लिए सीन और दुनिया का �
 
 #### Conversation मोड (`ChatConversationSurface.tsx`)
 
-मैसेंजर जैसे चैट बबल। आपके संदेश दाईं तरफ़, असिस्टेंट के बाईं तरफ़। खासियतें:
+मैसेंजर जैसी चैट। क्लासिक मैसेज स्टाइल, जो डिफ़ॉल्ट है, हर संदेश को उसके अवतार के साथ बाईं तरफ़ दिखाता है। बबल स्टाइल में आपके संदेश दाईं तरफ़ और असिस्टेंट के बाईं तरफ़ रहते हैं। खासियतें:
 
 - इनफ़ाइनाइट स्क्रॉल पेजिनेशन (ऊपर स्क्रॉल करने पर पुराने संदेश लोड होते हैं)।
 - हर संदेश पर एक्शन: एडिट, कॉपी, दोबारा जेनरेट करना, मिटाना, ब्रांच, प्रॉम्प्ट झाँकना।
@@ -310,7 +310,7 @@ AI Game Master वाला सरफ़ेस। यह चैट फ़ोल�
 | `create-persona`           | `CreatePersonaModal`          | झटपट पर्सोना बनाना                         |
 | `create-lorebook`          | `CreateLorebookModal`         | झटपट लोरबुक बनाना                          |
 | `create-preset`            | `CreatePresetModal`           | झटपट प्रीसेट बनाना                         |
-| `import-character`         | `ImportCharacterModal`        | फ़ाइल से इंपोर्ट (JSON या PNG)              |
+| `import-character`         | `ImportCharacterModal`        | JSON, PNG, CharX, Marinara या ZIP इंपोर्ट              |
 | `import-connection`        | `ImportConnectionModal`       | कनेक्शन पैकेज इंपोर्ट करना                 |
 | `import-lorebook`          | `ImportLorebookModal`         | फ़ाइल से इंपोर्ट                            |
 | `import-preset`            | `ImportPresetModal`           | फ़ाइल से इंपोर्ट                            |
@@ -330,12 +330,12 @@ AI Game Master वाला सरफ़ेस। यह चैट फ़ोल�
 
 पैनल साइडबार में चैट की जगह खुलते हैं और रिसोर्स की लिस्ट दिखाते हैं, जिनमें सर्च, सॉर्ट और फ़िल्टर होते हैं। किसी रिसोर्स पर क्लिक करने से उसका पूरा एडिटर बीच वाले हिस्से में खुल जाता है।
 
-पैनल `RightPanel.tsx` में दो जगह रजिस्टर होते हैं:
+पैनल दो जगह रजिस्टर होते हैं:
 
-1. `PANEL_CONFIG`: शीर्षक, आइकन और ग्रेडिएंट रंग।
+1. `PANEL_CONFIG` (`panel-config.tsx` में): शीर्षक, आइकन, ग्रेडिएंट रंग और मदद का टेक्स्ट।
 2. `RIGHT_PANELS` (`right-panel-panels.ts` में): कंपोनेंट मैप।
 
-पैनल `RightPanel` के अंदर `useState` में रखे `mountedPanels` Set से अपनी स्टेट बनाए रखते हैं। यह याद रखता है कि कौन-से पैनल खुल चुके हैं। एक बार माउंट होने पर पैनल DOM में बना रहता है (`display: none` या `aria-hidden` से छिपा हुआ), ताकि उसकी स्टेट बची रहे। यह Set एक `RightPanel` माउंट का होता है, इसलिए दोबारा माउंट होने पर, जैसे फ़ोन की शीट फिर खुलने पर, शुरुआत में सिर्फ़ मौजूदा पैनल रहता है।
+पैनल `RightPanel` के अंदर `useState` में रखे `mountedPanels` Set से अपनी स्टेट बनाए रखते हैं। यह याद रखता है कि कौन-से पैनल खुल चुके हैं। एक बार माउंट होने पर पैनल DOM में बना रहता है (`display: none` या `aria-hidden` से छिपा हुआ), ताकि उसकी स्टेट बची रहे। यह Set एक `RightPanel` माउंट का होता है, इसलिए दोबारा माउंट होने पर, जैसे फ़ोन की शीट फिर खुलने पर, शुरुआत में सिर्फ़ मौजूदा पैनल रहता है। जो पैनल फ़्लोट हो सकता है (`ui.store.ts` में `FLOAT_PANEL_IDS`), वह तब भी अपनी स्टेट बनाए रखता है: `PanelHome.tsx` उसे एक ही बार रेंडर करता है, और साइडबार और उसकी विंडो के बीच सिर्फ़ उसका DOM नोड जाता है।
 
 ### UI प्रिमिटिव (`components/ui/`)
 
@@ -348,15 +348,15 @@ AI Game Master वाला सरफ़ेस। यह चैट फ़ोल�
 | `GifPicker`        | Giphy API से GIF सर्च                                                  |
 | `HelpTooltip` | हॉवर पर आइकन, जो पोर्टल से रखा गया टूलटिप दिखाता है |
 | `LibraryToolbar` | लाइब्रेरी पैनलों का साझा टूलबार (नीचे देखें) |
-| `EditorHeader` | हर पूरे पेज वाले एडिटर का साझा हेडर (नीचे देखें) |
+| `EditorHeader` | पूरे पेज वाले एडिटरों का साझा हेडर (नीचे देखें) |
 
 सारे UI कंपोनेंट कंट्रोल्ड प्रॉप (value और onChange) इस्तेमाल करते हैं और ओवरले के लिए पोर्टल रेंडरिंग।
 
-**लाइब्रेरी पैनल `LibraryToolbar` इस्तेमाल करते हैं।** Characters, Personas, Lorebooks, Agents और Presets पैनल के टैब अपने ऊपरी कंट्रोल इससे रेंडर करते हैं। इसमें पहले वैकल्पिक लाइब्रेरी पंक्ति (पूरी चौड़ाई का एक बटन या Download / Open Library की जोड़ी), फिर बनाने, इंपोर्ट, एक्सपोर्ट और चुनने के बटन, साझा सॉर्ट मेन्यू के साथ सर्च, New Folder और आखिर में `children` के तौर पर पैनल के फ़िल्टर आते हैं। पंक्तियाँ टाइप वाले प्रॉप हैं। नया लाइब्रेरी पैनल भी इसी मार्कअप का इस्तेमाल करता है। नया कंट्रोल जोड़ने के लिए वहीं प्रॉप जोड़ें।
+**लाइब्रेरी पैनल `LibraryToolbar` इस्तेमाल करते हैं।** Characters, Personas, Lorebooks, Agents, Connections और Presets पैनल के टैब अपने ऊपरी कंट्रोल इससे रेंडर करते हैं। इसमें पहले वैकल्पिक लाइब्रेरी पंक्ति (पूरी चौड़ाई का एक बटन या Download / Open Library की जोड़ी), फिर **Import** (इंपोर्ट करें) या **Import / Export** (इंपोर्ट / एक्सपोर्ट) के बगल में **Add** (जोड़ें), साझा सॉर्ट मेन्यू और `⋯` मेन्यू (चुनना और `moreActions`) के साथ सर्च, New Folder और आखिर में `children` के तौर पर पैनल के फ़िल्टर आते हैं। पंक्तियाँ टाइप वाले प्रॉप हैं। नया लाइब्रेरी पैनल भी इसी मार्कअप का इस्तेमाल करता है। नया कंट्रोल जोड़ने के लिए वहीं प्रॉप जोड़ें।
 
-`LibraryToolbar.tsx`, `SegmentedButtons` भी एक्सपोर्ट करता है, जो `|` से बँटा एक लंबा `.mari-chrome-segmented` बटन है। यह डाउनलोड करें / लाइब्रेरी खोलें की जोड़ी और प्रीसेट पैनल के **प्रॉम्प्ट** / **रेजेक्स** / **टूल** / **प्रोफ़ाइल** टैब बनाता है, ताकि हर पैनल की ऊपरी पंक्ति की ऊँचाई एक जैसी रहे। `groupLabel` देने पर पंक्ति टैब का `role="group"` बन जाती है, और `pressed` हर टैब का `aria-pressed` सेट करता है। `.mari-chrome-segmented` में `flex-shrink: 0` है, इसलिए पैनल का अपना तय ऊँचाई वाला फ़्लेक्स स्क्रॉलर (जैसे कैरेक्टर में) पंक्ति को सिकोड़ नहीं सकता।
+`LibraryToolbar.tsx`, `SegmentedButtons` भी एक्सपोर्ट करता है, जो `|` से बँटा एक लंबा `.mari-chrome-segmented` बटन है। यह डाउनलोड करें / लाइब्रेरी खोलें की जोड़ी और प्रीसेट पैनल के **प्रॉम्प्ट** / **रेजेक्स** / **टूल** / **प्रोफ़ाइल** टैब बनाता है, ताकि हर पैनल की ऊपरी पंक्ति की ऊँचाई एक जैसी रहे। कनेक्शन पैनल के टैब भी यही बनाता है। `groupLabel` देने पर पंक्ति `role="group"` बन जाती है, और `pressed` हर बटन का `aria-pressed` सेट करता है। `mode="tabs"` के साथ पंक्ति ऐरो कुंजियों वाली `role="tablist"` होती है, और `pressed` `aria-selected` सेट करता है। `.mari-chrome-segmented` में `flex-shrink: 0` है, इसलिए पैनल का अपना तय ऊँचाई वाला फ़्लेक्स स्क्रॉलर (जैसे कैरेक्टर में) पंक्ति को सिकोड़ नहीं सकता।
 
-**पूरे पेज वाले एडिटर `EditorHeader` इस्तेमाल करते हैं।** यह दो लेआउट में से एक में Back, आइकन टाइल, नाम, वैकल्पिक सेक्शन टैब, ऐक्शन और Close दिखाता है। `nav` (सेक्शन टैब) के साथ, `mari-editor-header--with-nav` के घनत्व नियम हर चीज़ का आकार टैब के हिसाब से तय करते हैं। इसके बिना फ़ोन पर ऐक्शन की अपनी पंक्ति होती है और Save वहाँ सिर्फ़ आइकन दिखाता है। नाम, टाइल का कॉन्टेंट और बटन स्लॉट हैं, इसलिए हर एडिटर अपनी नाम वाली फ़ील्ड और अपने कंट्रोल रखता है। हेडर बटन `EditorSaveButton` और `EditorHeaderAction` से बनाएँ: उनका लेबल हमेशा टूलटिप और सुलभ नाम दोनों होता है। किसी एडिटर में अलग से हेडर बनाने के बजाय वहीं स्लॉट या हिस्सा जोड़ें।
+**पूरे पेज वाले एडिटर `EditorHeader` इस्तेमाल करते हैं।** यह दो लेआउट में से एक में Back, आइकन टाइल, नाम, ऐक्शन और Close दिखाता है। सेक्शन वाला एडिटर `EditorShell` (`EditorShell.tsx`) इस्तेमाल करता है, जो हेडर को `shell` देता है और सेक्शन की सूची बगल के पैनल में, या सँकरे एडिटर में ड्रॉअर में दिखाता है। शेल के बाहर फ़ोन पर ऐक्शन की अपनी पंक्ति होती है। फ़ोन पर Save सिर्फ़ अपना आइकन दिखाता है। नाम, टाइल का कॉन्टेंट और बटन स्लॉट हैं, इसलिए हर एडिटर अपनी नाम वाली फ़ील्ड और अपने कंट्रोल रखता है। हेडर बटन `EditorSaveButton` और `EditorHeaderAction` से बनाएँ: उनका लेबल हमेशा टूलटिप और सुलभ नाम दोनों होता है। किसी एडिटर में अलग से हेडर बनाने के बजाय वहीं स्लॉट या हिस्सा जोड़ें।
 
 ### कौन-सा साझा एलिमेंट इस्तेमाल करें
 
@@ -376,8 +376,8 @@ AI Game Master वाला सरफ़ेस। यह चैट फ़ोल�
 | लाइब्रेरी फ़ोल्डर की हेडर पंक्ति | `LibraryFolderHeader` | `components/ui/LibraryFolderHeader.tsx` |
 | नंबर फ़ील्ड | `DraftNumberInput`: टाइप किया टेक्स्ट बनाए रखता है और ब्लर या Enter पर कमिट करता है | `components/ui/DraftNumberInput.tsx` |
 | लोडिंग इंडिकेटर | `Spinner` | `components/ui/Spinner.tsx` |
-| साइडबार, पैनल या टूलबार बटन | `.mari-chrome-control`, इस तरह के मॉडिफ़ायर के साथ जैसे `--primary`, `--small`, `--icon`, `--danger` | `styles/globals.css` |
-| इसी क्रोम में टेक्स्ट फ़ील्ड | `.mari-chrome-field` (छोटी ऊँचाई के लिए `--compact`) | `styles/globals.css` |
+| साइडबार, पैनल या टूलबार बटन | `Button`, या सिर्फ़ आइकन के लिए `IconButton`, `variant` (`primary`, `danger`, `card`, `chip`) और `size` (`compact`, `small`, `icon`) के साथ | `components/ui/Button.tsx` |
+| इसी क्रोम में टेक्स्ट फ़ील्ड | `Input` (छोटी ऊँचाई के लिए `compact`) और `Textarea` | `components/ui/Input.tsx` |
 | `Modal` फुटर या फ़ोन शीट के बटन | `SHEET_BUTTON_PRIMARY`, `SHEET_BUTTON_SECONDARY`, `SHEET_BUTTON_DESTRUCTIVE`, `SHEET_BUTTON_QUIET` | `components/ui/neutral-surface-styles.ts` |
 | फ़ेल हुए ऐक्शन के लिए टोस्ट | `toastError(error, fallback)` | `lib/error-text.ts` |
 | कंपोनेंट में मीडिया क्वेरी | `useMatchMedia`, साथ में `PHONE_LAYOUT_QUERY` जैसी नाम वाली क्वेरी | `hooks/use-match-media.ts` |
@@ -449,7 +449,7 @@ import { api, ApiError } from "@/lib/api-client";
 
 ### थीम आर्किटेक्चर
 
-`globals.css` नाम वाले सेक्शन में बँटी है। इनमें Tailwind की `@theme` मैपिंग, डार्क थीम वेरिएबल, लाइट थीम ओवरराइड, बेस रीसेट, कस्टम कर्सर, स्क्रॉलबार, ग्लास पैनल, ग्लो यूटिलिटी, UI कंपोनेंट और कीफ़्रेम एनिमेशन शामिल हैं। बाकी सेक्शन चैट एनिमेशन, हर मोड की चैट स्टाइलिंग, स्प्राइट और गेम HUD, फ़ंक्शन-कॉल कार्ड, रिस्पॉन्सिव नियम, इंपोर्ट की गई SillyTavern थीम, ऐक्सेसिबिलिटी नियम और परफ़ॉर्मेंस संकेत संभालते हैं।
+`globals.css` नाम वाले सेक्शन में बँटी है। इनमें Tailwind की `@theme` मैपिंग, डार्क थीम वेरिएबल, लाइट थीम ओवरराइड, बेस रीसेट, कस्टम कर्सर, स्क्रॉलबार, ग्लास पैनल, ग्लो यूटिलिटी, UI कंपोनेंट और कीफ़्रेम एनिमेशन शामिल हैं। बाकी सेक्शन Professor Mari, फ़्लोटिंग विंडो और ड्रॉअर, मेन्यू, पैनल और एडिटर के साझा हिस्से, चैट एनिमेशन, हर मोड की चैट स्टाइलिंग, रिस्पॉन्सिव नियम, इंपोर्ट की गई SillyTavern थीम, ऐक्सेसिबिलिटी नियम, परफ़ॉर्मेंस संकेत, डिस्प्ले साइज़ और Game Mode संभालते हैं।
 
 ### कस्टम थीम
 
@@ -500,7 +500,7 @@ Personal Extensions सर्वर पर सेव, हैश से हूब
 
 | टाइप फ़ाइल             | मुख्य इंटरफ़ेस                                                                                               |
 | --------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `agent.ts`            | `AgentConfig`, `AgentResult`, `AgentContext`, `ToolDefinition`, `ToolCall`, `ToolResult`, `BUILT_IN_AGENTS` |
+| `agent.ts`            | `AgentConfig`, `AgentResult`, `AgentContext`, `BUILT_IN_AGENTS` (टूल के टाइप `features/function-calls/tool-definitions.ts` में हैं) |
 | `character.ts`        | `Character`, `CharacterCardV2`, `CharacterData`, `RPGStatsConfig`                                           |
 | `chat.ts`             | `Chat`, `ChatMetadata`, `Message`, `MessageExtra`, `GenerationInfo`, `StreamEvent`                          |
 | `connection.ts`       | `APIConnection`, `ModelInfo`, `ModelCapabilities`, `ConnectionTestResult`                                   |
@@ -522,7 +522,7 @@ Personal Extensions सर्वर पर सेव, हैश से हूब
 
 ## API एंडपॉइंट
 
-सर्वर (`packages/server`) `/api` के नीचे REST API देता है। यह ऊपरी स्तर का मैप है, पूरी सूची नहीं। सच्चाई का स्रोत `packages/server/src/routes/index.ts` फ़ाइल और अलग-अलग रूट फ़ाइलें हैं। वहाँ रजिस्टर किए गए, पर नीचे न बताए गए प्रीफ़िक्स में `/api/access`, `/api/admin`, `/api/android-auth`, `/api/audio`, `/api/chat-insights`, `/api/connection-accounts`, `/api/csrf`, `/api/custom-agent-repositories`, `/api/decision`, `/api/docs`, `/api/library-folders`, `/api/local-models`, `/api/multiplayer`, `/api/notices`, `/api/source-mode`, `/api/ui-languages` और `/api/utility-sidecar` शामिल हैं।
+सर्वर (`packages/server`) `/api` के नीचे REST API देता है। यह ऊपरी स्तर का मैप है, पूरी सूची नहीं। सच्चाई का स्रोत `packages/server/src/routes/index.ts` फ़ाइल और अलग-अलग रूट फ़ाइलें हैं। वहाँ रजिस्टर किए गए, पर नीचे न बताए गए प्रीफ़िक्स में `/api/access`, `/api/admin`, `/api/android-auth`, `/api/audio`, `/api/builtin-embedding`, `/api/builtin-tts`, `/api/chat-insights`, `/api/connection-accounts`, `/api/csrf`, `/api/custom-agent-repositories`, `/api/decision`, `/api/desktop-channel`, `/api/docs`, `/api/gallery-descriptions`, `/api/library-folders`, `/api/local-models`, `/api/multiplayer`, `/api/notices`, `/api/notification-sound`, `/api/source-mode`, `/api/ui-languages` और `/api/utility-sidecar` शामिल हैं।
 
 ### मुख्य रिसोर्स
 
@@ -530,7 +530,7 @@ Personal Extensions सर्वर पर सेव, हैश से हूब
 | -------------------- | ------------------------ | ----------------------------------------------------------------------------------------- |
 | `/api/characters`    | GET, POST, PATCH, DELETE | कैरेक्टर CRUD, ग्रुप, एक्सपोर्ट (JSON या PNG)                                               |
 | `/api/chats`         | GET, POST, PATCH, DELETE | चैट CRUD, संदेश, मेटाडेटा, जोड़ना और अलग करना                                              |
-| `/api/prompts`       | GET, POST, PATCH, DELETE | प्रीसेट CRUD, सेक्शन, ग्रुप, चॉइस ब्लॉक, एक्सपोर्ट                                          |
+| `/api/prompts`       | GET, POST, PATCH, DELETE | प्रीसेट CRUD, सेक्शन, ग्रुप, वेरिएबल, एक्सपोर्ट                                          |
 | `/api/connections`   | GET, POST, PATCH, DELETE | API कनेक्शन CRUD, कॉपी बनाना, टेस्ट                                                        |
 | `/api/agents`        | GET, POST, PATCH, DELETE | एजेंट CRUD, echo संदेश, रन; बिल्ट-इन टॉगल `PUT /api/agents/toggle/:agentType` से होते हैं  |
 | `/api/lorebooks`     | GET, POST, PATCH, DELETE | लोरबुक CRUD, एंट्री, एक्सपोर्ट                                                              |
@@ -580,7 +580,7 @@ Personal Extensions सर्वर पर सेव, हैश से हूब
 | `/api/tts`                    | टेक्स्ट टू स्पीच रूट          |
 | `/api/speech-to-text`         | Speech to Text सर्वर की सेटिंग्स और टेस्ट |
 | `/api/avatar-models`          | अवतार एजेंट के लिए 2D और 3D अवतार मॉडल |
-| `/api/avatar-generation`      | स्प्राइट से अवतार ड्राफ़्ट और Tripo कुंजी |
+| `/api/avatar-generation`      | स्प्राइट से अवतार ड्राफ़्ट |
 | `/api/avatar-classify`        | अवतार का भाव पहचानने वाला क्लासिफ़ायर और उसका लोकल मॉडल |
 | `/api/youtube`                | YouTube DJ रूट                |
 | `/api/custom-emojis`          | कस्टम इमोजी ऐसेट              |
@@ -597,7 +597,7 @@ Personal Extensions सर्वर पर सेव, हैश से हूब
 | `/api/bot-browser/wyvern/*`     | Wyvern सर्च                   |
 | `/api/bot-browser/datacat/*`    | DataCat सर्च                  |
 | `/api/haptic/*`                 | Haptic डिवाइस कंट्रोल         |
-| `/api/spotify/*`                | Spotify ऑथ                    |
+| `/api/spotify/*`                | Spotify ऑथ और प्लेबैक                    |
 | `/api/knowledge-sources`        | खोज के लिए नॉलेज बेस          |
 
 ### सिस्टम
@@ -648,7 +648,7 @@ Personal Extensions सर्वर पर सेव, हैश से हूब
 एजेंट सिस्टम AI के जवाबों को सेट की जा सकने वाली पाइपलाइन से गुज़ारता है। एजेंट तीन फ़ेज़ में चलते हैं:
 
 1. जेनरेशन से पहले: मुख्य LLM कॉल से पहले (जैसे कॉन्टेक्स्ट प्रॉम्प्ट में जोड़ना या जानकारी खोजकर लाना)।
-2. समानांतर: मुख्य जेनरेशन के साथ-साथ (जैसे वर्ल्ड स्टेट पर नज़र रखना या कॉम्बैट)।
+2. समानांतर: मुख्य जेनरेशन के साथ-साथ (जैसे echo chamber या कॉम्बैट)।
 3. बाद की प्रोसेसिंग: मुख्य जवाब के बाद (जैसे लेखन सुधारना या लोरबुक अपडेट करना)।
 
 रीट्राई रिक्वेस्ट `/api/generate/retry-agents` से जाती हैं और उनमें साफ़-साफ़ `agentTypes` की सूची होती है। **Re-run Trackers** जैसा चौड़ा UI एक्शन सारे चालू ट्रैकर टाइप भेजता है। किसी एक विजेट का कंट्रोल सिर्फ़ अपना ट्रैकर भेजता है।
@@ -708,6 +708,8 @@ Personal Extensions सर्वर पर सेव, हैश से हूब
 | `rock-paper-scissors`    | feature         | Conversation में Rock-Paper-Scissors के मैच जोड़ता है                |
 | `wordle` | feature | Conversation में रोज़ की Five Letters रेस जोड़ता है |
 
+कैटलॉग में `procedural-music` (post_processing) भी है, जो अपना साउंडट्रैक खुद बनाता है। उसका मूड Music DJ और Game Mode तय करते हैं।
+
 ### एजेंट रिज़ल्ट टाइप
 
 एजेंट टाइप किए हुए रिज़ल्ट बनाते हैं, जिन्हें फ़्रंटएंड संभालता है। `packages/shared/src/types/agent.ts` के `AgentResultType` यूनियन में ये शामिल हैं:
@@ -726,7 +728,7 @@ Personal Extensions सर्वर पर सेव, हैश से हूब
 
 ### Game Mode
 
-AI Game Master वाले सेशन, जिनमें पार्टी के साथी, डाइस, गेम स्टेट, ऐसेट, स्टोरीबोर्ड, एक जर्नल और सुव्यवस्थित सेशन जीवनचक्र होते हैं। Game Mode गेम स्टेट, ऐसेट, टेबल गेम, सीन वीडियो और स्टोरीबोर्ड के लिए अपने अलग स्टोर और रूट इस्तेमाल करता है। पाठक के नज़रिए से पूरा तरीका [Game Mode: शुरुआत](../game/getting-started.md) में देखें।
+AI Game Master वाले सेशन, जिनमें पार्टी के साथी, डाइस, गेम स्टेट, ऐसेट, स्टोरीबोर्ड, एक जर्नल और सुव्यवस्थित सेशन जीवनचक्र होते हैं। Game Mode गेम स्टेट, ऐसेट, सीन वीडियो और स्टोरीबोर्ड के लिए अपने अलग स्टोर और रूट इस्तेमाल करता है। पाठक के नज़रिए से पूरा तरीका [Game Mode: शुरुआत](../game/getting-started.md) में देखें।
 
 ## डेवलपमेंट
 
@@ -771,8 +773,8 @@ pnpm build
 ### बंडल बजट
 
 - मुख्य एंट्री: ज़्यादा से ज़्यादा 1 MB।
-- हर चंक के लिए `chunkSizeWarningLimit` 512 KB है। इससे ऊपर बिल्ड एक चेतावनी देता है और चलता रहता है।
-- वेंडर स्प्लिट: react, tanstack, motion, zustand, icons, और misc।
+- हर चंक: ज़्यादा से ज़्यादा 500 KiB। दोनों में से कोई भी सीमा पार होने पर बिल्ड फ़ेल हो जाता है (`vite.config.ts` में `bundleBudget`)।
+- वेंडर स्प्लिट: react, tanstack, motion, zustand, icons, zod, 3D अवतार लाइब्रेरी, ui, और misc।
 
 ### पथ उपनाम
 

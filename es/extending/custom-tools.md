@@ -15,7 +15,7 @@ Para una primera prueba, elige **Static Result**: no necesita nada más.
 <a id="creating-a-tool"></a>
 
 1. Abre **Presets → Tools** desde la barra superior.
-2. Haz clic en **Create tool** (Crear herramienta, icono de signo más). Se abre un editor de herramientas en blanco.
+2. Haz clic en **Add** (Agregar). Se abre un editor de herramientas en blanco.
 3. Escribe un nombre en snake_case en minúsculas, como `check_weather`. Es el nombre exacto que usa la IA para llamarla. Empieza con una letra minúscula y luego usa letras minúsculas, números y guiones bajos.
 4. Rellena **Description** (Descripción). Escríbela como una instrucción para la IA, porque la IA la lee para decidir cuándo llamar a la herramienta. Ejemplo: `Get the current weather for a city the user names.`
 5. Añade los parámetros que necesite la herramienta (consulta [Añadir parámetros](#add-parameters)).
@@ -33,18 +33,16 @@ Reglas para nombres y descripciones:
 
 En la parte superior de la pestaña **Tools** están estos botones:
 
-- **Create tool** (icono de signo más)
-- **Import tools from ZIP or JSON** (Importar herramientas desde ZIP o JSON)
-- **Export tools to ZIP** (Exportar herramientas a ZIP) (atenuado cuando no tienes herramientas)
-- **Select tools** (Seleccionar herramientas, icono de marca)
+- **Add**, que crea una herramienta
+- **Import / Export** (Importar / Exportar), que abre la ventana **Import / Export Tools** (Importar / Exportar herramientas)
 
-Debajo, **Search tools** (Buscar herramientas) busca por nombre y descripción de la herramienta.
+Debajo, **Search tools** (Buscar herramientas) busca por nombre y descripción de la herramienta. **More actions** (Más acciones, **…**), al lado, contiene **Select tools** (Seleccionar herramientas) y **Export tools to ZIP** (Exportar herramientas a ZIP, atenuado cuando no tienes herramientas).
 
 Cada herramienta de la lista muestra:
 
 - su nombre, tipo, número de parámetros y descripción
 - un interruptor de activar/desactivar
-- **Edit tool** (Editar herramienta) y **Delete Tool** (Eliminar herramienta)
+- **Edit tool** (Editar herramienta) y **Delete tool** (Eliminar herramienta)
 
 Arrastra una herramienta por su manija para reordenar la lista. El orden es solo para mostrar. Durante una búsqueda no puedes arrastrar las herramientas. Sin herramientas, la lista dice **No tools yet** (Aún no hay herramientas).
 
@@ -60,11 +58,11 @@ Cuando hay carpetas, la lista se agrupa por carpeta. Haz clic en **Manual order*
 
 ### Cambiar varias herramientas a la vez
 
-1. Haz clic en **Select tools**.
-2. Marca las herramientas que quieras cambiar o marca **Select all tools** (Seleccionar todas las herramientas).
-3. Haz clic en **Enable selected** (Activar selección), **Disable selected** (Desactivar selección) o **Move to folder**. También puedes exportar o eliminar la selección.
+1. Abre **More actions** (**…**) y elige **Select tools**.
+2. Marca las herramientas que quieras cambiar o marca **Select all** (Seleccionar todo).
+3. Haz clic en **Enable** (Activar), **Disable** (Desactivar) o **Move** (Mover). También puedes exportar o eliminar la selección.
 
-**Enable selected** cambia los interruptores de cada herramienta. Reanuda una carpeta en pausa para que sus herramientas vuelvan a ofrecerse.
+**Enable** cambia los interruptores de cada herramienta. Reanuda una carpeta en pausa para que sus herramientas vuelvan a ofrecerse.
 
 <a id="add-parameters"></a>
 
@@ -135,7 +133,7 @@ Si no funcionó: comprueba que la dirección empieza con `https://` y es accesib
 
 Una herramienta **Script** ejecuta un fragmento corto de JavaScript en el servidor y devuelve el resultado. JavaScript es un lenguaje de programación común. Su tarjeta dice **Runs a JavaScript expression server-side.**
 
-Las herramientas de tipo script están desactivadas de forma predeterminada. Si tu servidor no las ha activado, la tarjeta **Script** aparece atenuada y se muestra una etiqueta ámbar **Script disabled**. Para activarlas, el administrador del servidor añade esta línea al archivo `.env` del servidor y reinicia Marinara:
+Las herramientas de tipo script están desactivadas de forma predeterminada. Si tu servidor no las ha activado, la tarjeta **Script** aparece atenuada y debajo una nota dice **Script tools are disabled on this server.** (Las herramientas Script están desactivadas en este servidor.) Para activarlas, el administrador del servidor añade esta línea al archivo `.env` del servidor. Se aplica al momento, sin reiniciar:
 
 ```text
 CUSTOM_TOOL_SCRIPT_ENABLED=true
@@ -162,7 +160,7 @@ Un script ejecuta código real en tu servidor, dentro de un sandbox (un área ai
 
 El sandbox no es un aislamiento completo del sistema operativo. Alguien que pueda crear herramientas todavía podría escribir un script que desperdicie CPU o memoria. Activa las herramientas de tipo script solo en servidores en los que confíes, y ten cuidado con los scripts escritos por otras personas.
 
-Si no funcionó: cuando la tarjeta **Script** esté atenuada, pide al administrador que ponga `CUSTOM_TOOL_SCRIPT_ENABLED=true` y reinicie. Si Marinara se ejecuta en tu teléfono, activa **Run custom script tools** en su lugar.
+Si no funcionó: cuando la tarjeta **Script** esté atenuada, pide al administrador que ponga `CUSTOM_TOOL_SCRIPT_ENABLED=true`. Si Marinara se ejecuta en tu teléfono, activa **Run custom script tools** en su lugar.
 
 ### Incluir contexto oculto del chat
 
@@ -191,10 +189,9 @@ Con **Enable Tool Use** activado y nada añadido debajo, el chat puede usar toda
 Para limitar un chat a un conjunto elegido:
 
 1. Haz clic en **Add Functions**. Se abre un selector con un cuadro de búsqueda que solo coincide con los nombres de las herramientas.
-2. Marca las herramientas que quieras. La lista mezcla herramientas integradas y personalizadas.
-3. Haz clic en **Add Selected**.
+2. Marca las herramientas que quieras. La lista mezcla herramientas integradas y personalizadas. Cada marca se aplica al instante.
 
-Una vez que añades herramientas, solo esas herramientas funcionan en ese chat. **New Custom Function** en el selector lleva al editor de herramientas.
+Una vez que añades herramientas, solo esas herramientas funcionan en ese chat. **New Custom Function** junto a **Add Functions** abre el editor de herramientas.
 
 Los chats de Game pueden usar una conexión independiente para planificar herramientas. Consulta [Planificación opcional de herramientas y búsquedas de trasfondo](../game/getting-started.md#optional-tool-planning-and-lore-searches) para conocer su coste y funcionamiento.
 
@@ -213,8 +210,8 @@ Sigues teniendo que activar **Enable Tool Use** en la sección **Function Callin
 ## Exportar e importar herramientas
 
 - Para exportar una herramienta, ábrela y haz clic en **Export tool** (Exportar herramienta). Esto guarda un archivo `.json`.
-- Para exportar todas las herramientas, haz clic en **Export tools to ZIP** (Exportar herramientas a ZIP).
-- Para importar, haz clic en **Import tools from ZIP or JSON** (Importar herramientas desde ZIP o JSON) y elige un archivo `.json` o `.zip`. Un mensaje informa cuántas herramientas se importaron.
+- Para exportar algunas herramientas, haz clic en **Import / Export**, luego en **Export** (Exportar), y marca las herramientas. Para exportar todas, abre **More actions** (**…**) y elige **Export tools to ZIP**.
+- Para importar, haz clic en **Import / Export**, luego en **Import** (Importar), y elige un archivo `.json` o `.zip`. Un mensaje informa cuántas herramientas se importaron.
 
 Una exportación deja fuera cada **Webhook URL** guardada. Después de importar una herramienta webhook, vuelve a escribir su dirección.
 

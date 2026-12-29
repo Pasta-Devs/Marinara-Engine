@@ -26,14 +26,14 @@
 <a id="overview-of-the-keys"></a>
 ## 键概览
 
-条目可以带可选的 `mechanics` 块，用数值说明其效果：`kind`(`attack`、`heal`、`buff`、`debuff`、`utility`、`rider`)、`range`、`area`、`targets`、`targetCount`、`friendlyFire`、`amount`(`2d6` 等骰子表达式或固定数值)、`amountAdd`(从使用者人物卡读取并加到数量上的值，例如 `{ "field": "level_fighter" }`，表示 1d10 加战士等级的 Second Wind；它需要 `amount`，只在规则集自己的战斗中读取（Engine 的 Turn-Based 和 Tactical 战斗按写下的数量使用），并需要 Capability API 1.83)、`damageType`、`attackRoll`、`autoHit`、`save`(人物卡中的一种豁免，以及成功后的效果)、`applies`(施加给目标的状态；条目可以用 `value` 设置状态的初始值，对于豁免，还可以用 `on` 列出会施加该状态的结果，需要 Capability API 1.860：见[带数值的状态](ruleset-combat.md#conditions-with-a-value))、`temporary`(生命池的临时点数)、`scales`(随人物卡增长的数量)、`cost`(使用时消耗哪个池)、`perCostStep`、`targetsPerCostStep`、`budget`(消耗行动经济的哪部分)、`concentration`、`reaction`、`plus`、`free`、`gives`、`standard`、`actions`、`lighter`、`rider` 和 `check`。`actions` 和 `lighter` 是 Capability API 1.856：见[后续攻击和花费更多的行动](ruleset-combat.md#later-attacks-and-actions-that-cost-more)。
+条目可以带可选的 `mechanics` 块，用数值说明其效果：`kind`(`attack`、`heal`、`buff`、`debuff`、`utility`、`rider`)、`range`、`area`、`targets`、`targetCount`、`friendlyFire`、`amount`(`2d6` 等骰子表达式或固定数值)、`amountAdd`(从使用者人物卡读取并加到数量上的值，例如 `{ "field": "level_fighter" }`，表示 1d10 加战士等级的 Second Wind；它需要 `amount`，Marinara 自身的战斗系统不读取它（按写下的数量使用），并需要 Capability API 1.83)、`damageType`、`attackRoll`、`autoHit`、`save`(人物卡中的一种豁免，以及成功后的效果)、`applies`(施加给目标的状态；条目可以用 `value` 设置状态的初始值，对于豁免，还可以用 `on` 列出会施加该状态的结果，需要 Capability API 1.860：见[带数值的状态](ruleset-combat.md#conditions-with-a-value))、`temporary`(生命池的临时点数)、`scales`(随人物卡增长的数量)、`cost`(使用时消耗哪个池)、`perCostStep`、`targetsPerCostStep`、`budget`(消耗行动经济的哪部分)、`concentration`、`reaction`、`plus`、`free`、`gives`、`standard`、`actions`、`lighter`、`rider` 和 `check`。`actions` 和 `lighter` 是 Capability API 1.856：见[后续攻击和花费更多的行动](ruleset-combat.md#later-attacks-and-actions-that-cost-more)。
 
 选择器会用一行展示这个块。其中哪些部分会被使用，取决于规则集选择启用了哪个块：
 
-- 带有 [`combat` 块](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)时，战斗读取其中的战斗效果。`range`、`area` 和 `friendlyFire` 在有位置的战场上生效；`reaction` 表示该条目是反应，而不是回合内执行的行动，并指定它所等待的时刻（见[窗口](ruleset-combat.md#windows-holding-the-fight-open)）；只写 `true` 的条目没有指定时刻，不会出现在任何菜单上。`check` 按前文所述应用于技能检定。
+- 带有 [`combat` 块](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)时，战斗读取其中的战斗效果。`range`、`area` 和 `friendlyFire` 在有位置的战场上生效；`reaction` 表示该条目是反应，而不是回合内执行的行动，并指定它所等待的时刻（见[窗口](ruleset-combat.md#windows-holding-the-fight-open)）；只写 `true` 的条目没有指定时刻，不会出现在任何菜单上。`check` 应用于技能检定：见[改变掷骰的护符](ruleset-checks.md#a-charm-that-changes-a-roll)。
 - 只有 [`battle` 块](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat)时，战斗读取 `kind`、`range`、`area`、`friendlyFire`、`amount`、`damageType` 和 `cost`，因为 Marinara 自身的战斗系统只能使用这些部分。
 
-可用的键和值是固定的。Engine 会拒绝本页未说明的键或值，而不是默默忽略。
+可用的键和值是固定的。Engine 会拒绝它不认识的键或值，而不是默默忽略。
 
 `cost` 也是 Game Master 在战斗外使用 `use` 命令时支付的费用，见[`use` 命令](ruleset-catalogs.md#the-use-command-letting-the-game-master-spend-a-price-you-wrote)。
 
@@ -56,7 +56,7 @@
 对应 5e 的 Voice of the Chain Master 及借助魔宠双眼看见所用的“你的魔宠”。
 召唤的 `asTypes` 列出 `combat.creatureTypes.types` 中的 ID，召唤出的生物会采用所选类型，替代自身原有类型；
 使用时像模式一样选择，每个可召唤的生物各选一种：Find Familiar 的 `["celestial", "fey", "fiend"]`。
-只有召唤功能的条目现在也会像所有其他条目一样，将 `appliesSelf` 施加到使用者身上：Find Familiar 的联结。
+只有召唤功能的条目也会像所有其他条目一样，将 `appliesSelf` 施加到使用者身上：Find Familiar 的联结。
 战前布置时，有多种执行方式的条目在 `mode` 中指定方式（用 ID 或名称：例如 Find Familiar 召唤的猫头鹰），使用时需要指定生物类型的条目则在 `kind` 中指定（对物体施放的 Antipathy/Sympathy）；
 需要指定方式却未指定的条目会被略过，并作出说明。
 使用 `calledBySelf` 或 `asTypes` 的规则集需要 Capability API 1.487。
@@ -82,6 +82,7 @@
 不能附身于“受 protection from evil and good 或 magic circle 法术防护”的生物：`{"outsideZoneOf": ["magic-circle"], "except": {"holding": ["protected_from_evil"]}}`。
 使用它的规则集需要 Capability API 1.755。
 
+<a id="range-and-area-shapes"></a>
 ### 距离和范围形状
 
 范围可以是方形，持续的范围可以是墙（Capability API 1.177）。`area.shape: "box"` 是边长为 `size` 的正方形，其近角位于所瞄准的格子上，朝远离施放者的方向延伸；在与施放者对齐的轴上，则改为以该格为中心。没有 `range` 时，它紧贴施放者。Web 写作 `"area": { "shape": "box", "size": 20 }`，射程为 60。`area.shape: "wall"` 只能持续存在，因此需要 `zone`：它长 `size`、厚 `width`(省略 `width` 时为一格)，穿过所瞄准的格子、横跨施放者到该格的连线，或从那里朝选择的 `toward` 格子延伸；`"ring": <diameter>` 让施法者在选择写明 `"ring": true` 时，改为把它布成围绕所瞄准格子、直径为这个值的环。墙不需要触发：Wind Wall 只在出现时产生效果。墙从不移动、漂移或跟随施放者。`zone.blocks: ["move", "sight"]` 在墙存在期间，对行走、视线或两者封闭其格子，墙升起处站着的人会被放到最近的空格上（距离相同时放在所选的一侧）：Wall of Stone 两者都阻挡，Wall of Force 阻挡移动，Wall of Fire 阻挡视线。`zone.side: { "distance", "triggers" }` 让墙一侧 `distance` 之内的格子按自己的 `triggers` 卷入，与墙本身的格子并列；选择的 `side` 说明是哪一侧：`near` 靠近施放者（环内），`far` 远离施放者（环外），省略时默认为 `far`。Wall of Fire 写作 `"area": { "shape": "wall", "size": 60, "ring": 20 }`、`"zone": { "rounds": 10, "triggers": ["enter", "turn-end"], "blocks": ["sight"], "side": { "distance": 10, "triggers": ["turn-end"] } }`。
@@ -103,11 +104,11 @@
 
 ### 数值和伤害
 
-伤害调整值可以增加一次打击自身伤害骰的颗数（Capability API 1.197）。状态上的 `{ "to": "damage", "attacks": "weapon", "ability": "str", "diceTimes": 2 }` 让 war pick 的 1d8 + 2 在其生效期间造成 2d8 + 2，就像被放大的 duergar 的武器那样；其固定部分保持不变，重击会像对其余部分一样把额外的骰子翻倍，菜单的平均值也会计入它们。它只改变打击造成的伤害，不改变其他任何东西。带 `"self": true` 的生物行动在其自己的回合执行时，现在会作用于生物自身，与在反应中一样，因此其 `applies` 会生效。
+伤害调整值可以增加一次打击自身伤害骰的颗数（Capability API 1.197）。状态上的 `{ "to": "damage", "attacks": "weapon", "ability": "str", "diceTimes": 2 }` 让 war pick 的 1d8 + 2 在其生效期间造成 2d8 + 2，就像被放大的 duergar 的武器那样；其固定部分保持不变，重击会像对其余部分一样把额外的骰子翻倍，菜单的平均值也会计入它们。它只改变打击造成的伤害，不改变其他任何东西。带 `"self": true` 的生物行动在其自己的回合执行时，会作用于生物自身，与在反应中一样，因此其 `applies` 会生效。
 
 吸取生命的攻击（Capability API 1.281）。目录条目的 `mechanics` 或生物的行动可以带 `drain`：使用者恢复的生命等于这次打击对每个目标造成的伤害（在抗性之后计算，向下取整，且不超过其最大值），目标的最大值不会因此减少（要减少最大值，请见 `reducesMax`）。`share`(大于 0，最多为 1，省略时为全部) 是恢复的比例，`damageType` 只计算该类型的伤害：aboleth 的 Psychic Drain 写作 `drain: {}`，Vampiric Touch 写作 `drain: { "share": 0.5, "damageType": "necrotic" }`。阻止治疗的东西也会阻止它。吸取需要先造成伤害，因此 Engine 会拒绝在没有 `amount` 的条目上、治疗上或没有 `damage` 的生物行动上设置 `drain`。
 
-更高费用每隔几级才增加（Capability API 1.300）。`"perCostStepsEvery": 2` 让更高费用每两级才加一次 `perCostStep`，而不是每级都加；`"targetsPerCostStepsEvery": 2` 对 `targetsPerCostStep` 也这样处理（Capability API 1.874）。状态给予的行动（1.236）现在会按施加该状态的法术所支付的费用增长，使用其自身的 `perCostStep`、`perCostStepsEvery` 和 `perCostStepsMax`：5e 的 Flame Blade 打击是 `3d6`，带 `"perCostStep": { "dice": "1d6" }, "perCostStepsEvery": 2`，因此用 4 环法术位召出的刀刃打击造成 4d6。使用 `perCostStepsEvery` 需要 Capability API 1.300。
+更高费用每隔几级才增加（Capability API 1.300）。`"perCostStepsEvery": 2` 让更高费用每两级才加一次 `perCostStep`，而不是每级都加；`"targetsPerCostStepsEvery": 2` 对 `targetsPerCostStep` 也这样处理（Capability API 1.874）。状态给予的行动（1.236）会按施加该状态的法术所支付的费用增长，使用其自身的 `perCostStep`、`perCostStepsEvery` 和 `perCostStepsMax`：5e 的 Flame Blade 打击是 `3d6`，带 `"perCostStep": { "dice": "1d6" }, "perCostStepsEvery": 2`，因此用 4 环法术位召出的刀刃打击造成 4d6。使用 `perCostStepsEvery` 需要 Capability API 1.300。
 
 用人物卡上的值减免伤害，以及减免坠落伤害（Capability API 1.413）。`damage` 或 `damage-taken` 的调整值可以带 `"add"`，其值从持有者的人物卡读取（没有人物卡的生物从数值块读取 `const` 或 `abilityMod`），与 `dice` 和 `flat` 一起相加；带 `"minus": true` 时，骰子和值都改为减去，且一次打击的伤害绝不会低于 0。5e 的 Deflect Missiles 是针对远程 `hit` 的反应，会施加一个持续一次攻击的状态（`endsAfter: "attacked"`），带 `{"to": "damage-taken", "blow": "ranged", "dice": "1d10", "add": {"derived": "deflect_missiles"}, "minus": true}`，派生值为敏捷调整值 + 武僧等级。带 `"falls": true` 的 `damage-taken` 调整值只减免坠落伤害，不影响其他伤害，且不能与 `attacks`、`blow`、`ability`、`fromSource` 和 `times` 同用；状态的调整值一旦减免了坠落伤害，该状态就会消耗掉。5e 的 Slow Fall 是针对 `falls` 的反应，会施加带 `{"to": "damage-taken", "falls": true, "add": {"derived": "slow_fall"}, "minus": true}` 的状态，数值为武僧等级的五倍。使用其中任一功能的规则集需要 Capability API 1.413。
 
@@ -146,16 +147,16 @@
 
 ### 濒死和死亡
 
-濒死豁免与治疗取最大值（Capability API 1.500）。`combat.dying.asSave: true` 会将濒死掷骰视为豁免：凡是改变持有者所有豁免、且不限于某种豁免的效果，也会改变这次掷骰，既包括加上的数值（Bless、Aura of Protection），也包括是否掷两次。状态的 `deathSaves: "advantage"`(或 `"disadvantage"`) 会让持有者的濒死掷骰采用相应方式，无论是否设置了 `asSave`；此时濒死事件会携带 `mode`，设置了 `asSave` 时还会携带 `bonuses` 和 `total`。天然 1 或 20 仍从保留的骰子读取。状态的 `healedMax: true` 会让持有者获得的每次治疗都取其骰子可能达到的最大值，无论治疗来自行动、复活、再生，还是击杀后治疗。5e：在 `dying` 上设置 `"asSave": true`，以及 Beacon of Hope 的状态 `{ "effects": ["own-saves-advantage"], "saves": ["wis_save"], "deathSaves": "advantage", "healedMax": true }`。
+濒死豁免与治疗取最大值（Capability API 1.500）。在 `kind: "saves"` 的 `dying` 上，`combat.dying.asSave: true` 会将濒死掷骰视为豁免：凡是改变持有者所有豁免、且不限于某种豁免的效果，也会改变这次掷骰，既包括加上的数值（Bless、Aura of Protection），也包括是否掷两次。状态的 `deathSaves: "advantage"`(或 `"disadvantage"`) 会让持有者的濒死掷骰采用相应方式，无论是否设置了 `asSave`；此时濒死事件会携带 `mode`，设置了 `asSave` 时还会携带 `bonuses` 和 `total`。天然 1 或 20 仍从保留的骰子读取。状态的 `healedMax: true` 会让持有者获得的每次治疗都取其骰子可能达到的最大值，无论治疗来自行动、复活、再生，还是击杀后治疗。5e：在 `dying` 上设置 `"asSave": true`，以及 Beacon of Hope 的状态 `{ "effects": ["own-saves-advantage"], "saves": ["wis_save"], "deathSaves": "advantage", "healedMax": true }`。
 
 Periapt of Wound Closure(Capability API 1.688)。战斗状态的 `"stabilizesWhenDying": true` 会在持有者自己的回合开始时，若其正处于濒死，就让其稳定下来，代替濒死掷骰，日志会说明；通过已穿戴物品的 `keepsOn` 持续施加，就能表达该护符的“在你的回合开始时，只要处于濒死，就会稳定下来”。休息的 `dice` 项可以带 `"times"`，用值引用将每颗骰子的治疗量乘以该值，包含其 `add`，倍率绝不低于一倍：`{"itemStat": {"stat": "hit_die_times", "from": "worn", "pick": "max", "default": 1}}`，配合护符提供的 `hit_die_times` 2，就能在穿戴期间使“恢复的生命值点数”翻倍。
 
-巨量伤害（Capability API 1.709）。战斗块的 `dying` 可以带 `"instantDeath": "overflow-at-least-max"`：当打击使本应倒地濒死的人生命值降到 0，且溢出伤害至少等于其生命值最大值时，对方改为立即死亡；其倒下期间受到至少如此之大的打击，也会死亡。先由临时生命值吸收伤害；有独立生命值的形态，只计穿过该形态后剩余的伤害。本就在生命值为 0 时死亡的生物不受影响。保留在 1 点生命值的效果，只有在它能防止被直接杀死时才挡得住（`hangsOn.outright`，1.596）：Death Ward 能挡住，Relentless Endurance 不能。日志会说明对方死于巨量伤害。在 Held Ground 上，仍像往常一样被放倒。
+巨量伤害（Capability API 1.709）。战斗块中 `kind: "saves"` 的 `dying` 可以带 `"instantDeath": "overflow-at-least-max"`：当打击使本应倒地濒死的人生命值降到 0，且溢出伤害至少等于其生命值最大值时，对方改为立即死亡；其倒下期间受到至少如此之大的打击，也会死亡。先由临时生命值吸收伤害；有独立生命值的形态，只计穿过该形态后剩余的伤害。本就在生命值为 0 时死亡的生物不受影响。保留在 1 点生命值的效果，只有在它能防止被直接杀死时才挡得住（`hangsOn.outright`，1.596）：Death Ward 能挡住，Relentless Endurance 不能。日志会说明对方死于巨量伤害。在 Held Ground 上，仍像往常一样被放倒。
 
-击昏（Capability API 1.720）。`combat.dying` 可以带 `"knockOut": {"blow": "melee", "condition": "unconscious"}`：每个角色都会获得一个无需花费额度的开关，每回合可切换一次（也能再切回一次，以撤销误点），用来收力攻击（`label`，默认为“收力攻击，将目标击昏”）。开启时，其近战攻击将某人生命值降到 0，就会改为将其击昏：退出战斗、昏迷且稳定，绝不会濒死或被杀死。被这样击败的对手会活着退出战斗，战斗摘要将其标为 `knockedOut`；角色也会在濒死 `condition` 下稳定地躺着。仍会直接杀死的效果（巨量伤害、致死的打击）照常杀死。即 5e 击昏生物的规则。
+击昏（Capability API 1.720）。`kind: "saves"` 的 `combat.dying` 可以带 `"knockOut": {"blow": "melee", "condition": "unconscious"}`：每个角色都会获得一个无需花费额度的开关，每回合可切换一次（也能再切回一次，以撤销误点），用来收力攻击（`label`，默认为“收力攻击，将目标击昏”）。开启时，其近战攻击将某人生命值降到 0，就会改为将其击昏：退出战斗、昏迷且稳定，绝不会濒死或被杀死。被这样击败的对手会活着退出战斗，战斗摘要将其标为 `knockedOut`；角色也会在濒死 `condition` 下稳定地躺着。仍会直接杀死的效果（巨量伤害、致死的打击）照常杀死。即 5e 击昏生物的规则。
 
 再补充四种 5e 特性（Capability API 1.787）。
-条目的 `"fellsKill": true`(配合 `damage`)会直接杀死被其伤害降到 0，
+条目的 `"fellsKill": true`(用于带 `amount` 的 `attack`)会直接杀死被其伤害降到 0，
 或受伤害前就已为该值的目标，
 绝不会让目标停留在濒死状态；
 若目标以 1 点生命值撑住（Death Ward），
@@ -190,7 +191,7 @@ Scarab of Protection，`{"where": {"filter": "school", "equals": "necromancy"}, 
 
 人物卡持有的东西可以改变其攻击行、授予打击，并等待攻击动作（Capability API 1.242）。人物卡列表持有的、带 `attackRows` 的目录条目，在其 `when` 界限成立时（人物卡上的一个值，例如所穿护甲至多为 0），改变名称列在其中的行（不区分大小写匹配）：`abilities` 在命中上，以及在该行伤害加上同一属性时的伤害上，使用该行自身属性与这些属性中最好的一个；`die`(`from` 一个人物卡值，经过阶梯 `table`，得到面数) 在平均值更好时，掷一颗该面数的骰子代替该行的骰子；`qualities` 增加打击穿透抗性所携带的性质。5e 的 Martial Arts 写作 `{ "names": ["Unarmed Strike", "Shortsword", ...], "abilities": ["str", "dex"], "die": { "from": { "field": "level_monk" }, "table": [[1, 4], [5, 6], [11, 8], [17, 10]] }, "when": { "value": { "derived": "armor_worn" }, "atMost": 0 } }`，Ki-Empowered Strikes 写作 `{ "names": ["Unarmed Strike"], "qualities": ["magical"] }`。持有条目的 `grantsStrike` 让持有者在攻击自身的额度用完后，用另一种额度购买一次打击，与状态的 `grants.attacks` 完全相同：`names` 把它收窄到这些攻击，`melee` 收窄到触及范围，`afterAttack` 收窄到进行过攻击动作的回合（`true`，或写 `{ "names": [...] }` 表示用其中之一进行的攻击动作）。Martial Arts 的额外徒手打击写作 `{ "budget": "bonus", "names": ["Unarmed Strike"], "afterAttack": { "names": [...the monk weapons] } }`。状态的 `grants` 接受同样的 `names` 和 `afterAttack`。带 `afterAttack` 的条目只在攻击动作之后提供：Flurry of Blows 是一个使用 bonus 额度的 `utility` 条目，消耗一点 ki，带 `afterAttack`，`gives` 一个声明数量为 0 的额度 2 次，并带有一个在该额度上进行 Unarmed Strike 的 `grantsStrike`。攻击动作是指从攻击列表或物品进行、支付其自身额度或使用已买到打击的任何攻击，绝不包括由授予支付的攻击。
 
-攻击规则会作用于手持武器，攻击列表也可以给每张人物卡一行（Capability API 1.244）。`combat.attacks[].always` 列出最多 4 行，按该列表的列书写，每张人物卡的战斗除了自己的行之外都会有它们；同名的人物卡行会取代它。5e 的徒手打击写作 `{ "name": "Unarmed Strike", "ability": "str", "proficient": true, "bonus": 0, "damage": "1", "damage_type": "bludgeoning", "reach": 5 }`。`attackRows` 规则的 `names` 现在也能按手持武器的攻击所用名称匹配，其 `items` 按标签匹配手持武器：`tags` 全部具备且 `notTags` 一个都没有（`{ "tags": ["simple", "melee"], "notTags": ["two_handed", "heavy"] }`，因此 dagger +1 也算）；规则指定 `names`、`items` 或两者。`wielding: { "only": {...} }` 带同样的 `names`、`tags` 和 `notTags`，只在手持的每件武器都属于其中、或没有手持武器时才保留规则：“徒手或只持武僧武器”。`grantsStrike` 接受同样的 `wielding`，以及与 `attackRows` 规则相同的 `when`，因此穿着护甲时不会提供 Martial Arts 的额外打击。
+攻击规则会作用于手持武器，攻击列表也可以给每张人物卡一行（Capability API 1.244）。`combat.attacks[].always` 列出最多 4 行，按该列表的列书写，每张人物卡的战斗除了自己的行之外都会有它们；同名的人物卡行会取代它。5e 的徒手打击写作 `{ "name": "Unarmed Strike", "ability": "str", "proficient": true, "bonus": 0, "damage": "1", "damage_type": "bludgeoning", "reach": 5 }`。`attackRows` 规则的 `names` 也能按手持武器的攻击所用名称匹配，其 `items` 按标签匹配手持武器：`tags` 全部具备且 `notTags` 一个都没有（`{ "tags": ["simple", "melee"], "notTags": ["two_handed", "heavy"] }`，因此 dagger +1 也算）；规则指定 `names`、`items` 或两者。`wielding: { "only": {...} }` 带同样的 `names`、`tags` 和 `notTags`，只在手持的每件武器都属于其中、或没有手持武器时才保留规则：“徒手或只持武僧武器”。`grantsStrike` 接受同样的 `wielding`，以及与 `attackRows` 规则相同的 `when`，因此穿着护甲时不会提供 Martial Arts 的额外打击。
 
 `afterAttack` 也会按标签匹配进行攻击动作所用的武器（Capability API 1.246）：`{ "names": [...], "items": { "tags": ["simple", "melee"], "notTags": ["two_handed", "heavy"] } }` 表示在用这些名称之一进行攻击之后，或用一件 `tags` 全部具备且 `notTags` 一个都没有的手持武器（不论它叫什么）进行攻击之后，因此 dagger +1 也算。它指定 `names`、`items` 或两者，在条目上、`grantsStrike` 上或状态授予上都一样。
 
@@ -198,6 +199,7 @@ Scarab of Protection，`{"where": {"filter": "school", "equals": "necromancy"}, 
 
 范围内的武器打击，以及再次打击（Capability API 1.428）。带 `area` 和 `"strikesWith": "melee"` 或 `"ranged"` 的 `utility` 条目，会用使用者最好的该类武器，打击范围内另一方的每个生物（带 `"targets": "any"` 时双方都包括），每个目标分别作攻击掷骰、消耗一发弹药，弹药耗尽时停止；远程条目若没有自身的 `range`，可将范围放置在武器射程内的任意距离。5e 的 Whirlwind Attack 写作 `{"kind": "utility", "strikesWith": "melee", "area": {"shape": "burst", "size": 5, "around": true}}`，Volley 写作 `{"kind": "utility", "strikesWith": "ranged", "area": {"shape": "burst", "size": 10}}`。战斗状态或等级的 `"strikesAgain": {"within"}` 让持有者在自己的每个回合中，可以在对一个生物作出武器攻击后，用同一武器免费打击另一个生物一次，该生物须在第一个生物的 `within` 距离内，且在武器触及范围内：Horde Breaker，`{"within": 5}`。使用其中任一功能的规则集需要 Capability API 1.428。
 
+<a id="changes-to-attack-rolls"></a>
 ### 攻击掷骰的改动
 
 生物自身的攻击掷骰掷两次（Capability API 1.293）。生物的 `attackModes` 在其 `checkModes` 会生效的地方生效：`{ "mode": "disadvantage", "sight": true, "light": ["sunlight"] }` 就是 5e 的 Sunlight Sensitivity，在它能看见且战斗在阳光下进行时，其攻击带劣势。每种模式都用 `sight`、`light` 或 `terrain` 说明在哪里生效。该模式与掷骰上的其他所有优势和劣势合并，因此两者仍会相互抵消。
@@ -234,9 +236,10 @@ Scarab of Protection，`{"where": {"filter": "school", "equals": "necromancy"}, 
 包括金属武器）：`{"against": [{"is": {"wears": {"tags": ["metal"]}}, "mode": "advantage"}]}`。
 使用它的规则集需要 Capability API 1.738。
 
+<a id="changes-to-checks-defense-and-cover"></a>
 ### 检定、防御和掩护的改动
 
-改变豁免难度的状态（Capability API 1.328）。状态的改动 `{ "to": "save-difficulty", "flat": -2 }` 在持有者带有它期间，改变持有者迫使目标进行的每次豁免的难度：其行动自身的豁免，以及结束这些行动所施加之物的豁免难度。它只接受 `flat` 数量，不接受其他内容，并且从不影响检定的难度、专注豁免（由伤害决定），或行动召入战斗的生物。Miller of Hours 的 Un-age：法术豁免 DC 降低 2。使用它的规则集需要 Capability API 1.328。
+改变豁免难度的状态（Capability API 1.328）。状态的改动 `{ "to": "save-difficulty", "flat": -2 }` 在持有者带有它期间，改变持有者迫使目标进行的每次豁免的难度：其行动自身的豁免，以及结束这些行动所施加之物的豁免难度。它只接受 `flat` 数量，在带 `value` 的状态上也可用 `perValue`，并且从不影响检定的难度、专注豁免（由伤害决定），或行动召入战斗的生物。Miller of Hours 的 Un-age：法术豁免 DC 降低 2。使用它的规则集需要 Capability API 1.328。
 
 防御下限（Capability API 1.406）。调整值 `{"to": "defense", "atLeast": …}` 在生效期间防止持有者的防御低于该下限，在其他所有改动之后、掩护之前计算；命中记录会把该下限显示为它使防御提高的数值。`atLeast` 可以是数字（Barkskin：`{"to": "defense", "atLeast": 16}`），也可以是从持有者人物卡读取的值，由规则集自己的派生值完成计算：Mage Armor 的“基础 AC 变为 13 + 其 Dexterity 调整值”写作 `{"to": "defense", "atLeast": {"derived": "ac_mage_armor"}}`，其中 `ac_mage_armor` 将 13、Dexterity 调整值、所佩戴盾牌的加值，以及每穿一套护甲计入的 -100 相加。由于下限从不降低任何数值，会像玩家自行选择时一样，使用两个护甲等级中较高的一个。没有人物卡的生物从数值块的属性中读取 `const` 或 `abilityMod`。它可以单独放在战斗状态、等级或物品效果上：旁边不能有 `flat`、`dice`、`times` 或 `mode`。使用它的规则集需要 Capability API 1.406。
 
@@ -250,7 +253,7 @@ Scarab of Protection，`{"where": {"filter": "school", "equals": "necromancy"}, 
 
 战斗状态可以写 `coverFor`（`{"tier": "half" | "three-quarters", "who"?: "source" | "caller"}`）：只要施加者仍站着，持有者对施加者的攻击，或带 `"who": "caller"` 时对召唤施加者的生物的攻击，都会遇到至少该档位的掩护；被攻击者针对持有者效果进行的、被 `cover.saves` 指定的豁免也享有同样的掩护。5e 的 Arcane Hand 的 Interposing Hand 对其挡在前面的生物施加带 `{"tier": "half", "who": "caller"}` 的状态。它需要 `combat.cover`。使用它的规则集需要 Capability API 1.588。
 
-战斗状态的 `whenSeen` 现在也会限定其 `attacks-against-disadvantage` 的作用范围（Capability API 1.655）：只有能看见持有者的攻击者，对持有者的攻击才具有劣势。Robe of Scintillating Colors 的闪烁光芒，“能看见你的生物对你的攻击掷骰具有劣势”，用带有该效果和 `"whenSeen": true` 的状态表示。使用它的规则集需要 Capability API 1.655。
+战斗状态的 `whenSeen` 也会限定其 `attacks-against-disadvantage` 的作用范围（Capability API 1.655）：只有能看见持有者的攻击者，对持有者的攻击才具有劣势。Robe of Scintillating Colors 的闪烁光芒，“能看见你的生物对你的攻击掷骰具有劣势”，用带有该效果和 `"whenSeen": true` 的状态表示。使用它的规则集需要 Capability API 1.655。
 
 忽略部分掩护的攻击（Capability API 1.705）。状态的 `"coverIgnored": {"upTo": "half", "attacks": "spell"}` 允许持有者的攻击忽略至多 `upTo` 的掩护（`"half"` 或 `"three-quarters"`），也包括格子自身地面提供的半身掩护。`attacks`（`"weapon"`、`"spell"` 或 `"any"`）和 `blow`（`"melee"` 或 `"ranged"`）将其收窄为部分攻击。超过 `upTo` 的掩护仍完整计入，全身掩护则始终计入。5e 的 Wand of the War Mage 由魔杖通过 `keepsOn` 维持此状态：“进行法术攻击时忽略半身掩护”。Sharpshooter 写作 `{"upTo": "three-quarters", "attacks": "weapon", "blow": "ranged"}`，Spell Sniper 写作 `{"upTo": "three-quarters", "attacks": "spell"}`。
 
@@ -267,13 +270,13 @@ GM 会获知规则集的状态和目录中列出的每种目的，
 
 只由中间障碍提供掩护（Capability API 1.770）。默认情况下，目标站在提供掩护的地面（森林、废墟）上时，仅凭脚下的地面就能获得对攻击的半掩护。`combat.cover.groundUnderTarget: false` 会取消这一点，让掩护只来自攻击者与目标之间的障碍：`creatures` 指定会提供掩护的生物，以及双方之间的其他障碍。5e 的掩护来自挡在中间的东西，而非脚下的地面。省略此键或设为 `true` 会保留地面规则。使用此键的规则集需要 Capability API 1.770。
 
-对协助者身旁对手生效的协助（Capability API 1.771）。默认情况下，无论协助者站在哪里，协助都会让受助盟友下一次对任何人的攻击获得优势。`combat.standardEffects.help: { "beside": true }` 会将其改为 5e 的协助：只有协助者的 5 英尺内有对手时才提供，只对攻击协助发生时位于协助者身旁的对手生效，也只有这样的攻击才会消耗它。只有 `standard` 列表含有 `help` 时才能指定它。使用此键的规则集需要 Capability API 1.771。
+对协助者身旁对手生效的协助（Capability API 1.771）。默认情况下，无论协助者站在哪里，协助都会让受助盟友下一次对任何人的攻击获得优势。`combat.standardEffects.help: { "beside": true }` 在棋盘上会将其改为 5e 的协助：只有协助者的 5 英尺内有对手时才提供，只对攻击协助发生时位于协助者身旁的对手生效，也只有这样的攻击才会消耗它。只有 `standard` 列表含有 `help` 时才能指定它。使用此键的规则集需要 Capability API 1.771。
 
 ### 豁免
 
 更多规则会考虑生物的类型（Capability API 1.185）。豁免可以写 `"modes": [{ "is": { "types": ["undead"] }, "mode": "disadvantage" }]`，因此属于该类型的目标会掷两次取较差者（Sunbeam）；条目的 `"maxAgainst": { "types": ["plant"] }` 对属于该类型的目标造成最大伤害（Blight）。`targetTypes` 还可以写 `"abilityAtMost": { "int": 3 }`，表示分值不超过该值的目标（没有写分值的生物不会被排除），以及 `"notImmuneTo": ["charmed"]`(Sleep)。状态的调整值可以让攻击掷两次：`{ "to": "attacks", "mode": "disadvantage", "atSource": true }` 是持有者对施加者的攻击（Chill Touch），`{ "to": "attacks-taken", "mode": "disadvantage", "from": { "types": ["fiend", "undead"] } }` 是属于该类型的攻击者对持有者发动的攻击（Protection from Evil and Good）。对豁免的改动可以写 `"against": { "from": { "types": ["dragon"] } }`，匹配针对该类生物所做之事的任何豁免（Dragon Scale Mail）。
 
-Calm Emotions(Capability API 1.278)。豁免可以写 `alliesMayFail: true`(在目录条目、物品使用或生物行动的 `save` 上)：使用者自己一方的目标会接受效果，不掷骰直接判定豁免失败，日志也会说明，而其他人照常掷骰。状态的 `effects` 可以带 `cannot-target-source-side`：持有者不能把任何东西指向施加者或其一方的任何人，除非那一方就是持有者自己的一方（此时它不排除任何人）。`endsWhen` 在 `damaged` 和 `harmed-by-source-side` 之外再接受两种结束方式，最多四种全用：`attacked`，任何人对持有者进行的攻击掷骰，无论命中与否（不掷骰就命中的行动不算）；以及 `ally-harmed-in-sight`，持有者看见其一方的其他任何人受到伤害（棋盘上有无遮挡的直线，且有它自己的眼睛或感官）。`endsWhenHarmedFrom` 列出目录：任何人从其中某个目录施放的任何东西（包括卷轴的法术和持续区域）对持有者造成伤害，都会结束它；伤害是指受到伤害，或成为有害行动的目标，与 `harmed-by-source-side` 相同，而对其再次施加同一状态会刷新它，而不是结束它。这些都会等到引起它的那一步完成后才生效。此外，持有者自身生效中的状态所 `suppresses` 的状态，不会因同一状态给予的免疫而结束：它是被暂停，而不是被治愈，因此在免疫恐惧的狂暴开始时已有的恐惧，会在狂暴结束时回来（5e 的 Mindless Rage），而新的恐惧仍然无法施加。
+Calm Emotions(Capability API 1.278)。豁免可以写 `alliesMayFail: true`(在目录条目、物品使用或生物行动的 `save` 上)：使用者自己一方的目标会接受效果，不掷骰直接判定豁免失败，日志也会说明，而其他人照常掷骰。状态的 `effects` 可以带 `cannot-target-source-side`：持有者不能把任何东西指向施加者或其一方的任何人，除非那一方就是持有者自己的一方（此时它不排除任何人）。`endsWhen` 在 `damaged` 和 `harmed-by-source-side` 之外再接受两种结束方式，可以同时使用多种：`attacked`，任何人对持有者进行的攻击掷骰，无论命中与否（不掷骰就命中的行动不算）；以及 `ally-harmed-in-sight`，持有者看见其一方的其他任何人受到伤害（棋盘上有无遮挡的直线，且有它自己的眼睛或感官）。`endsWhenHarmedFrom` 列出目录：任何人从其中某个目录施放的任何东西（包括卷轴的法术和持续区域）对持有者造成伤害，都会结束它；伤害是指受到伤害，或成为有害行动的目标，与 `harmed-by-source-side` 相同，而对其再次施加同一状态会刷新它，而不是结束它。这些都会等到引起它的那一步完成后才生效。此外，持有者自身生效中的状态所 `suppresses` 的状态，不会因同一状态给予的免疫而结束：它是被暂停，而不是被治愈，因此在免疫恐惧的狂暴开始时已有的恐惧，会在狂暴结束时回来（5e 的 Mindless Rage），而新的恐惧仍然无法施加。
 
 条目的 `save` 可以写 `"advantageIfFought": true`：战斗中处于使用者敌对一方、即使用者或其同伴正在与之作战的目标，进行此豁免时具有优势。5e 的 Charm Person 和 Enthrall。使用它的规则集需要 Capability API 1.582。
 
@@ -285,6 +288,7 @@ Calm Emotions(Capability API 1.278)。豁免可以写 `alliesMayFail: true`(在�
 
 目标选择的豁免（Capability API 1.724）。生物行动或目录条目 `mechanics` 上的豁免可以带 `"or": "dex_save"`：目标会在 `save` 和 `or` 中选择自己更擅长的一项作豁免，日志会说明所作的豁免。5e bulette 的 Deadly Leap 要求“力量或敏捷豁免（由目标选择）”：`{"save": "str_save", "or": "dex_save", ...}`。使用它的规则集需要 Capability API 1.724。
 
+<a id="contests"></a>
 ### 对抗
 
 对抗可以是对照固定数字的检定，而不是双方对掷（Capability API 1.193）。省略 `defender`，并给出 `"difficulty": 15`；行动者掷其 `attacker` 检定中最好的一个，达到该数字即获胜。`"targets"` 说明可以对谁进行：`"enemy"`(默认)、`"ally"` 或 `"any"`，包括行动者自己。`"targetHolds": "wounded"` 只在目标带有该状态时提供，`"targetDying": true` 只在目标濒死且尚未稳定时提供。`onWin.stabilizes` 让濒死的目标稳定下来。因此，结束 sword of wounding 所造成伤口的 DC 15 Wisdom (Medicine) 检定写作 `{ "difficulty": 15, "targets": "any", "targetHolds": "wounded", "onWin": { "ends": [{ "condition": "wounded", "on": "target" }] } }`，救助濒死者的 DC 10 检定写作 `{ "difficulty": 10, "targets": "ally", "targetDying": true, "onWin": { "stabilizes": true } }`。骰池战斗计算成功数，因此拒绝 `difficulty`。物品攻击的 `"healedOnlyByRest": true` 会封存它夺走的生命值：任何治疗都不能让持有者超过其最大值减去被封存的部分，任何休息都会恢复它们并解除封存。战斗状态的 `harms` 也接受同样的 `"healedOnlyByRest": true`，因此这把剑留下的伤口也会封存它们夺走的生命。
@@ -312,6 +316,7 @@ Calm Emotions(Capability API 1.278)。豁免可以写 `alliesMayFail: true`(在�
 <a id="reactions-and-rescues"></a>
 ## 反应和补救
 
+<a id="reactions"></a>
 ### 反应
 
 反应可以回应其持有者自身攻击的命中（Capability API 1.241）：带 `"by": "self"` 的 `"hit"` 反应，在攻击者的掷骰命中、且被打击命中的每个人都已回应之后提供给攻击者，并指向被命中者（写 `"at": "target"`）。`"weapon": true` 把任何命中时刻收窄为武器的打击：不来自任何目录的攻击，或生物的单目标行动。对自己命中的反应不会被阻止反应的东西阻止，因为选择它是攻击的一部分；除非它消耗额度，否则请标为 `"free"`。5e 的 Stunning Strike 就是一例：`"reaction": { "on": "hit", "by": "self", "weapon": true, "blow": "melee", "at": "target" }`，免费、消耗一点 ki、一次 Constitution 豁免，以及持续到武僧下个回合结束的 `stunned`。带 `"addsToBlow": true` 时，攻击条目的数量会加入那次打击，而不是单独造成：在打击落下时掷骰，随其重击翻倍，其子项只作用于它们能触及的目标。5e 的 Divine Smite 是 2d8 光耀伤害，`perCostStep` 1d8，一个对 fiend 或 undead 以 `targetIs` 生效的 1d8 光耀子项，以及 `"perCostStepsMax": 3`：对任何带 `perCostStep` 或 `targetsPerCostStep` 的条目，表示更高费用最多计入几级。
@@ -373,7 +378,7 @@ Cutting Words 与 Evasion(Capability API 1.250)。条目的 `lowersRoll` 在别�
 
 按施加者确定的数字（Capability API 1.274）。条目 `applies` 的状态可以带 `value`，即在状态生效时从施加者人物卡读取的值引用（Heroism 的 `{ "abilityModFromField": "spellcasting_ability" }`）；战斗状态的 `temporary` 在持有者每个回合开始或结束时（`at`）给予其临时点数：`dice` 和 `flat`，带 `value: true` 时再加上该值；带 `lostWhenEnds` 时，状态结束时剩下的临时点数会随之消失，除非持有者从别处获得的临时点数比它给的更多。光环的 `save.appliedDifficulty` 让其豁免对抗把光环状态施加到其持有者身上的那个东西的豁免难度，在状态生效时确定（Antipathy/Sympathy 施法者的法术豁免 DC）；对没有被任何东西施加的光环，仍使用其 `difficulty`。`at: "damaged"` 时结束状态的豁免可以写 `bySource`：只在施加者造成伤害时才进行（Sympathy 在目标伤害其持有者时的豁免）。状态的 `behavior.keepsIn` 让持有者一旦进入与施加者相距该距离之内，就再也不能往更远处走（Sympathy 的“不能主动远离”）。此外，物品的 `use` 可以像条目的 mechanics 一样带 `kindChoice`(1.270)，因此 Antipathy/Sympathy 的卷轴会在使用时指定其种类。
 
-一次六个状态，以及真正看得见的视线（Capability API 1.277）。目录条目的 mechanics、物品的使用和生物行动上的 `applies` 最多容纳 6 项（之前为 4）：Rage 和 Frenzy 都在各自的四项旁加上 Mindless Rage 的状态。`whileSourceInSight`(以及与之并列的 `orSourceWithin`) 现在读取持有者自身的视线，与光环的 `orSeen` 相同：棋盘上仍需要一条无遮挡的直线，在此之上，持有者还必须用眼睛或感官看见其来源，因此夺走视力的目盲、起遮蔽作用的雾、超出其视野的黑暗，或它看不见的来源（隐形），都会像墙一样打断它。
+一次六个状态，以及真正看得见的视线（Capability API 1.277）。目录条目的 mechanics、物品的使用和生物行动上的 `applies` 最多容纳 6 项（之前为 4）：Rage 和 Frenzy 都在各自的四项旁加上 Mindless Rage 的状态。`whileSourceInSight`(以及与之并列的 `orSourceWithin`) 读取持有者自身的视线，与光环的 `orSeen` 相同：棋盘上仍需要一条无遮挡的直线，在此之上，持有者还必须用眼睛或感官看见其来源，因此夺走视力的目盲、起遮蔽作用的雾、超出其视野的黑暗，或它看不见的来源（隐形），都会像墙一样打断它。
 
 行动施加的东西可以带 `"heldAtMost": 2`：当其来源已经用它束缚着这么多个其他人时，它不会施加到第三个人身上（日志记为未生效），就像 The Owed 的 Grasps。状态的 `shakeOff` 带 `"self": true` 时，持有者也可以花费该额度、不进行检定来结束它：Seed Hopper，`{"budget": "action", "self": true}`，可由被束缚者或其身旁的盟友挣脱。生物的 `"hangsOn": {"uses": 1, "extraTurn": true, "label": "Hourglass"}` 让它在本会降到 0 时改为保留 1 点生命值，每场战斗 `uses` 次，但对直接杀死的效果无效；带 `extraTurn` 时，它在发生这件事的回合之后立即进行一个自己的回合，该回合结束后顺序恢复原样。
 
@@ -459,6 +464,7 @@ Cutting Words 与 Evasion(Capability API 1.250)。条目的 `lowersRoll` 在别�
 配合 `"onEnd": { "harm": { "dice": "9d6", "type": "poison", "save": { "save": "con_save", "difficulty": 17, "onSuccess": "half" } }, "when": ["expired"] }`。
 使用其中任一功能的规则集需要 Capability API 1.751。
 
+<a id="what-ends-them"></a>
 ### 什么会结束状态
 
 法术施加的束缚只能按法术的规定挣脱（同样是 1.175）。带 `"from": { "holding": "restrained", "escapable": true }` 的挣脱对抗，只针对指定了 `escapeDc` 的束缚提供，因此同一个对抗可以挣脱蛛网，却永远挣脱不了石化。`applies[].escapeChecks` 指定可以挣脱该束缚的对抗检定，代替对抗自身的攻击方检定：Black Tentacles 用 `"escapeDc": "save", "escapeChecks": ["might", "agility"]` 束缚，Web 用 `"escapeChecks": ["might"]`。`zone.whileHeld: { "condition", "amount", "damageType" }` 对在其中开始回合、且已被施法者以该状态束缚的人造成其数量的伤害，不作豁免，并代替区域本身的效果：Black Tentacles 的 `"whileHeld": { "condition": "restrained", "amount": { "dice": "3d6" }, "damageType": "bludgeoning" }`。
@@ -477,7 +483,7 @@ Cutting Words 与 Evasion(Capability API 1.250)。条目的 `lowersRoll` 在别�
 
 结束他者的状态（Capability API 1.518）。`applies` 条目或物品攻击 `onHit` 上的 `checkEnds` 可以设置 `by: "any"`：站在持有者旁边的任何人（没有棋盘的战斗中则可在任意位置），都可以花费自己的标准额度，用自己的检定替持有者尝试结束状态；持有者仍然可以自行尝试。5e 的炼金火：`{ "condition": "on_fire", "atLeast": 0, "checkEnds": { "check": "agility", "difficulty": 10, "by": "any" } }`。
 
-随天数流逝作出的豁免（Capability API 1.526）。条目的 `saveEnds` 可以设置 `"at": "days"` 和 `"days": n`：战斗中绝不掷此豁免，但施加该状态的战斗结束后，持有者的人物卡会保留该豁免及其难度，此后游戏时间每过去 `n` 天（人物卡的 `pass` 命令），持有者就再作出一次豁免，首次成功时状态结束。它不累计 `successes` 或 `failures`。5e 的 Feeblemind，“每过 30 天，生物可以在当天结束时再次作出豁免”：`{ "save": "int_save", "at": "days", "days": 30 }`，配合 `"duration": "until-save"`。使用此功能的规则集需要 Capability API 1.526。
+随天数流逝作出的豁免（Capability API 1.526）。条目的 `saveEnds` 可以设置 `"at": "days"` 和 `"days": n`：战斗中绝不掷此豁免，但施加该状态的战斗结束后，持有者的人物卡会保留该豁免及其难度，此后游戏时间每过去 `n` 天（人物卡的 `pass` 命令），持有者就再作出一次豁免，首次成功时，或成功次数达到 `successes` 后（1.750），状态结束。它不接受 `failures`。5e 的 Feeblemind，“每过 30 天，生物可以在当天结束时再次作出豁免”：`{ "save": "int_save", "at": "days", "days": 30 }`，配合 `"duration": "until-save"`。使用此功能的规则集需要 Capability API 1.526。
 
 战斗状态或条目 `applies` 施加的状态上，`endsWhenHolder` 可以写 `"incapacitated": true`：持有者一旦带有任何含 `cannot-act` 的状态，该状态就会移除。状态的光环还可以写 `"seenByHolder": true`：除了持有者自身以外，它只作用于持有者能看见的对象。光环的 `targetTypes.understands`(1.561) 读取持有者自身的语言。5e 骑士的 Leadership 是对自身施加、持续十轮的状态：`{"condition": "leadership", "endsWhenHolder": {"incapacitated": true}, "auras": [{"distance": 30, "side": "allies", "self": true, "needs": ["hearing"], "seenByHolder": true, "targetTypes": {"understands": true}, "conditions": ["led"]}]}`。使用其中任一项的规则集需要 Capability API 1.608。
 
@@ -667,7 +673,7 @@ GM 的 `[sheet: op="pass" days="N" resting="yes"]` 表示这些天都用于休�
 
 光环（Capability API 1.263）。战斗状态可以带 `auras`，最多四个：每个都把其 `conditions` 散布给站在持有者 `distance` 之内的人，范围按 `side` 为 `allies`、`enemies` 或 `all`，加上 `self: true` 时也作用于持有者本人（不能与 `enemies` 同用）。`when` 用 `atLeast` 或 `atMost` 读取持有者人物卡上的一个值，因此光环可以在某个等级开启。倒下、被击败或带有 `cannot-act` 效果的持有者不散布任何东西。光环散布的东西随战斗推进而生效，在两者分开时移除（日志写 `aura` 和 `parted`），从不写入人物卡，并在战斗结束时消失；光环散布的状态本身不能再带光环。没有棋盘时，光环会触及其一方的每个人。要让持有者在每场战斗开始时就带有该状态，请给目录条目的 mechanics 或数值块加上 `keepsOn`：它在整场战斗中持有的状态，同样从不写入人物卡。5e 的 Aura of Protection 是一个保持的 `aura-of-protection`，其光环散布一个把圣武士的 Charisma 加到豁免上的状态；Holy Nimbus 是一个作用于敌人的光环，其状态在敌人回合开始时造成伤害。
 
-光环的更多用法（Capability API 1.265）。光环的 `conditions` 是可选的，只要它散布状态、造成伤害或要求豁免即可。`needs` 列出接收者必须具备的感官，持有者和接收者都不能站在 `inside.conditions` 会夺走这些感官的区域中：带 `needs: ["hearing"]` 的 Countercharm 会被 Silence 阻断。`harms` `{dice, flat, type}` 在持有者自己的每个回合开始时，由持有者对光环触及的每个人造成（balor 的 Fire Aura）。`save` `{save, difficulty, applies, seen?, immuneOnSuccess?}` 由光环触及的每个人在其自己的回合开始时进行：失败时以该难度施加来自持有者的 `applies`，`seen` 只在两者能互相看见时才要求豁免（basilisk 的凝视），`immuneOnSuccess` 在成功之后，让该持有者的光环在战斗余下时间内不再作用于他们（pit fiend 的 Fear Aura）。豁免调整值的 `against.casts` 把它收窄为针对从这些目录施放之物的豁免（包括从其中施法的物品使用），然后再按它指定的其他内容收窄：Holy Nimbus 对邪魔或不死生物所施法术的优势写作 `against: { casts: ["spells"], from: { types: ["fiend", "undead"] } }`。
+光环的更多用法（Capability API 1.265）。光环的 `conditions` 是可选的，只要它散布状态、造成伤害、要求豁免或带有 `feeds` 即可。`needs` 列出接收者必须具备的感官，持有者和接收者都不能站在 `inside.conditions` 会夺走这些感官的区域中：带 `needs: ["hearing"]` 的 Countercharm 会被 Silence 阻断。`harms` `{dice, flat, type}` 在持有者自己的每个回合开始时，由持有者对光环触及的每个人造成（balor 的 Fire Aura）。`save` `{save, difficulty, applies, seen?, immuneOnSuccess?}` 由光环触及的每个人在其自己的回合开始时进行：失败时以该难度施加来自持有者的 `applies`，`seen` 只在两者能互相看见时才要求豁免（basilisk 的凝视），`immuneOnSuccess` 在成功之后，让该持有者的光环在战斗余下时间内不再作用于他们（pit fiend 的 Fear Aura）。豁免调整值的 `against.casts` 把它收窄为针对从这些目录施放之物的豁免（包括从其中施法的物品使用），然后再按它指定的其他内容收窄：Holy Nimbus 对邪魔或不死生物所施法术的优势写作 `against: { casts: ["spells"], from: { types: ["fiend", "undead"] } }`。
 
 凝视，以及按触及对象区分的光环（Capability API 1.268）。光环可以带 `targetTypes`，读法与条目的相同：它只触及属于该类型的人（sea hag 的 Horrific Appearance，只对类人生物）。`sourcesOf` 指定状态：它只触及对其持有者施加过其中某个状态的人（barbed devil 的 Barbed Hide，伤害擒抱它的人）。光环的 `save` 可以带 `failedBy` `{atLeast, applies}`：失败幅度至少达到该值时，改为施加这些状态（medusa 的凝视，失败 5 或更多时直接石化）。`seen` 豁免可以带 `avert: true`：它触及的人可以在自己的回合免费将目光从其持有者身上移开；在他们再次看过去之前（这同样是他们自己的免费选择），他们跳过该豁免，也看不见持有者，因此他们对它的攻击视为在看不见的情况下进行；日志显示 `averted`，只要还有其他人在战斗，调度器就会让其生物保持移开目光。结束状态的豁免可以带 `seenLean`(`"advantage"` 或 `"disadvantage"`)：在持有者能看见施加者时，以此方式掷骰（sea hag 的重复豁免，她在视线内时带劣势）。
 
@@ -686,7 +692,7 @@ GM 的 `[sheet: op="pass" days="N" resting="yes"]` 表示这些天都用于休�
 
 被压制而非结束的状态（Capability API 1.275）。与 `whileSourceInSight` 并列，战斗状态的 `orSourceWithin`(以规则集自身单位计的距离) 让它在持有者离施加者这么近时持续生效，无论看不看得见：既不在视线内也不在距离内时，它被压制，仍留在持有者身上，计时照常运行，一旦其中任一条件成立就立即重新生效（Antipathy 的恐惧，在 60 英尺内或视线内）。战斗状态的 `suppresses` 列出它生效期间压制的其他状态：它们的作用停止，但仍留在身上，并在它结束后重新生效（Calm Emotions 的魅惑和恐惧、Mindless Rage 的同类状态）。
 
-在特定状态下压制、针对所见来源的豁免，以及阻止对手获得优势（Capability API 1.417）。战斗状态或等级可以带 `"notWhile"`，通过 ID 指定状态，或通过效果指定状态所做的事：持有者带有其中任一个时，它就被压制，因此 `"cannot-act"` 涵盖任何使持有者失能的状态。`"whenSeen": true` 让它的豁免效果和豁免调整值只在对抗持有者能看见的事物时生效（没有来源的豁免视为可见）；它必须与至少一种这样的效果或调整值并用。5e 的 Danger Sense 是等级 `{"derived": "barbarian_level", "at": 2, "effects": ["own-saves-advantage"], "saves": ["dex_save"], "whenSeen": true, "notWhile": ["blinded", "deafened", "cannot-act"]}`。效果 `"attacks-against-no-advantage"` 在持有者能够行动时，阻止针对持有者的每次攻击掷骰获得优势，无论优势来自哪里；劣势仍然生效。5e 的 Elusive 是等级 `{"derived": "rogue_level", "at": 18, "effects": ["attacks-against-no-advantage"]}`。使用其中任一功能的规则集需要 Capability API 1.417。
+在特定状态下压制、针对所见来源的豁免，以及阻止对手获得优势（Capability API 1.417）。战斗状态或等级可以带 `"notWhile"`，通过 ID 指定状态，或通过效果指定状态所做的事：持有者带有其中任一个时，它就被压制，因此 `"cannot-act"` 涵盖任何使持有者失能的状态。`"whenSeen": true` 让它的豁免效果和豁免调整值只在对抗持有者能看见的事物时生效（没有来源的豁免视为可见）；它必须与至少一种这样的效果或调整值，或 `attacks-against-disadvantage` 效果（1.655）并用。5e 的 Danger Sense 是等级 `{"derived": "barbarian_level", "at": 2, "effects": ["own-saves-advantage"], "saves": ["dex_save"], "whenSeen": true, "notWhile": ["blinded", "deafened", "cannot-act"]}`。效果 `"attacks-against-no-advantage"` 在持有者能够行动时，阻止针对持有者的每次攻击掷骰获得优势，无论优势来自哪里；劣势仍然生效。5e 的 Elusive 是等级 `{"derived": "rogue_level", "at": 18, "effects": ["attacks-against-no-advantage"]}`。使用其中任一功能的规则集需要 Capability API 1.417。
 
 按施加来源阻止状态（Capability API 1.476）。`conditionImmunitiesFrom` 条目可以用 `"catalogs": ["spells"]` 代替 `from`，也可以与其并列：只有这些目录之一的条目要施加所列状态时，才会阻止施加，已经存在的状态会保留。5e 的 Freedom of Movement，`{"conditions": ["paralyzed", "restrained"], "catalogs": ["spells"]}`：阻止魔法造成的麻痹或束缚。使用此功能的规则集需要 Capability API 1.476。
 
@@ -830,7 +836,7 @@ Resilient Sphere(Capability API 1.314)。`combat.conditions` 项可以带 `"seal
 
 用于 5e 的 Dust of Sneezing and Choking 的两个键（Capability API 1.651）。带 `"suffocates": true` 的战斗状态让持有者无论身处何地都无法呼吸：它会按 `combat.underwater.breath` 的规定先屏息，再窒息，在水外和水中都一样，除非该呼吸规则的 `exempt` 将其豁免。状态的 `"savesUnless": ["unconscious"]` 则会在持有者带有其中任一状态时，阻止其掷用于结束该状态的豁免（“只要仍然清醒，生物就可以重复作豁免”）。使用其中任一项的规则集需要 Capability API 1.651。
 
-战斗状态的 `weapon.die` 现在也会作用于固定伤害的打击，前提是该状态通过 `names` 或 `items` 指定了该打击（Capability API 1.654）：打击会掷一颗该大小的骰子，替代标出的数值，仍然加上其属性调整值。Alter Self 的 Natural Weapons，`{ "names": ["unarmed"], "die": 6 }`，会把徒手打击的 1 加力量调整值变成 d6 加力量调整值。依赖它的规则集应声明 Capability API 1.654；旧版 Engine 会保留原来的固定数值。
+战斗状态的 `weapon.die` 也会作用于固定伤害的打击，前提是该状态通过 `names` 或 `items` 指定了该打击（Capability API 1.654）：打击会掷一颗该大小的骰子，替代标出的数值，仍然加上其属性调整值。Alter Self 的 Natural Weapons，`{ "names": ["unarmed"], "die": 6 }`，会把徒手打击的 1 加力量调整值变成 d6 加力量调整值。依赖它的规则集应声明 Capability API 1.654；旧版 Engine 会保留原来的固定数值。
 
 ### 状态规则何时结束
 
@@ -844,14 +850,14 @@ Resilient Sphere(Capability API 1.314)。`combat.conditions` 项可以带 `"seal
 
 战斗状态可以写 `onFirstSeen: {"applies": {...}}`：持有者第一次看见另一个生物时，该状态就会结束，改为对持有者施加 `applies` 指定的状态，并以看见的那个生物为来源（同时看见多个生物时，取最近的）。5e 的 Philter of Love：饮用后，`{"condition": "love_struck", "effects": [], "onFirstSeen": {"applies": {"condition": "charmed", "duration": {"rounds": 600}}}}` 持续 100 轮，因此饮用者在接下来 10 分钟内最先看见的生物会魅惑饮用者，持续一小时。使用它的规则集需要 Capability API 1.638。
 
-持有者受到治疗时结束的状态（Capability API 1.684）：`endsWhen` 可使用 `healed`，在战斗中任何让持有者恢复至少一点生命值的治疗发生时结束（铁蒺藜造成的行走减速，“直到该生物恢复至少 1 点生命值”）；也可使用 `healed-by-magic`，只有魔法来源的此类治疗才会结束它：即性质中带 `"magical"` 的行动、条目或物品使用，读取方式与 `cannot-heal-nonmagical` 相同（Infernal Wound，“目标受到魔法治疗时伤口闭合”）。没有恢复任何生命值的治疗，无论是因为生命值已满还是被状态阻止，都不会结束这两种状态。`endsWhen` 现在最多可包含全部六种结束方式。
+持有者受到治疗时结束的状态（Capability API 1.684）：`endsWhen` 可使用 `healed`，在战斗中任何让持有者恢复至少一点生命值的治疗发生时结束（铁蒺藜造成的行走减速，“直到该生物恢复至少 1 点生命值”）；也可使用 `healed-by-magic`，只有魔法来源的此类治疗才会结束它：即性质中带 `"magical"` 的行动、条目或物品使用，读取方式与 `cannot-heal-nonmagical` 相同（Infernal Wound，“目标受到魔法治疗时伤口闭合”）。没有恢复任何生命值的治疗，无论是因为生命值已满还是被状态阻止，都不会结束这两种状态。`endsWhen` 最多可包含全部六种结束方式。
 
 <a id="zones-and-lasting-areas"></a>
 ## 区域和持续范围
 
 ### 持续范围
 
-带 `area` 的条目可以用 `zone`(Capability API 1.172) 留在场上：`{ "rounds", "anchor", "triggers", "atCast" }`。它持续其施法者的 `rounds`(1 到 1000) 个回合，计数方式与召唤物相同；维持它的专注结束或施法者被击败时，它会提前结束。`anchor: "point"`(默认) 保持在施放时的那些格子上；`anchor: "caster"` 是围绕施法者、随其移动的爆发，因此其射程为 0。`triggers` 指定它何时对一个生物再次产生条目本身的效果（amount、plus、save、applies）：`enter`(对方移入其中，或施法者携带的区域到达对方)、`turn-start` 或 `turn-end`(对方在其中开始或结束回合)。无论哪种触发，一个生物每回合只会被卷入一次，施法本身卷入的人在那个回合也算已被卷入。卷入谁取决于条目：`friendlyFire: false` 不卷入施法者一方，治疗或针对盟友的条目只卷入己方，施法者携带的区域从不卷入施法者本人。`atCast: false` 在出现时不做任何事。再次施放该条目会替换它的区域。棋盘会给其格子着色，战斗会列出它及其剩余回合数，日志会说明每次卷入。没有棋盘时，它保持施放时所卷入的对象，`turn-start` 和 `turn-end` 会卷入他们。
+带 `area` 的条目可以用 `zone`(Capability API 1.172) 留在场上：`{ "rounds", "anchor", "triggers", "atCast" }`。它持续其施法者的 `rounds`(1 到 14400) 个回合，计数方式与召唤物相同；维持它的专注结束或施法者被击败时，它会提前结束。`anchor: "point"`(默认) 保持在施放时的那些格子上；`anchor: "caster"` 是围绕施法者的爆发，或从施法者发出的直线或锥形，随其移动，因此其射程为 0。`triggers` 指定它何时对一个生物再次产生条目本身的效果（amount、plus、save、applies）：`enter`(对方移入其中，或施法者携带的区域到达对方)、`turn-start` 或 `turn-end`(对方在其中开始或结束回合)。无论哪种触发，一个生物每回合只会被卷入一次，施法本身卷入的人在那个回合也算已被卷入。卷入谁取决于条目：`friendlyFire: false` 不卷入施法者一方，治疗或针对盟友的条目只卷入己方，施法者携带的区域从不卷入施法者本人。`atCast: false` 在出现时不做任何事。再次施放该条目会替换它的区域。棋盘会给其格子着色，战斗会列出它及其剩余回合数，日志会说明每次卷入。没有棋盘时，它保持施放时所卷入的对象，`turn-start` 和 `turn-end` 会卷入他们。
 
 ```json
 "mechanics": { "kind": "attack", "area": { "shape": "burst", "size": 20 }, "range": 120,
@@ -935,7 +941,7 @@ Cloudkill 加上 `"drift": { "distance": 10 }`。Spike Growth 是一个 20 英�
 
 分层墙（Capability API 1.490）。区域的 `layers` 会构成需要逐层穿过的墙或球体（带 `area` 和 `save` 的条目）：移动进入而被波及的人（由其 `triggers` 决定），会依次遭遇每个仍存在的层，每层都按其行的说明产生条目自身的效果，如同 `rays` 的射线：以该行的 `damageType` 造成条目指定量的伤害（未指定类型则没有伤害），施加条目 `applies` 中该行指定的状态，并为每层分别进行条目的豁免，或该行自身的 `save`。`spares` 指定的对象（`caster` 或 `allies`）可以安全穿过并站在附近。只有前面的所有层都已消失，一层才会按其 `endedBy` 被摧毁：在墙的某个格子上，用一次打击（可以像瞄准墙的一段那样瞄准这些格子）或一个触及它的范围，造成至少为 `atLeast`、类型属于 `types` 的 `damage`；像带 `zones` 的 `endsSpells` 一样，将 `entries` 中的一个条目（`<catalog>/<entry>`）瞄准该层，或让其范围触及该层；或用 `wind`，即会 `disperses` 的区域触及该层。瞄准分层墙的 `endsSpells` 不会对墙产生其他效果。最后一层消失时，区域结束。`flash: { "within": 20, "save": "con", "applies": [...], "triggers": ["appears", "enter", "turn-start"] }` 会在墙出现时、有人移动到该距离内时，或有人在该距离内开始回合时，对其中能看见墙且未通过条目自身难度的豁免的人施加 `applies`。5e 的 Prismatic Wall 是带 `triggers: ["enter"]` 且用 `blocks` 阻挡视线的墙（或环），带七行（红色火焰由 25 点冷冻伤害结束，橙色强酸由风结束，黄色闪电由 60 点力场伤害结束，绿色毒素由 Passwall 结束，蓝色冷冻由 25 点火焰伤害结束，靛色束缚由 Daylight 结束，紫色目盲由 Dispel Magic 结束），并带有造成目盲的体质豁免闪光。
 
-破坏一层，以及通过光环响应（Capability API 1.491）。条目的 `endsLayers: true` 让它可以瞄准射程内仍存在的分层墙，前提是墙的某一层在 `endedBy.entries` 中指定了该条目，如同 Dispel Magic 瞄准持续存在的范围（选项在 `dispels` 下列出墙，选择结果用 `dispel` 指定其中一面）：前面的所有层都消失后，它就会摧毁该层，否则不会改变墙。在战斗中没有其他作用的条目，只有此类墙位于其触及范围内时才会提供：5e 的 Passwall，`{ "kind": "utility", "range": 30, "endsLayers": true }`，作用于绿色层。生物通过另一个生物的 `auras` 获得状态时，该状态的 `whenHit` 现在按传播它的状态来响应：采用将该状态施加给光环持有者的条目的豁免难度，以及该状态的来源和专注，因此 Holy Aura 赋予触及范围内每个盟友的效果，会让攻击者目盲，直到施法者的专注结束。
+破坏一层，以及通过光环响应（Capability API 1.491）。条目的 `endsLayers: true` 让它可以瞄准射程内仍存在的分层墙，前提是墙的某一层在 `endedBy.entries` 中指定了该条目，如同 Dispel Magic 瞄准持续存在的范围（选项在 `dispels` 下列出墙，选择结果用 `dispel` 指定其中一面）：前面的所有层都消失后，它就会摧毁该层，否则不会改变墙。在战斗中没有其他作用的条目，只有此类墙位于其触及范围内时才会提供：5e 的 Passwall，`{ "kind": "utility", "range": 30, "endsLayers": true }`，作用于绿色层。生物通过另一个生物的 `auras` 获得状态时，该状态的 `whenHit` 按传播它的状态来响应：采用将该状态施加给光环持有者的条目的豁免难度，以及该状态的来源和专注，因此 Holy Aura 赋予触及范围内每个盟友的效果，会让攻击者目盲，直到施法者的专注结束。
 
 每层阻挡的效果，以及选择不受影响的对象（Capability API 1.492）。分层墙的行可以指定 `blocks`，取 `"ranged-nonmagical"`、`"ranged-magical"` 和 `"spells"` 中的任意项：该层存在期间，远程攻击（非魔法，或魔法：法术，或特质带 `magical` 的条目）或法术，只要其连线穿过墙的某个格子，就会如同连线被阻挡一样遭到拒绝；该层消失后，则由下一个仍存在的层决定。5e 的 Prismatic Wall 为红色层设置 `["ranged-nonmagical"]`，橙色层设置 `["ranged-magical"]`，靛色层设置 `["spells"]`。要让各层决定阻挡什么，应给墙设置 `obscures: {}` 而不是 `blocks: ["sight"]`，因为阻挡视线的墙本来就会拒绝所有穿过它的瞄准。`layers.spares` 可以为 `{ "chosen": N }`：施法者不受影响；施放墙时，选项在 `designates` 下列出可选择的生物（`count` 和 `ids`），选择结果用 `designates` 指定至多该数量的生物；只要墙仍存在，这些生物就能安全穿过，也不会被闪光波及。闪光也能穿透墙自身的遮蔽，因此起遮蔽作用的墙仍会让看着它的人目盲。
 
@@ -1007,7 +1013,7 @@ Cloudkill 加上 `"drift": { "distance": 10 }`。Spike Growth 是一个 20 英�
 
 禁止传送的地面（Capability API 1.467）。区域的 `forbids` 可以写 `"teleport": true`（无论是否带 `components`）：其内部效果的适用对象（由 `inside.is` 或所选种类决定，且不包括通过内部效果豁免的对象）都无法传送进入、传送离开或在其中传送，也无法从区域内部通过传送离开战斗。5e 的 Hallow，异次元干扰效果：Misty Step、Dimension Door、Thunder Step。使用此功能的规则集需要 Capability API 1.467。
 
-压制魔法的区域（Capability API 1.521）。区域可以设置 `suppresses`：`catalogs`、`tags` 或两者。对站在区域内的任何人，只由这些目录中的条目施加的状态不产生效果（状态并未结束，计时照常继续）；其持有的物品只要带有任意一个指定标签，穿戴或携带时就不产生效果，不提供其用法，且其攻击（从区域内发动，或以区域内的人为目标）按普通武器处理，不计物品自身的命中加值、伤害加值、额外伤害、诛杀效果，也不将这些标签视为武器特质。区域的 `forbids` 现在还可以像状态一样设置 `casts`：这些目录中的任何条目都不能从区域内施放。5e 的 Antimagic Field：`"zone": { "rounds": 600, "triggers": [], "suppresses": { "catalogs": ["spells"], "tags": ["magical"] }, "forbids": { "casts": ["spells"] }, "wards": { "catalogs": ["spells"], "maxLevel": 9 }, "inside": { "conditions": ["incapacitated"], "is": { "tags": ["antimagic-susceptible"] } } }`，最后一项用于 Antimagic Susceptibility。
+压制魔法的区域（Capability API 1.521）。区域可以设置 `suppresses`：`catalogs`、`tags` 或两者。对站在区域内的任何人，只由这些目录中的条目施加的状态不产生效果（状态并未结束，计时照常继续）；其持有的物品只要带有任意一个指定标签，穿戴或携带时就不产生效果，不提供其用法，且其攻击（从区域内发动，或以区域内的人为目标）按普通武器处理，不计物品自身的命中加值、伤害加值、额外伤害、诛杀效果，也不将这些标签视为武器特质。区域的 `forbids` 还可以像状态一样设置 `casts`：这些目录中的任何条目都不能从区域内施放。5e 的 Antimagic Field：`"zone": { "rounds": 600, "triggers": [], "suppresses": { "catalogs": ["spells"], "tags": ["magical"] }, "forbids": { "casts": ["spells"] }, "wards": { "catalogs": ["spells"], "maxLevel": 9 }, "inside": { "conditions": ["incapacitated"], "is": { "tags": ["antimagic_susceptible"] } } }`，最后一项用于 Antimagic Susceptibility。
 
 暂时移出召唤来的生物（Capability API 1.533）。区域的 `suppresses` 可以在 `catalogs` 旁设置 `"setsAsideCalled": true`：由这些目录之一的条目召唤进战斗的生物，在区域覆盖它期间会被暂时移出。它像被送走的生物一样离开战斗，不执行回合，也不会被任何人瞄准，但维持它的因素（专注、轮数）照常继续；区域移动或结束、不再覆盖它时，它就回到原先站立的位置。5e 的 Antimagic Field，“召唤的生物消失”：`"suppresses": { "catalogs": ["spells"], "tags": ["magical"], "setsAsideCalled": true }`。使用此功能的规则集需要 Capability API 1.533。
 
@@ -1054,6 +1060,7 @@ GM 的 `standing` 用 `"kinds": [names]` 指定类型和标签，
 以及带 `"forbids": { "teleport": "into" }` 的区域。
 使用其中任一功能的规则集需要 Capability API 1.753。
 
+<a id="zones-in-stages-glyphs-and-traps"></a>
 ### 分阶段区域、符文和陷阱
 
 稍后引爆或燃烧殆尽的区域（Capability API 1.183）。带 `"detonates"` 的区域在存在期间和施放时都不做任何事：当它结束时，无论是因为专注结束、轮数耗尽，还是被再次施放，它都会对其中的每个人产生一次条目本身的效果。`"grows": { "dice": "1d6" }` 在施法者每个回合结束时（包括施放的那个回合）给它的数量加上这么多，因此它掷的骰子与条目本身的数量相同；`"touched": true` 让移到其中心上的人进行条目的豁免，失败时引爆它（5e 的 Delayed Blast Fireball）。它留在施放的位置。带 `"burns": { "by": ["fire"], "amount": { "dice": "2d4" }, "damageType": "fire" }` 的区域，在其中一种伤害类型落到它的任何格子或其中任何人身上时被点燃；施法者的回合再次到来时它燃烧殆尽，法术随之结束，在此期间，在其中开始回合的其他任何人都会受到其数量的伤害，不作豁免（5e 的 Web）。
@@ -1081,7 +1088,7 @@ GM 的 `standing` 用 `"kinds": [names]` 指定类型和标签，
 
 ### 召来生物
 
-召入战斗的生物（Capability API 1.325）。生物行动可以写 `"calls": { "creature": "creatures/zombie", "count": { "dice": "1d4" } }`：使用时，这么多个指定的图鉴生物（来自规则集目录或交给该战斗的图鉴中的 `"<catalogId>/<entryId>"`；`count` 是 `{"dice"}`、`{"flat"}` 或两者，每次最多八个）加入战斗，站在使用者一方，按战斗构建其自身生物的方式构建，并逐一命名（“Zombie 1”、“Zombie 2”）。有 `area` 时，它们被放在瞄准的位置，满了之后尽量靠近那里；没有时，放在召唤者旁边，该行动不指向任何人。它们自己投先攻并在顺序中就位：本轮回合已经经过的位置，算作下一轮的位置。带 `"initiative": "after"` 时，它们的回合改为紧跟在召唤者之后。巢穴动作也可以召唤（Shelves Lean），其计数所处的那个回合照常继续。战斗开始时在任何地方都找不到的生物不会召唤任何人，一场战斗最多容纳 40 个参战者。日志会说明谁来了。使用 `calls` 的规则集需要 Capability API 1.325。
+召入战斗的生物（Capability API 1.325）。生物行动可以写 `"calls": { "creature": "creatures/zombie", "count": { "dice": "1d4" } }`：使用时，这么多个指定的图鉴生物（来自规则集目录或交给该战斗的图鉴中的 `"<catalogId>/<entryId>"`；`count` 是 `{"dice"}`、`{"flat"}` 或两者，每次最多 32 个）加入战斗，站在使用者一方，按战斗构建其自身生物的方式构建，并逐一命名（“Zombie 1”、“Zombie 2”）。有 `area` 时，它们被放在瞄准的位置，满了之后尽量靠近那里；没有时，放在召唤者旁边，该行动不指向任何人。它们自己投先攻并在顺序中就位：本轮回合已经经过的位置，算作下一轮的位置。带 `"initiative": "after"` 时，它们的回合改为紧跟在召唤者之后。巢穴动作也可以召唤（Shelves Lean），其计数所处的那个回合照常继续。战斗开始时在任何地方都找不到的生物不会召唤任何人，一场战斗最多容纳 40 个参战者。日志会说明谁来了。使用 `calls` 的规则集需要 Capability API 1.325。
 
 由目录条目或物品使用召来的生物（Capability API 1.394）。其 `mechanics` 可以像生物行动的 `calls`(1.325) 一样写 `"calls"`，让生物以使用者一方的身份加入战斗：`{"creature": "creatures/wolf", "count": {"dice": "1d4"}}`；也可以写 `"options"`，列出两到八个 `{"creature", "count", "label"?}`，在使用时供使用者选择，作为其模式（`call-0`、`call-1`、...）提供：5e 的 Conjure Animals，`[{"creature": "beasts/dire-wolf", "count": {"flat": 1}, "label": "One beast of CR 1"}, {"creature": "beasts/wolf", "count": {"flat": 2}, "label": "Two of CR 1/2"}]`。任何地方都找不到对应生物的选项不会提供。它们被放在条目瞄准的 `area` 中；没有范围时，放在使用者身旁。它们各自掷先攻，或在带 `"initiative": "after"` 时紧接召唤者行动。带 `"rounds": 10` 时，经过这么多轮后，召唤者的回合再次到来时，它们离开战斗；若条目带 `concentration`，则在专注结束时离开。会召来生物的 `utility` 条目在战斗中使用。在目录条目或物品使用上使用 `calls` 的规则集需要 Capability API 1.394。
 
@@ -1097,7 +1104,7 @@ GM 的 `standing` 用 `"kinds": [names]` 指定类型和标签，
 
 生物行动可以写 `"callerAdds": false`：对于以 `fromCaller.adds` 召唤的生物，该行动的伤害不会获得任何来自召唤者的加值。带 `perCallerStep` 时，其值为一个数量（与行动自身伤害骰同种的骰子、固定数值或两者），召唤支付的费用每高于基础一级，就多造成这么多伤害。5e 的 Arcane Hand 的 Clenched Fist，`{"damage": {"dice": "4d8", "type": "force"}, "callerAdds": false, "perCallerStep": {"dice": "2d8"}}`。使用它的规则集需要 Capability API 1.586。
 
-生物行动的 `calls`，或召唤的任意一个 `options`，可以写 `"onlyWhere"`：只有召唤者所站位置不处于 `"notLight"` 中任何一种光照下时才会提供（光照的读取方式与 `regenerates.notIn` 相同）；带 `"outdoors": true`（或 `"indoors": true`）时，还要求棋盘的地点在室外（或室内）。地下城、洞穴、城堡、宇宙飞船和宅邸都属于室内；其他所有地点，以及未指定地点的棋盘，都属于室外。生物行动的 `calls` 还可以写 `"arrivesIn": {"dice": "1d4"}`：召唤时掷骰，召唤者开始了相应数量的回合后，召唤出的生物才会出现。5e 吸血鬼的 Children of the Night：`{"calls": {"options": [{"creature": "monsters/swarm_of_bats", "count": {"dice": "2d4"}, "onlyWhere": {"notLight": ["sunlight"]}}, {"creature": "monsters/swarm_of_rats", "count": {"dice": "2d4"}, "onlyWhere": {"notLight": ["sunlight"]}}, {"creature": "monsters/wolf", "count": {"dice": "3d6"}, "onlyWhere": {"notLight": ["sunlight"], "outdoors": true}}], "arrivesIn": {"dice": "1d4"}, "rounds": 600}}`。使用其中任一项的规则集需要 Capability API 1.614。
+生物行动的 `calls`，或召唤的任意一个 `options`，可以写 `"onlyWhere"`：只有召唤者所站位置不处于 `"notLight"` 中任何一种光照下时才会提供（光照的读取方式与 `regenerates.notIn` 相同）；带 `"outdoors": true`（或 `"indoors": true`）时，还要求棋盘的地点在室外（或室内）。地下城、洞穴、城堡、宇宙飞船和宅邸都属于室内；其他所有地点，以及未指定地点的棋盘，都属于室外。生物行动的 `calls` 还可以写 `"arrivesIn": {"dice": "1d4"}`：召唤时掷骰，召唤者开始了相应数量的回合后，召唤出的生物才会出现。5e 吸血鬼的 Children of the Night：`{"calls": {"options": [{"creature": "monsters/swarm-of-bats", "count": {"dice": "2d4"}, "onlyWhere": {"notLight": ["sunlight"]}}, {"creature": "monsters/swarm-of-rats", "count": {"dice": "2d4"}, "onlyWhere": {"notLight": ["sunlight"]}}, {"creature": "monsters/wolf", "count": {"dice": "3d6"}, "onlyWhere": {"notLight": ["sunlight"], "outdoors": true}}], "arrivesIn": {"dice": "1d4"}, "rounds": 600}}`。使用其中任一项的规则集需要 Capability API 1.614。
 
 召唤（生物行动、目录条目或物品的召唤）可以写 `"within": {"distance": <distance>}`，并可加上 `"seen": true`：召唤出的生物会放在与召唤者距离不超过该值的空格子上；带 `seen` 时只会放在召唤者能看见的格子上，并优先选取最靠近召唤者敌人的格子。没有棋盘时，不会改变任何行为。5e 树人的 Animate Trees：`{"calls": {"creature": "creatures/animated-tree", "count": {"flat": 2}, "leash": 120, "within": {"distance": 60, "seen": true}}}`。使用它的规则集需要 Capability API 1.621。
 
@@ -1109,9 +1116,9 @@ GM 的 `standing` 用 `"kinds": [names]` 指定类型和标签，
 
 召唤影像而非生物（Capability API 1.568）。条目的 `calls` 可以写 `"illusion": true`：召唤出的任何东西都是影像。任何指向影像或以范围卷入影像的效果都会穿过它，对它毫无作用；从此，发起者一方就看穿了它，不会再获得以它为目标的选项，而另一方仍可能受骗。召唤者自己一方绝不会受骗。5e 的 Mislead 是一个以自身为目标的条目，其 `applies` 让施法者隐形，`calls` 则写作 `{"creature": "creatures/illusory-double", "count": {"flat": 1}, "initiative": "after", "commandedWith": "bonus", "illusion": true}`；替身是一个拥有施法者速度和无害行动的生物。Project Image 也相同，只是使用自身的射程和持续时间。使用它的规则集需要 Capability API 1.568。
 
-`rolled` 召唤的选项可以写 `rounds`（召唤出的生物在这么多轮后离开，替代召唤自身的轮数）、`spendsItem`（该选项一旦出现，掷出它的物品就永久耗尽，不再提供其任何使用选项）或 `pastLifetime`。在物品使用上，召唤可以写 `keepsRoll`（首次掷骰的结果保存在物品上，以后每次使用都出现同一个选项）和 `lifetimeUses`（在物品整个存在期间使用达到这么多次后，以后每次使用都采用其唯一的 `pastLifetime` 选项，绝不掷骰）。保留的结果、已使用次数和是否耗尽，都会在战斗后留在物品上。5e 的 Efreeti Bottle：`{"rolled": true, "keepsRoll": true, "lifetimeUses": 3, "options": [{"creature": "...", "weight": 1, "hostile": true, "rounds": 5, "spendsItem": true}, {"creature": "...", "weight": 8}, {"none": true, "weight": 1, "label": "Three wishes", "spendsItem": true}, {"none": true, "label": "It escapes", "pastLifetime": true, "spendsItem": true}]}`。使用其中任一项的规则集需要 Capability API 1.591。
+`rolled` 召唤的选项可以写 `rounds`（召唤出的生物在这么多轮后离开，替代召唤自身的轮数）、`spendsItem`（该选项一旦出现，掷出它的物品就永久耗尽，不再提供其任何使用选项）或 `pastLifetime`。在物品使用上，召唤可以写 `keepsRoll`（首次掷骰的结果保存在物品上，以后每次使用都出现同一个选项）和 `lifetimeUses`（在物品整个存在期间使用达到这么多次后，以后每次使用都采用其唯一的 `pastLifetime` 选项，绝不掷骰）。保留的结果、已使用次数和是否耗尽，都会在战斗后留在物品上。5e 的 Efreeti Bottle：`{"rolled": true, "keepsRoll": true, "lifetimeUses": 3, "options": [{"creature": "...", "count": {"flat": 1}, "weight": 1, "hostile": true, "rounds": 5, "spendsItem": true}, {"creature": "...", "count": {"flat": 1}, "weight": 8}, {"none": true, "weight": 1, "label": "Three wishes", "spendsItem": true}, {"none": true, "label": "It escapes", "pastLifetime": true, "spendsItem": true}]}`。使用其中任一项的规则集需要 Capability API 1.591。
 
-物品的 `calls` 可以写 `"becomesItem": true`：物品本身就是召唤出的生物，只要该生物仍站着，物品就不在持有者手中，因此不会提供它的任何使用方式或打击（也不能再召唤另一个生物）。目录条目或物品的 `calls` 还可以像生物行动一样写 `"dismissible": true`：使用者会获得一个将它们遣散的行动，使用条目或使用方式本身的额度；也可以用 `{"budget": "<id>"}` 指定该额度。5e 的 Staff of the Python 变成一条使用自身先攻的蛇，可以用附赠动作变回，并会在蛇死亡时碎裂：`{"calls": {"creature": "monsters/giant_constrictor_snake", "count": {"flat": 1}, "becomesItem": true, "dismissible": {"budget": "bonus"}, "spendsItemOnDeath": true}}`。在倒下前变回的蛇会恢复全部生命值，因为每次召唤都是全新的生物。使用其中任一项的规则集需要 Capability API 1.613。
+物品的 `calls` 可以写 `"becomesItem": true`：物品本身就是召唤出的生物，只要该生物仍站着，物品就不在持有者手中，因此不会提供它的任何使用方式或打击（也不能再召唤另一个生物）。目录条目或物品的 `calls` 还可以像生物行动一样写 `"dismissible": true`：使用者会获得一个将它们遣散的行动，使用条目或使用方式本身的额度；也可以用 `{"budget": "<id>"}` 指定该额度。5e 的 Staff of the Python 变成一条使用自身先攻的蛇，可以用附赠动作变回，并会在蛇死亡时碎裂：`{"calls": {"creature": "monsters/giant-constrictor-snake", "count": {"flat": 1}, "becomesItem": true, "dismissible": {"budget": "bonus"}, "spendsItemOnDeath": true}}`。在倒下前变回的蛇会恢复全部生命值，因为每次召唤都是全新的生物。使用其中任一项的规则集需要 Capability API 1.613。
 
 队员的复制体（从 Capability API 1.726 对应的 Engine 起）。GM 的 `[party_change: character="Lia's Simulacrum" change="add" copy_of="Lia" condition="simulacrum"]` 会将一个使用新名字的游戏角色加入队伍，带有该队员的角色卡和人物卡构建结果，以全新状态开始，从一开始就具有规则集的 `condition`；不会为其生成任何内容。5e 的 Simulacrum：一个在供 GM 阅读的文字中要求使用该标签的条目，加上一个持续状态，其调整值将生命值最大值减半，`{"to": "health-max", "times": 0.5}`。它不需要独立的 Capability API：该标签属于 GM。从 Capability API 1.744 对应的 Engine 起，`copy_of` 也可以改为指定规则集图鉴中的生物（按标签、ID 或 `<catalog>/<entry>`）：复制的野兽或陌生生物会以写明该生物的角色卡加入队伍，没有人物卡和物品，并在队伍一方按该生物作战。与人物卡一样，它的状态和生命值会在战斗之间保留在其实时状态中，因此减半状态会持续生效，生命值已被打低的复制体也会保持低生命值。
 
@@ -1150,15 +1157,15 @@ goat of terror：
 
 转为敌对的召唤生物（Capability API 1.538）。由条目 `concentration` 维持的 `calls` 可以设置 `"hostileOnBreak": true`：专注被打断时（因伤害、施法者倒下，或结束专注的区域），这些生物不会离场，而是转到另一方，不再受召唤者指挥，也不能再被遣散；若专注以其他方式结束，如施法者主动放弃或施放另一个法术，它们仍会离场。它们的 `rounds` 仍会耗尽。5e 的 Conjure Elemental：`"calls": { "from": { ... }, "count": { "flat": 1 }, "rounds": 600, "hostileOnBreak": true }`，“它会对你和同伴产生敌意，并可能发动攻击”。使用此功能的规则集需要 Capability API 1.538。
 
-召唤（目录条目、物品或生物行动的召唤）可以写 `"leash": <distance>`：召唤者与被召唤生物的距离一旦超过此值，该生物就会离开。生物行动的 `calls.dismissible` 可以是 `{"budget": "<id>"}`，让召唤者用该额度遣散它们，而不是用该行动自身的额度。5e 树人的 Animate Trees，树木可以用附赠动作遣散，也会在树人离开超过 120 英尺时离开：`{"calls": {"creature": "monsters/animated_tree", "count": {"flat": 2}, "endsWithCaller": true, "dismissible": {"budget": "bonus"}, "leash": 120, "rounds": 14400}}`。使用其中任一项的规则集需要 Capability API 1.610。
+召唤（目录条目、物品或生物行动的召唤）可以写 `"leash": <distance>`：召唤者与被召唤生物的距离一旦超过此值，该生物就会离开。生物行动的 `calls.dismissible` 可以是 `{"budget": "<id>"}`，让召唤者用该额度遣散它们，而不是用该行动自身的额度。5e 树人的 Animate Trees，树木可以用附赠动作遣散，也会在树人离开超过 120 英尺时离开：`{"calls": {"creature": "monsters/animated-tree", "count": {"flat": 2}, "endsWithCaller": true, "dismissible": {"budget": "bonus"}, "leash": 120, "rounds": 14400}}`。使用其中任一项的规则集需要 Capability API 1.610。
 
 目录条目或物品的 `calls` 可以写 `"hostileUnless": {"derived": "<id>", "atLeast": N}`：除非使用者的派生值至少为 N，否则召唤出的生物会加入另一方，与使用者为敌，与掷骰召唤的 `hostile` 选项相同。5e 黄铜制的 Horn of Valhalla 要求熟练使用所有简易武器：`{"calls": {"creature": "monsters/berserker", "count": {"dice": "3d4"}, "rounds": 600, "hostileUnless": {"derived": "proficient_simple_weapons", "atLeast": 1}}}`。使用它的规则集需要 Capability API 1.611。
 
-物品的 `calls` 可以写 `"spendsItemOnDeath": true`：召唤出的生物一旦死亡，物品就会永久消耗，与掷骰选项的 `spendsItem` 相同。物品的 `recharge.after`（用于其充能或额外使用方式的使用次数）还可以写 `"fromDeparture": true`：只有该使用方式召唤出的生物离开后，等待时间才开始计算；战斗结束后剩余的 `rounds`，会用战斗新增的 `combat.roundSeconds`（一轮持续的秒数；5e 为 6）折算为游戏时间，`fromDeparture` 需要它。5e 的 Ring of Djinni Summoning 每天可用一次，并会随其巨灵永久消失：`{"combat": {"roundSeconds": 6}}` 和 `{"charges": {"max": 1, "recharge": {"rests": [], "amount": "max", "after": {"hours": {"flat": 24}, "fromDeparture": true}}}, "use": {"calls": {"creature": "monsters/djinni", "count": {"flat": 1}, "rounds": 600, "spendsItemOnDeath": true}}}`。使用这三项中任一项的规则集需要 Capability API 1.612。
+物品的 `calls` 可以写 `"spendsItemOnDeath": true`：召唤出的生物一旦死亡，物品就会永久消耗，与掷骰选项的 `spendsItem` 相同。物品的 `recharge.after`（用于其充能或额外使用方式的使用次数）还可以写 `"fromDeparture": true`：只有该使用方式召唤出的生物离开后，等待时间才开始计算；战斗结束后剩余的 `rounds`，会用战斗的 `combat.roundSeconds`（一轮持续的秒数；5e 为 6）折算为游戏时间，`fromDeparture` 需要它。5e 的 Ring of Djinni Summoning 每天可用一次，并会随其巨灵永久消失：`{"combat": {"roundSeconds": 6}}` 和 `{"charges": {"max": 1, "recharge": {"rests": [], "amount": "max", "after": {"hours": {"flat": 24}, "fromDeparture": true}}}, "use": {"calls": {"creature": "monsters/djinni", "count": {"flat": 1}, "rounds": 600, "spendsItemOnDeath": true}}}`。使用这三项中任一项的规则集需要 Capability API 1.612。
 
-目录条目或物品的 `calls` 可以写 `"side": "none"`：召唤出的生物不受任何人控制。它们每个回合只会沿最短的畅通路线向召唤者行走，也不会让任何一方因它们仍站着而继续战斗。带 `"tamedWhile": "<condition>"` 时，带有该状态的生物会在状态持续期间听从召唤者指挥，与其他被召唤生物相同。5e 的 Pipes of the Sewers 需要三种使用方式。第一种是消耗 1 到 3 点充能的附赠动作，每点充能召唤一个鼠群：`{"charges": 1, "chargeStep": {"max": 2}, "calls": {"creature": "monsters/swarm_of_rats", "count": {"flat": 1}, "perStep": 1, "side": "none", "tamedWhile": "piped"}}`。第二种是演奏，在对抗（1.565）中战胜它召唤出（`targetTypes.calledBySelf`，1.487）、位于 30 英尺内的一个鼠群，为其施加一轮的 `piped`：`{"contest": {"attacker": ["cha"], "defender": ["wis"]}, "applies": [{"condition": "piped", "rounds": 1}]}`。第三种是每轮用一个行动维持演奏（`sustains`，1.431）。使用 `side` 或 `tamedWhile` 的规则集需要 Capability API 1.615。
+目录条目或物品的 `calls` 可以写 `"side": "none"`：召唤出的生物不受任何人控制。它们每个回合只会沿最短的畅通路线向召唤者行走，也不会让任何一方因它们仍站着而继续战斗。带 `"tamedWhile": "<condition>"` 时，带有该状态的生物会在状态持续期间听从召唤者指挥，与其他被召唤生物相同。5e 的 Pipes of the Sewers 需要三种使用方式。第一种是消耗 1 到 3 点充能的附赠动作，每点充能召唤一个鼠群：`{"charges": 1, "chargeStep": {"max": 2}, "calls": {"creature": "monsters/swarm-of-rats", "count": {"flat": 1}, "perStep": 1, "side": "none", "tamedWhile": "piped"}}`。第二种是演奏，在对抗（1.565）中战胜它召唤出（`targetTypes.calledBySelf`，1.487）、位于 30 英尺内的一个鼠群，为其施加一轮的 `piped`：`{"contest": {"attacker": ["cha"], "defender": ["wis"]}, "applies": [{"condition": "piped", "duration": {"rounds": 1}}]}`。第三种是每轮用一个行动维持演奏（`sustains`，1.431）。使用 `side` 或 `tamedWhile` 的规则集需要 Capability API 1.615。
 
-目录条目或物品的 `calls` 可以写 `"commandedWithin": <distance>`：每个被召唤生物开始回合时，只有召唤者仍站着、能够行动（不带任何含 `cannot-act` 的状态），并且在有棋盘时与它的距离不超过该值，才由召唤者指挥。否则该生物在该回合自行行动，由 Engine 操控，即使玩家已接管它也是如此；它会保护自己并攻击召唤者的敌人，而带 `commandedWith` 时，召唤者无需为该回合支付任何费用。5e 的 Staff of the Python：`{"calls": {"creature": "creatures/giant-constrictor-snake", "commandedWith": "bonus", "commandedWithin": 60}}`。使用它的规则集需要 Capability API 1.620。
+目录条目或物品的 `calls` 可以写 `"commandedWithin": <distance>`：每个被召唤生物开始回合时，只有召唤者仍站着、能够行动（不带任何含 `cannot-act` 的状态），并且在有棋盘时与它的距离不超过该值，才由召唤者指挥。否则该生物在该回合自行行动，由 Engine 操控，即使玩家已接管它也是如此；它会保护自己并攻击召唤者的敌人，而带 `commandedWith` 时，召唤者无需为该回合支付任何费用。5e 的 Staff of the Python：`{"calls": {"creature": "creatures/giant-constrictor-snake", "count": {"flat": 1}, "commandedWith": "bonus", "commandedWithin": 60}}`。使用它的规则集需要 Capability API 1.620。
 
 可能不听从任何命令的被召唤生物（Capability API 1.665）。召唤的 `disobeys` 为 `{"chance": 1-99, "when"?}`，其中 `when` 是从召唤者人物卡读取的数值界限（`value`、`atLeast`、`atMost`）。召唤时，如果满足 `when`，就掷一次 d100；点数不高于 `chance` 时，它们不受任何人控制，与 `side: "none"` 相同，而且遣散也无法让它们离开。日志会说明它们不听从任何命令。黑曜石坐骑写作 `"disobeys": {"chance": 10, "when": {"value": {"field": "good"}, "atLeast": 1}}`，用于在 `good` 字段记录阵营的人物卡。使用它的规则集需要 Capability API 1.665。
 
@@ -1171,7 +1178,7 @@ goat of terror：
 它召唤的生物就离开。`"incapacitated"` 还会在召唤者倒下或持有任何带 `cannot-act` 的状态时，
 立即让它们离开。
 5e 的 Feather Token (whip)，
-“当你失能或死亡时消失”：`{"calls": {"creature": "monsters/feather_whip", "count": {"flat": 1}, "rounds": 600, "endsWithCaller": "incapacitated"}}`。
+“当你失能或死亡时消失”：`{"calls": {"creature": "monsters/feather-whip", "count": {"flat": 1}, "rounds": 600, "endsWithCaller": "incapacitated"}}`。
 使用其中任一功能的规则集需要 Capability API 1.733。
 
 由行动指挥的召唤（Capability API 1.736）。
@@ -1185,7 +1192,7 @@ goat of terror：
 在召唤者失能或死亡时让召唤出的生物离开，
 与自 1.733 起目录召唤可用的功能相同。`commandedBy` 不能与 `commandedWith` 同用。
 5e 的 chain devil，
-其 Animate Chains 只通过它的 Multiattack 行动：`{"calls": {"creature": "animated-chain", "count": 4, "initiative": "after", "commandedBy": {"action": "multiattack"}, "endsWithCaller": "incapacitated"}}`。
+其 Animate Chains 只通过它的 Multiattack 行动：`{"calls": {"creature": "creatures/animated-chain", "count": {"flat": 4}, "initiative": "after", "commandedBy": {"action": "multiattack"}, "endsWithCaller": "incapacitated"}}`。
 使用它的规则集需要 Capability API 1.736。
 
 次数耗尽后结束的召唤（Capability API 1.742）。
@@ -1211,15 +1218,15 @@ goat of terror：
 
 仅在指定形状下可用的行动（Capability API 1.547）。生物行动的 `"inShape"` 列出提供该行动的形状：`"own"` 表示持有者自身的形状，或以 `"<catalogId>/<entryId>"` 指定某个形态的生物图鉴条目（即 `shape` 状态赋予的形状）。wereboar 用 `"inShape": ["creatures/boar", "creatures/hybrid-wereboar"]` 保留其 Charge（通过形状的 `keeps` 在不同形状间保留），长矛则用 `["own"]`；mimic 的 Adhesive 则在物体形态下可用。使用此功能的规则集需要 Capability API 1.547。
 
-物品的 `forms` 让持有者将它变为其他形态并变回：`label` 为它原本的形态命名，`budget` 是战斗中变形所消耗的额度，`into` 最多列出 8 种形态，每种都有 `label` 和另一个 `item`；处于该形态时，它采用那个物品的 `attack`、`worn` 效果和 `toggle`，同时保留自身其他所有内容（使用次数、充能和储存内容）。5e 的 Rod of Lordly Might：`{ "label": "Mace", "budget": "bonus", "into": [{ "label": "Flame tongue", "item": "gear/flame_tongue_longsword" }, { "label": "Battering ram", "item": "gear/lordly_ram" }] }`。战斗中会将其他每种形态作为切换选项提供，物品栏则显示为按钮，物品叠会保留最后所处的形态。每个物品叠只能有一个此类物品，且任何形态自身都不能再变形。使用它的规则集需要 Capability API 1.575。
+物品的 `forms` 让持有者将它变为其他形态并变回：`label` 为它原本的形态命名，`budget` 是战斗中变形所消耗的额度，`into` 最多列出 8 种形态，每种都有 `label` 和另一个 `item`；处于该形态时，它采用那个物品的 `attack`、`worn` 效果和 `toggle`，同时保留自身其他所有内容（使用次数、充能和储存内容）。5e 的 Rod of Lordly Might：`{ "label": "Mace", "budget": "bonus", "into": [{ "label": "Flame tongue", "item": "gear/flame-tongue-longsword" }, { "label": "Battering ram", "item": "gear/lordly-ram" }] }`。战斗中会将其他每种形态作为切换选项提供，物品栏则显示为按钮，物品叠会保留最后所处的形态。每个物品叠只能有一个此类物品，且任何形态自身都不能再变形。使用它的规则集需要 Capability API 1.575。
 
 ### 条目制造的物品
 
 放到手中的武器（Capability API 1.306）。带 `"conjures": { "items": ["gear/longsword", ...], "proficient": true, "qualities": ["magical"], "binds": { "tags": ["magic"] } }` 的 `"utility"` 条目，会把其中一把近战武器放到使用者手中，持续到战斗结束，在使用时像选择武器模式一样选取；`binds` 还会提供它匹配的每件手持武器，此后那件武器视为这一把。带 `proficient` 时以熟练使用它，其打击携带 `qualities`。再次使用会替换它，被绑定的武器会恢复原样。对召出条目的修改会作用于该武器：修改的 `"damagePlus": { "add": { "abilityMod": "cha" }, "type": "necrotic", "atLeast": 1 }` 在命中时加上其自身类型的伤害（Lifedrinker），`"strikes": 2` 让消耗一次攻击额度能买到这么多次攻击（Thirsting Blade）。Engine 扮演参战者时，会把打击力最强的武器放到手中一次。需要 Capability API 1.306：Pact of the Blade。
 
-放到手中的武器掉落（Capability API 1.480）。条目 `conjures` 创造的武器（不包括其绑定的武器），现在会在状态的 `drops` 指定了武器占用的槽位或带有的标签时，像手持物品一样掉落（5e 的 Fear），也以同样方式拾起；创造者仍可以将其解消。在 `conjures` 上设置 `"vanishes": {"beyond": 5, "rounds": 10}` 后，如果武器落在距离创造者超过 `beyond` 的地方（按规则集的距离单位计），并在创造者每个回合开始时仍在该距离之外，连续达到 `rounds` 个这样的回合后就会消失：5e 的契约武器，“离你超过 5 英尺，持续 1 分钟或更久”。再次使用、解消或创造者死亡，仍会使它结束。使用 `vanishes` 的规则集需要 Capability API 1.480。
+放到手中的武器掉落（Capability API 1.480）。条目 `conjures` 创造的武器（不包括其绑定的武器），会在状态的 `drops` 指定了武器占用的槽位或带有的标签时，像手持物品一样掉落（5e 的 Fear），也以同样方式拾起；创造者仍可以将其解消。在 `conjures` 上设置 `"vanishes": {"beyond": 5, "rounds": 10}` 后，如果武器落在距离创造者超过 `beyond` 的地方（按规则集的距离单位计），并在创造者每个回合开始时仍在该距离之外，连续达到 `rounds` 个这样的回合后就会消失：5e 的契约武器，“离你超过 5 英尺，持续 1 分钟或更久”。再次使用、解消或创造者死亡，仍会使它结束。使用 `vanishes` 的规则集需要 Capability API 1.480。
 
-施法制造的物品（Capability API 1.721）。目录条目的 `mechanics` 可以带 `"makesItems": {"item": "items/goodberry", "count": 10}`，指定规则集的一件物品：角色在战斗中施放时，会将指定数量的物品放到自己手中，在那里像使用任何持有物品一样使用它们（浆果自身的 `use`）；战斗结束时，剩余物品会写入其背包，与原本携带的同种物品叠放在一起。5e 的 Goodberry 写作 `utility` 条目，其 `targets` 为 `"self"`。战斗外，由游戏主持人（GM）通过物品栏给予物品，持续时间也由其记录（Goodberry 为一天）。物品自身的 `use` 不能制造物品。
+施法制造的物品（Capability API 1.721）。目录条目的 `mechanics` 可以带 `"makesItems": {"item": "items/goodberry", "count": 10}`，指定规则集的一件物品：角色在战斗中施放时，会将指定数量的物品放到自己手中，在那里像使用任何持有物品一样使用它们（浆果自身的 `use`）；战斗结束时，剩余物品会写入其背包，与原本携带的同种物品叠放在一起。5e 的 Goodberry 写作 `utility` 条目，其 `targets` 为 `"self"`。战斗外，由游戏主持人（GM）通过物品栏给予物品，持续时间也由其记录（Goodberry 为一天）。
 
 使用物品所制造的物品（Capability API 1.745）。
 物品的 `use` 可以指定 `makesItems`(`item`、`count`)，
@@ -1390,7 +1397,7 @@ Jump 法术和 Boots of Striding and Springing
 
 元素形态与坐骑倒下后的着地（Capability API 1.504）。状态的 `stopsInFoes: true` 允许持有者走入敌对生物占据的空间并停在那里；友方的空间仍只能穿过。状态的 `entering` 会在每个回合中，持有者首次进入某个生物的空间时，对该生物执行效果：无需豁免的 `harm`(`dice`、`flat`、`damageType`)，以及以持有者为来源的 `applies`。`combat.mounts.fall.landsWith` 指定一种额度：坐骑获得 `fall.when` 中的某个状态时，骑手若还剩该额度，就花费一点，并在坐骑旁边双脚着地，取代豁免掷骰。被推下坐骑时仍需豁免。5e：Air and Water Form `{ "stopsInFoes": true, "passesCreatures": "any" }`，Fire Form `{ "stopsInFoes": true, "entering": { "harm": { "dice": "1d10", "damageType": "fire" }, "applies": [{ "condition": "on_fire", "duration": "until-dispelled" }] } }`，以及 `"landsWith": "reaction"`。
 
-只能在水中呼吸（Capability API 1.512）。`combat.underwater.breath.waterOnly.tags` 指定只能在水中呼吸的生物标签。它们离水后会像其他人在水下一样屏息（先 `holds`，再 `then`，然后到 0），回到水下则恢复呼吸。`exempt` 会像豁免其他生物一样豁免它们。5e 中，鲨鱼或其他具有 Water Breathing 而没有 Amphibious 的生物：`{ "waterOnly": { "tags": ["water-breather"] } }`。
+只能在水中呼吸（Capability API 1.512）。`combat.underwater.breath.waterOnly.tags` 指定只能在水中呼吸的生物标签。它们离水后会像其他人在水下一样屏息（先 `holds`，再 `then`，然后到 0），回到水下则恢复呼吸。`exempt` 会像豁免其他生物一样豁免它们。5e 中，鲨鱼或其他具有 Water Breathing 而没有 Amphibious 的生物：`{ "waterOnly": { "tags": ["water_breather"] } }`。
 
 按重量载运的坐骑（Capability API 1.641）。`combat.mounts.weights` 指定骑乘者的重量：`sheet`（从其人物卡读取的值，大于 0 时使用，例如身体与装备重量的派生值），否则按 `bySize`，使用战斗自身的大小分类。数值块写有 `"mountCarries": { "weight": 400, "slowedUpTo": 800 }` 的生物，只要包括骑乘者在内的总负重不超过 `slowedUpTo`（没有它时则为 `weight`），就能供任意大小的骑乘者骑乘；负重超过 `weight` 时，速度减半。第一位骑乘者像驾驭其他坐骑一样控制它；其余骑乘者随它一起移动，控制它的骑乘者下来后，其上的下一位接手。5e 的 Carpet of Flying 是独立的生物，由飞毯的物品使用召唤（`calls`、`dismissible`），拥有其大小对应的飞行速度和 `mountCarries`：3 英尺乘 5 英尺的飞毯为 `{ "weight": 200, "slowedUpTo": 400 }`，速度 80 英尺；最大到 6 英尺乘 9 英尺的飞毯为 `{ "weight": 800, "slowedUpTo": 1600 }`，速度 30。使用其中任一项的规则集需要 Capability API 1.641。
 
@@ -1419,7 +1426,7 @@ Jump 法术和 Boots of Striding and Springing
 受到 `noRoom` 状态。
 不在棋盘上时，
 按该行动原本的方式瞄准。
-5e 中 bulette 的 Deadly Leap：`{"leapsOnto": {"atLeast": 15, "noRoom": "prone"}, "save": {"save": "str_save", "or": "dex_save", "difficulty": 16, "onSuccess": "half"}, "applies": [{"condition": "prone"}], ...}`。
+5e 中 bulette 的 Deadly Leap：`{"leapsOnto": {"atLeast": 15, "noRoom": "prone"}, "save": {"save": "str_save", "or": "dex_save", "difficulty": 16, "onSuccess": "half"}, "applies": [{"condition": "prone", "duration": "instant"}], ...}`。
 使用它的规则集需要 Capability API 1.725。
 
 <a id="senses-light-and-hiding"></a>
@@ -1429,7 +1436,7 @@ Jump 法术和 Boots of Striding and Springing
 
 视线很重要（Capability API 1.178）。`combat.senses` 列出能在眼睛看不见之处看见的感官，每个写作 `{ "id", "label", "sheet"?, "blind"? }`：角色的感知距离通过 `sheet` 从其人物卡读取（为零时没有），生物以 `"senses": { "darkvision": 60 }` 携带自己的感官，使用规则集的距离单位；`blind` 感官（盲视、震颤感知）不需要眼睛也能生效。此时该块需要 `combat.distance`。带 `obscures` 的区域会遮蔽其中的一切，以及透过它看到的一切，使其对在距离内不具备 `pierced` 所列任何感官的人不可见：Fog Cloud 写作 `"obscures": {}`，Darkness 写作 `"obscures": { "pierced": ["blindsight", "truesight"] }`。这种区域不需要触发；只留下一片持续范围、别无其他作用的 `utility` 条目（Fog Cloud、Darkness、墙）会出现在菜单上，放在施法者选择的任何位置。带 `unseen` 的 `combat.conditions` 项以同样方式隐藏其持有者：隐形写作 `"unseen": { "pierced": ["blindsight", "truesight"] }`。`combat.sight` 说明这有什么作用：`unseenAttacks: true` 在目标看不见攻击者时给攻击优势，在攻击者看不见目标时给攻击劣势；`eyes` 指定哪种感官是视觉（与状态的 `lacks` 指定感官的方式相同），因此目盲的生物只能靠 `blind` 感官看见。带 `seen: true` 的条目或生物行动只能选择施放者看得见的目标，正如“射程内一个你看得见的生物”这句规则所说。爆发或方形可以用 `area.copies`(2 到 10) 一次放下多份，每份都与另一份相接，由玩家逐一放置：Fire Storm 写作 `"area": { "shape": "box", "size": 10, "copies": 10 }`。放下多份的区域会留在施放的位置。
 
-通过状态或等级察觉特定种类（Capability API 1.439）。`aware`（特性的 `hiding.aware`，或现在可以直接放在战斗状态或等级上的 `aware`，后者只在该状态或等级生效时有效）可以写 `"of"`，以 `combat.creatureTypes` 的类型、标签或大小作目标测试，使只有 `within` 距离内的这些生物无法向持有者躲藏；还可以写 `"uncovered": true`，仅限于与持有者之间的连线未被全掩护阻挡的生物。已经躲藏的生物会在下一步结束时被发现。5e 的 Divine Sense 是持续到圣武士下一回合结束的状态，带 `"aware": {"within": 60, "of": {"types": ["celestial", "fiend", "undead"]}, "uncovered": true}`；Primeval Awareness 则是每级法术位持续一分钟的状态，带 `"aware": {"within": 5280, "of": {"types": [...]}}`。使用这些功能的规则集需要 Capability API 1.439。
+通过状态或等级察觉特定种类（Capability API 1.439）。`aware`（特性的 `hiding.aware`，或直接放在战斗状态或等级上的 `aware`，后者只在该状态或等级生效时有效）可以写 `"of"`，以 `combat.creatureTypes` 的类型、标签或大小作目标测试，使只有 `within` 距离内的这些生物无法向持有者躲藏；还可以写 `"uncovered": true`，仅限于与持有者之间的连线未被全掩护阻挡的生物。已经躲藏的生物会在下一步结束时被发现。5e 的 Divine Sense 是持续到圣武士下一回合结束的状态，带 `"aware": {"within": 60, "of": {"types": ["celestial", "fiend", "undead"]}, "uncovered": true}`；Primeval Awareness 则是每级法术位持续一分钟的状态，带 `"aware": {"within": 5280, "of": {"types": [...]}}`。使用这些功能的规则集需要 Capability API 1.439。
 
 只感知是否存在（Capability API 1.444）。战斗状态可以写 `"presence": {"within": N, "of": {"types": [...]}}`，`within` 使用规则集的距离单位：在状态施加时，以及持有者的每个回合开始时，日志会说明该距离内存在哪些指定种类，或一个也没有，不说明它们的位置或数量。它不影响躲藏。5e 的 Primeval Awareness 写作 `"presence": {"within": 5280, "of": {"types": ["aberration", "celestial", "dragon", "elemental", "fey", "fiend", "undead"]}}`，在偏好地形中则为 31680。使用此功能的规则集需要 Capability API 1.444。
 
@@ -1486,7 +1493,7 @@ Jump 法术和 Boots of Striding and Springing
 
 谁能听懂谁（Capability API 1.561）。`combat.languages`，即 `{"list": <list>, "column": <column>, "prefix": <text>}`，说明从哪里读取角色的语言：人物卡该列表中，每行的指定列若以前缀开头（指定了前缀时），其前缀后的其余文本就表示一种语言，不区分大小写。5e 写作 `{"list": "proficiencies", "column": "name", "prefix": "Languages: "}`。生物的数值块以 `"languages": ["Common", "Abyssal"]` 指定自身语言。条目的 `targetTypes` 带 `"understands": true` 时，只能指向或卷入能听懂使用者所懂的一种语言的生物：5e 的 Suggestion、Mass Suggestion 和 Command 就对听不懂你的生物无效。语言未写明者（没有 `combat.languages` 的人物卡、没有 `languages` 的生物）绝不会因此被排除。这类法术让目标做什么，由状态自身的 `behavior` 决定（1.264）：Suggestion 的选项作为施法选择（1.313），其状态让目标走开（`moves`）、不动（`only: []`）、丢下手持物（`drops`）或浪费行动（`wastes`）。使用其中任一项的规则集需要 Capability API 1.561。
 
-`combat.languages` 可以写 `split`，最多指定四个分隔符：每行前缀后的文本会按任一分隔符拆成多种语言，因此用 5e 的 `[", ", " and "]` 时，种族的一行“语言：通用语和矮人语”就表示两种语言。若角色人物卡上没有任何一行指定语言，现在会将其视为语言未写明，不会排除任何人，与不带 `languages` 的数值块相同。使用 `split` 的规则集需要 Capability API 1.589。
+`combat.languages` 可以写 `split`，最多指定四个分隔符：每行前缀后的文本会按任一分隔符拆成多种语言，因此用 5e 的 `[", ", " and "]` 时，种族的一行“语言：通用语和矮人语”就表示两种语言。若角色人物卡上没有任何一行指定语言，会将其视为语言未写明，不会排除任何人，与不带 `languages` 的数值块相同。使用 `split` 的规则集需要 Capability API 1.589。
 
 战斗状态的 `"languages"` 指定持有者在状态持续期间理解的语言（Capability API 1.648），无论其人物卡或数值块写明它会说什么语言。`"none"` 表示什么语言都不理解，其他人也无法理解它：5e 的 Feeblemind，因此 Command 或 Suggestion（`targetTypes.understands`）既不能作用于它，也不能由它发出。`"all"` 表示理解所有语言，而且任何懂得一种语言的人都能理解它：Tongues。两种状态相互冲突时，`"none"` 优先。使用它的规则集需要 Capability API 1.648。
 
@@ -1503,7 +1510,7 @@ Jump 法术和 Boots of Striding and Springing
 以及 Helm of Comprehending Languages 对该法术的施放。
 使用它的规则集需要 Capability API 1.734。
 
-更多感官（Capability API 1.743）。`combat.senses` 的感官数量上限由 8 提高到 12：
+更多感官（Capability API 1.743）。`combat.senses` 最多接受 12 种感官：
 5e 的 Ring of X-ray Vision 所需的是第九种。
 超过 8 种感官的规则集需要 Capability API 1.743。
 
@@ -1554,11 +1561,12 @@ Wall of Iron 用 `{"of": "metal", "inches": 1}`。
 
 光照规则的豁免（Capability API 1.321）。光照规则的 `save`(`save`、`difficulty`) 由它即将影响的每个生物进行，豁免成功则这次免于它；无论哪种情况，计数都会重新开始。其 `against`(战斗已知的 `conditions`、`damage` 类型) 是该豁免所针对的东西，因此 `against` 匹配的豁免调整值会生效：穿戴或携带的草帽带 `{"to": "saves", "mode": "advantage", "against": {"conditions": ["noon_light"]}}`。轨道项的 `upTo` 是规则最多把它移到哪里，因此会超过它的力竭停在那里，达到之后就不再增加。Noonfield 完整写法：`{"label": "Noonfield", "rounds": 10, "tracks": [{"track": "exhaustion", "by": 1, "upTo": 3}], "save": {"save": "con_save", "difficulty": 12, "against": {"conditions": ["noon_light"]}}}`，并带有一个由 experience 加入、供草帽指定的 `noon_light` 状态。
 
+<a id="hiding-and-searching"></a>
 ### 躲藏和搜索
 
 躲藏、Search 与 Detect(Capability API 1.287)。`combat.hiding` 让 `hide` 标准行动真正生效：`{ "stealth": "stealth", "perception": "perception", "noisy": ["verbal"] }` 指定 `combat.checks` 中的两项，并可选指定 `passive`(10)、`lightly`(5) 以及会发出声响的 `combat.components`。Hide 用战斗自己的骰子掷 `stealth`；之后，对于每个没有清楚看见使用者（在墙后、在雾中、隐形，或只在轻度遮蔽下看见他们）、且被动 Perception 被该总数达到的对手，使用者都处于隐藏状态；被动 Perception 为 `passive` 加上其 `perception` 检定，在对手只在轻度遮蔽下看见他们时再减去 `lightly`。使用者对其隐藏的对手看不见使用者，因此不能把任何东西指向他们，他们攻击该对手时视为看不见的攻击者，`combat.sight.unseenAttacks` 给这次攻击优势。躲藏跨回合持续，并在以下情况结束：对所有人而言，一旦使用者攻击、进行对抗、伤害某人或要求豁免，或使用了需要 `noisy` 成分的任何东西（没有言语成分的法术，或放下一团雾，会让他们保持隐藏）；对每个对手而言，在任何一步之后以及行走的每一格上，只要该对手能清楚看见他们，或其被动值现在超过了该总数。`search` 标准行动（把它加入 `combat.standard`；它需要 `combat.hiding`）掷 `perception`，为搜索者找出所有对其隐藏、且总数被这次投掷达到的人。带 `search: true` 的生物行动做同样的事，且不做其他任何事：传奇 Detect 写作 `{ "name": "Detect", "budget": "action", "signature": { "cost": 1 }, "search": true }`。生物从自己的 `checks` 读取这两项检定。当所有对手都对它隐藏时，调度器会搜索，只要有任何对手隐藏，它就会在回合之间使用 Detect。没有棋盘时，没有人能隐藏，除非已有状态在隐藏他们。
 
-搜寻隐藏者时的加减（Capability API 1.290）。从技能读取的战斗检定（`{ "skillMod": "stealth" }`）现在在掷骰时算作该技能的检定，因此以 `skills` 收窄到它的改动会作用于 Hide、Search 和对抗：重甲在 Stealth 上的劣势、Pass without Trace 的 +10、Eyes of the Eagle 在 Perception 上的优势。`combat.hiding.passiveMode`(5e 为 5) 在被动 Perception 有优势时加上，有劣势时减去；没有它时，被动值不读取任何模式。改动 `{ "to": "checks-taken", "skills": ["perception"], "mode": "disadvantage" }` 让寻找其持有者的检定带上该模式，包括对手的被动值和其 Search；它只接受 `mode`，不接受其他内容。5e 的 Cloak of Elvenkind 就是如此。当一次 Search 发现某人对其掷法有所改变时，它会单独为该人再掷一次，日志也会显示这次投掷。
+搜寻隐藏者时的加减（Capability API 1.290）。从技能读取的战斗检定（`{ "skillMod": "stealth" }`）在掷骰时算作该技能的检定，因此以 `skills` 收窄到它的改动会作用于 Hide、Search 和对抗：重甲在 Stealth 上的劣势、Pass without Trace 的 +10、Eyes of the Eagle 在 Perception 上的优势。`combat.hiding.passiveMode`(5e 为 5) 在被动 Perception 有优势时加上，有劣势时减去；没有它时，被动值不读取任何模式。改动 `{ "to": "checks-taken", "skills": ["perception"], "mode": "disadvantage" }` 让寻找其持有者的检定带上该模式，包括对手的被动值和其 Search；它只接受 `mode`，不接受其他内容。5e 的 Cloak of Elvenkind 就是如此。当一次 Search 发现某人对其掷法有所改变时，它会单独为该人再掷一次，日志也会显示这次投掷。
 
 生物自己的躲藏和观察方式（Capability API 1.291）。生物行动可以是一项许可，`"standard": { "actions": ["disengage", "hide"] }`：用该行动自己的额度采取这些标准行动（来自 `combat.standard`），就像 5e 的 goblin 用附赠动作进行 Nimble Escape。带 `"while": "obscured"` 时，它只在生物站在雾或霾中，或战斗在微光或黑暗中进行时才有效：shadow 的 Shadow Stealth。生物的 `checkModes` 让它某些技能的检定掷两次：`{ "skills": ["perception"], "mode": "advantage", "sight": true }` 只在它能看见时有效（Keen Sight），带 `"light": ["sunlight"]` 时只在该光照下有效（Sunlight Sensitivity，带 `"mode": "disadvantage"`），带 `"terrain": ["snow"]` 时只在它指定的棋盘地块或地点类型上有效（Snow Camouflage；地点使用战术生成器的类型：snow、cave、mountains、water 等）。生物的 `passive` 是其印在数值块上的被动 Perception，用来代替 `hiding.passive` 加其检定（需要 `combat.hiding`）。战斗所处的光照来自场景的时刻：白天户外为阳光，黎明和黄昏为微光，夜晚为黑暗，室内或时间信息中没有 Engine 能读取的内容时，为非阳光的明亮光照。光照只影响读取它的东西（这些模式，以及 `while: "obscured"`）。没有 `combat.sight.darkness`(1.294) 时，它不改变谁能看见谁。
 
@@ -1767,7 +1775,7 @@ Heightened 的目标与 Acid Arrow(Capability API 1.255)。当 `heightens` 改�
 
 ### 物品的使用
 
-用持有者数值施法的法杖（Capability API 1.269）。物品的 `use` 可以用 `sheetDifficulty` 从持有者的人物卡读取其豁免难度，读取方式与 `toHit.sheetBonus` 读值相同（`{ "derived": "spell_save_dc" }`），代替 `saveDifficulty`；其攻击加值本来就以同样方式从人物卡读取，用 `toHit.sheetBonus`(`{ "derived": "spell_attack" }`) 且不带属性。带 `charges` 的使用可以带 `chargeStep` `{max, amount?, targets?}`：使用者最多可以多花 `max` 点充能，每点算作更高一级的费用，像更高法术位增加 `perCostStep` 和 `targetsPerCostStep` 一样增加 `amount` 和 `targets`，并用 `sizePerCostStep` 扩大范围（Staff of Power 以更高等级施放的法术、Staff of Striking 每点充能 1d6 力场伤害）。菜单以名为 `charges:<how many more>` 的支付方式提供它们，数量以物品剩余的充能为限。同一小版本把规则集可声明的状态数量提高到 320，光环的 `save` 还可以带 `immuneWhenEnds: true`：一旦失败所施加的东西结束（无论是豁免、计时还是治愈），该持有者的光环在战斗余下时间内不再作用于他们，就像 `immuneOnSuccess` 在豁免成功后让光环不再作用于他们一样（sea hag 的“豁免成功或效果对其结束”）。
+用持有者数值施法的法杖（Capability API 1.269）。物品的 `use` 可以用 `sheetDifficulty` 从持有者的人物卡读取其豁免难度，读取方式与 `toHit.sheetBonus` 读值相同（`{ "derived": "spell_save_dc" }`），代替 `saveDifficulty`；其攻击加值本来就以同样方式从人物卡读取，用 `toHit.sheetBonus`(`{ "derived": "spell_attack" }`) 且不带属性。带 `charges` 的使用可以带 `chargeStep` `{max, amount?, targets?}`：使用者最多可以多花 `max` 点充能，每点算作更高一级的费用，像更高法术位增加 `perCostStep` 和 `targetsPerCostStep` 一样增加 `amount` 和 `targets`（Staff of Power 以更高等级施放的法术、Staff of Striking 每点充能 1d6 力场伤害）。菜单以名为 `charges:<how many more>` 的支付方式提供它们，数量以物品剩余的充能为限。同一小版本把规则集可声明的状态数量提高到 320（1.552 起为 640），光环的 `save` 还可以带 `immuneWhenEnds: true`：一旦失败所施加的东西结束（无论是豁免、计时还是治愈），该持有者的光环在战斗余下时间内不再作用于他们，就像 `immuneOnSuccess` 在豁免成功后让光环不再作用于他们一样（sea hag 的“豁免成功或效果对其结束”）。
 
 法杖和戒指的更多作用（Capability API 1.271）。物品的 `use` 可以带 `label`，像 `moreUses` 项的标签一样显示在物品名称旁（“Staff of Fire: Burning Hands”）；其他用法以各自的 `label` 命名。使用可以带 `amountAdd`，即从持有者人物卡读取并加到其数量上的值，与目录条目的相同（Staff of Healing 的 Cure Wounds，`{ "abilityModFromField": "spellcasting_ability" }`），在战斗中和战斗外都有效。`chargeStep` 可以带 `push`，以规则集的距离单位计：每多花一点充能，就把目标再推远这么多，与使用自身的 `push` 叠加（Ring of the Ram 每点充能 5 英尺）。物品的 `charges.breaksOn` 可以带 `regains` `{atLeast, amount}`：在最后一点充能用掉、且其骰子显示 `atLeast` 或更高时，物品改为恢复 `amount` 点充能（Staff of the Magi 在掷出 20 时恢复 1d12 + 1），在战斗中、战斗外以及物品栏消耗充能时都适用；对永不损坏的物品，此时可以省略 `atMost`。
 
@@ -1799,7 +1807,7 @@ Heightened 的目标与 Acid Arrow(Capability API 1.255)。当 `heightens` 改�
 使用它的规则集
 需要 Capability API 1.583。
 
-物品的 `use` 或额外使用方式可以写 `"chargesPerRound": true`：它施加的状态会持续到物品充能耗尽。该使用方式仍像往常一样支付自身的 `charges`，用于第一轮；之后状态持续的每一轮，每当状态的计时扣除一轮，就再消耗一点充能，最后一点消耗时状态就会移除。如果提前结束（例如通过 `endable`），剩余充能会保留供下次使用。5e 的 Boots of Speed，物品带 `"charges": 100`（按轮计的 10 分钟），使用方式为 `{"kind": "buff", "targets": "self", "budget": "bonus", "charges": 1, "chargesPerRound": true, "applies": [{"condition": "boots_of_speed", "duration": {"rounds": 100}}]}`。使用它的规则集需要 Capability API 1.623。
+物品的 `use` 或额外使用方式可以写 `"chargesPerRound": true`：它施加的状态会持续到物品充能耗尽。该使用方式仍像往常一样支付自身的 `charges`，用于第一轮；之后状态持续的每一轮，每当状态的计时扣除一轮，就再消耗一点充能，最后一点消耗时状态就会移除。如果提前结束（例如通过 `endable`），剩余充能会保留供下次使用。5e 的 Boots of Speed，物品带 `"charges": {"max": 100}`（按轮计的 10 分钟），使用方式为 `{"kind": "buff", "targets": "self", "budget": "bonus", "charges": 1, "chargesPerRound": true, "applies": [{"condition": "boots_of_speed", "duration": {"rounds": 100}}]}`。使用它的规则集需要 Capability API 1.623。
 
 物品的 `use`（或额外使用方式）可以像目录条目一样写 `needs` 和 `needsAny`：只有具备这些感官的生物才会受到影响。`oncePerTarget` 还可以用于带 `area` 的条目或使用方式：自使它恢复可用的休息以来已经对其使用过的对象，会被该范围跳过；带 `whenSaved` 时，只会标记通过豁免的对象。5e 的 Pipes of Haunting，`{"kind": "debuff", "area": {"shape": "burst", "size": 30, "around": true}, "friendlyFire": false, "needs": ["hearing"], "save": {...}, "applies": [...], "oncePerTarget": {"until": "long", "whenSaved": true}}`：只影响听得到它的敌对生物，通过豁免的生物会免疫，直到一次长休息后。（`friendlyFire: false` 已经会跳过使用者自己的一方。）使用其中任一项的规则集需要 Capability API 1.628。
 
@@ -1941,11 +1949,11 @@ Wings of Flying 则写作 `{"rests": [], "amount": "max", "after": {"hours": {"d
 
 物品效果或人物卡条目的 `keepsOn` 中，每一项可以用 `{ "condition": id, "when": valueRef }` 代替单纯的 id(Capability API 1.653)：只有 `when` 从持有者人物卡读取的值大于零时，该状态才会持续生效。Holy Avenger 在圣武士等级低于 17 时维持其 10 英尺光环，从该等级起则维持其 30 英尺光环；两者各用一项，`when` 分别读取在相应等级时为 1 的派生值；Aura of Protection 在等级 18 时也采用同样做法。使用它的规则集需要 Capability API 1.653。
 
-物品对携带者或使用者的要求（Capability API 1.667）。物品的 `binds.needs` 列出携带者人物卡必须满足的最多 4 项数值界限（`value`、`atLeast`、`atMost`）。不满足要求的人与之绑定后，物品按未穿戴处理：穿戴效果和数值不计入，无论在战斗中还是战斗外，都不会提供其使用选项。物品的 `userNeeds` 用同样的方式列出使用它的基本要求：在战斗外拒绝使用，在战斗中不提供使用选项。`items.needsWaivedBy` 从人物卡读取一个值，该值大于零时免除这两类要求。5e 的“需要由牧师同调”写作 `"binds": {"needs": [{"value": {"field": "cleric_level"}, "atLeast": 1}]}`，牧师的法术卷轴写作 `"userNeeds": [{"value": {"field": "cleric_level"}, "atLeast": 1}]`，Use Magic Device 则写作 `"needsWaivedBy": {"derived": "use_magic_device"}`，该派生值从游荡者等级 13 起为 1。使用其中任何一项的规则集都需要 Capability API 1.667。
+物品对携带者或使用者的要求（Capability API 1.667）。物品的 `binds.needs` 列出携带者人物卡必须满足的最多 8 项数值界限（`value`、`atLeast`、`atMost`）。不满足要求的人与之绑定后，物品按未穿戴处理：穿戴效果和数值不计入，无论在战斗中还是战斗外，都不会提供其使用选项。物品的 `userNeeds` 用同样的方式列出使用它的基本要求：在战斗外拒绝使用，在战斗中不提供使用选项。`items.needsWaivedBy` 从人物卡读取一个值，该值大于零时免除这两类要求。5e 的“需要由牧师同调”写作 `"binds": {"needs": [{"value": {"field": "cleric_level"}, "atLeast": 1}]}`，牧师的法术卷轴写作 `"userNeeds": [{"value": {"field": "cleric_level"}, "atLeast": 1}]`，Use Magic Device 则写作 `"needsWaivedBy": {"derived": "use_magic_device"}`，该派生值从游荡者等级 13 起为 1。使用其中任何一项的规则集都需要 Capability API 1.667。
 
 只需满足所列任一要求的物品（Capability API 1.691）。在 `binds.needs` 旁带 `"needsAny": true`，会让绑定只需满足任一要求，而非全部要求：5e 的“需要由牧师、德鲁伊或邪术师同调”，按每个职业等级各列一项要求，每项为 `atLeast: 1`。`"userNeedsAny": true` 对 `userNeeds` 作同样处理：在吟游诗人、牧师和法师法术列表上的卷轴，三者均可阅读。这两类要求各自最多可列出 8 项（1.691 之前为 4 项）。`items.needsWaivedBy` 仍然免除全部要求。
 
-只对部分穿戴者生效的物品数值（Capability API 1.700）。物品可以带 `statsIf`，最多 4 行 `{"needs": [...], "needsAny": true, "add": {"spell_attack_bonus": 2}}`：在穿戴期间（需要绑定时还须已绑定），每行按照 `binds.needs`(1.667) 的方式读取穿戴者人物卡；满足该行全部 `needs`，或带 `needsAny` 时满足任一要求，就将 `add` 加到物品自身的数值 `stats` 上（缺失项按 0 计），因此所有读取这些数值的 `itemStat` 都会计入。5e 的 Talisman of Pure Good：只允许善良者同调（`binds.needs` 读取阵营的 `wordsTable`，1.690），并用 `"statsIf": [{"needs": [{"value": {"track": "cleric_level"}, "atLeast": 1}, {"value": {"track": "paladin_level"}, "atLeast": 1}], "needsAny": true, "add": {"spell_attack_bonus": 2}}]` 表达善良牧师或圣武士获得的“法术攻击掷骰 +2”。
+只对部分穿戴者生效的物品数值（Capability API 1.700）。物品可以带 `statsIf`，最多 4 行 `{"needs": [...], "needsAny": true, "add": {"spell_attack_bonus": 2}}`：在穿戴期间（需要绑定时还须已绑定），每行按照 `binds.needs`(1.667) 的方式读取穿戴者人物卡；满足该行全部 `needs`，或带 `needsAny` 时满足任一要求，就将 `add` 加到物品自身的数值 `stats` 上（缺失项按 0 计），因此所有读取这些数值的 `itemStat` 都会计入。5e 的 Talisman of Pure Good：只允许善良者同调（`binds.needs` 读取阵营的 `wordsTable`，1.690），并用 `"statsIf": [{"needs": [{"value": {"field": "cleric_level"}, "atLeast": 1}, {"value": {"field": "paladin_level"}, "atLeast": 1}], "needsAny": true, "add": {"spell_attack_bonus": 2}}]` 表达善良牧师或圣武士获得的“法术攻击掷骰 +2”。
 
 伤害拿起者的物品（Capability API 1.701）。物品可以带 `touchHarms`，最多 4 行 `{"needs": [...], "needsAny": true, "dice": "8d6", "flat": 0, "type": "radiant"}`：每当物品在游戏物品栏中进入某人手中（加入其背包、交给对方，或获得更多同种物品），就按照 `binds.needs`(1.667) 的方式读取其人物卡，取满足 `needs` 的第一行掷骰，并从其生命值中扣除（伤势轨道则增加一个最轻种类的印记），日志也会说明；没有 `needs` 的行对任何人都满足。5e 的 Talisman of Pure Good，使用阵营 `wordsTable`(1.690)，将善良读作 1、邪恶读作 -1：`[{"needs": [{"value": {"derived": "goodness"}, "atMost": -1}], "dice": "8d6", "type": "radiant"}, {"needs": [{"value": {"derived": "goodness"}, "atMost": 0}], "dice": "6d6", "type": "radiant"}]`。赝品按其真实身份造成伤害（1.79）。生命值是什么由规则集指定。
 
@@ -1977,7 +1985,7 @@ Wings of Flying 则写作 `{"rests": [], "amount": "max", "after": {"hours": {"d
 
 物品的 `stores` 可以用 `found` 说明被发现时已储存什么：`levels` 为每个物品叠掷一次的骰子（Ring of Spell Storing 的 `"1d6-1"`），`from` 最多列出其自身目录的 40 个条目，每个都带有储存时的 `level` 和可选的 `label`。每个物品叠都会为此列表随机确定一个顺序，依次放入仍能容纳的各条目，最多到其 `count`。物品栏会显示储存内容，战斗中可以施放；一旦在战斗中存入或施放出其中内容，物品叠就保留剩余内容，即使已空也一样。使用它的规则集需要 Capability API 1.576。
 
-穿戴物品的 `paysSlots` 现在只为持有者拥有的资源池支付费用（人物卡上的 `max` 大于 0），还可以写 `paysSlotsMax`，指定该组中的一个资源池：不提供超出该资源池的选项。5e 的 Rod of Absorption，“等级等于或低于你自身的法术位，最高为 5 级”，写作 `{"paysSlots": "slots", "paysSlotsMax": "slots_5"}`。使用 `paysSlotsMax` 的规则集需要 Capability API 1.590。
+穿戴物品的 `paysSlots` 只为持有者拥有的资源池支付费用（人物卡上的 `max` 大于 0），还可以写 `paysSlotsMax`，指定该组中的一个资源池：不提供超出该资源池的选项。5e 的 Rod of Absorption，“等级等于或低于你自身的法术位，最高为 5 级”，写作 `{"paysSlots": "slots", "paysSlotsMax": "slots_5"}`。使用 `paysSlotsMax` 的规则集需要 Capability API 1.590。
 
 ### 取出和持握物品
 
@@ -1990,6 +1998,7 @@ Wings of Flying 则写作 `{"rests": [], "amount": "max", "after": {"hours": {"d
 
 这些键写在生物的数值块或其行动上。
 
+<a id="creature-actions"></a>
 ### 生物行动
 
 生物的行动可以一起充能（Capability API 1.186）：给每个 `"recharge"` 相同的 `"group"` 和相同的骰子，使用任一个都会同时消耗两者，而在生物回合开始时掷一次就能让两者都恢复（metallic dragon 的两种吐息武器）。打击可以带 `"charge"`：`{ "atLeast": 10, "plus": [{ "dice": "2d8", "type": "piercing" }], "save": { "save": "str_save", "difficulty": 14 }, "push": 10, "applies": [{ "condition": "prone", "duration": "instant" }] }` 会在生物本回合的行走以至少 `atLeast` 的直线冲刺结束、径直冲向被它击中的人（每一步都离对方近一格）时，加入其子项；然后目标进行豁免，失败时（没有豁免则总是）被推开并受到这些状态（minotaur 的 Charge）。冲锋依附于对一个目标的一次打击，并且只在棋盘上测量。
@@ -2012,7 +2021,7 @@ gnoll 的 Rampage（Capability API 1.545）。生物的 `"rampage": { "action": 
 
 生物的 `sequence` 步骤可以掷骰决定执行次数（Capability API 1.643）：用 `"dice": { "count": 1, "sides": 4 }` 代替 `times`，例如紫蕈的 1d4 次 Rotting Touch 攻击；掷骰会记入日志，序列可瞄准的目标数上限为骰子可能掷出的最大值；给出的目标较少时，掷出的各次打击会轮流分配给这些目标。`ifHit` 按位置指定一个较早的步骤（从 0 开始计数），该步骤的所有攻击都必须命中同一个生物：随后本步骤会对那个生物执行，不接受自己的目标，例如格里克蠕虫在触须命中后用喙攻击。`optional: true` 允许生物的创建者省略该步骤：序列会为省略可选步骤的每种方式提供一种模式（最多省略 3 个步骤，且绝不能省略全部步骤），例如呓语之球的 Blinding Spittle。使用其中任一项的规则集需要 Capability API 1.643。
 
-对每个生物只使用一次的生物行动（Capability API 1.674）。生物行动可以带 `oncePerTarget`：`{"whenSaved": true}` 放过通过豁免的生物，`{"whenEnds": true}` 放过该行动对其施加的状态已经结束的生物；同时带两项时，满足任一项就放过；两项都不带时，放过所有已对其使用过该行动的生物。被放过的生物在这场战斗中不会再被该行动选中或卷入；带 `"until": "<rest id>"` 时，角色会在人物卡上记住这一点，直到进行该休息。`"shared": "<id>"` 让行动指定相同 ID 的所有生物视为同一个来源；否则，每个生物（按名称区分）的每个行动都各自算一个来源。5e 龙的 Frightful Presence：`{"whenSaved": true, "whenEnds": true, "until": "long"}`；木乃伊的 Dreadful Glare 再加 `"shared": "mummy-glare"`，木乃伊领主的则使用自己的 ID。使用它的规则集需要 Capability API 1.674。
+对每个生物只使用一次的生物行动（Capability API 1.674）。生物行动可以带 `oncePerTarget`：`{"whenSaved": true}` 放过通过豁免的生物，`{"whenEnds": true}` 放过该行动对其施加的状态已经结束的生物；同时带两项时，满足任一项就放过；两项都不带时，放过所有已对其使用过该行动的生物。被放过的生物在这场战斗中不会再被该行动选中或卷入；带 `"until": "<rest id>"` 时，角色会在人物卡上记住这一点，直到进行该休息。`"shared": "<id>"` 让行动指定相同 ID 的所有生物视为同一个来源；否则，每个生物（按名称区分）的每个行动都各自算一个来源。5e 龙的 Frightful Presence：`{"whenSaved": true, "whenEnds": true, "until": "long"}`；木乃伊的 Dreadful Glare 再加 `"shared": "mummy_glare"`，木乃伊领主的则使用自己的 ID。使用它的规则集需要 Capability API 1.674。
 
 生物的打击对被其击倒者的作用（Capability API 1.677）。生物行动可以带 `onFell`：当它的打击使原本没有倒下的人生命值耗尽时，`"stabilizes": true` 让对方稳定下来（需要濒死规则），`applies` 则以该生物为来源，对其施加所列状态。使目标仍然站着的打击，或命中已经倒下的人的打击，都不产生这些效果。5e 巨型蜘蛛的啮咬：`{"stabilizes": true, "applies": [{"condition": "poisoned", "duration": {"rounds": 600}}, {"condition": "paralyzed", "duration": "instant", "endsWith": "poisoned"}]}`；除非规则集另有说明，治疗绝不会结束状态，因此“即使恢复生命值之后也一样”不需要额外设置。使用它的规则集需要 Capability API 1.677。
 
@@ -2035,11 +2044,11 @@ gnoll 的 Rampage（Capability API 1.545）。生物的 `"rampage": { "action": 
 
 一分为二（Capability API 1.475）。生物的 `"splits": {"by": ["lightning", "slashing"], "atLeast": 10, "smallest": "medium"}` 会在受到所列伤害类型之一的打击后，若仍站着且剩余生命值至少为 `atLeast`，就分裂：另一个相同的生物出现在最近的空闲格子中，其回合紧接在原生物之后，两者各有原生物分裂前生命值的一半，向下取整。在带 `combat.sizes` 的战斗中，两者的大小各减小一级，已经小于 `smallest` 的生物不会分裂。新生物最初不带原生物的任何状态。5e 的 Black Pudding 和 Ochre Jelly。使用此功能的规则集需要 Capability API 1.475。
 
-死亡时爆发的生物（Capability API 1.540）。生物可以携带 `"onDeath"`，其写法与 `actions` 中的行动相同，但绝不出现在菜单上，其 `area` 是 `around` 自身的爆发：生物死亡时（离开战斗，而非仅仅倒下），对爆发覆盖到的所有对象结算，豁免、伤害和 `applies` 与任何其他行动相同，绝不等待回应。5e 的 dust mephit 的 Death Burst：`"onDeath": { "id": "death-burst", "name": "Death Burst", "budget": "reaction", "area": { "shape": "burst", "size": 5, "around": true }, "save": { "save": "con_save", "difficulty": 10, "onSuccess": "negates" }, "applies": [{ "condition": "blinded", "duration": { "rounds": 1 } }] }`；balor 的 Death Throes 则在 30 英尺内造成 20d6 火焰伤害，敏捷豁免难度为 20，成功则伤害减半。带有 `zone` 的行动则改为在生物倒下处留下该范围，区域的格子为围绕生物原本占据的每一格形成的爆发；区域必须设置 `"anchor": "point"` 和 `"outlasts": true`，这样即使创造者已离场，仍会在每轮结束时倒数。smoke mephit 的烟云：`"zone": { "rounds": 10, "anchor": "point", "outlasts": true, "triggers": [], "obscures": {} }`。使用此功能的规则集需要 Capability API 1.540。
+死亡时爆发的生物（Capability API 1.540）。生物可以携带 `"onDeath"`，其写法与 `actions` 中的行动相同，但绝不出现在菜单上，其 `area` 是 `around` 自身的爆发：生物死亡时（离开战斗，而非仅仅倒下），对爆发覆盖到的所有对象结算，豁免、伤害和 `applies` 与任何其他行动相同，绝不等待回应。5e 的 dust mephit 的 Death Burst：`"onDeath": { "id": "death_burst", "name": "Death Burst", "budget": "reaction", "area": { "shape": "burst", "size": 5, "around": true }, "save": { "save": "con_save", "difficulty": 10, "onSuccess": "negates" }, "applies": [{ "condition": "blinded", "duration": { "rounds": 1 } }] }`；balor 的 Death Throes 则在 30 英尺内造成 20d6 火焰伤害，敏捷豁免难度为 20，成功则伤害减半。带有 `zone` 的行动则改为在生物倒下处留下该范围，区域的格子为围绕生物原本占据的每一格形成的爆发；区域必须设置 `"anchor": "point"` 和 `"outlasts": true`，这样即使创造者已离场，仍会在每轮结束时倒数。smoke mephit 的烟云：`"zone": { "rounds": 10, "anchor": "point", "outlasts": true, "triggers": [], "obscures": {} }`。使用此功能的规则集需要 Capability API 1.540。
 
 伤害转为治疗生物（Capability API 1.541）。生物的 `"healedBy"` 列出伤害类型，匹配时不区分大小写：这些类型之一的打击不会造成伤害（日志记为免疫），反而恢复等于原本应造成伤害的生命值，不超过其最大值。5e 的 flesh golem 的 Lightning Absorption：`"healedBy": ["lightning"]`；clay golem 对应强酸，iron golem 对应火焰，shambling mound 对应闪电。使用此功能的规则集需要 Capability API 1.541。
 
-伤害向生物施加的状态（Capability API 1.542）。生物的 `"whenHarmedBy"` 最多包含四条规则，每条指定 `by` 伤害类型（匹配时不区分大小写），以及受到这些类型之一的打击并承受非零伤害时，向自身施加的 `applies`；免疫的打击不造成伤害，因此不施加任何状态。5e 的 flesh golem 的 Aversion of Fire：`"whenHarmedBy": [{ "by": ["fire"], "applies": [{ "condition": "aversion-of-fire", "duration": { "rounds": 1 } }] }]`，该状态使其攻击和检定具有劣势，直到其下个回合结束；water elemental 的 Freeze 则由寒冷伤害施加一个使速度降低 20 英尺的状态。使用此功能的规则集需要 Capability API 1.542。
+伤害向生物施加的状态（Capability API 1.542）。生物的 `"whenHarmedBy"` 最多包含四条规则，每条指定 `by` 伤害类型（匹配时不区分大小写），以及受到这些类型之一的打击并承受非零伤害时，向自身施加的 `applies`；免疫的打击不造成伤害，因此不施加任何状态。5e 的 flesh golem 的 Aversion of Fire：`"whenHarmedBy": [{ "by": ["fire"], "applies": [{ "condition": "aversion_of_fire", "duration": { "rounds": 1 } }] }]`，该状态使其攻击和检定具有劣势，直到其下个回合结束；water elemental 的 Freeze 则由寒冷伤害施加一个使速度降低 20 英尺的状态。使用此功能的规则集需要 Capability API 1.542。
 
 用三个键实现 golem 的 Berserk（Capability API 1.543）。生物的 `"rollsAtTurnStart"` 最多包含四条规则，每条都在其回合开始时掷骰，前提是生命值不超过 `healthAtMost`，且尚未具有该规则 `applies` 中的所有状态：`dice` 掷出 `atLeast` 或更高时，就向自身施加这些状态。战斗状态的 `"behavior": { "nearest": true }` 会在持有者每个回合开始时，让其冲向最近一个能看见的其他生物，无论敌友：若尚未在其旁边，就会走到其旁边，而且本回合只能攻击该生物（看不见任何人时，回合由持有者自由行动）。战斗状态的 `"endsAtFullHealth": true` 会在持有者被治疗至满生命值时结束状态。5e 的 flesh golem：`"rollsAtTurnStart": [{ "healthAtMost": 40, "dice": "1d6", "atLeast": 6, "applies": [{ "condition": "berserk", "duration": "until-dispelled" }] }]`，配合 `{ "condition": "berserk", "effects": [], "behavior": { "nearest": true }, "endsAtFullHealth": true }`；clay golem 的设置相同，但生命值门槛为 60。使用其中任一功能的规则集都需要 Capability API 1.543。
 
@@ -2055,9 +2064,9 @@ gnoll 的 Rampage（Capability API 1.545）。生物的 `"rampage": { "action": 
 
 ### 包裹和吞咽
 
-包裹，以及目标测试中的大小（Capability API 1.403）。生物行动可以写 `"engulf": {"upToSize", "save": {"save", "difficulty"}, "ownMovement"?, "atMost"?}`，且不能有自己的 `targets`、`area`、攻击掷骰或豁免。在棋盘上，选择此行动时选择一个由发动者走去的格子，移动距离不超过此行动借给它的速度（带 `ownMovement` 时，则使用它自己剩余的行走距离）；沿途进入大小不超过 `upToSize` 的生物所在空间；停下后，每个被进入过空间的生物都进行该豁免。失败时，行动的 `damage` 和 `applies` 作用于它们；成功时，或发动者已容纳 `atMost` 个生物时，它们被放在最近的空格子上。没有棋盘时，它指向一个生物。带 `"inside": true` 的战斗状态让被施加者留在施加者体内：被困者随困住自己的生物移动，不能自行行走，除了困住它们的生物（以及一同被困的其他生物），其他任何东西都不能作用于它们，它们也不能对外产生任何作用。最后一个这样的状态结束时（脱困检定、`endsWhenSourceDown`），它们被放在困住自己的生物身旁。状态的 `harms` 可以在 `at` 中指定 `"source-turn-start"` 或 `"source-turn-end"`(即施加者的回合开始或结束时)，并带 `"save": {"save", "difficulty"?}`，持有者每次豁免成功都能免受该次伤害；未指定难度时，对抗状态自身的难度。因此 gelatinous cube 的 Engulf 写作 `{"engulf": {"upToSize": "large", "save": {"save": "dex", "difficulty": 12}}, "damage": {"dice": "3d6", "type": "acid"}, "applies": [{"condition": "engulfed"}]}`，其中 `engulfed` 带束缚和 `inside`，通过 DC 12 的 Strength 检定即可结束，并带 `harms: {"at": "source-turn-start", "dice": "6d6", "type": "acid"}`；shambling mound 的 Engulf 在伤害上再加 `"save": {"save": "con", "difficulty": 14}`。目标测试（`targetIs`，以及所有读取目标测试的内容）除了所指定的类型或标签，也接受来自 `combat.sizes` 的 `upToSize` 和 `atLeastSize`：只能擒抱中型或更小目标的啃咬，用 `"targetIs": {"upToSize": "medium"}` 施加擒抱。现在一次召唤还能带来最多 32 个生物（之前为 8），因此 Conjure Animals 召唤的八只狼在 5 级时变为 16 只，在 7 级时变为 24 只。使用其中任何一项的规则集需要 Capability API 1.403。
+包裹，以及目标测试中的大小（Capability API 1.403）。生物行动可以写 `"engulf": {"upToSize", "save": {"save", "difficulty"}, "ownMovement"?, "atMost"?}`，且不能有自己的 `targets`、`area`、攻击掷骰或豁免。在棋盘上，选择此行动时选择一个由发动者走去的格子，移动距离不超过此行动借给它的速度（带 `ownMovement` 时，则使用它自己剩余的行走距离）；沿途进入大小不超过 `upToSize` 的生物所在空间；停下后，每个被进入过空间的生物都进行该豁免。失败时，行动的 `damage` 和 `applies` 作用于它们；成功时，或发动者已容纳 `atMost` 个生物时，它们被放在最近的空格子上。没有棋盘时，它指向一个生物。带 `"inside": true` 的战斗状态让被施加者留在施加者体内：被困者随困住自己的生物移动，不能自行行走，除了困住它们的生物（以及一同被困的其他生物），其他任何东西都不能作用于它们，它们也不能对外产生任何作用。最后一个这样的状态结束时（脱困检定、`endsWhenSourceDown`），它们被放在困住自己的生物身旁。状态的 `harms` 可以在 `at` 中指定 `"source-turn-start"` 或 `"source-turn-end"`(即施加者的回合开始或结束时)，并带 `"save": {"save", "difficulty"?}`，持有者每次豁免成功都能免受该次伤害；未指定难度时，对抗状态自身的难度。因此 gelatinous cube 的 Engulf 写作 `{"engulf": {"upToSize": "large", "save": {"save": "dex", "difficulty": 12}}, "damage": {"dice": "3d6", "type": "acid"}, "applies": [{"condition": "engulfed", "duration": "instant"}]}`，其中 `engulfed` 带束缚和 `inside`，通过 DC 12 的 Strength 检定即可结束，并带 `harms: {"at": "source-turn-start", "dice": "6d6", "type": "acid"}`；shambling mound 的 Engulf 在伤害上再加 `"save": {"save": "con", "difficulty": 14}`。目标测试（`targetIs`，以及所有读取目标测试的内容）除了所指定的类型或标签，也接受来自 `combat.sizes` 的 `upToSize` 和 `atLeastSize`：只能擒抱中型或更小目标的啃咬，用 `"targetIs": {"upToSize": "medium"}` 施加擒抱。一次召唤还能带来最多 32 个生物（之前为 8），因此 Conjure Animals 召唤的八只狼在 5 级时变为 16 只，在 7 级时变为 24 只。使用其中任何一项的规则集需要 Capability API 1.403。
 
-吞咽、吐出与爬出（Capability API 1.405）。战斗状态的 `inside` 可以是对象，代替 `true`：`"room": {"of", "takes"?}` 指定一个生物通过该状态同时能容纳多少，每个体内生物占一个位置，或按 `takes` 中对应其在 `combat.sizes` 中大小的值占位（water elemental 的 Whelm，“一个大型生物，或最多两个中型或更小的生物”，写作 `{"of": 2, "takes": {"large": 2}}`）；放不下的生物不会被吞入。`"releasedWhen": {"dealt", "save": {"save", "difficulty"}, "prone"?}` 让被困者在任何一个回合中从体内对困住自己的生物造成至少 `dealt` 伤害后，于该回合结束时出来，除非困住它的生物豁免成功：behir 的“在单个回合内受到其体内一个生物造成的至少 30 点伤害……DC 14 的 Constitution 豁免……倒地”写作 `{"dealt": 30, "save": {"save": "con", "difficulty": 14}, "prone": true}`。`"corpse": {"costs", "prone"?}` 让被困者在困住自己的生物倒下、状态结束（带 `endsWhenSourceDown`）后仍留在其体内，直到花费 `costs` 的移动距离（采用规则集的距离单位，以“爬出来”操作提供）爬出，落在其身旁；写明倒地时就倒地：purple worm 的“使用 20 英尺移动距离，以倒地姿态出来”。以倒地姿态被释放时，使用战斗中带 `half-move-to-stand` 效果的状态。包裹也以相同方式接受 `"room"`，代替 `atMost`。“一次只能吞咽一个”则由吞咽啃咬自身的 `applies` 配合 `heldAtMost`(1.320) 表达。生物行动可以带 `targetTypes`，读取方式与目录条目相同，因此 behir 的 Constrict 只指向符合 `{"is": {"upToSize": "large"}}` 的目标。生物的连击序列可以带 `"allHit": {"targetIs"?, "applies"?, "uses"?}`：当其中的每次攻击都命中同一个目标，且该目标符合 `targetIs` 时，`applies` 中的状态就会施加到它身上，然后对它使用该生物自身由 `uses` 指定的行动（包裹照常要求它豁免，其他行动则对它结算）。shambling mound 的 Multiattack 是两次 Slam，带 `{"allHit": {"targetIs": {"upToSize": "medium"}, "applies": [{"condition": "grappled", "escapeDc": 14}], "uses": "engulf"}}`。使用其中任何一项的规则集需要 Capability API 1.405。
+吞咽、吐出与爬出（Capability API 1.405）。战斗状态的 `inside` 可以是对象，代替 `true`：`"room": {"of", "takes"?}` 指定一个生物通过该状态同时能容纳多少，每个体内生物占一个位置，或按 `takes` 中对应其在 `combat.sizes` 中大小的值占位（water elemental 的 Whelm，“一个大型生物，或最多两个中型或更小的生物”，写作 `{"of": 2, "takes": {"large": 2}}`）；放不下的生物不会被吞入。`"releasedWhen": {"dealt", "save": {"save", "difficulty"}, "prone"?}` 让被困者在任何一个回合中从体内对困住自己的生物造成至少 `dealt` 伤害后，于该回合结束时出来，除非困住它的生物豁免成功：behir 的“在单个回合内受到其体内一个生物造成的至少 30 点伤害……DC 14 的 Constitution 豁免……倒地”写作 `{"dealt": 30, "save": {"save": "con", "difficulty": 14}, "prone": true}`。`"corpse": {"costs", "prone"?}` 让被困者在困住自己的生物倒下、状态结束（带 `endsWhenSourceDown`）后仍留在其体内，直到花费 `costs` 的移动距离（采用规则集的距离单位，以“爬出来”操作提供）爬出，落在其身旁；写明倒地时就倒地：purple worm 的“使用 20 英尺移动距离，以倒地姿态出来”。以倒地姿态被释放时，使用战斗中带 `half-move-to-stand` 效果的状态。包裹也以相同方式接受 `"room"`，代替 `atMost`。“一次只能吞咽一个”则由吞咽啃咬自身的 `applies` 配合 `heldAtMost`(1.320) 表达。生物行动可以带 `targetTypes`，读取方式与目录条目相同，因此 behir 的 Constrict 只指向符合 `{"is": {"upToSize": "large"}}` 的目标。生物的连击序列可以带 `"allHit": {"targetIs"?, "applies"?, "uses"?}`：当其中的每次攻击都命中同一个目标，且该目标符合 `targetIs` 时，`applies` 中的状态就会施加到它身上，然后对它使用该生物自身由 `uses` 指定的行动（包裹照常要求它豁免，其他行动则对它结算）。shambling mound 的 Multiattack 是两次 Slam，带 `{"allHit": {"targetIs": {"upToSize": "medium"}, "applies": [{"condition": "grappled", "duration": "instant", "escapeDc": 14}], "uses": "engulf"}}`。使用其中任何一项的规则集需要 Capability API 1.405。
 
 吞咽续篇（Capability API 1.407）。行动施加的内容（`applies`）可以带 `"targetHolds": {"conditions"?, "fromSelf"?}`：仅对已经具有所列状态之一的目标施加，状态可以来自任何人，也可以要求来自当前施加者；在施加时读取，因此同一列表中先施加的状态也算。与行动自身的 `targetHolds` 不同，行动的其余部分仍可作用于任何人：kraken 的 Bite 命中谁就伤害谁，只有被该 kraken 擒抱的目标才会被吞咽（`{"condition": "swallowed", …, "targetHolds": {"fromSelf": ["grappled"]}}`）。`"endsOnTarget": [conditions]` 在该状态施加后，移除目标身上由当前施加者施加的所列状态：purple worm 的吞咽，随后“擒抱结束”。带 `inside` 的状态上的 `"harmsPuller": {"dice"?, "flat"?, "type"?}`，指定试图把该状态持有者拉出来的生物会受到的伤害，无论成败。拉出操作是一个带 `"pulls": true`、并用 `"targetHolds"` 指定该 `inside` 状态的对抗：对身处另一生物体内的人提供该操作，能够穿过该生物的身体触及被困者，距离量到该生物，以该束缚指定的脱困 DC（其 `escapeDc`）为对抗难度；未指定时使用对抗自身的 `difficulty`，不设防守方。其 `onWin.ends` 移除束缚，让被困者出现在该生物身旁。5e 的 gelatinous cube 写作 `{"id": "pull_out", "label": "Pull out", "budget": "action", "pulls": true, "targets": "ally", "targetHolds": "engulfed", "attacker": {"checks": ["might"]}, "onWin": {"ends": [{"condition": "engulfed", "on": "target"}]}}`，cube 的 Engulf 施加 `engulfed` 时带 `"escapeDc": 12` 和 `"harmsPuller": {"dice": "3d6", "type": "acid"}`；water elemental 的 Whelm 只指定 `"escapeDc": 14`，不加其他内容。身处另一生物体内的任何人，都按该生物的位置判定是否能触及。战斗状态可以带 `"takesSourceHarm": {"share"}`：在持续期间，其持有者承受施加者所受伤害的该份额，施加者只承受余下的伤害，向下取整。rug of smothering 的 Damage Transfer 写作 `{"share": 0.5}`，放在其 Smother 施加的 `smothered` 状态上，该状态带 `"endsWith": "grappled"` 和 `"heldAtMost": 1`(一次一个目标)，同时施加带 `"escapeDc": 13` 的 `grappled`；该状态的 `harms` 在目标的每个回合开始时造成 10 (2d6 + 3) 钝击伤害，`restrained` 和 `blinded` 也都带 `"endsWith": "grappled"` 一同施加。使用其中任何一项的规则集需要 Capability API 1.407。
 
@@ -2096,7 +2105,7 @@ Engine 用五种心智之一操控所有无人操控的生物：`mindless` 攻�
 若原本会是 `tactical`，
 则改为 `genius`。
 完全未指定时，`beast` 类型的生物按本能战斗，`construct` 或 `ooze` 为无心智，
-其他生物按原有方式战斗。
+其他生物为 `tactical`。
 GM 仍可为单场战斗指定心智。
 5e：`"minds": {"ability": "int", "tiers": [{"atLeast": 0, "mind": "mindless"}, {"atLeast": 3, "mind": "cunning"}, {"atLeast": 8, "mind": "tactical"}, {"atLeast": 15, "mind": "genius"}]}`，
 野兽为 `instinct`，
@@ -2108,8 +2117,8 @@ kraken(智力 22)就是天才。
 Engine 也会权衡格子带来的危险、保护正受对手攻击的受伤友方，
 以及攻击己方已经在攻击的目标；
 谨慎、胆小或耐心的生物，
-或受伤的动物，
-会在攻击与闪避、脱身（先 `disengage`，
+或动物，
+受伤后会在攻击与闪避、脱身（先 `disengage`，
 再逃跑）及躲藏之间权衡。`tactical` 或 `genius` 的生物会为回应保留资源：
 它不会轻易花掉自己持有的反应（Counterspell、Shield）仍可用来支付的最后一个槽位、最后一次使用或最后一点资源池余量。
 如果没有对手能在它下个回合前走近并打击它，
@@ -2124,6 +2133,8 @@ Engine 也会权衡格子带来的危险、保护正受对手攻击的受伤友�
 只要仍能射击目标，
 就会留在射击的位置，
 而不会走近迎敌。
+两者都不适用于近身打击强得多的生物，
+它会在射击后走近。
 使用 `mind` 或 `combat.minds` 的规则集需要 Capability API 1.761。
 
 丧失斗志（Capability API 1.762）。`combat.morale` 指定 Engine 操控的生物何时、如何检定勇气。
@@ -2157,7 +2168,8 @@ Old-School Essentials：`{"check": {"roll": "2d6"}, "on": ["first-fall", "half-d
 在生物回合开始时处于突袭状态的回合检定；
 以及 `helpless`，
 在生物开始一个无法伤害另一方的回合时检定一次（菜单中除了擒抱、推撞等对抗外，
-没有任何能对准另一方的选项）；`"halfDownUnanswered": true` 使 `half-down` 仅在另一方尚未损失任何生物时才算数。
+没有任何能对准另一方的选项，
+或另一方全部在空中，而它既不能飞行也不能射击）；`"halfDownUnanswered": true` 使 `half-down` 仅在另一方尚未损失任何生物时才算数。
 完整的 Dungeon Master's Guide 规则：`{"check": {"save": "wis_save", "difficulty": 10}, "on": ["surprised", "hurt", "helpless", "leader-down", "half-down"], "halfDownUnanswered": true, "surrenders": ["cunning", "tactical", "genius"], "unlessImmune": "frightened"}`。
 故事指定为己方首领的生物（遭遇的 `aiHints.leader`，
 例如生物图鉴中没有首领标记的强盗头目），
@@ -2170,6 +2182,7 @@ Old-School Essentials：`{"check": {"roll": "2d6"}, "on": ["first-fall", "half-d
 
 Engine 如何衡量法术或能力施加在某人身上的效果。它读取规则集自身的 `combat.conditions`：每种效果都相当于一回合的一部分（`cannot-act` 为完整一回合，攻击劣势约为三分之一），让持有者逃跑、乱走或浪费回合的 `behavior` 价值更高，受伤害便结束的状态价值更低，再按持续时间、目标用 d20 掷骰豁免失败的概率及目标的危险程度调整。因此，定身会施加给打击最强的对手，绝不会施加给已具有该状态或对其免疫的对手；爆发若也会卷入施放者己方，则会把对己方的损害计入权衡。开始另一个需维持的法术时，会计入因此将放弃的那个法术；伤害正在维持法术的人也略有额外价值。会取消效果的回应（Counterspell）价值等于它所阻止的效果：会对其施放者己方造成的伤害和状态，或会给予另一方的治疗。这里的内容都不需要更新的 Capability API。
 
+<a id="behavior-roles-and-temperaments"></a>
 ### 行为、职责和性格
 
 生物如何作战（Capability API 1.763）。`behavior` 在 `mind` 之外指定 Engine 操控的生物如何战斗：
@@ -2200,7 +2213,7 @@ ghoul `{"ambush": true}`，
 mage `{"role": "controller", "targets": ["casters"]}`。
 使用这类 `behavior` 的规则集需要 Capability API 1.763。
 
-各战斗定位的行为（战斗 AI A1）。`bruiser` 直接作战，没有特别的优先目标。`bulwark` 保护友方：
+Engine 操控生物时各战斗定位的行为。`bruiser` 直接作战，没有特别的优先目标。`bulwark` 保护友方：
 最看重能让对手远离友方的行动，
 并在行走结束时停在正受对手攻击的友方身边。`skirmisher` 更看重终结打击和参与己方的攻击，
 并喜欢与已经攻击目标的友方分处目标两侧作出打击（夹击）。
@@ -2243,8 +2256,7 @@ mage `{"role": "controller", "targets": ["casters"]}`。
 cult fanatic 的追随者 `{"guards": ["casters"]}`。
 使用 `guards` 的规则集需要 Capability API 1.777。
 
-首领（战斗 AI A6，
-无 Capability 次版本要求）。
+首领（无需额外的 Capability API 版本）。
 领导己方的生物（数值块带 `"leader": true`，
 或由故事标记）会在自身最初两轮优先采用同时帮助多个己方生物的手段（针对友方且目标数不止一个或带范围的选项：
 战吼、Bless；
@@ -2271,7 +2283,7 @@ cult fanatic 的追随者 `{"guards": ["casters"]}`。
 
 饥饿的生物（Capability API 1.784）。`behavior.temperament` 为 `hungry` 的性格从不随机分配，只能由生物数据或故事指定，动物也可以具有这种性格：它会选定一个猎物并持续追击，能抓住就抓住；一旦通过可拖拽的状态（`dragged`，1.497）抓住目标，就会先将目标拖离所有其他人，再次发动打击，而且只要还抓着目标，就不会走向其他人。5e：巨鳄、蛰伏伪怪或格里克 `{"temperament": "hungry"}`，其擒抱的 `grappled` 状态带有拖拽效果。将 `hungry` 指定为性格或转变的 `to` 的规则集需要 Capability API 1.784。
 
-飞行者保持在触及范围之外（战斗 AI A7，无 Capability 次版本要求）。在带高度层级的棋盘上（`combat.elevation.levelHeight`），如果 Engine 操控的生物能飞行且有可用于射击的手段，而它本会在附近有无法飞行的对手时于地面结束回合，就会飞起来。`bruiser`、`reckless` 生物和无心智生物除外。状态作用于持有者己方的光环，也会按其为触及范围内每个友方带来的收益估值，因此对自身施放 Leadership 也有施放价值。
+飞行者保持在触及范围之外（无需额外的 Capability API 版本）。在带高度层级的棋盘上（`combat.elevation.levelHeight`），如果 Engine 操控的生物能飞行且有可用于射击的手段，而它本会在附近有无法飞行的对手时于地面结束回合，就会飞起来。`bruiser`、`reckless` 生物和无心智生物除外。状态作用于持有者己方的光环，也会按其为触及范围内每个友方带来的收益估值，因此对自身施放 Leadership 也有施放价值。
 
 <a id="boards-screens-and-sheets"></a>
 ## 棋盘、界面和人物卡
@@ -2294,7 +2306,7 @@ Held Ground 与收割（Capability API 1.323）。战斗可以在 Held Ground �
 
 道具与汲取（Capability API 1.331）。战斗状态可以写 `"whileNearProp": {"prop": "Year-Wheel", "within": 10}`：只有当持有者站在棋盘上带该标签、仍立着的道具的该距离（规则集自身单位）之内时，它才生效；在其他任何地方，或该道具被破坏后，它被压制而不是结束；没有棋盘的战斗中它保持生效。The Wheel's Favour 就是如此。生物行动的爆发 `area` 可以写 `"aroundProp": "Shelf"`：无论瞄准哪里，它都覆盖带该标签、仍立着的道具 `size` 之内的每一格，包括道具之后的格子。Granary 书架行周围的 Shelves Lean 就是如此。光环可以写 `"feeds": 15`：每当光环触及的人被放倒、倒下或被杀死时，其持有者就恢复这么多生命值，光环也可以只做这件事。The Owed 的 Collector 就是如此。使用其中任何一项的规则集需要 Capability API 1.331。
 
-重新点亮、坠入，以及道具旁的使用（Capability API 1.332）。棋盘道具（遭遇战的 `board.props`，或战场上绘制的道具）可以写 `"relight": {"light": "bright", "squares": 2, "budget"?: "action"}`：只要它 `squares` 格之内有任何一格按战斗的读取不处于该光照，站在它旁边的人就会以该额度（未写明时为 `action`）获得“Light it again”选项，把该光照施加到所有这些格子上。Bonfire Gutters 之后 The Owed 的篝火就是如此。生物行动的 `ground` 可以在其 `terrain` 旁写 `"occupants": "stay"`：站在地面变得无人能站之处的人会留在那里，穿过冰面掉进水里，而不是被移到最近的空格（默认的 `"shove"`）。目录条目或物品使用可以写 `"usableNear": {"prop": "Year-Wheel", "within": 5}`：只在使用者站在以 ID 或标签指定的、仍立着的道具的该距离之内时才提供，在没有棋盘的战斗中从不提供。在 Year-Wheel 旁的 Fennick's Hymnal 就是如此。从 1.332 起，`whileNearProp`、`aroundProp` 和 `usableNear` 都以相同方式指定道具：用其 ID(`"p1"`)，或宽松地读取其标签，忽略大小写、开头的“the”以及字母和数字以外的一切，因此 `"Year-Wheel"` 能找到标签为“The Year-Wheel”的道具。使用 `usableNear` 或 `occupants` 的规则集需要 Capability API 1.332。
+重新点亮、坠入，以及道具旁的使用（Capability API 1.332）。棋盘道具（遭遇战的 `board.props`，或战场上绘制的道具）可以写 `"relight": {"light": "bright", "squares": 2, "budget"?: "action"}`：只要它 `squares` 格之内有任何一格按战斗的读取不处于该光照，站在它旁边的人就会以该额度（未写明时为 `action`）获得“Light Bonfire again”（其中为道具的 `label`）选项，把该光照施加到所有这些格子上。Bonfire Gutters 之后 The Owed 的篝火就是如此。生物行动的 `ground` 可以在其 `terrain` 旁写 `"occupants": "stay"`：站在地面变得无人能站之处的人会留在那里，穿过冰面掉进水里，而不是被移到最近的空格（默认的 `"shove"`）。目录条目或物品使用可以写 `"usableNear": {"prop": "Year-Wheel", "within": 5}`：只在使用者站在以 ID 或标签指定的、仍立着的道具的该距离之内时才提供，在没有棋盘的战斗中从不提供。在 Year-Wheel 旁的 Fennick's Hymnal 就是如此。从 1.332 起，`whileNearProp`、`aroundProp` 和 `usableNear` 都以相同方式指定道具：用其 ID(`"p1"`)，或宽松地读取其标签，忽略大小写、开头的“the”以及字母和数字以外的一切，因此 `"Year-Wheel"` 能找到标签为“The Year-Wheel”的道具。使用 `usableNear` 或 `occupants` 的规则集需要 Capability API 1.332。
 
 战斗棋盘美术（Capability API 1.333）。战斗棋盘可以用棋盘包绘制：按格子网格排列的 PNG 图集（RPG Maker 风格为 48 像素），地块使用固定 ID，在 Pixelforge 中制作并保存在素材库中（`POST /api/game-tile-packs/boards`）。`bt_plains`、`bt_forest`、`bt_mountain`、`bt_ruin`、`bt_water` 和 `bt_wall` 是地形，每种最多八个变体，按格子逐一挑选，或使用一个比格子更大的图案铺满整个棋盘；`bt_edge_water` 和 `bt_edge_wall` 是由十六块组成的双网格块，四格乘四格，按 Pixelforge 的 `edge_` 块排列，用来把水和墙与旁边的平原融合；`bt_height1` 到 `bt_height3` 是抬高地面上的边缘。`bo_dim`、`bo_dark`、`bo_sunlight`、`bo_fog_light`、`bo_fog_heavy`、`bo_growth`、`bo_ice`(冬季的格子)、`bo_zone`、`bo_aim` 和 `bo_reach` 绘制在格子之上，代替现在的着色。道具的贴图是横跨其格子的 `bp_<name>`(道具上写 `"art": "bp_bonfire"`；省略时取其标签的小写单词，用 `_` 连接，并去掉开头的“the”，因此“The Year-Wheel”是 `bp_year_wheel`)，被破坏后则为 `bp_<name>_broken`。绘制的战场或遭遇战的棋盘可以用 `"pack": "local/<id>"` 指定其包；没有指定时，先用素材库中与其环境对应的包（包的 `environment`），再用内置的 `board/<environment>`，最后按现在的方式绘制；道具还会在素材库的道具包（`"environment": "props"`）中查找，然后是内置的 `board/props`。包中缺少的地块按现在的方式绘制。目录区域可以写 `"art": "bz_<name>"`：它覆盖的每一格都用棋盘包中的该地块绘制，否则用 `bo_zone`。使用区域 `art` 的规则集需要 Capability API 1.333。
 
@@ -2321,13 +2333,11 @@ Held Ground 与收割（Capability API 1.323）。战斗可以在 Held Ground �
 
 战斗姿态（Capability API 1.786）。`combat.poses` 指定哪些行为通过祈祷完成，
 以及哪些状态隐藏持有者，
-当前用于战斗画面的标记，
-之后用于美术表现；
+用于战斗画面的标记；
 规则本身绝不读取它。`hidden` 列出会隐藏持有者的实时状态：
 持有其中任一状态，
 或通过 `combat.hiding` 隐藏的队伍成员，
-会标记为“已躲藏”，
-并在画面上以潜行姿态显示（对手绝不会这样标记）。`divine` 指通过祈祷施放的能力：
+会在画面上标记为“已躲藏”（对手绝不会这样标记）。`divine` 指通过祈祷施放的能力：
 人物卡中该能力所在行的 `column` 包含 `values` 之一（不区分大小写匹配），
 或该能力属于 `entries` 之一（`catalog/entry`），
 无论由谁使用；

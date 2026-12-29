@@ -4,10 +4,10 @@ Diese Seite zeigt dir, wie du den Charakterbogen eines Regelsatzes gestaltest: A
 
 ## Der Bogen
 
-- `sections` gruppiert die Einträge im Editor. Felder, abgeleitete Werte und Listen nennen mit `section` den Abschnitt, in dem sie stehen; Attribute, Fertigkeiten und Rettungswürfe dürfen das ebenfalls. Der Editor, der Bogen im Spiel und der Bogenblock des Game Master zeigen sie dann unter dieser Überschrift. Ein Bogen, der bei ihnen keinen Abschnitt nennt, zeigt sie genau wie bisher. Ein Abschnitt kann außerdem eine `untrained`-Regel tragen (siehe unten).
+- `sections` gruppiert die Einträge im Editor. Felder, abgeleitete Werte und Listen nennen mit `section` den Abschnitt, in dem sie stehen; Attribute, Fertigkeiten und Rettungswürfe dürfen das ebenfalls. Der Editor, der Bogen im Spiel und der Bogenblock des Game Master zeigen sie dann unter dieser Überschrift. Ein Bogen, der bei ihnen keinen Abschnitt nennt, zeigt sie unter ihren üblichen Überschriften. Ein Abschnitt kann außerdem eine `untrained`-Regel tragen (siehe unten).
 - `abilities` enthält die Grundwerte. `skills` und `saves` können jeweils das Attribut nennen, mit dem sie würfeln, sowie ein `cap` und eine `untrained`-Regel (siehe unten).
 - `fields` enthält einzelne Werte. Typen: `number`, `text`, `longtext`, `boolean`, `enum` (eine feste Auswahlliste) und `dice` (Text wie `1d8`). Ein `text`-Feld oder eine Listenspalte kann `suggestions` ergänzen (Capability API 1.796): bis zu 40 Wörter, die darunter als Chips angeboten werden. Ein Klick auf einen Chip fügt dessen Wort zum Text im Feld hinzu; Spieler können das Feld weiterhin frei ausfüllen, etwa mit den bevorzugten Feinden eines Waldläufers aus den Kreaturentypen. Ein solches Feld kann mit `pick` auch die Anzahl der auszuwählenden Einträge angeben (Capability API 1.797), einen vom Bogen gelesenen Wert, etwa eine abgeleitete Anzahl, die mit der Klassenstufe steigt: Der Editor zeigt „Choose N“ und die Anzahl der ausgewählten Einträge an und bietet keine weiteren Chips mehr an, sobald N ausgewählt sind. Eingegebener Text wird jedoch nie abgelehnt.
-- `derived`-Werte werden aus anderen Werten berechnet und können nicht überschrieben werden. Ein Bogen darf bis zu 800 davon haben (Capability API 1.729; 400 ab 1.111, 240 ab 1.88, 120 ab 1.84, davor 60); ein Paket mit mehr als 240 deklariert 1.111 und eines mit mehr als 400 deklariert 1.729. Die Operationen sind `sum`, `min`, `max`, `scale` (mit einer festen Zahl multiplizieren und runden), `multiply` (zwei bis sechs Werte miteinander multipliziert, etwa ein Constitution-Modifikator mal die Stufe; Capability API 1.82), `stepTable` (einen Wert in Schwellen nachschlagen, etwa den Übungsbonus anhand der Stufe) und `enumTable` (eine Zahl für jeden Wert eines Enum-Felds oder eines Live-Zustands; siehe unten „Live-Zustände“).
+- `derived`-Werte werden aus anderen Werten berechnet und können nicht überschrieben werden. Ein Bogen darf bis zu 800 davon haben (Capability API 1.729; 400 ab 1.111, 240 ab 1.88, 120 ab 1.84, davor 60); ein Paket mit mehr als 240 deklariert 1.111 und eines mit mehr als 400 deklariert 1.729. Die Operationen sind `sum`, `min`, `max`, `scale` (mit einer festen Zahl multiplizieren und runden), `multiply` (zwei bis sechs Werte miteinander multipliziert, etwa ein Constitution-Modifikator mal die Stufe; Capability API 1.82), `stepTable` (einen Wert in Schwellen nachschlagen, etwa den Übungsbonus anhand der Stufe), `enumTable` (eine Zahl für jeden Wert eines Enum-Felds oder eines Live-Zustands; siehe unten „Live-Zustände“) und `wordsTable` (eine Zahl für die Wörter, die ein Textfeld enthält; Capability API 1.690, siehe [Mechanik von Regelsatzeinträgen](ruleset-mechanics.md)).
 - `lists` enthält Tabellen mit eigenen Spalten, etwa für Ausrüstung, Zauber oder Merkmale. Eine Liste hat bis zu 24 Spalten; ein Paket mit einer Liste von mehr als 12 Spalten deklariert Capability API 1.165. Eine Liste mit `pools` macht jede Zeile zu einer Ressource mit eigenem Maximum, etwa für Klassenmerkmale mit begrenzten Nutzungen. Eine Zahlenspalte kann durch einen Wurf gefüllt werden: `"roll": { "count": 1, "sides": 8 }`, wobei `sides` eine Zahl ist, eine andere Spalte derselben Zeile (`{ "column": "die" }`, eine Zahlenspalte oder ein Enum, dessen Werte sich als Würfel wie `d8` lesen) oder ein Wert vom Bogen. Der Bogeneditor zeigt eine Roll-Schaltfläche, die die eigenen Würfel der Engine wirft und die Summe einträgt, begrenzt auf `min` und `max` der Spalte (Capability API 1.85).
 - `live` enthält, was sich im Spiel verändert: `pools` (Trefferpunkte, Zauberplätze, Grit), `tracks` (eine Zahl auf einer Skala, etwa Erschöpfung, oder eine Wundleiste mit ankreuzbaren Kästchen), `text` (kurze Notizen, etwa zur Konzentration eines Charakters), `conditions` und `states` (ein Wert aus einer geschlossenen Menge, etwa eine Gestalt oder eine Haltung).
 
@@ -186,18 +186,20 @@ Hängt die Länge einer Leiste von der Zähigkeit des Charakters ab, gib ihr `bo
 
 ## Der Abzug auf deine Würfe
 
-`resolution.penaltyFrom` nennt die Wundleiste, deren Abzug für jede Probe dieses Regelsatzes gilt. Der Abzug gilt nur, wenn du ihn deklarierst. Ohne sie würfelt ein Regelsatz daher genauso wie vor der Einführung von Wundleisten.
+`resolution.penaltyFrom` nennt die Wundleiste, deren Abzug für jede Probe dieses Regelsatzes gilt. Der Abzug gilt nur, wenn du ihn deklarierst. Ein Regelsatz, der die Angabe weglässt, würfelt daher ohne Abzug.
 
 Was der Abzug BEWIRKT, bestimmt wie beim eigenen Bogenwert die Auflösungsart:
 
-- Bei `dice-pool` werden **Würfel aus dem Pool entfernt**, höchstens bis zu deinem `pool.min`. Bei `pool.min` gleich 1 wirft selbst ein Charakter auf der untersten Stufe einen Würfel. Bei `pool.min` gleich 0 wirft er keinen und scheitert ohne Wurf.
+- Bei `dice-pool` werden **Würfel aus dem Pool entfernt**, höchstens bis zu deinem `pool.min`. Bei `pool.min` gleich 1 wirft selbst ein Charakter auf der untersten Stufe einen Würfel. Bei `pool.min` gleich 0 wirft er keinen und scheitert ohne Wurf. Auch bei `dice-highest` werden Würfel aus dem Pool entfernt.
 - Bei `dice-sum` gilt ein **fester Modifikator auf den Wurf**, verrechnet mit derselben Zahl, die bereits Attribut und Ausbildung addieren.
+- Bei `roll-against` wird der Abzug **von der Zahl abgezogen, gegen die gewürfelt wird**.
+- Bei `symbol-pool` sind es **Komplikationswürfel**.
 
 Die genannte Leiste muss eine Wundleiste sein. Eine einfache Zahlenleiste hat keinen anzuwendenden Abzug; ein Verweis darauf wird beim Import abgelehnt. Das Ergebnis nennt den angewendeten Abzug, damit Spieler die kleinere Würfelanzahl nachvollziehen können. Auch der Bogenblock des Game Master zeigt die Stufe und ihren Abzug.
 
 ## Modifikatoren vom Bogen
 
-Manche Zahlen auf einem Bogen gelten für jeden Wurf, auf den sie sich beziehen: ein schwerer Rucksack bei jedem Klettern, ein Rüstungsabzug bei jedem Schleichen, ein Segen bei allem. `resolution.adjust` drückt das bei beiden Auflösungsarten aus:
+Manche Zahlen auf einem Bogen gelten für jeden Wurf, auf den sie sich beziehen: ein schwerer Rucksack bei jedem Klettern, ein Rüstungsabzug bei jedem Schleichen, ein Segen bei allem. `resolution.adjust` drückt das bei jeder Auflösungsart aus:
 
 ```json
 "adjust": [{ "value": { "derived": "burdened" }, "abilities": ["brawn"] }]
@@ -205,7 +207,7 @@ Manche Zahlen auf einem Bogen gelten für jeden Wurf, auf den sie sich beziehen:
 
 - `value` ist ein Wert vom Bogen in derselben Form, die ein abgeleiteter Wert liest, einschließlich des Live-Zustands. Eine negative Zahl zieht ab. Ember Roads addiert den Bulk-Wert der eingepackten Ausrüstung eines Charakters zu Burden, und eine Stufentabelle macht aus je drei Punkten davon einen Abzug von eins auf jeden Brawn-Wurf. Über eine Tabelle, die auf einem Live-Zustand beruht, wirkt sich eine Gestalt oder Haltung auf die Würfel aus (siehe „Live-Zustände“).
 - `abilities` ist optional. Mit dieser Angabe gilt der Modifikator nur für eine Probe, die mit einem dieser Attribute würfelt: das Attribut selbst, eine Fertigkeit oder ein Rettungswurf mit diesem Attribut, eine per `with=` damit gewürfelte Fertigkeit oder ein Attributspaar, das es enthält. Ohne die Angabe gilt er für jede Probe.
-- Er wird dort angewendet, wo auch der Wundabzug gilt: als Würfel bei einem Pool, mit derselben Untergrenze `pool.min`, und als feste Zahl bei einer Summe, innerhalb der Modifikatorsumme im Wurfprotokoll. Bis zu acht Einträge, die für jede Probe addiert werden.
+- Er wird dort angewendet, wo auch der Wundabzug gilt, etwa als Würfel bei einem Pool, mit derselben Untergrenze `pool.min`, oder als feste Zahl bei einer Summe, innerhalb der Modifikatorsumme im Wurfprotokoll. Bis zu acht Einträge, die für jede Probe addiert werden.
 - Ein Regelsatzkampf addiert ihn zu Kampfbeginn zu jedem Wurf, den er aus einem Bogen bildet: Ein mit einem Attribut oder einer Fertigkeit gewürfelter Angriff, ein Rettungswurf sowie eine Probe in einer vergleichenden Probe und eine Initiative, die aus einem Attribut, einer Fertigkeit oder einem Rettungswurf gelesen werden, erhalten die Einträge für dieses Attribut. Alle anderen Würfe erhalten nur die Einträge, die für jeden Wurf gelten.
 - Ein Charakter ohne Bogen erhält nichts davon, genauso wie er keinen Modifikator erhält.
 
@@ -258,7 +260,7 @@ Uhren gehören zur Gruppe beziehungsweise zur Szene, nicht zu einem Charakter. D
 
 Namen sind einzelne Zeilen mit 1–100 Zeichen ohne doppelte Anführungszeichen, eckige Klammern, Steuerzeichen oder Makro-Klammern. Jedes Tag verlangt genau eine Aktion. Befehle werden in der Reihenfolge der Antwort angewendet; eine Uhr kann also in derselben Antwort angelegt und vorgerückt werden. Die Engine schreibt jedes Tag mit `result="ok" now="4/6"` (oder `now="cleared"`) oder mit `result="refused" reason="..."` neu. Vom Modell gelieferte Ergebnisattribute werden verworfen. Unbekannte Uhren und fehlerhafte Anfragen werden abgelehnt; pro Antwort werden höchstens 40 Befehle angewendet.
 
-Game Mode zeigt neben dem Gruppenstatus einen segmentierten Kreis, den Namen und den Füllstand. Die Tags bleiben als Belege in der gespeicherten Antwort und werden in der Erzählung ausgeblendet. Uhren werden in jedem Snapshot des Spielzustands als `rulesetClocks` gespeichert; fehlende Daten bedeuten, dass es keine Uhren gibt. Eine neu generierte Antwort beginnt beim vorherigen Snapshot, ein Fortsetzen beim aktuellen, und das Auswählen oder Entfernen von Swipes oder Nachrichten stellt die Uhren zusammen mit dem Rest dieses Snapshots wieder her.
+Game Mode zeigt in der Nähe der Karte einen segmentierten Kreis, den Namen und den Füllstand. Die Tags bleiben als Belege in der gespeicherten Antwort und werden in der Erzählung ausgeblendet. Uhren werden in jedem Snapshot des Spielzustands als `rulesetClocks` gespeichert; fehlende Daten bedeuten, dass es keine Uhren gibt. Eine neu generierte Antwort beginnt beim vorherigen Snapshot, ein Fortsetzen beim aktuellen, und das Auswählen oder Entfernen von Swipes oder Nachrichten stellt die Uhren zusammen mit dem Rest dieses Snapshots wieder her.
 
 ## Gruppenbogen: Eine Crew, ein Schiff oder gemeinsame Story Points
 
@@ -278,9 +280,9 @@ Capability API **1.144** ergänzt neben `sheet` ein optionales `party` auf der o
 }
 ```
 
-`fields` verwendet dasselbe Feldschema wie `sheet.fields`, `pools` das von `sheet.live.pools`, einschließlich `start`, `group`, `hideWhen` und `allowTemp`. Mindestens ein Feld oder ein Pool ist nötig, und ihre IDs müssen innerhalb des Gruppenbogens eindeutig sein. IDs von Charakter und Gruppe dürfen übereinstimmen. Gruppenbögen haben in dieser Nebenversion keine Abschnitte, Listen, Attribute, abgeleiteten Werte oder Migrationen des Charakterbogens. Das `max` eines Pools liest eine Konstante oder ein Zahlenfeld der Gruppe. Formeln eines Charakters können keine Gruppenwerte lesen, und Formeln der Gruppe keine Charakterwerte. Auch `hideWhen` nennt nur Felder der Gruppe.
+`fields` verwendet dasselbe Feldschema wie `sheet.fields`, `pools` das von `sheet.live.pools`, einschließlich `start`, `group`, `hideWhen` und `allowTemp`. Mindestens ein Feld oder ein Pool ist nötig, und ihre IDs müssen innerhalb des Gruppenbogens eindeutig sein. IDs von Charakter und Gruppe dürfen übereinstimmen. Gruppenbögen haben keine Abschnitte, Attribute, abgeleiteten Werte oder Migrationen des Charakterbogens. Das `max` eines Pools liest eine Konstante oder ein Zahlenfeld der Gruppe. Formeln eines Charakters können keine Gruppenwerte lesen, und Formeln der Gruppe keine Charakterwerte. Auch `hideWhen` nennt nur Felder der Gruppe.
 
-`advancement.fields` nennt Zahlen-, Text- oder Langtextfelder, die der GM dauerhaft ändern darf. `advancement.text` und `text` nehmen je eine promptsichere Zeile mit höchstens 400 Zeichen. Das optionale `summary` verwendet `gm.sheetSummary` wieder: Seine `fields` wählen Felder der Gruppe aus; `derived` und `lists` müssen leer sein. Ohne Zusammenfassung werden alle sichtbaren Felder der Gruppe gezeigt. Pools erscheinen immer.
+`advancement.fields` nennt Zahlen-, Text- oder Langtextfelder, die der GM dauerhaft ändern darf. `advancement.text` und `text` nehmen je eine promptsichere Zeile mit höchstens 400 Zeichen. Das optionale `summary` verwendet `gm.sheetSummary` wieder: Seine `fields` wählen Felder der Gruppe aus; `derived` muss leer sein, und `lists` darf nur die eigenen Listen der Gruppe nennen (siehe unten). Ohne Zusammenfassung werden alle sichtbaren Felder der Gruppe gezeigt. Pools erscheinen immer.
 
 ```text
 [sheet: sheet="party" op="restore" pool="coin" amount="3"]
@@ -291,7 +293,7 @@ Capability API **1.144** ergänzt neben `sheet` ein optionales `party` auf der o
 
 `sheet="party"` wählt den gemeinsamen Bogen; lass `who` weg. Das bisherige `who="party"` gilt weiterhin für jeden **Charakter** und ändert nie den gemeinsamen Bogen. Diese Nebenversion erlaubt auf dem Gruppenbogen `spend`, `restore` und `advance` für Felder. Unbekannte Bögen, nicht unterstützte Operationen, nicht ausreichende Pools, nicht deklarierter Fortschritt und ungültige Werte werden abgelehnt und mit dem Ergebnis der Engine neu geschrieben. Gruppenpools folgen derselben Rechnung aus aktuellem Wert und Maximum und denselben Standardwerten wie Charakterpools.
 
-Der GM erhält in jedem Zug neben den Bogenblöcken der Charaktere die Beschriftung, die Felder und die Pools der Gruppe. Game Mode bietet neben den Charakterporträts einen einklappbaren, schreibgeschützten Gruppenbogen in derselben Bogendarstellung an. Dauerhafte Werte liegen einmal in den Chat-Metadaten (`gamePartySheet`), neben `gameCharacterCards`, und teilen sich die Belege für Fortschritte. Live-Pools verwenden den reservierten Eintrag `$party` von `rulesetLive`; normalisierte Charakternamen können nicht mit ihm kollidieren. Neu generieren setzt vor der Antwort an, und das Auswählen oder Löschen eines Swipes stellt über den bestehenden Verlauf sowohl dauerhafte als auch Live-Werte wieder her. Regelsätze ohne `party` verhalten sich wie bisher.
+Der GM erhält in jedem Zug neben den Bogenblöcken der Charaktere die Beschriftung, die Felder und die Pools der Gruppe. Game Mode bietet in der Nähe der Karte einen einklappbaren Gruppenbogen in derselben Bogendarstellung an. Der Spieler kann ihn bearbeiten, wenn die Gruppe `lists` oder einen `builder` hat. Dauerhafte Werte liegen einmal in den Chat-Metadaten (`gamePartySheet`), neben `gameCharacterCards`, und teilen sich die Belege für Fortschritte. Live-Pools verwenden den reservierten Eintrag `$party` von `rulesetLive`; normalisierte Charakternamen können nicht mit ihm kollidieren. Neu generieren setzt vor der Antwort an, und das Auswählen oder Löschen eines Swipes stellt über den bestehenden Verlauf sowohl dauerhafte als auch Live-Werte wieder her. Regelsätze ohne `party` verhalten sich wie bisher.
 
 **Gemeinsame Gruppenerstellung (Capability API 1.163).** Ein Gruppenbogen darf `lists` tragen (bis zu 12, geschrieben wie die Listen des Charakterbogens), einen eigenen geführten `builder` und `fromMembers`: bis zu 8 Zahlenfelder der Gruppe, die von den Charakteren der Gruppe gelesen werden, jeweils `{ "field", "count": true }` (wie viele Charaktere es gibt) oder `{ "field", "sum": "<character number field>" }` (die Summe dieses Feldes über alle Charaktere, etwa Totem-Punkte). Mitgliederfelder werden bei jedem Lesen des gemeinsamen Bogens aus den Charakteren berechnet, wie sie gerade sind; ein Charakter, der dazukommt oder geht, ändert sie also sofort. Mit Listen darf das `summary.lists` der Gruppe sie nennen.
 
@@ -304,7 +306,9 @@ Der Erstellungsassistent wird genau wie der eines Charakters geschrieben (Pools,
     { "id": "tier", "label": "Tier", "type": "number", "min": 0, "max": 4, "default": 0 },
     { "id": "size", "label": "Crew size", "type": "number", "min": 0, "max": 12, "default": 0 }
   ],
-  "lists": [{ "id": "upgrades", "label": "Upgrades", "columns": [{ "id": "name", "label": "Name", "type": "text" }] }],
+  "lists": [
+    { "id": "upgrades", "label": "Upgrades", "maxItems": 20, "columns": [{ "id": "name", "label": "Name", "type": "text", "maxLength": 80 }] }
+  ],
   "builder": { "steps": [{ "id": "upgrades", "label": "Upgrades", "kind": "rows", "list": "upgrades" }] },
   "fromMembers": [{ "field": "size", "count": true }]
 }

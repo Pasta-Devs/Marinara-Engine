@@ -72,12 +72,12 @@ Zestaw zasad uczestniczy w walkach na jednym z trzech poziomów. Możesz zaczą�
 | Udostępnienie arkusza | Blok `battle`: pula zdrowia, opcjonalna pula energii, komórki zaklęć, do 8 list umiejętności | Obliczenia i kości aplikacji Marinara, ale każdy pasek zdrowia jest początkowo wypełniony w takim samym stopniu jak zdrowie w arkuszu, a wynik jest zapisywany z powrotem | Proste systemy, w których konsekwencje mają pozostać |
 | Własne zasady | Blok `combat` | Twoje kości rozstrzygają każdy atak, rzut obronny i test przeciwstawny. Przeciwnicy pochodzą z twojego bestiariusza lub skali zagrożenia, a każdy koszt jest od razu zapisywany w arkuszu | Rozbudowane systemy taktyczne (5e, Pathfinder, Storyteller, Genesys) |
 
-**Blok `combat`** konfiguruje jeden z trzech rodzajów wbudowanych w Engine: `attack-vs-defense` (kości przeciw wartości obrony), `dice-pool` (twoje pule, zliczanie sukcesów) lub `symbol-pool` (kości narracyjne z wydawaniem zasobów, 1.382). Podstawy to `health` (zmniejszana pula, zaznaczany tor ran lub zwykły zapełniający się tor, 1.383), `defense`, `initiative`, `attackRoll` (tylko dla `attack-vs-defense`; `dice-pool` go odrzuca), ekonomia akcji `economy` oraz listy, które stają się `attacks` i `abilities`. Mały blok może mieć około 25 linii; skrócony blok Ember Roads w przewodniku [Walka według zestawu zasad](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) to dobry szablon.
+**Blok `combat`** konfiguruje jeden z trzech rodzajów wbudowanych w Engine: `attack-vs-defense` (kości przeciw wartości obrony), `dice-pool` (twoje pule, zliczanie sukcesów) lub `symbol-pool` (kości narracyjne z wydawaniem zasobów, 1.382). Podstawy to `health` (zmniejszana pula, zaznaczany tor ran lub zwykły zapełniający się tor, 1.383), `defense`, `initiative`, `attackRoll` (tylko dla `attack-vs-defense`; pozostałe dwa go odrzucają), ekonomia akcji `economy` oraz listy, które stają się `attacks` i `abilities`. Mały blok może mieć około 25 linii; skrócony blok Ember Roads w przewodniku [Walka według zestawu zasad](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) to dobry szablon.
 
 Poza podstawami dodaj to, czego potrzebuje twój system:
 
-- **Stany**, z efektami z zamkniętej listy (obrona, rzuty ataku, rzuty obronne, testy przeciwstawne, szybkość, maksymalne zdrowie, obrażenia zadawane i otrzymywane).
-- **Rzuty obronne**, koncentracja, zasady umierania i reakcje uruchamiane w **oknach** (wpis może czekać na `used`, `aimed`, `hit`, `harmed`, `falls` lub `turn-start`).
+- **Stany**, z efektami z zamkniętej listy, takimi jak zmiany obrony, rzutów ataku, rzutów obronnych, testów przeciwstawnych, szybkości, maksymalnego zdrowia oraz obrażeń zadawanych i otrzymywanych.
+- **Rzuty obronne**, koncentracja, zasady umierania i reakcje uruchamiane w **oknach** (wpis może czekać na `used`, `aimed`, `attacked`, `hit`, `harmed`, `caught`, `falls` lub `turn-start`).
 - **Testy przeciwstawne** do chwytania, odpychania i uwalniania się.
 - **Stworzenia**: katalog bestiariusza odczytywany przez walkę, z blokami statystyk, akcjami, zmysłami i rzucaniem zaklęć. **Skala zagrożenia** pozwala mistrzowi gry wymyślić przeciwnika na jedną walkę, a `combat.threat.budget` (1.803) tworzy starcia według budżetu doświadczenia dla danego poziomu trudności.
 - **Mechanika wpisów** we wpisach katalogu: kształty obszarów, trwałe strefy, ściany, przywołania, leczenie dolegliwości i zmysły. Zobacz [Mechanika wpisów zestawu zasad](ruleset-mechanics.md).
@@ -107,7 +107,7 @@ Engine prowadzi każdego przeciwnika i towarzysza AI, którego nie kontroluje ni
 
 **Do walk na planszy AI potrzebuje** `combat.distance`, ruchu (`combat.economy.movement` lub `speed` stworzenia), `range` przy atakach dystansowych i wierszach broni oraz `area` przy wszystkim, co uderza w strefę. Bez zasięgu pistolet działa tylko na wyciągnięcie ręki. Bez obszarów AI nigdy się nie rozprasza.
 
-**Systemy narracyjne.** Domyślnie Engine prowadzi zwykłych wrogów, a mistrz gry prowadzi bossów. W systemie, w którym przeciwników opisuje fikcja, a nie obrażenia (Fate, Blades, Trophy, Lasers & Feelings), `gm.opposition: "game-master"` pozwala modelowi prowadzić każdego przeciwnika zgodnie z jego charakterem. Działa to tylko wtedy, gdy gracz włączy podczas konfiguracji **GM directs bosses** (mistrz gry prowadzi bossów), ponieważ jest to jego zgoda na wywołania modelu podczas walk.
+**Systemy narracyjne.** Domyślnie Engine prowadzi zwykłych wrogów, a mistrz gry prowadzi bossów. W systemie, w którym przeciwników opisuje fikcja, a nie obrażenia (Fate, Blades, Trophy, Lasers & Feelings), `gm.opposition: "game-master"` pozwala modelowi prowadzić każdego przeciwnika zgodnie z jego charakterem. Działa to tylko w grze skonfigurowanej z włączonym **GM directs bosses** (mistrz gry kieruje bossami), co jest ustawieniem domyślnym, ponieważ jest to zgoda gracza na wywołania modelu podczas walk.
 
 **Bez bloku walki** twoje gry nadal otrzymują morale w walkach Turn-Based i Tactical: każdy wróg niebędący bossem ani bezmyślnym stworzeniem otrzymuje wynik od 2 do 12 na podstawie umysłu i temperamentu, a inteligentni wrogowie mogą się poddać. Osoba tworząca starcie może oznaczyć `leader` danej strony.
 
@@ -118,14 +118,14 @@ Engine prowadzi każdego przeciwnika i towarzysza AI, którego nie kontroluje ni
 
 Trzy mechanizmy zmieniają zestaw zasad bez tworzenia jego osobnej odmiany. Użyj warstwy dla wariantu wybieranego przez gracza, nakładki dla treści należących do jednej przygody, a migracji, gdy zmieniasz strukturę arkusza.
 
-**Warstwy** (`layers`, do 12) to przełączniki w kreatorze **New Game** (nowa gra), ustalane na cały czas trwania danej gry. Warstwa może tylko zawężać zakres lub dodawać tekst, nigdy dodawać zasad:
+**Warstwy** (`layers`, do 12) to przełączniki w kreatorze **New Game** (nowa gra), ustalane na cały czas trwania danej gry. Warstwa może tylko zawężać lub zastępować to, co ma twój zestaw zasad, albo dodawać tekst, nigdy dodawać zasad:
 
 - dopisywać wskazówki mistrza gry (`gm.guidance`, `gm.worldGuidance`; 4,000 znaków na warstwę);
 - usuwać wartości z pola wyliczeniowego, zastępować drabinę trudności lub ukrywać wpisy katalogu przez zadeklarowany filtr;
 - usuwać monety (1.64), usuwać sprzedawców na targach, oznaczać przedmioty jako niesprzedawane lub zamieniać tabele łupów (1.813);
 - deklarować `conflicts` z innymi warstwami.
 
-Warstwa nie może dodać pola, wartości, umiejętności, puli, odpoczynku, sprzedawcy ani tabeli łupów, zmienić rodzaju rozstrzygania ani dotknąć liczb walki. Postacie zachowują wszystko, co usuwa warstwa. Warstwa **Low magic** (mało magii) z SRD to dobry wzór: zaklęcia ograniczone do 5. poziomu, przedmioty powyżej niepospolitych są rzadsze i zwykle nie są sprzedawane, stworzenia związane z potężną magią nie trafiają do losowych starć, a wskazówki świata proszą mistrza gry o wyjaśnienie, dlaczego magia jest rzadka. Inni autorzy mogą ją kopiować. Warstwy pisane dla cudzego zestawu zasad nie są jeszcze obsługiwane.
+Warstwa nie może dodać pola, wartości, umiejętności, puli, odpoczynku, sprzedawcy ani tabeli łupów, zmienić rodzaju rozstrzygania ani dotknąć liczb walki. Postacie zachowują wszystko, co usuwa warstwa. Warstwa **Low magic** (mało magii) z SRD to dobry wzór: zaklęcia ograniczone do 5. poziomu, magiczne przedmioty rzadko się znajduje i nigdy nie są sprzedawane w sklepach, stworzenia związane z potężną magią nie trafiają do losowych starć, a wskazówki świata proszą mistrza gry o wyjaśnienie, dlaczego magia jest rzadka. Inni autorzy mogą ją kopiować. Warstwy pisane dla cudzego zestawu zasad nie są jeszcze obsługiwane.
 
 **Nakładki** (1.355) pozwalają pakietowi map Experience dodawać do twojego zestawu zasad stworzenia, stany, stany arkusza, przedmioty i tory (1.367), dopóki to Experience jest aktywne. Potwory i łupy charakterystyczne dla przygody trzymaj w nakładce, a nie w bazowym zestawie zasad. Nakładka, która ponownie wykorzystuje jeden z twoich identyfikatorów lub nie pasuje, jest odrzucana w całości, co stanowi kolejny powód, aby utrzymywać stałe identyfikatory. Dokumentacja: [nakładki zestawu zasad](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/optional-agent-packages.md#capability-api-1355-ruleset-overlays).
 
@@ -194,14 +194,14 @@ Przekonwertowaliśmy do tego formatu 16 systemów ze zbioru społeczności, od g
 <a id="versioning-testing-and-publishing"></a>
 ## Wersjonowanie, testowanie i publikowanie
 
-**Znaczenie mają dwa numery wersji.** `version` twojego zestawu zasad to liczba całkowita zwiększana przy każdej publikacji zmian. Zainstalowana wersja nigdy nie jest nadpisywana, a każda gra pozostaje związana z dokładną wersją, na której ją utworzono, więc trwająca kampania nigdy nie zmienia swoich obliczeń. Wersja **Capability API** określa, jakich funkcji Engine potrzebuje twój plik. Manifest pakietu deklaruje `schemaVersion: 2` i `capabilityApi: { "major": 1, "minor": N }`, gdzie N jest najwyższą wersją podrzędną spośród wszystkich używanych kluczy, więc starszy Engine nigdy nie otrzymuje oferty twojego zestawu zasad. Zestawy zasad z oficjalnego katalogu wymagają co najmniej 1.374. Zwykły importowany plik nie potrzebuje żadnej deklaracji, ponieważ sprawdza go odczytujący go Engine.
+**Znaczenie mają dwa numery wersji.** `version` twojego zestawu zasad to liczba całkowita zwiększana przy każdej publikacji zmian. Zainstalowana wersja nigdy nie jest nadpisywana. Gra z zaimportowanym zestawem zasad pozostaje przy swojej wersji, dopóki gracz nie wybierze **Update this game** (zaktualizuj tę grę) w zakładce Journal, więc import nigdy nie zmienia obliczeń trwającej kampanii. Gra z zestawem zasad z oficjalnego katalogu zawsze używa najnowszej zainstalowanej wersji. Wersja **Capability API** określa, jakich funkcji Engine potrzebuje twój plik. Manifest pakietu deklaruje `schemaVersion: 2` i `capabilityApi: { "major": 1, "minor": N }`, gdzie N jest najwyższą wersją podrzędną spośród wszystkich używanych kluczy, więc starszy Engine nigdy nie otrzymuje oferty twojego zestawu zasad. Zestawy zasad z oficjalnego katalogu wymagają co najmniej 1.374. Zwykły importowany plik nie potrzebuje żadnej deklaracji, ponieważ sprawdza go odczytujący go Engine.
 
 **Cykl pracy nad szkicem** (edytuj, zwiększ `version`, zaimportuj, rozpocznij nową grę) opisuje sekcja [Zmiana już zaimportowanego zestawu zasad](writing-rulesets.md#change-a-ruleset-you-already-imported). Zwiększ `sheet.version`, gdy zmienia się struktura arkusza, i napisz migrację, gdy przenoszone są wartości.
 
 **Testowanie.**
 
 - Używaj linii `$schema`, aby edytor wyłapywał literówki i niewłaściwe typy podczas pisania.
-- Zaimportuj plik (zobacz [Wypróbuj zestaw zasad](writing-rulesets.md#try-your-ruleset)). Przegląd wymienia każdy problem wraz ze ścieżką, zanim cokolwiek zostanie zapisane, w tym nazwy, które na nic nie wskazują.
+- Zaimportuj plik (zobacz [Wypróbuj zestaw zasad](writing-rulesets.md#try-your-ruleset)). Zanim cokolwiek zostanie zapisane, import wskazuje pierwsze trzy problemy wraz ze ścieżkami, w tym nazwy, które na nic nie wskazują.
 - Wykonaj kilka testów każdego zadeklarowanego rodzaju, w tym nadpisania, wydawanie zasobów i każdy przedział wyników. Dziennik pokazuje rzeczywiste obliczenia.
 - Jeśli masz blok `combat`, rozegraj walki w każdym dozwolonym przez niego stylu (zobacz `combat.styles`), z towarzyszami AI, przeciw stworzeniom o każdym umyśle. Obserwuj zastoje (nikt nie może do nikogo dotrzeć), rażenie sojuszników obszarami i wrogów, którzy nigdy nie używają swoich najlepszych akcji.
 - Włącz i wyłącz każdą warstwę oraz zmień język Engine, jeśli udostępniasz tłumaczenia.
