@@ -6,6 +6,7 @@ import type { GenerationParameters } from "../types/prompt.js";
 import type { APIProvider } from "../types/connection.js";
 import { PROVIDERS } from "./providers.js";
 import { LOCAL_SIDECAR_CONNECTION_ID } from "./defaults.js";
+import { isAtHost } from "../utils/provider-hosts.js";
 
 export interface KnownModel {
   id: string;
@@ -1582,15 +1583,6 @@ function isProviderHost(hostname: string, domain: string): boolean {
   return hostname === domain || hostname.endsWith(`.${domain}`);
 }
 
-/** Whether an address is the provider's own, so a rule about its service skips servers that only speak its protocol. */
-export function isProviderAddress(baseUrl: string, domain: string): boolean {
-  try {
-    return isProviderHost(new URL(baseUrl).hostname.toLowerCase().replace(/\.$/, ""), domain);
-  } catch {
-    return false;
-  }
-}
-
 export interface ImageServiceEnd {
   name: string;
   /** The last day, YYYY-MM-DD. */
@@ -1606,7 +1598,7 @@ export interface ImageServiceEnd {
  */
 export function imageServiceEnd(source: string, baseUrl: string, now = Date.now()): ImageServiceEnd | null {
   const service = IMAGE_GENERATION_SOURCES.find(({ id, picturesEnd }) =>
-    baseUrl.trim() ? picturesEnd?.domains.some((domain) => isProviderAddress(baseUrl, domain)) : id === source,
+    baseUrl.trim() ? picturesEnd?.domains.some((domain) => isAtHost(baseUrl, domain)) : id === source,
   );
   if (!service?.picturesEnd) return null;
   const { date } = service.picturesEnd;

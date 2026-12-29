@@ -40,7 +40,7 @@ import {
   fitVideoDuration,
   fitResolution,
   getOpenRouterVideoModelLimits,
-  isProviderAddress,
+  isAtHost,
   recordOrEmpty as asRecord,
 } from "@marinara-engine/shared";
 
@@ -260,7 +260,7 @@ export function resolveVideoReferencePublicUploadOptions(
 export function runsGeminiOmni(service: string, model: string | null | undefined): boolean {
   return (
     service === "gemini_omni" ||
-    (service === "google_veo" && /^gemini-omni-/i.test(model?.trim() || DEFAULT_GOOGLE_VIDEO_MODEL))
+    (service === "google_veo" && /^(?:models\/)?gemini-omni-/i.test(model?.trim() || DEFAULT_GOOGLE_VIDEO_MODEL))
   );
 }
 
@@ -846,7 +846,7 @@ async function generateGeminiOmniVideo(
       duration: `${normalizeGeminiOmniDuration(request.durationSeconds)}s`,
       resolution: request.resolution === "1080p" ? "1080p" : "720p",
       // Google puts only clips up to 4 MB in the answer itself. Another address may not serve files, so it is not asked.
-      ...(isProviderAddress(endpoint, "googleapis.com") ? { delivery: "uri" } : {}),
+      ...(isAtHost(endpoint, "googleapis.com") ? { delivery: "uri" } : {}),
     },
     generation_config: {
       video_config: {
@@ -943,7 +943,7 @@ async function downloadGeminiOmniVideo(
 function googleVideoError(provider: string, endpoint: string, model: string, status: number, text: string): Error {
   // Every Veo model and the first Omni preview are gone from the Gemini API (ai.google.dev/gemini-api/docs/deprecations).
   const switchedOff = /^(?:models\/)?(?:veo-|gemini-omni-flash-preview$)/i.test(model);
-  if (switchedOff && (status === 400 || status === 404) && isProviderAddress(endpoint, "googleapis.com")) {
+  if (switchedOff && (status === 400 || status === 404) && isAtHost(endpoint, "googleapis.com")) {
     return new Error(
       `Google switched off ${model}. Open this connection and choose ${DEFAULT_GOOGLE_VIDEO_MODEL} as its model.`,
     );
