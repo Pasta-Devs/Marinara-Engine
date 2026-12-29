@@ -16287,7 +16287,9 @@ test("Music Player stays unavailable until Music DJ is installed", async ({ page
   await expect(musicPlayerToggle).toBeDisabled();
   await expect(musicPlayerToggle).not.toBeChecked();
   await musicPlayerRow.getByRole("button", { name: "Show help" }).click();
-  await expect(page.getByText("Shows the Music Player. Requires the Music DJ or Procedural Music agent.")).toBeVisible();
+  await expect(
+    page.getByText("Shows the Music Player. Requires the Music DJ or Procedural Music agent."),
+  ).toBeVisible();
 
   await clickTopbarPanel(page, "agents");
   await page.getByLabel("Agents").getByRole("button", { name: "Agent Organizer", exact: true }).click();

@@ -124,7 +124,7 @@ The same **Apply to** choice appears when you add Music DJ to a chat. A chat's o
 
 ## Use the music player
 
-The **Music Player** is a pill in the top bar on desktop and a draggable widget on mobile. To show or hide it, open **Settings → General → App Behavior** and toggle **Music Player**. It is on by default. Until Music DJ is installed, the switch stays off and the player is hidden.
+The **Music Player** is a pill in the top bar on desktop and a draggable widget on mobile. To show or hide it, open **Settings → General → App Behavior** and toggle **Music Player**. It is on by default. Until Music DJ or Procedural Music is installed, the switch stays off and the player is hidden.
 
 On a fresh profile the source starts as **YouTube**. Change it with the round source switch on the player (tooltip "Switch to ... player"), the **Music Player** buttons in the editor, or a chat's **Music DJ** settings.
 
