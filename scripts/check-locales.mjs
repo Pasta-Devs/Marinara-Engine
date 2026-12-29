@@ -162,6 +162,16 @@ async function main() {
   }
 
   for (const key of canonicalKeys) extractTokens(canonical.messages[key], `${canonical.filename}: ${key}`);
+  // A plural ending with a text of its own ("Exported 3 tool" + "s") can't be translated: other languages change the word.
+  // The unit for seconds looks the same, so it is let through by name.
+  const endings = canonicalKeys.filter(
+    (key) => /^(?:s|es|y|ies)$/u.test(canonical.messages[key].trim()) && key !== "settings.units.secondsAfterField",
+  );
+  if (endings.length > 0) {
+    throw new Error(
+      `${canonical.filename}: write each message with a number as one text with _one and _other instead of adding a plural ending:\n${endings.join("\n")}`,
+    );
+  }
   const missing = await findMissingUsedKeys(canonicalKeys);
   if (missing.length > 0) {
     throw new Error(

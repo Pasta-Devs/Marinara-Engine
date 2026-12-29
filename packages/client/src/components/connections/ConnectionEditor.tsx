@@ -4427,11 +4427,7 @@ export function ConnectionEditor({
                       className="mari-chrome-field h-11 w-24 px-3 text-xs md:h-9"
                     />
                     <span className="text-xs text-[var(--muted-foreground)]">
-                      {localMaxParallelJobs === 1
-                        ? localizeUi("ui.connections.connectioneditor.oneAgentJobAtATime")
-                        : localizeUi("ui.connections.connectioneditor.value1AgentJobs", {
-                            value1: localMaxParallelJobs,
-                          })}
+                      {localizeUi("ui.connections.connectioneditor.parallelAgentJobs", { count: localMaxParallelJobs })}
                     </span>
                   </div>
                 </FieldGroup>

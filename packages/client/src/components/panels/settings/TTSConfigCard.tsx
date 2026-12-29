@@ -1918,13 +1918,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
         />
         {dialogueOnly && (
           <FieldRow
-            label={localizeUi("ui.panels.ttsconfigcard.pauseBetweenDialoguesValue1Value2", {
-              value1: dialoguePauseSeconds,
-              value2:
-                dialoguePauseSeconds === 1
-                  ? localizeUi("ui.panels.ttsconfigcard.second")
-                  : localizeUi("ui.panels.ttsconfigcard.seconds"),
-            })}
+            label={localizeUi("ui.panels.ttsconfigcard.pauseBetweenDialogues", { count: dialoguePauseSeconds })}
             help={localizeUi("ui.panels.ttsconfigcard.addsSilenceBetweenSeparateDialogueLinesInTheSame")}
           >
             <Slider
@@ -1940,12 +1934,8 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
               className="w-full"
             />
             <div className="flex justify-between text-[0.6rem] text-[var(--muted-foreground)]">
-              <span>
-                {TTS_DIALOGUE_PAUSE_MIN_SECONDS} {localizeUi("ui.noodle.stageprofileview.s")}
-              </span>
-              <span>
-                {TTS_DIALOGUE_PAUSE_MAX_SECONDS} {localizeUi("ui.noodle.stageprofileview.s")}
-              </span>
+              <span>{localizeUi("settings.units.secondsShort", { value: TTS_DIALOGUE_PAUSE_MIN_SECONDS })}</span>
+              <span>{localizeUi("settings.units.secondsShort", { value: TTS_DIALOGUE_PAUSE_MAX_SECONDS })}</span>
             </div>
           </FieldRow>
         )}
@@ -2004,9 +1994,10 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
         <div className="min-w-0 flex-1">
           <div className="text-xs font-medium">{localizeUi("ui.panels.ttsconfigcard.cachedClips")}</div>
           <div className="truncate text-[0.625rem] text-[var(--muted-foreground)]">
-            {ttsCacheSummary.count} {localizeUi("ui.panels.ttsconfigcard.clip")}
-            {ttsCacheSummary.count === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")} ·{" "}
-            {formatCacheBytes(ttsCacheSummary.bytes)}
+            {localizeUi("ui.panels.ttsconfigcard.cachedClipsSummary", {
+              count: ttsCacheSummary.count,
+              size: formatCacheBytes(ttsCacheSummary.bytes),
+            })}
           </div>
         </div>
         <Button

@@ -2670,7 +2670,7 @@ function VideoGenerationSettings() {
                 ariaLabel={localizeUi("ui.panels.videogenerationsettings.sceneVideoLengthLabel")}
               />
               <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                {localizeUi("ui.noodle.stageprofileview.s")}
+                {localizeUi("settings.units.secondsAfterField")}
               </span>
             </div>
           </div>
@@ -2709,7 +2709,7 @@ function VideoGenerationSettings() {
                         })}
                       />
                       <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                        {localizeUi("ui.noodle.stageprofileview.s")}
+                        {localizeUi("settings.units.secondsAfterField")}
                       </span>
                     </span>
                   </label>
@@ -2734,7 +2734,7 @@ function VideoGenerationSettings() {
                     ariaLabel={localizeUi("ui.panels.videogenerationsettings.customClipLengthInSeconds")}
                   />
                   <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                    {localizeUi("ui.noodle.stageprofileview.s")}
+                    {localizeUi("settings.units.secondsAfterField")}
                   </span>
                 </span>
               </label>
@@ -2781,7 +2781,7 @@ function VideoGenerationSettings() {
                   ariaLabel={localizeUi("ui.panels.videogenerationsettings.animatedExpressionLengthInSeconds")}
                 />
                 <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                  {localizeUi("ui.noodle.stageprofileview.s")}
+                  {localizeUi("settings.units.secondsAfterField")}
                 </span>
               </div>
             </div>
@@ -2893,21 +2893,13 @@ function GameAssetsSettings() {
       const failed = uploads.length - succeeded;
       await rescanGameAssets.mutateAsync();
       if (succeeded > 0) {
-        toast.success(
-          localizeUi("ui.panels.gameassetssettings.uploadedValue1GameAssetValue2", {
-            value1: succeeded,
-            value2: succeeded === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
-        );
+        toast.success(localizeUi("ui.panels.gameassetssettings.uploadedGameAssets", { count: succeeded }));
       }
       if (failed > 0) {
         const reason = uploads.find((result) => result.status === "rejected");
         toastError(
           reason?.status === "rejected" ? reason.reason : null,
-          localizeUi("ui.panels.gameassetssettings.value1AssetUploadValue2Failed", {
-            value1: failed,
-            value2: failed === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
+          localizeUi("ui.panels.gameassetssettings.assetUploadsFailed", { count: failed }),
         );
       }
       setAssetFiles([]);

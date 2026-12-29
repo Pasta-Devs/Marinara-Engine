@@ -2551,12 +2551,7 @@ export function HomeProfessorMariChat({
         }
         const resizedCount = prepared.filter((attachment) => attachment.resized).length;
         if (resizedCount > 0) {
-          toast.info(
-            localizeUi("ui.chat.homeprofessormarichat.value1ImageValue2ResizedForProfessorMariSVision", {
-              value1: resizedCount,
-              value2: resizedCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-            }),
-          );
+          toast.info(localizeUi("ui.chat.homeprofessormarichat.imagesResizedForVision", { count: resizedCount }));
         }
         // Two quick pastes read at once, and a read can outlast her window: Send stays off until the last one is done.
         finishRead();

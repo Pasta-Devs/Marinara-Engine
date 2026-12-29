@@ -982,11 +982,14 @@ export function RoleplayAgentsSection({
                 <span className="flex min-w-0 items-center gap-1.5">
                   {agentLoadCost.cost.level === "high" && <AlertTriangle size="0.75rem" className="shrink-0" />}
                   <span className="truncate">
-                    ~{formatNumber(agentLoadCost.cost.instructionTokens)}{" "}
-                    {localizeUi("ui.chat.chatsettingsdrawer.tokensOfAgentInstructions")}
-                    {" · "}~{agentLoadCost.cost.extraCalls} {localizeUi("ui.chat.chatsettingsdrawer.extraCall")}
-                    {agentLoadCost.cost.extraCalls === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}
-                    {localizeUi("ui.chat.chatsettingsdrawer.turn")}
+                    {localizeUi("ui.chat.chatsettingsdrawer.agentInstructionTokens", {
+                      count: agentLoadCost.cost.instructionTokens,
+                      tokens: formatNumber(agentLoadCost.cost.instructionTokens),
+                    })}
+                    {" · "}
+                    {localizeUi("ui.chat.chatsettingsdrawer.extraCallsPerTurn", {
+                      count: agentLoadCost.cost.extraCalls,
+                    })}
                   </span>
                 </span>
                 <HelpTooltip

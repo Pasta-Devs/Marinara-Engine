@@ -529,8 +529,7 @@ function CollapsibleBlock({
           {plainLabel ? label : prettifyTag(label)}
         </span>
         <span className="ml-auto text-[0.625rem] text-[var(--muted-foreground)]">
-          ~{formatNumber(tokens)} {localizeUi("ui.chat.collapsibleblock.token")}
-          {tokens !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}
+          {localizeUi("ui.tokens.estimate", { count: tokens, tokens: formatNumber(tokens) })}
         </span>
       </button>
       {open && (
@@ -592,17 +591,13 @@ function ChatHistorySection({
           {localizeUi("ui.chat.chathistorysection.chatHistory")}
         </span>
         <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-          {localizeUi("ui.chat.chathistorysection.value1Value2Value3", {
-            value1: messages.length,
-            value2: providerBlocks
-              ? localizeUi("ui.chat.chathistorysection.providerBlock")
-              : localizeUi("ui.chat.chathistorysection.message"),
-            value3: messages.length !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : "",
-          })}
+          {localizeUi(
+            providerBlocks ? "ui.chat.chathistorysection.providerBlockCount" : "chat.summary.source.messageCount",
+            { count: messages.length },
+          )}
         </span>
         <span className="ml-auto text-[0.625rem] text-[var(--muted-foreground)]">
-          ~{formatNumber(tokens)} {localizeUi("ui.chat.collapsibleblock.token")}
-          {tokens !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}
+          {localizeUi("ui.tokens.estimate", { count: tokens, tokens: formatNumber(tokens) })}
         </span>
       </button>
       {open && (
@@ -961,10 +956,8 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
               {showTest ? localizeUi("decisionDebug.testedPrompt") : sourceLabel(data)}
             </span>
             <span className="min-w-0 text-[0.625rem] text-[var(--muted-foreground)]">
-              {sections.length} {localizeUi("ui.chat.peekpromptmodal.section")}
-              {sections.length !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}{" "}
-              {localizeUi("ui.chat.peekpromptmodal.middot")}
-              {formatNumber(totalTokens)} {localizeUi("ui.agents.agenteditor.tokens")}
+              {localizeUi("ui.chat.peekpromptmodal.sectionCount", { count: sections.length })} ·{" "}
+              {localizeUi("ui.tokens.estimate", { count: totalTokens, tokens: formatNumber(totalTokens) })}
             </span>
           </div>
           <div className="flex shrink-0 items-center gap-1">

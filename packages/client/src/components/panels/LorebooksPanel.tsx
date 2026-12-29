@@ -547,12 +547,7 @@ export function LorebooksPanel() {
           saveStatus = await api.downloadPost("/lorebooks/export-bulk", { ids, format }, fallbackName);
         }
         if (saveStatus === "saved")
-          toast.success(
-            localizeUi("ui.panels.lorebookspanel.exportedValue1LorebookValue2", {
-              value1: ids.length,
-              value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-            }),
-          );
+          toast.success(localizeUi("ui.panels.lorebookspanel.exportedLorebooks", { count: ids.length }));
       } catch (error) {
         toast.error(
           error instanceof Error ? error.message : localizeUi("ui.panels.lorebookspanel.failedToExportLorebooks"),
@@ -572,10 +567,7 @@ export function LorebooksPanel() {
     if (
       !(await showConfirmDialog({
         title: localizeUi("ui.panels.lorebookspanel.deleteLorebooks"),
-        message: localizeUi("ui.panels.lorebookspanel.deleteValue1LorebookValue2AllEntriesInsideThemWill", {
-          value1: ids.length,
-          value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
+        message: localizeUi("ui.panels.lorebookspanel.deleteSelectedLorebooksQuestion", { count: ids.length }),
         confirmLabel: localizeUi("lorebook.editor.batch.delete"),
         tone: "destructive",
       }))
@@ -588,22 +580,12 @@ export function LorebooksPanel() {
     const deletedCount = ids.length - failedIds.length;
 
     if (deletedCount > 0) {
-      toast.success(
-        localizeUi("ui.panels.lorebookspanel.deletedValue1LorebookValue2", {
-          value1: deletedCount,
-          value2: deletedCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-      );
+      toast.success(localizeUi("ui.panels.lorebookspanel.deletedLorebooks", { count: deletedCount }));
     }
 
     if (failedIds.length > 0) {
       setSelectedLorebookIds(new Set(failedIds));
-      toast.error(
-        localizeUi("ui.panels.lorebookspanel.failedToDeleteValue1LorebookValue2", {
-          value1: failedIds.length,
-          value2: failedIds.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-      );
+      toast.error(localizeUi("ui.panels.lorebookspanel.failedToDeleteLorebooks", { count: failedIds.length }));
       return;
     }
 

@@ -283,9 +283,7 @@ export function RoleplayHUDActionsMenu({
             <div className="flex items-center justify-between border-b border-[var(--border)] px-3 py-1.5">
               {thoughtBubbles.length > 0 && (
                 <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                  {uniqueAgentCount} {localizeUi("ui.agents.agentcatalogview.agent")}
-                  {uniqueAgentCount !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}{" "}
-                  {localizeUi("ui.chat.roleplayhudactionsmenu.triggered")}
+                  {localizeUi("ui.chat.roleplayhudactionsmenu.agentsTriggered", { count: uniqueAgentCount })}
                 </span>
               )}
               <button

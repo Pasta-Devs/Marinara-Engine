@@ -649,7 +649,7 @@ test("2D Avatars makes faces from the avatar with sprite generation, also for an
       rows: 3,
       talkingHeadFaces: true,
     });
-    await dialog.getByRole("button", { name: /^Save \d+ Sprites?$/u }).click();
+    await dialog.getByRole("button", { name: /^Save \d+ sprites?$/u }).click();
     await expect(dialog).toBeHidden();
     // The saved faces are the character's sprites, and the panel offers them at once.
     await expect(setup.getByText("Make faces from the avatar first, then add blinking and talking.")).toHaveCount(0);
@@ -673,7 +673,7 @@ test("2D Avatars makes faces from the avatar with sprite generation, also for an
     sheets.length = 0;
     await dialog.getByRole("button", { name: "Generate Sheet", exact: true }).click();
     await expect.poll(() => sheets.length).toBe(1);
-    await dialog.getByRole("button", { name: /^Save \d+ Sprites?$/u }).click();
+    await dialog.getByRole("button", { name: /^Save \d+ sprites?$/u }).click();
     await expect(dialog).toBeHidden();
     await expect
       .poll(async () => (await savedSetup())?.expressionMap)
@@ -700,7 +700,7 @@ test("2D Avatars makes faces from the avatar with sprite generation, also for an
     );
     for (const sheet of sheets) expect(sheet).toMatchObject({ cols: 2, rows: 3, talkingHeadFaces: true });
     await page.screenshot({ path: info.outputPath("avatar-faces-all.png"), animations: "disabled" });
-    await dialog.getByRole("button", { name: "Save 29 Sprites", exact: true }).click();
+    await dialog.getByRole("button", { name: "Save 29 sprites", exact: true }).click();
     await expect(dialog).toBeHidden();
     const savedAll = (await (await request.get(`/api/sprites/${character.id}`)).json()) as Array<{
       expression: string;
@@ -932,14 +932,14 @@ test("Making faces, a failed picture's prompt can be edited for its retry alone"
     await reviewPrompt.click();
     await expect(dialog.getByRole("button", { name: "Retry picture", exact: true })).toBeDisabled();
     await dialog.getByRole("button", { name: allFaces[0], exact: true }).click();
-    await expect(dialog.getByRole("button", { name: "Save 5 Sprites", exact: true })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Save 5 sprites", exact: true })).toBeVisible();
     releasePreview();
     await waitForPickerWindow(review);
     await prompt.fill(REFUSED);
     await retryReviewed.click();
     await expect.poll(() => secondRequests().length).toBe(4);
     await expect(paused).toBeVisible();
-    await expect(dialog.getByRole("button", { name: "Save 5 Sprites", exact: true })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Save 5 sprites", exact: true })).toBeVisible();
     expect(
       secondRequests()
         .slice(2)

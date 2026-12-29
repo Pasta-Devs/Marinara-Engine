@@ -678,10 +678,7 @@ export function GameInventory({
               {localizeUi("ui.game.gamecharactersheet.inventory")}
             </h2>
             <span className="rounded bg-white/8 px-1.5 py-0.5 text-[0.6rem] tabular-nums text-white/80">
-              {visibleItems.length}{" "}
-              {visibleItems.length === 1
-                ? localizeUi("ui.game.gameinventory.item")
-                : localizeUi("ui.panels.importsettings.items")}
+              {localizeUi("ui.game.gameinventory.itemCount", { count: visibleItems.length })}
             </span>
           </div>
           <button
