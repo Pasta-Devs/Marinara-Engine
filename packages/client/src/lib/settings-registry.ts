@@ -323,7 +323,8 @@ const ALL_SETTINGS_CONTROLS: readonly SettingsSearchableControlMeta[] = [
     label: "Chat Help button",
     description: "The Help button in Chat Settings explains the controls of Conversation, Roleplay and Game chats.",
     descriptionKey: "settings.controls.chatHelpButton.help",
-    // The last one is its old name, in en.json too, so Search knows it in other languages as well.
+    // The last one is its old name. Its key stays in en.json (settings.controls.hideChatHelpButton.label), so Search
+    // knows the old name in every language too.
     aliases: ["help", "guide", "tutorial", "overlay", "question mark", "Hide chat Help button"],
     keywords: ["remove help", "hide tutorial"],
     kind: "Toggle",
@@ -406,7 +407,7 @@ const ALL_SETTINGS_CONTROLS: readonly SettingsSearchableControlMeta[] = [
     description:
       "Marinara puts up decorations on holidays such as Halloween, and Professor Mari changes her look to match. Holiday Maris unlock on the same days even with seasonal themes off.",
     descriptionKey: "settings.controls.seasonalThemes.help",
-    // The last one is its old name (see "hide-chat-help-button").
+    // The last one is its old name, kept like the one of "hide-chat-help-button".
     aliases: [
       "holiday",
       "halloween",

@@ -1029,12 +1029,12 @@ assert.equal(
   assert.ok(control, "hide-chat-help-button exists");
   const translated = (key: string, fallback: string) =>
     key === control.labelKey ? "Boton de ayuda" : key === control.descriptionKey ? "Explica el chat." : fallback;
-  // A language pack translates the old names through their en.json entries (#11998).
-  const packWords = new Map([
-    [english["settings.search.chatHelpButton.formerLabel"], "Ocultar boton de ayuda"],
-    [english["settings.search.seasonalThemes.formerLabel"], "Desactivar temas de temporada"],
-  ]);
-  const localizeWord = (text: string) => packWords.get(text) ?? text;
+  // A pack from before the switches got their new names (#11998) still knows the old ones, under these keys.
+  const pack: Record<string, string> = {
+    "settings.controls.hideChatHelpButton.label": "Ocultar boton de ayuda",
+    "settings.controls.disableSeasonalThemes.label": "Desactivar temas de temporada",
+  };
+  const localizeWord = (text: string) => Object.entries(pack).find(([key]) => english[key] === text)?.[1] ?? text;
   const ids = (query: string) =>
     searchSettings(query, localizeWord, translated).flatMap((result) =>
       result.type === "control" ? [result.control.id] : [],
