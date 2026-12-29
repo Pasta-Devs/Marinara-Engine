@@ -2,7 +2,16 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { connectionBalanceSource, modelCost, upstreamBalanceSource } from "../../packages/shared/src/index.js";
+import {
+  connectionBalanceSource,
+  deepSeekPriceAt,
+  isDeepSeekApi,
+  modelCost,
+  upstreamBalanceSource,
+} from "../../packages/shared/src/index.js";
+import "./fixtures/english-ui.js";
+import { priceHoursLine } from "../../packages/client/src/components/connections/CostBadge.js";
+import { i18n } from "../../packages/client/src/localization/i18n.js";
 import {
   fetchConnectionBalance,
   fetchUpstreamBalance,
@@ -47,6 +56,58 @@ assert.deepEqual(
   ["nanogpt", "openrouter", "linkapi", "moonshot", "deepseek", "arliai", "toString"].map(upstreamBalanceSource),
   ["nanogpt", "openrouter", "linkapi", "moonshot", "deepseek", null, null],
 );
+
+// ── DeepSeek's half-price hours: Monday to Friday 01:00-04:00 and 06:00-10:00 UTC cost full price ──
+for (const [now, half, until] of [
+  // December 28, 2026 is a Monday.
+  ["2026-12-28T00:59:59Z", true, "2026-12-28T01:00:00Z"],
+  ["2026-12-28T01:00:00Z", false, "2026-12-28T04:00:00Z"],
+  ["2026-12-28T03:59:59Z", false, "2026-12-28T04:00:00Z"],
+  ["2026-12-28T04:00:00Z", true, "2026-12-28T06:00:00Z"],
+  ["2026-12-28T06:00:00Z", false, "2026-12-28T10:00:00Z"],
+  ["2026-12-28T10:00:00Z", true, "2026-12-29T01:00:00Z"],
+  // Friday after 10:00 until Monday 01:00, across New Year.
+  ["2027-01-01T09:59:59Z", false, "2027-01-01T10:00:00Z"],
+  ["2027-01-01T10:00:00Z", true, "2027-01-04T01:00:00Z"],
+  ["2027-01-02T02:00:00Z", true, "2027-01-04T01:00:00Z"],
+  ["2027-01-03T23:30:00Z", true, "2027-01-04T01:00:00Z"],
+] as const) {
+  const price = deepSeekPriceAt(new Date(now));
+  assert.deepEqual([price.half, price.until], [half, new Date(until)], now);
+}
+// The line reads in the reader's own time zone, whose weekday can differ from the one in UTC.
+const originalTimeZone = process.env.TZ;
+try {
+  for (const [zone, now, line] of [
+    ["UTC", "2026-12-28T04:00:00Z", "Half price until 6:00 AM"],
+    ["UTC", "2027-01-01T10:00:00Z", "Half price until Monday, 1:00 AM"],
+    ["America/New_York", "2026-12-28T00:59:00Z", "Half price until 8:00 PM"],
+    ["America/New_York", "2027-01-01T10:00:00Z", "Half price until Sunday, 8:00 PM"],
+    ["America/New_York", "2026-12-28T06:00:00Z", "Full price until 5:00 AM, then half price"],
+    ["America/Sao_Paulo", "2026-12-29T02:00:00Z", "Full price until Tuesday, 1:00 AM, then half price"],
+  ] as const) {
+    process.env.TZ = zone;
+    // Intl puts a narrow no-break space before AM and PM.
+    assert.equal(priceHoursLine(new Date(now), i18n.t, "en").replace(/\s/gu, " "), line, `${now} in ${zone}`);
+  }
+} finally {
+  if (originalTimeZone === undefined) delete process.env.TZ;
+  else process.env.TZ = originalTimeZone;
+}
+// Only DeepSeek's own address has these hours.
+for (const [provider, baseUrl, official] of [
+  ["deepseek", "", true],
+  ["deepseek", "https://api.deepseek.com/v1", true],
+  ["custom", "https://API.deepseek.com/v1", true],
+  ["deepseek", "https://proxy.example/v1", false],
+  ["deepseek", "https://api.deepseek.com.example/v1", false],
+  ["custom", "", false],
+  ["custom", "http://127.0.0.1:4000/v1", false],
+  ["openrouter", "https://openrouter.ai/api/v1", false],
+  ["nanogpt", "", false],
+] as const) {
+  assert.equal(isDeepSeekApi({ provider, baseUrl }), official, `${provider} at ${baseUrl || "its default address"}`);
+}
 
 // ── LinkAPI prices ──
 const pricing = parseLinkApiPricing({

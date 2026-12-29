@@ -2,12 +2,14 @@
 // and the "Usage and balance" section on the Connection page. The section has one row per source: the Connection
 // itself, then each "via X" upstream it routes to (a linked Connection of X, or a usage-only key for X).
 import { useEffect, useState, type ReactNode } from "react";
-import { RefreshCw } from "lucide-react";
+import { ExternalLink, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import {
+  DEEPSEEK_PEAK_HOURS,
+  isDeepSeekApi,
   supportsSubscriptionUsageWidget,
   takesBalanceToken,
   upstreamBalanceSource,
@@ -21,12 +23,14 @@ import {
   useUpdateConnectionAccount,
 } from "../../hooks/use-connection-accounts";
 import { useOutsideReads } from "../../hooks/use-connections";
+import { useUIStoreAtMinute } from "../../hooks/use-seasonal-theme";
 import { knownPrefixName, subgroupByUpstream } from "../../lib/connection-groups";
 import { formatRelativeContact } from "../../lib/relative-time";
 import { cn } from "../../lib/utils";
 import { ToggleSetting } from "../panels/settings/SettingControls";
+import { HelpTooltip } from "../ui/HelpTooltip";
 import { Modal } from "../ui/Modal";
-import { formatMoney } from "./CostBadge";
+import { formatMoney, priceHoursLine } from "./CostBadge";
 import { SMALL_ACTION } from "./DeviceDetail";
 import { BrandMark } from "./ProviderIcon";
 import { CompactUsageMeter } from "./SubscriptionUsageWidget";
@@ -268,6 +272,38 @@ function UpstreamRow({
   );
 }
 
+/** DeepSeek's half-price hours. They come from the clock, so they show without permission for outside reads. */
+function PriceHours() {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage;
+  // Selecting the finished line renders this again only when its words change.
+  const line = useUIStoreAtMinute((_, now) => priceHoursLine(now, t, locale));
+  const pad = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
+  const help = t("connections.priceHours.help", {
+    hours: new Intl.ListFormat(locale, { type: "conjunction" }).format(
+      DEEPSEEK_PEAK_HOURS.utc.map(([from, to]) => `${pad(from)}–${pad(to)}`),
+    ),
+  });
+  return (
+    <div data-price-hours className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2.5">
+      <p className="flex items-center gap-1.5 text-[0.6875rem] text-[var(--foreground)]">
+        {line}
+        <HelpTooltip text={help} ariaLabel={help} wide />
+      </p>
+      <a
+        href={DEEPSEEK_PEAK_HOURS.source}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex min-h-11 items-center gap-1 text-[0.6875rem] font-medium text-[var(--foreground)] underline decoration-[var(--muted-foreground)] underline-offset-2 hover:decoration-[var(--foreground)] max-md:-my-3.5 md:min-h-0"
+      >
+        {t("connections.priceHours.link")}
+        <ExternalLink size="0.6875rem" aria-hidden />
+        <span className="sr-only">{t("connections.add.newTab")}</span>
+      </a>
+    </div>
+  );
+}
+
 /** The sheet behind "Add key": link a Connection of the upstream first, paste a usage-only key second. */
 function UsageKeySheet({
   account,
@@ -493,7 +529,7 @@ export function ConnectionUsageSection({
           </button>
         )}
       </div>
-      {/* One card: the reads, then the meter switch at its foot. */}
+      {/* One card: the reads, then DeepSeek's price hours or the meter switch at its foot. */}
       <div className="mari-connection-model-well divide-y divide-[var(--border)]/60 overflow-hidden">
         {!allowed ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3">
@@ -524,6 +560,7 @@ export function ConnectionUsageSection({
             ))}
           </ul>
         )}
+        {isDeepSeekApi(account) && <PriceHours />}
         {plan && (
           <div className="px-1.5">
             <ToggleSetting label={t("connections.usage.showOnCard")} checked={showOnCard} onChange={onShowOnCard} />
