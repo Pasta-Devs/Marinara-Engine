@@ -958,11 +958,7 @@ function TrackerPanelAppearanceDrawer() {
           anchorId={getSettingsControlAnchorId("tracker-panel")}
           checked={trackerPanelEnabled}
           onChange={setTrackerPanelEnabled}
-          ariaLabel={
-            trackerPanelEnabled
-              ? localizeUi("ui.panels.appearancesettings.disableTrackerPanel")
-              : localizeUi("ui.panels.appearancesettings.enableTrackerPanel")
-          }
+          ariaLabel={localizeUi("ui.panels.trackerpanelappearancedrawer.trackerPanel")}
           className="p-0 hover:bg-transparent"
         />
       </div>

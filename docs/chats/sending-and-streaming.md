@@ -132,13 +132,13 @@ Streaming shows the reply word by word instead of all at once. These settings ar
 
 Before the first word arrives, you see the character's name with three animated dots. In a group chat, every replying character's name is shown. While the server prepares the prompt, a progress line cycles through these labels. Some steps run only when the chat uses that feature, so you may not see all of them.
 
-- **Preparing context...**
-- **Building prompt...**
-- **Scanning lorebooks...**
-- **Recalling memories...**
-- **Running agents...**
-- **Retrieving knowledge...**
-- **Generating...**
+- **Preparing context…**
+- **Building prompt…**
+- **Scanning lorebooks…**
+- **Recalling memories…**
+- **Running agents…**
+- **Retrieving knowledge…**
+- **Generating…**
 
 If a character's status is busy or away, a waiting indicator shows instead of the dots. The reply starts when the character is available.
 
@@ -176,7 +176,7 @@ If an error keeps happening, see [Troubleshooting](../TROUBLESHOOTING.md).
 
 ## Slow connections and mobile tabs
 
-A long reply can take a while. You can stop it at any time. On a phone, the browser may pause a chat tab when you switch away. If a reply was streaming, Marinara shows **Finishing in background...** and then checks whether the reply finished on the server. If it has not appeared, refresh the chat in a moment. If the reply failed while you were away, the error tells you why.
+A long reply can take a while. You can stop it at any time. On a phone, the browser may pause a chat tab when you switch away. If a reply was streaming, Marinara shows **Finishing in background…** and then checks whether the reply finished on the server. If it has not appeared, refresh the chat in a moment. If the reply failed while you were away, the error tells you why.
 
 ## Related guides
 

@@ -215,11 +215,7 @@ function ChatChoiceSelectionModal({
           <div className="flex items-center justify-between gap-2 pt-2">
             <div className="flex items-center gap-1.5 text-[0.6875rem] text-[var(--muted-foreground)]">
               <SettingsSwitch
-                ariaLabel={
-                  saveAsDefault
-                    ? localizeUi("ui.presets.choiceselectionmodal.doNotSaveChoicesAsDefault")
-                    : localizeUi("ui.presets.choiceselectionmodal.saveChoicesAsDefault")
-                }
+                ariaLabel={localizeUi("ui.presets.choiceselectionmodal.saveChoicesAsDefault")}
                 checked={saveAsDefault}
                 onChange={setSaveAsDefault}
                 className="p-0 hover:bg-transparent"

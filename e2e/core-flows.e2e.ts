@@ -15212,7 +15212,7 @@ test("Character and Persona panels launch card downloads and their local librari
   const cardLibrary = page.locator('[data-component="BotBrowserView"]');
   await expect(cardLibrary.getByText("Cards Library", { exact: true })).toBeVisible();
   await expect(cardLibrary.getByRole("heading", { name: "Browse character cards online" })).toBeVisible();
-  const searchError = cardLibrary.getByText("Search failed", { exact: true });
+  const searchError = cardLibrary.getByText("Couldn't search the site. Try again.", { exact: true });
   await expect(searchError).toBeVisible();
   await expect(searchError).toHaveClass(/marinara-chat-chrome-panel-title/);
   const sourceButton = cardLibrary.getByRole("button", { name: /ChubAI/u });

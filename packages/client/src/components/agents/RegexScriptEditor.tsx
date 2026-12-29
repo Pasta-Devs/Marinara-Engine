@@ -650,11 +650,7 @@ export function RegexScriptEditor() {
         actions={
           <>
             <SettingsSwitch
-              ariaLabel={
-                localEnabled
-                  ? localizeUi("ui.agents.regexscripteditor.disableRegexScript")
-                  : localizeUi("ui.agents.regexscripteditor.enableRegexScript")
-              }
+              ariaLabel={localizeUi("ui.agents.regexscripteditor.regexScript")}
               title={
                 localEnabled ? localizeUi("ui.noodle.noodlehome.enabled") : localizeUi("ui.agents.agenteditor.disabled")
               }

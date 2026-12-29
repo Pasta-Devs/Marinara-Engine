@@ -308,11 +308,7 @@ export function LorebookFolderRow({
           onMouseDown={(e) => e.stopPropagation()}
         >
           <SettingsSwitch
-            ariaLabel={
-              localEnabled
-                ? localizeUi("ui.lorebooks.lorebookfolderrow.disableFolder")
-                : localizeUi("ui.lorebooks.lorebookfolderrow.enableFolder")
-            }
+            ariaLabel={localizeUi("ui.lorebooks.lorebookfolderrow.entriesInFolder")}
             title={
               localEnabled
                 ? localizeUi("ui.lorebooks.lorebookfolderrow.folderEnabledEntriesInsideActivateNormally")

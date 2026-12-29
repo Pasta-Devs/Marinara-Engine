@@ -2475,7 +2475,7 @@ export function useGenerate() {
                 memory_recall: translate("generation.phase.memories"),
                 agents: translate("generation.phase.agents"),
                 knowledge_retrieval: translate("generation.phase.knowledge"),
-                generating: translate("ui.chat.imageregeneratepanel.generating"),
+                generating: translate("generation.phase.generating"),
               };
               const label = phase ? (labels[phase] ?? null) : null;
               if (label) {
