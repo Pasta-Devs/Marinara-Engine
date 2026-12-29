@@ -187,6 +187,11 @@ assert.deepEqual(
   [7, 10],
   "one more action is one more command",
 );
+assert.deepEqual(
+  after(`[act: who="Ada" does="Surge"] ${sword(foeOne!.name)}`),
+  [0, 20],
+  "one command with one more action makes the attacks of both",
+);
 // A shove takes the place of one of them.
 swinging.party[0]!.actions.push({ ...blow, label: "Shove", side: "foe", strikes: 1, main: true, strike: true });
 assert.deepEqual(after(`[act: who="Ada" does="Shove"] ${sword(foeOne!.name)}`), [12, 20], "a shove and one attack");

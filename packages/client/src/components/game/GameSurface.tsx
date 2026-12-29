@@ -164,6 +164,7 @@ import {
   useUpdateChat,
   useUpdateChatMetadata,
   useUpdateMessage,
+  getShownCachedMessages,
 } from "../../hooks/use-chats";
 import { useConnections } from "../../hooks/use-connections";
 import { useAgentConfigs } from "../../hooks/use-agents";
@@ -2759,7 +2760,8 @@ function GameSurfaceComponent({
   useEffect(() => {
     if (!currentRead()) return;
     const existing = useGameStateStore.getState().current;
-    if (roomRevision === undefined && existing?.chatId === activeChatId) return;
+    // The one made from the clock and weather of the chat (below) has no id, and no sheets, place or items either.
+    if (roomRevision === undefined && existing?.chatId === activeChatId && existing.id) return;
     const controller = new AbortController();
     api
       .get<import("@marinara-engine/shared").GameState | null>(`/chats/${activeChatId}/game-state`, {
@@ -7278,6 +7280,29 @@ function GameSurfaceComponent({
   );
   useProvideChatGalleryActions(activeChatId, galleryActions);
 
+  /**
+   * Goes on from the player's unanswered turn. The page can lose sight of a reply that the server still writes or has
+   * saved by now: asking for another one played a round of the fight that nobody asked for.
+   */
+  const continueUnansweredTurn = useCallback(async () => {
+    const chatId = activeChatId;
+    const status = await api
+      .get<{ active: boolean }>(`/generate/status/${encodeURIComponent(chatId)}`)
+      .catch(() => null);
+    if (status?.active) {
+      toast.info(localizeUi("generation.stillFinishing"));
+      return;
+    }
+    await queryClient.refetchQueries({ queryKey: chatKeys.messages(chatId) }).catch(() => undefined);
+    if (activeChatIdRef.current !== chatId) return;
+    const newest = getShownCachedMessages(queryClient, chatId)
+      .filter(isVisibleGameMessage)
+      .reduce<Message | null>((last, one) => (last && last.createdAt > one.createdAt ? last : one), null);
+    setGenerationFailed(false);
+    if (newest && newest.role !== "user") return;
+    generate({ chatId, connectionId: null });
+  }, [activeChatId, generate, localizeUi, queryClient]);
+
   /** The reply that was being written again when the Game Master failed. */
   const rewritingMsgRef = useRef<string | null>(null);
   const retryGeneration = useCallback(() => {
@@ -7299,9 +7324,13 @@ function GameSurfaceComponent({
         .catch(() => undefined);
       return;
     }
+    if (lastTurnUnanswered) {
+      void continueUnansweredTurn();
+      return;
+    }
     setGenerationFailed(false);
     generate({ chatId: activeChatId, connectionId: null });
-  }, [activeChatId, generate, lastTurnUnanswered, unsentTurnChatId]);
+  }, [activeChatId, continueUnansweredTurn, generate, lastTurnUnanswered, unsentTurnChatId]);
 
   // The input no longer holds a turn it can send (cleared, or disabled): Retry asks the Game Master to go on instead.
   const retryWithoutUnsentTurn = useCallback(() => {

@@ -162,6 +162,8 @@ export interface ToldRound {
     id: string;
     name: string;
     down: boolean;
+    /** They are down, and this is what they do once somebody brings them back up in this reply. */
+    raised?: true;
     /** What they do first, by its label, which their other actions here already count. */
     ready?: string[];
     /** What they hold on to, the note on their sheet that says so, and what it keeps on others. */
@@ -665,6 +667,10 @@ function sheetTags(
       tags.push(`[sheet: ${who} op="note" field="${quoted(one.label)}" value="${quoted(one.value)}"]`);
   }
   const listed = new Map(definition.sheet.live.conditions.map((one) => [one.id, one.label]));
+  // Whoever is brought back up is no longer what being down made them, which stands on the sheet and on no clock.
+  const lay = definition.combat?.dying?.condition;
+  const lying = (was.sheet?.live as RulesetLiveState | undefined)?.conditions ?? [];
+  if (lay && was.down && !now.down && lying.includes(lay) && !off.includes(lay)) off = [...off, lay];
   for (const [ids, state] of [
     [on, "on"],
     [off, "off"],
@@ -859,10 +865,35 @@ export async function throwToldRound(input: {
     tracked: RulesetCombatant["tracked"];
     dodging: boolean;
   }> = [];
-  for (const one of base.combatants.filter(({ id }) => cards.has(id))) {
+  /** Somebody who lies at no health as the first friend's healing leaves them, or nothing where nobody has any. */
+  const raisedBy = async (one: RulesetCombatant) => {
+    if (!one.down || one.defeated) return null;
+    for (const friend of base.combatants) {
+      if (!cards.has(friend.id) || !rulesetCombatStanding(friend) || friend.down) continue;
+      const from = turnOf(base, friend.id);
+      for (const option of rulesetCombatOptions(definition, from, friend.id)) {
+        const own = friend.actions.find(({ id }) => id === option.id);
+        if (!own?.heal || option.targets.side !== "ally" || !tellable(option)) continue;
+        await new Promise((resolve) => setImmediate(resolve));
+        if (!rulesetOptionTargets(definition, from, friend.id, option).includes(one.id)) continue;
+        const choice = { actorId: friend.id, optionId: option.id, targetIds: [one.id] };
+        const up = play(from, choice, `${friend.id}:raises:${one.id}`)?.encounter.combatants.find(
+          ({ id }) => id === one.id,
+        );
+        if (up && !up.down && rulesetCombatStanding(up)) return up;
+      }
+    }
+    return null;
+  };
+  for (const lying of base.combatants.filter(({ id }) => cards.has(id))) {
     {
+      const up = await raisedBy(lying);
+      const one = up ?? lying;
       const down = !rulesetCombatStanding(one) || one.down;
-      const before = turnOf(base, one.id);
+      const before = turnOf(
+        up ? { ...base, combatants: base.combatants.map((each) => (each.id === up.id ? up : each)) } : base,
+        one.id,
+      );
       const seen = new Set<string>();
       // What brings a dying friend back is never cut from a long list.
       const dying = base.combatants.some((other) => cards.has(other.id) && other.down && !other.stable);
@@ -1129,6 +1160,7 @@ export async function throwToldRound(input: {
         name: one.name,
         down,
         actions,
+        ...(up ? { raised: true as const } : {}),
         ...(counted.length ? { ready: counted.map(({ label }) => label) } : {}),
         ...(cannot.length ? { cannot } : {}),
         ...(note && one.concentrating
@@ -1504,8 +1536,8 @@ export function toldRoundText(round: ToldRound): string {
       " Everything on the list is at hand, its weapons too, whatever the inventory says." +
       " Write no [sheet: ...] command for what an [act: ...] costs, harms or heals: the Engine writes it.",
     ...round.party.map(
-      ({ name, down, actions, ready, cannot }) =>
-        `- ${name}${down ? " is down and does nothing." : ready ? ` (first ${ready.join(" and ")}, as the player wrote, which leaves them their action in this same reply; everything else here already counts it):` : ":"}${actions
+      ({ name, down, actions, ready, cannot, raised }) =>
+        `- ${name}${down ? " is down and does nothing." : raised ? " is down, and does nothing unless a friend heals them earlier in this reply. Then:" : ready ? ` (first ${ready.join(" and ")}, as the player wrote, which leaves them their action in this same reply; everything else here already counts it):` : ":"}${actions
           .map((one) => {
             const said = one.throws.map(({ at, self }, nth) => {
               const text =
@@ -1684,6 +1716,7 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
     passing.set(to, [...(passing.get(to) ?? []).filter((item) => !names.includes(passingLabel(item))), ...items]);
   };
   const stems = (text: string) => words(text).map((word) => word.replace(/(?:ing|s)$/u, ""));
+  let sequence = false;
   const doing = (body: string) => {
     const who = named(attribute(body, "who"), round.party);
     const what = attribute(body, "does");
@@ -1694,13 +1727,18 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
         who.actions.find((one) => words(what).length && words(what).every((word) => words(one.label).includes(word))) ??
         // ("Claw" for "Claws (Crinos)")
         who.actions.find((one) => stems(what).length && stems(what).every((word) => stems(one.label).includes(word))));
-    return who && action && !who.down ? { who, action } : null;
+    return who && action && !who.down && !(who.raised && sequence && !healed.has(key(who.name)))
+      ? { who, action }
+      : null;
   };
   // How often each action is written: one command stands for all the attacks of an action, unless there are more
   // commands than actions, which are then an attack each.
   const times = new Map<string, number>();
   const furthered = new Set<string>();
   const instead = new Map<string, number>();
+  const acting = new Map<string, number>();
+  const alone = (id: string, action: { attack?: unknown; main?: true }) =>
+    !round.turns && !!action.attack && !!action.main && furthered.has(id) && acting.get(id) === 1;
   const mainsOf = new Map<string, string[]>();
   for (const [, body] of content.matchAll(ACT)) {
     const does = doing(body!);
@@ -1708,8 +1746,12 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
     const count = `${does.who.id}:${does.action.label}`;
     times.set(count, (times.get(count) ?? 0) + 1);
     if (does.action.more) furthered.add(does.who.id);
+    if (does.action.main && !does.action.more && !does.action.strike)
+      acting.set(does.who.id, (acting.get(does.who.id) ?? 0) + 1);
     if (does.action.strike) instead.set(does.who.id, (instead.get(does.who.id) ?? 0) + 1);
   }
+  // (from here on in the order it is told: who lies at no health acts only once a friend has healed them)
+  sequence = true;
   let written = content.replace(ACT, (_, body: string) => {
     const { who, action } = doing(body) ?? {};
     if (!who || !action) {
@@ -1736,7 +1778,11 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
       times.get(count)! > (furthered.has(who.id) ? 2 : 1)
         ? 1
         : action.strikes > 1 && first === 0
-          ? Math.max(1, action.strikes - (instead.get(who.id) ?? 0))
+          ? Math.max(
+              1,
+              // (written once and nothing else done with the further action: it is made with both)
+              action.strikes * (alone(who.id, action) ? 2 : 1) - (instead.get(who.id) ?? 0),
+            )
           : action.strikes;
     made.set(counted, first + swings);
     const thrownAt = (nth: number) => action.throws[Math.min(nth, action.throws.length - 1)]!;
