@@ -89,9 +89,11 @@ Roleplay के Individual मोड में हर कैरेक्टर �
 
 Conversation के Individual मोड में हर बारी वह टेक्स्ट भी छोड़ देती है जिस पर किसी दूसरे कैरेक्टर का होने का निशान लगा हो, जैसे `<Bob>` टैग में लिपटी लोरबुक एंट्री, और किसी दूसरे कैरेक्टर के कार्ड टेक्स्ट की कॉपियाँ भी।
 
-### Scenario Override (Roleplay)
+### Chat scenario override (Roleplay)
 
-**Scenario Override** पूरे ग्रुप को एक साझा सिनेरियो देता है। बॉक्स में लिखा टेक्स्ट प्रॉम्प्ट में हर कैरेक्टर के अपने सिनेरियो की जगह ले लेता है। खाली बॉक्स हर सिनेरियो को वैसा ही रहने देता है। इसका कोई स्विच नहीं है। बड़ी विंडो में एडिट करने के लिए एक्सपैंड आइकन (**Expand editor**, जिसका शीर्षक **Group Scenario Override** है) पर क्लिक करें। यह टेक्स्ट सिर्फ़ इस चैट पर लागू होता है और सेटिंग्स प्रोफ़ाइल में सेव नहीं होता।
+**Chat scenario override** (चैट परिदृश्य ओवरराइड) पूरे ग्रुप को एक साझा सिनेरियो देता है। बॉक्स में लिखा टेक्स्ट प्रॉम्प्ट में हर कैरेक्टर के अपने सिनेरियो की जगह ले लेता है। खाली बॉक्स हर सिनेरियो को वैसा ही रहने देता है। इसका कोई स्विच नहीं है। बड़ी विंडो में एडिट करने के लिए एक्सपैंड आइकन (**Expand editor**, जिसका शीर्षक **Chat scenario override** है) पर क्लिक करें। यह टेक्स्ट सिर्फ़ इस चैट पर लागू होता है और सेटिंग्स प्रोफ़ाइल में सेव नहीं होता।
+
+एक कैरेक्टर वाली Roleplay चैट में यही बॉक्स **Chat Settings → Chat scenario override** में है। इसका इस्तेमाल तब करें जब आप कार्ड बदले बिना उसी कैरेक्टर को किसी दूसरी स्थिति में रखना चाहें।
 
 ### Character Exchanges (Conversation)
 
@@ -108,10 +110,10 @@ Conversation ग्रुप चैट में **Character Exchanges** (कै
 | **Add Turn To Prompt** | Individual | चालू |
 | **Name Prefix History** | Roleplay, Individual | बंद |
 | **Others' Public Faces** | Roleplay, Individual | बंद |
-| **Scenario Override** | Roleplay | खाली |
+| **Chat scenario override** | Roleplay | खाली |
 | **Character Exchanges** | Conversation, Autonomous Messaging | बंद |
 
-सेटिंग्स प्रोफ़ाइल इन्हें सेव करती हैं, सिवाय **Scenario Override** और ऑटोमेशन के पिन के। देखें [सेटिंग्स प्रोफ़ाइल](settings-profiles.md)।
+सेटिंग्स प्रोफ़ाइल इन्हें सेव करती हैं, सिवाय **Chat scenario override** और ऑटोमेशन के पिन के। देखें [सेटिंग्स प्रोफ़ाइल](settings-profiles.md)।
 
 ## रेफ़रेंस
 

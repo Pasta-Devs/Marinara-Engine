@@ -57,6 +57,7 @@ Chat Settings के सबसे ऊपर वाला सर्च बॉक�
 - **Ruleset** (नियमसेट): चैट को टेबलटॉप नियमसेट से खेलता है, डाइस चेक और कैरेक्टर शीट के साथ। देखें [Roleplay: नियमसेट से खेलना](../roleplay/rulesets.md)। (Roleplay)
 - **Party** (पार्टी): **Persona** और **Characters** की जगह लेता है और दोनों को एक ही जगह रखता है। (Game)
 - **Group Chat** (ग्रुप चैट): ग्रुप में कौन बोलता है। देखें [ग्रुप चैट](group-chats.md)। (एक से ज़्यादा कैरेक्टर वाली चैट)
+- **Chat scenario override** (चैट परिदृश्य ओवरराइड): इस चैट को कैरेक्टर के सिनेरियो की जगह उसका अपना सिनेरियो देता है। देखें [Chat scenario override](group-chats.md#chat-scenario-override-roleplay)। (एक कैरेक्टर वाला Roleplay। ग्रुप में यह बॉक्स **Group Chat** में है।)
 - **Scoped Regex Scripts**: किसी कैरेक्टर की अपनी रेजेक्स स्क्रिप्ट के लिए हर चैट का अलग कंट्रोल। देखें [रेजेक्स स्क्रिप्ट](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting)। (सिर्फ़ तब दिखता है जब चैट के किसी कैरेक्टर के पास सीमित स्क्रिप्ट हों)
 - **Chat Variables** (चैट वेरिएबल): नाम वाला टेक्स्ट, जिसे आप `{{name}}` से दोबारा इस्तेमाल करते हैं। नीचे देखें।
 - **Connected Chats** (कनेक्टेड चैट): एक चैट को दूसरी चैट से जोड़ता है। देखें [कनेक्टेड चैट](connected-chats.md)।

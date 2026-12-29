@@ -1,6 +1,6 @@
 {
   "language": "pt-br",
-  "sourceCommit": "3180b1d4f89d6eaa15d2384b852f84fe330b44c7",
+  "sourceCommit": "e06eef094e0d6e0f9ea893e6366d6cb8fac219bd",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -179,8 +179,8 @@
     },
     {
       "path": "chats/chat-settings.md",
-      "sha256": "5a7f8ef916cbcba1698240541a2d6127d012d231e167d270e38e8cf30c80e006",
-      "bytes": 15821
+      "sha256": "811582b203830e436c15014f61df959fced83730a4e2ebd5429863a1f0044c24",
+      "bytes": 16109
     },
     {
       "path": "chats/connected-chats.md",
@@ -194,8 +194,8 @@
     },
     {
       "path": "chats/group-chats.md",
-      "sha256": "e1091143832592818725583784cfaddd73eafc17488b0a7a9f229d44ac532086",
-      "bytes": 15600
+      "sha256": "837871e48ab90e3cb9e31a24d39e819b9b45755c938899df3efc391f7ecf69ce",
+      "bytes": 15805
     },
     {
       "path": "chats/guided-and-impersonate.md",

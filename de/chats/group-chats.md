@@ -89,9 +89,11 @@ In Roleplay im Modus Individual sendet Marinara in jedem Zug nur die eigene Char
 
 In Conversation im Modus Individual lässt jeder Zug außerdem Text weg, der als Text eines anderen Charakters markiert ist, etwa einen Lorebook-Eintrag in `<Bob>`-Tags, und auch Kopien des Kartentexts eines anderen Charakters.
 
-### Scenario Override (Roleplay)
+### Chat scenario override (Roleplay)
 
-**Szenario überschreiben** gibt der ganzen Gruppe ein gemeinsames Szenario. Text im Feld ersetzt im Prompt das eigene Szenario jedes Charakters. Ein leeres Feld lässt jedes Szenario, wie es ist. Einen Schalter gibt es nicht. Um in einem größeren Fenster zu bearbeiten, klick auf das Symbol zum Aufklappen (**Editor vergrößern**, mit dem Titel **Gruppen-Szenario überschreiben**). Dieser Text gilt nur für diesen Chat und wird nicht in Einstellungsprofilen gespeichert.
+**Chat scenario override** (Szenario für diesen Chat) gibt der ganzen Gruppe ein gemeinsames Szenario. Text im Feld ersetzt im Prompt das eigene Szenario jedes Charakters. Ein leeres Feld lässt jedes Szenario, wie es ist. Einen Schalter gibt es nicht. Um in einem größeren Fenster zu bearbeiten, klick auf das Symbol zum Aufklappen (**Editor vergrößern**, mit dem Titel **Chat scenario override**). Dieser Text gilt nur für diesen Chat und wird nicht in Einstellungsprofilen gespeichert.
+
+Ein Roleplay-Chat mit einem Charakter hat dasselbe Feld unter **Chat Settings → Chat scenario override**. Nutz es, wenn du denselben Charakter in einer anderen Situation willst, ohne die Karte zu ändern.
 
 ### Character Exchanges (Conversation)
 
@@ -108,10 +110,10 @@ In einem Conversation-Gruppenchat lässt **Austausch zwischen Charakteren** (**C
 | **Add Turn To Prompt** | Individual | An |
 | **Name Prefix History** | Roleplay, Individual | Aus |
 | **Others' Public Faces** | Roleplay, Individual | Aus |
-| **Scenario Override** | Roleplay | Leer |
+| **Chat scenario override** | Roleplay | Leer |
 | **Character Exchanges** | Conversation, Autonomous Messaging | Aus |
 
-Einstellungsprofile speichern diese Werte, außer **Scenario Override** und den Anheftungen der Automatik. Siehe [Einstellungsprofile](settings-profiles.md).
+Einstellungsprofile speichern diese Werte, außer **Chat scenario override** und den Anheftungen der Automatik. Siehe [Einstellungsprofile](settings-profiles.md).
 
 ## Referenz
 

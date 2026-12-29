@@ -89,9 +89,11 @@ En Roleplay, en mode Individual, le tour de chaque personnage n'envoie que sa pr
 
 En Conversation, en mode Individual, chaque tour laisse aussi de côté le texte marqué comme appartenant à un autre personnage, comme une entrée de lorebook entourée de balises `<Bob>`, ainsi que les copies du texte de la fiche d'un autre personnage.
 
-### Scenario Override (Roleplay)
+### Chat scenario override (Roleplay)
 
-**Scenario Override** (remplacement du scénario) donne un scénario commun à tout le groupe. Le texte du champ remplace dans le prompt le scénario propre à chaque personnage. Un champ vide laisse chaque scénario tel quel. Il n'y a pas d'interrupteur. Pour éditer dans une fenêtre plus grande, clique sur l'icône d'agrandissement (**Expand editor**, agrandir l'éditeur) : l'éditeur qui s'ouvre s'intitule **Group Scenario Override**. Ce texte s'applique uniquement à ce chat et n'est pas enregistré dans les profils de réglages.
+**Chat scenario override** (scénario propre au chat) donne un scénario commun à tout le groupe. Le texte du champ remplace dans le prompt le scénario propre à chaque personnage. Un champ vide laisse chaque scénario tel quel. Il n'y a pas d'interrupteur. Pour éditer dans une fenêtre plus grande, clique sur l'icône d'agrandissement (**Expand editor**, agrandir l'éditeur) : l'éditeur qui s'ouvre s'intitule **Chat scenario override**. Ce texte s'applique uniquement à ce chat et n'est pas enregistré dans les profils de réglages.
+
+Un chat Roleplay avec un seul personnage a le même champ dans **Chat Settings → Chat scenario override**. Utilise-le quand tu veux le même personnage dans une autre situation sans modifier la carte.
 
 ### Character Exchanges (Conversation)
 
@@ -108,10 +110,10 @@ Dans un chat de groupe Conversation, **Échanges entre personnages** (**Réglage
 | **Add Turn To Prompt** | Individual | Activé |
 | **Name Prefix History** | Roleplay, Individual | Désactivé |
 | **Others' Public Faces** | Roleplay, Individual | Désactivé |
-| **Scenario Override** | Roleplay | Vide |
+| **Chat scenario override** | Roleplay | Vide |
 | **Character Exchanges** | Conversation, Autonomous Messaging | Désactivé |
 
-Les profils de réglages enregistrent ces réglages, sauf **Scenario Override** et les épingles de l'automatisation. Voir [Profils de réglages](settings-profiles.md).
+Les profils de réglages enregistrent ces réglages, sauf **Chat scenario override** et les épingles de l'automatisation. Voir [Profils de réglages](settings-profiles.md).
 
 ## Référence
 

@@ -57,6 +57,7 @@ Chat Settingsの上部にある検索欄では、セクションとその中の�
 - **Ruleset**(ルールセット): 卓上ルールセットでチャットを遊びます。ダイス判定とキャラクターシートを使います。[Roleplay: ルールセットで遊ぶ](../roleplay/rulesets.md)を参照してください。(Roleplay)
 - **Party**(パーティー): **Persona**と**Characters**の代わりに、両方を1か所にまとめたものです。(Game)
 - **Group Chat**(グループチャット): グループで誰が発言するかを決めます。[グループチャット](group-chats.md)を参照してください。(キャラクターが2人以上いるチャット)
+- **Chat scenario override**(チャットのシナリオの上書き): キャラクターのシナリオの代わりに、このチャット専用のシナリオを使います。[Chat scenario override](group-chats.md#chat-scenario-override-roleplay)を参照してください。(キャラクターが1人のRoleplay。グループでは、この欄は**Group Chat**にあります)
 - **Scoped Regex Scripts**(範囲限定の正規表現スクリプト): キャラクターに属する正規表現スクリプトを、チャットごとに制御します。[正規表現スクリプト](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting)を参照してください。(チャットのキャラクターが範囲限定のスクリプトを持つ場合にだけ表示)
 - **Chat Variables**(チャット変数): `{{name}}`で再利用する、名前付きのテキストです。下記を参照してください。
 - **Connected Chats**(接続チャット): チャットを別のチャットにつなぎます。[接続チャット](connected-chats.md)を参照してください。

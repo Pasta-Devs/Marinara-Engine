@@ -89,9 +89,11 @@ No modo Individual de Roleplay, o turno de cada personagem envia só o próprio 
 
 No modo Individual de Conversation, cada turno também deixa de fora o texto marcado como de outro personagem, como uma entrada de lorebook envolvida em tags `<Bob>`, e cópias do texto do card de outro personagem.
 
-### Scenario Override (Roleplay)
+### Chat scenario override (Roleplay)
 
-**Scenario Override** (substituição de cenário) dá a todo o grupo um cenário compartilhado. O texto da caixa substitui o cenário próprio de cada personagem no prompt. Uma caixa vazia deixa cada cenário como está. Não existe botão de ativar e desativar. Para editar em uma janela maior, clique no ícone de expandir (**Expand editor**, com o título **Group Scenario Override**). Esse texto se aplica apenas a este chat e não é salvo nos perfis de configurações.
+**Chat scenario override** (cenário próprio do chat) dá a todo o grupo um cenário compartilhado. O texto da caixa substitui o cenário próprio de cada personagem no prompt. Uma caixa vazia deixa cada cenário como está. Não existe botão de ativar e desativar. Para editar em uma janela maior, clique no ícone de expandir (**Expand editor**, com o título **Chat scenario override**). Esse texto se aplica apenas a este chat e não é salvo nos perfis de configurações.
+
+Um chat de Roleplay com um só personagem tem a mesma caixa em **Chat Settings → Chat scenario override**. Use-a quando quiser o mesmo personagem em outra situação sem mudar o card.
 
 ### Character Exchanges (Conversation)
 
@@ -108,10 +110,10 @@ Em um chat em grupo de Conversation, **Character Exchanges** (trocas entre perso
 | **Add Turn To Prompt** | Individual | Ligado |
 | **Name Prefix History** | Roleplay, Individual | Desligado |
 | **Others' Public Faces** | Roleplay, Individual | Desativado |
-| **Scenario Override** | Roleplay | Vazio |
+| **Chat scenario override** | Roleplay | Vazio |
 | **Character Exchanges** | Conversation, Autonomous Messaging | Desligado |
 
-Os perfis de configurações salvam essas configurações, exceto **Scenario Override** e os alfinetes da automação. Veja [Perfis de configurações](settings-profiles.md).
+Os perfis de configurações salvam essas configurações, exceto **Chat scenario override** e os alfinetes da automação. Veja [Perfis de configurações](settings-profiles.md).
 
 ## Referência
 

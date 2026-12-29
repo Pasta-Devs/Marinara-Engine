@@ -89,9 +89,13 @@ RoleplayのIndividualモードでは、各キャラクターのターンで送�
 
 ConversationのIndividualモードでは、各ターンでさらに、ほかのキャラクターのものと示されたテキストも省かれます。たとえば`<Bob>`タグで囲んだロアブックのエントリーや、ほかのキャラクターのカードのテキストのコピーです。
 
-### Scenario Override(Roleplay)
+<a id="chat-scenario-override-roleplay"></a>
 
-**Scenario Override**は、グループ全体に共通のシナリオを1つ与えます。欄のテキストは、プロンプト内で各キャラクター自身のシナリオの代わりになります。欄が空なら、各シナリオはそのまま使われます。スイッチはありません。大きなウィンドウで編集するには、展開アイコン(**Expand editor**、タイトルは**Group Scenario Override**)をクリックします。このテキストはこのチャットだけに適用され、設定プロファイルには保存されません。
+### Chat scenario override(Roleplay)
+
+**Chat scenario override**(チャットのシナリオの上書き)は、グループ全体に共通のシナリオを1つ与えます。欄のテキストは、プロンプト内で各キャラクター自身のシナリオの代わりになります。欄が空なら、各シナリオはそのまま使われます。スイッチはありません。大きなウィンドウで編集するには、展開アイコン(**Expand editor**、タイトルは**Chat scenario override**)をクリックします。このテキストはこのチャットだけに適用され、設定プロファイルには保存されません。
+
+キャラクターが1人のRoleplayチャットでは、同じ欄が**Chat Settings → Chat scenario override**にあります。カードを変更せずに、同じキャラクターを別の状況で使いたいときに使います。
 
 ### Character Exchanges(Conversation)
 
@@ -108,10 +112,10 @@ Conversationのグループチャットでは、**Character Exchanges**(キャ�
 | **Add Turn To Prompt** | Individual | オン |
 | **Name Prefix History** | Roleplay、Individual | オフ |
 | **Others' Public Faces** | Roleplay、Individual | オフ |
-| **Scenario Override** | Roleplay | 空 |
+| **Chat scenario override** | Roleplay | 空 |
 | **Character Exchanges** | Conversation、Autonomous Messaging | オフ |
 
-設定プロファイルには、**Scenario Override**と自動化のピン留めを除き、これらが保存されます。[設定プロファイル](settings-profiles.md)を参照してください。
+設定プロファイルには、**Chat scenario override**と自動化のピン留めを除き、これらが保存されます。[設定プロファイル](settings-profiles.md)を参照してください。
 
 ## リファレンス
 

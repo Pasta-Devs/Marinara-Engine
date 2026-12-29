@@ -57,6 +57,7 @@ Chat Settings 맨 위의 검색창은 섹션과 그 안의 설정을 찾아 줍�
 - **Ruleset**(규칙 집합): 탁상용 규칙 집합으로 채팅을 플레이하며, 주사위 판정과 캐릭터 시트를 씁니다. [Roleplay: 규칙 집합으로 플레이하기](../roleplay/rulesets.md)를 참고하세요. (Roleplay)
 - **Party**(파티): **Persona**와 **Characters**를 한곳에 모아 대신합니다. Game에 있습니다.
 - **Group Chat**(그룹 채팅): 그룹에서 누가 말할지 정합니다. [그룹 채팅과 여럿이 나누는 대화](group-chats.md)를 참고하세요. 캐릭터가 둘 이상인 채팅에 있습니다.
+- **Chat scenario override**(채팅 시나리오 재정의): 캐릭터의 시나리오 대신 이 채팅만의 시나리오를 씁니다. [Chat scenario override](group-chats.md#chat-scenario-override-roleplay)를 참고하세요. 캐릭터가 하나인 Roleplay에 있습니다. 그룹에서는 이 입력란이 **Group Chat**에 있습니다.
 - **Scoped Regex Scripts**(범위 지정 정규식 스크립트): 캐릭터에 속한 정규식 스크립트를 채팅별로 제어합니다. [정규식 스크립트](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting)를 참고하세요. 채팅의 캐릭터에게 범위 스크립트가 있을 때만 표시됩니다.
 - **Chat Variables**(채팅 변수): `{{name}}`으로 다시 쓰는 이름 붙은 텍스트입니다. 아래를 참고하세요.
 - **Connected Chats**(연결된 채팅): 채팅을 다른 채팅과 연결합니다. [Conversation을 Roleplay나 Game에 연결하기](connected-chats.md)를 참고하세요.

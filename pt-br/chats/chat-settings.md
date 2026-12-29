@@ -57,6 +57,7 @@ As seções que você vê dependem do modo do chat. A seção **Impersonate** é
 - **Ruleset** (Conjunto de regras): joga o chat com um conjunto de regras de mesa, com testes de dados e fichas de personagem. Veja [Roleplay: jogar com um conjunto de regras](../roleplay/rulesets.md). (Roleplay.)
 - **Party** (equipe): substitui **Persona** e **Characters** e junta as duas em um lugar só. (Game.)
 - **Group Chat** (chat em grupo): quem fala em um grupo. Veja [Chats em grupo](group-chats.md). (Chats com mais de um personagem.)
+- **Chat scenario override** (cenário próprio do chat): dá a este chat o próprio cenário no lugar do cenário do personagem. Veja [Chat scenario override](group-chats.md#chat-scenario-override-roleplay). (Roleplay com um só personagem. Em um grupo, a caixa fica em **Group Chat**.)
 - **Scoped Regex Scripts**: controle por chat dos scripts de regex que pertencem a um personagem. Veja [Scripts de regex](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting). (Aparece só quando um personagem do chat tem scripts com escopo.)
 - **Chat Variables** (variáveis do chat): texto com nome que você reutiliza com `{{name}}`. Veja abaixo.
 - **Connected Chats** (chats conectados): liga um chat a outro. Veja [Chats conectados](connected-chats.md).

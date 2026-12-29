@@ -86,9 +86,11 @@ W grupie Roleplay w trybie Individual tura każdej postaci wysyła tylko jej wł
 
 W grupie Conversation w trybie Individual każda tura pomija też tekst oznaczony jako należący do innej postaci, na przykład wpis lorebooka ujęty w tagi `<Bob>`, oraz kopie tekstu z karty innej postaci.
 
-### **Scenario Override** (Roleplay)
+### **Chat scenario override** (Roleplay)
 
-**Scenario Override** (nadpisanie scenariusza) daje całej grupie jeden wspólny scenariusz. Tekst w polu zastępuje w prompcie własny scenariusz każdej postaci. Puste pole zostawia scenariusze bez zmian. Nie ma przełącznika. Aby edytować w większym oknie, kliknij ikonę rozwijania (podpowiedź **Expand editor**, okno z tytułem **Group Scenario Override**). Ten tekst dotyczy tylko tego czatu i nie zapisuje się w profilach ustawień.
+**Chat scenario override** (własny scenariusz czatu) daje całej grupie jeden wspólny scenariusz. Tekst w polu zastępuje w prompcie własny scenariusz każdej postaci. Puste pole zostawia scenariusze bez zmian. Nie ma przełącznika. Aby edytować w większym oknie, kliknij ikonę rozwijania (podpowiedź **Expand editor**, okno z tytułem **Chat scenario override**). Ten tekst dotyczy tylko tego czatu i nie zapisuje się w profilach ustawień.
+
+Czat Roleplay z jedną postacią ma to samo pole w **Chat Settings → Chat scenario override**. Przydaje się, gdy chcesz umieścić tę samą postać w innej sytuacji bez zmieniania karty.
 
 ### **Character Exchanges** (Conversation)
 
@@ -105,10 +107,10 @@ W czacie grupowym Conversation opcja **Character Exchanges** (rozmowy między po
 | **Add Turn To Prompt** | Individual | włączone |
 | **Name Prefix History** | Roleplay, Individual | wyłączone |
 | **Others' Public Faces** | Roleplay, Individual | Wyłączone |
-| **Scenario Override** | Roleplay | puste |
+| **Chat scenario override** | Roleplay | puste |
 | **Character Exchanges** | Conversation, Autonomous Messaging | wyłączone |
 
-Profile ustawień zapisują te ustawienia z wyjątkiem **Scenario Override** i przypięć automatyzacji. Zobacz [Profile ustawień](settings-profiles.md).
+Profile ustawień zapisują te ustawienia z wyjątkiem **Chat scenario override** i przypięć automatyzacji. Zobacz [Profile ustawień](settings-profiles.md).
 
 ## Szczegóły
 
