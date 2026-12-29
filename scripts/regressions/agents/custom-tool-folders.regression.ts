@@ -144,7 +144,6 @@ try {
       toolContext: { executeToolCall(toolCall: ReturnType<typeof call>): Promise<string> };
     };
     const listStats = async (): Promise<CustomToolStats[]> => {
-      await flushCustomToolStats(app.db);
       const response = await app.inject({ method: "GET", url: "/api/custom-tools/stats" });
       assert.equal(response.statusCode, 200, response.body);
       return response.json();
@@ -192,6 +191,14 @@ try {
     for (const text of ["getaddrinfo ENOTFOUND hooks.example.com", "Unknown token Zx9-token", "Bad key abcd1234"]) {
       assert.match(withoutWebhookAddress(text, address), /^[\w ]+ \[webhook address\]$/u, text);
     }
+    // A token can read like a word, and a hostile service can fill its reply with addresses and with parts of what
+    // stands in for them.
+    const wordToken = "https://hooks.example.com/hooks/qwertyuiopasdf";
+    assert.equal(withoutWebhookAddress("Invalid hooks token: qwertyuiopasdf", wordToken).includes("qwerty"), false);
+    const flood = Array.from({ length: 12_000 }, (_, index) => `https://a${index}.example/webh/ebho/bhoo/ress`);
+    const cleaned = withoutWebhookAddress(`${"word ".repeat(790)} qwertyuiopasdf ${flood.join(" ")}`, wordToken);
+    assert.ok(cleaned.length <= 5_000, `a long reply stays short, not ${cleaned.length} characters`);
+    assert.doesNotMatch(cleaned, /qwerty|example/u);
 
     // With the switch on, calls from the chat and from an agent count, and the newest five failures stay.
     resetFeatureSettingsForTests({ usageAndActivationStats: true });

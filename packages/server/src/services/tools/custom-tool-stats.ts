@@ -88,6 +88,8 @@ async function writeBatch(db: DB, batch: Map<string, PendingCalls>) {
 /** The statistics of every tool that was called (the others are simply absent), or none while the switch is off. */
 export async function listCustomToolStats(db: DB): Promise<CustomToolStats[]> {
   if (!isFeatureEnabled("usageAndActivationStats")) return [];
+  // The editor can open right after a call, before its count is written.
+  await flushCustomToolStats(db);
   const rows = await db.select().from(customToolStats);
   return rows.map((row) => ({ ...row, recentFailures: parseFailures(row.recentFailures) }));
 }
