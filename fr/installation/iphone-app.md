@@ -150,7 +150,7 @@ Un canal de publication est la version de Marinara que l'app fait tourner. L'app
 2. Ouvre sur ton iPhone le lien du canal voulu et touche **Accept** (accepter).
 3. Touche **Install** (installer) dans TestFlight. Le build TestFlight remplace l'app que tu as, et tes données restent.
 
-Rejoins un seul canal. Avec deux, TestFlight installe le build le plus récent. Pour voir quel canal tu utilises, ouvre **Settings → Advanced → Server & Updates** (paramètres → avancé → serveur et mises à jour) et trouve **Release Channel** (canal de publication). Pour revenir à **Latest Stable**, installe Marinara Engine depuis l'App Store quand il y sera.
+Rejoins un seul canal. Avec deux, TestFlight installe le build le plus récent. Pour voir quel canal tu utilises, ouvre **Settings → Advanced → App Version** (paramètres → avancé → serveur et mises à jour) et trouve **Release Channel** (canal de publication). Pour revenir à **Latest Stable**, installe Marinara Engine depuis l'App Store quand il y sera.
 
 > **Avertissement :** Un canal peut enregistrer tes données dans un format de stockage plus récent, que la version de l'App Store ne peut pas ouvrir. [Garde une copie de tes données](#keep-a-copy-of-your-data) avant de rejoindre un canal.
 

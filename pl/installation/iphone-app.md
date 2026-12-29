@@ -150,7 +150,7 @@ Kanał wydań to wersja Marinara, którą uruchamia aplikacja. Aplikacja z App S
 2. Otwórz na iPhonie link wybranego kanału i stuknij **Accept** (Akceptuj).
 3. Stuknij **Install** (Zainstaluj) w TestFlight. Build TestFlight zastępuje aplikację, którą masz, a twoje dane zostają.
 
-Dołącz tylko do jednego kanału. Przy dwóch TestFlight instaluje najnowszy build. Aby sprawdzić, którego kanału używasz, otwórz **Settings → Advanced → Server & Updates** (Ustawienia → Zaawansowane → Serwer i aktualizacje) i znajdź **Release Channel** (kanał wydań). Aby wrócić do **Latest Stable**, zainstaluj Marinara Engine z App Store, gdy już tam będzie.
+Dołącz tylko do jednego kanału. Przy dwóch TestFlight instaluje najnowszy build. Aby sprawdzić, którego kanału używasz, otwórz **Settings → Advanced → App Version** (Ustawienia → Zaawansowane → Serwer i aktualizacje) i znajdź **Release Channel** (kanał wydań). Aby wrócić do **Latest Stable**, zainstaluj Marinara Engine z App Store, gdy już tam będzie.
 
 > **Ostrzeżenie:** Kanał może zapisać twoje dane w nowszym formacie przechowywania, którego wersja z App Store nie potrafi otworzyć. [Zachowaj kopię swoich danych](#keep-a-copy-of-your-data), zanim dołączysz.
 

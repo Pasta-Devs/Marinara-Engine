@@ -150,7 +150,7 @@ Ein Release-Kanal ist die Version von Marinara, die die App ausführt. Die App a
 2. Öffne auf deinem iPhone den Link des gewünschten Kanals und tipp auf **Accept** (Akzeptieren).
 3. Tipp in TestFlight auf **Install** (Installieren). Der TestFlight-Build ersetzt die App, die du hast, und deine Daten bleiben.
 
-Tritt nur einem Kanal bei. Bei zwei installiert TestFlight jeweils den neuesten Build. Um zu sehen, welchen Kanal du nutzt, öffne **Settings → Advanced → Server & Updates** (Einstellungen → Erweitert → Server und Updates) und such **Release Channel** (Release-Kanal). Um zu **Latest Stable** zurückzukehren, installiere Marinara Engine aus dem App Store, sobald es dort ist.
+Tritt nur einem Kanal bei. Bei zwei installiert TestFlight jeweils den neuesten Build. Um zu sehen, welchen Kanal du nutzt, öffne **Settings → Advanced → App Version** (Einstellungen → Erweitert → Server und Updates) und such **Release Channel** (Release-Kanal). Um zu **Latest Stable** zurückzukehren, installiere Marinara Engine aus dem App Store, sobald es dort ist.
 
 > **Warnung:** Ein Kanal kann deine Daten in einem neueren Speicherformat speichern, das die App-Store-Version nicht öffnen kann. [Bewahre vor dem Beitritt eine Kopie deiner Daten auf](#keep-a-copy-of-your-data).
 

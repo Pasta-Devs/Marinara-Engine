@@ -132,7 +132,7 @@ Jeśli aplikacja jest połączona z innym urządzeniem, zaktualizuj aplikację M
 
 Kanał wydań to wersja Marinara, którą uruchamia aplikacja. **Latest Stable** jest dołączona do aplikacji. Pozostałe kanały, na przykład **Staging/UAT**, to wersje, które są jeszcze testowane: dostają nowe funkcje jako pierwsze i mogą mieć błędy.
 
-1. Otwórz **Settings → Advanced → Server & Updates** (Ustawienia → Zaawansowane → Serwer i aktualizacje) i znajdź **Release Channel** (kanał wydań).
+1. Otwórz **Settings → Advanced → App Version** (Ustawienia → Zaawansowane → Serwer i aktualizacje) i znajdź **Release Channel** (kanał wydań).
 2. Wybierz kanał. Wiersz pod nim mówi, czym jest ten kanał.
 3. Stuknij **Switch channel** (Zmień kanał). Aplikacja pobiera kanał i pokazuje postęp.
 4. Stuknij **Restart now** (Uruchom ponownie teraz). Marinara uruchamia się ponownie na nowym kanale.

@@ -150,7 +150,7 @@ Marinara 写回复时，你可以使用其他应用，也可以锁定 iPhone。�
 2. 在 iPhone 上打开你想要的通道的链接，然后点按 **Accept**(接受)。
 3. 在 TestFlight 中点按 **Install**(安装)。TestFlight 构建会替换你现有的应用，你的数据会保留。
 
-只加入一个通道。如果加入两个，TestFlight 会安装较新的那个构建。要查看你在使用哪个通道，请打开 **Settings → Advanced → Server & Updates**(设置 → 高级 → 服务器与更新)，找到 **Release Channel**(发布通道)。要回到 **Latest Stable**，请在 Marinara Engine 上架 App Store 后从那里安装。
+只加入一个通道。如果加入两个，TestFlight 会安装较新的那个构建。要查看你在使用哪个通道，请打开 **Settings → Advanced → App Version**(设置 → 高级 → 服务器与更新)，找到 **Release Channel**(发布通道)。要回到 **Latest Stable**，请在 Marinara Engine 上架 App Store 后从那里安装。
 
 > **警告：** 通道可能会以 App Store 版本无法打开的更新存储格式保存你的数据。加入之前，请[给数据留一份副本](#keep-a-copy-of-your-data)。
 

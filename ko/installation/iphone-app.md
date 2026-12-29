@@ -150,7 +150,7 @@ iOS나 사용자가 이 작업을 멈추면 답변도 멈춥니다. 이미 저�
 2. iPhone에서 원하는 채널의 링크를 열고 **Accept**(수락)를 탭합니다.
 3. TestFlight에서 **Install**(설치)을 탭합니다. TestFlight 빌드가 지금 있는 앱을 대체하며, 데이터는 그대로 남습니다.
 
-채널은 하나만 참여하세요. 두 개에 참여하면 TestFlight는 더 새로운 빌드를 설치합니다. 사용 중인 채널을 확인하려면 **Settings → Advanced → Server & Updates**(설정 → 고급 → 서버 및 업데이트)를 열고 **Release Channel**(릴리스 채널)을 찾습니다. **Latest Stable**로 돌아가려면 App Store에 나온 후 그곳에서 Marinara Engine을 설치하세요.
+채널은 하나만 참여하세요. 두 개에 참여하면 TestFlight는 더 새로운 빌드를 설치합니다. 사용 중인 채널을 확인하려면 **Settings → Advanced → App Version**(설정 → 고급 → 서버 및 업데이트)를 열고 **Release Channel**(릴리스 채널)을 찾습니다. **Latest Stable**로 돌아가려면 App Store에 나온 후 그곳에서 Marinara Engine을 설치하세요.
 
 > **경고:** 채널은 App Store 버전이 열 수 없는 새로운 저장 형식으로 데이터를 저장할 수 있습니다. 참여하기 전에 [데이터 사본을 보관하세요](#keep-a-copy-of-your-data).
 

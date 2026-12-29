@@ -150,7 +150,7 @@ Un canal de versiones es la versión de Marinara que ejecuta la app. La app de l
 2. Abre en tu iPhone el enlace del canal que quieras y toca **Accept** (Aceptar).
 3. Toca **Install** (Instalar) en TestFlight. El build de TestFlight reemplaza la app que tienes y tus datos se conservan.
 
-Únete a un solo canal. Con dos, TestFlight instala el build que sea más nuevo. Para ver qué canal usas, abre **Settings → Advanced → Server & Updates** (Configuración → Avanzado → Servidor y actualizaciones) y busca **Release Channel** (Canal de versiones). Para volver a **Latest Stable**, instala Marinara Engine desde la App Store cuando esté allí.
+Únete a un solo canal. Con dos, TestFlight instala el build que sea más nuevo. Para ver qué canal usas, abre **Settings → Advanced → App Version** (Configuración → Avanzado → Servidor y actualizaciones) y busca **Release Channel** (Canal de versiones). Para volver a **Latest Stable**, instala Marinara Engine desde la App Store cuando esté allí.
 
 > **Advertencia:** Un canal puede guardar tus datos en un formato de almacenamiento más nuevo que la versión de la App Store no puede abrir. [Guarda una copia de tus datos](#keep-a-copy-of-your-data) antes de unirte.
 

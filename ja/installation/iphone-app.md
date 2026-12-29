@@ -150,7 +150,7 @@ iOSまたは自分がこの作業を止めると、返信も止まります。�
 2. iPhoneで使いたいチャンネルのリンクを開き、**Accept**(承認)をタップします。
 3. TestFlightで**Install**(インストール)をタップします。TestFlightのビルドが今のアプリと置き換わり、データはそのまま残ります。
 
-参加するチャンネルは1つだけにしてください。2つに参加すると、TestFlightはどちらか新しいほうのビルドをインストールします。使っているチャンネルを確認するには、**Settings → Advanced → Server & Updates**(設定 → 詳細 → サーバーと更新)を開き、**Release Channel**(リリースチャンネル)を探します。**Latest Stable**に戻すには、App Storeに公開されたらそこからMarinara Engineをインストールしてください。
+参加するチャンネルは1つだけにしてください。2つに参加すると、TestFlightはどちらか新しいほうのビルドをインストールします。使っているチャンネルを確認するには、**Settings → Advanced → App Version**(設定 → 詳細 → サーバーと更新)を開き、**Release Channel**(リリースチャンネル)を探します。**Latest Stable**に戻すには、App Storeに公開されたらそこからMarinara Engineをインストールしてください。
 
 > **Warning:** チャンネルによっては、App Store版では開けない新しい保存形式でデータが保存されます。参加する前に[データのコピーを取っておいてください](#keep-a-copy-of-your-data)。
 

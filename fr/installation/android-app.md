@@ -132,7 +132,7 @@ Si l'application affiche un Marinara qui tourne sur un autre appareil, mets auss
 
 Un canal de publication est la version de Marinara que l'app fait tourner. **Latest Stable** est fournie avec l'app. Les autres canaux, comme **Staging/UAT**, sont des versions encore en test : elles reçoivent les nouveautés en premier et peuvent avoir des bugs.
 
-1. Ouvre **Settings → Advanced → Server & Updates** (paramètres → avancé → serveur et mises à jour) et trouve **Release Channel** (canal de publication).
+1. Ouvre **Settings → Advanced → App Version** (paramètres → avancé → serveur et mises à jour) et trouve **Release Channel** (canal de publication).
 2. Choisis un canal. La ligne en dessous dit ce qu'est ce canal.
 3. Touche **Switch channel** (changer de canal). L'app télécharge le canal et montre où elle en est.
 4. Touche **Restart now** (redémarrer maintenant). Marinara redémarre sur le nouveau canal.

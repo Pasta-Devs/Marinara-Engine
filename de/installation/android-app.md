@@ -132,7 +132,7 @@ Zeigt die App ein Marinara auf einem anderen Gerät, aktualisiere Marinara auch 
 
 Ein Release-Kanal ist die Version von Marinara, die die App ausführt. **Latest Stable** kommt mit der App. Die anderen Kanäle, zum Beispiel **Staging/UAT**, sind Versionen, die noch getestet werden: Sie bekommen neue Funktionen zuerst und können Fehler haben.
 
-1. Öffne **Settings → Advanced → Server & Updates** (Einstellungen → Erweitert → Server und Updates) und such **Release Channel** (Release-Kanal).
+1. Öffne **Settings → Advanced → App Version** (Einstellungen → Erweitert → Server und Updates) und such **Release Channel** (Release-Kanal).
 2. Wähle einen Kanal. Die Zeile darunter sagt, was das für ein Kanal ist.
 3. Tipp auf **Switch channel** (Kanal wechseln). Die App lädt den Kanal herunter und zeigt, wie weit sie ist.
 4. Tipp auf **Restart now** (Jetzt neu starten). Marinara startet auf dem neuen Kanal neu.

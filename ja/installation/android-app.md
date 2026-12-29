@@ -132,7 +132,7 @@ Google Playからアプリをインストールした場合は、Google Playが�
 
 リリースチャンネルとは、アプリが動かすMarinaraのバージョンのことです。**Latest Stable**はアプリに付属しています。**Staging/UAT**などのほかのチャンネルは、まだテスト中のバージョンです。新機能をいち早く受け取れますが、不具合がある場合もあります。
 
-1. **Settings → Advanced → Server & Updates**(設定 → 詳細 → サーバーと更新)を開き、**Release Channel**(リリースチャンネル)を探します。
+1. **Settings → Advanced → App Version**(設定 → 詳細 → サーバーと更新)を開き、**Release Channel**(リリースチャンネル)を探します。
 2. チャンネルを選びます。その下の行に、どんなチャンネルかが表示されます。
 3. **Switch channel**(チャンネルを切り替え)をタップします。アプリがチャンネルをダウンロードし、進み具合を表示します。
 4. **Restart now**(今すぐ再起動)をタップします。Marinaraが新しいチャンネルで再起動します。
