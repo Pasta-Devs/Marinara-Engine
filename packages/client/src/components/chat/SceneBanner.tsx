@@ -265,7 +265,7 @@ export function EndSceneBar({
         </button>
       )}
       {onAbandon && confirmDiscard && (
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center justify-center gap-1.5">
           <span className="text-[0.6875rem] text-[var(--destructive)]">
             {localizeUi("ui.chat.endscenebar.discardScene")}
           </span>
