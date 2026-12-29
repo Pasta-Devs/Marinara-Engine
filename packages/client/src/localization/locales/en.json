@@ -8307,6 +8307,7 @@
   "persona.avatar.removeConfirm": "Remove the avatar from {{name}}? This clears the persona's avatar without deleting the persona.",
   "persona.avatar.removed": "Avatar removed.",
   "persona.avatar.removeFailed": "Failed to remove avatar.",
+  "personas.details.loadFailed": "Could not load the selected persona.",
   "presets.builtIn.deleteRestores": "{{name}} is built in, so deleting it restores its defaults instead. Chats that use it keep it.",
   "presets.builtIn.parametersNote": "The built-in preset leaves generation settings to each model and chat. Set them in Connections or Chat Settings.",
   "presets.builtIn.reloadFailed": "Restored the built-in version, but couldn't reload its sections. Reopen the preset to see them.",

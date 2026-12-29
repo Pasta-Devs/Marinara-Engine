@@ -7,7 +7,16 @@ import { TagFilterActiveChips, TagFilterPicker } from "../ui/TagFilterPicker";
 import { matchesTagFilter } from "../../lib/tag-filter";
 // Panel: Lorebooks (overhauled)
 // Category tabs, search, click-to-edit, AI generate
-import { useState, useMemo, useCallback, useRef, type DragEvent, type ReactNode, type TouchEvent } from "react";
+import {
+  useEffect,
+  useState,
+  useMemo,
+  useCallback,
+  useRef,
+  type DragEvent,
+  type ReactNode,
+  type TouchEvent,
+} from "react";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import { activateRowFromKey } from "../../lib/activate-row-from-key";
@@ -238,6 +247,10 @@ export function LorebooksPanel() {
   const previewLorebook = preview
     ? (lorebooks as LorebookListItem[]).find((lorebook) => lorebook.id === preview.id)
     : undefined;
+  // A lorebook that leaves the list (switched off under the Active filter) closes its preview for good.
+  useEffect(() => {
+    if (preview && !previewLorebook) setPreview(null);
+  }, [preview, previewLorebook]);
   const isLoading = lorebookPages.isLoading;
   const createLorebook = useCreateLorebook();
   const deleteLorebook = useDeleteLorebook();
@@ -1340,6 +1353,7 @@ export function LorebooksPanel() {
       />
       {lorebookContextMenu.menu && (
         <ContextMenu
+          autoFocus={lorebookContextMenu.menu.explicit}
           x={lorebookContextMenu.menu.x}
           y={lorebookContextMenu.menu.y}
           targetDocument={lorebookContextMenu.menu.targetDocument}

@@ -2007,6 +2007,7 @@ export function CharactersPanel() {
       />
       {characterContextMenu.menu && (
         <ContextMenu
+          autoFocus={characterContextMenu.menu.explicit}
           x={characterContextMenu.menu.x}
           y={characterContextMenu.menu.y}
           targetDocument={characterContextMenu.menu.targetDocument}

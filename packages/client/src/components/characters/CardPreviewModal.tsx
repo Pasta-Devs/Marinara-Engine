@@ -199,18 +199,22 @@ export type CardPreviewTarget =
   { kind: "characters" | "personas"; id: string } | { kind: "lorebooks"; id: string; lorebook: LorebookListItem };
 
 /** The card a preview shows. Characters and personas are read by id, so cards in folders work too. */
-function usePreviewCard(target: CardPreviewTarget): LibraryCard | null {
+function usePreviewCard(target: CardPreviewTarget): { card: LibraryCard | null; failed: boolean; retry: () => void } {
   const character = useCharacter(target.kind === "characters" ? target.id : null);
   const persona = usePersona(target.kind === "personas" ? target.id : null);
-  if (target.kind === "lorebooks") return toLorebookLibraryCard(target.lorebook);
-  if (target.kind === "personas") return persona.data ? toPersonaLibraryCard(persona.data) : null;
+  const query = target.kind === "personas" ? persona : character;
+  const retry = () => void query.refetch();
+  if (target.kind === "lorebooks") return { card: toLorebookLibraryCard(target.lorebook), failed: false, retry };
+  if (target.kind === "personas") {
+    return { card: persona.data ? toPersonaLibraryCard(persona.data) : null, failed: persona.isError, retry };
+  }
   const row = character.data as
     (Omit<Parameters<typeof toCharacterLibraryCard>[0], "parsed"> & { data: string }) | undefined;
-  if (!row) return null;
+  if (!row) return { card: null, failed: character.isError, retry };
   try {
-    return toCharacterLibraryCard({ ...row, parsed: JSON.parse(row.data) });
+    return { card: toCharacterLibraryCard({ ...row, parsed: JSON.parse(row.data) }), failed: false, retry };
   } catch {
-    return null;
+    return { card: null, failed: true, retry };
   }
 }
 
@@ -232,7 +236,7 @@ export function CardPreviewModal({
   onMore: (x: number, y: number) => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const card = usePreviewCard(target);
+  const { card, failed, retry } = usePreviewCard(target);
   const setLorebooksEnabled = useSetLorebooksEnabled();
   const config = PREVIEW_KINDS[target.kind];
   const payload: ChatResourceDragPayload = { version: 1, kind: config.resource, ids: [target.id], label: name };
@@ -308,6 +312,13 @@ export function CardPreviewModal({
     >
       {card ? (
         <CardPreviewBody card={card} kind={target.kind} />
+      ) : failed ? (
+        <div role="alert" className="flex flex-col items-center gap-3 py-8 text-center text-sm">
+          {localizeUi(target.kind === "personas" ? "personas.details.loadFailed" : "characters.details.loadFailed")}
+          <button type="button" className={SHEET_BUTTON_SECONDARY} onClick={retry}>
+            {localizeUi("capabilities.actions.tryAgain")}
+          </button>
+        </div>
       ) : (
         <div className="shimmer aspect-square w-full rounded-2xl" />
       )}

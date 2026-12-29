@@ -1525,6 +1525,7 @@ export function PersonasPanel() {
       />
       {personaContextMenu.menu && (
         <ContextMenu
+          autoFocus={personaContextMenu.menu.explicit}
           x={personaContextMenu.menu.x}
           y={personaContextMenu.menu.y}
           targetDocument={personaContextMenu.menu.targetDocument}

@@ -437,9 +437,12 @@ export function LibraryToolbar({
         <Button
           onClick={library.download.onClick}
           variant="primary"
-          className="w-full text-xs"
+          className={cn("w-full text-xs", library.download.disabledReason && UNAVAILABLE_BUTTON)}
           data-component={library.dataComponent}
-          title={library.download.title}
+          data-tour={`download-${tone}`}
+          // aria-disabled, not disabled: the click still reaches the handler, which says why.
+          aria-disabled={library.download.disabledReason ? true : undefined}
+          title={library.download.disabledReason ?? library.download.title}
         >
           <library.download.icon size="0.875rem" />
           {library.download.label}
