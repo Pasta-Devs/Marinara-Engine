@@ -13,6 +13,7 @@ import {
   marinaraCanEquip,
   marinaraGearBonus,
   marinaraItem,
+  marinaraItemIdByName,
   marinaraItemInPlace,
   marinaraItemName,
   marinaraItemPlace,
@@ -289,7 +290,8 @@ export function marinaraStoryGearStacks<T extends { id: string; name: string; ni
   const tier = marinaraGamePartyTier(metadata);
   let changed = false;
   const next = stacks.map((stack) => {
-    if (!acquired.has(stack.id) || stack.item) return stack;
+    // Already an MRPG item (bought, looted, converted before and only given on): it stays as it is.
+    if (!acquired.has(stack.id) || stack.item || marinaraItemIdByName(stack.name, place)) return stack;
     const told = (stack.nickname ?? stack.name).trim();
     const piece = marinaraStoryGearFor(told, tier, place) ?? marinaraStoryGearFor(stack.name, tier, place);
     if (!piece) return stack;

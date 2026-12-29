@@ -2663,8 +2663,54 @@ const STORY_ACCESSORY_WORDS = [
   ]),
 ];
 
+/** Words that make a name something other than gear, whatever else it says ("Leather Pouch", "Sword Manual"). */
+const STORY_NOT_GEAR_WORDS = [
+  "pouch",
+  "bag",
+  "sack",
+  "satchel",
+  "backpack",
+  "purse",
+  "wallet",
+  "case",
+  "box",
+  "crate",
+  "manual",
+  "book",
+  "tome",
+  "scroll",
+  "map",
+  "letter",
+  "note",
+  "painting",
+  "drawing",
+  "statue",
+  "statuette",
+  "figurine",
+  "toy",
+  "model",
+  "sheath",
+  "scabbard",
+  "quiver",
+  "holster",
+  "oil",
+  "polish",
+  "whetstone",
+  "kit",
+  "tool",
+  "mold",
+  "mould",
+  "pattern",
+  "fragment",
+  "shard",
+  "hilt",
+];
+
 /** Words that say what an accessory does, and the accessory kind each points at (ranked kinds end in "-"). */
 const STORY_ACCESSORY_KINDS: ReadonlyArray<readonly [string, string]> = [
+  // The specific effects first: a "Ring of Fire Resistance" wards off fire, not every spell.
+  ...ELEMENT_WARDS.map(([element]) => [element, `ward-${element}`] as const),
+  ...STATUS_GUARDS.map(([status]) => [status, `guard-${status}`] as const),
   ...Object.entries(STAT_WORDS).flatMap(([stat, word]) => [
     [stat, `charm-${stat}-`] as const,
     [word!.toLowerCase(), `charm-${stat}-`] as const,
@@ -2689,8 +2735,6 @@ const STORY_ACCESSORY_KINDS: ReadonlyArray<readonly [string, string]> = [
   ["endurance", "charm-second-wind-"],
   ["accuracy", "charm-hawkeye-"],
   ["aim", "charm-hawkeye-"],
-  ...ELEMENT_WARDS.map(([element]) => [element, `ward-${element}`] as const),
-  ...STATUS_GUARDS.map(([status]) => [status, `guard-${status}`] as const),
 ];
 
 /**
@@ -2710,8 +2754,11 @@ export function marinaraStoryGearFor(
     .replace(/[^a-z0-9-]+/g, " ")
     .split(" ")
     .filter(Boolean)
-    // Plurals too ("Rings of Haste"), but never a word's own final s ("swiftness").
+    // Plurals too ("Rings of Haste"), but never a word's own final s ("swiftness"), and the parts of a
+    // hyphenated word ("fire-resistant") beside the whole ("steady-hand").
+    .flatMap((word) => (word.includes("-") ? [word, ...word.split("-").filter(Boolean)] : [word]))
     .flatMap((word) => (/[^s]s$/.test(word) ? [word, word.slice(0, -1)] : [word]));
+  if (words.some((word) => STORY_NOT_GEAR_WORDS.includes(word))) return undefined;
   // A shield is a Guard's accessory; jewellery and charms need a word for what they do. A name that
   // says neither (ring mail) is left to the weapon and armour words.
   const kind = words.some((word) => word === "shield" || word === "buckler")
@@ -2724,7 +2771,7 @@ export function marinaraStoryGearFor(
     const def = kind.endsWith("-")
       ? MARINARA_ACCESSORIES.filter((each) => each.id.startsWith(kind) && each.tier <= tier).at(-1)
       : marinaraAccessory(kind);
-    if (!def || !marinaraItemInPlace(def.id, place)) return undefined;
+    if (!def || def.tier > tier || !marinaraItemInPlace(def.id, place)) return undefined;
     return { id: def.id, slot: "accessory", name: marinaraItemName(def.id, place) };
   }
   return marinaraLegacyGearFor(name, tier, place);

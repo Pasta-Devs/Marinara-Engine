@@ -553,7 +553,17 @@ console.log("game-marinara-items (facts) passed");
   assert.equal(at3("Necklace of Swiftness"), "charm-speed-2");
   assert.equal(at3("Amulet of Fire"), "ward-fire");
   assert.equal(at3("Oak Shield"), "shield-2");
-  for (const name of ["Mysterious Ring", "Rope", "Healing Potion", marinaraItemName("charm-luck-1", fantasy)])
+  assert.equal(at3("Ring of Fire Resistance"), "ward-fire", "a specific effect wins over a stat word");
+  assert.equal(at3("Fire-resistant Ring"), "ward-fire");
+  assert.equal(marinaraStoryGearFor("Amulet of Fire", 1, fantasy), undefined, "never above the tier");
+  for (const name of [
+    "Mysterious Ring",
+    "Rope",
+    "Healing Potion",
+    "Leather Pouch",
+    "Sword Manual",
+    marinaraItemName("charm-luck-1", fantasy),
+  ])
     assert.equal(at3(name), undefined, `${name} stays as it is`);
 
   const meta = { gameSetupConfig: { marinaraClasses: true }, gameCharacterCards: [{ marinara: { level: 12 } }] };
@@ -572,6 +582,9 @@ console.log("game-marinara-items (facts) passed");
   assert.equal(swapped[1], stacks[1], "a story item stays as it is");
   assert.equal(swapped[2], stacks[2], "only what this turn gave changes");
   assert.equal(marinaraStoryGearStacks(stacks, new Set(["a"]), { ...meta, gameRuleset: { id: "srd" } }), stacks);
+  // Gear already MRPG (converted before, now given on) keeps its item.
+  const given = [{ id: "d", name: "Plain Sword", nickname: "Rusty Longsword", quantity: 1 }];
+  assert.equal(marinaraStoryGearStacks(given, new Set(["d"]), meta), given);
   assert.equal(marinaraGameUsesMrpgGear({ gameSetupConfig: {} }), false);
 }
 console.log("game-marinara-items (story gear) passed");
