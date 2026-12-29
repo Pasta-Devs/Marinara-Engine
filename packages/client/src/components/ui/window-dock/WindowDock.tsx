@@ -15,6 +15,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
@@ -147,7 +148,75 @@ export function useDockRow(enabled: boolean) {
     return () => observer.disconnect();
   }, [enabled, setAvailable, setMainWidth]);
   useEffect(() => () => setAvailable(false), [setAvailable]);
+  useDockRowBleed(rowRef, enabled);
   return rowRef;
+}
+
+/**
+ * From wide up the chat and its docked columns sit as a centred group (ultrawide-settings-home.css, V-82), which
+ * leaves empty bands at the row's ends. The chat's picture and the layers over it reach out under the whole row
+ * then, so the bands show the picture instead of a plain strip (tester, Dec 29). The row gets how far the chat cell
+ * sits from each end (--mari-dock-bleed-left/right) and data-dock-bleed while there is a band; the docked columns
+ * stay on top of the picture (overhaul.css).
+ */
+function useDockRowBleed(rowRef: RefObject<HTMLDivElement | null>, enabled: boolean) {
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    if (!enabled || !row) return;
+    let frame = 0;
+    const write = (left: number, right: number, bleed: boolean) => {
+      const nextLeft = `${left}px`;
+      const nextRight = `${right}px`;
+      if (row.style.getPropertyValue("--mari-dock-bleed-left") !== nextLeft)
+        row.style.setProperty("--mari-dock-bleed-left", nextLeft);
+      if (row.style.getPropertyValue("--mari-dock-bleed-right") !== nextRight)
+        row.style.setProperty("--mari-dock-bleed-right", nextRight);
+      if (bleed !== row.hasAttribute("data-dock-bleed")) row.toggleAttribute("data-dock-bleed", bleed);
+    };
+    const measure = () => {
+      frame = 0;
+      const cell = row.querySelector<HTMLElement>(":scope > .mari-dock-row__chat");
+      if (!cell) return;
+      const rowBox = row.getBoundingClientRect();
+      const cellBox = cell.getBoundingClientRect();
+      let used = cellBox.width;
+      for (const column of row.querySelectorAll<HTMLElement>(":scope > .mari-dock-column"))
+        used += column.getBoundingClientRect().width;
+      // Only an empty band counts: columns against the row's ends already fill it (the picture stays in the chat).
+      if (rowBox.width - used < 2) {
+        write(0, 0, false);
+        return;
+      }
+      write(
+        Math.max(0, Math.round(cellBox.left - rowBox.left)),
+        Math.max(0, Math.round(rowBox.right - cellBox.right)),
+        true,
+      );
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    const resize = new ResizeObserver(schedule);
+    const watch = () => {
+      resize.disconnect();
+      resize.observe(row);
+      for (const child of row.children) resize.observe(child);
+      schedule();
+    };
+    // Columns come and go as windows dock and undock.
+    const children = new MutationObserver(watch);
+    children.observe(row, { childList: true });
+    watch();
+    measure();
+    return () => {
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+      children.disconnect();
+      row.style.removeProperty("--mari-dock-bleed-left");
+      row.style.removeProperty("--mari-dock-bleed-right");
+      row.removeAttribute("data-dock-bleed");
+    };
+  }, [rowRef, enabled]);
 }
 
 /** Ctrl+Z (⌘Z) undoes the last docking change while focus is not in a text field. */

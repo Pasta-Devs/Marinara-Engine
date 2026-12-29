@@ -7661,11 +7661,15 @@ strong {
 }
 .rpg-chat-area
   > :is(.mari-background[data-mari-part="backdrop"], [data-mari-part="weather"], .rpg-overlay, .rpg-vignette) {
-  left: calc(-1 * var(--tracker-panel-reflow-left, 0px));
-  right: calc(-1 * var(--tracker-panel-reflow-right, 0px));
+  /* Plus the empty bands of a centred dock row on ultrawide (--mari-dock-bleed-*, window-dock/WindowDock.tsx). */
+  left: calc(-1 * (var(--tracker-panel-reflow-left, 0px) + var(--mari-dock-bleed-left, 0px)));
+  right: calc(-1 * (var(--tracker-panel-reflow-right, 0px) + var(--mari-dock-bleed-right, 0px)));
   /* A picture or canvas with width: auto keeps its own size instead of stretching between left and right, and
      Tailwind's preflight caps pictures at max-width: 100%. */
-  width: calc(100% + var(--tracker-panel-reflow-left, 0px) + var(--tracker-panel-reflow-right, 0px));
+  width: calc(
+    100% + var(--tracker-panel-reflow-left, 0px) + var(--tracker-panel-reflow-right, 0px) +
+      var(--mari-dock-bleed-left, 0px) + var(--mari-dock-bleed-right, 0px)
+  );
   max-width: none;
 }
 

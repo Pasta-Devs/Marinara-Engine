@@ -1451,7 +1451,11 @@ export function ConversationView({
       }
     >
       {chatBackground ? (
-        <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
+        <div
+          data-conversation-backdrop
+          className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+          aria-hidden="true"
+        >
           <ConversationBackground
             url={chatBackground}
             blurPx={chatBackgroundBlur}
