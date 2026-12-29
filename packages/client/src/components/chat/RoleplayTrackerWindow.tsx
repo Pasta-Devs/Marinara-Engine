@@ -35,6 +35,7 @@ import { TrackerLockProvider } from "../../features/tracker-panel/components/Tra
 import { useShownTrackers } from "../../features/tracker-panel/hooks/use-shown-trackers";
 import { TrackerStateEditorButton } from "../../features/tracker-panel/components/TrackerStateEditorButton";
 import { TrackerWindowCharacters } from "../../features/tracker-panel/components/TrackerWindowCharacters";
+import { TrackerWindowWorld } from "../../features/tracker-panel/components/TrackerWindowWorld";
 import type { GameStateEditorSectionId } from "../../lib/state-editor/game-state-editor-source";
 import {
   partitionTrackerCapabilityPackages,
@@ -52,13 +53,7 @@ import { CHAT_CONTROL_WINDOW_IDS, ChatControlWindow } from "./ChatControlWindow"
 import { AgentsRunningDot } from "../agents/AgentsRunningDot";
 import { useWindowDockStore } from "../../stores/window-dock.store";
 import { dockByDefault, opensDocked } from "../ui/window-dock/dock-actions";
-import {
-  CombinedWorldPanel,
-  CustomTrackerPanel,
-  PersonaStatsPanel,
-  QuestsPanel,
-  RoleplayInventoryTrackerPanel,
-} from "./RoleplayHUDPanels";
+import { CustomTrackerPanel, PersonaStatsPanel, QuestsPanel, RoleplayInventoryTrackerPanel } from "./RoleplayHUDPanels";
 import {
   CharactersMiniature,
   CustomTrackerMiniature,
@@ -343,6 +338,7 @@ function TrackerWindow({
   const gameStateRefreshing = useGameStateStore((s) => s.isRefreshing);
   const busy = isAgentProcessing || isStreaming || gameStateRefreshing;
   const { patchField, patchPlayerStats, editInventoryTracker } = tracker;
+  const currentGameState = useGameStateStore((s) => (s.current?.chatId === chatId ? s.current : null));
   const world = {
     location: tracker.location ?? "",
     date: tracker.date ?? "",
@@ -432,20 +428,10 @@ function TrackerWindow({
               banner={worldDisplay.hasWorldState && <WorldStateBanner world={world} display={worldDisplay} />}
             >
               {() => (
-                <CombinedWorldPanel
-                  {...world}
-                  onSaveLocation={(v) => patchField("location", v)}
-                  onSaveDate={(v) => patchField("date", v)}
-                  onSaveTime={(v) => patchField("time", v)}
-                  onSaveWeather={(v) => patchField("weather", v)}
-                  onSaveTemperature={(v) => patchField("temperature", v)}
-                  onUpdateWorldCustomFields={(fields) => patchField("worldCustomFields", fields)}
-                  weatherEmoji={worldDisplay.weatherEmoji}
-                  pinColor={worldDisplay.pinColor}
-                  dateColor={worldDisplay.dateDisplay.iconColor}
-                  timeColor={worldDisplay.timeColor}
-                  weatherColor={worldDisplay.weatherColor}
-                  tempColor={worldDisplay.tempColor}
+                <TrackerWindowWorld
+                  state={currentGameState}
+                  patchField={patchField}
+                  canRerun={enabledAgentTypes.has("world-state")}
                   onRerunSingleTracker={onRerunSingleTracker}
                   isTrackerRetryBusy={busy}
                 />
