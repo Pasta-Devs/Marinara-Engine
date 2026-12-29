@@ -373,7 +373,10 @@ semantic-key conventions, downloadable Agent handoff, and validation command.
 
 Keep prompts, authored content, identifiers, protocol values, and persisted machine values out of UI localization.
 Run `pnpm localization:check` whenever an English localization key changes; it validates English and audits client
-UI copy without requiring community translation changes. On `docs-i18n`, run
+UI copy without requiring community translation changes. It also fails when a new text breaks one of the wording rules in
+`AGENTS.md` § Frontend Changes that a script can recognize, and says what to write instead. The texts that broke one
+earlier are listed in `scripts/ui-wording-exceptions.txt`. After you reword or remove one of them, run
+`node scripts/check-locales.mjs --tidy`, which takes it off that list. On `docs-i18n`, run
 `node scripts/ui-i18n/validate-packs.mjs <engine-checkout>/packages/client/src/localization/locales/en.json --write-manifest`
 after editing `ui/` packs, then repeat without `--write-manifest` to validate hashes and report coverage/stale keys.
 Submit community translations against `docs-i18n`, not `staging`. When keys are renamed or deleted, mirror the change
