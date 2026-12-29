@@ -137,7 +137,7 @@ export function buildLorebookEntryMessages(
   ];
 }
 
-/** An answer that is not the asked-for JSON is the content, without keys. The editor trims and splits the keys. */
+/** Prose in place of the asked-for JSON is the content, without keys. The editor trims and splits the keys. */
 export function parseLorebookEntryWithKeys(raw: string): { content: string; keys: string[] } {
   let parsed: unknown;
   try {
@@ -146,7 +146,9 @@ export function parseLorebookEntryWithKeys(raw: string): { content: string; keys
     parsed = undefined;
   }
   const { content, keys } = recordOrEmpty(parsed);
-  if (content === undefined && keys === undefined) return { content: raw, keys: [] };
+  // JSON under other names, or JSON that breaks off, is no text for the field. "{{char}} …" is prose.
+  const isJson = /^(?:```\w*\s*)?\{\s*["}]/u.test(raw.trim());
+  if (content === undefined && keys === undefined && !isJson) return { content: raw, keys: [] };
   const text = typeof content === "string" ? content.trim() : "";
   if (!text) throw new Error("Lorebook entry generation returned no text. Your original field was kept.");
   return {

@@ -418,9 +418,13 @@ try {
   output = "The lamp tower [1] stands over {{user}}.";
   response = await writeEntry(keyless);
   assert.deepEqual(response.json(), { content: output, keys: [] }, "an answer that is not JSON is the content");
-  output = '{"content": " ", "keys": ["lamp"]}';
+  output = "{{char}} keeps the lamp tower.";
   response = await writeEntry(keyless);
-  assert.equal(response.statusCode, 502, response.body);
+  assert.deepEqual(response.json(), { content: output, keys: [] }, "a macro at the start is not JSON");
+  for (output of ['{"content": " ", "keys": ["lamp"]}', '{"text": "The lamp tower."}', "```json\n{}\n```"]) {
+    response = await writeEntry(keyless);
+    assert.equal(response.statusCode, 502, `JSON without the content never lands in the field: ${output}`);
+  }
   output = "word ".repeat(500).trim();
   response = await writeEntry({ ...keyless, constant: true, content: "old ".repeat(3000) });
   assert.deepEqual(response.json(), { content: output }, "a long answer is accepted");
