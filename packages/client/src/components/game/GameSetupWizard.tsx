@@ -2250,8 +2250,7 @@ export function GameSetupWizard({
                     {/* Genre — multi-select */}
                     <div>
                       <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
-                        {localizeUi("ui.game.gamesetupwizard.genre")}
-                        {genres.length} {localizeUi("ui.game.gamesetupwizard.selected")}
+                        {localizeUi("ui.game.gamesetupwizard.genreSelected", { count: genres.length })}
                       </label>
                       <div className="flex flex-wrap gap-1.5">
                         {GENRES.map((g) => (
@@ -2346,8 +2345,7 @@ export function GameSetupWizard({
                     {/* Tone — multi-select */}
                     <div>
                       <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
-                        {localizeUi("ui.game.gamesetupwizard.tone")}
-                        {tones.length} {localizeUi("ui.game.gamesetupwizard.selected")}
+                        {localizeUi("ui.game.gamesetupwizard.toneSelected", { count: tones.length })}
                       </label>
                       <div className="flex flex-wrap gap-1.5">
                         {TONES.map((t) => (
@@ -2873,8 +2871,9 @@ export function GameSetupWizard({
                             localizeUi("multiplayer.game.aiCompanions", { count: partyCharacterIds.length })
                           ) : (
                             <>
-                              {localizeUi("ui.game.gamesetupwizard.partyMembers")}
-                              {partyCharacterIds.length} {localizeUi("ui.game.gamesetupwizard.selected")}
+                              {localizeUi("ui.game.gamesetupwizard.partyMembersSelected", {
+                                count: partyCharacterIds.length,
+                              })}
                             </>
                           )}
                         </label>

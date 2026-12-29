@@ -2365,8 +2365,7 @@ export function ChatSidebar() {
                 className={`${SHEET_CHOICE_ROW_CLASS} font-semibold text-[var(--destructive)]`}
               >
                 <Trash2 size="0.8125rem" />
-                {localizeUi("ui.characters.spritestab.deleteAll")} {deleteTarget.branchCount}{" "}
-                {localizeUi("ui.layout.chatsidebar.branches_f578227")}
+                {localizeUi("ui.layout.chatsidebar.deleteAllBranches", { count: deleteTarget.branchCount })}
               </button>
             </div>
           </div>

@@ -1179,14 +1179,21 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                   {(gen?.tokensCachedPrompt ?? 0) > 0 && (
                     <>
                       {" "}
-                      · {formatNumber(gen?.tokensCachedPrompt ?? 0)} {localizeUi("ui.chat.peekpromptmodal.cached")}
+                      ·{" "}
+                      {localizeUi("ui.chat.peekpromptmodal.cachedTokens", {
+                        count: gen?.tokensCachedPrompt ?? 0,
+                        tokens: formatNumber(gen?.tokensCachedPrompt ?? 0),
+                      })}
                     </>
                   )}
                   {(gen?.tokensCacheWritePrompt ?? 0) > 0 && (
                     <>
                       {" "}
-                      · {formatNumber(gen?.tokensCacheWritePrompt ?? 0)}{" "}
-                      {localizeUi("ui.chat.peekpromptmodal.cacheWrite")}
+                      ·{" "}
+                      {localizeUi("ui.chat.peekpromptmodal.cacheWriteTokens", {
+                        count: gen?.tokensCacheWritePrompt ?? 0,
+                        tokens: formatNumber(gen?.tokensCacheWritePrompt ?? 0),
+                      })}
                     </>
                   )}
                 </span>

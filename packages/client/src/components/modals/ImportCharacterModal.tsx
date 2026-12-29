@@ -938,9 +938,13 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
               }`}
             >
               {results.some((result) => result.success) ? <CheckCircle size="0.875rem" /> : <XCircle size="0.875rem" />}
-              {results.filter((result) => result.success).length}{" "}
-              {localizeUi("ui.modals.importcharactermodal.succeeded")}{" "}
-              {results.filter((result) => !result.success).length} {localizeUi("ui.modals.importcharactermodal.failed")}
+              {localizeUi("ui.modals.importcharactermodal.succeededCount", {
+                count: results.filter((result) => result.success).length,
+              })}
+              {", "}
+              {localizeUi("ui.modals.importcharactermodal.failedCount", {
+                count: results.filter((result) => !result.success).length,
+              })}
               {results.some((result) => result.descriptionSplit) && (
                 <span className="text-[var(--muted-foreground)]">
                   ·{" "}

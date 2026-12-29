@@ -6036,8 +6036,10 @@ export function GameNarration({
                 </h3>
                 {logEntries.length > 0 && (
                   <p className="text-[0.65rem] text-[var(--muted-foreground)]">
-                    {localizeUi("ui.game.gamenarration.showing")} {visibleLogEntries.length}{" "}
-                    {localizeUi("ui.noodle.noodlehome.of")} {logEntries.length}
+                    {localizeUi("ui.selection.showingOfTotal", {
+                      shown: visibleLogEntries.length,
+                      total: logEntries.length,
+                    })}
                     {sessionHistoryTokens > 0 && (
                       <span title={localizeUi("ui.game.gamenarration.approximateTokensInTheCurrentSessionSLoadedChat")}>
                         {" | ~"}
