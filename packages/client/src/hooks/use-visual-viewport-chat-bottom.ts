@@ -118,9 +118,10 @@ export function useKeepLatestChatMessageVisible(
       if (!keyboardOpen) pendingAnchor = null;
     };
 
-    // A turned phone lays the chat out anew with the keyboard still up, so find the bottom again.
+    // A turned phone lays the chat out anew with the keyboard still up, so find the bottom or the edited message again.
     const handleTurn = () => {
       keyboardOpen = false;
+      revealedEditor = null;
     };
 
     const handleViewportChange = (event: Event) => {
