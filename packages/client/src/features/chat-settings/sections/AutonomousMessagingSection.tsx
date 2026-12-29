@@ -153,14 +153,7 @@ export function AutonomousMessagingSection({
         }
 
         if (freshCount > 0) {
-          toast.info(
-            localizeUi("ui.chat.chatsettingsdrawer.schedulesAreAlreadyUpToDateValue1", {
-              value1:
-                freshCount > 1
-                  ? localizeUi("ui.chat.chatsettingsdrawer.forValue1Characters", { value1: freshCount })
-                  : "",
-            }),
-          );
+          toast.info(localizeUi("ui.chat.chatsettingsdrawer.schedulesUpToDate", { count: freshCount }));
           return;
         }
 
@@ -404,10 +397,7 @@ export function AutonomousMessagingSection({
                     </span>
                     <span className="shrink-0 text-[0.625rem] text-[var(--muted-foreground)]">
                       {schedule
-                        ? localizeUi("ui.chat.chatsettingsdrawer.value1DayValue2Scheduled", {
-                            value1: scheduledDayCount,
-                            value2: scheduledDayCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-                          })
+                        ? localizeUi("ui.chat.chatsettingsdrawer.daysScheduled", { count: scheduledDayCount })
                         : localizeUi("ui.chat.chatsettingsdrawer.createSchedule")}
                     </span>
                   </button>

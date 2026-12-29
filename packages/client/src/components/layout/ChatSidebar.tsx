@@ -1122,10 +1122,7 @@ export function ChatSidebar() {
     if (
       !(await showConfirmDialog({
         title: localizeUi("ui.layout.chatsidebar.deleteChats"),
-        message: localizeUi("ui.layout.chatsidebar.deleteValue1ChatValue2", {
-          value1: selectedChatIds.size,
-          value2: selectedChatIds.size > 1 ? localizeUi("ui.noodle.stageprofileview.s") : "",
-        }),
+        message: localizeUi("ui.layout.chatsidebar.deleteSelectedChatsQuestion", { count: selectedChatIds.size }),
         confirmLabel: localizeUi("lorebook.editor.batch.delete"),
         tone: "destructive",
       }))

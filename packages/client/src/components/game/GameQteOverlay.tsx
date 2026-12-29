@@ -135,8 +135,7 @@ export function GameQteOverlay({
               isUrgent ? "text-red-400 animate-pulse" : "text-amber-300",
             )}
           >
-            {timeLeft.toFixed(1)}
-            {localizeUi("ui.noodle.stageprofileview.s")}
+            {localizeUi("game.timer.seconds", { seconds: timeLeft.toFixed(1) })}
           </span>
           <p className="mt-1 text-xs font-semibold uppercase tracking-widest text-white/60">
             {localizeUi("ui.game.gameqteoverlay.reactQuickly")}

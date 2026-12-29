@@ -1676,8 +1676,7 @@ function ConversationQuickSetup({
       <div className="flex items-center justify-center gap-2 py-1">
         <Spinner size="sm" className="text-[var(--primary)]" />
         <span className="text-xs text-[var(--muted-foreground)]">
-          {localizeUi("ui.chat.conversationquicksetup.generatingSchedule")}
-          {chatCharIds.length > 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}...
+          {localizeUi("ui.chat.conversationquicksetup.generatingSchedules", { count: chatCharIds.length })}
         </span>
       </div>
     ) : scheduleState === "done" ? (

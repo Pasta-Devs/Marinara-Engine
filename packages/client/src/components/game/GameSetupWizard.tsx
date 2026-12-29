@@ -4032,20 +4032,11 @@ export function GameSetupWizard({
                             {spatialMapGroundingMode === "setup"
                               ? localizeUi("ui.game.gamesetupwizard.usesTheGeneratedGameWorldAndParty")
                               : spatialMapGroundingMode === "lore_strict"
-                                ? localizeUi(
-                                    "ui.game.gamesetupwizard.onlyCreatesPlacesSupportedByTheValue1SelectedLorebook",
-                                    {
-                                      value1: activeLorebookIds.length,
-                                      value2:
-                                        activeLorebookIds.length === 1
-                                          ? ""
-                                          : localizeUi("ui.noodle.stageprofileview.s"),
-                                    },
-                                  )
-                                : localizeUi("ui.game.gamesetupwizard.usesTheValue1SelectedLorebookValue2AsCanonAnd", {
-                                    value1: activeLorebookIds.length,
-                                    value2:
-                                      activeLorebookIds.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
+                                ? localizeUi("ui.game.gamesetupwizard.mapFollowsOnlySelectedLorebooks", {
+                                    count: activeLorebookIds.length,
+                                  })
+                                : localizeUi("ui.game.gamesetupwizard.mapExtendsSelectedLorebooks", {
+                                    count: activeLorebookIds.length,
                                   })}
                           </p>
                         </fieldset>
@@ -4306,8 +4297,7 @@ export function GameSetupWizard({
                     </span>
                     <span className="flex shrink-0 items-center gap-2">
                       <span aria-hidden="true" className="tabular-nums text-[var(--muted-foreground)]">
-                        {generationElapsedSeconds}
-                        {localizeUi("ui.noodle.stageprofileview.s")}
+                        {localizeUi("game.timer.seconds", { seconds: generationElapsedSeconds })}
                       </span>
                       {onStopGeneration && (
                         <button

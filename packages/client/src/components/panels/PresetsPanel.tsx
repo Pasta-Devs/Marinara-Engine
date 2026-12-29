@@ -478,12 +478,7 @@ export function PresetsPanel() {
           ? await api.download(`/prompts/${ids[0]}/export`, "preset.marinara.json")
           : await api.downloadPost("/prompts/export-bulk", { ids }, "marinara-presets.zip");
       if (saveStatus === "saved")
-        toast.success(
-          localizeUi("ui.panels.presetspanel.exportedValue1PresetValue2", {
-            value1: ids.length,
-            value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
-        );
+        toast.success(localizeUi("ui.panels.presetspanel.exportedPresets", { count: ids.length }));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : localizeUi("ui.panels.presetspanel.failedToExportPresets"), {
         id: EXPORT_FAILED_TOAST_ID,
@@ -516,12 +511,7 @@ export function PresetsPanel() {
 
       void downloadJsonFile(createRegexScriptExport(scripts), "marinara-regexes.json").then((saveStatus) => {
         if (saveStatus === "saved")
-          toast.success(
-            localizeUi("ui.panels.presetspanel.exportedValue1RegexValue2", {
-              value1: scripts.length,
-              value2: scripts.length === 1 ? "" : localizeUi("ui.lorebooks.lorebookeditor.es"),
-            }),
-          );
+          toast.success(localizeUi("regex.library.exportedRegexes", { count: scripts.length }));
       });
     },
     [sortedRegexScripts, localizeUi],
@@ -690,12 +680,7 @@ export function PresetsPanel() {
         "marinara-functions.zip",
       ).then((saveStatus) => {
         if (saveStatus === "saved")
-          toast.success(
-            localizeUi("ui.panels.presetspanel.exportedValue1FunctionValue2", {
-              value1: tools.length,
-              value2: tools.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-            }),
-          );
+          toast.success(localizeUi("ui.panels.functionssection.exportedFunctions", { count: tools.length }));
       });
     },
     [customToolRows, localizeUi],
@@ -841,10 +826,7 @@ export function PresetsPanel() {
     const stockPreset = presets?.find(
       (preset) => selectedPresetIds.has(preset.id) && isStockMarinaraUniversalPreset(preset),
     );
-    const message = localizeUi("ui.panels.presetspanel.deleteValue1PresetValue2", {
-      value1: ids.length,
-      value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-    });
+    const message = localizeUi("ui.panels.presetspanel.deleteSelectedPresetsQuestion", { count: ids.length });
 
     if (
       !(await showConfirmDialog({
@@ -864,22 +846,12 @@ export function PresetsPanel() {
     const deletedCount = ids.length - failedIds.length;
 
     if (deletedCount > 0) {
-      toast.success(
-        localizeUi("ui.panels.presetspanel.deletedValue1PresetValue2", {
-          value1: deletedCount,
-          value2: deletedCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-      );
+      toast.success(localizeUi("ui.panels.presetspanel.deletedPresets", { count: deletedCount }));
     }
 
     if (failedIds.length > 0) {
       setSelectedPresetIds(new Set(failedIds));
-      toast.error(
-        localizeUi("ui.panels.presetspanel.failedToDeleteValue1PresetValue2", {
-          value1: failedIds.length,
-          value2: failedIds.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-      );
+      toast.error(localizeUi("ui.panels.presetspanel.failedToDeletePresets", { count: failedIds.length }));
       return;
     }
 
@@ -2752,8 +2724,7 @@ function FunctionsSection({
               {formatFunctionExecutionType(tool.executionType)}
             </span>
             <span className="shrink-0 rounded bg-[var(--secondary)] px-1 py-0.5 text-[0.5rem] text-[var(--muted-foreground)]">
-              {parameterCount} {localizeUi("ui.panels.functionssection.param")}
-              {parameterCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}
+              {localizeUi("ui.panels.functionssection.parameterCount", { count: parameterCount })}
             </span>
             {scriptUnavailable && (
               <span className="shrink-0 rounded bg-amber-500/10 px-1 py-0.5 text-[0.5rem] text-amber-400">

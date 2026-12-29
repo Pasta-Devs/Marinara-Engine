@@ -739,10 +739,9 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
                     >
                       <span className="min-w-0 truncate font-medium">{preview.name ?? preview.filename}</span>
                       <span className="shrink-0 text-[var(--muted-foreground)]">
-                        {preview.embeddedLorebookEntries}{" "}
-                        {preview.embeddedLorebookEntries === 1
-                          ? localizeUi("ui.lorebooks.lorebookeditor.entry")
-                          : localizeUi("ui.lorebooks.lorebookeditor.entries_c2e311d")}
+                        {localizeUi("chat.settings.inlineLorebook.entryCount", {
+                          count: preview.embeddedLorebookEntries,
+                        })}
                       </span>
                     </div>
                   ))}

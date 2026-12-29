@@ -1086,13 +1086,7 @@ export function LorebookEditor() {
     if (
       !(await showConfirmDialog({
         title: localizeUi("ui.lorebooks.lorebookeditor.deleteLorebookEntries"),
-        message: localizeUi("ui.lorebooks.lorebookeditor.deleteValue1SelectedValue2ThisCannotBeUndone", {
-          value1: count,
-          value2:
-            count === 1
-              ? localizeUi("ui.lorebooks.lorebookeditor.entry")
-              : localizeUi("ui.lorebooks.lorebookeditor.entries_c2e311d"),
-        }),
+        message: localizeUi("ui.lorebooks.lorebookeditor.deleteSelectedEntriesQuestion", { count }),
         confirmLabel: localizeUi("lorebook.editor.batch.delete"),
         tone: "destructive",
       }))
@@ -1110,28 +1104,12 @@ export function LorebookEditor() {
     }
 
     if (deletedCount > 0) {
-      toast.success(
-        localizeUi("ui.lorebooks.lorebookeditor.deletedValue1Value2", {
-          value1: deletedCount,
-          value2:
-            deletedCount === 1
-              ? localizeUi("ui.lorebooks.lorebookeditor.entry")
-              : localizeUi("ui.lorebooks.lorebookeditor.entries_c2e311d"),
-        }),
-      );
+      toast.success(localizeUi("ui.lorebooks.lorebookeditor.deletedEntries", { count: deletedCount }));
     }
 
     if (failedIds.length > 0) {
       setSelectedEntryIds(new Set(failedIds));
-      toast.error(
-        localizeUi("ui.lorebooks.lorebookeditor.failedToDeleteValue1Value2", {
-          value1: failedIds.length,
-          value2:
-            failedIds.length === 1
-              ? localizeUi("ui.lorebooks.lorebookeditor.entry")
-              : localizeUi("ui.lorebooks.lorebookeditor.entries_c2e311d"),
-        }),
-      );
+      toast.error(localizeUi("ui.lorebooks.lorebookeditor.failedToDeleteEntries", { count: failedIds.length }));
       return;
     }
 
@@ -3095,8 +3073,7 @@ export function LorebookEditor() {
                     <span className="flex-1">{localizeUi("ui.lorebooks.lorebookeditor.keywordTest")}</span>
                     {previewActive && (
                       <span className="rounded-full bg-[var(--marinara-editor-success)]/15 px-2 py-0.5 text-[0.625rem] font-medium text-[var(--marinara-editor-success)] ring-1 ring-[var(--marinara-editor-success)]/25">
-                        {previewMatchCount} {localizeUi("ui.lorebooks.lorebookeditor.match")}
-                        {previewMatchCount === 1 ? "" : localizeUi("ui.lorebooks.lorebookeditor.es")}
+                        {localizeUi("lorebook.editor.keywordTest.matchCount", { count: previewMatchCount })}
                       </span>
                     )}
                     <ChevronDown
@@ -3406,21 +3383,11 @@ export function LorebookEditor() {
                 {/* Total tokens summary */}
                 {entries.length > 0 && (
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-[var(--muted-foreground)]">
-                    <span>
-                      {entries.length}{" "}
-                      {entries.length === 1
-                        ? localizeUi("ui.lorebooks.lorebookeditor.entry")
-                        : localizeUi("ui.lorebooks.lorebookeditor.entries_c2e311d")}
-                    </span>
+                    <span>{localizeUi("chat.settings.inlineLorebook.entryCount", { count: entries.length })}</span>
                     {folders.length > 0 && (
                       <>
                         <span>•</span>
-                        <span>
-                          {folders.length}{" "}
-                          {folders.length === 1
-                            ? localizeUi("ui.lorebooks.lorebookeditor.folder")
-                            : localizeUi("ui.lorebooks.lorebookeditor.folders")}
-                        </span>
+                        <span>{localizeUi("ui.lorebooks.lorebookeditor.folderCount", { count: folders.length })}</span>
                       </>
                     )}
                     <span>•</span>
@@ -3926,10 +3893,7 @@ function VectorizeSection({
     if (storedVectorCount === 0 || clearingVectors) return;
     const confirmed = await showConfirmDialog({
       title: localizeUi("ui.lorebooks.vectorizesection.deleteStoredVectors"),
-      message: localizeUi("ui.lorebooks.vectorizesection.deleteValue1StoredEmbeddingVectorValue2FromThisLorebook", {
-        value1: storedVectorCount,
-        value2: storedVectorCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-      }),
+      message: localizeUi("ui.lorebooks.vectorizesection.deleteStoredVectorsQuestion", { count: storedVectorCount }),
       confirmLabel: localizeUi("ui.lorebooks.vectorizesection.deleteVectors"),
       tone: "destructive",
     });
@@ -4155,9 +4119,7 @@ function VectorizeSection({
           </div>
           {storedVectorCount > 0 && (
             <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-              {storedVectorCount} {localizeUi("ui.lorebooks.vectorizesection.storedVector")}
-              {storedVectorCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}{" "}
-              {localizeUi("ui.lorebooks.vectorizesection.canBeDeletedWithoutChangingLorebookText")}
+              {localizeUi("ui.lorebooks.vectorizesection.storedVectorsCanBeDeleted", { count: storedVectorCount })}
             </p>
           )}
           {!selectedConnectionId && (

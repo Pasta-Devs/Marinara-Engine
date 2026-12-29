@@ -283,13 +283,8 @@ export function SummariesEditorModal({ chat, open, onClose }: SummariesEditorMod
             {localizeUi("ui.chat.chatsettingsdrawer.automaticSummarization")}
           </h3>
           <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-            {entries.length}{" "}
-            {entries.length === 1
-              ? localizeUi("ui.lorebooks.lorebookeditor.entry")
-              : localizeUi("ui.lorebooks.lorebookeditor.entries_c2e311d")}{" "}
-            {localizeUi("ui.chat.peekpromptmodal.middot")}
-            {formatNumber(totalTokens)} {localizeUi("ui.chat.collapsibleblock.token")}
-            {totalTokens !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}
+            {localizeUi("ui.chat.summarieseditormodal.entryCount", { count: entries.length })} ·{" "}
+            {localizeUi("ui.tokens.estimate", { count: totalTokens, tokens: formatNumber(totalTokens) })}
           </span>
         </div>
       }
@@ -425,8 +420,7 @@ export function SummariesEditorModal({ chat, open, onClose }: SummariesEditorMod
                 {entry.kind}
               </span>
               <span className="ml-auto shrink-0 text-[0.625rem] text-[var(--muted-foreground)]">
-                ~{formatNumber(entryTokens)} {localizeUi("ui.chat.collapsibleblock.token")}
-                {entryTokens !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}
+                {localizeUi("ui.tokens.estimate", { count: entryTokens, tokens: formatNumber(entryTokens) })}
               </span>
             </button>
 

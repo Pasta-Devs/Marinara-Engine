@@ -100,12 +100,7 @@ export function CharacterRegexSection({
       `${safeName}-regexes.json`,
     ).then((saveStatus) => {
       if (saveStatus === "saved")
-        toast.success(
-          localizeUi("ui.characters.characterregexsection.exportedValue1RegexValue2", {
-            value1: scopedScripts.length,
-            value2: scopedScripts.length === 1 ? "" : localizeUi("ui.lorebooks.lorebookeditor.es"),
-          }),
-        );
+        toast.success(localizeUi("regex.library.exportedRegexes", { count: scopedScripts.length }));
     });
   }, [scopedScripts, characterName, localizeUi]);
 

@@ -177,7 +177,7 @@ function StoryboardNumberInput({
             className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50 disabled:cursor-not-allowed disabled:opacity-70"
           />
           <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-            {localizeUi("ui.noodle.stageprofileview.s")}
+            {localizeUi("settings.units.secondsAfterField")}
           </span>
         </span>
       </label>

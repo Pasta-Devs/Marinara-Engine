@@ -2311,11 +2311,12 @@ export function SpriteGenerationModal({
                 ) : (
                   <>
                     <Check size={14} />
-                    {localizeUi("ui.noodle.noodlehome.save")} {selectedCount}{" "}
-                    {animatedExpressionMode
-                      ? localizeUi("ui.ui.spritegenerationmodal.gifSprite")
-                      : localizeUi("ui.ui.spritegenerationmodal.sprite")}
-                    {selectedCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}
+                    {localizeUi(
+                      animatedExpressionMode
+                        ? "ui.ui.spritegenerationmodal.saveGifSprites"
+                        : "ui.ui.spritegenerationmodal.saveSprites",
+                      { count: selectedCount },
+                    )}
                   </>
                 )}
               </button>
@@ -3100,9 +3101,7 @@ export function SpriteGenerationModal({
                   </div>
                 )}
                 <p className="mt-2 text-[0.625rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
-                  {localizeUi("ui.ui.spritegenerationmodal.useThisWhenTheGeneratedSheetHasBordersGutters")}
-                  {generatedSheets.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}{" "}
-                  {localizeUi("ui.ui.spritegenerationmodal.withoutRegenerating")}
+                  {localizeUi("ui.ui.spritegenerationmodal.sliceAgainHelp", { count: generatedSheets.length })}
                 </p>
               </div>
             )}

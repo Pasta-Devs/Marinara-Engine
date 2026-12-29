@@ -706,7 +706,7 @@ export function AgentsPanel() {
           error,
           packageId
             ? localizeUi("ui.agents.agentcatalogview.agentUninstallFailed")
-            : localizeUi("ui.panels.agentspanel.failedToDeleteValue1AgentValue2", { value1: 1, value2: "" }),
+            : localizeUi("ui.panels.agentspanel.failedToDeleteAgents", { count: 1 }),
         );
       }
     },
@@ -889,12 +889,7 @@ export function AgentsPanel() {
             : "marinara-agents.zip";
         const saveStatus = await downloadZipFile(files, filename);
         if (saveStatus === "saved")
-          toast.success(
-            localizeUi("ui.panels.agentspanel.exportedValue1AgentValue2", {
-              value1: agentsToExport.length,
-              value2: agentsToExport.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-            }),
-          );
+          toast.success(localizeUi("ui.panels.agentspanel.exportedAgents", { count: agentsToExport.length }));
       } catch (error) {
         toastError(error, localizeUi("ui.panels.agentspanel.failedToExportAgents"));
       } finally {
@@ -960,21 +955,11 @@ export function AgentsPanel() {
     const removedCount = selectedAgents.length - failedIds.length;
 
     if (removedCount > 0) {
-      toast.success(
-        localizeUi("ui.panels.agentspanel.removedValue1AgentValue2", {
-          value1: removedCount,
-          value2: removedCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-      );
+      toast.success(localizeUi("ui.panels.agentspanel.removedAgents", { count: removedCount }));
     }
     if (failedIds.length > 0) {
       setSelectedAgentIds(new Set(failedIds));
-      toast.error(
-        localizeUi("ui.panels.agentspanel.failedToRemoveValue1AgentValue2", {
-          value1: failedIds.length,
-          value2: failedIds.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-      );
+      toast.error(localizeUi("ui.panels.agentspanel.failedToRemoveAgents", { count: failedIds.length }));
       return;
     }
 

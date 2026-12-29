@@ -566,12 +566,7 @@ function ExtensionSettings({
       }
       if (installed === 0 && skipped === 0) throw new Error(t("ui.panels.extensionsettings.noExtensionsFound"));
       if (installed > 0) {
-        toast.success(
-          localizeUi("ui.panels.extensionsettings.value1PersonalExtensionValue2SavedAsDisabledDrafts", {
-            value1: installed,
-            value2: installed === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
-        );
+        toast.success(localizeUi("ui.panels.extensionsettings.extensionsSavedAsDrafts", { count: installed }));
       }
       if (skipped > 0) {
         toast.warning(localizeUi("ui.panels.extensionsettings.invalidExtensionEntriesSkipped", { count: skipped }));

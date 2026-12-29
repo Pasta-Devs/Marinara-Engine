@@ -1648,8 +1648,7 @@ export function CharacterScheduleEditorModal({
                     <div className="min-w-0">
                       <div className="truncate text-sm font-semibold">{day}</div>
                       <div className="text-[0.625rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
-                        {blocks.length} {localizeUi("ui.chat.characterscheduleeditormodal.block")}
-                        {blocks.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}
+                        {localizeUi("ui.chat.characterscheduleeditormodal.blockCount", { count: blocks.length })}
                       </div>
                     </div>
                   </div>

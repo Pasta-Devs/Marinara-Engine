@@ -77,7 +77,7 @@ const ALL_FAQ_ITEMS: readonly FaqItem[] = [
     category: "topIssue",
     questionKey: "ui.faq.gpuFallback.question",
     answerKey: "ui.faq.gpuFallback.answer",
-    bulletKeys: ["ui.faq.gpuFallback.slower", "ui.faq.gpuFallback.skip", "ui.faq.gpuFallback.broken"],
+    bulletKeys: ["ui.faq.gpuFallback.slower", "ui.faq.gpuFallback.skip", "ui.faq.gpuFallback.notStarting"],
   },
   {
     id: "find-documentation",

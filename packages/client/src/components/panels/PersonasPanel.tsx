@@ -746,12 +746,7 @@ export function PersonasPanel() {
           saveStatus = await api.downloadPost("/characters/personas/export-bulk", { ids, format }, fallbackName);
         }
         if (saveStatus === "saved")
-          toast.success(
-            localizeUi("ui.panels.personaspanel.exportedValue1PersonaValue2", {
-              value1: ids.length,
-              value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-            }),
-          );
+          toast.success(localizeUi("ui.panels.personaspanel.exportedPersonas", { count: ids.length }));
       } catch (error) {
         toast.error(
           error instanceof Error ? error.message : localizeUi("ui.panels.personaspanel.failedToExportPersonas"),
@@ -771,10 +766,7 @@ export function PersonasPanel() {
     if (
       !(await showConfirmDialog({
         title: localizeUi("ui.panels.personaspanel.deletePersonas"),
-        message: localizeUi("ui.panels.personaspanel.deleteValue1PersonaValue2ThisCannotBeUndone", {
-          value1: ids.length,
-          value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
+        message: localizeUi("ui.panels.personaspanel.deleteSelectedPersonasQuestion", { count: ids.length }),
         confirmLabel: localizeUi("lorebook.editor.batch.delete"),
         tone: "destructive",
       }))
@@ -787,22 +779,12 @@ export function PersonasPanel() {
     const deletedCount = ids.length - failedIds.length;
 
     if (deletedCount > 0) {
-      toast.success(
-        localizeUi("ui.panels.personaspanel.deletedValue1PersonaValue2", {
-          value1: deletedCount,
-          value2: deletedCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-      );
+      toast.success(localizeUi("ui.panels.personaspanel.deletedPersonas", { count: deletedCount }));
     }
 
     if (failedIds.length > 0) {
       setSelectedPersonaIds(new Set(failedIds));
-      toast.error(
-        localizeUi("ui.panels.personaspanel.failedToDeleteValue1PersonaValue2", {
-          value1: failedIds.length,
-          value2: failedIds.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-      );
+      toast.error(localizeUi("ui.panels.personaspanel.failedToDeletePersonas", { count: failedIds.length }));
       return;
     }
 

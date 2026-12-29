@@ -678,20 +678,14 @@ export function BackgroundPicker({
           void refreshGameAssetManifest().catch(() => undefined);
           onSelect(successfulUploads[successfulUploads.length - 1]!.url);
           toast.success(
-            localizeUi("ui.panels.backgroundpicker.importedValue1BackgroundValue2", {
-              value1: successfulUploads.length,
-              value2: successfulUploads.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-            }),
+            localizeUi("ui.panels.backgroundpicker.importedBackgrounds", { count: successfulUploads.length }),
           );
         }
         if (failed > 0) {
           const rejected = uploads.find((result) => result.status === "rejected");
           toastError(
             rejected?.status === "rejected" ? rejected.reason : null,
-            localizeUi("ui.panels.backgroundpicker.value1BackgroundImportValue2Failed", {
-              value1: failed,
-              value2: failed === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-            }),
+            localizeUi("ui.panels.backgroundpicker.backgroundImportsFailed", { count: failed }),
           );
         }
       } catch {
