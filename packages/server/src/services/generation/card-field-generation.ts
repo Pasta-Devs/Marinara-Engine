@@ -139,16 +139,18 @@ export function countCardFieldWords(text: string): number {
 type CardGenerationMessage = { role: "system" | "user"; content: string };
 
 /**
- * One editor-wand call on the summary connection (card fields, wardrobe items #10461): the connection's thinking room,
- * Max Tokens and reasoning level, and the output-limit error the client words itself. Returns the trimmed reply.
+ * One editor-wand call on the summary connection (card fields, wardrobe items #10461, lorebook entries): the
+ * connection's thinking room, Max Tokens and reasoning level, and the output-limit error the client words itself.
+ * Returns the trimmed reply. `subject` names what is written in the errors.
  */
 export async function completeCardGeneration(args: {
   connection: Extract<ResolvedChatSummaryConnection, { ok: true }>;
   messages: CardGenerationMessage[];
   maxTokens: number;
   signal?: AbortSignal;
+  subject?: string;
 }): Promise<string> {
-  const { connection } = args;
+  const { connection, subject = "Card field" } = args;
   // The level chosen on the connection gets the thinking room memory and agent calls get, where the provider counts
   // thinking inside max tokens (#10027).
   const withThinking = connection.apiProvider
@@ -175,13 +177,13 @@ export async function completeCardGeneration(args: {
     // The client shows its own text for this code.
     throw Object.assign(
       new Error(
-        "Card field generation reached the model output limit, which reasoning may have used up. Switch on and raise Max output tokens in the connection's Parameters, then try again. Your original field was kept.",
+        `${subject} generation reached the model output limit, which reasoning may have used up. Switch on and raise Max output tokens in the connection's Parameters, then try again. Your original field was kept.`,
       ),
       { code: CARD_FIELD_OUTPUT_LIMIT },
     );
   }
   const text = (result.content ?? "").trim();
-  if (!text) throw new Error("Card field generation returned no text. Your original field was kept.");
+  if (!text) throw new Error(`${subject} generation returned no text. Your original field was kept.`);
   return text;
 }
 

@@ -1,11 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import type { WardrobeMode } from "@marinara-engine/shared";
-import { api, ApiError } from "../lib/api-client";
-import { toastError } from "../lib/error-text";
 import { useUIStore } from "../stores/ui.store";
+import { useEditorWand } from "./use-editor-wand";
 
 export type WardrobeItemGenerationTarget = "prose" | "imageTags";
 
@@ -19,76 +15,32 @@ export type WardrobeItemGenerationRequest = {
 export type WardrobeItemGenerationResult = { name?: string; description?: string; prose?: string; imageTags?: string };
 
 /**
- * The wardrobe item wand (#10461), with the card field wand's guards (`useCardFieldGeneration`): one call at a time,
- * aborted when the editor leaves the card, and `apply` only while the editor still shows it. `apply` checks the item
- * itself (it may have changed or gone) and returns false to keep the author's newer text.
+ * The wardrobe item wand (#10461), with every editor wand's guards (`useEditorWand`). `apply` checks the item itself
+ * (it may have changed or gone) and returns false to keep the author's newer text.
  */
 export function useWardrobeItemGeneration(kind: "character" | "persona", id: string | null) {
   const { t } = useTranslation();
-  const identity = `${kind}:${id}`;
-  const latestIdentity = useRef(identity);
-  useLayoutEffect(() => {
-    latestIdentity.current = identity;
-  });
-  const alive = useRef(false);
-  const active = useRef<{ identity: string; controller: AbortController } | null>(null);
-  const [pending, setPending] = useState<{ identity: string; target: WardrobeItemGenerationTarget } | null>(null);
-  const mutation = useMutation({
-    mutationFn: ({ request, controller }: { request: WardrobeItemGenerationRequest; controller: AbortController }) =>
-      api.post<WardrobeItemGenerationResult>(
-        `/characters/${kind === "persona" ? "personas/" : ""}${encodeURIComponent(id!)}/wardrobe-item/generate`,
-        { ...request, debugMode: useUIStore.getState().debugMode },
-        { signal: controller.signal },
-      ),
-  });
-
-  useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-      active.current?.controller.abort();
-    };
-  }, [identity]);
+  const wand = useEditorWand<WardrobeItemGenerationTarget>(`${kind}:${id}`);
 
   const generate = async (
     request: WardrobeItemGenerationRequest,
     label: string,
     apply: (result: WardrobeItemGenerationResult) => boolean,
   ) => {
-    if (!id || (active.current?.identity === identity && !active.current.controller.signal.aborted)) return;
-    const controller = new AbortController();
-    active.current = { identity, controller };
-    setPending({ identity, target: request.target });
-    const stillHere = () => {
-      const ui = useUIStore.getState();
-      return (
-        alive.current &&
-        !controller.signal.aborted &&
-        latestIdentity.current === identity &&
-        (kind === "character" ? ui.characterDetailId : ui.personaDetailId) === id
-      );
-    };
-    try {
-      const result = await mutation.mutateAsync({ request, controller });
-      if (!stillHere()) return;
-      if (!apply(result)) {
-        toast.info(t("ui.cardFields.draftChanged"));
-        return;
-      }
-      toast.success(t("ui.cardFields.generated", { field: label }));
-    } catch (error) {
-      if (!stillHere()) return;
-      const code = error instanceof ApiError ? (error.payload as { code?: unknown } | undefined)?.code : undefined;
-      if (code === "outputLimit") toast.error(t("ui.cardFields.outputLimit"));
-      else toastError(error, t("ui.cards.wardrobe.generateFailed"));
-    } finally {
-      if (active.current?.controller === controller) {
-        active.current = null;
-        if (alive.current) setPending(null);
-      }
-    }
+    if (!id) return;
+    await wand.run<WardrobeItemGenerationResult>({
+      target: request.target,
+      path: `/characters/${kind === "persona" ? "personas/" : ""}${encodeURIComponent(id)}/wardrobe-item/generate`,
+      body: request,
+      label,
+      apply,
+      stillOpen: () => {
+        const ui = useUIStore.getState();
+        return (kind === "character" ? ui.characterDetailId : ui.personaDetailId) === id;
+      },
+      failedText: t("ui.cards.wardrobe.generateFailed"),
+    });
   };
 
-  const pendingTarget = pending?.identity === identity ? pending.target : null;
-  return { generate, pendingTarget, isPending: pendingTarget !== null };
+  return { generate, pendingTarget: wand.pendingTarget, isPending: wand.pendingTarget !== null };
 }
