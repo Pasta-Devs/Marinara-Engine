@@ -755,9 +755,15 @@ try {
       ["Cora Vale"],
     ],
     [
-      "a NovelAI budget of two, one for the style picture",
-      await modelPictures(novelAiWith({ styleReferenceImage: png, referenceBudget: 2 })),
-      ["Cora Vale"],
+      "a NovelAI budget of three, one for the style picture",
+      await modelPictures(novelAiWith({ styleReferenceImage: png, referenceBudget: 3 }), withPersona),
+      both,
+      true,
+    ],
+    [
+      "a budget of two keeps whoever the writer lists, so nobody is sure of it",
+      await modelPictures(novelAiWith({ styleReferenceImage: png, referenceBudget: 2 }), withPersona),
+      [],
       true,
     ],
     [

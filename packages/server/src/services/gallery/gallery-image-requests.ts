@@ -43,6 +43,7 @@ import {
   imageConnectionTakesReferences,
   imageModelPictureSupport,
   illustratorReferencePictures,
+  namesOfPictured,
   picturedPeople,
 } from "../image/writer-reference-pictures.js";
 import { ComposerPictureWriterError, writeComposerPicturePrompt } from "../image/composer-picture-writer.js";
@@ -371,9 +372,10 @@ export function createGalleryImageRequests(db: DB) {
           const withLooks = new Set(
             people.filter((one) => one.imageTags || one.appearance.trim()).map((one) => one.name),
           );
-          picturedNames = picturedPeople(assembled, likenesses, { characters: chatCharacters, persona })
-            .map((one) => one.name)
-            .filter((name) => !withLooks.has(name));
+          picturedNames = namesOfPictured(
+            picturedPeople(assembled, likenesses, { characters: chatCharacters, persona }),
+            persona ? [...chatCharacters, persona] : chatCharacters,
+          ).filter((name) => !withLooks.has(name));
         }
         // The persona is recorded only when their picture went with the request, so Regenerate never adds one.
         const personaPictureSent = resolution.referencePictures.some(

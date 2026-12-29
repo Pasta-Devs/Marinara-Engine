@@ -1484,13 +1484,11 @@ const cases: RegressionCase[] = [
         });
         const text = (messages: Array<{ content: string }>) => messages.map((message) => message.content).join("\n");
         const manualText = text(manual.calls[0]!);
-        for (const line of [referenceLine("Cora Vale"), styleLine]) {
-          assert.equal(
-            logged[0]!.includes(line),
-            manualText.includes(line),
-            "the debug log shows the line that is sent",
+        const pictureLines = (request: string) =>
+          request.match(
+            /The image model gets a reference picture of: .+? Leave out .+?\.|A style picture sets .+?empty\./gu,
           );
-        }
+        assert.deepEqual(pictureLines(logged[0]!), pictureLines(manualText), "the debug log shows the lines sent");
         return [text(capture.calls[0]!), manualText];
       };
       const pictures = { names: ["Cora Vale", "Dane Holt", "Esme"], stylePicture: true };

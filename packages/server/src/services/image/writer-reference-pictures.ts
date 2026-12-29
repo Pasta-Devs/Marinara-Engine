@@ -445,6 +445,14 @@ export function picturedPeople(
   });
 }
 
+/** What to call the people a request's pictures show. A name two people share would also cover the one without. */
+export function namesOfPictured(pictured: readonly PicturedPerson[], everyone: readonly PicturedPerson[]): string[] {
+  const unpictured = new Set(
+    everyone.filter((person) => !pictured.includes(person)).map((person) => person.name.trim().toLowerCase()),
+  );
+  return pictured.map((person) => person.name.trim()).filter((name) => name && !unpictured.has(name.toLowerCase()));
+}
+
 type IllustratorPictureArgs = CollectWriterReferenceArgs & {
   imageConnection: ImageConnectionLike & ImageDefaultsConnection & { id?: string | null };
   connections: Parameters<typeof resolveImageConnectionFallback>[0];
@@ -505,14 +513,14 @@ async function collectImageModelPictures(args: IllustratorPictureArgs): Promise<
   const absent = (args.onlyNamedCards ? [] : (args.references.chatScope?.characterIds ?? []))
     .filter((id) => !activeIds.has(id))
     .map((id) => ({ image: "", name: "", kind: "cast" as const, ownerId: id }));
+  const characterPictures = [
+    ...resolution.referencePictures.filter((picture) => picture.kind !== "persona"),
+    ...absent,
+  ];
   const personaPicture = resolution.referencePictures.filter((picture) => picture.kind === "persona");
   const references = await assembleReferencePictures({
     location: args.mapsLocation ? "location" : null,
-    cast: [
-      ...resolution.referencePictures.filter((picture) => picture.kind !== "persona"),
-      ...absent,
-      ...personaPicture,
-    ],
+    cast: [...characterPictures, ...personaPicture],
     room,
   });
   const pictured = picturedPeople(references, support.likenesses, {
@@ -520,14 +528,9 @@ async function collectImageModelPictures(args: IllustratorPictureArgs): Promise<
     persona: args.cast.persona,
   });
   if (pictured.length === 0) return null;
-  // A name two people share would also cover the one without a picture.
-  const unpictured = new Set(
-    everyone.filter((person) => !pictured.includes(person)).map((person) => person.name.trim().toLowerCase()),
-  );
-  return {
-    names: pictured.map((person) => person.name.trim()).filter((name) => name && !unpictured.has(name.toLowerCase())),
-    stylePicture: support.stylePicture,
-  };
+  // Over a NovelAI budget, someone the writer only mentions loses the picture to someone it lists, whoever is first.
+  const anyoneMayLose = room !== null && characterPictures.length > room;
+  return { names: anyoneMayLose ? [] : namesOfPictured(pictured, everyone), stylePicture: support.stylePicture };
 }
 
 export function readImageModelPictures(memory: Record<string, unknown>): ImageModelPictures | null {

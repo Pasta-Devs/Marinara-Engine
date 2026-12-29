@@ -675,13 +675,14 @@ try {
     illustratorUseAvatarReferences: true,
   });
   await chats.patchMetadata(sheetChat.id, { illustratorPromptConnectionId: promptModel.id });
-  const writerSystem = async (chatId: string) => {
+  const writerSystem = async (chatId: string, picked: Record<string, unknown> = {}) => {
     const writtenPreview = await generate(chatId, {
       kind: "picture",
       prompt: "Avi and Zoe wave",
       writePrompt: true,
       previewOnly: true,
       characterIds: [avi.id, zoe.id],
+      ...picked,
     });
     assert.equal(writtenPreview.statusCode, 200, writtenPreview.body);
     return writerRequests.at(-1)!.system;
@@ -690,6 +691,13 @@ try {
   assert.ok((await writerSystem(roleplayChat.id)).includes(zoeLine));
   const noLine = /reference picture of/u;
   assert.doesNotMatch(await writerSystem(sheetChat.id), noLine, "Conversation's picture prompt stays as it is");
+  const otherZoe = await characters.createPersona({ persona: { name: "Zoe", description: "" } });
+  await chats.update(roleplayChat.id, { personaId: otherZoe!.id });
+  assert.doesNotMatch(
+    await writerSystem(roleplayChat.id, { includePersona: true }),
+    noLine,
+    "the persona Zoe has no picture, so the name alone would cover her too",
+  );
   await chats.patchMetadata(roleplayChat.id, { illustratorReferencePictureTarget: "writer" });
   assert.doesNotMatch(await writerSystem(roleplayChat.id), noLine, "her sheet doesn't reach the image model");
   await chats.patchMetadata(roleplayChat.id, { illustratorReferencePictureTarget: "auto" });
