@@ -189,9 +189,9 @@ You can move your data, for example to a second drive.
 1. Choose **Move data folder…** in the menu of the tray icon.
 2. Choose an empty folder, or a drive or a folder with other files in it. For those, the app offers to make a new folder named `Marinara Engine Data` there. Click **Make the folder**.
 3. Check both folders, then click **Move**. Marinara stops, which interrupts any reply it is writing. The app copies your data, checks the copy and starts again on the new folder.
-4. The app asks **Do you want to remove the old folder?** Click **No** to keep it. You can delete it yourself later.
+4. The app asks **Do you want to remove the old folder?** Click **Keep old folder** to keep it. You can delete it yourself later.
 
-> **Warning:** **Yes** deletes the old folder and everything in it.
+> **Warning:** **Remove old folder** deletes that folder and everything in it.
 
 If the move fails or you cancel it, the app keeps using the old folder.
 

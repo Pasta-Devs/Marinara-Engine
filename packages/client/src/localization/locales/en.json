@@ -10724,7 +10724,7 @@
   "ui.agents.agenteditor.contextSource.chatSummary.label": "Chat summary",
   "ui.agents.agenteditor.contextSource.persona.description": "Include the active persona's card. Public Face sends only the name and Public Face, or the name alone when that field is empty.",
   "ui.agents.agenteditor.contextSource.persona.label": "Persona",
-  "ui.agents.agenteditor.contextSource.recalledMemories.description": "Include memories recalled from earlier in the chat. Needs the Vectors/embeddings ability.",
+  "ui.agents.agenteditor.contextSource.recalledMemories.description": "Include memories recalled from earlier in the chat. Needs the ability \"Access vectors and embeddings\".",
   "ui.agents.agenteditor.contextSource.recalledMemories.label": "Recalled memories",
   "ui.agents.agenteditor.contextSource.trackerData.description": "Include the game state and saved tracker data from the chat.",
   "ui.agents.agenteditor.contextSource.trackerData.label": "Tracker data",
