@@ -254,6 +254,38 @@ test("Chat Settings drafts stay with the chat they were typed in @desktop-only",
   }
 });
 
+// #12052: the override used to show only in a group's Group Chat section.
+test("a Roleplay chat with one character has its own scenario override", async ({ page, request }) => {
+  const characterId = await createCharacter(request, "Scenario Ada");
+  const chatIds = [
+    await createChat(request, "roleplay", [characterId]),
+    await createChat(request, "conversation", [characterId]),
+  ];
+  try {
+    await openApp(page, chatIds[0]!);
+    await expect(page.locator('[data-chat-mode="roleplay"]')).toBeVisible();
+    const settings = await openChatSettings(page);
+    const override = settings.locator('[data-drawer="roleplay-scenario-override"]');
+    await setOpen(override, true);
+    await expect(settings.locator('[data-drawer="roleplay-group-chat"]')).toHaveCount(0);
+    const box = override.getByRole("textbox", { name: "Chat scenario override", exact: true });
+    await box.fill("A lighthouse in a storm");
+    await box.blur();
+    await expect
+      .poll(async () => (await readMetadata(request, chatIds[0]!)).groupScenarioText)
+      .toBe("A lighthouse in a storm");
+
+    await setActiveChat(page, chatIds[1]!);
+    await expect(page.locator('[data-chat-mode="conversation"]')).toBeVisible();
+    await openChatSettings(page);
+    await expect(settings.locator('[data-drawer="conversation-characters"]')).toBeVisible();
+    await expect(settings.locator('[data-drawer$="-scenario-override"], [data-drawer$="-group-chat"]')).toHaveCount(0);
+  } finally {
+    await Promise.all(chatIds.map((id) => request.delete(`/api/chats/${id}?force=true`)));
+    await request.delete(`/api/characters/${characterId}`);
+  }
+});
+
 test("Chat Settings saves the chat's lorebook choices", async ({ page, request }) => {
   const stamp = `Lore ${Date.now()}`;
   const characterId = await createCharacter(request, "Lore Keeper");

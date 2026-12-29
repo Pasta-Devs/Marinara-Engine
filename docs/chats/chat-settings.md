@@ -55,6 +55,7 @@ Which sections you see depends on the chat mode. The **Impersonate** section is 
 - **Ruleset**: Plays the chat by a tabletop ruleset, with dice checks and character sheets. See [Roleplay: Playing by a Ruleset](../roleplay/rulesets.md). (Roleplay.)
 - **Party**: Replaces **Persona** and **Characters** in one place. (Game.)
 - **Group Chat**: Who speaks in a group. See [Group Chats](group-chats.md). (Chats with more than one character.)
+- **Chat scenario override**: Gives this chat its own scenario in place of the character's. See [Chat scenario override](group-chats.md#chat-scenario-override-roleplay). (Roleplay with one character. In a group, the box is in **Group Chat**.)
 - **Scoped Regex Scripts**: Per-chat control for regex scripts that belong to a character. See [Regex Scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting). (Shown only when a chat character has scoped scripts.)
 - **Chat Variables**: Named text you reuse with `{{name}}`. See below.
 - **Connected Chats**: Links a chat to another. See [Connected Chats](connected-chats.md).
