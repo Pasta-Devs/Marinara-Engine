@@ -512,11 +512,11 @@ try {
     },
   });
   writerCharacters = ["Cora", "Dane"];
-  const sheetChat = async (meta: Record<string, unknown>) => {
+  const sheetChat = async (meta: Record<string, unknown>, characterIds = [cora.id, dane.id]) => {
     const chat = await chats.create({
       name: "Sheet references",
       mode: "roleplay",
-      characterIds: [cora.id, dane.id],
+      characterIds,
       connectionId: text.id,
       promptPresetId: null,
     });
@@ -605,6 +605,13 @@ try {
   assert.deepEqual(told(), everyoneTold);
   assert.deepEqual(await illustrate(withAvatars.id), everyone);
   assert.deepEqual(told(), everyoneTold);
+  // The style picture goes along when nobody has a picture too.
+  const withoutPictures = await sheetChat({ illustratorUseAvatarReferences: false }, [dane.id]);
+  assert.deepEqual(
+    await drawn("/api/generate/", { chatId: withoutPictures.id, userMessage: "Dane watches the rain." }),
+    [plate],
+  );
+  assert.deepEqual(told(), { names: undefined, stylePicture: true, styleBlock: false }, "and its writer is told of it");
   // [illustrate]: the storyteller names the cast. The Illustrator also draws this first reply on its own, with nobody.
   const commandChat = await sheetChat({
     illustratorUseAvatarReferences: false,
@@ -700,7 +707,8 @@ try {
       await modelPictures(novelAiV5, {
         cast: { chatCharacters: [{ id: aster.id, name: "Aster" }], persona: { id: null, name: "Pat" } },
       }),
-      null,
+      [],
+      true,
     ],
     [
       "a missing file, and a name two people share",
@@ -727,7 +735,8 @@ try {
       await modelPictures(novelAiV5, {
         chatMeta: { illustratorUseAvatarReferences: true, illustratorReferencePictureTarget: "writer" },
       }),
-      null,
+      [],
+      true,
     ],
     [
       "Both, with a writer that reads no pictures",
@@ -769,8 +778,10 @@ try {
     [
       "a budget the style picture fills",
       await modelPictures(novelAiWith({ styleReferenceImage: png, referenceBudget: 1 })),
-      null,
+      [],
+      true,
     ],
+    ["a budget of none", await modelPictures(novelAiWith({ styleReferenceImage: png, referenceBudget: 0 })), null],
     [
       "a chat member who is switched off may take the persona's slot",
       await modelPictures(xai, { ...withPersona, off: [brin.id] }),
