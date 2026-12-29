@@ -81,7 +81,7 @@ export function sendGameSetupApplyError(reply: GenerationOutput, rawJson: string
     "Game setup JSON could not be applied cleanly. Review the setup JSON or try again.",
     buildJsonRepairPayload({
       kind: "game_setup",
-      title: "Repair Game Setup JSON",
+      title: "Repair game setup JSON",
       rawJson,
       applyEndpoint: "/game/setup/apply-json",
       applyBody: { chatId },

@@ -36,7 +36,7 @@ function privileged(
   req: Parameters<typeof requirePrivilegedAccess>[0],
   reply: Parameters<typeof requirePrivilegedAccess>[1],
 ) {
-  return requirePrivilegedAccess(req, reply, { feature: "Personal Extensions" });
+  return requirePrivilegedAccess(req, reply, { feature: "Personal extensions" });
 }
 
 export async function personalExtensionsRoutes(app: FastifyInstance) {
@@ -205,17 +205,17 @@ export async function personalExtensionsRoutes(app: FastifyInstance) {
     if (existing) {
       return reply
         .status(409)
-        .send({ error: `A Personal Extension named "${input.name}" already exists`, id: existing.id });
+        .send({ error: `A personal extension named "${input.name}" already exists`, id: existing.id });
     }
     return storage.create(input, { source: "external" });
   });
 
   app.patch<{ Params: { id: string } }>("/:id", async (req, reply) => {
     if (!privileged(req, reply)) return;
-    if (!ID_PATTERN.test(req.params.id)) return notFound(reply, "Personal Extension not found");
+    if (!ID_PATTERN.test(req.params.id)) return notFound(reply, "Personal extension not found");
     const input = updatePersonalExtensionSchema.parse(req.body);
     const existing = await storage.getById(req.params.id);
-    if (!existing) return notFound(reply, "Personal Extension not found");
+    if (!existing) return notFound(reply, "Personal extension not found");
     const updated =
       input.enabled === false ? await storage.disable(req.params.id) : await storage.update(req.params.id, input);
     if (existing.runtime === "server" || updated?.runtime === "server") {
@@ -226,10 +226,10 @@ export async function personalExtensionsRoutes(app: FastifyInstance) {
 
   app.post<{ Params: { id: string } }>("/:id/approve", async (req, reply) => {
     if (!privileged(req, reply)) return;
-    if (!ID_PATTERN.test(req.params.id)) return notFound(reply, "Personal Extension not found");
+    if (!ID_PATTERN.test(req.params.id)) return notFound(reply, "Personal extension not found");
     const input = approvePersonalExtensionSchema.parse(req.body);
     const existing = await storage.getById(req.params.id);
-    if (!existing) return notFound(reply, "Personal Extension not found");
+    if (!existing) return notFound(reply, "Personal extension not found");
     const policy = await getPersonalExtensionPolicy(app.db);
     if (isExternalPersonalExtensionSource(existing.source) && !policy.externalExtensionsEnabled) {
       refuseExternalExtensionsOnPhone();
@@ -244,17 +244,17 @@ export async function personalExtensionsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Full page access must be explicitly acknowledged." });
     }
     const approved = await storage.approve(req.params.id, input.contentHash);
-    if (!approved) return notFound(reply, "Personal Extension not found");
+    if (!approved) return notFound(reply, "Personal extension not found");
     if (approved.runtime === "server") await personalServerExtensionRuntime.reloadExtension(approved.id);
     return personalServerExtensionRuntime.withRuntimeStatus(approved);
   });
 
   app.post<{ Params: { id: string } }>("/:id/rollback", async (req, reply) => {
     if (!privileged(req, reply)) return;
-    if (!ID_PATTERN.test(req.params.id)) return notFound(reply, "Personal Extension not found");
+    if (!ID_PATTERN.test(req.params.id)) return notFound(reply, "Personal extension not found");
     const input = rollbackPersonalExtensionSchema.parse(req.body);
     const existing = await storage.getById(req.params.id);
-    if (!existing) return notFound(reply, "Personal Extension not found");
+    if (!existing) return notFound(reply, "Personal extension not found");
     const rolledBack = await storage.rollback(req.params.id, input.contentHash);
     if (existing.runtime === "server" || rolledBack?.runtime === "server") {
       await personalServerExtensionRuntime.reloadExtension(req.params.id);
@@ -278,27 +278,27 @@ export async function personalExtensionsRoutes(app: FastifyInstance) {
 
   app.get<{ Params: { id: string } }>("/:id/storage", async (req, reply) => {
     const extension = await browserStorageExtension(req.params.id);
-    if (!extension) return notFound(reply, "Personal Extension not found");
+    if (!extension) return notFound(reply, "Personal extension not found");
     return { value: await settings.get(extension.id) };
   });
 
   app.patch<{ Params: { id: string } }>("/:id/storage", async (req, reply) => {
     const extension = await browserStorageExtension(req.params.id);
-    if (!extension) return notFound(reply, "Personal Extension not found");
+    if (!extension) return notFound(reply, "Personal extension not found");
     const patch = personalExtensionStoragePatchSchema.parse(req.body ?? {});
     return { value: await settings.patch(extension.id, patch) };
   });
 
   app.delete<{ Params: { id: string } }>("/:id/storage", async (req, reply) => {
     const extension = await browserStorageExtension(req.params.id);
-    if (!extension) return notFound(reply, "Personal Extension not found");
+    if (!extension) return notFound(reply, "Personal extension not found");
     await settings.remove(extension.id);
     return { value: {} };
   });
 
   app.post<{ Params: { id: string }; Body: { chatId?: unknown } }>("/:id/context", async (req, reply) => {
     const extension = await browserStorageExtension(req.params.id);
-    if (!extension) return notFound(reply, "Personal Extension not found");
+    if (!extension) return notFound(reply, "Personal extension not found");
     const chatId = typeof req.body?.chatId === "string" && ID_PATTERN.test(req.body.chatId) ? req.body.chatId : null;
     if (!chatId) return { characters: [], persona: null };
     return readPersonalExtensionContext(app.db, extension, chatId);
@@ -306,9 +306,9 @@ export async function personalExtensionsRoutes(app: FastifyInstance) {
 
   app.delete<{ Params: { id: string } }>("/:id", async (req, reply) => {
     if (!privileged(req, reply)) return;
-    if (!ID_PATTERN.test(req.params.id)) return notFound(reply, "Personal Extension not found");
+    if (!ID_PATTERN.test(req.params.id)) return notFound(reply, "Personal extension not found");
     const existing = await storage.getById(req.params.id);
-    if (!existing) return notFound(reply, "Personal Extension not found");
+    if (!existing) return notFound(reply, "Personal extension not found");
     await settings.remove(existing.id);
     await storage.remove(existing.id);
     if (existing.runtime === "server") await personalServerExtensionRuntime.unloadExtension(existing.id);

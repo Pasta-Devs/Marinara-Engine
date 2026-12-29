@@ -211,7 +211,7 @@ export const SELFIE_COMPANIONS_MAX = 6;
 /**
  * The other characters in a group selfie. `withCharacterIds` is a request the app made for the user (the selfie form
  * or `/selfie with="…"`) and is taken as is. `withNames` is what a character wrote in its own `[selfie: with="…"]`: it
- * counts only where Character Exchanges is on, and only for characters of the chat (matched by whole name, else by a
+ * counts only where Character exchanges is on, and only for characters of the chat (matched by whole name, else by a
  * first name only one has, in any letter case). The sender is never one of them.
  */
 export function resolveSelfieCompanions<T extends { id: string; name: string }>(args: {
@@ -244,7 +244,7 @@ export function resolveSelfieCompanions<T extends { id: string; name: string }>(
 
 /**
  * Who a selfie shows from its wording. Group wording ("group selfie with everyone") means the whole chat, except in a
- * selfie a character wrote itself (`characterWritten`) where Character Exchanges is off: a character reaches the
+ * selfie a character wrote itself (`characterWritten`) where Character exchanges is off: a character reaches the
  * others only through that setting, so it shows the sender alone. A selfie asked for by hand keeps the inference.
  */
 export function resolveConversationSelfieRequestedNames(args: {
@@ -283,7 +283,7 @@ export async function handleConversationSelfieCommand(args: {
   withCharacterIds?: string[];
   /** A group selfie asked for by the user: the persona is in it too (the sender is a character). */
   withPersona?: (IllustratorPersonaReference & { id: string }) | null;
-  /** The chat's own connection; null when it has none stored, and the Prompt Model setting or Main writes instead. */
+  /** The chat's own connection; null when it has none stored, and the Prompt model setting or Main writes instead. */
   promptConnection: IllustratorPromptConnection | null;
   promptConnectionId: string;
   generationGuide?: string | null;
@@ -534,8 +534,8 @@ async function generateSelfie(
     if (!imagePrompt) {
       throw new Error(
         promptResult.finishReason === "length"
-          ? "The Prompt Model used its whole response budget before writing the selfie prompt. Try a model that thinks less."
-          : "The Prompt Model returned an empty selfie prompt.",
+          ? "The prompt model used its whole response budget before writing the selfie prompt. Try a model that thinks less."
+          : "The prompt model returned an empty selfie prompt.",
       );
     }
   }
@@ -586,7 +586,7 @@ async function generateSelfie(
       });
   // The persona isn't one of the chat's characters, so the persona's own group selfie adds them to the cast.
   const requestedNames = personaSubject ? Array.from(new Set([...castNames, args.charName])) : castNames;
-  // A character's selfie with Character Exchanges off shows only the sender, whatever the prompt names.
+  // A character's selfie with Character exchanges off shows only the sender, whatever the prompt names.
   const senderOnly = args.characterWritten === true && !args.chatMeta.characterExchanges && !isGroupSelfie;
   const referenceResolution = await resolveIllustratorCharacterReferences({
     charactersStore: args.chars,

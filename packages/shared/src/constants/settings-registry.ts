@@ -91,7 +91,7 @@ export const SETTINGS_TABS: readonly {
   },
   {
     id: "generations",
-    label: "Images & Video",
+    label: "Images & video",
     description: "Image, video, asset, and prompt defaults.",
     aliases: ["generations", "generation", "image", "video", "assets", "prompts"],
   },
@@ -119,7 +119,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
   {
     id: "application",
     tab: "general",
-    label: "App Behavior",
+    label: "App behavior",
     description: "Language, achievements, music, and playful extras.",
     aliases: ["language", "music", "achievements", "app"],
   },
@@ -148,7 +148,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
   {
     id: "input-editing",
     tab: "general",
-    label: "Input & Editing",
+    label: "Input & editing",
     description: "Message input behavior and fast edit controls.",
     aliases: [
       "enter",
@@ -168,14 +168,14 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
   {
     id: "overall-generations",
     tab: "generations",
-    label: "Overall Generations",
+    label: "Overall generations",
     description: "Shared behavior for image and video generation requests.",
     aliases: ["media", "image", "image generation", "video", "queue", "prompt review", "generation", "gallery"],
   },
   {
     id: "style-profiles",
     tab: "generations",
-    label: "Style Profiles",
+    label: "Style profiles",
     description: "Reusable looks and tags for generated images.",
     aliases: ["image", "image generation", "art style", "positive tags", "negative tags", "prompt preview"],
   },
@@ -189,14 +189,14 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
   {
     id: "video-generation",
     tab: "generations",
-    label: "Video Generation",
+    label: "Video generation",
     description: "Video duration, clip behavior, and reusable video settings.",
     aliases: ["video", "clip", "duration", "conversation call", "animated", "scene"],
   },
   {
     id: "backup-export",
     tab: "import",
-    label: "Backup & Restore",
+    label: "Backup & restore",
     description: "Download backups, export profiles, or restore Marinara data.",
     aliases: [
       "backup & export",
@@ -214,28 +214,28 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
   {
     id: "game-assets",
     tab: "import",
-    label: "Game Assets",
+    label: "Game assets",
     description: "Asset folders for music, ambience, sprites, and backgrounds.",
     aliases: ["assets", "music", "ambient", "sfx", "sprites", "backgrounds", "folder"],
   },
   {
     id: "app-style",
     tab: "appearance",
-    label: "App Style",
+    label: "App style",
     description: "Theme family, color scheme, accent, and app chrome controls.",
     aliases: ["theme", "accent", "rgb", "cursor", "background", "style", "color scheme"],
   },
   {
     id: "theme-library",
     tab: "appearance",
-    label: "Theme Library",
+    label: "Theme library",
     description: "Synced themes and custom theme CSS.",
     aliases: ["themes", "custom css", "css", "library", "export theme"],
   },
   {
     id: "text-scale",
     tab: "appearance",
-    label: "Text & Scale",
+    label: "Text & scale",
     description: "Fonts, display size, chat text colors, and legibility controls.",
     aliases: [
       "font",
@@ -257,28 +257,28 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
   {
     id: "roleplay-tracker",
     tab: "appearance",
-    label: "Tracker Panel",
+    label: "Tracker panel",
     description: "Roleplay HUD tracker panel, card layout, and tracker portrait behavior.",
     aliases: ["roleplay", "tracker", "hud", "cards", "thoughts", "temperature", "portrait"],
   },
   {
     id: "chat-display",
     tab: "appearance",
-    label: "Conversation Presentation",
+    label: "Conversation presentation",
     description: "Conversation layout, avatars, swipe controls, and backgrounds.",
     aliases: ["Conversation Display", "chat", "conversation", "messages", "timestamps", "token", "model", "grouping"],
   },
   {
     id: "roleplay-messages",
     tab: "appearance",
-    label: "Roleplay Presentation",
-    description: "Classic and Visual Novel display, avatars, sprites, and message opacity.",
+    label: "Roleplay presentation",
+    description: "Classic and Visual novel display, avatars, sprites, and message opacity.",
     aliases: ["roleplay", "avatar", "sprite", "message", "bubble", "opacity", "portrait"],
   },
   {
     id: "game-presentation",
     tab: "appearance",
-    label: "Game Presentation",
+    label: "Game presentation",
     description: "Game VN art scale and dialogue display.",
     aliases: [
       "game",
@@ -310,7 +310,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
   {
     id: "prompt-overrides",
     tab: "generations",
-    label: "Prompt Overrides",
+    label: "Prompt overrides",
     description: "Reusable image and video prompt templates.",
     aliases: ["prompt", "template", "override", "video prompt", "image prompt"],
   },
@@ -325,14 +325,14 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
   {
     id: "personal-extensions",
     tab: "addons",
-    label: "Personal Extensions",
+    label: "Personal extensions",
     description: "Sandboxed extension drafts authored by Professor Mari.",
     aliases: ["extensions", "addons", "local code", "browser", "server", "professor mari"],
   },
   {
     id: "sillytavern-import",
     tab: "import",
-    label: "SillyTavern Import",
+    label: "SillyTavern import",
     description: "Bring over characters, chats, presets, and lorebooks.",
     aliases: ["sillytavern", "st", "character", "chat", "preset", "lorebook", "import"],
   },
@@ -360,7 +360,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
   {
     id: "updates",
     tab: "advanced",
-    label: "Server & Updates",
+    label: "Server & updates",
     description: "Admin access, server restart, updates, and browser refresh.",
     descriptionKey: "settings.sections.updates.searchDescription",
     aliases: [
@@ -377,7 +377,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
   {
     id: "support-diagnostics",
     tab: "advanced",
-    label: "Debug & Support",
+    label: "Debug & support",
     description: "Open the server console, log model requests, time interactions, or copy support diagnostics.",
     descriptionKey: "settings.sections.diagnostics.searchDescription",
     aliases: ["support diagnostics", "debugging", "console", "logs", "system info", "gpu", "ticket", "bug report"],
@@ -392,7 +392,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
   {
     id: "parameters",
     tab: "advanced",
-    label: "Model Request Parameters",
+    label: "Model request parameters",
     description: "Reusable numeric controls for provider-specific request fields.",
     aliases: [
       "parameters",
@@ -408,21 +408,21 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
   {
     id: "message-tools",
     tab: "advanced",
-    label: "Message Tools",
+    label: "Message tools",
     description: "Message maintenance and repair utilities.",
     aliases: ["messages", "tools", "repair", "cleanup"],
   },
   {
     id: "storage-optimization",
     tab: "import",
-    label: "Storage Optimization",
+    label: "Storage optimization",
     description: "Find and remove abandoned avatar files.",
     aliases: ["storage", "avatar", "cleanup", "optimize", "orphan", "abandoned"],
   },
   {
     id: "danger-zone",
     tab: "advanced",
-    label: "Danger Zone",
+    label: "Danger zone",
     description: "Destructive reset and expunge actions.",
     aliases: ["danger", "reset", "delete", "clear", "expunge", "destructive"],
   },

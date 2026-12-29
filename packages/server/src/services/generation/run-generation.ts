@@ -2229,7 +2229,7 @@ export function createGenerationRunner(
               sendSseEvent(reply, { type: "advanced_memory_status", data: { chatId: input.chatId, job } }),
           });
           throw new Error(
-            "Advanced Memory: confirm the missing character knowledge ranges in Chat Settings before generating.",
+            "Advanced memory: confirm the missing character knowledge ranges in Chat settings before generating.",
           );
         }
       }
@@ -3706,7 +3706,7 @@ export function createGenerationRunner(
               embeddingStore: input.impersonateDraft ? undefined : { db, chatId: input.chatId },
             });
         const activeChatSummary = activeChatSummarySource.text;
-        // The summaries this reply got and why, for Active Context (#11136). Advanced Memory keeps the enabled ones
+        // The summaries this reply got and why, for Active context (#11136). Advanced Memory keeps the enabled ones
         // as its own constant summaries, so nothing is recorded under it.
         const chatSummaryScanSnapshot =
           chatMode === "roleplay" && !advancedMemoryEnabled ? { entries: activeChatSummarySource.picks } : null;
@@ -3814,7 +3814,7 @@ export function createGenerationRunner(
             )
           : undefined;
         const sharedPromptForAgents = (promptMessages: GenerationPromptMessage[]) => {
-          // Agents never see the empty Others' Public Faces slot; each responder fills its own (#10253).
+          // Agents never see the empty Others' public faces slot; each responder fills its own (#10253).
           const messages = otherPublicFacesSlot.strip(promptMessages);
           return advancedAgentSourceIds
             ? filterPromptHistoryByMessageIds(
@@ -4020,7 +4020,7 @@ export function createGenerationRunner(
             const backend = await getPromptDecisionBackend();
             if (!backend) {
               logger.debug(
-                "[decision] Chat %s has %d decision statements but no Decision model; they read as no",
+                "[decision] Chat %s has %d decision statements but no decision model; they read as no",
                 input.chatId,
                 plan.decisions.length,
               );
@@ -4158,7 +4158,7 @@ export function createGenerationRunner(
         const sendPersonaPublicFace = sendsPersonaPublicFace(chatMode, chatMeta, {
           impersonate: input.impersonate === true || regenMsg?.role === "user",
         });
-        // #9425: each responder of an Individual Roleplay group chat sees the others' Public Faces. Character turns
+        // #9425: each responder of an Individual Roleplay group chat sees the others' Public faces. Character turns
         // only: impersonate and a regenerated user message write as the persona.
         const sendOtherPublicFaces =
           chatMode === "roleplay" &&
@@ -5578,7 +5578,7 @@ export function createGenerationRunner(
           debugMode: input.debugMode,
           signal: agentSignal,
         });
-        // A Roleplay clip, automatic or asked for with [illustrate], starts only once the Video Run Interval has passed
+        // A Roleplay clip, automatic or asked for with [illustrate], starts only once the Video run interval has passed
         // (checked and recorded in one step, given back if the clip fails), and at most Videos per reply of them join
         // one reply. Null when it may not start.
         let roleplayClipLimit: Promise<number> | undefined;
@@ -5771,7 +5771,7 @@ export function createGenerationRunner(
         let canonicalGamePartyNames: string[] = [];
 
         // Roleplay played by a ruleset
-        // A Roleplay chat pinned to a ruleset from its Chat Settings runs the sheet, check and clock
+        // A Roleplay chat pinned to a ruleset from its Chat settings runs the sheet, check and clock
         // passes a game runs (they key off the pin and the cards, not the mode), and its narrator is
         // taught them in the prompt tail. Rooms keep their own command allowlist, so they are left out.
         const roleplayRulesetTurn =
@@ -5868,7 +5868,7 @@ export function createGenerationRunner(
         };
         // Auto-attach is the mode default, and a tool call costs a whole extra provider round,
         // which is the same cost the switch exists to remove, so the switch withdraws the default.
-        // What "Enable Tool Use" then does is honored as-is: an explicit user toggle outranks a
+        // What "Enable tool use" then does is honored as-is: an explicit user toggle outranks a
         // mode default, and this deliberately does not subtract a tool the user turned on.
         const gameDiceToolAutoAttached =
           !input.impersonate &&
@@ -6485,7 +6485,7 @@ export function createGenerationRunner(
             dicePoolBlock,
             rollDiceToolAttached,
             // A package that brought its own inventory takes the built-in one out of the prompt.
-            // Dungeon, cave and station maps are the Overworld RPG's; Classic Game Mode never opens one.
+            // Dungeon, cave and station maps are the Overworld RPG's; Classic Game mode never opens one.
             overworld: gameStyleFromMetadata(chatMeta) === "overworld",
             mrpg:
               (chatMeta.gameSetupConfig as { marinaraClasses?: unknown } | undefined)?.marinaraClasses === true &&
@@ -6766,7 +6766,7 @@ export function createGenerationRunner(
             wrapFormat,
           });
         }
-        // A preset's Memory Recall marker that recall did not fill (off, nothing recalled) leaves the prompt.
+        // A preset's Memory recall marker that recall did not fill (off, nothing recalled) leaves the prompt.
         finalMessages = stripMemoryRecallSlot(finalMessages);
 
         // Deferred relocation {{#if}} decode (#3448)
@@ -6900,7 +6900,7 @@ export function createGenerationRunner(
         // Prefer committed game state after a real user turn, but keep visible
         // uncommitted tracker edits authoritative for continue/impersonate flows.
         // Regenerate uses the previous assistant's tracker snapshot as the prompt baseline,
-        // with the Tracker Panel edits made on the regenerated reply laid over it.
+        // with the Tracker panel edits made on the regenerated reply laid over it.
         const latestGameState = await selectedGameStateSnapshotPromise;
         const baseGameStateSnapshot = latestGameState;
         const allowLatestGameStateFallback = !input.regenerateMessageId;
@@ -6927,7 +6927,7 @@ export function createGenerationRunner(
           return { ...baseGameStateSnapshot, presentCharacters: JSON.stringify(characters) };
         };
         // The row a regenerated swipe starts from: where the reply began, as the trackers were shown, with the
-        // user's Tracker Panel edits, also those made while the reply was written. The swipe before lends only
+        // user's Tracker panel edits, also those made while the reply was written. The swipe before lends only
         // its locks and hidden fields, with the values they hold; the rest belongs to the telling it replaces,
         // such as the NPCs that telling brought in (#9697).
         const personaFieldAgents = resolvedAgents
@@ -8025,7 +8025,7 @@ export function createGenerationRunner(
           }
         }
 
-        // Tracker Data Injection
+        // Tracker data Injection
         // The Card Evolution Auditor proposes user-facing character-card edits,
         // so gate it by message cadence instead of auditing every turn.
         if (resolvedAgents.some((a) => a.type === "card-evolution-auditor")) {
@@ -8317,7 +8317,7 @@ export function createGenerationRunner(
           (!gameToolConnection?.model || !supportsNativeToolCalls(gameToolConnection.provider))
         ) {
           throw new Error(
-            "The selected Game tool connection is unavailable or does not support native tools. Choose another tool connection in Chat Settings.",
+            "The selected Game tool connection is unavailable or does not support native tools. Choose another tool connection in Chat settings.",
           );
         }
         const {
@@ -8355,7 +8355,7 @@ export function createGenerationRunner(
           getLorebookSourceMessageRefs,
           swipeOverride: loreSwipeOverride,
           emitMetadataPatch: (patch) => sendSseEvent(reply, { type: "metadata_patch", data: patch }),
-          // Game Mode rolls its dice for real. This does not turn the chat's tool toggle on —
+          // Game mode rolls its dice for real. This does not turn the chat's tool toggle on —
           // only roll_dice is attached, and everything keyed on enableChatTools stays quiet.
           // Impersonation writes the player's own line rather than GM narration, so it is left
           // out: there is nothing for the GM to resolve and no turn for the card to belong to.
@@ -8514,7 +8514,7 @@ export function createGenerationRunner(
           if (imagePromptInstructions) memory._imagePromptInstructions = imagePromptInstructions;
           // Offer the generateVideo/videoPrompt fields, guided by the video connection's instructions.
           delete memory._generatedVideos;
-          // Offered only once the Video Run Interval has passed, counted over the whole chat as the check before making
+          // Offered only once the Video run interval has passed, counted over the whole chat as the check before making
           // the clip is, not the trimmed context. Re-runs from a message are asked for, so they are not gated.
           const videoOffer = automaticVideoAllowed(
             allChatMessages.filter((message) => message.id !== input.regenerateMessageId),
@@ -9195,7 +9195,7 @@ export function createGenerationRunner(
         let fullThinking = "";
         let providerThinking = "";
         // The provider thinking of the latest request only. A tool round's planning is not the
-        // final reply's, so only this may stand in for an empty Game Mode reply.
+        // final reply's, so only this may stand in for an empty Game mode reply.
         let replyThinking = "";
         let allResponses: string[] = [];
         // The scenes a game reply shows as written: a rewrite of the reply must keep them.
@@ -10039,7 +10039,7 @@ export function createGenerationRunner(
           // Each responder owns its injections; never mutate the shared prompt array.
           const targetScopedMessagesForGen = scopedMessagesForGen.map((message) => ({ ...message }));
           // #9425: added after scoping, which would strip blocks about the other characters. #10253: in the
-          // preset's Others' Public Faces slot when it has one; an empty block clears the slot.
+          // preset's Others' public faces slot when it has one; an empty block clears the slot.
           placeOtherPublicFacesBlock(
             targetScopedMessagesForGen,
             sendOtherPublicFaces && targetCharId
@@ -10279,7 +10279,7 @@ export function createGenerationRunner(
           const responderToolsAttached = toolsAttached && Boolean(responderToolDefs?.length);
           if (chatMode === "roleplay") appendLocalEndpointTools(preparedMessagesForGen, responderToolDefs);
           let roleplayPersonalContext = "";
-          // [video] is offered only while a clip may be made now: a video connection, and the Video Run Interval passed.
+          // [video] is offered only while a clip may be made now: a video connection, and the Video run interval passed.
           let roleplayVideoOffer: { instructions: string } | null = null;
           if (
             chatMode === "roleplay" &&
@@ -10350,7 +10350,7 @@ export function createGenerationRunner(
               wrapFormat,
             );
           }
-          // The request ends on the Assistant Prefill, after everything this responder's prompt gained above.
+          // The request ends on the Assistant prefill, after everything this responder's prompt gained above.
           const prefillTurn = endPromptOnAssistantPrefill<GenerationPromptMessage>(
             preparedMessagesForGen,
             tailMessages.prefill &&
@@ -10464,7 +10464,7 @@ export function createGenerationRunner(
                 throw new ContextFitError(
                   followUp
                     ? "This tool follow-up or continuation exceeds the model's context window. Reduce the tool result or reply space."
-                    : "Advanced Memory: the complete request exceeds the context cap. Reduce fixed prompt content, attachments or the reply reserve, or increase the cap.",
+                    : "Advanced memory: the complete request exceeds the context cap. Reduce fixed prompt content, attachments or the reply reserve, or increase the cap.",
                 );
               finalPromptSent = messages;
               effectiveMaxTokensForSend = maxTokens;
@@ -10756,7 +10756,7 @@ export function createGenerationRunner(
                 maxToolRounds,
                 initialMessages: initialProviderMessages,
                 assistantPrefillInjected: prefillTurn.endsOnPrefill,
-                // A Single User Message labels each turn, so the merged prefill carries its "[USER]" label.
+                // A Single user message labels each turn, so the merged prefill carries its "[USER]" label.
                 userPrefill:
                   prefillTurn.userPrefill &&
                   `${providerMessageParameters.singleUserMessage ? "[USER]\n" : ""}${prefillTurn.userPrefill}`,
@@ -10783,10 +10783,10 @@ export function createGenerationRunner(
                         }
                       : {}),
                     applyGameStateUpdate: async ({ type, value }) => {
-                      if (chatMode !== "game") throw new Error("Game-state writes are only available in Game Mode.");
+                      if (chatMode !== "game") throw new Error("Game-state writes are only available in Game mode.");
                       const field = type === "location_change" ? "location" : "time";
                       if (field === "location" && ownerSpatialProjection?.ownerMode === "game") {
-                        throw new Error("Location is controlled by Spatial Context. Use the game's movement controls.");
+                        throw new Error("Location is controlled by spatial context. Use the game's movement controls.");
                       }
                       if (!gameState) throw new Error("No game-state snapshot is available to update.");
                       const patch = applyTrackerFieldLocksToGameStatePatch({ [field]: value }, gameState);
@@ -11120,7 +11120,7 @@ export function createGenerationRunner(
               contentReplaced = true;
             }
           }
-          // Game Mode promotes only the final reply's own provider thinking, never an earlier tool round's.
+          // Game mode promotes only the final reply's own provider thinking, never an earlier tool round's.
           // Thinking that is plainly that ("**Assessing ...** I am ...") is no misplaced answer (company campaign, 12-23).
           const promotableThinking =
             chatMode === "game"
@@ -11130,7 +11130,7 @@ export function createGenerationRunner(
               : providerThinking.trim() || fullThinking.trim();
           // Some OpenAI-compatible providers misplace the actual assistant text
           // in reasoning/thinking fields; thinkingOnlyReplyPromotable says when
-          // that recovery applies (never to a cut-off Game Mode reply).
+          // that recovery applies (never to a cut-off Game mode reply).
           const isGlmModel = conn.model.toLowerCase().includes("glm");
           const shouldPromoteThinkingOnlyResponse = thinkingOnlyReplyPromotable({
             chatMode,
@@ -12466,9 +12466,9 @@ export function createGenerationRunner(
                     { lorebookTimingChanges: anchorTimingChanges },
                   );
               }
-              // Active Context reads the latest reply, which this hidden anchor now is (#11136).
+              // Active context reads the latest reply, which this hidden anchor now is (#11136).
               const anchorSummaryScan = chatSummaryScanFor(targetCharId);
-              // Only Active Context reads it, so a failed write must not keep the anchor's commands from running.
+              // Only Active context reads it, so a failed write must not keep the anchor's commands from running.
               if (anchoredMsg?.id && anchorSummaryScan) {
                 await chats
                   .updateMessageExtraForSwipe(
@@ -13339,7 +13339,7 @@ export function createGenerationRunner(
                 ...(m.providerMetadata ? { providerMetadata: m.providerMetadata } : {}),
               }),
             );
-            // Cache the lorebook scan that produced the prompt so Active Context
+            // Cache the lorebook scan that produced the prompt so Active context
             // reflects the last generation instead of a best-effort rescan.
             extraUpdate.lorebookScan = lorebookScanSnapshot;
             const replySummaryScan = chatSummaryScanFor(targetCharId);
@@ -13397,7 +13397,7 @@ export function createGenerationRunner(
                 "lorebookGenerationTriggers",
                 "referencedCharacterIds",
                 "mergedRosterCharacterIds",
-                // Active Context reads the latest reply; with the last part deleted, an earlier one is it (#11136).
+                // Active context reads the latest reply; with the last part deleted, an earlier one is it (#11136).
                 "chatSummaryScan",
               ]);
               // Every fallback-written part keeps its identity, without duplicating the turn's usage.
@@ -14332,7 +14332,7 @@ export function createGenerationRunner(
                 ? tail.illustratorReason
                 : trackerLocationChanged
                   ? `Tracker location changed from ${trackedLocationAtDecision || "an unspecified location"} to ${latestGameState?.location}.`
-                  : "The Decision model read that the latest message moves the scene to a new place.";
+                  : "The decision model read that the latest message moves the scene to a new place.";
               if (trackerLocationChanged && !tail.requestedBackground) {
                 logger.info(
                   '[illustrator-background] Tracker location changed from "%s" to "%s"; generating despite a false Illustrator background decision',
@@ -15561,7 +15561,7 @@ export function createGenerationRunner(
                         debugMode: input.debugMode,
                       });
                       // The clip is saved by now, so it counts as made: failing to add it to the reply only logs,
-                      // and the Video Run Interval counts from this reply either way.
+                      // and the Video run interval counts from this reply either way.
                       await videoRun.settle(true);
                       let attachedTo: string | null = null;
                       try {
@@ -15639,7 +15639,7 @@ export function createGenerationRunner(
             try {
               let result: AgentResult;
               if (pictureCommand) {
-                // Generated Videos offered this turn: Illustrator may turn a requested picture into a clip.
+                // Generated videos offered this turn: Illustrator may turn a requested picture into a clip.
                 const offeredVideo = context.memory._generatedVideos as
                   { instructions?: unknown; clipsOnly?: unknown } | undefined;
                 result = await runManualIllustratorRequest({
@@ -16476,7 +16476,7 @@ export function createGenerationRunner(
                     })(),
                   );
                 } else if (clipOnlyRefused && !commandTarget) {
-                  // Illustrator's own clip waits for the Video Run Interval; Clips only draws no picture meanwhile.
+                  // Illustrator's own clip waits for the Video run interval; Clips only draws no picture meanwhile.
                 } else if (imgConnFull) {
                   const resolvedImageConnection = imgConnFull;
                   sendSseEvent(reply, {
@@ -16948,7 +16948,7 @@ export function createGenerationRunner(
                         (illData.reason as string)?.slice(0, 80) ?? imagePrompt.slice(0, 80),
                       );
 
-                      // Generated Videos: Illustrator chose to animate its picture, the chat makes clips only, or
+                      // Generated videos: Illustrator chose to animate its picture, the chat makes clips only, or
                       // the storyteller asked for a [video]. The clip joins the same message when it is ready.
                       const videoMode = normalizeIllustratorVideoMode(chatMeta.illustratorVideoMode);
                       const videoRequested = illData.videoRequested === true;
@@ -17319,7 +17319,7 @@ export function createGenerationRunner(
         }
 
         // No tracker may have written the regenerated swipe's row (manual trackers, a failed run).
-        // It then starts as the state this reply began from, so the user's Tracker Panel edits
+        // It then starts as the state this reply began from, so the user's Tracker panel edits
         // stay on screen and carry into the next message.
         if (
           input.regenerateMessageId &&
@@ -17471,7 +17471,7 @@ export function createGenerationRunner(
           };
           try {
             // Up to the Videos per reply setting (Settings, Generations, Video), one per character, once the Video
-            // Run Interval has passed. A group turn is one reply, so this is what lets several characters each send one.
+            // Run interval has passed. A group turn is one reply, so this is what lets several characters each send one.
             // ponytail: clips past the limit are dropped (logged). Upgrade path: a button on each reply whose clip was
             // skipped that makes it on request and attaches it to that reply.
             const automaticVideoAllowedNow = automaticVideoAllowed(
@@ -17558,7 +17558,7 @@ export function createGenerationRunner(
                     lorebookPromptScanResult
                   )?.imageEntries,
                   // From the chat's agent list, not `resolvedAgents`: a regenerate reuses the saved notes of an agent
-                  // that its Run Interval or activation keywords keep out of this run, but not of one taken out of
+                  // that its Run interval or activation keywords keep out of this run, but not of one taken out of
                   // the chat since.
                   agentNotes: buildConversationSelfieAgentNotes(
                     contextInjections,
@@ -17588,7 +17588,7 @@ export function createGenerationRunner(
                     "[commands] Skipped a video from %s: %s",
                     charInfo.find((character) => character.id === characterId)?.name ?? "a character",
                     !automaticVideoAllowedNow
-                      ? "the Video Run Interval has not passed"
+                      ? "the Video run interval has not passed"
                       : videosLeft > 0
                         ? "one video per character per reply"
                         : "the reply's video limit was reached",
@@ -17960,7 +17960,7 @@ export function createGenerationRunner(
       releaseActiveGeneration();
 
       // Start the independent scene-background tail after tracker persistence,
-      // then keep the SSE stream open for visual jobs and Advanced Recall activity.
+      // then keep the SSE stream open for visual jobs and Advanced recall activity.
       if (chatMode === "game" && chatMeta.gameSequentialAgents === true) await pendingIllustration;
       if (pendingLocationPin) await pendingLocationPin();
       const pendingBackground = pendingIllustratorBackground ? pendingIllustratorBackground() : null;

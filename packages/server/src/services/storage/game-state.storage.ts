@@ -33,7 +33,7 @@ export class GameTrackerLockedError extends Error {
 export type GameStateVisibleAnchor = { messageId: string; swipeIndex: number };
 
 const MANUAL_OVERRIDE_FIELDS = ["date", "time", "location", "weather", "temperature"] as const;
-/** Tracker values whose Tracker Panel edits are recorded as a fingerprint, so the record stays small. */
+/** Tracker values whose Tracker panel edits are recorded as a fingerprint, so the record stays small. */
 const MANUAL_EDIT_JSON_FIELDS = ["worldCustomFields", "presentCharacters", "personaStats", "personaPools"] as const;
 /** playerStats holds several trackers, so its edits are recorded per key (`playerStats.activeQuests`). */
 const PLAYER_STATS_EDIT_PREFIX = "playerStats.";
@@ -140,7 +140,7 @@ function manualEditValue(row: ManualEditSource | null | undefined, key: string):
   return null;
 }
 
-/** Record in `overrides` every tracker value a Tracker Panel edit changed from `before` to `after`. */
+/** Record in `overrides` every tracker value a Tracker panel edit changed from `before` to `after`. */
 function recordManualEdits(
   overrides: Record<string, string>,
   before: ManualEditSource | null | undefined,
@@ -337,7 +337,7 @@ export function createGameStateStorage(db: DB) {
           ? await this.getByChatAndMessage(chatId, options.visibleAnchor.messageId, options.visibleAnchor.swipeIndex)
           : null;
       const selected = visible ?? (await latestCommitted()) ?? (await latestAny());
-      // A regeneration starts from the reply before the one it replaces, so the Tracker Panel
+      // A regeneration starts from the reply before the one it replaces, so the Tracker panel
       // edits made on the replaced reply are laid over that state. Re-run trackers anchors the
       // reply's own swipe, which already holds them.
       if (excludeMessageId && selected?.messageId !== excludeMessageId) {
@@ -347,7 +347,7 @@ export function createGameStateStorage(db: DB) {
     },
 
     /**
-     * `base` with the Tracker Panel edits made on any swipe of `messageId` laid over it, or
+     * `base` with the Tracker panel edits made on any swipe of `messageId` laid over it, or
      * null when there are none. An edit counts while its row still holds the edited value,
      * so a later tracker run that changes the field retires it.
      */
@@ -389,7 +389,7 @@ export function createGameStateStorage(db: DB) {
       return edited;
     },
 
-    /** A Tracker Panel edit replaces the edits of the same values on the reply's other swipes, so the newest one wins. */
+    /** A Tracker panel edit replaces the edits of the same values on the reply's other swipes, so the newest one wins. */
     async retireOtherSwipeEdits(target: { chatId: string; messageId: string; swipeIndex: number }, keys: string[]) {
       if (!target.messageId || keys.length === 0) return;
       const rows = await db
@@ -652,12 +652,12 @@ export function createGameStateStorage(db: DB) {
       },
     ) {
       if (field === "location" && locationIsAuthoritative) {
-        throw new Error("Location is controlled by Spatial Context. Use the game's movement controls.");
+        throw new Error("Location is controlled by spatial context. Use the game's movement controls.");
       }
       return db.transaction(async (tx) => {
         const store = createGameStateStorage(tx);
         const storedBase = target.baseSnapshot ? await store.getById(target.baseSnapshot.id, chatId) : null;
-        // Re-reading the base drops the Tracker Panel edits a regeneration starts from, so lay them over again.
+        // Re-reading the base drops the Tracker panel edits a regeneration starts from, so lay them over again.
         const base = storedBase
           ? ((await store.applyManualEdits(chatId, target.messageId, storedBase)) ?? storedBase)
           : null;

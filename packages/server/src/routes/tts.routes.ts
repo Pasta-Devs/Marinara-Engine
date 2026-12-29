@@ -75,7 +75,7 @@ export async function ttsRoutes(app: FastifyInstance) {
     return reply.status(204).send();
   });
 
-  const UNREADABLE_SETTINGS = { error: "The saved Text to Speech settings could not be read." };
+  const UNREADABLE_SETTINGS = { error: "The saved text to speech settings could not be read." };
 
   /**
    * PUT /api/tts/config/voice-assignment
@@ -182,7 +182,7 @@ export async function ttsRoutes(app: FastifyInstance) {
 
   /**
    * POST /api/tts/game-audio
-   * Generates and caches scene-specific Game Mode music or sound effects.
+   * Generates and caches scene-specific Game mode music or sound effects.
    */
   app.post("/game-audio", async (req, reply) => {
     const { kind, prompt, audioConnectionId, context, debugMode } = gameAudioSchema.parse(req.body);

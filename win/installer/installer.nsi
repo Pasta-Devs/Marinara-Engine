@@ -64,7 +64,7 @@ This installer will:$\r$\n\
   - Download the latest ${APP_NAME} files$\r$\n\
   - Install dependencies and build the app$\r$\n\
   - Create shortcuts so you can launch it anytime$\r$\n$\r$\n\
-After installation, ${APP_NAME} can check for updates in Settings. Applying updates from inside the app requires UPDATES_APPLY_ENABLED=true and Admin Access; the launcher still updates on start.$\r$\n$\r$\n\
+After installation, ${APP_NAME} can check for updates in Settings. Applying updates from inside the app requires UPDATES_APPLY_ENABLED=true and Admin access; the launcher still updates on start.$\r$\n$\r$\n\
 Click Next to continue."
 
 ; ── Directory page ──
@@ -74,12 +74,12 @@ Upgrading? Choose the Marinara Engine folder that already has your data. Before 
 The installer will download app files and install dependencies."
 
 ; ── Finish page ──
-!define MUI_FINISHPAGE_TITLE "Installation Complete!"
+!define MUI_FINISHPAGE_TITLE "Installation complete!"
 !define MUI_FINISHPAGE_TEXT "\
 ${APP_NAME} has been installed successfully.$\r$\n$\r$\n\
 To start the app, double-click the desktop shortcut or select the option below.$\r$\n\
 It will open automatically in your browser at http://127.0.0.1:7860$\r$\n$\r$\n\
-Future updates: Open Settings in the app and click $\"Check for Updates$\"."
+Future updates: Open Settings in the app and click $\"Check for updates$\"."
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_FUNCTION "LaunchApp"
 !define MUI_FINISHPAGE_RUN_TEXT "Launch ${APP_NAME} now"
@@ -900,13 +900,13 @@ Would you like to retry?" IDYES retryInstall IDNO skipRetryInstall
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" "EstimatedSize" $0
 
   DetailPrint ""
-  DetailPrint "═══ Installation Complete! ═══"
+  DetailPrint "═══ Installation complete! ═══"
   DetailPrint ""
   DetailPrint "${APP_NAME} v${APP_VERSION} is ready to use."
   DetailPrint 'Launch it from the desktop shortcut or Start Menu.'
   DetailPrint "It will open in your browser at http://127.0.0.1:7860"
   DetailPrint ""
-  DetailPrint "To update in the future: open Settings > Check for Updates"
+  DetailPrint "To update in the future: open Settings > Check for updates"
 SectionEnd
 
 ; ──────────────────────────────────────────────

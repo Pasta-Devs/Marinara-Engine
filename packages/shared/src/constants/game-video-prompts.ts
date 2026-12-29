@@ -80,7 +80,7 @@ export const GAME_VIDEO_BUILT_IN_PROMPT_TEMPLATES: AgentPromptTemplateOption[] =
     id: GAME_VIDEO_PROMPT_TEMPLATE_ID,
     name: "Cinematic Scene Video",
     description:
-      "Default Game Mode video prompt for animating a saved scene or storyboard keyframe from its first-frame image.",
+      "Default Game mode video prompt for animating a saved scene or storyboard keyframe from its first-frame image.",
     promptTemplate: GAME_VIDEO_PROMPT_TEMPLATE,
   },
   {

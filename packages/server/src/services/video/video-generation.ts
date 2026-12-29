@@ -1726,7 +1726,7 @@ async function seedanceReferenceImageUrl(
     throw new Error(
       `Seedance ${label} reference has no public HTTPS URL. ` +
         "Converted images, such as WebP illustrations prepared as PNG, require Upload Seedance reference frames temporarily " +
-        "to be enabled in this Video Generation connection, even when VIDEO_REFERENCE_PUBLIC_BASE_URL is configured. " +
+        "to be enabled in this video generation connection, even when VIDEO_REFERENCE_PUBLIC_BASE_URL is configured. " +
         "Alternatively, select a PNG/JPEG illustration with a publicly reachable HTTPS URL.",
     );
   }
@@ -1735,7 +1735,7 @@ async function seedanceReferenceImageUrl(
     `Seedance image-to-video references require a publicly reachable HTTPS image URL for the ${label}. ` +
       "Expose Marinara through a public HTTPS tunnel such as Cloudflare Tunnel or ngrok, then set " +
       "VIDEO_REFERENCE_PUBLIC_BASE_URL to that origin, or turn on Upload Seedance reference frames temporarily " +
-      "in this Video Generation connection before generating first/last-frame Seedance clips.",
+      "in this video generation connection before generating first/last-frame Seedance clips.",
   );
 }
 

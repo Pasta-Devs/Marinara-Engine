@@ -33,7 +33,7 @@ export const GAME_GM_BUILT_IN_PROMPT_TEMPLATES: AgentPromptTemplateOption[] = [
   {
     id: GAME_GM_PROMPT_TEMPLATE_ID,
     name: "Standard Game Prompt",
-    description: "Default Game Mode GM instructions for flexible RPG and visual-novel narration.",
+    description: "Default Game mode GM instructions for flexible RPG and visual-novel narration.",
     promptTemplate: DEFAULT_GAME_SYSTEM_PROMPT,
   },
   {

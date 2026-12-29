@@ -179,12 +179,12 @@ export const MAPS_LOCATION_ARTWORK: PromptOverrideKeyDef<MapsLocationArtworkCtx>
     },
     {
       name: "imageInstructions",
-      description: "The raw saved image instructions from Chat Settings, or empty.",
+      description: "The raw saved image instructions from Chat settings, or empty.",
       example: "Use ornate brass machinery and deep blue reflections.",
     },
     {
       name: "imageInstructionsLine",
-      description: "A formatted Chat Settings image-instructions line, or empty.",
+      description: "A formatted Chat settings image-instructions line, or empty.",
       example: "User image instructions: Use ornate brass machinery and deep blue reflections.",
     },
   ],
@@ -330,7 +330,7 @@ export interface GameNarrationSummarizerCtx extends Record<string, string | numb
 export const GAME_NARRATION_SUMMARIZER: PromptOverrideKeyDef<GameNarrationSummarizerCtx> = {
   key: "game.narrationSummarizer",
   description:
-    "Game Mode narration summarizer instructions used before scene illustrations are turned into image prompts.",
+    "Game mode narration summarizer instructions used before scene illustrations are turned into image prompts.",
   variables: [
     {
       name: "gameContextBlock",
@@ -387,7 +387,7 @@ export interface GameImagePromptDirectorCtx extends Record<string, string | numb
 export const GAME_IMAGE_PROMPT_DIRECTOR: PromptOverrideKeyDef<GameImagePromptDirectorCtx> = {
   key: "game.imagePromptDirector",
   description:
-    "Game Mode Prompt Director instructions that rewrite generated NPC portrait, background, and scene illustration prompts before image generation.",
+    "Game mode prompt director instructions that rewrite generated NPC portrait, background, and scene illustration prompts before image generation.",
   variables: [
     { name: "kindLabel", description: "Human-readable asset kind.", example: "NPC portrait" },
     {
@@ -461,7 +461,7 @@ export interface GameVideoCtx extends Record<string, string | number | undefined
 export const GAME_VIDEO: PromptOverrideKeyDef<GameVideoCtx> = {
   key: "game.video",
   legacyKeys: ["game.omniVideo"],
-  description: "Game video prompt for animating a generated Game Mode or Gallery illustration.",
+  description: "Game video prompt for animating a generated Game mode or gallery illustration.",
   variables: [
     { name: "sceneTitle", description: "Short scene title or visual subject.", example: "Moonlit duel aftermath" },
     {

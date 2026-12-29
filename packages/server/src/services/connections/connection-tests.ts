@@ -338,7 +338,7 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
     if (conn.provider === "video_generation") {
       return {
         success: true,
-        message: "Video generation connection configured. Use Test Video to verify MP4 generation.",
+        message: "Video generation connection configured. Use Test video to verify MP4 generation.",
         latencyMs: Date.now() - start,
         modelName: conn.model,
       };
@@ -349,14 +349,14 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
     if (conn.provider === "image_generation" && imageSource === "novelai") {
       return {
         success: true,
-        message: "NovelAI connection configured. Use 'Test Image' to verify generation works.",
+        message: "NovelAI connection configured. Use 'Test image' to verify generation works.",
         latencyMs: Date.now() - start,
         modelName: conn.model,
       };
     } else if (conn.provider === "image_generation" && imageSource === "zai") {
       return {
         success: true,
-        message: "Z.AI connection configured. Use 'Test Image' to verify generation works.",
+        message: "Z.AI connection configured. Use 'Test image' to verify generation works.",
         latencyMs: Date.now() - start,
         modelName: conn.model,
       };
@@ -365,7 +365,7 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
       buildFalImageUrl(baseUrl, conn.model);
       return {
         success: true,
-        message: "fal.ai connection configured. Use Test Image to verify your key and generate an image using credits.",
+        message: "fal.ai connection configured. Use Test image to verify your key and generate an image using credits.",
         latencyMs: Date.now() - start,
         modelName: conn.model,
       };
@@ -375,7 +375,7 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
       const detail = auth.planType ? ` (${auth.planType})` : "";
       return {
         success: true,
-        message: `ChatGPT login found via Codex auth${detail}. Use Test Image to generate one image with your ChatGPT plan.`,
+        message: `ChatGPT login found via Codex auth${detail}. Use Test image to generate one image with your ChatGPT plan.`,
         latencyMs: Date.now() - start,
         modelName: conn.model,
       };
@@ -407,7 +407,7 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
       // RunPod: use Test Image to verify — no cheap endpoint test available
       return {
         success: true,
-        message: "RunPod endpoint configured. Use 'Test Image' to verify generation works.",
+        message: "RunPod endpoint configured. Use 'Test image' to verify generation works.",
         latencyMs: Date.now() - start,
         modelName: conn.model,
       };

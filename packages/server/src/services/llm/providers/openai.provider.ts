@@ -195,13 +195,13 @@ function createPrefixEchoFilter(prefix: string | undefined): { push(text: string
 /**
  * The error strict chat templates raise for consecutive same-role messages, e.g. Mistral's "After the optional system
  * message, conversation roles must alternate user/assistant/..." (llama.cpp and vLLM pass it through), or Gemma's.
- * llama.cpp also rejects an Assistant Prefill after an assistant turn ("Cannot have 2 or more assistant messages at the
+ * llama.cpp also rejects an Assistant prefill after an assistant turn ("Cannot have 2 or more assistant messages at the
  * end of the list.") before it renders any template.
  */
 const ROLE_ALTERNATION_ERROR =
   /\b(?:roles?|messages?|turns?)\b[^\n]{0,80}?\bmust\s+(?:strictly\s+)?alternate\b|\bcannot have 2 or more assistant messages\b/i;
 const ROLE_ALTERNATION_HINT =
-  " This model's chat template needs user and assistant messages to take turns, and Marinara could not make this request fit. Set Post-Processing Messages to Single User Message, or serve the model with a less strict chat template.";
+  " This model's chat template needs user and assistant messages to take turns, and Marinara could not make this request fit. Set Post-processing messages to Single user message, or serve the model with a less strict chat template.";
 
 /** Where a Chat Completions request says how long the reply may get. */
 const OUTPUT_LIMIT_FIELDS = ["max_tokens", "max_completion_tokens"] as const;
@@ -1251,7 +1251,7 @@ export class OpenAIProvider extends BaseLLMProvider {
       "[debug/openai] chat request messages:\n%s",
       debugJson(body.messages),
     );
-    // A setting this service refused for this model before is left out, unless Custom Parameters set it on purpose.
+    // A setting this service refused for this model before is left out, unless Custom parameters set it on purpose.
     const refusalService = parameterRefusalService(this.providerKind, this.baseUrl);
     const explicitParameters = options.customParameters ?? {};
     const isExplicit = (field: string) => Object.prototype.hasOwnProperty.call(explicitParameters, field);
@@ -1279,7 +1279,7 @@ export class OpenAIProvider extends BaseLLMProvider {
         freeOutput,
         options.model,
         limit,
-        isExplicit(field) ? " (set in Custom Parameters)" : "",
+        isExplicit(field) ? " (set in Custom parameters)" : "",
       );
       body[field] = freeOutput;
     }
@@ -1373,7 +1373,7 @@ export class OpenAIProvider extends BaseLLMProvider {
     ) {
       // A custom gateway only says what it accepts by refusing: drop an effort inferred from the model id once rather
       // than fail the turn, and leave it out for this gateway and model from then on. An effort the user set (Off,
-      // or through Custom Parameters) is theirs, so its refusal is reported as before.
+      // or through Custom parameters) is theirs, so its refusal is reported as before.
       logger.warn(
         "[OpenAI] %s refused reasoning_effort=%s for %s; retrying without it",
         this.chatCompletionsErrorLabel(),
@@ -1390,7 +1390,7 @@ export class OpenAIProvider extends BaseLLMProvider {
     }
     // A service that blocks a setting for this model (whatever the model itself takes) says so only by refusing it.
     // Send again without the settings the refusal names, and once a request goes through, remember them for this
-    // service and model so later requests leave them out and Advanced Parameters hides them. AI Horde names one setting
+    // service and model so later requests leave them out and Advanced parameters hides them. AI Horde names one setting
     // per refusal, so this repeats; each round drops a field that was sent, so it ends. Settings sent through Custom
     // Parameters are the user's own, so their refusal is reported as before.
     const dropped: string[] = [];
@@ -1992,10 +1992,10 @@ export class OpenAIProvider extends BaseLLMProvider {
     appendAssistantContinuation(body, true);
   }
 
-  /** Mistral request rules, applied after Custom Parameters. */
+  /** Mistral request rules, applied after Custom parameters. */
   private normalizeMistralRequest(body: Record<string, unknown>): void {
     if (this.providerKind !== "mistral") return;
-    // Mistral rejects prompt_mode together with reasoning_effort; a prompt_mode from Custom Parameters wins.
+    // Mistral rejects prompt_mode together with reasoning_effort; a prompt_mode from Custom parameters wins.
     if (body.prompt_mode !== undefined) delete body.reasoning_effort;
     if (!Array.isArray(body.messages)) return;
     // Mistral rejects a system message right after an assistant turn, so a mid-chat instruction there goes as user.
@@ -2004,16 +2004,16 @@ export class OpenAIProvider extends BaseLLMProvider {
         body.messages[index].role = "user";
       }
     }
-    // Mistral continues a final assistant message (Assistant Prefill, depth-0 injections) only when it is a prefix.
+    // Mistral continues a final assistant message (Assistant prefill, depth-0 injections) only when it is a prefix.
     const last = body.messages.at(-1);
     if (last?.role !== "assistant" || last.tool_calls?.length) return;
     last.prefix = true;
   }
 
-  /** Gemini request rules on OpenAI-compatible routes, applied after Custom Parameters. */
+  /** Gemini request rules on OpenAI-compatible routes, applied after Custom parameters. */
   private normalizeGeminiRequest(body: Record<string, unknown>, model: string): void {
     if (!isGeminiModel(model) || !Array.isArray(body.messages)) return;
-    // How OpenRouter hands Gemini a system message after the first turn (Post-Processing: Don't Apply) is undocumented,
+    // How OpenRouter hands Gemini a system message after the first turn (Post-processing: Don't apply) is undocumented,
     // so it goes as a user turn in place.
     const firstTurn = body.messages.findIndex((message) => message.role !== "system");
     if (firstTurn >= 0) {
@@ -2549,7 +2549,7 @@ export class OpenAIProvider extends BaseLLMProvider {
     this.applyServiceTier(body, options);
     this.applyCustomParameters(body, options);
     // Local chat templates may ignore reasoning_effort. Apply this after custom
-    // parameters so an explicit Reasoning Effort: Off choice remains authoritative.
+    // parameters so an explicit Reasoning effort: Off choice remains authoritative.
     this.enforceLocalInferenceThinkingDisable(body, options, suppressModelParameters);
     this.stripUnsupportedSamplerParameters(body, options);
     this.normalizeStrictClaudeRequest(body, options);
