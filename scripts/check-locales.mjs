@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { basename, extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const LOCALES_DIR = join(ROOT, "packages", "client", "src", "localization", "locales");
@@ -92,6 +93,19 @@ async function readLocale(filename) {
   return { code, filename, messages };
 }
 
+// The texts an expression can give as a key: both of `flag ? "a.b" : "c.d"`, and the start of a template with a value.
+function possibleKeys(node) {
+  if (ts.isConditionalExpression(node)) return [...possibleKeys(node.whenTrue), ...possibleKeys(node.whenFalse)];
+  const isFallback =
+    ts.isBinaryExpression(node) &&
+    [ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.BarBarToken].includes(node.operatorToken.kind);
+  if (isFallback) return [...possibleKeys(node.left), ...possibleKeys(node.right)];
+  if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node)) return possibleKeys(node.expression);
+  if (ts.isStringLiteralLike(node)) return [{ key: node.text }];
+  if (ts.isTemplateExpression(node)) return [{ key: node.head.text, isStart: true }];
+  return [];
+}
+
 // A key the client renders but English lacks shows up as the raw key text: a literal key, also as one of two choices, the
 // start of a key that ends with a value, and a key that has only number forms used without a count. The desktop app's
 // main process takes its text from the same catalog (desktop/language.mjs).
@@ -106,18 +120,23 @@ async function findMissingUsedKeys(keys) {
   ]) {
     if (!entry.isFile() || !/\.(?:tsx?|mjs)$/u.test(entry.name)) continue;
     const file = join(entry.parentPath, entry.name);
-    // Skip comment lines, which show example keys.
-    const source = (await readFile(file, "utf8")).replace(/^\s*(?:\*|\/\/).*$/gmu, "");
-    // The first argument up to a call inside it, which is looked at on its own, and whether another argument follows. A
-    // text that is only compared (mode === "chat.game" ? …) is no key.
-    for (const [, argument, alone] of source.matchAll(/(?<![\w.$])(?:t|localizeUi)\((?=([^(),]*)(,?\s*\))?)/gu)) {
-      for (const [, key, value] of argument.matchAll(/(?<![!=]=\s*)["'`]([a-z]\w*(?:\.\w*)+)(?:["'`]|(\$\{.*))/gsu)) {
-        const found = value
+    const visit = (node) => {
+      ts.forEachChild(node, visit);
+      if (!ts.isCallExpression(node) || !/^(?:t|localizeUi)$/u.test(node.expression.text) || !node.arguments[0]) return;
+      const options = node.arguments[1];
+      const withoutCount =
+        !options ||
+        (ts.isObjectLiteralExpression(options) &&
+          options.properties.every((option) => option.name && option.name.text !== "count"));
+      for (const { key, isStart } of possibleKeys(node.arguments[0])) {
+        if (!/^[a-z]\w*\./u.test(key)) continue;
+        const found = isStart
           ? keys.some((known) => known.startsWith(key))
-          : exact.has(key) || (!alone && withNumberForms.has(key));
+          : exact.has(key) || (!withoutCount && withNumberForms.has(key));
         if (!found) missing.push(`${relative(ROOT, file)}: ${key}`);
       }
-    }
+    };
+    visit(ts.createSourceFile(file, await readFile(file, "utf8"), ts.ScriptTarget.Latest));
   }
   return missing;
 }
