@@ -282,7 +282,7 @@ Any model can answer wrongly. For the rest of this advice, see [Plan for wrong a
 
 To test your wording:
 
-1. On the **Jobs** tab of the **Connections** panel, click the sliders icon beside **Decision** and click **Test**. For a hosted model, open **Edit model** on it and click **Test provider** instead. This checks the connection with a fixed sample. It does not test your statement.
+1. On the **Jobs** tab of the **Connections** panel, click the sliders icon beside **Decision** and click **Test**. For a model from an account, open **Edit model** on it and click **Test provider** instead. This checks the connection with a fixed sample. It does not test your statement.
 2. Add the statement to your prompt and send messages where it should be true and messages where it should be false.
 3. Use **Peek Prompt** to see which branch was sent. Open **Decision diagnostics**, then choose **Test decisions** to get fresh answers without generating a reply. Hosted tests may cost money. See [Testing decision statements](../chats/peek-prompt.md#testing-decision-statements).
 4. Adjust the wording and test again. To see answers from live generations, turn on Debug Mode or [debug logging](../CONFIGURATION.md#logging-levels).

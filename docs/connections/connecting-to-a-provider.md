@@ -25,7 +25,7 @@ Most services ask you to sign up, and some ask you to add credit, before a key w
 Step 6 looks different when you open Add from one of these places:
 
 - **A new chat:** the window shows the service's models. **Recommended** models are at the top. Click a model to add it, or type a name in **Search or enter model ID…**. If you do not know which to choose, take a **Recommended** one. You can change it later. Keep **Make … my Main model** checked: Main is the job of writing your chat replies. When you already have a Main model, a **Set … as Main** button shows instead. Then click **Start chatting**.
-- **A job picker:** the window shows the same list. Add a model and click **Done**. The job uses it from then on.
+- **A job picker:** the window shows the same list. Add a model and click **Done**. The job uses it from then on. For **Decision** and **Voice**, click **Test decision** or **Test voice** first. **Done** appears only after the test passes.
 
 The panel shows your account. **Connected** in step 5 already means the key works. If the new model is your Main model, start a chat and send a message: a reply means everything works. If you already had a Main model and did not tick **Main** in step 6, new chats still use it. To use the new account, add a model to it (**⋯** → **Add model**), then choose that model for a chat or a job (see [Choosing the model for each job](#choosing-the-model-for-each-job)).
 

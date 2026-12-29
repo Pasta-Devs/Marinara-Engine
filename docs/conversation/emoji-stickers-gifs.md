@@ -73,7 +73,7 @@ Before you start: GIF search needs a free Giphy API key. A key is a secret code 
    GIPHY_API_KEY=your_key_here
    ```
 
-5. Open the **GIFs** tab again. Marinara reads the key without a restart.
+5. Open the **GIFs** tab again. Marinara reads the key without a restart. If you still see the setup card, wait 30 seconds and open the tab again. If it is still there, restart Marinara.
 
 GIF results use Giphy's mature rating. You cannot change it in the app, so results can include adult GIFs. There is no safe-only GIF source.
 

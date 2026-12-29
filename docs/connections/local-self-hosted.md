@@ -84,9 +84,9 @@ The same model can answer decision questions, such as agent activation checks, w
 
 ## Requests go in task order
 
-An account for a server on your own computer or home network gets two requests at a time from Marinara, in task order: agents that run before the reply, then the reply, then agents beside or after it, then everything else. One of the two is kept free for the reply, so a tracker or a memory helper never makes the reply wait behind it.
+An **OpenAI-compatible** account for a server on your own computer or home network gets two requests at a time from Marinara, in task order: agents that run before the reply, then the reply, then agents beside or after it, then everything else. One of the two is kept free for the reply, so a tracker or a memory helper never makes the reply wait behind it.
 
-If your server runs a different number of requests at once (for example `OLLAMA_NUM_PARALLEL` in Ollama, or the parallel setting in LM Studio or KoboldCpp), open **Edit account** → **More options** and set **Parallel requests** to the same number. With two or more, trackers and background work leave one free for the reply. With 1, Marinara sends one request at a time, so a reply may have to wait for a running tracker to finish.
+If your server runs a different number of requests at once (for example `OLLAMA_NUM_PARALLEL` in Ollama, or the parallel setting in LM Studio or KoboldCpp), open **Edit account** → **More options** and set **Parallel requests** to the same number. With two or more, trackers and background work leave one free for the reply. With 1, Marinara sends one request at a time, so a reply may have to wait for a running tracker to finish. An account for a named service, such as OpenAI, that goes through a proxy on your computer has no limit until you set one here.
 
 ## Treat as local/custom endpoint
 

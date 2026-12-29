@@ -15,9 +15,9 @@ Before you start, see [Which one to pick](#which-one-to-pick).
 3. Pick a model:
    - **None (decisions off)**, the button at the bottom, is the default. Nothing is asked, and the activation question fields in the agent editor stay disabled.
    - The models Marinara runs on your computer are at the top of the list: **Built-in model**, **Built-in model (utility)**, and **Built-in model (decisions)**. Nothing leaves your computer.
-   - Your accounts are under them: hosted, or a chat model on a server you already run. Marinara tests an account's model when you pick it, and uses it only if it passes.
+   - Your accounts are under them: hosted, or a chat model on a server you already run. Marinara tests an account's model when you pick it from that account's list, and uses it only if it passes.
 
-   Click an account on the left to browse its models. A NanoGPT, OpenRouter, or Google Gemini account lists its own decision models first, under **Decision models**, and its chat models below them, under **Chat models**. A Google Gemini account lists only its decision models, since its chat models cannot answer decisions. A decision model you picked earlier shows above **Starred**, with its account's name under it.
+   Click an account on the left to browse its models. A NanoGPT, OpenRouter, or Google Gemini account lists its own decision models first, under **Decision models**, and its chat models below them, under **Chat models**. A Google Gemini account lists only its decision models, since its chat models cannot answer decisions. A decision model you picked earlier shows above **Starred**, with its account's name under it. Marinara does not test it again when you pick it there.
 4. To test it, click the sliders icon (**Decision settings**) on the row and click **Test**. That button shows for the Built-in model entries. For a decision model from an account, open **Edit model** on it and click **Test provider**.
 
 A passing test shows the probability of yes and how long the answer took. For a model on your computer it also says whether log-probabilities were available and whether the model answers directly. Log-probabilities are the model's confidence numbers for each word it could write. The test sends a fixed sample, not your chat.

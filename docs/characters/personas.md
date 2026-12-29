@@ -105,7 +105,7 @@ The **Game stats** section has two separate blocks, **Enable Persona Stats** (st
 
 ## Import and export personas
 
-Personas use the same import window and export formats as characters. To import, click **Import / Export** in the **Personas** panel, then **Import**. The **Import Persona** window takes the same files as **Import character**, several at once. To export, click **…** then **Export persona** in the editor, or pick several with **Import / Export**, then **Export**. The **Export Persona** window offers **Marinara Native**, **Compatible JSON** and **Compatible PNG Card**. See [Import and export personas](import-export.md#import-and-export-personas).
+Personas use the same import window and export formats as characters. To import, click **Import / Export** in the **Personas** panel, then **Import**. The **Import Persona** window takes the same files as **Import character**, several at once. To export, click **…** then **Export persona** in the editor. To export several, click **Import / Export**, then **Export**, tick the personas and click **Export (N)**. The **Export Persona** window offers **Marinara Native**, **Compatible JSON** and **Compatible PNG Card**. See [Import and export personas](import-export.md#import-and-export-personas).
 
 ## Duplicate or delete a persona
 
@@ -128,7 +128,7 @@ To keep the card and make an independent copy in the other library instead, use 
 
 ## Add a persona as a character
 
-**Add persona as character** in the editor header's **…** menu creates a new card in your characters. It copies all the card's fields and the avatar, but not the gallery or the character sheet. The persona stays as it was. To edit the new card, see [Creating and Editing Characters](creating-and-editing-characters.md).
+**Add persona as character** in the editor header's **…** menu creates a new card in your characters. It copies the card's fields and the avatar, but not the gallery or the character sheet. Set three things again on the new card: the avatar's crop, a **Game Mode Icon** taken from the gallery, and the chats that use an alternative field. The persona stays as it was. To edit the new card, see [Creating and Editing Characters](creating-and-editing-characters.md).
 
 ## Related guides
 
