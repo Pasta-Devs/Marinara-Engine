@@ -575,6 +575,9 @@ export function HomeProfessorMariChat({
   // The chat the status on screen was polled for (refreshWorkspaceStatus); a switch clears it.
   const statusPolledForChatRef = useRef<string | null | undefined>(undefined);
   const messagesRef = useRef<Message[]>(messages);
+  // #12035: the question of the send under way, while only this window has it. `after` is the newest question the
+  // server held before it, so an older one with the same words is not taken for its saved copy.
+  const unsavedQuestionRef = useRef<{ message: Message; after: string | undefined } | null>(null);
   const messageLoadAbortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   /** The side panel beside her chat (Chats, Skills, Memories…), closed when a review is brought into view. */
@@ -1108,12 +1111,17 @@ export function HomeProfessorMariChat({
         ) {
           return;
         }
+        const rows = items.map((message) => ({ ...message, extra: toMessageExtra(message) }));
+        // An answer from before the server saved your question lacks it: the question stays on screen, last.
+        const question = unsavedQuestionRef.current;
+        if (question?.message.chatId === id) {
+          const newest = rows.findLast(isSavedUserMessage);
+          if (newest?.id === question.after || newest?.content !== question.message.content)
+            rows.push(question.message);
+        }
         // Unchanged messages keep their objects, so a reload (or the refresh behind a cached thread) only
         // renders the rows that changed.
-        const normalizedMessages = keepUnchangedMessages(
-          messagesRef.current,
-          items.map((message) => ({ ...message, extra: toMessageExtra(message) })),
-        );
+        const normalizedMessages = keepUnchangedMessages(messagesRef.current, rows);
         setMessages(normalizedMessages);
         let restoredContext: ProfessorMariAskContext | null = null;
         for (let index = normalizedMessages.length - 1; index >= 0; index -= 1) {
@@ -1463,7 +1471,7 @@ export function HomeProfessorMariChat({
     const prefetchMessages = (id: string) => {
       const items = fetchMariThreadMessages(id);
       items.catch(() => undefined);
-      return { id, items };
+      return { id, items, runId: workspaceRunIdRef.current };
     };
     let prefetched = cachedThread ? prefetchMessages(cachedThread.chatId) : null;
     ensureProfessorMariChat(effectiveConnectionId)
@@ -1479,7 +1487,9 @@ export function HomeProfessorMariChat({
         const targetId = await routeArrivalThread(chat.id);
         return loadMessages(targetId, {
           restoreFocus: () => !initialAskContextRef.current,
-          prefetched: prefetched.id === targetId ? prefetched.items : undefined,
+          // Asked for again when you sent something during the routing: this answer has neither question nor reply.
+          prefetched:
+            prefetched.id === targetId && prefetched.runId === workspaceRunIdRef.current ? prefetched.items : undefined,
         });
       })
       .catch((error) => {
@@ -2783,7 +2793,6 @@ export function HomeProfessorMariChat({
     // ran yet and the request stayed unhandled. Mark it handled here too, or the effect appends it again
     // under her answer once the thread has a message.
     handledArrivalAppendRequestRef.current = arrivalAppendRequestRef.current;
-    let localMessageId: string | undefined;
     let runChatId: string | null = null;
     // Your newest question the server holds now: a different one after the failure means it saved this one
     // (an id, not a count, because the thread loads only its newest page).
@@ -2830,7 +2839,7 @@ export function HomeProfessorMariChat({
           submittedContext,
           submittedReferences,
         );
-        localMessageId = localMessage.id;
+        unsavedQuestionRef.current = { message: localMessage, after: lastSavedUserId };
         setMessages((current) => [
           ...current.filter((message) => message.id !== overrideRecovery?.localMessageId),
           localMessage,
@@ -2874,7 +2883,7 @@ export function HomeProfessorMariChat({
             runningContext = null;
             runningAttachments = [];
             runningReferences = [];
-            localMessageId = undefined;
+            unsavedQuestionRef.current = null;
             const known = new Set(messagesRef.current.map((message) => message.id));
             const loaded = await loadMessages(chat.id, { restoreFocus: false }).catch(() => undefined);
             const lastRow = loaded?.at(-1);
@@ -2883,7 +2892,7 @@ export function HomeProfessorMariChat({
             } else {
               lastSavedUserId = loaded?.findLast(isSavedUserMessage)?.id ?? lastSavedUserId;
               const localMessage = createLocalUserMessage(chat.id, next.text, [], null, []);
-              localMessageId = localMessage.id;
+              unsavedQuestionRef.current = { message: localMessage, after: lastSavedUserId };
               setMessages((current) => [...current, localMessage]);
               setTurnStartMessageId(localMessage.id);
             }
@@ -2905,7 +2914,7 @@ export function HomeProfessorMariChat({
             runningContext = persistentResourceContext(runningContext);
             runningAttachments = [];
             runningReferences = [];
-            localMessageId = undefined;
+            unsavedQuestionRef.current = null;
             lastSavedUserId = userMessageId;
             const loaded = await loadMessages(chat.id, { restoreFocus: false }).catch(() => undefined);
             runningText = loaded?.find((message) => message.id === userMessageId)?.content ?? text ?? "";
@@ -2931,19 +2940,13 @@ export function HomeProfessorMariChat({
       if (isProfessorMariAbortError(error)) {
         await Promise.resolve(stopRequestRef.current).catch(() => undefined);
         if (runChatId && activeChatIdRef.current === runChatId) {
-          await loadMessages(runChatId, {
-            restoreFocus: false,
-            timeoutMs: 10_000,
-            shouldApply: (items) => {
-              if (!localMessageId) return true;
-              // Stop can return before the original save. Keep the optimistic row until the thread has the question.
-              const saved = items.findLast(isSavedUserMessage);
-              return saved !== undefined && saved.id !== lastSavedUserId && saved.content === runningText;
-            },
-          }).catch(() => undefined);
+          await loadMessages(runChatId, { restoreFocus: false, timeoutMs: 10_000 }).catch(() => undefined);
         }
         return;
       }
+      // From here the thread decides: a question the server never saved leaves the screen with the reload below.
+      const localMessageId = unsavedQuestionRef.current?.message.id;
+      unsavedQuestionRef.current = null;
       setHandoffContext(runningContext);
       await failRun(
         error,
@@ -2987,6 +2990,7 @@ export function HomeProfessorMariChat({
         setRecoveryState((current) => current && { ...current, inComposer: true });
       }
     } finally {
+      unsavedQuestionRef.current = null;
       setSending(false);
       void refreshWorkspaceStatus().catch(() => undefined);
     }

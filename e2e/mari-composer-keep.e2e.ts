@@ -474,3 +474,75 @@ test("the Ask row sends its question over what her open box held", async ({ page
     await expect(composer(page)).toHaveValue("");
   });
 });
+
+// #12035: her window opens on the thread it showed last and reloads it beside that. The reload's answer was made
+// before the question existed, so it used to take the question off the screen while she worked on it.
+test("a question sent while her chat reloads stays on screen, once", async ({ page, request }, testInfo) => {
+  test.skip(!testInfo.project.name.includes("desktop"), "The reload is the same on phones.");
+  test.setTimeout(90_000);
+  await withFixtureProvider(request, async () => {
+    await openApp(page);
+    await openMari(page);
+    const pane = mariPane(page);
+    const asked = (text: string) => pane.locator(".mari-transcript-stack").getByText(text, { exact: true });
+    const send = pane.getByRole("button", { name: "Send to Professor Mari" });
+    const replies = pane.getByText(/I can help with your characters/u);
+    await composer(page).fill("First question");
+    await send.click();
+    await expect(replies).toHaveCount(1);
+    await expect(pane.getByRole("button", { name: "Regenerate", exact: true })).toBeVisible();
+    await closeMari(page);
+
+    // A row the reopened window doesn't have yet, so the test sees when the reload's answer is on screen.
+    const { id: chatId } = (await (await request.get("/api/chats/internal/professor-mari")).json()) as { id: string };
+    const added = await request.post(`/api/chats/${chatId}/messages`, {
+      data: { role: "user", content: "Asked on another device.", characterId: null },
+    });
+    expect(added.ok(), await added.text()).toBeTruthy();
+    let answerReload = () => {};
+    const reloadHeld = new Promise<void>((resolve) => (answerReload = resolve));
+    let askMari = () => {};
+    const askHeld = new Promise<void>((resolve) => (askMari = resolve));
+    let reloadAnswers = 0;
+    await page.route(
+      `**/api/chats/${chatId}/messages?limit=80`,
+      async (route) => {
+        const response = await route.fetch();
+        reloadAnswers += 1;
+        await reloadHeld;
+        await route.fulfill({ response });
+      },
+      { times: 1 },
+    );
+    // She gets the question only after the reload's answer, so nothing else can bring it back.
+    await page.route(
+      "**/api/professor-mari/workspace/prompt",
+      async (route) => {
+        await askHeld;
+        await route.continue();
+      },
+      { times: 1 },
+    );
+
+    await openMari(page);
+    await expect.poll(() => reloadAnswers).toBe(1);
+    await composer(page).fill("Second question");
+    await send.click();
+    await expect(asked("Second question")).toBeVisible();
+    answerReload();
+    await expect(asked("Asked on another device.")).toBeVisible();
+    await expect(asked("Second question")).toHaveCount(1);
+    await expect(asked("Second question")).toBeInViewport();
+    expect(
+      (await pane.locator(".mari-transcript-stack").innerText())
+        .split("\n")
+        .filter((line) => /^(First|Second) question$|^Asked/u.test(line)),
+    ).toEqual(["First question", "Asked on another device.", "Second question"]);
+
+    // The saved copy takes its place when she is done.
+    askMari();
+    await expect(replies).toHaveCount(2);
+    await expect(pane.getByRole("button", { name: "Regenerate", exact: true })).toBeVisible();
+    await expect(asked("Second question")).toHaveCount(1);
+  });
+});
