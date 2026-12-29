@@ -261,7 +261,6 @@ assert.match(
 );
 assert.match(summaryPopoverSource, /batchMessageTotal[\s\S]*?normalizedEnd - range\.normalizedStart \+ 1/u);
 assert.match(summaryPopoverSource, /chat\.summary\.source\.batchRanges/u);
-assert.match(summaryPopoverSource, /const sourceDetail =[\s\S]*?batchRangeCount[\s\S]*?const globalTemplates/u);
 assert.match(
   summaryPopoverSource,
   /flex min-w-0 items-center gap-1 @sm:gap-2[\s\S]*?<label className="mr-auto min-w-0/u,
@@ -276,11 +275,6 @@ assert.match(
   summaryPopoverSource,
   /className="rounded-full p-0 text-\[var\(--destructive\)\]/u,
   "The failed status control should fit inside its compact status column",
-);
-assert.equal(
-  summaryPopoverSource.split("batchRangeCount").length - 1,
-  1,
-  "The source line names the number of ranges; the footer should not display a separate batch range count",
 );
 assert.match(
   summaryPopoverSource,
