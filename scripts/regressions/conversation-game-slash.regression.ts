@@ -1,17 +1,18 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { i18n } from "../../packages/client/src/localization/i18n.js";
 import { getSlashCompletions, matchSlashCommand } from "../../packages/client/src/lib/slash-commands.js";
 import { useConversationGamesStore } from "../../packages/client/src/stores/conversation-games.store.js";
 
+i18n.addResourceBundle(
+  "en",
+  "translation",
+  JSON.parse(readFileSync(new URL("../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8")),
+);
+
 const availability = {
   mode: "conversation" as const,
-  availableCapabilityIds: new Set([
-    "uno",
-    "chess",
-    "poker",
-    "eightball",
-    "tic-tac-toe",
-    "rock-paper-scissors",
-  ]),
+  availableCapabilityIds: new Set(["uno", "chess", "poker", "eightball", "tic-tac-toe", "rock-paper-scissors"]),
   conversationGames: [
     { packageId: "uno", packageName: "Last Card", command: "/lastcard", aliases: ["uno"] },
     { packageId: "chess", packageName: "Chess", command: "/chess", aliases: ["chess"] },
@@ -101,6 +102,6 @@ const emptySendResult = await sendCommand?.command.execute("   ", {
   createMessage: async () => {},
   generate: async () => {},
 } as never);
-assert.deepEqual(emptySendResult, { handled: true, feedback: "Usage: /send <message>" });
+assert.deepEqual(emptySendResult, { handled: true, feedback: "Usage: /send [message]" });
 
 console.info("Dynamic conversation game slash regressions passed.");

@@ -2068,7 +2068,7 @@ function RoleplaySetupWizard({
             {
               id: selectedPersona.id,
               name: selectedPersona.name,
-              subtitle: selectedPersona.comment || localizeUi("chatInsights.search.filterPersona"),
+              subtitle: selectedPersona.comment || localizeUi("chat.settingsProfile.builder.slot.persona"),
               avatarPath: selectedPersona.avatarPath ?? null,
             },
           ]

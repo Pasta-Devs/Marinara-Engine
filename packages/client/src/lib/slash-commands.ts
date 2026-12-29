@@ -220,16 +220,20 @@ function formatAvailableCharacterList(characters: Array<{ name: string }>): stri
   return characters.map((character) => character.name).join(", ");
 }
 
+function usageFeedback(command: string): string {
+  return translate("ui.chat.slash.usageLine", { usage: translate(`ui.chat.slash.usage.${command}`) });
+}
+
 function buildStatusCommandHelp(characters: Array<{ id: string; name: string }>): string {
   const names = formatAvailableCharacterList(characters);
   const name = quoteCommandArgument(characters[0]?.name || translate("ui.chat.slash.exampleName"));
-  const help = translate("ui.chat.slash.status.help", { name });
+  const help = `${usageFeedback("status")}\n${translate("ui.chat.slash.status.examples", { name })}`;
   return names ? `${help}\n${translate("ui.chat.slash.available", { names })}` : help;
 }
 
 function formatGuidedTargetHelp(characters: Array<{ name: string }>): string {
   const names = formatAvailableCharacterList(characters);
-  const help = translate("ui.chat.slash.guided.targetHelp");
+  const help = usageFeedback("guided");
   return names ? `${help}\n${translate("ui.chat.slash.available", { names })}` : help;
 }
 
@@ -949,7 +953,7 @@ const COMMANDS: SlashCommand[] = [
     usage: "/sys [message]",
     local: true,
     async execute(args, ctx) {
-      if (!args.trim()) return { handled: true, feedback: translate("ui.chat.slash.sys.usageLine") };
+      if (!args.trim()) return { handled: true, feedback: usageFeedback("sys") };
       await ctx.createMessage({ role: "system", content: args.trim() });
       return { handled: true };
     },
@@ -1011,8 +1015,7 @@ const COMMANDS: SlashCommand[] = [
     async execute(args, ctx) {
       const content = stripSingleWrappingQuotePair(args);
       // Files with no text post on their own, as Post only posts them.
-      if (!content && !ctx.hasComposerAttachments)
-        return { handled: true, feedback: translate("ui.chat.slash.send.usageLine") };
+      if (!content && !ctx.hasComposerAttachments) return { handled: true, feedback: usageFeedback("send") };
       await ctx.createMessage({ role: "user", content: await ctx.prepareUserMessage(content), characterId: null });
       return { handled: true };
     },
@@ -1024,7 +1027,7 @@ const COMMANDS: SlashCommand[] = [
       'Steer the narrative — the AI will narrate events in the direction you describe. Add "respond as" or "reply as" a character name to steer one character.',
     usage: "/guided [direction] | /guided respond as [name] [direction (optional)]",
     async execute(args, ctx) {
-      if (!args.trim()) return { handled: true, feedback: translate("ui.chat.slash.guided.usageLine") };
+      if (!args.trim()) return { handled: true, feedback: usageFeedback("guided") };
       const characters = ctx.characters ?? [];
       const targetedResponse = resolveGuidedCharacterTarget(args, characters);
       if (targetedResponse) {
@@ -1091,7 +1094,7 @@ const COMMANDS: SlashCommand[] = [
         }
       }
       const { target, requestedName, message } = resolveAsCommandTarget(args, characters);
-      if (!args.trim()) return { handled: true, feedback: translate("ui.chat.slash.as.usageLine") };
+      if (!args.trim()) return { handled: true, feedback: usageFeedback("as") };
       if (!target) {
         return {
           handled: true,
@@ -1457,7 +1460,7 @@ const COMMANDS: SlashCommand[] = [
       if (!parsed) {
         return {
           handled: true,
-          feedback: translate("ui.chat.slash.remind.usageLine"),
+          feedback: `${usageFeedback("remind")}\n${translate("ui.chat.slash.remind.examples")}`,
         };
       }
 
@@ -1557,7 +1560,7 @@ const COMMANDS: SlashCommand[] = [
       const raw = args.trim();
       const n = Number.parseInt(raw, 10);
       if (!raw || !Number.isFinite(n) || n < 1 || String(n) !== raw) {
-        return { handled: true, feedback: translate("ui.chat.slash.goto.usageLine") };
+        return { handled: true, feedback: usageFeedback("goto") };
       }
       useChatStore.getState().requestGotoMessage(ctx.chatId, n);
       return { handled: true };
@@ -1566,12 +1569,12 @@ const COMMANDS: SlashCommand[] = [
   {
     name: "html",
     description: "Make one in-world HTML artifact on the latest reply",
-    usage: "/html <what you want, e.g. a spellbook page>",
+    usage: "/html [what you want, e.g. a spellbook page]",
     modes: ["roleplay"],
     local: true,
     async execute(args, ctx) {
       const prompt = args.trim();
-      if (!prompt) return { handled: true, feedback: translate("ui.chat.slash.html.usageLine") };
+      if (!prompt) return { handled: true, feedback: usageFeedback("html") };
       if (!ctx.html) return { handled: true, feedback: translate("ui.chat.slash.html.unavailable") };
       if (useChatStore.getState().abortControllers.has(ctx.chatId)) {
         return { handled: true, feedback: translate("ui.chat.slash.html.busy") };
