@@ -400,6 +400,8 @@ function effects(
       ...spent.map(({ who, count, symbol, what }) => `${who} spends ${count} ${symbol} on "${what}"`),
       ...points.map(({ label, by }) => `${label} ${by > 0 ? "+" : ""}${by}`),
       ...on.map((id) => `now ${labels.get(id)}`),
+      // (its own move of this reply is not made then, and the story told it all the same)
+      !card && on.length && !down && stopped?.(was.id, after) ? "so it does nothing in this reply" : "",
       down ? "falls" : "",
       steadied(definition, was, now) ? "now stable and no longer dying" : "",
     ].filter(Boolean);
@@ -824,11 +826,21 @@ export async function throwToldRound(input: {
       const ready: RulesetCombatOption[] = [];
       let from = before;
       const wanted = spokenOf.get(one.id) ?? "";
+      // "I spend Willpower" means the first thing it is spent on, where nothing of that name is asked for in full.
+      const spendings = wanted
+        ? rulesetCombatOptions(definition, before, one.id).filter(
+            ({ label, targets, cost }) => cost && targets.side === "self" && label.includes(": "),
+          )
+        : [];
+      const briefly = spendings.some(({ label }) => askedFor(wanted, label))
+        ? undefined
+        : spendings.find(({ label }) => askedFor(wanted, label.split(": ")[0]!))?.id;
       if (!down && wanted)
         for (const option of rulesetCombatOptions(definition, before, one.id)) {
           if (ready.length > 2) break;
+          const names = [option.label, ...(briefly === option.id ? [option.label.split(": ")[0]!] : [])];
           if (!tellable(option) || option.id === DODGE || option.kind === "attack" || giving(option.id)) continue;
-          if (option.targets.side !== "self" || !askedFor(wanted, option.label)) continue;
+          if (option.targets.side !== "self" || !names.some((name) => askedFor(wanted, name))) continue;
           const targetIds = option.targets.count ? [one.id] : [];
           const done = play(from, { actorId: one.id, optionId: option.id, targetIds }, `${one.id}:${option.id}:0`);
           const next = done && turnOf(done.encounter, one.id);
@@ -1396,7 +1408,7 @@ export function toldRoundText(round: ToldRound): string {
         `- ${name} (health ${value < max ? `${value} of ` : ""}${max}${held.length ? `; ${held.join(", ")}` : ""}): ${does.length ? does.join("; then ") : "holds back and does nothing"}.`,
     ),
     "Nobody is wounded, held, or loses or gains anything beyond what these results say. Where a result changes something about somebody, a counter that rises, a condition, a harder or easier next roll, let the story show what it comes from.",
-    "Take the party's harm from a foe's health: one with none left falls in that moment, does not act, and never acts again. One with health left never dies or falls. When a foe flees, gives up or is otherwise out of the fight while it has health left, write [foe_out: its name]; it then does nothing more. The Engine writes [foes: ...] itself: write it only when somebody new joins the foes, with only the new ones in it. When no foe is left, end the fight with another [state: ...] in that same reply. While a foe with health left is still there and hostile, the fight goes on and [state: ...] stays combat, unless the party gets away, gives up or comes to terms.",
+    "Take the party's harm from a foe's health: one with none left falls in that moment, does not act, and never acts again. One with health left never dies or falls. A foe who by a result of the party does nothing in this reply does not do what its line says: tell nothing of that. When a foe flees, gives up or is otherwise out of the fight while it has health left, write [foe_out: its name]; it then does nothing more. The Engine writes [foes: ...] itself: write it only when somebody new joins the foes, with only the new ones in it. When no foe is left, end the fight with another [state: ...] in that same reply. While a foe with health left is still there and hostile, the fight goes on and [state: ...] stays combat, unless the party gets away, gives up or comes to terms.",
     ...(round.ends?.length
       ? [
           `AT THE END OF THE ROUND, told last: ${round.ends.map(({ member, said, going }) => `${member} ${said}${going ? "" : ", unless somebody brought them out of danger in this reply"}`).join("; ")}.`,
@@ -1513,6 +1525,7 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
     for (const name of names) started.add(`${to}/${name}`);
     passing.set(to, [...(passing.get(to) ?? []).filter((item) => !names.includes(passingLabel(item))), ...items]);
   };
+  const stems = (text: string) => words(text).map((word) => word.replace(/(?:ing|s)$/u, ""));
   const doing = (body: string) => {
     const who = named(attribute(body, "who"), round.party);
     const what = attribute(body, "does");
@@ -1520,7 +1533,9 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
       who &&
       (who.actions.find((one) => key(one.label) === key(what)) ??
         who.actions.find((one) => words(what).length && words(one.label).every((word) => words(what).includes(word))) ??
-        who.actions.find((one) => words(what).length && words(what).every((word) => words(one.label).includes(word))));
+        who.actions.find((one) => words(what).length && words(what).every((word) => words(one.label).includes(word))) ??
+        // ("Claw" for "Claws (Crinos)")
+        who.actions.find((one) => stems(what).length && stems(what).every((word) => stems(one.label).includes(word))));
     return who && action && !who.down ? { who, action } : null;
   };
   // How often each action is written: one command stands for all the attacks of an action, unless there are more
@@ -1603,6 +1618,11 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
         action.strikes > 1 && action.most === 1
           ? up.slice(Math.min(nth - first, Math.max(0, up.length - 1))).slice(0, 1)
           : up.slice(0, action.most);
+      if (!targets.length && action.side === "foe" && aimed.length && nth === first)
+        line.results.push({
+          to: round.foes.find(({ id }) => id === aimed[0])?.name ?? "",
+          text: "was down already",
+        });
       if (action.shoots && (nth === first || targets.length)) {
         const { item, per, held: most } = action.shoots;
         const from = `${who.id}/${key(item)}`;
