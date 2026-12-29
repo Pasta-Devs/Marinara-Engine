@@ -80,7 +80,7 @@ import {
 } from "../../features/tracker-panel/components/TrackerLockContext";
 import { WorldCustomFieldIcon } from "../../features/tracker-panel/lib/world-custom-field-icons";
 import { trackerEditableText } from "../../features/tracker-panel/lib/tracker-display";
-import { useTranslation as useUiTranslation } from "react-i18next";
+import { Trans, useTranslation as useUiTranslation } from "react-i18next";
 import { InventoryTrackerPanel as InventoryTrackerGridPanel } from "../../features/tracker-panel/components/sections/InventoryTrackerPanel";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
@@ -508,7 +508,7 @@ export function CombinedPlayerPanel({
                 agentType="persona-stats"
                 onRerunSingleTracker={onRerunSingleTracker}
                 busy={isTrackerRetryBusy}
-                title={localizeUi("ui.chat.combinedplayerpanel.reRunPersonaTrackerStatsInventory")}
+                title={localizeUi("ui.chat.combinedplayerpanel.reRunPersonaTracker")}
               />
             </div>
             {fieldsOn.includes("status") && (
@@ -947,7 +947,7 @@ export function PersonaStatsPanel({
             agentType="persona-stats"
             onRerunSingleTracker={onRerunSingleTracker}
             busy={isTrackerRetryBusy}
-            title={localizeUi("ui.chat.combinedplayerpanel.reRunPersonaTrackerStatsInventory")}
+            title={localizeUi("ui.chat.combinedplayerpanel.reRunPersonaTracker")}
           />
           <HudLockModeToggle />
         </span>
@@ -1893,6 +1893,14 @@ function StatBarEditable({
       <Trash2 size="0.5625rem" />
     </button>
   ) : null;
+  const maxInput = (
+    <HudStatNumber
+      value={max}
+      onChange={onUpdateMax}
+      bounds={{ min: getLowestStatMax(stat, cardBar) }}
+      className={cn(maxLocked && HUD_LOCKED_FIELD_CLASS)}
+    />
+  );
 
   return (
     <div className="group/stat relative">
@@ -1932,13 +1940,11 @@ function StatBarEditable({
             })}
           />
           <span>/</span>
-          {min !== 0 && <span>{localizeUi("ui.trackerPanel.statbar.minimumTo", { min })}</span>}
-          <HudStatNumber
-            value={max}
-            onChange={onUpdateMax}
-            bounds={{ min: getLowestStatMax(stat, cardBar) }}
-            className={cn(maxLocked && HUD_LOCKED_FIELD_CLASS)}
-          />
+          {min === 0 ? (
+            maxInput
+          ) : (
+            <Trans i18nKey="ui.trackerPanel.statbar.minimumToMaximum" values={{ min }} components={{ max: maxInput }} />
+          )}
           <HudFieldLockButton
             locked={maxLocked}
             onToggle={onToggleMaxLock}

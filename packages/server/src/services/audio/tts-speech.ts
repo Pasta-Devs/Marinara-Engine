@@ -259,7 +259,7 @@ export async function speakText(
       const timeoutSeconds = cfg.requestTimeoutMs / 1000;
       const setting = cfg.connectionName
         ? `the "${cfg.connectionName}" audio connection`
-        : "Connections > Text to Speech";
+        : "Connections > Jobs > Voice settings";
       logger.warn("TTS request timed out after %d s. Raise Request timeout in %s.", timeoutSeconds, setting);
       // The client words this for the user from the code; `error` stays as before for anything else reading it.
       return {

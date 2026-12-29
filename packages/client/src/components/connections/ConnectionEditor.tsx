@@ -4375,32 +4375,19 @@ export function ConnectionEditor({
                   </span>
                 }
                 description={
-                  <>
-                    <span className="mt-0.5 block text-[var(--muted-foreground)]">
-                      <strong className="text-amber-400">
-                        {localizeUi("ui.connections.connectioneditor.mostUsersShouldLeaveThisOff")}
-                      </strong>{" "}
-                      {localizeUi("ui.connections.connectioneditor.fastModeIsEffectivelyADeadFeatureTodayClaude")}
-                    </span>
-                    <span className="mt-1.5 flex items-start gap-1 text-[var(--muted-foreground)]">
-                      <AlertCircle size="0.625rem" className="mt-px shrink-0 text-amber-400" />
-                      <span>
-                        <strong className="text-amber-400">
-                          {localizeUi("ui.connections.connectioneditor.doesnTWorkOnClaudeOpus47Yet")}
-                        </strong>{" "}
-                        {localizeUi("ui.connections.connectioneditor.thereIsNoFasterOpus47VariantFor")}
-                      </span>
-                    </span>
-                  </>
+                  <span className="mt-0.5 block text-[var(--muted-foreground)]">
+                    <strong className="text-amber-400">
+                      {localizeUi("ui.connections.connectioneditor.mostUsersShouldLeaveThisOff")}
+                    </strong>{" "}
+                    {localizeUi("ui.connections.connectioneditor.fastModeHelp")}
+                  </span>
                 }
                 checked={localClaudeFastMode}
                 onChange={async (next) => {
                   if (next) {
                     const confirmed = await showConfirmDialog({
                       title: localizeUi("ui.connections.connectioneditor.youDonTWantThisSettingOn"),
-                      message: localizeUi(
-                        "ui.connections.connectioneditor.fastModeIsEffectivelyADeadFeatureTodayClaude_41c07ae",
-                      ),
+                      message: localizeUi("ui.connections.connectioneditor.fastModeConfirm"),
                       confirmLabel: localizeUi("ui.connections.connectioneditor.enableAnyway"),
                       cancelLabel: localizeUi("ui.connections.connectioneditor.keepItOff"),
                       tone: "destructive",

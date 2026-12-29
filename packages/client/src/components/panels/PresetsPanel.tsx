@@ -604,6 +604,7 @@ export function PresetsPanel() {
               if (unsupportedPlacements.length > 0) {
                 warnings.push(
                   localizeUi("ui.panels.presetspanel.ignoredUnsupportedRegexPlacements", {
+                    count: unsupportedPlacements.length,
                     value1: index + 1,
                     value2: unsupportedPlacements.join(", "),
                   }),
@@ -628,7 +629,11 @@ export function PresetsPanel() {
               success: true,
               message:
                 failed.length > 0
-                  ? localizeUi("ui.panels.regexsection.importedWithSkipped", { imported, skipped: failed.length })
+                  ? localizeUi("ui.panels.regexsection.importedWithSkipped", {
+                      count: imported,
+                      imported,
+                      skipped: failed.length,
+                    })
                   : imported === 1
                     ? localizeUi("ui.modals.importcharactermodal.importedName", { name: lastName })
                     : localizeUi("ui.panels.regexsection.importedCount", { count: imported }),
@@ -1541,7 +1546,7 @@ export function PresetsPanel() {
         {activeChat && !selectionMode && (
           <p className="px-1 text-[0.625rem] text-[var(--muted-foreground)]/60">
             {canAssignToActiveChat
-              ? localizeUi("ui.panels.presetspanel.clickAPresetToEditHoverUseToAssign")
+              ? localizeUi("ui.panels.presetspanel.clickToEditIconAddsToChat")
               : localizeUi("ui.panels.presetspanel.clickAPresetToEdit")}
           </p>
         )}

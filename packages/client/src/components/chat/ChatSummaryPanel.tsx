@@ -2393,7 +2393,9 @@ export function ChatSummaryPanel({
                       }}
                       className="w-16 rounded-md bg-[var(--card)] px-2 py-1 text-center text-xs tabular-nums text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50"
                     />
-                    <span>{localizeUi("ui.chat.summarypopover.intervalMessages")}</span>
+                    <span>
+                      {localizeUi("ui.chat.summarypopover.intervalMessages", { count: Number(automaticIntervalDraft) })}
+                    </span>
                   </span>
                 </label>
                 <div className="rounded-md bg-[var(--background)]/25 px-2 py-1.5 text-[0.6875rem] text-[var(--muted-foreground)]">
@@ -2423,7 +2425,9 @@ export function ChatSummaryPanel({
                         }}
                         className="w-16 rounded-md bg-[var(--card)] px-2 py-1 text-center text-xs tabular-nums text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50"
                       />
-                      <span>{localizeUi("ui.chat.summarypopover.readBehindReplies")}</span>
+                      <span>
+                        {localizeUi("ui.chat.summarypopover.readBehindReplies", { count: Number(readBehindDraft) })}
+                      </span>
                     </span>
                   </label>
                   <p className="mt-1 text-[0.625rem] leading-snug">

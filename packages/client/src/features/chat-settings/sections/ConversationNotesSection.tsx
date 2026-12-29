@@ -1,4 +1,4 @@
-import { useTranslation as useUiTranslation } from "react-i18next";
+import { Trans, useTranslation as useUiTranslation } from "react-i18next";
 import { useChatNotes, useDeleteChatNote, useClearChatNotes } from "../../../hooks/use-chats";
 import { useMemo } from "react";
 import type { ConversationNote } from "@marinara-engine/shared";
@@ -86,9 +86,10 @@ export function ConversationNotesSection({ chatId }: { chatId: string }) {
           </p>
         ) : notes.length === 0 ? (
           <p className="rounded-lg bg-[var(--secondary)]/50 px-3 py-3 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
-            {localizeUi("ui.chat.conversationnotessection.charactersInTheConnectedConversationCanSaveThingsThey")}{" "}
-            <code className="rounded bg-[var(--accent)]/60 px-1">{"[note]"}</code>
-            {localizeUi("ui.chat.conversationnotessection.savedNotesWillAppearHere")}
+            <Trans
+              i18nKey="ui.chat.conversationnotessection.noNotesHelp"
+              components={{ note: <code className="rounded bg-[var(--accent)]/60 px-1">{"[note]"}</code> }}
+            />
           </p>
         ) : (
           <ul className="space-y-1.5">

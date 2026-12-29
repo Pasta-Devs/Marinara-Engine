@@ -1770,7 +1770,7 @@ const COMMANDS: SlashCommand[] = [
       if (target.kind === "too-many") {
         return {
           handled: true,
-          feedback: translate("ui.chat.slash.selfie.withTooMany", { max: SELFIE_WITH_MAX }),
+          feedback: translate("ui.chat.slash.selfie.withTooMany", { count: SELFIE_WITH_MAX, max: SELFIE_WITH_MAX }),
         };
       }
       if (target.kind === "ambiguous") {

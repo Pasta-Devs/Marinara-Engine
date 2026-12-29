@@ -188,7 +188,7 @@ assert.equal(
       { ...context, characters: crowd },
     )
   ).feedback,
-  translate("ui.chat.slash.selfie.withTooMany", { max: 6 }),
+  translate("ui.chat.slash.selfie.withTooMany", { count: 6, max: 6 }),
 );
 assert.equal(sent.length, 2, "nothing is drawn for a list that is too long");
 assert.equal(

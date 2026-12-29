@@ -1046,7 +1046,9 @@ function WorldView({ chatId, turnKey }: { chatId: string; turnKey: string | null
                   <span>
                     {each.ago <= 0
                       ? localizeUi("ui.game.worldview.newsToday")
-                      : localizeUi("ui.game.worldview.newsAgo", { count: each.ago, day: each.day, days: each.days })}
+                      : each.day === "day"
+                        ? localizeUi("ui.game.worldview.newsDaysAgo", { count: each.ago })
+                        : localizeUi("ui.game.worldview.newsAgo", { count: each.ago, day: each.day, days: each.days })}
                   </span>
                   {each.rumour ? <span className="italic">{localizeUi("ui.game.worldview.rumour")}</span> : null}
                 </div>

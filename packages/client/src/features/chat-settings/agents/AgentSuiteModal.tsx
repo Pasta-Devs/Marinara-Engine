@@ -908,15 +908,17 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
             contextOverLimit ? "text-[var(--destructive)]" : "text-[var(--muted-foreground)]",
           )}
         >
-          {selectedContextSources.length} {localizeUi("ui.chat.agentsuitemodal.source")}
-          {selectedContextSources.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}{" "}
-          {localizeUi("ui.chat.agentsuitemodal.attached")}
-          {formatNumber(contextTotalTokens)} {localizeUi("ui.agents.agenteditor.tokens")}
-          {contextOverLimit &&
-            ` ${localizeUi("ui.chat.agentsuitemodal.attachedContextTooLarge", {
-              maxSources: MAX_CONTEXT_SECTIONS,
-              maxCharacters: formatNumber(MAX_CONTEXT_TOTAL_CHARS),
-            })}`}
+          {contextOverLimit
+            ? localizeUi("ui.chat.agentsuitemodal.sourcesAttachedTooLarge", {
+                count: selectedContextSources.length,
+                tokens: formatNumber(contextTotalTokens),
+                maxSources: MAX_CONTEXT_SECTIONS,
+                maxCharacters: formatNumber(MAX_CONTEXT_TOTAL_CHARS),
+              })
+            : localizeUi("ui.chat.agentsuitemodal.sourcesAttached", {
+                count: selectedContextSources.length,
+                tokens: formatNumber(contextTotalTokens),
+              })}
         </p>
       )}
     </div>
