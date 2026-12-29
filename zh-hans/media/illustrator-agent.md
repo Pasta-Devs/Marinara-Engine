@@ -79,7 +79,7 @@ Game Mode 没有 **Prompt Mode**(提示词模式) 列表。打开游戏的 **Cha
 
 **Send Avatar References**(发送头像参考图) 会把角色和用户角色的头像或立绘作为参考图发给图像服务，让模型照着画出同一张脸或同一身衣服。不是每个服务都接受参考图。在 Roleplay 聊天里，它和 **Attach Card Appearance** 一样是一个列表。包含视频时，**First frame**(首帧) 为 **Prompt only** 的短片会从角色的头像或立绘开始，这个选项也会显示为 **Prompt only (avatar from Send Avatar References)**。
 
-角色或用户角色如果打开了[角色设定图](../characters/sprites.md#character-sheet)下方的 **Use as reference for illustrations**(用作插图参考)，就会发送这张设定图，代替头像。即使 **Send Avatar References** 关闭，设定图也会发送给插图。这时只发送设定图，不发送头像和立绘。
+角色或用户角色如果打开了[角色设定图](../characters/sprites.md#character-sheet)下方的 **Use as reference for illustrations**(用作插图参考)，就会发送这张设定图，代替头像。即使 **Send Avatar References** 关闭，设定图也会发送给插图。这时只发送设定图，不发送头像和立绘。如果设定图会发送给能照着图片画出同一个角色的图像服务，例如 NovelAI V4.5 和 V5、GPT Image 或 Gemini，这样的角色卡就不需要填写 **Appearance** 文字：写提示词的模型会把外貌交给设定图。
 
 **Reference pictures go to**(参考图发送给) 决定把参考图交给谁，设定图也包括在内：
 

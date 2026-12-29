@@ -875,3 +875,106 @@ These are translation choices, not a new native-reader review.
 - `roleplay/commands.md`: a *mask* is **la máscara**, the *phrase* it shows is **la frase**, and the *truth* behind it is **la verdad**. **Masks**, **Masked phrases**, **Hidden**, **Spoiler**, **Truth** and **Who else knows the truth** have no value in the UI pack yet.
 
 These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0 (2026-12-29)
+
+Terms chosen for the interface texts that had no translation yet:
+
+- Change speaker = Cambiar hablante
+- Agent thoughts = Pensamientos del agente
+- Masks = Máscaras
+- Backfill Trackers = Completar trackers
+- Unhide = Volver a mostrar
+- Speak as = Hablar como
+- Text a character = Escribir a un personaje
+- Story phone = Teléfono de la historia
+- influence = influencia
+- Source mode = Modo de código fuente
+- Engine in This App = Engine en esta app
+- Switch Engine = Cambiar de Engine
+- App Version = Versión de la app
+- Weather effects = Efectos de clima
+- Quick Access = Acceso rápido
+- Schedules = Horarios
+- Lite build = versión Lite
+- What this phone sends = Lo que envía este teléfono
+- Character sheet (RPG) = Ficha de personaje; image reference sheet = Hoja de personaje
+- Basics = Información básica
+- Card details = Detalles de la tarjeta
+- Model override (tab) = Modelo alternativo
+- Lorebook writer = Escritor de lorebooks
+- Player Setup = Configuración del jugador
+- icon pack = paquete de iconos
+- Party minigames = Minijuegos del grupo
+- Quick-time event = Evento de reacción rápida
+- Bind/Unbind = Vincular/Desvincular
+- Draw (weapon) = Empuñar
+- Shared scene = Escena compartida
+- hosting = alojar
+- Terms of use = Condiciones de uso
+- report = informe
+- Shared time = Tiempo compartido
+- Follows/Leads/Together = Sigue/Guía/Juntos
+- Redraft = Rehacer
+- Out of date = Desactualizado
+- Beetroot/Midnight/Squid Ink = Remolacha/Medianoche/Tinta de calamar
+- Background Requests = Solicitudes en segundo plano
+- Marinara notices = Avisos de Marinara
+- Custom Script Tools = Herramientas de script personalizadas
+- Automatic Reply Notifications = Notificaciones de respuestas automáticas
+- Message Reply Sounds = Sonidos de respuesta de mensajes
+- Revision history = Historial de revisiones
+- settings topics = Apartados
+- host device = dispositivo anfitrión
+- negative tags = etiquetas negativas
+- Wardrobe item = elemento del vestuario
+- Voice script & takes = Guion de voz y tomas
+- emotion cues = indicaciones de emoción
+- Re-summarize = Volver a resumir
+- Keep as is = Dejar tal cual
+- Read behind = Retraso de lectura
+- guidance = dirección
+- Send Public Face = Enviar Faceta pública
+- Floating Windows = Ventanas flotantes; Float = Hacer flotar
+- RPG pools = Reservas de RPG
+- Get reply now = Obtener respuesta ahora
+- Backup & Restore = Copia de seguridad y restauración
+- Data (tab) = Datos
+- Server & Updates = Servidor y actualizaciones
+- Debug & Support = Depuración y soporte
+- Attach and more = Adjuntar y más
+- Model Request Parameters = Parámetros de solicitud del modelo
+- Reduce motion and effects = Reducir movimiento y efectos
+- Conversation Presentation = Presentación de Conversation
+- Image/Video prompt templates = Plantillas de prompts de imagen/video
+- Professor Mari presets = Presets de Professor Mari
+- Classic/Office/Party/After-Party/Golden Chad/Feral Raccoon/Safari Mari = Mari clásica/de oficina/de fiesta/post-fiesta/Chad dorada/mapache salvaje/de safari
+- GM voice = Voz del GM
+- Image appearance = Aspecto para imágenes
+- Marinara Native = Nativo de Marinara
+- batch ZIP = ZIP con varios archivos
+- Older Summaries = Resúmenes antiguos
+- Recent History = Historial reciente
+- Max messages = Máximo de mensajes
+- Bad end = Extremo malo
+- Tracking note = Nota de seguimiento
+- Tag match mode = Cómo combinar las etiquetas
+- selfie = el selfie (masculine, as most of the present texts)
+
+Places that a native reader should look at first:
+
+- ui.chat.summarypopover.readBehind: 'Retraso de lectura' is a literal coinage; a native speaker may find something plainer
+- schedule.links.kind.leads: 'Guía' for a schedule that others adapt to; short label, could read as the noun
+- agents.thoughts.call.pass.*: single-word lane names without context; 'flags' = 'señales' is a guess
+- multiplayer.guest.fightSpare ('Excluir'), fightDesignate ('Permitir el paso'), fightHeighten ('Intensificar contra'): rules terms, chosen from the code around them
+- game.combat.ruleset.event.shiftCrash: the present translation ('por chocar contra') was left, but 'crash' is a rules term here (initiative driven down) and it is probably wrong
+- mari.appearancePacks.golden.label 'Mari Chad dorada' and the raccoon and party Mari lines: jokes, worth a native ear
+- ui.modals.whatsnewmodal.release254.*: names of items, chats and scenes (Night Shift, The Last Departure, Moonlit compass, Midnight masquerade, House uniform, Two blue trains) stay in English because the pictures show them
+- ui.modals.whatsnewmodal.release254.paragraphs.combat: 'Classic' written as 'Turn-Based', because that is the button's name in the Spanish setup wizard
+- game.combat.preference.narrated kept as 'Narrated', like the neighbouring present texts
+- Docked, Compact, Expanded, Glued Side Panel and similar option names stay in English in help texts, because the app shows those options in English; the same for the Chat History and Chat Summary markers of the preset editor
+- onboarding.agents.phoneBody uses the button's present Spanish name 'Descargar agentes'; the English button is now 'Agent Organizer'. Still old: omnibar.aside.downloadAgents, ui.agents.agentcatalogview.downloadAgents, onboarding.agents.body, ui.agents.agentupdateprompter.someUpdatesCouldNotBeApplied, ui.agents.agentupdateprompter.updateAllNowOrDismiss, ui.chat.conversationgamespicker.noConversationGamesAreInstalledOpenAgentsDownloadAgents, ui.chat.roleplaysetupwizard.noAgentsDownloadedYetHeadToAgentsTabAnd, ui.panels.agentspanel.noAgentsInstalledYetClickDownloadAgentsToAdd
+- Older texts that are out of date: ui.connections.connectioneditor.embeddingConnection (English 'Embedding provider'), ui.agents.agenteditor.connectionOverride (English 'Model override', shown as 'Conexión alternativa' while the tab is 'Modelo alternativo'), ui.chat.slash.usage.guided (still 'respond for', English 'respond as')
+- home.professorMari.widgetDescription and widgetDescriptionTouch say 'perdido', which gives the user a gender
+
+These are translation choices, not a native-reader review.
