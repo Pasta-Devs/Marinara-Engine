@@ -103,11 +103,11 @@ export function readingPlace(scroller: HTMLElement, control: HTMLElement): Readi
         ? { element: control, top: controlBox.top - view.top }
         : null,
   };
-  for (const row of scroller.querySelectorAll<HTMLElement>("[data-virtual-list] > [data-index]")) {
+  for (const row of scroller.querySelectorAll<HTMLElement>("[data-virtual-list] [data-index]")) {
     const box = row.getBoundingClientRect();
     // A folder that is closed keeps its rows, clipped to nothing.
     if (box.height === 0 || box.bottom <= view.top + 1 || box.top >= view.bottom || row.closest("[inert]")) continue;
-    const list = row.parentElement!;
+    const list = row.closest<HTMLElement>("[data-virtual-list]")!;
     const index = listRows.get(list)?.firstItem(Number(row.dataset.index));
     if (index === undefined) continue;
     place.item = { list, index, passed: Math.max(0, view.top - box.top) / box.height };

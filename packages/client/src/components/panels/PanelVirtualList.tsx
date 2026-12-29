@@ -1,4 +1,14 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FocusEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { defaultRangeExtractor, useVirtualizer, type VirtualItem } from "@tanstack/react-virtual";
 import {
   findScrollParent,
@@ -14,13 +24,15 @@ import {
 
 type Key = VirtualItem["key"];
 
-/** A grid whose items have a width of their own, for one width of the list, in px. */
+/** A grid of tiles, for one width of the list. Lengths are in px. */
 export interface GridTiles {
   perRow: number;
-  /** One item's width. */
-  width: number;
-  /** One item's height, guessed until its row is measured. */
+  /** A tile's width; without it the tiles fill the row. */
+  width?: number;
+  /** A row's height, guessed until the row is measured. */
   height: number;
+  columnGap: number;
+  rowGap: number;
 }
 
 interface PanelVirtualListProps<Tiles extends GridTiles> {
@@ -58,8 +70,9 @@ interface PanelVirtualListProps<Tiles extends GridTiles> {
    */
   columns?: (width: number) => number;
   /**
-   * Grid at a chosen size, instead of `columns`: what is left over in a row is shared out evenly, and a short last row
-   * keeps the columns. `listKey` must name the size, because the measured heights are kept by it.
+   * Grid of tiles, instead of `columns`, for the list's width in px. The room left in a row is shared out evenly. All
+   * tiles are in one CSS grid, so at another size they move to other rows and keep their pictures. `listKey` must name
+   * the size, because the measured heights are remembered by it.
    */
   tiles?: (width: number) => Tiles;
   /** Off for lists whose rows carry their own roles (a picker's `option` rows). */
@@ -99,17 +112,20 @@ export function PanelVirtualList<Tiles extends GridTiles = GridTiles>({
   const [width, setWidth] = useState(0);
   // The row holding focus stays mounted, so keyboard focus is not lost when it scrolls away.
   const [focusedKey, setFocusedKey] = useState<Key>();
-  const tiles = tilesFor?.(width);
+  const tiles = useMemo(() => tilesFor?.(width), [tilesFor, width]);
   const perRow = tiles?.perRow ?? (columns ? Math.max(1, Math.floor(columns(width))) : 1);
   const rowCount = Math.ceil(count / perRow);
   const toRow = (index: number | undefined) => (index === undefined || index < 0 ? index : Math.floor(index / perRow));
 
-  const rowKey = (row: number) => (perRow === 1 ? getItemKey(row) : `${perRow}:${getItemKey(row * perRow)}`);
+  const rowKey = (row: number) => {
+    const key = perRow === 1 ? getItemKey(row) : `${perRow}:${getItemKey(row * perRow)}`;
+    return tiles ? `${listKey}:${key}` : key;
+  };
   // By key, not index: a re-sort (a chat with new activity) moves the focused row.
   let focusedRow: number | undefined;
-  for (let row = 0; focusedKey !== undefined && row < rowCount; row++) {
-    if (rowKey(row) === focusedKey) {
-      focusedRow = row;
+  for (let index = 0; focusedKey !== undefined && index < count; index += tiles ? 1 : perRow) {
+    if ((tiles ? getItemKey(index) : rowKey(index / perRow)) === focusedKey) {
+      focusedRow = toRow(index);
       break;
     }
   }
@@ -117,8 +133,7 @@ export function PanelVirtualList<Tiles extends GridTiles = GridTiles>({
     count: rowCount,
     getScrollElement: () => scroller,
     observeElementOffset: observeCurrentOffset,
-    // A row's height belongs to its grid size too. The row itself (rowKey) stays, so its pictures do not load again.
-    getItemKey: tiles ? (row) => `${listKey}:${rowKey(row)}` : rowKey,
+    getItemKey: rowKey,
     estimateSize: () => tiles?.height ?? estimateSize,
     // The default rounds to whole pixels, which drifts rows that have fractional heights. The layout height, not the
     // drawn one: a floating panel window morphs and grows in with a transform (#10047), and a row measured mid-way
@@ -137,7 +152,7 @@ export function PanelVirtualList<Tiles extends GridTiles = GridTiles>({
       const laidOut = (el as HTMLElement).offsetHeight;
       return Math.abs(drawn - laidOut) > 1 ? laidOut : drawn;
     },
-    gap,
+    gap: tiles?.rowGap ?? gap,
     overscan: 6,
     scrollMargin,
     scrollPaddingStart,
@@ -149,10 +164,13 @@ export function PanelVirtualList<Tiles extends GridTiles = GridTiles>({
   // Remember measured heights so a remount (panel switch) lands on the same row without re-estimating.
   useEffect(() => () => saveMeasurementSnapshot(listKey, virtualizer.takeSnapshot()), [virtualizer, listKey]);
 
-  // At another grid size every row on screen has another height: measure them in this commit, not one frame later.
+  // At another tile size every row on screen has another height: measure them in this commit, not a frame later.
   useLayoutEffect(() => {
-    if (!tiles || !listEl) return;
-    for (const row of listEl.children) virtualizer.measureElement(row as HTMLElement);
+    let measured: string | undefined;
+    for (const tile of tiles && listEl ? listEl.querySelectorAll<HTMLElement>("[data-index]") : []) {
+      if (tile.dataset.index !== measured) virtualizer.measureElement(tile);
+      measured = tile.dataset.index;
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listKey]);
   useLayoutEffect(() => {
@@ -246,52 +264,97 @@ export function PanelVirtualList<Tiles extends GridTiles = GridTiles>({
     }
   });
 
+  const leaveFocus = (event: FocusEvent<HTMLElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) setFocusedKey(undefined);
+  };
+
+  const drawTiles = ({ width, columnGap, rowGap }: GridTiles) => (
+    <div
+      style={{
+        display: "grid",
+        gridTemplateColumns: `repeat(${perRow}, ${width === undefined ? "minmax(0, 1fr)" : `${width}px`})`,
+        justifyContent: "space-evenly",
+        gap: `${rowGap}px ${columnGap}px`,
+        transform: `translateY(${(items[0]?.start ?? 0) - virtualizer.options.scrollMargin}px)`,
+      }}
+    >
+      {items.flatMap((row, position) => {
+        const above = items[position - 1];
+        const first = row.index * perRow;
+        const cells = Array.from({ length: Math.min(perRow, count - first) }, (_, offset) => {
+          const key = getItemKey(first + offset);
+          return (
+            // Every tile is as tall as its row, so one a row is measured.
+            <div
+              key={key}
+              ref={offset === 0 ? virtualizer.measureElement : undefined}
+              data-index={row.index}
+              className="grid min-w-0"
+              onFocus={() => setFocusedKey(key)}
+              onBlur={leaveFocus}
+            >
+              {renderRow(first + offset, tiles)}
+            </div>
+          );
+        });
+        // A pinned row can be away from the others: the rows between keep their room.
+        if (above && above.index < row.index - 1)
+          cells.unshift(
+            <div
+              key={`skipped:${row.index}`}
+              className="col-span-full"
+              style={{ height: row.start - above.end - 2 * rowGap }}
+            />,
+          );
+        return cells;
+      })}
+    </div>
+  );
+
   return (
     <div
       ref={setListEl}
       data-virtual-list
       data-count={rowCount}
-      role={asList && perRow === 1 ? "list" : undefined}
+      role={asList && perRow === 1 && !tiles ? "list" : undefined}
       className={className}
       style={{ position: "relative", height: virtualizer.getTotalSize() }}
     >
-      {items.map((virtualRow) => {
-        const first = virtualRow.index * perRow;
-        const key = rowKey(virtualRow.index);
-        return (
-          <div
-            key={key}
-            ref={virtualizer.measureElement}
-            data-index={virtualRow.index}
-            role={asList && perRow === 1 ? "listitem" : undefined}
-            aria-posinset={asList && perRow === 1 ? first + 1 : undefined}
-            aria-setsize={asList && perRow === 1 ? count : undefined}
-            onFocus={() => setFocusedKey(key)}
-            onBlur={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget)) setFocusedKey(undefined);
-            }}
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              width: "100%",
-              transform: `translateY(${virtualRow.start - virtualizer.options.scrollMargin}px)`,
-              ...((perRow > 1 || tiles) && {
-                display: "grid",
-                gridTemplateColumns: `repeat(${perRow}, ${tiles ? `${tiles.width}px` : "minmax(0, 1fr)"})`,
-                justifyContent: tiles && "space-evenly",
-                columnGap: gap,
-              }),
-            }}
-          >
-            {perRow === 1
-              ? renderRow(first, tiles)
-              : Array.from({ length: Math.min(perRow, count - first) }, (_, offset) => (
-                  <Fragment key={getItemKey(first + offset)}>{renderRow(first + offset, tiles)}</Fragment>
-                ))}
-          </div>
-        );
-      })}
+      {tiles
+        ? drawTiles(tiles)
+        : items.map((virtualRow) => {
+            const first = virtualRow.index * perRow;
+            return (
+              <div
+                key={virtualRow.key}
+                ref={virtualizer.measureElement}
+                data-index={virtualRow.index}
+                role={asList && perRow === 1 ? "listitem" : undefined}
+                aria-posinset={asList && perRow === 1 ? first + 1 : undefined}
+                aria-setsize={asList && perRow === 1 ? count : undefined}
+                onFocus={() => setFocusedKey(virtualRow.key)}
+                onBlur={leaveFocus}
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  width: "100%",
+                  transform: `translateY(${virtualRow.start - virtualizer.options.scrollMargin}px)`,
+                  ...(perRow > 1 && {
+                    display: "grid",
+                    gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))`,
+                    columnGap: gap,
+                  }),
+                }}
+              >
+                {perRow === 1
+                  ? renderRow(first)
+                  : Array.from({ length: Math.min(perRow, count - first) }, (_, offset) => (
+                      <Fragment key={getItemKey(first + offset)}>{renderRow(first + offset)}</Fragment>
+                    ))}
+              </div>
+            );
+          })}
     </div>
   );
 }

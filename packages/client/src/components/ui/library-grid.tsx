@@ -1,5 +1,5 @@
 // The grid view of the sidebar libraries: the same rows, drawn as tiles.
-import { useRef, type ComponentProps } from "react";
+import { useCallback, useRef, type ComponentProps } from "react";
 import type { LucideIcon } from "lucide-react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -13,39 +13,40 @@ import { Slider } from "./Slider";
 
 /** As many tiles as fit at about this width: two in a narrow sidebar, four in a wide one, more in a floating window. */
 const GRID_TILE_PX = 110;
-const libraryGridColumns = (width: number) => Math.max(2, Math.floor(width / GRID_TILE_PX));
+const GRID_GAP_PX = 8;
 /** A folder's list is this much narrower than the sidebar's. It counts the same columns, so its tiles match. */
 const FOLDER_INDENT_PX = 22;
-const folderGridColumns = (width: number) => libraryGridColumns(width + FOLDER_INDENT_PX);
-const GRID_GAP_PX = 8;
 /** Under this width a name and its details no longer fit below the picture. */
 const CAPTION_MIN_REM = 5.5;
 
-/** The grid's tiles at a size other than 100%. */
 export interface LibraryTiles extends GridTiles {
   /** Too small for text: the tile is only its picture (see `pictureOnlyCard`). */
-  pictureOnly: boolean;
+  pictureOnly?: boolean;
   /** Screen pixels across the picture, when it is larger than at 100%. */
   sharpPx?: number;
 }
 
-/** A tile is its width at 100% times the size, never wider than the list, and as many as fit stand in a row. */
-function libraryTiles(width: number, size: number, gap: number, indent: number): LibraryTiles {
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  const room = Math.max(1, width + indent);
-  const columns = libraryGridColumns(room);
+/** A library's tiles for its list's width. Sized 50%, a tile is half as wide as at 100%; none is wider than the list. */
+function libraryTiles(width: number, size: number, indent: number, rem: number): LibraryTiles {
+  const room = width + indent;
+  const columns = Math.max(2, Math.floor(room / GRID_TILE_PX));
+  if (size === 100) return { perRow: columns, height: 130, columnGap: GRID_GAP_PX, rowGap: GRID_GAP_PX };
   const standard = (room - GRID_GAP_PX * (columns - 1)) / columns;
   const wanted = Math.max(1, Math.min(room, (standard * size) / 100));
+  const columnGap = Math.min(GRID_GAP_PX, Math.max(2, (GRID_GAP_PX * size) / 100));
   // The hundredth of a pixel is for rounding, where the tiles fill the row exactly.
-  const perRow = Math.max(1, Math.floor((room + gap + 0.01) / (wanted + gap)));
+  const perRow = Math.max(1, Math.floor((room + columnGap + 0.01) / (wanted + columnGap)));
   // A folder keeps the sidebar's columns, and its tiles shrink only where they would not fit.
-  const tile = Math.max(1, Math.min(wanted, (width - gap * (perRow - 1)) / perRow));
+  const tile = Math.max(1, Math.min(wanted, (width - columnGap * (perRow - 1)) / perRow));
+  const spare = (width - perRow * tile - (perRow - 1) * columnGap) / (perRow + 1);
   const pictureOnly = wanted < CAPTION_MIN_REM * rem;
   return {
     perRow,
     width: tile,
-    // The caption's padding, and a line each for the name and the details.
+    // The caption is its padding and a line each for the name and the details.
     height: pictureOnly ? tile : tile * 1.1 + 2 * rem,
+    columnGap,
+    rowGap: Math.min(GRID_GAP_PX, columnGap + Math.max(0, spare)),
     pictureOnly,
     sharpPx: size > 100 ? tile * window.devicePixelRatio : undefined,
   };
@@ -53,28 +54,25 @@ function libraryTiles(width: number, size: number, gap: number, indent: number):
 
 /**
  * A sidebar collection, as list rows or as grid tiles. In the grid, style each row with the classes below. `renderRow`
- * gets the tiles when the grid has a size other than 100%.
+ * gets the grid's tiles.
  */
 export function LibraryList({
   grid,
   listKey,
-  estimateSize,
   ...props
 }: Omit<ComponentProps<typeof PanelVirtualList<LibraryTiles>>, "columns" | "tiles"> & { grid: boolean }) {
   const listColumns = usePanelListColumns();
   const size = useUIStore((s) => s.libraryGridSize[listKey.split(":")[0] as CardLibraryKind] ?? 100);
-  if (!grid) return <PanelVirtualList {...props} columns={listColumns} listKey={listKey} estimateSize={estimateSize} />;
-  const folder = listKey.includes(":folder:");
-  const gap = size < 100 ? Math.max(2, (GRID_GAP_PX * size) / 100) : GRID_GAP_PX;
+  const rem = useUIStore((s) => s.fontSize);
+  const indent = listKey.includes(":folder:") ? FOLDER_INDENT_PX : 0;
+  const tiles = useCallback((width: number) => libraryTiles(width, size, indent, rem), [size, indent, rem]);
   return (
     <PanelVirtualList
       {...props}
-      columns={folder ? folderGridColumns : libraryGridColumns}
-      tiles={size === 100 ? undefined : (width) => libraryTiles(width, size, gap, folder ? FOLDER_INDENT_PX : 0)}
+      columns={listColumns}
+      tiles={grid ? tiles : undefined}
       // Tiles and rows differ in height, and so do tiles of another size: each remembers its own measurements.
-      listKey={size === 100 ? `grid:${listKey}` : `grid${size}:${listKey}`}
-      estimateSize={130}
-      gap={gap}
+      listKey={grid ? `grid${size}:${listKey}` : listKey}
     />
   );
 }
@@ -87,7 +85,7 @@ export const GRID_ROW_CLASS =
   "h-full min-h-0 min-w-0 flex-col items-stretch justify-start gap-0 overflow-hidden rounded-xl border border-[var(--border)] p-0 [container-type:inline-size]";
 /** A corner badge on the picture. */
 export const GRID_BADGE_CLASS =
-  "right-[5cqw] top-[5cqw] h-[15cqw] w-[15cqw] rounded-[4cqw] [&_svg]:h-[9cqw] [&_svg]:w-[9cqw]";
+  "right-[min(5cqw,10px)] top-[min(5cqw,10px)] h-[min(15cqw,30px)] w-[min(15cqw,30px)] rounded-[min(4cqw,8px)] [&_svg]:h-3/5 [&_svg]:w-3/5";
 /** The row's picture, filling the top of the card. Merge it after the picture's own classes. */
 export const GRID_ART_CLASS =
   "aspect-square h-auto w-full rounded-none text-[36cqw] shadow-none [&_img]:rounded-none [&>*:not([data-character-favorite-indicator])]:rounded-none";
@@ -109,7 +107,7 @@ export function pictureOnlyCard(
   return {
     props: { title: label, "aria-label": label, "aria-pressed": selected },
     className: cn(
-      "rounded-[10%] border-0 [container-type:normal] [&_.mari-avatar-placeholder]:shadow-none! [&_svg]:h-1/2 [&_svg]:w-1/2",
+      "h-auto self-start max-md:min-h-0 rounded-[10%] border-0 [container-type:normal] [&_.mari-avatar-placeholder]:shadow-none! [&_svg]:h-1/2 [&_svg]:w-1/2",
       selected === false && "opacity-40",
       (selected || (favorite && selected === undefined)) && "ring-2 ring-[var(--marinara-chat-chrome-accent)]",
     ),
@@ -136,14 +134,17 @@ export function GridCaption({ name, detail }: { name: string; detail?: string | 
   );
 }
 
+/** Steps of the size slider closer together than this are one move. */
+const SLIDER_MOVE_MS = 1000;
+
 /** The grid's picture size. Moving it leaves the reader where they are in the lists. */
 function GridSizeSlider({ kind }: { kind: CardLibraryKind }) {
   const { t } = useTranslation();
   const size = useUIStore((s) => s.libraryGridSize[kind] ?? 100);
   const setSize = useUIStore((s) => s.setLibraryGridSize);
   const ref = useRef<HTMLInputElement>(null);
-  // Several steps in a row go back to one place, so that they do not add up to a drift. Scrolling starts a new one.
-  const held = useRef<{ place: ReadingPlace; scrollTop: number } | null>(null);
+  // The steps of one move go back to the same place, so that they do not add up to a drift.
+  const lastStep = useRef<{ place: ReadingPlace; at: number; scrollTop: number } | null>(null);
   return (
     <Slider
       ref={ref}
@@ -155,19 +156,20 @@ function GridSizeSlider({ kind }: { kind: CardLibraryKind }) {
         const slider = ref.current;
         const scroller = slider && findScrollParent(slider);
         if (!scroller) return setSize(kind, next);
-        const place =
-          held.current && Math.abs(held.current.scrollTop - scroller.scrollTop) <= 1
-            ? held.current.place
-            : readingPlace(scroller, slider);
+        const last = lastStep.current;
+        const sameMove =
+          last && performance.now() - last.at < SLIDER_MOVE_MS && Math.abs(last.scrollTop - scroller.scrollTop) < 50;
+        const place = sameMove ? last.place : readingPlace(scroller, slider);
+        // At once, so that the lists are drawn at the new size before the scroll position is set for it.
         flushSync(() => setSize(kind, next));
         returnToPlace(scroller, place);
-        held.current = { place, scrollTop: scroller.scrollTop };
+        lastStep.current = { place, at: performance.now(), scrollTop: scroller.scrollTop };
       }}
       aria-label={t("ui.libraryGrid.pictureSize")}
       aria-valuetext={`${size}%`}
       title={t("ui.libraryGrid.pictureSize")}
       readout={`${size}%`}
-      rowClassName="px-1"
+      rowClassName="ml-auto mt-1 max-w-sm px-1"
       className="min-w-0 flex-1 [@media(pointer:coarse)]:h-11!"
     />
   );
