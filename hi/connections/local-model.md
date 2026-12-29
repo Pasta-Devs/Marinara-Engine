@@ -228,7 +228,7 @@ Marinara llama.cpp, MLX और uv के सिर्फ़ वही वर्�
 | **Local runtime failed to start.** विंडो एरर और एक लॉग फ़ाइल का पाथ दिखाती है। मॉडल के पेज पर **Local runtime unavailable** दिखता है। | **Retry startup** (फिर से शुरू करने की कोशिश करें) पर क्लिक करें। इससे काम न बने, तो **Reinstall runtime** (रनटाइम दोबारा इंस्टॉल करें) पर क्लिक करें, या कोई दूसरा **Runtime target** चुनें। **Continue without local AI** हेल्पर स्विच बंद कर देता है और Marinara को मॉडल के बिना चलता रखता है। |
 | रनटाइम डाउनलोड बताता है कि साइज़ या SHA-256 मेल नहीं खाता। | Marinara ने फ़ाइल हटा दी है। Marinara अपडेट करें और दोबारा कोशिश करें। फिर भी फ़ेल हो, तो फ़ाइल खुद न खोलें। रनटाइम टारगेट और एरर की रिपोर्ट करें। |
 | लोरबुक सर्च कहती है कि लोकल मॉडल चालू नहीं है। | **Use for tracker agents (roleplay)** या **Use for game scene analysis** चालू करें, फिर दोबारा वेक्टराइज़ करें। |
-| Game Mode का एक बैनर **Local scene helper failed to start** दिखाता है। | दोबारा कोशिश करने, मॉडल बदलने या लोकल सीन विश्लेषण बंद करने के लिए बैनर में **Open Local AI Model** पर क्लिक करें। |
+| Game Mode का एक बैनर **Local scene helper failed to start** दिखाता है। | दोबारा कोशिश करने, मॉडल बदलने या लोकल सीन विश्लेषण बंद करने के लिए बैनर में **Open Built-in model** पर क्लिक करें। |
 
 और मदद के लिए देखें [Marinara Engine की समस्याएँ सुलझाना](../TROUBLESHOOTING.md)।
 

@@ -339,7 +339,7 @@ Kaelen speaks normally.
 
 这些设置在 **Decision settings** 里，点击滑块图标即可打开：
 
-- **Also use it to pick who speaks in Smart response order**(也用于 Smart 回复顺序的发言者选择) 默认关闭。见[群聊](../chats/group-chats.md#response-order-individual-only)。
+- **Also use it to pick who speaks when Response Order is Smart**(也用于 Smart 回复顺序的发言者选择) 默认关闭。见[群聊](../chats/group-chats.md#response-order-individual-only)。
 - **Decision statements per turn**(每回合判定陈述数) 限制提示词和世界书陈述的规划。默认 32，最多 255。这个额度在多个阶段分别生效，不是一个回合内所有请求或花费的统一上限。智能体激活问题和 Smart 回复顺序另行计算。见[限制与成本](../prompts/conditional-prompts.md#limits-and-cost)。
 - **Also gate agents that run before the reply** 和 **Thinking** 显示在能推理的内置模型条目上。**Built-in decision model** 从不推理，所以这两项都没有。
 

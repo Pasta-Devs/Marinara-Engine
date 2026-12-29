@@ -1,5 +1,6 @@
 {
   "language": "ko",
+  "sourceCommit": "8043653d63168d5670ae432710eee0375dea8f3f",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -28,8 +29,8 @@
     },
     {
       "path": "UPGRADING.md",
-      "sha256": "b29b3048477407100289127e88c98b7f916c4aa7d2a2d8ddc740fdf77207de5f",
-      "bytes": 31543
+      "sha256": "fcfd4727ca4113557f1401e46041519a3ed8afb7c0038cbffefc762f9f796dc7",
+      "bytes": 31563
     },
     {
       "path": "agents/advanced-memory.md",
@@ -193,8 +194,8 @@
     },
     {
       "path": "chats/group-chats.md",
-      "sha256": "c8bd086feb71537875b4923db2de8776236fefd2b2eee369ad09e255a8030e00",
-      "bytes": 17479
+      "sha256": "788808e7c11abf741742208d13e620167af6edd529309702aef609580d6c02ea",
+      "bytes": 17484
     },
     {
       "path": "chats/guided-and-impersonate.md",
@@ -243,13 +244,13 @@
     },
     {
       "path": "connections/decision-models.md",
-      "sha256": "659b3336f2a82438aa02bdd443019ff0b8e66c8c0187b5e8714e043c14f1dca7",
-      "bytes": 46674
+      "sha256": "9733e152b03db899f38e0f0aff1967b8690dc0120bd6188450ea85921d283775",
+      "bytes": 46679
     },
     {
       "path": "connections/local-model.md",
-      "sha256": "791281d86493198e51a81ab77ff092e7ba65da09e355d95bfa22880fa5b4dd11",
-      "bytes": 26725
+      "sha256": "4c0b5b94e88f6909c0e92f02619549837ae3537039abb7a467318f07628b3a2a",
+      "bytes": 26722
     },
     {
       "path": "connections/local-self-hosted.md",
@@ -723,7 +724,7 @@
     },
     {
       "path": "prompts/presets.md",
-      "sha256": "efb9c8f063b8de37a2efa52f1e0afe083b9f365918065b79461e06c105d7e283",
+      "sha256": "aec28a452c5653ae9c65a160974d3ed56a68c1d5959971f9f2be10385f793965",
       "bytes": 30698
     },
     {

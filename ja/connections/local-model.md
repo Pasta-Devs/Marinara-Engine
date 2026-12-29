@@ -228,7 +228,7 @@ Marinaraがダウンロードするのは、使っているリリースで承認
 | **Local runtime failed to start**と表示される。ウィンドウにエラーとログファイルのパスが表示されます。モデルのページには**Local runtime unavailable**と表示されます。 | **Retry startup**(起動を再試行)をクリックします。それでも失敗する場合は、**Reinstall runtime**(ランタイムを再インストール)をクリックするか、別の**Runtime target**(ランタイムの対象)を選びます。**Continue without local AI**(ローカルAIなしで続ける)をクリックすると、補助用のスイッチがオフになり、モデルなしでMarinaraを使い続けられます。 |
 | ランタイムのダウンロードで、サイズかSHA-256の不一致が報告される。 | Marinaraはそのファイルを破棄しています。Marinaraをアップデートしてから、もう一度試してください。それでも失敗する場合は、そのファイルを自分で開かないでください。ランタイムの対象とエラーを報告してください。 |
 | ロアブックの検索で、ローカルモデルが有効になっていないと表示される。 | **Use for tracker agents (roleplay)**(ロールプレイのトラッカーエージェントに使う)か**Use for game scene analysis**(ゲームのシーン解析に使う)をオンにしてから、もう一度ベクトル化してください。 |
-| Game Modeのバナーに**Local scene helper failed to start**と表示される。 | バナーの**Open Local AI Model**(ローカルAIモデルを開く)をクリックすると、再試行、モデルの切り替え、ローカルのシーン解析のオフができます。 |
+| Game Modeのバナーに**Local scene helper failed to start**と表示される。 | バナーの**Open Built-in model**(内蔵モデルを開く)をクリックすると、再試行、モデルの切り替え、ローカルのシーン解析のオフができます。 |
 
 さらに詳しい情報は、[Marinara Engineのトラブルシューティング](../TROUBLESHOOTING.md)を参照してください。
 

@@ -168,7 +168,7 @@ Um grupo envolve várias seções em um só contêiner.
 2. Clique no nome do grupo para renomeá-lo.
 3. Expanda uma seção e escolha o grupo no menu suspenso **Group** dela.
 
-Com **XML**, um grupo vira uma marcação pai. Com **MARKDOWN**, ele vira um título. Se as seções de um mesmo grupo não estiverem uma ao lado da outra, cada uma recebe sua própria marcação ou título. Excluir um grupo não exclui as seções dele. As seções permanecem, mas deixam de pertencer a um grupo.
+Com **XML**, um grupo vira uma marcação pai. Com **Markdown**, ele vira um título. Se as seções de um mesmo grupo não estiverem uma ao lado da outra, cada uma recebe sua própria marcação ou título. Excluir um grupo não exclui as seções dele. As seções permanecem, mas deixam de pertencer a um grupo.
 
 ### Posição e profundidade
 
@@ -186,12 +186,12 @@ Cada seção tem uma **Position** (posição) no editor dela.
 | Formato | Resultado |
 | --- | --- |
 | **XML** | Cada seção fica entre marcações. Os grupos viram marcações pai. Este é o padrão. |
-| **MARKDOWN** | Cada seção ganha um título. Os grupos viram títulos de nível mais alto. |
-| **NONE** | Nenhum envelopamento. O conteúdo é enviado como foi escrito. |
+| **Markdown** | Cada seção ganha um título. Os grupos viram títulos de nível mais alto. |
+| **None** | Nenhum envelopamento. O conteúdo é enviado como foi escrito. |
 
 XML serve para a maioria dos modelos. Teste os outros só se um modelo responder melhor sem marcações.
 
-Para enviar um único **Prompt Block** sem a marcação ou o título dele, expanda o bloco e ligue **Send without wrapper** (enviar sem envelopamento). A marcação de um grupo ainda pode ficar em volta dele, então, para enviar o bloco sem nenhuma marcação ou título, tire-o também do grupo. Os marcadores sempre mantêm o envelopamento, e o botão liga/desliga fica oculto quando o formato é **NONE**.
+Para enviar um único **Prompt Block** sem a marcação ou o título dele, expanda o bloco e ligue **Send without wrapper** (enviar sem envelopamento). A marcação de um grupo ainda pode ficar em volta dele, então, para enviar o bloco sem nenhuma marcação ou título, tire-o também do grupo. Os marcadores sempre mantêm o envelopamento, e o botão liga/desliga fica oculto quando o formato é **None**.
 
 <a id="conversation-and-game-chats"></a>
 

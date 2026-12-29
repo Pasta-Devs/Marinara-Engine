@@ -235,7 +235,7 @@ Quand tu choisis un autre canal dans un navigateur situé sur l'ordinateur même
 
 Clique sur **Check for Updates**. Le bouton affiche **Checking…** pendant le traitement. En dessous, tu vois ta version sous **Release**, le code de commit de ta build sous **Build** et, quand elle est connue, ta branche sous **Branch**.
 
-- Si tu es à jour, une ligne verte indique "You're on the latest" avec ta version.
+- Si tu es à jour, une ligne verte indique "You're up to date on" avec ton canal de publication et ta version.
 - Si une version plus récente existe, une carte affiche "vX.Y.Z available" avec un lien **Release notes** (notes de version).
 - Si une copie Git est en retard, la carte affiche "N commits behind". Un commit est une modification enregistrée dans le code : ce décompte peut donc inclure du travail non publié.
 

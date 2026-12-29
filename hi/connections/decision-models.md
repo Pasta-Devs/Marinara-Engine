@@ -339,7 +339,7 @@ Custom System One अकाउंट के पीछे खुद होस्�
 
 ये सेटिंग्स **Decision settings** में हैं, जो स्लाइडर आइकन से खुलता है:
 
-- **Also use it to pick who speaks in Smart response order** (Smart जवाब क्रम में बोलने वाला भी इससे चुनें) डिफ़ॉल्ट रूप से बंद रहता है। [ग्रुप चैट](../chats/group-chats.md#response-order-individual-only) देखें।
+- **Also use it to pick who speaks when Response Order is Smart** (Smart जवाब क्रम में बोलने वाला भी इससे चुनें) डिफ़ॉल्ट रूप से बंद रहता है। [ग्रुप चैट](../chats/group-chats.md#response-order-individual-only) देखें।
 - **Decision statements per turn** (हर टर्न के निर्णय कथन) प्रॉम्प्ट और लोरबुक कथनों की योजना सीमित करता है। डिफ़ॉल्ट 32, अधिकतम 255। यह सीमा कई चरणों पर लागू होती है, और यह एक टर्न की सभी रिक्वेस्ट या खर्च पर कोई अकेली सीमा नहीं है। एजेंट के सक्रिय करने वाले सवाल और Smart response order इससे अलग हैं। [सीमाएँ और लागत](../prompts/conditional-prompts.md#limits-and-cost) देखें।
 - **Also gate agents that run before the reply** और **Thinking** बिल्ट-इन मॉडल के उन विकल्पों के लिए दिखते हैं जो तर्क कर सकते हैं। **Built-in decision model** कभी तर्क नहीं करता, इसलिए उसमें इनमें से कोई नहीं है।
 
