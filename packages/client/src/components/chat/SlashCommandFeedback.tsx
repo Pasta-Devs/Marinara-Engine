@@ -27,11 +27,11 @@ function splitDetail(line: string): { label: string; detail: string } {
   };
 }
 
-function renderLine(line: string, index: number) {
+function renderLine(line: string, index: number, tip: string) {
   const trimmed = line.trim();
   if (!trimmed) return <div key={index} className="h-1" />;
 
-  if (trimmed.startsWith("Tip:")) {
+  if (trimmed === tip) {
     return (
       <p
         key={index}
@@ -88,6 +88,7 @@ export function SlashCommandFeedback({ feedback, onDismiss, className }: SlashCo
       ? lines[firstContentIndex]!.trim().replace(/:$/, "")
       : localizeUi("ui.chat.slashcommandfeedback.slashCommand");
   const bodyLines = firstContentIndex >= 0 ? lines.slice(firstContentIndex + 1) : [];
+  const tip = localizeUi("ui.chat.slash.macros.groupTip", { skipInterpolation: true });
   // Found once for each text, which keeps the language it was written in when the interface language changes.
   const TitleIcon = useMemo(() => {
     const isTitle = (key: string) => title === translate(key).replace(/:$/, "");
@@ -118,7 +119,7 @@ export function SlashCommandFeedback({ feedback, onDismiss, className }: SlashCo
             "flex max-h-[min(26rem,58dvh)] flex-col gap-1.5 overflow-y-auto px-3 py-2.5 [-webkit-overflow-scrolling:touch]",
           )}
         >
-          {bodyLines.map(renderLine)}
+          {bodyLines.map((line, index) => renderLine(line, index, tip))}
         </div>
       )}
     </section>

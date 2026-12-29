@@ -125,7 +125,7 @@ const ALL_FAQ_ITEMS: HomeFaqItem[] = [
     answer:
       "Marinara ships full guides with every install: installation, configuration, troubleshooting, macros, Game Mode, and more. You can read them without leaving the app.",
     bullets: [
-      "Use the Open Documentation button below, or the Documentation button at the bottom of the home page, to browse every guide in-app.",
+      "Use the Open Documentation button below, or Documentation in the bookmarks on the home page, to browse every guide in-app.",
       ...(RUNS_ON_PHONE
         ? []
         : ["The same guides live on disk as regular markdown files, at the folder path shown below."]),
@@ -332,10 +332,11 @@ const ALL_FAQ_ITEMS: HomeFaqItem[] = [
     id: "where-data-lives",
     category: "Core",
     question: "Where are my chats, presets, and other data stored?",
-    answer: "The main local database lives in packages/server/data/marinara-engine.db.",
+    answer: "In the data folder on the device that runs the Marinara server.",
     bullets: [
-      "That is the file power users usually back up or inspect when they want direct access.",
-      "Most of the 'where is X stored' questions end up there.",
+      "Chats, characters, presets, and settings are in its storage folder. Pictures and other files have their own folders next to it.",
+      "The guide Where Marinara Stores Your Data, in Documentation, names that folder for each system.",
+      "To keep a copy, open Settings, then Data, then Backup & Restore, and use Download Backup.",
     ],
   },
   {
@@ -431,7 +432,7 @@ const ALL_FAQ_ITEMS: HomeFaqItem[] = [
     answer:
       "Choose an Illustrator prompt mode from that chat's agent menu, or edit the agent prompt from the Agents tab.",
     bullets: [
-      "Background is the default mode. Illustration, Comic Page, Colored Manga, B&W Manga, and Selfie remain selectable per chat.",
+      "Illustration is the default mode. Comic Page, Colored Manga, B&W Manga, Background, and Selfie remain selectable per chat.",
       "Use the default style from Style Profiles in Advanced settings when you want a shared image style.",
     ],
   },
@@ -531,7 +532,7 @@ const ALL_FAQ_ITEMS: HomeFaqItem[] = [
     question: "Does Marinara support TTS?",
     answer: "Yes. There is built-in support for OpenAI-compatible TTS providers now.",
     bullets: [
-      "Set it up from the Connections area and the TTS settings card.",
+      "Set it up in Connections: pick a model for Voice on the Jobs tab.",
       "If you expected older advice saying TTS required a separate add-on, that is out of date now.",
     ],
   },
@@ -541,7 +542,7 @@ const ALL_FAQ_ITEMS: HomeFaqItem[] = [
     question: "How do I set up Conversation audio calls?",
     answer: "Enable TTS first, then turn on Calls for the chat and pick how your microphone should be transcribed.",
     bullets: [
-      "Open Connections > Text to Speech, enable a TTS provider, save it, and confirm the preview plays.",
+      "Open the Jobs tab in Connections, click Voice, and pick a voice model. Then open Voice settings beside it, pick a voice, and confirm the preview plays.",
       "After installing Calls, open Connections > Speech to text (under On this device), choose Whisper Tiny (Multilingual) or Whisper Base (Multilingual) under Local speech model, then click Download Whisper. Uninstalling Calls removes the downloaded model.",
       "In the Conversation chat, open Chat Settings > Commands > Calls, enable Audio/Video Calls, then enable Call Audio Pipeline.",
       "Use Mic recording + Local Whisper for Firefox or reliable local speech capture. Browser speech recognition depends on browser support.",

@@ -156,6 +156,7 @@ export function CharacterRegexSection({
             if (unsupportedPlacements.length > 0) {
               warnings.push(
                 localizeUi("ui.panels.presetspanel.ignoredUnsupportedRegexPlacements", {
+                  count: unsupportedPlacements.length,
                   value1: index + 1,
                   value2: unsupportedPlacements.join(", "),
                 }),

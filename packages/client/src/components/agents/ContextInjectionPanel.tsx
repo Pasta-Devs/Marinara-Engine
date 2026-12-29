@@ -12,7 +12,7 @@ import { HelpTooltip } from "../ui/HelpTooltip";
 import type { AgentConfigRow } from "../../hooks/use-agents";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
-const CACHED_INJECTIONS_HELP = "ui.agents.contextinjectionpanel.cachedInjectionsHelp";
+const CACHED_INJECTIONS_HELP = "ui.agents.contextinjectionpanel.injectionsHelp";
 const NON_REROLLABLE_INJECTION_AGENTS = new Set(["knowledge-retrieval", "knowledge-router"]);
 
 function parseExtra(raw: Message["extra"]): Record<string, unknown> {

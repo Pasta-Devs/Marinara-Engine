@@ -650,7 +650,7 @@ const TRACKER_PANEL_CARD_OPTIONS: Record<TrackerDataPanelSection, { label: strin
   },
   persona: {
     label: "ui.panels.backgroundpicker.persona",
-    desc: "ui.panels.appearancesettings.trackerPersonaDescription",
+    desc: "ui.panels.appearancesettings.trackerPersonaHelp",
   },
   characters: {
     label: "ui.panels.backgroundpicker.characters",
@@ -2634,6 +2634,7 @@ function VideoGenerationSettings() {
                 {localizeUi("ui.panels.videogenerationsettings.durationRange", {
                   min: VIDEO_SCENE_DURATION_MIN,
                   max: VIDEO_SCENE_DURATION_MAX,
+                  count: VIDEO_SCENE_DURATION_MAX,
                 })}
               </div>
             </div>
@@ -2719,6 +2720,7 @@ function VideoGenerationSettings() {
                 {localizeUi("ui.panels.videogenerationsettings.durationRange", {
                   min: VIDEO_CALL_CLIP_DURATION_MIN,
                   max: VIDEO_CALL_CLIP_DURATION_MAX,
+                  count: VIDEO_CALL_CLIP_DURATION_MAX,
                 })}
                 {saveVideoSettings.isPending && <> · {localizeUi("chat.settings.inlineEditor.saving")}</>}
               </div>
@@ -2743,6 +2745,7 @@ function VideoGenerationSettings() {
                   {localizeUi("ui.panels.videogenerationsettings.durationRange", {
                     min: VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MIN,
                     max: VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MAX,
+                    count: VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MAX,
                   })}
                 </div>
               </div>
@@ -5377,17 +5380,30 @@ function ThemesSettings() {
           </summary>
           <div className="border-t border-[var(--border)] px-3 py-2 font-mono text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
             <p className="mb-2">
-              {localizeUi("ui.panels.themessettings.cssThemesCanOverrideAnyCssVariableEG")}{" "}
-              <code className="rounded bg-[var(--secondary)] px-1">{"--background"}</code>,{" "}
-              <code className="rounded bg-[var(--secondary)] px-1">{"--primary"}</code>,{" "}
-              <code className="rounded bg-[var(--secondary)] px-1">{"--marinara-app-accent-solid"}</code>,{" "}
-              <code className="rounded bg-[var(--secondary)] px-1">{"--marinara-theme-accent-pulse"}</code>,{" "}
-              <code className="rounded bg-[var(--secondary)] px-1">{"--marinara-chat-chrome-accent"}</code>,{" "}
-              <code className="rounded bg-[var(--secondary)] px-1">{"--marinara-chat-chrome-accent-gradient"}</code>,{" "}
-              <code className="rounded bg-[var(--secondary)] px-1">{"--marinara-chat-chrome-surface-bg"}</code>
-              {localizeUi("ui.panels.themessettings.orAddCustomStylesJsonThemesShouldHave")}{" "}
-              <code className="rounded bg-[var(--secondary)] px-1">{'{ "name": "...", "css": "..." }'}</code>{" "}
-              {localizeUi("settings.themes.jsonFormat")}
+              <Trans
+                i18nKey="ui.panels.themessettings.cssAndJsonThemes"
+                components={{
+                  variables: (
+                    <>
+                      {[
+                        "--background",
+                        "--primary",
+                        "--marinara-app-accent-solid",
+                        "--marinara-theme-accent-pulse",
+                        "--marinara-chat-chrome-accent",
+                        "--marinara-chat-chrome-accent-gradient",
+                        "--marinara-chat-chrome-surface-bg",
+                      ].map((name, index) => (
+                        <React.Fragment key={name}>
+                          {index > 0 && ", "}
+                          <code className="rounded bg-[var(--secondary)] px-1">{name}</code>
+                        </React.Fragment>
+                      ))}
+                    </>
+                  ),
+                  json: <code className="rounded bg-[var(--secondary)] px-1">{'{ "name": "...", "css": "..." }'}</code>,
+                }}
+              />
             </p>
             <div className="grid grid-cols-2 gap-x-4 gap-y-0.5">
               <span>{localizeUi("ui.panels.themessettings.background")}</span>
@@ -7693,12 +7709,12 @@ function AdvancedSettings() {
               <Check size="0.8125rem" className="text-green-500 shrink-0" />
               <div className="flex flex-col gap-0.5">
                 <span className="text-xs">
-                  {localizeUi("ui.panels.advancedsettings.youReOnTheLatest")}{" "}
-                  {updateCheck.data.channelLabel
-                    ? localize(updateCheck.data.channelLabel)
-                    : localizeUi("ui.panels.advancedsettings.latestChannelFallback")}{" "}
-                  {localizeUi("ui.panels.advancedsettings.target")}
-                  {currentReleaseLabel})
+                  {localizeUi("ui.panels.advancedsettings.latestTarget", {
+                    channel: updateCheck.data.channelLabel
+                      ? localize(updateCheck.data.channelLabel)
+                      : localizeUi("ui.panels.advancedsettings.latestChannelFallback"),
+                    release: currentReleaseLabel,
+                  })}
                 </span>
                 <span className="text-[0.6875rem] text-[var(--muted-foreground)]">{currentBuildLabel}</span>
               </div>
@@ -7717,10 +7733,9 @@ function AdvancedSettings() {
                       ? localizeUi("ui.panels.advancedsettings.vValue1Available", {
                           value1: updateCheck.data.latestVersion,
                         })
-                      : localizeUi("ui.panels.advancedsettings.value1CommitValue2BehindValue3", {
-                          value1: commitsBehind,
-                          value2: commitsBehind !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : "",
-                          value3: updateCheck.data.targetRef ?? localizeUi("ui.panels.advancedsettings.originMain"),
+                      : localizeUi("ui.panels.advancedsettings.commitsBehind", {
+                          count: commitsBehind,
+                          target: updateCheck.data.targetRef ?? localizeUi("ui.panels.advancedsettings.originMain"),
                         })}
                 </span>
                 {updateCheck.data.versionUpdate && (
@@ -7741,9 +7756,9 @@ function AdvancedSettings() {
               )}
               {commitsBehind > 0 && (
                 <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-                  {localizeUi("ui.panels.advancedsettings.commitCountsCompareThisBuildWith")}{" "}
-                  {updateCheck.data.targetRef ?? "origin/main"}{" "}
-                  {localizeUi("ui.panels.advancedsettings.andMayIncludeUnreleasedDevelopmentCommitsNotJustTagged")}
+                  {localizeUi("ui.panels.advancedsettings.commitCountsNote", {
+                    target: updateCheck.data.targetRef ?? localizeUi("ui.panels.advancedsettings.originMain"),
+                  })}
                 </p>
               )}
               {isIosClient && (
@@ -7789,13 +7804,14 @@ function AdvancedSettings() {
                       className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
                     >
                       <Download size="0.8125rem" />
-                      {localizeUi("ui.panels.advancedsettings.downloadV")}
-                      {updateCheck.data.latestVersion}
+                      {localizeUi("ui.panels.advancedsettings.downloadVersion", {
+                        version: updateCheck.data.latestVersion,
+                      })}
                     </a>
                   )}
                   {updateCheck.data.versionUpdate && !launcherRetired && (
                     <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                      {localizeUi("ui.panels.advancedsettings.androidApkAssetsAreWebviewShellsNotStandaloneApps")}
+                      {localizeUi("ui.panels.advancedsettings.termuxApkNeedsServer")}
                     </span>
                   )}
                   {manualUpdateHint && (

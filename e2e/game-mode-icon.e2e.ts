@@ -128,7 +128,7 @@ test("the card gallery shows the upload limit alongside the failed image count",
     const large = { name: "large.png", mimeType: "image/png", buffer: pixel };
     const upload = page.getByRole("button", { name: "Upload Character Images" });
     await chooseFiles(upload, [{ ...large, name: "small.png" }, large]);
-    const notice = page.locator("[data-sonner-toast]").filter({ hasText: "One image failed to upload." });
+    const notice = page.locator("[data-sonner-toast]").filter({ hasText: "Couldn't upload 1 image." });
     await expect(notice.getByText(error, { exact: true })).toBeVisible();
     expect(await (await request.get(`/api/characters/${id}/gallery`)).json()).toHaveLength(1);
   } finally {

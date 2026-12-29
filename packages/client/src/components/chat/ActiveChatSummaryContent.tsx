@@ -156,7 +156,7 @@ export function ActiveChatSummaryContent({ chatId, characters }: { chatId: strin
       </h4>
       {data.status === "advanced-memory" ? (
         <p className="text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
-          {localizeUi("chat.activeContext.summary.advancedMemory", { count: data.enabledCount })}
+          {localizeUi("chat.activeContext.summary.advancedMemoryManages", { count: data.enabledCount })}
         </p>
       ) : (
         <>

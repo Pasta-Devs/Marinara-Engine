@@ -283,7 +283,7 @@ export function CardGalleryTab({
       upload.mutate(files, {
         onError: (error) => {
           if (error instanceof CardGalleryUploadError) {
-            toast.error(localizeUi("ui.cards.gallery.uploadFailed", { count: error.failedCount }), {
+            toast.error(localizeUi("ui.cards.gallery.uploadIncomplete", { count: error.failedCount }), {
               description: error.limitMessage,
             });
           } else toast.error(error.message);

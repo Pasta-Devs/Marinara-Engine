@@ -717,7 +717,7 @@ function RoleplayStoryboardChatSettingsPanel({
           <div className="grid gap-2 @lg:grid-cols-3">
             <StoryboardSlider
               label={localizeUi("ui.agents.storyboard.assistantMessagesPerEpisode")}
-              description={localizeUi("ui.agents.storyboard.assistantMessagesPerEpisodeDescription")}
+              description={localizeUi("ui.agents.storyboard.messagesPerEpisodeHelp")}
               value={runInterval}
               min={1}
               max={100}

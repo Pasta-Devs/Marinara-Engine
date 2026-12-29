@@ -28,7 +28,7 @@ import { EmptySection } from "./SectionControls";
 import { StatGauge } from "./StatGauge";
 import { useTrackerLockContext } from "../TrackerLockContext";
 import { Fragment } from "react";
-import { useTranslation as useUiTranslation } from "react-i18next";
+import { Trans, useTranslation as useUiTranslation } from "react-i18next";
 import { translate } from "../../../../localization/i18n";
 
 type StatListVisualTone = "plain" | "instrument";
@@ -265,8 +265,11 @@ function StatBar({
           </span>
           {min !== 0 && (
             <span className={cn(valueGroupClass, "ml-auto gap-0.5")}>
-              <span>{localizeUi("ui.trackerPanel.statbar.minimumTo", { min })}</span>
-              {maxInput}
+              <Trans
+                i18nKey="ui.trackerPanel.statbar.minimumToMaximum"
+                values={{ min }}
+                components={{ max: maxInput }}
+              />
             </span>
           )}
         </div>

@@ -756,7 +756,7 @@ export function RoleplayAgentsSection({
                     {localizeUi("ui.chat.chatsettingsdrawer.illustratorMakes")}
                   </span>
                   <span className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
-                    {localizeUi("ui.chat.chatsettingsdrawer.illustratorMakesHelp")}
+                    {localizeUi("ui.chat.chatsettingsdrawer.illustratorMakesDescription")}
                   </span>
                   <Select
                     label={localizeUi("ui.chat.chatsettingsdrawer.illustratorMakes")}
