@@ -138,6 +138,7 @@ import {
   resolveOpenRouterVideoModelDefaults,
   imageSourceToDefaultsService,
   AUDIO_SOURCE_OPTIONS,
+  currentElevenLabsAudioModel,
   isEndingOpenAiTtsModel,
   normalizeImageGenerationProfile,
   normalizeVideoGenerationProfile,
@@ -3652,11 +3653,12 @@ export function ConnectionEditor({
                       const next = GENERATIVE_AUDIO_DEFAULTS[source];
                       if (!before.baseUrl || !localBaseUrl || localBaseUrl === before.baseUrl)
                         setLocalBaseUrl(next.baseUrl);
-                      if (!before.model || !localModel || localModel === before.model) setLocalModel(next.model);
+                      if (!before.model || !localModel || currentElevenLabsAudioModel(localModel) === before.model)
+                        setLocalModel(next.model);
                       if (
                         !before.soundEffectsModel ||
                         !localAudioSoundEffectsModel ||
-                        localAudioSoundEffectsModel === before.soundEffectsModel
+                        currentElevenLabsAudioModel(localAudioSoundEffectsModel) === before.soundEffectsModel
                       )
                         setLocalAudioSoundEffectsModel(next.soundEffectsModel);
                       setLocalAudioGenerationSource(source);

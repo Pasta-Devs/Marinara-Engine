@@ -67,14 +67,14 @@ const provider = await startFakeProvider(async (req, res, raw) => {
       JSON.stringify({
         answers: Object.fromEntries(
           Object.keys(body.questions)
-            .filter((id) => !dropPresence || !id.startsWith("presence:"))
+            .filter((id) => !dropPresence || !id.startsWith("presence-"))
             .map((id) => [
               id,
               {
                 type: "noul",
                 // The question asks whether the character can't see or hear the message:
                 // the fake Jev is sure only about the absent Pantalone.
-                noul: id.startsWith("presence:")
+                noul: id.startsWith("presence-")
                   ? (unsurePresence ?? (id.endsWith(ids.pantalone) ? 0.99 : 0.01))
                   : 0.01,
               },
@@ -422,8 +422,8 @@ try {
   const questionIds = Object.keys(decisionRequests[0]!.questions);
   assert(questionIds.includes(jevMessage.id), "the scene-end question is asked");
   assert.deepEqual(
-    questionIds.filter((id) => id.startsWith("presence:")).sort(),
-    [`presence:${jevMessage.id}:${ids.maukie}`, `presence:${jevMessage.id}:${ids.pantalone}`].sort(),
+    questionIds.filter((id) => id.startsWith("presence-")).sort(),
+    [`presence-${jevMessage.id}-${ids.maukie}`, `presence-${jevMessage.id}-${ids.pantalone}`].sort(),
   );
   assert(decisionRequests[0]!.state.transcript && decisionRequests[0]!.state.presence.transcript);
   assert.equal(calls.length, 0, "the Decision model, not the helper, decides presence");
@@ -434,7 +434,7 @@ try {
   await memory.checkScenesAfterGeneration(jevChat);
   dropPresence = false;
   assert.equal(decisionRequests.length, 2, "an unusable presence answer retries the scene check alone");
-  assert(Object.keys(decisionRequests[1]!.questions).every((id) => !id.startsWith("presence:")));
+  assert(Object.keys(decisionRequests[1]!.questions).every((id) => !id.startsWith("presence-")));
   assert.equal(calls.length, 0, "the scene check does not fall back to the helper");
   assert.equal(
     JSON.parse((await chats.getById(jevChat))!.metadata).advancedMemoryState.sceneCheckMessageId,
@@ -446,7 +446,7 @@ try {
   decisionRequests.length = 0;
   await memory.checkScenesAfterGeneration(jevChat);
   assert.equal(decisionRequests.length, 1);
-  assert(Object.keys(decisionRequests[0]!.questions).every((id) => id.startsWith("presence:")));
+  assert(Object.keys(decisionRequests[0]!.questions).every((id) => id.startsWith("presence-")));
   assert.deepEqual((await extraOf(jevAlone.id)).hiddenFromAICharacterIds, [ids.pantalone]);
 
   // Maukie replies, then Pantalone answers beside her: an unsure Decision model hides nothing (#7263).
@@ -470,7 +470,7 @@ try {
     ],
     "the reply just before is in the context, with its speaker",
   );
-  const besideQuestion = decisionRequests[0]!.questions[`presence:${besideLine.id}:${ids.maukie}`];
+  const besideQuestion = decisionRequests[0]!.questions[`presence-${besideLine.id}-${ids.maukie}`];
   assert(besideQuestion?.instructions.includes('by "Pantalone"'), "the question names who wrote the message");
   assert(besideQuestion.instructions.includes("present even when silent or left out of a whisper"));
   assert(

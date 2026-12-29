@@ -19244,6 +19244,7 @@
   "ui.modals.decisionmodelmodal.refusal.invalid_repo": "That does not look like a repository name. Use owner/model-name.",
   "ui.modals.decisionmodelmodal.refusal.listing_failed": "Could not read that repository's files from Hugging Face. Check your internet connection and try again.",
   "ui.modals.decisionmodelmodal.refusal.missing_base_model": "That manifest does not name the base weights it needs.",
+  "ui.modals.decisionmodelmodal.refusal.needs_newer_runtime": "This decision model needs a newer version of llama.cpp than the one Marinara installs, so it cannot run here yet.",
   "ui.modals.decisionmodelmodal.refusal.no_gguf_quant": "Marinara could not tell which GGUF in that repository to install, or the quantization after the colon is not there. Add one that is, such as :Q4_K_M or :Q8_0.",
   "ui.modals.decisionmodelmodal.refusal.not_decision_gguf": "That GGUF does not declare itself a decision model this version of Marinara can run. Chat models cannot be installed here; add them as your built-in chat model instead.",
   "ui.modals.decisionmodelmodal.refusal.not_found": "That repository has neither a decision model manifest nor a GGUF file, so Marinara cannot tell what would run it.",
