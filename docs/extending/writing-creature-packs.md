@@ -1,6 +1,6 @@
 # Writing Creature Packs
 
-A **creature pack** is a set of art for the creatures you fight in Game Mode. When you choose a pack, each enemy that the pack has art for is drawn with that art on the battle board instead of a round token. The art faces the way the enemy last moved and is drawn at the creature's own size. Enemies without art in the pack keep their tokens. See [Tactical battles and terrain](../game/combat.md#tactical-battles-and-terrain) for how it looks in play.
+A **creature pack** is a set of art for the creatures you fight in Game Mode. When you choose a pack, each enemy that has no picture of its own and that the pack has art for is drawn with that art on the battle board instead of a token. The art faces the way the enemy last moved and is drawn at the creature's own size. Enemies without art in the pack keep their tokens. See [Tactical battles and terrain](../game/combat.md#tactical-battles-and-terrain) for how it looks in play.
 
 A pack is one JSON file (`.creatures.json`). The easiest way to make one is the **Creatures** tab in Pixelforge, an outside tool that builds the file from one picture per creature. This guide describes the file itself, for anyone who builds packs another way.
 
@@ -63,7 +63,7 @@ A sheet's `png` must be a PNG **data URL**: `data:image/png;base64,` followed by
 | --- | --- |
 | `id` | The creature's id in the pack, unique. |
 | `match` | The creatures this art applies to, 1 to 16 entries. Each entry is a ruleset creature or a name, and one list can mix both kinds. |
-| `size` | `tiny`, `small`, `medium`, `large`, `huge` or `gargantuan`. This only changes how the creature looks. Every unit still occupies one square. |
+| `size`     | `tiny`, `small`, `medium`, `large`, `huge` or `gargantuan`. A label for people reading the file. It changes neither the picture (`w` and `h` set its size) nor how many squares the creature fills, which is one unless its ruleset says more.                           |
 | `w`, `h` | One frame's size in cells, 1 to 6 each. |
 | `frames` | `1` for a still creature, `3` for a walking one (step, stand, step). |
 | `variants` | 1 to 8 looks (alternative appearances). Each gives where its block starts on a sheet: `sheet` and the top-left cell `x`, `y`. |

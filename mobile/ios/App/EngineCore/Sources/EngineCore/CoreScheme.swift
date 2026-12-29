@@ -1,9 +1,9 @@
 import Foundation
 import WebKit
 
-/// A part of the app that answers the core's page: its files, later its HTTP and the relay. CorePage is made with the
-/// plugins it has. Each answers every address under its own name, marinara-core://app/<name>/<call>?<fields>, and only
-/// for the main frame of the core's page: CoreScheme checks that before a plugin hears of a request.
+/// A part of the app that answers the core's page: its files, its HTTP, its secrets and the relay. CorePage is made
+/// with the plugins it has. Each answers every address under its own name, marinara-core://app/<name>/<call>?<fields>,
+/// and only for the main frame of the core's page: CoreScheme checks that before a plugin hears of a request.
 public protocol CorePlugin: AnyObject {
     var name: String { get }
     /// Called on the main thread, which also draws the interface: a plugin does its work on a queue of its own and

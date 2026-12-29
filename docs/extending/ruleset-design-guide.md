@@ -68,12 +68,12 @@ A ruleset takes part in fights at one of three depths. You can start shallow and
 | Lend the sheet | A `battle` block: health pool, optional energy pool, spell slots, up to 8 skill lists | Marinara's math and dice, but each health bar starts as full as the health on the sheet, and the result is written back                                  | Light systems that want consequences to stick                     |
 | Your own rules | A `combat` block                                                                      | Your dice resolve every attack, save and contest. Opponents come from your bestiary or threat scale, and every cost is written to the sheet as it happens | Crunchy tactical systems (5e, Pathfinder, Storyteller, Genesys)   |
 
-**The `combat` block** configures one of three kinds built into the Engine: `attack-vs-defense` (dice against a defense number), `dice-pool` (your pools, counting successes) or `symbol-pool` (narrative dice with spends, 1.382). The essentials are `health` (a pool counted down, a wound track marked, or a plain track that fills up, 1.383), `defense`, `initiative`, `attackRoll` (for `attack-vs-defense` only; `dice-pool` refuses it), an action `economy`, and the lists that become `attacks` and `abilities`. A small block can be about 25 lines; the trimmed Ember Roads block in [Ruleset Combat](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) is a good template.
+**The `combat` block** configures one of three kinds built into the Engine: `attack-vs-defense` (dice against a defense number), `dice-pool` (your pools, counting successes) or `symbol-pool` (narrative dice with spends, 1.382). The essentials are `health` (a pool counted down, a wound track marked, or a plain track that fills up, 1.383), `defense`, `initiative`, `attackRoll` (for `attack-vs-defense` only; the other two refuse it), an action `economy`, and the lists that become `attacks` and `abilities`. A small block can be about 25 lines; the trimmed Ember Roads block in [Ruleset Combat](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) is a good template.
 
 Beyond the essentials, add what your system needs:
 
-- **Conditions**, with effects from a closed list (defense, attack rolls, saves, contests, speed, maximum health, damage dealt and taken).
-- **Saves**, concentration, dying rules, and reactions that trigger in **windows** (an entry can wait for `used`, `aimed`, `hit`, `harmed`, `falls` or `turn-start`).
+- **Conditions**, with effects from a closed list, such as changes to defense, attack rolls, saves, contests, speed, maximum health, and damage dealt and taken.
+- **Saves**, concentration, dying rules, and reactions that trigger in **windows** (an entry can wait for `used`, `aimed`, `attacked`, `hit`, `harmed`, `caught`, `falls` or `turn-start`).
 - **Contests** for grabbing, shoving and breaking free.
 - **Creatures**: a bestiary catalog the fight reads, with stat blocks, actions, senses and spellcasting. A **threat scale** lets the Game Master invent an opponent for one fight, and `combat.threat.budget` (1.803) builds encounters to an experience budget per difficulty.
 - **Entry mechanics** on catalog entries: area shapes, lasting zones, walls, summons, cures and senses. See [Ruleset Entry Mechanics](ruleset-mechanics.md).
@@ -103,7 +103,7 @@ The Engine plays every opponent and AI companion nobody else controls, with no m
 
 **For board fights the AI needs** `combat.distance`, movement (`combat.economy.movement` or a creature `speed`), a `range` on ranged attacks and weapon rows, and an `area` on anything that hits an area. Without a range, a pistol only works at arm's length. Without areas, the AI never spreads out.
 
-**Narrative systems.** By default the Engine plays ordinary foes and the Game Master plays bosses. For a system whose opposition is fiction rather than damage (Fate, Blades, Trophy, Lasers & Feelings), `gm.opposition: "game-master"` lets the model play every opponent in character. It only takes effect when the player turned on "GM directs bosses" at setup, because that is their consent to model calls during fights.
+**Narrative systems.** By default the Engine plays ordinary foes and the Game Master plays bosses. For a system whose opposition is fiction rather than damage (Fate, Blades, Trophy, Lasers & Feelings), `gm.opposition: "game-master"` lets the model play every opponent in character. It only takes effect in a game set up with **GM directs bosses** on (the default), because that is the player's consent to model calls during fights.
 
 **Without a combat block**, your games still get morale in Turn-Based and Tactical fights: each non-boss, non-mindless foe gets a 2 to 12 score from its mind and temperament, and intelligent foes may surrender. The encounter writer can mark a side's `leader`.
 
@@ -113,14 +113,14 @@ The Engine plays every opponent and AI companion nobody else controls, with no m
 
 Three mechanisms change a ruleset without forking it. Use a layer for a variant the player picks, an overlay for content that belongs to one adventure, and a migration when you reshape the sheet.
 
-**Layers** (`layers`, up to 12) are toggles in the New Game wizard, fixed for that game's life. A layer can only narrow or add text, never add rules:
+**Layers** (`layers`, up to 12) are toggles in the New Game wizard, fixed for that game's life. A layer can only narrow or replace what your ruleset has, or add text, never add rules:
 
 - append Game Master guidance (`gm.guidance`, `gm.worldGuidance`; 4,000 characters per layer);
 - remove values from an enum field, replace the difficulty ladder, or hide catalog entries by a declared filter;
 - remove coins (1.64), remove market sellers, mark items unsold, or swap loot tables (1.813);
 - declare `conflicts` with other layers.
 
-A layer cannot add a field, value, skill, pool, rest, seller or loot table, change the resolution kind, or touch combat numbers. Characters keep anything a layer removes. The SRD's **Low magic** layer is a good model: spells capped at 5th level, items above uncommon rarer and not normally for sale, high-magic creatures kept out of random encounters, and world guidance asking the Game Master to explain why magic is rare. Other authors may copy it. Layers written for somebody else's ruleset are not supported yet.
+A layer cannot add a field, value, skill, pool, rest, seller or loot table, change the resolution kind, or touch combat numbers. Characters keep anything a layer removes. The SRD's **Low magic** layer is a good model: spells capped at 5th level, magic items seldom found and never sold in shops, high-magic creatures kept out of random encounters, and world guidance asking the Game Master to explain why magic is rare. Other authors may copy it. Layers written for somebody else's ruleset are not supported yet.
 
 **Overlays** (1.355) let an Experience's map pack add creatures, conditions, sheet conditions, items and tracks (1.367) to your ruleset while that Experience is on. Keep adventure-specific monsters and loot in an overlay, not in your base ruleset. An overlay that reuses one of your ids, or does not fit, is ignored entirely, which is another reason to keep ids stable. Reference: [ruleset overlays](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/optional-agent-packages.md#capability-api-1355-ruleset-overlays).
 
@@ -188,14 +188,14 @@ We converted 16 systems from a community collection to this format, from rules-l
 
 ## Versioning, testing and publishing
 
-**Two version numbers matter.** Your ruleset's `version` is a whole number you raise on every published change. An installed version is never rewritten, and every game stays tied to the exact version it was created on, so a running campaign never changes its math. The **Capability API** version says which Engine features your file needs. A package's manifest declares `schemaVersion: 2` and `capabilityApi: { "major": 1, "minor": N }`, where N is the highest minor of any key you use, so an older Engine is never offered your ruleset. Official catalog rulesets need at least 1.374. A plain file you import needs nothing, because the Engine reading it validates it.
+**Two version numbers matter.** Your ruleset's `version` is a whole number you raise on every published change. An installed version is never rewritten. A game on an imported ruleset stays on its version until the player chooses **Update this game** in the Journal, so an import never changes a running campaign's math. A game on a ruleset from the official catalog always plays the newest installed version. The **Capability API** version says which Engine features your file needs. A package's manifest declares `schemaVersion: 2` and `capabilityApi: { "major": 1, "minor": N }`, where N is the highest minor of any key you use, so an older Engine is never offered your ruleset. Official catalog rulesets need at least 1.374. A plain file you import needs nothing, because the Engine reading it validates it.
 
 **The draft loop** (edit, raise `version`, import, start a new game) is in [Change a ruleset you already imported](writing-rulesets.md#change-a-ruleset-you-already-imported). Raise `sheet.version` when the sheet's shape changes, and write a migration when values move.
 
 **Testing.**
 
 - Use the `$schema` line so your editor catches typos and wrong types as you write.
-- Import it (see [Try your ruleset](writing-rulesets.md#try-your-ruleset)). The review lists every problem with its path before anything is saved, including names that don't match anything.
+- Import it (see [Try your ruleset](writing-rulesets.md#try-your-ruleset)). Before anything is saved, the import names the first three problems with their paths, including names that don't match anything.
 - Play a few checks of every kind you declared, including overrides, spends and each outcome band. The log shows the real arithmetic.
 - If you have a `combat` block, fight in each style it allows (see `combat.styles`), with AI companions, against creatures of each mind. Watch for stalls (nobody can reach anyone), friendly fire from areas, and foes that never use their best actions.
 - Turn each layer on and off, and switch the Engine's language if you ship translations.
