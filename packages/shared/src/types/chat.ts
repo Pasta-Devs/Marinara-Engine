@@ -16,6 +16,7 @@ import type { SpotifySourceType } from "./spotify.js";
 import type {
   RoleplayCommandActivity,
   RoleplayCommandAudience,
+  RoleplayMaskDisplay,
   RoleplayCommandNoticeDisplay,
   RoleplayCommandToggles,
   RoleplayDocument,
@@ -865,6 +866,9 @@ export interface ChatMetadata {
   roleplayCombatAudience?: RoleplayCommandAudience;
   roleplayDocumentAudience?: RoleplayCommandAudience;
   roleplayWhisperAudience?: RoleplayCommandAudience;
+  roleplayMaskAudience?: RoleplayCommandAudience;
+  /** How a [mask] phrase looks in the message. Missing means "hidden". */
+  roleplayMaskDisplay?: RoleplayMaskDisplay;
   roleplaySoundConnectionId?: string | null;
   /** Where a [sound] cue's clip comes from: the Game Assets library only, or the library and then generation. Missing = "library_then_generate". */
   roleplaySoundSource?: RoleplaySoundSource;
@@ -1369,6 +1373,8 @@ export interface MessageExtra {
   referencedCharacterIds?: string[];
   /** Presentation-only: the active chat characters this merged Roleplay reply was generated with, so its narrator avatars outlast later roster changes. */
   mergedRosterCharacterIds?: string[];
+  /** Who said this message, chosen by hand with Change speaker (#11891): its `characterId`, or the Narrator. */
+  speakerOverride?: "character" | "narrator" | null;
   /** All sprite owners in the completed expression result, including the persona. Empty means none. */
   expressionSpriteIds?: string[];
   /** An earlier Individual group reply: its `spriteExpressions` hold only its own character, not the whole turn. */

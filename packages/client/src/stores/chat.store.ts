@@ -153,6 +153,16 @@ function savePendingSpatialTransition(chatId: string, draft: PendingSpatialTrans
   }
 }
 
+/** The model request waits: the provider said it is rate limited, or the connection's own request cap paces it. */
+export interface GenerationPause {
+  reason: "rate_limited" | "throttled";
+  /** Which retry comes next, out of `maxAttempts`. */
+  attempt: number;
+  maxAttempts: number;
+  /** When it goes on, by this device's clock. */
+  resumesAt: number;
+}
+
 /** #10955: each generation request's `stopId`, by the controller that stops it in this tab. */
 const generationStopIds = new WeakMap<AbortController, string>();
 
@@ -298,8 +308,8 @@ interface ChatState {
   responseQueues: Map<string, string[]>;
   /** Character name(s) shown in typing indicator when generation is active. */
   typingCharacterName: string | null;
-  /** Human-readable label for the current server-side generation phase (e.g. "Running agents..."). */
-  generationPhase: string | null;
+  /** Human-readable label for the current server-side generation phase (e.g. "Running agents..."), or its pause. */
+  generationPhase: string | GenerationPause | null;
   /** Character name + status shown during DND/idle delay (before generation starts). */
   delayedCharacterInfo: DelayedCharacterInfo | null;
   /** Per-chat typing state so switching chats restores the correct indicator. */
@@ -365,7 +375,7 @@ interface ChatState {
   completeQueuedResponse: (chatId: string, characterId: string | null | undefined) => void;
   clearResponseQueue: (chatId: string) => void;
   setTypingCharacterName: (name: string | null) => void;
-  setGenerationPhase: (phase: string | null) => void;
+  setGenerationPhase: (phase: string | GenerationPause | null) => void;
   setDelayedCharacterInfo: (info: DelayedCharacterInfo | null) => void;
   setPerChatTyping: (chatId: string, name: string | null) => void;
   setPerChatDelayed: (chatId: string, info: DelayedCharacterInfo | null) => void;

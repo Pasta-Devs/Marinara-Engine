@@ -510,15 +510,15 @@ try {
     };
     syncBuiltinESMExports();
     try {
-      const firstStart = await import("../../../packages/server/src/utils/crypto.js?first-start");
-      assert.throws(() => firstStart.encryptApiKey(DEEPL_KEY), /stopped mid-write/u);
+      const firstStart = await import("../../../packages/server/src/platform/secret-cipher.js?first-start");
+      assert.throws(() => firstStart.sealSecret(DEEPL_KEY), /stopped mid-write/u);
     } finally {
       fs.writeFileSync = write;
       syncBuiltinESMExports();
     }
     assert.equal(existsSync(keyFile), false, "a stopped first write leaves no key file");
-    const nextStart = await import("../../../packages/server/src/utils/crypto.js?next-start");
-    assert.equal(nextStart.decryptApiKey(nextStart.encryptApiKey(DEEPL_KEY)), DEEPL_KEY, "the next start has a key");
+    const nextStart = await import("../../../packages/server/src/platform/secret-cipher.js?next-start");
+    assert.equal(nextStart.openSecret(nextStart.sealSecret(DEEPL_KEY)), DEEPL_KEY, "the next start has a key");
     assert.match(readFileSync(keyFile, "utf8"), /^[0-9a-f]{64}\n$/u, "the key file is whole");
     if (process.platform !== "win32") assert.equal(statSync(keyFile).mode & 0o777, 0o600, "and owner-only");
     assert.deepEqual(

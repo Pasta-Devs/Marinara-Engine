@@ -4,6 +4,8 @@
 import { useEffect, useState, useRef } from "react";
 import { toast } from "sonner";
 import { pickFiles } from "../../lib/pick-files";
+import { noteMadeInIntroduction } from "../../lib/ai-introduction";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { createDecisionImportTracker } from "../../lib/decision-import-notice";
 import { Modal } from "../ui/Modal";
 import { ImportRounds } from "../../lib/import-rounds";
@@ -531,6 +533,8 @@ export function ImportCharacterModal({ open, onClose, library = "character", imp
         try {
           const result = await api.post<{
             success: boolean;
+            type?: string;
+            id?: string;
             name?: string;
             error?: string;
           }>("/import/marinara", {
@@ -548,6 +552,7 @@ export function ImportCharacterModal({ open, onClose, library = "character", imp
             message: result.success
               ? localizeUi("ui.modals.importcharactermodal.importedName", { name: result.name ?? item.file.name })
               : (result.error ?? localizeUi("ui.modals.importcharactermodal.importFailed")),
+            characterId: result.type === "marinara_character" ? result.id : undefined,
           });
         } catch (error) {
           nextResults.push({
@@ -569,6 +574,8 @@ export function ImportCharacterModal({ open, onClose, library = "character", imp
           );
           const result = await api.upload<{
             success: boolean;
+            type?: string;
+            id?: string;
             name?: string;
             error?: string;
             usesDecisions?: boolean;
@@ -580,6 +587,7 @@ export function ImportCharacterModal({ open, onClose, library = "character", imp
             message: result.success
               ? localizeUi("ui.modals.importcharactermodal.importedName", { name: result.name ?? file.name })
               : (result.error ?? localizeUi("ui.modals.importcharactermodal.importFailed")),
+            characterId: result.type === "marinara_character" ? result.id : undefined,
           });
         } catch (error) {
           nextResults.push({
@@ -641,6 +649,10 @@ export function ImportCharacterModal({ open, onClose, library = "character", imp
         }
       }
 
+      // On a phone, a card file is the introduction's way to a character somebody else made.
+      if (RUNS_ON_PHONE && !isPersona) {
+        noteMadeInIntroduction("character", nextResults.find((row) => row.success && row.characterId)?.characterId);
+      }
       finishRound(nextResults);
       decisionImports.notify(nextResults, localizeUi);
       // A single split card gets the same summary dialog as the editor's split button; a batch keeps
@@ -874,6 +886,7 @@ export function ImportCharacterModal({ open, onClose, library = "character", imp
             ref={updateChoiceRef}
             className="scroll-mt-2 rounded-xl border border-[var(--primary)]/30 bg-[var(--primary)]/10 p-4 max-sm:p-3"
             data-import-card-update
+            data-tour={isPersona ? undefined : "import-question"}
           >
             <div className="flex items-start gap-3">
               {/* Phones: no icon column, so the choices get the width they need (p3-11). */}
@@ -929,7 +942,10 @@ export function ImportCharacterModal({ open, onClose, library = "character", imp
           </div>
         )}
         {pendingLorebookChoice && (
-          <div className="rounded-xl border border-[var(--primary)]/30 bg-[var(--primary)]/10 p-4">
+          <div
+            className="rounded-xl border border-[var(--primary)]/30 bg-[var(--primary)]/10 p-4"
+            data-tour={isPersona ? undefined : "import-question"}
+          >
             <div className="flex items-start gap-3">
               <BookOpen className="mt-0.5 shrink-0 text-[var(--primary)]" size="1.125rem" />
               <div className="min-w-0 flex-1">
@@ -1302,6 +1318,7 @@ export function ImportCharacterModal({ open, onClose, library = "character", imp
               tabIndex={0}
               onClick={() => openFilePicker()}
               onKeyDown={(event) => activateRowFromKey(event, openFilePicker)}
+              data-tour={isPersona ? undefined : "character-files"}
               className={`flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed p-8 transition-all ${
                 dragOver
                   ? "border-[var(--primary)] bg-[var(--primary)]/10"

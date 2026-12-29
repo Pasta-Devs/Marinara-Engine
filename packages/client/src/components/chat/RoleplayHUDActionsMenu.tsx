@@ -1,5 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Check, ChevronDown, Code2, Pencil, RefreshCw, Sparkles, Square, Trash2, X } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  ChevronDown,
+  Code2,
+  History,
+  Pencil,
+  RefreshCw,
+  Sparkles,
+  Square,
+  Trash2,
+  X,
+} from "lucide-react";
 import { BUILT_IN_AGENTS, publicAgentOutput, type Message, type AdvancedMemoryStatus } from "@marinara-engine/shared";
 import { useAdvancedMemoryAction } from "../../hooks/use-advanced-memory";
 import { AdvancedMemoryProgress } from "./AdvancedMemoryProgress";
@@ -16,6 +28,7 @@ import { AgentThinkingPanel } from "../agents/AgentThinkingPanel";
 import { AgentTaskStatus } from "../agents/AgentTaskStatus";
 import { AgentOutputSpoiler } from "../agents/AgentOutputSpoiler";
 import { selectPackageAlert, selectPackageBusy, useAgentStore } from "../../stores/agent.store";
+import { useTrackerBackfillStore } from "../../stores/backfill.store";
 import { useUIStore } from "../../stores/ui.store";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
@@ -57,6 +70,8 @@ interface RoleplayHUDActionsMenuProps {
   enabledAgentTypes?: Set<string>;
   clearGameState: () => void;
   onRetriggerTrackers?: () => void;
+  /** Opens the tracker backfill (#11942), or the one that is running; the button is hidden without it. */
+  onBackfillTrackers?: () => void;
   onRetryFailedAgents?: () => void;
   onStopAgents?: () => Promise<void>;
   failedAgentTypes?: string[];
@@ -83,6 +98,7 @@ export function RoleplayHUDActionsMenu({
   enabledAgentTypes,
   clearGameState,
   onRetriggerTrackers,
+  onBackfillTrackers,
   onRetryFailedAgents,
   onStopAgents,
   failedAgentTypes,
@@ -96,6 +112,7 @@ export function RoleplayHUDActionsMenu({
   const actionLook = { trackerPanel, actionButtons };
   const memoryAction = useAdvancedMemoryAction(chatId);
   const taskProgress = useAgentStore((state) => state.taskProgress);
+  const backfillRunning = useTrackerBackfillStore((state) => chatId in state.runs);
   const hasAgentThinking = useAgentStore(
     (state) => showInjectionsTab === true && state.agentThinking.some((entry) => entry.chatId === chatId),
   );
@@ -533,6 +550,22 @@ export function RoleplayHUDActionsMenu({
                 : hasActiveCustomAgent
                   ? localizeUi("ui.chat.roleplayhudactionsmenu.reRunTrackersCustomAgents")
                   : localizeUi("ui.chat.roleplayhudactionsmenu.reRunTrackers")}
+            </button>
+          )}
+          {showTrackerActions && onBackfillTrackers && (
+            <button
+              onClick={() => {
+                onBackfillTrackers();
+                onClose();
+              }}
+              disabled={isGenerationBusy && !backfillRunning}
+              className={hudActionClass(
+                "flex w-full items-center gap-2 px-3 py-2 text-[0.625rem] font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)]/45 hover:text-[var(--foreground)] disabled:opacity-50 max-sm:min-h-11",
+                actionLook,
+              )}
+            >
+              <History size="0.6875rem" />
+              {localizeUi(backfillRunning ? "chat.trackers.backfill.showProgress" : "chat.trackers.backfill.action")}
             </button>
           )}
           {showRetryFailedAction && (

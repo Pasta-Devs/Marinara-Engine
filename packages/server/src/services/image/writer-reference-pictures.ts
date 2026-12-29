@@ -1,8 +1,8 @@
 /**
  * Writer reference pictures.
  *
- * When the image connection drops reference pictures (NovelAI V5, and every backend the support table marks
- * false), the Illustrator's prompt writer gets them instead, with a user-editable instruction that says what to
+ * When the image connection drops reference pictures (NovelAI before V4.5, and every backend the support table
+ * marks false), the Illustrator's prompt writer gets them instead, with a user-editable instruction that says what to
  * carry over (art style, the character's look, or both). A writer cannot match a model that takes the picture,
  * but it can turn what it sees into prompt words instead of losing the reference entirely.
  */
@@ -19,6 +19,7 @@ import { avatarImageService } from "../avatars/generation/generation-context.js"
 import { imageConnectionTakesReferencePicture } from "./image-generation.js";
 import {
   resolveIllustratorCharacterReferences,
+  type ReferencePictureInclusion,
   type IllustratorChatCharacterReference,
   type IllustratorPersonaReference,
 } from "./illustrator-references.js";
@@ -224,8 +225,8 @@ export function imageConnectionTakesEntryPictures(imageConnection: ImageConnecti
 /**
  * The writer's pictures for one Illustrator run, or null with a log line saying why not. Shared by the chat
  * pipeline, `[illustrate:]`, the retry route and the Gallery's illustrate button, so they all route alike.
- * Follows the effective "Send avatar references" (images: the chat override wins, then the agent's) and the
- * "Reference pictures go to" target.
+ * Follows the effective "Send avatar references" (images: the chat override wins, then the agent's; off, only
+ * character sheets whose card sends them) and the "Reference pictures go to" target.
  */
 type CollectWriterReferenceArgs = {
   agentSettings: Record<string, unknown> | null | undefined;
@@ -262,24 +263,18 @@ export async function collectWriterReferencePictures(
 async function collectWriterReferencePicturesOrThrow(
   args: CollectWriterReferenceArgs,
 ): Promise<WriterReferencePayload | null> {
-  const avatarReferencesOn =
-    typeof args.chatMeta.illustratorUseAvatarReferences === "boolean"
-      ? args.chatMeta.illustratorUseAvatarReferences
-      : args.agentSettings?.useAvatarReferences === true;
-  if (!avatarReferencesOn) return null;
+  const avatarReferencesOn = illustratorAvatarReferencesOn(args.chatMeta, args.agentSettings);
+  // Off, a run without a sheet has nothing to skip, so its reasons are only for debugging.
+  const logSkip = avatarReferencesOn ? logger.info.bind(logger) : logger.debug.bind(logger);
   const target = resolveReferencePictureTarget(args.chatMeta.illustratorReferencePictureTarget, args.agentSettings);
   const takesReferences = imageConnectionTakesReferences(args.imageConnection);
   if (!routeReferencePictures(target, takesReferences).toWriter) {
-    if (target === "auto")
-      logger.info("[writer-references] Skipped: the image connection takes reference pictures itself");
+    if (target === "auto") logSkip("[writer-references] Skipped: the image connection takes reference pictures itself");
     return null;
   }
   const readsImages = modelReadsImages({ id: args.writer.connectionId, imageInput: args.writer.imageInput });
   if (readsImages === false || writerRejectsPictures(args.writer.visionKey)) {
-    logger.info(
-      "[writer-references] Skipped: the Illustrator's writer (%s) does not read images",
-      args.writer.visionKey,
-    );
+    logSkip("[writer-references] Skipped: the Illustrator's writer (%s) does not read images", args.writer.visionKey);
     return null;
   }
   const inactiveIds = new Set(
@@ -297,7 +292,7 @@ async function collectWriterReferencePicturesOrThrow(
     requestedNames,
     promptText: "",
     fallbackToChatCharacters: false,
-    includeReferenceImages: true,
+    includeReferenceImages: avatarReferencesOn || "sheets",
     includePersonaWhenMentionedInPrompt: false,
     maxReferences: WRITER_REFERENCE_MAX_PICTURES,
   });
@@ -308,7 +303,8 @@ async function collectWriterReferencePicturesOrThrow(
     if (dataUrl) pictures.push({ label: resolution.referenceNames[index] ?? "reference", dataUrl });
   }
   const room = WRITER_REFERENCE_MAX_PICTURES - pictures.length;
-  if (room > 0 && args.lorebookImageEntries) {
+  // With avatar references off, lorebook pictures go to the image model, whatever the target.
+  if (room > 0 && avatarReferencesOn && args.lorebookImageEntries) {
     const lorebook = await readLorebookReferenceImages((await args.lorebookImageEntries()) ?? [], room);
     for (const [index, image] of lorebook.images.entries()) {
       const dataUrl = await prepareWriterReferencePicture(image);
@@ -316,7 +312,7 @@ async function collectWriterReferencePicturesOrThrow(
     }
   }
   if (pictures.length === 0) {
-    logger.info("[writer-references] Skipped: no reference pictures for %s", requestedNames.join(", ") || "the cast");
+    logSkip("[writer-references] Skipped: no reference pictures for %s", requestedNames.join(", ") || "the cast");
     return null;
   }
   return { instruction: readWriterReferenceSettings(args.agentSettings).instruction, pictures };
@@ -328,11 +324,45 @@ export function readWriterReferenceNames(memory: Record<string, unknown>): strin
   return Array.isArray(names) ? names.filter((name): name is string => typeof name === "string") : [];
 }
 
+/** The effective "Send Avatar References" for images: the chat's own setting, else the agent's. */
+function illustratorAvatarReferencesOn(
+  chatMeta: Record<string, unknown>,
+  agentSettings: Record<string, unknown> | null | undefined,
+): boolean {
+  return typeof chatMeta.illustratorUseAvatarReferences === "boolean"
+    ? chatMeta.illustratorUseAvatarReferences
+    : agentSettings?.useAvatarReferences === true;
+}
+
+/**
+ * What an illustration's request sends of its cast, for every way one is made: all their pictures with "Send Avatar
+ * References" on, else the sheets of cards that send theirs (#11975). `include` is false when the image model gets
+ * none at all ("Prompt writer", or "Automatic" on a connection that can't take them). A custom image agent has only
+ * its own switch (`usesChatSettings` false).
+ */
+export function illustratorReferencePictures(args: {
+  chatMeta: Record<string, unknown>;
+  agentSettings: Record<string, unknown> | null | undefined;
+  imageConnection: ImageConnectionLike;
+  usesChatSettings?: boolean;
+}): { avatarReferencesOn: boolean; imageModelGetsReferences: boolean; include: ReferencePictureInclusion } {
+  const chatMeta = args.usesChatSettings === false ? {} : args.chatMeta;
+  const avatarReferencesOn = illustratorAvatarReferencesOn(chatMeta, args.agentSettings);
+  const imageModelGetsReferences =
+    args.usesChatSettings === false ||
+    imageModelGetsReferencePictures(chatMeta, args.agentSettings, args.imageConnection);
+  return {
+    avatarReferencesOn,
+    imageModelGetsReferences,
+    include: imageModelGetsReferences && (avatarReferencesOn || "sheets"),
+  };
+}
+
 /**
  * Whether the image model still gets the avatar references once the writer may have them: not for "Prompt writer",
  * nor for "Automatic" when the image connection cannot take them.
  */
-export function imageModelGetsReferencePictures(
+function imageModelGetsReferencePictures(
   chatMeta: Record<string, unknown>,
   agentSettings: Record<string, unknown> | null | undefined,
   imageConnection: ImageConnectionLike,

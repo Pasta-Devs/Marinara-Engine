@@ -260,8 +260,8 @@ final class IPhoneTests: QCTestCase {
             XCTAssertEqual(try state()["engineUserScripts"] as? Int, 2, "engine-page.js in the page's world and in the app's own")
             XCTAssertEqual(
                 try js("return Object.keys(window.MarinaraAndroid).join()") as? String,
-                "getNotificationPermission,requestNotificationPermission,showNotification",
-                "the page has the notification functions of the old Android app, and nothing else of it"
+                "termsVersion,getNotificationPermission,requestNotificationPermission,showNotification",
+                "the page has the notification functions of the old Android app and nothing else of it, and the accepted terms"
             )
             let frames = try js("return window.qcFrames") as? [[String: Any]] ?? []
             print("[mobile-qc] the frames found: \(frames)")
@@ -281,7 +281,14 @@ final class IPhoneTests: QCTestCase {
             XCTAssertEqual(try js("return MarinaraAndroid.getNotificationPermission()") as? String, "default")
             XCTAssertFalse(springboard.alerts.firstMatch.exists, "nothing has asked yet")
             try js("MarinaraAndroid.requestNotificationPermission(); return true")
-            try allowPrompt(reason: "Would Like to Send You Notifications")
+            do {
+                try allowPrompt(reason: "Would Like to Send You Notifications")
+            } catch {
+                // An answer that fails too must not hide the first error.
+                let heard = (try? js("return qcSaid.join()")) ?? "no answer"
+                print("[mobile-qc] without the prompt the page heard: \(heard)")
+                throw error
+            }
             try waitFor("the page to hear of it", timeout: 15) { try js("return qcSaid.join()") as? String == "granted" }
             // On a machine without processor time to spare the page may not run off the screen, so the test leaves up to
             // three times and then says so instead of failing (see FilesTests.testNotifications).

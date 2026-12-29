@@ -800,7 +800,7 @@ More combat improvements are on the way. Before you use a decision model anywher
 - all currently built-in agents;
 - hierarchical spatial maps for Roleplay and Game;
 - Conversation audio and video calls;
-- UNO;
+- Last Card;
 - Chess;
 - Poker;
 - 8-Ball Pool;
@@ -1971,13 +1971,15 @@ In Roleplay, a message can include whispers that are not part of its `content`. 
 runs reads them, and a package that reads the chat itself can now read the same text. Each record
 from `persistence.listMessages(chatId)` gets `agentContent`: the message as Engine agents read it.
 Each whisper appears in its place, marked `[Private whisper to <name>: …]`, and the text of a message that is only
-a whisper is its whispers. A document that a character hands over, such as a letter, comes after the
+a whisper is its whispers. A masked phrase appears as `[mask: show="…" truth="…"]`; the player reads only `show`.
+A document that a character hands over, such as a letter, comes after the
 message. The player's private notes are left out.
 
 `agentContent` is there only in Roleplay chats. It is missing in other modes and in a hosted
 multiplayer room, where everyone sees what agents write. `content` never changes: it is still the
 public text. `extra` doesn't change either: it is the message's saved data, with every whisper in it,
-in every mode. Never show text built from it to players or characters a whisper was not for.
+in every mode. Never show text built from it to players or characters a whisper was not for, and never
+show the truth of a mask.
 
 ```ts
 const messages = await api.runtime.persistence.listMessages(chatId);

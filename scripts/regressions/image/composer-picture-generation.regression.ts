@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { mock } from "node:test";
 import { join } from "node:path";
 import { createRequire } from "node:module";
+import { giveCharacterSheet } from "../fixtures/character-sheet.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 
 // The composer's Generate a picture (#10570): `POST /gallery/:chatId/generate-image` with `kind: "picture"` works in
@@ -629,6 +630,36 @@ try {
   });
   assert.equal(regenerated.statusCode, 200, regenerated.body);
   assert.equal(requests.at(-1)!.pictures, 1, "Regenerate sends the recorded pictures again");
+  // With the setting off, only a card that sends its character sheet has a picture to send (#11975).
+  await chats.patchMetadata(referenceChat.id, { selfieUseAvatarReferences: false });
+  const zoe = await characters.create(characterDataSchema.parse({ name: "Zoe" }));
+  assert.ok(zoe);
+  await giveCharacterSheet({ db, storeDir: store.dir, characterId: zoe.id, picture: png });
+  const sheetChat = await chats.create({
+    name: "Sheet references",
+    mode: "conversation",
+    characterIds: [avi.id, zoe.id],
+    connectionId: null,
+  });
+  assert.ok(sheetChat);
+  await chats.patchMetadata(sheetChat.id, { imageGenConnectionId: editsImage.id });
+  const sheetPicture = await generate(sheetChat.id, {
+    kind: "picture",
+    prompt: "Avi and Zoe wave",
+    characterIds: [avi.id, zoe.id],
+    queueImageGenerationRequests: false,
+  });
+  assert.equal(sheetPicture.statusCode, 200, sheetPicture.body);
+  assert.equal(requests.at(-1)!.pictures, 1, "Zoe's sheet goes, Avi's avatar doesn't");
+  assert.match(requests.at(-1)!.prompt, /Attached are reference images of Zoe\b/u);
+  assert.deepEqual(
+    parseChatImageGenerationRecord(
+      (await createGalleryStorage(db).getById(sheetPicture.json().id, sheetChat.id))!.generation,
+    )?.references?.characterIds,
+    [zoe.id],
+    "Regenerate sends Zoe's picture again, not Avi's",
+  );
+  await chats.patchMetadata(referenceChat.id, { selfieUseAvatarReferences: true });
   // The setting is on, but this image model takes no reference pictures: none are sent, reported or recorded.
   await chats.patchMetadata(referenceChat.id, { imageGenConnectionId: image.id });
   const requestsBeforeNoRefs = requests.length;

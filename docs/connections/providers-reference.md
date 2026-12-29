@@ -72,7 +72,7 @@ An aggregator is a service where one key reaches models from many companies. Ope
 
 1. A service-account JSON key (a file Google Cloud gives you that names a service account).
 2. An OAuth access token, for example from `gcloud auth print-access-token`.
-3. A Vertex API key.
+3. A Vertex API key. Google does not list its models for these keys, so the model picker shows Marinara's own list.
 
 **Gemini 4 Argon**, **Gemini 4 Carbon**, and **Gemini 4 Neon** run only in the `global`, `us`, and `eu` locations, not in one region such as `us-central1`, according to a note in Marinara's code that follows Google's documentation. To use any of them, set the address to `https://aiplatform.googleapis.com/v1/projects/YOUR_PROJECT_ID/locations/global`. With another location, Google returns an error and Marinara shows it.
 
@@ -158,6 +158,8 @@ Connect DeepSeek with its own tile, not by pointing **OpenAI** at DeepSeek's add
 **AI Horde** is a free network where volunteers run models on their own computers. Its tile sets up an **OpenAI-compatible** connection with AI Horde's address.
 
 The **API key** field starts with the anonymous key `0000000000`, which works without an account. Anonymous requests wait longest in the queue. A free key from `aihorde.net/register` waits less, and you earn kudos (Horde points that move your requests up the queue) when you share your own computer with the network.
+
+Without kudos, AI Horde also limits how long a reply and a prompt (everything Marinara sends with your message) can be. The limits get smaller when the network is busy. Marinara then asks again by itself: for a shorter reply, and without the oldest messages if the prompt is too long.
 
 The model list shows the models that volunteers run at the moment, so it changes often. The queue decides how long a reply takes: a few seconds, or several minutes. If a reply times out, try another model, or raise the server's time limits (see [Timeouts](#timeouts)).
 

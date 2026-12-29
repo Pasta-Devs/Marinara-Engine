@@ -5926,7 +5926,7 @@ html[data-marinara-accent-animation] .mari-message-action {
   left: -0.3rem;
 }
 
-  /* The 22px copy / edit / delete icons under a message, hit 44px high; across, only half the
+/* The 22px copy / edit / delete icons under a message, hit 44px high; across, only half the
      0.375rem gap, so neighbours never overlap. */
 :root[data-marinara-touch-device="true"] .mari-message-action {
   position: relative;
@@ -6143,7 +6143,7 @@ html[data-mari-software-keyboard-open]
   display: none;
 }
 
-[data-mari-companion="sheet"] > .mari-companion-panel > header {
+[data-mari-companion="sheet"] > .mari-companion-panel > :is(header, .omnibar-settings-sheet) {
   padding-top: 0;
 }
 

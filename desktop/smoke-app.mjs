@@ -53,8 +53,8 @@ export function ownFolders(scratch) {
 }
 
 /**
- * Runs in the window's page. A new install asks for its language before anything else: goes on in English, and answers
- * whether it did. Called until then.
+ * Runs in the window's page. After the age and the terms (scripts/first-start-terms.mjs) a new install asks for its
+ * language: goes on in English, and answers whether it did. Called until then.
  */
 export function clickPastLanguageScreen() {
   const screen = document.querySelector('[data-component="FirstStartLanguage"]');

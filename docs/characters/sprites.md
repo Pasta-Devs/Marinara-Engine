@@ -107,8 +107,8 @@ Before you start: add an image-generation connection. For animated sprites you a
 1. Open **Add sprites** and click **Generate sprite**. In the persona editor, the button is in **Add sprite**. The **Generate Sprites** window opens.
 2. Choose a source at the top: **Expressions (Portrait)** or **Full-body**.
 3. Pick an **Image Generation Connection**.
-4. Optionally add up to four **Reference images**, or tick a box to use the current avatar or the character sheet as a reference. When the character already has sprites, **Use a saved sprite as a reference image** is on: its resting face (neutral when there is one) is sent with the request, so the new sprites look like the ones you have.
-5. Check the **Appearance description**. It starts with the same look the avatar generator uses: the image appearance when it is turned on, otherwise the card's appearance or description. It is required.
+4. Optionally add **Reference images**, or tick a box to use the current avatar or the [character sheet](#character-sheet) as a reference. Up to four pictures are sent, and each ticked box counts as one. When the character already has sprites, **Use a saved sprite as a reference image** is on: its resting face (neutral when there is one) is sent with the request, so the new sprites look like the ones you have.
+5. Check the **Appearance description**. It starts with the same look the avatar generator uses: the image appearance when it is turned on, otherwise the card's appearance or description. It is required, unless **Use the character sheet as a reference** is ticked.
 6. Optionally turn on **Transparent sprite background**. Marinara makes the background see-through. A model that draws see-through pictures is asked for one, and its edges are kept exactly as drawn. Any other model draws a plain green, magenta or cyan background that differs from your **Appearance description** colors, and Marinara removes it. The line under the box says which applies. Which models draw see-through pictures is set on the connection: see [Transparent backgrounds](../media/image-providers.md#transparent-backgrounds).
 7. Set **Expression count** (or **Pose count** for full-body) and pick which expressions or poses to make.
 8. Optional, for expressions: tick **Flag faces that don't match their expression**. A [decision model that reads pictures](../connections/decision-models.md#features-that-look-at-pictures) looks at each face after it is drawn and marks any that may not show its expression with **Check**, so you can untick or redraw it. Each face takes a moment. Without such a model, the box is greyed out.
@@ -168,7 +168,14 @@ Click **Select** to show checkboxes and **Select all sprites**, then drag the se
 
 ### Character Sheet
 
-The **Character Sheet** sits at the top of the **Images** tab, above the sprites, and opens with **Manage**. Create or upload a sheet there. Turn on **Use as reference image** to prefer it for the character's likeness.
+The **Character sheet** sits at the top of the **Images** tab, above the sprites. It is a picture that shows image models how the character looks, often from several sides. Click **Manage** to create, upload or pick one.
+
+**Use as reference for illustrations**, a switch that shows after you click **Manage**, sends the sheet in place of the avatar in pictures from the [Illustrator](../media/illustrator-agent.md), [selfies](../conversation/selfies.md) and clips. The Illustrator and selfies send it even when **Send avatar references** is off. Clips follow that setting. The image service must accept reference pictures, and some charge for each one: NovelAI charges Anlas.
+
+When you generate an avatar, an outfit picture, stickers, emoji or sprites, you can draw them from the sheet: click it under **Reference images**, or tick **Use the character sheet as a reference** in the sprite generator. You can then leave the description empty. With **Use as reference for illustrations** on, the sheet is picked from the start, in place of the avatar. You can use both.
+
+If the connection can't take reference pictures, pick another connection or write a description.
+
 
 ## Export sprites
 

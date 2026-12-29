@@ -47,8 +47,9 @@ Before you start: add an image generation connection.
    The **Style** line under the image model shows the art style the picture gets. Select **Change** to use another style for this picture only. See [Style for one picture](../media/style-profiles.md#style-for-one-picture).
    When the model can work from pictures, **References** holds the pictures it is sent. See [Choose reference pictures](#choose-reference-pictures).
 3. For a sticker or emoji sheet, list the names in **Stickers to draw** or **Emoji to draw**, separated by commas. Up to 16 fit on one sheet.
-4. Click **Generate**.
-5. Click **Save as Background**, **Save Stickers** or **Save Emoji**, or **Save as Character Sheet**.
+4. Stickers and emoji can be drawn from the avatar or the [character sheet](sprites.md#character-sheet): tick the box for the one you want.
+5. Click **Generate**.
+6. Click **Save as Background**, **Save Stickers** or **Save Emoji**, or **Save as Character Sheet**.
 
 ### Choose reference pictures
 

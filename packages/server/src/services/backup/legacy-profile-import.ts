@@ -182,6 +182,8 @@ export async function importLegacyProfile(
                 ? p.trackerCardColors
                 : JSON.stringify(p.trackerCardColors ?? { mode: "chat" }),
             personaStats: p.personaStats,
+            trackerCustomFieldDefaults:
+              typeof p.trackerCustomFieldDefaults === "string" ? p.trackerCustomFieldDefaults : "",
             tags: JSON.stringify(withImportTags(parseTagList(p.tags), "backup", importTags)),
             savedStatusOptions:
               typeof p.savedStatusOptions === "string"

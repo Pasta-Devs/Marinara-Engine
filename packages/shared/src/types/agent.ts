@@ -380,6 +380,8 @@ export interface AgentContext {
    * actually holding the sword.
    */
   narrationOverride?: string;
+  /** The messages are one stretch of the story, read in full, and not the history of one reply (a tracker backfill). */
+  isStoryStretch?: boolean;
   chatId: string;
   chatMode: string;
   /** Prompt wrapper format selected for this generation. */
@@ -393,7 +395,8 @@ export interface AgentContext {
     id?: string;
     role: string;
     content: string;
-    characterId?: string;
+    /** Null when the Narrator said it (`messageSpeakerId`). */
+    characterId?: string | null;
     /** Speaker label for agent history; set only when the message has exactly one speaker. */
     speakerName?: string;
     /** Tracker state snapshot for this message (if any). */
@@ -489,7 +492,9 @@ export interface AgentContext {
     scenario?: string;
     /** Sent instead of the card when the agent's Persona source is set to Public Face. */
     publicFace?: string;
-    personaStats?: { enabled: boolean; bars: Array<{ name: string; value: number; max: number; color: string }> };
+    personaStats?: { enabled: boolean; bars: import("./persona.js").PersonaStatBar[] };
+    /** The persona card's tracker custom fields, with the notes only Persona Stats gets (#11940). */
+    customFields?: import("./character.js").CharacterTrackerCustomFieldDefault[];
     /** The persona's Wardrobe outfits and Forms and the worn ones, for Persona Stats changing them (#10465). */
     wardrobe?: PersonaWardrobeChoices;
     rpgStats?: {

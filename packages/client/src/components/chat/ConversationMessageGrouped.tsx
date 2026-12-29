@@ -10,6 +10,7 @@ import {
 import { Eye, Pencil, Users } from "lucide-react";
 import { countReactableSpeakers, normalizeTextForMatch } from "@marinara-engine/shared";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
+import { renderBlankLines } from "../../lib/markdown";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { nameColorStyle } from "../../lib/inline-name-colors";
 import {
@@ -402,13 +403,14 @@ export function ConversationMessageGrouped({
               );
             }
 
-            const paragraphs = combinedText
-              .split(/\n{2,}/)
-              .map((p) => p.trim())
-              .filter(Boolean);
             // Whitespace-only segment: render nothing — an empty [data-card-css]
             // wrapper would let container-styling themes paint a phantom box.
-            if (paragraphs.length === 0) return null;
+            if (!segHasText) return null;
+            // Every second entry holds the line breaks between two paragraphs. A run needs one line without any
+            // spaces, so code whose blank lines hold its indent stays whole.
+            const [firstParagraph, ...laterParagraphs] = combinedText
+              .trim()
+              .split(/(\n(?:[^\S\n]+\n)*\n(?:[^\S\n]*\n)*)/);
 
             return (
               <Fragment key={i}>
@@ -472,7 +474,7 @@ export function ConversationMessageGrouped({
                         style={messageTextStyle}
                       >
                         <MessageContent
-                          content={paragraphs[0]!}
+                          content={firstParagraph!.trim()}
                           mentionNames={mentionNames}
                           emojiMap={emojiMap}
                           stickerMap={stickerMap}
@@ -483,24 +485,27 @@ export function ConversationMessageGrouped({
                       </div>
                     </div>
                   </div>
-                  {paragraphs.slice(1).map((para, pi) => (
-                    <div
-                      key={pi}
-                      data-context-menu-message-target
-                      className="mari-chat-style-text pl-14 mt-0.5 text-[0.9375rem] leading-relaxed break-words whitespace-pre-wrap"
-                      style={messageTextStyle}
-                    >
-                      <MessageContent
-                        content={para}
-                        mentionNames={mentionNames}
-                        emojiMap={emojiMap}
-                        stickerMap={stickerMap}
-                        onImageOpen={(url) => onImageOpen(url)}
-                        selfCharacterId={segSelfId}
-                        galleryIndex={galleryIndex}
-                      />
-                    </div>
-                  ))}
+                  {laterParagraphs.map((para, pi) =>
+                    pi % 2 === 0 ? null : (
+                      <div
+                        key={pi}
+                        data-context-menu-message-target
+                        className="mari-chat-style-text pl-14 mt-0.5 text-[0.9375rem] leading-relaxed break-words whitespace-pre-wrap"
+                        style={messageTextStyle}
+                      >
+                        {renderBlankLines(laterParagraphs[pi - 1]!.split("\n").length - 2, "compact")}
+                        <MessageContent
+                          content={para.trim()}
+                          mentionNames={mentionNames}
+                          emojiMap={emojiMap}
+                          stickerMap={stickerMap}
+                          onImageOpen={(url) => onImageOpen(url)}
+                          selfCharacterId={segSelfId}
+                          galleryIndex={galleryIndex}
+                        />
+                      </div>
+                    ),
+                  )}
                 </div>
                 {segReactionRow && <div className="mari-message-reactions-row pl-14 mt-1">{segReactionRow}</div>}
               </Fragment>

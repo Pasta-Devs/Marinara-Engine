@@ -23,14 +23,14 @@ The `.zip` holds:
 
 - your saved text data (characters, chats, lorebooks, presets, connections, settings);
 - your uploaded and generated files, such as avatars, sprites, backgrounds, gallery images, fonts, custom emoji and stickers, and your custom notification sound;
-- the `.encryption-key` file, when it exists;
+- the `.encryption-key` file, when it exists. The iPhone and iPad app has none (see [Keep the encryption key file](where-data-is-stored.md#keep-the-encryption-key-file));
 - a `RESTORE.txt` note about restoring files by hand (see [Restore by hand](#restore-by-hand)).
 
 For the folder names, see [Where Marinara Stores Your Data](where-data-is-stored.md).
 
 > **Warning:** A backup holds your saved API keys and the `.encryption-key` file that unlocks them. Never share it. Store it somewhere private.
 
-On Android you cannot reach the app's data folder, so **Download backup** is the way to get a copy off the device.
+On Android, iPhone and iPad you cannot reach the app's data folder, so **Download backup** is the way to get a copy off the device.
 
 If it did not work: if you see "Backup preparation timed out after one hour.", try again. If another device cannot download, check the admin secret (see above).
 
@@ -159,7 +159,7 @@ Use this only if **Import profile** cannot be used. The `.zip` has one folder in
 3. Copy the folders and the `.encryption-key` file from the unzipped folder into your data folder. See [Where Marinara Stores Your Data](where-data-is-stored.md).
 4. Start Marinara.
 
-Keep the `.encryption-key` file with the `storage` folder, or the saved API keys cannot be read.
+Keep the `.encryption-key` file with the `storage` folder, or the saved API keys cannot be read. A backup from the iPhone or iPad app has no such file, so enter your API keys again.
 
 The **Existing backups** list in **Backup & restore** is normally empty. You do not need it.
 

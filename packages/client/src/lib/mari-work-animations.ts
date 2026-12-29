@@ -1,4 +1,5 @@
 import type { MariPresetId } from "@marinara-engine/shared";
+import { RUNS_ON_PHONE } from "./build-flags";
 import type { SeasonalThemeId } from "./seasonal-themes";
 
 export const MARI_STORY_STATES = [
@@ -82,7 +83,7 @@ const packPoses = (packId: string) =>
     string
   >;
 
-export const MARI_APPEARANCE_PACKS: readonly MariAppearancePack[] = [
+const ALL_MARI_APPEARANCE_PACKS: readonly MariAppearancePack[] = [
   {
     id: "basic",
     label: "Classic Mari",
@@ -211,6 +212,11 @@ export const MARI_APPEARANCE_PACKS: readonly MariAppearancePack[] = [
     season: "newyearsday",
   },
 ];
+
+/** A phone's app comes without Dottore's pictures (mobile/phone-client.mjs), so a saved choice of his shows Classic. */
+export const MARI_APPEARANCE_PACKS = RUNS_ON_PHONE
+  ? ALL_MARI_APPEARANCE_PACKS.filter((pack) => pack.id !== "dottore")
+  : ALL_MARI_APPEARANCE_PACKS;
 
 /**
  * Loading tiers apply only to the selected pack.

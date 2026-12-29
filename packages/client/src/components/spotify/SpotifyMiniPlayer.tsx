@@ -31,6 +31,7 @@ import {
   SPOTIFY_SCENE_TRACK_CHANGE_SUPPRESS_MS,
   type SpotifySceneTrackChangeDetail,
 } from "../../lib/spotify-playback-events";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { MusicSourceButton } from "../music/MusicSourceButton";
@@ -163,7 +164,10 @@ const REPEAT_TRACK_END_GRACE_MS = 15_000;
 const REPEAT_TRACK_REPLAY_COOLDOWN_MS = 8_000;
 const MANUAL_CONTROL_REPEAT_SUPPRESS_MS = 15_000;
 const DJ_MARI_PLAYLIST_READY_TOAST_MS = 20_000;
-const DOTTOR_SUPPORT_GIF = "/sprites/dottore/dottore_jumping.gif";
+/** The phone's app comes without the first picture (mobile/phone-client.mjs). */
+const PLAYLIST_TOAST_PICTURE = RUNS_ON_PHONE
+  ? "/sprites/mari/chibi-professor-mari.webp"
+  : "/sprites/dottore/dottore_jumping.gif";
 const SPOTIFY_VOLUME_UNSUPPORTED_MESSAGE =
   "This Spotify device does not allow remote volume control. Use the device volume buttons instead.";
 
@@ -501,7 +505,7 @@ export function SpotifyMiniPlayer({
       () => (
         <div className="flex max-w-[22rem] items-center gap-3 pr-1 text-[var(--foreground)]">
           <img
-            src={DOTTOR_SUPPORT_GIF}
+            src={PLAYLIST_TOAST_PICTURE}
             alt=""
             className="h-14 w-14 shrink-0 rounded-lg object-contain"
             draggable={false}

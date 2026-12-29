@@ -2,10 +2,11 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { notifyManager, useQueryClient, type InfiniteData, type QueryClient } from "@tanstack/react-query";
 import { useShallow } from "zustand/react/shallow";
 import { isChatProvider, type Chat, type Message } from "@marinara-engine/shared";
-import type { IntroductionSnapshot } from "../lib/ai-introduction-cards";
+import { readTalk, type IntroductionChat, type IntroductionSnapshot } from "../lib/ai-introduction-cards";
 import { chatKeys } from "../lib/chat-keys";
 import { getChatCharacterIds } from "../lib/chat-macros";
 import { isConnectionFlagTrue } from "../lib/connection-filters";
+import { generationStatusKeys } from "../lib/query-keys";
 import { useChatStore } from "../stores/chat.store";
 import { useOverhaulStore } from "../stores/overhaul.store";
 import { isMobileShellViewport, useUIStore } from "../stores/ui.store";
@@ -17,7 +18,7 @@ import { connectionKeys } from "./use-connections";
 /** What the page itself tells (AiIntroduction reads it where it looks for the card's control). */
 type PageFacts = Pick<IntroductionSnapshot, "typed" | "seen" | "failed">;
 type CacheFacts = Pick<IntroductionSnapshot, "connections" | "anyAccount" | "characters" | "conversations"> & {
-  chat: { mode: string | null; hasCharacter: boolean; hasPersona: boolean; said: boolean } | null;
+  chat: Omit<IntroductionChat, "id" | "settingUp"> | null;
 };
 
 /**
@@ -30,7 +31,11 @@ function readCache(queryClient: QueryClient, chatId: string | null, settingUp: b
   const characters = queryClient.getQueryData<unknown[]>(characterKeys.list());
   const chats = queryClient.getQueryData<Chat[]>(chatKeys.list());
   const chat = chatId ? queryClient.getQueryData<Chat>(chatKeys.detail(chatId)) : undefined;
-  const messages = chatId ? queryClient.getQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId)) : undefined;
+  const transcript = chatId ? queryClient.getQueryState<InfiniteData<Message[]>>(chatKeys.messages(chatId)) : undefined;
+  // The newest page comes first, each with its oldest message first.
+  const talk = readTalk(transcript?.data?.pages.toReversed().flat() ?? []);
+  // The open chat asks this after a restart of the app, while the server may still be writing.
+  const status = chatId ? queryClient.getQueryState<{ active: boolean }>(generationStatusKeys.chat(chatId)) : undefined;
   return {
     connections: connections
       ?.filter((row) => isChatProvider(String(row.provider ?? "")))
@@ -49,7 +54,8 @@ function readCache(queryClient: QueryClient, chatId: string | null, settingUp: b
           mode: chat.mode,
           hasCharacter: getChatCharacterIds(chat).length > 0,
           hasPersona: !!(chat.personaId || chat.personaCharacterId),
-          said: messages?.pages.some((page) => page.some((message) => message.role === "user")) ?? false,
+          ...talk,
+          answering: !!status?.data?.active || [status, transcript].some((query) => query?.fetchStatus === "fetching"),
         }
       : null,
   };
@@ -60,6 +66,7 @@ export function useIntroductionSnapshot(page: PageFacts): IntroductionSnapshot {
   const queryClient = useQueryClient();
   const chatId = useChatStore((s) => s.activeChatId);
   const settingUp = useChatStore((s) => !!chatId && !!s.pendingNewChatSetups[chatId]);
+  const generating = useChatStore((s) => !!chatId && s.abortControllers.has(chatId));
   const ui = useUIStore(
     useShallow((s) => ({
       characters: s.characterLibraryOpen && s.cardLibraryKind === "characters",
@@ -107,10 +114,13 @@ export function useIntroductionSnapshot(page: PageFacts): IntroductionSnapshot {
       modal: ui.modal,
       cardBrowser: ui.cardBrowser,
       editorDirty: ui.editorDirty,
-      chat: chatId && cache.chat ? { ...cache.chat, id: chatId, settingUp } : null,
+      chat:
+        chatId && cache.chat
+          ? { ...cache.chat, id: chatId, settingUp, answering: generating || cache.chat.answering }
+          : null,
       typed,
       seen,
       failed,
     };
-  }, [cached, chatId, connections, failed, place, seen, settingUp, typed, ui]);
+  }, [cached, chatId, connections, failed, generating, place, seen, settingUp, typed, ui]);
 }

@@ -524,7 +524,7 @@ try {
   assert.match(await promptWith(gptImage.id), /reference images for Red coat: festival wear\./);
   assert.doesNotMatch(await promptWith(imageConnection.id), /reference images for/, "DALL-E 3 takes no references");
   assert.doesNotMatch(await promptWith(a1111.id), /reference images for/, "SD Web UI would start from the picture");
-  // "Reference pictures go to" is hidden, and so ignored, while Send Avatar References is off.
+  // "Reference pictures go to" holds lorebook pictures back only with Send Avatar References on.
   assert.match(
     await promptWith(gptImage.id, { illustratorReferencePictureTarget: "writer" }),
     /reference images for Red coat/,

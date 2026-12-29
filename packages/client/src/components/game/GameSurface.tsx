@@ -8,6 +8,7 @@ import {
   partyTemperamentFallback,
   withKeptTemperament,
   combatTacticsSchema,
+  findPersonaStatBar,
   gameWorldKitFromMetadata,
   worldAssetsForFamily,
   genreArtFamily,
@@ -100,6 +101,7 @@ import {
 import { cleanNpcAvatarDisplayName, normalizeNpcAvatarName } from "../../lib/game-npc-avatar";
 import { useDiscardNewChatSetup } from "../../hooks/use-discard-new-chat-setup";
 import { useChatStore } from "../../stores/chat.store";
+import { RateLimitPause } from "../chat/RateLimitPause";
 import { useUIStore } from "../../stores/ui.store";
 import { getActivePackageMusicSource, musicSourcesVersion, subscribeMusicSources } from "../../lib/music-sources";
 import { useCombatScreenStore } from "../../stores/combat-screen.store";
@@ -170,6 +172,8 @@ import { useSavedMessageRegex } from "../../hooks/use-saved-message-regex";
 import { useConnections } from "../../hooks/use-connections";
 import { useAgentConfigs } from "../../hooks/use-agents";
 import { useCharacterTrackerFieldsOff } from "../../features/tracker-panel/hooks/use-character-tracker-fields-off";
+import { usePersonaCardBars } from "../../features/tracker-panel/hooks/use-persona-card-bars";
+import { getStatEditBounds, getStatRange } from "../../features/tracker-panel/lib/tracker-stat-layout";
 import {
   capabilityPackageKeys,
   rulesetCatalogQuery,
@@ -2688,7 +2692,7 @@ function GameSurfaceComponent({
   const messagesPerPage = useUIStore((s) => s.messagesPerPage);
   const quoteFormat = useUIStore((s) => s.quoteFormat);
   const musicPlayerSource = useUIStore((s) => s.musicPlayerSource);
-  const generationPhase = useChatStore((s) => s.generationPhase);
+  const generationPhase = useChatStore((s) => (typeof s.generationPhase === "string" ? s.generationPhase : null));
   const gameSnapshot = useGameStateStore((s) => (s.current?.chatId === activeChatId ? s.current : null));
   const gameSceneShelter = useSceneShelter(activeChatId, chatMeta, gameSnapshot?.location ?? null);
   const chatCharacterIds = useMemo(
@@ -11337,6 +11341,7 @@ function GameSurfaceComponent({
 
   // Fields switched off in the Character Tracker's settings stay off the party cards (#10266).
   const characterFieldsOff = useCharacterTrackerFieldsOff();
+  const personaCardBars = usePersonaCardBars();
   const partyCards = useMemo(() => {
     const cards: Record<
       string,
@@ -11379,6 +11384,19 @@ function GameSurfaceComponent({
       (bags.find((bag) => gameInventoryBagKey(bag.holder) === gameInventoryBagKey(holder))?.items ?? []).map(
         (item) => ({ name: item.name, quantity: item.quantity }),
       );
+
+    const personaStats = (gameSnapshot?.personaStats ?? []).map((stat) => {
+      const bar = findPersonaStatBar(personaCardBars, stat.name);
+      const range = getStatRange(stat, bar);
+      return {
+        name: stat.name,
+        value: stat.value,
+        max: stat.max,
+        color: range?.color || stat.color,
+        min: getStatEditBounds(stat, bar).min,
+        label: range?.label.trim(),
+      };
+    });
 
     // Build base cards from character data — name and avatar only.
     // Subtitle, status, stats, etc. come exclusively from the game snapshot.
@@ -11476,12 +11494,7 @@ function GameSurfaceComponent({
         ),
         status: gameSnapshot?.playerStats?.status || undefined,
         stats: [
-          ...(gameSnapshot?.personaStats ?? []).map((s) => ({
-            name: s.name,
-            value: s.value,
-            max: s.max,
-            color: s.color,
-          })),
+          ...personaStats,
           ...(gameSnapshot?.playerStats?.stats ?? []).map((s) => ({
             name: s.name,
             value: s.value,
@@ -11512,12 +11525,7 @@ function GameSurfaceComponent({
         level: sessionNumber,
         status: gameSnapshot?.playerStats?.status || undefined,
         stats: [
-          ...(gameSnapshot?.personaStats ?? []).map((s) => ({
-            name: s.name,
-            value: s.value,
-            max: s.max,
-            color: s.color,
-          })),
+          ...personaStats,
           ...(gameSnapshot?.playerStats?.stats ?? []).map((s) => ({
             name: s.name,
             value: s.value,
@@ -11592,6 +11600,7 @@ function GameSurfaceComponent({
     gameSnapshot,
     characterFieldsOff,
     personaInfo,
+    personaCardBars,
     characters,
     npcs,
     sessionNumber,
@@ -13940,14 +13949,16 @@ function GameSurfaceComponent({
                         <div className="flex items-center gap-3 text-sm text-[var(--muted-foreground)] dark:text-white/60">
                           <Spinner size="lg" className="text-[var(--foreground)]/70 dark:text-white/70" />
                           <span>
-                            {generationPhase ??
-                              (hasEverHadPlayableContent && !sceneProcessed
-                                ? "Preparing the scene..."
-                                : hasEverHadPlayableContent && pendingAssetGeneration && !assetGenerationFailed
-                                  ? "Generating images..."
-                                  : hasEverHadPlayableContent && isStreaming
-                                    ? "The GM is narrating..."
-                                    : "The adventure begins...")}
+                            <RateLimitPause>
+                              {generationPhase ??
+                                (hasEverHadPlayableContent && !sceneProcessed
+                                  ? "Preparing the scene..."
+                                  : hasEverHadPlayableContent && pendingAssetGeneration && !assetGenerationFailed
+                                    ? "Generating images..."
+                                    : hasEverHadPlayableContent && isStreaming
+                                      ? "The GM is narrating..."
+                                      : "The adventure begins...")}
+                            </RateLimitPause>
                           </span>
                         </div>
                       )}

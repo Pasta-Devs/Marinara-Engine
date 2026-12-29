@@ -107,6 +107,9 @@ export type IllustratorReferenceResolution = {
   referencePictures: ReferencePicture[];
 };
 
+/** Which of the cast's pictures go out: every main and wardrobe picture, none, or only sheets (#11975). */
+export type ReferencePictureInclusion = boolean | "sheets";
+
 export function isNovelAiImageConnection(args: {
   model?: unknown;
   baseUrl?: unknown;
@@ -782,7 +785,8 @@ export async function resolveIllustratorCharacterReferences(args: {
   promptText: string;
   fallbackToChatCharacters?: boolean;
   maxReferences?: number;
-  includeReferenceImages?: boolean;
+  /** "sheets": only the sheets of cards that send theirs (#11975), so no avatar, sprite or wardrobe picture. */
+  includeReferenceImages?: ReferencePictureInclusion;
   includePersonaWhenMentionedInPrompt?: boolean;
   /** Off: only the requested names are picked, and a name in `promptText` adds no one (an explicit group). */
   inferCharactersFromPrompt?: boolean;
@@ -982,10 +986,20 @@ export async function resolveIllustratorCharacterReferences(args: {
     return main;
   };
 
+  const sheetsOnly = args.includeReferenceImages === "sheets";
+  // A worn Form's picture stands in for the sheet, so on its own the sheet would show the wrong shape.
+  const wearsPicturedForm = (worn: readonly WardrobeReferenceImages[] | undefined) =>
+    worn?.some((item) => item.mode === "transformation" && item.images.length > 0) ?? false;
   for (const source of orderedSources) {
     if (args.includeReferenceImages === false) continue;
-    const form = await takeWardrobe(source.id, source.name, source.wardrobeImages);
-    const best = form ? null : await readBestReferenceImage(source, args.characterGallery);
+    if (sheetsOnly && wearsPicturedForm(source.wardrobeImages)) continue;
+    const form = sheetsOnly ? null : await takeWardrobe(source.id, source.name, source.wardrobeImages);
+    const sheet = sheetsOnly ? await readCharacterSheetReference(source, args.characterGallery) : undefined;
+    const best = sheet
+      ? { base64: sheet, source: "character-sheet" as const }
+      : form || sheetsOnly
+        ? null
+        : await readBestReferenceImage(source, args.characterGallery);
     const b64 = form?.base64 ?? best?.base64;
     if (!b64) continue;
     referenceImages.push(b64);
@@ -1005,9 +1019,12 @@ export async function resolveIllustratorCharacterReferences(args: {
     args.includeReferenceImages !== false &&
     args.persona &&
     personaRequested &&
+    !(sheetsOnly && wearsPicturedForm(args.persona.wardrobeImages)) &&
     referenceImages.length < maxReferences
   ) {
-    const form = await takeWardrobe(args.persona.id, args.persona.name, args.persona.wardrobeImages ?? []);
+    const form = sheetsOnly
+      ? null
+      : await takeWardrobe(args.persona.id, args.persona.name, args.persona.wardrobeImages ?? []);
     const preferred = form
       ? null
       : args.persona.id
@@ -1017,9 +1034,11 @@ export async function resolveIllustratorCharacterReferences(args: {
             characterSheetImageId: args.persona.characterSheetImageId,
             useCharacterSheetAsReference: args.persona.useCharacterSheetAsReference,
             personaGallery: args.personaGallery,
+            ...(sheetsOnly ? { loaders: { avatar: () => undefined, sprite: () => undefined } } : {}),
           })
         : null;
-    const fallbackAvatar = form || preferred ? null : await readAvatarBase64(args.persona.avatarPath ?? null);
+    const fallbackAvatar =
+      form || preferred || sheetsOnly ? null : await readAvatarBase64(args.persona.avatarPath ?? null);
     const personaImage = form?.base64 ?? preferred?.base64 ?? fallbackAvatar;
     if (personaImage) {
       referenceImages.push(personaImage);

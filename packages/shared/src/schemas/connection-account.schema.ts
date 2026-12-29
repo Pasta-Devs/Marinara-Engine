@@ -58,6 +58,8 @@ export interface ConnectionAccountListItem {
   provider: string;
   baseUrl: string;
   hasApiKey: boolean;
+  /** A key was saved, and this iPhone cannot read it: the person has to enter it again. Left out everywhere else. */
+  keyLost?: true;
   apiKeyLast4: string;
   hasManagementToken: boolean;
   /** LinkAPI: the dashboard user id for the account balance ("" when not set). */

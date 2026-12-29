@@ -770,6 +770,7 @@ async function importPersona(data: unknown, db: DB, tagging?: ImportTagging) {
     ...(d.avatarCrop === undefined ? {} : { avatarCrop: d.avatarCrop }),
     ...(d.trackerCardColors === undefined ? {} : { trackerCardColors: d.trackerCardColors }),
     ...(d.personaStats === undefined ? {} : { personaStats: d.personaStats }),
+    ...(d.trackerCustomFieldDefaults === undefined ? {} : { trackerCustomFieldDefaults: d.trackerCustomFieldDefaults }),
     ...(tagging
       ? { tags: withImportTags(Array.isArray(d.tags) ? d.tags : parseTagList(d.tags), tagging.source, tagging.options) }
       : d.tags === undefined

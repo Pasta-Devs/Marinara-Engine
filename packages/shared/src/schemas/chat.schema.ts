@@ -202,9 +202,13 @@ export const reassignMessagePersonaSchema = z
     }
   });
 
+/** Change speaker (#11891): a character of the chat, or null for the Narrator. */
+export const changeMessageSpeakerSchema = z.object({ characterId: z.string().trim().min(1).nullable() });
+
 export type CreateChatInput = z.infer<typeof createChatSchema>;
 export type CreateMessageInput = z.infer<typeof createMessageSchema>;
 export type GenerateRequestInput = z.infer<typeof generateRequestSchema>;
 export type SummariesPatchInput = z.infer<typeof summariesPatchSchema>;
 export type MarkAutonomousUnreadInput = z.infer<typeof markAutonomousUnreadSchema>;
 export type ReassignMessagePersonaInput = z.infer<typeof reassignMessagePersonaSchema>;
+export type ChangeMessageSpeakerInput = z.infer<typeof changeMessageSpeakerSchema>;

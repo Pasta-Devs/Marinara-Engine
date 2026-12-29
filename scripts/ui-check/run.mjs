@@ -29,6 +29,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, devices } from "@playwright/test";
+import { FIRST_START_STORAGE } from "../first-start-terms.mjs";
 import { detectLayoutProblems } from "./detectors.mjs";
 import { screenList, seedFixtures } from "./screens.mjs";
 import { DESKTOP_FAMILY, chooseChecks, themeTouches } from "./affected.mjs";
@@ -190,7 +191,9 @@ async function newContext(browser, sizeName) {
   const context = await browser.newContext({ ...touch, reducedMotion: "reduce" });
   const version = JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8")).version;
   await context.addInitScript(
-    ({ version, touch }) => {
+    ({ version, touch, firstStart }) => {
+      // Past "Are you 18 or older?" and the terms of use.
+      for (const [key, answer] of Object.entries(firstStart)) localStorage.setItem(key, answer);
       localStorage.setItem("marinara:ui-check", "1");
       localStorage.setItem("marinara:whats-new:seen-version", version);
       if (!localStorage.getItem("marinara:guide-quests:v1"))
@@ -225,7 +228,7 @@ async function newContext(browser, sizeName) {
           }),
         );
     },
-    { version, touch: Boolean(size.touch) },
+    { version, touch: Boolean(size.touch), firstStart: FIRST_START_STORAGE },
   );
   return context;
 }

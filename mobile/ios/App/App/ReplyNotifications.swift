@@ -7,7 +7,8 @@ import WebKit
 /// ask for the permission as the person turns a switch on. The app decides the rest: it hears the Engine's own page in
 /// its main frame alone, shows no notification unless it is in the background, and takes nothing else the page says of
 /// the reply. The title and the tag are the page's own text, so they lose what is not plain text and end at a length, and
-/// a page gets a few notifications a minute. A tap opens the app where it was, and tells it nothing.
+/// a page gets a few notifications a minute. A tap opens the app where it was, and tells it nothing. The page's way to the
+/// app's icon is the same one (AppIcon).
 @MainActor
 final class ReplyNotifications: NSObject, WKScriptMessageHandlerWithReply {
     /// A world of the app's own: the page and its frames find no message handler in theirs.
@@ -67,9 +68,16 @@ final class ReplyNotifications: NSObject, WKScriptMessageHandlerWithReply {
         else { return replyHandler(nil, "Only the Engine's page notifies") }
         let isAway = UIApplication.shared.applicationState == .background
         Task {
+            // The same script brings the page's choice of an icon for the app.
+            if said["type"] as? String == "icon" { return replyHandler(await AppIcon.choose(said["icon"] as? String), nil) }
             switch said["type"] as? String {
             case "ask":
-                _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+                do {
+                    _ = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+                } catch {
+                    // The page then hears "default", and can ask again.
+                    Trace.note("iOS did not ask about notifications: \(error)")
+                }
             case "notify" where isAway:
                 await show(said["title"] as? String ?? "", tag: said["tag"] as? String ?? "")
             default:

@@ -15,9 +15,15 @@ import {
   normalizeMusicPlayerSource,
   undoChatVariableChanges,
   type MusicPlayerSource,
+  messageSpeakerId,
+  NARRATOR_SPEAKER_NAME,
 } from "@marinara-engine/shared";
 import type { ResolvedAgent } from "../../agents/agent-pipeline.js";
-import { buildAgentPromptMacroContext, effectiveAgentPromptTemplate } from "../../agents/agent-executor.js";
+import {
+  agentTrackingNotes,
+  buildAgentPromptMacroContext,
+  effectiveAgentPromptTemplate,
+} from "../../agents/agent-executor.js";
 import { normalizeChatMacroVariables } from "../../prompt/macro-context.js";
 import { DECISION_SETTINGS_KEYS, resolveDecisionBackend } from "../../decision/decision-default.js";
 import {
@@ -143,6 +149,8 @@ export type ActiveAgentRun = {
   presenceSkips?: ConversationPresenceSkips;
   /** #10955: the id the client gave this run; a Stop that sends another id leaves it running. */
   stopId?: string;
+  /** #11942: a tracker backfill's save, which no Stop ends; a new reply waits for it. */
+  saving?: Promise<unknown>;
 };
 
 export async function runRetrySetupPhase<T>(signal: AbortSignal, operation: () => Promise<T>): Promise<T> {
@@ -181,6 +189,17 @@ export type AgentRetryOptions = {
   cyoaGuidance: string | undefined;
   isManualIllustratorBackgroundRequest: boolean;
   isManualIllustratorImageRequest: boolean;
+  /**
+   * One step of a tracker backfill (#11942): the agents read only these messages, and their results change the
+   * tracker state of `target`, in a database whose chat and tracker tables are scratch copies.
+   */
+  backfillStep?: {
+    messages: any[];
+    target: { messageId: string; swipeIndex: number };
+    onResults: (results: readonly AgentResult[]) => void;
+  };
+  /** The end of a tracker backfill: these results are saved as if the agents had just returned them. */
+  backfillResults?: { results: AgentResult[]; replaceQuests: boolean };
 };
 
 /** One retry's live parts, which its route owns: the SSE reply, the abort, and the run a Stop or swipe delete finds. */
@@ -237,6 +256,8 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
       cyoaGuidance,
       isManualIllustratorBackgroundRequest,
       isManualIllustratorImageRequest,
+      backfillStep,
+      backfillResults,
     } = options;
     const {
       reply,
@@ -324,8 +345,13 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
       if (!rangeTarget) throw new Error("The selected range has no messages visible to the AI");
       historicalGameStateAnchor = lastAssistant ? resolveVisibleGameStateAnchor([lastAssistant]) : null;
     }
-    let retryMessageId = rangeTarget?.id ?? lastAssistant?.id ?? "";
-    let retrySwipeIndex = (rangeTarget ?? lastAssistant)?.activeSwipeIndex ?? 0;
+    if (backfillStep) {
+      recentMessages = backfillStep.messages;
+      lastAssistant = [...recentMessages].reverse().find((message: any) => message.role === "assistant");
+      historicalGameStateAnchor = backfillStep.target;
+    }
+    let retryMessageId = backfillStep?.target.messageId ?? rangeTarget?.id ?? lastAssistant?.id ?? "";
+    let retrySwipeIndex = backfillStep?.target.swipeIndex ?? (rangeTarget ?? lastAssistant)?.activeSwipeIndex ?? 0;
     activeAgentRun.messageId = retryMessageId || null;
     activeAgentRun.swipeIndex = retryMessageId ? retrySwipeIndex : null;
     // A backfill names its own, earlier target from this same read below; until then a swipe delete waits.
@@ -358,7 +384,7 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
         onFallback,
       }),
     );
-    if (illustratorMessageRange) {
+    if (illustratorMessageRange || backfillStep) {
       for (const entry of resolvedAgents) {
         entry.resolved.settings = { ...entry.resolved.settings, contextSize: recentMessages.length };
       }
@@ -448,9 +474,10 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
       historicalAnchorId: rangeTarget?.id ?? forMessageId ?? null,
       db,
       chat,
-      chatMeta: illustratorMessageRange
-        ? { ...chatMeta, attachSummariesToAgents: false, semanticSummaryRetrievalEnabled: false }
-        : chatMeta,
+      chatMeta:
+        illustratorMessageRange || backfillStep
+          ? { ...chatMeta, attachSummariesToAgents: false, semanticSummaryRetrievalEnabled: false }
+          : chatMeta,
       currentBackground,
       recentMessages,
       resolvedAgents: resolvedAgents.map((entry) => entry.resolved),
@@ -466,6 +493,7 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
       illustratorStillOnly,
       historicalGameStateAnchor,
       useLatestGameStateFallback: !illustratorMessageRange,
+      spatialThroughMessageId: backfillStep?.messages.at(-1)?.id,
     };
     const buildContext = (overrides: Partial<typeof retryContextArgs> = {}) =>
       runRetrySetupPhase(abortController.signal, () => buildRetryAgentContext({ ...retryContextArgs, ...overrides }));
@@ -483,8 +511,15 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
         .map((message) => parseExtra(message.extra).macroVariableChanges);
       return normalizeChatMacroVariables(undoChatVariableChanges(variables, changes));
     };
-    agentContext.chatMacroVariables = variablesAt(retryMessageId);
+    agentContext.chatMacroVariables = variablesAt(backfillStep?.messages.at(-1)?.id ?? retryMessageId);
     agentContext.signal = abortController.signal;
+    if (backfillStep) {
+      agentContext.isStoryStretch = true;
+      // The whole stretch is history: no reply of it is shown again as the one the agents run for, and the state is
+      // the one the steps before made, not one of a message in it.
+      agentContext.mainResponse = "";
+      agentContext.recentMessages = agentContext.recentMessages.map(({ gameState: _state, ...message }) => message);
+    }
     // Lorebook Keeper and read-behind runs read whispers too (#7430).
     const agentWhisperNames = agentContextResult.agentWhisperNames;
     const agentHistory = agentWhisperNames
@@ -589,6 +624,7 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
     // live turn asked them: pre-generation agents read the chat before the reply, the
     // others read it with the reply, and a turn already asked keeps its answers.
     await runRetrySetupPhase(abortController.signal, async () => {
+      if (backfillResults) return;
       try {
         const decisionSettings = createAppSettingsStorage(db);
         const decisionModelId =
@@ -617,7 +653,8 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
             name:
               message.role === "user"
                 ? retryPersonaContext.personaName
-                : (context.characters.find((character) => character.id === message.characterId)?.name ?? "Narrator"),
+                : (context.characters.find((character) => character.id === messageSpeakerId(message))?.name ??
+                  NARRATOR_SPEAKER_NAME),
             content: typeof message.content === "string" ? message.content : "",
           }));
         const retried = resolvedAgents.map((entry) => entry.resolved);
@@ -631,7 +668,7 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
           answerAgentTemplateDecisions({
             agents: agents.map((agent) => ({
               template: effectiveAgentPromptTemplate(agent),
-              settings: agent.settings,
+              settings: [agent.settings, agentTrackingNotes(agent.type, context)],
             })),
             macroContext: buildAgentPromptMacroContext(context),
             messages: toDecisionMessages(messages, context),
@@ -687,7 +724,7 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
     });
     const attachAgentTools = async (entries: ResolvedRetryAgent[], toolInputs: RetryAgentPhaseToolInputs) => {
       assertRetrySetupActive();
-      if (entries.length === 0) return;
+      if (entries.length === 0 || backfillResults) return;
       const context = toolInputs.agentContext;
       const toolAgents = entries.map((entry) => entry.resolved);
       if (customLorebookBackfill) {
@@ -1089,7 +1126,7 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
                 }),
               }),
             ]
-          : nonLorebookAgents.length > 0
+          : nonLorebookAgents.length > 0 && !backfillResults
             ? await executeRetryBatches(
                 agentContext,
                 nonLorebookAgents,
@@ -1099,7 +1136,7 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
                 chatMeta,
                 new Map([...customLorebookReadBehindTargets].map(([agentId, target]) => [agentId, target.context])),
                 preparedCapabilityContexts,
-                agentWhisperNames
+                agentWhisperNames && !backfillStep
                   ? roleplayAgentText(agentContext.mainResponse ?? "", lastAssistant, agentWhisperNames)
                   : undefined,
                 // The rewrite chain keeps a game reply's Engine text as the apply step does.
@@ -1108,7 +1145,7 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
                   : null,
                 retryWriterReferences({ db, chat, chatId, chatMeta, conns, chars, agentContext }),
               )
-            : [];
+            : (backfillResults?.results ?? []);
     if (abortController.signal.aborted) return;
     let results = rawResults.map(markInvalidJsonAgentResult).map((result) =>
       requireAgentWriteApproval
@@ -1339,10 +1376,11 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
       agentsStore,
       chatId,
       retryMessageId,
-      permittedResults,
+      backfillStep || backfillResults ? [] : permittedResults,
       new Map([...customLorebookReadBehindTargets].map(([agentId, target]) => [agentId, target.messageId])),
       abortController.signal,
     );
+    backfillStep?.onResults(permittedResults);
     for (const entry of lorebookKeeperRunEntries) {
       if (abortController.signal.aborted) return;
       try {
@@ -1360,6 +1398,9 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
     let customLorebookBackfillEffectStatus: RetryLorebookEffectStatus | null = null;
     await applyRetryResultEffects({
       db,
+      origin: backfillStep ? "backfill" : "retry",
+      strict: !!(backfillStep || backfillResults),
+      replaceQuests: backfillResults?.replaceQuests,
       reply,
       chatId,
       chat,
@@ -1401,6 +1442,8 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
           }
         : undefined,
     });
+    // After the trackers: a backfill that could not save them records nothing.
+    if (backfillResults) await persistRetryResults(agentsStore, chatId, retryMessageId, permittedResults);
 
     if (customLorebookBackfillTarget && customLorebookBackfillEffectStatus === "applied") {
       // Backfill exposes only idempotent lorebook writes, so a cursor write

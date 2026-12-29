@@ -1,5 +1,11 @@
 import { beginBackgroundWork } from "./background-work.js";
-import { partialInput } from "@marinara-engine/shared";
+import {
+  partialInput,
+  isNarratorMessage,
+  messageSpeakerId,
+  messageSpeakerOverride,
+  NARRATOR_SPEAKER_NAME,
+} from "@marinara-engine/shared";
 import { formatPresentMessageRangeSentence } from "./prompt/present-message-range.js";
 import { sha256Hex } from "../utils/sha256.js";
 import { shortVector } from "../utils/short-vector.js";
@@ -520,6 +526,8 @@ export function advancedMemorySourceFingerprint(messages: readonly AdvancedMemor
         extra.conversationStartForCharacterIds,
         extra.commandOnly,
         extra.personaSnapshot,
+        // Only when chosen by hand, so memory made before Change speaker existed keeps its fingerprint.
+        ...(messageSpeakerOverride(extra) ? [messageSpeakerOverride(extra)] : []),
         // A video clip is never memory text, and one attached to the newest reply mid-send must not look like
         // a history change.
         Array.isArray(extra.attachments)
@@ -1118,8 +1126,8 @@ function speakerName(ctx: Context, message: AdvancedMemoryMessage): string {
     ? typeof persona.name === "string"
       ? persona.name
       : "User"
-    : ((message.characterId ? ctx.names.get(message.characterId) : null) ??
-        (message.role === "narrator" || isStoryTextRow(object(message.extra)) ? "Narrator" : "Character"));
+    : (ctx.names.get(messageSpeakerId(message) ?? "") ??
+        (isNarratorMessage(message) || isStoryTextRow(object(message.extra)) ? NARRATOR_SPEAKER_NAME : "Character"));
 }
 
 function messageText(ctx: Context, message: AdvancedMemoryMessage, index: number): string {
@@ -1922,7 +1930,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
       if (visibilitySettled(extra)) return [];
       // The author always sees their own message. An absent whisper recipient can lose the narration:
       // the whisper itself still reaches them (#7191).
-      const candidates = ctx.characterIds.filter((id) => !narrators.has(id) && id !== message.characterId);
+      const candidates = ctx.characterIds.filter((id) => !narrators.has(id) && id !== messageSpeakerId(message));
       return candidates.length ? [{ message, number: index + 1, candidates }] : [];
     });
     if (!items.length) return null;
@@ -1942,7 +1950,9 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
     const recentlyActive = ctx.characterIds.filter(
       (id) =>
         !narrators.has(id) &&
-        scene.some((index) => ctx.messages[index]!.role === "assistant" && ctx.messages[index]!.characterId === id),
+        scene.some(
+          (index) => ctx.messages[index]!.role === "assistant" && messageSpeakerId(ctx.messages[index]!) === id,
+        ),
     );
     const window = [...shown, ...scene.filter((index) => index >= first)];
     // Who could perceive none of this scene's earlier messages, hidden by the decisions or the user's own hides; a
@@ -1970,7 +1980,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
           .find(
             (candidate) =>
               ctx.messages[candidate]!.role === "assistant" &&
-              ctx.messages[candidate]!.characterId === id &&
+              messageSpeakerId(ctx.messages[candidate]!) === id &&
               object(ctx.messages[candidate]!.extra).hiddenFromAI !== true,
           );
         return index === undefined ? [] : [index];
@@ -2106,8 +2116,10 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
       for (const item of plan.items) {
         const current = await chats.getMessage(item.message.id);
         if (!current || current.chatId !== chatId || visibilitySettled(object(current.extra))) continue;
-        const hiddenCharacterIds = (plan.hidden?.get(item.message.id) ?? []).filter((id) =>
-          item.candidates.includes(id),
+        // Change speaker may have given the message to one of them since the plan was made.
+        const speakerId = messageSpeakerId(current);
+        const hiddenCharacterIds = (plan.hidden?.get(item.message.id) ?? []).filter(
+          (id) => item.candidates.includes(id) && id !== speakerId,
         );
         // An empty list stays absent, so a message everyone sees keeps its memory fingerprint.
         const shared = {

@@ -104,10 +104,15 @@ public class HostPlugin extends Plugin {
 
     private static final String TAG = "MarinaraHost";
     private static final String BLANK = "about:blank";
-    private static final String PREFERENCES = "host";
+    static final String PREFERENCES = "host";
     private static final String ADDRESS = "address";
     /** Whether the Engine chosen last, which had answered, is the one on this phone. The address stays beside it. */
     private static final String PHONE = "phone";
+    /** When the person said on the app's very first screen that they are 18 or older (ms since 1970). */
+    private static final String ADULT_AT = "adultAt";
+    /** The version of the terms of use that they accepted after that, and when. */
+    private static final String TERMS = "terms";
+    private static final String TERMS_ACCEPTED_AT = "termsAcceptedAt";
     private static final int TIMEOUT_MS = 8000;
     private static final int MAX_REDIRECTS = 3;
 
@@ -264,6 +269,8 @@ public class HostPlugin extends Plugin {
         JSObject state = new JSObject();
         state.put("address", saved == null ? "" : saved);
         state.put("autoConnect", autoConnect);
+        state.put("adult", preferences().contains(ADULT_AT));
+        state.put("terms", preferences().getInt(TERMS, 0));
         if (reason != null) state.put("error", reason);
         state.put("change", change);
         JSObject phone = new JSObject();
@@ -284,6 +291,31 @@ public class HostPlugin extends Plugin {
         // it keeps the new page's reply channel, so an answer sent from here at once can go to the page before, which
         // is gone, and the screen waits forever. The main thread runs this after the handler has kept the channel.
         getBridge().executeOnMainThread(() -> call.resolve(state));
+    }
+
+    /** The person is 18 or older. Kept for as long as the app is installed, whatever happens to the terms after that. */
+    @PluginMethod
+    public void confirmAdult(PluginCall call) {
+        preferences().edit().putLong(ADULT_AT, System.currentTimeMillis()).apply();
+        call.resolve();
+    }
+
+    /** The person is not. Closes the app and takes it out of the recent apps; the next start asks again. */
+    @PluginMethod
+    public void leave(PluginCall call) {
+        call.resolve();
+        getBridge().executeOnMainThread(() -> getActivity().finishAndRemoveTask());
+    }
+
+    /** The person accepted this version of the terms of use. The connect screen opens no Engine before (first-start.mjs). */
+    @PluginMethod
+    public void acceptTerms(PluginCall call) {
+        preferences()
+            .edit()
+            .putInt(TERMS, call.getInt("version", 0))
+            .putLong(TERMS_ACCEPTED_AT, System.currentTimeMillis())
+            .apply();
+        call.resolve();
     }
 
     /**

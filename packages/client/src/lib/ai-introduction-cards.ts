@@ -1,8 +1,10 @@
 // The introduction to AI roleplay (#11696): its cards, and the way through them
 //
-// Data and plain functions only: no React, no page, no store. The component (AiIntroduction.tsx) takes a snapshot of the
+// Data and plain functions only: no React, no page, no store. Only whether the app runs on a phone's own core is read
+// here, once. The component (AiIntroduction.tsx) takes a snapshot of the
 // app and asks here what to show and whether a card's action is done. The words are an approved script, in
 // en.json under `onboarding.introduction`; a name in bold is the app's own label, filled in from the control's own key.
+import { RUNS_ON_PHONE } from "./build-flags";
 import type { MariPose } from "./mari-work-animations";
 import {
   FIRST_INTRODUCTION_CARD_ID,
@@ -61,6 +63,10 @@ export interface IntroductionChat {
   hasPersona: boolean;
   /** The person has sent a message in it. */
   said: boolean;
+  /** The reply is being written, or the app is still finding out whether it is. */
+  answering: boolean;
+  /** A reply came after the person's message. */
+  answered: boolean;
 }
 
 /** A control of the app that a card points at. The first of a card's targets that is on screen gets the ring. */
@@ -80,6 +86,8 @@ export interface IntroductionTarget {
   when?: (snapshot: IntroductionSnapshot, state: IntroductionState) => boolean;
   /** Point at the window around it instead. */
   window?: boolean;
+  /** Only stand beside it, without a ring: there is nothing to press. */
+  quiet?: boolean;
 }
 
 export type IntroductionSection = "what" | "character" | "you" | "ai" | "chat" | "goodbye";
@@ -104,6 +112,8 @@ export interface IntroductionCard {
   /** Mari, while the card points at nothing. */
   pose: MariPose;
   choices?: readonly IntroductionChoice[];
+  /** Websites to visit. They open in the browser, and the card stays. */
+  links?: readonly { name: string; address: string }[];
   targets?: readonly IntroductionTarget[];
   /** More controls to put the ring around, with the first target. */
   alsoRing?: readonly string[];
@@ -240,7 +250,73 @@ function madeChat(snapshot: IntroductionSnapshot, state: IntroductionState): Int
   return snapshot.chat && snapshot.chat.id === state.made.chat ? snapshot.chat : null;
 }
 
-export const INTRODUCTION_CARDS: readonly IntroductionCard[] = [
+/** What was said in a chat, its oldest message first. A greeting before the person's own message is not a reply to it. */
+export function readTalk(messages: readonly { role: string }[]): Pick<IntroductionChat, "said" | "answered"> {
+  const first = messages.findIndex(({ role }) => role === "user");
+  return { said: first >= 0, answered: first >= 0 && messages.slice(first).some(({ role }) => role === "assistant") };
+}
+
+/** Their first message waits for its reply. */
+function replyComing(snapshot: IntroductionSnapshot, state: IntroductionState): boolean {
+  const chat = madeChat(snapshot, state);
+  return !!chat?.said && !chat.answered && chat.answering;
+}
+
+/** Their first message got no reply, and none is on its way. */
+function replyFailed(snapshot: IntroductionSnapshot, state: IntroductionState): boolean {
+  const chat = madeChat(snapshot, state);
+  return !!chat?.said && !chat.answered && !chat.answering;
+}
+
+/** Where the person writes in the chat they made. */
+const composer = (state: IntroductionState) =>
+  `textarea[data-chat-composer="true"]${withId("data-chat-id", state.made.chat)}`;
+
+/**
+ * Where people share their characters. Each address shows characters to anyone and lets them download a card without an
+ * account.
+ */
+const CARD_WEBSITES = [
+  { name: "Character Tavern", address: "https://character-tavern.com/search/cards" },
+  { name: "AI Character Cards", address: "https://aicharactercards.com/" },
+];
+
+/**
+ * A phone's own core has no browser of shared cards. There, whoever does not write a character downloads a card from a
+ * website and imports the file: these two cards stand in for the browser's.
+ */
+const WEBSITES_CARD: IntroductionCard = {
+  id: "pick-websites",
+  section: "character",
+  kind: "explain",
+  when: picks,
+  textKey: "onboarding.introduction.cards.pickWebsites",
+  labels: { next: LABELS.next },
+  pose: "explaining",
+  links: CARD_WEBSITES,
+};
+const FILE_CARD: IntroductionCard = {
+  id: "pick-file",
+  section: "character",
+  kind: "action",
+  when: picks,
+  textKey: "onboarding.introduction.cards.pickFile",
+  labels: { importExport: "ui.librarytoolbar.importExport", import: "ui.librarytoolbar.import" },
+  pose: "explaining",
+  place: "characters",
+  targets: [
+    // What the window asks about a file comes above the place for files, where the person is not looking.
+    { at: '[data-tour="import-question"]' },
+    { at: '[data-tour="character-files"]' },
+    { at: '[data-tour="import-choice"]' },
+    { at: '[data-tour="import-characters"]' },
+    ...toPanel("characters"),
+  ],
+  // A window that stays open has something to say about the file.
+  done: (snapshot, state) => !!state.made.character && snapshot.modal !== "import-character",
+};
+
+const ALL_CARDS: readonly IntroductionCard[] = [
   // What this is
   {
     id: FIRST_INTRODUCTION_CARD_ID,
@@ -696,23 +772,39 @@ export const INTRODUCTION_CARDS: readonly IntroductionCard[] = [
     kind: "action",
     needs: "chat",
     when: isConnected,
-    textKey: "onboarding.introduction.cards.chatHello",
+    textKey: (state, snapshot) => {
+      if (replyFailed(snapshot, state)) return "onboarding.introduction.cards.chatFailed";
+      return replyComing(snapshot, state)
+        ? "onboarding.introduction.cards.chatWaiting"
+        : "onboarding.introduction.cards.chatHello";
+    },
     pose: "wave",
     place: "chat",
     targets: [
-      { at: (state) => `textarea[data-chat-composer="true"]${withId("data-chat-id", state.made.chat)}` },
+      {
+        at: '[data-tour="failed-reply-retry"]',
+        press: "ui.chat.conversationmessage.retryFailedReply",
+        when: replyFailed,
+      },
+      // After a restart of the app the message no longer says that it failed: the empty composer asks again.
+      { at: '[data-tour="chat-retry"]', press: "chat.input.retryGeneration", when: replyFailed },
+      { at: composer, quiet: true, when: replyComing },
+      { at: composer },
       // Chat Settings opens with a new chat, and on a phone covers it.
       { at: '[data-window-control="close"]', first: "ui.chat.chatsettingsdrawer.closeChatSettings" },
       ...toChat(false),
     ],
-    done: (snapshot, state) => madeChat(snapshot, state)?.said === true,
+    done: (snapshot, state) => madeChat(snapshot, state)?.answered === true,
   },
   {
     id: "chat-answers",
     section: "chat",
     kind: "explain",
+    when: (state, snapshot) => madeChat(snapshot, state)?.answered === true,
     textKey: "onboarding.introduction.cards.chatAnswers",
     pose: "greet",
+    // The reply stays in view.
+    targets: [{ at: composer, quiet: true }],
   },
   {
     id: "chat-memory",
@@ -743,8 +835,20 @@ export const INTRODUCTION_CARDS: readonly IntroductionCard[] = [
   },
 ];
 
+export const INTRODUCTION_CARDS = RUNS_ON_PHONE
+  ? ALL_CARDS.flatMap((card) =>
+      card.id === "pick-open" ? [WEBSITES_CARD, FILE_CARD] : card.place === "browser" ? [] : [card],
+    )
+  : ALL_CARDS;
+
 const FIRST_CARD = INTRODUCTION_CARDS[0]!;
 const CARDS_BY_ID = new Map(INTRODUCTION_CARDS.map((card) => [card.id, card]));
+if (RUNS_ON_PHONE) {
+  // A place saved at the browser of shared cards, which phones had once and a computer has, goes on at the websites.
+  for (const { id, place } of ALL_CARDS) {
+    if (id === "pick-open" || place === "browser") CARDS_BY_ID.set(id, WEBSITES_CARD);
+  }
+}
 
 /** The card on screen. A card this version does not know (a damaged place) is the first one. */
 export function introductionCard(state: IntroductionState): IntroductionCard {
@@ -787,14 +891,15 @@ export function skipCard(state: IntroductionState, snapshot: IntroductionSnapsho
 
 /** The card before, on the person's own way. Nothing they made changes. */
 export function previousCard(state: IntroductionState, snapshot: IntroductionSnapshot): IntroductionState {
-  // Not to a card of a way they have left, or one this version does not know.
+  // Not to the card on screen, a card of a way they have left, or one this version does not know.
+  const current = introductionCard(state);
   const last = state.trail.findLastIndex((id) => {
     const card = CARDS_BY_ID.get(id);
-    return !!card && isOnPath(card, state, snapshot);
+    return !!card && card !== current && isOnPath(card, state, snapshot);
   });
   if (last >= 0) return { ...state, card: state.trail[last]!, trail: state.trail.slice(0, last) };
   // The way was damaged: the card before in the script.
-  const index = INTRODUCTION_CARDS.indexOf(introductionCard(state));
+  const index = INTRODUCTION_CARDS.indexOf(current);
   const before = INTRODUCTION_CARDS.slice(0, index).findLast((card) => isOnPath(card, state, snapshot));
   return before ? { ...state, card: before.id, trail: [] } : state;
 }

@@ -905,6 +905,11 @@ export function SpriteGenerationModal({
         .filter((reference): reference is { url: string; role: PickedImageReference["role"] } => !!reference.url),
     [characterSheetDataUrl, referenceRowLimit, references],
   );
+  /** The sheet shows the looks, so with it among the sent pictures the appearance may stay empty (#11975). */
+  const sheetSent =
+    characterSheetReferenceOn &&
+    !!characterSheetDataUrl &&
+    sentReferences.some((reference) => reference.url === characterSheetDataUrl);
   const effectiveReferenceImages = useMemo(() => sentReferences.map((reference) => reference.url), [sentReferences]);
   const effectiveReferenceRoles = useMemo(() => sentReferences.map((reference) => reference.role), [sentReferences]);
 
@@ -1339,6 +1344,7 @@ export function SpriteGenerationModal({
     (expressions: string[], grid: SpriteGrid, matchedFullBodyMode: boolean, neutralFullBodyReference?: string) => ({
       connectionId: effectiveConnectionId,
       appearance,
+      ...(sheetSent ? { characterSheetReference: true } : {}),
       referenceImages: effectiveReferenceImages.length > 0 ? effectiveReferenceImages : undefined,
       referenceRoles: effectiveReferenceImages.length > 0 ? effectiveReferenceRoles : undefined,
       expressions,
@@ -1362,6 +1368,7 @@ export function SpriteGenerationModal({
     [
       generationStyle.style.sentId,
       appearance,
+      sheetSent,
       effectiveConnectionId,
       effectiveReferenceImages,
       effectiveReferenceRoles,
@@ -1438,6 +1445,7 @@ export function SpriteGenerationModal({
       const payload = {
         connectionId: effectiveConnectionId,
         appearance,
+        ...(sheetSent ? { characterSheetReference: true } : {}),
         referenceImages: effectiveReferenceImages.length > 0 ? effectiveReferenceImages : undefined,
         expressions,
         nativeTransparentPng,
@@ -1483,6 +1491,7 @@ export function SpriteGenerationModal({
     },
     [
       appearance,
+      sheetSent,
       effectiveConnectionId,
       effectiveReferenceImages,
       nativeTransparentPng,
@@ -2461,7 +2470,7 @@ export function SpriteGenerationModal({
             generationUnavailable ||
             !effectiveConnectionId ||
             cappedSelectedExpressions.length === 0 ||
-            !appearance.trim() ||
+            (!appearance.trim() && !sheetSent) ||
             characterSheetLoading
           }
           title={generationUnavailable ? generationUnavailableReason : undefined}
@@ -2749,6 +2758,11 @@ export function SpriteGenerationModal({
                 onAdd={openChooser}
                 modelName={referenceModelName}
               />
+              {sheetSent && (
+                <p className="text-[0.625rem] leading-relaxed text-[var(--muted-foreground)] max-sm:text-[13px]">
+                  {localizeUi("ui.characterSheetReference.appearanceOptional")}
+                </p>
+              )}
               {characterSheetLoading && (
                 <p className="flex items-center gap-1.5 text-[0.625rem] text-[var(--muted-foreground)] max-sm:text-[13px]">
                   <Loader2 size={12} className="shrink-0 animate-spin" aria-hidden />

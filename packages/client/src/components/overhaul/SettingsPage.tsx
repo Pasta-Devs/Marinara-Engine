@@ -34,6 +34,7 @@ import {
   overhaulSettingsTabsFor,
 } from "./settings-tabs";
 import { useHiddenSettings } from "../../hooks/use-source-mode";
+import { canReportProblem } from "../../lib/problem-report";
 import { useHasKeyboard } from "../../lib/hardware-keyboard";
 import { SETTINGS_SEARCHABLE_CONTROLS, SETTINGS_SECTIONS } from "../../lib/settings-registry";
 import { useMainAreaLevel } from "./ultrawide/main-area-level";
@@ -703,6 +704,11 @@ function OverhaulSettingsPhone() {
                         }),
                       ]),
                 ])}
+            {!query.trim() && canReportProblem()
+              ? row("report-problem", t("reportProblem.title"), null, () =>
+                  useUIStore.getState().openModal("report-problem"),
+                )
+              : null}
           </div>
         </>
       ) : null}
@@ -799,6 +805,7 @@ function scrollToSectionIn(id: SettingsSectionId, root: HTMLElement | null, atte
  */
 function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
   const localize = useLocalizedUiText();
+  const { t } = useEngineTranslation();
   const tabId = useOverhaulStore((s) => s.settingsTab);
   const setTab = useOverhaulStore((s) => s.setSettingsTab);
   const [query, setQuery] = useState("");
@@ -935,6 +942,15 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
           {/* No Touch gestures button by the title: it repeated the General chip, and Search finds it (QC panel 8,
               V-35). */}
           {previewTab ? <UwShowPanel pageKey={SETTINGS_PREVIEW_PAGE_KEY} /> : null}
+          {tablet && canReportProblem() ? (
+            <button
+              type="button"
+              className="ov-chip ml-auto shrink-0"
+              onClick={() => useUIStore.getState().openModal("report-problem")}
+            >
+              {t("reportProblem.title")}
+            </button>
+          ) : null}
         </header>
         <div className="ov-settings__tabs">
           {/* A11Y11: one Tab stop; arrows move focus and Enter or Space opens the tab (manual: a tab takes a moment). */}

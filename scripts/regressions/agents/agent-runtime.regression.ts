@@ -474,6 +474,8 @@ for (const output of [
   '{"currencies": [], "equipped": [], "inventory": [',
   '{"inventory": [{"name":"Rope"}',
   '{"inventory": [null]}',
+  // A key that reads as a group once its mask is taken away is checked as that group.
+  '{"[mask: show=\\"inventory\\" truth=\\"x\\"]": [null]}',
   '{"inventory": [{"name":"Rope"}, {"qty":3}]}',
   '{"inventory": {"updates":[{"name":""}], "removed":["Potion"]}}',
   '{"inventory": {"updates":[], "removed":[42]}}',

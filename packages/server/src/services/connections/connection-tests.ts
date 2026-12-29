@@ -6,6 +6,7 @@ import {
   APP_VERSION,
   BUILTIN_EMBEDDING_CONNECTION_ID,
   LOCAL_SIDECAR_CONNECTION_ID,
+  MODEL_LISTS,
   PROVIDERS,
   VIDEO_DEFAULTS_STORAGE_KEY,
   chatRequestBaseUrl,
@@ -121,9 +122,25 @@ function describeTestMessageTarget(provider: string, baseUrl: string, model: str
   return baseUrl;
 }
 
-/** These catalogs are public, so `/models` accepts any key; the key is checked on an endpoint that needs it. */
-export function buildKeyCheck(provider: string, baseUrl: string): { url: string; method: string } | null {
+/**
+ * OpenRouter's and NanoGPT's catalogs are public, so `/models` accepts any key; the key is checked on an endpoint that
+ * needs it. Vertex's catalog says nothing about the project, location and model of a reply and refuses API keys, so
+ * there the check counts the tokens of one word, which is free.
+ * https://docs.cloud.google.com/vertex-ai/generative-ai/docs/multimodal/get-token-count
+ */
+export function buildKeyCheck(
+  provider: string,
+  baseUrl: string,
+  model?: string | null,
+): { url: string; method: string; body?: string } | null {
   const base = baseUrl.replace(/\/+$/, "");
+  if (provider === "google_vertex") {
+    return {
+      url: buildGoogleVertexModelUrl(base, model || MODEL_LISTS.google_vertex[0]!.id, "countTokens"),
+      method: "POST",
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "test" }] }] }),
+    };
+  }
   if (provider === "openrouter") return { url: `${base}/key`, method: "GET" };
   if (provider === "nanogpt") return { url: `${new URL(base).origin}/api/check-balance`, method: "POST" };
   return null;
@@ -139,6 +156,8 @@ async function providerKeyHeaders(providerId: string, apiKey: string): Promise<R
   if (provider?.usesAuthHeader) headers["Authorization"] = `Bearer ${apiKey}`;
   if (provider?.apiKeyHeader) headers[provider.apiKeyHeader] = apiKey;
   if (providerId === "google_vertex") Object.assign(headers, await googleAuthHeadersForVertex(apiKey));
+  // The endpoints `buildKeyCheck` asks.
+  if (providerId === "openrouter" || providerId === "nanogpt") headers["x-api-key"] = apiKey ?? "";
   if (providerId === "anthropic") headers["anthropic-version"] = "2023-06-01";
   return headers;
 }
@@ -395,8 +414,6 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
         latencyMs: Date.now() - start,
         modelName: conn.model,
       };
-    } else if (conn.provider === "google_vertex") {
-      testUrl = buildGoogleVertexModelUrl(baseUrl, conn.model, "models");
     } else {
       testUrl = buildConnectionTestCatalogUrl(
         baseUrl,
@@ -415,13 +432,13 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
               (imageSource === "comfyui" || imageSource === "swarmui" || imageSource === "automatic1111")
             ? { ...headers, ...localBackendDiscoveryHeaders(conn) }
             : headers;
-    debugLog("[connections/test] provider=%s model=%s catalogUrl=%s", conn.provider, conn.model ?? "", testUrl);
-    const keyCheck = buildKeyCheck(conn.provider, baseUrl);
-    const res = await safeFetch(keyCheck?.url ?? testUrl, {
+    const keyCheck = buildKeyCheck(conn.provider, baseUrl, conn.model);
+    if (keyCheck) testUrl = keyCheck.url;
+    debugLog("[connections/test] provider=%s model=%s url=%s", conn.provider, conn.model ?? "", testUrl);
+    const res = await safeFetch(testUrl, {
       method: keyCheck?.method,
-      headers: requestHeadersWithDefaultUserAgent(
-        keyCheck ? { ...testHeaders, "x-api-key": conn.apiKey ?? "" } : testHeaders,
-      ),
+      body: keyCheck?.body,
+      headers: requestHeadersWithDefaultUserAgent(testHeaders),
       policy: localUrlPolicyForProvider(conn.provider, imageSource),
       maxResponseBytes: 2 * 1024 * 1024,
       decodeCompressedResponse: true,
@@ -433,13 +450,7 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
     } else {
       const body = await res.text();
       const detail = formatProviderErrorBody(body);
-      debugLog(
-        "[connections/test] provider=%s catalogUrl=%s returned %d: %s",
-        conn.provider,
-        testUrl,
-        res.status,
-        detail,
-      );
+      debugLog("[connections/test] provider=%s url=%s returned %d: %s", conn.provider, testUrl, res.status, detail);
       return {
         success: false,
         message: `API returned ${res.status}: ${detail}`,
@@ -506,9 +517,14 @@ export async function checkConnectionAccess(
       treatAsLocalEndpoint: account?.treatAsLocalEndpoint ?? "false",
     } as Parameters<typeof discoverQuietly>[0]),
   ]);
-  if (!discovered.ok) {
+  // A provider that refuses its model list may still accept the key for replies (Vertex), so its key check decides.
+  const listRefused = !discovered.ok && (discovered.status === 401 || discovered.status === 403);
+  const keyCheck =
+    apiKey && (discovered.ok || listRefused)
+      ? buildKeyCheck(provider, normalizeConnectionTestBaseUrl(baseUrl, provider))
+      : null;
+  if (!discovered.ok && !keyCheck) {
     const status = discovered.status ?? null;
-    const rejected = status === 401 || status === 403;
     return {
       supported: true,
       // Any HTTP answer means the address is right; no answer means nothing listens there.
@@ -516,28 +532,25 @@ export async function checkConnectionAccess(
       blocked: discovered.blocked || undefined,
       blockedFlag: discovered.blocked ? discovered.blockedFlag : undefined,
       transient: discovered.transient || undefined,
-      keyOk: apiKey && rejected ? false : null,
+      keyOk: apiKey && listRefused ? false : null,
       modelCount: null,
       status,
       error: discovered.error,
     };
   }
 
-  // OpenRouter and NanoGPT list models for any key, so their key has its own check.
+  // OpenRouter, NanoGPT and Vertex have their own check for the key.
   // A model list only proves the key at the provider's own address; a proxy or custom server may ignore keys.
   const defaultUrl = (PROVIDERS[provider as keyof typeof PROVIDERS].defaultBaseUrl || "").replace(/\/+$/, "");
   let keyOk: boolean | null =
     apiKey && defaultUrl && chatRequestBaseUrl(provider, baseUrl) === defaultUrl ? true : null;
   let status: number | null = null;
-  const keyCheck = apiKey ? buildKeyCheck(provider, normalizeConnectionTestBaseUrl(baseUrl, provider)) : null;
   if (keyCheck) {
     try {
       const res = await safeFetch(keyCheck.url, {
         method: keyCheck.method,
-        headers: requestHeadersWithDefaultUserAgent({
-          ...(await providerKeyHeaders(provider, apiKey)),
-          "x-api-key": apiKey,
-        }),
+        body: keyCheck.body,
+        headers: requestHeadersWithDefaultUserAgent(await providerKeyHeaders(provider, apiKey)),
         policy: localUrlPolicyForProvider(provider, ""),
         maxResponseBytes: 256 * 1024,
         decodeCompressedResponse: true,
@@ -555,7 +568,7 @@ export async function checkConnectionAccess(
     supported: true,
     reachable: true,
     keyOk,
-    modelCount: discovered.models.length,
+    modelCount: discovered.ok && !discovered.builtIn ? discovered.models.length : null,
     status,
     error: keyOk === false ? `API returned ${status}` : null,
   };

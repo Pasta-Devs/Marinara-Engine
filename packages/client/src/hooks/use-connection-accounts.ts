@@ -31,10 +31,11 @@ export const FEATURE_MODELS_PATH = `/app-settings/${FEATURE_MODEL_CONNECTIONS_SE
 
 export type CatalogSearchHit = { accountId: string; provider: string; model: string; name: string };
 
-export function useConnectionAccounts() {
+export function useConnectionAccounts(enabled = true) {
   return useQuery({
     queryKey: connectionAccountKeys.list(),
     queryFn: () => api.get<ConnectionAccountListItem[]>("/connection-accounts"),
+    enabled,
     staleTime: 5 * 60_000,
   });
 }

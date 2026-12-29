@@ -17,6 +17,7 @@ on:
     branches: [staging, main]
     paths:
       - desktop/**
+      - scripts/first-start-terms.mjs
       - scripts/server-supervisor.mjs
       - scripts/read-launcher-env.mjs
       # What the smoke test checks of the server on Electron's Node: the Node helper, the extension sandbox, Professor

@@ -24,6 +24,7 @@ The buttons are icons. Their labels are below. Some appear only in certain situa
 | **Delete**                                                      | Deletes the message.                                                                                                                                                                                                                                                                                        |
 | **Translate** / **Hide translation**                            | Translates the message into your language, then hides the translation.                                                                                                                                                                                                                                      |
 | **Add reaction**                                                | Opens an emoji picker. Conversation only.                                                                                                                                                                                                                                                                   |
+| **Change speaker** | Group chats only. Gives an AI message to another character, or to the Narrator in Roleplay. See [Change who said a message](#change-who-said-a-message). |
 | **Hide from AI** / **Unhide from AI**                           | Stops or resumes sending this message to the model. In a Roleplay group chat it reads **Choose who to hide this from** and opens a character chooser.                                                                                                                                                    |
 | **Bookmark, pin or note**                                       | Bookmarks the message, pins it so it stays in the prompt past the history limit (up to 10 per chat), or adds a **Private note**. The model never sees a note unless you turn on **Narrator sees the note**, which works in one-character chats and in group chats with individual replies. |
 | **Branch from here**                                            | Copies the chat up to this message into a new branch. Not in scene chats.                                                                                                                                                                                                                                   |
@@ -134,6 +135,19 @@ If you hide a message from one character and the message contains a whisper to t
 To hide a range, use `/hide` and `/unhide`. See [Slash Commands](slash-commands.md). Message numbers start at 1 at the first message.
 
 When Advanced Memory's **Decide who sees new messages** is on, new messages in a one-by-one group chat are hidden from absent characters automatically. Your own choice always wins. See [Deciding who sees new messages](../agents/advanced-memory.md#deciding-who-sees-new-messages).
+
+## Change who said a message
+
+In a group chat, you can give an AI message to another speaker without deleting it.
+
+1. Open **⋯** (**More actions**) on the message and click **Change speaker**. On a computer, you can also right-click the message.
+2. Pick a character. In Roleplay, you can also pick **Narrator**.
+
+The message shows the new speaker, and later turns read it as theirs. Its text, swipes, reasoning and time stay the same.
+
+- Every swipe the message has now changes with it, also when different speakers wrote them. A swipe you generate later belongs to whoever writes it.
+- If the message was hidden from the character you pick, that character can read it again.
+- A **Grouped** Conversation message that names its speakers in the text has no **Change speaker** button. Edit the names in the text instead.
 
 ## Open a character's card from a message
 

@@ -15,7 +15,32 @@ final class ThisPhoneTests: QCTestCase {
 
     func testTheChoice() throws {
         let engine = try setting("ENGINE_LOCAL")
+        app.launchArguments = []
         app.launch()
+
+        let yes = app.webViews.buttons["Yes"]
+        let accept = app.webViews.buttons["Accept"]
+        try step("a fresh install asks for the age before anything else, and a No leaves a last word and no button") {
+            XCTAssertTrue(yes.waitForExistence(timeout: 120), "the question")
+            XCTAssertEqual(try connectView(), "", "nothing else is on the screen")
+            shot("this-phone-0-age")
+            let last = app.webViews.staticTexts["You can close the app now."]
+            try tap(app.webViews.buttons["No"], until: "the last word", timeout: 30) { last.exists }
+            XCTAssertEqual(app.webViews.buttons.count, 0, "there is nothing to tap")
+            XCTAssertEqual(app.state, .runningForeground, "the app does not close itself")
+            shot("this-phone-0-adults-only")
+        }
+
+        try step("opened again, it asks again, and after a Yes only the terms, until they are accepted") {
+            relaunch()
+            XCTAssertTrue(yes.waitForExistence(timeout: 120), "the question again")
+            try tap(yes, until: "the terms", timeout: 30) { accept.exists }
+            relaunch()
+            XCTAssertTrue(accept.waitForExistence(timeout: 120), "the terms after a relaunch")
+            XCTAssertFalse(yes.exists, "the question is answered")
+            shot("this-phone-0-terms")
+            accept.tap()
+        }
 
         try step("a fresh install shows one button, and nothing to type into") {
             try waitForStart("1-start")
@@ -134,6 +159,33 @@ final class ThisPhoneTests: QCTestCase {
             try waitForPhoneHome()
             XCTAssertEqual(try draft(of: phoneChat), drafts.phone, "the draft typed just before the switch")
             try waitForFolder()
+        }
+
+        try step("the icon chosen in Settings, Appearance is the app's after a relaunch, and the first one comes back") {
+            try js("marinaraAppIcon.choose('Gone'); marinaraAppIcon.choose('../AppIcon'); return true")
+            XCTAssertEqual(try openIcons(), "Default")
+            for name in ["Pesto", "Default"] {
+                // By its kind: the list has other settings with a "Default".
+                let icon = app.webViews.otherElements[name].firstMatch
+                // A list that just opened may still move.
+                try waitFor("\(name) on the screen", timeout: 30) {
+                    _ = try js("document.querySelector('#settings-control-app-icon').scrollIntoView({ block: 'center' }); return true")
+                    return icon.isHittable
+                }
+                let message = springboard.alerts.firstMatch
+                try tap(icon, until: "iOS's message about the new icon", timeout: 30) { message.exists }
+                shot("this-phone-4-icon-\(name)")
+                message.buttons.firstMatch.tap()
+                try waitFor("the mark on \(name)", timeout: 15) { try markedIcon() == name }
+                XCUIDevice.shared.press(.home)
+                pause(3)
+                let onHome = springboard.icons["Marinara Engine"]
+                for _ in 0..<3 where !onHome.isHittable { springboard.swipeLeft(); pause(1) }
+                shot("this-phone-4-home-screen-\(name)")
+                relaunch()
+                try waitForPhoneHome()
+                XCTAssertEqual(try openIcons(), name, "after a relaunch")
+            }
         }
 
         try step("when iOS ends the core's page three times in a row, the screen says so and waits for a tap") {
@@ -323,6 +375,31 @@ final class ThisPhoneTests: QCTestCase {
             ) as? String == link
         }
         pause(1)
+    }
+
+    /// Opens Settings, Appearance up to the icons, and answers the name of the marked one.
+    private func openIcons() throws -> String? {
+        try waitFor("the icons", timeout: 60) {
+            try js(
+                "const name = (one) => (one.getAttribute('aria-label') || one.innerText).trim(); const click = (what, names) => "
+                    + "{ const one = [...document.querySelectorAll(what)].find((one) => one.getClientRects().length && "
+                    + "names.includes(name(one))); one?.click(); return !!one }; "
+                    + "if (click('button', ['Skip Tutorial', 'No', 'Got it'])) return false; "
+                    + "const icons = document.querySelector('#settings-control-app-icon'); "
+                    + "if (icons?.getClientRects().length) { icons.scrollIntoView({ block: 'center' }); return true } "
+                    + "const topic = document.querySelector('#settings-topic-app-style'); topic?.click(); "
+                    + "topic || click('[role=tab]', ['Appearance']) || click('[role=menuitem]', ['Settings']) || click('button', ['More']); "
+                    + "return false"
+            ) as? Bool == true
+        }
+        pause(1)
+        return try markedIcon()
+    }
+
+    private func markedIcon() throws -> String? {
+        try js(
+            "return document.querySelector('#settings-control-app-icon input:checked')?.closest('label').innerText.trim()"
+        ) as? String
     }
 
     /// A script that goes to the address, a link to another address of the scheme and a tap on a link in a frame lead

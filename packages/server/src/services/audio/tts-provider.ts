@@ -1,5 +1,6 @@
 import {
   ELEVENLABS_AUDIO_TAG_FOR_GAME_EMOTION,
+  TTS_WHISPER_TONE,
   elevenLabsModelSupportsAudioTags,
   type GameTtsEmotion,
   type TTSSource,
@@ -517,8 +518,9 @@ export function buildSpeechInstructions(input: { speaker?: string; tone?: string
 
 /**
  * The text ElevenLabs speaks: the line's tone as a leading audio tag, only for a model that acts on tags (any other
- * reads the bracket aloud). A game expression becomes the documented tag that means it, or no tag; any other tone is a
- * cue written to be performed (the Roleplay speaker extractor's) and is kept as written (#8619).
+ * reads the bracket aloud). A game expression becomes the documented tag that means it, or no tag, and a whisper to the
+ * persona the documented whisper tag (#11880); any other tone is a cue written to be performed (the Roleplay speaker
+ * extractor's) and is kept as written (#8619).
  */
 export function buildElevenLabsTextInput(text: string, tone: string | undefined, model: string): string {
   if (!elevenLabsModelSupportsAudioTags(model)) return text;
@@ -527,7 +529,9 @@ export function buildElevenLabsTextInput(text: string, tone: string | undefined,
   const expression = cue.toLowerCase();
   const tag = Object.hasOwn(ELEVENLABS_AUDIO_TAG_FOR_GAME_EMOTION, expression)
     ? ELEVENLABS_AUDIO_TAG_FOR_GAME_EMOTION[expression as GameTtsEmotion]
-    : cue;
+    : expression === TTS_WHISPER_TONE
+      ? "whispers"
+      : cue;
   if (!tag || text.trimStart().startsWith(`[${tag}]`)) return text;
   return `[${tag}] ${text}`;
 }

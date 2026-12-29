@@ -10,6 +10,7 @@ import { useState, useMemo, useCallback, useRef, type DragEvent, type ReactNode,
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import { activateRowFromKey } from "../../lib/activate-row-from-key";
+import { browserUnavailable } from "../../lib/card-browser";
 import {
   Bot,
   Copy,
@@ -922,6 +923,7 @@ export function LorebooksPanel() {
             title: localizeUi("ui.panels.resourceLibraryLauncher.downloadLorebooks"),
             icon: Bot,
             onClick: openLorebookBrowser,
+            disabledReason: browserUnavailable("lorebooks"),
           },
           openLibrary: {
             label: localizeUi("ui.panels.resourceLibraryLauncher.openLibrary"),

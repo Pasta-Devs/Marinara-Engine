@@ -65,6 +65,20 @@ for (const { name, mode, ...rest } of MODES) {
       const caret = page.locator(".mari-writing-caret:visible");
       await expect(caret).toHaveCount(0);
 
+      // A rate limit holding the reply back is named beside the dots, and goes when its wait is over (#11883).
+      await page.evaluate(async () => {
+        const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+        useChatStore.getState().setGenerationPhase({
+          reason: "rate_limited",
+          attempt: 2,
+          maxAttempts: 6,
+          resumesAt: Date.now() + 4_000,
+        });
+      });
+      const pause = page.getByText(/^Rate limited\. Retrying in [1-4]s \(2\/6\)…$/u);
+      await expect(pause).toBeVisible();
+      await expect(pause).toHaveCount(0);
+
       await setReducedEffects(page, true);
       await expect.poll(() => dots(page)).toEqual(STILL);
       await setReducedEffects(page, false);

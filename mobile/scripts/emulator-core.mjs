@@ -36,6 +36,7 @@ import {
   memory,
   openPage as openAppPage,
   PACKAGE,
+  passFirstStart,
   pidOf,
   ready,
   readyAgain,
@@ -242,6 +243,7 @@ say("the app with the connect screen alone");
 startApp();
 forwardDriver();
 let app = await openPage(APP_ORIGIN, APP_DEVTOOLS_PORT);
+await passFirstStart(app);
 await waitFor("the connect screen", () => app.run("document.readyState === 'complete'"));
 const before = await state();
 report.webView = before.webView;

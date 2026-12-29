@@ -2,6 +2,8 @@ import { scrollBehavior } from "../../lib/reduced-motion";
 import { useMobileChatSettingsNav } from "../../features/chat-settings/mobile-nav";
 import { requestCloseChatSettings } from "../../lib/chat-settings-close";
 import { useCardsByIds } from "../../hooks/use-chat-cards";
+import { useWrittenGreetings } from "../../hooks/use-greetings";
+import { useGreetingFilterStore } from "../../stores/greeting-filter.store";
 import { ChatContextQuickPickersProvider } from "./ChatContextQuickPickers";
 import { gameCardIds, mergeCardsById } from "../../lib/chat-cards";
 import { notifyRoleplayTTSParagraph, withRoleplayTTSParagraphs } from "../../lib/roleplay-vn-tts";
@@ -11,6 +13,7 @@ import {
   roleplaySoundCuePlaces,
   roleplayTTSSoundCues,
 } from "../../lib/roleplay-tts-sounds";
+import { roleplayPersonaWhispers } from "../../lib/roleplay-tts-whispers";
 import {
   Suspense,
   lazy,
@@ -127,8 +130,12 @@ import {
   type ConversationScheduleLink,
   type SpriteSide,
   type WeekSchedule,
+  isNarratorMessage,
+  messageSpeakerId,
+  NARRATOR_SPEAKER_NAME,
 } from "@marinara-engine/shared";
 import { resolveLiveConversationStatus } from "../../lib/conversation-presence-status";
+import { showsAsNarrator } from "../../lib/message-speaker";
 import { useUIStore } from "../../stores/ui.store";
 import { useAgentStore, EMPTY_AGENT_TYPES } from "../../stores/agent.store";
 import { isBuiltInTrackerAgentType, resolveTrackerRerunTypes } from "../../lib/tracker-agents";
@@ -3114,7 +3121,7 @@ const LocalChatArea = memo(function LocalChatArea({
         const snapshotName = getPersonaSnapshotName(parseMessageExtraRecord(message.extra));
         return snapshotName || personaInfo?.name || localizeUi("ui.chat.messagemarks.you");
       }
-      if (message.role === "narrator") return localizeUi("ui.chat.chatmessage.narrator");
+      if (isNarratorMessage(message)) return localizeUi("ui.chat.chatmessage.narrator");
       if (message.role === "system") return localizeUi("ui.chat.messagemarks.system");
       return (
         (message.characterId && characterMap.get(message.characterId)?.name) ||
@@ -3407,7 +3414,7 @@ const LocalChatArea = memo(function LocalChatArea({
         ? ""
         : forkMessage.role === "user"
           ? localizeUi("chat.settings.branchGraphSpeakerYou")
-          : forkMessage.role === "narrator"
+          : isNarratorMessage(forkMessage)
             ? localizeUi("chat.settings.branchGraphSpeakerNarrator")
             : (forkMessage.characterId && characterMap.get(forkMessage.characterId)?.name) ||
               localizeUi("chat.settings.branchGraphSpeakerReply");
@@ -3731,15 +3738,41 @@ const LocalChatArea = memo(function LocalChatArea({
     Boolean(peekPromptData) ||
     encounterActive;
 
+  // While a new Roleplay's greeting is still being chosen, arrows and finger swipes page through it
+  // even with intuitive swipe navigation off. They never generate a reply from here.
+  const openingOnly =
+    isRoleplay &&
+    messages?.filter((entry) => entry.role !== "system").length === 1 &&
+    latestAssistantMessageForSwipes?.role === "assistant" &&
+    (latestAssistantMessageForSwipes.swipeCount ?? 1) > 1;
+  const openingGreetings = useWrittenGreetings(
+    activeChatId ?? "",
+    latestAssistantMessageForSwipes?.id ?? "",
+    openingOnly,
+  );
+  const choosingGreeting = openingOnly && openingGreetings.several;
+  const swipeKeysOn = intuitiveSwipeNavigation || choosingGreeting;
+
   const navigateLatestSwipe = useCallback(
     (direction: -1 | 1, fromTouch = false) => {
       const supportsMode = chatMode === "conversation" || isRoleplay;
-      if (!supportsMode || !(fromTouch ? touchSwipesOn : intuitiveSwipeNavigation) || intuitiveSwipeBlocked)
+      if (!supportsMode || !(fromTouch ? touchSwipesOn || choosingGreeting : swipeKeysOn) || intuitiveSwipeBlocked)
         return false;
       if (!activeChatId || isStreaming || !latestAssistantMessageForSwipes) return false;
 
       const swipeCount = latestAssistantMessageForSwipes.swipeCount ?? 1;
       const activeIndex = latestAssistantMessageForSwipes.activeSwipeIndex ?? 0;
+
+      // A tag filter on the greeting narrows what the arrows step through.
+      const only = choosingGreeting
+        ? useGreetingFilterStore.getState().filters[latestAssistantMessageForSwipes.id]?.indices
+        : undefined;
+      if (only?.includes(activeIndex)) {
+        const next = only[only.indexOf(activeIndex) + direction];
+        if (next === undefined) return false;
+        handleSetActiveSwipe(latestAssistantMessageForSwipes.id, next);
+        return true;
+      }
 
       if (direction < 0) {
         if (activeIndex <= 0) return false;
@@ -3752,6 +3785,7 @@ const LocalChatArea = memo(function LocalChatArea({
         return true;
       }
 
+      if (choosingGreeting) return false;
       // Touch screens in the new layout: swiping past the last reply makes a new one, but a new reply
       // costs money, so it asks first; an accidental swipe never spends anything.
       if (fromTouch && overhaulTouch) {
@@ -3767,6 +3801,8 @@ const LocalChatArea = memo(function LocalChatArea({
       touchSwipesOn,
       activeChatId,
       chatMode,
+      choosingGreeting,
+      swipeKeysOn,
       handleRegenerate,
       handleSetActiveSwipe,
       intuitiveSwipeBlocked,
@@ -3779,7 +3815,7 @@ const LocalChatArea = memo(function LocalChatArea({
   );
 
   useEffect(() => {
-    if (!intuitiveSwipeNavigation || intuitiveSwipeBlocked) return;
+    if (!swipeKeysOn || intuitiveSwipeBlocked) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return;
@@ -3800,7 +3836,7 @@ const LocalChatArea = memo(function LocalChatArea({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [intuitiveSwipeBlocked, intuitiveSwipeNavigation, latestAssistantMessageForSwipes, navigateLatestSwipe]);
+  }, [intuitiveSwipeBlocked, swipeKeysOn, latestAssistantMessageForSwipes, navigateLatestSwipe]);
 
   // Up-Arrow recall of the most recent message (user OR assistant) — runs
   // independently of swipe nav so the shortcut works with that toggle off.
@@ -3895,7 +3931,7 @@ const LocalChatArea = memo(function LocalChatArea({
   }, [activeChatId, chatMode]);
 
   useEffect(() => {
-    if (!touchSwipesOn || intuitiveSwipeBlocked) return;
+    if (!(touchSwipesOn || choosingGreeting) || intuitiveSwipeBlocked) return;
     // Phones in the new layout: only the latest reply reacts, and it follows the finger, so scrolling
     // back through history can never change a reply by accident.
     const latestOnly = overhaulTouch;
@@ -4001,6 +4037,7 @@ const LocalChatArea = memo(function LocalChatArea({
       window.removeEventListener("touchcancel", handleTouchCancel);
     };
   }, [
+    choosingGreeting,
     intuitiveSwipeBlocked,
     latestAssistantMessageForSwipes,
     latestReplyIsLastMessage,
@@ -4327,14 +4364,14 @@ const LocalChatArea = memo(function LocalChatArea({
           });
           const persona = resolveTTSMessagePersona(message, personaInfo);
           const ownUserMessage = message.role === "user";
+          const authorId = messageSpeakerId(message);
+          const messageAuthor = authorId ? characterMap.get(authorId)?.name : undefined;
           const fallbackSpeaker = ownUserMessage
             ? persona?.name || "User"
-            : message.role === "narrator"
-              ? "Narrator"
-              : message.characterId
-                ? characterMap.get(message.characterId)?.name
-                : undefined;
-          const fallbackId = ownUserMessage ? persona?.id : message.characterId;
+            : isNarratorMessage(message)
+              ? NARRATOR_SPEAKER_NAME
+              : messageAuthor;
+          const fallbackId = ownUserMessage ? persona?.id : authorId;
           // The Speak button (ChatMessage) builds them the same way, so it replays these clips from the cache.
           const { requests } = await buildMessageTTSVoiceRequests({
             text,
@@ -4344,13 +4381,14 @@ const LocalChatArea = memo(function LocalChatArea({
             resolveCharacterIdForSpeaker: (speaker) => findTTSCharacterIdBySpeakerName(speaker, characterMap, persona),
             persona,
             isAmbiguousSpeaker: (speaker) => isTTSSpeakerAmbiguous(speaker, characterMap, persona),
+            whispers: mode === "roleplay" ? roleplayPersonaWhispers(text, message, personaInfo?.id) : [],
             speakers:
               mode === "roleplay" && !ownUserMessage
                 ? {
                     chatName: getChatDisplayName(chat),
                     characters: characterNames,
                     user: personaInfo?.name,
-                    messageAuthor: message.characterId ? characterMap.get(message.characterId)?.name : undefined,
+                    messageAuthor,
                     debugMode: useUIStore.getState().debugMode,
                   }
                 : null,
@@ -4785,6 +4823,12 @@ const LocalChatArea = memo(function LocalChatArea({
     // it showed no header at all, so there was no telling when it was written (QC panel 2, p5-02).
     const gap = Date.parse(curr.createdAt) - Date.parse(prev.createdAt);
     if (Number.isFinite(gap) && gap > GROUP_BREAK_GAP_MS) return false;
+    // A Merged reply is saved under the first character, whose own next message starts a new group.
+    if (
+      showsAsNarrator(prev, groupChatMode, chatCharIds.length) !==
+      showsAsNarrator(curr, groupChatMode, chatCharIds.length)
+    )
+      return false;
     // Break grouping when persona changes between consecutive user messages
     if (prev.role === "user" && curr.role === "user") {
       const prevExtra = typeof prev.extra === "string" ? JSON.parse(prev.extra) : (prev.extra ?? {});

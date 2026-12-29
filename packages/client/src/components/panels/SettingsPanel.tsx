@@ -73,6 +73,7 @@ import {
   type SettingsTabId,
 } from "../../lib/settings-registry";
 import { RUNS_ON_PHONE } from "../../lib/build-flags";
+import { canReportProblem } from "../../lib/problem-report";
 import { cn, copyToClipboard } from "../../lib/utils";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -197,6 +198,7 @@ import {
   Trash2,
   Check,
   ChevronDown,
+  Bug,
   Search,
   Palette,
   Puzzle,
@@ -298,6 +300,7 @@ import { OvSeg } from "../overhaul/LoreEntryParts";
 import { TrackerPanelPreview } from "./settings/TrackerPanelPreview";
 import { PushNotificationSettings } from "./settings/PushNotificationSettings";
 import { UiStyleSettings } from "./settings/UiStyleSettings";
+import { AppIconSetting } from "./settings/AppIconSetting";
 import { PromptOverridesEditor } from "./settings/PromptOverridesEditor";
 import { useImageCanvases, VIDEO_PROMPT_TEMPLATE_KEYS } from "../image-settings/image-canvases";
 import { BackgroundPicker } from "./settings/BackgroundPicker";
@@ -1672,6 +1675,18 @@ export function SettingsPanel() {
           );
         })}
       </div>
+
+      {canReportProblem() && (
+        <div className="shrink-0 border-t border-[var(--border)]/60 px-3 py-2">
+          <SettingsButton
+            className="min-h-11 w-full text-xs"
+            onClick={() => useUIStore.getState().openModal("report-problem")}
+          >
+            <Bug size="0.875rem" />
+            {t("reportProblem.title")}
+          </SettingsButton>
+        </div>
+      )}
     </div>
   );
 }
@@ -4521,6 +4536,8 @@ function AppearanceSettings({
                 </div>
               ) : null}
 
+              <AppIconSetting anchorId={getSettingsControlAnchorId("app-icon")} />
+
               <ToggleSetting
                 anchorId={getSettingsControlAnchorId("custom-cursor")}
                 label={localizeUi("settings.controls.customPointer.label")}
@@ -5253,7 +5270,12 @@ function AppearanceSettings({
                 <p className="mb-3 text-xs leading-relaxed text-[var(--muted-foreground)]">
                   {localizeUi("settings.controls.chatWidgetStyle.help")}
                 </p>
-                <div className="grid grid-cols-1 gap-2 @min-[34rem]:grid-cols-3">
+                <div
+                  className={cn(
+                    "grid grid-cols-1 gap-2",
+                    RUNS_ON_PHONE ? "@min-[34rem]:grid-cols-2" : "@min-[34rem]:grid-cols-3",
+                  )}
+                >
                   {(
                     [
                       {
@@ -5273,6 +5295,8 @@ function AppearanceSettings({
                       },
                     ] as const
                   ).map((preset) => {
+                    // A phone's app comes without his pictures.
+                    if (RUNS_ON_PHONE && preset.id === "dottore") return null;
                     const selected = chatWidgetPreset === preset.id;
                     const descriptionId = `chat-widget-preset-${preset.id}-description`;
                     return (

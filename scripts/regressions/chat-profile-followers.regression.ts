@@ -112,6 +112,7 @@ const ownChoices = (tag: string) => ({
   roleplayRollAudience: tag === "source" ? "narrator" : "all",
   roleplayDocumentAudience: tag === "source" ? "narrator" : "all",
   roleplayWhisperAudience: tag === "source" ? "narrator" : "all",
+  roleplayMaskAudience: tag === "source" ? "narrator" : "all",
   roleplayCombatAudience: tag === "source" ? "narrator" : "all",
   noodleTimelineContextEnabled: tag === "source",
 });
@@ -119,6 +120,7 @@ const ownChoices = (tag: string) => ({
 const sharedSettings = (tag: string) => ({
   contextMessageLimit: tag === "source" ? 40 : 15,
   roleplayCommandsEnabled: tag === "source",
+  roleplayMaskDisplay: tag === "source" ? "spoiler" : "hidden",
   roleplayCommandToggles: { roll: tag === "source", document: tag === "source", whisper: tag === "source" },
   sceneVideoConnectionId: `video-connection-${tag}`,
   sceneVideoFirstFrame: tag === "source" ? "prompt_only" : "avatar",

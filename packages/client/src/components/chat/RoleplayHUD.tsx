@@ -42,6 +42,7 @@ import { TrackerLockProvider, useTrackerLockContext } from "../../features/track
 import { TrackerStateEditorButton } from "../../features/tracker-panel/components/TrackerStateEditorButton";
 import { TrackerDrawerToolsHost, TrackerLockInWindowHeader } from "./tracker-drawer-tools";
 import { buildInventoryTrackerEditPatch } from "../../features/tracker-panel/lib/inventory-tracker-edit";
+import { getStatPercent, getStatRange } from "../../features/tracker-panel/lib/tracker-stat-layout";
 import { useTrackerFieldLockUpdater } from "../../features/tracker-panel/hooks/use-tracker-field-lock-updater";
 import type { GameStateEditorSectionId } from "../../lib/state-editor/game-state-editor-source";
 import { NEUTRAL_PANEL_SCROLL_AREA, NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
@@ -73,6 +74,7 @@ import type {
   InstalledCapabilityPackage,
 } from "@marinara-engine/shared";
 import {
+  findPersonaStatBar,
   isNamedTrackerRow,
   normalizeTrackerFieldLocksForState,
   normalizeTrackerHiddenFields,
@@ -80,6 +82,7 @@ import {
 } from "@marinara-engine/shared";
 import type { TrackerTemperatureUnit } from "../../stores/ui.store";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { usePersonaCardBars } from "../../features/tracker-panel/hooks/use-persona-card-bars";
 import { usePersonaStatsFieldSettings } from "../../features/tracker-panel/hooks/use-persona-stats-field-settings";
 import { useShownTrackers } from "../../features/tracker-panel/hooks/use-shown-trackers";
 
@@ -669,12 +672,13 @@ export const TRACKER_MINIATURE_TILE = cn(
 
 export function PersonaStatsMiniature({ bars }: { bars: CharacterStat[] }) {
   const { fieldsOn } = usePersonaStatsFieldSettings();
+  const cardBars = usePersonaCardBars();
   if (!fieldsOn.includes("stats") || bars.length === 0)
     return <BarChart3 size="0.875rem" className="max-md:h-3.5 max-md:w-3.5" />;
   return (
     <div className="flex w-6 max-md:w-8 flex-col justify-center gap-0.5 max-md:gap-px shrink-0">
       {bars.map((bar) => {
-        const pct = bar.max > 0 ? Math.min(100, (bar.value / bar.max) * 100) : 0;
+        const cardBar = findPersonaStatBar(cardBars, bar.name);
         return (
           <div
             key={bar.name}
@@ -683,8 +687,8 @@ export function PersonaStatsMiniature({ bars }: { bars: CharacterStat[] }) {
             <div
               className="h-full rounded-full transition-all duration-500"
               style={{
-                width: `${pct}%`,
-                backgroundColor: bar.color || "#a1a1aa",
+                width: `${getStatPercent(bar, cardBar)}%`,
+                backgroundColor: getStatRange(bar, cardBar)?.color || bar.color || "#a1a1aa",
               }}
             />
           </div>

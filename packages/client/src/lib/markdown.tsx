@@ -1,4 +1,4 @@
-import { isValidElement, type ReactNode } from "react";
+import { cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { normalizeCardAssetImageSyntax, resolveCardAssetUrl } from "./card-asset-links";
 import { convertBasicLatexSymbols, convertBasicLatexSymbolsInHtml } from "./latex-symbols";
 import { useUIStore } from "../stores/ui.store";
@@ -422,6 +422,34 @@ export function renderCompactInline(text: string, keyPrefix: string): ReactNode[
     const nodes = applyInlineMarkdown(line, `${keyPrefix}-${index}`);
     return index === 0 ? nodes : [<br key={`${keyPrefix}-br-${index}`} />, ...nodes];
   });
+}
+
+/**
+ * What this file rendered, with `change` applied to each text in it, however deep it sits: an element's children can be
+ * lists inside lists. `index` is the text's place among its siblings. An element that `skip` names stays as it is.
+ */
+export function mapRenderedText(
+  node: ReactNode,
+  change: (text: string, index: number) => ReactNode,
+  skip?: (element: ReactElement) => boolean,
+  index = 0,
+): ReactNode {
+  if (typeof node === "string") return change(node, index);
+  if (Array.isArray(node)) return node.map((child, at) => mapRenderedText(child, change, skip, at));
+  if (!isValidElement<{ children?: ReactNode }>(node) || node.props.children === undefined || skip?.(node)) return node;
+  return cloneElement(node, {}, mapRenderedText(node.props.children, change, skip));
+}
+
+/**
+ * How a chat message shows the blank lines between two of its pieces. "written": each one is an empty line. "compact"
+ * (Classic Conversation): the first is only the small gap below the paragraph, and each further one is an empty line.
+ */
+export type MessageBlankLines = "written" | "compact";
+
+/** The empty lines that stand for `count` blank lines in the text. */
+export function renderBlankLines(count: number, style: MessageBlankLines, key?: string): ReactNode {
+  const emptyLines = style === "compact" ? count - 1 : count;
+  return emptyLines < 1 ? null : <span key={key}>{"\n".repeat(emptyLines)}</span>;
 }
 
 /**

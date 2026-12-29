@@ -7,7 +7,8 @@
 //     default (no cap configured → no pacing).
 //   • Reactive pause/resume — always on. A provider 429 / 529 is caught, the request pauses
 //     (honouring `Retry-After` when present, else capped exponential backoff), then the SAME
-//     request is retried so the task completes instead of aborting. Bounded and abort-aware.
+//     request is retried so the task completes instead of aborting. Bounded and abort-aware. A 429
+//     that says the daily quota or the balance is used up is not retried (LLMHttpError.quotaExhausted).
 //   • Transient retry: opt-in (PROVIDER_RETRY_TRANSIENT_ERRORS). A refused / unreachable
 //     connection or a gateway 502 / 503 is retried at most MAX_TRANSIENT_RETRIES times with short
 //     jittered backoff, only before any text or reasoning reached the consumer, and never on the
@@ -82,7 +83,7 @@ type RetryCounts = Record<RetryKind, number>;
 
 /** Classify a failed attempt, or null when it must propagate. Rate limits take precedence. */
 function classifyRetry(error: unknown): RetryKind | null {
-  if (isRateLimitError(error)) return "rate_limit";
+  if (isRateLimitError(error)) return error.quotaExhausted ? null : "rate_limit";
   if (isTransientProviderError(error)) return "transient";
   return null;
 }

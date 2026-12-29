@@ -101,6 +101,7 @@ import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packa
 import { CapabilityElement } from "../capabilities/CapabilityElement";
 import { ChatMessage } from "./ChatMessage";
 import { PendingTypingDots } from "./PendingTypingDots";
+import { RateLimitPause } from "./RateLimitPause";
 import { StoryPhoneScope } from "./StoryPhoneScope";
 import { ChatInput } from "./ChatInput";
 import { CyoaChoices } from "./CyoaChoices";
@@ -530,11 +531,16 @@ function RoleplayLiveStreamText({
 
   return (
     <>
-      {content}
       {waiting ? (
-        <PendingTypingDots small className="ml-1.5 inline-flex align-middle" dotClassName="bg-current" />
+        <>
+          <RateLimitPause>{content}</RateLimitPause>
+          <PendingTypingDots small className="ml-1.5 inline-flex align-middle" dotClassName="bg-current" />
+        </>
       ) : (
-        caret
+        <>
+          {content}
+          {caret}
+        </>
       )}
     </>
   );
@@ -657,6 +663,7 @@ function RegeneratingMessageContent({
           roleplayPrivateCommands: null,
           diceRollResult: null,
           mergedRosterCharacterIds: null,
+          speakerOverride: null,
         }
       : { mergedRosterCharacterIds: mergedReplyRoster(parsedExtra, rest.chatCharacterIds ?? []) }),
     thinking: thinkingBuffer || (isContinuation ? parsedExtra.thinking : null),

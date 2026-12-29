@@ -53,7 +53,7 @@ import { generateIllustratorImageVariants } from "../../image/illustrator-image-
 import { createPendingGalleryImages, generatedGalleryPictureDataUrl } from "../../image/gallery-image-generation.js";
 import {
   imageConnectionTakesEntryPictures,
-  imageModelGetsReferencePictures,
+  illustratorReferencePictures,
 } from "../../image/writer-reference-pictures.js";
 import {
   generateCheckedPicture,
@@ -132,6 +132,7 @@ import type { GameNpc } from "@marinara-engine/shared";
 import {
   applyAgentResultEffect,
   personaWardrobeOwner,
+  type AgentResultEffectOrigin,
   type BackgroundEffectTarget,
   type LorebookEffectTarget,
   type SpriteEffectTarget,
@@ -153,6 +154,10 @@ import { resolveImagePromptWriterInstructions } from "../image-prompt-instructio
 
 export async function applyRetryResultEffects(args: {
   db: DB;
+  origin?: AgentResultEffectOrigin;
+  strict?: boolean;
+  /** The quests in the results are the whole list (a tracker backfill that replaces the old values). */
+  replaceQuests?: boolean;
   reply: any;
   chatId: string;
   chat: any;
@@ -186,6 +191,7 @@ export async function applyRetryResultEffects(args: {
 }) {
   const {
     db,
+    origin = "retry",
     reply,
     chatId,
     chat,
@@ -344,7 +350,9 @@ export async function applyRetryResultEffects(args: {
     db,
     personaStats: agentContext.persona?.personaStats,
     personaPools: configuredPersonaPools(agentContext.persona?.rpgStats),
+    personaCustomFields: agentContext.persona?.customFields,
     personaWardrobe: personaWardrobeOwner(agentContext.persona),
+    replaceQuests: args.replaceQuests,
     canEditTrackers: (trackerResult) => customAgentCanApplyRetryResult(trackerResult, resolvedAgents, "edit_trackers"),
     loadSnapshot: loadRetryTargetGameStateSnapshot,
     emitGameStatePatch: (patch) => sendSseEvent(reply, { type: "game_state_patch", data: patch }),
@@ -571,6 +579,7 @@ export async function applyRetryResultEffects(args: {
     chat?.mode === "game"
       ? storyScenesOf(retryMessageId ? (await chats.getMessage(retryMessageId))?.extra : null)
       : null;
+  const strict = args.strict ? { afterAll: [] as Array<() => void> } : undefined;
   for (const result of sortedResults) {
     if (signal.aborted) return;
     if (result.success && result.type === "text_rewrite" && result.data && typeof result.data === "object") {
@@ -699,7 +708,8 @@ export async function applyRetryResultEffects(args: {
     // Background agent and lorebook updates so far, #9508). Sprite expressions were validated before the SSE send;
     // this saves them.
     await applyAgentResultEffect(result, {
-      origin: "retry",
+      origin,
+      strict,
       chatId,
       messageId: retryMessageId,
       swipeIndex: retrySwipeIndex,
@@ -964,15 +974,16 @@ export async function applyRetryResultEffects(args: {
 
             // Collect optional character visual context. Prefer avatar portraits
             // for references, then fall back to full-body sprites.
-            const avatarReferencesOn =
-              usesChatIllustratorSettings && typeof chatMeta.illustratorUseAvatarReferences === "boolean"
-                ? chatMeta.illustratorUseAvatarReferences
-                : imagePromptAgent?.resolved.settings?.useAvatarReferences === true;
-            // The image model gets none for "Prompt writer", or for "Automatic" when it cannot take them.
-            const imageModelGetsReferences =
-              !usesChatIllustratorSettings ||
-              imageModelGetsReferencePictures(chatMeta, imagePromptAgent?.resolved.settings, imgConnFull);
-            const useAvatarRefs = imageModelGetsReferences && avatarReferencesOn;
+            const {
+              avatarReferencesOn,
+              imageModelGetsReferences,
+              include: includeReferences,
+            } = illustratorReferencePictures({
+              chatMeta,
+              agentSettings: imagePromptAgent?.resolved.settings,
+              imageConnection: imgConnFull,
+              usesChatSettings: usesChatIllustratorSettings,
+            });
             // A typed prompt has no writer to describe who is in it, so the named cast's look always comes along.
             const includeCharacterAppearance =
               subjectOnly ||
@@ -1021,7 +1032,7 @@ export async function applyRetryResultEffects(args: {
                     agentContext.mainResponse ?? "",
                   ].join("\n"),
               fallbackToChatCharacters: false,
-              includeReferenceImages: useAvatarRefs,
+              includeReferenceImages: includeReferences,
               includePersonaWhenMentionedInPrompt: subjectOnly,
               ...(pickedCast ? { inferCharactersFromPrompt: false } : {}),
               includeWardrobeExtras: imageConnectionTakesEntryPictures(imgConnFull),
@@ -1082,7 +1093,7 @@ export async function applyRetryResultEffects(args: {
             // shows, and holds back lorebook pictures, only with avatar references on.
             const references = await assembleReferencePictures({
               location: spatialLocationReferenceImage,
-              cast: useAvatarRefs ? referenceResolution.referencePictures : [],
+              cast: referenceResolution.referencePictures,
               readLorebook:
                 !subjectOnly &&
                 (!avatarReferencesOn || imageModelGetsReferences) &&
@@ -1213,7 +1224,7 @@ export async function applyRetryResultEffects(args: {
                 images: referenceImages ?? [],
                 labels: [
                   ...(spatialLocationReferenceImage ? [{ name: "", from: "location" as const }] : []),
-                  ...(useAvatarRefs
+                  ...(includeReferences
                     ? referenceResolution.referenceNames.map((name, index) => ({
                         name,
                         from: referenceResolution.referenceSources[index] ?? ("avatar" as const),
@@ -1355,11 +1366,12 @@ export async function applyRetryResultEffects(args: {
                   connectionId: imageResult.effectiveConnection?.connectionId ?? imgConnFull.id,
                   negativePrompt: promptSubmission.negativePrompt,
                   characterPrompts: illustratorCharacterPrompts,
-                  ...(useAvatarRefs
+                  ...(includeReferences
                     ? recordedReferenceIds(
                         references,
                         { characterIds: referenceResolution.characterIds, personaId: referenceResolution.personaId },
                         referenceRoom,
+                        includeReferences === "sheets",
                       )
                     : { referenceCharacterIds: [], referencePersonaId: null }),
                   locationImageId: references.locationKept ? retryOwnerSpatialProjection?.referenceImageId : null,
@@ -1597,6 +1609,7 @@ export async function applyRetryResultEffects(args: {
       }
     }
   }
+  for (const start of strict?.afterAll ?? []) start();
 
   assertRetryActive();
   const illustratorResult = sortedResults.find(

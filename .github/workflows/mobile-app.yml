@@ -44,6 +44,7 @@ on:
       - mobile/**
       - scripts/build-qr-decoder.mjs
       - scripts/build-web-core.mjs
+      - scripts/first-start-terms.mjs
       - scripts/interruptible-wasm.mjs
       - scripts/web-core-switch.mjs
       # What the phone bundle holds and the computer's server does not, then the headers both apps' interface goes out with.
@@ -184,6 +185,7 @@ jobs:
                   mobile/build-client.mjs | \
                   scripts/build-qr-decoder.mjs | \
                   scripts/build-web-core.mjs | \
+                  scripts/first-start-terms.mjs | \
                   scripts/interruptible-wasm.mjs | \
                   scripts/web-core-switch.mjs | \
                   packages/server/src/core-entry.ts | \
@@ -711,6 +713,13 @@ jobs:
           xcodebuild build-for-testing -quiet -project "$PROJECT" -scheme App -configuration Debug \
             -destination "id=$IPHONE" -derivedDataPath "$RUNNER_TEMP/debug"
 
+      # On the Mac itself, without a simulator, and with something that stands in for the keychain.
+      - name: Test how the app keeps the key to the saved API keys
+        id: check-package
+        if: matrix.part == 'interface'
+        timeout-minutes: 10
+        run: swift test --package-path mobile/ios/App/EngineCore --scratch-path "$RUNNER_TEMP/engine-core"
+
       # The release build, with signing off, is the one uploaded. It must hold the Engine on this phone, which only the
       # connect screen's own call may start, and nothing of the debug build's test driver (check-ios-release.sh). It must
       # carry the Engine's version up to any - or + and the build number that `pnpm version:sync` keeps.
@@ -777,6 +786,24 @@ jobs:
             sleep 2
           done
           tail -50 "$RUNNER_TEMP/server.log" "$RUNNER_TEMP/sites.log"; exit 1
+
+      # A Mac that runs out of memory stands still for minutes, and a check that hits its time limit saves nothing else.
+      - name: Note once a minute what the Mac is busy with
+        run: |
+          mkdir -p "$QC_OUT"
+          (
+            set +e
+            while sleep 60; do
+              date -u
+              sysctl -n vm.swapusage
+              top -l 2 -s 1 -n 8 -o mem -stats pid,command,cpu,mem | awk '/^Processes:/ { n++ } n == 2'
+              echo "Processor use by name:"
+              ps -Aceo %cpu=,comm= |
+                awk '{ use = $1; $1 = ""; sum[$0] += use; count[$0]++ }
+                  END { for (name in sum) printf "%7.1f%% %4d x%s\n", sum[name], count[name], name }' |
+                sort -rn | head -n 12
+            done
+          ) >"$QC_OUT/machine.log" 2>&1 &
 
       # After the builds, not beside them: a simulator's first boot keeps GitHub's Mac (3 cores, 7 GB of memory) busy for
       # about 20 minutes, and builds beside it take longer than the two in a row. The checks run meanwhile, in an order that

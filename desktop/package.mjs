@@ -296,7 +296,8 @@ try {
       // The Electron binary that `pnpm --dir desktop install` downloaded and checked, not a second download.
       electronDist: join(desktop, "node_modules/electron/dist"),
       electronLanguages,
-      // main.mjs shows one of the two icons: the menu bar's on macOS, the app's in the tray and on Linux's window.
+      // main.mjs shows one of the two icons: the menu bar's on macOS, the app's in the tray and on Linux's window. The
+      // icons to choose from are there in this system's shape.
       files: [
         "channel-list.mjs",
         "channel-mode.mjs",
@@ -313,7 +314,9 @@ try {
         "take-over.mjs",
         "updates.mjs",
         "window-secret.mjs",
-        process.platform === "darwin" ? "icons/menu-bar.png" : "icons/icon.png",
+        ...(process.platform === "darwin"
+          ? ["icons/menu-bar.png", "icons/choices-mac/*"]
+          : ["icons/icon.png", "icons/choices/*"]),
         // Of electron-updater and its packages, which electron-builder adds, only what runs.
         "!**/*.{map,ts}",
         // The shell's English text and the list of the source files. Last: electron-builder adds package.json to the

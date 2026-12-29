@@ -53,6 +53,7 @@ import {
 import {
   mergedChatSummaryReaders,
   prefixGroupIndividualHistorySpeakers,
+  promptHistorySpeaker,
   readPersonaSnapshotName,
   resolveActiveCharacterIds,
   resolveCharacterNameMap,
@@ -71,6 +72,7 @@ import {
 } from "../../advanced-memory.js";
 import { loadCharacterTrackerFieldsOff, resolveLivePromptPools } from "../../agents/agent-tracker-context.js";
 import { loadPriorBeholderState } from "../../agents/beholder-state.js";
+import { configuredPersonaStatBars } from "../../agents/persona-stat-bars.js";
 import { getCapabilityPromptContextPackageIds } from "../../capability-packages/capability-prompt-context.service.js";
 import { personaPromptFields, resolveChatUserIdentity } from "../../chat-user-identity.js";
 import { buildAwarenessBlock } from "../../conversation/awareness.service.js";
@@ -152,6 +154,8 @@ import {
   buildCommittedTrackerContextBlock,
   COMMITTED_TRACKER_AGENT_TYPES,
   injectCommittedTrackerContext,
+  personaStatEffectReader,
+  shownPersonaStatEffects,
 } from "../committed-tracker-context.js";
 import { loadShownTrackers } from "../shown-trackers.js";
 import { withConnectionAdmissionProvider } from "../connection-admission.js";
@@ -697,7 +701,7 @@ export async function prepareDryRun(
         m.role === "user" && m.id === latestReplyUserMessageId,
       ),
       contextKind: "history" as const,
-      characterId: typeof m.characterId === "string" && m.characterId ? m.characterId : null,
+      ...promptHistorySpeaker({ role: m.role, characterId: m.characterId, extra }),
       ...(personaSnapshotName ? { personaSnapshotName } : {}),
       ...(hiddenFromAICharacterIds.length ? { hiddenFromAICharacterIds } : {}),
       ...(conversationStartForCharacterIds.length ? { conversationStartForCharacterIds } : {}),
@@ -1024,6 +1028,14 @@ export async function prepareDryRun(
             ? parameters.reasoningEffort
             : (parsePresetParameters(effectivePreset.parameters).reasoningEffort ?? null),
   });
+  const personaStatBars = configuredPersonaStatBars(persona?.personaStats);
+  const personaStatEffects = shownPersonaStatEffects({
+    chatEnableAgents:
+      dryRunChatEnableAgents && (promptParts ? promptParts.includeTrackers === true : resolvedInjectTrackers),
+    ...shownTrackers,
+    latestGameState: await readGameSnapshot(),
+    personaStatBars,
+  });
   const promptMacroContext = await buildPromptMacroContext({
     db,
     worldState: await readGameSnapshot(),
@@ -1055,6 +1067,7 @@ export async function prepareDryRun(
       // Author's notes, a chat's own system or Game prompt, and the preset's mode prompts.
       JSON.stringify(chatMeta),
       effectivePreset ? JSON.stringify(effectivePreset) : "",
+      ...personaStatEffects,
     ],
     nameCharacterReferences: !(
       !promptParts &&
@@ -1119,6 +1132,7 @@ export async function prepareDryRun(
       presetRecord: effectivePresetRecord,
       promptParts,
       activeChatSummary,
+      personaStatEffects,
     });
   // Same claim as the live route: preset variables outrank chat variables but
   // their values arrive with the assembler, after history is resolved.
@@ -1135,6 +1149,7 @@ export async function prepareDryRun(
     messages: T[],
   ): T[] => resolvePromptMessageMacros(messages, promptMacroContext, historyMacroProfilesById);
   const resolvePromptMacros = (value: string) => resolveMacros(value, promptMacroContext);
+  const readPersonaStatEffect = personaStatEffectReader(resolvePromptMacros);
   // The Conversation prompt and its {{outlet::…}} placeholders, filled after a lorebook step below (#10934).
   const conversationPromptTemplate =
     chatMode === "conversation"
@@ -1280,6 +1295,8 @@ export async function prepareDryRun(
           chatMetadata: chatMeta,
           wrapFormat: trackerWrapFormat,
           characterFieldsOff: await loadCharacterTrackerFieldsOff(agentsStore),
+          personaStatBars,
+          readPersonaStatEffect,
         });
       },
       advancedMemoryEnabled,
@@ -1343,7 +1360,10 @@ export async function prepareDryRun(
       individualGroupTurns: deferGroupPromptRegex,
       cardTexts: promptCardTexts,
       // Injected below, after assembly.
-      sharedReferenceSources: typeof chatMeta.authorNotes === "string" ? [chatMeta.authorNotes] : [],
+      sharedReferenceSources: [
+        ...(typeof chatMeta.authorNotes === "string" ? [chatMeta.authorNotes] : []),
+        ...personaStatEffects,
+      ],
       personaId,
       personaName,
       personaDescription,
@@ -1451,6 +1471,7 @@ export async function prepareDryRun(
       role: m.role,
       content: m.content,
       characterId: m.characterId,
+      ...(m.name ? { name: m.name } : {}),
       ...(m.contextKind ? { contextKind: m.contextKind } : {}),
       ...(m.whisperSourceId ? { whisperSourceId: m.whisperSourceId } : {}),
       ...(m.providerMetadata ? { providerMetadata: m.providerMetadata } : {}),
@@ -1821,6 +1842,8 @@ export async function prepareDryRun(
       chatEnableAgents: resolvedInjectTrackersForRun && dryRunChatEnableAgents,
       ...shownTrackers,
       characterFieldsOff: await loadCharacterTrackerFieldsOff(agentsStore),
+      personaStatBars,
+      readPersonaStatEffect,
       presentRange,
       placeSection: (agentType, content) => {
         const tokens = trackerSectionTokens.get(agentType);
@@ -1967,6 +1990,7 @@ export async function prepareDryRun(
       characterIds.includes(chatMeta.roleplayCommandNarratorId as string)
         ? (chatMeta.roleplayCommandNarratorId as string)
         : null,
+      !impersonate && (allCharacterIds.length <= 1 || dryRunGroupChatMode !== "individual"),
     );
     if (!impersonate) {
       appendRoleplayMessageNotes(

@@ -11,6 +11,7 @@ import { useFeaturedCharacterCards } from "../hooks/use-featured-character-cards
 import { useStatIcons } from "../hooks/use-stat-icons";
 import { useTrackerMutations } from "../hooks/use-tracker-mutations";
 import { useTrackerPanelModel } from "../hooks/use-tracker-panel-model";
+import { getCharacterRowKey } from "../lib/character-tracker-data";
 import { getSpriteExpressionForCharacter } from "../lib/sprite-expressions";
 import { FeaturedCharacterTrackerCard } from "./character-card/FeaturedCharacterTrackerCard";
 import { AddRowButton, EmptySection, SectionIconButton } from "./controls/SectionControls";
@@ -177,7 +178,7 @@ export function TrackerWindowCharacters({
             const cardLookupStatus = resolveCardCharacterStatus(character).status;
             const cardLookupPending = cardLookupStatus === "pending" || cardLookupStatus === "error";
             return (
-              <div key={`${chatId}-${character.characterId}-${index}`} className="@container min-w-0">
+              <div key={`${chatId}-${getCharacterRowKey(characters, index)}`} className="@container min-w-0">
                 <FeaturedCharacterTrackerCard
                   character={character}
                   spriteCharacterId={spriteCharacterId}

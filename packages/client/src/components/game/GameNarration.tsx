@@ -127,6 +127,7 @@ import { applyGameDiceMarkers, formatGameDiceModifier, formatGameDiceRolls } fro
 import type { CharacterMap, PersonaInfo } from "../chat/chat-area.types";
 import { MESSAGE_SELECTION_SURFACE_CLASS } from "../chat/message-selection-styles";
 import { PendingTypingDots } from "../chat/PendingTypingDots";
+import { RateLimitPause } from "../chat/RateLimitPause";
 import { HISTORY_PAGER_BUTTON_CLASS } from "../chat/TranscriptWindowControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { formatNarration } from "./game-narration-format";
@@ -365,11 +366,13 @@ function GameGenerationStatus() {
     <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--foreground)]/50">
       <PendingTypingDots small dotClassName="bg-[var(--foreground)]" />
       <span>
-        {narrationSaved
-          ? localizeUi("ui.game.gamenarration.preparingScene")
-          : elapsedSeconds >= 60
-            ? localizeUi("ui.game.gamenarration.stillWaitingOnTheModel")
-            : localizeUi("ui.game.gamenarration.theGameMasterIsWritingTheNextSegment")}
+        <RateLimitPause>
+          {narrationSaved
+            ? localizeUi("ui.game.gamenarration.preparingScene")
+            : elapsedSeconds >= 60
+              ? localizeUi("ui.game.gamenarration.stillWaitingOnTheModel")
+              : localizeUi("ui.game.gamenarration.theGameMasterIsWritingTheNextSegment")}
+        </RateLimitPause>
       </span>
       {elapsedSeconds >= 15 && <span className="tabular-nums">· {elapsed}</span>}
     </div>

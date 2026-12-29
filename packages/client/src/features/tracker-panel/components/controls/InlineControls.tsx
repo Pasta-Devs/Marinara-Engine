@@ -1,11 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Lock, Pencil, Plus, Unlock } from "lucide-react";
+import { clamp } from "@marinara-engine/shared";
 import { cn } from "../../../../lib/utils";
 import { TRACKER_TEXT_MICRO } from "../../lib/tracker-panel.constants";
 import { getNumberValueWidth } from "../../lib/tracker-display";
 import { coerceStatNumber } from "../../lib/tracker-stat-layout";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useTrackerWindow } from "../TrackerWindowContext";
+import { useInlineFieldExpander } from "../../../../components/ui/InlineFieldExpander";
 
 export function FittedText({
   children,
@@ -103,6 +105,8 @@ export function InlineEdit({
   locked = false,
   lockMode = false,
   onToggleLock,
+  expandTitle,
+  identifiedByText,
 }: {
   value: string | number | null | undefined;
   onSave: (value: string) => void;
@@ -125,6 +129,10 @@ export function InlineEdit({
   locked?: boolean;
   lockMode?: boolean;
   onToggleLock?: () => void;
+  /** Offers the large editor under this title, for texts that can grow long. */
+  expandTitle?: string;
+  /** Only the text tells this row from the others, so an edit ends unsaved when a reply changes the text under it. */
+  identifiedByText?: boolean;
 }) {
   const { t: localizeUi } = useUiTranslation();
   const currentValue = value === null || value === undefined ? "" : String(value);
@@ -136,6 +144,7 @@ export function InlineEdit({
   const [draft, setDraft] = useState(currentValue);
   const [scrollActive, setScrollActive] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const scrollFieldRef = useRef<HTMLSpanElement>(null);
   const scrollMeasureRef = useRef<HTMLSpanElement>(null);
   const committedRef = useRef(false);
@@ -169,164 +178,188 @@ export function InlineEdit({
     setScrollActive((previous) => (previous ? false : previous));
   };
 
-  const commit = () => {
+  const commit = (text = draft) => {
     if (committedRef.current) return;
     committedRef.current = true;
-    const trimmed = draft.trim();
-    if (trimmed !== currentValue) onSave(trimmed);
+    if (isChanged(text)) onSave(text.trim());
     setEditing(false);
   };
+  const { expander, keepsEditing, handleFieldTab, isChanged } = useInlineFieldExpander({
+    title: expandTitle,
+    value: currentValue,
+    identifiedByText,
+    draft,
+    editing,
+    placeholder,
+    fieldRef: inputRef,
+    restingRef: buttonRef,
+    onCommit: commit,
+  });
 
   if (editing) {
     return (
-      <input
-        ref={inputRef}
-        value={draft}
-        onChange={(event) => setDraft(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") commit();
-          if (event.key === "Escape") {
-            setDraft(currentValue);
-            setEditing(false);
-          }
-        }}
-        onBlur={commit}
-        className={cn(
-          "min-w-0 rounded-sm border border-[var(--tracker-inline-rule,var(--border))] bg-[var(--background)]/50 px-1 py-0.5 text-xs text-[color:var(--tracker-inline-foreground,var(--foreground))] outline-none transition-colors focus:border-[var(--foreground)]/30",
-          className,
-        )}
-        style={style}
-        placeholder={placeholder}
-        aria-label={ariaLabel}
-      />
+      <>
+        <input
+          ref={inputRef}
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            handleFieldTab(event);
+            if (event.key === "Enter") commit();
+            if (event.key === "Escape") {
+              setDraft(currentValue);
+              setEditing(false);
+            }
+          }}
+          onBlur={(event) => {
+            if (!keepsEditing(event)) commit();
+          }}
+          className={cn(
+            "min-w-0 rounded-sm border border-[var(--tracker-inline-rule,var(--border))] bg-[var(--background)]/50 px-1 py-0.5 text-xs text-[color:var(--tracker-inline-foreground,var(--foreground))] outline-none transition-colors focus:border-[var(--foreground)]/30",
+            className,
+          )}
+          style={style}
+          placeholder={placeholder}
+          aria-label={ariaLabel}
+        />
+        {expander}
+      </>
     );
   }
 
   return (
-    <button
-      type="button"
-      onClick={() => {
-        if (lockToggleActive) {
-          onToggleLock?.();
-          return;
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        onClick={() => {
+          if (lockToggleActive) {
+            onToggleLock?.();
+            return;
+          }
+          setEditing(true);
+        }}
+        onMouseEnter={measureScrollOverflow}
+        onFocus={measureScrollOverflow}
+        onMouseLeave={resetScrollOverflow}
+        onBlur={resetScrollOverflow}
+        title={
+          lockToggleActive
+            ? locked
+              ? localizeUi("ui.trackerPanel.inlinenumber.unlockField")
+              : localizeUi("ui.trackerPanel.inlinenumber.lockField")
+            : (title ?? currentValue)
         }
-        setEditing(true);
-      }}
-      onMouseEnter={measureScrollOverflow}
-      onFocus={measureScrollOverflow}
-      onMouseLeave={resetScrollOverflow}
-      onBlur={resetScrollOverflow}
-      title={
-        lockToggleActive
-          ? locked
-            ? localizeUi("ui.trackerPanel.inlinenumber.unlockField")
-            : localizeUi("ui.trackerPanel.inlinenumber.lockField")
-          : (title ?? currentValue)
-      }
-      aria-label={
-        lockToggleActive
-          ? localizeUi("ui.trackerPanel.inlineedit.value1Value2", {
-              value1: locked
-                ? localizeUi("ui.noodle.lockednoodlerpostcard.unlock")
-                : localizeUi("ui.trackerPanel.inlineedit.lock"),
-              value2: (ariaLabel ?? title ?? currentValue) || placeholder,
-            })
-          : ariaLabel
-      }
-      aria-pressed={lockToggleActive ? locked : undefined}
-      className={cn(
-        "group group/inline relative flex min-w-0 rounded px-0.5 text-left transition-colors hover:bg-[var(--accent)]/55",
-        multilinePreviewLineCount ? "items-start overflow-hidden" : "items-center",
-        locked &&
-          "bg-[color-mix(in_srgb,var(--foreground)_8%,transparent)] text-[var(--foreground)] ring-1 ring-[color-mix(in_srgb,var(--foreground)_30%,transparent)]",
-        lockToggleActive && "cursor-pointer touch:min-h-[1.75rem]",
-        className,
-      )}
-      style={style}
-    >
-      {useHoverScroll && currentValue ? (
-        <span
-          ref={scrollMeasureRef}
-          aria-hidden="true"
-          className="pointer-events-none absolute left-0 top-0 block h-0 w-max max-w-none overflow-hidden whitespace-nowrap opacity-0"
-        >
-          {currentValue}
-        </span>
-      ) : null}
-      {useFittedPreview ? (
-        <FittedText
-          minScale={fitMinScale}
-          align={fitAlign}
-          className={cn(
-            "flex-1",
-            currentValue
-              ? "text-[color:var(--tracker-inline-foreground,var(--foreground))]"
-              : "italic text-[color:var(--tracker-inline-muted,var(--muted-foreground))]",
-          )}
-        >
-          {previewText}
-        </FittedText>
-      ) : (
-        <span
-          ref={useHoverScroll ? scrollFieldRef : undefined}
-          className={cn(
-            "min-w-0",
-            useHoverScroll
-              ? cn("block overflow-hidden whitespace-nowrap", scrollActive ? "roleplay-hud-scroll-field" : "truncate")
-              : multilinePreviewLineCount === "full"
-                ? "flex-1 whitespace-normal break-words leading-[1.12]"
-                : multilinePreviewLineCount === 4
-                  ? "line-clamp-4 flex-1 whitespace-normal break-words leading-[1.12]"
-                  : multilinePreviewLineCount === 3
-                    ? "line-clamp-3 flex-1 whitespace-normal break-words leading-[1.14]"
-                    : multilinePreviewLineCount === 2
-                      ? "line-clamp-2 flex-1 whitespace-normal break-words leading-[1.15]"
-                      : fullPreview
-                        ? "whitespace-nowrap leading-tight"
-                        : "truncate",
-            currentValue
-              ? "text-[color:var(--tracker-inline-foreground,var(--foreground))]"
-              : "italic text-[color:var(--tracker-inline-muted,var(--muted-foreground))]",
-            previewClassName,
-          )}
-          style={previewStyle}
-        >
-          {useHoverScroll && currentValue && scrollActive ? (
-            <span className="roleplay-hud-scroll-track">
-              <span className="pr-6">{currentValue}</span>
-              <span className="pr-6" aria-hidden>
-                {currentValue}
-              </span>
-            </span>
-          ) : (
-            previewText
-          )}
-        </span>
-      )}
-      {lockToggleActive ? (
-        // Lock mode marks each field it can lock with a padlock, as the World State tiles do (#7689).
-        <span
-          aria-hidden="true"
-          data-tracker-lock-badge={locked ? "locked" : "unlocked"}
-          className={cn(
-            "pointer-events-none absolute right-0.5 z-[1] flex h-3 w-3 items-center justify-center rounded-[2px] bg-[var(--background)]/58 ring-1 ring-[var(--border)]",
-            multilinePreviewLineCount ? "top-0.5" : "top-1/2 -translate-y-1/2",
-            locked ? "text-[var(--foreground)] opacity-90" : "text-[var(--muted-foreground)] opacity-60",
-          )}
-        >
-          {locked ? <Lock className="h-2 w-2" /> : <Unlock className="h-2 w-2" />}
-        </span>
-      ) : (
-        !(lockMode || locked) && (
-          <Pencil
+        aria-label={
+          lockToggleActive
+            ? localizeUi("ui.trackerPanel.inlineedit.value1Value2", {
+                value1: locked
+                  ? localizeUi("ui.noodle.lockednoodlerpostcard.unlock")
+                  : localizeUi("ui.trackerPanel.inlineedit.lock"),
+                value2: (ariaLabel ?? title ?? currentValue) || placeholder,
+              })
+            : ariaLabel
+        }
+        aria-pressed={lockToggleActive ? locked : undefined}
+        className={cn(
+          "group group/inline relative flex min-w-0 rounded px-0.5 text-left transition-colors hover:bg-[var(--accent)]/55",
+          multilinePreviewLineCount ? "items-start overflow-hidden" : "items-center",
+          locked &&
+            "bg-[color-mix(in_srgb,var(--foreground)_8%,transparent)] text-[var(--foreground)] ring-1 ring-[color-mix(in_srgb,var(--foreground)_30%,transparent)]",
+          lockToggleActive && "cursor-pointer touch:min-h-[1.75rem]",
+          className,
+        )}
+        style={style}
+      >
+        {useHoverScroll && currentValue ? (
+          <span
+            ref={scrollMeasureRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-0 top-0 block h-0 w-max max-w-none overflow-hidden whitespace-nowrap opacity-0"
+          >
+            {currentValue}
+          </span>
+        ) : null}
+        {useFittedPreview ? (
+          <FittedText
+            minScale={fitMinScale}
+            align={fitAlign}
             className={cn(
-              "pointer-events-none absolute right-0.5 top-1/2 h-2.5 w-2.5 -translate-y-1/2 shrink-0 text-[color:var(--tracker-inline-muted,var(--muted-foreground))] opacity-0 transition-opacity group-hover/inline:opacity-60 max-md:hidden",
-              (!showEditHint || fullPreview) && "hidden",
+              "flex-1",
+              currentValue
+                ? "text-[color:var(--tracker-inline-foreground,var(--foreground))]"
+                : "italic text-[color:var(--tracker-inline-muted,var(--muted-foreground))]",
             )}
-          />
-        )
-      )}
-    </button>
+          >
+            {previewText}
+          </FittedText>
+        ) : (
+          <span
+            ref={useHoverScroll ? scrollFieldRef : undefined}
+            className={cn(
+              "min-w-0",
+              useHoverScroll
+                ? cn(
+                    // Hovering swaps the text in here. A press must land on the button around it, or WebKit drops the click.
+                    "pointer-events-none block overflow-hidden whitespace-nowrap",
+                    scrollActive ? "roleplay-hud-scroll-field" : "truncate",
+                  )
+                : multilinePreviewLineCount === "full"
+                  ? "flex-1 whitespace-normal break-words leading-[1.12]"
+                  : multilinePreviewLineCount === 4
+                    ? "line-clamp-4 flex-1 whitespace-normal break-words leading-[1.12]"
+                    : multilinePreviewLineCount === 3
+                      ? "line-clamp-3 flex-1 whitespace-normal break-words leading-[1.14]"
+                      : multilinePreviewLineCount === 2
+                        ? "line-clamp-2 flex-1 whitespace-normal break-words leading-[1.15]"
+                        : fullPreview
+                          ? "whitespace-nowrap leading-tight"
+                          : "truncate",
+              currentValue
+                ? "text-[color:var(--tracker-inline-foreground,var(--foreground))]"
+                : "italic text-[color:var(--tracker-inline-muted,var(--muted-foreground))]",
+              previewClassName,
+            )}
+            style={previewStyle}
+          >
+            {useHoverScroll && currentValue && scrollActive ? (
+              <span className="roleplay-hud-scroll-track">
+                <span className="pr-6">{currentValue}</span>
+                <span className="pr-6" aria-hidden>
+                  {currentValue}
+                </span>
+              </span>
+            ) : (
+              previewText
+            )}
+          </span>
+        )}
+        {lockToggleActive ? (
+          // Lock mode marks each field it can lock with a padlock, as the World State tiles do (#7689).
+          <span
+            aria-hidden="true"
+            data-tracker-lock-badge={locked ? "locked" : "unlocked"}
+            className={cn(
+              "pointer-events-none absolute right-0.5 z-[1] flex h-3 w-3 items-center justify-center rounded-[2px] bg-[var(--background)]/58 ring-1 ring-[var(--border)]",
+              multilinePreviewLineCount ? "top-0.5" : "top-1/2 -translate-y-1/2",
+              locked ? "text-[var(--foreground)] opacity-90" : "text-[var(--muted-foreground)] opacity-60",
+            )}
+          >
+            {locked ? <Lock className="h-2 w-2" /> : <Unlock className="h-2 w-2" />}
+          </span>
+        ) : (
+          !(lockMode || locked) && (
+            <Pencil
+              className={cn(
+                "pointer-events-none absolute right-0.5 top-1/2 h-2.5 w-2.5 -translate-y-1/2 shrink-0 text-[color:var(--tracker-inline-muted,var(--muted-foreground))] opacity-0 transition-opacity group-hover/inline:opacity-60 max-md:hidden",
+                (!showEditHint || fullPreview) && "hidden",
+              )}
+            />
+          )
+        )}
+      </button>
+      {expander}
+    </>
   );
 }
 
@@ -335,6 +368,7 @@ export function InlineNumber({
   onChange,
   className,
   min,
+  max,
   title,
   locked = false,
   lockMode = false,
@@ -344,6 +378,7 @@ export function InlineNumber({
   onChange: (value: number) => void;
   className?: string;
   min?: number;
+  max?: number;
   title?: string;
   locked?: boolean;
   lockMode?: boolean;
@@ -393,7 +428,7 @@ export function InlineNumber({
       return;
     }
 
-    const next = min === undefined ? parsed : Math.max(min, parsed);
+    const next = clamp(parsed, min ?? -Infinity, max ?? Infinity);
     pendingValueRef.current = next === numericValue ? null : next;
     setDraft(String(next));
     if (next !== numericValue) onChange(next);

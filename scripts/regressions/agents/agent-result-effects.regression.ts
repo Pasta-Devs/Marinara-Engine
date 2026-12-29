@@ -1011,6 +1011,36 @@ try {
       },
     },
     {
+      // #11940: the active persona card's own fields join the agent's names on the first write.
+      name: "persona custom fields start with the persona card's fields too",
+      run: async () => {
+        const tracker = await trackerChat();
+        const { deps } = fakeDeps(
+          {},
+          {
+            chatId: tracker.chatId,
+            agentSettings: { personaFieldsOn: ["customFields"], personaCustomFields: ["Reputation", "Goal"] },
+          },
+        );
+        deps.trackers.personaCustomFields = [
+          { name: "goal", value: "Leave town", trackingNote: "Never saved with the chat." },
+          { name: "Injuries", value: "None" },
+        ];
+        await applyAgentResultEffect(
+          result({
+            type: "persona_stats_update",
+            data: { customFields: { updates: [{ name: "Injuries", value: "A cut" }] } },
+          }),
+          deps,
+        );
+        assert.deepEqual(playerStatsOf(await tracker.snapshot()).personaCustomFields, [
+          { name: "Reputation", value: "" },
+          { name: "Goal", value: "Leave town" },
+          { name: "Injuries", value: "A cut" },
+        ]);
+      },
+    },
+    {
       name: "persona custom fields seed missing lists, accept value updates and stay separate from Custom Tracker",
       run: async () => {
         for (const origin of ["generate", "retry"] as const) {
@@ -1850,6 +1880,30 @@ try {
         assert.deepEqual([slow.portraitCalls, second.portraitCalls], [["Mira"], []]);
         finishDrawing();
         await slow.backgroundSave;
+      },
+    },
+    {
+      name: "a tracker backfill's step draws no portrait and writes no journal (#11942)",
+      run: async () => {
+        const tracker = await trackerChat();
+        const step = fakeDeps({ origin: "backfill" }, { chatId: tracker.chatId, portraitSettings: portraitsOn });
+        await applyAgentResultEffect(characterResult, step.deps);
+        assert.ok((await presentCharactersOf(tracker)).some((character) => character.name === "Mira"));
+        assert.deepEqual(step.portraitCalls, []);
+        assert.equal(await tracker.journal(), undefined);
+      },
+    },
+    {
+      name: "a tracker backfill's save draws its portraits once every result is in (#11942)",
+      run: async () => {
+        const tracker = await trackerChat();
+        const strict = { afterAll: [] as Array<() => void> };
+        const save = fakeDeps({ origin: "retry", strict }, { chatId: tracker.chatId, portraitSettings: portraitsOn });
+        await applyAgentResultEffect(characterResult, save.deps);
+        assert.deepEqual(save.portraitCalls, []);
+        for (const start of strict.afterAll) start();
+        assert.deepEqual(save.portraitCalls, ["Mira"]);
+        await save.backgroundSave;
       },
     },
     {

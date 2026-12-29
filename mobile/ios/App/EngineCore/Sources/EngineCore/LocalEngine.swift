@@ -33,7 +33,7 @@ public struct EngineFiles {
 /// build's InterfaceDriver is the other way.
 ///
 ///   if #available(iOS 17.4, *), let files = EngineFiles.app     the core can run on this phone, in this app
-///   let engine = LocalEngine(files: files, plugins: [DeviceFilesPlugin.app, HostHttpPlugin.app], note: ...)
+///   let engine = LocalEngine(files: files, plugins: LocalEngine.appPlugins, note: ...)
 ///   put engine.coreView in the window, under the interface, and leave it there
 ///   engine.start(), and engine.onState hears "ready"
 ///   show `engine` in a view that takes an InterfaceHost; another one may follow when that is gone
@@ -51,6 +51,7 @@ public final class LocalEngine: InterfaceHost {
         set { scheme.saves = newValue }
     }
 
+    public let youTube: YouTubePlayer
     let page: CorePage
     let relay = CoreRelay()
     private(set) var scheme: InterfaceScheme
@@ -72,7 +73,12 @@ public final class LocalEngine: InterfaceHost {
     public var isGuarded: Bool { rule != nil }
     public var onGuarded: (() -> Void)?
 
-    /// Nil when the folders do not hold the Engine. `plugins` are the core page's own: the files and the HTTP.
+    #if os(iOS)
+    /// The app's own plugins for the core: its files, its HTTP and the encryption of saved API keys.
+    public static let appPlugins: [CorePlugin] = [DeviceFilesPlugin.app, HostHttpPlugin.app, SecretsPlugin.app]
+    #endif
+
+    /// Nil when the folders do not hold the Engine. `plugins` are the core page's own: the files, the HTTP and the secrets.
     public init?(files: EngineFiles, plugins: [CorePlugin], note: @escaping (String) -> Void) {
         guard let interface = InterfaceFiles(folder: files.interface),
               let script = try? String(contentsOf: files.core.appendingPathComponent("ios-interface.js"), encoding: .utf8),
@@ -80,8 +86,9 @@ public final class LocalEngine: InterfaceHost {
         else { return nil }
         (self.note, self.script, self.plugins) = (note, script, plugins + [relay])
         page = CorePage(folder: files.core, plugins: self.plugins, note: note)
+        youTube = YouTubePlayer(note: note)
         scheme = InterfaceScheme(
-            key: key, files: interface, relay: relay, cookies: CookieJar(file: files.cookies), note: note)
+            key: key, files: interface, relay: relay, cookies: CookieJar(file: files.cookies), youTube: youTube, note: note)
         page.onEnded = { [weak self] in self?.restart("its process ended") }
         relay.onBroken = { [weak self] in self?.linkBroke() }
         relay.onState = { [weak self] in
@@ -223,6 +230,7 @@ public final class LocalEngine: InterfaceHost {
         }
         #if DEBUG
         if check.leavesPolicyOut { scheme.files.common["Content-Security-Policy"] = nil }
+        youTube.standIn = check.youTube
         scripts.addUserScript(WKUserScript(source: check.script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         #endif
         let compiled = { [weak self] (rule: WKContentRuleList?, error: Error?) in
@@ -297,6 +305,8 @@ public final class LocalEngine: InterfaceHost {
         var leavesPolicyOut = false
         /// Runs in the interface's main frame before its own scripts.
         var script = ""
+        /// Runs in the place of YouTube's script.
+        var youTube: String?
     }
     var check = Check()
 

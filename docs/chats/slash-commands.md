@@ -34,7 +34,7 @@ These work in Conversation and Roleplay.
 | `/del` | Deletes the last message, or the last few, as SillyTavern's `/del` does. It asks first, as **Delete** does: one message opens the **Delete message** dialog, more open the selection bar with them selected, and you press **Delete selected**. Format: `/del [count (optional)]`. See [Delete a message](messages.md#delete-a-message). |
 | `/goto` | Scrolls the chat to a message number. Also `/jump`, `/scroll`. Format: `/goto [number]`. |
 | `/hide` | Hides messages from the model on future turns. Format: `/hide [range] [name (optional)]`. |
-| `/unhide` | Puts globally hidden messages back. Format: `/unhide [range]`. |
+| `/unhide` | Sends hidden messages to the model again. Format: `/unhide [range] [name (optional)]`. |
 | `/sys` | Adds a system message. It shows in the chat and guides the model, but no character says it. Also `/system`. Format: `/sys [message]`. |
 | `/prompt` | Opens the prompt preview for this chat without sending a message. Typing `{{prompt}}` does the same. See [Peek Prompt](peek-prompt.md). |
 | `/macros` | Lists prompt macros such as `{{user}}` and `{{char}}`. Also `/macro`. |
@@ -51,14 +51,17 @@ Examples:
 
 `/hide` and `/unhide` take one number, a range, or a mix: `/hide 5`, `/hide 3-8`, `/hide 2-5,9,12`. Hidden messages stay in the chat but the model does not read them.
 
-In Roleplay, add a character name after the range to hide the messages only from that character. Other characters can still see the messages.
+In Roleplay, add a character name after the range to hide the messages only from that character, or to undo that. Other characters keep what they can see now.
 
 ```text
 /hide 3-8 Maukie
 /hide 2-5,9 "Powers That Be"
+/unhide 3-8 Maukie
 ```
 
-Quote names that contain spaces. The older name-first forms such as `/hide Maukie 3-8` still work. If a name matches several characters, use the full name. Quote numeric names to tell them from message numbers, such as `/hide 1 "123"`. To review or undo character-specific hiding, use the message's **Hide from AI** avatar chooser in a group Roleplay chat, or **Unhide from AI** in a one-character chat. `/unhide` restores global hiding only.
+Without a name, `/unhide` only brings back messages hidden from everyone. With a name, it skips those messages.
+
+Quote names that contain spaces. The older name-first forms such as `/hide Maukie 3-8` still work. If a name matches several characters, use the full name. Quote numeric names to tell them from message numbers, such as `/hide 1 "123"`. To see who a message is hidden from, open its **Hide from AI** avatar chooser in a group Roleplay chat.
 
 `/remind` takes a time with `h` (hours), `m` (minutes) or `s` (seconds), then a message. The reminder is stored only in your browser session, so keep the tab open until the reminder appears.
 
@@ -152,7 +155,7 @@ These work only in a Conversation chat.
 | `/games` | Opens the installed game picker. `/game` and `/play` do the same. |
 | `/selfie` | Sends a selfie with the Illustrator agent: a character's, or yours with `me`, plus what it should show. See [Ask for a selfie by hand](../conversation/selfies.md#ask-for-a-selfie-by-hand). Add `with="Name, Name"` for a group selfie. Format: `/selfie [name or me] [with="Name, Name"] [what it should show]`. |
 | `/video` | Has a character send a short video message, using the chat's **Video messages** settings. See [Video messages](../conversation/selfies.md#video-messages). Format: `/video [name (optional)]`. |
-| `/uno` | Starts UNO with the characters in the chat. |
+| `/lastcard` | Starts Last Card with the characters in the chat. |
 | `/chess` | Starts a one-on-one chess game with a character. |
 | `/poker` | Starts Texas Hold'em with the characters. |
 | `/8ball` | Starts one-on-one 8-ball pool with a character. `/pool` does the same. |

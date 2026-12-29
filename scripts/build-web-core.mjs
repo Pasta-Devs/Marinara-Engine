@@ -5,7 +5,7 @@
 // files the Engine ships with that the core reads (SHIPPED_FILES) beside it in shipped/ and their list in shipped.json,
 // and the worker a custom tool's script runs in (SCRIPT_WORKER_FILE) with its interpreter's WebAssembly file:
 //   node scripts/build-web-core.mjs [--out <folder>] [--iphone]     (default: packages/server/dist/web-core)
-// --iphone, for the iPhone app, leaves out GUIDES_NOT_ON_IPHONE.
+// --iphone, for the iPhone app, leaves out GUIDES_NOT_ON_IPHONE and the cipher (CIPHERS): iOS encrypts there.
 // modules.json lists the files the bundle and that worker hold, for the app's third-party notices (scripts/third-party-notices.mjs).
 import { execFileSync } from "node:child_process";
 import {
@@ -42,6 +42,7 @@ export const SHIPPED_MANIFEST = "shipped.json";
 /** The list of the bundle's files beside it. */
 export const MODULES_FILE = "modules.json";
 export const ASSETS = "packages/server/src/assets";
+export const DEFAULT_PRESET = "packages/server/src/db/default-preset.json";
 /** The default game assets. shipped.json carries their hash (folderHashes), which a phone's seed takes from there. */
 export const GAME_ASSETS_BUNDLE = `${ASSETS}/default-game-assets`;
 
@@ -68,7 +69,7 @@ function isReadDoc(path) {
  */
 export const SHIPPED_FILES = [
   {
-    path: "packages/server/src/db/default-preset.json",
+    path: DEFAULT_PRESET,
     readBy: "db/seed.ts: the default preset, without which no start",
   },
   {
@@ -95,6 +96,9 @@ export const SHIPPED_FILES = [
   },
 ];
 
+/** The module that encrypts, and what stands in for it on the iPhone, where the app does that with iOS's own code. */
+const CIPHERS = { "@noble/ciphers/aes.js": `./${PLATFORM_WEB}no-cipher.ts` };
+
 /** The guides the iPhone app leaves out: for the Android app, Termux and the web app on the Home Screen. */
 export const GUIDES_NOT_ON_IPHONE = ["android-app", "android-termux", "ios-pwa"].map(
   (name) => `docs/installation/${name}.md`,
@@ -111,6 +115,41 @@ function linkGuidesOnGitHub(text, path, commit) {
     return `https://github.com/Pasta-Devs/Marinara-Engine/blob/${commit ?? "staging"}/${guide}`;
   });
 }
+
+/**
+ * The default preset's `json` for the phone apps, which come without its Guidelines section and the NSFW or SFW choice
+ * that fills it: the section, its place in the order, the choice with its default, and the one condition that asks for
+ * the choice. Everything else stays word for word. Throws when the preset no longer has them this way, so nobody
+ * changes the choice without seeing what phones get.
+ */
+export function phoneDefaultPreset(json) {
+  const envelope = JSON.parse(json);
+  const { preset, sections, choiceBlocks } = envelope.data;
+  const only = (rows, wanted) => {
+    const found = rows.filter(wanted);
+    if (found.length !== 1) throw new Error(`${DEFAULT_PRESET}: expected one Guidelines section and one choice for it`);
+    return found[0];
+  };
+  const section = only(sections, (row) => row.content === "{{guidelines}}");
+  const choice = only(choiceBlocks, (row) => row.variableName === "guidelines");
+  envelope.data.sections = sections
+    .filter((row) => row !== section)
+    .map((row) => ({
+      ...row,
+      content: row.content.replace(/\{\{#if guidelines contains "[^"]*"\}\}.*?\{\{\/if\}\}/gu, ""),
+    }));
+  envelope.data.choiceBlocks = choiceBlocks.filter((row) => row !== choice);
+  preset.sectionOrder = JSON.stringify(JSON.parse(preset.sectionOrder).filter((id) => id !== section.id));
+  const { guidelines: _left, ...defaultChoices } = JSON.parse(preset.defaultChoices);
+  preset.defaultChoices = JSON.stringify(defaultChoices);
+  const phone = `${JSON.stringify(envelope, null, 2)}\n`;
+  if (phone.includes("guidelines"))
+    throw new Error(`${DEFAULT_PRESET}: something else in it reads the guidelines choice`);
+  return phone;
+}
+
+/** The README's `text` for the phone apps, which have no link to Ko-fi: without the line that has it. */
+const withoutKofi = (text) => text.replace(/^.*\bko-fi\.com\b.*\n/gimu, "");
 
 /** The build's facts, which config/build-info.ts reads, written for the phone build as the Node build writes its own. */
 export const BUILD_META = "packages/server/src/config/build-meta.json";
@@ -210,8 +249,12 @@ export async function writeShippedFiles({ root = repositoryRoot, out, iphone = f
     if (iphone && GUIDES_NOT_ON_IPHONE.includes(path)) continue;
     const target = join(folder, path);
     mkdirSync(dirname(target), { recursive: true });
-    if (iphone && path.endsWith(".md")) {
-      writeFileSync(target, linkGuidesOnGitHub(readFileSync(source, "utf8"), path, commit));
+    if (path === DEFAULT_PRESET) {
+      writeFileSync(target, phoneDefaultPreset(readFileSync(source, "utf8")));
+    } else if (path.endsWith(".md")) {
+      const whole = readFileSync(source, "utf8");
+      const text = path === "README.md" ? withoutKofi(whole) : whole;
+      writeFileSync(target, iphone ? linkGuidesOnGitHub(text, path, commit) : text);
     } else {
       copyFileSync(source, target);
     }
@@ -242,9 +285,9 @@ export function shippedParts(manifest) {
 /**
  * The phone bundle's text, built from the repository at `root`, and `modules`: every file esbuild read for it, relative
  * to `root`, with "<runtime>" for esbuild's own helper functions. `minify` is for the app; the regressions read it unminified.
- * `plugins` go after the switch.
+ * `plugins` go after the switch. `iphone` leaves the cipher out.
  */
-export async function buildWebCore({ root = repositoryRoot, minify = true, plugins = [] } = {}) {
+export async function buildWebCore({ root = repositoryRoot, minify = true, plugins = [], iphone = false } = {}) {
   const { result, found } = await bundleWithSwitch(
     {
       entryPoints: [join(root, WEB_CORE_ENTRY)],
@@ -259,6 +302,7 @@ export async function buildWebCore({ root = repositoryRoot, minify = true, plugi
       logLevel: "silent",
       // A web view has no environment: the build fixes the one name packages branch on.
       define: { "process.env.NODE_ENV": '"production"' },
+      alias: iphone ? CIPHERS : {},
       plugins,
     },
     { root },
@@ -307,7 +351,8 @@ export async function buildScriptWorker({ root = repositoryRoot, minify = true, 
 async function main() {
   const at = process.argv.indexOf("--out");
   const out = resolve(at >= 0 ? process.argv[at + 1] : join(repositoryRoot, "packages/server/dist/web-core"));
-  const { text, modules } = await buildWebCore();
+  const iphone = process.argv.includes("--iphone");
+  const { text, modules } = await buildWebCore({ iphone });
   const worker = await buildScriptWorker();
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
@@ -325,7 +370,7 @@ async function main() {
     `A custom tool's script: ${SCRIPT_WORKER_FILE} ${mb(Buffer.byteLength(worker.text))} MB, ${SCRIPT_WASM_FILE} ` +
       `${mb(worker.wasm.byteLength)} MB, ${mb(gzipSync(worker.text).byteLength + gzipSync(worker.wasm).byteLength)} MB gzipped`,
   );
-  const manifest = await writeShippedFiles({ out, iphone: process.argv.includes("--iphone") });
+  const manifest = await writeShippedFiles({ out, iphone });
   const parts = shippedParts(manifest);
   const total = parts.reduce((sum, part) => sum + part.bytes, 0);
   const largest = parts.slice(0, 3).map((part) => `${part.path} ${mb(part.bytes)} MB`);

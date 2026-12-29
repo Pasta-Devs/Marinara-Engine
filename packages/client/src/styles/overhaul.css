@@ -2723,6 +2723,26 @@
   .ov-sheet__table th.w-28 {
     width: 3rem;
   }
+  /* The bar's name needs the room; the swatch beside it already shows the color. */
+  .ov-sheet__table .ov-sheet__meter {
+    display: none;
+  }
+  .ov-sheet__table table:has(.ov-sheet__meter) tr:not(.ov-sheet__options) > :is(th, td) {
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+  }
+  .ov-sheet__table table:has(.ov-sheet__meter) th.w-16 {
+    width: 3rem;
+  }
+  .ov-sheet__table table:has(.ov-sheet__meter) th.w-28 {
+    width: 2.375rem;
+  }
+  .ov-sheet__table table:has(.ov-sheet__meter) th {
+    letter-spacing: 0;
+  }
+  .ov-sheet__table table:has(.ov-sheet__meter) tr:not(.ov-sheet__options) > td input[type="number"] {
+    padding: 0.25rem 0.125rem !important;
+  }
 }
 .ov-sheet__eyebrow {
   display: flex;
@@ -2851,7 +2871,7 @@
 .ov-sheet__table tbody tr:last-child td {
   border-bottom: 0;
 }
-.ov-sheet__table td input:not([type="color"]) {
+.ov-sheet__table tr:not(.ov-sheet__options) > td input:not([type="color"]) {
   width: 100%;
   padding: 0.25rem;
   border: 1px solid transparent !important;
@@ -2862,16 +2882,20 @@
   outline: none;
   -moz-appearance: textfield;
 }
-.ov-sheet__table td input[type="number"] {
+.ov-sheet__table tr:not(.ov-sheet__options) > td input[type="number"] {
   font-family: var(--font-mono, ui-monospace, monospace);
 }
-.ov-sheet__table td input:not([type="color"]):focus {
+.ov-sheet__table tr:not(.ov-sheet__options) > td input:not([type="color"]):focus {
   border-color: var(--ov-line) !important;
 }
 @media (hover: hover) {
-  .ov-sheet__table td input:not([type="color"]):hover {
+  .ov-sheet__table tr:not(.ov-sheet__options) > td input:not([type="color"]):hover {
     border-color: var(--ov-line) !important;
   }
+}
+/* A status bar's optional parts, open under its row: normal fields, not the table's flat ones. */
+.ov-sheet__table .ov-sheet__options > td {
+  padding: 0.5rem 0.75rem 0.875rem;
 }
 .ov-sheet__color {
   display: inline-flex;

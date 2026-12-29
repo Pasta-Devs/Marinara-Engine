@@ -1504,7 +1504,7 @@ async function joinCheckpointToParent(db: DB, checkpointChatId: string, parentCh
   while (
     shared < pairs &&
     own[shared]!.role === parent[shared]!.role &&
-    contents.get(own[shared]!.id) === contents.get(parent[shared]!.id)
+    contents.get(own[shared]!.id)?.content === contents.get(parent[shared]!.id)?.content
   ) {
     shared++;
   }

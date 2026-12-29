@@ -10,6 +10,7 @@ import {
   type MutableRefObject,
   type ReactNode,
   type Ref,
+  type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
 import { BookOpen, Eye, Maximize2, Pencil, X } from "lucide-react";
@@ -97,9 +98,11 @@ interface ExpandedMacroEditorProps {
   fontClassName: string;
   /** Grey in macro names after `{{`, Tab to accept. */
   macroCompletion: boolean;
+  /** Focused on close when the field that opened the editor is gone by then. */
+  restoreFocusRef?: RefObject<HTMLElement | null>;
 }
 
-function ExpandedMacroEditor({
+export function ExpandedMacroEditor({
   open,
   title,
   value,
@@ -112,6 +115,7 @@ function ExpandedMacroEditor({
   formatOnChange,
   fontClassName,
   macroCompletion,
+  restoreFocusRef,
 }: ExpandedMacroEditorProps) {
   const { t: localizeUi } = useUiTranslation();
   const tabHintId = useId();
@@ -135,7 +139,11 @@ function ExpandedMacroEditor({
 
     setLocalValue(valueRef.current);
     const focusTimer = window.setTimeout(() => textareaRef.current?.focus(), 20);
-    return () => window.clearTimeout(focusTimer);
+    return () => {
+      window.clearTimeout(focusTimer);
+      // After the close has settled, so a field that ended its edit has its resting control back.
+      if (restoreFocusRef) window.setTimeout(() => restoreFocusRef.current?.focus(), 0);
+    };
     // textareaRef is a stable ref; only opening should initialize and focus.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);

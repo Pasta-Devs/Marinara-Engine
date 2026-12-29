@@ -18,11 +18,11 @@
 // The numbers come from a simulator, or a Mac: they compare runs with each other, not an iPhone's speed. It prints a line
 // a check and writes ios-interface.json, the app's log and screenshots to --out.
 import assert from "node:assert/strict";
-import { createHash, randomBytes } from "node:crypto";
-import { chmodSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createDecipheriv, createHash, randomBytes } from "node:crypto";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import {
@@ -255,10 +255,31 @@ const site = createServer((request, response) => {
 await new Promise((resolve) => site.listen(0, "127.0.0.1", () => resolve(undefined)));
 const SITE = `http://127.0.0.1:${/** @type {import("node:net").AddressInfo} */ (site.address()).port}`;
 
+// The key to the saved API keys
+
+/** Where an app before this one kept it. */
+const keyFile = join(app.data, "data/.encryption-key");
+const oldKey = randomBytes(32).toString("hex");
+/** Empties the keychain: the simulator's, or on a Mac the file that stands in for it (Mac/main.swift). */
+const emptyKeychain = async () => {
+  if (device) await sh("xcrun", ["simctl", "keychain", device, "reset"]);
+  else rmSync(`${app.data}-keychain`, { force: true });
+};
+/** The Connection as the client's list has it. @returns {Promise<any>} */
+const listed = async () => {
+  const { accountId } = (await api(page, "GET", `/api/connections/${connectionId}`)).json;
+  return (await api(page, "GET", "/api/connection-accounts")).json.find(
+    (/** @type {any} */ one) => one.id === accountId,
+  );
+};
+
 // The run
 
-await part("first start", "the first start, on empty files", async () => {
+await part("first start", "the first start, on files with nothing but the key of an app before this one", async () => {
   await connectScreen();
+  await emptyKeychain();
+  mkdirSync(dirname(keyFile), { recursive: true });
+  writeFileSync(keyFile, oldKey);
   const { openedAt, drawn } = await open();
   const ready = await waitFor("the core to be ready", async () => {
     const now = await state();
@@ -285,6 +306,22 @@ async function makeChat(name) {
   assert.equal(chat.status, 200, js(chat.json));
   return chat.json.id;
 }
+/** The Connection's API key as the core saved it. @returns {string} */
+const savedKey = () => {
+  const tables = join(app.data, "data/storage/tables");
+  const files = readdirSync(tables, { recursive: true }).map(String);
+  const saved = files
+    .filter((file) => /connection/u.test(file) && file.endsWith(".json"))
+    .map((file) => /"apiKeyEncrypted":\s*"([0-9a-f:]+)"/u.exec(readFileSync(join(tables, file), "utf8"))?.[1]);
+  return saved.find(Boolean) ?? "";
+};
+/** Node's own reading of what CryptoKit wrote, as an Engine elsewhere writes and reads it. @param {string} key @param {string} saved */
+const openWith = (key, saved) => {
+  const [nonce, text, tag] = saved.split(":").map((part) => Buffer.from(part, "hex"));
+  assert.ok(nonce && text && tag, `an encrypted key: ${saved}`);
+  const decipher = createDecipheriv("aes-256-gcm", Buffer.from(key, "hex"), nonce).setAuthTag(tag);
+  return Buffer.concat([decipher.update(text), decipher.final()]).toString();
+};
 await part("data", "a connection to the stand-in provider, a character and a chat", async () => {
   const connection = await api(page, "POST", "/api/connections", {
     name: "QC provider",
@@ -297,6 +334,8 @@ await part("data", "a connection to the stand-in provider, a character and a cha
   const character = await api(page, "POST", "/api/characters", { data: { name: "Ada" } });
   assert.equal(character.status, 200, js(character.json));
   connectionId = connection.json.id;
+  assert.equal(openWith(oldKey, savedKey()), "qc-not-a-key", "encrypted with the key that the files came with");
+  assert.ok(existsSync(keyFile), "its file stays until a later start finds the key in the keychain");
   adaId = character.json.id;
   chatId = await makeChat("QC chat");
   await page.run("localStorage.removeItem('marinara-active-chat-id'), true");
@@ -325,6 +364,9 @@ await part("cold start", "a cold start with data: the app anew", async () => {
   };
   await screenshot("2-home-cold-start");
   note(js(report.coldStart));
+  assert.ok(!existsSync(keyFile), "the key is in the keychain, so its file went");
+  const { state: works, apiKeyLast4 } = await listed();
+  assert.deepEqual([works, apiKeyLast4], ["ok", "-key"], "it opens the saved API key");
   assert.equal(await page.run(`localStorage.getItem("qc-kept")`), "yes", "the client's settings outlived the app");
   assert.deepEqual((await api(page, "GET", "/api/access/admin-browser")).json, { saved: true }, "so did the cookie");
   assert.equal((await api(page, "DELETE", "/api/access/admin-secret")).status, 204);
@@ -1073,6 +1115,199 @@ await part("guards", "the guards: other hosts, other pages, and frames of every 
   await postForms();
 });
 
+// YouTube's player
+
+/** A tone of a second, as a page plays it. */
+const TONE = `data:audio/wav;base64,${tone().toString("base64")}`;
+function tone() {
+  const wave = Buffer.alloc(44 + 8000);
+  wave.write("RIFF", 0);
+  wave.writeUInt32LE(36 + 8000, 4);
+  wave.write("WAVEfmt ", 8);
+  for (const [at, value] of [
+    [16, 16],
+    [24, 8000],
+    [28, 8000],
+    [40, 8000],
+  ]) {
+    wave.writeUInt32LE(value, at);
+  }
+  for (const [at, value] of [
+    [20, 1],
+    [22, 1],
+    [32, 1],
+    [34, 8],
+  ]) {
+    wave.writeUInt16LE(value, at);
+  }
+  wave.write("data", 36);
+  for (let at = 0; at < 8000; at += 1) wave[44 + at] = 128 + Math.round(8 * Math.sin(at / 3));
+  return wave;
+}
+/**
+ * In the place of YouTube's script, so that no check asks YouTube: a player that plays a sound and counts what it does,
+ * with a link as YouTube's logo is one.
+ */
+const YOUTUBE_STAND_IN = `
+window.YT = { Player: class {
+  constructor(id, { events }) {
+    this.sound = Object.assign(new Audio("${TONE}"), { loop: true });
+    this.sound.onplaying = () => events.onStateChange({ data: 1 });
+    this.sound.onpause = () => events.onStateChange({ data: 2 });
+    window.standIn = this;
+    const link = Object.assign(document.createElement("a"), { href: "https://www.youtube.com/watch?v=qc", target: "_blank" });
+    document.getElementById(id).append(link);
+    this.link = link;
+    setTimeout(() => events.onReady());
+  }
+  loadVideoById(id) { this.id = id; this.playVideo(); }
+  cueVideoById(id) { this.id = id; }
+  playVideo() { this.sound.play().catch((error) => { this.refused = String(error); }); }
+  pauseVideo() { this.sound.pause(); }
+  seekTo(to) { this.sought = to; }
+} };
+onYouTubeIframeAPIReady();`;
+
+await part("youtube", "YouTube's player over the interface, with a stand-in for YouTube's script", async () => {
+  await open({ youTube: YOUTUBE_STAND_IN });
+  await closeWelcomes();
+  const shown = () => driver("/interface/youtube");
+  /** In the page around the player. @param {string} expression @returns {Promise<any>} */
+  const inPlayer = async (expression) => {
+    const script = `return JSON.stringify((await (${expression})) ?? null)`;
+    return JSON.parse((await driver("/interface/js", { page: "youTube", script })).value);
+  };
+  /** What the client's half asks, and whether the app does it. @param {object} asked @returns {Promise<boolean>} */
+  const ask = async (asked) => page.run(`marinaraYouTube.ask(${js(asked)}).then((answer) => answer.ok)`);
+  /** The last thing the player said of one kind. @param {string} what @returns {Promise<number | undefined>} */
+  const heard = (what) => page.run(`qcHeard.filter((said) => "${what}" in said).at(-1)?.${what}`);
+  const [width] = await page.run("[innerWidth]");
+  const place = { left: 8, top: 120, width: width - 16, height: 210, of: width };
+
+  await page.run("(window.qcHeard = [], marinaraYouTube.heard = (said) => void qcHeard.push(said), true)");
+  assert.equal(await ask({ what: "open" }), false, "no player without a place");
+  for (const wrong of [
+    { ...place, height: 150 },
+    { ...place, top: -20 },
+    { ...place, left: 40 },
+  ]) {
+    assert.equal(await ask({ what: "place", place: wrong }), false, `not a place for the player: ${js(wrong)}`);
+  }
+  assert.equal(await ask({ what: "place", place }), true);
+  assert.equal(await ask({ what: "open" }), true);
+  await waitFor("the player to be ready", async () => (await heard("ready")) === 1);
+  const there = await shown();
+  note(js(there));
+  assert.deepEqual(
+    [there.shown, there.place, there.keeps],
+    [true, [place.left, place.top, place.width, place.height], false],
+    "it lies over its place, and keeps nothing that YouTube stores",
+  );
+  assert.equal(new URL(there.address).protocol, "https:", "YouTube is told an address made of the app's name");
+
+  for (const id of ["x'); alert(1); ('", "short", "https://y.t"]) {
+    assert.equal(await ask({ what: "load", video: id }), false, `not a video's id: ${id}`);
+  }
+  // The Engine's own sounds play on beside the music, whichever began first.
+  const sounds = (/** @type {string} */ name) =>
+    `(async () => { window.${name} = Object.assign(new Audio("${TONE}"), { loop: true }); await ${name}.play(); return true; })()`;
+  await page.run(sounds("qcVoice"));
+  assert.equal(await ask({ what: "load", video: "rain-song_1" }), true);
+  await waitFor("the song to play", async () => (await heard("state")) === 1);
+  assert.equal(await inPlayer("standIn.id"), "rain-song_1");
+  await page.run(sounds("qcEffect"));
+  await sleep(1_500);
+  const together = {
+    voice: await page.run("!qcVoice.paused"),
+    effect: await page.run("!qcEffect.paused"),
+    music: await inPlayer("!standIn.sound.paused"),
+  };
+  note(`sounds that play together: ${js(together)}`);
+  report.youTube = { together };
+  soft(together.voice && together.effect && together.music, "the Engine's sounds and the music play together");
+  await page.run("(qcVoice.pause(), qcEffect.pause(), true)");
+
+  assert.equal(await ask({ what: "pause" }), true);
+  await waitFor("the pause", async () => (await heard("state")) === 2);
+  assert.equal(await ask({ what: "play" }), true);
+  await waitFor("the song to go on", async () => (await heard("state")) === 1);
+  assert.equal(await ask({ what: "seek", to: 0 }), true);
+  await waitFor("the start of the song", async () => (await inPlayer("standIn.sought")) === 0);
+  await screenshot("6-youtube");
+
+  // The width of a page before the phone was turned: out of sight and paused until the page names the new place.
+  await ask({ what: "place", place: { ...place, of: width + 200 } });
+  assert.equal((await shown()).shown, false, "a place of another width is not shown");
+  await waitFor("the page to hear that it is out of sight", async () => (await heard("covered")) === 1);
+  await waitFor("the pause out of sight", async () => (await heard("state")) === 2);
+  assert.equal(await ask({ what: "play" }), false, "nothing plays out of sight");
+  assert.equal(await ask({ what: "load", video: "rain-song_2" }), true);
+  await waitFor("the other song to wait", async () => (await inPlayer("standIn.id")) === "rain-song_2");
+  assert.equal(await inPlayer("standIn.sound.paused"), true, "a song that is loaded out of sight does not play");
+  await ask({ what: "place", place });
+  assert.equal((await shown()).shown, true);
+  await waitFor("the page to hear that it is seen", async () => (await heard("covered")) === 0);
+
+  // What is meant for another player than the one there is does nothing.
+  assert.equal(await ask({ what: "close", id: 7 }), false, "one before it does not close it");
+  assert.equal(await ask({ what: "load", video: "rain-song_1" }), true);
+  await waitFor("the first song to play again", async () => (await heard("state")) === 1);
+
+  // Without a place it is gone from sight, does not play, and does not start.
+  await ask({ what: "place" });
+  await waitFor("the pause without a place", async () => (await heard("state")) === 2);
+  assert.equal((await shown()).shown, false);
+  assert.equal(await ask({ what: "play" }), false, "nothing plays without a place");
+  await ask({ what: "place", place });
+
+  // YouTube's logo leads to the browser, and the player stays.
+  await inPlayer("(standIn.link.click(), true)");
+  await waitFor("the link", async () => (await logged("A link of YouTube's opens in the browser")) > 0);
+  await inPlayer("(setTimeout(() => (location.href = 'https://www.youtube.com/')), true)");
+  await sleep(500);
+  assert.equal(await inPlayer("standIn.id"), "rain-song_1", "the page around the player goes nowhere");
+  const reach = await inPlayer(`(async () => ({
+    app: await fetch("marinara-ui://app/api/health", { mode: "no-cors" }).then(() => "reached", () => "refused"),
+    names: ["marinaraYouTube", "marinaraInterfaceKey", "Capacitor", "MarinaraAndroid"].filter((name) => name in window),
+    handlers: ["player", "marinaraNotifications"].filter((name) => window.webkit?.messageHandlers?.[name]),
+  }))()`);
+  assert.deepEqual(
+    reach,
+    { app: "refused", names: [], handlers: ["player"] },
+    "the player reaches nothing of the app's",
+  );
+
+  if (device) {
+    // The app's own save dialog comes over the player.
+    await ask({ what: "play" });
+    await waitFor("the song to play under no dialog", async () => (await heard("state")) === 1);
+    const seen = (await reached()).length;
+    await page.run(`(() => {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob(["over the player"], { type: "text/plain" }));
+      link.download = "over.txt";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      return true;
+    })()`);
+    await savedFile(seen, /^over\.txt$/);
+    await waitFor("the page to hear what covers the player", async () => (await heard("covered")) === 1);
+    await waitFor("the pause under the dialog", async () => (await heard("state")) === 2);
+    await screenshot("7-youtube-covered");
+  }
+
+  // Its end, and that of the page it belongs to.
+  await ask({ what: "close" });
+  assert.equal((await shown()).there, false);
+  await ask({ what: "place", place });
+  await ask({ what: "open" });
+  await waitFor("another player", async () => (await shown()).there);
+  await page.run("(setTimeout(() => location.reload()), true)");
+  await waitFor("the player to go with its page", async () => !(await shown()).there);
+  await reopen();
+});
+
 // Ends and returns
 
 /** Reads a reply without end in the page and answers once it runs. @param {string} chat */
@@ -1535,6 +1770,31 @@ if (device) {
   });
 }
 
+await part(
+  "lost keys",
+  "the files without the keychain, as on another iPhone: the app says which key is needed",
+  async () => {
+    await restart();
+    await emptyKeychain();
+    const saved = savedKey();
+    await open();
+    await closeWelcomes();
+    const lost = await listed();
+    assert.deepEqual([lost.state, lost.keyLost], ["needs_key", true], js(lost));
+    await waitFor("the banner with the Connection's name", () =>
+      page.run(
+        `["Some API keys are needed again", ${js(`saved for ${lost.name}.`)}].every((text) => document.body.innerText.includes(text))`,
+      ),
+    );
+    await screenshot("6-lost-keys");
+    assert.equal(savedKey(), saved, "what cannot be read stays as it is");
+    const again = await api(page, "PATCH", `/api/connection-accounts/${lost.id}`, { apiKey: "qc-not-a-key" });
+    assert.equal(again.status, 200, js(again.json));
+    const { state: now, keyLost } = await listed();
+    assert.deepEqual([now, keyLost], ["ok", undefined], "with its key again it works");
+  },
+);
+
 /** Processor time a process has used, in ms. @param {number} pid */
 async function processorMs(pid) {
   const [seconds = 0, minutes = 0, hours = 0] = (await sh("ps", ["-o", "time=", "-p", String(pid)]))
@@ -1549,7 +1809,7 @@ await part("idle", "Home with nothing happening", async () => {
   await closeWelcomes();
   await click(page, "Home");
   await sleep(1_000);
-  await screenshot("6-home-idle");
+  await screenshot("7-home-idle");
   const animations =
     await page.run(`[...new Set(document.getAnimations().filter((one) => one.playState === "running").map((one) =>
     (one.animationName ?? one.constructor.name) + " on " + (one.effect?.target?.className?.toString().slice(0, 80) ?? "")))]`);

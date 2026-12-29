@@ -5,6 +5,7 @@ import { registerSequentialGameTasks } from "../services/game/sequential-tasks.j
 import {
   createGenerationRunner,
   stopGeneration,
+  type GenerationFailure,
   type GenerationRunner,
 } from "../services/generation/run-generation.js";
 import { registerParameterPreviewRoute } from "./generate/parameter-preview-route.js";
@@ -19,6 +20,7 @@ export interface GenerateRouteOptions {
 
 export async function generateRoutes(app: FastifyInstance, options: GenerateRouteOptions = {}) {
   const pendingTranslations = new Map<string, number>();
+  const lastFailures = new Map<string, GenerationFailure>();
   registerSequentialGameTasks(app, ["/", "/retry-agents"]);
 
   type ActiveGeneration = ActiveAgentRun;
@@ -36,6 +38,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
     activeAgentRuns,
     activeCustomLorebookReadBehindRuns,
     pendingTranslations,
+    lastFailures,
   });
 
   /**
@@ -57,12 +60,18 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
   /**
    * GET /api/generate/status/:chatId
    * Lets clients recover from passive mobile/browser stream disconnects by
-   * waiting until the server-side generation has finished saving.
+   * waiting until the server-side generation has finished saving. `failure`
+   * says why the chat's last generation failed (#11882); a client shows it
+   * only for its own `stopId`.
    */
-  app.get<{ Params: { chatId: string } }>("/status/:chatId", async (req) => ({
-    active: activeGenerations.has(req.params.chatId) || (activeAgentRuns.get(req.params.chatId)?.size ?? 0) > 0,
-    translating: pendingTranslations.has(req.params.chatId),
-  }));
+  app.get<{ Params: { chatId: string } }>("/status/:chatId", async (req) => {
+    const failure = lastFailures.get(req.params.chatId);
+    return {
+      active: activeGenerations.has(req.params.chatId) || (activeAgentRuns.get(req.params.chatId)?.size ?? 0) > 0,
+      translating: pendingTranslations.has(req.params.chatId),
+      ...(failure && { failure }),
+    };
+  });
 
   /**
    * POST /api/generate/skip-delay

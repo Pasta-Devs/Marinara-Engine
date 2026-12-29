@@ -13,6 +13,7 @@ import { characterKeys } from "../../hooks/use-characters";
 import { lorebookKeys } from "../../hooks/use-lorebooks";
 import { regexKeys } from "../../hooks/use-regex-scripts";
 import { api } from "../../lib/api-client";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { inspectCharacterFiles } from "../../lib/character-import";
 import { useUIStore } from "../../stores/ui.store";
 import { Modal } from "../ui/Modal";
@@ -150,8 +151,9 @@ export function useCharacterCardUpdate({
             label: t("ui.cardUpdate.checkForUpdate"),
             icon: <RefreshCw size="0.75rem" />,
             disabled: !characterId,
+            unavailable: RUNS_ON_PHONE,
             onSelect: () => {
-              if (blockedByEdits()) return;
+              if (!RUNS_ON_PHONE && blockedByEdits()) return;
               useUIStore.getState().openBotBrowserCard({ source: source.source, id: source.id, name });
             },
           },

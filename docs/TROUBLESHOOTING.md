@@ -3,7 +3,7 @@
 Find your symptom, then follow the fix. Most problems go away after you restart Marinara.
 
 - **Desktop app:** choose **Quit Marinara Engine** in the menu of the tray icon, then start the app again. On a Linux desktop without tray icons, press <kbd>Ctrl</kbd>+<kbd>Q</kbd> in the window.
-- **Android app:** swipe it away from the list of recent apps, then open it again. If the app is connected to another device, restart Marinara on that device.
+- **Android app, iPhone and iPad app:** swipe it away from the list of recent apps, then open it again. If the app is connected to another device, restart Marinara on that device.
 - **Other installs:** use the launcher (`start.bat`, `start.sh` or `start-termux.sh`).
 
 ## First things to try
@@ -30,7 +30,7 @@ A phone, tablet or another computer cannot open Marinara. For the setup steps, s
 
 Most often it is one of these three:
 
-- **Address.** The page times out. The server listens on `127.0.0.1` (this computer only) unless `HOST=0.0.0.0` is set. The launchers set it. With `pnpm start` or the desktop app, set it yourself. For the desktop app, see [Let other devices connect](installation/desktop-app.md#let-other-devices-connect). For Docker, publish the port: see [Open Marinara from another device](installation/containers.md#open-marinara-from-another-device). A Marinara that runs in the Android app answers only that app.
+- **Address.** The page times out. The server listens on `127.0.0.1` (this computer only) unless `HOST=0.0.0.0` is set. The launchers set it. With `pnpm start` or the desktop app, set it yourself. For the desktop app, see [Let other devices connect](installation/desktop-app.md#let-other-devices-connect). For Docker, publish the port: see [Open Marinara from another device](installation/containers.md#open-marinara-from-another-device). A Marinara that runs in the Android app or the iPhone and iPad app answers only that app.
 - **Network.** Both devices must be on the same Wi-Fi network, and no firewall may block the port. The default port is `7860`, or your `PORT`.
 - **Login.** The page says **Access blocked** or returns **403**. Set a login with the one-time setup code from the server log, or in **Settings → Advanced → Access**. See [Option 1: Login](REMOTE_ACCESS.md#option-1-login-recommended). If `IP_ALLOWLIST` is set, add the device's address to it or remove it: a device that is not on the list gets a **403** even with a login.
 
@@ -403,6 +403,27 @@ These are about the [Android app](installation/android-app.md), `marinara-engine
 | A JSON file is too large to import                                                                               | In the Marinara it came from, use **Download backup**, then import that ZIP file.                                                     |
 | `Import failed: ENOSPC: no space left on device`                                                                 | The import needs about twice the file's size in free space. Free some space, then import again.                                       |
 
+## iPhone and iPad app problems
+
+These are about the [iPhone and iPad app](installation/iphone-app.md). If you open Marinara in Safari or from an icon on your Home Screen, see the [iOS / iPadOS PWA Guide](installation/ios-pwa.md).
+
+| Message or symptom | Fix |
+| --- | --- |
+| There is no **Start Marinara Engine** button, and the screen asks you to update iOS or iPadOS | Update it in the device's settings under **General → Software Update**, then open Marinara Engine again. Until then, you can connect to a Marinara on another device. |
+| **This phone's storage is full.** | Free some space, then tap **Try again**. |
+| **Marinara Engine stopped three times in a row** | The device runs short of memory. Close other apps, then tap **Try again**. |
+| **Nothing answered there.** | Check that Marinara runs on the other device, that it lets other devices in and that the iPhone or iPad is on the same network. |
+| **This phone does not let the app reach your network.** | In the device's settings, open **Privacy & Security → Local Network** and turn on Marinara Engine. Then tap **Try again** in the app. |
+| **This phone opens http:// only on your own network** | Use an IP address, a name without dots or a name that ends in `.local`. For any other address, use `https://`. |
+| **This phone does not trust the Engine's certificate.** | Use a certificate from a trusted authority, or an `http://` address on your home network. |
+| **This phone keeps the app off the camera.** | Tap **Open the app's settings** and turn on Camera, or type the address. |
+| A reply breaks off when you leave the app | See [Leave the app during a reply](installation/iphone-app.md#leave-the-app-during-a-reply). |
+| Google's sign-in page refuses to open when you sign in through a login proxy | Google shows that page only in a browser. Choose another way to sign in, or use Marinara's own login. |
+| **Some API keys are needed again** | The data came from another device without the key that unlocks your API keys. Enter each key again in **Connections**. |
+| An agent shows "Not downloaded on this device. Get it again to use it." | Download the agent again in **Library → Agents**. Its data is still there. |
+| A JSON file is too large to import | In the Marinara it came from, use **Download backup**, then import that ZIP file. |
+| `Import failed: ENOSPC: no space left on device` | The import needs more free space than the size of the file. Free some space, then import again. |
+
 <a id="android-problems"></a>
 
 ## Termux problems
@@ -544,7 +565,7 @@ The section stays hidden until you turn on both settings below.
 
 If the switch is disabled, the host flag is still false or the app has not seen the change. Confirm you edited the active `.env` described in [Server Configuration](CONFIGURATION.md). On Docker it is normally `/app/data/.env`.
 
-When Marinara runs on your phone in the [Android app](installation/android-app.md), that switch is not there: a message in its place says why. To use extensions from other people, open **Settings → Advanced → Engine in this app**, tap **Connect to another device** and connect to a Marinara on a computer.
+When Marinara runs on your phone or tablet in the [Android app](installation/android-app.md) or the [iPhone and iPad app](installation/iphone-app.md), that switch is not there: a message in its place says why. To use extensions from other people, open **Settings → Advanced → Engine in this app**, tap **Connect to another device** and connect to a Marinara on a computer.
 
 While either setting is off, external extension records do not appear and cannot run. Turning the settings on again does not turn the extensions back on.
 

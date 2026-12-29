@@ -91,6 +91,7 @@ const DOC_ORDER: Record<string, string[]> = {
   installation: [
     "desktop-app.md",
     "android-app.md",
+    "iphone-app.md",
     "containers.md",
     "ios-pwa.md",
     "windows.md",

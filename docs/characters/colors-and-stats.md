@@ -73,16 +73,62 @@ A persona **Stats** tab has two separate blocks, each with its own switch.
 - **Persona status bars**, turned on with **Enable Persona stats**, track physical and mental needs. The starter bars are Satiety, Energy, Hygiene and Mood, each at 100 of 100. Under **Status bars**, each bar has a color, an icon, a name and a maximum. Click **Add** to create one and the X to remove one.
 - **Enable Roleplay stats** works like a character card. It gives your persona **Pools** (starting with HP and MP at 100 of 100) and **Attributes** (starting with STR, DEX, CON, INT, WIS and CHA at 10).
 
+#### Say what a status bar means
+
+Click the arrow at the end of a status bar (**More options**) to set how it works. Every option is optional. A bar you leave alone runs from 0 to its maximum, and a low value is the bad one.
+
+| Option | What it does |
+| --- | --- |
+| **Minimum** | The lowest value of the bar. It can be below 0. Leave it empty for 0. |
+| **Bad end** | **Low is bad** suits a bar such as Energy. **High is bad** suits a bar such as Fatigue. **Neither** suits a bar with a good middle, such as body temperature. It decides when a gauge shows its warning color, and the **Persona Stats** agent reads it. |
+| **Tracking note** | Tells the **Persona Stats** agent what the ends of the bar mean and how fast the bar changes. It holds up to 2,000 characters. Only that agent reads it, not the model that writes the story. |
+| **Ranges** | Names for parts of the bar, such as Rested, Tired and Exhausted. A bar holds up to 20. |
+
+To add a range:
+
+1. Under **Ranges**, click **Add range**.
+2. Set **From** and **To**. Both values belong to the range.
+3. Type a **Label**. It shows next to the bar while the value is in this range.
+4. Optional: in **Effect in the story (macros work)**, write what this state does to your persona, for example `Sluggish; yawns and tires more easily.`
+5. Optional: click **Add a color**. The bar has this color while the value is in the range.
+6. Save the persona.
+
+The label and the effect of the current range go into the story's prompt, next to the bar's value. Ranges without an effect, and ranges the value is not in, add nothing to the prompt. [Macros](../prompts/macros.md) in the effect are filled in again for each reply, so `{{random::stumbles::yawns}}` can pick another word each time.
+
+- When two ranges overlap, the first one in the list counts.
+- When a value falls between two ranges, such as 49.5 between 0–49 and 50–79, the lower range counts.
+
+These options stay on the persona's card. A change counts at once in every chat that uses the persona.
+
+If the range's label does not show, check that the bar in the chat has the same name as the bar on the card.
+
 #### Copy or paste status bars as JSON
 
 JSON is a plain-text format for data. It lets you copy a whole set of status bars to another persona, or paste a set from a guide.
 
 1. On the persona's **Stats** tab, turn on **Enable Persona stats**.
 2. Next to **Status bars**, click **JSON**. The bars show as a list, each with a `name`, `value`, `max` and `color`. The `value` is where the bar starts in a new chat.
+   A bar with [more options](#say-what-a-status-bar-means) also has `min`, `direction` (`low_bad`, `high_bad` or `neutral`), `trackingNote` or `ranges`. A range has a `min`, a `max` and a `label`, and can have a `color` and an `effect`.
 3. Copy the text, or replace it with the list you want.
 4. Click **Save** in the header.
 
-If the text is not valid JSON, or a bar is missing one of those values or has a `max` below 1, an error shows above the box and the bars stay as they were until you fix it. To see the bars as rows again, click **Fields**.
+If the text is not valid JSON, a bar is missing its `name`, `value`, `max` or `color`, or one of its other values cannot be used, an error above the box says what to fix. The bars stay as they were until you fix it. To see the bars as rows again, click **Fields**.
+
+### Tracker custom fields
+
+**Tracker custom fields** are text fields that the trackers keep up to date, such as injuries or a reputation. Each one has a name and a starting value. Characters and personas both have them, and they work with the stat switches off.
+
+- A character's fields are copied into each new Roleplay chat with that character. The **Character Tracker** agent updates them.
+- A persona's fields need **Custom fields** switched on under **Persona fields** in the **Persona Stats** agent. A chat that has no persona fields yet starts with the names from the agent's settings and the ones on the persona. When both have the same name, the persona's starting value is used.
+
+To add a field to a persona:
+
+1. In the persona's **Roleplay stats** section, find **Tracker custom fields** and click **Add**.
+2. Type a **Field name** and an **Initial value**.
+3. Optional: in the box below them, write how the agent should track the field, for example when to change it. Only the Persona Stats agent reads this note.
+4. Click **Save** in the header.
+
+A chat that already has persona fields keeps its own list when you change the card or switch to another persona. To add the new fields to it, use [Sync from card](../roleplay/hud-and-trackers.md#bring-card-changes-into-a-chat).
 
 ### MRPG picks on a card
 
@@ -139,13 +185,14 @@ The **Stats** tab sets the chat's starting state. Agents update only tracker-own
 | Character **Pools** such as HP | The **Character Tracker** agent, from combat, healing and story events. It does not track the player's persona. |
 | **Persona status bars** | The **Persona Stats** agent, after each message. |
 | Persona **Pools** such as HP | The **Persona Stats** agent, when **RPG pools** is on under its **Persona fields**. Each chat starts from the values here. |
+| **Tracker custom fields** | The **Character Tracker** agent for characters. The **Persona Stats** agent for your persona, when **Custom fields** is on under its **Persona fields**. |
 | **Roleplay Stats** such as STR and DEX | No agent. They are sent with the card for use in combat and Game Mode, and for optional rolls in Roleplay or Game Mode. |
 
 If you do not turn on the matching agent, tracker-owned values stay at the defaults you set. The **Stats** tab alone updates nothing during play. To turn these agents on, see [Downloadable Agents Reference](../agents/built-in-agents.md).
 
 ## How stats show in the HUD
 
-Enabled stats appear in the HUD during a chat. The HUD is the small panel that shows your live values. Bars show as color-coded gradients. See [HUD and Trackers](../roleplay/hud-and-trackers.md) for how to move or hide it.
+Enabled stats appear in the HUD during a chat. The HUD is the small panel that shows your live values. Bars show as color-coded gradients. A status bar also shows the label of its current [range](#say-what-a-status-bar-means), and both ends when its minimum is not 0. See [HUD and Trackers](../roleplay/hud-and-trackers.md) for how to move or hide the HUD.
 
 ## Related guides
 

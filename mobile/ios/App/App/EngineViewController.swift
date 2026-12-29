@@ -9,8 +9,8 @@ import WebKit
 /// microphone and the status bar's colors. Its one way to reach the app itself is the notification that a reply is ready
 /// (ReplyNotifications). The interface of the Engine on this phone (`phone`, #11270) shows here too, by the same rules: its
 /// pages and its answers come from the app instead of an address, with a script of the app's before the page's own, and it
-/// reaches nothing else of the app either. A sign-in on another site, which a proxy in front of the Engine redirects to,
-/// shows here as well (startSigningIn), below a bar of the app's own, and gets less than the Engine's page does.
+/// reaches nothing else of the app but YouTube's player. A sign-in on another site, which a proxy in front of the Engine
+/// redirects to, shows here as well (startSigningIn), below a bar of the app's own, and gets less than the Engine's page.
 final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
     typealias Answer = (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
 
@@ -142,8 +142,14 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     override func viewDidLoad() {
         super.viewDidLoad()
         phone?.saves = files
+        phone?.youTube.opens = { UIApplication.shared.open($0) }
         notifications.open()
         load()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        phone?.youTube.fit()
     }
 
     /// Loads the Engine's first page, or loads it anew.
@@ -186,6 +192,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     private func stop() {
         closed = true
         observations = []
+        phone?.youTube.leave()
         files.close()
         let waiting = signIns
         signIns = []
@@ -628,6 +635,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         guard !closed else { return }
         let now = Date()
         crashes = crashes.filter { now.timeIntervalSince($0) < 120 } + [now]
+        phone?.youTube.leave()
         Trace.note("The Engine page's process ended (\(crashes.count) in two minutes)")
         webView.isOpaque = false
         if crashes.count >= 3 {

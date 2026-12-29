@@ -1723,6 +1723,8 @@ assert.ok(!("mariDetailId" in mariSession));
   assert.deepEqual(matchOmnibarCapabilityAgentPackageIds("can Marinara make images?"), ["illustrator"]);
   assert.deepEqual(matchOmnibarCapabilityAgentPackageIds("does it play music"), ["spotify"]);
   assert.deepEqual(matchOmnibarCapabilityAgentPackageIds("world maps"), ["hierarchical-maps"]);
+  assert.deepEqual(matchOmnibarCapabilityAgentPackageIds("can we play Last Card?"), ["uno"], "a two-word name");
+  assert.deepEqual(matchOmnibarCapabilityAgentPackageIds("edit a character card"), [], "half the name is not enough");
   assert.deepEqual(
     matchOmnibarCapabilityAgentPackageIds("music and images"),
     ["spotify", "illustrator"],

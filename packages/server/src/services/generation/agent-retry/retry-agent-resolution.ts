@@ -123,6 +123,8 @@ export type PersonaContext = {
   nameAliases?: string[];
   personaAvatarPath?: string | null;
   personaStats: any;
+  /** The persona card's tracker custom fields (#11940). */
+  customFields?: NonNullable<AgentContext["persona"]>["customFields"];
   rpgStats: any;
 };
 

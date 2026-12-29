@@ -1,6 +1,6 @@
 # The First-Time Tutorial
 
-The tutorial is a guided tour that starts the first time you open Marinara Engine, after you [choose your language](welcome.md#choose-your-language). Professor Mari, the built-in assistant, walks you around the main parts of the app. Use this guide to skip the tour, replay it, or see what each step covers. If AI roleplay is new to you, see [Play the introduction to AI roleplay](#play-the-introduction-to-ai-roleplay).
+The tutorial is a guided tour that starts the first time you open Marinara Engine, after you [accept the terms](welcome.md#confirm-your-age-and-accept-the-terms) and [choose your language](welcome.md#choose-your-language). Professor Mari, the built-in assistant, walks you around the main parts of the app. Use this guide to skip the tour, replay it, or see what each step covers. If AI roleplay is new to you, see [Play the introduction to AI roleplay](#play-the-introduction-to-ai-roleplay).
 
 ## Replay the tutorial
 
@@ -43,11 +43,11 @@ To start the introduction later, or to play it again:
 
 The introduction needs the new layout (**Settings → Appearance → Theme → New layout**, on by default).
 
-Mari's card stands beside the real screens, and a ring shows what to click or fill in next. A card that asks you to do something goes on when you have done it. A card that asks you to type has a **Next** button that turns on once the field has text.
+Mari's card stands beside the real screens, and a ring shows what to click or fill in next. A card that asks you to do something goes on when you have done it. The card for your first message goes on when your character has answered. A card that asks you to type has a **Next** button that turns on once the field has text.
 
 You choose your own way:
 
-- **Your character.** Pick **Write my own**, or **Pick one made by others** to look through character cards that people share online.
+- **Your character.** Pick **Write my own**, or **Pick one made by others** to look through character cards that people share online. When the phone app runs Marinara on the phone itself, Mari links to websites with character cards instead. You download one there as a file, and she shows you how to import it.
 - **Your persona.** This is who you are in the story. You can skip it.
 - **The AI.** **A free one** uses AI Horde, where volunteers share their computers. It costs nothing and needs no sign-up, but it can be slow. Pick **I have a key** if you have an API key (a secret code, like a password) from another service. With **Skip for now** you finish the introduction, but your character cannot answer until you add an account.
 

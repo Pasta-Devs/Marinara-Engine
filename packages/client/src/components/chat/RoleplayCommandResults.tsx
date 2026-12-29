@@ -263,6 +263,9 @@ export function RoleplayDiceRoll({
   ) : null;
 }
 
+/** A masked phrase is part of its sentence; every other command shows as a card between lines. */
+const isInlineMarker = (marker: string) => /mask-\d+-\d+\uE001$/u.test(marker);
+
 // The HTML has already passed ChatMessage's sanitizer. Insert only text-node
 // slots into that complete document, so an inline roll cannot break its tags.
 function RoleplayCommandHtml({ element, slots }: { element: ReactElement; slots: Map<string, ReactNode> }) {
@@ -287,7 +290,7 @@ function RoleplayCommandHtml({ element, slots }: { element: ReactElement; slots:
       for (const part of parts) {
         if (slots.has(part)) {
           const target = document.createElement("span");
-          target.style.display = "block";
+          target.style.display = isInlineMarker(part) ? "inline" : "block";
           fragment.append(target);
           next.push({ marker: part, element: target });
         } else fragment.append(document.createTextNode(part));
@@ -361,7 +364,7 @@ function CommandNotice({
 }) {
   const { t } = useTranslation();
   // A private tag that failed has lost its place in the message, so show why and the original text right away.
-  const [open, setOpen] = useState(!!item.error && (item.command.type === "whisper" || item.command.type === "notes"));
+  const [open, setOpen] = useState(!!item.error && ["whisper", "notes", "mask"].includes(item.command.type));
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");

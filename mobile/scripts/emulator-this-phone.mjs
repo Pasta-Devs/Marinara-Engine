@@ -36,6 +36,7 @@ import {
   lightenDrawing,
   openPage,
   PACKAGE,
+  passFirstStart,
   pidOf,
   replyNotifications,
   ROAD,
@@ -102,9 +103,9 @@ const js = (value) => JSON.stringify(value);
 
 // The app
 
+const LAUNCHER = ["-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER"];
 /** The app as a tap on its icon starts it. @param {string[]} extras */
-const launch = (...extras) =>
-  startApp("-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", ...extras);
+const launch = (...extras) => startApp(...LAUNCHER, ...extras);
 /** The launcher shortcut. */
 const changeServer = () => startApp("-a", `${PACKAGE}.CHANGE_SERVER`);
 /** As a person leaves: the app goes to the background, and its process ends later. */
@@ -135,11 +136,11 @@ const shown = () => {
   if (!page) throw new Error("no page is open");
   return page;
 };
-/** Attaches to Capacitor's web view, at whichever of its places it is. */
-async function attach() {
+/** Attaches to Capacitor's web view, at whichever of its places it is. @param {string} [closed] the page of one that goes */
+async function attach(closed) {
   page?.close();
   const places = [APP_ORIGIN, INTERFACE, ENGINE].map((origin) => `${origin}/`);
-  page = await openPage(places, DEVTOOLS_PORT, undefined, consoleLines);
+  page = await openPage(places, DEVTOOLS_PORT, closed, consoleLines);
   await page.send("Page.enable");
   for (const engine of [INTERFACE, ENGINE]) {
     await page.send("Page.addScriptToEvaluateOnNewDocument", { source: homeWatch(engine) });
@@ -196,6 +197,9 @@ const keyboard = () => /mInputShown=true/.test(adb("shell", "dumpsys", "input_me
 const pressBack = () => adb("shell", "input", "keyevent", "KEYCODE_BACK");
 const inFront = () =>
   new RegExp(`topResumedActivity=.*${PACKAGE}/`).test(adb("shell", "dumpsys", "activity", "activities"));
+
+/** Whether the app is among the recent ones. */
+const isRecent = () => new RegExp(`Recent #\\d+: .*${PACKAGE}`).test(adb("shell", "dumpsys", "activity", "recents"));
 
 /** The tree of the screen that TalkBack gets too, as uiautomator writes it. */
 function tree() {
@@ -422,6 +426,33 @@ await part("a fresh install shows one button, and the connect box in its place a
   launch();
   forwardDriver();
   await attach();
+  const asksAge = () =>
+    waitFor("the question for the age", () =>
+      shown().run(`Boolean(document.querySelector("#first:not([hidden]) #age:not([hidden])"))`),
+    );
+  const showsTerms = () => shown().run(`!document.getElementById("terms").hidden`);
+  await asksAge();
+  assert.ok(isRecent(), "an app that runs is among the recent ones");
+  assert.equal(await shown().run("document.documentElement.dataset.view ?? ''"), "", "nothing else is on the screen");
+  screenshot("0-age");
+  await tap(strings.first.age.no);
+  await waitFor("the app to close", () => !inFront(), 20_000);
+  assert.ok(!isRecent(), "the recent apps show it no longer");
+  const { id: closed } = shown();
+  launch();
+  await attach(closed);
+  await asksAge();
+  assert.ok(!preferences().includes("adultAt"), "nothing is kept of a No");
+  await tap(strings.first.age.yes);
+  await waitFor("the terms", showsTerms);
+  await kill();
+  launch();
+  await attach();
+  await waitFor("the terms after a restart", showsTerms);
+  assert.ok(await shown().run(`document.getElementById("age").hidden`), "the question is answered");
+  screenshot("0-terms");
+  // Once per install: every later launch below would wait here in vain for the button or the box.
+  await passFirstStart(shown());
   const first = await choices();
   note(js(first));
   const nothing = { off: false, error: "", detail: "", needs: "", formError: "", address: "", back: true };
@@ -917,6 +948,98 @@ await part("back to this phone, with data; then the web views' process ends thre
   await tapToHome({ button: strings.retry });
 });
 
+await part("the app's icon: the one chosen in Settings is the app's one entry in the launcher", async () => {
+  /** The app's entries in the launcher. */
+  const entries = () =>
+    adb("shell", "cmd", "package", "query-activities", "--components", ...LAUNCHER, PACKAGE)
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line.startsWith(PACKAGE));
+  const entry = (/** @type {string} */ name) => `${PACKAGE}/.icon.${name}`;
+  /**
+   * Settings > Appearance > App Style, in either view, with no welcome over it. Answers the icons there and the marked one.
+   */
+  const openIcons = () =>
+    waitFor(
+      "the icons",
+      () =>
+        shown().run(`(() => {
+          const click = (what, ...names) => {
+            const one = [...document.querySelectorAll(what)].find((one) => one.getClientRects().length &&
+              names.includes((one.getAttribute("aria-label") || one.innerText).trim()));
+            one?.click();
+            return Boolean(one);
+          };
+          if (click("button", "Skip Tutorial", "No", "Got it")) return null;
+          const icons = [...document.querySelectorAll("#settings-control-app-icon input")];
+          if (icons[0]?.parentElement.getClientRects().length)
+            return { all: icons.map((one) => one.value), marked: icons.find((one) => one.checked)?.value };
+          const topic = document.querySelector("#settings-topic-app-style");
+          topic?.click();
+          topic || click("[role=tab]", "Appearance") || click("[role=menuitem]", "Settings") || click("button", "More");
+          return null;
+        })()`),
+      60_000,
+      500,
+    );
+  /** Taps one until the page marks it, which it does on the app's word. A list that just opened may still move. */
+  const choose = (/** @type {string} */ name) =>
+    waitFor(`the mark on ${name}`, async () => {
+      if ((await openIcons()).marked === name) return true;
+      const label = `document.querySelector('#settings-control-app-icon input[value="${name}"]').parentElement`;
+      await shown().run(`${label}.scrollIntoView({ block: "center" }), true`);
+      await sleep(500);
+      const at = await shown().run(`(() => {
+        const box = ${label}.getBoundingClientRect();
+        const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        return ${label}.contains(document.elementFromPoint(at.x, at.y)) && at;
+      })()`);
+      if (at) await tapAt(at);
+      await sleep(500);
+      return (await openIcons()).marked === name;
+    });
+  const leave = () => adb("shell", "input", "keyevent", "KEYCODE_HOME");
+  /** The app as its one entry starts it. */
+  const open = async (/** @type {string} */ name) => {
+    adb("shell", "am", "start", "-W", ...LAUNCHER, "-n", entry(name));
+    await waitFor("the app in front", inFront, 20_000);
+  };
+
+  await home(INTERFACE);
+  const { all, marked } = await openIcons();
+  assert.deepEqual([all.length, marked], [7, "Default"]);
+  assert.deepEqual(entries(), [entry("Default")]);
+  await shown().run(`marinaraAppIcon.choose("Gone"), true`);
+  await choose("MariPesto");
+  screenshot("6-icons");
+  await sleep(2_000);
+  assert.deepEqual(entries(), [entry("Default")], "nothing changes while the person is in the app");
+  const pid = pidOf();
+  leave();
+  await waitFor("the new entry", () => js(entries()) === js([entry("MariPesto")]), 30_000, 250);
+  await sleep(12_000);
+  screenshot("6-icon-in-launcher");
+  note(pidOf() === pid ? "the app went on in the background" : "Android ended the app");
+  await open("MariPesto");
+
+  page?.close();
+  page = undefined;
+  adb("install", "-r", apk);
+  assert.deepEqual(entries(), [entry("MariPesto")], "after an update too");
+  await open("MariPesto");
+  forwardDriver();
+  await attach();
+  await home(INTERFACE);
+  assert.equal((await openIcons()).marked, "MariPesto");
+  await choose("Default");
+  leave();
+  await waitFor("the first entry", () => js(entries()) === js([entry("Default")]), 30_000, 250);
+  // Android closes the screen that the old entry opened a second later, also when the person is back by then.
+  await sleep(5_000);
+  await open("Default");
+  note("MariPesto was the one entry, after an update too, and Default came back");
+});
+
 await part("a start that fails says why, and Try again starts it", async () => {
   await kill();
   const files = (/** @type {string} */ command) => adb("shell", `run-as ${PACKAGE} sh -c '${command}'`);
@@ -981,6 +1104,7 @@ if (release) {
     // The extra that starts the core in a debug build.
     launch("--es", "core", "interface");
     await attach();
+    await passFirstStart(shown());
     await choices();
     await sleep(5_000);
     await choices();

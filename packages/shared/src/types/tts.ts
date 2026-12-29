@@ -468,6 +468,9 @@ export const ELEVENLABS_AUDIO_TAG_FOR_GAME_EMOTION: Record<GameTtsEmotion, strin
   sleepy: null,
 };
 
+/** The tone of a Roleplay whisper to the user's persona (#11880). */
+export const TTS_WHISPER_TONE = "whispered";
+
 export const ttsRoleplaySpeakerSegmentSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("narration"),
@@ -478,6 +481,8 @@ export const ttsRoleplaySpeakerSegmentSchema = z.discriminatedUnion("kind", [
     speaker: z.string().trim().min(1).max(120),
     text: z.string().trim().min(1).max(100_000),
     tone: z.string().trim().min(1).max(80).optional(),
+    /** A whisper to the user's persona, which is not in the message text: where it is, and its command (#11880). */
+    whisper: z.object({ offset: z.number().int().min(0), index: z.number().int().min(0) }).optional(),
   }),
 ]);
 export type TTSRoleplaySpeakerSegment = z.infer<typeof ttsRoleplaySpeakerSegmentSchema>;

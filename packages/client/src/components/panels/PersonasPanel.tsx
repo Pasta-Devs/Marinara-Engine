@@ -10,6 +10,7 @@ import { AvatarImage } from "../characters/AvatarImage";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import { activateRowFromKey } from "../../lib/activate-row-from-key";
+import { browserUnavailable } from "../../lib/card-browser";
 import {
   fetchAllPersonaPages,
   flattenPersonaPages,
@@ -1037,6 +1038,7 @@ export function PersonasPanel() {
             title: localizeUi("ui.panels.resourceLibraryLauncher.downloadCards"),
             icon: Bot,
             onClick: openBotBrowser,
+            disabledReason: browserUnavailable("cards"),
           },
           openLibrary: {
             label: localizeUi("ui.panels.resourceLibraryLauncher.openLibrary"),

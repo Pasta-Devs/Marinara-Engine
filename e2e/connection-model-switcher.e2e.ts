@@ -10,6 +10,7 @@ import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { waitForPickerWindow } from "./character-picker.js";
 import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
+import { UI_PERSISTENCE } from "../packages/client/src/lib/ui-persistence.js";
 import {
   chatSettingsModelChooser,
   closeChatSettings,
@@ -377,13 +378,11 @@ test("Main's settings turn off the message after a chat's model pick (#10474)", 
     await capture(page, testInfo, "main-settings-pick-message-off");
 
     // The page comes back with the panel closed; the switch stays off.
-    await page.addInitScript(() => {
-      const key = Object.keys(localStorage).find((name) => localStorage.getItem(name)?.includes('"rightPanelOpen"'));
-      if (!key) return;
-      const saved = JSON.parse(localStorage.getItem(key)!);
-      if (saved?.state) saved.state.rightPanelOpen = false;
-      localStorage.setItem(key, JSON.stringify(saved));
-    });
+    await page.addInitScript((name) => {
+      const saved = JSON.parse(localStorage.getItem(name)!);
+      saved.state.rightPanelOpen = false;
+      localStorage.setItem(name, JSON.stringify(saved));
+    }, UI_PERSISTENCE.name);
     await page.goto("/");
     await expect(page.locator("[data-chat-composer]").first()).toBeVisible();
     const picker = await openModels(page, testInfo, account);

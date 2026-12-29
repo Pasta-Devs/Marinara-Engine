@@ -14,6 +14,10 @@ With an older version, the app can still open a Marinara on another device.
 1. On your phone, tap [Download the Android app](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk). The file is `marinara-engine-android-app.apk`. An APK is an Android app install file.
 2. Open the downloaded file and let Android install the app.
 3. Open **Marinara Engine**.
+4. Under **Are you 18 or older?**, tap **Yes**. **No** closes the app.
+5. Read the main points of the terms of use and tap **Accept**.
+
+The app asks for your age once. If the terms change later, it may show them once more.
 
 > **Note:** `marinara-engine-android.apk`, without `-app` in the name, is the Termux APK. It is the earlier way to run Marinara on Android, and a separate app. See the [Termux guide](android-termux.md).
 
@@ -75,6 +79,10 @@ When Marinara runs on the phone itself, you can turn off two background download
 
 When Marinara runs on the phone itself, it asks once for each AI service before your chats go there. The question is **Send your chats to …?** with the name of the service. Tap **Allow** to agree. If you tap **Not now**, nothing is sent there. To change your answer, open **Connections**, tap **⋯** on the account, choose **Edit account** and look under **What this phone sends**. There is no question for a model on your phone or on your home network. Google Translate and DeepL get the same question when you first translate a message with them. You change that answer in **Chat Settings**, under **Translation**.
 
+### Change the app's icon
+
+Open **Settings → Appearance → Theme** and pick one under **App icon**. The home screen shows it a few seconds after you leave the app. The change closes the app, so it starts anew the next time you open it. See [App icon](../appearance/appearance-settings.md#app-icon).
+
 ### Leave the app during a reply
 
 You can use another app or lock the phone while Marinara writes a reply. It finishes in the background. Android can show the notification **Finishing your reply** while it does.
@@ -94,6 +102,8 @@ Do not swipe the app away from the list of recent apps, and do not tap **Stop** 
 ## Update the app
 
 The app does not look for new versions by itself. To see the version you have, open **Settings → Advanced → App version**.
+
+If you installed the app from Google Play, Google Play updates it. If you installed the file from GitHub:
 
 1. Tap [Download the Android app](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk) again. The link always gives the newest release.
 2. Open the downloaded file and let Android install it over the app you have.
@@ -163,6 +173,22 @@ A file can come from somebody else, so every import switches these off. Check th
 - The link between a branch and the chat it came from. The branches are there, with their names.
 - Installed agents. Most of their data is imported, and you see it again when you install the agent. Slurp's data does not.
 - Models you downloaded, older backups and logs.
+
+## Report a problem
+
+The app has a form for bugs. You do not need a GitHub or Discord account to use it.
+
+1. Open **Settings** and tap **Report a problem** at the bottom. On Home, it is also in the bookmarks, next to **FAQ**.
+2. Choose the kind of problem and write what happened. Do not include passwords, keys or personal details. You cannot send pictures, so describe what they show.
+3. For **Offensive AI reply**, you can also paste the reply. The app fills in the AI service and the model of the open chat.
+4. Tap **Check before sending**. The app shows everything the report contains. To change or remove something, tap **Go back**.
+5. Tap **Send**.
+
+If it did not work, the app tells you why and keeps what you wrote. Tap **Try again**.
+
+The report goes to Marinara's team on Discord and is deleted after 90 days. Nobody can answer it, because it has no contact details. If you want an answer, write to marinara_spaghetti@proton.me.
+
+As with any website you open, the request also shows your internet address. When the app shows a Marinara on another device, it also shows the address of that Marinara.
 
 ## Related guides
 

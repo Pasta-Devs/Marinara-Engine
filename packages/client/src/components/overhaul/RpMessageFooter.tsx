@@ -278,7 +278,7 @@ export function OvRpMessageFooter({
   /** The bookmark / pin / note form, shown in place of the More menu when its row is picked. */
   marksPanel?: (controls: { back: () => void; done: () => void }) => ReactNode;
   /** A group chat's character chooser ("Choose who to hide this from", "Mark as new start"), shown in place of More. */
-  chooserPanel?: (kind: OvMenuChooserKind) => ReactNode;
+  chooserPanel?: (kind: OvMenuChooserKind, done: () => void) => ReactNode;
   /** "below" hangs the bar under the message as an overlay, so showing it moves nothing. */
   placement?: "footer" | "below";
   /**
@@ -565,10 +565,12 @@ export function OvRpMessageFooter({
           label={
             open.chooser === "hide"
               ? localizeUi("ui.chat.hidefromaiaction.chooseWhichCharactersCannotSeeThisMessage")
-              : localizeUi("ui.chat.conversationstartaction.chooseWhoStartsHere")
+              : open.chooser === "speaker"
+                ? localizeUi("chat.message.changeSpeaker.menu")
+                : localizeUi("ui.chat.conversationstartaction.chooseWhoStartsHere")
           }
         >
-          {chooserPanel(open.chooser)}
+          {chooserPanel(open.chooser, () => setOpen(null))}
         </FooterPopover>
       ) : null}
       {open?.kind === "swipes" ? (

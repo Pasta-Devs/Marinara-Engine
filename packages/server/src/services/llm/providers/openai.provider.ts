@@ -4,9 +4,12 @@ import {
   BaseLLMProvider,
   ASSISTANT_CONTINUATION_PROMPT,
   insertAssistantContinuation,
+  contextWindowForInputBudget,
+  estimatePromptTokens,
   llmFetch,
   llmHttpErrorFromResponse,
   LLMHttpError,
+  measureContextBudget,
   readSseData,
   sanitizeApiError,
   toolCallFinishReason,
@@ -60,6 +63,15 @@ import {
   refusedParameterFields,
   rememberRefusedParameterFields,
 } from "../parameter-refusals.js";
+import {
+  FreeSizeError,
+  freePromptMessage,
+  freeSize,
+  MAX_FREE_SIZE_RETRIES,
+  MIN_FREE_OUTPUT_TOKENS,
+  readFreeSizeRefusal,
+  rememberFreeSize,
+} from "../free-size.js";
 import { isDebugAgentsEnabled } from "../../../config/runtime-config.js";
 import { getOpenCodeSessionId } from "../../../utils/opencode-session.js";
 import { isLocalInferenceBaseUrl } from "../../../middleware/ip-allowlist.js";
@@ -198,6 +210,9 @@ const ROLE_ALTERNATION_ERROR =
   /\b(?:roles?|messages?|turns?)\b[^\n]{0,80}?\bmust\s+(?:strictly\s+)?alternate\b|\bcannot have 2 or more assistant messages\b/i;
 const ROLE_ALTERNATION_HINT =
   " This model's chat template needs user and assistant messages to take turns, and Marinara could not make this request fit. Set Post-Processing Messages to Single User Message, or serve the model with a less strict chat template.";
+
+/** Where a Chat Completions request says how long the reply may get. */
+const OUTPUT_LIMIT_FIELDS = ["max_tokens", "max_completion_tokens"] as const;
 
 /** A gateway's refusal of the reasoning parameter itself (unknown field, unsupported value, thinking not allowed). */
 const REASONING_PARAMETER_ERROR = /\breasoning(?:[_ ]effort)?\b|\bthinking\b/i;
@@ -1241,7 +1256,7 @@ export class OpenAIProvider extends BaseLLMProvider {
     upstreamBody: string,
     stream: boolean,
   ): LLMHttpError {
-    const error = llmHttpErrorFromResponse(message, response);
+    const error = llmHttpErrorFromResponse(message, response, upstreamBody);
     if (!stream || (response.status !== 400 && response.status !== 422)) return error;
     let detail = upstreamBody;
     try {
@@ -1293,6 +1308,21 @@ export class OpenAIProvider extends BaseLLMProvider {
     }
     for (const field of refusedParameterFields(refusalService, options.model)) {
       if (!isExplicit(field)) delete body[field];
+    }
+    // The person's own limit too: the service refuses the request otherwise, and that means no reply at all.
+    const { output: freeOutput } = freeSize(this.baseUrl, this.apiKey, options.model);
+    for (const field of OUTPUT_LIMIT_FIELDS) {
+      const limit = body[field];
+      if (!freeOutput || typeof limit !== "number" || limit <= freeOutput) continue;
+      logger.warn(
+        "[OpenAI] %s serves up to %d tokens of %s without kudos at the moment; asking for that instead of %d%s",
+        this.chatCompletionsErrorLabel(),
+        freeOutput,
+        options.model,
+        limit,
+        isExplicit(field) ? " (set in Custom Parameters)" : "",
+      );
+      body[field] = freeOutput;
     }
     const send = () => {
       const json = JSON.stringify(body);
@@ -1427,6 +1457,24 @@ export class OpenAIProvider extends BaseLLMProvider {
         return response;
       }
       errorText = await response.text();
+    }
+    const freeSizeRefusal = readFreeSizeRefusal(errorText);
+    if (freeSizeRefusal) {
+      // The settings were taken: the size is looked at after them.
+      rememberRefusedParameterFields(refusalService, options.model, dropped);
+      const { output, input } = freeSizeRefusal;
+      const canLower =
+        !output ||
+        (output >= MIN_FREE_OUTPUT_TOKENS &&
+          OUTPUT_LIMIT_FIELDS.some((field) => typeof body[field] === "number" && body[field] > output));
+      if (canLower) {
+        throw new FreeSizeError(
+          input
+            ? freePromptMessage(freeSizeRefusal)
+            : this.formatChatCompletionsHttpError(response.status, errorText, stream),
+          freeSizeRefusal,
+        );
+      }
     }
     if (response.status === 400) {
       // A bare "invalid request" says nothing about which part was refused. The shape of what was sent (roles,
@@ -2362,6 +2410,77 @@ export class OpenAIProvider extends BaseLLMProvider {
 
   async *chat(messages: ChatMessage[], options: ChatOptions): AsyncGenerator<string, LLMUsage | void, unknown> {
     options = await this.withLoadedModel(options);
+    let asked = this.withinFreePrompt(messages, options) ?? options;
+    for (let retries = MAX_FREE_SIZE_RETRIES; ; retries -= 1) {
+      try {
+        return yield* this.chatRequest(messages, asked);
+      } catch (error) {
+        asked = this.withinRefusedSize(error, messages, options, asked, retries);
+      }
+    }
+  }
+
+  /**
+   * `options` with the prompt held to the size this key gets for free, or null when leaving out older messages is not
+   * enough. AI Horde's own `context_fit` cannot do this: it first grows the context to the largest one a worker has.
+   */
+  private withinFreePrompt(messages: ChatMessage[], options: ChatOptions): ChatOptions | null {
+    const { input } = freeSize(this.baseUrl, this.apiKey, options.model);
+    if (!input) return options;
+    const maxTokens = this.applyMaxTokensCap(options.maxTokens ?? 4096);
+    const maxContext = contextWindowForInputBudget(input, maxTokens);
+    const fits = (part: ChatMessage[]) => measureContextBudget(part, { ...options, maxTokens, maxContext }).fits;
+    if (fits(messages)) return options;
+    const turn = messages
+      .filter((message) => message.role === "user" && message.contextKind === "history" && !message.scopedToUserRole)
+      .at(-1);
+    const kept = messages.filter(
+      (message, index) => message.contextKind !== "history" || message === turn || index === messages.length - 1,
+    );
+    if (options.preserveContext || !fits(kept)) return null;
+    return { ...options, maxContext: Math.min(maxContext, options.maxContext ?? maxContext) };
+  }
+
+  /** Remembers the size a refusal names, for a second request within it. Any other error goes on its way. */
+  private withinRefusedSize(
+    error: unknown,
+    messages: ChatMessage[],
+    options: ChatOptions,
+    asked: ChatOptions,
+    retries: number,
+  ): ChatOptions {
+    if (!(error instanceof FreeSizeError)) throw error;
+    const { output, input, prompt } = error.refusal;
+    let within: ChatOptions | null = asked;
+    if (input && prompt) {
+      // The service counts tokens in its own way, so its share is taken of the Engine's count of the same prompt.
+      const sent = this.fitMessagesToContext(messages, {
+        ...asked,
+        maxTokens: this.applyMaxTokensCap(asked.maxTokens ?? 4096),
+      }).messages;
+      const ownInput = Math.floor(estimatePromptTokens(sent, asked) * (input / prompt) * 0.95);
+      rememberFreeSize(this.baseUrl, this.apiKey, options.model, { output, input: ownInput });
+      within = this.withinFreePrompt(messages, options);
+      logger.warn(
+        "[OpenAI] %s serves prompts of up to %d tokens without kudos at the moment and this one has about %d; %s for %s",
+        this.chatCompletionsErrorLabel(),
+        input,
+        prompt,
+        within ? "leaving out the oldest messages" : "without them it is still too long",
+        options.model,
+      );
+    } else {
+      rememberFreeSize(this.baseUrl, this.apiKey, options.model, { output });
+    }
+    if (retries <= 0 || !within) throw error;
+    options.signal?.throwIfAborted();
+    return within;
+  }
+
+  private async *chatRequest(
+    messages: ChatMessage[],
+    options: ChatOptions,
+  ): AsyncGenerator<string, LLMUsage | void, unknown> {
     const suppressModelParameters = this.shouldSuppressModelParameters(options);
     const configuredMaxTokens = this.applyMaxTokensCap(options.maxTokens ?? 4096);
     const contextFit = this.fitMessagesToContext(messages, { ...options, maxTokens: configuredMaxTokens });
@@ -2658,6 +2777,17 @@ export class OpenAIProvider extends BaseLLMProvider {
 
   private async chatCompleteOnce(messages: ChatMessage[], options: ChatOptions): Promise<ChatCompletionResult> {
     options = await this.withLoadedModel(options);
+    let asked = this.withinFreePrompt(messages, options) ?? options;
+    for (let retries = MAX_FREE_SIZE_RETRIES; ; retries -= 1) {
+      try {
+        return await this.chatCompleteRequest(messages, asked);
+      } catch (error) {
+        asked = this.withinRefusedSize(error, messages, options, asked, retries);
+      }
+    }
+  }
+
+  private async chatCompleteRequest(messages: ChatMessage[], options: ChatOptions): Promise<ChatCompletionResult> {
     const suppressModelParameters = this.shouldSuppressModelParameters(options);
     const configuredMaxTokens = this.applyMaxTokensCap(options.maxTokens ?? 4096);
     const contextFit = this.fitMessagesToContext(messages, { ...options, maxTokens: configuredMaxTokens });
@@ -3418,12 +3548,14 @@ export class OpenAIProvider extends BaseLLMProvider {
           throw llmHttpErrorFromResponse(
             `OpenAI Responses API error ${response.status}: ${sanitizeApiError(retryError)}`,
             response,
+            retryError,
           );
         }
       } else {
         throw llmHttpErrorFromResponse(
           `OpenAI Responses API error ${response.status}: ${sanitizeApiError(errorText)}`,
           response,
+          errorText,
         );
       }
     }

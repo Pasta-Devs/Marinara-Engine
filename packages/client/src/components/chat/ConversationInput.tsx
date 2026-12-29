@@ -2315,6 +2315,7 @@ export function ConversationInput({
             }
             disabled={!stopOnSendButton && (isSendBlocked || isReadingAttachments || !activeChatId || !canSubmit)}
             aria-label={queueOnSend ? t("chat.input.send") : sendButtonTitle}
+            data-tour={showRetrySendState ? "chat-retry" : undefined}
             className={cn(
               "flex h-9 w-9 items-center justify-center rounded-xl transition-all duration-200 sm:h-8 sm:w-8",
               stopOnSendButton

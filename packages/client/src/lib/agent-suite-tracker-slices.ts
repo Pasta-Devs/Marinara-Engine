@@ -8,13 +8,17 @@ import type { TOptions } from "i18next";
 import {
   excludeInventoryTrackerCarriedDuplicates,
   findInventoryTrackerRowProblem,
+  isJsonRecord,
   normalizeInventoryTrackerRows,
 } from "@marinara-engine/shared";
+import { stateValuesEqual } from "./state-editor/state-editor-json";
 
 /** Why an edited tracker block doesn't fit its shape. `trackerSliceErrorMessage` words it for the user. */
 export type TrackerSliceError =
   | { code: "notObject"; field: keyof typeof TRACKER_SLICE_ERROR_KEYS.notObject }
   | { code: "notArray"; field: keyof typeof TRACKER_SLICE_ERROR_KEYS.notArray }
+  | { code: "notText"; field: keyof typeof TRACKER_SLICE_ERROR_KEYS.notText }
+  | { code: "invalidPersonaCustomField" }
   | { code: "missingInventoryGroups" }
   | { code: "invalidInventoryRow"; group: InventoryTrackerGroup; problem: InventoryTrackerRowProblem };
 
@@ -29,10 +33,17 @@ export const TRACKER_SLICE_ERROR_KEYS = {
     worldCustomFields: "ui.trackerData.errors.notArray.worldCustomFields",
     presentCharacters: "ui.trackerData.errors.notArray.presentCharacters",
     personaStats: "ui.trackerData.errors.notArray.personaStats",
+    personaPools: "ui.trackerData.errors.notArray.personaPools",
+    personaCustomFields: "ui.trackerData.errors.notArray.personaCustomFields",
     inventory: "ui.trackerData.errors.notArray.inventory",
     customTrackerFields: "ui.trackerData.errors.notArray.customTrackerFields",
     activeQuests: "ui.trackerData.errors.notArray.activeQuests",
   },
+  notText: {
+    status: "ui.trackerData.errors.notText.status",
+    personaOutfit: "ui.trackerData.errors.notText.personaOutfit",
+  },
+  invalidPersonaCustomField: "ui.trackerData.errors.invalidPersonaCustomField",
   missingInventoryGroups: "ui.trackerData.errors.missingInventoryGroups",
   invalidInventoryRow: {
     notArray: "ui.trackerData.errors.inventoryRow.notArray",
@@ -55,6 +66,10 @@ export function trackerSliceErrorMessage(
       return String(localize(TRACKER_SLICE_ERROR_KEYS.notObject[error.field]));
     case "notArray":
       return String(localize(TRACKER_SLICE_ERROR_KEYS.notArray[error.field]));
+    case "notText":
+      return String(localize(TRACKER_SLICE_ERROR_KEYS.notText[error.field]));
+    case "invalidPersonaCustomField":
+      return String(localize(TRACKER_SLICE_ERROR_KEYS.invalidPersonaCustomField));
     case "missingInventoryGroups":
       return String(localize(TRACKER_SLICE_ERROR_KEYS.missingInventoryGroups));
     case "invalidInventoryRow": {
@@ -79,7 +94,8 @@ export function trackerSlicePatchError(
 
 export type AgentSuiteTrackerSlice = {
   label: string;
-  description: string;
+  /** Locale key, shared with the State Editor's section of the same data. */
+  descriptionKey: string;
   getValue: (gameState: GameState) => unknown;
   buildPatch: (gameState: GameState, parsed: unknown) => Record<string, unknown> | { error: TrackerSliceError };
 };
@@ -95,11 +111,40 @@ function createEmptyPlayerStats(): PlayerStats {
   };
 }
 
+/**
+ * A draft started from an older snapshot: the fields it left as they were take the fresh value, so saving one
+ * field doesn't undo what a reply changed in the others meanwhile. A slice that is one list still saves whole.
+ */
+export function refreshUntouchedTrackerFields(draft: unknown, opened: unknown, fresh: unknown): unknown {
+  if (!isJsonRecord(draft) || !isJsonRecord(opened) || !isJsonRecord(fresh)) return draft;
+  return Object.fromEntries(
+    Object.entries(draft).map(([key, value]) => [
+      key,
+      key in fresh && stateValuesEqual(value, opened[key]) ? fresh[key] : value,
+    ]),
+  );
+}
+
+const isNamedText = (row: unknown) =>
+  isJsonRecord(row) && typeof row.name === "string" && !!row.name.trim() && typeof row.value === "string";
+
+function personaTrackerValue(gameState: GameState) {
+  const { playerStats } = gameState;
+  return {
+    status: playerStats?.status ?? "",
+    personaStats: gameState.personaStats ?? [],
+    personaPools: gameState.personaPools ?? [],
+    personaOutfit: playerStats?.personaOutfit ?? "",
+    personaCustomFields: playerStats?.personaCustomFields ?? [],
+    inventory: playerStats?.inventory ?? [],
+  };
+}
+
 /** Per-tracker-agent slice of the latest game-state snapshot. */
 export const AGENT_SUITE_TRACKER_SLICES: Record<string, AgentSuiteTrackerSlice> = {
   "world-state": {
     label: "Scene",
-    description: "Date, time, location, weather, and temperature of the current scene.",
+    descriptionKey: "ui.stateEditor.gameState.sections.worldState.description",
     getValue: (gameState) => ({
       date: gameState.date,
       time: gameState.time,
@@ -130,7 +175,7 @@ export const AGENT_SUITE_TRACKER_SLICES: Record<string, AgentSuiteTrackerSlice> 
   },
   "character-tracker": {
     label: "Present Characters",
-    description: "Characters in the current scene with mood, appearance, outfit, and thoughts.",
+    descriptionKey: "ui.stateEditor.gameState.sections.characterTracker.description",
     getValue: (gameState) => gameState.presentCharacters ?? [],
     buildPatch: (_gameState, parsed) =>
       Array.isArray(parsed)
@@ -139,34 +184,43 @@ export const AGENT_SUITE_TRACKER_SLICES: Record<string, AgentSuiteTrackerSlice> 
   },
   "persona-stats": {
     label: "Persona Stats",
-    description: "Your persona's status bars and inventory.",
-    getValue: (gameState) => ({
-      personaStats: gameState.personaStats ?? [],
-      inventory: gameState.playerStats?.inventory ?? [],
-    }),
+    descriptionKey: "ui.stateEditor.gameState.sections.personaStats.description",
+    getValue: personaTrackerValue,
     buildPatch: (gameState, parsed) => {
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
         return { error: { code: "notObject", field: "personaStats" } };
       }
       const record = parsed as Record<string, unknown>;
-      const patch: Record<string, unknown> = {};
-      if ("personaStats" in record) {
-        if (!Array.isArray(record.personaStats)) return { error: { code: "notArray", field: "personaStats" } };
-        patch.personaStats = record.personaStats;
+      const saved = personaTrackerValue(gameState);
+      const totals: Record<string, unknown> = {};
+      const playerStats: Record<string, unknown> = {};
+      // Only what changed is sent. A field this chat never stored shows as empty, and storing that empty value would
+      // mean "the user cleared it": the persona card's pools and the agent's custom fields would never start.
+      for (const key of ["personaStats", "personaPools", "personaCustomFields", "inventory"] as const) {
+        if (!(key in record)) continue;
+        const rows = record[key];
+        if (!Array.isArray(rows)) return { error: { code: "notArray", field: key } };
+        if (stateValuesEqual(rows, saved[key])) continue;
+        // The trackers read each row's name and value, and the server stores the rows as they come.
+        if (key === "personaCustomFields" && !rows.every(isNamedText)) {
+          return { error: { code: "invalidPersonaCustomField" } };
+        }
+        (key === "personaStats" || key === "personaPools" ? totals : playerStats)[key] = rows;
       }
-      if ("inventory" in record) {
-        if (!Array.isArray(record.inventory)) return { error: { code: "notArray", field: "inventory" } };
-        patch.playerStats = {
-          ...(gameState.playerStats ?? createEmptyPlayerStats()),
-          inventory: record.inventory,
-        };
+      for (const key of ["status", "personaOutfit"] as const) {
+        if (!(key in record)) continue;
+        const text = record[key] ?? "";
+        if (typeof text !== "string") return { error: { code: "notText", field: key } };
+        if (text !== saved[key]) playerStats[key] = text;
       }
-      return patch;
+      return Object.keys(playerStats).length > 0
+        ? { ...totals, playerStats: { ...(gameState.playerStats ?? createEmptyPlayerStats()), ...playerStats } }
+        : totals;
     },
   },
   "custom-tracker": {
     label: "Custom Tracker Fields",
-    description: "User-defined tracker fields maintained by the Custom Tracker agent.",
+    descriptionKey: "ui.stateEditor.gameState.sections.customTracker.description",
     getValue: (gameState) => gameState.playerStats?.customTrackerFields ?? [],
     buildPatch: (gameState, parsed) =>
       Array.isArray(parsed)
@@ -180,7 +234,7 @@ export const AGENT_SUITE_TRACKER_SLICES: Record<string, AgentSuiteTrackerSlice> 
   },
   "inventory-tracker": {
     label: "Inventory tracker",
-    description: "Currencies, equipped items, and carried inventory maintained by the Inventory Tracker agent.",
+    descriptionKey: "ui.stateEditor.gameState.sections.inventoryTracker.description",
     getValue: (gameState) => ({
       currencies: gameState.playerStats?.inventoryTrackerCurrencies ?? [],
       equipped: gameState.playerStats?.inventoryTrackerEquipped ?? [],
@@ -221,7 +275,7 @@ export const AGENT_SUITE_TRACKER_SLICES: Record<string, AgentSuiteTrackerSlice> 
   },
   quest: {
     label: "Active Quests",
-    description: "Quest progress tracked for this chat.",
+    descriptionKey: "ui.stateEditor.gameState.sections.quest.description",
     getValue: (gameState) => gameState.playerStats?.activeQuests ?? [],
     buildPatch: (gameState, parsed) =>
       Array.isArray(parsed)

@@ -116,6 +116,8 @@ These features work the same as on characters, with the persona as the subject:
 - **Enable Persona stats** turns on status bars, meters for needs such as hunger and mood. A fresh one starts with Satiety, Energy, Hygiene and Mood, each at 100 of 100. The **Persona Stats** agent adjusts them as the story goes.
 - **Enable Roleplay stats** turns on Pools (bars such as HP and MP) and Attributes (numbers such as strength). Both are explained in [Character Colors and Roleplay Stats](colors-and-stats.md). A fresh one starts with HP and MP at 100 of 100 and STR, DEX, CON, INT, WIS and CHA at 10. They are sent with the persona for combat and Game Mode, and for optional rolls. Agents do not update them.
 
+**Tracker custom fields** are text fields the trackers keep up to date, such as injuries. See [Tracker custom fields](colors-and-stats.md#tracker-custom-fields).
+
 Under **Game Mode**, a **Game Mode icon** block sets your token picture in a Game Mode fight. See [Game Mode Icon](colors-and-stats.md#game-mode-icon). When a Game Mode ruleset (a rule set for tabletop-style games) is installed, a **Ruleset sheets** block holds your starting build for it. See [Ruleset sheets](colors-and-stats.md#ruleset-sheets). The values you set are the starting defaults for new chats.
 
 ## Import and export personas

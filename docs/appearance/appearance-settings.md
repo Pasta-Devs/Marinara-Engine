@@ -46,6 +46,25 @@ In the classic layout, these sections sit in the **Appearance** tab behind four 
 
 **Accent color** accepts a plain color or a gradient, a smooth blend of two or more colors. Click **Reset to default** to go back to the default. The app background follows Dark or Light mode, and a custom theme can set its own. Only one of **Accent pulse** and **RGB mode** can be on at a time.
 
+### App icon
+
+The desktop app and the phone apps can show a different icon. Browsers do not have this setting, and neither does the Termux APK.
+
+1. Open **Settings → Appearance → Theme**.
+2. Under **App icon**, pick one of the seven icons.
+
+To return to the usual icon, pick **Default**.
+
+| App             | What shows your icon                                                                 |
+| --------------- | ------------------------------------------------------------------------------------ |
+| Android         | The home screen and the app list, a few seconds after you leave the app.             |
+| iPhone and iPad | The Home Screen, at once. The system shows a message about it.                       |
+| Windows         | The window, the taskbar and the notification area. Shortcuts keep the default icon.  |
+| macOS           | The Dock, while the app is open.                                                     |
+| Linux           | The window and the system tray. The dock and the app menu may keep the default icon. |
+
+The app keeps this choice on the device you made it on. It is not in your backups or profile, and your other devices keep their own icon. An update of the app does not change it.
+
 ## Fonts & text size
 
 - **Font** picks the app font. See [Custom Fonts and Google Fonts](fonts.md).

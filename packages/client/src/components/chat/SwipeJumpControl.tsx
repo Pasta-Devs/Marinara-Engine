@@ -19,6 +19,8 @@ interface SwipeJumpControlProps {
   onSetActiveSwipe: (index: number) => void | Promise<boolean | undefined>;
   onCreateNextSwipe?: () => void;
   className?: string;
+  /** Page through only these swipe indexes; ignored unless the shown swipe is one of them. */
+  only?: number[];
   /** When set, the counter becomes a list of the swipes; `greeting` marks the chat's first message. */
   picker?: { chatId: string; content: string; greeting: boolean };
 }
@@ -32,24 +34,28 @@ export function SwipeJumpControl({
   onCreateNextSwipe,
   className,
   picker,
+  only,
 }: SwipeJumpControlProps) {
   const { t: localizeUi } = useUiTranslation();
-  const [inputValue, setInputValue] = useState(() => String(activeSwipeIndex + 1));
+  const list = only?.includes(activeSwipeIndex) ? only : null;
+  const position = list ? list.indexOf(activeSwipeIndex) : activeSwipeIndex;
+  const [inputValue, setInputValue] = useState(() => String(position + 1));
 
   useEffect(() => {
-    setInputValue(String(activeSwipeIndex + 1));
-  }, [activeSwipeIndex]);
+    setInputValue(String(position + 1));
+  }, [position]);
 
   if (swipeCount <= 1 && !alwaysShow) return null;
 
   const inputId = `swipe-jump-${messageId}`;
-  const displaySwipeCount = Math.max(1, swipeCount);
-  const hasNextSwipe = activeSwipeIndex < displaySwipeCount - 1;
-  const canCreateNextSwipe = !hasNextSwipe && Boolean(onCreateNextSwipe);
+  const displaySwipeCount = list?.length ?? Math.max(1, swipeCount);
+  const hasNextSwipe = position < displaySwipeCount - 1;
+  const canCreateNextSwipe = !list && !hasNextSwipe && Boolean(onCreateNextSwipe);
 
   const setSwipeByDisplayIndex = (displayIndex: number) => {
-    const nextIndex = Math.min(Math.max(displayIndex, 1), displaySwipeCount) - 1;
-    setInputValue(String(nextIndex + 1));
+    const nextPosition = Math.min(Math.max(displayIndex, 1), displaySwipeCount) - 1;
+    const nextIndex = list?.[nextPosition] ?? nextPosition;
+    setInputValue(String(nextPosition + 1));
     if (nextIndex !== activeSwipeIndex) {
       onSetActiveSwipe(nextIndex);
     }
@@ -72,9 +78,9 @@ export function SwipeJumpControl({
         className={SWIPE_BUTTON_CLASS}
         onClick={(event) => {
           event.stopPropagation();
-          setSwipeByDisplayIndex(activeSwipeIndex);
+          setSwipeByDisplayIndex(position);
         }}
-        disabled={activeSwipeIndex <= 0}
+        disabled={position <= 0}
         aria-label={localizeUi("ui.chat.swipejumpcontrol.previousSwipe")}
         title={localizeUi("ui.chat.swipejumpcontrol.previousSwipe")}
       >
@@ -93,7 +99,7 @@ export function SwipeJumpControl({
           onChange={(event) => handleInputChange(event.target.value)}
           onBlur={() => {
             const parsed = Number.parseInt(inputValue, 10);
-            setSwipeByDisplayIndex(Number.isNaN(parsed) ? activeSwipeIndex + 1 : parsed);
+            setSwipeByDisplayIndex(Number.isNaN(parsed) ? position + 1 : parsed);
           }}
           onClick={(event) => event.stopPropagation()}
           onFocus={(event) => event.currentTarget.select()}
@@ -137,7 +143,7 @@ export function SwipeJumpControl({
         onClick={(event) => {
           event.stopPropagation();
           if (hasNextSwipe) {
-            setSwipeByDisplayIndex(activeSwipeIndex + 2);
+            setSwipeByDisplayIndex(position + 2);
             return;
           }
           onCreateNextSwipe?.();

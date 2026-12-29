@@ -16,8 +16,23 @@ import {
   snapshotLauncherData,
 } from "../../protect-launcher-data.mjs";
 import { workspaceLockfileMatches } from "../../check-workspace-install.mjs";
+import { listedBranch } from "../../launcher-channel.mjs";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+
+// The branch a start script updates a checkout from: a listed channel follows itself, anything else main (printed as
+// nothing). The start scripts treat staging the same without the list.
+const channelList = JSON.stringify({ channels: [{ id: "overhaul", branch: "ui/kolacheee", label: "ui/kolacheee" }] });
+assert.equal(listedBranch("ui/kolacheee", channelList), "ui/kolacheee");
+assert.equal(listedBranch("staging", channelList), "staging");
+assert.equal(listedBranch("staging", ""), "staging");
+assert.equal(listedBranch("feature/other", channelList), null);
+assert.equal(listedBranch("main", channelList), null);
+assert.equal(listedBranch("ui/kolacheee", ""), null, "without a readable list only the built-in channels follow");
+assert.equal(listedBranch("ui/kolacheee", "{"), null);
+assert.equal(listedBranch("-x", JSON.stringify({ channels: [{ branch: "-x" }] })), null, "never an option");
+// An entry that Settings leaves out is not followed either (update-channel-metadata.regression.ts checks every rule).
+assert.equal(listedBranch("ui/x", JSON.stringify({ channels: [{ id: "Beta", branch: "ui/x", label: "X" }] })), null);
 const releaseUrl = "https://github.com/Pasta-Devs/Marinara-Engine/releases/tag/v2.3.4";
 const packageManifest = JSON.parse(readFileSync(join(repositoryRoot, "package.json"), "utf8"));
 const pinnedPnpmDescriptor = packageManifest.packageManager?.split("@")[1];
@@ -622,7 +637,11 @@ head_only_has_remote_commits origin/tester tester && echo own2-clean || echo own
     assert.match(result.stdout, /rebased-clean/u, `${launcherName} must follow a rewritten test branch`);
     assert.match(result.stdout, /own-blocked/u, `${launcherName} must never reset away local commits`);
     assert.match(result.stdout, /own2-blocked/u, `${launcherName} must never reset away local commits`);
-    assert.match(result.stdout, /reworded-clean/u, `${launcherName} must follow a reworded history with the same files`);
+    assert.match(
+      result.stdout,
+      /reworded-clean/u,
+      `${launcherName} must follow a reworded history with the same files`,
+    );
   } finally {
     rmSync(work, { recursive: true, force: true });
   }

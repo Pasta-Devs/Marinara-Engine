@@ -1,8 +1,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-// Fixture-only evidence for #8081. A report can identify loader workers and native
-// resources; it does not establish which import caused a stall, or cure one.
+// Fixture-only evidence for a slow start (#8081). It takes no Node diagnostic report: on Windows,
+// process.report.getReport() crashed 3 of 100 cold starts with 0xC0000374 (#9940).
 export function startRestartDiagnostics(mode, delayMs = 15_000) {
   const directory = process.env.MARINARA_RESTART_DIAGNOSTICS_DIR;
   if (!directory) return { phase() {}, ready() {} };
@@ -51,28 +51,7 @@ export function startRestartDiagnostics(mode, delayMs = 15_000) {
   record();
   const timer = setTimeout(() => {
     record();
-    const previous = { excludeEnv: process.report.excludeEnv, excludeNetwork: process.report.excludeNetwork };
-    try {
-      // CI credentials must never enter the retained report. Network discovery
-      // is unnecessary here and can itself wait on DNS while diagnosing a stall.
-      process.report.excludeEnv = true;
-      process.report.excludeNetwork = true;
-      // Report options belong to each thread. A pre-existing loader worker can
-      // still include its own environment, so remove it at every report depth.
-      writeFileSync(
-        `${prefix}-report.json`,
-        JSON.stringify(
-          process.report.getReport(),
-          (key, value) => (key === "environmentVariables" ? undefined : value),
-          2,
-        ),
-      );
-      console.info(`[restart-fixture] Still in ${phase} after ${Date.now() - started}ms; diagnostic report saved`);
-    } catch (error) {
-      console.warn("[restart-fixture] Could not save diagnostic report:", error);
-    } finally {
-      Object.assign(process.report, previous);
-    }
+    console.info(`[restart-fixture] Still in ${phase} after ${Date.now() - started}ms; diagnostic state saved`);
   }, delayMs);
   timer.unref();
   return {

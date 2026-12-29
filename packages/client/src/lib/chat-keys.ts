@@ -23,6 +23,8 @@ export const chatKeys = {
     [...chatKeys.messages(chatId), "summaryBacklog", coverageKey] as const,
   /** Under `messages`, so a new reply or a deleted one refreshes Chat settings > Usage. */
   usage: (chatId: string) => [...chatKeys.messages(chatId), "usage"] as const,
+  /** Under `messages`: how many messages a tracker backfill can read. */
+  trackerBackfillCount: (chatId: string) => [...chatKeys.messages(chatId), "trackerBackfillCount"] as const,
   /** Under `messages`, so an edit, swipe or delete rechecks which summaries no longer match their messages. */
   summaryStale: (chatId: string, entriesKey: string) =>
     [...chatKeys.messages(chatId), "summaryStale", entriesKey] as const,

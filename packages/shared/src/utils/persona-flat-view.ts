@@ -54,6 +54,7 @@ export type PersonaFlatRow = {
   boxColor: string;
   trackerCardColors: string;
   personaStats: string;
+  trackerCustomFieldDefaults: string;
   tags: string;
   savedStatusOptions: string;
   nameAliases: string;
@@ -99,6 +100,7 @@ export const PERSONA_COLUMN_DEFAULTS = {
   boxColor: "",
   trackerCardColors: '{"mode":"chat"}',
   personaStats: "",
+  trackerCustomFieldDefaults: "",
   tags: "[]",
   savedStatusOptions: "[]",
   nameAliases: "[]",
@@ -155,6 +157,17 @@ function withTextColumns(row: PersonaFlatRow): PersonaFlatRow {
   return out as unknown as PersonaFlatRow;
 }
 
+/** The stored rows as they are, or undefined without any, so a card that has none gains no key. */
+function decodeTrackerFields(value: unknown): Persona["trackerCustomFieldDefaults"] {
+  if (typeof value !== "string" || !value) return undefined;
+  try {
+    const rows: unknown = JSON.parse(value);
+    return Array.isArray(rows) && rows.length > 0 ? rows : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Convert one serialized file-table row into the public runtime Persona contract. */
 export function projectPersona(row: PersonaFlatRow): Persona {
   const stringValue = (value: unknown) => (typeof value === "string" ? value : "");
@@ -191,6 +204,7 @@ export function projectPersona(row: PersonaFlatRow): Persona {
     boxColor: stringValue(row.boxColor),
     trackerCardColors: normalizeTrackerCardColorConfig(row.trackerCardColors),
     personaStats: normalizePersonaStats(row.personaStats),
+    trackerCustomFieldDefaults: decodeTrackerFields(row.trackerCustomFieldDefaults),
     tags: normalizePersonaStringArray(row.tags),
     savedStatusOptions: normalizePersonaStringArray(row.savedStatusOptions),
     nameAliases: normalizeNameAliases(row.nameAliases),
@@ -249,6 +263,8 @@ export function encodePersonaUpdate(input: PersonaUpdateInput): EncodedPersonaUp
   }
   if (Object.hasOwn(input, "personaStats"))
     encoded.personaStats = input.personaStats === null ? "" : encodeStructured(input.personaStats);
+  if (Object.hasOwn(input, "trackerCustomFieldDefaults"))
+    encoded.trackerCustomFieldDefaults = encodeStructured(input.trackerCustomFieldDefaults);
   if (Object.hasOwn(input, "cardFieldAlternatives"))
     encoded.cardFieldAlternatives = encodeStructured(input.cardFieldAlternatives);
   if (Object.hasOwn(input, "wardrobe"))
@@ -325,6 +341,8 @@ export function flatPersonaRowFromCard(stored: PersonaCardRecord): PersonaFlatRo
     boxColor: encoded.boxColor ?? PERSONA_COLUMN_DEFAULTS.boxColor,
     trackerCardColors: encoded.trackerCardColors ?? PERSONA_COLUMN_DEFAULTS.trackerCardColors,
     personaStats: encoded.personaStats ?? PERSONA_COLUMN_DEFAULTS.personaStats,
+    trackerCustomFieldDefaults:
+      encoded.trackerCustomFieldDefaults ?? PERSONA_COLUMN_DEFAULTS.trackerCustomFieldDefaults,
     tags: encoded.tags ?? PERSONA_COLUMN_DEFAULTS.tags,
     savedStatusOptions: encoded.savedStatusOptions ?? PERSONA_COLUMN_DEFAULTS.savedStatusOptions,
     nameAliases: encoded.nameAliases ?? PERSONA_COLUMN_DEFAULTS.nameAliases,

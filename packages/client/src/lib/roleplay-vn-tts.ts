@@ -30,6 +30,8 @@ export function withRoleplayTTSParagraphs(
     .join(" ");
   let cursor = 0;
   return requests.flatMap((request) => {
+    // A whisper is not in the paragraphs' text, though its words may be.
+    if (request.whisper) return [request];
     const start = source.indexOf(request.text, cursor);
     // ponytail: only verbatim speech can be aligned safely. Rewritten extractor
     // output still plays normally; supporting it needs provider timing/alignment.

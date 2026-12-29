@@ -5,7 +5,9 @@ import {
   normalizeRpgStatPools,
   omitCharacterTrackerFields,
   parseTrackerHiddenFields,
+  personaStatMin,
   type CharacterTrackerField,
+  type PersonaStatBar,
   type RPGStatsConfig,
 } from "@marinara-engine/shared";
 import type { createCharactersStorage } from "../storage/characters.storage.js";
@@ -171,10 +173,11 @@ export async function buildPersonaContext(
   // authoritative for combat entry.
   if (personaStats?.enabled && Array.isArray(personaStats.bars) && personaStats.bars.length > 0) {
     const renderedBars: string[] = [];
-    for (const bar of personaStats.bars as Array<{ name: string; value: number; max: number }>) {
+    for (const bar of personaStats.bars as PersonaStatBar[]) {
       const max = Number(bar.max);
-      if (Number.isFinite(max) && max > 0) {
-        renderedBars.push(`- ${bar.name} max: ${max}\n`);
+      const min = personaStatMin(bar, max);
+      if (Number.isFinite(max) && max > min) {
+        renderedBars.push(`- ${bar.name} ${min !== 0 ? `min: ${min}, ` : ""}max: ${max}\n`);
       }
     }
     if (renderedBars.length > 0) {

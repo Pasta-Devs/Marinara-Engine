@@ -1,6 +1,6 @@
 # Roleplay Commands
 
-Commands are actions a character can take on its own in a Roleplay chat. The character writes a command inside its reply as short bracketed text, such as `[illustrate: ...]`. Marinara reads the bracket, does the action and hides the bracket from the message. Use them when you want characters to show a picture, play a sound, keep a secret or start a fight without you asking. All of them are optional and start off.
+Commands are actions a character can take on its own in a Roleplay chat. The character writes a command inside its reply as short bracketed text, such as `[illustrate: ...]`. Marinara reads the bracket, does the action and hides the bracket from the message. Use them when you want characters to show a picture, play a sound, keep a secret, hide who someone is or start a fight without you asking. All of them are optional and start off.
 
 ## Turn on a command
 
@@ -14,9 +14,9 @@ Commands are actions a character can take on its own in a Roleplay chat. The cha
 - **Whisper**: use a solo chat, or a group chat with **Individual** generation.
 - **Sound Cues**: nothing extra to play sounds from Game Assets. To generate new sounds, choose a Music & Sound Effects connection with sound effects on.
 - **Gallery Pictures**: pictures with a description in each character's Gallery. Up to 20 of the newest are offered, leaving out emojis and stickers. See [Describe pictures](../characters/galleries.md#describe-pictures).
-- **Documents**, **HTML Artifacts**, **Personal Notes**, **Reminders**, **Rolls**, **Direct Messages**, **Interruptions**: nothing extra.
+- **Documents**, **HTML Artifacts**, **Masks**, **Personal Notes**, **Reminders**, **Rolls**, **Direct Messages**, **Interruptions**: nothing extra.
 
-**Rolls**, **Combat**, **Documents** and **Whisper** also ask who may use them: **All** characters, or only the **Narrator**. The narrator is the character you choose under **Narrator character**. The narrator can use narrator-only commands and read everyone's notes, reminders and whispers.
+**Rolls**, **Combat**, **Documents**, **Whisper** and **Masks** also ask who may use them: **All** characters, or only the **Narrator**. The narrator is the character you choose under **Narrator character**. The narrator can use narrator-only commands and read everyone's notes, reminders, whispers and masks.
 
 If it did not work: a greyed-out command is missing its agent or chat type. Read the line under its switch.
 
@@ -64,6 +64,7 @@ Choose **Who can start combat**: **All** characters, or only the **Narrator**. Y
 Turn on **Whisper** for private asides, secrets and visions inside a reply. The command is `[whisper: character="name" text="the secret"]`. Name exactly one character in the chat, or your persona. Only that character, the narrator and the sender get the text in their prompts. The sender is the character who whispered, or your persona when you use Impersonate. Marinara ignores a whisper with an unknown or ambiguous name, so the secret does not leak.
 
 - **Reveal a secret** shows a whisper on your screen. It changes only what you see, not what characters know. Whispers to your persona are visible at once.
+- When a voice reads the reply, it whispers what was whispered to your persona. Whispers to a character are never read aloud. See [Whispers to your persona](../media/tts-setup.md#whispers-to-your-persona).
 - **Edit whisper** lets you change the text, then **Save**. To remove a whisper, clear its text and **Save**. **Cancel** leaves it as it was.
 - You can write a whisper in your own message to whisper to one character. The same bracketed command works when you edit a character's or narrator's message. The text can span lines, such as `text="I love you."`.
 - A message that contains only a whisper is hidden from the characters who are not meant to receive it.
@@ -75,6 +76,35 @@ Agents can read whispers too:
 - Each whisper is marked private and names its recipient. An agent may use a whisper in what it writes, such as a lorebook entry or a tracker note, and other characters can then see that text.
 - In a hosted multiplayer room, agents and **Smart** response order get no whispers.
 - Relationship Tracker and Memory Nag read the chat themselves and do not see whispers.
+
+## Hide a truth behind a phrase
+
+Turn on **Masks** to let a character or the narrator hide something from you, such as who a stranger is or what a box holds, and settle the truth in advance. The command is `[mask: show="a man in a green sweater" truth="Joe Smith"]`. You read only the phrase, as part of the sentence. Later replies get the phrase and the truth, so the story stays consistent. Masks work in solo chats and in both kinds of group chat.
+
+Who gets the truth in their prompt:
+
+- In a solo chat, or with **Merged (Narrator)** generation: the character or narrator who replies.
+- With **Individual** generation: the character who wrote the mask, the narrator, and characters the mask names with `known="name, name"`. Marinara ignores a name it does not know, or one that fits two characters. Everyone else gets only the phrase.
+- Your persona gets only the phrase when you use **Impersonate**.
+
+**Masked phrases**, under the switch, sets what you see:
+
+| Option               | What you see                                                                           |
+| -------------------- | -------------------------------------------------------------------------------------- |
+| **Hidden** (default) | Nothing marks the phrase, and no notice says that a character used a mask.             |
+| **Spoiler**          | The phrase has a dotted underline. Select it to read its truth, or to choose **Edit**. |
+
+To read, change or remove a mask, also with **Hidden**:
+
+1. Under the message, open **More actions** and choose **Masks**. While the command is on, every message has this entry, so it does not give a mask away.
+2. Change the text under **Truth**, then choose **Save**. With **Individual** generation you can also turn characters on under **Who else knows the truth**.
+3. To take a mask off, choose **Remove**. The phrase stays in the message. Later replies no longer get the truth.
+
+You can write a mask in your own message, or when you edit any message. When you edit a message that has a mask, keep its phrase in the text. If you delete or reword the phrase, the mask goes too.
+
+> **Note:** The truth can still reach you in other ways. A character may let it slip in a reply. Agents that read whispers, such as trackers and Lorebook Keeper, read masks too, and what they write may give the truth away. [Peek Prompt](../chats/peek-prompt.md) shows the whole prompt, with every truth in it.
+
+Chat summaries and [Advanced Memory Recall](../agents/advanced-memory.md) read only the phrase. In a hosted multiplayer room, guests and agents get only the phrase too.
 
 ## Notes in a Merged group
 

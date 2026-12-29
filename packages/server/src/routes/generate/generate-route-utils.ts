@@ -4,6 +4,7 @@ import {
   characterCustomFieldTrackerLockKey,
   characterStatTrackerLockKey,
   characterTrackerLockPrefix,
+  clamp,
   customTrackerFieldLockPrefix,
   normalizeInventoryTrackerRows,
   normalizeGroupChatMode,
@@ -14,7 +15,9 @@ import {
   renameTrackerFieldLockPrefixes,
   trackerIdentitySlug,
   isTrackerFieldLocked,
+  findPersonaStatBar,
   personaStatComparableName,
+  personaStatMin,
   personaStatTrackerLockKey,
   personaPoolTrackerLockKey,
   personaPoolTrackerLockPrefix,
@@ -39,10 +42,14 @@ import {
   resolveTrackerRowsUpdate,
   roleplayInventoryTrackerRowLockPrefix,
   type CharacterStat,
+  type PersonaStatBar,
   type GameState,
   type InventoryTrackerRow,
   type InventoryTrackerGroup,
   type PlayerStats,
+  isNarratorMessage,
+  messageSpeakerId,
+  NARRATOR_SPEAKER_NAME,
 } from "@marinara-engine/shared";
 import { resolvePersonaStatBars } from "../../services/agents/persona-stat-bars.js";
 import { resolveChatUserIdentity } from "../../services/chat-user-identity.js";
@@ -127,6 +134,8 @@ export type SpeakerPrefixMessage = SimpleMessage & {
   characterId?: string | null;
   name?: string | null;
   personaSnapshotName?: string | null;
+  /** An Individual reply another speaker wrote, sent to this turn's character with the user role. */
+  scopedToUserRole?: boolean;
   providerMetadata?: Record<string, unknown>;
 };
 
@@ -379,7 +388,7 @@ function parseSnapshotPersonaRows(raw: unknown): CharacterStat[] {
 function buildPersonaTotalsUpdate(
   input: unknown,
   saved: unknown,
-  configured: readonly CharacterStat[],
+  configured: readonly PersonaStatBar[],
   enabled: boolean | undefined,
   key: PersonaTrackerKey,
   lockState: GameState | null | undefined,
@@ -403,7 +412,8 @@ function buildPersonaTotalsUpdate(
     const value =
       typeof row.value === "number" || (typeof row.value === "string" && row.value.trim()) ? Number(row.value) : NaN;
     if (Number.isFinite(value)) {
-      changes.push({ name: bar.name, value: Math.max(0, Math.min(value, bar.max)) });
+      const min = personaStatMin(findPersonaStatBar(configured, bar.name), bar.max);
+      changes.push({ name: bar.name, value: clamp(value, min, bar.max) });
     }
   }
   if (!(enabled ?? rows.length > 0) || changes.length === 0) return undefined;
@@ -414,9 +424,9 @@ function buildPersonaTotalsUpdate(
 function buildPersonaCustomFieldsUpdate(
   input: unknown,
   saved: PlayerStats["personaCustomFields"],
-  configuredNames: readonly string[],
+  configured: NonNullable<PlayerStats["personaCustomFields"]>,
 ) {
-  const rows = saved ?? (configuredNames.length > 0 ? configuredNames.map((name) => ({ name, value: "" })) : undefined);
+  const rows = saved ?? (configured.length > 0 ? configured : undefined);
   if (!Array.isArray(rows)) return undefined;
   const updates = new Map<string, string>();
   const seen = new Set<string>();
@@ -462,7 +472,7 @@ export function buildLockedPersonaTrackerPatch({
   lockState,
 }: {
   stats: unknown;
-  configuredBars: readonly CharacterStat[];
+  configuredBars: readonly PersonaStatBar[];
   pools?: unknown;
   configuredPools?: readonly CharacterStat[];
   hasPools?: boolean;
@@ -473,7 +483,7 @@ export function buildLockedPersonaTrackerPatch({
   hasOutfit?: boolean;
   customFields?: unknown;
   hasCustomFields?: boolean;
-  configuredCustomFields?: readonly string[];
+  configuredCustomFields?: NonNullable<PlayerStats["personaCustomFields"]>;
   snapshot: { personaStats?: unknown; personaPools?: unknown; playerStats?: unknown } | null | undefined;
   lockState: GameState | null | undefined;
 }) {
@@ -633,13 +643,27 @@ interface GroupHistorySpeakerOptions {
   recipientScoped?: boolean;
 }
 
+/** The speaker a prompt's history message carries. A Narrator reply is no character's and is named as the Narrator's. */
+export function promptHistorySpeaker(message: { role: string; characterId?: string | null; extra?: unknown }): {
+  characterId: string | null;
+  name?: string;
+  macroCharacterId?: string | null;
+} {
+  return {
+    characterId: messageSpeakerId(message),
+    ...(message.role === "assistant" && isNarratorMessage(message)
+      ? { name: NARRATOR_SPEAKER_NAME, macroCharacterId: message.characterId }
+      : {}),
+  };
+}
+
 export function resolveGroupIndividualHistorySpeaker(
   message: Omit<SpeakerPrefixMessage, "content">,
   options: GroupHistorySpeakerOptions,
 ): string | null {
-  if (options.recipientScoped && message.characterId) {
+  if (options.recipientScoped && (message.characterId || message.scopedToUserRole)) {
     return (
-      options.characterNamesById.get(message.characterId) ??
+      (message.characterId ? options.characterNamesById.get(message.characterId) : undefined) ??
       (typeof message.name === "string" && message.name.trim() ? message.name.trim() : null)
     );
   }
@@ -2168,7 +2192,7 @@ export function regeneratedSwipeTrackerBase(
   replaced: Record<string, unknown> | null,
   configuredPersonaBars: readonly CharacterStat[] | null = null,
   configuredPersonaPools: readonly CharacterStat[] | null = null,
-  configuredPersonaCustomFields: readonly string[] | null = null,
+  configuredPersonaCustomFields: NonNullable<PlayerStats["personaCustomFields"]> | null = null,
 ): Record<string, unknown> | null {
   if (!replaced) return base;
   const start = parseGameStateRow(base ?? {});
@@ -2184,10 +2208,10 @@ export function regeneratedSwipeTrackerBase(
       Array.isArray(value) ? [[key, []]] : [],
     ),
   );
-  // Persona custom fields the start row lacks begin from the configured names, as a chat does on its first reply,
+  // Persona custom fields the start row lacks begin from the configured ones, as a chat does on its first reply,
   // so the regenerated swipe never stores [] (a chat that removed every field) for a list it never had.
   if (start.playerStats?.personaCustomFields == null && configuredPersonaCustomFields?.length) {
-    emptyLists.personaCustomFields = configuredPersonaCustomFields.map((name) => ({ name, value: "" }));
+    emptyLists.personaCustomFields = configuredPersonaCustomFields;
   }
   const personaStatSources: Array<number | undefined> = [];
   const personaPoolSources: Array<number | undefined> = [];

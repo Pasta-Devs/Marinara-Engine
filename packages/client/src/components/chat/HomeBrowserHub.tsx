@@ -3,6 +3,7 @@ import { useScrollEdgeFade } from "../../hooks/use-scroll-edge-fade";
 import { WindowTitle } from "../../lib/theme-slots";
 import { isTouchDevice } from "../../lib/touch-device";
 import { RUNS_ON_PHONE } from "../../lib/build-flags";
+import { canReportProblem } from "../../lib/problem-report";
 import {
   Children,
   isValidElement,
@@ -2068,9 +2069,9 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                 </div>
               </div>
               {/* #5743: a SIBLING of the tab list, never a child - a tablist may
-                only contain tabs, and two independent reviews flagged the
-                nesting. In the phone shell (portrait or landscape) this is the
-                only way to the bookmarks, and only on the Home tab. */}
+only contain tabs, and two independent reviews flagged the
+nesting. In the phone shell (portrait or landscape) this is the
+only way to the bookmarks, and only on the Home tab. */}
               {mobileShell && activeTab === "home" ? (
                 <button
                   ref={mobileBookmarksTriggerRef}
@@ -2384,14 +2385,16 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                   >
                     {t("home.browser.bookmarks.discord")}
                   </BrowserBookmark>
-                  <BrowserBookmark
-                    href="https://ko-fi.com/marinara_spaghetti"
-                    onClick={() => trackHomeAction("kofi_clicked")}
-                    icon={<img src="/home/tab-icons/kofi.png" alt="" className="h-4 w-4 object-contain" />}
-                    tone="#ff6433"
-                  >
-                    {t("home.actions.support")}
-                  </BrowserBookmark>
+                  {RUNS_ON_PHONE ? null : (
+                    <BrowserBookmark
+                      href="https://ko-fi.com/marinara_spaghetti"
+                      onClick={() => trackHomeAction("kofi_clicked")}
+                      icon={<img src="/home/tab-icons/kofi.png" alt="" className="h-4 w-4 object-contain" />}
+                      tone="#ff6433"
+                    >
+                      {t("home.actions.support")}
+                    </BrowserBookmark>
+                  )}
                   <BrowserBookmark
                     onClick={() => {
                       trackHomeAction("credits_viewed");
@@ -2426,6 +2429,15 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                   >
                     {t("home.browser.faqTab")}
                   </BrowserBookmark>
+                  {canReportProblem() ? (
+                    <BrowserBookmark
+                      onClick={() => useUIStore.getState().openModal("report-problem")}
+                      icon={<img src="/home/tab-icons/report.svg" alt="" className="h-4 w-4 object-contain" />}
+                      tone={HOME_MODULE_ACCENTS.pink}
+                    >
+                      {t("reportProblem.title")}
+                    </BrowserBookmark>
+                  ) : null}
                   {achievementsEnabled ? (
                     <BrowserBookmark
                       onClick={() => setAchievementsOpen(true)}
@@ -2471,17 +2483,19 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                   >
                     {t("home.browser.bookmarks.discord")}
                   </MobileBrowserBookmark>
-                  <MobileBrowserBookmark
-                    href="https://ko-fi.com/marinara_spaghetti"
-                    onClick={() => {
-                      setMobileBookmarksOpen(false);
-                      trackHomeAction("kofi_clicked");
-                    }}
-                    icon={<img src="/home/tab-icons/kofi.png" alt="" className="h-4 w-4 object-contain" />}
-                    tone="#ff6433"
-                  >
-                    {t("home.actions.support")}
-                  </MobileBrowserBookmark>
+                  {RUNS_ON_PHONE ? null : (
+                    <MobileBrowserBookmark
+                      href="https://ko-fi.com/marinara_spaghetti"
+                      onClick={() => {
+                        setMobileBookmarksOpen(false);
+                        trackHomeAction("kofi_clicked");
+                      }}
+                      icon={<img src="/home/tab-icons/kofi.png" alt="" className="h-4 w-4 object-contain" />}
+                      tone="#ff6433"
+                    >
+                      {t("home.actions.support")}
+                    </MobileBrowserBookmark>
+                  )}
                   <MobileBrowserBookmark
                     onClick={() => {
                       setMobileBookmarksOpen(false);
@@ -2523,6 +2537,18 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                   >
                     {t("home.browser.faqTab")}
                   </MobileBrowserBookmark>
+                  {canReportProblem() ? (
+                    <MobileBrowserBookmark
+                      onClick={() => {
+                        setMobileBookmarksOpen(false);
+                        useUIStore.getState().openModal("report-problem");
+                      }}
+                      icon={<img src="/home/tab-icons/report.svg" alt="" className="h-4 w-4 object-contain" />}
+                      tone={HOME_MODULE_ACCENTS.pink}
+                    >
+                      {t("reportProblem.title")}
+                    </MobileBrowserBookmark>
+                  ) : null}
                   {achievementsEnabled ? (
                     <MobileBrowserBookmark
                       onClick={() => {
@@ -2678,7 +2704,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                     </p>
                   </div>
                   {/* New layout: the five hero buttons wrap as one group, never three on one row and two on
-                      the next (audit T14). The classic layout keeps its own structure (display: contents). */}
+the next (audit T14). The classic layout keeps its own structure (display: contents). */}
                   <div className={overhaulActive ? "ov-home-hero-buttons" : "contents"}>
                     <div
                       ref={homeModesRef}
@@ -2804,8 +2830,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                           {/* At the widget's top edge like the other widgets' titles (theme-tokens.css). */}
                           <WindowTitle title={t("home.shortcuts.professorMari")} where="home-widget" />
                           {/* The card does not clip, so Mari can stand in its bottom padding (#7032). The text column
-                            clips instead, reaching into the card's vertical padding so a large UI font is cut at
-                            the card's padding edge, as before, rather than further in. */}
+clips instead, reaching into the card's vertical padding so a large UI font is cut at
+the card's padding edge, as before, rather than further in. */}
                           <div
                             className="relative z-[2] -my-(--mari-home-professor-pad) flex min-h-0 min-w-0 flex-col items-start justify-center overflow-y-clip py-(--mari-home-professor-pad)"
                             data-home-professor-content
@@ -2881,7 +2907,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                             </div>
                           )}
                           {/* Slice 85: the navigator's idle portrait with its blink on top, scaled to 192 px tall
-                            and standing on the card's bottom border. */}
+and standing on the card's bottom border. */}
                           <MariHold heldSrc={mariPortraits.drag} onTap={openProfessor}>
                             <div
                               className="group/home-mari relative z-[1] -mb-(--mari-home-professor-pad) h-[192px] w-[128px] self-end"
@@ -2967,7 +2993,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                           className="h-full"
                         >
                           {/* Text at the top, links pinned to the bottom, so a taller row (big theme text in the
-                            next card) leaves its space between them instead of under the links. */}
+next card) leaves its space between them instead of under the links. */}
                           <div className="flex h-full min-h-0 flex-col">
                             <div className="max-w-[68%]">
                               <p
@@ -3204,7 +3230,12 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                           accent={HOME_MODULE_ACCENTS.accent}
                           className="h-full"
                         >
-                          <div className="mari-home-widget-shortcut-list grid h-full grid-rows-3 gap-1">
+                          <div
+                            className={cn(
+                              "mari-home-widget-shortcut-list grid h-full gap-1",
+                              RUNS_ON_PHONE ? "grid-rows-2" : "grid-rows-3",
+                            )}
+                          >
                             <HomeWidgetShortcut
                               href="https://discord.com/invite/KdAkTg94ME"
                               onClick={() => trackHomeAction("discord_clicked")}
@@ -3212,13 +3243,15 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                               title={t("home.community.discordTitle")}
                               description={t("home.community.discordDescription")}
                             />
-                            <HomeWidgetShortcut
-                              href="https://ko-fi.com/marinara_spaghetti"
-                              onClick={() => trackHomeAction("kofi_clicked")}
-                              icon="/home/tab-icons/kofi.png"
-                              title={t("home.community.supportTitle")}
-                              description={t("home.community.supportDescription")}
-                            />
+                            {RUNS_ON_PHONE ? null : (
+                              <HomeWidgetShortcut
+                                href="https://ko-fi.com/marinara_spaghetti"
+                                onClick={() => trackHomeAction("kofi_clicked")}
+                                icon="/home/tab-icons/kofi.png"
+                                title={t("home.community.supportTitle")}
+                                description={t("home.community.supportDescription")}
+                              />
+                            )}
                             <HomeWidgetShortcut
                               onClick={() => {
                                 trackHomeAction("credits_viewed");

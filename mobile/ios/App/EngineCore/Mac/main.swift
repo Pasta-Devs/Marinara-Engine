@@ -22,8 +22,11 @@ enum Host {
     }
     static let files = DeviceFilesPlugin(folder: URL(fileURLWithPath: settings["MARINARA_FOLDER"]!))
     static let http = HostHttpPlugin(anchors: anchors)
+    static let secrets = SecretsPlugin(
+        store: StoreFile(url: URL(fileURLWithPath: settings["MARINARA_FOLDER"]! + "-keychain")),
+        folder: URL(fileURLWithPath: settings["MARINARA_FOLDER"]!))
     static let driver = CoreDriver(
-        files: files, http: http, own: nil, note: note, show: { window.contentView = $0.webView })
+        files: files, http: http, secrets: secrets, own: nil, note: note, show: { window.contentView = $0.webView })
 
     /// The interface on the core, from what the build put in the app (MARINARA_APP, the folder with core/ and interface/).
     static var shown: InterfaceView?
@@ -34,7 +37,7 @@ enum Host {
                 files: .init(
                     core: app.appendingPathComponent("core"), interface: app.appendingPathComponent("interface"),
                     cookies: URL(fileURLWithPath: settings["MARINARA_FOLDER"]! + "-cookies.plist")),
-                plugins: [files, http], note: note)
+                plugins: [files, http, secrets], note: note)
         },
         show: { engine in
             shown?.engine.close()
@@ -73,6 +76,13 @@ enum Host {
         window.orderBack(nil)
         NSApplication.shared.run()
     }
+}
+
+/// Stands in for the keychain: a file beside the Engine's folder. The person's own keychain is not the check's to change.
+struct StoreFile: SecretStore {
+    let url: URL
+    func read() throws -> Data? { FileManager.default.fileExists(atPath: url.path) ? try Data(contentsOf: url) : nil }
+    func save(_ secret: Data) throws { try secret.write(to: url) }
 }
 
 /// What EngineViewController and SavedFiles are for the interface in the app, as far as a Mac has it: the rule for where

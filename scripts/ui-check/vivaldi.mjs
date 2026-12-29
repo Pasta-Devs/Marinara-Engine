@@ -6,6 +6,7 @@
 // attach to Vivaldi (its own interface runs as pages it waits on), so this drives it over the DevTools protocol
 // directly: one tab, Runtime.evaluate, Page.captureScreenshot. scripts/perf/setup-vivaldi.sh downloads Vivaldi;
 // VIVALDI_PATH points at your own copy instead (on a Mac: /Applications/Vivaldi.app/Contents/MacOS/Vivaldi).
+import { FIRST_START_STORAGE } from "../first-start-terms.mjs";
 import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -162,6 +163,7 @@ export async function openTab(base, url) {
 }
 
 const PREPARE = `(() => {
+  Object.assign(localStorage, ${JSON.stringify(FIRST_START_STORAGE)});
   localStorage.setItem("marinara:ui-check", "1");
   localStorage.setItem("marinara:guide-quests:v1", JSON.stringify({ offer: "skipped" }));
   const devices = ["desktop", "tablet", "phone"];

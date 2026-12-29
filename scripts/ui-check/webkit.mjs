@@ -3,6 +3,7 @@
 // ──────────────────────────────────────────────
 // Uses the WebKit QC tools (scripts/perf/setup-webkit.sh + webkit-qc.mjs). "Show tap timings" is on, a few real
 // taps are made (Library, a section, Home) and their readings go into the report, as every phone/tablet QC must.
+import { FIRST_START_STORAGE } from "../first-start-terms.mjs";
 import { spawnSync } from "node:child_process";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,7 +24,8 @@ export async function runWebKit(appUrl, allow, results, out, screens) {
     try {
       // Same start as the Chromium pass: the check's store hook, walkthroughs seen, then a fresh load.
       await page.run(`
-        localStorage.setItem("marinara:ui-check", "1");
+        Object.assign(localStorage, ${JSON.stringify(FIRST_START_STORAGE)});
+  localStorage.setItem("marinara:ui-check", "1");
         const devices = ["desktop", "tablet", "phone"];
         localStorage.setItem("marinara-walkthroughs-seen", JSON.stringify({ devices, modes: devices.flatMap((d) => ["conversation", "roleplay", "game"].map((m) => d + ":" + m)) }));
         location.reload();

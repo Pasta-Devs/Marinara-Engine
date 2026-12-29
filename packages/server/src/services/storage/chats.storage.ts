@@ -59,6 +59,7 @@ import { removeChatGameSceneVideos } from "../../platform/game-scene-video-files
 import {
   getRoleplayCommandActivity,
   reanchorRoleplayCommandActivity,
+  settleRoleplayMasks,
   TRANSLATOR_DEFAULTS_SETTINGS_KEY,
   normalizeTranslatorSettings,
   getChatWindowDefaultSettingsKey,
@@ -2969,13 +2970,14 @@ export function createChatsStorage(db: DB) {
         .orderBy(messages.createdAt, messages.id);
     },
 
-    async getMessageContents(ids: string[]): Promise<Map<string, string>> {
-      if (ids.length === 0) return new Map();
-      const rows = await db
-        .select({ id: messages.id, content: messages.content })
-        .from(messages)
-        .where(inArray(messages.id, ids));
-      return new Map(rows.map((row) => [row.id, row.content]));
+    async getMessageContents(ids: string[]) {
+      const rows = ids.length
+        ? await db
+            .select({ id: messages.id, content: messages.content, extra: messages.extra })
+            .from(messages)
+            .where(inArray(messages.id, ids))
+        : [];
+      return new Map(rows.map((row) => [row.id, row]));
     },
 
     /** Call while holding the edited question's patch queue. Only the confirmed replies may follow it. */
@@ -3515,8 +3517,11 @@ export function createChatsStorage(db: DB) {
         const existing = await this.getMessage(id);
         const prepare =
           existing && (existing.role === "user" || options.authored)
-            ? // Only a typed whisper needs the persona, so other edits skip its lookup.
-              await userRoleplayPreparer(existing.chatId, existing.role !== "user" && /\[whisper/iu.test(content))
+            ? // Only a typed whisper or mask needs the persona, so other edits skip its lookup.
+              await userRoleplayPreparer(
+                existing.chatId,
+                existing.role !== "user" && /\[(?:whisper|mask)/iu.test(content),
+              )
             : null;
         const prepared = prepare?.(content, existing?.extra);
         content = prepared?.content ?? content;
@@ -3538,16 +3543,17 @@ export function createChatsStorage(db: DB) {
             }
           }
           const activity = getRoleplayCommandActivity(extra);
-          if (!existing || before === content || !activity.some((item) => item.contentOffset !== undefined))
-            return extra;
+          if (!existing || !activity.some((item) => item.contentOffset !== undefined)) return extra;
+          if (before === content && typedCount <= 0) return extra;
           const kept = activity.length - Math.max(0, typedCount);
-          return {
-            ...extra,
-            roleplayCommandActivity: [
-              ...reanchorRoleplayCommandActivity(before, content, activity.slice(0, kept)),
-              ...activity.slice(kept),
-            ],
-          };
+          const edited = [
+            ...(before === content
+              ? activity.slice(0, kept)
+              : reanchorRoleplayCommandActivity(before, content, activity.slice(0, kept))),
+            ...activity.slice(kept),
+          ];
+          // A person who removes a masked phrase removes its mask. A rewrite may bring the phrase back, so it doesn't.
+          return { ...extra, roleplayCommandActivity: prepared ? settleRoleplayMasks(content, edited) : edited };
         };
 
         // Conversation-mode prompt history prefers `conversationCommandContent` (the raw
@@ -3699,6 +3705,49 @@ export function createChatsStorage(db: DB) {
           return updated;
         });
       return opts.metadataQueueHeld ? apply() : withChatMetadataPatchQueue(owner.chatId, apply);
+    },
+
+    /**
+     * Change who said a saved reply (#11891): a character, or null for the Narrator. A message has one speaker, so every
+     * swipe it has follows, also one another speaker wrote; a swipe generated later belongs to whoever writes it. The
+     * Narrator is recorded beside `characterId`, which regeneration still needs, and a Merged reply's saved roster stays.
+     */
+    async setMessageSpeaker(id: string, speaker: { characterId: string; characterName: string } | null) {
+      const characterId = speaker?.characterId ?? null;
+      return withMessageExtraPatchQueue(id, async () => {
+        return db.transaction(async () => {
+          const msg = await readMessage(id);
+          if (!msg) return null;
+          const patchExtra = (value: unknown) => {
+            const extra = parseJsonRecord(value);
+            const hiddenFrom = extra.hiddenFromAICharacterIds;
+            return JSON.stringify({
+              ...extra,
+              speakerOverride: characterId ? "character" : "narrator",
+              // A character always reads their own words, so a message is never hidden from the one who now says it.
+              ...(characterId && Array.isArray(hiddenFrom)
+                ? { hiddenFromAICharacterIds: hiddenFrom.filter((hiddenId) => hiddenId !== characterId) }
+                : {}),
+              // Each version of a reply to a /dm keeps who its story card says answered.
+              ...(speaker && extra.roleplayDmReplyCard
+                ? { roleplayDmReplyCard: { ...parseJsonRecord(extra.roleplayDmReplyCard), ...speaker } }
+                : {}),
+            });
+          };
+          await db
+            .update(messages)
+            .set({ extra: patchExtra(msg.extra), ...(characterId ? { characterId, role: "assistant" } : {}) })
+            .where(eq(messages.id, id));
+          for (const swipe of await readSwipes(id)) {
+            await db
+              .update(messageSwipes)
+              .set({ extra: patchExtra(swipe.extra) })
+              .where(eq(messageSwipes.id, swipe.id));
+          }
+          await invalidateMemoryChunksFrom(db, msg.chatId, msg.createdAt);
+          return this.getMessage(id);
+        });
+      });
     },
 
     /**

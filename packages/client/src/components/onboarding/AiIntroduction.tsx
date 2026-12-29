@@ -10,7 +10,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, ExternalLink } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useDialogFocusScope, FOCUSABLE_SELECTOR, isShown } from "../../hooks/use-dialog-focus-scope";
 import { useIntroductionSnapshot } from "../../hooks/use-introduction-snapshot";
@@ -396,9 +396,13 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
         ? document.activeElement.getBoundingClientRect()
         : null;
     const size = { width: element?.offsetWidth ?? 0, height: element?.offsetHeight ?? 0 };
-    // The editor keeps the caret in view while typing. A ring around a clipped textarea can point above it.
-    const editingMultiline = typing && document.activeElement instanceof HTMLTextAreaElement;
     let found = findTarget(card, state, { ...snapshot, ...page }, element);
+    // The editor keeps the caret in view while typing. A ring around a clipped textarea can point above it.
+    // A chat's composer often still has the focus when the reply fails, and the card at the top leaves its caret free.
+    const editingMultiline =
+      typing &&
+      document.activeElement instanceof HTMLTextAreaElement &&
+      !(found?.target.press && document.activeElement.dataset.chatComposer);
     const away =
       !!card.place && (!found || !!found.target.away || (!!found.target.first && !isIntroductionPanel(card.place)));
     openingSince.current = away ? (openingSince.current ?? performance.now()) : null;
@@ -444,7 +448,7 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
       typing,
       hidden: editingMultiline || (typing && stage.height - size.height < TYPING_ROOM),
     };
-    targetRef.current = !next.hidden && found && !found.outOfView ? found.element : null;
+    targetRef.current = !next.hidden && found && !found.outOfView && !found.target.quiet ? found.element : null;
     const changed =
       next.target !== lastView.current.target || JSON.stringify(next) !== JSON.stringify(lastView.current);
     if (changed) {
@@ -511,7 +515,8 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
   }, [card.id, measured, snapshot, state]);
 
   const { target } = view;
-  const control = view.rings[0] ?? null;
+  const rings = target?.quiet ? [] : view.rings;
+  const control = rings[0] ?? null;
   const { place } = card;
   // A card that opened its panel itself is about the panel: whether the control in it was found says nothing.
   const panelOpen = !!card.opensPlace && !!place && snapshot.panels.includes(place);
@@ -599,7 +604,7 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
           <p key={index}>{line}</p>
         ))}
       </div>
-      {view.rings.map((ring, index) => (
+      {rings.map((ring, index) => (
         <div
           key={index}
           data-component="AiIntroduction.Spotlight"
@@ -665,6 +670,21 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
             </p>
           )}
         </div>
+        {card.links && (
+          <div className="clear-both mb-4 flex flex-col gap-2">
+            {card.links.map(({ name, address }) => (
+              <a
+                key={address}
+                href={address}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(TUTORIAL_DOCUMENTATION_BUTTON_CLASS, "gap-1.5 text-center")}
+              >
+                {name} <ExternalLink size="0.875rem" className="shrink-0" aria-hidden />
+              </a>
+            ))}
+          </div>
+        )}
         {buttons.length > 0 && (
           <div className={cn("clear-both flex flex-col gap-2", compact ? "mb-2" : "mb-4")}>
             {buttons.map((button) => (

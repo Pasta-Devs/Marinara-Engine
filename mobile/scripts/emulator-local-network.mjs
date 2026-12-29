@@ -18,7 +18,6 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { strings } from "../connect/strings.mjs";
 import {
-  ACTIVITY,
   adb,
   ADB,
   forwardDriver,
@@ -28,6 +27,7 @@ import {
   ON_ROAD,
   openPage,
   PACKAGE,
+  passFirstStart,
   pidOf,
   ready,
   request,
@@ -77,11 +77,15 @@ const asking = () => inFront().includes("GrantPermissionsActivity");
 const granted = () => adb("shell", "dumpsys", "package", PACKAGE).includes(`${PERMISSION}: granted=true`);
 /** As the switch in Android's settings: the app runs on. */
 const allowInSettings = () => adb("shell", "pm", "grant", PACKAGE, PERMISSION);
-/** As if the person had never been asked. Android ends the app when it takes a permission away. */
+/**
+ * As if the person had never been asked. Android ends the app when it takes a permission away, and clears its screen a
+ * moment after its process. A start in between goes to that old screen and shows nothing, so force-stop clears it first.
+ */
 async function forget() {
   adb("shell", "pm", "revoke", PACKAGE, PERMISSION);
   adb("shell", "pm", "clear-permission-flags", PACKAGE, PERMISSION, "user-set", "user-fixed");
   await waitFor("the app to end", () => !pidOf());
+  adb("shell", "am", "force-stop", PACKAGE);
 }
 /** The middle of the view on the screen that has `attribute`, or null. @param {string} attribute */
 function middleOf(attribute) {
@@ -123,9 +127,10 @@ async function asksNothing(what) {
 
 // The connect screen
 
-async function openScreen() {
+async function openScreen(fresh = false) {
   startApp();
   const screen = await openPage(APP_ORIGIN, DEVTOOLS_PORT);
+  if (fresh) await passFirstStart(screen);
   await waitFor("the connect screen", () => screen.run("Boolean(document.documentElement.dataset.view)"));
   return screen;
 }
@@ -153,7 +158,7 @@ say(`Android ${adb("shell", "getprop", "ro.build.version.release")}, ${lightenDr
 assert.ok(Number(adb("shell", "getprop", "ro.build.version.sdk")) >= 37, "this check needs Android 17");
 
 await installApp(apk);
-let page = await openScreen();
+let page = await openScreen(true);
 await asksNothing("a fresh install's first launch");
 say("a fresh install asks nothing when it starts");
 
@@ -215,11 +220,11 @@ const swipe = (...places) =>
   );
 const swipeBack = () => swipe(0, 0.5, 0.5, 0.5);
 const appInFront = () => inFront().startsWith(PACKAGE);
-/** The last line in Android's log that says it was asked to start the app. */
+/** The last line in Android's log that says it was asked to start the app, which the launcher does by the icon's entry. */
 const lastStart = () =>
   adb("logcat", "-d", "-b", "system", "-s", "ActivityTaskManager:I")
     .split("\n")
-    .findLast((line) => line.includes("START ") && line.includes(`cmp=${ACTIVITY} `));
+    .findLast((line) => line.includes("START ") && line.includes(`cmp=${PACKAGE}/`));
 /**
  * As a person starts it. When Back leaves the app, Android keeps what the launcher started and ends what adb did.
  * A tap can miss: the launcher's window takes none while Android makes it again after a change of the overlays. So this
@@ -257,6 +262,7 @@ allowInSettings();
 adb("shell", "cmd", "overlay", "enable-exclusive", "--category", "com.android.internal.systemui.navbar.gestural");
 await tapIcon();
 page = await openPage(APP_ORIGIN, DEVTOOLS_PORT);
+await passFirstStart(page);
 const view = () => page.run("document.documentElement.dataset.view");
 await waitFor("the start button", async () => (await view()) === "start");
 await page.run("document.getElementById('open-box').click(), true");

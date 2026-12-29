@@ -4,6 +4,7 @@ import fs from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
 import { APP_VERSION } from "../../../packages/shared/src/constants/defaults.js";
+import { listedBranches } from "../../launcher-channel.mjs";
 import { rateLimitHook } from "../../../packages/server/src/middleware/rate-limit.js";
 import { updatesRoutes } from "../../../packages/server/src/routes/updates.routes.js";
 import {
@@ -241,6 +242,49 @@ try {
   ]) {
     assert.ok(!isSafeBranchName(name), name);
   }
+  // The launchers follow a branch only when Settings offers its channel: both take the same entries from a list.
+  const lists = [
+    { channels: [{ id: "Beta", branch: "ui/x", label: "X" }] },
+    { channels: [{ id: "beta", branch: "ui/x" }] },
+    { channels: [{ id: "beta", branch: "ui/x", label: " \n " }] },
+    { channels: [{ id: "beta", branch: "ui/x", label: "X", docker: true }] },
+    { channels: [{ id: "beta", branch: "ui/x", label: "X", docker: "no" }] },
+    { channels: [{ id: "beta", branch: "ui/x", label: "X", minAppVersion: "1.0" }] },
+    { channels: [{ id: "beta", branch: "ui/x", label: "X", minAppVersion: "999.0.0" }] },
+    { channels: [{ id: "beta", branch: "ui/x", label: "X", minAppVersion: "1.0.0" }] },
+    { channels: [{ id: "beta", branch: "ui/x", label: "x".repeat(61) }] },
+    { channels: [{ id: "staging", branch: "ui/x", label: "X" }] },
+    {
+      channels: [
+        { id: "beta", branch: "ui/a" },
+        { id: "beta", branch: "ui/b", label: "B" },
+      ],
+    },
+    { channels: [{ id: "beta", branch: "staging", label: "X" }] },
+    {
+      channels: [
+        { id: "beta", branch: "ui/a", label: "A" },
+        { id: "beta", branch: "ui/x", label: "X" },
+        { id: "other", branch: "ui/a", label: "Again" },
+        { id: "gamma", branch: "ui/g", label: "G", docker: false },
+      ],
+    },
+    { channels: Array.from({ length: 25 }, (_, index) => ({ id: `c${index}`, branch: `b/${index}`, label: "L" })) },
+    { channels: "none" },
+  ];
+  for (const list of lists) {
+    assert.deepEqual(
+      listedBranches(JSON.stringify(list), APP_VERSION),
+      parseReleaseChannels(list, APP_VERSION).channels.map((channel) => channel.branch),
+      JSON.stringify(list),
+    );
+  }
+  assert.deepEqual(listedBranches(" ".repeat(70_000)), ["main", "staging"]);
+  assert.deepEqual(
+    listedBranches(fs.readFileSync(new URL("../../../release-channels.json", import.meta.url), "utf8")),
+    ["main", "staging", "ui/kolacheee"],
+  );
+
   // Text from the file is one line, without anything that turns the reading direction.
   const shown = parseReleaseChannels({ channels: [{ id: "x", branch: "x", label: "A\u202eB\nC" }] }).channels[2]!;
   assert.equal(shown.label, "A B C");

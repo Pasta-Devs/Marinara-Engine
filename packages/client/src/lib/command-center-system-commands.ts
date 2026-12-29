@@ -9,8 +9,13 @@ import { LIBRARY_SECTION_COMMANDS } from "./library-section-commands";
 
 const AVAILABLE = { status: "available" } as const;
 
-/** A phone's own core reads no SillyTavern folder and has no update to check for. */
-const NOT_ON_PHONE: ReadonlySet<string> = new Set(["import-sillytavern", "updates"]);
+/** A phone's own core reads no SillyTavern folder, has no update to check for and searches no card sites. */
+const NOT_ON_PHONE: ReadonlySet<string> = new Set([
+  "import-sillytavern",
+  "updates",
+  "card-browser",
+  "lorebook-browser",
+]);
 
 export function createResourceCommandDefinitions(source: CommandCenterTitleSource): DeclarativeCommandDefinition[] {
   const title = resolveCommandCenterTitles(source);

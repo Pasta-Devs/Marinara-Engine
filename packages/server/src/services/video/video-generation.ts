@@ -24,6 +24,7 @@ import { cancelComfyUiPromptOnAbort, COMFYUI_SUBMIT_CANCEL_WAIT_MS } from "../im
 import { resolveLocalBackendHeaders } from "../image/image-generation.js";
 import {
   COMFYUI_MAX_REFERENCE_IMAGES,
+  comfyWorkflowTakesReference,
   numberedComfyReferencePlaceholder,
 } from "../image/comfyui-reference-placeholders.js";
 import { buildAtlasCloudVideoRequest, runAtlasCloudPrediction } from "../media/atlas-cloud.js";
@@ -173,6 +174,23 @@ function resolveVideoService(source: string, serviceHint: string): string {
   return normalizeVideoService(source) === "swarmui" || normalizeVideoService(source) === "nanogpt"
     ? normalizeVideoService(source)
     : normalizeVideoService(serviceHint || source);
+}
+
+/**
+ * Whether a video connection, given as generateVideo receives it, sends a reference picture to its model. Only a
+ * workflow without a slot for one is known not to: an Atlas Cloud model's schema is read when the clip is made.
+ */
+export function videoConnectionTakesReferencePicture(connection: {
+  source: string;
+  serviceHint: string;
+  comfyWorkflow?: string;
+}): boolean {
+  const service = resolveVideoService(connection.source, connection.serviceHint);
+  if (service !== "comfyui" && service !== "swarmui") return true;
+  return comfyWorkflowTakesReference(
+    connection.comfyWorkflow ?? "",
+    service === "swarmui" ? ["reference_image"] : undefined,
+  );
 }
 
 async function generatePrimaryVideo(

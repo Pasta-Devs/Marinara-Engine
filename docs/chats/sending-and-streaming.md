@@ -57,7 +57,7 @@ Every picture you don't attach is deleted when the form closes, also when you sw
 
 With a NovelAI image model, each person you pick who has image tags gets their own caption in the picture. With **Write the prompt for me** on, the Prompt Model writes those captions too. The prompt review shows these captions, and Marinara sends them with the prompt you confirm.
 
-Whether the people's avatars are sent to the image model as reference pictures follows the chat's own setting: in Conversation the selfie setting, in Roleplay the Illustrator's, and in Game mode the game's own setting. When avatars were sent as references, a line under the picture says so.
+Whether the people's avatars are sent to the image model as reference pictures follows the chat's own setting: in Conversation the selfie setting, in Roleplay the Illustrator's, and in Game mode the game's own setting. A [character sheet](../characters/sprites.md#character-sheet) with **Use as reference for illustrations** on is sent even when that setting is off. When avatars or sheets were sent as references, a line under the picture says so.
 
 An attached picture keeps its link to the gallery. Click it in the sent message to open it in the image viewer, where **Regenerate** is offered and the prompt is shown. A new version replaces the picture in the message, and deleting it from the gallery removes it from the message.
 
@@ -86,7 +86,7 @@ Besides **Attach files or photos** and **Generate a picture**, the plus menu off
   - **Text a character** (Roleplay) asks who you are texting, what the text says, and, with a linked Conversation, whether it goes to the linked chat or a private chat. See [Text a character from the story](connected-chats.md#text-a-character-from-the-story).
   - **New scene** asks what happens in the scene. Leave it empty to continue from the conversation so far. It branches a Roleplay scene off the chat, as `/scene` does.
   - **HTML panel** (Roleplay) asks what the panel should show, with four starters: **Map**, **Letter**, **Notice board** and **Character sheet**. The panel is rendered as a static picture without scripts, so it isn't interactive.
-  - **Messages** is a submenu with **Hide messages**, **Unhide messages** and **Go to message**. The first two ask for one message number, or a first and last number, counted from the first message in the chat. In Roleplay, **Hide messages** can hide them from one character only. **Go to message** asks for one number and scrolls to it.
+  - **Messages** is a submenu with **Hide messages**, **Unhide messages** and **Go to message**. The first two ask for one message number, or a first and last number, counted from the first message in the chat. In Roleplay, both can apply to one character only. **Go to message** asks for one number and scrolls to it.
   - **Illustrate** asks for an optional range of messages to draw from, such as 4 to 9, who is in the picture, and what to show. Pick any number of the chat's characters and **Me**, or pick nobody to let the scene decide. Leave the range empty for the latest messages.
   - If something is missing, such as a reminder message, the form says so next to that field and does not run the command.
   - If you close a form, it keeps what you entered for that chat until you run the command.
@@ -142,6 +142,8 @@ Before the first word arrives, you see the character's name with three animated 
 
 If a character's status is busy or away, a waiting indicator shows instead of the dots. The reply starts when the character is available.
 
+A service can refuse a request because you sent too many in a short time. Marinara then waits and tries again, up to 6 times. While it waits, a line beside the dots counts down the seconds and names the next try, for example **Rate limited. Retrying in 12s (3/6)…**. If your account has a **Requests per minute** limit, the line can also say **Pacing requests. Continuing in 4s…**. You can stop the reply while it waits.
+
 ## See the model's thinking
 
 Some models return a hidden reasoning trace, called "thinking". When a reply has one, a brain icon (**View model thoughts**) appears on the message. Click it to read the reasoning.
@@ -178,7 +180,7 @@ If an error keeps happening, see [Troubleshooting](../TROUBLESHOOTING.md).
 
 ## Slow connections and mobile tabs
 
-A long reply can take a while. You can stop it at any time. On a phone, the browser may pause a chat tab when you switch away. If a reply was streaming, Marinara shows **Finishing in background...** and then checks whether the reply finished on the server. If it has not appeared, refresh the chat in a moment.
+A long reply can take a while. You can stop it at any time. On a phone, the browser may pause a chat tab when you switch away. If a reply was streaming, Marinara shows **Finishing in background...** and then checks whether the reply finished on the server. If it has not appeared, refresh the chat in a moment. If the reply failed while you were away, the error tells you why.
 
 ## Related guides
 

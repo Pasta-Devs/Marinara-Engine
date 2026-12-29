@@ -68,10 +68,13 @@ A [custom agent](../agents/custom-agents.md#what-a-tracker-agent-may-return) can
 Every field is editable, so you can correct a value the AI got wrong. Your edit saves at once. The next reply starts from your corrected value, also when you regenerate or swipe the reply you corrected.
 
 1. Open the tracker: tap its button on a phone, or open its section in the Tracker panel or Trackers window on a computer.
-2. Click the value and type the new one.
+2. Click the value and type the new one. On a phone, tap the value twice in **Player & Tracker**.
+3. For a long text, click **Expand editor** (the two arrows above the field) to write in a large editor. It fills the screen on a phone. Close it to save.
+
+**Expand editor** appears while you edit a text such as **Look**, **Outfit**, **Thinks**, a world value, a custom field or a quest. Where the field has only one line, a text with line breaks opens in the large editor at once. If a reply changes the field while the editor is open, closing it keeps the text you typed, or the reply's text if you typed nothing. When a reply rewords or removes the quest objective you are editing, the editor closes without saving. A tracker popped out into its own browser window has no **Expand editor**.
 
 - **World State**: **Location**, **Date**, **Time**, **Weather**, **Temperature** and custom world fields.
-- **Persona Stats**: a **Status** line, and named bars with a current and a max value. Add or remove bars. With the matching **Persona fields** switched on in the agent, it also shows an **Outfit** line, your custom fields, and your RPG pools such as HP and MP under the bars. Edit and lock them like the bars; pools and custom field names come from the persona and the agent's settings.
+- **Persona Stats**: a **Status** line, and named bars with a current and a max value. Add or remove bars. A bar with [ranges on the persona's card](../characters/colors-and-stats.md#say-what-a-status-bar-means) also shows the name of its current range. A bar with its own minimum shows both ends, and its value stays between them. With the matching **Persona fields** switched on in the agent, it also shows an **Outfit** line, your custom fields, and your RPG pools such as HP and MP under the bars. Edit and lock them like the bars; pools and custom field names come from the persona and the agent's settings.
 - **Present Characters**: add or remove characters. Edit each one's emoji, name, **Mood**, **Look**, **Outfit**, **Thinks** (private thoughts) and custom fields. You can upload an avatar for each one. The **Auto** button turns "Auto-generate avatars" on or off.
 - **Inventory**: add or remove items. Edit names and quantities.
 - **Inventory Tracker**: add or remove entries under **Currencies**, **Equipped** and **Inventory**. To move an item to another group, remove it and add it there.
@@ -107,6 +110,27 @@ While at least one tracker is manual, a refresh button appears: in the HUD row o
 **Agent activity** is the place to re-run all trackers, retry failed agents and use **Clear Trackers**. See [Agent activity](getting-started.md#agent-activity).
 
 > **Warning:** **Clear Trackers** wipes all tracked world state for the chat and cannot be undone.
+
+## Fill in trackers from earlier messages
+
+Trackers read only the latest messages. After you turn one on in a long chat, or add a bar or a custom field, use **Backfill Trackers** to have it read the messages it missed.
+
+Before you start: turn the trackers on for this chat. A backfill sends many requests to the model, so check the number the window shows first.
+
+1. Open [Agent activity](getting-started.md#agent-activity) and click **Backfill Trackers**, under **Re-run Trackers**.
+2. Under **Trackers**, clear the box of any tracker that should not run.
+3. Under **Messages**, choose **Whole chat**, or **Last messages** and a number. The whole chat starts at the message you marked with **Mark as new start**, if there is one. Messages hidden from the AI are left out.
+4. Set **Messages per step**. The trackers read this many messages at a time, from old to new.
+5. Check the line at the bottom, for example "12 steps, about 12 requests.", and click **Start Backfill**.
+
+The window shows which messages the trackers read. You can close it and keep reading the chat, but you cannot send a message until the backfill ends. To see it again, click **Show Backfill Progress** in Agent activity. When it is done, a message says so and the trackers show the new values, saved on the latest reply.
+
+- **Keep values that are already filled in** (on by default): fills only what is empty or still at its starting value. Turn it off to replace the values you have now. [Locked fields](#lock-mode) keep their value either way.
+- **Messages per step**: 5 to 100, 20 by default. Fewer messages per step catch more detail and fit models with a small context window. More messages per step make fewer requests.
+
+Nothing is saved before the end. If you click **Stop**, close Marinara, or a step fails twice, the trackers stay as they were.
+
+If it did not work: the error names the messages the trackers could not read. Start again with fewer **Messages per step**, or use a model with a larger context window for the tracker agents.
 
 ## The Trackers window
 
@@ -159,6 +183,21 @@ Click **Edit trackers** (the pencil) in the panel header. The header turns into 
 
 Agents update the values of your custom fields. An agent can also delete a world field or a **Custom Tracker** field by naming it under `removed` in its answer. To keep a field, [lock it](#lock-mode).
 
+### Bring card changes into a chat
+
+A chat keeps its own bars and custom fields. When you add one to a card, or change a bar's maximum or color, a chat you already started stays as it was. **Sync from card** updates it, and sends nothing to a model.
+
+1. Open **Display options** (the sliders) in the Tracker panel header, or in the Tracker sheet on a phone.
+2. Click **Sync from card**. A message names what was added or updated.
+
+The [State Editor](#the-state-editor) has the same button. It shows only when the chat has the **Persona Stats** or **Character Tracker** agent on.
+
+- **Persona bars**: adds the bars the chat does not have, and takes the maximum and color of the others from the card. A value above the new maximum drops to it, and one below the new minimum rises to it. A locked value or maximum stays as it is.
+- **Persona custom fields**: adds the missing ones from the card and from the **Persona Stats** agent's settings.
+- **Characters in the scene**: adds the custom fields their card has and they do not.
+
+Current values stay, and so do bars and fields that only the chat has.
+
 ### Make a new portrait
 
 A character's large card can make a new portrait once the Character Tracker has an image connection. On a compact card, click **Feature character card** to open the large one. The Trackers window always shows large cards. Every picture button sits behind the **⋯** in the portrait's top-right corner (hover the portrait to see it; on touch screens it always shows). Pick **Make a new portrait from the look**, or **Make a new portrait from the look and outfit** for the **Look** and **Outfit**; that one shows only when the character has an outfit. **Change tracker art** lets you pick a picture instead (see [Choose a picture yourself](#choose-a-picture-yourself)). For character cards, this saves a portrait for the current scene only and does not replace the card's own avatar, and **Revert to card portrait** in the same menu switches back to the card portrait. The same menu zooms the portrait in or out and resets its view; drag the picture itself to move its focus. The old portrait stays until the new one is ready (the ⋯ spins meanwhile); if making one fails, you keep the old one. Characters currently shown with an expression sprite hide these options until **Use expression sprites for tracker portraits** is turned off or no matching sprite exists.
@@ -210,12 +249,13 @@ Open it from any of these:
 It opens on the section of the tracker you came from. World State opens on **Scene**, for example.
 
 - **Turn line**: the line under the search box. It names the message and swipe you are editing, for example "Editing message #12 · swipe 2 of 3". **Latest** marks the newest turn. Each swipe has its own state, so swipe first to edit another one.
-- **Sections**: **Scene**, **Present Characters**, **Persona Stats**, **Inventory Tracker**, **Custom Tracker Fields** and **Active Quests**. On a phone they are chips above the editor. A dot marks a changed section.
+- **Sections**: **Scene**, **Present Characters**, **Persona Stats**, **Inventory Tracker**, **Custom Tracker Fields** and **Active Quests**. On a phone they are chips above the editor. A dot marks a changed section. **Persona Stats** also shows fields that are switched off in the agent's settings.
+- **Sync from card**: brings new bars and custom fields from the cards into this turn. See [Bring card changes into a chat](#bring-card-changes-into-a-chat).
 - **Search**: type a key or value, such as `mood`. Click a result to jump to it.
 - **Fields**: each section opens as **Fields**, with boxes for text, numbers and on/off values.
 - **No value**: an empty field shows a choice of **Text**, **Number** or **On/off**.
 - **Add item**: adds an entry, copying the one above it.
-- **Add**: adds a named field to a section or an empty card.
+- **Add**: adds a named field to a section, an empty card or a character's custom fields.
 - **×**: removes an entry, or clears a value.
 - **JSON**: edit the raw data. **Format** tidies it. A section with broken JSON cannot be saved until you fix it.
 - **Revert**: undoes your changes to one section.

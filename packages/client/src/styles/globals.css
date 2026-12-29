@@ -9843,7 +9843,8 @@ html[data-marinara-reduced-effects="true"] .mari-window {
     padding: 0;
   }
 
-  .mari-topbar-left > * {
+  /* Not the YouTube video, which opens below the bar. */
+  .mari-topbar-left > :not([data-component="YouTubeVideoPanel"]) {
     max-height: var(--mari-topbar-height);
   }
 

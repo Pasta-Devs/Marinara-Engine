@@ -29,6 +29,9 @@ import { MESSAGE_ACTION_BUTTON_CLASS, MESSAGE_ACTION_ICON_SIZE } from "./Message
 import { ReactionAddButton } from "./ReactionAddButton";
 import { MessageMarksAction, OvMessageMarksPanel } from "./MessageMarks";
 import { OvMarksMenuContext } from "../overhaul/marks-menu-context";
+import { ChangeSpeakerAction, ChangeSpeakerChooser } from "./ChangeSpeakerAction";
+import { OvMenuChooserContext } from "../overhaul/menu-chooser-context";
+import type { AIVisibilityCharacter } from "./AIVisibilityAvatars";
 import { Spinner } from "../ui/Spinner";
 import { buttonShortcut } from "../../lib/keyboard-shortcuts";
 import { REGENERATE_KEYS } from "../../lib/message-keys";
@@ -105,7 +108,7 @@ function placeTopBar(bar: HTMLElement, bubble: HTMLElement): number | null {
 const TOP_BAR_RISE_PX = 10;
 
 export interface ConversationMessageActionsProps {
-  message: Pick<Message, "id" | "chatId" | "content"> & { extra?: unknown };
+  message: Pick<Message, "id" | "chatId" | "content" | "role" | "characterId"> & { extra?: unknown };
   name: string;
   isUser: boolean;
   // Visibility
@@ -147,6 +150,8 @@ export interface ConversationMessageActionsProps {
   onCloseMobileSheet?: () => void;
   /** Speak or stop this message aloud; omit to hide the button (text to speech is off). */
   speech?: { speaking: boolean; loading: boolean; disabled: boolean; hasContent: boolean; onToggle: () => void };
+  /** The chat's characters, for Change speaker; omit to hide it (one character, or a text that names its speakers). */
+  speakerCharacters?: AIVisibilityCharacter[];
   /** Optional point-anchored right-click menu state for the message row. */
   contextMenu?: { x: number; y: number; targetDocument: Document } | null;
   onCloseContextMenu?: () => void;
@@ -187,6 +192,7 @@ export function ConversationMessageActions({
   swipeCount = 1,
   onCloseMobileSheet,
   speech,
+  speakerCharacters,
   contextMenu,
   onCloseContextMenu,
 }: ConversationMessageActionsProps) {
@@ -224,6 +230,8 @@ export function ConversationMessageActions({
     if (messageFocused && !barRef.current?.closest(".group")?.matches(":focus-within")) setMessageFocused(false);
   });
   const visible = showActions || forceShowActions || messageFocused;
+  const canChangeSpeaker = !thinkingOnly && message.role === "assistant" && (speakerCharacters?.length ?? 0) > 1;
+  const [speakerOpen, setSpeakerOpen] = useState(false);
   const overhaulActive = useOverhaulActive();
   const overhaulMobile = useOverhaulTouchMessages();
   const [marksOpen, setMarksOpen] = useState(false);
@@ -342,6 +350,7 @@ export function ConversationMessageActions({
       (show("speak") || !speakAction) &&
       ["copy", "marks", "translate", "edit"].every((id) => show(id as MessageButtonId)) &&
       (show("hide") || !onToggleHiddenFromAI) &&
+      !canChangeSpeaker &&
       !(isLastAssistantMessage && !isUser && onPeekPrompt) &&
       (show("branch") || !onBranch) &&
       !generationReplay &&
@@ -446,6 +455,7 @@ export function ConversationMessageActions({
               opensMenu
               onClick={() => {
                 setMarksOpen(false);
+                setSpeakerOpen(false);
                 if (moreAnchor) return setMoreAnchor(null);
                 const rect = barRef.current?.getBoundingClientRect();
                 if (rect)
@@ -475,6 +485,26 @@ export function ConversationMessageActions({
                 onBack={() => setMarksOpen(false)}
                 onDone={() => {
                   setMarksOpen(false);
+                  setMoreAnchor(null);
+                }}
+              />
+            </FooterPopover>
+          ) : moreAnchor && speakerOpen ? (
+            <FooterPopover
+              anchor={{ ...moreAnchor, keyboard: true }}
+              onClose={() => {
+                setSpeakerOpen(false);
+                setMoreAnchor(null);
+              }}
+              className="ov-rpf-menu ov-rpf-chooser"
+              menu
+              label={t("chat.message.changeSpeaker.menu")}
+            >
+              <ChangeSpeakerChooser
+                message={message}
+                characters={speakerCharacters!}
+                onDone={() => {
+                  setSpeakerOpen(false);
                   setMoreAnchor(null);
                 }}
               />
@@ -520,6 +550,11 @@ export function ConversationMessageActions({
                     onClick={onEdit}
                     title={localizeUi("ui.noodle.noodlepostcard.edit")}
                   />
+                ) : null}
+                {canChangeSpeaker ? (
+                  <OvMenuChooserContext.Provider value={() => setSpeakerOpen(true)}>
+                    <ChangeSpeakerAction message={message} characters={speakerCharacters!} stopPropagation />
+                  </OvMenuChooserContext.Provider>
                 ) : null}
                 {onToggleHiddenFromAI && !show("hide") && (
                   <MsgAction
@@ -649,6 +684,9 @@ export function ConversationMessageActions({
               }
             />
             {continueAction}
+            {canChangeSpeaker ? (
+              <ChangeSpeakerAction message={message} characters={speakerCharacters!} align="right" stopPropagation />
+            ) : null}
             {onToggleHiddenFromAI && (
               <MsgAction
                 icon={
@@ -744,6 +782,14 @@ export function ConversationMessageActions({
           title={regenerateButtonTitle}
           shortcut={regenerateShortcut}
           className={regenerateGuidedClass}
+        />
+      )}
+      {canChangeSpeaker && (
+        <ChangeSpeakerAction
+          message={message}
+          characters={speakerCharacters!}
+          align={isUser ? "right" : "left"}
+          stopPropagation
         />
       )}
       {onToggleHiddenFromAI && (

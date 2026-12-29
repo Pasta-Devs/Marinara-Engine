@@ -23,6 +23,7 @@ export function MessageActionButton({
   buttonRef,
   stopPropagation,
   opensMenu,
+  hasPopup,
   shortcut,
   keepMenuOpen,
 }: {
@@ -37,6 +38,8 @@ export function MessageActionButton({
   buttonRef?: Ref<HTMLButtonElement>;
   stopPropagation?: boolean;
   opensMenu?: boolean;
+  /** Opens a chooser of its own (not the message's More menu). */
+  hasPopup?: boolean;
   /** Its key (buttonShortcut): named in the tooltip and in aria-keyshortcuts, not in the button's name. */
   shortcut?: { label: string; aria: string };
   /** In a message's More menu: pressing it swaps the menu for a panel of its own, so the menu must not close. */
@@ -54,7 +57,7 @@ export function MessageActionButton({
       aria-label={title}
       aria-keyshortcuts={shortcut?.aria}
       aria-pressed={ariaPressed}
-      aria-haspopup={opensMenu ? "menu" : undefined}
+      aria-haspopup={opensMenu || hasPopup ? "menu" : undefined}
       data-message-more={opensMenu ? "" : undefined}
       data-message-thinking-action={thinkingAction || undefined}
       data-ovm-keep-open={keepMenuOpen ? "" : undefined}

@@ -12,9 +12,9 @@ import Foundation
 public final class DeviceFilesPlugin: CorePlugin {
     /// The app's one storage, in its Application Support folder: the system keeps that folder until the app is deleted,
     /// takes it into the phone's backup, and shows it in no other app.
-    public static let app = DeviceFilesPlugin(
-        folder: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("engine"))
+    public static let app = DeviceFilesPlugin(folder: appFolder)
+    static let appFolder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("engine")
 
     public let name = "files"
     /// Calls take effect one at a time in the order they arrive, from every page the app loads.

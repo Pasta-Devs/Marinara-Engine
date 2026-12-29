@@ -10,6 +10,7 @@ Everything you create lives in one folder on the computer that runs the server. 
 
 - In the desktop app it is `%APPDATA%\Marinara Engine\data` on Windows, `~/Library/Application Support/Marinara Engine/data` on macOS and `~/.config/Marinara Engine/data` on Linux, unless you moved it.
 - In the Android app it is in the app's private storage, which you cannot open. See [Copy your data from Android](#copy-your-data-from-android).
+- In the iPhone and iPad app it is in the app's own storage. The Files app does not show it. The device's own backup, in iCloud or on a computer, includes it. See [Keep a copy of your data](../installation/iphone-app.md#keep-a-copy-of-your-data).
 - In other installs it is by default a folder named `data` next to the server files. With `DATA_DIR` set, it is the folder that `DATA_DIR` names.
 - In the official Docker container it is `/app/data`.
 - To see the exact path, open **Settings → Data → Backup & restore**: the **Data folder:** line under the automatic backup settings shows it. You can also search Settings for `data folder`. Or look at the window where you started Marinara (the terminal or console). When it starts, it prints a line that begins with `[storage] DATA_DIR=` followed by the path. If you cannot find that window, look for a folder named `data` inside the Marinara folder.
@@ -62,6 +63,8 @@ Marinara encrypts your saved API keys. The key for this is the file `.encryption
 If you copy your data to a new computer without this file, Marinara cannot read your saved API keys. You must enter them again. Copy it together with the rest of the data folder.
 
 Some setups give the key through the `ENCRYPTION_KEY` environment variable instead. Then there is no file to copy. Keep that value safe on its own. See the [Server Configuration Reference](../CONFIGURATION.md).
+
+In the iPhone and iPad app, the key is in the device's keychain, the place where iOS keeps passwords. There is no key file. If you move your data to another iPhone and the key does not come along, a banner names the accounts that need their API key again. Enter each key in **Connections**.
 
 ## Copy your data from Android
 

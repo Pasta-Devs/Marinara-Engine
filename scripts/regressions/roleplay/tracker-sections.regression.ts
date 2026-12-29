@@ -19,7 +19,8 @@ const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createGameStateStorage } = await import("../../../packages/server/src/services/storage/game-state.storage.js");
 const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
-const { replaceBuiltInAgentDefinitions } = await import("../../../packages/shared/dist/index.js");
+const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { characterDataSchema, replaceBuiltInAgentDefinitions } = await import("../../../packages/shared/dist/index.js");
 const trackerTypes = [
   "world-state",
   "character-tracker",
@@ -281,6 +282,161 @@ try {
     await chats.patchMetadata(chat.id, { enableAgents: false });
     const disabled = await preview();
     for (const sentinel of [...sentinels, "PLAYER_NOTE_SENTINEL"]) assert.ok(!disabled.includes(sentinel));
+  }
+
+  // #11937: the range a persona's bar is in puts its effect on the bar's line, once and in the same words in a reply,
+  // a regeneration, an impersonation and both previews, with or without a preset section.
+  {
+    // A card outside the chat that only the effect names.
+    const stranger = await createCharactersStorage(db).create(characterDataSchema.parse({ name: "Stranger" }));
+    assert.ok(stranger);
+    const persona = await createCharactersStorage(db).createPersona({
+      persona: {
+        name: "Ylva",
+        description: "",
+        personaStats: {
+          enabled: true,
+          bars: [
+            {
+              name: "Fatigue",
+              value: 10,
+              max: 100,
+              color: "#22c55e",
+              direction: "high_bad",
+              trackingNote: "TRACKING_NOTE of {{user}}",
+              ranges: [
+                { min: 0, max: 79, label: "Fine", effect: "INACTIVE_EFFECT" },
+                {
+                  min: 80,
+                  max: 100,
+                  label: "Exhausted",
+                  effect: `{{user}} has {{random::ROLL_A::ROLL_B}} from {{${stranger.id}}}.`,
+                },
+              ],
+            },
+            { name: "Thermal Comfort", min: -100, value: 0, max: 100, color: "#22c55e" },
+          ],
+        },
+      },
+    });
+    assert.ok(persona);
+    const preset = await presets.create({ name: "Persona bars", wrapFormat: "none" });
+    assert.ok(preset);
+    const group = await presets.createGroup({ presetId: preset.id, name: "Saved state" });
+    assert.ok(group);
+    await presets.createSection({
+      presetId: preset.id,
+      identifier: "persona-stats",
+      name: "Persona Stats",
+      isMarker: true,
+      groupId: group.id,
+      markerConfig: { type: "agent_data", agentType: "persona-stats" },
+      content: "{{agent::persona-stats}}",
+    });
+    await presets.createSection({
+      presetId: preset.id,
+      identifier: "history",
+      name: "History",
+      isMarker: true,
+      markerConfig: { type: "chat_history" },
+    });
+    const chat = await chats.create({
+      name: "Persona bars",
+      mode: "roleplay",
+      characterIds: [],
+      personaId: persona.id,
+      connectionId: connection.id,
+      promptPresetId: preset.id,
+    });
+    await chats.patchMetadata(chat.id, {
+      enableAgents: true,
+      activeAgentIds: ["persona-stats", "quest"],
+      manualTrackers: true,
+    });
+    const prior = await chats.createMessage({ chatId: chat.id, role: "assistant", content: "Earlier story." });
+    const rows = [
+      { name: "fatigue", value: 88, max: 100, color: "#22c55e" },
+      { name: "Thermal Comfort", value: -20, max: 100, color: "#22c55e" },
+    ];
+    await states.commit(
+      await states.create({
+        chatId: chat.id,
+        messageId: prior.id,
+        swipeIndex: 0,
+        date: null,
+        time: null,
+        location: null,
+        weather: null,
+        temperature: null,
+        presentCharacters: [],
+        recentEvents: [],
+        personaStats: rows,
+        playerStats: null,
+      } as Parameters<typeof states.create>[0]),
+      chat.id,
+    );
+    await chats.createMessage({ chatId: chat.id, role: "user", content: "We walk on." });
+    const post = async (path: string, extra: Record<string, unknown> = {}) => {
+      received = "";
+      const response = await app.inject({
+        method: "POST",
+        url: `/api/generate${path}`,
+        payload: { chatId: chat.id, ...extra },
+      });
+      assert.equal(response.statusCode, 200, response.body);
+      assert.ok(!response.body.includes('"type":"error"'), response.body);
+      return path === "/dryRun"
+        ? (response
+            .json()
+            .prompt.messages.map((message: { content: string }) => message.content)
+            .join("\n") as string)
+        : received;
+    };
+    const verify = (prompt: string, where: string) => {
+      const lines = prompt.split("\n").filter((line) => /fatigue/iu.test(line));
+      assert.equal(lines.length, 1, `${where} has the bar once`);
+      assert.match(lines[0]!, /^- fatigue: 88\/100 \(Exhausted: Ylva has ROLL_[AB] from Stranger\.\)$/u, where);
+      assert.ok(prompt.includes("\n- Thermal Comfort: -20 (-100 to 100)"), `${where} names both ends of a bar below 0`);
+      assert.equal(prompt.match(/ROLL_/gu)?.length, 1, `${where} has the effect once`);
+      assert.doesNotMatch(prompt, /INACTIVE_EFFECT|TRACKING_NOTE|high is bad/u, `${where} has only the active effect`);
+      return lines[0]!;
+    };
+    const peek = async () =>
+      (
+        await peekChatPrompt(db, chats, chat.id, { current: true }, (chatId, options) =>
+          forwardPromptPreview(app, { headers: {} } as never, { chatId, ...options }),
+        )
+      ).messages
+        .map((message) => message.content)
+        .join("\n");
+    for (const enabled of [true, false]) {
+      await presets.updateGroup(group.id, { enabled });
+      const where = enabled ? "in the preset's section" : "in the shared context";
+      verify(await post("/dryRun", { returnPrompt: true, injectTrackers: true }), `the dry run ${where}`);
+      verify(await peek(), `Peek Prompt ${where}`);
+      verify(await post("/", { impersonate: true }), `an impersonation ${where}`);
+    }
+    verify(await post("/"), "a reply");
+    const reply = (await chats.listMessages(chat.id)).filter((message) => message.role === "assistant").at(-1)!;
+    const rolls = new Set<string>();
+    for (let swipe = 0; swipe < 40 && rolls.size < 2; swipe += 1) {
+      rolls.add(verify(await post("/", { regenerateMessageId: reply.id }), "a regeneration"));
+    }
+    assert.equal(rolls.size, 2, "each generation resolves the effect's macros anew");
+    const saved = await states.getByChatAndMessage(chat.id, prior.id, 0);
+    assert.deepEqual(JSON.parse(String(saved?.personaStats)), rows, "the saved rows keep their number and shape");
+
+    // The note and the bad end go to the Persona Stats agent alone, and the agents' own state has no effect.
+    const agentPrompt = async (...agentTypes: string[]) => {
+      const prompt = await post("/retry-agents", { agentTypes });
+      assert.doesNotMatch(prompt, /ROLL_|INACTIVE_EFFECT/u, "agents read no effects");
+      assert.match(prompt, /- Thermal Comfort \(min -100, max 100, color #22c55e\)/u);
+      return prompt;
+    };
+    const own = await agentPrompt("persona-stats");
+    assert.match(own, /- fatigue \(max 100, high is bad, color #22c55e\): TRACKING_NOTE of Ylva\n/u);
+    assert.ok(own.includes('"name":"fatigue","value":88,"max":100,"color":"#22c55e"}'), own);
+    assert.match(await agentPrompt("quest"), /- fatigue \(max 100, color #22c55e\)\n/u);
   }
 
   // #11762: a custom agent of a tracker result type alone, with no downloadable tracker installed. What it saves

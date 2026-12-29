@@ -10,7 +10,7 @@ const macroTextareaSource = readFileSync(
 );
 assert.match(
   macroTextareaSource,
-  /const valueRef = useRef\(value\);[\s\S]{0,500}\}, \[open\]\);/u,
+  /const valueRef = useRef\(value\);[\s\S]{0,800}\}, \[open\]\);/u,
   "Expanded macro editors must only initialize and focus when opened, not after every parent value update",
 );
 const generationParametersEditorSource = readFileSync(

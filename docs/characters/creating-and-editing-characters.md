@@ -197,7 +197,7 @@ Before you start: add an image-generation connection. The AI avatar button appea
 1. Hover the avatar tile and click the wand button. The **Generate Character avatar** window opens.
 2. Pick an **Image Generation Connection**.
 3. Check or edit the **Avatar Prompt**. It starts from the **Image tags** of **Appearance** when **Use for image prompts** is ticked and they are filled. Otherwise it uses **Appearance**, then **Description**, then **Personality**, whichever has text first.
-4. If the card already has an avatar, you can tick **Use current avatar as a reference**.
+4. If the card already has an avatar, you can tick **Use current avatar as a reference**. If it has a [character sheet](sprites.md#character-sheet), you can tick **Use the character sheet as a reference** and leave the prompt empty.
 5. Click **Generate**. To try again, click **Regenerate**.
 6. Click **Use Avatar** when you like the result.
 

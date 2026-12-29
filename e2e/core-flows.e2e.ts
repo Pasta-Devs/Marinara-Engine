@@ -846,6 +846,9 @@ test("Android status bar setting reads and updates the native bridge", async ({ 
       };
       __androidStatusBarChanges?: boolean[];
     };
+    // Only the old Android app has this switch (#11866). It adds its name to the User-Agent (MainActivity.java).
+    const userAgent = `${navigator.userAgent} MarinaraEngine/Android`;
+    Object.defineProperty(navigator, "userAgent", { get: () => userAgent });
     let visible = true;
     nativeWindow.__androidStatusBarChanges = [];
     nativeWindow.MarinaraAndroid = {
@@ -5378,7 +5381,7 @@ test("Character and persona sheets persist an explicit reference choice and fall
     await expandedSheet.click();
     await sheetPreview.click({ position: { x: 2, y: 2 } });
     await expect(sheetPreview).toBeHidden();
-    await expect(editor.getByRole("switch", { name: "Use character sheet" })).toBeChecked();
+    await expect(editor.getByRole("switch", { name: "Use as reference for illustrations" })).toBeChecked();
     await expect(editor.getByRole("heading", { name: "Choose from Character Gallery", exact: true })).toHaveCount(0);
     await editor
       .locator('[data-editor-subsection="character-sheet"]')
@@ -5434,7 +5437,7 @@ test("Character and persona sheets persist an explicit reference choice and fall
     await expect(personaEditor.getByRole("heading", { name: "Character Sheet", exact: true })).toBeVisible();
     await personaEditor.getByRole("button", { name: "Manage", exact: true }).click();
     await expect(personaEditor.getByAltText(`${personaName} character sheet`)).toBeVisible();
-    await expect(personaEditor.getByRole("switch", { name: "Use character sheet" })).toBeChecked();
+    await expect(personaEditor.getByRole("switch", { name: "Use as reference for illustrations" })).toBeChecked();
     await personaEditor
       .locator('[data-editor-subsection="character-sheet"]')
       .getByRole("button", { name: "Generate with AI", exact: true })
@@ -5555,6 +5558,141 @@ test("Character and persona sheets persist an explicit reference choice and fall
         ? request.delete(`/api/characters/personas/${importedPersonaId}`).catch(() => undefined)
         : Promise.resolve(),
     ]);
+  }
+});
+
+test("Portraits and sprites are drawn from the character sheet without a description", async ({ page, request }) => {
+  const suffix = Date.now().toString(36);
+  const sheetPicture = `data:image/gif;base64,${TRANSPARENT_GIF_BASE64}`;
+  const drawn = `data:image/png;base64,${TRANSPARENT_PNG_BASE64}`;
+  const connect = async (name: string, model: string) => {
+    const response = await request.post("/api/connections", {
+      data: { name: `${name} ${suffix}`, provider: "image_generation", imageGenerationSource: "openai", model },
+    });
+    expect(response.ok()).toBeTruthy();
+    return ((await response.json()) as { id: string }).id;
+  };
+  const takesPictures = await connect("Takes pictures", "gpt-image-2");
+  const textOnly = await connect("Text only", "dall-e-3");
+  const characterResponse = await request.post("/api/characters", { data: { data: { name: `Sheet only ${suffix}` } } });
+  expect(characterResponse.ok()).toBeTruthy();
+  const character = (await characterResponse.json()) as { id: string };
+  const path = `/api/characters/${character.id}`;
+  const extensions = async () => JSON.parse((await (await request.get(path)).json()).data).extensions;
+  type SentPicture = { appearance?: string; characterSheetReference?: boolean; referenceImages?: string[] };
+  const portraits: SentPicture[] = [];
+  const sprites: SentPicture[] = [];
+
+  try {
+    expect((await request.post(`${path}/avatar`, { data: { avatar: drawn, filename: "a.png" } })).ok()).toBeTruthy();
+    const upload = await request.post(`${path}/gallery/upload`, {
+      multipart: {
+        file: { name: "sheet.gif", mimeType: "image/gif", buffer: Buffer.from(TRANSPARENT_GIF_BASE64, "base64") },
+      },
+    });
+    expect(upload.ok()).toBeTruthy();
+    const characterSheetImageId = ((await upload.json()) as { id: string }).id;
+    const saved = await request.patch(path, {
+      data: { data: { extensions: { ...(await extensions()), characterSheetImageId } } },
+    });
+    expect(saved.ok()).toBeTruthy();
+    await page.route("**/api/characters/avatar-generation", async (route) => {
+      portraits.push(route.request().postDataJSON() as SentPicture);
+      await route.fulfill({ json: { image: drawn, prompt: "Portrait fixture" } });
+    });
+    await page.route("**/api/sprites/generate-sheet", async (route) => {
+      sprites.push(route.request().postDataJSON() as SentPicture);
+      await route.fulfill({
+        json: {
+          sheetBase64: TRANSPARENT_PNG_BASE64,
+          cells: [{ expression: "neutral", base64: TRANSPARENT_PNG_BASE64 }],
+        },
+      });
+    });
+
+    await page.goto("/");
+    await page.evaluate(async (id) => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().setReviewImagePromptsBeforeSend(false);
+      useUIStore.getState().openCharacterDetail(id);
+    }, character.id);
+    const editor = page.locator(".mari-editor-shell");
+    await openImagesSubsection(editor, "Character Sheet");
+    // The card's switch shows with the sheet, before Manage opens the rest.
+    const section = editor.locator('[data-editor-subsection="character-sheet"]');
+    await expect(section.getByRole("button", { name: "Manage", exact: true })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    const forIllustrations = section.getByRole("switch", { name: "Use as reference for illustrations" });
+    await expect(forIllustrations).not.toBeChecked();
+
+    const useSheet = (dialog: Locator) =>
+      dialog.getByRole("checkbox", { name: /^Use the character sheet as a reference/ });
+    const portrait = page.getByRole("dialog").filter({ has: page.getByText("Use the character sheet as a reference") });
+    const openPortrait = async () => {
+      await openEditorSection(page, "Basics");
+      await editor
+        .locator(".mari-editor-band-actions")
+        .getByRole("button", { name: "Generate with AI", exact: true })
+        .click();
+      await waitForPickerWindow(portrait);
+    };
+    await openPortrait();
+    // With the card's switch off, the avatar is the likeness and an empty description draws nothing.
+    const useAvatar = portrait.getByRole("checkbox", { name: /Use current avatar as a reference/ });
+    const draw = portrait.getByRole("button", { name: /^(Generate|Regenerate)$/u });
+    await chooseConnection(page, portrait.locator("[data-connection-value]"), takesPictures);
+    await expect(useAvatar).toBeChecked();
+    await expect(useSheet(portrait)).not.toBeChecked();
+    await expect(draw).toBeDisabled();
+    await useSheet(portrait).check();
+    await draw.click();
+    await expect.poll(() => portraits.length).toBe(1);
+    expect(portraits[0]).toMatchObject({ appearance: "", characterSheetReference: true });
+    expect(portraits[0]!.referenceImages).toEqual([drawn, sheetPicture]);
+    await portrait.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(portrait).toHaveCount(0);
+
+    await openImagesSubsection(editor, "Character Sheet");
+    await forIllustrations.locator("..").click();
+    await expect.poll(async () => (await extensions()).useCharacterSheetAsReference).toBe(true);
+    await openPortrait();
+    await expect(useSheet(portrait)).toBeChecked();
+    await expect(useAvatar).not.toBeChecked();
+    // This model never sees a reference picture, so the sheet can't stand in for a description.
+    await chooseConnection(page, portrait.locator("[data-connection-value]"), textOnly);
+    await expect(useSheet(portrait)).toBeDisabled();
+    await expect(useSheet(portrait)).not.toBeChecked();
+    await expect(useAvatar).toBeChecked();
+    await expect(portrait.getByText(/can't take reference pictures, so write a description/)).toBeVisible();
+    await expect(draw).toBeDisabled();
+    await portrait.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(portrait).toHaveCount(0);
+
+    await openImagesSubsection(editor, "Sprites");
+    await editor.getByRole("button", { name: "Full-body", exact: true }).click();
+    await editor.getByRole("button", { name: "Add sprites", exact: true }).click();
+    await editor.getByRole("button", { name: "Generate Sprite", exact: true }).click();
+    const maker = page.getByRole("dialog", { name: "Generate Sprites" });
+    await waitForPickerWindow(maker);
+    await chooseConnection(page, maker.locator("[data-connection-value]"), takesPictures);
+    const make = maker.getByRole("button", { name: "Generate Pose Sheet", exact: true });
+    await expect(useSheet(maker)).toBeChecked();
+    await expect(maker.getByRole("checkbox", { name: /Use current avatar as a reference image/ })).not.toBeChecked();
+    await useSheet(maker).uncheck();
+    await expect(make).toBeDisabled();
+    await useSheet(maker).check();
+    await make.click();
+    await expect.poll(() => sprites.length).toBeGreaterThan(0);
+    expect(sprites[0]).toMatchObject({
+      appearance: "",
+      characterSheetReference: true,
+      referenceImages: [sheetPicture],
+    });
+  } finally {
+    await bestEffortDelete(request, path);
+    for (const id of [takesPictures, textOnly]) await bestEffortDelete(request, `/api/connections/${id}`);
   }
 });
 
@@ -6214,6 +6352,12 @@ test("agent connection warnings follow the accent and remember an explicit opt-o
       body: await page.screenshot({ animations: "disabled" }),
       contentType: "image/png",
     });
+    // The keyboard and a click on the label both turn the switch.
+    await control.getByRole("switch").focus();
+    await page.keyboard.press("Space");
+    await expect(control.getByRole("switch")).toBeChecked();
+    await page.keyboard.press("Space");
+    await expect(control.getByRole("switch")).not.toBeChecked();
     await control.getByText("Show paid agent connection warning").click();
     await expect(control.getByRole("switch")).toBeChecked();
     await page.getByRole("button", { name: "Close panel", exact: true }).click();
@@ -16643,7 +16787,7 @@ test("Conversation Agents exposes matching collapsible command and feature setti
       ["poker", "Poker"],
       ["rock-paper-scissors", "Rock-Paper-Scissors"],
       ["tic-tac-toe", "Tic-Tac-Toe"],
-      ["uno", "UNO"],
+      ["uno", "Last Card"],
     ].map(([id, name]) => ({
       id,
       name,
@@ -16819,7 +16963,7 @@ test("Conversation Agents exposes matching collapsible command and feature setti
     await expect(drawer.getByText("Poker", { exact: true })).toBeVisible();
     await expect(drawer.getByText("Rock-Paper-Scissors", { exact: true })).toBeVisible();
     await expect(drawer.getByText("Tic-Tac-Toe", { exact: true })).toBeVisible();
-    await expect(drawer.getByText("UNO", { exact: true })).toBeVisible();
+    await expect(drawer.getByText("Last Card", { exact: true })).toBeVisible();
     const illustratorCard = agentsSection.locator(`#chat-settings-agent-menu-${chat.id}-illustrator`);
     const illustratorCardHeader = illustratorCard.locator("button[aria-expanded]").first();
     await expect(illustratorCard).toBeVisible();
@@ -25199,9 +25343,17 @@ test("Updates tells an old install that it gets no further updates, and its bann
   await expect(banner).toHaveCount(0);
   const getApp = section.getByRole("link", { name: EN_MESSAGES["ui.app.oldInstall.getDesktop"]!, exact: true });
   await expect(getApp).toHaveAttribute("href", launcher.url);
-  const setUpDocker = section.getByRole("link", { name: EN_MESSAGES["ui.app.oldInstall.getDocker"]!, exact: true });
-  await expect(setUpDocker).toHaveAttribute("href", /\/docs\/installation\/containers\.md$/);
-  await expect(section.getByRole("link", { name: EN_MESSAGES["ui.app.oldInstall.moveData"]! })).toBeVisible();
+  // The guides open in Marinara itself, the one about moving at its section.
+  const viewer = page.getByRole("dialog", { name: "Documentation", exact: true });
+  for (const [link, heading] of [
+    ["ui.app.oldInstall.getDocker", /Docker|Container/],
+    ["ui.app.oldInstall.moveData", "Move an existing install into an app"],
+  ] as const) {
+    await section.getByRole("button", { name: EN_MESSAGES[link]!, exact: true }).click();
+    await expect(viewer.getByRole("heading", { name: heading }).first()).toBeInViewport();
+    await viewer.getByRole("button", { name: "Close Documentation", exact: true }).click();
+    await expect(viewer).toHaveCount(0);
+  }
 
   await section.getByRole("button", { name: "Check for Updates", exact: true }).click();
   await expect(section.getByText("v3.1.0 available", { exact: true })).toBeVisible();

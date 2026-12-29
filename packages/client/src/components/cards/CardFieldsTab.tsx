@@ -20,6 +20,7 @@ import type {
 import { CardFieldAlternatives } from "../characters/CardFieldAlternatives";
 import { CardFieldWand } from "../characters/CardFieldWand";
 import { EditorSectionAnchor } from "../ui/EditorSectionJumps";
+import type { CharacterSheetReference } from "../ui/character-sheet-reference";
 import { useCardFieldGeneration } from "../../hooks/use-card-field-generation";
 import {
   AppearanceTabHint,
@@ -97,6 +98,8 @@ export type CardFieldsTabProps = {
   renderJumps: (labels: CardFieldsTabLabels) => ReactNode;
   /** The card's avatar: the likeness reference when a wardrobe item's picture is generated (#10462). */
   avatarUrl?: string | null;
+  /** The card's character sheet, offered for the same picture (#11975). */
+  characterSheet?: CharacterSheetReference | null;
   /** Content shown above the alternatives selector, e.g. variable chips. */
   renderFooter?: (key: CardFieldKey) => ReactNode;
   onTextareaRef?: (key: CardFieldKey, element: HTMLTextAreaElement | null) => void;
@@ -122,6 +125,7 @@ export function CardFieldsTab({
   showWardrobe = true,
   renderJumps,
   avatarUrl,
+  characterSheet,
   renderFooter,
   onTextareaRef,
   onFieldFocus,
@@ -300,6 +304,7 @@ export function CardFieldsTab({
                     imageAppearanceEnabled: imageAppearance.enabled,
                     imageNegativeTags: imageAppearance.negative,
                     avatarUrl: avatarUrl ?? null,
+                    characterSheet: characterSheet ?? null,
                   }}
                   {...wardrobeJumps}
                 />

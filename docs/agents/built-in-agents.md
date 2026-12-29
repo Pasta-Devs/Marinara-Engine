@@ -202,7 +202,7 @@ Tracks status bars for your own character, such as Satiety, Energy, and Hygiene,
 
 - **Phase**: Post-Processing.
 - **Where it works**: Roleplay.
-- **Key settings**: **Add as Prompt Section** (on by default). **Change outfits and forms from the story** (off by default, under **Wardrobe**) lets it switch your persona to the matching outfit or form from the persona's wardrobe when the story changes their clothes or transforms them, the way the Character Tracker does for characters (see [Wardrobe: Outfits and Transformations](../characters/wardrobe.md)). **Persona fields** has a switch for **Status**, **Status bars**, **RPG pools**, **Outfit** and **Custom fields**. **Status** and **Status bars** are on by default, the others off. **RPG pools** tracks HP, MP and the other pools from your persona's Roleplay Stats in each chat, starting from the values on the persona; attributes stay as set there. **Outfit** is a short line about what your persona wears, separate from the wardrobe. **Custom fields** takes one name per line under **Custom field names**; a chat without persona fields starts with these, and the agent fills them in. A field you turn off is left out of the agent's prompt, the trackers and the tracker state sent to prompts, in every chat. Values saved before stay and come back when you turn the field on again. See [Character colors and stats](../characters/colors-and-stats.md).
+- **Key settings**: **Add as Prompt Section** (on by default). **Change outfits and forms from the story** (off by default, under **Wardrobe**) lets it switch your persona to the matching outfit or form from the persona's wardrobe when the story changes their clothes or transforms them, the way the Character Tracker does for characters (see [Wardrobe: Outfits and Transformations](../characters/wardrobe.md)). **Persona fields** has a switch for **Status**, **Status bars**, **RPG pools**, **Outfit** and **Custom fields**. **Status** and **Status bars** are on by default, the others off. For status bars, the agent also reads each bar's **Minimum**, **Bad end** and **Tracking note** from the persona's card. **RPG pools** tracks HP, MP and the other pools from your persona's Roleplay Stats in each chat, starting from the values on the persona; attributes stay as set there. **Outfit** is a short line about what your persona wears, separate from the wardrobe. **Custom fields** takes one name per line under **Custom field names**; a chat without persona fields starts with these and with the **Tracker Custom Fields** of your persona, and the agent fills them in. A field you turn off is left out of the agent's prompt, the trackers and the tracker state sent to prompts, in every chat. Values saved before stay and come back when you turn the field on again. See [Character colors and stats](../characters/colors-and-stats.md).
 
 ### Custom Tracker
 
@@ -263,7 +263,7 @@ Adds nested locations and spatial links to a story. You author regions, areas, r
 
 ## Misc agents
 
-Misc agents add extras such as images, music, audience reactions and card updates. This group also holds feature packages such as Calls, Storyboard and 2D and 3D Avatars, and the Conversation chat games (UNO to Wordle), which **Library → Agents** lists under **Chat games**.
+Misc agents add extras such as images, music, audience reactions and card updates. This group also holds feature packages such as Calls, Storyboard and 2D and 3D Avatars, and the Conversation chat games (Last Card to Five Letters), which **Library → Agents** lists under **Chat games**.
 
 ### Echo Chamber
 
@@ -382,13 +382,13 @@ Adds live audio and video calls with Conversation characters: calls you start, i
 - **Where it works**: Conversation.
 - **Key settings**: open **Chat settings → Agents → Calls** to turn calls on and choose speech, microphone, ringing and video behavior. See [Conversation Audio and Video Calls](../conversation/calls.md). Installing or removing it needs a restart.
 
-### UNO
+### Last Card
 
-Adds a rules-enforced UNO table for you and Conversation characters, with house rules and two to ten players.
+Adds a rules-enforced table for Last Card, a card game of matching colors and numbers, for you and Conversation characters, with house rules and two to ten players.
 
 - **Integration**: Conversation game package.
 - **Where it works**: Conversation.
-- **Key settings**: start it from the games picker or with `/uno`, then choose players and house rules. Installing or removing it needs a restart.
+- **Key settings**: start it from the games picker or with `/lastcard`, then choose players and house rules. Installing or removing it needs a restart.
 
 ### Chess
 
@@ -438,13 +438,13 @@ Adds a Blackjack table against the house for Conversation characters.
 - **Where it works**: Conversation.
 - **Key settings**: start a table with `/blackjack` or from a character prompt, and enable **Blackjack** under **Chat settings → Agents → Commands** so characters can start a game on their own. Installing it needs a restart. Removing it does not.
 
-### Wordle
+### Five Letters
 
-Adds a daily Wordle word race with Conversation characters.
+Adds a daily five-letter word race with Conversation characters.
 
 - **Integration**: Conversation game package.
 - **Where it works**: Conversation.
-- **Key settings**: start today's game with `/wordle`, and enable **Wordle** under **Chat settings → Agents → Commands** so characters can start today's game on their own. Installing it needs a restart. Removing it does not.
+- **Key settings**: start today's game with `/fiveletters`, and enable **Five Letters** under **Chat settings → Agents → Commands** so characters can start today's game on their own. Installing it needs a restart. Removing it does not.
 
 ## Related guides
 

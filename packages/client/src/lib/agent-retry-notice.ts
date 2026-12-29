@@ -11,6 +11,7 @@ export function agentRetryNotice({
   lorebookKeeperBackfill,
   customLorebookBackfill,
   agentResultCount,
+  trackerBackfill = false,
   isTrackerRetry,
   trackerPatchCount,
   wardrobeChangeReceived,
@@ -20,6 +21,8 @@ export function agentRetryNotice({
   lorebookKeeperBackfill: boolean;
   customLorebookBackfill: boolean;
   agentResultCount: number;
+  /** Trackers read over older messages; it says so itself when it stopped early. */
+  trackerBackfill?: boolean;
   isTrackerRetry: boolean;
   trackerPatchCount: number;
   wardrobeChangeReceived: boolean;
@@ -36,6 +39,7 @@ export function agentRetryNotice({
       message: "No agents ran. Add tracker agents to this chat or check their connection settings.",
     };
   }
+  if (trackerBackfill) return { tone: "success", message: "chat.trackers.backfill.completed", key: true };
   if (isTrackerRetry && trackerPatchCount === 0 && !wardrobeChangeReceived) {
     return { tone: "warning", message: "Agent run finished, but no tracker changes were returned." };
   }

@@ -91,14 +91,8 @@ test("Job settings open in a window and retain inherited Main without changing f
     await page.keyboard.press("Enter");
     const region = page.getByRole("dialog");
     await expect(region).toBeVisible();
-    if (key === "agents") {
-      await expect(region.getByRole("button", { name: /reset/i })).toBeVisible();
-      const toggle = region.getByRole("switch");
-      const before = await toggle.isChecked();
-      await toggle.focus();
-      await page.keyboard.press("Space");
-      await expect(toggle).toBeChecked({ checked: !before });
-    }
+    // The switch for the paid agent warning moved from here to Settings > General (#11857); core-flows.e2e.ts tests it.
+    if (key === "agents") await expect(region.getByRole("button", { name: /reset/i })).toBeVisible();
     if (key === "decision") {
       await expect(region.getByRole("spinbutton")).toBeVisible();
       await expect(region.getByRole("combobox")).toBeVisible();

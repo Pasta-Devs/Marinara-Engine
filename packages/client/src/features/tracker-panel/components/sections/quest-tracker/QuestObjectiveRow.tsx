@@ -105,8 +105,11 @@ export function QuestObjectiveRow({
       {onUpdateText ? (
         <InlineEdit
           value={objective.text}
+          // A reply can put another objective in this row; an edit begun on this one must not land there.
+          identifiedByText
           onSave={(text) => onUpdateText(text || "Objective")}
           placeholder={localizeUi("ui.trackerPanel.questobjectiverow.objective")}
+          expandTitle={localizeUi("ui.trackerPanel.questobjectiverow.objective")}
           title={localizeUi("ui.trackerPanel.questobjectiverow.objectiveValue1", {
             value1: visibleText(objective.text, "Objective"),
           })}

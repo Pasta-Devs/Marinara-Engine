@@ -149,8 +149,16 @@ async function listAtlasCloudModels(
   return starterModels.map((model) => ({ id: model.id, name: model.name }));
 }
 
-export function buildGoogleModelsPageUrl(baseUrl: string, modelsEndpoint: string, pageToken = ""): string {
-  return `${baseUrl}${modelsEndpoint}?pageSize=1000` + (pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : "");
+export function buildGoogleModelsPageUrl(
+  baseUrl: string,
+  modelsEndpoint: string,
+  pageToken = "",
+  pageSize = 1000,
+): string {
+  return (
+    `${baseUrl}${modelsEndpoint}?pageSize=${pageSize}` +
+    (pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : "")
+  );
 }
 
 function knownStabilityImageModels() {
@@ -278,7 +286,7 @@ export async function discoverConnectionModels(
       headers[provider.apiKeyHeader] = conn.apiKey;
     }
     if (conn.provider === "google_vertex") {
-      Object.assign(headers, await googleAuthHeadersForVertex(conn.apiKey));
+      Object.assign(headers, await googleAuthHeadersForVertex(conn.apiKey, baseUrl));
     }
 
     // Anthropic requires version header for models endpoint
@@ -623,12 +631,15 @@ export async function discoverConnectionModels(
     // Google's ListModels endpoint is paginated (small default page size),
     // so a single request silently drops most of the catalog. Follow
     // nextPageToken until the list is complete.
-    if (conn.provider === "google") {
+    if (conn.provider === "google" || conn.provider === "google_vertex") {
+      const vertex = conn.provider === "google_vertex";
       const collected: unknown[] = [];
       const signal = AbortSignal.timeout(DISCOVERY_DEADLINE_MS);
       let pageToken = "";
       for (let page = 0; page < 20; page++) {
-        const pageUrl = buildGoogleModelsPageUrl(baseUrl, provider?.modelsEndpoint ?? "/models", pageToken);
+        const pageUrl = vertex
+          ? buildGoogleModelsPageUrl(buildGoogleVertexModelUrl(baseUrl, "", "models"), "", pageToken, 100)
+          : buildGoogleModelsPageUrl(baseUrl, provider?.modelsEndpoint ?? "/models", pageToken);
         const pageRes = await safeFetch(pageUrl, {
           headers,
           policy: {
@@ -643,19 +654,24 @@ export async function discoverConnectionModels(
           decodeCompressedResponse: true,
         });
         if (!pageRes.ok) {
+          // Vertex refuses every API key here, also one that works for replies.
+          if (vertex && pageRes.status === 401 && "x-goog-api-key" in headers) {
+            return { models: MODEL_LISTS.google_vertex.map((m) => ({ id: m.id, name: m.name })), builtIn: true };
+          }
           const body = await pageRes.text();
           return providerFailure(pageRes.status, `Provider returned ${pageRes.status}: ${sanitizeProviderBody(body)}`);
         }
         const pageText = await pageRes.text();
-        let pageJson: { models?: unknown[]; nextPageToken?: string };
+        let pageJson: { models?: unknown[]; publisherModels?: unknown[]; nextPageToken?: string };
         try {
-          pageJson = JSON.parse(pageText) as { models?: unknown[]; nextPageToken?: string };
+          pageJson = JSON.parse(pageText) as typeof pageJson;
         } catch {
           return discoveryFailure(502, {
             error: `Failed to fetch models: ${sanitizeProviderBody(pageText)}`,
           });
         }
-        if (Array.isArray(pageJson.models)) collected.push(...pageJson.models);
+        const listed = vertex ? pageJson.publisherModels : pageJson.models;
+        if (Array.isArray(listed)) collected.push(...listed);
         pageToken = typeof pageJson.nextPageToken === "string" ? pageJson.nextPageToken : "";
         if (!pageToken) break;
       }
@@ -665,7 +681,7 @@ export async function discoverConnectionModels(
           error: "Google returned more model pages than expected; refusing to show a truncated list.",
         });
       }
-      return { models: normalizeModelsResponse("google", { models: collected }) };
+      return { models: normalizeModelsResponse(conn.provider, { [vertex ? "publisherModels" : "models"]: collected }) };
     }
 
     // A voice Model at NanoGPT picks from its speech models; `/models` lists none of them (#11356).
@@ -678,15 +694,12 @@ export async function discoverConnectionModels(
       }
     }
 
-    const modelsUrl =
-      conn.provider === "google_vertex"
-        ? buildGoogleVertexModelUrl(baseUrl, conn.model, "models")
-        : buildConnectionTestCatalogUrl(
-            baseUrl,
-            conn.provider,
-            provider?.modelsEndpoint || "/models",
-            conn.audioSource,
-          );
+    const modelsUrl = buildConnectionTestCatalogUrl(
+      baseUrl,
+      conn.provider,
+      provider?.modelsEndpoint || "/models",
+      conn.audioSource,
+    );
 
     const res = await safeFetch(modelsUrl, {
       headers: requestHeadersWithDefaultUserAgent(headers),
