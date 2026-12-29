@@ -5,7 +5,7 @@ language code (`es/`, …), each mirroring the English `docs/` folder and file
 names 1:1 with a generated `manifest.json`.
 
 The app downloads the selected language from this branch into its data folder
-(Settings → General → Documentation Language). This branch is never part of a
+(Settings → General → Documentation language). This branch is never part of a
 user install: launchers fetch only `main`/`staging`, and the installer clones a
 single tag, so translations add zero checkout size.
 
