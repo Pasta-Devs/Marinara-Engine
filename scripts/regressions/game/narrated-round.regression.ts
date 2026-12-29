@@ -15,7 +15,7 @@ process.env.DATA_DIR = mkdtempSync(join(tmpdir(), "narrated-round-"));
 process.env.FILE_STORAGE_DIR = join(process.env.DATA_DIR, "storage");
 const { narratedFightNow, narratedRound, toldCreatures } =
   await import("../../../packages/server/src/services/game/narrated-foes.service.js");
-const { askedOfEach, heldRead, toldFoesHeld, toldRoundText, writeToldRound } =
+const { askedFor, askedOfEach, heldRead, toldFoesHeld, toldRoundText, writeToldRound } =
   await import("../../../packages/server/src/services/game/narrated-round.service.js");
 
 const parsed = parseRulesetDefinition(
@@ -385,5 +385,19 @@ assert.equal(
   const said = askedOfEach("Ben strikes the wolf. If a blow comes, he dodges. I aim.", two, "ada");
   assert.match(said.get("ben")!, /strikes.*dodges/u);
   assert.equal(said.get("ada")!.trim(), "i aim");
+}
+// "Knock it prone" asks for no "Knock out", and a longer name is heard by most of its words.
+assert.ok(!askedFor("ada shoves the ogre to knock it prone", "Knock out"));
+assert.ok(askedFor("ada takes aim", "Take aim"));
+assert.ok(askedFor("ada casts ray of frost at it", "Ray of Frost"));
+// A story that ends the fight while a foe it has struck at still stands, with no word that the foe is out of it, goes on.
+{
+  const strike = sword(foeOne!.name);
+  assert.equal(writeToldRound(swinging, `${strike} [state: exploration]`).over, false);
+  assert.equal(
+    writeToldRound(swinging, `${strike} [foe_out: ${foeOne!.name}, ${foeTwo!.name}] [state: exploration]`).over,
+    true,
+  );
+  assert.equal(writeToldRound(swinging, "They run. [state: exploration]").over, true);
 }
 console.log("narrated round: ok");

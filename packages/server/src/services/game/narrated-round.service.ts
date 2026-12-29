@@ -7,6 +7,7 @@ import {
   parseInventoryTagBody,
   applyRulesetCombatChoice,
   applyRulesetSheetOp,
+  planRulesetCombatCost,
   marinaraRandom,
   readRulesetLive,
   RULESET_ENGINE_SPENDS_OPTION,
@@ -356,9 +357,12 @@ function effects(
     const hurts = events.flatMap((event) => (event.type === "damage" && event.targetId === was.id ? [event] : []));
     const heals = events.flatMap((event) => (event.type === "heal" && event.targetId === was.id ? [event] : []));
     const dealt = sum(hurts.map((event) => event.dealt));
-    const healed =
+    const { value: hadHealth, max: most } = rulesetCombatHealth(definition, definition.combat!, was);
+    const rolled =
       sum(heals.map((event) => (event.blocked ? 0 : event.amount))) +
       sum(events.map((event) => (event.type === "regenerates" && event.actorId === was.id ? event.amount : 0)));
+    // (no more than there was to heal: a Second Wind at full health was told as 15)
+    const healed = Math.min(rolled, Math.max(0, most - hadHealth + dealt));
     const [had, has] = [conditionsOf(was), conditionsOf(now)];
     const on = [...has].filter((id) => !had.has(id) && labels.has(id));
     const off = [...had].filter((id) => !has.has(id) && labels.has(id));
@@ -689,6 +693,23 @@ function sheetTags(
   return tags;
 }
 
+/** What an action that only takes its user elsewhere costs them, with the words and the commands of it. Null where they
+ *  cannot pay. */
+function goesAtOnce(
+  definition: RulesetDefinition,
+  card: Card,
+  one: RulesetCombatant,
+  own: RulesetCombatant["actions"][number],
+) {
+  const plan = one.sheet && planRulesetCombatCost(definition, one, own);
+  if (!plan) return null;
+  const after = plan.live ? { ...one, sheet: { ...one.sheet!, live: plan.live } } : one;
+  return {
+    cost: costText(plan.cost),
+    sheet: sheetTags(definition, card, one, after, [], 0, [], [], () => one.name),
+  };
+}
+
 const costText = (cost: RulesetCombatOption["cost"]) =>
   [cost ?? []]
     .flat()
@@ -785,12 +806,17 @@ export function askedFor(asked: string, label: string): boolean {
     .toLowerCase()
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
-  const long = every.filter((word) => word.length > 3);
+  const several = every.filter((word) => word.length > 3);
+  // ("knock it prone" is no "Knock out": of a name with one longer word the shorter ones count as well)
+  const long =
+    several.length === 1
+      ? every.filter((word) => !/^(?:a|an|the|of|to|at|in|on|by|for|or|and|with)$/u.test(word))
+      : several;
   // (a short name counts whole, and a verb in any of its forms: "aims", "aiming")
   const all = long.length ? long : every;
   const forms = (word: string) => [word, word.replace(/s$/u, ""), `${word}s`, `${word}es`, `${word}ed`, `${word}ing`];
   const heard = all.filter((word) => forms(word).some((form) => said.includes(form))).length;
-  return heard > 0 && (heard === all.length || (heard > 1 && heard * 2 >= all.length));
+  return heard > 0 && (heard === all.length || (several.length > 1 && heard > 1 && heard * 2 >= all.length));
 }
 
 /** What is listed first where a sheet has more than fits: blows, then what is aimed at foes, at friends, at oneself. */
@@ -991,15 +1017,38 @@ export async function throwToldRound(input: {
         const at = rest.indexOf(key(name));
         return at >= 0 && !/^\d/u.test(rest.slice(at + name.length));
       });
+      const health = rulesetCombatHealth(definition, definition.combat!, one);
+      const unhurt = health.value >= health.max;
       const cannot = down
         ? []
         : one.actions.flatMap((own) => {
+            if (own.teleport && goesAtOnce(definition, cards.get(one.id)!, one, own)) return [];
             if (seen.has(key(own.label)) || options.some(({ id }) => id === own.id) || !askedFor(rest, own.label))
               return [];
             const on = onNow({ id: own.id, kind: "ability", targets: own.targets });
-            return [`${own.label} (${on ? "it works already and goes on, at no cost" : "they lack what it takes"})`];
+            return [
+              `${own.label} (${on ? "it works already and goes on, at no cost" : own.heal && own.targets.side === "self" && unhurt ? "they are not hurt" : "they lack what it takes"})`,
+            ];
           });
       const actions: ToldAction[] = [];
+      // To be somewhere else at once needs no board: it is paid for and told.
+      for (const own of down ? [] : one.actions) {
+        if (!own.teleport || options.some(({ id }) => id === own.id) || !askedFor(rest, own.label)) continue;
+        const paid = goesAtOnce(definition, cards.get(one.id)!, one, own);
+        if (!paid) continue;
+        const at = new Map([[one.id, { said: "is at once where they mean to be", harm: 0, sheet: [], cards: [] }]]);
+        actions.push({
+          label: own.label,
+          side: "self",
+          most: 1,
+          strikes: 1,
+          asked: true,
+          ...(own.budget && own.budget !== "action" ? { bonus: true as const } : {}),
+          ...(own.budget === "action" || own.budget === main?.id ? { main: true as const } : {}),
+          cost: paid.cost,
+          throws: [{ at, own: paid.sheet }],
+        });
+      }
       const gives = giving;
       // Every attack of the action, and of the one more that something they have gives them.
       const again = options.some((option) => gives(option.id)) ? 2 : 1;
@@ -1019,6 +1068,14 @@ export async function throwToldRound(input: {
           const friends = may.filter((id) => cards.has(id));
           const side = option.targets.side === "ally" ? "friend" : option.targets.side === "self" ? "self" : "foe";
           const aims = side === "self" ? [one.id] : side === "friend" ? friends : enemies;
+          // What the player asks for at somebody it does nothing to is said: a Hold Person on an ogre was dropped
+          // without a word.
+          const barred = namedFoes.filter(({ id }) => !enemies.includes(id));
+          if (side === "foe" && barred.length && barred.length === namedFoes.length && wants(option.label)) {
+            const reason = `${option.label} at ${barred.map(({ name }) => name).join(", ")} (it does nothing to them)`;
+            if (!cannot.includes(reason)) cannot.push(reason);
+            return [];
+          }
           if (!aims.length) return [];
           const count = option.targets.count;
           const repeat = !!(option.targets as { repeat?: boolean }).repeat;
@@ -1108,7 +1165,17 @@ export async function throwToldRound(input: {
                       });
                 for (const [id, effect] of did) if (id !== one.id && targetIds.includes(id)) at.set(id, effect);
                 const self = did.get(one.id);
-                if (self && targetIds.includes(one.id)) {
+                const closes = !!self?.shown?.healed || !!self?.shown?.now?.length;
+                if (side !== "foe" && own?.heal && targetIds.includes(one.id) && !closes) {
+                  cost = self?.sheet ?? [];
+                  at.set(one.id, {
+                    said: "heals nothing",
+                    harm: 0,
+                    sheet: [],
+                    cards: [],
+                    shown: { note: "noHealing" },
+                  });
+                } else if (self && targetIds.includes(one.id)) {
                   const spent = self.sheet.filter((tag) => /op="(?:spend|note)"/u.test(tag));
                   at.set(one.id, { ...self, sheet: self.sheet.filter((tag) => !spent.includes(tag)) });
                   cost = spent;
@@ -1598,7 +1665,7 @@ export function toldRoundText(round: ToldRound): string {
         `- ${name} (health ${value < max ? `${value} of ` : ""}${max}${held.length ? `; ${held.join(", ")}` : ""}): ${does.length ? does.join("; then ") : "holds back and does nothing"}.`,
     ),
     "Nobody is wounded, held, or loses or gains anything beyond what these results say, and nobody is hit but whom they name: no shot or blow at anybody else, no other wound, no blood. Where a result changes something about somebody, a counter that rises, a condition, a harder or easier next roll, let the story show what it comes from.",
-    "Take the party's harm from a foe's health: one with none left falls in that moment, does not act, and never acts again. One with health left never dies or falls. A foe who by a result of the party does nothing in this reply does not do what its line says: tell nothing of that. When a foe flees, gives up or is otherwise out of the fight while it has health left, write [foe_out: its name]; it then does nothing more. The Engine writes [foes: ...] itself: write it only when somebody new joins the foes, with only the new ones in it. A [sheet: ...] for the whole party gives its number to EACH of them: divide the experience for the fight among them first. When no foe is left, end the fight with another [state: ...] in that same reply. While a foe with health left is still there and hostile, the fight goes on and [state: ...] stays combat, unless the party gets away, gives up or comes to terms.",
+    "Take the party's harm from a foe's health: one with none left falls in that moment, does not act, and never acts again. One with health left never dies or falls. A foe who by a result of the party does nothing in this reply does not do what its line says: tell nothing of that. When a foe flees, gives up or is otherwise out of the fight while it has health left, write [foe_out: its name]; it then does nothing more. The Engine writes [foes: ...] itself: write it only when somebody new joins the foes, with only the new ones in it. A [sheet: ...] for the whole party gives its number to EACH of them: divide the experience for the fight among them first. When no foe is left, end the fight with another [state: ...] in that same reply. While a foe with health left is still there and hostile, the fight goes on and [state: ...] stays combat, unless the party gets away, gives up or comes to terms: write [foe_out: ...] for each foe left then too.",
     ...(round.ends?.length
       ? [
           `AT THE END OF THE ROUND, told last: ${round.ends.map(({ member, said, going }) => `${member} ${said}${going ? "" : ", unless somebody brought them out of danger in this reply"}`).join("; ")}.`,
@@ -1716,12 +1783,14 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
   const lines: GameFightLine[] = [];
   // What the player asked for and nobody could do has a line too: a spell was dropped without a word.
   for (const { name, cannot } of round.party)
-    for (const what of cannot ?? [])
+    for (const what of cannot ?? []) {
+      const why = / \(([^)]*)\)$/u.exec(what)?.[1];
       lines.push({
         who: name,
         what: what.replace(/ \([^)]*\)$/u, ""),
-        results: [{ to: name, note: "notPossible" as const }],
+        results: [{ to: name, note: "notPossible" as const, ...(why ? { text: why } : {}) }],
       });
+    }
   const passing = new Map([...(round.passing ?? [])].map(([who, items]) => [who, [...items]]));
   /** What was put on somebody in this very reply, which an attack in it did not use up. */
   const started = new Set<string>();
@@ -1832,6 +1901,19 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
       });
       return "";
     }
+    // Nor for healing that closes no wound.
+    const idle = (id: string) => thrownAt(first).at.get(id)?.shown?.note === "noHealing";
+    if (action.side !== "foe" && aimed.length && aimed.every(idle)) {
+      lines.push({
+        who: who.name,
+        what: action.label,
+        results: aimed.map((id) => ({
+          to: round.party.find((one) => one.id === id)?.name ?? "",
+          note: "noHealing" as const,
+        })),
+      });
+      return "";
+    }
     lines.push(line);
     if (action.attack) attacked.add(who.name);
     usedBy.add(`${key(who.name)}/${key(action.label)}`);
@@ -1911,13 +1993,23 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
     if (!harm || !foe || !who?.actions.some((one) => key(one.label) === key(attribute(body!, "skill")))) continue;
     hurt(foe.id, harm);
   }
+  let gone = false;
   written = written.replace(FOE_OUT, (_, body: string) => {
+    gone = true;
     for (const name of body.split(/[;,]/u)) {
       const foe = named(name, standing());
       if (foe) left.set(foe.id, 0);
     }
     return "";
   });
+  const stands = () => round.foes.some((foe) => (left.get(foe.id) ?? 0) > 0);
+  // The fight is not over while a foe the party has just struck at still stands and nobody said it is out of it: three
+  // orcs fell to a Fireball, and the ogre beside them was gone.
+  const struck = round.foes.some((foe) => (left.get(foe.id) ?? 0) < foe.value);
+  if (struck && !gone && stands())
+    written = written.replace(/\[state:\s*(\w+)[^\]]*\]/giu, (tag, state: string) =>
+      state.toLowerCase() === "combat" ? tag : "",
+    );
   const states = [...written.matchAll(/\[state:\s*(\w+)\]/giu)].at(-1)?.[1]?.toLowerCase();
   const ended = !!states && states !== "combat";
   const standsYet = (foe: { id: string }) => (left.get(foe.id) ?? 0) > 0;
