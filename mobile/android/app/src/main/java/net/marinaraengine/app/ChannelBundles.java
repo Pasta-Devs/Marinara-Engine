@@ -698,10 +698,10 @@ final class ChannelBundles {
 
     // Restarting
 
-    /** Whether the first start of this bundle must copy the data first: its format is newer than Latest Stable's. */
+    /** Whether the first start of this bundle must copy the data first: its format is newer than the data's. */
     static boolean needsBackup(Manifest manifest) {
         Integer data = dataFormat();
-        return data != null && manifest.storageFormat > builtInFormat() && manifest.storageFormat > data;
+        return data != null && manifest.storageFormat > data;
     }
 
     /**

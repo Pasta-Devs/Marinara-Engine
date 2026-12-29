@@ -123,7 +123,13 @@ export async function uploadAfterMerge({
         run.sent = jobs.some((job) => job.name === UPLOAD_JOB && job.conclusion === "success");
       }
       const decision = decideUpload({ commit, runNumber, mergeRuns, head, uploads, now: clock(), branch });
-      if (decision.start) await api(`/actions/workflows/${UPLOAD_WORKFLOW}/dispatches`, { ref: branch });
+      if (decision.start) {
+        const before = uploads.map((run) => run.id);
+        await api(`/actions/workflows/${UPLOAD_WORKFLOW}/dispatches`, { ref: branch });
+        // The other branch's run decides right after this one (the workflow lets one decide at a time): it counts this
+        // upload against the eight only once GitHub lists it.
+        await listed(() => runs(UPLOAD_WORKFLOW, "workflow_dispatch"), before, pause);
+      }
       return { ...decision, head };
     } catch (error) {
       if (failures === RETRY_AFTER.length) throw error;
@@ -131,6 +137,22 @@ export async function uploadAfterMerge({
       await pause(RETRY_AFTER[failures]);
     }
   }
+}
+
+/** Waits up to a minute until GitHub lists an upload run that `before` (their ids) did not have; a call that fails only
+ * ends the wait. */
+async function listed(list, before, pause) {
+  for (let tries = 0; tries < 12; tries += 1) {
+    try {
+      const now = await list();
+      if (now.length > before.length || now.some((run) => !before.includes(run.id))) return true;
+    } catch {
+      return false;
+    }
+    await pause(5);
+  }
+  console.log("GitHub does not list the new upload yet, so the next decision may not count it.");
+  return false;
 }
 
 const sleep = (seconds) => new Promise((done) => setTimeout(done, seconds * 1000));

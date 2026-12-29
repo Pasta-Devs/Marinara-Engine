@@ -1506,7 +1506,10 @@ export function App() {
             !hasAppDialogOpen &&
             !whatsNewOpen &&
             !migrationNoticePending &&
-            !migrationNotice
+            !migrationNotice &&
+            !agentUpdateOpen &&
+            !seasonalGreetingOpen &&
+            !chatWindowIntroOpen
           }
         />
       )}

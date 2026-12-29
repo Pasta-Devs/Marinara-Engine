@@ -15,8 +15,9 @@ name: iPhone TestFlight after merges
 # The wait is the environment's (Settings > Environments > testflight-auto): a wait timer of 30 minutes, deployment
 # branches staging and ui/kolacheee only, no secrets, no reviewers. GitHub creates an environment that is missing, without the wait.
 #
-# There is no concurrency group: a waiting run would hold it and keep the newer ones back. Each run waits on its own and
-# then decides (scripts/testflight-after-merges.mjs). It is no schedule either: GitHub runs those from main, and this
+# The wait has no concurrency group: a waiting run would hold it and keep the newer ones back. Each run waits on its own
+# and then decides (scripts/testflight-after-merges.mjs), one decision at a time, so that two branches' decisions never
+# both count the same seven uploads. It is no schedule either: GitHub runs those from main, and this
 # has to work from staging.
 on:
   push:
@@ -89,12 +90,27 @@ on:
 permissions: {}
 
 jobs:
-  start-upload:
-    name: start-upload
+  wait:
+    name: wait
     runs-on: ubuntu-latest
     # Without the environment's wait, which is over before the job starts.
-    timeout-minutes: 10
+    timeout-minutes: 5
     environment: testflight-auto
+    permissions: {}
+    steps:
+      - name: The wait is over
+        run: echo "Deciding whether to upload ${GITHUB_REF_NAME}."
+
+  start-upload:
+    name: start-upload
+    needs: wait
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # One decision at a time across both branches, and each keeps its place (without `max` a new one cancels it).
+    concurrency:
+      group: testflight-after-merges-decide
+      queue: max
+      cancel-in-progress: false
     permissions:
       # To read both workflows' runs and start the upload.
       actions: write

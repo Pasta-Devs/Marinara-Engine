@@ -442,6 +442,8 @@ await runNamedCases([
       const good = github();
       assert.equal((await good.run()).start, true);
       assert.deepEqual(good.dispatches(), [start]);
+      // GitHub listed the new upload at once, so the next decision counts it and nothing waited.
+      assert.deepEqual(good.pauses, []);
       const lost = github({ fail: (call) => call === start });
       await lost.run();
       assert.deepEqual(lost.dispatches(), [start]);
@@ -489,6 +491,12 @@ await runNamedCases([
       assert.deepEqual(on.match(/^ {4}\S.*$/gmu), [`    branches: [${BRANCHES.join(", ")}]`, "    paths:"]);
       assert.deepEqual(BRANCHES, ["staging", "ui/kolacheee"]);
       assert.deepEqual(workflow.match(/^ +environment:.*$/gmu), ["    environment: testflight-auto"]);
+      // The decision comes after the wait, one at a time for both branches, so two never count the same uploads.
+      const decide = /^ {2}start-upload:\n((?: {4}.*\n|\n)+)/mu.exec(workflow)?.[1] ?? "";
+      assert.match(decide, /^ {4}needs: wait$/mu);
+      assert.match(decide, /^ {6}group: testflight-after-merges-decide$/mu);
+      assert.match(decide, /^ {6}queue: max$/mu);
+      assert.doesNotMatch(decide, /environment:/u);
       assert.doesNotMatch(workflow, /\bsecrets\b/u);
       assert.match(workflow, /^ +run: node scripts\/testflight-after-merges\.mjs$/mu);
     },

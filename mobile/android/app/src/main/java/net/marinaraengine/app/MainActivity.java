@@ -154,6 +154,9 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
         host().restartOnPhone();
         stopCore();
         Runnable restart = () -> {
+            // The copy counts as a core that is stopping: an activity made again meanwhile (a turn of the phone, or
+            // Android's own) waits in afterStopping, so no core writes to the data while it is copied.
+            stopping += 1;
             Thread backup = new Thread(
                 () -> {
                     try {
@@ -162,8 +165,17 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
                         Log.w("MarinaraChannels", "The data could not be copied, so the switch waits", e);
                         ChannelBundles.backupFailed(e.getMessage());
                     }
-                    runOnUiThread(() -> {
-                        if (!isDestroyed()) recreate();
+                    MainActivity activity = this;
+                    new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                        stopping -= 1;
+                        Runnable next = afterStopping;
+                        if (!activity.isDestroyed()) {
+                            afterStopping = null;
+                            activity.recreate();
+                        } else if (stopping == 0 && next != null) {
+                            afterStopping = null;
+                            next.run();
+                        }
                     });
                 },
                 "marinara-channel-backup"

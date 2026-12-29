@@ -140,7 +140,7 @@ A release channel is the version of Marinara the app runs. The App Store app, on
 2. Open the link of the channel you want on your iPhone, and tap **Accept**.
 3. Tap **Install** in TestFlight. The TestFlight build replaces the app you have, and your data stays.
 
-Join one channel only. With two, TestFlight installs whichever build is newest. To see which channel you run, open **Settings → Advanced → Server & Updates** and find **Release Channel**. To go back to **Latest Stable**, install Marinara Engine from the App Store once it is there.
+Join one channel only. With two, TestFlight installs whichever build is newest. To see which channel you run, open **Settings → Advanced → App Version** and find **Release Channel**. To go back to **Latest Stable**, install Marinara Engine from the App Store once it is there.
 
 > **Warning:** A channel can save your data in a newer storage format, which the App Store version cannot open. [Keep a copy of your data](#keep-a-copy-of-your-data) before you join.
 

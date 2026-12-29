@@ -118,7 +118,7 @@ If the app shows a Marinara on another device, update Marinara there too. See [U
 
 A release channel is the version of Marinara the app runs. **Latest Stable** comes with the app. The other channels, such as **Staging/UAT**, are versions still in testing: they get new features first, and they can have bugs.
 
-1. Open **Settings → Advanced → Server & Updates** and find **Release Channel**.
+1. Open **Settings → Advanced → App Version** and find **Release Channel**.
 2. Pick a channel. The line below it says what that channel is.
 3. Tap **Switch channel**. The app downloads the channel and shows how far it is.
 4. Tap **Restart now**. Marinara starts again on the new channel.

@@ -280,11 +280,23 @@ jobs:
           # run published already wins, and a newer push that starts no run (docs only) leaves this one to publish. Any
           # answer this cannot read stops the job before it changes anything.
           published=""
-          if assets=$(gh api "repos/$GH_REPO/releases/tags/$tag" --jq '[.assets[].name] | join(" ")' 2>err.txt); then
-            if [[ " $assets " == *" channel.json "* ]]; then
+          if release=$(gh api "repos/$GH_REPO/releases/tags/$tag" 2>err.txt); then
+            if jq -e '.assets[] | select(.name == "channel.json")' <<<"$release" >/dev/null; then
               gh release download "$tag" --pattern channel.json --output channel.json
-              published=$(jq -r '.manifest' channel.json | base64 -d | jq -r '.commit')
+              live=$(jq -r '.manifest' channel.json | base64 -d)
+              published=$(jq -r '.commit' <<<"$live")
               [[ "$published" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::The channel's channel.json names no commit"; exit 1; }
+              # A re-run of the commit the channel has: its ZIP is built again with other bytes under the same name, so
+              # when the published pair matches it is kept as it is. A pair that does not (a ZIP missing or replaced) is
+              # published again.
+              if [ "$published" = "$COMMIT" ]; then
+                liveFile=$(jq -r '.file' <<<"$live")
+                liveDigest=$(jq -r --arg name "$liveFile" '.assets[] | select(.name == $name) | .digest // ""' <<<"$release")
+                if [ -n "$liveDigest" ] && [ "$liveDigest" = "sha256:$(jq -r '.sha256' <<<"$live")" ]; then
+                  echo "::notice::The $CHANNEL channel already has ${COMMIT:0:12}, and its ZIP matches its manifest."
+                  exit 0
+                fi
+              fi
             fi
           elif ! grep -q "HTTP 404" err.txt; then
             cat err.txt; echo "::error::The $tag release could not be read"; exit 1
@@ -311,7 +323,7 @@ jobs:
             gh release create "$tag" --prerelease --target "$COMMIT" --title "Phone channel: $BRANCH" --notes "$notes"
           fi
           # --clobber deletes the old asset before the upload, so an upload that fails leaves none: it is tried again, and a
-          # ZIP that is there already with the same bytes (a re-run) is kept.
+          # ZIP that is there already with the same bytes is kept.
           upload() {
             for attempt in 1 2 3; do
               gh release upload "$tag" "$1" --clobber && return 0
@@ -325,6 +337,7 @@ jobs:
           upload "$RUNNER_TEMP/signed/channel.json"
           gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$tag" -f sha="$COMMIT" -F force=true >/dev/null
           gh release edit "$tag" --notes "$notes"
-          old=$(gh release view "$tag" --json assets --jq '[.assets[] | select(.name | test("^bundle-[0-9a-f]{12}\\.zip$"))] | sort_by(.createdAt) | reverse | .[2:] | .[].name')
+          # The ZIP that channel.json names always stays, and the newest other one beside it.
+          old=$(gh release view "$tag" --json assets --jq "[.assets[] | select((.name | test(\"^bundle-[0-9a-f]{12}\\\\.zip\$\")) and .name != \"$file\")] | sort_by(.createdAt) | reverse | .[1:] | .[].name")
           for name in $old; do gh release delete-asset "$tag" "$name" --yes; done
           echo "The $CHANNEL channel now has $file: https://github.com/$GH_REPO/releases/tag/$tag" >> "$GITHUB_STEP_SUMMARY"
