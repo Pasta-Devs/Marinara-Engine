@@ -304,3 +304,52 @@ export function getWorldDateDisplay(date: string | null | undefined) {
   else if (monthIndex !== null && monthIndex >= 8 && monthIndex <= 10) iconColor = "text-orange-400";
   return { day, iconColor };
 }
+
+export type TimePhase = "dawn" | "morning" | "noon" | "afternoon" | "evening" | "night" | "midnight";
+
+function extractHour(timeOfDay: string): number | null {
+  const explicitTime = timeOfDay.match(/\b(\d{1,2})[:.h](\d{2})\b/);
+  if (explicitTime) {
+    let hour = Number.parseInt(explicitTime[1] ?? "", 10);
+    if (timeOfDay.includes("pm") && hour < 12) hour += 12;
+    if (timeOfDay.includes("am") && hour === 12) hour = 0;
+    return hour >= 0 && hour < 24 ? hour : null;
+  }
+
+  const amPmTime = timeOfDay.match(/\b(\d{1,2})\s*(am|pm)\b/);
+  if (amPmTime) {
+    let hour = Number.parseInt(amPmTime[1] ?? "", 10);
+    if (amPmTime[2] === "pm" && hour < 12) hour += 12;
+    if (amPmTime[2] === "am" && hour === 12) hour = 0;
+    return hour >= 0 && hour < 24 ? hour : null;
+  }
+
+  return null;
+}
+
+/** The part of the day a game's map shows, from the words or the clock time of its time of day. */
+export function normalizeTimePhase(timeOfDay?: string | null): TimePhase | null {
+  if (!timeOfDay) return null;
+  const normalized = timeOfDay.toLowerCase();
+
+  if (normalized.includes("midnight")) return "midnight";
+  if (normalized.includes("dawn") || normalized.includes("sunrise")) return "dawn";
+  if (normalized.includes("morning")) return "morning";
+  // Before "noon", which "afternoon" contains.
+  if (normalized.includes("afternoon")) return "afternoon";
+  if (normalized.includes("noon") || normalized.includes("midday")) return "noon";
+  if (normalized.includes("evening") || normalized.includes("dusk") || normalized.includes("sunset")) {
+    return "evening";
+  }
+  if (normalized.includes("night")) return "night";
+
+  const hour = extractHour(normalized);
+  if (hour == null) return null;
+  if (hour < 5) return "midnight";
+  if (hour < 7) return "dawn";
+  if (hour < 12) return "morning";
+  if (hour < 15) return "noon";
+  if (hour < 18) return "afternoon";
+  if (hour < 21) return "evening";
+  return "night";
+}
