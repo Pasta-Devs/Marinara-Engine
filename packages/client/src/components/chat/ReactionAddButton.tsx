@@ -108,7 +108,7 @@ function ReactionPickerPanel({
       popupClassName="mari-chat-style-surface mari-chat-input-popup"
       customTab={{
         icon: "⭐",
-        label: "Custom emojis",
+        label: localizeUi("ui.noodle.media.customEmojis"),
         render: (query) => renderCustomEmojis(query),
         renderSearch: (query) => renderCustomEmojis(query, true),
       }}

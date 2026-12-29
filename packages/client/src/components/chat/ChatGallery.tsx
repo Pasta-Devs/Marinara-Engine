@@ -1010,8 +1010,8 @@ export function ChatGallery({
             <ImageUploadDropzone
               label={localizeUi("ui.chat.chatgallery.uploadImages")}
               pending={upload.isPending}
-              pendingLabel="Uploading…"
-              dragLabel="Drop images to upload"
+              pendingLabel={localizeUi("ui.chat.chatgallery.uploading")}
+              dragLabel={localizeUi("ui.chat.chatgallery.dropImagesToUpload")}
               onFilesSelected={handleUpload}
               icon={<ImagePlus size="1rem" />}
             />
@@ -1099,7 +1099,7 @@ export function ChatGallery({
                           src={img.url}
                           mobileWidth={BACKGROUND_THUMBNAIL_WIDTH}
                           desktopWidth={CHAT_IMAGE_PREVIEW_WIDTH}
-                          alt={img.prompt || "Gallery image"}
+                          alt={img.prompt || localizeUi("ui.chat.chatgallery.galleryImage")}
                           loading="lazy"
                           decoding="async"
                           className="aspect-square w-full object-cover transition-transform group-hover:scale-105"

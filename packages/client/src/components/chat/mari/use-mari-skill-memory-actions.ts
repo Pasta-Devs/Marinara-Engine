@@ -192,7 +192,7 @@ export function useMariSkillMemoryActions({
       setMemoriesSaving(true);
       try {
         const result = await api.post<MariInstructionMutationResponse>("/professor-mari/workspace/instructions", {
-          name: input.name?.trim() || "New memory",
+          name: input.name?.trim() || localizeUi("ui.chat.mari.usemariskillmemoryactions.newMemory"),
           description: input.description ?? "",
           content: input.content,
         });
@@ -209,8 +209,8 @@ export function useMariSkillMemoryActions({
 
   const handleNewMemory = useCallback(() => {
     void createMemory({
-      name: "New memory",
-      content: "Describe a preference or instruction for Professor Mari.",
+      name: localizeUi("ui.chat.mari.usemariskillmemoryactions.newMemory"),
+      content: localizeUi("ui.chat.mari.usemariskillmemoryactions.newMemoryContent"),
     }).catch((error) => {
       console.error("[Professor Mari] Failed to create memory", error);
       toast.error(localizeUi("ui.chat.homeprofessormarichat.professorMariCouldNotAddThatMemory"));

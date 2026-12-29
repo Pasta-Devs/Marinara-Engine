@@ -81,10 +81,17 @@ export function SlashCommandFeedback({ feedback, onDismiss, className }: SlashCo
   const { t: localizeUi } = useUiTranslation();
   const lines = feedback.split(/\r?\n/);
   const firstContentIndex = lines.findIndex((line) => line.trim().length > 0);
-  const title = firstContentIndex >= 0 ? lines[firstContentIndex]!.trim().replace(/:$/, "") : "Slash command";
+  const title =
+    firstContentIndex >= 0
+      ? lines[firstContentIndex]!.trim().replace(/:$/, "")
+      : localizeUi("ui.chat.slashcommandfeedback.slashCommand");
   const bodyLines = firstContentIndex >= 0 ? lines.slice(firstContentIndex + 1) : [];
-  const TitleIcon =
-    title === "Available Commands" ? CircleHelp : title === "Supported Macros" ? Braces : SquareTerminal;
+  const isTitle = (key: string) => title === localizeUi(key).replace(/:$/, "");
+  const TitleIcon = isTitle("ui.chat.slash.help.title")
+    ? CircleHelp
+    : isTitle("ui.chat.slash.macros.title")
+      ? Braces
+      : SquareTerminal;
 
   return (
     <section className={cn(NEUTRAL_PANEL_SHELL, "mari-chrome-token-scope min-w-0 overflow-hidden text-xs", className)}>

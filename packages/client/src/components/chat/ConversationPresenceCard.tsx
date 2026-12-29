@@ -64,10 +64,10 @@ type ConversationPresenceCardProps = {
 };
 
 const STATUS_OPTIONS: Array<{ status: ConversationPresenceStatus; label: string }> = [
-  { status: "online", label: "Online" },
-  { status: "idle", label: "Away" },
-  { status: "dnd", label: "Busy" },
-  { status: "offline", label: "Offline" },
+  { status: "online", label: "chat.presence.status.online" },
+  { status: "idle", label: "chat.presence.status.away" },
+  { status: "dnd", label: "chat.presence.status.busy" },
+  { status: "offline", label: "chat.presence.status.offline" },
 ];
 
 function asStatus(value: unknown): ConversationPresenceStatus {
@@ -834,7 +834,7 @@ export function ConversationPresenceCard({
                             )}
                           >
                             <span className={cn("h-2 w-2 shrink-0 rounded-full", statusDotClass(option.status))} />
-                            <span>{option.label}</span>
+                            <span>{localizeUi(option.label)}</span>
                           </button>
                         );
                       })}

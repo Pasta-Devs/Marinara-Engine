@@ -230,6 +230,7 @@ import { readChatHelpMode } from "../../lib/chat-help-events";
 import { useStableCallback } from "../../hooks/use-stable-callback";
 import { Spinner } from "../ui/Spinner";
 import { COARSE_POINTER_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
+import { translate } from "../../localization/i18n";
 
 function compareMessagesByCursor(left: MessageWithSwipes, right: MessageWithSwipes): number {
   const createdAtCompare = left.createdAt.localeCompare(right.createdAt);
@@ -451,7 +452,7 @@ function toCharacterMapValue(char: CharacterRow): CharacterMapValue {
     const extensions = data.extensions && typeof data.extensions === "object" ? data.extensions : {};
     return {
       library: char.library,
-      name: data.name ?? "Unknown",
+      name: data.name ?? translate("commandCenter.values.unknown"),
       convoDisplayName: extensions.convoDisplayName || undefined,
       phoneticName: extensions.phoneticName || undefined,
       description: data.description ?? "",
@@ -470,7 +471,11 @@ function toCharacterMapValue(char: CharacterRow): CharacterMapValue {
       nameAliases: extensions.nameAliases || undefined,
     };
   } catch {
-    return { library: char.library, name: "Unknown", avatarUrl: char.avatarPath ?? null };
+    return {
+      library: char.library,
+      name: translate("commandCenter.values.unknown"),
+      avatarUrl: char.avatarPath ?? null,
+    };
   }
 }
 
@@ -1484,7 +1489,7 @@ const LocalChatArea = memo(function LocalChatArea({
           },
         ];
       } catch {
-        return [{ id: c.id, name: "Unknown" }];
+        return [{ id: c.id, name: translate("commandCenter.values.unknown") }];
       }
     });
   }, [gameCards, isGameChat]);
@@ -1509,7 +1514,10 @@ const LocalChatArea = memo(function LocalChatArea({
             id: row.id,
             source: "character" as const,
             library: row.library,
-            name: typeof data?.name === "string" && data.name.trim() ? data.name : "Unknown",
+            name:
+              typeof data?.name === "string" && data.name.trim()
+                ? data.name
+                : translate("commandCenter.values.unknown"),
             convoDisplayName: typeof extensions.convoDisplayName === "string" ? extensions.convoDisplayName : undefined,
             phoneticName: typeof extensions.phoneticName === "string" ? extensions.phoneticName : undefined,
             description: typeof data?.description === "string" ? data.description : undefined,
@@ -1912,7 +1920,9 @@ const LocalChatArea = memo(function LocalChatArea({
               {
                 id: "gallery-scene-video",
                 kind: "video",
-                title: galleryImageId ? "Animate selected illustration" : "Animate latest illustration",
+                title: galleryImageId
+                  ? localizeUi("ui.chat.chatarea.animateSelectedIllustration")
+                  : localizeUi("ui.chat.chatarea.animateLatestIllustration"),
                 prompt: preview.prompt,
                 details: details.join(" | "),
                 maxLength: preview.maxPromptLength ?? undefined,
@@ -2185,7 +2195,7 @@ const LocalChatArea = memo(function LocalChatArea({
           ? request.characterId
           : (chatCharIds.find((id) => characterMap.has(id)) ?? chatCharIds[0]);
       if (!request.persona && !targetCharacterId) {
-        throw new Error("Add a character to this conversation before generating a selfie.");
+        throw new Error(localizeUi("ui.chat.slash.selfie.noCharacters"));
       }
       // A group selfie: the others in it. A character sending is never one of them (your own selfie has no character
       // sender, so the fallback target stays a companion), and only characters of this chat count.
@@ -3203,7 +3213,7 @@ const LocalChatArea = memo(function LocalChatArea({
         branchPendingRef.current = false;
         return;
       }
-      const branchToastId = toast.loading("Creating branch...");
+      const branchToastId = toast.loading(localizeUi("ui.chat.chatarea.creatingBranch"));
       branchChat.mutate(
         { chatId, upToMessageId: messageId, branchName: enteredName.trim() || suggestedName },
         {
@@ -3301,12 +3311,12 @@ const LocalChatArea = memo(function LocalChatArea({
               ? error.message
               : error instanceof Error
                 ? error.message
-                : "Could not assemble the prompt preview.";
+                : localizeUi("ui.chat.chatarea.couldNotAssembleThePromptPreview");
           toast.error(message);
         },
       });
     },
-    [activeChatId, chatMeta.groupChatMode, checkMessage, handleReplyCheckupLink, messages, peekPrompt],
+    [activeChatId, chatMeta.groupChatMode, checkMessage, handleReplyCheckupLink, messages, peekPrompt, localizeUi],
   );
   // Stable for the memoized message rows: peekPrompt is a new object every render.
   const handlePeekPrompt = useStableCallback(handlePeekPromptLatest);
@@ -4369,7 +4379,9 @@ const LocalChatArea = memo(function LocalChatArea({
         open
         chatId={activeChatId}
         characterId={scheduleModalCharacterId}
-        characterName={characterMap.get(scheduleModalCharacterId)?.name ?? "Character"}
+        characterName={
+          characterMap.get(scheduleModalCharacterId)?.name ?? localizeUi("ui.chat.chatarea.characterFallback")
+        }
         characterAvatarUrl={characterMap.get(scheduleModalCharacterId)?.avatarUrl ?? null}
         characterAvatarCrop={characterMap.get(scheduleModalCharacterId)?.avatarCrop ?? null}
         schedule={(chatMeta.characterSchedules as Record<string, WeekSchedule> | undefined)?.[scheduleModalCharacterId]}

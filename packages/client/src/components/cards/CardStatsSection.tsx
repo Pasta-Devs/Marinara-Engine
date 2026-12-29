@@ -43,11 +43,9 @@ import { lowestPersonaBarMax, PersonaBarOptions } from "./PersonaBarOptions";
 import { trackerWithStatIcons } from "./card-editor-fields";
 import { extensionsOf } from "./card-editor-fields";
 
-const PERSONA_STATS_HELP =
-  "Status bars represent your persona's physical and mental state, such as hunger, energy, or mood. The Persona Stats agent adjusts values realistically based on what happens in the narrative. Bars are displayed in the HUD widget during chat with color-coded gradients. Values set here serve as the initial defaults for new conversations.";
+const PERSONA_STATS_HELP = "ui.cards.cardstatssection.personaStatsHelp";
 
-const PERSONA_RPG_ATTRIBUTES_HELP =
-  "HP is injected into the prompt so the AI knows your persona's current health. Attributes are custom stats, like STR or DEX, that define your persona's capabilities. The Character Tracker agent can adjust values based on combat, healing, and narrative events. Values set here serve as the initial/default state for new conversations.";
+const PERSONA_RPG_ATTRIBUTES_HELP = "ui.cards.cardstatssection.personaAttributesHelp";
 
 // The tab's view of a persona without stats (the RPG stats show their own defaults, unsaved).
 const DEFAULT_PERSONA_STATS: PersonaStatsConfig = {
@@ -331,7 +329,10 @@ function PersonaStats({
   const addBar = () => {
     save({
       ...parsed,
-      bars: [...parsed.bars, { name: "New Stat", value: 100, max: 100, color: "#38bdf8" }],
+      bars: [
+        ...parsed.bars,
+        { name: localizeUi("ui.cards.cardstatssection.newStat"), value: 100, max: 100, color: "#38bdf8" },
+      ],
     });
   };
 
@@ -385,7 +386,7 @@ function PersonaStats({
       <SectionHeader
         title={localizeUi("ui.personas.personastatstab.personaStatusBars")}
         subtitle={localizeUi("ui.personas.personastatstab.trackYourPersonaSPhysicalAndMentalNeedsThese")}
-        helpText={PERSONA_STATS_HELP}
+        helpText={localizeUi(PERSONA_STATS_HELP)}
       />
 
       <SettingsSwitch
@@ -539,7 +540,7 @@ function PersonaStats({
         <SectionHeader
           title={localizeUi("ui.personas.personastatstab.rpgAttributes")}
           subtitle={localizeUi("ui.personas.personastatstab.defineYourPersonaSRpgStatsStrDexEtc")}
-          helpText={PERSONA_RPG_ATTRIBUTES_HELP}
+          helpText={localizeUi(PERSONA_RPG_ATTRIBUTES_HELP)}
         />
 
         <SettingsSwitch

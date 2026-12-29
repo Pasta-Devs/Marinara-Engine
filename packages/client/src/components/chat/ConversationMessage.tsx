@@ -227,7 +227,9 @@ export const ConversationMessage = memo(function ConversationMessage({
   const isSystem = message.role === "system";
   const isBubbleStyle = messageStyle === "bubble";
   const isGuided = guideGenerations && hasDraftInput;
-  const regenerateButtonTitle = isGuided ? "Regenerate (guided)" : "Regenerate";
+  const regenerateButtonTitle = isGuided
+    ? localizeUi("ui.chat.chatmessage.regenerateGuided")
+    : localizeUi("ui.chat.chatmessage.regenerate");
   const regenerateGuidedClass = isGuided
     ? "text-[var(--primary)] bg-[var(--primary)]/15 ring-1 ring-[var(--primary)]/30 hover:text-[var(--primary)] hover:bg-[var(--primary)]/20"
     : undefined;
@@ -366,11 +368,11 @@ export const ConversationMessage = memo(function ConversationMessage({
     : getAvatarCropStyle(resolvedCharacterInfo?.avatarCrop);
   const displayName = isUser
     ? plainUserMessages
-      ? "You"
+      ? localizeUi("chat.settings.branchGraphSpeakerYou")
       : msgPersona
-        ? (msgPersona.name ?? "You")
-        : (personaInfo?.name ?? "You")
-    : (primaryCharInfo?.name ?? "Assistant");
+        ? (msgPersona.name ?? localizeUi("chat.settings.branchGraphSpeakerYou"))
+        : (personaInfo?.name ?? localizeUi("chat.settings.branchGraphSpeakerYou"))
+    : (primaryCharInfo?.name ?? localizeUi("chat.advancedMemory.speaker.assistant"));
   const nameColor = isUser
     ? plainUserMessages
       ? undefined
@@ -648,8 +650,10 @@ export const ConversationMessage = memo(function ConversationMessage({
   // Resolve a reactor id to a display name for the chip tooltips.
   const resolveReactorName = useCallback(
     (reactorId: string) =>
-      reactorId === USER_REACTOR ? "You" : (scopedCharacterMap?.get(reactorId)?.name ?? "Someone"),
-    [scopedCharacterMap],
+      reactorId === USER_REACTOR
+        ? localizeUi("chat.settings.branchGraphSpeakerYou")
+        : (scopedCharacterMap?.get(reactorId)?.name ?? localizeUi("chat.notifications.someone")),
+    [scopedCharacterMap, localizeUi],
   );
 
   // Toggle the user's membership in an existing reaction entry (chip click) —
@@ -1304,14 +1308,14 @@ export const ConversationMessage = memo(function ConversationMessage({
       const timestamp = formatClockTime(message.createdAt);
       const title =
         status === "ended"
-          ? "Call Ended"
+          ? localizeUi("ui.chat.conversationmessage.callEnded")
           : status === "declined"
-            ? "Call Declined"
+            ? localizeUi("ui.chat.conversationmessage.callDeclined")
             : status === "missed"
-              ? "Missed Call"
+              ? localizeUi("ui.chat.conversationmessage.missedCall")
               : status === "ringing"
-                ? "Incoming Call"
-                : "Call Started";
+                ? localizeUi("ui.chat.conversationmessage.incomingCall")
+                : localizeUi("ui.chat.conversationmessage.callStarted");
       const subtitle =
         status === "ended" && duration
           ? `${duration}${timestamp ? ` - ${timestamp}` : ""}`

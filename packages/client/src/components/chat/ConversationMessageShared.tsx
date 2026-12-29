@@ -29,6 +29,7 @@ import { isDiceRollResult } from "../../lib/dice-roll-result";
 import type { CharacterMap } from "./chat-area.types";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { uiLocale } from "../../lib/format";
+import { translate } from "../../localization/i18n";
 
 const EMPTY_INLINE_EMOJI_MAP = new Map<string, string>();
 
@@ -216,10 +217,12 @@ export function formatTimestamp(dateStr: string): string {
     const diffMs = now.getTime() - date.getTime();
     const diffDays = Math.floor(diffMs / 86_400_000);
     const time = date.toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit" });
-    if (diffDays === 0 && date.getDate() === now.getDate()) return `Today at ${time}`;
+    if (diffDays === 0 && date.getDate() === now.getDate())
+      return translate("ui.chat.conversationmessageshared.todayAt", { time });
     const yesterday = new Date(now);
     yesterday.setDate(yesterday.getDate() - 1);
-    if (diffDays <= 1 && date.getDate() === yesterday.getDate()) return `Yesterday at ${time}`;
+    if (diffDays <= 1 && date.getDate() === yesterday.getDate())
+      return translate("ui.chat.conversationmessageshared.yesterdayAt", { time });
     return `${date.toLocaleDateString(uiLocale())} ${time}`;
   } catch {
     return "";
@@ -586,7 +589,7 @@ export function ConversationMessageAttachments({
             >
               <ChatImagePreview
                 src={att.url || att.data}
-                alt={att.filename || att.name || "image"}
+                alt={att.filename || att.name || localizeUi("ui.ui.spritegenerationmodal.image")}
                 className="max-h-[70vh] max-w-full rounded-lg object-contain sm:max-h-[32rem]"
                 loading="lazy"
               />

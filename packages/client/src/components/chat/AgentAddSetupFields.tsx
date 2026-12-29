@@ -1116,15 +1116,18 @@ function MusicDjSetupFields({
   const selectCustomMusicFolder = async () => {
     try {
       const data = await api.post<{ success: boolean; path: string }>("/game-assets/pick-local-music-folder");
-      if (data.success !== true || !data.path) throw new Error("No folder selected.");
+      if (data.success !== true || !data.path) throw new Error(localizeUi("ui.agents.agenteditor.noFolderSelected"));
       onChange({
         ...musicFolderPatch(folderTarget, data.path),
         ...(folderTarget === "default" ? { customMusicSource: "folder" as const } : {}),
       });
     } catch (error) {
       await showAlertDialog({
-        title: "Couldn't Select Music Folder",
-        message: error instanceof Error ? error.message : "The music folder could not be selected.",
+        title: localizeUi("ui.chat.agentaddsetupfields.couldNotSelectMusicFolder"),
+        message:
+          error instanceof Error
+            ? error.message
+            : localizeUi("ui.chat.agentaddsetupfields.theMusicFolderCouldNotBeSelected"),
       });
     }
   };
@@ -1187,7 +1190,7 @@ function MusicDjSetupFields({
                         typeof playlist.trackCount === "number"
                           ? ` (${playlist.trackCount})`
                           : playlist.owned === false
-                            ? " (followed, unavailable)"
+                            ? localizeUi("ui.chat.agentaddsetupfields.followedUnavailable")
                             : "";
                       return { value: playlist.id, label: `${playlist.name}${suffix}` };
                     }),
