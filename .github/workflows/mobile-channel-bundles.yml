@@ -291,11 +291,15 @@ jobs:
           fi
           if [ -n "$published" ] && [ "$published" != "$COMMIT" ]; then
             order=$(gh api "repos/$GH_REPO/compare/$published...$COMMIT" --jq .status)
-            # ahead: this commit is newer. diverged: the branch was rewritten, and only a commit in its history now may
-            # replace the channel (behind or identical to the head: a docs-only push may have come after it).
+            # ahead: this commit is newer. diverged: either the branch was rewritten, and a commit in its history now
+            # (behind or identical to the head: a docs-only push may have come after it) replaces the one it dropped, or
+            # the two are sides of a merge, and the published one, still on the branch, stays.
             onBranch=""
             if [ "$order" = "diverged" ]; then
-              onBranch=$(gh api "repos/$GH_REPO/compare/$COMMIT...$BRANCH" --jq .status)
+              publishedOnBranch=$(gh api "repos/$GH_REPO/compare/$published...$BRANCH" --jq .status)
+              if [ "$publishedOnBranch" != "ahead" ] && [ "$publishedOnBranch" != "identical" ]; then
+                onBranch=$(gh api "repos/$GH_REPO/compare/$COMMIT...$BRANCH" --jq .status)
+              fi
             fi
             if [ "$order" != "ahead" ] && [ "$onBranch" != "ahead" ] && [ "$onBranch" != "identical" ]; then
               echo "::notice::The $CHANNEL channel has ${published:0:12} ($order against ${COMMIT:0:12}), so this run leaves it as it is."
