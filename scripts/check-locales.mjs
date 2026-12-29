@@ -92,10 +92,12 @@ async function readLocale(filename) {
   return { code, filename, messages };
 }
 
-// A literal key the client renders but English lacks shows up as the raw key text. The desktop app's main process takes
-// its text from the same catalog (desktop/language.mjs).
+// A key the client renders but English lacks shows up as the raw key text: a literal key, also as one of two choices, the
+// start of a key that ends with a value, and a key that has only number forms used without a count. The desktop app's
+// main process takes its text from the same catalog (desktop/language.mjs).
 async function findMissingUsedKeys(keys) {
-  const known = new Set(keys.map((key) => key.replace(/_(?:zero|one|two|few|many|other)$/u, "")));
+  const exact = new Set(keys);
+  const withNumberForms = new Set(keys.map((key) => key.replace(/_(?:zero|one|two|few|many|other)$/u, "")));
   const clientSource = join(ROOT, "packages", "client", "src");
   const missing = [];
   for (const entry of [
@@ -106,8 +108,14 @@ async function findMissingUsedKeys(keys) {
     const file = join(entry.parentPath, entry.name);
     // Skip comment lines, which show example keys.
     const source = (await readFile(file, "utf8")).replace(/^\s*(?:\*|\/\/).*$/gmu, "");
-    for (const [, key] of source.matchAll(/(?<![\w.$])(?:t|localizeUi)\(\s*["'`]([a-z]\w*(?:\.\w+)+)["'`]/gu)) {
-      if (!known.has(key)) missing.push(`${relative(ROOT, file)}: ${key}`);
+    // The first argument up to a call inside it, and whether another argument follows.
+    for (const [, argument, alone] of source.matchAll(/(?<![\w.$])(?:t|localizeUi)\(([^(),]*)(,?\s*\))?/gu)) {
+      for (const [, key, value] of argument.matchAll(/["'`]([a-z]\w*(?:\.\w*)+)(?:["'`]|(\$\{.*))/gsu)) {
+        const found = value
+          ? keys.some((known) => known.startsWith(key))
+          : exact.has(key) || (!alone && withNumberForms.has(key));
+        if (!found) missing.push(`${relative(ROOT, file)}: ${key}`);
+      }
     }
   }
   return missing;

@@ -8,6 +8,7 @@ import {
   type ProfessorMariContextFacetKind,
 } from "../../lib/professor-mari-presentation";
 import { cn } from "../../lib/utils";
+import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 
 const FACET_ICON: Record<ProfessorMariContextFacetKind, typeof Sparkles> = {
   resource: Sparkles,
@@ -41,6 +42,7 @@ export function MariContextFacetChips({
   onRemove?: (facet: ProfessorMariContextFacet) => void;
 }) {
   const { t } = useTranslation();
+  const localize = useLocalizedUiText();
   if (facets.length === 0) return null;
   const facetLabel: Record<ProfessorMariContextFacetKind, string> = {
     resource: t("ui.chat.homeprofessormarichat.contextFacetResource"),
@@ -59,7 +61,9 @@ export function MariContextFacetChips({
       ) : null}
       {facets.map((facet) => {
         const later = Boolean(onRemove) && professorMariFacetSendsContentLater(facet.kind);
-        const values = { label: facetLabel[facet.kind], text: facet.text };
+        // A Settings tab comes with its English name.
+        const text = facet.kind === "settings" ? localize(facet.text) : facet.text;
+        const values = { label: facetLabel[facet.kind], text };
         return (
           <span
             key={facet.kind}
@@ -85,7 +89,7 @@ export function MariContextFacetChips({
               glyph
               className={cn("size-2.5", later ? "text-[var(--muted-foreground)]" : "text-[var(--primary)]")}
             />
-            <span className="min-w-0 truncate">{facet.text}</span>
+            <span className="min-w-0 truncate">{text}</span>
             {onRemove ? (
               <button
                 type="button"

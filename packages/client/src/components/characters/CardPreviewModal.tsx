@@ -26,21 +26,18 @@ const creatorNotesClass = "px-4 py-3 text-sm leading-6 text-[var(--marinara-chat
 
 const PREVIEW_KINDS = {
   characters: {
-    singular: "character",
     resource: "character",
     placeholderClass: "mari-avatar-placeholder--character",
     PlaceholderIcon: User,
     editNounKey: "ui.characters.cardlibrarydetailcard.character",
   },
   personas: {
-    singular: "persona",
     resource: "persona",
     placeholderClass: "mari-avatar-placeholder--persona",
     PlaceholderIcon: User,
     editNounKey: "ui.characters.cardlibrarydetailcard.persona",
   },
   lorebooks: {
-    singular: "lorebook",
     resource: "lorebook",
     placeholderClass: "mari-avatar-placeholder--lorebook",
     PlaceholderIcon: BookOpen,
@@ -107,7 +104,7 @@ function CardPreviewBody({ card, kind }: { card: LibraryCard; kind: CardLibraryK
                     className="mari-chrome-muted-badge gap-1 px-2.5 py-1 text-[0.6875rem]"
                     title={localizeUi(
                       "ui.characters.cardlibrarydetailcard.estimatedFromValue1CardTextFieldsActualTokenizerCounts",
-                      { value1: config.singular },
+                      { value1: localizeUi(config.editNounKey) },
                     )}
                   >
                     <Hash size="0.75rem" />

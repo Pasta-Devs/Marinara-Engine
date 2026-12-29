@@ -12,6 +12,7 @@ import {
 import { ProfessorMariWorkspaceDestination } from "../../../lib/professor-mari-workspace-navigation";
 import { RUNS_ON_PHONE } from "../../../lib/build-flags";
 import { cn } from "../../../lib/utils";
+import { useLocalizedUiText } from "../../../localization/use-localized-ui-text";
 import { ResultTypeIcon } from "../../command-center/ResultTypeIcon";
 import { facetIcon } from "../MariContextFacetChips";
 import { MARI_SIDE_ROW_CLASS, MariSidePanelHeader } from "../MariPanelControls";
@@ -54,6 +55,7 @@ export function MariSeesPanel({
   workspaceStatus,
 }: MariSeesPanelProps) {
   const { t: localizeUi } = useTranslation();
+  const localize = useLocalizedUiText();
   const sandboxAvailable = workspaceStatus?.shellSandbox.available ?? null;
   // The installed desktop app has no program files, so her shell is off there whatever the sandbox could do. In source
   // mode she has the app's copy of the source.
@@ -140,7 +142,8 @@ export function MariSeesPanel({
                     renderSeesRow({
                       key: facet.kind,
                       Icon: facetIcon(facet),
-                      title: facet.text,
+                      // A Settings tab comes with its English name.
+                      title: facet.kind === "settings" ? localize(facet.text) : facet.text,
                       meta: localizeUi(
                         professorMariFacetSendsContentLater(facet.kind)
                           ? "ui.chat.homeprofessormarichat.awareOfNameOnly"

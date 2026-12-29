@@ -7488,9 +7488,10 @@ function AdvancedSettings() {
   const isAllScopesSelected = selectedScopes.length === EXPUNGE_SCOPE_OPTIONS.length;
   const interruptedExpunge = expungeStatus.status?.interrupted ?? null;
   const expungeStepLabel = (step: ExpungeScope | "finishing") =>
-    step === "finishing"
-      ? localizeUi("ui.panels.advancedsettings.expungeStepFinishing")
-      : (EXPUNGE_SCOPE_OPTIONS.find((scope) => scope.id === step)?.label ?? step);
+    localizeUi(
+      EXPUNGE_SCOPE_OPTIONS.find((scope) => scope.id === step)?.label ??
+        "ui.panels.advancedsettings.expungeStepFinishing",
+    );
 
   const toggleScope = (scope: ExpungeScope) => {
     setSelectedScopes((current) =>
