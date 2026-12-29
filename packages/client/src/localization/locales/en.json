@@ -2361,6 +2361,7 @@
   "connections.add.mode.conversation": "Conversation",
   "connections.add.mode.game": "Game",
   "connections.add.mode.roleplay": "Roleplay",
+  "connections.add.modelMissing": "Type a model ID here, or untick this row.",
   "connections.add.moreOptions": "More options",
   "connections.add.moreOptionsHint": "Requests per minute, parallel jobs",
   "connections.add.moreOptionsHintAddress": "Address, requests per minute, parallel jobs",
